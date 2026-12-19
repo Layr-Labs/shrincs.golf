@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 
-/-! # T3 carries for the public digest
-
-The shallow leaves start at 312. The root branch changes earlier, at
-leaf 256, so two constant runs cover the entire lookup table. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Strip
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -19,7 +15,6 @@ set_option maxHeartbeats 800000
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
-/-- The top sibling of a leaf. -/
 theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = if lf / 256 = 0 then t3.pair.2.val else t3.pair.1.val := by
   have hd : htDeep 3 = 312 := rfl
   have h9 : htHeight 3 = 9 := rfl
@@ -37,8 +32,6 @@ theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = 
     · rw [if_pos h2, show lf.testBit 8 = false by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_false_iff_not]; omega]; rfl
     · rw [if_neg h2, show lf.testBit 8 = true by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega]; rfl
 
-/-- Reduce the shifted node modulo 5*T before dividing by five.
-The product of two residues and the low 45 bits still fit one word. -/
 theorem reduce (nd : Node) (h : InMerkle nd) :
     rv64_divu (rv64_remu ((nodeLo0 nd >>> 19) + rv64_remu (nodeLo1 nd) 556185 * 532757) 556185) 5 =
       w (authTopStrip nd).2 := by
@@ -229,7 +222,6 @@ theorem launch (hc : CodeAt im pc enter) (hp : s.pc = pc) :
   exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 120,
     SymState.regsPreserved rfl s _,fun _ => rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-/-- Launch jumps over the advance, countdown and failure exit on trial zero. -/
 theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
     (r : Begin.First p s sk msg top x) :
     ∃ t, Steps p.image s 1281 1305 t ∧ Loop.Head p (pc+204) sk msg top x M_FTS 0 0 {} t := by

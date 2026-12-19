@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentBudMain
 
-/-! Child bounds for the signing lists. Use the packed rows, with
-additional tail points beyond the table and inside the 216-bucket grid.
-Check both halves of each large affine tree independently. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match.Pair
 noncomputable section
@@ -14,8 +11,6 @@ set_option maxHeartbeats 3000000
 open ShrincsGolfCandidate.Match.Cost
 
 namespace Quick
-/-- The legacy 21-bit fields have 12 fewer fractional bits. Merge only
-the overlapping prefix and retain the high fields of the extra row. -/
 private def merge (k : ℕ) : ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ) (fun a _ => a)
     (fun _ ih a b => Nat.add (mn (Nat.mod a R) (Nat.mul (Nat.mod b 2097152) 4096))
@@ -93,8 +88,6 @@ theorem Quick.Columns.shorten {c k n : ℕ} {rs : List ℕ}
 
 
 namespace Quick
-/-- At one length, replace an initial range of demands by a common
-tail bound. Higher demands retain their previous 33-bit fields. -/
 def replaceLow (x : ℕ) (k : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) id
     (fun _ ih r => Nat.add x (Nat.mul R (fn (Nat.shiftRight r 33) ih))) k
@@ -374,7 +367,6 @@ theorem late_q45 : e45.tree.validM e45.b (v44.gridAt v44) = true := Bundle.sound
 theorem late_q46 : left6.tree.validM left6.b (v45.gridAt v45) = true := by
   apply fork_ok <;> apply Bundle.sound <;> decide +kernel
 
-/-- The outstanding prefixes and affine bounds of the 38 distinct joins. -/
 theorem checks : Checks where
   q3 := early_q3
   q4 := early_q4

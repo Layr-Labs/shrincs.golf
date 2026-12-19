@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J7Bill
 
-/-! Known halves and roots use the full tape. Its size does not change
-when the early-exception estimate selects a shorter cap. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
@@ -82,7 +80,6 @@ open S2769.Red
 open J4 (nS_le_cE one_sub_pow_le_mul)
 local notation "cE" => PkE.circuitCharge
 
-/-- Pointwise comparison against the additive bill on every tape and every `Q`. -/
 theorem j8_term_le_additive (Y : ℝ≥0∞) (Q : ℕ) :
     PkE.nS * (Q : ℝ≥0∞) + (1 - (1 - (max cE Y - PkE.nS)) ^ Q) ≤ (Q : ℝ≥0∞) * max cE Y := by
   calc PkE.nS * (Q : ℝ≥0∞) + (1 - (1 - (max cE Y - PkE.nS)) ^ Q)

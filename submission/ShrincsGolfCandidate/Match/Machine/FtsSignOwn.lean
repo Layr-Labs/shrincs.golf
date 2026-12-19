@@ -4,7 +4,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignRound
 
-/-! # `bgs_sign`: all owners of a round -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 
@@ -45,7 +44,6 @@ theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
     ownerBase dst r i ≤ ownerBase dst r j :=
   Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
 
-/-- Arguments of `bgs_build_owner` for owner `i`. -/
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
     (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5cb4 ∧ t.getReg .x1 = pc 78 ∧
@@ -88,7 +86,6 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDige
     · rw [if_neg (by simpa using c)]; exact a13
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
 
-/-- What one owner leaves for the later rounds and for the signature. -/
 def OwnOut (t : MachineState) (gd : GoodDigest) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r i) o.1 ∧
   (i = gd.owner r → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
@@ -99,8 +96,6 @@ def buildOwner (seeds : List Node) (gd : GoodDigest) (r : Nat) (tops : List (Nod
     (mg : List (List Node)) (i : Nat) :=
   ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r i) i
 
-/-- Subroutine boundary after the weighted lookup. x15 supplies the exact cap
-row, including its length and edge offset. The owner leaves the digits intact. -/
 def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
@@ -165,7 +160,6 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
 theorem NodeAt.same {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) {a : Word} {nd : Node} (g : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(h _).trans g.1, (h _).trans g.2.1, (h _).trans g.2.2⟩
 
-/-- The whole loop, from owner `i`. -/
 theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : GoodDigest} {r src dst : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : buffers r src dst) :
     ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 51 →

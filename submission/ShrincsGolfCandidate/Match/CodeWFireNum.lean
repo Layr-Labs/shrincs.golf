@@ -5,10 +5,6 @@ import Mathlib.Data.Finset.Sort
 import ShrincsGolfCandidate.Match.CodeWSheet
 import Mathlib.Tactic.FinCases
 
-/-! # Firewall: number tables (`CodeWFireTab.lean`, copy of `S2795/FireTab.lean`, generated)
-
-`rowT` at load `q`: base over `2^10` and factor over `2^60` of the bounds `price n <= a * rho^n`, for the four kinds of product.
-`tab2` and `tabN`: bounds over `2^300` on `X2` and on the gap, per class and load. `FireNum.lean` checks them. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -124,7 +120,6 @@ def tabN : List (List Nat) := [[0, 77739812080257908086560249619955280927, 25090
   [0, 7758697629824264686924552465007499630, 227267905785150609593961019518695819722, 4041706174755507760162979097792645615187, 7365846646764938325578386496069468023960596121, 109292850384876995320148092853111243437284350108, 868295660988928608534038399372481314570272141910, 4923724468621699132785504287555803872525162466234, 22363347243277783054671462248032327712523087444621, 86500510285088122155271604292626082888738325289148, 295818747404114865409576785247753522416144087813305, 917067061504981352884648316149790915915911579552340, 2623064069397033576329928399287558201352026732646261, 7013323808981209961837087778477641457086841353310005, 17705321791899242166874239771539284941390071004262225, 42531849069133142023067906130043008380127744618124971, 97826198714954884080554878653646922879194913411399926, 216513125110846807107025272147068641432844136597158335, 463284498204399490064043894631691835392632522527942662, 962240084602310839804183431789039180229581125930718528, 1947364166601000693258254701917574689664514779448326630, 3855297419622443058245411349755892112738229017423285362, 7500495082837905541278214471773760908029972959027155860, 14422598354359293482702474226557653235362029304790676862, 27602329412456211148261507248477745454616719144510736213, 52490012532055933467766063341829700463533354956055697308, 99219638985795971525787870894739055068468844403939105546, 186405040553044800436901508851807095494437397071414194528, 347833446646618032093189805041348584973895261891163528937, 644715221617152757804659215865672758207536485258043572896, 1200806618562722749854165882336720004629123137959893818180, 2252928410029356196077458531256659056732366731345241633916, 4265473861048226019433539579643979546315214782444359324238, 8150429028369185400763839805458813575969671800254927764077, 15675153301287150346765568789419826189189204970842645845567, 30420431676800720011898375108710216268432009865397486776798, 59511373432874258276707907947626319230084287570403002419618, 114779964407414539529264784343843496625391717146734810113146, 219409697797926901172414495270822310247853124095987965410905, 439092601193434131448660601643758374181631823143276209587496, 2033920904587448628440567285667252607198847690752345163253328, 4130281384439618539751881126397778490848631182321069371951210, 14318938637508267174733742815978495543258576251053418422223315, 68599308271306085708007956302035670337017398805571333730746994, 359060004923004041325385862460596695664080919069876734921018052, 1721219912685252838546179258611101932862014986527945963025080218, 8000867565353290008233402939127105424069658797332964779553282435, 35685142330560681725601988718914765152947977102519245654386230226, 153096597907745646568133836655299310587692340906291863398977773233, 624894605698005177037071849395012595441216659186861957964520761514, 2439690835357254838442035806140021805470122720985784616956098069163, 9125813355767139458503723460210500268622316659630003263256335427990, 32779508291107142674218395792008930221119161786036762624720471665566, 113582801489843340710865397616945948122438929793314546404717148490063, 381825519488408446372480615067266162445010298473199269311738709371905, 1250027446158013449546179936309504789596696516828946952959765293301246, 3991563886810561165552522270801845349826311163233296690239702354665325, 12448567543018559957923871099958870878871014025402389819237095095760156, 37964796564025369942236048117011193544251207269841751863165952797651048, 113333637576550089279814393330211538740284583623332012722644659019845598, 331162371938924214483636331000878467619571995657711454869502072452490878, 940364646060527863112748590131924798156785871970888334940872935573395041, 2599139977465706509591204792601911888128541918280826577901683767890040301, 7004960900668029161406608490695295574807100750270785569216876699451110802, 18472834614996446337954871463991429587879523785997790923212387202004652488, 47667501002487061173435495207187317075244788440187554000427445993900885756, 121290648368243501545420570508977980007942947411540134372325895186748296084, 308983598048580003006194053461257188066758381764650459892587923449862697435, 840719629686543573049198875829487675001307279124411820952162691065734271934, 3053632505800981695303557391334707013481728895341593246383041475175544985656, 19387780569303366078931832469107790669998130818184293106762483892554845267707, 180823192099979650332764466697617489099109708151740615828649123268091985102779, 1835005767830064193462658709725765869955775463217506195957819482656118052868496, 18070660546426641341103469491334317091797931186909862687236841381446456205636872, 168187157534802217896612657165096482559785034095522031409080341297373766758399266, 1470412246926737301238621069473336222136586859952444580733004867390053877145874840, 12057855032272188931261470575113634259504857990741043659144429503659764263758627397, 92693836371916826423559587653116622959122698213885590767157483956833963089830849420, 667727467475846012563823635805887913341326278544492833223966850491329262077401707695, 4506689897399077742003521585496921992673165689167957845945586831250500409676328410499, 28501946287270303563481000569054793571098618218715003569664909328601302700984607082689, 168761791765667758184270488442462291372141328190735673542338958496140447220525436673160, 933880786206204135458464735020590780241610377888647783702412461999301121518099979055778, 4811632387028225934060934201246478908973187777766697967065235125008979352283258540893650, 22895930318721328350829036349234202084140734196281867712129471012897170685240449450989165, 98920320805605562994568313957670091784005670546811118746025637299098935734245536379104705, 375344611828183367309714834182558839413601488232479751812665077283048014598767735978932277, 1148696743885431270229435276897948446973697683146989885920787284255314590963335894655189369, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376]]
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: the steps of round 1 (`CodeWFireR1s.lean`, copy of `S2795/FireR1s.lean`) -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -157,7 +152,6 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have h0 : 0 ≤ b1 := (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb1 (fun _ => 0) (by simp))
   have h0' : ∀ y, 0 ≤ b2 y := fun y => (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb2 y (fun _ => 0) (by simp))
-  -- a direct child
   have dir : ∀ H : Fin q → Choice, Bad H → ∀ y < 8, opened (2 ^ j) (Set.range H) 3 (8 * B + y) →
       ∃ i, (H i).leaf 2 = y ∧ owner (2 ^ j) (H i) 2 % 64 = B ∧ owner (2 ^ j) (H i) 2 ≠ B := fun H hH y hy h => by
     obtain ⟨i, hi⟩ := op_iff.mp h
@@ -310,7 +304,6 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
         push_cast at d e
         linarith
 
-/-- Leaf 8 of round 1 is never processed; nothing to do for it. -/
 theorem skip8 {c e0 e1 : Nat} {H : ι → Choice} (hc : c = 24) (h : St (2 ^ j) t c e0 e1 H) : St (2 ^ j) t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
   rcases h.1 r hr d hd with h1 | h1 | ⟨h1, h2⟩
@@ -324,7 +317,6 @@ theorem skip8 {c e0 e1 : Nat} {H : ι → Choice} (hc : c = 24) (h : St (2 ^ j) 
     · rw [if_pos hp] at h3; rw [if_pos (e.mp hp)]; exact h3
     · rw [if_neg hp] at h3; rw [if_neg fun x => hp (e.mpr x)]; exact h3
 
-/-- A level that the target's owner meets can be marked so. -/
 theorem St.mark {U c e0 e1 e0' e1' : Nat} {H : ι → Choice} (h : St U t c e0 e1 H)
     (hm : ∀ r < 14, ∀ d < roundL r, ao e0' e1' r d → ao e0 e1 r d ∨ Amet U t H r d) : St U t c e0' e1' H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -366,7 +358,6 @@ theorem kpE1 {v e : Nat} (hj : 1 ≤ j) (hv : 8 < v ∧ v < 16) (he : e < 512) {
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl <;> omega
 
-/-- The target's owner of round 1 with a leaf in the other half. -/
 def half1 (j : Nat) (f : Choice) : Prop := owner (2 ^ j) f 1 = 0 ∧ 8 ≤ f.leaf 1
 
 theorem card_half1 (hj : 1 ≤ j) : Fintype.card Choice ≤ 1024 * gc (half1 j) := by
@@ -462,10 +453,6 @@ theorem stepE1 {q : Nat} (hj : 1 ≤ j) (ht : Zt t) :
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: round 0 (`CodeWFireR0.lean`, copy of `S2795/FireR0.lean`)
-
-A sibling of round 0 has 16 children. At most three of them can rely on a full group, so 12 signatures with harmless owners remain.
-With 64 round-0 owners the twin owner can open children of the target's owner; the two large levels are handled first. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -475,7 +462,6 @@ open scoped Classical
 
 variable {ι : Type*} {j : Nat} {t : Aim}
 
-/-! ### The two large levels, from the twin owner -/
 
 def RelT (b r o : Nat) : Prop := (r = 1 → o < 16 ∧ ¬ (b ≤ o ∧ o < 2 * b)) ∧ (r = 2 → o < 16) ∧ (r = 3 → o < 128)
 
@@ -529,7 +515,6 @@ theorem of_blk {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : blk
   have h1 := blk_lt h; have h2 := blk_ge h
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Nat.sub_zero, Nat.zero_add, Nat.reduceAdd, Nat.reduceSub, Nat.reducePow] at h1 h2 <;> omega
 
-/-- The target's owner of round 0 with a leaf in the given block. -/
 def half0 (b : Nat) (f : Choice) : Prop := owner (2 ^ 6) f 0 = 0 ∧ b ≤ f.leaf 0 ∧ f.leaf 0 < 2 * b
 
 theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Choice ≤ 64 * (16 / b) * gc (half0 b) := by
@@ -555,7 +540,6 @@ theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Choice ≤ 64
         simp only [g, Function.update_of_ne hr] at this; exact this
     cases f; cases f'; simp only at h1 h6 h7; subst h1 h6 h7; rfl
 
-/-- Price of one large level of round 0: only with 64 owners. -/
 def priceT (j q b : Nat) : ℚ := if j = 6 then q.descFactorial b / (64 ^ (b / 4) * 1024 ^ (b - b / 4)) * (64 * (16 / b : Nat)) else 0
 
 theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) :
@@ -666,7 +650,6 @@ theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨
   rw [mul_assoc]
   exact h3.trans (add_le_add le_rfl (h1.trans h4))
 
-/-! ### Siblings of round 0 -/
 
 def Rel0 (B : Nat) (Y : Finset Nat) (r o : Nat) : Prop :=
   (r = 1 → o < 16 ∧ o ≠ B) ∧ (r = 2 → o < 256 ∧ o / 16 ≠ B) ∧ (r = 3 → ∀ y ∈ Y, o / 8 ≠ 16 * (B % 4) + y)
@@ -697,7 +680,6 @@ theorem kp0 {B y e : Nat} {Y : Finset Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
       rcases this with rfl | rfl | rfl | rfl <;> omega
 
-/-- Owner `x < 16` in round 1. -/
 theorem card_owner1 (j x : Nat) (hx : x < 16) : Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f 1 = x := by
   have lt : ∀ f : Choice, owner (2 ^ j) f 1 ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) (by omega)
   have lt' : ∀ f : Choice, (owner (2 ^ j) f 1 ^^^ x) / 16 < 2 ^ j := fun f => by
@@ -816,10 +798,6 @@ theorem step0 {q B : Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) {b : ℚ}
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: the target's own owners (`CodeWFireD.lean`, copy of `S2795/FireD.lean`)
-
-After the siblings, direct coverage also asks that in every round the target's owner or the next one is opened. If both are unopened,
-7 siblings in each of the two rounds are opened: shift these 14 signatures and add one that agrees with the target in both rounds. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -845,7 +823,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := b3 (r - (M + 4)) (by omega)
       rwa [show M + 1 + 3 + (r - (M + 4)) = r by omega] at this
   have lf : ∀ r ≤ 14, r + 3 ≤ M ∨ M + 1 ≤ r → (act (mk (M + 1) e) c).leaf r = c.leaf r := fun r hr h => leaf_same (mk_leaf0 _ _ _ (by omega) (by omega))
-  -- the owner one round earlier
   have prev : owner (2 ^ j) c (M - 1) < 16 → (M = 2 ∧ owner (2 ^ j) c 1 % 4 = 0 ∧ owner (2 ^ j) c 1 ≠ 0) ∨ (3 ≤ M ∧ owner (2 ^ j) c (M - 1) = 8) := fun h => by
     rcases Nat.eq_or_lt_of_le hM with rfl | h3
     · have := dig4 (2 ^ j) c (r := 1) (by omega)
@@ -854,7 +831,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := dig3 (2 ^ j) c (r := M - 1) (by omega) (by omega)
       rw [show M - 1 + 1 = M by omega] at this
       exact .inr ⟨h3, by omega⟩
-  -- no relevant owner in the rounds that move
   have mid : ∀ r, 1 ≤ r → r ≤ 14 → M < r + 2 → r < M + 4 → RelD M r (owner (2 ^ j) c r) → False := fun r hr hr' h3 h4 hR => by
     obtain ⟨r1, r2, r3⟩ := hR
     have : r = M - 1 ∨ r = M ∨ r = M + 2 ∨ r = M + 3 := by omega
@@ -880,7 +856,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     by_cases h' : r + 3 ≤ M ∨ M + 1 ≤ r
     · exact (fixed_congr (lf r (by omega) h') rfl d).mpr hme
     obtain rfl : M = r + 2 := by omega
-    -- round `M - 2`: the leaf stays in its block
     have hlt := leaf_lt c r
     have h16 := L16 r
     have hnext : owner (2 ^ j) c (r + 1) = c.leaf r := by rw [owner_succ _ _ (by omega), h0, child0 _ _ hlt]
@@ -913,11 +888,9 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · rw [ow 14 le_rfl h, h0]
     · exact (zero 14 (by omega) le_rfl (by omega) (by omega) h0).elim
 
-/-- All siblings processed, and the clause on own owners for rounds 2 to `k - 1`. -/
 def SD (U : Nat) (t : Aim) (k : Nat) (H : ι → Choice) : Prop := St U t 208 2 1 H ∧
   ∀ r, 2 ≤ r → r < k → opened U (Set.range H) r 0 ∨ opened U (Set.range H) (r + 1) 0
 
-/-- The digits of round `r` agree. Several ranks of a middle round stand for one word. -/
 def sameW (t f : Choice) (r : Nat) : Prop := f.digits r = t.digits r
 
 theorem meets_sameW {r d : Nat} {f : Choice} (ht : Zt t) (hl : f.leaf r = 0) (hw : sameW t f r) (hr : r ≠ 1) : Fixed.test t.sz t.book r d t f := by
@@ -927,12 +900,9 @@ theorem meets_sameW {r d : Nat} {f : Choice} (ht : Zt t) (hl : f.leaf r = 0) (hw
     split_ifs <;> simp
   rw [e,e]; unfold Choice.digit; rw [hw]
 
-/-- Agreement with the target in rounds `m` and `m + 1`: same word, not same rank. -/
 def same2 (j m : Nat) (t f : Choice) : Prop := owner (2 ^ j) f m = 0 ∧ f.leaf m = 0 ∧ f.leaf (m + 1) = 0 ∧ sameW t f m ∧ sameW t f (m + 1)
 
-/-- First rank with the word of rank `k`. -/
 def fst (k : Nat) : Nat := (words 2).idxOf ((words 2).getD k [])
-/-- Every middle word has at least 4 ranks, from `fst` on. -/
 theorem four : ∀ k < 255, ∀ i < 4, fst k + i < 255 ∧ (words 2).getD (fst k + i) [] = (words 2).getD k [] := by decide +kernel
 theorem words_mid {r : Nat} (h : 2 ≤ r) (h' : r < 14) : words r = words 2 := by
   have : caps r = caps 2 ∧ roundE r = roundE 2 ∧ roundWt r = roundWt 2 := by
@@ -1033,7 +1003,6 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
   let P (H : Fin q → Choice) : Prop := SD (2 ^ j) t m H ∧ ¬ opened (2 ^ j) (Set.range H) m 0 ∧ ¬ opened (2 ^ j) (Set.range H) (m + 1) 0
   let P' (H : Fin q → Choice) : Prop := Cv (2 ^ j) t (pr 208) (ao 2 1) (fun r _ => r = m ∨ r = m + 1) no2 H ∧
     ∀ r, 2 ≤ r → r < m → opened (2 ^ j) (Set.range H) r 0 ∨ opened (2 ^ j) (Set.range H) (r + 1) 0
-  -- round of slot `y`: 7 slots for the siblings of round `m`, 7 for round `m + 1`
   let M (y : Fin 14) : Nat := if y.val < 7 then m else m + 1
   let v (y : Fin 14) : Nat := if y.val < 7 then y.val + 1 else y.val - 6
   have hv : ∀ y, 0 < v y ∧ v y < 8 := fun y => by have := y.2; simp only [v]; split_ifs <;> omega
@@ -1156,7 +1125,6 @@ def directAt (U : Nat) (t : Aim) (S : Set Choice) :=
   (∀ r < 14, level U t S (opened U S) r ∧
     (opened U S r (owner U t r) ∨ opened U S (r+1) (owner U t (r+1)))) ∧ coveredLast U S t
 
-/-! ### Both ends of the chain -/
 
 theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Choice} (h : fullAt U t (Set.range H)) : St U t 0 0 0 H := by
   refine ⟨fun r hr d hd => .inr ?_, fun d hd => ?_⟩
@@ -1213,10 +1181,6 @@ theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Choice} (h : SD U t 13 H) : 
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: the whole chain (`CodeWFireChain.lean`, copy of `S2795/FireChain.lean`)
-
-XOR with the target moves it to path 0. Then the steps of `FireR0`, `FireR1s`, `FireYs` and `FireD` add up to two inequalities between
-means over targets: `x0_le` (rounds 0 and 1) and `x2_le` (later rounds). -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -1226,7 +1190,6 @@ open scoped Classical
 
 variable {ι : Type*} {j : Nat} {t : Choice}
 
-/-! ### Translation -/
 
 theorem at_act (s : Choice) {S : Set Choice} {K K' : Nat → Nat → Prop} {r : Nat} (hr : r < 14) (hK : ∀ o, K (r + 1) o → K' (r + 1) (owner (2 ^ j) s (r + 1) ^^^ o))
     (h : coveredAt (2 ^ j) S K t r) : coveredAt (2 ^ j) (act s '' S) K' (act s t) r := by
@@ -1289,9 +1252,7 @@ theorem pb_dir {q : Nat} (j : Nat) (t : Choice) : pb (fun H : Fin q → Choice =
 
 variable {t : Aim}
 
-/-! ### Adding up the steps -/
 
-/-- A sibling number that no level asks for. -/
 theorem St.skip {U c e0 e1 : Nat} {H : ι → Choice} (hc : c % 16 = 0 ∨ (32 ≤ c ∧ 8 ≤ c % 16)) (h : St U t c e0 e1 H) : St U t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
   rcases h.1 r hr d hd with h1 | h1 | ⟨h1, h2⟩
@@ -1314,7 +1275,6 @@ theorem add_up {A : Nat → ℚ} {c : ℚ} : ∀ n, (∀ i < n, A i ≤ A (i + 1
       have h2 := h n (by omega)
       push_cast; linarith
 
-/-- Bounds on the products of prices at load `q`. -/
 structure Pr (q : Nat) (b0 b1 b2 b : ℚ) : Prop where
   h0 : ∀ n : Fin 12 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 32 8 (n y) ≤ b0
   h1 : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 64 8 (n y) ≤ b1
@@ -1339,7 +1299,6 @@ theorem cB_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ cB 
 theorem c2_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ c2 q b := by
   have := P.pos.2.2.2; unfold c2; positivity
 
-/-- **Rounds 0 and 1.** -/
 theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 0 0 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 1 H) +
       c0 j q b0 b1 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 0 0 0 H) + cB b2 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) + 29 * f4b q := by
@@ -1372,7 +1331,6 @@ theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht
   unfold c0 cB
   linarith
 
-/-- **Rounds 2 to 13.** -/
 theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 1 H) ≤ pb (fun H : Fin q → Choice => SD (2 ^ j) t 13 H) +
       c2 q b * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) + 77 * f4b q := by
@@ -1402,11 +1360,9 @@ theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr 
   unfold c2
   linarith
 
-/-! ### Means over targets -/
 
 noncomputable def X0 (j q : Nat) : ℚ := umean Choice fun t => pb (fun H : Fin q → Choice => St (2 ^ j) (raw t) 0 0 0 H)
 noncomputable def X2 (j q : Nat) : ℚ := umean Choice fun t => pb (fun H : Fin q → Choice => St (2 ^ j) (raw t) 32 2 1 H)
-/-- Share of targets covered, but not directly. -/
 noncomputable def gap (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t ∧ ¬ coveredD U S t then 1 else 0
 
 theorem pb_eq {q : Nat} (P : (Fin q → Choice) → Prop) : pb P = umean (Fin q → Choice) fun H => if P H then 1 else 0 := by
@@ -1452,9 +1408,6 @@ theorem x2_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (P : Pr q b0 b1 b2 b) 
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: numbers (`CodeWFireNum.lean`, copy of `S2795/FireNum.lean`)
-
-The two inequalities of `FireChain` are solved from load 104 (where 1 is the bound) down to 0. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -1473,7 +1426,6 @@ def b1 (q : Nat) : ℚ := alp (rt q 3) ^ 8 * rho (rt q 2) ^ q
 def b (q : Nat) : ℚ := alp (rt q 5) ^ 8 * rho (rt q 4) ^ q
 def b2 (q : Nat) : ℚ := alp (rt q 8) * alp (rt q 7) ^ 7 * rho (rt q 6) ^ q
 
-/-- `x / y ≤ a * rho^n` in natural numbers. -/
 def tanN (x y a r n : Nat) : Bool := Nat.ble (x * (2 ^ 60 * 1024 ^ n)) (a * r ^ n * y)
 def c5 (n : Nat) : Nat := n.descFactorial 5 / 120
 def okP (q : Nat) : Bool := (Nat.ble 1024 (rt q 0) && Nat.ble 1024 (rt q 2) && Nat.ble 1024 (rt q 4) && Nat.ble 1024 (rt q 6)) && (List.range (q + 1)).all fun n =>
@@ -1524,9 +1476,7 @@ theorem prOk {q : Nat} (hq : q < 104) : Pr q (b0 q) (b1 q) (b2 q) (b q) := by
     · rw [price_tt]; exact tanN_le (by decide) (h m (by omega)).1.1.2
     · rw [prod_const, card_univ, Fintype.card_fin]; rfl
 
-/-! ### The recursion -/
 
-/-- Mean bound per load, over `2^200`. -/
 def mN (k i : Nat) : Nat := if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else Sheet.at2 Sheet.Mf k 2
 def t2 (k q : Nat) : ℚ := (Sheet.at2 tab2 k q : ℚ) / 2 ^ 300
 def tN (k q : Nat) : ℚ := (Sheet.at2 tabN k q : ℚ) / 2 ^ 300
@@ -1598,7 +1548,6 @@ theorem solve {k : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ 
         · exact (gap_one _ _).trans h
         · linarith
 
-/-- **Gap per load.** -/
 def gB (k q : Nat) : ℚ := if q < 104 then tN k q else 1
 
 theorem gap_tab {k q : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (mN k q : ℚ) / 2 ^ 200) : avgSig q (gap (2 ^ (4 + k))) ≤ gB k q := by

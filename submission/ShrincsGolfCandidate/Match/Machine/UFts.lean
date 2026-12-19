@@ -3,11 +3,6 @@
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
 
-/-! # F joint search
-
-The three guard levels start from the HASH output of the eighth, quarter
-or half. At each reduction save the node if the remaining step count equals
-the digit. Preserve the endpoint bit alongside the saved opening. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
 
@@ -75,9 +70,6 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
-/-- The relative call at word one targets the adjacent chain reducer.
-The body from the digit comparison through the return has no other
-external jumps. The caller saves its return address at sp+120. -/
 def chainCode := [0x08700693#32,0x068000ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
@@ -287,8 +279,6 @@ theorem oneGuard (hc : At im) (live : Live g st (n+1) s x) (h : st+n+1 < 128) :
     (Frame.ofBuf r m).trans fr,fun ne i hi => (mu ne i).trans (m i hi)⟩
 
 
-/-- A segment ending with n steps left. Once the segment starts at or
-below the digit, no further transition writes the saved opening. -/
 theorem segment (hc : At im) (len : Nat) (live : Live g st (len+n) s x) (h : st+len+n < 128) :
     Amt im s (ftsChainM g.pos 0 g.ow g.d g.idx st len x) (37*len)
       fun t y _ m => m = len ∧ Live g (st+len) n t y ∧ Frame g.p s t ∧
@@ -421,9 +411,6 @@ theorem guardRun (hc : At im) (ht : Stack F) (pc : s.pc = 0x2378#64) (args : Arg
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hash_merge_m)
 
-/-- Use the same entry for eighth, quarter and half merges. x8 and x25
-are the heap and list indices. x19 through x21 hold the guard header,
-chain length and digit, untouched by the two-child HASH. -/
 def setupCode : List (BitVec 32) := [
   0x00098713#32,0x000a0813#32,0x000a8893#32,0x00a407b7#32,0x00a41293#32,0x005787b3#32,
   0x005c9293#32,0x005787b3#32,0x00001337#32,0x02033023#32,0x02033423#32,0xe9dff06f#32]
@@ -541,8 +528,6 @@ theorem mergeRun (hc : Blocks im) (ht : Stack F) (h : Merge g i j nonce s x y)
   rintro u y _ _ _ ⟨rfl,ret,fr'⟩
   exact ⟨rfl,ret,fr.trans fr'⟩
 
-/-- Bridge the three guard depths to the entry type used by the search.
-The heap address uses i, while z is the index within the level. -/
 def params (pos z d width : Nat) (ds : List Nat) (hi : i < 1024) (hj : j < 32)
     (small : ds.getD d 0 < 128) : Param :=
   ⟨pos,z / width,d,z % width,ds.getD d 0,slot i j,small,
@@ -618,15 +603,10 @@ abbrev gate : Word := 0x24e0#64
 abbrev prepare : Word := 0x24f0#64
 abbrev advance : Word := 0x2524#64
 
-/-- At the gate keep the left slab base in x3 and x10. The two mark
-callbacks return via x1. The scan clobbers x10, so reload it after
-clearing marks. The candidate cursor stays in x22. -/
 def branches : List (BitVec 32) := [0x0080006f#32,0x0540006f#32]
 def rowCode : List (BitVec 32) := [
   0x060000ef#32,0x00000893#32,0xa79ff06f#32,0x058000ef#32,0x00018513#32]
 
-/-- Supply x20 = parent count and the two sort arrays, parent slab,
-packed destination and candidate base at sp + 0, 8, 16, 24 and 32. -/
 def sortCode : List (BitVec 32) := [
   0x000a0c93#32,0x00013503#32,0x00813583#32,0x01013683#32,0x00068a93#32,0x01813a03#32,
   0x02013b83#32,0x00000c13#32,0x00000893#32,0x000020b7#32,0xafc08093#32,0xc70ff06f#32]
@@ -771,10 +751,6 @@ theorem sort_start (hc : At im) (pc : s.pc = gate+12) {F : Nat}
     sp',Guard.W,ad8]
   all_goals rfl
 
-/-- Saved uses one-based child fields. The mark loop indexes by the
-stored right field, while the scan indexes by the logical right index.
-Subtract one dword from x25 only for the duration of a mark callback.
-The extra dword immediately before the marks is reserved as padding. -/
 def adjust : List (BitVec 32) := [
   0xff8c8c93#32,0xf89ff0ef#32,0x008c8c93#32,0xf1dff06f#32,
   0xff8c8c93#32,0xf81ff0ef#32,0x008c8c93#32,0xf19ff06f#32]
@@ -857,8 +833,6 @@ theorem callback_end (hc : Marked im) (on : Bool) (pc : s.pc = retPC on)
   · exact ⟨_,symRun_sound onRet (CodeAt.sub hc.adapter 2 2 (by decide)) s pc trivial,
       rfl,h,SymState.regsPreserved rfl s _,fun _ => rfl⟩
 
-/-- Preparing a left scan reads just the node, so it works for both
-types of packed record and does not need zero-based child indices. -/
 theorem row_start_packed (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} {tip : Bool} (l : PSt)
     (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
     (base : s.getReg .x10 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
@@ -875,8 +849,6 @@ theorem row_start_packed (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} {tip : B
   have run := row_start hc pc a align (by rwa [len]) (by rwa [len]) base idx ents.1
   rwa [val] at run
 
-/-! Shift both stored indices, but only the base of the right-hand mark
-table. The left head is already selected using the logical index. -/
 
 def storedPairs (F : List PEnt) := F.map (record false 0)
 
@@ -1009,8 +981,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open Survive.Link Packed
 open ShrincsGolfCandidate.S2769.Scheme
 
-/-- All descendants fit a single pair of sort buffers. The root
-represents offers and is never sorted. -/
 def Room : Tr → Prop
   | .tip n => n ≤ 10260
   | .join _ n l r => n ≤ 10260 ∧ Room l ∧ Room r
@@ -1067,8 +1037,6 @@ theorem geometry {d : WalkPlan} {i m : Nat} (h : d.Valid)
     Or.inl (by omega),Or.inr (by omega),Or.inr (by omega)⟩
 
 
-/-- The shared merge sort fits the SFIT allowance even for a short
-last run. At least eight cycles remain for the caller at each list. -/
 theorem sort_cost {m c : Nat} (le : m ≤ c) :
     Nat.clog 2 m * (16*m+21) + 36*m + 3 + 8 ≤ SFit.sortCost c := by
   let k := if c ≤ 1 then 0 else (c-1).log2+1
@@ -1104,8 +1072,6 @@ private theorem nodup (es : List PEnt) :
     rw [List.getD_eq_getElem _ _ lj,← List.getElem_map (h := hj),e]
     exact List.duplicate_iff_two_le_count.mp d
 
-/-- One twin check in the linked sort. On the continuing branch all
-records, including the zero twin fields, are available for selection. -/
 theorem sort_one {im : Image} {pc : Word} (hc : CodeAt im pc CODE_sort)
     {s : MachineState} {a c eb cap : Nat} {tip : Bool} {es : List PEnt}
     (saved : Saved s eb tip es) (room : es.length ≤ cap)

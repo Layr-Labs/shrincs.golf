@@ -384,7 +384,6 @@ private theorem foldPC_mask (i : Nat) : foldPC i &&& ~~~1#64 = foldPC i := by
   simp only [foldPC, BitVec.toNat_add, VF_PC_fold, BitVec.toNat_ofNat]
   omega
 
-/-- The suffix walk retains the whole S54F trace in the model. The registers need only its top. -/
 theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024)
     (hc : c < (row91 l).size) (n st : Nat) (height : st + n = (row91 l).top c)
     {s : MachineState} {x : Node} (b : Buffers l tree c v s)
@@ -408,7 +407,6 @@ theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024
     simp only [if_neg (show (row91 l).top c ≠ st by omega)]
     exact ⟨pu,nu,f1.trans f2,costMono (costAdd c1 c2) (by omega) (by omega)⟩
 
-/-! ### Entry and exit instructions for each unrolled chain -/
 
 def location (r : Reg) (a : Nat) : Addr := ⟨some (.reg r),BitVec.ofNat 64 a⟩
 
@@ -421,8 +419,6 @@ structure SetupRegs (l : Fin 4) (c : Nat) (s : MachineState) : Prop where
   tab : s.getReg .x17 = if c < (row91 l).plain then 0#64
     else BitVec.ofNat 64 (tabBase l) + BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))
 
-/-- One load of the chain number, one optional table address, and a linking
-jump. The plain path executes the missing third instruction at index 148. -/
 def launchN (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 2 else 3
 
 def launchResult (l : Fin 4) (c : Nat) : Result :=
@@ -441,7 +437,6 @@ shrincs_block clearPlain := symRun {} (foldPiece 148 1) (foldPC 148) 1
 shrincs_block indexedLoad := symRun {} (foldPiece 149 9) (foldPC 149) 9
 
 section
--- Keep the independent symbolic executions from competing for memory.
 set_option Elab.async false
 set_option maxHeartbeats 850000
 private theorem evenLaunch0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : launchAt 0 c := by
@@ -506,8 +501,6 @@ theorem checkedLaunch (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : launchAt
 def pairSite (h : Nat) := if h = 0 then 136 else 141
 def pairRet (h : Nat) := if h = 0 then 140 else 147
 
-/-- The chain has already returned. Reuse x1 for the save return link
-and copy the current pair address from x15 to x17. -/
 def pairCall (h : Nat) (pc : Word) : Result :=
   let rs := RegFile.init.set .x17 (.reg .x15)
   ⟨⟨rs.set .x1 (.c pc),[],[]⟩,.c (foldPC (pairSite h)),.jump,2,2⟩
@@ -549,7 +542,6 @@ def partsAt (l : Fin 4) (c : Nat) : Prop :=
   j+k ≤ 214 ∧ symRun {} (foldPiece j k) (foldPC j) k = some (endResult l c)
 
 section
--- Keep the independent symbolic executions from competing for memory.
 set_option Elab.async false
 set_option maxHeartbeats 850000
 private theorem evenParts0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : partsAt 0 c := by
@@ -658,8 +650,6 @@ theorem launch_setup (l : Fin 4) {tree lf c : Nat} {s : MachineState}
     simp only [u,Result.toState_getReg,launchResult,if_neg plain,RegFile.set,RegFile.get,
       E.eval,h.loop.x23,cursor23,min_eq_left bound,bv_ofNat_add]
 
-/-- The shared load first fetches all three words of the node. Only then
-does it form the digit address in x16 and branch to the common return. -/
 theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s : MachineState} {ds : List Nat} {v : S54F.Table}
     (ok : WotsOK l ds) (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) :
@@ -724,8 +714,6 @@ shrincs_block chainHeader := symRun {} (foldPiece 158 11) (foldPC 158) 11
 shrincs_block chainPlain := symRun {} (foldPiece 169 1) (foldPC 169) 1
 shrincs_block chainTable := symRun {} (foldPiece 189 2) (foldPC 189) 2
 
-/- The width and cut are descriptor words 4 and 7. SLTU subtracts one
-from the top precisely when the current chain is below the cut. -/
 set_option maxHeartbeats 1600000 in
 private theorem setup_top (l : Fin 4) (c : Nat) (hc : c < 22) :
     BitVec.ofNat 64 (htW l) + 18446744073709551615#64 -
@@ -1719,7 +1707,6 @@ theorem covered_spec : CoveredSpec := covered_of_chain chain_spec
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
-/-! The installed verifier, with the shared round merge linked. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 

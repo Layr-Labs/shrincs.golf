@@ -40,7 +40,6 @@ import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 import ShrincsGolfCandidate.Match.Machine.PathSlots
 
-/-! # The verify program, from its start to `bgs_verify` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.VerifyTopP
 
@@ -54,7 +53,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
-/-- The subroutine contract used at the call at instruction 61. -/
 def BgsVerifySpec : Prop :=
   ∀ (s : MachineState) (_hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (_hro : RodataAt s) (_hsig : SigInMem s p)
     (_hgd : DigMem s gd) (_hsl : SlotsInMem s gd.pos p) (_hp : Encodable p) (_hsp : StackOK s 144) (_hhi : (s.getReg .x2).toNat ≤ RO_FOLD_ODD),
@@ -64,7 +62,6 @@ def BgsVerifySpec : Prop :=
 
 variable {pk : PublicKey}
 
-/-- Writes of a block at constant addresses. -/
 theorem writes {st : SymState} {ws : List (Nat × Nat)} (s : MachineState) (pc : Word)
     (h : (st.mem.all fun kv => kv.1.base.isNone && ws.any fun w => decide (w.1 ≤ kv.1.off.toNat ∧ kv.1.off.toNat < w.2)) = true) :
     MemEqOutside ws s (st.toState s pc) := by
@@ -81,7 +78,6 @@ theorem writes {st : SymState} {ws : List (Nat × Nat)} (s : MachineState) (pc :
     simp only [Addr.eval] at this
     omega
 
-/-- `bgs_verify`. -/
 theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 32) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top) :
     Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 122739 122739 Done := by
@@ -104,17 +100,14 @@ theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hp
     exact ht_jump HT t h1 gd p top r (fu.next h2 h3 (by decide) (by decide)) hp (sig_keep su (eqOn h3 (by decide))) (dg_keep du (eqOn h3 (by decide)))
       hb (slots_keep lu (eqOn h3 (by decide))) (top_keep au (eqOn h3 (by decide))) h4 h5
 
-/-- Verification after the top sibling. A function of `o`: the kernel must not evaluate `authTopJoin`. -/
 def afterJoin (pk : PublicKey) (p : ParsedSig) (gd : GoodDigest) (o : Option Nat) : OracleComp HashSpec Bool :=
   match o with
   | none => pure false
   | some top =>
     if !padOK gd.pos p then pure false
     else ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)
-/-- Verification after a good digest. -/
 def afterDigest (pk : PublicKey) (p : ParsedSig) (gd : GoodDigest) (carry : Nat) : OracleComp HashSpec Bool := afterJoin pk p gd (authTopJoin p.authTopRem carry)
 
-/-- The received signature. -/
 structure Raw (s : MachineState) (p : ParsedSig) : Prop where
   ex : ∃ sig, readBuffer s 80 S_BYTES = sig ∧ decodeSig sig = some p
 theorem Raw.keep {s t : MachineState} {p : ParsedSig} (h : Raw s p) {ws : List (Nat × Nat)}
@@ -174,7 +167,6 @@ def afterDecode (pk : PublicKey) (p : ParsedSig) (d : Option (GoodDigest × Nat)
   match d with
   | none => pure false
   | some (gd, carry) => afterDigest pk p gd carry
-/-- Verification after the first hash call. -/
 def afterHash (pk : PublicKey) (p : ParsedSig) (a : BitVec 256) : OracleComp HashSpec Bool := afterDecode pk p (decodeHMsg a)
 
 theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
@@ -195,7 +187,6 @@ theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
     exact join_run_of_bgs BG HT PS t pc gd p carry hc (hf.next (regs .x2 (by decide)) hm (by decide) (by decide))
       (hr.keep hm (by decide) (by decide)) hp (sig_keep hsig (eqOn hm (by decide))) dg h8
 
-/-- The message hash. -/
 theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 2) (p : ParsedSig) (msg : Message) (hf : Fr pk s) (hmsg : MsgInMem s msg)
     (hraw : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) :
     Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 125514 125513 Done := by
@@ -227,20 +218,17 @@ theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : 
     exacts [w0, w1, w2, w3]
 
 theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p := by
-  -- Abstract each input before unfolding the match that consumes it.
   unfold verifyParsedM
   generalize hQuery (wireHMsg (widen p.r) msg) = query
   unfold afterHash
   generalize decodeHMsg = digest
   unfold afterDecode afterDigest
   generalize authTopJoin = join
-  -- Keep the join abstract during the conversion, even after proof reduction.
   as_aux_lemma =>
     unfold afterJoin
     generalize padOK = pad, ftsVerifyM = fts, layersM = layers, pkUnpackSum pk = pkSum
     as_aux_lemma => rfl
 
-/-- The whole program. -/
 theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 242352 242351 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
   refine Sim.steps st 99840 (by decide) le_rfl (n := 142512) (K := 142511) ?_
@@ -288,7 +276,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- The non-HASH cycle allowance includes the final exit. -/
 abbrev VF_OWN : Nat := 242352
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
@@ -321,7 +308,6 @@ theorem verify_initial_eq (hv : image .verify = verifyImage) (msg : Message) (pk
     rintro i rfl; rfl
   exact e _ hv
 
-/-- The run, for every hash. -/
 theorem verify_eval (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (hv : image .verify = verifyImage) (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
     let r := evalWithAnswerFn h ((sub69 layout69 image).run .verify (msg, pk, sig))
     r.output = evalWithAnswerFn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
@@ -343,7 +329,6 @@ theorem verify_eval (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (hv
     · exact if_pos h1
   · rw [hy]; simp only [ORACLE_QUERY_RISCV_CYCLES] at h3 hs; exact h3.trans (by omega)
 
-/-- Output, compressions, calls and termination. -/
 theorem verify_ok_of (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (hv : image .verify = verifyImage) (h : Hash) (input : Input Sizes69 .verify) :
     let r := evalWithAnswerFn h ((sub69 layout69 image).run .verify input)
     r.output = evalWithAnswerFn h (Red.idealProgram .verify input) ∧ r.compressions = compBlocks h (Red.idealProgram .verify input) ∧

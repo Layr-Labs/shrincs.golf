@@ -27,7 +27,6 @@ set_option linter.unusedSimpArgs false
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-/-! ### Folded leaf. x15 combines the three high bits separately from the step header in x24. -/
 
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
@@ -125,7 +124,6 @@ theorem leaf_input {s : MachineState} {l tree lf n a : Nat} {ts : List Node} (hl
     · rw [show a + 8 * (k + 2) = a + 16 + 16 * (k / 2) by omega, x]; simp [h]
     · rw [show a + 8 * (k + 2) = a + 24 + 16 * (k / 2) by omega, y]; simp [h]
 
-/-- The sole leaf answer is reduced directly, with no second query. -/
 theorem leaf_fin {s : MachineState} {l : Nat} {a : BitVec 256} (hpc : s.pc = pcv 153) (hA : HoutAt s a) :
     ∃ t, Steps verifyImage s 14 17 t ∧ t.pc = pcv 154 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
       RegsPreserved lfClob s t ∧ MemEqOutside chRng s t := by
@@ -212,15 +210,12 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
 
 theorem packed_spec : PackedSpec := @Pk.run_survive
 
-/-! ### Invariant at the head of each verifier chain -/
 
 def pairIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c/2 else r.m+(c-r.plain)/2
 def memberIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c%2 else (c-r.plain)%2
 
-/-- The first six plain pairs and three table pairs use counted loops.
-An odd layer has one more plain chain before the table loop. -/
 def chainIndex (l : Fin 4) (c : Nat) : Nat :=
   if c < 12 then 71 + 4*(c%2)
   else if c < (row91 l).plain then 85
@@ -367,7 +362,6 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
   exact ⟨r1.trans r2 (fun _ h => h) (fun _ h => h),m1.trans m2,
     costMono (costAdd e1 e2) budget (by rw [cost]),nd,rfl,pt,hn,nt⟩
 
-/-! ### Repeated HASH step in both parity bodies -/
 
 def callIndex (l : Fin 4) (c : Nat) : Nat :=
   chainIndex l c + if c < (row91 l).plain then 1 else 2
@@ -409,7 +403,6 @@ def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   foldWords[k+3]? = some 0x00000073#32 ∧
   symRun {} (foldPiece (k+4) 12) (foldPC (k+4)) 12 = some (backResult l c)
 
--- Only the plain/table choice changes the HASH loop.
 set_option maxHeartbeats 850000 in
 theorem checkedStep (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) : stepChecked l c := by
   by_cases h : c < (row91 l).plain
@@ -487,7 +480,6 @@ theorem walk_post (l : Fin 4) {c st n lf : Nat} (hc : c < (row91 l).size)
   · simp only [Result.toState_getReg,backResult,backStep.res,RegFile.get,E.eval,BinOp.eval,x13,x25]
     exact packHdr0_add_step _ _ _ _ _ (by omega)
 
-/-- The stores before ECALL leave the tree word and both absorbed endpoints alone. -/
 theorem walk_store (l : Fin 4) {c : Nat} (hc : c < (row91 l).size)
     {s : MachineState} {a : Nat} {x : Node} {header : Word}
     (pc : s.pc = foldPC (storeIndex l c)) (ha : a+64 ≤ 0x1000000) (h8 : a%8 = 0)
@@ -515,7 +507,6 @@ theorem walk_store (l : Fin 4) {c : Nat} (hc : c < (row91 l).size)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
-/-! The installed hypertree routine and its verifier interface. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -525,7 +516,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 theorem HtVer.blocks_eq : HtVer.blks 3 0 = 1728 := by decide
 
-/-- The caller allows a larger stack and scratch region than the hypertree needs. -/
 theorem htVerify_iface_of (X : HtVer.CoveredSpec) (PK : HtVer.PackedSpec) : VerifyTopP.HtSpec := by
   intro s gd p pk authTop msg hpc hp htop hro hsig hgd hsl hat hsp hhi hL hR
   have v : HtVer.Env s gd p authTop :=

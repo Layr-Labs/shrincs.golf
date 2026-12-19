@@ -6,15 +6,12 @@ import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Cert
 import ShrincsGolfCandidate.S2795.Closing
 
-/-! The Chernoff and Taylor estimates use only a rate, a cap and a
-budget interval. They are independent of the coverage table. -/
 namespace ShrincsGolfCandidate.KeyW.Security
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.EarlyTail
 open S2795.Security (ofQ ofQ_add)
 open scoped ENNReal
 
-/-- `1 + w ≥ e^{w/(1+w)}` for `w ≥ 0`. -/
 theorem exp_div_le_one_add {w : ℝ} (hw : 0 ≤ w) : Real.exp (w / (1 + w)) ≤ 1 + w := by
   have hpos : 0 < 1 + w := by linarith
   have h := Real.add_one_le_exp (-(w / (1 + w)))
@@ -22,7 +19,6 @@ theorem exp_div_le_one_add {w : ℝ} (hw : 0 ≤ w) : Real.exp (w / (1 + w)) ≤
   rw [e1, Real.exp_neg] at h
   exact (inv_le_inv₀ hpos (Real.exp_pos _)).mp h
 
-/-- Tail ratio of the early hits at cap `N`, weight `w = 2^-k`, if `Q q ≤ X` and `X w - (N+1) w/(1+w) ≤ -255`. -/
 theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ} (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
     (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
     (1 + ENNReal.ofReal (1 / 2 ^ k) * q) ^ Q / (1 + ENNReal.ofReal (1 / 2 ^ k)) ^ (N + 1) ≤
@@ -66,7 +62,6 @@ theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ}
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr; push_cast; exact hnum'
 
-/-- Tail of the early hits at the cap `N` of a window. -/
 theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : ℕ} {q : ℝ≥0∞} {X : ℚ}
     (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
     (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
@@ -78,7 +73,6 @@ theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : �
 theorem ofQ_add_le {x y : ℝ≥0∞} {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x ≤ ofQ a) (hy : y ≤ ofQ b) : x + y ≤ ofQ (a + b) := by
   rw [ofQ_add ha hb]; exact add_le_add hx hy
 
-/-- Taylor lower bound of `e^-y` of order `n` (`MatchSurv.exp_neg_ge`). -/
 def LqN (n : ℕ) (y : ℚ) : ℚ :=
   ((∑ m ∈ Finset.range n, y ^ m / (m.factorial : ℚ)) + y ^ n * (n + 1) / ((n.factorial : ℚ) * n))⁻¹
 
@@ -107,7 +101,6 @@ theorem cov_mono {G D : Type} (P : Prm G D) (covered : List D → D → Prop)
   · rw [ind_of h, ind_of (hmono l1 l2 g hsub h)]
   · rw [ind_of_not h]; exact bot_le
 
-/-- `Cov2Hyp` is monotone in the early-cap length `N`: any bound at `N₂` holds at every `N₁ ≤ N₂`. -/
 theorem cov2Hyp_mono {G D : Type} [DecidableEq G] (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {L N1 N2 : ℕ} (hN : N1 ≤ N2) {m : ℝ≥0∞}
@@ -122,7 +115,6 @@ theorem cov2Hyp_mono {G D : Type} [DecidableEq G] (P : Prm G D) (covered : List 
   refine expectedValue_mono _ fun t2 => ?_
   exact pow_le_pow_left' (cov_mono P covered hmono fun y hy => List.mem_append_left t2 hy) 2
 
-/-- Universal trivial `Cov2Hyp` bound `1` valid for any tape length. -/
 theorem cov2Hyp_one {G D : Type} (P : Prm G D) (covered : List D → D → Prop) (L N : ℕ) :
     Cov2Hyp P covered L N 1 := by
   unfold Cov2Hyp
@@ -134,8 +126,6 @@ theorem cov2Hyp_one {G D : Type} (P : Prm G D) (covered : List D → D → Prop)
       _ = 1 := one_pow 2
   exact (expectedValue_mono _ h1).trans_eq (ev_const _ 1)
 
-/-- The numerators at the nine caps of the 91-bit row. Outside the table
-use the full-cap bound up to the last cap and the probability bound beyond. -/
 def secondNum : ℕ → ℕ
   | 1024 | 611382492 => 129
   | 2056437386 => 132
@@ -165,8 +155,6 @@ theorem m2Cap92_le (cap : ℕ) : m2Cap92 cap ≤ m2Cap cap := by
 
 theorem full_cap : m2Cap92 EARLY_CAPM = 589 / 100 / 2^168 := by decide +kernel
 
-/-- Only the digest distribution enters the moment. The reference line
-and the actual private stride may have different seed distributions. -/
 def Moment (cap : ℕ) (weight : ℕ) (factor : ℝ≥0∞) : Prop :=
   ∀ {S : Finset HTPos} {P : J4.Params}, PkJ.DigestLaw S P → weight ≤ wgt S →
     Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (factor * ofQ (m2Cap92 cap))
@@ -183,7 +171,6 @@ theorem Moments.mono {a b : ℕ} (h : Moments b) (hab : a ≤ b)
       (mul_le_mul' le_rfl (ofQ_mono hm))
   exact ⟨step h.strong, step h.weak⟩
 
-/-- Missing entries within the cap use monotonicity of the tape length. -/
 theorem Moments.fallback (full : Moments EARLY_CAPM) {cap : ℕ}
     (h : secondNum cap = Match2769.MN) : Moments cap := by
   by_cases hc : cap ≤ EARLY_CAPM

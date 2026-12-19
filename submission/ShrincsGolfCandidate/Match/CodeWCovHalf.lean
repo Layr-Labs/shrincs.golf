@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWCovGame
 import ShrincsGolfCandidate.Match.J8Bill
-/-! # Half-known and known roots at the numbers of `NumSec.lean`, weighted middle code. Copy of `CovHalf.lean` (`CodeWCovHalf.lean`) -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
@@ -14,7 +13,6 @@ open scoped BigOperators ENNReal
 
 export ShrincsGolfCandidate.CodeW.Half (K card_of_inj ev xor_cancel' card_ev card_of_shift un share_le pow_step hits_le okS f4B mem_sf oq_mono pr_nonneg prod_const' pr oq_nat twoB_nonneg K_bl pr_eq K_tw oq_nm oq_mul oq_add f4B_nonneg sf twoB oq_pow indB oq oneB oneB_nonneg card_sf HS Ex ev_owner ev_twin tw bl mem_tw mem_bl tw_card bl_card tw_ex two_ex two_card one one_ex one_disj child_cases Two One hs_union half_cases root_cases nd f4_events)
 
-/-- Draws of a key with usable positions `S` (the field `dist` of `IsKey`). -/
 def Draw (S : Finset HTPos) (D : ProbComp GoodDigest) : Prop := ∀ g : GoodDigest, Pr[= g | D] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Choice : Nat) : ℝ≥0∞) else 0
 
@@ -44,10 +42,8 @@ theorem draw_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M 
   rw [Finset.sum_const]
   exact share_le hM0 hk Fintype.card_pos h
 
-/-- The signed digests `t` hit every event of `T` at position `p`. -/
 def Hit (t : List GoodDigest) (p : HTPos) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c, (⟨p, c⟩ : GoodDigest) ∈ t ∧ ev p.U s c
 
-/-- **Hits at one position**: each event costs the load `n * 36 / M` over 512 or 1,024. -/
 theorem hit_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos)
     (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, okS p.U s) (hd : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev p.U s c → ev p.U s' c → s = s') :
     Pr[fun t => Hit t p T | sampleList D n] ≤ ∏ s ∈ T, ((n * 36 : Nat) : ℝ≥0∞) / M / (K s : Nat) := by
@@ -62,7 +58,6 @@ theorem hit_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M :
     refine Finset.prod_congr rfl fun s _ => ?_
     simp only [div_eq_mul_inv]; push_cast; ring
 
-/-- Choices signed at position `p` (`histAt`). -/
 def hist (t : List GoodDigest) (p : HTPos) : Set Choice := {c | ⟨p, c⟩ ∈ t}
 
 section
@@ -134,7 +129,6 @@ theorem U_64 {p : HTPos} (h : p.U = 64) : p.sh = 2 := by
 section
 variable {S : Finset HTPos} {D : ProbComp GoodDigest} {M N N2 : Nat} {A A2 : Finset HTPos}
 
-/-- Common part: `W` covers the event up to the indirect ways, and only positions with 64 owners have `W`. -/
 theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) (B : HTPos → List GoodDigest → Prop) (k a m : Nat) (hm : m ≤ 1024)
     (hB : ∀ p t, B p t → (F4 p.U (hist t p) ∨ Two p.U (hist t p) ∨ p.U = 64 ∧ One p.U (hist t p)) ∨
@@ -164,7 +158,6 @@ theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : 
   · exact un _ _ _ _ _ hN fun p _ => two_le hD hM0 hM n p
   · exact un _ _ _ _ _ hN2 fun p hp => one_le hD hM0 hM n p (h64 p hp)
 
-/-- **Half-known roots**, for `n` signed digests and weight `M`. -/
 theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, someHalf p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((128 : Nat) * pr n M 1024 ^ 8) + indB N N2 n M) := by
@@ -173,7 +166,6 @@ theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA 
   have h1 : p.U = 64 := h.1
   omega
 
-/-- **Known roots**, for `n` signed digests and weight `M`. -/
 theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, someRoot p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((64 : Nat) * pr n M 1024 ^ 16) + indB N N2 n M) := by
@@ -188,7 +180,6 @@ theorem card_pos_all : (Finset.univ : Finset HTPos).card = 512 * (n1 * (512 * n3
   simp only [Fintype.card_prod, Fintype.card_fin]
   rfl
 
-/-- Positions with 64 owners: both leaves shallow. -/
 def P64 : Finset HTPos := ((sf 0 512) ×ˢ (sf d1 s1) ×ˢ (sf 0 512) ×ˢ (sf d3 s3)).map
   (⟨fun x => ⟨⟨x.1.val, x.1.2⟩, ⟨x.2.1.val, x.2.1.2⟩, ⟨x.2.2.1.val, x.2.2.1.2⟩, ⟨x.2.2.2.val, x.2.2.2.2⟩⟩, fun x y h => by
     simp only [HTPos.mk.injEq] at h
@@ -211,13 +202,11 @@ theorem mem_P64 (p : HTPos) : p ∈ P64 ↔ p.sh = 2 := by
 theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAPM = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
-/-- Bound the sum in the root probability directly at the full 91-bit stride cap. -/
 theorem sheet_root_sum :
     (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) +
       indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 62 + 1 / 2 ^ 60 := by
   decide +kernel
 
-/-- **`halfBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, someHalf p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAPM)] ≤
       ENNReal.ofReal (((Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19 : ℚ) : ℝ) := by
@@ -226,7 +215,6 @@ theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < 
   refine add_le_add (le_of_eq ?_) (sheet_ind.trans (by norm_num))
   unfold pr; rw [Nat.cast_mul (Sheet.npos 2) 128, mul_assoc, Nat.cast_ofNat (n := 1024)]
 
-/-- **`rootBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem rootBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, someRoot p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAPM)] ≤
       ENNReal.ofReal ((1 / 2 ^ 40 : ℚ) : ℝ) := by
@@ -243,17 +231,13 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.Ear
 open scoped BigOperators ENNReal
 
 export Match2769 (hb)
-/-- Proved in `HalfBound.lean`. -/
 theorem halfBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[HalfBad | tape P] ≤ ofQ hb := Half.halfBad_le_proof S P.dist hP.dist hM
-/-- Proved in `HalfBound.lean`. -/
 theorem rootBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
 
 end ShrincsGolfCandidate.KeyW.Security
 
 namespace ShrincsGolfCandidate.J4
 
-/-- Both surcharges use the full tape. Only the conditional digest law is needed,
-so the estimate applies before the choice of a budget window. -/
 theorem halfFacts : HalfFacts where
   half := fun {S P} h hM => KeyW.Half.halfBad_le_proof S P.dist h.dist hM
   root := fun {S P} h hM => KeyW.Half.rootBad_le_proof S P.dist h.dist hM

@@ -167,7 +167,6 @@ set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
 
-/-- The state needed when the merge returns to the climb. -/
 structure Live (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Lv e r s where
   leaf : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)
 
@@ -635,7 +634,6 @@ shrincs_block select1 := symRun {} (qcut 14 3) 0x1dc4#64 40
 shrincs_block pair1a := symRun {} (qcut 17 5) 0x1dd0#64 40
 shrincs_block pair1b := symRun {} (qcut 22 3) 0x1de4#64 40
 
-/-- Keeping bit eight selects the correct octet when two groups share a child. -/
 def base1 (ow : Nat) := ow % 32 + 256 * (ow / 256)
 
 theorem base1_eq (ow lf j : Nat) (hl : lf < 16) :
@@ -687,7 +685,6 @@ theorem pairRun1 {j : Nat} (pc : s.pc = 0x1dc4#64) (hj : j < 3)
     · exact bv_ofNat_add _ 96
     · exact bv_ofNat_add _ 32
 
-/-- Round one reuses the ordinary single-call reduction or the two-call synthesis tail. -/
 theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
     (hm : smMaskedAt gd.pos.U 1 (child 1 (gd.owner 1) (gd.ch.leaf 1)) = true) :
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 234 2 (Done e 1) := by

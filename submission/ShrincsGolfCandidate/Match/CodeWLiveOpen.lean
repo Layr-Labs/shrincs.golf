@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveColumn
 
-/-! Average the four rank tests conditional on the same visitor leaves.
-Only the exact owners use ranks. Both paths still see the entire set of
-opened siblings. Use the same positive-product event for either moment. -/
 namespace Pair54.Row.Live.Pairs.Early
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section
@@ -164,8 +161,6 @@ theorem average_eq (s : Bool) (k : ℕ) (hr : r.val < 14) (κ : State q)
   rw [invert_mean]
   exact congrArg _ (funext fun v => funext fun w => fixed_cdf s hr κ l z w _)
 
-/- With target leaf zero, only the first differing bit can affect the
-rank cut. The five classes have sizes 8, 4, 2, 1, 1 in that order. -/
 def depth (x : ℕ) : Fin 5 :=
   if 8 ≤ x then 0 else if 4 ≤ x then 1 else if 2 ≤ x then 2 else if 1 ≤ x then 3 else 4
 
@@ -408,8 +403,6 @@ theorem reduce_trial (f : FilterAt q) (s t : Bool) (k a j : ℕ) (v : Start q)
     rfl
   · simp [trial,h,umean_const]
 
-/- Only exact owners can be in a round-zero group for this width.
-A complete restricted sibling therefore already forces a zero factor. -/
 theorem first_group (v : Start q) (u : Fin 16) (i : Fin q) :
     initial (u,v) i ≤ 1 → initial (u,v) i = 0 := by
   have E : ∀ a b : Fin 16, Mean.clsN 0 a.val b.val ≤ 1 → Mean.clsN 0 a.val b.val = 0 := by
@@ -492,8 +485,6 @@ theorem heads_eq (s t : Bool) (k : ℕ) (v : Start q) (z : Leaves q 0) (y : Leav
   rw [first_mask s k v 0 z l,first_mask t k v 2 z u]
   rfl
 
-/- A visitor has 16 starting positions and two normalized four-bit
-leaves. Use one function on the visitor index set for all three fields. -/
 abbrev Visit := Fin 16 × Branch 0 × Branch 1
 def columns (q : ℕ) : (Fin q → Visit) ≃ Start q × Leaves q 0 × Leaves q 1 :=
   (Equiv.arrowProdEquivProdArrow (Fin q) (fun _ => Fin 16)
@@ -675,8 +666,6 @@ theorem certified {d den num target : ℕ} {lo hi : Table} (l : 2 ≤ q) (u : q 
   refine le_trans ?_ step
   exact le_of_eq (by ring)
 
-/- Integer form. Give the support test one factor of 512 just as
-for the first moment, so both measures use the same denominator. -/
 def mark (k x : ℕ) : ℤ := if k = 0 then (if x = 0 then 0 else 512) else x
 
 theorem mark_eq (s : Bool) (k : ℕ) (hr : r.val < 2) (u : Grid) :

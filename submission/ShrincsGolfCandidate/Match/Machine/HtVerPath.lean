@@ -10,7 +10,6 @@ import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 
-/-! The built-image sibling predicate remains available for PkJoin. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
 
 export ShrincsGolfCandidate.S2769.Machine.Survive.HtVer (ofNat_valid)
@@ -25,7 +24,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.RepSpecs
 
 set_option maxRecDepth 8000
-/-- The code reads the node `sib` next to `cur` from address `A`. -/
 def Sib (s : MachineState) (A : Nat) (cur sib : Node) : Prop :=
   if A = mnodeA 36 then
     ∃ u, TopSlot s u ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX ∧ sib = topJoin (pkSumIn s) u cur
@@ -63,7 +61,6 @@ theorem shallow_le (l lf : Nat) (hl : l < 4) (hlf : lf < htN l) : shallow l lf �
   · interval_cases l <;> simp only [htN, htDeep] at h hlf <;> omega
   · omega
 
-/-- Slots of layer `l`: one after another, up to slot 36 for the top sibling of layer 3. -/
 theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
     if l = 3 then laySlot q l + (pathLen l (q.leafAt l) - 2) = 36 else laySlot q l + (pathLen l (q.leafAt l) - 2) < 36 ∧ laySlot q (l + 1) = laySlot q l + (pathLen l (q.leafAt l) - 2) + 1 := by
   have h0 := shallow_le 0 _ (by decide) (leafAt_lt q 0 (by decide))
@@ -75,7 +72,6 @@ theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
   interval_cases l <;> simp only [laySlot, layLen, pathLen, HTPos.uLog, HTPos.sh, htHeight, e1, e3] <;> simp <;> omega
 
 
-/-! ### Halfword entries of the nine absorbing chains -/
 
 def tabBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
 
@@ -161,7 +157,6 @@ private theorem payload_lt (r : S54F.Row) (i d : Nat) : payload r i d < 2^16 := 
 
 def tabOffset (l : Fin 4) (i d : Nat) := i*(htW l*4)+d*4
 
-/-- Each address gives the payload of the next pair and the coverage through this digit. -/
 theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
     (hi : i < 9) (hd : d < htW l) :
     let a := tabBase l + tabOffset l i d
@@ -216,7 +211,6 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
       256*(BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d / 256)).toNat)%2^64 = _
     simp only [BitVec.toNat_ofNat]; omega
 
-/-! ### Nine mask loads in each verifier loop -/
 
 abbrev row91 (l : Fin 4) := S54F.package91 l
 def startIndex (l : Fin 4) : Nat := if l.val % 2 = 0 then 4 else 23
@@ -224,8 +218,6 @@ def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
 private def scanHead (l : Fin 4) := startIndex l + 7
 def maskIndex (l : Fin 4) (i : Nat) := if i = 9 then startIndex l + 15 else scanHead l
 
--- Bias the digit cursor by nine words and the table cursor by nine rows.
--- Their final values are the two pointers required by chain setup.
 def digCursor (i : Nat) : Word := BitVec.ofNat 64 (0x1218 + 8*i)
 def rowCursor (l : Fin 4) (i : Nat) : Word :=
   BitVec.ofNat 64 (tabBase l - 9*(htW l*4) + i*(htW l*4))
@@ -336,7 +328,6 @@ private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
   rw [inc,h20]
   interval_cases i <;> rfl
 
-/-- Register x22 after reading the first n prefix masks. -/
 def scanMask (r : S54F.Row) (ds : List Nat) : Nat → Word
   | 0 => 0
   | n+1 => scanMask r ds n |||
@@ -393,7 +384,6 @@ theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds)
     refine ⟨t, st.trans su, pt, ru.trans rt (by decide) (by decide), fun a => (mt a).trans (mu a), t5, t23, ?_⟩
     rw [t22, u22, scanMask]
 
-/-! ### Dispatch and rejection before the first chain -/
 
 private def slice (i n : Nat) := (foldWords.drop i).take n
 
@@ -503,8 +493,6 @@ theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds) :
       obtain ⟨c,_,lo,j,_,rfl⟩ := (scan_bit _ _ _ hp _).mp bit
       exact h ((row91 l).earlier lo j).1
 
-/-- After the rank decoder, the two parity bodies test exactly the nine scheduled
-prefixes. Failure goes directly to the common layer rejection code. -/
 theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96)
     {ds : List Nat} (ok : WotsOK l ds) (dig : WDigs s ds (htL l)) :

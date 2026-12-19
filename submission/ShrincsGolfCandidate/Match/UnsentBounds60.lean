@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.UnsentFraction60
 import ShrincsGolfCandidate.Match.Unsent60Cost
 
-/-! Bounds for modular affine envelopes, CDF cells and tilted roots. -/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -11,8 +10,6 @@ open ShrincsGolfCandidate.Match.Pair (Column)
 noncomputable section
 set_option maxRecDepth 100000
 
-/-- Evaluate a root grid directly at selected lengths. This avoids
-materializing both halves and all intermediate powers in the kernel. -/
 def point (zn : ℕ) (f g : ℕ → ℕ) (s : ℕ) :=
   up (up (pwU zn 15 s) (f ((s+1)/2))) (g (s/2))
 
@@ -61,8 +58,6 @@ theorem curve_ok {C n zn b k : ℕ} {z : ℝ} {A B : List ℕ}
   · exact (cdfM_ok (by omega) hm hg ht (cols _ ht (Nat.le_of_ble_eq_true e))).trans (div_le_div_of_nonneg_right
       (Nat.cast_le.mpr (init _ ht (Nat.le_of_ble_eq_true e))) S_pos.le)
 
-/-- A monotone majorant of the scalar formula also dominates the
-running maximum used by the join. -/
 theorem fill_le {f g : ℕ → ℕ} (n i x : ℕ)
     (hx : x ≤ g i) (hm : ∀ j, i ≤ j → j < i+n → g j ≤ g (j+1))
     (hf : ∀ j, i < j → j ≤ i+n → f j ≤ g j) :
@@ -188,8 +183,6 @@ theorem rate_room {l : ℕ} (hl : l < 4) :
 theorem draws_le (i : ℕ) (hi : i < 7) : draws (tr i) ≤ 2^21 := by
   interval_cases i <;> decide +kernel
 
-/-- All six offer prices use the same geometric tilt and a single residue
-comparison, independently of the shape or the guard weights. -/
 theorem finishPrice {i b E C : ℕ} {F G : ℕ → ℝ} (hi : i < 7)
     (hf : ∀ T, 0 ≤ F T) (hm : ∀ s < E, G s ≤ G (s+1))
     (h : ∀ T, F T ≤ factor ^ draws (tr i) * rhsM E b G T)

@@ -635,7 +635,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3057
+  words : p.rest.length = 3048
   empty : p.extra.length = 0
   /-- Yukon R-p1: the walk's sp dispatcher sits at 0x627c (rest word 2604). -/
   disp : (p.rest.drop 2604).take 3 = Sr.Packed.dispCode
@@ -721,7 +721,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5732 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5723 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -736,7 +736,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3057+0 → k = 5732 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3048+0 → k = 5723 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -833,7 +833,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 12572+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5732 :=
+  have k : p.image.code.length = 5723 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 

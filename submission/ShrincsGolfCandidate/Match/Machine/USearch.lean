@@ -41,7 +41,7 @@ def freeCode : List (BitVec 32) := [
   0x01d383b3#32,0x00531e93#32,0x01d383b3#32,0x00010eb7#32,0x01d50eb3#32,
   0x000e3603#32,0x008e3683#32,0x0003b283#32,0x0083bf03#32,0x0103bf83#32,
   0x0183b383#32,0x005eb023#32,0x01eeb423#32,0x01feb823#32,0x00c53023#32,
-  0x00d53423#32,0x00753823#32,0x2b80406f#32]
+  0x00d53423#32,0x00753823#32,0x2940406f#32]
 
 def code : List (BitVec 32) := Sr.TopE.Select.dfailCode ++ (Sr.TopE.Select.d2Code ++ freeCode)
 

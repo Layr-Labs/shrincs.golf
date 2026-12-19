@@ -100,23 +100,23 @@ abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
 -- Merge M10: the verifier is RKursatV's (PR 1042, 0ba8e4cd): 2,224 code words + 736 data bytes.
-def SignerCode.bytes : Nat := 7114 + 24800 + 9632
+def SignerCode.bytes : Nat := 7114 + 24764 + 9632
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1686 ∧
       (Keygen.program Keygen.continuation).data.length = 370) ∧
-    (src.parts.image.code.length = 5732 ∧ src.parts.image.data.length = 1872) ∧
+    (src.parts.image.code.length = 5723 ∧ src.parts.image.data.length = 1872) ∧
     (Survive.verifyImage.code.length = 2224 ∧ Survive.verifyImage.data.length = 736) := by
   have data : src.parts.image.data.length = 1872 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_disp src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 24800 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 24764 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5732 :=
+  have code : src.parts.image.code.length = 5723 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1872 =
-        4 * 5732 + 1872 from size))
+        4 * 5723 + 1872 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

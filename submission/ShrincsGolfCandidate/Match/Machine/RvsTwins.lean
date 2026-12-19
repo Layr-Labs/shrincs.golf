@@ -46,20 +46,19 @@ private def twinsFront : List (BitVec 32) := [
   0x04a5f663#32, 0x0005b283#32, 0x0085b303#32, 0x01863383#32, 0x01858693#32, 0x02060713#32,
   0x02a6f463#32, 0x0006b783#32, 0x00579a63#32, 0x0086b783#32, 0x00679663#32, 0x01873783#32,
   0xfa7786e3#32, 0x01868693#32, 0x02070713#32, 0xfddff06f#32, 0x01858593#32, 0x02060613#32,
-  0xfb9ff06f#32, 0x018a3303#32, 0xfff30313#32, 0x00131e13#32, 0x006e0e33#32, 0x003e1e13#32,
-  0x015e0e33#32, 0x010e6783#32, 0x0107d813#32, 0x03079793#32, 0x0307d793#32, 0x000a0513#32]
+  0xfb9ff06f#32, 0x018a3303#32, 0xfff30313#32]
 
-/-- Yukon R-w1 (idea: Yukon K5; hole: unit W's twins free words): the inlined `Guard.pickCode` moves into the twins
-free words at 0x2680 (`pickHole`, with `j 0x6984` back); word 90 jumps there and the tail follows at word 91. -/
+/-- Yukon R-w2: words 81..89 + jump to 0x2680 move into `orderTail`'s 10 free words at 0x3ebc;
+word 81 jumps to 0x3ebc, `pickHole` jumps back to word 82 (`0x6960`), and `twinsTail` sits at words 82..84. -/
 private def twinsTail : List (BitVec 32) := [
-  0x006a3c23#32, 0xf2080ce3#32, 0xf1dff06f#32]
+  0x006a3c23#32, 0xf4080ee3#32, 0xf41ff06f#32]
 
-def twinsHop : List (BitVec 32) := [0xd01fb06f#32]
+def twinsHop : List (BitVec 32) := [0xd60fd06f#32]
 def pickHole : List (BitVec 32) := (Sr.UO.Retry.Twins.code.drop 29).take 20
 
 def twinsCode : List (BitVec 32) := twinsFront ++ (twinsHop ++ twinsTail)
 
-theorem twins_fits : twinsCode.length ≤ 94 := by decide
+theorem twins_fits : twinsCode.length ≤ 85 := by decide
 
 namespace RvsTwinsImpl
 
@@ -93,35 +92,39 @@ shrincs_block bcmp1    := symRun { noAlias := true } (cutF 69 2) (pcT 69) 2
 shrincs_block bcmp2    := symRun { noAlias := true } (cutF 71 2) (pcT 71) 2
 shrincs_block binext   := symRun { noAlias := true } (cutF 73 3) (pcT 73) 3
 shrincs_block bonext   := symRun { noAlias := true } (cutF 76 3) (pcT 76) 3
-shrincs_block bgindex  := symRun { noAlias := true } (cutF 79 6) (pcT 79) 6
-shrincs_block bgrefs   := symRun { noAlias := true } (cutF 85 5) (pcT 85) 5
-shrincs_block bgfin    := symRun { noAlias := true } (cutT 0 2)  (pcT 91) 2
-shrincs_block bgdesc   := symRun { noAlias := true } (cutT 2 1)  (pcT 93) 1
-shrincs_block bghop    := symRun {} twinsHop (pcT 90) 1
-shrincs_block bgback   := symRun {} [0x2b80406f#32] 0x26cc#64 1
+shrincs_block bgindex1 := symRun { noAlias := true } (cutF 79 2) (pcT 79) 2
+shrincs_block bghop1   := symRun {} twinsHop (pcT 81) 1
+shrincs_block bgindex2 := symRun { noAlias := true } (Sr.TopE.Select.Fallback.twinsOrderHole.take 4) 0x3ebc#64 4
+shrincs_block bgrefs   := symRun { noAlias := true } ((Sr.TopE.Select.Fallback.twinsOrderHole.drop 4).take 5) 0x3ecc#64 5
+shrincs_block bghop2   := symRun {} ((Sr.TopE.Select.Fallback.twinsOrderHole.drop 9).take 1) 0x3ee0#64 1
+shrincs_block bgfin    := symRun { noAlias := true } (cutT 0 2)  (pcT 82) 2
+shrincs_block bgdesc   := symRun { noAlias := true } (cutT 2 1)  (pcT 84) 1
+shrincs_block bgback   := symRun {} [0x2940406f#32] 0x26cc#64 1
 
 private structure Code (im : Image) : Prop where
   front : CodeAt im 0x6818 twinsFront
-  hop   : CodeAt im (pcT 90) twinsHop
+  hop1  : CodeAt im (pcT 81) twinsHop
+  hole  : CodeAt im 0x3ebc Sr.TopE.Select.Fallback.twinsOrderHole
   pick  : CodeAt im 0x2680 Guard.pickCode
-  back  : CodeAt im 0x26cc [0x2b80406f#32]
-  tail  : CodeAt im (pcT 91) twinsTail
+  back  : CodeAt im 0x26cc [0x2940406f#32]
+  tail  : CodeAt im (pcT 82) twinsTail
   sort  : CodeAt im 0x3560 CODE_sort
 
 private theorem code_of {im : Image} (hc : CodeAt im 0x6818 twinsCode) (hp : CodeAt im 0x2680 pickHole)
+    (ho : CodeAt im 0x3ebc Sr.TopE.Select.Fallback.twinsOrderHole)
     (hs : CodeAt im 0x3560 CODE_sort) : Code im := by
   obtain ⟨f, r⟩ := Fold91.split_code hc
   obtain ⟨p, t⟩ := Fold91.split_code r
-  exact ⟨f, p, CodeAt.sub hp 0 19 (by decide), CodeAt.sub hp 19 1 (by decide), t, hs⟩
+  exact ⟨f, p, ho, CodeAt.sub hp 0 19 (by decide), CodeAt.sub hp 19 1 (by decide), t, hs⟩
 
-private theorem Code.subF {im : Image} (hc : Code im) (i n : Nat) (h : i + n ≤ 90) :
+private theorem Code.subF {im : Image} (hc : Code im) (i n : Nat) (h : i + n ≤ 81) :
     CodeAt im (pcT i) (cutF i n) :=
   CodeAt.sub hc.front i n h
 
 private theorem Code.subT {im : Image} (hc : Code im) (i n : Nat) (h : i + n ≤ 3) :
-    CodeAt im (pcT (91 + i)) (cutT i n) := by
+    CodeAt im (pcT (82 + i)) (cutT i n) := by
   have hsub := CodeAt.sub hc.tail i n h
-  have hpc : pcT 91 + BitVec.ofNat 64 (4 * i) = pcT (91 + i) := by
+  have hpc : pcT 82 + BitVec.ofNat 64 (4 * i) = pcT (82 + i) := by
     apply BitVec.eq_of_toNat_eq
     simp only [pcT, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
@@ -812,30 +815,47 @@ private theorem step_onext {im : Image} {s : MachineState} {eb i p : Nat}
 private theorem step_gindex {im : Image} {s : MachineState} {i j eb : Nat}
     (hc : Code im) (pc : s.pc = pcT 79) (hi : i < 1024)
     (p20 : s.getReg .x20 = W (cell i)) (p21 : s.getReg .x21 = W eb) (idx : Index s i j) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = pcT 85 ∧ RegsPreserved [.x6, .x28] s t ∧
+    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x3ecc#64 ∧ RegsPreserved [.x6, .x28] s t ∧
       (∀ m, t.getMem m = s.getMem m) ∧ t.getReg .x6 = W j ∧ t.getReg .x28 = W (eb + 24 * j) := by
-  have run := symRun_sound bgindex (hc.subF 79 6 (by decide)) s pc (by
-    simp only [Result.obligs, bgindex.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, p20, W,
+  have r1 := symRun_sound bgindex1 (hc.subF 79 2 (by decide)) s pc (by
+    simp only [Result.obligs, bgindex1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, p20, W,
       bv_ofNat_add (cell i) 24]
     exact ok (by unfold cell; omega) (by unfold cell MEMORY_BYTES; omega))
+  let s1 := bgindex1.res.toState s
   have read : s.getMem (s.getReg .x20 + 24#64) = W (j + 1) := by
     rw [p20, W, bv_ofNat_add (cell i) 24]; exact idx
-  refine ⟨_, run, rfl, SymState.regsPreserved rfl s _, fun _ => rfl, ?_, ?_⟩
-  · change s.getMem (s.getReg .x20 + 24#64) + 18446744073709551615#64 = _
-    rw [read]; exact ofN_dec
-  · simp only [Result.toState_getReg, bgindex.res, RegFile.get, E.eval, BinOp.eval, read, W, ofN_dec, p21]
-    change (W j <<< 1 + W (j + 1) + 18446744073709551615#64) <<< 3 + W eb = _
-    rw [BitVec.add_assoc (W j <<< 1), ofN_dec, t24, BitVec.add_comm, bv_ofNat_add]
+  have s1x6 : s1.getReg .x6 = W j := by
+    simp only [s1, Result.toState_getReg, bgindex1.res, RegFile.get, E.eval, BinOp.eval, read]
+    exact ofN_dec
+  have gs1 : RegsPreserved [.x6] s s1 := SymState.regsPreserved rfl s _
+  have ms1 : ∀ m, s1.getMem m = s.getMem m := fun _ => rfl
+  have rh := symRun_sound bghop1 hc.hop1 s1 rfl trivial
+  let s2 := bghop1.res.toState s1
+  have gs2 (r : Reg) : s2.getReg r = s1.getReg r := SymState.regsPreserved (clob := []) rfl s1 _ r (by simp)
+  have ms2 (m : Word) : s2.getMem m = s1.getMem m := SymState.memEq_of_nil rfl s1 _ m
+  have r2 := symRun_sound bgindex2 (CodeAt.sub hc.hole 0 4 (by decide)) s2 rfl trivial
+  let t := bgindex2.res.toState s2
+  have gt : RegsPreserved [.x28] s2 t := SymState.regsPreserved rfl s2 _
+  refine ⟨t, (r1.trans rh).trans r2, rfl, ?_, fun m => (ms2 m).trans (ms1 m), ?_, ?_⟩
+  · intro r hr
+    have hne6 : r ≠ .x6 := fun h => hr (by simp [h])
+    have hne28 : r ≠ .x28 := fun h => hr (by simp [h])
+    exact (gt r (by simp [hne28])).trans ((gs2 r).trans (gs1 r (by simp [hne6])))
+  · exact (gt .x6 (by decide)).trans ((gs2 .x6).trans s1x6)
+  · simp only [t, Result.toState_getReg, bgindex2.res, RegFile.get, E.eval, BinOp.eval, gs2, s1x6,
+      gs1 .x21 (by decide), p21]
+    change (W j <<< 1 + W j) <<< 3 + W eb = _
+    rw [t24, BitVec.add_comm, bv_ofNat_add]
 
 private theorem step_grefs {im : Image} {s : MachineState} {i j eb : Nat} {e : PEnt}
-    (hc : Code im) (pc : s.pc = pcT 85) (al : eb % 8 = 0) (bound : eb + 24 * (j + 1) ≤ MEMORY_BYTES)
+    (hc : Code im) (pc : s.pc = 0x3ecc#64) (al : eb % 8 = 0) (bound : eb + 24 * (j + 1) ≤ MEMORY_BYTES)
     (p20 : s.getReg .x20 = W (cell i)) (p28 : s.getReg .x28 = W (eb + 24 * j))
     (rec' : EntAt s eb j e) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = pcT 90 ∧ RegsPreserved [.x10, .x15, .x16] s t ∧
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x3ee0#64 ∧ RegsPreserved [.x10, .x15, .x16] s t ∧
       (∀ m, t.getMem m = s.getMem m) ∧ t.getReg .x10 = W (cell i) ∧
       t.getReg .x15 = W e.li ∧ t.getReg .x16 = W e.ri := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
-  have run := symRun_sound bgrefs (hc.subF 85 5 (by decide)) s pc (by
+  have run := symRun_sound bgrefs (CodeAt.sub hc.hole 4 5 (by decide)) s pc (by
     simp only [Result.obligs, bgrefs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, p28, W,
       accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega)
@@ -851,7 +871,7 @@ private theorem step_grefs {im : Image} {s : MachineState} {i j eb : Nat} {e : P
     omega
 
 private theorem step_gfin {im : Image} {s : MachineState} {i j ri : Nat}
-    (hc : Code im) (pc : s.pc = pcT 91) (hi : i < 1024) (hri : ri < 2 ^ 16)
+    (hc : Code im) (pc : s.pc = pcT 82) (hi : i < 1024) (hri : ri < 2 ^ 16)
     (p20 : s.getReg .x20 = W (cell i)) (p6 : s.getReg .x6 = W j) (p16 : s.getReg .x16 = W ri) :
     ∃ t k, k ≤ 3 ∧ Steps im s k k t ∧ t.pc = (if ri = 0 then pcT 42 else pcT 36) ∧
       (∀ r, t.getReg r = s.getReg r) ∧
@@ -874,7 +894,7 @@ private theorem step_gfin {im : Image} {s : MachineState} {i j ri : Nat}
       simp only [s4, Result.toState_pc, bgfin.res, E.eval, CmpOp.eval, p16, pcT]
       rw [if_pos (iff0.mpr hz)]; rfl
     exact ⟨s4, 2, by decide, st4, by rw [if_pos hz]; exact ps4, gs4, ms4⟩
-  · have ps4 : s4.pc = pcT 93 := by
+  · have ps4 : s4.pc = pcT 84 := by
       simp only [s4, Result.toState_pc, bgfin.res, E.eval, CmpOp.eval, p16, pcT]
       rw [if_neg (mt iff0.mp hz)]; rfl
     have st5 := symRun_sound bgdesc (hc.subT 2 1 (by decide)) s4 ps4 trivial
@@ -1159,7 +1179,7 @@ private theorem step_guard_select {im : Image} {s : MachineState} {eb i j h : Na
     (p20 : s.getReg .x20 = W (cell i)) (p21 : s.getReg .x21 = W eb) (idx : Index s i j) :
     let e := es.getD j default
     let r := record tip j e
-    ∃ t k, k ≤ 35 ∧ Steps im s k k t ∧ At t i ∧
+    ∃ t k, k ≤ 36 ∧ Steps im s k k t ∧ At t i ∧
       t.getReg .x15 = W r.li ∧ t.getReg .x16 = W r.ri ∧
       t.pc = (if r.ri = 0 then pcT 42 else pcT 36) ∧
       Written t i j h e.v e.mid ∧
@@ -1177,9 +1197,9 @@ private theorem step_guard_select {im : Image} {s : MachineState} {eb i j h : Na
   have hri : (record tip j (narrow e)).ri = r.ri := by cases tip <;> rfl
   rw [hli] at s2x15; rw [hri] at s2x16
   have bank2 : Bank s2 eb i tip es := bank_of_mem_eq bank1 ms2
-  -- Yukon R-w1: word 90 jumps to the pick at 0x2680, whose last word jumps back to word 91.
-  have sh := symRun_sound bghop hc.hop s2 ps2 trivial
-  let s2h := bghop.res.toState s2
+  -- Yukon R-w2: 0x3ee0 jumps to the pick at 0x2680, whose last word jumps back to word 82 (`0x6960`).
+  have sh := symRun_sound bghop2 (CodeAt.sub hc.hole 9 1 (by decide)) s2 ps2 trivial
+  let s2h := bghop2.res.toState s2
   have gsh (r : Reg) : s2h.getReg r = s2.getReg r := SymState.regsPreserved (clob := []) rfl s2 _ r (by simp)
   have msh (q : Word) : s2h.getMem q = s2.getMem q := SymState.memEq_of_nil rfl s2 _ q
   have bank2h : Bank s2h eb i tip es := bank_of_mem_eq bank2 msh
@@ -1201,7 +1221,7 @@ private theorem step_guard_select {im : Image} {s : MachineState} {eb i j h : Na
     (gsb r).trans ((gs3a r h).trans (gsh r))
   have ms3 : MemEqOutside [(0x60000+32*i,0x60000+32*i+24),(0x70000+32*i,0x70000+32*i+24)] s2 s3 :=
     fun q h => (msb q).trans ((ms3a q h).trans (msh q))
-  have ps3' : s3.pc = pcT 91 := rfl
+  have ps3' : s3.pc = pcT 82 := rfl
   have s3x20 : s3.getReg .x20 = W (cell i) :=
     (gs3 .x20 (by decide)).trans ((gs2 .x20 (by decide)).trans ((gs1 .x20 (by decide)).trans p20))
   have s3x6 : s3.getReg .x6 = W j :=
@@ -1242,7 +1262,7 @@ private theorem step_guard_select {im : Image} {s : MachineState} {eb i j h : Na
     rw [ms4, if_neg hne, ms3 q (by
       intro z hz; simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
       rcases hz with rfl | rfl <;> dsimp only [cell, midCell] at hq1 hq2 ⊢ <;> omega), ms2, ms1]
-  exact ⟨t, 6 + 5 + (1 + 19 + 1) + k4, by omega, ((st1.trans st2).trans st3).trans st4,
+  exact ⟨t, 7 + 5 + (1 + 19 + 1) + k4, by omega, ((st1.trans st2).trans st3).trans st4,
     ⟨(gs4 .x8).trans s3at.id, (gs4 .x18).trans s3at.table, (gs4 .x19).trans s3at.heap⟩,
     (gs4 .x15).trans s3x15, (gs4 .x16).trans s3x16, pt, wr, frame⟩
 
@@ -1554,9 +1574,10 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
 
 end RvsTwinsImpl
 
-theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) (hp : CodeAt im 0x2680 pickHole) : TwinsSpec im := by
+theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) (hp : CodeAt im 0x2680 pickHole)
+    (ho : CodeAt im 0x3ebc Sr.TopE.Select.Fallback.twinsOrderHole) : TwinsSpec im := by
   intro hsort u s a b x y hu hv cand
-  have code := RvsTwinsImpl.code_of hc hp hsort
+  have code := RvsTwinsImpl.code_of hc hp ho hsort
   obtain ⟨m, n, l, r, eq, sl, sr, evl, evr, idxl, idxr⟩ := cand.rows
   have shape := Guard.describes_fts hu
   rw [eq] at shape

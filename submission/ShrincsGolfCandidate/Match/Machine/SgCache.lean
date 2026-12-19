@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, signer S): the top search takes `Sr.TopE.Select.ChildrenS` (route allowance +8 for the exit dispatchers).
+-- Modified 2026-12-18 (Yukon, signer C): `size` follows `Parts.byteSize` (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `Release.inputs` keeps the route table too.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer size identity 112 bytes smaller; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
@@ -573,7 +575,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13492+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 13336+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -685,7 +687,7 @@ def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)
 search heap. On failure the next instruction halts with exit code one. -/
 theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
-    (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
+    (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
       fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13615824 := by
   refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_

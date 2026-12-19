@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, signer S): signer 26,032 bytes, total 43,781 bytes; the chains block is `Blocks.hw`.
+-- Modified 2026-12-18 (Yukon, signer C): signer 26,400 bytes, total 44,149 (F tables generated at start-up).
+-- Modified 2026-12-18 (Yukon, signer B): the header is placed at 0x19dc (`hdr` ties it to `DpBoot.hdrWords`, `header_words`); signer 26,556 bytes, total 44,305.
+-- Modified 2026-12-18 (Yukon, signer A): signer 26,832 bytes, total 44,581.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): keygen 7,305 (M7's keygen with RKursatV's five keygen cuts; his header lines of them follow), signer 27,132 (M7: iwantaname21's PR 1027 with stage 4's limb zeroing at 0x15dc), verifier 10,444 (RKursatV's PR 1029, merge M8 line below), total 44,881 bytes.
 -- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
 -- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
@@ -115,7 +119,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 27132 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 26032 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -208,18 +212,20 @@ variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 69})
+  (hdr : header.val ++ [19,19,19] = ShrincsGolfCandidate.S2769.Machine.DpBoot.hdrWords)
+  (cw : chains.val = Sr.UO.Retry.chainsWords)
 
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
-    header.property⟩
+    header.property,hdr,cw⟩
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
     (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
-    (assemble twins paths chains header).Proofs :=
+    (chain : ∀ {im : Image}, CodeAt im 0x20f8 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x19dc header.val → HeaderSpec im) :
+    (assemble twins paths chains header hdr cw).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
 
@@ -232,11 +238,11 @@ set_option maxRecDepth 8000
 /-- Each slot is padded to the next entry point by the linker. -/
 def signer : Blocks :=
   assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩ header_words chains_words
 
 theorem signer_proofs : signer.Proofs :=
   assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩ header_words chains_words
     @twins_run @paths_run @chains_run @header_run
 
 def signImage : Image := signer.parts.image
@@ -247,10 +253,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7305 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 27132 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 26032 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      44881 :=
+      43781 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

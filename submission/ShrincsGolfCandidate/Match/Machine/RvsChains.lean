@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, signer S): the chains block runs at 0x20f8, inside the lower search's old walk words (`pcC`); `chains_words` ties it to `Sr.UO.Retry.chainsWords`.
+-- Modified 2026-12-18 (Yukon, signer B): the chains exit to the header at 0x19dc (`lui x5,0x2`; `jalr x0,-1572(x5)`).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -12,7 +14,7 @@ Copies the selected chain points for layers 0..2 from the active slabs (`SFit.ac
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
 (`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
 Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
-produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x6d1c`. -/
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x19dc`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -96,9 +98,9 @@ def chainsCode : List (BitVec 32) := [
   0x00860613#32, -- 60 (0x6e1c): addi a2, a2, 8
   0x00168693#32, -- 61 (0x6e20): addi a3, a3, 1
   0xfae6e0e3#32, -- 62 (0x6e24): bltu a3, a4, -96 (idx 38)
-  -- Absolute exit jump to 0x6d1c (63..64)
-  0x000072b7#32, -- 63: lui x5, 0x7
-  0xd1c28067#32, -- 64: jalr x0, x5, -740
+  -- Absolute exit jump to 0x19dc (63..64)
+  0x000022b7#32, -- 63: lui x5, 0x2
+  0x9dc28067#32, -- 64: jalr x0, x5, -1572
   -- copyActive subroutine (65..91)
   0x0106b2b3#32, -- 65 (0x6e30): sltu t0, a3, a6
   0x405782b3#32, -- 66 (0x6e34): sub t0, a5, t0           (width = W - (c < cut))
@@ -131,10 +133,13 @@ def chainsCode : List (BitVec 32) := [
 
 theorem chains_fits : chainsCode.length ≤ 92 := by decide
 
+/-- Yukon, signer S: the chains block is the one the lower search's hole holds at 0x20f8. -/
+theorem chains_words : chainsCode = Sr.UO.Retry.chainsWords := rfl
+
 namespace RvsChains
 open ShrincsGolfCandidate.S2795 (nodeLo0 nodeLo1 nodeHiBit)
 
-abbrev pcC (i : Nat) : Word := 0x6bac#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcC (i : Nat) : Word := 0x20f8#64 + BitVec.ofNat 64 (4 * i)
 abbrev cc (i n : Nat) := (chainsCode.drop i).take n
 
 shrincs_block bL0     := symRun {} (cc  0 10) (pcC  0) 10
@@ -149,7 +154,7 @@ shrincs_block bActB   := symRun {} (cc 77 14) (pcC 77) 14
 
 private theorem blk {im : Image} {s : MachineState} {cfg : Config} {i k f : Nat} {r : Result}
     (hr : symRun cfg (cc i k) (pcC i) f = some r)
-    (hc : CodeAt im 0x6bac chainsCode) (hk : i + k ≤ 92) (hpc : s.pc = pcC i) (ho : r.obligs s) :
+    (hc : CodeAt im 0x20f8 chainsCode) (hk : i + k ≤ 92) (hpc : s.pc = pcC i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub hc i k hk) s hpc ho
 
@@ -325,7 +330,7 @@ private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : Ma
     rw [show Fold91.Trace.W addr + 16#64 = w (addr + 16) from bv_ofNat_add addr 16]
     simp only [w, slotA, bv_ofNat_toNat_of_lt (by omega : addr + 16 < 2 ^ 64)]; omega
 
-private theorem copyActive_step {im : Image} (hc : CodeAt im 0x6bac chainsCode)
+private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf c digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word} {s : MachineState}
     (hclt : c < htL l)
     (hpc : s.pc = pcC 65)
@@ -500,7 +505,7 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x6bac chainsCode)
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
 
-private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x6bac chainsCode)
+private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word}
     (hdigAl : digBase % 8 = 0)
     (hdigHi : digBase + 8 * htL l ≤ MEMORY_BYTES)
@@ -585,7 +590,7 @@ private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {l
   intro r hr; rw [List.mem_singleton.mp hr]
   unfold slotA; omega
 
-private theorem t3_step {im : Image} (hc : CodeAt im 0x6bac chainsCode)
+private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     {lf3 c digBase : Nat} {cache : Sparse.Cache} {ds : List Nat} {s : MachineState}
     (hlf : lf3 < 412) (hclt : c < 22)
     (hpc : s.pc = pcC 38)
@@ -747,7 +752,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x6bac chainsCode)
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
 
-private theorem t3_loop {im : Image} (hc : CodeAt im 0x6bac chainsCode)
+private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     {lf3 digBase : Nat} {cache : Sparse.Cache} {ds : List Nat}
     (hlf : lf3 < 412)
     (hdigAl : digBase % 8 = 0)
@@ -876,7 +881,7 @@ private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
 
 end RvsChains
 
-theorem chains_run {im : Image} (hc : CodeAt im 0x6bac chainsCode) : ChainsSpec im := by
+theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec im := by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
   obtain ⟨k0, hk0, hptr0, hwin0⟩ := hret.zero.record
@@ -1024,10 +1029,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x6bac chainsCode) : ChainsSpec 
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval])
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval]; decide)
       hdig3 hca3
-  -- Exit jump to 0x6d1c (indices 63..64)
+  -- Exit jump to 0x19dc (indices 63..64)
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0x6d1c#64 := by
+  have ht_pc : t.pc = 0x19dc#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
   -- Combine frames and step/cycle counts
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=

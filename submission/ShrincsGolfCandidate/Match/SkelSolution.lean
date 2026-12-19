@@ -1,3 +1,12 @@
+-- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
+-- Modified 2026-12-19 (Yukon, signer D): signer image 5884 words (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, verify T2): the verifier is 2,224 code words + 736 data bytes (9,632 bytes): fold tables generated at start-up, tape and decoders gone.
+-- Modified 2026-12-19 (Yukon, verify L): verifier 2,251 words, 9,964 bytes (352 fewer).
+-- Modified 2026-12-19 (Yukon, signer G): signer image 5912 words (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, verify V2): verifier 2,339 words, 10,316 bytes (68 fewer).
+-- Modified 2026-12-19 (Yukon, verify V1): verifier 2,356 words, 10,384 bytes (60 fewer).
+-- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
+-- Modified 2026-12-19 (Yukon, signer K): signer image 5965 words + 1696 data bytes (books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): signer image 5900 words + 2432 data bytes.
 -- Modified 2026-12-18 (Yukon, signer C): signer image 5992 words + 2432 data bytes (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): signer 5,959 code words + 2,720 data bytes = 26,556 bytes.
@@ -82,23 +91,23 @@ abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 -- Merge M5: the packer is 75 words; stage 4's limb zeroing also sits in dead runtime words (0x15dc).
 -- Merge M8: the verifier is RKursatV's (PR 1029, b9562a43): 2,371 code words + 960 data bytes.
 -- Merge M8: with RKursatV's keygen fs, u18, sch, ord and dfr cuts (PR 1029) the keygen is 1,733 code words.
-def SignerCode.bytes : Nat := 7305 + 26032 + 10444
+def SignerCode.bytes : Nat := 7145 + 25232 + 9632
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1733 ∧
+    ((Keygen.program Keygen.continuation).code.length = 1693 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 5900 ∧ src.parts.image.data.length = 2432) ∧
-    (Survive.verifyImage.code.length = 2371 ∧ Survive.verifyImage.data.length = 960) := by
-  have data : src.parts.image.data.length = 2432 :=
+    (src.parts.image.code.length = 5884 ∧ src.parts.image.data.length = 1696) ∧
+    (Survive.verifyImage.code.length = 2224 ∧ Survive.verifyImage.data.length = 736) := by
+  have data : src.parts.image.data.length = 1696 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 26032 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 25232 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5900 :=
+  have code : src.parts.image.code.length = 5884 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2432 =
-        4 * 5900 + 2432 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1696 =
+        4 * 5884 + 1696 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

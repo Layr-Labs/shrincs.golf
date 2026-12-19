@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, verify T2): the prepare words run after the fold table generator (from 0x1d14, 5 steps); no fold-stream pass.
+-- Modified 2026-12-19 (Yukon, verify V2): the fold returns to 0x21fc.
+-- Modified 2026-12-19 (Yukon, verify V1): `copy_prefix` also returns that scratch rows 1..11 are zero; the fold returns to 0x30e8.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify psplit): the prepare block starts at 0x1c80 and takes 11 steps (two jumps more).
 -- Modified 2026-12-18 (Yukon, verify foldhole): the fold body is at 0x20e4.
@@ -46,19 +49,16 @@ variable {im : Image} {s t : MachineState}
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 → s.getMem (W q) = 0#64
 
-/-- The entry has only the shortened suffix in memory. Initialize the
-constant row in memory below it, before relocating the prefix. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c80) (r : s.getReg .x2 = W 0xfff630) :
-    ∃ u, Steps im s 11 11 u ∧ u.pc = 0x20e4 ∧ u.getReg .x8 = W 0xfff630 ∧
-      u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff630+438) ∧ u.getReg .x11 = W (scratch 0) ∧
-      u.getReg .x1 = 0x30e4 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
+/-- Yukon T2: after the fold table generator, the prepare words set the scratch pointer and the
+first cell of the constant row, then fall into the width-43 seed at 0x21fc. -/
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1d14) :
+    ∃ u, Steps im s 5 5 u ∧ u.pc = 0x21fc ∧ u.getReg .x9 = s.getReg .x9 ∧
+      u.getReg .x11 = W (scratch 0) ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have sa := symRun_sound prepareABlock h.prepA s hp (by simp only [prepareABlock.res,Result.obligs,Oblig.all])
-  let a := prepareABlock.res.toState s
-  have sb := symRun_sound prepareBBlock h.prepB a rfl (by simp only [prepareBBlock.res,Result.obligs,Oblig.all])
-  let b := prepareBBlock.res.toState a
+  have sb := symRun_sound prepareBBlock h.prepB s hp (by simp only [prepareBBlock.res,Result.obligs,Oblig.all])
+  let b := prepareBBlock.res.toState s
   have b11 : b.getReg .x11 = W (scratch 0) := by
-    simp only [b,a,Result.toState_getReg,SymState.toState_getReg,prepareBBlock.res,prepareABlock.res,
+    simp only [b,Result.toState_getReg,SymState.toState_getReg,prepareBBlock.res,
       RegFile.get,E.eval,BinOp.eval]
     rfl
   have st := symRun_sound prepareBlock h.prepare b rfl (by
@@ -66,10 +66,7 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c80) (r : s.getReg .x2 = W
     decide)
   let u := prepareBlock.res.toState b
   have bm : ∀ x, b.getMem x = s.getMem x := fun _ => rfl
-  refine ⟨u,(sa.trans sb).trans st,rfl,r,rfl,?_,rfl,rfl,?_,?_⟩
-  · change s.getReg .x2 + 438#64 = _
-    rw [r]
-    rfl
+  refine ⟨u,sb.trans st,rfl,rfl,b11,?_,?_⟩
   · rw [show u = prepareBlock.res.st.toState b (prepareBlock.res.pc.eval b) from rfl,
         SymState.toState_getMem]
     rfl
@@ -89,40 +86,40 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c80) (r : s.getReg .x2 = W
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1c80)
-    (r : s.getReg .x2 = W 0xfff630) (empty : Blank s)
-    (ld : DataAt FoldStream.src 0xfff630 s) :
-    ∃ t, Steps im s 3516 3516 t ∧ t.pc = 0x30e4 ∧ t.getReg .x11 = W (scratch 0) ∧
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1d14)
+    (r9 : s.getReg .x9 = W 0xff4a40) (empty : Blank s)
+    (ld : DataAt FoldStream.dst 0xff3c90 s) :
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x21fc ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
-      Pad t ∧ DataAt FoldStream.dst 0xff3c90 t ∧
+      Pad t ∧ (∀ j, 0 < j → j ≤ 11 → ∀ i < 444, t.getMem (W (scratch j + 8*i)) = 0#64) ∧
+      DataAt FoldStream.dst 0xff3c90 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff3c90,0xff4a40)] s t := by
-  obtain ⟨u,su,up,ua,ud,un,ur,_,u0,um⟩ := init_prefix h hp r
-  have disk : DataAt FoldStream.src FoldStream.tape u := by
-    apply DpBoot.keep_data ld _ (by rw [FoldStream.src_len];decide)
-    intro x hx _
-    exact um x (by simp [scratch];omega)
-  obtain ⟨t,ut,tp,td,tr,tc,tm⟩ := FoldStream.run h.folds up ua ud un disk
-  have done := symRun_sound foldExitBlock h.exitFold t tp trivial
+  obtain ⟨t,st,tp,t9,tr,t0,tm⟩ := init_prefix h hp
   have zero : ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 →
       (q < scratch 0 ∨ scratch 0+8 ≤ q) → t.getMem (W q) = 0#64 := by
     intro q l v e
-    rw [read_away tm (by unfold MEMORY_BYTES;omega) (.inl v),
-        read_away um (by unfold MEMORY_BYTES;omega) e,empty q l v]
-  refine ⟨_,(su.trans ut).trans done,rfl,tr.trans ur,td,?_,?_,tc,?_⟩
+    rw [read_away tm (by unfold MEMORY_BYTES;omega) e,empty q l v]
+  have keep : DataAt FoldStream.dst 0xff3c90 t := by
+    apply DpBoot.keep_data ld _ (by rw [FoldStream.dst_len];decide)
+    intro x hx _
+    exact tm x (by simp [scratch];omega)
+  refine ⟨t,st,tp,tr,t9.trans r9,?_,?_,?_,keep,?_⟩
   · intro w p
     change CellRow t w p 0
     intro i hi
     rw [WDp.count,Nat.zero_sub]
     cases i with
-    | zero => exact (read_away tm (by decide) (by decide)).trans u0
+    | zero => exact t0
     | succ i =>
       rw [zero _ (by unfold scratch;omega) (by unfold scratch;omega) (.inr (by omega))]
       rfl
   · intro k hk j hj l
     exact zero _ (by unfold scratch;omega) (by unfold scratch;omega) (by unfold scratch;omega)
+  · intro j h1 h2 i hi
+    exact zero _ (by unfold scratch;omega) (by unfold scratch;omega) (.inr (by unfold scratch;omega))
   · intro x hx
     simp only [List.forall_mem_cons] at hx
-    exact (tm x (by simpa using hx.2.1)).trans (um x (by simpa using hx.1))
+    exact tm x (by simpa using hx.1)
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

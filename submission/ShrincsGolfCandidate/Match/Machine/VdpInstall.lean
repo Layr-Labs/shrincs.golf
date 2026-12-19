@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, verify T2): `restore` starts at 0x1d14 with the two fold tables in place; synthSteps 93,558.
+-- Modified 2026-12-19 (Yukon, verify V2): the restore takes 97,069 steps.
+-- Modified 2026-12-19 (Yukon, verify V1): the restore takes 97,066 steps (was 106,825).
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify psplit): the restore starts at 0x1c80 and takes two more steps (106,825).
 -- Modified 2026-12-18 (Yukon, verify tramp): the handoff jump at 0x3404 adds one step (106,823).
@@ -44,18 +47,18 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106825
+abbrev synthSteps := 93558
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x1c80) (hr : s.getReg .x2 = W 0xfff630)
-    (empty : Blank s) (pre0 : DataAt FoldStream.src 0xfff630 s)
+theorem restore (h : Schedule im) (hp : s.pc = 0x1d14) (r9 : s.getReg .x9 = W 0xff4a40)
+    (empty : Blank s) (pre0 : DataAt FoldStream.dst 0xff3c90 s)
     (end0 : DataAt RankBoot.vsgCompact 0xfffd48 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   have len := FoldStream.dst_len
-  obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp hr empty pre0
-  obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad
+  obtain ⟨u,su,up,ur,ud,uz,pad,emp,pref,um⟩ := copy_prefix h hp r9 empty pre0
+  obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad emp
   have together : MemEqOutside [(0xfe05f0,0xffcf70)] s v := by
     intro x hx
     simp at hx

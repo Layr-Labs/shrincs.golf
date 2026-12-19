@@ -1,3 +1,7 @@
+-- Modified 2026-12-19 (Yukon, size trim): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
+-- Modified 2026-12-19 (Yukon, signer D): image 5884 words; `lift_guard` lifts `Lay`.
+-- Modified 2026-12-19 (Yukon, signer G): image 5912 words; `byteSize` 12576+4*rest (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, signer K): the stored segment is 1696 bytes at 0xfff960 (the books are generated at start-up) and the image appends the 65-word book generator (`DpBoot.program_length`); `byteSize` 12788+4*rest.
 -- Modified 2026-12-18 (Yukon, signer S): `rest` 3,192 words, runtime 5,867 words, image 5,900 words; `lift_retry` lifts the lower search's hole and shared walk; `Lower.linked` takes `route_head`; the top search's driver comes from `Sr.TopE.Select.handlersS` (`ChildrenS`).
 -- Modified 2026-12-18 (Yukon, signer C): the stored segment is 2432 bytes at 0xfff680 (the F tables are generated at start-up) and the image appends the 33-word generator (`DpBoot.program_length`); `byteSize` 13264+4*rest.
 -- Modified 2026-12-18 (Yukon, signer B): the tail is paths and chains (181 words): `rest` 3,284 words, image 5,959 words; `hdr_tail_at` gives the header at 0x19dc; `Lower.linked` takes `route_sort`.
@@ -34,12 +38,6 @@
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 
-/-! # Signer transform and top cache
-
-The coefficient PRF and conversion return via x1. The caller supplies the
-table address in x3 and the tree in x18. Each transform preserves x7 (the
-coset index), x8 (the table) and x2. Copy the full padded output before
-the following transform overwrites the work cells. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Starts
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -404,7 +402,6 @@ theorem reset_run (hc : Placed im l) (hp : s.pc = pc l 20)
 
 def afterCost (l : Fin 4) := 1+1+TreeField.conversionCycles l+1+2+elapsed l (cosets l)
 
-/-- Return from the PRF, call the converter, and reload the table independently of sp. -/
 theorem convert_cosets (hc : Placed im l) (addr : Keygen.Table ro)
     (hp : s.pc = coefPrfEntry+92) (ra : s.getReg .x1 = pc l 16) (reg : s.getReg .x3 = w ro)
     (d : DataAt Ntt.data ro s) {as : List (BitVec 256)}
@@ -579,8 +576,6 @@ theorem top_scatter (hc : Placed im 3) (jump : CodeAt im (pc 3 128) [finishTop])
     rw [cyc,prices]
     decide
 
-/-- The caller supplies one exit word per lower tree. T3 always continues
-at the cache loop. All four blocks have the same size, including exit. -/
 def drivers (exit : Fin 3 → BitVec 32) (rest : List (BitVec 32)) :=
   block 0 ++ ([exit 0] ++ (block 1 ++ ([exit 1] ++ (block 2 ++ ([exit 2] ++
     (block 3 ++ ([finishTop] ++ rest)))))))
@@ -603,12 +598,10 @@ variable (p : Parts)
 
 def batchTail := [0x2240006f#32] ++ drivers p.exit (boot ++ p.rest)
 def tail := Lower.route p.stop (Sr.TopE.Select.code 0xf2dff06f p.batchTail)
-/-- Layout used in memory after coefficient initialization. -/
 def runtime := Lower.image p.scan p.batch bootJump p.fail p.win p.tail p.extra
 
 def suffix := (((p.extra ++ Lower.books) ++ fTables) ++ (offerBytes ++ verifyData))
 
-/-- The literal data skip both generated sections. -/
 def leading := (((p.extra ++ Lower.books) ++ fTables) ++ offerBytes)
 
 def image := DpBoot.program p.runtime p.leading
@@ -726,8 +719,6 @@ theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
     show offerBytes.length = 32 from rfl]
 
-/-- Check the nine original tables separately, so kernel reduction need only
-hold one book or arithmetic table at a time. -/
 private def panel (offset size : Nat) := (List.range size).map (fun i => offset+i)
 
 private theorem panels :
@@ -808,18 +799,18 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff680 ∧
-    p.image.data.length = 2432 := by
-  have d : p.image.data.length = 2432 := by
-    show (LzSg.dataC ++ LzSg.data).length = 2432
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff960 ∧
+    p.image.data.length = 1696 := by
+  have d : p.image.data.length = 1696 := by
+    show (LzSg.dataC ++ LzSg.data).length = 1696
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13264+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5900 :=
+    p.image.byteSize = 12464+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 5884 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -837,27 +828,21 @@ theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
     (hi : 0x260c ≤ a.toNat) : CodeAt p.image a block :=
   p.lift_at h (DpBoot.clear_of_ge _ hi)
 
-/-- The packer's 65 helper words sit in unused runtime words at 0x1afc. -/
 theorem pack_tail_at (h : p.Fits) : CodeAt p.image 0x1afc DpBoot.packTail :=
   DpBoot.pack_at (p.lengths h).1
 
-/-- The packer's 56-word tail sits in unused runtime words at 0x252c. -/
 theorem last_tail_at (h : p.Fits) : CodeAt p.image 0x252c DpBoot.packLast :=
   DpBoot.last_at (p.lengths h).1
 
-/-- Path quads 1..5 of the packer sit in unused runtime words at 0x20b0. -/
 theorem mid_tail_at (h : p.Fits) : CodeAt p.image 0x20b0 DpBoot.packMid :=
   DpBoot.mid_at (p.lengths h).1
 
-/-- Merge M5: stage 4's limb zeroing sits in the dead NOP pad at 0x15dc (`DpBoot.zero_at`). -/
 theorem zero_tail_at (h : p.Fits) : CodeAt p.image 0x15dc DpBoot.zeroWords :=
   DpBoot.zero_at (p.lengths h).1
 
-/-- Yukon, signer B: the header and three nops at 0x19dc (`DpBoot.hdr_at`). -/
 theorem hdr_tail_at (h : p.Fits) : CodeAt p.image 0x19dc DpBoot.hdrWords :=
   DpBoot.hdr_at (p.lengths h).1
 
-/-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
     CodeAt p.image 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
   have hb : p.body.length < 2 ^ 32 := by
@@ -884,8 +869,6 @@ theorem unrank_tail_at (h : p.Fits) :
   exact p.lift_at hcode (by decide)
 
 
-/-- Retain every program counter used by the old search, without
-assuming that the old entry jump is still there. -/
 theorem old_front (h : p.Fits) : CodeAt p.runtime mainEntry Sr.UO.offerPre := by
   have hb : p.body.length < 2 ^ 32 := by
     have cap := (p.runtime_valid h).1
@@ -943,9 +926,8 @@ theorem link (h : p.Fits) : p.LinkAt p.image := by
     p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_hi u.rest (by decide)⟩
   fin_cases l <;> decide
 
-theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.image :=
-  ⟨⟨p.lift_at u.loop (by decide),p.lift_at u.reduce (by decide)⟩,
-    p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
+theorem lift_guard (u : Sr.UO.Guard.Lay p.runtime) : Sr.UO.Guard.Lay p.image :=
+  ⟨p.lift_at u.loop (by decide),p.lift_at u.setup (by decide)⟩
 
 theorem layout (h : p.Fits) : Keygen.Table (dataBase p.runtime) ∧
     dataBase p.runtime + p.runtime.data.length = MEMORY_BYTES := by
@@ -1000,8 +982,6 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
 
 shrincs_block bootBlock := symRun {} boot 0x39bc#64 4
 
-/-- Initial zeros in the future NTT area supply the left margins of
-the scratch rows and the final aligned padding word. -/
 theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
     DpBoot.Blank (initialState sub .sign (sk,msg)) := by
@@ -1022,11 +1002,9 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
   exact load_ne initialMachine (dataBase p.image) _ _ q rfl
     (by rw [base,len]; decide) (.inl (by rw [base]; omega))
 
-/-- Initial zeros between the table base and the packed data segment (and above the
-memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff680 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff960 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1044,8 +1022,6 @@ theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
     (by rw [base,len]; decide)
     (hq.elim (fun lt => .inl (by rw [base]; omega)) (fun ge => .inr (by rw [base,len]; omega)))
 
-/-- Skip the coefficient PRF and conversion routines and set the
-three registers consumed by the original launch procedure. -/
 theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
     ∃ t, Steps p.image s 8 8 t ∧ t.pc = pc 3 ∧ t.getReg .x3 = s.getReg .x2 ∧
       t.getReg .x2 = 0xfa0000 ∧ t.getReg .x18 = 0 ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -1089,9 +1065,6 @@ theorem inputs_keep (h : p.Fits) {sk : SecretKey} {msg : Message} (a : p.Inputs 
 
 variable {sub : Submission} {sk : SecretKey} {msg : Message}
 
-/-- Allow one saved active leaf, including its return. A fresh tree also
-executes each ordinary leaf once, with 512 cycles per ordinary caller.
-Both paths retain 600 cycles for setup and the active caller. -/
 def leafBudget (l : Fin 4) (lf : Nat) (cached : Bool) :=
   (Fold91.Trace.Compact.price l (Fold91.Trace.first l lf) (Fold91.row91 l).size).cycles + 1 + 600 +
     if cached then 0 else
@@ -1102,8 +1075,6 @@ theorem lower_room (hl : l.val < 3) (lf : Nat) (cached : Bool) :
   rw [prices,leafBudget,Fold91.Trace.active_charge l hl,Fold91.leaf_charge]
   fin_cases l <;> first | contradiction | cases cached <;> decide
 
-/-- On either retry path recover the seed from the preserved input.
-Stop on the layer's exit word, before launching any leaf. -/
 theorem lower_run (h : p.Fits) (hl : l.val < 3) (inp : p.Inputs s sk msg)
     (hp : s.pc = pc l) (base : s.getReg .x3 = w (dataBase p.runtime))
     (tree : Fin (2^64)) (tr : s.getReg .x18 = w tree) :
@@ -1131,7 +1102,6 @@ theorem convert_driver_at : CodeAt p.image 0x1604 (NttBoot.driver 0xcf1ff06f#32)
   rw [p.image_eq]
   exact Link.convert_driver p.body (p.extra ++ Lower.books)
 
-/-- RKursatV's fold table generator at 0x156c (Yukon X1b); `Link.foldTab` is `FoldGen.tabCode`. -/
 theorem convert_tab_at : CodeAt p.image 0x156c FoldGen.tabCode := by
   have e : Link.foldTab = FoldGen.tabCode := rfl
   rw [← e]
@@ -1193,8 +1163,6 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
 
 def cacheSteps := preSteps + (steps 3+1+(10803233+3))
 
-/-- The signer has executed all coefficient queries and all 412 saved leaves.
-No search continuation is needed to reach this point. -/
 theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
@@ -1211,8 +1179,6 @@ theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.e
 
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- Both search outcomes preserve the key, message and private tables.
-The shared child runs after the packed walk are supplied by RVK. -/
 theorem driver_of_children (h : p.Fits)
     (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) : Lower.Driver p.image 0xfa0000#64 := by
   have link := p.link h
@@ -1254,11 +1220,6 @@ open Survive Packed Retry
 open Retry.Lower (W)
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- Signer entry to the packed lower search. The attached image supplies all
-four books, the mask rows, and the shared unranking tables. The caller
-provides the staged ends and parent parameters, with 48 bytes free below
-the stack pointer and 144 above. The legacy mask interface remains in
-Machine.IfaceSign for its existing consumers. -/
 def MsUSpec (im runtime : Image) : Prop :=
   ∀ (s : MachineState) (l : Fin 4) (tree tr lf cr F : Nat) (ends : List (List Node)),
     s.pc = 0x3010 → l.val < 3 → tree < 2^64 → tr < 2^64 →

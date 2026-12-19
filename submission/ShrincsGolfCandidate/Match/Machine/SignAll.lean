@@ -1,3 +1,12 @@
+-- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
+-- Modified 2026-12-19 (Yukon, signer D): signer 25,232 bytes, total 42,081 (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, verify T2): total 332 bytes lower (verifier 9,964 -> 9,632).
+-- Modified 2026-12-19 (Yukon, verify L): verifier 9,964 bytes (352 fewer).
+-- Modified 2026-12-19 (Yukon, signer G): signer 25,344 bytes, total 42,877 (generators in dead holes); `guard_blocks` has no 0x2414 fact.
+-- Modified 2026-12-19 (Yukon, verify V2): verifier 10,316 bytes (68 fewer).
+-- Modified 2026-12-19 (Yukon, verify V1): verifier 10,384 bytes (60 fewer).
+-- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
+-- Modified 2026-12-19 (Yukon, signer K): signer 25,556 bytes, total 43,305 (books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): signer 26,032 bytes, total 43,781 bytes; the chains block is `Blocks.hw`.
 -- Modified 2026-12-18 (Yukon, signer C): signer 26,400 bytes, total 44,149 (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): the header is placed at 0x19dc (`hdr` ties it to `DpBoot.hdrWords`, `header_words`); signer 26,556 bytes, total 44,305.
@@ -119,7 +128,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 26032 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 25232 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -191,7 +200,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   have bound : carry0 gd w0 < htCarryT 0 := Nat.mod_lt _ (by decide)
   have hc := l.search
   rw [hs] at hc
-  have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit).1
+  have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit l.owner)
     ready bound packet.fix packet.count packet.skip
   refine SimRun.then_steps_var (M := 44) ((SimRun.steps_then st trial).conseq
     (show n+300000000 ≤ 300161007 by omega) (fun _ _ _ h _ => h)) ?_
@@ -252,11 +261,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7305 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 26032 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 7145 := Keygen.keygen_byteSize signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 25232 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      43781 :=
+      42009 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

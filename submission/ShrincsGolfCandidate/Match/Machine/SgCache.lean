@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, signer D): `size` follows `Parts.byteSize` (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, signer G): `size` follows `Parts.byteSize` (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, signer K): `size` follows `Parts.byteSize` (books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): the top search takes `Sr.TopE.Select.ChildrenS` (route allowance +8 for the exit dispatchers).
 -- Modified 2026-12-18 (Yukon, signer C): `size` follows `Parts.byteSize` (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
@@ -575,7 +578,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13336+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 12536+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 

@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, verify V1): the verifier no longer runs the 4-way bulk copy (its row copy is the plain loop at 0x30c0); these lemmas are kept but unused.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify psplit): the bulk copy moved down by 6 words (0x33f0); the exit jump follows.
 -- Modified 2026-12-18 (Yukon, verify tramp): the bulk copy moved down by 3 words (0x3408, its loop at 0x3414, its exit at 0x3444); the exit jump follows.

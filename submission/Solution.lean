@@ -1,3 +1,12 @@
+-- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72); total 42,081 -> 42,009.
+-- Modified 2026-12-19 (Yukon, signer D): total 42,081 bytes (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, verify T2): total 332 bytes lower (verifier 9,964 -> 9,632).
+-- Modified 2026-12-19 (Yukon, verify L): verifier 9,964 bytes (352 fewer).
+-- Modified 2026-12-19 (Yukon, signer G): total 42,877 bytes (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, verify V2): verifier 10,316 bytes (68 fewer).
+-- Modified 2026-12-19 (Yukon, verify V1): verifier 10,384 bytes (60 fewer).
+-- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88); total 43,305 -> 43,217.
+-- Modified 2026-12-19 (Yukon, signer K): total 43,305 bytes (signer books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): total 43,781 bytes (signer 26,032: the lower search shares the selector's walk).
 -- Modified 2026-12-18 (Yukon, signer C): total 44,149 bytes (signer F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): total 44,305 bytes (signer 26,556).
@@ -85,7 +94,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 43781 :=
+    (submission.image .verify).byteSize = 42009 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

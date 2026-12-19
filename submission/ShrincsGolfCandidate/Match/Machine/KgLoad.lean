@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
+-- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): the keygen tree image is 1,533 words (fold set-up 21 words at 0x15a8, schedule tail 1,075 words), the NTT driver at 0x27f4; M7's 23-word stage at 0x2a14 and 41-word glue at 0x2a70 (were 0x2a34 and 0x2a90); keygen 1,733 code words. RKursatV's header lines of the five cuts follow M7's.
 -- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
 -- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
@@ -37,8 +39,8 @@ set_option maxHeartbeats 1600000
 
 -- Merge M8: the entry word is RKursatV's (PR 1029): `j 0x2a14`, the stage; the driver's
 -- return word `rear` is his as well (the driver is at 0x27f4).
-def entry := 0x2150106f#32
-def rear := 0xb01fe06f#32
+def entry := 0x1750106f#32
+def rear := 0xba1fe06f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
 packed form of `pre ++ FoldGen.kgDesc` (for the book that is installed); the unpacking stage
@@ -57,16 +59,16 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 1533) :
-    (program im pre).code.length = 1733 := by
+theorem program_length (len : im.code.length = 1493) :
+    (program im pre).code.length = 1693 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 
-theorem program_at (len : im.code.length = 1533) :
+theorem program_at (len : im.code.length = 1493) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x27f4 (driver rear) ∧ CodeAt (program im pre) 0x2a70 FoldGen.kgGenCode ∧
-    CodeAt (program im pre) 0x2a14 LzKg.stage := by
-  have body : (entry :: im.code.drop 1).length = 1533 := by
+    CodeAt (program im pre) 0x2754 (driver rear) ∧ CodeAt (program im pre) 0x29d0 FoldGen.kgGenCode ∧
+    CodeAt (program im pre) 0x2974 LzKg.stage := by
+  have body : (entry :: im.code.drop 1).length = 1493 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,?_,?_,?_⟩
   · apply CodeAt.of_append (pre:=[])
@@ -101,7 +103,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev steps := NttBoot.bootSteps + 5936 + LzKg.stageSteps
 abbrev cycles := NttBoot.bootCycles + 8204 + LzKg.stageSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 1533)
+theorem startup {s : MachineState} (len : im.code.length = 1493)
     (np : pre.length = 864) (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfffe80)
     (pad : s.getMem (W (0xfed310+74616)) = 0#64)
     (ld0 : DataAt LzKg.data 0xfffe80 s)
@@ -113,8 +115,8 @@ theorem startup {s : MachineState} (len : im.code.length = 1533)
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ paddedFoldTable (row91 3))) 0xfed310 t ∧
       DataAt pre 0xfff690 t ∧ MemEqOutside [(0xfed310,0x1000000)] s t := by
   obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len
-  let u0 := s.setPC 0x2a14
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 6676#21)) := rfl
+  let u0 := s.setPC 0x2974
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 6516#21)) := rfl
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨u,k,hk,uk,up,hr,ld,um⟩ :=

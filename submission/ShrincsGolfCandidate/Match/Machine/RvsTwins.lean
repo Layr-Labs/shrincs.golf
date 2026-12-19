@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, signer G): `TwinsSpec` no longer carries the (unused) 0x2414 `Guard.pickCode` fact.
 -- Modified 2026-12-18 (Yukon, signer B): the twin search calls the selector's sorter at 0x3560 (`jal x1` at 0x6860 re-encoded; `Code.sort`, `step_usort`); the copy at 0x19dc is gone.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
@@ -1529,7 +1530,7 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
 end RvsTwinsImpl
 
 theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) : TwinsSpec im := by
-  intro hsort _ u s a b x y hu hv cand
+  intro hsort u s a b x y hu hv cand
   have code := RvsTwinsImpl.code_of hc hsort
   obtain ⟨m, n, l, r, eq, sl, sr, evl, evr, idxl, idxr⟩ := cand.rows
   have shape := Guard.describes_fts hu

@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, verify V2): a merge round costs 6 more (`rndK`).
 -- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -216,7 +217,7 @@ theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e
 
 theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Ru e r q s) (hr : r < 15) (hpc : s.pc = 0x165c#64)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) :
-    Sim s (botM gd p r q) (if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
+    Sim s (botM gd p r q) (if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 299) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
   have hlf : gd.ch.leaf r < 4096 := lt_of_lt_of_le (leaf_lt gd hr) ((Nat.pow_le_pow_right (by decide) (roundL_le r).2).trans (by decide))
   have st1 := blk 25 4 d3 rfl (by decide) s hpc (by simp [Result.obligs, d3.res, Oblig.all])
   set u := d3.res.toState s with hu
@@ -306,7 +307,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
       (vr _ (by decide)).trans (u21 h14), (vm _).trans urnd, fun d hd => (vm _).trans (ud d hd)⟩
     have v23 := (vr .x23 (by decide)).trans u23
     clear_value v
-    refine Sim.mono (K := 4 + (13 + (272 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
+    refine Sim.mono (K := 4 + (13 + (278 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
     refine Sim.steps st1 4 (by decide) (by decide) (Sim.steps st2 13 (by decide) (by decide) ?_)
     rw [← bind_pure (ftsVerifyMergeM _ _ _ _ _ _)]
     refine Sim.bind (MG e r q v (by omega) vpc hLv v23 v10 vl vr' v11 v22) ?_
@@ -328,7 +329,7 @@ theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < r
   · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
 
 def rndK (r : Nat) : Nat :=
-  if r = 0 then 1713 else if r = 1 then 1692 else if r < 14 then 1470 else 1196
+  if r = 0 then 1719 else if r = 1 then 1698 else if r < 14 then 1476 else 1196
 
 private theorem list_sum3 (xs : List Nat) (h3 : xs.length = 3) :
     xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 = xs.sum := by
@@ -409,7 +410,7 @@ theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : 
   obtain ⟨t, k, c, hk, hc, st, hu, tpc, t22⟩ := roundA h hr
   rw [rounds_succ]
   obtain ⟨L, hL⟩ : ∃ L, roundL r = L + 1 := ⟨roundL r - 1, by omega⟩
-  have hKbound : 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
+  have hKbound : 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 299) +
       ((120 + 180 * L + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))) ≤ rndK r + K := by
     rw [← hL]
     unfold rndK roundL botN at *
@@ -417,7 +418,7 @@ theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : 
   have hBbound : botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B) ≤ 43 + B := by
     rw [hL] at hwbB
     omega
-  refine Sim.mono (K := 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
+  refine Sim.mono (K := 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 299) +
       ((120 + 180 * L + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
     (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ hKbound hBbound (fun _ _ h => h)
   refine Sim.steps st 44 hk hc (Sim.bind (roundB MG hu hr tpc t22) fun u nd hH => ?_)

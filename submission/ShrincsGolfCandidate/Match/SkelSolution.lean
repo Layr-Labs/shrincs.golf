@@ -1,6 +1,6 @@
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): verifier 2,334 code words and 736 data bytes (10,072 bytes).
 -- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 5867 words + 2432 data bytes.
--- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): key generator 1726 words + 370 data bytes.
+-- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): key generator 1700 words + 370 data bytes.
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): signer 5959 words + 2720 data bytes.
 -- Modified 2026-12-18 (Yukon, R-b: packer and header tail in the freed `CODE_sort` copy at 0x19dc; idea: iwantaname21, submission b2b61243): signer 6021 words + 2720 data bytes.
@@ -84,12 +84,12 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 7274 + 25900 + 10072
+def SignerCode.bytes : Nat := 7170 + 25900 + 10072
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1726 ∧
+    ((Keygen.program Keygen.continuation).code.length = 1700 ∧
       (Keygen.program Keygen.continuation).data.length = 370) ∧
     (src.parts.image.code.length = 5867 ∧ src.parts.image.data.length = 2432) ∧
     (Survive.verifyImage.code.length = 2334 ∧ Survive.verifyImage.data.length = 736) := by

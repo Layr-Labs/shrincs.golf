@@ -6,7 +6,6 @@ import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash
 
-/-! # The signature, memory frame and simulation for the survive verifier -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -20,8 +19,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
-/-- The suffix digits are at 0x4000. Nonces also have a copy at 0x1a20.
-All four counter fields in the scheme are zero. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
   r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
@@ -70,7 +67,6 @@ theorem sigInMem_of_raw {s : MachineState} {sig : Sig} {p : ParsedSig}
 
 namespace VerifyTopP
 
-/-! ### Simulation -/
 
 def Sim (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α) (n K : Nat) (Q : MachineState → α → Prop) : Prop :=
   SimRun verifyImage s ideal n (fun t r c => Q t r ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + K)
@@ -93,7 +89,6 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
   SimRun.bind_flat h fun t a c ⟨hp, h1⟩ _ => (h' t a hp).conseq le_rfl fun u b c' ⟨hq, h3⟩ _ =>
     ⟨hq, by simp only [ExecCost.add, Nat.mul_add] at *; omega⟩
 
-/-! ### Memory ranges -/
 
 def EqOn (rs : List (Nat × Nat)) (s t : MachineState) : Prop := ∀ a : Word, (∃ r ∈ rs, r.1 ≤ a.toNat ∧ a.toNat < r.2) → t.getMem a = s.getMem a
 
@@ -109,7 +104,6 @@ theorem eqOn {rs ws : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside 
 theorem EqOn.trans {rs : List (Nat × Nat)} {s t u : MachineState} (h : EqOn rs s t) (h' : EqOn rs t u) : EqOn rs s u :=
   fun a ha => (h' a ha).trans (h a ha)
 
-/-- One word, with its address as a number. -/
 theorem EqOn.at {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s t) (a : Nat) (ha : a < 2 ^ 64) (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a < r.2) :
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := h _ (by rwa [bv_ofNat_toNat_of_lt ha])
 
@@ -191,7 +185,6 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
     words := fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 
 
-/-! ### Blocks of the program -/
 
 abbrev PV (k : Nat) : Word := entryPC k
 

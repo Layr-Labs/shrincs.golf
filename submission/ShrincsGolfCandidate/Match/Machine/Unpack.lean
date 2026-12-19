@@ -9,7 +9,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
 
-/-! The 133 chain slots and five carry fields after the suffix decoder. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -22,7 +21,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8192
 
-/-- Aligned input load from the signature base with a fixed bias. -/
 def src (bias : Word) (off j : Nat) : Addr :=
   ⟨some (.reg .x8), BitVec.ofNat 64 (8 * (off / 64 + j)) - bias⟩
 
@@ -146,8 +144,6 @@ theorem wire_pair {s : MachineState} {raw : Sig} (bias : Word) (hs : s.getReg .x
         E.eval, BinOp.eval, Addr.toE_eval, src_eq bias hs, shift_val hk,
         shift_val (by omega : 64-off%64 < 64), shift_val (by omega : 128-w < 64)] using he
 
-/-- A three-word window used by the shared path decoder. Splitting the
-left shift avoids a masked shift by 64 on an aligned field. -/
 def pathPart (off j : Nat) : E :=
   let a := (src 2048#64 off j).toE.ld
   let b := (src 2048#64 off (j+1)).toE.ld
@@ -520,7 +516,6 @@ private theorem unpack_frame {s t : MachineState} {rs : List (Nat × Nat)}
     MemEqOutside unpackRanges s t := hm.mono fun _ ha r hr => ha r (h r hr)
 
 
-/-- One cursor for the input bits and one each for the digit and result. -/
 private def chainOff (i : Nat) := 91 + 121*i
 private def chainDigit (i : Nat) := BitVec.ofNat 64 (suffixDigitAddr (10+i))
 private def chainClob : List Reg :=
@@ -566,8 +561,6 @@ private def chainResult (i : Nat) (rf : RegFile) : Result :=
     (⟨none, BitVec.ofNat 64 a⟩, chainPiece (chainOff i) 0)]
   ⟨⟨rf, out, []⟩, .c (chainPC (i+1)), .branch, 27, 27⟩
 
-/-- Each iteration is checked with arbitrary initial RAM. The two shift
-amounts are masked by the RV64 instructions themselves, even at k = 0. -/
 private def ChainOK (i : Nat) : Prop :=
   ∃ rf, symRunAux {} wireChainLoop (suffixPC 190) 27 (chainSeed i) =
       some (chainResult i rf) ∧
@@ -769,8 +762,6 @@ private theorem unpack_good (hd : FamilyChecked false)
 private theorem carries_checked (i : Fin 5) : carryChecked i.val := by
   fin_cases i <;> exact ⟨rfl,rfl⟩
 
-/-- The relocated unpacker rejects malformed salts or suffixes and otherwise installs
-the salt, all 179 digits, nonces, chain nodes and authentication quotients. -/
 theorem unpack_spec : UnpackSpec := by
   intro s raw hpc hro hraw
   cases e : decodeSig raw with

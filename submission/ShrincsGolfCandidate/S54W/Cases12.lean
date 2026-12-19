@@ -11,7 +11,6 @@ open Row hiding single paired
 noncomputable section
 variable {U q go g : ℕ}
 
--- Neither a target nor a visitor carries the high owner bits past the first step.
 structure Layout (go g : ℕ) : Prop where
   groups : go = 8 ∨ go = 16
   pos : 1 ≤ g
@@ -110,7 +109,6 @@ theorem after_frac {x y : Pth U} (h : Same x y) {v w : Visitors U q}
   classical
   exact if_congr eq rfl rfl
 
--- Keep the diagonal flag separate even when the two starts collapse to the same owner.
 def later (drop : Bool) (w : Fin q → Start U) (x y : Start U) :=
   cost (fun z l m => mid w x y z l m * cost (fun (b : Fin q → Back) t u =>
     if drop = true ∧ m = l ∧ u = t then 0 else
@@ -259,7 +257,6 @@ theorem different16 (p : Fin q → Own1 16) {t u : Own1 16} (ne : t ≠ u) (r : 
   simp only [sc,code_inj, if_neg ne]
   exact congrArg₂ (· * ·) (one_rank (go := 8) p t l r _) (one_rank (go := 8) p u m r _)
 
--- Transport the two rank sums to one shared visitor group before applying mixed.
 theorem mixed_group (p : Fin q → Own1 16) {t u : Own1 16} (ne : t ≠ u)
     (eG : c1G p u = c1G p t) (l : L16) {x : ℕ}
     (hi : q ≤ 28) (hx : x ≤ (c1G p t).card) :
@@ -320,7 +317,6 @@ open P512V P512K P512P P512S Row
 open P512G (al al_ok get get_eq eqL cnd fN_eq fLL_eq fL3_eq)
 noncomputable section
 
--- Positive-owner rows have support through the total group size.
 def support (K : P512K.T3) : Bool :=
   al (fun c => al (fun b => al (fun z => Nat.beq z 0)
       ((get [] (get [] K (c+1)) b).drop (c+2+b)))
@@ -590,7 +586,6 @@ def paid16 (p : Fin q → Own1 16) (t u : Own1 16) (V : Tab) :=
   ∑ x ∈ range (G.card + 1), P512G.jT 8 29 Split.uJ Split.uJb (s1A p t) (s1A p u)
     (G.card - s1A p t - s1A p u) x * b16 (14 / 16) V x H.card O.card
 
--- The two original starts differ. The suffix keeps its diagonal after a merger.
 theorem merger16 (d : Layout 8 1) (p : Fin q → Own1 16) {t u : Own1 16} (ne : t ≠ u)
     (hg : t.1.val % 2 = u.1.val % 2 ∧ t.2 = u.2) (hi : q ≤ 28)
     {V : Tab} (hV : HClo q (1382/1024) V)

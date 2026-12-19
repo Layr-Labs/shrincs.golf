@@ -2,14 +2,6 @@
 import ShrincsGolfCandidate.S2795.RedBillSite
 import ShrincsGolfCandidate.S2795.Closing
 
-/-!
-# Projection: half-known roots of the signed digests (`RedProjHalf.lean`)
-
-The forger picks which honest digests it computes before they are signed, and then which of them it lets the signer sign. So the signed
-digests are no independent draws, but they lie among `LIFETIME` fresh draws and the early ones (`blind game`). With at most `EARLY_CAP`
-early ones this is `tape`; more have probability at most `exp (-255)`. That term is not in `keyCost`; it costs at most `2^-366`
-(`surcharge_total`), from the `2^-145` of `reduction`.
--/
 
 namespace ShrincsGolfCandidate.S2795.Security
 
@@ -53,7 +45,6 @@ theorem ev_le_support {α : Type} (mx : ProbComp α) {f g : α → ℝ≥0∞} (
   · exact mul_le_mul' le_rfl (h x hx)
   · rw [probOutput_eq_zero mx x hx, zero_mul, zero_mul]
 
-/-- **Signed digests against `tape`**, for any event that only grows with the signed digests. -/
 theorem signed_le_tape {P : Prm Salt GoodDigest} (B : List GoodDigest → Prop) (hB : ∀ a b, (∀ y ∈ a, y ∈ b) → B a → B b)
     (A : Adv Salt Message GoodDigest) (Q : Nat) :
     Pr[fun c => B c.sd | detGame P A Q LIFETIME] ≤ Pr[B | tape P] + Pr[fun c => EARLY_CAP < c.early.length | detGame P A Q LIFETIME] := by
@@ -85,14 +76,12 @@ theorem signed_le_tape {P : Prm Salt GoodDigest} (B : List GoodDigest → Prop) 
         rw [hel]; exact lt_of_lt_of_le hk (Nat.le_of_not_lt hK)
   · rw [ind_of_not h1]; exact bot_le
 
-/-- Too many early digests. -/
 theorem early_tail {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     Pr[fun c => EARLY_CAP < c.early.length | detGame P A Q LIFETIME] ≤ ofQ (1 / 2 ^ 367) := by
   obtain ⟨hFM, hqt, -, hQq⟩ := detFMHyp_r97 P hP.line hP.r0 A Q LIFETIME hQ
   refine (tail_cap_le_r97 hFM hqt hQq).trans ?_
   unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
 
-/-- **Expected surcharge at the end of the digest game.** -/
 theorem surcharge_game {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     expectedValue (detGame P A Q LIFETIME) (fun c => surcharge c.sd) ≤ Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + ofQ (1 / 2 ^ 366) := by
   simp only [surcharge_eq]
@@ -106,7 +95,6 @@ theorem surcharge_game {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey 
       generalize ofQ (1 / 2 ^ 367) = x; simp only [div_eq_mul_inv, one_mul]; ring
     _ ≤ _ := by rw [h3]; exact add_le_add le_rfl (add_le_add (mul_le_of_le_one_left' h4) le_rfl)
 
-/-- **Surcharge of `Q` calls**: `Q * halfCost`, and `2^-366` for too many early digests. -/
 theorem surcharge_total {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     Q * (cE * expectedValue (detGame P A Q LIFETIME) (fun c => surcharge c.sd)) ≤ Q * halfCost P + ofQ (1 / 2 ^ 366) := by
   obtain ⟨n5, n6⟩ : 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 := by decide +kernel

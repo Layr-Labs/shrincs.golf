@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): the fold has 188 words
 -- Modified 2026-12-19 (Yukon, F10c: one pair loop for plain and table chains and a short root loop; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, F10a: one mask loop for both parities in the verifier fold; idea: RKursatV, submission 0ba8e4cd): one mask loop (`maskHead`, `maskTail`, `fold_init`, `coverage_run` 88/93 steps).
@@ -218,12 +220,11 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
 abbrev row91 (l : Fin 4) := S54F.package91 l
 /-- Yukon F10a (idea: RKursatV, submission 0ba8e4cd): one mask loop for both parities, from fold word 13;
 fold words 0..12 are free. -/
-def startIndex (_l : Fin 4) : Nat := 13
+def startIndex (_l : Fin 4) : Nat := 5
 def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
-private def scanHead (_l : Fin 4) := 31
-def maskIndex (l : Fin 4) (i : Nat) := if i = 9 then 39 else scanHead l
+private def scanHead (_l : Fin 4) := 23
+def maskIndex (l : Fin 4) (i : Nat) := if i = 9 then 31 else scanHead l
 
-/-- The layer's parity (`plain = 12 + parOf l`). -/
 def parOf (l : Fin 4) : Nat := (row91 l).plain - 12
 def digCursor (l : Fin 4) (i : Nat) : Word := BitVec.ofNat 64 (0x1218 + 8*(parOf l + i))
 def rowCursor (l : Fin 4) (i : Nat) : Word :=
@@ -234,15 +235,15 @@ private def slice (i n : Nat) := (foldWords.drop i).take n
 
 private theorem run_piece {i n : Nat} {r : Result}
     (sym : symRun {} (slice i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 188) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 173) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 
 private theorem succPC (j : Nat) : foldPC j + 4#64 = foldPC (j+1) := by
   rw [foldPC, foldPC, Nat.mul_add, Nat.mul_one, BitVec.ofNat_add, BitVec.add_assoc]
 
-shrincs_block maskHead := symRun {} (slice 31 3) (foldPC 31) 3
-shrincs_block maskTail := symRun {} (slice 35 4) (foldPC 35) 4
+shrincs_block maskHead := symRun {} (slice 23 3) (foldPC 23) 3
+shrincs_block maskTail := symRun {} (slice 27 4) (foldPC 27) 4
 
 abbrev maskRegs : List Reg := [.x5,.x6,.x22,.x23]
 
@@ -295,16 +296,16 @@ private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
   let z := BitVec.ofNat 64 (foldPrefixMask (row91 l) ((row91 l).plain+i) d)
   let v := (u.setReg .x6 z).setPC (u.pc+4)
-  have pu : u.pc = foldPC 34 := rfl
+  have pu : u.pc = foldPC 26 := rfl
   have su : Steps verifyImage u 1 1 v := by
     have hf : fetch verifyImage u = some (.base (.LHU .x6 .x6 0#12)) :=
-      (CodeAt.fetch_at codeAt_fold 34 _ rfl u pu).trans rfl
+      (CodeAt.fetch_at codeAt_fold 26 _ rfl u pu).trans rfl
     have step : ordinaryStep u (.base (.LHU .x6 .x6 0#12)) = some v := by
       simp only [ordinaryStep, memoryArgumentsValid, memAccess, acc, ↓reduceIte, execInstrBr]
       rw [show signExtend12 (0#12) = 0#64 from rfl, BitVec.add_zero, u6,
         (fold_entry (s := u) (fun j hj => ro j hj) l hi hd).2]
     exact Steps.step hf step (Steps.refl _)
-  have pv : v.pc = foldPC 35 := succPC 34
+  have pv : v.pc = foldPC 27 := succPC 26
   let t := maskTail.res.toState v
   have sv : Steps verifyImage v 4 4 t := run_piece maskTail (by decide) v pv trivial
   have rv : RegsPreserved maskRegs u v := setReg_regsPreserved (clob := maskRegs) (rd := .x6) (by decide) u z
@@ -320,7 +321,7 @@ private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
     omega
   refine ⟨t, (st.trans su).trans sv, ?_, (ru.trans rv (c := maskRegs) (by decide) (by decide)).trans rt
     (by decide) (by decide), fun _ => rfl, ?_, ?_, ?_⟩
-  · change (if (v.getReg .x5 + 8#64 != v.getReg .x24) = true then foldPC 31 else foldPC 39) = _
+  · change (if (v.getReg .x5 + 8#64 != v.getReg .x24) = true then foldPC 23 else foldPC 31) = _
     rw [show v.getReg .x5 = s.getReg .x5 from rfl, show v.getReg .x24 = s.getReg .x24 from rfl, inc, h24]
     by_cases e : i + 1 = 9
     · have h : digCursor l (i+1) = digEnd l := by
@@ -397,9 +398,9 @@ theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds)
     rw [t22, u22, scanMask]
 
 shrincs_block b96 := symRun { noAlias := true } (sl 96 1) (pcv 96) 60
-shrincs_block startA := symRun {} (slice 13 12) (foldPC 13) 12
-shrincs_block startOdd := symRun {} (slice 25 5) (foldPC 25) 5
-shrincs_block startCur := symRun {} (slice 30 1) (foldPC 30) 1
+shrincs_block startA := symRun {} (slice 5 12) (foldPC 5) 12
+shrincs_block startOdd := symRun {} (slice 17 5) (foldPC 17) 5
+shrincs_block startCur := symRun {} (slice 22 1) (foldPC 22) 1
 
 abbrev coverRegs : List Reg := [.x5,.x6,.x7,.x20,.x21,.x22,.x23,.x24,.x30,.x31]
 
@@ -427,7 +428,7 @@ theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree
       t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧ Started l t := by
   have st := stp b96 (by decide) s hp trivial
   let u := b96.res.toState s
-  have pu : u.pc = foldPC 13 := rfl
+  have pu : u.pc = foldPC 5 := rfl
   have ru : RegsPreserved coverRegs s u := SymState.regsPreserved rfl _ _
   have u9 : u.getReg .x9 = s.getReg .x9 := rfl
   have u8 : u.getReg .x8 = BitVec.ofNat 64 l.val := hR.x8
@@ -444,11 +445,11 @@ theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree
     exact V.row hF l.isLt 14 (by decide)
   have par : (u.getReg .x8 &&& 1#64) = BitVec.ofNat 64 (parOf l) := by
     rw [u8]; fin_cases l <;> rfl
-  have pv : v.pc = if parOf l = 0 then foldPC 30 else foldPC 25 := by
-    change (if ((u.getReg .x8 &&& 1#64) == 0#64) = true then foldPC 30 else foldPC 25) = _
+  have pv : v.pc = if parOf l = 0 then foldPC 22 else foldPC 17 := by
+    change (if ((u.getReg .x8 &&& 1#64) == 0#64) = true then foldPC 22 else foldPC 17) = _
     rw [par]; fin_cases l <;> rfl
   have mid : ∃ w, Steps verifyImage v (if parOf l = 0 then 0 else 5) (if parOf l = 0 then 0 else 5) w ∧
-      w.pc = foldPC 30 ∧ RegsPreserved coverRegs v w ∧ (∀ a, w.getMem a = v.getMem a) ∧
+      w.pc = foldPC 22 ∧ RegsPreserved coverRegs v w ∧ (∀ a, w.getMem a = v.getMem a) ∧
       w.getReg .x21 = v.getReg .x21 ∧ w.getReg .x20 = ADDR_WOTS_DIGS ∧ w.getReg .x22 = 0#64 ∧
       w.getReg .x23 = rowCursor l 0 ∧ w.getReg .x31 = BitVec.ofNat 64 (htW l*4) ∧
       w.getReg .x24 = digEnd l ∧ w.getReg .x7 = BitVec.ofNat 64 (required l) ∧
@@ -486,7 +487,7 @@ theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree
     ((ru.trans rv idr idr).trans rw' idr idr).trans rt idr idr, fun a => mw a, w21.trans v21,
     ⟨rfl, w20, w22, t5, w23, w31, w24, w7, w30⟩⟩
 
-def coveredPC (_l : Fin 4) := foldPC 41
+def coveredPC (_l : Fin 4) := foldPC 33
 
 /-- Yukon F10a: the steps of the whole coverage test (both outcomes). -/
 def covLen (l : Fin 4) : Nat := initLen l + 72 + 2
@@ -494,7 +495,7 @@ def covLen (l : Fin 4) : Nat := initLen l + 72 + 2
 theorem covLen_le (l : Fin 4) : covLen l ≤ 93 := by
   unfold covLen initLen; split <;> omega
 
-shrincs_block decision := symRun {} (slice 39 2) (foldPC 39) 2
+shrincs_block decision := symRun {} (slice 31 2) (foldPC 31) 2
 
 theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds) :
     scanMask (row91 l) ds 9 = BitVec.ofNat 64 (required l) ↔ Fold.FoldOK l ds := by
@@ -524,7 +525,7 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96)
     {ds : List Nat} (ok : WotsOK l ds) (dig : WDigs s ds (htL l)) :
     ∃ t, Steps verifyImage s (covLen l) (covLen l) t ∧
-      t.pc = (if Fold.FoldOK l ds then coveredPC l else pcv 240) ∧
+      t.pc = (if Fold.FoldOK l ds then coveredPC l else pcv 236) ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
       t.getReg .x23 = BitVec.ofNat 64 (tabBase l) ∧ t.getReg .x31 = BitVec.ofNat 64 (htW l * 4) := by
@@ -534,7 +535,7 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
     (fun i hi => (mu _).trans (dig i hi)) 9 le_rfl
   have sd := run_piece decision (by decide) v pv trivial
   let w := decision.res.toState v
-  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else pcv 240 := by
+  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else pcv 236 := by
     change (if (v.getReg .x22 != v.getReg .x7) = true then _ else _) = _
     rw [show v.getReg .x7 = u.getReg .x7 from rv .x7 (by decide), su0.x7, v22]
     by_cases ok' : Fold.FoldOK l ds

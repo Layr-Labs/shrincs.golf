@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.Match.RedPkESite
 import ShrincsGolfCandidate.Match.RedBillLaw4
 
-/-! Regular guesses in the detached experiment. An eighth read uses
-the actual depth-three input pair, even on a failed search. Only the
-remaining single hidden coordinate needs to be guessed. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Scheme
@@ -86,8 +83,6 @@ theorem finish_zero (h : Hash) (p o d i : Nat) (x : Node) :
   simp only [ftsChainSaveM,show CodeW.capAt 16 o 0 d = cap 0 d from rfl,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
     show ∀ y, ftsChainM p 0 o d i (cap 0 d) 0 y = pure y from fun _ => rfl]
 
-/-- The selected values at the three private levels are exactly the
-last guard outputs. This uses the private final memo, including repeats. -/
 theorem end_eighth (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 8)
     {x : VT} (he : w.selected (.fts p) 0 (8*o+i) = some x) :
     w.guardAt p o 2 i (cap 0 2) = some x.val := by
@@ -199,7 +194,6 @@ theorem ends {s : PairSite} {n : Nat} {x y : Node}
     exact ⟨end_eighth p o.val (2*i.val) ho (by omega) hl,
       end_eighth p o.val (2*i.val+1) ho (by omega) hr⟩
 
-/-- The nonce is forced to zero at all three private pair levels. -/
 theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
     (hk : c.k = 1 ∨ c.k = 2 ∨ c.k = 3) :
     ∃ s : PairSite, c = s.node (c.a,c.b) := by
@@ -222,8 +216,6 @@ theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
     refine ⟨⟨p,⟨i,hi⟩,0,0⟩,?_⟩
     simp [PairSite.node,PairSite.i,PairSite.k]
 
-/-- The remaining private-stream estimate includes a final value
-for an incident pair and every earlier value for a guard read. -/
 def GuardBound : Prop :=
   ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant), SkipOk sw → SignedConsistent sd sw →
     ∀ (p : PosN) (o d i st : Nat) (x : Node), o < posU p.val → d < 3 →
@@ -317,8 +309,6 @@ end
 open S2795.BudF (pr)
 open Classical
 
-/-- Unconditioned two-child estimate, before revealing success. Both the
-fixed leaves and the fresh stream belong to the same draw. -/
 def HT.Fresh [Fintype Site] : Prop :=
   ∀ (l : Fin 4) (tr : TreeN l.val) (q : Query) (v : CircuitVals),
     pr (fun x : HT.Draw => q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG
@@ -341,9 +331,6 @@ theorem word (hc : SignedConsistent sd sw) (hm : mergeFrameR1 q = none)
 variable (guard : GuardBound)
 include guard
 
-/-- All the case splits for a regular check. The guard law is used
-only at a single hidden value. Both-hidden reads and unpublished top
-reads were removed by the definition of regular. -/
 theorem other : OtherGuesses := by
   intro sd sw w0 q y hk hc hm
   have he (w) (h : regular w (sd,sw,q,y)) : J3.Guess w (sd,sw,q,y) := h.1

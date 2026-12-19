@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): addresses -8; table passes cost the #7b copies
 -- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table groups take 22,359, 7,299 and 26,981 steps; they take `Zero` facts for the rows they write: all-zero rows for the first, the first group's rows 10 and 11 for the second, its rows 1..8 for the third (`row_keep`, new).
@@ -60,10 +62,10 @@ theorem tail_start : middle = chunks 43 9 9 2 := by
   rw [middle,d,chunks_pack,← l,List.drop_left]
 
 /-- Width 43 rows 0..10 after the seed: loop registers, ten looped rows, row 10. -/
-theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x307c)
+theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x3028)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
     (uc : CellRow u 43 11 0) (uz : Pad u) (zz : ∀ j < 11, Zero u (j+1) (4*quads 43 11 j)) :
-    ∃ t, Steps im u 26887 26887 t ∧ t.pc = 0x30a4 ∧ RowGrp 43 11 0 11 (0xff4a40+8) u t := by
+    ∃ t, Steps im u 26887 26887 t ∧ t.pc = 0x3050 ∧ RowGrp 43 11 0 11 (0xff4a40+8) u t := by
   have sv := symRun_sound setABlock h.setA u up trivial
   obtain ⟨hd0,hd1,hd2,hd3,hd4,hd5,hd6⟩ := loopA_head
   obtain ⟨t,vt,tp,t11,g1⟩ := loopK_all (s:=setABlock.res.toState u) h.engine h.loopA hd0 hd1 hd2
@@ -84,30 +86,30 @@ theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x307c)
   have n2 : setABlock.res.steps = 2 := rfl
   have c2 : setABlock.res.cycles = 2 := rfl
   rw [n2,c2] at sv
-  have xp' : x.pc = 0x30a4 := by rw [xp]; decide
+  have xp' : x.pc = 0x3050 := by rw [xp]; decide
   have e11 : 9+1+1 = 11 := rfl
   rw [e11] at all
   have all' : RowGrp 43 11 0 11 (0xff4a40+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) plain_cycles plain_cycles,xp',all'⟩
 
-theorem plain_run (h : Schedule im) (hp : s.pc = 0x3074)
+theorem plain_run (h : Schedule im) (hp : s.pc = 0x3020)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : CellRow s 43 11 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
-    ∃ t, Steps im s 26897 26897 t ∧ t.pc = 0x30a4 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
+    ∃ t, Steps im s 26897 26897 t ∧ t.pc = 0x3050 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
       (∀ j ≤ 11, CellRow t 43 11 j) ∧ DataAt (dpBytes 43 0 11) 0xff4a40 t ∧
       Work 0xff4a40 0xff7b28 s t := by
   have su := symRun_sound seedABlock h.seedA s hp trivial
   obtain ⟨t,ut,tp,t9,tz,tr,td,tm⟩ := table_body (s:=seedABlock.res.toState s) (G:=26887)
-    h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x307c#64 from rfl];rfl) ha hd rfl z pad
+    h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x3028#64 from rfl];rfl) ha hd rfl z pad
     (fun j hj => (zall (j+1) (by omega) (by omega)).mono (Nat.zero_le _))
     (by decide) (by decide) (by decide)
     (by decide) (by decide) plain_length
     (fun _ up u11 u9 uc uz uzz => plain_body h up u11 u9 uc uz uzz)
   exact ⟨t,su.trans ut,tp,t9,tz,tr,td,tm⟩
 
-theorem middle_run (h : Schedule im) (hp : s.pc = 0x30a4)
+theorem middle_run (h : Schedule im) (hp : s.pc = 0x3050)
     (hd : s.getReg .x9 = W 0xff7b28) (ra : ∀ j ≤ 11, CellRow s 43 11 j) (pad : Pad s) :
-    ∃ t, Steps im s 9099 9099 t ∧ t.pc = 0x30c4 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
+    ∃ t, Steps im s 9099 9099 t ∧ t.pc = 0x3070 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
       DataAt middle 0xff7b28 t ∧ Work 0xff7b28 0xff8e30 s t ∧
       (∀ j ≤ 9, CellRow t 43 11 j) := by
   have su := symRun_sound resumeBBlock h.resumeB s hp trivial
@@ -129,10 +131,10 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x30a4)
   omega
 
 /-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
-theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x30d4)
+theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x3080)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) (zz : ∀ j < 11, Zero u (j+1) (4*quads 54 10 j)) :
-    ∃ t, Steps im u 33067 33067 t ∧ t.pc = 0x3114 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
+    ∃ t, Steps im u 33067 33067 t ∧ t.pc = 0x30c0 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
   have sv := symRun_sound setCBlock h.setC u up trivial
   obtain ⟨hd0,hd1,hd2,hd3,hd4,hd5,hd6⟩ := loopC_head
   obtain ⟨t,vt,tp,t11,g1⟩ := loop_all (s:=setCBlock.res.toState u) h.engine h.loopC hd0 hd1 hd2
@@ -151,21 +153,21 @@ theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x30d4)
   have n4 : setCBlock.res.steps = 4 := rfl
   have c4 : setCBlock.res.cycles = 4 := rfl
   rw [n4,c4] at sv
-  have xp' : x.pc = 0x3114 := by rw [xp]; decide
+  have xp' : x.pc = 0x30c0 := by rw [xp]; decide
   have e11 : 8+1+2 = 11 := rfl
   rw [e11] at all
   have all' : RowGrp 54 10 0 11 (0xff8e30+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) broad_cycles broad_cycles,xp',all'⟩
 
-theorem broad_run (h : Schedule im) (hp : s.pc = 0x30c4) (hd : s.getReg .x9 = W 0xff8e30)
+theorem broad_run (h : Schedule im) (hp : s.pc = 0x3070) (hd : s.getReg .x9 = W 0xff8e30)
     (z : CellRow s 54 10 0) (pad : Pad s) (zz : ∀ j < 11, Zero s (j+1) (4*quads 54 10 j)) :
-    ∃ t, Steps im s 33079 33079 t ∧ t.pc = 0x3114 ∧ t.getReg .x9 = W 0xffcf70 ∧
+    ∃ t, Steps im s 33079 33079 t ∧ t.pc = 0x30c0 ∧ t.getReg .x9 = W 0xffcf70 ∧
       DataAt (dpBytes 54 1 11) 0xff8e30 t ∧ Work 0xff8e30 0xffcf70 s t := by
   have sb := symRun_sound resumeCBlock h.resumeC s hp trivial
   let b := resumeCBlock.res.toState s
   have bu := symRun_sound seedCBlock h.seedC b rfl trivial
   obtain ⟨t,ut,tp,t9,_,_,td,tm⟩ := table_body (s:=seedCBlock.res.toState b) (G:=33067)
-    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x30d4#64 from rfl];rfl) rfl hd rfl z pad
+    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x3080#64 from rfl];rfl) rfl hd rfl z pad
     zz (by decide) (by decide) (by decide)
     (by decide) (by decide) broad_length (fun _ up u11 u9 uc uz uzz => broad_body h up u11 u9 uc uz uzz)
   exact ⟨t,(sb.trans bu).trans ut,tp,t9,td,tm⟩

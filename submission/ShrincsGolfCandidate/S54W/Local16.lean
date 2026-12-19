@@ -352,7 +352,6 @@ theorem equalWide16 (ne : U ≠ 16) : Equal16 U Wide.Lcr := by
     change Rw1 Wide.KVr _
     rw [← wideV16]; exact r3_ok _
 
--- These checks are per book. The two labels may share the same upper tables.
 structure Tri16 (U : ℕ) (s : Bool) (L : Lc) (T : ℕ → T2) : Prop where
   grid : ∃ cp NT, CdOk (digits15 U s) cp NT ∧
     (∀ e : Lf, e ≠ 0 → e ≠ 8 → ∃ d G C, lv 0 (rA e) = d ∧
@@ -420,7 +419,6 @@ theorem m16 (V : ℕ → Tb4) (hq : q ≤ 28) (ke : L.K1 = Split.Lcr.K1) (h : St
     sT (a + b) (K a b) (fun x z => d1V (k1Q PDW.KT) (mkD S c V).W (mkD S c V).G [F1 S, F2 S] ((mkD S c V).u S) (a + b) x z H (q - (a + b) - H)) ≤ (d14 T c.d (min a 8) (a + b - min a 8) H : ℚ) / 2 ^ (eDq S + 40) := by
   obtain ⟨_, _, hf⟩ := hT a b (by omega)
   exact (sT_mono (fun x z hx => (hf x z hx).2.1) fun x z hx => PWK.d1_ok hq (by rw [ke]; exact kRows) h.dk rfl rfl hx hs).trans (d14_ok hq h.dk hT le_rfl hs)
-/-- One target. -/
 theorem rounded16 (V : ℕ → Tb4) (hq : q ≤ 28) (ke : L.K1 = Split.Lcr.K1) (h : StOk q S L c) {e κ : ℕ} {X b M : P512K.T3} {R : T2} {K : Tb3} (fr : Rw2 (14 * 2^64) L.T (rate13 L.T)) (nr : Rw2 (2^64) L.T8 (rate13 L.T8)) (hM : stM q S e κ c.DT b R M = true) (hR : Rw1 R K) (hV : bd3 (2 ^ 64) X = true) (hb : stB 272 1 14 16 q X b = true) {a b' H : ℕ} (hs : a + b' + H ≤ q) :
     ∑ x ∈ range (a + b' + 1), K a b' x * b16 (14 / 16) (tabQ X e) x H (q - a - b' - H) + PWP.Dt1.m (mkD S c V) S (rate13 L.T a b') (rate13 L.T8 a b') (a + b') H (q - a - b' - H) ≤ tabQ M (e + 40) a b' H := by
   have t := h.t
@@ -827,7 +825,6 @@ theorem wideOwn16 {i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) (ne :
   · rw [eq.1]; exact weights13 lo hi
   · rw [eq.1]; exact current16 lo hi
 
--- Split route uses both labels. The wide book does not depend on the label.
 def splitCap16 (s : Bool) : List ℕ := if s then [5,6,7,5] else [6,6,7,5]
 def splitRank16 (s : Bool) := if s then Split.ranks1 else Split.ranks0
 

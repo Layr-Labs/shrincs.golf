@@ -2,7 +2,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldDiv
 
-/-! # Lane F, part 3: the PRF calls of `coefs` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
 
@@ -15,7 +14,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-/-! ### The answers as limbs -/
 
 theorem joinAns_lt : ∀ as : List (BitVec 256), joinAns as < 2 ^ (64 * (4 * as.length))
   | [] => by simp [joinAns]
@@ -37,7 +35,6 @@ theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length �
     rw [List.getD_cons_succ, ← joinAns_limb as j i (by simpa using hj) hi, joinAns, show 64 * (4 * (j + 1) + i) = 256 + 64 * (4 * j + i) by ring, pow_add,
       ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt ha, Nat.zero_add]
 
-/-! ### One call -/
 
 private def cfP1 : List (BitVec 32) := (CODE_coefs.drop 39).take 1
 private def cfP2 : List (BitVec 32) := (CODE_coefs.drop 41).take 5
@@ -46,12 +43,10 @@ shrincs_block cfSymP2 := symRun {} cfP2 0x1000#64 30
 private theorem cfIndP1 : allPcIndep cfP1 = true := rfl
 private theorem cfIndP2 : allPcIndep cfP2 = true := rfl
 
-/-- The hash input block without its header word. -/
 def PrfBuf (s : MachineState) (seed : BitVec 128) (tree : Nat) : Prop :=
   s.getMem 0x1008#64 = BitVec.ofNat 64 tree ∧ s.getMem 0x1010#64 = seed.extractLsb' 0 64 ∧ s.getMem 0x1018#64 = seed.extractLsb' 64 64 ∧
     s.getMem 0x1020#64 = 0#64 ∧ s.getMem 0x1028#64 = 0#64 ∧ s.getMem 0x1030#64 = 0#64 ∧ s.getMem 0x1038#64 = 0#64
 
-/-- Registers that stay fixed in the loop. -/
 def PrfRegs (s : MachineState) : Prop := s.getReg .x5 = 0#64 ∧ s.getReg .x7 = 0x10000000#64 ∧ s.getReg .x10 = 0x1000#64 ∧ s.getReg .x11 = 64#64 ∧ s.getReg .x16 = 0x1000#64
 
 def prfClob : List Reg := [.x6, .x9, .x12, .x13]
@@ -159,7 +154,6 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (see
     exact absurd h1 (by decide)
   · simp [ExecCost.add, cfSymP1.res, cfSymP2.res]; omega
 
-/-! ### All calls -/
 
 theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g : Nat) :
     ∀ r c, c + r < 13 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 39) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
@@ -246,7 +240,6 @@ open FieldRun (read_reg wof)
 set_option maxRecDepth 8000
 
 
-/-- SFIT's coefficient PRF loop, entered with the query block and cursors set up. -/
 def prfLoopCode : List (BitVec 32) :=
   [0x00853023#32, 0x00000073#32, 0x02060613#32, 0x00940433#32, 0xfff98993#32, 0xfe0996e3#32]
 
@@ -296,7 +289,6 @@ theorem PrfAnswers.joinAns_word {s : MachineState} {as : List (BitVec 256)}
   convert eq using 2
   exact congrArg (BitVec.ofNat 64) (by omega)
 
-/-- Conversion reads the same concatenation through both halves of each answer word. -/
 theorem PrfAnswers.joinAns_half {s : MachineState} {as : List (BitVec 256)}
     (h : PrfAnswers s 0 as) (hlen : as.length ≤ 315) {i : Nat} (hi : i < 8 * as.length) :
     s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i)) =
@@ -340,7 +332,6 @@ private theorem wordValue_ofFn (n X : Nat) :
     rw [ih, show 32 * (n + 1) = 32 + 32 * n by omega, pow_add]
     exact Nat.mod_mul.symm
 
-/-- The first conversion pass reads all raw HASH output from scratch. -/
 theorem PrfAnswers.conversion_input {s : MachineState} {as : List (BitVec 256)}
     (h : PrfAnswers s 0 as) (hlen : as.length ≤ 315) :
     wordValue (List.ofFn fun i : Fin (8 * as.length) =>
@@ -367,8 +358,6 @@ theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
     exact (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).isLt
   · rwa [List.length_ofFn, hlen]
 
-/-- Common part of SFIT's PRF setup. The caller supplies the header, tree
-and count in x8, x18 and x19. -/
 def prfSetupCode : List (BitVec 32) :=
   [0x00001537#32, 0x00050513#32, 0x00040637#32, 0x00060613#32, 0x000104b7#32, 0x00048493#32,
     0x04000593#32, 0x01253423#32, 0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32,
@@ -378,7 +367,6 @@ def prfSetupClob : List Reg := [.x5, .x6, .x7, .x9, .x10, .x11, .x12]
 
 shrincs_block prfSetupBlock := symRun {} prfSetupCode 0x1000#64 17
 
-/-- Set up the fixed query words from the seed in the initial secret-key buffer. -/
 theorem prf_setup {image : Image} {entry : Word} (hc : CodeAt image entry prfSetupCode)
     {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} (s : MachineState) (hpc : s.pc = entry)
     (hh : s.getReg .x8 = prfHeader l 0) (ht : s.getReg .x18 = BitVec.ofNat 64 tree)
@@ -440,7 +428,6 @@ private def prfNextCode := prfLoopCode.drop 2
 shrincs_block prfStoreBlock := symRun {} prfStoreCode 0x1000#64 1
 shrincs_block prfNextBlock := symRun {} prfNextCode 0x1000#64 4
 
-/-- One iteration of the relocated SFIT loop, including the actual oracle call. -/
 theorem prf_turn {image : Image} {entry : Word} (hc : CodeAt image entry prfLoopCode)
     {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} {i remaining : Nat}
     (hi : i + (remaining + 1) ≤ 315) (s : MachineState) (hpc : s.pc = entry)
@@ -579,7 +566,6 @@ structure PrfLoopPost (entry : Word) (l : Fin 4) (start count : Nat)
   frame : MemEqOutside (prfLoopFrame start count) s t
   cost_eq : cost = prfCost count
 
-/-- Every call at the loop entry, with exact cost and ascending answer storage. -/
 theorem prf_loop {image : Image} {entry : Word} (hc : CodeAt image entry prfLoopCode)
     (l : Fin 4) (tree : Fin (2 ^ 64)) (seed : BitVec 128) :
     ∀ remaining i, i + (remaining + 1) ≤ 315 → ∀ s : MachineState, s.pc = entry →
@@ -661,7 +647,6 @@ theorem prf_ideal {image : Image} {entry : Word} (hc : CodeAt image entry prfLoo
   simpa only [map_eq_bind_pure_comp, Function.comp_def] using
     hl.map (fun as => coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as))
 
-/-- Relocatable coefficient PRF phase, with the three tree parameters provided by the caller. -/
 def prfCode : List (BitVec 32) := prfSetupCode ++ prfLoopCode
 
 theorem prf_run {image : Image} {entry : Word} (hc : CodeAt image entry prfCode)
@@ -761,8 +746,6 @@ set_option maxRecDepth 8000
 
 set_option maxHeartbeats 1200000
 
-/-- Only the stop address and digit count depend on the layer. The fourth
-instruction jumps over the other entry stubs to the common six-word setup. -/
 abbrev sharedEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 16*l.val)
 
 def shortHead (l : Fin 4) : List (BitVec 32) :=

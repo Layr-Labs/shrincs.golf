@@ -3,14 +3,6 @@
 -- Added 2026-12-17 (Yukon, keygen v3): keygen chains share one header per loop body; x21, x24 and x17 carry from chain to chain.
 import ShrincsGolfCandidate.Match.Machine.FoldKg
 
-/-! Keygen-only generation body with two shared chain headers.
-
-Each chain is a `jal x4` to a shared header followed by its end code. The header loads the
-three start words from `x21` and steps `x21` by 24. It takes the field header from `x24` and
-steps `x24` by `x31 = 2^28`. It sets the count and the loop source, runs the ordinary or
-absorbing loop, and returns with `jalr x0,0(x4)`. An absorbing chain steps the table pointer
-in `x17` by 340 from where the previous chain left it. One `addi x17,x23,-172` before the
-first absorbing chain starts it. The shared definitions in `FoldRun` are unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -31,7 +23,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 variable {image : Image} {base : Word} {tab : Nat}
 
-/-! ### Runs are deterministic -/
 
 theorem steps_det3 {s t t' : MachineState} {k c c' : Nat}
     (h : Steps image s k c t) (h' : Steps image s k c' t') : t = t' := by
@@ -46,9 +37,7 @@ theorem steps_det3 {s t t' : MachineState} {k c c' : Nat}
       cases hs'
       exact ih tail'
 
-/-! ### Chain walks that also report the table pointer -/
 
-/-- `RunChainBase` with the exit value of `x17` for an absorbing chain. -/
 def RunChainX17 (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat) : Prop :=
   ∀ {tree lf : Nat} {v : S54F.Table}, lf < 1024 → c < (row91 l).size →
     ∀ (n st : Nat), st + n = (row91 l).top c →
@@ -84,10 +73,6 @@ theorem run_chain_x17 (l : Fin 4) (c : Nat)
     simp only [ExecCost.add,Nat.mul_succ,Nat.add_comm 1]
     rw [Nat.add_comm (stepsPer _), Nat.add_comm (cyclesPer _)]
 
-/-! ### Chain invariant
-
-Between chains `x21` points at the next start triple and `x24` holds the next field header.
-`fix3` puts back the values `GenAtBase` expects, so its lemmas apply unchanged. -/
 
 theorem plain3 : (row91 3).plain = 13 := rfl
 theorem size3 : (row91 3).size = 22 := rfl
@@ -113,7 +98,6 @@ theorem fix3_reg {src lf : Nat} {s : MachineState} {r : Reg} (h21 : r ≠ .x21) 
 theorem fix3_mem {src lf : Nat} {s : MachineState} (a : Word) :
     (fix3 src lf s).getMem a = s.getMem a := rfl
 
-/-- Registers outside `clob` agree after `fix3` on both sides. -/
 theorem fix3_regs {src lf : Nat} {s t : MachineState} {clob : List Reg}
     (h : RegsPreserved (.x21 :: .x24 :: clob) s t) :
     RegsPreserved clob (fix3 src lf s) (fix3 src lf t) := by
@@ -125,7 +109,6 @@ theorem fix3_regs {src lf : Nat} {s t : MachineState} {clob : List Reg}
   rw [fix3_reg e21 e24,fix3_reg e21 e24]
   exact h r (by simp [e21,e24,hr])
 
-/-- `GenAtBase` only reads registers and memory. -/
 theorem GenAtBase.congr3 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
     {v : S54F.Table} {s t : MachineState} (g : GenAtBase tab l tree lf src dst x c v s)
     (hr : ∀ r, r ≠ .x4 → t.getReg r = s.getReg r) (m : ∀ a, t.getMem a = s.getMem a) :
@@ -150,7 +133,6 @@ theorem GenAtBase.congr3 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
   · intro a
     exact ⟨(m _).trans (p.snd a).1,(m _).trans (p.snd a).2⟩
 
-/-- Buffers only read memory. -/
 theorem bufs_mem {l : Fin 4} {tree c : Nat} {v : S54F.Table} {s t : MachineState}
     (h : BuffersBase tab l tree c v s) (m : ∀ a, t.getMem a = s.getMem a) :
     BuffersBase tab l tree c v t := by
@@ -164,7 +146,6 @@ theorem bufs_mem {l : Fin 4} {tree c : Nat} {v : S54F.Table} {s t : MachineState
   · intro a
     exact ⟨(m _).trans (p.snd a).1,(m _).trans (p.snd a).2⟩
 
-/-- End writes only read and write memory. -/
 theorem saved_mem {dst c : Nat} {r : S54F.Row} {u t u' t' : MachineState} {x : Node}
     (h : Saved dst r c u t x) (mu : ∀ a, u'.getMem a = u.getMem a)
     (mt : ∀ a, t'.getMem a = t.getMem a) : Saved dst r c u' t' x := by
@@ -195,7 +176,6 @@ theorem fix3_setReg {src lf : Nat} {s : MachineState} {q : Reg} (a : Word) (r : 
     rw [MachineState.getReg_setReg_eq (by decide),MachineState.getReg_setReg_eq (by decide)]
   rw [fix3_reg e21 e24,fix3_reg e21 e24,MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
 
-/-- Any frame carries over to the fixed states. -/
 theorem fix3_frame {src lf : Nat} {s t : MachineState} {clob : List Reg}
     (h : RegsPreserved clob s t) : RegsPreserved clob (fix3 src lf s) (fix3 src lf t) := by
   intro r hr
@@ -223,7 +203,6 @@ theorem hdr3_succ (lf c : Nat) (hc : c + 1 < 32) :
   rw [h2,h3]
   omega
 
-/-- The chain invariant at the first chain. -/
 theorem GenAt3.start {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (hlo : lf < 1024)
     (g : GenAtBase tab 3 tree lf src dst x 0 (fun _ _ => 0) s)
     (x31 : s.getReg .x31 = 0x10000000#64) : GenAt3 tab tree lf src dst x 0 (fun _ _ => 0) s := by
@@ -241,10 +220,7 @@ theorem GenAt3.start {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState}
     rw [MachineState.getReg_setReg_eq (by decide),g.x24]
   exact fix3_reg e21 e24
 
-/-! ### Code -/
 
-/-- Shared header: the three start loads, the source step, the count, the field header, the next
-header and the loop source. -/
 def hdrHead (p : Bool) : List (BitVec 32) :=
   [0x000abe03#32,0x008abe83#32,0x010abf03#32,0x018a8a93#32,0x02a00813#32,0x000c0693#32,
    0x01fc0c33#32,if p then 0x000d0513#32 else 0x15488893#32]
@@ -253,7 +229,6 @@ def kgHdr (p : Bool) := hdrHead p ++ (loopCode p ++ kgRet)
 def kgLeaf3 : Word := 0x1604#64
 def kgTarget3 (p : Bool) : Word := if p then 0x180c#64 else 0x1878#64
 
-/-- `addi x17,x23,-172` before the first absorbing chain. -/
 def pre3 (c : Nat) : List (BitVec 32) := if c = 13 then [0xf54b8893#32] else []
 
 def kgSkip3 : Nat → Nat
@@ -346,7 +321,6 @@ private theorem call_regs3 (s : MachineState) (a p : Word) :
 private theorem not_mem_of_sub {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q ∈ m)
     (hr : r ∉ m) : r ∉ l := fun hm => hr (hl r hm)
 
-/-! ### The table pointer, the call and the header -/
 
 theorem pre_run3 {tree lf src dst c : Nat} {s : MachineState} {x : S54F.Sends} {v : S54F.Table}
     (h : GenAt3 tab tree lf src dst x c v s) (link : CodeAt image base (pre3 c))
@@ -396,10 +370,8 @@ theorem begin_run3 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the table pointer
   obtain ⟨u1,st1,p1,r1,m1,q1⟩ := pre_run3 h link pc
   rw [site] at p1
-  -- the call
   obtain ⟨isc,tgt,_⟩ := kg_checked3 c cl
   have hf : fetch image u1 = some (.base (.JAL .x4 (BitVec.ofNat 21 (kgDelta3 c)))) :=
     (CodeAt.fetch_at call 0 (kgCall3 c) rfl u1 (by rw [p1]; simp)).trans (isCallX4_eq _ _ isc)
@@ -420,7 +392,6 @@ theorem begin_run3 {tree lf src dst c : Nat} {s : MachineState}
   have addr (a : Nat) : (location .x21 a).eval u2 = BitVec.ofNat 64 (src+24*c+a) := by
     change u2.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the header
   obtain ⟨sym3,ind3⟩ := hdr_checked (plainAt 3 c)
   have st3 := symRun_reloc sym3 ind3 head u2 p2 (by
     simp only [Result.obligs,hdrResult,Oblig.all,Oblig.holds,addr]
@@ -512,7 +483,6 @@ theorem begin_run3 {tree lf src dst c : Nat} {s : MachineState}
   · intro a
     rw [m3,m2,m1]
 
-/-! ### End code keeps the table pointer -/
 
 section
 set_option Elab.async false
@@ -522,7 +492,6 @@ private theorem pair_checked3 (i h : Nat) (hi : i < 10) (hh : h ≤ 1) : PairChe
   interval_cases i <;> interval_cases h <;> exact ⟨rfl,rfl⟩
 end
 
-/-- The end code of a chain leaves `x17` alone. -/
 theorem end_keeps3 {src dst c : Nat} {u t : MachineState} (space : Space src dst)
     (hc : c < (row91 3).size)
     (link : CodeAt image base (endCode (row91 3) c)) (pc : u.pc = base)
@@ -575,7 +544,6 @@ theorem end_keeps3 {src dst c : Nat} {u t : MachineState} (space : Space src dst
     rw [steps_det3 run run2]
     exact SymState.regsPreserved (clob := []) rfl u _ .x17 (by decide)
 
-/-! ### Chains, prefixes and the whole body -/
 
 structure KgHdrs (im : Image) : Prop where
   body : ∀ p : Bool, CodeAt im (kgTarget3 p) (kgHdr p)
@@ -697,8 +665,6 @@ theorem prefix_run3 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
 
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change. `x4` holds the last return address, `x21` the next leaf's starts, and `x24` is spent. -/
 theorem leaf_run3 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgHdrs image)
     (link : CodeAt image kgLeaf3 leafCode3) (pc : s.pc = kgLeaf3)
@@ -722,7 +688,6 @@ theorem leaf_run3 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
   · rw [g.x21,size3]
 
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen3 {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgHdrs image) (link : CodeAt image kgLeaf3 leafCode3) (pc : s.pc = kgLeaf3)

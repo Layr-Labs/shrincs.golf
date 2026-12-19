@@ -1,8 +1,10 @@
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): runtime block 39 words (setRow, quad loop, `addi x8,x11,0`, plain copy, ret); `copyCost n = 6n+2`
 -- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): the bulk copy is at 0x3338
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): the bulk copy is at 0x337c
--- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): the bulk copy is at 0x3398
+-- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21e0 behind `j 0x21e0`; idea: RKursatV, submission 0ba8e4cd): the bulk copy is at 0x337c
+-- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fc4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): the bulk copy is at 0x3398
 -- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): setRow puts x13 - 544 = scratch k + 3,552 (the source end) in x14; `evaluate` takes `Zero` for row k+1 and costs `quadCost w p k + 8` steps.
 -- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the bulk copy is at 0x33c8.
 -- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the bulk copy is at 0x33d8.
@@ -51,25 +53,25 @@ set_option maxHeartbeats 1800000
 def setRowCode : List (BitVec 32) := [
   0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0xde068713#32,
   0x00000793#32]
-shrincs_block setRowBlock := symRun {} setRowCode 0x2fcc#64 7
+shrincs_block setRowBlock := symRun {} setRowCode 0x2f80#64 7
 
 def takeRowCode : List (BitVec 32) := [
   0x00058413#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x3048#64 2
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x2ffc#64 2
 
 def copyExitCode : List (BitVec 32) := [
   0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x3064#64 2
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x3018#64 2
 
 def runtimeCode := setRowCode ++ quadCode ++ takeRowCode ++
   moveCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  row : CodeAt im 0x2fcc setRowCode
-  scan : CodeAt im 0x2fe4 quadCode
-  take : CodeAt im 0x3048 takeRowCode
-  copy : CodeAt im 0x304c moveCode
-  done : CodeAt im 0x3064 copyExitCode
+  row : CodeAt im 0x2f80 setRowCode
+  scan : CodeAt im 0x2f98 quadCode
+  take : CodeAt im 0x2ffc takeRowCode
+  copy : CodeAt im 0x3000 moveCode
+  done : CodeAt im 0x3018 copyExitCode
 
 theorem runtime_length : runtimeCode.length = 39 := by rfl
 
@@ -78,7 +80,7 @@ def copyCost (n : Nat) := 6*n + 2
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x2fcc runtimeCode) : Engine im :=
+theorem engine (hc : CodeAt im 0x2f80 runtimeCode) : Engine im :=
   ⟨CodeAt.sub hc 0 6 (by decide),CodeAt.sub hc 6 25 (by decide),
    CodeAt.sub hc 31 1 (by decide),CodeAt.sub hc 32 6 (by decide),
    CodeAt.sub hc 38 1 (by decide)⟩
@@ -89,9 +91,9 @@ theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := 
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
 
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x2fcc) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2f80) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x2fe4 ∧
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x2f98 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
       QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch k+3552) 0 ∧
@@ -107,11 +109,11 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
 /-- Evaluate all 444 coefficients. The compact destination takes the
 exact prefix requested by the existing symmetric table layout. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x2fcc) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2f80) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (z : Zero s (k+1) (4*quads w p k))
     (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s (quadCost w p k + 6) (quadCost w p k + 6) t ∧ t.pc = 0x3048 ∧
+    ∃ t, Steps im s (quadCost w p k + 6) (quadCost w p k + 6) t ∧ t.pc = 0x2ffc ∧
       t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
@@ -129,7 +131,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
 
 /-- Yukon #7b: copy row `k` (`n` dwords from scratch k) with the plain loop and return. -/
 theorem copy_row (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x3048) (ha : s.getReg .x11 = W a)
+    (hp : s.pc = 0x2ffc) (ha : s.getReg .x11 = W a)
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W n) (pos : 0 < n)
     (aa : a%8=0) (ad : d%8=0) (na : a+8*n ≤ MEMORY_BYTES)
     (nd : d+8*n ≤ MEMORY_BYTES) (sep : Apart a d n) :
@@ -163,7 +165,7 @@ theorem copy_row (hc : Engine im) {s : MachineState} {a d n : Nat}
     rw [vr .x11 (by decide)]; rfl
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x3048) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2ffc) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :

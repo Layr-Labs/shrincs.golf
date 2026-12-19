@@ -144,7 +144,6 @@ theorem off_add (f g : Cost U q) :
   exact Finset.sum_congr rfl fun r _ => by by_cases h : r = p <;> simp [h]
 
 def owner2 (p : Pth U) := child 1 (child 0 p.1.val (p.2 0).val) (p.2 1).val
--- These are supersets of the selected families. No loss on the diagonal enters off.
 def fork (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 then 0 else gap t (X H p) (X H r)
 def early (t : ℚ) : Cost U q := fun H p r =>
@@ -232,8 +231,6 @@ theorem off_mul (c : ℚ) (f : Cost U q) :
 def spend (t : ℚ) (w : Cost U q) : Cost U q :=
   fun H p r => w H p r * gap t (X H p) (X H r)
 
--- A class may use any fraction of the remaining mass of a particular
--- ordered pair. Both moment inequalities must use the same w and z.
 def Counts : List Nat → Cost U q → Prop
   | [], left => ∀ H p r, 0 ≤ left H p r
   | n :: ns, left => ∃ w z : Cost U q,
@@ -453,7 +450,6 @@ theorem both (U : Nat) (s : Bool) (r : Fin 15) (x y : Box) (a : Slot r) :
 def count (U : Nat) (s : Bool) (r : Fin 15) (x : Box) :=
   read (grid U s r) (x 0) (x 1) (x 2) (x 3)
 
--- Use the same slot for both tests of a visitor. The book can vary across visitors.
 theorem joint_boxes {U q : Nat} {r : Fin 15} (hr : r.val < 2)
     (v : Visitors U q) (x y : Fin q → Box)
     (hb : ∀ i d, (x i ⊓ y i) d < size U (lane (v i)) r d) :
@@ -466,7 +462,6 @@ theorem joint_boxes {U q : Nat} {r : Fin 15} (hr : r.val < 2)
     prob hr (good U (lane (v i)) r hr) (hb i 0) (hb i 1) (hb i 2) (hb i 3)
 end CDF
 
--- Includes all seven alternatives of the last fork. Only leaf 13 changes.
 def sibling {U : Nat} (p : Pth U) (x : Fin (2 ^ roundL 13)) : Pth U :=
   (p.1,fun j => if e : j.val = 13 then ⟨x.val, by rw [e]; exact x.isLt⟩ else p.2 j)
 theorem fork_mix {U q : Nat} (hu : Route U) (x : Fin (2 ^ roundL 13)) (f : ℚ → ℚ → ℚ) :

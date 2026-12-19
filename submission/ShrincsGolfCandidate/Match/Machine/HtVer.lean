@@ -1,8 +1,10 @@
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): the fold has 188 words
 -- Modified 2026-12-19 (Yukon, CL: one merged chain loop for the verifier fold; idea: RKursatV, submission 0ba8e4cd): one loop head for every chain, slot/accumulator invariant, closed-only pair bits, 40 + 25d per chain
 -- Modified 2026-12-19 (Yukon, F10c: one pair loop for plain and table chains and a short root loop; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, F10b: one walk loop for plain and table chains; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): `packed_spec` uses the 2-turn hash loop
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fc4 and 0x21e0; idea: RKursatV, submission 0ba8e4cd): `packed_spec` uses the 2-turn hash loop
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -36,7 +38,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 
-def finalIndex (_l : Fin 4) : Nat := 143
+def finalIndex (_l : Fin 4) : Nat := 128
 
 structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : Prop where
   pc : s.pc = foldPC (finalIndex l)
@@ -96,8 +98,8 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
   have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
   have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
   have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 805 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 805).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+    have link := CodeAt.sub codeAt_routines 801 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 801).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -223,7 +225,7 @@ def memberIndex (r : S54F.Row) (c : Nat) :=
 
 /-- Yukon CL: every chain starts at the loop head (fold word 78); after the last root the leaf words follow. -/
 def chainIndex (l : Fin 4) (c : Nat) : Nat :=
-  if c < (row91 l).size then 78 else finalIndex l
+  if c < (row91 l).size then 63 else finalIndex l
 
 def cursor23 (l : Fin 4) (c : Nat) : Nat :=
   tabBase l + c * (htW l * 4) - (row91 l).plain * (htW l * 4)
@@ -264,21 +266,17 @@ def slotAddr (r : S54F.Row) (c : Nat) : Nat :=
   if c < r.plain+6 then pairA (pairIndex r c) + 40 + 16 * memberIndex r c
   else 0x1010 + 16 * (c - (r.plain+6))
 
-/-- The sentinel a block opens with: two chains for a pair block, three for the roots. -/
 def sent0 (r : S54F.Row) (c : Nat) : Nat := if c < r.plain+6 then 2 else 4
 
-/-- The nodes of the open block that are already done when chain `c` starts. -/
 def openNodes (r : S54F.Row) (v : S54F.Table) (c : Nat) : List Node :=
   if c < r.plain+6 then (if memberIndex r c = 1 then [(r.pair v (pairIndex r c)).1] else [])
   else (r.roots v).take (c - (r.plain+6))
 
-/-- The accumulator x1: the sentinel shifted by the done nodes, their hi bits ending at bit 42. -/
 def accN (s k m : Nat) : Nat := s / 2^k + m * 2^(43-k)
 
 def accOf (r : S54F.Row) (v : S54F.Table) (c : Nat) : Word :=
   BitVec.ofNat 64 (accN (sent0 r c) (openNodes r v c).length (hiMaskOf (openNodes r v c)))
 
-/-- A pair block is closed (its bits word written) once all its chains are done. -/
 def Closed (r : S54F.Row) (i c : Nat) : Prop :=
   if r.pad i then r.left i < c else r.left i + 1 < c
 
@@ -293,7 +291,7 @@ structure LoopAt (l : Fin 4) (c : Nat) (s : MachineState) : Prop where
   x23 : s.getReg .x23 = BitVec.ofNat 64 (cursor23 l c)
   x31 : s.getReg .x31 = BitVec.ofNat 64 (htW l * 4)
 
-theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = foldPC 78 := by
+theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = foldPC 63 := by
   fin_cases l <;> rfl
 
 theorem chain_end (l : Fin 4) : chainIndex l (row91 l).size = finalIndex l := by
@@ -383,7 +381,7 @@ theorem chain_prefix (X : ChainSpec) (V : Env s0 gd p authTop) (l : Fin 4)
     exact ⟨a,r1.trans r2 (fun _ h => h) (fun _ h => h),m1.trans m2,costAdd e1 e2⟩
 
 /- Yukon CL: the cursor set-up (5 words) and the first block opening (`addi x1,x0,2; addi x15,x15,40`). -/
-shrincs_block foldSetup := symRun {} ((foldWords.drop 71).take 7) (foldPC 71) 7
+shrincs_block foldSetup := symRun {} ((foldWords.drop 56).take 7) (foldPC 56) 7
 
 theorem setup_x23 (l : Fin 4) :
     BitVec.ofNat 64 (tabBase l) - ((BitVec.ofNat 64 l.val &&& 1#64) + 12#64) * BitVec.ofNat 64 (htW l * 4) =
@@ -403,7 +401,7 @@ theorem first_acc (l : Fin 4) (v : S54F.Table) : (2#64 : Word) = accOf (row91 l)
 theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
   intro s0 gd p authTop V l s tree lf ds hlo ok _ fr lr dig h x20 x21 x23 x31
   have setup : Steps verifyImage s 7 10 (foldSetup.res.toState s) :=
-    symRun_sound foldSetup (CodeAt.sub codeAt_fold 71 7 (by rw [foldWords_length]; decide)) s h.pc trivial
+    symRun_sound foldSetup (CodeAt.sub codeAt_fold 56 7 (by rw [foldWords_length]; decide)) s h.pc trivial
   let s1 := foldSetup.res.toState s
   have rp : RegsPreserved [.x1,.x6,.x15,.x22,.x23] s s1 := SymState.regsPreserved rfl s _
   have m1 : ∀ a, s1.getMem a = s.getMem a := fun _ => rfl
@@ -423,7 +421,7 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
     · rw [k _ (by decide),x20] <;> rfl
     · rw [k _ (by decide),x21] <;> rfl
   have init : ChainAt s0 l tree lf ds 0 (fun _ _ => 0) s1 := by
-    refine ⟨(show s1.pc = foldPC 78 from rfl).trans (chain_start l).symm,fun a ha => (m1 a).trans (fr a ha),
+    refine ⟨(show s1.pc = foldPC 63 from rfl).trans (chain_start l).symm,fun a ha => (m1 a).trans (fr a ha),
       lr.keep rp (by decide),fun i hi => (m1 _).trans (dig i hi),
       (k _ (by decide)).trans h.x5,(k _ (by decide)).trans h.x11,(k _ (by decide)).trans h.x12,
       s22,initialLoop,
@@ -456,19 +454,19 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
     costMono (costAdd (costSteps _ _) (costAdd e1 e2)) budget (by rw [cost]; omega),nd,rfl,pt,hn,nt⟩
 
 /-- Yukon CL: the walk (23 words at fold 100) is today's; its last `bne` falls into the save at 123. -/
-def bodyIndex (_l : Fin 4) (_c : Nat) : Nat := 100
+def bodyIndex (_l : Fin 4) (_c : Nat) : Nat := 85
 
-def storeIndex (_l : Fin 4) (_c : Nat) : Nat := 107
+def storeIndex (_l : Fin 4) (_c : Nat) : Nat := 92
 
 def endIndex (l : Fin 4) (c : Nat) := storeIndex l c + 16
 
 def foldPiece (i n : Nat) := (foldWords.drop i).take n
 
-shrincs_block hiStep := symRun {} (foldPiece 100 2) (foldPC 100) 2
-shrincs_block selStep := symRun {} (foldPiece 102 1) (foldPC 102) 1
-shrincs_block ptrStep := symRun {} (foldPiece 104 3) (foldPC 104) 3
-shrincs_block storeStep := symRun {} (foldPiece 107 3) (foldPC 107) 3
-shrincs_block backStep := symRun {} (foldPiece 111 12) (foldPC 111) 12
+shrincs_block hiStep := symRun {} (foldPiece 85 2) (foldPC 85) 2
+shrincs_block selStep := symRun {} (foldPiece 87 1) (foldPC 87) 1
+shrincs_block ptrStep := symRun {} (foldPiece 89 3) (foldPC 89) 3
+shrincs_block storeStep := symRun {} (foldPiece 92 3) (foldPC 92) 3
+shrincs_block backStep := symRun {} (foldPiece 96 12) (foldPC 96) 12
 
 def seqResult (r : Result) (j : Nat) : Result := {r with pc := .c (foldPC j)}
 
@@ -478,7 +476,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 188 ∧
+  k+16 ≤ 173 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (foldWords[j+3]? = some 0x0008d503#32 ∧
     symRun {} (foldPiece (j+4) 3) (foldPC (j+4)) 3 = some (seqResult ptrStep.res k)) ∧
@@ -493,7 +491,7 @@ theorem checkedStep (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) : stepCheck
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 188) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 173) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

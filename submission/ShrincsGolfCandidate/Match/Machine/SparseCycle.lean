@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-19 (Yukon, R-t1: shared twins check): the lower search gets `sel_at`.
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): cycle reserves 3 lower (104548, 104403).
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
@@ -299,7 +300,7 @@ structure Folded (l : Fin 3) (lf i : Nat) (s t : MachineState) (y : Leaf) (c : E
 theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
     (hp : s.pc = target l lf i) (mode : s.getReg .x8 = target l lf i) (g : Ready l tree i co s)
     (cur : Trace.Cursor (layer l) (Trace.first (layer l) i) s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26893 (Folded l lf i s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 27449 (Folded l lf i s) := by
   have sp := TreeT.leafSpace (l := layer l) ⟨i,hi⟩
   have up : leafDst i + 72 ≤ 0x100000 := sp.dstHi
   by_cases eq : lf = i
@@ -354,7 +355,7 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
 
 theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26945 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 27501 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
   obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
@@ -442,7 +443,7 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
 theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*26945) (Finished l pc lf i n s) := by
+      (n*27501) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -469,7 +470,7 @@ theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*26945) fun t ys c =>
+      (2+htN l*27501) fun t ys c =>
         t.pc = pc+40 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
@@ -523,7 +524,7 @@ def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*26945) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*27501) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
   unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
@@ -559,7 +560,7 @@ theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   obtain ⟨body,_,rows⟩ := both_at hc
   have pre := Winner.miss_run fit body d 16 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26945)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*27501)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _

@@ -20,8 +20,6 @@ open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram)
 open ShrincsGolfCandidate.S2769.Security (Q_KEYGEN)
 open ShrincsGolfCandidate.S2795.Transfer
 
-/-- Every `signWithFuel` call (for any `fuel`, secret key `sk`, message `msg`, and oracle `h`)
-makes at least `Q_KEYGEN = 380,688` raw hash calls. -/
 theorem calls_signWithFuel_ge (h : Hash) (fuel : Nat) (sk : SecretKey) (msg : Message) :
     Q_KEYGEN ≤ calls h (signWithFuel fuel sk msg) := by
   have he := congrArg (calls h) (Sparse.erase_tree (skSeedOf sk))
@@ -47,9 +45,6 @@ theorem calls_idealProgram_sign_ge (h : Hash) (sk : SecretKey) (msg : Message) :
     Q_KEYGEN ≤ calls h (idealProgram .sign (sk, msg)) :=
   calls_signIdeal_ge h sk msg
 
-/-! Each successful signing query has generated at least one tree at
-each of layers 2, 1 and 0. A cache entry certifies the cumulative work
-up to that layer, even when a later stage of its attempt failed. -/
 namespace Paid
 open S2769.Fold (row)
 variable {α β : Type} {h : Hash} {u : ℕ}
@@ -71,7 +66,6 @@ theorem skip {p : OracleComp HashSpec α} {k : α → OracleComp HashSpec β}
 theorem done {a : α} {post : α → ℕ → Prop} (ha : post a u) : After h u (pure a) post := by
   rwa [After,evalWithAnswerFn_pure,calls_pure,Nat.add_zero]
 
-/-- Sum of leaf costs from layer 2 down through the indicated layer. -/
 def stage : ℕ → ℕ
   | 0 => 569485 + 914939 + 569491
   | 1 => 569485 + 914939
@@ -187,8 +181,6 @@ theorem keygen (sk : SecretKey) : 380857 ≤ calls h (idealProgram .keygen sk) :
 
 attribute [local irreducible] signLoopM Sparse.treeM
 
-/-- Failed attempts may populate the cache. Only a returned signature
-requires all three lower stages, so the floor is conditional on success. -/
 theorem signed (sk : SecretKey) (msg : Message)
     (ok : evalWithAnswerFn h (idealProgram .sign (sk,msg)) ≠ none) :
     2434770 ≤ calls h (idealProgram .sign (sk,msg)) := by

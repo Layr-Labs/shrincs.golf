@@ -2,14 +2,6 @@
 import ShrincsGolfCandidate.S2795.RedBillSite
 import ShrincsGolfCandidate.M167_2832.RepeatCore
 
-/-!
-# Price of a doubled node (`RedBillRep.lean`)
-
-A doubled node has half the radix and is hashed twice. Output hits there are not events of one call, so they are paid through a potential
-(`RepeatCore`, one per site): it is 0 at the start, at least 1 once a strike is complete (`one_le_repPot_of_repWin`), and every fresh call raises
-its mean by at most `repCost`, which is `mRep` at such a site (`repPot_step_le`). `query_price` already contains `repCost`.
-Port of the same part of `M167_2832/SecProjO2Main.lean`.
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
@@ -18,18 +10,14 @@ open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.M167_2832
 open scoped ENNReal
 
-/-! ### Calls at doubled nodes -/
 
-/-- One fresh call outside the digest hash: what was signed before it, the query, the answer. -/
 abbrev Check : Type := List GoodDigest × Words × Query × BitVec 256
 
-/-- First call at a doubled node. -/
 noncomputable def repFirstStep (ch : Check) : Option (Site × BitVec 256) :=
   match frame ch.2.2.1 with
   | some (s, _) => if siteExtra s = 0 then none else some (s, ch.2.2.2)
   | none => none
 
-/-- Second call at a doubled node. -/
 noncomputable def repMidStep (ch : Check) : Option (Site × Nat × BitVec 256 × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
@@ -38,13 +26,10 @@ noncomputable def repMidStep (ch : Check) : Option (Site × Nat × BitVec 256 ×
 noncomputable def repFirstOf (checks : List Check) : List (Site × BitVec 256) := checks.filterMap repFirstStep
 noncomputable def repMidOf (checks : List Check) : List (Site × Nat × BitVec 256 × BitVec 256) := checks.filterMap repMidStep
 
-/-- Cached answer of repeat call `i` of site `s` on `x`. -/
 def repLookup (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) (i : Nat) (x : BitVec 256) :
     Option (BitVec 256) :=
   (repMid.find? fun e => decide (e.1 = s ∧ e.2.1 = i ∧ e.2.2.1 = x)).map fun e => e.2.2.2
 
-/-- The middle calls of site `s` in the form of `RepeatCore`: `r` calls are left after call `siteExtra s - 1 - r`.
-The honest chain is always present. -/
 def midOf (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) :
     RepeatCore.Mid (BitVec 256) := fun r x =>
   if r < siteExtra s then
@@ -52,7 +37,6 @@ def midOf (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 
     else repLookup repMid s (siteExtra s - 1 - r) x
   else none
 
-/-- A Case-2 first call at `s` starts a fully cached chain that ends in the node value of `s`. -/
 def RepWin (v : CircuitVals) (repFirst : List (Site × BitVec 256))
     (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) : Prop :=
   ∃ y, (s, y) ∈ repFirst ∧
@@ -94,19 +78,14 @@ theorem repLookup_cons_self (s : Site) (i : Nat) (x y : BitVec 256)
   · rw [if_pos h, List.find?_cons_of_pos (by simp [h])]; rfl
   · rw [if_neg h, List.find?_cons_of_neg (by simpa using h)]
 
-/-! ### The potential -/
 
-/-- `RepeatCore` parameters of site `s`: `siteExtra s` middle calls, target all answers with the node value of `s`,
-honest chain `callAns v s`, charge `mM 1 / (siteExtra s + 1)` per call. -/
 noncomputable def repParams (v : CircuitVals) (s : Site) : RepeatCore.Params (BitVec 256) :=
   RepeatCore.params256 (siteExtra s) (Finset.univ.filter fun z => siteRed s z = siteRed s (v.av s))
     (fun r => callAns v s (siteExtra s - 1 - r)) (mM 1 / ((siteExtra s + 1 : Nat) : ℝ≥0∞))
 
-/-- Answers of the Case-2 first calls at `s`. -/
 noncomputable def firstSet (s : Site) (checks : List Check) : Finset (BitVec 256) :=
   ((repFirstOf checks).filterMap fun p => if p.1 = s then some p.2 else none).toFinset
 
-/-- Potential of the repeated sites: one `RepeatCore.Params.Phi` per site. -/
 noncomputable def repPot (v : CircuitVals) (checks : List Check) : ℝ≥0∞ :=
   ∑' s : Site, (repParams v s).Phi (firstSet s checks) (midOf v (repMidOf checks) s)
 
@@ -181,7 +160,6 @@ theorem repParams_charge_le (v : CircuitVals) {s : Site} (h0 : siteExtra s ≠ 0
   refine add_le_add (ENNReal.div_le_div_left ?_ _) (fr_two_pow_eq 184).ge
   exact_mod_cast Nat.succ_le_succ (Nat.one_le_iff_ne_zero.mpr h0)
 
-/-- If one fresh answer changes only the term of site `s`, by at most `c` on average, so does the sum. -/
 private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site → ℝ≥0∞) (s : Site) (c : ℝ≥0∞)
     (hne : ∀ y t, t ≠ s → f y t = g t)
     (hs : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => f y s) ≤ g s + c) :
@@ -200,7 +178,6 @@ private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site �
     simp_rw [hne _ t ht]
     exact (expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)) _).le
 
-/-- **Drift of the repeat potential**, for every fixed choice of the secrets. -/
 theorem repPot_step_le (v : CircuitVals) (checks : List Check) (sd : List GoodDigest)
     (sw : Words) (q : Query) (hfresh : ∀ ch ∈ checks, ch.2.2.1 ≠ q) :
     expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => repPot v ((sd, sw, q, y) :: checks)) ≤

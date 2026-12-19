@@ -46,7 +46,6 @@ stream of escapes (2 bytes each, at payload offset 102).  The 102 nibble bytes f
 escapes (payload offset 114; Yukon X6: keys 204 and 205 are not stored; Yukon E1: a set-bit key never takes an escape).  The decoder (`dictionary`, 38 words at 0x3444) writes the same 206
 words as PiHiker's in-place dictionary pass did. -/
 
-/-- The keys of PiHiker's fold dictionary. -/
 def keyTab : List Nat := [0, 64, 193, 450, 963, 1988, 4037, 8134, 8128, 8129, 8130, 8131, 8132, 8133, 8134, 8128, 8129, 8130, 8131, 8132, 8133, 8134, 8134, 0, 258, 771, 1796, 3845, 7942, 8000, 0, 1028, 3077, 7174, 7232, 7361, 7618, 8131, 8131, 0, 2053, 6150, 6208, 6337, 6594, 7107, 0, 8199, 24584, 24705, 24962, 25475, 26500, 28549, 32646, 32704, 32705, 32706, 32707, 32708, 32709, 32710, 32704, 32705, 32706, 32707, 32708, 32709, 32710, 32704, 32709, 0, 16392, 24583, 25091, 26116, 28165, 32262, 32320, 32449, 0, 32777, 40967, 57352, 57408, 57537, 57794, 58307, 59332, 61381, 65478, 65472, 65473, 65474, 65475, 65476, 65477, 65478, 65472, 65473, 65474, 65475, 65476, 65477, 65475, 0, 32777, 49160, 57351, 57859, 58884, 60933, 65030, 65088, 65217, 65474, 61446, 61504, 61633, 61890, 62403, 63428, 65474, 0, 4037, 4032, 4033, 4034, 4035, 4036, 0, 258, 771, 1796, 3845, 3904, 0, 515, 1540, 3589, 3648, 3777, 4034, 4035, 4036, 4037, 4032, 4033, 0, 2053, 2112, 2241, 2498, 3011, 0, 4102, 12295, 12417, 12674, 13187, 14212, 16261, 16320, 16321, 16322, 16323, 16324, 16325, 12294, 13316, 15365, 15424, 15553, 15810, 16323, 16324, 16325, 16320, 16321, 16322, 0, 16392, 20486, 28679, 28736, 28865, 29122, 29635, 30660, 32709, 24583, 28678, 28930, 29443, 30468, 32517, 32576, 32705, 29700, 31749, 31808, 31937, 32194, 32707, 0, 0]
 def key (i : Nat) : Word := W (keyTab.getD i 0)
 
@@ -279,7 +278,6 @@ structure Regs (s : MachineState) (i : Nat) : Prop where
   buf : i % 2 = 1 → s.getReg .x15 = nibByte (i/2) >>> 4
   prev : 0 < i → s.getReg .x14 = key (i-1)
 
-/-- At the dispatch (0x3468): the symbol is in x16, 10 in x6. -/
 structure Disp (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
   stop : s.getReg .x13 = W 0xfffb18
@@ -365,8 +363,6 @@ theorem fetchNib (hc : CodeAt im 0x3444 dictionary) (hp : s.pc = 0x344c)
       unfold symW
       rw [if_neg ev]
 
-/-- After the class path: at the math (0x34ac) with the key in x14, or at the store (0x34cc) with 0
-in x6 (zero key). -/
 structure Mid (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
   stop : s.getReg .x13 = W 0xfffb18
@@ -391,7 +387,7 @@ theorem classify (hc : CodeAt im 0x3444 dictionary) (hp : s.pc = 0x3468)
   rw [r.sym,r.ten] at p1
   have e1 : ∀ q, s1.getMem q = s.getMem q := fun _ => rfl
   rcases f_class i hi with h | h | h | h
-  · -- set bit
+  ·
     have ne : isEsc i = false := by
       unfold isEsc
       have : symW i ≠ 12#64 := by
@@ -415,7 +411,7 @@ theorem classify (hc : CodeAt im 0x3444 dictionary) (hp : s.pc = 0x3468)
       omega
     · intro e; rw [e] at h; exact absurd h.1 (by decide)
     · intro _; rfl
-  · -- key + 1
+  ·
     have ne : isEsc i = false := by unfold isEsc; rw [h.2.1]; decide
     have q1 : s1.pc = 0x346c := by rw [p1,h.1]; rfl
     have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial
@@ -433,7 +429,7 @@ theorem classify (hc : CodeAt im 0x3444 dictionary) (hp : s.pc = 0x3468)
       rw [r.prev h.2.2.1,h.2.2.2]
     · intro e; rw [e] at h; exact absurd h.2.1 (by decide)
     · intro _; rfl
-  · -- zero key
+  ·
     have ne : isEsc i = false := by unfold isEsc; rw [h.2.1]; decide
     have q1 : s1.pc = 0x346c := by rw [p1,h.1]; rfl
     have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial
@@ -457,7 +453,7 @@ theorem classify (hc : CodeAt im 0x3444 dictionary) (hp : s.pc = 0x3468)
       rw [h.2.2]
     · intro _; exact ⟨rfl,rfl⟩
     · intro e; exact absurd h.2.1 e
-  · -- escape
+  ·
     have es : isEsc i = true := by unfold isEsc; rw [h.2.1]; decide
     have q1 : s1.pc = 0x346c := by rw [p1,h.1]; rfl
     have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial

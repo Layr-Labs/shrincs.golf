@@ -2,13 +2,6 @@
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.Bind2Ht
 
-/-!
-# Few-time extraction with a matched top (`Bind2Fts.lean`)
-
-Port of `S2795/RedFts.lean`. `fts_back`: if the few-time verifier ends in the honest top pair and no call strikes, then the signed digests cover `g`,
-and guard value, edges, nonce and all 4, 5 or 6 path nodes (16, 32 or 64 owners) are the honest ones. The verifier is read backwards: top pair,
-matched path, owner root at nonce zero, then the active eighth nonce and the rounds down to the guard.
--/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
 
@@ -18,7 +11,6 @@ open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs)
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.CodeW (capAt)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order evalWithAnswerFn_hQuery ftsEdgeOff)
--- `EdgeK`, `GuardK`, `covered_of_needsK`, `digitAt_le`, `owner_lt_nOwners`, ... are the `CodeW.Choice` ones of namespace `S2769` (`RedDiscFts.lean`, `RedCircuitFts.lean`).
 open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery order_back sib_lt)
 
 section
@@ -52,11 +44,9 @@ theorem guard_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {o i : Nat} (ho :
     by_contra hb
     exact hn (.guard p o i st x ho hi (by omega) hw.1 b hb)
 
-/-- The leaf node of the last round is the end of the guard chain. -/
 theorem guardK_leaf {U : Nat} {S : Set Choice} {o x : Nat} (k : EdgeK U S 14 o 1 x 0) : GuardK U S o x 17 :=
   guardK_end.mpr k
 
-/-- **One owner read backwards**, from level 0 to level `d`. -/
 theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr : r < 15) (ho : o < nOwners p.U r) (ds : List Nat) (eds : Nat → Node)
     (n : Nat) (hnc : n < mNonce 4) (hds : ∀ d, ds.getD d 0 ≤ capAt p.U o r d) : ∀ d < roundL r, ∀ idx < 2 ^ (d + 1), ∀ cur, Within h Q (ftsVerifyClimbM p.U p.nat r o n ds eds (d + 1) idx cur) →
       TopOk v sd p r o (evalWithAnswerFn h (ftsVerifyClimbM p.U p.nat r o n ds eds (d + 1) idx cur)) →
@@ -101,9 +91,7 @@ theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr :
     · have := hrest d' (by omega)
       rwa [Nat.div_div_eq_div_mul, ← pow_succ', show d - d' + 1 = d + 1 - d' by omega] at this
 
-/-! ### Rounds -/
 
-/-- Leaf node of round `r`, from the guard (last round) or the top pair `t` of the next round. -/
 def leafM (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM g.pos.nat 14 (g.owner 14) 2 (g.ch.leaf r) (cap 14 2 - (g.ch.digitsAt g.pos.U r).getD 2 0) ((g.ch.digitsAt g.pos.U r).getD 2 0) sg.guard
   else ftsVerifyMergeM g.pos.U g.pos.nat r (g.owner r) (g.ch.leaf r) t
@@ -115,13 +103,11 @@ theorem rounds_succ (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Nod
 
 theorem own_lt (g : GoodDigest) {r : Nat} (hr : r < 15) : g.owner r < nOwners g.pos.U r := owner_lt_nOwners (Nat.two_pow_pos _) g.ch r hr
 
-/-- Guard value and edges that the signature of `g` sends. -/
 def GuardOk (v : Vals) (sd : List GoodDigest) (g : GoodDigest) (x : Node) : Prop :=
   x = v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2) ∧ GuardK g.pos.U (signedAt sd g.pos) (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2)
 def EdgeOk (v : Vals) (sd : List GoodDigest) (g : GoodDigest) (r d : Nat) (x : Node) : Prop :=
   EOk v sd g.pos r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (capAt g.pos.U (g.owner r) r d - g.ch.digitAt g.pos.U r d) x
 
-/-- **The rounds read backwards**, from the top pair of round 0 to the guard. -/
 theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : ParsedSig) (hnc : sg.non 4 < mNonce 4) : ∀ n ≤ 15, ∀ t, Within h Q (ftsVerifyRoundsM g sg n t) →
     TopOk v sd g.pos 0 (g.owner 0) (evalWithAnswerFn h (ftsVerifyRoundsM g sg n t)) →
     (n < 15 → TopOk v sd g.pos n (g.owner n) t) ∧ (n = 15 → GuardOk v sd g sg.guard) ∧
@@ -174,7 +160,6 @@ theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : Parse
       · exact hlev d (by omega)
       · exact hed r' hlt d hd
 
-/-! ### The whole few-time part -/
 
 theorem covered_of_ok (g : GoodDigest) {x : Node} {y : Nat → Nat → Node} (hg : GuardOk v sd g x) (he : ∀ r < 15, ∀ d < roundL r, EdgeOk v sd g r d (y r d)) :
     CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch :=
@@ -186,17 +171,14 @@ theorem fts_eq (g : GoodDigest) (sg : ParsedSig) : ftsVerifyM g sg = (ftsVerifyR
     climbM (wireBgsMerkle g.pos.nat) (sibAt g.pos sg) (g.pos.uLog - 1) 0 (g.owner 0) (merkleNodeOf ans) >>= fun nd =>
       pure (order (g.owner 0 / 2 ^ (g.pos.uLog - 1)) nd (sibAt g.pos sg (g.pos.uLog - 1) nd))) := rfl
 
-/-- The few-time part of `sg` is what the signer sends for `g`. -/
 structure FtsOk (v : Vals) (sd : List GoodDigest) (g : GoodDigest) (sg : ParsedSig) : Prop where
   cov : CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch
   guard : sg.guard = v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2)
   edge : ∀ r < 15, ∀ d < roundL r, sg.chainLike (1 + ftsEdgeOff r + d) =
     v.ed g.pos.nat r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (capAt g.pos.U (g.owner r) r d - g.ch.digitAt g.pos.U r d)
   nonce : sg.non 4 = v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 2)
-  /-- Every path node, made from the honest node next to it, is the honest one. -/
   path : ∀ j < g.pos.uLog, sibAt g.pos sg j (v.tr g.pos.nat j (g.owner 0 / 2 ^ j)) = v.tr g.pos.nat j (g.owner 0 / 2 ^ j ^^^ 1)
 
-/-- **Few-time extraction.** -/
 theorem fts_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) {sg : ParsedSig} (henc : Encodable sg) (hw : Within h Q (ftsVerifyM g sg))
     (a : evalWithAnswerFn h (ftsVerifyM g sg) = v.msg g.pos 0) : FtsOk v sd g sg := by
   have hu : 4 ≤ g.pos.uLog := Nat.le_add_right _ _

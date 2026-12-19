@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, S-Lb: the signer's freed leaf words are cashed, 290 words move and the image end moves down 1,160 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: `Shared` holds the walk body and its `LoopBack`; `Job.Valid.grid` (sp ≥ 0xf91000).
 -- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): `pathMidWords` (paths words 66..75 and a jump to 0x1ac8) end the spare walk words at 0x2308 (`Retry.Linked.mid`).
@@ -209,7 +210,7 @@ abbrev d8PC : Word := 0x227c#64
 
 structure Shared (im : Image) : Prop where
   walk : CodeAt im sharedPC walkBody
-  /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x627c, which sends every walk back here. -/
+  /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x2b40, which sends every walk back here. -/
   back : LoopBack im sharedPC
   slots : CodeAt im (sharedPC+576) slotCode
 

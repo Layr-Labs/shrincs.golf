@@ -3,15 +3,11 @@ import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.S2795.RedProjRun
 import ShrincsGolfCandidate.Match.RedBillDet2
 
-/-! The table observer carries a price on each fresh call. The private
-stride game in S54.Hazard supplies its transitions. Erasing calls against
-a fixed answer table gives an ordinary digest adversary. -/
 namespace ShrincsGolfCandidate.J3
 
 open ShrincsGolf OracleSpec Bgs4.Ext2899.R97 S2769
 open scoped ENNReal
 
-/-- An R97 adversary with a continuation that sees the raw answer of a table call. -/
 inductive AdvY (G Msg D Qry : Type) where
   | done
   | hq (r : G) (m : Msg) (k : Option D → AdvY G Msg D Qry)
@@ -69,8 +65,6 @@ private theorem prf_frames {q : Query} (tag : queryTag q = TAG_PRF_MSG) :
     rw [← (decodeBy_spec ha).2,queryTag_root] at tag; exact absurd tag (by decide)
   exact ⟨f,n,r⟩
 
-/-- At fixed secrets a correct PRF-key guess is a new closed query, and every answer
-strikes. The adversary can make a constant guess; conditioning fixes whether it was correct. -/
 theorem key_guess (w : Plant) (raw : CtrTab) :
     let q := wirePrfMsg (skPrfOf w.key) 0
     let st : DetSt := ⟨[],[],[]⟩
@@ -128,7 +122,6 @@ theorem struck_rate_one (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
   have bound := rate ⟨[],[],[]⟩ _ msg (prfClosed w raw) rfl
   rwa [probEvent_eq_one_iff.2 ⟨by simp,fun y _ => yes y⟩] at bound
 
-/-- One public constant guess, independent of the sampled key. -/
 noncomputable def guessPlayer (k : BitVec 128) : Adversary Sizes69 := fun _ => do
   let _ ← (liftM (FSpec.query (.inl (.inr (wirePrfMsg k 0)))) : OracleComp FSpec _)
   return none
@@ -185,7 +178,6 @@ theorem no_Ycov_struck_rate (w : Plant) (raw : CtrTab) (C : List GoodDigest) :
     ¬ TableRate openAns w raw (struckChecks w raw) (Ycov P rowCovered C) :=
   fun hr => (real_Ycov_lt_one acc C).not_ge (struck_rate_one w raw hr)
 
-/-- The proposed survival inequality already fails on this fixed-key, one-query experiment. -/
 theorem one_guess_breaks_fixed_survival (k : BitVec 128) (w : Plant) (pm : MsgTab) (raw : CtrTab)
     (hk : k = skPrfOf w.key) (C : List GoodDigest) :
     1 < Pr[Struck w raw | (simulateQ S2795.Transfer.shared (gameWith openAns w pm raw 1 (guessPlayer k))).run' ∅] +

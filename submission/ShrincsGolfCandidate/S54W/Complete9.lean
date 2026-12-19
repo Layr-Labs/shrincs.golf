@@ -8,7 +8,6 @@ import ShrincsGolfCandidate.S54W.Marginal9
 
 namespace Pair54.Window
 
--- Earlier loads and load 28 share the revised records and rational prices.
 theorem connected8 : Routes8 ∧ Weighted8 ∧ Prices7 ∧ AllBills7 ∧
     TwentyOneEvidence ∧ EighteenEvidence ∧ ThirteenEvidence ∧
     TenEvidence ∧ LowEvidence ∧ Evidence5 ∧ Unchanged7 := by

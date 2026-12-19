@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.S2795.CenSplit
 import ShrincsGolfCandidate.S2795.FireNum
 
-/-! # Firewall: loads and the final sum (`FireLoad.lean`)
-
-As in `CenLoad` and `CenSplit`, but with load weights that are not rounded up to `2^-120`: the firewall is smaller than that. -/
 
 namespace ShrincsGolfCandidate.S2795.Fire
 
@@ -18,7 +15,6 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-/-- Poisson weight of load `j` at one end of the weight range. -/
 def wE (y k j : Nat) : ℚ := (((Sheet.LD * Sheet.slot k) ^ j * (Sheet.ex.getD (3 * k + y) (0, 0)).2 : Nat) : ℚ) / ((Nat.factorial j * Sheet.Y y ^ j * 2 ^ 160 : Nat) : ℚ)
 def wF (k j : Nat) : ℚ := max (wE 0 k j) (wE 2 k j)
 theorem wF_nonneg (k j : Nat) : 0 ≤ wF k j := le_max_of_le_left (by unfold wE; positivity)
@@ -96,7 +92,6 @@ theorem loadF_enn {k j V : Nat} (hk : k < 3) (hj : j ≤ 128) (h1 : Sheet.Y 2 �
 
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest}
 
-/-- **Mean at one position**, from means `B` per load. -/
 theorem ev_loadF (hP : IsKey S P) (hS : Sheet.Y 2 ≤ wgt S) (p : HTPos) (h : List Choice → ℚ) (h0 : ∀ l, 0 ≤ h l) (hn : h [] = 0)
     (hz : ∀ l, 128 < l.length → h l = 0) (B : Nat → ℚ) (hB : ∀ i < 128, umean (Fin (i + 1) → Choice) (fun H => h (List.ofFn H)) ≤ B (i + 1)) :
     expectedValue (tape P) (fun t => ofQ (h (chs p t))) ≤ ofQ (∑ i ∈ Finset.range 128, wF p.sh (i + 1) * B (i + 1)) := by
@@ -110,7 +105,6 @@ theorem ev_loadF (hP : IsKey S P) (hS : Sheet.Y 2 ≤ wgt S) (p : HTPos) (h : Li
   rw [mL_ofQ _ _ h0, ← qmul (wF_nonneg _ _)]
   exact qmono (mul_le_mul_of_nonneg_left (hB i (Finset.mem_range.mp hi)) (wF_nonneg _ _))
 
-/-! ### The gap -/
 
 theorem gap_nonneg (U : Nat) (S : Set Choice) : 0 ≤ gap U S := umean_nonneg fun _ => by split_ifs <;> norm_num
 theorem gap_le_one (U : Nat) (S : Set Choice) : gap U S ≤ 1 := by classical exact umean_le_one_of_ind _
@@ -142,10 +136,8 @@ theorem foldl_sum (f : Nat → ℚ) (n : Nat) : (List.range n).foldl (fun s i =>
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
 
-/-- **The sum**: 0.47 of the allowance. -/
 theorem fire_num : Sheet.acc * ((Sheet.s3 fun k => Sheet.sh 2 k * fireK k) + Sheet.last 2) ≤ Sheet.fire := by decide +kernel
 
-/-- **`FireFact`** from the mean table. -/
 theorem fireFact_of (hm : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200))
     (hf : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200)) : FireFact := by
   intro S P hP hw

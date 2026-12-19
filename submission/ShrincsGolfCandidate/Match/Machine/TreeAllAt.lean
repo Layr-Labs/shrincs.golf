@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.Machine.SparseAt
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # The tree routines in the keygen image and in the sign image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 

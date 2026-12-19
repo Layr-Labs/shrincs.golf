@@ -2169,7 +2169,6 @@ theorem ret_test (c : CodeAt im 0x2618 d2Code) (hp : s.pc = 0x2618) :
   · rw [if_pos h,if_pos h]; rfl
   · rw [if_neg h,if_neg h]; rfl
 
-/-- The selector (sp ≥ 0xfa0000) leaves through `failCode` and the dispatcher to 0x37a8 (4 steps). -/
 theorem fail_hi (j : CodeAt im 0x355c failCode) (c : CodeAt im 0x260c dfailCode) :
     Exit im (0x3488+212) (0x3488+800) := by
   intro s hp sp
@@ -2185,7 +2184,6 @@ theorem fail_hi (j : CodeAt im 0x355c failCode) (c : CodeAt im 0x260c dfailCode)
     exact fun r hr => (gw r (by simp)).trans ((gv r hr).trans (gu r (by simp)))
   · exact fun a => ((SymState.memEq_of_nil rfl v _) a).trans ((mv a).trans (SymState.memEq_of_nil rfl s _ a))
 
-/-- The selector leaves through `retCode` and the dispatcher to 0x3484 (4 steps). -/
 theorem ret_hi (j : CodeAt im 0x3558 retCode) (c : CodeAt im 0x2618 d2Code) :
     Exit im (0x3488+208) 0x3484 := by
   intro s hp sp
@@ -2201,7 +2199,6 @@ theorem ret_hi (j : CodeAt im 0x3558 retCode) (c : CodeAt im 0x2618 d2Code) :
     exact fun r hr => (gw r (by simp)).trans ((gv r hr).trans (gu r (by simp)))
   · exact fun a => ((SymState.memEq_of_nil rfl v _) a).trans ((mv a).trans (SymState.memEq_of_nil rfl s _ a))
 
-/-- The lower search (sp < 0xfa0000) leaves the shared check's failure through the dispatcher to 0x2334 (3 steps). -/
 theorem fail_lo (j : CodeAt im 0x355c failCode) (c : CodeAt im 0x260c dfailCode) (hp : s.pc = 0x355c)
     (sp : (s.getReg .x2).toNat < 0xfa0000) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = 0x2334 ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -2214,7 +2211,6 @@ theorem fail_lo (j : CodeAt im 0x355c failCode) (c : CodeAt im 0x260c dfailCode)
   exact ⟨v,ru.trans rv,pv,fun r hr => (gv r hr).trans (gu r (by simp)),
     fun a => (mv a).trans (SymState.memEq_of_nil rfl s _ a)⟩
 
-/-- The lower search leaves the shared check's success through the dispatcher to 0x26d0 (3 steps). -/
 theorem ret_lo (j : CodeAt im 0x3558 retCode) (c : CodeAt im 0x2618 d2Code) (hp : s.pc = 0x3558)
     (sp : (s.getReg .x2).toNat < 0xfa0000) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = 0x26d0 ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -7839,8 +7835,6 @@ def leftBodyK := batchLeftPrepareCode ++ indexCode ++ [0x00008067#32]
 
 theorem left_body_lengthK : leftBodyK.length = 23 := rfl
 
-/-- K13R: `jal x1,body` at `site`; the body loads entry `x` of the slab at x10 (x4 = x15 = its address) and
-reduces it (x6/x28 = the opposite/own bucket slots), then returns to `site+4`. -/
 theorem left_callK {site body : Word} {cw : BitVec 32} {off : BitVec 21}
     (hs : CodeAt image site [cw]) (dec : decodeInstruction cw = some (.base (.JAL .x1 off)))
     (target : site+signExtend21 off = body) (even : (site+4) &&& ~~~1#64 = site+4)
@@ -7905,8 +7899,6 @@ theorem left_callK {site body : Word} {cw : BitVec 32} {off : BitVec 21}
     (gy _ (by decide)).trans ((gw _ (by decide)).trans ptr),
     (gy _ (by decide)).trans (w4.trans ptr),own,opp,fun q hq => g2 q hq,fun q => (my q).trans (memw q)⟩
 
-/-- K13R: the bucket build's prepend calls the shared body (`jal x1,+1004`) instead of holding
-`rootLoad ++ indexCode`. -/
 def batchPrependCodeK := [0x3ec000ef#32,0x00030e13#32] ++ prependLinkCodeK ++ prependSlotCodeK
 
 set_option maxHeartbeats 800000 in
@@ -8080,7 +8072,6 @@ theorem batch_prepend_runK (hc : CodeAt image pc batchPrependCodeK)
 def buildGateCodeK : List (BitVec 32) := [0x05458463#32]
 def buildAdvanceCodeK : List (BitVec 32) := [0x00258593#32, 0xfbdff06f#32]
 
-/-- K13R: the keygen bucket build, its prepend calling the shared left-entry body. -/
 def batchBuildCodeK := buildGateCodeK ++ [0x0005d603#32] ++ batchPrependCodeK ++ buildAdvanceCodeK
 
 shrincs_block buildGateBlockK := symRun {} buildGateCodeK 0x1000#64 1
@@ -8134,8 +8125,6 @@ theorem build_advanceK (hc : CodeAt image (pc+64) buildAdvanceCodeK)
     rw [ptr,bv_ofNat_add a 2]
 
 set_option maxHeartbeats 800000 in
-/-- Pack the usable list right-to-left. The index array is disjoint from
-both the entry writes and the bucket writes. -/
 theorem batch_build_runK (hc : CodeAt image pc batchBuildCodeK) (hb : CodeAt image (pc+1012) leftBodyK) {a m b eb : Nat}
     (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
     (ea : eb%8 = 0) (r : PSt) (room : eb+24*r.es.length ≤ b)
@@ -8321,8 +8310,6 @@ theorem RowLive.moveK (h : RowLive orig pc i cap F b s remaining es J)
   · exact h.arr.out mem (by omega) (.inl (by unfold markPad; omega))
   · exact fun p hp => (mem p (fun _ hx => hp _ (List.mem_append_right _ hx))).trans (h.mem p hp)
 
-/-- K6R: one row-mark call: the mode word, `jal x1,body`, then the shared body (`rowArgs`, the mark loop,
-`jalr x0,0(x1)`), back at `site+8`. -/
 theorem row_marks_callK (on : Bool) {body site : Word} {cw : BitVec 32} {off : BitVec 21}
     (hb : CodeAt im body rowBodyK)
     (hs : CodeAt im site [(if on then 0xfff00d93#32 else 0x00000d93#32),cw])
@@ -8547,7 +8534,6 @@ theorem RowLive.resumeK (hc : CodeAt im pc rowsCodeK) (hp : s.pc = pc+192)
     hu.moveK d gt (by decide) (fun p _ => mt p),(List.suffix_cons _ _).trans tail,base,
     fun j hj => (mt _).trans (words j hj)⟩
 
-/-- K13R: `scan_run_counted` from the head load (the reduction ran in the shared left-entry body). -/
 theorem scan_run_countedK {d : FreshPlan} {fresh entry : Word} (hc : CodeAt im pc batchLookupUseCodeK)
     (markCode : CodeAt im entry batchUseMarkCode) (joinCode : CodeAt im fresh batchFreshCode)
     (even : (pc+16) &&& ~~~1#64 = pc+16)
@@ -8659,7 +8645,6 @@ theorem RowGate.step_countedK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+
     (19+18*(withL F y).length)+(3+74*min remaining Y.length-c) by omega]
   exact Amt.steps post le_rfl le_rfl (Amt.pure ⟨paid,pt,len,next⟩)
 
-/-- K6R/K13R: four more steps per left row (the three body calls). -/
 def rowsBillK (a : Top.Child) (cap : Nat) (F : List PEnt) :=
   3+73*a.2.2.length+36*F.length+74*cap
 
@@ -8697,7 +8682,6 @@ theorem rows_run_countedK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+704)
     1+(3+73*a.2.2.length+36*F.length+74*cap-c-1) by omega]
   exact Amt.steps exit le_rfl le_rfl (Amt.pure ⟨paid.trans (min_le_left ..),pt,distinct,valid,_,done.toRowLive⟩)
 
-/-- K6R/K13R: `rowsSetup` with the two link-relative targets 172 bytes lower (the rows code is 172 bytes shorter). -/
 def rowsSetupK : List (BitVec 32) := rowsSetup.take 18 ++ [0x110f8f13#32,0x0f0f8f93#32]
 
 shrincs_block rowTargetsK := symRun {} (rowsSetupK.drop 18) 0x1000#64 2
@@ -8779,7 +8763,6 @@ theorem row_targetsK (hc : CodeAt im pc rowsSetupK) (hp : s.pc = pc+68) :
     apply bv_and_not_one_of_even
     rw [BitVec.toNat_add]; change (pc.toNat+312)%2^64%2=0; omega
 
-/-- K6R/K13R: the virtual row base (172 bytes below the rows code at `pc+80`). -/
 def rowBaseK (pc : Word) : Word := pc+0xffffffffffffffa4#64
 
 theorem row_baseK (pc : Word) : rowBaseK pc+172 = pc+80 := bvK1 pc rfl
@@ -8814,7 +8797,6 @@ theorem RowInputs.setupK (hc : CodeAt im pc rowsSetupK) (hp : orig.pc = pc)
   intro j hj
   exact False.elim (Nat.not_lt_zero _ hj)
 
-/-- K6R/K13R: the keygen's own use code (the rows code with the shared row-mark and left-entry bodies). -/
 def useCodeK := rowsSetupK ++ rowsCodeK ++ publishCode
 theorem use_lengthK : useCodeK.length = 143 := rfl
 
@@ -10312,8 +10294,6 @@ variable {a b : Top.Child} {tl tr : Bool} {w leave : BitVec 32} {F : List PEnt} 
 the schedule; keygen schedule cuts: RKursatV, submission b9562a43). -/
 def sortSiteK (p : Word) : Word := p + 52 + signExtend21 (2094672#21)
 
-/-- K6R/K13R: the keygen join bill, six more steps per left row (`rowsBillK`) and three more per built right
-entry (the bucket build calls the left-entry body). -/
 def joinBillK (i m cap start st : Nat) (a b : Top.Child) :=
   77*(cap-start)+167*(a.2.1+b.2.1-st)+16 +
   (arrangeBill i m+56*b.2.2.length+7+28+3*(a.1.es.length+b.1.es.length)+12*cap) +
@@ -10480,7 +10460,6 @@ theorem order_runK (hc : CodeAt im pc orderCodeK) (sa : CodeAt im (sortSiteK (pc
 structure OrderAtK (im : Image) (p : Word) : Prop where
   code : CodeAt im p orderCodeK
   sort : CodeAt im (sortSiteK p) CODE_sort
-  /-- K13R: the shared left-entry body right after the order subroutine. -/
   left : CodeAt im (p+120) leftBodyK
 
 /-- The two `jal x27` calls reach `orderCodeK` at `pc+984` (Yukon K5b); the second call returns straight to
@@ -10747,7 +10726,6 @@ theorem arrange_runK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im (pc+984)
   exact (mt p (by simpa only [List.mem_singleton,forall_eq] using out _ (List.mem_cons_self ..))).trans
     (mu p (fun r hr => out r (List.mem_cons_of_mem _ hr)))
 
-/-- K13R: `Arranged.build` for the keygen build, whose prepend calls the shared left-entry body. -/
 theorem Arranged.buildK (hc : CodeAt im pc batchBuildCodeK) (lb : CodeAt im (pc+1012) leftBodyK) (hp : s.pc = pc)
     (h : Arranged s i m tl tr a b) (wf : Wf r b.1) :
     ∃ t, Steps im s (41*b.2.2.length+1) (56*b.2.2.length+1) t ∧ t.pc = pc+72 ∧

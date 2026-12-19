@@ -3,13 +3,6 @@ import ShrincsGolfCandidate.S2795.RedSignSent
 import ShrincsGolfCandidate.S2795.RedOverLaw
 import ShrincsGolfCandidate.S2795.RedBillSite
 
-/-!
-# The signer in the planted game (`RedSignPlant.lean`)
-
-On the planted hash every leaf opens the word `tabWords t` of its counter table. These words do not depend on the circuit, so they do not depend
-on any secret that is still hidden. `sign_planted_congr`: two planted games with the same salts and counter tables, whose circuits agree on
-everything disclosed, sign the same digest with the same signature. `query_price_signer` is `query_price` for the signer's words.
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
@@ -17,7 +10,6 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.S2795.Security (cE)
 open scoped ENNReal
 
-/-- Counters and words of all leaves, from the counter tables alone. -/
 def tabWords (t : HTab) : CWords := fun w => searchRaw w.l.val (t.raw w)
 
 theorem tabWords_congr {t t' : HTab} (h : ∀ w c, t (.wots w c) = t' (.wots w c)) : tabWords t = tabWords t' := by
@@ -31,7 +23,6 @@ theorem tabOk_tabWords (t : HTab) : TabOk (tabWords t).words := fun w ds e => by
 section
 variable (sk : SecretKey) (t : HTab) (base : Hash)
 
-/-- **Every leaf opens the word of its counter table.** -/
 theorem leafWord_planted : leafWord (planted sk t base) t.vals = tabWords t := by
   funext w
   have e := eval_search_planted sk t base w
@@ -45,7 +36,6 @@ theorem trialDigest_planted (r0 : RVal) (m : Message) (i : Nat) :
     trialDigest (planted sk t base) t.vals r0 m i = decodeHMsgTarget (l3CarryOf t.vals) (base (wireHMsg (rAt r0 i) m)) := by
   unfold trialDigest; rw [planted_hMsg]
 
-/-- What the planted signer signs for `m`. -/
 noncomputable def plantRun (m : Message) : Option (Nat × GoodDigest × (Fin 4 → Nat × List Nat)) := signedAt (planted sk t base) t.vals sk m
 
 theorem plantRun_eq (m : Message) : plantRun sk t base m =
@@ -58,7 +48,6 @@ theorem eval_sign_planted (m : Message) : evalWithAnswerFn (planted sk t base) (
   rw [eval_signIdeal_run (planted_site sk t base) sk m (starts_planted sk t base), saltOf_planted]
   unfold plantRun signedAt; rw [saltOf_planted]
 
-/-- **Every list of requests to the planted signer.** -/
 theorem planted_requests (ms : List Message) :
     SignedConsistent (signedList (planted sk t base) t.vals sk ms) (signedWords (tabWords t).words (signedList (planted sk t base) t.vals sk ms)) ∧
     SkipOk (signedWords (tabWords t).words (signedList (planted sk t base) t.vals sk ms)) := by
@@ -66,12 +55,10 @@ theorem planted_requests (ms : List Message) :
   rw [leafWord_planted] at h; exact ⟨h.1, h.2.1⟩
 end
 
-/-! ### Nothing hidden matters -/
 
 section
 variable {sd : List GoodDigest} {sw : Words} {t t' : HTab}
 
-/-- Secrets that agree on everything seen have the same disclosed values. -/
 theorem Seen.labels {w0 w : Plant} (h : Seen sd sw w0 w) (u : Label) (hu : Disclosed sd sw u) : labelNode w.vals u = labelNode w0.vals u := by
   rcases u with (g | c) | s
   · exact congrArg seedNode (h.gs g hu)
@@ -81,13 +68,10 @@ theorem Seen.labels {w0 w : Plant} (h : Seen sd sw w0 w) (u : Label) (hu : Discl
 theorem l3CarryOf_congr {v v' : CircuitVals} (hv : ∀ u, Disclosed sd sw u → labelNode v u = labelNode v' u) : l3CarryOf v = l3CarryOf v' := by
   funext lf; unfold l3CarryOf; rw [hv _ (disclosed_topChild _)]
 
-/-- Trial, digest, counters and words use only the salts, the counter tables, the fresh answers, and the two top nodes, which are always disclosed. -/
 theorem plantRun_congr (sk sk' : SecretKey) (base : Hash) (hm : ∀ m, t (.msg m) = t' (.msg m)) (hc : ∀ w c, t (.wots w c) = t' (.wots w c))
     (hv : ∀ u, Disclosed sd sw u → labelNode t.vals u = labelNode t'.vals u) (m : Message) : plantRun sk t base m = plantRun sk' t' base m := by
   rw [plantRun_eq, plantRun_eq, tabWords_congr hc, l3CarryOf_congr hv, hm]
 
-/-- **A signature does not depend on hidden secrets**: same salts and counter tables, and circuits that agree on everything disclosed once the
-digest of `m` is in `sd`. -/
 theorem sign_planted_congr (sk sk' : SecretKey) (base : Hash) (hm : ∀ m, t (.msg m) = t' (.msg m)) (hc : ∀ w c, t (.wots w c) = t' (.wots w c))
     (hv : ∀ u, Disclosed sd (signedWords (tabWords t).words sd) u → labelNode t.vals u = labelNode t'.vals u) (m : Message)
     (hd : ∀ y, plantRun sk t base m = some y → y.2.1 ∈ sd) :
@@ -99,8 +83,6 @@ theorem sign_planted_congr (sk sk' : SecretKey) (base : Hash) (hm : ∀ m, t (.m
   rw [Option.map_some, Option.map_some, sigVals_congr (hd y hy) (fun l => ?_) hv]
   rw [signedWords_at (hd y hy)]; unfold CWords.words; rw [hw l]; rfl
 
-/-- **The form that `rem_reveal` needs**: secrets `a`, `b` that agree on everything seen for `sd` give the same next digest, and the same
-signature once that digest is in `sd`. -/
 theorem sign_seen (base : Hash) {a b : Plant} {pa pb : PrfTab} (ha : pa ∈ support (prfGiven a)) (hb : pb ∈ support (prfGiven b)) (pm : MsgTab)
     (raw : CtrTab) (hs : Seen sd (signedWords (tabWords (a.tab pa pm raw)).words sd) a b) (m : Message) :
     plantRun a.key (a.tab pa pm raw) base m = plantRun b.key (b.tab pb pm raw) base m ∧
@@ -117,8 +99,6 @@ theorem sign_seen (base : Hash) {a b : Plant} {pa pb : PrfTab} (ha : pa ∈ supp
   generalize b.tab pb pm raw = t' at hv hm hc ⊢
   exact And.intro (plantRun_congr a.key b.key base hm hc hv m) (sign_planted_congr a.key b.key base hm hc hv m)
 
-/-- **Price of one hash call against the real signer**: `query_price` with the signer's words. They are fixed by the counter tables before the
-secrets `w` are drawn. -/
 theorem query_price_signer (sk : SecretKey) (t : HTab) (base : Hash) (ms : List Message) (w0 : Plant) (q : Query) :
     let sd := signedList (planted sk t base) t.vals sk ms
     let sw := signedWords (tabWords t).words sd

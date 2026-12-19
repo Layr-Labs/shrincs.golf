@@ -8,7 +8,6 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 
 section E1SrLazyHash
 
-/-! # Tree search, part 3: `ms_hjoin` and `ms_htip` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
@@ -36,7 +35,6 @@ variable {image : Image} {b : Word} {T : Tab}
 theorem adad (b : Word) (i j : Nat) : b + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 (4 * j) = ad b (i + j) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]
 
-/-- A call at instruction `j` of a routine at `ad b i`. -/
 theorem callAt {code : List (BitVec 32)} {i : Nat} (hc : CodeAt image (ad b i) code) (j k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : (code.drop j).take 1 = [w])
     (hd : decodeInstruction w = some (.base (.JAL .x1 off))) (ho : BitVec.ofNat 64 (4 * (i + j)) + signExtend21 off = BitVec.ofNat 64 (4 * k))
     (hl : j + 1 ≤ code.length) : CallAt image (ad b (i + j)) (ad b k) := by
@@ -46,10 +44,8 @@ theorem callAt {code : List (BitVec 32)} {i : Nat} (hc : CodeAt image (ad b i) c
 
 theorem ofN {x k : Nat} : BitVec.ofNat 64 x + BitVec.ofNat 64 k = BitVec.ofNat 64 (x + k) := (BitVec.ofNat_add _ _).symm
 
-/-- Registers that the hash routines change. -/
 def hCl : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
-/-- The common tail: call `hash_merge_m`, call `hout_nodem`, return to the saved address. `p`: instruction of the first call. -/
 theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 656)) (c2 : CallAt image (ad b (p + 1)) (ad b 643))
     (hc : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 2)) (s : MachineState) (hpc : s.pc = ad b p) {ra : Word} (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F)
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
@@ -97,7 +93,6 @@ theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt 
   · exact (K4.trans (SymState.regsPreserved (st := hR.res.st) (clob := [.x1]) rfl t4 z) (fun _ h => h) (by decide) : RegsPreserved (.x1 :: hCl) s _)
   · exact fun y hy => (SymState.memEq_of_nil (st := hR.res.st) rfl t4 z y).trans (M4 y hy)
 
-/-- `sd ra,120(sp)`, the first instruction of both routines. -/
 theorem save_spec (hT : TabOK T) {p : Nat} (hc : CodeAt image (ad b p) ((CODE_ms_hjoin.drop 0).take 1)) (s : MachineState) (hpc : s.pc = ad b p)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (p + 1) ∧ (∀ r, t.getReg r = s.getReg r) ∧ t.getMem (BitVec.ofNat 64 (T.F + 120)) = s.getReg .x1 ∧
@@ -119,7 +114,6 @@ theorem save_spec (hT : TabOK T) {p : Nat} (hc : CodeAt image (ad b p) ((CODE_ms
     rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at Fhi; omega)] at this
     dsimp only at this; omega
 
-/-- **`ms_hjoin`** (`askP`): a0, a1 = addresses of the two values. -/
 theorem walkJoin {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 381) (hE : Env T s) {i : Nat} (hi : T.Nd i) (hd : i.log2 < 2 + T.extra) (hat : AtN T s i)
     {q : Node → Node → Query} (hq : IsAsk q (T.hdJ i) T.x2) {x y : Node} {pa pb : Nat} (h10 : s.getReg .x10 = BitVec.ofNat 64 pa) (h11 : s.getReg .x11 = BitVec.ofNat 64 pb)
     (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ T.F) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ T.F) (hx : Val s pa x) (hy : Val s pb y) :
@@ -374,7 +368,6 @@ theorem padHeader {l lf n : Nat} (s : MachineState) (p : Word) (hl : l < 4) (hf 
 
 def delta (s : MachineState) := (s.getReg .x7 + (s.getReg .x7 <<< 1)) <<< 5
 
-/-- Evaluate the buffer with an abstract read function to keep kernel reduction of the symbolic stores local. -/
 theorem words8 (s : MachineState) (x0 x1 x2 x3 x4 x5 x6 x7 : E) :
     let ws : SymMem := [(⟨none,4096#64⟩,x0),
       (⟨none,4152#64⟩,x7),
@@ -544,7 +537,6 @@ theorem padRun (hb : SrShared image b) {l tree lf n : Nat} (s : MachineState) (p
   exact ⟨hm, pc.trans (by rw [g _ (by decide)]),v,w,h,g.trans r (fun _ h => h) (fun _ h => h),
     fun a ha => (k a ha).trans (padFrame s z a ha)⟩
 
-/-- **`ms_htip`** (`tipP`): nonce `n` in s9. -/
 theorem sharedTip (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 396) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
     (hd : i.log2 < 2 + T.extra) (hat : AtN T s i) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) {q : Node → Node → Query} (hq : TipAsk T i n q) :
     Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
@@ -577,17 +569,6 @@ end E1SrLazyHash
 
 section E1SrLazy
 
-/-!
-# Tree search, part 4: the lazy phase is `fillP`
-
-`PutS` (`m1_put` to `m1_look` of the parent) and `PairS` (`m1_pair` to `m1_put`) are the two pieces without control flow. `next_spec` is the induction over the tree.
-
-**Changed 01:08:** in `PutS`, `Same` also keeps the state words 1 to 3 of the child. **Changed 01:06:** `PutS` and `PairS` end with one more part, `Keep T s t`. `LazyTop` (SrTop) needs it: `Env` says nothing about x3 and x4, `Same` nothing about addresses
-from `MEMORY_BYTES` on.
-
-**Budget.** `rem` is the number of entries that a subtree can still make, `pot` their own cycles: `cT` for a nonce node, `cJ` for a join, as in `bound.py` (210, 260). Of
-these, `cP` (`m1_put`, and the `m1_look` that led to the node) are spent by the parent. A failed way down costs at most `fz`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
@@ -602,7 +583,6 @@ set_option maxRecDepth 8000
 
 namespace Z
 
-/-! ### Budget -/
 
 def rem : Tr → PSt → Nat
   | .tip r, .tip es => r - es.length
@@ -611,30 +591,23 @@ def rem : Tr → PSt → Nat
 def fz : Tr → Nat
   | .tip _ => 6
   | .join _ _ l r => 27 + max (fz l) (fz r)
-/-- `m1_put` with its routines, and the `m1_look` before. -/
 abbrev cP : Nat := 130 + 8
 abbrev cT : Nat := 210
-/-- The signer takes three extra instructions on each HT join. -/
 abbrev cJ : Nat → Nat | 0 => 260 | _ + 1 => 263
 def pot : Tr → PSt → Nat
   | .tip r, .tip es => cT * (r - es.length)
   | .join _ n tl tr, .join es l r _ _ => cJ 0 * (n - es.length) + pot tl l + pot tr r
   | _, _ => 0
 
-/-! ### The two pieces -/
 
-/-- An entry in a0, a1, a2. -/
 def ERegs (s : MachineState) (e : PEnt) : Prop :=
   s.getReg .x10 = nodeLo0 e.v ∧ s.getReg .x11 = nodeLo1 e.v ∧ nodeHiBit e.v = 0 ∧ s.getReg .x12 = BitVec.ofNat 64 (e.li + 2 ^ 16 * e.ri) ∧ e.li < 2 ^ 16 ∧ e.ri < 2 ^ 16
 
-/-- Same memory except scratch and the addresses in `A`. -/
 def Same (T : Tab) (A : Nat → Prop) (s t : MachineState) : Prop := ∀ a < MEMORY_BYTES, ¬ Scr T a → ¬ A a → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)
 
-/-- The registers of the caller apart from those that `ms_search` saves, and all memory outside the search. -/
 def Keep (T : Tab) (s t : MachineState) : Prop :=
   RegsPreserved S2795.Machine.Specs.allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x110000, srTabHi), (T.F + 112, T.F + 144)] s t
 
-/-- `m1_put` at the child `i` of `p` that half-step `st` of `p` reads, to `m1_look` at `p`. `es`: entries of `i`, all linked; `ds`: entries of the sibling, all linked. -/
 def PutSAt (image : Image) (b : Word) (T : Tab) (μ : Nat → Nat) : Prop :=
   ∀ (s : MachineState) (p st n : Nat) (e : PEnt) (es ds : List PEnt), s.pc = ad b 63 → Env T s → 1 ≤ p → p < T.tip0 →
     AtS T s (2 * p + st % 2) es.length → ERegs s e → es.length < T.room (2 * p + st % 2) → es.length = st / 2 → ds.length = (st + 1) / 2 →
@@ -649,7 +622,6 @@ abbrev PutS (image : Image) (b : Word) (T : Tab) := PutSAt image b T T.bt
 
 def maskMod (T : Tab) (i : Nat) := 2 ^ T.bt i
 
-/-- `m1_pair` at node `i` (not the root) with the pair `p` first, to `m1_put`. -/
 def PairS (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) : Prop :=
   ∀ (s : MachineState) (i st n k x : Nat) (p : Nat × Nat) (q : List (Nat × Nat)) (l r : PSt), s.pc = ad b 56 → Env T s → T.Nd i → i < T.tip0 → AtS T s i n →
     IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st (p :: q) →
@@ -666,7 +638,6 @@ end E1SrLazy
 
 section E1SrLazyBlk
 
-/-! # Tree search, part 4: the control blocks `m1_ask`, `m1_look`, `m1_tip` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
@@ -688,7 +659,6 @@ shrincs_block l5 := symRun {} ((CODE_ms_search.drop 61).take 1) 0x1000#64 9
 
 variable {image : Image} {b : Word} {T : Tab} {c : Ctx} {s : MachineState}
 
-/-- Steps that change only the registers `cl` (none of `Env`) and no memory. -/
 theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x24, .x25] s t) (hm : ∀ a, t.getMem a = s.getMem a) : Env T t :=
   ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
     (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, fun d hd k hk => (hm _).trans (h.tab d hd k hk), fun few i hi j hj => by
@@ -696,8 +666,6 @@ theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5
       unfold ShrincsGolfCandidate.S2795.Machine.MemPreds.NodeAt at this ⊢
       simpa only [hm] using this⟩
 
-/-- Code shared by both branches of the signer and by keygen before
-the pick dispatch. No condition on the flag in register 23. -/
 structure LazyCode (image : Image) (b : Word) : Prop extends SrShared image b where
   search : CodeAt image b (CODE_ms_search.take 101)
 
@@ -710,7 +678,6 @@ theorem signCode (h : SrAtSign image SG_PC_ms_search) : LazyCode image SG_PC_ms_
     rw [Nat.mul_zero,BitVec.add_zero] at H
     exact H⟩
 
-/-- `m1_ask`, first part: s8, s9, and the branch at a nonce node. -/
 theorem ask_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 42) (hE : Env T s) {i n : Nat} (hi : i < 2 * T.tip0) (hA : AtN T s i)
     (hn : s.getMem (BitVec.ofNat 64 (Tab.sa i)) = BitVec.ofNat 64 n) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = ad b (if T.tip0 ≤ i then 61 else 46) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -732,7 +699,6 @@ theorem ask_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 42) (h
   · simp only [SymState.toState_getReg, l1.res, RegFile.get, E.eval, BinOp.eval, e5]
   · simp only [SymState.toState_getReg, l1.res, RegFile.get, E.eval, BinOp.eval, e5, hn]
 
-/-- `m1_ask`, the limit of a join. -/
 theorem cap_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (hE : Env T s) {i n : Nat} (hi : T.Nd i) (hi' : i < T.tip0) (hA : AtS T s i n) (hn : n ≤ T.room i) :
     ∃ t, Run image s t 15 ∧ t.pc = ad b (if T.cap i ≤ n then 116 else 48) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e2 : s.getReg .x9 + 16#64 = BitVec.ofNat 64 (T.row i + 8 * 2) := by rw [hA.1.2]; exact bv_ofNat_add _ _
@@ -757,7 +723,6 @@ theorem cap_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (h
   have : T.room i = 2 * T.cap i := if_pos hi'
   rw [x6, hu.keep .x25, hA.2.2, cV, tn (by unfold MEMORY_BYTES; omega), tn (by unfold MEMORY_BYTES; omega)]; omega
 
-/-- `m1_tip`, the limit of a nonce node. -/
 theorem tip_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 61) (hE : Env T s) {i n : Nat} (hA : AtS T s i n) (hn : n ≤ T.R) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (if T.R ≤ n then 116 else 62) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR := hT.R
@@ -770,7 +735,6 @@ theorem tip_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 61) (h
   refine pcT ?_ rfl rfl
   rw [hE.s5, hA.2.2, cV, tn (by unfold MEMORY_BYTES; omega), tn (by unfold MEMORY_BYTES; omega)]; omega
 
-/-- `m1_look`: does a pair wait? -/
 theorem look_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 48) (hE : Env T s) {i n h : Nat} (hi : i < 2 * T.tip0) (hA : AtS T s i n)
     (hw : s.getMem (BitVec.ofNat 64 (Tab.sa i + 24)) = BitVec.ofNat 64 h) (hh : h < 2 ^ 64) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = ad b (if h = 0 then 50 else 56) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -787,7 +751,6 @@ theorem look_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 48) (
   refine pcF ?_ rfl rfl
   rw [e2, hw, cN, ← BitVec.toNat_inj, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hh]; rfl
 
-/-- `m1_look`, the way down: left and right child in turn. -/
 theorem down_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 50) (hE : Env T s) {i n st : Nat} (h1 : 1 ≤ i) (hi : i < T.tip0) (hA : AtS T s i n)
     (hw : s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st) :
     ∃ t, Steps image s 6 6 t ∧ t.pc = ad b 42 ∧ Env T t ∧ AtN T t (2 * i + st % 2) ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -818,12 +781,6 @@ end E1SrLazyBlk
 
 section E1SrLazyTree
 
-/-!
-# Tree search, part 4: the induction over the tree
-
-`NextOK`: from `m1_ask` at a node, `nextP` ends at `m1_put` with the new entry in registers, or at `m2_start`. `FillOK`: from `m1_look` at a join, `fillP` ends at `m1_pair`
-or at `m2_start`. An entry costs at most `cJ` own cycles; `cP` of them are spent by the parent. A failed way down costs at most `fz`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
@@ -839,16 +796,13 @@ set_option maxRecDepth 8000
 
 variable {image : Image} {b : Word} {T : Tab} {c : Ctx}
 
-/-! ### Pure part -/
 
-/-- Entries that a subtree has, and that it can have in the lazy phase. -/
 def have' : PSt → Nat
   | .tip es => es.length
   | .join es l r _ _ => es.length + have' l + have' r
 def push (e : PEnt) : PSt → PSt
   | .tip es => .tip (es ++ [e])
   | .join es l r s q => .join (es ++ [e]) l r s q
-/-- The indices of a new entry. -/
 def EOk (e : PEnt) : PSt → Prop
   | .tip _ => e.li = 0 ∧ e.ri = 0
   | .join _ l r _ _ => e.li < l.es.length ∧ e.ri < r.es.length
@@ -867,7 +821,6 @@ theorem Even.mostZ : ∀ {t : Tr} {st : PSt}, Even t st → have' st ≤ most t
   | .tip _, .join .., h => h.elim
   | .join .., .tip _, h => h.elim
 
-/-- A full list makes no entry. -/
 theorem next_full {t : Tr} {k x : Nat} {st : PSt} (h : Even t st) (hf : t.cap ≤ st.es.length) : nextP c t k x st = pure (false, st) := by
   cases t <;> cases st
   · rw [nextP, if_neg (by simpa [Tr.cap, PSt.es] using hf)]
@@ -875,9 +828,7 @@ theorem next_full {t : Tr} {k x : Nat} {st : PSt} (h : Even t st) (hf : t.cap �
   · exact h.elim
   · rw [nextP, if_neg (by simpa [Tr.cap, PSt.es] using hf)]
 
-/-! ### Memory -/
 
-/-- The memory of the subtree of `i`. -/
 def SubO (T : Tab) (i a : Nat) : Prop := ∃ j, Sub i j ∧ j < 2 * T.tip0 ∧ Own T j a
 
 theorem Same.trans {A : Nat → Prop} {s t u : MachineState} (h : Same T A s t) (h' : Same T A t u) : Same T A s u := fun a ha h1 h2 => (h' a ha h1 h2).trans (h a ha h1 h2)
@@ -890,11 +841,9 @@ theorem Keep.trans {s t u : MachineState} (h : Keep T s t) (h' : Keep T t u) : K
   ⟨h.1.trans h'.1 (fun _ h => h) (fun _ h => h), fun a ha => (h'.2 a ha).trans (h.2 a ha)⟩
 theorem Keep.of_eq {s t : MachineState} (h : RegsPreserved allClob s t) (h' : ∀ a, t.getMem a = s.getMem a) : Keep T s t := ⟨h, fun a _ => h' a⟩
 
-/-- A node that is not in the subtree of `i` has no address there. -/
 theorem SubO.not (hT : TabOK T) {i j a : Nat} (hi : 1 ≤ i) (hj : 1 ≤ j) (hj' : j < 2 * T.tip0) (ho : Own T j a) (h : ¬ Sub i j) : ¬ SubO T i a := fun ⟨k, h1, h2, h3⟩ =>
   h (hT.sep k j a (hi.trans h1.geZ) h2 hj hj' h3 ho ▸ h1)
 
-/-! ### The statements -/
 
 structure Inv (T : Tab) (i : Nat) (s u : MachineState) : Prop where
   env : Env T u
@@ -921,9 +870,6 @@ def FillOK (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) (β n : Nat
     Amt image s (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
       (cJ δ * (most tl + most tr - (have' h.l + have' h.r)) + 8 + max (fz tl) (fz tr)) (FillPost δ b T β n tl tr i rd es h s)
 
-/-- The arithmetic matcher and the physical layout use different units.
-The former takes the modulus itself. Changing the matcher leaves all the
-entry frames and the position of every pending chain unchanged. -/
 abbrev FitsM (T : Tab) (μ : Nat → Nat) := Fits { T with bt := μ }
 
 variable {μ : Nat → Nat}
@@ -960,9 +906,7 @@ theorem frameM (hT : TabOK T) {s u : MachineState} {t : Tr} {i rd k x : Nat} {st
 theorem stagedM (hT : TabOK T) {t : Tr} {i k x : Nat} (h : FitsM T μ c t i k x) :
     T.few = false := fitsHT hT (layoutFits h)
 
-/-! ### One entry goes to the parent -/
 
-/-- The child after `m1_put`. -/
 theorem lazy_push (hT : TabOK T) {u v : MachineState} {t : Tr} {i k x : Nat} {st0 : PSt} {e : PEnt} (hF : FitsM T μ c t i k x) (hi : 2 ≤ i)
     (h : LazyAt T u t i st0.es.length st0) (he : EOk e st0) (hc : st0.es.length < t.cap) (hN : NodeL T v i (st0.es.length + 1) (st0.es ++ [e]))
     (hw : ∀ a, Tab.sa i + 8 ≤ a → a < Tab.sa i + 32 → v.getMem (BitVec.ofNat 64 a) = u.getMem (BitVec.ofNat 64 a))
@@ -1001,9 +945,7 @@ theorem cap_room (hT : TabOK T) {t : Tr} {i k x : Nat} (hF : FitsM T μ c t i k 
   | tip r => rw [Tab.room, if_neg (by exact Nat.not_lt_of_ge hF.1)]; exact hF.2.2.1.le
   | join β n l r => rw [Tab.room, if_pos hF.2.1]; have : n = T.cap i := (hF.2.2.1 (by omega)).1; simp only [Tr.cap]; omega
 
-/-! ### The loop -/
 
-/-- `NodeL` does not depend on the state words 1 to 3. -/
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.NodeL.frameW (hT : TabOK T) {s t : MachineState} {i rd : Nat} {es : List PEnt} (hi : T.Nd i)
     (hm : ∀ a, Own T i a → ¬ (Tab.sa i + 8 ≤ a ∧ a < Tab.sa i + 32) → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)) (h : NodeL T s i rd es) : NodeL T t i rd es := by
   have hr := h.room
@@ -1023,7 +965,6 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.NodeL.frameW (hT : TabOK T)
     exact ⟨(hm _ (Or.inr ⟨hi, Or.inr (Or.inl ⟨by omega, by omega⟩)⟩) (by unfold Tab.sa; omega)).trans h1, Chain.frameZ (fun j hj => he j hj 16 (by omega)) _
       (fun j hj => lt_of_lt_of_le (List.mem_range.mp (List.mem_of_mem_filter hj)) h.le) h2⟩
 
-/-- One turn of `fillP`. -/
 theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) {β n : Nat} {tl tr : Tr} {i k x rd : Nat} {es : List PEnt} (hF : FitsM T μ c (.join β n tl tr) i k x)
     (hL : NextOK δ image b T c tl (2 * i) (k - 1) (2 * x)) (hR : NextOK δ image b T c tr (2 * i + 1) (k - 1) (2 * x + 1)) (fuel : Nat) (h : HalfP)
     (hIH : ∀ h' : HalfP, h'.s = h.s + 1 → FillOK δ image b T c β n tl tr i k x rd es fuel h') : FillOK δ image b T c β n tl tr i k x rd es (fuel + 1) h := by
@@ -1068,7 +1009,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
     have K2 : Keep T s t2 := (Keep.of_eq K1 M1).trans (Keep.of_eq K2' M2')
     rw [fillP, if_neg (by simp [hq])]
     rcases Nat.mod_two_eq_zero_or_one h.s with hs | hs
-    · -- left child
+    ·
       have e0 : h.s % 2 = 0 := by omega
       have e1 : (h.s + 1) % 2 = 1 := by omega
       rw [e0] at A2
@@ -1145,7 +1086,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
           exact ⟨by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP] at v3 j4 ⊢; omega), j4.2⟩
         · simp only [if_true] at j4 ⊢
           exact ⟨by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP] at v3 j4 ⊢; omega), j4.2⟩
-    · -- right child
+    ·
       have e0 : h.s % 2 = 1 := by omega
       have e1 : (h.s + 1) % 2 = 0 := by omega
       rw [e0] at A2
@@ -1249,7 +1190,6 @@ theorem fill_ok {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : Put
       omega
   | fuel + 1, h, hs => fill_step hb hT hPut hF hL hR fuel h fun h' hs' => fill_ok hb hT hPut hF hL hR fuel h' (by omega)
 
-/-! ### A nonce node -/
 
 theorem env_same (hT : TabOK T) {A : Nat → Prop} {s t : MachineState} (hm : Same T A s t) (hA : ∀ a, A a → 0x110000 ≤ a ∧ a < srTabHi) (h : Env T s)
     (hr : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r) : Env T t := by
@@ -1321,7 +1261,6 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
     simp only [Bool.false_eq_true, if_false]
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩
 
-/-! ### A join, and the induction -/
 
 theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) (hPair : PairS δ image b T c) {β n : Nat} {tl tr : Tr} {i k x : Nat} (hF : FitsM T μ c (.join β n tl tr) i k x) (hi : 2 ≤ i)
     (hL : NextOK δ image b T c tl (2 * i) (k - 1) (2 * x)) (hR : NextOK δ image b T c tr (2 * i + 1) (k - 1) (2 * x + 1)) : NextOK δ image b T c (.join β n tl tr) i k x := by
@@ -1397,7 +1336,6 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
     simp only [Bool.false_eq_true, if_false]
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩
 
-/-- **The lazy phase below the root.** -/
 theorem next_spec (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) (hPair : PairS δ image b T c) : ∀ (t : Tr) (i k x : Nat), FitsM T μ c t i k x → 2 ≤ i → NextOK δ image b T c t i k x
   | .tip _, _, _, _, hF, _ => next_tip plain hb hT hF
   | .join _ _ tl tr, i, k, x, hF, hi => next_join hb hT hPut hPair hF hi (next_spec plain hb hT hPut hPair tl _ _ _ hF.2.2.2.2.2.1 (by omega))

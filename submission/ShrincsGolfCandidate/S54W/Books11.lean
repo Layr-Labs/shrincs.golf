@@ -47,7 +47,6 @@ theorem cdRaw : CdOk (digits raw) [6,6,7,5] Split.ranks0 :=
 theorem cdSynth : CdOk (digits synth) [5,6,7,5] Split.ranks1 :=
   code synth_size (by decide +kernel) narrowSynth
 
--- A head depth is exactly the first point of disagreement.
 theorem depth (l x : Lf) (k : ℕ) (hk : k < 4) :
     (agr 4 k l.val x.val ↔ k ≤ lv l x) ∧
     (agr 4 k l.val x.val ∧ ¬agr 4 (k+1) l.val x.val ↔ lv l x = k) := by
@@ -60,7 +59,6 @@ def mine (v : Visitors U q) (p : Pth U) (r : Fin 15) :=
   univ.filter fun i => own (v i) r.val = own p r.val
 def rank (hr : r.val < 2) (a : Slot r) : Rank := ⟨a.2.val, by simpa [hr] using a.2.isLt⟩
 
--- A foreign visitor can open a child. It never supplies a word for an target owner.
 theorem occupy (hr : r.val < 2) {s : Bool} {v : Visitors U q} {p : Pth U}
     {b : Fin q → Slot r} {a : Slot r} (h : direct s v p r b a) :
     P512G.cov (digits (book U s r.val)) (mine v p r) (digits (book U s r.val) (rank hr a))

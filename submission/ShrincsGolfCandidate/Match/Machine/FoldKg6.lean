@@ -2,15 +2,6 @@
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
 import ShrincsGolfCandidate.Match.Machine.FoldKg5
-/-! Keygen-only generation body with one header head.
-The leaf of `FoldKg5` is unchanged except for two constants: the call offset and the step of
-`x8` after chain 12.
-- The absorbing entry (`0x16a0`) steps `x17` and falls into the plain entry (`0x16a4`):
-  `x10 = x26`, the three start loads, the source step, the count and the field header. An
-  absorbing chain loads `x10` before it reads it, so the extra `x10 = x26` is dead there.
-- `andi x6,x8,4 ; bne x6,x0` then picks the loop. The plain calls run with `x8 = 0x160c` (bit 2
-  set); after chain 12, `x8` drops by 4 to `0x1608`, so the same call reaches the absorbing entry.
-- Both loops and their returns are the ones of `FoldRun`, unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -31,10 +22,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 variable {image : Image} {base : Word} {tab : Nat}
 
-/-! ### Chain invariant -/
 
-/-- The call base while chain `c` runs: `jalr x4,0x98(x8)` reaches the plain entry up to chain 12,
-then the absorbing one, 4 bytes lower. -/
 def kgBase6 (c : Nat) : Word := if c < 13 then 0x160c#64 else 0x1608#64
 
 structure At6 (tab tree lf src dst : Nat) (x : S54F.Sends) (c : Nat) (v : S54F.Table)
@@ -49,28 +37,17 @@ structure At6 (tab tree lf src dst : Nat) (x : S54F.Sends) (c : Nat) (v : S54F.T
   x31 : s.getReg .x31 = 0x10000000#64
   x17 : (row91 3).plain ≤ c → s.getReg .x17 + 340#64 = pointerBase tab 3 c 42
 
-/-! ### Code -/
 
-/-- The entry of chain kind `p`: plain `0x16a4`, absorbing `0x16a0`. -/
 def kgTarget6 (p : Bool) : Word := if p then 0x16a4#64 else 0x16a0#64
-/-- The loop of chain kind `p` behind the shared head. -/
 def kgLoop6 (p : Bool) : Word := if p then 0x1728#64 else 0x16cc#64
 
-/-- `jalr x4,0x98(x8)` -/
 def callW6 : BitVec 32 := 0x09840267#32
-/-- After chain 12: the next pair, the table pointer, the end of the absorbing pairs,
-`addi x8,x8,-4` (the absorbing entry), back to the loop. -/
 def midCode6 : List (BitVec 32) :=
   [0x04870713#32,0xf54b8893#32,0x2d0b0793#32,0xffc40413#32,0xf9dff06f#32]
-/-- `addi x17,x17,340`, the absorbing entry only. -/
 def preHead6 : BitVec 32 := 0x15488893#32
-/-- `addi x10,x26,0`, the three start loads, the source step, the count, the field header,
-`andi x6,x8,4 ; bne x6,x0,96` (to the plain loop). -/
 def headCode6 : List (BitVec 32) :=
   [0x000d0513#32,0x000abe03#32,0x008abe83#32,0x010abf03#32,0x018a8a93#32,0x02a00813#32,
    0x000c0693#32,0x01fc0c33#32,0x00447313#32,0x06031063#32]
-/-- The header region at `0x16a0`: both entries, the shared head, then the absorbing and the plain
-loop, each with its return. -/
 def kgHdrs6Code : List (BitVec 32) :=
   [preHead6] ++ (headCode6 ++ ((loopCode false ++ kgRet) ++ (loopCode true ++ kgRet)))
 
@@ -121,7 +98,6 @@ theorem kgHdrs6_of {im : Image} (h : CodeAt im 0x16a0#64 kgHdrs6Code) : KgHdrs6 
   · exact q
   · exact p
 
-/-! ### Small steps -/
 
 private theorem call_step6 {a : MachineState}
     (hf : fetch image a = some (.base (.JALR .x4 .x8 152#12))) :
@@ -150,18 +126,14 @@ private theorem call_regs6 (s : MachineState) (a p : Word) :
 private theorem not_mem_of_sub6 {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q ∈ m)
     (hr : r ∉ m) : r ∉ l := fun hm => hr (hl r hm)
 
-/-! ### The call and the header -/
 
-/-! ### Header blocks -/
 
 shrincs_block preBlk6 := symRun {} [preHead6] 0x16a0#64 1
 shrincs_block headBlk6 := symRun {} headCode6 0x16a4#64 10
 shrincs_block midBlk6 := symRun {} midCode6 0x1664#64 5
 
-/-- Steps from the call to the loop: the call, the absorbing `x17` step, the shared head. -/
 def hdSteps6 (p : Bool) : Nat := if p then 11 else 12
 
-/-- The absorbing entry steps `x17`; the plain entry starts at the shared head. -/
 theorem entry_run6 (bodies : KgHdrs6 image) (p : Bool) {u : MachineState}
     (hu : u.pc = kgTarget6 p) :
     ∃ t, Steps image u (if p then 0 else 1) (if p then 0 else 1) t ∧ t.pc = 0x16a4#64 ∧
@@ -195,7 +167,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the call
   obtain ⟨tgt,_⟩ := kg_checked6 c cl
   have hf : fetch image s = some (.base (.JALR .x4 .x8 152#12)) :=
     (CodeAt.fetch_at call 0 callW6 rfl s (by rw [pc]; simp)).trans rfl
@@ -211,7 +182,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
   have fx (r : Reg) (a8 : r ≠ .x8) (a9 : r ≠ .x9) (a14 : r ≠ .x14) (a15 : r ≠ .x15)
       (a21 : r ≠ .x21) (a24 : r ≠ .x24) : s.getReg r = (fix5 src lf dst s).getReg r :=
     (fix5_reg a8 a9 a14 a15 a21 a24).symm
-  -- the absorbing entry
   obtain ⟨u2',st2',p2',r2',m2',e17⟩ := entry_run6 bodies (plainAt 3 c) p2
   have keep2' (r : Reg) (a4 : r ≠ .x4) (a17 : r ≠ .x17) : u2'.getReg r = s.getReg r :=
     (r2' r (by simpa using a17)).trans (keep2 r a4)
@@ -221,7 +191,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
       BitVec.ofNat 64 (src+24*c+a) := by
     change u2'.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the shared head
   have st3 := symRun_sound headBlk6 bodies.head u2' p2' (by
     simp only [Result.obligs,headBlk6.res,Oblig.all,Oblig.holds,addr]
     have := space.src8
@@ -350,7 +319,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     have e15 : kgEnd5 dst (c+1) = kgEnd5 dst c := by
       rw [end5_plain (c := c+1) (by omega),end5_plain (c := c) (by omega)]
     by_cases ev : c % 2 = 0
-    · -- even member of a plain pair
+    ·
       have site : kgSite5 c + 4#64 = 0x1614#64 := by unfold kgSite5; rw [if_pos c12,if_pos ev]; rfl
       rw [site] at py
       obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1614#64) (by omega)
@@ -371,7 +340,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       · rw [rg _ (by decide),y15,e15]
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member of a plain pair, then the pair loop
+    ·
       have site : kgSite5 c + 4#64 = 0x1628#64 := by unfold kgSite5; rw [if_pos c12,if_neg ev]; rfl
       rw [site] at py
       obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1628#64) (by omega)
@@ -382,7 +351,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       obtain ⟨t2,st2,pt2,rg2,mt2⟩ := pair_loop5 (sub_at6 code 16 1 (by decide)) (pt1.trans rfl)
         (by unfold pairA; omega) (by omega) t14 c15
       by_cases e11 : c = 11
-      · -- the last plain pair: on to chain 12
+      ·
         subst e11
         have pt2' : t2.pc = 0x1648#64 := by rw [pt2]; decide
         obtain ⟨t,st3,pt3,rg3,mt3⟩ := pick5_run (sub_at6 code 17 2 (by decide)) pt2'
@@ -418,7 +387,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
   by_cases e12 : c = 12
-  · -- chain 12: even member, then the absorbing pairs through the same loop
+  ·
     subst e12
     have i14 : y.getReg .x14 = BitVec.ofNat 64 (pairA 6) := y14 (by decide)
     have site : kgSite5 12 + 4#64 = 0x1654#64 := by decide
@@ -454,7 +423,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       rfl
     · intro h; exact absurd rfl h
   by_cases c19 : c < 19
-  · -- absorbing pairs
+  ·
     have i14 := y14 c19
     have pidx : pairIndex (row91 3) c = 7 + (c-13)/2 := by
       unfold pairIndex; rw [if_neg (by omega),p3,m3]
@@ -462,7 +431,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     have b8 : kgBase6 (c+1) = kgBase6 c := by
       rw [base6_abs (c := c+1) (by omega),base6_abs (c := c) (by omega)]
     by_cases od : c % 2 = 1
-    · -- even member
+    ·
       have e15 : kgEnd5 dst (c+1) = kgEnd5 dst c := by
         rw [end5_abs (c := c+1) (by omega) (by omega),end5_abs (c := c) (by omega) (by omega)]
       have site : kgSite5 c + 4#64 = 0x1614#64 := by
@@ -486,7 +455,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       · rw [rg _ (by decide),y15,e15]
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member, then the pair loop
+    ·
       have site : kgSite5 c + 4#64 = 0x1628#64 := by
         unfold kgSite5; rw [if_neg c12,if_neg e12,if_pos c19,if_neg od]; rfl
       rw [site] at py
@@ -498,7 +467,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       obtain ⟨t2,st2,pt2,rg2,mt2⟩ := pair_loop5 (sub_at6 code 16 1 (by decide)) (pt1.trans rfl)
         (by unfold pairA; omega) (by omega) t14 c15
       by_cases e18 : c = 18
-      · -- the last absorbing pair: on to the roots
+      ·
         subst e18
         have pt2' : t2.pc = 0x1648#64 := by rw [pt2]; decide
         obtain ⟨t3,st3,pt3,rg3,mt3⟩ := pick5_run (sub_at6 code 17 2 (by decide)) pt2'
@@ -549,7 +518,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
         · rw [rg2 _ (by decide),rg1 _ (by decide),y15,e15]
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
-  · -- roots
+  ·
     have site : kgSite5 c + 4#64 = 0x1680#64 := by
       unfold kgSite5; rw [if_neg c12,if_neg e12,if_neg c19]; rfl
     rw [site] at py
@@ -578,7 +547,6 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     · intro e; omega
     · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
 
-/-! ### Chains, the loop and the whole body -/
 
 def charge6 (c : Nat) : ExecCost :=
   let n := (row91 3).top c
@@ -706,7 +674,6 @@ theorem prefix_run6 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
 
-/-- The chain invariant at the first chain, after `addi x14,x22,0 ; addi x15,x22,432 ; auipc x8,0`. -/
 theorem setup_run6 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (hlo : lf < 1024)
     (code : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
     (g : GenAtBase tab 3 tree lf src dst x 0 (fun _ _ => 0) s)
@@ -757,9 +724,6 @@ theorem setup_run6 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (
   · rw [rg _ (by decide)]; exact x31
   · intro hp; exact absurd hp (by decide)
 
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change. `x4` holds the last return address, `x21` the next leaf's starts and `x9` the next leaf's
-output; `x8`, `x14`, `x15` and `x24` are spent. -/
 theorem leaf_run6 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgHdrs6 image)
     (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
@@ -790,7 +754,6 @@ theorem leaf_run6 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
   · rw [e]
 
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen6 {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgHdrs6 image) (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)

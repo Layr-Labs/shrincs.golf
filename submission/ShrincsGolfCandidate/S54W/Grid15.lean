@@ -29,7 +29,6 @@ theorem diff14 (p : I → Owner) {t u : Owner} (h : t ≠ u) :
     last14 p t u = cap14 Window.coeff1 (sA p t) * cap14 Window.coeff1 (sA p u) :=
   if_neg h
 
-/-- **The start integers bound the terminal envelope** at every load `q ≤ Q ≤ 28`, for any local table `KT`. -/
 theorem start14 {Q q : ℕ} (hq : q ≤ Q) (hQ : Q ≤ 28) {S : St} (c : testStart14 Q S = true) (KT : T3) (hI : Fintype.card I = q) : InvP q KT S (I := I) last14 lastO := by
   unfold testStart14 at c
   obtain ⟨cW, c⟩ := cond_tt c
@@ -102,7 +101,6 @@ end Pair54.Local11
 namespace Pair54.Local11
 set_option maxHeartbeats 0
 open P512G
--- Only the 29-column upper triangle is read.
 def join13 (a b : ℕ) := Id.run do
   let mut out := 0
   for x in [:29] do
@@ -155,14 +153,12 @@ theorem slices13 {e d : ℕ} (W : List ℕ) (D : T4) (T : P512K.T2)
   exact v
 
 
-/-! ### Fast computable table builder (`gnSPairComp`) and fast kernel `chS` checker -/
 open Fan
 section FastChS
 open P512K Finset
 
 noncomputable section
 
-/-! ### Fast `chS` for `Grid15` with `mkP8` + zero-exponent skip + `rwSFV2` + `dc2_5` -/
 
 private def mkP8 (s : ℕ) : V8 :=
   fN2 s fun s1 => fN2 (Nat.mul s1 s1) fun s2 => fN2 (Nat.mul s2 s1) fun s3 =>
@@ -906,7 +902,6 @@ end FastChS
 
 open P512K P512V P512S Finset
 
--- Evaluate each coefficient in its own radix before comparing it with the stored triangle.
 def farNat14 (T : ℕ → T2) (i j k : ℕ) :=
   let v := fun e => rd 8 P64 (T e) i j k
   4*v 4 + (2*v 2 + (v 1 + (4*v 12 + (2*v 10 + v 9))))
@@ -942,7 +937,6 @@ theorem opp14 {T R : T2} (ok : ∀ i, i ≤ 8 → check14 (rd 8 P64 T) R i = tru
   rw [← coeff14 ok a b x z hab hx, rd_mn, Q40e]
 
 
-/-! ### Fast streaming `check14` checkers for `farCheck14` and `oppCheck14` -/
 section FastCheck14
 noncomputable section
 
@@ -1503,18 +1497,14 @@ def dg (k : Fin 255) (d : ℕ) := (Row.last.getD k.val []).getD d 0
 theorem dg_spec (k : Fin 255) : dg k 0 ≤ 9 ∧ dg k 1 ≤ 12 ∧ dg k 2 ≤ 17 ∧ dg k 0 + dg k 1 + dg k 2 = 17 := by
   revert k; unfold dg; decide +kernel
 
-/-- Words with digits below `a`, `b`, `c`. -/
 def nQ (a b c : ℕ) : ℕ := ∑ k : Fin 255, if dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c then 1 else 0
 
-/-- Largest level-0 digit plus one that `y` gives to targets at leaf `l`; same for level 1 and the guard. -/
 def u0 (l : Fin 4) (y : SigL) : ℕ := if l.val / 2 = y.1.val / 2 then dg y.2 0 + 1 else 10
 def u1 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 1 + 1 else if l.val / 2 = y.1.val / 2 then 13 else 0
 def u2 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 2 + 1 else if l.val / 2 = y.1.val / 2 ∧ dg y.2 1 = 12 then 1 else 0
-/-- The three maxima over the signatures `M`. -/
 def U0 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u0 l (h i)
 def U1 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u1 l (h i)
 def U2 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u2 l (h i)
-/-- Covered words at leaf `l`. -/
 def nU (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := nQ (U0 M h l) (U1 M h l) (U2 M h l)
 
 theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_ifs <;> omega
@@ -1524,12 +1514,10 @@ theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
 theorem nQ_full : nQ 10 13 20 = 255 := by
   unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
 
-/-- Sum over the words of a condition that says: digits below `a`, `b`, `c`, if `G`. -/
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 255 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]
 
-/-- Signatures with all three coordinates at most `(a, b, c)`. -/
 def cA (a b c : ℕ) : ℕ := nQ a b c + (if 13 ≤ b then nQ a (if c = 0 then 12 else 13) 20 else 0) + if 10 ≤ a then 510 else 0
 theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y ≤ b ∧ u2 l y ≤ c) = cA a b c := by
   have own : ∀ l : Fin 4, (∑ k, if u0 l (l, k) ≤ a ∧ u1 l (l, k) ≤ b ∧ u2 l (l, k) ≤ c then 1 else 0) = nQ a b c := fun l =>
@@ -1552,7 +1540,6 @@ theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y 
   · rw [own, sib 2 3 (by decide) (by decide), far 2 0 (by decide), far 2 1 (by decide)]; split_ifs <;> omega
   · rw [own, sib 3 2 (by decide) (by decide), far 3 0 (by decide), far 3 1 (by decide)]; split_ifs <;> omega
 
-/-- Two sibling leaves. -/
 def cS (a c d : ℕ) : ℕ := nQ a (if d = 0 then 12 else 13) c + nQ a (if c = 0 then 12 else 13) d + if 10 ≤ a then 510 else 0
 theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y ≤ c ∧ u2 (sb l) y ≤ d) = cS a c d := by
   have own : ∀ l m : Fin 4, l ≠ m → m.val / 2 = l.val / 2 → ∀ c d, (∑ k, if u0 l (l, k) ≤ a ∧ u2 l (l, k) ≤ c ∧ u2 m (l, k) ≤ d then 1 else 0) = nQ a (if d = 0 then 12 else 13) c :=
@@ -1581,7 +1568,6 @@ theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y 
   · rw [show sb 2 = 3 from rfl, own 2 3 (by decide) (by decide), sib 2 3 (by decide) (by decide), far 2 3 0 (by decide) (by decide), far 2 3 1 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 3 = 2 from rfl, own 3 2 (by decide) (by decide), sib 3 2 (by decide) (by decide), far 3 2 0 (by decide) (by decide), far 3 2 1 (by decide) (by decide)]; split_ifs <;> omega
 
-/-- Two leaves in different halves: each half counts for one of them. -/
 def cH (b c : ℕ) : ℕ := nQ 10 b c + if 13 ≤ b then nQ 10 (if c = 0 then 12 else 13) 20 else 0
 theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cnt (fun y => (u1 l y ≤ b ∧ u2 l y ≤ c) ∧ u1 m y ≤ b' ∧ u2 m y ≤ c') = cH b c + cH b' c' := by
   have z : ∀ (l n : Fin 4) k, l.val / 2 ≠ n.val / 2 → u1 l (n, k) = 0 ∧ u2 l (n, k) = 0 := fun l n k h2 => by
@@ -1613,7 +1599,6 @@ theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cn
   have e1 : (sb l).val / 2 = l.val / 2 := sb2 l
   have e2 : (sb m).val / 2 = m.val / 2 := sb2 m
   rw [half l m l _ _ _ _ h.symm, half l m (sb l) _ _ _ _ (by rw [e1]; exact h.symm), half' l m m _ _ _ _ h, half' l m (sb m) _ _ _ _ (by rw [e2]; exact h), pr, pr]
-/-- `nQ`, cut off outside the box of the maxima. -/
 def tN (a b c : ℕ) : ℕ := if a ≤ 10 ∧ b ≤ 13 ∧ c ≤ 20 then nQ a b c else 0
 def S1 : ℕ → ℚ := bx 10 13 20 (fun a b c => tN a b c) cA
 def S2 : ℕ → ℚ := bx 10 13 20 (fun a b c => (tN a b c : ℚ) ^ 2) cA
@@ -1656,7 +1641,6 @@ theorem u_sib (l y) : u0 (sb l) y = u0 l y ∧ (u2 (sb l) y = 0 ∨ u1 l y = 13)
     · by_cases c : l.val / 2 = m.val / 2
       · simp [a, b, c]
       · simp [a, b, c]
-/-- Two sibling leaves are both covered only if both have signatures below their level-1 node. -/
 theorem nU_sib (h : I → SigL) (l : Fin 4) : (nU M h l : ℚ) * nU M h (sb l) = (tN (U0 M h l) 13 (U2 M h l) : ℚ) * tN (U0 M h l) 13 (U2 M h (sb l)) := by
   have e0 : ∀ l, U0 M h (sb l) = U0 M h l := fun l => by unfold U0; simp only [(u_sib l _).1]
   have e1 : ∀ l, U2 M h (sb l) ≠ 0 → U1 M h l = 13 := fun l hz => by
@@ -1677,7 +1661,6 @@ theorem mean_sib (l : Fin 4) : umean (I → SigL) (fun h => (nU M h l : ℚ) * n
   simp only [nU_sib]
   exact mean3 M (fun a c d => (tN a 13 c : ℚ) * tN a 13 d) (u0_le l) (u2_le l) (u2_le (sb l)) (fun _ _ => by simp [t1]) (fun _ _ => by simp [t3]) (fun _ _ => by simp [t3]) (cnt_S l)
 
-/-- Leaves in different halves are both covered only if both halves have signatures. -/
 theorem nU_far (h : I → SigL) {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : (nU M h l : ℚ) * nU M h m = (tN 10 (U1 M h l) (U2 M h l) : ℚ) * tN 10 (U1 M h m) (U2 M h m) := by
   have e1 : ∀ l m : Fin 4, l.val / 2 ≠ m.val / 2 → U2 M h m ≠ 0 → U0 M h l = 10 := fun l m hl hz => by
     obtain ⟨i, hi, hp⟩ := Finset.lt_sup_iff.mp (Nat.pos_of_ne_zero hz)
@@ -1730,7 +1713,6 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   simp only [← mul_div_assoc, ← sum_div]
   congr 1
   generalize D2 (fun b c => (tN 10 b c : ℚ)) = D
-  -- both sides are sums over `s`, `j`, `k`, `j'`, `k'`
   have r : ∀ s, (∑ j ∈ range 14, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ s) * (∑ j ∈ range 14, ∑ k ∈ range 21, D j k * (cH j k : ℚ) ^ (M.card - s)) * (M.card.choose s : ℚ) =
       ∑ j ∈ range 14, ∑ k ∈ range 21, ∑ j' ∈ range 14, ∑ k' ∈ range 21, D j k * D j' k' * ((cH j k : ℚ) ^ s * (cH j' k' : ℚ) ^ (M.card - s) * (M.card.choose s : ℚ)) := fun s => by
     rw [sum_mul, sum_mul]; refine sum_congr rfl fun j _ => ?_
@@ -1746,7 +1728,6 @@ theorem mean_far {l m : Fin 4} (hl : l.val / 2 ≠ m.val / 2) : umean (I → Sig
   rw [sum_comm]; refine sum_congr rfl fun j' _ => ?_
   rw [sum_comm]
 
-/-- Mean covered share for `a` signatures, and its second moment. -/
 def r1 (a : ℕ) : ℚ := S1 a / (255 * 1020 ^ a)
 def r2 (a : ℕ) : ℚ := (S2 a + SS a + 2 * HH a) / (255 * 1020 * 1020 ^ a)
 
@@ -1827,7 +1808,6 @@ open P512
 open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth forceL forceL_eq)
 open PWL (eA eS eH c0' numC)
-/-! ### Word counts -/
 def wt14T : List (List ℕ) := [[4, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1], [4, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2], [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 1], [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0], [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0], [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0], [0, 1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0, 0]]
 noncomputable def wt14xy (x y : ℕ) : ℕ := nth 0 (nth [] wt14T x) y
 def ps14 : List (List ℕ) := [[0, 4, 7, 10, 13, 15, 17, 19, 21, 23, 25, 27, 29, 30], [0, 4, 7, 10, 13, 16, 18, 20, 22, 24, 26, 28, 30, 32], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 12, 15, 17, 19, 21, 23, 25, 27, 29, 31], [0, 3, 6, 9, 11, 13, 15, 17, 19, 21, 23, 25, 28, 30], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 26], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 25], [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 20, 20], [0, 1, 2, 3, 5, 7, 9, 11, 13, 15, 17, 17, 17, 17], [0, 0, 1, 2, 3, 5, 7, 9, 11, 13, 13, 13, 13, 13]]
@@ -1907,7 +1887,6 @@ theorem np_ok {N : ℕ} (h : npC N = true) : TbOk N := fun a ha b hb c hc => by
     · rw [if_neg (by omega), t h1, f h2]; rfl
   · rw [if_neg (by omega), f h1, cond_false]
 theorem np : TbOk NP := np_ok (by decide +kernel)
-/-! ### Soundness -/
 theorem tNQ {a b c : ℕ} (ha : a ≤ 10) (hb : b ≤ 13) (hc : c ≤ 20) : tN a b c = nQ a b c := if_pos ⟨ha, hb, hc⟩
 
 variable {N : ℕ}
@@ -1967,7 +1946,6 @@ theorem sH_ok (T : TbOk N) (a : ℕ) : SH a = (P512L.sw2 0 2 a (tb2 (eH N) 14 21
   change _ = ((tN 10 j k + tN 10 (j + 1) (k + 1) : ℕ) : ℚ) * (cH j k : ℚ) ^ a - ((tN 10 j (k + 1) + tN 10 (j + 1) k : ℕ) : ℚ) * (cH j k : ℚ) ^ a
   unfold D2; push_cast; ring
 
-/-- **Moments of the last round** for all owner loads up to 28. -/
 theorem num_ok (T : TbOk N) {u v : List ℕ} (h : numC N u v = true) {a : ℕ} (ha : a ≤ 28) : r1 a ≤ ((nth 0 u a : ℕ) : ℚ) / 2 ^ 96 ∧ r2 a ≤ ((nth 0 v a : ℕ) : ℚ) / 2 ^ 96 := by
   unfold numC at h
   simp only [fn_eq, fn1_eq, fn3_eq, fn4_eq] at h

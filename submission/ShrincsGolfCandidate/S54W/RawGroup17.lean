@@ -9,8 +9,6 @@ open P512G P512K
 
 open Fan
 
-/-- Check consecutive load rows together. The same weight vector and kernel
-are computed once per pair. Membership recovers either of the two rows. -/
 theorem twoSlices16 {e d : ℕ} (W : List ℕ) (G : List T4) (C : List (List T4)) (T : P512K.T2)
     (base : ok0 8 512 28 Split.big e W = true)
     (small : ∀ i, i ≤ 3 →
@@ -40,7 +38,6 @@ theorem twoSlices16 {e d : ℕ} (W : List ℕ) (G : List T4) (C : List (List T4)
 private theorem hcp_raw : (V4.ofList [6,6,7,5]).le 7 := by
   change 6 ≤ 7 ∧ 6 ≤ 7 ∧ 7 ≤ 7 ∧ 5 ≤ 7; decide
 
--- Reuse each generated grid locally. Only the shared lists are needed by the kernel.
 run_cmd do
   let gB3 := gTBComp Split.ranks0 [6,6,7,5] 3
   Pair54.Split.proofTable `gB3 (gB3)

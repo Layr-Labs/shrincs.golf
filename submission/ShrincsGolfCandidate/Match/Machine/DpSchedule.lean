@@ -177,11 +177,15 @@ row, modulus 7) at 0xff3c90 and the even table (54 cells, modulus 6) after it, w
 through `sp`; then the jump to the unpacking stage at 0x5368. -/
 def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xa28fd0ef#32, 0x03500613#32, 0x00600693#32, 0xa1cfd0ef#32, 0x0a00006f#32]
 
+/-- Yukon A2-d1: 3 words in the unused `rankSplit` slot at `0x52cc` to initialize the route-table
+delta decoder (`a0 = a2 - 592 = 0xff5000`, `a1 = 0xfdf000`, `j 0x20d4`). -/
+def deltaInit : List (BitVec 32) := [0xdb060513#32, 0x00fdf5b7#32, 0xe01fc06f#32]
+
 /-- The 61 words of the old pair install: the 13 entry words of PR 996's generator, a jump to its
-loop (placed in dead runtime words at 0x1f90), the fold glue, 3 unused words, its final
+loop (placed in dead runtime words at 0x1f90), the fold glue, 3 words for `deltaInit`, its final
 word, and the tail unpacker that follows it. -/
 def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0xcf5fc06f#32 ::
-  (glueCode ++ (List.replicate 3 0x00000013#32 ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code))))
+  (glueCode ++ (deltaInit ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code))))
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
@@ -206,6 +210,7 @@ structure Schedule (im : Image) : Prop where
   rankEntry : CodeAt im 0x5268 (RankBoot.CwGen.sl 0 13)
   rankJump : CodeAt im 0x529c [0xcf5fc06f#32]
   foldGlue : CodeAt im 0x52a0 glueCode
+  deltaInit : CodeAt im 0x52cc deltaInit
   rankFin : CodeAt im 0x52d8 (RankBoot.CwGen.sl 84 1)
   rankTail : CodeAt im 0x52dc RankBoot.Tail.code
   handoff : CodeAt im 0x535c handoffCode
@@ -227,6 +232,7 @@ theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
    CodeAt.sub hc 73 13 (by decide),
    CodeAt.sub hc 86 1 (by decide),
    CodeAt.sub hc 87 11 (by decide),
+   CodeAt.sub hc 98 3 (by decide),
    CodeAt.sub hc 101 1 (by decide),
    CodeAt.sub hc 102 32 (by decide),
    CodeAt.sub hc 134 3 (by decide)⟩

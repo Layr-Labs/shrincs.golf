@@ -136,12 +136,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24800 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24668 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813239992 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813240142 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -223,7 +223,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
       Or.inl ⟨rfl,done⟩⟩
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 94})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 85})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 62})
@@ -235,7 +235,8 @@ def assemble : Blocks :=
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val →
-      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → TwinsSpec im)
+      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) →
+      CodeAt im 0x3ebc Sr.TopE.Select.Fallback.twinsOrderHole → TwinsSpec im)
     (path : ∀ {im : Image}, CodeAt im 0x319c Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x6288 ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
       CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
@@ -267,10 +268,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7114 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 24800 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 24668 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      41546 :=
+      41414 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -281,7 +282,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813239992 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813240142 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

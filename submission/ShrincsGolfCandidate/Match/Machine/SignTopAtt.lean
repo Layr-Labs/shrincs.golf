@@ -423,10 +423,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+420+0xffffffffffffdeb4#64) finishCode
   ranks : CodeAt im (pc+420+0xffffffffffffded0#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2102)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2093)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9156) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9120) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -785,10 +785,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2074)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2065)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9156) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9120) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -2059,10 +2059,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
     simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9700) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9664) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+9700) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+9664) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

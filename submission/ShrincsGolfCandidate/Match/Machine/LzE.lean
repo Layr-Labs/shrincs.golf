@@ -33,7 +33,7 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       s.pc = base → s.getReg .x10 = W (B + r) → s.getReg .x11 = W (B + w) →
       s.getReg .x12 = W (B + e) → BytesAt s B n M →
       ∃ t k, k ≤ 6 * (e - w) + 8 * (n - r) ∧ Steps im s k k t ∧ t.pc = base + W (4 * 26) ∧
-        t.getReg .x2 = s.getReg .x2 ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
+        t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x12 = s.getReg .x12 ∧ BytesAt t B n Mf ∧ MemEqOutside [(B, B + n)] s t := by
   have hm : MEMORY_BYTES = 2 ^ 24 := rfl
   intro f
   induction f with
@@ -62,20 +62,21 @@ theorem loop_runE {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         have hxout : MemEqOutside [(B, B + n)] s x := fun a ha =>
           (hxmem a).trans ((hvout a ha).trans (humem a))
         have hx2' : x.getReg .x2 = s.getReg .x2 := by rw [hx2, hv2, hu2]
+        have hx12' : x.getReg .x12 = s.getReg .x12 := hx12.trans h12.symm
         split at hrun
         · rename_i hdone
           cases hrun
           rw [if_pos (by omega)] at hxpc
-          exact ⟨x, k1 + 6 * L + 1, by omega, (st1.trans st2).trans st3, hxpc, hx2', hxb, hxout⟩
+          exact ⟨x, k1 + 6 * L + 1, by omega, (st1.trans st2).trans st3, hxpc, hx2', hx12', hxb, hxout⟩
         · rename_i hmore
           split at hrun
           · rename_i hlt
             rw [if_neg (by omega)] at hxpc
-            obtain ⟨t, k2, hk2, st4, htpc, ht2, htb, htout⟩ :=
+            obtain ⟨t, k2, hk2, st4, htpc, ht2, ht12, htb, htout⟩ :=
               ih M' r' (w + L) Mf x (by omega) hr'n hrun hxpc (hx10.trans (hv10.trans hu10))
                 hx11 hx12 hxb
             exact ⟨t, k1 + 6 * L + 1 + k2, by omega, ((st1.trans st2).trans st3).trans st4, htpc,
-              ht2.trans hx2', htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
+              ht2.trans hx2', ht12.trans hx12', htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
           · cases hrun
 
 theorem BytesAt.dataAt_le {s : MachineState} {B n e M : Nat} {target : List Byte}

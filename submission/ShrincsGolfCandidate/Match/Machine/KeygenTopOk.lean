@@ -4925,7 +4925,12 @@ theorem candidates_space (lo : 0x700000 ≤ eb) (hi : eb+24*n ≤ 0x98ec00) :
 /-- Yukon R-d: the 72 words after the signer's order subroutine (not run: the subroutine calls the
 selector's `CODE_sort` at 0x3560, `sortSiteS`). -/
 -- Yukon R-d header part (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block and 10 pad words after the order
-def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++ List.replicate 10 0x00000013#32
+def twinsOrderHole : List (BitVec 32) := [
+  0x00131e13#32, 0x006e0e33#32, 0x003e1e13#32, 0x015e0e33#32,
+  0x010e6783#32, 0x0107d813#32, 0x03079793#32, 0x0307d793#32,
+  0x000a0513#32, 0xfa0fe06f#32]
+
+def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++ twinsOrderHole
 
 theorem orderTail_length : orderTail.length = 72 := rfl
 

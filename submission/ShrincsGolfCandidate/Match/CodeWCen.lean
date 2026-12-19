@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
-/-! # Weighted middle code: direct coverage by paths and by openings, true coverage by openings. Copies of `S2795/CenPath`, `CenCount`, `CrossCount` (`CodeWCen.lean`) -/
 section
 namespace ShrincsGolfCandidate.CodeW.Cen
 
@@ -19,7 +18,6 @@ theorem coveredD_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {t : Choice} (c
 
 theorem not_coveredD_empty {U : Nat} {t : Choice} : ¬ coveredD U ∅ t := fun c => not_covered_empty (covered_of_direct c)
 
-/-- Coverage depends on the target only through its owners, leaves and digits. -/
 theorem coveredD_congr {U : Nat} {S : Set Choice} {t t' : Choice} (h0 : t.u.val % U = t'.u.val % U) (h1 : t.lf = t'.lf) (h2 : t.wd = t'.wd) :
     coveredD U S t ↔ coveredD U S t' := by
   have a : owner U t = owner U t' := by
@@ -44,7 +42,6 @@ theorem covDir_empty (U : Nat) : covDir U ∅ = 0 := by
 
 abbrev Wds : Type := (r : Fin 15) → Fin (roundN r)
 
-/-- Choices as path, last leaf, words and the unused top bits. -/
 noncomputable def pathEquiv (U m : Nat) (h : m * U = 64) : Fin m × (Pth U × (Fin 4 × Wds)) ≃ Choice :=
   Equiv.ofBijective (fun x => (⟨Fin.cast h (finProdFinEquiv (x.1, x.2.1.1)),
       fun r => if hr : r.val < 14 then x.2.1.2 ⟨r.val, hr⟩ else Fin.ofNat _ x.2.2.1.val, x.2.2.2⟩ : Choice)) (by
@@ -77,7 +74,6 @@ noncomputable def pathEquiv (U m : Nat) (h : m * U = 64) : Fin m × (Pth U × (F
           subst this
           exact Fin.ext (Nat.mod_eq_of_lt (lf _).isLt))
 
-/-- **Mean over paths.** -/
 theorem covDir_eq (U m : Nat) [NeZero U] (h : m * U = 64) (S : Set Choice) : covDir U S = umean (Pth U) (pathCov U S) := by
   have hm : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero fun h0 => by rw [h0] at h; omega⟩⟩
   unfold covDir pathCov
@@ -100,7 +96,6 @@ theorem card_path (U : Nat) : Fintype.card (Pth U) = U * 2 ^ 44 := by
 
 theorem pathCov_nonneg (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) : 0 ≤ pathCov U S p := umean_nonneg fun _ => by split_ifs <;> norm_num
 
-/-- Square of a mean over paths: same path, then two different paths. -/
 theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : ∀ a, 0 ≤ f a) (h : ∀ a, f a ≤ g a) :
     umean A f ^ 2 ≤ (umean A (fun a => f a ^ 2) + umean A fun a => ∑ b : A, if b = a then 0 else g a * g b) / Fintype.card A := by
   have e : umean A f ^ 2 = umean A (fun a => f a ^ 2 + ∑ b : A, if b = a then 0 else f a * f b) / Fintype.card A := by
@@ -119,7 +114,6 @@ theorem sq_mean {A : Type} [Fintype A] [DecidableEq A] (f g : A → ℚ) (h0 : �
   · exact le_rfl
   · exact mul_le_mul (h a) (h b) (h0 b) ((h0 a).trans (h a))
 
-/-- **Heavy and light part** of the direct coverage by `q` signatures. -/
 theorem split_path (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ} (hp : PathLe U q a b) (hpair : PairLe U q c) :
     ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
       umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by
@@ -158,7 +152,6 @@ theorem choice_lt (t : Choice) : t.u.val < 64 ∧ t.leaf 0 < 16 ∧ t.leaf 1 < 1
   have := h r (by omega)
   unfold roundL at this; rwa [if_neg (by omega), if_pos h2] at this
 
-/-- Owner of round `r + 3` from the leaves of rounds `r`, `r + 1`, `r + 2`. -/
 def tri (t : Choice) (r : Nat) : Nat := 64 * t.leaf r + 8 * t.leaf (r + 1) + t.leaf (r + 2)
 def two (t : Choice) : Nat := 256 * (t.u.val % 2) + 16 * t.leaf 0 + t.leaf 1
 
@@ -228,7 +221,6 @@ noncomputable def fiveEquiv : Choice ≃ F5 := Equiv.ofBijective five ((Fintype.
   simp only [Fintype.card_prod, Fintype.card_fin, h]
   decide +kernel⟩)
 
-/-- Share of a set of owners. -/
 theorem share (V : Finset Nat) : umean (Fin 512) (fun a => if a.val ∈ V then 1 else 0) ≤ (V.card : ℚ) / 512 := by
   unfold umean
   rw [Fintype.card_fin, Finset.sum_boole]
@@ -240,7 +232,6 @@ theorem opn_card (U : Nat) (l : List Choice) (r : Nat) : (opn U l r).card ≤ l.
 theorem mem_opn {U : Nat} {l : List Choice} {r o : Nat} : o ∈ opn U l r ↔ opened U {c | c ∈ l} r o := by
   unfold opn opened; simp only [List.mem_toFinset, List.mem_map]; rfl
 
-/-- Owners whose 8 children are opened. -/
 noncomputable def ful (U : Nat) (l : List Choice) (r : Nat) : Finset Nat :=
   @Finset.filter Nat (fun o => ∀ x < 8, (o * 8 + x) % 512 ∈ opn U l (r + 1)) (Classical.decPred _) (Finset.range 512)
 
@@ -278,7 +269,6 @@ theorem levels : ∀ a < 8, ∀ x < 8, x ≠ a → ∃ d < 3, agr 3 d a x ∧ ¬
 
 theorem owner_lt (U : Nat) (t : Choice) {r : Nat} (hr : r < 15) : owner U t (r + 1) < 512 := by rw [owner_succ U t hr]; exact Nat.mod_lt _ (by decide)
 
-/-- The owner of a covered target is usable in rounds of 8 leaves. -/
 theorem covered_use {U : Nat} {l : List Choice} {t : Choice} (c : coveredD U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : owner U t r ∈ use U l r := by
   by_cases ho : opened U {c | c ∈ l} r (owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -298,7 +288,6 @@ theorem covered_use {U : Nat} {l : List Choice} {t : Choice} (c : coveredD U {c 
     · exact absurd ⟨h, hh, e⟩ ho
     · exact a x hx e1 e2
 
-/-- **Pointwise bound.** -/
 theorem covDir_le (U m : Nat) (hU : 2 * m = U) (l : List Choice) :
     covDir U {c | c ∈ l} ≤ (l.length * (l.length + 8 * (l.length / 8)) ^ 4 : Nat) / 2 ^ 45 := by
   set i5 : Finset Nat → Fin 512 → ℚ := fun V a => if a.val ∈ V then 1 else 0 with hi
@@ -359,7 +348,6 @@ set_option maxRecDepth 100000
 
 attribute [local instance 10] Classical.propDecidable
 
-/-- Targets whose five independent owners lie in given sets. -/
 theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Choice → Prop) {A n : Nat} (hA : ∀ r ∈ [2, 5, 8, 11], (V r).card ≤ A)
     (hn : (V 14).card ≤ n) (hP : ∀ t, P t → ∀ r ∈ [2, 5, 8, 11, 14], owner U t r ∈ V r) :
     umean Choice (fun t => if P t then 1 else 0) ≤ (n * A ^ 4 : Nat) / 2 ^ 45 := by
@@ -405,7 +393,6 @@ theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Choic
 variable {U : Nat} {l : List Choice}
 
 noncomputable def knw (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 512).filter fun o => known U {c | c ∈ l} r o
-/-- At least 7 owners of group `g` are known. -/
 def Sev (U : Nat) (l : List Choice) (r g : Nat) : Prop := ∃ a < 8, ∀ x < 8, x ≠ a → known U {c | c ∈ l} r (8 * g + x)
 noncomputable def sev (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 64).filter (Sev U l r)
 
@@ -482,7 +469,6 @@ theorem covered_last {t : Choice} (c : covered U {c | c ∈ l} t) : owner U t 14
 
 def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
 
-/-- **True coverage without four full groups.** -/
 theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) : covTrue U {c | c ∈ l} ≤ cT l.length := by
   refine five_le hU (fun r => if r = 14 then opn U l 14 else usT U l r) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -492,7 +478,6 @@ theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) 
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       exact covered_usT c (by omega) (by omega)
 
-/-- **True coverage in every case.** -/
 theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Choice) : covTrue U {c | c ∈ l} ≤ (l.length : ℚ) / 512 := by
   refine (five_le (A := 512) hU (fun r => if r = 14 then opn U l 14 else Finset.range 512) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_).trans (le_of_eq ?_)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

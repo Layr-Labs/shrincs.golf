@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveOpen
 
-/-! A generating function for the two early columns. One monomial records
-both paths, the *same* vector of leaf occupancies, and the suffix classes.
-Products concatenate visitors. The four rank prices are applied only after
-multiplication, so the two second-column tests see the same full siblings. -/
 namespace Pair54.Row.Live.Pairs.Early.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
 noncomputable section
@@ -170,7 +166,6 @@ theorem bill_eq (F : Quote) (q a b h : ℕ) :
 theorem point_add (x y : Frame) : point (x+y) = point x * point y := by
   rw [point,point,point,single_mul_single,one_mul]
 
-/-- Variables for first and second exact owners, occupancy and suffix classes. -/
 def start (a b : Shape) := point ((a,b),0,0,0)
 def nextArm (a b : Shape) := point (0,(a,b),0,0)
 def leaf (i : Leaf) := point (0,0,unitAt i,0)
@@ -353,8 +348,6 @@ theorem total_split (F : Quote) (q a b h : ℕ) :
   rw [bill_eq,grouped,split_pow]
   simp only [map_sum,bill_scale,allocated]
 
-/-- Test the support by arbitrary additive functionals. This also handles
-intermediate polynomials with signed weights. -/
 def carries (P : Frame → Prop) (u : Series) :=
   ∀ f : Series →+ ℤ, (∀ p, P p → f (point p) = 0) → f u = 0
 
@@ -479,7 +472,6 @@ theorem short_eq (hq : 14 ≤ q) (F : Quote) (a b h : ℕ) :
     rw [mem_range] at hi
     exact trim_range (by omega) fun j hj => by rw [trim _ _ _ _ _ _ _ (.inr hj),mul_zero]
 
-/-! Mask inversion. Only seven leaves can contribute a full sibling. -/
 def one : Finset Leaf := {1}
 def two : Finset Leaf := {2,3}
 def four : Finset Leaf := {4,5,6,7}
@@ -805,9 +797,6 @@ theorem checks_iff (hq : 14 ≤ q) (lo hi : Table) : Checks q lo hi ↔ bounds q
   simp only [Checks,bounds,collected_eq hq]
 
 
-/-! Expand a second-column arm by its five shape counts before applying
-the sieve. Once the three shapes are added, each sibling contributes
-just one scalar depending on its width, population and mask bit. -/
 
 def ways (n a b c d : ℕ) :=
   weight n a b * weight (n-a-b) c d

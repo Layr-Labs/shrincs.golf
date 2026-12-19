@@ -3,9 +3,6 @@ import ShrincsGolfCandidate.Match.CodeWLiveStages
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
 
-/-! Connect the scalar interpretation to the saved endpoint equalities.
-The checkpoints are used as equalities, so the kernel need not unfold
-any of the large score arrays to apply a probability bound. -/
 namespace Pair54.Row.Live.Radix
 open Flow Fold Stripe Window Local11
 noncomputable section
@@ -80,7 +77,6 @@ theorem next_mid {q k t : ℕ} {v u : Rows} (h : mid q k t = v)
     (e : Flow.same (Stripe.step q 7 79 (book k).law v) u = true) : mid q k (t+1) = u :=
   checkpoint h e
 
-/- Use only the saved transition and endpoint proofs. -/
 open Lean in
 local macro "readRows " q:num k:num : term => do
   let root := (`Pair54.Stripe) ++ Name.mkSimple s!"Q{q.getNat}"
@@ -151,8 +147,6 @@ theorem active_bins {i q : ℕ} (hi : i < 3) (lo : 2 ≤ q) (up : q ≤ 28) (h :
       (Marginal.uniform _) :=
   bins_of_rows hi (all_rows lo up) h
 
-/-- All indices and archived bin fields are discharged here. The remaining
-score premise compares the single scalar recurrence to the exact law. -/
 theorem live_of_bounds
     (mom : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
       marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧

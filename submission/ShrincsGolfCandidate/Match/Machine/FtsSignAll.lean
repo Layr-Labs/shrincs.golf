@@ -4,7 +4,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
 
-/-! # `bgs_sign`: the 15 rounds, with the two buffers swapped after each -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 
@@ -25,7 +24,6 @@ variable {im : Image}
 def Bufs (src dst : Nat) : Prop := src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000
 theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold Bufs at *; omega
 
-/-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
   pc : s.pc = FtsSignP.pc 4
   ro : Survive.RodataAt s
@@ -37,7 +35,6 @@ structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
   h22 : s.getReg .x22 = BitVec.ofNat 64 r
 
-/-- Words changed when the edges go to slots `[1 + a, 1 + b)` and the guard to `g` slots from slot 0. -/
 def rdR (a b g sp : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x4500, 0x4540), (0x5c200, 0x5c600), (0xa0000, 0xf0000), (0x40000,0x60000), (sp - 144, sp), (slotA (1 + a), slotA (1 + b)),
     (slotA 0, slotA g)]
@@ -57,8 +54,6 @@ def prepareM (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node 
   let mg ← ftsMergeRowM gd.pos.nat gd.pos.U r tops
   pure (seeds,mg)
 
-/-- The row pass uses the released transform area for the difference row.
-Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat} {tops : List (Node × Node)},
     r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
@@ -69,7 +64,6 @@ def RowRun (im : Image) : Prop :=
       MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u ∧
       Cost c (rowK r) (rowB r))
 
-/-- Cycles besides the hash calls, steps and compressions of a round. -/
 def rdK (r : Nat) : Nat := nCap r * 11029 + 33 + rowK r
 
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
@@ -154,7 +148,6 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
   · exact cost_mono (cost_add (cost_add (cost_steps (K := 28) hk) cc)
       (cost_add hcost (cost_steps (K := 5) le_rfl))) (by unfold rdK; omega) (by omega)
 
-/-! ### All rounds -/
 
 def rK : Nat → Nat
   | 0 => 0
@@ -205,7 +198,6 @@ theorem getD_app_l {l r : List Node} {i : Nat} (h : i < l.length) : (l ++ r).get
 theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).getD i 0 = r.getD (i - l.length) 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
 
-/-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : GoodDigest) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   t.pc = pc 85 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = 8 * gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ t.getReg .x2 = s.getReg .x2 ∧
@@ -301,8 +293,6 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
 
 
-/-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
-are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : GoodDigest) (o : OwnerOut) : Prop where
   pos : t.pc = 0x6174
   stack : t.getReg .x2 = 0xfa0000

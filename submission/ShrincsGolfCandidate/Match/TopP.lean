@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.UnsentAgain
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.BudCount
 
-/-! Transfer the indexed programs' compression moments to the honest experiment.
-Output refinement and call domination count repeated guard visits in the signer. -/
 namespace ShrincsGolfCandidate.S2769.Top
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -25,7 +23,6 @@ def CompRefinesS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program 
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal signIdealS keygenIdealS
 
-/-! ### Compression budgets -/
 
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
@@ -103,7 +100,6 @@ private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : Oracl
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
   simp only [withRandomOracle, simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
 
-/-- **Compression budgets**: both are moments now. -/
 theorem budgetsS {layout : Layout} {image : Program → Riscv.Image} (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (href : OutputRefines layout image) (hcomp : CompRefinesS S U layout image) : (sub69 layout image).CompressionBudgets := by
   intro sk program budget hbudget

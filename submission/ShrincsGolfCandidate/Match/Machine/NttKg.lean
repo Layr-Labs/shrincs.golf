@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the packed segment is 370 bytes (the book's stream and the raw descriptors); `kg_boot_size` for the 34-word glue.
 -- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): the keygen tail behind the tree is 6 words shorter (schedule 554 words).
 -- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): the keygen tree image is 2 words shorter (fold set-up 21 words).
@@ -21,7 +23,6 @@
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.KgLoad
 
-/-! # Key generation from a compact book and fold table -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -90,8 +91,6 @@ theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
 
 abbrev bootFrame : List (Nat × Nat) := (0xfed310,0x1000000)::allFrame
 
-/-- The initial state of the key generator with the packed data segment: the data words, zero
-words from address 32 up to the data segment and above its last byte, and the seed words. -/
 theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = im)
     (hb : dataBase im = 0xfffe80) (hl : im.data.length = 370) :
@@ -126,7 +125,7 @@ theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
 
 theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = bootTree tail extra)
-    (he : extra.length = 864) (ht : tail.length = 1075)
+    (he : extra.length = 864) (ht : tail.length = 1035)
     (hm : Lz.bytesMatch (extra ++ (Lz.kgGap ++ FoldGen.kgDesc)) Lz.kgLzOut 0 = true) :
     let im := bootTree tail extra
     let s := initialState sub .keygen sk
@@ -139,7 +138,7 @@ theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secr
     intro n hn h
     have e : (w n).toNat = n := bv_ofNat_toNat_of_lt (by omega)
     exact zeros (w n) (by omega) (.inl (by omega))
-  have hc : (treeImage tail extra).code.length = 1533 := by rw [kg_code_words,ht]
+  have hc : (treeImage tail extra).code.length = 1493 := by rw [kg_code_words,ht]
   have al : extra.length%16 = 0 := by rw [he]
   have room : extra.length ≤ MAX_PROGRAM_BYTES := by rw [he]; decide
   obtain ⟨a,m,y,sa,hm,hy,ap,asp,da,abook,am⟩ :=

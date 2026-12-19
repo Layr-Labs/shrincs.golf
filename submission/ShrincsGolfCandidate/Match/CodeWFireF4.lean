@@ -21,7 +21,6 @@ open ShrincsGolfCandidate.CodeW
 
 variable {ι : Type*} {U : Nat}
 
-/-- Target with owner 0 and leaf 0 in every round. -/
 def Zt (t : Choice) : Prop := t.u = 0 ∧ ∀ r, t.lf r = 0
 
 theorem Zt.leaf {t : Choice} (h : Zt t) (r : Nat) : t.leaf r = 0 := by
@@ -68,10 +67,8 @@ theorem fixed_congr {c c' : Choice} {r : Nat} (hl : c'.leaf r = c.leaf r) (h : c
 theorem fixed_act (s c : Choice) (u w r d : Nat) :
     Fixed.digit u w (act s c) r d = Fixed.digit u w c r d := rfl
 
-/-- Level `d` of round `r` is met by a signature of the target's owner. -/
 def Amet (U : Nat) (t : Aim) (H : ι → Choice) (r d : Nat) : Prop := ∃ i, owner U (H i) r = 0 ∧ Fixed.test t.sz t.book r d t (H i)
 
-/-- Leaves below the sibling node of leaf 0 at level `d`. -/
 def blk (L d x : Nat) : Prop := agr L d 0 x ∧ ¬ agr L (d + 1) 0 x
 
 open Classical in
@@ -80,7 +77,6 @@ def Cv (U : Nat) (t : Aim) (pr ao HL HS : Nat → Nat → Prop) (H : ι → Choi
     HS r x ∨ if pr r x then opened U (Set.range H) (r + 1) x else known U (Set.range H) (r + 1) x)) ∧
   ∀ d < 3, ∃ i, owner U (H i) 14 = 0 ∧ (meets 14 d t (H i) ∨ d = 2 ∧ leafSent t (H i))
 
-/-- Changing `c` to `c'` keeps every relevant part: owners in `Rel`, and what `c` does for the target's own owners outside `HL`. -/
 structure Kp (U : Nat) (t : Aim) (HL Rel : Nat → Nat → Prop) (c c' : Choice) : Prop where
   rel : ∀ r o, 1 ≤ r → r ≤ 14 → Rel r o → owner U c r = o → owner U c' r = o
   a : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → owner U c r = 0 → Fixed.test t.sz t.book r d t c → owner U c' r = 0 ∧ Fixed.test t.sz t.book r d t c'
@@ -146,7 +142,6 @@ theorem Cv.keep (ρ : Nat) {pr ao HL HS Rel : Nat → Nat → Prop} {H H' : ι �
     unfold leafSent at h2 ⊢
     rwa [(hk i).l14, digit_wd (hk i).wd]
 
-/-- Filling the holes with one more signature `f`. -/
 theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin n → Choice} {f : Choice} (h : Cv U t pr ao HL HS H)
     (hpr : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → ∀ x < 2 ^ roundL r, pr' r x → pr r x ∨ HS r x)
     (hao : ∀ r d, ao' r d → ao r d ∨ HL r d)
@@ -183,21 +178,14 @@ theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin 
 theorem blk_zero {L d : Nat} (h : blk L d 0) : False := h.2 rfl
 theorem not_blk_zero {L d x : Nat} (h : blk L d x) : x ≠ 0 := fun e => blk_zero (e ▸ h)
 
-/-- Siblings before number `16 m + B` must be opened. Leaf 8 of round 1 waits: the level above it ends with `ao`. -/
 def pr (c r x : Nat) : Prop := 16 * r + x < c ∧ ¬ (r = 1 ∧ x = 8)
-/-- The first `e0` levels of round 0 and `e1` levels of round 1 must be met by the target's owner. -/
 def ao (e0 e1 r d : Nat) : Prop := r = 0 ∧ d < e0 ∨ r = 1 ∧ d < e1
 def no2 : Nat → Nat → Prop := fun _ _ => False
 
-/-- The state: siblings up to `c`, levels `e0`, `e1`. -/
 def St (U : Nat) (t : Aim) (c e0 e1 : Nat) (H : ι → Choice) : Prop := Cv U t (pr c) (ao e0 e1) no2 no2 H
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: counting signature lists (`CodeWFireCount.lean`, copy of `S2795/FireCount.lean`)
-
-`cnt P` is the number of lists of `q` signatures with property `P`. A property that needs signatures with special owners is rare:
-shift those owners (`shift_le`), and sum over the choices of the signatures (`classes_le`, `slots_le`). -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -233,7 +221,6 @@ theorem cnt_and {q : Nat} (P Q : (Fin q → Choice) → Prop) : cnt (fun H => P 
   congr 2
   ext H; rw [mem_cnt, mem_filter, mem_cnt]
 
-/-- Shifting: `n i` shifts of signature `i` keep `P` as `P'`, and the shift can be read off the result. -/
 theorem shift_le {q : Nat} (n : Fin q → Nat) (M : Fin q → Nat → Choice) (P P' : (Fin q → Choice) → Prop)
     (h1 : ∀ H, P H → ∀ e : Fin q → Nat, (∀ i, e i < n i) → P' fun i => act (M i (e i)) (H i))
     (h2 : ∀ H H', P H → P H' → ∀ i a b, a < n i → b < n i → act (M i a) (H i) = act (M i b) (H' i) → a = b) :
@@ -263,10 +250,8 @@ theorem mk_zero (R : Nat) (c : Choice) : act (mk R 0) c = c := by
     simp only [act, h0, e2]
     exact congrArg (fun x => Choice.mk x l w) e1
 
-/-- Price of class `y` with `n` signatures: one signature of the direct kind, or five of the indirect kind. -/
 def price (fd fi : Bool) (nd ni n : Nat) : ℚ := (if fd then (n : ℚ) / nd else 0) + if fi then (n.choose 5 : ℚ) / ni ^ 5 else 0
 
-/-- Every class `lab y` has a signature with `A y`, or five with `I y`. -/
 theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (lab : Fin k → Nat) (hlab : Function.Injective lab) (cl : Choice → Nat)
     (fd fi : Fin k → Bool) (A I : Fin k → Choice → Prop) (P P' : (Fin q → Choice) → Prop) (b : ℚ)
     (hP : ∀ H, P H → ∀ y, (fd y = true ∧ ∃ i, cl (H i) = lab y ∧ A y (H i)) ∨
@@ -278,13 +263,11 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
       P' fun i => act (mk R (e i)) (H i))
     (hb : ∀ n : Fin k → Nat, ∑ y, n y ≤ q → ∏ y, price (fd y) (fi y) nd ni (n y) ≤ b) :
     cnt P ≤ b * cnt P' := by
-  -- weight of a chosen set
   let w (y : Fin k) (T : Finset (Fin q)) : ℚ := if T.card = 1 then (if fd y then 1 / (nd : ℚ) else 0) else if T.card = 5 then (if fi y then 1 / (ni : ℚ) ^ 5 else 0) else 0
   let C (y : Fin k) (H : Fin q → Choice) : Finset (Fin q) := univ.filter fun i => cl (H i) = lab y
   let good (y : Fin k) (T : Finset (Fin q)) (H : Fin q → Choice) : Prop :=
     (T.card = 1 ∧ fd y = true ∧ ∀ i ∈ T, A y (H i)) ∨ (T.card = 5 ∧ fi y = true ∧ ∀ i ∈ T, I y (H i))
   have hw : ∀ y T, 0 ≤ w y T := fun y T => by simp only [w]; split_ifs <;> positivity
-  -- one choice of sets
   have one : ∀ T : Fin k → Finset (Fin q), cnt (fun H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) ≤
       (∏ y, w y (T y)) * cnt (fun H => P' H ∧ ∀ y, T y ⊆ C y H) := by
     intro T
@@ -341,7 +324,6 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
         · omega
         · rw [if_neg (by omega)] at ha hb'; exact hI y _ _ _ _ (h' i hi) (g' i hi) ha hb' heq
       · rw [nout i hi] at ha hb'; omega
-  -- sum over all choices
   let Ω : Finset (Fin k → Finset (Fin q)) := Fintype.piFinset fun _ => univ
   have cover : cnt P ≤ ∑ T ∈ Ω, cnt (fun H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) := by
       refine cnt_union Ω (fun T H => P H ∧ ∀ y, T y ⊆ C y H ∧ good y (T y) H) fun H hH => ?_
@@ -393,7 +375,6 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
         exact (card_le_univ _).trans (by simp)
     _ = b * cnt P' := by rw [sum_const, nsmul_eq_mul, mul_comm]; rfl
 
-/-- For each `y` some signature has `E y`; different `y` need different signatures. -/
 theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice) (E : Fin k → Choice → Prop) (P P' : (Fin q → Choice) → Prop)
     (hP : ∀ H, P H → ∀ y, ∃ i, E y (H i)) (hdis : ∀ y y' c, E y c → E y' c → y = y')
     (hu : ∀ y c c' e e', E y c → E y c' → e < N y → e' < N y → act (μ y e) c = act (μ y e') c' → e = e')
@@ -446,7 +427,6 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice)
     _ ≤ ∑ _s ∈ Ω, cnt P' := by rw [sum_mul]; exact sum_le_sum fun s _ => one s
     _ = dq * cnt P' := by rw [sum_const, nsmul_eq_mul, hc]
 
-/-- Share of the lists with property `P`. -/
 noncomputable def pb {q : Nat} (P : (Fin q → Choice) → Prop) : ℚ := cnt P / (Fintype.card Choice : ℚ) ^ q
 
 theorem card_pos' : (0 : ℚ) < Fintype.card Choice := by exact_mod_cast Fintype.card_pos
@@ -465,10 +445,8 @@ theorem pb_le_one {q : Nat} (P : (Fin q → Choice) → Prop) : pb P ≤ 1 := by
   have := card_le_univ (univ.filter P); rw [Fintype.card_fun, Fintype.card_fin] at this
   unfold cnt; exact_mod_cast this
 
-/-- Number of signatures with property `G`. -/
 noncomputable def gc (G : Choice → Prop) : Nat := (univ.filter G).card
 
-/-- One more signature with property `G`, which at least every `K`-th signature has. -/
 theorem fresh_le {q K : Nat} (G : Choice → Prop) (hG : Fintype.card Choice ≤ K * gc G) (P : (Fin q → Choice) → Prop)
     (P' : (Fin (q + 1) → Choice) → Prop) (h : ∀ H f, P H → G f → P' (Fin.cons f H)) : pb P ≤ K * pb P' := by
   have h1 : (univ.filter G).card * (univ.filter P).card ≤ (univ.filter P').card := by
@@ -492,7 +470,6 @@ theorem fresh_le {q K : Nat} (G : Choice → Prop) (hG : Fintype.card Choice ≤
   calc _ = (cnt P * Fintype.card Choice) * (Fintype.card Choice : ℚ) ^ q := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h2 (by positivity)
 
-/-- `G` has at least every `card D`-th signature if each signature is determined by a normal form in `G` and a key in `D`. -/
 theorem card_fresh {D : Type*} [Fintype D] (N : Nat) (hN : Fintype.card D = N) (G : Choice → Prop) (g : Choice → Choice) (key : Choice → D) (hg : ∀ f, G (g f))
     (hi : ∀ f f', key f = key f' → g f = g f' → f = f') : Fintype.card Choice ≤ N * gc G := by
   unfold gc
@@ -500,7 +477,6 @@ theorem card_fresh {D : Type*} [Fintype D] (N : Nat) (hN : Fintype.card D = N) (
   refine card_le_card_of_injOn (fun f => (key f, g f)) (fun f _ => by simpa using hg f) fun f _ f' _ h => ?_
   exact hi f f' (Prod.mk.inj h).1 (Prod.mk.inj h).2
 
-/-- Product bound: prices below `a y * ρ ^ n`. -/
 theorem tan_le {q k : Nat} (f : Fin k → Nat → ℚ) (a : Fin k → ℚ) (ρ : ℚ) (hρ : 1 ≤ ρ) (ha : ∀ y, 0 ≤ a y) (hf0 : ∀ y n, 0 ≤ f y n)
     (hf : ∀ y, ∀ n ≤ q, f y n ≤ a y * ρ ^ n) (n : Fin k → Nat) (hn : ∑ y, n y ≤ q) : ∏ y, f y (n y) ≤ (∏ y, a y) * ρ ^ q := by
   calc ∏ y, f y (n y) ≤ ∏ y, (a y * ρ ^ n y) := prod_le_prod (fun y _ => hf0 _ _) fun y _ =>
@@ -512,10 +488,6 @@ theorem price_nonneg (fd fi : Bool) (nd ni n : Nat) : 0 ≤ price fd fi nd ni n 
 
 end ShrincsGolfCandidate.CodeW.Fire
 
-/-! # Firewall: four full groups in one round (`CodeWFireF4.lean`, copy of `S2795/FireF4.lean`)
-
-A group is 8 consecutive owners; it is full if all 8 are known. Four full groups in one round need at least 32 signatures with
-given owners: take the last such round. At most three groups are full after it, each with at least 5 opened owners of its own. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -526,14 +498,11 @@ open scoped Classical
 variable {ι : Type*} {U : Nat}
 
 def full (U : Nat) (S : Set Choice) (r g : Nat) : Prop := ∀ x < 8, known U S r (8 * g + x)
-/-- Full groups of round `r`. -/
 noncomputable def fset (U : Nat) (S : Set Choice) (r : Nat) : Finset Nat := (range 64).filter fun g => full U S r g
-/-- Some round has four full groups. -/
 def F4 (U : Nat) (S : Set Choice) : Prop := ∃ r, 3 ≤ r ∧ r ≤ 14 ∧ 4 ≤ (fset U S r).card
 
 theorem mem_fset {S : Set Choice} {r g : Nat} : g ∈ fset U S r ↔ g < 64 ∧ full U S r g := by unfold fset; rw [mem_filter, mem_range]
 
-/-- An unopened known owner has a full group of children. -/
 theorem full_of {S : Set Choice} {r o : Nat} (h : 2 ≤ r) (h' : r < 14) (hk : known U S r o) (ho : ¬ opened U S r o) : full U S (r + 1) (o % 64) := by
   have := ((known_iff _ h' _).mp hk).resolve_left ho
   rw [roundL_mid h h'] at this
@@ -546,7 +515,6 @@ theorem full_lt {S : Set Choice} {r g g' : Nat} (hF : (fset U S r).card ≤ 3) (
   refine (card_le_card_of_injOn f (fun y hy => ?_) hf).trans hF
   exact mem_coe.mpr (mem_fset.mpr (h y hy))
 
-/-- A full group has at least 5 opened owners if at most three groups of the next round are full. -/
 theorem five_open {S : Set Choice} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) (hg : full U S r g) (hF : r < 14 → (fset U S (r + 1)).card ≤ 3) :
     5 ≤ ((range 8).filter fun x => opened U S r (8 * g + x)).card := by
   have hs := card_filter_add_card_filter_not (s := range 8) (fun x => opened U S r (8 * g + x))
@@ -568,7 +536,6 @@ theorem five_open {S : Set Choice} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) (hg
 theorem xor_cancel {a b o : Nat} (h : a ^^^ o = b ^^^ o) : a = b := by
   have := congrArg (· ^^^ o) h; simpa [Nat.xor_assoc] using this
 
-/-- A shift of the owner of round `R` can be read off if that owner was fixed. -/
 theorem read_off {j R o e e' : Nat} {c c' : Choice} (hR : 3 ≤ R) (hR' : R ≤ 14) (he : e < 512) (he' : e' < 512)
     (h : owner (2 ^ j) c R = o) (h' : owner (2 ^ j) c' R = o) (heq : act (mk R e) c = act (mk R e') c') : e = e' := by
   have h1 : ∀ e < 512, owner (2 ^ j) (mk R e) R = e := fun e he => by
@@ -579,7 +546,6 @@ theorem read_off {j R o e e' : Nat} {c c' : Choice} (hR : 3 ≤ R) (hR' : R ≤ 
   simp only [owner_act _ _ R (by omega), h1 e he, h1 e' he', h, h'] at this
   exact xor_cancel this
 
-/-- Given owners in given rounds, for different signatures. -/
 theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤ s.1 ∧ s.1 ≤ 14) (P : (Fin q → Choice) → Prop)
     (hP : ∀ H, P H → ∀ s ∈ T, ∃ i, owner (2 ^ j) (H i) s.1 = s.2)
     (hdis : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, owner (2 ^ j) c s.1 = s.2 → owner (2 ^ j) c s'.1 = s'.2 → s = s') :
@@ -594,14 +560,12 @@ theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; exact_mod_cast h)
   exact this.trans (mul_le_of_le_one_right (by positivity) h1)
 
-/-- Groups of the next round below the groups in `A`. -/
 def cand (A : Finset Nat) : Finset Nat := (A.image (· % 8) ×ˢ range 8).image fun p => 8 * p.1 + p.2
 theorem cand_card (A : Finset Nat) (h : A.card = 4) : (cand A).card ≤ 32 :=
   card_image_le.trans (by rw [card_product, card_range]; have := card_image_le (s := A) (f := (· % 8)); omega)
 theorem mem_cand {A : Finset Nat} {o : Nat} (h : o / 8 ∈ A) : o % 64 ∈ cand A :=
   mem_image.mpr ⟨(o / 8 % 8, o % 8), mem_product.mpr ⟨mem_image_of_mem _ h, mem_range.mpr (by omega)⟩, by simp only; omega⟩
 
-/-- Owners needed in round `r`, and in the next round for the full groups `G`. -/
 def need1 (r : Nat) (A G : Finset Nat) : Finset (Nat × Nat) := ((A ×ˢ range 8).filter fun p => (8 * p.1 + p.2) % 64 ∉ G).image fun p => (r, 8 * p.1 + p.2)
 def need2 (r : Nat) (G : Finset Nat) (f : Nat → Finset Nat) : Finset (Nat × Nat) := (G.sigma f).image fun p => (r + 1, 8 * p.1 + p.2)
 

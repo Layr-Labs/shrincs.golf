@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.S54.Projection
 import ShrincsGolfCandidate.Match.RedPkFReset
 import ShrincsGolfCandidate.Match.CodeWCovTail
 
-/-! Bound the seed tail of the stride experiment by the rejection law and the signed digest tape. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist

@@ -9,7 +9,6 @@ import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.HtVerClimb
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
 
-/-! # `ht_verify`: before and after the climb -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
@@ -59,7 +58,6 @@ theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed packedCode := by
   rw [show (routineWords.drop 1011).take 83 = packedCode by decide +kernel] at link
   exact link
 
-/-- The shared packed-key routine with the verifier's residue load (RVV-to-RVK-2). -/
 def PackedSpec : Prop :=
   ∀ {im : Image} {base : Word}, CodeAt im base packedWords →
     ∀ (s : MachineState) (p : Node × Node) (a : BitVec 256),
@@ -127,11 +125,9 @@ theorem sp_valid (V : Env s0 gd p authTop) (a : Nat) (ha : a + 8 ≤ 160) (h8 : 
 
 theorem sp_off (a : Nat) : BitVec.ofNat 64 (spn s0) + BitVec.ofNat 64 a = BitVec.ofNat 64 (spn s0 + a) := bv_ofNat_add _ _
 
-/-- The two stored message nodes, and the address of the next path slot. -/
 def MsgAt (s0 t : MachineState) (m : Node × Node) : Prop := NdA t (spn s0 + 104) m.1 ∧ NdA t (spn s0 + 128) m.2
 def PtrAt (s0 t : MachineState) (P : Nat) : Prop := t.getMem (BitVec.ofNat 64 (spn s0 + 152)) = BitVec.ofNat 64 (mnodeA P)
 
-/-! ### Before the climb -/
 
 abbrev initClob : List Reg := [.x1, .x5, .x6, .x10, .x11, .x20, .x21, .x22, .x23, .x24, .x25, .x26]
 
@@ -204,7 +200,6 @@ theorem climb_init (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {
   · simp only [Result.toState, SymState.toState_getReg, b168.res, RegFile.get, E.eval, BinOp.eval, y2, m4]
     exact (congrArg s.getMem (sp_off 152)).trans hP
 
-/-! ### After the climb -/
 
 theorem sp_frame (V : Env s0 gd p authTop) {a : Word} {ws : SymMem} {u : MachineState} (ha : a.toNat < spn s0 + 104 ∨ spn s0 + 160 ≤ a.toNat)
     (h : ∀ kv ∈ ws, ∃ k, 104 ≤ k ∧ k < 160 ∧ kv.1.eval u = BitVec.ofNat 64 (spn s0 + k)) : memEval u ws a = u.getMem a := by
@@ -218,7 +213,6 @@ theorem sp_frame (V : Env s0 gd p authTop) {a : Word} {ws : SymMem} {u : Machine
 
 abbrev nxClob : List Reg := [.x5, .x6, .x7, .x8, .x24, .x28, .x29, .x30, .x31]
 
-/-- Layers 0 to 2: store the pair that the next layer signs. -/
 theorem next_layer (V : Env s0 gd p authTop) {s : MachineState} {l tree lf P k idx : Nat} {cur sib : Node} (hl : l < 3) (hpc : s.pc = pcv 211) (hP : P < 36)
     (H : Nd s0 l tree lf P k idx 0 cur s) (hs : Sib s (mnodeA P) cur sib) :
     ∃ t n c, n ≤ 32 ∧ c ≤ 44 ∧ Steps verifyImage s n c t ∧ t.pc = pcv 16 ∧ t.getReg .x8 = BitVec.ofNat 64 (l + 1) ∧ MsgAt s0 t (order idx cur sib) ∧ PtrAt s0 t (P + 1) ∧
@@ -334,9 +328,7 @@ theorem next_layer (V : Env s0 gd p authTop) {s : MachineState} {l tree lf P k i
   · simpa only [MsgAt, NdA, m4] using q3
   · exact (r2.trans r3 hid (by decide)).trans (SymState.regsPreserved (clob := nxClob) rfl y _) hid hid
 
-/-! ### The whole tail -/
 
-/-- End of `verifyLayerM`, from the leaf node. -/
 def tailM (q : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) (auth0 : Node) (l : Nat) (leaf : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) := do
   let tree := htTree l q.nat
   let lf := q.leafAt l
@@ -352,7 +344,6 @@ def tailM (q : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) (auth0 : Node) (l :
     pure (some ((0, 0), pk))
   else pure (some (t, 0))
 
-/-- What a finished layer leaves. -/
 def Done (q : HTPos) (s0 t : MachineState) (l : Nat) (r : (Node × Node) × PublicKey) : Prop :=
   (l < 3 ∧ t.pc = pcv 16 ∧ t.getReg .x8 = BitVec.ofNat 64 (l + 1) ∧ MsgAt s0 t r.1 ∧ PtrAt s0 t (laySlot q (l + 1))) ∨
     (l = 3 ∧ t.pc = pcv 238 ∧ PackedAt t r.2)
@@ -361,7 +352,6 @@ theorem leafIdx_lt (l lf : Nat) (hl : l < 4) (h : lf < htN l) : leafIdx l lf < 1
   unfold leafIdx
   split_ifs <;> interval_cases l <;> simp only [htN, htDeep] at * <;> omega
 
-/-- Two nodes are left below the root. -/
 theorem top_idx (lf : Nat) (h : lf < htN 3) : leafIdx 3 lf / 2 ^ (pathLen 3 lf - 2 + 1) / 2 = 0 := by
   unfold leafIdx pathLen shallow
   simp only [htN, htDeep, htHeight] at *
@@ -369,8 +359,6 @@ theorem top_idx (lf : Nat) (h : lf < htN 3) : leafIdx 3 lf / 2 ^ (pathLen 3 lf -
 
 abbrev tlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (spn s0 + 104, spn s0 + 160)]
 
-/-- Tail cycles of layer `l`: the climb set-up and first body (117), 92 per turn (at most 7 on the height-9 layers,
-8 on layer 1), then the jump to the next layer (44) or, on the top layer, the last turn and the packed key (127 + 108). -/
 def tailK (l : Nat) : Nat := if l = 3 then 996 else if l = 1 then 897 else 805
 
 section

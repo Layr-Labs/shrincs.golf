@@ -6,13 +6,6 @@
 -- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
-/-! # Accepted F-layer WOTS reread at `0x6694`
-
-Reissues the layer-0 `wireHWots` query once on an accepted F pair, building the
-64-byte packet in `0x1000..0x1040` from `DigMem` (`0x10e0`, `0x10e8`) and
-`PairFAt` (`0x60040`, `0x60060`), writing the discarded hash output to
-`0x1040..0x1060`, and jumping absolutely to `0x1c48`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -26,35 +19,32 @@ open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
 
-/-- 25 RV64I words linked at `0x6694`: assemble the layer-0 `wireHWots` packet
-    at `0x1000..0x1040`, invoke `HASH` (`0x1040..0x1060`), and jump absolutely
-    to `0x1c48`. -/
 def rereadCode : List (BitVec 32) := [
-  0x00001537#32, --  0: lui   a0, 1
-  0x0e853283#32, --  1: ld    t0, 0xe8(a0)
-  0x00c29293#32, --  2: slli  t0, t0, 12
-  0x00428293#32, --  3: addi  t0, t0, 4
-  0x00553023#32, --  4: sd    t0, 0x00(a0)
-  0x0e053283#32, --  5: ld    t0, 0xe0(a0)
-  0x0092d293#32, --  6: srli  t0, t0, 9
-  0x00553423#32, --  7: sd    t0, 0x08(a0)
-  0x00060337#32, --  8: lui   t1, 0x60
-  0x04033283#32, --  9: ld    t0, 0x40(t1)
-  0x00553823#32, -- 10: sd    t0, 0x10(a0)
-  0x04833283#32, -- 11: ld    t0, 0x48(t1)
-  0x00553c23#32, -- 12: sd    t0, 0x18(a0)
-  0x06033283#32, -- 13: ld    t0, 0x60(t1)
-  0x02553023#32, -- 14: sd    t0, 0x20(a0)
-  0x06833283#32, -- 15: ld    t0, 0x68(t1)
-  0x02553423#32, -- 16: sd    t0, 0x28(a0)
-  0x02053823#32, -- 17: sd    x0, 0x30(a0)
-  0x02053c23#32, -- 18: sd    x0, 0x38(a0)
-  0x00000293#32, -- 19: addi  t0, x0, 0
-  0x04000593#32, -- 20: addi  a1, x0, 64
-  0x04050613#32, -- 21: addi  a2, a0, 0x40
-  0x00000073#32, -- 22: ecall
-  0x000022b7#32, -- 23: lui x5, 0x2
-  0xc4828067#32 -- 24: jalr x0, x5, -952
+  0x00001537#32,
+  0x0e853283#32,
+  0x00c29293#32,
+  0x00428293#32,
+  0x00553023#32,
+  0x0e053283#32,
+  0x0092d293#32,
+  0x00553423#32,
+  0x00060337#32,
+  0x04033283#32,
+  0x00553823#32,
+  0x04833283#32,
+  0x00553c23#32,
+  0x06033283#32,
+  0x02553023#32,
+  0x06833283#32,
+  0x02553423#32,
+  0x02053823#32,
+  0x02053c23#32,
+  0x00000293#32,
+  0x04000593#32,
+  0x04050613#32,
+  0x00000073#32,
+  0x000022b7#32,
+  0xc4828067#32
 ]
 
 theorem reread_fits : rereadCode.length ≤ 25 := by decide
@@ -186,7 +176,6 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add, Nat.add_comm]
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
-  -- Block 1: instructions 0..21 build the 64-byte wireHWots packet at 0x1000..0x1040
   have hsub_pre : CodeAt im 0x6694#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
@@ -220,7 +209,6 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
     · rw [hbuf_addrs.2.2.2.2.2.1, hm5, hq2_1]; rfl
     · rw [hbuf_addrs.2.2.2.2.2.2.1, hm6]; rfl
     · rw [hbuf_addrs.2.2.2.2.2.2.2, hm7]; rfl
-  -- Instruction 22: ecall HASH
   have hfetch : fetch im u = some (.base .ECALL) :=
     (CodeAt.fetch_at hc 22 0x00000073#32 rfl u (hupc.trans add_8_eq.2.2.2.1.symm)).trans decode_ecall
   have hvalid : hashArgumentsValid u = true :=
@@ -230,7 +218,6 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
-  -- Block 2: instructions 23..24 jump absolutely to 0x1c48
   have hsub_post : CodeAt im 0x66f0#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h

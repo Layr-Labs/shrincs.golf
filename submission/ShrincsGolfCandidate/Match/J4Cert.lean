@@ -2,8 +2,6 @@
 import ShrincsGolfCandidate.Match.J3Bill
 import ShrincsGolfCandidate.Match.J8GuessR1
 
-/-! A fixed execution records at most one check per call and retains
-the disclosed digests. Both surcharges grow with that history. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec Bgs4.Ext2899.R97
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -27,7 +25,6 @@ noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
       | n+1,l+1 => next (signer st m).1 i n l (signer st m).2
       | _,_ => st
 
-/-- At most `n` recorded calls, each with digests that are still signed. -/
 def Kept (n : ℕ) (st : DetSt) : Prop := st.checks.length ≤ n ∧ ∀ ch ∈ st.checks, ∀ y ∈ ch.1, y ∈ st.sd
 
 theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (q : Query) : Kept (n + 1) (callT ans w raw H st q).2 := by
@@ -80,7 +77,6 @@ theorem Kept.run (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (signer :
             rw [he]; exact h.sign w raw m o
           exact h' (ih _ n i rem srem _ hs)
 
-/-- `S2795.Security.someHalf_mono` and `someRoot_mono` for the weighted code (`CodeW.Choice`). -/
 private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) {o b : Nat} (H : CodeW.halfKnown U S o b) : CodeW.halfKnown U T o b := fun x hx => by
   have hs : {c ∈ S | CodeW.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
   exact CodeW.knownRev_mono hs _ _ (H x hx)

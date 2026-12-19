@@ -7,7 +7,6 @@ import ShrincsGolfCandidate.Match.Machine.Hash
 
 section E1PkFold
 
-/-! Arithmetic of instructions 47 through 81 in the shared public-key routine. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Pk
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795

@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SmRed
 
-/-! Three-word arithmetic used by the shared-merge synthesizer. -/
 namespace ShrincsGolfCandidate.S2769.Machine.SM
 open RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 

@@ -2,11 +2,6 @@
 import ShrincsGolfCandidate.Match.SkelCorrOut
 import ShrincsGolfCandidate.Match.Bind2Dec
 
-/-!
-# Correctness (`SkelCorrect.lean`)
-
-`verify_sign`: whenever the signer returns a signature, the verifier accepts it, for every hash, key and message.
--/
 
 namespace ShrincsGolfCandidate.S2769.Corr
 
@@ -18,7 +13,6 @@ open ShrincsGolfCandidate.S2769.Bind (leafAt_lt)
 
 attribute [local irreducible] decodeHMsg decodeHMsgTarget authTopJoin decodeSig encodeSig wireHMsg wireHN merkleNodeOf
 
-/-- A signature made of signed layers. -/
 def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r : MRVal) (sig : Sig) : Prop :=
   ∃ (f : FtsOut) (q : VT × VT) (o : Nat → LayerOut) (msg : Nat → Node × Node) (ds : Nat → List Nat) (w : Nat → VT × VT), FMade h seed gd f q ∧
     (∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l)) ∧ w 3 = q3 ∧ msg 0 = f.top ∧ msg 1 = (o 0).top ∧ msg 2 = (o 1).top ∧ msg 3 = (o 2).top ∧
@@ -26,7 +20,6 @@ def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r :
 
 attribute [local irreducible] decodeHWotsTarget wireHWots evalWithAnswerFn fullU
 
-/-- An accepted offer gives both a good pair below the root and a word at the parent. -/
 theorem offer_good (h : Hash) (c : Ctx) (t : Tr) (k : Nat) (hk : 0 < k) (p : HTPos)
     {l : Nat} (hl : l < 4) (up q : VT × VT)
     (e : evalWithAnswerFn h (fullU (upCtx c k l (htTree l p.nat) (p.leafAt l))
@@ -63,7 +56,6 @@ theorem ftsOfferM_made (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : VT
   rw [hm.top]
   exact hw
 
-/-- At a fixed tree key the next leaf and all its ancestors are fixed. -/
 theorem same_parent {l : Nat} (hl : l < 3) {p r : HTPos} (e : htTree l p.nat = htTree l r.nat) :
     htTree (l+1) p.nat = htTree (l+1) r.nat ∧ p.leafAt (l+1) = r.leafAt (l+1) := by
   have hp0 : p.lf0.val < 512 := p.lf0.isLt
@@ -81,7 +73,6 @@ def parent (q3 : VT × VT) (ws : Wins) (p : HTPos) (l : Nat) : Option (VT × VT)
 def GoodWin (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (w : Selected) : Prop :=
   PairGood h (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htShape l) (htHeight l) w.pair
 
-/-- Every stored pair has a valid word tied to the parent actually in the cache. -/
 def CacheOK (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (ws : Wins) : Prop :=
   ∀ (p : HTPos) (l : Nat), l < 3 → ∀ w, ws.lookup (l,htTree l p.nat) = some w →
     GoodWin h seed p l w ∧ ∃ up, parent q3 ws p (l+1) = some up ∧ WordAt h p (l+1) up (nodesOf w.pair) 0 w.word
@@ -256,7 +247,6 @@ theorem loop_signed (msg : Message) (r0 : SaltSeed) (sig : Sig) : ∀ fuel trial
 
 end
 
-/-! ### The verifier -/
 
 attribute [local irreducible] verifyLayerM ftsVerifyM padOK in
 theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
@@ -330,7 +320,6 @@ theorem verify_fuel (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeS
 
 end
 
-/-- **Whenever the signer returns a signature, the verifier accepts it**, for every hash, key and message. -/
 theorem verify_sign (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   unfold signIdeal at hs

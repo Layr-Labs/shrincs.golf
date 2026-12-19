@@ -3,13 +3,6 @@ import ShrincsGolfCandidate.S2795.RedProjGame
 import ShrincsGolfCandidate.S2795.RedProjHalf
 import ShrincsGolfCandidate.S2795.RedFail
 
-/-!
-# Lemma 12: the detached game against the digest game (`RedProjMain.lean`)
-
-`PEnv` holds what is drawn before the digest game: secrets, counter tables, the other answers, answers for every digest, coins.
-`digest_bill`: covered digests, a price `cE` for every recorded call, and the surcharge for half-known roots cost at most `keyCost`, up to
-`2^-366`. `reduction_of`: the theorem `reduction` from lemma 10 (`RealLeDet`) and the bill of lemma 11 (`StruckBill`).
--/
 
 namespace ShrincsGolfCandidate.S2795.Security
 
@@ -33,9 +26,7 @@ structure PEnv where
   fib : FibTab
   tp : Tape
 
-/-- The digest game of the key. -/
 noncomputable def PEnv.P (e : PEnv) : Prm Salt GoodDigest := decPrm (dK e.w e.raw)
-/-- The forger in it. -/
 noncomputable def PEnv.A (adv : Adversary Sizes95) (e : PEnv) : Adv Salt Message GoodDigest := player e.w e.raw e.g e.fib e.tp (prog adv e.w) 0 ⟨[], [], []⟩
 
 noncomputable def penv (D : Finset Query) (adv : Adversary Sizes95) : ProbComp PEnv := do
@@ -46,13 +37,11 @@ noncomputable def penv (D : Finset Query) (adv : Adversary Sizes95) : ProbComp P
   let tp ← TS (cb (prog adv w))
   return ⟨w, raw, extend D ∅ g, fib, tp⟩
 
-/-- **Failed leaves of the key.** -/
 theorem failLaw_penv (D : Finset Query) (adv : Adversary Sizes95) : FailLaw (penv D adv) fun e => failsOf e.raw :=
   FailLaw.bind fun w => FailLaw.next failLaw_raw fun raw e he => by
     simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at he
     obtain ⟨g, -, fib, -, tp, -, rfl⟩ := he; rfl
 
-/-- **`IsKey` for the real signer.** -/
 theorem isKey_penv (e : PEnv) : IsKey (alive (failsOf e.raw)) e.P := isKey_decKey (l3CarryOf_lt e.w.vals) fun _ => mem_alive
 
 theorem exists_union {X : Type} [Finite X] (f : X → Finset Query) : ∃ D : Finset Query, ∀ x, f x ⊆ D := by
@@ -60,13 +49,11 @@ theorem exists_union {X : Type} [Finite X] (f : X → Finset Query) : ∃ D : Fi
   let _ : Fintype X := Fintype.ofFinite _
   exact ⟨Finset.univ.biUnion f, fun x => Finset.subset_biUnion_of_mem f (Finset.mem_univ x)⟩
 
-/-- One set of queries for all keys. -/
 theorem exists_domain (Q : ℕ) (adv : Adversary Sizes95) : ∃ D : Finset Query, ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D := by
   have := finite_wotsLeaf; have := finite_bitVec256; have : Finite Message := finite_bitVec256
   obtain ⟨D, h⟩ := exists_union fun x : Plant × MsgTab × CtrTab => footprint (detGame x.1 x.2.1 x.2.2 Q adv)
   exact ⟨D, fun w pm raw => h (w, pm, raw)⟩
 
-/-- **Projection.** If `F` of the detached game is at most `F'` of the digest game whenever the two runs are in step, then so are the means. -/
 theorem proj {Q : ℕ} {adv : Adversary Sizes95} {D : Finset Query} (hD : ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D)
     (F : Plant → CtrTab → DetSt → ℝ≥0∞) (F' : Core Salt Message GoodDigest × ℕ → ℝ≥0∞) (hF' : ∀ c b n, F' ({ c with otherBad := b }, n) = F' (c, n))
     (hF : ∀ w pm raw T st c n, J w pm raw T st c → st.checks.length ≤ n → F w raw st ≤ F' (c, n)) :
@@ -90,14 +77,12 @@ theorem proj {Q : ℕ} {adv : Adversary Sizes95} {D : Finset Query} (hD : ∀ w 
     (prog adv w) 0 Q LIFETIME ⟨[], [], []⟩ emptyCore J.empty
   exact hF _ _ _ _ _ _ _ j (hn.trans_eq (Nat.zero_add _))
 
-/-! ### The bill -/
 
 theorem ind_mono {p q : Prop} (h : p → q) : ind p ≤ ind q := by
   by_cases hp : p
   · rw [ind_of hp, ind_of (h hp)]
   · rw [ind_of_not hp]; exact bot_le
 
-/-- **The digest bill of the detached game.** -/
 theorem digest_bill {Q : ℕ} (hQ : Q ≤ 2 ^ 127) {adv : Adversary Sizes95} {D : Finset Query} (hD : ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D) :
     Pr[fun x => HWin x.1 x.2.1 x.2.2 | detExp Q adv] + cE * expectedValue (detExp Q adv) (fun x => (x.2.2.checks.length : ℝ≥0∞)) +
         Q * (cE * expectedValue (detExp Q adv) fun x => surcharge x.2.2.sd) ≤
@@ -118,11 +103,9 @@ theorem digest_bill {Q : ℕ} (hQ : Q ≤ 2 ^ 127) {adv : Adversary Sizes95} {D 
   rw [add_assoc _ ((Q : ℝ≥0∞) * halfCost e.P)]
   exact add_le_add le_rfl (surcharge_total (isKey_penv e) (e.A adv) hQ)
 
-/-- **Lemma 11, as it is used here**: each recorded call costs `cE`, and a surcharge once half a root or a whole root is known. -/
 def StruckBill : Prop := ∀ (adv : Adversary Sizes95) (Q : ℕ), Q ≤ 2 ^ 127 → Pr[fun x => Struck x.1 x.2.1 x.2.2 | detExp Q adv] ≤
   cE * expectedValue (detExp Q adv) (fun x => (x.2.2.checks.length : ℝ≥0∞)) + Q * (cE * expectedValue (detExp Q adv) fun x => surcharge x.2.2.sd)
 
-/-- **`reduction` from lemmas 10 and 11.** The signer cap may cost `2^-146`. -/
 theorem reduction_of (h10 : RealLeDet (ofQ (1 / 2 ^ 146))) (h11 : StruckBill) (adv : Adversary Sizes95) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
     ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest) (A : Env → Adv Salt Message GoodDigest),
       FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧

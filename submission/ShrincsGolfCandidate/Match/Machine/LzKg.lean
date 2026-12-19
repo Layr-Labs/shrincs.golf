@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): `lz1Run` stops at an end offset `E` (`loop1_run`/`unpack1_run` generalized); the stream (352 bytes) writes the book to [0xfff690, 0xfff9f0) and is followed by the 18 descriptor bytes (370 stored); the setup sets a1/a2 to the book and sp to the descriptors.
 -- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): the unpacking stage is at 0x2a14 and falls through to 0x2a70.
 -- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): the unpacking stage is at 0x2a2c and falls through to 0x2a88.
@@ -20,7 +22,7 @@ import ShrincsGolfCandidate.Match.Machine.Lz
 number) and `kgLzOut` the unpacked region `[0xfffc80, 2^24)` (896 bytes), which is the data segment
 the startup code was written for.  The packed segment is loaded at `0xfffe80`, offset `512` of the
 region.  `kgLz_run` is the kernel evaluation of the unpacking model on it; `run` lifts it to
-any image that holds the stage at `0x2a14` (Yukon X8: 23 words, falling through to `0x2a70`).
+any image that holds the stage at `0x2974` (Yukon X8: 23 words, falling through to `0x29d0`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -40,8 +42,6 @@ One-byte-distance keygen decoder: YBHM056, submission 4c9c375c.  The key generat
 only one-byte distances, so its loop drops the two-byte branch: 19 words, the same literal and copy
 code as `lzLoopCode`.  The proof follows Sections 6-9 with the shorter head. -/
 
-/-- One token with one-byte distances only: `c < 32` starts a literal run of `c + 1` bytes, every
-other control byte a back reference of length `c - 30` at the distance in the next byte. -/
 def lz1Head (n M r w : Nat) : Option (Nat × Nat × Nat) :=
   if r < n then
     if byteOf M r < 32 then some (byteOf M r + 1, r + 1, r + 1 + (byteOf M r + 1))
@@ -62,7 +62,6 @@ def lz1Run (n E : Nat) : Nat → Nat → Nat → Nat → Option Nat
       | some M' =>
         if w + L = E then some M' else if w + L < E then lz1Run n E f M' r' (w + L) else none
 
-/-- The one-byte-distance token loop (19 words, position independent). -/
 def lz1LoopCode : List (BitVec 32) := [
   0x00054283#32, 0x00150513#32, 0xfe028313#32, 0x00035a63#32,
   0x00128313#32, 0x00050393#32, 0x00650533#32, 0x0140006f#32,
@@ -169,7 +168,6 @@ theorem head1_run {im : Image} {base : Word} (hc : CodeAt im base lz1LoopCode)
   swap
   · cases hhead
   rename_i hr
-  -- lbu t0, 0(a0)
   have st1 := lbu_step hc 0 (w := 0x00054283#32) (rd := .x5) (rs := .x10) rfl rfl
     (hp.trans (BitVec.add_zero _).symm) hBn hb hr h10
   obtain ⟨h1pc, h1_5, h1r, h1mem⟩ := step_frame s (rd := .x5) (W (byteOf M r)) (by decide)
@@ -186,7 +184,7 @@ theorem head1_run {im : Image} {base : Word} (hc : CodeAt im base lz1LoopCode)
   have hu1mem' : ∀ a, u1.getMem a = s.getMem a := fun a => (hu1mem a).trans (h1mem a)
   have hu1b : BytesAt u1 B n M := hb.congr hu1mem'
   split at hhead
-  · -- literal run
+  ·
     rename_i hlt
     cases hhead
     rw [if_neg (by omega), pc_add] at hu1pc
@@ -197,7 +195,7 @@ theorem head1_run {im : Image} {base : Word} (hc : CodeAt im base lz1LoopCode)
       ?_, hu2_11.trans hu1_11', hu2_12.trans hu1_12', hu2_2.trans hu1_2',
       fun a => (hu2mem a).trans (hu1mem' a)⟩
     rw [hu2_10]; congr 1; omega
-  · -- match with a one-byte distance
+  ·
     rename_i hge
     rw [if_pos (by omega), pc_add] at hu1pc
     have hu1_6' : u1.getReg .x6 = W (byteOf M r - 32) := by
@@ -381,21 +379,21 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
   · simp only [SymState.toState_getReg, setupBlock.res, RegFile.get, E.eval, BinOp.eval, h2] ; decide
   · exact SymState.memEq_of_nil rfl s _
 
-/-- The unpacking stage, for any image that holds it at `0x2a14` (Yukon K6): from the packed data at
+/-- The unpacking stage, for any image that holds it at `0x2974` (Yukon K6): from the packed data at
 `0xfffe80` (the initial `sp`), the book is written to `[0xfff690, 0xfff9f0)`; `target` is any list for the
-region `[0xfff690, 2^24)` matching the kernel-evaluated `Lz.kgLzOut`.  It ends at the keygen glue `0x2a70`
+region `[0xfff690, 2^24)` matching the kernel-evaluated `Lz.kgLzOut`.  It ends at the keygen glue `0x29d0`
 (fall-through) with `sp` = `0xffffe0` (the descriptors) and `a1` = `0xfff9f0` (the decoder's cursor). -/
-theorem run {im : Image} (hc : CodeAt im 0x2a14#64 stage) {target : List Byte}
+theorem run {im : Image} (hc : CodeAt im 0x2974#64 stage) {target : List Byte}
     (hlen : target.length = 2416) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2a14#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2974#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfff690 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff2 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a70#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x29d0#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
       t.getReg .x11 = W 0xfff9f0 ∧
       DataAt target 0xfff690 t ∧ MemEqOutside [(0xfff690, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2a14#64 setupCode := CodeAt.sub hc 0 4 (by decide)
-  have hcLoop : CodeAt im 0x2a24#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
+  have hcSetup : CodeAt im 0x2974#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2984#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv11, hv_data, hv_out⟩ :=
     Lz.unpack1_run hcLoop (B := 0xfff690) (n := 2416) (E := 864) (k := 2032) (c := 370) (pad := 0)

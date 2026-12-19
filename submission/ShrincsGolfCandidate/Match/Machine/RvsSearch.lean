@@ -5,14 +5,6 @@
 -- Close the unused search, retry and grid reservations. Share the exhaustion jump and link the refill exit directly to the route entry.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
-/-!
-# F-tree search loop (`RvsSearch.lean`)
-
-Glue at `0x66f8` connecting `Sr.UO.Guard.Grid.Route.root_run`,
-`Route.Waiting.offers` (with `x3 = 0x6704`), `Reader`, `Route.Waiting.restart`,
-and `Route.restart_env` to simulate `tryP` / `fullUP` through exhaustion (`0x673c`)
-or a candidate pair of 1-based indices (`0x6818`).
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -30,9 +22,6 @@ set_option Elab.async false
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
-/-- The return link is 0x6704. The loss exit lands on the same instruction
-as exhaustion. The refill exit goes directly to 0x64b8. The hit path follows
-the call immediately, with thirteen recovery instructions and a jump. -/
 def searchCode : List (BitVec 32) :=
   [0x0440006f#32, 0x0040006f#32, 0xfdcfb1ef#32] ++
   [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
@@ -187,7 +176,6 @@ private theorem hit_exit {im : Image} (hc : CodeAt im 0x66f8 searchCode) (rd : R
     · change v.getReg .x6 + 1#64 = _
       rw [es, prU, if_neg odd, w, BitVec.ofNat_add]
 
-/-! ### Framing helpers -/
 
 private theorem frame_writes {s t : MachineState} (h : Route.Frame s t) :
     MemEqOutside searchWrites s t := by
@@ -298,7 +286,6 @@ private theorem rem_step {u m n₀ : Nat} {l r : Tr} {h b : HalfP} {fee : Nat}
   simp only [Route.remaining, Route.amount, show u + 3 - 1 = u + 2 by omega] at hfee ⊢
   omega
 
-/-! ### `tryP` simulation -/
 
 private def tryBudget (u : Nat) (l r : Tr) (f n j : Nat) (h : HalfP) : Nat :=
   Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r +

@@ -1,15 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 
-/-!
-# Tree search, part 6: the four detours of `ms_search` (`SrGo.lean`)
-
-Words 67, 82, 116 and 312 jump to `ms_go`, 16 words before `ms_search`; it reads the flag of the table (row 0, offset 24). `ms_far` is 4 words before `ms_go`.
-Positions here count from `ms_far`: `ad (b - 80#64) k` is its word `k`, and `far_ad` gives the words of `ms_search`.
-
-* `goF`, `goP`, `goS`, `goR`: from 67, 82, 116, 312 to the branch, for any flag. Flag not 0: the program is at word 0, 2, 1, 3 of `ms_far`, with unchanged memory. For the joint search.
-* `nF`, `nP`, `nS`, `nR`: the whole detour with flag 0, up to 71, 83, 117, 320.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
@@ -45,10 +36,8 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atG (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_go.length) : CodeAt image (ad (b - 80#64) (4 + i)) (bG i n) := by
   rw [← adAdd, show ad (b - 80#64) 4 = b - 64#64 by rw [ad, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]; exact CodeAt.sub hc.go i n h
 
-/-- The same step, with the positions of `ms_search`. -/
 theorem toS {n p : Nat} {cl : List Reg} {s t : MachineState} (h : Stp image (b - 80#64) n (20 + p) cl s t) : Stp image b n p cl s t := ⟨h.run, h.pc.trans (far_ad b p), h.regs⟩
 
-/-- The signer redirects word 101. All four flag detours use unchanged words. -/
 def GoAt (image : Image) (b : Word) : Prop := SrAt image b ∨ SrAtSign image b
 
 theorem GoAt.main (hc : GoAt image b) : MainAt image b :=
@@ -155,7 +144,6 @@ private theorem b14 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b -
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kGb14.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
-/-- **Word 67**: a pair of the first phase waits at the root. -/
 theorem goF (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 67) (h0 : Ok (s.getReg .x9 + 24#64)) :
     ∃ t, Stp image (b - 80#64) 3 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 6 else 0) [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, h1, m1⟩ := j67 hc s (hpc.trans (far_ad b 67).symm)
@@ -164,7 +152,6 @@ theorem goF (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 67) (h0 : 
   rw [e9, m1] at h2
   exact ⟨s2, h1.trans h2 [.x5], fun a => (m2 a).trans (m1 a)⟩
 
-/-- **Word 312**: the second phase is at the root. -/
 theorem goR (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (h0 : Ok (s.getReg .x9 + 24#64)) :
     ∃ t, Stp image (b - 80#64) 3 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 18 else 3) [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, h1, m1⟩ := j312 hc s (hpc.trans (far_ad b 312).symm)
@@ -173,7 +160,6 @@ theorem goR (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (h0 :
   rw [e9, m1] at h2
   exact ⟨s2, h1.trans h2 [.x5], fun a => (m2 a).trans (m1 a)⟩
 
-/-- **Word 82**: no twin was found. -/
 theorem goP (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 82) (h0 : Ok (s.getReg .x2 + 104#64)) (h1 : Ok (s.getMem (s.getReg .x2 + 104#64) + 24#64)) :
     ∃ t, Stp image (b - 80#64) 4 (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 15 else 2) [.x5, .x9] s t ∧ t.getReg .x9 = s.getMem (s.getReg .x2 + 104#64) ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, q1, m1⟩ := j82 hc s (hpc.trans (far_ad b 82).symm)
@@ -182,7 +168,6 @@ theorem goP (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 82) (h0 : 
   rw [e2, m1, m1] at q2
   exact ⟨s2, q1.trans q2 [.x5, .x9], by rw [r9, e2, m1], fun a => (m2 a).trans (m1 a)⟩
 
-/-- **Word 116**: the first phase is over, or a twin was found. -/
 theorem goS (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 116) (h0 : Ok (s.getReg .x2 + 104#64)) (h1 : Ok (s.getMem (s.getReg .x2 + 104#64) + 24#64)) :
     ∃ t, Stp image (b - 80#64) 4 (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 11 else 1) [.x5, .x9] s t ∧ t.getReg .x9 = s.getMem (s.getReg .x2 + 104#64) ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, q1, m1⟩ := j116 hc s (hpc.trans (far_ad b 116).symm)
@@ -191,7 +176,6 @@ theorem goS (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 116) (h0 :
   rw [e2, m1, m1] at q2
   exact ⟨s2, q1.trans q2 [.x5, .x9], by rw [r9, e2, m1], fun a => (m2 a).trans (m1 a)⟩
 
-/-! ### Flag 0 -/
 
 theorem nF (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 67) (h0 : Ok (s.getReg .x9 + 24#64)) (fl : s.getMem (s.getReg .x9 + 24#64) = 0#64) (h1 : Ok (s.getReg .x19 + 88#64)) (h2 : Ok (s.getReg .x19 + 120#64)) :
     ∃ t, Stp image b 8 71 [.x5, .x8, .x27] s t ∧ t.getReg .x8 = 2#64 ∧ t.getReg .x27 = 2#64 ∧

@@ -1,20 +1,17 @@
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the start-up takes 94,710 steps and 99,840 cycles; VF_OWN is 242,352.
--- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the start-up takes 93,344 steps; VF_OWN is 235,856 (was 256,642).
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the start-up is 114,130 steps: VF_OWN 256,640 -> 256,642, bound 130 * 2,259 + 256,642 <= 550,800.
--- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the start-up is 114,128 steps: VF_OWN 256,637 -> 256,640, bound 130 * 2,259 + 256,640 <= 550,800.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the start-up is 114,125 steps: VF_OWN 256,635 -> 256,637, bound 130 * 2,259 + 256,637 <= 550,800.
--- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): the start-up is 114,123 steps: VF_OWN 256,633 -> 256,635, bound 130 * 2,259 + 256,635 <= 550,800.
--- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): the start-up is 114,121 steps: VF_OWN 256,667 -> 256,633, bound 130 * 2,259 + 256,633 <= 550,800.
--- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): the start-up (114,153 steps) stays under the kept bound 114,155 (`decide`, as in PR 1014); VF_OWN unchanged; the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): VF_OWN 253,226 -> 255,079, bound 130 * 2,259 + 255,079 <= 550,800; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974): VF_OWN 255,376 -> 253,226 (start-up 110,714 unchanged).
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): VF_OWN 255,382 -> 255,376, bound 130 * 2,259 + 255,376 <= 550,800; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): VF_OWN 255,391 -> 255,382, bound 130 * 2,259 + 255,382 <= 550,800; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier start-up is 60 steps shorter: VF_OWN 255,451 -> 255,391, bound 130 * 2,259 + 255,391 <= 550,800; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
--- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
--- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify T2): start-up 110,860 cycles: VF_OWN 249,480 -> 255,937 (bound 549,607 <= 550,800).
+-- Modified 2026-12-19 (Yukon, verify L): `ht_verify` 102,423: VF_OWN 247,006 -> 249,480, bound 130 * 2,259 + VF_OWN = 543,150 <= 550,800.
+-- Modified 2026-12-19 (Yukon, verify V2): start-up 104,403, `bgs_verify` 22,880, `ht_verify` 99,949: VF_OWN 246,912 -> 247,006, bound 130 * 2,259 + VF_OWN = 540,676 <= 550,800.
+-- Modified 2026-12-19 (Yukon, verify V1): the start-up takes 104,400 steps (bounded row loop, plain copy: -9,759): VF_OWN 256,671 -> 246,912, bound 130 * 2,259 + VF_OWN = 540,582 <= 550,800.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); it replaces bruce-104's PR 1025 version (compact verifier entry and scaled dictionary arithmetic, 10,508 bytes) together with its header line; verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the start-up takes 114,159 steps (two prepare jumps, +2): VF_OWN 256,669 -> 256,671, bound 130 * 2,259 + VF_OWN = 550,341 <= 550,800.
+-- Modified 2026-12-18 (Yukon, verify tramp): the start-up takes 114,157 steps (decoder setup and handoff jumps, +2): VF_OWN 256,667 -> 256,669, bound 130 * 2,259 + VF_OWN = 550,339 <= 550,800.
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): VF_OWN 253,226 -> 255,079, bound 130 * 2,259 + 255,079 <= 550,800; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974): VF_OWN 255,376 -> 253,226 (start-up 110,714 unchanged).
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): VF_OWN 255,382 -> 255,376, bound 130 * 2,259 + 255,376 <= 550,800; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): VF_OWN 255,391 -> 255,382, bound 130 * 2,259 + 255,382 <= 550,800; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): the verifier start-up is 60 steps shorter: VF_OWN 255,451 -> 255,391, bound 130 * 2,259 + 255,391 <= 550,800; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter (PR 996 rank generator +1,668, end-pointer quad loop -2,640): VF_OWN 256,423 -> 255,451, bound 130 * 2,259 + VF_OWN = 549,121 <= 550,800.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Combined bound including the verifier tape decoder and new routes is 256,423.
@@ -58,9 +55,9 @@ set_option maxRecDepth 8000
 def BgsVerifySpec : Prop :=
   ∀ (s : MachineState) (_hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (_hro : RodataAt s) (_hsig : SigInMem s p)
     (_hgd : DigMem s gd) (_hsl : SlotsInMem s gd.pos p) (_hp : Encodable p) (_hsp : StackOK s 144) (_hhi : (s.getReg .x2).toNat ≤ RO_FOLD_ODD),
-    SimRun verifyImage s (ftsVerifyM gd p) 22796 (fun t r c =>
+    SimRun verifyImage s (ftsVerifyM gd p) 22880 (fun t r c =>
       Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] ∧ NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2 ∧
-      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 22796)
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 22880)
 
 variable {pk : PublicKey}
 
@@ -84,8 +81,8 @@ theorem writes {st : SymState} {ws : List (Nat × Nat)} (s : MachineState) (pc :
 /-- `bgs_verify`. -/
 theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 32) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top) :
-    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 122739 122739 Done := by
-  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 122738) (K := 122738) ?_
+    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 125304 125304 Done := by
+  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 125303) (K := 125303) ?_
   set u := v61.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   have su : SigInMem u p := sig_keep hsig fun _ _ => rfl
@@ -93,7 +90,7 @@ theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hp
   have lu : SlotsInMem u gd.pos p := slots_keep hsl fun _ _ => rfl
   have au : TopSlot u pk top := top_keep hat fun _ _ => rfl
   have h := BG u rfl gd p fu.ro su du lu hp (fu.ok (by decide)) fu.hi
-  refine Sim.bind (n := 22796) (K := 22796) (n' := 99942) (K' := 99942)
+  refine Sim.bind (n := 22880) (K := 22880) (n' := 102423) (K' := 102423)
     (P := fun t r => t.pc = PV 33 ∧ t.getReg .x2 = u.getReg .x2 ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (STACK_TOP - 144, STACK_TOP)] u t ∧
       NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2)
     (SimRun.conseq h le_rfl ?_) ?_
@@ -126,8 +123,8 @@ theorem Raw.keep {s t : MachineState} {p : ParsedSig} (h : Raw s p) {ws : List (
 theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 30) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s) (hr : Raw s p)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX)
     (hat : TopSlot s pk top) :
-    Sim s (if !padOK gd.pos p then pure false else ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 124999 124999 Done := by
-  refine Sim.steps (blk v59 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 124998) (K := 124998) ?_
+    Sim s (if !padOK gd.pos p then pure false else ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 127564 127564 Done := by
+  refine Sim.steps (blk v59 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 127563) (K := 127563) ?_
   set u := v59.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   have su : SigInMem u p := sig_keep hsig fun _ _ => rfl
@@ -138,9 +135,9 @@ theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s :
     (keep_sig (s := s) (t := u) (ranges := []) (fun _ _ => rfl) (by decide) (by decide)).trans r1
   obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, ok, sl⟩ :=
     PS u sig p gd.pos rfl rawu r2 (du.leaf 1 (by decide)) (du.leaf 3 (by decide)) su.hi
-  refine Sim.steps hst 2258 hk hc (n := 122740) (K := 122740) ?_
+  refine Sim.steps hst 2258 hk hc (n := 125305) (K := 125305) ?_
   have p1 : (v60.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 59 else PV 32 := rfl
-  refine Sim.steps (blk v60 (by decide) t (rpc 31 h1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 122739) (K := 122739) ?_
+  refine Sim.steps (blk v60 (by decide) t (rpc 31 h1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 125304) (K := 125304) ?_
   have hpad : padOK gd.pos p = true := by
     rw [padOK, (stream_route gd.pos).2]
     exact decide_eq_true p.stream.isLt
@@ -154,10 +151,10 @@ theorem join_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
     (s : MachineState) (hpc : s.pc = VF_PC_top) (gd : GoodDigest) (p : ParsedSig) (carry : Nat)
     (hc : carry < HMSG_T) (hf : Fr pk s) (hr : Raw s p) (hp : Encodable p)
     (hsig : SigInMem s p) (hgd : DigMem s gd) (h8 : s.getReg .x8 = BitVec.ofNat 64 carry) :
-    Sim s (afterDigest pk p gd carry) 125060 125060 Done := by
+    Sim s (afterDigest pk p gd carry) 127625 127625 Done := by
   obtain ⟨t, k, c, hk, hcy, hst, regs, hm, post⟩ :=
     top_spec s pk _ _ hp.2.2.1 hc hpc hf.ro hf.pk hsig.top h8
-  refine Sim.steps hst 61 (by omega) hcy (n := 124999) (K := 124999) ?_
+  refine Sim.steps hst 61 (by omega) hcy (n := 127564) (K := 127564) ?_
   unfold afterDigest
   cases hd : authTopJoin p.authTopRem carry with
   | none =>
@@ -180,9 +177,9 @@ def afterHash (pk : PublicKey) (p : ParsedSig) (a : BitVec 256) : OracleComp Has
 theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
     (s : MachineState) (hpc : s.pc = PV 25) (p : ParsedSig) (a : BitVec 256)
     (hf : Fr pk s) (hh : HoutAt s a) (hr : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) :
-    Sim s (afterHash pk p a) 125491 125491 Done := by
+    Sim s (afterHash pk p a) 128056 128056 Done := by
   obtain ⟨t, k, c, hk, hcy, hst, regs, hm, post⟩ := digest_spec s a hpc hf.ro hh
-  refine Sim.steps hst 431 (by omega) hcy (n := 125060) (K := 125060) ?_
+  refine Sim.steps hst 431 (by omega) hcy (n := 127625) (K := 127625) ?_
   unfold afterHash
   cases hd : decodeHMsg a with
   | none =>
@@ -198,8 +195,8 @@ theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
 /-- The message hash. -/
 theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 2) (p : ParsedSig) (msg : Message) (hf : Fr pk s) (hmsg : MsgInMem s msg)
     (hraw : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) :
-    Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 125514 125513 Done := by
-  refine Sim.steps (blk v2 (by decide) s hpc trivial) 22 (by decide) (by decide) (n := 125492) (K := 125491) ?_
+    Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 128079 128078 Done := by
+  refine Sim.steps (blk v2 (by decide) s hpc trivial) 22 (by decide) (by decide) (n := 128057) (K := 128056) ?_
   have hw : MemEqOutside [(0x1000, 0x1040)] s (v2.res.toState s) := writes s _ (by decide)
   set u := v2.res.toState s with hu
   have hq : hashInput u = wireHMsg (widen p.r) msg := by
@@ -208,7 +205,7 @@ theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : 
     exacts [rfl, hsig.r0.trans (widen_lo _).symm, hsig.r1.trans (widen_hi _).symm, hmsg 0 (by decide), hmsg 1 (by decide), hmsg 2 (by decide), hmsg 3 (by decide), rfl]
   have hh := SimRun.of_hash (ecall_at 24 rfl u rfl) rfl
     (hashArgumentsValid_of u 0x1000#64 0x1040#64 1 rfl rfl rfl le_rfl (by decide) (by decide) (by decide) (by decide)) hq
-  refine Sim.bind (n := 1) (K := 0) (n' := 125491) (K' := 125491) (P := fun t a => t = writeHash u a) (SimRun.conseq hh le_rfl ?_) ?_
+  refine Sim.bind (n := 1) (K := 0) (n' := 128056) (K' := 128056) (P := fun t a => t = writeHash u a) (SimRun.conseq hh le_rfl ?_) ?_
   · rintro t a c ⟨h1, rfl⟩ _
     exact ⟨h1, le_rfl⟩
   · rintro t a rfl
@@ -241,12 +238,12 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 242352 242351 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255937 255936 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 99840 (by decide) le_rfl (n := 142512) (K := 142511) ?_
+  refine Sim.steps st 110860 (by decide) le_rfl (n := 145077) (K := 145076) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
-  refine Sim.steps hst 16997 hk hc (n := 125515) (K := 125514) ?_
+  refine Sim.steps hst 16997 hk hc (n := 128080) (K := 128079) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -256,7 +253,7 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
     rw [hd] at g4
     obtain ⟨g1, ok, ds, hs, raw⟩ := g4
     have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 59 else PV 2 := rfl
-    refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 125514) (K := 125513) ?_
+    refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 128079) (K := 128078) ?_
     rw [ok, if_neg (by decide)] at p1
     simp only
     rw [parsed_eq]
@@ -289,7 +286,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 242352
+abbrev VF_OWN : Nat := 255937
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-/-! Arithmetic of the shared-merge reducer, independent of the image and stack. -/
 namespace ShrincsGolfCandidate.S2769.Machine.SM
 open RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers

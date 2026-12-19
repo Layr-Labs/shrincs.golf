@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
 
-/-! Cache the rounded owner and visitor weights once per book and power.
-The generator proposes numerals only. Each book is checked field by field
-against Local.rate, including the zero-owner column. -/
 namespace Pair54.Row.Live.High.Cache
 open ShrincsGolfCandidate.CodeW Flow
 set_option Elab.async false
@@ -11,7 +8,6 @@ set_option maxHeartbeats 30000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 
-/-- Sum powers of the linear forms on a single face. -/
 def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
   let mut out := Array.replicate (n+1) (0 : Int)
   for (c,x) in xs do
@@ -21,8 +17,6 @@ def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
       if i < n then z := z*x
   return out
 
-/-- Inclusion-exclusion over missing leaves, grouped by the two kinds
-of leaves within each sibling subtree. -/
 def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
   let mut terms := [((1:Int), X+(t-1)*Y+(n-t))]
   for d in [:n.log2] do
@@ -36,8 +30,6 @@ def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
             some (c * (-1)^(i+j+1) * choose b i * choose (h-b) j, x-i*Y-j)
   return terms
 
-/-- A face specifies the depths with strict cutoffs. The last axis
-has length one in the three-coordinate middle law. -/
 def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run do
   let f := CDF.read T
   let A := T.length - 1
@@ -65,8 +57,6 @@ def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run
             out := out.modify S ((dx,u) :: ·)
   return out
 
-/- For a group of size m, row i contains m+1-i entries. Store the
-rounded numerator in 177 bits so that 2^176 itself fits. -/
 def slot (m i j : Nat) := (2*m+3-i)*i/2+j
 
 def propose (book k : Nat) : Rows := Id.run do
@@ -159,8 +149,6 @@ noncomputable def grid (U k : ℕ) (s : Bool) :=
 
 noncomputable def times (w x : Nat) := cond (Nat.beq w 0) 0 (Nat.mul w x)
 
-/- Specialize the two background draws to the support of their traffic
-rows. Keep the ceiling after every draw as in Up.draws. -/
 noncomputable def outside (w d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
     Nat.div (Nat.add (Nat.add
@@ -182,7 +170,6 @@ noncomputable def roll (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
       (times (w 2) (force (Nat.add e 1) (f a b)))) (Nat.mul (w 3) (f a b e)))
       (Nat.sub d 1)) d) n
 
-/- The row at (m,a) is shared by all background populations. -/
 noncomputable def mixRow (r : Fin 15) (m x : ℕ) (v : Table) :=
   Nat.shiftRight (Nat.add (2^176-1) (plus (Nat.add m 1) fun i =>
     cond (Nat.ble r.val 1)
@@ -363,8 +350,6 @@ abbrev Pass (q k : ℕ) :=
   (fee 32 q k ≤ (if k = 1 then (source7 1 q).mean * 2^48 else (source7 1 q).sec * 2^16)) ∧
   (fee 64 q k ≤ (if k = 1 then (source7 2 q).mean * 2^48 else (source7 2 q).sec * 2^16))
 
-/- The three estimates for each power share the same twelve middle
-rounds. The two wide routes also share both head evaluations. -/
 theorem check18_1 : Pass 18 1 := by decide +kernel
 theorem check18_2 : Pass 18 2 := by decide +kernel
 theorem check17_1 : Pass 17 1 := by decide +kernel

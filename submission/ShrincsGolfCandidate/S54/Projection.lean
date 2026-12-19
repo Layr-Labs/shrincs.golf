@@ -6,7 +6,6 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
 import ShrincsGolfCandidate.Match.RedPkJProj
 import ShrincsGolfCandidate.Match.RedPkJFail
 
-/-! The fixed-table relation and the global early-tail bound for the half surcharge. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -40,11 +39,8 @@ open S2769.Red.Disclosure (tape)
 open R97 (ev_cat)
 abbrev DigestTable := Tabs Salt Message GoodDigest Seed
 
-/-- Only canonical public points can appear in the covered digest event. -/
 abbrev CanonicalWin := HWin
 
-/-- Only the digest and signing transitions depend on the signer link.
-A fresh table answer does not change the message or signature history. -/
 structure Link (ans : Opening) (w : Plant) (raw : CtrTab) (fib : Fibers) (P : Params GoodDigest)
     (z : DigestTable) (g H : Hash) (signer : Signer) (R : DetSt → CCore → Prop) : Prop where
   done : ∀ st m, ∃ o, signer st m = signDone w raw st m o
@@ -191,7 +187,6 @@ theorem checks_priced_R1
           exact ⟨ih1, ih2, ih3⟩
 
 end
-/-- **Signed digests against `tape`**, for any event that only grows with the signed digests. -/
 theorem signed_le_tape {P : Params GoodDigest} (B : List GoodDigest → Prop) (hB : ∀ a b, (∀ y ∈ a, y ∈ b) → B a → B b)
     (A : Adv Salt Message GoodDigest) (Q : Nat) :
     Pr[fun c => B c.sd | detGame P A Q S2795.LIFETIME] ≤ Pr[B | tape (coverageParams P)] + Pr[fun c => EARLY_CAPM < c.early.length | detGame P A Q S2795.LIFETIME] := by
@@ -223,7 +218,6 @@ theorem signed_le_tape {P : Params GoodDigest} (B : List GoodDigest → Prop) (h
         rw [hel]; exact lt_of_lt_of_le hk (Nat.le_of_not_lt hK)
   · rw [ind_of_not h1]; exact bot_le
 
-/-- Too many early digests. -/
 theorem early_tail {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     Pr[fun c => EARLY_CAPM < c.early.length | detGame P A Q S2795.LIFETIME] ≤ ofQ (1 / 2 ^ 367) := by
   refine (DetFMSalt.stride_tail P hP.line hP.r0 hP.attempts hP.acc_le A Q S2795.LIFETIME hQ).trans ?_
@@ -235,7 +229,6 @@ theorem early_tail {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S P) (
 noncomputable def rowHalfCost (P : J4.Params) : ℝ≥0∞ :=
   cE * (Pr[halfEvent | tape P] / 2 + Pr[rootEvent | tape P])
 
-/-- **Expected surcharge at the end of the digest game.** -/
 theorem surcharge_game {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     expectedValue (detGame P A Q S2795.LIFETIME) (fun c => surcharge c.sd) ≤ Pr[halfEvent | tape (coverageParams P)] / 2 + Pr[rootEvent | tape (coverageParams P)] + ofQ (1 / 2 ^ 366) := by
   simp only [surcharge_eq]
@@ -249,7 +242,6 @@ theorem surcharge_game {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S 
       generalize ofQ (1 / 2 ^ 367) = x; simp only [div_eq_mul_inv, one_mul]; ring
     _ ≤ _ := by rw [h3]; exact add_le_add le_rfl (add_le_add (mul_le_of_le_one_left' h4) le_rfl)
 
-/-- **Surcharge of `Q` calls**: `Q * rowHalfCost`, and `2^-366` for too many early digests. -/
 theorem surcharge_total {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
     Q * (cE * expectedValue (detGame P A Q ShrincsGolf.LIFETIME) (fun c => surcharge c.sd)) ≤ Q * rowHalfCost (coverageParams P) + ofQ (1 / 2 ^ 366) := by
   have n5 : 0 ≤ Match2769.c := by decide +kernel
@@ -266,7 +258,6 @@ theorem surcharge_total {S : Finset HTPos} {P : Params GoodDigest} (hP : IsKey S
 
 end ShrincsGolfCandidate.S54
 
-/-! Coin tape and independent answer tables for the detached stride experiment. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -301,13 +292,11 @@ open S2795.Red (simulateQ_fixed_congr)
 open S2795.Security.Proj (TS TS_absorb coinOf_update coinLaw fixed_hash HashAbsorbs absorbs_unique absorbs_tableDraw swap2)
 open Classical
 
-/-- Use the same detached execution as the real-game reduction. -/
 noncomputable abbrev strideGame := S2769.Red.detGame
 noncomputable abbrev detExp := S2769.Red.detExp
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab)
 
-/-- `detSign` on the hash `H`. -/
 noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
   signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (lineG (seedOf (pm m)) i)) m))) M_FTS 0).map fun y => (pack (lineG (seedOf (pm m)) y.1), y.2))
 
@@ -333,8 +322,6 @@ theorem detRun_tape (H : Hash) (K : ℕ) {α : Type} (p : OracleComp FSpec α) :
   exact PkJ.detRun_tape w pm raw H K p
 end
 
-/-- Draw ordinary answers independently of the entire message frame.
-Within the frame, SH uses its digest fibers only at canonical points. -/
 noncomputable def mix (g h : Hash) : Hash := fun q =>
   if (SaltCore.hMsgFrameM q).isSome then h q else g q
 
@@ -367,7 +354,6 @@ theorem absorbs_combined (dec : BitVec 256 → Option GoodDigest) (D : Finset Qu
     have a := absorbs_tableDraw D q hq γ fun g => SH dec D >>= fun h => k (mix g h)
     simpa only [bind_assoc,pure_bind] using a
 
-/-- **The detached game on tables.** -/
 theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Adversary Sizes69) (D : Finset Query) (hD : footprint (strideGame w pm raw Q adv) ⊆ D)
     (F : DetSt → ℝ≥0∞) : expectedValue ((simulateQ shared (strideGame w pm raw Q adv)).run' ∅) F =
       expectedValue (tableDraw D) fun g => expectedValue (tableDraw D) fun spare =>
@@ -388,7 +374,6 @@ theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Advers
 
 end ShrincsGolfCandidate.S54
 
-/-! The eager stride game agrees with the detached signer on supported draws, including repeats, failures and unused frame words. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -426,7 +411,6 @@ theorem mix_wire (g h : Hash) (r : Salt) (m : Message) :
   rw [← pack_widen]
   simp [mix, SaltCore.hMsgFrameM_wireHMsg]
 
-/-- The two runs agree on what the forger saw and what was signed. -/
 structure J (w : Plant) (pm : MsgTab) (raw : CtrTab) (T : DigTab) (st : DetSt) (c : Core Salt Message GoodDigest) : Prop where
   tinv : TInv (decPrm (dK w raw)) (r0Of pm) T c
   msgs : ∀ r m y, (r, m, y) ∈ st.msgs → r.toNat < modulus → dK w raw y = T (unpack r, m) ∧ ∀ g, T (unpack r, m) = some g → (unpack r, m, g) ∈ advSeen c ∨ IsSignedAt c m (unpack r)
@@ -442,7 +426,6 @@ theorem J.empty : J w pm raw T ⟨[], [], []⟩ emptyCore where
   signed m x h := by obtain ⟨g, h | ⟨k, h⟩⟩ := h <;> simp [emptyCore] at h
   sigs _ h := by cases h
 
-/-- **A win of the detached game is one of the digest game.** -/
 theorem J.win {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (h : CanonicalWin w raw st) : detBadH covL c := by
   obtain ⟨⟨r, m, y⟩, he, hr, g, hd, ha, hc, hn⟩ := h
   obtain ⟨h1, h2⟩ := j.msgs r m y he hr
@@ -457,7 +440,6 @@ theorem J.win {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T 
 theorem J.sd {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) : ∀ y ∈ st.sd, y ∈ c.sd := fun x hx => by
   obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hx; exact j.sigs s hs
 
-/-- One digest query. -/
 theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (r : MRVal) (m : Message) (y : BitVec 256) (hy : dK w raw y = T (unpack r, m)) :
     (ehqLookup T (unpack r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).1 = T (unpack r, m) ∧
       J w pm raw T { st with msgs := (r, m, y) :: st.msgs } (ehqLookup T (unpack r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).2 := by
@@ -470,7 +452,6 @@ theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T
   · obtain ⟨a, b⟩ := j.msgs r' m' y' h hr'
     exact ⟨a, fun g hg => (b g hg).imp (G.seen _) (G.signed _ _)⟩
 
-/-- One signature: both signers stop at the same salt and digest. -/
 
 theorem J.sign {g h : Hash} {fib : FibTab}
     (hf : fib ∈ support (SF (dK w raw))) (ht : T ∈ support (ST (dK w raw)))
@@ -557,7 +538,6 @@ theorem real_link (w : Plant) (pm : MsgTab) (raw : CtrTab) {fib : FibTab}
 
 end ShrincsGolfCandidate.S54
 
-/-! The detached stride experiment projects to the three terms of the window bound. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -615,8 +595,6 @@ def earlyMean (Q cap : ℕ) (e : Env) (A : Observer) : ℝ≥0∞ :=
     expectedValue (sampleList e.P.dist cap) fun er =>
       Pr[fun s => J3.EarlyException covL b er s.core | run e.P A Q ShrincsGolf.LIFETIME (initSt b er)]
 
-/-- The auxiliary table is independent of the key and both digest tapes.
-The observer may depend on both the key and this table. -/
 def projectedCost {α τ : Type} (σ : ProbComp α) (key : α → Env) (tables : ProbComp τ)
     (A : α → τ → Observer) (Q cap : ℕ) : ℝ≥0∞ :=
   (expectedValue σ fun e => J4.tapeMean Q cap (coverageParams (key e).P)) +
@@ -782,7 +760,6 @@ theorem projected_mean {adv : Adversary Sizes69} {Q : ℕ} (hQ : Q ≤ 2^127)
 def observe (adv : Adversary Sizes69) (D : Finset Query) (e : Context) (t : D → BitVec 256) : Observer :=
   toAdv (extend D ∅ t) (priced openAns adv e)
 
-/-- One key distribution and one observer family suffice simultaneously for all caps. -/
 theorem projects (adv : Adversary Sizes69) (Q : ℕ) (hQ : Q ≤ 2^127) :
     ∃ D : Finset Query, ∀ cap : ℕ, expectedValue (detExp Q adv) accounted ≤
       projectedCost (contexts adv D) Context.key (tableDraw D) (observe adv D) Q cap := by

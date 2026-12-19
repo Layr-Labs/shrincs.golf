@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import ShrincsGolfCandidate.Match.CodeWFireNum
 import Mathlib.Data.Rat.Floor
 
-/-! Backward solution of the two-book firewall recurrence. Carry the upper
-bound for X2 through the check so there is no second table of 300-bit prices. -/
 
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid
 open CodeW (avgSig)
@@ -52,8 +50,6 @@ theorem large {k q : ℕ} (hq : 104 ≤ q) : target k q = 1 := by
   unfold target Match2769.gB
   rw [if_neg (by omega), if_neg (by omega), mul_one]
 
-/-- The outstanding probabilistic recurrence. Both averages refer to the
-same target book. The two state functions are indexed by route, then load. -/
 structure Chain (x y : ℕ → ℕ → ℚ) : Prop where
   x_one : ∀ k < 3, ∀ q, x k q ≤ 1
   y_one : ∀ k < 3, ∀ q, y k q ≤ 1

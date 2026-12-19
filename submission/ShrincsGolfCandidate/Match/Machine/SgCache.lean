@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): the signer size constant follows the smaller data segment
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the stored segment is 160 bytes shorter (`size`); the start-up bound grows by 2216 (`preCycles`).
 -- Modified 2026-12-18 (Yukon, R-b0: the search books generated at start-up): the stored segment is 560 bytes shorter (`size`); the start-up bound grows by the books generator's 7012 (`preCycles`).
 -- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): the image size constant (-288 B).
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
@@ -560,7 +562,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 12644+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 12340+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -670,10 +672,10 @@ theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedd
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13622836 := by
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13625052 := by
   refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles = 13590021 := by decide
+  have bootCap : Starts.Parts.preCycles = 13592237 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

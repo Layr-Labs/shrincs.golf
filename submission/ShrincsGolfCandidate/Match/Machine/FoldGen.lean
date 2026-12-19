@@ -1,4 +1,3 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): sections 1-10 of the fold table generator (`tabCode`, `tab_run`, ...) are RKursatV's PR 1042 copy in VdpStart.lean (PR 1043 keeps them in VdpInstall.lean), which this file now imports as in PR 1042; its public `mem24` replaces this file's private copy. Key generation part unchanged.
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): sections 1-10 (the generator, its model and `tab_run`, the table identities) moved to the end of `VdpInstall` so that the verifier start-up can use them; this file keeps the keygen part.
@@ -20,7 +19,6 @@
 -- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
-import ShrincsGolfCandidate.Match.Machine.VdpStart
 
 
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGen
@@ -37,7 +35,7 @@ open ShrincsGolfCandidate.S2769.Machine.Survive.Fold91 (row91)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 
--- Merge M10: `mem24` (MEMORY_BYTES = 2 ^ 24) is the public one of VdpStart.lean (PR 1042).
+private theorem mem24 : MEMORY_BYTES = 2 ^ 24 := rfl
 
 /-! ### 11. Keygen: one table at `0xfff9f0` (Yukon K6: the book is unpacked in place) -/
 

@@ -1,6 +1,5 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify V2): `bgs_verify` costs at most 22,880.
--- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): cost constants (merge +6 per round, packed root +7)
+-- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -18,7 +17,6 @@ import ShrincsGolfCandidate.Match.Machine.FtsVerRound
 
 section E1FtsVerTree
 
-/-! # `bgs_verify`: the tree over the round-0 owners, entry and return -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -52,7 +50,6 @@ shrincs_block f4 := symRun {} (cut 238 3) 0x19b0#64 40
 shrincs_block b1 := symRun {} (cut 0 2) 0x15f8#64 40
 shrincs_block b2 := symRun {} (cut 2 7) 0x1600#64 40
 
-/-- In the loop `bv_mk_loop` with `h` levels: node `cur` of height `k`. -/
 structure Tr (e : Env gd p) (h k idx : Nat) (cur : Node) (s : MachineState) : Prop where
   fr : Fr e s
   x21 : s.getReg .x21 = BitVec.ofNat 64 h
@@ -78,7 +75,6 @@ theorem shl5 {j : Nat} (hj : j < 36) (k : Nat) : BitVec.ofNat 64 j <<< 5 + BitVe
 theorem shl5' {j : Nat} (hj : j < 36) (k : Nat) : 0x30a0#64 + BitVec.ofNat 64 j <<< 5 + BitVec.ofNat 64 k = BitVec.ofNat 64 (32 * j + (0x30a0 + k)) := by
   rw [BitVec.add_comm 0x30a0#64, show (0x30a0#64 : Word) = BitVec.ofNat 64 0x30a0 from rfl, shl5 hj, bv_ofNat_add, Nat.add_assoc]
 
-/-- The two fragments use the same modular reconstruction on the stored path. -/
 theorem sibX {e : Env gd p} {s : MachineState} (h : Fr e s) {j : Nat} (hj : j < 36)
     {cur : Node} (hc : InMerkle cur) :
     let a := 0x30a0#64 + BitVec.ofNat 64 j <<< 5
@@ -109,7 +105,6 @@ theorem sibX {e : Env gd p} {s : MachineState} (h : Fr e s) {j : Nat} (hj : j < 
   rw [eq 8, eq 16, eq 24, show 32*j + 0x30a0 = mnodeA j by unfold mnodeA; omega]
   exact join
 
-/-- Both children in order, at `bv_mk_merge`. -/
 theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H : Tr e h k idx cur s) (hpc : s.pc = 0x18c4#64) (hk : k < 36)
     (hi : idx < 4096) :
     ∃ t n c, n ≤ 37 ∧ c ≤ 37 ∧ Steps Survive.verifyImage s n c t ∧ Tr e h k idx cur t ∧ t.pc = 0x191c#64 ∧ NodeRegs t .x12 .x13 .x14 (order idx cur (sibAt gd.pos p k cur)).1 ∧
@@ -166,7 +161,6 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
     refine ⟨w, _, _, by decide, by decide, st1.trans st2, hTu.step wr (memAll (resMem rfl u)) (by decide), rfl, ?_, ?_⟩ <;>
       simp only [order, if_neg h0, NodeRegs, hw, Result.toState_getReg, e4.res, RegFile.get, E.eval, u6, u7, ← m3, n1, n2, n3, and_true]
 
-/-- One hashed level. -/
 theorem treeB {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H : Tr e h k idx cur s) (hpc : s.pc = 0x18c4#64) (hk : k < h) (hh : h < 36 - 4)
     (hi : idx < 4096) :
     Sim s (do let ans ← hQuery (wireBgsMerkle gd.pos.nat k (idx / 2) (order idx cur (sibAt gd.pos p k cur)).1 (order idx cur (sibAt gd.pos p k cur)).2)
@@ -232,7 +226,6 @@ theorem climb_succ (ask : Nat → Nat → Node → Node → Query) (sib : Nat �
       climbM ask sib n (k + 1) (idx / 2) := by
   simp only [climbM, bind_assoc, pure_bind]
 
-/-- The loop: `n + 1` levels left. -/
 theorem tree {e : Env gd p} {h : Nat} (hh : h < 36 - 4) : ∀ (n k idx : Nat) (cur : Node) (s : MachineState), k + (n + 1) = h → idx < 4096 →
     Tr e h k idx cur s → s.pc = 0x18c4#64 →
     Sim s (climbM (wireBgsMerkle gd.pos.nat) (sibAt gd.pos p) (n + 1) k idx cur) (87 * (n + 1)) (n + 1) (fun t nd =>
@@ -254,7 +247,6 @@ theorem tree {e : Env gd p} {h : Nat} (hh : h < 36 - 4) : ∀ (n k idx : Nat) (c
     intro u a hu
     rwa [Nat.div_div_eq_div_mul, ← pow_succ'] at hu
 
-/-- The pair below the root, and the return. -/
 theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : Tr e h h idx cur s) (hpc : s.pc = 0x1954#64) (hh : h < 36)
     (hi : idx < 4096) :
     ∃ t n c, n ≤ 41 ∧ c ≤ 41 ∧ Steps Survive.verifyImage s n c t ∧ t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
@@ -340,7 +332,6 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
     exact ⟨_, _, _, by decide, by decide, (st1.trans st2).trans s1, s2, s3, hTw.fr.gp.trans s4 (fun _ h => h) (by decide),
       hTw.fr.mem.trans (memAll s5), nodeKeep s4 g1 (by decide), nodeKeep s4 g2 (by decide)⟩
 
-/-- Entry: save `ra`, load the position, start with round 14. -/
 theorem entry {e : Env gd p} {s : MachineState} (hs : e.s0 = s) (hpc : s.pc = Survive.VF_PC_bgs_verify) (hsp : s.getReg .x2 + 18446744073709551472#64 = e.sp)
     (hra : s.getReg .x1 = e.ra) : ∃ t, Steps Survive.verifyImage s 9 9 t ∧ Rh e 14 0 t := by
   have hlo := e.lo
@@ -380,7 +371,6 @@ theorem entry {e : Env gd p} {s : MachineState} (hs : e.s0 = s) (hpc : s.pc = Su
   · rw [hs]; exact ur.trans vr (by decide) (by decide)
   · simp only [Result.toState_getReg, b2.res, RegFile.get, E.eval]
 
-/-- From the top of round 0 to the tree loop. -/
 theorem mid {e : Env gd p} {s : MachineState} {cur : Node} (h0 : Lv e 0 s) (hpc : s.pc = 0x189c#64) (hn : NodeRegs s .x18 .x19 .x20 cur) (hc : InMerkle cur) :
     ∃ t, Steps Survive.verifyImage s 10 10 t ∧ Tr e (gd.pos.uLog - 1) 0 (gd.owner 0) cur t ∧ t.pc = 0x18c4#64 := by
   have st0 := blk 169 2 d10 rfl (by decide) s hpc (by simp [Result.obligs, d10.res, Oblig.all])
@@ -403,7 +393,6 @@ theorem mid {e : Env gd p} {s : MachineState} {cur : Node} (h0 : Lv e 0 s) (hpc 
   · simp only [Result.toState_getReg, e1.res, RegFile.get, E.eval]
   · simp only [Result.toState_getReg, e1.res, RegFile.get, E.eval, h1]
 
-/-- The whole routine. -/
 theorem whole (MG : MergeSpec) {e : Env gd p} {s : MachineState} (hs : e.s0 = s) (hpc : s.pc = Survive.VF_PC_bgs_verify) (hsp : s.getReg .x2 + 18446744073709551472#64 = e.sp)
     (hra : s.getReg .x1 = e.ra) :
     Sim s (ftsVerifyM gd p) 22880 655 (fun t r => t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
@@ -439,7 +428,6 @@ end E1FtsVerTree
 
 section E1FtsVer
 
-/-! # The installed `bgs_verify` and verifier bounds -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -478,7 +466,6 @@ theorem bgsVerify_of (MG : FtsVerP.MergeSpec) : Survive.VerifyTopP.BgsVerifySpec
     · simp only [stk] at hs
       simp only [e, hn]; omega
 
-/-- The outstanding merge and hypertree contracts suffice for all verifier obligations. -/
 theorem verify_of_merge_ht (MG : FtsVerP.MergeSpec) (HT : Survive.VerifyTopP.HtSpec)
     {image : Program → Image} (hv : image .verify = Survive.verifyImage) :
     Top.ProgOkP layout69 image .verify ∧

@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the lower search carries `Guard.PreBlocks`; the twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x23ec.
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x6998.
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): `freeCode` words 23..42 (0x2680) hold the twins' `Guard.pickCode` and `j 0x6984`.
 -- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): `freeCode` words 0..22: the decoder's finish block and ranks head, then `Lz.bEnd`.
 -- Modified 2026-12-19 (Yukon, R-t1: shared twins check): `Twins.code` = the selector's two exit dispatchers ++ `freeCode` (43 free words at 0x2624); the twins lemmas run the selector's words (`Sel`); `At` carries s10 = 1 and sp < 0xfa0000; the searches take `sel`.
@@ -37,7 +39,7 @@ def freeCode : List (BitVec 32) := [
   0x4dd2b423#32,0x21c0206f#32,0x0ff00393#32,0x01a7d313#32,0x00001e37#32,
   0x491e0e13#32,0x03c35333#32,0x02737333#32,0x10683023#32,0x0a080813#32,
   0x0102b303#32,0x00003e37#32,0x1dce0067#32,0x00ff3837#32,0x5b080813#32,
-  0x01028463#32,0x4540306f#32,0x3310206f#32,0x00a403b7#32,0x00a41e93#32,
+  0x01028463#32,0xd75ff06f#32,0x3310206f#32,0x00a403b7#32,0x00a41e93#32,
   0x01d383b3#32,0x00531e93#32,0x01d383b3#32,0x00010eb7#32,0x01d50eb3#32,
   0x000e3603#32,0x008e3683#32,0x0003b283#32,0x0083bf03#32,0x0103bf83#32,
   0x0183b383#32,0x005eb023#32,0x01eeb423#32,0x01feb823#32,0x00c53023#32,
@@ -79,7 +81,7 @@ theorem valid (space : resume.length+batch.length = 53)
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32) :
     let im := signer resume batch main fail rest extra
-    Installed im (fallbackSort offerPre) ∧ Left.Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Installed im (fallbackSort offerPre) ∧ Left.Marked im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 rest := by
   have len : (code ++ rest).length = 49+rest.length := List.length_append
   obtain ⟨h,retry,guard,pick,enter,stop,win,c⟩ :=
@@ -818,7 +820,7 @@ theorem image_valid (space : resume.length+batch.length = 53)
 
 theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x26fc rest := by
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
@@ -1002,7 +1004,7 @@ theorem lower_valid (space : resume.length+batch.length = 53)
 
 theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32) :
     let im := lowerImage resume batch main fail win rest extra
-    LowerAt im ∧ Twins.SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.Blocks im ∧
+    LowerAt im ∧ Twins.SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.PreBlocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3008 rest := by
   obtain ⟨search,mark,guard,pick,enter,stop,ok,code⟩ :=
@@ -1113,7 +1115,7 @@ theorem saved_valid (space : resume.length+batch.length = 53)
 
 theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.length < 2^32) :
     let im := savedImage resume batch main fail win rest extra
-    SavedAt im ∧ Twins.SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.Blocks im ∧
+    SavedAt im ∧ Twins.SearchAt im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.PreBlocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3010 rest := by
   obtain ⟨lower,search,mark,guard,pick,enter,stop,ok,code⟩ :=
@@ -1463,7 +1465,7 @@ theorem valid (space : resume.length+batch.length = 53) (he : extra.length ≤ 6
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 1816+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    At im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im (fallbackSort offerPre) ∧ Left.Marked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x3484 rest := by
   obtain ⟨folds,search,mark,guard,pick,enter,stop,ok,code⟩ :=

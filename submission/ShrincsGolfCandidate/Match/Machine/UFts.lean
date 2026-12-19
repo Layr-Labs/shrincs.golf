@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `At.reduce` at 0x6144; `PreBlocks` (the runtime's guard blocks without it) and `PreBlocks.blocks`.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
@@ -70,13 +71,14 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
-def chainCode := [0x08700693#32,0x068000ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+-- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x6144.
+def chainCode := [0x08700693#32,0x5c9030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
-  reduce : CodeAt im 0x23e4 CODE_hout_node_c1
+  reduce : CodeAt im 0x6144 CODE_hout_node_c1
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
@@ -85,10 +87,9 @@ theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest
 
 theorem guards_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (guards rest)) (hb : 58+rest.length < 2^32) :
-    At im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x2460 rest := by
+    CodeAt im Retry.nextPC chainCode ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x2460 rest := by
   have len := guards_length rest
-  refine ⟨⟨CodeAt.sub code 0 27 (by omega),CodeAt.sub code 27 12 (by omega)⟩,
-    CodeAt.sub code 39 19 (by omega),?_⟩
+  refine ⟨CodeAt.sub code 0 27 (by omega),CodeAt.sub code 39 19 (by omega),?_⟩
   have a := CodeAt.sub code 58 rest.length (by omega)
   rw [show (guards rest).drop 58 = rest from rfl,List.take_length] at a
   exact a
@@ -421,6 +422,15 @@ structure Blocks (im : Image) : Prop extends At im where
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
+/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x6144). -/
+structure PreBlocks (im : Image) : Prop where
+  loop : CodeAt im Retry.nextPC chainCode
+  merge : CodeAt im 0x2460 CODE_hash_merge_m
+  setup : CodeAt im 0x24b0 setupCode
+
+theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x6144 CODE_hout_node_c1) : Blocks im :=
+  ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
+
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by
   rw [block,guards_length,List.length_append,List.length_append,
     show CODE_hash_merge_m.length = 20 from rfl,show setupCode.length = 12 from rfl]
@@ -428,7 +438,7 @@ theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest
 
 theorem block_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (block rest)) (hb : 90+rest.length < 2^32) :
-    Blocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
+    PreBlocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
   have h : (CODE_hash_merge_m ++ (setupCode ++ rest)).length = 32 + rest.length := by
     rw [List.length_append,List.length_append,show CODE_hash_merge_m.length = 20 from rfl,
       show setupCode.length = 12 from rfl]; omega
@@ -654,7 +664,7 @@ theorem valid (space : resume.length+batch.length = 53)
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
     let im := signer resume batch main fail twin setup clear rest extra
-    At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x2570 [setup] ∧ CodeAt im 0x2574 [clear] ∧ CodeAt im 0x2578 rest := by
   have len := length_driver setup clear rest
@@ -787,7 +797,7 @@ theorem marked_valid (space : resume.length+batch.length = 53)
 
 theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
     let im := marked resume batch main fail twin rest extra
-    Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Marked im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x260c rest := by
   have len := mark_length rest

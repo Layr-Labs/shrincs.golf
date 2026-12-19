@@ -1,7 +1,10 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify L): `ht_verify` costs at most 102,397 (layer loop, +2,474).
--- Modified 2026-12-19 (Yukon, verify V2): `ht_verify` bound 99,923.
--- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
+-- Modified 2026-12-19 (Yukon, CL: one merged chain loop for the verifier fold; idea: RKursatV, submission 0ba8e4cd): HT totals -164
+-- Modified 2026-12-19 (Yukon, F10c: one pair loop for plain and table chains and a short root loop; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, F10b: one walk loop for plain and table chains; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, F10a: one mask loop for both parities in the verifier fold; idea: RKursatV, submission 0ba8e4cd): HT bound +28.
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): cost constants (+84 FTS merges, +7 packed root; VF_OWN 242,352 -> 242,443)
+-- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): `ht_run` starts at the call (PV 46) with the node registers in x10..x15, which the skipped moves would only have restored; it keeps its 7-step allowance.
+-- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -27,7 +30,6 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
-/-- The program stands at an exit call with answer `ok`. -/
 def Done (t : MachineState) (ok : Bool) : Prop :=
   fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = if ok then 0#64 else 1#64
 
@@ -52,7 +54,6 @@ theorem beq_two {k pk : PublicKey} : (k == pk) =
     · have := congrArg (fun x => x.getLsbD (i - 64)) h2
       simpa [hi, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega] using this
 
-/-- The public key that the last hash gives, where the program reads it. -/
 def KeyAt (s : MachineState) (k : PublicKey) : Prop := s.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ s.getMem 0x1048#64 = k.extractLsb' 64 64
 
 theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : PublicKey) (hh : KeyAt s raw) (hk : PkInMem s pk) :
@@ -79,11 +80,9 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : 
     rw [decide_eq_false h0, Bool.false_and]
     exact (fail_run _ p1).mono (by decide) (by decide)
 
-/-- Return address. -/
 theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64) (hx : u.getReg .x1 = PV k) (d : PV k &&& ~~~1#64 = PV k) : t.pc = PV k := by
   rw [h, hx, d]
 
-/-- What stays true all the way. -/
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 STACK_TOP
   ro : RodataAt s
@@ -104,32 +103,29 @@ theorem Fr.ok {s : MachineState} (h : Fr pk s) {n : Nat} (hn : n ≤ 1024) : Sta
   unfold STACK_TOP; omega
 theorem Fr.hi {s : MachineState} (h : Fr pk s) : (s.getReg .x2).toNat ≤ RO_FOLD_ODD := by rw [h.x2]; decide
 
-/-- Answer after the four layers. -/
 def final (pk : PublicKey) (o : Option PublicKey) : Bool := match o with | none => false | some k => k == pk
 
-/-- `ht_verify`: the four layers. The caller compares the first two words of the last hash with the public key. -/
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (pk : PublicKey) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → Encodable p →
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s pk authTop →
     StackOK s 512 → (s.getReg .x2).toNat ≤ RO_FOLD_ODD →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-    SimRun verifyImage s (layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 102397 (fun t r c =>
-      Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s 512] ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 102397 ∧
+    SimRun verifyImage s (layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 101665 (fun t r c =>
+      Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s 512] ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 101665 ∧
       match r with
       | none => t.getReg .x10 = 0#64
       | some k => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
-/-- `ht_verify` and the comparison with the public key. -/
-theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
+theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 46) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
-    (hL : NodeRegs s .x9 .x18 .x19 m.1) (hR : NodeRegs s .x20 .x21 .x22 m.2) :
-    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 102416 102416 Done := by
-  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 102409) (K := 102409) ?_
+    (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
+    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 101684 101684 Done := by
+  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 101677) (K := 101677) ?_
   set u := v78.res.toState s
   have hm : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
   have fu : Fr pk u := hf.same rfl hm
   have h := HT u gd p pk top m rfl hp hb fu.ro (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl) (slots_keep hsl fun _ _ => rfl) (top_keep hat fun _ _ => rfl) (fu.ok (by decide)) fu.hi hL hR
-  refine Sim.bind (n := 102397) (K := 102397) (n' := 12) (K' := 12)
+  refine Sim.bind (n := 101665) (K := 101665) (n' := 12) (K' := 12)
     (P := fun t r => t.pc = PV 47 ∧ Fr pk t ∧ match r with | none => t.getReg .x10 = 0#64 | some raw => t.getReg .x10 = 1#64 ∧ KeyAt t raw)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨⟨h1, h2, h3⟩, h4, h5⟩ _
@@ -149,8 +145,8 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodD
 theorem ht_jump (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 33) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
-    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 102423 102423 Done := by
-  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 102416) (K := 102416) ?_
+    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 101691 101691 Done := by
+  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 101684) (K := 101684) ?_
   set u := v62.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   exact ht_run HT u rfl gd p top m fu hp (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl)

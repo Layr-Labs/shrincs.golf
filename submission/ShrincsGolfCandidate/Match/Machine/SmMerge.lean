@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify V2): the two-call synthesis costs 6 more steps.
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): `synRun` charges the three add calls (143/188)
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -169,7 +168,6 @@ set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
 
-/-- The state needed when the merge returns to the climb. -/
 structure Live (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Lv e r s where
   leaf : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)
 
@@ -637,7 +635,6 @@ shrincs_block select1 := symRun {} (qcut 14 3) 0x1dc4#64 40
 shrincs_block pair1a := symRun {} (qcut 17 5) 0x1dd0#64 40
 shrincs_block pair1b := symRun {} (qcut 22 3) 0x1de4#64 40
 
-/-- Keeping bit eight selects the correct octet when two groups share a child. -/
 def base1 (ow : Nat) := ow % 32 + 256 * (ow / 256)
 
 theorem base1_eq (ow lf j : Nat) (hl : lf < 16) :
@@ -689,7 +686,6 @@ theorem pairRun1 {j : Nat} (pc : s.pc = 0x1dc4#64) (hj : j < 3)
     · exact bv_ofNat_add _ 96
     · exact bv_ofNat_add _ 32
 
-/-- Round one reuses the ordinary single-call reduction or the two-call synthesis tail. -/
 theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
     (hm : smMaskedAt gd.pos.U 1 (child 1 (gd.owner 1) (gd.ch.leaf 1)) = true) :
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 240 2 (Done e 1) := by

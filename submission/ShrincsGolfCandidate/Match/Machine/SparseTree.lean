@@ -1,3 +1,7 @@
+-- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): `Fits.rt`, `rt_at`; rest 3082 words, runtime 5757; the stored segment is 1568 bytes at 0xfff9e0
+-- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `Fits.tl` is `Lz.bT` (5 words), `bT_at`; `lift_guard` lifts `Guard.PreBlocks`; rest 3062 words, runtime 5757.
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): `Fits.r3`/`tl`, `bP_at`/`bL_at` (passed to `DpBoot.startup`); rest 3073 words, runtime 5748.
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the stored segment is 1712 bytes at 0xfff9e0.
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): rest 3057 words, runtime 5732.
 -- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): `bgen_at` from the twins words; rest 3075 words.
 -- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): `Fits.r1`/`r2`, `bR1_at`/`bR2_at`; `bgen` is the 5-word end check; rest 3098 words, runtime 5750.
@@ -635,13 +639,19 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3057
+  words : p.rest.length = 3082
   empty : p.extra.length = 0
   /-- Yukon R-p1: the walk's sp dispatcher sits at 0x627c (rest word 2604). -/
   disp : (p.rest.drop 2604).take 3 = Sr.Packed.dispCode
   /-- Yukon R-h2: its other pieces are rest words 2031.. (0x5988) and 2103.. (0x5aa8). -/
   r1 : (p.rest.drop 2031).take 30 = Lz.bR1
   r2 : (p.rest.drop 2103).take 16 = Lz.bR2
+  /-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): `Lz.bP` is rest words 316.. (0x3ebc, the signer's
+  `orderTail` pad) and `Lz.bL` rest words 3057.. (0x6990, the image end); Yukon RN: only `Lz.bT` is left there. -/
+  r3 : (p.rest.drop 316).take 10 = Lz.bP
+  tl : (p.rest.drop 3057).take 5 = Lz.bT
+  /-- Yukon RT: the route-table decoder follows `bT`. -/
+  rt : (p.rest.drop 3062).take 20 = Lz.rtCode
 
 theorem length : p.tail.length = 338+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
@@ -721,7 +731,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5732 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5757 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -736,7 +746,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3057+0 → k = 5732 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3082+0 → k = 5757 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -822,18 +832,18 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff8b0 ∧
-    p.image.data.length = 1872 := by
-  have d : p.image.data.length = 1872 := by
-    show (LzSg.dataC ++ LzSg.data).length = 1872
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff9e0 ∧
+    p.image.data.length = 1568 := by
+  have d : p.image.data.length = 1568 := by
+    show (LzSg.dataC ++ LzSg.data).length = 1568
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 12572+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5732 :=
+    p.image.byteSize = 12268+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 5757 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -969,9 +979,24 @@ theorem bR2_at (h : p.Fits) : CodeAt p.image 0x5aa8 Lz.bR2 := by
   rw [h.r2] at r
   exact r
 
-theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.image :=
-  ⟨⟨p.lift_at u.loop (by decide),p.lift_at u.reduce (by decide)⟩,
-    p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
+/-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the generator's pieces `bP` (0x3ebc) and `bL` (0x6990). -/
+theorem bP_at (h : p.Fits) : CodeAt p.image 0x3ebc Lz.bP := by
+  have r := CodeAt.sub (p.link h).rest 316 10 (by have := h.words; omega)
+  rw [h.r3] at r
+  exact r
+
+theorem rt_at (h : p.Fits) : CodeAt p.image 0x69a4 Lz.rtCode := by
+  have r := CodeAt.sub (p.link h).rest 3062 20 (by have := h.words; omega)
+  rw [h.rt] at r
+  exact r
+
+theorem bT_at (h : p.Fits) : CodeAt p.image 0x6990 Lz.bT := by
+  have r := CodeAt.sub (p.link h).rest 3057 5 (by have := h.words; omega)
+  rw [h.tl] at r
+  exact r
+
+theorem lift_guard (u : Sr.UO.Guard.PreBlocks p.runtime) : Sr.UO.Guard.PreBlocks p.image :=
+  ⟨p.lift_at u.loop (by decide),p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
 
 theorem layout (h : p.Fits) : Keygen.Table (dataBase p.runtime) ∧
     dataBase p.runtime + p.runtime.data.length = MEMORY_BYTES := by
@@ -1048,7 +1073,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff8b0 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff9e0 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1191,7 +1216,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,uroute,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt (p.bR1_at h) (p.bR2_at h) (p.bgen_at h) p.convert_driver_at
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt (p.bR1_at h) (p.bP_at h) (p.bR2_at h) (p.bgen_at h) (p.bT_at h) (p.rt_at h) p.convert_driver_at
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
       (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud

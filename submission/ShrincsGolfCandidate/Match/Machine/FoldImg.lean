@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (without PR 1043's verify_* part, which is about prasincs's verifier fold), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify L): the old fold's unused loop-match lemmas (`verifyIndex`, `verify_loop`, `verify_chain`) are dropped; the verifier fold is one loop.
+-- Modified 2026-12-19 (Yukon, F10b: one walk loop for plain and table chains; idea: RKursatV, submission 0ba8e4cd; removed the unused legacy verifier loop links verifyIndex, LoopMatch, loop_match, verify_loop, verify_chain)
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -139,7 +138,6 @@ theorem sign_section (l : Fin 4) :
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
-
 
 
 namespace Trace

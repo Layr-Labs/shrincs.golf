@@ -1,6 +1,6 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify L): the copy entry is at 0x2f5c (the start-up code moved 88 words up).
--- Modified 2026-12-19 (Yukon, verify V1): the seed row is copied from 0x30bc (8 steps); `table_body` takes and passes `Stale` and returns every row; the unused `table_rows` is dropped.
+-- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
+-- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): the seed copy enters at the new takeRow and takes 8 steps
+-- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): `table_rows`/`table_body` take `Zero` for rows 1..11; `table_body` keeps all twelve rows; `Zero.mono`, `zero_top`, `zero_of_row` (new).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -60,6 +60,18 @@ theorem Work.initial (a : Work (d+8) e u t) (b : MemEqOutside [(d,d+8)] s u) (de
   simp at hx
   exact (a x (by simp;omega)).trans (b x (by simp;omega))
 
+/-- Yukon V-r: zero tails from a shorter bound, from the top, from a finished row. -/
+theorem Zero.mono {s : MachineState} {m L L' : Nat} (z : Zero s m L) (h : L ≤ L') : Zero s m L' :=
+  fun i h1 h2 => z i (by omega) h2
+
+theorem zero_top {s : MachineState} {m L : Nat} (h : 444 ≤ L) : Zero s m L :=
+  fun i h1 h2 => absurd h2 (by omega)
+
+theorem zero_of_row {s : MachineState} {w p m L : Nat} (r : CellRow s w p m) (hw : 1 < w)
+    (hL : dpDegree w p m < L) : Zero s m L := by
+  intro i h1 h2
+  rw [r i h2, count_outside hw p m i (by omega)]
+
 theorem wp_zero (w p : Nat) : dpSpan w p 0 = 1 := by
   simp [dpSpan,dpDegree]
 
@@ -71,22 +83,18 @@ theorem block0 (w p : Nat) :
   simp only [DpBoot.segment,DpBoot.last,widths,Nat.zero_sub,Nat.zero_min,List.replicate_zero,List.nil_append]
   rfl
 
-/-- The seed row, then the eleven rows after it given as any row program `body`
-(link P3: a counted loop followed by straight-line rows). -/
-theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x2f5c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
+    (h : Engine im) (hc : CodeAt im a code) (calls : ∀ i < 11, Call code a i w p (0+i))
+    (hp : s.pc = 0x3048) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
+    (zz : ∀ j < 11, Zero s (j+1) (4*quads w p j))
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n)
-    (fresh : ∀ j, 0 < j → j ≤ 11 → Stale w p j s)
-    (body : ∀ u : MachineState, u.pc = a → u.getReg .x11 = W (scratch 0) →
-      u.getReg .x9 = W (d+8) → CellRow u w p 0 → Pad u → (∀ j, 0 < j → j ≤ 11 → Stale w p j u) →
-      ∃ t, Steps im u G G t ∧ t.pc = P ∧ RowGrp w p 0 11 (d+8) u t) :
-    ∃ t, Steps im s (8+G) (8+G) t ∧
-      t.pc = P ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
-      (∀ j ≤ 11, CellRow t w p j) ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
-  obtain ⟨u,su,up,u11,u9,_,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
+    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n) :
+    ∃ t, Steps im s (8+groupCost w p 0 11) (8+groupCost w p 0 11) t ∧
+      t.pc = addr a 33 ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
+      CellRow t w p 9 ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
+  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
     b hw (by decide) ad dl (by rw [wp_zero];omega)
   rw [wp_zero] at su u9 um
   have ub : CellRow u w p 0 := by
@@ -97,17 +105,58 @@ theorem table_body {a P : Word} {n G : Nat}
     intro j hj i hi hi'
     rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
     exact pad j hj i hi hi'
-  have uf : ∀ j, 0 < j → j ≤ 11 → Stale w p j u := by
-    intro j h1 h2 i hi hi'
-    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact fresh j h1 h2 i hi hi'
-  obtain ⟨t,ut,tp,t9,tr,tz,td,tm⟩ := body u (up.trans ret) u11 (by rw [u9]) ub uz uf
+  obtain ⟨t,ut,tp,_,t9,tr,tz,td,tm⟩ :=
+    rows h hc 11 calls (up.trans ret) u11 u9 ub uz
+      (fun j hj => by
+        simp only [Nat.zero_add]
+        intro i h1 h2
+        rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+        exact zz j hj i h1 h2) hw lim (by decide) (by omega) (by omega)
+      (by rw [len];exact du)
   rw [len] at t9 tm
   have work : Work (d+8) (d+8+n) u t := tm
   have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
   have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
-  refine ⟨t,Steps.of_eq (su.trans ut) (by unfold emitCost; omega) (by unfold emitCost; omega),tp,t9,tz,
-    fun j hj => tr j (by omega) (by omega),?_,work.initial um (by omega)⟩
+  refine ⟨t,su.trans ut,tp,t9,tz,tr 9 (by decide) (by decide),?_,work.initial um (by omega)⟩
+  rw [block0]
+  exact joinData old td (by rw [sz]) (by rw [sz])
+
+
+/-- `table_rows` with the eleven rows after the seed given as any row program `body`
+(link P3: a counted loop followed by straight-line rows). -/
+theorem table_body {a P : Word} {n G : Nat}
+    (h : Engine im) (hp : s.pc = 0x3048) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
+    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
+    (zz : ∀ j < 11, Zero s (j+1) (4*quads w p j))
+    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
+    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n)
+    (body : ∀ u : MachineState, u.pc = a → u.getReg .x11 = W (scratch 0) →
+      u.getReg .x9 = W (d+8) → CellRow u w p 0 → Pad u → (∀ j < 11, Zero u (j+1) (4*quads w p j)) →
+      ∃ t, Steps im u G G t ∧ t.pc = P ∧ RowGrp w p 0 11 (d+8) u t) :
+    ∃ t, Steps im s (8+G) (8+G) t ∧
+      t.pc = P ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
+      (∀ j ≤ 11, CellRow t w p j) ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
+  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
+    b hw (by decide) ad dl (by rw [wp_zero];omega)
+  rw [wp_zero] at su u9 um
+  have ub : CellRow u w p 0 := by
+    intro i hi
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact b i hi
+  have uz : Pad u := by
+    intro j hj i hi hi'
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact pad j hj i hi hi'
+  obtain ⟨t,ut,tp,t9,tr,tz,td,tm⟩ := body u (up.trans ret) u11 (by rw [u9]) ub uz
+    (fun j hj i h1 h2 => by
+      rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+      exact zz j hj i h1 h2)
+  rw [len] at t9 tm
+  have work : Work (d+8) (d+8+n) u t := tm
+  have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
+  have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
+  refine ⟨t,su.trans ut,tp,t9,tz,fun j hj => tr j (by omega) hj,?_,work.initial um (by omega)⟩
   rw [block0]
   exact joinData old td (by rw [sz]) (by rw [sz])
 

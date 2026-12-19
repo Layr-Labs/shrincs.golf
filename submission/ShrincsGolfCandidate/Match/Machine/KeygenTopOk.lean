@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): `orderTail`'s 10 pad words hold `Lz.bP`.
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, R-t1: shared twins check): `Select.codeW`, `Exit`, `Installed.leave`/`batch` as exits (sp ≥ 0xfa0000), `installW`/`linkW`; the signer's dispatchers `dfailCode`/`d2Code` (`fail_hi`, `ret_hi`, `fail_lo`, `ret_lo`); `lazy_run`/`finish`/`continuation`/`signer` take `0xfa0000 ≤ sp`.
@@ -4924,8 +4925,10 @@ theorem candidates_space (lo : 0x700000 ≤ eb) (hi : eb+24*n ≤ 0x98ec00) :
 
 /-- Yukon R-d: the 72 words after the signer's order subroutine (not run: the subroutine calls the
 selector's `CODE_sort` at 0x3560, `sortSiteS`). -/
+-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the 10 pad words hold the books generator's piece `Lz.bP` (P, Hd and the head value; not run from here).
 -- Yukon R-d header part (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block and 10 pad words after the order
-def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++ List.replicate 10 0x00000013#32
+def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++
+  [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32, 0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x3c90106f#32]
 
 theorem orderTail_length : orderTail.length = 72 := rfl
 

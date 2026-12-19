@@ -1,6 +1,13 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
--- Modified 2026-12-17. Enter the relocated table generator at 0x2fd4 after the shorter fold of yukonautominer PR 1012.
--- Modified 2026-12-17. Load the 1296-byte verifier data at 0xfffaf0 and enter the fold generator setup at 0x30ec.
+-- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the verifier disk is 736 bytes.
+-- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): the entry `jal ra` goes to the tape set-up at 0x1960.
+-- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): the entry `jal ra` goes to the index pass at 0x3454.
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): verifier data 912 bytes.
+-- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): verifier data 928 bytes.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier disk is 960 bytes; the entry jump goes to the decoder at 0x3478; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the verifier disk is 1,168 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier disk is 1,440 bytes; the entry jump goes to the decoder at 0x3470; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier disk is 1,520 bytes; the entry jump goes to the decoder at 0x3448; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier disk is 1,648 bytes; the entry jump goes to the decoder at 0x3408; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -160,7 +167,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 1296)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
@@ -192,7 +199,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1296)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 1296 := hlen ▸ hi
+    have hindex : 8 * i < 736 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
@@ -200,7 +207,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1296)
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 1296 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 736 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
@@ -212,7 +219,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x7d5010ef#32]
+private def entryCode : List (BitVec 32) := [0x161000ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/

@@ -1,5 +1,4 @@
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
--- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
+-- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): the fold set-up builds x12 and x22 from x26 and x19 (21 words, 21 steps); keygen code from 0x15ac moves -8.
 -- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generation replaced by RKursatV's PR 998 version (61aa268a).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line and the two PiHiker header lines below, which PR 998 had dropped.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
@@ -625,6 +624,7 @@ set_option maxRecDepth 8000
 
 /-- Set the table base and the two leaf cursors. Reset the query pad
 after using the same area for the coefficient seed. Load `x31 = 2^28` for the chain headers. -/
+-- Yukon K5a (keygen fold set-up: RKursatV, submission b9562a43): x12 and x22 are built from x26 = 0x1000 and x19 = 0x3000.
 def foldSetup : List (BitVec 32) :=
   [0x00000293#32,0x000d44b7#32,0x04000593#32,0x00050ab7#32,0x01000bb7#32,
    0x9f0b8b93#32,0x00100c93#32,0x021c9c93#32,0x00001d37#32,0x040d0613#32,
@@ -891,9 +891,9 @@ theorem leaves_loop (link : FoldLink im) (pc : s.pc = 0x15a8)
     (sp : s.getReg .x2 = w ro) (tab : tabLoaded s) (pairs : zeroPairs s)
     (mat : StartsAt 3 X 18 s) :
     SimRun im s (seqM (fun i => htLeafM 3 0 i (coefsOf (htCoefs 3) X) false) 412 0)
-      (21+412*20365+1) fun t xs c =>
+      (23+412*20365+1) fun t xs c =>
       t.pc = 0x1728 ∧ t.getReg .x2 = w ro ∧ MemEqOutside leafFrame s t ∧
-        Ends t (xs.map Prod.fst) ∧ Cost c (21+412*22213+1) (412*924) := by
+        Ends t (xs.map Prod.fst) ∧ Cost c (23+412*22213+1) (412*924) := by
   obtain ⟨a,sa,ap,ar,big,buf,am⟩ := fold_setup link.setup pc sp tab pairs
   have init : Live s ro X 0 [] a := by
     refine ⟨ap,ar,big,buf,?_,starts_keep mat ?_,rfl,fun _ hj => absurd hj (by omega)⟩
@@ -925,8 +925,8 @@ theorem leaves_loop (link : FoldLink im) (pc : s.pc = 0x15a8)
 
 
 
-abbrev leafSteps := (4+(17+6*TreeField.prfCalls 3)+17294637)+(21+412*20365+1)
-abbrev leafOwn := 17295488+(21+412*22213+1)
+abbrev leafSteps := (4+(17+6*TreeField.prfCalls 3)+17294637)+(23+412*20365+1)
+abbrev leafOwn := 17295488+(23+412*22213+1)
 abbrev leafBlocks := 166+412*924
 
 /-- All 412 top leaves, including the last partial coset. -/
@@ -940,7 +940,7 @@ theorem leaves_run (core : CodeAt im 0x1004 Ntt.code)
         Ends t lv.1 ∧ Cost c leafOwn leafBlocks := by
   unfold htLeavesM
   refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat
-    (m₂ := 21+412*20365+1) (starts_run core hc addr d pc sp seed lo hi) ?_
+    (m₂ := 23+412*20365+1) (starts_run core hc addr d pc sp seed lo hi) ?_
   rintro a cs c ⟨ap,asp,am,⟨X,rfl,mat⟩,cyc,blocks,_⟩ _
   have table := tab_keep tab (t := a) fun p hp => am p (by simp [startFrame,offset]; omega)
   have zero : zeroPairs a := by

@@ -1,7 +1,5 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
--- Modified 2026-12-17. Prove the row joins symbolically and use byte counts for cursor and frame arithmetic.
--- Modified 2026-12-17. Relocate verifier startup by 70 words for the shorter fold of yukonautominer PR 1012.
--- Modified 2026-12-17. Adapt the bounded verifier rows from sharpbound PR 1010 to the PR 1008 rank generator and PR 998 fold generator.
+-- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table groups take 22,359, 7,299 and 26,981 steps; they take `Zero` facts for the rows they write: all-zero rows for the first, the first group's rows 10 and 11 for the second, its rows 1..8 for the third (`row_keep`, new).
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the table schedule moved down 6 words.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the table groups take 34,314, 7,208 and 35,903 steps (110 fewer per row call: the quad loop stops at an end pointer).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -16,9 +14,6 @@
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -41,6 +36,18 @@ set_option maxHeartbeats 1800000
 
 variable {im : Image} {s : MachineState}
 
+/-- Yukon V-r: a row in a slot below the rows a call writes keeps its cells. -/
+theorem row_keep {s t : MachineState} {w p j lo n d len : Nat} (h : CellRow s w p j)
+    (f : MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+len)] s t)
+    (hj : j ≤ lo) (hl : lo ≤ 11) (hd : 0xff4a40 ≤ d) : CellRow t w p j := by
+  intro i hi
+  have x : (W (scratch j + 8*i)).toNat = scratch j + 8*i :=
+    bv_ofNat_toNat_of_lt (by unfold scratch;omega)
+  rw [f (W (scratch j + 8*i)) (by
+    simp only [List.forall_mem_cons,x]
+    exact ⟨Or.inl (by unfold scratch;omega),Or.inl (by unfold scratch;omega),by simp⟩)]
+  exact h i hi
+
 def middle : List Byte := (dpBytes 43 2 11).drop 7640
 
 theorem tail_start : middle = chunks 43 9 9 2 := by
@@ -50,241 +57,116 @@ theorem tail_start : middle = chunks 43 9 9 2 := by
     rfl
   rw [middle,d,chunks_pack,← l,List.drop_left]
 
--- Keep the rows abstract during list rewriting. Only dpStart, which
--- counts cells without constructing them, needs to reduce at a concrete width.
-private theorem run_bytes (w p lo n : Nat) :
-    (chunks w p lo n).length = 8 * dpStart w p (lo+n+1) - 8 * dpStart w p (lo+1) := by
-  have := chunks_size w p lo n
-  omega
+/-- Width 43 rows 0..10 after the seed: loop registers, ten looped rows, row 10. -/
+theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x30ec)
+    (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
+    (uc : CellRow u 43 11 0) (uz : Pad u) (zz : ∀ j < 11, Zero u (j+1) (4*quads 43 11 j)) :
+    ∃ t, Steps im u 22345 22345 t ∧ t.pc = 0x3114 ∧ RowGrp 43 11 0 11 (0xff4a40+8) u t := by
+  have sv := symRun_sound setABlock h.setA u up trivial
+  obtain ⟨hd0,hd1,hd2,hd3,hd4,hd5,hd6⟩ := loopA_head
+  obtain ⟨t,vt,tp,t11,g1⟩ := loopK_all (s:=setABlock.res.toState u) h.engine h.loopA hd0 hd1 hd2
+    hd3 hd4 hd5 hd6 (lo:=0) (d:=0xff4a40+8) (L:=232) 9 loopA_spans loopA_last rfl
+    u11 u9 rfl rfl uc uz (fun j hj => by simp only [Nat.zero_add]; exact zz j (by omega))
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [chunks_len_eq]; decide) (by decide)
+  obtain ⟨x,tx,xp,g2⟩ := rows_grp (s:=t) h.engine h.lastA (lo:=10)
+    (d:=0xff4a40+8+(chunks 43 11 0 (9+1)).length) 1 lastA_calls (by rw [tp]; rfl) t11 g1.1
+    (g1.2.1 10 (by decide) (by decide)) g1.2.2.1
+    (fun j hj => by
+      obtain rfl : j = 0 := by omega
+      exact zero_keep (zz 10 (by decide)) g1.2.2.2.2 (by decide) (by decide) (by decide))
+    (by decide) (by decide) (by decide)
+    (by rw [chunks_len_eq]; decide) (by rw [chunks_len_eq]; decide)
+    (by rw [chunks_len_eq,chunks_len_eq]; decide)
+  have all := join_groups g1 g2 (by decide) (by decide) (by rw [chunks_len_eq]; decide)
+  have n2 : setABlock.res.steps = 2 := rfl
+  have c2 : setABlock.res.cycles = 2 := rfl
+  rw [n2,c2] at sv
+  have xp' : x.pc = 0x3114 := by rw [xp]; decide
+  have e11 : 9+1+1 = 11 := rfl
+  rw [e11] at all
+  have all' : RowGrp 43 11 0 11 (0xff4a40+8) u x := all
+  exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) plain_cycles plain_cycles,xp',all'⟩
 
-private theorem join_one {w p n d k : Nat} {t : MachineState}
-    (len : (chunks w p 0 n).length = k)
-    (front : DataAt (chunks w p 0 n) d t)
-    (back : DataAt (segment w p (n+1)) (d+k) t) :
-    DataAt (chunks w p 0 (n+1)) d t := by
-  have a : (chunks w p 0 n).length % 8 = 0 := by
-    have := chunks_size w p 0 n
-    omega
-  rw [chunks, Nat.zero_add]
-  exact joinData front back (by rw [len]) a
-
-private theorem join_two {w p n d k : Nat} {t : MachineState}
-    (len : (chunks w p 0 n).length = k)
-    (front : DataAt (chunks w p 0 n) d t)
-    (back : DataAt (chunks w p n 2) (d+k) t) :
-    DataAt (chunks w p 0 (n+2)) d t := by
-  have a : (chunks w p 0 n).length % 8 = 0 := by
-    have := chunks_size w p 0 n
-    omega
-  have catEq : chunks w p 0 (n+2) = chunks w p 0 n ++ chunks w p n 2 := by
-    simp only [chunks, Nat.zero_add, Nat.add_zero, List.nil_append, List.append_assoc]
-  rw [catEq]
-  exact joinData front back (by rw [len]) a
-
-private theorem join_seed {w p d : Nat} {t : MachineState} (hw : 1 < w)
-    (seed : DataAt (segment w p 0) d t)
-    (rest : DataAt (chunks w p 0 11) (d+8*1) t) :
-    DataAt (dpPack w p (widths w p 11)) d t := by
-  have sz : (segment w p 0).length = 8 * 1 := by rw [segment_length hw, wp_zero]
-  rw [block0]
-  exact joinData seed rest (by rw [sz]) (by rw [sz])
-
-theorem plain_run (h : Schedule im) (hp : s.pc = 0x3014)
+theorem plain_run (h : Schedule im) (hp : s.pc = 0x30e4)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
-    (z : CellRow s 43 11 0) (pad : Pad s) (tc : TailClean s 0) :
-    ∃ t, Steps im s 22579 22579 t ∧ t.pc = 0x3044 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
-      TailClean t 0 ∧ CellRow t 43 9 9 ∧ DataAt (dpBytes 43 0 11) 0xff4a40 t ∧
+    (z : CellRow s 43 11 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
+    ∃ t, Steps im s 22359 22359 t ∧ t.pc = 0x3114 ∧ t.getReg .x9 = W 0xff7b28 ∧ Pad t ∧
+      (∀ j ≤ 11, CellRow t 43 11 j) ∧ DataAt (dpBytes 43 0 11) 0xff4a40 t ∧
       Work 0xff4a40 0xff7b28 s t := by
   have su := symRun_sound seedABlock h.seedA s hp trivial
-  obtain ⟨v, uv, vp, vr, vq, _, _, vd, vm⟩ := emit (s := seedABlock.res.toState s)
-    h.engine rfl ha hd (by rw [wp_zero]; rfl) z (by decide) (by decide) (by decide) (by decide)
-    (by rw [wp_zero]; decide)
-  rw [wp_zero] at uv vq vm
-  have vp' : v.pc = 0x301c := by rw [vp]; change (0x301c#64 &&& ~~~1#64) = 0x301c#64; rfl
-  have hinit := symRun_sound plainInitBlock h.plainInit v vp' trivial
-  let v1 := plainInitBlock.res.toState v
-  have v1_mem : ∀ a, v1.getMem a = v.getMem a := fun _ => rfl
-  have v1_row : CellRow v1 43 11 0 := fun i hi => by
-    rw [v1_mem, read_away vm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact z i hi
-  have v1_pad : Pad v1 := fun k hk j hj l => by
-    rw [v1_mem, read_away vm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact pad k hk j hj l
-  have v1_tc : TailClean v1 0 := fun r' hr1 hr2 i hi1 hi2 => by
-    rw [v1_mem, read_away vm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact tc r' hr1 hr2 i hi1 hi2
-  obtain ⟨w, vw, wp, w11, w9, _, _, wrows, wpad, wtc, wdata, wframe⟩ :=
-    plain_loop (s := v1) h rfl vr vq rfl rfl v1_row v1_pad v1_tc (by decide) (by decide)
-      (by rw [plain_length]; decide) 10 (by decide)
-  rw [if_pos rfl] at wp
-  have hzero10 : ∀ j, 4 * rowQuads (dpSpan 43 11 11) ≤ j → j < 444 →
-      w.getMem (W (scratch 11 + 8 * j)) = 0#64 := by
-    intro j hj1 hj2
-    rw [plain_bound_eq (by decide)] at hj1
-    exact wtc 11 (by decide) (by decide) j hj1 hj2
-  have len10 : (chunks 43 11 0 10).length = 9320 := by rw [run_bytes]; rfl
-  rw [len10] at w9 wframe
-  obtain ⟨t, wt, tp, _, t9, trow, tpad, tseg, tframe⟩ :=
-    one_row h.engine h.plainLast plainLast_call wp w11 w9 (wrows 10 (by decide)) wpad
-      (by decide) (by decide) (by decide) hzero10 (by decide) (by decide) (by decide)
-  have tframe_w : MemEqOutside [(scratch 11, scratch 11 + 3552),
-      (0xff4a40 + 8 * 1 + 9320, 0xff7b28)] w t :=
-    memEq_widen_row (by unfold rowQuads; exact Nat.min_le_left _ _) tframe
-  have t_tc : TailClean t 0 :=
-    tailClean_of_row_eq wtc (by decide) (by decide) (by unfold rowQuads; exact Nat.min_le_left _ _)
-      (by rw [plain_bound_eq (by decide)]) tframe
-  have t_row9 : CellRow t 43 9 9 := fun i hi => by
-    rw [tframe_w (W (scratch 9 + 8 * i))]
-    · exact wrows 9 (by decide) i hi
-    · have ht : (W (scratch 9 + 8 * i)).toNat = scratch 9 + 8 * i :=
-        bv_ofNat_toNat_of_lt (by unfold scratch; omega)
-      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
-      exact ⟨.inl (by unfold scratch; omega), .inl (by unfold scratch; omega)⟩
-  have work_v1t : Work (0xff4a40 + 8 * 1) 0xff7b28 v1 t := by
-    intro x hx
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
-    rw [tframe_w x, wframe x]
-    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨hx.1.imp_right (by unfold scratch; omega), hx.2.imp_right (by omega)⟩
-    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨hx.1.imp_left (by unfold scratch; omega), hx.2.imp_left (by omega)⟩
-  have sz : (segment 43 11 0).length = 8 * 1 := by rw [segment_length (by decide), wp_zero]
-  have old : DataAt (segment 43 11 0) 0xff4a40 t :=
-    work_v1t.keep (fun i hi => by rw [v1_mem]; exact vd i hi) (by decide) (by rw [sz]) (by decide)
-  have hkeep10 : DataAt (chunks 43 11 0 10) (0xff4a40 + 8 * 1) t := by
-    apply keep_data wdata _ (by rw [len10]; decide)
-    intro x hx hi
-    rw [len10] at hi
-    exact tframe_w x (by
-      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨.inr (by unfold scratch; omega), .inl (by omega)⟩)
-  have hall : DataAt (dpBytes 43 0 11) 0xff4a40 t := by
-    change DataAt (dpPack 43 11 (widths 43 11 11)) 0xff4a40 t
-    exact join_seed (by decide : 1 < 43) old (join_one len10 hkeep10 tseg)
-  have hsteps : 2 + 12 + 2 + (2 * 10 + groupCost 43 11 0 10) + runCost 43 11 10 = 22579 := by decide
-  exact ⟨t, Steps.of_eq ((((su.trans uv).trans hinit).trans vw).trans wt) hsteps hsteps, tp,
-    t9, tpad, t_tc, t_row9, hall, work_v1t.initial vm (by decide)⟩
+  obtain ⟨t,ut,tp,t9,tz,tr,td,tm⟩ := table_body (s:=seedABlock.res.toState s) (G:=22345)
+    h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x30ec#64 from rfl];rfl) ha hd rfl z pad
+    (fun j hj => (zall (j+1) (by omega) (by omega)).mono (Nat.zero_le _))
+    (by decide) (by decide) (by decide)
+    (by decide) (by decide) plain_length
+    (fun _ up u11 u9 uc uz uzz => plain_body h up u11 u9 uc uz uzz)
+  exact ⟨t,su.trans ut,tp,t9,tz,tr,td,tm⟩
 
-theorem middle_run (h : Schedule im) (hp : s.pc = 0x3044)
-    (hd : s.getReg .x9 = W 0xff7b28) (z : CellRow s 43 9 9) (pad : Pad s) (tc : TailClean s 0) :
-    ∃ t, Steps im s 7313 7313 t ∧ t.pc = 0x3064 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
-      TailClean t 0 ∧ DataAt middle 0xff7b28 t ∧ Work 0xff7b28 0xff8e30 s t := by
+theorem middle_run (h : Schedule im) (hp : s.pc = 0x3114)
+    (hd : s.getReg .x9 = W 0xff7b28) (ra : ∀ j ≤ 11, CellRow s 43 11 j) (pad : Pad s) :
+    ∃ t, Steps im s 7299 7299 t ∧ t.pc = 0x3134 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
+      DataAt middle 0xff7b28 t ∧ Work 0xff7b28 0xff8e30 s t ∧
+      (∀ j ≤ 9, CellRow t 43 11 j) := by
   have su := symRun_sound resumeBBlock h.resumeB s hp trivial
-  let u := resumeBBlock.res.toState s
-  have hzero0 : ∀ j, 4 * rowQuads (dpSpan 43 9 10) ≤ j → j < 444 →
-      u.getMem (W (scratch 10 + 8 * j)) = 0#64 := by
-    intro j hj1 hj2
-    rw [tailB_bound_eq (n := 0) (by decide)] at hj1
-    exact tc 10 (by decide) (by decide) j hj1 hj2
-  obtain ⟨v, uv, vp, v11, v9, vrow, vpad, vseg, vframe⟩ :=
-    one_row (s := u) h.engine h.tailB (tailB_calls 0 (by decide)) rfl rfl hd z pad
-      (by decide) (by decide) (by decide) hzero0 (by decide) (by decide) (by decide)
-  have vtc : TailClean v 0 :=
-    tailClean_of_row_eq tc (by decide) (by decide) (by unfold rowQuads; exact Nat.min_le_left _ _)
-      (by rw [tailB_bound_eq (n := 0) (by decide)]) vframe
-  have hzero1 : ∀ j, 4 * rowQuads (dpSpan 43 9 11) ≤ j → j < 444 →
-      v.getMem (W (scratch 11 + 8 * j)) = 0#64 := by
-    intro j hj1 hj2
-    rw [tailB_bound_eq (n := 1) (by decide)] at hj1
-    exact vtc 11 (by decide) (by decide) j hj1 hj2
-  obtain ⟨t, vt, tp, _, t9, _, tpad, tseg, tframe⟩ :=
-    one_row h.engine h.tailB (tailB_calls 1 (by decide)) vp v11 v9 vrow vpad
-      (by decide) (by decide) (by decide) hzero1 (by decide) (by decide) (by decide)
-  have ttc : TailClean t 0 :=
-    tailClean_of_row_eq vtc (by decide) (by decide) (by unfold rowQuads; exact Nat.min_le_left _ _)
-      (by rw [tailB_bound_eq (n := 1) (by decide)]) tframe
-  have vframe_w : MemEqOutside [(scratch 10, scratch 10 + 3552),
-      (0xff7b28, 0xff7b28 + 8 * dpSpan 43 9 10)] s v :=
-    memEq_widen_row (by unfold rowQuads; exact Nat.min_le_left _ _) vframe
-  have tframe_w : MemEqOutside [(scratch 11, scratch 11 + 3552),
-      (0xff7b28 + 8 * dpSpan 43 9 10, 0xff8e30)] v t := by
-    intro a ha
-    have h4872 : 0xff7b28 + 8 * dpSpan 43 9 10 + 8 * dpSpan 43 9 11 = 0xff8e30 := by rfl
-    rw [← h4872] at ha
-    exact memEq_widen_row (by unfold rowQuads; exact Nat.min_le_left _ _) tframe a ha
-  have hlen0 : (segment 43 9 10).length = 8 * dpSpan 43 9 10 := segment_length (by decide : 1 < 43) 9 10
-  have hkeep0 : DataAt (segment 43 9 10) 0xff7b28 t := by
-    apply keep_data vseg _ (by rw [hlen0]; decide)
-    intro x hx hx2
-    rw [hlen0] at hx2
-    exact tframe_w x (by
-      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨.inr (by unfold scratch; omega), .inl (by omega)⟩)
-  have hall : DataAt middle 0xff7b28 t := by
-    rw [tail_start]
-    have hcat := joinData hkeep0 tseg (by rw [hlen0]) (by rw [hlen0]; omega)
-    simpa only [chunks, List.nil_append] using hcat
-  have hsteps : 2 + runCost 43 9 (9 + 0) + runCost 43 9 (9 + 1) = 7313 := by decide
-  have ht9 : 0xff7b28 + 8 * dpSpan 43 9 (9 + 0 + 1) + 8 * dpSpan 43 9 (9 + 1 + 1) = 0xff8e30 := by decide
-  have hmid : 0xff7b28 + 8 * dpSpan 43 9 10 ≤ 0xff8e30 := by decide
-  refine ⟨t, hsteps ▸ ((su.trans uv).trans vt), tp, ht9 ▸ t9, tpad, ttc, hall, ?_⟩
+  obtain ⟨t,ut,tp,_,t9,_,tz,td,tm⟩ := rows (s:=resumeBBlock.res.toState s)
+    h.engine h.tailB 2 tailB_calls rfl rfl hd (ra 9 (by decide)) pad
+    (fun j hj => by
+      rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
+      · exact zero_of_row (ra 10 (by decide)) (by decide) (by decide)
+      · exact zero_top (by decide))
+    (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [tailB_length];decide)
+  rw [tailB_cycles] at ut
+  rw [tailB_length] at t9 tm
+  rw [tail_start]
+  refine ⟨t,su.trans ut,tp,t9,tz,td,?_,fun j hj => row_keep (ra j (by omega)) tm (by omega) (by decide) (by decide)⟩
   intro x hx
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
-  rw [tframe_w x, vframe_w x]
-  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨hx.1.imp_left (by unfold scratch; omega) |>.imp_right (by unfold scratch; omega),
-      hx.2.imp_right (by omega)⟩
-  · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨hx.1.imp_left (by unfold scratch; omega), hx.2.imp_left (by omega)⟩
+  apply tm
+  simp [scratch] at hx ⊢
+  omega
 
-theorem broad_run (h : Schedule im) (hp : s.pc = 0x3064) (hd : s.getReg .x9 = W 0xff8e30)
-    (z : CellRow s 54 10 0) (pad : Pad s) (tc : TailClean s 0) :
-    ∃ t, Steps im s 27116 27116 t ∧ t.pc = 0x30ac ∧ t.getReg .x9 = W 0xffcf70 ∧
+/-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
+theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x3144)
+    (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
+    (uc : CellRow u 54 10 0) (uz : Pad u) (zz : ∀ j < 11, Zero u (j+1) (4*quads 54 10 j)) :
+    ∃ t, Steps im u 26965 26965 t ∧ t.pc = 0x3184 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
+  have sv := symRun_sound setCBlock h.setC u up trivial
+  obtain ⟨hd0,hd1,hd2,hd3,hd4,hd5,hd6⟩ := loopC_head
+  obtain ⟨t,vt,tp,t11,g1⟩ := loop_all (s:=setCBlock.res.toState u) h.engine h.loopC hd0 hd1 hd2
+    hd3 hd4 hd5 hd6 (lo:=0) (d:=0xff8e30+8) (v:=27) (c:=53) (L:=266) 8 loopC_spans loopC_last rfl
+    u11 u9 rfl rfl rfl rfl uc uz (fun j hj => by simp only [Nat.zero_add]; exact zz j (by omega))
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [chunks_len_eq]; decide) (by decide) (by decide) (by decide)
+  obtain ⟨x,tx,xp,g2⟩ := rows_grp (s:=t) h.engine h.lastC (lo:=9)
+    (d:=0xff8e30+8+(chunks 54 10 0 (8+1)).length) 2 lastC_calls (by rw [tp]; rfl) t11 g1.1
+    (g1.2.1 9 (by decide) (by decide)) g1.2.2.1
+    (fun j hj => zero_keep (zz (9+j) (by omega)) g1.2.2.2.2 (by omega) (by omega) (by decide))
+    (by decide) (by decide) (by decide)
+    (by rw [chunks_len_eq]; decide) (by rw [chunks_len_eq]; decide)
+    (by rw [chunks_len_eq,chunks_len_eq]; decide)
+  have all := join_groups g1 g2 (by decide) (by decide) (by rw [chunks_len_eq]; decide)
+  have n4 : setCBlock.res.steps = 4 := rfl
+  have c4 : setCBlock.res.cycles = 4 := rfl
+  rw [n4,c4] at sv
+  have xp' : x.pc = 0x3184 := by rw [xp]; decide
+  have e11 : 8+1+2 = 11 := rfl
+  rw [e11] at all
+  have all' : RowGrp 54 10 0 11 (0xff8e30+8) u x := all
+  exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) broad_cycles broad_cycles,xp',all'⟩
+
+theorem broad_run (h : Schedule im) (hp : s.pc = 0x3134) (hd : s.getReg .x9 = W 0xff8e30)
+    (z : CellRow s 54 10 0) (pad : Pad s) (zz : ∀ j < 11, Zero s (j+1) (4*quads 54 10 j)) :
+    ∃ t, Steps im s 26981 26981 t ∧ t.pc = 0x3184 ∧ t.getReg .x9 = W 0xffcf70 ∧
       DataAt (dpBytes 54 1 11) 0xff8e30 t ∧ Work 0xff8e30 0xffcf70 s t := by
   have sb := symRun_sound resumeCBlock h.resumeC s hp trivial
   let b := resumeCBlock.res.toState s
   have bu := symRun_sound seedCBlock h.seedC b rfl trivial
-  obtain ⟨w, vw, wp, wr, wq, _, _, wd, wm⟩ := emit (s := seedCBlock.res.toState b)
-    h.engine rfl rfl hd (by rw [wp_zero]; rfl) z (by decide) (by decide) (by decide) (by decide)
-    (by rw [wp_zero]; decide)
-  rw [wp_zero] at vw wq wm
-  have wp' : w.pc = 0x3074 := by rw [wp]; change (0x3074#64 &&& ~~~1#64) = 0x3074#64; rfl
-  have hinit := symRun_sound broadInitBlock h.broadInit w wp' trivial
-  let w1 := broadInitBlock.res.toState w
-  have w1_mem : ∀ a, w1.getMem a = w.getMem a := fun _ => rfl
-  have w1_row : CellRow w1 54 10 0 := fun i hi => by
-    rw [w1_mem, read_away wm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact z i hi
-  have w1_pad : Pad w1 := fun k hk j hj l => by
-    rw [w1_mem, read_away wm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact pad k hk j hj l
-  have w1_tc : TailClean w1 0 := fun r' hr1 hr2 i hi1 hi2 => by
-    rw [w1_mem, read_away wm (by unfold MEMORY_BYTES scratch; omega) (.inl (by unfold scratch; omega))]
-    exact tc r' hr1 hr2 i hi1 hi2
-  obtain ⟨z', wz, zp, z11, z9, _, _, zrow, zpad, ztc, zdata, zframe⟩ :=
-    broad_loop (s := w1) h rfl wr wq rfl rfl w1_row w1_pad w1_tc (by decide) (by decide)
-      (by rw [broad_length]) 9 (by decide)
-  rw [if_pos rfl] at zp
-  have len9 : (chunks 54 10 0 9).length = 9592 := by rw [run_bytes]; rfl
-  have len2 : (chunks 54 10 9 2).length = 7104 := by rw [run_bytes]; rfl
-  rw [len9] at z9 zframe
-  obtain ⟨t, zt, tp, _, t9, _, _, _, tdata, tframe⟩ :=
-    rows h.engine h.broadLast 2 broadLast_calls zp z11 z9 zrow zpad ztc
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by rw [len2])
-  rw [len2] at t9 tframe
-  have work_w1t : Work (0xff8e30 + 8 * 1) 0xffcf70 w1 t := by
-    intro x hx
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
-    rw [tframe x, zframe x]
-    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨hx.1.imp_right (by unfold scratch; omega), hx.2.imp_right (by omega)⟩
-    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨hx.1.imp_left (by unfold scratch; omega), hx.2.imp_left (by omega) |>.imp_right (by omega)⟩
-  have sz : (segment 54 10 0).length = 8 * 1 := by rw [segment_length (by decide), wp_zero]
-  have old : DataAt (segment 54 10 0) 0xff8e30 t :=
-    work_w1t.keep (fun i hi => by rw [w1_mem]; exact wd i hi) (by decide) (by rw [sz]) (by decide)
-  have hkeep9 : DataAt (chunks 54 10 0 9) (0xff8e30 + 8 * 1) t := by
-    apply keep_data zdata _ (by rw [len9]; decide)
-    intro x hx hi
-    rw [len9] at hi
-    exact tframe x (by
-      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-      exact ⟨.inr (by unfold scratch; omega), .inl (by omega)⟩)
-  have hall : DataAt (dpBytes 54 1 11) 0xff8e30 t := by
-    change DataAt (dpPack 54 10 (widths 54 10 11)) 0xff8e30 t
-    exact join_seed (by decide : 1 < 54) old (join_two len9 hkeep9 tdata)
-  have hsteps : 2 + 2 + 12 + 2 + (3 * 9 + groupCost 54 10 0 9) + groupCost 54 10 9 2 = 27116 := by decide
-  exact ⟨t, Steps.of_eq (((((sb.trans bu).trans vw).trans hinit).trans wz).trans zt) hsteps hsteps, tp,
-    t9, hall, work_w1t.initial wm (by decide)⟩
+  obtain ⟨t,ut,tp,t9,_,_,td,tm⟩ := table_body (s:=seedCBlock.res.toState b) (G:=26965)
+    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x3144#64 from rfl];rfl) rfl hd rfl z pad
+    zz (by decide) (by decide) (by decide)
+    (by decide) (by decide) broad_length (fun _ up u11 u9 uc uz uzz => broad_body h up u11 u9 uc uz uzz)
+  exact ⟨t,(sb.trans bu).trans ut,tp,t9,td,tm⟩
+
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

@@ -1,4 +1,5 @@
--- Modified 2026-12-18 (Yukon, signer B): the twin search calls the selector's sorter at 0x3560 (`jal x1` at 0x6860 re-encoded; `Code.sort`, `step_usort`); the copy at 0x19dc is gone.
+-- Modified 2026-12-18 (Yukon, R-a: one CODE_sort, the calls go to the selector's copy at 0x3560; idea: iwantaname21, submission b2b61243): the twins check calls the selector's `CODE_sort` at 0x3560.
+-- Modified 2026-12-18 (Yukon, X4b: packer `seg5` in two pieces in dead runtime words at 0x2414 and 0x25d8; packer-tail move: Sikloon-btc, submission f21e2a3d): `TwinsSpec` no longer carries the unused `pickCode` fact (its words at 0x2414 hold packer code).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -10,7 +11,7 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 /-! # F twin check and selection (`RvsTwins.lean`)
 
 Traverses the two subtrees below the F root (`i = 2, 3`) in heap DFS order,
-using `CODE_sort` at `0x3560` for upper levels (`h ≥ 3`, 128-bit Merkle nodes)
+using `CODE_sort` at `0x3560` (Yukon R-a: the selector's copy) for upper levels (`h ≥ 3`, 128-bit Merkle nodes)
 and an exact 129-bit pairwise twin check + inlined `Guard.pickCode` for guard
 levels (`h ≤ 2`, list length `≤ 32`), writing the selected tree into `0x60000`
 and saved guard openings into `0x70000`. -/
@@ -1529,7 +1530,7 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
 end RvsTwinsImpl
 
 theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) : TwinsSpec im := by
-  intro hsort _ u s a b x y hu hv cand
+  intro hsort u s a b x y hu hv cand
   have code := RvsTwinsImpl.code_of hc hsort
   obtain ⟨m, n, l, r, eq, sl, sr, evl, evr, idxl, idxr⟩ := cand.rows
   have shape := Guard.describes_fts hu

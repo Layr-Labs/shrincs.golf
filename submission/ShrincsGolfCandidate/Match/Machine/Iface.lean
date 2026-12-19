@@ -1,5 +1,19 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
--- Modified 2026-12-17. Use the new verifier startup cost of 93554 instructions and 98684 cycles in both early rejection proofs.
+-- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the start-up takes 94,710 steps and 99,840 cycles: rejected salts halt in 99,859 cycles, rejected suffixes in 113,159.
+-- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the start-up takes 93,344 steps: rejected salts halt in 93,363 cycles, rejected suffixes in 106,663.
+-- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): reject paths 2 cycles longer (127,449 / 114,149).
+-- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): reject paths 3 cycles longer (127,447 / 114,147).
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): reject paths 2 cycles longer (127,444 / 114,144).
+-- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): reject paths 2 cycles longer (127,442 / 114,142).
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): reject paths 32 cycles shorter (127,440 / 114,140).
+-- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): reject paths 2 cycles shorter (127,472 / 114,172); the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier start-up is 1,588 steps longer (114,155): the reject paths take 127,474 and 114,174 cycles; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the verifier start-up is 1,853 steps longer (112,567): the reject paths take 125,886 and 112,586 cycles; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier start-up is 6 steps shorter (110,714): the reject paths take 124,033 and 110,733 cycles; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier start-up is 9 steps shorter (110,720): the reject paths take 124,039 and 110,739 cycles; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier start-up is 60 steps shorter (110,729): the reject paths take 124,048 and 110,748 cycles; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
+-- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter: the two query-free rejections take 124,108 and 110,808 cycles.
 -- Modified by ty-perbole. Derive both shallow-leaf offsets and their sum for a single shared path route.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -2298,14 +2312,14 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
     (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
     (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 112003, compressions := 0 } := by
+      pure { output := none, cycles := 113159, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
   obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 100927) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 100927 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 100927 + 6) + (93554 + 7367)) s = _ at he
-  rw [show (CYCLE_LIMIT - 100927 + 6) + (93554 + 7367) = CYCLE_LIMIT by decide] at he
+  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 102083) (BitVec.isLt _) hbad hpt hb hq
+  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 102083 + 6)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 102083 + 6) + (94710 + 7367)) s = _ at he
+  rw [show (CYCLE_LIMIT - 102083 + 6) + (94710 + 7367) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2314,18 +2328,18 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
   simp [Execution.charge]
   rfl
 
-/-- Every input with a noncanonical salt halts in 98703 cycles with no compressions. -/
+/-- Every input with a noncanonical salt halts in 99859 cycles with no compressions. -/
 theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 98703, compressions := 0 } := by
+      pure { output := none, cycles := 99859, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
   obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 93573)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 93573 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 93573 + 3) + (93554 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 93573 + 3) + (93554 + 16) = CYCLE_LIMIT by decide] at he
+  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 94729)
+  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 94729 + 3)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 94729 + 3) + (94710 + 16)) s = _ at he
+  rw [show (CYCLE_LIMIT - 94729 + 3) + (94710 + 16) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2338,7 +2352,7 @@ theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
 theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : decodeSig raw = none) :
     vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 112003 else 98703), 0⟩ := by
+      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 113159 else 99859), 0⟩ := by
   by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
   · rw [if_pos hs]
     apply verify_bad_wire_suffix msg pk raw hs

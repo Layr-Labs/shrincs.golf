@@ -1,6 +1,6 @@
--- Modified 2026-12-18 (Yukon, signer S): `Lower.linked` takes `route_head`.
--- Modified 2026-12-18 (Yukon, signer B): `Lower.linked` takes the sorter words of the route (`route_sort`).
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `fail_at` checks the hole condition by `rfl` (its block mentions `p`).
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `fail_at` checks the hole condition by `rfl`. This file is the PR 1017 version, unchanged.
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `fail_at` checks the hole condition by `rfl` (its block mentions `p`).
 -- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -451,14 +451,13 @@ theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   exact ⟨driver,store,read,yes,no,sharedInit,hitPC,freshPC,al,win,fail,start⟩
 
 theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
-  have bound : 1815+p.tail.length < 2^32 := by
+  have bound : 1816+p.tail.length < 2^32 := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
   refine p.lift_at ?_ (by rfl)
   exact (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
-    fit.space bound
-    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _)).2.2.2.2.2.1
+    fit.space bound).2.2.2.2.2.1
 
 
 open ShrincsGolfCandidate.S2795 (Node skSeedOf)

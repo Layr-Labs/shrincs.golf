@@ -1,4 +1,6 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the packed-key routine's dead words 8..16 hold the generator glue (0x20e4).
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): a jump re-encoded for the start-up code that moved down 6 words.
+-- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): the verifier's packed-key routine holds the start-up fold body and exit in its dead words 8..16.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.Hash
@@ -491,9 +493,10 @@ theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × 
     (first hc s p a (hp.trans (BitVec.add_zero _).symm) hi ha hb ho)
 
 /-- The verifier loads the residue supplied by its top join and skips its
-recomputation. The two HASH calls and packing are shared with key generation. -/
+recomputation. The two HASH calls and packing are shared with key generation.  Words 8..16, which the
+verifier jumps over, hold the start-up fold-stream body and its exit (Yukon V12; RKursatV, submission b9562a43). -/
 def surviveCode :=
-  ((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32
+  (((((((((((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).set 8 0xc9050513#32).set 9 0x02a00613#32).set 10 0x00700693#32).set 11 0x318010ef#32).set 12 0x03500613#32).set 13 0x00600693#32).set 14 0x30c010ef#32).set 15 0xb81ff06f#32).set 16 0x00000013#32
 
 shrincs_block pSurvive := symRun ⟨true⟩ (surviveCode.take 8) 0x1000#64 60
 shrincs_block p18 := symRun ⟨true⟩ (part 18 15) 0x1000#64 60

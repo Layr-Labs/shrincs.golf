@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, signer S): the epilogue's absolute jump goes to the chains block at 0x20f8 (lui x5, 0x2; jalr x0, 248(x5)).
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the paths block's absolute exit goes to the chains at 0x20f8.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -9,7 +9,7 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 
 /-! # HT path, counter, nonce and sibling quotient extraction (`RvsPaths.lean`)
 
-Placed at `0x6a48` (89 RV64IM words, 356 bytes, exit via absolute jump to `0x6bac`).
+Placed at `0x6a48` (89 RV64IM words, 356 bytes, exit via absolute jump to `0x20f8`).
 Writes all four layer counters (zero), all four nonces, all four sibling-0 quotients
 via `Carry.rem_run` at `0x61d4`, and all remaining HT authentication path siblings
 contiguously into `mnodeA gd.pos.uLog .. mnodeA 37`, handling both shallow branches
@@ -90,8 +90,8 @@ def pathsCode : List (BitVec 32) := [
   0x0000d6b7#32, -- 52: lui   a3, 0xd
   0x76368693#32, -- 53: addi  a3, a3, 1891        -- htCarryT 3 = 55139
   0x00c00aef#32, -- 54: jal   s5, +12             -- call open_path_sub
-  -- [55..57) Epilogue: absolute jump to 0x6bac
-  0x000022b7#32, -- 55: lui x5, 0x2
+  -- [55..57) Epilogue: absolute jump to 0x20f8
+  0x000022b7#32, -- 55: lui x5, 0x2 (Yukon R-e: the chains at 0x20f8)
   0x0f828067#32, -- 56: jalr x0, x5, 248
   -- [57..89) Subroutine open_path_sub
   0x00591293#32, -- 57: slli  t0, s2, 5
@@ -1136,7 +1136,7 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im
   have s4_pm1 : PathMem s4 gd.pos 1 (L 1) := pathMem_keep (by decide) (by decide) m4_full s3_pm1
   have s4_pm2 : PathMem s4 gd.pos 2 (L 2) := pathMem_keep (by decide) (by decide) m4_full s3_pm2
   have s4_pm3 : PathMem s4 gd.pos 3 (L 3) := ⟨s4_ctr 3 (by decide), s4_non, s4_rem, s4_path⟩
-  -- Stage 5: Epilogue (absolute jump to 0x6bac)
+  -- Stage 5: Epilogue (absolute jump to 0x20f8)
   obtain ⟨t, st5, pt, mt⟩ := epi_run hc p4
   have m_final : MemEqOutside (pathWrites gd.pos) s t :=
     (m04.trans (fun a _ => mt a)).mono (actualWrites_sub_pathWrites gd.pos)

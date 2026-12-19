@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -328,7 +328,7 @@ theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < r
   · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
 
 def rndK (r : Nat) : Nat :=
-  if r = 0 then 1781 else if r = 1 then 1760 else if r < 14 then 1536 else 1260
+  if r = 0 then 1713 else if r = 1 then 1692 else if r < 14 then 1470 else 1196
 
 private theorem list_sum3 (xs : List Nat) (h3 : xs.length = 3) :
     xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 = xs.sum := by
@@ -410,15 +410,15 @@ theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : 
   rw [rounds_succ]
   obtain ⟨L, hL⟩ : ∃ L, roundL r = L + 1 := ⟨roundL r - 1, by omega⟩
   have hKbound : 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
-      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))) ≤ rndK r + K := by
+      ((120 + 180 * L + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))) ≤ rndK r + K := by
     rw [← hL]
     unfold rndK roundL botN at *
-    split_ifs at hwb ⊢ <;> omega
+    split_ifs at hwb hL ⊢ <;> omega
   have hBbound : botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B) ≤ 43 + B := by
     rw [hL] at hwbB
     omega
   refine Sim.mono (K := 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
-      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
+      ((120 + 180 * L + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
     (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ hKbound hBbound (fun _ _ h => h)
   refine Sim.steps st 44 hk hc (Sim.bind (roundB MG hu hr tpc t22) fun u nd hH => ?_)
   rw [hL] at hlf ⊢

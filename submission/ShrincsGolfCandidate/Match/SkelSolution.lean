@@ -1,5 +1,20 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): keygen and signer of PR 1043, verifier 2,224 code words + 736 data bytes (PR 1042); total 7,114 + 24,800 + 9,632 = 41,546 bytes.
+-- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): signer 18 words shorter (total 41986).
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes.
+-- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
+-- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes (code 5815 words, data 1872 bytes).
+-- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
+-- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): signer 16 words shorter (total 42890).
+-- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): signer 25608 bytes.
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: `parts_fit` takes `gap_disp`.
+-- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): signer 5 words shorter (total 43138).
+-- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): signer 10 words shorter (total 43158).
+-- Modified 2026-12-19 (Yukon, R-g: the paths copy loop in the freed sort copy's last words at 0x1ac8): signer 12 words shorter (total 43198).
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): verifier 2,334 code words and 736 data bytes (10,072 bytes).
--- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 5867 words + 2432 data bytes.
+-- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 5867 words + 1872 data bytes.
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): key generator 1726 words + 370 data bytes.
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): signer 5959 words + 2720 data bytes.
@@ -84,23 +99,24 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 7274 + 25900 + 10072
+-- Merge M10: the verifier is RKursatV's (PR 1042, 0ba8e4cd): 2,224 code words + 736 data bytes.
+def SignerCode.bytes : Nat := 7114 + 24800 + 9632
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1726 ∧
+    ((Keygen.program Keygen.continuation).code.length = 1686 ∧
       (Keygen.program Keygen.continuation).data.length = 370) ∧
-    (src.parts.image.code.length = 5867 ∧ src.parts.image.data.length = 2432) ∧
-    (Survive.verifyImage.code.length = 2334 ∧ Survive.verifyImage.data.length = 736) := by
-  have data : src.parts.image.data.length = 2432 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 25900 := src.sign_byteSize
+    (src.parts.image.code.length = 5732 ∧ src.parts.image.data.length = 1872) ∧
+    (Survive.verifyImage.code.length = 2224 ∧ Survive.verifyImage.data.length = 736) := by
+  have data : src.parts.image.data.length = 1872 :=
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_disp src.gap_bgp)).2.2
+  have size : src.parts.image.byteSize = 24800 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5867 :=
+  have code : src.parts.image.code.length = 5732 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2432 =
-        4 * 5867 + 2432 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1872 =
+        4 * 5732 + 1872 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

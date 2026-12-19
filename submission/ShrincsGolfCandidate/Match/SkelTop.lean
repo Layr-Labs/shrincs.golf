@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.SkelCorrect
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.S2795.Budgets
 
-/-! Transfer the all-message bound through verification and machine output refinement. -/
 namespace ShrincsGolfCandidate.S2769.Top
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -27,7 +26,6 @@ def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
 
-/-! ### Completeness and costs -/
 
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
@@ -81,7 +79,6 @@ variable (hOwners : ∀ (sk : SecretKey) (t : Red.HTab) (base : Hash) (gd : Good
     Red.ownerTops t.vals (Red.posFin gd.pos))
 include hOwners
 
-/-- The signer simulation uses the same oracle for all messages. -/
 theorem signer_total_of_owners (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤
       (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
@@ -90,7 +87,6 @@ theorem signer_total_of_owners (sk : SecretKey) :
   exact CapU.signerCap_exact (Red.Bank.simulates_of CapU.listLaws fun k t base =>
     ⟨Red.PkACD.eval_htLeavesM k t base, hOwners k t base⟩) sk
 
-/-- Only the output correspondence depends on the choice of machine images. -/
 theorem submission_completeness_of_owners {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub69 layout image).Completeness := by
   intro sk
@@ -115,7 +111,6 @@ theorem submission_completeness_of_owners {layout : Layout} {image : Program →
 
 end
 
-/-- All 2^256 messages use the same planted circuit and oracle. -/
 theorem signer_total (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ :=
   signer_total_of_owners (fun sk t base => (Red.SignU.inputs sk t base).owners) sk

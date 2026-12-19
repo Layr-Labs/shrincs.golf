@@ -10,22 +10,12 @@ import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 import ShrincsGolfCandidate.Match.BudCode
 
-/-!
-# Offers of trees 0 to 2 and F (`u1_offers`, `u_offer`, `u_word`, `u_hit`)
-
-* `offM`: `offP` (`SearchUP.lean`) on chosen nodes instead of indices. An accepted pair comes with the answer of its message call, because the program keeps the digits of that word.
-* `tryM_offP`: `tryM` with the waiting pairs `ps` is `offP` on `ps`, then `tryM` with no pair waiting. An equation of computations: same result, same calls, same order.
-* `OneSpec`: one offer. `U1Spec`: all partners of a new entry, from `ms_go` back to `m1_look` (word 48), to the twin check (word 69), or to `u_fail`.
-
-Own cycles: 66 for each new entry, 58 for each offer, and `cWd` more for an answer that decodes (at most 14 in a search).
--/
 
 namespace ShrincsGolfCandidate.S2769
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 
-/-- `inl (some (p, a))`: `p` is accepted, with answer `a`. `inl none`: the search has failed. `inr (n, j)`: go on. -/
 abbrev Off (α : Type) : Type := Option (α × BitVec 256) ⊕ (Nat × Nat)
 
 def offM (c : Ctx) (A : Judge) (k : Nat) : List (VT × VT) → Nat → Nat → OracleComp HashSpec (Off (VT × VT))
@@ -38,12 +28,10 @@ variable {c : Ctx} {A : Judge} {rest : Nat → Half → OracleComp HashSpec (Opt
 
 theorem PSt.pick_val (st : PSt) (j : Nat) : (st.pick j).val = st.at' j := by cases st <;> rfl
 
-/-- With a pair that waits, nothing is read. -/
 theorem fillM_wait {nl nr : St → OracleComp HashSpec (Option VT × St)} {H : Half} (h : H.q ≠ []) (fuel : Nat) : fillM b nl nr fuel H = pure (true, H) := by
   have e : H.q.isEmpty = false := by simpa using h
   cases fuel <;> simp [fillM, e]
 
-/-- `tryM` with pairs that wait. -/
 theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
     tryM c A rest b tl tr k n j { H with q := q } = (offM c A k q n j >>= fun
       | .inl o => pure (o.map Prod.fst)
@@ -61,7 +49,6 @@ theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
         | zero => simp [h1, h2, tryM]
         | succ n => simp only [h1, h2]; simpa using tryM_off H q (n + 1) (A.left j a) (by omega)
 
-/-- Indices for chosen nodes. -/
 theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     offM c A k (ps.map fun p => (l.pick p.1, r.pick p.2)) n j = (offP c A k l r ps n j >>= fun
       | .inl o => pure (.inl (o.map fun x => ((l.pick x.1.1, r.pick x.1.2), x.2)))
@@ -76,7 +63,6 @@ theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
       · simp only [h1, h2]; simp
       · simp only [h1, h2]; simpa using offM_offP l r ps (n - 1) (A.left j a)
 
-/-- **The offers of the program are those of `tryM`**: same result, same calls in the same order. -/
 theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (hn : 1 ≤ n) (hq : H.q = ps.map fun p => (l.pick p.1, r.pick p.2)) :
     tryM c A rest b tl tr k n j H = (offP c A k l r ps n j >>= fun
       | .inl o => pure (o.map fun x => (l.pick x.1.1, r.pick x.1.2))
@@ -86,7 +72,6 @@ theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (h
   refine bind_congr fun y => ?_
   rcases y with (_ | x) | y <;> simp
 
-/-- `offP` on two lists. -/
 theorem offP_append (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) (qs : List (Nat × Nat)) : ∀ (ps : List (Nat × Nat)) (n j : Nat), offP c A k l r (ps ++ qs) n j = (offP c A k l r ps n j >>= fun
     | .inl o => pure (.inl o)
     | .inr (n, j) => offP c A k l r qs n j)
@@ -100,9 +85,7 @@ theorem offP_append (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) (qs : List (Nat 
       · simp only [h1, h2]; simp
       · simp only [h1, h2]; simpa using offP_append c A k l r qs ps (n - 1) (A.left j a)
 
-/-! ### One answer -/
 
-/-- The three cases of an answer, as the program sees them. -/
 theorem accU_none {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} (h : decodeHWotsTarget y cr a = none) (j : Nat) :
     Scheme.accU ok y cr a = false ∧ (Scheme.accU ok y cr).stop j a = false ∧ (Scheme.accU ok y cr).left j a = j := by
   simp [Scheme.accU, Judge.stop, Judge.left, h]
@@ -125,13 +108,10 @@ open ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
 set_option maxRecDepth 8000
 
-/-! ### Memory -/
 
 abbrev UB : Nat := 0x4900
-/-- Word `k` (a byte offset) of the block. -/
 abbrev ub (s : MachineState) (k : Nat) : Word := s.getMem (BitVec.ofNat 64 (UB + k))
 
-/-- The leaf above the tree: its layer, tree and leaf number, the carry, and the address of its metadata row. -/
 structure Up where
   y : Nat
   tree : Nat
@@ -145,7 +125,6 @@ structure UpOK (U : Up) : Prop where
   cr : U.cr < 2 ^ 64
   m : U.m % 8 = 0 ∧ U.m + 128 ≤ 2 ^ 24
 
-/-- What no offer changes: the fixed words of the message block, carry and metadata, and what `unrank_wots` reads. -/
 structure UFix (U : Up) (s : MachineState) : Prop where
   hd : ub s 0 = BitVec.ofNat 64 (TAG_H_WOTS + U.y * 2 ^ 8 + U.lf * 2 ^ 12)
   tree : ub s 8 = BitVec.ofNat 64 U.tree
@@ -156,7 +135,6 @@ structure UFix (U : Up) (s : MachineState) : Prop where
   mt : MetaAt s (BitVec.ofNat 64 U.m) U.y
   dp : DpInMem s (dpA U.y) (htW U.y) (htV U.y)
 
-/-- Constants of the offers, set by `u_const`. `pt`: place of the partner's value, `UB + 16` or `UB + 32`. -/
 structure OC (U : Up) (pt : Nat) (s : MachineState) : Prop where
   t0 : s.getReg .x5 = 0#64
   a0 : s.getReg .x10 = BitVec.ofNat 64 UB
@@ -171,24 +149,16 @@ structure OC (U : Up) (pt : Nat) (s : MachineState) : Prop where
   s7 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)
   s11 : s.getReg .x27 = BitVec.ofNat 64 UB
 
-/-- The message call of the pair: `v` in the fixed place, `w` in the partner's place. -/
 def msgQ (U : Up) (pt : Nat) (v w : Node) : Query := if pt = UB + 32 then wireHWots U.y U.tree U.lf 0 v w else wireHWots U.y U.tree U.lf 0 w v
-/-- The place that the partner does not use. -/
 def fixA (pt : Nat) : Nat := if pt = UB + 32 then UB + 16 else UB + 32
 
-/-- Registers of an offer. Kept: s0, s2 to s9, s11 and sp, gp, tp; also s1 and s7 (same values again). -/
 def offClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x26, .x28, .x29, .x30, .x31]
-/-- Memory of an offer: partner's value, answer, refused words left, digits, frame word 136, stack of `unrank_wots`. -/
 def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 48, F), (F + 136, F + 144)]
 
-/-- Extra own cycles of an answer that decodes: the word and the test, then `u_const` if it is refused. -/
 abbrev cW1 : Nat := 13800
-/-- The same with `u_hit`. -/
 abbrev cWd : Nat := 13900
 
-/-! ### Statements -/
 
-/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
 def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
   ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
     s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
@@ -201,11 +171,9 @@ def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
         else if j = 0 then t.pc = fail
         else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
 
-/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`. -/
 def u1R (T : Tab) : List (Nat × Nat) :=
   [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144)]
 
-/-- The search between two rounds: `n` offers and `j` refused words left, first phase. -/
 structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
   fix : UFix U s
   n : ub s 112 = BitVec.ofNat 64 n
@@ -213,12 +181,10 @@ structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
   w : ub s 144 = 0#64
   tb : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb
 
-/-- What the offers need of the table besides `TabOK`: words 1 and 2 of row 0 are s5 and s7 of `ms_search`, read again after the offers. -/
 structure TabU (T : Tab) : Prop where
   r1 : T.w 0 1 = BitVec.ofNat 64 T.R
   r2 : T.w 0 2 = if T.few then 127#64 else 0#64
 
-/-- **All partners of a new entry**: `u1_offers` at `u1`, at the root with `h.q ≠ []`. -/
 def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
   ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → TopE.Sits T (.join β N tl tr) 1 → UpOK U →
     MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
@@ -234,9 +200,7 @@ def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
           t.getMem (BitVec.ofNat 64 (T.hp + 88)) = BitVec.ofNat 64 p.1 ∧ t.getMem (BitVec.ofNat 64 (T.hp + 120)) = BitVec.ofNat 64 p.2 ∧
           (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
 
-/-! ### Loop invariant -/
 
-/-- At `uo_loop`: the pairs `q` are left, `n` offers and `j` refused words. `ps`: partners (`Chain 32` of node `3 - x`, as in `WaitAt`), `e`: the fixed entry, `x = 0`: it is a left one. -/
 structure LoopU (T : Tab) (U : Up) (h : HalfP) (e : Nat) (ps : List Nat) (n j : Nat) (s : MachineState) : Prop where
   fix : UFix U s
   oc : OC U (if h.s % 2 = 1 then UB + 32 else UB + 16) s
@@ -253,10 +217,8 @@ structure LoopU (T : Tab) (U : Up) (h : HalfP) (e : Nat) (ps : List Nat) (n j : 
   j : ub s 120 = BitVec.ofNat 64 j
   w : ub s 144 = 0#64
 
-/-- The pair of the fixed entry `e` and the partner `x`, as `WaitAt` has it. -/
 def prU (st e x : Nat) : Nat × Nat := if st % 2 = 1 then (e, x) else (x, e)
 
-/-- The query of an offer in the program is that of `offP`. -/
 theorem msgQ_ask {U : Up} {c : Ctx} {k : Nat} (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) (h : HalfP) (e x : Nat) :
     msgQ U (if h.s % 2 = 1 then UB + 32 else UB + 16) ((if h.s % 2 = 1 then h.l else h.r).at' e) ((if h.s % 2 = 1 then h.r else h.l).at' x) =
       c.ask k 0 0 (h.l.at' (prU h.s e x).1) (h.r.at' (prU h.s e x).2) := by
@@ -274,8 +236,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
 
-/-- Fill the 249 words between division and unranking with signer code.
-Both calls in unrankCode jump back to the preceding decoder. -/
 def wotsBody (pre mid post : List (BitVec 32)) :=
   pre ++ (CODE_divmod_128_64 ++ (mid ++ (halfCode ++ (unrankCode ++ post))))
 
@@ -320,8 +280,6 @@ theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   simpa only [unrankCore, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl,
     BitVec.add_zero, List.drop_zero] using cut
 
-/-- The 11-word `emit_var` helper sits in the 15-word dead tail of `unrankCode`,
-which the signer (unlike the verifier) carries after the 53-word unrank core. -/
 theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
     CodeAt (convertImage (wotsBody pre mid post) extra)
       (wotsBase pre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53)) hlpEmitVar := by
@@ -338,9 +296,6 @@ theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   rw [h] at cut
   exact cut
 
-/-- Use the inter-routine gap for the shared T3 fallback. The scan falls
-through to resume. The two branches out of the root matcher land on the
-first two words of exits. Both continuations belong to the caller. -/
 def fallbackMid (resume exits : List (BitVec 32)) :=
   Sr.CODE_sort ++ (Sr.Packed.batchUsableCode ++ (resume ++ (Sr.Packed.batchMatchCode ++ exits)))
 
@@ -400,7 +355,6 @@ private theorem loaded_suffix {s : MachineState} {data tail : List Byte} {base a
   rw [show 8 * (n/8 + i) = n + 8*i by omega, ← Nat.add_assoc, ← List.drop_drop] at hw
   exact hw
 
-/-- The signer has the same immutable metadata and rank tables as the verifier. -/
 theorem loaded_ro (body : List (BitVec 32)) (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
     {s : MachineState} (h : DataAt (convertImage body extra).data (dataBase (convertImage body extra)) s) :
     RodataAt s := by
@@ -416,7 +370,6 @@ theorem loaded_ro (body : List (BitVec 32)) (he : extra.length ≤ 63776) (ha : 
     change (fTables ++ (offerBytes ++ verifyData)).drop _ = verifyData
     rw [← List.append_assoc, ← List.length_append, List.drop_left]
 
-/-- The signer reads these constants before division and after a rejected word. -/
 structure OfferMeta (s : MachineState) (l : Fin 4) : Prop where
   len : s.getMem (wotsMetaAddress l + 24#64) = BitVec.ofNat 64 (htL l)
   width : s.getMem (wotsMetaAddress l + 32#64) = BitVec.ofNat 64 (htW l)
@@ -495,7 +448,6 @@ private theorem prefix_bit (r : S54F.Row) (c p d : Nat) :
     exact ⟨fun h => h.elim (fun ⟨j,hj,e⟩ => ⟨j,by omega,e⟩) (fun e => ⟨d,by omega,e⟩),
       fun ⟨j,hj,e⟩ => if h : j < d then Or.inl ⟨j,h,e⟩ else Or.inr (by rwa [← show j = d by omega])⟩
 
-/-- Accumulator for the nine halfword masks of the absorbing chains. -/
 def offerMask (r : S54F.Row) (ds : List Nat) (n : Nat) : Nat :=
   (List.range n).foldl (fun acc i =>
     acc ||| foldPrefixMask r (r.plain+i) (ds.getD (r.plain+i) 0)) 0
@@ -539,7 +491,6 @@ theorem offerMask_covers (r : S54F.Row) (ds : List Nat)
       obtain ⟨c,_,lo,j,_,e⟩ := (offerMask_bit r ds 9 p).mp bit
       exact h (e ▸ (r.earlier lo j).1)
 
-/-- The signer tests coverage directly on every successfully decoded rank. -/
 theorem offerMask_skip (l : Fin 4) (rk : Nat) (hrk : rk < N_HTX l) :
     offerMask (S54F.package91 l) (unrankWots l rk) 9 = 2^((S54F.package91 l).m+3)-1 ↔
       skipOK l (unrankWots l rk) = true := by

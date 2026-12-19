@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostLevel
 
-/-! Integer bounds for list moments, independent of the oracle model. -/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost
 noncomputable section
@@ -16,8 +15,6 @@ def loss (c n : ℕ) : ℕ → ℕ :=
 
 def clip (c : ℕ) := cond (Nat.ble 128 c) 18 32
 
-/-- The integer part is clipped downwards. This keeps the recursion
-small even where the proposed line is far above the grid. -/
 def bill (c n u d : ℕ) : ℕ :=
   fn (mn (clip c) (Nat.div d u)) fun k =>
     fn (Nat.mod d u) fun r =>
@@ -35,12 +32,9 @@ def start : Pl → Pl
   | .nil => .nil
   | .cons p g l => .cons 0 g (.cons p g l)
 
-/-- h is the intercept before the charge, m the slope per pair of indices,
-and v an upper bound on the total charge in the same fixed-point units. -/
 def line (b h m v : ℕ) (l : Pl) : Bool :=
   Nat.blt 0 m && fn (2^b) fun c => fn (m*c) fun u => scan c h m u (start l) 0 v
 
-/-- Evaluate one CDF bound with the dense pair rows where they exist. -/
 def cdf (b : ℕ) (G : Pl) (T : ℕ) : ℕ :=
   fn (2^b) fun c =>
     fn ((T-1)*c) fun x =>
@@ -54,7 +48,6 @@ def cdf (b : ℕ) (G : Pl) (T : ℕ) : ℕ :=
             (run1 (cheb x (c-1)) g p cs (dropP x G) W 0)) fun y =>
               Nat.succ (Nat.div y W)
 
-/-- Generate a monotone row as needed by a parent. No values are retained. -/
 def fill (f : ℕ → ℕ) (n : ℕ) : ℕ → ℕ → List ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → List ℕ) (fun _ x => [x])
     (fun _ ih i x => x :: fn (Nat.succ i) fun j =>
@@ -65,8 +58,6 @@ def row (f : ℕ → ℕ) (n : ℕ) := fill f n 0 S
 def tailRow (z b C n : ℕ) (A B : List ℕ) :=
   row (cdf b (grid Nat.mul z C A B)) n
 
-/-- At width zero every edge matches. Stop at the first product reaching
-the demand, or at the last grid point if the list is exhausted. -/
 def allPairs (T p : ℕ) := cond (Nat.ble T p) 0 W
 
 def zeroCost (l : Pl) (T : ℕ) :=
@@ -75,9 +66,6 @@ def zeroCost (l : Pl) (T : ℕ) :=
 def zeroRow (z C n : ℕ) (A B : List ℕ) :=
   row (zeroCost (grid Nat.mul z C A B)) n
 
-/-! HT 0 starts with eight nonces, a zero-bit join, then two four-bit
-joins. The pair rows cover 80 demands at four bits. Above that boundary
-we use the fractional estimate instead. -/
 
 def rate : ℕ := 18446798701602677395
 def pairs8 := zeroRow rate 8 64 t0 t0
@@ -96,16 +84,12 @@ def secondFormula (early : ℕ → ℕ) (T : ℕ) :=
 
 def second4 := row (secondFormula (cdf 4 nextGrid)) 105
 
-/-! Compare a cheap formula with an expensive row once. Parent levels
-then evaluate only the formula. Neither version stores any samples. -/
 
 def covers (A B : List ℕ) : Bool :=
   List.rec (motive := fun _ => List ℕ → Bool) (fun _ => true)
     (fun a _ ih bs => List.rec (motive := fun _ => Bool) false
       (fun b t _ => Nat.ble a b && ih t) bs) A B
 
-/-- A rational upper envelope for the 80 CDF demands. Outside that
-interval the five proved lines are cheap to evaluate directly. -/
 def smooth4 (x : ℕ) :=
   let d := x * (x+1) * (x+2) * (x+4) * (x+8) * (x+16) * (x+32) * (x+64)
   let a := 8814450399267355092156 + x*x*(24616007701024461539936 +
@@ -116,8 +100,6 @@ def smooth4 (x : ℕ) :=
 
 def quick4 := row (secondFormula smooth4) 105
 
-/-- Compare scalar bounds on a short interval. Splitting the interval
-keeps the kernel from holding all the pair computations at once. -/
 def segment (f g : ℕ → ℕ) (n : ℕ) : ℕ → Bool :=
   Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => true)
     (fun _ ih i => Nat.ble (f i) (g i) && fn (Nat.succ i) ih) n
@@ -134,8 +116,6 @@ def smooth5 (x : ℕ) :=
 def tail5 := cdf 5 (grid Nat.mul rate 105 quick4 quick4)
 def first5 := row smooth5 147
 
-/-! Each fork selects between two affine bounds. The choice of breakpoint
-affects tightness only. Each leaf has to pass the entire prefix scan. -/
 inductive Hull where
   | ray (h m v : ℕ)
   | fork (cut : ℕ) (left right : Hull)
@@ -160,8 +140,6 @@ namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
 noncomputable section
 
-/-- At modulus b the compensated slope is m times the number of bins.
-The binary helpers above are retained for the existing top checks. -/
 def lineM (b h m v : ℕ) (l : Pl) : Bool :=
   Nat.blt 0 m && fn (bins b) fun c => fn (m*c) fun u => scan c h m u (start l) 0 v
 

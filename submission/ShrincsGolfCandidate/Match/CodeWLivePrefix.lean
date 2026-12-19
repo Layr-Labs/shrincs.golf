@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveFork
 
-/-! Propagate common score bins for the fork. The mass includes all
-leaf assignments in a selected cell, even if a rank factor vanishes.
-The product and the mass use the very same assignment to scores. -/
 namespace Pair54.Row.Live.Pairs.Fork
 open ShrincsGolfCandidate.CodeW Finset Local11
 noncomputable section
@@ -31,8 +28,6 @@ theorem limited (lo : 0 < a) (hs : a+b ≤ 6) : limit a b := by
   have hb : b ≤ 6 := by omega
   interval_cases a <;> interval_cases b <;> first | omega | decide +kernel
 
-/-- Assign the same score to both orientations whenever their
-conditional mean products coincide. -/
 def label (a b : ℕ) (u : Pair) : ℕ :=
   let v := productAt a b u / prob a b u
   if v = 0 then 79 else Nat.log2 ⌊4/v^5⌋₊ / 4
@@ -267,8 +262,6 @@ theorem lower_bound (hq : q ≤ 28) (t : ℚ) :
       (sq_nonneg _))
   next h => exact max_le le_rfl (le_of_not_gt h)
 
-/-- A natural-number test, allowing a lower approximation to the second
-moment and an upper approximation to the mass. -/
 def credit (a b : ℕ) (v w : ℕ → ℕ) :=
   ∑ j ∈ range 79, (v j * b^2 - (w j + Clip.err) * a^2)
 

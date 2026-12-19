@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.Match.RedPkFPrice
 import ShrincsGolfCandidate.Match.SearchProb
 
-/-! Count single-coordinate resets and price the first Cartesian
-hit of two hidden guards. The union keeps every private eighth choice at
-the quarter, half and owner sites for every owner slot. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Gate38
 
@@ -42,8 +39,6 @@ theorem bound_le : bound ≤ PkE.nC := by
   rw [PkE.nC, fr_add (by decide) (by decide)]
   exact fr_le_fr (by decide) (by decide) (by decide)
 
-/-- Count the actual two fields. The rounded upper bound in mass_chain
-    would consume the headroom needed to absorb the exclusions. -/
 theorem atom_count (x : Node) :
     (Finset.univ.filter fun r : Raw => chainNodeOf r = x).card ≤ atoms := by
   let P := fun n : ℕ => n % 2^121 = x.toNat % 2^121
@@ -90,9 +85,6 @@ theorem allowed_card {D : Finset Node} {k : ℕ} (hD : D.card ≤ k) :
   change _ + (allowed D).card = total at e
   omega
 
-/-- Inject (hit, allowed replacement) into (seen world, original raw answer).
-    The inverse finds the old winner from the replay. D can vary with the
-    world and the winner need not be fixed on the whole class. -/
 theorem reset_bound_wide {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
     (hit : Ω → Prop) (x : Node) (k : ℕ) (hk : k ≤ 80) (D : Ω → Finset Node)
     (get : Ω → Raw) (put : Ω → Raw → Ω)
@@ -148,8 +140,6 @@ theorem reset_bound {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
     Pr[hit | Gen.unif S h] ≤ fr atoms (total - k * atoms) :=
   reset_bound_wide S h hit x k (hk.trans (by decide)) D get put spec
 
-/-- Two eighth draws describe a quarter and two quarters describe a half.
-Allow the full product even if the search ends before filling its lists. -/
 abbrev QuarterIndex := Fin 3 × Fin 3
 abbrev HalfIndex := QuarterIndex × QuarterIndex
 
@@ -160,7 +150,6 @@ theorem rivals_le (f : HalfIndex → Node) {x : Node} (hx : x ∈ Finset.univ.im
   rw [Finset.card_univ, show Fintype.card HalfIndex = 81 by decide] at h
   exact Nat.sub_le_sub_right h 1
 
-/-- The extra alternatives at depth three still fit in the chain price. -/
 theorem wide_le : fr atoms (total - 80 * atoms) ≤ PkE.nC := by
   rw [PkE.nC, fr_add (by decide) (by decide)]
   exact fr_le_fr (by decide) (by decide) (by decide)
@@ -191,8 +180,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! The finite product law. Each physical address has a table of 256-bit
-    replies. Only chain inputs in range are relevant to preimages. -/
 
 abbrev X := Fin CHAIN_RADIX
 abbrev Digit := Fin 3
@@ -263,7 +250,6 @@ def H (s : ℝ) := Real.exp (CHAIN_RADIX * rate * (s - 1))
 theorem H_one {s : ℝ} (hs : 1 ≤ s) : 1 ≤ H s :=
   Real.one_le_exp (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) rate_pos.le) (sub_nonneg.mpr hs))
 
-/-- The probability generating function at a fresh inverse step. -/
 theorem one_step (S : Finset X) {s : ℝ} (hs : 1 ≤ s) :
     𝔼 t : X → Raw, s ^ (pre (red ∘ t) S).card ≤ H s ^ S.card := by
   classical
@@ -294,7 +280,6 @@ theorem one_step (S : Finset X) {s : ℝ} (hs : 1 ≤ s) :
         (sub_nonneg.mpr hs)) _).trans (Real.add_one_le_exp _)
     _ = _ := by rw [H, ← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; ring
 
-/-- Two marginal properties suffice. Different paths can share tables. -/
 structure Law (f : A → X → X) (g : ℕ) : Prop where
   gf : ∀ (S : Finset X) (s : ℝ), 1 ≤ s →
     𝔼 a, s ^ (pre (f a) S).card ≤ H^[g] s ^ S.card
@@ -375,9 +360,6 @@ set_option maxHeartbeats 600000
 set_option maxRecDepth 10000
 set_option synthInstance.maxSize 4096
 
-/-! A side has three private raw starts. For a half endpoint only one
-    eighth needs to be private. Its sibling and all downstream tables
-    are included in T and can be inspected even before the first attempt. -/
 
 variable {A B I K T : Type} [Fintype A] [Fintype B] [Fintype I] [Fintype K] [Fintype T]
 
@@ -404,7 +386,6 @@ theorem Law.tail_bound {f : A → X → X} {g : ℕ} (h : Law f g) (M : ℕ) {s 
   · rw [one_mul]; exact pow_le_pow_right₀ hs ha
   · rw [zero_mul]; positivity
 
-/-- Count a collision twice among ordered pairs, allowing other twins. -/
 theorem twins (f : A → I → X) (b : ℝ) (h : ∀ i j, i ≠ j →
     pr (fun a => f a i = f a j) ≤ b) :
     pr (fun a => ¬ Function.Injective (f a)) ≤
@@ -458,7 +439,6 @@ theorem over_le {g : ℕ} (h : ∀ k, Law (fun t => c.path t k) g) (M : ℕ)
   rw [pr_fst (fun t => ∃ k, Heavy (c.path t k) M)]
   exact union_all _ _ fun k => (h k).tail_bound M hs
 
-/- No restriction on the seed law from conditioning on absence of twins. -/
 omit [Fintype K] [Fintype T] in
 theorem fixed_mass (M : ℕ) (t : T) (y : X) :
     pr (fun r => ¬ c.Over M (t,r) ∧ ∃ i, c.ends (t,r) i = y) ≤
@@ -491,8 +471,6 @@ theorem order_inj (b : Bool) : Function.Injective (fun p : X × X => order b p.1
 
 def combine {n : ℕ} (j : Join n) (p : X × X) := walk n j.2 (red (j.1 p))
 
-/-- Follow one private branch, exposing the entire sibling and retaining its
-index as a column. This construction is used twice along a half path. -/
 def fork (n : ℕ) (b : Bool) (l r : Side T I K) : Side (Fork T n) (I × I) (K × I) where
   path t k x := combine t.2.2 (order b (l.path t.2.1 k.1 x) (r.ends t.1 k.2))
   digit i := l.digit i.1
@@ -641,8 +619,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! A query can depend on both projected views. Optimizing a guess on
-    each fibre *without normalizing* avoids any cleanliness denominator. -/
 
 variable {A B U W' : Type} [Fintype A] [Fintype B] [Fintype U] [Fintype W']
 
@@ -744,8 +720,6 @@ theorem Side.small_price (c : Side T I K) (M : ℕ) {d : ℝ} (hd : pr c.Dirty �
     simp only [pr, hn, if_false, Fintype.expect_const]
     exact mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) rate_pos.le)
 
-/-- A clean side may depend on all its maps. A dirty side may reveal
-    everything. The two guesses can use both views in either case. -/
 theorem joint_small (M : ℕ) {d : ℝ} (hl : pr l.Dirty ≤ d * rate)
     (hr : pr r.Dirty ≤ d * rate) (ask : Peek T → Peek T → Pair) :
     pr (fun w : Both T => ¬ l.Over M w.1 ∧ ¬ r.Over M w.2 ∧
@@ -790,9 +764,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! The auxiliary matrix is an analysis device. Exchange with the
-    physical table once per fibre. Even on twin paths this is a permutation.
-    Never use a predicate on the unevaluated paths for the actual mask. -/
 
 variable {J T I K : Type}
 
@@ -835,8 +806,6 @@ theorem double_exchange (k : J → Pair) : Function.Involutive (exchange k) := b
 
 variable (l r : Side T I K)
 
-/-- Each clean endpoint is identified only by its index. Dirty endpoints
-    may be revealed verbatim, but aliases must still get the same reply. -/
 def token (c : Side T I K) (p : Peek T) (i : I) : I ⊕ X :=
   match p.2 with
   | none => .inl i
@@ -901,8 +870,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! Rational, outward bounds for the iterated generating function.
-    One base covers all path lengths through 20. -/
 
 set_option maxRecDepth 10000
 set_option exponentiation.threshold 5000
@@ -991,10 +958,6 @@ open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 
-/-! The stopped driver needs only the target of an external probe.
-Other calls and retries advance its state. We enlarge the event to
-the first query anywhere in the Cartesian product. This makes replies
-on the product irrelevant, including the private mask at a winner. -/
 
 variable {I K T S : Type}
 
@@ -1069,10 +1032,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! First Cartesian strike, followed by deterministic unions. Each local
-    factorization is from the original probability space, never from the
-    law at first touch. No independence across times, positions, alternative
-    hidden-quarter choices, or half and root events is needed. -/
 
 variable {T I K S : Type} [Fintype T] [Nonempty T] [Fintype I] [Nonempty I]
   [DecidableEq I] [Fintype K]
@@ -1126,9 +1085,6 @@ theorem quarter_price : Costs eighth eighth quarterCost := by
   norm_num [quarterCost,Digit]
   exact path_markov 8 (by decide)
 
-/-- The extra coordinates can include old Plant randomness, external
-    coins, the independent mask and unrelated tables, fixed in the driver.
-    Give a different splitting of the same world for each union term. -/
 structure Slice (Ω A T I S : Type) where
   split : Ω ≃ A × WorldAt T I
   prog : A → Driver T I S
@@ -1224,9 +1180,6 @@ open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
 
-/-! One common sample space. All root, half and quarter choices
-    reuse the same physical pair tables, chains, starts and spare entries.
-    Retain the out-of-range part of each internal table in the complement. -/
 
 def packPair (p : X × X) : Pair := (node p.1,node p.2)
 theorem pack_inj : Function.Injective packPair := by
@@ -1329,9 +1282,6 @@ def partitionQuarter (i : Fin 4) : Coin ≃ Bottom × WorldAt (Deck 8) Digit :=
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl })
 
-/- The upper layer uses the separate search stream. Its auxiliary table
-supplies replies outside the product, while the actual table supplies all
-indexed reads on the product. -/
 section
 variable {T I K D : Type} (l r : Side T I K)
 abbrev Split (D T I : Type) := ((Pair → Raw) × D) × WorldAt T I
@@ -1396,8 +1346,6 @@ abbrev Others (A : Type) := A × ({j : OwnerSlot // j ≠ default} → Coin)
 
 variable {A R U S : Type}
 
-/-- Move the desired slot to a fixed coordinate. Even the residual type
-    can thus be shared across all owners. -/
 def takeSlot (j : OwnerSlot) : Pool A ≃ Others A × Coin :=
   let rot := (Equiv.arrowCongr (Equiv.swap j default) (Equiv.refl Coin)).trans
     (Equiv.funSplitAt default Coin)

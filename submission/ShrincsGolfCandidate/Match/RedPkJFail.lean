@@ -6,9 +6,6 @@ import ShrincsGolfCandidate.S2795.RedFail
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.RedPkB1
 
-/-! The joint failure law for the projected environment. Exchange one
-leaf's fixed answers and first-read stream at a time. Every other
-search keeps its complete run, including failed attempts. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
@@ -34,13 +31,11 @@ theorem finite_wotsLeaf : Finite WotsLeaf := CapU.finite_wotsLeaf
 
 theorem key_at (l : Fin 4) (p : HTPos) : key (wotsLeafAt l p) = leaf l p := CapU.key_at l p
 
-/-- Leaves without a word, with the addresses of `CapU.RowTail.leaf`. -/
 def failsOf (W : CWords) : Set (Fin 4 × Nat) := {x | ∃ w, key w = x ∧ W w = none}
 
 theorem mem_failsOf {W : CWords} {w : WotsLeaf} : key w ∈ failsOf W ↔ W w = none :=
   ⟨fun ⟨_, e, f⟩ => key_inj e ▸ f, fun f => ⟨_, rfl, f⟩⟩
 
-/-- **A position is alive if its four leaves find a word.** -/
 theorem mem_alive {W : CWords} {p : HTPos} : p ∈ rowAlive (failsOf W) ↔ AliveAt W p := by
   unfold rowAlive AliveAt
   rw [Finset.mem_filter, and_iff_right (Finset.mem_univ _)]
@@ -127,7 +122,6 @@ theorem prob_pair {A B : Type} [SampleableType A] [SampleableType B] [Fintype A]
   rw [← CapU.pr_unif (A := B)]
   rw [bind_pure_comp, probEvent_map]; rfl
 
-/-- **Lemma 13.** Leaves fail independently, with the probability of the sheet. -/
 theorem failLaw_raw : RowFailLaw (($ᵗ Plant : ProbComp Plant) >>= fun w => ($ᵗ CtrTab : ProbComp CtrTab) >>= fun raw => pure (w, raw)) fun x => failsOf (wordsOf x.1.vals x.1.sr x.2) := fun F => by
   have := finite_plant; have := finite_ctrTab; have := finite_wotsLeaf
   let _ : Fintype Site := @Fintype.ofFinite _ PkACD.finite_site
@@ -146,7 +140,6 @@ theorem failLaw_raw : RowFailLaw (($ᵗ Plant : ProbComp Plant) >>= fun w => ($�
   · refine le_trans (le_of_eq (probEvent_eq_zero fun raw _ hg => hF fun x hx => ?_)) bot_le
     obtain ⟨w, e, -⟩ := hg x hx; exact ⟨w, e⟩
 
-/-- Later draws that keep the failed leaves. -/
 theorem FailLaw.next {α Env : Type} {σ : ProbComp α} {τ : α → ProbComp Env} {f : α → Set (Fin 4 × Nat)} {fails : Env → Set (Fin 4 × Nat)}
     (h : RowFailLaw σ f) (hf : ∀ a, ∀ e ∈ support (τ a), fails e = f a) : RowFailLaw (σ >>= τ) fails := fun F =>
   (probEvent_bind_le_probEvent fun a _ hn => probEvent_eq_zero fun e he hg => hn fun x hx => hf a e he ▸ hg x hx).trans (h F)

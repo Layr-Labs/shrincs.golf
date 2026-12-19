@@ -1,3 +1,19 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): keygen 7,114 and signer 24,800 (PR 1043), verifier 9,632 (PR 1042), total 41,546 bytes.
+-- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): twins ≤ 94 words; the twins proof takes the pick at 0x2680; signer 24800 bytes.
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes, A 42218.
+-- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
+-- Modified 2026-12-19 (Yukon, R-h1: prepareCode's hash-merge copy jumps to ownerCode's; idea: Yukon K5): `prepare_run` takes `owner_merge`.
+-- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes, A 42478.
+-- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
+-- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): signer 16 words shorter (total 42890).
+-- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): signer 25608 bytes, A 42954.
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: `parts_fit` takes `gap_disp`.
+-- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): signer 5 words shorter (total 43138).
+-- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): signer 10 words shorter (total 43158).
+-- Modified 2026-12-19 (Yukon, R-g: the paths copy loop in the freed sort copy's last words at 0x1ac8): signer 12 words shorter (total 43198).
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): total 43246.
 -- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 25900 bytes, total 43522.
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): keygen 7274 bytes, total 43810.
@@ -83,8 +99,6 @@ import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
 
-/-! Composition for the scheduled signer. The three program proofs share
-one image family. The sign branch needs proofs for each linked helper. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
 set_option maxRecDepth 8000
@@ -94,8 +108,6 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-/-- The two query lists agree in order, including repeated calls on a win
-and every rejected offer. This follows before any cost comparison. -/
 private theorem trace_eq {β : Type} {R : Riscv.Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Riscv.Execution} {ideal : OracleComp HashSpec β}
     (sim : ExecSim R exec ideal) (h : Hash) : asked h exec = asked h ideal := by
@@ -124,12 +136,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 25900 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24800 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813232980 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813239992 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -137,7 +149,7 @@ theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact Keygen.keygen_valid
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit)
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.gap_disp b.gap_bgp)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (Keygen.images69 b.parts.image) .sign :=
@@ -183,12 +195,12 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
             ∃ a d m n ans, Candidate gd.pos.uLog t a d m n ∧ y = chosen a d m n ans ∧
               WDigs t ((decodeHWotsTarget 0 (carry0 gd w0) ans).getD []) (htL 0))) := by
   obtain ⟨resume,l,_⟩ := b.linked_control
-  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
+  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit b.gap_disp b.gap_bgp
   have inp := input.saved.inp
   have sd : SkSeedInMem s (skSeedOf sk) :=
     ⟨(inp.2.1 2 (by decide)).trans (seed_lo sk),(inp.2.1 3 (by decide)).trans (seed_hi sk)⟩
   have call := FtsSignP.rounds_run l.controller (FtsSignP.owner_run l.owner)
-    (FtsSignP.prepare_run l.prepare) input.pc (b.parts.data_at fit inp.1).2.1 input.digest sd
+    (FtsSignP.prepare_run l.prepare (FtsSignP.owner_merge l.owner)) input.pc (b.parts.data_at fit inp.1).2.1 input.digest sd
   refine FtsSignP.passBind call (m₂ := 300161051) ?_ (by decide)
   rintro t o k ⟨out,_,cy⟩
   obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init l.grid l.jump l.walk
@@ -211,10 +223,8 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
       Or.inl ⟨rfl,done⟩⟩
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 
-/- The remaining four slots have fixed entry PCs. Their size bounds
-suffice for placement and admission, independently of the run proofs. -/
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
-  (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 94})
+  (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 62})
 
@@ -224,8 +234,10 @@ def assemble : Blocks :=
     header.property⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
+    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val →
+      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0x319c Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x6288 ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
+      CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
     (head : ∀ {im : Image}, CodeAt im 0x3dc4 ShrincsGolfCandidate.S2769.Machine.hlpHeader → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
@@ -238,7 +250,6 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
 
-/-- Each slot is padded to the next entry point by the linker. -/
 def signer : Blocks :=
   assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
     ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
@@ -255,11 +266,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7274 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 25900 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 7114 := Keygen.keygen_byteSize signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 24800 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      43246 :=
+      41546 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -270,7 +281,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813232980 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813239992 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

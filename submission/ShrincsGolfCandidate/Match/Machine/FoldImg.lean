@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (without PR 1043's verify_* part, which is about prasincs's verifier fold), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify L): the old fold's unused loop-match lemmas (`verifyIndex`, `verify_loop`, `verify_chain`) are dropped; the verifier fold is one loop.
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -138,37 +140,6 @@ theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
 
-/-- The loop entry depends only on whether a chain absorbs siblings. -/
-def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 170 else 191
-
-private def LoopMatch (l : Fin 4) (c : Nat) :=
-  let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 214 ∧
-    (foldWords.drop (verifyIndex l c)).take words.length = words
-
-set_option maxHeartbeats 800000 in
-private theorem loop_match (l : Fin 4) (c : Nat) : LoopMatch l c := by
-  by_cases h : c < (row91 l).plain
-  · have hp : plainAt l c = true := by simp [plainAt,h]
-    simp only [LoopMatch,verifyIndex,if_pos h,hp]
-    decide +kernel
-  · have hp : plainAt l c = false := by simp [plainAt,h]
-    simp only [LoopMatch,verifyIndex,if_neg h,hp]
-    decide +kernel
-
-theorem verify_loop (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) :
-    CodeAt verifyImage (VF_PC_fold + BitVec.ofNat 64 (4 * verifyIndex l c)) (loopCode (plainAt l c)) := by
-  have m := loop_match l c
-  obtain ⟨b,e⟩ := m
-  have h := CodeAt.sub codeAt_fold (verifyIndex l c) (loopCode (plainAt l c)).length
-    (by rw [foldWords_length]; exact b)
-  rw [e] at h
-  exact h
-
-theorem verify_chain (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) :
-    RunChain verifyImage (VF_PC_fold + BitVec.ofNat 64 (4 * verifyIndex l c)) l c :=
-  run_chain l c (verify_loop l c hc)
 
 
 namespace Trace

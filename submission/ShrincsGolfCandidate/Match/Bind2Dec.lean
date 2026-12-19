@@ -1,11 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Bind2Codec
 
-/-!
-# An encoded signature decodes to itself (`Bind2Dec.lean`)
-
-`decode_encode`, as in `S2795/CodecProof.lean`. With `encode_decode` of `Bind2Codec.lean`, encodable signatures and accepted strings correspond one to one.
--/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
 
@@ -35,7 +30,6 @@ theorem valid_smallDigits {p : ParsedSig} (h : Encodable p) : FracCodec.valid sm
     exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h6 _)
   · rw [dig_node p hj, rad_node hj, hiN_val p ⟨j, hj⟩]; exact h7 _
 
-/-! ### Fields of an encoded signature -/
 
 section
 variable (p : ParsedSig)
@@ -110,7 +104,6 @@ theorem asm_encode (h : Encodable p) : asm (encodeSig p) (smallDigits p) = p := 
   rfl
 end
 
-/-- **Completeness of the encoding.** -/
 theorem decode_encode {p : ParsedSig} (h : Encodable p) : decodeSig (encodeSig p) = some p := by
   rw [decodeSig_eq, enc_salt, if_pos h.2.2.2.2.2.2.2, enc_small h,
     FracCodec.decodeChecked_encode (valid_smallDigits h), Option.map_some, asm_encode p h]

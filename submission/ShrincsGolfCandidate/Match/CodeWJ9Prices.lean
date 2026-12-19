@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Bands
 
-/-! Second-column prices at each active shape and normalized shared mask. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Mask
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Pairs.Early
 open Pair54.Row.Live.Pairs.Early.Collect Finset Flow
@@ -62,8 +61,6 @@ def sliceAt (k n : ℕ) (a : ℕ) :=
 
 def stageAt (k n : ℕ) := (List.range (n+1)).all (sliceAt k n)
 
-/- An opening or a positive exponent forces the coordinate to its cap.
-   In either case all earlier contributions vanish. -/
 def cut (C : Grid) (B : ℕ → Bool) (X : ℕ → ℕ) : ℕ → (Grid → ℤ) → ℤ
   | 0, f => f 0
   | n+1, f => along (C n) (B n) (X n) fun a =>

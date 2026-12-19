@@ -383,17 +383,17 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
 `0xfffe80` (the initial `sp`), the book is written to `[0xfff690, 0xfff9f0)`; `target` is any list for the
 region `[0xfff690, 2^24)` matching the kernel-evaluated `Lz.kgLzOut`.  It ends at the keygen glue `0x29d0`
 (fall-through) with `sp` = `0xffffe0` (the descriptors) and `a1` = `0xfff9f0` (the decoder's cursor). -/
-theorem run {im : Image} (hc : CodeAt im 0x2974#64 stage) {target : List Byte}
+theorem run {im : Image} (hc : CodeAt im 0x2970#64 stage) {target : List Byte}
     (hlen : target.length = 2416) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2974#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2970#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfff690 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff2 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x29d0#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x29cc#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
       t.getReg .x11 = W 0xfff9f0 ∧
       DataAt target 0xfff690 t ∧ MemEqOutside [(0xfff690, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2974#64 setupCode := CodeAt.sub hc 0 4 (by decide)
-  have hcLoop : CodeAt im 0x2984#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
+  have hcSetup : CodeAt im 0x2970#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2980#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv11, hv_data, hv_out⟩ :=
     Lz.unpack1_run hcLoop (B := 0xfff690) (n := 2416) (E := 864) (k := 2032) (c := 370) (pad := 0)

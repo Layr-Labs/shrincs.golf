@@ -175,7 +175,7 @@ abbrev treeCycles := 130*leafBlocks+(KgLoad.cycles+leafOwn)+(3+SFit.lists 3)
 
 theorem htTree_spec {stop : Word} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = packedImage rest)
-    (ht : rest.length = 843) (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) (exits : Exits rest stop) :
+    (ht : rest.length = 842) (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) (exits : Exits rest stop) :
     SimRun (packedImage rest) (initialState sub .keygen sk)
       (htTreeS searchP (S2795.skSeedOf sk) 3 0) treeSteps fun v out c =>
         Picked stop (BitVec.ofNat 64 0xfed310) v out.top ∧
@@ -349,7 +349,7 @@ theorem result_run (link : ResultAt im) (t : MachineState) (top : Option (VT × 
 
 theorem program_run (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (ht : rest.length = 714) (exits : Exits (ending rest) 0x1a2c) :
+    (ht : rest.length = 713) (exits : Exits (ending rest) 0x1a2c) :
     SimRun (program rest) (initialState sub .keygen sk) (keygenIdealS searchP sk)
       (treeSteps+140) fun t pk c => Finished (program rest) t pk ∧ c.cycles ≤ treeCycles+1024 := by
   have tree := htTree_spec (ending rest) sub sk hk code (by rw [ending_length,ht]) (by rw [ending_length]; omega) exits
@@ -364,7 +364,7 @@ open ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2795.Machine
 
 theorem program_sim_bounded (imgs : Program → Image) (sk : SecretKey)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (ht : rest.length = 714) (exits : Exits (ending rest) 0x1a2c) :
+    (ht : rest.length = 713) (exits : Exits (ending rest) 0x1a2c) :
     ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
       e.compressions = blks ∧ e.cycles ≤ treeCycles+1025)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (sub69 layout69 imgs) .keygen sk))
@@ -380,7 +380,7 @@ theorem program_sim_bounded (imgs : Program → Image) (sk : SecretKey)
 
 theorem program_sim (imgs : Program → Image) (sk : SecretKey)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (ht : rest.length = 714) (exits : Exits (ending rest) 0x1a2c) :
+    (ht : rest.length = 713) (exits : Exits (ending rest) 0x1a2c) :
     ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
       e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (sub69 layout69 imgs) .keygen sk))
@@ -392,7 +392,7 @@ theorem program_sim (imgs : Program → Image) (sk : SecretKey)
 
 theorem progOk_of_exits (imgs : Program → Image)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (ht : rest.length = 714) (exits : Exits (ending rest) 0x1a2c) : ProgOkP layout69 imgs .keygen := by
+    (ht : rest.length = 713) (exits : Exits (ending rest) 0x1a2c) : ProgOkP layout69 imgs .keygen := by
   intro h sk
   let sub := sub69 layout69 imgs
   have sim := program_sim rest imgs sk code fit ht exits
@@ -534,7 +534,7 @@ theorem Driver.exits {rest : List (BitVec 32)} (driver : Driver rest)
 
 theorem progOk_of_driver (rest : List (BitVec 32)) (imgs : Program → Image)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (ht : rest.length = 714) (driver : Driver rest) : Top.ProgOkP layout69 imgs .keygen :=
+    (ht : rest.length = 713) (driver : Driver rest) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_exits rest imgs code fit ht (driver.exits fit)
 
 end Survive.Keygen
@@ -7832,9 +7832,123 @@ theorem root_loadK (hc : CodeAt image pc batchLeftLoadCode) (s : MachineState) (
 
 /-- K13R: one left-entry load/reduce body (`batchLeftPrepareCode ++ indexCode ++ jalr x0,0(x1)`), shared by the
 bucket build and the rows (idea: RKursatV, submission 0ba8e4cd, #13). -/
-def leftBodyK := batchLeftPrepareCode ++ indexCode ++ [0x00008067#32]
+-- K13R-xor: 13-word index reduction (xori x6, x28, 4 replaces xori x7, x7, 4; add x6, x6, x7 since b % 8 = 0). -/
+def indexCodeK : List (BitVec 32) := [
+  0x0044e303#32, 0x0304b383#32, 0x0266f6b3#32, 0x02677733#32, 0x02770733#32,
+  0x00d70733#32, 0x02677733#32, 0x00c4e303#32, 0x00371713#32, 0x00e30333#32,
+  0x00289393#32, 0x00730e33#32, 0x004e4313#32]
 
-theorem left_body_lengthK : leftBodyK.length = 23 := rfl
+shrincs_block indexBlockK := symRun {} indexCodeK 0x1000#64 13
+
+private theorem bv_xor4_shift3 (x : BitVec 64) :
+    (x <<< 3) ^^^ 4#64 = (x <<< 3) + 4#64 ∧ ((x <<< 3) + 4#64) ^^^ 4#64 = (x <<< 3) := by
+  have h1 : (x <<< 3) ^^^ 4#64 = (x <<< 3) + 4#64 := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_xor, BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+    have hm : 4 % 2^64 = 4 := by decide
+    rw [hm]
+    set k := (x.toNat * 8) % 2^64
+    have hk : k % 8 = 0 := by dsimp [k]; omega
+    have hlt : k + 4 < 2^64 := by
+      have : k < 2^64 := Nat.mod_lt _ (by decide)
+      omega
+    rw [Nat.mod_eq_of_lt hlt]
+    have hxor : ∀ q : Nat, (8 * q) ^^^ 4 = 8 * q + 4 := by
+      intro q
+      apply Nat.eq_of_testBit_eq
+      intro i
+      rw [Nat.testBit_xor]
+      have h8 : (8 * q).testBit i = if i < 3 then false else q.testBit (i - 3) := by
+        rw [show 8 * q = q <<< 3 by omega, Nat.testBit_shiftLeft]
+        by_cases hi : i < 3
+        · simp [hi, show ¬(i ≥ 3) by omega]
+        · simp [hi, show i ≥ 3 by omega]
+      have h84 : (8 * q + 4).testBit i = if i = 2 then true else if i < 3 then false else q.testBit (i - 3) := by
+        rw [show 8 * q + 4 = (2 * q + 1) <<< 2 by omega, Nat.testBit_shiftLeft]
+        rcases i with _ | _ | _ | i
+        · simp
+        · simp
+        · simp [Nat.testBit_zero]
+        · simp [show i + 3 - 2 = i + 1 by omega, Nat.testBit_succ, show (2 * q + 1) / 2 = q by omega]
+      rw [h8, h84]
+      rcases i with _ | _ | _ | i
+      · rfl
+      · rfl
+      · rfl
+      · have h4 : (4 : Nat).testBit (i + 3) = false :=
+          Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 4 < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by omega)))
+        simp [h4]
+    have hkq : k = 8 * (k / 8) := by omega
+    rw [hkq, hxor]
+  refine ⟨h1, ?_⟩
+  rw [← h1, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+
+theorem index_runK (hc : CodeAt im pc indexCodeK) (s : MachineState) (hp : s.pc = pc)
+    (a m b side : Nat) (hm : 0 < m) (hu : m ≤ 2^20) (ba : b % 8 = 0) (hs : side < 2)
+    (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
+    (par : s.getReg .x17 = BitVec.ofNat 64 side)
+    (v : Node) (hv : InMerkle v ∨ m = 1)
+    (lo : s.getReg .x13 = nodeLo0 v) (hi : s.getReg .x14 = nodeLo1 v) :
+    ∃ t, Steps im s 13 25 t ∧ t.pc = pc + 52 ∧
+      t.getReg .x6 = BitVec.ofNat 64 (Packed.slot b (v.toNat % m) (1-side)) ∧
+      t.getReg .x28 = BitVec.ofNat 64 (Packed.slot b (v.toNat % m) side) ∧
+      RegsPreserved [.x6,.x7,.x13,.x14,.x28] s t ∧ ∀ p, t.getMem p = s.getMem p := by
+  have ha := row.align
+  have hb := row.bound
+  have hm' : MEMORY_BYTES = 2^24 := rfl
+  let d := (extractWord32 (s.getMem (s.getReg .x9)) 1).zeroExtend 64
+  let k := s.getMem (s.getReg .x9 + 48#64)
+  have hd : d.toNat = m := by simp [d,base,row.modulus]; omega
+  have hk : k.toNat = 2^64 % m := by unfold k; rw [base, bv_ofNat_add a 48, row.radix]
+  have bb : (extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 = BitVec.ofNat 64 b := by
+    rw [base, bv_ofNat_add a 8, ← row.buckets]; apply BitVec.eq_of_toNat_eq; simp
+  have red : rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d =
+      BitVec.ofNat 64 (v.toNat % m) := by
+    rw [lo, hi]; apply BitVec.eq_of_toNat_eq
+    rw [bv_ofNat_toNat_of_lt (by have := Nat.mod_lt v.toNat hm; omega)]
+    exact (residue_eq v d k (by omega) (by omega) (by rw [hd]; exact hk) (by rw [hd]; exact hv)).trans (by rw [hd])
+  have offset : BitVec.ofNat 64 b + (BitVec.ofNat 64 (v.toNat % m) <<< 3) =
+      BitVec.ofNat 64 (b + 8*(v.toNat % m)) := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_shiftLeft, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+    omega
+  have hblt : b < 2^32 := by rw [← row.buckets]; exact (extractWord32 _ 1).isLt
+  have hmod : v.toNat % m < m := Nat.mod_lt _ hm
+  have aligned : BitVec.ofNat 64 (b + 8*(v.toNat % m)) = (BitVec.ofNat 64 ((b + 8*(v.toNat % m)) / 8)) <<< 3 := by
+    let n := b + 8*(v.toNat % m)
+    have hn : n < 2^64 := by dsimp [n]; omega
+    have hnd : n % 8 = 0 := by dsimp [n]; omega
+    change BitVec.ofNat 64 n = (BitVec.ofNat 64 (n / 8)) <<< 3
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+    rw [Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega : n / 8 < 2^64), Nat.mod_eq_of_lt (by omega : n / 8 * 2^3 < 2^64)]
+    omega
+  refine ⟨_,symRun_reloc indexBlockK (by decide) hc s hp ?_,bv_reloc_pc0 pc 52,?_,?_,
+    SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  · simp only [Result.obligs,indexBlockK.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,base]
+    simp only [accessValid,rangeValid, Bool.and_eq_true, decide_eq_true_eq, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  · change (((extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
+      (rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d <<< 3)) +
+      (s.getReg .x17 <<< 2)) ^^^ 4#64 = _
+    rw [bb, red, offset, par, aligned]
+    have hx := bv_xor4_shift3 (BitVec.ofNat 64 ((b + 8*(v.toNat % m)) / 8))
+    interval_cases side
+    · have h0 : (0#64 <<< 2 : BitVec 64) = 0#64 := rfl
+      rw [h0, BitVec.add_zero, hx.1, ← aligned]
+      exact bv_ofNat_add _ 4
+    · have h1 : (1#64 <<< 2 : BitVec 64) = 4#64 := rfl
+      rw [h1, hx.2, ← aligned]
+      simp [Packed.slot]
+  · change (extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
+      (rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d <<< 3) +
+      (s.getReg .x17 <<< 2) = _
+    rw [bb, red, offset, par]
+    interval_cases side <;> exact bv_ofNat_add _ _
+
+def leftBodyK := batchLeftPrepareCode ++ indexCodeK ++ [0x00008067#32]
+
+theorem left_body_lengthK : leftBodyK.length = 22 := rfl
 
 /-- K13R: `jal x1,body` at `site`; the body loads entry `x` of the slab at x10 (x4 = x15 = its address) and
 reduces it (x6/x28 = the opposite/own bucket slots), then returns to `site+4`. -/
@@ -7845,10 +7959,10 @@ theorem left_callK {site body : Word} {cw : BitVec 32} {off : BitVec 21}
     {eb x a m b side : Nat} (r : PSt) (ea : eb%8 = 0) (bound : eb+24*r.es.length ≤ MEMORY_BYTES)
     (hx : x < r.es.length) (slab : s.getReg .x10 = BitVec.ofNat 64 eb)
     (idx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) (ents : EntsAt s eb r.es)
-    (hm : 0 < m) (hu : m ≤ 2^20) (hs2 : side < 2) (row : Packed.RowAt s a m b)
+    (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (hs2 : side < 2) (row : Packed.RowAt s a m b)
     (base : s.getReg .x9 = BitVec.ofNat 64 a) (par : s.getReg .x17 = BitVec.ofNat 64 side)
     (hv : InMerkle (r.at' x) ∨ m = 1) :
-    ∃ t, Steps image s 24 36 t ∧ t.pc = site+4 ∧
+    ∃ t, Steps image s 23 35 t ∧ t.pc = site+4 ∧
       t.getReg .x15 = BitVec.ofNat 64 (eb+24*x) ∧ t.getReg .x4 = BitVec.ofNat 64 (eb+24*x) ∧
       t.getReg .x6 = BitVec.ofNat 64 (Packed.slot b ((r.at' x).toNat % m) (1-side)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (Packed.slot b ((r.at' x).toNat % m) side) ∧
@@ -7889,11 +8003,11 @@ theorem left_callK {site body : Word} {cw : BitVec 32} {off : BitVec 21}
     · exact row.modulus
     · exact row.buckets
     · exact row.radix
-  have ci : CodeAt image (body+32) indexCode := CodeAt.sub hb 8 14 (by decide)
-  obtain ⟨y,ry,py,own,opp,gy,my⟩ := index_run ci w pw a m b side hm hu hs2 roww
+  have ci : CodeAt image (body+32) indexCodeK := CodeAt.sub hb 8 13 (by decide)
+  obtain ⟨y,ry,py,own,opp,gy,my⟩ := index_runK ci w pw a m b side hm hu ba hs2 roww
     ((g1 _ (by decide)).trans base) ((g1 _ (by decide)).trans par) (r.at' x) hv
     ((gw _ (by decide)).trans lo') ((gw _ (by decide)).trans hi')
-  have ret := Steps.of_ret hb 22 rfl y (py.trans (bvK1 body rfl))
+  have ret := Steps.of_ret hb 21 rfl y (py.trans (bvK1 body rfl))
   have x1 : y.getReg .x1 = site+4 := (gy _ (by decide)).trans ((gw _ (by decide)).trans ((gv _ (by decide)).trans ra))
   have g2 : RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28] s y :=
     g1.trans gy (by decide) (by decide)
@@ -7920,7 +8034,7 @@ theorem batch_prepend_runK (hc : CodeAt image pc batchPrependCodeK)
     (ents : EntsAt s eb r.es) (hv : InMerkle (r.at' j) ∨ m=1)
     (buckets : BatchBuckets s b m eb r R) :
     let z := (r.at' j).toNat % m
-    ∃ t, Steps image s 37 52 t ∧ t.pc = pc+56 ∧
+    ∃ t, Steps image s 36 51 t ∧ t.pc = pc+56 ∧
       RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s t ∧
       MemEqOutside [(eb+24*j+16,eb+24*(j+1)),(b+8*z,b+8*(z+1))] s t ∧
       Payload s t eb r.es.length ∧ fld 48 t eb j = 0 ∧
@@ -7941,7 +8055,7 @@ theorem batch_prepend_runK (hc : CodeAt image pc batchPrependCodeK)
   have cp : CodeAt image (pc+24) prependSlotCodeK := CodeAt.sub hc 6 8 (by decide)
   have even : (pc+4) &&& ~~~1#64 = pc+4 := even_offK hc 4 rfl (by decide)
   obtain ⟨v,rv,pv,ptr,_,opposite,_,gv,mv⟩ := left_callK cs (off := 1004#21) rfl rfl even hb s hp r ea (by omega) hj
-    slab idx ents hm hu (by decide) row base side hv
+    slab idx ents hm hu ba (by decide) row base side hv
   let w := bucketBaseBlock.res.st.toState v (bucketBaseBlock.res.pc.eval v + ((pc+4)-4096#64))
   have moveRun : Steps image v 1 1 w := symRun_reloc bucketBaseBlock rfl cb v pv trivial
   have pw : w.pc = pc+8 := by
@@ -8149,7 +8263,7 @@ theorem batch_build_runK (hc : CodeAt image pc batchBuildCodeK) (hb : CodeAt ima
     (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
     (slab : s.getReg .x10 = BitVec.ofNat 64 eb) (side : s.getReg .x17 = 1)
     (ents : EntsAt s eb r.es) (buckets : BatchBuckets s b m eb r done) :
-    ∃ t, Steps image s (41*todo.length+1) (56*todo.length+1) t ∧ t.pc = pc+72 ∧
+    ∃ t, Steps image s (40*todo.length+1) (55*todo.length+1) t ∧ t.pc = pc+72 ∧
       RegsPreserved [.x1,.x4,.x6,.x7,.x11,.x12,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s t ∧
       MemEqOutside [(eb,eb+24*r.es.length),(b,b+8*m)] s t ∧ Payload s t eb r.es.length ∧
       t.getReg .x11 = BitVec.ofNat 64 stop ∧ BatchBuckets t b m eb r (todo.reverse ++ done) := by
@@ -8413,9 +8527,9 @@ theorem row_prepareK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+704) left
     (bound : eb+24*L.es.length ≤ MEMORY_BYTES) (valid : y < L.es.length)
     (base : s.getReg .x10 = W eb) (idx : s.getReg .x12 = W (y+1))
     (ents : EntsAt s eb (L.es.mapIdx (record tl)))
-    {ra mm bb : Nat} (hm : 0 < mm) (hu : mm ≤ 2^20) (row : Packed.RowAt s ra mm bb)
+    {ra mm bb : Nat} (hm : 0 < mm) (hu : mm ≤ 2^20) (ba : bb%8 = 0) (row : Packed.RowAt s ra mm bb)
     (rbase : s.getReg .x9 = W ra) (side : s.getReg .x17 = 0) (hv : InMerkle (L.at' y) ∨ mm = 1) :
-    ∃ t, Steps im s 25 37 t ∧ t.pc = pc+136 ∧ t.getReg .x4 = W (eb+24*y) ∧
+    ∃ t, Steps im s 24 36 t ∧ t.pc = pc+136 ∧ t.getReg .x4 = W (eb+24*y) ∧
       t.getReg .x6 = W (Packed.slot bb ((L.at' y).toNat % mm) 1) ∧
       t.getReg .x25 = W (markPad+8) ∧ RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x25,.x28] s t ∧
       ∀ p, t.getMem p = s.getMem p := by
@@ -8441,7 +8555,7 @@ theorem row_prepareK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+704) left
   obtain ⟨t,run,pt,_,x4,x6,_,gt,mt⟩ := left_callK site (off := 572#21) rfl (bvK1 pc rfl)
     (by rw [bvK1 pc (show (132:Word)+4 = 136 from rfl)]; exact even_offK hc 136 rfl (by decide))
     lb v pv stored align (by rw [len]; exact bound) (by rw [len]; exact valid)
-    ((gv _ (by decide)).trans base) ((gv _ (by decide)).trans idx) entsv hm hu (by decide) rowv
+    ((gv _ (by decide)).trans base) ((gv _ (by decide)).trans idx) entsv hm hu ba (by decide) rowv
     ((gv _ (by decide)).trans rbase) ((gv _ (by decide)).trans side) (by rw [val]; exact hv)
   rw [val] at x6
   refine ⟨t,inc.trans run,pt.trans (bvK1 pc rfl),x4,x6,?_,gv.trans gt (by decide) (by decide),
@@ -8469,7 +8583,7 @@ theorem RowGate.prepareK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+704) 
     (d : RowInputs orig i m cap k x n F a b)
     (h : RowGate orig pq i cap F a b s (y::U) remaining es J)
     (idx : s.getReg .x12 = W (y+1)) (quota : s.getReg .x26 = W remaining) :
-    ∃ t, Steps im s (37+18*(withL F y).length) (49+18*(withL F y).length) t ∧ t.pc = pc+136 ∧
+    ∃ t, Steps im s (36+18*(withL F y).length) (48+18*(withL F y).length) t ∧ t.pc = pc+136 ∧
       RowLive orig pq i cap F b t remaining es J ∧
       t.getReg .x12 = W (y+1) ∧ t.getReg .x26 = W remaining ∧ t.getReg .x4 = W (d3.entry (2*i)+24*y) ∧
       t.getReg .x6 = W (Packed.slot (d3.bucket i) ((a.1.at' y).toNat % m) 1) ∧
@@ -8502,10 +8616,10 @@ theorem RowGate.prepareK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+704) 
   obtain ⟨_,_,uq⟩ := d.queued
   obtain ⟨t,load,pt,base,slot6,pad,gt,mt⟩ := row_prepareK hc lb (pv.trans (bvK1 pc rfl))
     addr g.left bound valid ((gv _ (by decide)).trans hu.base) vi left'.data uq.bounds.positive uq.bounds.le
-    rv.row hv.here.row hv.side (.inl (d.merkle y valid))
+    uq.bounds.align rv.row hv.here.row hv.side (.inl (d.merkle y valid))
   have all := (go.trans set).trans load
-  rw [show 1+(11+18*(withL F y).length)+25 = 37+18*(withL F y).length by omega,
-    show 1+(11+18*(withL F y).length)+37 = 49+18*(withL F y).length by omega] at all
+  rw [show 1+(11+18*(withL F y).length)+24 = 36+18*(withL F y).length by omega,
+    show 1+(11+18*(withL F y).length)+36 = 48+18*(withL F y).length by omega] at all
   exact ⟨t,all,pt,hv.moveK d gt (by decide) (fun p _ => mt p),(gt _ (by decide)).trans vi,
     (gt _ (by decide)).trans ((gv _ (by decide)).trans ((gu _ (by decide)).trans quota)),
     base,slot6,pad,fun j hj => (mt _).trans (words j hj)⟩
@@ -8644,8 +8758,7 @@ theorem RowGate.step_countedK (hc : CodeAt im pc rowsCodeK) (lb : CodeAt im (pc+
   have run := live.scan_countedK hc hq pu d ends h.state.tail idx quota base slot6 pad old
   let Y := inResidue m b.1.es b.2.2 ((a.1.at' y).toNat % m)
   dsimp only
-  rw [show 71+36*(withL F y).length+74*min remaining Y.length =
-    (49+18*(withL F y).length)+(3+74*min remaining Y.length+(19+18*(withL F y).length)) by omega]
+  apply Amt.mono (K := (48+18*(withL F y).length)+(3+74*min remaining Y.length+(19+18*(withL F y).length))) _ (by dsimp only [Y]; omega) (fun _ _ _ _ _ p => p)
   apply Amt.steps pre (by omega) le_rfl
   rw [← bind_pure (useP _ _ _ _ _ _ _ _ _)]
   refine Amt.bind run (Nat.le_add_right ..) ?_
@@ -10313,7 +10426,7 @@ def sortSiteK (p : Word) : Word := p + 52 + signExtend21 (2094672#21)
 entry (the bucket build calls the left-entry body). -/
 def joinBillK (i m cap start st : Nat) (a b : Top.Child) :=
   77*(cap-start)+167*(a.2.1+b.2.1-st)+16 +
-  (arrangeBill i m+56*b.2.2.length+7+28+3*(a.1.es.length+b.1.es.length)+12*cap) +
+  (arrangeBill i m+55*b.2.2.length+7+28+3*(a.1.es.length+b.1.es.length)+12*cap) +
   (20+(3+73*a.2.2.length+36*cap+74*cap+5))
 
 theorem join_priceK {pairs : List (Nat × Nat)} (il : 2 ≤ i) (hi : i < 412) (md : d3.modulus i = m)
@@ -10747,7 +10860,7 @@ theorem arrange_runK (hc : CodeAt im pc arrangeCodeK) (sa : OrderAtK im (pc+984)
 /-- K13R: `Arranged.build` for the keygen build, whose prepend calls the shared left-entry body. -/
 theorem Arranged.buildK (hc : CodeAt im pc batchBuildCodeK) (lb : CodeAt im (pc+1012) leftBodyK) (hp : s.pc = pc)
     (h : Arranged s i m tl tr a b) (wf : Wf r b.1) :
-    ∃ t, Steps im s (41*b.2.2.length+1) (56*b.2.2.length+1) t ∧ t.pc = pc+72 ∧
+    ∃ t, Steps im s (40*b.2.2.length+1) (55*b.2.2.length+1) t ∧ t.pc = pc+72 ∧
       RegsPreserved pairRegs s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length) s t ∧
       Queued t i m tl tr a b := by
@@ -10854,7 +10967,7 @@ theorem Arranged.match_jumpK {target : Word} (hc : CodeAt im pc (queueCodeK w))
 
 theorem Arranged.interiorK (hc : CodeAt im pc (queueCodeK w)) (lb : CodeAt im (pc+1104) leftBodyK) (hp : s.pc = pc+84)
     (il : 2 ≤ i) (h : Arranged s i m tl tr a b) (wf : Wf r b.1) :
-    ∃ t, Steps im s (2+(41*b.2.2.length+1)) (2+(56*b.2.2.length+1)) t ∧
+    ∃ t, Steps im s (2+(40*b.2.2.length+1)) (2+(55*b.2.2.length+1)) t ∧
       t.pc = pc+164 ∧ RegsPreserved pairRegs s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length) s t ∧
       Queued t i m tl tr a b := by
@@ -10913,7 +11026,7 @@ theorem queue_runK (hc : CodeAt im pc (queueCodeK w)) (sa : OrderAtK im (pc+984)
     (right : Waiting s (2*i+1) (d3.capacity (2*i+1)) tr b.1.es b.2.2)
     (sep : d3.entry (2*i)+24*a.1.es.length ≤ d3.entry (2*i+1))
     (lc : Room l) (rc : Room r) (wf : Wf r b.1) :
-    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+56*b.2.2.length+3 ∧
+    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+55*b.2.2.length+3 ∧
       t.pc = pc+164 ∧ RegsPreserved pairRegs s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length) s t ∧
       Queued t i m tl tr a b := by
@@ -10932,7 +11045,7 @@ theorem Filled.queue_taggedK (hc : CodeAt im pc (childQueueCodeK leave w)) (sa :
     (lc : Room l) (rc : Room r) (wf : Wf r b.1)
     (left : Waiting s (2*i) (d3.capacity (2*i)) tl a.1.es a.2.2)
     (right : Waiting s (2*i+1) (d3.capacity (2*i+1)) tr b.1.es b.2.2) :
-    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+56*b.2.2.length+7 ∧
+    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+55*b.2.2.length+7 ∧
       t.pc = pc+964 ∧ RegsPreserved pairRegs s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length) s t ∧
       ForMarks t i m cap es.length F a b ∧ Queued t i m tl tr a b := by
@@ -10962,7 +11075,7 @@ theorem Filled.queueK (hc : CodeAt im pc (childQueueCodeK leave w)) (sa : OrderA
     (rows : Rows d3.top orig ys (.join m cap l r) i k x)
     (fit : a.1.es.length ≤ (if 2*i < 412 then 2 else 1)*d3.capacity (2*i))
     (lc : Room l) (rc : Room r) (wf : Wf r b.1) :
-    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+56*b.2.2.length+7 ∧
+    ∃ t n c, Steps im s n c t ∧ n ≤ c ∧ c ≤ arrangeBill i m+55*b.2.2.length+7 ∧
       t.pc = pc+964 ∧ RegsPreserved pairRegs s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length) s t ∧
       ForMarks t i m cap es.length F a b := by
@@ -11019,7 +11132,7 @@ theorem Filled.index_taggedK (hc : CodeAt im pc (indexedCodeK leave w)) (sa : Or
     (left : Waiting s (2*i) (d3.capacity (2*i)) tl a.1.es a.2.2)
     (right : Waiting s (2*i+1) (d3.capacity (2*i+1)) tr b.1.es b.2.2) :
     ∃ t n c, Steps im s n c t ∧ n ≤ c ∧
-      c ≤ arrangeBill i m+56*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
+      c ≤ arrangeBill i m+55*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
       RegsPreserved (pairRegs ++ tableRegs) s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length ++ tableArea b) s t ∧
       Indexed t i m cap es.length F a b ∧ Queued t i m tl tr a b := by
@@ -11052,7 +11165,7 @@ theorem Filled.indexK (hc : CodeAt im pc (indexedCodeK leave w)) (sa : OrderAtK 
     (smallL : a.2.1 ≤ a.1.es.length) (smallR : b.2.1 ≤ b.1.es.length)
     (room : Room (.join m cap l r)) (wf : Wf r b.1) :
     ∃ t n c, Steps im s n c t ∧ n ≤ c ∧
-      c ≤ arrangeBill i m+56*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
+      c ≤ arrangeBill i m+55*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
       RegsPreserved (pairRegs ++ tableRegs) s t ∧
       MemEqOutside (arrangeWrites i m a.1.es.length b.1.es.length ++ tableArea b) s t ∧
       Indexed t i m cap es.length F a b := by
@@ -11079,7 +11192,7 @@ theorem Filled.readyK (hc : CodeAt im pc (indexedCodeK leave w)) (sa : OrderAtK 
     (room : Room (.join m cap l r)) (wl : Wf l a.1) (wr : Wf r b.1)
     (ba : Batch orig l (2*i) a.1) (bb : Batch orig r (2*i+1) b.1) :
     ∃ t n c, Steps im s n c t ∧ n ≤ c ∧
-      c ≤ arrangeBill i m+56*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
+      c ≤ arrangeBill i m+55*b.2.2.length+7+tableBill a b F ∧ t.pc = pc+1120 ∧
       t.getReg .x2 = orig.getReg .x2 ∧ MemEqOutside (indexWrites i m a b) s t ∧
       RowInputs t i m cap k x es.length F a b ∧ Queued t i m (isLeaf l) (isLeaf r) a b := by
   obtain ⟨step,post⟩ := h.post
@@ -11192,7 +11305,7 @@ def scheduleK (root : BitVec 32) := downCode ++ joinedCodeK 0x4fc0006f root ++ u
 
 def keygenTailK := scheduleK 0xaa1ff06f
 
-theorem schedule_lengthK (root : BitVec 32) : (scheduleK root).length = 514 := rfl
+theorem schedule_lengthK (root : BitVec 32) : (scheduleK root).length = 513 := rfl
 
 theorem schedule_linkK (hc : CodeAt im pc (scheduleK w)) :
     CodeAt im pc downCode ∧ CodeAt im (pc+60) (joinedCodeK 0x4fc0006f w) ∧
@@ -11639,7 +11752,7 @@ theorem driver_of_children (fit : tail.length < 260880) (children : Children tai
 
 theorem keygen_ok_of_children (imgs : Program → Image)
     (code : imgs .keygen = program (linked tail)) (fit : tail.length < 260880)
-    (linked_len : (linked tail).length = 714) (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
+    (linked_len : (linked tail).length = 713) (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_driver (linked tail) imgs code (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
     linked_len (driver_of_children tail fit children)
 
@@ -11654,11 +11767,11 @@ theorem continuation_fit : continuation.length < 261059 := by
     Select.Fallback.schedule_lengthK]
   decide
 
-theorem continuation_words : continuation.length = 714 := by
+theorem continuation_words : continuation.length = 713 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTailK,
     Select.Fallback.schedule_lengthK]
 
-theorem continuation_size : (program continuation).byteSize = 7114 := by
+theorem continuation_size : (program continuation).byteSize = 7110 := by
   rw [continuation,linked_size,Select.Fallback.keygenTailK,Select.Fallback.schedule_lengthK]
 
 theorem continuation_at : CodeAt (program continuation) 0x1f4c Select.Fallback.keygenTailK :=
@@ -11692,11 +11805,11 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7114 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7110 :=
   continuation_size
 
 theorem keygen_extent :
-    (program continuation).code.length = 1686 ∧
+    (program continuation).code.length = 1685 ∧
     (program continuation).data.length = 370 ∧
     dataBase (program continuation) = 0xfffe80 := by
   have layout := kg_boot_data (searchBody (ending continuation))
@@ -11705,7 +11818,7 @@ theorem keygen_extent :
   refine ⟨?_,data,layout.2.1⟩
   have size := continuation_size
   rw [Image.byteSize,data] at size
-  exact (show ∀ n : Nat, 4*n + 370 = 7114 → n = 1686 by intro n; omega) _ size
+  exact (show ∀ n : Nat, 4*n + 370 = 7110 → n = 1685 by intro n; omega) _ size
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
   refine ⟨continuation_size.trans_lt (by decide), ?_⟩

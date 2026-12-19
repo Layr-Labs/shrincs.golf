@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 1,733 code words + 373 data bytes and signer (PR 1037), verifier 2,256 code words + 1,296 data bytes (PR 1035); total 7,305 + 26,032 + 10,320 = 43,657 bytes.
 -- Modified 2026-12-18 (Yukon, signer S): signer image 5900 words + 2432 data bytes.
 -- Modified 2026-12-18 (Yukon, signer C): signer image 5992 words + 2432 data bytes (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): signer 5,959 code words + 2,720 data bytes = 26,556 bytes.
@@ -82,7 +83,8 @@ abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 -- Merge M5: the packer is 75 words; stage 4's limb zeroing also sits in dead runtime words (0x15dc).
 -- Merge M8: the verifier is RKursatV's (PR 1029, b9562a43): 2,371 code words + 960 data bytes.
 -- Merge M8: with RKursatV's keygen fs, u18, sch, ord and dfr cuts (PR 1029) the keygen is 1,733 code words.
-def SignerCode.bytes : Nat := 7305 + 26032 + 10444
+-- Merge M9: the verifier is kasimir47's (PR 1035, 6439128f): 2,256 code words + 1,296 data bytes.
+def SignerCode.bytes : Nat := 7305 + 26032 + 10320
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -90,7 +92,7 @@ theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1733 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
     (src.parts.image.code.length = 5900 ∧ src.parts.image.data.length = 2432) ∧
-    (Survive.verifyImage.code.length = 2371 ∧ Survive.verifyImage.data.length = 960) := by
+    (Survive.verifyImage.code.length = 2256 ∧ Survive.verifyImage.data.length = 1296) := by
   have data : src.parts.image.data.length = 2432 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
   have size : src.parts.image.byteSize = 26032 := src.sign_byteSize

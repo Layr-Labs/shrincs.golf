@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 7,305 and signer 26,032 (PR 1037), verifier 10,320 (PR 1035), total 43,657 bytes.
 -- Modified 2026-12-18 (Yukon, signer S): signer 26,032 bytes, total 43,781 bytes; the chains block is `Blocks.hw`.
 -- Modified 2026-12-18 (Yukon, signer C): signer 26,400 bytes, total 44,149 (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): the header is placed at 0x19dc (`hdr` ties it to `DpBoot.hdrWords`, `header_words`); signer 26,556 bytes, total 44,305.
@@ -256,7 +257,7 @@ theorem keygen_byteSize : (images69 .keygen).byteSize = 7305 := Keygen.keygen_by
 theorem sign_byteSize : (images69 .sign).byteSize = 26032 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      43781 :=
+      43657 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

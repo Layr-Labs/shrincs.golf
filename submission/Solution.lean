@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 7,305 and signer 26,032 (PR 1037), verifier 10,320 (PR 1035), total 43,657 bytes.
 -- Modified 2026-12-18 (Yukon, signer S): total 43,781 bytes (signer 26,032: the lower search shares the selector's walk).
 -- Modified 2026-12-18 (Yukon, signer C): total 44,149 bytes (signer F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): total 44,305 bytes (signer 26,556).
@@ -85,7 +86,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 43781 :=
+    (submission.image .verify).byteSize = 43657 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

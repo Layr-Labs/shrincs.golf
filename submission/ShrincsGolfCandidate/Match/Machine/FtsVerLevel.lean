@@ -1,9 +1,12 @@
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): `bgs_verify`'s dead words 218..221 hold the first four glue words (0x1960).
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the tape set-up's jump back is re-encoded.
--- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the tape set-up's jump back is re-encoded.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): a jump re-encoded for the start-up code that moved down 6 words.
--- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): `CODE_bgs_verify` holds the boot handoff (words 182..185) and the tape set-up (218..221) in its never-executed words.
--- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify T2): bgs_verify's dead words 218..221 hold the fold table glue's first words.
+-- Modified 2026-12-19 (Yukon, verify L): the start-up calls in `CODE_sm`'s freed words and the decoder setup jump follow the start-up code (row routine 0x2ed4, index decoder 0x3250).
+-- Modified 2026-12-19 (Yukon, verify V2): `CODE_sm` with the shared add (words 112..120) and start-up words (121..132); the decoder setup jumps to 0x33b0; a merge costs at most 278 steps.
+-- Modified 2026-12-19 (Yukon, verify V1): the decoder setup's jump back targets 0x33f4.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the decoder setup's jump back targets 0x3430.
+-- Modified 2026-12-18 (Yukon, verify tramp): the never-executed words 182..185 and 218..221 of bgs_verify hold the moved boot handoff and decoder setup.
+-- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -49,15 +52,35 @@ theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain 
   rw [show (routineWords.drop 38).take 45 = CODE_run_chain by decide +kernel] at link
   exact link
 
-/-- Rank lookup, guard length, nonce level and both path jumps in the installed code; Yukon V13 (RKursatV, submission b9562a43): the never-executed words 182..185 and 218..221 hold the boot handoff and the tape set-up. -/
-def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x52c010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x0f00106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x0940106f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1350006f#32).set 218 0x00008f37#32).set 219 0x04800f93#32).set 220 0x00ff4537#32).set 221 0x7780006f#32
+/-- Rank lookup, guard length, nonce level and both path jumps in the installed code. -/
+def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x52c010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x0f00106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x0940106f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1350006f#32).set 218 0x00ff4537#32).set 219 0xc9050513#32).set 220 0x02a00613#32).set 221 0x7780006f#32
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   have link := CodeAt.sub codeAt_routines 320 241 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 320).take 241 = CODE_bgs_verify by decide +kernel] at link
   exact link
 
-def CODE_sm := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x441000ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
+/-- Yukon V2: the three 192-bit adds call one copy (words 112..120) through x7; words 121..132 hold
+start-up words. -/
+def CODE_sm : List (BitVec 32) := [
+  0xffe30313#32, 0x00c33393#32, 0x04038463#32, 0x00337313#32, 0x00233393#32, 0x02038a63#32, 0x0062d393#32, 0x0033b393#32, 0x0032de13#32, 0x007e7e13#32,
+  0x003e3e13#32, 0x01c383b3#32, 0x00031863#32, 0x0072fe13#32, 0x003e3e13#32, 0x01c383b3#32, 0x0023b293#32, 0x00008067#32, 0x00100293#32, 0x00008067#32,
+  0xf6dff06f#32, 0x00008067#32, 0x01853283#32, 0x01053303#32, 0x00853583#32, 0x00053503#32, 0x08700393#32, 0x0192d613#32, 0x02765733#32, 0x02767633#32,
+  0x03061613#32, 0x02729293#32, 0x0102d293#32, 0x00566633#32, 0x02935293#32, 0x00566633#32, 0x027656b3#32, 0x02767633#32, 0x02071713#32, 0x0106d293#32,
+  0x00576733#32, 0x03069693#32, 0x03061613#32, 0x01731313#32, 0x01035313#32, 0x00666633#32, 0x0395d293#32, 0x00566633#32, 0x027652b3#32, 0x0056e6b3#32,
+  0x00000793#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32, 0x0055e5b3#32, 0x00765613#32, 0x00008067#32, 0x00113423#32, 0x00b13823#32,
+  0x00c13c23#32, 0xf65ff0ef#32, 0x02a13023#32, 0x02b13423#32, 0x02c13823#32, 0x02d13c23#32, 0x04e13023#32, 0x01013503#32, 0xf49ff0ef#32, 0x0ac003ef#32,
+  0x02013683#32, 0x02813703#32, 0x03013783#32, 0x00f60633#32, 0x098003ef#32, 0x01813283#32, 0xfff28293#32, 0x02028663#32, 0x03813303#32, 0x08700393#32,
+  0x027302b3#32, 0x02733333#32, 0x03929693#32, 0x0072d713#32, 0x03931393#32, 0x00776733#32, 0x00735793#32, 0x02c0006f#32, 0x04013303#32, 0x000043b7#32,
+  0x73138393#32, 0x027302b3#32, 0x02733333#32, 0x03229693#32, 0x00e2d713#32, 0x03231393#32, 0x00776733#32, 0x00e35793#32, 0x00f60633#32, 0x034003ef#32,
+  0x0395d293#32, 0x00761613#32, 0x00566633#32, 0x08700393#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32, 0x0055e5b3#32, 0x00765613#32,
+  0x00813083#32, 0x00008067#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32, 0x00e5b333#32, 0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32,
+  0x00038067#32, 0xea858613#32, 0x18f00513#32, 0x6f9000ef#32, 0x00fea5b7#32, 0x80058593#32, 0xeb058613#32, 0x0d200513#32, 0x6e5000ef#32, 0xeb058613#32,
+  0x18f00513#32, 0x6d9000ef#32, 0x7950006f#32, 0x003b1293#32, 0x0172e2b3#32, 0x1ff2f293#32, 0x00048313#32, 0x441000ef#32, 0x02028063#32, 0x006b5c93#32,
+  0x003cb293#32, 0x00029e63#32, 0x918ff0ef#32, 0x00060513#32, 0xe19ff0ef#32, 0xec8ff06f#32, 0x908ff0ef#32, 0xeb8ff06f#32, 0x03fb7293#32, 0x00200313#32,
+  0x006c8c63#32, 0x0c028393#32, 0x006c9313#32, 0x10028d13#32, 0x006d0d33#32, 0x00c0006f#32, 0x18028393#32, 0x1c028d13#32, 0x03039393#32, 0x007465b3#32,
+  0x8d0ff0ef#32, 0x00063303#32, 0x00863383#32, 0x04613423#32, 0x04713823#32, 0x01063303#32, 0x01863383#32, 0x04613c23#32, 0x06713023#32, 0x030d1d13#32,
+  0x01a46d33#32, 0x01a53423#32, 0x00000073#32, 0x04810513#32, 0x00060593#32, 0x000c8613#32, 0xe29ff0ef#32, 0xe48ff06f#32]
 
 theorem codeAt_VF_sm : CodeAt verifyImage VF_PC_sm CODE_sm := by
   have link := CodeAt.sub codeAt_routines 830 178 (by rw [routineWords_length]; decide)
@@ -68,6 +91,12 @@ end ShrincsGolfCandidate.S2769.Machine.Survive
 
 section E1FtsVerBase
 
+/-!
+# `bgs_verify`: tools
+
+`Sim` is `SimRun` in the verify image with one number for steps and for cycles besides the hash calls. `Env` holds what the routine reads and never
+writes; `Fr` is what stays true all the way; `Lv` adds what stays true within one round.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -81,6 +110,7 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
+/-! ### Simulation with one bound -/
 
 def Sim (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α) (K B : Nat) (Q : MachineState → α → Prop) : Prop :=
   SimRun Survive.verifyImage s ideal K (fun t r c => Q t r ∧ Cost c K B)
@@ -103,6 +133,7 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
   SimRun.bind_flat h fun t a c ⟨hp, h1, h2⟩ _ => (h' t a hp).conseq le_rfl fun u b c' ⟨hq, h3, h4⟩ _ =>
     ⟨hq, by simp only [Cost, ExecCost.add, Nat.mul_add] at *; constructor <;> omega⟩
 
+/-! ### Blocks of the routine -/
 
 theorem blk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (h : symRun cfg ((Survive.CODE_bgs_verify.drop off).take n) pc fuel = some r) (hp : pc = Survive.VF_PC_bgs_verify + BitVec.ofNat 64 (4 * off))
@@ -116,6 +147,7 @@ theorem resMem {r : Result} (h : r.st.mem = []) (s : MachineState) (a : Word) : 
 
 theorem valid8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) : accessValid (BitVec.ofNat 64 a) 8 = true := accessValid_of_align8 h8 hhi
 
+/-! ### What stays true -/
 
 structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
@@ -142,6 +174,7 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
   ra : s.getMem e.sp = e.ra
   gp : RegsPreserved (.x2 :: allClob) e.s0 s
 
+/-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by
   have := e.hi
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by unfold Survive.RO_FOLD_ODD at this; omega)]
@@ -159,6 +192,7 @@ theorem Fr.get {e : Env gd p} {s : MachineState} (h : Fr e s) (a : Nat)
   simp only [Env.rg, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> simp only <;> unfold Survive.RO_FOLD_ODD at * <;> omega
 
+/-- Memory changes of the called routines. -/
 def callRg : List (Nat × Nat) := [(0x1000, 0x1060), (0x1240, 0x1260)]
 
 theorem callRg_slot (e : Env gd p) {k : Nat} (hk : k < 144) :
@@ -193,6 +227,7 @@ structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s w
   rnd : s.getMem (e.sp + 104#64) = BitVec.ofNat 64 (Survive.roundCap gd.pos.U (gd.owner r) r)
   digs : FDigs s r (gd.ch.digitsAt gd.pos.U r)
 
+/-- The mask and merge code owned by the shared routine lane, from PC 1643 to PC 865. -/
 def MergeSpec : Prop :=
   ∀ {gd : GoodDigest} {p : ParsedSig} (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState),
     r < 14 → s.pc = 0x2004#64 → Lv e r s → s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) →
@@ -200,7 +235,7 @@ def MergeSpec : Prop :=
     NodeRegs s .x12 .x13 .x14 q.1 → NodeRegs s .x15 .x16 .x17 q.2 →
     s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) →
     s.getReg .x22 = BitVec.ofNat 64 (gd.owner r) →
-    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 272 2
+    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 278 2
       (fun t nd => Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) ∧
         t.pc = 0x16fc#64 ∧ NodeRegs t .x10 .x11 .x12 nd)
 
@@ -220,6 +255,7 @@ theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c 
     simp only [hashBufRange, List.mem_singleton] at hr; subst hr
     right; rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
+/-! ### Constants, addresses and bounds -/
 
 theorem roundAddr (U ow r : Nat) (hr : r < 15) :
     Survive.roundCap U ow r % 8 = 0 ∧ Survive.RO_FOLD_ODD ≤ Survive.roundCap U ow r ∧
@@ -285,6 +321,7 @@ theorem word1 (pos ow : Nat) (hpos : pos < 2 ^ 40) (how : ow < 2 ^ 16) :
   unfold bgsWord1
   rw [Nat.mod_eq_of_lt hpos, Nat.mod_eq_of_lt how]; simp
 
+/-- Headers as the code builds them. -/
 theorem hdrGuard (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
     ((768#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_GUARD r idx d 0 (by decide) (by decide) hr hi hd (by decide)
@@ -305,6 +342,7 @@ theorem hdrLast (lf : Nat) (hi : lf < 4096) : 536929024#64 ||| (BitVec.ofNat 64 
   rw [← hdrGuard 14 lf 2 (by decide) hi (by decide), BitVec.or_assoc (768#64 ||| _), BitVec.or_comm (BitVec.ofNat 64 lf <<< 16), ← BitVec.or_assoc]
   rfl
 
+/-- `andi x, 1` as a test of the parity. -/
 theorem and1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt hn, show (1#64 : Word).toNat = 1 from rfl, Nat.and_one_is_mod, bv_ofNat_toNat_of_lt (by omega)]
@@ -316,6 +354,7 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt hn, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt (by omega)]
 
+/-! ### The called routines -/
 
 theorem chainCall (s : MachineState) (hpc : s.pc = Survive.VF_PC_run_chain) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h3 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0)
@@ -346,6 +385,7 @@ end E1FtsVerBase
 
 section E1FtsVerClimb
 
+/-! # `bgs_verify`: one level of an owner tree, and the climb -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -381,6 +421,7 @@ shrincs_block c13 := symRun {} (cut 161 1) 0x187c#64 40
 shrincs_block c14 := symRun {} (cut 162 2) 0x1880#64 40
 shrincs_block c15 := symRun {} (cut 164 5) 0x1888#64 40
 
+/-- Head of `bv_climb_loop`, level `d`. -/
 structure Hd (e : Env gd p) (r d idx : Nat) (cur : Node) (s : MachineState) : Prop where
   lv : Lv e r s
   pc : s.pc = 0x170c#64
@@ -388,6 +429,7 @@ structure Hd (e : Env gd p) (r d idx : Nat) (cur : Node) (s : MachineState) : Pr
   x23 : s.getReg .x23 = BitVec.ofNat 64 idx
   nd : NodeRegs s .x18 .x19 .x20 cur
 
+/-- Registers of one level after its set-up. -/
 structure Mid (e : Env gd p) (r d idx : Nat) (s : MachineState) : Prop where
   lv : Lv e r s
   x25 : s.getReg .x25 = BitVec.ofNat 64 (roundL r - 1 - d)
@@ -421,6 +463,7 @@ theorem Fr.rndByte {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr 
   rw [h.get _ (by omega), ← byteAt e.s0 _ d al hd (by omega)]
   exact e.ro.roundCapByte _ _ _ _ hr hd
 
+/-- Chain of the current node. -/
 theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
     (hi : idx < 4096) :
     Sim s (ftsChainM gd.pos.nat r (gd.owner r) d idx 0 (CodeW.capAt gd.pos.U (gd.owner r) r d) cur) (20 + (26 + 21 * CodeW.capAt gd.pos.U (gd.owner r) r d)) (CodeW.capAt gd.pos.U (gd.owner r) r d) (fun t a =>
@@ -430,6 +473,7 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   obtain ⟨al,lo,hiAddr⟩ := roundAddr gd.pos.U (gd.owner r) r hr
   unfold MEMORY_BYTES at hiAddr
   have hrnd := h.lv.rnd
+  -- level number and cap address
   have hob : c1.res.obligs s := by
     simp only [Result.obligs, c1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.lv.x2]
     exact e.slotOk (k := 104) (by omega) (by omega)
@@ -468,6 +512,7 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   have hnv : NodeRegs v .x18 .x19 .x20 cur :=
     ⟨((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.1, ((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.2.1,
       ((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.2.2⟩
+  -- arguments
   have vpc : v.pc = 0x1720#64 := rfl
   clear_value v
   have st3 := blk 74 15 c2 rfl (by decide) v vpc (by simp [Result.obligs, c2.res, Oblig.all])
@@ -493,6 +538,7 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   · rintro t a ⟨h1, h2, h3, h4⟩
     exact ⟨hMw.step h3 h4 (by decide), by rw [h1, w1]; rfl, h2⟩
 
+/-- Chain of the sent node. -/
 theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x175c#64)
     (hn : NodeRegs s .x10 .x11 .x12 a) (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) :
     Sim s (ftsChainM gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (CodeW.capAt gd.pos.U (gd.owner r) r d - (gd.ch.digitsAt gd.pos.U r).getD d 0) ((gd.ch.digitsAt gd.pos.U r).getD d 0)
@@ -504,6 +550,7 @@ theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : M
   have hdig := digit_le gd hr hdc
   have hedge := edge_le r hr d hd
   set dg := (gd.ch.digitsAt gd.pos.U r).getD d 0 with hdg
+  -- save the first chain end
   have hob : c3.res.obligs s := by
     simp only [Result.obligs, c3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.lv.x2]
     exact ⟨e.slotOk (k := 128) (by omega) (by omega), e.slotOk (k := 120) (by omega) (by omega), e.slotOk (k := 112) (by omega) (by omega)⟩
@@ -537,6 +584,7 @@ theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : M
       rw [uo _ (by left; rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)]; omega)]; exact h.lv.digs k hk
   have upc : u.pc = 0x1768#64 := rfl
   clear_value u
+  -- arguments
   have m1 : u.getMem (e.sp + 104#64) = BitVec.ofNat 64 (Survive.roundCap gd.pos.U (gd.owner r) r) := hMu.lv.rnd
   obtain ⟨al,lo,hiAddr⟩ := roundAddr gd.pos.U (gd.owner r) r hr
   unfold MEMORY_BYTES at hiAddr
@@ -611,6 +659,7 @@ end E1FtsVerClimb
 
 section E1FtsVerLevel
 
+/-! # `bgs_verify`: end of a level, and the climb through one owner tree -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -626,6 +675,7 @@ set_option maxRecDepth 8000
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
+/-- Put the two chain ends in order. -/
 theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17d0#64)
     (hb : NodeRegs s .x10 .x11 .x12 b) (ha : NodeAt s (e.sp + 112#64) a) (hi : idx < 4096) :
     ∃ t k, k ≤ 9 ∧ Steps Survive.verifyImage s k k t ∧ Mid e r d idx t ∧ t.pc = 0x180c#64 ∧ NodeRegs t .x12 .x13 .x14 (order idx a b).1 ∧
@@ -668,6 +718,7 @@ theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h :
       simp only [order, if_neg h0, NodeRegs, hw, Result.toState_getReg, c6o.res, RegFile.get, E.eval, BinOp.eval, hMu.lv.x2, a1, a2, a3, b1, b2, b3,
         and_true]
 
+/-- End of a round: the top pair. -/
 structure Top (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
   pc : s.pc = 0x189c#64
@@ -675,6 +726,7 @@ structure Top (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : P
   fst : NodeRegs s .x18 .x19 .x20 q.1
   snd : NodeRegs s .x25 .x26 .x27 q.2
 
+/-- End of a climb. In round 0 the pair stays in the argument registers for the owner root hash. -/
 structure Root (e : Env gd p) (q : Node × Node) (s : MachineState) : Prop where
   md : Mid e 0 0 0 s
   pc : s.pc = 0x1834#64
@@ -682,6 +734,7 @@ structure Root (e : Env gd p) (q : Node × Node) (s : MachineState) : Prop where
   snd : NodeRegs s .x15 .x16 .x17 q.2
 def TopQ (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop := if r = 0 then Root e q s else Top e r q s
 
+/-- At `bv_do_merge`: halve the index; either the round ends or the parent is hashed. -/
 theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x180c#64)
     (h1 : NodeRegs s .x12 .x13 .x14 q.1) (h2 : NodeRegs s .x15 .x16 .x17 q.2) (hr : r < 15) (hd : d < 4) (hi : idx < 4096) :
     ∃ t k, k ≤ 10 ∧ Steps Survive.verifyImage s k k t ∧
@@ -731,6 +784,7 @@ theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState
   · refine ⟨?_, ?_, ?_⟩ <;> simp only [hw, Result.toState_getReg, c9.res, RegFile.get, E.eval, v1.1, v1.2.1, v1.2.2]
   · refine ⟨?_, ?_, ?_⟩ <;> simp only [hw, Result.toState_getReg, c9.res, RegFile.get, E.eval, v2.1, v2.2.1, v2.2.2]
 
+/-- Reduction of the hash of a node at level `d`. -/
 theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1870#64) (hr : r < 15) (hd : d < 4)
     (ans : BitVec 256) (hm : s.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
       s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
@@ -776,6 +830,7 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     obtain ⟨t, st3, tpc, t1, t2, t3, tr, tm⟩ := houtNodeChain_spec Survive.codeAt_VF_hout_node_c1 v vpc ans v13 hm.1 hm.2.1 hm.2.2
     exact ⟨t, _, _, by decide, by decide, (st1.trans st2).trans st3, hMv.step tr (memAll tm) (by decide), by rw [tpc, v1]; rfl, t1, t2, t3⟩
 
+/-- The header of a node, and the test for the nonce. -/
 theorem nodeH {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1834#64) (hr : r < 15) (hd : d < 4) (hi : idx < 4096) :
     ∃ t, Steps Survive.verifyImage s 10 10 t ∧ RegsPreserved [.x5, .x10, .x11] s t ∧ Mid e r d idx t ∧ t.pc = (if r = 0 ∧ d = 3 then 0x185c#64 else 0x186c#64) ∧
       t.getReg .x10 = packHdr0 0 KIND_BGS_NODE r idx d 0 0 ∧ t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) := by
@@ -791,6 +846,7 @@ theorem nodeH {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d i
     exact hdrNode r idx d (by omega) hi (by omega)
   · exact (show (c10.res.toState s).getReg .x11 = s.getReg .x24 by simp only [Result.toState_getReg, c10.res, RegFile.get, E.eval]).trans h.lv.x24
 
+/-- The hash of a node, from the call to the end of the level. -/
 theorem nodeT {e : Env gd p} {r d idx i1 n : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x186c#64)
     (h10 : s.getReg .x10 = packHdr0 0 KIND_BGS_NODE r i1 d n 0) (h11 : s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)))
     (h1 : NodeRegs s .x12 .x13 .x14 l) (h2 : NodeRegs s .x15 .x16 .x17 r') (hr : r < 15) (hd : d < roundL r) :
@@ -830,6 +886,7 @@ theorem nodeT {e : Env gd p} {r d idx i1 n : Nat} {l r' : Node} {s : MachineStat
     · rw [if_pos hd0, decide_eq_false (by omega)]; rfl
     · rw [if_neg hd0, decide_eq_true (by omega)]; rfl
 
+/-- Parent node below the root, and the end of the level. -/
 theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1834#64)
     (h1 : NodeRegs s .x12 .x13 .x14 l) (h2 : NodeRegs s .x15 .x16 .x17 r') (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) (hd0 : d ≠ 0) :
     Sim s (ftsNodeM gd.pos.nat r (gd.owner r) d idx (p.non 4) l r') (10 + (4 + (1 + (20 + (20 + (5 + 0)))))) (1 + 0) (fun t nd =>
@@ -860,6 +917,7 @@ theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h 
     simp only [if_neg hd0, if_neg (show ¬ (r = 0 ∧ d = 0) by tauto)] at g
     exact g.mono (by decide) le_rfl (fun _ _ z => ⟨z.1,z.2.1,z.2.2.1,z.2.2.2.1,z.2.2.2.2.2⟩)
 
+/-- The owner root always uses zero in both index fields and in the step. -/
 theorem rootN {e : Env gd p} {q : Node × Node} {s : MachineState} (h : Root e q s) :
     Sim s (do let ans ← hQuery (wireRootN gd.pos.nat (gd.owner 0) 0 q.1 q.2); pure (merkleNodeOf ans)) (10 + (4 + (1 + (20 + (20 + (5 + 0)))))) (1 + 0)
       (fun t nd => Lv e 0 t ∧ NodeRegs t .x18 .x19 .x20 nd ∧ InMerkle nd ∧ t.pc = 0x189c#64) := by
@@ -870,10 +928,12 @@ theorem rootN {e : Env gd p} {q : Node × Node} {s : MachineState} (h : Root e q
     ⟨(tr _ (by decide)).trans h.snd.1, (tr _ (by decide)).trans h.snd.2.1, (tr _ (by decide)).trans h.snd.2.2⟩ (by decide) (by decide)
   exact Sim.steps st 10 le_rfl le_rfl (g.mono (by decide) le_rfl fun _ _ h => ⟨h.1, h.2.2.2.1, h.2.2.2.2.1 ⟨rfl,rfl⟩, h.2.2.2.2.2⟩)
 
+/-- Chain steps of the levels below `n`. -/
 def wk (gd : GoodDigest) (r : Nat) (ds : List Nat) : Nat → Nat
   | 0 => 0
   | d + 1 => wk gd r ds d + (CodeW.capAt gd.pos.U (gd.owner r) r d + ds.getD d 0)
 
+/-- One level, then the rest of the climb. -/
 theorem level {e : Env gd p} {r d idx K B : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
     (hi : idx < 2 ^ (d + 1))
     (hrec : ∀ nd t, d ≠ 0 → Lv e r t → t.getReg .x23 = BitVec.ofNat 64 (idx / 2) → t.getReg .x25 = BitVec.ofNat 64 (roundL r - d) →
@@ -911,6 +971,7 @@ theorem level {e : Env gd p} {r d idx K B : Nat} {cur : Node} {s : MachineState}
     rintro t5 nd ⟨h1, h2, h3, h5, h6⟩
     exact hrec nd t5 hd0 h1 h2 h3 h5 h6
 
+/-- The climb from level `d` to the top of the owner tree. -/
 theorem climb {e : Env gd p} {r : Nat} (hr : r < 15) : ∀ (d idx : Nat) (cur : Node) (s : MachineState), d < roundL r → idx < 2 ^ (d + 1) → Hd e r d idx cur s →
     Sim s (ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (p.non 4) (gd.ch.digitsAt gd.pos.U r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (d + 1) idx cur)
       (120 + 180 * d + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (d + 1)) (d + wk gd r (gd.ch.digitsAt gd.pos.U r) (d + 1)) (fun t q => TopQ e r q t)

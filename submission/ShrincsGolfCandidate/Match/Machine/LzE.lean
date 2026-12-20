@@ -9,6 +9,15 @@ import ShrincsGolfCandidate.Match.Machine.Lz
 -- Added 2026-12-16 (Yukon, packed data): an unpacking pass whose packed stream lies outside the part it writes; base PiHiker PR 984.
 
 
+-- Modified 2026-12-19. Restore the Rv lemma from PR 1047 for both signer decoders.
+namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
+open RiscvZkvm.Rv64
+theorem Result.toState_getMem_of_read (r : Result) (s : MachineState) {cfg : Config} {k : Addr}
+    {e : E} {os : List Oblig} (h : readMem cfg k r.st.mem = some (e, os))
+    (hos : Oblig.all s os) : (r.toState s).getMem (k.eval s) = e.eval s :=
+  readMem_sound h s ((Oblig.all_iff s _).mp hos)
+end ShrincsGolfCandidate.M167_2832.Machine.Rv
+
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64

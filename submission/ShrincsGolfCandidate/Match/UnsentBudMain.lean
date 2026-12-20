@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
 import ShrincsGolfCandidate.Match.UnsentFtsChecks
 
+/-! Each child uses a column up to its last early demand and checked
+affine lines thereafter. A modulus-one join needs neither certificate. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match (Shp bins)
 open ShrincsGolfCandidate.Match.Pair (Column)
@@ -26,6 +28,7 @@ def Input.join (l r : Input) (n : ℕ) (e : Envelope) : Input :=
 def Input.all (l : Input) (n : ℕ) : Input :=
   ⟨double 1 n l.shape, zeroRow rate l.shape.cap n l.table l.table⟩
 
+/-- Each column is independent, including the empty column at 320. -/
 def Prefix (g : Pl) (e : Envelope) : Prop :=
   ∀ i, 1 ≤ i → i ≤ e.k → ∃ xs, Column (bins e.b) i 2 xs ∧
     cdfM (bins e.b) g i xs ≤ e.head i
@@ -97,6 +100,9 @@ theorem F.join (a : F l (k+3)) (ok : Check l l n e) (hc : 0 < l.shape.cap)
   rw [← hw] at h
   exact ⟨⟨h.1,h.2.1⟩, h.weighted (k:=k+3) zr_one a.tb a.tb a.len a.len rfl rfl hb hm a.bd a.bd⟩
 
+/-! Node numbers follow a postorder walk, sharing identical subtrees.
+The prefix fields use units of 2⁻³² above one. The remaining records
+encode the 48/49 slope sweep with the clip in UnsentInteger. -/
 def v0 : Input := ⟨.tip 8,t0⟩
 def v1 : Input := v0.all 63
 def e2 : Envelope := ⟨16, 72, 0x11f0650011d6010011bb830011a0d9001185ee00116aaf00114f08001132e80011163f0010f9060010db360010bcd200109de200107e7700105ea200103e7a00101e18000ffd8f000fdcf1000fbc47000f9b92000f7acb000f59e1000f38bd000f1742000ef550000ed2cb000eaf9a000e8bac000e66fe000e4198000e1b90000df503000dce14000da6e3000d7f89000d580c000d3067000d087b000ce01e000cb717000c8d29000c621c000c35c8000c0819000bd91b000ba8e8000b77ab000b457f000b1270000ade5b000aa90c000a7230000a39900009ff060009c2ad000984a0000945030009038b0008bfbf000878a100082d830007dd8f000788aa00072dba0006cc36000662050005ef0800056bc60004d4ba0004121f00030c84, 0, 0x0⟩
@@ -113,6 +119,7 @@ def e7 : Envelope := ⟨256, 173, 0x4792aae04787cca0477ce3f04771f0704766f1f0475b
 def v7 : Input := v6.join v6 2362 e7
 def v8 : Input := v7.join v7 9951 left0
 
+-- HT layer one has both full and shallow branches.
 def v9 : Input := ⟨.tip 3,t0⟩
 def v10 : Input := v9.all 9
 def v11 : Input := v10.all 81
@@ -143,6 +150,7 @@ def v24 : Input := v16.join v23 2319 e24
 def v25 : Input := v17.join v24 9599 right1
 def e26 : Envelope := ⟨16, 114, 0x2d6fd5002d4f34002d2e63002d0d60002cec2d002ccac7002ca92f002c8765002c6567002c4336002c20d1002bfe38002bdb6a002bb867002b952f002b71c1002b4e1c002b2a41002b062e002ae1e4002abd61002a98a6002a73b2002a4e83002a291a002a03750029dd940029b7760029911900296a7e002943a200291c850028f5240028cd800028a58f00287d5d002854e100282c1a002803060027d9a20027afea002785dd00275b7b002730be002705a50026da2b0026ae4e0026820a0026555b0026283e0025faad0025cca700259e2400256f2300253f9d00250f8f0024def20024adc400247bfd0024499b002416960023e2ea0023ae9100237987002343c500230d470022d60500229dfb0022652300222b760021f0ee0021b5850021793300213bf10020fdb60020be7b00207e3400203cd9001ffa5c001fb6b4001f71ce001f2b9e001ee40e001e9b11001e508b001e0469001db68c001d66dd001d1537001cc17e001c6b84001c132c001bb83d001b5a94001af9ec001a961a001a2ec50019c3b5001954710018e0a7001867a40017e8ed001763690016d65e00163ff200159f010014f0740014323c00135df8001270da0011595300100f42000e50f9000bc0ae, 0, 0x0⟩
 
+-- HT layer two shares the row at v2 with layer zero.
 def v26 : Input := v2.join v2 114 e26
 def e27 : Envelope := ⟨32, 195, 0x6fd72d006fb296006f8de0006f690b006f4418006f1f05006ef9d3006ed482006eaf10006e897e006e63cc006e3df8006e1804006df1ee006dcbb6006da55c006d7ee0006d5841006d317e006d0a98006ce38f006cbc61006c950e006c6d97006c45fa006c1e38006bf64f006bce41006ba60b006b7dae006b5529006b2c7c006b03a7006adaa9006ab181006a882b006a5eaf006a3508006a0b360069e1390069b70f00698cb8006962340069378300690ca30068e1940068b65600688ae800685f4900683379006807780067db440067aedd0067824300675574006728710066fb380066cdc90066a023006672450066442f006615df0065e7560065b8920065899300655a5800652adf0064fb290064cb3300649aff00646a89006439d2006408d90063d79c0063a61c006374550063424900630ff50062dd580062aa7200627742006243c500620ffc0061dbe40061a77c006172c500613dba0061085d0060d2ab00609ca10060663e00602f84005ff86f005fc0ff005f8932005f5104005f1878005edf88005ea635005e6c7b005e3259005df7ce005dbcd6005d8171005d459b005d0954005ccc98005c8f66005c51ba005c1394005bd4f0005b95cc005b5624005b15f7005ad542005a9401005a5232005a0fd20059ccdd0059895000594528005900610058baf7005874e800582e2e0057e6c600579eac005755da00570c4d0056c200005676ee00562b110055de65005590e3005542870054f3490054a32400545210005400070053ad02005358f8005303e20052adb80052566f0051fe000051a460005149840050ed6200508fee0050311b004fd0dd004f6f25004f0be4004ea70c004e408a004dd84d004d6e41004d0252004c9469004c246f004bb249004b3ddb004ac707004a4dac0049d1a5004952cd0048d0f700484bf40047c391004737930046a7bc004613c300457b5a0044de2800443bc8004393c70042e5a4004230c8004174860040b013003fe282003f0ab4003e2754003d36ba003c36e0003b25220039fe300038bd6700375ca30035d24b003411780031ff59002f763f002bfd3b00266868, 0, 0x0⟩
 def v27 : Input := v26.join v26 195 e27
@@ -154,6 +162,7 @@ def e30 : Envelope := ⟨256, 173, 0x46e3fd1046d9346046ce614046c3838046b89ad046a
 def v30 : Input := v29.join v29 2397 e30
 def v31 : Input := v30.join v30 10260 left2
 
+-- Owner trees for 16, 32 and 64 active owners.
 def v32 : Input := owner 4
 def e33 : Envelope := ⟨216, 342, 0x117ab5d011750b10116f5b501169a7901163f0d0115e380011587dc01152c2c0114d075011474c0011419100113bd67011361c3011306200112aa7701124ec20111f2f90111971a01113b1c0110def6011082a101102612010fc941010f6c29010f0ec1010eb108010e52fd010df49f010d95ee010d36e5010cd778010c77b3010c179f010bb75d010b5700010af69d010a9644010a360e0109d612010976680109172a0108b87001085a520107fced0107a0520107449c0106e9df0106902d010637930105e024010589ec010534f00104e13701048ec201043d930103eda501039ef301035179010305350102ba1c010270240102273f0101df610101987a0101527b01010d560100c8fc0100855c010042690100001400ffbe5100ff7d1300ff3c4e00fefbf600febc0100fe7c6600fe3d1b00fdfe1700fdbf5400fd80c900fd427000fd044200fcc63900fc884e00fc4a7c00fc0cbb00fbcf0700fb915900fb53aa00fb15f600fad83700fa9a6600fa5c8000fa1e7200f9e02000f9a18c00f962d400f923f700f8e4f100f8a5c100f8666600f826e100f7e73100f7a75800f7675700f7273200f6e6e900f6a68000f665f900f6255800f5e49e00f5a3ce00f562e900f521f100f4e0e600f49fc900f45e9700f41d4e00f3dbea00f39a6d00f358d200f3171600f2d52f00f2931e00f250da00f20e6100f1cba900f1888a00f1444c00f0fe4c00f0b85400f0727300f02ca000efe6d000efa0fd00ef5b2200ef152300eecef200ee88ba00ee427800edfc2800edb5c700ed6f5100ed28c500ece21e00ec9b5a00ec547600ec0d6f00ebc64300eb7eec00eb376800eaefb300eaa7ca00ea5fa800ea174d00e9ceb500e985de00e93cc900e8f37400e8a9e000e8600f00e8160200e7cbbb00e7813d00e7368b00e6eba700e6a09300e6555100e609e200e5be4700e5728000e5268a00e4da6400e48e0b00e4417b00e3f4af00e3a7a300e35a5200e30c5d00e2bded00e26f4100e2205600e1d12400e181a700e131db00e0e1bd00e0914b00e0408600dfef6c00df9dfe00df4c3c00defa2500dea7ba00de54fa00de01e200ddae6f00dd5a9c00dd066500dcb1c100dc5ca900dc071300dbb0f400db5a3f00db02e800daaae000da521700d9f87d00d99dfd00d9428500d8e5ff00d8885200d8296800d7c92400d7676d00d7042600d69f3300d6387900d5cfde00d5654a00d4f8a700d489e600d418fa00d3a5dc00d3308b00d2b90d00d23f6b00d1c3b600d1460200d0c66700d0450100cfc1ed00cf3d4800ceb73300ce2fc800cda71600cd1d3400cc925c00cc06a600cb7a2e00caed0f00ca5f6800c9d15b00c9430d00c8b4a700c8265700c7984a00c70ab100c67dbc00c5f19800c5667000c4dc6800c4539d00c3cc2600c3460e00c2c15800c23dfe00c1bbf300c13b1e00c0bb6400c03ca200bfbeb200bf416b00bec4a400be483100bdcbea00bd4fa700bcd34100bc569700bbd98800bb5bf900baddd100ba5efb00b9df6400b95efc00b8ddb500b85b8000b7d85000b7541600b6cec200b6484200b5c08400b5377400b4acfc00b4210600b3937900b3043800b2732400b1e01500b14adb00b0b33b00b018eb00af7b9000aedabe00ae35f300ad8c9d00acde1900ac29bb00ab6ed100aaacae00a9e2b700a9106c00a8357000a7519a00a664f300a56fb600a4726200a36dcd00a262e500a152cc00a03ec9009f283f009e1092009cf917009be2f7009acf140099bdf40098afb00097a3f600969a08009590d50094870600937b1300926b4f009155da0090387c008f1056008dd95c008c8d92008b2420008990820087c2640085a6ed00832c32008046e2007cf8b0007953870075729c007160ef006cea5500676f4c005fedc4005450c1, 18, 0x1b8e1f821e6200232ebe6a38044f4cb86deeafc83bc019b570703bc20023ea6261c4044674feca09ac6039701e60dd4422e60024a9ef1923043db2204ddf9ce437101a274b4590d700256d7969aa04353d7f3d62834034f01df20f3054e6002635169bde042cb0649d47a91433b01d43367ade18002700dc69c8042416d13d5989a433502ac8b9a29b16002dff89c4d603d84faef04ab07433402a087939f6db003523f0474f038b3c61a2f1a0f03330206a581cb2de00363f5a9e21038000f897f1fdc830c020ec7a7d601c003760ac816d03796a631ab5c9341ba028c6335e772f003888056eca03732986a880a3601940262a97f035e10039b5858bc4036d3162db9aa4ec18402312cdc9847f003ae94da95903675d2e8f48ef341730298f5d3d4344003c237f478b036171b85804c81016802253d14c06bf003d643c9909035bc72b25c3ed9815e02e8235d4a4a5003eaba886e40355bf1208c53c4415b02f474b08337e00440efe55f9033d459bc9bceecc15904f738cbe1bb8005cba1208ef02ccfa7c1db0d3f0158⟩
 def v33 : Input := v32.join v32 956 e33
@@ -181,24 +190,7 @@ def v46 : Input := v45.join v45 9559 left6
 
 open ShrincsGolfCandidate.Match.Pair
 
-def columnCost (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (i : ℕ) :=
-  cdfM (bins e.b) g i (xs i)
-
-def Batch (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (a b : ℕ) :=
-  ∀ i, a ≤ i → i < b → columnCost g e xs i ≤ e.head i
-
 variable {g : Pl} {xs : ℕ → List ℕ} {a b c : ℕ}
-
-theorem Batch.chunk (ok : segment (columnCost g e xs) e.head (b-a) a = true) :
-    Batch g e xs a b := fun i h u => segment_ok ok i h (by omega)
-
-theorem Batch.combine (l : Batch g e xs a b) (r : Batch g e xs b c) :
-    Batch g e xs a c :=
-  fun i h u => if q : i < b then l i h q else r i (le_of_not_gt q) u
-
-theorem Batch.prefix (ok : Batch g e xs 1 (e.k+1))
-    (col : ∀ i, 0 < i → Column (bins e.b) i 2 (xs i)) : Prefix g e :=
-  fun i h u => ⟨xs i, col i h, ok i h (Nat.lt_succ_of_le u)⟩
 
 def col128 (i : ℕ) := Triangle.extra 290 i gf128
 def col256 (i : ℕ) := Triangle.extra 173 i gf256
@@ -209,6 +201,7 @@ theorem col128_ok (i : ℕ) (h : 0 < i) : Column 128 i 2 (col128 i) :=
 theorem col256_ok (i : ℕ) (h : 0 < i) : Column 256 i 2 (col256 i) :=
   gf256_ok.extra_ok gf256_len h
 
+/-- No extra column is needed when the legacy and analytic prices suffice. -/
 theorem legacy_prefix {g : Pl} {f : Envelope}
     (h : segment (fun T => cdfM (bins f.b) g T []) f.head f.k 1 = true) :
     Prefix g f := by
@@ -223,6 +216,9 @@ theorem q2 : Check v1 v1 72 e2 :=
 
 namespace Bundle
 
+/-- A block records the smallest pair count, largest price and the sum of
+loss bounds at the clip. When even this corner clears the clip the bill
+needs only one multiplication. Otherwise evaluate its individual points. -/
 structure Span where
   low : ℕ
   high : ℕ
@@ -388,6 +384,10 @@ theorem sound {l : Pl} {r : Hull} (ok : valid m l r = true) : r.validM m l = tru
 
 end Bundle
 
+/-! Each packed row contains 33-bit probabilities. Split the demands into
+four residue classes so that each product and running bill has 132 bits.
+The mask selects one class. The next bit of each field records whether
+the new probability is below the current minimum. -/
 namespace Quick
 
 def B : ℕ := 2^132
@@ -773,6 +773,8 @@ theorem source {K : ℕ} (h : k ≤ K) (col : ∀ i, 0 < i → Column c i 2 (Tri
   rw [Triangle.extra, Nat.ble_eq_true_of_le (hk.trans h), cond_true] at a
   exact a
 
+/-- Fill the gap to a certified tail point with the trivial probability.
+The current minimum continues to apply at every skipped length. -/
 def extend (k n x : ℕ) (rs : List ℕ) :=
   rs ++ List.replicate (2*n - 2 - rs.length) (copies R k * W) ++ [copies R k * x]
 
@@ -874,6 +876,8 @@ theorem early_q24 : Prefix (v16.gridAt v23) e24 :=
 theorem early_q30 : Prefix (v29.gridAt v29) e30 :=
   Quick.certify columns256 (by decide +kernel)
 
+/-- Each side of a fork must pass the affine bound independently.
+Large grids can therefore be checked one half at a time. -/
 def first : Hull → Hull
   | .fork _ h _ => h
   | h => h
@@ -922,6 +926,8 @@ theorem late_q38 : e38.tree.validM e38.b (v37.gridAt v37) = true := by
 theorem late_q44 : e44.tree.validM e44.b (v43.gridAt v43) = true := by
   apply Bundle.sound <;> decide +kernel
 
+/-- Remaining certificates for distinct joins. Repeated children,
+including the common nonce tree at HT 0 and 2, share a single bound. -/
 structure Checks : Prop where
   q3 : Prefix (v2.gridAt v2) e3
   q4 : Prefix (v3.gridAt v3) e4

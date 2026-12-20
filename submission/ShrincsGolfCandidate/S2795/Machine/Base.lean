@@ -59,11 +59,6 @@ theorem hashCalls_bind {α β : Type} (h : Hash) (p : OracleComp HashSpec α)
     compBlocks h (f <$> p) = compBlocks h p := by
   rw [map_eq_bind_pure_comp, compBlocks_bind]; simp
 
-/-- Every query along every execution branch fits in `MEMORY_BYTES / 64` blocks. -/
-def AllQueriesBounded {α : Type} : OracleComp HashSpec α → Prop :=
-  OracleComp.construct (fun _ => True)
-    (fun q _ k => q.blocks ≤ MEMORY_BYTES / 64 ∧ ∀ v, k v)
-
 structure ExecCost where
   steps  : Nat
   cycles : Nat
@@ -142,16 +137,6 @@ theorem ExecSim.eval {β : Type} {R : Execution → β → Nat → Nat → Prop}
     rw [hb, hc]
     exact hq
 
-theorem ExecSim.compBlocks_eq {β : Type} {R : Execution → β → Nat → Nat → Prop}
-    {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
-    (hsim : ExecSim R exec ideal) (h : Hash) :
-    compBlocks h exec = compBlocks h ideal := by
-  induction hsim with
-  | pure _ => rfl
-  | @query_bind R' q f g _ ih =>
-    change q.blocks + compBlocks h (f (h q)) = q.blocks + compBlocks h (g (h q))
-    rw [ih (h q)]
-
 theorem ExecSim.hashCalls_eq {β : Type} {R : Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
     (hsim : ExecSim R exec ideal) (h : Hash) :
@@ -161,14 +146,6 @@ theorem ExecSim.hashCalls_eq {β : Type} {R : Execution → β → Nat → Nat �
   | @query_bind R' q f g _ ih =>
     change 1 + hashCalls h (f (h q)) = 1 + hashCalls h (g (h q))
     rw [ih (h q)]
-
-theorem ExecSim.allQueriesBounded {β : Type} {R : Execution → β → Nat → Nat → Prop}
-    {exec : OracleComp HashSpec Execution} {ideal : OracleComp HashSpec β}
-    (hsim : ExecSim R exec ideal) (hb : AllQueriesBounded ideal) :
-    AllQueriesBounded exec := by
-  induction hsim with
-  | pure _ => exact trivial
-  | @query_bind _ q _ _ _ ih => exact ⟨hb.1, fun v => ih v (hb.2 v)⟩
 
 theorem execute_halt {image : Image} {s : MachineState} (fuel : Nat)
     (hf : fetch image s = some (.base .ECALL)) (ht0 : s.getReg .x5 = 1#64) :
@@ -197,16 +174,6 @@ theorem SimRun0.conseq {image : Image} {s : MachineState} {α : Type}
   apply h fuel (Nat.le_trans hm hfuel) cont R
   intro t a c hp hst
   exact hcont t a c (himp t a c hp hst) (Nat.le_trans hst hm)
-
-theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
-    (h : Steps image s k cyc t) :
-    SimRun0 image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := by
-  intro fuel hfuel β cont R hcont
-  have hfk : fuel - k + k = fuel := Nat.sub_add_cancel hfuel
-  rw [← hfk, h.execute (fuel - k), pure_bind]
-  apply ExecSim.map_left (fun r => r.charge cyc 0)
-  have hc := hcont t () ⟨k, cyc, 0, 0⟩ ⟨rfl, rfl⟩ le_rfl
-  simpa using hc
 
 theorem SimRun0.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
@@ -404,10 +371,6 @@ theorem SimRun.conseq {image : Image} {s : MachineState} {α : Type}
     (himp : ∀ t a c, P₁ t a c → c.steps ≤ m₁ → P₂ t a c) :
     SimRun image s ideal m₂ P₂ := SimRun0.conseq h hm fun t a c hp hs => ⟨himp t a c hp.1 hs, hp.2⟩
 
-theorem SimRun.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
-    (h : Steps image s k cyc t) :
-    SimRun image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := (SimRun0.of_steps h).conseq le_rfl fun _ _ _ hp _ => ⟨hp, Out.pure _⟩
-
 theorem SimRun.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
     SimRun image s (pure val) k (fun t' a c => t' = t ∧ a = val ∧ c = ⟨k, cyc, 0, 0⟩) := (SimRun0.of_steps_val val h).conseq le_rfl fun _ _ _ hp _ => ⟨hp, hp.2.1 ▸ Out.pure _⟩
@@ -482,13 +445,6 @@ theorem SimRun.halt {image : Image} {s : MachineState} {α : Type}
 /-! ============================================================================
     SECTION 2: PC-Independent Relocation and Single-Instruction Steppers
     ============================================================================ -/
-
-theorem CodeAt.of_take {image : Image} {pc : Word} {code : List (BitVec 32)}
-    (h1 : 0x1000 ≤ pc.toNat) (h2 : pc.toNat % 4 = 0)
-    (h3 : pc.toNat + 4 * code.length < 2 ^ 64)
-    (h4 : (image.code.drop ((pc.toNat - 0x1000) / 4)).take code.length = code) :
-    CodeAt image pc code :=
-  ⟨h1, h2, h3, h4 ▸ List.take_prefix _ _⟩
 
 theorem CodeAt.self (code : List (BitVec 32)) (h : 0x1000 + 4 * code.length < 2 ^ 64) :
     CodeAt ⟨code, []⟩ 0x1000#64 code :=
@@ -697,31 +653,6 @@ theorem symRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc
     have := hcode.1; have := hcode.2.2.1; omega
   have hsteps := symRun_sound hrun (CodeAt.self sub hbound) (s.setPC 0x1000#64) rfl
     ((Oblig.all_setPC s 0x1000#64 r.st.obl).mpr hobl)
-  have hrel := Steps.relocate hcode hindep hsteps
-  have hstart : (s.setPC 0x1000#64).setPC ((s.setPC 0x1000#64).pc + (pc - 0x1000#64)) = s := by
-    change s.setPC (0x1000#64 + (pc - 0x1000#64)) = s
-    rw [show (0x1000#64 + (pc - 0x1000#64)) = pc by rw [BitVec.add_comm, BitVec.sub_add_cancel], ← hpc]
-    cases s; rfl
-  have hend : (r.toState (s.setPC 0x1000#64)).setPC
-      ((r.toState (s.setPC 0x1000#64)).pc + (pc - 0x1000#64)) =
-      r.st.toState s (r.pc.eval s + (pc - 0x1000#64)) := by
-    simp only [Result.toState, SymState.toState_setPC, SymState.toState_pc, E.eval_setPC,
-      SymState.toState_setPC_base]
-  rw [hstart, hend] at hrel
-  exact hrel
-
-theorem pathRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc stop : Word}
-    {fuel : Nat} {r : Result}
-    (hrun : pathRun cfg ⟨sub, []⟩ stop fuel 0x1000#64 SymState.init = some r)
-    (hindep : allPcIndep sub = true)
-    (hcode : CodeAt image pc sub)
-    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligs s) :
-    Steps image s r.steps r.cycles (r.st.toState s (r.pc.eval s + (pc - 0x1000#64))) := by
-  have hsteps := (pathRun_sound cfg ⟨sub, []⟩ stop (s.setPC 0x1000#64) fuel 0x1000#64
-    SymState.init r hrun ((Oblig.all_iff _ _).mp ((Oblig.all_setPC s 0x1000#64 r.st.obl).mpr hobl))).1
-  have hinit : SymState.init.toState (s.setPC 0x1000#64) 0x1000#64 = s.setPC 0x1000#64 :=
-    SymState.init_toState (s.setPC 0x1000#64)
-  rw [hinit] at hsteps
   have hrel := Steps.relocate hcode hindep hsteps
   have hstart : (s.setPC 0x1000#64).setPC ((s.setPC 0x1000#64).pc + (pc - 0x1000#64)) = s := by
     change s.setPC (0x1000#64 + (pc - 0x1000#64)) = s

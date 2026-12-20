@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 
+/-! # Firewall: rounds 2 to 12 (`CodeWFireY.lean`, copy of `S2795/FireY.lean`)
+
+Sibling `B` of round `m` is known but not opened. Signatures below its children have leaf `B` in round `m`, so they have no part in the
+rest of the coverage, and their last two owner symbols can be shifted. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -23,6 +27,7 @@ theorem owner_same {s c : Choice} {r : Nat} (hr : r ≤ 15) (h : owner (2 ^ j) s
   rw [owner_act s c r hr, h, Nat.zero_xor]
 theorem leaf_same {s c : Choice} {r : Nat} (h : s.leaf r = 0) : (act s c).leaf r = c.leaf r := by rw [leaf_act, h, Nat.zero_xor]
 
+/-- Relevant owners for sibling `B` of round `m`. -/
 def RelY (m B r o : Nat) : Prop :=
   (r = m → 0 < o ∧ o < 8) ∧ (r = m + 1 → o < 8 ∧ o ≠ B) ∧ (r = m + 2 → o < 64 ∧ o / 8 ≠ B) ∧ (r = m + 3 → o / 64 ≠ B)
 
@@ -81,6 +86,7 @@ theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < 
   have s2 : m + 2 < 14 → owner (2 ^ j) c (m + 3) / 8 = owner (2 ^ j) c (m + 2) % 64 ∧ _ := fun h => dig3 (2 ^ j) c (r := m + 2) (by omega) h
   have l1 := lt (m + 1) (by omega)
   have l0 := lt m (by omega)
+  -- round `m - 1`
   have key : owner (2 ^ j) c (m - 1) = 0 → 8 ≤ e → m = 2 ∧ c.leaf 1 = 8 := fun h h' => by
     have h3 := h3 h'
     rcases Nat.eq_or_lt_of_le hm with rfl | h4
@@ -140,6 +146,7 @@ theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < 
 
 end ShrincsGolfCandidate.CodeW.Fire
 
+/-! # Firewall: one sibling of rounds 2 to 12 (`CodeWFireYs.lean`, copy of `S2795/FireYs.lean`) -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -159,6 +166,7 @@ theorem blk_ge {L d x : Nat} (h : blk L d x) : 2 ^ (L - (d + 1)) ≤ x := by
 
 theorem L16 (r : Nat) : 2 ^ roundL r ≤ 16 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
 
+/-- A sibling that is opened as soon as it is known can be counted as processed. -/
 theorem St.next {c e0 e1 m B : Nat} {H : ι → Choice} (h : St U t c e0 e1 H) (hc : c = 16 * m + B) (hB : B < 16) (hm : m < 14)
     (ho : known U (Set.range H) (m + 1) B → opened U (Set.range H) (m + 1) B) : St U t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -195,6 +203,7 @@ theorem St.prev {c c' e0 e1 e0' e1' : Nat} {H : ι → Choice} (hc : c ≤ c') (
       rw [if_neg fun b => a ⟨by have := b.1; omega, b.2⟩]
       exact h4
 
+/-- Owner `x` in round `R`: every 512th signature. -/
 theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) :
     Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f R = x := by
   have lt : ∀ f : Choice, owner (2 ^ j) f R ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) hx
@@ -203,6 +212,7 @@ theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) 
   · rw [owner_act _ _ R (by omega), (mk_gen (lt f) hR hR').2.2.2, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
 
+/-- Five signatures with different leaves, from five opened owners of a group. -/
 theorem five_sig {q j r g : Nat} {H : Fin q → Choice} (hr : 2 ≤ r) (hr' : r < 14)
     (h : 5 ≤ ((range 8).filter fun x => opened (2 ^ j) (Set.range H) (r + 1) (8 * g + x)).card) :
     5 ≤ (univ.filter fun i => owner (2 ^ j) (H i) r % 64 = g).card := by
@@ -347,6 +357,10 @@ theorem stepY {q j m B : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 
 
 end ShrincsGolfCandidate.CodeW.Fire
 
+/-! # Firewall: siblings of round 1 (`CodeWFireR1.lean`, copy of `S2795/FireR1.lean`)
+
+Sibling `B` of round 1 (not 0 or 8) is known but not opened. If no group below `B % 8` is full, eight signatures open its children, and
+they can be shifted as in later rounds. Otherwise give up round 1 and add a signature that agrees with the target there. -/
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -364,6 +378,7 @@ variable {j : Nat} {t : Aim}
 
 def RelA (B r o : Nat) : Prop :=
   (r = 1 → 0 < o ∧ o < 4) ∧ (r = 2 → o < 16 ∧ o ≠ B) ∧ (r = 3 → o < 128 ∧ o / 8 ≠ B) ∧ (r = 4 → o / 64 ≠ B % 8)
+/-- Below the target's owner of round 2 only. -/
 def RelB (r o : Nat) : Prop := (r = 1 → 0 < o ∧ o < 4) ∧ r ≠ 2 ∧ (r = 3 → o < 8) ∧ (r = 4 → o < 64)
 
 theorem RelB.toA {B r o : Nat} (hB : B % 8 ≠ 0) (h : RelB r o) : RelA B r o :=
@@ -459,6 +474,7 @@ theorem kpI {b e : Nat} (hj : 1 ≤ j) (hb : b ≠ 0) (he : e < 8) {c : Choice} 
       · omega
       · omega
 
+/-- Owner `x` in round 2. -/
 theorem card_owner2 (hj : 1 ≤ j) (x : Nat) (hx : x < 512) : Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f 2 = x := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have lt : ∀ f : Choice, owner (2 ^ j) f 2 ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) hx
@@ -466,8 +482,6 @@ theorem card_owner2 (hj : 1 ≤ j) (x : Nat) (hx : x < 512) : Fintype.card Choic
     (fun f => ⟨owner (2 ^ j) f 2, owner_lt _ f (by omega)⟩) (fun f => ?_) (fun f f' h h' => ?_)
   · rw [owner_act _ _ 2 (by omega), (mk_two (lt f) hU).2.2, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
-
-def same1 (j : Nat) (t f : Choice) : Prop := owner (2 ^ j) f 1 = 0 ∧ f.leaf 1 = 0 ∧ f.wd 1 = t.wd 1
 
 theorem o1_lt (j : Nat) (f : Choice) : owner (2 ^ j) f 1 / 16 < 2 ^ j := by
   have := (dig4 (2 ^ j) f (r := 0) (by omega)).1
@@ -478,36 +492,5 @@ theorem o1_lt (j : Nat) (f : Choice) : owner (2 ^ j) f 1 / 16 < 2 ^ j := by
 theorem zero1 (j : Nat) (f : Choice) : owner (2 ^ j) (act (mk 1 (owner (2 ^ j) f 1)) f) 1 = 0 := by
   have h := owner_lt (2 ^ j) f (r := 1) (by omega)
   rw [owner_act _ _ 1 (by omega), (mk_one (by omega) (o1_lt j f)).2.1, Nat.mod_eq_of_lt h, Nat.xor_self]
-
-theorem card_same1 (j : Nat) (t : Choice) : Fintype.card Choice ≤ 512 * 16 * 512 * gc (same1 j t) := by
-  let g (f : Choice) : Choice := let c := act (mk 1 (owner (2 ^ j) f 1)) f
-    ⟨c.u, Function.update c.lf 1 0, Function.update c.wd 1 (t.wd 1)⟩
-  refine card_fresh (D := Fin 512 × Fin 16 × Fin 512) (512 * 16 * 512) (by simp [Fintype.card_prod, Fintype.card_fin]) (same1 j t) g
-    (fun f => (⟨owner (2 ^ j) f 1, owner_lt _ f (by omega)⟩, f.lf 1, f.wd 1)) (fun f => ⟨?_, ?_, ?_⟩) (fun f f' h h' => ?_)
-  · exact zero1 j f
-  · show ((Function.update (act (mk 1 (owner (2 ^ j) f 1)) f).lf 1 0) 1).val = 0
-    simp
-  · show Function.update (act (mk 1 (owner (2 ^ j) f 1)) f).wd 1 (t.wd 1) 1 = t.wd 1
-    simp
-  · have h1 : owner (2 ^ j) f 1 = owner (2 ^ j) f' 1 := congrArg (fun x => x.1.val) h
-    have h2 : f.lf 1 = f'.lf 1 := congrArg (fun x => x.2.1) h
-    have h3 : f.wd 1 = f'.wd 1 := congrArg (fun x => x.2.2) h
-    simp only [g, h1, Choice.mk.injEq] at h'
-    refine act_inj (mk 1 (owner (2 ^ j) f' 1)) ?_
-    have e1 : (act (mk 1 (owner (2 ^ j) f' 1)) f).lf = (act (mk 1 (owner (2 ^ j) f' 1)) f').lf := funext fun r => by
-      by_cases hr : r = 1
-      · subst hr; show fx _ (f.lf 1) = fx _ (f'.lf 1); rw [h2]
-      · have := congrFun h'.2.1 r
-        rwa [Function.update_of_ne hr, Function.update_of_ne hr] at this
-    have e2 : f.wd = f'.wd := funext fun r => by
-      by_cases hr : r = 1
-      · subst hr; exact h3
-      · have := congrFun h'.2.2 r
-        rwa [Function.update_of_ne hr, Function.update_of_ne hr] at this
-    exact (Choice.mk.injEq ..).mpr ⟨h'.1, e1, e2⟩
-
-theorem meets_same {t : Choice} {r d : Nat} {f : Choice} (ht : Zt t) (hr : r < 15) (hl : f.leaf r = 0) (hw : f.wd ⟨r, hr⟩ = t.wd ⟨r, hr⟩) : meets r d t f := by
-  refine ⟨by rw [ht.leaf, hl]; rfl, .inr (le_of_eq ?_)⟩
-  unfold Choice.digit Choice.digits; rw [dif_pos hr, dif_pos hr, hw]
 
 end ShrincsGolfCandidate.CodeW.Fire

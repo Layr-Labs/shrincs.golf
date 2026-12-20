@@ -52,38 +52,6 @@ theorem sum_tw (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (G : ℤ 
   congr 2
   unfold tw; congr 1; funext j; fin_cases j <;> rfl
 
-/-- **Local law, own owner used.** `H` is any function of the covered share (moment and score), `G` its integer form. -/
-theorem law_gen (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : ℚ → ℚ} {G : ℤ → ℤ} {D : ℚ} (hG : ∀ T : ℤ, H ((T : ℚ) / Fintype.card Om) * D = G T)
-    (M : Finset Z) (hM : M.Nonempty) (l : L16) (Y V : ℤ) :
-    (∑ r : Z → L16, ∑ v : M → Om, H (fr4 dg M l r v) * ((Y : ℚ) ^ hs univ {l} r * (V : ℚ) ^ hs univ (Ex mo l) r)) * D =
-      LS dg cp mo G M.card (Fintype.card Z - M.card) Y V := by
-  rw [← sum_tw hc hm]
-  push_cast
-  simp_rw [sum_mul]
-  exact sum_congr rfl fun r _ => sum_congr rfl fun v _ => by rw [fr4_tw hc M l r v (Or.inl hM), ← hG]; ring
-
-/-- **Local law, own owner unused**: outcomes without a hit at the target leaf (`Y = 0`) give nothing. -/
-theorem law_gen0 (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : ℚ → ℚ} {G : ℤ → ℤ} {D : ℚ} (hG : ∀ T : ℤ, H ((T : ℚ) / Fintype.card Om) * D = G T) (h0 : H 0 = 0)
-    (l : L16) (Y V : ℤ) :
-    (∑ r : Z → L16, ∑ v : (∅ : Finset Z) → Om, H (fr4 dg ∅ l r v) * ((Y : ℚ) ^ hs univ {l} r * (V : ℚ) ^ hs univ (Ex mo l) r)) * D =
-      LS dg cp mo G 0 (Fintype.card Z) Y V - LS dg cp mo G 0 (Fintype.card Z) 0 V := by
-  have e := fun Y => sum_tw hc hm G (∅ : Finset Z) l Y V
-  simp only [card_empty, Nat.sub_zero] at e
-  rw [← e, ← e]
-  push_cast
-  simp_rw [sum_mul]
-  rw [← sum_sub_distrib]
-  refine sum_congr rfl fun r _ => ?_
-  rw [← sum_sub_distrib]
-  refine sum_congr rfl fun v _ => ?_
-  by_cases h : ∃ i, r i = l
-  · have : hs univ {l} r ≠ 0 := by
-      obtain ⟨i, hi⟩ := h
-      exact (card_pos.mpr ⟨i, by simpa using hi⟩).ne'
-    rw [fr4_tw hc ∅ l r v (Or.inr h), ← hG, zero_pow this]; ring
-  · have : hs univ {l} r = 0 := by
-      unfold hs; rw [card_eq_zero, filter_eq_empty_iff]; intro i _ hi; exact h ⟨i, by simpa using hi⟩
-    rw [fr4_zero ∅ l r v (by rintro (h' | h'); exacts [not_nonempty_empty h', h h']), h0, this]; simp
 end
 
 /-! ### The next state; owner of the next round: `(o * 16 + x) % 512` -/
@@ -103,30 +71,7 @@ theorem next0 (o t : ℕ) (x l : L16) :
   have := x.isLt; have := l.isLt
   simp only [mem_union, mem_singleton, Ex, mem_filter, mem_univ, true_and, Fin.ext_iff, ne_eq]
   refine ⟨?_, ?_, ?_⟩ <;> omega
-theorem card_Ex : ∀ l : L16, (Ex 8 l).card = 1 ∧ (Ex 4 l).card = 3 := by decide +kernel
-
 section
 attribute [local instance 10] Classical.propDecidable
-/-- **Rounds 0 and 1 for the real rule**: `round16` with moment `m` and score `sc` of the covered share. `M ⊆ G` are the signatures of the target's owner.
-Exact weights on the right; with `tE` leaves in `Ex`. Round 1: `mo = 8`, round 0: `mo = 4` (`next1`, `next0`, `card_Ex`). -/
-theorem round_cov {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) {I Θ : Type} [Fintype I] [DecidableEq I] [Fintype Θ] (m mo : ℕ) (sc : ℚ → ℕ) (l : L16)
-    {G L : Finset I} (hGL : G ⊆ L) (M : Finset G) {J n D : ℕ} (hn : n = J ∨ n = J + 1) (hsc : ∀ f, sc f ≤ D)
-    (S : (I → L16) → Θ → ℕ) (X : (I → L16) → Θ → ℚ) (hX : ∀ r θ, 0 ≤ X r θ)
-    {U : ℕ → ℕ → ℕ → ℕ → ℚ} (hU : ∀ r, ∀ i < n, umean Θ (fun θ => if min (S r θ) J = i then X r θ else 0) ≤
-      U (hs G {l} r) (hs (L \ G) {l} r) (hs G (Ex mo l) r + hs (L \ G) (Ex mo l) r + hs Lᶜ ({l} ∪ Ex mo l) r) i) (hU0 : ∀ x j k i, 0 ≤ U x j k i)
-    {i : ℕ} (hi : i < n) :
-    umean (I → L16) (fun r => umean (M → Om) fun v => umean Θ fun θ =>
-        if min (sc (fr4 dg M l (fun i => r i.val) v) + S r θ) J = i then fr4 dg M l (fun i => r i.val) v ^ m * X r θ else 0) ≤
-      ∑ x ∈ range (G.card + 1), ∑ e ∈ range (G.card - x + 1), ∑ d ∈ range (D + 1),
-        umean (G → L16) (fun r => umean (M → Om) fun v => if hs univ {l} r = x ∧ hs univ (Ex mo l) r = e ∧ sc (fr4 dg M l r v) = d then fr4 dg M l r v ^ m else 0) *
-        ((TP ((1 : ℚ) / 16) ((Ex mo l).card / 16) ((16 - 1 - (Ex mo l).card) / 16))^[(L \ G).card]
-          ((TP ((0 : ℚ) / 16) ((1 + (Ex mo l).card) / 16) ((16 - 0 - (1 + (Ex mo l).card)) / 16))^[(Lᶜ).card] fun j k => cls J n d i (U x j k))) 0 e :=
-  round16 mo l hGL rfl rfl rfl rfl hn (fun r v => fr4 dg M l r v ^ m)
-    (fun _ _ => pow_nonneg (umean_nonneg fun _ => by split_ifs <;> norm_num) m) (fun r v => sc (fr4 dg M l r v)) S X hX (fun _ _ _ _ => le_rfl)
-    (fun x e _ d hd => by
-      unfold umean
-      rw [sum_eq_zero fun r _ => ?_, zero_div]
-      rw [sum_eq_zero fun v _ => if_neg fun h => ?_, zero_div]
-      have := hsc (fr4 dg M l r v); omega) hU hU0 hi
 end
 end P512E

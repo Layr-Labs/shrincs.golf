@@ -149,19 +149,6 @@ theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
   refine pr_cntS_of_pull _ _ _ h hn hm bound fun e he F hF => ?_
   exact conditional hc hd e he F hF (by simpa using hs)
 
-/-- Removing one twin pair requires a residue tail on the remaining inputs.
-The two-twin term only uses the maximum point mass of a whole node. -/
-theorem twin_free (κ : ℝ)
-    (hκ : ∀ y, (#{v : Answer | merkleNodeOf v = y} : ℝ) ≤ κ * Fintype.card Answer)
-    (U I J : Finset γ) (h : Disjoint I J) (hI : I ⊆ U) (hJ : J ⊆ U)
-    {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (hs : n+n ≤ 2^21) (δ : ℝ)
-    (d1 : pT (Fin c) (n - 2) n T ≤ δ) (d2 : pT (Fin c) (n - 1) (n - 1) T ≤ δ)
-    (d3 : pT (Fin c) n (n - 2) T ≤ δ) :
-    pr (fun g : γ → Answer => cntU (residue hc) U I J (fun x => merkleNodeOf (g x)) < T) ≤
-      bound * pT (Fin c) n n T + (M : ℝ)^2 * (κ * (bound * δ)) + (M : ℝ)^4 * κ^2 :=
-  node_raw_of_tail merkleNodeOf κ hκ (residue hc) U I J h hI hJ hn hm hM bound δ
-    (by norm_num [bound]) (fun X Y h _ _ hi hj _ _ => short hc hd X Y h hi hj (by omega)) d1 d2 d3
-
 end Lists
 
 /-- Conditional cost pairs for adaptive residue draws. A leaf stops immediately,

@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveTransform
 
+/-! Four-dimensional cumulative rank tables and sibling exclusions
+for the two head rounds. Coordinates use strict upper thresholds. -/
 namespace Pair54.Row.Live.Head
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -79,6 +81,8 @@ theorem edge_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (j : ℕ) (hj : j < 4) :
     · rw [e,update_self]; exact Nat.sub_le _ _
     · rw [update_of_ne e]
 
+/- Fold over the subsets of a mask, and within each selected mask
+fold over its leaves. Only the sum of omitted child markers matters. -/
 def token (r : Fin 15) (x : ℕ) :=
   if x = 0 then base^24 else if x % Mean.ml (r.val+1) = 0 then base^288 else 1
 
@@ -175,6 +179,7 @@ theorem visitor_eq (hr : r.val < 2) (b : ℕ) {J : Finset ℕ} (hj : J ⊆ range
   rw [visitor,subs_eq _ (masks J) (List.nodup_range.filter _),e,visitorZ]
   simp only [union_empty,guest_eq hr]
 
+/- Four nontrivial common-prefix lengths and the target itself. -/
 def depth (x : ℕ) := if x = 0 then 4 else if x = 1 then 3 else
   if x < 4 then 2 else if x < 8 then 1 else 0
 
@@ -273,6 +278,9 @@ def quad (x y z l : ℕ) : Grid :=
 def line (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
   price r (pay U s r J (quad x y z l))
 
+/- Keep the two signs apart through the four differences. Incrementing
+   a coordinate reverses the sign on that branch. Equal contributions
+   cancel before raising the owner polynomial to a power. -/
 def dn (n i : ℕ) (f : ℕ → Bool → ℕ) (b : Bool) :=
   if Nat.beq i n then f i b else
     Nat.add (f i b) (force (Nat.add i 1) fun j => f j (!b))
@@ -465,6 +473,8 @@ theorem rows_of_slabs (U : ℕ) (s : Bool) (hr : r.val < 2) (k l : ℕ) (law : R
   rw [Nat.beq_eq,shl,result_eq _ _ hr,field_get] at e
   exact e
 
+/-- The same owner checks serve all loads. The two wider routes
+share the last book. -/
 def Checks (k a : ℕ) :=
   slab 16 false 0 k 11 (Radix.book k).first a = true ∧
   slab 16 false 1 k 7 (Radix.book k).raw a = true ∧

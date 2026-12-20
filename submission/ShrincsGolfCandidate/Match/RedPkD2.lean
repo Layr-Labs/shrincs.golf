@@ -32,8 +32,6 @@ theorem finite_site : Finite Site := by
 theorem finite_wotsLeaf : Finite WotsLeaf :=
   have := finite_site
   Finite.of_injective (fun w : WotsLeaf => Site.htLeaf w.l w.tree w.leaf ⟨0, nonce_pos _⟩) fun a b h => by cases a; cases b; cases h; rfl
-theorem finite_guardSeed : Finite GuardSeed :=
-  Finite.of_injective (fun g : GuardSeed => (g.pos, g.owner, g.leaf)) fun a b h => by cases a; cases b; cases h; rfl
 theorem finite_sTree : Finite STree :=
   Finite.of_injective (β := ((l : Fin 4) × TreeN l.val) ⊕ PosN) (fun
     | .ht l t => .inl ⟨l, t⟩
@@ -233,23 +231,5 @@ theorem tab_le_plant [SampleableType HTab] [SampleableType Plant] [SampleableTyp
   rw [S2795.Red.Gen.ev_swap]; congr 1; funext av
   rw [S2795.Red.Gen.ev_swap]; congr 1; funext sr
   rw [S2795.Red.Gen.ev_swap]
-
-/-- **The real experiment against the game with a planted table**, for any plan. -/
-theorem experiment_le_plan [SampleableType HTab] [SampleableType Plant] [SampleableType MsgTab] [SampleableType CtrTab] [Finite PrfTab]
-    (hs : Function.Surjective startTabOf) (pl : SecretKey → Gen.Plan HKey Query (BitVec 256))
-    {sizes : ShrincsGolf.Sizes} (programs : Programs sizes) (adv : Adversary sizes) (D : Finset Query)
-    (hD : ∀ sk, footprint (count (gameSk programs adv sk) 0) ⊆ D) (E : Bool × Nat → Prop) :
-    Pr[E | experiment programs adv] ≤ BIAS * Pr[E | do
-      let w ← $ᵗ Plant
-      let pa ← Gen.fib hs (w.draws, w.co)
-      let pm ← $ᵗ MsgTab
-      let raw ← $ᵗ CtrTab
-      let g ← tableDraw D
-      simulateQ (fixed ((pl w.key).plant (w.tab pa pm raw) (extend D ∅ g))) (count (gameSk programs adv w.key) 0)] := by
-  have e : experiment programs adv = (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => count (gameSk programs adv sk) 0)).run' ∅ := by
-    rw [← count_lift]; exact (shared_count_eq_counted (game programs adv) ∅).symm
-  rw [e, shared_planted pl _ D hD E]
-  simp only [probEvent_bind_eq_expectedValue]
-  exact tab_le_plant hs fun sk t => expectedValue (tableDraw D) fun g => Pr[E | simulateQ (fixed ((pl sk).plant t (extend D ∅ g))) (count (gameSk programs adv sk) 0)]
 
 end ShrincsGolfCandidate.S2769.Red.PkACD

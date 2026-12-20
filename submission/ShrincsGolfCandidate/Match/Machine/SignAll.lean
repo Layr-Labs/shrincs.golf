@@ -1,3 +1,6 @@
+-- Modified 2026-12-19. Integrate hashsmasher420's VM keygen (PR 1048, bd94f77431)
+-- with Sikloon-btc's signer and verifier (PR 1047, 9b4d2457f5).
+-- Image sizes in bytes: 3224 + 24584 + 9640 = 37448.
 -- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): twins ≤ 91 words; the twins proof takes the tail at 0x6238; signer 24584 bytes (total 41338).
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): A 41454 -> 41350
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): A 41526 -> 41454
@@ -108,6 +111,7 @@ import ShrincsGolfCandidate.Match.Machine.RvsRange
 import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
+import ShrincsGolfCandidate.Match.Machine.S54KgTop
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
@@ -128,50 +132,50 @@ private theorem trace_eq {β : Type} {R : Riscv.Execution → β → Nat → Nat
     rw [ih (h q)]
 
 theorem sign_trace (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
-    asked h ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input) =
+    asked h ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input) =
       asked h (Top.idealProgramS searchP (Bud.againU fullUP) .sign input) := by
   obtain ⟨sk,msg⟩ := input
   unfold Submission.run
   rw [asked_bind,asked_pure,List.append_nil]
-  exact trace_eq (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg) h
+  exact trace_eq (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg) h
 
 /-- All exits, including rejection 26 and exhaustion, execute HALT. A
 failure in the ideal program returns status one on the real machine. -/
 theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
-    let imgs := Keygen.images69 b.parts.image
+    let imgs := S54Kg.images69' b.parts.image
     let e := evalWithAnswerFn h (Riscv.execute (imgs .sign) CYCLE_LIMIT
       (initialState (Top.sub69 layout69 imgs) .sign input))
     let out := evalWithAnswerFn h (Top.idealProgramS searchP (Bud.againU fullUP) .sign input)
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
-  exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
+  exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24584 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 24584 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813242208 :=
-  (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 62813242208 :=
+  (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 
-theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
+theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
   refine ⟨show Red.Sizes69.Valid by decide, ?_⟩
   intro pr
   cases pr with
-  | keygen => exact Keygen.keygen_valid
+  | keygen => exact S54Kg.keygen_valid'
   | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.gap_disp b.gap_bgp)
   | verify => exact Survive.verify_valid
 
-theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (Keygen.images69 b.parts.image) .sign :=
+theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) .sign :=
   b.sign_ok proof rfl
 
-theorem programs_ok (proof : b.Proofs) : ∀ pr, Top.ProgOkP layout69 (Keygen.images69 b.parts.image) pr
-  | .keygen => Keygen.keygen_ok b.parts.image
+theorem programs_ok (proof : b.Proofs) : ∀ pr, Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) pr
+  | .keygen => S54Kg.keygen_ok b.parts.image
   | .sign => b.sign_all proof
   | .verify => verify_ok rfl
 
 theorem termination (proof : b.Proofs) :
-    (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Termination :=
+    (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Termination :=
   fun h p i => (b.programs_ok proof p h i).2.2.2
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
@@ -270,17 +274,17 @@ theorem signer_proofs : signer.Proofs :=
     @twins_run @paths_run @chains_run_at @header_run
 
 def signImage : Image := signer.parts.image
-def images69 : Program → Image := Keygen.images69 signImage
+def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 
-theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
+theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7114 := Keygen.keygen_byteSize signImage
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3224 := S54Kg.keygen_byteSize' signImage
 theorem sign_byteSize : (images69 .sign).byteSize = 24584 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      41338 :=
+      37448 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

@@ -138,9 +138,6 @@ theorem PLe.prod {ι : Type*} [DecidableEq ι] (s : Finset ι) {f g : ι → ℝ
 theorem ple_self_add (P : ℝ[X]) {Q : ℝ[X]} (hQ : PNN Q) : PLe P (P + Q) := fun k => by
   rw [coeff_add]; linarith [hQ k]
 
-theorem pnn_lin {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : PNN (C a + C b * X) :=
-  (pnn_C ha).add ((pnn_C hb).mul pnn_X)
-
 theorem ple_lin {a b b' : ℝ} (h : b ≤ b') : PLe (C a + C b * X) (C a + C b' * X) := fun k => by
   simp only [coeff_add, coeff_C_mul_X]
   split_ifs <;> linarith
@@ -175,12 +172,6 @@ theorem coeff_lin_pow (c : ℝ) (Q j : ℕ) : ((1 + C c * X) ^ Q).coeff j = (Q.c
     | succ j =>
       rw [coeff_mul_X, ih, ih, Nat.choose_succ_succ', Nat.cast_add, pow_succ]
       ring
-
-/-- Evaluation at `t ≥ 0` is monotone for `≼`. -/
-theorem PLe.eval_le {P R : ℝ[X]} (h : PLe P R) {t : ℝ} (ht : 0 ≤ t) : P.eval t ≤ R.eval t := by
-  set N := max P.natDegree R.natDegree + 1
-  rw [eval_eq_sum_range' (n := N) (by omega) t, eval_eq_sum_range' (n := N) (by omega) t]
-  exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (h i) (pow_nonneg ht i)
 
 /-! ## 2. Product weights over answer patterns -/
 
@@ -644,29 +635,6 @@ theorem tail_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (
   · rw [mul_pow, mul_div_right_comm]
     exact mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j Q) (pow_nonneg hP.c_nonneg j)
 
-/-- **Poisson-MGF domination**: `E[z^K] ≤ (1 + (z − 1)c)^Q ≤ exp((z − 1)·c·Q)` for every `z ≥ 1`. -/
-theorem mgf_le {ν : Ω → ℝ} {c : ℝ} (hP : PotHyp acc d T hitP Φ ν c) (hν : ∑ b, ν b = 1)
-    (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M G Ω) {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ}
-    (hz : 1 ≤ z) :
-    ∑ ξ, P0 ν ξ * z ^ earlyHits acc d T hitP t ξ ≤ (1 + (z - 1) * c) ^ Q ∧
-      (1 + (z - 1) * c) ^ Q ≤ Real.exp ((z - 1) * c * Q) := by
-  have hc := hP.c_nonneg
-  have hz1 : 0 ≤ z - 1 := by linarith
-  have h := (domination_init hP hν hν0 hΦ0 t).eval_le hz1
-  simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_add, eval_one, eval_X] at h
-  have hbase : 1 ≤ 1 + (z - 1) * c := by nlinarith
-  constructor
-  · calc ∑ ξ, P0 ν ξ * z ^ earlyHits acc d T hitP t ξ
-          = ∑ ξ, P0 ν ξ * (1 + (z - 1)) ^ earlyHits acc d T hitP t ξ := by
-            refine sum_congr rfl fun ξ _ => ?_; congr 2; ring
-        _ ≤ (1 + c * (z - 1)) ^ qb t := h
-        _ = (1 + (z - 1) * c) ^ qb t := by ring
-        _ ≤ (1 + (z - 1) * c) ^ Q := pow_le_pow_right₀ hbase hQ
-  · calc (1 + (z - 1) * c) ^ Q ≤ Real.exp ((z - 1) * c) ^ Q := by
-          refine pow_le_pow_left₀ (by linarith) ?_ Q
-          linarith [Real.add_one_le_exp ((z - 1) * c)]
-      _ = Real.exp ((z - 1) * c * Q) := by rw [← Real.exp_nat_mul]; ring_nf
-
 end Game
 
 /-! ## 4. The per-instance potential `W_L` and the RT3 instance -/
@@ -1084,26 +1052,6 @@ theorem early_hits_factorial_moment (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (
       (Q.choose j : ℝ) * ((2 - p) * L.card / (n * Fintype.card G)) ^ j :=
   factorial_moment_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
     (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
-
-/-- **RT3-A, tails.** `Pr[K_L ≥ j] ≤ C(Q, j)·q^j ≤ (Q·q)^j / j!`, `q = (2 − p)|L|/(n|G|)`. -/
-theorem early_hits_tail (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
-    {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
-    ∑ ξ, P0 (νA p n) ξ * (if j ≤ earlyHitsL d T L t ξ then (1 : ℝ) else 0) ≤
-      ((Q : ℝ) * ((2 - p) * L.card / (n * Fintype.card G))) ^ j / j.factorial := by
-  obtain ⟨h1, h2⟩ := tail_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
-    (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ j
-  exact h1.trans h2
-
-/-- **RT3-A, Poisson-MGF domination** (`ε = 0`): for every `z ≥ 1`,
-    `E[z^{K_L}] ≤ exp((z − 1)·(2 − p)·Q·|L| / (|G|·n))`. -/
-theorem early_hits_mgf (hn : 0 < n) (hp0 : 0 < p) (hp1 : p ≤ 1) (t : GTree M G (Ans n))
-    {Q : ℕ} (hQ : qb t ≤ Q) {z : ℝ} (hz : 1 ≤ z) :
-    ∑ ξ, P0 (νA p n) ξ * z ^ earlyHitsL d T L t ξ ≤
-      Real.exp ((z - 1) * ((2 - p) * Q * L.card / (Fintype.card G * n))) := by
-  obtain ⟨h1, h2⟩ := mgf_le (potHyp_L d T L hn hp0 hp1) (sum_νA hn)
-    (fun ω => div_nonneg (by unfold bw; split_ifs <;> linarith) (Nat.cast_nonneg _)) (ΦL_empty d T L) t hQ hz
-  refine (h1.trans h2).trans (le_of_eq ?_)
-  congr 1; field_simp
 
 /-- `Q·q ≤ 2^31 / n` for the design: `Q ≤ 2^127` `H_msg` queries, `|G| = 2^97`, `q = (2 − p)|L|/(n|G|)`, `|L| = 1`. -/
 theorem Qq_le_design {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (hp0 : 0 < p) (hn : 0 < n) (hG : Fintype.card G = 2 ^ 97)

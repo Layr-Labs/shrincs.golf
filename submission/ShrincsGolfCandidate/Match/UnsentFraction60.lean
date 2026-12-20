@@ -4,6 +4,11 @@ import ShrincsGolfCandidate.Match.CostMart
 import ShrincsGolfCandidate.Match.UnsentTab2
 
 
+/-! ### Fractional stopping thresholds
+At prefix length s the number of new matches is binomial with s/2 trials.
+Compute an upper bound on the mean positive part at an integer strike, in
+units of 1/S. Interpolating two adjacent strikes handles a fractional one.
+-/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.Match (bins Shp)
@@ -121,6 +126,8 @@ theorem bill_ge {c u d : ℕ} (hc : 0 < c) (hu : 0 < u) (n : ℕ) {a : ℝ}
   exact add_le_add (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
     (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
 
+/-- The gap to a line at the compensated pair count determines the strike.
+This choice lets each slope spend its own overshoot allowance. -/
 def strike (G : ℕ → ℝ) (h m u s : ℕ) : ℝ :=
   (h + (m : ℝ) * prodAt s - G s * S) / u
 
@@ -249,14 +256,6 @@ theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
 open ShrincsGolfCandidate.Match (pr pT cnt)
 open ShrincsGolfCandidate.Match.Pair (Column)
 
-theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
-    (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
-    (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
-    {xs : ℕ → List ℕ} (hx : ∀ T, 0 < T → T ≤ n → Column (bins b) T 2 (xs T)) :
-    Bounds b C n z A B (row (fun T => cdfM (bins b) (grid Nat.mul zn C A B) T (xs T)) n) :=
-  of_bound a d fun T ht hT => cdfM_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
-    (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd) ht (hx T ht hT)
-
 lemma allPairs_ok (T s : ℕ) :
     prM 1 T s ≤ (allPairs T (Ky Nat.mul s) : ℝ) / W := by
   unfold allPairs
@@ -287,23 +286,6 @@ theorem zeroRow_ok {C n zn : ℕ} {z : ℝ} {A B : List ℕ}
   of_bound a d fun _ _ _ => zero_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
     (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd)
 
-theorem covers_ok {A B : List ℕ} (h : covers A B = true) :
-    A.length ≤ B.length ∧ ∀ j < A.length, A.getD j 0 ≤ B.getD j 0 := by
-  induction A generalizing B with
-  | nil => simp
-  | cons a t ih =>
-    cases B with
-    | nil => contradiction
-    | cons b u =>
-      change (Nat.ble a b && covers t u) = true at h
-      obtain ⟨le,tail⟩ := Bool.and_eq_true_iff.mp h
-      obtain ⟨len,step⟩ := ih tail
-      refine ⟨Nat.succ_le_succ len, ?_⟩
-      rintro (_|j) hj
-      · exact Nat.le_of_ble_eq_true le
-      · rw [List.getD_cons_succ,List.getD_cons_succ]
-        exact step j (Nat.lt_of_succ_lt_succ hj)
-
 theorem segment_ok {f g : ℕ → ℕ} {n i : ℕ} (h : segment f g n i = true) :
     ∀ j, i ≤ j → j < i+n → f j ≤ g j := by
   induction n generalizing i with
@@ -322,6 +304,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Signer (rsd Ans shp)
 open ShrincsGolfCandidate.S2769.BiasedJoin (factor residue atom pull)
 
+/-- Count the padded draws, including the unit-modulus joins. -/
 def draws : Shp → ℕ
   | .tip _ => 0
   | .join _ _ l r => l.cap + l.cap + (draws l + draws r)
@@ -403,6 +386,7 @@ theorem Bounds.weighted {z : ℝ} {b n C k : ℕ} {l r : Shp} {A B D : List ℕ}
 
 def double (b n : ℕ) (s : Shp) := Shp.join b n s s
 
+/-- An owner draws eighths, quarters and halves at costs nine, seven and five. -/
 def quarterRow (u : ℕ) := zeroRow (pwU rate 4 9) 3 (mQuarterCap u) t0 t0
 def halfRow (u : ℕ) := zeroRow (pwU rate 4 7) (mQuarterCap u) (mHalfCap u)
   (quarterRow u) (quarterRow u)

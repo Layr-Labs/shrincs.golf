@@ -1,3 +1,6 @@
+-- Modified 2026-12-19. Integrate hashsmasher420's VM keygen (PR 1048, bd94f77431)
+-- with Sikloon-btc's signer and verifier (PR 1047, 9b4d2457f5).
+-- Image sizes in bytes: 3224 + 24584 + 9640 = 37448.
 -- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): signer 3 words shorter (total 41338).
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): A 41350
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): A 41454
@@ -114,7 +117,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 41338 :=
+    (submission.image .verify).byteSize = 37448 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

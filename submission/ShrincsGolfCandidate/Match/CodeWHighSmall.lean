@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 
+/-! Free transitions for groups above the cutoff. The local coverage
+factor is bounded by one, keeping the complete child distribution. -/
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -97,6 +99,9 @@ theorem free_step (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop)
 end
 end Pair54.Row.Live.High
 
+/-! Directed upper bounds at loads through seven. The next group is
+strictly too small to open every leaf without its own owner. Thus the
+retained digits suffice when we restore one unit per score. -/
 
 namespace Pair54.Row.Live.High.Up
 open ShrincsGolfCandidate.CodeW Finset Function Flow
@@ -112,6 +117,8 @@ def ceilQ (x d : ℕ) := (x+(d-1))/d
 def units (x : ℕ) := (x : ℚ)/2^248
 def read (v : Table) (p : Pop) := units (v (p 0) (p 1) (p 2))
 
+/-- The fourth count is implicit. Each argument of the recursive call
+is reduced to a numeral, so paths reaching the same state share it. -/
 def term (w x : ℕ) := if w = 0 then 0 else w*x
 
 def draws (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
@@ -260,6 +267,8 @@ theorem plus_eq (n : ℕ) (f : ℕ → ℕ) : plus n f = ∑ i ∈ range n, f i 
 
 open Radix (B get RowOk)
 
+/-- Congruence modulo B-1 adds every digit. The sum fits strictly below
+the modulus, including all 79 digits of a terminal row. -/
 theorem sum_mod (n x : ℕ) (hx : x < B^n) :
     x % (B-1) = (∑ i ∈ range n, get x i) % (B-1) := by
   induction n generalizing x with
@@ -614,6 +623,7 @@ theorem ceilings (hi : i < 3) (lo : 2 ≤ q) (hq : q ≤ 7) :
 
 open Local11 Window
 
+/-- Combine the small loads with the remaining moments and loss counts. -/
 theorem live_of_rest
     (mom : ∀ i < 3, ∀ q, 8 ≤ q → q ≤ 28 →
       marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧

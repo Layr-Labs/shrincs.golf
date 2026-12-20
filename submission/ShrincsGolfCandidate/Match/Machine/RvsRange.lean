@@ -1,6 +1,11 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
+/-! # Guard and edge node ranges for `ftsRoundsM`
+
+Every execution of `ftsRoundsM` produces a guard node below `STEP1_RADIX`
+(`InStep1`) and edge nodes below `CHAIN_RADIX` (`InChain`).
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 

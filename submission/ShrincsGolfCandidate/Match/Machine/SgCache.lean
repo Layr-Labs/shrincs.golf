@@ -228,40 +228,11 @@ theorem PrefixAt.failed {s : MachineState} {n : Nat} {c : PrefixCache} (hc : Pre
     bad_scan ht _ hc.b1.2.2, bad_scan hp _ hc.b0.2.2]
 
 end Retry
-def attemptBlocks : Nat := 8129762
-def attemptOwn : Nat := 912895067
 
-theorem attempt_price :
-    SFit.layer 2 + SFit.layer 1 + SFit.layer 0 + SFit.few +
-      SG_OFFERS * (130 + 104) + 4 * 14 * 13000 + 3000000 = SG_TRY ∧
-    SFit.layer 3 + 1000000 + 130 + 51 = SG_ONCE := by
-  constructor
-  · unfold SG_TRY SFit.attempt SFit.offers SG_OFFERS
-    rw [Nat.add_comm (mTop 2) (mTop 1), Nat.add_comm (mTop 1 + mTop 2) (mTop 0),
-      ← Nat.add_assoc]
-  · rfl
-
-def SparseHtSignSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
-    (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
-    RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 →
-    SparseCacheAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
-    StackSign s 640 → (s.getReg .x2).toNat ≤ RO_MS →
-    s.getMem ADDR_R97 = r.extractLsb' 0 64 → s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64 →
-    W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 →
-    s.getReg .x20 = BitVec.ofNat 64 n → n ≤ REJ_CAP → Retry.PrefixAt s n cache → cache.banned gd.pos = false →
-    SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
-      (attemptOwn + attemptBlocks + 80000) (fun t out c =>
-      Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
-        (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
-        (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
-        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
-        (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
-        (0x800000, Retry.base (n + 1)), stk s 640] ∧
-      match out with
-      | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attemptOwn attemptBlocks
-      | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attemptOwn + 80000) attemptBlocks)
-
+-- Modified 2026-12-19. Keep the two cost aliases required by the PR 1047
+-- signer in place of its unused standalone sparse signing specification.
+def SG_OFFERS : Nat := mTop 2 + mTop 1 + mTop 0 + mTop 4
+def SG_ONCE : Nat := SFit.once
 
 end ShrincsGolfCandidate.S2769.Machine
 

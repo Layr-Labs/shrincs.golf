@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.Match.UnsentSignChecks
 import ShrincsGolfCandidate.Match.UnsentTop60
 
+/-! Transfer the stopped moments to both signer implementations.
+Permute the owner replies after fixing all three levels of guarded entries. -/
 namespace Next60.Cost
 open ShrincsGolf OracleComp Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -14,6 +16,8 @@ open scoped BigOperators
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open Match2769.Offers (valid)
 
+/-- Both child searches must stop at the model's lengths. At the offer
+itself the ordered endpoint lists and the replies have to agree too. -/
 def Follows (h h' : Hash) (c : Ctx) : Tr → ℕ → Prop
   | .tip _, _ => False
   | .join b n l r, k =>
@@ -45,6 +49,8 @@ theorem follows_cost {h h' : Hash} {c : Ctx} {t : Tr} {k : ℕ} {w : ℕ → ℕ
       simp only [Nat.mul_zero, Nat.zero_add, el,er,agree_eq]
       rfl
 
+/-- Reading a uniform table along the model's raw addresses gives the
+product law, with no restriction on the sign of the test function. -/
 theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     (hc : AskInjAt c t k 0) (hf : Fits t k) (ho : Bud.One c)
     {Q : Finset Query} (all : singles ⊆ Q)
@@ -63,6 +69,7 @@ theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     rw [e]; exact mem _ (ho ..)
   exact mean_orcU c hc hf (fun _ => rfl) (fun _ => rfl) Q hQ hQ2 F
 
+/-- The guard comparison uses a permutation of the input table. It may depend on the position and saved endpoints. -/
 def GuardMap (s : ℕ) : Prop :=
   ∀ (p : HTPos), p.sh = s → ∀ tops (ds : List ℕ), (∀ d, ds.getD d 0 ≤ cap 0 d) →
     ∀ Q : Finset Query, singles ⊆ Q →
@@ -107,6 +114,10 @@ theorem coupling_of_map {s : ℕ} (hm : GuardMap s) : GuardCoupling s := by
     rw [if_pos pay.1]
     exact pay.2
 
+/-! ### Coupling the guarded and plain searches
+All joins consuming guarded values use modulus one. Collect the owner
+keys in tree order. The lists of keys are determined strictly below
+height three, so we can permute the owner replies after fixing both lists. -/
 namespace Guard
 open Red.Offer
 open ShrincsGolfCandidate.Match (disc errG pT pr cnt)
@@ -125,6 +136,7 @@ theorem flat_orc (h : Hash) (c : Ctx) : ∀ t k i,
     rw [orcT, orcT, flat_orc h c l, flat_orc h c r]
     rfl
 
+/-- Unit-modulus joins with enough pairs for the requested list. -/
 def low : Tr → Bool
   | .tip _ => true
   | .join b n l r => decide (b = 1 ∧ n ≤ l.cap * l.cap) && low l && low r
@@ -136,6 +148,7 @@ def cut : Tr → ℕ → Bool
 
 theorem cut_fts : ∀ u < 7, 4 ≤ u → cut (ftsShape u) (u+3) = true := by decide +kernel
 
+/-- Only the guarded portion of the real tree must be good in advance. -/
 def Safe (h : Hash) (c : Ctx) : Tr → ℕ → ℕ → Prop
   | .tip _, _, _ => True
   | .join b n l r, k, i => if k = 3 then Gd h c (.join b n l r) k i
@@ -266,6 +279,8 @@ theorem flat_stages (s : Stages Q c R) : Stages Q (flat c) R := by
     simp only [value, finish_plain _ _ flat_plain]
     exact merkle_twin (s.mem hq) (s.mem hr) ne
 
+/-- Move a list of distinct keys onto another of equal length inside
+a single bank. The extension fixes every other query. -/
 theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
     (X Y : List Query) (hx : ∀ q ∈ X, B q) (hy : ∀ q ∈ Y, B q) :
     ∃ e : Equiv.Perm Q, (∀ q : Q, ¬B q.val → e q = q) ∧
@@ -291,6 +306,8 @@ theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
     (p.extendDomain_apply_image (Equiv.refl (Subtype D)) (a j)).trans (congrArg Subtype.val (hp j))
   rw [read_key,read_key,Function.comp_apply,step]
 
+/-- The selected permutation is a function only of entries it fixes.
+Consequently reindexing all replies is injective, hence bijective. -/
 theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
     (he : cut t k = true) :
     ∃ e : Equiv.Perm (Table Q), ∀ g,
@@ -331,6 +348,7 @@ theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
   rw [fixed_owners (flat_stages s) lowEq' hs hf, fixed_owners s lowEq hs hf]
   exact fun nx ny hlen => hm (lock g) nx ny hlen g
 
+/-- At modulus one the stopping time depends only on the lengths. -/
 theorem zero_tau {x y u v : List Node} {m : ℕ} (a : x.length = m) (b : y.length = m)
     (d : u.length = m) (e : v.length = m) (j : ℕ) :
     tauH (agree 1) x y j = tauH (agree 1) u v j := by
@@ -471,6 +489,8 @@ theorem couple (s : Stages Q c R) (hs : Hosts c R t k 0) (hc : AskInjAt c t k 0)
 end
 end Guard
 
+/-- Only the owner bank is reindexed. Guard addresses and the raw offer
+answers remain fixed even when suffixes of guard chains are shared. -/
 theorem guard_map (s : ℕ) (hs : s < 3) : GuardMap s := by
   intro p hps tops ds hd Q hQ
   subst s
@@ -530,16 +550,6 @@ theorem V_second {U : WordFn} {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
 
-theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (ch : RCache) :
-    V zSign (askU fullU c A t k) ch ≤ V zSign (fullU c A t k) ch * zSign := by
-  refine V_bind_le zSign _ _ ch zSign fun x _ => ?_
-  obtain ⟨o, c'⟩ := x
-  rcases o with _ | q
-  · dsimp only; rw [V_pure]; exact one_le_zSign
-  · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
-    rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
-    exact (h1 ..).le
-
 /-- Before any reread, the implementation pays at most the ideal search
 on good hashes and the guard-aware hard bound otherwise. -/
 structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U : WordFn) : Prop where
@@ -550,12 +560,6 @@ structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp Ha
   only : ∀ {R : Query → Prop} {c : Ctx}, (∀ k i n a b, R (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries R (c.finish k i a)) → ∀ A t k, OnlyQueries R (P c A t k)
   read : ∀ c, Bud.One c → ∀ A t k ch, V zSign (U c A t k) ch ≤ V zSign (P c A t k) ch * zSign
-
-theorem ideal_reader : Reader fullU (askU fullU) where
-  good _ _ _ _ _ _ _ := le_rfl
-  cap h c A t k w ho hw _ := full_bound h c w ho hw A k t
-  only := only_full
-  read _ h := V_secondAsk h
 
 theorem again_reader {U : WordFn} (hu : ProgU U) : Reader U (againU U) :=
   ⟨hu.good,hu.cap,hu.only,fun _ h => V_second h⟩
@@ -600,58 +604,24 @@ theorem V_sign_again60 {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) 
 
 end
 
-theorem sign_prices : Prices :=
-  prices_of Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp
-
+/-- The extra read on the winning indexed path is covered by again_reader. -/
 theorem V_sign_again60_closed {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again60 Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp hL hS hU sk msg
-
-theorem V_sign60 (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_of_tables (tables60_of sign_prices like_searchM ideal_reader) fresh_laws sk msg
-
-theorem V_signS60 {S : SearchFn} {U : WordFn}
-    (hL : LinkS S) (hS : Like S) (hU : ProgU U) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
-  have r : Reader U U :=
-    ⟨hU.good,hU.cap,hU.only,fun _ _ _ _ _ _ => le_mul_of_one_le_right' one_le_zSign⟩
-  have capU : WordCap U := fun h c A t k w ho hw ht =>
-    (hU.cap h c A t k w ho hw ht).trans (Nat.le_succ _)
-  have failure : SameFailure U := by
-    intro h c A t k ht
-    rw [hU.same h c A t k ht]
-    exact same_ask h c A t k ht
-  exact V_signIdealS60_le ⟨tables60_of sign_prices hS r, fresh_laws, hL, hU.only, capU, failure⟩ sk msg
 
 theorem V_keygenS60 {S : SearchFn} (hS : Like S) (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   TopCost.keygen hS sk
 
-theorem V_keygen60 (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 := by
-  rw [← keygenIdealS_searchM]
-  exact V_keygenS60 like_searchM sk
-
 end ShrincsGolfCandidate.S2769.BudU60
 
+/-! # Budget exports. ProgU is defined in UnsentProgCost. -/
 
 namespace ShrincsGolfCandidate.S2769.BudU
 
 open ShrincsGolf ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
-
-theorem V_signS {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
-    (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_signS60 hL hS hU sk msg
-
-theorem V_sign (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_sign60 sk msg
-
-theorem V_keygenS {S : SearchFn} (hS : Like S) (sk : SecretKey) :
-    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := BudU60.V_keygenS60 hS sk
-
-theorem V_keygen (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_keygen60 sk
 
 end ShrincsGolfCandidate.S2769.BudU
 
@@ -664,16 +634,6 @@ open Next60.Cost
 section
 variable (top : TopPrice 3744996 3) (checks : Fraction.Stopped.Checks)
 include top checks
-
-theorem V_sign_again_of_checks {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S)
-    (hU : ProgU U) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_again60 top (ht_of_checks checks) (fp_of_checks checks) hL hS hU sk msg
-
-theorem V_sign_of_checks (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_of_tables
-    (tables60_of (prices_of top (ht_of_checks checks) (fp_of_checks checks)) like_searchM ideal_reader)
-    fresh_laws sk msg
 
 end
 end ShrincsGolfCandidate.S2769.BudU60

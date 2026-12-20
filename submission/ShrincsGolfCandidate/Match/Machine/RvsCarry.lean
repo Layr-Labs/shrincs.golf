@@ -1,6 +1,13 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 
+/-!
+# Sibling carry division (`RvsCarry.lean`)
+
+Branchless 129-bit unsigned division by `htCarryT l` using 3-chunk base-`2^44`
+schoolbook division (41 + 44 + 44 bits): 25 RV64IM instructions, 25 steps,
+43 cycles, zero branches, zero memory accesses.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -10,32 +17,35 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
+/-- 129-bit unsigned divmod by `a3` (`2 ≤ a3 ≤ 2^20`):
+    inputs `a0 = lo`, `a1 = hi`, `a2 = bit`, `a3 = d`;
+    outputs `a0 = Q % 2^64`, `a1 = Q / 2^64`, `a2 = R`. -/
 def carryCode : List (BitVec 32) := [
-  0x02861293#32,
-  0x0185d313#32,
-  0x006282b3#32,
-  0x02d2d333#32,
-  0x02d2f2b3#32,
-  0x02c29293#32,
-  0x02859393#32,
-  0x0143d393#32,
-  0x007282b3#32,
-  0x02c55393#32,
-  0x007282b3#32,
-  0x02d2d3b3#32,
-  0x02d2f2b3#32,
-  0x02c29293#32,
-  0x01451513#32,
-  0x01455513#32,
-  0x00a282b3#32,
-  0x02d2d533#32,
-  0x02d2f633#32,
-  0x02c39593#32,
-  0x00b50533#32,
-  0x01831593#32,
-  0x0143d393#32,
-  0x007585b3#32,
-  0x00008067#32
+  0x02861293#32, --  0: slli t0, a2, 40
+  0x0185d313#32, --  1: srli t1, a1, 24
+  0x006282b3#32, --  2: add  t0, t0, t1
+  0x02d2d333#32, --  3: divu t1, t0, a3
+  0x02d2f2b3#32, --  4: remu t0, t0, a3
+  0x02c29293#32, --  5: slli t0, t0, 44
+  0x02859393#32, --  6: slli t2, a1, 40
+  0x0143d393#32, --  7: srli t2, t2, 20
+  0x007282b3#32, --  8: add  t0, t0, t2
+  0x02c55393#32, --  9: srli t2, a0, 44
+  0x007282b3#32, -- 10: add  t0, t0, t2
+  0x02d2d3b3#32, -- 11: divu t2, t0, a3
+  0x02d2f2b3#32, -- 12: remu t0, t0, a3
+  0x02c29293#32, -- 13: slli t0, t0, 44
+  0x01451513#32, -- 14: slli a0, a0, 20
+  0x01455513#32, -- 15: srli a0, a0, 20
+  0x00a282b3#32, -- 16: add  t0, t0, a0
+  0x02d2d533#32, -- 17: divu a0, t0, a3
+  0x02d2f633#32, -- 18: remu a2, t0, a3
+  0x02c39593#32, -- 19: slli a1, t2, 44
+  0x00b50533#32, -- 20: add  a0, a0, a1
+  0x01831593#32, -- 21: slli a1, t1, 24
+  0x0143d393#32, -- 22: srli t2, t2, 20
+  0x007585b3#32, -- 23: add  a1, a1, t2
+  0x00008067#32  -- 24: jalr x0, x1, 0 (ret)
 ]
 
 theorem carry_fits : carryCode.length ≤ 256 := by decide
@@ -270,6 +280,7 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
   have hq0_64 : q0 < 2 ^ 64 := lt_trans hq0_lt (by decide)
   have hq1_64 : q1 < 2 ^ 64 := lt_trans hq1_lt (by decide)
   have hq2_64 : q2 < 2 ^ 64 := lt_trans hq2_lt (by decide)
+  -- Block 0: instructions 0..4 (top 41-bit chunk)
   have hsub0 : CodeAt im pc blk0 := by
     simpa [blk0] using CodeAt.sub h 0 5 (by decide)
   have hst0 := symRun_reloc sym0 indep0 hsub0 s hp (by simp [Result.obligs, sym0.res, Oblig.all])
@@ -299,6 +310,7 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
   have hu1_x10 : u1.getReg .x10 = nodeLo0 nd := (hreg0 .x10 (by decide)).trans lo
   have hu1_x11 : u1.getReg .x11 = nodeLo1 nd := (hreg0 .x11 (by decide)).trans hi
   have hu1_x13 : u1.getReg .x13 = BitVec.ofNat 64 D := (hreg0 .x13 (by decide)).trans d
+  -- Block 1: instructions 5..12 (middle 44-bit chunk)
   have hsub1 : CodeAt im (pc + 20#64) blk1 := by
     simpa [blk1] using CodeAt.sub h 5 8 (by decide)
   have hst1 := symRun_reloc sym1 indep1 hsub1 u1 hu1_pc (by simp [Result.obligs, sym1.res, Oblig.all])
@@ -332,6 +344,7 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
   have hu2_x6 : u2.getReg .x6 = BitVec.ofNat 64 q2 := (hreg1 .x6 (by decide)).trans hu1_x6
   have hu2_x10 : u2.getReg .x10 = nodeLo0 nd := (hreg1 .x10 (by decide)).trans hu1_x10
   have hu2_x13 : u2.getReg .x13 = BitVec.ofNat 64 D := (hreg1 .x13 (by decide)).trans hu1_x13
+  -- Block 2: instructions 13..18 (low 44-bit chunk)
   have hsub2 : CodeAt im (pc + 52#64) blk2 := by
     simpa [blk2] using CodeAt.sub h 13 6 (by decide)
   have hst2 := symRun_reloc sym2 indep2 hsub2 u2 hu2_pc (by simp [Result.obligs, sym2.res, Oblig.all])
@@ -362,6 +375,7 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
       bv_ofNat_toNat_of_lt hr0_64]
   have hu3_x6 : u3.getReg .x6 = BitVec.ofNat 64 q2 := (hreg2 .x6 (by decide)).trans hu2_x6
   have hu3_x7 : u3.getReg .x7 = BitVec.ofNat 64 q1 := (hreg2 .x7 (by decide)).trans hu2_x7
+  -- Block 3: instructions 19..23 (pack quotient limbs)
   have hsub3 : CodeAt im (pc + 76#64) blk3 := by
     simpa [blk3] using CodeAt.sub h 19 5 (by decide)
   have hst3 := symRun_reloc sym3 indep3 hsub3 u3 hu3_pc (by simp [Result.obligs, sym3.res, Oblig.all])
@@ -388,6 +402,7 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
     exact pack_hi_nat q0 q1 q2 hq0_lt
   have hu4_x12 : u4.getReg .x12 = BitVec.ofNat 64 (auth0Strip l nd).2 := by
     rw [hreg3 .x12 (by decide), hu3_x12, auth0Strip, ← hD_def, hR_eq]
+  -- Final instruction 24: ret (jalr x0, x1, 0)
   have hret := Steps.of_ret h 24 rfl u4 hu4_pc
   have hx1 : u4.getReg .x1 = s.getReg .x1 :=
     (hreg3 .x1 (by decide)).trans ((hreg2 .x1 (by decide)).trans

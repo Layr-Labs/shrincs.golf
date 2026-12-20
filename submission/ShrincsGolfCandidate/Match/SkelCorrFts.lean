@@ -246,18 +246,6 @@ private def ftsModsOK (s o : Nat) : Prop := ∀ j < 8,
       some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s)))
 private instance (s o : Nat) : Decidable (ftsModsOK s o) := by unfold ftsModsOK; infer_instance
 
-theorem bits_fts : ∀ s < 3, ∀ o < 2 ^ (4 + s), ∀ q < 8,
-    bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 3 q) =
-      some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s))) := by
-  intro s hs o ho q hq
-  have e : ∀ b : Fin 4, ∀ i < 16, 16 * b.val + i < 2 ^ (4 + s) →
-      ftsModsOK s (16 * b.val + i) := by
-    interval_cases s <;> intro b <;> fin_cases b <;> decide +kernel
-  have h64 : 2 ^ (4 + s) ≤ 64 := by interval_cases s <;> decide
-  have t := e ⟨o / 16, by omega⟩ (o % 16) (Nat.mod_lt _ (by decide))
-  simp only [Nat.div_add_mod] at t
-  exact t ho q hq
-
 end ShrincsGolfCandidate.S2769.Corr
 
 end E1SkelCorrBits
@@ -506,29 +494,6 @@ theorem group_lane {U pos r ow x : Nat} (tp : Node × Node) (hr : 1 ≤ r) (hr' 
     rw [if_neg hm, eval_seqM_range, getD_map_range _ _ hl]
     simp only [he, Bool.false_eq_true, if_false, evalWithAnswerFn_bind,
       evalWithAnswerFn_map, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, hm, ho']
-
-/-- The selected word only affects where we stop to record a guard. -/
-theorem finish_endpoint (pos : Nat) (tops : List (Node × Node)) (a b : Choice)
-    (k i : Nat) (x : BitVec 256) :
-    (evalWithAnswerFn h ((ftsCtx pos tops (a.digits 0)).finish k i x)).1 =
-    (evalWithAnswerFn h ((ftsCtx pos tops (b.digits 0)).finish k i x)).1 := by
-  match k with
-  | 0 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (a.digits 0).getD 2 0)
-      (S2769.digit_le a (r := 0) (by decide) 2) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (b.digits 0).getD 2 0)
-        (S2769.digit_le b (r := 0) (by decide) 2) _).symm
-  | 1 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (a.digits 0).getD 1 0)
-      (S2769.digit_le a (r := 0) (by decide) 1) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (b.digits 0).getD 1 0)
-        (S2769.digit_le b (r := 0) (by decide) 1) _).symm
-  | 2 =>
-    exact (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (a.digits 0).getD 0 0)
-      (S2769.digit_le a (r := 0) (by decide) 0) _).trans
-      (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (b.digits 0).getD 0 0)
-        (S2769.digit_le b (r := 0) (by decide) 0) _).symm
-  | _ + 3 => rfl
 
 def lvs (seeds : List Node) (pos U r ow : Nat) (tops : List (Node × Node)) (e : Nat) :
     List (Node × Node) := evalWithAnswerFn h (ftsLeavesM U seeds pos r ow tops

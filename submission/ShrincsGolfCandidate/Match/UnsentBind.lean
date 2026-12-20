@@ -8,6 +8,9 @@ import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.BudCode
 
+/-! Binding the decoded signature to the selected trees. In an HT tree
+the nonce is attached to a leaf, including a shallow leaf at height one.
+The F tree has three more levels below the owner. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.UBind
 open ShrincsGolf OracleComp OracleSpec
@@ -24,6 +27,8 @@ open S2795.Red (EdgeK GuardK cap_pos roundL_pos prfMsgFrame queryTag_of_prfMsgFr
 section
 variable {l : Fin 4} {q : VT × VT}
 
+/-- Follow any existing address down from a fitted HT pair. A height
+zero address exists only in the deep part of the tree. -/
 theorem ht_sub (fit : FitsPair (htShape l.val) q) :
     ∀ d k i, k + (d+1) = htHeight l.val → i < 2^(d+1) → (k = 0 → i < htDeep l.val) →
       ∃ x, subAt (htHeight l.val) q k i = some x ∧
@@ -100,6 +105,7 @@ theorem ht_path {l lf : Nat} (hl : l < 4) (hf : lf < htN l)
       dsimp only
       omega
 
+/-- Missing trees are assigned a value outside the Merkle image. -/
 noncomputable def ndOf (w : Plant) (l : Fin 4) (tree : TreeN l.val) (k i : Nat) : Node :=
   let t := STree.ht l tree
   ((pairA w.vals (w.sr t) t).map fun q => valAt (htHeight l.val) q k i).getD (BitVec.allOnes 129)
@@ -141,6 +147,7 @@ variable (w : Plant) (p : HTPos) {l : Nat} (hl : l < 4)
 
 include hl in
 theorem route_ok : l < 4 ∧ htTree l p.nat < 2 ^ htTreeBits l ∧ p.leafAt l < htN l := ⟨hl, htTree_lt hl (HTPos.nat_lt p), Red.leafAt_lt p hl⟩
+/-- Tree of layer `l` on the route of `p`. -/
 abbrev tAt : STree := .ht ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩
 theorem swOf_at (sw : Words) : swOf sw l (htTree l p.nat) (p.leafAt l) = sw (wotsLeafAt ⟨l, hl⟩ p) := dif_pos (route_ok p hl)
 theorem scOf_at (W : WotsLeaf → Option (Nat × List Nat)) : scOf W l (htTree l p.nat) (p.leafAt l) = ((W (wotsLeafAt ⟨l, hl⟩ p)).map Prod.fst).getD 0 :=
@@ -348,6 +355,8 @@ open S2795.Red (Within within_bind within_hQuery)
 def Loss (w : Plant) (raw : CtrTab) (xs : List Check) : Prop :=
   ((∃ ch ∈ xs, ch.bad (wordsOf w.vals w.sr raw).words w) ∨ J8.RootHit w xs) ∨ SynHit w xs
 
+/-- All verifier reads are open, message reads, or recorded with
+their real answer. The signatures determine the last disclosure state. -/
 structure Trace (h : Hash) (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
     (checks : List Check) (Q : Query → Prop) : Prop where
   answered : ∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1
@@ -493,6 +502,8 @@ theorem table_at (w : Plant) (l : Fin 4) (p : HTPos) :
   · rw [dif_neg hc]
     exact dif_neg (fun h => hc h.2.2.2.1)
 
+/-- Local binding conclusions for selected physical reads. The
+guard and inner cases here cover only the three privately searched levels. -/
 structure Winners (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords)
     (sc : SCtrs) (Q : Query → Prop) : Prop where
   leaf : ∀ (l : Nat) (p : HTPos) (n : Nat) (xs : List Node) (_hl : l < 4)
@@ -670,6 +681,8 @@ theorem Trace.no_strike (H : Trace h w raw sd checks Q) (hT : TreesOk w.vals w.s
       fun h1 h2 => (np ⟨h1,h2⟩).elim⟩ bad
 end
 
+/-- Selection of the examined reads in a clean verifier trace.
+No independence or absence of collisions is assumed for static sites. -/
 def WinnersLaw : Prop :=
   ∀ {w : Plant} {raw : CtrTab} {pa : PrfTab} (pm : MsgTab) (base : Hash),
     let h := planted w.key (w.tab pa pm raw) base
@@ -685,6 +698,9 @@ open S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open S2795.Scheme (evalWithAnswerFn_hQuery)
 open S2769.Signer (Alone Fit entryLog finishAt)
 
+/- Every examined entry in a successful execution belongs to the log
+of a selected subtree. Matching the selected endpoint identifies the
+input, even if the answer was read before, or in the batch phase. -/
 namespace Log
 open PkF (All Below)
 variable {w : Plant} {t : STree} {c : Ctx} {q : Query}
@@ -923,6 +939,7 @@ theorem bound {d : NodeCall} (hd : d.Ok) (hf : Found w d.t)
 
 end Log
 
+/-- The selected guard exists at each step of a successful F search. -/
 theorem guard_present {w : Plant} {p : PosN} (hf : Found w (.fts p)) (o d i st : Nat)
     (ho : o < posU p.val) (hd : d < 3) (hi : i < 2^(d+1)) :
     ∃ x, w.guardAt p o d i st = some x := by
@@ -1419,6 +1436,8 @@ theorem next (w : Plant) (p : PosN) (o d i s : Nat) (x : Node) :
     rw [ftsChainM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,ih,ftsChainM,
       evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,show m+1+s = m+(s+1) by omega]
 
+/-- Every evaluated guard address comes from a prefix of one logged
+entry. Physical aliases keep the same predecessor and step. -/
 theorem prefix_read (ho : o < posU p.val) (hd : d < 3) (hi : i < 2^(d+1)) (x : Node) :
     ∀ n k, k+n ≤ cap 0 d → g.q ∈ asked (w.searchHash (.fts p))
       (ftsChainM p.val 0 o d i k n (along w p o d i k x)) →
@@ -1565,6 +1584,8 @@ theorem inside {α : Type} {t : STree} (h : Hash) (p : OracleComp HashSpec α) :
     · exact ih _ (hp.2 _) _ ha
 
 
+/-- Only one examined message pair can pass the actual skip test.
+The fill contains no message queries and the first pass returns. -/
 theorem first_offer (v : CircuitVals) (f : WotsLeaf) (h : Hash) (A : Judge)
     (b : Nat) (l r : Tr) (x y : Node) (ok : A (h (msgQ f x y)) = true) :
     ∀ n j H p,
@@ -1844,6 +1865,8 @@ section
 variable (winners : WinnersLaw)
 include winners
 
+/-- An accepted fresh pair forces an output or guess strike, or a new
+message digest covered by the signed choices at the same live position. -/
 theorem extract : BindingLaw := by
   intro w raw pa pm base hO hT sigs checks msg sig
   unfold Extraction

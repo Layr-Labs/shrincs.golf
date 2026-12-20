@@ -75,11 +75,6 @@ theorem noSign_world {sizes : Sizes} {α : Type} (w : World.Domain)
     NoSign ((liftM ((World + SigningSpec sizes).query (.inl w)) :
         OracleComp (World + SigningSpec sizes) _) >>= k) ↔ ∀ x, NoSign (k x) := Iff.rfl
 
-theorem noSign_sign {sizes : Sizes} {α : Type} (m : Message)
-    (k : Option (Bytes sizes.signature) → OracleComp (World + SigningSpec sizes) α) :
-    NoSign ((liftM ((World + SigningSpec sizes).query (.inr m)) :
-        OracleComp (World + SigningSpec sizes) _) >>= k) ↔ False := Iff.rfl
-
 theorem noSign_bind {sizes : Sizes} {α β : Type}
     {p : OracleComp (World + SigningSpec sizes) α}
     {k : α → OracleComp (World + SigningSpec sizes) β}
@@ -138,63 +133,6 @@ end
 private abbrev handlersGen {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey) :=
   QueryImpl.ofLift World (WriterT (SigningLog sizes) (OracleComp World)) +
     signingOracle programs sk
-
-/-- Any supported run of `p` starting at hash-call count `u ≥ K` with final count `< 2 * K`
-has an empty signing log whenever every signing query costs at least `K` calls. -/
-theorem simulate_log_nil_of_cost_lt {sizes : Sizes} {α : Type} (programs : Programs sizes)
-    (h : Hash) (sk : SecretKey) (K : Nat)
-    (hsgn : ∀ msg, K ≤ calls h (programs .sign (sk, msg)))
-    (p : OracleComp (World + SigningSpec sizes) α) :
-    ∀ (u : Nat), K ≤ u →
-      ∀ r ∈ support (runFixed h (simulateQ (handlersGen programs sk) p).run u),
-        r.2 < 2 * K → r.1.2 = [] := by
-  induction p using OracleComp.inductionOn with
-  | pure a =>
-      intro u _ r hr _
-      rw [simulateQ_pure, WriterT.run_pure, runFixed_pure, support_pure, Set.mem_singleton_iff] at hr
-      subst hr; rfl
-  | query_bind q k ih =>
-      intro u hu r hr hlt
-      rw [simulateQ_bind, simulateQ_spec_query, WriterT.run_bind, runFixed_bind,
-        mem_support_bind_iff] at hr
-      obtain ⟨s, hs, hr'⟩ := hr
-      cases q with
-      | inl w =>
-          change s ∈ support (runFixed h
-            ((liftM (World.query w) : OracleComp World _) >>= fun x =>
-              pure (x, ([] : SigningLog sizes))) u) at hs
-          rw [runFixed_query, mem_support_bind_iff] at hs
-          obtain ⟨x, _, hs'⟩ := hs
-          rw [runFixed_pure, support_pure, Set.mem_singleton_iff] at hs'
-          subst hs'
-          change r ∈ support (runFixed h
-            ((fun y : α × SigningLog sizes => (y.1, ([] : SigningLog sizes) ++ y.2)) <$>
-              (simulateQ (handlersGen programs sk) (k x)).run) (u + hashCost w)) at hr'
-          rw [map_eq_bind_pure_comp, runFixed_bind, mem_support_bind_iff] at hr'
-          obtain ⟨t, ht, hr''⟩ := hr'
-          dsimp only [Function.comp_apply] at hr''
-          rw [runFixed_pure, support_pure, Set.mem_singleton_iff] at hr''
-          subst hr''
-          have hnil := ih x (u + hashCost w) (le_trans hu (Nat.le_add_right u _)) t ht hlt
-          simpa using hnil
-      | inr m =>
-          change s ∈ support (runFixed h (signingOracle programs sk m).run u) at hs
-          rw [signingOracle_run, runFixed_bind, runFixed_liftM, pure_bind,
-            runFixed_pure, support_pure, Set.mem_singleton_iff] at hs
-          subst hs
-          have hmono := runFixed_mono_cost h _ (u + calls h (programs .sign (sk, m))) hr'
-          have hcall := hsgn m
-          omega
-
-/-- On any supported run of `interact` starting from cost `u ≥ K` (for instance right after keygen),
-if the final hash-call count is strictly below `2 * K`, the signing log is empty. -/
-theorem interact_log_nil_of_cost_lt {sizes : Sizes} (programs : Programs sizes)
-    (h : Hash) (sk : SecretKey) (pk : PublicKey) (adv : Adversary sizes) (K u : Nat)
-    (hsgn : ∀ msg, K ≤ calls h (programs .sign (sk, msg))) (hu : K ≤ u)
-    {r : (Option (Forgery sizes) × SigningLog sizes) × Nat}
-    (hr : r ∈ support (runFixed h (interact programs sk adv pk) u)) (hlt : r.2 < 2 * K) :
-    r.1.2 = [] :=
-  simulate_log_nil_of_cost_lt programs h sk K hsgn (adv pk) u hu r hr hlt
 
 /-! ### 3. Truncation equivalence for `experiment` below `2 * K` calls -/
 

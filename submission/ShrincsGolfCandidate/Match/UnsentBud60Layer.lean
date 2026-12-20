@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentBud60Gen
 
+/-! # The 2 → 1 → 0 → F attempt
+Every successful prefix keeps its selected tree. On a miss only the
+failure continuation is multiplied by the deterministic hard cap.
+-/
 namespace ShrincsGolfCandidate.S2769.BudU60
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -125,6 +129,7 @@ noncomputable def step (l : Nat) (B Y : ℝ≥0∞) : ℝ≥0∞ :=
 noncomputable def attempt (s : Nat) (B : ℝ≥0∞) : ℝ≥0∞ :=
   step 2 B (step 1 B (step 0 B (fCost s B)))
 
+/-- Exact affine form before the deduction for already excluded positions. -/
 theorem attempt_eq {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
     attempt s (qE X) =
       qE (Next60.success (Next60.fStage s) + Next60.failure (Next60.fFail s) * X) := by
@@ -153,6 +158,8 @@ theorem floor_le_attempt {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
   obtain ⟨a,b⟩ := Next60.floors s hs
   exact qE_mono (add_le_add a (mul_le_mul_of_nonneg_right b hx))
 
+/-- If a position is skipped, only the part above its ordinary attempt
+needs to be added back. This works even for a terminal stale position. -/
 theorem skip_excess {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X)
     (Y : ℚ) : qE Y ≤ qE (max 0 (Y - Next60.floorAt X)) + attempt s (qE X) := by
   have h : 0 ≤ Next60.floorAt X :=

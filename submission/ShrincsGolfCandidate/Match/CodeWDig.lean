@@ -205,7 +205,6 @@ def midRad : List Nat := [255, 255, 255, 255, 255, 255]
 
 /-- With variables: the kernel must not multiply by literals here. -/
 theorem prod4 (a b c d : Nat) (l : List Nat) : (a :: b :: c :: d :: l).prod = a * (b * (c * (d * l.prod))) := by simp only [List.prod_cons]
-theorem prod5 (a b c d e : Nat) : [a, b, c, d, e].prod = a * b * c * d * e := by simp only [List.prod_cons, List.prod_nil, mul_one, mul_assoc]
 theorem pow5 (a b c d e n : Nat) (h : a + (b + (c + (d + e))) = n) : 2 ^ a * (2 ^ b * (2 ^ c * (2 ^ d * 2 ^ e))) = 2 ^ n := by rw [← h, pow_add, pow_add, pow_add, pow_add]
 theorem ftsRad_prod : [2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2, 2 ^ 9, 2 ^ 9].prod = 2 ^ 70 := by decide +kernel
 theorem rawRad_prod : (rawRad p).prod = 2 ^ (18 + p.T1 + p.T3 + 70) := by
@@ -423,11 +422,7 @@ theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ
 
 /-! ### From a rank to a word -/
 
-/-- Unweighted word lists for rounds 0, 1, 2..13, and 14. -/
-def plain0 : List (List Nat) := cwList [4, 6, 8, 8] 8
-def plain1 : List (List Nat) := cwList [6, 6, 7, 5] 9
 def plain : List (List Nat) := cwList [8, 8, 6] 9
-def plain14 : List (List Nat) := plainWords 14
 /-- **The lookup tables of the program**: plain word indices for rounds 0, 1, 2..13, 14. -/
 def r0Tab : List Nat := (List.range 141).flatMap fun i => List.replicate (wt0.getD i 0) i
 def r1Tab : List Nat := (List.range 176).flatMap fun i => List.replicate (wt1.getD i 0) i
@@ -439,118 +434,6 @@ def plainNo (r k : Nat) : Nat :=
   else if r = 1 then r1Tab.getD k 0
   else if r < 14 then midTab.getD k 0
   else r14Tab.getD k 0
-
-/-- Table lookup by a plain index commutes with weighted expansion.
-This avoids repeated evaluation of long lists at every individual rank. -/
-def rankIndices (n : Nat) (wt : List Nat) : List Nat :=
-  (List.range n).flatMap fun i => List.replicate (wt.getD i 0) i
-
-private theorem rankIndices_spec {n m : Nat} {ws : List (List Nat)} {wt : List Nat}
-    (hn : ws.length = n) (hw : wt.length = n)
-    (hm : ((ws.zip wt).flatMap fun p => List.replicate p.2 p.1).length = m) :
-    (rankIndices n wt).length = m ∧ (∀ k < m, (rankIndices n wt).getD k 0 < n) ∧
-    ∀ k < m, ws.getD ((rankIndices n wt).getD k 0) [] =
-      ((ws.zip wt).flatMap fun p => List.replicate p.2 p.1).getD k [] := by
-  have ez : ws.zip wt = (List.range n).map fun i => (ws.getD i [], wt.getD i 0) := by
-    refine List.ext_getElem (by simp [hn,hw]) fun i h1 h2 => ?_
-    have hi : i < n := by simpa [hn,hw] using h1
-    rw [List.getElem_zip, List.getElem_map, List.getElem_range]
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (hi.trans_eq hn.symm),
-      List.getElem?_eq_getElem (hi.trans_eq hw.symm), Option.getD_some]
-  have e : ((ws.zip wt).flatMap fun p => List.replicate p.2 p.1) =
-      (rankIndices n wt).map fun i => ws.getD i [] := by
-    rw [ez, List.flatMap_map, rankIndices, List.map_flatMap]
-    simp only [List.map_replicate]
-  rw [e, List.length_map] at hm
-  refine ⟨hm, fun k hk => ?_, fun k hk => ?_⟩
-  · have h := List.getElem_mem (l := rankIndices n wt) (hk.trans_eq hm.symm)
-    obtain ⟨i,hi,he⟩ := List.mem_flatMap.mp h
-    simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (hk.trans_eq hm.symm),
-      Option.getD_some, (List.mem_replicate.mp he).2] using
-        (show (rankIndices n wt)[k] < n from ((List.mem_replicate.mp he).2.trans_lt (List.mem_range.mp hi)))
-  · rw [e]
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_eq_getElem (hk.trans_eq hm.symm), Option.getD_some, Option.map_some]
-
-theorem r0Tab_spec : r0Tab.length = 512 ∧ plain0.length = 141 ∧ (∀ k < 512, r0Tab.getD k 0 < 141) ∧ plain0 = plainWords 0 := by
-  have h := rankIndices_spec (wt := wt0) (plainWords_length 0 (by decide)) (by decide +kernel)
-    (words_length 0 (by decide))
-  exact ⟨h.1, plainWords_length 0 (by decide), h.2.1, rfl⟩
-theorem plain0_digits : ∀ k < 512, plain0.getD (r0Tab.getD k 0) [] = digitsOf 0 k :=
-  (rankIndices_spec (wt := wt0) (plainWords_length 0 (by decide)) (by decide +kernel)
-    (words_length 0 (by decide))).2.2
-
-theorem r1Tab_spec : r1Tab.length = 512 ∧ plain1.length = 176 ∧ (∀ k < 512, r1Tab.getD k 0 < 176) ∧ plain1 = plainWords 1 := by
-  have h := rankIndices_spec (wt := wt1) (plainWords_length 1 (by decide)) (by decide +kernel)
-    (words_length 1 (by decide))
-  exact ⟨h.1, plainWords_length 1 (by decide), h.2.1, rfl⟩
-theorem plain1_digits : ∀ k < 512, plain1.getD (r1Tab.getD k 0) [] = digitsOf 1 k :=
-  (rankIndices_spec (wt := wt1) (plainWords_length 1 (by decide)) (by decide +kernel)
-    (words_length 1 (by decide))).2.2
-
-theorem midTab_spec : midTab.length = 255 ∧ plain.length = 47 ∧ (∀ k < 255, midTab.getD k 0 < 47) ∧ plain = plainWords 2 := by
-  have h := rankIndices_spec (wt := wtM) (plainWords_length 2 (by decide)) (by decide +kernel)
-    (words_length 2 (by decide))
-  exact ⟨h.1, plainWords_length 2 (by decide), h.2.1, rfl⟩
-theorem plain_digits : ∀ k < 255, plain.getD (midTab.getD k 0) [] = digitsOf 2 k :=
-  (rankIndices_spec (wt := wtM) (plainWords_length 2 (by decide)) (by decide +kernel)
-    (words_length 2 (by decide))).2.2
-
-theorem r14Tab_spec : r14Tab.length = 255 ∧ plain14.length = plainN 14 ∧ (∀ k < 255, r14Tab.getD k 0 < plainN 14) ∧ plain14 = plainWords 14 := by
-  have h := rankIndices_spec (wt := wt14) (plainWords_length 14 (by decide)) (by decide +kernel)
-    (words_length 14 (by decide))
-  exact ⟨h.1, plainWords_length 14 (by decide), h.2.1, rfl⟩
-theorem plain14_digits : ∀ k < 255, plain14.getD (r14Tab.getD k 0) [] = digitsOf 14 k :=
-  (rankIndices_spec (wt := wt14) (plainWords_length 14 (by decide)) (by decide +kernel)
-    (words_length 14 (by decide))).2.2
-
-theorem mid_round {r : Nat} (h : 2 ≤ r ∧ r < 14) : words r = words 2 ∧ plainWords r = plainWords 2 ∧ roundN r = 255 ∧ plainN r = 47 := by
-  have : r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 := by omega
-  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl, rfl, rfl⟩
-/-- **Rank to word**: digits of rank `k` are those of the old word `plainNo r k`. -/
-theorem digits_plain {r k : Nat} (hr : r < 15) (hk : k < roundN r) : plainNo r k < plainN r ∧ digitsOf r k = plainDigitsOf r (plainNo r k) := by
-  unfold plainNo
-  by_cases h0 : r = 0
-  · subst h0; rw [if_pos rfl, digitsOf, plainDigitsOf, ← r0Tab_spec.2.2.2]
-    exact ⟨r0Tab_spec.2.2.1 k hk, (plain0_digits k hk).symm⟩
-  · rw [if_neg h0]
-    by_cases h1 : r = 1
-    · subst h1; rw [if_pos rfl, digitsOf, plainDigitsOf, ← r1Tab_spec.2.2.2]
-      exact ⟨r1Tab_spec.2.2.1 k hk, (plain1_digits k hk).symm⟩
-    · rw [if_neg h1]
-      by_cases hm : r < 14
-      · obtain ⟨e1, e2, e3, e4⟩ := mid_round ⟨by omega, hm⟩
-        rw [e3] at hk
-        rw [if_pos hm, digitsOf, plainDigitsOf, e1, e2, e4, ← midTab_spec.2.2.2]
-        exact ⟨midTab_spec.2.2.1 k hk, (plain_digits k hk).symm⟩
-      · have h14 : r = 14 := by omega
-        subst h14; rw [if_neg (by omega), digitsOf, plainDigitsOf, ← r14Tab_spec.2.2.2]
-        exact ⟨r14Tab_spec.2.2.1 k hk, (plain14_digits k hk).symm⟩
-
-def wtAt (U ow r : Nat) : List Nat :=
-  if r = 1 then
-    if U = 16 then (if lane1 ow < 3 then wt1Syn else wt1) else wt1Wide
-  else roundWt r
-
-def plainNoAt (U ow r k : Nat) := (rankIndices (plainNAt U ow r) (wtAt U ow r)).getD k 0
-
-/-- All rank tables, including the two extra round-one books. -/
-theorem digits_plainAt (U ow : Nat) {r k : Nat} (hr : r < 15) (hk : k < roundN r) :
-    plainNoAt U ow r k < plainNAt U ow r ∧
-      digitsAt U ow r k = (plainWordsAt U ow r).getD (plainNoAt U ow r k) [] := by
-  have hw : (wtAt U ow r).length = plainNAt U ow r := by
-    unfold wtAt plainNAt roundWt plainN
-    split_ifs <;> decide +kernel
-  have e : wordsAt U ow r = ((plainWordsAt U ow r).zip (wtAt U ow r)).flatMap
-      fun p => List.replicate p.2 p.1 := by
-    unfold wordsAt plainWordsAt wtAt capsAt
-    by_cases h : r = 1
-    · subst r; split_ifs <;> rfl
-    · rw [if_neg h, if_neg h, if_neg h]; rfl
-  have h := rankIndices_spec (plainWordsAt_length U ow r hr) hw
-    (m := roundN r) (by rw [← e]; exact (wordsAt_ok U ow r hr).1)
-  rw [digitsAt, e]
-  exact ⟨h.2.1 k hk, (h.2.2 k hk).symm⟩
 
 /-! ### The numbers -/
 

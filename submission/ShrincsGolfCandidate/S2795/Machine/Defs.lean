@@ -158,36 +158,6 @@ theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
       refine bind_congr fun x3 => ?_
       rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 
-/-- Sign layers `l, ..., l + n`: what each layer adds, or the layer that failed. -/
-def signLayersM (seed : BitVec 128) (lv3 : List (List Node)) (p : HTPos) : Nat → Nat → Node × Node → OracleComp HashSpec (Nat ⊕ List LayerOut)
-  | 0, _, _ => pure (.inr [])
-  | n + 1, l, msg => do
-    match ← signLayerM seed lv3 p l msg with
-    | none => pure (.inl l)
-    | some o => do
-      match ← signLayersM seed lv3 p n (l + 1) o.top with
-      | .inl k => pure (.inl k)
-      | .inr os => pure (.inr (o :: os))
-
-theorem signAttemptM_eq (seed : BitVec 128) (lv3 : List (List Node)) (r : RVal) (gd : GoodDigest) :
-    signAttemptM seed lv3 r gd = (do
-      let (m0, guard, eds, fpath) ← ftsSignM seed gd
-      match ← signLayersM seed lv3 gd.pos 4 0 m0 with
-      | .inl l => pure (.inl l)
-      | .inr os => pure (.inr (encodeSig (mkSig r (topSib lv3 gd.pos.lf3.val) guard (fun l => os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩)) eds fpath)))) := by
-  unfold signAttemptM
-  refine bind_congr fun x => ?_
-  obtain ⟨m0, guard, eds, fpath⟩ := x
-  simp only [signLayersM, bind_assoc]
-  refine bind_congr fun x0 => ?_
-  cases x0 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x1 => ?_
-  cases x1 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x2 => ?_
-  cases x2 <;> simp only [pure_bind, bind_assoc]
-  refine bind_congr fun x3 => ?_
-  cases x3 <;> simp only [pure_bind] <;> rfl
-
 /-- What layer `l` leaves in memory for `pack_sig`. -/
 structure LayerInMem (s : MachineState) (p : HTPos) (l : Nat) (o : LayerOut) : Prop where
   ctr : s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l)) = BitVec.ofNat 64 o.ctr

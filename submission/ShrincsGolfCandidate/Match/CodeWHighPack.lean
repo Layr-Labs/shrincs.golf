@@ -1,6 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighRows
 
+/-! Packed upward rounding for unscored moments. One field per low
+count, with the remaining visitors outside. Gather the background
+draws along h + o = q - m before mixing each local law. -/
 namespace Pair54.Row.Live.High.Cache.Pack
 open Flow Finset ShrincsGolfCandidate.CodeW
 open Up (Table plus ceilQ)
@@ -73,6 +76,8 @@ abbrev Test (q k : ℕ) :=
   (cost 32 q k ≤ (if k = 1 then (source7 1 q).mean * 2^48 else (source7 1 q).sec * 2^16)) ∧
   (cost 64 q k ≤ (if k = 1 then (source7 2 q).mean * 2^48 else (source7 2 q).sec * 2^16))
 
+/- One check per load and power. The three routes share the middle
+layers. The wide routes also share both heads. -/
 theorem check28_1 : Test 28 1 := by decide +kernel
 theorem check28_2 : Test 28 2 := by decide +kernel
 theorem check27_1 : Test 27 1 := by decide +kernel
@@ -169,6 +174,8 @@ theorem down (n x s i : ℕ) (hs : s ≤ 192) :
       rw [← pow_add]; exact pow_dvd_pow 2 (by omega : s+256 ≤ 448))]
   · rw [Nat.and_zero]
 
+/-- The selected field reads y. All fields, including unused ones,
+stay below a common limit through sums, ceilings and shifts. -/
 structure Enc (L x j y : ℕ) : Prop where
   read : get x j = y
   bound : ∀ i, get x i ≤ L
@@ -442,6 +449,7 @@ theorem free_ok (hr : r.val ≤ 2) (hs : s = roundL r.val) (ht : t = traffic r 3
     congr 2
     ac_rfl
 
+/-- The extra 190 units cover the separate upward roundings in each triangular row. -/
 def total (r : Fin 15) (m x : ℕ) :=
   Up.plus (m+1) fun i => Up.plus (if r.val < 2 then m+1-i else 1) fun j => cell r m x i j
 def bounded (r : Fin 15) (T : Rows) :=

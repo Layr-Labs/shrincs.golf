@@ -263,19 +263,6 @@ def HWin (w : Plant) (raw : CtrTab) (st : DetSt) : Prop :=
 noncomputable def signsAll (sk : SecretKey) : OracleComp HashSpec Bool :=
   (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true
 
-abbrev LOSS : ℚ := 1 / 2 ^ 127
-
 private noncomputable abbrev ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
-
-set_option exponentiation.threshold 1000 in
-theorem loss_le : (1 + ofQ (1 / 2 ^ 80)) * (ofQ (1 / 2 ^ 366) + ofQ (33 / 10 / 2 ^ 130)) + ofQ (1 / 2 ^ 128) ≤ ofQ LOSS := by
-  have e1 : (1 : ℝ≥0∞) = ofQ 1 := by simp [ofQ]
-  rw [e1]
-  unfold ofQ
-  rw [← ENNReal.ofReal_add (by norm_num) (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  apply ENNReal.ofReal_le_ofReal
-  norm_num [LOSS]
 
 end ShrincsGolfCandidate.S2769.Red

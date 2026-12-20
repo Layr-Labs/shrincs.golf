@@ -50,6 +50,16 @@ import ShrincsGolfCandidate.Match.CodeWDig
 `UnpackSpec` in `Unpack.lean`, `HtSpec` in `HtVer.lean`, `PathSpec` in `PathSlots.lean`.
 -/
 
+-- Modified 2026-12-19. Restore the Rv ECALL lemma from PR 1047 for the rejection path.
+namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+theorem symRun_ecall {cfg : Config} {image : Image} {code : List (BitVec 32)} {pc : Word}
+    {fuel : Nat} {r : Result} (hrun : symRun cfg code pc fuel = some r)
+    (hcode : CodeAt image pc code) (s : MachineState) (hobl : r.obligs s)
+    (hstop : r.stop = .ecall) : fetch image (r.toState s) = some (.base .ECALL) :=
+  (symRunAux_sound cfg image s code pc fuel _ r hrun hcode ((Oblig.all_iff s _).mp hobl)).2.2 hstop
+end ShrincsGolfCandidate.M167_2832.Machine.Rv
+
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

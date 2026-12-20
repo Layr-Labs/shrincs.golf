@@ -2,6 +2,13 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Bind2Wire
 
+/-!
+# Signature field assembly (`RvsFields.lean`)
+
+Assembles `Encodable (mkSig r gd.pos f os)`, the Merkle range bound on
+`sentNodes f os`, and `PackMem s (mkSig r gd.pos f os) (sentNodes f os)`
+from `Limits`, `FtsInMem`, `LayerInMem`, salt, and top-carry facts.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

@@ -60,19 +60,6 @@ theorem block_getD {α : Type} (z : α) (E : List α) (c : Nat → List α) (off
 
 /-! ### Slots -/
 
-theorem slotBits_eq (p : HTPos) : slotBits p = (List.range p.uLog).map (ftsBits p.uLog) ++ (List.range (layLen p 0)).map (fun j => layBits 0 (p.leafAt 0) (j + 1)) ++
-    (List.range (layLen p 1)).map (fun j => layBits 1 (p.leafAt 1) (j + 1)) ++ (List.range (layLen p 2)).map (fun j => layBits 2 (p.leafAt 2) (j + 1)) ++
-    (List.range (layLen p 3)).map (fun j => layBits 3 (p.leafAt 3) (j + 1)) := by
-  simp [slotBits, List.range_succ, List.append_assoc]
-theorem slot_lay (p : HTPos) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen p l) : (slotBits p).getD (laySlot p l + j) 0 = layBits l (p.leafAt l) (j + 1) := by
-  rw [slotBits_eq]
-  refine (block_getD 0 _ (fun l => (List.range (layLen p l)).map fun j => layBits l (p.leafAt l) (j + 1)) (laySlot p) (layLen p) ?_ (fun _ _ => rfl) (fun l _ => ?_) hl hj).trans ?_
-  · rw [List.length_map, List.length_range]; rfl
-  · rw [List.length_map, List.length_range]
-  · exact getD_map_range _ _ hj
-theorem slot_fts (p : HTPos) {j : Nat} (hj : j < p.uLog) : (slotBits p).getD j 0 = ftsBits p.uLog j := by
-  rw [slotBits, List.getD_append _ _ _ _ (by rw [List.length_map, List.length_range]; exact hj), getD_map_range _ _ hj]
-
 theorem slotMods_eq (p : HTPos) : slotMods p = (List.range p.uLog).map (ftsMod p.uLog) ++ (List.range (layLen p 0)).map (fun j => layMod 0 (p.leafAt 0) (j + 1)) ++
     (List.range (layLen p 1)).map (fun j => layMod 1 (p.leafAt 1) (j + 1)) ++ (List.range (layLen p 2)).map (fun j => layMod 2 (p.leafAt 2) (j + 1)) ++
     (List.range (layLen p 3)).map (fun j => layMod 3 (p.leafAt 3) (j + 1)) := by

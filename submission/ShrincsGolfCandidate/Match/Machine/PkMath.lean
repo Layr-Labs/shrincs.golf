@@ -36,15 +36,6 @@ theorem nodeResidue_eq (n : Nat) : nodeResidue n = n / 2^19 % 5 := by
   have he : n / 2^19 = n % 2^64 / 2^19 + 2^45 * (n / 2^64) := by omega
   conv_rhs => rw [he, Nat.add_mod, Nat.mul_mod, show 2^45 % 5 = 2 by decide, ← Nat.add_mod]
 
-theorem rootPack_words (p : Node × Node) (ans : BitVec 256) :
-    (pkRootOf p ans).toNat =
-      (nodeResidue p.1.toNat + nodeResidue p.2.toNat) % 5 + rootFold ans.toNat := by
-  rw [pkRootOf, pkPack_toNat, Nat.mod_eq_of_lt (pkSumOf_lt ..),
-    Nat.mod_eq_of_lt (pkHashOf_lt _), rootFold_eq _ ans.isLt, nodeResidue_eq, nodeResidue_eq]
-  unfold pkSumOf pkHashOf
-  rw [Nat.add_mod (p.1.toNat / 2 ^ mBit 3 1)]
-  rfl
-
 theorem pkSum_words (pk : PublicKey) :
     pkUnpackSum pk = (pk.toNat % 2^64 % 5 + pk.toNat / 2^64 % 5) % 5 := by
   have he := Nat.mod_add_div pk.toNat (2^64)
@@ -57,19 +48,8 @@ theorem topSlot_range (u : Nat) :
   change u * (5 * 2^19) < 135 * 2^120 ↔ _
   omega
 
-theorem strip_divmod (n : Nat) :
-    n / (5 * HMSG_T) = n / 5 / HMSG_T ∧ n % (5 * HMSG_T) / 5 = n / 5 % HMSG_T := by
-  unfold HMSG_T
-  omega
-
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option maxRecDepth 16000
-
-abbrev PC_kg_root : BitVec 64 := 0x23e4#64
-theorem codeAt_kg_root : CodeAt keygenImage PC_kg_root CODE_kg_root := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1273).take 84 = CODE_kg_root := by decide +kernel
-  exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1273)
 
 abbrev PC_vf_root : BitVec 64 := 0x2a60#64
 theorem codeAt_vf_root : CodeAt legacyVerifyImage PC_vf_root CODE_vf_root := by
@@ -82,12 +62,6 @@ theorem codeAt_vf_packed : CodeAt legacyVerifyImage PC_vf_packed CODE_vf_packed 
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (legacyVerifyImage.code.drop 1691).take 83 = CODE_vf_packed := by decide +kernel
   exact h ▸ List.take_prefix 83 (legacyVerifyImage.code.drop 1691)
-
-abbrev PC_vf_join : BitVec 64 := 0x2bb8#64
-theorem codeAt_vf_join : CodeAt legacyVerifyImage PC_vf_join CODE_vf_join := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (legacyVerifyImage.code.drop 1774).take 33 = CODE_vf_join := by decide +kernel
-  exact h ▸ List.take_prefix 33 (legacyVerifyImage.code.drop 1774)
 
 open ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds

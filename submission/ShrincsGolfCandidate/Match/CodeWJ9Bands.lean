@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.Match.CodeWLiveTerms
 import ShrincsGolfCandidate.Match.WinClose
 
+/-! Check the packed product and support bounds for each of the 48 load and
+exact-hit pairs. The only remaining inputs are the two small rank tables. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Tab
 open Pair54.Row.Live.Pairs.Early Pair54.Row.Live.Pairs.Early.Collect
 open Pair54.Row.Live.Pairs.Early.Collect.Terms Finset

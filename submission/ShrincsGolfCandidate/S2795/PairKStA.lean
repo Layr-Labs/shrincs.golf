@@ -37,12 +37,9 @@ def stB (w A G M q : ℕ) (T b : P512K.T3) : Bool := eq3 (bT w A G M q T) b &. b
 /-- A merge family; its table is symmetric. -/
 def stF (q : ℕ) (K1 : P512K.T3) (f : FamL) (F : P512K.T3) : Bool := fam q K1 f false fun F' _ _ => eq3 F' F
 def stS (q : ℕ) (F : P512K.T3) : Bool := al (fun x => al (fun z => eqL Nat.beq (get [] (get [] F x) z) (get [] (get [] F z) x)) (List.range (Nat.succ (q -. x)))) (List.range (Nat.succ q))
-def dLq (q : ℕ) (S : St) (c : Ck) (s H : ℕ) : List ℕ := dL q S.eW S.eG (eDq S) c.bW c.bG c.F1 c.F2 (pwL q (fU S.f1) (2 ^. 19)) (pwL q (fC S.f1) (2 ^. 23)) (pwL q (fU S.f2) (2 ^. 19)) (pwL q (fC S.f2) (2 ^. 23)) (2 *. S.g1 +. 180) (2 *. S.g2 +. 180) s H
 /-- Two leaves, `s` from `a`, `n` values. -/
 def stD (q : ℕ) (S : St) (c : Ck) (a n : ℕ) : Bool := fL (pwL q (fU S.f1) (2 ^. 19)) fun u1 => fL (pwL q (fC S.f1) (2 ^. 23)) fun c1 => fL (pwL q (fU S.f2) (2 ^. 19)) fun u2 => fL (pwL q (fC S.f2) (2 ^. 23)) fun c2 => fN S.eW fun eW => fN S.eG fun eG => fN (eDq S) fun eD => fN (2 *. S.g1 +. 180) fun e1 => fN (2 *. S.g2 +. 180) fun e2 =>
   al (fun i => fN (a +. i) fun s => al (fun H => fL (dL q eW eG eD c.bW c.bG c.F1 c.F2 u1 c1 u2 c2 e1 e2 s H) fun l => bd (2 ^. 67) l &. Nat.beq (rk B7 l 0) (get 0 (get [] c.d s) H)) (List.range (Nat.succ (q -. s)))) (List.range n)
-/-- `l + 8`. -/
-def kq (q : ℕ) (S : St) (T : T2) (c b H : ℕ) : ℕ := k8 q (eDq S) (t8 q T (e8 q S.n1.E)) (t8 q T (e8 q S.n2.E)) (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.be) (2 ^. 20)) (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.e1) (2 ^. 20)) (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.be) (2 ^. 20)) (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.e1) (2 ^. 20)) (2 *. S.h1 -. 48) (2 *. S.h2 -. 48) c b H
 def k8F {β : Type} (q : ℕ) (S : St) (T : T2) (k : (ℕ → ℕ → ℕ → ℕ) → β) : β := fL (e8 q S.n1.E) fun E1 => fL (e8 q S.n2.E) fun E2 => fLL (t8 q T E1) fun t1 => fLL (t8 q T E2) fun t2 =>
   fL (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.be) (2 ^. 20)) fun A1 => fL (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.e1) (2 ^. 20)) fun B1 => fL (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.be) (2 ^. 20)) fun A2 => fL (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.e1) (2 ^. 20)) fun B2 =>
   fN (eDq S) fun eD => fN (2 *. S.h1 -. 48) fun h1 => fN (2 *. S.h2 -. 48) fun h2 => k (k8 q eD t1 t2 A1 B1 A2 B2 h1 h2)

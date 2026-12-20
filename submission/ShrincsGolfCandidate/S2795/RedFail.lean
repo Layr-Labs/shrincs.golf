@@ -62,11 +62,6 @@ theorem mem_alive {raw : CtrTab} {p : HTPos} : p ∈ alive (failsOf raw) ↔ ∀
   refine forall_congr' fun l => ?_
   rw [show leafOf l p = key (wotsLeafAt l p) from (key_at l p).symm, mem_failsOf, ← Option.ne_none_iff_isSome]; rfl
 
-/-- **The real signer fails exactly at these leaves.** -/
-theorem mem_failsOf_planted (sk : SecretKey) (pa : PrfTab) (av mv : SiteTab) (pm : MsgTab) (raw : CtrTab) (base : Hash) (w : WotsLeaf) :
-    key w ∈ failsOf raw ↔ leafWord (planted sk (tabOf pa av mv pm raw) base) (tabOf pa av mv pm raw).vals w = none := by
-  rw [leafWord_planted, mem_failsOf]; rfl
-
 /-! ### Independence -/
 
 /-- Places of the search of leaf `w`. -/
@@ -150,21 +145,5 @@ structure PlantEnv (D : Finset Query) where
   pm : MsgTab
   raw : CtrTab
   g : D → BitVec 256
-
-noncomputable def plantEnv (D : Finset Query) : ProbComp (PlantEnv D) := do
-  let w ← $ᵗ Plant
-  let pa ← prfGiven w
-  let pm ← $ᵗ MsgTab
-  let raw ← $ᵗ CtrTab
-  let g ← tableDraw D
-  return ⟨w, pa, pm, raw, g⟩
-
-/-- **Lemma 13 for the planted key.** -/
-theorem failLaw_planted (D : Finset Query) : FailLaw (plantEnv D) fun e => failsOf e.raw :=
-  FailLaw.bind fun _ => FailLaw.bind fun _ => FailLaw.bind fun _ => FailLaw.next failLaw_raw fun raw e he => by
-    rw [support_bind] at he
-    obtain ⟨g, -, he⟩ := Set.mem_iUnion₂.1 he
-    rw [support_pure] at he
-    rw [Set.mem_singleton_iff.1 he]
 
 end ShrincsGolfCandidate.S2795.Red

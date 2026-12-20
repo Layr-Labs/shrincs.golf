@@ -1,3 +1,4 @@
+-- Modified 2026-12-19. Omit unused legacy keygen entry proofs.
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): `HandlersB` (handlers with a budget parameter), `ms_core_gen` and `top_entry_gen` (any prefix that reaches the clear).
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: `ms_core` takes the walk body, its `LoopBack` and sp ≥ 0xf91000.
@@ -1015,64 +1016,5 @@ theorem top_sim {im : Image} {s : MachineState} {tree m n : Nat} {ends : List (L
   rw [bound] at blocks
   unfold ORACLE_QUERY_RISCV_CYCLES at cyc
   exact ⟨res,fit,blocks,by omega⟩
-
-end ShrincsGolfCandidate.S2769.Machine.Sr.TopE
-
-namespace ShrincsGolfCandidate.S2769.Machine.Sr.TopE
-
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795.Machine.Img (ADDR_L3_HEAP ADDR_HT_HEAP)
-open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Machine.Sr.Wk ShrincsGolfCandidate.S2769.Machine.Sr.Top
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-
-set_option maxRecDepth 8000
-
-
-theorem ht_pre {l tree : Nat} {s : MachineState} {tab heap : Word} {nds : List (List Node)}
-    (hl : l < 4) (tabAt : MsTabAt s tab l) (align : tab.toNat % 8 = 0)
-    (lo : (s.getReg .x2).toNat ≤ tab.toNat) (up : tab.toNat + 8 * msCount l ≤ MEMORY_BYTES)
-    (hh : heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) (ends : EndsAt s l nds)
-    (sp : StackMS s 144) (a0 : s.getReg .x10 = tab) (a1 : s.getReg .x11 = heap)
-    (a2 : s.getReg .x12 = BitVec.ofNat 64 tree) :
-    let T := msT l ((s.getReg .x2).toNat - 144) tab.toNat heap.toNat (BitVec.ofNat 64 tree) (htInputs nds)
-    TabOK T ∧ Pre T s := by
-  have hk : l < 7 := by omega
-  have lim : tip0 l ≤ 1024 := (heads_ok l hk).2.1
-  have mem : MEMORY_BYTES = 2 ^ 24 := rfl
-  have sf := sp
-  unfold StackMS MS_TAB_END at sf
-  have tab' : BitVec.ofNat 64 tab.toNat = tab := by simp
-  have hp' : BitVec.ofNat 64 heap.toNat = heap := by simp
-  have th := (ht_rows l hl).1
-  dsimp only
-  constructor
-  · apply msT_ok hk (by omega) (by omega)
-    · rcases hh with rfl | rfl <;> simp only [ADDR_L3_HEAP, ADDR_HT_HEAP, BitVec.toNat_ofNat] <;> refine ⟨trivial, ?_⟩ <;> omega
-    · rcases hh with rfl | rfl <;> simp only [ADDR_L3_HEAP, ADDR_HT_HEAP, BitVec.toNat_ofNat] <;> omega
-  · refine ⟨?_, a0.trans tab'.symm, a1.trans hp'.symm, a2, msT_w hk (by change MsTabAt s (BitVec.ofNat 64 tab.toNat) l; rwa [tab']), ?_,
-      msT_head hk, ?_, ?_⟩
-    · change _ = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144 + 144)
-      rw [Nat.sub_add_cancel (by omega)]; simp
-    · intro _ lf h j hj
-      change lf < tip0 l at h
-      exact ends.mem lf (by omega) j hj
-    · change (s.getReg .x2).toNat - 144 + 144 ≤ tab.toNat
-      omega
-    · intro i hi
-      have u := (msT_layout hk).lb i hi
-      unfold clearHi
-      change _ ≤ if tip0 l = 412 then _ else _
-      rw [clear_end hk]
-      exact u.2.2.2
-
-
-theorem join_keygen : BatchJoinHash keygenImage KG_PC_ms_search :=
-  fun {_} => Z.hjoin_spec srAt_keygen
-
-theorem tip_keygen : BatchTipHash keygenImage KG_PC_ms_search :=
-  fun {_} => Z.htip_spec srAt_keygen
-
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

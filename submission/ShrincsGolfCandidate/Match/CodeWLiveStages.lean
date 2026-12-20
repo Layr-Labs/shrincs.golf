@@ -7,17 +7,14 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 10000
 set_option exponentiation.threshold 10000
 
+/-! Check each common law once. The middle transitions use these same
+rows for every load. The two heads have different floor positions. -/
 theorem baseFine0 : gridCheck 79 Packed.Fine0base = true := by decide +kernel
 theorem lawFine0 : Packed.Fine0law.all budgetCheck = true := by decide +kernel
 theorem baseFine1 : gridCheck 79 Packed.Fine1base = true := by decide +kernel
 theorem lawFine1 : Packed.Fine1law.all budgetCheck = true := by decide +kernel
 theorem baseFine2 : gridCheck 79 Packed.Fine2base = true := by decide +kernel
 theorem lawFine2 : Packed.Fine2law.all budgetCheck = true := by decide +kernel
-theorem baseFork0 : gridCheck 28 Packed.Fork0base = true := by decide +kernel
-theorem lawFork0 : Packed.Fork0law.all budgetCheck = true := by decide +kernel
-theorem baseFork2 : gridCheck 28 Packed.Fork2base = true := by decide +kernel
-theorem lawFork2 : Packed.Fork2law.all budgetCheck = true := by decide +kernel
-
 theorem initial_ok {n : ℕ} {v : Rows} (h : gridCheck n v = true) (q l : ℕ) :
     GridOk n (cells q l fun a b _ => atH v a b 0) :=
   grid_cells _ fun _ _ _ => grid_sound h _ _ _
@@ -262,6 +259,8 @@ theorem collapse_read (f : ℕ → ℕ) (hj : j < n) :
 def finalAt (q l w x y z : ℕ) (v zero left right : Rows) (j : ℕ) :=
   ∑ i ∈ range (min q 11), startAt q l w x y z v zero left right (i+1) j / 2^(6*(i+1)) % 2^197
 
+/-- Scalar expansion of the archived packed answer, retaining the final
+197-bit mask until the probability estimate excludes truncation. -/
 theorem final_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodHead right)
     (hz : GoodHead zero) (hw : w+x ≤ 4) (hy : y+z ≤ 64) (hq : q ≤ 28) :
     takeBin (collapse q n (startFast q l (mask n) w x y z v zero left right)) j 384 =
@@ -271,6 +270,8 @@ theorem final_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : Goo
   have := mem_range.mp hi
   rw [start_read hv hj hl hr hz hw hy hq _ (by omega)]
 
+/-- Reduction modulo B-1 adds the digits. Use the width check first,
+so that the true digit sum is known to be less than the modulus. -/
 theorem mass_mod {x k : ℕ} (h : RowOk k x) (hk : k ≤ 24) : mass x k = x % (B-1) := by
   induction k generalizing x with
   | zero =>
@@ -337,15 +338,8 @@ theorem validFine2a0 : GoodHead Fine2a0 := head_sound (by decide +kernel)
 theorem validFine2a1 : GoodHead Fine2a1 := head_sound (by decide +kernel)
 theorem validFine2a2 : GoodHead Fine2a2 := head_sound (by decide +kernel)
 theorem validFine2a3 : GoodHead Fine2a3 := head_sound (by decide +kernel)
-theorem validFork0a0 : GoodHead Fork0a0 := head_sound (by decide +kernel)
-theorem validFork0a1 : GoodHead Fork0a1 := head_sound (by decide +kernel)
-theorem validFork0a2 : GoodHead Fork0a2 := head_sound (by decide +kernel)
-theorem validFork0a3 : GoodHead Fork0a3 := head_sound (by decide +kernel)
-theorem validFork2a0 : GoodHead Fork2a0 := head_sound (by decide +kernel)
-theorem validFork2a1 : GoodHead Fork2a1 := head_sound (by decide +kernel)
-theorem validFork2a2 : GoodHead Fork2a2 := head_sound (by decide +kernel)
-theorem validFork2a3 : GoodHead Fork2a3 := head_sound (by decide +kernel)
-
+/-- The measured checkpoints are compared with the iteration without
+reducing the intermediate arrays again. -/
 def iterate (q l n : ℕ) (law base : Rows) : ℕ → Rows
   | 0 => cells q l fun a b _ => atH base a b 0
   | t+1 => Stripe.step q l n law (iterate q l n law base t)
@@ -355,14 +349,6 @@ theorem iterate_ok {law base : Rows} (h : gridCheck n base = true) (t : ℕ) :
   cases t with
   | zero => exact initial_ok h q l
   | succ t => exact step_ok _ _ _ _ _
-
-theorem iterate_read {a b h : ℕ} {law base : Rows} (t : ℕ)
-    (hq : q ≤ 28) (hb : b < 8) (hj : j < n)
-    (init : gridCheck n base = true) (check : law.all budgetCheck = true) :
-    get (atH (iterate q l n law base (t+1)) a b h) j =
-      if 0 < a ∧ a+b ≤ l ∧ a+b+h ≤ q then
-        update l a b h (q-a-b-h) j law (iterate q l n law base t) else 0 :=
-  step_read hq hb hj (iterate_ok init t) (law_sound check _)
 
 theorem checkpoint {law base v u : Rows} {t : ℕ}
     (h : iterate q l n law base t = v) (next : same (Stripe.step q l n law v) u = true) :

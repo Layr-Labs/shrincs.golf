@@ -29,6 +29,19 @@ theorem r3_ok (T : T2) : Rw1 (r3 T) (t3 8 T) := fun a b h => by
   rw [show min a 8 + (a + b - min a 8) = a + b by omega]
   simp only [rd_mn]
 /-! ### Two leaves -/
+theorem r4_row (Ts : List (ℕ × T2)) {a b : ℕ} (h : a + b ≤ 28) : get 0 (get [] (r4 Ts) (min a 8)) (a + b - min a 8) = P512K.pk B7 (mp (fun t => (Ts.map fun s => s.1 * rd 8 P64 s.2 a b (29 * t.1 + t.2)).sum) (ix (a + b))) := by
+  unfold r4
+  rw [get_tab _ _ (by omega), get_tab _ _ (by nrm; omega)]
+  nrm
+  rw [show min a 8 + (a + b - min a 8) = a + b by omega]
+  congr 2
+  funext t
+  unfold rI; rw [P512G.an_eq, zero_add]; nrm
+  simp only [rd_mn]
+theorem r4_1 (T : T2) : Rw2 (2 ^ 64) (r4 [(1, T)]) (t4 8 T) := fun a b h => by
+  refine ⟨_, r4_row _ h, fun x z _ => ?_⟩
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, one_mul, add_zero]
+  exact ⟨rd_le _ _ _ _ _, (t4_s _ _ _ _ _ _).1, (t4_s _ _ _ _ _ _).2.le⟩
 /-- The 14 leaves in six classes. -/
 theorem s14 {M : Type*} [AddCommMonoid M] (G : T2 → M) (u4 u2 u1 u12 u10 u9 : T2) : ∑ e ∈ E14, G (P512G.pk [(4, u4), (2, u2), (1, u1), (12, u12), (10, u10), (9, u9)] (P512G.rA e)) =
     4 • G u4 + (2 • G u2 + (1 • G u1 + (4 • G u12 + (2 • G u10 + 1 • G u9)))) := by
@@ -36,6 +49,18 @@ theorem s14 {M : Type*} [AddCommMonoid M] (G : T2 → M) (u4 u2 u1 u12 u10 u9 : 
   simp only [sum_insert, mem_insert, mem_singleton, sum_singleton, Fin.reduceEq, or_false, not_false_eq_true, or_self]
   change G u1 + (G u2 + (G u2 + (G u4 + (G u4 + (G u4 + (G u4 + (G u9 + (G u10 + (G u10 + (G u12 + (G u12 + (G u12 + G u12)))))))))))) = _
   abel
+theorem r4_14 (u4 u2 u1 u12 u10 u9 : T2) : Rw2 (14 * 2 ^ 64) (r4 [(4, u4), (2, u2), (1, u1), (4, u12), (2, u10), (1, u9)])
+    fun a b x z => ∑ e ∈ E14, t4 8 (P512G.pk [(4, u4), (2, u2), (1, u1), (12, u12), (10, u10), (9, u9)] (P512G.rA e)) a b x z := fun a b h => by
+  refine ⟨_, r4_row _ h, fun x z _ => ?_⟩
+  dsimp only
+  rw [s14 (fun u => t4 8 u a b x z)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, nsmul_eq_mul]
+  have l := fun u => rd_le 8 u a b (29 * x + z)
+  have e := fun u => t4_s 8 u a b x z
+  refine ⟨?_, ?_, ?_⟩
+  · have := l u4; have := l u2; have := l u1; have := l u12; have := l u10; have := l u9; omega
+  · have := (e u4).1; have := (e u2).1; have := (e u1).1; have := (e u12).1; have := (e u10).1; have := (e u9).1; positivity
+  · push_cast; rw [← (e u4).2, ← (e u2).2, ← (e u1).2, ← (e u12).2, ← (e u10).2, ← (e u9).2]; apply le_of_eq; ring
 theorem gd14 {K4 K2 K1 K12 K10 K9 : T2} (u4 u2 u1 u12 u10 u9 : T2) (h : K4 = r3 u4 ∧ K2 = r3 u2 ∧ K1 = r3 u1 ∧ K12 = r3 u12 ∧ K10 = r3 u10 ∧ K9 = r3 u9) :
     Gd Rw1 E14 (fun e => t3 8 (P512G.pk [(4, u4), (2, u2), (1, u1), (12, u12), (10, u10), (9, u9)] (P512G.rA e))) [(4, K4), (2, K2), (1, K1), (4, K12), (2, K10), (1, K9)] := by
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := h
@@ -69,6 +94,7 @@ theorem rJ_ok (T : P512K.T3) (Tb : T2) {a a' c : ℕ} (h : a + a' + c ≤ 28) : 
   rw [show min a 8 + min a' 8 + (a + a' + c - min a 8 - min a' 8) = a + a' + c by omega]
   simp only [jI_mn T Tb _ h]
 /-! ### Round 2 -/
+theorem get_nth {α : Type} (d : α) (l : List α) (i : ℕ) : get d l i = nth d l i := rfl
 theorem rK_ok (KT : P512K.T3) {a b x : ℕ} (h : a + b ≤ 28) (hx : x ≤ a + b) : k1Q KT a b x = rd3 (rK KT) a b x / 2 ^ 40 := by
   rw [rd3_eq, rw3]
   unfold rK

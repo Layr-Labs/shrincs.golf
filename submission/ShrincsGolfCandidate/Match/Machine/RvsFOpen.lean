@@ -1,10 +1,5 @@
--- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): the last word jumps to the paths head at 0x319c.
--- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. Update the two loop target annotations.
 import ShrincsGolfCandidate.Match.Machine.SignTop
-
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -15,9 +10,7 @@ open ShrincsGolfCandidate.S2795 (Node nodeLo0 nodeLo1 nodeHiBit)
 open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
-
 set_option maxRecDepth 8000
-
 def fOpenCode : List (BitVec 32) := [
   0x000012b7#32,
   0x1102b303#32,
@@ -64,21 +57,15 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32,
   0x020b0b13#32,
   0xfd791ae3#32,
-  0x4a00106f#32  -- 45 (0x1cfc): jal  x0, +0x14a0    (jump to 0x319c; Yukon R-s)
+  0x1640106f#32
 ]
-
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
-
 namespace RvsFOpenP
-
-
 private theorem vt_node {s : MachineState} {heap : Word} {x : VT} {i : Nat}
     (h : VTAt s heap x i) : NodeAt s (heap + w (32 * i)) x.val := by
   cases x <;> exact h.1
-
 private theorem route_succ (n j : Nat) : route (n + 1) j = j.testBit n :: route n j := by
   unfold route; rw [List.range_succ, List.reverse_append, List.map_append]; rfl
-
 private theorem route_tail (n j : Nat) : route (n + 1) j = route n (j / 2) ++ [j.testBit 0] := by
   unfold route
   rw [List.range_succ_eq_map, List.reverse_cons, List.map_append, ← List.map_reverse,
@@ -86,20 +73,17 @@ private theorem route_tail (n j : Nat) : route (n + 1) j = route n (j / 2) ++ [j
   congr 1
   exact List.map_congr_left fun i _ => by
     rw [Function.comp_apply, Nat.succ_eq_add_one, Nat.testBit_succ]
-
 private theorem half (j n : Nat) :
     j / 2 ^ n = 2 * (j / 2 ^ (n + 1)) + (if j.testBit n then 1 else 0) := by
   rw [pow_succ, ← Nat.div_div_eq_div_mul, Nat.testBit_eq_decide_div_mod_eq]
   simp only [decide_eq_true_eq]
   split_ifs <;> omega
-
 private theorem flip (m : Nat) : (2 * m) ^^^ 1 = 2 * m + 1 ∧ (2 * m + 1) ^^^ 1 = 2 * m := by
   have a : (2 * m ^^^ 1) / 2 = m := by rw [Nat.xor_div_two]; simp
   have b : ((2 * m + 1) ^^^ 1) / 2 = m := by rw [Nat.xor_div_two]; simp; omega
   have c : (2 * m ^^^ 1) % 2 = 1 := by rw [Nat.xor_mod_two_eq]; omega
   have d : ((2 * m + 1) ^^^ 1) % 2 = 0 := by rw [Nat.xor_mod_two_eq]; omega
   omega
-
 private theorem eighth_route (u o e : Nat) (he : e < 8) :
     route (u + 3) (8 * (2 ^ u + o) + e) = route u o ++ route 3 e := by
   have htop : route u (2 ^ u + o) = route u o := by
@@ -115,11 +99,9 @@ private theorem eighth_route (u o e : Nat) (he : e < 8) :
     show (8 * (2 ^ u + o) + e) % 2 = e % 2 by omega,
     show (8 * (2 ^ u + o) + e) / 2 % 2 = e / 2 % 2 by omega,
     show (8 * (2 ^ u + o) + e) / 2 / 2 % 2 = e / 2 / 2 % 2 by omega]
-
 private def siblingAt (s : MachineState) (heap : Word) (k i : Nat) (v m : Node) : Prop :=
   if k < 3 then NodeAt s (w (0x70000 + 32 * i)) m
   else NodeAt s (heap + w (32 * i)) v
-
 private theorem sibling_at {s : MachineState} {heap : Word} {n i : Nat} {x : VT}
     (a : VTAt s heap x i) (m : MidAt s x n i) :
     siblingAt s heap n i x.val x.mid := by
@@ -129,14 +111,12 @@ private theorem sibling_at {s : MachineState} {heap : Word} {n i : Nat} {x : VT}
     | low => exact m
     | up => exact m.1 (by omega)
   · exact vt_node a
-
 private structure Opens (s : MachineState) (heap : Word) (n j : Nat)
     (o : List Node × Nat) (ms : List Node) : Prop where
   nonce : s.getMem (heap + w (32 * j + 24)) = w o.2
   pathLen : o.1.length = n
   savedLen : ms.length = n
   sib : ∀ k < n, siblingAt s heap k (j / 2 ^ k ^^^ 1) (o.1.getD k 0) (ms.getD k 0)
-
 private theorem Opens.snoc {s : MachineState} {heap : Word} {n j : Nat}
     {o : List Node × Nat} {ms : List Node} {z m : Node}
     (h : Opens s heap n j o ms) (hz : siblingAt s heap n (j / 2 ^ n ^^^ 1) z m) :
@@ -154,7 +134,6 @@ private theorem Opens.snoc {s : MachineState} {heap : Word} {n j : Nat}
   · simpa only [if_pos h'] using h.sib k h'
   · obtain rfl : k = n := by omega
     simpa only [if_neg (lt_irrefl k)] using hz
-
 private theorem opens_step {s : MachineState} {heap : Word} {n j : Nat} {x y : VT}
     (h1 : VTAt s heap x (2 * (j / 2 ^ (n + 1))))
     (h2 : VTAt s heap y (2 * (j / 2 ^ (n + 1)) + 1))
@@ -178,7 +157,6 @@ private theorem opens_step {s : MachineState} {heap : Word} {n j : Nat} {x y : V
   · rw [if_neg hb, Nat.add_zero] at e
     simp only [if_neg hb]
     exact (ix e).snoc (by rw [e, f.1]; exact sibling_at h2 m2)
-
 private theorem opens_vt {s : MachineState} {heap : Word} {j : Nat} :
     ∀ {n : Nat} {t : Tr} {x : VT}, FFit n t x →
       VTAt s heap x (j / 2 ^ n) → MidAt s x n (j / 2 ^ n) →
@@ -197,10 +175,8 @@ private theorem opens_vt {s : MachineState} {heap : Word} {j : Nat} :
     exact opens_step h.2.1 h.2.2 m.2.1 m.2.2
       (fun e => ih hx.2.1 (by rw [e]; exact h.2.1) (by rw [e]; exact m.2.1))
       (fun e => ih hx.2.2 (by rw [e]; exact h.2.2) (by rw [e]; exact m.2.2))
-
 private def eighthIdx (gd : GoodDigest) : Nat :=
   8 * (gd.pos.U + gd.owner 0) + gd.ch.leaf 0 / 2
-
 private theorem eighth_bounds (gd : GoodDigest) :
     eighthIdx gd / 8 = gd.pos.U + gd.owner 0 ∧ eighthIdx gd < 1024 ∧
     eighthIdx gd / 2 ^ (gd.pos.uLog + 3) = 1 ∧ gd.ch.leaf 0 < 16 ∧
@@ -211,7 +187,6 @@ private theorem eighth_bounds (gd : GoodDigest) :
     exact (gd.ch.lf ⟨0, by decide⟩).isLt
   unfold eighthIdx HTPos.U at *
   rcases FtsSignP.uLog_mem gd.pos with h | h | h <;> rw [h] at ho ⊢ <;> omega
-
 private theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p : VT × VT}
     (h : PairFAt s heap gd.pos.uLog p) (g : Node) (eds : List Node) :
     let j := eighthIdx gd
@@ -257,29 +232,22 @@ private theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p
     rw [siblingAt, if_neg (by omega), pow_add, ← Nat.div_div_eq_div_mul] at he
     simp only [List.getD_eq_getElem?_getD, List.getElem?_drop]
     exact he
-
-
 private abbrev pcAt (i : Nat) : Word := 0x1c48#64 + w (4 * i)
 private abbrev seg (i n : Nat) : List (BitVec 32) := (fOpenCode.drop i).take n
-
 private theorem fOpenCode_len : fOpenCode.length = 46 := rfl
-
 shrincs_block bIdx      := symRun {} (seg 0 10)  (pcAt 0)  10
 shrincs_block bNonce    := symRun {} (seg 10 8)  (pcAt 10) 8
 shrincs_block bMid      := symRun {} (seg 18 12) (pcAt 18) 12
 shrincs_block bPathInit := symRun {} (seg 30 3)  (pcAt 30) 3
 shrincs_block bPath     := symRun {} (seg 33 12) (pcAt 33) 12
 shrincs_block bExit     := symRun {} (seg 45 1)  (pcAt 45) 1
-
 private theorem valid8 {n : Nat} (h8 : n % 8 = 0) (hle : n + 8 ≤ MEMORY_BYTES) :
     accessValid (BitVec.ofNat 64 n) 8 = true := by
   have hlt : n < 2 ^ 64 := by unfold MEMORY_BYTES at hle; omega
   simp [accessValid, rangeValid, bv_ofNat_toNat_of_lt hlt, h8, hle]
-
 private theorem nodeAt_same {s t : MachineState} {a : Word} {nd : Node}
     (hm : ∀ x, t.getMem x = s.getMem x) (h : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(hm _).trans h.1, (hm _).trans h.2.1, (hm _).trans h.2.2⟩
-
 private theorem idx_arith (i : Nat) (hi : i < 1024) :
     (w i ^^^ 1#64) <<< 5 = w (32 * (i ^^^ 1)) ∧
     w i >>> 1 = w (i / 2) ∧ i ^^^ 1 < 1024 := by
@@ -297,7 +265,6 @@ private theorem idx_arith (i : Nat) (hi : i < 1024) :
   · apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega),
       bv_ofNat_toNat_of_lt (by omega), Nat.shiftRight_eq_div_pow]
-
 private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 < 2 ^ 64)
     (h : ∀ b, t.getMem b =
       if b = w a + 16#64 then z
@@ -322,8 +289,6 @@ private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 
     have ne' : ∀ i, i ≤ 16 → b ≠ w (a + i) := fun i hi c => by
       rw [c, bv_ofNat_toNat_of_lt (by omega)] at hb; simp only at hb; omega
     rw [h, if_neg (ne' 16 (by omega)), if_neg (ne' 8 (by omega)), if_neg n0]
-
-
 private theorem runIdx {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {gd : GoodDigest} (hpc : s.pc = 0x1c48#64) (hdig : DigMem s gd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pcAt 10 ∧ t.getReg .x18 = w (eighthIdx gd) ∧
@@ -357,7 +322,6 @@ private theorem runIdx {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     Nat.mod_eq_of_lt (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   rw [hmod, hpow, hsum, hsh3, hshr1, bv_ofNat_add]
   rfl
-
 private theorem runNonce {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {j n : Nat} (hpc : s.pc = pcAt 10) (hj : j < 1024)
     (h18 : s.getReg .x18 = w j) (hnc : s.getMem (0x60000#64 + w (32 * j + 24)) = w n) :
@@ -392,7 +356,6 @@ private theorem runNonce {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     simp at this
   · change (bNonce.res.toState s).getMem 0x1a40#64 = w n
     rw [hmem, if_pos rfl]
-
 private theorem runMidStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {i a : Nat} {nd : Node}
     (hi : i < 1024) (ha : a = 0x2060 ∨ a = 0x2040 ∨ a = 0x2020)
@@ -437,7 +400,6 @@ private theorem runMidStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     rw [h18, e2]
   · change s.getReg .x22 + 0xffffffffffffffe0#64 = _
     rw [h22]; rcases ha with rfl | rfl | rfl <;> decide
-
 private theorem runMid3 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {j : Nat} {m2 m1 m0 : Node}
     (hj : j < 1024) (hpc : s.pc = pcAt 18) (h18 : s.getReg .x18 = w j)
@@ -483,7 +445,6 @@ private theorem runMid3 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
   have hq' := hq _ List.mem_cons_self
   simp only [slotA] at hq'
   exact (f2 q (by simp; omega)).trans ((f1 q (by simp; omega)).trans (f0 q (by simp; omega)))
-
 private theorem runPathInit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 30) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pcAt 33 ∧
@@ -492,7 +453,6 @@ private theorem runPathInit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 30 3 (by rw [fOpenCode_len]; decide)
   exact ⟨_, symRun_sound bPathInit sub s hpc trivial, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
-
 private theorem runPathStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} {i k : Nat} {nd : Node}
     (hi : i < 128) (hk : k < 6) (hpc : s.pc = pcAt 33)
@@ -551,7 +511,6 @@ private theorem runPathStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
   · change s.getReg .x22 + 32#64 = _
     rw [h22, bv_ofNat_add _ 32, hM.1]
   · rw [← hM.1]; exact hst.2.2.2
-
 private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (P : Nat → Node) :
     ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u →
@@ -611,15 +570,12 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
         exact FtsSignP.node_frame m2 (by unfold mnodeA; omega)
           (by simp [mnodeA]; omega) n1
       · exact n2 i (by omega) h2
-
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x319c#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x2e60#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
-
 end RvsFOpenP
-
 theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im := by
   intro s gd q g es hpc hdig hpair hguard hedges
   let j := RvsFOpenP.eighthIdx gd
@@ -706,5 +662,4 @@ theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im 
             ((FtsSignP.getMem_frame (n := 0x1a40) f3 (by decide) (by simp [slotA])).trans nc2)))
   exact ⟨t, 58 + 12 * gd.pos.uLog, 58 + 12 * gd.pos.uLog, by omega, by omega,
     hsteps, pct, hframe, hfts⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighPack
 
-/-! First moments at the upper endpoints. Separate the shared middle
-layers from the route-specific heads. All proposed entries are checked
-against the packed recurrence before use. -/
 namespace Pair54.Row.Live.High.Cache.Slice
 open Flow Pack
 set_option Elab.async false
@@ -11,7 +8,6 @@ set_option maxHeartbeats 30000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 
-/-- Initial values for the proposal only. -/
 def seedAt (i : Nat) :=
   if i < 8 then
     [0, 226274916843466047065453139684717725172532428478642013122,
@@ -23,8 +19,6 @@ def seedAt (i : Nat) :=
       54305163939521089182173857143879565261066905219768946794559].getD i 0 <<< 52
   else if i ≤ 28 then Window.coeff1.getD i 0 <<< 152 else 2^248
 
-/-- Compute a candidate triangle. Each entry is one vector of low
-counts, with the same radix and directed rounding as Pack. -/
 def suggest (q depth : Nat) : Rows := Id.run do
   let ones := (Array.range (q+1)).map fun n => (2^(448*(n+1))-1)/(2^448-1)
   let mask := 2^256-1
@@ -146,7 +140,6 @@ theorem fit (h : Middle q 12 tab) (check : quoteAt q U tab ≤ n * 2^48) :
     Fits U q 1 (Loss.units 200 n) :=
   high_fit (by rw [← quote_eq h]; exact check)
 
-/-- The caller checks this short prefix against the full pricing table. -/
 def charges : List (List ℕ) := [[1543490365185086141099023439421,
     2252408923472479743270917865199,
     3260107990974024639647321182563,
@@ -192,8 +185,6 @@ theorem row (h : Middle q 12 tab) (a : Paid q 16 0 tab)
   interval_cases i
   exacts [fit h a,fit h b,fit h c]
 
-/- Store one vector per group above the cutoff. The check still
-visits every possible owner count, including zero. -/
 
 midState first38 38 6
 theorem half38 : Middle 38 6 first38 :=

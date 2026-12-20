@@ -814,9 +814,6 @@ set_option maxHeartbeats 4000000 in
 theorem RegFile.get_set_ne (rf : RegFile) {r r' : Reg} (e : E) (h : r' ≠ r) :
     (rf.set r e).get r' = rf.get r' := by
   cases r <;> cases r' <;> first | exact absurd rfl h | rfl
-theorem RegFile.init_get_eval (s : MachineState) (r : Reg) :
-    (RegFile.init.get r).eval s = s.getReg r := by
-  cases r <;> rfl
 theorem MachineState.ext' {a b : MachineState} (hr : a.regs = b.regs) (hm : a.mem = b.mem)
     (hc : a.code = b.code) (hp : a.pc = b.pc) (h1 : a.committed = b.committed)
     (h2 : a.publicValues = b.publicValues) (h3 : a.privateInput = b.privateInput)
@@ -1282,11 +1279,6 @@ theorem symRun_sound {cfg : Config} {image : Image} {code : List (BitVec 32)} {p
   have := (symRunAux_sound cfg image s code pc fuel _ r hrun hcode
     ((Oblig.all_iff s _).mp hobl)).1
   rwa [← hpc, SymState.init_toState] at this
-theorem symRun_ecall {cfg : Config} {image : Image} {code : List (BitVec 32)} {pc : Word}
-    {fuel : Nat} {r : Result} (hrun : symRun cfg code pc fuel = some r)
-    (hcode : CodeAt image pc code) (s : MachineState) (hobl : r.obligs s)
-    (hstop : r.stop = .ecall) : fetch image (r.toState s) = some (.base .ECALL) :=
-  (symRunAux_sound cfg image s code pc fuel _ r hrun hcode ((Oblig.all_iff s _).mp hobl)).2.2 hstop
 @[simp] theorem Result.toState_getReg (r : Result) (s : MachineState) (x : Reg) :
     (r.toState s).getReg x = (r.st.regs.get x).eval s := by
   simp [Result.toState]
@@ -1296,10 +1288,6 @@ theorem symRun_ecall {cfg : Config} {image : Image} {code : List (BitVec 32)} {p
     (r.toState s).pc = r.pc.eval s := rfl
 @[simp] theorem Result.toState_code (r : Result) (s : MachineState) :
     (r.toState s).code = s.code := rfl
-theorem Result.toState_getMem_of_read (r : Result) (s : MachineState) {cfg : Config} {k : Addr}
-    {e : E} {os : List Oblig} (h : readMem cfg k r.st.mem = some (e, os))
-    (hos : Oblig.all s os) : (r.toState s).getMem (k.eval s) = e.eval s :=
-  readMem_sound h s ((Oblig.all_iff s _).mp hos)
 theorem Result.toState_getMem_frame (r : Result) (s : MachineState) (a : Word)
     (h : ∀ p ∈ r.st.mem, a ≠ p.1.eval s) : (r.toState s).getMem a = s.getMem a :=
   memEval_frame s _ a h

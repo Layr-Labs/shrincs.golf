@@ -1,56 +1,24 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk starts at 0xfff910, so the decoded fold stream is read at 0xfff630.
--- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.Match.Machine.DpCalls
-
 namespace ShrincsGolfCandidate.S2769.Machine.FoldStream
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (read_away split_data data_words)
-
 set_option maxRecDepth 16000
 set_option maxHeartbeats 2400000
-
 def key (i : Nat) := (extractByte (W (cells.getD (i / 8) 0)) (i % 8)).toNat
 def lookup (i : Nat) := cells.getD (55 + key i) 0
 def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
-
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
--- Apply the existing FoldImg slice argument to the 3504-byte equality.
-private theorem stream_slices {xs ys : List Byte} {width count : Nat}
-    (rows : ∀ i : Fin count, (xs.drop (i.val * width)).take width =
-      (ys.drop (i.val * width)).take width)
-    (tail : xs.drop (count * width) = ys.drop (count * width)) : xs = ys := by
-  induction count generalizing xs ys with
-  | zero => simpa using tail
-  | succ n ih =>
-    have head : xs.take width = ys.take width := by simpa using rows ⟨0, by omega⟩
-    have rest : xs.drop width = ys.drop width := by
-      apply ih
-      · intro i
-        simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using rows i.succ
-      · simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using tail
-    calc
-      xs = xs.take width ++ xs.drop width := (List.take_append_drop _ _).symm
-      _ = ys.take width ++ ys.drop width := by rw [head, rest]
-      _ = ys := List.take_append_drop _ _
-
-theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by
-  refine stream_slices (width := 144) (count := 24) ?_ ?_
-  · intro i
-    fin_cases i <;> decide +kernel
-  · decide +kernel
+theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by decide +kernel
 theorem dst_len : dst.length = 3504 := by
   rw [dst_eq,wordsLE_length,List.length_map,List.length_range]
-
 theorem key_lt {i : Nat} (hi : i < 438) : key i < 103 := by
   have h : (List.range 438).all (fun j => decide (key j < 103)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp h i (List.mem_range.mpr hi))
-
 private theorem load_word {s : MachineState} {a : Nat} {r : List Nat}
     (h : DataAt (wordsLE r) a s) (i : Nat) (hi : i < r.length) :
     s.getMem (W (a+8*i)) = W (r.getD i 0) := by
@@ -69,10 +37,8 @@ private theorem load_word {s : MachineState} {a : Nat} {r : List Nat}
   have t := b0 0 (by simp [bytesLE])
   rw [List.drop_zero,List.take_of_length_le (by simp [bytesLE]),read_word] at t
   exact t
-
 abbrev tape : Nat := 0xfff630
 abbrev start : Nat := 0xff3c90
-
 private theorem input {s : MachineState} (h : DataAt src tape s)
     {i : Nat} (hi : i < 438) :
     (s.getByte (W (tape+i))).zeroExtend 64 = W (key i) ∧
@@ -89,23 +55,16 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     simp [key,W,BitVec.zeroExtend,BitVec.toNat_setWidth]
   · rw [show tape+440+8*key i=tape+8*(55+key i) by omega]
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
-
-
-/-- x10 is both the end of the byte indices and a base pointer for
-dictionary accesses. The load adds two bytes to skip the alignment pad. -/
 def restCode : List (BitVec 32) := [
   0x00381813#32,0x01050833#32,0x00283803#32,0x0104b023#32,
   0x00140413#32,0x00848493#32,0xfea412e3#32]
 def bodyCode : List (BitVec 32) := 0x00044803#32 :: restCode
 shrincs_block restBlock := symRun {} restCode 0x1000#64 8
-
 variable {s t : MachineState} {im : Image} {pc : Word}
-
 structure At (s : MachineState) (i : Nat) : Prop where
   ia : s.getReg .x8 = W (tape+i)
   oa : s.getReg .x9 = W (start+8*i)
   lim : s.getReg .x10 = W (tape+438)
-
 private theorem index_step {i : Nat} (hc : CodeAt im pc bodyCode)
     (hp : s.pc = pc) (h : At s i) (hi : i < 438) (ld : DataAt src tape s) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = pc + 4#64 ∧ At t i ∧
@@ -132,7 +91,6 @@ private theorem index_step {i : Nat} (hc : CodeAt im pc bodyCode)
     exact MachineState.getReg_setReg_eq (by decide)
   · rfl
   · intro a; rfl
-
 private theorem rest_step {i : Nat} (hc : CodeAt im (pc+4#64) restCode)
     (hp : s.pc = pc + 4#64) (h : At s i) (hi : i < 438)
     (ix : s.getReg .x16 = W (key i))
@@ -191,7 +149,6 @@ private theorem rest_step {i : Nat} (hc : CodeAt im (pc+4#64) restCode)
     intro kv hk
     simp only [restBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
-
 private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i : Nat}
     (hi : i+n=438) (hp : s.pc = if i=438 then pc+32#64 else pc)
     (h : At s i) (ld : DataAt src tape s) :
@@ -233,9 +190,6 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       simp only [List.forall_mem_singleton] at ha
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
-
-/-- Decode the fold words. Both entry images need the original bytes at the
-same address, and x11 still points at the first row of the scratch space. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
     (hl : s.getReg .x10 = W (tape+438)) (ld : DataAt src tape s) :
@@ -251,5 +205,4 @@ theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     simp only [List.getElem_map,List.getElem_range]
     exact tw j (Nat.zero_le _) hj
   · exact fun x hx => tm x hx
-
 end ShrincsGolfCandidate.S2769.Machine.FoldStream

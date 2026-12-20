@@ -1,6 +1,3 @@
--- Modified 2026-12-19 by ty-perbole. Integrated the VM key generator from hashsmasher420 PR 1048. Total 37,416 bytes.
--- Modified 2026-12-19 by ty-perbole. Twins loads the paired references with two unsigned halfword reads per site. Signer 24,568 bytes.
--- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): signer 3 words shorter (total 41338).
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): verifier 9640 bytes
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): verifier 9744 bytes
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes (code 5757 words, data 1568 bytes)
@@ -13,7 +10,7 @@
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): signer 18 words shorter (total 41986).
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes.
+-- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2560 (plan: unit K5; hole: unit W)): signer 24872 bytes.
 -- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
 -- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes (code 5815 words, data 1872 bytes).
 -- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
@@ -110,23 +107,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3224 + 24568 + 9624
+def SignerCode.bytes : Nat := 3160 + 23452 + 9156
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2624) ∧
-    (src.parts.image.code.length = 5750 ∧ src.parts.image.data.length = 1568) ∧
-    (Survive.verifyImage.code.length = 2222 ∧ Survive.verifyImage.data.length = 736) := by
-  have data : src.parts.image.data.length = 1568 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_disp src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 24568 := src.sign_byteSize
+      S54Kg.emuKeygenImage.data.length = 2560) ∧
+    (src.parts.image.code.length = 5439 ∧ src.parts.image.data.length = 1696) ∧
+    (Survive.verifyImage.code.length = 2089 ∧ Survive.verifyImage.data.length = 800) := by
+  have data : src.parts.image.data.length = 1696 :=
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
+  have size : src.parts.image.byteSize = 23452 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5750 :=
+  have code : src.parts.image.code.length = 5439 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 5750 + 1568 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1696 =
+        4 * 5439 + 1696 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

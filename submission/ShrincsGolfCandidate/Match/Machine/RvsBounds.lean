@@ -1,7 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
-
-/-! # Path, chain and nonce bounds for F and HT openings (`RvsBounds.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -13,21 +10,16 @@ open ShrincsGolfCandidate.S2795 (Node)
 open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
-
 namespace RvsBounds
-
 private def wayR : Tr → List Bool → Option Nat
   | .tip r, [] => some r
   | .join _ _ a b, x :: xs => wayR (if x then b else a) xs
   | _, _ => none
-
 private theorem route_len (n i : Nat) : (route n i).length = n := by
   simp [route]
-
 private theorem route_succ (n i : Nat) :
     route (n + 1) i = i.testBit n :: route n i := by
   simp [route, List.range_succ]
-
 private theorem div_pow_step (x k : Nat) :
     (if x.testBit k then 2 * (x / 2 ^ (k + 1)) + 1 else 2 * (x / 2 ^ (k + 1))) = x / 2 ^ k := by
   have h1 : x / 2 ^ (k + 1) = (x / 2 ^ k) / 2 := by
@@ -36,7 +28,6 @@ private theorem div_pow_step (x k : Nat) :
     rw [Nat.testBit_eq_decide_div_mod_eq]
   rw [h1, h2]
   split_ifs with h <;> simp only [decide_eq_true_eq] at h <;> omega
-
 private theorem way_deep {t : Nat} (ht : t ≠ 4) (nd x : Nat) (hx : x < nd) :
     ∀ m d, wayR (shape t nd m d (x / 2 ^ m)) (route m x) = some (mNonce t)
   | 0, d => by
@@ -51,7 +42,6 @@ private theorem way_deep {t : Nat} (ht : t ≠ 4) (nd x : Nat) (hx : x < nd) :
     cases hb : x.testBit m <;> simp only [hb, Bool.false_eq_true, ↓reduceIte] at step ⊢
     · rw [step]; exact way_deep ht nd x hx m (d + 1)
     · rw [step]; exact way_deep ht nd x hx m (d + 1)
-
 private theorem way_shallow {t : Nat} (ht : t ≠ 4) (nd x : Nat) (hx : nd ≤ 2 * x) :
     ∀ k d, wayR (shape t nd (k + 1) d (x / 2 ^ k)) (route k x) = some (mNonce t)
   | 0, d => by
@@ -63,7 +53,6 @@ private theorem way_shallow {t : Nat} (ht : t ≠ 4) (nd x : Nat) (hx : nd ≤ 2
     cases hb : x.testBit k <;> simp only [hb, Bool.false_eq_true, ↓reduceIte] at step ⊢
     · rw [step]; exact way_shallow ht nd x hx k (d + 1)
     · rw [step]; exact way_shallow ht nd x hx k (d + 1)
-
 private theorem way_ht {l lf : Nat} (hl : l < 4) (hlf : lf < htN l) :
     wayR (htShape l) (leafRoute l lf) = some (mNonce l) := by
   have ht : l ≠ 4 := by omega
@@ -85,10 +74,8 @@ private theorem way_ht {l lf : Nat} (hl : l < 4) (hlf : lf < htN l) :
     have hdiv : lf / 2 ^ htHeight l = 0 := Nat.div_eq_of_lt hlt
     have hw := way_deep ht (htDeep l) lf (by omega) (htHeight l) 0
     rwa [hdiv] at hw
-
 private theorem fit_val {t : Tr} {x : VT} (h : Fit t x) : InMerkle x.val := by
   cases t <;> cases x <;> first | exact h.1 | exact h.elim
-
 private theorem path_fit : ∀ (bs : List Bool) (t : Tr) (x : VT) (R : Nat),
     Fit t x → wayR t bs = some R →
     (x.path bs).1.length = bs.length ∧ (∀ y ∈ (x.path bs).1, InMerkle y) ∧ (x.path bs).2 < R
@@ -110,7 +97,6 @@ private theorem path_fit : ∀ (bs : List Bool) (t : Tr) (x : VT) (R : Nat),
       rcases List.mem_append.1 hz with hz | hz
       · exact ih.2.1 z hz
       · rw [List.mem_singleton.1 hz]; exact fit_val h.2.1
-
 private theorem open_fit {t : Tr} {p : VT × VT} {bs : List Bool} {R : Nat}
     (h : FitPair t p) (hw : wayR t bs = some R) :
     (openPair p bs).1.length = bs.length ∧
@@ -122,7 +108,6 @@ private theorem open_fit {t : Tr} {p : VT × VT} {bs : List Bool} {R : Nat}
     | nil => cases hw
     | cons x xs =>
       exact path_fit (x :: xs) (.join b n t1 t2) (.up 0 p.1 p.2 0) R ⟨by decide, h.1, h.2⟩ hw
-
 private theorem auth_fit {l : Nat} (p : HTPos) (hl : l < 4) {q : VT × VT}
     (hq : FitPair (htShape l) q) :
     (authPath l (p.leafAt l) q).1.length = pathLen l (p.leafAt l) ∧
@@ -136,7 +121,6 @@ private theorem auth_fit {l : Nat} (p : HTPos) (hl : l < 4) {q : VT × VT}
     · exact p.lf3.isLt
   have h := open_fit hq (way_ht hl hlf)
   exact ⟨h.1.trans (route_len _ _), h.2.1, h.2.2⟩
-
 private theorem fWay (nd : Nat) : ∀ (u d i : Nat) (bs : List Bool), bs.length = u + 3 →
     wayR (shape 4 nd u d i) bs = some (mNonce 4)
   | 0, d, i, bs, h => by
@@ -151,10 +135,8 @@ private theorem fWay (nd : Nat) : ∀ (u d i : Nat) (bs : List Bool), bs.length 
   | u + 1, d, i, a :: bs, h => by
     simp only [shape, ne_eq, not_true_eq_false, false_and, if_false, wayR]
     cases a <;> exact fWay nd u _ _ bs (by simp at h; omega)
-
 private def Value (k : Nat) (v m : Node) : Prop :=
   if k < 3 then InChain m else InMerkle v
-
 private theorem value_of_ffit {k : Nat} {t : Tr} {x : VT} (h : FFit k t x) :
     Value k x.val x.mid := by
   cases k with
@@ -168,13 +150,11 @@ private theorem value_of_ffit {k : Nat} {t : Tr} {x : VT} (h : FFit k t x) :
       cases k with
       | zero => exact h.1.2
       | succ k => exact h.1
-
 private structure RouteOk (n : Nat) (o : List Node × Nat) (ms : List Node) : Prop where
   nonce : o.2 < mNonce 4
   len : o.1.length = n
   saved : ms.length = n
   vals : ∀ k < n, Value k (o.1.getD k 0) (ms.getD k 0)
-
 private theorem RouteOk.snoc {n : Nat} {o : List Node × Nat} {ms : List Node} {z m : Node}
     (h : RouteOk n o ms) (hz : Value n z m) :
     RouteOk (n + 1) (o.1 ++ [z], o.2) (ms ++ [m]) := by
@@ -191,7 +171,6 @@ private theorem RouteOk.snoc {n : Nat} {o : List Node × Nat} {ms : List Node} {
   · exact h.vals k (by omega)
   · obtain rfl : k = n := by omega
     exact hz
-
 private theorem routeOk : ∀ {k : Nat} {t : Tr} {x : VT} {bs : List Bool}, FFit k t x →
     wayR t bs = some (mNonce 4) → RouteOk k (x.path bs) (x.openings bs)
   | 0, .tip _, .low .., [], h, w => by
@@ -206,11 +185,9 @@ private theorem routeOk : ∀ {k : Nat} {t : Tr} {x : VT} {bs : List Bool}, FFit
     cases b
     · exact (routeOk h.2.1 (bs := bs) w).snoc (value_of_ffit h.2.2)
     · exact (routeOk h.2.2 (bs := bs) w).snoc (value_of_ffit h.2.1)
-
 private def savedPath (q : VT × VT) : List Bool → List Node
   | [] => []
   | b :: bs => (if b then q.2 else q.1).openings bs
-
 private theorem pairRoute {n : Nat} {t : Tr} {q : VT × VT} {bs : List Bool}
     (h : Guard.FitsPair (n + 2) t q) (w : wayR t bs = some (mNonce 4)) :
     ∃ m, RouteOk (n + 3) (openPair q bs) (savedPath q bs ++ [m]) := by
@@ -223,9 +200,7 @@ private theorem pairRoute {n : Nat} {t : Tr} {q : VT × VT} {bs : List Bool}
       have good : FFit (n + 3) (.join b m l r) (.up 0 q.1 q.2 0) :=
         ⟨by simp; decide, h.1, h.2⟩
       exact ⟨(if a then q.1 else q.2).mid, routeOk good (bs := a :: bs) w⟩
-
 end RvsBounds
-
 theorem opening_bounds : OpeningBounds := by
   intro gd o q top w2 w1 w0 a2 a1 a0 ds hOwn hEdsLen hFts hCache
     hFit3 hFit2 hFit1 hFit0 hVal2 hVal1 hVal0
@@ -303,5 +278,4 @@ theorem opening_bounds : OpeningBounds := by
     · exact hAuth1.2.2
     · exact hAuth2.2.2
     · exact hAuth3.2.2
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

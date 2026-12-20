@@ -6,9 +6,6 @@ import ShrincsGolfCandidate.S54W.Grid15
 import ShrincsGolfCandidate.S54W.Fold7
 import Mathlib.Algebra.Order.Floor.Semifield
 
-/-! Exact single-path law. A visitor stays labelled across rounds. Its current
-class records owner equality, group membership, low-bit agreement or none.
-The round-one book is chosen once for the target, including in the square. -/
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 namespace Pair54.Row.Live
@@ -20,7 +17,6 @@ abbrev State (q : ℕ) := Fin q → Fin 4
 def state (v : Visitors U q) (p : Pth U) (r : ℕ) : State q :=
   fun i => clsN r (own (v i) r) (own p r)
 
--- The terminal leaves come from the slots, not the paths.
 abbrev Branch (r : Fin 15) := Fin (if r.val < 14 then 2 ^ roundL r.val else 1)
 def branch (p : Pth U) (r : Fin 15) : Branch r :=
   ⟨lf p r.val, by
@@ -76,8 +72,6 @@ theorem child_eq {r a b x y : ℕ} (hr : r < 14)
   unfold child mg roundL at *
   by_cases h : r < 2 <;> simp only [h,hr,if_true,if_false] at hx hy ⊢ <;> norm_num at hx hy ⊢ <;> omega
 
--- Reuse the four-class transition from CodeWBase. No rank data is
--- consulted by this transition.
 def asChoice (p : Pth U) : Choice where
   u := Fin.ofNat 64 p.1.val
   lf r := if h : r.val < 14 then p.2 ⟨r.val,h⟩ else 0
@@ -159,8 +153,6 @@ def nextState (r : Fin 15) (κ : State q) (d : Sample q r) : State q :=
 abbrev Score (q : ℕ) := Fin 15 → State q → ℚ → ℕ
 abbrev TapeOf (q : ℕ) {n : ℕ} (rs : Fin n → Fin 15) := ∀ j, Sample q (rs j)
 
-/-- F tests the total score. A rejected local class can receive a score
-outside the histogram. For unbinned moments use a constant test. -/
 def chain (U : ℕ) (s : Bool) (k : ℕ) (score : Score q) :
     (n : ℕ) → (Fin n → Fin 15) → State q → (ℕ → ℚ) → ℚ
   | 0, _, _, F => F 0
@@ -314,8 +306,6 @@ theorem moments (hu : Lane.Route U) (q k : ℕ) :
   rw [← marginal_eq hu, ← score_eq hu]
   simp only [mul_one]
 
-/-! Each score selects the same submeasure for all three powers, even
-when zero-product classes were skipped by the integer checker. -/
 
 def bucket (U : ℕ) (score : Score q) (j k : ℕ) : ℚ :=
   2 ^ 196 * value U k score (fun t => if t = j then 1 else 0)
@@ -388,8 +378,6 @@ theorem bins (hu : Lane.Route U) (score : Score q) (active : ℕ → Bool)
     next => exact ih (a+1) w tail nn fun z hz => live z (by omega)
 
 
-/-! Reduce labelled draws to populations. Reindexing always moves a
-visitor's branch and slot together. -/
 abbrev Pop := Fin 4 → ℕ
 abbrev Rule := Fin 15 → Pop → ℚ → ℕ
 def population {I : Type} [Fintype I] (κ : I → Fin 4) : Pop :=
@@ -546,8 +534,6 @@ theorem value_seed (hu : Lane.Route U) (q k : ℕ) (rule : Rule) (F : ℕ → �
        5 * seed U (eval U q false k rule F) q 0) / 8 := by
   rw [value, start_eval hu, start_eval hu]
 
-/-! Average out visitors outside the group before applying a local rank
-law. Class 2 can join the next group. Class 3 can only reach class 2. -/
 open Function
 
 def popAt (S : Finset (Fin q)) (κ : State q) : Pop :=
@@ -734,7 +720,6 @@ theorem background_transfer (hr : r.val < 14) (l : Branch r) (c : Fin 4)
   rw [← traffic_counts hr c hc l j]
   rfl
 
-/-- The grouped population contribution uses no low-only or outside draws. -/
 def localStep (U : ℕ) (s : Bool) (r : Fin 15) (κ : State q) (F : ℚ → Pop → ℚ) :=
   umean (Sample q r) fun d =>
     (transfer r 3)^[population κ 3]
@@ -776,8 +761,6 @@ theorem suffix_last (U : ℕ) (s : Bool) (k : ℕ) (rule : Rule)
   rw [suffix_eq,chain]
   simp only [chain,byPop,add_zero]
 
-/-! Fine score. Exclusion gets label 79 so every retained score ignores
-the excluded draw, including in the zeroth moment. -/
 def logScore (x : ℚ) : ℕ := Nat.log2 ⌊2 / x ^ 5⌋₊ / 2
 
 theorem logScore_ratio (m n : ℕ) :
@@ -803,8 +786,22 @@ theorem readFine {x k j row : ℕ} {rs : List ℕ}
   rw [Nat.mul_comm 200 k]
   exact eq (row,j) (List.mk_mem_zipIdx_iff_getElem?.mpr e)
 
-/-! Reuse the terminal guard calculation, including the sibling exception.
-The exact expressions do not require a bound on the number of visitors. -/
+theorem packed_bins (hu : Lane.Route U) (active : ℕ → Bool)
+    (rs : List ℕ) (packed : ℕ → ℕ)
+    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
+    (err : ∀ j < 79, ∀ k ≤ 2,
+      let n := Fold.takeBin (packed k) j 384
+      (n : ℚ) ≤ bucket U (q := q) (byPop fine) j k ∧
+        bucket U (q := q) (byPop fine) j k ≤ ↑(n + Clip.err)) :
+    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
+  apply bins hu (byPop fine)
+  intro j row e _ k hk
+  obtain ⟨hj,eq⟩ := readFine (checks k hk) e
+  dsimp only
+  rw [eq]
+  exact err j hj k hk
+
+
 open Pair54.Local11 in
 theorem last_portion (U : ℕ) (s : Bool) (κ : State q) (d : Sample q 14) :
     portion U s 14 κ d = finalShare (layer κ 0) d.2.2 := by

@@ -1,37 +1,16 @@
--- Modified 2026-12-19 (Yukon, verify T2): the prepare words run after the fold table generator (from 0x1d14, 5 steps); no fold-stream pass.
--- Modified 2026-12-19 (Yukon, verify V2): the fold returns to 0x21fc.
--- Modified 2026-12-19 (Yukon, verify V1): `copy_prefix` also returns that scratch rows 1..11 are zero; the fold returns to 0x30e8.
--- Modified 2026-12-18 (Yukon, verify psplit): the prepare block starts at 0x1c80 and takes 11 steps (two jumps more).
--- Modified 2026-12-18 (Yukon, verify foldhole): the fold body is at 0x20e4.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the fold body is at 0x3414; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the fold body is at 0x340c; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the fold body is at 0x33e4; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the fold body is at 0x33a4; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the decoded fold stream starts at 0xfff630 and the fold body moved to 0x3380.
--- Modified 2026-12-16 by PiHiker. Initialize scratch and reconstruct the 3504-byte fold prefix.
 import ShrincsGolfCandidate.Match.Machine.VdpSchedule
-
 namespace ShrincsGolfCandidate.S2769.Machine.Vdp
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pad_write
   segment emit_segment spanBounds segment_length last)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
-
-
 variable {im : Image} {s t : MachineState}
-
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 → s.getMem (W q) = 0#64
-
-/-- Yukon T2: after the fold table generator, the prepare words set the scratch pointer and the
-first cell of the constant row, then fall into the width-43 seed at 0x21fc. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1d14) :
     ∃ u, Steps im s 5 5 u ∧ u.pc = 0x21fc ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x11 = W (scratch 0) ∧ u.getMem (W (scratch 0)) = 1#64 ∧
@@ -63,10 +42,8 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1d14) :
         scratch 0+8 ≤ (W (scratch 0)).toNat)) out
     intro x hx
     exact (tail x hx).trans (bm x)
-
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
-
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1d14)
     (r9 : s.getReg .x9 = W 0xff4a40) (empty : Blank s)
     (ld : DataAt FoldStream.dst 0xff3c90 s) :
@@ -101,6 +78,4 @@ theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1d14)
   · intro x hx
     simp only [List.forall_mem_cons] at hx
     exact tm x (by simpa using hx.1)
-
-
 end ShrincsGolfCandidate.S2769.Machine.Vdp

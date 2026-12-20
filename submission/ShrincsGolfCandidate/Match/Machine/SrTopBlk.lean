@@ -2,68 +2,28 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.SrRead
 import ShrincsGolfCandidate.Match.Machine.SrTwins
-
 section E1SrTop
-
-/-!
-# Tree search, part 6 (`SrTop.lean`): what the frame needs from the two phases, and its pure part
-
-* `LazyTop`: from `m1_look` at the root with empty lists, `fillP` ends at `m1_found` (67) or at `m2_start` (116). **To prove by the lazy phase.**
-* `BatchTop`: from `m2_down` (118) at node `i`, `batchP` ends at `m2_next` (304) of the same node. **To prove by the second phase.**
-* Cycles: `cL` own cycles per entry that the lazy phase makes, and `c0` once. The second phase gets `W T t i` for a subtree `t` at node `i`, less `cL` for every entry that is already
-  there, so no entry is paid twice. Both functions are free: the last file only checks the sum against `msCyc`.
-* `UseAt`: usable buckets. **A left child has one bucket** (`m2_mask`), a right child has buckets by its match bits.
-* The first clearing loop runs to 0x130000, so `MarkZ` holds after the entry. `Pd` comes from `top_pd`.
-* **Changed 01:15:** `LazyTop` also ends with `Chg T (Sub 1) s u` (`Same` of SrLazy gives it), so that `MarkZ` survives the lazy phase.
-* `fit_search`: the result of `searchP` fits the shape on every path in a plain HT context.
-
-**Total that the top theorem needs (for `SrSum`)**, with `T` the table, `t` the tree, `cL = 206`, `c0 = 140`:
-
-`1377186 + c0 + wAll cL t + Top.twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC t ≤ msCyc k`
-
-`1377186`: entry. `frC t = 43 * (cap of the left child) + 72`: **`m2_root` makes up to one round of 43 cycles for every usable entry of node 2**, so a constant is not enough; 72 is for the moves at
-the root and the return.
--/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-
-/-! ### The two statements -/
-
-/-- The nonce-zero query at any tip identifies a staged HT table. -/
 theorem fitsHT {T : Tab} {c : Ctx} (hT : TabOK T) : ∀ {t i k x}, Fits T c t i k x → T.few = false
   | .tip _, _, _, _, h => (h.2.2.2.2 0 (h.2.2.1.symm ▸ hT.R.1)).1
   | .join .., _, _, _, h => fitsHT hT h.2.2.2.2.2.1
-
-/-- Entries of a subtree: one call for each. -/
 def tot : PSt → Nat
   | .tip es => es.length
   | .join es l r _ _ => es.length + tot l + tot r
-
-/-- Own cycles of `m2_root`, the moves at the root and the return. -/
 def frC : Tr → Nat
   | .tip _ => 0
   | .join _ _ l _ => 43 * l.cap + 72
-
-/-- All that a phase may write. -/
 abbrev Wr (T : Tab) : List (Nat × Nat) := WrB T
-
-/-- Entries of a subtree at heap node `i`. The root has none. -/
 def EntT (T : Tab) (s : MachineState) : Nat → PSt → Prop
   | i, .tip es => EntsAt s (T.eb i) es ∧ es.length ≤ T.room i
   | i, .join es l r _ _ => (i ≠ 1 → EntsAt s (T.eb i) es ∧ es.length ≤ T.room i) ∧ EntT T s (2 * i) l ∧ EntT T s (2 * i + 1) r
-
-/-- Usable entries and changes, as in SrBatchNode. -/
 abbrev UseAt := UseB
 abbrev ChgW := ChgB
-/-- Work arrays of the second phase and of the sort. -/
 def Wrk (a : Nat) : Prop := 0x118000 ≤ a ∧ a < 0x190000 ∨ 0x58c000 ≤ a ∧ a < 0x5b8000
-
-/-- **Lazy phase.** -/
 def LazyTop (image : Image) (b : Word) (cL c0 : Nat) : Prop :=
   ∀ (T : Tab) (c : Ctx) (β n : Nat) (tl tr : Tr) (k : Nat) (s : MachineState), Signer.Plain c → TabOK T → Env T s → Fits T c (.join β n tl tr) 1 k 0 → s.pc = ad b 48 →
     s.getReg .x8 = 1#64 → s.getReg .x9 = BitVec.ofNat 64 T.tb → s.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) →
@@ -77,37 +37,25 @@ def LazyTop (image : Image) (b : Word) (cL c0 : Nat) : Prop :=
         match y.2.q with
         | [] => u.pc = ad b 116
         | p :: _ => u.pc = ad b 67 ∧ u.getReg .x9 = BitVec.ofNat 64 T.tb ∧ u.getReg .x10 = BitVec.ofNat 64 p.1 ∧ u.getReg .x11 = BitVec.ofNat 64 p.2
-
-/-- **Second phase**, for every node below the root. `W T t i`: own cycles for the subtree `t` at node `i`, with the clearing of its buckets (`3 * zW`). -/
 def BatchTopAt (μ : Tab → Nat → Nat) (image : Image) (b : Word) (cL : Nat) (W : Tab → Tr → Nat → Nat) : Prop :=
   ∀ (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState), Signer.Plain c → T.tip0 ≤ 512 → TabOK T → Lim T → Env T s → T.Nd i → Fits { T with bt := μ T } c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s →
     LazyAt T s t i st.es.length st → Even t st → Pd t st →
     Amt image s (batchP c t k x st) (W T t i - cL * tot st) fun u y κ m =>
       Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ ChgW T (Sub i) s u ∧ u.pc = ad b 304 ∧ AtN T u i ∧ MarkZ u ∧
       EntT T u i y.1 ∧ UseAt T u i y.1.es y.2.2 ∧ m + tot st ≤ t.hardAt ∧ κ + cL * tot st ≤ W T t i
-
-/-- The existing logical table stores the modulus directly. -/
 abbrev BatchTop := BatchTopAt Tab.bt
-
-/-! ### The result fits, on every path -/
-
-/-- Entries have Merkle values and indices inside the lists of the children. -/
 def Wf : Tr → PSt → Prop
   | .tip r, .tip es => es.length ≤ r ∧ ∀ e ∈ es, InMerkle e.v
   | .join _ _ tl tr, .join es l r _ q => (∀ e ∈ es, InMerkle e.v ∧ e.li < l.es.length ∧ e.ri < r.es.length) ∧ (∀ p ∈ q, p.1 < l.es.length ∧ p.2 < r.es.length) ∧ Wf tl l ∧ Wf tr r
   | _, _ => False
-
 theorem wf_init : ∀ t, Wf t (PSt.init t)
   | .tip _ => ⟨Nat.zero_le _, by simp⟩
   | .join _ _ l r => ⟨by simp, by simp, wf_init l, wf_init r⟩
-
 theorem getD_mem {es : List PEnt} {j : Nat} (h : j < es.length) : es.getD j default ∈ es := by
   rw [List.getD_eq_getElem _ _ h]; exact List.getElem_mem h
-
 theorem Wf.pick : ∀ {t : Tr} {st : PSt} {j : Nat}, Wf t st → j < st.es.length → Fit t (st.pick j)
   | .tip _, .tip _, _, h, hj => ⟨h.2 _ (getD_mem hj), lt_of_lt_of_le hj h.1⟩
   | .join .., .join .., _, h, hj => ⟨(h.1 _ (getD_mem hj)).1, Wf.pick h.2.2.1 (h.1 _ (getD_mem hj)).2.1, Wf.pick h.2.2.2 (h.1 _ (getD_mem hj)).2.2⟩
-
 theorem newP_lt {b : Nat} {X Y : List PEnt} {s : Nat} {p : Nat × Nat} (h : p ∈ newP b X Y s) : p.1 < X.length ∧ p.2 < Y.length := by
   unfold newP at h
   split_ifs at h with hs
@@ -125,9 +73,7 @@ theorem newP_lt {b : Nat} {X Y : List PEnt} {s : Nat} {p : Nat × Nat} (h : p �
       simp only [List.mem_map, List.mem_filter, List.mem_range] at h
       obtain ⟨j, hj, rfl⟩ := h
       exact ⟨by dsimp only; omega, this⟩
-
 theorem inM (a : BitVec 256) : InMerkle (merkleNodeOf a) := inMerkle_merkleNodeOf a
-
 theorem path_ask {c : Ctx} (plain : Signer.Plain c) {k i : Nat} {l r : PSt} {p : Nat × Nat} : PathInv (fun e : PEnt => InMerkle e.v ∧ e.li = p.1 ∧ e.ri = p.2) (askP c k i l r p) := by
   unfold Signer.Plain at plain
   simp only [askP, plain, pure_bind]
@@ -136,17 +82,13 @@ theorem path_tip {c : Ctx} (plain : Signer.Plain c) {k i n : Nat} : PathInv (fun
   unfold Signer.Plain at plain
   simp only [tipP, plain, pure_bind]
   exact fun a => inM a
-
-/-- A child that makes one more entry stays well formed and does not shrink. -/
 def NxW (t : Tr) (nx : PSt → OracleComp HashSpec (Bool × PSt)) : Prop := ∀ st, Wf t st → PathInv (fun y => Wf t y.2 ∧ st.es.length ≤ y.2.es.length) (nx st)
-
 structure HW (tl tr : Tr) (h h' : HalfP) : Prop where
   l : Wf tl h'.l
   r : Wf tr h'.r
   ll : h.l.es.length ≤ h'.l.es.length
   rr : h.r.es.length ≤ h'.r.es.length
   q : ∀ p ∈ h'.q, p.1 < h'.l.es.length ∧ p.2 < h'.r.es.length
-
 theorem fill_wf {b : Nat} {tl tr : Tr} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} (hl : NxW tl nl) (hr : NxW tr nr) : ∀ (f : Nat) (g h : HalfP), HW tl tr g h →
     PathInv (fun y => HW tl tr g y.2) (fillP b nl nr f h)
   | 0, _, _, w => w
@@ -166,7 +108,6 @@ theorem fill_wf {b : Nat} {tl tr : Tr} {nl nr : PSt → OracleComp HashSpec (Boo
       split_ifs
       · exact fill_wf hl hr f g _ ⟨w.l, hy.1, w.ll, w.rr.trans hy.2, fun p hp => newP_lt hp⟩
       · exact ⟨w.l, hy.1, w.ll, w.rr.trans hy.2, fun p hp => ⟨(w.q p hp).1, (w.q p hp).2.trans_le hy.2⟩⟩
-
 theorem next_wf (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat), NxW t (nextP c t k i)
   | .tip r, k, i, .tip es, w => by
     rw [nextP]
@@ -197,7 +138,6 @@ theorem next_wf (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat), N
     · exact ⟨w, le_rfl⟩
   | .tip _, _, _, .join .., w => w.elim
   | .join .., _, _, .tip _, w => w.elim
-
 theorem tips_wf (c : Ctx) (plain : Signer.Plain c) (k i : Nat) : ∀ (m : Nat) (es : List PEnt), (∀ e ∈ es, InMerkle e.v) →
     PathInv (fun es' : List PEnt => es'.length = es.length + m ∧ ∀ e ∈ es', InMerkle e.v) (tipsP c k i m es)
   | 0, _, h => ⟨rfl, h⟩
@@ -208,15 +148,11 @@ theorem tips_wf (c : Ctx) (plain : Signer.Plain c) (k i : Nat) : ∀ (m : Nat) (
     rcases List.mem_append.1 hx with h1 | h1
     · exact h x h1
     · rw [List.mem_singleton.1 h1]; exact he
-
-/-- Entries over lists of `a` and `b` entries. -/
 def EW (a b : Nat) (es : List PEnt) : Prop := ∀ e ∈ es, InMerkle e.v ∧ e.li < a ∧ e.ri < b
-
 theorem EW.add {a b : Nat} {es : List PEnt} (h : EW a b es) {e : PEnt} (he : InMerkle e.v ∧ e.li < a ∧ e.ri < b) : EW a b (es ++ [e]) := fun x hx => by
   rcases List.mem_append.1 hx with h1 | h1
   · exact h x h1
   · rw [List.mem_singleton.1 h1]; exact he
-
 theorem more_wf (c : Ctx) (plain : Signer.Plain c) (b n k i : Nat) (l r : PSt) (X Y : List PEnt) {A B : Nat} (hX : X.length ≤ A) (hY : Y.length ≤ B) : ∀ (f : Nat) (es : List PEnt) (s : Nat) (q : List (Nat × Nat)),
     EW A B es → (∀ p ∈ q, p.1 < A ∧ p.2 < B) → PathInv (fun es' => EW A B es' ∧ es.length ≤ es'.length) (moreP c b n k i l r X Y f es s q)
   | 0, _, _, _, h, _ => ⟨h, le_rfl⟩
@@ -237,7 +173,6 @@ theorem more_wf (c : Ctx) (plain : Signer.Plain c) (b n k i : Nat) (l r : PSt) (
         split_ifs
         · exact more_wf c plain b n k i l r X Y hX hY f es (s + 1) _ h fun p hp => ⟨(newP_lt hp).1.trans_le hX, (newP_lt hp).2.trans_le hY⟩
         · exact ⟨h, le_rfl⟩
-
 theorem use_wf (c : Ctx) (plain : Signer.Plain c) (k i : Nat) (l r : PSt) (F : List PEnt) {A B : Nat} : ∀ (ps : List (Nat × Nat)) (es : List PEnt) (out : List Nat), EW A B es → F.length ≤ es.length →
     (∀ p ∈ ps, p.1 < A ∧ p.2 < B) → (∀ j ∈ out, j < es.length) →
     PathInv (fun y : List PEnt × List Nat => EW A B y.1 ∧ es.length ≤ y.1.length ∧ ∀ j ∈ y.2, j < y.1.length) (useP c k i l r F ps es out)
@@ -260,12 +195,10 @@ theorem use_wf (c : Ctx) (plain : Signer.Plain c) (k i : Nat) (l r : PSt) (F : L
       rcases List.mem_append.1 hx with h1 | h1
       · have := ho x h1; omega
       · rw [List.mem_singleton.1 h1]; omega
-
 theorem pairs_mem {b : Nat} {l r : PSt} {L R : List Nat} {p : Nat × Nat} (h : p ∈ pairsP b l r L R) : p.1 ∈ L ∧ p.2 ∈ R := by
   simp only [pairsP, List.mem_flatMap, List.mem_map, List.mem_filter] at h
   obtain ⟨x, hx, y, hy, rfl⟩ := h
   exact ⟨hx, hy.1⟩
-
 theorem batch_wf (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) (st : PSt), Wf t st →
     PathInv (fun y : PSt × Nat × List Nat => Wf t y.1 ∧ st.es.length ≤ y.1.es.length ∧ ∀ j ∈ y.2.2, j < y.1.es.length) (batchP c t k i st)
   | .tip r, k, i, .tip es, w => by
@@ -289,8 +222,6 @@ theorem batch_wf (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) (
       exact ⟨⟨hu.1, oq, hy.1, hz.1⟩, hF.2.trans hu.2.1, fun j hj => hu.2.2 j (List.mem_filter.1 hj).1⟩
   | .tip _, _, _, .join .., w => w.elim
   | .join .., _, _, .tip _, w => w.elim
-
-/-- **The result fits the shape.** -/
 theorem fit_search (c : Ctx) (plain : Signer.Plain c) (t : Tr) (k : Nat) : PathInv (fun r : Option (VT × VT) => ∀ p, r = some p → FitPair t p) (searchP c t k) := by
   cases t with
   | tip _ => intro p hp; cases hp
@@ -310,26 +241,16 @@ theorem fit_search (c : Ctx) (plain : Signer.Plain c) (t : Tr) (k : Nat) : PathI
       obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.1 hx
       have := pairs_mem (List.mem_of_mem_head? hp)
       exact ⟨hy'.1.pick (hy'.2.2 _ this.1), hz.1.pick (hz.2.2 _ this.2)⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Sr
-
 end E1SrTop
-
 section E1SrTopBlk
-
-/-! # Tree search, part 6: straight-line blocks (`SrTopBlk.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 abbrev bS (i n : Nat) : List (BitVec 32) := (CODE_ms_search.drop i).take n
-
 shrincs_block kE := symRun {} (bS 0 18) 0x1000#64 18
 shrincs_block kE2 := symRun {} (bS 18 6) 0x1000#64 6
 shrincs_block kZ1 := symRun {} (bS 24 3) 0x1000#64 9
@@ -365,9 +286,7 @@ shrincs_block kQ4 := symRun {} (bS 339 3) 0x1000#64 3
 shrincs_block kQ5 := symRun {} (bS 342 3) 0x1000#64 9
 shrincs_block kQ6 := symRun {} (bS 345 1) 0x1000#64 1
 shrincs_block kX := symRun {} (bS 346 14) 0x1000#64 14
-
 variable {image : Image} {b : Word}
-
 theorem tE (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 0) (h0 : Ok (s.getReg .x2 + 18446744073709551472#64)) (h1 : Ok (s.getReg .x2 + 18446744073709551480#64)) (h2 : Ok (s.getReg .x2 + 18446744073709551488#64)) (h3 : Ok (s.getReg .x2 + 18446744073709551496#64)) (h4 : Ok (s.getReg .x2 + 18446744073709551504#64)) (h5 : Ok (s.getReg .x2 + 18446744073709551512#64)) (h6 : Ok (s.getReg .x2 + 18446744073709551520#64)) (h7 : Ok (s.getReg .x2 + 18446744073709551528#64)) (h8 : Ok (s.getReg .x2 + 18446744073709551536#64)) (h9 : Ok (s.getReg .x2 + 18446744073709551544#64)) (h10 : Ok (s.getReg .x2 + 18446744073709551552#64)) (h11 : Ok (s.getReg .x2 + 18446744073709551560#64)) (h12 : Ok (s.getReg .x2 + 18446744073709551568#64)) (h13 : Ok (s.getReg .x2 + 18446744073709551576#64)) :
     ∃ t, Stp image b 18 18 [.x2, .x9, .x18, .x19] s t ∧
       t.getReg .x2 = s.getReg .x2 + 18446744073709551472#64 ∧
@@ -378,7 +297,6 @@ theorem tE (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hp
   refine ⟨_, ⟨symRun_reloc kE rfl (CodeAt.sub hc 0 18 (by decide)) s hpc (by simp only [Result.obligs, kE.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h13, h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), (rfl), fun a => by simp only [SymState.toState_getMem, kE.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kE.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tE2 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 18) (h0 : Ok (s.getReg .x10)) (h1 : Ok (s.getReg .x10 + 8#64)) (h2 : Ok (s.getReg .x10 + 16#64)) :
     ∃ t, Stp image b 6 24 [.x5, .x6, .x20, .x21, .x22, .x23] s t ∧
       t.getReg .x20 = s.getMem (s.getReg .x10) ∧
@@ -391,7 +309,6 @@ theorem tE2 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kE2 rfl (CodeAt.sub hc 18 6 (by decide)) s hpc (by simp only [Result.obligs, kE2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kE2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tZ1 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 24) (h0 : Ok (s.getReg .x5)) :
     ∃ t, Stp image b 3 (if (s.getReg .x5 + 8#64).toNat < (s.getReg .x6).toNat then 24 else 27) [.x5] s t ∧
       t.getReg .x5 = s.getReg .x5 + 8#64 ∧
@@ -399,7 +316,6 @@ theorem tZ1 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kZ1 rfl (CodeAt.sub hc 24 3 (by decide)) s hpc (by simp only [Result.obligs, kZ1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), fun a => by simp only [SymState.toState_getMem, kZ1.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kZ1.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tZ2 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 27) :
     ∃ t, Stp image b 1 28 [.x5] s t ∧
       t.getReg .x5 = 0x5b8000#64 ∧
@@ -407,7 +323,6 @@ theorem tZ2 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kZ2 rfl (CodeAt.sub hc 27 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kZ2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tZ3 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 29) (h0 : Ok (s.getReg .x5)) (h1 : Ok (s.getReg .x5 + 8#64)) (h2 : Ok (s.getReg .x5 + 16#64)) (h3 : Ok (s.getReg .x5 + 24#64)) (h4 : Ok (s.getReg .x5 + 32#64)) (h5 : Ok (s.getReg .x5 + 40#64)) (h6 : Ok (s.getReg .x5 + 48#64)) (h7 : Ok (s.getReg .x5 + 56#64)) :
     ∃ t, Stp image b 10 (if (s.getReg .x5 + 64#64).toNat < (s.getReg .x6).toNat then 29 else 39) [.x5] s t ∧
       t.getReg .x5 = s.getReg .x5 + 64#64 ∧
@@ -415,7 +330,6 @@ theorem tZ3 (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kZ3 rfl (CodeAt.sub hc 29 10 (by decide)) s hpc (by simp only [Result.obligs, kZ3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h7, h6, h5, h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), fun a => by simp only [SymState.toState_getMem, kZ3.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kZ3.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tL (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hpc : s.pc = ad b 39) :
     ∃ t, Stp image b 3 48 [.x8, .x24] s t ∧
       t.getReg .x8 = 1#64 ∧
@@ -424,13 +338,8 @@ theorem tL (hc : CodeAt image b (CODE_ms_search.take 42)) (s : MachineState) (hp
   refine ⟨_, ⟨symRun_reloc kL rfl (CodeAt.sub hc 39 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kL.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
-/- Word 67 is a detour (`SrGo`); 68 and 69 are also entries of the joint search, as are 83, 117 and 313. -/
-/-- The signer redirects word 101. All other slices used in batch and
-root control are common to both images. -/
 def MainAt (image : Image) (b : Word) : Prop :=
   CodeAt image b CODE_ms_search ∨ CodeAt image b CODE_SG_ms_search
-
 theorem MainAt.cut (hc : MainAt image b) (i n : Nat)
     (h : i + n ≤ CODE_ms_search.length)
     (he : (CODE_SG_ms_search.drop i).take n = bS i n := by rfl) :
@@ -438,17 +347,14 @@ theorem MainAt.cut (hc : MainAt image b) (i n : Nat)
   rcases hc with h0 | h0
   · exact CodeAt.sub h0 i n h
   · rw [← he]; exact CodeAt.sub h0 i n h
-
 theorem mainOfWalk {T : Tab} {δ : Nat} (hc : WalkAt image b T δ) : MainAt image b :=
   hc.path.elim (fun h => Or.inl h.1.search) (fun h => Or.inr h.1.search)
-
 theorem tF1 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 68) (h0 : Ok (s.getReg .x19 + 120#64)) :
     ∃ t, Stp image b 1 69 [] s t ∧
       ∀ a, t.getMem a = if a = s.getReg .x19 + 120#64 then s.getReg .x11 else s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kF1 rfl (hc.cut 68 1 (by decide)) s hpc (by simp only [Result.obligs, kF1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     fun a => by simp only [SymState.toState_getMem, kF1.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kF1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tF2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 69) :
     ∃ t, Stp image b 2 71 [.x8, .x27] s t ∧
       t.getReg .x8 = 2#64 ∧
@@ -457,14 +363,12 @@ theorem tF2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 69) :
   refine ⟨_, ⟨symRun_reloc kF2 rfl (hc.cut 69 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kF2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tV (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 71) :
     ∃ t, Stp image b 1 (if s.getReg .x8 = s.getReg .x27 then 72 else 74) [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kV rfl (CodeAt.sub hc 71 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kV.res, E.eval]; exact pcF (by sr_c) rfl rfl
-
 theorem tV2 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 72) :
     ∃ t, Stp image b 2 74 [.x9, .x27] s t ∧
       t.getReg .x27 = s.getReg .x27 <<< 1 ∧
@@ -473,7 +377,6 @@ theorem tV2 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (
   refine ⟨_, ⟨symRun_reloc kV2 rfl (CodeAt.sub hc 72 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kV2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tR (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 74) (h0 : Ok (s.getReg .x22 + s.getReg .x8 <<< 5)) :
     ∃ t, Stp image b 3 77 [.x5, .x25] s t ∧
       t.getReg .x25 = s.getMem (s.getReg .x22 + s.getReg .x8 <<< 5) ∧
@@ -481,14 +384,12 @@ theorem tR (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kR rfl (CodeAt.sub hc 74 3 (by decide)) s hpc (by simp only [Result.obligs, kR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kR.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tR2 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 78) :
     ∃ t, Stp image b 1 (if s.getReg .x17 = 0#64 then 79 else 116) [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kR2 rfl (CodeAt.sub hc 78 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kR2.res, E.eval]; exact pcF (by sr_c) rfl rfl
-
 theorem tN (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 79) :
     ∃ t, Stp image b 3 (if (s.getReg .x8 + 1#64).toNat < (s.getReg .x20 <<< 1).toNat then 71 else 82) [.x5, .x8] s t ∧
       t.getReg .x8 = s.getReg .x8 + 1#64 ∧
@@ -496,7 +397,6 @@ theorem tN (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (h
   refine ⟨_, ⟨symRun_reloc kN rfl (CodeAt.sub hc 79 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kN.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tP0 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 83) :
     ∃ t, Stp image b 2 85 [.x8, .x27] s t ∧
       t.getReg .x8 = 2#64 ∧
@@ -505,14 +405,12 @@ theorem tP0 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (
   refine ⟨_, ⟨symRun_reloc kP0 rfl (CodeAt.sub hc 83 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kP0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tPV (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 85) :
     ∃ t, Stp image b 1 (if s.getReg .x8 = s.getReg .x27 then 86 else 88) [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kPV rfl (CodeAt.sub hc 85 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kPV.res, E.eval]; exact pcF (by sr_c) rfl rfl
-
 theorem tPV2 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 86) :
     ∃ t, Stp image b 2 88 [.x9, .x27] s t ∧
       t.getReg .x27 = s.getReg .x27 <<< 1 ∧
@@ -521,7 +419,6 @@ theorem tPV2 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) 
   refine ⟨_, ⟨symRun_reloc kPV2 rfl (CodeAt.sub hc 86 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kPV2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tP1 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (hpc : s.pc = ad b 89) (h0 : Ok ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64)) (h1 : Ok ((s.getReg .x13 + (s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64) <<< 1 + s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64)) <<< 3))) (h2 : Ok ((s.getReg .x13 + (s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64) <<< 1 + s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64)) <<< 3) + 8#64)) (h3 : Ok ((s.getReg .x13 + (s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64) <<< 1 + s.getMem ((s.getReg .x19 + s.getReg .x8 <<< 5) + 24#64)) <<< 3) + 16#64)) :
     ∃ t, Stp image b 10 99 [.x5, .x7, .x14, .x15, .x16, .x28, .x31] s t ∧
       t.getReg .x31 = (s.getReg .x19 + s.getReg .x8 <<< 5) ∧
@@ -532,7 +429,6 @@ theorem tP1 (hc : CodeAt image b (CODE_ms_search.take 101)) (s : MachineState) (
   refine ⟨_, ⟨symRun_reloc kP1 rfl (CodeAt.sub hc 89 10 (by decide)) s hpc (by simp only [Result.obligs, kP1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kP1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tP2 {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hpc : s.pc = ad b 99) (flag : s.getReg .x23 = if T.few then 127#64 else 0#64) (h0 : Ok (s.getReg .x31)) (h1 : Ok (s.getReg .x31 + 8#64)) (h2 : Ok (s.getReg .x31 + 16#64)) :
     ∃ t, Stp image b (4 + d) (if (s.getReg .x8).toNat < (s.getReg .x20).toNat then 103 else 111) [] s t ∧
       ∀ a, t.getMem a = if a = s.getReg .x31 + 16#64 then 0#64 else if a = s.getReg .x31 + 8#64 then s.getReg .x15 else if a = s.getReg .x31 then s.getReg .x14 else s.getMem a := by
@@ -556,7 +452,6 @@ theorem tP2 {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hp
     · rw [h, MachineState.getMem_setMem_eq, if_pos rfl]
     rw [MachineState.getMem_setMem_ne h, if_neg h]
     simp only [u, SymState.toState_getMem, kP2.res, memEval, Addr.eval, E.eval, BitVec.add_zero]
-
 theorem tP3 {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hpc : s.pc = ad b 103) (h0 : Ok (s.getReg .x19 + s.getReg .x8 <<< 6 + 24#64)) (h1 : Ok (s.getReg .x19 + s.getReg .x8 <<< 6 + 56#64)) :
     ∃ t, Stp image b 8 111 [.x5, .x6] s t ∧
       ∀ a, t.getMem a = if a = s.getReg .x19 + s.getReg .x8 <<< 6 + 56#64 then (s.getReg .x16 <<< 32) >>> 48 else if a = s.getReg .x19 + s.getReg .x8 <<< 6 + 24#64 then (s.getReg .x16 <<< 48) >>> 48 else s.getMem a := by
@@ -564,7 +459,6 @@ theorem tP3 {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hp
     rcases hc.path with ⟨h,_⟩ | ⟨h,_⟩ <;> exact CodeAt.sub h.search 103 8 (by decide)) s hpc (by simp only [Result.obligs, kP3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     fun a => by simp only [SymState.toState_getMem, kP3.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kP3.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tPN {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hpc : s.pc = ad b 111) :
     ∃ t, Stp image b 3 (if (s.getReg .x8 + 1#64).toNat < (s.getReg .x20 <<< 1).toNat then 85 else 114) [.x5, .x8] s t ∧
       t.getReg .x8 = s.getReg .x8 + 1#64 ∧
@@ -573,7 +467,6 @@ theorem tPN {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hp
     rcases hc.path with ⟨h,_⟩ | ⟨h,_⟩ <;> exact CodeAt.sub h.search 111 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kPN.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tPE {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hpc : s.pc = ad b 114) :
     ∃ t, Stp image b 2 346 [.x10] s t ∧
       t.getReg .x10 = 1#64 ∧
@@ -582,7 +475,6 @@ theorem tPE {T : Tab} {d : Nat} (hc : WalkAt image b T d) (s : MachineState) (hp
     rcases hc.path with ⟨h,_⟩ | ⟨h,_⟩ <;> exact CodeAt.sub h.search 114 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kPE.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tS (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 117) :
     ∃ t, Stp image b 1 118 [.x8] s t ∧
       t.getReg .x8 = 1#64 ∧
@@ -590,14 +482,12 @@ theorem tS (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 117) :
   refine ⟨_, ⟨symRun_reloc kS rfl (hc.cut 117 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kS.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tD (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 118) :
     ∃ t, Stp image b 1 (if (s.getReg .x8).toNat < (s.getReg .x20).toNat then 119 else 122) [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kD rfl (hc.cut 118 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kD.res, E.eval]; exact pcF (by sr_c) rfl rfl
-
 theorem tD2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 119) :
     ∃ t, Stp image b 3 118 [.x8, .x9] s t ∧
       t.getReg .x8 = s.getReg .x8 <<< 1 ∧
@@ -606,7 +496,6 @@ theorem tD2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 119) :
   refine ⟨_, ⟨symRun_reloc kD2 rfl (hc.cut 119 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kD2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tM (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 304) :
     ∃ t, Stp image b 3 (if s.getReg .x8 &&& 1#64 = 0#64 then 118 else 307) [.x5, .x8] s t ∧
       t.getReg .x8 = s.getReg .x8 + 1#64 ∧
@@ -614,7 +503,6 @@ theorem tM (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 304) :
   refine ⟨_, ⟨symRun_reloc kM rfl (hc.cut 304 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kM.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tM2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 307) :
     ∃ t, Stp image b 5 (if (s.getReg .x8 + 18446744073709551615#64) >>> 1 = 1#64 then 312 else 137) [.x5, .x8, .x9] s t ∧
       t.getReg .x8 = (s.getReg .x8 + 18446744073709551615#64) >>> 1 ∧
@@ -623,7 +511,6 @@ theorem tM2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 307) :
   refine ⟨_, ⟨symRun_reloc kM2 rfl (hc.cut 307 5 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kM2.res, E.eval]; exact pcF (by sr_c) rfl rfl
-
 theorem tQ0 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 313) (h1 : Ok (s.getReg .x9 + 120#64)) (h2 : Ok (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getReg .x6) + s.getMem (s.getReg .x9 + 120#64))) :
     ∃ t, Stp image b 7 320 [.x5, .x6, .x27] s t ∧
       t.getReg .x27 = (s.getMem (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getReg .x6) + s.getMem (s.getReg .x9 + 120#64)) <<< 32) >>> 32 ∧
@@ -631,7 +518,6 @@ theorem tQ0 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 313) (h1
   refine ⟨_, ⟨symRun_reloc kQ0 rfl (hc.cut 313 7 (by decide)) s hpc (by simp only [Result.obligs, kQ0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tQ1 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 320) :
     ∃ t, Stp image b 2 (if s.getReg .x27 = 0#64 then 346 else 322) [.x10] s t ∧
       t.getReg .x10 = 0#64 ∧
@@ -639,7 +525,6 @@ theorem tQ1 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 320) :
   refine ⟨_, ⟨symRun_reloc kQ1 rfl (hc.cut 320 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ1.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tQ2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 322) :
     ∃ t, Stp image b 2 324 [.x10, .x11] s t ∧
       t.getReg .x10 = s.getReg .x27 + 18446744073709551615#64 ∧
@@ -648,7 +533,6 @@ theorem tQ2 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 322) :
   refine ⟨_, ⟨symRun_reloc kQ2 rfl (hc.cut 322 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tQ3 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 325) (h0 : Ok (s.getReg .x10)) (h1 : Ok (s.getReg .x9 + 88#64)) (h2 : Ok (s.getReg .x9 + 104#64)) (h3 : Ok (s.getReg .x9 + 120#64)) (h4 : Ok ((BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3))) :
     ∃ t, Stp image b 14 339 [.x5, .x6, .x11, .x30, .x31] s t ∧
       t.getReg .x5 = (s.getMem (BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3) <<< 32) >>> 32 ∧
@@ -657,14 +541,12 @@ theorem tQ3 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 325) (h0
   refine ⟨_, ⟨symRun_reloc kQ3 rfl (hc.cut 325 14 (by decide)) s hpc (by simp only [Result.obligs, kQ3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ3.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tQ4 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 339) (h0 : Ok (s.getReg .x19 + 120#64)) (h1 : Ok (s.getReg .x19 + 88#64)) :
     ∃ t, Stp image b 3 342 [.x6] s t ∧
       ∀ a, t.getMem a = if a = s.getReg .x19 + 88#64 then s.getReg .x27 + 18446744073709551615#64 else if a = s.getReg .x19 + 120#64 then s.getReg .x11 else s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kQ4 rfl (hc.cut 339 3 (by decide)) s hpc (by simp only [Result.obligs, kQ4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     fun a => by simp only [SymState.toState_getMem, kQ4.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kQ4.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tQ5 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 342) (h0 : Ok (s.getReg .x10 + 16#64)) :
     ∃ t, Stp image b 3 (if s.getReg .x5 = 0#64 then 320 else 345) [.x27] s t ∧
       t.getReg .x27 = s.getMem (s.getReg .x10 + 16#64) >>> 48 ∧
@@ -672,14 +554,12 @@ theorem tQ5 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 342) (h0
   refine ⟨_, ⟨symRun_reloc kQ5 rfl (hc.cut 342 3 (by decide)) s hpc (by simp only [Result.obligs, kQ5.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ5.res, E.eval]; exact pcT (by sr_c) rfl rfl
-
 theorem tQ6 (hc : MainAt image b) (s : MachineState) (hpc : s.pc = ad b 345) :
     ∃ t, Stp image b 1 82 [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kQ6 rfl (hc.cut 345 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ6.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 theorem tX (hc : CodeAt image (ad b 346) (bS 346 14)) (s : MachineState) (hpc : s.pc = ad b 346) (h0 : Ok (s.getReg .x2)) (h1 : Ok (s.getReg .x2 + 8#64)) (h2 : Ok (s.getReg .x2 + 16#64)) (h3 : Ok (s.getReg .x2 + 24#64)) (h4 : Ok (s.getReg .x2 + 32#64)) (h5 : Ok (s.getReg .x2 + 40#64)) (h6 : Ok (s.getReg .x2 + 48#64)) (h7 : Ok (s.getReg .x2 + 56#64)) (h8 : Ok (s.getReg .x2 + 64#64)) (h9 : Ok (s.getReg .x2 + 72#64)) (h10 : Ok (s.getReg .x2 + 80#64)) (h11 : Ok (s.getReg .x2 + 88#64)) (h12 : Ok (s.getReg .x2 + 96#64)) :
     ∃ t, Stp image b 14 360 [.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s t ∧
       t.getReg .x1 = s.getMem (s.getReg .x2) ∧
@@ -700,59 +580,35 @@ theorem tX (hc : CodeAt image (ad b 346) (bS 346 14)) (s : MachineState) (hpc : 
   refine ⟨_, ⟨symRun_reloc kX rfl hc s hpc (by simp only [Result.obligs, kX.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kX.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 end E1SrTopBlk
-
-/-! Bounds used both in the phase proofs and the per-table checks. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
-
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795.Machine.Base
-
 open ShrincsGolf.Riscv RiscvZkvm.Rv64
-
 namespace Z
-
-/-- The program is at the join `i`; s9 is the number of its entries, but not at the root. -/
 def AtJ (T : Tab) (s : MachineState) (i n : Nat) : Prop := ∃ n', AtS T s i n' ∧ (i ≠ 1 → n' = n)
-
-/-- State of the loop of `fillP`. -/
 structure HalfOK (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEnt) (h : HalfP) (s : MachineState) : Prop where
   lazy : LazyAt T s (.join β n tl tr) i rd (.join es h.l h.r h.s h.q)
   ll : h.l.es.length = (h.s + 1) / 2
   lr : h.r.es.length = h.s / 2
   el : Even tl h.l
   er : Even tr h.r
-
 def most : Tr → Nat
   | .tip r => r
   | .join _ n l r => n + most l + most r
-
 end Z
-
 namespace Top
-
-/-- Limit of a list in the lazy phase. -/
 def cc (T : Tab) (i : Nat) : Nat := if i < T.tip0 then T.cap i else T.R
-/-- Own cycles of `ms_twins`. -/
 def srtC (m : Nat) : Nat := Nat.clog 2 m * (16 * m + 21) + 36 * m + 17
-/-- Own cycles of the twin check of `N` nodes from `i` on. -/
 def twC (T : Tab) : Nat → Nat → Nat
   | 0, _ => 0
   | N + 1, i => srtC (cc T i) + 11 + twC T N (i + 1)
-
 theorem path_triv {α : Type} (oa : OracleComp HashSpec α) : PathInv (fun _ => True) oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => exact trivial
   | query_bind q k ih => exact fun v => ih v
-
 end Top
-
-/-! ### Memory of other nodes -/
-
 variable {image : Image} {b : Word} {T : Tab} {c : Ctx}
-
 theorem Own.rangeZ (hT : TabOK T) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j a) : 0x110000 ≤ a ∧ a < srTabHi := by
   have h0 := hT.tip0.2
   rcases h with h | ⟨h, h1 | h1 | h1⟩
@@ -760,12 +616,10 @@ theorem Own.rangeZ (hT : TabOK T) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j
   · have := hT.eb j h; omega
   · have := hT.lb j h; omega
   · have := hT.ub j h; omega
-
 theorem own_scrZ (hT : TabOK T) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j a) : ¬ Scr T a ∧ a < MEMORY_BYTES := by
   have := Own.rangeZ hT hj h
   have := hT.F
   unfold Scr MEMORY_BYTES; omega
-
 theorem NodeL.frameZ {s t : MachineState} {i rd : Nat} {es : List PEnt} (hi : T.Nd i) (hm : ∀ a, Own T i a → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a))
     (h : NodeL T s i rd es) : NodeL T t i rd es := by
   have hr := h.room
@@ -786,13 +640,10 @@ theorem NodeL.frameZ {s t : MachineState} {i rd : Nat} {es : List PEnt} (hi : T.
     refine key _ (fun j hj => ?_) h2
     have := List.mem_range.mp (List.mem_of_mem_filter hj)
     exact lt_of_lt_of_le this h.le
-
 theorem Chain.frameZ {s t : MachineState} {f eb n : Nat} (hm : ∀ j < n, t.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + 16))) :
     ∀ l : List Nat, (∀ j ∈ l, j < n) → Chain f s eb l → Chain f t eb l
   | [], _, _ => trivial
   | j :: l, hl, ⟨a, b⟩ => ⟨by rw [← a]; unfold fld lw; rw [hm j (hl j List.mem_cons_self)], Chain.frameZ hm l (fun k hk => hl k (List.mem_cons_of_mem _ hk)) b⟩
-
-/-- The waiting pairs: state words of `i`, and the entries of the child that holds the partners. -/
 theorem WaitAt.frameZ {s t : MachineState} {i st : Nat} {q : List (Nat × Nat)} {nl nr : Nat} (h : WaitAt T s i st q) (hq : ∀ p ∈ q, p.1 < nl ∧ p.2 < nr)
     (h1 : ∀ a, Tab.sa i + 8 ≤ a → a < Tab.sa i + 32 → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a))
     (h2 : ∀ j < nl, t.getMem (BitVec.ofNat 64 (T.eb (2 * i) + 24 * j + 16)) = s.getMem (BitVec.ofNat 64 (T.eb (2 * i) + 24 * j + 16)))
@@ -804,13 +655,11 @@ theorem WaitAt.frameZ {s t : MachineState} {i st : Nat} {q : List (Nat × Nat)} 
     exact Chain.frameZ h2 ps (fun j hj => by simpa [h0] using (hq _ (List.mem_map.mpr ⟨j, hj, rfl⟩)).1) d
   · rw [h0] at d ⊢
     exact Chain.frameZ h3 ps (fun j hj => by simpa [h0] using (hq _ (List.mem_map.mpr ⟨j, hj, rfl⟩)).2) d
-
 theorem Sub.reflZ (i : Nat) : Sub i i := ⟨0, by simp⟩
 theorem Sub.upZ {i j e : Nat} (he : e < 2) (h : Sub (2 * i + e) j) : Sub i j := by
   obtain ⟨k, h⟩ := h
   exact ⟨k + 1, by rw [pow_succ, ← Nat.div_div_eq_div_mul, h]; omega⟩
 theorem Sub.geZ {i j : Nat} (h : Sub i j) : i ≤ j := by obtain ⟨k, rfl⟩ := h; exact Nat.div_le_self _ _
-/-- The two children have no node in common, and the node itself is not below its children. -/
 theorem Sub.neZ {i j : Nat} (hi : 1 ≤ i) (h : Sub (2 * i) j) (h' : Sub (2 * i + 1) j) : False := by
   obtain ⟨k, h⟩ := h
   obtain ⟨m, h'⟩ := h'
@@ -823,33 +672,23 @@ theorem Sub.neZ {i j : Nat} (hi : 1 ≤ i) (h : Sub (2 * i) j) (h' : Sub (2 * i 
     rw [show m + d + 1 = m + (d + 1) by omega, pow_add, ← Nat.div_div_eq_div_mul, h', pow_succ'] at h
     have : (2 * i + 1) / (2 * 2 ^ d) ≤ (2 * i + 1) / 2 := Nat.div_le_div_left (by have := Nat.one_le_two_pow (n := d); omega) (by decide)
     omega
-
-/-- Entries of a subtree root. -/
 theorem LazyAt.nodeZ {s : MachineState} {t : Tr} {i rd : Nat} {st : PSt} (h : LazyAt T s t i rd st) (hi : i ≠ 1) : NodeL T s i rd st.es := by
   cases t <;> cases st <;> first | exact h.elim | exact h.1 | exact h.1 hi
-
 theorem Fits.ltZ {t : Tr} {i k x : Nat} (h : Fits T c t i k x) : i < 2 * T.tip0 := by
   cases t with
   | tip r => exact h.2.1
   | join b n l r => have := h.2.1; omega
-
 namespace TopE
-
-/-- Keep the node layout separate from the query convention. The latter
-depends on the stage of F, and on whether an HT leaf is shallow. -/
 def Sits (T : Tab) : Tr → Nat → Prop
   | .tip r, i => T.tip0 ≤ i ∧ i < 2 * T.tip0 ∧ r = T.R
   | .join b n l r, i => 1 ≤ i ∧ i < T.tip0 ∧ (i ≠ 1 → n = T.cap i) ∧
       T.bt (2 * i) = b ∧ l.cap = r.cap ∧ Sits T l (2 * i) ∧ Sits T r (2 * i + 1)
-
 end TopE
-
 theorem Fits.sits : ∀ {t : Tr} {i k x : Nat}, Fits T c t i k x → TopE.Sits T t i
   | .tip _, _, _, _, f => ⟨f.1,f.2.1,f.2.2.1⟩
   | .join .., _, _, _, f => by
     obtain ⟨a,b,c,d,e,l,r⟩ := f
     exact ⟨a,b,fun h => (c h).1,d,e,Fits.sits l,Fits.sits r⟩
-
 theorem LazyAt.frameLayout (hT : TabOK T) {s u : MachineState} : ∀ {t : Tr} {i rd : Nat} {st : PSt}, TopE.Sits T t i → 1 ≤ i →
     (∀ j, Sub i j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)) → LazyAt T s t i rd st → LazyAt T u t i rd st
   | .tip r, i, rd, .tip es, hF, hi, hm, ⟨h1, h2, h3⟩ => by
@@ -868,27 +707,18 @@ theorem LazyAt.frameLayout (hT : TabOK T) {s u : MachineState} : ∀ {t : Tr} {i
       · exact LazyAt.frameLayout hT f7 (by omega) (fun j hj => hm j (Sub.upZ (e := 1) (by omega) hj)) h7
   | .tip _, _, _, .join .., _, _, _, h => h.elim
   | .join .., _, _, .tip _, _, _, _, h => h.elim
-
 theorem LazyAt.frameZ (hT : TabOK T) {s u : MachineState} : ∀ {t : Tr} {i rd k x : Nat} {st : PSt}, Fits T c t i k x → 1 ≤ i →
     (∀ j, Sub i j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)) → LazyAt T s t i rd st → LazyAt T u t i rd st
   := fun f => LazyAt.frameLayout hT f.sits
-
 end ShrincsGolfCandidate.S2769.Machine.Sr
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-
-/-- The right-hand batch queues contain only usable indices and preserve their order. -/
 def BatchBuckets (s : MachineState) (b m eb : Nat) (r : PSt) (R : List Nat) : Prop :=
   ∀ z < m, Queue s (slot b z 1) eb (inResidue m r.es R z)
-
-/-- Reduce the complete left value and load the head of the corresponding right queue. -/
 def batchLookupCode := indexCode ++ headCode
-
 theorem batch_lookup_run {image : Image} {pc : Word} (hc : CodeAt image pc batchLookupCode)
     (s : MachineState) (hp : s.pc = pc) {a m b eb : Nat}
     (hm : 0 < m) (hu : m ≤ 2 ^ 20) (ba : b % 8 = 0) (be : b + 8 * m ≤ MEMORY_BYTES)
@@ -920,9 +750,6 @@ theorem batch_lookup_run {image : Image} {pc : Word} (hc : CodeAt image pc batch
   · rw [hd, MachineState.getHalfword, mu]
     exact q.1
   · exact Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) q.2.2
-
-/-- At the root, a zero head skips this left entry. Otherwise the loaded
-one-based index identifies the first pair in left-then-right order. -/
 theorem batch_head_step (m : Nat) (l r : PSt) (x : Nat) (L R : List Nat) :
     let ys := inResidue m r.es R ((l.at' x).toNat % m)
     (pairsP m l r (x :: L) R).head? =
@@ -930,29 +757,19 @@ theorem batch_head_step (m : Nat) (l r : PSt) (x : Nat) (L R : List Nat) :
   rw [pairsP_cons_mod]
   generalize inResidue m r.es R ((l.at' x).toNat % m) = ys
   cases ys <;> simp [hd1]
-
 set_option maxRecDepth 8000
-
 private def rootGateCode : List (BitVec 32) := [0x06060463#32]
 private def rootLoadCode : List (BitVec 32) := [
   0xfff60793#32, 0x00179813#32, 0x00f80833#32, 0x00381813#32,
   0x010507b3#32, 0x0007b683#32, 0x0087b703#32]
 private def rootChooseCode : List (BitVec 32) := [0x00039863#32]
 private def rootNextCode : List (BitVec 32) := [0x0147e603#32, 0xf9dff06f#32]
-
-/-- Packed batch root scan. The caller supplies the first usable left index
-in x12 (one-based, zero for empty), the left slab base in x10, and the
-parent row in x9. The exhausted and found continuations are at offsets
-104 and 108. On success x12 and x7 contain the one-based pair. -/
 def batchRootCode := rootGateCode ++ rootLoadCode ++ batchLookupCode ++ rootChooseCode ++ rootNextCode
-
 shrincs_block rootGateBlock := symRun {} rootGateCode 0x1000#64 1
 shrincs_block rootLoadBlock := symRun {} rootLoadCode 0x1000#64 7
 shrincs_block rootChooseBlock := symRun {} rootChooseCode 0x1000#64 1
 shrincs_block rootNextBlock := symRun {} rootNextCode 0x1000#64 2
-
 variable {image : Image} {pc : Word}
-
 private theorem root_gate (hc : CodeAt image pc rootGateCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = (if s.getReg .x12 = 0 then pc + 104 else pc + 4) ∧
       RegsPreserved [] s t ∧ (∀ p, t.getMem p = s.getMem p) := by
@@ -963,7 +780,6 @@ private theorem root_gate (hc : CodeAt image pc rootGateCode) (s : MachineState)
   by_cases h : s.getReg .x12 = 0#64
   · simpa [h] using bv_reloc_pc0 pc 104
   · simpa [h] using bv_reloc_pc0 pc 4
-
 private theorem left_entry_address (s : MachineState)
     {eb x : Nat} (hb : eb + 24 * (x+1) ≤ MEMORY_BYTES)
     (base : s.getReg .x10 = BitVec.ofNat 64 eb) (idx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) :
@@ -980,7 +796,6 @@ private theorem left_entry_address (s : MachineState)
     omega
   rw [BitVec.add_assoc ((s.getReg .x12 + 18446744073709551615#64) <<< ((1#64).toNat % 64))]
   exact addr
-
 private theorem root_load (hc : CodeAt image pc rootLoadCode) (s : MachineState) (hp : s.pc = pc)
     {eb x : Nat} (ha : eb % 8 = 0) (hb : eb + 24 * (x+1) ≤ MEMORY_BYTES)
     (base : s.getReg .x10 = BitVec.ofNat 64 eb) (idx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) :
@@ -1002,10 +817,7 @@ private theorem root_load (hc : CodeAt image pc rootLoadCode) (s : MachineState)
   all_goals
     simp only [t, SymState.toState_getReg, rootLoadBlock.res, RegFile.get, E.eval, BinOp.eval]
     rw [addr'] <;> rfl
-
-/-- Load the current usable left entry before selecting its modular bucket. -/
 def batchLeftLoadCode := rootLoadCode
-
 theorem batch_left_load_run (hc : CodeAt image pc batchLeftLoadCode) (s : MachineState)
     (hp : s.pc = pc) {eb x : Nat} (l : PSt)
     (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
@@ -1021,14 +833,9 @@ theorem batch_left_load_run (hc : CodeAt image pc batchLeftLoadCode) (s : Machin
   change s.getMem (BitVec.ofNat 64 (eb+24*x) + 8#64) = _
   rw [bv_ofNat_add (eb+24*x) 8]
   exact e.2.1
-
 private def leftSelectCode : List (BitVec 32) := [0x00078213#32]
 shrincs_block leftSelectBlock := symRun {} leftSelectCode 0x1000#64 1
-
-/-- Load the selected left value for modular lookup and pass its address in
-x4 to the fresh join. The last instruction copies the address from x15. -/
 def batchLeftPrepareCode := batchLeftLoadCode ++ leftSelectCode
-
 theorem batch_left_prepare_run (hc : CodeAt image pc batchLeftPrepareCode) (s : MachineState)
     (hp : s.pc = pc) {eb x : Nat} (l : PSt)
     (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
@@ -1054,13 +861,8 @@ theorem batch_left_prepare_run (hc : CodeAt image pc batchLeftPrepareCode) (s : 
   change s.getMem (BitVec.ofNat 64 (eb+24*x) + 8#64) = _
   rw [bv_ofNat_add (eb+24*x) 8]
   exact value.2.1
-
-/-- Reload the left entry address after the right-bucket loop clobbers x15,
-then read only the next-index halfword. x12 holds the new one-based head. -/
 def batchLeftAdvanceCode := rootLoadCode.take 5 ++ [0x0147d603#32]
-
 shrincs_block leftAdvanceBlock := symRun {} batchLeftAdvanceCode 0x1000#64 6
-
 theorem batch_left_advance_run (hc : CodeAt image pc batchLeftAdvanceCode) (s : MachineState)
     (hp : s.pc = pc) {eb x : Nat} (L : List Nat)
     (align : eb%8 = 0) (bound : eb+24*(x+1) ≤ MEMORY_BYTES)
@@ -1082,7 +884,6 @@ theorem batch_left_advance_run (hc : CodeAt image pc batchLeftAdvanceCode) (s : 
     apply BitVec.eq_of_toNat_eq
     simp [UnOp.eval,LoadKind.fromWord,extractHalfword,fld,lw,Nat.shiftRight_eq_div_pow]
   · exact Chain.congr (s := s) (fun _ _ => rfl) chain.2
-
 private theorem root_choose (hc : CodeAt image pc rootChooseCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = (if s.getReg .x7 = 0 then pc + 4 else pc + 16) ∧
       RegsPreserved [] s t ∧ (∀ p, t.getMem p = s.getMem p) := by
@@ -1093,7 +894,6 @@ private theorem root_choose (hc : CodeAt image pc rootChooseCode) (s : MachineSt
   by_cases h : s.getReg .x7 = 0#64
   · simpa [h] using bv_reloc_pc0 pc 4
   · simpa [h] using bv_reloc_pc0 pc 16
-
 private theorem root_next (hc : CodeAt image (pc+96) rootNextCode)
     (s : MachineState) (hp : s.pc = pc+96) {eb x : Nat}
     (ha : eb % 8 = 0) (hb : eb + 24 * (x+1) ≤ MEMORY_BYTES)
@@ -1119,9 +919,6 @@ private theorem root_next (hc : CodeAt image (pc+96) rootNextCode)
       BitVec.truncate] at upper ⊢
     have bound := (s.getMem (BitVec.ofNat 64 (eb+24*x+16))).isLt
     omega
-
-/-- Search the usable left list in its stored order. A miss advances by
-its full-width link, and a hit returns the first pair of `pairsP`. -/
 theorem batch_root_run (hc : CodeAt image pc batchRootCode) {a m b eb other : Nat}
     (hm : 0 < m) (hu : m ≤ 2 ^ 20) (ba : b % 8 = 0) (be : b + 8*m ≤ MEMORY_BYTES)
     (ea : eb % 8 = 0) (l r : PSt) (L R : List Nat) (s : MachineState) (hp : s.pc = pc)
@@ -1221,10 +1018,6 @@ theorem batch_root_run (hc : CodeAt image pc batchRootCode) {a m b eb other : Na
       refine ⟨t,_,_,run,by simp only [List.length_cons]; omega,keep.mono (by decide),memt,pt,(keep _ (by decide)).trans idx',?_⟩
       rw [gt .x7 (by decide), head]
       omega
-
-/-- Prepending a fresh usable index to its bucket preserves the order of the
-other buckets. Building from right to left works even when reused entries
-occur out of slab order. -/
 theorem BatchBuckets.prepend {s t : MachineState} {b m eb : Nat}
     {r : PSt} {R : List Nat} {j : Nat} (old : BatchBuckets s b m eb r R)
     (hm : 0 < m)
@@ -1269,7 +1062,6 @@ theorem BatchBuckets.prepend {s t : MachineState} {b m eb : Nat}
       rw [Nat.add_zero] at h₀
       exact (congrArg BitVec.toNat h₀).trans q.1
     · simpa only [half x hx ne 2 (by simp)] using q.2.1
-
 private theorem batch_aligned (a d : Nat) (ha : a % 8 = 0)
     (hd : d < 8) (hb : a+8 ≤ MEMORY_BYTES) :
     alignToDword (BitVec.ofNat 64 (a+d)) = BitVec.ofNat 64 a ∧
@@ -1283,7 +1075,6 @@ private theorem batch_aligned (a d : Nat) (ha : a % 8 = 0)
     omega
   · rw [byteOffset_eq,h₁]
     omega
-
 private theorem batch_half (s : MachineState) (a d : Nat) (ha : a % 8 = 0)
     (hd : d < 8) (hb : a+8 ≤ MEMORY_BYTES) :
     (s.getHalfword (BitVec.ofNat 64 (a+d))).toNat =
@@ -1291,7 +1082,6 @@ private theorem batch_half (s : MachineState) (a d : Nat) (ha : a % 8 = 0)
   obtain ⟨al,off⟩ := batch_aligned a d ha hd hb
   rw [MachineState.getHalfword, al, off]
   simp [extractHalfword, Nat.shiftRight_eq_div_pow, Nat.mul_comm]
-
 private theorem batch_upper (w : Word) (v : BitVec 32) :
     (replaceWord32 w 1 v).toNat = w.toNat % 2^32 + 2^32 * v.toNat := by
   have h : w &&& 4294967295#64 = BitVec.ofNat 64 (w.toNat % 2^32) := by
@@ -1304,17 +1094,13 @@ private theorem batch_upper (w : Word) (v : BitVec 32) :
     apply BitVec.eq_of_toNat_eq; simp,
     two_halves (Nat.mod_lt _ (by decide)) v.isLt,
     bv_ofNat_toNat_of_lt (by have := v.isLt; omega)]
-
 private def prependLinkCode : List (BitVec 32) :=
   [0x004e6303#32, 0x03031393#32, 0x0303d393#32, 0x0077aa23#32]
-
 private def prependSlotCode : List (BitVec 32) :=
   [0x01035313#32, 0x0013be93#32, 0x40660f33#32, 0x03df0f33#32,
     0x01e30333#32, 0x01031313#32, 0x00c36333#32, 0x006e2223#32]
-
 shrincs_block prependLinkBlock := symRun { noAlias := true } prependLinkCode 0x1000#64 4
 shrincs_block prependSlotBlock := symRun {} prependSlotCode 0x1000#64 8
-
 set_option maxHeartbeats 800000 in
 private theorem prepend_link (hc : CodeAt image pc prependLinkCode)
     (s : MachineState) (hp : s.pc = pc) (a e : Nat)
@@ -1363,7 +1149,6 @@ private theorem prepend_link (hc : CodeAt image pc prependLinkCode)
       apply BitVec.eq_of_toNat_eq
       simp
     · rfl
-
 set_option maxHeartbeats 800000 in
 private theorem prepend_slot (hc : CodeAt image pc prependSlotCode)
     (s : MachineState) (hp : s.pc = pc) (a w j : Nat)
@@ -1423,14 +1208,9 @@ private theorem prepend_slot (hc : CodeAt image pc prependSlotCode)
       apply BitVec.eq_of_toNat_eq
       simp
     · rfl
-
 private def bucketBaseCode : List (BitVec 32) := [0x00030e13#32]
 shrincs_block bucketBaseBlock := symRun {} bucketBaseCode 0x1000#64 1
-
-/-- Prepend an entry to the right-hand bucket selected by its full residue.
-The entry and its one-based index come from the slab in x10 and x12. -/
 def batchPrependCode := rootLoadCode ++ indexCode ++ bucketBaseCode ++ prependLinkCode ++ prependSlotCode
-
 set_option maxHeartbeats 800000 in
 theorem batch_prepend_run (hc : CodeAt image pc batchPrependCode)
     (s : MachineState) (hp : s.pc = pc) {a m b eb : Nat}
@@ -1611,18 +1391,12 @@ theorem batch_prepend_run (hc : CodeAt image pc batchPrependCode)
     change (t.getMem (BitVec.ofNat 64 e)).toNat / 2^48 % 2^16 = 0
     rw [atE]
     omega
-
 private def buildGateCode : List (BitVec 32) := [0x09458c63#32]
 private def buildLoadCode : List (BitVec 32) := [0x0005d603#32]
 private def buildAdvanceCode : List (BitVec 32) := [0x00258593#32, 0xf6dff06f#32]
-
-/-- Build right-bucket queues by reading a reversed array of one-based
-usable indices from x11 up to, but excluding, x20. -/
 def batchBuildCode := buildGateCode ++ buildLoadCode ++ batchPrependCode ++ buildAdvanceCode
-
 shrincs_block buildGateBlock := symRun {} buildGateCode 0x1000#64 1
 shrincs_block buildAdvanceBlock := symRun {} buildAdvanceCode 0x1000#64 2
-
 private theorem build_gate (hc : CodeAt image pc buildGateCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧
       t.pc = (if s.getReg .x11 = s.getReg .x20 then pc+152 else pc+4) ∧
@@ -1634,7 +1408,6 @@ private theorem build_gate (hc : CodeAt image pc buildGateCode) (s : MachineStat
   by_cases h : s.getReg .x11 = s.getReg .x20
   · simpa [h] using bv_reloc_pc0 pc 152
   · simpa [h] using bv_reloc_pc0 pc 4
-
 private theorem build_load (hc : CodeAt image pc buildLoadCode) (s : MachineState) (hp : s.pc = pc)
     (a j : Nat) (al : a%2 = 0) (ab : a+2 ≤ MEMORY_BYTES)
     (ptr : s.getReg .x11 = BitVec.ofNat 64 a)
@@ -1657,7 +1430,6 @@ private theorem build_load (hc : CodeAt image pc buildLoadCode) (s : MachineStat
     simp [value,read]
   · intro r hr
     exact MachineState.getReg_setReg_ne s .x12 r _ (fun h => hr (by simp [h]))
-
 private theorem build_advance (hc : CodeAt image (pc+144) buildAdvanceCode)
     (s : MachineState) (hp : s.pc = pc+144) (a : Nat) (ptr : s.getReg .x11 = BitVec.ofNat 64 a) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = pc ∧ t.getReg .x11 = BitVec.ofNat 64 (a+2) ∧
@@ -1669,10 +1441,7 @@ private theorem build_advance (hc : CodeAt image (pc+144) buildAdvanceCode)
     exact bv_reloc_off pc 144 3952 0 rfl |>.trans (BitVec.add_zero pc)
   · change s.getReg .x11 + 2#64 = _
     rw [ptr,bv_ofNat_add a 2]
-
 set_option maxHeartbeats 800000 in
-/-- Pack the usable list right-to-left. The index array is disjoint from
-both the entry writes and the bucket writes. -/
 theorem batch_build_run (hc : CodeAt image pc batchBuildCode) {a m b eb : Nat}
     (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
     (ea : eb%8 = 0) (r : PSt) (room : eb+24*r.es.length ≤ b)
@@ -1824,7 +1593,427 @@ theorem batch_build_run (hc : CodeAt image pc batchBuildCode) {a m b eb : Nat}
     refine ⟨out,?_,pout,g.trans keep (by decide) (by decide),fr.trans mout,entry.trans data,lastOut,?_⟩
     · convert run using 1 <;> omega
     · simpa using qs
-
+def leftBodyK := batchLeftPrepareCode ++ indexCode ++ [0x00008067#32]
+theorem left_body_callK {jw : BitVec 32} {off : BitVec 21} {bd : Word}
+    (hc : CodeAt image pc [jw]) (dj : decodeInstruction jw = some (.base (.JAL .x1 off)))
+    (tgt : pc+signExtend21 off = bd) (hbody : CodeAt image bd leftBodyK) (s : MachineState) (hp : s.pc = pc)
+    {a m b eb x side : Nat} (l : PSt) (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES)
+    (valid : x < l.es.length) (slab : s.getReg .x10 = BitVec.ofNat 64 eb)
+    (idx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) (ents : EntsAt s eb l.es)
+    (hm : 0 < m) (hu : m ≤ 2^20) (hs : side < 2) (row : RowAt s a m b)
+    (base : s.getReg .x9 = BitVec.ofNat 64 a) (par : s.getReg .x17 = BitVec.ofNat 64 side)
+    (hv : InMerkle (l.at' x) ∨ m = 1) :
+    ∃ t, Steps image s 24 36 t ∧ t.pc = pc+4 ∧ t.getReg .x4 = BitVec.ofNat 64 (eb+24*x) ∧
+      t.getReg .x15 = BitVec.ofNat 64 (eb+24*x) ∧
+      t.getReg .x6 = BitVec.ofNat 64 (slot b ((l.at' x).toNat % m) (1-side)) ∧
+      t.getReg .x28 = BitVec.ofNat 64 (slot b ((l.at' x).toNat % m) side) ∧
+      RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28] s t ∧ ∀ p, t.getMem p = s.getMem p := by
+  have hf : fetch image s = some (.base (.JAL .x1 off)) :=
+    (CodeAt.fetch_at hc 0 jw rfl s (by simpa using hp)).trans dj
+  have go := Steps.of_jal_ra hf
+  let z := (s.setReg .x1 (s.pc+4#64)).setPC (s.pc+signExtend21 off)
+  have pz : z.pc = bd := by change s.pc+signExtend21 off = bd; rw [hp]; exact tgt
+  have gz : RegsPreserved [.x1] s z := fun r hr => jal_getReg_ne s _ _ (fun e => hr (e ▸ List.mem_cons_self))
+  have mz (p : Word) : z.getMem p = s.getMem p := jal_getMem s _ _ p
+  have rz : z.getReg .x1 = pc+4 := by rw [jal_getReg_x1, hp]; try rfl
+  have cl : CodeAt image bd rootLoadCode := by
+    have h := CodeAt.sub hbody 0 7 (by decide)
+    rwa [show bd+BitVec.ofNat 64 (4*0) = bd from BitVec.add_zero bd] at h
+  have e := (ents x valid).1
+  obtain ⟨u,ru,pu,ptr,lo,hi,gu,mu⟩ := root_load cl z pz align (by omega) ((gz _ (by decide)).trans slab)
+    ((gz _ (by decide)).trans idx)
+  have cs : CodeAt image (bd+28) leftSelectCode := CodeAt.sub hbody 7 1 (by decide)
+  have sel := symRun_reloc leftSelectBlock rfl cs u pu trivial
+  let w := leftSelectBlock.res.st.toState u (leftSelectBlock.res.pc.eval u + ((bd+28)-4096#64))
+  have pw : w.pc = bd+32 := (bv_reloc_pc0 (bd+28) 4).trans (BitVec.add_assoc ..)
+  have gw : RegsPreserved [.x4] u w := SymState.regsPreserved rfl u _
+  have mw (p : Word) : w.getMem p = s.getMem p := (mu p).trans (mz p)
+  have roww : RowAt w a m b := by
+    refine ⟨row.align,row.bound,?_,?_,?_⟩ <;> rw [mw]
+    · exact row.modulus
+    · exact row.buckets
+    · exact row.radix
+  have lo' : w.getReg .x13 = nodeLo0 (l.at' x) := ((gw _ (by decide)).trans lo).trans ((mz _).trans e.1)
+  have e1 : s.getMem (BitVec.ofNat 64 (eb+24*x) + 8#64) = nodeLo1 (l.at' x) := by
+    rw [bv_ofNat_add (eb+24*x) 8]; exact e.2.1
+  have hi' : w.getReg .x14 = nodeLo1 (l.at' x) := ((gw _ (by decide)).trans hi).trans ((mz _).trans e1)
+  have keep : RegsPreserved [.x1,.x4,.x13,.x14,.x15,.x16] s w :=
+    (gz.trans gu (c := [.x1,.x4,.x13,.x14,.x15,.x16]) (by decide) (by decide)).trans gw (by decide) (by decide)
+  have ci : CodeAt image (bd+32) indexCode := CodeAt.sub hbody 8 14 (by decide)
+  obtain ⟨t,rt,pt,o6,o28,gt,mt⟩ := index_run ci w pw a m b side hm hu hs roww
+    ((keep _ (by decide)).trans base) ((keep _ (by decide)).trans par) (l.at' x) hv lo' hi'
+  have back := Steps.of_ret hbody 22 rfl t (by rw [pt,BitVec.add_assoc]; rfl)
+  have x1t : t.getReg .x1 = pc+4 :=
+    (gt _ (by decide)).trans ((gw _ (by decide)).trans ((gu _ (by decide)).trans rz))
+  have pe : t.getReg .x1 &&& ~~~1#64 = pc+4 := by
+    rw [x1t]
+    apply ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_and_not_one_of_even
+    have := hc.2.1
+    have := hc.2.2.1
+    rw [BitVec.toNat_add,show BitVec.toNat (4 : Word) = 4 from rfl]; omega
+  have x4t : t.getReg .x4 = BitVec.ofNat 64 (eb+24*x) := by
+    rw [gt _ (by decide)]; exact (show w.getReg .x4 = u.getReg .x15 from rfl).trans ptr
+  have x15t : t.getReg .x15 = BitVec.ofNat 64 (eb+24*x) := by
+    rw [gt _ (by decide),gw _ (by decide)]; exact ptr
+  refine ⟨_,(((go.trans ru).trans sel).trans rt).trans back,pe,?_,?_,?_,?_,?_,?_⟩
+  · rw [MachineState.getReg_setPC]; exact x4t
+  · rw [MachineState.getReg_setPC]; exact x15t
+  · rw [MachineState.getReg_setPC]; exact o6
+  · rw [MachineState.getReg_setPC]; exact o28
+  · intro r hr
+    rw [MachineState.getReg_setPC]
+    exact keep.trans gt (by decide) (by decide) r hr
+  · intro p
+    rw [MachineState.getMem_setPC]
+    exact (mt p).trans (mw p)
+private def buildGateCodeK : List (BitVec 32) := [0x05458463#32]
+private def buildAdvanceCodeK : List (BitVec 32) := [0x00258593#32, 0xfbdff06f#32]
+def batchPrependCodeK (jw : BitVec 32) := [jw] ++ bucketBaseCode ++ prependLinkCode ++ prependSlotCode
+def batchBuildCodeK (jw : BitVec 32) := buildGateCodeK ++ buildLoadCode ++ batchPrependCodeK jw ++ buildAdvanceCodeK
+shrincs_block buildGateBlockK := symRun {} buildGateCodeK 0x1000#64 1
+shrincs_block buildAdvanceBlockK := symRun {} buildAdvanceCodeK 0x1000#64 2
+theorem batch_prepend_runK {jw : BitVec 32} {off : BitVec 21} {bd : Word}
+    (hc : CodeAt image pc (batchPrependCodeK jw)) (dj : decodeInstruction jw = some (.base (.JAL .x1 off)))
+    (tgt : pc+signExtend21 off = bd) (hbody : CodeAt image bd leftBodyK)
+    (s : MachineState) (hp : s.pc = pc) {a m b eb : Nat}
+    (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
+    (ea : eb%8 = 0) (r : PSt) (R : List Nat) (j : Nat)
+    (room : eb+24*r.es.length ≤ b) (hj : j < r.es.length) (hj' : j+1 < 65536)
+    (hr : ∀ k ∈ R, k < r.es.length) (fresh : j ∉ R)
+    (row : RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
+    (slab : s.getReg .x10 = BitVec.ofNat 64 eb) (side : s.getReg .x17 = 1)
+    (idx : s.getReg .x12 = BitVec.ofNat 64 (j+1))
+    (ents : EntsAt s eb r.es) (hv : InMerkle (r.at' j) ∨ m=1)
+    (buckets : BatchBuckets s b m eb r R) :
+    let z := (r.at' j).toNat % m
+    ∃ t, Steps image s 37 52 t ∧ t.pc = pc+56 ∧
+      RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s t ∧
+      MemEqOutside [(eb+24*j+16,eb+24*(j+1)),(b+8*z,b+8*(z+1))] s t ∧
+      Payload s t eb r.es.length ∧ fld 48 t eb j = 0 ∧
+      BatchBuckets t b m eb r (j :: R) := by
+  let z := (r.at' j).toNat % m
+  let e := eb+24*j+16
+  let p := b+8*z
+  have hb : MEMORY_BYTES = 2^24 := rfl
+  have hz : z < m := Nat.mod_lt _ hm
+  have pe : e+8 ≤ b := by dsimp [e]; omega
+  have pb : p+8 ≤ MEMORY_BYTES := by dsimp [p]; omega
+  have pa : p%8 = 0 := by dsimp [p]; omega
+  have len : (batchPrependCodeK jw).length = 14 := rfl
+  have cj : CodeAt image pc [jw] := by
+    have h := CodeAt.sub hc 0 1 (by rw [len]; try decide)
+    rwa [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
+  have cb : CodeAt image (pc+4) bucketBaseCode := CodeAt.sub hc 1 1 (by rw [len]; try decide)
+  have ce : CodeAt image (pc+8) prependLinkCode := CodeAt.sub hc 2 4 (by rw [len]; try decide)
+  have cp : CodeAt image (pc+24) prependSlotCode := CodeAt.sub hc 6 8 (by rw [len]; try decide)
+  obtain ⟨v,rv,pv',_,ptr,opposite,_,gv,mv⟩ := left_body_callK cj dj tgt hbody s hp r ea (by omega) hj slab idx
+    ents hm hu (side := 1) (by decide) row base side hv
+  let w := bucketBaseBlock.res.st.toState v (bucketBaseBlock.res.pc.eval v + ((pc+4)-4096#64))
+  have moveRun : Steps image v 1 1 w := symRun_reloc bucketBaseBlock rfl cb v pv' trivial
+  have pw : w.pc = pc+8 := by
+    change (4096#64 + 4#64) + ((pc+4)-4096#64) = _
+    exact (bv_reloc_pc0 (pc+4) 4).trans (BitVec.add_assoc pc 4 4)
+  have gw : RegsPreserved [.x28] v w := SymState.regsPreserved rfl v _
+  have g : RegsPreserved [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28] s w := gv.trans gw (by decide) (by decide)
+  have memw (q : Word) : w.getMem q = s.getMem q := mv q
+  have w28 : w.getReg .x28 = BitVec.ofNat 64 p := by
+    simp only [w,SymState.toState_getReg,bucketBaseBlock.res,RegFile.get,E.eval,opposite]
+    rfl
+  have w15 : w.getReg .x15 = BitVec.ofNat 64 (e-16) := by
+    rw [gw _ (by decide),ptr]
+    simp [e]
+  obtain ⟨y,ry,py,gy,y6,y7,my⟩ :=
+    prepend_link ce w pw p e pa (by dsimp [e]; omega) pb (by omega) w28 w15 (by unfold e; omega)
+  rw [BitVec.add_assoc] at py
+  set old := (s.getMem (BitVec.ofNat 64 p)).toNat / 2^32
+  have oldlt : old < 2^32 := by have := (s.getMem (BitVec.ofNat 64 p)).isLt; omega
+  rw [memw] at y6 y7
+  obtain ⟨t,rt,pt,gt,mt⟩ := prepend_slot cp y py p old j pa pb oldlt hj'
+    ((gy _ (by decide)).trans w28) y6 y7 ((gy _ (by decide)).trans ((g _ (by decide)).trans idx))
+  let tail := if old % 65536 = 0 then j+1 else old/65536
+  have tailLt : tail < 65536 := by unfold tail; split <;> omega
+  have pNe : BitVec.ofNat 64 p ≠ BitVec.ofNat 64 e := by
+    rw [ne_eq,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
+    unfold p
+    omega
+  have writes (q : Word) : t.getMem q =
+      if q = BitVec.ofNat 64 p then replaceWord32 (s.getMem q) 1 (BitVec.ofNat 32 (j+1+65536*tail))
+      else if q = BitVec.ofNat 64 e then replaceWord32 (s.getMem q) 1 (BitVec.ofNat 32 (old%65536))
+      else s.getMem q := by
+    rw [mt,my,memw]
+    by_cases h : q = BitVec.ofNat 64 p
+    · subst q
+      simp only [if_neg pNe,tail]
+    · simp only [if_neg h,memw,old]
+  have atP : (t.getMem (BitVec.ofNat 64 p)).toNat =
+      (s.getMem (BitVec.ofNat 64 p)).toNat%2^32 + 2^32*(j+1+65536*tail) := by
+    rw [writes,if_pos rfl,batch_upper,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : j+1+65536*tail < 2^32)]
+  have atE : (t.getMem (BitVec.ofNat 64 e)).toNat =
+      (s.getMem (BitVec.ofNat 64 e)).toNat%2^32 + 2^32*(old%65536) := by
+    rw [writes,if_neg (Ne.symm pNe),if_pos rfl,batch_upper,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega : old%65536 < 2^32)]
+  have frame : MemEqOutside [(e,e+8),(p,p+8)] s t := by
+    intro q hq
+    have ne (d : Nat) (hd : d+8 ≤ MEMORY_BYTES) (hf : q.toNat < d ∨ d+8 ≤ q.toNat) :
+        q ≠ BitVec.ofNat 64 d := by
+      rw [ne_eq,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]
+      omega
+    rw [writes,if_neg (ne p pb (hq (p,p+8) (by simp))),if_neg (ne e (by omega) (hq (e,e+8) (by simp)))]
+  have same (d : Nat) (hde : d+8 ≤ e ∨ e+8 ≤ d) (hdp : d+8 ≤ p ∨ p+8 ≤ d)
+      (hd : d < MEMORY_BYTES) : t.getMem (BitVec.ofNat 64 d) = s.getMem (BitVec.ofNat 64 d) := by
+    apply frame
+    intro rng hrng
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hrng
+    rcases hrng with rfl | rfl <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
+  have headAt (u : MachineState) (d : Nat) (hd : d < 4) :
+      (u.getHalfword (BitVec.ofNat 64 (slot b z 1+d))).toNat =
+        (u.getMem (BitVec.ofNat 64 p)).toNat / 2^(16*((4+d)/2)) % 65536 := by
+    have h : slot b z 1+d = p+(4+d) := by simp [slot,p,Nat.add_assoc]
+    rw [h,batch_half _ _ _ pa (by omega) pb]
+  have links (k : Nat) (hk : k < r.es.length) (ne : k ≠ j) :
+      lw t eb k = lw s eb k := by
+    unfold lw
+    rw [same _ (by dsimp [e]; omega) (by dsimp [p]; omega) (by omega)]
+  have queues : BatchBuckets t b m eb r (j::R) := by
+    apply BatchBuckets.prepend buckets hm
+    · change (t.getHalfword (BitVec.ofNat 64 (slot b z 1))).toNat = j+1
+      rw [← Nat.add_zero (slot b z 1),headAt t 0 (by decide),atP]
+      omega
+    · change (t.getHalfword (BitVec.ofNat 64 (slot b z 1+2))).toNat =
+        if (s.getHalfword (BitVec.ofNat 64 (slot b z 1))).toNat = 0 then j+1
+        else (s.getHalfword (BitVec.ofNat 64 (slot b z 1+2))).toNat
+      have oldHead : (s.getHalfword (BitVec.ofNat 64 (slot b z 1))).toNat = old%65536 :=
+        headAt s 0 (by decide)
+      have oldTail : (s.getHalfword (BitVec.ofNat 64 (slot b z 1+2))).toNat = old/65536 := by
+        rw [headAt s 2 (by decide)]
+        change (s.getMem (BitVec.ofNat 64 p)).toNat / 2^48 % 65536 = old/65536
+        omega
+      have newTail : (t.getHalfword (BitVec.ofNat 64 (slot b z 1+2))).toNat = tail := by
+        rw [headAt t 2 (by decide),atP]
+        change ((s.getMem (BitVec.ofNat 64 p)).toNat%2^32 + 2^32*(j+1+65536*tail)) / 2^48 % 65536 = tail
+        omega
+      rw [oldHead,oldTail,newTail]
+    · change fld 32 t eb j = (s.getHalfword (BitVec.ofNat 64 (slot b z 1))).toNat
+      rw [← Nat.add_zero (slot b z 1),headAt s 0 (by decide)]
+      unfold fld lw
+      change (t.getMem (BitVec.ofNat 64 e)).toNat / 2^32 % 2^16 = _
+      rw [atE]
+      omega
+    · intro k hk ne d hd
+      have dd : d=0 ∨ d=2 := by simpa using hd
+      have coord : slot b k 1+d = b+8*k+(4+d) := by simp [slot,Nat.add_assoc]
+      rw [coord,MachineState.getHalfword,MachineState.getHalfword,
+        (batch_aligned (b+8*k) (4+d) (by omega) (by omega) (by omega)).1,
+        same _ (by omega) (by dsimp [p]; omega) (by omega)]
+    · intro k hk
+      unfold fld
+      rw [links k (hr k hk) (fun h => fresh (h ▸ hk))]
+  refine ⟨t,(((rv.trans moveRun).trans ry).trans rt),?_,
+    (g.trans gy (c := [.x1,.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x28]) (by decide) (by decide)).trans gt
+      (by decide) (by decide),?_,?_,?_,queues⟩
+  · rw [pt,BitVec.add_assoc]; rfl
+  · change MemEqOutside [(e,e+8),(p,p+8)] s t at frame
+    simpa only [e,p,show eb+24*j+16+8 = eb+24*(j+1) by omega,
+      show b+8*z+8 = b+8*(z+1) by omega] using frame
+  · intro k hk
+    refine ⟨same _ (by dsimp [e]; omega) (by dsimp [p]; omega) (by omega),
+      same _ (by dsimp [e]; omega) (by dsimp [p]; omega) (by omega),?_,?_⟩
+    · by_cases h : k = j
+      · subst k
+        change (t.getMem (BitVec.ofNat 64 e)).toNat % 2^32 = _
+        rw [atE]
+        unfold lw
+        change _ = (s.getMem (BitVec.ofNat 64 e)).toNat % 2^32
+        omega
+      · rw [links k hk h]
+    · by_cases h : k = j
+      · subst k
+        intro _
+        unfold fld lw
+        change (t.getMem (BitVec.ofNat 64 e)).toNat / 2^48 % 2^16 = 0
+        rw [atE]
+        omega
+      · unfold fld; rw [links k hk h]; exact id
+  · unfold fld lw
+    change (t.getMem (BitVec.ofNat 64 e)).toNat / 2^48 % 2^16 = 0
+    rw [atE]
+    omega
+private theorem build_gateK (hc : CodeAt image pc buildGateCodeK) (s : MachineState) (hp : s.pc = pc) :
+    ∃ t, Steps image s 1 1 t ∧
+      t.pc = (if s.getReg .x11 = s.getReg .x20 then pc+72 else pc+4) ∧
+      RegsPreserved [] s t ∧ (∀ p, t.getMem p = s.getMem p) := by
+  refine ⟨_,symRun_reloc buildGateBlockK rfl hc s hp trivial,?_,
+    SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  rw [SymState.toState_pc]
+  change (if s.getReg .x11 == s.getReg .x20 then 4168#64 else 4100#64) + (pc-4096#64) = _
+  by_cases h : s.getReg .x11 = s.getReg .x20
+  · simpa [h] using bv_reloc_pc0 pc 72
+  · simpa [h] using bv_reloc_pc0 pc 4
+private theorem build_advanceK (hc : CodeAt image (pc+64) buildAdvanceCodeK)
+    (s : MachineState) (hp : s.pc = pc+64) (a : Nat) (ptr : s.getReg .x11 = BitVec.ofNat 64 a) :
+    ∃ t, Steps image s 2 2 t ∧ t.pc = pc ∧ t.getReg .x11 = BitVec.ofNat 64 (a+2) ∧
+      RegsPreserved [.x11] s t ∧ (∀ p, t.getMem p = s.getMem p) := by
+  refine ⟨_,symRun_reloc buildAdvanceBlockK rfl hc s hp trivial,?_,?_,
+    SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  · rw [SymState.toState_pc]
+    dsimp only [buildAdvanceBlockK.res,E.eval]
+    exact bv_reloc_off pc 64 4032 0 rfl |>.trans (BitVec.add_zero pc)
+  · change s.getReg .x11 + 2#64 = _
+    rw [ptr,bv_ofNat_add a 2]
+set_option maxHeartbeats 800000 in
+theorem batch_build_runK {jw : BitVec 32} {off : BitVec 21} {bd : Word}
+    (hc : CodeAt image pc (batchBuildCodeK jw)) (dj : decodeInstruction jw = some (.base (.JAL .x1 off)))
+    (tgt : pc+8+signExtend21 off = bd) (hbody : CodeAt image bd leftBodyK) {a m b eb : Nat}
+    (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
+    (ea : eb%8 = 0) (r : PSt) (room : eb+24*r.es.length ≤ b)
+    (small : r.es.length < 65536) (rowRoom : a+56 ≤ eb)
+    (todo done : List Nat) (distinct : (todo.reverse ++ done).Nodup)
+    (valid : ∀ j ∈ todo, j < r.es.length ∧ (InMerkle (r.at' j) ∨ m=1))
+    (old : ∀ j ∈ done, j < r.es.length)
+    (s : MachineState) (hp : s.pc = pc) (start stop : Nat)
+    (al : start%2 = 0) (sz : start+2*todo.length = stop)
+    (bound : stop ≤ MEMORY_BYTES) (sep : stop ≤ eb ∨ b+8*m ≤ start)
+    (scan : s.getReg .x11 = BitVec.ofNat 64 start) (last : s.getReg .x20 = BitVec.ofNat 64 stop)
+    (indices : ∀ j < todo.length,
+      (s.getHalfword (BitVec.ofNat 64 (start+2*j))).toNat = todo.getD j 0+1)
+    (row : RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
+    (slab : s.getReg .x10 = BitVec.ofNat 64 eb) (side : s.getReg .x17 = 1)
+    (ents : EntsAt s eb r.es) (buckets : BatchBuckets s b m eb r done) :
+    ∃ t, Steps image s (41*todo.length+1) (56*todo.length+1) t ∧ t.pc = pc+72 ∧
+      RegsPreserved [.x1,.x4,.x6,.x7,.x11,.x12,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s t ∧
+      MemEqOutside [(eb,eb+24*r.es.length),(b,b+8*m)] s t ∧ Payload s t eb r.es.length ∧
+      t.getReg .x11 = BitVec.ofNat 64 stop ∧ BatchBuckets t b m eb r (todo.reverse ++ done) := by
+  have len : (batchBuildCodeK jw).length = 18 := rfl
+  have cg : CodeAt image pc buildGateCodeK := by
+    have h := CodeAt.sub hc 0 1 (by rw [len]; try decide)
+    rwa [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
+  have cl : CodeAt image (pc+4) buildLoadCode := CodeAt.sub hc 1 1 (by rw [len]; try decide)
+  have cp : CodeAt image (pc+8) (batchPrependCodeK jw) := CodeAt.sub hc 2 14 (by rw [len]; try decide)
+  have ca : CodeAt image (pc+64) buildAdvanceCodeK := CodeAt.sub hc 16 2 (by rw [len]; try decide)
+  have hmem : MEMORY_BYTES = 2^24 := rfl
+  induction todo generalizing s done start with
+  | nil =>
+    obtain ⟨t,run,pt,g,mem⟩ := build_gateK cg s hp
+    have eq : start = stop := by simpa using sz
+    rw [scan,last,eq,if_pos rfl] at pt
+    have keepBuckets : BatchBuckets t b m eb r done := by
+      intro k hk
+      obtain ⟨h,q,l⟩ := buckets k hk
+      exact ⟨by simpa only [MachineState.getHalfword,mem] using h,
+        by simpa only [MachineState.getHalfword,mem] using q,
+        Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) l⟩
+    exact ⟨t,run,pt,g.mono (by decide),fun q _ => mem q,payload_of_mem (fun _ _ _ => mem _),
+      (g _ (by decide)).trans (scan.trans (congrArg (BitVec.ofNat 64) eq)),keepBuckets⟩
+  | cons j todo ih =>
+    have len : start+2*(todo.length+1) = stop := sz
+    have h₀ := valid j (by simp)
+    have distinct' : (todo.reverse ++ j::done).Nodup := by simpa using distinct
+    have fresh : j ∉ done := (List.nodup_cons.mp (List.nodup_append.mp distinct').2.1).1
+    obtain ⟨u,gate,pu,gu,mu⟩ := build_gateK cg s hp
+    rw [if_neg (by rw [scan,last,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega),
+      bv_ofNat_toNat_of_lt (by omega)]; omega)] at pu
+    have jIdx : (u.getHalfword (BitVec.ofNat 64 start)).toNat = j+1 := by
+      simpa only [MachineState.getHalfword,mu,Nat.mul_zero,Nat.add_zero,List.getD_cons_zero] using indices 0 (by simp)
+    obtain ⟨v,read,pv,idx,gv,mv⟩ :=
+      build_load cl u pu start j al (by omega) ((gu _ (by decide)).trans scan) jIdx
+    have gr : RegsPreserved [.x12] s v := gu.trans gv (by decide) (by decide)
+    have mem (q : Word) : v.getMem q = s.getMem q := (mv q).trans (mu q)
+    have rowv : RowAt v a m b := by
+      refine ⟨row.align,row.bound,?_,?_,?_⟩ <;> rw [mem]
+      · exact row.modulus
+      · exact row.buckets
+      · exact row.radix
+    have entv : EntsAt v eb r.es := by
+      intro k hk
+      simpa only [EntAt,Val,lw,mem] using ents k hk
+    have bv : BatchBuckets v b m eb r done := by
+      intro k hk
+      obtain ⟨h,q,l⟩ := buckets k hk
+      exact ⟨by simpa only [MachineState.getHalfword,mem] using h,
+        by simpa only [MachineState.getHalfword,mem] using q,
+        Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) l⟩
+    rw [BitVec.add_assoc] at pv
+    obtain ⟨w,put,pw,gw,frame,payload,_,bw⟩ := batch_prepend_runK cp dj tgt hbody v pv hm hu ba be ea r done j
+      room h₀.1 (by omega) old fresh rowv ((gr _ (by decide)).trans base)
+      ((gr _ (by decide)).trans slab) ((gr _ (by decide)).trans side) idx entv h₀.2 bv
+    rw [BitVec.add_assoc] at pw
+    obtain ⟨x,advance,px,x11,gx,mx⟩ := build_advanceK ca w pw start
+      ((gw _ (by decide)).trans ((gr _ (by decide)).trans scan))
+    have gp : RegsPreserved [.x1,.x4,.x6,.x7,.x12,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s w :=
+      gr.trans gw (by decide) (by decide)
+    have g : RegsPreserved [.x1,.x4,.x6,.x7,.x11,.x12,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s x :=
+      gp.trans gx (by decide) (by decide)
+    have fr : MemEqOutside [(eb,eb+24*r.es.length),(b,b+8*m)] s x := by
+      intro q hq
+      have lo := hq (eb,eb+24*r.es.length) (by simp)
+      have hi := hq (b,b+8*m) (by simp)
+      change q.toNat < eb ∨ eb+24*r.es.length ≤ q.toNat at lo
+      change q.toNat < b ∨ b+8*m ≤ q.toNat at hi
+      have hz := Nat.mod_lt (r.at' j).toNat hm
+      rw [mx,frame,mem]
+      intro rng hrng
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hrng
+      rcases hrng with rfl | rfl
+      · change q.toNat < eb+24*j+16 ∨ eb+24*(j+1) ≤ q.toNat
+        omega
+      · change q.toNat < b+8*((r.at' j).toNat % m) ∨ b+8*((r.at' j).toNat % m+1) ≤ q.toNat
+        omega
+    have entry : Payload s x eb r.es.length := (payload_of_mem (fun _ _ _ => mem _)).trans
+      (payload.trans (payload_of_mem (fun _ _ _ => mx _)))
+    have entx : EntsAt x eb r.es := by
+      intro k hk
+      obtain ⟨e0,e1,e2,_⟩ := entry k hk
+      simpa only [EntAt,Val,e0,e1,e2] using ents k hk
+    have bx : BatchBuckets x b m eb r (j::done) := by
+      intro k hk
+      obtain ⟨h,q,l⟩ := bw k hk
+      exact ⟨by simpa only [MachineState.getHalfword,mx] using h,
+        by simpa only [MachineState.getHalfword,mx] using q,
+        Chain.congr (fun _ _ => by unfold fld lw; rw [mx]) l⟩
+    have before (d : Nat) (hd : d < eb) : x.getMem (BitVec.ofNat 64 d) = s.getMem (BitVec.ofNat 64 d) := by
+      apply fr
+      intro rng hrng
+      have ha := bv_ofNat_toNat_of_lt (show d < 2^64 by omega)
+      rw [ha]
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hrng
+      rcases hrng with rfl | rfl
+      · exact Or.inl hd
+      · exact Or.inl (by omega : d < b)
+    have rowx : RowAt x a m b := by
+      refine ⟨row.align,row.bound,?_,?_,?_⟩ <;> rw [before _ (by omega)]
+      · exact row.modulus
+      · exact row.buckets
+      · exact row.radix
+    have nextIndices (k : Nat) (hk : k < todo.length) :
+        (x.getHalfword (BitVec.ofNat 64 (start+2+2*k))).toNat = todo.getD k 0+1 := by
+      have eq : start+2+2*k = start+2*(k+1) := by omega
+      have at_ : (BitVec.ofNat 64 (start+2+2*k)).toNat = start+2+2*k :=
+        bv_ofNat_toNat_of_lt (by omega)
+      have hh := indices (k+1) (by simp; omega)
+      rw [MachineState.getHalfword, fr]
+      · rw [eq]
+        exact hh
+      · intro rng hrng
+        rw [alignToDword_toNat,at_]
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at hrng
+        rcases hrng with rfl | rfl
+        · change _ < eb ∨ eb+24*r.es.length ≤ _
+          omega
+        · change _ < b ∨ b+8*m ≤ _
+          omega
+    obtain ⟨out,rest,pout,keep,mout,data,lastOut,qs⟩ :=
+      ih (j::done) distinct' (fun k hk => valid k (by simp [hk]))
+        (fun k hk => by
+          rcases List.mem_cons.mp hk with rfl | h
+          · exact h₀.1
+          · exact old k h)
+        x px (start+2) (by omega) (by omega) (by omega) x11 ((g _ (by decide)).trans last)
+        nextIndices rowx ((g _ (by decide)).trans base) ((g _ (by decide)).trans slab)
+        ((g _ (by decide)).trans side) entx bx
+    have run := ((((gate.trans read).trans put).trans advance).trans rest)
+    rw [List.length_cons]
+    refine ⟨out,?_,pout,g.trans keep (by decide) (by decide),fr.trans mout,entry.trans data,lastOut,?_⟩
+    · convert run using 1 <;> omega
+    · simpa using qs
 theorem batch_buckets_clear {s : MachineState} {b m eb : Nat} {r : PSt}
     (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
     (zero : ∀ k < m, s.getMem (BitVec.ofNat 64 (b+8*k)) = 0) :
@@ -1832,16 +2021,10 @@ theorem batch_buckets_clear {s : MachineState} {b m eb : Nat} {r : PSt}
   have h := clear_queues (s := s) (a := b) (n := m) (b := b) (m := m) le_rfl le_rfl
     ba ba be zero 1 eb (by decide) r.es
   simpa only [BatchBuckets,Queues,List.range_zero] using h
-
 private def buildRootArgsCode : List (BitVec 32) := [
   0x000a8513#32, 0x000c0613#32, 0x00000893#32]
-
-/-- Populate the right queues and return the first matching usable pair.
-The caller supplies the left slab base in x21 and its usable head in x24. -/
 def batchMatchCode := batchBuildCode ++ buildRootArgsCode ++ batchRootCode
-
 shrincs_block buildRootArgsBlock := symRun {} buildRootArgsCode 0x1000#64 3
-
 set_option maxHeartbeats 800000 in
 theorem batch_match_run (hc : CodeAt image pc batchMatchCode) {a m b left right : Nat}
     (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
@@ -1928,16 +2111,12 @@ theorem batch_match_run (hc : CodeAt image pc batchMatchCode) {a m b left right 
   cases h : (pairsP m l r L R).head? with
   | none => simpa [h,BitVec.add_assoc] using result
   | some p => simpa [h,BitVec.add_assoc] using result
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-
 private def usableGateCode : List (BitVec 32) := [0x037b0e63#32]
 private def usableReadCode : List (BitVec 32) := [0xff8b0b13#32, 0x000b3603#32]
 private def usableTwinCode : List (BitVec 32) :=
@@ -1945,21 +2124,13 @@ private def usableTwinCode : List (BitVec 32) :=
     0x01033383#32, 0x0303d393#32, 0xfc039ee3#32]
 private def usableLinkCode : List (BitVec 32) := [0x01832a23#32, 0x00160c13#32]
 private def usableEmitCode : List (BitVec 32) := [0x018a1023#32, 0x002a0a13#32, 0xfc9ff06f#32]
-
-/-- Scan the candidate index array backwards from x22 to x23. Append each
-unmarked index to the packed array at x20 and prepend it to the chain in x24.
-The entry slab is in x21. The candidate array uses zero-based dwords, and
-the two outputs use one-based indices with zero reserved for the empty chain. -/
 def batchUsableCode := usableGateCode ++ usableReadCode ++ usableTwinCode ++ usableLinkCode ++ usableEmitCode
-
 shrincs_block usableGateBlock := symRun {} usableGateCode 0x1000#64 1
 shrincs_block usableReadBlock := symRun {} usableReadCode 0x1000#64 2
 shrincs_block usableTwinBlock := symRun {} usableTwinCode 0x1000#64 7
 shrincs_block usableLinkBlock := symRun {} usableLinkCode 0x1000#64 2
 shrincs_block usableAdvanceBlock := symRun {} (usableEmitCode.drop 1) 0x1000#64 2
-
 variable {image : Image} {pc : Word}
-
 private theorem usable_gate (hc : CodeAt image pc usableGateCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧
       t.pc = (if s.getReg .x22 = s.getReg .x23 then pc+60 else pc+4) ∧
@@ -1971,7 +2142,6 @@ private theorem usable_gate (hc : CodeAt image pc usableGateCode) (s : MachineSt
   by_cases h : s.getReg .x22 = s.getReg .x23
   · simpa [h] using bv_reloc_pc0 pc 60
   · simpa [h] using bv_reloc_pc0 pc 4
-
 private theorem usable_read (hc : CodeAt image pc usableReadCode) (s : MachineState) (hp : s.pc = pc)
     {a : Nat} (al : a%8 = 0) (ab : a+8 ≤ MEMORY_BYTES)
     (tail : s.getReg .x22 = BitVec.ofNat 64 (a+8)) :
@@ -1988,7 +2158,6 @@ private theorem usable_read (hc : CodeAt image pc usableReadCode) (s : MachineSt
       ptr, and_true] using accessValid_of_align8 al ab
   · change s.getMem (s.getReg .x22 + 18446744073709551608#64) = _
     rw [ptr]
-
 private theorem usable_twin (hc : CodeAt image (pc+12) usableTwinCode) (s : MachineState)
     (hp : s.pc = pc+12) {eb j : Nat} (al : eb%8 = 0) (ab : eb+24*j+24 ≤ MEMORY_BYTES)
     (slab : s.getReg .x21 = BitVec.ofNat 64 eb) (idx : s.getReg .x12 = BitVec.ofNat 64 j) :
@@ -2027,7 +2196,6 @@ private theorem usable_twin (hc : CodeAt image (pc+12) usableTwinCode) (s : Mach
     · have h' := mt mark.mp h
       simpa [h,h'] using (bv_reloc_off pc 12 4084 0 rfl).trans (BitVec.add_zero pc)
   · exact ptr
-
 private theorem usable_link (hc : CodeAt image pc usableLinkCode) (s : MachineState) (hp : s.pc = pc)
     {e j head : Nat} (al : e%8 = 0) (ab : e+24 ≤ MEMORY_BYTES)
     (ptr : s.getReg .x6 = BitVec.ofNat 64 e) (idx : s.getReg .x12 = BitVec.ofNat 64 j)
@@ -2056,7 +2224,6 @@ private theorem usable_link (hc : CodeAt image pc usableLinkCode) (s : MachineSt
       apply BitVec.eq_of_toNat_eq
       simp
     · rfl
-
 private theorem usable_emit (hc : CodeAt image (pc+48) usableEmitCode) (s : MachineState)
     (hp : s.pc = pc+48) {a j : Nat} (al : a%2 = 0) (ab : a+2 ≤ MEMORY_BYTES)
     (ptr : s.getReg .x20 = BitVec.ofNat 64 a) (idx : s.getReg .x24 = BitVec.ofNat 64 (j+1)) :
@@ -2084,7 +2251,6 @@ private theorem usable_emit (hc : CodeAt image (pc+48) usableEmitCode) (s : Mach
   refine ⟨t,run.trans step,pt,?_,fun r hr => (regs r hr).trans rfl,fun _ => rfl⟩
   change s.getReg .x20 + 2#64 = _
   rw [ptr,bv_ofNat_add]
-
 private theorem halfword_replace (w : Word) (v : BitVec 16) {p q : Nat}
     (hp : p < 4) (hq : q < 4) :
     extractHalfword (replaceHalfword w p v) q = if p = q then v else extractHalfword w q := by
@@ -2108,7 +2274,6 @@ private theorem halfword_replace (w : Word) (v : BitVec 16) {p q : Nat}
       have maskFalse : (0xffff#64 : Word).getLsbD (q*16+k-p*16) = false := by simp [mask,h']
       simp [replaceHalfword,extractHalfword,BitVec.truncate,BitVec.zeroExtend,h,lim,
         BitVec.getLsbD_of_ge v _ above,← BitVec.getLsbD_eq_getElem,maskFalse]
-
 private theorem usable_halfword (s : MachineState) (a i j : Nat) (al : a%8 = 0)
     (bound : a+2*i+2 ≤ MEMORY_BYTES) (bound' : a+2*j+2 ≤ MEMORY_BYTES) (v : BitVec 16) :
     ((s.setHalfword (BitVec.ofNat 64 (a+2*i)) v).getHalfword (BitVec.ofNat 64 (a+2*j))) =
@@ -2138,10 +2303,6 @@ private theorem usable_halfword (s : MachineState) (a i j : Nat) (al : a%8 = 0)
     rw [if_neg (show i ≠ j by omega),MachineState.setHalfword,MachineState.getHalfword,ai,aj,
       MachineState.getMem_setMem_ne ne]
     simp only [MachineState.getHalfword,aj]
-
-
-/-- The scan uses a dword array of candidates, an entry slab and a packed
-output array. The output interval includes room for its final partial word. -/
 structure UsableLayout (src out eb n entries : Nat) : Prop where
   srcAlign : src%8 = 0
   outAlign : out%8 = 0
@@ -2152,12 +2313,9 @@ structure UsableLayout (src out eb n entries : Nat) : Prop where
   srcEntry : src+8*n ≤ eb ∨ eb+24*entries ≤ src
   srcOut : src+8*n ≤ out ∨ out+2*n+8 ≤ src
   outEntry : out+2*n+8 ≤ eb ∨ eb+24*entries ≤ out
-
 private def usableFrame (out eb n entries : Nat) : List (Nat × Nat) :=
   [(out,out+2*n+8),(eb,eb+24*entries)]
-
 private def usableClob : List Reg := [.x6,.x7,.x12,.x20,.x22,.x24]
-
 private theorem usable_outside {s t : MachineState} {out eb n entries a : Nat}
     (mem : MemEqOutside (usableFrame out eb n entries) s t)
     (bound : a ≤ MEMORY_BYTES)
@@ -2167,7 +2325,6 @@ private theorem usable_outside {s t : MachineState} {out eb n entries a : Nat}
   apply mem
   rw [bv_ofNat_toNat_of_lt (by omega)]
   simpa only [usableFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,and_true,Prod.fst,Prod.snd] using And.intro aOut (And.intro aEntry (show ∀ x : Nat × Nat, True from fun _ => trivial))
-
 private theorem usable_mark (es : List PEnt) {j : Nat} (hj : j < es.length) :
     ((es.map PEnt.v).count (es.getD j default).v == 1) = true ↔ ¬ Twin es j := by
   have pos : 0 < (es.map PEnt.v).count (es.getD j default).v := List.count_pos_iff.mpr
@@ -2175,7 +2332,6 @@ private theorem usable_mark (es : List PEnt) {j : Nat} (hj : j < es.length) :
   rw [beq_iff_eq]
   unfold Twin
   omega
-
 private theorem usable_cons (es : List PEnt) {j : Nat} (hj : j < es.length)
     (L : List Nat) [Decidable (Twin es j)] :
     loneP es (j :: L) = if Twin es j then loneP es L else j :: loneP es L := by
@@ -2189,9 +2345,6 @@ private theorem usable_cons (es : List PEnt) {j : Nat} (hj : j < es.length)
   · rw [if_neg h,loneP,List.filter_cons]
     rw [(usable_mark es hj).mpr h]
     rfl
-
-/-- Effects of the two stores for a usable candidate. The existing output
-prefix can share a dword with the new halfword. -/
 private theorem usable_store {src out eb n : Nat} {es : List PEnt}
     (g : UsableLayout src out eb n es.length) {s u t : MachineState} {j : Nat} (hj : j < es.length)
     (done : List Nat) (room : done.length < n)
@@ -2296,8 +2449,6 @@ private theorem usable_store {src out eb n : Nat} {es : List PEnt}
       rfl
     · have q := List.getD_append done.reverse [j] 0 i (by simpa using (show i < done.length by omega))
       rw [if_neg eq,packed i (by omega),q]
-
-
 private theorem usable_prefix (hc : CodeAt image pc batchUsableCode)
     {src out eb n : Nat} {es : List PEnt} (g : UsableLayout src out eb n es.length)
     (small : es.length < 65536) (L : List Nat) (distinct : L.Nodup)
@@ -2433,10 +2584,6 @@ private theorem usable_prefix (hc : CodeAt image pc batchUsableCode)
       · rw [gt _ (by decide),gv' _ (by decide),z22]
       · rw [gt _ (by decide),v24]; rfl
       · rw [t20,List.length_cons]; congr 1
-
-/-- Turn the post-sort twin marks into both representations required by the
-packed batch matcher, preserving candidate order in the chain and reversing
-it in the packed index array. -/
 theorem batch_usable_run (hc : CodeAt image pc batchUsableCode)
     {src out eb : Nat} {es : List PEnt} (L : List Nat) (g : UsableLayout src out eb L.length es.length)
     (small : es.length < 65536) (distinct : L.Nodup) (valid : ∀ j ∈ L, j < es.length)
@@ -2477,8 +2624,6 @@ theorem batch_usable_run (hc : CodeAt image pc batchUsableCode)
     rw [mt]
     exact (marksU j (valid j mem.1)).trans
       ((marks _ (valid j mem.1)).mpr ((usable_mark es (valid j mem.1)).mp mem.2))
-
-
 private theorem batch_key_eq {s : MachineState} {eb : Nat} {es : List PEnt}
     (ents : EntsAt s eb es) {i j : Nat} (hi : i < es.length) (hj : j < es.length) :
     keyAt s eb i = keyAt s eb j ↔ (es.getD i default).v = (es.getD j default).v := by
@@ -2493,7 +2638,6 @@ private theorem batch_key_eq {s : MachineState} {eb : Nat} {es : List PEnt}
     exact ShrincsGolfCandidate.S2795.node_eq_of_parts (BitVec.eq_of_toNat_eq (by omega)) (BitVec.eq_of_toNat_eq (by omega)) (c.trans c'.symm)
   · intro eq
     rw [eq]
-
 private theorem batch_dup {s : MachineState} {eb : Nat} {es : List PEnt} (ents : EntsAt s eb es)
     {j : Nat} (hj : j < es.length) :
     Dup (keyAt s eb) es.length j ↔ Twin es j := by
@@ -2513,11 +2657,7 @@ private theorem batch_dup {s : MachineState} {eb : Nat} {es : List PEnt} (ents :
   rw [h]
   unfold Twin
   omega
-
 open Classical ShrincsGolfCandidate.S2795.Machine.Specs in
-/-- Run the existing twin sort over a packed slab after leaving the lazy
-phase. The sort can revisit correctly marked twins. It preserves the
-two child indices and supplies the marks read by the usable-list scan. -/
 theorem batch_sort_run (hc : CodeAt image pc CODE_sort) {s : MachineState}
     {a c eb : Nat} {es : List PEnt} (g : Geo a c eb es.length) (hp : s.pc = pc)
     (n : s.getReg .x25 = BitVec.ofNat 64 es.length)
@@ -2561,11 +2701,7 @@ theorem batch_sort_run (hc : CodeAt image pc CODE_sort) {s : MachineState}
   intro j hj
   obtain ⟨lo,hi,rest⟩ := changed j hj
   simpa only [EntAt,Val,lo,hi,(fields j hj).1] using ents j hj
-
-
 open Classical ShrincsGolfCandidate.S2795.Machine.Specs in
-/-- The sorter returns straight to the usable-list scan, with its input
-array outside both merge workspaces. -/
 theorem batch_sort_usable_run {scan : Word} (sortCode : CodeAt image pc CODE_sort)
     (scanCode : CodeAt image scan batchUsableCode) {s : MachineState}
     {a c src out eb : Nat} {es : List PEnt} (L : List Nat)
@@ -2627,17 +2763,12 @@ theorem batch_sort_usable_run {scan : Word} (sortCode : CodeAt image pc CODE_sor
     apply hp
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢
     tauto
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-
 private def useCapCode : List (BitVec 32) := [0x020d0a63#32]
 private def useEndCode : List (BitVec 32) := [0x02038863#32]
 private def useCallCode : List (BitVec 32) := [0x000f80e7#32]
@@ -2645,20 +2776,12 @@ private def useEmitCode : List (BitVec 32) := [0x006b3023#32, 0x008b0b13#32, 0xf
 private def useNextCode : List (BitVec 32) :=
   [0xfff38393#32, 0x00139793#32, 0x007787b3#32, 0x00379793#32,
     0x00f987b3#32, 0x0147d383#32, 0xfd1ff06f#32]
-
-/-- Consume one right bucket, up to the remaining quota in x26. x7 is a
-one-based row index and x19 the right slab base. Call the join handler in
-x31 with x12 and x7 as the pair. It returns the zero-based candidate in
-x6. The loop appends that candidate at x22 and falls through at pc+52. -/
 def batchUseCode := useCapCode ++ useEndCode ++ useCallCode ++ useEmitCode ++ useNextCode
-
 shrincs_block useCapBlock := symRun {} useCapCode 0x1000#64 1
 shrincs_block useEndBlock := symRun {} useEndCode 0x1000#64 1
 shrincs_block useEmitBlock := symRun {} useEmitCode 0x1000#64 3
 shrincs_block useNextBlock := symRun {} useNextCode 0x1000#64 7
-
 variable {image : Image} {pc : Word}
-
 private theorem use_cap (hc : CodeAt image pc useCapCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t, Steps image s 1 1 t ∧
       t.pc = (if s.getReg .x26 = 0 then pc+52 else pc+4) ∧
@@ -2670,7 +2793,6 @@ private theorem use_cap (hc : CodeAt image pc useCapCode) (s : MachineState) (hp
   by_cases h : s.getReg .x26 = 0#64
   · simpa [h] using bv_reloc_pc0 pc 52
   · simpa [h] using bv_reloc_pc0 pc 4
-
 private theorem use_end (hc : CodeAt image (pc+4) useEndCode) (s : MachineState) (hp : s.pc = pc+4) :
     ∃ t, Steps image s 1 1 t ∧
       t.pc = (if s.getReg .x7 = 0 then pc+52 else pc+8) ∧
@@ -2684,7 +2806,6 @@ private theorem use_end (hc : CodeAt image (pc+4) useEndCode) (s : MachineState)
     exact (bv_reloc_pc0 (pc+4) 48).trans (BitVec.add_assoc ..)
   · simp only [beq_iff_eq, if_neg h, if_neg (show s.getReg .x7 ≠ 0 from h)]
     exact (bv_reloc_pc0 (pc+4) 4).trans (BitVec.add_assoc ..)
-
 private theorem use_call (hc : CodeAt image (pc+8) useCallCode)
     (s : MachineState) (hp : s.pc = pc+8) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
@@ -2701,7 +2822,6 @@ private theorem use_call (hc : CodeAt image (pc+8) useCallCode)
     rfl
   · intro r hr
     exact MachineState.getReg_setReg_ne s .x1 r _ (fun h => hr (by simp [h]))
-
 private theorem use_emit (hc : CodeAt image (pc+12) useEmitCode) (s : MachineState) (hp : s.pc = pc+12)
     {a q j : Nat} (ha : a%8 = 0) (ab : a+8 ≤ MEMORY_BYTES) (hq : 0 < q)
     (dst : s.getReg .x22 = BitVec.ofNat 64 a) (count : s.getReg .x26 = BitVec.ofNat 64 q)
@@ -2724,7 +2844,6 @@ private theorem use_emit (hc : CodeAt image (pc+12) useEmitCode) (s : MachineSta
     exact BitVec.add_zero _
   · intro p
     simp only [SymState.toState_getMem,useEmitBlock.res,memEval,Addr.eval,E.eval,dst,value,BitVec.add_zero]
-
 private theorem use_next (hc : CodeAt image (pc+24) useNextCode) (s : MachineState) (hp : s.pc = pc+24)
     {eb y : Nat} (ha : eb%8 = 0) (hb : eb+24*(y+1) ≤ MEMORY_BYTES)
     (base : s.getReg .x19 = BitVec.ofNat 64 eb) (idx : s.getReg .x7 = BitVec.ofNat 64 (y+1)) :
@@ -2755,10 +2874,6 @@ private theorem use_next (hc : CodeAt image (pc+24) useNextCode) (s : MachineSta
     rw [bv_ofNat_add (eb+24*y) 16]
     apply BitVec.eq_of_toNat_eq
     simp [UnOp.eval,LoadKind.fromWord,extractHalfword,fld,lw,Nat.shiftRight_eq_div_pow]
-
-
-/-- The gate stops with no call when the quota is zero or the right bucket
-is exhausted. Otherwise it calls the join handler and sets the return PC. -/
 theorem batch_use_dispatch (hc : CodeAt image pc batchUseCode) (s : MachineState) (hp : s.pc = pc) :
     ∃ t n, Steps image s n n t ∧ RegsPreserved [.x1] s t ∧ (∀ p, t.getMem p = s.getMem p) ∧
       if s.getReg .x26 = 0 then n = 1 ∧ t.pc = pc+52
@@ -2786,9 +2901,6 @@ theorem batch_use_dispatch (hc : CodeAt image pc batchUseCode) (s : MachineState
       fun p => (mt p).trans (memory p),?_⟩
     · rw [if_neg zero,if_neg empty]
       exact ⟨rfl,pt.trans (congrArg (· &&& ~~~1#64) (stable _ (by decide))),ret⟩
-
-/-- After a join returns, append its index and follow the current member's
-16-bit link. The store affects just the new candidate word. -/
 theorem batch_use_store_run (hc : CodeAt image pc batchUseCode) (s : MachineState)
     (hp : s.pc = pc+12) {dst eb q y j : Nat} {out Y : List Nat}
     (da : dst%8 = 0) (db : dst+8*(out.length+1) ≤ MEMORY_BYTES)
@@ -2837,10 +2949,6 @@ theorem batch_use_store_run (hc : CodeAt image pc batchUseCode) (s : MachineStat
     have h := outside (dst+8*out.length,dst+8*(out.length+1)) (by simp)
     rw [bv_ofNat_toNat_of_lt (by omega)] at h
     omega
-
-/-- Split the ideal capped traversal after this left entry's bucket. Both
-fragments retain their pair order, hence also the order of the HASH calls
-in the following useP computations. -/
 theorem batch_use_split (c : Ctx) (k i m cap : Nat) (l r : PSt)
     (x : Nat) (L R : List Nat) (F es : List PEnt) (out : List Nat) :
     let Y := inResidue m r.es R ((l.at' x).toNat % m)
@@ -2849,11 +2957,6 @@ theorem batch_use_split (c : Ctx) (k i m cap : Nat) (l r : PSt)
         useP c k i l r F ((pairsP m l r L R).take (cap-Y.length)) z.1 z.2 := by
   dsimp only
   rw [pairsP_cons_mod, take_pairs, useP_append]
-
-
-/-- Register and memory state shared between the bucket loop and its join
-handler. The handler may update the parent slab while preserving these
-fields, and returns a candidate index separately in x6. -/
 structure BatchUseAt (entry : Word) (dst eb x q : Nat) (out Y : List Nat) (s : MachineState) : Prop where
   target : s.getReg .x31 &&& ~~~1#64 = entry
   left : s.getReg .x12 = BitVec.ofNat 64 (x+1)
@@ -2863,7 +2966,6 @@ structure BatchUseAt (entry : Word) (dst eb x q : Nat) (out Y : List Nat) (s : M
   cursor : s.getReg .x22 = BitVec.ofNat 64 (dst+8*out.length)
   chain : Chain 32 s eb Y
   array : Arr s dst out
-
 private theorem BatchUseAt.dispatch {entry : Word} {dst eb x q : Nat} {out Y : List Nat}
     {s t : MachineState} (h : BatchUseAt entry dst eb x q out Y s) (g : RegsPreserved [.x1] s t)
     (mem : ∀ p, t.getMem p = s.getMem p) : BatchUseAt entry dst eb x q out Y t := by
@@ -2872,9 +2974,6 @@ private theorem BatchUseAt.dispatch {entry : Word} {dst eb x q : Nat} {out Y : L
     (g _ (by decide)).trans h.cursor,?_,fun i hi => (mem _).trans (h.array i hi)⟩
   · rw [g _ (by decide),h.target]
   · exact Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) h.chain
-
-/-- Contract for a join handler called by batchUseCode. The singleton
-useP computation distinguishes a known pair from one that needs HASH. -/
 def BatchUsePair (image : Image) (entry ret : Word) (dst eb x K : Nat)
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop) : Prop :=
@@ -2884,23 +2983,17 @@ def BatchUsePair (image : Image) (entry ret : Word) (dst eb x K : Nat)
     Amt image s (useP c k i l r F [(x,y)] es out) K fun t z _ _ =>
       t.pc = ret ∧ Parent t z.1 ∧ BatchUseAt entry dst eb x q out (y::Y) t ∧
         ∃ j, z.2 = out++[j] ∧ t.getReg .x6 = BitVec.ofNat 64 j
-
-/-- The shared loops also serve callers with no charge postcondition.
-In the counted version each visited pair costs at most one block. -/
 def Meter (track : Bool) (calls limit : Nat) (P : Prop) : Prop :=
   if track then calls ≤ limit ∧ P else P
-
 theorem Meter.pack {track : Bool} {calls limit : Nat} {P : Prop}
     (le : track = true → calls ≤ limit) (h : P) : Meter track calls limit P := by
   unfold Meter
   split
   · exact ⟨le ‹_›,h⟩
   · exact h
-
 theorem Meter.unpack {track : Bool} {calls limit : Nat} {P : Prop}
     (h : Meter track calls limit P) : (track = true → calls ≤ limit) ∧ P := by
   cases track <;> simp_all [Meter]
-
 def BatchUsePairWithin (track : Bool) (image : Image) (entry ret : Word) (dst eb x limit initial K : Nat)
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop) : Prop :=
@@ -2911,13 +3004,10 @@ def BatchUsePairWithin (track : Bool) (image : Image) (entry ret : Word) (dst eb
     Amt image s (useP c k i l r F [(x,y)] es out) K fun t z _ calls =>
       Meter track calls 1 <| t.pc = ret ∧ Parent t z.1 ∧ BatchUseAt entry dst eb x q out (y::Y) t ∧
         ∃ j, z.2 = out++[j] ∧ t.getReg .x6 = BitVec.ofNat 64 j
-
-/-- The caller bounds both the live candidate interval and parent growth. -/
 abbrev BatchUsePairBounded (image : Image) (entry ret : Word) (dst eb x limit K : Nat)
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop) : Prop :=
   BatchUsePairWithin false image entry ret dst eb x limit F.length K c k i l r F Parent
-
 private theorem useSingleton_size (c : Ctx) (k i : Nat) (l r : PSt)
     (F es : List PEnt) (out : List Nat) (x y : Nat) :
     PathInv (fun z : List PEnt × List Nat => z.1.length ≤ es.length+1)
@@ -2928,16 +3018,11 @@ private theorem useSingleton_size (c : Ctx) (k i : Nat) (l r : PSt)
     intro e _
     simp [useP,PathInv]
   · exact Nat.le_succ _
-
 private theorem pairWithin_of_pair {entry ret : Word} {dst eb x limit initial K : Nat}
     {c : Ctx} {k i : Nat} {l r : PSt} {F : List PEnt} {Parent : MachineState → List PEnt → Prop}
     (handle : BatchUsePair image entry ret dst eb x K c k i l r F Parent) :
     BatchUsePairWithin false image entry ret dst eb x limit initial K c k i l r F Parent :=
   fun s y q Y out es _ _ _ => handle s y q Y out es
-
-/-- Visit a single ordered bucket up to its quota, with a call to the
-supplied join routine for each visited pair. The candidate array, cursor,
-and unused quota can feed either the next left entry or the sorter. -/
 private theorem batchUseWithin (track : Bool) (hc : CodeAt image pc batchUseCode) {dst eb x K limit initial : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) (Parent : MachineState → List PEnt → Prop)
     (handle : BatchUsePairWithin track image entry (pc+12) dst eb x limit initial K c k i l r F Parent)
@@ -3063,8 +3148,6 @@ private theorem batchUseWithin (track : Bool) (hc : CodeAt image pc batchUseCode
       have qeq : q+1-(min q Y.length+1) = q-min q Y.length := by omega
       exact Meter.pack (fun on => by have := spent on; have := paid on; omega)
         ⟨pu,par,by omega,qeq.symm ▸ cur'⟩
-
-
 theorem batch_use_run_bounded (hc : CodeAt image pc batchUseCode) {dst eb x K limit : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) (Parent : MachineState → List PEnt → Prop)
     (handle : BatchUsePairBounded image entry (pc+12) dst eb x limit K c k i l r F Parent)
@@ -3083,7 +3166,6 @@ theorem batch_use_run_bounded (hc : CodeAt image pc batchUseCode) {dst eb x K li
           BatchUseAt entry dst eb x (q-min q Y.length) z.2 (Y.drop q) t :=
   batchUseWithin false hc c k i l r F Parent handle frame da ea ebound Y valid q out es s hp
     db within size sep h parent
-
 theorem batch_use_run (hc : CodeAt image pc batchUseCode) {dst eb x K limit : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) (Parent : MachineState → List PEnt → Prop)
     (handle : BatchUsePair image entry (pc+12) dst eb x K c k i l r F Parent)
@@ -3102,10 +3184,7 @@ theorem batch_use_run (hc : CodeAt image pc batchUseCode) {dst eb x K limit : Na
           BatchUseAt entry dst eb x (q-min q Y.length) z.2 (Y.drop q) t :=
   batchUseWithin false (initial := es.length) hc c k i l r F Parent (pairWithin_of_pair handle)
     frame da ea ebound Y valid q out es s hp db within (Nat.le_add_right ..) sep h parent
-
-/-- The right-bucket loop follows the full-width modular lookup directly. -/
 def batchLookupUseCode := batchLookupCode ++ batchUseCode
-
 theorem batchLookupUseWithin (track : Bool) (hc : CodeAt image pc batchLookupUseCode)
     {a m b dst eb x K limit initial : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3162,12 +3241,8 @@ theorem batchLookupUseWithin (track : Bool) (hc : CodeAt image pc batchLookupUse
   exact loop.mono le_rfl fun t z _ _ _ h => by
     obtain ⟨paid,pt,hp,sz,finish⟩ := h.unpack
     exact Meter.pack paid ⟨pt.trans (BitVec.add_assoc ..),hp,sz,finish⟩
-
-/-- K13R (keygen only; idea: RKursatV, submission 0ba8e4cd, #13): the lookup without its reduction, which ran in
-the keygen's shared left-entry body: x6 already holds the right-bucket head slot. -/
-def batchLookupUseCodeK := headCode ++ batchUseCode
-
-theorem batchLookupUseWithinK (track : Bool) (hc : CodeAt image pc batchLookupUseCodeK)
+def batchHeadUseCodeK := headCode ++ batchUseCode
+theorem batchHeadUseWithinK (track : Bool) (hc : CodeAt image pc batchHeadUseCodeK)
     {m b dst eb x K limit initial : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop)
@@ -3176,15 +3251,16 @@ theorem batchLookupUseWithinK (track : Bool) (hc : CodeAt image pc batchLookupUs
       RegsPreserved [.x1,.x7,.x15,.x22,.x26] s t →
       MemEqOutside [(dst,dst+8*limit)] s t → Parent s es → Parent t es)
     (lookupFrame : ∀ (s t : MachineState) (es : List PEnt),
-      RegsPreserved [.x7] s t → (∀ p, t.getMem p = s.getMem p) → Parent s es → Parent t es)
+      RegsPreserved [.x6,.x7,.x13,.x14,.x28] s t →
+      (∀ p, t.getMem p = s.getMem p) → Parent s es → Parent t es)
     (hm : 0 < m) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
     (da : dst%8 = 0) (ea : eb%8 = 0) (ebound : eb+24*r.es.length ≤ MEMORY_BYTES)
     (R : List Nat) (valid : ∀ y ∈ R, y < r.es.length)
     (q : Nat) (out : List Nat) (es : List PEnt) (s : MachineState) (hp : s.pc = pc)
     (db : dst+8*(out.length+q) ≤ MEMORY_BYTES) (within : out.length+q ≤ limit) (size : es.length ≤ initial+out.length)
     (sep : dst+8*(out.length+q) ≤ eb ∨ eb+24*r.es.length ≤ dst)
-    (buckets : BatchBuckets s b m eb r R)
     (addr : s.getReg .x6 = BitVec.ofNat 64 (slot b ((l.at' x).toNat % m) 1))
+    (buckets : BatchBuckets s b m eb r R)
     (dstReg : s.getReg .x22 = BitVec.ofNat 64 (dst+8*out.length))
     (slab : s.getReg .x19 = BitVec.ofNat 64 eb) (left : s.getReg .x12 = BitVec.ofNat 64 (x+1))
     (quota : s.getReg .x26 = BitVec.ofNat 64 q) (target : s.getReg .x31 &&& ~~~1#64 = entry)
@@ -3196,22 +3272,22 @@ theorem batchLookupUseWithinK (track : Bool) (hc : CodeAt image pc batchLookupUs
           BatchUseAt entry dst eb x (q-min q Y.length) z.2 (Y.drop q) t := by
   let Y := inResidue m r.es R ((l.at' x).toNat % m)
   let z := (l.at' x).toNat % m
-  have hz : z < m := Nat.mod_lt _ hm
   have ch : CodeAt image pc headCode := by
     have h := CodeAt.sub hc 0 1 (by decide)
     rwa [show pc+BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
   have align : slot b z 1 % 2 = 0 := by unfold slot; omega
-  have bound : slot b z 1 + 2 ≤ MEMORY_BYTES := by unfold slot; omega
+  have bound : slot b z 1 + 2 ≤ MEMORY_BYTES := by have := Nat.mod_lt (l.at' x).toNat hm; unfold slot; omega
   obtain ⟨u,run,pu,hd,g,mem⟩ := head_run ch s hp _ addr align bound
-  have qz := buckets z hz
-  have chain : Chain 32 u eb Y := Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) qz.2.2
+  have qb := buckets z (Nat.mod_lt _ hm)
+  have head : (u.getReg .x7).toNat = hd1 Y := by rw [hd]; exact qb.1
+  have chain : Chain 32 u eb Y := Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) qb.2.2
   have state : BatchUseAt entry dst eb x q out Y u := by
     refine ⟨?_,(g _ (by decide)).trans left,?_,(g _ (by decide)).trans slab,
       (g _ (by decide)).trans quota,(g _ (by decide)).trans dstReg,chain,
       fun i hi => (mem _).trans (array i hi)⟩
     · rw [g _ (by decide),target]
     · apply BitVec.eq_of_toNat_eq
-      have hHead : (u.getReg .x7).toNat = hd1 Y := hd.trans qz.1
+      have hHead : (u.getReg .x7).toNat = hd1 Y := head
       have bound : hd1 Y < 2^64 := hHead ▸ (u.getReg .x7).isLt
       exact hHead.trans (bv_ofNat_toNat_of_lt bound).symm
   have next : CodeAt image (pc+4) batchUseCode := CodeAt.sub hc 1 13 (by decide)
@@ -3219,13 +3295,12 @@ theorem batchLookupUseWithinK (track : Bool) (hc : CodeAt image pc batchLookupUs
     rwa [BitVec.add_assoc]
   have loop := batchUseWithin track next c k i l r F Parent handler frame da ea ebound Y
     (fun y hy => valid y (List.mem_of_mem_filter hy)) q out es u pu db within size sep state
-    (lookupFrame s u es g mem parent)
+    (lookupFrame s u es (g.mono (by decide)) mem parent)
   dsimp only
-  apply Amt.steps (k1 := 1) run (by decide) le_rfl
+  apply Amt.steps (k1 := 1) run le_rfl le_rfl
   exact loop.mono le_rfl fun t z _ _ _ h => by
     obtain ⟨paid,pt,hp,sz,finish⟩ := h.unpack
     exact Meter.pack paid ⟨pt.trans (BitVec.add_assoc ..),hp,sz,finish⟩
-
 theorem batch_lookup_use_run_bounded (hc : CodeAt image pc batchLookupUseCode)
     {a m b dst eb x K limit : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3259,7 +3334,6 @@ theorem batch_lookup_use_run_bounded (hc : CodeAt image pc batchLookupUseCode)
   batchLookupUseWithin false hc c k i l r F Parent handle frame lookupFrame hm hu ba be da ea ebound
     R valid q out es s hp db within size sep row base side buckets hv lo hi dstReg slab
     left quota target array parent
-
 theorem batch_lookup_use_run (hc : CodeAt image pc batchLookupUseCode)
     {a m b dst eb x K limit : Nat} {entry : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3293,34 +3367,22 @@ theorem batch_lookup_use_run (hc : CodeAt image pc batchLookupUseCode)
   batchLookupUseWithin false (initial := es.length) hc c k i l r F Parent (pairWithin_of_pair handle)
     frame lookupFrame hm hu ba be da ea ebound R valid q out es s hp db within
     (Nat.le_add_right ..) sep row base side buckets hv lo hi dstReg slab left quota target array parent
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-
 private def markLoadCode : List (BitVec 32) :=
   [0xfff38793#32, 0x00379793#32, 0x00fc87b3#32, 0x0007b303#32]
 private def markGateCode : List (BitVec 32) := [0x00030663#32]
 private def markKnownCode : List (BitVec 32) := [0xfff30313#32, 0x00008067#32]
 private def markFreshCode : List (BitVec 32) := [0x000f0067#32]
-
-/-- Load the mark from the dword array in x25, using the one-based right
-index in x7. A nonzero mark returns its zero-based index in x6. A zero
-mark jumps through x30 and preserves x1 for the fresh join's return. -/
 def batchUseMarkCode := markLoadCode ++ markGateCode ++ markKnownCode ++ markFreshCode
-
 shrincs_block markLoadBlock := symRun {} markLoadCode 0x1000#64 4
 shrincs_block markGateBlock := symRun {} markGateCode 0x1000#64 1
 shrincs_block markKnownBlock := symRun {} (markKnownCode.take 1) 0x1000#64 1
-
 variable {image : Image} {entry : Word}
-
 private theorem use_mark_load (hc : CodeAt image entry markLoadCode) (s : MachineState) (hp : s.pc = entry)
     {a y : Nat} (ha : a%8 = 0) (hb : a+8*(y+1) ≤ MEMORY_BYTES)
     (base : s.getReg .x25 = BitVec.ofNat 64 a) (idx : s.getReg .x7 = BitVec.ofNat 64 (y+1)) :
@@ -3343,7 +3405,6 @@ private theorem use_mark_load (hc : CodeAt image entry markLoadCode) (s : Machin
     exact accessValid_of_nat _ _ (by rw [addr',bv_ofNat_toNat_of_lt (by omega)]; omega)
       (by rw [addr',bv_ofNat_toNat_of_lt (by omega)]; omega)
   · simp only [SymState.toState_getReg,markLoadBlock.res,RegFile.get,E.eval,BinOp.eval,addr',UnOp.eval]
-
 private theorem use_mark_gate (hc : CodeAt image (entry+16) markGateCode) (s : MachineState)
     (hp : s.pc = entry+16) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = (if s.getReg .x6 = 0 then entry+28 else entry+20) ∧
@@ -3357,7 +3418,6 @@ private theorem use_mark_gate (hc : CodeAt image (entry+16) markGateCode) (s : M
     exact (bv_reloc_pc0 (entry+16) 12).trans (BitVec.add_assoc ..)
   · simp only [beq_iff_eq, if_neg h, if_neg (show s.getReg .x6 ≠ 0#64 from h)]
     exact (bv_reloc_pc0 (entry+16) 4).trans (BitVec.add_assoc ..)
-
 private theorem mark_jump {pc : Word} {w : BitVec 32} {r : Reg}
     (hc : CodeAt image pc [w]) (decode : decodeInstruction w = some (.base (.JALR .x0 r 0)))
     (s : MachineState) (hp : s.pc = pc) :
@@ -3368,10 +3428,6 @@ private theorem mark_jump {pc : Word} {w : BitVec 32} {r : Reg}
       some (s.setPC (s.getReg r &&& ~~~1#64)) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12]
   exact Steps.step hf hs (Steps.refl _)
-
-/-- Inspect the existing mark dword. The known-pair branch performs no HASH
-and returns in seven cycles. A fresh pair jumps with its return address
-intact in six cycles. -/
 theorem batch_use_mark_run (hc : CodeAt image entry batchUseMarkCode)
     (s : MachineState) (hp : s.pc = entry) {a y j : Nat} (ha : a%8 = 0)
     (hb : a+8*(y+1) ≤ MEMORY_BYTES) (hj : j < 2^64)
@@ -3413,10 +3469,6 @@ theorem batch_use_mark_run (hc : CodeAt image entry batchUseMarkCode)
     obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero zero
     rw [Nat.succ_eq_add_one,← bv_ofNat_add j 1,BitVec.add_assoc,Nat.add_sub_cancel]
     exact BitVec.add_zero _
-
-
-/-- The fresh-join routine is responsible for one askP and for appending the
-result to the parent slab. It returns the new entry index to the caller. -/
 def BatchUseFresh (image : Image) (entry fresh ret : Word) (dst eb x K : Nat)
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop) : Prop :=
@@ -3426,7 +3478,6 @@ def BatchUseFresh (image : Image) (entry fresh ret : Word) (dst eb x K : Nat)
     Amt image s (useP c k i l r F [(x,y)] es out) K fun t z _ _ =>
       t.pc = ret ∧ Parent t z.1 ∧ BatchUseAt entry dst eb x q out (y::Y) t ∧
         ∃ j, z.2 = out++[j] ∧ t.getReg .x6 = BitVec.ofNat 64 j
-
 def BatchUseFreshBounded (image : Image) (entry fresh ret : Word) (dst eb x limit K : Nat)
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (Parent : MachineState → List PEnt → Prop) : Prop :=
@@ -3437,9 +3488,6 @@ def BatchUseFreshBounded (image : Image) (entry fresh ret : Word) (dst eb x limi
     Amt image s (useP c k i l r F [(x,y)] es out) K fun t z _ _ =>
       t.pc = ret ∧ Parent t z.1 ∧ BatchUseAt entry dst eb x q out (y::Y) t ∧
         ∃ j, z.2 = out++[j] ∧ t.getReg .x6 = BitVec.ofNat 64 j
-
-/-- Turn the fresh join contract into the full per-pair contract by using
-the saved mark when available. The mark array has the existing Wds format. -/
 theorem batchUseMarkWith (track : Bool) (hc : CodeAt image entry batchUseMarkCode)
     {dst eb x K a : Nat} {fresh ret : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3498,8 +3546,6 @@ theorem batchUseMarkWith (track : Bool) (hc : CodeAt image entry batchUseMarkCod
       run le_rfl le_rfl
       (Amt.pure (a := (es,out++[mark F x y-1])) (Meter.pack (by simp) ⟨pt,post,inv,_,rfl,idx⟩))
     exact sim.mono (by omega) fun _ _ _ _ _ result => result
-
-
 theorem batch_use_pair_of_fresh_bounded (hc : CodeAt image entry batchUseMarkCode)
     {dst eb x limit K a : Nat} {fresh ret : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3516,7 +3562,6 @@ theorem batch_use_pair_of_fresh_bounded (hc : CodeAt image entry batchUseMarkCod
   intro s y q Y out es valid within size hy hq hp retAddr cur parent
   exact batchUseMarkWith false hc c k i l r F Parent frame marks ha hb hf evenRet
     s y q Y out es hy hp retAddr cur parent (fun t => freshRun t y q Y out es valid within size hy hq)
-
 theorem batch_use_pair_of_fresh (hc : CodeAt image entry batchUseMarkCode)
     {dst eb x K a : Nat} {fresh ret : Word}
     (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
@@ -3533,9 +3578,6 @@ theorem batch_use_pair_of_fresh (hc : CodeAt image entry batchUseMarkCode)
   intro s y q Y out es hy hq hp retAddr cur parent
   exact batchUseMarkWith false hc c k i l r F Parent frame marks ha hb hf evenRet
     s y q Y out es hy hp retAddr cur parent (fun t => freshRun t y q Y out es hy hq)
-
-/-- The used index list names the traversed pairs in order on every oracle
-path, including retained pairs whose mark avoids a new query. -/
 theorem batch_use_indexed (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
     (ps done : List (Nat × Nat)) (es : List PEnt) (out : List Nat)
     (used : UseI F done es out) (distinct : (done++ps).Nodup) :
@@ -3561,9 +3603,6 @@ theorem batch_use_indexed (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt)
       exact PathInv.bind refs fun e he => ih _ _ _ (used.ask zero fresh he) nd
     · rw [if_neg zero]
       exact ih _ _ _ (used.known zero) nd
-
-/-- Starting at the complete list F, the capped traversal produces distinct,
-in-range zero-based indices for the sorter and usable-list scan. -/
 theorem batch_use_indices (c : Ctx) (k i m cap : Nat) (l r : PSt) (L R : List Nat)
     (F : List PEnt) (marks : (F.map Sr.ixs).Nodup) (left : L.Nodup) (right : R.Nodup) :
     PathInv (fun z : List PEnt × List Nat =>
@@ -3575,11 +3614,7 @@ theorem batch_use_indices (c : Ctx) (k i m cap : Nat) (l r : PSt) (L R : List Na
   intro z h
   simp only [List.nil_append] at h
   exact ⟨h.nodup nd,fun _ hj => h.lt hj,h.len.trans_le (List.length_take_le cap _)⟩
-
-
-/-- The caller places the loop body at pc+8 and the exit at pc+12. -/
 def batchLeftGateCode : List (BitVec 32) := [0x000d0663#32, 0x00060463#32]
-
 private theorem left_gate_branch {entry : Word} {r : Reg} {off : BitVec 13} {w : BitVec 32}
     (hc : CodeAt image entry [w]) (decode : decodeInstruction w = some (.base (.BEQ r .x0 off)))
     (s : MachineState) (hp : s.pc = entry) :
@@ -3594,9 +3629,6 @@ private theorem left_gate_branch {entry : Word} {r : Reg} {off : BitVec 13} {w :
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,hp,signExtend13,dest,x0]
     split <;> rfl
   exact ⟨_,Steps.step hf step (Steps.refl _),rfl,fun _ _ => rfl,fun _ => rfl⟩
-
-/-- Test the quota first and the one-based left head second. The gate
-does not read the slab, so it also covers empty lists and zero quota. -/
 theorem batch_left_gate_run {pc : Word} (hc : CodeAt image pc batchLeftGateCode) (s : MachineState)
     (hp : s.pc = pc) :
     ∃ t n, Steps image s n n t ∧
@@ -3620,15 +3652,11 @@ theorem batch_left_gate_run {pc : Word} (hc : CodeAt image pc batchLeftGateCode)
     rw [gu _ (by decide)] at pt
     by_cases empty : s.getReg .x12 = 0#64 <;>
       simpa [zero,empty,BitVec.add_assoc] using pt
-
-/-- State at the left-list gate. The caller invariant carries the data
-that survive a row, including the parent, candidate array and buckets. -/
 structure BatchLeftAt (State : MachineState → List Nat → Nat → List PEnt → List Nat → Prop)
     (s : MachineState) (L : List Nat) (q : Nat) (es : List PEnt) (out : List Nat) : Prop where
   head : s.getReg .x12 = BitVec.ofNat 64 (hd1 L)
   quota : s.getReg .x26 = BitVec.ofNat 64 q
   state : State s L q es out
-
 section BatchLeft
 variable {gate : Word} (c : Ctx) (k i m : Nat) (l r : PSt) (F : List PEnt) (R : List Nat)
 variable (overhead : Nat → Nat) (perPair : Nat)
@@ -3642,22 +3670,14 @@ variable (track : Bool) (scanLeft : ∀ s x L q es out, 0 < q → s.pc = gate+8 
     (overhead x + perPair * min q Y.length) fun t z _ calls =>
       Meter track calls (min q Y.length) <| t.pc = gate ∧ z.2.length = out.length+min q Y.length ∧
         BatchLeftAt State t L (q-Y.length) z.1 z.2)
-
 include frame
-
 private theorem BatchLeftAt.preserve (s t : MachineState) (L : List Nat) (q : Nat)
     (es : List PEnt) (out : List Nat) (atGate : BatchLeftAt State s L q es out)
     (regs : RegsPreserved [] s t) (mem : ∀ p, t.getMem p = s.getMem p) :
     BatchLeftAt State t L q es out :=
   ⟨(regs _ (by decide)).trans atGate.head,(regs _ (by decide)).trans atGate.quota,
     frame s t L q es out regs mem atGate.state⟩
-
 include scanLeft
-
-/-- Visit the left entries in order until the quota or the list is
-exhausted. Charge the row overhead once per left entry and the per-pair
-cost only for visited pairs. The candidate prefix and query order are
-exactly those of the capped useP computation. -/
 theorem batchLeftMeter (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
     (valid : ∀ x ∈ L, x+1 < 2^64) (q : Nat) (hq : q < 2^64)
     (es : List PEnt) (out : List Nat) (s : MachineState) (hp : s.pc = gate)
@@ -3736,9 +3756,7 @@ theorem batchLeftMeter (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
         change a.2.length = z.2.length+min (q-Y.length) remain.length at size
         refine ⟨pt,by omega,rest,suffix.trans (List.suffix_cons _ _),?_⟩
         simpa [Nat.sub_sub] using state)
-
 end BatchLeft
-
 section BatchLeft
 variable {gate : Word} (c : Ctx) (k i m : Nat) (l r : PSt) (F : List PEnt) (R : List Nat)
 variable (overhead : Nat → Nat) (perPair : Nat)
@@ -3753,7 +3771,6 @@ variable (scanLeft : ∀ s x L q es out, 0 < q → s.pc = gate+8 →
     (overhead x + perPair * min q Y.length) fun t z _ _ =>
       t.pc = gate ∧ z.2.length = out.length+min q Y.length ∧
         BatchLeftAt State t L (q-Y.length) z.1 z.2)
-
 include scanLeft in
 theorem batch_left_run (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
     (valid : ∀ x ∈ L, x+1 < 2^64) (q : Nat) (hq : q < 2^64)
@@ -3767,11 +3784,7 @@ theorem batch_left_run (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
           BatchLeftAt State t tail (q-(pairsP m l r L R).length) z.1 z.2 :=
   batchLeftMeter c k i m l r F R overhead perPair State frame false scanLeft
     hc L valid q hq es out s hp init
-
 end BatchLeft
-
-/-- When the usable left list is distinct, each saved pair is charged for
-mark setup and clearing only in its own row. -/
 theorem batch_left_budget {F : List PEnt} {L : List Nat} (distinct : L.Nodup)
     (fixed perMark perPair quota pairCount : Nat) :
     2 + (L.map fun x => 2+fixed+perMark*(withL F x).length).sum +
@@ -3790,19 +3803,13 @@ theorem batch_left_budget {F : List PEnt} {L : List Nat} (distinct : L.Nodup)
   have marks := Nat.mul_le_mul_left perMark (wlS_le (F := F) distinct)
   have pairs := Nat.mul_le_mul_left perPair (Nat.min_le_left quota pairCount)
   omega
-
-/-- Turn the retained pairs of a left row into marks, or clear those same
-cells. x5 holds the one-based head, x11 the retained entries, x16 the
-next links, x25 the marks, and x27 selects all ones for setup or zero for clearing. -/
 def batchRowMarkCode : List (BitVec 32) :=
   [0x04028463#32, 0xfff28313#32, 0x00131393#32, 0x006383b3#32, 0x00339393#32,
    0x007583b3#32, 0x0103b383#32, 0x02039393#32, 0x0303d393#32, 0x00339393#32,
    0x007c83b3#32, 0x00331313#32, 0x00680333#32, 0x00033303#32, 0x01b2fe33#32,
    0x01c3b023#32, 0x00030293#32, 0xfbdff06f#32]
-
 shrincs_block rowMarkGate := symRun {} (batchRowMarkCode.take 1) 0x1000#64 1
 shrincs_block rowMarkStep := symRun {} (batchRowMarkCode.drop 1) 0x1000#64 17
-
 private theorem row_mark_gate {image : Image} {entry : Word}
     (hc : CodeAt image entry batchRowMarkCode) (s : MachineState) (hp : s.pc = entry) :
     ∃ t, Steps image s 1 1 t ∧
@@ -3817,7 +3824,6 @@ private theorem row_mark_gate {image : Image} {entry : Word}
   by_cases zero : s.getReg .x5 = 0#64
   · simpa [zero] using bv_reloc_pc0 entry 72
   · simpa [zero] using bv_reloc_pc0 entry 4
-
 private theorem row_mark_step {image : Image} {entry : Word}
     (hc : CodeAt image entry batchRowMarkCode) (s : MachineState) (hp : s.pc = entry+4)
     {eb links marks count rights j : Nat} {F : List PEnt}
@@ -3878,14 +3884,11 @@ private theorem row_mark_step {image : Image} {entry : Word}
     simp only [SymState.toState_getMem,rowMarkStep.res,memEval,Addr.eval,E.eval,evA,evN,
       evL _ 1 (by decide),evL _ 3 (by decide),evL _ 32 (by decide),evR _ 48 (by decide),BitVec.add_zero]
     rw [addr,ma]
-
-/-- One-based next links through the retained entries, at a base chosen by the caller. -/
 def BatchMarkLinks (s : MachineState) (links : Nat) : Nat → List Nat → Prop
   | head, [] => head = 0
   | head, j :: rest =>
     head = j+1 ∧ BatchMarkLinks s links
       (s.getMem (BitVec.ofNat 64 (links+8*j))).toNat rest
-
 private theorem BatchMarkLinks.congr {s t : MachineState} {links : Nat} :
     ∀ {xs : List Nat} {head : Nat}, BatchMarkLinks s links head xs →
       (∀ j ∈ xs, t.getMem (BitVec.ofNat 64 (links+8*j)) =
@@ -3895,12 +3898,9 @@ private theorem BatchMarkLinks.congr {s t : MachineState} {links : Nat} :
   | j :: rest, _, h, keep => ⟨h.1, by
     rw [keep j List.mem_cons_self]
     exact h.2.congr fun k hk => keep k (List.mem_cons_of_mem _ hk)⟩
-
 private theorem BatchMarkLinks.head {s : MachineState} {links head : Nat} {xs : List Nat}
     (h : BatchMarkLinks s links head xs) : head = hd1 xs := by
   cases xs with | nil => exact h | cons _ _ => exact h.1
-
-/-- The caller places the retained entries and next links outside the writable mark range. -/
 structure BatchMarkSpace (eb links marks count rights : Nat) : Prop where
   entryAlign : eb%8 = 0
   linkAlign : links%8 = 0
@@ -3910,7 +3910,6 @@ structure BatchMarkSpace (eb links marks count rights : Nat) : Prop where
   markBound : marks+8*rights ≤ MEMORY_BYTES
   entrySeparate : eb+24*count ≤ marks ∨ marks+8*rights ≤ eb
   linkSeparate : links+8*count ≤ marks ∨ marks+8*rights ≤ links
-
 structure BatchMarkAt (s : MachineState) (eb links marks : Nat) (F : List PEnt)
     (xs : List Nat) (on : Bool) : Prop where
   head : s.getReg .x5 = BitVec.ofNat 64 (hd1 xs)
@@ -3920,9 +3919,6 @@ structure BatchMarkAt (s : MachineState) (eb links marks : Nat) (F : List PEnt)
   mask : s.getReg .x27 = (if on then -1#64 else 0#64)
   stored : Lws s eb F
   chain : BatchMarkLinks s links (hd1 xs) xs
-
-/-- Traverse exactly the supplied row chain and change just its mark
-dwords. The gate costs one instruction, including when the row is empty. -/
 theorem batch_row_mark_run {image : Image} {entry : Word}
     (hc : CodeAt image entry batchRowMarkCode)
     {eb links marks rights : Nat} {F : List PEnt}
@@ -4009,9 +4005,6 @@ theorem batch_row_mark_run {image : Image} {entry : Word}
     have cycles : 1+17+(18*xs.length+1) = 18*(j::xs).length+1 := by simp; omega
     rw [cycles] at run
     exact ⟨t,run,pt,regs.trans gt (by decide) (by decide),head,words,outside.trans frame⟩
-
-/-- Setup and clearing use the same instructions and charge only the
-retained pairs belonging to the current row. -/
 theorem batch_row_marks {image : Image} {entry : Word}
     (hc : CodeAt image entry batchRowMarkCode)
     {eb links marks rights x : Nat} {F : List PEnt}
@@ -4032,24 +4025,16 @@ theorem batch_row_marks {image : Image} {entry : Word}
   cases on
   · simpa only [Bool.false_eq_true,if_false,unmark_loop] using w
   · simpa only [if_true,mark_loop distinct] using w
-
 private def rowMarkOnCode : List (BitVec 32) := [0xfff00d93#32, 0x0080006f#32]
 private def rowMarkOffCode : List (BitVec 32) := [0x00000d93#32]
-
 private def rowMarkArgsCode : List (BitVec 32) :=
   [0x01013583#32, 0x02813803#32, 0x03013e83#32, 0xfff60293#32, 0x00329293#32,
    0x005e82b3#32, 0x0002b283#32]
-
-/-- Row setup starts at the base and clearing starts eight bytes later.
-Their common suffix reloads the retained entries, next links and head table
-from sp+16, sp+40 and sp+48, then returns through x1. -/
 def batchRowMarkCallbacksCode :=
   rowMarkOnCode ++ rowMarkOffCode ++ rowMarkArgsCode ++ batchRowMarkCode ++ [0x00008067#32]
-
 shrincs_block rowMarkOn := symRun {} rowMarkOnCode 0x1000#64 2
 shrincs_block rowMarkOff := symRun {} rowMarkOffCode 0x1000#64 1
 shrincs_block rowMarkArgs := symRun {} rowMarkArgsCode 0x1000#64 7
-
 private theorem row_mark_mode {image : Image} {entry : Word}
     (hc : CodeAt image entry batchRowMarkCallbacksCode) (on : Bool)
     (s : MachineState) (hp : s.pc = entry + (if on then 0 else 8)) :
@@ -4066,8 +4051,6 @@ private theorem row_mark_mode {image : Image} {entry : Word}
     rw [show (entry + (if true then 0 else 8) : Word) = entry from BitVec.add_zero entry] at hp
     exact ⟨_,symRun_reloc rowMarkOn rfl code s hp trivial,bv_reloc_pc0 entry 12,
       rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-/-- Stack and head-table words read by the two mark callbacks. -/
 structure BatchMarkArgs (s : MachineState) (sp eb links heads x head : Nat) : Prop where
   stack : s.getReg .x2 = BitVec.ofNat 64 sp
   left : s.getReg .x12 = BitVec.ofNat 64 (x+1)
@@ -4075,7 +4058,6 @@ structure BatchMarkArgs (s : MachineState) (sp eb links heads x head : Nat) : Pr
   next : s.getMem (BitVec.ofNat 64 (sp+40)) = BitVec.ofNat 64 links
   table : s.getMem (BitVec.ofNat 64 (sp+48)) = BitVec.ofNat 64 heads
   headWord : s.getMem (BitVec.ofNat 64 (heads+8*x)) = BitVec.ofNat 64 head
-
 private theorem row_mark_args {image : Image} {entry : Word}
     (hc : CodeAt image entry rowMarkArgsCode) (s : MachineState) (hp : s.pc = entry)
     {sp eb links heads x head : Nat} (sa : sp%8 = 0) (sb : sp+56 ≤ MEMORY_BYTES)
@@ -4107,9 +4089,6 @@ private theorem row_mark_args {image : Image} {entry : Word}
     rw [e,args.entries]
   · simp only [SymState.toState_getReg,rowMarkArgs.res,RegFile.get,E.eval,evA]
     rw [n,args.next]
-
-/-- Both callable entries preserve the scan registers and limit writes to
-the mark area. Clearing reloads its inputs after a fresh join. -/
 theorem batch_row_mark_callback_indexed {image : Image} {entry ret : Word}
     (hc : CodeAt image entry batchRowMarkCallbacksCode)
     {sp eb links heads marks rights x storedX : Nat} {F : List PEnt}
@@ -4160,8 +4139,6 @@ theorem batch_row_mark_callback_indexed {image : Image} {entry ret : Word}
   rw [cost] at all
   exact ⟨t,all,by change w.getReg .x1 &&& ~~~1#64 = ret; rw [g _ (by decide),ra],
     g,words,fun p hp => (mw p hp).trans ((mv p).trans (mu p))⟩
-
-/-- Specialize the stored left field to the logical index used in keygen. -/
 theorem batch_row_mark_callback_run {image : Image} {entry ret : Word}
     (hc : CodeAt image entry batchRowMarkCallbacksCode)
     {sp eb links heads marks rights x : Nat} {F : List PEnt}
@@ -4182,14 +4159,10 @@ theorem batch_row_mark_callback_run {image : Image} {entry ret : Word}
       Wds t marks rights (if on then mark F x else fun _ => 0) ∧
       MemEqOutside [(marks,marks+8*rights)] s t :=
   batch_row_mark_callback_indexed hc space right distinct on s hp sa sb ha hb args base stored chain old ra
-
-/-- The legacy per-left builder already produces the linked index format
-used by the relocated mark callbacks. -/
 theorem BatchMarkLinks.of_legacy {s : MachineState} :
     ∀ {xs : List Nat} {h : Nat}, Lk s h xs → BatchMarkLinks s aHN h xs
   | [], _, h => h
   | _ :: _, _, h => ⟨h.1,of_legacy h.2⟩
-
 theorem batch_legacy_mark_head {s : MachineState} {F : List PEnt} {nx x : Nat}
     (heads : HlI s F nx 0) (hx : x < nx) :
     s.getMem (BitVec.ofNat 64 (aHL+8*x)) = BitVec.ofNat 64 (hd1 (withL F x)) ∧
@@ -4198,12 +4171,8 @@ theorem batch_legacy_mark_head {s : MachineState} {F : List PEnt} {nx x : Nat}
   have eq := chain.head
   refine ⟨?_,eq ▸ chain⟩
   rw [← eq,BitVec.ofNat_toNat,BitVec.setWidth_eq]
-
 def batchLeftReloadCode : List (BitVec 32) := [0x00018513#32]
 shrincs_block batchLeftReload := symRun {} batchLeftReloadCode 0x1000#64 1
-
-/-- After clearing marks, restore the slab base from x3, follow the
-left link, and branch back to the row gate. -/
 theorem batch_left_resume_run {image : Image} {entry gate : Word} {w : BitVec 32} {off : BitVec 21}
     (reload : CodeAt image entry batchLeftReloadCode)
     (advance : CodeAt image (entry+4) batchLeftAdvanceCode)
@@ -4234,10 +4203,6 @@ theorem batch_left_resume_run {image : Image} {entry gate : Word} {w : BitVec 32
   have finish := Steps.step fetch' jump (Steps.refl _)
   exact ⟨_,(load.trans run).trans finish,rfl,(gv _ (by decide)).trans (x10.trans base),head,
     Chain.congr (s := v) (fun _ _ => rfl) tail,gu.trans gv (by decide) (by decide),mem⟩
-
-/-- After the right-bucket scan, clear the retained-pair marks and follow the
-left link. The mark interval and left slab are disjoint, so the callback can
-reuse the row head without disturbing the remaining left chain. -/
 theorem batch_left_clear_resume_run {image : Image} {entry resume gate : Word}
     {w : BitVec 32} {off : BitVec 21}
     (callbacks : CodeAt image entry batchRowMarkCallbacksCode)
@@ -4296,5 +4261,4 @@ theorem batch_left_clear_resume_run {image : Image} {entry resume gate : Word}
     exact (mt _).trans (zero j hj)
   · intro p outside
     exact (mt p).trans (mu p outside)
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed

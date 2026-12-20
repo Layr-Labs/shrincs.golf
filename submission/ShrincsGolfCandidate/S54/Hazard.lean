@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.S54.Walk
 import ShrincsGolfCandidate.Match.J4Bill
 
-/-! Table coupling for a private seed type. The lookup functions and the monotonicity relations are those of S2795.Eager. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -16,7 +15,6 @@ set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
 
 variable {G Msg D R : Type} [DecidableEq G] [DecidableEq Msg]
-/-- The overlay of the known part of `c` on the tables. -/
 noncomputable def ext (c : Core G Msg D) (t : Tabs G Msg D R) (p : G × Msg) : Option D := by
   classical
   exact if IsHon c p then some ((t.T p).getD (t.Gd p)) else
@@ -52,7 +50,6 @@ theorem ewalk_congr (P : Prm G D R) (m : Msg) (r0 : R) {V V' : G × Msg → Opti
         · rw [e]; exact hc
         · rwa [Function.update_of_ne e] at hr
 
-/-- Walk caches only grow, and only at `(·, m)`. -/
 theorem ewalk_cache (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (p : G × Msg),
       cache p ≠ none → (ewalk P m r0 V n i cache).2 p = cache p := by
@@ -89,7 +86,6 @@ theorem ewalk_cache_other (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → O
         have hne : p ≠ (P.line r0 i, m) := fun e => hp (by rw [e])
         rw [ih (i + 1) _ p hp, Function.update_of_ne hne]
 
-/-- An accepted walk point is uncached in the walk's cache. -/
 theorem ewalk_some_uncached (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i cache).1 = some x → (ewalk P m r0 V n i cache).2 (x, m) = none := by
@@ -169,7 +165,6 @@ theorem ext_apply_nhon {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D R) (h
     ext c t p = (match c.cache p with | some a => a | none => t.T p) := by
   unfold ext; rw [if_neg h]
 
-/-- `ext` reads the core only through honest points and the cache. -/
 theorem ext_congr_core {c c' : Core G Msg D} (t : Tabs G Msg D R) (hh : ∀ m, (c'.mst m).hon = (c.mst m).hon)
     (hc : c'.cache = c.cache) : ext c' t = ext c t := by
   funext q
@@ -212,7 +207,6 @@ theorem ext_cache_upd {c c' : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D R) 
     · rw [ext_apply_hon _ h, ext_apply_hon _ ((hiff _).mpr h)]
     · rw [ext_apply_nhon _ h, ext_apply_nhon _ (fun h' => h ((hiff _).mp h')), hc, Function.update_of_ne e]
 
-/-- **Honest-point absorb.** At an honest point the overlay holds a fresh `dist` draw. -/
 theorem hon_absorb {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : IsHon c p) {γ : Type} (K : (Msg → R) → (G × Msg → Option D) → ProbComp γ) :
     𝒮[S >>= fun t => K t.r0 (ext c t)] =
@@ -230,7 +224,6 @@ theorem hon_absorb {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs
     rw [this, ext_updTG t a w hh]
   · exact S2795.Eager.getD_law (lookupParams P) (fun g => S >>= fun t => K t.r0 (Function.update (ext c t) p (some g)))
 
-/-- **Fresh-point absorb.** At an uncached non-honest point the overlay holds a fresh `accDist` draw. -/
 theorem fresh_absorb {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : ¬ IsHon c p) (hc : c.cache p = none) {γ : Type}
     (K : (Msg → R) → (G × Msg → Option D) → ProbComp γ) :
@@ -242,14 +235,11 @@ theorem fresh_absorb {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absor
   show 𝒮[K t.r0 (ext c { t with T := Function.update t.T p a })] = _
   rw [ext_updT t a hh hc]
 
-/-! ### 5. Lazy steps on empty streams, and the one-step couplings -/
 
-/-- Finish an `H_msg` query on empty streams (an early hit draws a fresh digest). -/
 def lfin (P : Prm G D R) (m : Msg) : HqPre G Msg D → ProbComp (Option D × Core G Msg D)
   | .fin a c => pure (a, c)
   | .early x c => P.dist >>= fun g => pure (some g, earlyUpd m x g c)
 
-/-- Finish a signing query on empty streams (a fresh signature draws a fresh digest). -/
 def sfin (P : Prm G D R) (m : Msg) : SgPre G Msg D → ProbComp (Option (G × D) × Core G Msg D)
   | .fin a c => pure (a, c)
   | .fresh x c => P.dist >>= fun g => pure (some (x, g), freshUpd m x g c)
@@ -268,7 +258,6 @@ theorem signStep_nil (P : Prm G D R) (m : Msg) (c : Core G Msg D) :
   congr 1; funext pre
   cases pre <;> simp [sfin, popOr]
 
-/-- A step continuation that reads `r0t` only at untouched messages and `V` only at relevant points. -/
 def Congr {X γ : Type} (core : X → Core G Msg D) (Ψ : X → (Msg → R) → (G × Msg → Option D) → ProbComp γ) : Prop :=
   ∀ x (r0 r0' : Msg → R) (V V' : G × Msg → Option D),
     (∀ m', (core x).mst m' = .untouched → r0 m' = r0' m') → (∀ q, Rel (core x) q → V q = V' q) →
@@ -538,9 +527,7 @@ theorem etouch_setOB (P : Prm G D R) (m : Msg) (r0t : Msg → R) (V : G × Msg �
   unfold etouch walkCore
   cases c.mst m <;> rfl
 
-/-! ### 8. Table invariants of the eager run (answers are table lookups) -/
 
-/-- Invariants of a core reached by the eager run on overlay `V` from the empty core. -/
 structure TInv (P : Prm G D R) (r0t : Msg → R) (V : G × Msg → Option D) (c : Core G Msg D) : Prop where
   cache : ∀ p a, c.cache p = some a → a = V p
   dig : ∀ m x g, (c.mst m).hon = some x → (c.mst m).dig = some g → V (x, m) = some g
@@ -565,7 +552,6 @@ theorem ext_empty (t : Tabs G Msg D R) : ext (emptyCore : Core G Msg D) t = t.T 
   have h : ¬ IsHon (emptyCore : Core G Msg D) p := by unfold IsHon; simp [emptyCore, MState.hon]
   rw [ext_apply_nhon t h]; rfl
 
-/-- The walk ignores cache entries of other messages, and a cache with no `(·, m)` entry walks like the empty one. -/
 theorem ewalk_fst_of_cache (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ κ' : G × Msg → Option (Option D)), (∀ r, κ (r, m) = κ' (r, m)) →
       (ewalk P m r0 V n i κ).1 = (ewalk P m r0 V n i κ').1 := by
@@ -587,7 +573,6 @@ theorem ewalk_fst_of_cache (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → 
         · rw [e]; simp
         · rw [Function.update_of_ne e, Function.update_of_ne e, h r]
 
-/-- Walk caches hold only rejections. -/
 theorem ewalk_cache_rej (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (p : G × Msg) (a : Option D),
       (ewalk P m r0 V n i κ).2 p = some a → κ p = some a ∨ (a = none ∧ V p = none ∧ p.2 = m) := by
@@ -611,7 +596,6 @@ theorem ewalk_cache_rej (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Opt
           · rw [Function.update_of_ne e] at h1; exact Or.inl h1
         · exact Or.inr h1
 
-/-- The accepted walk point has an accepted table entry. -/
 theorem ewalk_some_acc (P : Prm G D R) (m : Msg) (r0 : R) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i κ).1 = some x → (V (x, m)).isSome = true := by
@@ -953,7 +937,6 @@ theorem esignLookup_props {P : Prm G D R} {r0t : Msg → R} {V : G × Msg → Op
 
 end ShrincsGolfCandidate.S54
 
-/-! Invariants of the blind run and the covered-tag hazard. The lookup charge depends only on the digest law. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -996,7 +979,6 @@ theorem coreInv_touch (P : Prm G D R) (m : Msg) {c : Core G Msg D} (h : CoreInv 
       · left; rw [hoth m' he]; exact hm'
   · rw [hfix hu]; exact h
 
-/-- `hqStep` preserves `Inv` (for any signing budget). -/
 theorem inv_hqStep (P : Prm G D R) (r : G) (m : Msg) {base0 early0 : List D} {srem : Nat}
     {s : St G Msg D} (h : Inv base0 early0 srem s) :
     ∀ p ∈ support (hqStep P r m s), Inv base0 early0 srem p.2 := by
@@ -1021,7 +1003,7 @@ theorem inv_hqStep (P : Prm G D R) (r : G) (m : Msg) {base0 early0 : List D} {sr
     obtain ⟨q, hq, rfl⟩ := hfin
     refine ⟨coreInv_earlyUpd hI1 hmx q.1, ?_, h.hsrem, ?_, ?_⟩
     · simp only [earlyUpd]; rw [hbp1]; exact h.hbase
-    · -- the early rest advances by one
+    ·
       simp only [earlyUpd, List.length_append, List.length_singleton]
       rw [hearly1]
       have hr := h.hrest
@@ -1069,7 +1051,6 @@ theorem inv_hqStep (P : Prm G D R) (r : G) (m : Msg) {base0 early0 : List D} {sr
           rw [hlen1]
           exact this.symm
 
-/-- `signStep` preserves `Inv`, spending one unit of the signing budget. -/
 theorem inv_signStep (P : Prm G D R) (m : Msg) {base0 early0 : List D} {srem : Nat}
     {s : St G Msg D} (h : Inv base0 early0 (srem + 1) s) :
     ∀ p ∈ support (signStep P m s), Inv base0 early0 srem p.2 := by
@@ -1085,7 +1066,6 @@ theorem inv_signStep (P : Prm G D R) (m : Msg) {base0 early0 : List D} {srem : N
     rw [hsl] at hfin hIs
     simp only [support_pure, Set.mem_singleton_iff] at hfin
     subst hfin
-    -- `fin` results only change `mst`/`sd`
     have hpart : c2.basePops = c1.basePops ∧ c2.early = c1.early := by
       unfold signLookup at hsl
       cases hm : c1.mst m <;> rw [hm] at hsl <;> cases hsl <;> exact ⟨rfl, rfl⟩
@@ -1112,7 +1092,6 @@ theorem inv_signStep (P : Prm G D R) (m : Msg) {base0 early0 : List D} {srem : N
       · simp only [freshUpd]; rw [hearly1]; exact h.hrest
       · intro k x' m' g he; simp only [freshUpd] at he; rw [hearly1] at he; exact h.hval k x' m' g he
 
-/-- `Inv` holds (for some remaining signing budget) at every reachable end state. -/
 theorem run_inv (P : Prm G D R) (base0 early0 : List D) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D), Inv base0 early0 srem s →
       ∀ s' ∈ support (run P adv rem srem s), ∃ srem', Inv base0 early0 srem' s' := by
@@ -1164,7 +1143,6 @@ theorem phi_touch (covered : List D → D → Prop) (C : List D) (P : Prm G D R)
   obtain ⟨_, _, h3, _, h5, _⟩ := touch_support P m c c1 hc1
   unfold phi; rw [h3, h5]
 
-/-- An `H_msg` query raises the potential by at most `Ycov C` in expectation. -/
 theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D R) (r : G) (m : Msg)
     (s : St G Msg D) :
     expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core) ≤
@@ -1183,8 +1161,6 @@ theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G 
     | early x c =>
       simp only [expectedValue_bind, expectedValue_pure, phi_earlyUpd, HqPre.core]
       exact expectedValue_le_of_le _ fun _ => le_rfl
-  -- Keep the dependent match on HqPre in hfin. Applying the support
-  -- bound directly avoids elaborating the same continuation twice.
   refine expectedValue_le_of_support fun c1 hc1 => ?_
   refine (expectedValue_mono _ hfin).trans ?_
   have eq : hqLookup P r m c1 = R97.hqLookup (lookupParams P) r m c1 := by
@@ -1193,7 +1169,6 @@ theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G 
   rw [eq, ← phi_touch covered C P m s.core c1 hc1]
   exact R97.hqLookup_phi_le covered C (lookupParams P) r m c1
 
-/-- At most one tag is prepended. In particular an early pop cannot create a tag. -/
 theorem hq_tags (P : Prm G D R) (r : G) (m : Msg) (s : St G Msg D)
     (p : Option D × St G Msg D) (hp : p ∈ support (hqStep P r m s)) :
     p.2.core.otherBad = s.core.otherBad ∧
@@ -1234,7 +1209,6 @@ theorem hq_tags (P : Prm G D R) (r : G) (m : Msg) (s : St G Msg D)
     simp only [mem_support_bind_iff,support_pure,Set.mem_singleton_iff] at hp
     obtain ⟨v,_,rfl⟩ := hp; exact hshape
 
-/-- Conditional on the entire current state and fixed cap, the fresh covered-tag hazard. -/
 theorem hq_hazard (P : Prm G D R) (covered : List D → D → Prop) (C : List D)
     (r : G) (m : Msg) (s : St G Msg D) :
     Pr[fun p => tagFlag covered C s p.2 = true | hqStep P r m s] ≤ Ycov (lookupParams P) covered C := by
@@ -1292,7 +1266,6 @@ theorem sign_logs (P : Prm G D R) (m : Msg) (s : St G Msg D) (p) (hp : p ∈ sup
 
 end ShrincsGolfCandidate.S54
 
-/-! Joint price and digest law for observers that can read an independent hash table. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -1324,11 +1297,9 @@ abbrev CState := St Salt Message GoodDigest
 variable {G Msg D Qry R : Type}
 variable [DecidableEq G] [DecidableEq Msg]
 
-/-- Joint node law of a table query. The R97 other step costs the same single step. -/
 def callStep (P : Prm G D R) (s : St G Msg D) (answer : ProbComp (BitVec 256)) :=
   answer >>= fun y => otherStep P s >>= fun s' => pure (y, s')
 
-/-- The total budget is supplied to SAdv.play. The interpreter enforces the signing budget. -/
 noncomputable def tree (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool)
     (answer : Qry → ProbComp (BitVec 256)) : AdvY G Msg D Qry → ℕ → St G Msg D → SAdv
   | .done, _, _ => .done
@@ -1377,7 +1348,6 @@ theorem eager_congr (A : AdvY G Msg D Qry) : ∀ S, Fresh S A →
     simp only [eagerTree, tree, eq q h.1]; congr 1; funext p
     exact ih _ _ (h.2 _) t t' (fun x hx => eq x fun hs => hx (Finset.mem_insert_of_mem hs)) l p.2
 
-/-- The extension is unrestricted off the footprint. -/
 theorem eager_lazy (domain : Finset Qry) [SampleableType (domain → BitVec 256)]
     (ext : (domain → BitVec 256) → Qry → BitVec 256)
     (hin : ∀ t (q : domain), ext t q = t q)
@@ -1449,7 +1419,6 @@ theorem eager_lazy (domain : Finset Qry) [SampleableType (domain → BitVec 256)
 
 
 end
-/-- Eager run of an `AdvY` at fixed table `t`: returns `(finalCore, anyCallHit, sumOfPrices)`. -/
 def erunY (P : Prm G D R) (r0 : Msg → R) (T : G × Msg → Option D) (t : Qry → BitVec 256) :
     AdvY G Msg D Qry → ℕ → ℕ → Core G Msg D → Core G Msg D × Bool × ℝ≥0∞
   | .done, _, _, c => (c, false, 0)
@@ -1471,7 +1440,6 @@ def erunY (P : Prm G D R) (r0 : Msg → R) (T : G × Msg → Option D) (t : Qry 
       let r := erunY P r0 T t (k (t q)) rem srem c
       (r.1, hit (t q) || r.2.1, g + r.2.2)
 
-/-- Blind/lazy-R97 run of an `AdvY` at fixed table `t`, tracking `(finalSt, anyCallHit, sumOfPrices)`. -/
 noncomputable def runY (P : Prm G D R) (t : Qry → BitVec 256) :
     AdvY G Msg D Qry → ℕ → ℕ → St G Msg D → ProbComp (St G Msg D × Bool × ℝ≥0∞)
   | .done, _, _, s => pure (s, false, 0)
@@ -1567,7 +1535,6 @@ theorem erunY_setOB (P : Prm G D R) (r0t : Msg → R) (V : G × Msg → Option D
     | zero => rfl
     | succ rem => simp only [erunY]; rw [ih]
 
-/-- Forgetting `(hit, price)` from `runY` gives `run` on `toAdv t A`! -/
 theorem runY_fst (P : Prm G D R) (t : Qry → BitVec 256) :
     ∀ (A : AdvY G Msg D Qry) (rem srem : ℕ) (s : St G Msg D),
       (runY P t A rem srem s >>= fun p => pure p.1) = run P (toAdv t A) rem srem s := by
@@ -1614,7 +1581,6 @@ private theorem const2Y {α β δ : Type} (A : ProbComp α) (B : ProbComp β) (Y
     Bgs4.Ext2899.R97ProbBase.evalSPMF_bind_const_of_probFailure_zero B (by simp) Y)]
   exact Bgs4.Ext2899.R97ProbBase.evalSPMF_bind_const_of_probFailure_zero A (by simp) Y
 
-/-- Stream law for `runY` (parallel to `S2795.Cost.runO_stream_law`). -/
 theorem runY_stream_law (P : Prm G D R) (t : Qry → BitVec 256) {β : Type} :
     ∀ (A : AdvY G Msg D Qry) (rem srem : ℕ) (c : Core G Msg D) (nb ne : ℕ)
       (F : Core G Msg D × Bool × ℝ≥0∞ → β),
@@ -1706,7 +1672,6 @@ private theorem congr_erunY (P : Prm G D R) (t : Qry → BitVec 256) {X β : Typ
   beta_reduce
   rw [erunY_congr P t (adv x) rem srem (core x) h0 hV]
 
-/-- Eager-table equivalence for `runY` (parallel to `S2795.Eager.runO_eager`). -/
 theorem runY_eager {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs P S) (t : Qry → BitVec 256) :
     ∀ (A : AdvY G Msg D Qry) (rem srem : ℕ) (c : Core G Msg D) {β : Type}
       (OUT : Core G Msg D × Bool × ℝ≥0∞ → β),
@@ -1815,7 +1780,6 @@ theorem runY_eager {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs
         rw [hx, erunY_setOB, hOUT]
       · exact const_bind P.oth _
 
-/-! ### Comparison of `runY` with `SpikeJ.play (eagerTree ...)` -/
 
 theorem runY_price_eq_play (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool)
     (skip : ∀ s : St G Msg D, otherStep P s = pure s)
@@ -1852,7 +1816,6 @@ theorem runY_price_eq_play (P : Prm G D R) (flag : St G Msg D → St G Msg D →
       simp only [runY, eagerTree, tree, ev_play_node, callStep, skip, pure_bind, expectedValue_bind, expectedValue_pure]
       rw [expectedValue_add, expectedValue_add, ev_const, ev_const, ih (t q) n l s]
 
-/-- Joint bound into `SpikeJ.J = 1[win] + Σ price`, for any `AdvY`. -/
 theorem runY_le_play (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool) (seen : Core G Msg D → Prop)
     (skip : ∀ s : St G Msg D, otherStep P s = pure s)
     (hashDetect : ∀ r m s p, p ∈ support (hqStep P r m s) → ¬ seen s.core → seen p.2.core → flag s p.2 = true)
@@ -1930,7 +1893,6 @@ theorem runY_le_play (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool)
         rw [e1, e2, expectedValue_add (runY _ _ _ _ _ _), expectedValue_add (play _ _), ev_const, ev_const]
         exact add_le_add le_rfl (ih (t q) n l s hs)
 
-/-- The caller supplies an absorbing distribution over the tables. -/
 theorem game_law_Y (P : Params GoodDigest) {S : ProbComp (Tabs Salt Message GoodDigest Seed)}
     (hS : Absorbs P S) (t : Query → BitVec 256)
     (A : Player) (Q L : ℕ) (F : CCore × Bool × ℝ≥0∞ → ℝ≥0∞)
@@ -1943,8 +1905,6 @@ theorem game_law_Y (P : Params GoodDigest) {S : ProbComp (Tabs Salt Message Good
   simp only [expectedValue_bind, expectedValue_pure]
   exact h
 
-/-- Per-tape blind bill for `runY`: splits `detBadH` into `HasTag` (absorbed into `SpikeJ.J`)
-and `EarlyException` (measured on `run P (toAdv g A) n l (initSt b e)`!). -/
 theorem blind_bill_Y (P : Params GoodDigest) (skip : ∀ s : CState, otherStep P s = pure s) (A : Player) (g : Hash) (n l : ℕ)
     (b e : List GoodDigest) (length : l ≤ b.length) :
     expectedValue (runY P g A n l (initSt b e))
@@ -1985,7 +1945,6 @@ theorem blind_bill_Y (P : Params GoodDigest) (skip : ∀ s : CState, otherStep P
 
 end ShrincsGolfCandidate.S54
 
-/-! The priced player on the prime field. Noncanonical message queries are answered from an independent table and never touch a walk. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -2021,8 +1980,6 @@ open SpikeJ (J pr_split)
 open R97 (ev_cat)
 open J3 (real_Ycov_lt_one)
 
-/-- The message log uses 91 bits. Only canonical field elements
-are used as signature points. The spare words have independent answers. -/
 def pack (x : Salt) : MRVal := BitVec.ofNat SALT_BITS x.val
 def unpack (r : MRVal) : Salt := (r.toNat : Salt)
 theorem pack_val (x : Salt) : (pack x).toNat = x.val :=
@@ -2045,7 +2002,6 @@ variable (ans : Opening)
 variable (w : Plant) (raw : CtrTab) (fib : Fibers) (tp : Tape)
 variable (flag : DetSt → Query → BitVec 256 → Bool) (price : DetSt → Query → ℝ≥0∞)
 
-/-- An open answer takes precedence over a previously recorded one. Only a miss reads the table. -/
 noncomputable def hashY (st : DetSt) (q : Query) (next : BitVec 256 → DetSt → Player) : Player :=
   match SaltCore.hMsgFrameM q with
   | some (r, m) =>
@@ -2134,8 +2090,6 @@ noncomputable abbrev pricedPlayerR1 (B : Plant → CtrTab → List Check → Pro
     (adv : Adversary Sizes69) (w : Plant) (raw : CtrTab) (fib : Fibers) (tp : Tape) : Player :=
   playerY ans w raw fib tp (checkFlag w raw (B w raw)) (priceR1 w) (withVerify adv w.pk) 0 ⟨[], [], []⟩
 
-/-- Every lazy run of `playerY` for `billed` + `priceR1` satisfies `GoodW PkE.nS h`
-with weight `weight w raw st.checks`. -/
 theorem playerY_goodW_R1 (w : Plant) (raw : CtrTab) (fib : Fibers) (tp : Tape)
     (P : Params GoodDigest) (flagH : CState → CState → Bool) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
@@ -2253,7 +2207,6 @@ theorem pricedPlayerR1_goodW (w : Plant) (raw : CtrTab) (fib : Fibers) (tp : Tap
   rw [weight_nil] at hg
   exact hg
 
-/-- Lazy survival with all output hits in the hazard and the R1 guess price. -/
 theorem lazy_J_le_R1 (w : Plant) (raw : CtrTab) (fib : Fibers) (tp : Tape)
     (P : Params GoodDigest) (flagH : CState → CState → Bool) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)

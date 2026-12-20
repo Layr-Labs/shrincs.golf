@@ -1,16 +1,4 @@
--- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): the signer size constant follows the smaller data segment
--- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the stored segment is 160 bytes shorter (`linked` size).
--- Modified 2026-12-18 (Yukon, R-b0: the search books generated at start-up): the stored segment is 560 bytes shorter (`linked` size).
--- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): the image size constant (-288 B).
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `linked`: 13,440 + 4 * words (400 bytes smaller than PR 1016's). This file is the PR 1017 version, unchanged.
--- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `linked`: the signer image is 400 bytes smaller (13,440 + 4 * words).
--- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller (PR 996 rank generator, level-l data).
--- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
--- Modified 2026-12-16 (Yukon, packed data): signer image size with the packed data segment.
 import ShrincsGolfCandidate.Match.Machine.SgCache
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Begin
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Wire
@@ -23,10 +11,8 @@ open ShrincsGolfCandidate.S2769.Scheme
 open Starts (Parts)
 open StrideRun
 open ShrincsGolfCandidate.S54 (seedOf)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 def packet : List (BitVec 32) := [
   0x00001b37#32,0x00200313#32,0x006b3023#32,0x00003303#32,0x006b3423#32,
   0x00803303#32,0x006b3823#32,0x03003303#32,0x006b3c23#32,0x03803303#32,
@@ -36,12 +22,9 @@ def ask : List (BitVec 32) := [0x00000073#32,0x00060513#32]
 def code := packet ++ (ask ++ samplerCode)
 shrincs_block packetBlock := symRun { noAlias := true } packet 0x1000#64 20
 shrincs_block pointer := symRun {} (ask.drop 1) 0x1000#64 1
-
 variable {im : Image} {p : Parts} {pc : Word} {s : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top}
-
 def privateFrame := [(0x1000,0x1060)]
-
 structure Prepared (s : MachineState) (sk : SecretKey) (msg : Message) : Prop where
   x5 : s.getReg .x5 = 0
   x10 : s.getReg .x10 = 0x1000
@@ -50,7 +33,6 @@ structure Prepared (s : MachineState) (sk : SecretKey) (msg : Message) : Prop wh
   x22 : s.getReg .x22 = 0x1000
   query : hashInput s = wirePrfMsg (skPrfOf sk) msg
   msgAt : Suffix s msg
-
 theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk msg) :
     ∃ t, Steps im s 20 20 t ∧ t.pc = pc+80 ∧ Prepared t sk msg ∧
       t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside privateFrame s t := by
@@ -75,7 +57,6 @@ theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk
       simp only [packetBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
       rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         rintro rfl <;> simp [Addr.eval] at out
-
 theorem sample (hc : CodeAt im pc (ask ++ samplerCode)) (hp : s.pc = pc)
     (pre : Prepared s sk msg) :
     SimRun im s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 47 fun t x c =>
@@ -109,13 +90,11 @@ theorem sample (hc : CodeAt im pc (ask ++ samplerCode)) (hp : s.pc = pc)
     interval_cases i <;> decide
   · intro q hq
     exact (mem _).trans (out _ (by simp [privateFrame] at hq ⊢; omega))
-
 structure First (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) : Prop extends Release.Ready p s sk msg top where
   salt : Holds s (seedOf x) 0
   suffixAt : Suffix s msg
   base : s.getReg .x22 = 0x1000
-
 theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 67 fun t x c =>
@@ -127,7 +106,6 @@ theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
   exact ⟨last.trans (BitVec.add_assoc pc 80 188),
     ⟨r.keep h (stack.trans sp) (fun q hq => (mem q (by simpa [privateFrame])).trans
       (fr q (by simpa [privateFrame]))),salt,msgAt,base⟩,rfl⟩
-
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
@@ -135,7 +113,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 12608 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 12804 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩
@@ -144,7 +122,6 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     exact last
   · rw [Release.size h children (code ++ tail) rest,List.length_append,show code.length = 67 from rfl]
     omega
-
 theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (do
@@ -165,5 +142,4 @@ theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
   intro q hq
   apply fr
   simp [trialWrites]; omega
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Begin

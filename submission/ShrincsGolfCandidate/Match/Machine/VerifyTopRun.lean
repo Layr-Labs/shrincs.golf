@@ -1,16 +1,6 @@
--- Modified 2026-12-19 (Yukon, verify L): `ht_verify` costs at most 102,397 (layer loop, +2,474).
--- Modified 2026-12-19 (Yukon, verify V2): `ht_verify` bound 99,923.
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 import ShrincsGolfCandidate.Match.Bind2Codec
-
-/-!
-# The verify program, from its end to its start
-
-Each lemma runs the program from one block to the exit, with the rest of the ideal verifier.
--/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.VerifyTopP
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
@@ -18,20 +8,14 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
-/-- The program stands at an exit call with answer `ok`. -/
 def Done (t : MachineState) (ok : Bool) : Prop :=
   fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = if ok then 0#64 else 1#64
-
 theorem ecall_at (k : Nat) (h : entryWords[k]? = some 0x00000073#32) (t : MachineState) (hpc : t.pc = PV k) :
     fetch verifyImage t = some (.base .ECALL) := by
   rw [CodeAt.fetch_at codeAt_entryWords k _ h t hpc, decode_ecall]
-
 theorem fail_run (s : MachineState) (hpc : s.pc = PV 59) : Sim s (pure false) 2 2 Done :=
   Sim.steps (blk v97 (by decide) s hpc trivial) 2 (by decide) (by decide) (Sim.pure ⟨ecall_at 61 rfl _ rfl, rfl, rfl⟩)
-
 theorem beq_two {k pk : PublicKey} : (k == pk) =
     (decide (k.extractLsb' 0 64 = pk.extractLsb' 0 64) && decide (k.extractLsb' 64 64 = pk.extractLsb' 64 64)) := by
   rw [Bool.eq_iff_iff]
@@ -45,10 +29,7 @@ theorem beq_two {k pk : PublicKey} : (k == pk) =
       simpa [hi, h] using this
     · have := congrArg (fun x => x.getLsbD (i - 64)) h2
       simpa [hi, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega] using this
-
-/-- The public key that the last hash gives, where the program reads it. -/
 def KeyAt (s : MachineState) (k : PublicKey) : Prop := s.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ s.getMem 0x1048#64 = k.extractLsb' 64 64
-
 theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : PublicKey) (hh : KeyAt s raw) (hk : PkInMem s pk) :
     Sim s (pure (raw == pk)) 11 11 Done := by
   have e0 : s.getMem 4160#64 = raw.extractLsb' 0 64 := hh.1
@@ -72,19 +53,13 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 48) (raw : PublicKey) (pk : 
   · rw [if_pos (by simp [h0])] at p1
     rw [decide_eq_false h0, Bool.false_and]
     exact (fail_run _ p1).mono (by decide) (by decide)
-
-/-- Return address. -/
 theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64) (hx : u.getReg .x1 = PV k) (d : PV k &&& ~~~1#64 = PV k) : t.pc = PV k := by
   rw [h, hx, d]
-
-/-- What stays true all the way. -/
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 STACK_TOP
   ro : RodataAt s
   pk : PkInMem s pk
-
 variable {pk : PublicKey}
-
 theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) {ws : List (Nat × Nat)} (hm : MemEqOutside ws s t)
     (d : disj roR ws = true) (d' : disj ioR ws = true) : Fr pk t :=
   ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d), pk_keep h.pk (eqOn hm d')⟩
@@ -97,11 +72,7 @@ theorem Fr.ok {s : MachineState} (h : Fr pk s) {n : Nat} (hn : n ≤ 1024) : Sta
   refine ⟨by decide, ?_, by decide⟩
   unfold STACK_TOP; omega
 theorem Fr.hi {s : MachineState} (h : Fr pk s) : (s.getReg .x2).toNat ≤ RO_FOLD_ODD := by rw [h.x2]; decide
-
-/-- Answer after the four layers. -/
 def final (pk : PublicKey) (o : Option PublicKey) : Bool := match o with | none => false | some k => k == pk
-
-/-- `ht_verify`: the four layers. The caller compares the first two words of the last hash with the public key. -/
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (pk : PublicKey) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → Encodable p →
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s pk authTop →
@@ -112,8 +83,6 @@ def HtSpec : Prop :=
       match r with
       | none => t.getReg .x10 = 0#64
       | some k => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
-
-/-- `ht_verify` and the comparison with the public key. -/
 theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x9 .x18 .x19 m.1) (hR : NodeRegs s .x20 .x21 .x22 m.2) :
@@ -139,7 +108,6 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodD
     | some raw =>
       rw [h3.1, if_neg (by decide)] at p1
       exact cmp_run _ p1 raw pk h3.2 h2.pk
-
 theorem ht_jump (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 33) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
@@ -149,5 +117,4 @@ theorem ht_jump (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 33) (gd : Good
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   exact ht_run HT u rfl gd p top m fu hp (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl)
     hb (slots_keep hsl fun _ _ => rfl) (top_keep hat fun _ _ => rfl) hL hR
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.VerifyTopP

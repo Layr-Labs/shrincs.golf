@@ -1,9 +1,6 @@
--- Modified 2026-12-19 (Yukon, verify V2): the two-call synthesis costs 6 more steps.
 import ShrincsGolfCandidate.Match.Machine.SmRun
 import ShrincsGolfCandidate.Match.Machine.SmMask
-
 section E1SmStack
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -17,10 +14,8 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
 def scratch (e : Env gd p) : List (Nat × Nat) := [(e.sp.toNat + 8, e.sp.toNat + 72)]
 def mergeRg (e : Env gd p) : List (Nat × Nat) := [(0x1000, 0x1060), (e.sp.toNat + 8, e.sp.toNat + 104)]
-
 theorem stackNe {b : Word} (h : ∀ r ∈ scratch e, b.toNat < r.1 ∨ r.2 ≤ b.toNat)
     (k : Nat) (hl : 8 ≤ k) (hh : k < 72) : b ≠ e.sp + BitVec.ofNat 64 k := by
   intro eq
@@ -28,7 +23,6 @@ theorem stackNe {b : Word} (h : ∀ r ∈ scratch e, b.toNat < r.1 ∨ r.2 ≤ b
   rw [eq, e.slot (by omega)] at hb
   simp only at hb
   omega
-
 theorem keepOut {s t : MachineState} {b : BitVec 256} (hm : MemEqOutside (scratch e) s t)
     (h : Raw s ADDR_HOUT b) : Raw t ADDR_HOUT b := by
   have := e.lo
@@ -42,16 +36,13 @@ theorem keepOut {s t : MachineState} {b : BitVec 256} (hm : MemEqOutside (scratc
   exact h.w1
   exact h.w2
   exact h.w3
-
 theorem savedRead (e : Env gd p) : Readable (e.sp + 72#64) := by
   unfold Readable
   simp only [BitVec.add_assoc, BitVec.reduceAdd]
   exact ⟨e.slotOk (k := 72) (by decide) (by decide), e.slotOk (k := 80) (by decide) (by decide),
     e.slotOk (k := 88) (by decide) (by decide), e.slotOk (k := 96) (by decide) (by decide)⟩
-
 shrincs_block save1 := symRun {} (scut 58 4) 0x1ed8#64 40
 shrincs_block save2 := symRun {} (scut 62 7) 0x1ee8#64 40
-
 theorem synRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
     (pc : s.pc = 0x1ed8#64) (sp : s.getReg .x2 = e.sp)
     (h10 : s.getReg .x10 = e.sp + 72#64) (h11 : s.getReg .x11 = ADDR_HOUT)
@@ -143,13 +134,9 @@ theorem synRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
     fun a b => a.trans b (by decide) (by decide)
   exact ⟨t, (((st.trans st1).trans st2).trans st3).trans st4, by rw [tp, xm, ws.1],
     join (join (join (join ur vr) wr) xr) tr, (sw.trans (memAll xm)).trans (memAll tm), tn⟩
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 end E1SmStack
-
 section E1SmPacket
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -163,19 +150,14 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
-/-- The state needed when the merge returns to the climb. -/
 structure Live (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Lv e r s where
   leaf : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)
-
 variable {r : Nat} {s t : MachineState} {c : List Reg}
-
 theorem Live.step (h : Live e r s) (hr : RegsPreserved c s t) (hm : MemEqOutside hashBufRange s t)
     (hc : ∀ i ∈ [Reg.x2,.x8,.x9,.x24,.x21,.x23], i ∉ c := by decide)
     (hg : ∀ i ∈ c, i ∈ Reg.x2 :: allClob := by decide) : Live e r t :=
   ⟨h.toLv.step hr hm (fun i hi => hc i (by simp only [List.mem_cons, List.not_mem_nil, or_false] at *; tauto)) hg,
     (hr _ (hc _ (by simp))).trans h.leaf⟩
-
 theorem Live.stack (h : Live e r s) (hr : RegsPreserved c s t) (hm : MemEqOutside (mergeRg e) s t)
     (hc : ∀ i ∈ [Reg.x2,.x8,.x9,.x24,.x21,.x23], i ∉ c := by decide)
     (hg : ∀ i ∈ c, i ∈ Reg.x2 :: allClob := by decide) : Live e r t := by
@@ -202,13 +184,10 @@ theorem Live.stack (h : Live e r s) (hr : RegsPreserved c s t) (hm : MemEqOutsid
     have := caps_le r
     refine (eq _ ?_ ?_).trans (h.digs _ hd) <;>
       rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)] <;> omega
-
 def Done (e : Env gd p) (r : Nat) (s : MachineState) (nd : Node) : Prop :=
   Live e r s ∧ s.pc = 0x16fc#64 ∧ NodeRegs s .x10 .x11 .x12 nd
-
 def ask (gd : GoodDigest) (r ow : Nat) (q : Node × Node) :=
   hQuery (wireBgsMerge gd.pos.nat r ow (gd.ch.leaf r) q.1 q.2)
-
 structure PacketAt (gd : GoodDigest) (r ow : Nat) (q : Node × Node) (s : MachineState) : Prop where
   x5 : s.getReg .x5 = 0#64
   x10 : s.getReg .x10 = ADDR_HBUF
@@ -216,21 +195,17 @@ structure PacketAt (gd : GoodDigest) (r ow : Nat) (q : Node × Node) (s : Machin
   x12 : s.getReg .x12 = ADDR_HOUT
   buf : ∀ j < 8, s.getMem (ADDR_HBUF + BitVec.ofNat 64 (8*j)) =
     packet KIND_BGS_LEAF r (bgsWord1 gd.pos.nat 0 ow) (gd.ch.leaf r) 0 0 q.1 q.2 j
-
 structure Args (gd : GoodDigest) (r : Nat) (q : Node × Node) (s : MachineState) : Prop where
   hdr : s.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0
   l : NodeRegs s .x12 .x13 .x14 q.1
   h : NodeRegs s .x15 .x16 .x17 q.2
-
 variable {ow ow' : Nat} {q : Node × Node}
-
 theorem Args.step (h : Args gd r q s) (hr : RegsPreserved c s t)
     (hc : ∀ i ∈ [Reg.x10,.x12,.x13,.x14,.x15,.x16,.x17], i ∉ c := by decide) : Args gd r q t :=
   ⟨(hr _ (hc _ (by simp))).trans h.hdr, ⟨(hr _ (hc _ (by simp))).trans h.l.1,
     (hr _ (hc _ (by simp))).trans h.l.2.1, (hr _ (hc _ (by simp))).trans h.l.2.2⟩,
     ⟨(hr _ (hc _ (by simp))).trans h.h.1, (hr _ (hc _ (by simp))).trans h.h.2.1,
     (hr _ (hc _ (by simp))).trans h.h.2.2⟩⟩
-
 theorem firstCall (pc : s.pc = Survive.VF_PC_hash_merge_m) (h : Live e r s) (arg : Args gd r q s)
     (word : s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 ow)) :
     Sim s (ask gd r ow q) 20 1 (fun t a => Live e r t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -239,7 +214,6 @@ theorem firstCall (pc : s.pc = Survive.VF_PC_hash_merge_m) (h : Live e r s) (arg
     arg.l.1 arg.l.2.1 arg.l.2.2 arg.h.1 arg.h.2.1 arg.h.2.2).conseq le_rfl ?_
   rintro t a c ⟨p, m0,m1,m2,m3,hr,hm,x5,x10,x11,x12,buf,rfl⟩ _
   exact ⟨⟨h.step hr hm, p, ⟨m0,m1,m2,m3⟩, ⟨x5,x10,x11,x12,buf⟩,hr⟩, by simp only [Cost]; constructor <;> omega⟩
-
 theorem secondCall (pc : s.pc = 0x20a0#64) (h : PacketAt gd r ow q s) :
     Sim s (ask gd r ow q) 1 1 (fun t a => t.pc = 0x20a4#64 ∧ Raw t ADDR_HOUT a ∧
       RegsPreserved [] s t ∧ MemEqOutside hashBufRange s t) := by
@@ -258,13 +232,9 @@ theorem secondCall (pc : s.pc = 0x20a0#64) (h : PacketAt gd r ow q s) :
   have := hz (0x1000,0x1060) (by simp [hashBufRange])
   apply writeHash_getMem_ne
   all_goals rw [h.x12]; intro eq; have he := congrArg BitVec.toNat eq; simp [ADDR_HOUT] at he; omega
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 end E1SmPacket
-
 section E1SmCopy
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -278,20 +248,16 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
 shrincs_block cpAns := symRun { noAlias := true } (scut 161 11) 0x2074#64 40
 shrincs_block toSyn := symRun {} (scut 173 4) 0x20a4#64 40
 shrincs_block exitSyn := symRun {} (scut 177 1) 0x20b4#64 40
-
 variable {r ow ow' j : Nat} {s : MachineState} {q : Node × Node} {a b : BitVec 256}
-
 theorem stackFar (e : Env gd p) (k : Nat) (hk : k < 144) (z : Word) (hz : z.toNat < 0x200000) :
     z ≠ e.sp + BitVec.ofNat 64 k := by
   intro h
   have := e.lo
   rw [h,e.slot hk] at hz
   omega
-
 theorem copyRun (pc : s.pc = 0x2074#64) (h : Live e r s) (ha : Raw s ADDR_HOUT a)
     (buf : PacketAt gd r ow q s) (x26 : s.getReg .x26 = BitVec.ofNat 64 ow') (ho : ow' < 2^16) :
     ∃ t, Steps Survive.verifyImage s 11 11 t ∧ t.pc = 0x20a0#64 ∧ Live e r t ∧
@@ -347,7 +313,6 @@ theorem copyRun (pc : s.pc = 0x2074#64) (h : Live e r s) (ha : Raw s ADDR_HOUT a
     have hi1 : BitVec.ofNat 64 (8*i) = 8#64 ↔ i = 1 := by clear * - hi; revert i; decide
     simp only [hi1, packet]
     split_ifs <;> first | rfl | omega
-
 theorem keepSaved {t : MachineState} (hm : MemEqOutside hashBufRange s t) (ha : Raw s (e.sp + 72#64) a) :
     Raw t (e.sp + 72#64) a := by
   have := e.lo
@@ -367,7 +332,6 @@ theorem keepSaved {t : MachineState} (hm : MemEqOutside hashBufRange s t) (ha : 
   exact ha.w1
   exact ha.w2
   exact ha.w3
-
 theorem synthEnd (h : Live e r s) (pc : s.pc = 0x20a4#64) (hj : j < 3)
     (x12 : s.getReg .x12 = ADDR_HOUT) (x25 : s.getReg .x25 = BitVec.ofNat 64 j)
     (ha : Raw s (e.sp + 72#64) a) (hb : Raw s ADDR_HOUT b) :
@@ -394,13 +358,9 @@ theorem synthEnd (h : Live e r s) (pc : s.pc = 0x20a4#64) (hj : j < 3)
   have st2 := sblk 177 1 exitSyn rfl (by decide) v (vp.trans rfl) (by simp [Result.obligs, exitSyn.res, Oblig.all])
   have tr : RegsPreserved [] v (exitSyn.res.toState v) := resRegs rfl v
   exact ⟨_, (st.trans st1).trans st2, (ul.stack vr vm').step tr (memAll (resMem rfl v)), rfl, vn⟩
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 end E1SmCopy
-
 section E1SmLane
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -414,19 +374,14 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
 shrincs_block sel := symRun {} (scut 148 3) 0x2040#64 40
 shrincs_block pair01 := symRun {} (scut 151 5) 0x204c#64 40
 shrincs_block pair2 := symRun {} (scut 156 2) 0x2060#64 40
 shrincs_block toFirst := symRun {} (scut 158 3) 0x2068#64 40
-
 variable {s : MachineState} {r j u : Nat} {q : Node × Node}
-
 def ownerPair (s : MachineState) (u j : Nat) : Prop :=
   s.getReg .x7 = BitVec.ofNat 64 (smOwner u (smFst j)) ∧ s.getReg .x26 = BitVec.ofNat 64 (smOwner u (smSnd j))
-
 def selRegs : List Reg := [.x5,.x6,.x7,.x26]
-
 theorem pairRun (pc : s.pc = 0x2040#64) (hj : j < 3)
     (x22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) (x25 : s.getReg .x25 = BitVec.ofNat 64 j)
     (hc : u / 8 = gd.owner r % 64) :
@@ -466,7 +421,6 @@ theorem pairRun (pc : s.pc = 0x2040#64) (hj : j < 3)
     · exact bv_ofNat_add (u/8 + 256) 0
     · exact bv_ofNat_add (u/8) 192
     · exact bv_ofNat_add (u/8 + 256) 64
-
 theorem synthRaw {v : MachineState} {f g : Nat} (vp : v.pc = 0x2068#64) (hj : j < 3)
     (h : Live e r v) (arg : Args gd r q v) (x25 : v.getReg .x25 = BitVec.ofNat 64 j)
     (v7 : v.getReg .x7 = BitVec.ofNat 64 f) (v26 : v.getReg .x26 = BitVec.ofNat 64 g)
@@ -499,7 +453,6 @@ theorem synthRaw {v : MachineState} {f g : Nat} (vp : v.pc = 0x2068#64) (hj : j 
   obtain ⟨t, st3, done⟩ := synthEnd (yl.step zr zm) zp hj ((zr _ (by decide)).trans yb.x12)
     ((zr _ (by decide)).trans (y25.trans xj)) (keepSaved zm ya) zb
   exact Sim.steps st3 193 (by decide) le_rfl (Sim.pure done)
-
 theorem synthRun (pc : s.pc = 0x2040#64) (hj : j < 3) (_hu : u < 512)
     (h : Live e r s) (arg : Args gd r q s)
     (x22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) (x25 : s.getReg .x25 = BitVec.ofNat 64 j)
@@ -513,13 +466,9 @@ theorem synthRun (pc : s.pc = 0x2040#64) (hj : j < 3) (_hu : u < 512)
   have hs : smOwner u (smSnd j) < 2^16 := by unfold smOwner; omega
   obtain ⟨v,k,hk,st,vp,vr,vm,v7,v26⟩ := pairRun pc hj x22 x25 hc
   exact Sim.steps st 8 hk hk (synthRaw vp hj (h.step vr (memAll vm)) (arg.step vr) ((vr _ (by decide)).trans x25) v7 v26 hf hs)
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 end E1SmLane
-
 section E1SmMerge
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -533,7 +482,6 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
 shrincs_block toMask := symRun {} (scut 133 5) 0x2004#64 40
 shrincs_block branchMask := symRun {} (scut 138 1) 0x2018#64 40
 shrincs_block branchLane := symRun {} (scut 139 3) 0x201c#64 40
@@ -543,20 +491,16 @@ shrincs_block rawRet := symRun {} (scut 145 1) 0x2034#64 40
 shrincs_block oldCall := symRun {} (scut 146 1) 0x2038#64 40
 shrincs_block oldRed := symRun {} (scut 147 1) 0x203c#64 40
 shrincs_block oldNode := symRun {} ((Survive.CODE_bgs_verify.drop 63).take 2) 0x16f4#64 40
-
 structure Ready (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop where
   live : Live e r s
   arg : Args gd r q s
   word : s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r))
   ow : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)
-
 variable {s t : MachineState} {r : Nat} {q : Node × Node}
-
 def prepRegs : List Reg := [.x1,.x5,.x6,.x7,.x25,.x28]
 theorem Ready.step (h : Ready e r q s) (hr : RegsPreserved prepRegs s t) (hm : ∀ a, t.getMem a = s.getMem a) :
     Ready e r q t :=
   ⟨h.live.step hr (memAll hm), h.arg.step hr, (hr _ (by decide)).trans h.word, (hr _ (by decide)).trans h.ow⟩
-
 theorem plainRun (pc : s.pc = 0x2038#64) (h : Ready e r q s) :
     Sim s (do let ans ← ask gd r (gd.owner r) q; pure (chainNodeOf ans)) 39 1 (Done e r) := by
   have st := sblk 146 1 oldCall rfl (by decide) s pc (by simp [Result.obligs, oldCall.res, Oblig.all])
@@ -582,7 +526,6 @@ theorem plainRun (pc : s.pc = 0x2038#64) (h : Ready e r q s) :
   rw [x1] at yp
   exact Sim.steps st1 1 le_rfl le_rfl (Sim.steps st2 2 le_rfl le_rfl (Sim.steps st3 15 (by decide) le_rfl
     (Sim.pure ⟨xl.step yr (memAll ym), yp.trans rfl, y1, y2, y3⟩)))
-
 theorem rawRun (pc : s.pc = 0x2028#64) (h : Ready e r q s) :
     Sim s (do let ans ← ask gd r (gd.owner r) q; pure (mergeNodeOf ans)) 78 1 (Done e r) := by
   have st := sblk 142 1 rawCall rfl (by decide) s pc (by simp [Result.obligs, rawCall.res, Oblig.all])
@@ -609,7 +552,6 @@ theorem rawRun (pc : s.pc = 0x2028#64) (h : Ready e r q s) :
   have tl := (xl.step yr (memAll ym)).step tr (memAll (resMem rfl y))
   exact Sim.steps st1 2 le_rfl le_rfl (Sim.steps st2 54 (by decide) le_rfl (Sim.steps st3 1 le_rfl le_rfl
     (Sim.pure ⟨tl, rfl, toNode (yx.trans (sm_red a).1)⟩)))
-
 theorem childBits (gd : GoodDigest) (r : Nat) (hl : 2 ≤ r) (hh : r < 14) :
     let ow := gd.owner r
     let lf := gd.ch.leaf r
@@ -626,23 +568,17 @@ theorem childBits (gd : GoodDigest) (r : Nat) (hl : 2 ≤ r) (hh : r < 14) :
   constructor
   · congr 1; omega
   · omega
-
 shrincs_block lane1 := symRun {} (qcut 10 4) 0x1db4#64 40
 shrincs_block select1 := symRun {} (qcut 14 3) 0x1dc4#64 40
 shrincs_block pair1a := symRun {} (qcut 17 5) 0x1dd0#64 40
 shrincs_block pair1b := symRun {} (qcut 22 3) 0x1de4#64 40
-
-/-- Keeping bit eight selects the correct octet when two groups share a child. -/
 def base1 (ow : Nat) := ow % 32 + 256 * (ow / 256)
-
 theorem base1_eq (ow lf j : Nat) (hl : lf < 16) :
     smOwnerAt 1 (smGroup 1 ow lf) j = base1 ow + 32*j := by
   simp only [smOwnerAt, smGroup, if_true, CodeW.child, show CodeW.roundL 1 = 4 from rfl, base1]
   omega
-
 theorem mask1 : ∀ ow < 512, (BitVec.ofNat 64 ow &&& 287#64) = BitVec.ofNat 64 (base1 ow) ∧
     ((BitVec.ofNat 64 ow >>> 5) &&& 7#64) = BitVec.ofNat 64 (smLaneAt 1 ow) := by decide +kernel
-
 theorem pairRun1 {j : Nat} (pc : s.pc = 0x1dc4#64) (hj : j < 3)
     (x22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner 1)) (x25 : s.getReg .x25 = BitVec.ofNat 64 j) :
     ∃ t k, k ≤ 8 ∧ Steps Survive.verifyImage s k k t ∧ t.pc = 0x2068#64 ∧ RegsPreserved selRegs s t ∧
@@ -683,8 +619,6 @@ theorem pairRun1 {j : Nat} (pc : s.pc = 0x1dc4#64) (hj : j < 3)
     · exact bv_ofNat_add _ 0
     · exact bv_ofNat_add _ 96
     · exact bv_ofNat_add _ 32
-
-/-- Round one reuses the ordinary single-call reduction or the two-call synthesis tail. -/
 theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
     (hm : smMaskedAt gd.pos.U 1 (child 1 (gd.owner 1) (gd.ch.leaf 1)) = true) :
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 240 2 (Done e 1) := by
@@ -715,8 +649,6 @@ theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
   · rename_i hj
     simp only [hm,hj,decide_false,Bool.and_false,Bool.false_eq_true,if_false,if_true]
     exact (rawRun wp wh).mono (by decide) (by decide) (fun _ _ x => x)
-
-
 theorem dispatch (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
     ∃ t k, k ≤ 38 ∧ Steps Survive.verifyImage s k k t ∧ Ready e r q t ∧
       t.pc = if smMaskedAt gd.pos.U r (child r (gd.owner r) (gd.ch.leaf r)) then
@@ -763,7 +695,6 @@ theorem dispatch (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
     · rfl
     · have ne : r ≠ 1 := by intro e; exact eq (by rw [hit]; simp [e])
       rw [if_pos rfl,if_neg ne]; rfl
-
 theorem mergeRun (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 278 2 (Done e r) := by
   obtain ⟨v,k,hk,st,vh,vp⟩ := dispatch hr pc h
@@ -810,12 +741,9 @@ theorem mergeRun (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
     have hn := Bool.eq_false_iff.mpr hm
     simp only [hn,Bool.false_and,Bool.false_eq_true,if_false]
     exact (plainRun vp vh).mono (by decide) (by decide) (fun _ _ x => x)
-
 theorem mergeRun_survive : MergeSpec := by
   intro gd p e r q s hr pc lv leaf hdr a b word ow
   exact (mergeRun (e := e) (q := q) hr pc ⟨⟨lv,leaf⟩,⟨hdr,a,b⟩,word,ow⟩).mono
     le_rfl le_rfl (fun _ _ h => ⟨h.1.toLv,h.1.leaf,h.2⟩)
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 end E1SmMerge

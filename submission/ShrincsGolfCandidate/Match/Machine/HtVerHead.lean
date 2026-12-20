@@ -1,9 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
-
-/-! # `ht_verify`: counter hash, digits and lowest path node of one layer -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Scheme
@@ -12,12 +8,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
-
 shrincs_block b16 := symRun { noAlias := true } (sl 16 48) (pcv 16) 60
 shrincs_block b65 := symRun { noAlias := true } (sl 65 7) (pcv 65) 60
 shrincs_block b72 := symRun { noAlias := true } (sl 72 2) (pcv 72) 60
@@ -25,9 +18,7 @@ theorem hi_ltk {V : Nat} (k : Nat) (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^
   rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)), show (135#64 : Word).toNat = 135 from rfl]
   refine decide_eq_decide.2 ?_
   rw [Nat.div_div_eq_div_mul, Nat.div_lt_iff_lt_mul (by positivity), pow_add]
-
 shrincs_block b89 := symRun { noAlias := true } (sl 89 2) (pcv 89) 60
-
 theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc = pcv 89)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (V / 2 ^ 64) >>> 56) :
     ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 91 else pcv 240) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -38,14 +29,10 @@ theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc 
   by_cases h : V < LEAF_RADIX l
   · rw [if_pos h, decide_eq_true h]; rfl
   · rw [if_neg h, decide_eq_false h]; rfl
-
 shrincs_block b74 := symRun { noAlias := true } (sl 74 15) (pcv 74) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 91 3) (pcv 91) 60
-shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 56).take 4) 0x2a9c#64 60
+shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 56).take 4) 0x2880#64 60
 shrincs_block b94 := symRun { noAlias := true } (sl 94 2) (pcv 94) 60
-
-/-! ### Numbers -/
-
 theorem hdr_wots (l lf ctr : Nat) (a b : Node) (hl : l < 16) (hlf : lf < 4096) (hc : ctr < 2 ^ 24) :
     (((((4#64 ||| (BitVec.ofNat 64 l <<< 8)) ||| (BitVec.ofNat 64 lf <<< 12)) ||| (BitVec.ofNat 64 ctr <<< 24)) ||| (BitVec.ofNat 64 (nodeHiBit a) <<< 48)) |||
         (BitVec.ofNat 64 (nodeHiBit b) <<< 49)) =
@@ -55,36 +42,25 @@ theorem hdr_wots (l lf ctr : Nat) (a b : Node) (hl : l < 16) (hlf : lf < 4096) (
   rw [bv_or_shift_eq_add (a := 4) (by decide) (by decide) (by omega), bv_or_shift_eq_add (by omega) (by decide) (by omega),
     bv_or_shift_eq_add (by omega) (by decide) (by omega), bv_or_shift_eq_add (by omega) (by decide) (by omega), bv_or_shift_eq_add (by omega) (by decide) (by omega)]
   rw [Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hlf, Nat.mod_eq_of_lt hc]
-
 theorem tree_shr (q : HTPos) (l : Nat) (hl : l < 4) :
     BitVec.ofNat 64 q.nat >>> ((BitVec.ofNat 64 (htHeight l) + BitVec.ofNat 64 (htBitOffset l)).toNat % 64) = BitVec.ofNat 64 (htTree l q.nat) := by
   have h := posNat_lt q
   rw [show (BitVec.ofNat 64 (htHeight l) + BitVec.ofNat 64 (htBitOffset l)).toNat % 64 = htBitOffset l + htHeight l by interval_cases l <;> decide,
     bv_shr_ofNat_eq _ _ (by omega)]
   rfl
-
 theorem hWotsX_words (a : BitVec 256) : hWotsX a = (a.extractLsb' 0 64).toNat + (a.extractLsb' 64 64).toNat * 2 ^ 64 + (a.extractLsb' 128 64).toNat % 2 ^ 16 * 2 ^ 128 := by
   simp only [hWotsX, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   omega
-
 theorem small_consts : ∀ l < 4, K_HIT_144 * htCarryT l < 2 ^ 64 ∧ htCarryT l < 2 ^ 64 ∧ 0 < htCarryT l ∧ htMaxCtr l ≤ 2 ^ 24 ∧
     htAuth0HiRadix l * 2 ^ 105 * htCarryT l ≤ 2 ^ 128 ∧ 2 ^ 80 ≤ N_HTX l := by decide +kernel
-
 theorem carried_fit {l rem c : Nat} (hl : l < 4) (hr : rem < htAuth0HiRadix l * 2 ^ 105) (hc : c < htCarryT l) : rem * htCarryT l + c < 2 ^ 128 := by
   obtain ⟨_, _, _, _, h, _⟩ := small_consts l hl
   have h1 : (rem + 1) * htCarryT l ≤ htAuth0HiRadix l * 2 ^ 105 * htCarryT l := Nat.mul_le_mul_right _ hr
   rw [Nat.add_mul] at h1
   omega
-
-/-! ### The counter hash -/
-
 abbrev headClob : List Reg := callerClob ++ [.x9, .x18, .x19]
-
-/-- Counter of layer `l`, as in `verifyLayerM`. -/
 def ctrAt (sg : ParsedSig) (l : Nat) : Nat := if h : l < 4 then sg.ctr ⟨l, h⟩ else 0
-
 theorem sp_word (a : Nat) : BitVec.ofNat 64 (spn s0) + BitVec.ofNat 64 a = BitVec.ofNat 64 (spn s0 + a) := bv_ofNat_add _ _
-
 theorem head_hash (V : Env s0 gd p authTop) {s : MachineState} {l : Nat} {msg : Node × Node} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 16)
     (hx2 : s.getReg .x2 = BitVec.ofNat 64 (spn s0)) (hx8 : s.getReg .x8 = BitVec.ofNat 64 l) (h1 : NdA s (spn s0 + 104) msg.1) (h2 : NdA s (spn s0 + 128) msg.2) :
     SimRun verifyImage s (hQuery (wireHWots l (htTree l gd.pos.nat) (gd.pos.leafAt l) (ctrAt p l) msg.1 msg.2)) 49 (fun t a c =>
@@ -179,13 +155,8 @@ theorem head_hash (V : Env s0 gd p authTop) {s : MachineState} {l : Nat} {msg : 
   rintro t a c ⟨h1, h2, h3, h4, h5⟩
   exact ⟨h1, h2, ⟨(h3 _).trans u2, (h3 _).trans u8, (h3 _).trans u9, (h3 _).trans u18, (h3 _).trans u19⟩, (h3 _).trans u12, fun r hr => (h3 r).trans (r1 r hr),
     m1.trans h4, costMono (costAdd (costSteps _ _) h5) (by decide) (by decide)⟩
-
-/-! ### The answer -/
-
-/-- Sibling leaf in memory, with no bits to copy. -/
 def A0 (t : MachineState) (nd : Node) : Prop := t.getMem (BitVec.ofNat 64 0x1360) = nodeLo0 nd ∧ t.getMem (BitVec.ofNat 64 0x1368) = nodeLo1 nd ∧
   t.getMem 0x1370#64 = 1#64 ∧ t.getMem 0x1378#64 = 0#64 ∧ nodeHiBit nd = 0
-
 theorem node_words {V : Nat} (h : V < 2 ^ 128) : nodeLo0 (BitVec.ofNat 129 V) = BitVec.ofNat 64 (V % 2 ^ 64) ∧ nodeLo1 (BitVec.ofNat 129 V) = BitVec.ofNat 64 (V / 2 ^ 64) ∧
     nodeHiBit (BitVec.ofNat 129 V) = 0 := by
   have hn : (BitVec.ofNat 129 V).toNat = V := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -193,15 +164,10 @@ theorem node_words {V : Nat} (h : V < 2 ^ 128) : nodeLo0 (BitVec.ofNat 129 V) = 
   · rw [nodeLo0, BitVec.extractLsb'_toNat, hn, BitVec.toNat_ofNat, Nat.shiftRight_zero, Nat.mod_mod]
   · rw [nodeLo1, BitVec.extractLsb'_toNat, hn, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   · rw [nodeHiBit, BitVec.getLsbD, Nat.testBit_lt_two_pow (by rw [hn]; omega)]; rfl
-
-/-- The range check of the sibling leaf. -/
 theorem hi_lt {V : Nat} (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 135#64 = decide (V < MERKLE_RADIX) := by
   rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (135#64 : Word).toNat = 135 from rfl, show MERKLE_RADIX = 135 * 2 ^ 120 from rfl]
   refine decide_eq_decide.2 ?_
   omega
-
-/-- The relocated detour gives the already complete sibling modulus one.
-The next layer can use the general two-limb restoration code at this slot. -/
 theorem auth_store {z : MachineState} {nd : Node} (hp : z.pc = pcv 91)
     (hz : z.getReg .x5 = 0x1000#64) (h0 : z.getReg .x30 = nodeLo0 nd)
     (h1 : z.getReg .x31 = nodeLo1 nd) (hh : nodeHiBit nd = 0) :
@@ -236,17 +202,13 @@ theorem auth_store {z : MachineState} {nd : Node} (hp : z.pc = pcv 91)
     refine ⟨?_, ?_, ?_, ?_, hh⟩ <;>
       simp [v, Result.toState, SymState.toState_getMem, bAuth.res, memEval, Addr.eval, E.eval, hu] <;>
       simp [u, Result.toState, SymState.toState_getMem, b91.res, memEval, Addr.eval, E.eval, hz, h0, h1]
-
-/-- Digits and sibling leaf. -/
 def headO (sg : ParsedSig) (l : Nat) (a : BitVec 256) : Option (List Nat × Node) :=
   match decodeHWots l a with
   | none => none
   | some (ds, c) => match auth0Join l (sg.carried l) c with
     | none => none
     | some nd => some (ds, nd)
-
 abbrev hdRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (spn s0 - 48, spn s0)]
-
 theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 65) (hA : HoutAt s a)
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
     ∃ t n cyc, n ≤ 10861 ∧ cyc ≤ (798 + 37 * htL l + 27 * htV l) ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
@@ -261,7 +223,6 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     rw [bv_ofNat_add]; exact V.row hF hl i hi
   have hval : ∀ i < 16, accessValid (BitVec.ofNat 64 (0xfffa70 + 128 * l) + BitVec.ofNat 64 (8 * i)) 8 = true := fun i hi => by
     rw [bv_ofNat_add]; exact ofNat_valid (by omega) (by omega)
-  -- division
   have s1 := stp b65 (by decide) s hpc (by
     simp only [Result.obligs, b65.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hR.x9, hx12, and_true]
     exact ⟨hval 11 (by decide), hval 10 (by decide), hval 9 (by decide), by decide, by decide, by decide⟩)
@@ -297,7 +258,6 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have rv : RegsPreserved callerClob s v := r1.trans r2 hid (by decide)
   have mv : ∀ a, v.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   have v9 := (rv .x9 (by decide)).trans hR.x9
-  -- range check
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
   have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 240 := by
@@ -324,7 +284,6 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
   rw [if_pos h1] at p3
   simp only [if_pos h1]
-  -- lowest path node
   have hcl : Q % htCarryT l < htCarryT l := Nat.mod_lt _ c3
   have hrem : p.carried l < htAuth0HiRadix l * 2 ^ 105 := by
     rw [ParsedSig.carried, dif_pos hl]
@@ -378,7 +337,6 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   rw [if_pos h2] at p5r
   simp only [if_pos (show p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l from h2)]
   obtain ⟨d0, d1, d2⟩ := node_words hfit
-  -- digits
   obtain ⟨y,s5,p5,l5,y10,y11,y12,r5',m5',n5⟩ :=
     auth_store p5r z5 (z30.trans d0.symm) (z31.trans d1.symm) d2
   have r5 := r4'.trans r5' hid hid
@@ -408,5 +366,4 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   · have mq : ∀ n, 0x1360 ≤ n → n < 0x1380 → t.getMem (BitVec.ofNat 64 n) = y.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
       m6 _ (by intro r hr; simp at hr; rw [bv_ofNat_toNat_of_lt (by omega)]; rcases hr with rfl | rfl <;> simp only <;> omega)
     exact ⟨(mq _ (by omega) (by omega)).trans n5.1, (mq _ (by omega) (by omega)).trans n5.2.1, (mq _ (by omega) (by omega)).trans n5.2.2.1, (mq _ (by omega) (by omega)).trans n5.2.2.2.1, n5.2.2.2.2⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer

@@ -1,30 +1,19 @@
--- Modified 2026-12-19 (Yukon, verify L): the copy entry is at 0x2f5c (the start-up code moved 88 words up).
--- Modified 2026-12-19 (Yukon, verify V1): the seed row is copied from 0x30bc (8 steps); `table_body` takes and passes `Stale` and returns every row; the unused `table_rows` is dropped.
--- Modified 2026-12-16 by PiHiker. Verifier groups with one-word seeds.
 import ShrincsGolfCandidate.Match.Machine.VdpPrepare
-
 namespace ShrincsGolfCandidate.S2769.Machine.Vdp
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pad_write
   segment emit_segment spanBounds segment_length last)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
-
-
 variable {im : Image} {s u t : MachineState} {d e f w p : Nat}
-
 theorem Work.keep (a : Work d e s t) {xs : List Byte} {b : Nat} (h : DataAt xs b s)
     (lo : 0xff2970 ≤ b) (hi : b+xs.length ≤ d) (lim : d ≤ MEMORY_BYTES) : DataAt xs b t := by
   apply keep_data h _ (by omega)
   intro x hx hy
   exact a x (by simp [scratch];omega)
-
 theorem Work.base (a : Work d e s t) (h : CellRow s w p 0)
     (lo : 0xff2970 ≤ d) : CellRow t w p 0 := by
   intro i hi
@@ -32,21 +21,17 @@ theorem Work.base (a : Work d e s t) (h : CellRow s w p 0)
     bv_ofNat_toNat_of_lt (by unfold scratch;omega)
   exact (a _ (by simp only [List.forall_mem_cons,x];exact
       ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)).trans (h i hi)
-
 theorem Work.link (a : Work d e s u) (b : Work e f u t) (de : d ≤ e) (ef : e ≤ f) : Work d f s t := by
   intro x hx
   simp at hx
   exact (b x (by simp;omega)).trans (a x (by simp;omega))
-
 theorem Work.initial (a : Work (d+8) e u t) (b : MemEqOutside [(d,d+8)] s u) (de : d+8 ≤ e) :
     Work d e s t := by
   intro x hx
   simp at hx
   exact (a x (by simp;omega)).trans (b x (by simp;omega))
-
 theorem wp_zero (w p : Nat) : dpSpan w p 0 = 1 := by
   simp [dpSpan,dpDegree]
-
 theorem block0 (w p : Nat) :
     dpPack w p (widths w p 11) = segment w p 0 ++ chunks w p 0 11 := by
   have a := chunks_pack w p 0 11
@@ -54,11 +39,8 @@ theorem block0 (w p : Nat) :
   congr 1
   simp only [DpBoot.segment,DpBoot.last,widths,Nat.zero_sub,Nat.zero_min,List.replicate_zero,List.nil_append]
   rfl
-
-/-- The seed row, then the eleven rows after it given as any row program `body`
-(link P3: a counted loop followed by straight-line rows). -/
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x2f5c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x2d40) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
@@ -94,6 +76,4 @@ theorem table_body {a P : Word} {n G : Nat}
     fun j hj => tr j (by omega) (by omega),?_,work.initial um (by omega)⟩
   rw [block0]
   exact joinData old td (by rw [sz]) (by rw [sz])
-
-
 end ShrincsGolfCandidate.S2769.Machine.Vdp

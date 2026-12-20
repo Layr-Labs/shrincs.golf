@@ -1,7 +1,5 @@
--- Modified 2026-12-19 (Yukon, verify V2): the adds at 0x1f04, 0x1f18, 0x1f7c call the copy at 0x1fb0 (`addRun`); `accumRun` 60/69, `finalRun` 23/26.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.SmSyn
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -15,35 +13,26 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
-
 abbrev scut (off n : Nat) := (Survive.CODE_sm.drop off).take n
-
 theorem sblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (h : symRun cfg (scut off n) pc fuel = some r) (hp : pc = Survive.VF_PC_sm + BitVec.ofNat 64 (4 * off))
     (hl : off + n ≤ Survive.CODE_sm.length)
     (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact CodeAt.sub Survive.codeAt_VF_sm off n hl) s hpc ho
-
 def abc (s : MachineState) : Trio := ⟨s.getReg .x10, s.getReg .x11, s.getReg .x12⟩
 def xyz (s : MachineState) : Trio := ⟨s.getReg .x13, s.getReg .x14, s.getReg .x15⟩
-
 theorem toNode {s : MachineState} {n : Node} (h : abc s = limbs n) : NodeRegs s .x10 .x11 .x12 n :=
   ⟨congrArg Trio.l h, congrArg Trio.m h, congrArg Trio.h h⟩
-
 def work : List Reg := [.x1,.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15]
-
 structure Raw (s : MachineState) (ptr : Word) (a : BitVec 256) : Prop where
   w0 : s.getMem ptr = wordAt a 0
   w1 : s.getMem (ptr + 8#64) = wordAt a 64
   w2 : s.getMem (ptr + 16#64) = wordAt a 128
   w3 : s.getMem (ptr + 24#64) = wordAt a 192
-
 def Readable (ptr : Word) : Prop :=
   accessValid ptr 8 = true ∧ accessValid (ptr + 8#64) 8 = true ∧
   accessValid (ptr + 16#64) 8 = true ∧ accessValid (ptr + 24#64) 8 = true
-
 shrincs_block sr := symRun {} (scut 22 36) 0x1e48#64 40
-
 theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1e48#64)
     (h10 : s.getReg .x10 = ptr) (ok : Readable ptr) (mem : Raw s ptr a) :
     ∃ t, Steps Survive.verifyImage s 36 54 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -57,7 +46,6 @@ theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1
     simp only [abc, xyz, Result.toState_getReg, sr.res, RegFile.get, E.eval, BinOp.eval,
       BitVec.reduceToNat, Nat.reduceMod, h10, BitVec.add_zero, mem.w0, mem.w1, mem.w2, mem.w3]
     rfl
-
 shrincs_block sa1 := symRun {} (scut 69 1) 0x1f04#64 40
 shrincs_block sb3 := symRun {} (scut 112 9) 0x1fb0#64 40
 shrincs_block sa2 := symRun {} (scut 70 5) 0x1f08#64 40
@@ -66,12 +54,9 @@ shrincs_block sg0 := symRun {} (scut 78 10) 0x1f28#64 40
 shrincs_block sg1 := symRun {} (scut 88 10) 0x1f50#64 40
 shrincs_block sf1 := symRun {} (scut 98 2) 0x1f78#64 40
 shrincs_block sf2 := symRun {} (scut 100 12) 0x1f80#64 40
-
-/-- Yukon V2: the shared 192-bit add at 0x1fb0, called with `jal x7`. -/
 theorem addRun {s : MachineState} (pc : s.pc = 0x1fb0#64) :
     Steps Survive.verifyImage s 9 9 (sb3.res.toState s) :=
   sblk 112 9 sb3 rfl (by decide) s pc trivial
-
 theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x1f78#64)
     (sp : s.getReg .x2 = e.sp) (hx : abc s = accum a b) (hy : xyz s = offset j (rq a)) :
     ∃ t, Steps Survive.verifyImage s 23 26 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
@@ -95,7 +80,6 @@ theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x
   simp only [hv, hu, abc, xyz, Result.toState_getReg, sf2.res, sb3.res, sf1.res, RegFile.get, E.eval, BinOp.eval,
     BitVec.reduceToNat, Nat.reduceMod]
   rfl
-
 theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
     (pc : s.pc = if j = 1 then 0x1f50#64 else 0x1f28#64) (sp : s.getReg .x2 = e.sp)
     (lo : s.getMem (e.sp + 56#64) = (rq a).l) (hi : s.getMem (e.sp + 64#64) = (rq a).m) :
@@ -117,7 +101,6 @@ theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
       exact e.slotOk (k := 56) (by decide) (by decide))
     refine ⟨_, st, rfl, resRegs rfl s, resMem rfl s, rfl, ?_⟩
     simp only [xyz, Result.toState_getReg, sg0.res, RegFile.get, E.eval, BinOp.eval, sp, lo]; rfl
-
 structure Saved (e : Env gd p) (s : MachineState) (a : BitVec 256) (j : Nat) : Prop where
   lane : s.getMem (e.sp + 24#64) = BitVec.ofNat 64 j
   l : s.getMem (e.sp + 32#64) = (rx a).l
@@ -125,7 +108,6 @@ structure Saved (e : Env gd p) (s : MachineState) (a : BitVec 256) (j : Nat) : P
   h : s.getMem (e.sp + 48#64) = (rx a).h
   ql : s.getMem (e.sp + 56#64) = (rq a).l
   qm : s.getMem (e.sp + 64#64) = (rq a).m
-
 theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
     (pc : s.pc = 0x1f04#64) (sp : s.getReg .x2 = e.sp)
     (mem : Saved e s a j) (hx : abc s = rx b) (hy : xyz s = rq b) :
@@ -177,5 +159,4 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
   refine ⟨t, Steps.of_eq ((st.trans st2).trans st3) rfl rfl, ?_, (ur.trans vr (by decide) (by decide) (c := work)).trans tr (by decide) (by decide),
     fun z => (tm z).trans ((vm z).trans (um z)), tn⟩
   rw [tp, vm, um]
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP

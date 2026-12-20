@@ -2,10 +2,6 @@
 import ShrincsGolfCandidate.Match.UnsentBounds60
 import ShrincsGolfCandidate.Match.UnsentKeyChecks
 
-/-! Child tables of the top search. Both rates use the same tree.
-Small joins use the legacy CDF bounds. The 36, 128 and 256 bucket joins
-use additional certified columns and a sampled tail. The four final rows
-are compared with the faces used in UnsentKeyChecks. -/
 
 namespace ShrincsGolfCandidate.S2769.TopCost
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
@@ -19,7 +15,6 @@ set_option maxHeartbeats 1800000
 
 variable {z : ℝ} {zn b C n : ℕ} {l r : Shp} {A B D : List ℕ}
 
-/-- Pass the integer estimate to the actual shape, using its child caps. -/
 theorem Table.fromBounds (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : l.cap = C) (hc' : r.cap = C)
     (h : Bounds b C n z A B D) : Table z (.join b n l r) D :=
@@ -64,9 +59,6 @@ theorem firstPrice_ok (hz : 1 ≤ z) (hu : z * S ≤ zn) {w : ℕ}
   exact (cdfM_ok (b:=32) (by decide) hm hg hi Pair.Column.nil).trans
     (div_le_div_of_nonneg_right (Nat.cast_le.mpr (h i hi hu')) S_pos.le)
 
-/-- Pack each ray as a 13-bit cut, a 64-bit excess intercept, a
-46-bit slope and a 53-bit charge. Each ray must cover the entire child grid.
-RangeCost bounds groups of points together when the strike permits it. -/
 def rays (w : ℕ) : ℕ → ℕ → ℕ → Hull
   | 0, i, _ =>
     let r := Nat.shiftRight w (176*i)
@@ -80,8 +72,6 @@ def rays (w : ℕ) : ℕ → ℕ → ℕ → Hull
 
 def localCost (b : ℕ) (g : Pl) (i : ℕ) := cdfM (bins b) g i []
 
-/-- Below the extra tables the dense CDF checks need only the legacy
-column and the two moment bounds. -/
 theorem Table.blend (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hu : z * S ≤ zn) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
     (hc : l.cap = C) (hc' : r.cap = C) (hp : 0 < C) {v : Hull} {w k : ℕ}
@@ -96,9 +86,6 @@ theorem Table.blend (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
 open ShrincsGolfCandidate.Match.Pair (Column)
 set_option maxHeartbeats 4000000
 
-/-- Evaluate every tabulated length. After the last one, keep a geometric
-sequence of lengths and charge all remaining mass at the end of the grid.
-Each retained point is an upper bound on the same decreasing survival law. -/
 def spaced (u : ℕ → ℕ) (gE : ℕ) (xs : List ℕ) : ℕ → Pl → ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => ℕ → Pl → ℕ → ℕ → ℕ)
     (fun t l => run u gE (thin 32 l t t))
@@ -151,6 +138,25 @@ theorem upperCost_ok {E T K : ℕ} {G : ℕ → ℝ} {l : Pl} {rs : List ℕ}
     le_rfl hg (by decide) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
   exact rhsM_of_inv h (round_up _)
 
+theorem Table.upper (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
+    (hu : z * S ≤ zn) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
+    (hc : l.cap = C) (hc' : r.cap = C) (hp : 0 < C) {v : Hull} {w k h : ℕ} {rs : List ℕ}
+    (cols : Pair.Triangle.Upper32 (bins b) k 0 h rs) (len : rs.length = 2*h)
+    (hv : v.validM b (grid Nat.mul zn C A B) = true)
+    (hw : ∀ i, 1 ≤ i → i ≤ k → upperCost b k rs (grid Nat.mul zn C A B) i ≤ early w i) :
+    Table z (.join b n l r) (row (curveM b k (early w) v) n) := by
+  have ha : C < A.length := hc ▸ hl.len
+  have hd' : C < B.length := hc' ▸ hr.len
+  have hm := cost_mono hz hl.tab.1 hr.tab.1 ha hd'
+  have hg := grid_ok Nat.mul (zero_le_one.trans hz) hu hp ha hd'
+  refine hl.fromBounds hr hz hb hd hc hc' (of_bound hl.tab hr.tab ?_)
+  intro T ht _
+  unfold curveM
+  cases e : Nat.ble T k
+  · exact v.sound (by omega) hm hg ht hv
+  · exact (upperCost_ok (by omega) hm hg ht (cols.extra_ok len ht)).trans
+      (div_le_div_of_nonneg_right (Nat.cast_le.mpr (hw _ ht (Nat.le_of_ble_eq_true e))) S_pos.le)
+
 def Interval (f g : ℕ → ℕ) (a b : ℕ) := ∀ j, a ≤ j → j < b → f j ≤ g j
 
 theorem Interval.check {f g : ℕ → ℕ} {a b : ℕ}
@@ -175,9 +181,6 @@ theorem major_face {v f : ℕ → ℕ} (h : S ≤ f 1) (mono : Interval f (later
 
 namespace Packed
 
-/-! The CDF and the decrements of the running survival bound depend only
-on the products, so they are shared by all grids in a group. Keep 128 bits
-per price. Each low field costs at most 2^95 times a mass at most 2^32. -/
 def base : ℕ := 2^128
 def cap : ℕ := 2^95
 def pair (x y : ℕ) := Nat.add (Nat.mul base x) y
@@ -373,15 +376,18 @@ theorem sparse_eq (c k : ℕ) (rs : List ℕ) (l : Pl) {T : ℕ} (ht : T ≤ k) 
   rw [Nat.ble_eq_true_of_le ht, cond_true, columns_eq]
   rfl
 
+theorem liftInterval {g : ℕ → ℕ} {a b k c : ℕ} {rs : List ℕ} {l : Pl}
+    (h : b ≤ k+1) (checked : Interval (rounded (cost true (bins c) (column rs) l)) g a b) :
+    Interval (upperCost c k rs l) g a b := by
+  intro i hi hu
+  rw [← sparse_eq _ _ _ _ (by omega : i ≤ k)]
+  exact checked i hi hu
+
 end Packed
 
 namespace RangeCost
 open Mart Finset
 
-/-! A group records the smallest product, largest price, and total loss at
-one fixed strike. When the line clears every price in the group by at
-least that strike, pay the total once. Otherwise descend to the individual
-fractional strikes. A failed comparison costs S, above every budget. -/
 structure Group where
   low : ℕ
   high : ℕ
@@ -633,23 +639,16 @@ theorem Table.grouped (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
 
 namespace Packed
 
-/-- Start the CDF scan later when small lengths cannot usefully reduce
-the survival bound. The price at the end of the grid is unchanged. -/
 def dropGrid (n : ℕ) : Pl → Pl :=
   Nat.rec (motive := fun _ => Pl → Pl) id
     (fun _ f => Pl.rec (motive := fun _ => Pl) .nil (fun _ _ l _ => f l)) n
 
-/-- Within the checked rows the column itself bounds survival. Reserve
-the moment calculations for the sampled tail. -/
 def scan (u : ℕ → ℕ) (gE t : ℕ) (xs : List ℕ) : Pl → ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => Pl → ℕ → ℕ → ℕ)
     (fun l => run u gE (thin 32 l t t))
     (fun x _ ih => Pl.rec (motive := fun _ => ℕ → ℕ → ℕ) (run u gE .nil)
       (fun _ g rest _ q acc => one x g q acc (ih rest))) xs
 
-/-- Each 9-bit skip count covers twelve consecutive demands. A larger
-count can weaken the check, but soundness holds for any choice. At
-demand one keep the joint column and moment test from the first row. -/
 def price (c : ℕ) (rs : List ℕ) (skip : ℕ → ℕ) (l : Pl) (T : ℕ) :=
   bif Nat.beq T 1 then cost true c (column rs) l T else
     fn (min (skip T) rs.tail.length) fun k =>
@@ -854,7 +853,6 @@ theorem key3_ok : Table (zR 395263) t3 key3 := by
   refine firstPrice_ok (zR_one _) zK_rate.1 ?_
   exact fun i hi hu => key3Prefix i hi (Nat.lt_succ_of_le hu)
 
-/-! Joint prefix checks at modulus 16. -/
 
 def sign4Grid := grid Nat.mul 18446798701602677395 121 sign3 sign3
 def sign4Head := early 0x39b8a20039879400395634003924800038f2740038c01100388d4f00385a2c003826a90037f2bf0037be6e003789ad0037547f00371edd0036e8c40036b22f00367b1b0036438500360b660035d2bd0035998200355fb30035254a0034ea420034ae96003472410034353c0033f7830033b90d003379d6003339d50032f9050032b75c003274d4003231620031ecff0031a79f00316139003119c00030d12a0030876700303c6d002ff029002fa28d002f5385002f0302002eb0ea002e5d2b002e07a8002db04a002d56ee002cfb7a002c9dc1002c3da2002bdae7002b7566002b0cda002aa10b002a31a20029be58002946b90028ca6a002848d00027c1770027339000269e820026013400255ad90024a9e30023ed48002322920022485400215a9e00205711001f35b0001df3a2001c7ab6001ac18a0018703e0014f60c
@@ -1009,7 +1007,6 @@ theorem key13_ok : Table (zR 395263) t13 key13 := by
     (by decide : 0 < 16) (by decide) rfl rfl (by decide) key13Valid ?_
   exact fun i hi hu => key13Prefix i hi (Nat.lt_succ_of_le hu)
 
-/-! Joint prefix checks at modulus 32. -/
 
 def sign5Grid := grid Nat.mul 18446798701602677395 160 sign4 sign4
 def sign5Head := early 0x8c96c7008c58bc008c1b93008bde95008ba258008b670f008b2c9e008af2e6008ab9d9008a8163008a4975008a12020089daf80089a43b00896d9d00893754008901540088cb7e008895af0088601900882a7a0087f4fc0087bf7a008789fc0087547e00871ef90086e96a0086b3cb00867e19008648420086122f0085dc060085a5c300856f61008538da0085022b0084cb4d0084943d00845cf7008425760083edb70083b5b800837d74008344e900830c130082d2f20082998100825fc0008225a90081eb3e0081b07a0081755e008139e30080fe0b0080c1d60080853e0080484100800ae1007fcd15007f8ee2007f5044007f1137007ed1bb007e91cc007e516a007e1091007dcf3f007d8d73007d4b2a007d0861007cc516007c8146007c3cef007bf80e007bb2a1007b6ca3007b2612007adeec007a972c007a4ed0007a05d30079bc33007971eb007926f90078db5700788f01007841f40077f42b0077a5a000775651007706360076b54b0076638b007610ef0075bd730075690e007513bd0074bd760074663400740dee0073b49e00735a3a0072feba0072a216007244440071e539007184ec007123510070c05c00705c02006ff634006f8ee6006f2609006ebb8c006e4f60006de173006d71b1006d0007006c8c60006c16a4006b9eba006b2489006aa7f2006a28d70069a7170069228e00689b120068107a006782970066f13300665c170065c303006525b1006483d30063dd130063310f00627f580061c771006108cb006042c2005f7497005e9d6d005dbc3d005ccfd2005bd6b5005acf240059b6e900588b4e005748c50055ead100546b2a0052c17b0050e0d1004eb7b9004c22820048eefd00447f22003d4b18
@@ -1178,7 +1175,6 @@ theorem key14_ok : Table (zR 395263) t14 key14 := by
     (by decide : 0 < 32) (by decide) rfl rfl (by decide) key14Valid ?_
   exact fun i hi hu => key14Prefix i hi (Nat.lt_succ_of_le hu)
 
-/-! Joint prefix checks at modulus 36. -/
 
 def sign6Grid := grid Nat.mul 18446798701602677395 218 sign5 sign5
 def sign6Head := early 0x129a74401298080012959a6012932b401290bab0128e48a0128bd520128960301286e9b0128471c01281f840127f7d40127d00c0127a82b012780310127581e01272ff2012707ad0126df4f0126b6d701268e450126659a01263cd4012613f40125eafa0125c1e5012598b501256f6b0125460501251c840124f2e80124c93001249f5d0124756d01244b61012421390123f6f40123cc920123a2140123777801234cbf012321e80122f6f40122cbe10122a0b101227562012249f401221e680121f2bd0121c6f201219b0801216efe012142d50121168b0120ea200120bd95012090e90120641c0120372e01200a1e011fdcec011faf98011f8222011f548a011f26cf011ef8f0011ecaee011e9cc9011e6e7f011e4012011e117f011de2c9011db3ed011d84eb011d55c4011d2678011cf705011cc76b011c97aa011c67c3011c37b4011c077d011bd71e011ba696011b75e6011b450d011b140a011ae2dd011ab186011a8005011a4e59011a1c810119ea7e0119b84f011985f30119536b011920b60118edd30118bac20118878301185415011820770117ecaa0117b8ae011784800117502201171b920116e6d00116b1dc01167cb60116475c011611ce0115dc0c0115a61501156fe901153987011502ef0114cc200114951a01145ddc011426650113eeb50113b6cc01137ea80113464a01130db00112d4da01129bc801126278011228ea0111ef1e0111b51201117ac70111403b0111056e0110ca5e01108f0c011053760110179c010fdb7e010f9f19010f626e010f257b010ee840010eaabc010e6cee010e2ed6010df071010db1c0010d72c2010d3375010cf3d9010cb3ed010c73af010c331f010bf23b010bb103010b6f76010b2d92010aeb56010aa8c2010a65d3010a22890109dee301099adf0109567c010911b90108cc950108870d010841220107fad00107b41801076cf70107256c0106dd750106951101064c3e010602fb0105b94601056f1c0105247d0104d96701048dd7010441cc0103f5440103a83d01035ab401030ca80102be1601026efd01021f5a0101cf2a01017e6c01012d1c0100db39010088bf010035ac00ffe1fd00ff8db000ff38c100fee32e00fe8cf200fe360c00fdde7800fd863300fd2d3800fcd38500fc791600fc1de600fbc1f300fb653700fb07af00faa95600fa4a2900f9ea2100f9893a00f9277000f8c4bd00f8611c00f7fc8700f796f900f7306b00f6c8d700f6603700f5f68400f58bb800f51fca00f4b2b400f4446e00f3d4ee00f3642e00f2f22300f27ec500f20a0a00f193e800f11c5300f0a34100f028a700efac7700ef2ea600eeaf2400ee2de500edaada00ed25f100ec9f1c00ec164800eb8b6200eafe5700ea6f1200e9dd7d00e9498100e8b30300e819eb00e77e1b00e6df7500e63dd800e5992200e4f12d00e445d100e396e300e2e43400e22d9100e172c200e0b38d00dfefaf00df26e200de58d700dd853800dcaba500dbcbb500dae4f300d9f6db00d900da00d8024b00d6fa6f00d5e87100d4cb5a00d3a20b00d26b3700d1255700cfce9900ce64cd00cce54900cb4cc300c9971b00c7bef900c5bd7a00c3891000c114b100be4c5300bb135d00b7310b00b24d2400ab5768009f4b94
@@ -1348,7 +1344,6 @@ theorem key15_ok : Table (zR 395263) t15 key15 := by
     (by decide : 0 < 36) (by decide) rfl rfl (by decide) Pair.gf36_ok Pair.gf36_len (by decide) key15Valid skip36 ?_
   exact fun i hi hu => key15Prefix i hi (Nat.lt_succ_of_le hu)
 
-/-! Joint prefix checks at modulus 128. -/
 
 def sign7Grid := grid Nat.mul 18446798701602677395 546 sign6 sign6
 def sign7Head := early 0x27c7d29027c3905027bf4b7027bb041027b6ba0027b26d7027ae1e3027a9cc5027a577c027a12090279cc6b027986a2027940ad0278fa8c0278b43f02786dc6027827200277e04d0277994d0277522002770ac50276c33b02767b840276339d0275eb880275a34302755acf0275122b0274c957027480520274371c0273edb50273a41d02735a52027310560272c62602727bc40272312f0271e66602719b6a02715039027104d30270b93802706d650270215d026fd51f026f88ab026f3c01026eef1f026ea206026e54b5026e072b026db969026d6b6d026d1d38026ccec8026c801e026c3139026be218026b92bb026b4322026af34c026aa339026a52e7026a02580269b1890269607c02690f2e0268bda102686bd3026819c30267c772026774de026722070266ceee02667b90026627ee0265d40602657fd902652b660264d6ad026481ab02642c620263d6d1026380f602632ad10262d46202627da8026226a20261cf3c0261778702611f880260c73e02606ea8026015c5025fbc93025f6312025f0941025eaf1d025e54a8025df9de025d9ec1025d434e025ce784025c8b64025c2eeb025bd21a025b74ef025b1769025ab988025a5b4a0259fcaf02599db602593e5d0258dea502587e8b02581e0f0257bd3002575bed0256fa4502569836025635c10255d2e302556f9c02550bea0254a7cd025443430253de4b025378e40253130d0252acc4025246080251ded90251773402510f180250a68402503d77024fd3f0024f69ec024eff6b024e946a024e28e9024dbce6024d505f024ce353024c75c0024c07a5024b9900024b29cf024aba10024a49c30249d8e4024967720248f56b024882cd02480f9702479bc6024727580246b24c02463c9e0245c64e02454f580244d7ba02445f720243e67f02436cdc0242f288024277810241fbc302417f4c0241021a0240842902400577023f8601023f05c4023e84bc023e02e7023d8042023cfcc9023c7879023bf34d023b6d44023ae658023a5e880239d5cf02394c290238c191023836050237a97e02371bfb02368d740235fde702356d4e0234dba5023448e60233b50d02332013023289f40231f2ab02315a300230c07e0230258f022f895d022eebe2022e4d15022dacf1022d0b6d022c6884022bc42c022b1e5e022a77120229ce3e022923db022877df0227ca4002271af5022669f30225b730022502a102244c39022393ee0222d9b302221d7a02215f3702209edb021fdc58021f179e021e509d021d8746021cbb85021bed4a021b1c80021a4914021972ee021899f20217be150216df3f0215fd530215183802142fcf021343fa0212549a0211618b02106aab020f6fd4020e70dc020d6d9a020c65e0020b597d020a483d020931e8020816430206f50e0205ce050204a0dc02036d44020232e50200f16301ffa85601fe574e01fcfdd301fb9b5d01fa2f5a01f8b92601f7380e01f5ab4a01f411f801f26b1f01f0b5a201eef04101ed198e01eb2fe301e9315a01e71bbd01e4ec7201e2a06001e033d301dda24701dae62b01d7f87f01d4d04c01d161d201cd9d2b01c96c1601c4ade701bf2fcb01b89aa201b04a2a01a4a5fc019023bc
@@ -1518,7 +1513,6 @@ theorem key17_ok : Table (zR 395263) t17 key17 := by
     (by decide : 0 < 128) (by decide) rfl rfl (by decide) Pair.gf128_ok Pair.gf128_len (by decide) key17Valid skip128 ?_
   exact fun i hi hu => key17Prefix i hi (Nat.lt_succ_of_le hu)
 
-/-! Joint prefix checks at modulus 256. -/
 
 def sign8Grid := grid Nat.mul 18446798701602677395 1501 sign7 sign7
 def sign8Head := early 0x523066905225f9a0521b82d0521101d05206765051fbe03051f13f1051e692c051dbdb0051d117a051c6487051bb6d4051b085d051a59210519a91c0518f84b051846ad0517943e0516e0fc05162ce4051577f50514c22a05140b83051353fc05129b920511e2440511280d05106cec050fb0de050ef3df050e35ed050d7705050cb724050bf646050b3468050a71870509ada00508e8b0050822b205075ba3050693800505ca450504ffee05043476050367cd050299f60501caf90500facf0500297304ff56e104fe831304fdae0404fcd7af04fc000f04fb271f04fa4cd904f9713904f8943804f7b5d204f6d60104f5f4bf04f5120604f42dd104f3481804f260d704f1780604f08d9e04efa19a04eeb3f104edc49d04ecd39704ebe0d704eaec5404e9f60804e8fdea04e803f104e7081504e60a4d04e50a8f04e408d304e3050e04e1ff3604e0f74204dfed2504dee0d604ddd24904dcc17104dbae4404da98b504d980b604d8663a04d7493304d6299304d5074c04d3e24e04d2ba8804d18feb04d0626604cf31e704cdfe5b04ccc7b004cb8dd104ca50aa04c9102604c7cc2e04c684ab04c5398504c3eaa304c297eb04c1414104bfe68804be87a204bd247104bbbcd304ba50a604b8dfc604b76a0e04b5ef5504b46f7304b2ea3a04b15f7d04afcf0c04ae38b304ac9c3c04aaf96d04a9500a04a79fd304a5e88404a429d304a2637504a09516049ebe5f049cdef4049af66f0499046704970866049501f20492f0840490d38c048eaa6d048c747f048a31080487df3e04857e4704830d3004808aef047df65e047b4e3a047891170475bd610472d152046fcaec046ca7e8046965ad0466014204627742045ec3a8045ae1be0456cbed04527b7d044de8440449082d0443ce8e043e2b31043808cb04314a9a0429c853042146df04176a1c040b957903fc9ddc03e7b1b703c2ce64
@@ -1850,15 +1844,12 @@ namespace ShrincsGolfCandidate.S2769.TopCost
 open ShrincsGolfCandidate.S2769.Signer BudU60 Bud
 open ShrincsGolfCandidate.S2795.Budgets (V)
 
-/-- The top list includes its fallback. The full charge adds all chain
-steps, coefficient queries and the three remaining blocks. -/
 theorem fixed : Next60.tree 3 = 380688 + 166 ∧ Next60.keygen = 380688 + 166 + 3 :=
   by decide
 
 theorem keyTable {S : SearchFn} (h : Like S) : KeyTable60 S :=
   key_from_price h Next60.Cost.top_key
 
-/-- Applies to the ordinary and indexed searches via their respective Like proofs. -/
 theorem keygen {S : SearchFn} (h : Like S) (sk : ShrincsGolf.SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   V_keygenIdealS60_le (keyTable h) sk

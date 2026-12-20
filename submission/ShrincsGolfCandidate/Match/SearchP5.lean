@@ -5,12 +5,6 @@ import ShrincsGolfCandidate.Match.SignerLog
 
 section E1SearchP1
 
-/-!
-# Model of the program's search (`SearchP1.lean`)
-
-`dI`: pairs by index, in the order of discovery. `EI`: complete list of a node, as entries. `Ok m`: the lazy phase can read `m` entries of a node, if twins
-do not stop it. `stP m`: the memory of the program then. `Nf m`: no list of that memory has a twin.
--/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -20,11 +14,9 @@ open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_
 
 attribute [local irreducible] merkleNodeOf
 
-/-! ### Pairs by index -/
 
 def rI (b : Nat) (X Y : List Node) (i j : Nat) : Bool := agree b (X.getD i 0) (Y.getD j 0)
 def dI (b : Nat) (X Y : List Node) (s : Nat) : List (Nat × Nat) := disc (rI b X Y) (List.range X.length) (List.range Y.length) s
-/-- The two values of an index pair. -/
 def vp (X Y : List Node) (p : Nat × Nat) : Node × Node := (X.getD p.1 0, Y.getD p.2 0)
 
 theorem map_getD (X : List Node) : (List.range X.length).map (fun i => X.getD i 0) = X :=
@@ -81,7 +73,6 @@ theorem newP_eq (A B : List PEnt) (s : Nat) : newP b A B s = newp (rI b (A.map P
       rw [List.getD_eq_getElem _ _ hs]
     · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by simp; omega)]; rfl
 
-/-- A half-step looks at the first entries only. -/
 theorem newp_trunc {u v s : Nat} (hu : s / 2 + 1 ≤ u ∨ X.length ≤ u) (hv : (s + 1) / 2 ≤ v ∨ Y.length ≤ v) :
     newp (rI b (X.take u) (Y.take v)) (List.range (X.take u).length) (List.range (Y.take v).length) s = newp (rI b X Y) (List.range X.length) (List.range Y.length) s := by
   have g : ∀ (X : List Node) u j, j < min u X.length → (X.take u).getD j 0 = X.getD j 0 := fun X u j hj => by
@@ -115,19 +106,16 @@ theorem dI_succ {A B : List PEnt} {u v s : Nat} (hA : A.map PEnt.v = X.take u) (
   rw [newP_eq, hA, hB, ← List.length_map (as := A) (f := PEnt.v), ← List.length_map (as := B) (f := PEnt.v), hA, hB, newp_trunc b X Y hu hv]; rfl
 end
 
-/-! ### Entries and memories -/
 
 section
 variable (h : Hash) (c : Ctx)
 
 abbrev XL (l : Tr) (k i : Nat) : List Node := E h c l (k - 1) (2 * i)
 abbrev XR (r : Tr) (k i : Nat) : List Node := E h c r (k - 1) (2 * i + 1)
-/-- Pairs by index at node `(k, i)`, after `s` half-steps and in all. -/
 abbrev dt (b : Nat) (l r : Tr) (k i s : Nat) : List (Nat × Nat) := dI b (XL h c l k i) (XR h c r k i) s
 abbrev dA (b : Nat) (l r : Tr) (k i : Nat) : List (Nat × Nat) := dt h c b l r k i ((XL h c l k i).length + (XR h c r k i).length)
 def mkE (l r : Tr) (k i : Nat) (p : Nat × Nat) : PEnt := ⟨jv h c k i (vp (XL h c l k i) (XR h c r k i) p), p.1, p.2, (joinOut h c k i (vp (XL h c l k i) (XR h c r k i) p)).2⟩
 
-/-- Complete list of a node. -/
 def EI : Tr → Nat → Nat → List PEnt
   | .tip r, k, i => (List.range r).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩
   | .join b n l r, k, i => ((dA h c b l r k i).take n).map (mkE h c l r k i)
@@ -142,7 +130,6 @@ theorem EI_v : ∀ t k i, (EI h c t k i).map PEnt.v = E h c t k i
     rw [D_eq, ← List.map_take, List.map_map]; rfl
 theorem EI_len (t k i) : (EI h c t k i).length = (E h c t k i).length := by rw [← EI_v, List.length_map]
 
-/-- The lazy phase can read `m` entries. -/
 def Ok : Tr → Nat → Nat → Nat → Prop
   | .tip r, _, _, m => m ≤ r
   | .join b n l r, k, i, m => m ≤ n ∧ m ≤ (dA h c b l r k i).length ∧ Ok l (k - 1) (2 * i) ((ta h c b l r k i m + 1) / 2) ∧
@@ -165,7 +152,6 @@ theorem Ok.le : ∀ {t : Tr} {k i m : Nat}, Ok h c t k i m → m ≤ (E h c t k 
   | .join b n l r, k, i, _, e => by
     rw [← EI_len, EI, List.length_map, List.length_take]; exact le_min e.1 e.2.1
 
-/-- Memory of the program after `m` entries. -/
 def stP : Tr → Nat → Nat → Nat → PSt
   | .tip r, k, i, m => .tip ((EI h c (.tip r) k i).take m)
   | .join b n l r, k, i, m => .join ((EI h c (.join b n l r) k i).take m) (stP l (k - 1) (2 * i) ((ta h c b l r k i m + 1) / 2))
@@ -178,7 +164,6 @@ theorem stP_init : ∀ t k i, stP h c t k i 0 = PSt.init t
   | .tip _, _, _ => by rw [stP, List.take_zero]; rfl
   | .join b n l r, k, i => by rw [stP, ta_zero, List.take_zero, stP_init l, stP_init r]; rfl
 
-/-- What the second phase needs. -/
 def PreP : Tr → Nat → Nat → PSt → Prop
   | .tip r, k, i, .tip es => es.length ≤ r ∧ es = (EI h c (.tip r) k i).take es.length
   | .join b n tl tr, k, i, .join es l r s q => es.length ≤ n ∧ es = (EI h c (.join b n tl tr) k i).take es.length ∧ es.length ≤ (dt h c b tl tr k i s).length ∧
@@ -197,7 +182,6 @@ theorem Ok.pre : ∀ {t : Tr} {k i m : Nat}, Ok h c t k i m → PreP h c t k i (
     refine ⟨?_, ?_, ?_, ta_le .., ?_, Ok.pre e.2.2.1, Ok.pre e.2.2.2⟩ <;> rw [Ok.len h c e]
     exacts [e.1, dt_ta h c e.2.1]
 
-/-- Examined inputs of a memory. -/
 def ltP : Tr → Nat → Nat → PSt → Lt
   | .join b _ tl tr, k, i, .join es l r _ _ => .join ((D h c b tl tr k i).take es.length) (ltP tl (k - 1) (2 * i) l) (ltP tr (k - 1) (2 * i + 1) r)
   | _, _, _, st => .tip (List.range st.es.length)
@@ -205,7 +189,6 @@ theorem Ok.lt : ∀ {t : Tr} {k i m : Nat}, Ok h c t k i m → ltP h c t k i (st
   | .tip _, _, _, _, e => by rw [stP, ltP, PSt.es, Ok.len h c e, Lz]; simp
   | .join .., _, _, _, e => by rw [stP, ltP, Ok.len h c e, Ok.lt e.2.2.1, Ok.lt e.2.2.2, Lz]
 
-/-- No list has a twin. -/
 def Nf : Tr → Nat → Nat → Nat → Prop
   | .tip r, k, i, m => ((E h c (.tip r) k i).take m).Nodup
   | .join b n l r, k, i, m => ((E h c (.join b n l r) k i).take m).Nodup ∧ Nf l (k - 1) (2 * i) ((ta h c b l r k i m + 1) / 2) ∧
@@ -235,9 +218,6 @@ end E1SearchP1
 
 section E1SearchP2
 
-/-! # The lazy phase of the program, for every hash (`SearchP2.lean`)
-
-It reads entry after entry as long as `Ok` allows it, twins or not (`nextP_spec`, `fillP_spec`). -/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -267,13 +247,11 @@ theorem eval_tipP (k i n : Nat) : evalWithAnswerFn h (tipP c k i n) = ⟨tv h c 
 theorem asked_tipP (k i n : Nat) : asked h (tipP c k i n) = entryLog h c k i (c.ask k i n (c.lv k i).1 (c.lv k i).2) := by
   rw [tipP, asked_bind, asked_hQuery, evalWithAnswerFn_hQuery, asked_bind, asked_pure, List.append_nil]; rfl
 
-/-- `nx` makes entry `m`, or the lazy phase cannot read so far. -/
 def NxP (t : Tr) (k i : Nat) (nx : PSt → OracleComp HashSpec (Bool × PSt)) : Prop := ∀ m, Ok h c t k i m →
   (asked h (nx (stP h c t k i m)) ++ (Lz h c t k i m).log h c k i).Perm ((ltP h c t k i (evalWithAnswerFn h (nx (stP h c t k i m))).2).log h c k i) ∧
   ((Ok h c t k i (m + 1) ∧ evalWithAnswerFn h (nx (stP h c t k i m)) = (true, stP h c t k i (m + 1))) ∨
     (¬ Ok h c t k i (m + 1) ∧ (evalWithAnswerFn h (nx (stP h c t k i m))).1 = false ∧ PreP h c t k i (evalWithAnswerFn h (nx (stP h c t k i m))).2))
 
-/-- Memory below a node after `s` half-steps, when `m` pairs are hashed. -/
 def hf (b : Nat) (tl tr : Tr) (k i m s : Nat) : HalfP :=
   ⟨stP h c tl (k - 1) (2 * i) ((s + 1) / 2), stP h c tr (k - 1) (2 * i + 1) (s / 2), s, (dt h c b tl tr k i s).drop m⟩
 
@@ -509,11 +487,6 @@ end E1SearchP2
 
 section E1SearchP3
 
-/-!
-# When the lazy phase of `searchM` stops (`SearchP3.lean`)
-
-Only a twin or the end of `Ok` stops it: `Inv` gives `Ok` and `Nf`, and while both hold for `m + 1`, `nextM` makes entry `m` (`next_go`, `fill_go`).
--/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -534,7 +507,6 @@ theorem inv_ok : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → Ok h
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
 
-/-- `nx` delivers the first `u` entries. -/
 def Go (t : Tr) (k i : Nat) (nx : St → OracleComp HashSpec (Option VT × St)) (u : Nat) : Prop :=
   ∀ m s, m < u → Inv h c t k i m s → ((evalWithAnswerFn h (nx s)).1).isSome
 
@@ -581,7 +553,6 @@ theorem fl_right {b : Nat} {tl tr : Tr} {k i m s : Nat} {H : Half} (e : Flt h c 
     obtain ⟨y, hy, rfl⟩ := hp
     exact ⟨hy.1, List.mem_append_right _ (List.mem_singleton.2 rfl)⟩
 
-/-- If the children deliver what half-step `S` needs, the fill finds a pair. -/
 theorem fill_go {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : Nx h c tl (k - 1) (2 * i) nl)
     (hr : Nx h c tr (k - 1) (2 * i + 1) nr) {m S : Nat} (gl : Go h c tl (k - 1) (2 * i) nl ((S + 1) / 2)) (gr : Go h c tr (k - 1) (2 * i + 1) nr (S / 2))
     (hS : m + 1 ≤ (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) S).length) : ∀ fuel H s, Flt h c b tl tr k i m s H → S ≤ fuel + s →
@@ -624,7 +595,6 @@ theorem fill_go {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp Ha
         · exact fill_go hl hr gl gr hS fuel _ (s + 1) (fl_right h c e (by omega) hd g1 g2 g3) (by omega)
         · cases p3
 
-/-- **No twin, no stop.** -/
 theorem next_go : ∀ {t : Tr} {k i u : Nat}, Ok h c t k i u → Nf h c t k i u → Go h c t k i (nextM c t k i) u
   | .tip r, k, i, u, ho, hn, m, .tip seen, hm, e => by
     have ho : u ≤ r := ho
@@ -658,7 +628,6 @@ theorem next_go : ∀ {t : Tr} {k i u : Nat}, Ok h c t k i u → Nf h c t k i u 
         omega)
     obtain ⟨-, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * i)) (next_spec h c tr (k - 1) (2 * i + 1)) m (tl.cap + tr.cap) ⟨l, r, xs, ys, q⟩ _ e5
       (fun s' hs' => (((lt_tauH _ _ _ _ _).1 hs').2).le) (Nat.le_add_right _ _)
-    -- the new value is entry `m`, by `next_spec`
     obtain ⟨-, p3⟩ := next_spec h c (.join b n tl tr) k i m _ e0
     rw [nextM, hlen, if_pos (by omega)] at p3 ⊢
     simp only [evalWithAnswerFn_bind] at p3 ⊢
@@ -697,12 +666,6 @@ end E1SearchP3
 
 section E1SearchP4
 
-/-!
-# The second phase of the program, for every hash (`SearchP4.lean`)
-
-`batchP_spec`: from any memory of the lazy phase, the usable entries have the values `UV` of the model and are alone among all examined inputs, as in
-`Signer.batch_spec`. The program may examine an input twice, but at most `2 n` pairs per node, and only after a twin (`Nt`: no node has one).
--/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -713,7 +676,6 @@ open ShrincsGolfCandidate.Match (disc newp tauH prs lon mem_prs prs_nodup count_
 
 attribute [local irreducible] merkleNodeOf
 
-/-! ### Lists -/
 
 theorem or7 {A B C D E F G : Prop} : (A ∨ B ∨ C ∨ D) ∨ E ∨ F ∨ G ↔ ((E ∨ C) ∨ D) ∨ (A ∨ F) ∨ B ∨ G := by tauto
 
@@ -722,7 +684,6 @@ theorem prs_map2 {α β : Type} (f g : α → β) (r : β → β → Bool) (L R 
   simp only [prs, List.flatMap_map, List.map_flatMap, List.filter_map, List.map_map]
   rfl
 
-/-- A value that occurs once has one index. -/
 theorem lone_index {L : List Node} {j j' : Nat} (hj : j < L.length) (hj' : j' < L.length) (hc : L.count (L.getD j 0) = 1) (e : L.getD j' 0 = L.getD j 0) : j' = j := by
   by_contra hne
   have key := count_map_eq_one (fun i => L.getD i 0) (List.range L.length) List.nodup_range j (List.mem_range.2 hj)
@@ -732,7 +693,6 @@ theorem lone_index {L : List Node} {j j' : Nat} (hj : j < L.length) (hj' : j' < 
 section
 variable (h : Hash) (c : Ctx)
 
-/-! ### Tree 3 uses plain reduction for both phases. -/
 
 variable (plain : Plain c)
 
@@ -759,7 +719,6 @@ theorem tips_spec (k i : Nat) : ∀ m j, evalWithAnswerFn h (tipsP c k i m ((Lis
       rw [List.range_succ, List.map_append]; rfl
     rw [← i2, e', List.append_assoc]
 
-/-- The call of an index pair of the complete lists. -/
 abbrev aq (tl tr : Tr) (k i : Nat) (p : Nat × Nat) : Query := c.ask k i 0 ((XL h c tl k i).getD p.1 0) ((XR h c tr k i).getD p.2 0)
 
 theorem moreP_succ (b n k i : Nat) (l r : PSt) (X Y : List PEnt) (fuel : Nat) (es : List PEnt) (s : Nat) (q : List (Nat × Nat)) :
@@ -827,7 +786,6 @@ theorem more_spec {b n : Nat} {tl tr : Tr} {k i : Nat} {l r : PSt} {X Y : List P
           refine ⟨List.take_of_length_le (by rw [EI, List.length_map, List.length_take]; omega), ?_⟩
           rw [asked_pure, List.append_nil, List.take_of_length_le hd''.le, List.take_of_length_le (by omega)]
 
-/-- Entry and call of an index pair, for given memories. -/
 def mk2 (k i : Nat) (l r : PSt) (p : Nat × Nat) : PEnt := ⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2, (joinOut h c k i (l.at' p.1, r.at' p.2)).2⟩
 theorem mk2_inj {k i : Nat} {l r : PSt} {p p' : Nat × Nat} (e : mk2 h c k i l r p = mk2 h c k i l r p') : p = p' := by
   simp only [mk2, PEnt.mk.injEq] at e; exact Prod.ext e.2.1 e.2.2.1
@@ -875,9 +833,7 @@ theorem use_spec (k i : Nat) (l r : PSt) (I : List (Nat × Nat)) : ∀ (ps : Lis
       · rw [o2]; rfl
       · rw [List.map_cons, o3, List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
 
-/-! ### No twins -/
 
-/-- No node at or below `(k, i)` has two examined inputs with the same value. -/
 def Nt : Tr → Nat → Nat → Prop
   | .tip r, k, i => (E h c (.tip r) k i).Nodup
   | .join b n l r, k, i => ((((D h c b l r k i).take n ++ (prs (agree b) (UV h c l (k - 1) (2 * i)) (UV h c r (k - 1) (2 * i + 1))).take n).dedup).map (jv h c k i)).Nodup ∧
@@ -890,9 +846,7 @@ theorem Nt.nodup : ∀ {t : Tr} {k i : Nat}, Nt h c t k i → (E h c t k i).Nodu
     exact (hd.sublist (List.take_sublist _ _)).map_on fun x hx y hy e' =>
       List.inj_on_of_nodup_map e.1 (List.mem_dedup.2 (List.mem_append_left _ hx)) (List.mem_dedup.2 (List.mem_append_left _ hy)) e'
 
-/-! ### The whole phase -/
 
-/-- Result `y` of the second phase at node `(k, i)`. -/
 structure Bt (t : Tr) (k i : Nat) (y : PSt × Nat × List Nat) : Prop where
   es : ∃ X, y.1.es = EI h c t k i ++ X
   len : y.2.1 = (EI h c t k i).length
@@ -994,7 +948,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     obtain ⟨m1, m2⟩ := more_spec h c plain (b := b) (n := n) (EI_v h c tl (k - 1) (2 * i)) (EI_v h c tr (k - 1) (2 * i + 1)) c3 d3 (n + nl + nr) m s e1 e3 e4 (by omega)
     rw [m1]
     generalize asked h (moreP c b n k i l' r' _ _ _ _ _ _) = Am at m2 ⊢
-    -- the complete list, by index
     set I := (dA h c b tl tr k i).take n with hI
     have iI : ∀ p ∈ I, p.1 < (XL h c tl k i).length ∧ p.2 < (XR h c tr k i).length := fun p hp => by
       obtain ⟨-, -, x, -, y⟩ := mem_dI _ _ _ (List.mem_of_mem_take hp); exact ⟨x, y⟩
@@ -1008,7 +961,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     have hD : (D h c b tl tr k i).take n = I.map V := by
       rw [D_eq, ← List.map_take]; exact List.map_congr_left fun p hp => (vI p hp).symm
     have nI : I.Nodup := (nodup_dI _ _ _ _).sublist (List.take_sublist _ _)
-    -- the pairs of usable entries
     set C := (pairsP b l' r' ul ur).take n with hC
     have mC : ∀ p ∈ C, p.1 ∈ ul ∧ p.2 ∈ ur ∧ agree b (l'.at' p.1) (r'.at' p.2) = true := fun p hp =>
       (mem_prs (fun x y => agree b (l'.at' x) (r'.at' y)) ul ur p).1 (List.mem_of_mem_take hp)
@@ -1027,7 +979,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     have hES : EI h c (.join b n tl tr) k i ++ N.map (mk2 h c k i l' r') = (I ++ N).map (mk2 h c k i l' r') := by rw [List.map_append, hF]
     rw [hES] at o3 ⊢
     rw [List.nil_append]
-    -- a pair of usable entries has no second index pair
     have key : ∀ p ∈ C, ∀ p' ∈ I ++ N, V p' = V p → p' = p := fun p hp p' hp' e => by
       obtain ⟨x1, x2, -⟩ := mC p hp
       have lt' : p'.1 < l'.es.length ∧ p'.2 < r'.es.length := by
@@ -1159,12 +1110,6 @@ end E1SearchP4
 
 section E1SearchP5
 
-/-!
-# The program's search and `searchM` (`SearchP5.lean`)
-
-For every hash: same result (`searchP_eq`), same set of inputs (`searchP_mem`), at most `Tr.hard` calls with repeats (`searchP_calls`), at least as many
-calls as `searchM` (`searchP_ge`), and equally many without twins (`searchP_len`) or on a good table (`searchP_good`).
--/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -1180,7 +1125,6 @@ theorem or4 {A B C D : Prop} : (A ∨ B) ∨ C ∨ D ↔ (C ∨ A) ∨ D ∨ B :
 section
 variable (h : Hash) (c : Ctx)
 
-/-- A value has one chosen tree below it. -/
 theorem alone_uniq : ∀ {t : Tr} {k i : Nat} {L : Lt} {v w : VT}, Alone h c t k i L v → Alone h c t k i L w → v.val = w.val → v = w
   | .tip _, _, _, .tip _, .low v n mid, .low w n' mid', e, e', hv => by
     obtain rfl : v = w := hv
@@ -1201,7 +1145,6 @@ theorem alone_uniq : ∀ {t : Tr} {k i : Nat} {L : Lt} {v w : VT}, Alone h c t k
   | .join .., _, _, .join .., .low .., _, e, _, _ => e.elim
   | .join .., _, _, .join .., .up .., .low .., _, e, _ => e.elim
 
-/-- Chosen trees of the lazy phase. -/
 theorem pick_mk : ∀ {t : Tr} {k i m j : Nat}, Ok h c t k i m → j < m → Mk h c t k i m ((stP h c t k i m).pick j)
   | .tip r, k, i, m, j, e, hj => by
     have e : m ≤ r := e
@@ -1224,7 +1167,6 @@ theorem pick_mk : ∀ {t : Tr} {k i m j : Nat}, Ok h c t k i m → j < m → Mk 
     · rw [pick_val, pick_val, mkE, at_stP h c _ _ _ b1, at_stP h c _ _ _ b3, D_eq, ← List.map_take]
       exact List.mem_map.2 ⟨p, List.mem_of_getElem? ((List.getElem?_take_of_lt hj).trans hg), rfl⟩
 
-/-- Both searches, below any node. -/
 def sP (b : Nat) (tl tr : Tr) (k i : Nat) : OracleComp HashSpec (Option (VT × VT)) := do
   let (_, h) ← fillP b (nextP c tl (k - 1) (2 * i)) (nextP c tr (k - 1) (2 * i + 1)) (tl.cap + tr.cap) ⟨PSt.init tl, PSt.init tr, 0, []⟩
   match h.q, h.l.twins || h.r.twins with
@@ -1247,7 +1189,6 @@ theorem lt_init : ∀ t k i, (lt (St.init t)).qs c k i = []
   | .join _ _ l r, k, i => by simp [St.init, lt, Lt.qs, lt_init l, lt_init r]
 theorem lz_zero (t k i) : (Lz h c t k i 0).qs c k i = [] := by rw [← Inv.lt h c (inv_init h c t k i), lt_init]
 
-/-- The second phases give the same pair. -/
 theorem second_eq {b : Nat} {tl tr : Tr} {k i : Nat} {yl yr : PSt × Nat × List Nat} (a : Bt h c tl (k - 1) (2 * i) yl) (a' : Bt h c tr (k - 1) (2 * i + 1) yr)
     {L R : List VT} (l1 : L.map VT.val = UV h c tl (k - 1) (2 * i)) (l2 : ∀ u ∈ L, Alone h c tl (k - 1) (2 * i) (Lx h c tl (k - 1) (2 * i)) u)
     (r1 : R.map VT.val = UV h c tr (k - 1) (2 * i + 1)) (r2 : ∀ u ∈ R, Alone h c tr (k - 1) (2 * i + 1) (Lx h c tr (k - 1) (2 * i + 1)) u) :
@@ -1270,7 +1211,6 @@ theorem second_eq {b : Nat} {tl tr : Tr} {k i : Nat} {yl yr : PSt × Nat × List
 variable (plain : Plain c)
 
 include plain in
-/-- **Going on after a twin changes nothing.** -/
 theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl tr k i) = evalWithAnswerFn h (sM c b tl tr k i) ∧
     ((asked h (sP c b tl tr k i)).Perm (asked h (sM c b tl tr k i)) ∨
       ((asked h (sM c b tl tr k i)).Perm ((Lx h c tl (k - 1) (2 * i)).qs c (k - 1) (2 * i) ++ (Lx h c tr (k - 1) (2 * i + 1)).qs c (k - 1) (2 * i + 1)) ∧
@@ -1279,7 +1219,6 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         (Nt h c tl (k - 1) (2 * i) → Nt h c tr (k - 1) (2 * i + 1) →
           (asked h (sP c b tl tr k i)).length = (Lx h c tl (k - 1) (2 * i)).sz + (Lx h c tr (k - 1) (2 * i + 1)).sz) ∧
         (WFt (.join b n tl tr) → ¬ Gd h c (.join b n tl tr) k i))) := by
-  -- lazy phase of `searchM`
   have i0 : Flt h c b tl tr k i 0 0 ⟨St.init tl, St.init tr, [], [], []⟩ :=
     ⟨inv_init h c tl _ _, inv_init h c tr _ _, rfl, rfl, rfl, by simp, by simp, by simp, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
   obtain ⟨p1, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * i)) (next_spec h c tr (k - 1) (2 * i + 1)) 0 (tl.cap + tr.cap)
@@ -1295,7 +1234,6 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         have a4 := E_len h c tr (k - 1) (2 * i + 1)
         omega)
   simp only [Lt.log_plain h c plain, lt_init] at p1
-  -- lazy phase of the program
   have hh : (⟨PSt.init tl, PSt.init tr, 0, []⟩ : HalfP) = hf h c b tl tr k i 0 0 := by
     have : dt h c b tl tr k i 0 = [] := rfl
     rw [hf, this, ← stP_init h c tl (k - 1) (2 * i), ← stP_init h c tr (k - 1) (2 * i + 1)]; rfl
@@ -1314,7 +1252,7 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
   rw [List.append_nil, List.append_nil] at p1 q1
   dsimp only at p1 p2 q1 q2 go ⊢
   rcases p2 with ⟨o1, o2, s, f1, f2⟩ | ⟨o1, o2, f1, f2, f3⟩
-  · -- `searchM` finds a pair, so no list has a twin
+  ·
     obtain ⟨t1, t2, t3⟩ := fl_ta h c f1 o2 f2
     obtain ⟨kl, nl⟩ := inv_ok h c f1.l
     obtain ⟨kr, nr⟩ := inv_ok h c f1.r
@@ -1348,7 +1286,7 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
       have a2 : lt r' = _ := Inv.lt h c f1.r
       rw [a1, a2] at p1
       exact q1.trans p1.symm
-  · -- both enter the second phase
+  ·
     subst o1 o2
     have key : PreP h c tl (k - 1) (2 * i) lP ∧ PreP h c tr (k - 1) (2 * i + 1) rP ∧ (qP = [] ∨ (lP.twins || rP.twins) = true) := by
       rcases q2 with ⟨S, z1, z2, z3, z4, -⟩ | ⟨-, z1, z2, z3, -⟩
@@ -1389,16 +1327,17 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
       have := w.1
       omega
 
-/-! ### The statements -/
+
+def NoTwin : Tr → Nat → Prop
+  | .tip _, _ => True
+  | .join _ _ l r, k => Nt h c l (k - 1) 0 ∧ Nt h c r (k - 1) 1
 
 include plain in
-/-- **Same result.** -/
 theorem searchP_eq : ∀ t k, evalWithAnswerFn h (searchP c t k) = evalWithAnswerFn h (searchM c t k)
   | .tip _, _ => rfl
   | .join b n tl tr, k => (cmp h c plain b n tl tr k 0).1
 
 include plain in
-/-- **Same set of inputs.** -/
 theorem searchP_mem : ∀ t k q, q ∈ asked h (searchP c t k) ↔ q ∈ asked h (searchM c t k)
   | .tip _, _, _ => Iff.rfl
   | .join b n tl tr, k, q => by
@@ -1407,7 +1346,6 @@ theorem searchP_mem : ∀ t k q, q ∈ asked h (searchP c t k) ↔ q ∈ asked h
     · exact (a2 q).trans a1.mem_iff.symm
 
 include plain in
-/-- **Hard cap**, with repeats. -/
 theorem searchP_calls : ∀ t k, (asked h (searchP c t k)).length ≤ t.hard
   | .tip _, _ => Nat.zero_le _
   | .join b n tl tr, k => by
@@ -1416,12 +1354,19 @@ theorem searchP_calls : ∀ t k, (asked h (searchP c t k)).length ≤ t.hard
     · exact a
 
 include plain in
-/-- **At least the calls of `searchM`.** -/
 theorem searchP_ge {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).length ≤ (asked h (searchP c t k)).length :=
   ((search2_nodup h c plain t k hc ht).subperm fun q hq => (searchP_mem h c plain t k q).2 hq).length_le
 
 include plain in
-/-- **On a good table, the same calls.** -/
+theorem searchP_len : ∀ t k, NoTwin h c t k → (asked h (searchP c t k)).length = (asked h (searchM c t k)).length
+  | .tip _, _, _ => rfl
+  | .join b n tl tr, k, e => by
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨a1, -, -, a, -⟩
+    · exact a.length_eq
+    · refine (a e.1 e.2).trans (Eq.symm (a1.length_eq.trans ?_))
+      rw [List.length_append, Lt.length_qs, Lt.length_qs]
+
+include plain in
 theorem searchP_good : ∀ t k, WFt t → Gd h c t k 0 → (asked h (searchP c t k)).Perm (asked h (searchM c t k))
   | .tip _, _, _, _ => List.Perm.refl _
   | .join b n tl tr, k, w, g => by

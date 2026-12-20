@@ -1,67 +1,40 @@
--- Modified 2026-12-19 (Yukon, verify V1): the verifier no longer runs the 4-way bulk copy (its row copy is the plain loop at 0x30c0); these lemmas are kept but unused.
--- Modified 2026-12-18 (Yukon, verify psplit): the bulk copy moved down by 6 words (0x33f0); the exit jump follows.
--- Modified 2026-12-18 (Yukon, verify tramp): the bulk copy moved down by 3 words (0x3408, its loop at 0x3414, its exit at 0x3444); the exit jump follows.
--- Modified 2026-12-18 (Yukon, verify foldhole): the bulk copy moved down by 9 words (0x3414, its loop at 0x3420, its exit at 0x3450); the exit jump follows.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the bulk copy moved up by 2 words (0x3438, loop 0x3444, exit 0x3474); the jump back follows; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the bulk copy moved up by 10 words (0x3430, loop 0x343c, exit 0x346c); the jump back follows; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the bulk copy moved up by 16 words (0x3408, loop 0x3414, exit 0x3444); the jump back follows; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the bulk copy moved up by 9 words (0x33c8, its loop at 0x33d4, its exit at 0x3404); the jump back follows; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the bulk copy moved up by 56 words (0x33a4, its loop at 0x33b0, its exit at 0x33e0); the jump back to the copy entry follows.
--- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 by PiHiker. Four aligned word copies per iteration.
 import ShrincsGolfCandidate.Match.Machine.VdpMoves
-
 namespace ShrincsGolfCandidate.S2769.Machine.Vdp.Bulk
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pad_write
   segment emit_segment spanBounds segment_length last)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
 def headCode : List (BitVec 32) := [0x00058413#32, 0x00500893#32, 0x03156a63#32]
 shrincs_block headBlock := symRun {} headCode 0x33f0#64 4
-
 def bodyCode : List (BitVec 32) := [0x00043283#32, 0x00843303#32, 0x01043383#32, 0x01843803#32,
   0x0054b023#32, 0x0064b423#32, 0x0074b823#32, 0x0104bc23#32,
   0x02040413#32, 0x02048493#32, 0xffc50513#32, 0xfd157ae3#32]
 shrincs_block bodyBlock := symRun {} bodyCode 0x33fc#64 13
-
 def finishCode : List (BitVec 32) := [0xc91ff06f#32]
 shrincs_block finishBlock := symRun {} finishCode 0x342c#64 2
-
 def code := headCode ++ bodyCode ++ finishCode
-
 def cost (n : Nat) := 6 + 12*((n-1)/4) + 6*((n-1)%4+1)
-
 variable {im : Image}
-
 def used : List Reg := [.x5,.x6,.x7,.x8,.x9,.x10,.x16,.x17]
-
 private theorem plus8 (a : Nat) : W a + 8#64 = W (a+8) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus16 (a : Nat) : W a + 16#64 = W (a+16) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus24 (a : Nat) : W a + 24#64 = W (a+24) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus32 (a : Nat) : W a + 32#64 = W (a+32) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem small {n : Nat} (h : n < 2^64) : (W n).toNat < (5#64).toNat ↔ n < 5 := by
   rw [W,bv_ofNat_toNat_of_lt h]
   rfl
-
 theorem bulk_step {s : MachineState} {a d n : Nat}
     (hc : CodeAt im 0x33fc bodyCode) (hp : s.pc = 0x33fc) (h : Copy s a d (n+4))
     (five : s.getReg .x17 = 5#64)
@@ -116,8 +89,6 @@ theorem bulk_step {s : MachineState} {a d n : Nat}
   · exact ⟨16,by decide,rfl⟩
   · exact ⟨8,by decide,rfl⟩
   · exact ⟨0,by decide,rfl⟩
-
-/-- Copy groups of four and pass the final one to four words to the scalar loop. -/
 theorem loop (hc : CodeAt im 0x33fc bodyCode) (hf : CodeAt im 0x342c finishCode)
     (hs : CodeAt im 0x30bc moveCode) (m r : Nat) (hr : 0 < r) (hr' : r ≤ 4)
     {s : MachineState} {a d : Nat}
@@ -170,7 +141,6 @@ theorem loop (hc : CodeAt im 0x33fc bodyCode) (hf : CodeAt im 0x342c finishCode)
     · intro q hq
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
-
 theorem copy_run (hc : CodeAt im 0x33f0 code) (hs : CodeAt im 0x30bc moveCode)
     (n : Nat) {s : MachineState} {a d : Nat}
     (hp : s.pc = 0x33f0) (ha : s.getReg .x11 = W a) (hd : s.getReg .x9 = W d)
@@ -204,5 +174,4 @@ theorem copy_run (hc : CodeAt im 0x33f0 code) (hs : CodeAt im 0x30bc moveCode)
   rw [eq] at td tw tm
   have hpr : RegsPreserved used s u := SymState.regsPreserved rfl s _
   exact ⟨t,su.trans ut,tp,hpr.trans trr (fun _ h => h) (fun _ h => h),tr1,tr11,td,tw,tm⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Vdp.Bulk

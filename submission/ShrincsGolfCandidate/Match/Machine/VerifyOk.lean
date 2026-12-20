@@ -1,15 +1,7 @@
--- Modified 2026-12-19 (Yukon, verify L): the layer loop chain by chain: `chain_head`, `chain_header`, one walk for plain and table chains (`walk_step` 23 steps, 25 cycles), the save paths (`ctl_run`; `CtlFacts` checked for every chain) and `advance`.
--- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
--- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.
--- Modified 2026-12-16. Share verifier chain header and pointer setup across both schedules.
--- Modified 2026-12-16 by ty-perbole. Share indexed verifier-chain loads.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 import ShrincsGolfCandidate.Match.Machine.FtsVer
 import ShrincsGolfCandidate.Match.Machine.SmMerge
 import ShrincsGolfCandidate.Match.Machine.HtVer
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -18,20 +10,15 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
-
 def siblings (r : S54F.Row) (v : S54F.Table) (c st : Nat) : List Node :=
   if c < r.plain then [] else
     let pair := r.pair v (r.ix c st)
     [pair.1,pair.2]
-
 def sourceAt (r : S54F.Row) (c st : Nat) : Nat :=
   if c < r.plain then 0x1000 else pairA (r.ix c st) + 8
-
 theorem sourceBounds (r : S54F.Row) (c st : Nat) :
     sourceAt r c st % 8 = 0 ∧ sourceAt r c st + 64 ≤ 0x38d0 := by
   unfold sourceAt
@@ -42,19 +29,15 @@ theorem sourceBounds (r : S54F.Row) (c st : Nat) :
     have := r.shape.1
     unfold pairA S54F.Row.ix
     omega
-
 def Clean (l : Fin 4) (c : Nat) (a : Word) : Prop :=
   (a.toNat < 0x1040 ∨ 0x1060 ≤ a.toNat) ∧
   ∀ st, let src := sourceAt (row91 l) c st
         a.toNat ≠ src ∧ a.toNat ≠ src+16 ∧ a.toNat ≠ src+24
-
 def WalkFrame (l : Fin 4) (c : Nat) (s t : MachineState) : Prop :=
   RegsPreserved walkRegs s t ∧ ∀ a, Clean l c a → t.getMem a = s.getMem a
-
 theorem WalkFrame.trans {l : Fin 4} {c : Nat} {s t u : MachineState}
     (h : WalkFrame l c s t) (k : WalkFrame l c t u) : WalkFrame l c s u :=
   ⟨h.1.trans k.1 (fun _ z => z) (fun _ z => z), fun a ha => (k.2 a ha).trans (h.2 a ha)⟩
-
 theorem frame_mem {l : Fin 4} {c : Nat} {s t : MachineState}
     (h : ∀ a, Clean l c a → t.getMem a = s.getMem a) : MemEqOutside chRng s t := by
   intro a ha
@@ -66,7 +49,6 @@ theorem frame_mem {l : Fin 4} {c : Nat} {s t : MachineState}
   dsimp only
   unfold sourceAt at b ⊢
   simp only [pairA] at b ⊢; split_ifs at b ⊢ <;> omega
-
 theorem frame_pair {l : Fin 4} {c : Nat} {s t : MachineState} (h : ∀ a, Clean l c a → t.getMem a = s.getMem a)
     {i d : Nat} (hi : i < 10) (hd : d = 0 ∨ d = 16 ∨ 40 ≤ d ∧ d ≤ 64) :
     t.getMem (BitVec.ofNat 64 (pairA i + d)) = s.getMem (BitVec.ofNat 64 (pairA i + d)) := by
@@ -76,7 +58,6 @@ theorem frame_pair {l : Fin 4} {c : Nat} {s t : MachineState} (h : ∀ a, Clean 
   refine ⟨by unfold pairA; omega, fun st => ?_⟩
   simp only [sourceAt,pairA]
   split <;> omega
-
 theorem frame_data {l : Fin 4} {c : Nat} {s t : MachineState} (h : ∀ a, Clean l c a → t.getMem a = s.getMem a)
     {tree : Nat} {v : S54F.Table} {i : Nat} (hi : i < 10)
     (p : PairAt (row91 l) tree c v i s) : PairAt (row91 l) tree c v i t := by
@@ -91,13 +72,11 @@ theorem frame_data {l : Fin 4} {c : Nat} {s t : MachineState} (h : ∀ a, Clean 
     exact ⟨(frame_pair h hi (by omega)).trans e,(frame_pair h hi (by omega)).trans f⟩
   · intro hc
     exact (frame_pair h hi (Or.inl rfl)).trans (p.bits hc)
-
 structure Buffers (l : Fin 4) (tree c : Nat) (v : S54F.Table) (s : MachineState) : Prop where
   ro : RodataAt s
   treeWord : s.getMem 0x1008#64 = BitVec.ofNat 64 tree
   zeros : c < (row91 l).plain → ∀ i < 4, s.getMem (BitVec.ofNat 64 (0x1020 + 8*i)) = 0#64
   pairs : ∀ i < (row91 l).m + 3, PairAt (row91 l) tree c v i s
-
 theorem Buffers.keep {l : Fin 4} {tree c : Nat} {v : S54F.Table} {s t : MachineState}
     (b : Buffers l tree c v s) (h : ∀ a, Clean l c a → t.getMem a = s.getMem a) : Buffers l tree c v t := by
   refine ⟨?_,?_,?_,fun i hi => frame_data h (by have := (row91 l).shape.1; omega) (b.pairs i hi)⟩
@@ -117,7 +96,6 @@ theorem Buffers.keep {l : Fin 4} {tree c : Nat} {v : S54F.Table} {s t : MachineS
     rw [bv_ofNat_toNat_of_lt (by omega)]
     simp only [sourceAt,if_pos hc]
     exact ⟨by omega,fun _ => by omega⟩
-
 theorem lookup_source (l : Fin 4) {c st n : Nat} {s : MachineState}
     (ro : RodataAt s) (hc : c < (row91 l).size) (lo : (row91 l).plain ≤ c)
     (height : st + (n+1) = (row91 l).top c) :
@@ -148,7 +126,6 @@ theorem lookup_source (l : Fin 4) {c st n : Nat} {s : MachineState}
       congr 1; omega
     rw [e,BitVec.add_assoc]
     exact BitVec.add_zero _
-
 private theorem upper_step (x y z : Node) :
     (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| upperPair y z =
       BitVec.ofNat 64 (hiMaskOf [x,y,z]) <<< 40 := by
@@ -162,9 +139,7 @@ private theorem upper_step (x y z : Node) :
   generalize nodeHiBit y = b at *
   generalize nodeHiBit z = d at *
   interval_cases a <;> interval_cases b <;> interval_cases d <;> decide
-
 abbrev ptrRegs : List Reg := [.x6,.x7,.x10,.x17]
-
 theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54F.Table} {x : Node}
     (hc : c < (row91 l).size) (height : st + (n+1) = (row91 l).top c)
     (b : Buffers l tree c v s) (h : WalkAt l lf c st (n+1) x s) :
@@ -251,7 +226,6 @@ theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : 
   · rw [if_neg plain]
     have z17 : z.getReg .x17 = pointer l c (n+1) := (ru .x17 (by decide)).trans src
     rw [← dec,← z17]; rfl
-
 theorem tail_payload (l : Fin 4) {c tree : Nat} {s : MachineState} {v : S54F.Table}
     (b : Buffers l tree c v s) (st : Nat) :
     let a := sourceAt (row91 l) c st
@@ -274,7 +248,6 @@ theorem tail_payload (l : Fin 4) {c tree : Nat} {s : MachineState} {v : S54F.Tab
     intro j hj
     interval_cases j
     exacts [u0,u1,w0,w1]
-
 theorem walk_query (l : Fin 4) {tree lf c st : Nat} {s : MachineState} {v : S54F.Table} {x : Node}
     (hlo : lf < 1024) (x10 : s.getReg .x10 = BitVec.ofNat 64 (sourceAt (row91 l) c st))
     (x11 : s.getReg .x11 = 64#64)
@@ -310,8 +283,6 @@ theorem walk_query (l : Fin 4) {tree lf c st : Nat} {s : MachineState} {v : S54F
   · exact tail 1 (by decide)
   · exact tail 2 (by decide)
   · exact tail 3 (by decide)
-
-
 theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54F.Table} {x : Node}
     (hlo : lf < 1024) (hc : c < (row91 l).size) (height : st + (n+1) = (row91 l).top c)
     (b : Buffers l tree c v s) (h : WalkAt l lf c st (n+1) x s) :
@@ -386,8 +357,6 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
       unfold S54F.Row.query; split <;> rfl
     simp only [Cost, ExecCost.add, one]
     omega
-
-/-- The suffix walk retains the whole S54F trace in the model. The registers need only its top. -/
 theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024)
     (hc : c < (row91 l).size) (n st : Nat) (height : st + n = (row91 l).top c)
     {s : MachineState} {x : Node} (b : Buffers l tree c v s)
@@ -408,7 +377,6 @@ theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024
     rintro u _ k ⟨t,a,k1,k2,⟨_,f1,c1⟩,_,⟨w,⟨pu,nu,f2,c2⟩,rfl⟩,_,rfl⟩ _
     simp only [if_neg (show (row91 l).top c ≠ st by omega)]
     exact ⟨pu,nu,f1.trans f2,costMono (costAdd c1 c2) (by omega) (by omega)⟩
-
 theorem validDigit (l : Fin 4) {ds : List Nat} (ok : WotsOK l ds)
     {c : Nat} (hc : c < (row91 l).size) :
     ds.getD c 0 ≤ (row91 l).top c ∧ (row91 l).top c < 54 := by
@@ -420,8 +388,6 @@ theorem validDigit (l : Fin 4) {ds : List Nat} (ok : WotsOK l ds)
   unfold S54F.Row.width
   change htW l - _ - 1 < 54
   omega
-
-
 theorem pair_slots (r : S54F.Row) {c i : Nat} (hi : i < r.m+3) :
     (r.left i = c ↔ c < r.plain+6 ∧ pairIndex r c = i ∧ memberIndex r c = 0) ∧
     (¬r.pad i → (r.left i+1 = c ↔ c < r.plain+6 ∧ pairIndex r c = i ∧ memberIndex r c = 1)) ∧
@@ -429,8 +395,6 @@ theorem pair_slots (r : S54F.Row) {c i : Nat} (hi : i < r.m+3) :
   have := r.shape.1
   unfold S54F.Row.left S54F.Row.pad pairIndex memberIndex
   split_ifs <;> omega
-
-
 theorem root_prefix (r : S54F.Row) (v : S54F.Table) (w : Nat → Node) {c : Nat}
     (lo : r.plain+6 ≤ c) (hc : c < r.size) :
     let j := c - (r.plain+6)
@@ -438,7 +402,6 @@ theorem root_prefix (r : S54F.Row) (v : S54F.Table) (w : Nat → Node) {c : Nat}
   unfold S54F.Row.size at hc
   rcases (show c = r.plain+6 ∨ c = r.plain+7 ∨ c = r.plain+8 by omega) with rfl|rfl|rfl <;>
     simp [S54F.Row.roots,S54F.Row.endAt,Function.update_apply]
-
 private theorem next_high (xs : List Node) (x : Node) (len : xs.length ≤ 2) :
     (BitVec.ofNat 64 (hiMaskOf xs) <<< 40) ||| (BitVec.ofNat 64 (nodeHiBit x) <<< (40+xs.length)) =
       BitVec.ofNat 64 (hiMaskOf (xs++[x])) <<< 40 := by
@@ -452,17 +415,11 @@ private theorem next_high (xs : List Node) (x : Node) (len : xs.length ≤ 2) :
   generalize xs.length = k at *
   interval_cases k <;> (have hm4 : m < 4 := lt_of_lt_of_le hm (by decide)) <;> interval_cases m <;> try contradiction
   all_goals interval_cases b <;> decide
-
-
-/-! ### Chain head: node, digit, table pointer; header -/
-
 shrincs_block loadStep := symRun {} (foldPiece 52 6) (foldPC 52) 6
 shrincs_block tableStep := symRun {} (foldPiece 58 3) (foldPC 58) 3
 shrincs_block selStep := symRun {} (foldPiece 61 1) (foldPC 61) 1
 shrincs_block headerStep := symRun {} (foldPiece 62 11) (foldPC 62) 11
-
 abbrev headRegs : List Reg := [.x16,.x17,.x23,.x28,.x29,.x30]
-
 theorem chain_head (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s : MachineState} {ds : List Nat} {v : S54F.Table}
     (ok : WotsOK l ds) (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) :
@@ -511,7 +468,6 @@ theorem chain_head (V : Env s0 gd p authTop) (l : Fin 4)
     by_cases plain : c < (row91 l).plain
     · rw [if_pos plain]; split <;> first | rfl | (exfalso; simp_all <;> omega) | (exfalso; omega)
     · rw [if_neg plain]; split <;> first | rfl | (exfalso; simp_all <;> omega) | (exfalso; omega)
-  -- the table step
   have mid : ∃ w k, k ≤ 3 ∧ Steps verifyImage u k k w ∧ w.pc = foldPC 61 ∧
       RegsPreserved [.x17,.x23] u w ∧ (∀ a, w.getMem a = u.getMem a) ∧
       w.getReg .x23 = BitVec.ofNat 64 (cursor23 l (c+1)) ∧
@@ -554,16 +510,12 @@ theorem chain_head (V : Env s0 gd p authTop) (l : Fin 4)
   split
   next plain => rw [if_pos plain] at w17; exact (rt _ (by simp)).trans w17
   next plain => rw [if_neg plain] at w17; exact (rt _ (by simp)).trans w17
-
-/- The width and cut are descriptor words 4 and 7. SLTU subtracts one
-from the top precisely when the current chain is below the cut. -/
 set_option maxHeartbeats 1600000 in
 private theorem setup_top (l : Fin 4) (c : Nat) (hc : c < 22) :
     BitVec.ofNat 64 (htW l) + 18446744073709551615#64 -
       (if (BitVec.ofNat 64 c).ult (BitVec.ofNat 64 (htCut l)) then (1 : Word) else 0) =
       BitVec.ofNat 64 ((row91 l).top c) := by
   fin_cases l <;> interval_cases c <;> decide
-
 theorem chain_header (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s u : MachineState} {ds : List Nat} {v : S54F.Table}
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
@@ -620,14 +572,9 @@ theorem chain_header (V : Env s0 gd p authTop) (l : Fin 4)
   next plain =>
     rw [if_neg plain] at x17
     exact (rw' .x17 (by decide)).trans x17
-
-/-! ### Saving the end of a chain and moving to the next one -/
-
 def slotAddr (l : Fin 4) (c : Nat) := blockOf l c + 24 + 16 * slotOf l c
 abbrev closes (l : Fin 4) (c : Nat) : Prop :=
   c < (row91 l).plain+6 ∧ (c+1 = (row91 l).plain ∨ memberIndex (row91 l) c = 1)
-
-/-- Facts about chain `c` that fix the path through the save code; checked for every chain. -/
 abbrev CtlFacts (l : Fin 4) (c : Nat) : Prop :=
   (blockOf l c % 8 = 0 ∧ 0xff8 ≤ blockOf l c ∧ blockOf l c + 72 ≤ 0x38d0) ∧
   slotOf l c < 3 ∧
@@ -642,7 +589,6 @@ abbrev CtlFacts (l : Fin 4) (c : Nat) : Prop :=
      (c + 1 = (row91 l).plain+6 → blockOf l (c+1) = 0xff8 ∧ slotOf l (c+1) = 0) ∧
      (c + 1 ≠ (row91 l).plain+6 → blockOf l (c+1) = blockOf l c + 72 ∧ slotOf l (c+1) = 1 ∧
         memberIndex (row91 l) (c+1) = 0 ∧ c + 1 < (row91 l).plain+6))
-
 set_option maxHeartbeats 1600000 in
 theorem ctl_facts (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CtlFacts l c := by
   have hs : (row91 l).size ≤ 22 := by fin_cases l <;> decide
@@ -650,23 +596,18 @@ theorem ctl_facts (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CtlFacts l c
   fin_cases l <;> interval_cases c <;> first
     | exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
     | (exfalso; revert hc; decide)
-
 shrincs_block ctl1 := symRun {} (foldPiece 96 12) (foldPC 96) 12
 shrincs_block ctl2 := symRun {} (foldPiece 108 2) (foldPC 108) 2
 shrincs_block ctl3 := symRun {} (foldPiece 110 2) (foldPC 110) 2
 shrincs_block ctl4 := symRun {} (foldPiece 112 6) (foldPC 112) 6
 shrincs_block ctl5 := symRun {} (foldPiece 118 5) (foldPC 118) 5
-
 abbrev ctlRegs : List Reg := [.x1,.x6,.x7,.x14,.x15,.x20,.x21,.x22]
-
 private theorem shift_amt {j : Nat} (hj : j < 3) : (BitVec.ofNat 64 j + 40#64).toNat % 64 = 40 + j := by
   interval_cases j <;> rfl
-
 private theorem bv_eq_iff {a b : Nat} (ha : a < 2^64) (hb : b < 2^64) :
     (BitVec.ofNat 64 a = BitVec.ofNat 64 b) ↔ a = b :=
   ⟨fun h => by have := congrArg BitVec.toNat h; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this,
    fun h => h ▸ rfl⟩
-
 def CtlPost (l : Fin 4) (c : Nat) (u t : MachineState) : Prop :=
   let acc := u.getReg .x1 ||| (u.getReg .x30 <<< (40 + slotOf l c))
   t.pc = foldPC (chainIndex l (c+1)) ∧ RegsPreserved ctlRegs u t ∧
@@ -677,7 +618,6 @@ def CtlPost (l : Fin 4) (c : Nat) (u t : MachineState) : Prop :=
   ∀ a : Word, t.getMem a = if a = BitVec.ofNat 64 (slotAddr l c) then u.getReg .x28
     else if a = BitVec.ofNat 64 (slotAddr l c + 8) then u.getReg .x29
     else if closes l c ∧ a = BitVec.ofNat 64 (blockOf l c) then acc else u.getMem a
-
 set_option maxHeartbeats 1600000 in
 theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineState} (pc : u.pc = foldPC 96)
     (x14 : u.getReg .x14 = BitVec.ofNat 64 c) (x15 : u.getReg .x15 = BitVec.ofNat 64 (blockOf l c))
@@ -750,7 +690,6 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
     · rw [if_pos h, h]; split <;> first | rfl | (exfalso; simp_all <;> omega) | (exfalso; omega)
     · have : BitVec.ofNat 64 (c+1) ≠ BitVec.ofNat 64 (row91 l).plain := fun e => h ((bv_eq_iff (by omega) (by omega)).mp e)
       rw [if_neg h]; split <;> first | rfl | (exfalso; simp_all <;> omega) | (exfalso; omega)
-  -- the block is full: either the three roots are done, or store the high bits and open the next block
   have full : ∀ f k, Steps verifyImage u k k f → f.pc = foldPC 110 → k ≤ 14 →
       (∀ r, r ≠ .x7 → f.getReg r = u1.getReg r) → (∀ a, f.getMem a = u1.getMem a) →
       (closes l c ↔ c < (row91 l).plain+6) → (¬ closes l c → slotOf l c + 1 = 3) →
@@ -830,7 +769,7 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
           rw [b1, bv_ofNat_add]
         · rw [s1]; rfl
         · rw [if_pos cl, if_neg T]; rfl
-    · -- the roots are done
+    ·
       rw [if_neg pair] at p3
       have ncl : ¬ closes l c := fun h => pair (cc.mp h)
       obtain ⟨b1, s1, sz, _⟩ := on ncl
@@ -871,10 +810,6 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
       · rw [r2 .x22 (by decide), e22, s1]
       · rw [if_neg ncl, r2 .x1 (by decide), e1]
       · intro a; rw [if_neg (fun h => ncl h.1)]; rfl
-
-
-/-! ### The invariant after the save -/
-
 theorem acc_next (l : Fin 4) (lf : Nat) (v : S54F.Table) (w : Nat → Node) {c : Nat} (hc : c < (row91 l).size) :
     (if closes l c then (if c + 1 = (row91 l).plain+6 then baseHdr l lf else 0#64)
       else accOf l lf v c ||| (BitVec.ofNat 64 (nodeHiBit (w ((row91 l).top c))) <<< (40 + slotOf l c))) =
@@ -905,7 +840,6 @@ theorem acc_next (l : Fin 4) (lf : Nat) (v : S54F.Table) (w : Nat → Node) {c :
       have nh := next_high (((row91 l).roots v).take (c - ((row91 l).plain+6))) (w ((row91 l).top c)) (by rw [len]; omega)
       rw [len] at nh
       rw [BitVec.or_assoc, nh]
-
 theorem pairs_next (l : Fin 4) {tree lf c : Nat} {v : S54F.Table} {w : Nat → Node} {u t : MachineState}
     (hc : c < (row91 l).size) (i : Nat) (hi : i < (row91 l).m+3)
     (old : PairAt (row91 l) tree c v i u)
@@ -921,7 +855,6 @@ theorem pairs_next (l : Fin 4) {tree lf c : Nat} {v : S54F.Table} {w : Nat → N
   have shape := (row91 l).shape.1
   have hsz : (row91 l).size = (row91 l).plain + 9 := rfl
   have pi10 : i < 10 := by omega
-  -- addresses of block i
   have av (d : Nat) (hd : d ≤ 64) : (BitVec.ofNat 64 (pairA i + d)).toNat = pairA i + d :=
     bv_ofNat_toNat_of_lt (by unfold pairA; omega)
   by_cases same : c < (row91 l).plain+6 ∧ pairIndex (row91 l) c = i
@@ -1050,8 +983,6 @@ theorem pairs_next (l : Fin 4) {tree lf c : Nat} {v : S54F.Table} {w : Nat → N
       by_cases hp : (row91 l).pad i
       · left; exact ⟨hp, by omega⟩
       · have := ne2 hp; right; omega
-
-
 theorem words_next (l : Fin 4) {c : Nat} {v : S54F.Table} {w : Nat → Node} {s u t : MachineState} {X : Word}
     (hc : c < (row91 l).size)
     (words : ∀ i < c - ((row91 l).plain+6), lowAt s (0x1010 + 16*i) (((row91 l).roots v).getD i 0))
@@ -1097,7 +1028,6 @@ theorem words_next (l : Fin 4) {c : Nat} {v : S54F.Table} {w : Nat → Node} {s 
     · rw [tm, ← slt, if_pos rfl]; exact nd.1
     · rw [tm, ← slt, if_neg (ofNat_ne (by rw [slt]; omega) (by rw [slt]; omega) (by omega)), if_pos rfl]
       exact nd.2.1
-
 theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {tree lf c : Nat} {s u t : MachineState} {ds : List Nat}
     {v : S54F.Table} {w : Nat → Node}
     (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s)
@@ -1167,7 +1097,6 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {tree lf c : Nat} {s u t :
   · intro i hi
     exact pairs_next l hc i hi (data.pairs i hi) nd ((keepU .x1 (by decide)).trans h.x1) tm
   · exact words_next l hc h.words fu nd tm
-
 theorem chain_spec : ChainSpec := by
   intro s0 gd p authTop V l s tree lf ds v c hlo ok hc h
   obtain ⟨u, k1, hk1, su, pu, nd, u16, u23, u17, ru, mu⟩ := chain_head V l ok hc h
@@ -1204,39 +1133,26 @@ theorem chain_spec : ChainSpec := by
   obtain ⟨at', regs, mem⟩ := advance V l hc h ru fu u23 nd post
   exact ⟨j,j,t,hj,run,at',regs,mem,
     costMono (costAdd ck (costSteps _ _)) (by unfold walkBudget; omega) (by omega)⟩
-
 theorem covered_spec : CoveredSpec := covered_of_chain chain_spec
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
-
-/-! The installed verifier, with the shared round merge linked. -/
-
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv OracleComp
-
 theorem bgsVerify_spec : Survive.VerifyTopP.BgsVerifySpec :=
   bgsVerify_of FtsVerP.mergeRun_survive
-
 section
 variable (HT : Survive.VerifyTopP.HtSpec) {image : Program → Image}
 include HT
-
 theorem verify_ok_of_ht (hv : image .verify = Survive.verifyImage) :
     Top.ProgOkP layout69 image .verify :=
   Survive.progOkP_of bgsVerify_spec HT hv
-
 theorem verify_cycles_shared_of_ht (hv : image .verify = Survive.verifyImage) :
     (Top.sub69 layout69 image).VerificationCycles 550800 :=
   Survive.verify_cycles_of bgsVerify_spec HT hv
-
 theorem verify_compressions_of_ht (hv : image .verify = Survive.verifyImage)
     (h : Hash) (input : Input Red.Sizes69 .verify) :
     (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2259 :=
   Survive.verify_compressions_of bgsVerify_spec HT hv h input
-
 end
-
 theorem verify_of_covered_packed (X : Survive.HtVer.CoveredSpec) (PK : Survive.HtVer.PackedSpec)
     {image : Program → Image} (hv : image .verify = Survive.verifyImage) :
     Top.ProgOkP layout69 image .verify ∧
@@ -1245,24 +1161,17 @@ theorem verify_of_covered_packed (X : Survive.HtVer.CoveredSpec) (PK : Survive.H
       (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2259 := by
   have ht := Survive.htVerify_iface_of X PK
   exact ⟨verify_ok_of_ht ht hv, verify_cycles_shared_of_ht ht hv, verify_compressions_of_ht ht hv⟩
-
 theorem htVerify_spec : Survive.VerifyTopP.HtSpec :=
   Survive.htVerify_of_chain Survive.HtVer.chain_spec
-
 variable {image : Program → Image}
-
 theorem verify_ok (hv : image .verify = Survive.verifyImage) :
     Top.ProgOkP layout69 image .verify :=
   verify_ok_of_ht htVerify_spec hv
-
 theorem verify_cycles_shared (hv : image .verify = Survive.verifyImage) :
     (Top.sub69 layout69 image).VerificationCycles 550800 :=
   verify_cycles_shared_of_ht htVerify_spec hv
-
 theorem verify_compressions (hv : image .verify = Survive.verifyImage)
     (h : Hash) (input : Input Red.Sizes69 .verify) :
     (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2259 :=
   verify_compressions_of_ht htVerify_spec hv h input
-
 end ShrincsGolfCandidate.S2769.Machine
-

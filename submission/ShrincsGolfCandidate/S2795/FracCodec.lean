@@ -117,6 +117,20 @@ theorem encode_of_decodeChecked {rs xs : List ℕ} {v : ℕ} (h : decodeChecked 
   cases h
   exact ⟨encode_decode hv, valid_decode hv⟩
 
+theorem decodeChecked_inj {rs xs : List ℕ} {v v' : ℕ} (h : decodeChecked rs v = some xs)
+    (h' : decodeChecked rs v' = some xs) : v = v' :=
+  (encode_of_decodeChecked h).1.symm.trans (encode_of_decodeChecked h').1
+
+theorem decodeChecked_eq_none {rs : List ℕ} {v : ℕ} :
+    decodeChecked rs v = none ↔ rs.prod ≤ v := by
+  unfold decodeChecked; split_ifs with hv <;> simp <;> omega
+
+def validEquiv (rs : List ℕ) : {xs : List ℕ // valid rs xs = true} ≃ Fin rs.prod where
+  toFun xs := ⟨encode rs xs.1, encode_lt xs.2⟩
+  invFun v := ⟨decode rs v.1, valid_decode v.2⟩
+  left_inv xs := Subtype.ext (decode_encode xs.2)
+  right_inv v := Fin.ext (encode_decode v.2)
+
 theorem valid_iff_getD : ∀ (rs xs : List ℕ), valid rs xs = true ↔
     xs.length = rs.length ∧ ∀ i < xs.length, xs.getD i 0 < rs.getD i 0
   | [], [] => by simp [valid]
@@ -149,6 +163,22 @@ theorem encode_append {rs₁ xs₁ : List ℕ} (rs₂ xs₂ : List ℕ) (h : xs�
       simp only [List.cons_append, encode_cons, ih h, List.prod_cons]
       ring
 
+theorem valid_append {rs₁ xs₁ rs₂ xs₂ : List ℕ} (h₁ : valid rs₁ xs₁ = true)
+    (h₂ : valid rs₂ xs₂ = true) : valid (rs₁ ++ rs₂) (xs₁ ++ xs₂) = true := by
+  induction rs₁ generalizing xs₁ with
+  | nil => cases xs₁ with
+    | nil => simpa using h₂
+    | cons _ _ => simp [valid] at h₁
+  | cons r rs ih => cases xs₁ with
+    | nil => simp [valid] at h₁
+    | cons x xs =>
+      obtain ⟨hx, hv⟩ := valid_cons.mp h₁
+      exact valid_cons.mpr ⟨hx, ih hv⟩
+
+theorem encode_chunk {rs₁ xs₁ : List ℕ} (rs₂ xs₂ : List ℕ) (h : xs₁.length = rs₁.length) :
+    encode (rs₁ ++ rs₂) (xs₁ ++ xs₂) = encode (rs₁.prod :: rs₂) (encode rs₁ xs₁ :: xs₂) := by
+  rw [encode_append _ _ h, encode_cons]
+
 /-! ## RV64IM 32-bit limb kernel -/
 
 def ofLimbs : List ℕ → ℕ
@@ -161,6 +191,18 @@ def ofLimbs : List ℕ → ℕ
 
 def LimbsOK (ls : List ℕ) : Prop := ∀ l ∈ ls, l < 2 ^ 32
 
+theorem ofLimbs_lt {ls : List ℕ} (h : LimbsOK ls) : ofLimbs ls < 2 ^ (32 * ls.length) := by
+  induction ls with
+  | nil => simp
+  | cons l ls ih =>
+    have hl : l < 2 ^ 32 := h l (by simp)
+    have ht := ih (fun x hx => h x (by simp [hx]))
+    rw [ofLimbs_cons, List.length_cons, Nat.mul_succ, pow_add]
+    calc l + 2 ^ 32 * ofLimbs ls < 2 ^ 32 + 2 ^ 32 * ofLimbs ls := by omega
+      _ = 2 ^ 32 * (ofLimbs ls + 1) := by ring
+      _ ≤ 2 ^ 32 * 2 ^ (32 * ls.length) := Nat.mul_le_mul_left _ ht
+      _ = 2 ^ (32 * ls.length) * 2 ^ 32 := Nat.mul_comm _ _
+
 def divModLimbs32 (D : ℕ) : List ℕ → List ℕ × ℕ
   | [] => ([], 0)
   | l :: ls =>
@@ -172,6 +214,48 @@ def divModLimbs32 (D : ℕ) : List ℕ → List ℕ × ℕ
   induction ls with
   | nil => rfl
   | cons l ls ih => simp [divModLimbs32, ih]
+
+theorem divModLimbs32_spec {D : ℕ} (hD : 0 < D) (ls : List ℕ) :
+    ofLimbs (divModLimbs32 D ls).1 = ofLimbs ls / D ∧ (divModLimbs32 D ls).2 = ofLimbs ls % D := by
+  induction ls with
+  | nil => simp [divModLimbs32]
+  | cons l ls ih =>
+    obtain ⟨hq, hr⟩ := ih
+    set V := ofLimbs ls
+    set cur := (divModLimbs32 D ls).2 * 2 ^ 32 + l with hcur
+    have hsplit : l + 2 ^ 32 * V = cur + D * (2 ^ 32 * (V / D)) := by
+      rw [hcur, hr]
+      have := Nat.mod_add_div V D
+      calc l + 2 ^ 32 * V = l + 2 ^ 32 * (V % D + D * (V / D)) := by rw [this]
+        _ = V % D * 2 ^ 32 + l + D * (2 ^ 32 * (V / D)) := by ring
+    simp only [divModLimbs32, ofLimbs_cons]
+    rw [← hcur, hq, hsplit, Nat.add_mul_div_left _ _ hD, Nat.add_mul_mod_self_left]
+    exact ⟨rfl, rfl⟩
+
+theorem divStep_noOverflow {D r l : ℕ} (hr : r < D) (hD : D ≤ 2 ^ 32) (hl : l < 2 ^ 32) :
+    r * 2 ^ 32 + l < 2 ^ 64 ∧ (r * 2 ^ 32 + l) / D < 2 ^ 32 := by
+  have hD0 : 0 < D := by omega
+  have hcur : r * 2 ^ 32 + l < D * 2 ^ 32 := by
+    have : (r + 1) * 2 ^ 32 ≤ D * 2 ^ 32 := Nat.mul_le_mul_right _ hr
+    nlinarith
+  refine ⟨?_, (Nat.div_lt_iff_lt_mul hD0).mpr (by rw [Nat.mul_comm (2 ^ 32) D]; exact hcur)⟩
+  calc r * 2 ^ 32 + l < D * 2 ^ 32 := hcur
+    _ ≤ 2 ^ 32 * 2 ^ 32 := Nat.mul_le_mul_right _ hD
+    _ = 2 ^ 64 := by norm_num
+
+theorem divModLimbs32_ok {D : ℕ} (hD0 : 0 < D) (hD : D ≤ 2 ^ 32) {ls : List ℕ} (h : LimbsOK ls) :
+    LimbsOK (divModLimbs32 D ls).1 ∧ (divModLimbs32 D ls).2 < D := by
+  induction ls with
+  | nil => exact ⟨fun _ hx => by simp [divModLimbs32] at hx, by simp [divModLimbs32]; omega⟩
+  | cons l ls ih =>
+    obtain ⟨hq, hr⟩ := ih (fun x hx => h x (by simp [hx]))
+    have hl : l < 2 ^ 32 := h l (by simp)
+    refine ⟨?_, Nat.mod_lt _ hD0⟩
+    intro x hx
+    simp only [divModLimbs32, List.mem_cons] at hx
+    rcases hx with rfl | hx
+    · exact (divStep_noOverflow hr hD hl).2
+    · exact hq x hx
 
 def mulAddLimbs32 (D : ℕ) : List ℕ → ℕ → List ℕ × ℕ
   | [], c => ([], c)
@@ -227,12 +311,43 @@ theorem mulAddLimbs32_ok {D : ℕ} (hD : D ≤ 2 ^ 32) {ls : List ℕ} (h : Limb
     · exact Nat.mod_lt _ (by norm_num)
     · exact h1 x hx
 
+def decodeLimbs32 : List ℕ → List ℕ → List ℕ × List ℕ
+  | [], ls => ([], ls)
+  | r :: rs, ls =>
+    let qr := divModLimbs32 r ls
+    let rest := decodeLimbs32 rs qr.1
+    (qr.2 :: rest.1, rest.2)
+
+theorem decodeLimbs32_spec {rs : List ℕ} (hrs : ∀ r ∈ rs, 0 < r) (ls : List ℕ) :
+    (decodeLimbs32 rs ls).1 = decode rs (ofLimbs ls) ∧
+      ofLimbs (decodeLimbs32 rs ls).2 = ofLimbs ls / rs.prod := by
+  induction rs generalizing ls with
+  | nil => simp [decodeLimbs32]
+  | cons r rs ih =>
+    have hr : 0 < r := hrs r (by simp)
+    obtain ⟨hq, hrem⟩ := divModLimbs32_spec hr ls
+    obtain ⟨h1, h2⟩ := ih (fun x hx => hrs x (by simp [hx])) (divModLimbs32 r ls).1
+    simp only [decodeLimbs32, decode_cons, List.prod_cons]
+    rw [h1, h2, hq, hrem, Nat.div_div_eq_div_mul]
+    exact ⟨rfl, rfl⟩
+
 theorem prod_pos {rs : List ℕ} (hrs : ∀ r ∈ rs, 0 < r) : 0 < rs.prod := by
   induction rs with
   | nil => simp
   | cons r rs ih =>
     rw [List.prod_cons]
     exact Nat.mul_pos (hrs r (by simp)) (ih (fun x hx => hrs x (by simp [hx])))
+
+theorem decodeLimbs32_checked {rs : List ℕ} (hrs : ∀ r ∈ rs, 0 < r) (ls : List ℕ) :
+    (ofLimbs (decodeLimbs32 rs ls).2 = 0 ↔ ofLimbs ls < rs.prod) ∧
+      (ofLimbs (decodeLimbs32 rs ls).2 = 0 →
+        decodeChecked rs (ofLimbs ls) = some (decodeLimbs32 rs ls).1) := by
+  obtain ⟨h1, h2⟩ := decodeLimbs32_spec hrs ls
+  have hP : 0 < rs.prod := prod_pos hrs
+  have key : ofLimbs (decodeLimbs32 rs ls).2 = 0 ↔ ofLimbs ls < rs.prod := by
+    rw [h2, Nat.div_eq_zero_iff]; omega
+  refine ⟨key, fun h0 => ?_⟩
+  simp [decodeChecked, key.mp h0, h1]
 
 def encodeLimbs32 : List ℕ → List ℕ → List ℕ → List ℕ × ℕ
   | r :: rs, x :: xs, z =>
@@ -248,5 +363,35 @@ def encodeLimbs32 : List ℕ → List ℕ → List ℕ → List ℕ × ℕ
   | cons r rs ih => cases xs with
     | nil => rfl
     | cons x xs => simp [encodeLimbs32, ih]
+
+theorem encodeLimbs32_spec {rs xs : List ℕ} (hv : valid rs xs = true) {z : List ℕ}
+    (hz : ofLimbs z = 0) (hfit : encode rs xs < 2 ^ (32 * z.length)) :
+    (encodeLimbs32 rs xs z).2 = 0 ∧ ofLimbs (encodeLimbs32 rs xs z).1 = encode rs xs := by
+  induction rs generalizing xs with
+  | nil => cases xs with
+    | nil => exact ⟨rfl, by simpa [encodeLimbs32] using hz⟩
+    | cons _ _ => simp [valid] at hv
+  | cons r rs ih => cases xs with
+    | nil => simp [valid] at hv
+    | cons x xs =>
+      obtain ⟨hx, hv'⟩ := valid_cons.mp hv
+      rw [encode_cons] at hfit
+      have hin : encode rs xs < 2 ^ (32 * z.length) := by
+        have : encode rs xs ≤ r * encode rs xs := Nat.le_mul_of_pos_left _ (by omega)
+        omega
+      obtain ⟨h0, hval⟩ := ih hv' hin
+      have hs := mulAddLimbs32_spec r (encodeLimbs32 rs xs z).1 x
+      rw [length_encodeLimbs32, hval] at hs
+      have hc : (mulAddLimbs32 r (encodeLimbs32 rs xs z).1 x).2 = 0 := by
+        by_contra hne
+        have h1 : 2 ^ (32 * z.length) ≤ 2 ^ (32 * z.length) *
+            (mulAddLimbs32 r (encodeLimbs32 rs xs z).1 x).2 :=
+          Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hne)
+        have h2 : encode rs xs * r = r * encode rs xs := Nat.mul_comm _ _
+        omega
+      refine ⟨by simp [encodeLimbs32, h0, hc], ?_⟩
+      simp only [encodeLimbs32, encode_cons]
+      rw [hc, Nat.mul_zero, Nat.add_zero] at hs
+      rw [hs, Nat.mul_comm, Nat.add_comm]
 
 end ShrincsGolfCandidate.S2795.FracCodec

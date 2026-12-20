@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveCollect
 
-/-! Separate the two first-column prices and the common second-column mask
-from the polynomial in the suffix classes. All sums still count labelled draws. -/
 namespace Pair54.Row.Live.Pairs.Early.Collect.Terms
 open Finset AddMonoidAlgebra
 noncomputable section
@@ -298,8 +296,6 @@ theorem slice_eq (rate : Rate) (i j l : Bool) (k q a b h X Y : ℕ) :
 
 set_option maxHeartbeats 600000
 
-/-! Partition by two small coordinates. Their sum cannot exceed the
-number of visitors. Carry multiplicities in both partitions. -/
 theorem sum_enum {α : Type} (S : Finset α) (n : ℕ) (g : α → Shape → ℤ) :
     (∑ i ∈ S, enumerate n (g i)) = enumerate n fun v => ∑ i ∈ S, g i v := by
   unfold enumerate
@@ -456,9 +452,6 @@ theorem shortRest_eq (rate : Rate) (a b h X Y p d q e f : ℕ) :
     rw [absent _ _ _ _ _ _ _ _ (by omega),mul_zero]
 
 
-/-! The low and outside classes have a common linear factor. A low
-visitor together with three outside choices has polynomial B + 7(H + 8O).
-An outside visitor alone has polynomial 2(H + 7O). -/
 
 theorem far_eq : far = 2 * broad := by unfold far broad; ring
 theorem mix_eq : mix = endAt 1 + 7 * (endAt 2 + 8 * endAt 3) := by
@@ -633,8 +626,6 @@ theorem total_eq (k Q a b h : ℕ) (rate : Rate) (hq : 14 ≤ Q) (hab : a+b ≤ 
   (evaluate_eq hq _ _ _ _).trans (counts_eq _ _ _ _ _ _ hab)
 
 
-/-! Evaluate every b,h coefficient of a fixed a at two integer arguments.
-The bound on the total degree keeps all terms within the square 0..Q. -/
 def valueAt (Q : ℕ) (B H : ℤ) (g : ℕ → ℕ → ℤ) :=
   ∑ b ∈ range (Q+1), B^b * ∑ h ∈ range (Q+1), H^h * g b h
 
@@ -766,8 +757,6 @@ theorem packed_eq (S : First) (T : Second) (Q a : ℕ) (B H : ℤ) (hq : 14 ≤ 
   ring
 
 
-/-! Two nested radix expansions. A single evaluation at (1,1) bounds
-all digits once both tables have been checked for nonnegativity. -/
 def word (K : ℤ) (n : ℕ) (g : ℕ → ℤ) := ∑ i ∈ range n, K^i * g i
 def read (K w : ℤ) (i : ℕ) := w / K^i % K
 
@@ -879,7 +868,6 @@ theorem read_mod (K w : ℤ) (hk : 0 < K) {n b : ℕ} (hb : b < n) :
   change r / K^b % K = w / K^b % K
   conv => rhs; rw [he,Int.add_mul_ediv_left _ _ (by positivity),Int.add_mul_emod_self_left]
 
-/-- Only the entries used by nonempty, retained groups need rank proofs. -/
 structure Tables (k : ℕ) (rate : Rate) (S : First) (T : Second) : Prop where
   left : ∀ X < 8, ∀ p ≤ X, 0 < p → p ≤ 5 → ∀ d ≤ X-p,
     S X p d = firstTable k X p d
@@ -918,7 +906,6 @@ theorem Tables.exact_count (ok : Tables k rate S T) (ha : 1 ≤ a) (hu : a ≤ 4
     rfl
   simp only [mul_zero]
 
-/-- The caller needs just the low 7-a rows of each packed evaluation. -/
 def residue (K : ℤ) (S : First) (T : Second) (Q a : ℕ) :=
   packed S T Q a (K^(Q+1)) K % (K^(Q+1))^(7-a)
 

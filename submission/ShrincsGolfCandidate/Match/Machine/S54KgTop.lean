@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
 import ShrincsGolfCandidate.Match.CosetNTT
 import ShrincsGolfCandidate.Match.Machine.FoldRun
@@ -5559,11 +5560,11 @@ def images69' (sg : Image) : Program → Image
 theorem installed' (sg : Image) : images69' sg .keygen = emuKeygenImage := rfl
 theorem images69'_sign (sg : Image) : images69' sg .sign = sg := rfl
 
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3224 := emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3160 := emuKeygen_byteSize
 
 theorem keygen_extent' :
-    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2624 ∧
-    dataBase emuKeygenImage = 0xfff5c0 :=
+    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2560 ∧
+    dataBase emuKeygenImage = 0xfff600 :=
   ⟨emuKeygen_codeLen, emuKeygen_dataLen, emuKeygen_dataBase⟩
 
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=

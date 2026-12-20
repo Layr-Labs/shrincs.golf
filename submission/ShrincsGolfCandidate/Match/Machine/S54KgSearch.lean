@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree

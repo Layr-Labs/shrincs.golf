@@ -1,71 +1,49 @@
--- Modified 2026-12-19 (Yukon, verify V1): the quad loop branch is `bgeu x14,x13` (it runs while the end pointer is at or above x13) and its entry word (x14 += 1,776) is gone; `quad_run` takes any end pointer inside the last quad; `build_row` runs n quads, the rest of the row being zero counts over zero memory.
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the quad loop stops when x13 reaches an end pointer in x14 (`QuadRegs`): its first word adds 1,776 to x14 once and the 24-word loop branches back to the second; build_row takes 2,665 steps (was 2,775).
--- Modified 2026-12-16 by PiHiker. Unroll the verifier sliding sum by four and separate the copy routine.
 import ShrincsGolfCandidate.Match.Machine.DpInstall
-
 namespace ShrincsGolfCandidate.S2769.Machine.Vdp
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pad_write
   segment emit_segment spanBounds segment_length last)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
-/-- The loop runs while the end pointer in x14 is at or above x13 (`bgeu x14,x13`). -/
 def quadLoop : List (BitVec 32) := [
   0x00043803#32, 0x00063883#32, 0x00843283#32, 0x00863303#32, 0x01043903#32, 0x01063983#32,
   0x01843a03#32, 0x01863a83#32, 0x010787b3#32, 0x411787b3#32, 0x00f6b023#32, 0x005787b3#32,
   0x406787b3#32, 0x00f6b423#32, 0x012787b3#32, 0x413787b3#32, 0x00f6b823#32, 0x014787b3#32,
   0x415787b3#32, 0x00f6bc23#32, 0x02040413#32, 0x02060613#32, 0x02068693#32, 0xfad772e3#32]
 shrincs_block quadBlock := symRun {} quadLoop 0x1000#64 25
-
 def moveCode : List (BitVec 32) := [
   0x00043803#32, 0x0104b023#32, 0x00840413#32, 0x00848493#32, 0xfff50513#32,
   0xfe0516e3#32]
 shrincs_block moveBlock := symRun {} moveCode 0x1000#64 7
-
 variable {im : Image} {pc : Word}
-
 def quadUsed : List Reg := [.x5,.x6,.x8,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21]
 def moveUsed : List Reg := [.x8,.x9,.x10,.x16]
-
 private theorem plus8 (a : Nat) : W a + 8#64 = W (a+8) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus16 (a : Nat) : W a + 16#64 = W (a+16) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus24 (a : Nat) : W a + 24#64 = W (a+24) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem plus32 (a : Nat) : W a + 32#64 = W (a+32) := by
   unfold W
   rw [BitVec.ofNat_add]
-
 private theorem isZero {n : Nat} (hn : n < 2^64) : W n = 0#64 ↔ n = 0 := by
   rw [← BitVec.toNat_inj,W,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hn]
   rfl
-
 private theorem eqW {m n : Nat} (hm : m < 2^64) (hn : n < 2^64) : W m = W n ↔ m = n := by
   rw [← BitVec.toNat_inj,W,W,BitVec.toNat_ofNat,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hm,Nat.mod_eq_of_lt hn]
-
-/-- The quad loop's registers: two inputs, the output, the output end and the running sum. -/
 structure QuadRegs (s : MachineState) (a b d e : Nat) (v : Word) : Prop where
   src : s.getReg .x8 = W a
   lag : s.getReg .x12 = W b
   dst : s.getReg .x13 = W d
   stop : s.getReg .x14 = W e
   acc : s.getReg .x15 = v
-
-/-- Four consecutive sliding sums. All eight inputs are read before the
-stores. The accumulator passed to the next group is the fourth output. -/
 theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
     (hc : CodeAt im pc quadLoop) (hp : s.pc = pc) (h : QuadRegs s a b d e v)
     (aa : a%8=0) (ab : b%8=0) (ad : d%8=0) (na : a+32 ≤ MEMORY_BYTES)
@@ -135,7 +113,6 @@ theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
   · exact ⟨16,by decide,rfl⟩
   · exact ⟨8,by decide,rfl⟩
   · exact ⟨0,by decide,rfl⟩
-
 theorem quad_run (hc : CodeAt im pc quadLoop) (n : Nat)
     {s : MachineState} {a b d e : Nat} {v : Nat → Word}
     (hp : s.pc = if n=0 then pc+96#64 else pc)
@@ -194,12 +171,10 @@ theorem quad_run (hc : CodeAt im pc quadLoop) (n : Nat)
     · intro q hq
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
-
 structure Copy (s : MachineState) (a d n : Nat) : Prop where
   src : s.getReg .x8 = W a
   dst : s.getReg .x9 = W d
   rem : s.getReg .x10 = W n
-
 theorem move_step {s : MachineState} {a d n : Nat}
     (hc : CodeAt im pc moveCode) (hp : s.pc = pc) (h : Copy s a d (n+1))
     (aa : a%8=0) (ad : d%8=0) (na : a+8 ≤ MEMORY_BYTES)
@@ -232,7 +207,6 @@ theorem move_step {s : MachineState} {a d n : Nat}
     intro kv hk
     simp only [moveBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
-
 theorem move_run (hc : CodeAt im pc moveCode) (n : Nat)
     {s : MachineState} {a d : Nat}
     (hp : s.pc = if n=0 then pc+24#64 else pc) (h : Copy s a d n)
@@ -265,9 +239,6 @@ theorem move_run (hc : CodeAt im pc moveCode) (n : Nat)
     · intro q hq
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
-
-/-- A row of `n` quads. The cells from `4*n` on keep their old value, which must already be the
-count (zero): `stale` says they are zero, `zc` that the counts are. -/
 theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k n e : Nat}
     (hc : CodeAt im pc quadLoop) (hp : s.pc = pc) (n1 : 1 ≤ n) (n2 : n ≤ 111)
     (start : QuadRegs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) e 0)
@@ -296,6 +267,4 @@ theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k n e : Nat}
   · intro q hq
     simp only [List.forall_mem_singleton] at hq
     exact mt q (by simp only [List.forall_mem_singleton]; omega)
-
-
 end ShrincsGolfCandidate.S2769.Machine.Vdp

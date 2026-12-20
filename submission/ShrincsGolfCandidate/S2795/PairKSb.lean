@@ -78,6 +78,11 @@ theorem eL_pp {B q n d m : ℕ} {γ : ℚ} (d0 : 0 < d) (hγ : γ = n / d) (h : 
   refine le_trans (le_of_eq ?_) (cl_le (by nrm; rw [fct_eq]; positivity))
   nrm; rw [fct_eq]; push_cast; have := f0 i; field_simp; norm_num
 
+theorem gm2 (f : List ℕ → ℕ) (h : f [] = 0) (T : P512K.T3) (x y : ℕ) : get 0 (get [] (mp (fun R => mp f R) T) x) y = f (get [] (get [] T x) y) := by
+  have g : ∀ {α β : Type} (f : α → β) (d : α) (l : List α) (i : ℕ), get (f d) (mp f l) i = f (get d l i) := fun f d l i => by rw [get_eq, get_eq, mp_eq, List.getD_map]
+  have a := g (fun R => mp f R) [] T x
+  change get [] _ x = _ at a
+  rw [a, ← h]; exact g f [] _ y
 /-! ### Merge families of round 2 -/
 noncomputable def qS (q : ℕ) (K : ℕ → ℕ → ℕ → ℚ) (e0 : ℚ) (x y : ℕ) : PS := mk fun j => if x + j ≤ q ∧ y ≤ x + j then K x j y * e0 ^ (x + j - y) / j ! else 0
 theorem qS_le {q : ℕ} {K : ℕ → ℕ → ℕ → ℚ} {f : Fam} {x z i : ℕ} (h : x + z + i ≤ q) : coeff i (g2 1 1 fun j k => mrg K f x j z k) = coeff i (sE q f.E (qS q K f.e0 x) (qS q K f.e0 z)) := by

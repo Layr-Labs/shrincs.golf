@@ -1,60 +1,45 @@
--- Modified 2026-12-16 by PiHiker. Load each run and the two indexed halfwords.
 import ShrincsGolfCandidate.Match.Machine.RankPairs
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
 variable {im : Image} {pc : Word} {s t : MachineState}
-
 abbrev Cell := BitVec 32
-
 def low (c : Cell) : Cell := (c.zeroExtend 64 &&& 0xfffffff#64).truncate 32
 def excess (c : Cell) : Nat := (c.zeroExtend 64 >>> 28).toNat
 def expand (c : Cell) := List.replicate (excess c + 1) (low c)
 def flat (xs : List Cell) := xs.flatMap expand
-
 theorem small (c : Cell) : excess c < 16 := by
   have := c.isLt
   unfold excess
   rw [BitVec.toNat_ushiftRight,BitVec.zeroExtend,BitVec.toNat_setWidth]
   omega
-
 structure Cursor (s : MachineState) (a e d : Nat) : Prop where
   src : s.getReg .x8 = W (a+256)
   stop : s.getReg .x27 = W (e+256)
   dst : s.getReg .x9 = W d
   endCount : s.getReg .x28 = 0xffffffffffffffff
-
 structure Run (s : MachineState) (a e d n : Nat) (v : Cell) : Prop extends Cursor s a e d where
   val : (s.getReg .x5).truncate 32 = v
   rem : s.getReg .x6 = W n
-
 def hiCode : List (BitVec 32) := [0x00d2d313#32, 0x03f2f393#32, 0x00139393#32, 0x01b383b3#32]
 shrincs_block hiBlock := symRun {} hiCode 0x1000#64 5
 def loCode : List (BitVec 32) := [0x01039393#32, 0x0052d293#32, 0x0fe2f293#32, 0x01b282b3#32]
 shrincs_block loBlock := symRun {} loCode 0x1000#64 5
 def joinCode : List (BitVec 32) := [0x0072e2b3#32, 0x00240413#32]
 shrincs_block joinBlock := symRun {} joinCode 0x1000#64 3
-
 def advanceCode : List (BitVec 32) := [
   0x00448493#32, 0xfff30313#32, 0xffc31ae3#32]
 shrincs_block advanceBlock := symRun {} advanceCode 0x1000#64 4
-
 def againCode : List (BitVec 32) := [
   0xfbb41ee3#32]
 shrincs_block againBlock := symRun {} againCode 0x1000#64 2
-
 def loopCode : List Cell := [0xf0045283#32] ++ hiCode ++
   [0xf003d383#32] ++ loCode ++ [0xf002d283#32] ++ joinCode ++
   [0x0054a023#32] ++ advanceCode ++ againCode
-
 structure Loop (im : Image) (pc : Word) : Prop where
   load : CodeAt im pc [0xf0045283#32]
   hi : CodeAt im (pc+4) hiCode
@@ -65,7 +50,6 @@ structure Loop (im : Image) (pc : Word) : Prop where
   write : CodeAt im (pc+52) [0x0054a023#32]
   step : CodeAt im (pc+56) advanceCode
   test : CodeAt im (pc+68) againCode
-
 def setup (h : CodeAt im pc loopCode) : Loop im pc :=
   ⟨by have z := CodeAt.sub h 0 1 (by decide)
       rw [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at z
@@ -73,13 +57,10 @@ def setup (h : CodeAt im pc loopCode) : Loop im pc :=
    CodeAt.sub h 5 1 (by decide),CodeAt.sub h 6 4 (by decide),
    CodeAt.sub h 10 1 (by decide),CodeAt.sub h 11 2 (by decide),
    CodeAt.sub h 13 1 (by decide),CodeAt.sub h 14 3 (by decide),CodeAt.sub h 17 1 (by decide)⟩
-
 private theorem valid {a : Nat} (ha : a%4=0) (hb : a+4 ≤ MEMORY_BYTES) :
     accessValid (W a) 4 = true := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   apply accessValid_of_nat <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> omega
-
-/-- LHU for the three biased cursors, following FoldGen.step_lhu. -/
 private theorem step_lhu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LHU rd rs off))) {a : Nat}
     (addr : s.getReg rs + signExtend12 off = BitVec.ofNat 64 a) (ha : a % 2 = 0) (hz : a + 2 ≤ MEMORY_BYTES) :
@@ -91,20 +72,16 @@ private theorem step_lhu {im : Image} {s : MachineState} {rd rs : Reg} {off : Bi
       some ((s.setReg rd ((s.getHalfword (BitVec.ofNat 64 a)).zeroExtend 64)).setPC (s.pc + 4)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, addr, acc]
   exact Steps.step hf step (Steps.refl _)
-
 private theorem back (a : Nat) :
     W (a+256) + signExtend12 0xf00#12 = W a := by
   rw [W,BitVec.ofNat_add,BitVec.add_assoc]
   exact BitVec.add_zero _
-
 private theorem pair_addr (e : Nat) (q : Word) :
     q + W (e+256) + signExtend12 0xf00#12 = W (e+q.toNat) := by
   rw [BitVec.add_assoc,back,BitVec.add_comm q]
   unfold W
   rw [BitVec.ofNat_add,BitVec.ofNat_toNat,BitVec.setWidth_eq]
-
 open Pairs
-
 theorem load_cell {a d e : Nat} {x : Token} (h : Loop im pc)
     (hp : s.pc = pc) (r : Cursor s a e d) (ha : a%2=0) (hb : a+2 ≤ MEMORY_BYTES)
     (he : e%2=0) (hz : e+256 ≤ MEMORY_BYTES)
@@ -167,13 +144,11 @@ theorem load_cell {a d e : Nat} {x : Token} (h : Loop im pc)
     rfl
   · change u.getReg .x5 >>> 13 = W (count x)
     rw [c5,count,W,BitVec.ofNat_toNat,BitVec.setWidth_eq]
-
 private theorem cntEnd {n : Nat} (hn : n < 16) :
     W n + 0xffffffffffffffff#64 = 0xffffffffffffffff#64 ↔ n = 0 := by
   rw [← BitVec.toNat_inj,BitVec.toNat_add,W,bv_ofNat_toNat_of_lt (by omega)]
   norm_num
   omega
-
 theorem write_once {a d e n : Nat} {v : Cell} (h : Loop im pc)
     (hp : s.pc = pc+52) (r : Run s a e d n v) (hd : d%4=0)
     (hb : d+4 ≤ MEMORY_BYTES) (hn : n < 16) :
@@ -208,5 +183,4 @@ theorem write_once {a d e n : Nat} {v : Cell} (h : Loop im pc)
   · change u.getReg .x6 + 0xffffffffffffffff#64 = _
     rw [c6]
   · exact ⟨wr.2.slot,wr.2.mem⟩
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

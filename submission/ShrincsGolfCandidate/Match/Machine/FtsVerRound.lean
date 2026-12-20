@@ -1,10 +1,5 @@
--- Modified 2026-12-19 (Yukon, verify V2): a merge round costs 6 more (`rndK`).
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
-
-/-! # `bgs_verify`: the 15 rounds -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
@@ -12,11 +7,8 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
 variable {gd : GoodDigest} {p : ParsedSig}
-
 shrincs_block d1 := symRun {} (cut 9 6) 0x161c#64 40
 shrincs_block d2 := symRun {} (cut 15 10) 0x1634#64 40
 shrincs_block d3 := symRun {} (cut 25 4) 0x165c#64 40
@@ -26,16 +18,12 @@ shrincs_block d6 := symRun {} (cut 50 13) 0x16c0#64 40
 shrincs_block d8 := symRun {} (cut 65 3) 0x16fc#64 40
 shrincs_block d9 := symRun {} (cut 68 1) 0x1708#64 40
 shrincs_block d10 := symRun {} (cut 169 2) 0x189c#64 40
-
-/-- Head of `bv_round_loop`: round `r`, top pair `t` of round `r + 1`. -/
 structure Rh (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
   pc : s.pc = 0x161c#64
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
   fst : r ≠ 14 → NodeRegs s .x18 .x19 .x20 t.1
   snd : r ≠ 14 → NodeRegs s .x25 .x26 .x27 t.2
-
-/-- After the rank lookup. -/
 structure Ru (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
@@ -45,11 +33,9 @@ structure Ru (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Pr
   digs : FDigs s r (gd.ch.digitsAt gd.pos.U r)
   fst : r ≠ 14 → NodeRegs s .x18 .x19 .x20 t.1
   snd : r ≠ 14 → NodeRegs s .x25 .x26 .x27 t.2
-
 theorem nodeKeep {s t : MachineState} {c : List Reg} (hr : RegsPreserved c s t) {a b d : Reg} {nd : Node} (h : NodeRegs s a b d nd)
     (hc : ∀ r ∈ [a, b, d], r ∉ c) : NodeRegs t a b d nd :=
   ⟨(hr _ (hc _ (by simp))).trans h.1, (hr _ (hc _ (by simp))).trans h.2.1, (hr _ (hc _ (by simp))).trans h.2.2⟩
-
 theorem Fr.ro {e : Env gd p} {s : MachineState} (h : Fr e s) : Survive.RodataAt s := by
   apply Survive.VerifyTopP.ro_keep e.ro
   intro a ha
@@ -61,8 +47,6 @@ theorem Fr.ro {e : Env gd p} {s : MachineState} (h : Fr e s) : Survive.RodataAt 
   intro t ht
   simp only [Env.rg, List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl | rfl <;> simp only [Survive.RO_FOLD_ODD] at * <;> omega
-
-/-- The round length is loaded before the owner-specific cap pointer is installed. -/
 theorem Fr.levels {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 14) :
     LoadKind.fromWord .bu (s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r))) 4 = BitVec.ofNat 64 (roundL r) := by
   by_cases h1 : r = 1
@@ -77,13 +61,11 @@ theorem Fr.levels {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr :
     have eq : (CodeW.caps r).length = roundL r := (by decide : ∀ i < 14, (CodeW.caps i).length = roundL i) r hr
     rw [eq] at hb
     exact hb
-
 theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) :
     ∃ t k c, k ≤ 44 ∧ c ≤ 44 ∧ Steps Survive.verifyImage s k c t ∧ Ru e r q t ∧ t.pc = 0x165c#64 ∧ t.getReg .x22 = BitVec.ofNat 64 (gd.owner r) := by
   have hlo := e.lo
   have ear : ∀ k, (BitVec.ofNat 64 r) <<< 3 + BitVec.ofNat 64 k = BitVec.ofNat 64 (k + 8 * r) := fun k => by
     rw [bv_shl_ofNat_eq _ 3 (by decide) (by omega), bv_ofNat_add]; congr 1; omega
-  -- address of the table row
   have st1 := blk 9 6 d1 rfl (by decide) s h.pc (by
     simp only [Result.obligs, d1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.fr.x2]; exact e.slotOk (k := 104) (by omega) (by omega))
   set u := d1.res.toState s with hu
@@ -114,7 +96,6 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
     · rw [uo _ (by omega)]; exact h.fr.ra
   have upc : u.pc = 0x1634#64 := rfl
   clear_value u
-  -- leaf, owner, word number
   have g : ∀ a, 0x1400 ≤ a → a < 0x1578 → u.getMem (BitVec.ofNat 64 a) = e.s0.getMem (BitVec.ofNat 64 a) := fun a h1 h2 => hFu.get a (by omega)
   have l1 : u.getMem (BitVec.ofNat 64 (8 * r) + 5120#64) = BitVec.ofNat 64 (gd.ch.leaf r) := by
     rw [← e.dg.leaves r hr, show (5120#64 : Word) = BitVec.ofNat 64 5120 from rfl, bv_ofNat_add, g _ (by omega) (by omega), bv_ofNat_add]; congr 2; omega
@@ -183,12 +164,9 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
     fun h14 => nodeKeep tr (vs h14) (by decide)⟩, by rw [tpc, v1]; rfl, (tr _ (by decide)).trans v22⟩
   · omega
   · omega
-
-/-- What `ftsVerifyRoundsM` does at the bottom of round `r`. -/
 def botM (gd : GoodDigest) (p : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 (gd.ch.leaf r) (CodeW.cap 14 2 - (gd.ch.digitsAt gd.pos.U r).getD 2 0) ((gd.ch.digitsAt gd.pos.U r).getD 2 0) p.guard
   else ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) t
-
 theorem rounds_succ (r : Nat) (t : Node × Node) : ftsVerifyRoundsM gd p (r + 1) t = (botM gd p r t >>= fun nd =>
     ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (p.non 4) (gd.ch.digitsAt gd.pos.U r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (roundL r) (gd.ch.leaf r) nd >>=
       ftsVerifyRoundsM gd p r) := by
@@ -196,11 +174,7 @@ theorem rounds_succ (r : Nat) (t : Node × Node) : ftsVerifyRoundsM gd p (r + 1)
   by_cases h : r = 14
   · simp only [if_pos h]
   · simp only [if_neg h]
-
-/-- Base calls at the bottom of round `r`, before a possible second merge query. -/
 def botN (r : Nat) (ds : List Nat) : Nat := if r = 14 then ds.getD 2 0 else 1
-
-/-- After the last register moves: to the head of the climb. -/
 theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e r s) (hpc : s.pc = 0x1708#64)
     (h23 : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)) (hn : NodeRegs s .x18 .x19 .x20 nd) :
     ∃ t, Steps Survive.verifyImage s 1 1 t ∧ Hd e r (roundL r - 1) (gd.ch.leaf r) nd t := by
@@ -209,7 +183,6 @@ theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e
   refine ⟨_, st, h.step tr (memAll (resMem rfl s)) (by decide), rfl, ?_, (tr _ (by decide)).trans h23, nodeKeep tr hn (by decide)⟩
   rw [Nat.sub_self]
   simp only [Result.toState_getReg, d9.res, RegFile.get, E.eval]
-
 theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Ru e r q s) (hr : r < 15) (hpc : s.pc = 0x165c#64)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) :
     Sim s (botM gd p r q) (if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 299) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
@@ -313,8 +286,6 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
       ((zr _ (by decide)).trans leaf) (nd := nd)
       (by refine ⟨?_, ?_, ?_⟩ <;> simp only [Result.toState_getReg, d8.res, RegFile.get, E.eval, yn.1, yn.2.1, yn.2.2])
     exact Sim.steps st5 3 (by decide) (by decide) (Sim.steps st6 1 le_rfl le_rfl (Sim.pure ht))
-
-/-- The two owner-dependent tables at round one each have four small caps. -/
 theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < roundL r) :
     CodeW.capAt gd.pos.U (gd.owner r) r d ≤ 12 := by
   unfold CodeW.capAt CodeW.capsAt
@@ -322,20 +293,16 @@ theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < r
   · subst r
     split_ifs <;> revert d <;> decide
   · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
-
 def rndK (r : Nat) : Nat :=
   if r = 0 then 1719 else if r = 1 then 1698 else if r < 14 then 1476 else 1196
-
 private theorem list_sum3 (xs : List Nat) (h3 : xs.length = 3) :
     xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 = xs.sum := by
   rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | xs'⟩⟩⟩ <;> simp at h3
   simp [List.getD]; omega
-
 private theorem list_sum4 {xs : List Nat} (h4 : xs.length = 4) :
     xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 + xs.getD 3 0 = xs.sum := by
   rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | xs'⟩⟩⟩⟩ <;> simp at h4
   simp [List.getD]; omega
-
 theorem wk_bot_exact (gd : GoodDigest) (r : Nat) (hr : r < 15) :
     wk gd r (gd.ch.digitsAt gd.pos.U r) (roundL r) +
       (if r = 14 then (gd.ch.digitsAt gd.pos.U r).getD 2 0 else 0) ≤
@@ -391,11 +358,8 @@ theorem wk_bot_exact (gd : GoodDigest) (r : Nat) (hr : r < 15) :
         simp only [wk, hl, botN, if_true, show (14 : Nat) ≠ 0 by decide, show (14 : Nat) ≠ 1 by decide,
           show ¬ (14 : Nat) < 14 by decide, if_false, CodeW.capAt, hc, show CodeW.roundE 14 = 17 from rfl] at hs3 ⊢
         omega
-
 def sumK : Nat → Nat | 0 => 0 | r + 1 => rndK r + sumK r
 def sumB : Nat → Nat | 0 => 0 | r + 1 => 43 + sumB r
-
-/-- One round without the rest. -/
 theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) {K B : Nat}
     {Q : MachineState → Node × Node → Prop} (hrec : ∀ t q', TopQ e r q' t → Sim t (ftsVerifyRoundsM gd p r q') (2 + K) B Q) :
     Sim s (ftsVerifyRoundsM gd p (r + 1) q) (rndK r + K) (43 + B) Q := by
@@ -420,8 +384,6 @@ theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : 
   rw [hL] at hlf ⊢
   rw [hL, Nat.add_sub_cancel] at hH
   exact Sim.bind (climb hr L _ nd u (by omega) hlf hH) hrec
-
-/-- Rounds `n` down to 0. -/
 theorem rounds (MG : MergeSpec) {e : Env gd p} : ∀ (n : Nat) (q : Node × Node) (s : MachineState), n < 15 → Rh e n q s →
     Sim s (ftsVerifyRoundsM gd p (n + 1) q) (sumK (n + 1)) (sumB (n + 1)) (fun t q => Root e q t) := by
   intro n
@@ -446,5 +408,4 @@ theorem rounds (MG : MergeSpec) {e : Env gd p} : ∀ (n : Nat) (q : Node × Node
       clear * - hr
       rw [show (18446744073709551615#64 : Word) = BitVec.ofNat 64 (2 ^ 64 - 1) from rfl, bv_add_neg_imm (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
         bv_ofNat_toNat_of_lt (by omega)]; rfl
-
 end ShrincsGolfCandidate.S2769.Machine.FtsVerP

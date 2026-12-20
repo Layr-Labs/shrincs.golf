@@ -1,30 +1,19 @@
 import ShrincsGolfCandidate.Match.Machine.DpGroups
-
-/-! # The width 43 table, its two private rows, and the width 54 table -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
-
 variable {im : Image} {s : MachineState}
-
 def middle : List Byte := (dpBytes 43 2 11).drop 7640
-
 theorem tail_start : middle = chunks 43 9 9 2 := by
   have d : dpBytes 43 2 11 = dpPack 43 9 (widths 43 9 (9+2)) := rfl
   have l : (dpPack 43 9 (widths 43 9 9)).length = 7640 := by
     rw [dpPack_length,widths_length]
     rfl
   rw [middle,d,chunks_pack,← l,List.drop_left]
-
-/-- Width 43 rows 0..10 after the seed: loop registers, ten looped rows, row 10. -/
 theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d8)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
     (uc : CellRow u 43 11 0) (uz : Pad u) :
@@ -49,7 +38,6 @@ theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d8)
   rw [e11] at all
   have all' : RowGrp 43 11 0 11 (0xff4a40+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) plain_cycles plain_cycles,xp',all'⟩
-
 theorem plain_run (h : Schedule im) (hp : s.pc = 0x51d0)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : CellRow s 43 11 0) (pad : Pad s) :
@@ -60,7 +48,6 @@ theorem plain_run (h : Schedule im) (hp : s.pc = 0x51d0)
     h.engine rfl (by rw [show (seedABlock.res.toState s).getReg .x1 = 0x51d8#64 from rfl];rfl) ha hd rfl z pad (by decide) (by decide) (by decide)
     (by decide) (by decide) plain_length (fun _ up u11 u9 uc uz => plain_body h up u11 u9 uc uz)
   exact ⟨t,su.trans ut,tp,t9,tz,tr,td,tm⟩
-
 theorem middle_run (h : Schedule im) (hp : s.pc = 0x51fc)
     (hd : s.getReg .x9 = W 0xff7b28) (z : CellRow s 43 9 9) (pad : Pad s) :
     ∃ t, Steps im s 15012 15012 t ∧ t.pc = 0x521c ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
@@ -77,8 +64,6 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x51fc)
   apply tm
   simp [scratch] at hx ⊢
   omega
-
-/-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
 theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x522c)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) :
@@ -103,7 +88,6 @@ theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x522c)
   rw [e11] at all
   have all' : RowGrp 54 10 0 11 (0xff8e30+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) broad_cycles broad_cycles,xp',all'⟩
-
 theorem broad_run (h : Schedule im) (hp : s.pc = 0x521c) (hd : s.getReg .x9 = W 0xff8e30)
     (z : CellRow s 54 10 0) (pad : Pad s) :
     ∃ t, Steps im s 69975 69975 t ∧ t.pc = 0x5268 ∧ t.getReg .x9 = W 0xffcf70 ∧
@@ -115,5 +99,4 @@ theorem broad_run (h : Schedule im) (hp : s.pc = 0x521c) (hd : s.getReg .x9 = W 
     h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x522c#64 from rfl];rfl) rfl hd rfl z pad (by decide) (by decide) (by decide)
     (by decide) (by decide) broad_length (fun _ up u11 u9 uc uz => broad_body h up u11 u9 uc uz)
   exact ⟨t,(sb.trans bu).trans ut,tp,t9,td,tm⟩
-
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

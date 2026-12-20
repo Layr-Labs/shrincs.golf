@@ -2,8 +2,6 @@
 import ShrincsGolfCandidate.Match.CodeWJ9Rows
 import ShrincsGolfCandidate.Match.CodeWBill
 
-/-! Load estimates for the actual tape at each stride cap. Both the
-first and the diagonal second moment use the same conditional law. -/
 set_option Elab.async false
 set_option maxHeartbeats 1200000
 set_option exponentiation.threshold 100000
@@ -73,7 +71,6 @@ theorem endpoint_le (hc : d.Checked) {k y j : Nat} (hk : k < 3) (hy : y < 3) (hY
   push_cast
   calc (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * E) ≤ (n : ℝ) ^ j / j.factorial * ((s / Y) ^ j * (x / 2 ^ 160)) := by gcongr
     _ = _ := by rw [div_pow, mul_pow]; field_simp; norm_num
-/-- **Peak of the load**: in place of `ends'` of the 2,790 proof, which is false for the weak tier. -/
 theorem peak_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
     ((Sheet.slot k : ℝ) / V) ^ j * Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / V))) ≤ (slk y : ℝ) *
       max (((Sheet.slot k : ℝ) / Sheet.Z) ^ j * Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Z))))
@@ -121,7 +118,6 @@ theorem peak_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (h1 :
       rw [e1, ← mul_div_assoc]; exact b3
   · exact out (.inl (by rw [← mul_div_assoc, le_div_iff₀ hZ']; exact_mod_cast (Nat.mul_le_mul_right _ h).trans (Nat.div_mul_le_self _ _)))
 
-/-- Binomial mass against bounds `A`, `B` at the two ends. -/
 theorem load_at (hc : d.Checked) {k y j V : Nat} (hk : k < 3) (hy : y < 3) (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) {A B : ℝ}
     (p0 : (d.len : ℝ) ^ j / (j.factorial : ℝ) * (((Sheet.slot k : ℝ) / Sheet.Z) ^ j *
       Real.exp (-(((d.len - 128 : Nat) : ℝ) * ((Sheet.slot k : ℝ) / Sheet.Z)))) ≤ A)
@@ -142,6 +138,8 @@ def rate (d : Input) (y k j : ℕ) : ℚ :=
 
 theorem rate_nn (d : Input) (y k j : ℕ) : 0 ≤ d.rate y k j :=
   mul_nonneg (zero_le_one.trans (slk_one y)) (le_max_of_le_left (by unfold endpoint; positivity))
+
+theorem rate_weak (d : Input) (k j : ℕ) : d.rate 2 k j = d.weight k j := rfl
 
 theorem rate_le (hc : d.Checked) {k j V : Nat} (hk : k < 3) (hy : y < 3)
     (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
@@ -195,7 +193,6 @@ theorem loads (hc : d.Checked) (hP : ReferenceKey S P) (hy : y < 3)
   rw [mL_ofQ _ _ h0, ← qmul (rate_nn _ _ _ _)]
   exact qmono (mul_le_mul_of_nonneg_left (hB i (Finset.mem_range.mp hi)) (rate_nn _ _ _ _))
 
-/-- Loads above 128. -/
 theorem ev_last (d : Input) (hP : ReferenceKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HTPos) :
     expectedValue (tape P d.w.cap) (fun t => if 129 ≤ (chs p t).length then (1 : ℝ≥0∞) else 0) ≤ ofQ (d.tail y) := by
   have L := law hP ((Y_facts y hy).1.trans_le hS)
@@ -217,7 +214,6 @@ theorem ev_last (d : Input) (hP : ReferenceKey S P) (hy : y < 3) (hS : Sheet.Y y
         generalize 129 = e
         congr 1
         rw [div_pow, div_mul_div_comm]; push_cast; rw [mul_pow]
-/-- **First moment** over all positions. -/
 theorem ev_all (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P d.w.cap) (f p) ≤ ofQ (X p.sh)) :
     expectedValue (tape P d.w.cap) (fun t => ∑ p, rr S p * f p t) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * X k) := by
@@ -226,7 +222,6 @@ theorem ev_all (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos �
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (hX k (Finset.mem_range.mp hk))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
 
-/-- **Diagonal** of the second moment over all positions. -/
 theorem ev_diag (d : Input) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P d.w.cap) (f p) ≤ ofQ (X p.sh)) :
     ∑ p, rr S p ^ 2 * expectedValue (tape P d.w.cap) (f p) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * (Sheet.slot k / Sheet.Y y * X k)) := by
@@ -293,8 +288,6 @@ theorem parts_nil (U : ℕ) : covDir U (lst []) = 0 ∧ gap U (lst []) = 0 := by
   exact ⟨le_antisymm ((le_add_of_nonneg_right (gap_nn _ _)).trans_eq e) (direct_nn _ _),
     le_antisymm ((le_add_of_nonneg_left (direct_nn _ _)).trans_eq e) (gap_nn _ _)⟩
 
-/-! Each test of a digit requires an opened owner. The geometric bounds
-therefore apply whichever book supplied that digit. -/
 theorem use_direct {U : Nat} {l : List Choice} {t : Choice} (c : coveredD U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : owner U t r ∈ use U l r := by
   by_cases ho : opened U {c | c ∈ l} r (owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -335,7 +328,6 @@ theorem use_total {t : Choice} (c : covered U {c | c ∈ l} t) {r : Nat} (h1 : 2
 theorem use_last {t : Choice} (c : covered U {c | c ∈ l} t) : owner U t 14 ∈ opn U l 14 := by
   obtain ⟨h, hh, e, -⟩ := c.2 0 (by decide)
   exact mem_opn.mpr ⟨h, hh, e⟩
-/-- **True coverage without four full groups.** -/
 theorem total_le {m : Nat} (hU : 2 * m = U) (hF : ¬ CodeW.Fire.F4 U {c | c ∈ l}) : total U {c | c ∈ l} ≤ cT l.length := by
   refine five_le hU (fun r => if r = 14 then opn U l 14 else usT U l r) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -345,7 +337,6 @@ theorem total_le {m : Nat} (hU : 2 * m = U) (hF : ¬ CodeW.Fire.F4 U {c | c ∈ 
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       exact use_total c (by omega) (by omega)
 
-/-- **True coverage in every case.** -/
 theorem total_last {m : Nat} (hU : 2 * m = U) (l : List Choice) : total U {c | c ∈ l} ≤ (l.length : ℚ) / 512 := by
   refine (five_le (A := 512) hU (fun r => if r = 14 then opn U l 14 else Finset.range 512) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_).trans (le_of_eq ?_)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -412,7 +403,6 @@ theorem mixed_pt {k : ℕ} (hk : k < 3) (l : List Choice) :
     rw [t] at h
     exact mul_le_mul_of_nonneg_left (by linarith) b
 
-/-- A single grid for every cap. Only the fire sum at M uses the extra factor. -/
 def GapGrid : Prop :=
   ∀ k < 3, ∀ q, 1 ≤ q → q ≤ 128 →
     avgSig q (gap (CodeW.Sheet.own k)) ≤ Match2769.gB k q * (if q = 28 then 3/5 else 1)
@@ -573,8 +563,6 @@ theorem fire_sum (hc : d.Checked) (g : GapGrid) (hP : ReferenceKey S P)
     exact ((qmono ((le_add_of_nonneg_left (direct_nn _ _)).trans a)).trans_eq qone).trans le_add_self
   · omega
 
-/-- For computations an upper table can be replaced by any certified
-majorant, without repeating the probabilistic argument. -/
 def MeanGrid (B : Rates) : Prop :=
   ∀ k < 3, ∀ q, 1 ≤ q → q ≤ 128 →
     CodeW.avgSig q (covDir (Sheet.own k)) ≤ B k q
@@ -831,7 +819,6 @@ def heavyRate (k q : ℕ) : ℚ := Sheet.at2 Sheet.Hc k q / 2^140
 def lightRate (k q : ℕ) : ℚ :=
   (Sheet.at2 Sheet.Lc k q / 2^165 + Sheet.at2 Sheet.Pu k q / 2^320) / (Sheet.own k * 2^44 : ℕ)
 
-/-- The same light weights pay both the joint mean and the variance. -/
 structure Parts (B : Rates) (L H : CostFn) : Prop where
   joint : Local 28 (fun k l => L k l + H k l) B
   heavy : Local 28 H heavyRate
@@ -915,8 +902,6 @@ theorem Parts.variance (h : Parts B L H) (hc : d.Checked) (hP : ReferenceKey S P
   rw [show a ^ 2 / 10 ^ 6 = 1 / 10 ^ 6 * a ^ 2 by ring,qmul (by norm_num),← qpow a0]
   exact mul_le_mul' le_rfl (pow_le_pow_left' m1 2)
 
-/-- Rational upper endpoints allow rounding the four sums independently
-before applying the shifted variance inequality. -/
 structure MaxCost (d : Input) (B : Rates) (a h v b s : ℚ) : Prop where
   low : d.first 1 28 B ≤ a
   heavy : d.first 1 28 heavyRate ≤ h
@@ -968,8 +953,6 @@ theorem strong (hc : d.Checked) (g : GapGrid) (m : MeanGrid B) (p : Parts B L H)
   rw [qadd base (by unfold Input.fire; positivity)]
   exact add_le_add (main.trans_eq (by unfold ofQ; push_cast; rfl)) fire
 
-/-- All remaining price checks are rational inequalities. The same
-per-load means and the same firewall bounds apply to every window. -/
 structure Costs (B : Rates) : Prop where
   max : ∀ d ∈ inputs, ∃ a h v b s, MaxCost d B a h v b s
   moment : ∀ d ∈ inputs, rowH.cap ≤ d.w.cap → d.secondCost 1 B ≤ J7.m2Cap92 d.w.cap

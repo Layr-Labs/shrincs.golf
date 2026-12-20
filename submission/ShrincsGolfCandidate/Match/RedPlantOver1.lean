@@ -2,36 +2,23 @@
 import ShrincsGolfCandidate.Match.RedPlantUp
 import ShrincsGolfCandidate.Match.NumPrime
 import ShrincsGolfCandidate.S2795.RedOverLaw
-
 namespace ShrincsGolfCandidate.S2769.Red
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-
 open ShrincsGolfCandidate.S2795 (joinAns)
-
 open ShrincsGolfCandidate.S2795.Wire (wireBgsPrf wirePrfMsg)
-
 open ShrincsGolfCandidate.S2795.Red (searchV ReadsFrom CtrN ctrN finSampler finite_bitVec256 finite_bitVec128 BIAS decodeBy gameSk)
-
 open ShrincsGolfCandidate.S2795.Transfer
-
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
-
 open scoped ENNReal
-
 inductive PrfCall where
   | guard (pos : PosN) (j : Fin D_CALLS)
   | ht (l : Fin 4) (tree : TreeN l.val) (c : Fin (htCalls l.val))
   deriving DecidableEq
-
 def prfQuery (sk : BitVec 128) : PrfCall → Query
   | .guard pos j => wireBgsPrf pos.val 14 0 j.val sk
   | .ht l tree c => wireHtCall l.val tree.val c.val sk
-
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
-
 open S2795.Wire (wirePrf_inj bgsWord1_lt) in
 theorem prfQuery_injective : Function.Injective
     (fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2) := by
@@ -61,49 +48,38 @@ theorem prfQuery_injective : Function.Injective
       obtain rfl := Fin.ext ht
       obtain rfl := Fin.ext hc
       exact Prod.ext hk rfl
-
+theorem prfAny_roundtrip (sk : BitVec 128) (c : PrfCall) :
+    prfAny (prfQuery sk c) = some (sk,c) :=
+  S2795.Red.decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
+    (fun _ _ _ _ e => prfQuery_injective e) trivial
 abbrev Fe : Type := Fin P_F
-
 abbrev Grp : Type := (l : Fin 4) × TreeN l.val
-
 abbrev CoefTab : Type := (g : Grp) → Fin (htCoefs g.1.val) → Fe
-
 def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree⟩
-
 def startNode (co : CoefTab) (c : ChainSeed) : Node := startOf c.l.val (List.ofFn fun j => (co c.grp j).val) c.leaf.val c.ci.val
-
 theorem pF_pos : 0 < P_F := by decide
-
 abbrev GuardDraws := PosN → Fin D_CALLS → BitVec 256
-
 def GuardSeed.idx (g : GuardSeed) := 4 * g.owner.val + g.leaf.val
-
 theorem GuardSeed.idx_lt (g : GuardSeed) : g.idx < 2048 := by
   unfold idx
   omega
-
 def guardStart (a : GuardDraws) (g : GuardSeed) : BitVec 128 :=
   ((seedRow 2048 (seedDiffs (List.ofFn (a g.pos)))).getD g.idx 0).setWidth 128
-
 theorem guardStart_eq (a : GuardDraws) (g : GuardSeed) :
     guardStart a g = BitVec.ofNat 128
       (Newton.series g.idx 0 (seedDiffs (List.ofFn (a g.pos)))).val := by
   rw [guardStart, List.getD_eq_getElem?_getD,
     Newton.seed_at _ _ _ g.idx_lt (Newton.seed_range _), Option.getD_some]
   simp [S2795.seedNode]
-
 theorem guardStart_row (a : GuardDraws) (g : GuardSeed) :
     (seedRow 2048 (seedDiffs (List.ofFn (a g.pos)))).getD g.idx 0 =
       seedNode (guardStart a g) := by
   rw [List.getD_eq_getElem?_getD, Newton.seed_at _ _ _ g.idx_lt (Newton.seed_range _),
     Option.getD_some, guardStart_eq]
-
 def prfPlant (pa : PrfCall → BitVec 256) : (GuardSeed → BitVec 128) × CoefTab :=
   (guardStart fun p j => pa (.guard p j),
    fun g j => ⟨(coefsOf (htCoefs g.1.val) (joinAns (List.ofFn fun c => pa (.ht g.1 g.2 c)))).getD j.val 0 % P_F, Nat.mod_lt _ pF_pos⟩)
-
 def valsOf (x : (GuardSeed → BitVec 128) × CoefTab) (av : Site → BitVec 256) : CircuitVals := ⟨x.1, startNode x.2, av⟩
-
 inductive HKey where
   | prf (c : PrfCall)
   | msg (m : Message)
@@ -113,25 +89,15 @@ inductive HKey where
   | rootRep (j : Fin 2)
   | wots (w : WotsLeaf) (c : CtrN)
 abbrev HTab : Type := HKey → BitVec 256
-
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) fun s => t (.site s)
-
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
-
 def HTab.siteQ (t : HTab) (s : Site) : Query := canonicalQuery t.vals s
-
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
-
 def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (decodeHWotsTarget l 0) (skipOK l) f c 0 SKIP_K
-
 def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
-
 noncomputable def msgPair (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA v (sr w.sub) w.sub
-
 def topTree : STree := .ht 3 ⟨0, by decide⟩
-
 noncomputable def rootPair (v : CircuitVals) (sr : SrchTab) : Node × Node := (topPair v (sr topTree) topTree).getD (0, 0)
-
 open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .prf c => some (prfQuery (skSeedOf sk) c)
@@ -141,11 +107,9 @@ noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .root => some (rootQuery (rootPair t.vals t.sr).1 (rootPair t.vals t.sr).2)
   | .rootRep j => some (rootRepQuery j (if j = 0 then t .root else t (.rootRep 0)))
   | .wots _ _ => none
-
 def STree.stage : STree → Nat
   | .ht l _ => 3 - l.val
   | .fts _ => 4
-
 def keyRk : HKey → Nat
   | .prf _ | .msg _ => 0
   | .site s => 2 * labelDepth (.inr s) + 2
@@ -153,23 +117,18 @@ def keyRk : HKey → Nat
   | .root => 5000 + 5 * TIMES
   | .rootRep j => 5001 + 5 * TIMES + j.val
   | .wots _ c => 5003 + 5 * TIMES + c.val
-
 theorem parent_before (w : WotsLeaf) (i j : TimeN) :
     keyRk (.srch (.ht w.l w.tree) i) < keyRk (.srch w.sub j) := by
   have hl := w.l.isLt
   have hi := i.isLt
   unfold WotsLeaf.sub
   split <;> simp only [keyRk, STree.stage] <;> unfold TIMES at * <;> omega
-
 structure RootTab where
   first : BitVec 256
   rep : Fin 2 → BitVec 256
   deriving Inhabited
-
 def RootTab.input (t : RootTab) (j : Fin 2) : BitVec 256 := if j = 0 then t.first else t.rep 0
-
 def HTab.rt (t : HTab) : RootTab := ⟨t .root, fun j => t (.rootRep j)⟩
-
 structure Plant where
   key : SecretKey
   draws : GuardDraws
@@ -177,33 +136,20 @@ structure Plant where
   av : Site → BitVec 256
   sr : SrchTab
   rt : RootTab
-
 def Plant.gs (w : Plant) : GuardSeed → BitVec 128 := guardStart w.draws
-
 def Plant.vals (w : Plant) : CircuitVals := valsOf (w.gs, w.co) w.av
-
 noncomputable def Plant.pk (w : Plant) : PublicKey :=
   pkRootOf (rootPair w.vals w.sr) (w.rt.rep 1)
-
 abbrev PrfTab : Type := PrfCall → BitVec 256
-
 abbrev MsgTab : Type := Message → BitVec 256
-
 abbrev CtrTab : Type := WotsLeaf → CtrN → BitVec 256
-
 abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
-
 def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w).map Prod.snd
-
 def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
-
 noncomputable def wordsOf (v : CircuitVals) (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
   (wordU (skipOK f.l.val) v (stream (sr f.sub)) f).map fun ds => (0, ds)
-
 instance : Nonempty Plant := ⟨⟨0, fun _ _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, default⟩⟩
-
 noncomputable instance : SampleableType MsgTab := have : Finite Message := finite_bitVec256; have := finite_bitVec256; finSampler _
-
 def Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .prf c => pa c
   | .msg m => pm m
@@ -212,5 +158,4 @@ def Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .root => w.rt.first
   | .rootRep j => w.rt.rep j
   | .wots f c => raw f c
-
 end ShrincsGolfCandidate.S2769.Red

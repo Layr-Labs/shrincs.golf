@@ -2,6 +2,9 @@
 import ShrincsGolfCandidate.Match.RedPlantOver2
 import ShrincsGolfCandidate.Match.UnsentBudCost
 
+/-! Addresses of a search and replay under the parent's carry permutation.
+The permutation acts only at message offers. The two child searches can
+read the same guard repeatedly without changing the replay argument. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Unsent4
 
@@ -79,6 +82,8 @@ theorem program (v : CircuitVals) (t : STree) : OnlyQueries (Belongs t) (treePro
     · subst k; exact .inr ⟨w,a,b,he,ask_root ..⟩
     · simp only [ctxU, upCtx, if_neg hk]; exact .inl (ask ..)
 
+/-- A child search has no message offers even though its context contains
+the root override. Heights decrease down to zero. -/
 theorem child (v : CircuitVals) (w : WotsLeaf) :
     ∀ t k i s, k < w.sub.height →
     OnlyQueries (Inside w.sub) (nextM (ctxU w (ctxOf v w.sub)) t k i s) := by

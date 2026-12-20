@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.Match.SignerLog
 
 section E1SearchP1
 
+
 namespace ShrincsGolfCandidate.S2769.SearchP
 
 open ShrincsGolf OracleComp OracleSpec
@@ -12,6 +13,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_disc disc_map disc_nodup)
 
 attribute [local irreducible] merkleNodeOf
+
 
 def rI (b : Nat) (X Y : List Node) (i j : Nat) : Bool := agree b (X.getD i 0) (Y.getD j 0)
 def dI (b : Nat) (X Y : List Node) (s : Nat) : List (Nat × Nat) := disc (rI b X Y) (List.range X.length) (List.range Y.length) s
@@ -103,6 +105,7 @@ theorem dI_succ {A B : List PEnt} {u v s : Nat} (hA : A.map PEnt.v = X.take u) (
     (hv : (s + 1) / 2 ≤ v ∨ Y.length ≤ v) : dI b X Y (s + 1) = dI b X Y s ++ newP b A B s := by
   rw [newP_eq, hA, hB, ← List.length_map (as := A) (f := PEnt.v), ← List.length_map (as := B) (f := PEnt.v), hA, hB, newp_trunc b X Y hu hv]; rfl
 end
+
 
 section
 variable (h : Hash) (c : Ctx)
@@ -214,6 +217,7 @@ end ShrincsGolfCandidate.S2769.SearchP
 end E1SearchP1
 
 section E1SearchP2
+
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 
@@ -483,6 +487,7 @@ end E1SearchP2
 
 section E1SearchP3
 
+
 namespace ShrincsGolfCandidate.S2769.SearchP
 
 open ShrincsGolf OracleComp OracleSpec
@@ -661,6 +666,7 @@ end E1SearchP3
 
 section E1SearchP4
 
+
 namespace ShrincsGolfCandidate.S2769.SearchP
 
 open ShrincsGolf OracleComp OracleSpec
@@ -669,6 +675,7 @@ open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon mem_prs prs_nodup count_map_eq_one disc_nodup)
 
 attribute [local irreducible] merkleNodeOf
+
 
 theorem or7 {A B C D E F G : Prop} : (A ∨ B ∨ C ∨ D) ∨ E ∨ F ∨ G ↔ ((E ∨ C) ∨ D) ∨ (A ∨ F) ∨ B ∨ G := by tauto
 
@@ -685,6 +692,7 @@ theorem lone_index {L : List Node} {j j' : Nat} (hj : j < L.length) (hj' : j' < 
 
 section
 variable (h : Hash) (c : Ctx)
+
 
 variable (plain : Plain c)
 
@@ -825,6 +833,7 @@ theorem use_spec (k i : Nat) (l r : PSt) (I : List (Nat × Nat)) : ∀ (ps : Lis
       · rw [o2]; rfl
       · rw [List.map_cons, o3, List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
 
+
 def Nt : Tr → Nat → Nat → Prop
   | .tip r, k, i => (E h c (.tip r) k i).Nodup
   | .join b n l r, k, i => ((((D h c b l r k i).take n ++ (prs (agree b) (UV h c l (k - 1) (2 * i)) (UV h c r (k - 1) (2 * i + 1))).take n).dedup).map (jv h c k i)).Nodup ∧
@@ -836,6 +845,7 @@ theorem Nt.nodup : ∀ {t : Tr} {k i : Nat}, Nt h c t k i → (E h c t k i).Nodu
     change (((D h c b l r k i).take n).map (jv h c k i)).Nodup
     exact (hd.sublist (List.take_sublist _ _)).map_on fun x hx y hy e' =>
       List.inj_on_of_nodup_map e.1 (List.mem_dedup.2 (List.mem_append_left _ hx)) (List.mem_dedup.2 (List.mem_append_left _ hy)) e'
+
 
 structure Bt (t : Tr) (k i : Nat) (y : PSt × Nat × List Nat) : Prop where
   es : ∃ X, y.1.es = EI h c t k i ++ X
@@ -1100,6 +1110,7 @@ end E1SearchP4
 
 section E1SearchP5
 
+
 namespace ShrincsGolfCandidate.S2769.SearchP
 
 open ShrincsGolf OracleComp OracleSpec
@@ -1316,6 +1327,11 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
       have := w.1
       omega
 
+
+def NoTwin : Tr → Nat → Prop
+  | .tip _, _ => True
+  | .join _ _ l r, k => Nt h c l (k - 1) 0 ∧ Nt h c r (k - 1) 1
+
 include plain in
 theorem searchP_eq : ∀ t k, evalWithAnswerFn h (searchP c t k) = evalWithAnswerFn h (searchM c t k)
   | .tip _, _ => rfl
@@ -1340,6 +1356,15 @@ theorem searchP_calls : ∀ t k, (asked h (searchP c t k)).length ≤ t.hard
 include plain in
 theorem searchP_ge {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).length ≤ (asked h (searchP c t k)).length :=
   ((search2_nodup h c plain t k hc ht).subperm fun q hq => (searchP_mem h c plain t k q).2 hq).length_le
+
+include plain in
+theorem searchP_len : ∀ t k, NoTwin h c t k → (asked h (searchP c t k)).length = (asked h (searchM c t k)).length
+  | .tip _, _, _ => rfl
+  | .join b n tl tr, k, e => by
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨a1, -, -, a, -⟩
+    · exact a.length_eq
+    · refine (a e.1 e.2).trans (Eq.symm (a1.length_eq.trans ?_))
+      rw [List.length_append, Lt.length_qs, Lt.length_qs]
 
 include plain in
 theorem searchP_good : ∀ t k, WFt t → Gd h c t k 0 → (asked h (searchP c t k)).Perm (asked h (searchM c t k))

@@ -2,14 +2,12 @@
 import ShrincsGolfCandidate.S2795.PairEF
 import ShrincsGolfCandidate.S2795.PairKTb
 import ShrincsGolfCandidate.S2795.PairKSb
-
 set_option Elab.async false
 namespace P512G
 set_option maxRecDepth 1000000
 clit PR := PRg
 theorem PR_eq : PRg = PR := e3_eq _ _ (by decide +kernel)
 def DL1 := DLg 8 PR R11
-
 set_option exponentiation.threshold 1000000
 def WuS4 := wX 4 1229 1024
 def uS4 := gnS 8 29 28 255 B560 P64 Q40 WuS4 4 1 DL1
@@ -18,7 +16,6 @@ def uS2 := gnS 8 29 28 255 B560 P64 Q40 WuS2 2 2 DL1
 def WuS1 := wX 1 1229 1024
 def uS1 := gnS 8 29 28 255 B560 P64 Q40 WuS1 1 3 DL1
 end P512G
-
 namespace P512G
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
@@ -31,7 +28,6 @@ def uS9 := gnS 8 29 28 255 B560 P64 Q40 WuS9 9 0 DL1
 def WuS8 := wY 1024 1058
 def uS8 := gnS 8 29 28 255 B560 P64 Q40 WuS8 8 0 DL1
 end P512G
-
 namespace P512G
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -50,6 +46,7 @@ theorem wt_H {e : Lf} (h : e.val % 4 = 0) (τ ν : ℚ) : P512S.wt e τ τ ν = 
     by_cases h1 : d = e
     · rw [if_pos h1, if_pos (Or.inl (by rw [h1]; exact h))]
     · rw [if_neg h1]; rfl
+theorem wt_0 (τ ν : ℚ) : P512S.wt 0 1 τ ν = P512S.wt 0 1 τ ν := rfl
 def ixF (f : Fm0) : ℕ := if f.t = 1233 / 1024 ∧ f.v = 1058 / 1024 then 0 else if f.t = 1256 / 1024 ∧ f.v = 1102 / 1024 then 1 else if f.t = 1353 / 1024 ∧ f.v = 1073 / 1024 then 2 else if f.t = 1179 / 1024 ∧ f.v = 1102 / 1024 then 3 else 4
 structure W1 (X : R1T) : Prop where
   kO : X.kO = 1382 / 1024
@@ -64,7 +61,6 @@ theorem ixF_ok (f : Fm0) : (f.t = 1233 / 1024 → f.v = 1058 / 1024 → ixF f = 
   unfold ixF
   refine ⟨fun a b => ?_, fun a b => ?_, fun a b => ?_, fun a b => ?_, fun a b => ?_⟩ <;> rw [a, b] <;> norm_num
 end P512G
-
 namespace P512V
 open Finset P512S P512P P512K
 def Rw1 (R : T2) (K : Tb3) : Prop := ∀ a b, a + b ≤ 28 → ∃ f : ℕ → ℕ, P512G.get 0 (P512G.get [] R (min a 8)) (a + b - min a 8) = P512K.pk B7 (P512G.tab (a + b + 1) f) ∧ ∀ x ≤ a + b, f x ≤ 2 ^ 64 ∧ 0 ≤ K a b x ∧ K a b x * 2 ^ 40 ≤ f x
@@ -72,9 +68,9 @@ def Rw2 (m : ℕ) (R : T2) (K : Tb4) : Prop := ∀ a b, a + b ≤ 28 → ∃ f :
   ∀ x z, x + z ≤ a + b → f (x, z) ≤ m ∧ 0 ≤ K a b x z ∧ K a b x z * 2 ^ 40 ≤ f (x, z)
 def Gd {α : Type} (R : α → Tb3 → Prop) (Cl : Finset L16) (F : L16 → Tb3) (A : List (ℕ × α)) : Prop :=
   ∃ Ks : List (ℕ × Tb3), (∀ G : Tb3 → ℚ, ∑ e ∈ Cl, G (F e) = (Ks.map fun t => (t.1 : ℚ) * G t.2).sum) ∧ List.Forall₂ (fun t k => t.1 = k.1 ∧ R t.2 k.2) A Ks
-
 def KR (A : Ls0) (i : ℕ) : Tb3 := fun a b y => (rd3 (P512G.get [] A.K i) a b y : ℚ) / 2 ^ 40
 noncomputable def Ei (S : St) (i : ℕ) : ℕ → ℕ → ℚ := ([E2 S, (G1 S).E, (G2 S).E, fun x y => 2 * (G1 S).E x y] : List (ℕ → ℕ → ℚ)).getD i fun x y => 2 * (G2 S).E x y
+def mgF (q : ℕ) (K : Tb3) (E : ℕ → ℕ → ℚ) (a b a' b' : ℕ) : ℚ := ∑ y' ∈ range (q + 1), ∑ y ∈ range (q - y' + 1), K a b y * K a' b' y' * E y y'
 def mgR (q : ℕ) (K : Tb3) (E : ℕ → ℕ → ℚ) (a b a' b' : ℕ) : ℚ := ∑ y' ∈ range (q + 1), ∑ y ∈ range (q - y' + 1), if y ≤ q - a' - b' ∧ y' ≤ q - a - b then K a b y * K a' b' y' * E y y' else 0
 theorem KR_nn (A : Ls0) (i a b y : ℕ) : 0 ≤ KR A i a b y := by unfold KR; positivity
 theorem Ei_nn (S : St) (i x y : ℕ) : 0 ≤ Ei S i x y := by

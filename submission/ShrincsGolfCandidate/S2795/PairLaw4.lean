@@ -3,6 +3,9 @@ import ShrincsGolfCandidate.S2795.PairLaw3
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Data.Rat.Floor
 
+/-!
+# The local law from one closed check (`Law4.lean`)
+-/
 
 namespace P512S
 
@@ -16,8 +19,10 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f1 f2 f3 get fo mp tab ac fN_eq f1_eq f2_eq f3_eq)
 
+/-- The score of `T` covered words is `sT T`. -/
 def ScOK (sc : ℚ → ℕ) : Prop := ∀ T : ℕ, 1 ≤ T → T ≤ 47 → sc ((T : ℚ) / 47) = sT T
 
+/-- The nearest integer to `-2 log2 f`. -/
 def scQ (f : ℚ) : ℕ := Nat.log2 ⌊2 / f ^ 4⌋₊ / 2
 
 theorem scQ_ok : ScOK scQ := fun T h1 _ => by
@@ -45,6 +50,7 @@ theorem al_iff {n : ℕ} {f : ℕ → Bool} (h : al n f = true) : ∀ i < n, f i
         · exact ih h' i hi
   exact fun i hi => key _ h i (List.mem_range.mpr hi)
 
+/-- What the check says. -/
 theorem lawC_spec {m W WK q : ℕ} {K : List (List (List ℕ))} (h : lawC m W WK q K = true) {s a x e : ℕ} (hs : s ≤ q) (ha : a < 8)
     (has : a ≤ s) (hx : x ≤ s) (hax : a + x ≠ 0) (he : e < 12) :
     slot W (zN m (2 ^ W) ((2 ^ W) ^ 12) q a (s - a)) (12 * x + e) * 2 ^ 24 ≤ 47 ^ (m + a) * kd WK K s a x e := by
@@ -68,6 +74,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- Number of covered words from the thresholds. -/
 noncomputable def tw (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : ℕ :=
   Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)
 
@@ -90,6 +97,7 @@ theorem gt_eq (m B T : ℕ) : gt m B T = (if T = 0 then 0 else T ^ m) * B ^ sT T
   | zero => simp [gt]
   | succ n => rw [if_neg (Nat.succ_ne_zero n)]; rfl
 
+/-- **The local law holds for the literal `K`** if the closed check `lawC` passes. -/
 theorem law_ok {sc : ℚ → ℕ} {m W WK q : ℕ} {K : List (List (List ℕ))} (hsc : ScOK sc) (hm : 1 ≤ m)
     (hW : 8 ^ q * 47 ^ 7 * 47 ^ m < 2 ^ W) (hc : lawC m W WK q K = true) : LawOK sc m q (kd WK K) := by
   intro s a x e hsq has ha hx Z _ _ M l hs hM
@@ -207,9 +215,11 @@ theorem nth_take {α : Type} (d : α) : ∀ (n : ℕ) (l : List α) (i : ℕ), i
   | _ + 1, _ :: _, 0, _ => rfl
   | n + 1, _ :: l, i + 1, h => nth_take d n l i (Nat.lt_of_succ_lt_succ h)
 
+/-- A table for load `q` serves all smaller loads. -/
 theorem LawOK.mono {sc : ℚ → ℕ} {m q q' : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} (h : LawOK sc m q w) (hq : q' ≤ q) : LawOK sc m q' w :=
   fun s a x e hs ha h8 hx _ _ _ M l h1 h2 => h s a x e (hs.trans hq) ha h8 hx M l h1 h2
 
+/-- The first `q' + 1` rows serve load `q'`. -/
 theorem LawOK.take {sc : ℚ → ℕ} {m q q' W : ℕ} {K : List (List (List ℕ))} (h : LawOK sc m q (kd W K)) (hq : q' ≤ q) :
     LawOK sc m q' (kd W (K.take (q' + 1))) := fun s a x e hs ha h8 hx _ _ _ M l h1 h2 => by
   have e1 : kd W (K.take (q' + 1)) s a x e = kd W K s a x e := by

@@ -1,4 +1,3 @@
--- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Img
 import ShrincsGolfCandidate.Match.SkelScheme
@@ -25,21 +24,31 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
+/-- The data section. -/
 def RodataAt (s : MachineState) : Prop := ∀ i < 178, s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0
+/-- The metadata row of layer `l` at `m`. -/
 def MetaAt (s : MachineState) (m : Word) (l : Nat) : Prop := ∀ i < 16, s.getMem (m + BitVec.ofNat 64 (8 * i)) = roWords.getD (16 * l + i) 0
 
+/-! ### Path slots -/
 
+/-- Path node `j` without its matched bits in the built image. -/
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=
   (if h : j < N_MERKLE then sg.hi ⟨j, h⟩ else 0) * 2 ^ 120 + (sg.stream.extractLsb' (slotOff p j) (120 - (slotBits p).getD j 0)).toNat * 2 ^ (slotBits p).getD j 0
 
+/-- A path node whose low `b` bits are to be copied: `v` is a multiple of `2 ^ b`. -/
 structure SlotAt (s : MachineState) (a v b : Nat) : Prop where
   lo : s.getMem (BitVec.ofNat 64 a) = BitVec.ofNat 64 v
   hi : s.getMem (BitVec.ofNat 64 (a + 8)) = BitVec.ofNat 64 (v / 2 ^ 64)
   mask : s.getMem (BitVec.ofNat 64 (a + 24)) = BitVec.ofNat 64 (2 ^ b - 1)
+/-- The 36 slots that `path_slots` writes. -/
 def SlotsInMem (s : MachineState) (p : HTPos) (sg : ParsedSig) : Prop := ∀ j < 36, SlotAt s (mnodeA j) (slotBase p sg j) ((slotBits p).getD j 0)
+/-- Slot 36: the sent bits `v` of the top sibling of layer 3. -/
 def TopSlot (s : MachineState) (v : Nat) : Prop := SlotAt s (mnodeA 36) (v * 2 ^ mBit 3 1) (mBit 3 1)
 
+/-! ### Signature and digest -/
 
+/-- What `unpack_sig` writes: everything but the node stream, which stays in the signature. Digits `4, ..., 8` are the nonces, digits `149, ...` the top digits
+of the path nodes. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
   r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
@@ -50,6 +59,7 @@ structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   nonce : ∀ t < 5, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (4 + t))) = BitVec.ofNat 64 (p.non t)
   hi : ∀ j : Fin N_MERKLE, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (149 + j.val))) = BitVec.ofNat 64 (p.hi j)
 
+/-- A decoded message digest. -/
 structure DigestInMem (s : MachineState) (gd : GoodDigest) : Prop where
   pos : s.getMem ADDR_POS = BitVec.ofNat 64 gd.pos.nat
   leaf : ∀ l < 4, s.getMem (ADDR_POS + BitVec.ofNat 64 (8 + 8 * l)) = BitVec.ofNat 64 (gd.pos.leafAt l)
@@ -59,10 +69,12 @@ structure DigestInMem (s : MachineState) (gd : GoodDigest) : Prop where
   owners : ∀ r < 15, s.getMem (ADDR_OWNERS + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.owner r)
   words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (CodeW.Dig.plainNo r.val (gd.ch.wd r).val)
 
+/-- Words written by `decode_hmsg_fields`. -/
 def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
 
 /-! ### Ideal pieces that single routines compute -/
 
+/-- Verify layers `l, ..., l + n`; the result is the public key that the last one gives. -/
 def layersM (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
   | n, l, msg => do
     match ← verifyLayerM p sg pkSum authTop l msg with
@@ -71,6 +83,7 @@ def layersM (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) : Nat → Nat →
       | 0 => pure (some pk)
       | n' + 1 => layersM p sg pkSum authTop n' (l + 1) m
 
+/-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
   let a ← hQuery (wireHMsg (widen sg.r) msg)
   match decodeHMsg a with
@@ -86,6 +99,7 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
 
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
+  -- Keep the concrete decoders out of the motives of the case splits.
   unfold verifyIdeal verifyParsedM
   generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join, pkUnpackSum pk = ps
   as_aux_lemma =>
@@ -116,26 +130,26 @@ theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
 
 namespace Survive
 
+/-- Loaded data are available at their absolute word addresses. -/
 def DataAt (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
   ∀ i, 8 * i < data.length →
     s.getMem (BitVec.ofNat 64 (base + 8 * i)) = bytesToWordLE ((data.drop (8 * i)).take 8)
 
 abbrev RodataAt := DataAt verifyData RO_FOLD_ODD
 
-/-- Yukon C16: the op table the entry stub copied to 0xfc0 (idea: RKursatV, submission 979dcf0d (change 16)). -/
-def TableAt (s : MachineState) : Prop :=
-  ∀ i < 8, s.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = opWords.getD i 0
-
+/-- The path slot contains the sibling quotient multiplied by the full modulus. -/
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=
   let k := slotIndex p j
   let hi := if h : k < N_MERKLE then sg.hi ⟨k, h⟩ else 0
   let lo := (sg.stream.extractLsb' (slotOff p j) (slotWidth p j)).toNat
   (hi * 2 ^ slotWidth p j + lo) * slotMod p j
 
+/-- The route determines both the position of the high digit and the matched residue. -/
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.sibAt_eq
     (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) :
     sibAt p sg j cur = BitVec.ofNat 129 (slotBase p sg j + cur.toNat % slotMod p j) := rfl
 
+/-- Four words written for each ordinary path slot by the survive verifier. -/
 structure SlotAt (s : MachineState) (a value modulus : Nat) : Prop where
   lo : s.getMem (BitVec.ofNat 64 a) = BitVec.ofNat 64 value
   hi : s.getMem (BitVec.ofNat 64 (a + 8)) = BitVec.ofNat 64 (value / 2 ^ 64)

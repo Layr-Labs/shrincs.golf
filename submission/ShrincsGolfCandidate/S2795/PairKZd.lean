@@ -1,11 +1,13 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZc
+/-! # Round 0 of the pair table, kernel program: product tables (`PairKZd.lean`) -/
 namespace P512Z
 open P512S hiding cm
 open Finset PowerSeries P512P P512K
 open P512G hiding cond_ble an_eq g2
 open scoped Nat
 set_option exponentiation.threshold 100000
+/-- Coefficient `q` with two more classes. -/
 theorem gc (q : ℕ) (p : PS) (α β : ℚ) (F : ℕ → ℕ → ℚ) : coeff q (p * g2 α β F) = ∑ r ∈ range (q + 1), ∑ c ∈ range (q - r + 1), α ^ r * β ^ c / (r ! * c !) * (F r c * coeff (q - r - c) p) := by
   have e : ∀ s ∈ range (q + 1), coeff s (g2 α β F) * coeff (q - s) p = ∑ r ∈ range (s + 1), α ^ r * β ^ (s - r) / (r ! * (s - r)!) * (F r (s - r) * coeff (q - (r + (s - r))) p) := fun s _ => by
     rw [g2, coeff_mk, sum_mul]
@@ -26,6 +28,7 @@ theorem prV_ps {go : ℕ} (g0 : 0 < go) (P P' : ℕ → ℕ → ℚ) (M b h cc :
   have b : M / (32 * go) = 1 / (go * 2 : ℕ) * (M / 16) := by push_cast; field_simp; ring
   rw [a, b, e, mul_pow, mul_pow]
   have := f0 r; have := f0 (R - r); field_simp
+/-- Cells that the product tables average over. -/
 def cM (c : CeN) : ℕ := 2 * c.b + 2 * c.h + c.o
 def av (P : Tab) (c : CeN) (x r k : ℕ) : ℚ := avP (P x) (cM c : ℕ) (c.b : ℕ) (c.h : ℕ) r k
 def pV' (P : Tab) (go : ℕ) (c : CeN) (x z R : ℕ) : ℚ := prV (P x) (P z) (32 * go) (cM c : ℕ) (c.b : ℕ) (c.h : ℕ) (c.cc : ℕ) R
@@ -33,6 +36,7 @@ theorem av_nn {P : Tab} (hP : ∀ a b h, 0 ≤ P a b h) (c : CeN) (x r k : ℕ) 
   have h : (0 : ℚ) ≤ ((cM c : ℕ) : ℚ) - (c.b : ℕ) - (c.h : ℕ) := by unfold cM; push_cast; have := Nat.cast_nonneg (α := ℚ) c.b; have := Nat.cast_nonneg (α := ℚ) c.h; have := Nat.cast_nonneg (α := ℚ) c.o; linarith
   unfold av avP tri bin
   exact sum_nonneg fun j _ => mul_nonneg (by positivity) (mul_nonneg (by positivity) (sum_nonneg fun i _ => mul_nonneg (by positivity) (mul_nonneg (mul_nonneg (by positivity) (pow_nonneg (div_nonneg h (by positivity)) _)) (hP _ _ _))))
+/-- What the programs need from `w` and `V` of one kind of cells. -/
 structure WV (q K e : ℕ) (P : Tab) (c : CeN) (w : P512K.T2) (V : P512K.T3) : Prop where
   c0 : K = 28 ∨ c.cc = 0
   wk : ∀ r k, r + k ≤ q → ((cM c : ℕ) / 16 : ℚ) ^ r * ((c.cc : ℕ) / 16 : ℚ) ^ k / (r ! * k !) * 2 ^ 56 ≤ (get 0 (get [] w r) k : ℕ)
@@ -73,6 +77,7 @@ theorem slm {B X n k : ℕ} (h : k < n) : X % B ^ n / B ^ k % B = X / B ^ k % B 
 section
 variable {q go K e : ℕ} {P : Tab} {c : CeN} {w : P512K.T2} {V : P512K.T3} (hq : q ≤ 28) (g0 : 0 < go) (h : WV q K e P c w V)
 include hq g0 h
+/-- Two groups. -/
 theorem pP_ok {A : List ℕ} {L : ℕ → ℕ → ℚ} (hA : Ser A L) : bin2 q (pB q (go * 2) L (pV' P go c)) * 2 ^ (168 + 2 * e) ≤ Un q go * pP q K w V A := by
   have e0 : bin2 q (pB q (go * 2) L (pV' P go c)) = _ := pB_ps fun x z R _ => prV_ps g0 (P x) (P z) _ _ _ _ R
   rw [e0, ← mul_assoc, mul_assoc _ _ (2 ^ _ : ℚ)]
@@ -97,6 +102,7 @@ theorem pP_ok {A : List ℕ} {L : ℕ → ℕ → ℚ} (hA : Ser A L) : bin2 q (
     refine (sum_subset (range_mono (by omega)) fun z _ hz => ?_).symm.trans (sum_congr rfl fun z hz => ?_)
     · rw [z0 x z (by simp at hz; omega), mul_zero]
     · rw [show C (av P c x r k) * aS L x * (C (av P c z r k) * aS L z) = C (av P c x r k) * (C (av P c z r k) * (aS L x * aS L z)) by ring, C_cm, C_cm, ← mul_assoc]; rfl
+/-- One group. -/
 theorem pS_ok {T : P512K.T2} {ι : Type} {S : Finset ι} {F : ι → Tb3} (hT : Mat T fun N x z => ∑ i ∈ S, F i N x z) : (∑ i ∈ S, bin1 q (tB q (go * 2) (F i) (pV' P go c))) * 2 ^ (96 + 2 * e) ≤ Un q go * pS q K w V T := by
   rw [tB_sum]
   have e0 : bin1 q (tB q (go * 2) (fun N x z => ∑ i ∈ S, F i N x z) (pV' P go c)) = _ := tB_ps fun x z R _ => prV_ps g0 (P x) (P z) _ _ _ _ R
@@ -142,11 +148,13 @@ theorem pS_ok {T : P512K.T2} {ι : Type} {S : Finset ι} {F : ι → Tb3} (hT : 
     _ ≤ av P c x r k * 2 ^ e * (f z * (g3 V z r k : ℕ)) := mul_le_mul_of_nonneg_left (mul_le_mul a d (by positivity) (by positivity)) (by positivity)
     _ ≤ _ := mul_le_mul_of_nonneg_right b (by positivity)
 end
+/-! ### `prd` -/
 theorem w2_ge {q a h r k : ℕ} (hr : r + k ≤ q) : ((a : ℚ) / 16) ^ r * ((h : ℚ) / 16) ^ k / (r ! * k !) * 2 ^ 56 ≤ (get 0 (get [] (w2 q a h) r) k : ℕ) := by
   unfold w2
   rw [get_tab _ _ (show r < Nat.succ q by omega), get_tab _ _ (show k < Nat.succ (q -. r) by nrm; omega)]
   refine cl_ge (by nrm; rw [fct_eq, fct_eq]; positivity) (le_of_eq ?_)
   nrm; rw [fct_eq, fct_eq, div_pow, div_pow]; push_cast; have := f0 r; have := f0 k; rw [pow_add]; field_simp; norm_num
+/-- The tables for the cells `c`. -/
 def vC (q K : ℕ) (P : P512K.T3) (c : CeN) : P512K.T3 := cond (Nat.beq K 0) (vT0 320 c.b c.h (cM c) q P) (vT 320 c.b c.h (cM c) q P)
 theorem WV_ok {q K e n : ℕ} {P : P512K.T3} {c : CeN} (hq : q ≤ 28) (hK : K = 28 ∨ K = 0 ∧ c.cc = 0) (hP : bd3 n P = true) (m0 : 0 < cM c) (hn : n * cM c ^ 28 < 2 ^ 320) (hV : bd3 (2 ^ 72) (vC q K P c) = true) : WV q K e (tabQ P e) c (w2 q (cM c) c.cc) (vC q K P c) where
   c0 := hK.imp_right And.right

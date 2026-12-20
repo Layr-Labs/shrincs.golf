@@ -326,6 +326,19 @@ theorem V_of_compBlocks_le (z : ENNReal) (hz : 1 ≤ z) {α : Type}
 
 theorem card_bitVec_any (w : Nat) : Fintype.card (BitVec w) = 2 ^ w := Fintype.card_bitVec w
 
+theorem ev_ite_le (P : BitVec 256 → Prop) [DecidablePred P] (x y : ENNReal)
+    (g : BitVec 256 → ENNReal) (hg : ∀ u, g u ≤ if P u then x else y) :
+    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g ≤
+      Pr[P | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * x +
+        Pr[fun u => ¬ P u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * y := by
+  calc expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g
+      ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+          (fun u => (if P u then 1 else 0) * x + (if ¬ P u then 1 else 0) * y) :=
+        expectedValue_mono _ fun u => (hg u).trans (by by_cases h : P u <;> simp [h])
+    _ = _ := by
+        rw [expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
+          expectedValue_ite_one, expectedValue_ite_one]
+
 theorem probEvent_not_uniform (P : BitVec 256 → Prop) [DecidablePred P] :
     Pr[fun u => ¬ P u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
       1 - Pr[P | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
@@ -461,6 +474,46 @@ theorem withRandomOracle_event_le {α β : Type} (p : OracleComp HashSpec α) (q
     probEvent_eager q Q (footprint p ∪ footprint q) Finset.subset_union_right]
   exact probEvent_mono fun g _ => hPQ _
 
+theorem card_fun_forall {α : Type} [Fintype α] [DecidableEq α]
+    (S : Finset α) (Bad : BitVec 256 → Prop) [DecidablePred Bad] :
+    Fintype.card {g : α → BitVec 256 // ∀ x ∈ S, Bad (g x)} =
+      (Fintype.card {u : BitVec 256 // Bad u}) ^ S.card * (2 ^ 256) ^ (Fintype.card α - S.card) := by
+  let e : {g : α → BitVec 256 // ∀ x ∈ S, Bad (g x)} ≃
+      ({x : α // x ∈ S} → {u : BitVec 256 // Bad u}) × ({x : α // x ∉ S} → BitVec 256) := {
+    toFun := fun ⟨g, hg⟩ => (fun ⟨x, hx⟩ => ⟨g x, hg x hx⟩, fun ⟨x, _⟩ => g x)
+    invFun := fun ⟨f1, f2⟩ =>
+      ⟨fun x => if h : x ∈ S then (f1 ⟨x, h⟩).1 else f2 ⟨x, h⟩,
+       fun x hx => by simp only [hx, ↓reduceDIte]; exact (f1 ⟨x, hx⟩).2⟩
+    left_inv := fun ⟨g, _⟩ => by
+      apply Subtype.ext; funext x; by_cases hx : x ∈ S <;> simp [hx]
+    right_inv := fun ⟨f1, f2⟩ => by
+      apply Prod.ext
+      · funext ⟨x, hx⟩; apply Subtype.ext; simp [hx]
+      · funext ⟨x, hx⟩; simp [hx]
+  }
+  have h1 : Fintype.card {x : α // x ∈ S} = S.card := Fintype.card_coe S
+  have h2 : Fintype.card {x : α // x ∉ S} = Fintype.card α - S.card := by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe]
+  rw [Fintype.card_congr e, Fintype.card_prod, Fintype.card_fun, Fintype.card_fun,
+    card_bitVec_any, h1, h2]
+
+theorem ratio_fun_forall {α : Type} [Fintype α] [DecidableEq α]
+    (S : Finset α) (Bad : BitVec 256 → Prop) [DecidablePred Bad] :
+    (Fintype.card {g : α → BitVec 256 // ∀ x ∈ S, Bad (g x)} : ENNReal) /
+        (Fintype.card (α → BitVec 256) : ENNReal) =
+      ((Fintype.card {u : BitVec 256 // Bad u} : ENNReal) / 2 ^ 256) ^ S.card := by
+  rw [card_fun_forall, Fintype.card_fun, card_bitVec_any]
+  have hle : S.card ≤ Fintype.card α := Finset.card_le_univ S
+  have hsplit : (2 ^ 256) ^ Fintype.card α =
+      (2 ^ 256) ^ S.card * (2 ^ 256) ^ (Fintype.card α - S.card) := by
+    rw [← pow_add, Nat.add_sub_of_le hle]
+  rw [hsplit]
+  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  rw [ENNReal.mul_div_mul_right _ _
+    (ENNReal.pow_ne_zero (ENNReal.pow_ne_zero (by norm_num) _) _)
+    (ENNReal.pow_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)),
+    ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_pow, ENNReal.inv_pow]
+
 /-! ### 5. Sign Moment Base `zSign = 2^(16 / BUDGET_SIGN)` & Rational Power Bounds -/
 
 noncomputable def zSign : ENNReal :=
@@ -477,5 +530,38 @@ theorem zSign_eq_ofReal : zSign = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDG
   unfold zSign COMPRESSION_TAIL_PARAMETER
   rw [← ENNReal.ofReal_rpow_of_pos (by norm_num : (0 : ℝ) < 2)]
   simp
+
+theorem zSign_pow_le (n ip fa : Nat) (sn sd : Nat) (hsd : 0 < sd)
+    (hexp : 16 * n * 1024 ≤ (1024 * ip + fa) * BUDGET_SIGN)
+    (hroot : 2 ^ fa * sd ^ 1024 ≤ sn ^ 1024) :
+    zSign ^ n ≤ ENNReal.ofReal (((sn : ℝ) / (sd : ℝ)) * 2 ^ ip) := by
+  have hsdR : (0 : ℝ) < sd := by exact_mod_cast hsd
+  have hs0 : (0 : ℝ) ≤ (sn : ℝ) / (sd : ℝ) := by positivity
+  have h1 : zSign ^ n = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n)) := by
+    rw [zSign_eq_ofReal, ← ENNReal.ofReal_pow (by positivity), ← Real.rpow_natCast,
+      ← Real.rpow_mul (by norm_num)]
+  rw [h1]
+  apply ENNReal.ofReal_le_ofReal
+  have hrootR : (2 : ℝ) ^ fa ≤ ((sn : ℝ) / (sd : ℝ)) ^ 1024 := by
+    rw [div_pow, le_div_iff₀ (pow_pos hsdR 1024)]
+    exact_mod_cast hroot
+  have hfrac : (2 : ℝ) ^ ((fa : ℝ) / 1024) ≤ (sn : ℝ) / (sd : ℝ) := by
+    have hx : 0 ≤ (2 : ℝ) ^ ((fa : ℝ) / 1024) := by positivity
+    rw [← pow_le_pow_iff_left₀ hx hs0 (by norm_num : (1024 : ℕ) ≠ 0),
+      ← Real.rpow_natCast ((2 : ℝ) ^ ((fa : ℝ) / 1024)) 1024, ← Real.rpow_mul (by norm_num),
+      show (fa : ℝ) / 1024 * ((1024 : ℕ) : ℝ) = (fa : ℝ) by push_cast; ring, Real.rpow_natCast]
+    exact hrootR
+  calc (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) ≤ (2 : ℝ) ^ ((ip : ℝ) + (fa : ℝ) / 1024) := by
+        apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
+        have hc : ((16 * n * 1024 : ℕ) : ℝ) ≤ (((1024 * ip + fa) * BUDGET_SIGN : ℕ) : ℝ) := by
+          exact_mod_cast hexp
+        unfold BUDGET_SIGN at hc ⊢
+        push_cast at hc ⊢
+        rw [div_mul_eq_mul_div, div_le_iff₀ (by norm_num)]
+        linarith
+    _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / 1024) := by
+        rw [Real.rpow_add (by norm_num), Real.rpow_natCast]
+    _ ≤ (2 : ℝ) ^ ip * ((sn : ℝ) / (sd : ℝ)) := mul_le_mul_of_nonneg_left hfrac (by positivity)
+    _ = ((sn : ℝ) / (sd : ℝ)) * 2 ^ ip := mul_comm _ _
 
 end ShrincsGolfCandidate.S2795.Budgets

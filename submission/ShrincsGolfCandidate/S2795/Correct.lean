@@ -7,6 +7,7 @@ namespace ShrincsGolfCandidate.S2795.Scheme
 
 open ShrincsGolf OracleComp OracleSpec
 
+/-- Every signature that the signer returns is accepted (`CorrectProof.lean`). -/
 theorem verify_sign (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig) (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) :
     evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true :=
   Correct.verify_sign_proof h sk msg sig hs

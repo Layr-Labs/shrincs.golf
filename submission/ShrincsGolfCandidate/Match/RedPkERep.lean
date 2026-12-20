@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw2
 
+/-! The physical mask and the reveal law for the eighth-nonce view. -/
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -18,6 +19,7 @@ theorem idx_lt (s : PairSite) : s.idx.val < 4 := by
   exact s.idx.isLt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2)
     (show s.depth.val ≤ 2 from Nat.le_of_lt_succ s.depth.isLt))
 
+/-- Different partners, sites or positions cannot share a physical reply. -/
 theorem wire_inj (h : s.wire a = t.wire b) : s = t ∧ a = b := by
   unfold wire S2795.Wire.wireBgsNode at h
   obtain ⟨_,_,_,hw,hi,hd,_,hx⟩ := wireCircuit_inj (by decide) (by decide)
@@ -54,6 +56,7 @@ theorem node_wire (s : PairSite) (a : Node × Node) : (s.node a).q = s.wire a :=
     rw [show (4 * o.val + i.val) / 4 = o.val by omega,
       show (4 * o.val + i.val) % 4 = i.val by omega]
 
+/-- Masking is restricted to evaluated pairs incident to the winner. -/
 theorem masked_iff (sw : Words) :
     s.masked r sd w a ↔ r.tests ∧ EarlyNode sd sw (s.node a) w := by
   unfold masked evaluated
@@ -71,6 +74,23 @@ theorem masked_iff (sw : Words) :
     have e' : (4 * o.val + i.val) % 4 = i.val := by omega
     simp [node,incident,k,PairSite.i,e,e']
 
+theorem same_partner (ha : s.masked r sd w a) (hb : t.masked r' sd' w' b)
+    (eq : s.wire a = t.wire b) (H H' spare : Hash) :
+    s.reply r sd w H spare a = t.reply r' sd' w' H' spare b := by
+  rw [reply,reply,if_pos ha,if_pos hb,eq]
+
+theorem honest_read (hr : ¬ r.tests) (H spare : Hash) :
+    s.reply r sd w H spare a = H (s.wire a) := by
+  rw [reply, if_neg (fun h => hr h.1)]
+
+theorem unvisited (hn : ¬s.evaluated w a) (H spare : Hash) :
+    s.reply r sd w H spare a = H (s.wire a) := by
+  rw [reply, if_neg (fun h => hn h.2.1)]
+
+theorem hidden_before (hm : ∀ g ∈ sd, g ∈ sd') (hh : s.hidden sd') : s.hidden sd :=
+  ⟨fun h => hh.1 (EdgeK.mono (PkE.hist_mono hm _) h),
+   fun h => hh.2 (EdgeK.mono (PkE.hist_mono hm _) h)⟩
+
 theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
     (h : ¬s.hidden sd) : halfEvent sd := by
   obtain ⟨p,o,d,i⟩ := s
@@ -86,6 +106,7 @@ theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
   · exact ⟨hx,fun b => hx (e.mpr b)⟩
   · exact ⟨fun b => hy (e.mp b),hy⟩
 
+theorem output_strike {y : BitVec 256} (ho : s.output w a y) : HitNode (s.node a) y w := ho.2
 end PairSite
 
 namespace Seen
@@ -119,6 +140,7 @@ theorem trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen 
     fun i => (b2 i).trans (a2 i), fun o d i st ho hd hi hs he =>
       (b3 o d i st ho hd hi hs he).trans (a3 o d i st ho hd hi hs he)⟩
 
+/-- Revealing one more signature refines every previous observation. -/
 theorem reveal {sd' : List GoodDigest} {sw' : Words}
     (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
     (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :

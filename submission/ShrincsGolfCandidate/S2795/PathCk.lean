@@ -1,10 +1,14 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathProg
 import Lean.Elab.Term
+/-! # Tables as numerals, computed while a file is elaborated (`PathCk.lean`)
+
+Nothing here is trusted: a theorem checks every table again in the kernel. -/
 open Lean
 namespace P512E
 def lsE (ty : Expr) (l : List Expr) : Expr := l.foldr (mkApp3 (mkConst ``List.cons [0]) ty) (mkApp (mkConst ``List.nil [0]) ty)
 def ltE (e : Expr) : Expr := mkApp (mkConst ``List [0]) e
+/-- `[c][b][h]` as numerals (`n1`, `n2 c`, `n3 c b` entries), from one number with `w` bits per entry and stride `m`. -/
 def tabE (n1 : Nat) (n2 : Nat → Nat) (n3 : Nat → Nat → Nat) (m w N : Nat) : Expr := Id.run do
   let nat := mkConst ``Nat
   let mut V := #[]
@@ -18,11 +22,13 @@ def tabE (n1 : Nat) (n2 : Nat → Nat) (n3 : Nat → Nat → Nat) (m w N : Nat) 
 end P512E
 
 open Lean Elab Term in
+/-- `ck3% q w e`: the table over the states of load `q` that the closed term `e : ℕ` packs (`pk3 q w`), as numerals. -/
 elab "ck3%" q:num w:num e:term : term => do
   let e ← instantiateMVars (← elabTermEnsuringType e (Lean.mkConst ``Nat))
   let .ok (.lit (.natVal N)) := Kernel.whnf (← getEnv) {} e | throwError "no numeral"
   return P512E.tabE (min q.getNat 8 + 1) (fun c => q.getNat - c + 1) (fun c b => q.getNat - c - b + 1) (q.getNat + 1) w.getNat N
 open Lean Elab Term in
+/-- The same for a table of own signatures (`pk3 15 w`). -/
 elab "ow3%" w:num e:term : term => do
   let e ← instantiateMVars (← elabTermEnsuringType e (Lean.mkConst ``Nat))
   let .ok (.lit (.natVal N)) := Kernel.whnf (← getEnv) {} e | throwError "no numeral"

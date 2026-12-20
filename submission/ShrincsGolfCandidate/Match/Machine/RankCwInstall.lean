@@ -1,19 +1,10 @@
--- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
--- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
--- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
--- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
--- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
--- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): the rank install and the tail unpacker move up 2 words; `j 0x10a0`, `j` to the fold and the patch jump re-encoded
--- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): `vcode` 24 words (`hopSCode`); `vearlyCode` at 0x2cdc, `vlateCode` at 0x2ffc; `hop_run`; `vinstall` 2,496 steps
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): `vcode` 41 words (`hopFCode`), `vendCode` at 0x21f0, `vfinHop_run`; `vinstall` 2,494 steps
--- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `vcode` (47 words) and `vmidCode` (12 words at 0x1fd4); `VHere`, `vplaced`, `vinstall`, `vsg_install`
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the tail unpacker (59 words) starts with `j 0x10a0`; its head runs in the entry block's skipped moves (`vheadHop_run`, 7 steps); `vinstall` 2,493 steps; `vsg_install` 25,884 steps; the patched-constant approach follows RKursatV, submission b9562a43.
--- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the tail unpacker (63 words) jumps to its patch block at 0x13f8 and back through 0x1474 (`vhop_run`, 11 steps); `vinstall` 2,491 steps; `vsg_install` 25,882 steps; the patched-constant approach follows RKursatV, submission b9562a43.
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier's tail unpacker (Y1..Y3 section) decodes the info rows from a header/byte stream: `rfetch`, `rmid`, `rbytes`, `rrow`, `vdec_run` (1,937 steps); `Tail.vinstall` 2,488 steps, `vsgCompact` at 0xfffd48 (696 bytes), `vsg_install` 25,879 steps; imports Lz for its byte reads; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier's tail unpacker (Y1/Y2 section) stores round rows 0, 1, 2 and 14: `copy5`, `vgen_run`, `vfin_run`, `Tail.vinstall` 900 steps, `vsgCompact` at 0xfffc78 (904 bytes), `vsg_install` 24,291 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier's tail unpacker (Y1 section) stores info rows 0..31 and 48..71: back copy (`vback_run`), row fix (`vfix_run`), `Tail.vinstall` 906 steps, `vsgCompact` at 0xfffc20 (992 bytes), `vsg_install` 24,297 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): appended the verifier's own tail unpacker (`Tail.vcode`, `Tail.vinstall`, 915 steps) and rank install (`vsgCompact` at 0xfffba0, `vsgCode`, `vsg_install`, 24,306 steps through PR 996's `CwGen.cw_install_core`); the signer's definitions are unchanged; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `sg_install_split`: the generator loop and its jump back sit in dead runtime words at 0x1f90/0x20ac (were 0x74cc/0x75e8); the jumps 0x529c -> 0x1f90 and 0x20ac -> 0x52d8 are re-encoded.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (the verifier's tail unpacker (`vcode`, `vinstall`) as RKursatV's verifier expects it (PR 1043's version has prasincs's VC/VC2 hops); the signer part (`sgCode`, `sg_install`) is the same in both), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `sg_install_split`: the generator loop and its exit jump sit in dead runtime words at 0x1f90/0x20ac (were 0x71cc/0x72e8); the jumps 0x529c -> 0x1f90 and 0x20ac -> 0x52d8 are re-encoded.
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the rank loop is at 0x71cc, its exit jump at 0x72e8 (signer section only).
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier's tail unpacker (Y1..Y3 section) decodes the info rows from a header/byte stream: `rfetch`, `rmid`, `rbytes`, `rrow`, `vdec_run` (1,937 steps); `Tail.vinstall` 2,488 steps, `vsgCompact` at 0xfffd48 (696 bytes), `vsg_install` 25,879 steps; imports Lz for its byte reads; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): the verifier's tail unpacker (Y1/Y2 section) stores round rows 0, 1, 2 and 14: `copy5`, `vgen_run`, `vfin_run`, `Tail.vinstall` 900 steps, `vsgCompact` at 0xfffc78 (904 bytes), `vsg_install` 24,291 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): the verifier's tail unpacker (Y1 section) stores info rows 0..31 and 48..71: back copy (`vback_run`), row fix (`vfix_run`), `Tail.vinstall` 906 steps, `vsgCompact` at 0xfffc20 (992 bytes), `vsg_install` 24,297 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): appended the verifier's own tail unpacker (`Tail.vcode`, `Tail.vinstall`, 915 steps) and rank install (`vsgCompact` at 0xfffba0, `vsgCode`, `vsg_install`, 24,306 steps through PR 996's `CwGen.cw_install_core`); the signer's definitions are unchanged; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): `sg_install_split`: the entry words of the generator at 0x5268 and its final word at 0x52d8 (in the words of the old pair install), its loop appended at 0x7810 (`CwGen.cw_install_split`), then the unchanged tail unpacker at 0x52dc (24,369 steps).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
@@ -44,14 +35,49 @@ set_option maxHeartbeats 1800000
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
+/-- The signer's stored rank part: masks, generator packet and packed tail. -/
 def sgCompact := masks ++ (CwGen.packet ++ Tail.packed)
+
+/-- The signer's rank install: the generator, then the tail unpacker. -/
+def sgCode := CwGen.code ++ Tail.code
 
 theorem sgCompact_len : sgCompact.length = 1248 := by
   rw [sgCompact,List.length_append,List.length_append,masks_len,CwGen.packet_len,Tail.len]
 
+theorem sgCode_len : sgCode.length = 117 := by
+  rw [sgCode,List.length_append,CwGen.code_len,Tail.code_len]
+
+/-- The generated cells are PiHiker's rank stream (both are the nine rank sections). -/
 theorem cw_ranks : serial CwGen.expectedCells = ranks := by
   rw [CwGen.expected_serial_eq,ranks_parts]
   rfl
+
+/-- Restore the original fixed tail from the signer's compact part, without touching bytes
+below the masks. -/
+theorem sg_install (hc : CodeAt im pc sgCode) (hp : s.pc = pc)
+    (d : DataAt sgCompact 0xfffb20 s) :
+    ∃ t, Steps im s 24367 24367 t ∧ t.pc = pc+468 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+      MemEqOutside [(0xffcf70,0x1000000)] s t := by
+  have hcw : CodeAt im pc CwGen.code := by
+    have h := CodeAt.sub hc 0 85 (by rw [sgCode_len]; decide)
+    rw [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
+    exact h
+  have htail : CodeAt im (pc+340) Tail.code := CodeAt.sub hc 85 32 (by rw [sgCode_len])
+  rw [sgCompact] at d
+  obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
+  obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
+    (by rw [CwGen.packet_len])
+  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install hcw hp m x
+  change DataAt masks 0xffcf70 t at tm
+  rw [cw_ranks] at td
+  have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
+  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install htail tp tx8 tx9 ty
+  have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
+  have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
+  rw [orig,show rest=Tail.layout from Tail.output_eq]
+  have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
+  exact ⟨v,st.trans tv,vp.trans (BitVec.add_assoc _ _ _),
+    joinData vm vxy (by rw [masks_len]) (by rw [masks_len]),Tail.merge ft vf (by decide) (by decide)⟩
 
 private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
@@ -61,6 +87,9 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
 
+/-- The signer's install with the generator split around the old pair install: its 13 entry words at
+0x5268 and a jump at 0x529c to its loop, placed in dead runtime words at 0x1f90; the jump at
+the loop exit (0x20ac) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
 theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0xcf5fc06f#32])
     (hL : CodeAt im 0x1f90 (CwGen.sl 13 71)) (hjB : CodeAt im 0x20ac [0x22c0306f#32])
     (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
@@ -133,54 +162,21 @@ def vgenArgsCode : List (BitVec 32) := [0x00300593#32, 0x03859593#32, 0x06048513
 def vgenCode : List (BitVec 32) := [0x00b282b3#32, 0x0054b023#32, 0x00848493#32, 0xfea49ae3#32]
 def vfinCode : List (BitVec 32) := [0x00043283#32, 0xfe54bc23#32, 0x00840413#32, 0x25048513#32]
 
-/-! ### Yukon VC: the patch block and the first decoder argument in never-executed routine words
+/-- The verifier's tail unpacker (69 words). -/
+def vcode := vheadCode ++ divsCode ++ vfillArgsCode ++ vfillCode ++ vpatchCode ++
+  vdecArgsCode ++ vdecCode ++
+  toGapCode ++ clearCode ++ vtoRoundCode ++ copyCode ++ vgenArgsCode ++ vgenCode ++ vfinCode ++
+  clearCode
 
-Ours; the patched-constant approach follows RKursatV, submission b9562a43.  The unpacker keeps `j 0x13f8` (at 0x2ff8) and `addi x8,x8,37` (at 0x2ffc); the patch block
-and `j 0x1474` sit in words 51..57 of `CODE_decode_hmsg_fields` (0x13f8), `addi x14,x8,0` and `j 0x2ffc` in the two
-NOPs at 0x1474. -/
+theorem vcode_len : vcode.length = 69 := rfl
 
-def hopJCode : List (BitVec 32) := [0xc08ff06f#32]
-def hopTCode : List (BitVec 32) := [0x02540413#32]
-def patchA : List (BitVec 32) := vpatchCode ++ [0x0640006f#32]
-def patchB : List (BitVec 32) := [0x00040713#32, 0x3550106f#32]
-
-/-- Yukon VC2 (ours; the patched-constant approach follows RKursatV, submission b9562a43): the unpacker starts with `j 0x10a0`; its 5-word head and
-`j 0x2fcc` sit in the entry block's six skipped register moves (entry words 40..45). -/
-def hopHCode : List (BitVec 32) := [0x8d8fe06f#32]
-def headH : List (BitVec 32) := vheadCode ++ [0x7110006f#32]
-
-/-- Yukon #8 cash 2: the jump to the last block at 0x21e0 (Yukon F10h: from the fold end, 0x2d30). -/
-def hopFCode : List (BitVec 32) := [0xcb0ff06f#32]
-
-/-- Yukon F10h: the unpacker's jump to the fold start (0x2a80), and from there to the fold end (0x2cfc). -/
-def hopSCode : List (BitVec 32) := [0xa5dff06f#32]
-def hopECode : List (BitVec 32) := [0x26c0006f#32]
-
-/-- Yukon #8 cash 2 (idea: RKursatV, submission 0ba8e4cd): the last block (`vfinCode`, the final clear loop)
-at 0x21e0, followed there by the handoff jump. -/
-def vendCode := vfinCode ++ clearCode
-
-/-- Yukon F10h (idea: RKursatV, submission 0ba8e4cd): the zero loop and `j 0x2cfc` in the fold's first dead
-words (0x2a80); the copy and add loops and `j 0x21e0` in its last ones (0x2cfc). -/
-def vearlyCode := toGapCode ++ clearCode ++ hopECode
-def vlateCode := vtoRoundCode ++ copyCode ++ vgenArgsCode ++ vgenCode ++ hopFCode
-
-/-- The verifier's tail unpacker (24 words here; Yukon VC, VC2, #8, F10h). -/
-def vcode := hopHCode ++
-  hopTCode ++ vdecCode ++
-  hopSCode
-
-theorem vcode_len : vcode.length = 24 := rfl
-
-/-- Yukon #8 cash (idea: RKursatV, submission 0ba8e4cd): the spread/fill block and its `j 0x13f8` sit in the
-merge routine's free words at 0x1fc4. -/
-def vmidCode := divsCode ++ vfillArgsCode ++ vfillCode ++ hopJCode
-
+/-- The stored divisor cells: divisors 0..9, 41 and 42. -/
 def vdivCells : List (BitVec 32) := divCells.take 10 ++ (divCells.drop 41).take 2
 def vinfoS : List Byte := [0x21#8,0x10#8,0x21#8,0x12#8,0x85#8,0x86#8,0x23#8,0x82#8,0x21#8,0x11#8,0x21#8,0x12#8,0x85#8,0x86#8,0x26#8,0x82#8,0xff#8,0xf1#8,0xff#8,0xff#8,0xff#8,0xff#8,0xff#8,0xf2#8,0x21#8,0x11#8,0x21#8,0x02#8,0x85#8,0x86#8,0x23#8,0x82#8,0x75#8,0x63#8,0x53#8,0x83#8,0x00#8,0x09#8,0x02#8,0x00#8,0x15#8,0x36#8,0x01#8,0xbb#8,0xb7#8,0xe0#8,0x01#8,0x01#8,0x5c#8,0xad#8,0xf9#8,0xa0#8,0x05#8,0xa7#8,0xcf#8,0x98#8,0x0d#8,0x66#8,0x9c#8,0x3d#8,0xbb#8,0xf4#8,0x1b#8,0xdf#8,0x08#8,0x26#8,0xae#8,0x57#8,0x48#8,0x52#8,0x1a#8,0xbe#8,0x9a#8,0x96#8,0xff#8,0xc1#8,0x90#8,0x02#8,0x00#8,0x25#8,0xe0#8,0x35#8,0xff#8,0xb3#8,0xb0#8,0x00#8,0xff#8,0xc1#8,0x88#8,0x0a#8,0x03#8,0xe0#8,0x09#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xdd#8,0xb7#8,0x02#8,0x01#8,0xa4#8,0x6f#8,0x4c#8,0x35#8,0xb9#8,0x4b#8,0xac#8,0xf7#8,0xfd#8,0x0e#8,0x40#8,0x07#8,0x9b#8,0xe0#8,0x1d#8,0x11#8,0xe6#8,0x44#8,0xd2#8,0x38#8,0x18#8,0xd8#8,0xb3#8,0x9f#8,0xde#8,0xf4#8,0x13#8,0x10#8,0x00#8,0xff#8,0x81#8,0xb8#8,0x03#8,0xc0#8,0x28#8,0x80#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x13#8,0x2b#8,0x40#8,0x09#8,0x01#8,0x9c#8,0x1c#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xd7#8,0x63#8,0x01#8,0x98#8,0x6f#8,0x50#8,0x79#8,0xbb#8,0x4d#8,0x01#8,0x89#8,0x82#8,0x5d#8,0xf4#8,0x91#8,0xa0#8,0x74#8,0x60#8,0x84#8,0x30#8,0x4f#8,0xcc#8,0x38#8,0x42#8,0x6b#8,0xc4#8,0x56#8,0xc0#8,0x6c#8,0xff#8,0x6e#8,0xb0#8,0x01#8,0x38#8,0x2d#8,0xe0#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x3f#8,0xff#8,0xf9#8,0x39#8,0x8d#8,0x7f#8,0xf5#8,0xa2#8,0xcb#8,0xa9#8,0xee#8,0x83#8,0x14#8,0x7c#8,0x6f#8,0xfa#8,0x0e#8,0xec#8,0x0e#8,0xfa#8,0x01#8,0x01#8,0x06#8,0x15#8,0x03#8,0x32#8,0xc3#8,0x0e#8,0x65#8,0x01#8,0xb2#8,0x85#8,0xff#8,0xff#8,0xc8#8,0xd0#8,0xb1#8,0x17#8,0x88#8,0x15#8]
 
 theorem hvinfoS : vinfoS.length = 240 := by decide +kernel
 
+/-- The stored round rows: 0, 1, 2 and 14. -/
 def vrounds := rounds.take 24 ++ rounds.drop 112
 def vpacked := limit ++ (serial vdivCells ++ (vinfoS ++ vrounds))
 
@@ -190,57 +186,40 @@ theorem hvrnd : vrounds.length = 32 := by decide +kernel
 theorem vlen : vpacked.length = 328 := by
   simp only [vpacked,List.length_append,hlimit,hvdivs,hvinfoS,hvrnd]
 
+/-- Divisor `k` is stored cell `vix k`. -/
 def vix (k : Nat) : Nat := if k < 10 then k else if k < 41 then 9 else k - 31
 
 theorem vcell : ∀ k < 43, divCells.getD k 0 = vdivCells.getD (vix k) 0 := by decide +kernel
 
-structure VHere (im : Image) (pc mid en ea la : Word) : Prop where
-  jumpH : CodeAt im pc hopHCode
-  expand : CodeAt im mid divsCode
-  fillArgs : CodeAt im (mid+24) vfillArgsCode
-  fill : CodeAt im (mid+28) vfillCode
-  jumpA : CodeAt im (mid+44) hopJCode
-  decTail : CodeAt im (pc+4) hopTCode
-  dec : CodeAt im (pc+8) vdecCode
-  jumpS : CodeAt im (pc+92) hopSCode
-  gapArgs : CodeAt im ea toGapCode
-  gap : CodeAt im (ea+4) clearCode
-  jumpE : CodeAt im (ea+16) hopECode
-  roundArgs : CodeAt im la vtoRoundCode
-  rows : CodeAt im (la+4) copyCode
-  genArgs : CodeAt im (la+24) vgenArgsCode
-  gen : CodeAt im (la+36) vgenCode
-  jumpF : CodeAt im (la+52) hopFCode
-  fin : CodeAt im en vfinCode
-  finalPad : CodeAt im (en+16) clearCode
+structure VHere (im : Image) (pc : Word) : Prop where
+  first : CodeAt im pc vheadCode
+  expand : CodeAt im (pc+20) divsCode
+  fillArgs : CodeAt im (pc+44) vfillArgsCode
+  fill : CodeAt im (pc+48) vfillCode
+  patch : CodeAt im (pc+64) vpatchCode
+  decArgs : CodeAt im (pc+88) vdecArgsCode
+  dec : CodeAt im (pc+96) vdecCode
+  gapArgs : CodeAt im (pc+180) toGapCode
+  gap : CodeAt im (pc+184) clearCode
+  roundArgs : CodeAt im (pc+196) vtoRoundCode
+  rows : CodeAt im (pc+200) copyCode
+  genArgs : CodeAt im (pc+220) vgenArgsCode
+  gen : CodeAt im (pc+232) vgenCode
+  fin : CodeAt im (pc+248) vfinCode
+  finalPad : CodeAt im (pc+264) clearCode
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
-theorem vplaced {mid en ea la : Word} (h : CodeAt im pc vcode) (hm : CodeAt im mid vmidCode) (he : CodeAt im en vendCode)
-    (hea : CodeAt im ea vearlyCode) (hla : CodeAt im la vlateCode) :
-    VHere im pc mid en ea la :=
-  ⟨by have t := CodeAt.sub h 0 1 (by decide)
+theorem vplaced (h : CodeAt im pc vcode) : VHere im pc :=
+  ⟨by have t := CodeAt.sub h 0 5 (by decide)
       rw [show pc+BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at t
       exact t,
-   by have t := CodeAt.sub hm 0 6 (by decide)
-      rw [show mid+BitVec.ofNat 64 (4*0) = mid from BitVec.add_zero mid] at t
-      exact t,
-   CodeAt.sub hm 6 1 (by decide),CodeAt.sub hm 7 4 (by decide),
-   CodeAt.sub hm 11 1 (by decide),CodeAt.sub h 1 1 (by decide),CodeAt.sub h 2 21 (by decide),
-   CodeAt.sub h 23 1 (by decide),
-   by have t := CodeAt.sub hea 0 1 (by decide)
-      rw [show ea+BitVec.ofNat 64 (4*0) = ea from BitVec.add_zero ea] at t
-      exact t,
-   CodeAt.sub hea 1 3 (by decide),CodeAt.sub hea 4 1 (by decide),
-   by have t := CodeAt.sub hla 0 1 (by decide)
-      rw [show la+BitVec.ofNat 64 (4*0) = la from BitVec.add_zero la] at t
-      exact t,
-   CodeAt.sub hla 1 5 (by decide),CodeAt.sub hla 6 3 (by decide),CodeAt.sub hla 9 4 (by decide),
-   CodeAt.sub hla 13 1 (by decide),
-   by have t := CodeAt.sub he 0 4 (by decide)
-      rw [show en+BitVec.ofNat 64 (4*0) = en from BitVec.add_zero en] at t
-      exact t,
-   CodeAt.sub he 4 3 (by decide)⟩
+   CodeAt.sub h 5 6 (by decide),CodeAt.sub h 11 1 (by decide),CodeAt.sub h 12 4 (by decide),
+   CodeAt.sub h 16 6 (by decide),CodeAt.sub h 22 2 (by decide),CodeAt.sub h 24 21 (by decide),
+   CodeAt.sub h 45 1 (by decide),
+   CodeAt.sub h 46 3 (by decide),CodeAt.sub h 49 1 (by decide),CodeAt.sub h 50 5 (by decide),
+   CodeAt.sub h 55 3 (by decide),CodeAt.sub h 58 4 (by decide),CodeAt.sub h 62 4 (by decide),
+   CodeAt.sub h 66 3 (by decide)⟩
 
 private theorem vstop_iff {d e : Nat} (h : d ≤ e) (h' : e ≤ MEMORY_BYTES) :
     W d = W e ↔ d = e := by
@@ -282,6 +261,7 @@ theorem vfirst_run (h : CodeAt im pc vheadCode) (hp : s.pc = pc)
     · exact ⟨8,by decide,rfl⟩
     · exact ⟨0,by decide,rfl⟩
 
+/-- One pass of the spread loop, also naming the value it leaves in x5. -/
 theorem one_spread5 {s : MachineState} {a d e : Nat} (hc : CodeAt im pc divsCode) (hp : s.pc = pc)
     (r : Args s a d e) (ha : Enough .spread a 1) (hd : d%8 = 0) (hb : d+16 ≤ e)
     (he : e ≤ MEMORY_BYTES) :
@@ -358,6 +338,7 @@ private theorem spread_enough {a n : Nat} (h1 : a%4 = 0) (h2 : a+4*n+8 ≤ MEMOR
   unfold Enough
   simpa [Op.inc] using And.intro h1 h2
 
+/-- The spread loop (`repeat_run .spread`), also naming the value of its last cell left in x5. -/
 theorem spread5 (hc : CodeAt im pc divsCode) : ∀ (n : Nat) {s : MachineState} {a d e : Nat},
     s.pc = pc → Args s a d e → Enough .spread a (n+1) → d%8=0 → d+16*(n+1)=e →
     e ≤ MEMORY_BYTES → e ≤ a →
@@ -465,6 +446,7 @@ theorem vfill_one {s : MachineState} {d e : Nat} (hc : CodeAt im pc vfillCode) (
     · exact ⟨8,by decide,rfl⟩
     · exact ⟨0,by decide,rfl⟩
 
+/-- The fill loop writes x5 and a zero into `n+1` cells of sixteen bytes. -/
 theorem vfill_run (hc : CodeAt im pc vfillCode) : ∀ (n : Nat) {s : MachineState} {d : Nat},
     s.pc = pc → s.getReg .x9 = W d → s.getReg .x10 = W (d+16*(n+1)) → d%8=0 →
     d+16*(n+1) ≤ MEMORY_BYTES →
@@ -508,6 +490,8 @@ theorem vfill_run (hc : CodeAt im pc vfillCode) : ∀ (n : Nat) {s : MachineStat
 
 shrincs_block vpatchBlock := symRun {} (vpatchCode.drop 2) 0x1000#64 5
 
+/-- Cells 41 and 42: two loads from the stored cells, two stores below x9, then the info block
+arguments (`addi x8,x8,16 ; addi x10,x9,576`). -/
 theorem vpatch_run {s : MachineState} (hc : CodeAt im pc vpatchCode) (hp : s.pc = pc)
     (h8 : s.getReg .x8 = W 0xfffee0) (h9 : s.getReg .x9 = W 0xfffa70) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = pc+24 ∧ Args t 0xfffef0 0xfffa70 0xfffcb0 ∧
@@ -602,6 +586,7 @@ theorem vpatch_run {s : MachineState} (hc : CodeAt im pc vpatchCode) (hp : s.pc 
     rcases hk with rfl | rfl <;> rintro rfl <;>
       simp only [Addr.eval,E.eval,BinOp.eval,w9] at out <;> exact absurd out (by decide)
 
+/-- One pass of the copy loop, also naming the value it leaves in x5. -/
 theorem one_copy5 {s : MachineState} {a d e : Nat} (hc : CodeAt im pc copyCode) (hp : s.pc = pc)
     (r : Args s a d e) (ha : Enough .copy a 1) (hd : d%8 = 0) (hb : d+8 ≤ e)
     (he : e ≤ MEMORY_BYTES) :
@@ -646,6 +631,7 @@ private theorem copy_enough {a n : Nat} (h1 : a%8 = 0) (h2 : a+8*n ≤ MEMORY_BY
   unfold Enough
   simpa [Op.inc] using And.intro h1 h2
 
+/-- The copy loop (`repeat_run .copy`), also naming the value of its last row left in x5. -/
 theorem copy5 (hc : CodeAt im pc copyCode) : ∀ (n : Nat) {s : MachineState} {a d e : Nat},
     s.pc = pc → Args s a d e → Enough .copy a (n+1) → d%8=0 → d+8*(n+1)=e →
     e ≤ MEMORY_BYTES → e ≤ a →
@@ -722,6 +708,7 @@ theorem vtoRound_run {a : Nat} (h : CodeAt im pc vtoRoundCode) (hp : s.pc = pc)
     rw [r.dst]
     rfl
 
+/-- The step of the round rows 2..13: `3 << 56`. -/
 abbrev rstep : Nat := 216172782113783808
 
 shrincs_block vgenArgsBlock := symRun {} vgenArgsCode 0x1000#64 4
@@ -770,6 +757,7 @@ theorem vgen_one {s : MachineState} {d e : Nat} (hc : CodeAt im pc vgenCode) (hp
     simp only [vgenBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
 
+/-- The round generator: rows `d ..` get x5 + (i+1) * (3 << 56). -/
 theorem vgen_run (hc : CodeAt im pc vgenCode) : ∀ (n : Nat) {s : MachineState} {d : Nat},
     s.pc = pc → s.getReg .x9 = W d → s.getReg .x10 = W (d+8*(n+1)) → s.getReg .x11 = W rstep →
     d%8=0 → d+8*(n+1) ≤ MEMORY_BYTES →
@@ -816,6 +804,7 @@ theorem vgen_run (hc : CodeAt im pc vgenCode) : ∀ (n : Nat) {s : MachineState}
 
 shrincs_block vfinBlock := symRun {} vfinCode 0x1000#64 5
 
+/-- Row 14 from the stored part, then the arguments of the final clear. -/
 theorem vfin_run {s : MachineState} (hc : CodeAt im pc vfinCode) (hp : s.pc = pc)
     (h8 : s.getReg .x8 = W 0xfffff8) (h9 : s.getReg .x9 = W 0xfffdb0) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc+16 ∧ Args t 0x1000000 0xfffdb0 0x1000000 ∧
@@ -855,6 +844,8 @@ theorem round_top : row (rounds.drop 112) 0 = row rounds 14 := by decide +kernel
 
 variable {i : Nat}
 
+/-- The stored info stream: 36 header bytes (a nibble per row: byte length 0..8, or 15 = row i-32),
+a zero byte, then the row values big-endian. -/
 def sbyte (k : Nat) : Word := (vinfoS.getD k 0).zeroExtend 64
 def hdrW (i : Nat) : Word :=
   if i % 2 = 0 then sbyte (i/2) &&& 15#64 else (sbyte (i/2) >>> 4) &&& 15#64
@@ -894,6 +885,19 @@ theorem sbyte_read {s : MachineState} (ld : DataAt vinfoS 0xfffef0 s) {k : Nat} 
 
 shrincs_block vdecArgsBlock := symRun {} vdecArgsCode 0x1000#64 3
 
+theorem vdecArgs_run (h : CodeAt im pc vdecArgsCode) (hp : s.pc = pc)
+    (r : Args s 0xfffef0 0xfffa70 0xfffcb0) :
+    ∃ t, Steps im s 2 2 t ∧ t.pc = pc+8 ∧ t.getReg .x14 = W 0xfffef0 ∧
+      t.getReg .x8 = W (0xfffef0 + 37) ∧ t.getReg .x9 = W 0xfffa70 ∧ t.getReg .x10 = W 0xfffcb0 ∧
+      ∀ q, t.getMem q = s.getMem q := by
+  have step := symRun_reloc vdecArgsBlock rfl h s hp trivial
+  refine ⟨_,step,bv_reloc_pc0 _ 8,?_,?_,r.dst,r.stop,fun _ => rfl⟩
+  · change s.getReg .x8 = _
+    rw [r.src]
+  · change s.getReg .x8 + 37#64 = _
+    rw [r.src]; rfl
+
+/-- The registers at the top of the row loop, before row `i`. -/
 structure RowRegs (s : MachineState) (i : Nat) : Prop where
   dst : s.getReg .x9 = W (0xfffa70 + 8*i)
   stop : s.getReg .x10 = W 0xfffcb0
@@ -914,6 +918,7 @@ shrincs_block rvarBlock := symRun {} ((vdecCode.drop 10).take 3) 0x1000#64 3
 shrincs_block rbyteBlock := symRun {} ((vdecCode.drop 14).take 4) 0x1000#64 4
 shrincs_block rstBlock := symRun {} ((vdecCode.drop 18).take 3) 0x1000#64 3
 
+/-- Fetch the header nibble of row `i` (7 steps on even rows, 5 on odd rows). -/
 theorem rfetch (hc : CodeAt im pc vdecCode) (hp : s.pc = pc) (hi : i < 72)
     (r : RowRegs s i) (d : RowData s i) :
     ∃ u, Steps im s (if i % 2 = 0 then 7 else 5) (if i % 2 = 0 then 7 else 5) u ∧ u.pc = pc + 28 ∧
@@ -981,6 +986,7 @@ theorem rfetch (hc : CodeAt im pc vdecCode) (hp : s.pc = pc) (hi : i < 72)
     · change s.getReg .x14 = _
       rw [r.hp,show (i+1)/2 = (i+2)/2 by omega]
 
+/-- The byte loop: `n+1` bytes big-endian into x5. -/
 theorem rbytes (hc : CodeAt im pc vdecCode) :
     ∀ (n : Nat) {s : MachineState} {p : Nat} {acc : Word},
       DataAt vinfoS 0xfffef0 s → s.pc = pc + 52 → s.getReg .x8 = W (0xfffef0 + p) →
@@ -1070,6 +1076,7 @@ theorem rbytes (hc : CodeAt im pc vdecCode) :
     · intro r hr
       rw [tr r hr,ur r hr]
 
+/-- From the header test (pc+28) to the store (pc+72): the row value in x5. -/
 theorem rmid (hc : CodeAt im pc vdecCode) (hp : s.pc = pc + 28) (hi : i < 72)
     (u16 : s.getReg .x16 = hdrW i) (u6 : s.getReg .x6 = 15#64)
     (u8 : s.getReg .x8 = W (0xfffef0 + (37 + voff i))) (u9 : s.getReg .x9 = W (0xfffa70 + 8*i))
@@ -1084,7 +1091,7 @@ theorem rmid (hc : CodeAt im pc vdecCode) (hp : s.pc = pc + 28) (hi : i < 72)
   let u1 := rtBlock.res.st.toState s (rtBlock.res.pc.eval s + ((pc + W (4*7)) - 0x1000#64))
   have g1 : RegsPreserved [] s u1 := SymState.regsPreserved (st := rtBlock.res.st) rfl s _
   rcases rows_ok i hi with h | h
-  ·
+  · -- the row equals row i-32
     have q1 : u1.pc = pc + W (4*8) := by
       dsimp only [u1,SymState.toState_pc]
       simp only [rtBlock.res,E.eval,BinOp.eval,CmpOp.eval,u16,u6,h.1,bne_self_eq_false,
@@ -1132,7 +1139,7 @@ theorem rmid (hc : CodeAt im pc vdecCode) (hp : s.pc = pc + 28) (hi : i < 72)
       change ((u1.setReg .x5 _).setPC _).getReg r = _
       rw [MachineState.getReg_setPC,MachineState.getReg_setReg_ne _ _ _ _
         (fun e => hr (by simp [e])),g1 r (by simp)]
-  ·
+  · -- a stored value of `hdr i` bytes
     have q1 : u1.pc = pc + W (4*10) := by
       dsimp only [u1,SymState.toState_pc]
       simp only [rtBlock.res,E.eval,BinOp.eval,CmpOp.eval,u16,u6,bne_iff_ne,ne_eq,h.1,
@@ -1282,84 +1289,11 @@ private theorem vspread_val {s : MachineState} (c : Stream s 0xfffec0 vdivCells)
   simp only [Op.value,show 0xfffeb8 + 4*k + 8 = 0xfffec0 + 4*k by omega,v]
   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [hvdiv]; exact hk),Option.getD_some]
 
-shrincs_block hopJBlock := symRun {} hopJCode 0x1ff0#64 1
-shrincs_block hopBJBlock := symRun {} [0x0640006f#32] 0x1410#64 1
-shrincs_block hopBBlock := symRun {} patchB 0x1474#64 2
-shrincs_block hopTBlock := symRun {} hopTCode 0x2fcc#64 1
-
-theorem vhop_run {s : MachineState} (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt im 0x1474 patchB)
-    (hj : CodeAt im 0x1ff0 hopJCode) (ht : CodeAt im 0x2fcc hopTCode)
-    (hp : s.pc = 0x1ff0) (h8 : s.getReg .x8 = W 0xfffee0) (h9 : s.getReg .x9 = W 0xfffa70) :
-    ∃ t, Steps im s 11 11 t ∧ t.pc = 0x2fd0 ∧
-      t.getReg .x14 = W 0xfffef0 ∧ t.getReg .x8 = W (0xfffef0 + 37) ∧ t.getReg .x9 = W 0xfffa70 ∧
-      t.getReg .x10 = W 0xfffcb0 ∧
-      t.getMem (W 0xfffa50) = (read s 0xfffee8).zeroExtend 64 ∧
-      t.getMem (W 0xfffa58) = s.getMem (W 0xfffa58) ∧
-      t.getMem (W 0xfffa60) = (read s 0xfffeec).zeroExtend 64 ∧
-      t.getMem (W 0xfffa68) = s.getMem (W 0xfffa68) ∧
-      MemEqOutside [(0xfffa50,0xfffa70)] s t := by
-  have r0 := symRun_sound hopJBlock hj s hp trivial
-  let u := hopJBlock.res.toState s
-  have hpat : CodeAt im 0x13f8 vpatchCode := CodeAt.sub hA 0 6 (by decide)
-  obtain ⟨v,r1,pv,av,v50,v58,v60,v68,fv⟩ := vpatch_run hpat (s := u) rfl h8 h9
-  have hjb : CodeAt im 0x1410 [0x0640006f#32] := CodeAt.sub hA 6 1 (by decide)
-  have r2 := symRun_sound hopBJBlock hjb v pv trivial
-  let w := hopBJBlock.res.toState v
-  have r3 := symRun_sound hopBBlock hB w rfl trivial
-  let x := hopBBlock.res.toState w
-  have r4 := symRun_sound hopTBlock ht x rfl trivial
-  refine ⟨_,((r0.trans r1).trans r2).trans (r3.trans r4),rfl,?_,?_,av.dst,av.stop,v50,v58,v60,v68,fv⟩
-  · simp only [x,w,Result.toState,SymState.toState_getReg,hopTBlock.res,hopBBlock.res,hopBJBlock.res,RegFile.get,
-      E.eval,BinOp.eval,av.src]
-    try rfl
-  · simp only [x,w,Result.toState,SymState.toState_getReg,hopTBlock.res,hopBBlock.res,hopBJBlock.res,RegFile.get,
-      E.eval,BinOp.eval,av.src]
-    try rfl
-
-shrincs_block hopHBlock := symRun {} hopHCode 0x2fc8#64 1
-shrincs_block hopHBBlock := symRun {} [0x7110006f#32] 0x10b4#64 1
-
-/-- Yukon VC2: the unpacker's head runs at 0x10a0, behind a jump there and back (7 steps). -/
-theorem vheadHop_run {s : MachineState} (hH : CodeAt im 0x10a0 headH) (hj : CodeAt im 0x2fc8 hopHCode)
-    (hp : s.pc = 0x2fc8) (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
-    (x : DataAt limit 0xfffeb8 s) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x1fc4 ∧ Args t 0xfffeb8 0xfff7c0 0xfff860 ∧
-      DataAt (part 16) 0xfff7b0 t ∧ MemEqOutside [(0xfff7b0,0xfff7c0)] s t := by
-  have r0 := symRun_sound hopHBlock hj s hp trivial
-  have hh : CodeAt im 0x10a0 vheadCode := CodeAt.sub hH 0 5 (by decide)
-  obtain ⟨v,r1,pv,av,dv,fv⟩ := vfirst_run hh (s := hopHBlock.res.toState s) rfl hx8 hx9 x
-  have hjb : CodeAt im 0x10b4 [0x7110006f#32] := CodeAt.sub hH 5 1 (by decide)
-  have r2 := symRun_sound hopHBBlock hjb v pv trivial
-  exact ⟨_,(r0.trans r1).trans r2,rfl,⟨av.src,av.dst,av.stop⟩,dv,fv⟩
-
-/-- Yukon F10h: one `jal x0` step. -/
-theorem hop_run {s : MachineState} {a b : Word} {w : BitVec 32} {off : BitVec 21} (hj : CodeAt im a [w])
-    (dec : decodeInstruction w = some (.base (.JAL .x0 off))) (tgt : a + signExtend21 off = b) (hp : s.pc = a) :
-    Steps im s 1 1 (s.setPC b) := by
-  have hf : fetch im s = some (.base (.JAL .x0 off)) := (CodeAt.fetch_at hj 0 w rfl s (by simpa using hp)).trans dec
-  have hs : ordinaryStep s (.base (.JAL .x0 off)) = some (s.setPC b) := by
-    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp,tgt]
-  exact Steps.step hf hs (Steps.refl _)
-
-shrincs_block hopFBlock := symRun {} hopFCode 0x2d30#64 1
-
-/-- Yukon #8 cash 2: `j 0x21e0`, then the last block's first part there. -/
-theorem vfinHop_run {s : MachineState} (hj : CodeAt im 0x2d30 hopFCode) (hc : CodeAt im 0x21e0 vfinCode) (hp : s.pc = 0x2d30)
-    (h8 : s.getReg .x8 = W 0xfffff8) (h9 : s.getReg .x9 = W 0xfffdb0) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x21e0+16 ∧ Args t 0x1000000 0xfffdb0 0x1000000 ∧
-      t.getMem (W 0xfffda8) = s.getMem (W 0xfffff8) ∧ MemEqOutside [(0xfffda8,0xfffdb0)] s t := by
-  have r0 := symRun_sound hopFBlock hj s hp trivial
-  obtain ⟨t,r1,p1,a1,v1,f1⟩ := vfin_run hc (s := hopFBlock.res.toState s) rfl h8 h9
-  exact ⟨t, r0.trans r1, p1, a1, v1, f1⟩
-
-/-- Restore the original tail from the verifier's 328-byte packed form (2,493 steps; Yukon VC: the patch block
-runs at 0x13f8, so the unpacker sits at 0x2fc8). -/
-theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE : CodeAt im 0x21e0 vendCode)
-    (hEa : CodeAt im 0x2a80 vearlyCode) (hLa : CodeAt im 0x2cfc vlateCode) (hH : CodeAt im 0x10a0 headH) (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt im 0x1474 patchB)
-    (hpc : pc = 0x2fc8) (hp : s.pc = pc)
+/-- Restore the original tail from the verifier's 328-byte packed form (2,488 steps). -/
+theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
     (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (ld : DataAt vpacked 0xfffeb8 s) :
-    ∃ t, Steps im s 2496 2496 t ∧ t.pc = 0x21fc ∧ DataAt layout 0xfff7b0 t ∧
+    ∃ t, Steps im s 2488 2488 t ∧ t.pc = pc+276 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0,0x1000000)] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hR3 : (rounds.take 24).length = 24 := by decide +kernel
@@ -1370,20 +1304,21 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xffffe0) y (by rw [hvinfoS]) (by rw [hvinfoS])
   unfold vrounds at z
   obtain ⟨zR,z14⟩ := DpBoot.split_data (b:=0xfffff8) z (by rw [hR3]) (by rw [hR3])
-  have h := vplaced hc hM hE hEa hLa
-  have hjh : CodeAt im 0x2fc8 hopHCode := by subst hpc; exact h.jumpH
-  obtain ⟨s1,t1,p1,r1,d1,f1⟩ := vheadHop_run hH hjh (hp.trans hpc) hx8 hx9 l
+  have h := vplaced hc
+  obtain ⟨s1,t1,p1,r1,d1,f1⟩ := vfirst_run h.first hp hx8 hx9 l
   have d' := keep d f1 (by rw [hvdivs];decide) (by right;decide)
   obtain ⟨s2,t2,p2,r2,w2,f2,x2⟩ := spread5 h.expand 9 (s:=s1) (a:=0xfffeb8) (d:=0xfff7c0)
     (e:=0xfff860) p1 r1 (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide)
+  rw [BitVec.add_assoc] at p2
   obtain ⟨s3,t3,p3,r3,x3,m3⟩ := vfillArgs_run h.fillArgs p2 r2
+  rw [BitVec.add_assoc] at p3
   obtain ⟨s4,t4,p4,r4,g4,w4,f4⟩ := vfill_run h.fill 32 (s:=s3) (d:=0xfff860) p3 r3.dst
     (by rw [r3.stop]) (by decide) (by decide)
+  rw [BitVec.add_assoc] at p4
   have x84 : s4.getReg .x8 = W 0xfffee0 := (g4 .x8 (by decide)).trans r3.src
-  have hj : CodeAt im 0x1ff0 hopJCode := h.jumpA
-  have ht : CodeAt im 0x2fcc hopTCode := by subst hpc; exact h.decTail
-  obtain ⟨s5,t5,p5,d14,d8,d9,d10,v50,v58,v60,v68,f5⟩ :=
-    vhop_run hA hB hj ht (by rw [p4]; rfl) x84 r4
+  obtain ⟨s5,t5,p5,r5,v50,v58,v60,v68,f5⟩ := vpatch_run h.patch p4 x84 r4
+  rw [BitVec.add_assoc] at p5
+  -- the stored cells, before the spread and before the patch
   have c1 := (serial_iff vdivCells (a:=0xfffec0) (s:=s1) (by decide) (by rw [hvdiv];decide)
     (by rw [hvdiv])).mp d'
   have d4 : DataAt (serial vdivCells) 0xfffec0 s4 := by
@@ -1400,6 +1335,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   have f45 : MemEqOutside [(0xfff860,0xfffa70)] s3 s5 := by
     intro q hq
     exact (f5 q (by simp only [List.forall_mem_singleton] at hq ⊢; omega)).trans (f4 q hq)
+  -- the 43 divisor rows
   have d2 : DataAt (part 17) 0xfff7c0 s5 := by
     intro i hi
     rw [hwide] at hi
@@ -1430,27 +1366,25 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   have h2 := merge f1 g2 (by decide) (by decide)
   -- the info block (Yukon Y6): the row stream decoder
   have mS := keep m h2 (by rw [hvinfoS];decide) (by right;decide)
-  have pD : s5.pc = pc+8 := by rw [p5,hpc]; rfl
+  obtain ⟨sD,tD,pD,d14,d8,d9,d10,mD⟩ := vdecArgs_run h.decArgs p5 r5
+  rw [BitVec.add_assoc] at pD
   obtain ⟨s6,tE,p6,r6,d3,fE⟩ := vdec_run h.dec pD ⟨d9,d10,d8,d14,fun h => absurd h (by decide)⟩
-    ⟨fun _ h => absurd h (by omega),fun j hj => mS j hj⟩
+    ⟨fun _ h => absurd h (by omega),fun j hj => (mD _).trans (mS j hj)⟩
   rw [BitVec.add_assoc] at p6
-  have f6 : MemEqOutside [(0xfffa70,0xfffcb0)] s5 s6 := fun q hq => fE q hq
-  have t6 := tE
-  have hjS : CodeAt im 0x3024 hopSCode := by subst hpc; exact h.jumpS
-  have jS := hop_run hjS (off := 2095708#21) rfl rfl (by rw [p6,hpc]; rfl)
-  obtain ⟨a4,u4,q4,b4,m4⟩ := vtoGap_run h.gapArgs (s := s6.setPC 0x2a80) rfl ⟨r6.src,r6.dst,r6.stop⟩
-  have m4' (q : Word) : a4.getMem q = s6.getMem q := (m4 q).trans MachineState.getMem_setPC
-  have g3 := followed f6 m4'
+  have f6 : MemEqOutside [(0xfffa70,0xfffcb0)] s5 s6 := fun q hq => (fE q hq).trans (mD q)
+  have t6 := tD.trans tE
+  obtain ⟨a4,u4,q4,b4,m4⟩ := vtoGap_run h.gapArgs p6 r6
+  rw [BitVec.add_assoc] at q4
+  have g3 := followed f6 m4
   have h3 := merge h2 g3 (by decide) (by decide)
   obtain ⟨s7,t7,p7,r7,w7,f7⟩ := repeat_run .clear h.gap 17
     (a:=0xffffe0) (d:=0xfffcb0) (e:=0xfffd38) q4 b4
     (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide)
   rw [BitVec.add_assoc] at p7
   have d4' := clear_data w7
-  have jE := hop_run h.jumpE (off := 620#21) rfl rfl (by rw [p7]; rfl)
-  obtain ⟨a5,u5,q5,b5,m5⟩ := vtoRound_run h.roundArgs (s := s7.setPC 0x2cfc) rfl ⟨r7.src,r7.dst,r7.stop⟩
-  have m5' (q : Word) : a5.getMem q = s7.getMem q := (m5 q).trans MachineState.getMem_setPC
-  have g4 := followed f7 m5'
+  obtain ⟨a5,u5,q5,b5,m5⟩ := vtoRound_run h.roundArgs p7 r7
+  rw [BitVec.add_assoc] at q5
+  have g4 := followed f7 m5
   have h4 := merge h3 g4 (by decide) (by decide)
   have zR' := keep zR h4 (by rw [hR3];decide) (by right;decide)
   have z14' := keep z14 h4 (by rw [hR14];decide) (by right;decide)
@@ -1466,8 +1400,8 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   rw [BitVec.add_assoc] at ph
   have x8h : sh.getReg .x8 = W 0xfffff8 := by
     rw [gh .x8 (by decide),rg.src]
-  have hjF : CodeAt im 0x2d30 hopFCode := h.jumpF
-  obtain ⟨a6,u6,q6,b6,v14,f14⟩ := vfinHop_run hjF h.fin (by rw [ph]; rfl) x8h kh
+  obtain ⟨a6,u6,q6,b6,v14,f14⟩ := vfin_run h.fin ph x8h kh
+  rw [BitVec.add_assoc] at q6
   have g5 : MemEqOutside [(0xfffd38,0xfffdb0)] a5 a6 := by
     intro q hq
     simp only [List.forall_mem_singleton] at hq
@@ -1481,8 +1415,8 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   rw [BitVec.add_assoc] at p9
   have d6 := clear_data w9
   refine ⟨s9,Steps.trans t1 (Steps.trans t2 (Steps.trans t3 (Steps.trans t4 (Steps.trans t5
-    (Steps.trans t6 (Steps.trans jS (Steps.trans u4 (Steps.trans t7 (Steps.trans jE (Steps.trans u5 (Steps.trans t8
-    (Steps.trans tg (Steps.trans th (Steps.trans u6 t9)))))))))))))),p9,?_,
+    (Steps.trans t6 (Steps.trans u4 (Steps.trans t7 (Steps.trans u5 (Steps.trans t8
+    (Steps.trans tg (Steps.trans th (Steps.trans u6 t9)))))))))))),p9,?_,
     merge h5 f9 (by decide) (by decide)⟩
   have d5' : DataAt rounds 0xfffd38 a6 := by
     intro i hi
@@ -1507,11 +1441,11 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
         exact g.symm
   have z5 := keep d5' f9 (by rw [hrnd];decide) (by left;rw [hrnd])
   have y5 := joinData z5 d6 (by rw [hrnd]) (by rw [hrnd])
-  have d4'' : DataAt (List.replicate 136 0) 0xfffcb0 a5 := fun i hi => (m5' _).trans (d4' i hi)
+  have d4'' : DataAt (List.replicate 136 0) 0xfffcb0 a5 := fun i hi => (m5 _).trans (d4' i hi)
   have k4 := merge g5 f9 (by decide) (by decide)
   have z4 := keep d4'' k4 (by rw [List.length_replicate];decide) (by left;rw [List.length_replicate])
   have y4 := joinData z4 y5 (by rw [List.length_replicate]) (by rw [List.length_replicate])
-  have d3' : DataAt infoBlock 0xfffa70 a4 := fun i hi => (m4' _).trans (d3 i hi)
+  have d3' : DataAt infoBlock 0xfffa70 a4 := fun i hi => (m4 _).trans (d3 i hi)
   have k3 := merge g4 k4 (by decide) (by decide)
   have z3 := keep d3' k3 (by rw [hmeta];decide) (by left;rw [hmeta])
   have y3 := joinData z3 y4 (by rw [hmeta]) (by rw [hmeta])
@@ -1541,6 +1475,7 @@ variable {im : Image} {pc : Word} {s t : MachineState}
 packed tail (twelve divisor cells). -/
 def vsgCompact := masks ++ (CwGen.packet ++ Tail.vpacked)
 
+/-- `lui x8,0x1000 ; addi x8,x8,-696`: x8 points at the masks (0xfffd48). -/
 def vsgEntry : List (BitVec 32) := [0x01000437#32, 0xd4840413#32]
 
 /-- The verifier's rank install: two entry words, PR 996's relocatable generator core, then the
@@ -1550,24 +1485,23 @@ def vsgCode := vsgEntry ++ (CwGen.coreCode ++ Tail.vcode)
 theorem vsgCompact_len : vsgCompact.length = 696 := by
   rw [vsgCompact,List.length_append,List.length_append,masks_len,CwGen.packet_len,Tail.vlen]
 
-theorem vsgCode_len : vsgCode.length = 109 := by
+theorem vsgCode_len : vsgCode.length = 154 := by
   rw [vsgCode,List.length_append,List.length_append,CwGen.coreCode_len,Tail.vcode_len]
   rfl
 
 shrincs_block vsgEntryBlock := symRun {} vsgEntry 0x1000#64 3
 
-theorem vsg_install (hc : CodeAt im pc vsgCode) (hM : CodeAt im 0x1fc4 Tail.vmidCode) (hE : CodeAt im 0x21e0 Tail.vendCode)
-    (hEa : CodeAt im 0x2a80 Tail.vearlyCode) (hLa : CodeAt im 0x2cfc Tail.vlateCode) (hH : CodeAt im 0x10a0 Tail.headH) (hA : CodeAt im 0x13f8 Tail.patchA)
-    (hB : CodeAt im 0x1474 Tail.patchB) (hpc : pc = 0x2e74) (hp : s.pc = pc)
+/-- Restore the original fixed tail from the verifier's compact part at 0xfffd48. -/
+theorem vsg_install (hc : CodeAt im pc vsgCode) (hp : s.pc = pc)
     (d : DataAt vsgCompact 0xfffd48 s) :
-    ∃ t, Steps im s 25887 25887 t ∧ t.pc = 0x21fc ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t, Steps im s 25879 25879 t ∧ t.pc = pc+616 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
   have he : CodeAt im pc vsgEntry := by
     have h := CodeAt.sub hc 0 2 (by rw [vsgCode_len]; decide)
     rw [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
     exact h
   have hcore : CodeAt im (pc+8) CwGen.coreCode := CodeAt.sub hc 2 83 (by rw [vsgCode_len]; decide)
-  have htail : CodeAt im (pc+340) Tail.vcode := CodeAt.sub hc 85 24 (by rw [vsgCode_len])
+  have htail : CodeAt im (pc+340) Tail.vcode := CodeAt.sub hc 85 69 (by rw [vsgCode_len])
   rw [vsgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffd58) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffeb8) z (by rw [CwGen.packet_len])
@@ -1587,13 +1521,14 @@ theorem vsg_install (hc : CodeAt im pc vsgCode) (hM : CodeAt im 0x1fc4 Tail.vmid
   rw [cw_ranks] at td
   have ty := Tail.keep y' ft (by rw [Tail.vlen];decide) (by right;decide)
   have tp' : t.pc = pc+340 := by rw [tp,BitVec.add_assoc]; rfl
-  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.vinstall htail hM hE hEa hLa hH hA hB (by rw [hpc]; rfl) tp' tx8 tx9 ty
+  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.vinstall htail tp' tx8 tx9 ty
   have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
   have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
   rw [orig,show rest=Tail.layout from Tail.output_eq]
   have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
   refine ⟨v,(e1.trans st).trans tv,?_,joinData vm vxy (by rw [masks_len]) (by rw [masks_len]),?_⟩
-  · exact vp
+  · rw [vp,BitVec.add_assoc]
+    rfl
   · exact fun q hq => (Tail.merge ft vf (by decide) (by decide) q hq).trans (um q)
 
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

@@ -1,6 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkChain
 
+/-! A shared octet uses five independent raw answers and three synthetic
+outputs. Its weight depends only on the checks in that octet. -/
+
 namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
@@ -28,8 +31,14 @@ theorem nC_ne_top : PkE.nC ≠ ⊤ := ne_top_of_le_ne_top nS_ne_top nC_le_nS
 theorem cE_ne_top : cE ≠ ⊤ := by
   unfold PkE.circuitCharge; exact ENNReal.ofReal_ne_top
 
+theorem fr256_eq_div : fr 1 (2 ^ 256) = (1 : ℝ≥0∞) / 2 ^ 256 := by
+  unfold fr; simp only [Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
+
 theorem fr256_le_nS : fr 1 (2 ^ 256) ≤ PkE.nS :=
   fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
+theorem fr256_ne_top : fr 1 (2 ^ 256) ≠ ⊤ :=
+  ne_top_of_le_ne_top nS_ne_top fr256_le_nS
 
 theorem nC_sq_le_fr256 : PkE.nC * PkE.nC ≤ fr 1 (2 ^ 256) := by
   have hmul : PkE.nS * PkE.nS = fr 1 (2 ^ 256) := by
@@ -37,6 +46,7 @@ theorem nC_sq_le_fr256 : PkE.nC * PkE.nC ≤ fr 1 (2 ^ 256) := by
     rw [← ENNReal.mul_div_mul_comm (.inl (by positivity)) (.inl (by finiteness))]
     norm_num
   exact (mul_le_mul' nC_le_nS nC_le_nS).trans hmul.le
+
 
 theorem nC_sq_le_nS : PkE.nC * PkE.nC ≤ PkE.nS :=
   nC_sq_le_fr256.trans fr256_le_nS
@@ -63,6 +73,8 @@ theorem pr_split_prop {β : Type} (mx : ProbComp β) (P : β → Prop) :
   have h1 : (fun b => (if P b then (0 : ℝ≥0∞) else 1) + if P b then 1 else 0) = fun _ => (1 : ℝ≥0∞) := by
     funext b; by_cases h : P b <;> simp [h]
   rw [h1, ev_const]
+
+/-! ### 1. Tree constants (`nC`, `nS`, `cE`) and numeric room inequalities -/
 
 theorem nC_le_one : PkE.nC ≤ 1 := by
   refine nC_le_nS.trans ?_
@@ -193,6 +205,8 @@ theorem step_consume_gen {g gs h β rRem M' q E s : ℝ≥0∞}
       _ = (g + d) + s' * q := by ring
       _ ≤ gs + s' * q := add_le_add hgd le_rfl
 
+/-- Derives the generalized consumption budget `g + rRem ≤ gs + (1 - β) * h` from
+`g + rRem + β * c ≤ c` and `c ≤ gs + h`, valid for arbitrary `h : ℝ≥0∞`. -/
 theorem consume_room_gen {g gs h β rRem c : ℝ≥0∞}
     (hβ : β ≤ 1) (hc_fin : c ≠ ⊤)
     (hroom : g + rRem + β * c ≤ c) (hch : c ≤ gs + h) :
@@ -210,6 +224,9 @@ theorem consume_room_gen {g gs h β rRem c : ℝ≥0∞}
     _ = (1 - β) * c + β * c := h2.symm
     _ ≤ gs + (1 - β) * h + β * c := add_le_add h1 le_rfl
 
+/-! ### 3. Abstract masked group and dependency forest `4-Y0-3-Y1-5`, `6-Y2-7` -/
+
+/-- The five raw merge lanes queried in a masked group (`3, 4, 5, 6, 7`). -/
 inductive RawLane : Type
   | l3 | l4 | l5 | l6 | l7
   deriving DecidableEq, Repr
@@ -218,6 +235,7 @@ instance : Fintype RawLane where
   elems := {.l3, .l4, .l5, .l6, .l7}
   complete x := by cases x <;> simp
 
+/-- The three synthesized merge lanes derived from pairs of raw answers (`Y0, Y1, Y2`). -/
 inductive SynLane : Type
   | y0 | y1 | y2
   deriving DecidableEq, Repr
@@ -226,6 +244,7 @@ instance : Fintype SynLane where
   elems := {.y0, .y1, .y2}
   complete x := by cases x <;> simp
 
+/-- Endpoints of each synthesized lane in the dependency forest `4-Y0-3-Y1-5` and `6-Y2-7`. -/
 def synEndpoints : SynLane → RawLane × RawLane
   | .y0 => (.l3, .l4)
   | .y1 => (.l3, .l5)
@@ -234,6 +253,7 @@ def synEndpoints : SynLane → RawLane × RawLane
 theorem synEndpoints_ne (s : SynLane) : (synEndpoints s).1 ≠ (synEndpoints s).2 := by
   cases s <;> decide
 
+/-- Synthesized lanes incident to a raw lane in the dependency forest. -/
 def synNeighbors : RawLane → Finset SynLane
   | .l3 => {.y0, .y1}
   | .l4 => {.y0}
@@ -244,9 +264,11 @@ def synNeighbors : RawLane → Finset SynLane
 theorem synNeighbors_card_le (v : RawLane) : (synNeighbors v).card ≤ 2 := by
   cases v <;> decide
 
+/-- Synthesized lanes whose two raw endpoints have both been queried in `Q`. -/
 def synReady (Q : Finset RawLane) : Finset SynLane :=
   Finset.univ.filter fun s => (synEndpoints s).1 ∈ Q ∧ (synEndpoints s).2 ∈ Q
 
+/-- Synthesized lanes newly completed when fresh raw lane `v` is added to `Q`. -/
 def newSyns (Q : Finset RawLane) (v : RawLane) : Finset SynLane :=
   Finset.univ.filter fun s =>
     ((synEndpoints s).1 = v ∧ (synEndpoints s).2 ∈ Q) ∨
@@ -264,6 +286,9 @@ theorem mem_newSyns {Q : Finset RawLane} {v : RawLane} {s : SynLane} :
 
 theorem synReady_empty : synReady ∅ = ∅ := by
   ext s; simp [mem_synReady]
+
+theorem newSyns_empty (v : RawLane) : newSyns ∅ v = ∅ := by
+  ext s; simp [mem_newSyns]
 
 theorem newSyns_subset_neighbors (Q : Finset RawLane) (v : RawLane) :
     newSyns Q v ⊆ synNeighbors v := by
@@ -305,6 +330,9 @@ theorem synReady_insert_card {Q : Finset RawLane} {v : RawLane} (hv : v ∉ Q) :
     (synReady (insert v Q)).card = (synReady Q).card + (newSyns Q v).card := by
   rw [synReady_insert hv, Finset.card_union_of_disjoint (disjoint_synReady_newSyns hv)]
 
+/-- **Structural forest bound** for `4-Y0-3-Y1-5` and `6-Y2-7`: any nonempty queried set
+`Q ⊆ RawLane` spans at most `|Q| - 1` synthesized outputs. Proved by component
+decomposition into `C1 = {l3, l4, l5}` (edges `Y0, Y1`) and `C2 = {l6, l7}` (edge `Y2`). -/
 theorem forest_bound (Q : Finset RawLane) (hne : Q.Nonempty) :
     (synReady Q).card + 1 ≤ Q.card := by
   let C1 : Finset RawLane := {.l3, .l4, .l5}
@@ -331,10 +359,12 @@ theorem forest_bound (Q : Finset RawLane) (hne : Q.Nonempty) :
   have hE_card : (synReady Q).card = (synReady Q ∩ E1).card + (synReady Q ∩ E2).card := by
     conv_lhs => rw [hE_part]
     exact Finset.card_union_of_disjoint hE_disj
+  -- Component 1 (`4-Y0-3-Y1-5`): `|E ∩ E1| ≤ |Q ∩ C1|`, and strict if `Q ∩ C1` is nonempty.
   have hC1 : (synReady Q ∩ E1).card + (if (Q ∩ C1).Nonempty then 1 else 0) ≤ (Q ∩ C1).card := by
     by_cases h3 : RawLane.l3 ∈ Q
     · have hne1 : (Q ∩ C1).Nonempty := ⟨.l3, Finset.mem_inter.2 ⟨h3, by simp [C1]⟩⟩
       rw [if_pos hne1]
+      -- Inject `synReady Q ∩ E1` into `(Q ∩ C1).erase .l3` via `y0 ↦ l4`, `y1 ↦ l5`.
       have hcard_er : ((Q ∩ C1).erase .l3).card + 1 = (Q ∩ C1).card :=
         Finset.card_erase_add_one (Finset.mem_inter.2 ⟨h3, by simp [C1]⟩)
       suffices hle : (synReady Q ∩ E1).card ≤ ((Q ∩ C1).erase .l3).card by omega
@@ -362,6 +392,7 @@ theorem forest_bound (Q : Finset RawLane) (hne : Q.Nonempty) :
       split_ifs with hne1
       · exact Finset.one_le_card.2 hne1
       · exact Nat.zero_le _
+  -- Component 2 (`6-Y2-7`): `|E ∩ E2| ≤ |Q ∩ C2|`, and strict if `Q ∩ C2` is nonempty.
   have hC2 : (synReady Q ∩ E2).card + (if (Q ∩ C2).Nonempty then 1 else 0) ≤ (Q ∩ C2).card := by
     by_cases h6 : RawLane.l6 ∈ Q
     · have hne2 : (Q ∩ C2).Nonempty := ⟨.l6, Finset.mem_inter.2 ⟨h6, by simp [C2]⟩⟩
@@ -404,6 +435,7 @@ theorem forest_bound (Q : Finset RawLane) (hne : Q.Nonempty) :
 
 /-! ### 4. Disclosure set, monotone history, R1 stateful guess price, and credit counter -/
 
+/-- The hidden parent inputs (out of the two child top edges `{0, 1}`) under disclosure set `D`. -/
 def hiddenParents (D : Finset (Fin 2)) : Finset (Fin 2) :=
   Finset.univ \ D
 
@@ -417,9 +449,14 @@ theorem hiddenParents_card_le_two (D : Finset (Fin 2)) :
         Finset.card_le_card (Finset.subset_univ _)
     _ = 2 := by decide
 
+/-- Abstract R1 `HiddenMatch` event for a merge group with candidate inputs `xs`
+and genuine child top-edge values `trueParents`, under parent disclosure set `D`.
+Depends only on `(trueParents, xs, hiddenParents D)` and not on the queried lane. -/
 def MergeHiddenMatch {α : Type} (trueParents xs : Fin 2 → α) (D : Finset (Fin 2)) : Prop :=
   (hiddenParents D).Nonempty ∧ ∀ i ∈ hiddenParents D, xs i = trueParents i
 
+/-- **R1 deduplication soundness (`mergeGuess_dup`)**: if two queries in the same merge group
+occur under equal hidden parent sets, their `HiddenMatch` events coincide. -/
 theorem mergeGuess_dup {α : Type} (trueParents xs : Fin 2 → α) {D1 D2 : Finset (Fin 2)}
     (heq : hiddenParents D1 = hiddenParents D2) :
     MergeHiddenMatch trueParents xs D2 → MergeHiddenMatch trueParents xs D1 := by
@@ -427,31 +464,41 @@ theorem mergeGuess_dup {α : Type} (trueParents xs : Fin 2 → α) {D1 D2 : Fins
   rw [heq]
   exact id
 
+/-- Abstract state of one masked merge group `(pos, r, child, inputs)` along a run.
+- `ans`: raw oracle answers recorded so far (each raw lane queried at most once).
+- `disc`: current disclosed parent inputs in `Fin 2` (monotonically non-decreasing).
+- `seenH`: hidden parent sets at which this group has already been queried. -/
 structure GroupState where
   ans : RawLane → Option (BitVec 256)
   disc : Finset (Fin 2)
   seenH : Finset (Finset (Fin 2))
 
+/-- Initial state before any queries or disclosures in the group. -/
 def GroupState.init : GroupState :=
   ⟨fun _ => none, ∅, ∅⟩
 
+/-- Advance parent disclosures monotonically (e.g., after an intervening signing request). -/
 def GroupState.disclose (st : GroupState) (D' : Finset (Fin 2)) : GroupState :=
   { st with disc := D' }
 
+/-- Record a fresh raw query at lane `v` returning `y : BitVec 256` under current `st.disc`. -/
 def GroupState.query (st : GroupState) (v : RawLane) (y : BitVec 256) : GroupState :=
   { ans := Function.update st.ans v (some y)
     disc := st.disc
     seenH := insert (hiddenParents st.disc) st.seenH }
 
+/-- Set of raw lanes queried so far in `st`. -/
 def GroupState.queried (st : GroupState) : Finset RawLane :=
   Finset.univ.filter fun l => (st.ans l).isSome
 
+/-- Whether a one-hidden-parent guess (`nC`) has already been charged in this group. -/
 def GroupState.hasSingleHidden (st : GroupState) : Prop :=
   ∃ H ∈ st.seenH, H.card = 1
 
 instance (st : GroupState) : Decidable st.hasSingleHidden :=
   inferInstanceAs (Decidable (∃ H ∈ st.seenH, H.card = 1))
 
+/-- Indicator (`0` or `1`) of whether a one-hidden-parent guess has been charged. -/
 def GroupState.singleCharged (st : GroupState) : ℕ :=
   if st.hasSingleHidden then 1 else 0
 
@@ -463,6 +510,11 @@ and `c1 ∈ {0, 1}` records whether a 1-hidden guess (`nC`) has been charged.
 def GroupState.credit (st : GroupState) : ℕ :=
   st.queried.card - (synReady st.queried).card - st.singleCharged
 
+/-- **R1 stateful guess price** for the next fresh query in `st`:
+- `0` if `hiddenParents st.disc` was already queried earlier in this group, or if both parents
+  are disclosed (`hiddenParents st.disc = ∅`);
+- `PkE.nC` on the first query with one hidden parent;
+- `PkE.nC * PkE.nC` on the first query with two hidden parents. -/
 noncomputable def GroupState.guessCharge (st : GroupState) : ℝ≥0∞ :=
   let H := hiddenParents st.disc
   if H ∈ st.seenH then 0
@@ -471,6 +523,9 @@ noncomputable def GroupState.guessCharge (st : GroupState) : ℝ≥0∞ :=
     | 1 => PkE.nC
     | _ => PkE.nC * PkE.nC
 
+/-- Reachability invariant on `GroupState` induced by monotone disclosure histories:
+1. `seenH` is empty iff no raw lane has been queried yet;
+2. every previously recorded hidden set `H ∈ seenH` contains the current `hiddenParents disc`. -/
 structure GroupState.Valid (st : GroupState) : Prop where
   queried_empty_iff : st.queried = ∅ ↔ st.seenH = ∅
   hidden_sub_seen : ∀ H ∈ st.seenH, hiddenParents st.disc ⊆ H
@@ -530,6 +585,8 @@ theorem GroupState.guessCharge_le_nS (st : GroupState) : st.guessCharge ≤ PkE.
       | zero => exact nC_le_nS
       | succ _ => exact nC_sq_le_nS
 
+/-- Under `st.Valid`, if the current hidden set has size 1 and has not been seen before,
+then NO 1-hidden set has ever been seen before (`singleCharged = 0`). -/
 theorem GroupState.Valid.not_hasSingleHidden_of_fresh_one {st : GroupState} (hv : st.Valid)
     (hcard : (hiddenParents st.disc).card = 1) (hnot : hiddenParents st.disc ∉ st.seenH) :
     ¬ st.hasSingleHidden := by
@@ -555,6 +612,17 @@ theorem GroupState.Valid.credit_balance {st : GroupState} (hv : st.Valid) :
       unfold GroupState.singleCharged; split_ifs <;> omega
     omega
 
+/-- Explicit `2k` accounting identity on every valid state:
+`credit + outputs + singleCharged = 2 * k`, where `k = |queried|` and
+`outputs = |queried| + |synReady queried|`. -/
+theorem GroupState.Valid.credit_eq_two_k {st : GroupState} (hv : st.Valid) :
+    st.credit + (st.queried.card + (synReady st.queried).card) + st.singleCharged =
+      2 * st.queried.card := by
+  have hbal := hv.credit_balance
+  unfold GroupState.credit
+  omega
+
+/-- Indicator (`0` or `1`) of whether the next query in `st` pays a fresh 1-hidden charge `nC`. -/
 def GroupState.deltaOne (st : GroupState) : ℕ :=
   if (hiddenParents st.disc).card = 1 ∧ hiddenParents st.disc ∉ st.seenH then 1 else 0
 
@@ -603,6 +671,9 @@ theorem GroupState.Valid.credit_transition {st : GroupState} (hv : st.Valid)
   unfold GroupState.credit at *
   omega
 
+/-- Relation between `deltaOne` and `guessCharge`:
+- `deltaOne = 1` iff a fresh 1-hidden guess is charged (`guessCharge = PkE.nC`);
+- `deltaOne = 0` otherwise (`guessCharge ≤ PkE.nC * PkE.nC`). -/
 theorem GroupState.guessCharge_of_deltaOne (st : GroupState) :
     (st.deltaOne = 1 ∧ st.guessCharge = PkE.nC) ∨
     (st.deltaOne = 0 ∧ st.guessCharge ≤ PkE.nC * PkE.nC) := by
@@ -625,10 +696,109 @@ theorem GroupState.guessCharge_of_deltaOne (st : GroupState) :
         right
         simp
 
+/-! #### R1 trace soundness for deduplicated merge guesses -/
+
+/-- Posterior upper bound hypothesis for one masked group's two parent values under `μ`:
+each individual hidden parent has point mass `≤ PkE.nC`, and when both are hidden the pair
+has joint point mass `≤ PkE.nC * PkE.nC`. -/
 structure ParentPosterior {α : Type} (μ : ProbComp (Fin 2 → α)) (xs : Fin 2 → α) : Prop where
   one_le : ∀ i : Fin 2, Pr[fun tp => xs i = tp i | μ] ≤ PkE.nC
   two_le : Pr[fun tp => xs 0 = tp 0 ∧ xs 1 = tp 1 | μ] ≤ PkE.nC * PkE.nC
 
+/-- Single-step R1 guess bound: when `hiddenParents st.disc ∉ st.seenH`, the posterior
+probability of `MergeHiddenMatch` is at most `st.guessCharge`. -/
+theorem mergeGuess_prob_le {α : Type} {μ : ProbComp (Fin 2 → α)} {xs : Fin 2 → α}
+    (hp : ParentPosterior μ xs) (st : GroupState) (hnot : hiddenParents st.disc ∉ st.seenH) :
+    Pr[fun tp => MergeHiddenMatch tp xs st.disc | μ] ≤ st.guessCharge := by
+  unfold GroupState.guessCharge
+  rw [if_neg hnot]
+  cases hc : (hiddenParents st.disc).card with
+  | zero =>
+    have hempty : hiddenParents st.disc = ∅ := Finset.card_eq_zero.1 hc
+    rw [probEvent_eq_zero_iff.2 fun tp _ h => by
+      obtain ⟨⟨i, hi⟩, _⟩ := h
+      rw [hempty] at hi; exact Finset.notMem_empty i hi]
+    exact bot_le
+  | succ k =>
+    cases k with
+    | zero =>
+      obtain ⟨i, hi⟩ := Finset.card_eq_one.1 hc
+      refine (probEvent_mono fun tp _ h => ?_).trans (hp.one_le i)
+      exact h.2 i (by rw [hi]; exact Finset.mem_singleton_self i)
+    | succ m =>
+      have hle2 := hiddenParents_card_le_two st.disc
+      have hm0 : m = 0 := by omega
+      subst hm0
+      have huniv : hiddenParents st.disc = Finset.univ :=
+        Finset.eq_univ_of_card _ (by simpa using hc)
+      refine (probEvent_mono fun tp _ h => ?_).trans hp.two_le
+      exact ⟨h.2 0 (by rw [huniv]; simp), h.2 1 (by rw [huniv]; simp)⟩
+
+/-- Accumulate R1 deduplicated guess charges over a disclosure history `Ds : List (Finset (Fin 2))`,
+starting from an already-seen set `seen`. -/
+noncomputable def r1ChargeSum (seen : Finset (Finset (Fin 2))) : List (Finset (Fin 2)) → ℝ≥0∞
+  | [] => 0
+  | D :: Ds =>
+      let st : GroupState := ⟨fun _ => none, D, seen⟩
+      st.guessCharge + r1ChargeSum (insert (hiddenParents D) seen) Ds
+
+/-- **R1 trace soundness**: along any disclosure history `Ds`, the probability that
+`MergeHiddenMatch` occurs at SOME query in `Ds` (and not already covered by `seen`) is
+bounded by the sum of the R1 deduplicated charges `r1ChargeSum seen Ds` — repeated hidden
+sets pay `0` because `mergeGuess_dup` implies the earlier event. -/
+theorem trace_mergeGuess_le_sum_charge {α : Type} {μ : ProbComp (Fin 2 → α)} {xs : Fin 2 → α}
+    (hp : ParentPosterior μ xs) :
+    ∀ (seen : Finset (Finset (Fin 2))) (Ds : List (Finset (Fin 2))),
+      Pr[fun tp => ∃ D ∈ Ds, hiddenParents D ∉ seen ∧ MergeHiddenMatch tp xs D | μ] ≤
+        r1ChargeSum seen Ds := by
+  intro seen Ds
+  induction Ds generalizing seen with
+  | nil =>
+    rw [probEvent_eq_zero_iff.2 fun tp _ h => by obtain ⟨_, h, _⟩ := h; cases h]
+    exact bot_le
+  | cons D Ds ih =>
+    simp only [r1ChargeSum]
+    by_cases hmem : hiddenParents D ∈ seen
+    · have hzero : (GroupState.mk (fun _ => none) D seen).guessCharge = 0 := by
+        unfold GroupState.guessCharge; rw [if_pos hmem]
+      rw [hzero, zero_add, Finset.insert_eq_of_mem hmem]
+      refine (probEvent_mono fun tp _ h => ?_).trans (ih seen)
+      obtain ⟨D', hD', hnot, hm⟩ := h
+      rcases List.mem_cons.1 hD' with rfl | hD'
+      · exact absurd hmem hnot
+      · exact ⟨D', hD', hnot, hm⟩
+    · have hsplit :
+          Pr[fun tp => ∃ D' ∈ D :: Ds, hiddenParents D' ∉ seen ∧ MergeHiddenMatch tp xs D' | μ] ≤
+          Pr[fun tp => MergeHiddenMatch tp xs D | μ] +
+          Pr[fun tp => ∃ D' ∈ Ds, hiddenParents D' ∉ insert (hiddenParents D) seen ∧
+              MergeHiddenMatch tp xs D' | μ] := by
+        refine (probEvent_mono fun tp _ h => ?_).trans (probEvent_or_le μ _ _)
+        obtain ⟨D', hD', hnot, hm⟩ := h
+        rcases List.mem_cons.1 hD' with rfl | hD'
+        · exact .inl hm
+        · by_cases heq : hiddenParents D' = hiddenParents D
+          · exact .inl (mergeGuess_dup tp xs heq.symm hm)
+          · exact .inr ⟨D', hD', by simp [heq, hnot], hm⟩
+      exact hsplit.trans (add_le_add
+        (mergeGuess_prob_le hp ⟨fun _ => none, D, seen⟩ hmem)
+        (ih (insert (hiddenParents D) seen)))
+
+/-- Specialization of `trace_mergeGuess_le_sum_charge` from an empty initial `seen = ∅`. -/
+theorem trace_mergeGuess_le_sum_charge_empty {α : Type} {μ : ProbComp (Fin 2 → α)} {xs : Fin 2 → α}
+    (hp : ParentPosterior μ xs) (Ds : List (Finset (Fin 2))) :
+    Pr[fun tp => ∃ D ∈ Ds, MergeHiddenMatch tp xs D | μ] ≤ r1ChargeSum ∅ Ds := by
+  have h := trace_mergeGuess_le_sum_charge hp ∅ Ds
+  refine (probEvent_mono fun tp _ ⟨D, hD, hm⟩ => ⟨D, hD, Finset.notMem_empty _, hm⟩).trans h
+
+/-! ### 5. R3 two-answer event (`SynHit`), fresh-query hit bound, and `mergeWeight_step` -/
+
+/-- Abstract oracle/target specification for one masked merge group:
+- `rawOut l y`: merge output derived from raw lane `l`'s 256-bit answer `y`;
+- `synOut s y1 y2`: synthesized merge output for lane `s` from the raw answers at its
+  two endpoints `(synEndpoints s).1` and `(synEndpoints s).2`;
+- `rawTarget`, `synTarget`: genuine merge targets for all 8 lanes;
+- `raw_mass`, `syn_mass_fst`, `syn_mass_snd`: fresh-answer marginal bounds `≤ PkE.nC`
+  (covering both argument orders for every synthesized lane). -/
 structure GroupSpec (α : Type) where
   rawOut : RawLane → BitVec 256 → α
   synOut : SynLane → BitVec 256 → BitVec 256 → α
@@ -641,15 +811,19 @@ structure GroupSpec (α : Type) where
   syn_mass_snd : ∀ (s : SynLane) (y1 : BitVec 256) (g : α),
     Pr[fun y2 : BitVec 256 => synOut s y1 y2 = g | ($ᵗ BitVec 256)] ≤ PkE.nC
 
+/-- Single-answer hit on one of the 5 raw merge lanes. -/
 def RawHit {α : Type} (spec : GroupSpec α) (ans : RawLane → Option (BitVec 256)) : Prop :=
   ∃ l : RawLane, ∃ y : BitVec 256, ans l = some y ∧ spec.rawOut l y = spec.rawTarget l
 
+/-- **R3 two-answer event `SynHit`**: both endpoint raw lanes of a synthesized lane `s`
+have been queried and their synthesized output hits `s`'s merge target. -/
 def SynHit {α : Type} (spec : GroupSpec α) (ans : RawLane → Option (BitVec 256)) : Prop :=
   ∃ s : SynLane, ∃ y1 y2 : BitVec 256,
     ans (synEndpoints s).1 = some y1 ∧
     ans (synEndpoints s).2 = some y2 ∧
     spec.synOut s y1 y2 = spec.synTarget s
 
+/-- Combined output-or-synthesis strike event for one masked merge group. -/
 def GroupHit {α : Type} (spec : GroupSpec α) (ans : RawLane → Option (BitVec 256)) : Prop :=
   RawHit spec ans ∨ SynHit spec ans
 
@@ -657,6 +831,19 @@ theorem groupHit_init {α : Type} (spec : GroupSpec α) :
     ¬ GroupHit spec GroupState.init.ans := by
   rintro (⟨l, y, h, _⟩ | ⟨s, y1, y2, h, _⟩) <;> simp [GroupState.init] at h
 
+theorem groupHit_mono_query {α : Type} (spec : GroupSpec α) {st : GroupState}
+    {v : RawLane} (hfresh : st.ans v = none) (y : BitVec 256) :
+    GroupHit spec st.ans → GroupHit spec (st.query v y).ans := by
+  have hup : ∀ {l : RawLane} {z : BitVec 256}, st.ans l = some z →
+      (st.query v y).ans l = some z := by
+    intro l z hl
+    have hne : l ≠ v := fun e => by subst e; rw [hfresh] at hl; cases hl
+    simp [GroupState.query, Function.update_of_ne hne, hl]
+  rintro (⟨l, z, hl, ht⟩ | ⟨s, y1, y2, h1, h2, ht⟩)
+  · exact .inl ⟨l, z, hup hl, ht⟩
+  · exact .inr ⟨s, y1, y2, hup h1, hup h2, ht⟩
+
+/-- Helper: finite union bound over a `Finset` of events on a `ProbComp`. -/
 private theorem probEvent_exists_finset_le {β γ : Type} [DecidableEq γ]
     (μ : ProbComp β) (S : Finset γ) (P : γ → β → Prop) (b : ℝ≥0∞)
     (hP : ∀ x ∈ S, Pr[P x | μ] ≤ b) :
@@ -677,6 +864,10 @@ private theorem probEvent_exists_finset_le {β γ : Type} [DecidableEq γ]
     exact hsplit.trans (add_le_add (hP a (Finset.mem_insert_self a S))
       (ih fun x hx => hP x (Finset.mem_insert_of_mem hx)))
 
+/-- Fresh-query hit probability bound for one masked merge group:
+when `v` is fresh (`st.ans v = none`) and the group has not yet been struck,
+the probability that the fresh answer `y` triggers `RawHit ∨ SynHit` is at most
+`(1 + (newSyns st.queried v).card) * PkE.nC`. -/
 theorem prob_groupHit_step_le {α : Type} (spec : GroupSpec α) (st : GroupState)
     {v : RawLane} (hfresh : st.ans v = none) (hnot : ¬ GroupHit spec st.ans) :
     Pr[fun y : BitVec 256 => GroupHit spec (st.query v y).ans | ($ᵗ BitVec 256)] ≤
@@ -752,6 +943,7 @@ noncomputable def mergeRawWeight (st : GroupState) : ℝ≥0∞ :=
 noncomputable def mergeWeight {α : Type} (spec : GroupSpec α) (st : GroupState) : ℝ≥0∞ := by
   classical exact if GroupHit spec st.ans then 0 else mergeRawWeight st
 
+/-- First-hit step flag for a fresh query `v` returning `y` in the masked merge group. -/
 noncomputable def mergeFlag {α : Type} (spec : GroupSpec α) (st : GroupState)
     (v : RawLane) (y : BitVec 256) : Bool := by
   classical exact decide (¬ GroupHit spec st.ans ∧ GroupHit spec (st.query v y).ans)
@@ -773,6 +965,7 @@ theorem mergeWeight_init {α : Type} (spec : GroupSpec α) :
   unfold mergeWeight mergeRawWeight
   rw [if_neg (groupHit_init spec), GroupState.credit_init, pow_zero]
 
+/-- Monotone disclosure updates leave `mergeWeight` unchanged. -/
 theorem mergeWeight_disclose {α : Type} (spec : GroupSpec α) (st : GroupState)
     (D' : Finset (Fin 2)) :
     mergeWeight spec (st.disclose D') = mergeWeight spec st := rfl
@@ -839,8 +1032,9 @@ theorem mergeWeight_step {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh 
     have htr := hv.credit_transition hfresh 0
     have hdeg_le : (newSyns st.queried v).card ≤ 2 := newSyns_card_le st.queried v
     have h2nC_fin : 2 * PkE.nC ≠ ⊤ := ENNReal.mul_ne_top (by norm_num) nC_ne_top
+    -- Structural split on `(δ1 ∈ {0, 1}, deg(v) ∈ {0, 1, 2})`: 6 cases covering all transitions.
     rcases st.guessCharge_of_deltaOne with ⟨hd1, hg_eq⟩ | ⟨hd0, hg_le⟩
-    ·
+    · -- Fresh 1-hidden guess charged (`δ1 = 1`, `g = PkE.nC`).
       rw [hd1] at htr
       have hdeg_cases : (newSyns st.queried v).card = 0 ∨
           (newSyns st.queried v).card = 1 ∨ (newSyns st.queried v).card = 2 := by omega
@@ -903,7 +1097,7 @@ theorem mergeWeight_step {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh 
         have hga := consume_room_gen hβ_le_one cE_ne_top hroom hc
         rw [hM_fac, ← h1_sub_β]
         exact step_consume_gen hM'_le hsv st.guessCharge_le_nS hga hq_sub hE_eq.le
-    ·
+    · -- No fresh 1-hidden guess (`δ1 = 0`, `g ≤ PkE.nC * PkE.nC`).
       rw [hd0] at htr
       have hdeg_cases : (newSyns st.queried v).card = 0 ∨
           (newSyns st.queried v).card = 1 ∨ (newSyns st.queried v).card = 2 := by omega
@@ -962,10 +1156,68 @@ theorem mergeWeight_step {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh 
         rw [hM_fac]
         exact step_consume_gen hM'_le hsv st.guessCharge_le_nS hga hq_sub hE_eq.le
 
+/-! #### Lifting an adaptive masked-group player to `J8.GoodW` and `J8.lemmaSW_one` -/
+
+/-- Adaptive adversary interacting with one masked merge group: it may stop, advance the
+monotone parent disclosure set (modeling intervening signing queries), or make a fresh
+raw merge query `v` and branch adaptively on the 256-bit oracle answer `y`. -/
 inductive GroupAdv : Type where
   | stop : GroupAdv
   | disclose (D' : Finset (Fin 2)) (next : GroupAdv) : GroupAdv
   | query (v : RawLane) (next : BitVec 256 → GroupAdv) : GroupAdv
+
+/-- Interpret an adaptive `GroupAdv` as a `SpikeJ.SAdv` game node starting from `st`.
+Non-monotone disclosures or duplicate raw queries terminate cleanly as `.done`. -/
+noncomputable def GroupAdv.toSAdv {α : Type} (spec : GroupSpec α) (st : GroupState) :
+    GroupAdv → SAdv
+  | .stop => .done
+  | .disclose D' next =>
+      if st.disc ⊆ D' then next.toSAdv spec (st.disclose D') else .done
+  | .query v next =>
+      if st.ans v = none then
+        .node ($ᵗ BitVec 256) (mergeFlag spec st v) st.guessCharge
+          (fun y => (next y).toSAdv spec (st.query v y))
+      else .done
+
+/-- Every adaptive masked-group adversary satisfies `J8.GoodW PkE.nS h (mergeWeight spec st)`. -/
+theorem groupAdv_goodW {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : cE ≤ PkE.nS + h) (adv : GroupAdv) :
+    ∀ (st : GroupState), st.Valid →
+      GoodW PkE.nS h (mergeWeight spec st) (adv.toSAdv spec st) := by
+  induction adv with
+  | stop =>
+    intro st _
+    exact mergeWeight_le_one spec st
+  | disclose D' next ih =>
+    intro st hv
+    unfold GroupAdv.toSAdv
+    split_ifs with hsub
+    · exact ih (st.disclose D') (hv.disclose hsub)
+    · exact mergeWeight_le_one spec st
+  | query v next ih =>
+    intro st hv
+    unfold GroupAdv.toSAdv
+    split_ifs with hfresh
+    · refine ⟨mergeWeight_le_one spec st, st.guessCharge_le_nS,
+        fun y => mergeWeight spec (st.query v y),
+        fun y => mergeWeight_le_one spec _,
+        fun sv hsv => mergeWeight_step spec hh hc st hv v hfresh sv hsv,
+        fun y => ih y (st.query v y) (hv.query v y)⟩
+    · exact mergeWeight_le_one spec st
+
+/-- Survival bound via `J8.lemmaSW_one`: for any adaptive masked-group adversary `adv`
+and query count `n`, `E[1[GroupHit] + Σ guessCharge] ≤ nS * n + (1 - (1 - h)^n)`. -/
+theorem groupAdv_survival {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : cE ≤ PkE.nS + h) (adv : GroupAdv) (n : ℕ) :
+    expectedValue (play (adv.toSAdv spec GroupState.init) n) J ≤
+      PkE.nS * (n : ℝ≥0∞) + (1 - (1 - h) ^ n) := by
+  have hg := groupAdv_goodW spec hh hc adv GroupState.init GroupState.valid_init
+  rw [mergeWeight_init] at hg
+  exact lemmaSW_one PkE.nS h nS_ne_top _ hg n
+
+
+/-! Only one factor of the finite product changes on a fresh physical read.
+The remaining factors are included in the continuation scale. -/
 
 private theorem finset_prod_le_one {ι : Type} (S : Finset ι) (f : ι → ℝ≥0∞)
     (hf : ∀ i ∈ S, f i ≤ 1) : ∏ i ∈ S, f i ≤ 1 := by
@@ -977,10 +1229,12 @@ private theorem finset_prod_le_one {ι : Type} (S : Finset ι) (f : ι → ℝ�
     exact (mul_le_mul' (hf a (Finset.mem_insert_self a S))
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))).trans (by simp)
 
+/-- Product of merge weights across a finite family `ι` of masked merge groups. -/
 noncomputable def allMergeWeight {ι α : Type} [Fintype ι]
     (specs : ι → GroupSpec α) (msts : ι → GroupState) : ℝ≥0∞ :=
   ∏ i : ι, mergeWeight (specs i) (msts i)
 
+/-- Any masked merge group in the family `ι` has been struck. -/
 def AnyGroupHit {ι α : Type} (specs : ι → GroupSpec α) (msts : ι → GroupState) : Prop :=
   ∃ i : ι, GroupHit (specs i) (msts i).ans
 
@@ -1002,6 +1256,7 @@ theorem scale_step {g p h a b sv : ℝ≥0∞} (hp : p ≤ g) (hb : b ≤ 1)
   refine add_le_add le_rfl (mul_le_mul' le_rfl (expectedValue_mono _ fun y => ?_))
   rw [he]
   split <;> simp
+
 
 theorem allMergeWeight_step {ι α : Type} [Fintype ι] [DecidableEq ι]
     (specs : ι → GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
@@ -1034,6 +1289,258 @@ theorem allMergeWeight_step {ι α : Type} [Fintype ι] [DecidableEq ι]
   exact scale_step le_rfl hother_le (mergeFlag (specs i0) (msts i0) v)
     (fun y => mergeWeight (specs i0) ((msts i0).query v y)) _ hall_upd
     (mergeWeight_step _ hh hc _ hv v hfresh) hsv
+
+/-! ### 7. Explicit Corollaries: GPT's Kill Test (`4, 5, 3`) and Disclosure Variants -/
+
+/-- Parent disclosure state for GPT's kill test: parent `0` disclosed, parent `1` concealed
+(`hiddenParents = {1}`, one concealed genuine child endpoint). -/
+def killDiscOne : Finset (Fin 2) := {0}
+
+/-- Parent disclosure state after an intervening signing request reveals the concealed child:
+both parents disclosed (`hiddenParents = ∅`). -/
+def killDiscBoth : Finset (Fin 2) := Finset.univ
+
+theorem hiddenParents_killDiscOne : hiddenParents killDiscOne = {1} := by decide
+theorem hiddenParents_killDiscBoth : hiddenParents killDiscBoth = ∅ := by decide
+theorem hiddenParents_empty : hiddenParents (∅ : Finset (Fin 2)) = Finset.univ := by decide
+
+/-- Explicit 3-step adaptive adversary for GPT's kill test: queries raw lanes in order
+`4, 5, 3` under parent disclosure schedule `D1 ⊆ D2 ⊆ D3`. All 8 merge outputs (in
+particular all three newly available component-1 targets `X3, Y0, Y1` on query 3, as well
+as `X4` and `X5`) are active strike targets in `GroupHit`. -/
+def killTestAdv (D1 D2 D3 : Finset (Fin 2)) : GroupAdv :=
+  .disclose D1 (.query .l4 fun _ =>
+    .disclose D2 (.query .l5 fun _ =>
+      .disclose D3 (.query .l3 fun _ => .stop)))
+
+/-- Explicit step-by-step witness for **GPT's kill test** (order `4, 5, 3` with one concealed
+genuine child endpoint `killDiscOne = {0}` and all three component-1 parent merges active):
+- Step 1 (`l4`): `guessCharge = nC`, `newSyns = ∅` (1 output `X4`), `credit : 0 → 0`;
+- Step 2 (`l5`): `guessCharge = 0` (R1 dedupe), `newSyns = ∅` (1 output `X5`), `credit : 0 → 1`
+  (banks one unused half-call `(1 - nC)`);
+- Step 3 (`l3`): `guessCharge = 0` (R1 dedupe), `newSyns = {Y0, Y1}` (3 active outputs
+  `X3, Y0, Y1`), `credit : 1 → 0` (consumes the banked half-call);
+and all three steps satisfy `mergeWeight_step` with linear floor `PkE.nS` and any hazard `h`
+satisfying `cE ≤ PkE.nS + h`. -/
+theorem gpt_killTest_steps {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : cE ≤ PkE.nS + h) (y4 y5 y3 : BitVec 256) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
+    let st0 := GroupState.init.disclose killDiscOne
+    let st1 := st0.query .l4 y4
+    let st2 := st1.query .l5 y5
+    let st3 := st2.query .l3 y3
+    st0.guessCharge = PkE.nC ∧ st1.guessCharge = 0 ∧ st2.guessCharge = 0 ∧
+    newSyns st0.queried .l4 = ∅ ∧
+    newSyns st1.queried .l5 = ∅ ∧
+    newSyns st2.queried .l3 = {.y0, .y1} ∧
+    st0.credit = 0 ∧ st1.credit = 0 ∧ st2.credit = 1 ∧ st3.credit = 0 ∧
+    (st0.guessCharge + sv * (mergeWeight spec st0 * (1 - h)) ≤
+      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
+        if mergeFlag spec st0 .l4 y then 0 else mergeWeight spec (st0.query .l4 y))) ∧
+    (st1.guessCharge + sv * (mergeWeight spec st1 * (1 - h)) ≤
+      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
+        if mergeFlag spec st1 .l5 y then 0 else mergeWeight spec (st1.query .l5 y))) ∧
+    (st2.guessCharge + sv * (mergeWeight spec st2 * (1 - h)) ≤
+      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
+        if mergeFlag spec st2 .l3 y then 0 else mergeWeight spec (st2.query .l3 y))) := by
+  intro st0 st1 st2 st3
+  have hv0 : st0.Valid := GroupState.valid_init.disclose (Finset.empty_subset _)
+  have hv1 : st1.Valid := hv0.query .l4 y4
+  have hv2 : st2.Valid := hv1.query .l5 y5
+  have hf0 : st0.ans .l4 = none := rfl
+  have hf1 : st1.ans .l5 = none := by
+    simp [st1, st0, GroupState.query, GroupState.disclose, GroupState.init]
+  have hf2 : st2.ans .l3 = none := by
+    simp [st2, st1, st0, GroupState.query, GroupState.disclose, GroupState.init]
+  have hq0 : st0.queried = ∅ := GroupState.queried_init
+  have hq1 : st1.queried = {.l4} := by
+    rw [GroupState.queried_query, hq0]; simp
+  have hq2 : st2.queried = {.l5, .l4} := by
+    rw [GroupState.queried_query, hq1]
+  have hq3 : st3.queried = {.l3, .l5, .l4} := by
+    rw [GroupState.queried_query, hq2]
+  have hg0 : st0.guessCharge = PkE.nC := by
+    simp [st0, GroupState.guessCharge, GroupState.disclose, GroupState.init,
+      hiddenParents_killDiscOne]
+  have hg1 : st1.guessCharge = 0 := by
+    simp [st1, st0, GroupState.guessCharge, GroupState.query, GroupState.disclose,
+      hiddenParents_killDiscOne]
+  have hg2 : st2.guessCharge = 0 := by
+    simp [st2, st1, st0, GroupState.guessCharge, GroupState.query, GroupState.disclose,
+      hiddenParents_killDiscOne]
+  have hns0 : newSyns st0.queried .l4 = ∅ := by rw [hq0, newSyns_empty]
+  have hns1 : newSyns st1.queried .l5 = ∅ := by
+    rw [hq1]; ext s; cases s <;> decide
+  have hns2 : newSyns st2.queried .l3 = {.y0, .y1} := by
+    rw [hq2]; ext s; cases s <;> decide
+  have hc0 : st0.credit = 0 := GroupState.credit_init
+  have hc1 : st1.credit = 0 := by
+    change (st0.query .l4 y4).credit = 0
+    have ht := hv0.credit_transition hf0 y4
+    have hd1 : st0.deltaOne = 1 := by
+      classical
+      simp [st0, GroupState.deltaOne, GroupState.disclose, GroupState.init,
+        hiddenParents_killDiscOne]
+    rw [hns0, Finset.card_empty, hd1, hc0] at ht; omega
+  have hc2 : st2.credit = 1 := by
+    change (st1.query .l5 y5).credit = 1
+    have ht := hv1.credit_transition hf1 y5
+    have hd1 : st1.deltaOne = 0 := by
+      classical
+      simp [st1, st0, GroupState.deltaOne, GroupState.query, GroupState.disclose,
+        hiddenParents_killDiscOne]
+    rw [hns1, Finset.card_empty, hd1, hc1] at ht; omega
+  have hc3 : st3.credit = 0 := by
+    change (st2.query .l3 y3).credit = 0
+    have ht := hv2.credit_transition hf2 y3
+    have hd1 : st2.deltaOne = 0 := by
+      classical
+      simp [st2, st1, st0, GroupState.deltaOne, GroupState.query, GroupState.disclose,
+        hiddenParents_killDiscOne]
+    have hns2c : (newSyns st2.queried .l3).card = 2 := by rw [hns2]; decide
+    rw [hns2c, hd1, hc2] at ht; omega
+  exact ⟨hg0, hg1, hg2, hns0, hns1, hns2, hc0, hc1, hc2, hc3,
+    mergeWeight_step spec hh hc st0 hv0 .l4 hf0 sv hsv,
+    mergeWeight_step spec hh hc st1 hv1 .l5 hf1 sv hsv,
+    mergeWeight_step spec hh hc st2 hv2 .l3 hf2 sv hsv⟩
+
+/-- On query 3 (`l3`) of GPT's kill test (after `l4` and `l5`), ALL THREE newly available
+parent merge targets (`X3`, `Y0`, `Y1`) trigger `GroupHit`. -/
+theorem gpt_killTest_step3_triggers {α : Type} (spec : GroupSpec α)
+    (y4 y5 y3 : BitVec 256) :
+    let st3 := (((GroupState.init.disclose killDiscOne).query .l4 y4).query .l5 y5).query .l3 y3
+    (spec.rawOut .l3 y3 = spec.rawTarget .l3 ∨
+     spec.synOut .y0 y3 y4 = spec.synTarget .y0 ∨
+     spec.synOut .y1 y3 y5 = spec.synTarget .y1) →
+    GroupHit spec st3.ans := by
+  intro st3 hor
+  have ha3 : st3.ans .l3 = some y3 := by
+    simp [st3, GroupState.query]
+  have ha4 : st3.ans .l4 = some y4 := by
+    simp [st3, GroupState.query]
+  have ha5 : st3.ans .l5 = some y5 := by
+    simp [st3, GroupState.query]
+  rcases hor with hx3 | hy0 | hy1
+  · exact .inl ⟨.l3, y3, ha3, hx3⟩
+  · exact .inr ⟨.y0, y3, y4, ha3, ha4, hy0⟩
+  · exact .inr ⟨.y1, y3, y5, ha3, ha5, hy1⟩
+
+/-- **GPT's kill test (`J8.GoodW` form)**: the 3-step `SAdv` for query order `4, 5, 3` with
+one concealed genuine child endpoint (`killDiscOne`) satisfies `GoodW PkE.nS h 1`. -/
+theorem gpt_killTest_goodW {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : cE ≤ PkE.nS + h) :
+    GoodW PkE.nS h 1
+      ((killTestAdv killDiscOne killDiscOne killDiscOne).toSAdv spec GroupState.init) := by
+  rw [← mergeWeight_init spec]
+  exact groupAdv_goodW spec hh hc _ GroupState.init GroupState.valid_init
+
+/-- **GPT's kill test (survival bound via `J8.lemmaSW_one`)**:
+`E[1[GroupHit] + Σ guessCharge] ≤ 3 * PkE.nS + (1 - (1 - h)^3)`. -/
+theorem gpt_killTest_survival {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : cE ≤ PkE.nS + h) :
+    expectedValue
+      (play ((killTestAdv killDiscOne killDiscOne killDiscOne).toSAdv spec GroupState.init) 3) J ≤
+      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
+  groupAdv_survival spec hh hc _ 3
+
+/-- **GPT's kill test, item 4 (intervening signing request reveals the concealed child)**:
+whether the signing request reveals the child between queries `4` and `5`, or between
+queries `5` and `3`, the exact same 3-step `J8` survival bound holds. -/
+theorem gpt_killTest_intervening_sign_survival {α : Type} (spec : GroupSpec α)
+    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) :
+    expectedValue
+      (play ((killTestAdv killDiscOne killDiscBoth killDiscBoth).toSAdv spec GroupState.init) 3) J ≤
+      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) ∧
+    expectedValue
+      (play ((killTestAdv killDiscOne killDiscOne killDiscBoth).toSAdv spec GroupState.init) 3) J ≤
+      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
+  ⟨groupAdv_survival spec hh hc _ 3, groupAdv_survival spec hh hc _ 3⟩
+
+/-- **Tightest worst-case corner (double credit consumption, `credit : 2 → 0`)**:
+order `4, 5, 3` where BOTH child endpoints are concealed during queries `4` and `5`
+(`D = ∅`, charging `nC^2` then `0` and banking 2 half-calls `0 → 1 → 2`), then an
+intervening signing request reveals ONE child endpoint (`D = {0}`, `H = {1}` fresh!)
+immediately before query `3`. Query `3` faces a fresh 1-hidden guess (`nC`) PLUS all
+three output targets (`X3, Y0, Y1`), consuming both banked half-calls (`2 → 0`), and
+still passes `mergeWeight_step` and the 3-step `J8` survival bound. -/
+theorem gpt_killTest_doubleConsume_step3 {α : Type} (spec : GroupSpec α)
+    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
+    (y4 y5 y3 : BitVec 256) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
+    let st1 := GroupState.init.query .l4 y4
+    let st2 := (st1.query .l5 y5).disclose killDiscOne
+    let st3 := st2.query .l3 y3
+    GroupState.init.guessCharge = PkE.nC * PkE.nC ∧
+    st1.guessCharge = 0 ∧
+    st2.guessCharge = PkE.nC ∧
+    newSyns st2.queried .l3 = {.y0, .y1} ∧
+    st1.credit = 1 ∧ st2.credit = 2 ∧ st3.credit = 0 ∧
+    (st2.guessCharge + sv * (mergeWeight spec st2 * (1 - h)) ≤
+      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
+        if mergeFlag spec st2 .l3 y then 0 else mergeWeight spec (st2.query .l3 y))) := by
+  intro st1 st2 st3
+  have hv0 : GroupState.init.Valid := GroupState.valid_init
+  have hv1 : st1.Valid := hv0.query .l4 y4
+  have hv2a : (st1.query .l5 y5).Valid := hv1.query .l5 y5
+  have hv2 : st2.Valid := hv2a.disclose (Finset.empty_subset _)
+  have hf0 : GroupState.init.ans .l4 = none := rfl
+  have hf1 : st1.ans .l5 = none := by simp [st1, GroupState.query, GroupState.init]
+  have hf2 : st2.ans .l3 = none := by
+    simp [st2, st1, GroupState.query, GroupState.disclose, GroupState.init]
+  have hq0 : GroupState.init.queried = ∅ := GroupState.queried_init
+  have hq1 : st1.queried = {.l4} := by rw [GroupState.queried_query, hq0]; simp
+  have hq2 : st2.queried = {.l5, .l4} := by
+    change (st1.query .l5 y5).queried = {.l5, .l4}
+    rw [GroupState.queried_query, hq1]
+  have hns0 : newSyns GroupState.init.queried .l4 = ∅ := by rw [hq0, newSyns_empty]
+  have hns1 : newSyns st1.queried .l5 = ∅ := by rw [hq1]; ext s; cases s <;> decide
+  have hns2 : newSyns st2.queried .l3 = {.y0, .y1} := by rw [hq2]; ext s; cases s <;> decide
+  have hg0 : GroupState.init.guessCharge = PkE.nC * PkE.nC := by
+    simp [GroupState.guessCharge, GroupState.init, hiddenParents_empty]
+  have hg1 : st1.guessCharge = 0 := by
+    simp [st1, GroupState.guessCharge, GroupState.query, GroupState.init, hiddenParents_empty]
+  have hg2 : st2.guessCharge = PkE.nC := by
+    have hnot : hiddenParents killDiscOne ∉ st2.seenH := by
+      simp [st2, st1, GroupState.disclose, GroupState.query, GroupState.init,
+        hiddenParents_killDiscOne, hiddenParents_empty]
+    have hdisc : st2.disc = killDiscOne := rfl
+    unfold GroupState.guessCharge
+    rw [hdisc, if_neg hnot, hiddenParents_killDiscOne]
+    simp
+  have hc1 : st1.credit = 1 := by
+    change (GroupState.init.query .l4 y4).credit = 1
+    have ht := hv0.credit_transition hf0 y4
+    have hd1 : GroupState.init.deltaOne = 0 := by
+      classical simp [GroupState.deltaOne, GroupState.init, hiddenParents_empty]
+    rw [hns0, Finset.card_empty, hd1, GroupState.credit_init] at ht; omega
+  have hc2 : st2.credit = 2 := by
+    change (st1.query .l5 y5).credit = 2
+    have ht := hv1.credit_transition hf1 y5
+    have hd1 : st1.deltaOne = 0 := by
+      classical simp [st1, GroupState.deltaOne, GroupState.query, GroupState.init,
+        hiddenParents_empty]
+    rw [hns1, Finset.card_empty, hd1, hc1] at ht; omega
+  have hc3 : st3.credit = 0 := by
+    change (st2.query .l3 y3).credit = 0
+    have ht := hv2.credit_transition hf2 y3
+    have hd1 : st2.deltaOne = 1 := by
+      classical
+      have hnot : hiddenParents killDiscOne ∉ st2.seenH := by
+        simp [st2, st1, GroupState.disclose, GroupState.query, GroupState.init,
+          hiddenParents_killDiscOne, hiddenParents_empty]
+      have hdisc : st2.disc = killDiscOne := rfl
+      unfold GroupState.deltaOne
+      rw [hdisc, if_pos ⟨by rw [hiddenParents_killDiscOne]; decide, hnot⟩]
+    have hns2c : (newSyns st2.queried .l3).card = 2 := by rw [hns2]; decide
+    rw [hns2c, hd1, hc2] at ht; omega
+  exact ⟨hg0, hg1, hg2, hns2, hc1, hc2, hc3,
+    mergeWeight_step spec hh hc st2 hv2 .l3 hf2 sv hsv⟩
+
+/-- Full 3-step `J8` survival bound for the double-consumption corner (`D = ∅, ∅, {0}`). -/
+theorem gpt_killTest_doubleConsume_survival {α : Type} (spec : GroupSpec α)
+    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) :
+    expectedValue
+      (play ((killTestAdv ∅ ∅ killDiscOne).toSAdv spec GroupState.init) 3) J ≤
+      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
+  groupAdv_survival spec hh hc _ 3
 
 end J8
 end ShrincsGolfCandidate

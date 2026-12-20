@@ -9,12 +9,14 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Split
 open P512K P512G
+-- Supplied two-leaf inputs, in the r4 layout.
 noncomputable def T14r : P512K.T2 := Pair54.Packed.T14r
 noncomputable def T8r : P512K.T2 := Pair54.Packed.T8r
 noncomputable def S14r : P512K.T2 := Pair54.Packed.S14r
 noncomputable def S8r : P512K.T2 := Pair54.Packed.S8r
 noncomputable def Lcr : Lc := ⟨KOr, KVr, [(4, KHr4), (2, KHr2), (1, KHr1), (4, KHr12), (2, KHr10), (1, KHr9)], [(4, KDr4), (2, KDr2), (1, KDr1), (4, KDr12), (2, KDr10), (1, KDr9)], Jr, T14r, T8r, S14r, S8r, PWK.K1r⟩
 open P512K P512P P512S P512V P512G PD0 Lean Meta Elab
+/-- `round16 q`: the literals of round 1 at load `q`, in the current namespace. -/
 elab "round16 " q:num : command => do
   let ns ← getCurrNamespace
   Command.liftTermElabM do

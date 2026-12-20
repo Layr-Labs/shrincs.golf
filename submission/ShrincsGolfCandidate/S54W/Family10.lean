@@ -144,6 +144,7 @@ theorem off_add (f g : Cost U q) :
   exact Finset.sum_congr rfl fun r _ => by by_cases h : r = p <;> simp [h]
 
 def owner2 (p : Pth U) := child 1 (child 0 p.1.val (p.2 0).val) (p.2 1).val
+-- These are supersets of the selected families. No loss on the diagonal enters off.
 def fork (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 then 0 else gap t (X H p) (X H r)
 def early (t : ℚ) : Cost U q := fun H p r =>
@@ -231,6 +232,8 @@ theorem off_mul (c : ℚ) (f : Cost U q) :
 def spend (t : ℚ) (w : Cost U q) : Cost U q :=
   fun H p r => w H p r * gap t (X H p) (X H r)
 
+-- A class may use any fraction of the remaining mass of a particular
+-- ordered pair. Both moment inequalities must use the same w and z.
 def Counts : List Nat → Cost U q → Prop
   | [], left => ∀ H p r, 0 ≤ left H p r
   | n :: ns, left => ∃ w z : Cost U q,
@@ -303,6 +306,7 @@ theorem split_counted {a b raw f x y bound : Nat} {u v w : List Nat} {h l : ℚ}
     simp only [spend, forkShare, earlyShare, lateShare, fork, early, late]
     split <;> simp
 
+theorem owner2_eq (p : Pth U) : owner2 p = own p 2 := rfl
 end
 end Pair54.Row
 end
@@ -449,10 +453,51 @@ theorem both (U : Nat) (s : Bool) (r : Fin 15) (x y : Box) (a : Slot r) :
 def count (U : Nat) (s : Bool) (r : Fin 15) (x : Box) :=
   read (grid U s r) (x 0) (x 1) (x 2) (x 3)
 
+-- Use the same slot for both tests of a visitor. The book can vary across visitors.
+theorem joint_boxes {U q : Nat} {r : Fin 15} (hr : r.val < 2)
+    (v : Visitors U q) (x y : Fin q → Box)
+    (hb : ∀ i d, (x i ⊓ y i) d < size U (lane (v i)) r d) :
+    umean (Fin q → Slot r) (fun b =>
+      ∏ i, test U (lane (v i)) r (x i) (b i) * test U (lane (v i)) r (y i) (b i)) =
+    ∏ i, (count U (lane (v i)) r (x i ⊓ y i) : ℚ) / 512 := by
+  simp only [both]
+  rw [pi_mean (A := fun _ : Fin q => Slot r) (fun i => test U (lane (v i)) r (x i ⊓ y i))]
+  exact Finset.prod_congr rfl fun i _ =>
+    prob hr (good U (lane (v i)) r hr) (hb i 0) (hb i 1) (hb i 2) (hb i 3)
 end CDF
 
+-- Includes all seven alternatives of the last fork. Only leaf 13 changes.
 def sibling {U : Nat} (p : Pth U) (x : Fin (2 ^ roundL 13)) : Pth U :=
   (p.1,fun j => if e : j.val = 13 then ⟨x.val, by rw [e]; exact x.isLt⟩ else p.2 j)
+theorem fork_mix {U q : Nat} (hu : Route U) (x : Fin (2 ^ roundL 13)) (f : ℚ → ℚ → ℚ) :
+    umean (Draw U q × Pth U) (fun z => f (X z.1 z.2) (X z.1 (sibling z.2 x))) =
+    umean (Draw U q × Pth U) (fun z =>
+      (3*f (cov true z.1 z.2) (cov true z.1 (sibling z.2 x)) +
+       5*f (cov false z.1 z.2) (cov false z.1 (sibling z.2 x)))/8) := by
+  let rot := fun i : Fin 8 => Equiv.prodCongr (sweep hu i q) (move hu i)
+  let F := fun z : Draw U q × Pth U => f (X z.1 z.2) (X z.1 (sibling z.2 x))
+  calc
+    _ = umean (Fin 8) (fun i => umean _ fun z => F (rot i z)) := by
+      simp only [umean_equiv, umean_const]; rfl
+    _ = _ := by
+      rw [commute]
+      apply umean_congr
+      rintro ⟨H,t⟩
+      let g := fun s => f (cov s H t) (cov s H (sibling t x))
+      rw [← mixture]
+      refine Eq.trans ?_ (umean_equiv (Equiv.addLeft (Fin.ofNat 8 (t.1.val/2)))
+        (fun i => if i.val < 3 then g true else g false))
+      apply umean_congr
+      intro i
+      change f (cov (lane (move hu i t)) (sweep hu i q H) (move hu i t))
+        (cov (lane (move hu i t)) (sweep hu i q H) (move hu i (sibling t x))) = _
+      rw [cov_move, cov_move]
+      have e : lane (move hu i t) = decide (((t.1.val/2) + i.val) % 8 < 3) :=
+        congrArg (fun n => decide (n < 3)) (invariants hu i.val t.1.val 0 0).2.2.2
+      rw [e]
+      change g _ = if (t.1.val/2%8+i.val)%8 < 3 then g true else g false
+      rw [Nat.mod_add_mod]
+      split <;> simp [*]
 end
 end Pair54.Row
 end

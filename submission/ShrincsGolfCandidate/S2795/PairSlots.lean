@@ -2,21 +2,10 @@
 import Mathlib.Data.Nat.ModEq
 import ShrincsGolfCandidate.S2795.PairStep
 import ShrincsGolfCandidate.M167_2832.SplitPack
-
-/-!
-# The packed round computes the recursion, and no slot overflows (`Slots.lean`)
-
-The total of all slots of a state grows by a factor of at most `1 + 2 ^ -14` per round, plus rounding (`mN`).
--/
-
 namespace P512S
-
 open ShrincsGolfCandidate.M167_2832.SplitPack
 open Finset
-
 variable {W : ℕ}
-
-/-- Terms grouped by slot. -/
 theorem group {ι : Type*} (S : Finset ι) (N : ℕ) (c pos : ι → ℕ) (h : ∀ τ ∈ S, pos τ < N) :
     ∑ τ ∈ S, c τ * (2 ^ W) ^ pos τ = pack W N fun i => ∑ τ ∈ S, if pos τ = i then c τ else 0 := by
   unfold pack
@@ -27,23 +16,17 @@ theorem group {ι : Type*} (S : Finset ι) (N : ℕ) (c pos : ι → ℕ) (h : �
   · simp
   · intro i _ hi; rw [if_neg (Ne.symm hi), zero_mul]
   · intro hn; exact absurd (mem_range.mpr (h τ hτ)) hn
-
-/-- Slots at or above `J` fall into slot `J`. -/
 def fold (J N : ℕ) (z : ℕ → ℕ) (i : ℕ) : ℕ := ∑ k ∈ range N, if min k J = i then z k else 0
-
 theorem fold_lt {J d i : ℕ} (hi : i < J) (z : ℕ → ℕ) : fold J (J + d) z i = z i := by
   unfold fold
   rw [sum_eq_single i]
   · rw [if_pos (min_eq_left hi.le)]
   · intro k _ hk; exact if_neg (by omega)
   · intro h; exact absurd (mem_range.mpr (by omega)) h
-
 theorem fold_J (J d : ℕ) (z : ℕ → ℕ) : fold J (J + d) z J = ∑ k ∈ range d, z (J + k) := by
   unfold fold
   rw [sum_range_add, sum_eq_zero fun k hk => if_neg (by rw [mem_range] at hk; omega), zero_add]
   exact sum_congr rfl fun k _ => if_pos (by omega)
-
-/-- The sum of the slots is the remainder modulo `2 ^ W - 1`. -/
 theorem pack_casting (n : ℕ) (z : ℕ → ℕ) (h : ∑ k ∈ range n, z k < 2 ^ W - 1) :
     pack W n z % (2 ^ W - 1) = ∑ k ∈ range n, z k := by
   have h1 : 1 ≡ 2 ^ W [MOD 2 ^ W - 1] := (Nat.modEq_iff_dvd' Nat.one_le_two_pow).mpr dvd_rfl
@@ -58,8 +41,6 @@ theorem pack_casting (n : ℕ) (z : ℕ → ℕ) (h : ∑ k ∈ range n, z k < 2
       have := (h1.symm.pow n).mul_left (z n)
       simpa using this
   rw [this, Nat.mod_eq_of_lt h]
-
-/-- Rounding of one packed entry: `pb = 0` drops the slots from `J` on, `pb = 1` adds them up in slot `J`. -/
 theorem round_slots {J d s : ℕ} (hs : s ≤ W) {z : ℕ → ℕ} (hz : (∑ k ∈ range (J + d), z k) + 2 ^ s < 2 ^ W) :
     ((pack W (J + d) z % (2 ^ W) ^ J + pack W J fun _ => 2 ^ s - 1) / 2 ^ s &&& pack W J fun _ => 2 ^ (W - s) - 1) =
         pack W J (fun i => cdv (fold J (J + d) z i) s) ∧
@@ -86,23 +67,15 @@ theorem round_slots {J d s : ℕ} (hs : s ≤ W) {z : ℕ → ℕ} (hz : (∑ k 
     · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
       · rw [fold_lt h]; have := hle i (by omega); omega
       · rw [h, fold_J]; omega
-
-/-! ### One entry -/
-
 theorem sum_bw (n : ℕ) : ∑ k ∈ range (n + 1), bw n k = 8 ^ n := by
   have h := add_pow (1 : ℕ) 7 n
   rw [show 1 + 7 = 8 from rfl] at h
   rw [h]; exact sum_congr rfl fun k _ => by rw [one_pow, bw]; simp [mul_comm]
-
-/-- Index set of one entry: hits `x`, score `e`, hits `j`, `k`, next score class `i'`. -/
 def idx (D n s h o : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ × ℕ) :=
   range (s + 1) ×ˢ range (D + 1) ×ˢ range (h + 1) ×ˢ range (o + 1) ×ˢ range n
-
-/-- One term of the recursion. -/
 def trm (q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) (τ : ℕ × ℕ × ℕ × ℕ × ℕ) : ℕ :=
   w (c + b) c τ.1 τ.2.1 * (bw h τ.2.2.1 * bw (q - (c + b) - h) τ.2.2.2.1 *
     U (min τ.1 8) (τ.1 + τ.2.2.1 - min τ.1 8) τ.2.2.2.1 τ.2.2.2.2)
-
 theorem stp_eq (J n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h i : ℕ) : stp J n D q w U c b h i =
     ∑ τ ∈ idx D n (c + b) h (q - (c + b) - h), if min (τ.2.2.2.2 + τ.2.1) J = i then trm q w U c b h τ else 0 := by
   unfold idx stp phi trm
@@ -110,19 +83,13 @@ theorem stp_eq (J n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b 
   refine sum_congr rfl fun x _ => sum_congr rfl fun e _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ =>
     sum_congr rfl fun i' _ => ?_
   split_ifs <;> simp
-
-/-- The number that the program computes for one entry, before rounding. -/
 def ent (W n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) : ℕ :=
   ∑ x ∈ range (c + b + 1), pack W (D + 1) (w (c + b) c x) * ∑ j ∈ range (h + 1), bw h j *
     ∑ k ∈ range (q - (c + b) - h + 1), bw (q - (c + b) - h) k * pack W n (U (min x 8) (x + j - min x 8) k)
-
-/-- Slots of `ent`. -/
 def slt (n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h i : ℕ) : ℕ :=
   ∑ τ ∈ idx D n (c + b) h (q - (c + b) - h), if τ.2.2.2.2 + τ.2.1 = i then trm q w U c b h τ else 0
-
 theorem idx_lt {D n s h o N : ℕ} (hN : n + D ≤ N) {τ : ℕ × ℕ × ℕ × ℕ × ℕ} (hτ : τ ∈ idx D n s h o) : τ.2.2.2.2 + τ.2.1 < N := by
   simp only [idx, mem_product, mem_range] at hτ; omega
-
 theorem ent_eq {n D N : ℕ} (hN : n + D ≤ N) (q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) :
     ent W n D q w U c b h = pack W N (slt n D q w U c b h) := by
   unfold slt
@@ -135,7 +102,6 @@ theorem ent_eq {n D N : ℕ} (hN : n + D ≤ N) (q : ℕ) (w U : ℕ → ℕ →
   simp only [mul_sum]
   refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => sum_congr rfl fun i' _ => ?_
   rw [pow_add]; ring
-
 theorem fold_slt {n D N : ℕ} (hN : n + D ≤ N) (J q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h i : ℕ) :
     fold J N (slt n D q w U c b h) i = stp J n D q w U c b h i := by
   rw [stp_eq]
@@ -150,17 +116,10 @@ theorem fold_slt {n D N : ℕ} (hN : n + D ≤ N) (J q : ℕ) (w U : ℕ → ℕ
   rw [sum_comm]
   refine sum_congr rfl fun τ hτ => ?_
   rw [sum_ite_eq (range N), if_pos (mem_range.mpr (idx_lt hN hτ))]
-
-/-! ### Totals -/
-
-/-- All slots of every state add up to at most `M`. -/
 def Mass (q n : ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) (M : ℕ) : Prop :=
   ∀ c b h, c ≤ 8 → c + b + h ≤ q → ∑ i ∈ range n, U c b h i ≤ M
-
-/-- The local table has total mass at most `1 + 2 ^ -14`. -/
 def MassK (q D : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ s c, s ≤ q → c ≤ s → c ≤ 8 → ∑ x ∈ range (s + 1), ∑ e ∈ range (D + 1), w s c x e ≤ 2 ^ (3 * s + 24) + 2 ^ (3 * s + 10)
-
 theorem trm_mass {n D q M : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : MassK q D w) (hU : Mass q n U M) {c b h : ℕ} (hc : c ≤ 8)
     (hq : c + b + h ≤ q) :
     ∑ τ ∈ idx D n (c + b) h (q - (c + b) - h), trm q w U c b h τ ≤ (2 ^ 14 + 1) * 2 ^ (3 * q + 10) * M := by
@@ -193,29 +152,23 @@ theorem trm_mass {n D q M : ℕ} {w U : ℕ → ℕ → ℕ → ℕ → ℕ} (hw
   calc (2 ^ (3 * s + 24) + 2 ^ (3 * s + 10)) * (8 ^ h * 8 ^ o * M)
       = (8 ^ h * 8 ^ o * 2 ^ (3 * s)) * (2 ^ 24 + 2 ^ 10) * M := by rw [pow_add, pow_add]; ring
     _ = _ := by rw [e8, pow_add]; ring
-
-/-- Bound of the total after `k` rounds with `n` slots. -/
 def mN (n E : ℕ) : ℕ → ℕ
   | 0 => 2 ^ E
   | k + 1 => mN n E k + mN n E k / 2 ^ 14 + n + 1
-
 theorem mN_le (n E : ℕ) {j k : ℕ} (h : j ≤ k) : mN n E j ≤ mN n E k :=
   monotone_nat_of_le_succ (fun k => by rw [mN]; omega) h
-
 theorem sum_cdv (n s : ℕ) (f : ℕ → ℕ) : (∑ i ∈ range n, cdv (f i) s) * 2 ^ s ≤ (∑ i ∈ range n, f i) + n * 2 ^ s := by
   have h2 : 0 < 2 ^ s := by positivity
   rw [sum_mul]
   calc ∑ i ∈ range n, cdv (f i) s * 2 ^ s ≤ ∑ i ∈ range n, (f i + 2 ^ s) := sum_le_sum fun i _ =>
         (Nat.div_mul_le_self _ _).trans (by omega)
     _ = _ := by rw [sum_add_distrib, sum_const, card_range, smul_eq_mul]
-
 theorem slt_sum {n D N : ℕ} (hN : n + D ≤ N) (q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) :
     ∑ i ∈ range N, slt n D q w U c b h i = ∑ τ ∈ idx D n (c + b) h (q - (c + b) - h), trm q w U c b h τ := by
   unfold slt
   rw [sum_comm]
   refine sum_congr rfl fun τ hτ => ?_
   rw [sum_ite_eq (range N), if_pos (mem_range.mpr (idx_lt hN hτ))]
-
 theorem stp_sum (J n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) :
     ∑ i ∈ range n, stp J n D q w U c b h i ≤ ∑ τ ∈ idx D n (c + b) h (q - (c + b) - h), trm q w U c b h τ := by
   simp_rw [stp_eq]
@@ -223,7 +176,6 @@ theorem stp_sum (J n D q : ℕ) (w U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b
   refine sum_le_sum fun τ _ => ?_
   rw [sum_ite_eq (range n)]
   split_ifs; exacts [le_rfl, Nat.zero_le _]
-
 theorem mass_itU {J n D q E : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} {T : ℕ → ℕ → ℕ} (hw : MassK q D w)
     (hT : ∀ c ≤ 8, ∑ i ∈ range n, T c i ≤ 2 ^ E) : ∀ k, Mass q n (itU J n D q w T k) (mN n E k)
   | 0 => fun c _ _ hc _ => hT c hc
@@ -240,5 +192,4 @@ theorem mass_itU {J n D q E : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} {T 
         = (2 ^ 14 * 2 ^ (3 * q + 10)) * M + 2 ^ (3 * q + 10) * M + n * 2 ^ (3 * q + 24) := by ring
       _ ≤ (2 ^ 14 * 2 ^ (3 * q + 10)) * M + 2 ^ (3 * q + 10) * (2 ^ 14 * (M / 2 ^ 14 + 1)) + n * 2 ^ (3 * q + 24) := by gcongr
       _ = _ := by rw [e]; ring
-
 end P512S

@@ -77,6 +77,7 @@ theorem readAt (X Y : T4) (j : Nat) (hj : j < X.length) (hk : j < Y.length)
 private theorem hcp_wide : (V4.ofList [7,7,6,3]).le 7 := by
   change 7 ≤ 7 ∧ 7 ≤ 7 ∧ 6 ≤ 7 ∧ 3 ≤ 7; decide
 
+-- Reuse each generated grid locally. Only the shared lists are needed by the kernel.
 run_cmd do
   let WB3 := gTBComp Head1.ranks [7,7,6,3] 3
   Pair54.Split.proofTable `WB3 WB3

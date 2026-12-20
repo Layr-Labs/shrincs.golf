@@ -10,6 +10,8 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Wide
 open P512G P512K
+-- Pack the tables already used by the local proofs. Series12 checks
+-- these packed values against the same source rows.
 open Pair54.Head0 Pair54.Local11 in
 run_cmd do
   addLit `aK2_2 (aG tK2 2)

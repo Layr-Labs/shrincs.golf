@@ -104,6 +104,9 @@ theorem parameters : ∀ l < 4, KH = K_HIT_144 ∧ NX l = N_HTX l ∧ NS l = N_S
     nCoef l = htCoefs l ∧ nCalls l = htCalls l ∧
     CR l + 100 = mTop (if l = 0 then 4 else l-1) := by decide +kernel
 
+theorem digest_parameters : T_MSG = HMSG_T ∧ Q2 * K_MSG = HMSG_MULT ∧
+    M_FTS = 46563389 ∧ PF = P_F ∧ keygen = KEYGEN_LEAVES + 3 := by decide +kernel
+
 def search (i : Nat) : Tr :=
   if i < 4 then shape i (htDeep i) (htHeight i) 0 0 else shape 4 (2^i) i 0 0
 

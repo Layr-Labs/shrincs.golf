@@ -4,6 +4,9 @@ import ShrincsGolfCandidate.S2795.PairKDProg
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairD0Sound
 
+/-!
+# The kernel check proves the two-leaf law (`DSound.lean`)
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -23,6 +26,7 @@ theorem an_eq {α : Type} (f : α → ℕ) (l : List α) (s : ℕ) : an f l s = 
     refine (fn_eq _ _).trans ((ih _).trans ?_)
     rw [List.map_cons, List.sum_cons, Nat.add_eq, add_assoc]
 
+/-! ### Other signatures -/
 
 theorem cfD_chk : ∀ d < 3, ∀ S < 8, ∀ j < 7,
     (∑ Q ∈ (Sb S).powerset, (-1) ^ Q.card * (if (∃ e ∈ Q, e.val = d) then (((nQ Q - 1).choose j : ℤ) * (-1) ^ j) else (((nQ Q).choose j : ℤ) * (-1) ^ j)) : ℤ) =
@@ -82,6 +86,7 @@ theorem fr_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ) 
   rw [get_tab _ _ (Nat.lt_succ_of_le hb), get_tab _ _ hS, Nat.sub_eq]
   omega
 
+/-! ### Grid points -/
 
 theorem gps_sum (f : List ℕ → ℕ) (hf : ∀ e, get 0 e 1 = 0 → get 0 e 2 = 0 → f e = 0) :
     (gps.map f).sum = ∑ k ∈ range 800, f (gpt (k / 80) (k / 8 % 10) (k % 8)) := by
@@ -117,6 +122,7 @@ theorem wt_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {d a b c : ℕ} (hd : d < 3) (h
   simp only [Nat.add_eq, Nat.mul_eq, Nat.sub_eq]
   push_cast [Nat.cast_sub hV]; ring
 
+/-- The covered words as a function on all of `ℕ`. -/
 def gT (a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then Tc a b c else 0
 theorem gT_eq (a b c : ℕ) : g3 TT a b c = gT a b c := by
   unfold gT
@@ -160,6 +166,7 @@ theorem zpD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {l m : Leaf} (h : l ≠ m) {q 
   rw [sum_ite_eq (range 8), if_pos (mem_range.mpr f1), f2, wt_eq hV Y (dvl_agree l m h).1 (by omega) (by omega) (by omega)]
   ring
 
+/-- The packed outcomes. -/
 noncomputable def zD (V Y q d a b : ℕ) : ℕ :=
   Nat.sub (zp (ow (tab 8 fun S => fil S gps) V Y d 1) (fr (pwr V Y q) q d) a b) (zp (ow (tab 8 fun S => fil S gps) V Y d 2) (fr (pwr V Y q) q d) a b)
 
@@ -167,6 +174,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- The program computes the sum over all outcomes. -/
 theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zD V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, tw M l r v *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) := by
@@ -195,6 +203,7 @@ theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m
   rw [Nat.sub_eq]
   omega
 
+/-- Slot `32 x + y` of a packed sum over outcomes. -/
 theorem slot2 {Ω : Type} [Fintype Ω] (f H H' : Ω → ℕ) {W s x y : ℕ} (hs : s < 32) (hH : ∀ o, H o + H' o ≤ s) (hf : ∑ o, f o < 2 ^ W)
     (hxy : x + y ≤ s) : slot W (∑ o, f o * (((2 ^ W) ^ 32) ^ H o * (2 ^ W) ^ H' o)) (32 * x + y) = ∑ o, if H o = x ∧ H' o = y then f o else 0 := by
   have e : ∑ o, f o * (((2 ^ W) ^ 32) ^ H o * (2 ^ W) ^ H' o) = pack W (32 * (s + 1)) fun i => ∑ o, if 32 * H o + H' o = i then f o else 0 := by
@@ -241,6 +250,7 @@ theorem cks_spec {W d s : ℕ} {AP AN F R : List (List ℕ)} (h : cks (2 ^ W) ((
     simp only [Nat.add_eq, Nat.pow_eq] at h4
     exact h4
 
+/-- What the check says. -/
 theorem kdC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : kdC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zD (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       47 ^ (a + 1) * 8 ^ s * (at3' K s x y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -261,6 +271,7 @@ theorem hits_le (r : Z → Leaf) {l m : Leaf} (h : l ≠ m) :
   rw [← card_union_of_disjoint (disjoint_filter.mpr fun i _ h1 h2 => h (h1.symm.trans h2))]
   exact card_le_univ _
 
+/-- **The two-leaf law holds for the literal `K`** if the three closed checks pass. -/
 theorem kd_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * 47 ^ 8 < 2 ^ W) (hc : ∀ d < 3, kdC W q d K = true) :
     KDOK q (kdQ K) := by
   intro Z _ _ M l m x y hlm hZ hxy

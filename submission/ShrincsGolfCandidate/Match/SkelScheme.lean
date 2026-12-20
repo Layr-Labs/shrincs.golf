@@ -487,6 +487,7 @@ def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig
 /-! ### Verification -/
 
 def htChainOff : Nat → Nat | 0 => 46 | l + 1 => htChainOff l + htL l
+theorem htChainOff_four : htChainOff 4 = N_CHAINS := by decide
 
 /-- Verify layer `l`: the pair that the next layer signs, and for layer 3 the public key. -/
 def verifyLayerM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (msg : Node × Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) := do

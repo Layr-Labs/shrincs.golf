@@ -110,6 +110,7 @@ noncomputable def avgSig (q : Nat) (f : Set Choice → ℚ) : ℚ := umean (Fin 
 
 /-- Direct and true coverage of a random target. -/
 noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
+noncomputable def covTrue (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t then 1 else 0
 
 /-- **Mean table**: `avg covDir ≤ m`. -/
 def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m

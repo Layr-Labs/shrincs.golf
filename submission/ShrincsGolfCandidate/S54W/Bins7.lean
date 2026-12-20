@@ -6,6 +6,8 @@ set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Clip
+-- Expand zero runs in the source before the ordinary digits6 elaborator.
+-- Every bin and loss remains an explicit list of natural numbers.
 local macro "sparse6 " s:str : term => do
   let text := (s.getString.replace "!" "AAAAAAAAAA").replace "~" "AAAAA"
   `(digits6 $(Lean.quote text))

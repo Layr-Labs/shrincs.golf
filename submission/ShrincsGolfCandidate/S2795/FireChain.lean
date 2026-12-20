@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.FireD
 
+/-! # Firewall: the whole chain (`FireChain.lean`)
+
+XOR with the target moves it to path 0. Then the steps of `FireR0`, `FireR1s`, `FireYs` and `FireD` add up to two inequalities between
+means over targets: `x0_le` (rounds 0 and 1) and `x2_le` (later rounds). -/
 
 namespace ShrincsGolfCandidate.S2795.Fire
 
@@ -10,6 +14,7 @@ open scoped Classical
 
 variable {ι : Type*} {j : Nat} {t : Choice}
 
+/-! ### Translation -/
 
 theorem xor_self_cancel (a b : Nat) : a ^^^ (a ^^^ b) = b := by rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
 
@@ -89,7 +94,9 @@ theorem pb_dir {q : Nat} (j : Nat) (t : Choice) : pb (fun H : Fin q → Choice =
     rw [act_act] at this
     rw [range_act]; exact this).trans (pb_shift t fun H => coveredD (2 ^ j) (Set.range H) t)
 
+/-! ### Adding up the steps -/
 
+/-- A sibling number that no level asks for. -/
 theorem St.skip {U c e0 e1 : Nat} {H : ι → Choice} (hc : c % 16 = 0 ∨ (32 ≤ c ∧ 8 ≤ c % 16)) (h : St U t c e0 e1 H) : St U t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
   rcases h.1 r hr d hd with h1 | h1 | ⟨h1, h2⟩
@@ -112,6 +119,7 @@ theorem add_up {A : Nat → ℚ} {c : ℚ} : ∀ n, (∀ i < n, A i ≤ A (i + 1
       have h2 := h n (by omega)
       push_cast; linarith
 
+/-- Bounds on the products of prices at load `q`. -/
 structure Pr (q : Nat) (b0 b1 b2 b : ℚ) : Prop where
   h0 : ∀ n : Fin 12 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 32 8 (n y) ≤ b0
   h1 : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 64 8 (n y) ≤ b1
@@ -136,6 +144,7 @@ theorem cB_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ cB 
 theorem c2_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ c2 q b := by
   have := P.pos.2.2.2; unfold c2; positivity
 
+/-- **Rounds 0 and 1.** -/
 theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 0 0 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 1 H) +
       c0 j q b0 b1 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 0 0 0 H) + cB b2 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) + 29 * f4b q := by
@@ -168,6 +177,7 @@ theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht
   unfold c0 cB
   linarith
 
+/-- **Rounds 2 to 13.** -/
 theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t 32 2 1 H) ≤ pb (fun H : Fin q → Choice => SD (2 ^ j) t 13 H) +
       c2 q b * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) + 77 * f4b q := by
@@ -197,9 +207,11 @@ theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr 
   unfold c2
   linarith
 
+/-! ### Means over targets -/
 
 noncomputable def X0 (j q : Nat) : ℚ := umean Choice fun t => pb (fun H : Fin q → Choice => St (2 ^ j) (act t t) 0 0 0 H)
 noncomputable def X2 (j q : Nat) : ℚ := umean Choice fun t => pb (fun H : Fin q → Choice => St (2 ^ j) (act t t) 32 2 1 H)
+/-- Share of targets covered, but not directly. -/
 noncomputable def gap (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t ∧ ¬ coveredD U S t then 1 else 0
 
 theorem pb_eq {q : Nat} (P : (Fin q → Choice) → Prop) : pb P = umean (Fin q → Choice) fun H => if P H then 1 else 0 := by

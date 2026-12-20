@@ -5,6 +5,8 @@ import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.Bind
 
+/-! Step equations shared by the fixed-game and projection proofs.
+The regular-check bill and reveal proof live in J8.R1. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
@@ -16,6 +18,7 @@ open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)
 open scoped ENNReal
 
+/-! ### Steps of the run -/
 
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) {α β : Type} (rem srem : Nat) (st : DetSt)

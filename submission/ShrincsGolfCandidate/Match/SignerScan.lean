@@ -99,6 +99,11 @@ lemma sel_sub : ∀ (s : Shp) (o : Orc N V s), ∀ x ∈ sel π res s o, x ∈ e
   | join b n l r, o, x, h => by
     rw [exl_join]; exact List.mem_dedup.2 (List.mem_append_right _ h)
 
+lemma lst_sub : ∀ (s : Shp) (o : Orc N V s), ∀ x ∈ lst π res s o, x ∈ exl π res s o
+  | tip _, _, _, h => h
+  | join b n l r, o, x, h => by
+    rw [exl_join]; exact List.mem_dedup.2 (List.mem_append_left _ h)
+
 lemma exl_length : ∀ (s : Shp) (o : Orc N V s), (exl π res s o).length ≤ 2 * s.cap
   | tip r, _ => by
     show (List.finRange r).length ≤ 2 * r

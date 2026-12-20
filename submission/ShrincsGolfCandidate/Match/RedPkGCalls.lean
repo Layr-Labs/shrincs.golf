@@ -1,6 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet2
 
+/-! Address recovery for the detached game. Folded leaf queries belong
+to the fixed circuit. The four bottom levels of F use local indices,
+and only an eighth address carries a nonce. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -240,6 +243,7 @@ theorem full_calls {t : Tr} {k : Nat} (A : Judge) (hc : CoverTop P c t k)
 
 end
 
+/-- No free choice of a nonce, index, or chain step at a physical read. -/
 def Framed (v : CircuitVals) (t : STree) (q : Query) : Prop :=
   fixedLeaf v q ≠ none ∨
     (∃ c : NodeCall, c.Ok ∧ c.t = t ∧ c.q = q) ∨
@@ -423,6 +427,7 @@ theorem tree_calls (v : CircuitVals) (t : STree) : OnlyQueries (Framed v t) (tre
     exact full_calls _ (tree_cover hb) fun x y =>
       .inr (.inr (.inr ⟨f,x,y,ht,(Unsent4.ask_root ..).symm⟩))
 
+/-- The fixed folded leaves do not consume stream indices. -/
 theorem mem_calls {t : STree} {f : TimeN → BitVec 256} {q : Query}
     (h : q ∈ callsOf v f t) :
     (∃ c : NodeCall, c.Ok ∧ c.t = t ∧ c.q = q) ∨

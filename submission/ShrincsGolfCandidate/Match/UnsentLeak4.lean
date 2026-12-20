@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.PkChain
 
+/-! # Room for the guesses (`UnsentLeak4.lean`): `merkle_sq`, `wots_sq` and `dead_sq` of `RedBillLaw3.lean`, with `TIMES = 2 ^ 21` -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Leak
 

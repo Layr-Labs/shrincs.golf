@@ -12,6 +12,8 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Wide.Test26
 open P512G CwCut
 
+-- Index neighbouring elements through common list tails. Add terms on
+-- return, avoiding repeated normalization of the large partial sums.
 noncomputable def addTerms {α : Type} (f : α → Nat) (l : List α) : Nat :=
   List.rec 0 (fun x _ rest => Nat.add (f x) rest) l
 
@@ -22,6 +24,8 @@ theorem addTerms_eq {α : Type} (f : α → Nat) (l : List α) :
   | nil => rfl
   | cons a l ih => exact congrArg (Nat.add (f a)) ih
 
+-- Skip blocks of zero or low bits before evaluating the residual logarithm.
+-- The continuation handles any remaining high bits, even above this grid.
 def logStep (k : Nat) (next : Nat → Nat) (x : Nat) : Nat :=
   cond (Nat.ble (Nat.pow 2 k) x)
     (Nat.add (next (Nat.div x (Nat.pow 2 k))) k) (next x)
@@ -252,6 +256,7 @@ theorem hd16 : stD 26 PDW.A91R26.S0 c 16 5 = true := by
 theorem hd21 : stD 26 PDW.A91R26.S0 c 21 6 = true := by
   simp only [P512K.stD, P512K.dL, P512K.bv, P512K.g3, get_eq_nth, fL_eq]
   decide +kernel
+-- Share the common form across both routes, checking both expected results.
 local notation "wide64_0" => (p0 26 16 PDW.A91R26.S0 L0r c.o [(2, Lgr2, 348926641660865379153750636713864544655998578029297346771)] (e1 35101531028412414830686981376592511165274404152934292465823355782472281350956549734576541085375323835168301628154372286840390791443245865987007221602594184372614631179427280693755904 55518019052610743915269996540576442809167653835789750812731319909946922036547943943386188690540498265867138295137719684137273698559864794228396704780241047088503562879493810182684672))
 local notation "wide32_0" => (p0 26 16 PDW.A91R26.S0 L0r c.o [(1, Pair54.Groups.Lgr1, 595462354654362234667103756098495889847135154064921298233)] (e1 35101531028412414830686981376592511165274404152934292465823355782472281350956549734576541085375323835168301628154372286840390791443245865987007221602594184372614631179427280693755904 526726292015813569539725695476904791260463770452904748834956972758949695163425523901600342154671240316148231038079450472389876329044438889144173550634169464261525684872437468349071360))
 private theorem both0 : (wide64_0 && wide32_0) = true := by

@@ -8,6 +8,13 @@ import ShrincsGolfCandidate.S54W.Marginal9
 
 namespace Pair54.Window
 
+-- Earlier loads and load 28 share the revised records and rational prices.
+theorem connected8 : Routes8 ∧ Weighted8 ∧ Prices7 ∧ AllBills7 ∧
+    TwentyOneEvidence ∧ EighteenEvidence ∧ ThirteenEvidence ∧
+    TenEvidence ∧ LowEvidence ∧ Evidence5 ∧ Unchanged7 := by
+  obtain ⟨r,w,u,p,b,_⟩ := linked21
+  exact ⟨r,w,p,b,u,windowEighteen⟩
+
 end Pair54.Window
 
 set_option Elab.async false
@@ -15,6 +22,11 @@ set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Window
+theorem allLoads8 : TwentySevenEvidence ∧ TwentyFourEvidence ∧ TwentyOneEvidence ∧
+    Prices7 ∧ AllBills7 ∧ EighteenEvidence ∧ ThirteenEvidence ∧ TenEvidence ∧
+    LowEvidence ∧ Evidence5 ∧ Unchanged7 := by
+  obtain ⟨a,b,c,p,d,_⟩ := windowTwentySeven
+  exact ⟨a,b,c,p,d,windowEighteen⟩
 end Pair54.Window
 
 set_option Elab.async false
@@ -79,5 +91,10 @@ theorem routes9 : Routes9 :=
   ⟨route9 link2New (by decide +kernel), route9 link1New (by decide +kernel),
    route9 link0New (by decide +kernel)⟩
 
+theorem complete9 : Routes9 ∧ Values9 ∧ Routes8 ∧ Weighted8 ∧
+    TwentySevenEvidence ∧ TwentyFourEvidence ∧ TwentyOneEvidence ∧
+    Prices7 ∧ AllBills7 ∧ EighteenEvidence ∧ ThirteenEvidence ∧ TenEvidence ∧
+    LowEvidence ∧ Evidence5 ∧ Unchanged7 :=
+  ⟨routes9,values9,connected8.1,connected8.2.1,allLoads8⟩
 end
 end Pair54.Window

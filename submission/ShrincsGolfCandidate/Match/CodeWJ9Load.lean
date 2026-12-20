@@ -139,6 +139,8 @@ def rate (d : Input) (y k j : ℕ) : ℚ :=
 theorem rate_nn (d : Input) (y k j : ℕ) : 0 ≤ d.rate y k j :=
   mul_nonneg (zero_le_one.trans (slk_one y)) (le_max_of_le_left (by unfold endpoint; positivity))
 
+theorem rate_weak (d : Input) (k j : ℕ) : d.rate 2 k j = d.weight k j := rfl
+
 theorem rate_le (hc : d.Checked) {k j V : Nat} (hk : k < 3) (hy : y < 3)
     (hj : j ≤ 128) (h1 : Sheet.Y y ≤ V) (h2 : V ≤ Sheet.Z) :
     (d.len.choose j : ℝ) * ((Sheet.slot k : ℝ) / V) ^ j * (1 - (Sheet.slot k : ℝ) / V) ^ (d.len - j) ≤

@@ -196,6 +196,10 @@ theorem Batch.combine (l : Batch g e xs a b) (r : Batch g e xs b c) :
     Batch g e xs a c :=
   fun i h u => if q : i < b then l i h q else r i (le_of_not_gt q) u
 
+theorem Batch.prefix (ok : Batch g e xs 1 (e.k+1))
+    (col : ∀ i, 0 < i → Column (bins e.b) i 2 (xs i)) : Prefix g e :=
+  fun i h u => ⟨xs i, col i h, ok i h (Nat.lt_succ_of_le u)⟩
+
 def col128 (i : ℕ) := Triangle.extra 290 i gf128
 def col256 (i : ℕ) := Triangle.extra 173 i gf256
 
@@ -263,6 +267,7 @@ def test (c : ℕ) (b : Span) : Hull → Bool
   | .fork _ l r => test c b l && test c b r
 
 def valid (m : ℕ) (l : Pl) (r : Hull) := fn (bins m) fun c => test c (blocks c (start l) 0) r
+
 
 private theorem add_eq (x y : ℕ) : Nat.add x y = x + y := rfl
 private theorem mul_eq (x y : ℕ) : Nat.mul x y = x * y := rfl
@@ -710,6 +715,7 @@ private theorem compared (u : ℕ → ℕ) (xs ys : List ℕ) (hl : rising E l a
         · change z ≤ x
           exact (lt_of_not_ge (fun h => by rw [Nat.ble_eq.mpr h] at e; contradiction)).le
         · exact le_rfl
+
 
 def read (r t : ℕ) := r / R^(t-1) % R
 

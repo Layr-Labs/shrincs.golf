@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.Match.J7Sec
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.HalfHit
 
+
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Realization
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -746,6 +747,7 @@ abbrev chs (p : HTPos) (t : List GoodDigest) := at1 GoodDigest.pos GoodDigest.ch
 
 noncomputable def tape (P : J4.Params) := sampleList P.dist Match2769.LD
 
+
 theorem load (sd : List GoodDigest) (p : PosN) (q : HTPos) (hp : q.nat = p.val) :
     (PkE.reveals sd p).length ≤ (chs q sd).length := by
   induction sd with
@@ -844,6 +846,11 @@ theorem on_tape {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
   rw [e,ofQ_mul (by positivity),ofQ_nat]
   exact (probEvent_mono fun t _ => position_of_crowded t).trans
     (union_all _ _ _ _ hc fun p => single hP hS p)
+
+theorem planted_on_tape (w : Plant) (raw : CtrTab)
+    (hs : Match2769.Zw ≤ wgt (PkJ.rowAlive (PkJ.failsOf (wordsOf w.vals w.sr raw)))) :
+    Pr[crowded | tape (PkJ.decPrm (PkJ.dK w raw))] ≤ ofQ disclosure :=
+  on_tape (PkJ.planted_key w raw) hs
 
 end Disclosure
 end ShrincsGolfCandidate.S2769.Red

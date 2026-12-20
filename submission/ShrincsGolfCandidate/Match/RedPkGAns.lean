@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.Match.RedPkGCalls
 import ShrincsGolfCandidate.Match.RedPlantTree2
 
+/-! The detached oracle serves physical memo entries. Only the message
+offer uses the carry permutation, including on repeated reads. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -71,6 +73,7 @@ theorem read_offer {f : WotsLeaf} {c : Nat} {lt rt : Node} {x : BitVec 256} {v :
     if_pos (show ∃ a b, q = msgQ f a b from ⟨_,_,eq⟩),Plant.tab_vals hpa]
   rfl
 
+/-- Every open detached answer equals the planted answer. -/
 theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle q = a := by
   have hv := Plant.tab_vals hpa pm raw
   unfold openAns at h
@@ -119,6 +122,9 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle 
 
 end ShrincsGolfCandidate.S2769.Red.PkG
 
+/-! Closed calls either agree with the refreshed table or
+are bad checks for every reply. The two root repetitions are handled separately
+from the search and are always open at their planted inputs. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -284,6 +290,7 @@ theorem closed_key {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) {pm : MsgTa
     cases h
   | wots => cases hk
 
+/-- The mask touches precisely the canonical HT sites outside the tape. -/
 theorem unused_spec {s : Site} (hu : unused w q = some s) :
     canonicalQuery w.vals s = q ∧ ¬ Examined w s ∧ s.virtual = false ∧ s.inSearch = false := by
   unfold unused at hu

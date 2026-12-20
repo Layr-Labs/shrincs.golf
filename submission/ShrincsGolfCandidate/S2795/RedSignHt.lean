@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.S2795.RedSignSent
 import ShrincsGolfCandidate.S2795.RedHtMain
 
+
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
@@ -36,5 +37,22 @@ theorem ctrs_first (h : Hash) (v : CircuitVals) (sd : List GoodDigest) (w : Wots
   intro c hc hd
   rw [e] at hd
   rw [searchV_first hx c (Nat.zero_le _) hc ds hd] at hok; cases hok
+
+theorem signer_ht {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (sk : SecretKey) (hst : Starts h (skSeedOf sk) v) (ms : List Message) :
+    let sd := signedList h v sk ms
+    let sw := signedWords (CWords.words (leafWord h v)) sd
+    let sc := CWords.ctrs (leafWord h v)
+    SignedConsistent sd sw ∧ SkipOk sw ∧ (∀ w, (sw w).isSome → sc w < 2 ^ 24) ∧
+    ∀ m ∈ ms, ∀ sig, evalWithAnswerFn h (signIdeal sk m) = some sig → ∃ i < M_FTS, ∃ g ∈ sd, sig = encodeSig (honestSig v sw sc (rAt (saltOf h sk m) i) g) ∧
+      decodeHMsgTarget (l3CarryOf v) (h (wireHMsg (rAt (saltOf h sk m) i) m)) = some g := by
+  intro sd sw sc
+  obtain ⟨h1, h2, h3⟩ := signer_requests ha sk hst ms
+  refine ⟨h1, h2, ctrs_lt h v sd, fun m hm sig e => ?_⟩
+  obtain ⟨i, g, x, hy, hg, rfl, hw⟩ := h3 m hm sig e
+  obtain ⟨hi, hd, hx⟩ := signedAt_spec hy
+  refine ⟨i, hi, g, hg, ?_, hd⟩
+  rw [sigVals_eq v (sw := sw) (sc := sc) _ hw fun l => ?_]
+  change ((leafWord h v (wotsLeafAt l g.pos)).map Prod.fst).getD 0 = _
+  rw [hx l]; rfl
 
 end ShrincsGolfCandidate.S2795.Red

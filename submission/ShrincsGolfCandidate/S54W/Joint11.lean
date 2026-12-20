@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.S54W.Head0
 import ShrincsGolfCandidate.S54W.Project
 set_option Elab.async false
+/-! # Two owners, round 0 -/
+/-! Two owners of one group: tables -/
 namespace Pair54.Local11
 open P512G
 set_option maxRecDepth 1000000
@@ -12,6 +14,7 @@ clit tJ0b := gnO 8 29 28 512 1 Pair54.Head0.wide P64 Q40 WtJ0 Pair54.Head0.local
 theorem tJ0b_k : chO 8 29 28 512 1 Pair54.Head0.wide P64 Q40 WtJ0 Pair54.Head0.local1 tJ0b = true := by decide +kernel
 theorem tJ0b_ok : chO 8 29 28 512 1 Pair54.Head0.wide P64 Q40 (wL 0 1024 1434 1024) Pair54.Head0.local1 tJ0b = true := (by decide +kernel : WtJ0 = wL 0 1024 1434 1024) ▸ tJ0b_k
 end Pair54.Local11
+/-! Two owners of one group: check -/
 namespace Pair54.Local11
 open P512G
 set_option maxRecDepth 1000000
@@ -28,6 +31,7 @@ private theorem allRows {f : ℕ → Bool} {xs : List ℕ}
     rw [h a List.mem_cons_self, ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
     rfl
 
+-- Project 252 rows at a time, before grouping rows by weight.
 private theorem projectRows {K Y : List (List (List ℕ))}
     (hk : K.length = 1008) (hy : Y.length = 1008)
     (chunks : ∀ i < 4, e3 (mp (prJ 8 PI) ((K.drop (252*i)).take 252))
@@ -43,6 +47,8 @@ private theorem projectRows {K Y : List (List (List ℕ))}
   exact Option.some.inj he
 
 
+-- There is just one column (b = 0) per pair. Its two projections
+-- have unit weight in vJ, so the grouped sum is a single dot product.
 private def term (a a' s : Nat) (t : List (List Nat)) :=
   zdJ (get [] t (Nat.succ (Nat.add (Nat.mul 8 s) a)))
     (get [] t (Nat.succ (Nat.add (Nat.mul 8 2) a'))) 0
@@ -65,6 +71,7 @@ private def cell (Y : List (List (List Nat))) (a a' D : Nat) :=
   fN (Nat.sub (an (term a a' 0) Y 0) (an (term a a' 1) Y 0)) fun N =>
     ck1 Pair54.Head0.wide P64 D (Nat.succ (Nat.add a a')) Q40 N (get 0 (get [] (get [] tJ0 a) a') 0)
 
+-- Walk consecutive second owners at fixed first owner.
 private def scan (Y : List (List (List Nat))) (a n : Nat) : Nat → Nat → Bool :=
   Nat.rec (motive := fun _ => Nat → Nat → Bool) (fun _ _ => true)
     (fun _ ih j D => cond (cell Y a j D)
@@ -124,6 +131,7 @@ private theorem checkProjected (Y : List (List (List ℕ)))
   exact allRows fun a ha => allRows fun a' ha' =>
     h a (hx a ha) a' (Nat.le_of_lt_succ (List.mem_range.mp ha'))
 
+-- Share the repeated coefficients across the separately checked slices.
 run_cmd Pair54.Split.projectionTable `projected0 (mp (prJ 8 PI) (KJ 8 Pair54.Head0.local1 (mk WtJ0 16 Pair54.Head0.wide 1)))
 
 theorem tJ0_rows : ∀ xs : List ℕ, (∀ a ∈ xs, a ≤ 7) →

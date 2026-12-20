@@ -35,6 +35,34 @@ set_option maxHeartbeats 1000000
 def FMHyp {α : Type} (mx : ProbComp α) (K : α → ℕ) (Q : ℕ) (q : ℝ≥0∞) : Prop :=
   ∀ j, expectedValue mx (fun x => ((K x).choose j : ℝ≥0∞)) ≤ (Q.choose j : ℝ≥0∞) * q ^ j
 
+theorem sq_eq_add_two_choose : ∀ n : ℕ, n ^ 2 = n + 2 * n.choose 2
+  | 0 => rfl
+  | n + 1 => by
+      have ih := sq_eq_add_two_choose n
+      rw [Nat.choose_succ_succ, Nat.choose_one_right]
+      nlinarith [ih]
+
+/-- **Second moment** from the first two factorial moments: `E[K²] ≤ Q·q + (Q·q)²`. -/
+theorem ev_sq_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
+    (h : FMHyp mx K Q q) :
+    expectedValue mx (fun x => (K x : ℝ≥0∞) ^ 2) ≤ (Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2 := by
+  have hpt : (fun x => (K x : ℝ≥0∞) ^ 2) =
+      (fun x => ((K x).choose 1 : ℝ≥0∞) + 2 * ((K x).choose 2 : ℝ≥0∞)) := by
+    funext x
+    rw [Nat.choose_one_right]
+    exact_mod_cast sq_eq_add_two_choose (K x)
+  rw [hpt, expectedValue_add, ev_const_mul]
+  have h1 := h 1
+  have h2 := h 2
+  rw [Nat.choose_one_right, pow_one] at h1
+  refine add_le_add h1 ((mul_le_mul' le_rfl h2).trans ?_)
+  have hQ : (2 * (Q.choose 2 : ℝ≥0∞)) ≤ (Q : ℝ≥0∞) ^ 2 := by
+    have := sq_eq_add_two_choose Q
+    exact_mod_cast (show 2 * Q.choose 2 ≤ Q ^ 2 by omega)
+  calc 2 * ((Q.choose 2 : ℝ≥0∞) * q ^ 2) = (2 * (Q.choose 2 : ℝ≥0∞)) * q ^ 2 := by ring
+    _ ≤ (Q : ℝ≥0∞) ^ 2 * q ^ 2 := mul_le_mul' hQ le_rfl
+    _ = ((Q : ℝ≥0∞) * q) ^ 2 := by ring
+
 theorem one_add_pow_eq_tsum (w : ℝ≥0∞) (n : ℕ) :
     (1 + w) ^ n = ∑' j, (n.choose j : ℝ≥0∞) * w ^ j := by
   rw [tsum_eq_sum (s := Finset.range (n + 1))]
@@ -79,6 +107,18 @@ theorem tail_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} 
 
 /-! ### The numbers at the cap `N = 2^31 + 2^20` -/
 
+theorem exp_w_le : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096 := by
+  set x : ℝ := 1 / 4096 - (1 / 4096) ^ 2 / 2 with hx
+  have hx0 : 0 ≤ x := by rw [hx]; norm_num
+  have hx1 : |x| ≤ 1 := by rw [abs_of_nonneg hx0, hx]; norm_num
+  have hb := Real.exp_bound hx1 (n := 3) (by norm_num)
+  have hb' := (abs_sub_le_iff.mp hb).1
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, abs_of_nonneg hx0] at hb'
+  norm_num at hb'
+  rw [hx]
+  norm_num
+  linarith
+
 theorem exp_neg255_le : Real.exp (-255) ≤ 1 / 2 ^ 367 := by
   rw [le_div_iff₀ (by positivity), ← Real.rpow_natCast, Real.rpow_natCast]
   have h2 : (2 : ℝ) ^ 367 = Real.exp (367 * Real.log 2) := by
@@ -88,5 +128,63 @@ theorem exp_neg255_le : Real.exp (-255) ≤ 1 / 2 ^ 367 := by
   apply Real.exp_le_one_iff.mpr
   have := Real.log_two_lt_d9
   linarith
+
+/-- The cap arithmetic: `(1 + wq)^Q/(1 + w)^(N+1) ≤ e^-255` for `w = 1/2048`, `Q·q ≤ 2^31`,
+    `N = 2^31 + 2^20`. -/
+theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
+    (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q / (1 + ENNReal.ofReal (1 / 4096)) ^ (2 ^ 34 + 2 ^ 22 + 1) ≤
+      ENNReal.ofReal (Real.exp (-255)) := by
+  set qr := q.toReal with hqr
+  have hq' : q = ENNReal.ofReal qr := (ENNReal.ofReal_toReal hq).symm
+  have hqr0 : 0 ≤ qr := ENNReal.toReal_nonneg
+  have hQqr : (Q : ℝ) * qr ≤ 2 ^ 34 := by
+    have h := ENNReal.toReal_mono (by norm_num) hQq
+    rw [ENNReal.toReal_mul, ENNReal.toReal_natCast] at h
+    simpa using h
+  set n : ℕ := 2 ^ 34 + 2 ^ 22 + 1 with hn
+  -- numerator
+  have hnum : (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q = ENNReal.ofReal ((1 + qr / 4096) ^ Q) := by
+    rw [hq', ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_one,
+      ← ENNReal.ofReal_add (by norm_num) (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+    congr 2; ring
+  have hnum_le : (1 + qr / 4096) ^ Q ≤ Real.exp (2 ^ 22) := by
+    calc (1 + qr / 4096) ^ Q ≤ Real.exp (qr / 4096) ^ Q := by
+          refine pow_le_pow_left₀ (by positivity) ?_ Q
+          linarith [Real.add_one_le_exp (qr / 4096)]
+      _ = Real.exp (Q * (qr / 4096)) := by rw [← Real.exp_nat_mul]
+      _ ≤ Real.exp (2 ^ 22) := by
+          apply Real.exp_le_exp.mpr
+          nlinarith
+  -- denominator
+  have hden : (1 + ENNReal.ofReal (1 / 4096)) ^ n = ENNReal.ofReal ((1 + 1 / 4096) ^ n) := by
+    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by norm_num) (by norm_num),
+      ← ENNReal.ofReal_pow (by norm_num)]
+  have hden_ge : Real.exp (n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) ≤ (1 + 1 / 4096) ^ n := by
+    rw [Real.exp_nat_mul]
+    exact pow_le_pow_left₀ (Real.exp_pos _).le exp_w_le n
+  have hdpos : 0 < ((1 : ℝ) + 1 / 4096) ^ n := by positivity
+  rw [hnum, hden, ← ENNReal.ofReal_div_of_pos hdpos]
+  apply ENNReal.ofReal_le_ofReal
+  calc (1 + qr / 4096) ^ Q / (1 + 1 / 4096) ^ n
+      ≤ Real.exp (2 ^ 22) / Real.exp (n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) :=
+        div_le_div₀ (Real.exp_pos _).le hnum_le (Real.exp_pos _) hden_ge
+    _ = Real.exp (2 ^ 22 - n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) := by rw [Real.exp_sub]
+    _ ≤ Real.exp (-255) := by
+        apply Real.exp_le_exp.mpr
+        rw [hn]; push_cast; norm_num
+
+/-- **Chernoff tail at the cap.** With EXT-2's factorial moments at rate `q` and `Q·q ≤ 2^31`
+    (the design: `Q ≤ 2^127`, `q = (2 − p)/2^97`), `Pr[2^31 + 2^20 < K] ≤ e^-255 ≤ 2^-367`. -/
+theorem tail_cap_le {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
+    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
+    Pr[fun x => 2 ^ 34 + 2 ^ 22 < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
+  (tail_le_of_FM h (ENNReal.ofReal (1 / 4096)) ENNReal.ofReal_ne_top (2 ^ 34 + 2 ^ 22)).trans (cap_ratio_le Q q hq hQq)
+
+theorem ofReal_exp_neg255_le : ENNReal.ofReal (Real.exp (-255)) ≤ (2 ^ 367 : ℝ≥0∞)⁻¹ := by
+  calc ENNReal.ofReal (Real.exp (-255)) ≤ ENNReal.ofReal (1 / 2 ^ 367) :=
+        ENNReal.ofReal_le_ofReal exp_neg255_le
+    _ = (2 ^ 367 : ℝ≥0∞)⁻¹ := by
+        rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
+          ENNReal.ofReal_ofNat]
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail

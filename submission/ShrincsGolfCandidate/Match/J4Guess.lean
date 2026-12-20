@@ -1,6 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J3Outputs
 
+/-! The guess floor and fresh-answer bound for one physical read.
+Only the root asymmetry uses the half surcharge. -/
+
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -8,6 +11,9 @@ local notation "cE" => PkE.circuitCharge
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped ENNReal
+
+theorem guess_indep_ans (w : Plant) (sd : List GoodDigest) (sw : Words) (q : Query) (y y' : BitVec 256) :
+    J3.Guess w (sd, sw, q, y) ↔ J3.Guess w (sd, sw, q, y') := Iff.rfl
 
 theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
@@ -19,6 +25,9 @@ theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
 
+/-! ### Exact guess / output split per query -/
+
+/-- `halfEvent` guess surcharge on a single check (at most `cE / 2 * ind (halfEvent sd)`). -/
 noncomputable def halfBadCharge (sd : List GoodDigest) : ℝ≥0∞ := by
   classical exact if halfEvent sd then PkE.nC else 0
 
@@ -68,6 +77,7 @@ theorem baseGuess_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (h : S
             cases wotsFrame q with
             | some p => dsimp only [wordGuess]; rw [h.al p.1]
             | none => rfl
+
 
 noncomputable def siteOut : Site → ℝ≥0∞
   | .bgsGuard _ _ _ st => if st.val = 0 then PkE.n1 else PkE.nC

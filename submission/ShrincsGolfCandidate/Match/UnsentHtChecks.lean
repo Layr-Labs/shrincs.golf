@@ -31,6 +31,9 @@ theorem part {e : Envelope} {i j : ℕ}
     (h : segment e.eval (later e.eval) (j-i) i = true) : Rising e i j :=
   fun t a b => segment_ok h t a (by omega)
 
+theorem splice {e : Envelope} {i j k : ℕ} (a : Rising e i j) (b : Rising e j k) : Rising e i k :=
+  fun t h g => if u : t < j then a t h u else b t (le_of_not_gt u) g
+
 theorem Envelope.major {e : Envelope} {n : ℕ} (a : S ≤ e.eval 1) (h : Rising e 1 n) :
     Major n (row e.eval n) e.eval := major_row a h
 
@@ -621,6 +624,7 @@ theorem shape2 : tr 2 = .join 80 1303258 t2_8 t2_8 := rfl
 theorem ht2 (hl : HalfHT t2_8 left2) : HTList 2 :=
   ht_root (C:=10260) (by decide) shape2 rfl (by decide) (by decide) (by decide)
     (by decide) rfl rfl left2_major left2_major root2 hl hl
+
 
 end
 end Next60.Cost.Fraction.Stopped

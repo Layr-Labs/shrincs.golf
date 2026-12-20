@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostLevel
 
+
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 open Pair
@@ -218,6 +219,17 @@ theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
   rw [sum_congr rfl e] at h
   simpa only [rhsM, prM, mul_comm] using h
 
+theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
+    (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
+    (hG : ∀ s, 0 < s → s ≤ N →
+      G s - β * prodAt s + β * (2 : ℝ)^b * a s ≤ H) :
+    rhs N b G T ≤ H + β * (2 : ℝ)^b *
+      ((T : ℝ) - 1 + ∑ t ∈ range N, charge (2^b) a t) := by
+  have he : bins (2^b) = 2^b := if_neg (by positivity)
+  have hg : ∀ s, 0 < s → s ≤ N →
+      G s - β * prodAt s + β * (bins (2^b) : ℝ) * a s ≤ H := by simpa [he] using hG
+  simpa only [rhsM, prM_pow, rhs, he, Nat.cast_pow, Nat.cast_ofNat] using rhsM_mart hN hT a G H β hβ hg
+
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
 
@@ -284,6 +296,17 @@ lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
 def cutAt (w s : ℕ) := entry w s % 256
 def baseAt (w s : ℕ) := entry w s / 256 % 256
+
+theorem chargesM {N b w : ℕ} (hN : 0 < N)
+    (h : ∀ s, 0 < s → s ≤ N → tailOK N (bins b) (s/2) (cutAt w s) (baseAt w s) = true) :
+    ∑ t ∈ range N, charge (bins b) (fun s => cutAt w s) t ≤ 1 := by
+  have hn : (N : ℝ) ≠ 0 := by positivity
+  refine (sum_le_sum (g := fun _ => 1 / (N : ℝ)) ?_).trans ?_
+  · intro t ht
+    have hh := tail_ok hN (bins_pos b)
+      (h (t+1) (by omega) (mem_range.mp ht))
+    exact hh
+  · simp [hn]
 
 theorem charges {N b w : ℕ} (hN : 0 < N)
     (h : ∀ s, 0 < s → s ≤ N → tailOK N (2^b) (s/2) (cutAt w s) (baseAt w s) = true) :

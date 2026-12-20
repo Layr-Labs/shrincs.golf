@@ -15,6 +15,7 @@ open DpBoot (split_data)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
 
+/-! ### Data packet slices (cwCells is defined in RankDigits.lean) -/
 
 def packet : List Byte := wordsLE cwCells
 theorem packet_len : packet.length = 352 := by rw [packet, wordsLE_length, cwCells_len]
@@ -25,6 +26,7 @@ def weightWords : List Nat := cwCells.drop 6
 theorem descWords_len : descWords.length = 6 := by decide +kernel
 theorem weightWords_len : weightWords.length = 38 := by decide +kernel
 
+/-! ### Pure functional model matching the 85-word RV64IM generator step-for-step -/
 
 structure BitSt where
   idx : Nat
@@ -133,6 +135,7 @@ theorem expected_stats :
     expectedCells.length = 2572 ∧ allResult.2.1 = 23377 ∧ allResult.2.2.idx = 38 := by
   decide +kernel
 
+/-! ### Connect `expectedCells` directly to the 9 rank sections of `dataSections` -/
 
 def part (i : Nat) := (dataSections[i]?.getD (0, [])).2
 
@@ -176,6 +179,7 @@ theorem expected_serial_eq :
   change serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ = _
   rw [hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1, hs.2.2.2.2.2.1, hs.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2]
 
+/-! ### The 85-word RV64IM code -/
 
 def code : List (BitVec 32) := [
   0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32,
@@ -192,6 +196,7 @@ def code : List (BitVec 32) := [
 
 theorem code_len : code.length = 85 := rfl
 
+/-! ### Primitive step helpers -/
 
 theorem step_lbu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LBU rd rs off))) {a : Nat}
@@ -290,6 +295,7 @@ theorem dataAt_low32 {s : MachineState} {a : Nat} {ws : List Nat}
   simp only [W, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   exact Nat.mod_mod_of_dvd _ (by decide)
 
+/-! ### Basic blocks of `code` (all position-independent via `symRun_reloc`) -/
 
 def sl (i n : Nat) : List (BitVec 32) := (code.drop i).take n
 

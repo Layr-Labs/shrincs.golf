@@ -29,6 +29,7 @@ theorem shallow_le (l lf : Nat) : shallow l lf ≤ 1 := by unfold shallow; split
 theorem posULog_ge (pos : Nat) : 4 ≤ posULog pos := Nat.le_add_right _ _
 theorem posULog_le (pos : Nat) : posULog pos ≤ 6 := by
   have := shallow_le 1 (htLeaf 1 pos); have := shallow_le 3 (htLeaf 3 pos); unfold posULog; omega
+theorem posU_ge (pos : Nat) : 16 ≤ posU pos := Nat.pow_le_pow_right (n := 2) (by decide) (posULog_ge pos)
 theorem posU_le (pos : Nat) : posU pos ≤ 64 := Nat.pow_le_pow_right (n := 2) (by decide) (posULog_le pos)
 theorem posULog_nat (p : HTPos) : posULog p.nat = p.uLog := by
   unfold posULog; rw [htLeaf_nat p 1 (by decide), htLeaf_nat p 3 (by decide)]; rfl
@@ -104,6 +105,7 @@ def htCalls (l k : Nat) : Nat := if k = 0 then htDeep l / 2 else 2 ^ (htHeight l
 /-- Nodes at height `k`, shallow leaves included. -/
 def htWidth (l k : Nat) : Nat := if k = 0 then htDeep l else 2 ^ (htHeight l - k)
 
+theorem htWidth_zero (l : Nat) : htWidth l 0 = htDeep l := rfl
 theorem htWidth_one (l : Nat) : htWidth l 1 = htDeep l / 2 + (htN l - htDeep l) := by rw [htDeep_full]; rfl
 /-- Every call takes two nodes, and every node is used. -/
 theorem htWidth_eq {l k : Nat} (hk : k < htHeight l) : htWidth l k = 2 * htCalls l k := by
@@ -138,6 +140,7 @@ theorem xor_one_eq (i : Nat) : i ^^^ 1 = if i % 2 = 0 then i + 1 else i - 1 := b
 theorem xor_one_lt {i n : Nat} (h : i < 2 * n) : i ^^^ 1 < 2 * n := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_div (i : Nat) : (i ^^^ 1) / 2 = i / 2 := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_ne (i : Nat) : i ^^^ 1 ≠ i := by rw [xor_one_eq]; split_ifs <;> omega
+theorem xor_one_xor (i : Nat) : i ^^^ 1 ^^^ 1 = i := by rw [Nat.xor_assoc]; simp
 
 /-! ### Addresses -/
 
@@ -146,6 +149,7 @@ abbrev TreeN (l : Nat) : Type := Fin (2 ^ htTreeBits l)
 abbrev OwnerN (pos r : Nat) : Type := Fin (nOwners (posU pos) r)
 
 def posFin (p : HTPos) : PosN := ⟨p.nat, p.nat_lt⟩
+theorem posFin_inj {p q : HTPos} (h : posFin p = posFin q) : p = q := HTPos.nat_inj (congrArg Fin.val h)
 
 /-- A WOTS+C leaf. -/
 structure WotsLeaf where
@@ -377,6 +381,11 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> exact key _ _ _ _
 
+/-- `s` is an input of `t`. -/
+def IsInput (s t : Site) : Prop := .inr s ∈ parents t
+theorem isInput_wf : WellFounded IsInput :=
+  Subrelation.wf (fun h => labelDepth_parent_lt _ h) (InvImage.wf (fun s : Site => labelDepth (.inr s)) Nat.lt_wfRel.wf)
+
 /-! ### Queries -/
 
 /-- Node that site `s` makes from its last hash answer. -/
@@ -418,6 +427,9 @@ theorem queryTag_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : queryTag (
 theorem htNodeExtra_le (l k : Nat) : htNodeExtra l k ≤ 1 := by unfold htNodeExtra; split_ifs <;> decide
 theorem siteExtra_le (s : Site) : siteExtra s ≤ 1 := by
   cases s <;> first | exact htNodeExtra_le _ _ | exact Nat.zero_le _
+/-- A doubled node is a Merkle node of the small radix. -/
+theorem siteRed_of_extra {s : Site} (h : 0 < siteExtra s) : siteRed s = merkleNodeOf (siteExtra s) := by
+  cases s <;> first | rfl | exact absurd h (lt_irrefl 0)
 
 theorem siteRed_guard (pos ow lf st a) : siteRed (.bgsGuard pos ow lf st) a = ftsRed 14 2 st.val a := by
   unfold siteRed ftsRed; by_cases h : st.val = 0 <;> simp [h]
@@ -466,6 +478,7 @@ def topRootSite : Site := .htH 3 ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by 
 /-- Its children `b = 0, 1`. -/
 def topChild (b : Fin 2) : Site := htNode 3 ⟨0, by decide⟩ 8 b.val (by decide) (lt_of_lt_of_eq b.isLt (by decide))
 
+theorem parents_topRootSite : parents topRootSite = [.inr (topChild 0), .inr (topChild 1)] := rfl
 @[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
 theorem ne_topRootSite_of_extra {s : Site} (h : 0 < siteExtra s) : s ≠ topRootSite := by rintro rfl; simp at h
 
@@ -513,7 +526,35 @@ theorem l3CarryOf_lt (v : CircuitVals) (lf3 : Nat) : l3CarryOf v lf3 < HMSG_T :=
 def matchesSite (v : CircuitVals) (s : Site) (x : BitVec 256) : Prop :=
   if s = topRootSite then pkRootOf x = pkRootOf (v.av topRootSite) else siteRed s x = siteRed s (v.av s)
 
+theorem matchesSite_self (v : CircuitVals) (s : Site) : matchesSite v s (v.av s) := by
+  unfold matchesSite; split_ifs with hs
+  · rw [hs]
+  · rfl
 theorem matchesSite_of_red {v : CircuitVals} {s : Site} {x : BitVec 256} (hne : s ≠ topRootSite)
     (h : siteRed s x = labelNode v (.inr s)) : matchesSite v s x := by unfold matchesSite; rw [if_neg hne]; exact h
+
+private theorem siteRed_mod_two (s : Site) (x : BitVec 256) : (siteRed s x).toNat % 2 = x.toNat % 2 := by
+  have hs : (step1NodeOf x).toNat % 2 = x.toNat % 2 := by rw [step1NodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
+  have hc : (chainNodeOf x).toNat % 2 = x.toNat % 2 := by rw [chainNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
+  have hm : ∀ e, (merkleNodeOf e x).toNat % 2 = x.toNat % 2 := by
+    intro e; rw [merkleNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
+  cases s with
+  | bgsGuard _ _ _ st => simp only [siteRed]; split_ifs; exacts [hs, hc]
+  | bgsNode _ r _ d _ _ => simp only [siteRed]; split_ifs; exacts [hm 0, hc]
+  | bgsMerge | bgsEdge | htF => exact hc
+  | bgsMerkle | htLeaf | htH => exact hm _
+
+/-- Flipping the lowest bit of the planted answer is never a hit. -/
+theorem not_matchesSite_xor (v : CircuitVals) (s : Site) : ¬ matchesSite v s (v.av s ^^^ 1#256) := by
+  have hx : ∀ x : BitVec 256, (x ^^^ 1#256).toNat % 2 ≠ x.toNat % 2 := by
+    intro x; rw [BitVec.toNat_xor]
+    have e := xor_one_eq x.toNat
+    change (x.toNat ^^^ 1) % 2 ≠ _
+    rw [e]; split_ifs <;> omega
+  have hp : ∀ y : BitVec 256, (pkRootOf y).toNat % 2 = y.toNat % 2 := by intro y; simp [pkRootOf, BitVec.extractLsb', Nat.shiftRight_eq_div_pow]
+  unfold matchesSite
+  split_ifs with ht
+  · subst ht; intro h; exact hx _ ((hp _).symm.trans ((congrArg (fun y => y.toNat % 2) h).trans (hp _)))
+  · intro h; exact hx _ ((siteRed_mod_two s _).symm.trans ((congrArg (fun y => y.toNat % 2) h).trans (siteRed_mod_two s _)))
 
 end ShrincsGolfCandidate.S2795.Red

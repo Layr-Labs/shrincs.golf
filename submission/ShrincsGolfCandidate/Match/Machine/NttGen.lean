@@ -3,6 +3,13 @@ import ShrincsGolfCandidate.Match.Machine.NttRun
 import ShrincsGolfCandidate.Match.Machine.Defs
 import Mathlib.Data.Nat.Bitwise
 
+/-! # Startup generator for `Ntt.data` (interface)
+
+`genCode jw` is the 136-word RV64IM routine that rebuilds the 74,616-byte table
+`Ntt.data` at `b`, entered with `x2 = b + 74624`. Word 58 (offset 232) is the
+final jump `jw`, the only placement-dependent word: it must be `jal x0` to 0x13dc.
+-/
+
 namespace ShrincsGolfCandidate.S2769.Machine.NttGen
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -38,16 +45,23 @@ def genPost : List (BitVec 32) := [
   0x01c3f633#32, 0x00030593#32, 0x00028513#32, 0x00008067#32, 0x02b55393#32, 0x01c57533#32,
   0x007585b3#32, 0x02b5d393#32, 0x01c5f5b3#32, 0x00760633#32, 0x00008067#32]
 
+
+/-- The generator; `jw` is word 58, the jump to 0x13dc. -/
 def genCode (jw : BitVec 32) : List (BitVec 32) := genPre ++ jw :: genPost
 
 abbrev w (n : Nat) : Word := BitVec.ofNat 64 n
 
+/-- The limb radix `2^43`, its square, and the modulus `135 * 2^121 - (2^21 - 1)`, as literals. -/
 local notation "R" => (8796093022208 : Nat)
 local notation "R2" => (77371252455336267181195264 : Nat)
 local notation "P" => (358891558861927285684027906275690938369 : Nat)
 local notation "M43" => (8796093022207 : Nat)
 local notation "C21" => (2097151 : Nat)
 local notation "K2" => (4157528342528 : Nat)
+
+theorem P_eq : TreeField.modulus = P := by decide
+
+/-! ### Natural-number facts for three 43-bit limbs -/
 
 theorem limbs_dec (a : Nat) : a = a % R + R * (a / R % R) + R2 * (a / R2) := by
   have h1 := Nat.div_add_mod a R
@@ -80,6 +94,8 @@ theorem add_carries (a0 a1 a2 b0 b1 b2 : Nat) (h0 : a0 < R) (h1 : a1 < R)
   · omega
   · omega
 
+/-! ### Words -/
+
 theorem tn_w {n : Nat} (h : n < 2 ^ 64) : (w n).toNat = n := bv_ofNat_toNat_of_lt h
 
 theorem tn_add {x y : Word} {m n : Nat} (hx : x.toNat = m) (hy : y.toNat = n)
@@ -98,6 +114,8 @@ theorem w_of {x : Word} {n : Nat} (hx : x.toNat = n) : x = w n := by
   apply BitVec.eq_of_toNat_eq
   rw [hx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hx ▸ x.isLt)]
 
+/-- The add routine on words: carries of `a + b + (2^129 - p)`, its top bit,
+and both normalizations, over explicit limbs. -/
 theorem add_bits_limbs (a0 a1 a2 b0 b1 b2 : Nat) (a0l : a0 < R) (a1l : a1 < R) (a2l : a2 < R)
     (b0l : b0 < R) (b1l : b1 < R) (b2l : b2 < R)
     (ha : a0 + R * a1 + R2 * a2 < P) (hb : b0 + R * b1 + R2 * b2 < P) :
@@ -159,6 +177,9 @@ theorem add_bits (a b : Nat) (ha : a < P) (hb : b < P) :
     (by rw [← limbs_dec a]; exact ha) (by rw [← limbs_dec b]; exact hb)
   rwa [← limbs_dec a, ← limbs_dec b] at h
 
+
+/-! ### Code placement -/
+
 section Machine
 variable {im : Image} {genPC : Word} {jw : BitVec 32}
 
@@ -176,15 +197,18 @@ theorem post_at (hc : CodeAt im genPC (genCode jw)) : CodeAt im (genPC + w 236) 
 theorem pc_add (g : Word) (a b : Nat) : g + w a + w b = g + w (a + b) := by
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
 
+/-- Words `236 + 4 i ..` of the routine (inside `genPost`). -/
 theorem blk (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 77) :
     CodeAt im (genPC + w (236 + 4 * i)) ((genPost.drop i).take len) := by
   have e := CodeAt.sub (post_at hc) i len (by rw [show genPost.length = 77 from rfl]; exact h)
   rwa [pc_add] at e
 
+/-- Words `4 i ..` of the routine (inside `genPre`). -/
 theorem blkP (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 58) :
     CodeAt im (genPC + w (4 * i)) ((genPre.drop i).take len) :=
   CodeAt.sub (pre_at hc) i len (by rw [show genPre.length = 58 from rfl]; exact h)
 
+/-- A linked jump. -/
 theorem jal_step {p : Word} {op : BitVec 32} {rd : Reg} {off : BitVec 21} (hc : CodeAt im p [op])
     (dec : decodeInstruction op = some (.base (.JAL rd off))) (s : MachineState) (hp : s.pc = p) :
     Steps im s 1 1 ((s.setReg rd (p + 4#64)).setPC (p + signExtend21 off)) := by
@@ -194,6 +218,7 @@ theorem jal_step {p : Word} {op : BitVec 32} {rd : Reg} {off : BitVec 21} (hc : 
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, hp]
   exact Steps.step hf hs (Steps.refl _)
 
+/-- A return through a link register. -/
 theorem ret_step {p dst : Word} {op : BitVec 32} {rs : Reg} (hc : CodeAt im p [op])
     (dec : decodeInstruction op = some (.base (.JALR .x0 rs 0))) (s : MachineState) (hp : s.pc = p)
     (target : s.getReg rs &&& ~~~1#64 = dst) : Steps im s 1 1 (s.setPC dst) := by
@@ -204,14 +229,19 @@ theorem ret_step {p dst : Word} {op : BitVec 32} {rs : Reg} (hc : CodeAt im p [o
     exact congrArg s.setPC (by simpa using target)
   exact Steps.step hf hs (Steps.refl _)
 
+
+/-! ### Field state -/
+
 structure Consts (s : MachineState) : Prop where
   m : s.getReg .x28 = w M43
   c : s.getReg .x29 = w C21
   k : s.getReg .x30 = w K2
 
+/-- `x10..x12` hold the canonical limbs of `x`. -/
 def Holds (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x10 = w (x % R) ∧ s.getReg .x11 = w (x / R % R) ∧ s.getReg .x12 = w (x / R2)
 
+/-- `x13..x15` hold the canonical limbs of `x`. -/
 def HoldsB (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x13 = w (x % R) ∧ s.getReg .x14 = w (x / R % R) ∧ s.getReg .x15 = w (x / R2)
 
@@ -228,6 +258,7 @@ shrincs_block addHiBlock := symRun {} ((genPost.drop 66).take 3) 0x1000#64 3
 shrincs_block addKeepBlock := symRun {} ((genPost.drop 70).take 6) 0x1000#64 6
 shrincs_block dblBlock := symRun {} ((genPost.drop 50).take 3) 0x1000#64 3
 
+/-- `add`: `A := A + B mod p`, `x16 := [p ≤ A + B]`, return through `x1`. -/
 theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb : b < P)
     (s : MachineState) (hp : s.pc = genPC + w 448) (k : Consts s) (hA : Holds s a)
     (hB : HoldsB s b) (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
@@ -332,6 +363,8 @@ theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb
       show v.getMem q = _
       rw [← hv, SymState.memEq_of_nil rfl u _ q, um]
 
+
+/-- `dbl`: `B := A`, then `add`. -/
 theorem dbl_run (hc : CodeAt im genPC (genCode jw)) {a : Nat} (ha : a < P)
     (s : MachineState) (hp : s.pc = genPC + w 436) (k : Consts s) (hA : Holds s a)
     (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
@@ -356,6 +389,8 @@ theorem dbl_run (hc : CodeAt im genPC (genCode jw)) {a : Nat} (ha : a < P)
     add_run hc ha ha u up (k.keep ur) uA uB (by rw [ux1]; exact hr)
   refine ⟨t, 3 + n, r1.trans st, by omega, tp.trans ux1, tA, t16,
     ur.trans tr (by decide) (by decide), fun q => (tm q).trans (um q)⟩
+
+/-! ### Reciprocal by doubling -/
 
 theorem dbl_div (y : Nat) : (2 * y) % P = (2 * (y % P)) % P ∧
     2 * y / P = 2 * (y / P) + (if P ≤ 2 * (y % P) then 1 else 0) := by
@@ -386,6 +421,7 @@ abbrev eqClob : List Reg := [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x
 
 shrincs_block eqBlock := symRun {} ((genPost.drop 5).take 4) 0x1000#64 4
 
+/-- One pass of the reciprocal loop at `eq`. -/
 theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
     (s : MachineState) (hp : s.pc = genPC + w 252) (k : Consts s) (hA : Holds s r)
     (h9 : s.getReg .x9 = w c) (c1 : 1 ≤ c) (c64 : c ≤ 64) (h22 : s.getReg .x22 = w V) :
@@ -438,6 +474,7 @@ theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
     t22, t9, uv.trans tr (fun _ h => h) (by decide), fun q => ?_⟩
   rw [← ht, SymState.memEq_of_nil rfl v _ q, vm, um]
 
+
 theorem dbl_pow (G j x : Nat) :
     (2 ^ j * x % P + 2 ^ j * x % P) % P = 2 ^ (j + 1) * x % P ∧
     2 * (G * 2 ^ j + 2 ^ j * x / P) + (if P ≤ 2 ^ j * x % P + 2 ^ j * x % P then 1 else 0) =
@@ -453,6 +490,7 @@ theorem dbl_pow (G j x : Nat) :
   · rfl
   · omega
 
+/-- The 64-pass reciprocal loop from `eq`, with garbage `G` initially in `x22`. -/
 theorem eq_loop (hc : CodeAt im genPC (genCode jw)) (x G : Nat) (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c ≤ 64 →
     s.pc = genPC + w 252 → Consts s → Holds s (2 ^ j * x % P) → s.getReg .x9 = w c →
@@ -482,6 +520,10 @@ theorem eq_loop (hc : CodeAt im genPC (genCode jw)) (x G : Nat) (hx : x < P) :
       exact ⟨u, n + m, st.trans su, by omega, up, uA, u22, uk, tr.trans ur (fun _ h => h) (fun _ h => h),
         fun q => (um q).trans (tm q)⟩
 
+
+/-! ### `emit`: store a record and its reciprocal -/
+
+/-- The four words of the record of `x` at `ptr`. -/
 def RecAt (s : MachineState) (ptr x : Nat) : Prop :=
   s.getMem (w ptr) = w (x % R) ∧ s.getMem (w (ptr + 8)) = w (x / R % R) ∧
     s.getMem (w (ptr + 16)) = w (x / R2) ∧ s.getMem (w (ptr + 24)) = w (x * 2 ^ 64 / P)
@@ -520,6 +562,7 @@ abbrev emitClob : List Reg :=
 shrincs_block emitStoreBlock := symRun {} ((genPost.drop 0).take 4) 0x1000#64 4
 shrincs_block emitTailBlock := symRun {} ((genPost.drop 9).take 5) 0x1000#64 5
 
+/-- `emit`: write the record of `x` at `ptr`, keep `x` in `A`, advance `x31` by 32. -/
 theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
     (h8 : ptr % 8 = 0) (hr : ptr + 32 ≤ 2 ^ 24)
     (s : MachineState) (hp : s.pc = genPC + w 236) (k : Consts s) (hA : Holds s x)
@@ -567,6 +610,7 @@ theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
     (tr' _ (by decide)).trans ((uv _ (by decide)))
   have r3 := ret_step (op := 0x00088067#32) (rs := .x17) (dst := s.getReg .x17)
     (blk hc 14 1 (by decide)) rfl t' tp' (by rw [t17]; exact h17)
+  -- memory after the stores and the loop
   have vmem : ∀ q, v.getMem q = if q = w ptr + w 16 then s.getReg .x12 else
       if q = w ptr + w 8 then s.getReg .x11 else if q = w ptr + w 0 then s.getReg .x10 else
         s.getMem q := fun q => (vm q).trans (um q)
@@ -608,12 +652,18 @@ theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
     rw [tmem, if_neg (addr_out hr (by decide) hq), vmem, if_neg (addr_out hr (by decide) hq),
       if_neg (addr_out hr (by decide) hq), if_neg (addr_out hr (by decide) hq)]
 
+
+/-! ### `mul`: multiply by `root1024` with double-and-add -/
+
 local notation "ROOT" => (179604897271020696699131516475189915079 : Nat)
 
+/-- The multiplier after `n` shifts, as a 128-bit value and as its two words. -/
 def rv (n : Nat) : Nat := ROOT * 2 ^ n % 2 ^ 128
 def rh (n : Nat) : Word := w (rv n / 2 ^ 64)
 def rl (n : Nat) : Word := w (rv n)
+/-- Bit `127 - n` of the root: the bit consumed by pass `n`. -/
 def rbit (n : Nat) : Nat := ROOT / 2 ^ (127 - n) % 2
+/-- Step bound of the first `n` passes. -/
 def mulCost : Nat → Nat
   | 0 => 0
   | n + 1 => mulCost n + 31 + 24 * rbit n
@@ -635,6 +685,7 @@ theorem mul_acc (K x b : Nat) (hb : b ≤ 1) :
   · simp only [if_neg (by decide : (0 : Nat) ≠ 1), Nat.add_zero]; ring_nf
   · rw [if_pos rfl, Nat.mod_add_mod]; ring_nf
 
+/-- `x21, x27, x9` hold the canonical limbs of the multiplicand. -/
 def XHolds (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x21 = w (x % R) ∧ s.getReg .x27 = w (x / R % R) ∧ s.getReg .x9 = w (x / R2)
 
@@ -653,6 +704,7 @@ theorem XHolds.keep {s t : MachineState} {cl : List Reg} {x : Nat} (h : XHolds s
     (h9 : .x9 ∉ cl := by decide) : XHolds t x :=
   ⟨(r _ h21).trans h.1, (r _ h27).trans h.2.1, (r _ h9).trans h.2.2⟩
 
+/-- Shift the multiplier and test it, at `mz`. -/
 theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 408) (h4 : s.getReg .x4 = rh n)
     (h22 : s.getReg .x22 = rl n) :
@@ -679,6 +731,8 @@ theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
   · subst h; exact bv_reloc_off genPC (w 408) 4120#64 _ rfl
   · rw [if_neg h, if_pos (by simpa using h)]; exact bv_reloc_off genPC (w 408) 4072#64 _ rfl
 
+
+/-- One pass of the multiplication loop at `mb`. -/
 theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 384) (k : Consts s)
     (hA : Holds s (ROOT / 2 ^ (128 - n) * x % P)) (hX : XHolds s x)
@@ -693,6 +747,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
   have hK : ROOT / 2 ^ (128 - (n + 1)) = 2 * K + rbit n := by
     rw [show 128 - (n + 1) = 127 - n by omega]; exact f5
   rw [hK, ← mul_acc K x _ f6]
+  -- call dbl
   have r0 := jal_step (op := 0x034000ef#32) (rd := .x1) (off := 52#21) (blk hc 37 1 (by decide)) rfl s hp
   generalize hu : (s.setReg .x1 (genPC + w (236 + 4 * 37) + 4#64)).setPC
     (genPC + w (236 + 4 * 37) + signExtend21 52#21) = u at r0
@@ -709,6 +764,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
       (by have e := ShrincsGolfCandidate.S2795.Machine.MemPreds.bv_ret_align (post_at hc) 38; rw [pc_add] at e; rw [ux1]; exact e)
   rw [ux1] at vp
   have uv : RegsPreserved (dblClob ++ [.x1]) s v := ur.trans vr (by decide) (by decide)
+  -- test the multiplier bit
   have r1 := symRun_reloc mulTestBlock rfl (blk hc 38 1 (by decide)) v vp trivial
   generalize hw : mulTestBlock.res.st.toState v
     (mulTestBlock.res.pc.eval v + (genPC + w (236 + 4 * 38) - 0x1000#64)) = v' at r1
@@ -729,7 +785,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
   have wX : XHolds v' x := hX.keep sv'
   have wk : Consts v' := k.keep sv'
   by_cases hb : rbit n = 1
-  ·
+  · -- add the multiplicand
     rw [hb] at wp
     have wp' : v'.pc = genPC + w (236 + 4 * 39) := wp.trans (bv_reloc_off genPC (w 388) 4100#64 _ rfl)
     have r2 := symRun_reloc mulCopyBlock rfl (blk hc 39 3 (by decide)) v' wp' trivial
@@ -787,6 +843,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
     · intro q
       rw [tm, wm, vm, um]
 
+
 theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ n (s : MachineState), n + c = 128 →
     s.pc = genPC + w 384 → Consts s → Holds s (ROOT / 2 ^ (128 - n) * x % P) → XHolds s x →
@@ -817,6 +874,7 @@ theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
       have : mulCost (n + 1) = mulCost n + 31 + 24 * rbit n := rfl
       omega
 
+/-- `mul`: `A := A * root1024 mod p`, return through `x17`. -/
 theorem mul_run (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P)
     (s : MachineState) (hp : s.pc = genPC + w 296) (k : Consts s) (hA : Holds s x)
     (h17 : s.getReg .x17 &&& ~~~1#64 = s.getReg .x17) :
@@ -854,6 +912,9 @@ theorem mul_run (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P)
   · show v.getMem q = _
     rw [vm, ← hu]; rfl
 
+
+/-! ### Header and constants -/
+
 theorem w_wrap1 (y : Nat) : w (y + 18446744073709551616) = w y := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_ofNat]
@@ -878,6 +939,7 @@ theorem w_eq_iff0 {b y : Nat} (hb : b + 74624 ≤ 2 ^ 24) (hy : y ≤ 74624) :
     (w b = w (b + y)) = (0 = y) := by
   rw [← w_eq_iff hb (Nat.zero_le _) hy, Nat.add_zero]
 
+/-- The seven header words. -/
 def hdr (i : Nat) : Nat := Ntt.headerWords.getD i 0
 
 abbrev headClob : List Reg :=
@@ -885,6 +947,8 @@ abbrev headClob : List Reg :=
 
 shrincs_block headBlock := symRun {} ((genPre.drop 0).take 30) 0x1000#64 30
 
+/-- Words 0-29: lower `x2` to `b`, load the constants, store the header and
+start the twist loop with `A = 1`. -/
 theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (s : MachineState) (hp : s.pc = genPC)
     (sp : s.getReg .x2 = w (b + 74624)) :
@@ -932,11 +996,16 @@ theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
       ne _ (by decide : (16:Nat) < 56), ne _ (by decide : (24:Nat) < 56), ne _ (by decide : (32:Nat) < 56),
       ne _ (by decide : (40:Nat) < 56), ne _ (by decide : (48:Nat) < 56), if_false]
 
+
+/-! ### Records in memory -/
+
+/-- Twiddle record `k`: `root1024 ^ i * radix ^ j mod p`, as in `Ntt.data`. -/
 def twiddleV (k : Nat) : Nat :=
   let j := (k + 3) % 3
   let i := (k + 3 - 43 * j) / 3
   (ROOT ^ i % P) * R ^ j % P
 
+/-- Value of record `m` (twists first, then twiddles). -/
 def recVal (m : Nat) : Nat := if m < 713 then 2 ^ m % P else twiddleV (m - 713)
 
 def HdrAt (s : MachineState) (b : Nat) : Prop := ∀ i < 7, s.getMem (w (b + 8 * i)) = w (hdr i)
@@ -944,6 +1013,7 @@ def HdrAt (s : MachineState) (b : Nat) : Prop := ∀ i < 7, s.getMem (w (b + 8 *
 def RecsAt (s : MachineState) (b : Nat) (D : Nat → Prop) : Prop :=
   ∀ m, D m → RecAt s (b + 56 + 32 * m) (recVal m)
 
+/-- Memory changed only in `[p, p + 32)`. -/
 def Only (s t : MachineState) (p : Nat) : Prop :=
   ∀ q : Word, (q.toNat < p ∨ p + 32 ≤ q.toNat) → t.getMem q = s.getMem q
 
@@ -967,6 +1037,8 @@ theorem Only.frame {s t : MachineState} {b p : Nat} (o : Only s t p) (h1 : b ≤
   have := hq _ (List.mem_singleton_self _)
   exact o q (by simp only at this; omega)
 
+/-! ### The twist loop -/
+
 abbrev twClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x22, .x23, .x31]
 
@@ -975,6 +1047,7 @@ shrincs_block twTailBlock := symRun {} ((genPre.drop 32).take 2) 0x1000#64 2
 theorem two_pow_step (i : Nat) : (2 ^ i % P + 2 ^ i % P) % P = 2 ^ (i + 1) % P := by
   rw [← Nat.add_mod, pow_succ, Nat.mul_two]
 
+/-- One pass of the twist loop at `tw`: emit record `i`, then double. -/
 theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hi : i < 713) (hcnt : i + c = 713)
     (s : MachineState) (hp : s.pc = genPC + w 120) (k : Consts s) (hA : Holds s (2 ^ i % P))
@@ -1051,6 +1124,7 @@ theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 
   · intro q hq
     rw [tm, vo q hq, um]
 
+
 theorem RecsAt.add {s t : MachineState} {b : Nat} {D : Nat → Prop} {m0 : Nat}
     (h : RecsAt s b D) (o : Only s t (b + 56 + 32 * m0)) (hr : b + 74624 ≤ 2 ^ 24)
     (hD : ∀ m, D m → m ≠ m0 ∧ m < 2330) (hnew : RecAt t (b + 56 + 32 * m0) (recVal m0)) :
@@ -1094,6 +1168,9 @@ theorem tw_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
       exact ⟨u, n + m, st.trans su, by omega, up, u31, uk, uH, uR, tr.trans ur (fun _ h => h)
         (fun _ h => h), tf.trans uf⟩
 
+
+/-! ### Twiddle values -/
+
 theorem modmul (a b c : Nat) : a * (b % P * c % P) % P = a * b % P * c % P := by
   have h1 : b % P * c % P ≡ b * c [MOD P] :=
     (Nat.mod_modEq _ _).trans ((Nat.mod_modEq b P).mul_right c)
@@ -1107,6 +1184,7 @@ theorem twiddleV_eq (j n : Nat) (hj : j < 3) :
   simp only []
   rw [show (j + 3 * n + 3) % 3 = j by omega]
 
+/-- The value held before record `n` of lane `j`. -/
 def prevV (j n : Nat) : Nat := if n = 0 then R ^ j % P else twiddleV (j + 3 * (n - 1))
 
 theorem prevV_lt (j n : Nat) : prevV j n < P := by
@@ -1133,6 +1211,9 @@ theorem lane_val (j n : Nat) (hj : j < 3) :
     · rw [Nat.one_mod_eq_one.mpr (by decide), one_mul]
     · rw [twiddleV_eq j (n - 1) hj, show (j + 3 * (n - 1) + 3 - 43 * j) / 3 = 0 by omega, pow_zero]
 
+
+/-! ### The twiddle lanes -/
+
 abbrev recClob : List Reg :=
   [.x1, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x21, .x22, .x23,
     .x27, .x31]
@@ -1140,6 +1221,7 @@ abbrev recClob : List Reg :=
 shrincs_block recTestBlock := symRun {} ((genPre.drop 47).take 1) 0x1000#64 1
 shrincs_block recTailBlock := symRun {} ((genPre.drop 50).take 3) 0x1000#64 3
 
+/-- Words 47-48: multiply by the root unless the record precedes the lane threshold. -/
 theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
     (hk : pk < 2 ^ 64) (ht : th < 2 ^ 64)
     (s : MachineState) (hp : s.pc = genPC + w 188) (k : Consts s) (hA : Holds s v)
@@ -1187,6 +1269,7 @@ theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
       (ur.trans yr (c := mulClob ++ [.x17]) (by decide) (by decide)).trans tr (by decide) (by decide),
       fun q => (tm q).trans ((ym q).trans (um q))⟩
 
+/-- Words 49-52: emit the record, step the pointer by three records, count down. -/
 theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
     (h8 : pk % 8 = 0) (hr : pk + 32 ≤ 2 ^ 24) (c1 : 1 ≤ c) (c2 : c ≤ 2 ^ 63)
     (s : MachineState) (hp : s.pc = genPC + w 196) (k : Consts s) (hA : Holds s v)
@@ -1241,6 +1324,8 @@ theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
       exact h0 this
     rw [if_neg h0, if_pos ne]; exact bv_reloc_off genPC (w 200) 4084#64 _ rfl
 
+
+/-- Records written before record `n` of lane `j`. -/
 def Dn (j n m : Nat) : Prop :=
   m < 713 ∨ (713 ≤ m ∧ m < 2330 ∧ ((m - 713) % 3 < j ∨ ((m - 713) % 3 = j ∧ (m - 713) / 3 < n)))
 
@@ -1297,6 +1382,7 @@ theorem rec_loop (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0
           (by rw [t31]; congr 1) t8 (by rw [t23]; rfl) tH tR
       exact ⟨v, n1 + n2 + m, (su.trans st).trans sv, by omega, vp, vk, vH, vR,
         ut.trans vr (fun _ h => h) (fun _ h => h), tf.trans vf⟩
+
 
 def Seeds (s : MachineState) (j : Nat) : Prop :=
   s.getReg .x24 = w (if j = 0 then 1 else 0) ∧ s.getReg .x25 = w (if j = 1 then 1 else 0) ∧
@@ -1391,6 +1477,7 @@ theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 
   · have e := vR m (by unfold Dn at hm ⊢; omega)
     exact ⟨(tm _).trans e.1, (tm _).trans e.2.1, (tm _).trans e.2.2.1, (tm _).trans e.2.2.2⟩
 
+
 theorem lane_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c = 3 →
@@ -1419,6 +1506,8 @@ theorem lane_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
       exact ⟨u, m + m2, st.trans su, by rw [Nat.succ_mul]; omega, up, uH, uR,
         tr.trans ur (fun _ h => h) (fun _ h => h), tf.trans uf⟩
 
+/-! ### `Ntt.data`, word by word -/
+
 def wb (n : Nat) : List Byte := (List.range 8).map fun i => BitVec.ofNat 8 (n / 2 ^ (8 * i))
 
 def recW (x : Nat) : List Nat :=
@@ -1437,6 +1526,7 @@ def tableW (n : Nat) (f : Nat → Nat) : List Byte :=
 
 theorem data_eq : Ntt.data =
     Ntt.headerWords.flatMap wb ++ tableW 713 twistW ++ tableW 1617 twiddleW := rfl
+
 
 def allW : List Nat :=
   Ntt.headerWords ++ (List.range 713).flatMap (fun i => recW (twistW i)) ++
@@ -1496,6 +1586,7 @@ theorem chunk (g : Nat → List Nat) (hg : ∀ m, (g m).length = 4) :
       rw [List.getElem?_append_right (by rw [len]; omega), len]
       simp [show 4 * m + r - 4 * m = r by omega]
 
+
 theorem twiddleW_eq (k : Nat) : twiddleW k = twiddleV k := rfl
 
 theorem RecAt.word {s : MachineState} {p x : Nat} (h : RecAt s p x) (r : Nat) (hr : r < 4) :
@@ -1541,10 +1632,16 @@ theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (
     · rw [show b + 8 * i = b + 56 + 32 * (713 + (i - 2859) / 4) + 8 * ((i - 2859) % 4) by omega]
       exact hm
 
+
 shrincs_block twSetBlock := symRun {} ((genPre.drop 34).take 6) 0x1000#64 6
 
+/-- Upper bound on instructions executed by the generator, final jump included
+(measured: 12,381,336). Every instruction costs one cycle except one `divu` (4). -/
 def genSteps : Nat := 13300000
 
+/-- Run the generator from any 4-aligned placement: it writes exactly `Ntt.data`
+at `b`, lowers `x2` by 74,624 to `b`, keeps `x3` and `x18`, leaves all memory
+outside `[b, b + 74616)` unchanged and jumps to 0x13dc. -/
 theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
     (hc : CodeAt im genPC (genCode jw))
     (hj : decodeInstruction jw = some (.base (.JAL .x0 d)))

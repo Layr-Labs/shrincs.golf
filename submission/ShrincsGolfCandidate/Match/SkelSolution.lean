@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 251..292, 405..422) called from three sites (197..220); the twins check's words 30.. move into the freed words at 0x5ae8 (prepare words 309..369); idea: Yukon signer R&D idea 3, extends P-r3): signer 22808 bytes (code 5310 words).
 -- Modified 2026-12-19 (Yukon, KGP: keygen swap to the VM-hosted keygen S54Kg; idea/code: hashsmasher420, submission 3d223292 (VM keygen)): keygen 150 code words + 2,624 data bytes (`S54Kg.emuKeygenImage`); total 3,224 + 23,048 + 9,032 = 35,304 bytes.
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
@@ -116,23 +117,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3224 + 23048 + 9032
+def SignerCode.bytes : Nat := 3224 + 22808 + 9032
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2624) ∧
-    (src.parts.image.code.length = 5370 ∧ src.parts.image.data.length = 1568) ∧
+    (src.parts.image.code.length = 5310 ∧ src.parts.image.data.length = 1568) ∧
     (Survive.verifyImage.code.length = 2058 ∧ Survive.verifyImage.data.length = 800) := by
   have data : src.parts.image.data.length = 1568 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 23048 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 22808 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5370 :=
+  have code : src.parts.image.code.length = 5310 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 5370 + 1568 from size))
+        4 * 5310 + 1568 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 251..292, 405..422) called from three sites (197..220); the twins check's words 30.. move into the freed words at 0x5ae8 (prepare words 309..369); idea: Yukon signer R&D idea 3, extends P-r3): rest 2635 words, runtime 5310.
 -- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): rest 2695 words, runtime 5370.
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
@@ -643,7 +644,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 2695
+  words : p.rest.length = 2635
   empty : p.extra.length = 0
   /-- Yukon R-h2: its other pieces are rest words 2031.. (0x5988) and 2103.. (0x5aa8). -/
   r1 : (p.rest.drop 2031).take 30 = Lz.bR1
@@ -729,7 +730,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e2
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5370 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5310 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -744,7 +745,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*2695+0 → k = 5370 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*2635+0 → k = 5310 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -841,7 +842,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 12268+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5370 :=
+  have k : p.image.code.length = 5310 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 

@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 251..292, 405..422) called from three sites (197..220); the twins check's words 30.. move into the freed words at 0x5ae8 (prepare words 309..369); idea: Yukon signer R&D idea 3, extends P-r3): signer 23,048 -> 22,808, total 35,064 bytes.
 -- Modified 2026-12-19 (Yukon, PRN: 3,712 declarations outside the dependency cone of the challenge theorems removed (PRN/tools/Cone.lean + prune.py safe); kept code unchanged)
 -- Modified 2026-12-19 (Yukon, KGP: keygen swap to the VM-hosted keygen S54Kg; idea/code: hashsmasher420, submission 3d223292 (VM keygen)): keygen 3,224 (VM-hosted keygen, S54KgTop), signer 23,048, verifier 9,032, total 35,304 bytes.
 -- Modified 2026-12-19 (Yukon, SLIM3: comment-only slim of modules with at most 200 dependents; code unchanged)
@@ -125,7 +126,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 35304 :=
+    (submission.image .verify).byteSize = 35064 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

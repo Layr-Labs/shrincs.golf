@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighSmall
 
-/-! Child weights for unscored moments. Compute the ungated rank polynomial,
-then drop its zero-owner column only when the parent had no owner either.
-This keeps paths which regain an owner through the next visitor group. -/
 namespace Pair54.Row.Live.High.Local
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -35,8 +32,6 @@ theorem dead (hr : r.val < 14) (hk : k ≠ 0) :
     next => rfl
   simp only [zero,umean,Finset.sum_const_zero,zero_div]
 
-/- A head group contains at most eighteen 13-bit samples in the
-exact part. Two more 9-bit target ranks leave four spare bits. -/
 open Poly (sizes batch_card rankN own away box delta invert_box face face_eq box_sum_mul invert_div den)
 open Head (four cap pay quad readAt read_rank cap_size edge_eq owner_eq depth leaves leaves_eq sibling_eq
   masks subs subs_eq D dn dn_eq signed axis axis_eq face_swap delta_ext)
@@ -460,8 +455,6 @@ theorem result_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (a b k : ℕ) :
 
 
 
-/- Keep only nonzero differences. The resulting two lists are
-independent of the number of owners and of all visitor draws. -/
 def prefixPrice (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
   let c := cap U s r
   let f := fastRead U s r
@@ -588,9 +581,6 @@ theorem head_prob (hr : r.val < 2) (hk : k = 1 ∨ k = 2) (hq : a+b ≤ 18)
 end
 end Pair54.Row.Live.High.Local
 
-/- The eight-leaf middle law needs only one child coordinate. Setting
-the score base to one collapses all scores before coefficient extraction.
-Use 160 bits for twelve 11-bit samples and two 8-bit ranks. -/
 namespace Pair54.Row.Live.High.Local
 noncomputable section
 set_option Elab.async false
@@ -654,7 +644,6 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
-/-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 13) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, entry m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
       Y ^ (univ.filter fun i => r i = l).card := by
@@ -831,7 +820,6 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 30000
 variable {r : Fin 15} {k q U a b e o i j : ℕ} {s : Bool}
 
-/-- Drop local coverage only above the exact group cutoff. -/
 def cutoff (r : Fin 15) := if r.val = 0 then 18 else 12
 def rate (U : ℕ) (s : Bool) (r : Fin 15) (a b k i j : ℕ) :=
   if a+i = 0 then 0 else
@@ -1087,7 +1075,6 @@ set_option maxRecDepth 30000
 variable {r : Fin 15} {k q U a b e o i j : ℕ} {s : Bool}
 set_option exponentiation.threshold 100000
 
-/-- The first grid is common. The second grid also agrees on both wide routes. -/
 theorem row_eq {V : ℕ} {t : Bool} (h : r.val = 0 ∨ (U ≠ 16 ∧ V ≠ 16)) (v : Table) :
     row U q k s r v = row V q k t r v := by
   have hc : Head.cap U s r = Head.cap V t r := by

@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, signer 2B): leaf charges of the walk pair (`plain_charge`, `base_charge`, `active_charge`, `topCharge`, `top_complete`, `costToEnd`).
--- Modified 2026-12-19 (Yukon, signer M1): leaf charges of the chain loop (`plain_charge`, `active_charge`, `topCharge`, `top_complete`, `costToEnd`); T3 body at 0x2a20.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (without PR 1043's verify_* part, which is about prasincs's verifier fold), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the old fold's unused loop-match lemmas (`verifyIndex`, `verify_loop`, `verify_chain`) are dropped; the verifier fold is one loop.
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
@@ -150,37 +149,27 @@ theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} 
     CodeAt image (next entry before) (Compact.leafCode l) :=
   (split_code (split_code link).2).1
 
-theorem leaf_length (l : Fin 4) : (Compact.leafCode l).length = 78 := rfl
-
-theorem plain_charge (l : Fin 4) :
-    Compact.plainPrice l (row91 l).size =
-      if l.val % 2 = 0 then ⟨27679,174490,1112,1112⟩
-      else if l.val = 1 then ⟨23165,144896,922,922⟩ else ⟨23209,145204,924,924⟩ := by
-  fin_cases l <;> decide +kernel
-
-theorem base_charge (l : Fin 4) :
-    Compact.basePrice l (row91 l).size =
-      if l.val % 2 = 0 then ⟨23147,169958,1112,1112⟩
-      else if l.val = 1 then ⟨19389,141120,922,922⟩ else ⟨19425,141420,924,924⟩ := by
+theorem leaf_length (l : Fin 4) :
+    (Compact.leafCode l).length = if l.val%2 = 0 then 150 else 156 := by
   fin_cases l <;> decide +kernel
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
-      if l.val = 1 then ⟨28830,150561,922,922⟩ else ⟨34478,181289,1112,1112⟩ := by
+      if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26892,173676,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
-  simp only [Compact.price,Compact.body_eq,first,putCost,low,Bool.false_eq_true,if_false,count,base_charge]
+  simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
   fin_cases l <;> first | rfl | contradiction
 
 /-- Body cost before the caller's header and loop control. The bitmap
 term telescopes across leaf boundaries, with one final store after T3. -/
 def topCharge (n : Nat) : ExecCost :=
   let d := putCost 3 (946*n)
-  ⟨19426*n+d,141421*n+d,924*n,924*n⟩
+  ⟨18600*n+d,140568*n+d,924*n,924*n⟩
 
 theorem top_charge (lf : Nat) :
     (topCharge lf).add (Compact.price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
   have mono := put_mono 3 (show lf*946 ≤ lf*946+946 by omega)
-  rw [Compact.price,Compact.body_eq,base_charge,count]
+  rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
   rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
   simp only [topCharge,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
@@ -188,7 +177,7 @@ theorem top_charge (lf : Nat) :
   omega
 
 theorem top_complete :
-    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨13478308,63740248,380688,380688⟩ := by decide
+    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨10799484,61050300,380688,380688⟩ := by decide
 
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -248,8 +237,8 @@ def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])
 
 structure Sites (im : Image) : Prop where
   bank : Compact.Sites im
-  body : CodeAt im 0x2a20 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2a20 (Compact.leafCode 3)) [0x00008067#32]
+  body : CodeAt im 0x2d94 (Compact.leafCode 3)
+  back : CodeAt im (next 0x2d94 (Compact.leafCode 3)) [0x00008067#32]
   flush : CodeAt im 0x3008 flushCode
   done : CodeAt im 0x300c [0x00008067#32]
 
@@ -572,13 +561,13 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
 bitmap writes depends on the global cursor, including partial words. -/
 def costToEnd (i n : Nat) : ExecCost :=
   let d := putCost 3 points - putCost 3 (i*946)
-  ⟨19435*n+d+3,141430*n+d+3,924*n,924*n⟩
+  ⟨18609*n+d+3,140577*n+d+3,924*n,924*n⟩
 
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
   have a := put_mono 3 (show i*946 ≤ (i+1)*946 by omega)
   have b := put_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
-  rw [unitCost,Compact.price,Compact.body_eq,count,base_charge]
+  rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
   simp only [costToEnd,show 3%2 = 1 from rfl,
@@ -630,11 +619,11 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
 return from the final bitmap store. Includes the 39 setup instructions. -/
 theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
-    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 13482057 fun t ys k =>
+    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 10803233 fun t ys k =>
       t.pc = base+192 ∧ t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (rows 0) s t ∧
       EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨13482057,63743997,380688,380688⟩ := by
+      k = ⟨10803233,61054049,380688,380688⟩ := by
   obtain ⟨a,sa,ha,sp,m⟩ := init_run (split_code hc).1 pc start ro
   refine (SimRun.steps_then sa (loop sites hc 412 rfl ha)).conseq (by decide) ?_
   rintro t ys k ⟨c,⟨h,rfl⟩,_,rfl⟩ _
@@ -643,9 +632,9 @@ theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = bas
     h.results.1,h.results.2,h.pad,by decide⟩
 
 theorem tree_post {u : MachineState} {cycles : Nat} (sp : t.getReg .x2 = s.getReg .x2)
-    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 63743997 ≤ SFit.fresh 3)
+    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 61054049 ≤ SFit.fresh 3)
     (back : u.getReg .x2 = t.getReg .x2) (m : MemEqOutside (rows 0) t u) :
-    SFit.treePost 3 false s u (cycles+63743997) := by
+    SFit.treePost 3 false s u (cycles+61054049) := by
   refine ⟨back.trans sp,cap,pre.trans (m.mono ?_)⟩
   intro a ha
   simp [rows,dst,slab,isTop,chRng,SFit.treeFrame] at ha ⊢

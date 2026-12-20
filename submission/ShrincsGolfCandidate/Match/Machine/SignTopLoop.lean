@@ -2,11 +2,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 
-/-! # Signer retry controller
-
-The first trial enters directly at the public hash. A miss returns to the
-stride advance and fuel test. The back edge depends only on remaining
-fuel. Only a completed attempt can increase the rejection count. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -52,8 +47,6 @@ theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
 
 def target (top : Scheme.Top) (lf : Nat) := (authTopStrip (topSib top lf)).2
 
-/-- Stable across the register-only countdown. The two words of the salt
-and the two words of the step live in x8, x9, x18 and x19. -/
 structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) : Prop where
   inp : p.Inputs s sk msg
@@ -107,8 +100,6 @@ def Head (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.
   if fuel = 0 then Done p.image s none
   else s.pc = pc+80 ∧ Live p s sk msg top x fuel i j cache
 
-/-- The extra instructions load the failure status and halt service only
-after the very last trial. -/
 def back (fuel : Nat) := if fuel = 0 then 19 else 17
 
 theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_FTS)
@@ -143,8 +134,6 @@ theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_F
     rw [rv .x8 (by decide),rv .x9 (by decide),rv .x18 (by decide),rv .x19 (by decide)]
     exact salt
 
-/-- The state after HASH, including the complete before-state for
-transporting cached data across the three packet stores. -/
 structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache)
     (s t : MachineState) (ans : BitVec 256) : Prop where
@@ -167,8 +156,6 @@ def Miss (p : Parts) (pc : Word) : Prop :=
     ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc ∧
       Live p u sk msg top x (fuel+1) i j cache
 
-/-- Every saved point can later be opened. Reading 129 bits from the
-cache alone would not ensure the high digit fits radix 135. -/
 def CacheRange (cache : Sparse.Cache) : Prop :=
   ∀ lf c k, InChain (Sparse.read (cache.getD lf []) c k)
 
@@ -250,8 +237,6 @@ theorem each {α : Type} (f : Nat → OracleComp HashSpec α) (P : α → Prop)
 
 abbrev Leaf := List Node × Sparse.Slots
 
-/-- Keep the oracle computation abstract during specialization to the
-concrete numbers of chains and leaves. -/
 structure Safe {α : Type} (P : α → Prop) (oa : OracleComp HashSpec α) : Prop where
   inv : PathInv P oa
 
@@ -287,8 +272,6 @@ theorem cache_range {seed : BitVec 128} {z : TreeOut × Sparse.Cache}
     (leaves (coefsM seed 3 0) (htN 3) (fun co lf => Sparse.leafM lf co)
       (fun co lf => activeSafe 3 0 lf co true)) out
 
-/-- A fresh lower tree flattens the saved traces. A hit recreates one
-trace. Both paths give the same bound, independently of the search. -/
 theorem flatten {ys : List Leaf} (h : ∀ y ∈ ys, Valid y.2) : Valid (ys.flatMap Prod.snd) := by
   intro c k
   unfold Sparse.read
@@ -361,21 +344,19 @@ def Attempt (p : Parts) (pc : Word) : Prop :=
     CacheRange top.cache → ReadAt p pc sk msg top x fuel i j cache s t ans →
     decodeHMsgTarget (target top) ans = some gd → cache.banned gd.pos = false →
     SimRun p.image t (signAttemptS searchP (againU fullUP) (skSeedOf sk) top
-      (saltAt (saltSeed x) i) gd cache) (95+SG_TRY) fun u y c =>
-        c.cycles ≤ 95+SG_TRY ∧ match y with
+      (saltAt (saltSeed x) i) gd cache) (95+SG_TRY2) fun u y c =>
+        c.cycles ≤ 95+SG_TRY2 ∧ match y with
           | .inr sig => Done p.image u (some sig)
           | .inl cache' =>
             if j+1 > REJ_CAP then Done p.image u none
             else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
 
-/-- 138 for HASH, 73 for the shared decoder, 22 for the call and
-tests, and 17 for advance and countdown. Reserve the exit pair once. -/
 def budget (fuel j : Nat) :=
-  fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
+  fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY2 + (if fuel = 0 then 0 else 2)
 
 theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
     138 + 95 + back fuel + budget fuel j = budget (fuel+1) j ∧
-    SG_TRY + budget fuel (j+1) = budget fuel j := by
+    SG_TRY2 + budget fuel (j+1) = budget fuel j := by
   unfold budget
   rw [show REJ_CAP+1-j = (REJ_CAP+1-(j+1))+1 by omega,Nat.succ_mul,Nat.succ_mul]
   unfold SFit.trial back
@@ -407,8 +388,6 @@ theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
 variable (miss : Miss p pc) (attempt : Attempt p pc)
 include miss attempt
 
-/-- Only admission spends an attempt. In particular a banned or malformed
-last digest still performs its HASH and takes the fuel-exhaustion exit. -/
 theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j ≤ REJ_CAP)
     (head : Head p pc sk msg top x fuel i j cache s) :
     SimRun p.image s (loop sk msg top x fuel i j cache)
@@ -453,7 +432,7 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
         exact skip (by unfold target; rw [hd]; exact ban)
       rw [if_neg ban]
       have act := attempt range read hd (by simpa using ban)
-      refine SimRun.conseq (m₁ := 95+SG_TRY+(back fuel+budget fuel (j+1))) ?_ (by omega)
+      refine SimRun.conseq (m₁ := 95+SG_TRY2+(back fuel+budget fuel (j+1))) ?_ (by omega)
         (fun _ _ _ h _ => h)
       refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat act ?_
       rintro u y c ⟨cap,post⟩ _

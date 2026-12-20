@@ -1,23 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.BudFTab
 import ShrincsGolfCandidate.S2795.RedSignRun
-
-/-!
-# The signer's caps (`BudFRun.lean`)
-
-`signPlain` is the signer without the rejection cap and without the lists of failed leaves: it signs the first digest whose four leaves find a
-word. `run_link`: the real signer does the same, unless it meets 26 failed leaves, none of layers 2 and 3 twice, before that digest.
--/
-
 namespace ShrincsGolfCandidate.S2795.BudF
-
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Red ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
-
 attribute [local instance 10] Classical.propDecidable
-
-/-! ### The plain signer -/
-
-/-- Try the salts `r0 + trial` in order until an attempt succeeds. -/
 def signPlainLoopM (seed : BitVec 128) (msg : Message) (lv3 : List (List Node)) (r0 : RVal) : Nat → Nat → OracleComp HashSpec (Option Sig)
   | 0, _ => pure none
   | fuel + 1, trial => do
@@ -27,16 +13,11 @@ def signPlainLoopM (seed : BitVec 128) (msg : Message) (lv3 : List (List Node)) 
       | some gd => match ← signAttemptM seed lv3 (rAt r0 trial) gd with
         | .inr sig => pure (some sig)
         | .inl _ => signPlainLoopM seed msg lv3 r0 fuel (trial + 1)
-
 def signPlainFuel (fuel : Nat) (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := do
   let (lv3, _) ← htTreeM (skSeedOf sk) 3 0 none []
   let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
   signPlainLoopM (skSeedOf sk) msg lv3 (rOfAns a) fuel 0
-
-/-- **The signer without caps.** -/
 def signPlain (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signPlainFuel M_FTS sk msg
-
-/-- `signRun` without caps: the first trial whose digest has four words. -/
 def plainRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Option (Nat × GoodDigest × (Fin 4 → Nat × List Nat))
   | 0, _ => none
   | fuel + 1, trial =>
@@ -45,11 +26,9 @@ def plainRun (D : Nat → Option GoodDigest) (W : CWords) : Nat → Nat → Opti
     | some gd => match attemptV W gd.pos with
       | .inr x => some (trial, gd, x)
       | .inl _ => plainRun D W fuel (trial + 1)
-
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
-
 theorem eval_plainLoop (sk : BitVec 128) (msg : Message) (r0 : RVal) (hst : Starts h sk v) : ∀ fuel trial,
     evalWithAnswerFn h (signPlainLoopM sk msg (topRows v) r0 fuel trial) =
       (plainRun (trialDigest h v r0 msg) (leafWord h v) fuel trial).map fun y => encodeSig (sigVals v (rAt r0 y.1) y.2.1 y.2.2)
@@ -66,7 +45,6 @@ theorem eval_plainLoop (sk : BitVec 128) (msg : Message) (r0 : RVal) (hst : Star
     rcases attemptV (leafWord h v) gd.pos with l | x
     · exact ih
     · rfl
-
 theorem eval_signPlainFuel (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     evalWithAnswerFn h (signPlainFuel fuel sk msg) = (plainRun (trialDigest h v (saltOf h sk msg) msg) (leafWord h v) fuel 0).map
       fun y => encodeSig (sigVals v (rAt (saltOf h sk msg) y.1) y.2.1 y.2.2) := by
@@ -75,17 +53,11 @@ theorem eval_signPlainFuel (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : 
     hQuery (wirePrfMsg (skPrfOf sk) msg) >>= fun a => signPlainLoopM (skSeedOf sk) msg t.1 (rOfAns a) fuel 0 := rfl
   rw [hs, evalWithAnswerFn_bind, ht, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
   exact eval_plainLoop ha _ _ _ hst _ _
-
-/-- **The plain signer, exactly.** -/
 theorem eval_signPlain (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     evalWithAnswerFn h (signPlain sk msg) = (plainRun (trialDigest h v (saltOf h sk msg) msg) (leafWord h v) M_FTS 0).map
       fun y => encodeSig (sigVals v (rAt (saltOf h sk msg) y.1) y.2.1 y.2.2) := by
   unfold signPlain; exact eval_signPlainFuel ha M_FTS sk msg hst
-
 end
-
-/-! ### The search is `Miss` -/
-
 theorem searchV_none {β : Type} (ans : Nat → BitVec 256) (dec : BitVec 256 → Option β) (ok : β → Bool) : ∀ fuel ctr k,
     searchV dec ok ans fuel ctr k = none ↔ Miss dec ok k ((List.range' ctr fuel).map ans)
   | 0, _, _ => ⟨fun _ => .inl fun u hu => absurd hu List.not_mem_nil, fun _ => rfl⟩
@@ -120,30 +92,22 @@ theorem searchV_none {β : Type} (ans : Nat → BitVec 256) (dec : BitVec 256 �
           · rcases x with x | x
             · exact .inl x.2
             · exact x.elim (fun z => .inr z.2) fun z => absurd y z.2.1
-
-/-! ### The real signer and the plain one -/
-
 theorem leaf_two {p q : HTPos} (e : wotsLeafAt 2 p = wotsLeafAt 2 q) : (p.lf3.val, p.lf2.val) = (q.lf3.val, q.lf2.val) := by
   have h := congrArg WotsLeaf.below e
   rw [below_wotsLeafAt, below_wotsLeafAt] at h
   have := p.lt; have := q.lt
   simp only [HTPos.nat, show ((2 : Fin 4).val) = 2 from rfl, htBitOffset] at h
   exact Prod.ext (by dsimp only; omega) (by dsimp only; omega)
-
 theorem leaf_three {p q : HTPos} (e : wotsLeafAt 3 p = wotsLeafAt 3 q) : p.lf3.val = q.lf3.val := by
   have h := congrArg WotsLeaf.below e
   rw [below_wotsLeafAt, below_wotsLeafAt] at h
   have := p.lt; have := q.lt
   simp only [HTPos.nat, show ((3 : Fin 4).val) = 3 from rfl, htBitOffset] at h
   omega
-
 section
 variable (dec : BitVec 256 → Option GoodDigest) (a : Nat → BitVec 256) (W : CWords)
-
-/-- Digest whose four leaves find a word; digest behind leaf `w`. -/
 def GoodU (u : BitVec 256) : Prop := ∃ gd, dec u = some gd ∧ ∀ l, ¬ W (wotsLeafAt l gd.pos) = none
 def HitU (w : WotsLeaf) (u : BitVec 256) : Prop := ∃ gd, dec u = some gd ∧ wotsLeafAt w.l gd.pos = w
-
 theorem plain_none : ∀ fuel trial, plainRun (fun i => dec (a i)) W fuel trial = none → ∀ u ∈ (List.range' trial fuel).map a, ¬ GoodU dec W u
   | 0, _, _, u, hu => by cases hu
   | fuel + 1, trial, h, u, hu => by
@@ -163,16 +127,12 @@ theorem plain_none : ∀ fuel trial, plainRun (fun i => dec (a i)) W fuel trial 
         · rintro ⟨gd', e', n⟩
           rw [hd] at e'; cases e'; exact n l hl
         · exact plain_none fuel (trial + 1) h u hu
-
-/-- The lists of failed leaves are right and hold the leaves `S` of layers 2 and 3. -/
 structure MemoOk (S : Finset WotsLeaf) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p) = none
   s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p) = none
   m3 : ∀ p : HTPos, wotsLeafAt 3 p ∈ S → p.lf3.val ∈ bad3
   m2 : ∀ p : HTPos, wotsLeafAt 2 p ∈ S → (p.lf3.val, p.lf2.val) ∈ bad2
-
 variable {W}
-
 theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat × Nat)} (M : MemoOk W S bad3 bad2) {q : HTPos} {l : Fin 4}
     (hl : W (wotsLeafAt l q) = none) : MemoOk W (insert (wotsLeafAt l q) S) (if l.val = 3 then q.lf3.val :: bad3 else bad3)
       (if l.val = 2 then (q.lf3.val, q.lf2.val) :: bad2 else bad2) where
@@ -204,8 +164,6 @@ theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat 
     · split_ifs
       · exact List.mem_cons_of_mem _ (M.m2 p hp)
       · exact M.m2 p hp
-
-/-- **The caps matter only after 26 failed leaves before the first good digest.** -/
 theorem run_link : ∀ fuel trial rej bad3 bad2 (S : Finset WotsLeaf), rej ≤ REJ_CAP → MemoOk W S bad3 bad2 →
     signRun (fun i => dec (a i)) W fuel trial rej bad3 bad2 = plainRun (fun i => dec (a i)) W fuel trial ∨
     ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, W w = none) ∧
@@ -213,7 +171,6 @@ theorem run_link : ∀ fuel trial rej bad3 bad2 (S : Finset WotsLeaf), rej ≤ R
   | 0, _, _, _, _, _, _, _ => .inl rfl
   | fuel + 1, trial, rej, bad3, bad2, S, hr, M => by
     rw [signRun, plainRun, List.range'_succ, List.map_cons]
-    -- a trial that is passed over
     have pass : ¬ GoodU dec W (a trial) → signRun (fun i => dec (a i)) W fuel (trial + 1) rej bad3 bad2 = plainRun (fun i => dec (a i)) W fuel (trial + 1) ∨
         ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, W w = none) ∧
           EB (GoodU dec W) (β.map (HitU dec)) (a trial :: (List.range' (trial + 1) fuel).map a) := fun hn => by
@@ -259,7 +216,5 @@ theorem run_link : ∀ fuel trial rej bad3 bad2 (S : Finset WotsLeaf), rej ≤ R
       · rcases List.mem_cons.1 hw with rfl | hw
         · exact hl
         · exact h3 w hw
-
 end
-
 end ShrincsGolfCandidate.S2795.BudF

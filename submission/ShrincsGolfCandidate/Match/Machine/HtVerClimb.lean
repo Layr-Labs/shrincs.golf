@@ -1,5 +1,3 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier helpers moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier helpers moved down by 57 words; addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -15,7 +13,6 @@ import ShrincsGolfCandidate.Match.Machine.HtVerPath
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.PkWords
 
-/-! # `ht_verify`: the climb to the top of a tree -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
@@ -40,14 +37,11 @@ shrincs_block b207 := symRun { noAlias := true } (sl 207 4) (pcv 207) 60
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-/-- The loop runs while the height is below this. -/
 def climbN (l : Nat) : Nat := if l = 3 then 9 else htHeight l - 1
 theorem climbN_le : ∀ l < 4, climbN l ≤ 9 := by decide
 
-/-- Where the loop is at height `k`. -/
 def atPc (l k : Nat) : Word := if k < climbN l then pcv 174 else pcv 211
 
-/-- The extra base-five digit comes from the unpacked key. -/
 def keyResidue (s : MachineState) := (s.getMem 0x3530#64).toNat
 
 def topResidue (lo hi key : Word) : Word :=
@@ -134,7 +128,7 @@ theorem top_sib (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s)
     show (0x3520#64 + 16#64 : Word) = 0x3530#64 from rfl, h0, h8, h16]
   exact ⟨hj.1, hj.2.1, Machine.HtVer.slot_hi (nodeHiBit_lt2 _) hj.2.2⟩
 
-abbrev jp (i : Nat) := 0x27a0#64 + BitVec.ofNat 64 (4 * i)
+abbrev jp (i : Nat) := 0x29bc#64 + BitVec.ofNat 64 (4 * i)
 def js (i n : Nat) := (helperWords.drop i).take n
 
 theorem jstep {r : Result} {i n : Nat} (hr : symRun {} (js i n) (jp i) n = some r)
@@ -225,7 +219,6 @@ theorem join_run {s : MachineState} {A : Nat} {cur sib : Node}
         ru .x20 (by decide), ru .x21 (by decide), h20, h21, residue]
       rfl
 
-/-- Node `cur` of height `k` in layer `l`; its sibling is in slot `P`, and `nc` is the nonce of the node above. -/
 structure Nd (s0 : MachineState) (l tree lf P k idx nc : Nat) (cur : Node) (s : MachineState) : Prop where
   lr : LR s0 l tree lf s
   x20 : s.getReg .x20 = nodeLo0 cur
@@ -237,7 +230,6 @@ structure Nd (s0 : MachineState) (l tree lf P k idx nc : Nat) (cur : Node) (s : 
   x25 : s.getReg .x25 = BitVec.ofNat 64 idx
   x26 : s.getReg .x26 = BitVec.ofNat 64 k
 
-/-- Left and right child into the argument registers. -/
 theorem children {s : MachineState} {A l tree lf P k idx nc : Nat} {cur sib : Node} (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 176)
     (hx5 : s.getReg .x5 = BitVec.ofNat 64 A) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000) (hs : Sib s A cur sib) :
     ∃ t n c, n ≤ 41 ∧ c ≤ (if A = mnodeA 36 then 73 else 38) ∧ Steps verifyImage s n c t ∧ t.pc = pcv 194 ∧ NodeRegs t .x12 .x13 .x14 (order idx cur sib).1 ∧
@@ -281,10 +273,8 @@ theorem hdr_node (l idx k nc : Nat) (hl : l < 4) (hi : idx < 1024) (hk : k < 9) 
   rw [← hm]
   simp [KIND_H_HT]
 
-/-- Registers that one step of the climb changes. -/
 abbrev bodyClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x20, .x21, .x22, .x24, .x25, .x26, .x28, .x29, .x30, .x31]
 
-/-- One path step, with the sibling at address `A`. -/
 theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineState} (hl : l < 4) (hk : k < climbN l) (hi : idx < 1024) (hnc : nc < 128)
     (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 176) (hx5 : s.getReg .x5 = BitVec.ofNat 64 A) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000) (hs : Sib s A cur sib) :
     SimRun verifyImage s (hQuery (wireHN l tree (idx / 2) k nc (order idx cur sib).1 (order idx cur sib).2)) 91 (fun t ans c =>
@@ -349,7 +339,6 @@ theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineSt
     · rw [m5, ym, m3, wm a ha, m2]
     · exact costMono (costAdd wc (costSteps _ _)) (by change cyc + 12 + 19 + (1 + 16 + 4) ≤ _; split_ifs at hcy ⊢ <;> omega) (by decide)
 
-/-- One turn of the loop: the sibling is in slot `P`. -/
 theorem turn_spec {l k idx tree lf P : Nat} {cur sib : Node} {s : MachineState} (hl : l < 4) (hk : k < climbN l) (hi : idx < 1024) (hP : P ≤ 36)
     (H : Nd s0 l tree lf P k idx 0 cur s) (hpc : s.pc = atPc l k) (hs : Sib s (mnodeA P) cur sib) :
     SimRun verifyImage s (hQuery (wireHN l tree (idx / 2) k 0 (order idx cur sib).1 (order idx cur sib).2)) 93 (fun t ans c =>
@@ -374,7 +363,6 @@ theorem turn_spec {l k idx tree lf P : Nat} {cur sib : Node} {s : MachineState} 
   rintro t ans c ⟨q1, q2, q3, inp, q4, q5, q6⟩
   exact ⟨q1, q2, q3, inp, (r1.mono (by decide)).trans q4 (fun _ h => h) (fun _ h => h), fun a ha => (q5 a ha).trans (m1 a), costMono (costAdd (costSteps _ _) q6) (by simp only [b174.res]; split_ifs <;> unfold mnodeA at * <;> omega) (by decide)⟩
 
-/-- The loop from height `k` up to the two nodes below the root, `n` turns. -/
 theorem climb_loop (V : Env s0 gd p authTop) {l tree lf b sh : Nat} (hl : l < 4) (hb : b + (htHeight l - 1 - (sh + 1)) ≤ 36) : ∀ (n k idx : Nat) (cur : Node) (s : MachineState),
     sh + 1 ≤ k → k + n = htHeight l - 1 → idx < 1024 → Fr s0 s → Nd s0 l tree lf (b + (k - sh - 1)) k idx 0 cur s → s.pc = atPc l k →
     SimRun verifyImage s (climbM (fun k i => wireHN l tree i k 0) (fun k => sibAt gd.pos p (b + (k - sh - 1))) n k idx cur) (93 * n) (fun t r c =>

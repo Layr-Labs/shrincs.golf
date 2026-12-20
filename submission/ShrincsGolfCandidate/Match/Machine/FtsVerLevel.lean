@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier code behind the unpacker moved down by 78 words; jump words follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier code behind the unpacker moved down by 57 words; jump words follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): bgs_verify's dead words 218..221 hold the fold table glue's first words.
 -- Modified 2026-12-19 (Yukon, verify L): the start-up calls in `CODE_sm`'s freed words and the decoder setup jump follow the start-up code (row routine 0x2ed4, index decoder 0x3250).
 -- Modified 2026-12-19 (Yukon, verify V2): `CODE_sm` with the shared add (words 112..120) and start-up words (121..132); the decoder setup jumps to 0x33b0; a merge costs at most 278 steps.
@@ -54,7 +53,7 @@ theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain 
   exact link
 
 /-- Rank lookup, guard length, nonce level and both path jumps in the installed code. -/
-def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x310010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x6d50006f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x6790006f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1350006f#32).set 218 0x00ff4537#32).set 219 0xc9050513#32).set 220 0x02a00613#32).set 221 0x7780006f#32
+def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x52c010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x0f00106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x0940106f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1350006f#32).set 218 0x00ff4537#32).set 219 0xc9050513#32).set 220 0x02a00613#32).set 221 0x7780006f#32
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   have link := CodeAt.sub codeAt_routines 320 241 (by rw [routineWords_length]; decide)
@@ -76,8 +75,8 @@ def CODE_sm : List (BitVec 32) := [
   0x73138393#32, 0x027302b3#32, 0x02733333#32, 0x03229693#32, 0x00e2d713#32, 0x03231393#32, 0x00776733#32, 0x00e35793#32, 0x00f60633#32, 0x034003ef#32,
   0x0395d293#32, 0x00761613#32, 0x00566633#32, 0x08700393#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32, 0x0055e5b3#32, 0x00765613#32,
   0x00813083#32, 0x00008067#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32, 0x00e5b333#32, 0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32,
-  0x00038067#32, 0xea858613#32, 0x18f00513#32, 0x4dd000ef#32, 0x00fea5b7#32, 0x80058593#32, 0xeb058613#32, 0x0d200513#32, 0x4c9000ef#32, 0xeb058613#32,
-  0x18f00513#32, 0x4bd000ef#32, 0x5790006f#32, 0x003b1293#32, 0x0172e2b3#32, 0x1ff2f293#32, 0x00048313#32, 0x225000ef#32, 0x02028063#32, 0x006b5c93#32,
+  0x00038067#32, 0xea858613#32, 0x18f00513#32, 0x6f9000ef#32, 0x00fea5b7#32, 0x80058593#32, 0xeb058613#32, 0x0d200513#32, 0x6e5000ef#32, 0xeb058613#32,
+  0x18f00513#32, 0x6d9000ef#32, 0x7950006f#32, 0x003b1293#32, 0x0172e2b3#32, 0x1ff2f293#32, 0x00048313#32, 0x441000ef#32, 0x02028063#32, 0x006b5c93#32,
   0x003cb293#32, 0x00029e63#32, 0x918ff0ef#32, 0x00060513#32, 0xe19ff0ef#32, 0xec8ff06f#32, 0x908ff0ef#32, 0xeb8ff06f#32, 0x03fb7293#32, 0x00200313#32,
   0x006c8c63#32, 0x0c028393#32, 0x006c9313#32, 0x10028d13#32, 0x006d0d33#32, 0x00c0006f#32, 0x18028393#32, 0x1c028d13#32, 0x03039393#32, 0x007465b3#32,
   0x8d0ff0ef#32, 0x00063303#32, 0x00863383#32, 0x04613423#32, 0x04713823#32, 0x01063303#32, 0x01863383#32, 0x04613c23#32, 0x06713023#32, 0x030d1d13#32,

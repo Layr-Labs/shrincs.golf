@@ -1,18 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedProjEagerInv
 import ShrincsGolfCandidate.S2795.RedOverLaw
-
-/-!
-# Projection: tables of the digest hash (`RedProjGen.lean`)
-
-Any decoder `dec` of one answer of the digest hash gives a digest game `decPrm dec`: an answer is accepted if `dec` returns a digest.
-`hash_split` draws the table of fresh answers in another order: first what `dec` returns at every salt and message, then the answers in
-those classes. `absorbs_SR`: the first part is the table of the digest game. Salts are 97 bits: `Salt = ZMod (2 ^ 97)` against
-`RVal = BitVec 97`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Security
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
@@ -20,13 +9,8 @@ open ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Eager ShrincsGol
 open ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw tableSampler extend_update)
 open scoped ENNReal
-
 set_option exponentiation.threshold 1000
-
 namespace Proj
-
-/-! ### Tables with independent entries -/
-
 theorem evalSPMF_bind_congr_support {α β : Type} (mx : ProbComp α) (f g : α → ProbComp β)
     (h : ∀ x ∈ support mx, 𝒮[f x] = 𝒮[g x]) :
     𝒮[mx >>= f] = 𝒮[mx >>= g] := by
@@ -38,7 +22,6 @@ theorem evalSPMF_bind_congr_support {α β : Type} (mx : ProbComp α) (f g : α 
     rw [← probOutput_evalSPMF, h x hx, probOutput_evalSPMF]
   · have hz : Pr[= x | mx] = 0 := probOutput_eq_zero mx x hx
     rw [hz, zero_mul, zero_mul]
-
 def sampleFnD {α β : Type} [DecidableEq α] (L : List α) (dflt : β) (m : α → ProbComp β) : ProbComp (α → β) :=
   match L with
   | [] => pure (fun _ => dflt)
@@ -46,7 +29,6 @@ def sampleFnD {α β : Type} [DecidableEq α] (L : List α) (dflt : β) (m : α 
       let v ← m a
       let f ← sampleFnD rest dflt m
       return Function.update f a v
-
 theorem sampleFnD_erase {α β : Type} [DecidableEq α] (L : List α) (hnd : L.Nodup) (dflt : β)
     (m : α → ProbComp β) (a : α) (ha : a ∈ L) :
     𝒮[sampleFnD L dflt m] =
@@ -75,7 +57,6 @@ theorem sampleFnD_erase {α β : Type} [DecidableEq α] (L : List α) (hnd : L.N
         apply evalSPMF_bind_congr' _; intro vx
         apply evalSPMF_bind_congr' _; intro f
         rw [Function.update_comm hax]
-
 theorem sampleFnD_absorb {α β γ : Type} [DecidableEq α] (L : List α) (hnd : L.Nodup)
     (dflt : β) (m : α → ProbComp β) (a : α) (ha : a ∈ L)
     (k : (α → β) → ProbComp γ) :
@@ -93,9 +74,6 @@ theorem sampleFnD_absorb {α β γ : Type} [DecidableEq α] (L : List α) (hnd :
       fun v0 f => Function.update_idem (f := f) (a := a) v0 v
     simp_rw [hupd]
     exact R97ProbBase.evalSPMF_bind_const_of_probFailure_zero (m a) (by simp) _
-
-/-! ### 2. `shared_eager` for any absorbing hash sampler -/
-
 theorem mem_support_sampleFnD {α β : Type} [DecidableEq α] (L : List α) (dflt : β) (m : α → ProbComp β) {f : α → β}
     (hf : f ∈ support (sampleFnD L dflt m)) : ∀ x ∈ L, f x ∈ support (m x) := by
   induction L generalizing f with
@@ -107,33 +85,21 @@ theorem mem_support_sampleFnD {α β : Type} [DecidableEq α] (L : List α) (dfl
     by_cases e : x = a
     · subst e; rwa [Function.update_self]
     · rw [Function.update_of_ne e]; exact ih hg x ((List.mem_cons.1 hx).resolve_left e)
-
-/-- Every element of a finite type. -/
 noncomputable def allOf (α : Type) [Finite α] : List α := (Fintype.ofFinite α).elems.toList
 theorem allOf_nodup (α : Type) [Finite α] : (allOf α).Nodup := Finset.nodup_toList _
 theorem mem_allOf {α : Type} [Finite α] (x : α) : x ∈ allOf α := Finset.mem_toList.2 ((Fintype.ofFinite α).complete x)
-
-/-- A table with independent entries; entry `a` has the law `m a`. -/
 noncomputable def tab {α β : Type} [Finite α] [DecidableEq α] [Inhabited β] (m : α → ProbComp β) : ProbComp (α → β) := sampleFnD (allOf α) default m
-
 theorem tab_absorb {α β γ : Type} [Finite α] [DecidableEq α] [Inhabited β] (m : α → ProbComp β) (a : α) (k : (α → β) → ProbComp γ) :
     𝒮[m a >>= fun v => tab m >>= fun f => k (Function.update f a v)] = 𝒮[tab m >>= k] :=
   sampleFnD_absorb _ (allOf_nodup α) _ m a (mem_allOf a) k
-
 theorem mem_support_tab {α β : Type} [Finite α] [DecidableEq α] [Inhabited β] {m : α → ProbComp β} {f : α → β} (h : f ∈ support (tab m)) (x : α) :
     f x ∈ support (m x) := mem_support_sampleFnD _ _ m h x (mem_allOf x)
-
-/-! ### Laws on hash functions that absorb fresh answers -/
-
 theorem swap2 {α β γ : Type} (A : ProbComp α) (B : ProbComp β) (f : α → β → ProbComp γ) :
     𝒮[A >>= fun a => B >>= fun b => f a b] = 𝒮[B >>= fun b => A >>= fun a => f a b] := evalSPMF_bind_bind_swap A B f
-
 def HashAbsorbs (D : Finset Query) (SH : ProbComp Hash) : Prop :=
   ∀ q ∈ D, ∀ (γ : Type) (k : Hash → ProbComp γ),
     𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun u => SH >>= fun h => k (Function.update h q u)] =
       𝒮[SH >>= k]
-
-/-- **Two absorbing laws agree** for whoever reads the hash only on `D`. -/
 theorem absorbs_unique {D : Finset Query} {S S' : ProbComp Hash} (hS : HashAbsorbs D S) (hS' : HashAbsorbs D S') {γ : Type} (k : Hash → ProbComp γ)
     (hk : ∀ h h' : Hash, (∀ q ∈ D, h q = h' q) → 𝒮[k h] = 𝒮[k h']) : 𝒮[S >>= k] = 𝒮[S' >>= k] := by
   classical
@@ -155,7 +121,6 @@ theorem absorbs_unique {D : Finset Query} {S S' : ProbComp Hash} (hS : HashAbsor
     by_cases e : x = q
     · subst e; rw [Function.update_self, Function.update_self]
     · rw [Function.update_of_ne e, Function.update_of_ne e]; exact hh x ((Finset.mem_insert.1 hx).resolve_left e)
-
 theorem extend_empty_update (D : Finset Query) (g : D → BitVec 256) (q : Query) (hq : q ∈ D) (v : BitVec 256) :
     Function.update (extend D ∅ g) q v = extend D ∅ (Function.update g ⟨q, hq⟩ v) := by
   funext r
@@ -166,17 +131,12 @@ theorem extend_empty_update (D : Finset Query) (g : D → BitVec 256) (q : Query
     by_cases hr : r ∈ D
     · simp [extend, hr, Function.update_of_ne (this hr)]
     · simp [extend, hr]
-
-/-- A random table on `D` absorbs fresh answers. -/
 theorem absorbs_tableDraw (D : Finset Query) : HashAbsorbs D (tableDraw D >>= fun g => pure (extend D ∅ g)) := fun q hq γ k => by
   classical
   simp only [bind_assoc, pure_bind, extend_empty_update D _ q hq]
   unfold tableDraw
   let _ : SampleableType (D → BitVec 256) := tableSampler D
   exact Budgets.absorb (⟨q, hq⟩ : D) fun g => k (extend D ∅ g)
-
-/-! ### Uniform answers with a given result -/
-
 noncomputable def unifFiber {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β) (b : β) :
     ProbComp α := by
   classical
@@ -184,7 +144,6 @@ noncomputable def unifFiber {α β : Type} [Fintype α] [DecidableEq β] [Sample
     haveI : Nonempty {a // f a = b} := ⟨⟨h.choose, h.choose_spec⟩⟩
     Subtype.val <$> @uniformSample {a // f a = b} (SampleableType.ofFintype {a // f a = b})
   else ($ᵗ α : ProbComp α)
-
 theorem probOutput_unifFiber_self {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β)
     (a : α) : Pr[= a | unifFiber f (f a)] = ((Finset.univ.filter fun a' => f a' = f a).card : ℝ≥0∞)⁻¹ := by
   classical
@@ -198,7 +157,6 @@ theorem probOutput_unifFiber_self {α β : Type} [Fintype α] [DecidableEq β] [
   refine hinj.trans ?_
   rw [@probOutput_uniformSample {a' // f a' = f a} (SampleableType.ofFintype {a' // f a' = f a})]
   congr 2; rw [Fintype.card_subtype]
-
 theorem probOutput_unifFiber_ne {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β)
     {a : α} {b : β} (hb : ∃ a', f a' = b) (hne : f a ≠ b) : Pr[= a | unifFiber f b] = 0 := by
   classical
@@ -206,14 +164,12 @@ theorem probOutput_unifFiber_ne {α β : Type} [Fintype α] [DecidableEq β] [Sa
   rw [dif_pos hb, probOutput_map_eq_tsum_ite]
   refine ENNReal.tsum_eq_zero.mpr fun x => ?_
   rw [if_neg]; rintro rfl; exact hne x.2
-
 theorem mem_support_unifFiber {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β)
     {b : β} (hb : ∃ a', f a' = b) {a : α} (ha : a ∈ support (unifFiber f b)) : f a = b := by
   classical
   unfold unifFiber at ha
   rw [dif_pos hb, support_map] at ha
   obtain ⟨x, _, rfl⟩ := ha; exact x.2
-
 theorem unif_fiber_split {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β) :
     𝒮[($ᵗ α : ProbComp α)] = 𝒮[(f <$> ($ᵗ α : ProbComp α)) >>= unifFiber f] := by
   classical
@@ -232,12 +188,10 @@ theorem unif_fiber_split {α β : Type} [Fintype α] [DecidableEq β] [Sampleabl
       have : ∀ x : α, (if b = f x then Pr[= x | ($ᵗ α : ProbComp α)] else 0) = 0 := by
         intro x; rw [if_neg]; rintro rfl; exact hex ⟨x, rfl⟩
       simp only [this, tsum_zero, zero_mul]
-
 theorem unif_fiber_split_bind {α β γ : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β)
     (k : α → ProbComp γ) :
     𝒮[($ᵗ α : ProbComp α) >>= k] = 𝒮[(f <$> ($ᵗ α : ProbComp α)) >>= fun b => unifFiber f b >>= k] := by
   rw [R97ProbBase.evalSPMF_bind_left (unif_fiber_split f) k, bind_assoc]
-
 open Classical in
 theorem probEvent_unifFiber {α β : Type} [Fintype α] [DecidableEq β] [SampleableType α] (f : α → β) {b : β} (hb : ∃ a, f a = b) (E : α → Prop) :
     Pr[E | unifFiber f b] = ((Finset.univ.filter fun a => f a = b ∧ E a).card : ℝ≥0∞) / (Finset.univ.filter fun a => f a = b).card := by
@@ -248,16 +202,10 @@ theorem probEvent_unifFiber {α β : Type} [Fintype α] [DecidableEq β] [Sample
     add_zero, Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv, Finset.filter_filter]
   · congr 3; ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact and_comm
   · obtain rfl := (Finset.mem_filter.1 ha).2; exact probOutput_unifFiber_self f a
-
 attribute [irreducible] unifFiber
-
-/-! ### Salts -/
-
 instance : NeZero (2 ^ 97 : ℕ) := ⟨by norm_num⟩
-
 def toR (z : Salt) : RVal := BitVec.ofNat R_BITS z.val
 def ofR (r : RVal) : Salt := (r.toNat : Salt)
-
 theorem toR_toNat (z : Salt) : (toR z).toNat = z.val := by
   unfold toR; rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (ZMod.val_lt z)
 theorem ofR_val (r : RVal) : (ofR r).val = r.toNat := by
@@ -265,18 +213,11 @@ theorem ofR_val (r : RVal) : (ofR r).val = r.toNat := by
 theorem toR_ofR (r : RVal) : toR (ofR r) = r := BitVec.eq_of_toNat_eq (by rw [toR_toNat, ofR_val])
 theorem ofR_toR (z : Salt) : ofR (toR z) = z := ZMod.val_injective _ (by rw [ofR_val, toR_toNat])
 theorem ofR_injective : Function.Injective ofR := fun a b h => by rw [← toR_ofR a, ← toR_ofR b, h]
-
 def lineG (r : Salt) (i : ℕ) : Salt := r + (i : Salt)
-
-/-- **The line of attempts**: the signer's salt `i` is the point `i` of the abstract line. -/
 theorem ofR_rAt (r : RVal) (i : ℕ) : ofR (rAt r i) = lineG (ofR r) i := by
   apply ZMod.val_injective
   rw [ofR_val, lineG, ZMod.val_add, ZMod.val_natCast, rAt, BitVec.toNat_add, ofR_val, BitVec.toNat_ofNat]
-
-/-- The first salt of a message, from its answer of the salt hash. -/
 noncomputable def r0Dist : ProbComp Salt := (fun a : BitVec 256 => ofR (rOfAns a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-
-/-- **First salts are uniform on 97 bits.** -/
 theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
   unfold r0Dist
   rw [probOutput_map]
@@ -291,23 +232,14 @@ theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ 97
   rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = 2 ^ 97 * ((2 ^ 159 : ℕ) : ℝ≥0∞) by norm_num,
     ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), mul_one]
-
-/-! ### The digest game of a decoder -/
-
 instance : Finite GoodDigest := Finite.of_equiv _ (Half.gdE).symm
 instance finMsg : Finite Message := finite_bitVec256
 instance finR : Finite RVal := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
-
 section
 variable (dec : BitVec 256 → Option GoodDigest)
-
 def accB (a : BitVec 256) : Bool := (dec a).isSome
-/-- Digest of a uniform accepted answer. -/
 noncomputable def decDist : ProbComp GoodDigest := unifFiber (accB dec) true >>= fun a => pure ((dec a).getD default)
-/-- The digest game: salts, `M_FTS` attempts, accepted answers and their digests. -/
 noncomputable def decPrm : Prm Salt GoodDigest := ⟨lineG, M_FTS, r0Dist, accB dec <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256)), decDist dec, pure false⟩
-
-/-- **Law of one fresh answer.** -/
 theorem accDist_decPrm : 𝒮[accDist (decPrm dec)] = 𝒮[dec <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   rw [map_eq_bind_pure_comp, unif_fiber_split_bind (accB dec)]
   unfold accDist decPrm
@@ -328,26 +260,18 @@ theorem accDist_decPrm : 𝒮[accDist (decPrm dec)] = 𝒮[dec <$> ($ᵗ BitVec 
     have hf : accB dec a = true := mem_support_unifFiber (accB dec) ⟨a0, hb0⟩ ha
     obtain ⟨g, hg⟩ := Option.isSome_iff_exists.mp hf
     simp only [hg, pure_bind, Function.comp, Option.getD_some]
-
-/-- What `dec` returns at every salt and message. -/
 abbrev DigTab : Type := Salt × Message → Option GoodDigest
-/-- An answer for every salt, message and result. -/
 abbrev FibTab : Type := (RVal × Message) × Option GoodDigest → BitVec 256
-
 noncomputable def ST : ProbComp DigTab := tab fun _ => accDist (decPrm dec)
 noncomputable def SF : ProbComp FibTab := tab fun k => unifFiber dec k.2
-
-/-- The hash with the digest answers given by `fib` and `T`. -/
 noncomputable def mergeH (g : Hash) (fib : FibTab) (T : DigTab) : Hash := fun q =>
   match hMsgFrame q with
   | some (r, m) => fib ((r, m), T (ofR r, m))
   | none => g q
-
 theorem mergeH_hMsg (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) : mergeH g fib T (wireHMsg r m) = fib ((r, m), T (ofR r, m)) := by
   unfold mergeH; rw [hMsgFrame_wireHMsg]
 theorem mergeH_other (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (h : hMsgFrame q = none) : mergeH g fib T q = g q := by
   unfold mergeH; rw [h]
-
 theorem mergeH_update_N (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (hq : hMsgFrame q = none) (u : BitVec 256) :
     Function.update (mergeH g fib T) q u = mergeH (Function.update g q u) fib T := by
   funext x
@@ -357,7 +281,6 @@ theorem mergeH_update_N (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (hq :
     cases hMsgFrame x with
     | none => dsimp only; rw [Function.update_of_ne e]
     | some a => rfl
-
 theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) (o : Option GoodDigest) (v : BitVec 256) :
     Function.update (mergeH g fib T) (wireHMsg r m) v = mergeH g (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o) := by
   funext x
@@ -372,10 +295,7 @@ theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : M
       have hne : (r', m') ≠ (r, m) := fun h => e (by cases h; rfl)
       have hne2 : (ofR r', m') ≠ (ofR r, m) := fun h => hne (by obtain ⟨a, b⟩ := Prod.mk.inj h; rw [ofR_injective a, b])
       rw [mergeH_hMsg, mergeH_hMsg, Function.update_of_ne hne2, Function.update_of_ne fun h => hne (congrArg Prod.fst h)]
-
-/-- The fresh answers, digest table first. -/
 noncomputable def SH (D : Finset Query) : ProbComp Hash := tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => pure (mergeH (extend D ∅ g) fib T)
-
 theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
   intro q hqD γ k
   unfold SH
@@ -409,16 +329,12 @@ theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
     rw [swap2]
     apply evalSPMF_bind_congr'; intro fib
     exact tab_absorb (fun _ : Salt × Message => accDist (decPrm dec)) (ofR r, m) fun T => k (mergeH (extend D ∅ g) fib T)
-
-/-- **The fresh answers, drawn through the digest table.** `k` may read the hash only on `D`. -/
 theorem hash_split (D : Finset Query) {γ : Type} (k : Hash → ProbComp γ) (hk : ∀ h h' : Hash, (∀ q ∈ D, h q = h' q) → 𝒮[k h] = 𝒮[k h']) :
     𝒮[tableDraw D >>= fun g => k (extend D ∅ g)] =
       𝒮[tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => k (mergeH (extend D ∅ g) fib T)] := by
   have h := absorbs_unique (absorbs_tableDraw D) (absorbs_SH dec D) k hk
   unfold SH at h
   simpa only [bind_assoc, pure_bind] using h
-
-/-- On the support the answers decode to the digest table. -/
 theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT : T ∈ support (ST dec)) (r : RVal) (m : Message) :
     dec (fib ((r, m), T (ofR r, m))) = T (ofR r, m) := by
   refine mem_support_unifFiber dec ?_ (mem_support_tab hf ((r, m), T (ofR r, m)))
@@ -428,15 +344,9 @@ theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT 
   rw [support_map] at h'
   obtain ⟨a, _, e⟩ := h'
   exact ⟨a, e⟩
-
-/-! ### The tables of the digest game -/
-
-/-- First salts from the answers of the salt hash. -/
 def r0Of (pm : MsgTab) : Message → Salt := fun m => ofR (rOfAns (pm m))
-
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest) :=
   ($ᵗ MsgTab) >>= fun pm => ST dec >>= fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => pure ⟨r0Of pm, T, Gd⟩
-
 theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
   r0 := by
     intro m γ k
@@ -466,9 +376,6 @@ theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
     rw [swap2]
     apply evalSPMF_bind_congr'; intro T
     exact tab_absorb (fun _ => decDist dec) p fun Gd => k ⟨r0Of pm, T, Gd⟩
-
 end
-
 end Proj
-
 end ShrincsGolfCandidate.S2795.Security

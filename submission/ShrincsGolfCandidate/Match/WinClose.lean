@@ -4,23 +4,7 @@ import ShrincsGolfCandidate.Match.CodeWHighBatch
 import ShrincsGolfCandidate.Match.CodeWJ9Route
 import ShrincsGolfCandidate.Match.CodeWLiveTerms
 
-/-! Signed windows for the 91-bit row. For loads above 52 a geometric
-bound replaces the full four-count calculation. We use one shared
-potential for rounds 2 through 13, with separate bounds at either end.
-The U16 pair loss can be carried from load 25 through load 28.
-For H and I a steeper coefficient on the heavy mean makes the
-smaller targets in Adjust.Reduced sufficient at the same threshold.
-Adjust.EarlyBounds uses the verified forks through 26 and only
-needs early merge bounds through 25. Bands.charged checks the suffix
-prices for this range. Bands.First checks the initial owner tables
-and reduces the remaining counts to shared second-column shapes.
-First.tables also supplies the first column in the Terms basis
-and uses symmetry to restrict the second column to ordered pairs.
-Mask.verified reduces those pairs to packed comparisons and single-owner
-prices on the masks that survive the opening tests. -/
 
-/- The counts distinguish owners, other visitors in the group, low matches
-   and outsiders. -/
 namespace ShrincsGolfCandidate.J9.Geo
 noncomputable section
 set_option Elab.async false
@@ -33,13 +17,10 @@ def A (a : ℕ) : ℕ :=
   [133,1000,10600,35400,74500,128000,195000,276000,371000,479000,600000,735000,880000].getD a
     (133 * 2^a)
 
-/-- Scaled expectation after m visitors when we drop the local acceptance
-test. Each visitor chooses one out of eight children uniformly. -/
 def paths (m : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) A
     (fun _ f a => Nat.add (f (a+1)) (Nat.mul 7 (f a))) m
 
-/-- A common upper bound on the direct mean for each route. -/
 def forecast (q : ℕ) : ℚ :=
   (133/121800) * (T^q/87)^12 * ((9+7*2+56*Z+448)/512)^q
 
@@ -95,8 +76,6 @@ def low : Pop := ![0,1,0,7]
 def out : Pop := ![0,0,1,7]
 def hit : Pop := ![1,0,0,7]
 
-/-- Each low match multiplies the weight by 9/8. An outsider multiplies
-it by T. The inequality 9/8 ≤ T*Z absorbs both factors in contract. -/
 private theorem through (f : ℕ → ℚ) (c : ℚ) (h o : ℕ) :
     (draw out 8)^[o] ((draw low 8)^[h] (fun p => c * weight f 2 Z p)) =
     fun p => c * (9/8)^h * T^o * weight f 2 Z p := by
@@ -246,8 +225,6 @@ private theorem mid {a b : ℕ} (hm : a+b ≤ 12) (live : ¬(a = 0 ∧ b < 8)) :
     apply middle_bound
     exact (of_decide_eq_true e).resolve_left live
 
-/-- Small groups use the certified middle rows. At 13 and above we
-keep the full child distribution and pay one for local acceptance. -/
 private theorem small (lo : 2 ≤ r.val) (hr : r.val < 14) (p : Pop) (c : ℚ) (hc : 0 ≤ c)
     (hm : p 0+p 1 ≤ 12) (live : ¬(p 0 = 0 ∧ p 1 < 8)) :
     step U s 1 r p (fun p => c * W p) ≤
@@ -319,8 +296,6 @@ noncomputable def front (r : Fin 15) := advance (hits r) (traffic r 2) (traffic 
 noncomputable def first := front 1 initial
 noncomputable def start := front 0 first
 
-/-- The first two rounds need only the child distribution. After
-these rounds all three initial owner counts have the same factors. -/
 private theorem early (hr : r.val < 2) (p : Pop) (c : ℚ) (hc : 0 ≤ c)
     (x : Fin 4 → ℚ) (hx : ∀ i, 0 ≤ x i) :
     step U s 1 r p (fun p => c * exponential x p) ≤ c * exponential (front r x) p := by
@@ -396,16 +371,12 @@ private theorem launch (hu : Lane.Route U) (q : ℕ) :
   simp only [show exponential start 0 = 1 by simp [exponential],forecast,amount]
   ring
 
-/-- All live routes, including the two U16 books, satisfy the same
-bound through load 128. The grid below uses the stronger upperAt. -/
 theorem upper (hu : Lane.Route U) (hq : q ≤ 128) :
     marginal U q 1 ≤ forecast q := by
   refine (marginal_le (v := fun _ => env q) hu (.inl rfl) (fun _ => good hq)).trans ?_
   rw [High.mix,launch hu]
   exact le_of_eq (by ring)
 
-/-- We keep different weights on owners and other group members after
-the first round. This lets the next round charge the two cases separately. -/
 def headInput : Fin 4 → ℚ := ![4,21/10,1711/1600,T]
 def tilt (U : ℕ) : ℚ := if U = 16 then 33/20 else 43/20
 def price0 (U : ℕ) : ℚ := if U = 16 then 84/1000 else 33/1000
@@ -413,8 +384,6 @@ def price1 : ℚ := 17/1000
 def beginAt (U : ℕ) : Fin 4 → ℚ :=
   ![tilt U,tilt U,factor (traffic 0 2) 16 headInput,factor (traffic 0 3) 16 headInput]
 
-/-- Scale each child factor once so the inner sums use natural numbers.
-The three exponents add to m, giving a common denominator 1600^m. -/
 private def scaled (x : Fin 4 → ℚ) (i : Fin 4) := (1600 * x i).num.toNat
 private def childWeight (x : Fin 4 → ℚ) (m i j : ℕ) :=
   scaled x 0 ^ i * scaled x 2 ^ j * scaled x 3 ^ (m-i-j)
@@ -428,9 +397,6 @@ private theorem childWeight_eq {x : Fin 4 → ℚ}
     rw [← pow_add,← pow_add,show i+j+(m-i-j) = m by omega]]
   ring
 
-/- Both head rounds use the same triangular indices in Cache.cell.
-The book supplies the round-specific coefficients. A zero-owner group
-below 16 contributes zero by High.empty. -/
 open Flow in
 private def localCheck (rows : Rows) (x y : Fin 4 → ℚ) (d : ℚ) (m a : ℕ) :=
   decide (a = 0 ∨
@@ -499,8 +465,6 @@ private theorem rowBound {rows : Flow.Rows} {n a b : ℕ} {x y : Fin 4 → ℚ} 
   exact mul_le_mul_of_nonneg_right ((le_div_iff₀ (by positivity)).mp e)
     (prod_nonneg fun l _ => pow_nonneg (hx l) _)
 
-/-- Beyond the checked rows the unrestricted one-draw factor is smaller
-than either incoming weight. Apply the discount once to the whole group. -/
 private theorem large {a b n : ℕ} {f d z u v : ℚ}
     (hf : 0 ≤ f) (hz : 0 ≤ z) (hu : z ≤ u) (hv : z ≤ v) (fz : f ≤ z)
     (e : f^(n+1) ≤ d * z^(n+1)) (hd : 0 ≤ d) (h : n < a+b) :
@@ -599,8 +563,6 @@ private theorem openHead (hu : Lane.Route U) (p : Pop) (c : ℚ) (hc : 0 ≤ c) 
     rcases hu with rfl|rfl|rfl <;> fin_cases i <;> decide +kernel
   all_goals rcases hu with rfl|rfl|rfl <;> decide +kernel
 
-/-- The expected weight after seeding the two head rounds, followed by
-twelve middle contractions and the terminal factor in amount. -/
 def forecastAt (U q : ℕ) :=
   amount q 12 * 133 * price1 * price0 U * factor (weights U) 64 (beginAt U) ^ q
 
@@ -651,8 +613,6 @@ private theorem tilted_ok (hu : Lane.Route U) (hq : q ≤ 128) :
   simp only [fixed r.val (by omega), fixed (r.val+1) (by omega)]
   exact suf.row r hr p e
 
-/-- Each book pays for the actual local tests through group sizes eight
-and twelve in rounds zero and one. The middle rounds share the same W. -/
 theorem upperAt (hu : Lane.Route U) (hq : q ≤ 128) :
     marginal U q 1 ≤ forecastAt U q := by
   refine (marginal_le (v := fun _ => tilted U q) hu (.inl rfl) (fun _ => tilted_ok hu hq)).trans ?_
@@ -698,8 +658,6 @@ def rate (k q : ℕ) :=
   else if q ≤ 38 then unit (bound k q)
   else unit (bound i (endpoint i q))
 
-/-- Proposed numerators in units of 2⁻²⁰⁰. Each route is checked by
-Joint.check, including the transition from load 29 to 28. -/
 def totals : List (List ℕ) := [
   [0, 60483155, 1949619302, 36901987192, 532942452613, 6616896920345, 72108787716284, 719504544913824,
     6683635259472457, 31020905560599963, 140821323499061651, 634582990416753070, 2908494182988634677,
@@ -890,8 +848,6 @@ private theorem same_child (t : Choice) (r x : ℕ) :
     omega
   | succ => rw [next_owner]
 
-/-- Both wide routes use the same second book. Folding the initial owner
-modulo 32 preserves all later owners and can only add direct coverage. -/
 theorem wide {S : Set Choice} {t : Choice} (h : Route.coveredD 64 S t) :
     Route.coveredD 32 S t := by
   have digit (s : Choice) (r d : ℕ) : s.digitAt 64 r d = s.digitAt 32 r d := by
@@ -952,8 +908,6 @@ theorem rate_le (m : MeanGrid lowRate) (h : High) {k : ℕ} (hk : k < 3)
       exact meanTransport (PWK.owner_route hk)
         (Geo.upperAt (PWK.owner_route hk) (by unfold last at hi; split at hi <;> omega))
     next other =>
-      -- Use all ten certified loads directly, including those between
-      -- the original endpoints. This leaves the Short.High API intact.
       by_cases mid : q ≤ 38
       · rw [if_pos mid]
         have : NeZero (owners k) := ⟨by unfold owners; positivity⟩
@@ -1027,10 +981,6 @@ def priced (w : Window) : Window :=
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Grid.Short
 
-/-! Charge the diagonal and the heavy mean together. For z = (x-t)₊
-and y = min(x,t), we have y² + 2tz = x² - z². On each retained bin,
-E[xz] ≥ E[x²] - t E[x]. A lower bound on E[z²] therefore needs
-only the two certified moments on that bin. -/
 namespace ShrincsGolfCandidate.J9.Adjust
 open Pair54 Pair54.Clip Pair54.Marginal Pair54.Window CodeW
 noncomputable section
@@ -1127,10 +1077,6 @@ theorem joint_diagonal {a b : ℕ} {s : Source}
   refine le_trans ?_ (div_le_div_of_nonneg_right (le_max_right _ _) (by positivity))
   linarith only [e,h,u]
 
-/- With a larger coefficient on the heavy mean, retain the difference
-between 36 times the raw second moment and 35 times the joint charge.
-Two squares control it, one centered at a shifted clipping threshold
-and the other at the mean of a padded bin. -/
 private def margin (t x : ℚ) :=
   36*x^2 - 35*(min x t ^ 2 + 12/5*t*(x - min x t))
 
@@ -1147,8 +1093,6 @@ private theorem shifted {t x : ℚ} (ht : 0 ≤ t) :
   rw [min_eq_right g]
   exact le_of_eq (by ring)
 
-/-- The gap g is the distance from the padded mean to the threshold,
-scaled by p*b. Above the threshold the difference is a square. -/
 private theorem centered {a b p m x : ℚ} (hb : 0 < b) :
     let g := p*a - m*b
     g*(5*g + 2*p*a)*(x^2 - margin (a/b) x) ≤ 7*a^2*(p*x-m)^2 := by
@@ -1310,8 +1254,6 @@ def chosen (s : Source) := s.fork ++ s.next2 ++ s.next3
 
 def gain (U q : ℕ) (t : ℚ) : Cost U q := fun H z r => Loss.gap t (X H z) (X H r)
 
-/-- For U16 alone we need the combined off-diagonal gap from load 14
-through load 28. The other cells pay for the entire raw pair. -/
 def Deductions : Prop :=
   ∀ q, 14 ≤ q → q ≤ 28 →
     Loss.total numT (denT 0) (chosen (source7 0 q)) ≤
@@ -1354,8 +1296,6 @@ theorem of_counts
   by_cases e : z.2 13 = r.2 13 <;> by_cases k : owner2 z = owner2 r <;>
     simp [gain,spend,forkShare,earlyShare,lateShare,e,k]
 
-/-- Only the last fork and the merge at round two are needed. The
-right side permits any certified contribution to the ordered pair gap. -/
 def Front : Prop :=
   ∀ q, 14 ≤ q → q ≤ 28 →
     Loss.total numT (denT 0) ((source7 0 q).fork ++ (source7 0 q).next2) ≤
@@ -1385,8 +1325,6 @@ theorem front_of_counts
   by_cases e : z.2 13 = r.2 13 <;> by_cases k : owner2 z = owner2 r <;>
     simp [gain,spend,forkShare,earlyShare,e,k,pos]
 
-/-- Prepending one visitor preserves every witness for direct coverage.
-The same new visitor is used on both paths of an ordered pair. -/
 private theorem extend_X {U q : ℕ} (H : Draw U q) (G : Draw U (q+1))
     (v : ∀ i, G.1 i.succ = H.1 i) (b : ∀ r i, G.2 r i.succ = H.2 r i)
     (p : Pth U) : X H p ≤ X G p := by
@@ -1440,8 +1378,6 @@ theorem gain_mono {U : ℕ} (hu : Lane.Route U) {t : ℚ} (ht : 0 ≤ t) :
   have e := gap_left ht (nn G p) (ext z)
   simpa only [Loss.gap,mul_comm (X G p),mul_comm (min (X G p) t)] using e
 
-/-- A column of lower bounds in units of 2⁻³²⁰. The loss is only
-subtracted for the narrow route in the indicated load range. -/
 def Earned (col : ℕ → ℕ) : Prop :=
   ∀ q, 14 ≤ q → q ≤ 28 →
     units 320 (col q) ≤ off (gain (owners 0) q ((numT:ℚ)/denT 0))
@@ -1490,8 +1426,6 @@ theorem Front.earned (f : Front) : Earned original := by
   refine le_trans (le_of_eq ?_) (add_le_add x y)
   simp only [units,Nat.cast_add,add_div]
 
-/-- Twelve lower bounds at scale 2⁻¹⁷⁶. Loads above 25 reuse the
-same bound, without assuming independent visitors on the two paths. -/
 def target (q : ℕ) :=
   ([14252529672,
     35517720994,
@@ -1510,8 +1444,6 @@ def Through25 : Prop :=
   ∀ q, 14 ≤ q → q ≤ 25 →
     units 176 (target q) ≤ off (gain (owners 0) q ((numT:ℚ)/denT 0))
 
-/-- At a fixed clipping threshold it suffices to check a prefix.
-The last lower bound carries over to every remaining load. -/
 def carry (n : ℕ) (f : ℕ → ℕ) (q : ℕ) := f (min q n) * 2^144
 
 theorem earned_of_prefix {n : ℕ} {f : ℕ → ℕ} (hn : 14 ≤ n)
@@ -1530,7 +1462,6 @@ def carried := carry 25 target
 theorem Through25.earned (f : Through25) : Earned carried :=
   earned_of_prefix (by decide : 14 ≤ 25) f
 
-/-- Sums of the rounded fork and early merger targets at 14–25. -/
 def target995 (q : ℕ) :=
   ([13754340614, 34379740519, 82184590584, 188929749310, 420127738796, 904027935414, 1890281490887, 3852850854577, 7654222201464, 14861625495654, 28296345269376, 52807869357376] : List ℕ).getD (q-14) 0
 
@@ -1670,8 +1601,6 @@ set_option exponentiation.threshold 100000
 
 variable {d : Input} {S : Finset HTPos} {P : J4.Params} {B : Rates}
 
-/-- Each entry combines the joint diagonal and the raw pair
-cost at scale 2³²⁰. The 84 checks below use the original source records. -/
 def table : List (List Nat) :=
   [[0,
    155670959940136569568564871168,
@@ -1773,8 +1702,6 @@ def smallRate (col : ℕ → ℕ) (k q : ℕ) :=
 def subtotal (col : ℕ → ℕ) (d : Input) :=
   diagB d 1 28 (net col) (fun k => 2^320 * (Sheet.own k * 2^44))
 
-/-- The two columns need only be compared after summing each window.
-A pointwise maximum would lose the savings from the earlier loads. -/
 def second (d : Input) := max (subtotal Adjust.original d) (subtotal Adjust.carried d)
 
 variable {col : ℕ → ℕ}
@@ -1787,7 +1714,6 @@ theorem second_le (d : Input) : d.diag 1 28 (smallRate col) ≤ subtotal col d :
   rw [div_div]
   norm_num
 
-/-- Additional diagonal cost at slope 12t/5, in units of 2⁻²³². -/
 def extra : List (List ℕ) :=
   [[0,
     15,
@@ -1882,12 +1808,8 @@ def surcharge (k q : ℕ) := Sheet.at2 extra k q * 2^88
 def premium (d : Input) :=
   diagB d 1 28 surcharge (fun k => 2^320 * (Sheet.own k * 2^44))
 
-/-- All three sets of targets use the same clipping threshold. Take
-the largest total before charging the additional diagonal cost. -/
 def reserve (d : Input) := max (second d) (subtotal Adjust.reducedCol d)
 
-/-- Only H and I use the steeper line. Other windows have room at
-the original slope, including the endpoint with no heavy contribution. -/
 def useSteep (d : Input) := decide (d.w.cap ≤ rowI.cap)
 def fullPrice (d : Input) := reserve d + if useSteep d then premium d else 0
 
@@ -1973,8 +1895,6 @@ theorem mean_grid (mom : Adjust.Moments) : MeanGrid lowRate := by
     refine le_trans ?_ (CodeW.umean_const (Fin q → CodeW.Choice) (1 : ℚ)).le
     exact CodeW.umean_mono fun _ => CodeW.umean_le_one_of_ind _
 
-/-- Multiplication by the route probability turns all three slopes
-into the same exchange rate between heavy mean and light variance. -/
 def factor (steep : Bool) (k : ℕ) := Adjust.slope steep k / (Sheet.own k * 2^44 : ℕ)
 def exchange (steep : Bool) := Sheet.slot 0 / (Sheet.Y 1 : ℚ) * factor steep 0
 
@@ -2152,8 +2072,6 @@ theorem split (p : Slice steep col lowRate L H) (S : Finset HTPos) (t : List Goo
   exact mul_le_mul' le_rfl (remainder_split _ _ (p.nn _ (sh_lt u) _)
     (p.heavy.nn _ (sh_lt u) _) (p.eq _ (sh_lt u) _))
 
-/-- Keep the denominator fixed as the heavy mean x ranges from zero to h.
-After clearing it the price is convex in x, so checking both endpoints suffices. -/
 theorem joint_max {α : Type} (mx : ProbComp α) {a c m h v e s r b : ℝ}
     (ha : 0 ≤ a) (hh : 0 ≤ h) (hm : h ≤ m) (hc : a*m < c)
     (he : 0 ≤ e) (hv : e*h ≤ v) (hs : 0 ≤ s) (hr : 0 ≤ r)
@@ -2231,8 +2149,6 @@ theorem strong {d : Input} {u : ℕ} (hc : d.Checked) (p : Slice (useSteep d) co
   exact expectedValue_mono _ fun t => max_le_max le_rfl
     (Routes.charge_le hP ((by decide : 0 < Match2769.Zm).trans_le hS) t)
 
-/-- Alternative loss estimates only need to pay at these eight inputs.
-Window G follows from H by prefix monotonicity. -/
 def FitsColumn (col : ℕ → ℕ) : Prop :=
   ∀ d ∈ [inputH,inputI,inputJ,inputK,inputL,inputM,inputN,inputO], subtotal col d ≤ second d
 
@@ -2294,8 +2210,6 @@ theorem ideal_secure_j9_of_geometric :
 
 end
 
-/-- The shared middle layers are checked once per load. At 43 and 52
-the two wide routes use the U32 book via Short.wide_mean. -/
 theorem geometric_high : Short.High := by
   intro i hi q h
   by_cases small : q ≤ 38
@@ -2348,9 +2262,6 @@ theorem ideal_secure_j9_of_losses : IdealSecure (sizes := Sizes69) idealProgram 
 end
 end ShrincsGolfCandidate.J9
 
-/-! Condition on both sets of leaves before averaging the two heads.
-The two paths see the same openings, but use disjoint sets of ranks
-in each of the first two rounds. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Merge
 open CodeW CodeW.Mean Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Pairs Finset
 noncomputable section
@@ -2434,8 +2345,6 @@ theorem independent (f : ℚ → ℚ) (s t : Bool) (z : Layout q) :
   rw [umean_mul_right,rank_pair _ _ _ _ sep.1,rank_pair _ _ _ _ sep.2,mul_mul_mul_comm]
 
 
-/-- The suffix population only uses leaf positions. The same test for
-both moments discards exactly the zero products on retained leaves. -/
 def position (z : Layout q) :=
   population (branchStep z.2.2.1 (after z.1 0 z.2.1) z.2.2.2)
 
@@ -2539,8 +2448,6 @@ theorem visitors (s : Bool) (hr : r.val < 2) (κ : State q) (d : Leaves q r) (w 
   · simpa only [g,h,if_true] using visitor s hr d.1 (d.2 i) w
   · simp only [g,h,if_false,umean_const]
 
-/- At fixed leaves, only the owners have a rank test. Full sibling sets
-and the child population are read from the same leaves for both moments. -/
 open Classical in
 def viaCounts (f : ℚ → ℚ) (s : Bool) (κ : State q) (d : Leaves q r) :=
   invert (edge 16 s r) (roundL r.val) fun v w =>
@@ -2581,7 +2488,6 @@ theorem meanRank_eq (hr : r.val < 2) (f : ℚ → ℚ) (s : Bool) (κ : State q)
     simp only [h,false_and,if_false,umean_const]
 
 
-/-- Translate both paths by the same target leaf in each round. -/
 def shiftLeaves (hr : r.val < 14) (l : Branch r) (q : ℕ) :
     Equiv.Perm (Fin q → Branch r) :=
   let t (v : Fin q → Branch r) := fun i =>
@@ -2677,8 +2583,6 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 10000
 set_option exponentiation.threshold 10000
 
-/-- Monotonicity applies to the actual paired excess, so it is safe to
-carry the merge and fork bounds from different loads. -/
 theorem start_mono (z : Pth 16) (t : ℚ) :
     Monotone fun q => Pairs.start q z (Pairs.excess t) := by
   apply monotone_nat_of_le_succ
@@ -2770,9 +2674,6 @@ theorem ideal_secure_j9_of_early (loss : Adjust.EarlyBounds) :
 
 end ShrincsGolfCandidate.J9
 
-/- For each retained population, sum a prefix of suffix scores in one
-operation. Modulo B-1 the packed digits have equal weight. The 197-bit
-digit bound prevents wrap even when all 79 positions are retained. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands
 open Pair54 Pair54.Row.Live Pair54.Row.Live.Pairs Finset
 noncomputable section
@@ -2840,8 +2741,6 @@ theorem eval_eq {q k : ℕ} (hk : k = 0 ∨ k = 2) (ends : ℕ → ℕ) (w : Ear
   refine sum_congr rfl fun h _ => ?_
   rw [read_coeff (mem_range.mp hb) (min_le_left _ _) hk,mul_sum]
 
-/-- The selected prefix is the same for the product and mass.
-A zero endpoint requires no estimate for that population. -/
 def Fits (q d : ℕ) (ends : ℕ → ℕ) (lo hi : Early.Table) : Prop :=
   ∀ a < 8, 0 < ends a → ∀ b < 7-a, ∀ h < q+1-a-b,
     (lo a b h : ℚ) ≤ d * Early.measure q 2 a b h ∧ d * Early.measure q 0 a b h ≤ hi a b h
@@ -2899,10 +2798,6 @@ theorem credit (l : 14 ≤ q) (u : q ≤ 25) (hd : 0 < d) (ok : Fits q d ends lo
   refine le_trans ?_ step
   exact le_of_eq (by ring)
 
-/- Each row is indexed by the exact owner count a from 1 to 4, then
-the group-only count b from 0 to 6-a. Entries within a row use the
-low-only count h. Pack the proposed lower and upper weights together
-at scale 2^48. The Checks proposition below is the remaining obligation. -/
 def endpoints : List (List ℕ) := [
 [0, 49, 45, 46, 47],
   [0, 49, 46, 47, 48],
@@ -3149,8 +3044,6 @@ def weights : List (List ℕ) := [
 
 def stop (q a : ℕ) := (endpoints.getD (q-14) []).getD a 0
 
-/- A 32-bit lane contains two 11-bit mantissas and two 5-bit shifts.
-Round the product down and the mass up, including the final unit. -/
 def entry (q a b h : ℕ) :=
   let i := ([0,0,6,11,15] : List ℕ).getD a 0 + b
   ((weights.getD (q-14) []).getD i 0 >>> (32*h)) % 2^32
@@ -3276,9 +3169,6 @@ theorem early (c : Checks) : EarlyBounds :=
 theorem bills (c : ∀ q, 14 ≤ q → q ≤ 25 → Early.Bill q) : EarlyBounds :=
   Early.paid_of_checks c
 
-/- The book weights sum to 112. Use the smaller of the two product
-counts and the larger of the two mass counts on each arm separately.
-The sibling mask is still computed from one shared opening. -/
 open Early
 
 theorem price_nonneg {r : Fin 15} (hr : r.val < 2) (s : Bool) (k : ℕ)
@@ -3409,9 +3299,6 @@ theorem ideal_secure_j9_of_shared_counts (c : Adjust.Bands.Shared) :
 
 end ShrincsGolfCandidate.J9
 
-/- Price the two initial owners independently before expanding the common
-   second column. Only the two initial shapes are erased. In particular
-   every occupancy in the second column survives this substitution. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.First
 open Pair54.Row.Live Pair54.Row.Live.Pairs.Early Pair54.Row.Live.Pairs.Early.Collect
 open ShrincsGolfCandidate.CodeW Finset AddMonoidAlgebra
@@ -3544,9 +3431,6 @@ theorem int_sum (k n : ℕ) (f : ℕ → Grid → ℤ) :
   | zero => simp [integrate,Poly.box_zero]
   | succ n ih => simp only [sum_range_succ,int_add,ih]
 
-/- Evaluate the polynomial in the hit and low counts at B^8 and B.
-   Each signed coefficient is bounded before recovering it. The two
-   signs in a forward difference cancel before exponentiation. -/
 
 open Pair54.Flow (force)
 
@@ -3667,8 +3551,6 @@ theorem box_bound (n : ℕ) (f : Grid → ℤ) (m : ℤ) (hm : 0 ≤ m) (h : ∀
     rw [sum_const,card_range,nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast e) (by positivity)
 
-/- Row n lists pairs (a,b) in lexicographic order, a+b ≤ n. The
-   finite differences certify these integers before either arm uses them. -/
 def table (k : ℕ) : List (List ℕ) :=
   if k = 0 then
   [[0],
@@ -3813,7 +3695,6 @@ theorem recover {k n : ℕ} (hn : n ≤ 7) (e : fast k n = encoded k n) :
     (row_room _ _ (h x hx)).trans_le (pow_le_pow_right₀ (by decide) (by omega))) g a (by omega)
   exact sub_eq_zero.mp (unique (by decide : 0 < B) _ _ (h a (by omega)) t b (by omega))
 
-/- Four owner counts share the same finite differences in each check. -/
 private theorem block0_0 :
     fast 0 0 = encoded 0 0 ∧
     fast 0 1 = encoded 0 1 ∧
@@ -3961,8 +3842,6 @@ theorem total_eq {q k : ℕ} (hq : 14 ≤ q) (hk : k = 0 ∨ k = 2) (a b h : ℕ
   rw [priced _ _ _ _ _ i j hi' hj' _ (mem_powerset.mp hr) (mem_powerset.mp hs)
     (mem_powerset.mp ht),next,arm_eq hk hi',arm_eq hk hj',column]
 
-/- Expand the three groups against the same excluded sets. After the
-   contraction the outside and low-only visitors enter just two powers. -/
 def guests (n a b : ℕ) : ℤ :=
   (Collect.weight n a b : ℤ) * (6^a * 50^b * 168^(n-a-b))
 
@@ -4059,9 +3938,6 @@ theorem ideal_secure_j9_of_first (ok : Adjust.Bands.First.Targets) :
 
 end ShrincsGolfCandidate.J9
 
-/- Terms uses low + 3 * far as its second variable. Substitute Y - 3
-   in the certified first column to change basis without another CDF pass.
-   The 512 padding is applied once per owner, before the two arms meet. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.First
 open Pair54.Row.Live Pair54.Row.Live.Pairs.Early Pair54.Row.Live.Pairs.Early.Collect
 open Finset
@@ -4173,7 +4049,6 @@ theorem shifted_eq {k n : ℕ} (hk : k = 0 ∨ k = 2) (hn : n ≤ 7)
   refine sum_congr rfl fun j _ => ?_
   rw [← translate,mul_left_comm]
 
-/- Check only the live entries of a consumer's table. -/
 def agrees (k : ℕ) (s : Terms.First) : Bool :=
   (List.range 8).all fun n => (List.range (n+1)).all fun p =>
     if 0 < p ∧ p ≤ 5 then (List.range (n-p+1)).all fun d =>
@@ -4241,10 +4116,6 @@ theorem tables {k : ℕ} (hk : k = 0 ∨ k = 2) {s : Terms.First} {t : Terms.Sec
 end
 end ShrincsGolfCandidate.J9.Adjust.Bands.First
 
-/- A mask bit matters only at a depth absent from the owner's shape.
-   A nonzero opening weight forces that entire sibling group to be
-   populated. For absent depths this population comes from outside
-   the owner. Reserve one more visit if the exact hit is also absent. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Mask
 open Pair54.Row.Live Pair54.Row.Live.Pairs.Early Pair54.Row.Live.Pairs.Early.Collect
 open Finset
@@ -4394,10 +4265,6 @@ theorem triangle {k : ℕ} {f : Price} {t : Terms.Second}
   intro p q z hp hpq hu a ha ua la d hd
   rw [values p q z hp hpq hu a ha ua la d hd,table_eq ok hp (hp.trans_le hpq) hu ha ua]
 
-/- Proposed single-owner prices in 56-bit fields. Mask.Valid is a
-   separate obligation for these values. The mask index is 4i+2j+l.
-   Order shapes by size, then by the successive partial sums of their
-   coordinates, with the largest prefix as the most significant key. -/
 
 def prices0 : List ℕ := [
   0,
@@ -4938,9 +4805,6 @@ def combined (f : Price) (p q : ℕ) (x y z : Shape) : ℤ :=
     if w = 0 then 0 else
       w * (lookup f i j l x * lookup f i j l y * 512^(6-(p+q)))
 
-/- One packed comparison per ordered triple checks every retained
-   exact-hit count and outside count. The 256-bit spacing exceeds the
-   bound on the absolute difference even for signed coefficients. -/
 def pack (f : Price) (p q r : ℕ) :=
   visit p fun x => visit q fun y => visit r fun z =>
     force (x 4+y 4+z 4) fun a =>

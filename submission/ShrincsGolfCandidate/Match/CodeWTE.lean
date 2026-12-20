@@ -5,30 +5,15 @@ import ShrincsGolfCandidate.S2795.PairK2Law
 import ShrincsGolfCandidate.Match.CodeWTB
 import ShrincsGolfCandidate.Match.CodeWTC
 import ShrincsGolfCandidate.Match.CodeWTD
-/-! # Weighted middle code: local laws, part 1 (`CodeWTE.lean`). Only what depends on the code; the rest is used from `S2795`. -/
-/-! ### `S2795/PairKDLaw.lean` -/
 section
-/-!
-# Two-leaf counting lemma (`DLaw.lean`)
-
-As `Law2.count`, with any weight `w` per leaf in place of `Y` per hit at `l`. With weight `Y` at `l`, `V` at a second leaf `m` that parts from
-`l` at level `d`, and 1 elsewhere, the two one-signature sums are explicit: `own2` and `foreign2`.
--/
-
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
-
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
-
 open Finset
-
 section
 attribute [local instance 10] Classical.propDecidable
-
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- **Counting lemma, any weight per leaf**: the sum over all outcomes of any function `g` of the thresholds and of `∏ w (leaf)`. -/
 theorem countW (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) * ∏ i, w (r i) =
     ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8, nu g a b c *
@@ -78,13 +63,8 @@ theorem countW (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) (g : ℕ → ℕ →
   have e4 := sum_fn (F := M) fun p : Leaf × Wd => ind (okS t l p.1 p.2) * w p.1
   rw [Fintype.card_coe] at e4
   exact e4
-
-/-! ### Two marked leaves -/
-
-/-- Words of one own signature at a leaf that parts at level `d`. -/
 def wd (d a b c : ℕ) : ℕ := if d = 0 then (if 8 < a then Tc 9 9 7 else 0) else if d = 1 then (if 8 < b then Tc a 9 7 else 0) else
   if 6 < c then Tc a b 7 else 0
-
 theorem own2 (a b c : ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : ∑ p : Leaf × Wd, ind (okS ![a, b, c] l p.1 p.2) * w2 l m Y V p.1 =
     Tc a b c * Y + pbn a b c + wd (dvl l m) a b c * (V - 1) := by
   have e : ∀ p : Leaf × Wd, ind (okS ![a, b, c] l p.1 p.2) * w2 l m Y V p.1 =
@@ -103,8 +83,6 @@ theorem own2 (a b c : ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : ∑ p : Leaf
   generalize dvl l m = d at h4
   have : d = 0 ∨ d = 1 ∨ d = 2 := by omega
   rcases this with rfl | rfl | rfl <;> simp <;> congr
-
-/-- **Counting lemma for two leaves.** -/
 theorem count2 (M : Finset Z) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) =
@@ -116,15 +94,7 @@ theorem count2 (M : Finset Z) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (g : ℕ �
 end
 end PWS
 end
-
-/-! ### `S2795/PairKDProg.lean` -/
 section
-/-!
-# The two-leaf local law as a kernel program (`DProg.lean`)
-
-All outcomes with `a` own and `b` other signatures are packed in one number: slot `32 x + y` (`W` bits) holds the number of covered words, summed
-over the outcomes with `x` hits at the target leaf and `y` at the second leaf.
--/
 namespace PWD
 open P512D hiding RCS cks cksq gps gpt kdC ksC tcp tjC
 set_option maxRecDepth 1000000
@@ -133,13 +103,9 @@ open PD0 (fn fn1 fn2 fn3)
 open P512L (g3 fc dP dN fil zp al)
 open PWL (TT pb)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
-/-- One grid point: open levels, positive and negative difference of the covered words, words of an own signature at the target leaf, at all other
-leaves, and at one leaf that parts at level 0, 1, 2. -/
 noncomputable def gpt (a b c : ℕ) : List ℕ :=
   [fc a b c, Nat.sub (dP TT a b c) (dN TT a b c), Nat.sub (dN TT a b c) (dP TT a b c), g3 TT a b c, pb a b c,
     cond (Nat.ble a 8) 0 (g3 TT 9 9 7), cond (Nat.ble b 8) 0 (g3 TT a 9 7), cond (Nat.ble c 6) 0 (g3 TT a b 7)]
-/-- The grid points with a nonzero difference (235 of 800). -/
 noncomputable def gps : List (List ℕ) := fo (fun i r => fn1 (gpt (Nat.div i 80) (Nat.mod (Nat.div i 8) 10) (Nat.mod i 8)) fun e =>
   cond (Nat.beq (Nat.add (get 0 e 1) (get 0 e 2)) 0) r (e :: r)) [] (List.range 800)
 noncomputable def cks (V Y d : ℕ) (AP AN F : List (List ℕ)) (s : ℕ) (R : List (List ℕ)) : Bool :=
@@ -147,26 +113,19 @@ noncomputable def cks (V Y d : ℕ) (AP AN F : List (List ℕ)) (s : ℕ) (R : L
   cond (al 8 fun a => cond (Nat.ble a s) (fn (Nat.sub s a) fun b => fn (Nat.sub (zp AP F a b) (zp AN F a b)) fun z =>
       fn (Nat.mul (Nat.pow 255 (Nat.succ a)) E) fun D => fn (Nat.add (Nat.mul 3 (Nat.sub (cond (Nat.ble s 8) s 8) a)) d) fun i => ckz V Y s a i D z R) true)
     (cond (Nat.ble 8 s) (fn (Nat.pow (Nat.add (Nat.add Y V) 6) s) fun z => ckz V Y s 8 d E z R) true) false
-/-- **The check** for a second leaf that parts at level `d`: the literal `K` bounds the local law for all loads up to `q`. -/
 noncomputable def kdC (W q d : ℕ) (K : List (List (List ℕ))) : Bool :=
   fn (Nat.pow 2 W) fun V => fn (Nat.pow V 32) fun Y => fn2 gps fun G => fn3 (tab 8 fun S => fil S G) fun LL => fn2 (ow LL V Y d 1) fun AP =>
   fn2 (ow LL V Y d 2) fun AN => fn2 (pwr V Y q) fun PW => fn2 (fr PW q d) fun F =>
   al (Nat.succ q) fun s => fn2 (get [] K s) fun R => cks V Y d AP AN F s R
 end PWD
 end
-
-/-! ### `S2795/PairKDSound.lean` -/
 section
-/-!
-# The kernel check proves the two-leaf law (`DSound.lean`)
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
-
 open Finset
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_prod mean_sib mean_sq mean_two meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT start_ok sum_if t1 t2 t3 tN tNQ tN_U tabC u0 u0_le u1 u1_le u2 u2_le u_sib w14
 open PWL
@@ -177,11 +136,6 @@ open PDW
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab ac get_tab get_eq ac_eq fo_eq sumR)
-
-/-! ### Other signatures -/
-
-/-! ### Grid points -/
-
 theorem gps_sum (f : List ℕ → ℕ) (hf : ∀ e, get 0 e 1 = 0 → get 0 e 2 = 0 → f e = 0) :
     (gps.map f).sum = ∑ k ∈ range 800, f (gpt (k / 80) (k / 8 % 10) (k % 8)) := by
   have key : ∀ l : List ℕ, ((fo (fun i r => fn1 (gpt (Nat.div i 80) (Nat.mod (Nat.div i 8) 10) (Nat.mod i 8)) fun e =>
@@ -198,7 +152,6 @@ theorem gps_sum (f : List ℕ → ℕ) (hf : ∀ e, get 0 e 1 = 0 → get 0 e 2 
         rw [show f (gpt (i / 80) (i / 8 % 10) (i % 8)) = 0 from hf _ h'.1 h'.2, zero_add]; rfl
       · rw [List.map_cons, List.sum_cons]; rfl
   exact (key _).trans (sumR _ _)
-
 theorem wt_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (hc : c < 8) :
     (wtE V Y d (gpt a b c) : ℤ) = Tc a b c * Y + pbn a b c + wd d a b c * (V - 1) := by
   have e : get 0 (gpt a b c) (Nat.add 5 d) = wd d a b c := by
@@ -215,8 +168,6 @@ theorem wt_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {d a b c : ℕ} (hd : d < 3) (h
   rw [e, show get 0 (gpt a b c) 3 = g3 TT a b c from rfl, show get 0 (gpt a b c) 4 = pb a b c from rfl, TT_eq ha hb hc, pb_eq ha hb hc]
   simp only [Nat.add_eq, Nat.mul_eq, Nat.sub_eq]
   push_cast [Nat.cast_sub hV]; ring
-
-/-- The covered words as a function on all of `ℕ`. -/
 def gT (a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then Tc a b c else 0
 theorem gT_eq (a b c : ℕ) : g3 TT a b c = gT a b c := by
   unfold gT
@@ -230,7 +181,6 @@ theorem gT_eq (a b c : ℕ) : g3 TT a b c = gT a b c := by
         exact get_out _ _ (by rw [h2]; by_contra hc; exact h ⟨ha, hb, by omega⟩)
       · rw [get_out [] (get [] TT a) (by rw [h1.1]; omega)]; rfl
     · rw [get_out [] TT (by rw [TT_shape.1]; omega)]; rfl
-
 theorem zpD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {l m : Leaf} (h : l ≠ m) {q a b i : ℕ} (ha : a < 8) (hb : b ≤ q) (hi : i = 1 ∨ i = 2) :
     (zp (ow (tab 8 fun S => fil S gps) V Y (dvl l m) i) (fr (pwr V Y q) q (dvl l m)) a b : ℤ) =
       ∑ x ∈ range 10, ∑ y ∈ range 10, ∑ z ∈ range 8, ((get 0 (gpt x y z) i : ℕ) : ℤ) *
@@ -259,16 +209,11 @@ theorem zpD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {l m : Leaf} (h : l ≠ m) {q 
   obtain ⟨f1, f2⟩ := fc_eq (k / 80) (k / 8 % 10) (k % 8)
   rw [sum_ite_eq (range 8), if_pos (mem_range.mpr f1), f2, wt_eq hV Y (dvl_agree l m h).1 (by omega) (by omega) (by omega)]
   ring
-
-/-- The packed outcomes. -/
 noncomputable def zD (V Y q d a b : ℕ) : ℕ :=
   Nat.sub (zp (ow (tab 8 fun S => fil S gps) V Y d 1) (fr (pwr V Y q) q d) a b) (zp (ow (tab 8 fun S => fil S gps) V Y d 2) (fr (pwr V Y q) q d) a b)
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- The program computes the sum over all outcomes. -/
 theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zD V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, tw M l r v *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) := by
@@ -296,7 +241,6 @@ theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m
   unfold zD
   rw [Nat.sub_eq]
   omega
-
 theorem cks_spec {W d s : ℕ} {AP AN F R : List (List ℕ)} (h : cks (2 ^ W) ((2 ^ W) ^ 32) d AP AN F s R = true) {x y : ℕ} (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (Nat.sub (zp AP F a (s - a)) (zp AN F a (s - a))) (32 * x + y) * 2 ^ 40 ≤
       255 ^ (a + 1) * 8 ^ s * (get 0 (get [] R x) y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -315,8 +259,6 @@ theorem cks_spec {W d s : ℕ} {AP AN F R : List (List ℕ)} (h : cks (2 ^ W) ((
     have h4 := ckz_spec h1 hxy (by omega)
     simp only [Nat.add_eq, Nat.pow_eq] at h4
     exact h4
-
-/-- What the check says. -/
 theorem kdC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : kdC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zD (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       255 ^ (a + 1) * 8 ^ s * (at3' K s x y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -326,13 +268,10 @@ theorem kdC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : kdC W q d K = t
   have h1 := al_iff h s (Nat.lt_succ_of_le hs)
   rw [fn2_eq] at h1
   exact cks_spec h1 hxy
-
 theorem frZ_le_tw (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : frZ M l r v ≤ (tw M l r v : ℚ) / 255 := by
   by_cases h : M.Nonempty ∨ ∃ i, r i = l
   · exact (frZ_tw M l r v h).le
   · rw [frZ_zero M l r v h]; positivity
-
-/-- **The two-leaf law holds for the literal `K`** if the three closed checks pass. -/
 theorem kd_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * 255 ^ 8 < 2 ^ W) (hc : ∀ d < 3, kdC W q d K = true) :
     KDOK q (kdQ K) := by
   intro Z _ _ M l m x y hlm hZ hxy
@@ -431,15 +370,7 @@ theorem kd_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q
 end
 end PWS
 end
-
-/-! ### `S2795/PairKSLaw.lean` -/
 section
-/-!
-# Counting lemma for the second moment (`KLaw.lean`)
-
-For fixed leaves `r` the number of covered (own words, target word) is `cC (open levels) (own signatures per distance)`. Its square is therefore
-summed over the leaves in product form: own signatures times other signatures, one term for each set of open levels.
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -447,10 +378,7 @@ set_option linter.unusedDecidableInType false
 open Finset
 section
 attribute [local instance 10] Classical.propDecidable
-
-/-- Words of one own signature per distance class. -/
 def W4 (a b c : ℕ) : Fin 4 → ℕ := ![wd 0 a b c, wd 1 a b c, wd 2 a b c, Tc a b c]
-
 theorem own_cls (a b c : ℕ) (l x : Leaf) : ∑ w, ind (okS ![a, b, c] l x w) = W4 a b c (cls l x) := by
   rw [own_leaf]
   by_cases h : x = l
@@ -464,19 +392,9 @@ theorem own_cls (a b c : ℕ) (l x : Leaf) : ∑ w, ind (okS ![a, b, c] l x w) =
     generalize dvl l x = d at e h4
     subst e
     fin_cases k <;> simp [W4, wd] at h4 ⊢ <;> congr
-
-/-! ### Own signatures: sums over functions by number of values per class -/
-
-/-! ### Other signatures: the set of open levels -/
-
-/-! ### The second moment -/
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- Covered (own words, target word), if the other signatures leave the levels `S` open and `k j` own signatures have distance class `j`. -/
 noncomputable def cC (S : Finset (Fin 3)) (k : Fin 4 → ℕ) : ℤ := ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8,
   if fl a b c ⊆ S then nu (fun a b c => (gT a b c : ℤ)) a b c * ∏ j, (W4 a b c j : ℤ) ^ k j else 0
-
-/-- **Fixed leaves.** -/
 theorem fixR (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw M l r v : ℤ) =
     cC (opn l fun i : {i // i ∉ M} => r i) (cnt l fun i : M => r i) := by
   have c0 : ∀ v, tau M l r v 0 ≤ 9 := fun v => tau_cap M l r v 0
@@ -514,13 +432,9 @@ theorem fixR (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw 
   split_ifs with h
   · rw [ind_t h, mul_one]
   · rw [ind_f h, mul_zero, mul_zero]
-
-/-- Own part of the second moment for the open levels `S`. -/
 noncomputable def DW (l : Leaf) (w : Leaf → ℤ) (n : ℕ) (S : Finset (Fin 3)) : ℤ :=
   ∑ i ∈ range (n + 1), ∑ j ∈ range (n - i + 1), ∑ k ∈ range (n - i - j + 1), ((n.choose i * (n - i).choose j * (n - i - j).choose k : ℕ) : ℤ) *
     (cC S ![i, j, k, n - i - j - k] ^ 2 * (uc l w 0 ^ i * (uc l w 1 ^ j * (uc l w 2 ^ k * uc l w 3 ^ (n - i - j - k)))))
-
-/-- **Counting lemma for the second moment**, any weight per leaf. -/
 theorem countQ (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) : ∑ r : Z → Leaf, (∑ v : M → Wd, (tw M l r v : ℤ)) ^ 2 * ∏ i, w (r i) =
     ∑ S, DW l w M.card S * EW l w (Fintype.card Z - M.card) S := by
   have e1 : ∀ r : Z → Leaf, (∑ v : M → Wd, (tw M l r v : ℤ)) ^ 2 * ∏ i, w (r i) = ∑ S,
@@ -548,14 +462,7 @@ theorem countQ (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) : ∑ r : Z → Leaf
 end
 end PWS
 end
-
-/-! ### `S2795/PairKSProg.lean` -/
 section
-/-!
-# The second-moment law as a kernel program (`KProg.lean`)
-
-As `DProg`, with the square of the number of covered words per choice of leaves.
--/
 namespace PWD
 open P512D hiding RCS cks cksq gps gpt kdC ksC tcp tjC
 set_option maxRecDepth 1000000
@@ -563,34 +470,25 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (zp al fil)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
 noncomputable def cksq (V Y d : ℕ) (A F : List (List ℕ)) (s : ℕ) (R : List (List ℕ)) : Bool :=
   fn (Nat.pow 8 s) fun E =>
   cond (al 8 fun a => cond (Nat.ble a s) (fn (Nat.sub s a) fun b => fn (zp A F a b) fun z =>
       fn (Nat.mul (Nat.pow (Nat.pow 255 (Nat.succ a)) 2) E) fun D => fn (Nat.add (Nat.mul 3 (Nat.sub (cond (Nat.ble s 8) s 8) a)) d) fun i => ckz V Y s a i D z R) true)
     (cond (Nat.ble 8 s) (fn (Nat.pow (Nat.add (Nat.add Y V) 6) s) fun z => ckz V Y s 8 d E z R) true) false
-/-- All splits of up to 7 own signatures. -/
 noncomputable def RCS : List (List (List ℕ)) := fn2 gps fun G => fn3 (tab 8 fun S => fil S G) fun LL => tab 8 fun a => rcs LL a
-/-- **The check** for a second leaf that parts at level `d`: the literal `K` bounds the second moments for all loads up to `q`. -/
 noncomputable def ksC (W q d : ℕ) (K : List (List (List ℕ))) : Bool :=
   fn (Nat.pow 2 W) fun V => fn (Nat.pow V 32) fun Y => fn3 RCS fun RC => fn2 (oq RC V Y d) fun A =>
   fn2 (pwr V Y q) fun PW => fn2 (fr PW q d) fun F0 => fn2 (exN F0 q) fun F =>
   al (Nat.succ q) fun s => fn2 (get [] K s) fun R => cksq V Y d A F s R
 end PWD
 end
-
-/-! ### `S2795/PairKSSound.lean` -/
 section
-/-!
-# The kernel check proves the second-moment law (`KSound.lean`)
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
-
 open Finset
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_prod mean_sib mean_sq mean_two meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT start_ok sum_if t1 t2 t3 tN tNQ tN_U tabC u0 u0_le u1 u1_le u2 u2_le u_sib w14
 open PWL
@@ -600,8 +498,6 @@ open PD0 hiding cnt
 open PDW
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab ac get_tab get_eq ac_eq fo_eq sumR)
-
-/-! ### Own signatures -/
 theorem gpt_wd {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (_hc : c < 8) : get 0 (gpt a b c) (5 + d) = wd d a b c := by
   unfold wd
   have h : d = 0 ∨ d = 1 ∨ d = 2 := by omega
@@ -612,7 +508,6 @@ theorem gpt_wd {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (_hc : c
     rw [cond_ble, TT_eq ha (by norm_num) (by norm_num)]; simp; split_ifs <;> first | rfl | omega
   · change cond (Nat.ble c 6) 0 (g3 TT a b 7) = _
     rw [cond_ble, TT_eq ha hb (by norm_num)]; simp; split_ifs <;> first | rfl | omega
-
 theorem nu_gpt (x y z : ℕ) : nu (fun a b c => (gT a b c : ℤ)) x y z = ((get 0 (gpt x y z) 1 : ℕ) : ℤ) - ((get 0 (gpt x y z) 2 : ℕ) : ℤ) := by
   change _ = ((Nat.sub (dP TT x y z) (dN TT x y z) : ℕ) : ℤ) - ((Nat.sub (dN TT x y z) (dP TT x y z) : ℕ) : ℤ)
   have e1 : nu (fun a b c => (gT a b c : ℤ)) x y z = (dP TT x y z : ℤ) - dN TT x y z := by
@@ -620,10 +515,7 @@ theorem nu_gpt (x y z : ℕ) : nu (fun a b c => (gT a b c : ℤ)) x y z = ((get 
     simp only [gT_eq, Nat.add_eq, Nat.succ_eq_add_one]
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
-
-/-- The grid table. -/
 noncomputable def LLg : List (List (List ℕ)) := tab 8 fun S => fil S gps
-
 theorem sbs_eq {S : ℕ} (hS : S < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) (i j k l : ℕ) :
     ((sbs (tab 8 fun T => mo (get [] LLg T) t i j k l) S : ℕ) : ℤ) = ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8,
       if fl a b c ⊆ Sb S then ((get 0 (gpt a b c) t : ℕ) : ℤ) * ∏ u, (W4 a b c u : ℤ) ^ (![i, j, k, l] : Fin 4 → ℕ) u else 0 := by
@@ -662,7 +554,6 @@ theorem sbs_eq {S : ℕ} (hS : S < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) (i j k l 
     simp only [W4, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     push_cast; ring
   · rfl
-
 theorem mq_eq {S : ℕ} (hS : S < 8) (i j k l : ℕ) : ((get 0 (mq LLg i j k l) S : ℕ) : ℤ) = cC (Sb S) ![i, j, k, l] ^ 2 := by
   unfold mq
   rw [fn1_eq, fn1_eq, get_tab _ _ hS, fn_eq, fn_eq]
@@ -685,7 +576,6 @@ theorem mq_eq {S : ℕ} (hS : S < 8) (i j k l : ℕ) : ((get 0 (mq LLg i j k l) 
   rcases le_total p n with h | h
   · rw [Nat.sub_eq_zero_of_le h, zero_add]; push_cast [Nat.cast_sub h]; ring
   · rw [Nat.sub_eq_zero_of_le h, add_zero]; push_cast [Nat.cast_sub h]; ring
-
 theorem oq_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {S a : ℕ} (hS : S < 8) (ha : a < 8) :
     ((get 0 (get [] (oq (tab 8 fun a => rcs LLg a) V Y (dvl l m)) S) a : ℕ) : ℤ) = DW l (w2 l m Y V) a (Sb S) := by
   unfold oq
@@ -730,17 +620,10 @@ theorem oq_eq {l m : Leaf} (h : l ≠ m) {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {S a
       · exact sum_eq_zero fun k _ => if_neg (by omega)
     · exact sum_eq_zero fun j _ => sum_eq_zero fun k _ => if_neg (by omega)
   rw [sum_congr rfl e1, sum_tri ha _ 0 (Nat.zero_le _), Nat.sub_zero]
-
-/-! ### Other signatures -/
-
-/-- The packed second moments. -/
 noncomputable def zK (V Y q d a b : ℕ) : ℕ := zp (oq (tab 8 fun a => rcs LLg a) V Y d) (exN (fr (pwr V Y q) q d) q) a b
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- The program computes the sum of the squares. -/
 theorem zK_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zK V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, (∑ v : M → Wd, tw M l r v) ^ 2 *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) := by
@@ -753,7 +636,6 @@ theorem zK_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m
   refine sum_congr rfl fun S hS => ?_
   rw [mem_range] at hS
   rw [Nat.mul_eq, Nat.cast_mul, oq_eq h hV Y hS hM, exN_eq h hS V Y q _ (by omega)]
-
 theorem cksq_spec {W d s : ℕ} {A F R : List (List ℕ)} (h : cksq (2 ^ W) ((2 ^ W) ^ 32) d A F s R = true) {x y : ℕ} (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zp A F a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       (255 ^ (a + 1)) ^ 2 * 8 ^ s * (get 0 (get [] R x) y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -772,12 +654,9 @@ theorem cksq_spec {W d s : ℕ} {A F R : List (List ℕ)} (h : cksq (2 ^ W) ((2 
     have h4 := ckz_spec h1 hxy (by omega)
     simp only [Nat.add_eq, Nat.pow_eq] at h4
     exact h4
-
 theorem RCS_eq : RCS = tab 8 fun a => rcs LLg a := by
   unfold RCS
   rw [fn2_eq, fn3_eq]; rfl
-
-/-- What the check says. -/
 theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zK (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       (255 ^ (a + 1)) ^ 2 * 8 ^ s * (at3' K s x y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -787,8 +666,6 @@ theorem ksC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : ksC W q d K = t
   have h1 := al_iff h s (Nat.lt_succ_of_le hs)
   rw [fn2_eq] at h1
   exact cksq_spec h1 hxy
-
-/-- **The second-moment law holds for the literal `K`** if the three closed checks pass. -/
 theorem ks_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * (255 ^ 8) ^ 2 < 2 ^ W) (hc : ∀ d < 3, ksC W q d K = true) :
     KSOK q (kdQ K) := by
   intro Z _ _ M l m x y hlm hZ hxy
@@ -893,15 +770,7 @@ theorem ks_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q
 end
 end PWS
 end
-
-/-! ### `S2795/PairTJLaw.lean` -/
 section
-/-!
-# Joint counting lemma for two owners at one leaf (`TjLaw.lean`)
-
-A level counts as covered by the group if all its leaves are hit by any signature, own ones included: an own signature at the level covers it
-anyway. So both owners see the same open levels, and after inclusion-exclusion over the leaves that are missed the sum is a product over signatures.
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -910,16 +779,11 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
 theorem W4_open {a b c : ℕ} {d : Fin 3} (h : d ∈ fl a b c) : W4 a b c d.castSucc = 0 := by
   have h := (mem_filter.mp h).2
   fin_cases d <;> simp [W4, wd, cp] at h ⊢ <;> omega
-
-/-- Weight of the open levels `S` for one grid point. -/
 noncomputable def kap (p : ℕ × ℕ × ℕ) (S : Finset (Fin 3)) : ℤ :=
   if fl p.1 p.2.1 p.2.2 ⊆ S then nu (fun a b c => (gT a b c : ℤ)) p.1 p.2.1 p.2.2 else 0
-
-/-- **Fixed leaves**: the open levels are those that the whole group leaves open. -/
 theorem fixA (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw M l r v : ℤ) =
     ∑ p ∈ grd, kap p (opn l r) * ∏ i ∈ M, (W4 p.1 p.2.1 p.2.2 (cls l (r i)) : ℤ) := by
   rw [fixR, grd, sum_product]
@@ -946,23 +810,10 @@ theorem fixA (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw 
       rw [prod_eq_zero hM, mul_zero]
       rw [hi, (cls_Dl l x d).mp hx, W4_open hd]; rfl
     · rfl
-
-/-! ### Open levels of a whole group, one weight function per signature -/
-
-/-! ### The joint sum -/
-
 end
 end PWS
 end
-
-/-! ### `S2795/PairTJProg.lean` -/
 section
-/-!
-# The joint law of two owners as a kernel program (`TjProg.lean`)
-
-Term `n < 240`: open levels `n / 30`, missed leaves per level `n % 30 / 6`, `n % 6 / 2`, `n % 2`. An owner load 8 stands for all loads above 7 and has
-factor 1. Slot `x` (`W` bits) of a packed number holds the sum over the outcomes with `x` hits at the target leaf.
--/
 namespace PWD
 open P512D hiding RCS cks cksq gps gpt kdC ksC tcp tjC
 set_option maxRecDepth 1000000
@@ -970,13 +821,11 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (al fil)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
 noncomputable def tcp (TL : List (List (List ℕ))) (PW TJ : List (List ℕ)) (X q a b : ℕ) : Bool :=
   fn1 (tG TL a b 1) fun GP => fn1 (tG TL a b 2) fun GN => al (Nat.succ q) fun s => cond (Nat.ble (Nat.add a b) s)
     (fn1 (get [] PW (Nat.sub (Nat.sub s (dg a)) (dg b))) fun P => fn (Nat.sub (tS GP P) (tS GN P)) fun z =>
       fn (Nat.mul (Nat.pow 255 (dw a)) (Nat.mul (Nat.pow 255 (dw b)) (Nat.pow 8 s))) fun D => fn (Nat.pow (Nat.pow 2 192) (P512S.pos2 s a b)) fun I =>
       tcx X a s I D z (get [] TJ s)) true
-/-- **The check**: the literal `TJ` bounds the joint law of two owners for all loads up to `q`. -/
 noncomputable def tjC (W q : ℕ) (TJ : List (List ℕ)) : Bool :=
   fn (Nat.pow 2 W) fun X => fn2 gps fun G => fn3 (tab 8 fun S => filS S G) fun LS => fn2 (tPN LS X 1) fun AP => fn2 (tPN LS X 2) fun AN =>
   cond (al 240 fun n => fn1 (get [] AP n) fun P => fn1 (get [] AN n) fun N => al 8 fun a => Nat.ble (get 0 N a) (get 0 P a))
@@ -984,19 +833,13 @@ noncomputable def tjC (W q : ℕ) (TJ : List (List ℕ)) : Bool :=
       al 9 fun a => al 9 fun b => cond (Nat.ble a b) (tcp TL PW TJ X q a b) true) false
 end PWD
 end
-
-/-! ### `S2795/PairTJSound.lean` -/
 section
-/-!
-# The kernel check proves the joint law of two owners (`TjSound.lean`)
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
-
 open Finset
 open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_prod mean_sib mean_sq mean_two meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT start_ok sum_if t1 t2 t3 tN tNQ tN_U tabC u0 u0_le u1 u1_le u2 u2_le u_sib w14
 open PWL
@@ -1008,12 +851,8 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab get_tab get_eq fo_eq sumR)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
-
-/-- Words of one own signature at a grid point. -/
 def W4p (p : ℕ × ℕ × ℕ) : Fin 4 → ℕ := W4 p.1 p.2.1 p.2.2
 noncomputable def LSg : List (List (List ℕ)) := tab 8 fun S => filS S gps
-
-/-- One part of the own factor. -/
 theorem tow_eq {S : ℕ} (hS : S < 8) (X n a : ℕ) (ha : a < 8) {t : ℕ} (ht : t = 1 ∨ t = 2) :
     ((get 0 (tow (get [] LSg S) X n t) a : ℕ) : ℤ) = ∑ x ∈ range 10, ∑ y ∈ range 10, ∑ z ∈ range 8, if fl x y z ⊆ Sb S then
       ((get 0 (gpt x y z) t : ℕ) : ℤ) * lin4 (n % 30 / 6) (n % 6 / 2) (n % 2) (fun c => W4 x y z c * if c = 3 then (X : ℤ) else 1) ^ a else 0 := by
@@ -1042,17 +881,12 @@ theorem tow_eq {S : ℕ} (hS : S < 8) (X n a : ℕ) (ha : a < 8) {t : ℕ} (ht :
     push_cast
     simp
   · rfl
-
 noncomputable def APg (X t : ℕ) : List (List ℕ) := tPN LSg X t
-/-- Factor of term `n` for owner load `a`. -/
 noncomputable def Fa (X n a : ℕ) : ℕ := get 0 (trc (APg X 1) (APg X 2) n) (a + 3)
-/-- The positive parts are not below the negative parts. -/
 def PNok (X : ℕ) : Prop := ∀ n < 240, ∀ a < 8, get 0 (get [] (APg X 2) n) a ≤ get 0 (get [] (APg X 1) n) a
-
 theorem Fa_get (X n a : ℕ) : Fa X n a = get 0 (tab 9 fun a => cond (Nat.beq a 8) 1 (Nat.sub (get 0 (get [] (APg X 1) n) a) (get 0 (get [] (APg X 2) n) a))) a := rfl
 theorem Fa8 (X n : ℕ) : Fa X n 8 = 1 := by
   rw [Fa_get, get_tab _ _ (by norm_num)]; rfl
-
 theorem Fa_eq {X : ℕ} (h : PNok X) {n a : ℕ} (hn : n < 240) (ha : a < 8) :
     (Fa X n a : ℤ) = facS grd kap W4p X a (Sb (n / 30)) (n % 30 / 6) (n % 6 / 2) (n % 2) := by
   have h1 : Fa X n a = get 0 (get [] (APg X 1) n) a - get 0 (get [] (APg X 2) n) a := by
@@ -1073,11 +907,7 @@ theorem Fa_eq {X : ℕ} (h : PNok X) {n a : ℕ} (hn : n < 240) (ha : a < 8) :
   unfold kap W4p
   rw [nu_gpt]
   split_ifs <;> ring
-
-/-! ### Sum over the terms -/
-
 noncomputable def TLg (X : ℕ) : List (List (List ℕ)) := tab 8 fun m => fil m (tab 240 (trc (APg X 1) (APg X 2)))
-
 theorem tS_eq (X q a b c t : ℕ) (hc : c ≤ q) : tS (tG (TLg X) a b t) (get [] (tpw X q) c) =
     ∑ n ∈ range 240, get 0 (trc (APg X 1) (APg X 2) n) t * (Fa X n a * Fa X n b) * (X + (7 - tms n)) ^ c := by
   unfold tS
@@ -1092,15 +922,11 @@ theorem tS_eq (X q a b c t : ℕ) (hc : c ≤ q) : tS (tG (TLg X) a b t) (get []
   rw [sum_congr rfl e, sum_comm]
   refine sum_congr rfl fun n _ => ?_
   rw [sum_ite_eq (range 8), if_pos (mem_range.mpr tms_lt)]
-
 noncomputable def zT (X q a b s : ℕ) : ℕ := Nat.sub (tS (tG (TLg X) a b 1) (get [] (tpw X q) (Nat.sub (Nat.sub s (dg a)) (dg b))))
   (tS (tG (TLg X) a b 2) (get [] (tpw X q) (Nat.sub (Nat.sub s (dg a)) (dg b))))
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- One owner: an exact factor below load 8, factor 1 from load 8 on. -/
 theorem own_fac {X : ℕ} (h : PNok X) (M : Finset Z) (l : Leaf) : ∃ (M0 : Finset Z) (P : Finset (ℕ × ℕ × ℕ)) (κ : ℕ × ℕ × ℕ → Finset (Fin 3) → ℤ)
     (w : ℕ × ℕ × ℕ → Fin 4 → ℕ) (f : (Z → Leaf) → ℕ), M0 ⊆ M ∧ M0.card = dg (min M.card 8) ∧
       (∀ r, (f r : ℤ) = ∑ p ∈ P, κ p (opn l r) * ∏ i ∈ M0, (w p (cls l (r i)) : ℤ)) ∧
@@ -1128,8 +954,6 @@ theorem own_fac {X : ℕ} (h : PNok X) (M : Finset Z) (l : Leaf) : ∃ (M0 : Fin
       exact (umean_mono fun v => frZ_le_one M l r v).trans_eq (umean_const _ 1)
     · norm_num
     · rw [min_eq_right ha, Fa8]; simp [facS]
-
-/-- What the check says. -/
 theorem tjC_spec {W q : ℕ} {TJ : List (List ℕ)} (h : tjC W q TJ = true) : PNok (2 ^ W) ∧ ∀ a b s x, a ≤ b → b ≤ 8 → a + b ≤ s → s ≤ q → x ≤ s → a + x ≠ 0 →
     slot W (zT (2 ^ W) q a b s) x * 2 ^ 40 ≤ 255 ^ dw a * (255 ^ dw b * 8 ^ s) * slot 192 (nth 0 (nth [] TJ s) x) (pos2 s a b) := by
   unfold tjC at h
@@ -1152,8 +976,6 @@ theorem tjC_spec {W q : ℕ} {TJ : List (List ℕ)} (h : tjC W q TJ = true) : PN
     have h5 := al_iff h4 x (Nat.lt_succ_of_le hx)
     rw [cond_beq, if_neg (show ¬ Nat.add a x = 0 from hax)] at h5
     exact Nat.le_of_ble_eq_true h5
-
-/-- The program computes the joint sum. -/
 theorem zT_eq {X q a b s : ℕ} (hs : Fintype.card Z = s) (hq : s ≤ q) {M M' : Finset Z} (hM : Disjoint M M') (l : Leaf) (hMa : M.card = dg a) (hMb : M'.card = dg b)
     {P P' : Finset (ℕ × ℕ × ℕ)} {κ κ' : ℕ × ℕ × ℕ → Finset (Fin 3) → ℤ} {w w' : ℕ × ℕ × ℕ → Fin 4 → ℕ} {f f' : (Z → Leaf) → ℕ}
     (hf : ∀ r, (f r : ℤ) = ∑ p ∈ P, κ p (opn l r) * ∏ i ∈ M, (w p (cls l (r i)) : ℤ))
@@ -1187,8 +1009,6 @@ theorem zT_eq {X q a b s : ℕ} (hs : Fintype.card Z = s) (hq : s ≤ q) {M M' :
   simp only [Nat.sub_eq]
   have e' : ((∑ r : Z → Leaf, f r * f' r * X ^ (univ.filter fun i => r i = l).card : ℕ) : ℤ) = _ := Eq.trans (by push_cast; rfl) e
   omega
-
-/-- The law for `M` with the smaller load. -/
 theorem tj_le {W q : ℕ} {TJ : List (List ℕ)} (hW : 8 ^ q * (255 ^ 8 * 255 ^ 8) < 2 ^ W) (hc : tjC W q TJ = true) (M M' : Finset Z) (l : Leaf) (x : ℕ)
     (hM : Disjoint M M') (hZ : Fintype.card Z ≤ q) (hx : x ≤ Fintype.card Z) (hab : min M.card 8 ≤ min M'.card 8) :
     (umean (Z → Leaf) fun r => if (univ.filter fun i => r i = l).card = x then
@@ -1244,8 +1064,6 @@ theorem tj_le {W q : ℕ} {TJ : List (List ℕ)} (hW : 8 ^ q * (255 ^ 8 * 255 ^ 
   refine le_trans ?_ ((mul_le_mul_of_nonneg_right main (by positivity : (0 : ℚ) ≤ 2 ^ 40)).trans ?_)
   · exact le_of_eq (by ring)
   · exact spec'
-
-/-- **The joint law of two owners holds for the literal `TJ`** if the closed check passes. -/
 theorem tj_ok {W q : ℕ} {TJ : List (List ℕ)} (hW : 8 ^ q * (255 ^ 8 * 255 ^ 8) < 2 ^ W) (hc : tjC W q TJ = true) : TJOK q (tjQ TJ) := by
   intro Z _ _ M M' l x hM hZ hx
   have hMs : M.card + M'.card ≤ Fintype.card Z := by rw [← card_union_of_disjoint hM]; exact card_le_univ _
@@ -1260,15 +1078,7 @@ theorem tj_ok {W q : ℕ} {TJ : List (List ℕ)} (hW : 8 ^ q * (255 ^ 8 * 255 ^ 
 end
 end PWS
 end
-
-/-! ### `S2795/PairK2Law.lean` -/
 section
-/-!
-# Local law of two targets with one owner at the same leaf (`K2Law.lean`)
-
-Both targets have the same thresholds, so the law is the mean of the squared coverage: the proved one-leaf count `zN_eq` with exponent 2 and no score
-(`B = 1`). Slot `x` (`W` bits) of `zN 2 1 (2 ^ W)` holds the sum of `T ^ 2` over the outcomes with `x` hits and `T` covered words.
--/
 namespace PWS
 open P512S hiding APg Bd DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le W4 W4_open W4p WL WL_eq Wd base_ok cC card_wd cks_spec cksq_spec count count2 countQ countW covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gps_sum gpt_wd gt21 gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ mq_eq nu_gpt okS one oq_eq own2 ownRound ownRound_self own_cls own_fac own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sliceR_sound step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tw two_moments wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zpD_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -1282,16 +1092,12 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f2 f3 fN_eq f2_eq f3_eq mp tab)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
-
-/-- **The check**: the literal `K` bounds the same-leaf law for all loads up to `q`. -/
 noncomputable def k2C (W q : ℕ) (K : List (List ℕ)) : Bool :=
   fN (Nat.pow 2 W) fun Y => f3 (mp (mp (mp (gt 2 1))) TT) fun G => f2 (pts G Y) fun L => f3 (tab 8 fun S => fil S L) fun LL =>
   f2 (own LL 1) fun AP => f2 (own LL 2) fun AN => f2 (frn q Y) fun F => al (Nat.succ q) fun s => fN (Nat.pow 8 s) fun E =>
   cond (al 8 fun a => cond (Nat.ble a s) (fN (Nat.sub s a) fun b => fN (Nat.sub (zp AP F a b) (zp AN F a b)) fun z =>
       fN (Nat.mul (Nat.pow 255 (Nat.add a 2)) E) fun D => k2x Y s a (Nat.sub (cond (Nat.ble s 8) s 8) a) D z (nth [] K s)) true)
     (cond (Nat.ble 8 s) (fN (Nat.pow (Nat.add Y 7) s) fun z => k2x Y s 8 0 E z (nth [] K s)) true) false
-
-/-- What the check says. -/
 theorem k2C_spec {W q : ℕ} {K : List (List ℕ)} (h : k2C W q K = true) {s x : ℕ} (hs : s ≤ q) (hx : x ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zN 2 1 (2 ^ W) q a (s - a)) x * 2 ^ 40 ≤ 255 ^ (a + 2) * 8 ^ s * k2s K s x (min s 8 - a)) ∧
     (8 ≤ s → slot W ((2 ^ W + 7) ^ s) x * 2 ^ 40 ≤ 8 ^ s * k2s K s x 0) := by
@@ -1308,14 +1114,10 @@ theorem k2C_spec {W q : ℕ} {K : List (List ℕ)} (h : k2C W q K = true) {s x :
     exact h5
   · rw [cond_ble, if_pos h8, fN_eq] at h3
     exact k2x_spec h3 hx (by omega)
-
 theorem gt21 (T : ℕ) : gt 2 1 T = T ^ 2 := by
   rw [gt_eq, one_pow, mul_one]; split_ifs with h <;> simp [h]
-
 section
 attribute [local instance 10] Classical.propDecidable
-
-/-- **The same-leaf law holds for the literal `K`** if the closed check passes. -/
 theorem k2_ok {W q : ℕ} {K : List (List ℕ)} (hW : 8 ^ q * 255 ^ 9 < 2 ^ W) (hc : k2C W q K = true) : K2OKm q (k2Q K) := by
   intro Z _ _ M l x hZ hx
   obtain ⟨s, hs⟩ : ∃ s, Fintype.card Z = s := ⟨_, rfl⟩

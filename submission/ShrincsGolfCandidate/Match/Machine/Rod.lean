@@ -1,4 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier data is 800 bytes; the entry jumps to the stub.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): the verifier data is 736 bytes.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); it replaces bruce-104's PR 1025 version (compact verifier entry and scaled dictionary arithmetic, 10,508 bytes) together with its header line; verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify tramp): the entry jump goes to the decoder setup at 0x1960.
@@ -167,7 +167,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 800)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
@@ -199,7 +199,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 800)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 800 := hlen ▸ hi
+    have hindex : 8 * i < 736 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
@@ -207,7 +207,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 800)
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 800 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 736 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
@@ -219,7 +219,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x464010ef#32]
+private def entryCode : List (BitVec 32) := [0x161000ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/

@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the fold table generator moved down by 78 words (0x3034); the two call words follow.
--- Modified 2026-12-19 (Yukon, verify VT): the fold table generator moved down by 57 words (0x316c); the two call words follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): the packed-key routine's skipped words 8..16 hold the fold table glue's two calls.
 -- Modified 2026-12-19 (Yukon, verify V2): packed words with the frame loop (74 words); `tailK 3` = 1,003.
 -- Modified 2026-12-19 (Yukon, verify V1): the fold exit jump targets 0x30e8.
@@ -57,8 +56,8 @@ theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
   exact link
 
 def packedWords := (((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).take 8 ++
-  [0x00700693#32, 0x00008f37#32, 0x04800f93#32, 0x745000ef#32, 0x03500613#32, 0x00600693#32,
-    0x739000ef#32, 0x00450493#32, 0xc11ff06f#32] ++ (CODE_pk_chain.drop 17).take 1 ++ Pk.loopCode ++
+  [0x00700693#32, 0x00008f37#32, 0x04800f93#32, 0x160010ef#32, 0x03500613#32, 0x00600693#32,
+    0x154010ef#32, 0x00450493#32, 0xc11ff06f#32] ++ (CODE_pk_chain.drop 17).take 1 ++ Pk.loopCode ++
   CODE_pk_chain.drop 47
 def packedCode := packedWords ++ [0xb89ff06f#32]
 

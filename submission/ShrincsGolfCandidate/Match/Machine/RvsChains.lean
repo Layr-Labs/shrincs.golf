@@ -1,5 +1,5 @@
--- Modified 2026-12-18 (Yukon, signer S): the chains block runs at 0x20f8, inside the lower search's old walk words (`pcC`); `chains_words` ties it to `Sr.UO.Retry.chainsWords`.
--- Modified 2026-12-18 (Yukon, signer B): the chains exit to the header at 0x19dc (`lui x5,0x2`; `jalr x0,-1572(x5)`).
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the chains block is proved at 0x20f8 (`chains_run_at`, `chains_words`).
+-- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): the exit jump goes to the header at 0x3dc4.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -8,13 +8,13 @@
 -- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
-/-! # `chainsCode` at `0x6bac`: copy active chains (layers 0..2) and reconstruct T3 points
+/-! # `chainsCode` at `0x20f8` (Yukon R-e: in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): copy active chains (layers 0..2) and reconstruct T3 points
 
 Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
 (`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
 Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
-produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x19dc`. -/
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x3dc4`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -30,111 +30,102 @@ open Starts (Parts)
 set_option maxRecDepth 8000
 
 def chainsCode : List (BitVec 32) := [
-  -- Layer 0 setup & call copyActive (0..9)
-  0x00002537#32, --  0 (0x6bac): lui a0, 0x2
-  0x5e050513#32, --  1 (0x6d30): addi a0, a0, 0x5e0       (slotA 47 = 0x25e0)
-  0x000285b7#32, --  2 (0x6d34): lui a1, 0x28             (activeBase 0 = 0x28000)
-  0x00001637#32, --  3 (0x6d38): lui a2, 0x1
-  0x26060613#32, --  4 (0x6d3c): addi a2, a2, 0x260       (ADDR_WOTS_DIGS = 0x1260)
-  0x00000693#32, --  5 (0x6d40): addi a3, x0, 0           (c = 0)
-  0x01500713#32, --  6 (0x6d44): addi a4, x0, 21          (htL 0)
-  0x03600793#32, --  7 (0x6d48): addi a5, x0, 54          (htW 0)
-  0x00100813#32, --  8 (0x6d4c): addi a6, x0, 1           (htCut 0)
-  0x0e0000ef#32, --  9 (0x6d50): jal x1, +224 (idx 65)
-  -- Layer 1 setup & call copyActive (10..17)
-  0x0001a2b7#32, -- 10 (0x6d54): lui t0, 0x1a
-  0x0482b603#32, -- 11 (0x6d58): ld a2, 0x48(t0)          (Carry.slot 0 = 0x1a048)
-  0x00860613#32, -- 12 (0x6d5c): addi a2, a2, 8
-  0x00000693#32, -- 13 (0x6d60): addi a3, x0, 0
-  0x01600713#32, -- 14 (0x6d64): addi a4, x0, 22          (htL 1)
-  0x02b00793#32, -- 15 (0x6d68): addi a5, x0, 43          (htW 1)
-  0x00200813#32, -- 16 (0x6d6c): addi a6, x0, 2           (htCut 1)
-  0x0c0000ef#32, -- 17 (0x6d70): jal x1, +192 (idx 65)
-  -- Layer 2 setup & call copyActive (18..25)
-  0x0001a2b7#32, -- 18 (0x6d74): lui t0, 0x1a
-  0x0502b603#32, -- 19 (0x6d78): ld a2, 0x50(t0)          (Carry.slot 1 = 0x1a050)
-  0x00860613#32, -- 20 (0x6d7c): addi a2, a2, 8
-  0x00000693#32, -- 21 (0x6d80): addi a3, x0, 0
-  0x01500713#32, -- 22 (0x6d84): addi a4, x0, 21          (htL 2)
-  0x03600793#32, -- 23 (0x6d88): addi a5, x0, 54          (htW 2)
-  0x00100813#32, -- 24 (0x6d8c): addi a6, x0, 1           (htCut 2)
-  0x0a0000ef#32, -- 25 (0x6d90): jal x1, +160 (idx 65)
-  -- Layer 3 (T3) setup (26..37)
-  0x000012b7#32, -- 26 (0x6d94): lui t0, 0x1
-  0x1002b583#32, -- 27 (0x6d98): ld a1, 0x100(t0)         (gd.pos.leafAt 3 at 0x1100)
-  0x3b200293#32, -- 28 (0x6d9c): addi t0, x0, 946         (22 * 43)
-  0x025585b3#32, -- 29 (0x6da0): mul a1, a1, t0           (lf3 * 946)
-  0x0001a2b7#32, -- 30 (0x6da4): lui t0, 0x1a
-  0x0582b603#32, -- 31 (0x6da8): ld a2, 0x58(t0)          (Carry.slot 2 = 0x1a058)
-  0x00860613#32, -- 32 (0x6dac): addi a2, a2, 8
-  0x00000693#32, -- 33 (0x6db0): addi a3, x0, 0
-  0x01600713#32, -- 34 (0x6db4): addi a4, x0, 22          (htL 3)
-  0x001007b7#32, -- 35 (0x6db8): lui a5, 0x100            (0x100000)
-  0x006f2837#32, -- 36 (0x6dbc): lui a6, 0x6f2
-  0x78080813#32, -- 37 (0x6dc0): addi a6, a6, 0x780       (SFit.bitmap = 0x6f2780)
-  -- T3 loop (38..62)
-  0x00063283#32, -- 38 (0x6dc4): ld t0, 0(a2)             (d)
-  0x02a00313#32, -- 39 (0x6dc8): addi t1, x0, 42
-  0x0062b3b3#32, -- 40 (0x6dcc): sltu t2, t0, t1
-  0x407003b3#32, -- 41 (0x6dd0): sub t2, x0, t2
-  0x40530333#32, -- 42 (0x6dd4): sub t1, t1, t0
-  0x00737333#32, -- 43 (0x6dd8): and t1, t1, t2           (j = satSub 42 d)
-  0x00658333#32, -- 44 (0x6ddc): add t1, a1, t1           (idx = chainIdx + j)
-  0x00431393#32, -- 45 (0x6de0): slli t2, t1, 4           (16 * idx)
-  0x007783b3#32, -- 46 (0x6de4): add t2, a5, t2           (dataAddr idx)
-  0x00635293#32, -- 47 (0x6de8): srli t0, t1, 6           (idx / 64)
-  0x00329293#32, -- 48 (0x6dec): slli t0, t0, 3           (8 * (idx / 64))
-  0x005802b3#32, -- 49 (0x6df0): add t0, a6, t0           (bitAddr idx)
-  0x0003be03#32, -- 50 (0x6df4): ld t3, 0(t2)             (lo0)
-  0x0083be83#32, -- 51 (0x6df8): ld t4, 8(t2)             (lo1)
-  0x0002bf03#32, -- 52 (0x6dfc): ld t5, 0(t0)             (bitmap word)
-  0x006f5f33#32, -- 53 (0x6e00): srl t5, t5, t1           (bitmap word >>> (idx % 64))
-  0x001f7f13#32, -- 54 (0x6e04): andi t5, t5, 1           (hiBit)
-  0x01c53023#32, -- 55 (0x6e08): sd t3, 0(a0)
-  0x01d53423#32, -- 56 (0x6e0c): sd t4, 8(a0)
-  0x01e53823#32, -- 57 (0x6e10): sd t5, 16(a0)
-  0x02b58593#32, -- 58 (0x6e14): addi a1, a1, 43
-  0x02050513#32, -- 59 (0x6e18): addi a0, a0, 32
-  0x00860613#32, -- 60 (0x6e1c): addi a2, a2, 8
-  0x00168693#32, -- 61 (0x6e20): addi a3, a3, 1
-  0xfae6e0e3#32, -- 62 (0x6e24): bltu a3, a4, -96 (idx 38)
-  -- Absolute exit jump to 0x19dc (63..64)
-  0x000022b7#32, -- 63: lui x5, 0x2
-  0x9dc28067#32, -- 64: jalr x0, x5, -1572
-  -- copyActive subroutine (65..91)
-  0x0106b2b3#32, -- 65 (0x6e30): sltu t0, a3, a6
-  0x405782b3#32, -- 66 (0x6e34): sub t0, a5, t0           (width = W - (c < cut))
-  0xfff28313#32, -- 67 (0x6e38): addi t1, t0, -1          (top = width - 1)
-  0x00063383#32, -- 68 (0x6e3c): ld t2, 0(a2)             (d)
-  0x0063be33#32, -- 69 (0x6e40): sltu t3, t2, t1
-  0x41c00e33#32, -- 70 (0x6e44): sub t3, x0, t3
-  0x40730333#32, -- 71 (0x6e48): sub t1, t1, t2
-  0x01c37333#32, -- 72 (0x6e4c): and t1, t1, t3           (j = satSub top d)
-  0x00431393#32, -- 73 (0x6e50): slli t2, t1, 4           (16 * j)
-  0x00331e13#32, -- 74 (0x6e54): slli t3, t1, 3           (8 * j)
-  0x01c383b3#32, -- 75 (0x6e58): add t2, t2, t3           (24 * j)
-  0x007583b3#32, -- 76 (0x6e5c): add t2, a1, t2           (src = srcBase + 24 * j)
-  0x0003be03#32, -- 77 (0x6e60): ld t3, 0(t2)
-  0x0083be83#32, -- 78 (0x6e64): ld t4, 8(t2)
-  0x0103bf03#32, -- 79 (0x6e68): ld t5, 16(t2)
-  0x01c53023#32, -- 80 (0x6e6c): sd t3, 0(a0)
-  0x01d53423#32, -- 81 (0x6e70): sd t4, 8(a0)
-  0x01e53823#32, -- 82 (0x6e74): sd t5, 16(a0)
-  0x00429393#32, -- 83 (0x6e78): slli t2, t0, 4           (16 * width)
-  0x00329e13#32, -- 84 (0x6e7c): slli t3, t0, 3           (8 * width)
-  0x01c383b3#32, -- 85 (0x6e80): add t2, t2, t3           (24 * width)
-  0x007585b3#32, -- 86 (0x6e84): add a1, a1, t2           (srcBase += 24 * width)
-  0x02050513#32, -- 87 (0x6e88): addi a0, a0, 32          (dst += 32)
-  0x00860613#32, -- 88 (0x6e8c): addi a2, a2, 8           (digPtr += 8)
-  0x00168693#32, -- 89 (0x6e90): addi a3, a3, 1           (c += 1)
-  0xf8e6eee3#32, -- 90 (0x6e94): bltu a3, a4, -100 (idx 65)
-  0x00008067#32  -- 91 (0x6e98): jalr x0, x1, 0           (ret)
+  0x00002537#32,
+  0x5e050513#32,
+  0x000285b7#32,
+  0x00001637#32,
+  0x26060613#32,
+  0x00000693#32,
+  0x01500713#32,
+  0x03600793#32,
+  0x00100813#32,
+  0x0e0000ef#32,
+  0x0001a2b7#32,
+  0x0482b603#32,
+  0x00860613#32,
+  0x00000693#32,
+  0x01600713#32,
+  0x02b00793#32,
+  0x00200813#32,
+  0x0c0000ef#32,
+  0x0001a2b7#32,
+  0x0502b603#32,
+  0x00860613#32,
+  0x00000693#32,
+  0x01500713#32,
+  0x03600793#32,
+  0x00100813#32,
+  0x0a0000ef#32,
+  0x000012b7#32,
+  0x1002b583#32,
+  0x3b200293#32,
+  0x025585b3#32,
+  0x0001a2b7#32,
+  0x0582b603#32,
+  0x00860613#32,
+  0x00000693#32,
+  0x01600713#32,
+  0x001007b7#32,
+  0x006f2837#32,
+  0x78080813#32,
+  0x00063283#32,
+  0x02a00313#32,
+  0x0062b3b3#32,
+  0x407003b3#32,
+  0x40530333#32,
+  0x00737333#32,
+  0x00658333#32,
+  0x00431393#32,
+  0x007783b3#32,
+  0x00635293#32,
+  0x00329293#32,
+  0x005802b3#32,
+  0x0003be03#32,
+  0x0083be83#32,
+  0x0002bf03#32,
+  0x006f5f33#32,
+  0x001f7f13#32,
+  0x01c53023#32,
+  0x01d53423#32,
+  0x01e53823#32,
+  0x02b58593#32,
+  0x02050513#32,
+  0x00860613#32,
+  0x00168693#32,
+  0xfae6e0e3#32,
+  -- Absolute exit jump to 0x3dc4 (63..64; Yukon R-d: the moved header)
+  0x000052b7#32,
+  0xf2828067#32,
+  0x0106b2b3#32,
+  0x405782b3#32,
+  0xfff28313#32,
+  0x00063383#32,
+  0x0063be33#32,
+  0x41c00e33#32,
+  0x40730333#32,
+  0x01c37333#32,
+  0x00431393#32,
+  0x00331e13#32,
+  0x01c383b3#32,
+  0x007583b3#32,
+  0x0003be03#32,
+  0x0083be83#32,
+  0x0103bf03#32,
+  0x01c53023#32,
+  0x01d53423#32,
+  0x01e53823#32,
+  0x00429393#32,
+  0x00329e13#32,
+  0x01c383b3#32,
+  0x007585b3#32,
+  0x02050513#32,
+  0x00860613#32,
+  0x00168693#32,
+  0xf8e6eee3#32,
+  0x00008067#32
 ]
 
 theorem chains_fits : chainsCode.length ≤ 92 := by decide
-
-/-- Yukon, signer S: the chains block is the one the lower search's hole holds at 0x20f8. -/
-theorem chains_words : chainsCode = Sr.UO.Retry.chainsWords := rfl
 
 namespace RvsChains
 open ShrincsGolfCandidate.S2795 (nodeLo0 nodeLo1 nodeHiBit)
@@ -277,7 +268,6 @@ private theorem memEqOutside_grow {s t : MachineState} {a b c d : Nat}
     have := hx _ (List.mem_singleton_self _)
     rw [List.mem_singleton.mp hr]; omega
 
-/-! ### Active-chain copy subroutine (`copyActive`, indices 65..91) -/
 
 private theorem layer_params (l : Fin 3) :
     47 ≤ 1 + htChainOff l ∧ 1 + htChainOff l + htL l ≤ 133 ∧
@@ -379,7 +369,6 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   have hmHi : m < 133 := by omega
   have hdstAl : slotA m % 8 = 0 := by unfold slotA; omega
   have hdstHi : slotA m + 24 ≤ MEMORY_BYTES := by unfold slotA MEMORY_BYTES; omega
-  -- Part A: instructions 65..76 (12 steps)
   have hoblA : bActA.res.obligs s := by
     simp only [Result.obligs, bActA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BitVec.add_zero, h12]
@@ -423,7 +412,6 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   have hu_14 : u.getReg .x14 = w (htL l) := h14
   have hu_15 : u.getReg .x15 = w (htW l) := h15
   have hu_16 : u.getReg .x16 = w (htCut l) := h16
-  -- Part B: instructions 77..90 (14 steps)
   have hoblB : bActB.res.obligs u := by
     simp only [Result.obligs, bActB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BitVec.add_zero, hu_t2, hu_10,
@@ -577,7 +565,6 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
 
-/-! ### T3 bitmap reconstruction loop (indices 38..62) -/
 
 private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {lo hi : Nat}
     (hhi : hi ≤ 133)
@@ -641,7 +628,6 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   set m := 111 + c
   have hdstAl : slotA m % 8 = 0 := by unfold slotA; omega
   have hdstHi : slotA m + 24 ≤ MEMORY_BYTES := by unfold slotA MEMORY_BYTES; omega
-  -- Part A: instructions 38..49 (12 steps)
   have hoblA : bT3A.res.obligs s := by
     simp only [Result.obligs, bT3A.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BitVec.add_zero, h12]
@@ -680,7 +666,6 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   have hu_14 : u.getReg .x14 = w 22 := h14
   have hu_15 : u.getReg .x15 = w 0x100000 := h15
   have hu_16 : u.getReg .x16 = w SFit.bitmap := h16
-  -- Part B: instructions 50..62 (13 steps)
   have hoblB : bT3B.res.obligs u := by
     simp only [Result.obligs, bT3B.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BitVec.add_zero, hu_t0, hu_t2, hu_10,
@@ -812,7 +797,6 @@ private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
 
-/-! ### Record pointer and WotsOK helpers -/
 
 private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
     (Retry.recordAt l k + 8) % 8 = 0 ∧
@@ -881,13 +865,15 @@ private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
 
 end RvsChains
 
+/-- Yukon R-e: the chains block is the word list placed in the lower search's old walk words. -/
+theorem chains_words : chainsCode = Sr.UO.Retry.chainsWords.take 63 ++ (DpBoot.chainsPatch ++ Sr.UO.Retry.chainsWords.drop 65) := by decide
+
 theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec im := by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
   obtain ⟨k0, hk0, hptr0, hwin0⟩ := hret.zero.record
   obtain ⟨k1, hk1, hptr1, hwin1⟩ := hret.one.record
   obtain ⟨k2, hk2, hptr2, hwin2⟩ := hret.two.record
-  -- Layer 0 setup (indices 0..9)
   have hst0a := blk bL0 hc (by decide) hpc trivial
   set s0 := bL0.res.toState s
   have hs0_mem : ∀ q, s0.getMem q = s.getMem q := fun _ => rfl
@@ -913,7 +899,6 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       hdig0 (recorded_keep_slot (s := s) (t := s0) (lo := 47) (hi := 47) (by decide)
         (fun _ _ => rfl) hret.zero.trace)
   have hfr01 : MemEqOutside [(slotA 47, slotA 68)] s s1 := hs1_fr
-  -- Layer 1 setup (indices 10..17)
   have hst1a := blk bL1 hc (by decide) hs1_pc trivial
   set s1' := bL1.res.toState s1
   have hs1'_mem : ∀ q, s1'.getMem q = s1.getMem q := fun _ => rfl
@@ -950,7 +935,6 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
   have hfr02 : MemEqOutside [(slotA 47, slotA 90)] s s2 :=
     (memEqOutside_grow le_rfl (by unfold slotA; decide) hfr01).trans
       (memEqOutside_grow (by unfold slotA; decide) le_rfl hs2_fr)
-  -- Layer 2 setup (indices 18..25)
   have hst2a := blk bL2 hc (by decide) hs2_pc trivial
   set s2' := bL2.res.toState s2
   have hs2'_mem : ∀ q, s2'.getMem q = s2.getMem q := fun _ => rfl
@@ -987,7 +971,6 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
   have hfr03 : MemEqOutside [(slotA 47, slotA 111)] s s3 :=
     (memEqOutside_grow le_rfl (by unfold slotA; decide) hfr02).trans
       (memEqOutside_grow (by unfold slotA; decide) le_rfl hs3_fr)
-  -- Layer 3 (T3) setup (indices 26..37)
   have hst3a := blk bL3Init hc (by decide) hs3_pc trivial
   set s3' := bL3Init.res.toState s3
   have hs3'_mem : ∀ q, s3'.getMem q = s3.getMem q := fun _ => rfl
@@ -1029,12 +1012,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval])
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval]; decide)
       hdig3 hca3
-  -- Exit jump to 0x19dc (indices 63..64)
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0x19dc#64 := by
+  have ht_pc : t.pc = 0x4f28#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
-  -- Combine frames and step/cycle counts
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=
     (memEqOutside_grow le_rfl (by unfold slotA; decide) hs2_fr).trans
       ((memEqOutside_grow (by unfold slotA; decide) (by unfold slotA; decide) hs3_fr).trans
@@ -1076,5 +1057,9 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
   · change NodeAt t (w (slotA (111 + b))) ((topLayer gd.pos top w2.word).chains.getD b 0)
     rw [chains_getD_top gd.pos top w2.word hb]
     exact hs4_nd3 b (Nat.zero_le _) hb
+
+/-- Yukon R-e: the chains at 0x20f8, from the lower search's link (`Retry.Linked.chains`). -/
+theorem chains_run_at {im : Image} (hc : CodeAt im 0x20f8 (Sr.UO.Retry.chainsWords.take 63 ++ (DpBoot.chainsPatch ++ Sr.UO.Retry.chainsWords.drop 65))) : ChainsSpec im :=
+  chains_run (by rw [chains_words]; exact hc)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

@@ -1,10 +1,9 @@
--- Modified 2026-12-19 (Yukon, signer D): `linked` follows `Parts.byteSize` (Guard hash calls share the owner's copies).
--- Modified 2026-12-19 (Yukon, signer G): `linked` follows `Parts.byteSize` (generators in dead holes).
--- Modified 2026-12-19 (Yukon, signer K): `linked` follows `Parts.byteSize` (books generated at start-up).
--- Modified 2026-12-18 (Yukon, signer C): `linked` follows `Parts.byteSize` (F tables generated at start-up).
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
+-- Modified 2026-12-18 (Yukon, R-b0: the search books generated at start-up): the stored segment is 560 bytes shorter (`linked` size).
+-- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): the image size constant (-288 B).
+-- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): signer image 6,259 words (27,756 bytes; R1's start-up words no longer appended); idea: hashsmasher420, submission dff842df (PR 1017).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer size identity 112 bytes smaller; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `linked`: 13,440 + 4 * words (400 bytes smaller than PR 1016's). This file is the PR 1017 version, unchanged.
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `linked`: the signer image is 400 bytes smaller (13,440 + 4 * words).
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller (PR 996 rank generator, level-l data).
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
@@ -23,11 +22,6 @@
 -- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolfCandidate.Match.Machine.SgCache
 
-/-! # Private message hash and salt initialization after T3 selection
-
-The private call uses the first two key words. Its message and zero
-padding stay in place for the first public digest. The sampler reads the
-four answer words before the digest overwrites them. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Begin
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Wire
@@ -145,16 +139,14 @@ theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
     ⟨r.keep h (stack.trans sp) (fun q hq => (mem q (by simpa [privateFrame])).trans
       (fr q (by simpa [privateFrame]))),salt,msgAt,base⟩,rfl⟩
 
-/-- Install the release and private call right after the child code.
-A successful return reaches the caller tail, ready for trial zero. -/
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
     (target : 0x3484 + signExtend21 d = Release.entry children) :
     let base := Release.entry children
-    Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
+    Release.At p.image base ∧ CodeAt p.image 0x41d4 children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 12804 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 14968 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩
@@ -164,8 +156,6 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   · rw [Release.size h children (code ++ tail) rest,List.length_append,show code.length = 67 from rfl]
     omega
 
-/-- Two consecutive calls with the actual private response as the
-sampler input. The public packet uses the sampled salt and no key bytes. -/
 theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (do

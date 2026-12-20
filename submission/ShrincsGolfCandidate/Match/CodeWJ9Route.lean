@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Back
 
-/-! The two-book firewall. Fix the book of the original target before
-translating the owners. Undo the translation only at the direct endpoint. -/
 
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid
 open CodeW (Choice owner umean avgSig umean_mono umean_congr umean_add umean_mul_left umean_const)

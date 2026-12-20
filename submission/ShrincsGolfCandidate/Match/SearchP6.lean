@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.UnsentBud60Main
 import ShrincsGolfCandidate.Match.TopP
 
-/-! Indexed top-tree search, including batch recovery, and both honest budgets. -/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
 

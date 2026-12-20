@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier helpers moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier helpers moved down by 57 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify V2): `bgs_verify` costs at most 22,880.
 -- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
@@ -36,9 +35,9 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 shrincs_block e1 := symRun {} (cut 171 8) 0x18a4#64 40
-shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x27a0#64 40
+shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x29bc#64 40
 shrincs_block eTest := symRun {} (cut 186 2) 0x18e0#64 40
-shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x27d4#64 40
+shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x29f0#64 40
 shrincs_block fTest := symRun {} (cut 222 3) 0x1970#64 40
 shrincs_block e2 := symRun {} (cut 179 3) 0x18c4#64 40
 shrincs_block e3 := symRun {} (cut 188 7) 0x18e8#64 40
@@ -121,7 +120,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 k <<< 5 := by
     simp only [hy, Result.toState_getReg, e2.res, RegFile.get, E.eval, BinOp.eval, H.x25, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x27a0#64 := rfl
+  have ypc : y.pc = 0x29bc#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hk H.bound
   have ob : eRestore.res.obligs y := by
@@ -267,7 +266,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x7 = 0x30a0#64 + BitVec.ofNat 64 h <<< 5 := by
     simp only [hy, Result.toState_getReg, f1.res, RegFile.get, E.eval, BinOp.eval, H.x21, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x27d4#64 := rfl
+  have ypc : y.pc = 0x29f0#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hh H.bound
   have ob : fRestore.res.obligs y := by

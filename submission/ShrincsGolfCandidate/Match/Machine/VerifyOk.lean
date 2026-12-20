@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the layer loop chain by chain: `chain_head`, `chain_header`, one walk for plain and table chains (`walk_step` 23 steps, 25 cycles), the save paths (`ctl_run`; `CtlFacts` checked for every chain) and `advance`.
 -- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
 -- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.

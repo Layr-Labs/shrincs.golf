@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the start-up code moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the start-up code moved down by 57 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the row routine and copy are at 0x2ed4..0x2f78 (the start-up code moved 88 words up).
 -- Modified 2026-12-19 (Yukon, verify V1): the row routine at 0x3034 bounds the quad loop by the retained count in x10 (x14 = x13 + min(16 x10, 3,520), `turns`), falls into the loop at 0x305c, and the loop falls into the copy (`addi x8,x11,0` at 0x30bc, the 6-word loop at 0x30c0); the 4-way bulk copy is no longer used; `count_beyond`, `cells_zero`, `row_setup`; `evaluate` and `emit` carry the register frames.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
@@ -43,45 +42,45 @@ open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pa
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
-/-- Row set-up at 0x2cb8: `addi x8,x11,0 ; lui x13,1 ; addi x5,x13,-576 ; slli x14,x10,4 ;
+/-- Row set-up at 0x2ed4: `addi x8,x11,0 ; lui x13,1 ; addi x5,x13,-576 ; slli x14,x10,4 ;
 bltu x14,x5,+8`, then `addi x14,x5,0` (the clamp to 3,520 bytes) and `add x13,x11,x13 ;
-addi x11,x13,0 ; add x14,x13,x14 ; addi x15,x0,0`, falling into the quad loop at 0x2ce0. -/
+addi x11,x13,0 ; add x14,x13,x14 ; addi x15,x0,0`, falling into the quad loop at 0x2efc. -/
 def rowACode : List (BitVec 32) := [
   0x00058413#32, 0x000016b7#32, 0xdc068293#32, 0x00451713#32, 0x00576463#32]
-shrincs_block rowABlock := symRun {} rowACode 0x2cb8#64 6
+shrincs_block rowABlock := symRun {} rowACode 0x2ed4#64 6
 
 def clampCode : List (BitVec 32) := [0x00028713#32]
-shrincs_block clampBlock := symRun {} clampCode 0x2ccc#64 2
+shrincs_block clampBlock := symRun {} clampCode 0x2ee8#64 2
 
 def rowBCode : List (BitVec 32) := [0x00d586b3#32, 0x00068593#32, 0x00e68733#32, 0x00000793#32]
-shrincs_block rowBBlock := symRun {} rowBCode 0x2cd0#64 5
+shrincs_block rowBBlock := symRun {} rowBCode 0x2eec#64 5
 
 /-- The copy entry: the quad loop falls into it, the seed rows call it. -/
 def takeRowCode : List (BitVec 32) := [
   0x00058413#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x2d40#64 2
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x2f5c#64 2
 
 def copyExitCode : List (BitVec 32) := [
   0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x2d5c#64 2
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x2f78#64 2
 
 def runtimeCode := rowACode ++ clampCode ++ rowBCode ++ quadLoop ++ takeRowCode ++
   moveCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  rowA : CodeAt im 0x2cb8 rowACode
-  clamp : CodeAt im 0x2ccc clampCode
-  rowB : CodeAt im 0x2cd0 rowBCode
-  scan : CodeAt im 0x2ce0 quadLoop
-  take : CodeAt im 0x2d40 takeRowCode
-  copy : CodeAt im 0x2d44 moveCode
-  done : CodeAt im 0x2d5c copyExitCode
+  rowA : CodeAt im 0x2ed4 rowACode
+  clamp : CodeAt im 0x2ee8 clampCode
+  rowB : CodeAt im 0x2eec rowBCode
+  scan : CodeAt im 0x2efc quadLoop
+  take : CodeAt im 0x2f5c takeRowCode
+  copy : CodeAt im 0x2f60 moveCode
+  done : CodeAt im 0x2f78 copyExitCode
 
 theorem runtime_length : runtimeCode.length = 42 := by rfl
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x2cb8 runtimeCode) : Engine im :=
+theorem engine (hc : CodeAt im 0x2ed4 runtimeCode) : Engine im :=
   ⟨CodeAt.sub hc 0 5 (by decide),CodeAt.sub hc 5 1 (by decide),
    CodeAt.sub hc 6 4 (by decide),
    CodeAt.sub hc 10 24 (by decide),CodeAt.sub hc 34 1 (by decide),
@@ -140,16 +139,16 @@ private theorem shl4 {m : Nat} (hm : m ≤ 444) : W m <<< ((4#64).toNat % 64) = 
   show m * 2^4 % 2^64 = 16*m % 2^64
   rw [Nat.mul_comm]
 
-/-- Registers the row routine at 0x2cb8 may change before it reaches 0x2d40. -/
+/-- Registers the row routine at 0x2ed4 may change before it reaches 0x2f5c. -/
 def rowUsed : List Reg := [.x3,.x5,.x6,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21]
 
 /-- Registers the set-up writes. -/
 def setupUsed : List Reg := [.x5,.x8,.x11,.x13,.x14,.x15]
 
 theorem row_setup (hc : Engine im) {s : MachineState} {k m : Nat}
-    (hp : s.pc = 0x2cb8) (ha : s.getReg .x11 = W (scratch k)) (hn : s.getReg .x10 = W m)
+    (hp : s.pc = 0x2ed4) (ha : s.getReg .x11 = W (scratch k)) (hn : s.getReg .x10 = W m)
     (hm : m ≤ 444) :
-    ∃ u, Steps im s (setupCost m) (setupCost m) u ∧ u.pc = 0x2ce0 ∧
+    ∃ u, Steps im s (setupCost m) (setupCost m) u ∧ u.pc = 0x2efc ∧
       u.getReg .x11 = W (scratch (k+1)) ∧ u.getReg .x8 = W (scratch k) ∧
       u.getReg .x13 = W (scratch (k+1)) ∧ u.getReg .x14 = W (scratch (k+1) + min (16*m) 3520) ∧
       u.getReg .x15 = 0#64 ∧
@@ -163,10 +162,10 @@ theorem row_setup (hc : Engine im) {s : MachineState} {k m : Nat}
   have cnd : (W (16*m)).ult 3520#64 = decide (16*m < 3520) := by
     simp only [BitVec.ult, W, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (by omega)]
-  have fin : ∀ b : MachineState, b.pc = 0x2cd0 → b.getReg .x14 = W (min (16*m) 3520) →
+  have fin : ∀ b : MachineState, b.pc = 0x2eec → b.getReg .x14 = W (min (16*m) 3520) →
       b.getReg .x11 = W (scratch k) → b.getReg .x13 = 4096#64 → b.getReg .x8 = W (scratch k) →
       RegsPreserved setupUsed s b → (∀ q, b.getMem q = s.getMem q) →
-      ∃ u, Steps im b 4 4 u ∧ u.pc = 0x2ce0 ∧
+      ∃ u, Steps im b 4 4 u ∧ u.pc = 0x2efc ∧
         u.getReg .x11 = W (scratch (k+1)) ∧ u.getReg .x8 = W (scratch k) ∧
         u.getReg .x13 = W (scratch (k+1)) ∧ u.getReg .x14 = W (scratch (k+1) + min (16*m) 3520) ∧
         u.getReg .x15 = 0#64 ∧ RegsPreserved setupUsed s u ∧ (∀ q, u.getMem q = s.getMem q) := by
@@ -179,7 +178,7 @@ theorem row_setup (hc : Engine im) {s : MachineState} {k m : Nat}
     change (b.getReg .x11 + b.getReg .x13) + b.getReg .x14 = _
     rw [e13,b14,W,W,W,bv_ofNat_add]
   by_cases c : 16*m < 3520
-  · have ap : a.pc = 0x2cd0 := by
+  · have ap : a.pc = 0x2eec := by
       simp only [a,Result.toState_pc,rowABlock.res,E.eval,BinOp.eval,CmpOp.eval]
       simp only [hn,shl4 hm,cnd,c,decide_true,if_true] <;> rfl
     obtain ⟨u,au,up,u11,u8,u13,u14,u15,upr,um⟩ := fin a ap
@@ -188,7 +187,7 @@ theorem row_setup (hc : Engine im) {s : MachineState} {k m : Nat}
     refine ⟨u,Steps.of_eq (sa.trans au) ?_ ?_,up,u11,u8,u13,u14,u15,upr,um⟩
     · unfold setupCost; rw [if_pos c]; rfl
     · unfold setupCost; rw [if_pos c]; rfl
-  · have ap : a.pc = 0x2ccc := by
+  · have ap : a.pc = 0x2ee8 := by
       simp only [a,Result.toState_pc,rowABlock.res,E.eval,BinOp.eval,CmpOp.eval]
       simp only [hn,shl4 hm,cnd,c,decide_false,Bool.false_eq_true,if_false] <;> rfl
     have sc := symRun_sound clampBlock hc.clamp a ap trivial
@@ -205,14 +204,14 @@ theorem row_setup (hc : Engine im) {s : MachineState} {k m : Nat}
 /-- Evaluate the first `4 * turns` coefficients of row k+1 (x10 holds its retained count). The
 rest of the row is zero: those counts vanish and `stale` says the memory holds zero there. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x2cb8) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2ed4) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (hn : s.getReg .x10 = W (dpSpan w p (k+1)))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
     (stale : ∀ i, 4*turns (dpSpan w p (k+1)) ≤ i → i < 444 →
       s.getMem (W (scratch (k+1) + 8*i)) = 0#64) :
     ∃ t, Steps im s (evalCost (dpSpan w p (k+1))) (evalCost (dpSpan w p (k+1))) t ∧
-      t.pc = 0x2d40 ∧ t.getReg .x11 = W (scratch (k+1)) ∧ RegsPreserved rowUsed s t ∧
+      t.pc = 0x2f5c ∧ t.getReg .x11 = W (scratch (k+1)) ∧ RegsPreserved rowUsed s t ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
   obtain ⟨n1,n2⟩ := spanBounds w p (k+1)
   obtain ⟨u,su,up,u11,u8,u13,u14,u15,upr,um⟩ := row_setup hc hp ha hn n2
@@ -234,7 +233,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
     fun q hq => (vm q hq).trans (um q)⟩
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x2d40) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2f5c) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :

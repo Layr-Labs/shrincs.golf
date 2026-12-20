@@ -1,9 +1,6 @@
--- Modified 2026-12-19 (Yukon, size trim 3): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
--- Modified 2026-12-19 (Yukon, signer 2B): `sg_prices` and `sg_room` follow the walk pair's tree budgets (45/46 offers).
--- Modified 2026-12-19 (Yukon, signer M1): `sg_prices` and `sg_room` follow the chain loop's tree budgets (46/47 offers).
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): the conversion pad holds the packer's moved callees (`hlpPackTail`) and 6 NOPs (`convert_tail`).
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `routeTab` (148 words: 37 a route, the sign-extended `lui` operands of the old route code and a zero word) and `RouteTabAt` (the table at 0xfdf000); `PackSpec` takes `RouteTabAt`.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): `foldTab` (RKursatV's 28 generator words) at 0x156c (`convert_tab`), 10 NOPs before the NTT driver; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
@@ -17,6 +14,13 @@ import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchUP
 
+/-!
+# Signer routine contracts for the eighth-nonce search
+
+The batch search runs only on tree 3. Retryable searches stop on exhaustion
+and leave the active states intact for deferred opening. The caller repeats
+the winning message query once on a fresh success.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -28,14 +32,19 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
+/-! ### Stack and tables -/
 
+/-- `n` free bytes of stack above the memory of the search. -/
 def StackMS (s : MachineState) (n : Nat) : Prop :=
   (s.getReg .x2).toNat % 8 = 0 ∧ MS_TAB_END + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
 theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; simp only [MS_TAB_END] at this; omega, h.2.2⟩
 
+/-- A signer stack also clears the persistent sparse slots. -/
 def StackSign (s : MachineState) (n : Nat) : Prop :=
   StackMS s n ∧ 0xfd0000 + n ≤ (s.getReg .x2).toNat
 
+/-- Legacy image only. HT1 uses eleven rows. F6 fits in the nine rows following it.
+The keygen slice starts at word 240 as before. -/
 def msOffset (k : Nat) : Nat := if k = 2 then 480 else if k = 6 then 168 else 80 * k
 def msCount (k : Nat) : Nat := if k = 1 then 88 else if k = 6 then 72 else 80
 def MsTabAt (s : MachineState) (a : Word) (k : Nat) : Prop :=
@@ -48,11 +57,14 @@ theorem ms_room : (∀ k < 7, msOffset k + msCount k ≤ 560 ∧
     (∀ k < 7, ∀ j < k, msOffset k + msCount k ≤ msOffset j ∨
       msOffset j + msCount j ≤ msOffset k) := by decide +kernel
 
+/-! ### A chosen tree in memory -/
 
+/-- The chosen tree `x` has the shape `t`, its nonces are in range, and all values are Merkle nodes. -/
 def Fit : Tr → VT → Prop
   | .tip r, .low v n _ => InMerkle v ∧ n < r
   | .join _ _ a b, .up v x y _ => InMerkle v ∧ Fit a x ∧ Fit b y
   | _, _ => False
+/-- The same for the two children of the root. -/
 def FitPair : Tr → VT × VT → Prop
   | .join _ _ a b, p => Fit a p.1 ∧ Fit b p.2
   | _, _ => False
@@ -65,6 +77,7 @@ structure PairAt (s : MachineState) (heap : Word) (t : Tr) (p : VT × VT) : Prop
   left : VTAt s heap p.1 2
   right : VTAt s heap p.2 3
 
+/-- HT inputs stay separate from the heap, including the shallow tips. -/
 structure EndsAt (s : MachineState) (l : Nat) (nds : List (List Node)) : Prop where
   len : nds.length = htN l
   size : ∀ lf < htN l, (nds.getD lf []).length = 3
@@ -80,10 +93,13 @@ structure ActiveAt (s : MachineState) (l : Nat) (a : Active) : Prop where
   mem : ∀ c < htL l, ∀ j < htW l, NodeAt s (BitVec.ofNat 64
     (activeBase l + 32 * (c * htW l + j))) ((a.getD c []).getD j 0)
 
+/-- The selected top tree. -/
 structure TopTreeAt (s : MachineState) (t3 : Scheme.Top) : Prop where
   pair : PairAt s ADDR_L3_HEAP (htShape 3) t3.pair
 
+/-! ### The search -/
 
+/-- First nonce node of the old msWords image. New F tables use Survive.fTips. -/
 def tip0 (k : Nat) : Nat := if k < 4 then htN k else 4 * 2 ^ k
 def MsHeaders : Prop := ∀ k < 7, msWords.getD (msOffset k) 0 = BitVec.ofNat 64 (tip0 k) ∧
   msWords.getD (msOffset k + 3) 0 = (if k = 3 then 0#64 else 1#64)
@@ -104,13 +120,16 @@ theorem staging_room :
     (∀ u < 7, 4 ≤ u → 64 * tip0 u ≤ 0x10000) ∧
     0x800000 + (REJ_CAP + 1) * 0x21000 ≤ 0xde0000 := by decide +kernel
 
+/-- Search overheads excluding offers, guard steps and HASH. -/
 def msCyc : Nat → Nat | 0 => 37041144 | 1 => 38446361 | 2 => 37724995 | 3 => 68491631 | _ => 28617537
 def PC : Nat := 100
 
+/-- The trees that are searched: hash context, shape, height, number of the table, second word of the hash blocks. -/
 inductive MsCase : Ctx → Tr → Nat → Nat → Nat → Prop
   | ht (l tree : Nat) (nds : List (List Node)) (hl : l < 4) (ht : tree < 2 ^ 64) : MsCase (htCtx l tree nds) (htShape l) (htHeight l) l tree
   | fts (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) (u : Nat) (h4 : 4 ≤ u) (h6 : u ≤ 6) (hp : pos < 2 ^ 40) : MsCase (ftsCtx pos tops ds) (ftsShape u) (u + 3) u pos
 
+/-- Tree 3 uses the same search contract in both images. -/
 def MsSpec3 (image : Image) (pc : Word) : Prop :=
   ∀ (s : MachineState) (w : Nat) (nds : List (List Node)) (tab heap : Word), s.pc = pc → w < 2 ^ 64 →
     MsTabAt s tab 3 → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 8 * msCount 3 ≤ MEMORY_BYTES →
@@ -123,9 +142,12 @@ def MsSpec3 (image : Image) (pc : Word) : Prop :=
       | none => u.getReg .x10 = 0#64
       | some p => u.getReg .x10 = 1#64 ∧ PairAt u heap (htShape 3) p)
 
+/-! ### The joint search of trees 0 to 2 -/
 
+/-- Block of the message call, and the state of the offers. -/
 abbrev ADDR_UB : Nat := 0x4900
 def ubA (i : Nat) : Word := BitVec.ofNat 64 (ADDR_UB + i)
+/-- What `ht_sign` writes before the search in tree `l`: leaf `lf` of tree `tr` of layer `l + 1`, its carry `cr`, its metadata row `m`; offers and refused words left. -/
 structure UBAt (s : MachineState) (l tr lf cr : Nat) (m : Word) : Prop where
   hdr : s.getMem (ubA 0) = BitVec.ofNat 64 (4 + (l + 1) * 2 ^ 8 + lf * 2 ^ 12)
   tree : s.getMem (ubA 8) = BitVec.ofNat 64 tr
@@ -136,9 +158,12 @@ structure UBAt (s : MachineState) (l tr lf cr : Nat) (m : Word) : Prop where
   offers : s.getMem (ubA 112) = BitVec.ofNat 64 (mTop l)
   refused : s.getMem (ubA 120) = BitVec.ofNat 64 SKIP_K
   state : s.getMem (ubA 144) = 0#64
+/-- The signer has a separate offer table. Word seven of the shared
+metadata row now holds the chain cut. -/
 theorem offers_tab :
     (∀ l < 3, Survive.signOffers.getD l 0 = mTop l) ∧
     Survive.signOffers.getD 3 0 = mTop 4 := by decide
+/-- Metadata row and counting table of the layer above tree `l`. -/
 structure UpAt (s : MachineState) (l : Nat) (m : Word) : Prop where
   row : MetaAt s m (l + 1)
   al : m.toNat % 8 = 0
@@ -146,8 +171,10 @@ structure UpAt (s : MachineState) (l : Nat) (m : Word) : Prop where
   hi : m.toNat + 128 ≤ MEMORY_BYTES
   dp : DpInMem s (dpA (l + 1)) (htW (l + 1)) (htV (l + 1))
 
+/-- What a joint search writes besides heap, tables and stack: hash buffer, digits, `UB`. -/
 def uMem : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (ADDR_UB, ADDR_UB + 0xb8)]
 
+/-- `ms_search` for tree `l`, 0 to 2. It leaves the digits of the accepted word. 144 bytes of stack, and 48 for `unrank_wots`. -/
 def MsUSpec : Prop :=
   ∀ (s : MachineState) (l tree tr lf cr : Nat) (nds : List (List Node)) (m tab heap : Word), s.pc = SG_PC_ms_search → l < 3 → tree < 2 ^ 64 → tr < 2 ^ 64 → lf < htN (l + 1) →
     cr < htCarryT (l + 1) → UBAt s l tr lf cr m → UpAt s l m →
@@ -162,7 +189,9 @@ def MsUSpec : Prop :=
       | none => u.getReg .x10 = 0#64
       | some (p, a) => u.getReg .x10 = 1#64 ∧ PairAt u heap (htShape l) p ∧ WDigs u ((decodeHWotsTarget (l + 1) cr a).getD []) (htL (l + 1)))
 
+/-! ### The joint search of the few-time top -/
 
+/-- What `bgs_sign` writes before the search of the few-time top: leaf `lf` of tree `tr` of layer 0, its carry `cr`, metadata row 0 at `m`; `mTop 4` offers. -/
 structure UBFAt (s : MachineState) (tr lf cr : Nat) (m : Word) : Prop where
   hdr : s.getMem (ubA 0) = BitVec.ofNat 64 (4 + lf * 2 ^ 12)
   tree : s.getMem (ubA 8) = BitVec.ofNat 64 tr
@@ -174,6 +203,7 @@ structure UBFAt (s : MachineState) (tr lf cr : Nat) (m : Word) : Prop where
   refused : s.getMem (ubA 120) = BitVec.ofNat 64 SKIP_K
   state : s.getMem (ubA 144) = 0#64
 
+/-- Metadata row and counting table of layer 0. -/
 structure Up0At (s : MachineState) (m : Word) : Prop where
   row : MetaAt s m 0
   al : m.toNat % 8 = 0
@@ -181,6 +211,8 @@ structure Up0At (s : MachineState) (m : Word) : Prop where
   hi : m.toNat + 128 ≤ MEMORY_BYTES
   dp : DpInMem s (dpA 0) (htW 0) (htV 0)
 
+/-- At heights zero through two the endpoint and the opening are both chain
+values. Only the endpoint participates in equality testing. -/
 def FFit : Nat → Tr → VT → Prop
   | 0, .tip r, .low v n mid => InChain v ∧ n < r ∧ InChain mid
   | h + 1, .join _ _ a b, .up v x y mid =>
@@ -201,6 +233,8 @@ structure PairFAt (s : MachineState) (heap : Word) (u : Nat) (p : VT × VT) : Pr
 def fCost (u : Nat) : Nat := mTop 4 + (ftsShape u).lazyHard ftsWeight (u + 3)
 def fOwn : Nat := msCyc 4 + 40 * 26624 + PC * mTop 4
 
+/-- Search and owner calls run under the controller spill frame.
+The highest 320 bytes of stack suffice for the complete nested call. -/
 def SFit.stack (s : MachineState) (n : Nat) : Prop :=
   (s.getReg .x2).toNat % 16 = 0 ∧ 0xf9fec0 + n ≤ (s.getReg .x2).toNat ∧
     (s.getReg .x2).toNat ≤ 0xfa0000
@@ -223,11 +257,14 @@ def MsUFSpec : Prop :=
       | none => t.getReg .x10 = 0#64
       | some (p, a) => t.getReg .x10 = 1#64 ∧ PairFAt t heap u p ∧ WDigs t ((decodeHWotsTarget 0 cr a).getD []) (htL 0))
 
+/-! ### One tree -/
 
+/-- Own cycles of the leaves of a tree, and all its blocks. -/
 def trCyc (l : Nat) : Nat := nGrps l * 1098550 + 1000
 def trBl (l : Nat) : Nat := nGrps l * (12 * (htL l * (htW l - 1) + 1) + 13) +
   if l = 3 then (htShape l).hard else (htShape l).lazyHard (fun _ => 1) (htHeight l)
 
+/-- The shared top-tree routine stages all folded ends and runs search once. -/
 def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (heap m tab : Word), s.pc = pc → l = 3 → tree < 2 ^ 64 →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
@@ -243,6 +280,7 @@ def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap (htShape l) p)
 
+/-- The active leaf is known when staging a retryable tree. Its word arrives later. -/
 def HtTreeUSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat) (opn : Nat) (m mu tab : Word), s.pc = SG_PC_ht_tree → l < 3 → tree < 2 ^ 64 →
     tr < 2 ^ 64 → lf < htN (l + 1) → cr < htCarryT (l + 1) → UBAt s l tr lf cr mu → UpAt s l mu →
@@ -260,7 +298,9 @@ def HtTreeUSpec : Prop :=
       | none => t.getReg .x10 = 0#64
       | some (p, a) => t.getReg .x10 = 1#64 ∧ PairAt t ADDR_HT_HEAP (htShape l) p ∧ WDigs t ((decodeHWotsTarget (l + 1) cr a).getD []) (htL (l + 1)))
 
+/-! ### `bgs_sign` -/
 
+/-- Nonce of tree `t` (layers 0 to 3, then the few-time top): small digit `4 + t`, at `0x1a20 + 8 t`. -/
 def NonceAt (s : MachineState) (t n : Nat) : Prop := s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (4 + t))) = BitVec.ofNat 64 n
 
 structure FtsInMem (s : MachineState) (gd : GoodDigest) (f : FtsOut) : Prop where
@@ -269,6 +309,7 @@ structure FtsInMem (s : MachineState) (gd : GoodDigest) (f : FtsOut) : Prop wher
   path : ∀ k < gd.pos.uLog, NodeAt s (BitVec.ofNat 64 (mnodeA k)) (f.path.getD k 0)
   nonce : NonceAt s 4 f.nonce
 
+/-- The additional winning read is charged to the caller. -/
 def SG_D : Nat := 32 * (2047 * 125) + 64 * 2048 + 10000
 def BG_BASE : Nat := 896540 - 40 * 64 - 3072 - (1024 - D_CALLS)
 def BG_BL : Nat := BG_BASE + 89038 + mTop 4
@@ -282,6 +323,7 @@ theorem bg_bl (u : Nat) (lo : 4 ≤ u) (hi : u ≤ 6) : BG_BASE + fCost u ≤ BG
   · rw [show 5 + 3 = 8 from rfl, e5]; decide +kernel
   · rw [show 6 + 3 = 9 from rfl, e6]; decide +kernel
 
+/-- `bgs_sign`, with the block `UB` of layer 0 in place. The result code is in a6; the word of the accepted pair is at `0x1260`. -/
 def BgsSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) (m : Word), s.pc = SG_PC_bgs_sign → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     UBFAt s (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 sib).2 m → Up0At s m → StackMS s 272 → (s.getReg .x2).toNat ≤ RO_MS →
@@ -294,7 +336,9 @@ def BgsSpec : Prop :=
       | some (f, d0) => t.getReg .x16 = 1#64 ∧ NodeRegs t .x10 .x11 .x12 f.top.1 ∧ NodeRegs t .x13 .x14 .x15 f.top.2 ∧ FtsInMem t gd f ∧ WDigs t d0 (htL 0) ∧
           InMerkle f.top.1 ∧ InMerkle f.top.2)
 
+/-! ### `ht_sign` -/
 
+/-- What layer `l` leaves in memory. The sibling leaf is sent as `rem`; layer 3 also writes its top node, to slot 36. -/
 structure LayerInMem (s : MachineState) (p : HTPos) (l : Nat) (o : LayerOut) : Prop where
   ctr : s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l)) = BitVec.ofNat 64 o.ctr
   nonce : NonceAt s l o.nonce
@@ -302,11 +346,14 @@ structure LayerInMem (s : MachineState) (p : HTPos) (l : Nat) (o : LayerOut) : P
   chains : ∀ c < htL l, NodeAt s (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (o.chains.getD c 0)
   path : ∀ j < pathLen l (p.leafAt l) - 1, NodeAt s (BitVec.ofNat 64 (mnodeA (laySlot p l + j))) (o.path.getD (j + 1) 0)
 
+/-- Round 0 of `ht_sign`: the message call of the accepted pair of the few-time top, once more, with counter 0. The answer is not used. -/
 def againS0 (p : HTPos) (msg : Node × Node) : OracleComp HashSpec Unit := do
   let _ ← ShrincsGolfCandidate.S2795.Scheme.hQuery (wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) 0 msg.1 msg.2)
   pure ()
 
+/-! ### `pack_sig` -/
 
+/-- What `pack_sig` reads: salt, counters, carried parts, chains, nonces, and the 36 sent nodes `nds`. -/
 structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
   r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
@@ -317,6 +364,8 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
+/-- Slot order and wire order differ. The high digits use the inverse
+permutation and the odd part of each slot's modulus. -/
 def PackFields (p : ParsedSig) (gd : GoodDigest) (nds : List Node) : Prop :=
   (∀ j : Fin N_MERKLE, p.hi j = highOf gd.pos nds j.val) ∧ p.stream = streamOf gd.pos nds
 
@@ -324,6 +373,10 @@ theorem packFields_mkSig (r : MRVal) (gd : GoodDigest) (f : FtsOut) (o : Nat →
     PackFields (mkSig r gd.pos f o) gd (sentNodes f o) :=
   ⟨fun _ => rfl,rfl⟩
 
+/-- Yukon R1: the packer's route operands, one word per slot (the sign-extended `lui` operand of
+the old route code), 36 slots and a zero word per route (37 words a route).  The start-up copies
+them from the packed data segment to `0xfdf000` (below the generated region); nothing writes there
+afterwards. -/
 def routeTab : List Nat := [
   30244864, 85196800, 169984000, 226820096, 293666816, 360775680, 423755776, 486801408,
   549978112, 613416960, 677380096, 767852544, 847253504, 893517824, 964755456, 1027735552,
@@ -347,6 +400,7 @@ def routeTab : List Nat := [
 
 theorem routeTab_length : routeTab.length = 148 := rfl
 
+/-- The route table at `0xfdf000` (Yukon R1). -/
 def RouteTabAt (s : MachineState) : Prop :=
   ∀ i < 148, s.getMem (BitVec.ofNat 64 (0xfdf000 + 8 * i)) = BitVec.ofNat 64 (routeTab.getD i 0)
 
@@ -363,6 +417,8 @@ theorem RouteTabAt.frame {s t : MachineState} {rs : List (Nat × Nat)} (h : Rout
     · exact Or.inr (by omega)
     · exact Or.inl (by omega)
 
+/-- The signer supplies the linked image and the address of the packer.
+The output interval is [80, 2834). The remaining writes are private scratch. -/
 def PackSpec (image : Image) (entry : Word) : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest),
     s.pc = entry → Encodable p → (∀ x ∈ nds, InMerkle x) → PackFields p gd nds →
@@ -382,6 +438,7 @@ theorem PackSpec.mkSig_run {image : Image} {entry : Word} (h : PackSpec image en
       readBuffer t 80 2754 = encodeSig (mkSig r gd.pos f o) :=
   h s _ _ gd pc ok valid (packFields_mkSig r gd f o) ro route mem dig sp
 
+/-- Legacy contract scoped to the old PackP implementation. -/
 def PackP.PackSpec : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
@@ -389,6 +446,9 @@ def PackP.PackSpec : Prop :=
     ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧
       readBuffer t 80 S_BYTES = encodeSig p
 
+/-! ### Survive cycle sheet
+The component search caps come from Bud.hard_vals. The linked budget
+uses the transform and fresh or cached tree allowances in SFit. -/
 def SG_OFFERS : Nat := mTop 2 + mTop 1 + mTop 0 + mTop 4
 def sgTreeBlocks (l hard : Nat) : Nat :=
   nGrps l * (12 * (htL l * (htW l - 1) + 1) + 13) + hard
@@ -401,14 +461,14 @@ theorem tr_prices : trBl 0 = sgTreeBlocks 0 85606 ∧ trBl 1 = sgTreeBlocks 1 90
 def SG_ONCE : Nat := SFit.once
 def SG_TRY : Nat := SFit.attempt
 
-theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 272708913 ∧
-    SG_TRY = 1967371778 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
+theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 270018965 ∧
+    SG_TRY = 1957298062 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
   repeat' constructor <;> decide
 
 namespace SFit
 
 theorem sg_room :
-    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5654254345 = CYCLE_LIMIT ∧
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5918860909 = CYCLE_LIMIT ∧
     once + (REJ_CAP + 1) * attempt + M_FTS * trial < CYCLE_LIMIT :=
   ⟨envelope, sg_sum (n := REJ_CAP + 1) (m := M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -420,10 +480,11 @@ end SFit
 theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial < CYCLE_LIMIT :=
   SFit.sg_room.2
 
+/-- Up to 47 extra cycles per offer fit at the caps. -/
 theorem sg_room :
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5654254345 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 45 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 46 * SG_OFFERS) + M_FTS * SFit.trial :=
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5918860909 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 47 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 48 * SG_OFFERS) + M_FTS * SFit.trial :=
   ⟨SFit.sg_room.1, by decide, by decide⟩
 
 end ShrincsGolfCandidate.S2769.Machine
@@ -433,6 +494,8 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
+/-- After the transform, jump over the callable coefficient PRF and its return.
+The caller supplies the remaining signer text and private data. -/
 abbrev coefPrfEntry : Word := 0x13e0#64
 abbrev bodyEntry : Word := 0x1440#64
 
@@ -469,6 +532,7 @@ theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
     Ntt.code_length Ntt.data_length (by omega) (by omega)
   exact ⟨a.1, b.2.1, a.2⟩
 
+/-- Exact bytes before instantiating the remaining body and private tables. -/
 theorem sign_byteSize :
     (signImage body extra).byteSize = 127504 + 4 * body.length + extra.length := by
   have hw : offerBytes.length = 32 := by rfl
@@ -495,19 +559,14 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
+/-- Four four-word entry heads jump to one six-word setup, the shared digit loop and its return
+(PiHiker's ConvShare; Yukon X1a). After the return come the packer's moved callees (`hlpPackTail`,
+Yukon X3) and six never-executed NOPs, then the relocated NTT startup driver. -/
 abbrev coefConvertEntry (l : Fin 4) : Word := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
-def foldTab : List (BitVec 32) := [
-  0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
-  0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32,
-  0x01d36333#32, 0x03fe0eb3#32, 0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32,
-  0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32]
-
-theorem foldTab_length : foldTab.length = 28 := rfl
-
 def conversionPost (body : List (BitVec 32)) :=
-  foldTab ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
+  hlpPackTail ++ (List.replicate 6 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 
 def conversionShared (body : List (BitVec 32)) :=
   TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
@@ -529,7 +588,7 @@ theorem conversions_length : (conversions body).length = 249 + body.length := by
   have initLen : TreeField.shortInit.length = 6 := rfl
   simp only [conversions, conversionBlock, conversionShared, conversionPost,
     List.length_cons, List.length_append, List.length_replicate,
-    headLen, initLen, TreeField.conversion_digit_length, foldTab_length, NttBoot.driver_length]
+    headLen, initLen, TreeField.conversion_digit_length, hlpPackTail_length, NttBoot.driver_length]
   omega
 
 set_option maxRecDepth 8000 in
@@ -564,10 +623,10 @@ theorem coefConvert_ret :
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
-theorem convert_tab :
-    CodeAt (convertImage body extra) 0x156c foldTab :=
+theorem convert_tail :
+    CodeAt (convertImage body extra) 0x156c hlpPackTail :=
   ⟨by decide, by decide, by decide,
-    ⟨List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
+    ⟨List.replicate 6 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
 
 set_option maxRecDepth 8000 in
 theorem convert_driver :
@@ -602,6 +661,8 @@ private theorem skip {im : Image} {pc : Word} {w : BitVec 32}
   have hs := Steps.of_j hf
   rwa [hp] at hs
 
+/-- The three entry jumps bypass NTT, PRF and conversion code with no
+register or memory effects. -/
 theorem main_run (s : MachineState) (hp : s.pc = 0x1000#64) :
     Steps (convertImage body extra) s 3 3 (s.setPC mainEntry) := by
   have h0 : CodeAt (convertImage body extra) 0x1000#64 [0x3dc0006f#32] :=

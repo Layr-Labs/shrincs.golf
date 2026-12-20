@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): `restore` starts at 0x1d14 with the two fold tables in place; synthSteps 93,558.
 -- Modified 2026-12-19 (Yukon, verify V2): the restore takes 97,069 steps.
 -- Modified 2026-12-19 (Yukon, verify V1): the restore takes 97,066 steps (was 106,825).

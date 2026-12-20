@@ -6,7 +6,6 @@ import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.DigCw
 
-/-! # F rounds and per-owner weighted rank lookup in the signer -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 
@@ -20,7 +19,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-/-! ### Frames -/
 
 theorem getMem_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {n : Nat} (hn : n < 2 ^ 64)
     (hd : ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) : t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=
@@ -46,11 +44,8 @@ theorem cost_steps {k y K : Nat} (h : y ≤ K) : Cost ⟨k, y, 0, 0⟩ K 0 := by
 theorem cost_mono {c : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h : Cost c K₁ B₁) (hK : K₁ ≤ K₂) (hB : B₁ ≤ B₂) : Cost c K₂ B₂ := by
   simp only [Cost] at *; omega
 
-/-! ### Constants of the rounds -/
 
-/-- 1 in the round that also writes the guard slot. -/
 def gSlot (r : Nat) : Nat := if r = 14 then 1 else 0
-/-- Edge slots of the first `n` rounds. -/
 def eEnd : Nat → Nat
   | 0 => 0
   | r + 1 => ftsEdgeOff r + roundL r
@@ -60,7 +55,6 @@ theorem eEnd_succ (r : Nat) (h : r < 15) : eEnd (r + 1) = eEnd r + roundL r := b
 
 theorem uLog_mem (p : HTPos) : p.uLog = 4 ∨ p.uLog = 5 ∨ p.uLog = 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
 
-/-- At most this many owners in round `r`. -/
 def nCap (r : Nat) : Nat := if r = 0 then 64 else 512
 theorem nOwners_cap (p : HTPos) (r : Nat) : nOwners p.U r ≤ nCap r ∧ 0 < nOwners p.U r := by
   unfold nOwners nCap HTPos.U
@@ -84,9 +78,6 @@ def ownerShift (r : Nat) := if r = 0 then 9 else 6
 def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
 
-/-- s8 holds the rank. s9 and s10 point to the default caps and book.
-Only the first 96 owners in the narrow second round override both pointers.
-The preparation pass and the owner subroutine preserve the saved registers. -/
 def controller : List (BitVec 32) := [
   0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32,
   0x006282b3#32, 0x4002b983#32, 0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32,
@@ -96,17 +87,17 @@ def controller : List (BitVec 32) := [
   0x02629063#32, 0x10000a93#32, 0x06000d93#32, 0x00ffed37#32, 0x7b0d0d13#32, 0x00ffecb7#32,
   0x7a0c8c93#32, 0x0340006f#32, 0x00ffdd37#32, 0x790d0d13#32, 0x00ffdcb7#32, 0x780c8c93#32,
   0x0200006f#32, 0x00e00293#32, 0x01629863#32, 0x00ffdd37#32, 0x380d0d13#32, 0x00c0006f#32,
-  0x00ffdd37#32, 0xf80d0d13#32, 0x090000ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32,
+  0x00ffdd37#32, 0xf80d0d13#32, 0x4c8020ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32,
   0x00ffe2b7#32, 0xfa028293#32, 0x00ffe7b7#32, 0xf9078793#32, 0x002c1313#32, 0x006282b3#32,
   0x0002c303#32, 0x0012c383#32, 0x0022ce03#32, 0x0032ce83#32, 0x000012b7#32, 0x2462b023#32,
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
-  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c4000ef#32,
+  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x2fd020ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0x3650006f#32]
+  0xec0b50e3#32, 0x3900106f#32]
 
 theorem controller_length : controller.length = 86 := rfl
-abbrev At (im : Image) := CodeAt im 0x54bc controller
-abbrev pc (i : Nat) : Word := 0x54bc + W (4*i)
+abbrev At (im : Image) := CodeAt im 0x2e68 controller
+abbrev pc (i : Nat) : Word := 0x2e68 + W (4*i)
 abbrev cut (i n : Nat) := (controller.drop i).take n
 
 variable {im : Image} {s t : MachineState} {gd : GoodDigest} {r i src dst : Nat}
@@ -156,7 +147,7 @@ theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerCl
   all_goals intros; rw [h _ (by decide)]
   exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24 _,a.h25,a.h26,a.h27]
 
-theorem start_run (hc : At im) (hp : s.pc = 0x54bc) :
+theorem start_run (hc : At im) (hp : s.pc = 0x2e68) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
@@ -191,7 +182,7 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
 theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
-    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5614 ∧ t.getReg .x1 = pc 51 ∧
+    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x53f8 ∧ t.getReg .x1 = pc 51 ∧
       t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem := by
   obtain ⟨v,run,pos,own,leaf,rank,zero,num,shift,cap,limit,regs,mem⟩ := read_run hc hp hr h22 dg
   have v2 := (regs _ (by decide)).trans sp
@@ -200,7 +191,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   have vr := (regs _ (by decide)).trans h22
   have finish : ∀ u k, k ≤ 27 → Steps im s k k u → u.pc = pc 50 →
       u.getReg .x20 = 0 → Args u gd r src (roundDst r dst) → u.mem = s.mem →
-      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5614 ∧ t.getReg .x1 = pc 51 ∧
+      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x53f8 ∧ t.getReg .x1 = pc 51 ∧
         t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem :=
     fun u k hk st pp z env m => ⟨_,k+1,by omega,st.trans (symRun_sound prepare
       (hc.sub 50 1 (by decide)) u pp trivial),rfl,rfl,z,env.keep (SymState.regsPreserved rfl u _),m⟩
@@ -261,8 +252,6 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
       ⟨v2,v8,v9,own,leaf,?_,vr,shift,fun _ => rank,?_,?_,?_⟩ mem
     all_goals rw [HTPos.U]; rcases uLog_mem gd.pos with e|e|e <;> first | contradiction | (rw [e]; first | exact num | exact limit | rfl)
 
-/-- For U16 there are exactly 256 owners in round one, so the first
-three lanes occupy one interval. Both wider cases use the wide book. -/
 theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
     (if i < splitAtOwner U r then RO_F_R1_SYN else rankBase U 96 r) = rankBase U i r ∧
     (if i < splitAtOwner U r then RO_F_R1_SYN_CAP else roundCap U 96 r) = roundCap U i r := by

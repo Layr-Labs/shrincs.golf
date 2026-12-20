@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): start-up 110,904 cycles, unpacker 17,564: VF_OWN 256,154 -> 256,548, bound 130 * 2,259 + 256,548 = 550,218 <= 550,800.
--- Modified 2026-12-19 (Yukon, verify VT): the unpacker takes 17,214 cycles: VF_OWN 255,937 -> 256,154, bound 130 * 2,259 + 256,154 = 549,824 <= 550,800.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): start-up 110,860 cycles: VF_OWN 249,480 -> 255,937 (bound 549,607 <= 550,800).
 -- Modified 2026-12-19 (Yukon, verify L): `ht_verify` 102,423: VF_OWN 247,006 -> 249,480, bound 130 * 2,259 + VF_OWN = 543,150 <= 550,800.
 -- Modified 2026-12-19 (Yukon, verify V2): start-up 104,403, `bgs_verify` 22,880, `ht_verify` 99,949: VF_OWN 246,912 -> 247,006, bound 130 * 2,259 + VF_OWN = 540,676 <= 550,800.
@@ -239,12 +238,12 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256548 256547 Done := by
-  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, tb, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 110904 (by decide) le_rfl (n := 145644) (K := 145643) ?_
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255937 255936 Done := by
+  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
+  refine Sim.steps st 110860 (by decide) le_rfl (n := 145077) (K := 145076) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
-  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro tb hsig
-  refine Sim.steps hst 17564 hk hc (n := 128080) (K := 128079) ?_
+  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
+  refine Sim.steps hst 16997 hk hc (n := 128080) (K := 128079) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -266,7 +265,7 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
         simp at hr
         rw [ha]
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)]
-      exact zero _ (by omega) (by omega) (by omega)
+      exact zero _ (by omega) (by omega)
     exact hash_run_of_bgs BG HT PS _ p1 p msg ((hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
       (msg_keep (s := s) hmsg (eqOn g3 (by decide)))
       ((hr.keep g3 (by decide) (by decide)).keep (ws := []) (fun _ _ => rfl) (by decide) (by decide))
@@ -287,7 +286,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 256548
+abbrev VF_OWN : Nat := 255937
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

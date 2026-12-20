@@ -1,4 +1,3 @@
--- Modified 2026-12-19 (Yukon, size trim 3): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
 -- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generation replaced by RKursatV's PR 998 version (61aa268a).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line and the two PiHiker header lines below, which PR 998 had dropped.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
@@ -19,9 +18,11 @@ import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
 import ShrincsGolfCandidate.Match.Machine.FoldKg7
+import ShrincsGolfCandidate.Match.Machine.KeygenHorner
 
 section E1TreeLeafChain
 
+/-! # Lane T1: one chain of `ht_leaf` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 
@@ -39,10 +40,13 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+/-- The Horner call in the legacy image evaluates a group of twelve leaves. -/
 def legacyStart (cs : List Nat) (lf c : Nat) : Node :=
   BitVec.ofNat 129 (legacyPolyAt (L_MAX * (lf % 12) + c + 1) cs)
 
+/-! ### One call of `run_fold` -/
 
+/-- `n` steps of chain `c`, ordinary or absorbing. `es`: ends of the ordinary chains. -/
 def runM (l tree lf c : Nat) (es : List Node) (st n : Nat) (x : Node) : OracleComp HashSpec Node :=
   if c < foldA l then htChainM l tree lf c st n x else foldChainM l tree lf c es st n x
 
@@ -52,6 +56,7 @@ theorem runM_add (l tree lf c : Nat) (es : List Node) (a b st : Nat) (x : Node) 
   · exact htChainM_add ..
   · exact foldChainM_add ..
 
+/-- What `run_fold` needs before chain `c`. -/
 def FoldPre (s : MachineState) (l tree c : Nat) (es : List Node) : Prop := foldA l ≤ c → es.length = foldA l ∧ if c = foldA l then EndsIn s l es else PairBlk s l tree es
 
 theorem endsKeep {s t : MachineState} {l : Nat} {es : List Node} {rs : List (Nat × Nat)} (hl : l < 4) (h : EndsIn s l es) (hr : t.getReg .x24 = s.getReg .x24) (hm : MemEqOutside rs s t)
@@ -82,8 +87,10 @@ theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs 
   · exact endsKeep hl h2 hr hm fun r hx => (ho r hx).1
   · exact pairKeep hl h2 hm fun r hx => (ho r hx).2
 
+/-- Costs of a call: `r + a n` steps, `r + b n` cycles. -/
 def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 221 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
 
+/-- The signer can execute three dispatch instructions before entering the fold. -/
 def FoldEntry (image : Image) (pc target : Word) (s : MachineState) (extra : Nat) : Prop :=
   ∃ t n, n ≤ 1 + extra ∧ Steps image s n n t ∧ t.pc = target ∧
     t.getReg .x1 &&& ~~~1#64 = pc + 4#64 ∧ RegsPreserved [.x1, .x5] s t ∧ ∀ a, t.getMem a = s.getMem a
@@ -135,6 +142,7 @@ theorem chainCall {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
     exact ⟨h1.trans ura, h2, ur.trans h5 (by decide) (by decide), fun a ha => (h6 a ha).trans (um a), fun _ => h3,
       cost_mono (cost_add (cost_steps _ _) h8) (by omega) (by omega)⟩
 
+/-- One chain as the ideal leaf runs it: end and opened value. -/
 def oneChainM (l tree lf : Nat) (cs ds : List Nat) (es : List Node) (c : Nat) : OracleComp HashSpec (Node × Node) := do
   let mid ← runM l tree lf c es 0 (htW l - 1 - ds.getD c 0) (TreeT.legacyStart cs lf c)
   let fin ← runM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid
@@ -210,6 +218,7 @@ end E1TreeLeafChain
 
 section E1TreeLeafRun
 
+/-! # Lane T1: the chain loop of `ht_leaf` and the leaf hash -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 
@@ -233,8 +242,10 @@ theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : j < xs.l
   · obtain rfl : j = xs.length := by omega
     rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
 
+/-- The nonzero argument selects the layer's retained traces. -/
 def saveR (sv l : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (activeBase l, activeBase (l+1))
 
+/-- Before chain `i`: `s` is the state at the entry of `ht_leaf`, `xs` the chains that are done. -/
 structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : List (Node × Node)) (t : MachineState) : Prop where
   pc : t.pc = T.ht_leaf + if i < htL l then 0x68#64 else 0x140#64
   regs : LeafRegs t F l tree lf sv cb i
@@ -248,6 +259,7 @@ structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineS
   activeEnds : sv ≠ 0 → ∀ x ∈ xs.map Prod.fst, InChain x
   pair : foldA l < i → PairBlk t l tree ((xs.map Prod.fst).take (foldA l))
 
+/-- What chain `i` needs. -/
 theorem LeafInv.pre {T : TreeEnt} {F l tree lf sv : Nat} {cb : Word} {s : MachineState} {i : Nat} {xs : List (Node × Node)} {t : MachineState} (hl : l < 4)
     (I : LeafInv T F l tree lf sv cb s i xs t) : FoldPre t l tree i ((xs.map Prod.fst).take (foldA l)) := fun hi => by
   obtain ⟨hL1, hL2, -, -, hA, hM⟩ := htL_bd hl
@@ -266,6 +278,8 @@ theorem LeafInv.pre {T : TreeEnt} {F l tree lf sv : Nat} {cb : Word} {s : Machin
       exact ⟨I.zero _ (by omega) (by omega) (by omega), I.zero _ (by omega) (by omega) (by omega)⟩
   · exact I.pair (by omega)
 
+/-- The shared ten instructions after either chain path update the packed
+end buffer and the high-bit mask. Only an active leaf may write a trace. -/
 theorem advance {T : TreeEnt} {F l tree lf sv i : Nat} {cb : Word} {s t u v : MachineState}
     {xs : List (Node × Node)} {y : Node × Node} {es : List Node}
     (hl : l < 4) (hi : i < htL l) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
@@ -348,6 +362,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
   exact advance hl hi hFlo hFhi (fun h => absurd h0 h) I hes n1 r1
     (m1.mono (by intro a ha; simp at ha ⊢; omega)) (fun h => absurd h0 h) oP p2 r2 m2 x27 x24 g0 g1
 
+/-- The nonce search reads three 32-byte slots per physical leaf. -/
 def staged (s : MachineState) (lf : Nat) (ys : List Node) : Prop :=
   ys.length = 3 ∧ ∀ j < 3, NodeAt s (BitVec.ofNat 64 (0x70000 + 96 * lf + 32*j)) (ys.getD j 0)
 
@@ -396,6 +411,7 @@ theorem copy_ends {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
           (by simp only [List.forall_mem_singleton]; natw; omega)
           (by simp only [List.forall_mem_singleton]; natw; omega)
 
+/-- Stage the absorbing ends and return without making a leaf query. -/
 theorem leafTail_core {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} (s : MachineState)
     (hl : l < 4) (hlf : lf < 992) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
@@ -485,6 +501,7 @@ end E1TreeLeafRun
 
 section E1TreeLeaf
 
+/-! # Lane T1: `leaf_pos` and `ht_leaf` (keygen and sign) -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -501,6 +518,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+/-- Full trace written by the old signer for one chain. -/
 def legacyTraceM (run : Nat → Nat → Node → OracleComp HashSpec Node) :
     Nat → Nat → Node → OracleComp HashSpec (Node × List Node)
   | 0, _, x => pure (x, [x])
@@ -509,6 +527,8 @@ def legacyTraceM (run : Nat → Nat → Node → OracleComp HashSpec Node) :
     let (z, xs) ← legacyTraceM run n (st + 1) y
     pure (z, x :: xs)
 
+/-- Semantics of the legacy three-absorber image. The inactive path computes
+only the ends. The current nine-chain scheme has a separate schedule. -/
 def legacyLeafM (l tree lf : Nat) (cs : List Nat) (save : Bool) :
     OracleComp HashSpec (List Node × Active) :=
   if save then do
@@ -553,6 +573,7 @@ private theorem seq_in (f : Nat → OracleComp HashSpec (Node × Node))
     rw [List.map_cons, List.forall_mem_cons]
     exact ⟨hx, hxs⟩
 
+/-- A non-active leaf stages its three unsealed ends for nonce search. -/
 theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayout image E pad) (s : MachineState) (hpc : s.pc = E.ht_leaf)
     (l tree lf : Nat) (cs : List Nat) (cb : Word) (hl : l < 4) (route : TreeT.FullRoute image E l) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs)
@@ -654,6 +675,11 @@ end ShrincsGolfCandidate.S2769.Machine
 
 end E1TreeLeaf
 
+/-! ### Active chains
+
+A zero-step call to run_fold prepares the absorbing pairs without making
+a query. Ordinary chains use the same hash body with a zero pair. The
+cursor in x1 advances once per state, including both endpoints. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT.Trace
 
@@ -708,6 +734,7 @@ private theorem fold_bits (a b c : Nat) (ha : a < 2) (hb : b < 2) (hc : c < 2) :
     (BitVec.ofNat 64 ((b + 2 * c) * 2 ^ 41) ||| (BitVec.ofNat 64 a <<< 40) : Word) = BitVec.ofNat 64 (a + 2 * b + 4 * c) <<< 40 := by
   interval_cases a <;> interval_cases b <;> interval_cases c <;> decide
 
+/-- Header of a step: the stored top bits of the pair, the top bit of the node, and the fixed part. -/
 private theorem fold_hdr (K l lf c st : Nat) (x y z : Node) :
     ((BitVec.ofNat 64 ((nodeHiBit y + 2 * nodeHiBit z) * 2 ^ 41) ||| (BitVec.ofNat 64 (nodeHiBit x) <<< 40)) ||| packHdr0 0 K l lf c st 0 : Word) = packHdr0 0 K l lf c st (hiMaskOf [x, y, z]) := by
   have hm : hiMaskOf [x, y, z] = nodeHiBit x + 2 * nodeHiBit y + 4 * nodeHiBit z := by simp [hiMaskOf]; ring
@@ -1379,6 +1406,8 @@ open TreeT.Trace
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
+/-- The nonzero output argument selects all states of the active leaf.
+The three unsealed ends still go to the common staging area. -/
 theorem htLeaf_active (s : MachineState) (hpc : s.pc = SG_PC_ht_leaf)
     (l tree lf : Nat) (cs : List Nat) (cb : Word) (hl : l < 3) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs)
@@ -1439,6 +1468,8 @@ open Pass (w)
 open CosetNTT (D size)
 open S2795.Red.Gen (digits)
 
+/-- A normalized transform cell is already a three-word node. No radix
+conversion or padding word is needed at the point of use. -/
 theorem startNodeAt {l : Fin 4} {s : MachineState} {addr : Word}
     (X : Nat) (x : CosetNTT.Pos l)
     (h : cellLimbs s addr =
@@ -1452,6 +1483,8 @@ theorem startNodeAt {l : Fin 4} {s : MachineState} {addr : Word}
   · rw [BitVec.toNat_ofNat]; exact h.2.1
   · rw [BitVec.toNat_ofNat, ← h.2.2, Nat.mod_eq_of_lt (BitVec.isLt _)]
 
+/-- A whole coset of the leaf inputs, indexed by the scheme's leaf and chain
+coordinates. The next invocation may reuse the prepared coefficients. -/
 theorem transform_start_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (X : Nat) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {ro : Nat} (pc : s.pc = entry)
@@ -1480,6 +1513,7 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
 open CosetNTT (Pos place ix chains size leaves cosets)
 open Survive.Fold91
 
+/-- Prefix of cosets copied from the work slab to the leaf-major array. -/
 def StartsAt (l : Fin 4) (X count : Nat) (s : MachineState) : Prop :=
   ∀ x : Pos l, (place x).1.val < count →
     NodeAt s (BitVec.ofNat 64 (0x50000+24*ix x))
@@ -1489,6 +1523,8 @@ variable {l : Fin 4} {X : Nat} {s t : MachineState}
 
 theorem StartsAt.empty : StartsAt l X 0 s := fun _ h => absurd h (Nat.not_lt_zero _)
 
+/-- The transfer counts every cell including the unused tail of the final
+coset. Only positions that correspond to a leaf and chain are projected. -/
 theorem StartsAt.append (j : Fin (cosets l)) (prev : StartsAt l X j s)
     (keep : ∀ a, 0x50000 ≤ a → a < 0x50000+24*(size l*j.val) →
       t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a))
@@ -1537,6 +1573,8 @@ theorem StartsAt.row (full : StartsAt l X (cosets l) s) (lf : Fin (leaves l)) :
   have atCell := full x (place x).1.isLt
   rwa [addr] at atCell
 
+/-- Consume one row without an intermediate 32-byte repack. The destination
+is the same 72-byte row used by the search descriptor. -/
 theorem folded_leaf_run {image : Image} {base : Word} {tree : Nat} (lf : Fin (leaves l))
     (full : StartsAt l X (cosets l) s)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
@@ -1566,9 +1604,12 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open Fold91
 
+/-- Place the transform at the same entry as the signer. The code before
+and after the leaf body belongs to the caller. The table at the end of
+the image uses the keygen relocation of x23. -/
 def image (pre post : List (BitVec 32)) (extra : List Byte) : Image :=
-  ⟨(0x3dc0006f#32 :: Ntt.code) ++ (pre ++ leafCode6) ++ post,
-    (Ntt.data ++ List.replicate 8 0 ++ extra) ++ paddedFoldTable (row91 3)⟩
+  ⟨0x0040006f#32 :: ((pre ++ leafCode6) ++ post),
+    extra ++ paddedFoldTable (row91 3)⟩
 
 private theorem fixed_length (f : Nat → List Byte) {n : Nat}
     (h : ∀ i, (f i).length = n) (xs : List Nat) :
@@ -1590,36 +1631,28 @@ theorem table_size : (paddedFoldTable (row91 3)).length = 1552 := by
 variable {pre post : List (BitVec 32)} {extra : List Byte}
 
 theorem size (pre post : List (BitVec 32)) (extra : List Byte) :
-    (image pre post extra).byteSize = 4*(283+pre.length+post.length)+76176+extra.length := by
-  simp only [image,Image.byteSize,List.length_append,List.length_cons,List.length_replicate,
-    Ntt.code_length,Ntt.data_length,table_size,leaf_length6]
+    (image pre post extra).byteSize = 4*(37+pre.length+post.length)+1552+extra.length := by
+  simp only [image,Image.byteSize,List.length_append,List.length_cons,
+    table_size,leaf_length6]
   norm_num
   omega
 
-theorem keygen_ntt_code (pre post : List (BitVec 32)) (extra : List Byte) :
-    CodeAt (image pre post extra) 0x1004 Ntt.code := by
-  apply CodeAt.of_append (pre := [0x3dc0006f#32]) (post := (pre ++ leafCode6) ++ post)
-  · simp only [image,List.append_assoc,List.cons_append,List.nil_append]
-  · rfl
-  · rw [Ntt.code_length]; decide
-
 theorem keygen_fold_code (pre post : List (BitVec 32)) (extra : List Byte)
     (room : pre.length ≤ MAX_PROGRAM_BYTES) :
-    CodeAt (image pre post extra) (BitVec.ofNat 64 (0x13dc+4*pre.length)) leafCode6 := by
-  have len : ((0x3dc0006f#32 :: Ntt.code) ++ pre).length = 247+pre.length := by
-    rw [List.length_append,List.length_cons,Ntt.code_length]
+    CodeAt (image pre post extra) (BitVec.ofNat 64 (0x1004+4*pre.length)) leafCode6 := by
+  have len : (0x0040006f#32 :: pre).length = 1+pre.length := by
+    rw [List.length_cons, Nat.add_comm]
   have count : leafCode6.length = 36 := leaf_length6
   unfold MAX_PROGRAM_BYTES at room
-  apply CodeAt.of_append (pre := (0x3dc0006f#32 :: Ntt.code) ++ pre) (post := post)
-  · simp only [image,List.append_assoc]
+  apply CodeAt.of_append (pre := 0x0040006f#32 :: pre) (post := post)
+  · simp only [image,List.cons_append,List.append_assoc]
   · rw [BitVec.toNat_ofNat,len]; omega
   · rw [len,count]; omega
 
 private theorem layout (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
     let ro := dataBase (image pre post extra)
-    ro % 8 = 0 ∧ 0x4e000 ≤ ro ∧ ro+74624+extra.length = 0xfff9f0 := by
-  simp only [image,dataBase,MEMORY_BYTES,List.length_append,List.length_replicate,
-    Ntt.data_length,table_size]
+    ro % 8 = 0 ∧ 0x4e000 ≤ ro ∧ ro+extra.length = 0xfff9f0 := by
+  simp only [image,dataBase,MEMORY_BYTES,List.length_append,table_size]
   unfold MAX_PROGRAM_BYTES at room
   omega
 
@@ -1627,37 +1660,15 @@ theorem keygen_fold_table {s : MachineState}
     (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
     (h : DataAt (image pre post extra).data (dataBase (image pre post extra)) s) :
     DataAt (paddedFoldTable (row91 3)) 0xfff9f0 s := by
-  let before := Ntt.data ++ List.replicate 8 0 ++ extra
-  have len : before.length = 74624+extra.length := by
-    simp only [before,List.length_append,List.length_replicate,Ntt.data_length]
-  have addr : dataBase (image pre post extra)+before.length = 0xfff9f0 := by
-    rw [len,← Nat.add_assoc]; exact (layout ha room).2.2
-  change DataAt (before ++ paddedFoldTable (row91 3)) _ s at h
+  have addr : dataBase (image pre post extra)+extra.length = 0xfff9f0 :=
+    (layout ha room).2.2
+  change DataAt (extra ++ paddedFoldTable (row91 3)) _ s at h
   intro i hi
-  let j := before.length / 8 + i
-  have hj : 8*j = before.length + 8*i := by unfold j; omega
+  let j := extra.length / 8 + i
+  have hj : 8*j = extra.length + 8*i := by unfold j; omega
   have read := h j (by rw [List.length_append]; omega)
   rw [hj,← Nat.add_assoc,addr,List.drop_length_add_append] at read
   exact read
-
-private theorem initial_data {s : MachineState} {base : Nat} {xs ys zs ws : List Byte}
-    (h : DataAt (xs ++ ys ++ zs ++ ws) base s) (align : xs.length % 8 = 0) :
-    DataAt xs base s := by
-  intro i hi
-  have read := h i (by simp only [List.length_append]; omega)
-  rw [List.append_assoc,List.append_assoc,Machine.drop_take_left (by omega)] at read
-  exact read
-
-theorem keygen_ntt_table {s : MachineState}
-    (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
-    (h : DataAt (image pre post extra).data (dataBase (image pre post extra)) s) :
-    Ntt.Prep.Loaded (dataBase (image pre post extra)) s := by
-  obtain ⟨align,lo,bound⟩ := layout (pre := pre) (post := post) ha room
-  have hdata : DataAt Ntt.data (dataBase (image pre post extra)) s :=
-    initial_data (ys := List.replicate 8 0) (zs := extra) (ws := paddedFoldTable (row91 3))
-      h (by rw [Ntt.data_length])
-  exact Ntt.Prep.loaded_of_data align lo (by unfold MEMORY_BYTES; omega)
-    (fun i hi => hdata i (by rwa [Ntt.data_length]))
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 
@@ -1669,6 +1680,7 @@ open Ntt (cell cell_preserved)
 open Ntt.Pass (w ptr)
 set_option maxRecDepth 8000
 
+/-- Load the three limbs before the first store, then advance both cursors. -/
 def code : List (BitVec 32) :=
   [0x00033e83#32,0x00833f03#32,0x01033f83#32,0x01de3023#32,0x01ee3423#32,
    0x01fe3823#32,0x01830313#32,0x018e0e13#32,0xfe5310e3#32]
@@ -1732,6 +1744,7 @@ theorem turn (hc : CodeAt image entry code) (pc : s.pc = entry)
     rw [r0,r8,r16]; rfl
 
 
+/-- Copy a nonempty interval. The output cells refer to the entry state. -/
 theorem loop (hc : CodeAt image entry code) (n : Nat) (pc : s.pc = entry)
     {src dst : Nat} (a : s.getReg .x6 = w src) (b : s.getReg .x28 = w dst)
     (e : s.getReg .x5 = w (src+24*(n+1))) (sa : src%8 = 0) (da : dst%8 = 0)
@@ -1776,6 +1789,8 @@ open Ntt.Pass (w ptr)
 open TreeField
 set_option maxRecDepth 8000
 
+/-- x7 counts cosets across the call. x8 holds the base of the embedded
+transform table. No stack slots are needed. -/
 def args : List (BitVec 32) :=
   [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,
    0x00d406b3#32,0xaa9ff0ef#32]
@@ -1891,6 +1906,7 @@ private theorem next_starts {u v : MachineState} (hj : j < 18)
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
 
 
+/-- One complete coset, from argument setup to the loop branch. -/
 theorem coset_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 driver)
     (addr : Table ro) (hj : j < 18) (h : State ro X j s) :
     ∃ t n, Steps im s n (Ntt.transformCycles 3 j + 4627) t ∧
@@ -1960,6 +1976,8 @@ theorem coset_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 driv
       simp only [List.forall_mem_singleton]; omega
 
 
+/-- The first coset loads canonical coefficients. Each later one twists
+the saved limbs once more before the DIT pass. -/
 def elapsed : Nat → Nat
   | 0 => 0
   | n+1 => elapsed n + ((if n = 0 then 348358 else 393431)+4627)
@@ -1992,109 +2010,33 @@ theorem first_input (h : CoefficientsAt s 0 (coefsOf (htCoefs 3) X)) :
   rw [if_pos rfl]
   exact first_digit h hi
 
-def beginCode : List (BitVec 32) := [0x00003437#32,0x00140413#32,0x00000913#32,0x0a600993#32]
-def resetCode : List (BitVec 32) := [0x00010413#32,0x00000393#32]
-def startCode := beginCode ++ prfCode ++ conversionCode 3 ++ resetCode ++ driver
-
-shrincs_block beginBlock := symRun {} beginCode 0x13dc#64 4
-shrincs_block resetBlock := symRun {} resetCode 0x153c#64 2
-
-theorem begin_run (hc : CodeAt im 0x13dc beginCode) (pc : s.pc = 0x13dc) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x13ec ∧ t.getReg .x8 = prfHeader 3 0 ∧
-      t.getReg .x18 = 0 ∧ t.getReg .x19 = w (prfCalls 3) ∧
-      t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_,symRun_sound beginBlock hc s pc trivial,rfl,rfl,rfl,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
-
-theorem reset_run (hc : CodeAt im 0x153c resetCode) (pc : s.pc = 0x153c)
-    (sp : s.getReg .x2 = w ro) (d : DataAt Ntt.data ro s)
-    (coeff : CoefficientsAt s 0 (coefsOf (htCoefs 3) X)) :
-    ∃ t, Steps im s 2 2 t ∧ (∀ a, t.getMem a = s.getMem a) ∧ State ro X 0 t := by
-  have run := symRun_sound resetBlock hc s pc trivial
-  have mem := SymState.memEq_of_nil (st := resetBlock.res.st) rfl s (resetBlock.res.pc.eval s)
-  refine ⟨_,run,mem,rfl,sp,rfl,?_,fun i hi => (mem _).trans (d i hi),
-    fun i => (first_input coeff i).same mem,StartsAt.empty⟩
-  exact sp
-
+def startCode := KeygenHorner.startCodeH
 
 abbrev startFrame : List (Nat × Nat) :=
   [(0x1000,0x1040),(0x40000,0x4e000),(0x50000,offset 18)]
 
-private theorem ordinary_bound {k c : Nat} (run : Steps im s k c t) : k ≤ c := by
-  induction run with
-  | refl => exact le_rfl
-  | @step _ _ _ i _ _ _ _ _ ih =>
-    have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
-    omega
-
-theorem convert_cosets (core : CodeAt im 0x1004 Ntt.code)
-    (conv : CodeAt im 0x1448 (conversionCode 3))
-    (reset : CodeAt im 0x153c resetCode) (body : CodeAt im 0x1544 driver)
-    (addr : Table ro) (sp : s.getReg .x2 = w ro) (d : DataAt Ntt.data ro s)
-    (pc : s.pc = 0x1448) {as : List (BitVec 256)}
-    (answers : PrfAnswers s 0 as) (len : as.length = prfCalls 3) :
-    ∃ t n, Steps im s n 17294637 t ∧ MemEqOutside startFrame s t ∧
-      State ro (S2795.joinAns as) 18 t := by
-  obtain ⟨a,sa,ap,ar,coeff,am⟩ := answers.convert_run 3 conv pc len
-  have raw : MemEqOutside [(0x40000,0x48000)] s a := by
-    intro p hp
-    apply am
-    change ∀ r ∈ [(0x40000,0x44000),(0x44000,0x44000+24*329)], p.toNat < r.1 ∨ r.2 ≤ p.toNat
-    simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at hp ⊢
-    omega
-  have d' := addr.keep d (t := a) fun p hp => raw p (by
-    simp only [List.forall_mem_singleton]; have := addr.above; omega)
-  obtain ⟨b,ab,bm,init⟩ := reset_run reset ap ((ar _ (by decide)).trans sp) d' coeff
-  obtain ⟨t,n,bt,tm,st⟩ := cosets_run core body addr init 18 le_rfl
-  refine ⟨t,_,((sa.trans ab).trans bt).of_eq rfl ?_,?_,st⟩
-  · rw [conversion_cycles]
-    rfl
-  · intro p hp
-    rw [tm p,bm,raw p] <;>
-      simp only [startFrame,scratch,List.forall_mem_cons,List.not_mem_nil,false_implies,
-        implies_true,and_true] at hp ⊢ <;> omega
-
-abbrev charged (n : Nat) : ExecCost :=
-  ((ExecCost.mk 4 4 0 0).add ((ExecCost.mk 17 17 0 0).add (prfCost (prfCalls 3)))).add
-    ⟨n,17294637,0,0⟩
-
-private theorem charged_eq (n : Nat) :
-    (charged n).cycles = 17317068 ∧ (charged n).blocks = 166 ∧ (charged n).calls = 166 := by
-  simp only [charged,ExecCost.add,prfCost]
-  exact ⟨rfl,rfl,rfl⟩
-
-theorem starts_run (core : CodeAt im 0x1004 Ntt.code)
-    (hc : CodeAt im 0x13dc startCode) (addr : Table ro)
-    (d : DataAt Ntt.data ro s) (pc : s.pc = 0x13dc) (sp : s.getReg .x2 = w ro)
-    (seed : BitVec 128) (lo : s.getMem 16 = seed.extractLsb' 0 64)
+/-- The keygen launch using Horner evaluation modulo `P_F` (`0x1004 -> 0x1370`),
+including every coefficient query. The stack pointer remains unchanged. -/
+theorem starts_run (hc : CodeAt im 0x1004 startCode) (pc : s.pc = 0x1004)
+    (sp : s.getReg .x2 = w ro) (seed : BitVec 128)
+    (lo : s.getMem 16 = seed.extractLsb' 0 64)
     (hi : s.getMem 24 = seed.extractLsb' 64 64) :
-    SimRun im s (htCoefM seed 3 0) (4+(17+6*prfCalls 3)+17294637) fun t cs c =>
-      t.pc = 0x15a8 ∧ t.getReg .x2 = w ro ∧ MemEqOutside startFrame s t ∧
+    SimRun im s (htCoefM seed 3 0)
+      (4+(17+6*prfCalls 3)+(conversionCycles 3+KeygenHorner.hornerCycles)) fun t cs c =>
+      t.pc = 0x1370 ∧ t.getReg .x2 = w ro ∧ MemEqOutside startFrame s t ∧
       (∃ X, cs = coefsOf (htCoefs 3) X ∧ StartsAt 3 X 18 t) ∧
-      c.cycles = 17317068 ∧ c.blocks = 166 ∧ c.calls = 166 := by
-  obtain ⟨pre,body⟩ := Fold91.split_code hc
-  obtain ⟨pre,reset⟩ := Fold91.split_code pre
-  obtain ⟨pre,conv⟩ := Fold91.split_code pre
-  obtain ⟨first,prf⟩ := Fold91.split_code pre
-  obtain ⟨a,sa,ap,header,tree,num,asp,am⟩ := begin_run first pc
-  have conv' : CodeAt im 0x1448 (conversionCode 3) := conv
-  have reset' : CodeAt im 0x153c resetCode := reset
-  have body' : CodeAt im 0x1544 driver := body
-  have main := prf_run (entry := 0x13ec) prf 3 0 seed a ap header tree num
-    ((am _).trans lo) ((am _).trans hi)
-  refine SimRun.then_steps_var (M := 17294637) (SimRun.steps_then sa main) ?_
-  rintro b cs c ⟨c',⟨bp,br,⟨as,len,ans,csEq⟩,bm,costEq⟩,_,totalEq⟩ _
-  have f : MemEqOutside startFrame s b := by
-    intro p hp
-    refine (bm p ?_).trans (am _)
-    change ∀ r ∈ [(0x1000,0x1040),(0x40000,0x40000+32*166)], p.toNat < r.1 ∨ r.2 ≤ p.toNat
-    simp only [startFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at hp ⊢
-    omega
-  have data := addr.keep d (t := b) fun p hp => f p (by
-    simp [startFrame,offset]; have := addr.above; omega)
-  obtain ⟨t,n,bt,tm,st⟩ := convert_cosets core conv' reset' body' addr
-    ((br _ (by decide)).trans (asp.trans sp)) data bp ans len
-  rw [totalEq,costEq]
-  exact ⟨n,17294637,t,ordinary_bound bt,bt,st.pc,st.sp,fun p hp => (tm p hp).trans (f p hp),
-    ⟨S2795.joinAns as,csEq,st.starts⟩,charged_eq n⟩
+      c.cycles = 4+17+135*166+conversionCycles 3+KeygenHorner.hornerCycles ∧
+      c.blocks = 166 ∧ c.calls = 166 := by
+  refine (KeygenHorner.horner_starts_run hc pc sp seed lo hi).conseq le_rfl ?_
+  rintro t cs c ⟨tp,tsp,tm,⟨X,csEq,nodes⟩,cyc,blk,cl⟩ _
+  refine ⟨tp,tsp,tm,⟨X,csEq,fun x _ => ?_⟩,cyc,blk,cl⟩
+  have h1 : x.1.val < 412 := x.1.isLt
+  have h2 : x.2.val < 22 := x.2.isLt
+  have hix : CosetNTT.ix x = x.1.val * 22 + x.2.val := rfl
+  have hlt : CosetNTT.ix x < 18 * 512 := by omega
+  have hn := nodes (CosetNTT.ix x) hlt
+  have hd : CosetNTT.ix x / 22 = x.1.val := by omega
+  have hm : CosetNTT.ix x % 22 = x.2.val := by omega
+  rwa [hd,hm] at hn
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen

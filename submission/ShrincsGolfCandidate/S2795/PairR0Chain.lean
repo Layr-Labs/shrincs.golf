@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Fin
 import ShrincsGolfCandidate.S2795.PairR1D
-/-!
-# One load of the pair certificate, all rounds (`R0Chain.lean`)
-
-`pairSum` is the sum that the security proof needs (`pairSum_paths`): mean over the signatures and over the target path `t` of
-`∑ t' ≠ t, cov t * cov t'`. A path is the first owner and the leaves of rounds 0 to `k + 1` (`k = 12` middle rounds); the last round is averaged in `cL`.
--/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -14,18 +8,12 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
-
-/-! ### Rounds as sums over paths -/
 section
 variable {O O' A W S Ω : Type} [Fintype A] [Fintype W] [Fintype S] [Fintype Ω] [DecidableEq A] [DecidableEq S]
-/-- All later rounds at once: tape `h`, path `s` of `t`, path `s'` of `t'`. `C p t s h` is the coverage of the path `s` that starts at owner `t`. -/
 noncomputable def pairF (C : (I → O) → O → S → Ω → ℚ) (p : I → O) (t t' : O) : ℚ := umean Ω fun h => umean S fun s => ∑ s', C p t s h * C p t' s' h
-/-- The part with `s' ≠ s`. -/
 noncomputable def ownF (C : (I → O) → O → S → Ω → ℚ) (p : I → O) (t : O) : ℚ := umean Ω fun h => umean S fun s => ∑ s', if s' = s then 0 else C p t s h * C p t s' h
-/-- One more round in front. -/
 def ext (f : (I → O) → O → A → (I → A) → (I → W) → ℚ) (ν : O → A → O') (C : (I → O') → O' → S → Ω → ℚ) (p : I → O) (t : O) (s : A × S) (h : (I → A) × (I → W) × Ω) : ℚ :=
   f p t s.1 h.1 h.2.1 * C (fun i => ν (p i) (h.1 i)) (ν t s.1) s.2 h.2.2
-
 theorem swapAll (G : A → A → S → S → Ω → ℚ) : umean A (fun l => ∑ m, umean Ω fun h => umean S fun s => ∑ s', G l m s s' h) =
     umean Ω fun h => umean (A × S) fun z => ∑ z' : A × S, G z.1 z'.1 z.2 z'.2 h := by
   simp only [umean_prod, Fintype.sum_prod_type]
@@ -67,10 +55,7 @@ theorem ownF_ext (f : (I → O) → O → A → (I → A) → (I → W) → ℚ)
   · ring
   · unfold ext; ring
 end
-
-/-! ### The few-time layer: 12 middle rounds between round 1 and the last round -/
 variable {Λ : Type} [Fintype Λ]
-/-- Tapes and paths of `k` middle rounds; `Λ` is the tape of the last round. -/
 abbrev TpM (I Λ : Type) : ℕ → Type
   | 0 => Λ
   | k + 1 => (I → Leaf) × (I → Wd) × TpM I Λ k
@@ -86,21 +71,16 @@ instance instPtM : (k : ℕ) → Fintype (PtM k)
 instance instPtD : (k : ℕ) → DecidableEq (PtM k)
   | 0 => inferInstanceAs (DecidableEq Unit)
   | k + 1 => letI := instPtD k; inferInstanceAs (DecidableEq (Leaf × PtM k))
-/-- Coverage of a path through `k` middle rounds and the last round (`cL p t h`: covered share of the last round for owner `t`). -/
 noncomputable def cM (cL : (I → Owner) → Owner → Λ → ℚ) : (k : ℕ) → (I → Owner) → Owner → PtM k → TpM I Λ k → ℚ
   | 0 => fun p t _ h => cL p t h
   | k + 1 => ext frc shift (cM cL k)
-
-/-- Values by rounds, backwards from the last round. -/
 noncomputable def midV (cL : (I → Owner) → Owner → Λ → ℚ) : ℕ → (I → Owner) → Owner → Owner → ℚ
   | 0 => fun p t t' => umean Λ fun h => cL p t h * cL p t' h
   | k + 1 => pairRound (midV cL k)
-/-- Part with another later path. The body is `ownRound` of `pairm/MDef.lean`. -/
 noncomputable def midX (cL : (I → Owner) → Owner → Λ → ℚ) : ℕ → (I → Owner) → Owner → ℚ
   | 0 => fun _ _ => 0
   | k + 1 => fun p t => umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf, frc p t l r v * frc p t m r v *
       if m = l then midX cL k (fun i => shift (p i) (r i)) (shift t l) else midV cL k (fun i => shift (p i) (r i)) (shift t l) (shift t m)
-
 theorem midV_eq (cL : (I → Owner) → Owner → Λ → ℚ) : ∀ k, midV cL k = pairF (cM cL k)
   | 0 => by funext p t t'; simp [midV, pairF, cM, umean_const]
   | k + 1 => by
@@ -113,20 +93,13 @@ theorem midX_eq (cL : (I → Owner) → Owner → Λ → ℚ) : ∀ k, midX cL k
     funext p t
     refine Eq.trans ?_ (ownF_ext frc shift (cM cL k) p t).symm
     rw [midX, midX_eq cL k, midV_eq cL k]
-
-/-- Round 1 with the part of `t'` that differs from `t`. -/
 noncomputable def ownRound1 (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) (p : I → Own1 n) (t : Own1 n) : ℚ :=
   pairRound1 (fun P s s' => if s = s' then Ψ P s else Φ P s s') p t t
-/-- **The pair sum of one load**: `k` middle rounds. -/
 noncomputable def pairSum (n g k : ℕ) (cL : (I → Owner) → Owner → Λ → ℚ) : ℚ :=
   pairRound0 (n := n) g (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))
-
-/-- First owner and leaves; signatures of all rounds; coverage of a path. -/
 abbrev Pth0 (n g k : ℕ) := Own0 n g × L16 × L16 × PtM k
 noncomputable def cov0 {k : ℕ} (cL : (I → Owner) → Owner → Λ → ℚ) (p : I → Own0 n g) (r : I → L16) (v : I → Wd0) (h : (I → L16) × (I → Wd1) × TpM I Λ k) (t : Pth0 n g k) : ℚ :=
   frc0 p t.1 t.2.1 r v * ext frc1 nx1 (cM cL k) (fun i => nx0 (p i) (r i)) (nx0 t.1 t.2.1) t.2.2 h
-
-/-- `pairSum` is the mean over signatures and target path `t` of the sum over all other paths `t'`. -/
 theorem pairSum_paths (k : ℕ) (cL : (I → Owner) → Owner → Λ → ℚ) : pairSum n g k cL =
     umean (I → Own0 n g) fun p => umean (I → L16) fun r => umean (I → Wd0) fun v => umean ((I → L16) × (I → Wd1) × TpM I Λ k) fun h =>
       umean (Pth0 n g k) fun t => ∑ t', if t' = t then 0 else cov0 cL p r v h t * cov0 cL p r v h t' := by

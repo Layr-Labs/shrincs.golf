@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the start-up code moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the start-up code moved down by 57 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the schedule moved 88 words up (0x2f94 .. 0x2fe4).
 -- Modified 2026-12-19 (Yukon, verify V2): the passes take 26,397, 8,894 and 32,378 steps (two and one jumps).
 -- Modified 2026-12-19 (Yukon, verify V1): the schedule moved by 1 word; the passes take 26,395, 8,893 and 32,378 steps and take `Stale` for their rows; `plain_run` returns every width-43 row and `middle_run` keeps rows 0..9.
@@ -104,7 +103,7 @@ theorem plain_run (h : Schedule im) (hp : s.pc = 0x21fc)
 theorem middle_run (h : Schedule im) (hp : s.pc = 0x1fe0)
     (hd : s.getReg .x9 = W 0xff7b28) (z : CellRow s 43 9 9) (pad : Pad s)
     (low : ∀ j ≤ 9, CellRow s 43 11 j) (fresh : ∀ j, 9 < j → j ≤ 11 → Stale 43 9 j s) :
-    ∃ t, Steps im s 8894 8894 t ∧ t.pc = 0x2d78 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
+    ∃ t, Steps im s 8894 8894 t ∧ t.pc = 0x2f94 ∧ t.getReg .x9 = W 0xff8e30 ∧ Pad t ∧
       (∀ j ≤ 9, CellRow t 43 11 j) ∧ CellRow t 43 9 10 ∧ CellRow t 43 9 11 ∧
       DataAt middle 0xff7b28 t ∧ Work 0xff7b28 0xff8e30 s t := by
   have su := symRun_sound resumeBBlock h.resumeB s hp trivial
@@ -133,10 +132,10 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x1fe0)
   omega
 
 /-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
-theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x2d88)
+theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x2fa4)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) (uf : ∀ j, 0 < j → j ≤ 11 → Stale 54 10 j u) :
-    ∃ t, Steps im u 32366 32366 t ∧ t.pc = 0x2dc8 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
+    ∃ t, Steps im u 32366 32366 t ∧ t.pc = 0x2fe4 ∧ RowGrp 54 10 0 11 (0xff8e30+8) u t := by
   have sv := symRun_sound setCBlock h.setC u up trivial
   obtain ⟨hd0,hd1,hd2,hd3,hd4,hd5,hd6⟩ := loopC_head
   obtain ⟨t,vt,tp,t11,g1⟩ := loop_all (s:=setCBlock.res.toState u) h.engine h.loopC hd0 hd1 hd2
@@ -154,21 +153,21 @@ theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x2d88)
   have n4 : setCBlock.res.steps = 4 := rfl
   have c4 : setCBlock.res.cycles = 4 := rfl
   rw [n4,c4] at sv
-  have xp' : x.pc = 0x2dc8 := by rw [xp]; decide
+  have xp' : x.pc = 0x2fe4 := by rw [xp]; decide
   have e11 : 8+1+2 = 11 := rfl
   rw [e11] at all
   have all' : RowGrp 54 10 0 11 (0xff8e30+8) u x := all
   exact ⟨x,Steps.of_eq ((sv.trans vt).trans tx) broad_cycles broad_cycles,xp',all'⟩
 
-theorem broad_run (h : Schedule im) (hp : s.pc = 0x2d78) (hd : s.getReg .x9 = W 0xff8e30)
+theorem broad_run (h : Schedule im) (hp : s.pc = 0x2f94) (hd : s.getReg .x9 = W 0xff8e30)
     (z : CellRow s 54 10 0) (pad : Pad s) (fresh : ∀ j, 0 < j → j ≤ 11 → Stale 54 10 j s) :
-    ∃ t, Steps im s 32378 32378 t ∧ t.pc = 0x2dc8 ∧ t.getReg .x9 = W 0xffcf70 ∧
+    ∃ t, Steps im s 32378 32378 t ∧ t.pc = 0x2fe4 ∧ t.getReg .x9 = W 0xffcf70 ∧
       DataAt (dpBytes 54 1 11) 0xff8e30 t ∧ Work 0xff8e30 0xffcf70 s t := by
   have sb := symRun_sound resumeCBlock h.resumeC s hp trivial
   let b := resumeCBlock.res.toState s
   have bu := symRun_sound seedCBlock h.seedC b rfl trivial
   obtain ⟨t,ut,tp,t9,_,_,td,tm⟩ := table_body (s:=seedCBlock.res.toState b) (G:=32366)
-    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x2d88#64 from rfl];rfl) rfl hd rfl z pad (by decide) (by decide) (by decide)
+    h.engine rfl (by rw [show (seedCBlock.res.toState b).getReg .x1 = 0x2fa4#64 from rfl];rfl) rfl hd rfl z pad (by decide) (by decide) (by decide)
     (by decide) (by decide) broad_length fresh
     (fun _ up u11 u9 uc uz uf => broad_body h up u11 u9 uc uz uf)
   exact ⟨t,(sb.trans bu).trans ut,tp,t9,td,tm⟩

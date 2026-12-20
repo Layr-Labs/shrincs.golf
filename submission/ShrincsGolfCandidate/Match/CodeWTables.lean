@@ -4,40 +4,25 @@ import ShrincsGolfCandidate.S54W.Local16
 import ShrincsGolfCandidate.S54W.WideEnd17
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.Match.CodeWSheetSplit
-
-/-! The two round-one books use the same middle state. The first two
-rounds keep separate cut records, including the U16 raised rates. -/
 namespace PWS
 open Pair54.Row
-
 noncomputable def S2 (q : ℕ) : P512S.St := (selected q 0).S
-
 theorem state_eq {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     (selected q i).S = S2 q := by
   interval_cases q <;> interval_cases i <;> rfl
-
 end PWS
-
 namespace PWS
 open Pair54.Row Pair54.Local11
-
-/-- All twelve rounds with the terminal coefficients for the 91-bit row. -/
 theorem mid2_all {q : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) :
     P512S.InvP q PDW.KT (S2 q) (nextPair16 q) (nextOwn16 q) :=
   current16 lo hi
-
 theorem mid2_route {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     P512S.InvP q PDW.KT (selected q i).S (nextPair16 q) (nextOwn16 q) := by
   rw [state_eq lo hi route]
   exact mid2_all lo hi
-
 end PWS
-
 namespace Pair54.Local11
 open Row
-
-/-- Keep the common visitor draw, including in the case where two different
-owners have the same second leaf. The mixed and wide books differ there. -/
 theorem suffix_all {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     suffixOK q i lo hi route := by
   by_cases ne : i = 0
@@ -51,24 +36,18 @@ theorem suffix_all {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     have hd := broadHD17 lo hi route ne
     exact suffix15 (End15.moments hi) _ _ _
       ⟨fun p t => (sm p t).1, fun p t => (sm p t).2, wideUOk17 lo hi route ne, hd.h, hd.d⟩
-
 theorem cases_all {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     Cases (owners i) q (selected q i) :=
   visitor_cases lo hi route (suffix_all lo hi route)
-
 end Pair54.Local11
-
 namespace PWK
 open Pair54 Pair54.Row Pair54.Window
 open ShrincsGolfCandidate.CodeW hiding PairLe SplitLe
-
 theorem owner_route {i : ℕ} (hi : i < 3) : Lane.Route (owners i) := by
   interval_cases i
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr rfl)
-
-/-- Raw pair bound before subtracting any of the three clipping losses. -/
 theorem table_pair_all {i U q : ℕ} [NeZero U] (hi : i < 3) (hu : U = owners i)
     (hq : q ≤ 28) :
     Route.PairLe U q (if q = 0 then 0 else Loss.units 320 (source7 i q).raw) := by
@@ -83,9 +62,7 @@ theorem table_pair_all {i U q : ℕ} [NeZero U] (hi : i < 3) (hu : U = owners i)
   · subst q
     exact le_trans (Row.one _) (by unfold Loss.units; positivity)
   exact Local11.rawAll17 lo hq hi
-
 end PWK
-
 section
 set_option Elab.async false
 set_option maxHeartbeats 6000000
@@ -94,10 +71,8 @@ namespace Pair54.Local11
 open Row Window
 open Loss (units)
 noncomputable section
-
 def active17 (r : Nat) : Bool :=
   ((r >>> 200) % 2^200 != 0 || (r >>> 400) % 2^200 != 0)
-
 theorem restore17 {ι : Type} [Fintype ι] {x w : ι → ℚ} {rs : List Nat}
     (h : Marginal.Bins x (rs.filter active17) w) : Marginal.Bins x rs w := by
   induction rs generalizing w with
@@ -118,7 +93,6 @@ theorem restore17 {ι : Type} [Fintype ι] {x w : ι → ℚ} {rs : List Nat}
         simp [Marginal.fits,Marginal.avg]
         repeat' first | constructor | positivity
       · simpa only [sub_zero] using ih h
-
 theorem single17 {i : Nat} (hi : i < 3) :
     let U := owners i
     let s := source7 i 1
@@ -153,10 +127,8 @@ theorem single17 {i : Nat} (hi : i < 3) :
     split <;> norm_num
 end
 end Pair54.Local11
-
 namespace Pair54.Row
 open ShrincsGolfCandidate.CodeW hiding PairLe SplitLe
-
 theorem splitTransport {U q : Nat} [NeZero U] {h l p : ℚ}
     (hu : Lane.Route U) (s : SplitLe U q h l p) : Route.SplitLe U q h l p := by
   obtain ⟨w, hw, heavy, light, pairs⟩ := s
@@ -168,25 +140,17 @@ theorem splitTransport {U q : Nat} [NeZero U] {h l p : ℚ}
   · unfold off at pairs
     rw [← drawEq17 hu] at pairs
     simpa only [pathEq17 hu] using pairs
-
 end Pair54.Row
-
-
-/-! At load one, a covered path must be the visitor's path. On that path all
-digits must agree, except for an extra terminal target on the sibling leaf.
-Evaluate both moments by summing multiplicities over the six word books. -/
 namespace Pair54.Row.Solo
 open ShrincsGolfCandidate.CodeW Finset
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 20000
 set_option exponentiation.threshold 512
-
 abbrev RankWord := List Nat
 def key (w : RankWord) := 512 * w.getD 0 0 + 32 * w.getD 1 0 + w.getD 2 0
 def regular (E L : Nat) (w : RankWord) : Bool :=
   decide (w.getD 0 0 + w.getD 1 0 + w.getD 2 0 + w.getD 3 0 = E ∧
     (L < 4 → w.getD 3 0 = 0))
-
 def extra (x y : RankWord) : Nat :=
   if x.getD 2 0 = 0 ∧ y.getD 1 0 = 12 ∧ x.getD 0 0 ≤ y.getD 0 0 then 1 else 0
 def multiplicity (last : Bool) (ws : List RankWord) (y : RankWord) :=
@@ -194,7 +158,6 @@ def multiplicity (last : Bool) (ws : List RankWord) (y : RankWord) :=
     (if last then (ws.map fun x => extra x y).sum else 0)
 def total (last : Bool) (ws : List RankWord) (k : Nat) :=
   (ws.map fun y => multiplicity last ws y ^ k).sum
-
 theorem regular_book (U : Nat) (s : Bool) (r : Fin 15) :
     (book U s r.val).all (regular (roundE r.val) (roundL r.val)) = true := by
   have a : first.all (regular 8 4) = true := by decide +kernel
@@ -212,11 +175,9 @@ theorem regular_book (U : Nat) (s : Bool) (r : Fin 15) :
   rotate_left 12
   · exact z
   all_goals exact m
-
 variable {U : Nat} {s : Bool} {r : Fin 15}
 def word (U : Nat) (s : Bool) (r : Fin 15) (a : Slot r) :=
   (book U s r.val).getD a.2.val []
-
 theorem match_key (a b : Slot r) (h : ∀ d < (if r.val < 14 then roundL r.val else 3),
     digit U s r a d ≤ digit U s r b d) : key (word U s r a) = key (word U s r b) := by
   have ok (x : Slot r) : regular (roundE r.val) (roundL r.val) (word U s r x) = true := by
@@ -246,13 +207,11 @@ theorem match_key (a b : Slot r) (h : ∀ d < (if r.val < 14 then roundL r.val e
       omega
   unfold key
   omega
-
 theorem sibling_at {L x d : Nat} (hl : L = 3 ∨ L = 4) (hx : x < 2 ^ L) (hd : d < L) :
     ∃ y < 2 ^ L, agr L d x y ∧ ¬agr L (d+1) x y := by
   refine ⟨if x / 2^(L-(d+1)) % 2 = 0 then x+2^(L-(d+1)) else x-2^(L-(d+1)), ?_⟩
   rcases hl with rfl|rfl <;> interval_cases d <;>
     norm_num [agr] <;> split <;> omega
-
 theorem same_leaf {v : Visitors U 1} {b : Fin 1 → Slot r} {a : Slot r}
     (h : direct s v (v 0) r b a) (e : a.1 = (b 0).1) :
     key (word U s r a) = key (word U s r (b 0)) := by
@@ -271,7 +230,6 @@ theorem same_leaf {v : Visitors U 1} {b : Fin 1 → Slot r} {a : Slot r}
     rw [Subsingleton.elim i (0 : Fin 1),own] at hi
     have eq := child_inj hr (lf_bound (v 0) _ hr) hy hi
     exact (hy1 (by rw [eq]; exact rfl)).elim
-
 theorem other_leaf {v : Visitors U 1} {b : Fin 1 → Slot 14} {a : Slot 14}
     (h : direct s v (v 0) 14 b a) (e : a.1 ≠ (b 0).1) :
     a.1.val / 2 = (b 0).1.val / 2 ∧ extra (word U s 14 a) (word U s 14 (b 0)) = 1 := by
@@ -289,7 +247,6 @@ theorem other_leaf {v : Visitors U 1} {b : Fin 1 → Slot 14} {a : Slot 14}
     · exact hs
     · contradiction
   exact ⟨ha,if_pos ⟨hz,ht,h0⟩⟩
-
 theorem sum_book {ws : List RankWord} {n : Nat} (h : ws.length = n) (f : RankWord → Nat) :
     (∑ j : Fin n, f (ws.getD j.val [])) = (ws.map f).sum := by
   subst n
@@ -299,10 +256,8 @@ theorem sum_book {ws : List RankWord} {n : Nat} (h : ws.length = n) (f : RankWor
   apply sum_congr rfl
   intro j _
   simp [List.getD_eq_getElem?_getD, j.isLt]
-
 abbrev N (r : Fin 15) := if r.val < 2 then 512 else 255
 abbrev F (r : Fin 15) := if r.val < 14 then 1 else 4
-
 def siblings (x y : Nat) (z : Nat) := if x ≠ y ∧ x/2 = y/2 then z else 0
 theorem sum_siblings (r : Fin 15) (y : Fin (F r)) (z : Nat) :
     (∑ x : Fin (F r), siblings x.val y.val z) = if r.val = 14 then z else 0 := by
@@ -320,7 +275,6 @@ theorem sum_siblings (r : Fin 15) (y : Fin (F r)) (z : Nat) :
     intro x _
     have eq : x.val = y.val := by omega
     simp [siblings,eq]
-
 open Classical in
 theorem rank_le (v : Visitors U 1) (b : Fin 1 → Slot r) (s : Bool) (j : Fin (N r)) :
     let x := (book U s r.val).getD j.val []
@@ -355,7 +309,6 @@ theorem rank_le (v : Visitors U 1) (b : Fin 1 → Slot r) (s : Bool) (j : Fin (N
           rw [if_neg eq,siblings,if_pos ⟨ev,hl⟩,he]
       next => exact Nat.zero_le _
     _ = _ := by rw [sum_add_distrib,sum_siblings]; simp [c]
-
 theorem frac_le (v : Visitors U 1) (b : Fin 1 → Slot r) (s : Bool) :
     frac s v (v 0) r b ≤
       (multiplicity (r.val == 14) (book U s r.val) (word U s r (b 0)) : ℚ) /
@@ -378,11 +331,9 @@ theorem frac_le (v : Visitors U 1) (b : Fin 1 → Slot r) (s : Bool) :
   · simp only [if_neg hr,sum_const_zero] at h ⊢
     simpa only [Function.comp_def,Nat.cast_sum,Nat.cast_ite,Nat.cast_one,Nat.cast_zero] using
       (Nat.cast_le (α := ℚ)).mpr h
-
 def localBound (U : Nat) (s : Bool) (k : Nat) (r : Fin 15) : ℚ :=
   (total (r.val == 14) (book U s r.val) k : ℚ) /
     (((F r : ℚ) * N r)^k * N r)
-
 theorem moment_le (v : Visitors U 1) (s : Bool) (k : Nat) (r : Fin 15) :
     moment k s v (v 0) r ≤ localBound U s k r := by
   let e : Slot r ≃ (Fin 1 → Slot r) :=
@@ -404,16 +355,11 @@ theorem moment_le (v : Visitors U 1) (s : Bool) (k : Nat) (r : Fin 15) :
   unfold localBound total
   rw [← eq, Nat.cast_sum]
   simp only [g,Nat.cast_pow,F,N,le_refl]
-
-
-/-- Count a whole run of repeated ranks at once. The keys increase strictly
-between consecutive runs, so a matching key occurs in just one run. -/
 abbrev Runs := List (RankWord × Nat)
 def unpack (xs : Runs) := xs.flatMap fun p => List.replicate p.2 p.1
 def ordered (lo : Nat) : Runs → Bool
   | [] => true
   | p :: ps => decide (lo ≤ key p.1) && ordered (key p.1 + 1) ps
-
 theorem key_ge {xs : Runs} {lo : Nat} (h : ordered lo xs = true)
     {p : RankWord × Nat} (hp : p ∈ xs) : lo ≤ key p.1 := by
   induction xs generalizing lo with
@@ -423,7 +369,6 @@ theorem key_ge {xs : Runs} {lo : Nat} (h : ordered lo xs = true)
     rcases List.mem_cons.mp hp with rfl|e
     · exact h.1
     · exact h.1.trans ((Nat.le_succ _).trans (ih h.2 e))
-
 theorem unpack_sum (xs : Runs) (f : RankWord → Nat) :
     ((unpack xs).map f).sum = (xs.map fun p => p.2 * f p.1).sum := by
   induction xs with
@@ -432,10 +377,8 @@ theorem unpack_sum (xs : Runs) (f : RankWord → Nat) :
     simp only [unpack,List.flatMap_cons,List.map_append,List.map_replicate,
       List.sum_append,List.sum_replicate,smul_eq_mul,List.map_cons,List.sum_cons] at *
     rw [ih]
-
 def freq (xs : Runs) (w : RankWord) :=
   (xs.map fun p => p.2 * (if key p.1 == key w then 1 else 0)).sum
-
 theorem freq_eq {xs : Runs} {lo : Nat} (h : ordered lo xs = true)
     {p : RankWord × Nat} (hp : p ∈ xs) : freq xs p.1 = p.2 := by
   induction xs generalizing lo with
@@ -455,13 +398,11 @@ theorem freq_eq {xs : Runs} {lo : Nat} (h : ordered lo xs = true)
       have hi := ih h.2 e
       simp only [freq] at hi ⊢
       simpa [hne] using hi
-
 def grouped (endRound : Bool) (xs : Runs) (k : Nat) :=
   (xs.map fun p =>
     let bonus := if endRound && p.1.getD 1 0 == 12 then
       (xs.map fun b => b.2 * extra b.1 p.1).sum else 0
     p.2 * (p.2 + bonus)^k).sum
-
 theorem grouped_eq (endRound : Bool) (xs : Runs) (k : Nat) (h : ordered 0 xs = true) :
     total endRound (unpack xs) k = grouped endRound xs k := by
   unfold total grouped
@@ -478,7 +419,6 @@ theorem grouped_eq (endRound : Bool) (xs : Runs) (k : Nat) (h : ordered 0 xs = t
   by_cases g : p.1.getD 1 0 = 12
   · simp [g,-List.getD_eq_getElem?_getD]
   · simp [extra,g,-List.getD_eq_getElem?_getD]
-
 theorem initial_totals : total false first 1 = 3070 ∧ total false first 2 = 33554 := by
   let xs := (cwList (caps 0) 8).zip wt0
   change total false (unpack xs) 1 = 3070 ∧ total false (unpack xs) 2 = 33554
@@ -493,9 +433,7 @@ theorem terminal_totals : total true last 1 = 586 ∧ total true last 2 = 1434 :
   rw [grouped_eq _ _ _ h,grouped_eq _ _ _ h]
   unfold xs
   constructor <;> decide +kernel
-
 def pathBound (U k : Nat) (s : Bool) : ℚ := ∏ r, localBound U s k r
-
 theorem path_le (v : Visitors U 1) (k : Nat) (s : Bool) :
     (∏ r, moment k s v (v 0) r) ≤ pathBound U k s := by
   apply prod_le_prod _ (fun r _ => moment_le v s k r)
@@ -504,10 +442,8 @@ theorem path_le (v : Visitors U 1) (k : Nat) (s : Bool) :
   intro b
   apply pow_nonneg
   exact umean_nonneg fun _ => by split <;> norm_num
-
 def bound (U k : Nat) : ℚ :=
   ((3*pathBound U k true + 5*pathBound U k false)/8) / (U * 2^44 : ℚ)
-
 theorem marginal_le (hu : Lane.Route U) {k : Nat} (hk : k ≠ 0) :
     marginal U 1 k ≤ bound U k := by
   have : NeZero U := ⟨by rcases hu with rfl|rfl|rfl <;> decide⟩
@@ -536,7 +472,6 @@ theorem marginal_le (hu : Lane.Route U) {k : Nat} (hk : k ≠ 0) :
   · intro p _ hp
     simp [vanish true p hp,vanish false p hp]
   · simp
-
 theorem raw_totals : total false raw 1 = 1602 ∧ total false raw 2 = 5378 := by
   let xs := (cwList (caps 1) 9).zip wt1
   change total false (unpack xs) 1 = 1602 ∧ total false (unpack xs) 2 = 5378
@@ -565,12 +500,10 @@ theorem middle_totals : total false (words 2) 1 = 1445 ∧ total false (words 2)
   rw [grouped_eq _ _ _ h,grouped_eq _ _ _ h]
   unfold xs
   constructor <;> decide +kernel
-
 def numbers (U : Nat) (s : Bool) (r : Nat) : Nat × Nat :=
   if r = 0 then (3070,33554) else if r = 1 then
     (if U = 16 then (if s then (1688,5954) else (1602,5378)) else (1876,7172))
   else if r < 14 then (1445,8571) else (586,1434)
-
 theorem totals (U : Nat) (s : Bool) (r : Fin 15) :
     total (r.val == 14) (book U s r.val) 1 = (numbers U s r.val).1 ∧
     total (r.val == 14) (book U s r.val) 2 = (numbers U s r.val).2 := by
@@ -590,13 +523,11 @@ theorem totals (U : Nat) (s : Bool) (r : Fin 15) :
   rotate_left 12
   · exact terminal_totals
   all_goals exact middle_totals
-
 def boundNum (U k : Nat) : ℚ :=
   let prod := fun s => ∏ r : Fin 15,
     ((if k = 1 then (numbers U s r.val).1 else (numbers U s r.val).2 : Nat) : ℚ) /
       (((F r : ℚ) * N r)^k * N r)
   ((3*prod true + 5*prod false)/8) / (U * 2^44 : ℚ)
-
 theorem boundNum_eq (U k : Nat) (hk : k = 1 ∨ k = 2) : bound U k = boundNum U k := by
   have eq (s : Bool) (r : Fin 15) : total (r.val == 14) (book U s r.val) k =
       if k = 1 then (numbers U s r.val).1 else (numbers U s r.val).2 := by
@@ -604,7 +535,6 @@ theorem boundNum_eq (U k : Nat) (hk : k = 1 ∨ k = 2) : bound U k = boundNum U 
     · exact (totals U s r).1
     · exact (totals U s r).2
   simp only [bound,pathBound,localBound,eq,boundNum]
-
 open Window Loss in
 theorem ceilings {i : Nat} (hi : i < 3) :
     marginal (owners i) 1 1 ≤ units 200 (source7 i 1).mean ∧
@@ -618,15 +548,10 @@ theorem ceilings {i : Nat} (hi : i < 3) :
   · rw [boundNum_eq _ _ (.inr rfl)]
     interval_cases i <;> simp only [boundNum,Fin.prod_univ_succ,Finset.univ_eq_empty,prod_empty] <;>
       decide +kernel
-
 end Pair54.Row.Solo
-
 namespace Pair54.Local11
 open Row Window
 open Loss (units)
-
-/-- The nontrivial loads need both moment ceilings, the active bins and
-all three loss counts. The one-visitor case is discharged separately. -/
 def LiveMarginals : Prop :=
   ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
     let U := owners i
@@ -636,7 +561,6 @@ def LiveMarginals : Prop :=
     Counts s.fork (forkShare : Cost U q) ∧
     Counts s.next2 (earlyShare : Cost U q) ∧
     Counts s.next3 (lateShare : Cost U q)
-
 theorem all_marginals (h : LiveMarginals) : Marginals17 := by
   intro i hi j hj
   cases j with
@@ -646,23 +570,18 @@ theorem all_marginals (h : LiveMarginals) : Marginals17 := by
   | succ j =>
     obtain ⟨m,v,b,rest⟩ := h i hi _ (by omega) hj
     exact ⟨m,v,restore17 b, rest⟩
-
 theorem valid_table (h : Marginals17) : Row.Valid dataNew := by
   apply Local11.routes
   intro i hi j hj
   obtain ⟨m,v,b,f,e,l⟩ := h i hi j hj
   exact ⟨m,v,b,fun lo => cases_all lo hj hi,f,e,l⟩
-
 end Pair54.Local11
 end
-
 namespace PWK
 open ShrincsGolfCandidate.CodeW Pair54 Pair54.Local11
-
 def ColumnBound (U i : ℕ) [NeZero U] : Prop :=
   ∀ q ≤ 28, Route.SplitLe U q (Sheet.at2 SheetSplit.Hc i q / 2^140)
     (Sheet.at2 SheetSplit.Lc i q / 2^165) (Sheet.at2 SheetSplit.Pu i q / 2^320)
-
 theorem split_column {U i : ℕ} [NeZero U] (hi : i < 3) (hu : U = Row.owners i)
     (hv : Row.Valid Window.dataNew) : ColumnBound U i := by
   intro q hq
@@ -672,31 +591,22 @@ theorem split_column {U i : ℕ} [NeZero U] (hi : i < 3) (hu : U = Row.owners i)
     simp only [SheetSplit.Hc, SheetSplit.Lc, SheetSplit.Pu, SheetSplit.column_succ]
     subst U
     exact Row.splitTransport (owner_route hi) (hv i hi j hq)
-
-/-- The three bounds use exactly the rows consumed by the window sums. -/
 theorem table_split_all (h : LiveMarginals) :
     ColumnBound 16 0 ∧ ColumnBound 32 1 ∧ ColumnBound 64 2 := by
   have v := valid_table (all_marginals h)
   exact ⟨split_column (by decide) rfl v, split_column (by decide) rfl v,
     split_column (by decide) rfl v⟩
-
 end PWK
-
 namespace ShrincsGolfCandidate.CodeW
 open Pair54 Pair54.Row Pair54.Local11
-
-/-- Beyond the clipped part, reuse an upper bound at the next certified load. -/
 def nextLoad (q : ℕ) : ℕ :=
   if q ≤ 44 then q else if q ≤ 48 then 48 else if q ≤ 52 then 52
   else if q ≤ 56 then 56 else if q ≤ 64 then 64 else 128
-
 noncomputable def meanNum (upper : ℕ → ℕ → ℕ) (i q : ℕ) : ℕ :=
   if q = 0 then 0 else if q ≤ 28 then (Window.source7 i q).mean else upper i (nextLoad q)
-
 def HighMeans (upper : ℕ → ℕ → ℕ) : Prop :=
   ∀ i < 3, ∀ q, (29 ≤ q ∧ q ≤ 44) ∨ q ∈ [48,52,56,64,128] →
     marginal (Row.owners i) q 1 ≤ Loss.units 200 (upper i q)
-
 theorem Route.direct_mono {U : ℕ} {S T : Set Choice} (h : S ⊆ T) :
     Route.covDir U S ≤ Route.covDir U T := by
   apply umean_mono
@@ -714,7 +624,6 @@ theorem Route.direct_mono {U : ℕ} {S T : Set Choice} (h : S ⊆ T) :
     · obtain ⟨i,hi,e⟩ := ht.2 d hd
       exact ⟨i,h hi,e⟩
   split_ifs with a b <;> first | exact (b (grow a)).elim | norm_num
-
 theorem Route.mean_mono {U q r : ℕ} {m : ℚ} (e : q ≤ r) (hr : Route.MeanLe U r m) :
     Route.MeanLe U q m := by
   have step (k : ℕ) : avgSig k (Route.covDir U) ≤ avgSig (k+1) (Route.covDir U) := by
@@ -725,7 +634,6 @@ theorem Route.mean_mono {U q r : ℕ} {m : ℚ} (e : q ≤ r) (hr : Route.MeanLe
     rintro _ ⟨i,rfl⟩
     exact ⟨i.succ, by simp [Fin.consEquiv]⟩
   exact (monotone_nat_of_le_succ step e).trans hr
-
 theorem mean_all {upper : ℕ → ℕ → ℕ} (h : LiveMarginals) (hh : HighMeans upper)
     {i q : ℕ} (hi : i < 3) (hq : q ≤ 128) :
     Route.MeanLe (Sheet.own i) q (Loss.units 200 (meanNum upper i q)) := by
@@ -754,7 +662,6 @@ theorem mean_all {upper : ℕ → ℕ → ℕ} (h : LiveMarginals) (hh : HighMea
       unfold nextLoad
       split_ifs <;> simp <;> omega
     exact Route.mean_mono a (meanTransport hu (hh i hi _ b))
-
 structure TableFacts (upper : ℕ → ℕ → ℕ) : Prop where
   mean : ∀ i < 3, ∀ q ≤ 64,
     Route.MeanLe (Sheet.own i) q (Loss.units 200 (meanNum upper i q))
@@ -763,11 +670,9 @@ structure TableFacts (upper : ℕ → ℕ → ℕ) : Prop where
   split16 : PWK.ColumnBound 16 0
   split32 : PWK.ColumnBound 32 1
   split64 : PWK.ColumnBound 64 2
-
 theorem tableFacts {upper : ℕ → ℕ → ℕ} (h : LiveMarginals) (hh : HighMeans upper) :
     TableFacts upper := by
   obtain ⟨a,b,c⟩ := PWK.table_split_all h
   refine ⟨fun i hi q hq => mean_all h hh hi (by omega), fun i hi j hj => ?_,a,b,c⟩
   exact mean_all h hh hi (by interval_cases j <;> decide)
-
 end ShrincsGolfCandidate.CodeW

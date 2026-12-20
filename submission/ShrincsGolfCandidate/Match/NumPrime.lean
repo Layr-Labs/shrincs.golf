@@ -2,21 +2,14 @@
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.CosetNTT
 import Mathlib.LinearAlgebra.Vandermonde
-/-! Package91 uses one polynomial per tree. The final round of F retains its
-separate seed field and Newton basis. -/
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000
 namespace Match2769
 open ShrincsGolfCandidate.S2795.Red
 theorem prime_PN : Nat.Prime PF :=
   ShrincsGolfCandidate.S2769.CosetNTT.primeP
-
 theorem prime_PF : Nat.Prime PF := prime_PN
-
-/-! The field of the final round's seeds is different from the chain
-field. Each Lucas check below uses powers modulo a single prime. -/
 open ShrincsGolfCandidate.S2769 (P_D)
-
 private theorem primeD_10253 : Nat.Prime 10253 :=
   prime_of_lucasOk (a := 2) (qs := [2, 2, 11, 233])
     (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩)
@@ -56,7 +49,6 @@ private theorem primesD : ∀ q ∈ factorsD, Nat.Prime q := by
     primeD_10253, primeD_29333, primeD_4454477, primeD_42113237, primeD_62826870453001, by simp⟩
 private theorem lucasD : lucasOk P_D 5 factorsD = true := by decide +kernel
 theorem prime_PD : Nat.Prime P_D := prime_of_lucasOk primesD lucasD
-
 private theorem lucas_order {p a : Nat} {qs : List Nat} (hq : ∀ q ∈ qs, q.Prime)
     (h : lucasOk p a qs = true) : orderOf (a : ZMod p) = p - 1 := by
   simp only [lucasOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
@@ -72,17 +64,11 @@ private theorem lucas_order {p a : Nat} {qs : List Nat} (hq : ∀ q ∈ qs, q.Pr
   obtain ⟨r, hr, hd⟩ := (Nat.Prime.prime hqp).dvd_prod_iff.mp hqd
   obtain rfl := (Nat.prime_dvd_prime_iff_eq hqp (hq r hr)).mp hd
   exact fun hc => h4 q hr ((one _ (lt_of_le_of_lt (Nat.div_le_self _ _) hb)).mpr hc)
-
 theorem generator_PD : orderOf (5 : ZMod P_D) = P_D - 1 := by
   simpa only [Nat.cast_ofNat] using lucas_order primesD lucasD
 end Match2769
-
 namespace ShrincsGolfCandidate.S2769.Red.Newton
-
-/-! The transpose argument eliminates the binomial coefficients one
-power at a time, then applies the ordinary Vandermonde determinant. -/
 variable {p n : Nat} [Fact p.Prime]
-
 private theorem column (x k : Nat) :
     (x : ZMod p) * x.choose k =
       (k + 1 : ZMod p) * x.choose (k + 1) + k * (x.choose k : ZMod p) := by
@@ -91,7 +77,6 @@ private theorem column (x k : Nat) :
   have ee := congrArg (Nat.cast : Nat → ZMod p) e
   push_cast at ee
   linear_combination ee
-
 theorem rank (x : Fin n → Nat) (hx : Function.Injective fun i => (x i : ZMod p)) :
     Function.Bijective (fun (a : Fin n → ZMod p) (i : Fin n) =>
       ∑ j : Fin n, ((x i).choose j.val : ZMod p) * a j) := by
@@ -128,24 +113,18 @@ theorem rank (x : Fin n → Nat) (hx : Function.Injective fun i => (x i : ZMod p
   funext j
   simpa only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.vandermonde_apply,
     Nat.choose_zero_right, Nat.cast_one, mul_one] using step j.val 0 (by omega)
-
 local instance fieldD : Fact P_D.Prime := ⟨Match2769.prime_PD⟩
-
-/-- The suffix starting with difference of order k. -/
 def series (x : Nat) : Nat → List Nat → ZMod P_D
   | _, [] => 0
   | k, d :: ds => (x.choose k : ZMod P_D) * d + series x (k+1) ds
-
 private def prev (x : Nat) : Nat → ZMod P_D
   | 0 => 0
   | k + 1 => x.choose k
-
 private theorem next (x k : Nat) :
     ((x+1).choose k : ZMod P_D) = (x.choose k : ZMod P_D) + prev x k := by
   cases k with
   | zero => simp [prev]
   | succ k => rw [Nat.choose_succ_succ, Nat.cast_add, prev, add_comm]
-
 private theorem shift (x : Nat) : ∀ (k : Nat) (ds : List Nat),
     series x k (diffStep ds) + prev x k * ds.headD 0 = series (x+1) k ds
   | _, [] => by simp [series, diffStep]
@@ -155,19 +134,16 @@ private theorem shift (x : Nat) : ∀ (k : Nat) (ds : List Nat),
     rw [List.headD_cons, prev] at ih
     rw [diffStep, series, ZMod.natCast_mod, Nat.cast_add, List.headD_cons, series, next, ← ih]
     ring
-
 private theorem high_zero (k : Nat) (ds : List Nat) : series 0 (k+1) ds = 0 := by
   induction ds generalizing k with
   | nil => rfl
   | cons d ds ih => simp [series, ih]
-
 theorem eval (x : Nat) (ds : List Nat) :
     (((diffStep^[x] ds).headD 0 : Nat) : ZMod P_D) = series x 0 ds := by
   induction x generalizing ds with
   | zero => cases ds <;> simp [series, high_zero]
   | succ x ih =>
     rw [Function.iterate_succ_apply, ih, ← shift, prev, zero_mul, add_zero]
-
 theorem series_ofFn (x : Nat) (k : Nat) (a : Fin n → Nat) :
     series x k (List.ofFn a) = ∑ j : Fin n, (x.choose (k+j.val) : ZMod P_D) * a j := by
   induction n generalizing k with
@@ -175,7 +151,6 @@ theorem series_ofFn (x : Nat) (k : Nat) (a : Fin n → Nat) :
   | succ n ih =>
     rw [List.ofFn_succ, series, ih, Fin.sum_univ_succ]
     simp only [Fin.val_zero, Fin.val_succ, Nat.add_zero, Nat.add_assoc, Nat.add_comm 1]
-
 private theorem diff_range (ds : List Nat) (h : ∀ d ∈ ds, d < P_D) :
     ∀ d ∈ diffStep ds, d < P_D := by
   induction ds with
@@ -186,15 +161,12 @@ private theorem diff_range (ds : List Nat) (h : ∀ d ∈ ds, d < P_D) :
     | cons b ds =>
       rw [diffStep, List.forall_mem_cons]
       exact ⟨Nat.mod_lt _ Match2769.prime_PD.pos, ih (fun d hd => h d (List.mem_cons_of_mem _ hd))⟩
-
 theorem seed_range (xs : List (BitVec 256)) : ∀ d ∈ seedDiffs xs, d < P_D := by
   intro d hd
   rcases List.mem_append.mp hd with h|h
   · exact of_decide_eq_true (List.mem_filter.mp h).2
   · rw [(List.mem_replicate.mp h).2]
     exact Match2769.prime_PD.pos
-
-/-- Exact evaluation of the row written by the signer, at every valid offset. -/
 theorem seed_at : ∀ (n x : Nat) (ds : List Nat), x < n → (∀ d ∈ ds, d < P_D) →
     (seedRow n ds)[x]? = some (seedNode (BitVec.ofNat 128 (series x 0 ds).val))
   | 0, _, _, h, _ => by omega
@@ -209,9 +181,6 @@ theorem seed_at : ∀ (n x : Nat) (ds : List Nat), x < n → (∀ d ∈ ds, d < 
   | n+2, x+1, ds, h, hd => by
     rw [seedRow, List.getElem?_cons_succ, seed_at (n+1) x _ (by omega) (diff_range _ hd),
       ← shift, prev, zero_mul, add_zero]
-
-/-- At up to 125 distinct seed indices the low differences have full rank.
-Any fixed higher differences contribute only the translation b. -/
 theorem low_bijective (x : Fin n → Fin 2048) (hx : Function.Injective x)
     (b : Fin n → ZMod P_D) :
     Function.Bijective (fun (a : Fin n → ZMod P_D) (i : Fin n) =>
@@ -222,7 +191,6 @@ theorem low_bijective (x : Fin n → Fin 2048) (hx : Function.Injective x)
     rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (lt i), Nat.mod_eq_of_lt (lt j)] at e
     exact hx (Fin.ext e)
   exact (Equiv.addRight b).bijective.comp (rank (p := P_D) (fun i => (x i).val) ht)
-
 theorem series_append (x k : Nat) (a b : List Nat) :
     series x k (a ++ b) = series x k a + series x (k+a.length) b := by
   induction a generalizing k with
@@ -230,13 +198,9 @@ theorem series_append (x k : Nat) (a b : List Nat) :
   | cons d ds ih =>
     rw [List.cons_append, series, series, ih, add_assoc (_ : ZMod P_D), List.length_cons,
       show k + 1 + ds.length = k + (ds.length + 1) by omega]
-
-/-- With the high difference fixed (zero after a single rejection), the
-first 125 differences determine any 125 distinct evaluations bijectively. -/
 theorem first125 (x : Fin 125 → Fin 2048) (hx : Function.Injective x) (hi : Nat) :
     Function.Bijective (fun (a : Fin 125 → ZMod P_D) i =>
       series (x i).val 0 (List.ofFn (fun j => (a j).val) ++ [hi])) := by
   simp only [series_append, List.length_ofFn, Nat.zero_add, series_ofFn, ZMod.natCast_zmod_val]
   exact low_bijective x hx (fun i => series (x i).val 125 [hi])
-
 end ShrincsGolfCandidate.S2769.Red.Newton

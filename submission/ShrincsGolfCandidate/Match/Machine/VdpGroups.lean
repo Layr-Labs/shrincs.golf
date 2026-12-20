@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the start-up code moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the start-up code moved down by 57 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the copy entry is at 0x2f5c (the start-up code moved 88 words up).
 -- Modified 2026-12-19 (Yukon, verify V1): the seed row is copied from 0x30bc (8 steps); `table_body` takes and passes `Stale` and returns every row; the unused `table_rows` is dropped.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
@@ -75,7 +74,7 @@ theorem block0 (w p : Nat) :
 /-- The seed row, then the eleven rows after it given as any row program `body`
 (link P3: a counted loop followed by straight-line rows). -/
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x2d40) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x2f5c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)

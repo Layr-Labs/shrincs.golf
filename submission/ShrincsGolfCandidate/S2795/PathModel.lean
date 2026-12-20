@@ -1,10 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairStep
-/-!
-# One round with 16 leaves for any local rule (`PathModel.lean`)
-
-Signatures are drawn one at a time: `peel` turns the mean over a class of signatures into an iterated operator on the counts.
--/
 namespace P512E
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -12,11 +7,8 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finset)
 open Finset Function
-
 section
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
-
-/-- Draw coordinate `i` separately. -/
 theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A fun a => umean (I → A) fun r => f (update r i a) := by
   let e : A × (I → A) ≃ A × (I → A) :=
     { toFun := fun z => (z.2 i, update z.2 i z.1), invFun := fun z => (z.2 i, update z.2 i z.1)
@@ -26,10 +18,7 @@ theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A f
   rw [umean_prod, umean_prod] at h1
   simp only [e, Equiv.coe_fn_mk] at h1
   rw [h1, umean_const]
-
-/-- Draws of `S` in the set `P`. -/
 def hs (S : Finset I) (P : Finset A) (r : I → A) : ℕ := (S.filter fun i => r i ∈ P).card
-
 theorem hs_upd {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I → A) (a : A) : hs S P (update r i a) = hs S P r := by
   unfold hs; congr 1; exact filter_congr fun j hj => by rw [update_of_ne (ne_of_mem_of_not_mem hj hi)]
 theorem hs_insert {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I → A) (a : A) :
@@ -47,18 +36,13 @@ theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A)
   rw [← card_union_of_disjoint]
   · congr 1; ext i; simp only [mem_filter, mem_union]; tauto
   · rw [disjoint_left]; intro i; simp only [mem_filter]; rintro ⟨_, h1⟩ ⟨_, h2⟩; exact disjoint_left.mp h h1 h2
-
-/-- One more draw: weights `a`, `b`, `c` of the three outcomes. -/
 def TP {R : Type} [Semiring R] (a b c : R) (f : ℕ → ℕ → R) (j k : ℕ) : R := a * f (j + 1) k + b * f j (k + 1) + c * f j k
-
 theorem TP_shift {R : Type} [Semiring R] (a b c : R) (j0 k0 : ℕ) : ∀ (n : ℕ) (f : ℕ → ℕ → R) (j k : ℕ),
     ((TP a b c)^[n] fun j k => f (j0 + j) (k0 + k)) j k = ((TP a b c)^[n] f) (j0 + j) (k0 + k)
   | 0, _, _, _ => rfl
   | n + 1, f, j, k => by rw [iterate_succ_apply, iterate_succ_apply, ← TP_shift a b c j0 k0 n]; rfl
-
 theorem TP_comm {R : Type} [CommSemiring R] (a b c a' b' c' : R) : Function.Commute (TP a b c) (TP a' b' c') := fun f => by
   funext j k; simp only [TP]; ring
-
 theorem TP_cast (a b c : ℕ) (d e : ℚ) (hd : d ≠ 0) : ∀ (n : ℕ) (f : ℕ → ℕ → ℕ),
     (TP ((a : ℚ) / d) (b / d) (c / d))^[n] (fun j k => (f j k : ℚ) / e) = fun j k => (((TP a b c)^[n] f) j k : ℚ) / (d ^ n * e)
   | 0, f => by simp
@@ -67,7 +51,6 @@ theorem TP_cast (a b c : ℕ) (d e : ℚ) (hd : d ≠ 0) : ∀ (n : ℕ) (f : �
       funext j k; simp only [TP]; push_cast; field_simp
     rw [iterate_succ_apply, h, TP_cast a b c d (d * e) hd n, iterate_succ_apply]
     funext j k; rw [pow_succ]; ring_nf
-
 theorem TP_mono {a b c : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) : ∀ (n B : ℕ) {f g : ℕ → ℕ → ℚ}, (∀ j k, j + k ≤ B + n → f j k ≤ g j k) →
     ∀ j k, j + k ≤ B → ((TP a b c)^[n] f) j k ≤ ((TP a b c)^[n] g) j k
   | 0, _, _, _, h, j, k, hj => h j k hj
@@ -76,8 +59,6 @@ theorem TP_mono {a b c : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) : ∀
     refine TP_mono ha hb hc n B (fun j k hj => ?_) j k hj
     exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left (h _ _ (by omega)) ha) (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hb))
       (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hc)
-
-/-- **Peeling.** The draws of `S` count in `P` and in `Q`; `F r` does not look at them. -/
 theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I → A) → ℕ → ℕ → ℚ, (∀ r, ∀ i ∈ S, ∀ a, F (update r i a) = F r) →
     umean (I → A) (fun r => F r (hs S P r) (hs S Q r)) = umean (I → A) fun r =>
       ((TP ((P.card : ℚ) / Fintype.card A) (Q.card / Fintype.card A) (((Fintype.card A : ℚ) - P.card - Q.card) / Fintype.card A))^[S.card] (F r)) 0 0 := by
@@ -104,20 +85,13 @@ theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I �
     rw [ih (fun r => TP _ _ _ (F r)) fun r j hj a => by rw [hF r j (mem_insert_of_mem hj) a]]
     exact umean_congr fun r => by rw [iterate_succ_apply]
 end
-
-/-! ### The round -/
 abbrev L16 := Fin 16
-/-- The other leaves that give the same low bits next (`mo` is 8 or 4). -/
 def Ex (mo : ℕ) (l : L16) : Finset L16 := univ.filter fun x => x ≠ l ∧ x.val % mo = l.val % mo
 theorem not_Ex (mo : ℕ) (l : L16) : Disjoint {l} (Ex mo l) := by simp [Ex]
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
-
-/-- Score class `i` after a round with score `d`, from the classes of the later rounds. -/
 def cls {R : Type} [AddCommMonoid R] (J n d i : ℕ) (u : ℕ → R) : R := ∑ i' ∈ range n, if min (i' + d) J = i then u i' else 0
-
 theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) (d : ℕ) {i : ℕ} (hi : i < n) (S : Θ → ℕ) {X : Θ → ℚ} (hX : ∀ θ, 0 ≤ X θ) :
     umean Θ (fun θ => if min (d + S θ) J = i then X θ else 0) ≤ cls J n d i fun i' => umean Θ fun θ => if min (S θ) J = i' then X θ else 0 := by
   have h : ∀ i', (if min (i' + d) J = i then umean Θ (fun θ => if min (S θ) J = i' then X θ else 0) else 0) =
@@ -135,10 +109,7 @@ theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) 
       (fun i' _ => by split_ifs; exacts [hX θ, le_rfl]) (mem_range.mpr (show min (S θ) J < n by omega)))
     exact (if_pos ⟨by omega, rfl⟩).symm
   · rw [if_neg hc]; exact sum_nonneg fun i' _ => by split_ifs; exacts [hX θ, le_rfl]
-
 set_option maxHeartbeats 400000 in
-/-- **One round with 16 leaves.** `G ⊆ L`: the target's group and low-bit class. The local rule (factor `f`, score `Y`) sees the leaves of the group
-and some `Λ`; `W x e d` bounds its law over `x` hits at the target leaf, `e` hits in `Ex` and score `d`. `U` bounds the later rounds by state and class. -/
 theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G L : Finset I} (hGL : G ⊆ L) {s h o q : ℕ} (hG : G.card = s)
     (hL : (L \ G).card = h) (ho : (Lᶜ).card = o) (hq : s + h + o = q) {J n D : ℕ} (hn : n = J ∨ n = J + 1)
     (f : (G → L16) → Λ → ℚ) (hf : ∀ r z, 0 ≤ f r z) (Y : (G → L16) → Λ → ℕ) (S : (I → L16) → Θ → ℕ) (X : (I → L16) → Θ → ℚ) (hX : ∀ r θ, 0 ≤ X r θ)
@@ -161,7 +132,6 @@ theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G
   have cE' : (E.card : ℚ) ≤ 15 := by exact_mod_cast cE
   let Φ : ℕ → ℕ → ℕ → ℕ → ℚ := fun d x j k => cls J n d i (U x j k)
   have Φ0 : ∀ d x j k, 0 ≤ Φ d x j k := fun d x j k => sum_nonneg fun i' _ => by split_ifs; exacts [hU0 _ _ _ _, le_rfl]
-  -- later rounds
   have h1 : ∀ r z, umean Θ (fun θ => if min (Y (fun i => r i.val) z + S r θ) J = i then f (fun i => r i.val) z * X r θ else 0) ≤
       f (fun i => r i.val) z * Φ (Y (fun i => r i.val) z) (hs G {l} r) (hs (L \ G) {l} r) (hs G E r + hs (L \ G) E r + hs Lᶜ ({l} ∪ E) r) := fun r z => by
     have e : ∀ θ, (if min (Y (fun i => r i.val) z + S r θ) J = i then f (fun i => r i.val) z * X r θ else 0) =
@@ -173,7 +143,6 @@ theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G
     · exact hU r i' (mem_range.mp hi')
     · exact le_rfl
   refine (umean_mono fun r => umean_mono fun z => h1 r z).trans ?_
-  -- the classes outside the group
   have pG : ∀ (r : I → L16) i a, i ∉ G → (fun j : G => update r i a j.val) = fun j : G => r j.val := fun r i a hi => by
     funext j; exact update_of_ne (fun h : j.val = i => hi (by rw [← h]; exact j.2)) _ _
   have uG : ∀ (r : I → L16) i a P, i ∉ G → hs G P (update r i a) = hs G P r := fun r i a P hi => hs_upd hi P r a
@@ -209,7 +178,6 @@ theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G
       rw [this]
   rw [umean_comm]
   simp_rw [step]
-  -- the local law
   let Ψ : ℕ → ℕ → ℕ → ℚ := fun x e d => (TH^[h] (TO^[o] (Φ d x))) 0 e
   have Ψ0 : ∀ x e d, 0 ≤ Ψ x e d := fun x e d => by
     have z : ∀ (a b c : ℚ) n, (TP a b c)^[n] (fun _ _ => 0) = fun _ _ => 0 := fun a b c n => by

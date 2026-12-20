@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.Match.Next60Num
 
-/-! Top search for the 2,754-byte row. Both rates use the same tree,
-survival bounds and cutoff. The prices of the two branches are checked
-against the interior tables in UnsentTop60. -/
 
 namespace ShrincsGolfCandidate.S2769.TopCost
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
@@ -13,13 +10,10 @@ open Finset
 
 noncomputable section
 
-/-- Count the maximum number of inspected residues throughout the tree. -/
 def draws : Shp → ℕ
   | .tip _ => 0
   | .join _ _ l r => l.cap + l.cap + (draws l + draws r)
 
-/-- The price of a list retains the likelihood ratio as a separate power.
-The cap used for the numerical grid may overestimate this list's cap. -/
 structure Table (z : ℝ) (s : Shp) (A : List ℕ) : Prop where
   tab : Tb A
   len : s.cap < A.length
@@ -54,8 +48,6 @@ theorem tail (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (C T s : ℕ) (hs : s < C + 
     (Finset.expect_nonneg fun f _ => hF f))
   exact pow_le_pow_right₀ one_le (by simp; omega)
 
-/-- Pay even a nonbinary join by multiplying the two child bounds and
-the comparison for the alternating prefix. No rounding of the ratio. -/
 theorem Table.combine (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : l.cap = r.cap)
     (la : C < A.length) (lb : C < B.length) (hC : l.cap ≤ C) (n T : ℕ) :
@@ -76,8 +68,6 @@ theorem Table.join (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
   refine ⟨td, ld, fun T ht => (hl.combine hr hz hb hd hc la lb hC n T).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (h T ht) (pow_nonneg (zero_le_one.trans one_le) _)
 
-/-- Root survival for 524288 buckets. Use the repeat bound up to the
-cutoff and charge the endpoint for the full remaining probability. -/
 def survival (s : ℕ) := fn ((s+1)/2) fun n => fn (s/2) fun m =>
   Pair.geomUpper (fun a => pwU a 13) S W 524288 n m
 
@@ -108,8 +98,6 @@ lemma dense_ok {G : ℕ → ℝ} (hp : ∀ t, 2 ≤ t → t ≤ 14520 → G t * 
     obtain ⟨rest,len⟩ := ih (s:=s+1) (by omega) (by omega)
     exact ⟨⟨by omega,hp s hs (by omega),rest⟩, congrArg Nat.succ len⟩
 
-/-- A suffix certificate hides its grid so that subsequent checks need
-only reduce the next block. The price function itself is shared. -/
 def Paid (p : ℕ → ℕ) (R s q a : ℕ) : Prop :=
   ∀ G : ℕ → ℝ, (∀ t, 2 ≤ t → t ≤ 14520 → G t * S ≤ p t) →
     ∃ l, Okp Nat.add 14520 G (s-1) l ∧ run survival (p 14520) l q a ≤ R * W
@@ -147,7 +135,6 @@ theorem Paid.root (ok : Paid (price zn f g) R 2 W 0)
   exact rhsM_blocks (cost_mono hz ma mb la lb) survival_ok (hp _ (by decide) le_rfl)
     (hl.mono (Nat.zero_le _)) h
 
-/-- Shared subtrees of the deep left half and mixed right half. -/
 def t0' := Shp.tip 5
 def t1 := Shp.join 1 13 t0' t0'
 def t2 := Shp.join 1 140 t1 t1
@@ -175,8 +162,6 @@ theorem census : draws t8 = 25266 ∧ draws t18 = 17116 ∧ draws (Next60.tr 3) 
   rw [shape]
   decide +kernel
 
-/-- At the root we only require prices on the two halves, with no
-survival or whole-tree comparison assumptions. -/
 def Half (z : ℝ) (s : Shp) (f : ℕ → ℕ) :=
   ∃ A, Table z s A ∧ Major A f
 
@@ -192,8 +177,6 @@ theorem top (ok : Paid (price zn f g) R 2 W 0)
     (pow_nonneg (zero_le_one.trans one_le) _)).trans ?_)
   exact mul_le_mul_of_nonneg_right (factor_le _ (by rw [← shape, census.2.2]; decide)) (by positivity)
 
-/-- Each stored digit is the excess over one at scale 2^28. The
-remaining demands are all priced at the same upper endpoint. -/
 def face (w last j : ℕ) :=
   S + Nat.shiftLeft (cond (Nat.ble j 2816)
     (Nat.land (Nat.shiftRight w (28*(j-1))) (2^28-1)) last) 36

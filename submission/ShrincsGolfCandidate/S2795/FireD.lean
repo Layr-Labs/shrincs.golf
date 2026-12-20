@@ -301,18 +301,6 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
 
 /-! ### Both ends of the chain -/
 
-theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Choice} (h : covered U (Set.range H) t) : St U t 0 0 0 H := by
-  refine ⟨fun r hr d hd => .inr ?_, fun d hd => ?_⟩
-  · rcases h.1 r hr d hd with ⟨_, ⟨i, rfl⟩, h1, h2⟩ | h1
-    · exact .inl ⟨i, by rw [h1, ht.owner _ _ (by omega)], h2⟩
-    · refine .inr ⟨fun h => by unfold ao at h; omega, fun x hx hb => .inr ?_⟩
-      rw [if_neg fun h => by have := h.1; omega]
-      rw [ht.leaf, ht.owner _ _ (by omega)] at h1
-      have := h1 x hx hb.1 hb.2
-      rwa [child0 _ _ hx] at this
-  · obtain ⟨_, ⟨i, rfl⟩, h1, h2⟩ := h.2 d hd
-    exact ⟨i, by rw [h1, ht.owner _ _ (by omega)], h2⟩
-
 theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Choice} (h : SD U t 13 H) : coveredD U (Set.range H) t := by
   have o1 : opened U (Set.range H) 1 0 := by
     rcases h.1.1 1 (by omega) 0 (by rw [roundL_lo (by omega)]; omega) with h1 | ⟨i, h1, -⟩ | ⟨h1, -⟩

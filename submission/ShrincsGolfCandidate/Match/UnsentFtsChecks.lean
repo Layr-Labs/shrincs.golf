@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentHtChecks
 
+/-! Stopped signing prices for the 91-bit survival row. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match.Cost
 open ShrincsGolfCandidate.Match (Shp)
@@ -27,6 +28,8 @@ theorem left6_major : Major 9559 (row left6.eval 9559) left6.eval :=
 
 def point6 := point rate left6.eval left6.eval
 
+/-- The three owner trees have the same survival bound, lengths and
+power ladder. Check one triple per block, keeping three separate bills. -/
 private def Together (s q a b c : ℕ) :=
   Credit 0 19118 (halfPrice left4 left4) (rootN 4) s q a ∧
   Credit 0 19118 (halfPrice left5 left5) (rootN 5) s q b ∧

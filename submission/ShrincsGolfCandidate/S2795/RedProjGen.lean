@@ -263,7 +263,6 @@ theorem toR_toNat (z : Salt) : (toR z).toNat = z.val := by
 theorem ofR_val (r : RVal) : (ofR r).val = r.toNat := by
   unfold ofR; rw [ZMod.val_natCast]; exact Nat.mod_eq_of_lt r.isLt
 theorem toR_ofR (r : RVal) : toR (ofR r) = r := BitVec.eq_of_toNat_eq (by rw [toR_toNat, ofR_val])
-theorem ofR_toR (z : Salt) : ofR (toR z) = z := ZMod.val_injective _ (by rw [ofR_val, toR_toNat])
 theorem ofR_injective : Function.Injective ofR := fun a b h => by rw [← toR_ofR a, ← toR_ofR b, h]
 
 def lineG (r : Salt) (i : ℕ) : Salt := r + (i : Salt)
@@ -436,36 +435,6 @@ def r0Of (pm : MsgTab) : Message → Salt := fun m => ofR (rOfAns (pm m))
 
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest) :=
   ($ᵗ MsgTab) >>= fun pm => ST dec >>= fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => pure ⟨r0Of pm, T, Gd⟩
-
-theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
-  r0 := by
-    intro m γ k
-    unfold SR
-    simp only [bind_assoc, pure_bind]
-    change 𝒮[r0Dist >>= _] = _
-    unfold r0Dist
-    rw [map_eq_bind_pure_comp, bind_assoc]
-    simp only [Function.comp, pure_bind]
-    have hupd : ∀ (pm : MsgTab) (u : BitVec 256), Function.update (r0Of pm) m (ofR (rOfAns u)) = r0Of (Function.update pm m u) := by
-      intro pm u; funext m'
-      by_cases e : m' = m
-      · subst e; simp [r0Of]
-      · simp [r0Of, Function.update_of_ne e]
-    simp only [hupd]
-    let _ : Fintype Message := Fintype.ofFinite _
-    exact Budgets.absorb m fun pm => ST dec >>= fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => k ⟨r0Of pm, T, Gd⟩
-  T := by
-    intro p γ k
-    unfold SR; simp only [bind_assoc, pure_bind]; rw [swap2]
-    apply evalSPMF_bind_congr'; intro pm
-    exact tab_absorb (fun _ => accDist (decPrm dec)) p fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => k ⟨r0Of pm, T, Gd⟩
-  Gd := by
-    intro p γ k
-    unfold SR; simp only [bind_assoc, pure_bind]; rw [swap2]
-    apply evalSPMF_bind_congr'; intro pm
-    rw [swap2]
-    apply evalSPMF_bind_congr'; intro T
-    exact tab_absorb (fun _ => decDist dec) p fun Gd => k ⟨r0Of pm, T, Gd⟩
 
 end
 

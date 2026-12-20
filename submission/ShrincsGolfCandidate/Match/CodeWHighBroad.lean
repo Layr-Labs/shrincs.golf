@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.CodeWHighGrid
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
 
+/-! Compare the checked high prefix against the window charges. -/
 namespace Pair54.Row.Live.High.Cache.Slice
 open ShrincsGolfCandidate.J9.Stride91.Price.Grid (upper)
 
@@ -20,6 +21,8 @@ theorem grid_ceilings (hi : i < 3) (lo : 29 ≤ q) (hq : q ≤ 38) :
 
 end Pair54.Row.Live.High.Cache.Slice
 
+/-! Split the two head draws at large loads. Only the broad book is
+needed for the shared U32 endpoint. -/
 namespace Pair54.Row.Live.High.Cache.Slice
 open Flow Pack
 open ShrincsGolfCandidate.J9.Stride91.Price.Grid (upper)
@@ -28,6 +31,8 @@ set_option maxHeartbeats 50000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 
+/-- Propose one vector per pair of owner and visitor counts at round
+zero or one. The other axis of the free draws is packed in blocks of n+1. -/
 def proposeHead (q book : Nat) (v : Rows) : Rows := Id.run do
   let mask := 2^256-1
   let ones := (Array.range ((q+2)^2/4+1)).map fun n => (2^(448*(n+1))-1)/(2^448-1)

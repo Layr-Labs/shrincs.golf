@@ -1,6 +1,3 @@
--- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): `HandlersB` (handlers with a budget parameter), `ms_core_gen` and `top_entry_gen` (any prefix that reaches the clear).
--- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: `ms_core` takes the walk body, its `LoopBack` and sp ≥ 0xf91000.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -10,6 +7,11 @@ import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
+/-! ## From linear descriptor rows to the HT walk
+
+The descriptor generator can process consecutive heap indices. At a short
+level the heap order of leaves differs from their order in the fold output.
+Use the checked shape to recover the logical positions and staged triples. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -91,6 +93,9 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2769.Sche
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
+/-! Each record covers a nonempty interval of sibling lists with equal
+capacity, modulus and stride. Split the two mixed depths at the last
+full subtree and split the tips at the wrap to physical leaf zero. -/
 
 structure Band where
   lo : Nat
@@ -132,6 +137,8 @@ def seek (i : Nat) : List Band → Band
 def plan (l : Fin 4) (tree : Nat) : WalkPlan :=
   ⟨⟨fun i => (seek i (bands l)).e l i,fun i => (seek i (bands l)).b l i,cap l,md l⟩,l,tree⟩
 
+/-- All tests that influence a descriptor agree throughout the interval.
+The factors 4 and 8 only matter two and three levels above the bottom. -/
 def flat (k a z : Nat) : Prop :=
   a.log2 = z.log2 ∧ (a = 1 → z = 1) ∧ (htN k ≤ z → htN k ≤ a) ∧
   (2^htHeight k ≤ z → 2^htHeight k ≤ a) ∧
@@ -283,6 +290,9 @@ abbrev W := BitVec.ofNat 64
 def pair (x y : Nat) := W (x+2^32*y)
 def radix (m : Nat) := if m = 0 then 0 else 2^64 % m
 
+/-- At x3 each 64-byte record supplies two packed dwords, a header, an
+end pointer, the residue of 2^64, two increments and a repetition count.
+x4 counts records. x9 is the write cursor, x5 the header increment. -/
 def code : List (BitVec 32) := [
   0x0001b683#32,0x0081b703#32,0x0101b783#32,0x0181b803#32,
   0x0201b883#32,0x0281b903#32,0x0301b983#32,0x0381ba03#32,
@@ -720,6 +730,8 @@ theorem begin_run (hc : CodeAt im pc beginCode) (hp : s.pc = pc)
 
 def clob := startRegs ++ regs
 
+/-- All four descriptors, including T3, use the same relocatable loop.
+The header also supplies the precise range for clearing stale buckets. -/
 theorem prepare (hc : CodeAt im pc program) (hp : s.pc = pc)
     (l : Fin 4) (tree : Nat) (al : a%8 = 0) (lo : 0x60000 ≤ a)
     (hi : a+(book l).length ≤ MEMORY_BYTES) (reg : s.getReg .x3 = W a)
@@ -858,58 +870,6 @@ theorem top_entry (hc : CodeAt im pc topProgram) (hp : s.pc = pc)
       change j < 539857 at hj
       rw [mt,zero j hj]
       rw [W,bv_ofNat_toNat_of_lt (by omega)]; simp; omega
-
-/-- Yukon R-s: `top_entry` after any prefix of `P` steps that runs `program` and reaches `clearCode` at `c`
-(the signer's top copy jumps to the shared program at 0x3010 and dispatches on sp). -/
-theorem top_entry_gen {c : Word} {P k : Nat} (clear : CodeAt im c clearCode) (last : CodeAt im (c+12) topCode)
-    (word : s.getReg .x12 = W tree) (e : StagedEnds d3.top s ends)
-    (pre : ∃ u, Steps im s P P u ∧ u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x12 = s.getReg .x12 ∧
-      MemEqOutside [(0x40000,(plan 3 0).rowEnd)] s u ∧ LinearRows (plan 3 0) u ∧ Zeroed (plan 3 0) u ∧
-      u.getReg .x6 = W ((plan 3 0).bucket 1) ∧ u.getReg .x7 = W (plan 3 0).clearEnd ∧
-      ∃ w, Steps im u k k w ∧ w.pc = c ∧ RegsPreserved [.x27] u w ∧ ∀ a, w.getMem a = u.getMem a) :
-    ∃ t, Steps im s (P+k+1619579) (P+k+1619579) t ∧ t.pc = c+44 ∧ Entered s t tree ends := by
-  obtain ⟨u,ru,g2,g12,mu,rows,empty,x,y,w,rw,pw,gw,hm⟩ := pre
-  have desc := rows.descriptors (staged e mu)
-  obtain ⟨start,stop,_,_⟩ := top_bounds
-  change u.getReg .x6 = W (d3.bucket 1) at x
-  change u.getReg .x7 = W d3.top.clearEnd at y
-  rw [start] at x
-  rw [stop] at y
-  have x' : w.getReg .x6 = W 0x98ec00 := (gw _ (by decide)).trans x
-  have y' : w.getReg .x7 = W 0xdad288 := (gw _ (by decide)).trans y
-  obtain ⟨v,rv,pv,_,gv,zero,mv⟩ := clear_run clear 539857 (by decide) 0x98ec00 0xdad288
-    (by decide) (by decide) (by decide) w pw x' y'
-  obtain ⟨t,rt,pt,sp,root,row,base,hash,rad,tw,z6,z7,mt⟩ :=
-    packet last pv
-  have same (j : Nat) (jl : 0x40000 ≤ j) (jh : j < 0x100000) : t.getMem (W j) = u.getMem (W j) := by
-    rw [mt,mv,hm] <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> simp <;> omega
-  have addr (i o : Nat) (ih : i < 2*(plan 3 0).width) (oh : o < 64) :
-      t.getMem (W (stateAddr i+o)) = u.getMem (W (stateAddr i+o)) := by
-    have := (plan 3 0).bounds
-    apply same <;> unfold stateAddr <;> omega
-  have frame : RowFrame (plan 3 0) u t :=
-    ⟨fun i ih o oh _ => addr i o ih oh,fun j jl jh => same _ (by omega) jh⟩
-  have desc' := frame.descriptors desc
-  have run := ((ru.trans rw).trans rv).trans rt
-  rw [show P + k + 3*539857 + 8 = P+k+1619579 by omega] at run
-  refine ⟨t,run,pt.trans (BitVec.add_assoc c 12 32),
-    ⟨sp.trans ((gv _ (by decide)).trans ((gw _ (by decide)).trans g2)),?_,root,row,base,hash,rad,
-      tw.trans ((gv _ (by decide)).trans ((gw _ (by decide)).trans (g12.trans word))),z6,z7,desc',?_⟩⟩
-  · intro p outside
-    change MemEqOutside [(0x40000,0x50000)] s u at mu
-    simp only [ranges,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at outside
-    rw [mt,mv,hm,mu] <;> simp <;> omega
-  · apply WalkPlan.init_tree (plan_valid 3 0) _ _ desc'.1
-    · intro i il ih
-      change t.getMem (W (stateAddr i+24)) = 0 ∧ t.getMem (W (stateAddr i+32)) = 0
-      rw [addr i 24 ih (by decide),addr i 32 ih (by decide)]
-      exact empty i il ih
-    · change ∀ j < (d3.top.clearEnd-d3.bucket 1)/8, t.getMem (W (d3.bucket 1+8*j)) = 0
-      rw [start,stop]
-      intro j hj
-      change j < 539857 at hj
-      rw [mt,zero j hj]
-      rw [W,bv_ofNat_toNat_of_lt (by omega)]; simp; omega
 end
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed.Setup
@@ -943,10 +903,12 @@ structure Handlers (im : Image) (fill : Word) (s : MachineState) (tree : Nat)
     Amt im u (Top.fallback (htCtx 3 tree ends) m l r h) (topBudget-192*(tot h.l+tot h.r))
       fun t z _ calls => done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt
 
+/-- Common entry to the packed top search. The caller supplies exits after
+the twin check and the two batch children. No mask table is used here. -/
 theorem ms_core {im : Image} {entry : Word} {s : MachineState} {tree a m n : Nat}
     {ends : List (List Node)} {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
-    (hc : CodeAt im entry topProgram) (walk : CodeAt im (entry+172) Packed.walkBody)
-    (back : Packed.LoopBack im (entry+172)) (hp : s.pc = entry) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(book 3).length ≤ MEMORY_BYTES)
+    (hc : CodeAt im entry topProgram) (walk : CodeAt im (entry+172) Packed.walkCode)
+    (hp : s.pc = entry) (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(book 3).length ≤ MEMORY_BYTES)
     (reg : s.getReg .x3 = W a) (h : Survive.DataAt (book 3) a s)
     (word : s.getReg .x12 = W tree) (e : Packed.StagedEnds d3.top s ends)
     (shape : htShape 3 = .join m n l r)
@@ -961,39 +923,8 @@ theorem ms_core {im : Image} {entry : Word} {s : MachineState} {tree a m n : Nat
   have input := init.init
   rw [shape] at input
   refine Amt.steps prefixRun le_rfl le_rfl ?_
-  exact Top.top_spec_tree tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
-    init.packet init.radix (by rw [init.sp]; exact sp) init.word init.z6 init.z7 input (by rw [bound]; decide) done
-    (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
-
-/-- Yukon R-s: the handlers with their budget `B` as a parameter (the signer runs with `topBudget-4`). -/
-structure HandlersB (B : Nat) (im : Image) (fill : Word) (s : MachineState) (tree : Nat)
-    (ends : List (List Node)) (m n : Nat) (l r : Tr)
-    (done : MachineState → Option (VT × VT) → Prop) : Prop where
-  accept : ∀ v u h p q, Entered s v tree ends → Top.LazyReady fill d3 ends m n l r v u h →
-    h.q = p::q → (h.l.twins || h.r.twins) = false →
-    ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ B ∧
-      done t (some (h.l.pick p.1,h.r.pick p.2))
-  batch : ∀ v u h, Entered s v tree ends → Top.LazyReady fill d3 ends m n l r v u h →
-    (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
-    Amt im u (Top.fallback (htCtx 3 tree ends) m l r h) (B-192*(tot h.l+tot h.r))
-      fun t z _ calls => done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt
-
-/-- Yukon R-s: `ms_core` from any prefix run of `P` steps that reaches the walk entered. -/
-theorem ms_core_gen {im : Image} {fill : Word} {s : MachineState} {tree m n P B : Nat}
-    {ends : List (List Node)} {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
-    (walk : CodeAt im fill Packed.walkBody) (back : Packed.LoopBack im fill)
-    (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
-    (pre : ∃ v, Steps im s P P v ∧ v.pc = fill ∧ Entered s v tree ends)
-    (shape : htShape 3 = .join m n l r) (room : 192*(l.hardAt+r.hardAt) ≤ B)
-    (exits : HandlersB B im fill s tree ends m n l r done) :
-    Amt im s (searchP (htCtx 3 tree ends) (htShape 3) (htHeight 3)) (P+(B+512))
-      fun t z _ calls => done t z ∧ calls ≤ l.hardAt+r.hardAt := by
-  obtain ⟨v,prefixRun,pv,init⟩ := pre
-  have input := init.init
-  rw [shape] at input
-  refine Amt.steps prefixRun le_rfl le_rfl ?_
-  exact Top.top_spec_tree tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
-    init.packet init.radix (by rw [init.sp]; exact sp) init.word init.z6 init.z7 input room done
+  exact Top.top_spec_tree tree (d := d3) walk shape (plan_valid 3 0) init.desc pv init.root init.row init.base
+    init.packet init.radix init.word init.z6 init.z7 input (by rw [bound]; decide) done
     (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
 
 theorem top_sim {im : Image} {s : MachineState} {tree m n : Nat} {ends : List (List Node)}
@@ -1029,50 +960,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-
-theorem ht_pre {l tree : Nat} {s : MachineState} {tab heap : Word} {nds : List (List Node)}
-    (hl : l < 4) (tabAt : MsTabAt s tab l) (align : tab.toNat % 8 = 0)
-    (lo : (s.getReg .x2).toNat ≤ tab.toNat) (up : tab.toNat + 8 * msCount l ≤ MEMORY_BYTES)
-    (hh : heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) (ends : EndsAt s l nds)
-    (sp : StackMS s 144) (a0 : s.getReg .x10 = tab) (a1 : s.getReg .x11 = heap)
-    (a2 : s.getReg .x12 = BitVec.ofNat 64 tree) :
-    let T := msT l ((s.getReg .x2).toNat - 144) tab.toNat heap.toNat (BitVec.ofNat 64 tree) (htInputs nds)
-    TabOK T ∧ Pre T s := by
-  have hk : l < 7 := by omega
-  have lim : tip0 l ≤ 1024 := (heads_ok l hk).2.1
-  have mem : MEMORY_BYTES = 2 ^ 24 := rfl
-  have sf := sp
-  unfold StackMS MS_TAB_END at sf
-  have tab' : BitVec.ofNat 64 tab.toNat = tab := by simp
-  have hp' : BitVec.ofNat 64 heap.toNat = heap := by simp
-  have th := (ht_rows l hl).1
-  dsimp only
-  constructor
-  · apply msT_ok hk (by omega) (by omega)
-    · rcases hh with rfl | rfl <;> simp only [ADDR_L3_HEAP, ADDR_HT_HEAP, BitVec.toNat_ofNat] <;> refine ⟨trivial, ?_⟩ <;> omega
-    · rcases hh with rfl | rfl <;> simp only [ADDR_L3_HEAP, ADDR_HT_HEAP, BitVec.toNat_ofNat] <;> omega
-  · refine ⟨?_, a0.trans tab'.symm, a1.trans hp'.symm, a2, msT_w hk (by change MsTabAt s (BitVec.ofNat 64 tab.toNat) l; rwa [tab']), ?_,
-      msT_head hk, ?_, ?_⟩
-    · change _ = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144 + 144)
-      rw [Nat.sub_add_cancel (by omega)]; simp
-    · intro _ lf h j hj
-      change lf < tip0 l at h
-      exact ends.mem lf (by omega) j hj
-    · change (s.getReg .x2).toNat - 144 + 144 ≤ tab.toNat
-      omega
-    · intro i hi
-      have u := (msT_layout hk).lb i hi
-      unfold clearHi
-      change _ ≤ if tip0 l = 412 then _ else _
-      rw [clear_end hk]
-      exact u.2.2.2
-
-
-theorem join_keygen : BatchJoinHash keygenImage KG_PC_ms_search :=
-  fun {_} => Z.hjoin_spec srAt_keygen
-
-theorem tip_keygen : BatchTipHash keygenImage KG_PC_ms_search :=
-  fun {_} => Z.htip_spec srAt_keygen
-
+/-! The mask image retains its staging and hash interfaces. The final
+packed keygen and signer instantiate the two handlers above. -/
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

@@ -251,34 +251,6 @@ theorem centerAddr {a : Nat} (ha : 1376 ≤ a) (j : Nat) :
 
 theorem code_length : code.length = 246 := by rfl
 
-/-- Padded inputs after `coset` twists. The coefficient buffer advances one
-twist at a time, retaining cell `k` for the next coset. -/
-def twisted {F : Type} [CommRing F] (a : Nat → F) (n coset k : Nat) : F :=
-  if k < n then 2 ^ (coset * k) * a k else 0
-
-theorem twisted_succ {F : Type} [CommRing F] (a : Nat → F) (n coset k : Nat) :
-    twisted a n (coset + 1) k = 2 ^ k * twisted a n coset k := by
-  unfold twisted
-  split
-  · rw [Nat.add_mul, one_mul, pow_add]
-    ring
-  · rw [mul_zero]
-
-/-- The machine-facing form of the transform bridge, with padding and the
-coset twist composed into the evaluation point. -/
-theorem dit_twisted {logN : Nat} {root : ZMod modulus} (hlog : 0 < logN)
-    (hroot : root ^ (2 ^ logN) = 1) (hhalf : root ^ (2 ^ (logN - 1)) = -1)
-    (a : Nat → ZMod modulus) (n coset : Nat) (i : Fin (2 ^ logN)) :
-    dit logN root (twisted a n coset) i =
-      ∑ k : Fin (2 ^ logN), if k.val < n then ((2 : ZMod modulus) ^ coset * root ^ i.val) ^ k.val * a k else 0 := by
-  rw [dit_eq_transform logN root hlog hroot hhalf]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  unfold twisted
-  split
-  · rw [mul_pow, ← pow_mul, ← pow_mul]
-    ring
-  · rw [mul_zero]
-
 theorem size_eq (l : Fin 4) : CosetNTT.size l = 2 ^ logLength l := by
   fin_cases l <;> decide
 
@@ -2792,33 +2764,6 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
   · rw [bits]
     exact biased_limb_band z (by rw [abs_le]; omega) (by rw [abs_le]; omega)
       (by rw [abs_le]; norm_num [high] at zc zc' ⊢; omega)
-
-theorem twist_seeded_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
-    (s : MachineState) (hp : s.pc = entry + 76#64) {left right ro table : Nat} (weight : Nat)
-    (hro : s.getReg .x8 = BitVec.ofNat 64 ro) (hl : s.getReg .x9 = BitVec.ofNat 64 left)
-    (hr : s.getReg .x10 = BitVec.ofNat 64 right) (ht : s.getReg .x11 = BitVec.ofNat 64 table)
-    (hal : left % 8 = 0) (har : right % 8 = 0) (hao : ro % 8 = 0) (hat : table % 8 = 0)
-    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
-    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro + 1376 ≤ table)
-    (seed : cell s (s.getReg .x8 + 32#64) = (BitVec.ofNat 64 biasWords.1,
-      BitVec.ofNat 64 biasWords.2.1, BitVec.ofNat 64 biasWords.2.2))
-    (loaded : matrixReadWords s (s.getReg .x11) = matrixWords weight)
-    (hm : s.getReg .x3 = BitVec.ofNat 64 (radix - 1)) (hh : s.getReg .x5 = BitVec.ofNat 64 high)
-    (hx : let x := cellLimbs s (s.getReg .x10)
-      x.1 < 128 * radix ∧ x.2.1 < 128 * radix ∧ x.2.2 < 128 * radix) :
-    let x := cellLimbs s (s.getReg .x10)
-    ∃ t, Steps image s 110 167 t ∧ t.pc = entry + 252#64 ∧
-      RegsPreserved [.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21,.x22,.x24,.x31] s t ∧
-      MemEqOutside [(left,left+24),(right,right+24)] s t ∧
-      cellLimbs t (s.getReg .x9) = cellLimbs t (s.getReg .x10) ∧
-      (let w := cellLimbs t (s.getReg .x9)
-       (radixValue w : ZMod modulus) = (radixValue x : ZMod modulus) * (weight : ZMod modulus) ∧
-       w.1 < 128 * radix ∧ w.2.1 < 128 * radix ∧ w.2.2 < 128 * radix) ∧
-      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 32#64 ∧
-      t.getReg .x24 = s.getReg .x24 - 1#64 := by
-  obtain ⟨t, run, pc, r, m, same, value, _, a, b, c⟩ :=
-    twist_band_run hc s hp weight hro hl hr ht hal har hao hat hbr hbo hbt hsep hnear hfar seed loaded hm hh hx
-  exact ⟨t, run, pc, r, m, same, value, a, b, c⟩
 
 private theorem reverseIndex_high (m i b : Nat) (hi : i < 2 ^ m) (hb : b < 2) :
     CosetNTT.reverseIndex (m + 1) (i + b * 2 ^ m) =

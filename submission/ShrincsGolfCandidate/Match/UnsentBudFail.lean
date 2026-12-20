@@ -2,6 +2,10 @@
 import ShrincsGolfCandidate.Match.SparseBudget
 import ShrincsGolfCandidate.Match.CostSearch
 
+/-! # Charging the failure branch
+A failed stage pays the hard cap. Earlier successes pay their stopped moments.
+Both implementations have the same failure event even if they repeat a guard.
+-/
 namespace ShrincsGolfCandidate.S2769.BudU
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -12,6 +16,7 @@ open ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open scoped ENNReal
 
+/-! ### Two continuations -/
 
 theorem count_le {α : Type} {p : OracleComp HashSpec α} {c : RCache} {C : Nat} (hC : ∀ h : Hash, compBlocks h p ≤ C) {x : (α × Nat) × RCache}
     (hx : x ∈ support (roRun (countBlocks p) c)) : x.1.2 ≤ C := by
@@ -62,6 +67,7 @@ theorem same_again {U : WordFn} (hu : ProgU U) : SameFailure (againU U) := by
   rw [← same_ask h c A t k ht, ← hu.same h c A t k ht, againU, evalWithAnswerFn_bind]
   cases evalWithAnswerFn h (U c A t k) <;> simp
 
+/-- Programs that fail on the same hashes fail with the same chance, from any cache. -/
 theorem failure_eq {β β' : Type} {p : OracleComp HashSpec (Option β)} {p' : OracleComp HashSpec (Option β')} (e : ∀ h, evalWithAnswerFn h p = none ↔ evalWithAnswerFn h p' = none) (c : RCache) :
     Pr[fun x => x.1 = none | roRun p c] = Pr[fun x => x.1 = none | roRun p' c] := by
   classical
@@ -74,12 +80,15 @@ theorem failure_eq {β β' : Type} {p : OracleComp HashSpec (Option β)} {p' : O
   simp only [e]
 
 
+/-- Same failure probability from every initial oracle cache. -/
 theorem same_chance {U : WordFn} (hu : SameFailure U) (c : Ctx) (A : Judge)
     (t : Tr) (k : Nat) (ht : 0 < t.cap) (ch : RCache) :
     Pr[fun x => x.1 = none | roRun (U c A t k) ch] =
     Pr[fun x => x.1 = none | roRun (fullU c A t k) ch] :=
   failure_eq (fun h => hu h c A t k ht) ch
 
+/-- The probability statement needed from a fresh search in row i.
+This separates the price of failure from the memo simulation proving it. -/
 def RowLaw (i l cr : Nat) (c : Ctx) (t : Tr) (k : Nat) (ch : RCache) : Prop :=
   Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK l) l cr) t k) ch] ≤
     qE (Next60.failRate i)
@@ -104,16 +113,5 @@ theorem none_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7)
   exact hLaw
 
 end
-
-theorem V_offer {U : WordFn} (hcap : BudU60.WordCap U) (c : Ctx) (A : Judge)
-    (t : Tr) (k : Nat) (ht : 0 < t.cap) (w : Nat → Nat)
-    (h1 : Bud.One c) (hw : ∀ h, Weigh h c w) (ch : RCache) {γ : Type}
-    (K : Option ((VT × VT) × BitVec 256) → OracleComp HashSpec γ)
-    {f Bs Bf : ℝ≥0∞} (hf : Pr[fun x => x.1 = none | roRun (U c A t k) ch] ≤ f)
-    (hs : ∀ q, ∀ x ∈ support (roRun (U c A t k) ch), x.1 = some q → V zSign (K (some q)) x.2 ≤ Bs)
-    (hn : ∀ x ∈ support (roRun (U c A t k) ch), x.1 = none → V zSign (K none) x.2 ≤ Bf) :
-    V zSign (U c A t k >>= K) ch ≤ V zSign (U c A t k) ch * Bs +
-      zSign ^ (t.cap + t.lazyHard w k + 1) * f * Bf :=
-  V_two one_le_zSign _ K ch (fun h => hcap h c A t k w h1 (hw h) ht) hf hs hn
 
 end ShrincsGolfCandidate.S2769.BudU

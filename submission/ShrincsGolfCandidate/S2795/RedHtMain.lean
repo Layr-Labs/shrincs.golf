@@ -276,21 +276,6 @@ theorem verify_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome
   · obtain ⟨ds, e, _⟩ := (ho l).word
     rw [e]; rfl
 
-/-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
-digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/
-theorem forge_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome → sc w < 2 ^ 24) {log : List (Message × RVal × GoodDigest)}
-    (hlog : ∀ x ∈ log, decodeHMsgTarget (l3CarryOf v) (h (wireHMsg x.2.1 x.1)) = some x.2.2) {msg : Message} {sig : Sig}
-    (hver : evalWithAnswerFn h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) = true)
-    (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
-    Strike h v sd sw sc (· ∈ asked h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig)) ∨
-    ∃ r g, wireHMsg r msg ∈ asked h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) ∧
-      decodeHMsgTarget (l3CarryOf v) (h (wireHMsg r msg)) = some g ∧ covL sd g ∧ ∀ x ∈ log, wireHMsg x.2.1 x.1 ≠ wireHMsg r msg := by
-  refine (verify_extract hc hsc hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
-  obtain ⟨e1, e2⟩ := wireHMsg_inj he
-  have e3 := hlog x hx
-  rw [e1, e2, hd] at e3
-  rw [e, e1, e2, Option.some.inj e3]
-
 end
 
 end ShrincsGolfCandidate.S2795.Red

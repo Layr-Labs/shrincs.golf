@@ -102,12 +102,6 @@ instance (l : Nat) (ds : List Nat) : Decidable (legacyFoldCoverage l ds) := by
   unfold legacyFoldCoverage
   infer_instance
 
-/-- `fold_ok`: the legacy rule for the digits at 0x1260. -/
-def FoldOk (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if legacyFoldCoverage l ds then 3#64 else 0#64) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a
-
 namespace Survive
 
 /-- Prefix of the absorbing schedule, stored as one bit per pair. -/
@@ -242,11 +236,6 @@ abbrev RunChain (image : Image) (base : Word) (l : Fin 4) := RunChainBase (tabBa
 Generation runs full walks. Verification supplies the sent suffix lengths. -/
 def runs (l : Fin 4) (tree lf : Nat) (d : S54F.Digits) (x : S54F.Sends) :=
   (row91 l).runM (address tree lf) d x (row91 l).size
-
-theorem verify_eq (l : Fin 4) (tree lf nonce : Nat) (ds : List Nat) (x : S54F.Sends) :
-    foldLeafM l tree lf nonce ds x =
-      (runs l tree lf (fun c => ds.getD c 0) x >>= (row91 l).leafM (address tree lf) nonce) := by
-  rw [foldLeafM, Fold.row_fin]; rfl
 
 theorem generate_eq (l : Fin 4) (tree lf : Nat) (co : List Nat) (save : Bool) :
     htLeafM l tree lf co save =

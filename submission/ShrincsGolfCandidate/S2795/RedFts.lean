@@ -382,16 +382,6 @@ theorem fts_back (g : GoodDigest) (p : ParsedSig) (hn : ¬ FtsStrike h v sd sw Q
     obtain ⟨h1, h2, h3⟩ := t2
     exact ⟨h1, h2, h3.1⟩
 
-/-- **Few-time extraction.** If the verifier's few-time part ends in the honest top pair, then one of its calls is a strike at a few-time site
-of this position; or the signed digests cover `g`, and guard value, edges and path are the honest ones. -/
-theorem ftsVerify_extract (g : GoodDigest) (p : ParsedSig) (ho : evalWithAnswerFn h (ftsVerifyM g p) = msgPair v (wotsLeafAt 0 g.pos)) :
-    FtsStrike h v sd sw (· ∈ asked h (ftsVerifyM g p)) (posFin g.pos) ∨
-    covL sd g ∧ p.guard = labelNode v (needGuard g) ∧ (∀ r d, p.chainLike (1 + ftsEdgeOff r.val + d.val) = labelNode v (needEdge g r d)) ∧
-      ∀ j < g.pos.uLog, OwnEq v (posFin g.pos) j (g.owner 0 / 2 ^ j ^^^ 1) (p.node j) := by
-  refine or_iff_not_imp_left.2 fun hn => ?_
-  obtain ⟨hg, he, hp⟩ := fts_back g p hn (fun _ hq => hq) ho
-  exact ⟨covL_of_disclosed g (fun r d => (he r d).2) hg.2, hg.1, fun r d => (he r d).1, hp⟩
-
 end
 
 end ShrincsGolfCandidate.S2795.Red

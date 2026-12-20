@@ -96,7 +96,6 @@ def CODE_ms_read : List (BitVec 32) := [
   0x08113423#32, 0x06a13823#32, 0xc39ff0ef#32, 0x00000f93#32, 0x01447463#32, 0xcfdff0ef#32, 0x02000713#32, 0xd09ff0ef#32, 0xd45ff0ef#32, 0x00144293#32,
   0xcf1ff3ef#32, 0x006292b3#32, 0x00f282b3#32, 0x01e282b3#32, 0x0002b283#32, 0x02029293#32, 0x0202d293#32, 0x07013383#32, 0x00145413#32, 0xfc048493#32,
   0x00541313#32, 0x006b0c33#32, 0x008c3303#32, 0x00130313#32, 0x006c3423#32, 0x007c3823#32, 0x005c3c23#32, 0x000c3c83#32, 0x08813083#32, 0x00008067#32]
-abbrev CODE_rep_nodem : List (BitVec 32) := S2795.Machine.Img.CODE_rep_nodem
 def CODE_mulmod : List (BitVec 32) := [
   0x02d502b3#32, 0x02d53333#32, 0x02d583b3#32, 0x02d5be33#32, 0x02d60eb3#32, 0x00e282b3#32, 0x00e2bf33#32, 0x01e30333#32, 0x00730333#32, 0x00733f33#32,
   0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08700f13#32,
@@ -207,30 +206,11 @@ def kroBytes : List Byte := [
   32#8, 241#8, 220#8, 0#8, 0#8, 0#8, 0#8, 0#8, 64#8, 255#8, 66#8, 0#8, 0#8, 0#8, 0#8, 0#8, 120#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
   5#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 32#8, 241#8, 220#8, 0#8, 0#8, 0#8, 0#8, 0#8,
   3#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 50#8, 0#8, 254#8, 255#8, 255#8, 255#8, 255#8, 224#8, 250#8, 220#8, 0#8, 0#8, 0#8, 0#8, 0#8]
-/-- `kroBytes` as 64-bit words. -/
-def kroWords : List (BitVec 64) := [
-  0x9#64, 0x19c#64, 0x1c#64, 0x16#64, 0x2b#64, 0x18f#64, 0xd374#64, 0x13bcbf#64,
-  0x190f9c11c#64, 0x6c7a35c02dfc2524#64, 0xa370642c8d9b#64, 0xc87d9c6a2f0b3a95#64, 0x10000#64, 0x138#64, 0x2de0#64, 0x0#64,
-  0x19c#64, 0x5#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64,
-  0xe5d80#64, 0x55140#64, 0x1c5c#64, 0x7ffff#64, 0xffffffffffdb8000#64, 0x16#64, 0x6ffe3200#64, 0xffffffffffdb8000#64,
-  0x1f3cc0#64, 0x11970#64, 0x5dd#64, 0xff#64, 0xdb6000#64, 0xb#64, 0x5ffc3200#64, 0xdb8000#64,
-  0x24d540#64, 0x6660#64, 0x222#64, 0x7f#64, 0xdba000#64, 0xa#64, 0x4ff83200#64, 0xdbc000#64,
-  0x28cb40#64, 0x2700#64, 0xd0#64, 0x1f#64, 0xdbf000#64, 0x8#64, 0x3ff03200#64, 0xdc0000#64,
-  0x29f740#64, 0x1da0#64, 0x9e#64, 0x1f#64, 0xdc0000#64, 0x8#64, 0x2fe03200#64, 0xdc2000#64,
-  0x2bbf40#64, 0x1680#64, 0x78#64, 0xf#64, 0xdc4000#64, 0x7#64, 0x1fc03200#64, 0xdc6000#64,
-  0x2c4f40#64, 0x1560#64, 0x72#64, 0xf#64, 0xdc6000#64, 0x7#64, 0xf803200#64, 0xdc8890#64,
-  0x3f6f40#64, 0x240#64, 0xc#64, 0x0#64, 0xdce920#64, 0x3#64, 0xffffffffff003200#64, 0xdcf120#64,
-  0x42ff40#64, 0x78#64, 0x5#64, 0x0#64, 0xdcf120#64, 0x3#64, 0xfffffffffe003200#64, 0xdcfae0#64]
-
 def keygenImage : Image := ⟨keygenCode, kroBytes⟩
 theorem keygen_byteSize : keygenImage.byteSize = 6780 := by decide +kernel
-theorem dataBase_keygen : dataBase keygenImage = 0xfffd00 := by decide +kernel
-
 /-! ### Memory of the search, the same in keygen and sign -/
 /-- 32 bytes per heap node. -/
 abbrev MS_STATE : Nat := 0x110000
-/-- End of the first clearing loop: states, `MS_HL` and `MS_MARK`. -/
-abbrev MS_STATE_END : Nat := 0x130000
 /-- First known pair of a left entry, 8 bytes each. -/
 abbrev MS_HL : Nat := 0x118000
 /-- Known pair of a right entry, 8 bytes each. -/
@@ -245,264 +225,14 @@ abbrev MS_SB : Nat := 0x58c000
 abbrev MS_ENT_END : Nat := 0x58c000
 /-- Next known pair of the same left entry, 8 bytes each. -/
 abbrev MS_HN : Nat := 0x172000
-/-- Entries, 24 bytes each; places in the table. -/
-abbrev MS_ENT : Nat := 0x190000
 /-- Buckets, 8 bytes each; places in the table. -/
 abbrev MS_TAB : Nat := 0x5b8000
 /-- End of the buckets. -/
 abbrev MS_TAB_END : Nat := 0xdd3000
 
 /-! ### Labels inside routines (instruction index) -/
-abbrev LB_kg_root : Nat := 16
-abbrev LB_far_stop : Nat := 1
-abbrev LB_far_clean : Nat := 2
-abbrev LB_far_root : Nat := 3
-abbrev LB_g_start : Nat := 4
-abbrev LB_g_pick : Nat := 8
-abbrev LB_g_root : Nat := 12
-abbrev LB_ms_zstate : Nat := 24
-abbrev LB_ms_ztab : Nat := 29
-abbrev LB_m1_ask : Nat := 42
-abbrev LB_m1_look : Nat := 48
-abbrev LB_m1_pair : Nat := 56
-abbrev LB_m1_tip : Nat := 61
-abbrev LB_m1_put : Nat := 63
-abbrev LB_m1_found : Nat := 67
-abbrev LB_m1_store : Nat := 68
-abbrev LB_m1_check : Nat := 69
-abbrev LB_m1_level : Nat := 71
-abbrev LB_m1_row : Nat := 74
-abbrev LB_ms_pick : Nat := 82
-abbrev LB_ms_pick1 : Nat := 83
-abbrev LB_ms_node : Nat := 85
-abbrev LB_ms_row : Nat := 88
-abbrev LB_ms_next : Nat := 111
-abbrev LB_m2_start : Nat := 116
-abbrev LB_m2_start1 : Nat := 117
-abbrev LB_m2_down : Nat := 118
-abbrev LB_m2_tip : Nat := 122
-abbrev LB_m2_nonce : Nat := 125
-abbrev LB_m2_all : Nat := 129
-abbrev LB_m2_fill : Nat := 132
-abbrev LB_m2_join : Nat := 137
-abbrev LB_m2_more : Nat := 140
-abbrev LB_m2_side : Nat := 155
-abbrev LB_m2_read : Nat := 159
-abbrev LB_m2_pair : Nat := 164
-abbrev LB_m2_full : Nat := 168
-abbrev LB_m2_zhl : Nat := 175
-abbrev LB_m2_hl : Nat := 188
-abbrev LB_m2_go : Nat := 200
-abbrev LB_m2_x : Nat := 209
-abbrev LB_m2_bucket : Nat := 219
-abbrev LB_m2_y : Nat := 232
-abbrev LB_m2_known : Nat := 255
-abbrev LB_m2_xend : Nat := 261
-abbrev LB_m2_lists : Nat := 271
-abbrev LB_m2_clear : Nat := 272
-abbrev LB_m2_mask : Nat := 278
-abbrev LB_m2_zt : Nat := 284
-abbrev LB_m2_use : Nat := 292
-abbrev LB_m2_next : Nat := 304
-abbrev LB_m2_root1 : Nat := 313
-abbrev LB_m2_root : Nat := 320
-abbrev LB_ms_ret : Nat := 346
-abbrev LB_mh_owner : Nat := 17
-abbrev LB_mh_go : Nat := 20
-abbrev LB_ml_tail : Nat := 18
-abbrev LB_mm_loop : Nat := 9
-abbrev LB_mm_done : Nat := 27
-abbrev LB_so_fill : Nat := 10
-abbrev LB_so_pass : Nat := 15
-abbrev LB_so_run : Nat := 17
-abbrev LB_so_mid : Nat := 20
-abbrev LB_so_end : Nat := 23
-abbrev LB_so_step : Nat := 30
-abbrev LB_so_left : Nat := 41
-abbrev LB_so_right : Nat := 44
-abbrev LB_so_put : Nat := 46
-abbrev LB_so_sorted : Nat := 54
-abbrev LB_so_twin : Nat := 59
-abbrev LB_so_ret : Nat := 77
-abbrev LB_mp_ret : Nat := 9
-abbrev LB_mn_adv : Nat := 10
-abbrev LB_mr_mask : Nat := 6
-abbrev LB_cf_n : Nat := 14
-abbrev LB_cf_prf : Nat := 39
-abbrev LB_cf_dig : Nat := 46
-abbrev LB_cf_limb : Nat := 54
-abbrev LB_pa_loop : Nat := 10
-abbrev LB_htl_zbuf : Nat := 23
-abbrev LB_htl_chain_loop : Nat := 27
-abbrev LB_htl_full : Nat := 65
-abbrev LB_htl_end : Nat := 70
-abbrev LB_tr_leaf : Nat := 20
-abbrev LB_tr_have : Nat := 33
-abbrev LB_tr_comp : Nat := 40
-abbrev LB_tr_call : Nat := 43
-abbrev LB_tr_store : Nat := 51
-
-abbrev KG_PC_kg_start : BitVec 64 := 0x1000#64
-theorem codeAt_KG_kg_start : CodeAt keygenImage KG_PC_kg_start CODE_kg_start := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 0).take 34 = CODE_kg_start := by decide +kernel
-  exact h ▸ List.take_prefix 34 (keygenImage.code.drop 0)
-abbrev KG_PC_kg_patch_tail : BitVec 64 := 0x1088#64
-theorem codeAt_KG_kg_patch_tail : CodeAt keygenImage KG_PC_kg_patch_tail CODE_kg_patch_tail := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 34).take 4 = CODE_kg_patch_tail := by decide +kernel
-  exact h ▸ List.take_prefix 4 (keygenImage.code.drop 34)
-abbrev KG_PC_ms_go : BitVec 64 := 0x1098#64
-theorem codeAt_KG_ms_go : CodeAt keygenImage KG_PC_ms_go CODE_ms_go := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 38).take 16 = CODE_ms_go := by decide +kernel
-  exact h ▸ List.take_prefix 16 (keygenImage.code.drop 38)
 abbrev KG_PC_ms_search : BitVec 64 := 0x10d8#64
-theorem codeAt_KG_ms_search : CodeAt keygenImage KG_PC_ms_search CODE_ms_search := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 54).take 361 = CODE_ms_search := by decide +kernel
-  exact h ▸ List.take_prefix 361 (keygenImage.code.drop 54)
-abbrev KG_PC_ms_base : BitVec 64 := 0x167c#64
-theorem codeAt_KG_ms_base : CodeAt keygenImage KG_PC_ms_base CODE_ms_base := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 415).take 5 = CODE_ms_base := by decide +kernel
-  exact h ▸ List.take_prefix 5 (keygenImage.code.drop 415)
-abbrev KG_PC_ms_kids : BitVec 64 := 0x1690#64
-theorem codeAt_KG_ms_kids : CodeAt keygenImage KG_PC_ms_kids CODE_ms_kids := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 420).take 15 = CODE_ms_kids := by decide +kernel
-  exact h ▸ List.take_prefix 15 (keygenImage.code.drop 420)
-abbrev KG_PC_ms_hjoin : BitVec 64 := 0x16cc#64
-theorem codeAt_KG_ms_hjoin : CodeAt keygenImage KG_PC_ms_hjoin CODE_ms_hjoin := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 435).take 15 = CODE_ms_hjoin := by decide +kernel
-  exact h ▸ List.take_prefix 15 (keygenImage.code.drop 435)
-abbrev KG_PC_ms_htip : BitVec 64 := 0x1708#64
-theorem codeAt_KG_ms_htip : CodeAt keygenImage KG_PC_ms_htip CODE_ms_htip := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 450).take 24 = CODE_ms_htip := by decide +kernel
-  exact h ▸ List.take_prefix 24 (keygenImage.code.drop 450)
-abbrev KG_PC_ms_append : BitVec 64 := 0x1768#64
-theorem codeAt_KG_ms_append : CodeAt keygenImage KG_PC_ms_append CODE_ms_append := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 474).take 14 = CODE_ms_append := by decide +kernel
-  exact h ▸ List.take_prefix 14 (keygenImage.code.drop 474)
-abbrev KG_PC_ms_link : BitVec 64 := 0x17a0#64
-theorem codeAt_KG_ms_link : CodeAt keygenImage KG_PC_ms_link CODE_ms_link := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 488).take 33 = CODE_ms_link := by decide +kernel
-  exact h ▸ List.take_prefix 33 (keygenImage.code.drop 488)
-abbrev KG_PC_ms_mark : BitVec 64 := 0x1824#64
-theorem codeAt_KG_ms_mark : CodeAt keygenImage KG_PC_ms_mark CODE_ms_mark := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 521).take 28 = CODE_ms_mark := by decide +kernel
-  exact h ▸ List.take_prefix 28 (keygenImage.code.drop 521)
-abbrev KG_PC_ms_twins : BitVec 64 := 0x1894#64
-theorem codeAt_KG_ms_twins : CodeAt keygenImage KG_PC_ms_twins CODE_ms_twins := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 549).take 78 = CODE_ms_twins := by decide +kernel
-  exact h ▸ List.take_prefix 78 (keygenImage.code.drop 549)
-abbrev KG_PC_ms_pair : BitVec 64 := 0x19cc#64
-theorem codeAt_KG_ms_pair : CodeAt keygenImage KG_PC_ms_pair CODE_ms_pair := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 627).take 10 = CODE_ms_pair := by decide +kernel
-  exact h ▸ List.take_prefix 10 (keygenImage.code.drop 627)
-abbrev KG_PC_ms_next_pair : BitVec 64 := 0x19f4#64
-theorem codeAt_KG_ms_next_pair : CodeAt keygenImage KG_PC_ms_next_pair CODE_ms_next_pair := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 637).take 18 = CODE_ms_next_pair := by decide +kernel
-  exact h ▸ List.take_prefix 18 (keygenImage.code.drop 637)
-abbrev KG_PC_ms_read : BitVec 64 := 0x1a3c#64
-theorem codeAt_KG_ms_read : CodeAt keygenImage KG_PC_ms_read CODE_ms_read := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 655).take 30 = CODE_ms_read := by decide +kernel
-  exact h ▸ List.take_prefix 30 (keygenImage.code.drop 655)
-abbrev KG_PC_kg_prefix : BitVec 64 := 0x1ab4#64
-theorem codeAt_KG_kg_prefix : CodeAt keygenImage KG_PC_kg_prefix CODE_kg_prefix := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 685).take 12 = CODE_kg_prefix := by decide +kernel
-  exact h ▸ List.take_prefix 12 (keygenImage.code.drop 685)
-abbrev KG_PC_hout_nodem : BitVec 64 := 0x1ae4#64
-theorem codeAt_KG_hout_nodem : CodeAt keygenImage KG_PC_hout_nodem CODE_hout_nodem := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 697).take 13 = CODE_hout_nodem := by decide +kernel
-  exact h ▸ List.take_prefix 13 (keygenImage.code.drop 697)
-abbrev KG_PC_hash_merge_m : BitVec 64 := 0x1b18#64
-theorem codeAt_KG_hash_merge_m : CodeAt keygenImage KG_PC_hash_merge_m CODE_hash_merge_m := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 710).take 20 = CODE_hash_merge_m := by decide +kernel
-  exact h ▸ List.take_prefix 20 (keygenImage.code.drop 710)
-abbrev KG_PC_run_chain : BitVec 64 := 0x1b68#64
-theorem codeAt_KG_run_chain : CodeAt keygenImage KG_PC_run_chain CODE_run_chain := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 730).take 45 = CODE_run_chain := by decide +kernel
-  exact h ▸ List.take_prefix 45 (keygenImage.code.drop 730)
-abbrev KG_PC_kg_rodec : BitVec 64 := 0x1c1c#64
-theorem codeAt_KG_kg_rodec : CodeAt keygenImage KG_PC_kg_rodec CODE_kg_rodec := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 775).take 21 = CODE_kg_rodec := by decide +kernel
-  exact h ▸ List.take_prefix 21 (keygenImage.code.drop 775)
-abbrev KG_PC_mulmod : BitVec 64 := 0x1c70#64
-theorem codeAt_KG_mulmod : CodeAt keygenImage KG_PC_mulmod CODE_mulmod := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 796).take 50 = CODE_mulmod := by decide +kernel
-  exact h ▸ List.take_prefix 50 (keygenImage.code.drop 796)
-abbrev KG_PC_coefs : BitVec 64 := 0x1d38#64
-theorem codeAt_KG_coefs : CodeAt keygenImage KG_PC_coefs CODE_coefs := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 846).take 80 = CODE_coefs := by decide +kernel
-  exact h ▸ List.take_prefix 80 (keygenImage.code.drop 846)
-abbrev KG_PC_poly_at : BitVec 64 := 0x1e78#64
-theorem codeAt_KG_poly_at : CodeAt keygenImage KG_PC_poly_at CODE_poly_at := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 926).take 21 = CODE_poly_at := by decide +kernel
-  exact h ▸ List.take_prefix 21 (keygenImage.code.drop 926)
-abbrev KG_PC_leaf_pos : BitVec 64 := 0x1ecc#64
-theorem codeAt_KG_leaf_pos : CodeAt keygenImage KG_PC_leaf_pos CODE_leaf_pos := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 947).take 7 = CODE_leaf_pos := by decide +kernel
-  exact h ▸ List.take_prefix 7 (keygenImage.code.drop 947)
-abbrev KG_PC_ht_leaf : BitVec 64 := 0x1ee8#64
-theorem codeAt_KG_ht_leaf : CodeAt keygenImage KG_PC_ht_leaf CODE_ht_leaf := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 954).take 109 = CODE_ht_leaf := by decide +kernel
-  exact h ▸ List.take_prefix 109 (keygenImage.code.drop 954)
-abbrev KG_PC_ht_tree : BitVec 64 := 0x209c#64
-theorem codeAt_KG_ht_tree : CodeAt keygenImage KG_PC_ht_tree CODE_ht_tree := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1063).take 87 = CODE_ht_tree := by decide +kernel
-  exact h ▸ List.take_prefix 87 (keygenImage.code.drop 1063)
-abbrev KG_PC_fold_buf : BitVec 64 := 0x21f8#64
-theorem codeAt_KG_fold_buf : CodeAt keygenImage KG_PC_fold_buf CODE_fold_buf := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1150).take 7 = CODE_fold_buf := by decide +kernel
-  exact h ▸ List.take_prefix 7 (keygenImage.code.drop 1150)
-abbrev KG_PC_run_fold : BitVec 64 := 0x2214#64
-theorem codeAt_KG_run_fold : CodeAt keygenImage KG_PC_run_fold CODE_run_fold := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1157).take 79 = CODE_run_fold := by decide +kernel
-  exact h ▸ List.take_prefix 79 (keygenImage.code.drop 1157)
-abbrev KG_PC_fold_go : BitVec 64 := 0x2350#64
-theorem codeAt_KG_fold_go : CodeAt keygenImage KG_PC_fold_go CODE_KG_fold_go := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1236).take 1 = CODE_KG_fold_go := by decide +kernel
-  exact h ▸ List.take_prefix 1 (keygenImage.code.drop 1236)
 abbrev KG_PC_tip_pad : BitVec 64 := 0x2354#64
-theorem codeAt_KG_tip_pad : CodeAt keygenImage KG_PC_tip_pad CODE_KG_tip_pad := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1237).take 36 = CODE_KG_tip_pad := by decide +kernel
-  exact h ▸ List.take_prefix 36 (keygenImage.code.drop 1237)
-
 abbrev KG_PC_ms_fix : BitVec 64 := 0x2534#64
-theorem codeAt_KG_ms_fix : CodeAt keygenImage KG_PC_ms_fix CODE_ms_fix := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1357).take 128 = CODE_ms_fix := by decide +kernel
-  exact h ▸ List.take_prefix 128 (keygenImage.code.drop 1357)
-
 abbrev KG_PC_ms_f : BitVec 64 := 0x2734#64
-theorem codeAt_KG_ms_f : CodeAt keygenImage KG_PC_ms_f CODE_KG_ms_f := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1485).take 18 = CODE_KG_ms_f := by decide +kernel
-  exact h ▸ List.take_prefix 18 (keygenImage.code.drop 1485)
-
 end ShrincsGolfCandidate.S2769.Machine

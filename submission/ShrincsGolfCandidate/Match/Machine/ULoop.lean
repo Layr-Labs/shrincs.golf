@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
 
+/-! # Fresh batch joins and ordered root offers in the replacement signer -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -118,6 +119,8 @@ theorem fresh_store (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+
   exact ⟨t,a.trans z,by rw [pt,BitVec.add_assoc]; rfl,g.trans gt (by decide) (by decide),
     mt,ent,zero⟩
 
+/-- A fresh pair at an interior T3 node. The same 27 packet, HASH and
+reduction words as in the lazy walk are followed by a packed append. -/
 theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+220)
     {node k i x y L R P j : Nat} {l r : PSt} {ends : List (List Node)}
     (hn : node < 412) (ne : node ≠ 1) (here : Here s node) (tree : s.getMem 0x1008 = 0)
@@ -184,6 +187,8 @@ theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+22
   · simp only [EntAt,Val,lw,mt]; exact ent
   · unfold fld lw; rw [mt]; exact zero
 
+/-- Before the scan, x4 points at the selected left value. The mark table
+and candidate array are scratch areas disjoint from the parent and child values. -/
 structure FreshPlan where
   node : Nat
   k : Nat
@@ -235,6 +240,8 @@ structure Source (s : MachineState) (fresh : Word) : Prop where
   branch : s.getReg .x30 &&& ~~~1#64 = fresh
   words : Wds s d.marks d.r.es.length (mark d.F d.x)
 
+/-- Preserve the surrounding tree and registers relative to the input
+state. Only the used parent prefix is mutable in the parent slab. -/
 structure Parent (orig s : MachineState) (es : List PEnt) : Prop where
   len : es.length ≤ d.F.length+d.limit
   count : s.getReg .x20 = BitVec.ofNat 64 es.length
@@ -310,66 +317,6 @@ theorem Parent.source (h : d.Parent orig s es) (hd : d.Valid) (len : es.length �
     exact (h.read len hd.markTable _ (by omega) (by omega)).trans (a.words y hy)
 end FreshPlan
 
-theorem batch_fresh_run {d : FreshPlan} {orig : MachineState} {entry fresh ret : Word}
-    (hc : CodeAt im fresh batchFreshCode) (even : ret &&& ~~~1#64 = ret)
-    (hd : d.Valid) (src : d.Source orig fresh) (ends : List (List Node)) :
-    BatchUseFreshBounded im entry fresh ret d.dst d.R d.x d.limit 54
-      (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) := by
-  intro s y q Y out es valid within' len hy nz zero hp retAddr cur h
-  have hm : MEMORY_BYTES = 2^24 := rfl
-  have a := h.source hd h.len src
-  have parent := hd.parent
-  have endP := parent.2.2
-  have endR := hd.right.2.2.2.1
-  have side := hd.right.2.2.2.2.1
-  have bound := hd.output
-  have start := parent.2.1
-  have limit := hd.hy
-  unfold FreshPlan.stop at endP side
-  have enough : es.length+1 ≤ d.F.length+d.limit := by omega
-  have pc' : fresh-220+220 = fresh := by simp
-  have blocks := fresh_blocks (pc := fresh-220) (im := im) (by rwa [pc'])
-  have z := fresh_run (ends := ends) blocks s (hp.trans pc'.symm) hd.hn hd.ne a.here a.tree hd.ht
-    a.hdr a.base cur.slab cur.left cur.right h.next a.mod hd.left.1 hd.left.2.1 hd.left.2.2.2.1
-    hd.right.1 hd.right.2.1 (by omega) parent.1 (by omega) a.vl (a.vr y hy) hd.hx (by omega)
-  rw [useP_cons,if_pos zero]
-  refine Amt.bind z le_rfl ?_
-  rintro t e cost calls _ ⟨_,pt,g,m,ent,high,t6,t20,t21⟩
-  have read (j : Nat) (lo : 0x1060 ≤ j) (hi : j < MEMORY_BYTES)
-      (sep : j < d.P+24*es.length ∨ d.P+24*(es.length+1) ≤ j) :
-      t.getMem (BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 j) := by
-    apply m
-    rw [bv_ofNat_toNat_of_lt (by omega)]
-    simp only [freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
-    omega
-  have pay : Payload s t d.P es.length := by
-    intro i hi
-    have eq := read (d.P+24*i+16) (by omega) (by omega) (by omega)
-    exact ⟨read _ (by omega) (by omega) (by omega),read _ (by omega) (by omega) (by omega),
-      by unfold lw; rw [eq],by unfold fld lw; rw [eq]; exact id⟩
-  simp only [useP]
-  refine Amt.pure ⟨by rw [pt,retAddr,even],⟨by simpa using enough,?_,?_,h.saved.extend pay ent high,
-    h.regs.trans g (fun _ x => x) (by decide),?_⟩,⟨?_,(g _ (by decide)).trans cur.left,
-    (g _ (by decide)).trans cur.right,(g _ (by decide)).trans cur.slab,
-    (g _ (by decide)).trans cur.count,(g _ (by decide)).trans cur.cursor,?_,?_⟩,
-    es.length,rfl,t6.trans h.count⟩
-  · rw [t20,h.count,List.length_append,← bv_ofNat_add]; rfl
-  · simp only [t21,h.next,List.length_append,List.length_singleton]
-    rw [show d.P+24*(es.length+1) = d.P+24*es.length+24 by omega,← bv_ofNat_add (d.P+24*es.length) 24]; rfl
-  · intro j hj
-    rw [m,h.mem]
-    all_goals
-      simp only [FreshPlan.modified,freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,
-        implies_true,and_true,List.length_append,List.length_singleton] at hj ⊢
-      omega
-  · rw [g _ (by decide),cur.target]
-  · have := hd.right.2.1
-    exact Chain.frameZ (n := d.r.es.length) (fun j hj => read _ (by omega) (by omega) (by omega))
-      _ (List.forall_mem_cons.mpr ⟨hy,valid⟩) cur.chain
-  · intro i hi
-    unfold FreshPlan.destEnd FreshPlan.stop at bound
-    exact (read _ (by omega) (by omega) (by omega)).trans (cur.array i hi)
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
@@ -420,7 +367,9 @@ shrincs_block pG := symRun {} (u1C 26 2) (u1P 26) 60
 shrincs_block lA := symRun {} (u1C 30 6) (u1P 30) 60
 shrincs_block lB := symRun {} (u1C 36 1) (u1P 36) 60
 shrincs_block lC := symRun {} (u1C 37 1) (u1P 37) 60
+/-! ### The loop -/
 
+/-- The loop needs no more than this. `EB`: entries of the partners, `N` of them with the values `P`; `pt`: place for the partner, `v`: the fixed value. -/
 structure LP (U : Up) (F pt EB N : Nat) (P : Nat → Node) (v : Node) (ps : List Nat) (n j : Nat) (s : MachineState) : Prop where
   fix : OfferFix U s
   oc : OC U pt s
@@ -434,6 +383,7 @@ structure LP (U : Up) (F pt EB N : Nat) (P : Nat → Node) (v : Node) (ps : List
   j : ub s 120 = BitVec.ofNat 64 j
   vs : ∀ x < N, Val s (EB + 24 * x) (P x)
 
+/-- Addresses. -/
 structure GP (U : Up) (F pt EB N : Nat) : Prop where
   up : UpOK U
   pt : pt = UB + 16 ∨ pt = UB + 32
@@ -447,6 +397,7 @@ structure GP (U : Up) (F pt EB N : Nat) : Prop where
 
 def luClob : List Reg := .x8 :: .x21 :: offClob
 
+/-- `lhu` at byte 4 of an aligned dword: bits 32 to 47. -/
 theorem lhu2 (w : Word) : (extractHalfword w 2).zeroExtend 64 = (w <<< 16) >>> 48 := by
   apply BitVec.eq_of_toNat_eq
   have := w.isLt
@@ -470,6 +421,7 @@ theorem lA_run (hc : PartnersAt im) (s : MachineState) (hpc : s.pc = u1P 30) (EB
   · change (extractHalfword (s.getMem ((s.getReg .x8 <<< 1 + s.getReg .x8) <<< 3 + s.getReg .x25 + 16#64)) 2).zeroExtend 64 = _
     rw [lhu2, e, e16, fld32]; rfl
 
+/-- The two tests after an offer. -/
 theorem lB_run (hc : PartnersAt im) (s : MachineState) (hpc : s.pc = u1P 36) (n q : Nat) (hn : n < 2 ^ 64) (hq : q < 2 ^ 64) (h26 : s.getReg .x26 = BitVec.ofNat 64 n) (h8 : s.getReg .x8 = BitVec.ofNat 64 q) :
     ∃ t k, k ≤ 2 ∧ Steps im s k k t ∧ t.pc = (if n = 0 then failPC else if q = 0 then u1P 38 else u1P 30) ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
   have sB : Steps im s 1 1 _ := u1_steps hc 36 1 lB (by decide) s hpc (by simp [Result.obligs, lB.res, Oblig.all])
@@ -491,6 +443,7 @@ theorem lB_run (hc : PartnersAt im) (s : MachineState) (hpc : s.pc = u1P 36) (n 
   · rw [if_pos d, if_neg (by rw [d]; exact fun h => h rfl)] <;> decide
   · rw [if_neg d, if_pos (ofN_ne hq (by decide) d)] <;> decide
 
+/-- What one round does not touch. -/
 theorem lp_out {U : Up} {F pt EB N : Nat} (g : GP U F pt EB N) {s t : MachineState} (hm : MemEqOutside (offR F pt) s t) (a : Nat)
     (ha : UB + 128 ≤ a ∧ a < F - 48 ∨ fixA pt ≤ a ∧ a < fixA pt + 16) : t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := by
   have hB : UB = 0x4900 := rfl
@@ -509,6 +462,7 @@ theorem chain_hd {ps : List Nat} (h : ∀ x ∈ ps, x < 2 ^ 16) : hd1 ps ≤ 2 ^
 
 variable {U : Up} {F pt EB N : Nat} {P : Nat → Node} {v : Node}
 
+/-- After `lA_run` and one offer, the loop state for the rest. -/
 theorem LP.next (g : GP U F pt EB N) {x : Nat} {ps : List Nat} {n j n' j' : Nat} {s t : MachineState} (h : LP U F pt EB N P v (x :: ps) n j s) (hx : ∀ y ∈ x :: ps, y < N)
     (hr : RegsPreserved luClob s t) (h8 : t.getReg .x8 = BitVec.ofNat 64 (fld 32 s EB x)) (hm : MemEqOutside (offR F pt) s t) (oc : OC U pt t) (hn : t.getReg .x26 = BitVec.ofNat 64 n')
     (hj : ub t 120 = BitVec.ofNat 64 j') : LP U F pt EB N P v ps n' j' t := by
@@ -519,6 +473,7 @@ theorem LP.next (g : GP U F pt EB N) {x : Nat} {ps : List Nat} {n j n' j' : Nat}
     Chain.frameZ (n := N) (fun y hy => o _ (by omega)) ps (fun y hy => hx y (by simp [hy])) h.ch.2, ⟨(o _ (by omega)).trans h.fx.1, (o _ (by omega)).trans h.fx.2.1, h.fx.2.2⟩,
     (o (UB + 136) (by have := tabE; omega)).trans h.pt, hn, hj, fun y hy => ⟨(o _ (by omega)).trans (h.vs y hy).1, (o _ (by omega)).trans (h.vs y hy).2.1, (h.vs y hy).2.2⟩⟩
 
+/-- End of the loop. -/
 def LPost (U : Up) (F pt EB : Nat) (f : Nat → Nat × Nat) (ps : List Nat) (n j : Nat) (s t : MachineState) (r : Option ((Nat × Nat) × BitVec 256) ⊕ (Nat × Nat)) (κ m : Nat) : Prop :=
   RegsPreserved luClob s t ∧ MemEqOutside (offR F pt) s t ∧
   match r with
@@ -627,8 +582,11 @@ theorem loop_run (hc : PartnersAt im) (g : GP U F pt EB N) {c : Ctx} {k : Nat} {
           rw [show (j == 0) = false by simpa using j0, Bool.false_or]
           exact hfin t a κ (j - 1) rt mt (by omega) (by omega) H.1 H.2.1 H.2.2.1 H.2.2.2
 
+/-! ### Start -/
 
+/-- Place of the partner's value after `st` half-steps of the root. -/
 abbrev ptU (st : Nat) : Nat := if st % 2 = 1 then UB + 32 else UB + 16
+/-- The fixed value, the index and the place of the partner. -/
 theorem pF_run (hc : PartnersAt im) (s : MachineState) (hpc : s.pc = u1P 22) (A q pt e : Nat) (hA : A % 8 = 0 ∧ A + 16 ≤ 2 ^ 24) (hq : q % 8 = 0 ∧ q + 16 ≤ 2 ^ 24)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 A) (h30 : s.getReg .x30 = BitVec.ofNat 64 q) (h31 : s.getReg .x31 = BitVec.ofNat 64 pt) (h7 : s.getReg .x7 = BitVec.ofNat 64 e)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 6 6 t ∧ t.pc = u1P 28 ∧ RegsPreserved [.x5, .x6] s t ∧
@@ -658,6 +616,8 @@ open Packed
 
 def sideClob : List Reg := [.x5,.x6,.x7,.x8,.x10,.x25,.x27,.x30,.x31]
 
+/-- At the root the walk has already advanced the pending cursor. With
+an odd half-step count, x24 is fixed. With an even count, x25 is fixed. -/
 structure First (s : MachineState) (st e x A B : Nat) : Prop where
   row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1)
   sel : (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr 1+24))) 1).toNat = st%2
@@ -894,6 +854,8 @@ def RootPost (U : Up) (F B n j : Nat) (h : HalfP) (s t : MachineState)
 def fixedList (h : HalfP) := if h.s%2 = 1 then h.l else h.r
 def otherList (h : HalfP) := if h.s%2 = 1 then h.r else h.l
 
+/-- All offers for one new root entry. The two shorter cost inequalities
+let the caller charge only the refusals actually consumed on a restart. -/
 theorem partners_run (hc : PartnersAt im) {s : MachineState} (hp : s.pc = u1P 0)
     {U : Up} {F e x A B n j k : Nat} {ps : List Nat} {c : Ctx} {h : HalfP}
     (gp : GP U F (ptU h.s) B (otherList h).es.length)
@@ -954,6 +916,8 @@ theorem partners_run (hc : PartnersAt im) {s : MachineState} (hp : s.pc = u1P 0)
       implies_true,and_true] at ha ⊢
     omega
 
+/-- Entry values and extent of one root slab. These bounds are local to
+the two children and do not require the T3 shape at the other layers. -/
 structure RootSlab (s : MachineState) (a : Nat) (l : PSt) : Prop where
   align : a%8 = 0
   low : 0x700000 ≤ a
@@ -966,6 +930,8 @@ theorem RootSlab.of_saved {s : MachineState} {a : Nat} {l : PSt} {tip : Bool}
     (high : a+24*l.es.length ≤ MS_TAB_END) (short : l.es.length < 65536) :
     RootSlab s a l := ⟨align,low,high,short,fun _ lt => saved.val lt⟩
 
+/-- Feed the pair reader's result directly into the offer loop. The head
+is already popped, but its link and the other slab records survive. -/
 theorem packed_offers (hc : PartnersAt im) {s u : MachineState} (hp : s.pc = u1P 0)
     {d : Plan} {U : Up} {F n j k : Nat} {c : Ctx} {h : HalfP}
     {p : Nat × Nat} {q : List (Nat × Nat)}
@@ -1033,6 +999,8 @@ theorem packed_offers (hc : PartnersAt im) {s u : MachineState} (hp : s.pc = u1P
       (va.values e le) vb.values chain ok ps ask nz hn hj
 
 
+/-- Branch slots for main, success, failure, the next root fill and the
+next batch scan. The rest starts immediately after the return instruction. -/
 structure Exits where
   main : BitVec 32
   hit : BitVec 32
@@ -1094,67 +1062,9 @@ theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.len
   rw [cut,List.take_length] at r
   exact r
 
-theorem packed_fresh (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
-    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
-    (ends : List (List Node)) :
-    BatchUseFreshBounded (packedImage resume exits e rest extra) markPC freshPC (scanPC+72)
-      d.dst d.R d.x d.limit 54 (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) :=
-  batch_fresh_run (packed_code resume exits e rest extra space hb).2.2.2.2.2.2.1
-    (by decide) hd src ends
-
-theorem packed_pair (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
-    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
-    (ends : List (List Node)) (ma : d.marks%8 = 0) :
-    BatchUsePairBounded (packedImage resume exits e rest extra) markPC (scanPC+72)
-      d.dst d.R d.x d.limit 61 (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) := by
-  have bound := hd.parent.2.2
-  unfold FreshPlan.stop at bound
-  have hm : MEMORY_BYTES = 2^24 := rfl
-  refine batch_use_pair_of_fresh_bounded (packed_code resume exits e rest extra space hb).2.2.2.2.2.1
-    _ _ _ _ _ _ _ (packed_fresh resume exits e rest extra space hb hd src ends)
-    ?_ ?_ ma hd.markTable.2.1 (by omega) (by decide)
-  · exact fun _ _ _ g m h => h.frame (by decide) (by decide) g (fun p _ => m p) hd
-  · intro s es h
-    have a := h.source hd h.len src
-    exact ⟨a.table,a.branch,a.words⟩
-
-theorem packed_scan (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
-    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
-    (ends : List (List Node)) (ma : d.marks%8 = 0) (da : d.dst%8 = 0)
-    {m b : Nat} (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
-    (R : List Nat) (valid : ∀ y ∈ R, y < d.r.es.length)
-    (q : Nat) (out : List Nat) (es : List PEnt) (s : MachineState) (hp : s.pc = scanPC)
-    (room : out.length+q ≤ d.limit) (size : es.length ≤ d.F.length+out.length)
-    (row : RowAt s (stateAddr d.node) m b)
-    (side : s.getReg .x17 = 0) (buckets : BatchBuckets s b m d.R d.r R)
-    (hv : InMerkle (d.l.at' d.x) ∨ m = 1) (lo : s.getReg .x13 = nodeLo0 (d.l.at' d.x))
-    (hi : s.getReg .x14 = nodeLo1 (d.l.at' d.x))
-    (dstReg : s.getReg .x22 = BitVec.ofNat 64 (d.dst+8*out.length))
-    (slab : s.getReg .x19 = BitVec.ofNat 64 d.R) (left : s.getReg .x12 = BitVec.ofNat 64 (d.x+1))
-    (quota : s.getReg .x26 = BitVec.ofNat 64 q) (target : s.getReg .x31 &&& ~~~1#64 = markPC)
-    (array : Arr s d.dst out) (parent : d.Parent orig s es) :
-    let Y := inResidue m d.r.es R ((d.l.at' d.x).toNat % m)
-    Amt (packedImage resume exits e rest extra) s
-      (useP (htCtx 3 0 ends) d.k d.i d.l d.r d.F ((Y.take q).map fun y => (d.x,y)) es out)
-      (27+(74*min q Y.length+2)) fun t z _ _ =>
-        t.pc = scanPC+112 ∧ d.Parent orig t z.1 ∧ z.2.length = out.length+min q Y.length ∧
-          BatchUseAt markPC d.dst d.R d.x (q-min q Y.length) z.2 (Y.drop q) t := by
-  have bound := hd.output.2.1
-  have sep := hd.right.2.2.2.2.2
-  unfold FreshPlan.destEnd at bound sep
-  exact batch_lookup_use_run_bounded (packed_code resume exits e rest extra space hb).2.2.2.1
-    _ _ _ _ _ _ _ (packed_pair resume exits e rest extra space hb hd src ends ma)
-    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g mem hd)
-    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g (fun p _ => mem p) hd)
-    hm hu ba be da hd.right.1 hd.right.2.2.2.1 R valid q out es s hp (by omega) room size
-    (by omega) row (parent.source hd parent.len src).here.row side buckets hv lo hi dstReg slab
-    left quota target array parent
-
 end SignLink
 
-abbrev ufP : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * 7)
-theorem roLo : RODATA_LO % 8 = 0 ∧ RODATA_LO + 512 ≤ 2 ^ 24 := by decide
-abbrev uhP (i : Nat) : Word := SG_PC_u_hit + BitVec.ofNat 64 (4 * i)
+/-! ### Addresses and table bounds for the legacy caller -/
 structure GU (T : Tab) (U : Up) : Prop where
   ok : TabOK T
   tu : TabU T
@@ -1163,13 +1073,5 @@ structure GU (T : Tab) (U : Up) : Prop where
   F2 : T.F + 144 ≤ U.m
   tb : T.F + 144 ≤ T.tb
   hp : 0x5000 ≤ T.hp
-
-theorem GU.nums {T : Tab} {U : Up} (g : GU T U) : T.F % 8 = 0 ∧ T.F + 144 ≤ U.m ∧ RODATA_LO + 512 ≤ 2 ^ 24 ∧ U.m + 128 ≤ 2 ^ 24 ∧ 0x200000 ≤ MS_TAB_END ∧ T.tb % 8 = 0 ∧ T.tb + 64 * (2 + T.extra) ≤ 2 ^ 24 ∧
-    T.hp % 8 = 0 ∧ T.hp + 64 * T.tip0 ≤ 0x110000 ∧ 2 ≤ T.tip0 := by
-  have h1 := g.up.m; have h2 := roLo; have h3 := g.F2; have h4 := tabE
-  have h5 : T.tb + 64 * (2 + T.extra) ≤ 2 ^ 24 := g.ok.tb.2
-  exact ⟨g.ok.F.1, by omega, by omega, by omega, h4, g.ok.tb.1, h5, g.ok.hp.1, g.ok.hp.2, g.ok.tip0.1⟩
-
-theorem srAtU : SrAtSign signImage SG_PC_ms_search := TopE.srAt_sign
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

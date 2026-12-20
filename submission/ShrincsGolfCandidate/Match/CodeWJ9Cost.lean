@@ -1,6 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Load
 
+/-! Window prices against a proposed high-load envelope. The cap at 128
+also serves loads 65 through 127. The proofs below use integer ceilings
+for the binomial mass before summing each route. -/
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 100000

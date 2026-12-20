@@ -2,6 +2,9 @@
 import ShrincsGolfCandidate.Match.CodeWLaw
 import ShrincsGolfCandidate.Match.CodeWTables
 
+/-! Convert the route-specific table bounds to the list of prior choices
+used by the load argument. The two light contributions use the same path
+weights as the heavy contribution. -/
 namespace ShrincsGolfCandidate.CodeW.Route
 open Cen (lst lst_ofFn get_ofFn card_path sq_mean)
 
@@ -9,6 +12,7 @@ theorem pathCov_nonneg (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) :
     0 ≤ pathCov U S p :=
   umean_nonneg fun _ => by split_ifs <;> norm_num
 
+/-- **Heavy and light part** of direct coverage using joint fractional light-pair bound `SplitLe`. -/
 theorem split_path_light (U q : Nat) [NeZero U] (hu : Pair54.Lane.Route U) {a b c : ℚ} (hs : SplitLe U q a b c) :
     ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
       umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by
@@ -30,6 +34,7 @@ theorem split_path_light (U q : Nat) [NeZero U] (hu : Pair54.Lane.Route U) {a b 
     rw [umean_mul_right, umean_add, card_path]
     exact mul_le_mul_of_nonneg_right (add_le_add h2 h3) (by positivity)
 
+/-- **Light and heavy part** for loads up to 28. -/
 theorem class_split {upper : ℕ → ℕ → ℕ} (hT : TableFacts upper) {k : Nat} (hk : k < 3) : ∃ LT HV : List Choice → ℚ,
     (∀ l, 0 ≤ LT l ∧ 0 ≤ HV l) ∧ (∀ l, l.length ≤ 28 → covDir (Sheet.own k) (lst l) = LT l + HV l) ∧ (∀ l, 28 < l.length → LT l = 0 ∧ HV l = 0) ∧
     ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧
@@ -57,6 +62,7 @@ theorem class_split {upper : ℕ → ℕ → ℕ} (hT : TableFacts upper) {k : N
   · refine le_trans (le_of_eq (umean_congr fun H => ?_)) (h3 q hq)
     exact congrArg (· ^ 2) ((if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := lt) H))
 
+/-- The load grid reuses the 128 bound strictly above 64. -/
 theorem mean_le {upper : ℕ → ℕ → ℕ} (hT : TableFacts upper)
     {k i : Nat} (hk : k < 3) (hi : i ≤ 128) :
     umean (Fin i → Choice) (fun H => covDir (Sheet.own k) (lst (List.ofFn H))) ≤

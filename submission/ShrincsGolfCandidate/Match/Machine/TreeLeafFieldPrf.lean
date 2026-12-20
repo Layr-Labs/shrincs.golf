@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: PiHiker's shared entry (`sharedEntry`, `shortHead`, `shortInit`, `convert_shared`) appended; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): PiHiker's shared entry (`sharedEntry`, `shortHead`, `shortInit`, `convert_shared`) appended; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldDiv
 
@@ -350,22 +350,6 @@ theorem PrfAnswers.conversion_input {s : MachineState} {as : List (BitVec 256)}
   rw [wordValue_ofFn, Nat.mod_eq_of_lt]
   simpa only [show ∀ n : Nat, 32 * (8 * n) = 64 * (4 * n) by intro n; ring]
     using FieldRun.joinAns_lt as
-
-/-- The shortened division passes on the collected scratch words yield the
-coefficients named by the ideal tree. -/
-theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
-    (h : PrfAnswers s 0 as) (l : Fin 4) (hlen : as.length = prfCalls l) :
-    conversionCoefficients (coefficients l) (List.ofFn fun i : Fin (8 * as.length) =>
-      (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).toNat) =
-        coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as) := by
-  have hl : prfCalls l ≤ 315 := by fin_cases l <;> decide
-  have hc : coefficients l = htCoefs l := by fin_cases l <;> decide
-  have hw : 4 * coefficients l ≤ 8 * prfCalls l := by fin_cases l <;> decide
-  rw [conversionCoefficients_eq, h.conversion_input (hlen ▸ hl), hc]
-  · intro w hw'
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw'
-    exact (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).isLt
-  · rwa [List.length_ofFn, hlen]
 
 /-- Common part of SFIT's PRF setup. The caller supplies the header, tree
 and count in x8, x18 and x19. -/

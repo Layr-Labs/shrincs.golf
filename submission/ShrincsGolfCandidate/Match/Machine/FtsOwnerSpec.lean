@@ -36,10 +36,6 @@ def ownerPairs (r : Nat) : Nat := if r = 0 then 8 else 1
 def ownerBase (dst r ow : Nat) : Nat := dst + 64 * ownerPairs r * ow
 def edgeStart (r : Nat) : Nat := if r = 0 then 3 else ftsEdgeOff r
 
-def edgeRange (r : Nat) : List (Nat × Nat) :=
-  [(slotA (1 + edgeStart r), slotA (1 + ftsEdgeOff r + roundL r)),
-   if r = 14 then (slotA 0, slotA 1) else (0, 0)]
-
 /-- A round-one lookup recovers the owner even across the 256-owner boundary. -/
 theorem round1_lookup {U ow lf : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64)
     (ho : ow < nOwners U 1) (hl : lf < 16) :
@@ -52,18 +48,9 @@ theorem round1_lookup {U ow lf : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64)
     Nat.reducePow] at *
   omega
 
-theorem owner_room {U : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64) :
-    ∀ r < 15, ownerPairs r * nOwners U r ≤ 512 ∧
-      0xb0000 + 256 * smGroups U r ≤ 0xf0000 ∧
-      edgeStart r ≤ ftsEdgeOff r + roundL r ∧ ftsEdgeOff r + roundL r ≤ 46 := by
-  rcases hu with rfl | rfl | rfl <;> decide +kernel
-
 /-- The non-active owners of the same round need their own book too. -/
 def ownerDigits (gd : GoodDigest) (r ow : Nat) :=
   if h : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,h⟩).val else []
-
-theorem owner_digits (gd : GoodDigest) (r : Nat) :
-    ownerDigits gd r (gd.owner r) = gd.ch.digitsAt gd.pos.U r := rfl
 
 theorem owner_caps (gd : GoodDigest) (r ow : Nat) (hr : r < 15) :
     (ownerDigits gd r ow).length = (CodeW.capsAt gd.pos.U ow r).length ∧
@@ -77,65 +64,14 @@ theorem owner_caps (gd : GoodDigest) (r ow : Nat) (hr : r < 15) :
   rw [List.getD_eq_getElem _ _ (by rw [len]; exact ht)]
   exact List.getElem_mem _
 
-def ownerBook (U r ow : Nat) : Nat :=
-  if r = 0 then Survive.RO_F_R0 else if r = 1 then
-    if U = 16 then
-      if smLaneAt 1 ow < 3 then Survive.RO_F_R1_SYN else Survive.RO_F_R1_RAW
-    else Survive.RO_F_R1_WIDE
-  else if r = 14 then Survive.RO_F_R14 else Survive.RO_F_MID
-
-theorem owner_book_room {r k : Nat} (U ow : Nat) (hk : k < roundN r) :
-    ownerBook U r ow % 16 = 0 ∧ Survive.RO_F_MID ≤ ownerBook U r ow ∧
-    ownerBook U r ow + 4*k + 4 ≤ Survive.RO_TOP_LIMIT := by
-  unfold ownerBook roundN at *
-  split_ifs at * <;> simp only [Survive.RO_F_R0, Survive.RO_F_R1_SYN,
-    Survive.RO_F_R1_RAW, Survive.RO_F_R1_WIDE, Survive.RO_F_R14, Survive.RO_F_MID,
-    Survive.RO_TOP_LIMIT] <;> exact ⟨by decide, by decide, by omega⟩
-
 /-- Leaves, guards and joins below the stopping level. Round one
 uses the larger U16 raw allowance for this common upper bound. -/
 def ownB (r : Nat) : Nat := if r = 0 then 144 else if r = 1 then 186 else if r < 14 then 102 else 136
-
-def roundOneB (U ow : Nat) :=
-  16 * CodeW.capAt U ow 1 3 + 8 + 8 * CodeW.capAt U ow 1 2 + 4 +
-  4 * CodeW.capAt U ow 1 1 + 2 + 2 * CodeW.capAt U ow 1 0
-
-theorem round_one_cost (U ow : Nat) :
-    roundOneB U ow = (if U = 16 then if smLaneAt 1 ow < 3 then 184 else 186 else 152) ∧
-    roundOneB U ow ≤ ownB 1 := by
-  simp only [roundOneB, CodeW.capAt, CodeW.capsAt, smLaneAt, ite_true]
-  split_ifs <;> decide
-
-theorem owner_counts :
-    ownB 0 = 16 + 16 * cap 0 3 ∧
-    (∀ r < 14, 2 ≤ r → ownB r = 8 * cap r 2 + 4 + 4 * cap r 1 + 2 + 2 * cap r 0) ∧
-    ownB 14 = 4 * cap 14 2 + 4 * cap 14 1 + 2 + 2 * cap 14 0 ∧
-    D_CALLS + 64 * ownB 0 + 512 * ownB 1 + 12 * 512 * ownB 2 + 512 * ownB 14 +
-      1024 * 8 + 12 * 512 * 8 ≤ BG_BASE := by
-  refine ⟨rfl, by decide, rfl, by decide⟩
 
 def OwnerDigs (s : MachineState) (gd : GoodDigest) (r ow : Nat) : Prop :=
   ∀ d < (ownerDigits gd r ow).length,
     s.getMem (ADDR_BGS_DIGS + BitVec.ofNat 64 (8*d)) =
       BitVec.ofNat 64 ((ownerDigits gd r ow).getD d 0)
-
-/-- `bgs_build_owner`: owner `ow` of round `r`, in `F` steps and at most `B r` compressions; with `act` it also saves what the target opens. -/
-def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
-  ∀ (s : MachineState) (_ : s.pc = SG_PC_bgs_build_owner) (seeds : List Node) (gd : GoodDigest) (r ow src dst : Nat)
-    (tops : List (Node × Node)) (mg : List (List Node)) (act : Bool) (_ : r < 15) (_ : ow < nOwners gd.pos.U r) (_ : Survive.RodataAt s) (_ : DigestInMem s gd)
-    (_ : r = 14 → SeedsAt s seeds) (_ : OwnerDigs s gd r ow) (_ : (src = 0xa0000 ∨ src = 0xa8000) ∧
-      (if r = 0 then dst = 0xc0000 else src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000))
-    (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : mg.length = smGroups gd.pos.U r) (_ : RowAt s r mg) (_ : SFit.stack s 144)
-    (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
-    (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r ow)),
-    SimRun signImage s (ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r ow) ow) F (fun t o c =>
-      Ret s t callerClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (ownerBase dst r ow, ownerBase dst r (ow + 1)), stk s 144] ++
-        if act then edgeRange r else []) ∧
-      o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r ow) o.1 ∧
-      (act → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
-        ∀ d < roundL r - (if r = 0 then 3 else 0),
-          NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧
-      Cost c 11000 (B r))
 
 end ShrincsGolfCandidate.S2769.Machine
 

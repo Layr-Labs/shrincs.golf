@@ -9,6 +9,7 @@ import ShrincsGolfCandidate.S2795.CenLoad
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenBound
 import ShrincsGolfCandidate.S2795.Cost
+/-! # Weighted middle code: the parts of the coverage bound that hold for every number of leaves. From `S2795/Security`, `Closing`, `CenGame`, `CenSplit`, `FireLoad`, `CenValue`, `CenStrong`, `CenSecond`, `CrossFact` (`CodeWLaw.lean`) -/
 namespace ShrincsGolfCandidate.CodeW.Sheet
 export ShrincsGolfCandidate.S2795.Sheet (slot s3 sm fr fire cdv expsum)
 end ShrincsGolfCandidate.CodeW.Sheet
@@ -25,10 +26,12 @@ open scoped BigOperators ENNReal
 
 set_option exponentiation.threshold 1000
 
+/-- Salts. -/
 abbrev Salt : Type := ZMod (2 ^ ShrincsGolfCandidate.S2769.SALT_BITS)
 
 noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 
+/-- Same fields as `CodeW.TableFacts` of `CodeWTables.lean`, which is not imported here. -/
 structure TableFacts : Prop where
   mean : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200)
   far : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200)
@@ -51,6 +54,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
 
+/-- Constant in the second-moment step: `2^-46` up to `2^96` queries, then `2^-101`. -/
 def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then ShrincsGolfCandidate.S2769.TH_A else ShrincsGolfCandidate.S2769.TH_B
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
@@ -160,6 +164,7 @@ theorem get_ofFn {G : (q : Nat) → (Fin q → Choice) → ℚ} {q : Nat} (H : F
   have h : ∀ (l : List Choice) (e : l.length = q), G l.length l.get = G q fun i => l.get (i.cast e.symm) := fun l e => by subst e; rfl
   rw [h _ List.length_ofFn]; congr 1; funext i; simp
 
+/-- **Heavy and light part** of direct coverage using joint fractional light-pair bound `SplitLe`. -/
 theorem split_path_light (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ} (hs : SplitLe U q a b c) :
     ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
       umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by
@@ -180,6 +185,7 @@ theorem split_path_light (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ}
     rw [umean_mul_right, umean_add, card_path]
     exact mul_le_mul_of_nonneg_right (add_le_add h2 h3) (by positivity)
 
+/-- **Light and heavy part** for loads up to 28. -/
 theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List Choice → ℚ,
     (∀ l, 0 ≤ LT l ∧ 0 ≤ HV l) ∧ (∀ l, l.length ≤ 28 → covDir (Sheet.own k) (lst l) = LT l + HV l) ∧ (∀ l, 28 < l.length → LT l = 0 ∧ HV l = 0) ∧
     ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧
@@ -207,6 +213,7 @@ theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List 
   · refine le_trans (le_of_eq (umean_congr fun H => ?_)) (h3 q hq)
     exact congrArg (· ^ 2) ((if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := lt) H))
 
+/-- Bound on the mean coverage at load `i`, and the table load that it comes from. -/
 def mB (k i : Nat) : ℚ := (if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else
   Sheet.at2 Sheet.Mf k 2 : Nat) / 2 ^ 200
 theorem mB_nonneg (k i : Nat) : 0 ≤ mB k i := by unfold mB; positivity
@@ -254,16 +261,6 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-theorem gap_nonneg (U : Nat) (S : Set Choice) : 0 ≤ gap U S := umean_nonneg fun _ => by split_ifs <;> norm_num
-theorem gap_le_one (U : Nat) (S : Set Choice) : gap U S ≤ 1 := by classical exact umean_le_one_of_ind _
-
-noncomputable def gapL (k : Nat) (l : List Choice) : ℚ := if l.length ≤ 128 then gap (Sheet.own k) (lst l) else 0
-theorem gapL_nonneg (k : Nat) (l : List Choice) : 0 ≤ gapL k l := by unfold gapL; split_ifs; exacts [gap_nonneg _ _, le_rfl]
-theorem gapL_nil (k : Nat) : gapL k [] = 0 := by
-  unfold gapL gap
-  rw [if_pos (by simp), show lst [] = ∅ by ext c; simp]
-  simp only [not_covered_empty, false_and, if_false]; exact umean_const _ 0
-
 theorem foldl_sum (f : Nat → ℚ) (n : Nat) : (List.range n).foldl (fun s i => s + f i) 0 = ∑ i ∈ Finset.range n, f i := by
   induction n with
   | zero => rfl
@@ -290,12 +287,15 @@ theorem sm_eq (n : Nat) (g : Nat → Nat) : Sheet.sm n g = ∑ i ∈ Finset.rang
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
 
+/-- Mean over loads 29 to 128. -/
 def hiB (k i : Nat) : ℚ := if i ≤ 28 then 0 else mB k i
+/-- Factor per signature for `Law.two`. -/
 noncomputable def gam : ℝ≥0∞ := ofQ (1 + 1 / 10 ^ 9)
 theorem gam_one : 1 ≤ gam := by rw [← qone]; exact qmono (by norm_num)
 theorem qpow {a : ℚ} (ha : 0 ≤ a) (n : Nat) : ofQ a ^ n = ofQ (a ^ n) := by
   unfold ofQ; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
 
+/-- The same-path part of the variance costs at most its price in the mean. -/
 theorem pay (a D s x κ L H P : ℚ) (ha : 0 ≤ a) (hD : 0 < D) (hs : 0 ≤ s) (hL : 0 ≤ L) (h : a * x ≤ κ / 2 ^ 8 * (4 * D)) :
     a ^ 2 * (s * (x * (L / 2 ^ 285 + P / 2 ^ 440))) / (4 * D) + a * (s * (H / 2 ^ 260)) ≤
       a ^ 2 * (s * x * P / 2 ^ 440) / (4 * D) + a * (s * (H * 2 ^ 33 + κ * L) / 2 ^ 293) := by
@@ -321,6 +321,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
+/-- Direct coverage at loads `a < load ≤ 128`. -/
 noncomputable def covR (a k : Nat) (l : List Choice) : ℚ := if a < l.length ∧ l.length ≤ 128 then covDir (Sheet.own k) (lst l) else 0
 
 theorem covR_nonneg (a k : Nat) (l : List Choice) : 0 ≤ covR a k l := by
@@ -346,6 +347,7 @@ set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
 open Classical in
+/-- Share of the targets that are covered, but not directly. -/
 noncomputable def ndL (U : Nat) (l : List Choice) : ℚ := umean Choice fun t => if covered U (lst l) t ∧ ¬ coveredD U (lst l) t then 1 else 0
 
 theorem ndL_nonneg (U : Nat) (l : List Choice) : 0 ≤ ndL U l := umean_nonneg fun _ => by split_ifs <;> norm_num
@@ -359,7 +361,9 @@ theorem sum_le_one (U : Nat) (l : List Choice) : covDir U (lst l) + ndL U l ≤ 
   refine (umean_mono (g := fun _ => 1) fun t => ?_).trans (umean_const _ 1).le
   by_cases h1 : covered U (lst l) t <;> by_cases h2 : coveredD U (lst l) t <;> simp [h1, h2]
 
+/-- True coverage at loads up to 128. -/
 noncomputable def covT (k : Nat) (l : List Choice) : ℚ := if l.length ≤ 128 then covDir (Sheet.own k) (lst l) + ndL (Sheet.own k) l else 0
+/-- What coverage that is not direct adds to the square. -/
 noncomputable def cross (k : Nat) (l : List Choice) : ℚ :=
   if l.length ≤ 128 then ndL (Sheet.own k) l * (2 * covDir (Sheet.own k) (lst l) + ndL (Sheet.own k) l) else 0
 
@@ -381,6 +385,7 @@ theorem covDir_fr {k : Nat} (hk : k < 3) (l : List Choice) : covDir (Sheet.own k
   refine le_min ((covDir_le_one _ _).trans (le_of_eq ?_)) h
   rw [Nat.cast_pow, Nat.cast_ofNat, div_self (by positivity)]
 
+/-- Direct part of the square. -/
 noncomputable def sqD (k : Nat) (l : List Choice) : ℚ := covR 0 k l * (Sheet.fr l.length / 2 ^ 45)
 
 theorem sqD_nonneg (k : Nat) (l : List Choice) : 0 ≤ sqD k l := mul_nonneg (covR_nonneg 0 k l) (by positivity)
@@ -410,6 +415,7 @@ theorem cross_le {k : Nat} (hk : k < 3) (l : List Choice) : cross k l ≤ 65 / 6
     exact mul_le_mul_of_nonneg_right (by linarith [sum_le_one (Sheet.own k) l]) h2
   · exact mul_nonneg (by norm_num) h2
 
+/-- Load of the table entry that is used for load `i`. -/
 def ld (i : Nat) : Nat := if i ≤ 64 then i else if i ≤ 80 then 80 else if i ≤ 96 then 96 else 128
 
 theorem qle {a b : ℚ} (h : a ≤ b) {x : ℝ≥0∞} (hx : x ≤ ofQ a) : x ≤ ofQ b := hx.trans (qmono h)
@@ -430,65 +436,10 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-theorem sum_true (U : Nat) (l : List Choice) : covDir U (lst l) + ndL U l = covTrue U (lst l) := by
-  unfold covDir ndL covTrue
-  rw [← umean_add]
-  refine umean_congr fun t => ?_
-  by_cases h : coveredD U (lst l) t
-  · simp [h, covered_of_direct h]
-  · by_cases h' : covered U (lst l) t <;> simp [h, h']
-
-theorem ndL_gap (U : Nat) (l : List Choice) : ndL U l = Fire.gap U (lst l) := by
-  unfold ndL Fire.gap; exact umean_congr fun t => by split_ifs <;> rfl
-
 theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
 
-open Classical in
-theorem cross_pt {k : Nat} (hk : k < 3) (l : List Choice) :
-    cross k l ≤ Fire.gap (Sheet.own k) (lst l) * (2 * cT l.length) + (if Fire.F4 (Sheet.own k) (lst l) then 1 else 0) * ((l.length : ℚ) / 512) ^ 2 := by
-  have hU : 2 * (Sheet.own k / 2) = Sheet.own k := (by decide : ∀ k < 3, 2 * (Sheet.own k / 2) = Sheet.own k) k hk
-  have h1 := covDir_nonneg (Sheet.own k) (lst l)
-  have h2 := ndL_nonneg (Sheet.own k) l
-  have h3 := sum_true (Sheet.own k) l
-  have h0 := cT_nonneg l.length
-  rw [← ndL_gap]
-  unfold cross
-  split_ifs with hl hF hF
-  · have h4 : covTrue (Sheet.own k) (lst l) ≤ _ := covTrue_last hU l
-    have h5 := pow_le_pow_left₀ (by linarith) h4 2
-    rw [← h3] at h5
-    have := mul_nonneg h2 (mul_nonneg zero_le_two h0)
-    nlinarith
-  · have h4 : covTrue (Sheet.own k) (lst l) ≤ _ := covTrue_le hU hF
-    rw [zero_mul, add_zero]
-    exact mul_le_mul_of_nonneg_left (by linarith) h2
-  · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg zero_le_one (sq_nonneg _))
-  · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg le_rfl (sq_nonneg _))
-
+/-- Mean per load. -/
 def xB (k q : Nat) : ℚ := Fire.gB k q * (2 * cT q) + Fire.f4b q * ((q : ℚ) / 512) ^ 2
-theorem cross_mean (hT : TableFacts) {k q : Nat} (hk : k < 3) (hq : q ≤ 128) : umean (Fin q → Choice) (fun H => cross k (List.ofFn H)) ≤ xB k q := by
-  classical
-  have own : ∀ k < 3, Sheet.own k = 2 ^ (4 + k) := by decide
-  have hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (Fire.mN k q : ℚ) / 2 ^ 200 := fun q hq => by
-    rw [← own k hk]; unfold Fire.mN
-    split_ifs with h1 h2 h3
-    · exact hT.mean k hk q h1
-    · exact (avg_mono _ h2).trans (hT.far k hk 0 (by decide))
-    · exact (avg_mono _ h3).trans (hT.far k hk 1 (by decide))
-    · exact (avg_mono _ (show q ≤ 128 by omega)).trans (hT.far k hk 2 (by decide))
-  have g := Fire.gap_tab (q := q) hk hM
-  have f := Fire.f4_le (4 + k) q
-  rw [Fire.pb_eq] at f
-  rw [← own k hk] at g f
-  refine (umean_mono fun H => cross_pt hk (List.ofFn H)).trans ?_
-  simp only [List.length_ofFn, lst_ofFn]
-  rw [umean_add, umean_mul_right, umean_mul_right]
-  unfold xB
-  refine add_le_add (mul_le_mul_of_nonneg_right g (mul_nonneg zero_le_two (cT_nonneg q))) (mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_) f) (by positivity))
-  exact umean_congr fun H => by split_ifs <;> rfl
-
-theorem cross_nil (k : Nat) : cross k [] = 0 := by unfold cross; rw [ndL_nil, zero_mul, ite_self]
-
 end ShrincsGolfCandidate.CodeW.Cross
 
 end

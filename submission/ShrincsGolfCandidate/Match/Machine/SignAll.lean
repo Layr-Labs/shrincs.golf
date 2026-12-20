@@ -1,61 +1,32 @@
--- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): twins ≤ 91 words; the twins proof takes the tail at 0x6238; signer 24584 bytes (total 41338).
--- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): A 41454 -> 41350
--- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): A 41526 -> 41454
--- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes, A 41526
--- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): signer 24660 bytes, A 41770.
--- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `guard_blocks` takes it (`node_at`).
--- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): A 41702 -> 41634
--- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2f8c; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): signer 24704 bytes, A 42050.
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): A 42170 -> 42142
--- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): A 42218 -> 42170
--- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): twins ≤ 94 words; the twins proof takes the pick at 0x2680; signer 24800 bytes.
--- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes, A 42218.
--- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
--- Modified 2026-12-19 (Yukon, R-h1: prepareCode's hash-merge copy jumps to ownerCode's; idea: Yukon K5): `prepare_run` takes `owner_merge`.
--- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes, A 42478.
--- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
--- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): signer 16 words shorter (total 42890).
--- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): signer 25608 bytes, A 42954.
--- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: `parts_fit` takes `gap_disp`.
--- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): signer 5 words shorter (total 43138).
--- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): signer 10 words shorter (total 43158).
--- Modified 2026-12-19 (Yukon, R-g: the paths copy loop in the freed sort copy's last words at 0x1ac8): signer 12 words shorter (total 43198).
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): total 43246.
--- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 25900 bytes, total 43522.
--- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): keygen 7274 bytes, total 43810.
--- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
--- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): signer 26556 bytes, total 44209; the header proof takes `hlpHeader` at 0x3dc4.
--- Modified 2026-12-18 (Yukon, R-b: packer and header tail in the freed `CODE_sort` copy at 0x19dc; idea: iwantaname21, submission b2b61243): signer 26804 bytes, total 44457; the header slot is 62 words.
--- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): keygen 7,305 bytes, total 44,693.
--- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): keygen 7,329 bytes, total 44,717.
--- Modified 2026-12-18 (Yukon, X9: packer stage 3 dispatch in dead runtime words at 0x15ec and 0x25f8; packer pieces: iwantaname21, submission 733dc9e1): signer 27040 bytes, total 44725.
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): total 44,761 bytes.
--- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): total 44,777 bytes.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): total 44,801 bytes.
--- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): total 44,825 bytes.
--- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): total 44,849 bytes.
--- Modified 2026-12-18 (Yukon, X7b: packer stage 3 setup and slot loop in dead runtime words at 0x1afc; packer pieces: iwantaname21, submission 733dc9e1): signer 27076 bytes, total 44885.
--- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): keygen 7,337 bytes, total 44,921.
--- Modified 2026-12-18 (Yukon, X7: packer stage 4 in dead runtime words at 0x1afc; packer pieces: iwantaname21, submission 733dc9e1): signer 27112 bytes, total 44933.
--- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): total 45,221 bytes.
--- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): keygen 7349 bytes, total 45237.
--- Modified 2026-12-18 (Yukon, X4b: packer `seg5` in two pieces in dead runtime words at 0x2414 and 0x25d8; packer-tail move: Sikloon-btc, submission f21e2a3d): `guard_blocks` without `pickCode`; signer 27400 bytes, total 45269.
--- Modified 2026-12-18 (Yukon, X4a: packer `seg6` in dead runtime words at 0x2550; packer-tail move: Sikloon-btc, submission f21e2a3d): signer 27496 bytes, total 45365.
--- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): signer 27632 bytes, total 45501.
--- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): total 45,625 bytes.
--- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): signer 27,756 bytes, total 45,657; idea: hashsmasher420, submission dff842df (PR 1017).
--- Modified 2026-12-18 (Yukon, R1: packer route table): the signer image is 27824 bytes, the total 45725.
--- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): total 46,105 bytes; the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): total 46,113 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): total 46,313 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): total 46,497 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): total 46,537 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): total 46,601 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 28,204 bytes (cycle bound unchanged), verifier 11,096 bytes, total 46,681 bytes.
+-- Modified 2026-12-19 (Yukon, VM keygen): the keygen image is the 150-word + 2,624-byte VM-hosted keygen (S54KgTop, 3,224 bytes); keygen 3,224 + signer 26,032 + verifier 10,320 = 39,576 bytes.
+-- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 7,305 and signer 26,032 (PR 1037), verifier 10,320 (PR 1035), total 43,657 bytes.
+-- Modified 2026-12-18 (Yukon, signer S): signer 26,032 bytes, total 43,781 bytes; the chains block is `Blocks.hw`.
+-- Modified 2026-12-18 (Yukon, signer C): signer 26,400 bytes, total 44,149 (F tables generated at start-up).
+-- Modified 2026-12-18 (Yukon, signer B): the header is placed at 0x19dc (`hdr` ties it to `DpBoot.hdrWords`, `header_words`); signer 26,556 bytes, total 44,305.
+-- Modified 2026-12-18 (Yukon, signer A): signer 26,832 bytes, total 44,581.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): keygen 7,305 (M7's keygen with RKursatV's five keygen cuts; his header lines of them follow), signer 27,132 (M7: iwantaname21's PR 1027 with stage 4's limb zeroing at 0x15dc), verifier 10,444 (RKursatV's PR 1029, merge M8 line below), total 44,881 bytes.
+-- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): keygen 7,337 and signer 27,132 (M7: iwantaname21's PR 1027 with stage 4's limb zeroing at 0x15dc), verifier 10,444 (RKursatV's PR 1029; its three header lines follow), total 44,913 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): verifier 10,444 bytes (24 fewer).
+-- Modified 2026-12-18 (Yukon, verify tramp): verifier 10,468 bytes (24 fewer).
+-- Modified 2026-12-18 (Yukon, verify foldhole): verifier 10,492 bytes (36 fewer).
+-- Modified 2026-12-18 (Yukon, merge M5: stage 4's limb zeroing moved into the dead NOP pad at 0x15dc, on iwantaname21's PR 1027 (733dc9e1), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): signer 27,132 bytes, total 44,977 bytes (keygen 7,337 and verifier 10,508 as in PR 1027).
+-- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
+-- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 27,756 bytes, the total 45,665.
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the signer image is 28112 bytes, the total 46021.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 28,492 bytes; total 46,401; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): total 46,513 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): total 46,713 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): total 46,897 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): total 46,937 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): total 47,001 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 29,440 bytes (cycle bound 62,813,203,362), total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 29,952 bytes (cycle bound 62,813,212,367), total 48,437 bytes.
@@ -108,7 +79,10 @@ import ShrincsGolfCandidate.Match.Machine.RvsRange
 import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
+import ShrincsGolfCandidate.Match.Machine.S54KgTop
 
+/-! Composition for the scheduled signer. The three program proofs share
+one image family. The sign branch needs proofs for each linked helper. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
 open ShrincsGolf OracleComp OracleSpec
 set_option maxRecDepth 8000
@@ -118,6 +92,8 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
+/-- The two query lists agree in order, including repeated calls on a win
+and every rejected offer. This follows before any cost comparison. -/
 private theorem trace_eq {β : Type} {R : Riscv.Execution → β → Nat → Nat → Prop}
     {exec : OracleComp HashSpec Riscv.Execution} {ideal : OracleComp HashSpec β}
     (sim : ExecSim R exec ideal) (h : Hash) : asked h exec = asked h ideal := by
@@ -128,50 +104,50 @@ private theorem trace_eq {β : Type} {R : Riscv.Execution → β → Nat → Nat
     rw [ih (h q)]
 
 theorem sign_trace (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
-    asked h ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input) =
+    asked h ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input) =
       asked h (Top.idealProgramS searchP (Bud.againU fullUP) .sign input) := by
   obtain ⟨sk,msg⟩ := input
   unfold Submission.run
   rw [asked_bind,asked_pure,List.append_nil]
-  exact trace_eq (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg) h
+  exact trace_eq (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg) h
 
 /-- All exits, including rejection 26 and exhaustion, execute HALT. A
 failure in the ideal program returns status one on the real machine. -/
 theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
-    let imgs := Keygen.images69 b.parts.image
+    let imgs := S54Kg.images69' b.parts.image
     let e := evalWithAnswerFn h (Riscv.execute (imgs .sign) CYCLE_LIMIT
       (initialState (Top.sub69 layout69 imgs) .sign input))
     let out := evalWithAnswerFn h (Top.idealProgramS searchP (Bud.againU fullUP) .sign input)
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
-  exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
+  exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24584 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 26032 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813242208 :=
-  (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 62813232980 :=
+  (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 
-theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
+theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
   refine ⟨show Red.Sizes69.Valid by decide, ?_⟩
   intro pr
   cases pr with
-  | keygen => exact Keygen.keygen_valid
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.gap_disp b.gap_bgp)
+  | keygen => exact S54Kg.keygen_valid'
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit)
   | verify => exact Survive.verify_valid
 
-theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (Keygen.images69 b.parts.image) .sign :=
+theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) .sign :=
   b.sign_ok proof rfl
 
-theorem programs_ok (proof : b.Proofs) : ∀ pr, Top.ProgOkP layout69 (Keygen.images69 b.parts.image) pr
-  | .keygen => Keygen.keygen_ok b.parts.image
+theorem programs_ok (proof : b.Proofs) : ∀ pr, Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) pr
+  | .keygen => S54Kg.keygen_ok b.parts.image
   | .sign => b.sign_all proof
   | .verify => verify_ok rfl
 
 theorem termination (proof : b.Proofs) :
-    (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Termination :=
+    (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Termination :=
   fun h p i => (b.programs_ok proof p h i).2.2.2
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final.Blocks
@@ -205,12 +181,12 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
             ∃ a d m n ans, Candidate gd.pos.uLog t a d m n ∧ y = chosen a d m n ans ∧
               WDigs t ((decodeHWotsTarget 0 (carry0 gd w0) ans).getD []) (htL 0))) := by
   obtain ⟨resume,l,_⟩ := b.linked_control
-  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit b.gap_disp b.gap_bgp
+  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
   have inp := input.saved.inp
   have sd : SkSeedInMem s (skSeedOf sk) :=
     ⟨(inp.2.1 2 (by decide)).trans (seed_lo sk),(inp.2.1 3 (by decide)).trans (seed_hi sk)⟩
   have call := FtsSignP.rounds_run l.controller (FtsSignP.owner_run l.owner)
-    (FtsSignP.prepare_run l.prepare (FtsSignP.owner_merge l.owner)) input.pc (b.parts.data_at fit inp.1).2.1 input.digest sd
+    (FtsSignP.prepare_run l.prepare) input.pc (b.parts.data_at fit inp.1).2.1 input.digest sd
   refine FtsSignP.passBind call (m₂ := 300161051) ?_ (by decide)
   rintro t o k ⟨out,_,cy⟩
   obtain ⟨z,n,hn,st,iz,ready,packet⟩ := enter_run fit l.init l.grid l.jump l.walk
@@ -218,7 +194,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
   have bound : carry0 gd w0 < htCarryT 0 := Nat.mod_lt _ (by decide)
   have hc := l.search
   rw [hs] at hc
-  have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit (ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.node_at l.owner))
+  have trial := search_run hc (reader fit) l.walk l.route (guard_blocks fit).1
     ready bound packet.fix packet.count packet.skip
   refine SimRun.then_steps_var (M := 44) ((SimRun.steps_then st trial).conseq
     (show n+300000000 ≤ 300161007 by omega) (fun _ _ _ h _ => h)) ?_
@@ -233,24 +209,26 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
       Or.inl ⟨rfl,done⟩⟩
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 91})
-  (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
+/- The remaining four slots have fixed entry PCs. Their size bounds
+suffice for placement and admission, independently of the run proofs. -/
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
+  (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 62})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 69})
+  (hdr : header.val ++ [19,19,19] = ShrincsGolfCandidate.S2769.Machine.DpBoot.hdrWords)
+  (cw : chains.val = Sr.UO.Retry.chainsWords)
 
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
-    header.property⟩
+    header.property,hdr,cw⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val →
-      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x6238 twinsEnd → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x319c Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x6288 ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
-      CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x3dc4 ShrincsGolfCandidate.S2769.Machine.hlpHeader → HeaderSpec im) :
-    (assemble twins paths chains header).Proofs :=
+    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x20f8 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x19dc header.val → HeaderSpec im) :
+    (assemble twins paths chains header hdr cw).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
 
@@ -260,27 +238,28 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
 
+/-- Each slot is padded to the next entry point by the linker. -/
 def signer : Blocks :=
   assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩ header_words chains_words
 
 theorem signer_proofs : signer.Proofs :=
   assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
-    @twins_run @paths_run @chains_run_at @header_run
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩ header_words chains_words
+    @twins_run @paths_run @chains_run @header_run
 
 def signImage : Image := signer.parts.image
-def images69 : Program → Image := Keygen.images69 signImage
+def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 
-theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
+theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7114 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 24584 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3224 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 26032 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      41338 :=
+      39576 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -291,7 +270,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813242208 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813232980 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

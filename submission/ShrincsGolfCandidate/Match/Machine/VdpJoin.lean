@@ -1,7 +1,6 @@
--- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
--- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): addresses -8; tables_run +12436
--- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table phase takes 56,639 steps (was 77,425); it takes zero rows 1..11.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the table schedule moved down 6 words.
+-- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-17. Relocate verifier startup by 70 words for the shorter fold of yukonautominer PR 1012.
+-- Modified 2026-12-17. Adapt the bounded verifier rows from sharpbound PR 1010 to the PR 1008 rank generator and PR 998 fold generator.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier tables take 77,425 steps (was 80,065; 24 row calls, 110 fewer each).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -16,6 +15,9 @@
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -38,22 +40,15 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x3074)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x3014)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
-    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
-    ∃ t, Steps im s 69075 69075 t ∧ t.pc = 0x3114 ∧
+    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (tc : TailClean s 0) :
+    ∃ t, Steps im s 57008 57008 t ∧ t.pc = 0x30ac ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
-  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad zall
-  obtain ⟨v,uv,vp,v9,vz,vd,vm,va⟩ := middle_run h up u9 ur uz
+  obtain ⟨u,su,up,u9,uz,utc,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad tc
+  obtain ⟨v,uv,vp,v9,vz,vtc,vd,vm⟩ := middle_run h up u9 ur uz utc
   have x := um.link vm (by decide) (by decide)
-  have key : ∀ j < 8, dpDegree 43 11 (j+1) < 4*quads 54 10 j := by decide
-  have top : ∀ j < 11, 8 ≤ j → 444 ≤ 4*quads 54 10 j := by decide
-  have zc : ∀ j < 11, Zero v (j+1) (4*quads 54 10 j) := by
-    intro j hj
-    by_cases a : j < 8
-    · exact zero_of_row (va (j+1) (by omega)) (by decide) (key j a)
-    · exact zero_top (top j hj (by omega))
-  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz zc
+  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz vtc
   have y := vm.link tm (by decide) (by decide)
   have dl := y.keep ud (by decide) (by rw [plain_bytes]) (by decide)
   have dm := tm.keep vd (by decide) (by rw [middle_bytes]) (by decide)

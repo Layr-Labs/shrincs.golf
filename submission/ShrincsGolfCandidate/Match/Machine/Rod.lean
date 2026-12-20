@@ -1,13 +1,6 @@
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the verifier disk is 736 bytes.
--- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): the entry `jal ra` goes to the tape set-up at 0x1960.
--- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): the entry `jal ra` goes to the index pass at 0x3454.
--- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): verifier data 912 bytes.
--- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): verifier data 928 bytes.
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier disk is 960 bytes; the entry jump goes to the decoder at 0x3478; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the verifier disk is 1,168 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier disk is 1,440 bytes; the entry jump goes to the decoder at 0x3470; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier disk is 1,520 bytes; the entry jump goes to the decoder at 0x3448; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier disk is 1,648 bytes; the entry jump goes to the decoder at 0x3408; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-17. Enter the relocated table generator at 0x2fd4 after the shorter fold of yukonautominer PR 1012.
+-- Modified 2026-12-17. Load the 1296-byte verifier data at 0xfffaf0 and enter the fold generator setup at 0x30ec.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -52,37 +45,6 @@ theorem roWords_meta : ∀ l < 4, ∀ i < 16, roWords.getD (16 * l + i) 0 = BitV
 theorem MetaAt.get {s : MachineState} {m : Word} {l i : Nat} (h : MetaAt s m l) (hl : l < 4) (hi : i < 16) :
     s.getMem (m + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 ((metaRow l).getD i 0) := (h i hi).trans (roWords_meta l hl i hi)
 
-theorem RodataAt.meta {s : MachineState} (h : RodataAt s) {l : Nat} (hl : l < 4) : MetaAt s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l := fun i hi => by
-  rw [← h (16 * l + i) (by omega), ← BitVec.ofNat_add]
-  congr 2; omega
-
-/-- The built-image digest constants and small radices through the guard digit. -/
-theorem roWords_hmsg : (roWords.drop 64).take 8 =
-    [0x3fff066ed17a0, 0x3fffb3b071422385, 0x14538a9e6f, 0xfa0eec0efa01,
-      0x830a, 0x19c913c4, 0x1a642, 0x7fff6760e284470a].map (BitVec.ofNat 64) := by decide +kernel
-theorem roWords_head : (roWords.drop 72).take 17 =
-    [1, 1, 1, 1, 8, 3, 8, 5, 5, 524, 89, 82, 89, 82, 32, 1, 143].map (BitVec.ofNat 64) := by decide +kernel
-
-/-- Row of `RO_SB` for a route: 1 if the leaf of layer 1 is shallow, plus 2 if that of layer 3 is. -/
-def routeRow (p : HTPos) : Nat := shallow 1 p.lf1.val + 2 * shallow 3 p.lf3.val
-
-private def builtSlotRows : List (List Nat) := [
-  [8, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
-  [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
-  [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8],
-  [8, 4, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8]]
-
-theorem roBytes_slots : ∀ a < 2, ∀ b < 2,
-    (roBytes.drop (RO_SB - RODATA_LO + 36 * (a + 2 * b))).take 36 =
-      (builtSlotRows.getD (a + 2 * b) []).map (BitVec.ofNat 8) := by decide +kernel
-
-theorem r0_len : r0Bytes.length = 256 := by decide +kernel
-theorem r1_len : r1Bytes.length = 256 := by decide +kernel
-theorem r14_len : r14Bytes.length = 256 := by decide +kernel
-theorem mt_len : mtBytes.length = 256 := by decide +kernel
-theorem ro_len : roBytes.length = 1424 := by decide +kernel
-theorem ro_words : ∀ i < 178, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
-
 theorem drop_take_left {a b : List Byte} {k : Nat} (h : k + 8 ≤ a.length) :
     ((a ++ b).drop k).take 8 = (a.drop k).take 8 := by
   rw [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by rw [List.length_drop]; omega)]
@@ -92,62 +54,6 @@ theorem drop_take_right {a b : List Byte} {k : Nat} (h : a.length ≤ k) :
   have hk : k = a.length + (k - a.length) := by omega
   conv_lhs => rw [hk]
   rw [List.drop_length_add_append]
-
-theorem vfRaw_len : vfRawData.length = 6928 := by
-  unfold vfRawData; simp only [List.length_append, List.length_replicate, r0_len, r1_len, r14_len, mt_len, ro_len]
-
-/-- All four weighted FTS lookup tables and `roWords` in memory at their runtime addresses. -/
-def VfTabsAt (s : MachineState) : Prop :=
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
-  RodataAt s
-
-theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  refine ⟨fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
-
-theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have hlen := vfRaw_len
-  have hraw : vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 4480 0#8 ++ (mtBytes ++ roBytes)))) := by
-    unfold vfRawData; simp only [List.append_assoc]
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
-  · have hw := RodInit.load_word vfRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [h0] at hw
-    rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (32 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (32 + i) = 0xffe5f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      show 8 * (32 + i) - 256 = 8 * i by omega, drop_take_left (by rw [r1_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (64 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (64 + i) = 0xffe6f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      show 8 * (64 + i) - 256 - 256 = 8 * i by omega, drop_take_left (by rw [r14_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (656 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (656 + i) = 0xfff970 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      show 8 * (656 + i) - 256 - 256 - 256 - 4480 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (688 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (688 + i) = RODATA_LO + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      drop_take_right (by rw [mt_len]; omega), mt_len,
-      show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
-    exact ro_words i hi
 
 namespace Survive
 
@@ -167,7 +73,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 1296)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
@@ -199,7 +105,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 736 := hlen ▸ hi
+    have hindex : 8 * i < 1296 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
@@ -207,7 +113,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 736 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 1296 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
@@ -219,7 +125,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x161000ef#32]
+private def entryCode : List (BitVec 32) := [0x7d5010ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/

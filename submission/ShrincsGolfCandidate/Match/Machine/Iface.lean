@@ -1,22 +1,5 @@
--- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): the start-up takes 12436 more steps
--- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): the start-up takes 2 more steps (the jumps to the fold's dead words)
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): the start-up takes one more step (the jump to 0x21f0)
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the start-up takes 94,710 steps and 99,840 cycles: rejected salts halt in 99,859 cycles, rejected suffixes in 113,159.
--- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the start-up takes 93,344 steps: rejected salts halt in 93,363 cycles, rejected suffixes in 106,663.
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): reject paths 2 cycles longer (127,449 / 114,149).
--- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): reject paths 3 cycles longer (127,447 / 114,147).
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): reject paths 2 cycles longer (127,444 / 114,144).
--- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): reject paths 2 cycles longer (127,442 / 114,142).
--- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): reject paths 32 cycles shorter (127,440 / 114,140).
--- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): reject paths 2 cycles shorter (127,472 / 114,172); the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier start-up is 1,588 steps longer (114,155): the reject paths take 127,474 and 114,174 cycles; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the verifier start-up is 1,853 steps longer (112,567): the reject paths take 125,886 and 112,586 cycles; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier start-up is 6 steps shorter (110,714): the reject paths take 124,033 and 110,733 cycles; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier start-up is 9 steps shorter (110,720): the reject paths take 124,039 and 110,739 cycles; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier start-up is 60 steps shorter (110,729): the reject paths take 124,048 and 110,748 cycles; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
--- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
--- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
+-- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-17. Use the new verifier startup cost of 93554 instructions and 98684 cycles in both early rejection proofs.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter: the two query-free rejections take 124,108 and 110,808 cycles.
 -- Modified by ty-perbole. Derive both shallow-leaf offsets and their sum for a single shared path route.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -76,13 +59,6 @@ structure DigMem (s : MachineState) (gd : GoodDigest) : Prop where
   leaves : ∀ r < 15, s.getMem (ADDR_LEAVES + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.ch.leaf r)
   owners : ∀ r < 15, s.getMem (ADDR_OWNERS + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.owner r)
   words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (CodeW.Dig.plainNo r.val (gd.ch.wd r).val)
-
-/-- `path_slots`: the 36 path nodes. No stream bit is unused, so the answer is always 1. -/
-def PathSpec : Prop :=
-  ∀ (s : MachineState) (sig : Sig) (p : ParsedSig) (gd : GoodDigest), s.pc = VF_PC_path_slots → RodataAt s → readBuffer s 80 S_BYTES = sig → decodeSig sig = some p →
-    SigInMem s p → DigMem s gd →
-    ∃ t k cyc, k ≤ 1700 ∧ cyc ≤ 1700 ∧ Steps legacyVerifyImage s k cyc t ∧ Ret s t leafClob [(0x30a0, 0x3520)] ∧
-      if padOK gd.pos p then t.getReg .x10 = 1#64 ∧ SlotsInMem t gd.pos p else t.getReg .x10 = 0#64
 
 /-- `ht_verify`: the four layers. The caller compares the first two words of the last hash with the public key. -/
 def HtSpec : Prop :=
@@ -260,8 +236,6 @@ open ShrincsGolfCandidate.S2795.FracCodec
 
 theorem suffixGroups_flatten : suffixGroups.flatten = smallRad := by decide +kernel
 
-theorem suffixGroups_products : suffixGroups.map List.prod = suffixDivisors := by decide +kernel
-
 theorem suffixDivisors_bounds (d : Nat) (h : d ∈ suffixDivisors) : 0 < d ∧ d < 2 ^ 32 := by
   have hall : suffixDivisors.all (fun d => decide (0 < d ∧ d < 2 ^ 32)) = true := by decide
   exact of_decide_eq_true (List.all_eq_true.mp hall d h)
@@ -279,33 +253,6 @@ private theorem decode_append (left right : List Nat) (n : Nat) :
   | nil => simp
   | cons r rs ih =>
     simp only [List.cons_append, decode_cons, ih, List.prod_cons, Nat.div_div_eq_div_mul]
-
-/-- The arithmetic of the unrolled suffix code, one division per installed divisor. -/
-def decodeSuffixGroups : List (List Nat) → Nat → List Nat × Nat
-  | [], n => ([], n)
-  | rs :: rest, n =>
-    let tail := decodeSuffixGroups rest (n / rs.prod)
-    (decode rs (n % rs.prod) ++ tail.1, tail.2)
-
-private theorem decodeSuffixGroups_spec (groups : List (List Nat)) (n : Nat) :
-    decodeSuffixGroups groups n = (decode groups.flatten n, n / groups.flatten.prod) := by
-  induction groups generalizing n with
-  | nil => simp [decodeSuffixGroups]
-  | cons rs rest ih =>
-    simp only [decodeSuffixGroups, ih, List.flatten_cons, decode_mod_product, decode_append,
-      List.prod_append, Nat.div_div_eq_div_mul]
-
-/-- Testing the last quotient for zero implements the wire decoder's canonicality test. -/
-theorem decodeSuffixGroups_checked (n : Nat) :
-    let result := decodeSuffixGroups suffixGroups n
-    (if result.2 = 0 then some result.1 else none) = decodeChecked smallRad n := by
-  rw [decodeSuffixGroups_spec, suffixGroups_flatten]
-  have hp : 0 < smallRad.prod := by decide +kernel
-  simp only [decodeChecked, Nat.div_eq_zero_iff, Nat.ne_of_gt hp, false_or]
-
-theorem suffixLimbCounts_total :
-    suffixLimbCounts.length = 43 ∧ suffixLimbCounts.sum = 844 ∧ suffixLimits.getLast? = some 1 := by
-  decide +kernel
 
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
@@ -2193,35 +2140,6 @@ private def failCode : List (BitVec 32) := [0x00100293#32, 0x00100513#32, 0x0000
 
 shrincs_block verifyFailBlock := symRun {} failCode VF_PC_vf_fail 3
 
-/-- After reaching the rejection label, verification halts for three cycles and makes no queries. -/
-theorem execute_reject (s : MachineState) (hpc : s.pc = VF_PC_vf_fail) (fuel : Nat) :
-    ∃ t, Riscv.execute verifyImage (fuel + 3) s =
-      pure { exit := .failure, state := t, cycles := 3, compressions := 0 } := by
-  let t := verifyFailBlock.res.toState s
-  have h := symRun_sound verifyFailBlock codeAt_fail s hpc (by
-    simp [Result.obligs, verifyFailBlock.res, Oblig.all])
-  have hf : fetch verifyImage t = some (.base .ECALL) :=
-    symRun_ecall verifyFailBlock codeAt_fail s (by simp [Result.obligs, verifyFailBlock.res, Oblig.all]) rfl
-  have h5 : t.getReg .x5 = 1#64 := rfl
-  have h10 : t.getReg .x10 = 1#64 := rfl
-  refine ⟨t, ?_⟩
-  rw [show fuel + 3 = (fuel + 1) + verifyFailBlock.res.steps by rfl, h.execute (fuel + 1)]
-  change (fun r : Execution => r.charge 2 0) <$> Riscv.execute verifyImage (fuel + 1) t = _
-  simp [Riscv.execute, hf, h5, h10, Execution.charge]
-
-/-- A nonzero residual quotient takes three branch instructions, then halts without querying. -/
-theorem execute_bad_suffix (s : MachineState) (N fuel : Nat) (hN : N < 2 ^ SMALL_BITS)
-    (hbad : smallRad.prod ≤ N) (hpc : s.pc = suffixPC 173) (hb : s.getReg .x19 = 0x5000#64)
-    (hl : suffixLimb s 0 = BitVec.ofNat 32 (N / smallRad.prod)) :
-    ∃ t, Riscv.execute verifyImage (fuel + 6) s =
-      pure { exit := .failure, state := t, cycles := 6, compressions := 0 } := by
-  obtain ⟨u, hsteps, hfail, _, _⟩ := suffix_check_wire s N hN hpc hb hl
-  simp only [if_neg (Nat.not_lt.mpr hbad)] at hsteps hfail
-  obtain ⟨t, hhalt⟩ := execute_reject u hfail fuel
-  refine ⟨t, ?_⟩
-  rw [show fuel + 6 = (fuel + 3) + 3 by omega, hsteps.execute, hhalt]
-  simp [Execution.charge]
-
 private theorem keep_rodata {s t : MachineState} {ranges : List (Nat × Nat)}
     (hm : MemEqOutside ranges s t) (hhi : ∀ r ∈ ranges, r.2 ≤ RO_FOLD_ODD) (hro : RodataAt s) :
     RodataAt t := by
@@ -2309,63 +2227,6 @@ theorem unpack_suffix_checked (s : MachineState) (raw : Sig)
   change t.getMem 0x1060#64 = _ ∧ t.getMem 0x1068#64 = _
   rw [hm', hm']
   exact hs
-
-/-- A canonical salt followed by a noncanonical suffix rejects before the first HASH. -/
-theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
-    (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 125598, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
-  obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 114522) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 114522 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 114522 + 6) + (107149 + 7367)) s = _ at he
-  rw [show (CYCLE_LIMIT - 114522 + 6) + (107149 + 7367) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Every input with a noncanonical salt halts in 112298 cycles with no compressions. -/
-theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 112298, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
-  obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 107168)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 107168 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 107168 + 3) + (107149 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 107168 + 3) + (107149 + 16) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Both wire decoder failure cases are implemented by query-free rejection in the verifier. -/
-theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : decodeSig raw = none) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 125598 else 112298), 0⟩ := by
-  by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
-  · rw [if_pos hs]
-    apply verify_bad_wire_suffix msg pk raw hs
-    by_contra! h
-    unfold decodeSig at hbad
-    dsimp only at hbad
-    rw [if_pos hs, decodeChecked, if_pos h] at hbad
-    cases hbad
-  · rw [if_neg hs]
-    exact verify_bad_salt msg pk raw (Nat.le_of_not_gt hs)
 
 private def nonceCopyCode : List (BitVec 32) :=
   [0x00002a37#32, 0x0004b283#32, 0xa25a3023#32, 0x0084b283#32, 0xa25a3423#32,
@@ -2496,17 +2357,6 @@ theorem path_classify_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_p
     rw [h3, BitVec.ult_eq_decide, bv_ofNat_toNat_of_lt hf3]
     rfl
 
-theorem path_classify (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0x27b0#64 ∧
-      t.getReg .x6 = (if decide (p.lf1.val < 960) then 1#64 else 0#64) ∧
-      t.getReg .x7 = (if decide (p.lf3.val < 312) then 1#64 else 0#64) ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem := by
-  obtain ⟨t, hs, hp, h6, h7, a, b, c, _, _, _, ra, hm, _⟩ := path_classify_frame s p hpc h1 h3
-  exact ⟨t, hs, hp, h6, h7, a, b, c, ra, hm⟩
-
 /-- The flags count the shallow leaves; the classification bits mark the deep ones. -/
 private theorem path_flags (p : HTPos) :
     p.flags = (if decide (p.lf1.val < 960) then 0 else 1) + (if decide (p.lf3.val < 312) then 0 else 2) := by
@@ -2551,15 +2401,5 @@ theorem path_dispatch_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_p
   obtain ⟨u17, u29, u15⟩ := path_offsets u p.flags _ _ h6 h7 (path_flags p)
   exact ⟨t, 16, le_rfl, hstep.trans hs, rfl, a, b, c, d, e, g, u17, u29, u15, ra, hm,
     ru.trans rt (fun _ h => h) (fun _ h => h)⟩
-
-theorem path_dispatch (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t k, k ≤ 16 ∧ Steps verifyImage s k k t ∧
-      t.pc = pathRouteEntry ⟨p.flags, (slot_mod_spec p).1⟩ ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem := by
-  obtain ⟨t, k, hk, hs, hp, a, b, c, _, _, _, _, _, _, ra, hm, _⟩ := path_dispatch_frame s p hpc h1 h3
-  exact ⟨t, k, hk, hs, hp, a, b, c, ra, hm⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

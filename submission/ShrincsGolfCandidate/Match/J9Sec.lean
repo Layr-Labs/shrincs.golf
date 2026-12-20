@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Prices
 
+/-! Match both first-column tables with the checked change of basis.
+The second column uses 22 ordered triples for each of the product
+and support prices. The comparison for one triple packs every
+retained pair of visitor counts at 256-bit spacing. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Tab
 open Pair54.Row.Live.Pairs.Early.Collect
 set_option Elab.async false
@@ -22,11 +26,6 @@ end ShrincsGolfCandidate.J9.Adjust.Bands.Tab
 
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer Adjust.Bands
-
-theorem ideal_secure_j9_of_triangles (lo : First.Triangle 2 (Tab.right 2))
-    (hi : First.Triangle 0 (Tab.right 0)) :
-    IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_signed (Tab.signed_of_triangles lo hi)
 
 end ShrincsGolfCandidate.J9
 
@@ -157,11 +156,6 @@ end ShrincsGolfCandidate.J9.Adjust.Bands.Mask
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer Adjust.Bands
 
-theorem ideal_secure_j9_of_prices (lo : Mask.Valid 2 (Mask.rate 2))
-    (hi : Mask.Valid 0 (Mask.rate 0)) :
-    IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_triangles (Mask.ranks2 lo) (Mask.ranks0 hi)
-
 end ShrincsGolfCandidate.J9
 
 namespace ShrincsGolfCandidate.J9
@@ -170,6 +164,7 @@ open S2769.Red S2795.Transfer Adjust.Bands
 theorem Stride91.winBillJ9Signed : Stride91.SignedCoverage :=
   Tab.signed_of_triangles (Mask.ranks2 Mask.valid2) (Mask.ranks0 Mask.valid0)
 
+/-- Security of the 91-bit stride programs for the full adaptive game. -/
 theorem ideal_secure_j9 : IdealSecure (sizes := Sizes69) idealProgram :=
   ideal_secure_j9_of_signed Stride91.winBillJ9Signed
 

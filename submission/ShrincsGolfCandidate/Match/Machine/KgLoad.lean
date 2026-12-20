@@ -1,10 +1,12 @@
--- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the key generator is 1726 words; the stage leaves the book at 0xfff690 and the glue only builds the table.
--- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): the driver is at 0x27f4, the unpacking stage at 0x2a14 (keygen schedule 6 words shorter); keygen 1733 words.
--- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): keygen code from 0x15ac moves -8.
--- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): the entry word jumps to the unpacking stage at 0x2a34, which falls through into the generator at 0x2a90; keygen 1,741 words (the step and cycle bounds are kept).
--- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): the key generator is 1744 words (the unpacking stage is 24).
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): the keygen tree image is 1,533 words (fold set-up 21 words at 0x15a8, schedule tail 1,075 words), the NTT driver at 0x27f4; M7's 23-word stage at 0x2a14 and 41-word glue at 0x2a70 (were 0x2a34 and 0x2a90); keygen 1,733 code words. RKursatV's header lines of the five cuts follow M7's.
+-- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
+-- Modified 2026-12-18 (Yukon, keygen setup): the unpacking stage derives a1 and sp from a2 = 2^24; four setup words, keygen 7,377 bytes, total 47,913 bytes.
+-- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
 -- Key generation shares one pair of chain walks, layer 3 only.
@@ -33,17 +35,14 @@ open Survive.Fold91 (row91)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 
-def entry := 0x1750106f#32
-def rear := 0xba1fe06f#32
-
-/-- The driver's rear jump back to 0x13dc (Yukon K5a: the driver is at 0x2754; keygen fold set-up: RKursatV, submission b9562a43). -/
-theorem rear_jump : ∃ d, decodeInstruction rear = some (.base (.JAL .x0 d)) ∧
-    W (4096+4*1493)+232#64+signExtend21 d = 0x13dc#64 :=
-  ⟨2091936#21,rfl,rfl⟩
+-- Merge M8: the entry word is RKursatV's (PR 1029): `j 0x2a14`, the stage; the driver's
+-- return word `rear` is his as well (the driver is at 0x27f4).
+def entry := 0x2150106f#32
+def rear := 0xb01fe06f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
-packed book `pre` and the raw descriptors (Yukon K6: the book is unpacked straight to 0xfff690); the unpacking stage
-comes first and falls through into the generator (Yukon X8; keygen fall-through: iwantaname21, submission 733dc9e1). -/
+packed form of `pre ++ FoldGen.kgDesc` (for the book that is installed); the unpacking stage
+follows the generator. -/
 def program (im : Image) (_pre : List Byte) : Image :=
   ⟨entry :: (im.code.drop 1 ++ driver rear ++ (LzKg.stage ++ FoldGen.kgGenCode)),LzKg.data⟩
 
@@ -58,16 +57,16 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 1493) :
-    (program im pre).code.length = 1686 := by
+theorem program_length (len : im.code.length = 1533) :
+    (program im pre).code.length = 1733 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 
-theorem program_at (len : im.code.length = 1493) :
+theorem program_at (len : im.code.length = 1533) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x2754 (driver rear) ∧ CodeAt (program im pre) 0x29d0 FoldGen.kgGenCode ∧
-    CodeAt (program im pre) 0x2974 LzKg.stage := by
-  have body : (entry :: im.code.drop 1).length = 1493 := by
+    CodeAt (program im pre) 0x27f4 (driver rear) ∧ CodeAt (program im pre) 0x2a70 FoldGen.kgGenCode ∧
+    CodeAt (program im pre) 0x2a14 LzKg.stage := by
+  have body : (entry :: im.code.drop 1).length = 1533 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,?_,?_,?_⟩
   · apply CodeAt.of_append (pre:=[])
@@ -102,50 +101,45 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev steps := NttBoot.bootSteps + 5936 + LzKg.stageSteps
 abbrev cycles := NttBoot.bootCycles + 8204 + LzKg.stageSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 1493)
+theorem startup {s : MachineState} (len : im.code.length = 1533)
     (np : pre.length = 864) (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfffe80)
     (pad : s.getMem (W (0xfed310+74616)) = 0#64)
     (ld0 : DataAt LzKg.data 0xfffe80 s)
-    (hz : ∀ a : Word, 0xfff690 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff2 ≤ a.toNat) →
+    (hz : ∀ a : Word, 0xfffc80 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff5 ≤ a.toNat) →
       s.getMem a = 0#64)
-    (hm : Lz.bytesMatch (pre ++ (Lz.kgGap ++ FoldGen.kgDesc)) Lz.kgLzOut 0 = true) :
+    (hm : Lz.bytesMatch (pre ++ FoldGen.kgDesc) Lz.kgLzOut 0 = true) :
     ∃ t m y, Steps (program im pre) s m y t ∧ m ≤ steps ∧ y ≤ cycles ∧
       t.pc = 0x13dc ∧ t.getReg .x2 = W 0xfed310 ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ paddedFoldTable (row91 3))) 0xfed310 t ∧
       DataAt pre 0xfff690 t ∧ MemEqOutside [(0xfed310,0x1000000)] s t := by
   obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len
-  let u0 := s.setPC 0x2974
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 6516#21)) := rfl
+  let u0 := s.setPC 0x2a14
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 6676#21)) := rfl
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
-  obtain ⟨u,k,hk,uk,up,hr,hr11,ld,um⟩ :=
-    LzKg.run hs (target:=pre ++ (Lz.kgGap ++ FoldGen.kgDesc))
-      (by rw [List.length_append,List.length_append,np,Lz.kgGap_length,FoldGen.kgDesc_length]) hm u0 rfl
+  obtain ⟨u,k,hk,uk,up,hr,ld,um⟩ :=
+    LzKg.run hs (target:=pre ++ FoldGen.kgDesc)
+      (by rw [List.length_append,np,FoldGen.kgDesc_length]) hm u0 rfl
       (MachineState.getReg_setPC.trans hr0)
       (fun i hi => MachineState.getMem_setPC.trans (ld0 i hi))
       (fun a lo hi => MachineState.getMem_setPC.trans (hz a lo hi))
   have hk' : k ≤ 8454 := hk
   have su : Steps (program im pre) s (1+k) (1+k) u := su0.trans uk
-  have um' (q : Word) (hq : q.toNat < 0xfff690 ∨ 0x1000000 ≤ q.toNat) : u.getMem q = s.getMem q :=
+  have um' (q : Word) (hq : q.toNat < 0xfffc80 ∨ 0x1000000 ≤ q.toNat) : u.getMem q = s.getMem q :=
     (um q (by simp;omega)).trans MachineState.getMem_setPC
-  have rest := FoldGen.dataAt_drop ld (by rw [np])
-  rw [np] at rest
-  have desc := FoldGen.dataAt_drop rest (by rw [Lz.kgGap_length])
-  rw [Lz.kgGap_length] at desc
-  obtain ⟨v,uv,vp,vr,tab,vm⟩ := FoldGen.kg_gen_run h u up hr hr11 desc
+  have desc := FoldGen.dataAt_drop ld (by rw [np])
+  rw [np] at desc
+  obtain ⟨v,uv,vp,vr,read,tab,vm⟩ := FoldGen.kg_gen_run h u up hr desc
   have preV : DataAt pre 0xfff690 v := by
     intro i hi
     have cell := ld i (by rw [List.length_append];omega)
     rw [Machine.drop_take_left (by rw [np] at hi ⊢;omega)] at cell
-    rw [np] at hi
-    refine (vm _ (Or.inl ?_)).trans cell
-    rw [bv_ofNat_toNat_of_lt (by omega)]
-    omega
+    exact (read i (by omega)).trans cell
   have vd := joinData preV tab (by rw [np]) (by rw [np])
   have vz : v.getMem (W (0xfed310 + 74616)) = 0#64 :=
     (vm _ (Or.inl (by decide))).trans ((um' _ (Or.inl (by decide))).trans pad)
   obtain ⟨x,i,c,vx,hi,hy,xp,xr,xd,xm⟩ :=
-    install (s:=v) (a:=0xfed310) (suffix:=pre ++ paddedFoldTable (row91 3)) hc rear_jump vp vr
+    install (s:=v) (a:=0xfed310) (suffix:=pre ++ paddedFoldTable (row91 3)) hc kg_jumps.rear vp vr
       (by decide) (by rw [List.length_append,np,Keygen.table_size];decide) vz vd
   refine ⟨x,_,_,(su.trans uv).trans vx,?_,?_,xp,xr,xd,?_,?_⟩
   · unfold steps bootSteps LzKg.stageSteps;omega

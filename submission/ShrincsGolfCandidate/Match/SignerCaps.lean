@@ -399,15 +399,6 @@ theorem err_ht2 : bound * errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ 1 / 2 ^ 37 :=
 theorem err_ht3 : bound * errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 136 :=
   biased_list err_ht3_list (by decide +kernel)
 
-theorem err_fts4 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ 1 / 2 ^ 39 :=
-  biased_list err_fts4_list (by decide +kernel)
-
-theorem err_fts5 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 38 :=
-  biased_list err_fts5_list (by decide +kernel)
-
-theorem err_fts6 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 37 :=
-  biased_list err_fts6_list (by decide +kernel)
-
 /-! ### Shapes -/
 
 /-- All nonces fit the step field. -/
@@ -599,8 +590,5 @@ theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (Li
   refine (search2_fail_modular _ (fun _ _ _ => rfl) (ok_ht l hl).2 a1 a2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
   interval_cases l
   exacts [err_ht0, err_ht1, err_ht2, err_ht3]
-
-theorem fail_sum : wHt 3 + 1 / 2 ^ 146 ≤ (1 / 2 ^ 128 : ℝ) := by
-  norm_num [wHt]
 
 end ShrincsGolfCandidate.S2769.Signer

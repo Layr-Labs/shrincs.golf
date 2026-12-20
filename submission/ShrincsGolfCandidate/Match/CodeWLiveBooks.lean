@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveHead
 
+/-! Certify all four head distributions for powers 0, 1 and 2.
+Pack adjacent differences along the fourth coordinate in base 2^4096.
+Accumulate the two signs separately over each face, then subtract
+before multiplying by the visitor count. -/
 namespace Pair54.Row.Live.Head.Strip
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -35,6 +39,8 @@ def faceN (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (f : ℕ → ℕ �
   slice J c 0 fun x => slice J c 1 fun y =>
     slice J c 2 fun z => slice J c 3 fun l => f x y z l
 
+/- Expand the five prefix lengths explicitly so the shorter lookups
+are shared across the remaining coordinates. -/
 def prefixPrice (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
   let c := cap U s r
   let f := CDF.read (CDF.grid U s r)
@@ -72,6 +78,9 @@ def checkRow (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (law : Rows) (a b : ℕ
 def checkRows (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) (a : ℕ) :=
   (List.range (l+1-a)).all (checkRow U s r k law a)
 
+/- A strip holds one digit per last coordinate. Shifting removes the
+first digit and supplies zero beyond the cap. The three remaining
+differences add at most eight terms per digit of each sign. -/
 variable {U k x y z l n m : ℕ} {s : Bool} {r : Fin 15}
 
 theorem stack_cons (n : ℕ) (f : ℕ → ℕ) :
@@ -262,6 +271,8 @@ theorem checkRows_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (hk : k ≤ 2)
     rw [checkRow,row,totalSum_eq U s hr hk]
   rw [checkRows,slab,eq]
 
+/-- Keep the largest grid separate for each owner count. The other
+three grids reuse the differences across small groups of counts. -/
 
 def Verified (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) :=
   ∀ a, 0 < a → a < 8 → checkRows U s r k l law a = true

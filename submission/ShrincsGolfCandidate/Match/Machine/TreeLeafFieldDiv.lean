@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: the ten-word `conversionStub` and its run are dropped (the signer uses ConvShare's entry); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): the ten-word `conversionStub` and its run are dropped (the signer uses ConvShare's entry); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.
@@ -488,11 +488,6 @@ theorem coefsOf_divWords (n : Nat) (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 3
       (divWords ws).2 :: ShrincsGolfCandidate.S2769.coefsOf n (wordValue (divWords ws).1) := by
   rw [ShrincsGolfCandidate.S2769.coefsOf, (divWords_spec ws hw).2.2.1, (divWords_spec ws hw).2.2.2]
   rfl
-
-theorem conversion_width (l : Fin 4) {i : Nat} (hi : i < coefficients l) :
-    4 ≤ 8 * prfCalls l - 4 * i := by
-  have h : 4 * coefficients l ≤ 8 * prfCalls l := by fin_cases l <;> decide
-  omega
 
 /-- Each conversion pass emits the remainder and shortens the raw quotient by
 four 32-bit words. -/
@@ -1431,33 +1426,6 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
   · rw [yt, vr .x11 (by decide), ur .x11 (by decide)]
   · rw [zt, vr .x24 (by decide), ur .x24 (by decide)]
 
-theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
-    (hcode : CodeAt image entry Ntt.code)
-    {s : MachineState} {i j c table : Nat} (h : CoefficientAt s i c)
-    (hpc : s.pc = entry + 108#64) (hcoef : coefBase + 24 * (i + 1) ≤ workBase)
-    (hj : j < 1024) (hc : c < modulus)
-    (hcur : s.getReg .x10 = BitVec.ofNat 64 (coefBase + 24 * i))
-    (hwork : s.getReg .x9 = BitVec.ofNat 64 (workBase + 24 * j))
-    (hmask : s.getReg .x3 = BitVec.ofNat 64 (radix - 1))
-    (htable : s.getReg .x8 = BitVec.ofNat 64 table) (hta : table % 8 = 0)
-    (htb : table + 56 ≤ MEMORY_BYTES) (htwork : workBase + 24 * (j + 1) ≤ table + 32)
-    (hbias : Ntt.cell s (BitVec.ofNat 64 (table + 32)) =
-      (BitVec.ofNat 64 Ntt.biasWords.1, BitVec.ofNat 64 Ntt.biasWords.2.1,
-       BitVec.ofNat 64 Ntt.biasWords.2.2)) :
-    let a := coefBase + 24 * i
-    let b := workBase + 24 * j
-    ∃ t, Steps image s 30 30 t ∧ t.pc = entry + 252#64 ∧
-      RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x24] s t ∧
-      Ntt.cell t (BitVec.ofNat 64 a) = Ntt.cell t (BitVec.ofNat 64 b) ∧
-      radixValue (Ntt.cellLimbs t (BitVec.ofNat 64 b)) = c + 64 * modulus ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).1 < 128 * radix ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).2.1 < 128 * radix ∧
-      (Ntt.cellLimbs t (BitVec.ofNat 64 b)).2.2 < 128 * radix ∧
-      MemEqOutside [(a, a + 24), (b, b + 24)] s t := by
-  obtain ⟨t,run,pc,r,copy,value,lo,mid,hi,f,_⟩ :=
-    h.first_prepare_band hcode hpc hcoef hj hc hcur hwork hmask htable hta htb htwork hbias
-  exact ⟨t,run,pc,r,copy,value,lo,mid,hi,f⟩
-
 private theorem conversion_next {image : Image} {entry : Word} (hc : CodeAt image entry conversionDigitCode)
     (s : MachineState) (hp : s.pc = entry + 188#64) {width digit left : Nat}
     (hr : ConversionRegs s width digit (left + 1)) (hw : 4 ≤ width) (hl : left < 2 ^ 64) :
@@ -2232,13 +2200,6 @@ theorem initial {l : Fin 4} {s : MachineState} (a : CosetNTT.Coef l)
   rw [if_pos rfl]
   have bound : i < (List.ofFn fun i => (a i).val).length := by simpa
   simpa only [zero_add,List.getD_eq_getElem _ _ bound,List.getElem_ofFn] using h i bound
-
-/-- The conversion result in the form returned by PrfAnswers.convert_run. -/
-theorem converted {l : Fin 4} {s : MachineState} (X : Nat)
-    (h : CoefficientsAt s 0 (coefsOf (D l) X)) :
-    ∀ i, Input (l := l) (S2795.Red.Gen.digits CosetNTT.P (D l) X) 0 i s := by
-  rw [CosetNTT.coefsOf_eq] at h
-  exact initial _ h
 
 /-- Count the carry iterations, including the wrap at the end of the slab. -/
 def carries (m : Nat) : Nat → Nat

@@ -1,9 +1,14 @@
--- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `At.reduce` at 0x6144; `PreBlocks` (the runtime's guard blocks without it) and `PreBlocks.blocks`.
+-- Modified 2026-12-18 (Yukon, signer S): `linked` and `marked_linked` take `hw`, the shared walk (Retry.sharedCode) in `rest`.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
 
+/-! # F joint search
+
+The three guard levels start from the HASH output of the eighth, quarter
+or half. At each reduction save the node if the remaining step count equals
+the digit. Preserve the endpoint bit alongside the saved opening. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
 
@@ -71,14 +76,16 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
--- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x6144.
-def chainCode := [0x08700693#32,0x5c9030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+/-- The relative call at word one targets the adjacent chain reducer.
+The body from the digit comparison through the return has no other
+external jumps. The caller saves its return address at sp+120. -/
+def chainCode := [0x08700693#32,0x068000ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
-  reduce : CodeAt im 0x6144 CODE_hout_node_c1
+  reduce : CodeAt im 0x23e4 CODE_hout_node_c1
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
@@ -87,9 +94,10 @@ theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest
 
 theorem guards_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (guards rest)) (hb : 58+rest.length < 2^32) :
-    CodeAt im Retry.nextPC chainCode ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x2460 rest := by
+    At im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x2460 rest := by
   have len := guards_length rest
-  refine ⟨CodeAt.sub code 0 27 (by omega),CodeAt.sub code 39 19 (by omega),?_⟩
+  refine ⟨⟨CodeAt.sub code 0 27 (by omega),CodeAt.sub code 27 12 (by omega)⟩,
+    CodeAt.sub code 39 19 (by omega),?_⟩
   have a := CodeAt.sub code 58 rest.length (by omega)
   rw [show (guards rest).drop 58 = rest from rfl,List.take_length] at a
   exact a
@@ -280,6 +288,8 @@ theorem oneGuard (hc : At im) (live : Live g st (n+1) s x) (h : st+n+1 < 128) :
     (Frame.ofBuf r m).trans fr,fun ne i hi => (mu ne i).trans (m i hi)⟩
 
 
+/-- A segment ending with n steps left. Once the segment starts at or
+below the digit, no further transition writes the saved opening. -/
 theorem segment (hc : At im) (len : Nat) (live : Live g st (len+n) s x) (h : st+len+n < 128) :
     Amt im s (ftsChainM g.pos 0 g.ow g.d g.idx st len x) (37*len)
       fun t y _ m => m = len ∧ Live g (st+len) n t y ∧ Frame g.p s t ∧
@@ -412,6 +422,9 @@ theorem guardRun (hc : At im) (ht : Stack F) (pc : s.pc = 0x2378#64) (args : Arg
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hash_merge_m)
 
+/-- Use the same entry for eighth, quarter and half merges. x8 and x25
+are the heap and list indices. x19 through x21 hold the guard header,
+chain length and digit, untouched by the two-child HASH. -/
 def setupCode : List (BitVec 32) := [
   0x00098713#32,0x000a0813#32,0x000a8893#32,0x00a407b7#32,0x00a41293#32,0x005787b3#32,
   0x005c9293#32,0x005787b3#32,0x00001337#32,0x02033023#32,0x02033423#32,0xe9dff06f#32]
@@ -422,15 +435,6 @@ structure Blocks (im : Image) : Prop extends At im where
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x6144). -/
-structure PreBlocks (im : Image) : Prop where
-  loop : CodeAt im Retry.nextPC chainCode
-  merge : CodeAt im 0x2460 CODE_hash_merge_m
-  setup : CodeAt im 0x24b0 setupCode
-
-theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x6144 CODE_hout_node_c1) : Blocks im :=
-  ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
-
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by
   rw [block,guards_length,List.length_append,List.length_append,
     show CODE_hash_merge_m.length = 20 from rfl,show setupCode.length = 12 from rfl]
@@ -438,7 +442,7 @@ theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest
 
 theorem block_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (block rest)) (hb : 90+rest.length < 2^32) :
-    PreBlocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
+    Blocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
   have h : (CODE_hash_merge_m ++ (setupCode ++ rest)).length = 32 + rest.length := by
     rw [List.length_append,List.length_append,show CODE_hash_merge_m.length = 20 from rfl,
       show setupCode.length = 12 from rfl]; omega
@@ -538,67 +542,16 @@ theorem mergeRun (hc : Blocks im) (ht : Stack F) (h : Merge g i j nonce s x y)
   rintro u y _ _ _ ⟨rfl,ret,fr'⟩
   exact ⟨rfl,ret,fr.trans fr'⟩
 
+/-- Bridge the three guard depths to the entry type used by the search.
+The heap address uses i, while z is the index within the level. -/
 def params (pos z d width : Nat) (ds : List Nat) (hi : i < 1024) (hj : j < 32)
     (small : ds.getD d 0 < 128) : Param :=
   ⟨pos,z / width,d,z % width,ds.getD d 0,slot i j,small,
     (slot_room hi hj).1,(slot_room hi hj).2.1,(slot_room hi hj).2.2.1⟩
 
-def MergePost (g : Param) (ra : Word) (s : MachineState) (k l r : Nat)
-    (t : MachineState) (e : PEnt) (_ m : Nat) : Prop :=
-  m = ftsWeight k ∧ Returned g ra t e.v e.mid ∧ Frame g.p s t ∧ e.li = l ∧ e.ri = r
-
 variable {pos z : Nat} {tops : List (Node × Node)} {ds : List Nat}
 
-theorem eighth_spec (hc : Blocks im) (ht : Stack F) (sp : s.getReg .x2 = W F)
-    (save : s.getMem (W (F+120)) = ra) (hi : i < 1024) (hj : j < 32)
-    (dg : ds.getD 2 0 ≤ cap 0 2) :
-    let g := params pos z 2 8 ds hi hj (dg.trans_lt (by decide))
-    Merge g i j j s (tops.getD z 0).1 (tops.getD z 0).2 →
-    Amt im s (tipP (ftsCtx pos tops ds) 0 z j) 354 (MergePost g ra s 0 0 0) := by
-  intro g h
-  have eq : tipP (ftsCtx pos tops ds) 0 z j =
-      (guardM g j (tops.getD z 0).1 (tops.getD z 0).2 >>= fun v =>
-        pure (PEnt.mk v.1 0 0 v.2)) := by
-    rw [guardM,bind_assoc]
-    rfl
-  rw [eq]
-  refine Amt.bind (mergeRun hc ht h sp save rfl (show 2 < 3 by decide) dg) le_rfl ?_
-  rintro t y _ _ _ ⟨rfl,p,f⟩
-  exact Amt.pure ⟨rfl,p,f,rfl,rfl⟩
-
 variable {left right : PSt} {l r : Nat}
-
-theorem quarter_spec (hc : Blocks im) (ht : Stack F) (sp : s.getReg .x2 = W F)
-    (save : s.getMem (W (F+120)) = ra) (hi : i < 1024) (hj : j < 32)
-    (dg : ds.getD 1 0 ≤ cap 0 1) :
-    let g := params pos z 1 4 ds hi hj (dg.trans_lt (by decide))
-    Merge g i j 0 s (left.at' l) (right.at' r) →
-    Amt im s (askP (ftsCtx pos tops ds) 1 z left right (l,r)) 280 (MergePost g ra s 1 l r) := by
-  intro g h
-  have eq : askP (ftsCtx pos tops ds) 1 z left right (l,r) =
-      (guardM g 0 (left.at' l) (right.at' r) >>= fun v => pure (PEnt.mk v.1 l r v.2)) := by
-    rw [guardM,bind_assoc]
-    rfl
-  rw [eq]
-  refine Amt.bind (mergeRun hc ht h sp save rfl (show 1 < 3 by decide) dg) le_rfl ?_
-  rintro t y _ _ _ ⟨rfl,p,f⟩
-  exact Amt.pure ⟨rfl,p,f,rfl,rfl⟩
-
-theorem half_spec (hc : Blocks im) (ht : Stack F) (sp : s.getReg .x2 = W F)
-    (save : s.getMem (W (F+120)) = ra) (hi : i < 1024) (hj : j < 32)
-    (dg : ds.getD 0 0 ≤ cap 0 0) :
-    let g := params pos z 0 2 ds hi hj (dg.trans_lt (by decide))
-    Merge g i j 0 s (left.at' l) (right.at' r) →
-    Amt im s (askP (ftsCtx pos tops ds) 2 z left right (l,r)) 206 (MergePost g ra s 2 l r) := by
-  intro g h
-  have eq : askP (ftsCtx pos tops ds) 2 z left right (l,r) =
-      (guardM g 0 (left.at' l) (right.at' r) >>= fun v => pure (PEnt.mk v.1 l r v.2)) := by
-    rw [guardM,bind_assoc]
-    rfl
-  rw [eq]
-  refine Amt.bind (mergeRun hc ht h sp save rfl (show 0 < 3 by decide) dg) le_rfl ?_
-  rintro t y _ _ _ ⟨rfl,p,f⟩
-  exact Amt.pure ⟨rfl,p,f,rfl,rfl⟩
 
 end ChainRun
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
@@ -613,10 +566,15 @@ abbrev gate : Word := 0x24e0#64
 abbrev prepare : Word := 0x24f0#64
 abbrev advance : Word := 0x2524#64
 
+/-- At the gate keep the left slab base in x3 and x10. The two mark
+callbacks return via x1. The scan clobbers x10, so reload it after
+clearing marks. The candidate cursor stays in x22. -/
 def branches : List (BitVec 32) := [0x0080006f#32,0x0540006f#32]
 def rowCode : List (BitVec 32) := [
   0x060000ef#32,0x00000893#32,0xa79ff06f#32,0x058000ef#32,0x00018513#32]
 
+/-- Supply x20 = parent count and the two sort arrays, parent slab,
+packed destination and candidate base at sp + 0, 8, 16, 24 and 32. -/
 def sortCode : List (BitVec 32) := [
   0x000a0c93#32,0x00013503#32,0x00813583#32,0x01013683#32,0x00068a93#32,0x01813a03#32,
   0x02013b83#32,0x00000c13#32,0x00000893#32,0x000020b7#32,0xafc08093#32,0xc70ff06f#32]
@@ -662,15 +620,17 @@ theorem valid (space : resume.length+batch.length = 53)
   apply Retry.valid _ _ _ _ _ _ _ _ space he ha
   rw [Guard.block_length,length_driver]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32)
+    (hw : (rest.drop 816).take 147 = sharedCode) :
     let im := signer resume batch main fail twin setup clear rest extra
-    At im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x2570 [setup] ∧ CodeAt im 0x2574 [clear] ∧ CodeAt im 0x2578 rest := by
   have len := length_driver setup clear rest
   have gl := Guard.block_length (driver setup clear rest)
   obtain ⟨retry,entry,scan,stop,win,front⟩ := Retry.linked resume batch main 0x51c0006f fail twin
     (Guard.block (driver setup clear rest)) extra space (by omega)
+    (by rw [show (Guard.block (driver setup clear rest)).drop 944 = rest.drop 816 from rfl]; exact hw)
   obtain ⟨guard,pick,code⟩ := Guard.block_at front (by omega)
   have bl := body_length fail twin (Guard.block (driver setup clear rest))
   obtain ⟨_,_,_,_,_,_,_,_,sort,usable,_⟩ := packed_code resume batch (exits main 0x51c0006f)
@@ -695,72 +655,10 @@ shrincs_block scanEntry := symRun {} ((rowCode.drop 1).take 2) 0x2514#64 2
 shrincs_block clearCall := symRun {} ((rowCode.drop 3).take 1) 0x251c#64 1
 shrincs_block sorting := symRun {} sortCode 0x2540#64 12
 
-theorem row_start (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} (l : PSt)
-    (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
-    (base : s.getReg .x10 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
-    (ents : EntsAt s eb l.es) :
-    ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2570 ∧ t.getReg .x1 = 0x2514 ∧
-      t.getReg .x4 = Guard.W (eb+24*x) ∧ t.getReg .x13 = nodeLo0 (l.at' x) ∧
-      t.getReg .x14 = nodeLo1 (l.at' x) ∧
-      RegsPreserved [.x1,.x4,.x13,.x14,.x15,.x16] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  have enter : Steps im s 1 1 (s.setPC prepare) :=
-    jump (w := 0x0080006f) (CodeAt.sub hc.before 0 1 (by decide)) 8 rfl pc
-  obtain ⟨u,run,pu,addr,lo,hi,regs,mem⟩ := batch_left_prepare_run hc.prepareAt (s.setPC prepare)
-    rfl l align bound valid base idx ents
-  have next := symRun_sound markCall (CodeAt.sub hc.after 0 1 (by decide)) u pu trivial
-  have f : RegsPreserved [.x1] u (markCall.res.toState u) := SymState.regsPreserved rfl u _
-  exact ⟨_,(enter.trans run).trans next,rfl,rfl,addr,lo,hi,regs.trans f (by decide) (by decide),mem⟩
-
-theorem scan_start (hc : At im) (pc : s.pc = 0x2514) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = scanPC ∧ t.getReg .x17 = 0 ∧
-      RegsPreserved [.x17] s t ∧ ∀ p, t.getMem p = s.getMem p :=
-  ⟨_,symRun_sound scanEntry (CodeAt.sub hc.after 1 2 (by decide)) s pc trivial,
-    rfl,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-theorem scan_return (hc : At im) (pc : s.pc = scanPC+112) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x2574 ∧ t.getReg .x1 = 0x2520 ∧
-      RegsPreserved [.x1] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  have first : Steps im s 1 1 (s.setPC 0x251c) := jump hc.scanExit 0x51c rfl pc
-  have last := symRun_sound clearCall (CodeAt.sub hc.after 3 1 (by decide)) (s.setPC 0x251c) rfl trivial
-  exact ⟨_,first.trans last,rfl,rfl,SymState.regsPreserved rfl (s.setPC 0x251c) _,fun _ => rfl⟩
-
-theorem row_end (hc : At im) (pc : s.pc = 0x2520) {eb x : Nat} (L : List Nat)
-    (align : eb%8 = 0) (bound : eb+24*(x+1) ≤ MEMORY_BYTES)
-    (base : s.getReg .x3 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
-    (chain : Chain 32 s eb (x::L)) :
-    ∃ t, Steps im s 8 8 t ∧ t.pc = gate ∧ t.getReg .x10 = Guard.W eb ∧
-      t.getReg .x12 = Guard.W (hd1 L) ∧ Chain 32 t eb L ∧
-      RegsPreserved [.x10,.x12,.x15,.x16] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  exact batch_left_resume_run (entry := 0x2520) (off := 0x1fffa4)
-    (CodeAt.sub hc.after 4 1 (by decide)) hc.advanceAt hc.back rfl rfl s pc L align bound base idx chain
-
-theorem sort_start (hc : At im) (pc : s.pc = gate+12) {F : Nat}
-    (ht : Guard.Stack F) (sp : s.getReg .x2 = Guard.W F) :
-    ∃ t, Steps im s 13 13 t ∧ t.pc = fallbackSort offerPre ∧
-      t.getReg .x1 &&& ~~~1#64 = fallbackScan offerPre ∧
-      t.getReg .x25 = s.getReg .x20 ∧ t.getReg .x10 = s.getMem (Guard.W F) ∧
-      t.getReg .x11 = s.getMem (Guard.W (F+8)) ∧ t.getReg .x13 = s.getMem (Guard.W (F+16)) ∧
-      t.getReg .x21 = s.getMem (Guard.W (F+16)) ∧ t.getReg .x20 = s.getMem (Guard.W (F+24)) ∧
-      t.getReg .x23 = s.getMem (Guard.W (F+32)) ∧ t.getReg .x17 = 0 ∧ t.getReg .x24 = 0 ∧
-      RegsPreserved [.x1,.x10,.x11,.x13,.x17,.x20,.x21,.x23,.x24,.x25] s t ∧
-      ∀ p, t.getMem p = s.getMem p := by
-  have first : Steps im s 1 1 (s.setPC 0x2540) :=
-    jump (w := 0x0540006f) (CodeAt.sub hc.before 1 1 (by decide)) 0x54 rfl pc
-  let u := s.setPC 0x2540
-  have sp' : u.getReg .x2 = Guard.W F := sp
-  obtain ⟨al,lo,hi⟩ := ht
-  have last := symRun_sound sorting hc.sort u rfl (by
-    simp only [Result.obligs,sorting.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,sp',Guard.W,ad8,BitVec.add_zero]
-    repeat' apply And.intro
-    all_goals exact ok (by omega) (by unfold MEMORY_BYTES; omega))
-  refine ⟨_,first.trans last,rfl,?_,rfl,?_,?_,?_,?_,?_,?_,rfl,rfl,
-    SymState.regsPreserved rfl u _,fun _ => rfl⟩
-  · change _ = 0x1afc#64
-    simp [Result.toState_getReg,sorting.res,RegFile.get,E.eval]
-  all_goals simp only [Result.toState_getReg,sorting.res,RegFile.get,E.eval,BinOp.eval,
-    sp',Guard.W,ad8]
-  all_goals rfl
-
+/-- Saved uses one-based child fields. The mark loop indexes by the
+stored right field, while the scan indexes by the logical right index.
+Subtract one dword from x25 only for the duration of a mark callback.
+The extra dword immediately before the marks is reserved as padding. -/
 def adjust : List (BitVec 32) := [
   0xff8c8c93#32,0xf89ff0ef#32,0x008c8c93#32,0xf1dff06f#32,
   0xff8c8c93#32,0xf81ff0ef#32,0x008c8c93#32,0xf19ff06f#32]
@@ -795,14 +693,16 @@ theorem marked_valid (space : resume.length+batch.length = 53)
   apply valid _ _ _ _ _ _ _ _ _ space he ha
   rw [mark_length]; omega
 
-theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
+theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32)
+    (hw : (rest.drop 779).take 147 = sharedCode) :
     let im := marked resume batch main fail twin rest extra
-    Marked im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x260c rest := by
   have len := mark_length rest
   obtain ⟨h,retry,guard,pick,enter,stop,win,on,off,code⟩ :=
     linked resume batch main fail twin 0x07c0006f 0x0880006f (markCode rest) extra space (by omega)
+      (by rw [show (markCode rest).drop 816 = rest.drop 779 from rfl]; exact hw)
   refine ⟨⟨h,on,off,CodeAt.sub code 0 29 (by omega),CodeAt.sub code 29 8 (by omega)⟩,
     retry,guard,pick,enter,stop,win,?_⟩
   have a := CodeAt.sub code 37 rest.length (by omega)
@@ -818,47 +718,8 @@ shrincs_block offRet := symRun {} (pair 6) 0x2604#64 2
 
 def retPC (on : Bool) : Word := if on then 0x25f4 else 0x2604
 
-theorem callback_start (hc : Marked im) (on : Bool)
-    (pc : s.pc = if on then 0x2570 else 0x2574) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x2578 + (if on then 0 else 8) ∧
-      t.getReg .x1 = retPC on ∧ t.getReg .x25 = s.getReg .x25 - 8 ∧
-      RegsPreserved [.x1,.x25] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  rw [BitVec.sub_eq_add_neg]
-  cases on
-  · have j := jump hc.clear 0x88 rfl (s := s) pc
-    have z := symRun_sound offCall (CodeAt.sub hc.adapter 4 2 (by decide)) (s.setPC 0x25fc) rfl trivial
-    exact ⟨_,j.trans z,rfl,rfl,rfl,SymState.regsPreserved rfl (s.setPC 0x25fc) _,fun _ => rfl⟩
-  · have j := jump hc.setup 0x7c rfl (s := s) pc
-    have z := symRun_sound onCall (CodeAt.sub hc.adapter 0 2 (by decide)) (s.setPC 0x25ec) rfl trivial
-    exact ⟨_,j.trans z,rfl,rfl,rfl,SymState.regsPreserved rfl (s.setPC 0x25ec) _,fun _ => rfl⟩
-
-theorem callback_end (hc : Marked im) (on : Bool) (pc : s.pc = retPC on)
-    {table : Word} (base : s.getReg .x25 = table - 8) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = (if on then 0x2514 else 0x2520) ∧
-      t.getReg .x25 = table ∧ RegsPreserved [.x25] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  have h : s.getReg .x25 + 8 = table := by rw [base,BitVec.sub_add_cancel]
-  cases on
-  · exact ⟨_,symRun_sound offRet (CodeAt.sub hc.adapter 6 2 (by decide)) s pc trivial,
-      rfl,h,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_sound onRet (CodeAt.sub hc.adapter 2 2 (by decide)) s pc trivial,
-      rfl,h,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-theorem row_start_packed (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} {tip : Bool} (l : PSt)
-    (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
-    (base : s.getReg .x10 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
-    (ents : Saved s eb tip l.es) :
-    ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2570 ∧ t.getReg .x1 = 0x2514 ∧
-      t.getReg .x4 = Guard.W (eb+24*x) ∧ t.getReg .x13 = nodeLo0 (l.at' x) ∧
-      t.getReg .x14 = nodeLo1 (l.at' x) ∧
-      RegsPreserved [.x1,.x4,.x13,.x14,.x15,.x16] s t ∧ ∀ p, t.getMem p = s.getMem p := by
-  let a := PSt.tip (l.es.mapIdx (record tip))
-  have len : a.es.length = l.es.length := by simp [a,PSt.es]
-  have val : a.at' x = l.at' x := by
-    change ((l.es.mapIdx (record tip)).getD x default).v = (l.es.getD x default).v
-    simp [List.getD_eq_getElem?_getD,valid,record]
-  have run := row_start hc pc a align (by rwa [len]) (by rwa [len]) base idx ents.1
-  rwa [val] at run
-
+/-! Shift both stored indices, but only the base of the right-hand mark
+table. The left head is already selected using the logical index. -/
 
 def storedPairs (F : List PEnt) := F.map (record false 0)
 
@@ -886,102 +747,6 @@ theorem stored_mark (F : List PEnt) (x y : Nat) :
     mark (storedPairs F) (x+1) (y+1) = mark F x y := by
   simp [mark,storedPairs,Function.comp_def,record]
 
-theorem stored_zero (F : List PEnt) (x : Nat) : mark (storedPairs F) (x+1) 0 = 0 := by
-  apply mark_zero
-  rw [stored_row]
-  intro j hj
-  rw [stored_get (mem_withL.mp hj).1]
-  simp [record]
-
-theorem stored_words {eb : Nat} {F : List PEnt} (a : Saved s eb false F) :
-    Lws s eb (storedPairs F) := by
-  have e : F.mapIdx (record false) = storedPairs F := by
-    apply List.ext_getElem
-    · simp [storedPairs]
-    · intros
-      simp [storedPairs,record]
-  rw [← e]
-  exact a.1.lws
-
-private theorem links_same {s t : MachineState} {links : Nat}
-    (mem : ∀ a, t.getMem a = s.getMem a) :
-    ∀ {xs : List Nat} {head : Nat}, BatchMarkLinks s links head xs →
-      BatchMarkLinks t links head xs
-  | [], _, h => h
-  | _ :: _, _, h => ⟨h.1,by rw [mem]; exact links_same mem h.2⟩
-
-theorem callback_run (hc : Marked im) {sp eb links heads pad rights x : Nat} {F : List PEnt}
-    (space : BatchMarkSpace eb links pad F.length (rights+1))
-    (right : ∀ j < F.length, (F.getD j default).ri < rights)
-    (distinct : (F.map ixs).Nodup) (on : Bool)
-    (pc : s.pc = if on then 0x2570 else 0x2574)
-    (sa : sp%8 = 0) (sb : sp+56 ≤ MEMORY_BYTES)
-    (ha : heads%8 = 0) (hb : heads+8*(x+1) ≤ MEMORY_BYTES)
-    (args : BatchMarkArgs s sp eb links heads x (hd1 (withL F x)))
-    (base : s.getReg .x25 = BitVec.ofNat 64 (pad+8))
-    (stored : Saved s eb false F) (chain : BatchMarkLinks s links (hd1 (withL F x)) (withL F x))
-    (zero : s.getMem (BitVec.ofNat 64 pad) = 0)
-    (old : Wds s (pad+8) rights (if on then fun _ => 0 else mark F x)) :
-    let n := 18*(withL F x).length + (if on then 16 else 15)
-    ∃ t, Steps im s n n t ∧ t.pc = (if on then 0x2514 else 0x2520) ∧
-      RegsPreserved [.x1,.x5,.x6,.x7,.x11,.x16,.x27,.x28,.x29] s t ∧
-      t.getMem (BitVec.ofNat 64 pad) = 0 ∧
-      Wds t (pad+8) rights (if on then mark F x else fun _ => 0) ∧
-      MemEqOutside [(pad,pad+8*(rights+1))] s t := by
-  obtain ⟨u,pre,pu,ra,addr,gu,mu⟩ := callback_start hc on pc
-  let G := storedPairs F
-  have len : G.length = F.length := List.length_map _
-  have row : withL G (x+1) = withL F x := stored_row F x
-  have ag : BatchMarkArgs u sp eb links heads x (hd1 (withL G (x+1))) := by
-    rw [row]
-    exact ⟨(gu _ (by decide)).trans args.stack,(gu _ (by decide)).trans args.left,
-      (mu _).trans args.entries,(mu _).trans args.next,(mu _).trans args.table,
-      (mu _).trans args.headWord⟩
-  have idx : ∀ j < G.length, (G.getD j default).ri < rights+1 := by
-    rw [len]
-    intro j hj
-    rw [stored_get hj]
-    exact Nat.succ_lt_succ (right j hj)
-  have ws : Lws u eb G := by
-    intro j hj
-    unfold lw
-    rw [mu]
-    exact stored_words stored j hj
-  have sign : u.getReg .x25 = BitVec.ofNat 64 pad := by
-    rw [addr,base,← bv_ofNat_add]
-    exact BitVec.add_sub_cancel ..
-  have bef : Wds u pad (rights+1) (if on then fun _ => 0 else mark G (x+1)) := by
-    intro j hj
-    rw [mu]
-    cases j with
-    | zero => cases on <;> simp [G,stored_zero,zero]
-    | succ j =>
-      rw [show pad+8*(j+1) = pad+8+8*j by omega,old j (by omega)]
-      cases on <;> simp [G,stored_mark]
-  obtain ⟨v,run,pv,gv,words,mv⟩ := batch_row_mark_callback_indexed (ret := retPC on)
-    hc.callbacks (by rw [len]; exact space) idx (stored_distinct distinct) on u pu sa sb ha hb ag
-    sign ws (by rw [row]; exact links_same mu chain) bef (by rw [ra]; cases on <;> rfl)
-  obtain ⟨t,post,pt,back,gt,mt⟩ := callback_end hc on pv ((gv _ (by decide)).trans addr)
-  have all := (pre.trans run).trans post
-  rw [row] at all
-  have cost : 3 + (18*(withL F x).length + (if on then 11 else 10)) + 2 =
-      18*(withL F x).length + (if on then 16 else 15) := by cases on <;> simp <;> omega
-  rw [cost] at all
-  have pad0 : t.getMem (BitVec.ofNat 64 pad) = 0 := by
-    rw [mt]
-    have w := words 0 (by omega)
-    cases on <;> simpa [G,stored_zero] using w
-  refine ⟨t,all,pt,?_,pad0,?_,?_⟩
-  · intro r hr
-    by_cases eq : r = .x25
-    · exact eq.symm ▸ back
-    simp only [List.mem_cons,List.not_mem_nil] at hr
-    exact (gt r (by simp [eq])).trans ((gv r (by simp; tauto)).trans (gu r (by simp; tauto)))
-  · intro j hj
-    rw [mt,show pad+8+8*j = pad+8*(j+1) by omega,words (j+1) (by omega)]
-    cases on <;> simp [G,stored_mark]
-  · exact fun p hp => (mt p).trans ((mv p hp).trans (mu p))
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry.Left
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry.Twins
@@ -991,6 +756,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open Survive.Link Packed
 open ShrincsGolfCandidate.S2769.Scheme
 
+/-- All descendants fit a single pair of sort buffers. The root
+represents offers and is never sorted. -/
 def Room : Tr → Prop
   | .tip n => n ≤ 10260
   | .join _ n l r => n ≤ 10260 ∧ Room l ∧ Room r
@@ -1047,6 +814,8 @@ theorem geometry {d : WalkPlan} {i m : Nat} (h : d.Valid)
     Or.inl (by omega),Or.inr (by omega),Or.inr (by omega)⟩
 
 
+/-- The shared merge sort fits the SFIT allowance even for a short
+last run. At least eight cycles remain for the caller at each list. -/
 theorem sort_cost {m c : Nat} (le : m ≤ c) :
     Nat.clog 2 m * (16*m+21) + 36*m + 3 + 8 ≤ SFit.sortCost c := by
   let k := if c ≤ 1 then 0 else (c-1).log2+1
@@ -1082,6 +851,8 @@ private theorem nodup (es : List PEnt) :
     rw [List.getD_eq_getElem _ _ lj,← List.getElem_map (h := hj),e]
     exact List.duplicate_iff_two_le_count.mp d
 
+/-- One twin check in the linked sort. On the continuing branch all
+records, including the zero twin fields, are available for selection. -/
 theorem sort_one {im : Image} {pc : Word} (hc : CodeAt im pc CODE_sort)
     {s : MachineState} {a c eb cap : Nat} {tip : Bool} {es : List PEnt}
     (saved : Saved s eb tip es) (room : es.length ≤ cap)

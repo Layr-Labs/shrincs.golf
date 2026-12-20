@@ -42,9 +42,6 @@ theorem cost_sib (h : Hash) (seed : BitVec 128) (l tr lf : Nat) (co : List Nat) 
   rw [coef_blocks, cost_htLeaf, Nat.add_comm]
   exact le_rfl
 
-theorem cost_open (h : Hash) (lf : Nat) (s : Sparse.Slots) (ds : List Nat) :
-    compBlocks h (Sparse.openM lf s ds) ≤ opC := (Sparse.cost_openM h lf s ds).le
-
 theorem dig_at (U ow : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
     (digitsAt U ow r (c.wd ⟨r,hr⟩).val).getD d 0 ≤ capAt U ow r d := by
   obtain ⟨hn,h⟩ := wordsAt_ok U ow r hr
@@ -413,19 +410,6 @@ theorem pl_rounds (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops
     split
     · exact onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
     · exact onlyQueries_pure _ _
-
-/-- The few-time search addresses stay fresh throughout the round computations. -/
-theorem not_fq_merge (p pos r ow lf : Nat) (a b : Node) : ¬ FQ p (wireBgsMerge pos r ow lf a b) :=
-  fun h => not_plain_FQ h ((onlyQueries_hQuery _ _).mp pl_merge)
-
-theorem pl_not_fq {α : Type} {oa : OracleComp HashSpec α} (p : Nat) (h : OnlyQueries Plain oa) :
-    OnlyQueries (fun q => ¬ FQ p q) oa :=
-  onlyQueries_mono (fun _ hq hf => not_plain_FQ hf hq) h
-
-
-theorem not_fq_rounds (p : Nat) (seed : BitVec 128) (gd : GoodDigest) (n : Nat) (hn : n ≤ 15) (tops : List (Node × Node)) :
-    OnlyQueries (fun q => ¬ FQ p q) (ftsRoundsM seed gd n tops) :=
-  pl_not_fq p (pl_rounds _ _ _ hn _)
 
 theorem only_fill {P : Query → Prop} {b : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : ∀ s, OnlyQueries P (nl s))
     (hr : ∀ s, OnlyQueries P (nr s)) : ∀ fuel H, OnlyQueries P (fillM b nl nr fuel H)

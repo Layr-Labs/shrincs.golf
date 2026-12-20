@@ -83,12 +83,6 @@ theorem V_like_of_tail (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {
       · simp only [N, if_pos ho]; exact min_le_left _ _
       · simp only [N]; split_ifs; exacts [min_le_right _ _, le_rfl]
 
-theorem V_like_le (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
-    (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ compBlocks h (searchM c t k)) (hh : ∀ h : Hash, compBlocks h p ≤ t.hard) {c0 : RCache}
-    (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
-  simpa only [one_mul] using V_like_of_tail c plain p ht hc hf hw 1 le_rfl hb.bal.tail h1 hg hh h0 z hz
-
 end
 
 /-- **What a search must satisfy**: at most the calls of `searchM` on a good table, and never more than `Tr.hard`. Only for trees whose calls differ. -/
@@ -103,32 +97,6 @@ def Pays (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) (z
   ∀ ch, (∀ k' i n a b, ch (c.ask k' i n a b) = none) → V z (S c t k) ch ≤ z ^ x
 
 variable {S' : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))}
-
-/-- From a bound `R` for the lazy phase to whole calls. -/
-theorem cost_of (hS : Like S') {c : Ctx} {t : Tr} {k x Q R a : Nat} {z : ℝ} (plain : Plain c) (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
-    (hz : 1 ≤ z) (hQ : z ^ Q = 2 ^ 16) (hh : t.hard ≤ Q) (hs : sqs (shp t) ≤ 2 ^ 40) (he : errF (1 / 2 ^ 126) (shp t) ≤ 1 / 2 ^ 100)
-    (hR : Mo merkleNodeOf rsd z (shp t) 1 ≤ R / S) (ha : a ≤ z * S) (hx : x < 2 ^ 15) (hn : Nat.ble (R + 1) (pwL a 15 x) = true) :
-    Pays S' (ENNReal.ofReal z) c t k x := by
-  intro ch hch
-  have s := S_pos
-  refine (V_like_le c plain _ ht hc hf hw hb h1 (fun h => hS.good h c t k plain h1 hc hf hw) (fun h => hS.hard h c t k plain h1 hc hf hw) (fresh_of hch t k) z hz).trans ?_
-  rw [← ENNReal.ofReal_pow (by linarith)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have g1 : errG (1 / 2 ^ 126) (shp t) ≤ 1 / 2 ^ 85 := by
-    refine (errG_le (by positivity) (shp t)).trans ?_
-    have : (sqs (shp t) : ℝ) ≤ 2 ^ 40 := by exact_mod_cast hs
-    have : (sqs (shp t) : ℝ) * (1 / 2 ^ 126) ≤ 2 ^ 40 * (1 / 2 ^ 126) := mul_le_mul_of_nonneg_right this (by positivity)
-    have e : (1 : ℝ) / 2 ^ 100 + 2 ^ 40 * (1 / 2 ^ 126) ≤ 1 / 2 ^ 85 := by norm_num
-    linarith
-  have g2 : z ^ t.hard ≤ 2 ^ 16 := by rw [← hQ]; exact pow_le_pow_right₀ hz hh
-  have g3 : errG (1 / 2 ^ 126) (shp t) * z ^ t.hard ≤ 1 / S := by
-    refine (mul_le_mul g1 g2 (by positivity) (by positivity)).trans ?_
-    norm_num [S]
-  have g4 : ((R + 1 : ℕ) : ℝ) ≤ z ^ x * S :=
-    le_trans (by exact_mod_cast Nat.le_of_ble_eq_true hn) (pwL_le (by linarith) ha 15 x hx)
-  have g5 : (R : ℝ) / S + 1 / S ≤ z ^ x := by
-    rw [← add_div, div_le_iff₀ s]; exact_mod_cast g4
-  linarith
 
 /-! ### Rates -/
 
@@ -150,9 +118,6 @@ theorem weak {x : ℝ} {n : Nat} (h : x ≤ 1 / 2 ^ n) (hn : 100 ≤ n) : x ≤ 
 theorem one_ht' (l tree : Nat) (nds : List (List Node)) : One (htCtx l tree nds) := fun k i n a b => by
   simp only [htCtx]
   split <;> rfl
-theorem one_fts' (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) : One (ftsCtx pos tops ds) :=
-  fun k i n a b => by match k with | 0 | 1 | 2 | 3 | _ + 4 => rfl
-
 open Match2769.Offers (search listErr)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 

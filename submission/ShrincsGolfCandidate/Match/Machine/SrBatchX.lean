@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 
+/-! Join and tip hash interfaces for the calls in SrAll. The packed
+walk uses the full modulus and the scheduler in KeygenTopOk. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
@@ -13,6 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 variable {image : Image} {b : Word} {T : Tab}
 
+/-- Register contract shared by the tree-3 calls into the lazy walker. -/
 def batchHashRegs : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
 def JoinHashAt (image : Image) (b : Word) (T : Tab) (cost : Nat) : Prop :=
@@ -25,6 +28,8 @@ def JoinHashAt (image : Image) (b : Word) (T : Tab) (cost : Nat) : Prop :=
     Amt image s (hQuery (q x y)) cost fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved batchHashRegs s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t
 
+/-- Keygen enters the join directly. The signer may spend three more
+cycles on the detour that distinguishes HT from F. -/
 def BatchJoinHash (image : Image) (b : Word) : Prop := ∀ {T}, JoinHashAt image b T 50
 
 theorem BatchJoinHash.bound (h : BatchJoinHash image b) : JoinHashAt image b T 53 := by

@@ -1,4 +1,3 @@
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the `ht_verify` call block is the single call at entry word 46 (the moves before it are skipped).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -205,7 +204,7 @@ shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
 shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
 shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
 shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 46).take 1) (PV 46) 40
+shrincs_block v78 := symRun {} ((entryWords.drop 40).take 7) (PV 40) 40
 shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
 shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
 shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40

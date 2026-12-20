@@ -1,8 +1,4 @@
--- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): moved jumps re-encoded
--- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): the prepare jump in ht_verify's dead words re-encoded
--- Modified 2026-12-19 (Yukon, F10a: one mask loop for both parities in the verifier fold; idea: RKursatV, submission 0ba8e4cd): `CODE_ht_verify` word 96 jumps to the fold's mask loop at 0x2d10.
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the prepare words in `ht_verify`'s dead words set x9 = 0xff4a40 (the end of the fold tables).
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): `CODE_ht_verify` holds six start-up prepare words in its never-executed words 177..180 and 214..217.
+-- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -31,9 +27,9 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
-/-- The relocated jumps select the fold schedule and restore both kinds of siblings; Yukon V14 (RKursatV, submission b9562a43): the never-executed words 177..180 and 214..217 hold six start-up prepare words, chained by jumps. -/
+/-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
 def CODE_ht_verify :=
-  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x76d0006f#32).set 95 0x9edff0ef#32).set 96 0x1d40106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x5a90006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x5590006f#32).set 177 0x00010413#32).set 178 0x00ff54b7#32).set 179 0xa4048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x3480106f#32
+  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x76d0006f#32).set 95 0x9edff0ef#32).set 96 0x1a00106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x5a90006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x5590006f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ h.drop 147
 
@@ -41,11 +37,6 @@ theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify 
   have link := CodeAt.sub codeAt_routines 561 244 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 561).take 244 = CODE_ht_verify by decide +kernel] at link
   exact link
-
-theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
-    CodeAt verifyImage (VF_PC_ht_verify + BitVec.ofNat 64 (4 * i)) ((CODE_ht_verify.drop i).take n) :=
-  CodeAt.sub codeAt_VF_ht_verify i n (by exact h)
-
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
   have h : (routineWords.drop 683).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
@@ -261,9 +252,6 @@ theorem nrKeep {a b d : Reg} {nd : Node} {s t : MachineState} {c : List Reg} (h 
     have := List.all_eq_true.mp hc r hm
     simp at this; exact this hcc
   exact ⟨(k _ (by simp)).trans h.1, (k _ (by simp)).trans h.2.1, (k _ (by simp)).trans h.2.2⟩
-
-/-- Address of a field of the metadata row, as the code computes it. -/
-theorem row_add (l i : Nat) : BitVec.ofNat 64 (0xfffa70 + 128 * l) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfffa70 + 128 * l + i) := bv_ofNat_add _ _
 
 theorem and_one (n : Nat) : BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by
   have h := bv_and_mask_eq (BitVec.ofNat 64 n) 1 (by decide)

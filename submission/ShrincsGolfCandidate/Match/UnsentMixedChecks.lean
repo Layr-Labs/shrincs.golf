@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentHtChecks
 
+/-! Stopped signing prices for the 91-bit survival row. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match.Cost
 open ShrincsGolfCandidate.Match (Shp)

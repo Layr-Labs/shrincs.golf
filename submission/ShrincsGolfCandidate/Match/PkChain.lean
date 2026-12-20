@@ -82,20 +82,6 @@ open scoped ENNReal
 abbrev PK_HI51 : Nat := 51
 abbrev PK_RADIX51 : Nat := PK_HI51 * 2 ^ 120
 
-def pkHashOf51 (ans : BitVec 256) : Nat :=
-  (ans.extractLsb' 0 120).toNat + ((ans.extractLsb' 128 64).toNat % PK_HI51) * 2 ^ 120
-
-theorem pkHashOf51_lt_radix (ans : BitVec 256) : pkHashOf51 ans < PK_RADIX51 := by
-  unfold pkHashOf51 PK_RADIX51
-  have h1 : (ans.extractLsb' 0 120).toNat < 2 ^ 120 := (ans.extractLsb' 0 120).isLt
-  have h2 : (ans.extractLsb' 128 64).toNat % PK_HI51 + 1 ≤ PK_HI51 := Nat.mod_lt _ (by decide)
-  have h3 := Nat.mul_le_mul_right (2 ^ 120) h2
-  rw [Nat.succ_mul] at h3
-  omega
-
-theorem pkHashOf51_lt_pkMod (ans : BitVec 256) : pkHashOf51 ans < PK_MOD :=
-  lt_of_lt_of_le (pkHashOf51_lt_radix ans) (by decide)
-
 /-! ### 2. Tree constants (`PkE.nC`, `PkE.nS`, `PkE.nM`, `cE`), mass bounds, and numeric room -/
 
 /-- Multiplicative credit per pending stage-0 or stage-1 call: reuses `PkE.nM`. -/
@@ -115,10 +101,6 @@ private theorem fr_mul_fr' {a b c d : ℕ} (hb : b ≠ 0) :
   unfold fr
   rw [← ENNReal.mul_div_mul_comm (.inl (by exact_mod_cast hb)) (.inl (ENNReal.natCast_ne_top b))]
   simp only [Nat.cast_mul]
-
-private theorem nS_ne_top' : PkE.nS ≠ ⊤ := by
-  unfold PkE.nS fr
-  exact ENNReal.div_ne_top (by simp) (by positivity)
 
 private theorem cE_ne_top' : cE ≠ ⊤ := by
   unfold PkE.circuitCharge; exact ENNReal.ofReal_ne_top
@@ -144,21 +126,6 @@ theorem betaPk_le_one : betaPk ≤ 1 := by
 
 theorem alphaPk_ne_top : alphaPk ≠ ⊤ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top alphaPk_le_one
-
-theorem betaPk_ne_top : betaPk ≠ ⊤ :=
-  ne_top_of_le_ne_top ENNReal.one_ne_top betaPk_le_one
-
-private theorem nC_le_nS' : PkE.nC ≤ PkE.nS := by
-  unfold PkE.nC PkE.nS
-  rw [fr_add (by norm_num) (by norm_num)]
-  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
-private theorem nC_sq_le_fr256' : PkE.nC * PkE.nC ≤ fr 1 (2 ^ 256) := by
-  have hmul : PkE.nS * PkE.nS = fr 1 (2 ^ 256) := by
-    unfold PkE.nS
-    rw [fr_mul_fr' (by positivity)]
-    norm_num
-  exact (mul_le_mul' nC_le_nS' nC_le_nS').trans hmul.le
 
 private theorem card256_cast' : (Fintype.card (BitVec 256) : ℝ≥0∞) = 2 ^ 256 := by
   rw [Fintype.card_bitVec]; norm_cast
@@ -249,24 +216,6 @@ theorem mass_pkHashOf (t : Nat) :
     _ ≤ (2 ^ 256 + PK_MOD) * 2 ^ 256 := Nat.mul_le_mul_right _ (Nat.add_le_add_right hdiv _)
     _ = (1 * 2 ^ 256 + 1 * PK_MOD) * 2 ^ 256 := by ring
 
-/-- Point-mass bound for the RV64-minimal `pkHashOf51` over uniform `$ᵗ BitVec 256`. -/
-theorem mass_pkHashOf51 (t : Nat) :
-    Pr[fun y : BitVec 256 => pkHashOf51 y = t | ($ᵗ BitVec 256)] ≤ nPk51 := by
-  unfold nPk51 PK_RADIX51
-  apply S2795.Red.frac_mass_le PK_HI51 (by decide) (by decide) 120 8 rfl
-    (t % 2 ^ 120) (t / 2 ^ 120)
-  intro x hx
-  have hlo : (x.extractLsb' 0 120).toNat < 2 ^ 120 := (x.extractLsb' 0 120).isLt
-  have h1 : t % 2 ^ 120 = (x.extractLsb' 0 120).toNat := by
-    rw [← hx]; unfold pkHashOf51
-    rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hlo]
-  have h2 : t / 2 ^ 120 = (x.extractLsb' 128 64).toNat % PK_HI51 := by
-    rw [← hx]; unfold pkHashOf51
-    rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
-  rw [S2795.Red.toNat_extract] at h1 h2
-  simp only [pow_zero, Nat.div_one] at h1
-  exact ⟨h1.symm, h2.symm⟩
-
 /-- `nPkMod ≤ nPk51`: a single upper bound `nPk51` covers both canonical `pkHashOf` and `pkHashOf51`. -/
 theorem nPkMod_le_nPk51 : nPkMod ≤ nPk51 := by
   unfold nPkMod nPk51
@@ -322,24 +271,8 @@ theorem one_sub_sq_add_two {x : ℝ≥0∞} (hx : x ≤ 1) :
     _ = (1 - x) * ((1 - x) + x) + x + x * x := by ring
     _ = 1 + x * x := by rw [hsum, mul_one, hsum]
 
-theorem two_credit_discount_le {x : ℝ≥0∞} (hx : x ≤ 1) :
-    1 - (1 - x) ^ 2 ≤ 2 * x := by
-  rw [tsub_le_iff_right]
-  calc (1 : ℝ≥0∞) ≤ 1 + x * x := le_self_add
-    _ = (1 - x) ^ 2 + 2 * x := (one_sub_sq_add_two hx).symm
-    _ = 2 * x + (1 - x) ^ 2 := add_comm _ _
-
 /-- Universal guess-charge cap `fr 1 (2^187)` covering `0`, `nC^2`, `nM^2`, and `1 / 2^256`. -/
 theorem zero_le_gCap : (0 : ℝ≥0∞) ≤ fr 1 (2 ^ 187) := bot_le
-
-theorem fr256_le_gCap : fr 1 (2 ^ 256) ≤ fr 1 (2 ^ 187) :=
-  fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
-theorem nC_sq_le_gCap : PkE.nC * PkE.nC ≤ fr 1 (2 ^ 187) :=
-  nC_sq_le_fr256'.trans fr256_le_gCap
-
-theorem nM_sq_le_gCap : PkE.nM * PkE.nM ≤ fr 1 (2 ^ 187) :=
-  alphaPk_sq_le.trans (fr_le_fr (by norm_num) (by norm_num) (by norm_num))
 
 theorem gCap_le_nS : fr 1 (2 ^ 187) ≤ PkE.nS := by
   unfold PkE.nS
@@ -484,14 +417,6 @@ def pkChainSpecMod (a0 a1 a2 : BitVec 256) : PkChainSpec Nat where
   target := pkHashOf a2
   mass_le := (mass_pkHashOf (pkHashOf a2)).trans nPkMod_le_nPk51
 
-/-- RV64-minimal R5 instantiation (`pkHashOf51`, `51 * 2^120`). -/
-def pkChainSpec51 (a0 a1 a2 : BitVec 256) : PkChainSpec Nat where
-  honest0 := a0
-  honest1 := a1
-  out := pkHashOf51
-  target := pkHashOf51 a2
-  mass_le := mass_pkHashOf51 (pkHashOf51 a2)
-
 /-- Transcript state of fresh (non-honest) queries at the three stages of the root chain:
 - `s0`: stage-0 answers `y0` recorded from fresh `wireHN 3 0 0 8 0 a b` calls;
 - `(dom1, val1)`: memoized partial map of fresh stage-1 `wireHRep 3 0 0 8 0 x0` calls;
@@ -544,15 +469,6 @@ inductive ChildDisc : Type where
   | bothDisclosed
   | bothHidden
   deriving DecidableEq
-
-noncomputable def stage0Guess : ChildDisc → ℝ≥0∞
-  | .bothDisclosed => 0
-  | .bothHidden => PkE.nM * PkE.nM
-
-theorem stage0Guess_le_gCap (d : ChildDisc) : stage0Guess d ≤ fr 1 (2 ^ 187) := by
-  cases d
-  · exact zero_le_gCap
-  · exact nM_sq_le_gCap
 
 section WeightDefs
 
@@ -1244,27 +1160,6 @@ theorem pkWeight_step (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
   | stage1 x0 => exact pkWeight_step_stage1 spec hh hc st x0 hfresh hg sv hsv
   | stage2 x1 => exact pkWeight_step_stage2 spec hh hc st x1 hfresh hg sv hsv
 
-/-- Explicit corollary for the disclosed-children case (`g = 0`, e.g. after signature 1 or under
-`Pub sd sw topTree` in `S2769`, where both top children and `pk_sum` are already public). -/
-theorem pkWeight_step_disclosed (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : cE ≤ PkE.nS + h) (st : ChainState) (q : ChainQuery) (hfresh : st.fresh q)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    (0 : ℝ≥0∞) + sv * (pkWeight spec st * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if pkFlag spec st q y then 0
-        else pkWeight spec (st.step q y)) :=
-  pkWeight_step spec hh hc st q hfresh zero_le_gCap sv hsv
-
-/-- Explicit corollary for stage 0 parameterized by `ChildDisc` (both children disclosed vs
-both children hidden). -/
-theorem pkWeight_step_childDisc (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : cE ≤ PkE.nS + h) (st : ChainState) (d : ChildDisc) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    stage0Guess d + sv * (pkWeight spec st * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if pkFlag spec st .stage0 y then 0
-        else pkWeight spec (st.query0 y)) :=
-  pkWeight_step_stage0 spec hh hc st (stage0Guess_le_gCap d) sv hsv
-
 /-! ### 5. Adaptive 3-call chain player lift to `J8.GoodW` and `J8.lemmaSW_one` -/
 
 /-- Adaptive player interacting with a 3-call root chain: at each step either stops or submits a
@@ -1275,93 +1170,7 @@ inductive ChainAdv : Type where
   | query (q : ChainQuery) (g : ℝ≥0∞) (hg : g ≤ fr 1 (2 ^ 187))
       (k : BitVec 256 → ChainAdv) : ChainAdv
 
-/-- Interpret a `ChainAdv` as a `SpikeJ.SAdv`. Non-fresh queries repeat the cached answer with
-`g = 0` and no state change (matching memoization in `DetSt`). -/
-noncomputable def ChainAdv.toSAdv (spec : PkChainSpec τ) (st : ChainState) : ChainAdv → SAdv
-  | .done => .done
-  | .query q g _ k =>
-      if st.fresh q then
-        .node ($ᵗ BitVec 256) (fun y => pkFlag spec st q y) g
-          (fun y => (k y).toSAdv spec (st.step q y))
-      else
-        let cached : BitVec 256 := match q with
-          | .stage0 => 0
-          | .stage1 x0 => st.val1 x0
-          | .stage2 x1 => st.val2 x1
-        .node (pure cached) (fun _ => false) 0 (fun y => (k y).toSAdv spec st)
-
-/-- Every adaptive `ChainAdv` satisfies `J8.GoodW PkE.nS h (pkWeight spec st)`. -/
-theorem chainAdv_goodW (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : cE ≤ PkE.nS + h) (A : ChainAdv) :
-    ∀ st : ChainState, GoodW PkE.nS h (pkWeight spec st) (A.toSAdv spec st) := by
-  induction A with
-  | done =>
-    intro st; exact pkWeight_le_one spec st
-  | query q g hg k ih =>
-    intro st
-    unfold ChainAdv.toSAdv
-    by_cases hfr : st.fresh q
-    · rw [if_pos hfr]
-      refine ⟨pkWeight_le_one spec st, hg.trans gCap_le_nS,
-        fun y => pkWeight spec (st.step q y), fun y => pkWeight_le_one spec _,
-        fun sv hsv => pkWeight_step spec hh hc st q hfr hg sv hsv,
-        fun y => ih y (st.step q y)⟩
-    · rw [if_neg hfr]
-      refine ⟨pkWeight_le_one spec st, bot_le, fun _ => pkWeight spec st,
-        fun _ => pkWeight_le_one spec st, fun sv hsv => ?_, fun y => ih y st⟩
-      simp only [Bool.false_eq_true, ↓reduceIte, expectedValue_pure]
-      exact step_scaled (o := 0) (pkWeight_le_one spec st) hsv hh bot_le (by simp) (by simp)
-
-/-- **Survival bound for any adaptive 3-call root-chain adversary** at `ChainState.init`:
-`E[1[win] + Σ g] ≤ PkE.nS * n + (1 - (1 - h)^n)`. -/
-theorem chainAdv_survival (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : cE ≤ PkE.nS + h) (A : ChainAdv) (n : ℕ) :
-    expectedValue (play (A.toSAdv spec ChainState.init) n) J ≤
-      PkE.nS * (n : ℝ≥0∞) + (1 - (1 - h) ^ n) := by
-  have hG := chainAdv_goodW spec hh hc A ChainState.init
-  rw [pkWeight_init] at hG
-  exact lemmaSW_one PkE.nS h nS_ne_top' _ hG n
-
 /-! #### Concrete attack corollaries (forward disclosed, reverse pre-cache, middle-out collision) -/
-
-/-- Forward 3-step attack (`stage0 → stage1 → stage2`) with both top children already disclosed
-(`g = 0` at every step). -/
-def forwardDisclosedAdv : ChainAdv :=
-  .query .stage0 0 zero_le_gCap fun y0 =>
-    .query (.stage1 y0) 0 zero_le_gCap fun y1 =>
-      .query (.stage2 y1) 0 zero_le_gCap fun _ => .done
-
-theorem forwardDisclosed_survival (spec : PkChainSpec τ) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : cE ≤ PkE.nS + h) :
-    expectedValue (play (forwardDisclosedAdv.toSAdv spec ChainState.init) 3) J ≤
-      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
-  chainAdv_survival spec hh hc forwardDisclosedAdv 3
-
-/-- Reverse pre-caching attack (`stage2 x1 → stage1 x0 → stage0`) with both top children disclosed. -/
-def reverseAdv (x1 x0 : BitVec 256) : ChainAdv :=
-  .query (.stage2 x1) 0 zero_le_gCap fun _ =>
-    .query (.stage1 x0) 0 zero_le_gCap fun _ =>
-      .query .stage0 0 zero_le_gCap fun _ => .done
-
-theorem reverseAdv_survival (spec : PkChainSpec τ) (x1 x0 : BitVec 256)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) :
-    expectedValue (play ((reverseAdv x1 x0).toSAdv spec ChainState.init) 3) J ≤
-      PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
-  chainAdv_survival spec hh hc (reverseAdv x1 x0) 3
-
-/-- Middle-out multi-collision attack: two stage-1 queries (`x0, x0'`), then stage 2 on the first
-output `y1`, then stage 0 (testing the `pre1.card ≥ 2` branch when `y1' = y1`). -/
-noncomputable def middleOutAdv (x0 x0' : BitVec 256) : ChainAdv :=
-  .query (.stage1 x0) (fr 1 (2 ^ 256)) fr256_le_gCap fun y1 =>
-    .query (.stage1 x0') (fr 1 (2 ^ 256)) fr256_le_gCap fun _ =>
-      .query (.stage2 y1) (fr 1 (2 ^ 256)) fr256_le_gCap fun _ =>
-        .query .stage0 0 zero_le_gCap fun _ => .done
-
-theorem middleOutAdv_survival (spec : PkChainSpec τ) (x0 x0' : BitVec 256)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) :
-    expectedValue (play ((middleOutAdv x0 x0').toSAdv spec ChainState.init) 4) J ≤
-      PkE.nS * (4 : ℝ≥0∞) + (1 - (1 - h) ^ 4) :=
-  chainAdv_survival spec hh hc (middleOutAdv x0 x0') 4
 
 /-! ### 6. Abstract product composition with any other `GoodW` weight (e.g. `J8.repWeight`, `SmWeight.mergeWeight`) -/
 

@@ -2,6 +2,9 @@
 import ShrincsGolfCandidate.Match.CodeWLivePrefix
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 
+/-! Transport the two fork histograms through eleven middle rounds
+and two different head laws. Charge the floors at the actual points
+where the packed implementation rounds. -/
 namespace Pair54.Row.Live.Pairs.Fork.Run
 open ShrincsGolfCandidate.CodeW Finset Flow Radix Function
 noncomputable section
@@ -173,6 +176,8 @@ def afterOne (q k j h o : ℕ) (i : Cell) :=
   if j < i.2 ∨ i.1.1 = 0 then 0 else
     restAt 7 (hist q k 11) i.1.1 (j-i.2) h o i.1.2
 
+/-- Only the round-one coefficients still occur in this expression.
+The continuation uses the verified packed middle and terminal rows. -/
 theorem head_one (s : Bool) (hk : k ≤ 2)
     (hq : q ≤ 28) (κ : State q)
     (hm : population κ 0 + population κ 1 ≤ 7) (hj : j < 79) :
@@ -212,6 +217,7 @@ theorem head_one (s : Bool) (hk : k ≤ 2)
     exact head_zero s hk hq _ _ _ (by omega) (by omega)
   next hz => exact head_suffix s hk hq _ (by omega) _ _ (by omega) (by omega)
 
+/-- Round one uses both books with a common continuation. -/
 def suffix1 (q k j : ℕ) (s : Bool) := exactBin q s k 12 j
 
 def before1 (q k j : ℕ) (p : Pop) :=
@@ -305,6 +311,7 @@ theorem mix_ok (hk : k ≤ 2) (hq : q ≤ 28)
   rw [mixAt,show q - p 0 - p 1 - p 2 = p 3 by omega]
   exact ⟨b.1,b.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by unfold suffixErr error; omega)))⟩
 
+/-- Delay the background draws until the first rank is known. -/
 def nextBin (q k j a b h t : ℕ) :=
   if a = 0 then 0 else expandAt q 7 (weights 16 2) (weights 16 3) (hist q k 11)
     (second 16 k false) (second 16 k true) a j t b h
@@ -661,6 +668,7 @@ theorem limits (h : Heads 16 k) (hk : k ≤ 2) (hq : q ≤ 28)
   exact le_trans (sum_le_sum_of_subset_of_nonneg (range_mono (min_le_left _ _))
     (fun _ _ _ => charge_nn _ _ _)) (le_add_of_nonneg_right (charge_nn _ _ _))
 
+/-- Low 197 bits per 384-bit slot after grouping the initial draw. -/
 def valueAt (q k j : ℕ) := Fold.takeBin (result q k) j 384
 
 theorem packed_error (hq : q ≤ 28) (hk : k ≤ 2) (hj : j < 79) :

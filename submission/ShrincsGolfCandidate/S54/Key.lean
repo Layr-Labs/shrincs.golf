@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.S54.Walk
 import ShrincsGolfCandidate.Match.J7Early
 import ShrincsGolfCandidate.Match.CodeWCovGame
 
+/-! The reference key governs the digest tape only. The stride game still
+uses its own line and seed distribution for the first-success estimate. -/
 namespace ShrincsGolfCandidate.S54
 open S2769 (HTPos GoodDigest)
 
@@ -18,6 +20,8 @@ namespace ShrincsGolfCandidate.J7
 open S2769 S2769.Red
 open Bgs4.Ext2899.R97
 
+/-- A moment certified for reference keys applies to every key with the
+same digest law. Both the tape and the fresh draw depend only on P.dist. -/
 theorem moment_of_reference {cap weight factor}
     (h : ∀ {S : Finset HTPos} {P : J4.Params}, KeyW.Security.IsKey S P → weight ≤ wgt S →
       Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap

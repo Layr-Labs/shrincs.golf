@@ -14,37 +14,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-theorem rob_lt (a : Nat) : rob a < 256 := Nat.mod_lt _ (by decide)
-
-/-- A byte of the data section. -/
-theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : (s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a) := by
-  have hk : RODATA_LO = 0xfffa70 := rfl
-  have e1 : (BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO := by rw [wof]; omega
-  have h1 := getByte_aligned_eq s (BitVec.ofNat 64 RODATA_LO) (by omega) (a / 8) (a % 8) (Nat.mod_lt _ (by decide)) (by omega)
-  rw [e1, Nat.div_add_mod, bv_ofNat_add, h _ (by omega)] at h1
-  rw [h1]
-  apply BitVec.eq_of_toNat_eq
-  rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
-    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
-  omega
-
-/-- `lbu` from the data section. -/
-theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt image p code) (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
-    {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx))
-    (hro : RodataAt s) {a : Nat} (ha : a < 1424) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * (idx + 1)) ∧ RegsPreserved [rd] s t ∧ t.getReg rd = BitVec.ofNat 64 (rob a) ∧ ∀ m, t.getMem m = s.getMem m := by
-  have hk : RODATA_LO = 0xfffa70 := rfl
-  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
-  have st := Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
-  rw [hA, ro_byte hro ha] at st
-  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
-  · change s.pc + 4#64 = _
-    rw [hpc, BitVec.add_assoc]; congr 1; exact bv_ofNat_add _ 4
-  · rw [MachineState.getReg_setPC]
-    exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
-  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
-  · simp
-
 /-- A block without obligations, stores and branches: only the values matter. -/
 theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hobl : res.st.obl = []) (hmem : res.st.mem = [])

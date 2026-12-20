@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighBroad
 
+/-! Split a large first-moment check by the size of the parent group.
+Each band covers every possible owner count, including zero. -/
 namespace Pair54.Row.Live.High.Cache.Slice
 open Flow Pack
 open ShrincsGolfCandidate.J9.Stride91.Price.Grid (upper)
@@ -47,6 +49,7 @@ theorem Agrees.apply {L : ℕ} {f : Up.Table} (h : Agrees u v 0 (q+1))
 def rootAt (tab : Rows) : V := fun a b =>
   force (Nat.add a b) fun m => entry tab m (cond (Nat.ble m 18) a 0)
 
+/-- Each head uses a separate checkpoint. -/
 theorem checkpoint (good : Middle q 12 tab) (z : Bool)
     (first : Agrees (Pack.step q 1 (grid U 1 z) (readAt tab)) (broadAt head) 0 (q+1))
     (last : Agrees (Pack.step q 0 start1 (broadAt head)) (rootAt topTab) 0 (q+1)) :
@@ -63,6 +66,8 @@ theorem checkpoint (good : Middle q 12 tab) (z : Bool)
     unfold weights; split_ifs <;> decide
   exact (start_ok f _ hw (show 0+0+0+q ≤ q by omega)).read.symm
 
+/-- Once m exceeds twelve, all three first-round books drop the
+local test. Share the free draws and compare just the stored outputs. -/
 theorem reuse {t t' : Rows} {f : V}
     (a : Agrees (Pack.step q 1 t f) u 0 r) (sameTail : Agrees u v 13 r)
     (b : Agrees (Pack.step q 1 t' f) v 0 13) :

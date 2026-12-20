@@ -1,6 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveFits
 
+/-! A generating function for both heads. Mark the two child counts
+and the score separately. A full labelled sample uses at most eleven
+13-bit draws and two 9-bit target ranks. A 164-bit digit therefore
+suffices even without removing the unused rank draws. -/
 namespace Pair54.Row.Live.Poly
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -91,6 +95,8 @@ theorem digit (hr : r.val < 2) (κ : State q) (hq : q ≤ 11)
     ← Nat.cast_pow,← Nat.cast_mul,Nat.floor_div_eq_div]
 
 
+/- Evaluate the same integer through the cumulative threshold law.
+The polynomial factors over visitors after the exclusion set is fixed. -/
 def mark (p : Pop) := (base ^ (24*p 0+288*p 2) : ℕ)
 def weight (k n : ℕ) := base ^ score n * Axis.weight k n
 def linear (c : Pop) := c 0 * base^24 + c 2 * base^288 + c 3
@@ -233,6 +239,7 @@ theorem transform_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (a b k : ℕ) :
   funext u w
   rw [excluded _ _ hr,mul_right_comm]
 
+/-- Fixed data needed for a single book and one of the three moments. -/
 def RowsOk (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Flow.Rows) :=
   ∀ a b, 0 < a → a < 8 → a+b ≤ l →
   ∃ x : ℕ, (x:ℚ) = reduced U s r a b k * 512^b ∧
@@ -262,6 +269,9 @@ theorem books (hk : k ≤ 2)
     digits (by decide) hk (by decide) c,digits (by decide) hk (by decide) d⟩
 
 
+/- A forward difference of the score at each threshold replaces the
+alternating sum over pairs of threshold vectors. The operation uses
+signed integers, including on the faces of the bounding box. -/
 def box (C : Grid) : ℕ → (Grid → ℤ) → ℤ
   | 0, f => f 0
   | n+1, f => ∑ i ∈ range (C n + 1), box C n (fun u => f (update u n i))
@@ -368,6 +378,9 @@ theorem rows_of_packed {l : ℕ} {law : Flow.Rows} (hr : r.val < 2)
   rw [Nat.cast_mul,Nat.cast_pow,packed_nat U s hr ha]
   norm_num
 
+/- Group thresholds by the coordinates below their caps. One restricted
+set gives one visitor polynomial for every threshold on that face.
+The owner sum on the face is shared across all visitor loads. -/
 def face (C : Grid) (J : Finset ℕ) : ℕ → (Grid → ℤ) → ℤ
   | 0, f => f 0
   | n+1, f => if n ∈ J then

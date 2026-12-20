@@ -3,6 +3,9 @@ import ShrincsGolfCandidate.Match.CodeWLivePairs
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTF
 
+/-! The two leaves at the fork share the same visitor samples. Group
+by both hit counts, use the packed two-leaf rank polynomial for the
+product and retain all assignments in the probability charge. -/
 namespace Pair54.Row.Live.Pairs.Fork
 open ShrincsGolfCandidate.CodeW Finset Local11
 open P512S (Leaf hi dvl full slot slot2)
@@ -131,6 +134,8 @@ theorem reduce (U : ℕ) [NeZero U] (s : Bool) (κ : State q) (ha : 0 < populati
   rw [tipMean,tipMean,amount U s κ ha,amount U s κ ha,count_next,count_next]
   rfl
 
+/- Count every leaf assignment in the probability term. This includes
+zero products, which can only reduce the lower bound. -/
 def choices := univ.erase (0 : Leaf)
 
 theorem widths : 7 * (8 ^ 6 * 255 ^ 9) < 2 ^ 96 := by decide
@@ -270,6 +275,8 @@ theorem base_le (U : ℕ) [NeZero U] (s : Bool) (κ : State q) (S : ℕ → ℕ 
   · simp only [mul_zero,sub_zero]
     exact sum_nonneg fun _ _ => umean_nonneg fun _ => le_max_left _ _
 
+/- Pack the 21 group configurations separately by owner count. A single
+grid of 800 threshold triples supplies all 16 lists in each check. -/
 def table : List (List (List (List ℕ))) :=
   [[[], [[1894814]],
    [[71995956, 2842221], [2842221]],
@@ -361,6 +368,7 @@ theorem lookup (ha : 0 < a) (lim : a+b ≤ 6) (hi : 0 < i) (hj : 0 < j) (sub : i
   · exact group5
   · exact group6
 
+/- Exact terminal means for both nonempty children. -/
 
 open P512L (sw3 tb3 ps3 ng3 bx_nat)
 open End15 (S1 np NP tN cA sA_ok eA_eq r1)

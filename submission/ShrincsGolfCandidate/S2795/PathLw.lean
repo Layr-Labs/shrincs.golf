@@ -46,13 +46,6 @@ structure WOK (m W Pw q : ℕ) : Prop where
   w1 : 16 ^ q * 255 ^ (m + 7) < 2 ^ W
   w0 : 16 ^ q * 255 ^ (m + 7) < 2 ^ W
   wd : 4 * q + 33 + (Pw - 32 + q) < W
-theorem wA {q : ℕ} (hq : q ≤ 28) : WOK 1 288 146 q :=
-  ⟨le_rfl, hq, by norm_num, by norm_num, by norm_num, lt_of_le_of_lt (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hq)) (by norm_num),
-    lt_of_le_of_lt (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hq)) (by norm_num), by omega⟩
-theorem wB {q : ℕ} (hq : q ≤ 28) : WOK 2 313 171 q :=
-  ⟨by norm_num, hq, by norm_num, by norm_num, by norm_num, lt_of_le_of_lt (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hq)) (by norm_num),
-    lt_of_le_of_lt (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by norm_num) hq)) (by norm_num), by omega⟩
-
 /-- **Round 1**: table, shape and law. -/
 theorem lw1_ok {m W Pw q : ℕ} (h : WOK m W Pw q) : ∃ K w, (∀ k, lw1 m W Pw q (O1 m W 0) (O1 m W 1) k = k K) ∧ KOK W q (fun s => min s 8 + 1) K w ∧
     ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16), ∀ s ≤ q, Fintype.card Z = s → ∀ x e, x + e ≤ s → ∀ d, lwU dg1 m (scE 255) 8 M l x e d * (16 ^ s * 2 ^ 32) ≤ (w s (min M.card 8) x e d : ℕ) := by

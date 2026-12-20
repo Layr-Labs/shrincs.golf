@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne

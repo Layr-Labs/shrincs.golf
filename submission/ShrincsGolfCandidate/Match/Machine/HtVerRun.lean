@@ -1,15 +1,7 @@
 -- Modified 2026-12-19 (Yukon, verify L): `Prepared` for the layer loop (tree words of the ten pair blocks in a loop, 52 steps); `covCyc` 12,116 / 11,039; the layers take 26,649 / 24,486 / 26,649 / 24,592 cycles; `ht_verify` 102,397.
 -- Modified 2026-12-19 (Yukon, verify V2): layer 3 costs 7 more (99,923).
--- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
--- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
 -- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
--- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
--- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf

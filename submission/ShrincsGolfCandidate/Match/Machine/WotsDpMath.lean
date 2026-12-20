@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove row selection and the single transition to the common prefix. Derive tight support and digit-complement symmetry from the cut recurrence.
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.S2795.WotsProof

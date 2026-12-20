@@ -1,5 +1,3 @@
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
--- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v3): keygen chains share one header per loop body; x21, x24 and x17 carry from chain to chain.
 import ShrincsGolfCandidate.Match.Machine.FoldKg

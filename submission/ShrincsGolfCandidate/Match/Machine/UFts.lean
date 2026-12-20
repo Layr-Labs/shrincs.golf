@@ -1,16 +1,8 @@
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): linked layers take WalkSharedAt (walk + stub).
--- Modified 2026-12-19 (Yukon, signer D): c1 call to the owner's copy at 0x6144, merge at 0x60f4; layout lemmas give `Lay`.
--- Modified 2026-12-18 (Yukon, signer S): `linked` and `marked_linked` take `hw`, the shared walk (Retry.sharedCode) in `rest`.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `At.reduce` at 0x6144; `PreBlocks` (the runtime's guard blocks without it) and `PreBlocks.blocks`.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
 
-/-! # F joint search
-
-The three guard levels start from the HASH output of the eighth, quarter
-or half. At each reduction save the node if the remaining step count equals
-the digit. Preserve the endpoint bit alongside the saved opening. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
 
@@ -78,9 +70,7 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
-/-- The relative call at word one targets the adjacent chain reducer.
-The body from the digit comparison through the return has no other
-external jumps. The caller saves its return address at sp+120. -/
+-- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x6144.
 def chainCode := [0x08700693#32,0x5c9030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
@@ -289,8 +279,6 @@ theorem oneGuard (hc : At im) (live : Live g st (n+1) s x) (h : st+n+1 < 128) :
     (Frame.ofBuf r m).trans fr,fun ne i hi => (mu ne i).trans (m i hi)⟩
 
 
-/-- A segment ending with n steps left. Once the segment starts at or
-below the digit, no further transition writes the saved opening. -/
 theorem segment (hc : At im) (len : Nat) (live : Live g st (len+n) s x) (h : st+len+n < 128) :
     Amt im s (ftsChainM g.pos 0 g.ow g.d g.idx st len x) (37*len)
       fun t y _ m => m = len ∧ Live g (st+len) n t y ∧ Frame g.p s t ∧
@@ -423,9 +411,6 @@ theorem guardRun (hc : At im) (ht : Stack F) (pc : s.pc = 0x2378#64) (args : Arg
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hash_merge_m)
 
-/-- Use the same entry for eighth, quarter and half merges. x8 and x25
-are the heap and list indices. x19 through x21 hold the guard header,
-chain length and digit, untouched by the two-child HASH. -/
 def setupCode : List (BitVec 32) := [
   0x00098713#32,0x000a0813#32,0x000a8893#32,0x00a407b7#32,0x00a41293#32,0x005787b3#32,
   0x005c9293#32,0x005787b3#32,0x00001337#32,0x02033023#32,0x02033423#32,0xe9dff06f#32]
@@ -433,13 +418,17 @@ def setupCode : List (BitVec 32) := [
 def block (rest : List (BitVec 32)) := guards (CODE_hash_merge_m ++ (setupCode ++ rest))
 
 structure Blocks (im : Image) : Prop extends At im where
-  merge : CodeAt im 0x60f4 CODE_hash_merge_m
+  merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-/-- Yukon, signer D: what the layout gives; c1 and merge run the owner's copies. -/
-structure Lay (im : Image) : Prop where
+/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x6144). -/
+structure PreBlocks (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
+  merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
+
+theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x6144 CODE_hout_node_c1) : Blocks im :=
+  ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
 
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by
   rw [block,guards_length,List.length_append,List.length_append,
@@ -448,12 +437,12 @@ theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest
 
 theorem block_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (block rest)) (hb : 90+rest.length < 2^32) :
-    Lay im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
+    PreBlocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
   have h : (CODE_hash_merge_m ++ (setupCode ++ rest)).length = 32 + rest.length := by
     rw [List.length_append,List.length_append,show CODE_hash_merge_m.length = 20 from rfl,
       show setupCode.length = 12 from rfl]; omega
   obtain ⟨loop,pick,more⟩ := guards_at code (by omega)
-  refine ⟨⟨loop,CodeAt.sub more 20 12 (by omega)⟩,pick,?_⟩
+  refine ⟨⟨loop,CodeAt.sub more 0 20 (by omega),CodeAt.sub more 20 12 (by omega)⟩,pick,?_⟩
   have a := CodeAt.sub more 32 rest.length (by omega)
   rw [show (CODE_hash_merge_m ++ (setupCode ++ rest)).drop 32 = rest from rfl,List.take_length] at a
   exact a
@@ -500,7 +489,7 @@ theorem setup_run (hc : Blocks im) (pc : s.pc = 0x24b0#64) (src : Info g i j s)
 
 structure Merge (g : Param) (i j nonce : Nat) (s : MachineState) (x y : Node) : Prop
     extends Info g i j s where
-  pc : s.pc = 0x60f4
+  pc : s.pc = 0x2460
   link : s.getReg .x1 = 0x24b0
   x10 : s.getReg .x10 = packHdr0 0 KIND_BGS_NODE 0 g.idx (g.d+1) nonce 0
   x11 : s.getReg .x11 = W (bgsWord1 g.pos 0 g.ow)
@@ -548,8 +537,6 @@ theorem mergeRun (hc : Blocks im) (ht : Stack F) (h : Merge g i j nonce s x y)
   rintro u y _ _ _ ⟨rfl,ret,fr'⟩
   exact ⟨rfl,ret,fr.trans fr'⟩
 
-/-- Bridge the three guard depths to the entry type used by the search.
-The heap address uses i, while z is the index within the level. -/
 def params (pos z d width : Nat) (ds : List Nat) (hi : i < 1024) (hj : j < 32)
     (small : ds.getD d 0 < 128) : Param :=
   ⟨pos,z / width,d,z % width,ds.getD d 0,slot i j,small,
@@ -625,15 +612,10 @@ abbrev gate : Word := 0x24e0#64
 abbrev prepare : Word := 0x24f0#64
 abbrev advance : Word := 0x2524#64
 
-/-- At the gate keep the left slab base in x3 and x10. The two mark
-callbacks return via x1. The scan clobbers x10, so reload it after
-clearing marks. The candidate cursor stays in x22. -/
 def branches : List (BitVec 32) := [0x0080006f#32,0x0540006f#32]
 def rowCode : List (BitVec 32) := [
   0x060000ef#32,0x00000893#32,0xa79ff06f#32,0x058000ef#32,0x00018513#32]
 
-/-- Supply x20 = parent count and the two sort arrays, parent slab,
-packed destination and candidate base at sp + 0, 8, 16, 24 and 32. -/
 def sortCode : List (BitVec 32) := [
   0x000a0c93#32,0x00013503#32,0x00813583#32,0x01013683#32,0x00068a93#32,0x01813a03#32,
   0x02013b83#32,0x00000c13#32,0x00000893#32,0x000020b7#32,0xafc08093#32,0xc70ff06f#32]
@@ -679,17 +661,15 @@ theorem valid (space : resume.length+batch.length = 53)
   apply Retry.valid _ _ _ _ _ _ _ _ space he ha
   rw [Guard.block_length,length_driver]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32)
-    (hw : WalkSharedAt rest 816) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
     let im := signer resume batch main fail twin setup clear rest extra
-    At im ∧ Linked im ∧ Guard.Lay im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x2570 [setup] ∧ CodeAt im 0x2574 [clear] ∧ CodeAt im 0x2578 rest := by
   have len := length_driver setup clear rest
   have gl := Guard.block_length (driver setup clear rest)
   obtain ⟨retry,entry,scan,stop,win,front⟩ := Retry.linked resume batch main 0x51c0006f fail twin
     (Guard.block (driver setup clear rest)) extra space (by omega)
-    (Retry.WalkSharedAt.shift (fun _ => rfl) hw)
   obtain ⟨guard,pick,code⟩ := Guard.block_at front (by omega)
   have bl := body_length fail twin (Guard.block (driver setup clear rest))
   obtain ⟨_,_,_,_,_,_,_,_,sort,usable,_⟩ := packed_code resume batch (exits main 0x51c0006f)
@@ -780,10 +760,6 @@ theorem sort_start (hc : At im) (pc : s.pc = gate+12) {F : Nat}
     sp',Guard.W,ad8]
   all_goals rfl
 
-/-- Saved uses one-based child fields. The mark loop indexes by the
-stored right field, while the scan indexes by the logical right index.
-Subtract one dword from x25 only for the duration of a mark callback.
-The extra dword immediately before the marks is reserved as padding. -/
 def adjust : List (BitVec 32) := [
   0xff8c8c93#32,0xf89ff0ef#32,0x008c8c93#32,0xf1dff06f#32,
   0xff8c8c93#32,0xf81ff0ef#32,0x008c8c93#32,0xf19ff06f#32]
@@ -818,16 +794,14 @@ theorem marked_valid (space : resume.length+batch.length = 53)
   apply valid _ _ _ _ _ _ _ _ _ space he ha
   rw [mark_length]; omega
 
-theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32)
-    (hw : WalkSharedAt rest 779) :
+theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
     let im := marked resume batch main fail twin rest extra
-    Marked im ∧ Linked im ∧ Guard.Lay im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Marked im ∧ Linked im ∧ Guard.PreBlocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x260c rest := by
   have len := mark_length rest
   obtain ⟨h,retry,guard,pick,enter,stop,win,on,off,code⟩ :=
     linked resume batch main fail twin 0x07c0006f 0x0880006f (markCode rest) extra space (by omega)
-      (Retry.WalkSharedAt.shift (fun _ => rfl) hw)
   refine ⟨⟨h,on,off,CodeAt.sub code 0 29 (by omega),CodeAt.sub code 29 8 (by omega)⟩,
     retry,guard,pick,enter,stop,win,?_⟩
   have a := CodeAt.sub code 37 rest.length (by omega)
@@ -868,8 +842,6 @@ theorem callback_end (hc : Marked im) (on : Bool) (pc : s.pc = retPC on)
   · exact ⟨_,symRun_sound onRet (CodeAt.sub hc.adapter 2 2 (by decide)) s pc trivial,
       rfl,h,SymState.regsPreserved rfl s _,fun _ => rfl⟩
 
-/-- Preparing a left scan reads just the node, so it works for both
-types of packed record and does not need zero-based child indices. -/
 theorem row_start_packed (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} {tip : Bool} (l : PSt)
     (align : eb%8 = 0) (bound : eb+24*l.es.length ≤ MEMORY_BYTES) (valid : x < l.es.length)
     (base : s.getReg .x10 = Guard.W eb) (idx : s.getReg .x12 = Guard.W (x+1))
@@ -886,8 +858,6 @@ theorem row_start_packed (hc : At im) (pc : s.pc = gate+8) {eb x : Nat} {tip : B
   have run := row_start hc pc a align (by rwa [len]) (by rwa [len]) base idx ents.1
   rwa [val] at run
 
-/-! Shift both stored indices, but only the base of the right-hand mark
-table. The left head is already selected using the logical index. -/
 
 def storedPairs (F : List PEnt) := F.map (record false 0)
 
@@ -1020,8 +990,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open Survive.Link Packed
 open ShrincsGolfCandidate.S2769.Scheme
 
-/-- All descendants fit a single pair of sort buffers. The root
-represents offers and is never sorted. -/
 def Room : Tr → Prop
   | .tip n => n ≤ 10260
   | .join _ n l r => n ≤ 10260 ∧ Room l ∧ Room r
@@ -1078,8 +1046,6 @@ theorem geometry {d : WalkPlan} {i m : Nat} (h : d.Valid)
     Or.inl (by omega),Or.inr (by omega),Or.inr (by omega)⟩
 
 
-/-- The shared merge sort fits the SFIT allowance even for a short
-last run. At least eight cycles remain for the caller at each list. -/
 theorem sort_cost {m c : Nat} (le : m ≤ c) :
     Nat.clog 2 m * (16*m+21) + 36*m + 3 + 8 ≤ SFit.sortCost c := by
   let k := if c ≤ 1 then 0 else (c-1).log2+1
@@ -1115,8 +1081,6 @@ private theorem nodup (es : List PEnt) :
     rw [List.getD_eq_getElem _ _ lj,← List.getElem_map (h := hj),e]
     exact List.duplicate_iff_two_le_count.mp d
 
-/-- One twin check in the linked sort. On the continuing branch all
-records, including the zero twin fields, are available for selection. -/
 theorem sort_one {im : Image} {pc : Word} (hc : CodeAt im pc CODE_sort)
     {s : MachineState} {a c eb cap : Nat} {tip : Bool} {es : List PEnt}
     (saved : Saved s eb tip es) (room : es.length ≤ cap)

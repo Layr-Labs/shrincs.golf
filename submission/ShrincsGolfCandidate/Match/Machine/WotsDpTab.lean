@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Compute up to 444 counts before trimming rows to their live prefixes.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 

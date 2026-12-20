@@ -1,30 +1,20 @@
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): the keygen tail moves by -324.
 -- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
 -- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
 -- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
--- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
 -- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
 -- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
--- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
--- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
 -- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Key generation shares one pair of chain walks, layer 3 only.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.NttLoaded
 import ShrincsGolfCandidate.Match.Machine.Rod
 
@@ -88,8 +78,8 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
 
-theorem kg_jumps : Jumps 0x6100106f#32 0xce5fe06f#32 1412 :=
-  ⟨⟨5648#21,rfl,rfl⟩,⟨2092260#21,rfl,rfl⟩⟩
+theorem kg_jumps : Jumps 0x7540106f#32 0xba1fe06f#32 1493 :=
+  ⟨⟨5972#21,rfl,rfl⟩,⟨2091936#21,rfl,rfl⟩⟩
 
 theorem sg_jumps : Jumps 0x4cc0606f#32 0xe29f906f#32 6451 :=
   ⟨⟨25804#21,rfl,rfl⟩,⟨2072104#21,rfl,rfl⟩⟩

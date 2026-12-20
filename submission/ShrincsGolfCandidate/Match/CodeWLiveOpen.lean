@@ -618,26 +618,6 @@ abbrev Table := ℕ → ℕ → ℕ → ℕ
 def dot (q k a j : ℕ) (w : Table) :=
   ∑ b ∈ range (7-a), ∑ h ∈ range (q+1-a-b), w a b h * coeff q k a b h j
 
-def Fits (q d : ℕ) (lo hi : Table) : Prop :=
-  ∀ a < 8, ∀ b < 7-a, ∀ h < q+1-a-b,
-    (lo a b h : ℚ) ≤ d * measure q 2 a b h ∧ d * measure q 0 a b h ≤ hi a b h
-
-theorem dot_bounds {d a : ℕ} {lo hi : Table} (ok : Fits q d lo hi) (ha : a < 8) (j : ℕ) :
-    (dot q 2 a j lo : ℚ) ≤ d * total (selected q) 2 a j ∧
-    d * total (selected q) 0 a j ≤ dot q 0 a j hi := by
-  simp only [total_eq,dot,Nat.cast_sum,Nat.cast_mul,mul_sum,← mul_assoc]
-  constructor
-  · exact sum_le_sum fun b hb => sum_le_sum fun h hh =>
-      mul_le_mul_of_nonneg_right (ok a ha b (mem_range.mp hb) h (mem_range.mp hh)).1
-        (Nat.cast_nonneg _)
-  · exact sum_le_sum fun b hb => sum_le_sum fun h hh =>
-      mul_le_mul_of_nonneg_right (ok a ha b (mem_range.mp hb) h (mem_range.mp hh)).2
-        (Nat.cast_nonneg _)
-
-def receipt (q num den : ℕ) (lo hi : Table) :=
-  ∑ a ∈ range 8, ∑ j ∈ range 79,
-    (dot q 2 a j lo * den^2 - dot q 0 a j hi * num^2)
-
 theorem one_credit {d den x y : ℕ} (num : ℕ) (hd : 0 < den) {X Y : ℚ}
     (hx : (x : ℚ) ≤ d * X) (hy : d * Y ≤ (y : ℚ)) :
     ((x * den^2 - y * num^2 : ℕ) : ℚ) ≤
@@ -653,27 +633,6 @@ theorem one_credit {d den x y : ℕ} (num : ℕ) (hd : 0 < den) {X Y : ℚ}
     field_simp
   · rw [Nat.sub_eq_zero_of_le (le_of_not_ge h),Nat.cast_zero]
     exact mul_nonneg (by positivity) (le_max_left _ _)
-
-theorem certified {d den num target : ℕ} {lo hi : Table} (l : 2 ≤ q) (u : q ≤ 28)
-    (hd : 0 < d) (hb : 0 < den) (ok : Fits q d lo hi)
-    (pay : d * den^2 * (target * 2^24) ≤ receipt q num den lo hi) :
-    Loss.units 176 target ≤ front q ((num:ℚ)/den) := by
-  have K : 0 < (d:ℚ) * (den:ℚ)^2 := by positivity
-  have er : (receipt q num den lo hi : ℚ) ≤
-      (d:ℚ) * (den:ℚ)^2 * (16 * (2^196 * front q ((num:ℚ)/den))) := by
-    refine le_trans ?_ (mul_le_mul_of_nonneg_left
-      (combined l u (selected q) ((num:ℚ)/den)) K.le)
-    simp only [receipt,Nat.cast_sum,mul_sum]
-    refine sum_le_sum fun a ha => sum_le_sum fun j _ => ?_
-    obtain ⟨x,y⟩ := dot_bounds ok (mem_range.mp ha) j
-    exact one_credit num hb x y
-  have bound := (Nat.cast_le.mpr pay).trans er
-  simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat] at bound
-  have step := (mul_le_mul_iff_right₀ K).mp bound
-  apply (mul_le_mul_iff_right₀ (by positivity : (0:ℚ) < 16 * 2^196)).mp
-  rw [mul_assoc,mul_assoc,Loss.units]
-  refine le_trans ?_ step
-  exact le_of_eq (by ring)
 
 /- Integer form. Give the support test one factor of 512 just as
 for the first moment, so both measures use the same denominator. -/
@@ -843,29 +802,6 @@ theorem numerator_eq (q k a b h : ℕ) :
 def Checks (q : ℕ) (lo hi : Table) :=
   ∀ a < 8, ∀ b < 7-a, ∀ h < q+1-a-b,
     (lo a b h : ℤ) ≤ numerator q 2 a b h ∧ numerator q 0 a b h ≤ hi a b h
-
-theorem fits_of_checks {lo hi : Table} (ok : Checks q lo hi) :
-    Fits q (denominator q) lo hi := by
-  intro a ha b hb h hh
-  rw [← numerator_eq,← numerator_eq]
-  exact_mod_cast ok a ha b hb h hh
-
-def ask (q : ℕ) :=
-  ([6455309952, 17142925280, 42993931632, 102797264548,
-    236531053362, 523458696635, 1121299212470, 2335084058642,
-    4723144384382, 9314529170627, 17993901139210, 34008583903223] : List ℕ).getD (q-14) 0
-
-def Bill (q : ℕ) :=
-  ∃ lo hi, Checks q lo hi ∧ denominator q * Fork.Run.den^2 * (ask q * 2^24) ≤
-    receipt q Fork.Run.num Fork.Run.den lo hi
-
-theorem paid_of_checks (ok : ∀ q, 14 ≤ q → q ≤ 25 → Bill q) :
-    ∀ q, 14 ≤ q → q ≤ 25 →
-      Loss.units 176 (ask q) ≤ front q ((Fork.Run.num:ℚ)/Fork.Run.den) := by
-  intro q l u
-  obtain ⟨_,_,ck,pay⟩ := ok q l u
-  exact certified (by omega) (by omega) (by unfold denominator; positivity)
-    (by decide) (fits_of_checks ck) pay
 
 end
 end Pair54.Row.Live.Pairs.Early

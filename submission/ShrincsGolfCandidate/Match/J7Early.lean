@@ -66,15 +66,6 @@ theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ}
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr; push_cast; exact hnum'
 
-/-- Tail of the early hits at the cap `N` of a window. -/
-theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : ℕ} {q : ℝ≥0∞} {X : ℚ}
-    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
-    (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
-    Pr[fun x => N < K x | mx] ≤ ofQ (1 / 2 ^ 367) := by
-  refine ((tail_le_of_FM h (ENNReal.ofReal (1 / 2 ^ k)) ENNReal.ofReal_ne_top N).trans
-    (cap_ratio_le_w Q N k q hq hX hQq hnum)).trans ?_
-  unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
-
 theorem ofQ_add_le {x y : ℝ≥0∞} {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x ≤ ofQ a) (hy : y ≤ ofQ b) : x + y ≤ ofQ (a + b) := by
   rw [ofQ_add ha hb]; exact add_le_add hx hy
 
@@ -122,18 +113,6 @@ theorem cov2Hyp_mono {G D : Type} [DecidableEq G] (P : Prm G D) (covered : List 
   refine expectedValue_mono _ fun t2 => ?_
   exact pow_le_pow_left' (cov_mono P covered hmono fun y hy => List.mem_append_left t2 hy) 2
 
-/-- Universal trivial `Cov2Hyp` bound `1` valid for any tape length. -/
-theorem cov2Hyp_one {G D : Type} (P : Prm G D) (covered : List D → D → Prop) (L N : ℕ) :
-    Cov2Hyp P covered L N 1 := by
-  unfold Cov2Hyp
-  have h1 : ∀ t : List D, cov P covered t ^ 2 ≤ (1 : ℝ≥0∞) := fun t => by
-    have hc : cov P covered t ≤ 1 := by
-      unfold cov
-      exact (expectedValue_mono _ fun _ => ind_le_one _).trans_eq (ev_const _ 1)
-    calc cov P covered t ^ 2 ≤ (1 : ℝ≥0∞) ^ 2 := pow_le_pow_left' hc 2
-      _ = 1 := one_pow 2
-  exact (expectedValue_mono _ h1).trans_eq (ev_const _ 1)
-
 /-- The numerators at the nine caps of the 91-bit row. Outside the table
 use the full-cap bound up to the last cap and the probability bound beyond. -/
 def secondNum : ℕ → ℕ
@@ -146,24 +125,12 @@ def secondNum : ℕ → ℕ
   | 55336026449 => 351
   | _ => Match2769.MN
 
-def m2Cap (cap : ℕ) : ℚ :=
-  if cap ≤ EARLY_CAPM then Match2769.m2C else 1
-
 def m2Cap92 (cap : ℕ) : ℚ :=
   if cap ≤ EARLY_CAPM then secondNum cap / 100 / 2^168 else 1
 
 theorem m2Cap92_nonneg (cap : ℕ) : 0 ≤ m2Cap92 cap := by
   unfold m2Cap92
   split <;> positivity
-
-theorem m2Cap92_le (cap : ℕ) : m2Cap92 cap ≤ m2Cap cap := by
-  have hn : secondNum cap ≤ Match2769.MN := by
-    unfold secondNum
-    split <;> decide
-  unfold m2Cap92 m2Cap Match2769.m2C
-  split <;> first | exact le_rfl | gcongr
-
-theorem full_cap : m2Cap92 EARLY_CAPM = 589 / 100 / 2^168 := by decide +kernel
 
 /-- Only the digest distribution enters the moment. The reference line
 and the actual private stride may have different seed distributions. -/
@@ -183,32 +150,9 @@ theorem Moments.mono {a b : ℕ} (h : Moments b) (hab : a ≤ b)
       (mul_le_mul' le_rfl (ofQ_mono hm))
   exact ⟨step h.strong, step h.weak⟩
 
-/-- Missing entries within the cap use monotonicity of the tape length. -/
-theorem Moments.fallback (full : Moments EARLY_CAPM) {cap : ℕ}
-    (h : secondNum cap = Match2769.MN) : Moments cap := by
-  by_cases hc : cap ≤ EARLY_CAPM
-  · apply full.mono hc
-    rw [full_cap, m2Cap92, if_pos hc, h]
-    exact le_rfl
-  · have step {M : ℕ} {k : ℝ≥0∞} (hk : 1 ≤ k) : Moment cap M k := by
-      intro S P _ _
-      rw [m2Cap92, if_neg hc, show ofQ 1 = 1 by simp [ofQ], mul_one]
-      exact (cov2Hyp_one P J3.rowCovered ShrincsGolf.LIFETIME cap).trans hk
-    exact ⟨step le_rfl, step (by norm_num)⟩
-
 section
 variable {cap : ℕ} (moments : Moments cap)
 include moments
-
-theorem strong_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zm ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (ofQ (m2Cap92 cap)) := by
-  simpa only [one_mul] using moments.strong hp hs
-
-theorem weak_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zw ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap92 cap)) :=
-  moments.weak hp hs
 
 end
 end ShrincsGolfCandidate.J7

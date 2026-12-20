@@ -24,27 +24,18 @@ open Match2769 (signRate keyRate geom)
 open Match2769.Offers (listErr layer issue freshFail penalty skip)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
-def ER : Nat → Nat | 0 => 37 | 1 => 36 | _ => 37
 def X (i : Nat) := [36540,40605,36563,14319,25265,32099,46735].getD i 0
 def XK : Nat := 14351
 def HB (l : Nat) := Match2769.Offers.hard l
 def FB (s : Nat) := HB (4+s)
 
-theorem dead_room : ∀ l < 3, mT l * (KH * NS (l+1)) ≤ 24 * 2^144 := by decide +kernel
 theorem room : ∀ l < 3, freshFail l ≤ 1 / 2^B (l+1) :=
   fun l hl => by simpa [layer, hl] using (Match2769.Offers.retry_room l (by omega) (by omega)).2
-theorem room0 : ∀ s < 3, freshFail (4+s) ≤ 1 / 2^B 0 :=
-  fun s hs => by simpa [layer, show ¬4+s < 3 by omega] using (Match2769.Offers.retry_room (4+s) (by omega) (by omega)).2
-
 theorem keygen_ok : keygen + XK + 55 = BUDGET_KEYGEN := by decide +kernel
-theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
-
 /-- Use the very shapes passed to the signer, including the guard levels. -/
 def tr (i : Nat) : Shp :=
   if i < 4 then Signer.shp (Scheme.htShape i) else Signer.shp (Scheme.ftsShape i)
 def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + hardAt r
-/-- `Tr.hard`: both phases. -/
-def hard2 : Shp → Nat | .tip _ => 0 | .join _ _ l r => hardAt l + hardAt r
 def sqs : Shp → Nat | .tip _ => 0 | .join _ _ l r => sqs l + sqs r + (2 * l.cap)^2
 
 theorem hard_values :
@@ -63,24 +54,6 @@ theorem hard_values :
     · exact e
     · exact f
     · exact g
-
-theorem times : (∀ l < 3, mT l + HB l ≤ 2^21) ∧ ∀ s < 3, mF + FB s ≤ 2^21 := by decide +kernel
-
-
-theorem err_list (i : Nat) (hi : i < 7) : errF (1 / 2 ^ 126) (tr i) ≤ (listErr i : ℝ) := by
-  have h := Signer.list_error i hi
-  interval_cases i <;> exact h
-
-theorem fail_sum : bound * errF (1/2^126) (tr 3) ≤ 1/2^136 ∧
-    (1/2^136 + 1/2^146 : ℝ) ≤ 1/2^128 := ⟨Signer.err_ht3, by norm_num⟩
-theorem list_fail : ∀ l < 3, bound * errF (1/2^126) (tr l) ≤ 1/2^ER l := by
-  intro l hl
-  interval_cases l
-  exacts [Signer.err_ht0, Signer.err_ht1, Signer.err_ht2]
-theorem top_fail : ∀ i < 3, bound * errF (1/2^126) (tr (4+i)) ≤ 1/2^37 := by
-  intro i hi
-  interval_cases i
-  exacts [Signer.err_fts4.trans (by norm_num), Signer.err_fts5.trans (by norm_num), Signer.err_fts6]
 
 /-- Fixed round costs, excluding the reread of the successful offer. -/
 def FS (u : Nat) := if u = 16 then 781497 else if u = 32 then 816707 else 821315
@@ -124,8 +97,6 @@ theorem direct_ok : ∀ i < 7, i ≠ 3 →
   interval_cases i <;> decide +kernel
 theorem top_ok : ∀ i ∈ [3,7], penalty * (rootN i / (2^64 : ℚ)) + 1/2^64 ≤ direct i ∧
     direct i ≤ (if i = 3 then zpow (X 3) else kpow XK) := by decide +kernel
-theorem key_room : kpow (keygen + 50) * direct 7 ≤ 2^16 := by decide +kernel
-
 /-- HT rows include a single accepted reread. The three F rows include it
 in FS+1 and charge another block on the failure path as in the cap. -/
 def rows : List Nat :=
@@ -160,7 +131,6 @@ def U : List Nat :=
    2092841460368959041, 2096461052349861242, 100000000000000]
 
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^14
-theorem masses : ∀ s < 3, npos s * slot s * 468 = [325,138,5].getD s 0 * Z := by decide +kernel
 theorem affine : success (avg fStage) ≤ k 0 ∧ failure (avg fFail) ≤ k 1 := by
   constructor <;> decide +kernel
 theorem floors : ∀ s < 3, floorA ≤ success (fStage s) ∧ floorB ≤ failure (fFail s) := by

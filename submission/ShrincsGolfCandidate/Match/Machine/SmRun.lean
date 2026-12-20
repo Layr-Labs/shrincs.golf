@@ -1,7 +1,4 @@
 -- Modified 2026-12-19 (Yukon, verify V2): the adds at 0x1f04, 0x1f18, 0x1f7c call the copy at 0x1fb0 (`addRun`); `accumRun` 60/69, `finalRun` 23/26.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.SmSyn
 

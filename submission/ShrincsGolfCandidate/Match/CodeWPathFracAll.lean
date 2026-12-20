@@ -256,13 +256,6 @@ theorem drawEq17 (hu : Lane.Route U) (f : Draw U q → ℚ) :
     intro u
     congr 1
 
-theorem pairTransport17 (hu : Lane.Route U) {B : ℚ} (h : PairLe U q B) :
-    Route.PairLe U q B := by
-  unfold Route.PairLe avgSig
-  unfold PairLe off at h
-  rw [← drawEq17 hu] at h
-  simpa only [pathEq17 hu] using h
-
 /-- Average over the initial 64 starts and forget exactly the unused high bits. -/
 theorem targetMean (hu : Lane.Route U) (f : Pth U → Tape → ℚ) :
     umean Choice (fun c => f (path17 c) (fromChoice17 c).2) =

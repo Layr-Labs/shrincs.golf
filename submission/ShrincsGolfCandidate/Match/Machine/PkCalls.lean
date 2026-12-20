@@ -1,7 +1,5 @@
 -- Modified 2026-12-19 (Yukon, verify V2): `Tail47At`; the verifier's frames as a loop (`loopCode`, `run_survive_loop`): 89 steps, 111 cycles.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify foldhole): `run_survive` takes the first eight words and the tail of the packed-key routine separately, so the never-executed words 8..17 may hold other code.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.Hash
 

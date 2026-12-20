@@ -465,18 +465,6 @@ theorem Mo_join_of_tail [Nonempty V]
   exact Mo_join_using π res z hz b n T l r hc A B hA hB
     (fun s => ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T) hb hG
 
-theorem Mo_join [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
-    (hb : Bal fun v => res b (π v))
-    (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
-    (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j) (q : ℕ → ℝ)
-    (hq : ∀ s < l.cap + l.cap, pT (Fin (bins b)) ((s + 1) / 2) (s / 2) T ≤ q s)
-    (hG : ∀ s < l.cap + l.cap, z ^ s * (A ((s + 1) / 2) * B (s / 2))
-      ≤ z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2))) :
-    Mo π res z (join b n l r) T ≤ A 0 * B 0 + ∑ s ∈ range (l.cap + l.cap), q s *
-      (z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2)) - z ^ s * (A ((s + 1) / 2) * B (s / 2))) := by
-  exact Mo_join_using π res z hz b n T l r hc A B hA hB q
-    (fun s hs => (pr_disc_le π (res b) hb l.cap s T hs.le).trans (hq s hs)) hG
-
 /-- Calls of both phases: the lazy ones on a good tree, else at most the hard cap `C`. -/
 theorem total_moment [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (s : Shp) (C : ℕ) (Q : Orc N V s → ℕ)
     (hgood : ∀ o, Goodn π res s o → Q o ≤ lzy π res s 1 o) (hC : ∀ o, Q o ≤ C) :

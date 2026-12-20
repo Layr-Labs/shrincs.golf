@@ -84,8 +84,6 @@ theorem prices (l : 14 ≤ q) (u : q ≤ 26) (hj : j ∈ Ico 26 66) :
 
 def num := 3110333757880712215973914390876313878528
 def den := 236637227786436943170554815294651165008544921875
-def fork176 (q : ℕ) := ([7221934118, 17025602692, 38648767230, 84814009175, 180518954317, 373680403658, 754086327938, 1486494132642, 2867404242422, 5420822057272, 10057259519039, 18333857701312, 32874037045037, 58035622751841, 100961322392281] : List ℕ).getD (q-14) 0
-
 def bid (v w : ℕ) := v * den^2 - (w+Clip.err) * num^2
 def offer (q : ℕ) := ∑ j ∈ Ico 26 66, bid (lo q j) (hi q j)
 
@@ -108,11 +106,6 @@ theorem credit26 (q : ℕ) (l : 14 ≤ q) (u : q ≤ 26) :
   obtain ⟨v,w⟩ := prices l u hj
   exact tsub_le_tsub (Nat.mul_le_mul_right _ v)
     (Nat.mul_le_mul_right _ (Nat.add_le_add_right w _))
-
-theorem fork26 (q : ℕ) (l : 14 ≤ q) (u : q ≤ 26) :
-    Loss.units 176 (fork176 q) ≤ forks 16 q ((num:ℚ)/den) := by
-  refine le_trans ?_ (credit26 q l u)
-  interval_cases q <;> decide +kernel
 
 end
 end Pair54.Row.Live.Pairs.Fork.Run

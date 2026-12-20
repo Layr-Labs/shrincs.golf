@@ -1,5 +1,3 @@
--- Modified 2026-12-19 (Yukon, verify VS): `TableAt`: the digit-script op bytes at 0xfc0.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Img
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Machine.Defs
@@ -137,9 +135,6 @@ def DataAt (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
     s.getMem (BitVec.ofNat 64 (base + 8 * i)) = bytesToWordLE ((data.drop (8 * i)).take 8)
 
 abbrev RodataAt := DataAt verifyData RO_FOLD_ODD
-
-/-- Yukon VS: the digit-script op bytes, copied to 0xfc0 by the entry stub. -/
-def TableAt (s : MachineState) : Prop := DataAt scriptTable 0xfc0 s
 
 /-- The path slot contains the sibling quotient multiplied by the full modulus. -/
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=

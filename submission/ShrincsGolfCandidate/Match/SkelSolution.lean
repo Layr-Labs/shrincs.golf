@@ -1,45 +1,62 @@
--- Modified 2026-12-19 (Yukon, signer 2B): the signer image is 23,452 bytes (5,439 code words).
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): keygen 6,980 -> 6,656 bytes (1,606 code words + 232 data bytes); total 40,240 -> 39,916.
--- Modified 2026-12-19 (Yukon, signer M1): signer 24,104 bytes.
--- Modified 2026-12-19 (Yukon, verify VS): the verifier is 2,089 code words + 800 data bytes (9,156 bytes): digit scripts as an op table and interpreter.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier is 2,167 code words + 736 data bytes (9,404 bytes): the tail fields run through the field loop.
--- Modified 2026-12-19 (Yukon, keygen KD): keygen 7,145 -> 6,980 bytes (1,687 code words + 232 data bytes); total 42,009 -> 41,844.
--- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
--- Modified 2026-12-19 (Yukon, signer D): signer image 5884 words (Guard hash calls share the owner's copies).
--- Modified 2026-12-19 (Yukon, verify T2): the verifier is 2,224 code words + 736 data bytes (9,632 bytes): fold tables generated at start-up, tape and decoders gone.
--- Modified 2026-12-19 (Yukon, verify L): verifier 2,251 words, 9,964 bytes (352 fewer).
--- Modified 2026-12-19 (Yukon, signer G): signer image 5912 words (generators in dead holes).
--- Modified 2026-12-19 (Yukon, verify V2): verifier 2,339 words, 10,316 bytes (68 fewer).
--- Modified 2026-12-19 (Yukon, verify V1): verifier 2,356 words, 10,384 bytes (60 fewer).
--- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
--- Modified 2026-12-19 (Yukon, signer K): signer image 5965 words + 1696 data bytes (books generated at start-up).
--- Modified 2026-12-18 (Yukon, signer S): signer image 5900 words + 2432 data bytes.
--- Modified 2026-12-18 (Yukon, signer C): signer image 5992 words + 2432 data bytes (F tables generated at start-up).
--- Modified 2026-12-18 (Yukon, signer B): signer 5,959 code words + 2,720 data bytes = 26,556 bytes.
--- Modified 2026-12-18 (Yukon, signer A): signer 6,028 code words + 2,720 data bytes = 26,832 bytes.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): keygen 1,733 code words + 373 data bytes (M7's keygen with RKursatV's five keygen cuts; his header lines of them follow), signer 6,103 code words + 2,720 data bytes (M7), verifier 2,371 code words + 960 data bytes (RKursatV's PR 1029, merge M8 line below); total 7,305 + 27,132 + 10,444 = 44,881 bytes.
--- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
--- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
--- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
--- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
--- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): keygen 1,741 code words + 373 data bytes and signer 6,103 code words + 2,720 data bytes (M7), verifier 2,371 code words + 960 data bytes (RKursatV's PR 1029; its three header lines follow); total 7,337 + 27,132 + 10,444 = 44,913 bytes.
--- Modified 2026-12-18 (Yukon, verify psplit): verifier 2,371 words, 10,444 bytes (24 fewer).
--- Modified 2026-12-18 (Yukon, verify tramp): verifier 2,377 words, 10,468 bytes (24 fewer).
--- Modified 2026-12-18 (Yukon, verify foldhole): verifier 2,383 words, 10,492 bytes (36 fewer).
--- Modified 2026-12-18 (Yukon, merge M5: stage 4's limb zeroing moved into the dead NOP pad at 0x15dc, on iwantaname21's PR 1027 (733dc9e1), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): signer image 6,103 code words + 2,720 data bytes = 27,132 bytes; total 44,977 bytes.
--- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
--- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
--- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
--- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): signer image 6259 words + 2720 data bytes = 27756 bytes (start-up code in dead runtime words); total 45,665 bytes.
--- Modified 2026-12-18 (Yukon, R1: packer route table): signer image 6348 words + 2720 data bytes = 28112 bytes.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 6,523 code words and 2,400 data bytes (28,492 bytes); total 46,401 bytes; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier 2,392 code words and 960 data bytes (10,528 bytes); total 46,513 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): verifier 2,390 code words and 1,168 data bytes (10,728 bytes); total 46,713 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier 2,368 code words and 1,440 data bytes (10,912 bytes); total 46,897 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier 2,358 code words and 1,520 data bytes (10,952 bytes); total 46,937 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier 2,342 code words and 1,648 data bytes (11,016 bytes); total 47,001 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-19 (Yukon, kg3096: VM keygen bytecode re-encoded, keygen 3,224 -> 3,096): keygen data 2,496 bytes, total 37,288.
+-- Modified 2026-12-19 by ty-perbole. Integrated the VM key generator from hashsmasher420 PR 1048. Total 37,416 bytes.
+-- Modified 2026-12-19 by ty-perbole. Twins loads the paired references with two unsigned halfword reads per site. Signer 24,568 bytes.
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): signer 3 words shorter (total 41338).
+-- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): verifier 9640 bytes
+-- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): verifier 9744 bytes
+-- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes (code 5757 words, data 1568 bytes)
+-- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): signer 24660 bytes (code 5737 words).
+-- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): verifier 9816 bytes
+-- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2f8c; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): signer 24704 bytes (code 5748 words, data 1712 bytes).
+-- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): verifier 9996 bytes
+-- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): verifier 10024 bytes
+-- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): signer 18 words shorter (total 41986).
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes.
+-- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
+-- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes (code 5815 words, data 1872 bytes).
+-- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
+-- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): signer 16 words shorter (total 42890).
+-- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): signer 25608 bytes.
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: `parts_fit` takes `gap_disp`.
+-- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): signer 5 words shorter (total 43138).
+-- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): signer 10 words shorter (total 43158).
+-- Modified 2026-12-19 (Yukon, R-g: the paths copy loop in the freed sort copy's last words at 0x1ac8): signer 12 words shorter (total 43198).
+-- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): verifier 2,334 code words and 736 data bytes (10,072 bytes).
+-- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): signer 5867 words + 1872 data bytes.
+-- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): key generator 1726 words + 370 data bytes.
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
+-- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): signer 5959 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, R-b: packer and header tail in the freed `CODE_sort` copy at 0x19dc; idea: iwantaname21, submission b2b61243): signer 6021 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): keygen 1,733 words (7,305 bytes); total 44,693.
+-- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): keygen 1,739 words (7,329 bytes); total 44,717.
+-- Modified 2026-12-18 (Yukon, X9: packer stage 3 dispatch in dead runtime words at 0x15ec and 0x25f8; packer pieces: iwantaname21, submission 733dc9e1): signer 6080 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): verifier 2,359 code words (10,348 bytes); total 44,761 bytes.
+-- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): verifier 2,363 code words (10,364 bytes); total 44,777 bytes.
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): verifier 2,369 code words (10,388 bytes); total 44,801 bytes.
+-- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): verifier 2,375 code words (10,412 bytes); total 44,825 bytes.
+-- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): verifier 2,381 code words (10,436 bytes); total 44,849 bytes.
+-- Modified 2026-12-18 (Yukon, X7b: packer stage 3 setup and slot loop in dead runtime words at 0x1afc; packer pieces: iwantaname21, submission 733dc9e1): signer 6089 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): keygen 1,741 words (7,337 bytes); total 44,921.
+-- Modified 2026-12-18 (Yukon, X7: packer stage 4 in dead runtime words at 0x1afc; packer pieces: iwantaname21, submission 733dc9e1): signer 6098 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): verifier 2,390 code words and 912 data bytes (10,472 bytes); total 45,221 bytes.
+-- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): key generator 1744 words + 373 data bytes.
+-- Modified 2026-12-18 (Yukon, X4b: packer `seg5` in two pieces in dead runtime words at 0x2414 and 0x25d8; packer-tail move: Sikloon-btc, submission f21e2a3d): signer 6170 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, X4a: packer `seg6` in dead runtime words at 0x2550; packer-tail move: Sikloon-btc, submission f21e2a3d): signer 6194 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): signer 6228 words + 2720 data bytes.
+-- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): verifier 2,390 code words and 928 data bytes (10,488 bytes); total 45,625 bytes.
+-- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): signer image 6,259 words + 2,720 data bytes = 27,756 bytes; total 45,657; idea: hashsmasher420, submission dff842df (PR 1017).
+-- Modified 2026-12-18 (Yukon, R1: packer route table): signer image 6276 words + 2720 data bytes = 27824 bytes.
+-- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): verifier 2,390 code words and 960 data bytes (10,520 bytes); total 46,105 bytes; the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): verifier 2,392 code words and 960 data bytes (10,528 bytes); total 46,113 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): verifier 2,390 code words and 1,168 data bytes (10,728 bytes); total 46,313 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): verifier 2,368 code words and 1,440 data bytes (10,912 bytes); total 46,497 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): verifier 2,358 code words and 1,520 data bytes (10,952 bytes); total 46,537 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): verifier 2,342 code words and 1,648 data bytes (11,016 bytes); total 46,601 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 6,451 code words and 2,400 data bytes (28,204 bytes), verifier 2,330 code words and 1,776 data bytes (11,096 bytes); total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 6,732 code words and 3,024 data bytes (29,952 bytes); total 48,437 bytes.
@@ -93,28 +110,25 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The packer (Yukon, signer A: 75 words at 0x4274, after the signer's schedule) no longer ends the signer image; its 65 helper words (with 16 packer words after them), 16 more packer words and its 56-word tail sit in dead runtime words at 0x1afc, 0x20b0 and 0x252c. -/
--- Merge M5: the packer is 75 words; stage 4's limb zeroing also sits in dead runtime words (0x15dc).
--- Merge M8: the verifier is RKursatV's (PR 1029, b9562a43): 2,371 code words + 960 data bytes.
--- Merge M8: with RKursatV's keygen fs, u18, sch, ord and dfr cuts (PR 1029) the keygen is 1,733 code words.
-def SignerCode.bytes : Nat := 6656 + 23452 + 9156
+/-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
+def SignerCode.bytes : Nat := 3096 + 24568 + 9624
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1606 ∧
-      (Keygen.program Keygen.continuation).data.length = 232) ∧
-    (src.parts.image.code.length = 5439 ∧ src.parts.image.data.length = 1696) ∧
-    (Survive.verifyImage.code.length = 2089 ∧ Survive.verifyImage.data.length = 800) := by
-  have data : src.parts.image.data.length = 1696 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 23452 := src.sign_byteSize
+    (S54Kg.emuKeygenImage.code.length = 150 ∧
+      S54Kg.emuKeygenImage.data.length = 2496) ∧
+    (src.parts.image.code.length = 5750 ∧ src.parts.image.data.length = 1568) ∧
+    (Survive.verifyImage.code.length = 2222 ∧ Survive.verifyImage.data.length = 736) := by
+  have data : src.parts.image.data.length = 1568 :=
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_disp src.gap_bgp)).2.2
+  have size : src.parts.image.byteSize = 24568 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5439 :=
+  have code : src.parts.image.code.length = 5750 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1696 =
-        4 * 5439 + 1696 from size))
-  exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
+        4 * 5750 + 1568 from size))
+  exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩
 

@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
 -- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the 44-word packet (6 table descriptors, 38 weight words) of the procedural rank generator, RankDigits.lean of PR 996 under a new name (RankDigits keeps the pair dictionary that the verifier still reads); adapted to the PR 993 layout.
 -- Compact descriptor + bit-packed weight packet for procedural rank table synthesis (352 bytes = 44 words).
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers

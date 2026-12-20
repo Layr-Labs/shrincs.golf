@@ -483,9 +483,6 @@ theorem card_owner2 (hj : 1 ≤ j) (x : Nat) (hx : x < 512) : Fintype.card Choic
   · rw [owner_act _ _ 2 (by omega), (mk_two (lt f) hU).2.2, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
 
-/-- Agreement with the target in round 1: owner, leaf, word. -/
-def same1 (j : Nat) (t f : Choice) : Prop := owner (2 ^ j) f 1 = 0 ∧ f.leaf 1 = 0 ∧ f.wd 1 = t.wd 1
-
 theorem o1_lt (j : Nat) (f : Choice) : owner (2 ^ j) f 1 / 16 < 2 ^ j := by
   have := (dig4 (2 ^ j) f (r := 0) (by omega)).1
   simp only [Nat.zero_add] at this
@@ -495,36 +492,5 @@ theorem o1_lt (j : Nat) (f : Choice) : owner (2 ^ j) f 1 / 16 < 2 ^ j := by
 theorem zero1 (j : Nat) (f : Choice) : owner (2 ^ j) (act (mk 1 (owner (2 ^ j) f 1)) f) 1 = 0 := by
   have h := owner_lt (2 ^ j) f (r := 1) (by omega)
   rw [owner_act _ _ 1 (by omega), (mk_one (by omega) (o1_lt j f)).2.1, Nat.mod_eq_of_lt h, Nat.xor_self]
-
-theorem card_same1 (j : Nat) (t : Choice) : Fintype.card Choice ≤ 512 * 16 * 512 * gc (same1 j t) := by
-  let g (f : Choice) : Choice := let c := act (mk 1 (owner (2 ^ j) f 1)) f
-    ⟨c.u, Function.update c.lf 1 0, Function.update c.wd 1 (t.wd 1)⟩
-  refine card_fresh (D := Fin 512 × Fin 16 × Fin 512) (512 * 16 * 512) (by simp [Fintype.card_prod, Fintype.card_fin]) (same1 j t) g
-    (fun f => (⟨owner (2 ^ j) f 1, owner_lt _ f (by omega)⟩, f.lf 1, f.wd 1)) (fun f => ⟨?_, ?_, ?_⟩) (fun f f' h h' => ?_)
-  · exact zero1 j f
-  · show ((Function.update (act (mk 1 (owner (2 ^ j) f 1)) f).lf 1 0) 1).val = 0
-    simp
-  · show Function.update (act (mk 1 (owner (2 ^ j) f 1)) f).wd 1 (t.wd 1) 1 = t.wd 1
-    simp
-  · have h1 : owner (2 ^ j) f 1 = owner (2 ^ j) f' 1 := congrArg (fun x => x.1.val) h
-    have h2 : f.lf 1 = f'.lf 1 := congrArg (fun x => x.2.1) h
-    have h3 : f.wd 1 = f'.wd 1 := congrArg (fun x => x.2.2) h
-    simp only [g, h1, Choice.mk.injEq] at h'
-    refine act_inj (mk 1 (owner (2 ^ j) f' 1)) ?_
-    have e1 : (act (mk 1 (owner (2 ^ j) f' 1)) f).lf = (act (mk 1 (owner (2 ^ j) f' 1)) f').lf := funext fun r => by
-      by_cases hr : r = 1
-      · subst hr; show fx _ (f.lf 1) = fx _ (f'.lf 1); rw [h2]
-      · have := congrFun h'.2.1 r
-        rwa [Function.update_of_ne hr, Function.update_of_ne hr] at this
-    have e2 : f.wd = f'.wd := funext fun r => by
-      by_cases hr : r = 1
-      · subst hr; exact h3
-      · have := congrFun h'.2.2 r
-        rwa [Function.update_of_ne hr, Function.update_of_ne hr] at this
-    exact (Choice.mk.injEq ..).mpr ⟨h'.1, e1, e2⟩
-
-theorem meets_same {t : Choice} {r d : Nat} {f : Choice} (ht : Zt t) (hr : r < 15) (hl : f.leaf r = 0) (hw : f.wd ⟨r, hr⟩ = t.wd ⟨r, hr⟩) : meets r d t f := by
-  refine ⟨by rw [ht.leaf, hl]; rfl, .inr (le_of_eq ?_)⟩
-  unfold Choice.digit Choice.digits; rw [dif_pos hr, dif_pos hr, hw]
 
 end ShrincsGolfCandidate.CodeW.Fire

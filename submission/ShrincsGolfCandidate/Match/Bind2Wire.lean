@@ -73,25 +73,6 @@ theorem highOf_lt (p : HTPos) (L : List Node) (k : Fin N_MERKLE)
     Nat.mul_comm _ (slotMod p _)]
   exact h.trans_eq hR.symm
 
-theorem mBit_le (t d : Nat) : mBit t d ≤ 120 := by
-  unfold mBit
-  by_cases h : d - 1 < (mBits t).length
-  · rw [List.getD_eq_getElem _ _ h]
-    have : ∀ x ∈ mBits t, x ≤ 120 := by unfold mBits; split <;> decide
-    exact this _ (List.getElem_mem h)
-  · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
-
-theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 120 := by
-  by_cases h : j < (slotBits p).length
-  · rw [List.getD_eq_getElem _ _ h]
-    have hm := List.getElem_mem h
-    generalize (slotBits p)[j] = b at hm
-    simp only [slotBits, List.mem_append, List.mem_map, List.mem_flatMap] at hm
-    rcases hm with ⟨k, _, rfl⟩ | ⟨l, _, k, _, rfl⟩
-    · unfold ftsBits; split_ifs; exacts [by decide, mBit_le _ _]
-    · unfold layBits; split <;> first | exact Nat.zero_le _ | exact mBit_le _ _
-  · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
-
 /-- **Equal path nodes, equal sent bits.** `cur` is the node next to path node `j`. -/
 theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node}
     (hh : ∀ j, sg.hi j < pathRad.getD j.val 0) (hp : padOK p sg = true)

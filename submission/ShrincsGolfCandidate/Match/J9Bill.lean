@@ -344,19 +344,9 @@ variable (ws : List Window)
   (moments : ∀ w ∈ ws, J7.Moments w.cap)
 include cover moments
 
-theorem selected_moments (Q : ℕ) (hl : Q_MIN ≤ Q) (hh : Q ≤ 2^127) :
-    J7.Moments (capOf ws Q) := by
-  obtain ⟨w, hw, _, _, h⟩ := selected_window ws Q (cover Q hl hh)
-  rw [h]
-  exact moments w hw
-
 variable (half : J4.HalfFacts)
   (rows : ∀ w ∈ ws, w.Valid ∧ w.MaxFacts ∧ 3 * Match2769.c ≤ 5 * w.tapeRate ∧ w.Closes)
 include half rows
-
-theorem strideWindows : StrideWindows (capOf ws) :=
-  J8.strideWindows half (selected_moments ws cover moments)
-    (winBillJ8_of_window_facts ws cover rows)
 
 end
 
@@ -775,10 +765,6 @@ end Routes
 moment numbers still set the scalar allowances in the frozen bill. -/
 def MaxCoverage : Prop := ∀ w ∈ windows, w.MaxFacts
 
-theorem max_of_routes (strong : ∀ w ∈ windows, Routes.Strong w)
-    (weak : Routes.Weak) : MaxCoverage :=
-  fun w hw => ⟨Routes.strong_max (strong w hw), Routes.weak_max weak (Routes.caps w hw).1⟩
-
 private theorem early_floor (w : Window) (hw : w ∈ windows) :
     1 / 2^168 ≤ J7.m2Cap92 w.cap :=
   le_trans (by decide +kernel : 1 / 2^168 ≤ J7.m2Cap92 rowG.cap) (Routes.caps w hw).2.1
@@ -789,12 +775,6 @@ theorem Window.MaxFacts.early {w : Window} (h : w.MaxFacts) (hw : w ∈ windows)
   intro S P hp hs A
   exact J7.uniform_of_linear (v.lo_pos.trans_le lo)
     (hi.trans v.hi_le) (early_floor w hw) h.weak hp hs A
-
-theorem MaxCoverage.winBill (h : MaxCoverage) : J8.WinBillJ8 (capOf windows) := by
-  apply winBillJ8_of_window_facts windows windows_cover
-  intro w hw
-  have v := scalars w hw
-  exact ⟨v.toValid, h w hw, v.weak, v.close⟩
 
 private theorem early_at {w : Window} (v : w.Valid) {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
     (e : S54.Env) (A : S54.Observer) (hs : Match2769.Zw ≤ wgt (rowAlive e.fails))
@@ -862,11 +842,6 @@ theorem Window.MaxFacts.projected {w : Window} (h : w.MaxFacts) (v : w.Valid)
 
 /-- G keeps its own cap and endpoints. Only the maximum price comes from H. -/
 def firstBand : Window := { rowG with excess := rowH.excess }
-
-theorem firstBand_valid : firstBand.Valid ∧ 3 * Match2769.c ≤ 5 * firstBand.tapeRate ∧
-    firstBand.Pays (1 / 2^189) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  all_goals first | (unfold Window.Pays; decide +kernel) | decide +kernel
 
 private theorem max_prefix {P : J4.Params} {a b : ℕ} (hab : a ≤ b) {B : ℝ≥0∞}
     (h : MaxFormHyp P covL ShrincsGolf.LIFETIME b cE B) :
@@ -1059,26 +1034,12 @@ theorem weak_of_full
     MaxFormHyp P covL ShrincsGolf.LIFETIME rowM.cap cE (ofQ (3 * Match2769.c)) :=
   transfer (w := rowO) (a := rowM.cap) h (by decide +kernel) (by decide +kernel) hk hs
 
-/-- Only one unrestricted M tape is needed for weak keys in G and H. -/
-theorem first_two (h : rowH.Strong) (m : rowM.Strong) : rowH.MaxFacts where
-  strong := h
-  weak hk hs := transfer (w := rowM) (a := rowH.cap)
-    (m key (by rw [total]; decide)) (by decide +kernel) (by decide +kernel) hk hs
-
 end
 end Thin
-
-theorem firstBand_max (h : rowH.MaxFacts) : firstBand.MaxFacts where
-  strong hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.strong hp hs)
-  weak hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.weak hp hs)
 
 /-- A maximum estimate for H through O suffices. The early-hit observer
 and the actual digest tape still use the cap selected from all nine windows. -/
 def LaterMax : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.MaxFacts
-
-theorem later_of_routes (strong : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w)
-    (weak : Routes.Weak) : LaterMax :=
-  fun w hw hh => ⟨Routes.strong_max (strong w hw hh), Routes.weak_max weak (Routes.caps w hw).1⟩
 
 /-- At these budgets a single charge for the whole event below the strong
 cutoff fits alongside the linear early-hit price. -/
@@ -1159,64 +1120,11 @@ private theorem Window.projected_late {w : Window} (h : w.Strong) (v : w.Valid)
   exact (add_le_add le_rfl ((add_le_add le_rfl (mul_le_mul' le_rfl hs)).trans
     (late_price hq))).trans ((le_mul_of_one_le_left' ht).trans le_self_add)
 
-theorem Window.Strong.projected {w : Window} (h : w.Strong) (hw : w ∈ windows)
-    {Q : ℕ} (hq : 2^120 ≤ Q) (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
-    {α τ : Type} (σ : ProbComp α) (key : α → S54.Env) (tables : ProbComp τ)
-    (A : α → τ → S54.Observer) (hf : RowFailLaw σ (S54.Env.fails ∘ key)) (half : J4.HalfFacts) :
-    S54.realCost (S54.projectedCost σ key tables A Q w.cap + (J8.Extra.charge Q + J7.tierTail)) ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  refine Window.projected_late h (scalars w hw).toValid ?_ ?_ hq lo hi σ key tables A hf half
-  all_goals
-    simp only [windows, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      first | (unfold Window.Pays; decide +kernel) | decide +kernel
-
 /-- Only the strong maximum on H through O remains as a coverage input. -/
 def StrongCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.Strong
 
-theorem strong_of_routes (h : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w) :
-    StrongCoverage :=
-  fun w hw hh => Routes.strong_max (h w hw hh)
-
-/-- The caller supplies one direct and indirect price for each later row. -/
-theorem strong_of_rows (h : Routes.Strong rowH) (i : Routes.Strong rowI)
-    (j : Routes.Strong rowJ) (k : Routes.Strong rowK) (l : Routes.Strong rowL)
-    (m : Routes.Strong rowM) (n : Routes.Strong rowN) (o : Routes.Strong rowO) :
-    StrongCoverage := by
-  refine strong_of_routes ?_
-  intro w hw hh
-  simp only [windows, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ((by decide : ¬ rowH.cap ≤ rowG.cap) hh).elim
-  exacts [h, i, j, k, l, m, n, o]
-
-theorem StrongCoverage.throughM (h : StrongCoverage) {w : Window} (hw : w ∈ windows)
-    (low : rowH.cap ≤ w.cap) (high : w.cap ≤ rowM.cap) : w.MaxFacts where
-  strong := h w hw low
-  weak hk hs := max_prefix high (Thin.weak_of_full
-    (h rowO (by simp [windows]) (by decide) Thin.key (by rw [Thin.total]; decide)) hk hs)
-
 /-- The same eight strong estimates with the relaxed excess allowance. -/
 def RelaxedCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.relaxed.Strong
-
-theorem relaxed_of_maxima (h : rowH.relaxed.Strong) (i : rowI.relaxed.Strong)
-    (j : rowJ.relaxed.Strong) (k : rowK.relaxed.Strong) (l : rowL.relaxed.Strong)
-    (m : rowM.relaxed.Strong) (n : rowN.relaxed.Strong) (o : rowO.relaxed.Strong) :
-    RelaxedCoverage := by
-  intro w hw hh
-  simp only [windows, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ((by decide : ¬ rowH.cap ≤ rowG.cap) hh).elim
-  exacts [h, i, j, k, l, m, n, o]
-
-theorem relaxed_of_rows (h : Routes.Strong rowH.relaxed) (i : Routes.Strong rowI.relaxed)
-    (j : Routes.Strong rowJ.relaxed) (k : Routes.Strong rowK.relaxed)
-    (l : Routes.Strong rowL.relaxed) (m : Routes.Strong rowM.relaxed)
-    (n : Routes.Strong rowN.relaxed) (o : Routes.Strong rowO.relaxed) :
-    RelaxedCoverage :=
-  relaxed_of_maxima (Routes.strong_max h) (Routes.strong_max i) (Routes.strong_max j)
-    (Routes.strong_max k) (Routes.strong_max l) (Routes.strong_max m) (Routes.strong_max n)
-    (Routes.strong_max o)
 
 /-- The higher starting budget permits one more millionth of 2⁻¹²⁷
 for H. The part of G after this threshold uses a prefix of H's tape. -/
@@ -1316,46 +1224,21 @@ theorem LaterMax.windows_bound (h : LaterMax) (half : J4.HalfFacts) :
     StrideWindows (capOf windows) :=
   StrongCoverage.windows_bound (fun w hw hh => (h w hw hh).strong) half
 
-theorem MaxCoverage.windows_bound (h : MaxCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  LaterMax.windows_bound (fun w hw _ => h w hw) half
-
 /-- Compatibility with the one-moment interface. -/
 structure CompactCoverage : Prop where
   maxima : ∀ w ∈ windows, w.MaxFacts
   second : J7.Moment rowH.cap Match2769.Zw 4
 
-theorem compact_of_routes (strong : ∀ w ∈ windows, Routes.Strong w)
-    (weak : Routes.Weak)
-    (second : Routes.Second rowH.cap Match2769.Zw (516 / 100 / 2^168)) :
-    CompactCoverage := by
-  refine ⟨max_of_routes strong weak, ?_⟩
-  apply Routes.Second.moment second (by decide) le_rfl
-  rw [show (516 / 100 / 2^168 : ℚ) = 4 * J7.m2Cap92 rowH.cap by decide +kernel,
-    ofQ_mul (by norm_num : (0 : ℚ) ≤ 4), show ofQ 4 = 4 by norm_num [ofQ]]
-
 theorem CompactCoverage.early (h : CompactCoverage) {w : Window} (hw : w ∈ windows)
     {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) : J7.UniformEarly w.cap Q :=
   (h.maxima w hw).early hw lo hi
-
-theorem CompactCoverage.windows_bound (h : CompactCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  MaxCoverage.windows_bound h.maxima half
 
 section
 variable (coverage : Coverage)
 include coverage
 
-theorem winBill_of_windows : J8.WinBillJ8 (capOf windows) :=
-  MaxCoverage.winBill (fun w hw => (coverage w hw).1)
-
 variable (half : J4.HalfFacts)
 include half
-
-theorem windows_bound : StrideWindows (capOf windows) :=
-  J8.strideWindows half
-    (selected_moments windows windows_cover (fun w hw => (coverage w hw).2))
-    (winBill_of_windows coverage)
 
 end
 end ShrincsGolfCandidate.J9.Stride91
@@ -1404,85 +1287,6 @@ theorem security_outside_windows (adv : Adversary Sizes69) (Q : ℕ)
 
 open OracleSpec Bgs4.Ext2899.R97
 
-private theorem close_at {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
-    {α : Type} (σ : ProbComp α) (fails : α → Set (Fin 4 × Nat)) (P : α → J4.Params)
-    (hf : PkJ.RowFailLaw σ fails) (hk : ∀ a, S54.ReferenceKey (PkJ.rowAlive (fails a)) (P a)) :
-    J7.windowCost w.cap Q (expectedValue σ fun a => J4.tapeMean Q w.cap (P a)) ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  have v := Stride91.scalars w hw
-  exact Stride91.close_window v.toValid f v.weak v.close lo hi σ fails P hf hk
-
-private theorem at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
-    (bound : J7.Moments w.cap ∨ J7.UniformEarly w.cap Q)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  by_cases h : Q < Q_MIN
-  · exact security_outside_windows adv Q (.inl h)
-  have v := Stride91.scalars w hw
-  have hl := le_of_not_gt h
-  have hh := hi.trans v.hi_le
-  obtain ⟨D,hD⟩ := sim.large adv Q hl hh
-  have hf := S54.failures adv D
-  refine (hD w.cap).trans ((J8.projectedCost_le_of_early (S54.contexts adv D)
-    S54.Context.key (S2795.Budgets.tableDraw D) (S54.observe adv D)
-    hf hl hh J4.halfFacts bound).trans ?_)
-  exact close_at hw f lo hi (S54.contexts adv D) (S54.Env.fails ∘ S54.Context.key)
-    (fun e => S54.coverageParams e.key.P) hf (fun e => e.key.key.coverage)
-
-/-- A single certified row suffices throughout its closed interval,
-including a boundary shared with another row. -/
-theorem security_at_window_of_max {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 :=
-  at_window hw f adv Q (.inr (f.early hw lo hi)) lo hi
-
-/-- Each of I through O can be verified independently. The same proof
-applies on the part of H at or above 2^120 calls. -/
-theorem security_at_window_of_strong {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (h : w.Strong) (adv : Adversary Sizes69) (Q : ℕ) (hq : 2^120 ≤ Q)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  obtain ⟨D,hD⟩ := sim.large adv Q ((by decide : Q_MIN ≤ 2^120).trans hq)
-    (hi.trans (Stride91.scalars w hw).hi_le)
-  exact (hD w.cap).trans (Stride91.Window.Strong.projected h hw hq lo hi _ _ _
-    (S54.observe adv D) (S54.failures adv D) J4.halfFacts)
-
-theorem security_at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (m : J7.Moments w.cap) (adv : Adversary Sizes69) (Q : ℕ)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 :=
-  at_window hw f adv Q (.inl m) lo hi
-
-/-- The H estimate also covers the entire first budget interval. -/
-theorem security_first_band (h : Stride91.rowH.MaxFacts) (adv : Adversary Sizes69)
-    (Q : ℕ) (lo : Q_MIN ≤ Q) (hi : Q ≤ Stride91.rowG.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  obtain ⟨v,a,b⟩ := Stride91.firstBand_valid
-  obtain ⟨D,hD⟩ := sim.large adv Q lo (hi.trans v.hi_le)
-  exact (hD Stride91.rowG.cap).trans ((Stride91.firstBand_max h).projected v a b lo lo hi
-    _ _ _ (S54.observe adv D) (S54.failures adv D) J4.halfFacts)
-
-/-- A partial price table with H and M already covers every budget
-up to and including H's upper endpoint. -/
-theorem security_through_H (h : Stride91.rowH.Strong) (m : Stride91.rowM.Strong)
-    (adv : Adversary Sizes69) (Q : ℕ) (hi : Q ≤ Stride91.rowH.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  by_cases small : Q < Q_MIN
-  · exact security_outside_windows adv Q (.inl small)
-  have pair := Stride91.Thin.first_two h m
-  rcases le_or_gt Q Stride91.rowG.hi with low | high
-  · exact security_first_band pair adv Q (le_of_not_gt small) low
-  exact security_at_window_of_max (by simp [Stride91.windows]) pair adv Q high.le hi
-
 section
 variable (coverage : Stride91.SignedCoverage)
 include coverage
@@ -1506,20 +1310,11 @@ section
 variable (coverage : Stride91.RelaxedCoverage)
 include coverage
 
-/-- This price allowance also permits rounding high loads up to a
-smaller set of certified endpoints. -/
-theorem ideal_secure_j9_of_relaxed : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_signed coverage.signed
-
 end
 
 section
 variable (coverage : Stride91.StrongCoverage)
 include coverage
-
-/-- Only the strong maximum for each of H through O is required. -/
-theorem ideal_secure_j9_of_strong : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_relaxed (fun w hw hc => Stride91.Window.Strong.relaxed (coverage w hw hc))
 
 end
 
@@ -1527,17 +1322,11 @@ section
 variable (coverage : Stride91.LaterMax)
 include coverage
 
-theorem ideal_secure_j9_of_later : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
-
 end
 
 section
 variable (coverage : Stride91.MaxCoverage)
 include coverage
-
-theorem ideal_secure_j9_of_max : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
 
 end
 
@@ -1545,20 +1334,11 @@ section
 variable (coverage : Stride91.CompactCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_compact : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
-
 end
 
 section
 variable (coverage : Stride91.Coverage)
 include coverage
-
-theorem strideWindows : StrideWindows (Stride91.capOf Stride91.windows) :=
-  Stride91.windows_bound coverage J4.halfFacts
-
-theorem ideal_secure_j9_of_coverage : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (strideWindows coverage)
 
 end
 end ShrincsGolfCandidate.J9
@@ -1740,48 +1520,10 @@ private theorem cell {a b r : ℕ} (ha : 0 < a) (hb : 0 < b)
   simp only [step, Bool.and_eq_true, decide_eq_true_eq] at ok
   exact unpack (r := r >>> 600) ha hb hx h (Nat.add_pos_right _ (by decide : 0 < err)) ok.1.2
 
-def squareBudget (a b : ℕ) (rows : List ℕ) := (rows.map (squareTerm a b)).sum
-
 /-- A bin can return up to a quarter of its remaining light mean
 when its diagonal allowance reaches n/70 of the cap times that mean. -/
 def roomAt (n a b s H L : ℕ) :=
   if n*a*(s-H) ≤ 70*b*L then s-H else 0
-
-private theorem reinvest (n : ℕ) {a b s H L : ℕ} (hb : 0 < b)
-    (hm : avg w x ≤ s) (h : Allocation w x (a/b) H L)
-    {r : ℚ} (r0 : 0 ≤ r) (r1 : r ≤ 1/4) :
-    Allocation w x (a/b) (H + r*roomAt n a b s H L)
-      (L - (n:ℚ)/40*(a/b)*(r*roomAt n a b s H L)) := by
-  unfold roomAt
-  split
-  next ok =>
-    rcases le_or_gt s H with big|small
-    · simpa only [Nat.sub_eq_zero_of_le big,Nat.cast_zero,mul_zero,add_zero,sub_zero] using h
-    obtain ⟨⟨y,p,m,l⟩⟩ := h
-    have low : 0 ≤ 1-r := by linarith
-    have b0 : (0:ℚ) < b := by exact_mod_cast hb
-    have enough : n*((a:ℚ)/b)*(s-H) ≤ 70*L := by
-      have e : (n:ℚ)*a*(s-H) ≤ 70*b*L := by
-        rw [← Nat.cast_sub small.le]
-        exact_mod_cast ok
-      field_simp
-      linarith only [e]
-    rw [Nat.cast_sub small.le]
-    refine ⟨fun i => (1-r)*y i,fun i =>
-      ⟨mul_nonneg low (p i).1,(mul_le_of_le_one_left (p i).1 (by linarith)).trans (p i).2⟩,?_,?_⟩
-    · have e : avg w (fun i => x i - (1-r)*y i) =
-          r*avg w x + (1-r)*avg w (fun i => x i - y i) := by
-        simp only [avg,Finset.mul_sum,← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun i _ => by ring
-      rw [e]
-      linarith only [mul_le_mul_of_nonneg_left hm r0,mul_le_mul_of_nonneg_left m low]
-    · have e : avg w (Marginal.sq fun i => (1-r)*y i) = (1-r)^2 * avg w (Marginal.sq y) := by
-        simp only [avg,Marginal.sq,mul_pow,Finset.mul_sum,mul_left_comm ((1-r)^2)]
-      rw [e]
-      refine (mul_le_mul_of_nonneg_left l (sq_nonneg _)).trans ?_
-      linarith only [mul_le_mul_of_nonneg_left enough r0,
-        mul_le_mul_of_nonneg_left r1 (mul_nonneg r0 (Nat.cast_nonneg (α := ℚ) L))]
-  next => simpa only [Nat.cast_zero,mul_zero,add_zero,sub_zero] using h
 
 def capacityAt (n a b : ℕ) (rows : List ℕ) :=
   (rows.map fun r => roomAt n a b (((r >>> 200) % 2^200)+err)
@@ -1803,49 +1545,6 @@ private theorem tail {n : ℕ} (hn : n ≤ 70) {t : ℚ} (ht : 0 ≤ t) (hw : �
     linarith only [sq_nonneg (x i-t),
       mul_le_mul_of_nonneg_right cap (mul_nonneg ht (sub_nonneg.mpr le))]
 
-private theorem reserve {n : ℕ} (hn : n ≤ 70) {a b : ℕ} {rs : List ℕ} (ha : 0 < a) (hb : 0 < b)
-    (hx : ∀ i, 0 ≤ x i) (bins : Bins x rs w) (ok : (tot a b rs).ok = true) :
-    (∀ i, 0 ≤ w i) ∧ ∃ A : ℚ, 0 ≤ A ∧
-      4*a*A ≤ b*(avg w (Marginal.sq x) - (tot a b rs).v) ∧
-      ∀ r : ℚ, 0 ≤ r → r ≤ 1/4 → Allocation w x (a/b)
-        ((tot a b rs).h + A + r*capacityAt n a b rs)
-        (squareBudget a b rs + (avg w (Marginal.sq x) - (tot a b rs).v)
-          - (n:ℚ)/40*(a/b)*(A + r*capacityAt n a b rs)) := by
-  have B : (0 : ℚ) < b := by exact_mod_cast hb
-  induction rs generalizing w with
-  | nil =>
-    rw [Bins] at bins
-    have e := basic bins hx (by exact_mod_cast ha : (0:ℚ) < a) B
-    have ht : 0 ≤ (a:ℚ)/b := by positivity
-    simp only [tot,squareBudget,capacityAt,List.map_nil,List.sum_nil,List.foldr_nil,Nat.cast_zero,
-      sub_zero,zero_add,mul_zero,add_zero]
-    refine ⟨bins,avg w (hi (a/b) x),Finset.sum_nonneg fun i _ =>
-      mul_nonneg (bins i) (sub_nonneg.mpr (min_le_left _ _)),e.2.1,fun _ _ _ =>
-      ⟨fun i => min (x i) (a/b),fun i => ⟨le_min (hx i) ht,le_rfl⟩,le_rfl,
-        le_sub_iff_add_le.mpr (tail hn ht bins)⟩⟩
-  | cons r rs ih =>
-    rw [Bins] at bins
-    obtain ⟨u,h,rest⟩ := bins
-    have split : (step a b r ⟨true,0,0,0⟩).ok = true ∧ (tot a b rs).ok = true := by
-      simpa only [tot,List.foldr_cons,step,Bool.and_true,Bool.and_eq_true] using ok
-    obtain ⟨hv,A,a0,bound,hy⟩ := ih rest split.2
-    have hw (i) := h.1 i
-    refine ⟨fun i => (hw i).trans (sub_nonneg.mp (hv i)), A, a0, ?_, ?_⟩
-    · rw [avg_sub] at bound
-      simp only [tot] at bound
-      simp only [tot,List.foldr_cons,step,Nat.cast_add]
-      linarith only [bound,mul_le_mul_of_nonneg_left h.2.2.2.2.1 B.le]
-    intro z z0 z1
-    have p := reinvest n hb h.2.2.2.1 (cell ha hb hx h split.1) z0 z1
-    obtain ⟨⟨y,m,e,f⟩⟩ := join hw hv p (hy z z0 z1)
-    rw [avg_sub] at f
-    refine ⟨y,m,e.trans ?_,f.trans ?_⟩
-    all_goals
-      simp only [squareTerms,squareLimits,tot,List.foldr_cons,step,squareBudget,capacityAt,
-        List.map_cons,List.sum_cons,Nat.cast_add]
-    · exact le_of_eq (by ring)
-    · linarith! only [h.2.2.2.2.1]
-
 private theorem choose_rate {a b C G A F : ℚ} (ha : 0 < a) (hb : 0 < b)
     (h0 : 0 ≤ A) (hm : 4*a*A ≤ b*G) (hf : F ≤ G) (hcap : b*F ≤ a*C) :
     ∃ r : ℚ, 0 ≤ r ∧ r ≤ 1/4 ∧ 4*a*(A+r*C) ≤ b*G ∧ b*F ≤ 4*a*(A+r*C) := by
@@ -1862,13 +1561,6 @@ private theorem choose_rate {a b C G A F : ℚ} (ha : 0 < a) (hb : 0 < b)
 at least (7/4)·(n/70)·r times the capped mean on the diagonal. -/
 def savingAt (n a b : ℕ) (rows : List ℕ) (g : ℕ) :=
   n * min g (a*capacityAt n a b rows * 2^36 / b) / 160
-
-theorem savingAt_le {n : ℕ} (hn : n ≤ 70) (a b : ℕ) (rows : List ℕ) (g : ℕ) :
-    savingAt n a b rows g ≤ g := by
-  unfold savingAt
-  have e := Nat.mul_le_mul (hn.trans (by decide : 70 ≤ 160))
-    (min_le_left g (a*capacityAt n a b rows * 2^36 / b))
-  omega
 
 private theorem scale (n : ℕ) {a b g : ℕ} {rs : List ℕ} {A : ℚ}
     (ha : 0 < (a:ℚ)) (hb : 0 < (b:ℚ)) (h0 : 0 ≤ A)
@@ -1894,77 +1586,8 @@ private theorem scale (n : ℕ) {a b g : ℕ} {rs : List ℕ} {A : ℚ}
 
 open Loss (units)
 
-/-- Keep the published heavy bound while obtaining a new diagonal.
-The cap on every light value preserves all off-diagonal deductions. -/
-theorem allocate_at {n : ℕ} (hn : n ≤ 70) {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) -
-        units 232 (savingAt n a b s.bins (s.sec - (tot a b s.bins).v * 2^36)) := by
-  obtain ⟨hm,hv,bins⟩ := f
-  simp only [clip,Bool.and_eq_true,decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨ok,ha⟩,hb⟩,hs⟩,_⟩,_⟩ := hc
-  obtain ⟨_,A,a0,m,all⟩ := reserve hn ha hb hx bins ok
-  have ap : (0 : ℚ) < a := by exact_mod_cast ha
-  have bp : (0 : ℚ) < b := by exact_mod_cast hb
-  change (tot a b s.bins).v * 2^36 ≤ s.sec at hs
-  let g := s.sec - (tot a b s.bins).v * 2^36
-  have e : avg (uniform ι) (Marginal.sq x) - (tot a b s.bins).v ≤ (g:ℚ)/2^36 := by
-    unfold units at hv
-    unfold g
-    rw [uniform_eq,Nat.cast_sub hs,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-    linarith only [hv]
-  obtain ⟨r,z,t,bd,k⟩ := scale n (rs := s.bins) ap bp a0 (m.trans (mul_le_mul_of_nonneg_left e bp.le))
-  obtain ⟨⟨y,p,h',l'⟩⟩ := all r z t
-  refine ⟨y,p,(umean_mono fun i => sub_le_self _ (p i).1).trans hm,?_⟩
-  rw [uniform_eq] at h' l'
-  unfold g at bd k e
-  unfold units
-  constructor
-  · rw [← sub_le_iff_le_add', le_div_iff₀ (by positivity)]
-    linarith only [bd,mul_le_mul_of_nonneg_left h' ap.le]
-  · linarith only [l',e,k]
-
-
 /-- Original 6/7 threshold for the two-book calculation. -/
 abbrev room := roomAt 60
-abbrev capacity := capacityAt 60
-abbrev saving := savingAt 60
-
-theorem saving_le (a b : ℕ) (rows : List ℕ) (g : ℕ) : saving a b rows g ≤ g :=
-  savingAt_le (by decide : 60 ≤ 70) a b rows g
-
-theorem allocate_reserve {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) -
-        units 232 (saving a b s.bins (s.sec - (tot a b s.bins).v * 2^36)) :=
-  allocate_at (by decide : 60 ≤ 70) hc hx f
-
-theorem allocate_square {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) := by
-  obtain ⟨y,p,m,hv,l'⟩ := allocate_reserve hc hx f
-  refine ⟨y,p,m,hv,l'.trans (sub_le_self _ ?_)⟩
-  unfold units
-  positivity
-
 /- Preserve the original linear allowance for existing table checks. -/
 def limits (a b p m v r : ℕ) :=
   let H := min (min (up (b*(v+err)) (4*a)) (m+err)) (up (b*(m+err)+r-a*p) (2*b))
@@ -1976,85 +1599,6 @@ def terms (a b r : ℕ) :=
 def reduced (a b r : ℕ) := (terms a b r).2
 
 def budget (a b : ℕ) (rows : List ℕ) := (rows.map (reduced a b)).sum
-
-private theorem up_square_le (v d s : ℕ) (hd : d ≤ s) (hs : 0 < s) :
-    up (v*d^2) (s^2) ≤ up (v*d) s := by
-  have b := (up_bounds (v*d) s hs).1
-  have z : v*d ≤ up (v*d) s * s := by
-    exact_mod_cast (div_le_iff₀ (by exact_mod_cast hs : (0:ℚ) < s)).mp b
-  have a : v*d^2 ≤ up (v*d) s * s^2 := by
-    simp only [pow_two,← mul_assoc]
-    exact Nat.mul_le_mul z hd
-  unfold up at *
-  apply (Nat.div_le_iff_le_mul (by positivity)).mpr
-  omega
-
-theorem squareBudget_le (a b : ℕ) (rows : List ℕ) :
-    squareBudget a b rows ≤ budget a b rows := by
-  induction rows with
-  | nil => simp only [squareBudget,budget,List.map_nil,le_refl]
-  | cons r rs ih =>
-    simp only [squareBudget,budget,List.map_cons,List.sum_cons]
-    refine Nat.add_le_add (min_le_min le_rfl (min_le_min le_rfl ?_)) ih
-    exact up_square_le _ _ _ (Nat.sub_le _ _) (Nat.add_pos_right _ (by decide : 0 < err))
-
-theorem allocate {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (budget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) := by
-  obtain ⟨y,p,m,hv,l'⟩ := allocate_square hc hx f
-  refine ⟨y,p,m,hv,l'.trans (add_le_add ?_ le_rfl)⟩
-  unfold units
-  exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (squareBudget_le _ _ _)) (by positivity)
-
-/-- Pool the product and mass numerators over precisely the classes
-with positive credit. Both sums use the same test. -/
-def pool (a b : ℕ) (rows : List ℕ) : ℕ × ℕ :=
-  rows.foldr (fun r v =>
-    let m := r % 2^264
-    let p := r >>> 264
-    if p*(a*a) < m*(b*b) then (m+v.1,p+v.2) else v) (0,0)
-
-theorem pool_credit (a b : ℕ) (rows : List ℕ) (hb : 0 < b) :
-    Loss.total a b rows = units 256 (pool a b rows).1 -
-      ((a:ℚ)/b)^2 * units 256 (pool a b rows).2 := by
-  induction rows with
-  | nil => simp [pool,Loss.total,units]
-  | cons r rs ih =>
-    change Loss.credit a b r + Loss.total a b rs = _
-    rw [ih]
-    let m := r % 2^264
-    let p := r >>> 264
-    have test : 0 < units 256 m - ((a:ℚ)/b)^2 * units 256 p ↔ p*(a*a) < m*(b*b) := by
-      have B : (0:ℚ) < b := by exact_mod_cast hb
-      rw [sub_pos]
-      unfold units
-      field_simp
-      rw [pow_two,pow_two]
-      exact_mod_cast (show a*a*p < b*b*m ↔ p*(a*a) < m*(b*b) by rw [mul_comm (a*a),mul_comm (b*b)])
-    change max 0 (units 256 m - ((a:ℚ)/b)^2 * units 256 p) + _ = _
-    unfold pool
-    rw [List.foldr_cons]
-    by_cases h : p*(a*a) < m*(b*b)
-    · rw [max_eq_right (test.mpr h).le,if_pos h]
-      simp only [units,Nat.cast_add]
-      ring
-    · rw [max_eq_left (le_of_not_gt (mt test.mp h)),if_neg h,zero_add]
-
-/-- A single product integral P and mass B can certify the whole list.
-The bound on L can use fractional restrictions of the path pairs. -/
-theorem pool_le {a b : ℕ} {rows : List ℕ} (hb : 0 < b) {P B L : ℚ}
-    (prod : units 256 (pool a b rows).1 ≤ P)
-    (mass : B ≤ units 256 (pool a b rows).2)
-    (cost : P - ((a:ℚ)/b)^2 * B ≤ L) :
-    Loss.total a b rows ≤ L := by
-  rw [pool_credit a b rows hb]
-  exact (sub_le_sub prod (mul_le_mul_of_nonneg_left mass (sq_nonneg _))).trans cost
 
 end
 end ShrincsGolfCandidate.J9.Adjust
@@ -2082,39 +1626,6 @@ private theorem owners (c : Choice) (r : ℕ) (hr : 2 ≤ r) :
 private abbrev Head := Fin 64 × Fin 16 × Fin 16 × Fin 512 × Fin 512
 
 private def head (t : Choice) : Head := (t.u,t.lf 0,t.lf 1,t.wd 0,t.wd 1)
-
-private theorem lift {S T : Set Choice} {t a : Choice} (st : S ⊆ T)
-    (ha : a ∈ T) (e : head a = head t) (h : Route.coveredD 16 S t) :
-    Route.coveredD 32 T t := by
-  have u : a.u = t.u := congrArg (fun z : Head => z.1) e
-  have l0 : a.lf ⟨0,by decide⟩ = t.lf ⟨0,by decide⟩ := congrArg (fun z : Head => z.2.1) e
-  have l1 : a.lf ⟨1,by decide⟩ = t.lf ⟨1,by decide⟩ := congrArg (fun z : Head => z.2.2.1) e
-  have w0 : a.wd ⟨0,by decide⟩ = t.wd ⟨0,by decide⟩ := congrArg (fun z : Head => z.2.2.2.1) e
-  have w1 : a.wd ⟨1,by decide⟩ = t.wd ⟨1,by decide⟩ := congrArg (fun z : Head => z.2.2.2.2) e
-  have firstTwo (r : ℕ) (hr : r < 2) : owner 32 a r = owner 32 t r ∧
-      a.leaf r = t.leaf r ∧ a.digitsAt 32 r = t.digitsAt 32 r := by
-    interval_cases r <;>
-      simp only [Choice.leaf, Choice.digitsAt, owner, show 0 < 15 by decide,
-        show 1 < 15 by decide,dif_pos,u,l0,l1,w0,w1,and_self]
-  have proj (r : ℕ) (hr : 2 ≤ r) :
-      opened 16 S r (owner 16 t r) → opened 32 T r (owner 32 t r) := by
-    rintro ⟨b,hb,p⟩
-    exact ⟨b,st hb,by rwa [owners _ _ hr,owners _ _ hr]⟩
-  refine ⟨fun r hr => ?_,fun d hd => ?_⟩
-  · rcases lt_or_ge r 2 with small|large
-    · obtain ⟨p,l,w⟩ := firstTwo r small
-      exact ⟨fun d _ => .inl ⟨a,ha,p,by simp [Route.meets,l,agr,Choice.digitAt,w]⟩,
-        .inl ⟨a,ha,p⟩⟩
-    refine ⟨fun d hd => ?_,(h.1 r hr).2.imp (proj _ large) (proj _ (by omega))⟩
-    rcases (h.1 r hr).1 d hd with ⟨b,hb,p,m⟩ | rest
-    · refine .inl ⟨b,st hb,by rwa [owners _ r large,owners _ r large],?_⟩
-      simpa only [Route.meets,Choice.digitAt,Choice.digitsAt,digitsAt,wordsAt,
-        if_neg (show r ≠ 1 by omega)] using m
-    refine .inr fun x hx g k => ?_
-    obtain ⟨b,hb,p⟩ := rest x hx g k
-    exact ⟨b,st hb,by rwa [owners _ _ (by omega),owners _ _ large]⟩
-  · obtain ⟨b,hb,p,m⟩ := h.2 d hd
-    exact ⟨b,st hb,by rwa [owners _ 14 (by decide),owners _ 14 (by decide)],m⟩
 
 private def rotate (z : Head) : Equiv.Perm Choice :=
   choiceEquiv.trans ((Equiv.prodCongr (Equiv.addRight z.1)
@@ -2147,74 +1658,6 @@ private theorem hit (t : Choice) (f : Choice → ℚ) (hf : ∀ a, 0 ≤ f a)
   rw [show Fintype.card Head = 2^32 by simp only [Head,Fintype.card_prod,Fintype.card_fin]; decide] at b
   push_cast at b
   exact b
-
-open scoped Classical in
-private def hitInd (t : Choice) (n : ℕ) (H : Fin n → Choice) : ℚ :=
-  if ∃ i, head (H i) = head t then 1 else 0
-
-private theorem multiple (t : Choice) (n : ℕ) (hn : n ≤ 2^32) :
-    (n:ℚ) / 2^33 ≤ umean _ (hitInd t n) := by
-  induction n with
-  | zero =>
-    simp only [Nat.cast_zero,zero_div]
-    exact umean_nonneg fun _ => by unfold hitInd; split <;> norm_num
-  | succ n ih =>
-    let added := fun (H : Fin n → Choice) (a : Choice) =>
-      hitInd t (n+1) (Fin.consEquiv (fun _ => Choice) (a,H))
-    have step (H : Fin n → Choice) : 1 + (2^32-1)*hitInd t n H ≤
-        2^32 * umean Choice (added H) := by
-      by_cases good : ∃ i, head (H i) = head t
-      · have val : added H = fun _ => 1 := by
-          funext a
-          obtain ⟨i,hi⟩ := good
-          apply if_pos
-          exact ⟨i.succ,by simpa only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.cons_succ] using hi⟩
-        rw [val,umean_const,hitInd,if_pos good]
-        norm_num
-      rw [hitInd,if_neg good,mul_zero,add_zero]
-      refine hit t _ (fun a => by unfold added hitInd; split <;> norm_num) (fun a h => ?_)
-      apply if_pos
-      exact ⟨0,by simpa only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.cons_zero] using h⟩
-    have e := umean_mono step
-    rw [umean_add,umean_const,umean_mul_left,umean_mul_left] at e
-    rw [← umean_equiv (Fin.consEquiv (fun _ => Choice)),umean_prod,Fire.umean_comm]
-    have lim : (n:ℚ) ≤ 2^32 := by exact_mod_cast (show n ≤ 2^32 by omega)
-    rw [Nat.cast_succ]
-    change _ ≤ umean _ (fun H => umean Choice (added H))
-    linarith only [e,lim,ih (by omega)]
-
-/-- Append independent uniform choices. A single matching prefix is
-enough, with no restriction on the other choices or on repeated draws. -/
-theorem direct_mean (q n : ℕ) (hn : n ≤ 2^32) :
-    ((n:ℚ) / 2^33) * avgSig q (Route.covDir 16) ≤ avgSig (q+n) (Route.covDir 32) := by
-  classical
-  unfold avgSig
-  rw [← umean_equiv (Fin.appendEquiv q n),umean_prod,← umean_mul_left]
-  refine umean_mono fun H => ?_
-  unfold Route.covDir
-  rw [Fire.umean_comm,← umean_mul_left]
-  refine umean_mono fun t => ?_
-  split
-  next h =>
-    rw [mul_one]
-    refine (multiple t n hn).trans (umean_mono fun G => ?_)
-    unfold hitInd
-    split
-    next good =>
-      obtain ⟨i,e⟩ := good
-      refine (if_pos (lift ?_ ?_ e h)).ge
-      · rintro _ ⟨j,rfl⟩
-        exact ⟨Fin.castAdd n j,by simp [Fin.appendEquiv]⟩
-      · exact ⟨Fin.natAdd q i,by simp [Fin.appendEquiv]⟩
-    split <;> norm_num
-  rw [mul_zero]
-  exact umean_nonneg fun _ => by split <;> norm_num
-
-theorem sixteen (q : ℕ) :
-    avgSig q (Route.covDir 16) ≤ 2^29 * avgSig (q+16) (Route.covDir 32) := by
-  have h := direct_mean q 16 (by decide)
-  norm_num at h
-  linarith only [h]
 
 end
 end ShrincsGolfCandidate.J9.Prefix

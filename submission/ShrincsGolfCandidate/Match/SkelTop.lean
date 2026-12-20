@@ -20,8 +20,6 @@ open scoped BigOperators ENNReal
 /-- The machine code returns what `idealProgram` returns, spends the same blocks, and makes at least as many calls. -/
 def OutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (idealProgram p input)
-def CompRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
-  (evalWithAnswerFn h ((sub69 layout image).run p input)).compressions = compBlocks h (idealProgram p input)
 def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   calls h (idealProgram p input) ≤ calls h ((sub69 layout image).run p input)
 
@@ -114,11 +112,6 @@ theorem submission_completeness_of_owners {layout : Layout} {image : Program →
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
 
 end
-
-/-- All 2^256 messages use the same planted circuit and oracle. -/
-theorem signer_total (sk : SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ :=
-  signer_total_of_owners (fun sk t base => (Red.SignU.inputs sk t base).owners) sk
 
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub69 layout image).Completeness :=

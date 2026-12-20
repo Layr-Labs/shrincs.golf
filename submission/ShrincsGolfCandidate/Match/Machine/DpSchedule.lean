@@ -1,28 +1,8 @@
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the slot's last word (0x51b4) jumps to the start-up words in dead runtime words at 0x24e8 (`0xb34fd06f`); the jump at 0x529c reaches the rank loop at 0x1f90 (`0xcf5fc06f`).
--- Modified 2026-12-18 (Yukon, R1: packer route table): the slot's last word jumps to the appended start-up words (0x72f4); the rank loop is at 0x71cc.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): the two glue calls (0x52b8, 0x52c4) reach the fold table generator at 0x156c; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
--- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
+-- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): the slot's last word jumps to R1's start-up words at 0x20b8; idea: hashsmasher420, submission dff842df (PR 1017).
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the slot's last word jumps to the appended start-up words (0x71d4).
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): the jump at 0x529c reaches the generator loop at 0x1f90 and the two glue calls reach `FoldGen.tabCode` at 0x24e0 (were 0x74cc/0x75ec).
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the fold glue (`glueCode`, 11 words) takes 11 of the 14 unused words after the jump at 0x529c; it calls RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) twice.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 61 words of the pair install at 0x5268 are `rankSplit`: the 13 entry words of PR 996's generator, a jump to its loop (appended at 0x7810), 14 unused words, its final word and the unchanged tail unpacker at 0x52dc; the hole keeps its size; the first word at 0x51ac (the slot of the second pass, `LzSg.slotCode`) is `addi a0,a1,474`.
--- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 (Yukon, two unpack passes): the window decoder and its exit jump are removed; the slot at 0x51ac holds the end of the second unpack header and the six words that set the table cursor.
 import ShrincsGolfCandidate.Match.Machine.RankInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
@@ -47,7 +27,7 @@ scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
 /-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
 then `contCode`. -/
-def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xb34fd06f#32] ++ contCode
+def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xf05fc06f#32] ++ contCode
 shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -172,10 +152,10 @@ def handoffCode : List (BitVec 32) := [
 shrincs_block handoffBlock := symRun {} handoffCode 0x535c#64 4
 
 /-- The fold glue at 0x52a0 (the entry jump comes here first): `t5` = 0x8000, `t6` = 72, then
-RKursatV's table generator (`FoldGen.tabCode`, PR 998, at 0x156c since Yukon X1b) for the odd table (43 cells a
+RKursatV's table generator (`FoldGen.tabCode`, PR 998, placed in dead runtime words at 0x24e0) for the odd table (43 cells a
 row, modulus 7) at 0xff3c90 and the even table (54 cells, modulus 6) after it, with the descriptors read
 through `sp`; then the jump to the unpacking stage at 0x5368. -/
-def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xab4fc0ef#32, 0x03500613#32, 0x00600693#32, 0xaa8fc0ef#32, 0x0a00006f#32]
+def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xa28fd0ef#32, 0x03500613#32, 0x00600693#32, 0xa1cfd0ef#32, 0x0a00006f#32]
 
 /-- The 61 words of the old pair install: the 13 entry words of PR 996's generator, a jump to its
 loop (placed in dead runtime words at 0x1f90), the fold glue, 3 unused words, its final

@@ -1,5 +1,3 @@
--- Modified 2026-12-19 (Yukon, size trim 2): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Share the radix-shifted twist records and interleave live twiddle records. Prove every load from a center pointer and preserve all matrix and cycle contracts. Prove record selection independently of the size of field constants. Prove record selection independently of the size of field constants.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT

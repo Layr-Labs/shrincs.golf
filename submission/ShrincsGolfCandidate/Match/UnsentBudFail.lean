@@ -114,16 +114,4 @@ theorem none_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7)
 
 end
 
-/-- Only the failure term uses the deterministic cap, including the winning reread. -/
-theorem V_offer {U : WordFn} (hcap : BudU60.WordCap U) (c : Ctx) (A : Judge)
-    (t : Tr) (k : Nat) (ht : 0 < t.cap) (w : Nat → Nat)
-    (h1 : Bud.One c) (hw : ∀ h, Weigh h c w) (ch : RCache) {γ : Type}
-    (K : Option ((VT × VT) × BitVec 256) → OracleComp HashSpec γ)
-    {f Bs Bf : ℝ≥0∞} (hf : Pr[fun x => x.1 = none | roRun (U c A t k) ch] ≤ f)
-    (hs : ∀ q, ∀ x ∈ support (roRun (U c A t k) ch), x.1 = some q → V zSign (K (some q)) x.2 ≤ Bs)
-    (hn : ∀ x ∈ support (roRun (U c A t k) ch), x.1 = none → V zSign (K none) x.2 ≤ Bf) :
-    V zSign (U c A t k >>= K) ch ≤ V zSign (U c A t k) ch * Bs +
-      zSign ^ (t.cap + t.lazyHard w k + 1) * f * Bf :=
-  V_two one_le_zSign _ K ch (fun h => hcap h c A t k w h1 (hw h) ht) hf hs hn
-
 end ShrincsGolfCandidate.S2769.BudU

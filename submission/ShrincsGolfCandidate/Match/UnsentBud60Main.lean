@@ -550,16 +550,6 @@ theorem V_second {U : WordFn} {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
 
-theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (ch : RCache) :
-    V zSign (askU fullU c A t k) ch ≤ V zSign (fullU c A t k) ch * zSign := by
-  refine V_bind_le zSign _ _ ch zSign fun x _ => ?_
-  obtain ⟨o, c'⟩ := x
-  rcases o with _ | q
-  · dsimp only; rw [V_pure]; exact one_le_zSign
-  · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
-    rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
-    exact (h1 ..).le
-
 /-- Before any reread, the implementation pays at most the ideal search
 on good hashes and the guard-aware hard bound otherwise. -/
 structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U : WordFn) : Prop where
@@ -570,12 +560,6 @@ structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp Ha
   only : ∀ {R : Query → Prop} {c : Ctx}, (∀ k i n a b, R (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries R (c.finish k i a)) → ∀ A t k, OnlyQueries R (P c A t k)
   read : ∀ c, Bud.One c → ∀ A t k ch, V zSign (U c A t k) ch ≤ V zSign (P c A t k) ch * zSign
-
-theorem ideal_reader : Reader fullU (askU fullU) where
-  good _ _ _ _ _ _ _ := le_rfl
-  cap h c A t k w ho hw _ := full_bound h c w ho hw A k t
-  only := only_full
-  read _ h := V_secondAsk h
 
 theorem again_reader {U : WordFn} (hu : ProgU U) : Reader U (againU U) :=
   ⟨hu.good,hu.cap,hu.only,fun _ h => V_second h⟩
@@ -620,39 +604,14 @@ theorem V_sign_again60 {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) 
 
 end
 
-/-- All six stopped lists and the signing-rate top list, including
-the owner coupling for the guarded F searches. -/
-theorem sign_prices : Prices :=
-  prices_of Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp
-
 /-- The extra read on the winning indexed path is covered by again_reader. -/
 theorem V_sign_again60_closed {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again60 Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp hL hS hU sk msg
 
-theorem V_sign60 (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_of_tables (tables60_of sign_prices like_searchM ideal_reader) fresh_laws sk msg
-
-theorem V_signS60 {S : SearchFn} {U : WordFn}
-    (hL : LinkS S) (hS : Like S) (hU : ProgU U) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
-  have r : Reader U U :=
-    ⟨hU.good,hU.cap,hU.only,fun _ _ _ _ _ _ => le_mul_of_one_le_right' one_le_zSign⟩
-  have capU : WordCap U := fun h c A t k w ho hw ht =>
-    (hU.cap h c A t k w ho hw ht).trans (Nat.le_succ _)
-  have failure : SameFailure U := by
-    intro h c A t k ht
-    rw [hU.same h c A t k ht]
-    exact same_ask h c A t k ht
-  exact V_signIdealS60_le ⟨tables60_of sign_prices hS r, fresh_laws, hL, hU.only, capU, failure⟩ sk msg
-
 theorem V_keygenS60 {S : SearchFn} (hS : Like S) (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   TopCost.keygen hS sk
-
-theorem V_keygen60 (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 := by
-  rw [← keygenIdealS_searchM]
-  exact V_keygenS60 like_searchM sk
 
 end ShrincsGolfCandidate.S2769.BudU60
 
@@ -663,23 +622,6 @@ namespace ShrincsGolfCandidate.S2769.BudU
 open ShrincsGolf ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
-
-/-- **Signing budget with the program's searches.** -/
-theorem V_signS {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
-    (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_signS60 hL hS hU sk msg
-
-/-- **Signing budget of the scheme.** -/
-theorem V_sign (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_sign60 sk msg
-
-/-- **Keygen budget with the program's search.** -/
-theorem V_keygenS {S : SearchFn} (hS : Like S) (sk : SecretKey) :
-    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := BudU60.V_keygenS60 hS sk
-
-/-- **Keygen budget of the scheme.** -/
-theorem V_keygen (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_keygen60 sk
 
 end ShrincsGolfCandidate.S2769.BudU
 
@@ -692,16 +634,6 @@ open Next60.Cost
 section
 variable (top : TopPrice 3744996 3) (checks : Fraction.Stopped.Checks)
 include top checks
-
-theorem V_sign_again_of_checks {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S)
-    (hU : ProgU U) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_again60 top (ht_of_checks checks) (fp_of_checks checks) hL hS hU sk msg
-
-theorem V_sign_of_checks (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_of_tables
-    (tables60_of (prices_of top (ht_of_checks checks) (fp_of_checks checks)) like_searchM ideal_reader)
-    fresh_laws sk msg
 
 end
 end ShrincsGolfCandidate.S2769.BudU60

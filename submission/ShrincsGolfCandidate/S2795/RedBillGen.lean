@@ -190,30 +190,6 @@ variable {Ω Y : Type} [SampleableType Y] (m : ProbComp Ω)
 /-- A fresh answer next to the hidden secrets. -/
 noncomputable def call (Y : Type) [SampleableType Y] (m : ProbComp Ω) : ProbComp (Y × Ω) := ($ᵗ Y) >>= fun y => m >>= fun ω => pure (y, ω)
 
-theorem call_eq (f : Y × Ω → Prop) : Pr[f | call Y m] = expectedValue ($ᵗ Y) fun y => Pr[fun ω => f (y, ω) | m] := by
-  rw [call, probEvent_bind_eq_expectedValue]
-  congr 1; funext y
-  rw [bind_pure_comp]
-  exact probEvent_map m (fun ω => (y, ω)) f
-
-/-- An event about the secrets only. -/
-theorem call_snd_le {Q : Ω → Prop} {b : ℝ≥0∞} (hb : Pr[Q | m] ≤ b) : Pr[fun x : Y × Ω => Q x.2 | call Y m] ≤ b := by
-  rw [call_eq]; exact expectedValue_le_of_le _ fun _ => hb
-
-/-- **Second preimage**: for every choice of the secrets, the fresh answer hits with probability at most `b`. -/
-theorem price_second {T : Y → Ω → Prop} {b : ℝ≥0∞} (hb : ∀ ω, Pr[fun y => T y ω | $ᵗ Y] ≤ b) : Pr[fun x : Y × Ω => T x.1 x.2 | call Y m] ≤ b := by
-  classical
-  have e : Pr[fun x : Y × Ω => T x.1 x.2 | call Y m] = expectedValue m fun ω => Pr[fun y => T y ω | $ᵗ Y] := by
-    rw [call_eq]
-    simp only [expectedValue_def, probEvent_eq_tsum_ite, ← ENNReal.tsum_mul_left]
-    rw [ENNReal.tsum_comm]
-    exact tsum_congr fun ω => tsum_congr fun y => by split_ifs <;> [exact mul_comm _ _; simp only [mul_zero]]
-  rw [e]; exact expectedValue_le_of_le _ hb
-
-/-- **A site with hidden inputs**: guess them (`a`) or hit the output (`b`). One hidden input of a pair is enough for `a`. -/
-theorem price_hidden {G : Ω → Prop} {T : Y → Ω → Prop} {a b : ℝ≥0∞} (ha : Pr[G | m] ≤ a) (hb : ∀ ω, Pr[fun y => T y ω | $ᵗ Y] ≤ b) :
-    Pr[fun x : Y × Ω => G x.2 ∨ T x.1 x.2 | call Y m] ≤ a + b :=
-  (probEvent_or_le _ _ _).trans (add_le_add (call_snd_le m ha) (price_second m hb))
 end
 
 end ShrincsGolfCandidate.S2795.Red.Gen

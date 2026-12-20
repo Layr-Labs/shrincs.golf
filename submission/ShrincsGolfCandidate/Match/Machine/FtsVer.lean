@@ -1,19 +1,6 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier helpers moved down by 78 words; addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier helpers moved down by 57 words; addresses follow.
 -- Modified 2026-12-19 (Yukon, verify V2): `bgs_verify` costs at most 22,880.
 -- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
--- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.VerifyTopCore
 import ShrincsGolfCandidate.Match.Machine.FtsVerRound
 
@@ -36,9 +23,9 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 shrincs_block e1 := symRun {} (cut 171 8) 0x18a4#64 40
-shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x27a0#64 40
+shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x29bc#64 40
 shrincs_block eTest := symRun {} (cut 186 2) 0x18e0#64 40
-shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x27d4#64 40
+shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x29f0#64 40
 shrincs_block fTest := symRun {} (cut 222 3) 0x1970#64 40
 shrincs_block e2 := symRun {} (cut 179 3) 0x18c4#64 40
 shrincs_block e3 := symRun {} (cut 188 7) 0x18e8#64 40
@@ -121,7 +108,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 k <<< 5 := by
     simp only [hy, Result.toState_getReg, e2.res, RegFile.get, E.eval, BinOp.eval, H.x25, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x27a0#64 := rfl
+  have ypc : y.pc = 0x29bc#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hk H.bound
   have ob : eRestore.res.obligs y := by
@@ -267,7 +254,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x7 = 0x30a0#64 + BitVec.ofNat 64 h <<< 5 := by
     simp only [hy, Result.toState_getReg, f1.res, RegFile.get, E.eval, BinOp.eval, H.x21, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x27d4#64 := rfl
+  have ypc : y.pc = 0x29f0#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hh H.bound
   have ob : fRestore.res.obligs y := by

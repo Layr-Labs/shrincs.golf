@@ -66,19 +66,9 @@ def StrideWindows (cap : ℕ → ℕ) : Prop :=
     realCost (projectedCost (contexts adv D) Context.key (tableDraw D) (observe adv D) Q (cap Q) +
       (J8.Extra.charge Q + J7.tierTail)) ≤ (Q : ℝ≥0∞) / 2^127
 
-theorem ideal_secure_of_stride (simulation : StrideSimulation) {cap : ℕ → ℕ}
-    (windows : StrideWindows cap) : IdealSecure (sizes := Sizes69) idealProgram := by
-  refine J6.ideal_secure_j6_of_windows openAns J8.R1.openView guess_laws simulation.small PkJ.reduction ?_
-  intro adv Q lo hi
-  obtain ⟨D,h⟩ := simulation.large adv Q lo hi
-  exact (h _).trans (windows adv D Q lo hi)
-
 section
 variable {cap : ℕ → ℕ} (windows : StrideWindows cap)
 include windows
-
-theorem ideal_secure_of_windows : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_stride sim windows
 
 end
 end ShrincsGolfCandidate.S2769.Red

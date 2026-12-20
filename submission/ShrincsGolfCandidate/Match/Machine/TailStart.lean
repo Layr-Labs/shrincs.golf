@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the x8/x9 interface of the tail unpacker from our level l (as PR 996): the generator's exit sets x8/x9; the pair install passes its cursor fields.
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the head of the tail unpacker takes the two address registers (x8, x9) instead of the pair loop's cursor, as in PR 996, so that the signer can reach it from the rank generator.
 -- Modified 2026-12-16 by PiHiker. Link the five suffix loops and their register setup.
 import ShrincsGolfCandidate.Match.Machine.TailData

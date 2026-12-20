@@ -57,24 +57,6 @@ private theorem primesD : ∀ q ∈ factorsD, Nat.Prime q := by
 private theorem lucasD : lucasOk P_D 5 factorsD = true := by decide +kernel
 theorem prime_PD : Nat.Prime P_D := prime_of_lucasOk primesD lucasD
 
-private theorem lucas_order {p a : Nat} {qs : List Nat} (hq : ∀ q ∈ qs, q.Prime)
-    (h : lucasOk p a qs = true) : orderOf (a : ZMod p) = p - 1 := by
-  simp only [lucasOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨h1, hp⟩, hb⟩, h3⟩, h4⟩ := h
-  have one : ∀ e, e < 2 ^ 130 → (powModGo p 130 a e 1 % p = 1 ↔ (a : ZMod p) ^ e = 1) := by
-    intro e he
-    have hc := powModGo_cast p 130 a e 1 he
-    rw [Nat.cast_one, one_mul] at hc
-    rw [← hc, ← Nat.cast_one (R := ZMod p), ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt h1]
-  refine orderOf_eq_of_pow_and_pow_div_prime (tsub_pos_of_lt h1) ((one _ hb).mp h3) ?_
-  intro q hqp hqd
-  rw [← hp] at hqd
-  obtain ⟨r, hr, hd⟩ := (Nat.Prime.prime hqp).dvd_prod_iff.mp hqd
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hqp (hq r hr)).mp hd
-  exact fun hc => h4 q hr ((one _ (lt_of_le_of_lt (Nat.div_le_self _ _) hb)).mpr hc)
-
-theorem generator_PD : orderOf (5 : ZMod P_D) = P_D - 1 := by
-  simpa only [Nat.cast_ofNat] using lucas_order primesD lucasD
 end Match2769
 
 namespace ShrincsGolfCandidate.S2769.Red.Newton
@@ -230,13 +212,5 @@ theorem series_append (x k : Nat) (a b : List Nat) :
   | cons d ds ih =>
     rw [List.cons_append, series, series, ih, add_assoc (_ : ZMod P_D), List.length_cons,
       show k + 1 + ds.length = k + (ds.length + 1) by omega]
-
-/-- With the high difference fixed (zero after a single rejection), the
-first 125 differences determine any 125 distinct evaluations bijectively. -/
-theorem first125 (x : Fin 125 → Fin 2048) (hx : Function.Injective x) (hi : Nat) :
-    Function.Bijective (fun (a : Fin 125 → ZMod P_D) i =>
-      series (x i).val 0 (List.ofFn (fun j => (a j).val) ++ [hi])) := by
-  simp only [series_append, List.length_ofFn, Nat.zero_add, series_ofFn, ZMod.natCast_zmod_val]
-  exact low_bijective x hx (fun i => series (x i).val 125 [hi])
 
 end ShrincsGolfCandidate.S2769.Red.Newton

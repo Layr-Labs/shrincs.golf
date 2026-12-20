@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Decode one row at a time, consume the row displacement and prove the resulting digit sequence. Simplify the predecessor and the one-time row adjustment. Prove the reflected scan, the skipped zeros and the displacement to each predecessor.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 

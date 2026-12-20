@@ -1,5 +1,3 @@
--- Modified 2026-12-19 (Yukon, size trim 2): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignerSearch
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.Match.Machine.SrTwins

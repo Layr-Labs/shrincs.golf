@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.SearchUP
 
-
 namespace ShrincsGolfCandidate.S2769.SearchP
 
 open ShrincsGolf OracleComp OracleSpec
@@ -17,7 +16,6 @@ attribute [local irreducible] merkleNodeOf
 
 section
 variable (h : Hash) (c : Ctx)
-
 
 theorem twins_fill {b : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} (hl : ∀ s, s.twins = true → (evalWithAnswerFn h (nl s)).2.twins = true)
     (hr : ∀ s, s.twins = true → (evalWithAnswerFn h (nr s)).2.twins = true) : ∀ (fuel : Nat) (H : HalfP), (H.l.twins || H.r.twins) = true →
@@ -79,7 +77,6 @@ theorem twins_next : ∀ t k i s, s.twins = true → (evalWithAnswerFn h (nextP 
       exact key _ dup_app _ _
   | .tip _, _, _, .join .., e => e
   | .join .., _, _, .tip _, e => e
-
 
 theorem inv_clean : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → s.clean = true
   | .tip _, _, _, _, .tip _, e => by simpa [St.clean] using e.2.2
@@ -462,7 +459,6 @@ theorem next_sm : ∀ t k i, Sm h c t k i (nextM c t k i) (nextP c t k i)
         change (!decide (((EI h c (.join b n tl tr) k i).take m).map PEnt.v).Nodup || l2.twins || r2.twins) = false
         rw [Bool.or_assoc, a3, decide_eq_true (not_not.1 wes)]; rfl
 
-
 end
 
 def offM (c : Ctx) (A : Judge) (k : Nat) : List (VT × VT) → Nat → Nat → OracleComp HashSpec (Option ((VT × VT) × BitVec 256) ⊕ (Nat × Nat))
@@ -563,7 +559,6 @@ theorem off_facts (k : Nat) (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Na
       rw [List.length_cons]
       exact ⟨u1, by omega, by omega⟩
 
-
 def bodyP (b : Nat) (tl tr : Tr) (k f n j : Nat) (z : Bool × HalfP) : OracleComp HashSpec (Option ((VT × VT) × BitVec 256)) :=
   if z.1 then offP c A k z.2.l z.2.r z.2.q n j >>= fun
       | .inl (some (p, a)) => pure (if z.2.l.twins || z.2.r.twins then none else some ((z.2.l.pick p.1, z.2.r.pick p.2), a))
@@ -589,7 +584,6 @@ theorem tryP_twin {b : Nat} {tl tr : Tr} {k : Nat} : ∀ f n j H, (H.l.twins || 
   | f + 1, n, j, H, e => by
     rw [tryP_body, evalWithAnswerFn_bind]
     exact body_twin h c A (tryP_twin f) n j _ (twins_fill h (twins_next h c tl _ _) (twins_next h c tr _ _) _ H e)
-
 
 theorem hf_nil {b : Nat} {tl tr : Tr} {k i m S m' : Nat} (hm : (dt h c b tl tr k i S).length = m') : ({ hf h c b tl tr k i m S with q := [] } : HalfP) = hf h c b tl tr k i m' S := by
   rw [hf, hf, List.drop_eq_nil_of_le hm.le]
@@ -700,7 +694,6 @@ theorem try_same {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat) (H :
       rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, if_pos y2, bodyP, if_neg (by rw [a4]; decide)]
       rfl
 
-
 theorem init_hf (b : Nat) (tl tr : Tr) (k : Nat) : (⟨PSt.init tl, PSt.init tr, 0, []⟩ : HalfP) = hf h c b tl tr k 0 0 0 := by
   have : dt h c b tl tr k 0 0 = [] := rfl
   rw [hf, this, ← stP_init h c tl (k - 1) (2 * 0), ← stP_init h c tr (k - 1) (2 * 0 + 1)]; rfl
@@ -721,21 +714,9 @@ theorem fullUP_prefix : ∀ t k, 0 < t.cap → asked h (fullU c A t k) <+: asked
   | .tip _, _, _ => List.prefix_refl _
   | .join b n tl tr, k, hn => (full_same h c A b n tl tr k hn).pref
 
-theorem fullUP_mem (t : Tr) (k : Nat) (ht : 0 < t.cap) : ∀ q ∈ asked h (fullU c A t k), q ∈ asked h (fullUP c A t k) :=
-  fun _ hq => (fullUP_prefix h c A t k ht).subset hq
-
-theorem fullUP_len : ∀ t k, 0 < t.cap → NoTwin h c t k → (asked h (fullUP c A t k)).length = (asked h (fullU c A t k)).length
-  | .tip _, _, _, _ => rfl
-  | .join b n tl tr, k, hn, w => (full_same h c A b n tl tr k hn).len w
-
-theorem fullUP_clean {t : Tr} {k : Nat} (ht : 0 < t.cap) (w : NoTwin h c t k) :
-    asked h (fullUP c A t k) = asked h (fullU c A t k) :=
-  ((fullUP_prefix h c A t k ht).eq_of_length (fullUP_len h c A t k ht w).symm).symm
-
 theorem fullUP_good : ∀ t k, WFt t → Gd h c t k 0 → asked h (fullUP c A t k) = asked h (fullU c A t k)
   | .tip _, _, _, _ => rfl
   | .join b n tl tr, k, w, g => (full_same h c A b n tl tr k w.1).good w g
-
 
 theorem againU_refines (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     evalWithAnswerFn h (Bud.againU fullUP c A t k) = evalWithAnswerFn h (Bud.askU fullU c A t k) ∧
@@ -754,7 +735,6 @@ theorem againU_refines (t : Tr) (k : Nat) (ht : 0 < t.cap) :
       evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.append_nil, List.length_append]
     exact ⟨trivial, Nat.add_le_add_right hl _, fun q hq =>
       List.mem_append.mpr ((List.mem_append.mp hq).imp_left fun a => hp.subset a)⟩
-
 
 open ShrincsGolfCandidate.S2769.Bud (charge charge_append entry_cost Weigh)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)

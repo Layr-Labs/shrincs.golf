@@ -244,22 +244,6 @@ noncomputable def tv {A B : Type} [Fintype B] (f : A → B) : ℚ :=
   (↑(∑ y : B, (Nat.card {a // f a = y} * Nat.card B - Nat.card A)) : ℚ) /
   (↑(Nat.card A * Nat.card B) : ℚ)
 
-theorem exact_tv (l : Fin 4) :
-    tv (reduce (l := l)) =
-    ((↑((N l % M l) * (M l - N l % M l)) : ℚ) / ↑(N l * M l)) := by
-  have hm : 0 < M l := pow_pos primeP.pos _
-  have ea : Nat.card (Answers l) = N l := card_answers _
-  have eb : Nat.card (Coef l) = M l := by simp [Coef,M]
-  have term (j : Fin (M l)) :
-      Nat.card {a : Answers l // reduce a = coeff l j} * M l - N l =
-      if j.val < N l % M l then M l - N l % M l else 0 := by
-    rw [fibre]
-    have h := Nat.div_add_mod (N l) (M l)
-    split <;> simp only [Nat.succ_mul, Nat.add_zero, Nat.mul_comm (N l / M l)] <;> omega
-  rw [tv, ea, eb, ← Equiv.sum_comp (coeff l)]
-  simp only [term, ← Finset.sum_filter, sum_const, smul_eq_mul, Fin.card_filter_val_lt,
-    min_eq_right (Nat.mod_lt (N l) hm).le]
-
 /-- Every read in a fresh build or an active-leaf recomputation, in call order. -/
 def build (l : Fin 4) (tree : Nat) (H : Fin 4 → Nat → Nat → BitVec 256) :=
   let ids := List.ofFn (fun i : Fin (calls l) => (l,tree,i.val))
@@ -271,13 +255,6 @@ theorem trace (l : Fin 4) (tree : Nat) (H : Fin 4 → Nat → Nat → BitVec 256
       (joinAns ((build l tree H).1.map fun i => H i.1 i.2.1 i.2.2)) := by
   simp only [build, List.length_ofFn, List.nodup_ofFn, List.map_ofFn, true_and]
   exact ⟨fun i j h => Fin.ext (congrArg (fun t => t.2.2) h), rfl⟩
-
-theorem keygen_sign_counts (tree : Nat) (H : Fin 4 → Nat → Nat → BitVec 256) :
-    (build 3 tree H).1.length = 166 ∧
-    ([0,1,2,3].map fun l => (build l tree H).1.length) = [147,315,141,166] ∧
-    ([0,1,2,3].map fun l => (build l tree H).1.length).sum = 769 := by
-  simp only [List.map_cons,List.map_nil,(trace _ _ H).1]
-  decide
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
@@ -322,34 +299,9 @@ theorem transform_val (a : Coef l) (x : Pos l) :
 def prf (l : Fin 4) (tree : Fin (2^64)) (i : Fin (calls l)) (seed : BitVec 128) :=
   wireHtCall l tree i seed
 
-theorem prf_inj {l' : Fin 4} {t u : Fin (2^64)} {i : Fin (calls l)} {j : Fin (calls l')}
-    {s r : BitVec 128} (h : prf l t i s = prf l' u j r) :
-    l = l' ∧ t = u ∧ i.val = j.val ∧ s = r := by
-  obtain ⟨hl,ht,hij,hs⟩ := wireHtCall_inj (i := i.val) (j := j.val) l.isLt l'.isLt t.isLt u.isLt i.isLt j.isLt h
-  exact ⟨Fin.ext hl, Fin.ext ht,hij,hs⟩
-
 def generate (l : Fin 4) (t : Fin (2^64)) (s : BitVec 128) (h : Hash) :=
   let ids := List.ofFn fun i => prf l t i s
   (ids,reduce (l := l) (fun i => h (prf l t i s)))
-
-theorem physical_calls (l : Fin 4) (t : Fin (2^64)) (s : BitVec 128) (h : Hash) :
-    (generate l t s h).1.length = calls l ∧ (generate l t s h).1.Nodup ∧
-    (generate l t s h).2 = S2795.Red.Gen.digits P (D l)
-      (S2795.joinAns ((generate l t s h).1.map fun q => h q)) := by
-  simp only [generate,List.length_ofFn,List.nodup_ofFn,List.map_ofFn,true_and]
-  exact ⟨fun _ _ he => Fin.ext (prf_inj he).2.2.1,rfl⟩
-
-/-- Lower tree cache hits regenerate the active leaf from the same calls.
-The top is read from the full cache after its initial build. -/
-def visitIds (l : Fin 4) (t : Fin (2^64)) (seed : BitVec 128) (h : Hash) (hit : Bool) :=
-  if hit && l == 3 then [] else (generate l t seed h).1
-
-theorem visit_count (l : Fin 4) (t : Fin (2^64)) (seed : BitVec 128) (h : Hash) (hit : Bool) :
-    (visitIds l t seed h hit).length = if hit && l == 3 then 0 else calls l := by
-  unfold visitIds; split
-  · rfl
-  · exact (physical_calls ..).1
-
 
 open S2795.Red.Gen (polyP digits)
 
@@ -358,9 +310,6 @@ theorem point_eq (x : Pos l) : pt x = htPoint l x.1 x.2 := by
   change _ = (2^((place x).1.val) * (root l)^((place x).2.val)) % P
   rw [← ZMod.val_natCast]
   simp only [pt, gridValue, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-
-theorem htPoint_inj : Function.Injective (fun x : Pos l => htPoint l x.1 x.2) :=
-  fun _ _ h => points.inj (by rwa [point_eq,point_eq])
 
 theorem polyAt_eq (x : Nat) : ∀ cs, polyAt x cs = polyP P x cs
   | [] => rfl
@@ -379,11 +328,6 @@ theorem startOf_eq (x : Pos l) (X : Nat) :
     startOf l (coefsOf (htCoefs l) X) x.1 x.2 =
       BitVec.ofNat 129 (start (digits P (D l) X) x).val := by
   rw [coefsOf_eq, startOf, polyAt_eq, ← point_eq x]; rfl
-
-theorem transform_startOf (x : Pos l) (X : Nat) :
-    BitVec.ofNat 129 (transform l (twist (digits P (D l) X) (place x).1) (place x).2).val =
-      startOf l (coefsOf (htCoefs l) X) x.1 x.2 := by
-  rw [transform_val, startOf_eq]
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
@@ -513,19 +457,6 @@ theorem size_eq (l : Fin 4) : (package91 l).size = chains l := by fin_cases l <;
 def depth (w : HTWord l) (i : Nat) := (package91 l).start ((package91 l).vec w.val) i
 def exposed (w : Sheet l) := univ.filter fun p : Pos l => depth (w p.1) p.2 = 0
 
-theorem maximal (w : HTWord l) (i : Fin (chains l)) :
-    depth w i = 0 ↔ (package91 l).vec w.val i = (package91 l).top i := by
-  have hi := ((package91 l).mem_good w.val).mp w.property
-  have hb := hi.1.1 i (by rw [size_eq]; exact i.isLt)
-  unfold depth Row.start Row.top
-  omega
-
-theorem zero_digit (w : HTWord l) (i : Fin (chains l))
-    (hz : (package91 l).vec w.val i = 0) : 0 < depth w i := by
-  have h := (package91 l).shape
-  unfold depth Row.start Row.top Row.width
-  rw [hz]; split <;> omega
-
 def wt (w : HTWord l) := mark (package91 l) (tilt l) w.val
 theorem wt_eq (w : HTWord l) :
     wt w = ∏ i : Fin (chains l), if depth w i = 0 then tilt l else den := by
@@ -617,13 +548,6 @@ abbrev Code (l : Fin 4) := Fin (2^112) ×
   (Fin (2^144 - 124275 * carry l * total l) ⊕
     Fin 124275 × Fin (carry l) × (Fin (total l - good l) ⊕ HTWord l))
 abbrev Decode (l : Fin 4) := BitVec 256 ≃ Code l
-
-theorem code_size (l : Fin 4) : Fintype.card (Code l) = 2^256 := by
-  simp only [Code,HTWord,Fintype.card_prod,Fintype.card_fin,Fintype.card_sum,Fintype.card_coe,good_eq]
-  fin_cases l <;> decide +kernel
-
-theorem exists_decode (l : Fin 4) : Nonempty (Decode l) :=
-  ⟨Fintype.equivOfCardEq (by rw [code_size]; simp)⟩
 
 variable {l : Fin 4}
 abbrev Bank (l : Fin 4) := (Node × Node) → Code l
@@ -860,34 +784,6 @@ def opening (post : Post l) (a : Coef l) (i : Leaf l) (w : HTWord l) :=
 def seeds (a : Coef l) (i : Leaf l) : Sends := fun c =>
   if h : c < chains l then node (start a (i,⟨c,h⟩)) else 0
 
-/-- At the actual fold interface, the planted labels need to agree only at
-positive steps. The initial-value identity follows from run_spec. -/
-theorem fold_opening (post : Post l) (a : Coef l) (i : Leaf l) (w : HTWord l)
-    (addr : Address) (h : Hash) (nonce : Nat) (hn : nonce < mNonce (package91 l).layer)
-    (hpost : ∀ (c : Fin (chains l)) j, j < (package91 l).top c →
-      post (i,c) j = (evalWithAnswerFn h ((package91 l).generateM addr nonce (seeds a i))).2 c (j+1)) :
-    (evalWithAnswerFn h ((package91 l).signM addr nonce (seeds a i) ((package91 l).vec w.val))).map
-      (fun z => fun c : Fin (chains l) => z.2 c) = some (opening post a i w) := by
-  have hw := ((package91 l).mem_good w.val).mp w.property
-  rw [(Row.honest hw addr nonce h (seeds a i) hn).1,Option.map_some]
-  congr 1
-  funext c
-  have hc : c.val < (package91 l).size := by rw [size_eq]; exact c.isLt
-  change (evalWithAnswerFn h ((package91 l).generateM addr nonce (seeds a i))).2 c (depth w c) =
-    value post a (i,c) (depth w c)
-  cases hd : depth w c with
-  | zero =>
-    let r := package91 l
-    have hr : r.Runs addr h (fun _ => True) r.top (seeds a i) r.size
-        (evalWithAnswerFn h (r.runM addr r.top (seeds a i) r.size)) :=
-      Row.run_spec (fun _ _ => le_rfl) (fun _ _ => trivial)
-    have h0 := (hr c hc).1
-    simp only [Row.start,Nat.sub_self,seeds,dif_pos c.isLt] at h0
-    simp only [Row.generateM,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
-    exact h0
-  | succ j =>
-    exact (hpost c j (by unfold depth Row.start at hd; omega)).symm
-
 /-- The state for a fixed tree. Each index refers to the child search whose
 winner supplies the word at that leaf. Cache entries are successful words. -/
 abbrev Cache (l : Fin 4) := Leaf l → Option (HTWord l)
@@ -1116,10 +1012,6 @@ theorem overflow (e : Engines l) (S : Finset (Draw l))
   exact mem_filter.mpr ⟨hz,mem_filter.mpr ⟨mem_univ _,hk.trans (card_le_card
     (bounded _ _ _ _ _ _ (fun i w h => by cases h)))⟩⟩
 
-/-- Price for one guess, comparing the original and new primes without
-rounding. The overflow term is separate and is not multiplied by guesses. -/
-theorem ratio : (135 * 2^121 - 7 : Nat) * 2^107 ≤ P * (2^107+1) := by decide +kernel
-
 end ShrincsGolfCandidate.S2769.CosetNTT
 
 /-! Physical call IDs and independence of lower fills from the word-answer table. -/
@@ -1224,11 +1116,6 @@ set_option maxHeartbeats 1000000
 variable {l : Fin 4}
 
 abbrev Rank (l : Fin 4) := Fin (total l) ≃ (Fin (total l - good l) ⊕ HTWord l)
-theorem rank_exists (l : Fin 4) : Nonempty (Rank l) := by
-  apply Nonempty.intro
-  apply Fintype.equivOfCardEq
-  simp only [HTWord,Fintype.card_fin,Fintype.card_sum,Fintype.card_coe,good_eq]
-  fin_cases l <;> decide +kernel
 
 /-- Split at 144 bits. The initial interval is read in radix total, then carry,
 then 124275. Only the order of the fixed-sum words is a parameter. -/
@@ -1382,9 +1269,6 @@ theorem reduced_hidden (g : Context l Ω) (t : List (Event l))
     _ ≤ _ := Nat.mul_le_mul_left (2^126+1) lo
   exact_mod_cast final
 
-theorem fits_chain : (2^126+1 : ℚ) / (P * 2^126) ≤
-    1 / (135 * 2^121) + 1 / 2^185 := by decide +kernel
-
 end ShrincsGolfCandidate.S2769.CosetNTT
 
 /-! Planted step outputs, actual fold openings and the limit of interpolation. -/
@@ -1406,28 +1290,8 @@ def atStep (tree : Fin (2^64)) (y : Tape l) (a : Coef l) (s : Site l) :=
   let v := track y a p.1
   (package91 l).query (location tree p.1) v p.2 s.val.2 (v p.2 s.val.2)
 
-theorem atStep_inj (tree : Fin (2^64)) (y : Tape l) (a : Coef l) :
-    Function.Injective (atStep tree y a) := by
-  intro x z h
-  have b (p : Pos l) : p.2.val < (package91 l).size := by rw [size_eq]; exact p.2.isLt
-  have he := Row.site_unique (b x.val.1) x.property (b z.val.1) z.property h
-  exact Subtype.ext (Prod.ext (Prod.ext (Fin.ext (congrArg S2795.Red.Addr.i1 he))
-    (Fin.ext (congrArg S2795.Red.Addr.i2 he))) (congrArg S2795.Red.Addr.step he))
-
 noncomputable def plant (tree : Fin (2^64)) (y : Tape l) (a : Coef l) (h : Hash) : Hash :=
   Function.extend (atStep tree y a) y (fun q => h q)
-
-theorem track_runs (tree : Fin (2^64)) (y : Tape l) (a : Coef l) (h : Hash) (i : Leaf l) :
-    (package91 l).Runs (location tree i) (plant tree y a h) (fun _ => True)
-      (package91 l).top (seeds a i) (package91 l).size (track y a i) := by
-  intro c hc
-  rw [size_eq] at hc
-  refine ⟨by simp [track, Row.start,seeds,hc,value],fun j _ hj => ⟨trivial,?_⟩⟩
-  let s : Site l := ⟨((i,⟨c,hc⟩),j),hj⟩
-  have e : plant tree y a h (atStep tree y a s) = y s :=
-    (atStep_inj tree y a).extend_apply y (fun q => h q) s
-  change track y a i c (j+1) = chainNodeOf (plant tree y a h (atStep tree y a s))
-  rw [e,track,dif_pos hc,value,labels,dif_pos hj]
 
 theorem unique_run (r : Row) (addr : Address) (h : Hash) (seed : Sends)
     (v w : Table) (hv : r.Runs addr h (fun _ => True) r.top seed r.size v)
@@ -1445,41 +1309,6 @@ theorem unique_run (r : Row) (addr : Address) (h : Hash) (seed : Sends)
           ((hv c hc).2 j (by simp [Row.start]) hj).2,rec (by omega),
           Row.query_congr (w := v) _ _ (fun d hd => ih d hd (by omega) _ le_rfl)]
 
-/-- All active-leaf recomputations with the same per-tree tape have the required
-positive-step values, even when the polynomial is changed. -/
-theorem planted_sign (tree : Fin (2^64)) (y : Tape l) (a : Coef l) (h : Hash)
-    (i : Leaf l) (w : HTWord l) (nonce : Nat) (hn : nonce < mNonce (package91 l).layer) :
-    (evalWithAnswerFn (plant tree y a h) ((package91 l).signM (location tree i) nonce
-      (seeds a i) ((package91 l).vec w.val))).map (fun z => fun c : Fin (chains l) => z.2 c)
-        = some (opening (labels y) a i w) := by
-  refine fold_opening _ _ _ _ _ _ _ hn ?_
-  intro c j hj
-  let r := package91 l
-  let g := plant tree y a h
-  let v := evalWithAnswerFn g (r.runM (location tree i) r.top (seeds a i) r.size)
-  have hv : r.Runs (location tree i) g (fun _ => True) r.top (seeds a i) r.size v :=
-    Row.run_spec (fun _ _ => le_rfl) (fun _ _ => trivial)
-  have hx := unique_run r _ _ _ v _ hv (track_runs tree y a h i) c.val
-    (by unfold r; rw [size_eq]; exact c.isLt) (j+1) hj
-  rw [track,dif_pos c.isLt,value] at hx
-  simp only [Row.generateM,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
-  exact hx
-
-/-- D coordinates determine all the others. This rules out a full independent
-sheet of field starts for any layer of the row. -/
-theorem determined (x : Fin (D l) → Pos l) (hx : Function.Injective x) (a b : Coef l)
-    (h : ∀ i, start a (x i) = start b (x i)) (p : Pos l) : start a p = start b p := by
-  rw [(vandermonde x hx).injective (show (fun i => start a (x i)) = fun i => start b (x i)
-    from funext h)]
-
-theorem no_full_bijection (l : Fin 4) :
-    ¬ Function.Surjective (fun a : Coef l => fun p => start a p) := by
-  intro h
-  have hh := Fintype.card_le_of_surjective _ h
-  simp only [Coef,Pos,Fintype.card_fun,Fintype.card_fin,Fintype.card_prod] at hh
-  exact (Nat.pow_lt_pow_right primeP.one_lt (show D l < leaves l * chains l by
-    fin_cases l <;> decide)).not_ge hh
-
 end ShrincsGolfCandidate.S2769.CosetNTT
 
 /-! Per-tree bounds and the interface to the whole-signer transcript. -/
@@ -1495,14 +1324,6 @@ def Committed (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
     (a : Raw l) (log : List (Event l)) : Prop :=
   ∀ q w v, (q,some (w,v)) ∈ log →
     (actual t (install t h a) r (s q.leaf) q.leaf).2 = some w
-
-theorem committed_run (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
-    (a : Raw l) (pad : Sheet l) (post : Post l) (b : Coef l) (plan : Strategy l) :
-    Committed t h r s a (run (engines t h s) (codeTables (decode r) (a,pad)) post b plan
-      (fun _ => none)) := by
-  intro q w v hv
-  rw [actual_eq]
-  exact (consistent _ _ _ _ _ _ (fun _ _ h => by cases h) q w v hv).1
 
 private theorem covers (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
     (a : Raw l) (pad : Sheet l) (log : List (Event l)) (hc : Committed t h r s a log) :
@@ -1731,38 +1552,5 @@ theorem layer_overflow [DecidableEq Ω] (g : Fin (trees l) → TreeRead l Ω Δ)
   rw [mul_sum]
   have h := sum_le_sum (s := univ) (fun i _ => (g i).bound)
   simpa only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul] using h
-
-/-- Two visits to one successful leaf, separated by a failed search. The
-first result is cached. A subsequent empty-cache retry also replays it. -/
-def revisit (i j : Leaf l) : Strategy l :=
-  .visit ⟨i,true,true⟩ fun _ =>
-  .visit ⟨j,true,false⟩ fun _ =>
-  .visit ⟨i,true,false⟩ fun _ =>
-  .visit ⟨i,true,true⟩ fun _ => .stop
-
-theorem two_visits (e : Engines l) (z : Draw l) (post : Post l) (a : Coef l)
-    (i j : Leaf l) (w : HTWord l)
-    (ok : selected (e i) (z.1 i) = some w) (fail : winner (e j) (z.1 j) = none) :
-    let y : Response l := some (w, opening post a i w)
-    let t := run e z post a (revisit i j) (fun _ => none)
-    t = [(⟨i,true,true⟩,y),(⟨j,true,false⟩,none),(⟨i,true,false⟩,y),(⟨i,true,true⟩,y)] ∧
-    known t = univ.filter (fun p : Pos l => p.1 = i ∧ depth w p.2 = 0) ∧
-    (known t).card < D l := by
-  have hf : selected (e j) (z.1 j) = none := by rw [selected,fail]; rfl
-  have ne : i ≠ j := by rintro rfl; rw [hf] at ok; contradiction
-  dsimp only
-  constructor
-  · simp [revisit,run,reply,look,Function.update_of_ne ne,Function.update_of_ne ne.symm,ok,hf]
-  · have eq : known (run e z post a (revisit i j) (fun _ => none)) =
-        univ.filter (fun p : Pos l => p.1 = i ∧ depth w p.2 = 0) := by
-      simp [revisit,run,reply,look,Function.update_of_ne ne,Function.update_of_ne ne.symm,ok,hf,known]
-    refine ⟨eq,?_⟩
-    rw [eq]
-    have sub : (univ.filter (fun p : Pos l => p.1 = i ∧ depth w p.2 = 0)) ⊆
-        ({i} : Finset (Leaf l)) ×ˢ (univ : Finset (Fin (chains l))) := by
-      exact fun _ hp => mem_product.mpr ⟨mem_singleton.mpr (mem_filter.mp hp).2.1,mem_univ _⟩
-    apply lt_of_le_of_lt (card_le_card sub)
-    rw [card_product,card_singleton,one_mul,card_univ,Fintype.card_fin]
-    fin_cases l <;> decide
 
 end ShrincsGolfCandidate.S2769.CosetNTT

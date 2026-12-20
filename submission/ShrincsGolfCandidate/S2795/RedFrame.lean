@@ -64,9 +64,6 @@ theorem siteQuery_eq (s : Site) (xs : List Node) (hx : xs.length = arity s) : si
   case bgsGuard | bgsEdge | htF => obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hx; rfl
   all_goals obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hx; rfl
 
-theorem blocks_siteQuery (s : Site) (xs : List Node) : (siteQuery s xs).blocks = siteBlocks s := by
-  cases s <;> exact mkQuery_blocks _ (by decide) _
-
 private theorem tree_lt (l : Nat) (t : TreeN l) : t.val < 2 ^ 64 :=
   lt_of_lt_of_le t.isLt (Nat.pow_le_pow_right (by decide) ((htTreeBits_le l).trans (by decide)))
 private theorem pow_lt_4096 {x k : Nat} (h : x < 2 ^ k) (hk : k ≤ 11) : x < 4096 :=
@@ -253,14 +250,8 @@ theorem repFrame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : repF
   cases hf : repFrame q with
   | none => rfl
   | some r => exact absurd (queryTag_of_repFrame hf) h
-theorem repFrame_siteQuery (s : Site) (xs : List Node) : repFrame (siteQuery s xs) = none :=
-  decodeBy_none fun a _ e => siteQuery_ne_siteRepQuery s a.1 xs a.2.1 a.2.2 e.symm
 theorem frame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : frame (siteRepQuery s i x) = none :=
   decodeBy_none fun a _ => siteQuery_ne_siteRepQuery a.1 s a.2 i x
-theorem repFrame_none_of_frame {q : Query} {a : Site × List Node} (h : frame q = some a) : repFrame q = none := by
-  rw [(siteQuery_of_frame h).1]; exact repFrame_siteQuery _ _
-theorem frame_none_of_repFrame {q : Query} {a : Site × Nat × BitVec 256} (h : repFrame q = some a) : frame q = none := by
-  rw [(siteRepQuery_of_repFrame h).1]; exact frame_siteRepQuery _ _ _
 
 /-! ### PRF calls -/
 
@@ -309,8 +300,6 @@ noncomputable def prfFrame (sk : BitVec 128) : Query → Option PrfCall := decod
 theorem prfFrame_prfQuery (sk : BitVec 128) (a : PrfCall) : prfFrame sk (prfQuery sk a) = some a :=
   decodeBy_eq (fun _ _ _ _ e => (prfQuery_inj e).2) trivial
 theorem prfQuery_of_prfFrame {sk : BitVec 128} {q : Query} {a : PrfCall} (h : prfFrame sk q = some a) : q = prfQuery sk a := (decodeBy_spec h).2.symm
-theorem queryTag_of_prfFrame {sk : BitVec 128} {q : Query} {a : PrfCall} (h : prfFrame sk q = some a) : queryTag q = TAG_PRF := by
-  rw [prfQuery_of_prfFrame h]; exact queryTag_prfQuery _ _
 
 /-- Key and call of a PRF query, without knowing the key. -/
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
@@ -368,9 +357,6 @@ structure SiteAgrees (h : Hash) (v : CircuitVals) : Prop where
   site : ∀ s, h (canonicalQuery v s) = callAns v s 0
   rep : ∀ s i, i < siteExtra s → h (siteRepQuery s i (callAns v s i)) = callAns v s (i + 1)
 
-/-- Hash `h` gives the PRF answers `pa` under key `sk`. -/
-def PrfAgrees (h : Hash) (sk : BitVec 128) (pa : PrfCall → BitVec 256) : Prop := ∀ c, h (prfQuery sk c) = pa c
-
 theorem SiteAgrees.repVal_eq {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (s : Site) :
     ∀ i, i ≤ siteExtra s → repVal h (siteRepQuery s) i (h (canonicalQuery v s)) = callAns v s i
   | 0, _ => ha.site s
@@ -380,28 +366,6 @@ theorem SiteAgrees.siteVal {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (s
     repVal h (siteRepQuery s) (siteExtra s) (h (canonicalQuery v s)) = v.av s := by rw [ha.repVal_eq s _ le_rfl, callAns_last]
 theorem SiteAgrees.single {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) {s : Site} (hs : siteExtra s = 0) :
     h (canonicalQuery v s) = v.av s := (ha.site s).trans (callAns_zero_of_single v hs)
-
-/-- `base` with the circuit values `v` and the PRF answers `pa` planted. -/
-noncomputable def circuitOverlay (base : Hash) (sk : BitVec 128) (v : CircuitVals) (pa : PrfCall → BitVec 256) : Hash := fun q =>
-  match frame q with
-  | some (s, xs) => if xs = (parents s).map (labelNode v) then callAns v s 0 else base q
-  | none =>
-    match repFrame q with
-    | some (s, i, x) => if x = callAns v s i then callAns v s (i + 1) else base q
-    | none =>
-      match prfFrame sk q with
-      | some c => pa c
-      | none => base q
-
-theorem circuitOverlay_site (base : Hash) (sk : BitVec 128) (v : CircuitVals) (pa : PrfCall → BitVec 256) :
-    SiteAgrees (circuitOverlay base sk v pa) v where
-  site s := by unfold circuitOverlay; rw [frame_canonicalQuery]; exact if_pos rfl
-  rep s i hi := by unfold circuitOverlay; rw [frame_siteRepQuery, repFrame_siteRepQuery s i _ hi]; exact if_pos rfl
-
-theorem circuitOverlay_prf (base : Hash) (sk : BitVec 128) (v : CircuitVals) (pa : PrfCall → BitVec 256) :
-    PrfAgrees (circuitOverlay base sk v pa) sk pa := fun c => by
-  have ht : queryTag (prfQuery sk c) ≠ TAG_CIRCUIT := by rw [queryTag_prfQuery]; decide
-  unfold circuitOverlay; rw [frame_none_of_tag ht, repFrame_none_of_tag ht, prfFrame_prfQuery]
 
 /-! ### Finite types -/
 
@@ -416,11 +380,6 @@ theorem finite_site : Finite Site := by
 theorem finite_wotsLeaf : Finite WotsLeaf :=
   have := finite_site
   Finite.of_injective (fun w : WotsLeaf => Site.htLeaf w.l w.tree w.leaf) fun a b h => by cases a; cases b; cases h; rfl
-
-theorem finite_chainSeed : Finite ChainSeed :=
-  have := finite_site
-  Finite.of_injective (fun c : ChainSeed => Site.htF c.l c.tree c.leaf c.ci ⟨0, by have := htW_bounds c.l.val; omega⟩)
-    fun a b h => by cases a; cases b; cases h; rfl
 
 theorem finite_guardSeed : Finite GuardSeed :=
   Finite.of_injective (fun g : GuardSeed => (g.pos, g.owner, g.leaf)) fun a b h => by cases a; cases b; cases h; rfl

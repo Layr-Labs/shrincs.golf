@@ -1,19 +1,16 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZa
-/-! # Round 0 of the pair table, kernel program: merge forms (`PairKZb.lean`) -/
 namespace P512Z
 open P512S hiding cm
 open Finset PowerSeries P512P P512K
 open P512G hiding cond_ble an_eq g2
 open scoped Nat
 set_option exponentiation.threshold 100000
-/-! ### Tools -/
 section
 variable {q m m' n : ℕ} {s s' : ℚ} {N M : ℕ} {p r : PS}
 theorem pmod (h : PP B9 q m s N p) (hm : m < B9) : N % B9 ^ (q + 1) = N := by
   obtain ⟨f, rfl, h⟩ := h
   exact Nat.mod_eq_of_lt (pv_lt fun i hi => (h i (by omega)).1.trans_lt hm)
-/-- Fewer slots. -/
 theorem pcut' {B n : ℕ} (hq : q ≤ n) (h : PP B n m s N p) (hm : m < B) : PP B q m s (N % B ^ (q + 1)) p := by
   obtain ⟨f, rfl, h⟩ := h
   refine ⟨f, ?_, fun i hi => h i (by omega)⟩
@@ -23,7 +20,6 @@ theorem pcut (hq : q ≤ 28) (h : PP B9 28 m s N p) (hm : m < B9) : PP B9 q m s 
 theorem pmul (hq : q ≤ 28) (h : PP B9 q m s N p) (h' : PP B9 q m' s' M r) (s0 : 0 ≤ s') (hn : 29 * (m * m') ≤ n) (hB : n < B9) : PP B9 q n (s * s') (mT (w9 *. Nat.succ q) N M) (p * r) := by
   have a : (q + 1) * (m * m') ≤ n := (Nat.mul_le_mul_right _ (by omega)).trans hn
   rw [mT_eq]; exact (h.mul h' s0 (a.trans_lt hB)).mono a
-/-- The first factor has 29 slots. -/
 theorem pmulL (hq : q ≤ 28) (h : PP B9 28 m s N p) (h' : PP B9 q m' s' M r) (s0 : 0 ≤ s') (hm : m < B9) (hn : 29 * (m * m') ≤ n) (hB : n < B9) : PP B9 q n (s * s') (mT (w9 *. Nat.succ q) N M) (p * r) := by
   have := pmul hq (pcut hq h hm) h' s0 hn hB
   rwa [mT_eq, Nat.mod_mul_mod, ← mT_eq] at this
@@ -37,7 +33,6 @@ theorem rs_ge {e e' n : ℕ} {v : ℚ} (h : v * 2 ^ e ≤ n) : v * 2 ^ e' ≤ rs
   nrm; push_cast
   have := mul_le_mul_of_nonneg_right h (show (0 : ℚ) ≤ 2 ^ e' by positivity)
   linarith
-/-- `a` starts at degree `n`. -/
 theorem low_le {q n : ℕ} {a b c : PS} (a0 : ∀ i ≤ q, 0 ≤ coeff i a) (a1 : ∀ i < n, coeff i a = 0) (h : ∀ i, i + n ≤ q → coeff i b ≤ coeff i c) : coeff q (a * b) ≤ coeff q (a * c) := by
   rw [cm, cm]
   refine sum_le_sum fun i hi => ?_
@@ -60,7 +55,6 @@ theorem Two.nn {T : P512K.T2} {F : Tb3} (h : Two T F) {x z i : ℕ} (hx : x + z 
   obtain ⟨f, -, h⟩ := h x z hx; exact (h i hi).2.1
 theorem mul_nn {a b : PS} {n : ℕ} (ha : ∀ i ≤ n, 0 ≤ coeff i a) (hb : ∀ i ≤ n, 0 ≤ coeff i b) : ∀ i ≤ n, 0 ≤ coeff i (a * b) := fun i hi => by
   rw [cm]; exact sum_nonneg fun j hj => mul_nonneg (ha _ (by have := mem_range.mp hj; omega)) (hb _ (by omega))
-/-- Sum over classes of leaves. -/
 theorem cls_le {s : Finset L16} {G : List (ℕ × List ℕ)} {F : L16 → ℕ → ℕ → ℚ} (h : Cls s G F) {v : L16 → ℚ} {w : List ℕ → ℕ} {t : ℚ} (hv : ∀ e ∈ s, ∀ A, Ser A (F e) → v e * t ≤ w A) : (∑ e ∈ s, v e) * t ≤ (an (fun a => a.1 *. w a.2) G 0 : ℕ) := by
   obtain ⟨c, h1, h2⟩ := h
   have e1 : an (fun a => a.1 *. w a.2) G 0 = ∑ j ∈ range G.length, (get (0, []) G j).1 * w (get (0, []) G j).2 := by
@@ -87,13 +81,9 @@ theorem tB_sum {q n : ℕ} {ι : Type} {S : Finset ι} {F : ι → Tb3} {G : ℕ
   refine sum_congr rfl fun x _ => ?_
   rw [sum_comm]
 
-/-! ### One form as series -/
-/-- `q! / (2 go) ^ q`. -/
 def Un (q go : ℕ) : ℚ := (1 / (go * 2 : ℕ)) ^ q * q !
 theorem Un_pos (q : ℕ) {go : ℕ} (h : 0 < go) : 0 < Un q go := by unfold Un; positivity
-/-- Row `K x j y` with weights `β ^ j / j!`. -/
 noncomputable def qs (q : ℕ) (β : ℚ) (K : Tb3) (x y : ℕ) : PS := mk fun j => if x + j ≤ q then β ^ j / j ! * K x j y else 0
-/-- Series of the signatures outside the own groups, for hits `x`, `z`. -/
 noncomputable def Gf (β γ : ℚ) (V : ℕ → ℕ → ℕ → ℕ → ℚ) (x z : ℕ) : PS := g2 β β (fun j k => V x j z k) * ex γ
 theorem fmV_ps {go : ℕ} (g0 : 0 < go) (f : Fm0) (b τ ν : ℚ) (x z R : ℕ) : fmV f (32 * go) b τ ν x z R = (1 / (go * 2 : ℕ)) ^ R * (R ! * coeff R (Gf (b / 16) ((τ * f.t + ν * f.v) / 16) f.V x z)) := by
   have g1 : (go : ℚ) ≠ 0 := by positivity

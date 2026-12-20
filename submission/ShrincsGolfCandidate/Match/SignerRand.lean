@@ -4,13 +4,6 @@ import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.SignerModel
 import ShrincsGolfCandidate.S2795.Infra
 
-/-!
-# The search with the random oracle (`SignerRand.lean`)
-
-`search2_fail`: chance that the search finds nothing. `V_search2_le`: exponential moment of its calls. Both start from any cache that holds no call of
-the tree, for any shape.
--/
-
 namespace ShrincsGolfCandidate.S2769.Signer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -24,9 +17,6 @@ open scoped ENNReal BigOperators
 
 attribute [local irreducible] merkleNodeOf
 
-/-! ### Cells: every input of every node -/
-
-/-- Inputs of all nodes strictly below. -/
 def Cel : Shp → Type
   | .tip _ => Empty
   | .join _ _ l r => (Cel l ⊕ Inp Node l) ⊕ (Cel r ⊕ Inp Node r)
@@ -38,7 +28,6 @@ noncomputable instance Cel.fin : ∀ s, Fintype (Cel s)
     letI := Cel.fin r
     inferInstanceAs (Fintype ((Cel l ⊕ Inp Node l) ⊕ (Cel r ⊕ Inp Node r)))
 
-/-- A function of all cells is one function per node. -/
 def ce : ∀ s : Shp, (Cel s → Ans) ≃ Orc Node Ans s
   | .tip _ => ⟨fun _ => (), fun _ e => e.elim, fun f => funext fun e => e.elim, fun _ => rfl⟩
   | .join _ _ l r => (Equiv.sumArrowEquivProdArrow _ _ Ans).trans
@@ -48,7 +37,6 @@ def ce : ∀ s : Shp, (Cel s → Ans) ≃ Orc Node Ans s
 section
 variable (c : Ctx)
 
-/-- Call of an input of node `(k, i)`, and of a cell below it. -/
 def iq : ∀ (t : Tr) (_ _ : Nat), Inp Node (shp t) → Query
   | .tip r, k, i => fun n : Fin r => c.ask k i n.1 (c.lv k i).1 (c.lv k i).2
   | .join _ _ _ _, k, i => fun p : Node × Node => c.ask k i 0 p.1 p.2
@@ -110,12 +98,9 @@ theorem cq_inj : ∀ (t : Tr) (k i : Nat), AskInjAt c t k i → Fits t k → Fun
     have := (g2.anc hf.2.2).2
     omega
 
-/-! ### A uniform table gives uniform functions -/
-
 theorem bal_id : Bal (id : Ans → Ans) := fun r => by simp [Finset.filter_eq']
 
 open Classical in
-/-- Average over a uniform table. -/
 theorem ev_table (Q : Finset Query) (F : (Q → Ans) → ℝ) (hF : ∀ g, 0 ≤ F g) :
     expectedValue (tableDraw Q) (fun g => ENNReal.ofReal (F g)) = ENNReal.ofReal (Finset.univ.expect F) := by
   have hp : ∀ g, Pr[= g | tableDraw Q] = (Fintype.card (Q → Ans) : ℝ≥0∞)⁻¹ := fun g => by
@@ -127,11 +112,9 @@ theorem ev_table (Q : Finset Query) (F : (Q → Ans) → ℝ) (hF : ∀ g, 0 ≤
   rw [tsum_fintype, ← Finset.mul_sum, ← ENNReal.ofReal_sum_of_nonneg fun g _ => hF g, Fintype.expect_eq_sum_div_card, div_eq_inv_mul,
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos h0, ENNReal.ofReal_natCast]
 
-/-- No call of the tree is cached. -/
 def Fresh (t : Tr) (k : Nat) (c0 : RCache) : Prop := ∀ x, c0 (cq c t k 0 x) = none
 
 open Classical in
-/-- **The functions of the tree are uniform and independent.** -/
 theorem ev_orc {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : RCache} (h0 : Fresh c t k c0) (Q : Finset Query)
     (hQ : ∀ x, cq c t k 0 x ∈ Q) (F : Orc Node Ans (shp t) → ℝ) (hF : ∀ o, 0 ≤ F o) :
     expectedValue (tableDraw Q) (fun g => ENNReal.ofReal (F (orcT (extend Q c0 g) c t k 0).1)) = ENNReal.ofReal (Finset.univ.expect F) := by
@@ -144,8 +127,6 @@ theorem ev_orc {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : 
   refine congrArg F (congrArg (ce (shp t)) (funext fun x => ?_))
   simp [extend, h0 x, hQ x]
 
-/-! ### Failure and cost -/
-
 theorem ev_run {α : Type} (p : OracleComp HashSpec α) (Q : Finset Query) (hQ : footprint p ⊆ Q) (c0 : RCache) (g : α → ℝ≥0∞) :
     expectedValue (roRun p c0) (fun x => g x.1) = expectedValue (tableDraw Q) fun t => g (evalWithAnswerFn (extend Q c0 t) p) := by
   have h1 : expectedValue (roRun p c0) (fun x => g x.1) = expectedValue ((simulateQ HashSpec.randomOracle p).run' c0) g := by
@@ -157,7 +138,6 @@ theorem ev_run {α : Type} (p : OracleComp HashSpec α) (Q : Finset Query) (hQ :
   refine ev_congr (fun x => ?_) _
   rw [probOutput_def, probOutput_def, hashEager p Q hQ c0]
 
-/-- Every call of the context is one block. -/
 def One (c : Ctx) : Prop := ∀ k i n a b, (c.ask k i n a b).blocks = 1
 
 theorem compBlocks_asked (h : Hash) {α : Type} (p : OracleComp HashSpec α) : compBlocks h p = ((asked h p).map Query.blocks).sum := by
@@ -181,7 +161,6 @@ theorem blocks_search2 (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : N
       · obtain ⟨_, _, _, _, _, _, rfl⟩ := f2.at _ _ _ hq; exact h1 ..
   rw [List.map_congr_left this]; simp
 
-/-- **Hard cap**, in blocks. -/
 theorem blocks_search2_le (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) ≤ t.hard := by
   rw [blocks_search2 c plain h1]; exact search2_calls h c plain t k
 
@@ -189,8 +168,6 @@ open ShrincsGolfCandidate.Match (TailAt full_fail_of_tail bins)
 open Match2769.Offers (valid shapes search)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound short residue)
 
-/-- The finite checks for the seven trees certify all hypotheses needed by
-the modular list comparison, including the lengths after losing twins. -/
 theorem valid_tail : ∀ t : Tr, valid t = true →
     0 < t.cap ∧ WFt t ∧ TailAt merkleNodeOf rsd bound (shp t)
   | .tip _, h => ⟨by simpa [valid, Tr.cap] using h, trivial, trivial⟩
@@ -232,7 +209,6 @@ theorem pr_disc_modular {b : Nat} (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
     (fun I J h hi hj => short hb hd I J h hi hj (by omega))
 
 open Classical in
-/-- **Failure per tree**, from any cache without calls of the tree. -/
 theorem search2_fail_of_tail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (ρ : ℝ) (hρ : 1 ≤ ρ) (hb : TailAt merkleNodeOf rsd ρ (shp t)) {c0 : RCache} (h0 : Fresh c t k c0) :
     Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (ρ * errF (1 / 2 ^ 126) (shp t)) := by
   cases t with
@@ -251,12 +227,6 @@ theorem search2_fail_of_tail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.ha
     · rw [if_pos e, if_pos (search2_full _ c plain b n tl tr k hw.1 e)]; simp
     · rw [if_neg e]; exact bot_le
 
-theorem search2_fail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
-    (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
-    {c0 : RCache} (h0 : Fresh c t k c0) :
-    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (errF (1 / 2 ^ 126) (shp t)) := by
-  simpa only [one_mul] using search2_fail_of_tail c plain ht hc hf hw 1 le_rfl hb.bal.tail h0
-
 theorem search2_fail_modular (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
     (hc : AskInjAt c t k 0) (hf : Fits t k) (hv : valid t = true)
     {c0 : RCache} (h0 : Fresh c t k c0) :
@@ -264,38 +234,6 @@ theorem search2_fail_modular (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.ha
       ENNReal.ofReal (bound * errF (1 / 2 ^ 126) (shp t)) :=
   search2_fail_of_tail c plain ht hc hf (valid_tail _ hv).2.1 bound (by norm_num [bound])
     (valid_tail _ hv).2.2 h0
-
-open Classical in
-/-- **Moment of the calls**, from any cache without calls of the tree. -/
-theorem V_search2_le (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}
-    (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) (searchM c t k) c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
-  cases t with
-  | tip r => exact absurd ht (lt_irrefl _)
-  | join b n tl tr =>
-    set t := Tr.join b n tl tr with hT
-    have z0 : 0 ≤ z := by linarith
-    set Q := footprint (countBlocks (searchM c t k)) ∪ Finset.univ.image (cq c t k 0)
-    -- calls, as a function of the tree's functions
-    set N : Orc Node Ans (shp t) → ℕ := fun o => if Goodn merkleNodeOf rsd (shp t) o then min (lzy merkleNodeOf rsd (shp t) 1 o) t.hard else t.hard
-    have hN : ∀ h : Hash, compBlocks h (searchM c t k) ≤ N (orcT h c t k 0).1 := fun h => by
-      have cap := blocks_search2_le c plain h1 h t k
-      simp only [N]
-      split_ifs with hg
-      · refine le_min ?_ cap
-        rw [blocks_search2 c plain h1]
-        exact (search2_lazy h c plain b n tl tr k hw hg).le
-      · exact cap
-    unfold V
-    rw [ev_run (countBlocks (searchM c t k)) Q Finset.subset_union_left c0 fun r => ENNReal.ofReal z ^ r.2]
-    refine le_trans (expectedValue_mono _ fun g => ?_) ((ev_orc c hc hf h0 Q (fun x => Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
-      (fun o => z ^ N o) fun o => by positivity).le.trans (ENNReal.ofReal_le_ofReal ?_))
-    · rw [evalWithAnswerFn_countBlocks, ← ENNReal.ofReal_pow z0]
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hz (hN _))
-    · refine (total_moment merkleNodeOf rsd z hz (shp t) t.hard N (fun o ho => ?_) fun o => ?_).trans (add_le_add_right (mul_le_mul_of_nonneg_right
-        (good_fail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal) (by positivity)) _)
-      · simp only [N, if_pos ho]; exact min_le_left _ _
-      · simp only [N]; split_ifs; exacts [min_le_right _ _, le_rfl]
 
 end
 end ShrincsGolfCandidate.S2769.Signer

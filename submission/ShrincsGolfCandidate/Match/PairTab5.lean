@@ -2,21 +2,29 @@
 import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
+
 namespace ShrincsGolfCandidate.Match.Pair
+
 open Finset BigOperators
+
 set_option Elab.async false
+
 namespace Split5
+
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
+
 def seed (N K q p Y u : ℕ) : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j =>
     bif Nat.blt (n * j) K then q ^ (n * j) % p ^ K * inv N K p u n * inv N K p u j % p ^ K
     else 0) 7 N 0) 7 N 0
+
 def agree (K p Y : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | t, r :: l =>
     Nat.beq (((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial *
       (t / 2).factorial) % p ^ K) (r % p ^ K) && agree K p Y d (t + 1) l
+
 def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
   let Y := 2 ^ s
   let z0 := seed N K q p Y u
@@ -28,35 +36,16 @@ def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
     Nat.blt (N ^ 4 * (p ^ K * p ^ K)) Y &&
     agree K p Y (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N
       (lowD (Y ^ (2 * N)) N (z4 * z4))) 0 ws
+
 section
 variable (N K B Y q : ℕ)
+
 def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B ^ K) ∧
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz q b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
+
 variable {N K B Y q} {s u : ℕ}
-lemma seed_state (hB : 0 < B) (hd : B ∣ q) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7)
-    (hu : u * (N - 1).factorial % B ^ K = 1) :
-    State N K B Y q 0 (seed N K q B Y u) := by
-  refine ⟨fun n j => q ^ (n * j) % B ^ K * inv N K B u n * inv N K B u j % B ^ K,
-    fun n j => Nat.mod_lt _ (by positivity), fun n hn j hj => ?_, ?_⟩
-  · have h1 := inv_mul hu hn
-    have h2 := inv_mul hu hj
-    rw [ZMod.natCast_mod, zz]
-    push_cast
-    rw [ZMod.natCast_mod, Nat.cast_pow]
-    linear_combination (q : ZMod (B ^ K)) ^ (n * j) * (inv N K B u j * j.factorial) * h1
-      + (q : ZMod (B ^ K)) ^ (n * j) * h2
-  · simp only [seed, bld_eq _ _ 7 N _ hN hN7, zero_add]
-    refine sum_congr rfl fun n _ => congrArg (· * _) (sum_congr rfl fun j _ => ?_)
-    cases e : Nat.blt (n * j) K with
-    | true => rfl
-    | false =>
-      have hk : K ≤ n * j := by
-        by_contra! h
-        have : Nat.blt (n * j) K = true := Nat.ble_eq_true_of_le h
-        simp [e] at this
-      have hz := Nat.mod_eq_zero_of_dvd ((pow_dvd_pow_of_dvd hd K).trans (pow_dvd_pow q hk))
-      simp [hz]
+
 lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K = 1)
     (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : State N K B Y q b Z) :
     State N K B Y q (b + 1) (next N K B s Y Z) := by
@@ -138,6 +127,7 @@ lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     refine sum_congr rfl fun j hj => ?_
     rw [mem_range] at hj
     rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
+
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz q b n j % B ^ K := by
@@ -150,6 +140,7 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
     dig_sum Y N (e n) (heY n) j hj]
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
+
 lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
     (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
@@ -171,53 +162,29 @@ lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7
       (fun n => (sum_lt Y _ (hc _) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
     dig_sum Y N _ (hc _) j hj]
   simp [Nat.mul_mod]
+
 end
+
 section
 variable {N K q s p u : ℕ} {ws : List ℕ}
+
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
-lemma agree_read {Y : ℕ} {d : List ℕ} :
-    ∀ (l : List ℕ) (t : ℕ), agree K p Y d t l = true → ∀ i (hi : i < l.length),
-    (d.getD ((t + i + 1) / 2) 0 / Y ^ ((t + i) / 2) % Y) * ((t + i + 1) / 2).factorial *
-      ((t + i) / 2).factorial % p ^ K = l[i] % p ^ K
-  | [], _, _, _, hi => by simp at hi
-  | r :: l, t, h, i, hi => by
-    rw [agree, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact Nat.eq_of_beq_eq_true h.1
-    | succ i =>
-      have := agree_read l (t + 1) h.2 i (by simpa using hi)
-      simpa [add_assoc, add_comm 1 i] using this
-lemma test_sound (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hl : ws.length < 2 * N)
-    (h : test N K q s p u ws = true) : Residue K q p ws := by
-  simp only [test, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨hb, hd⟩, hu⟩, hy⟩, ha⟩ := h
-  have hb : 0 < p := Nat.le_of_ble_eq_true hb
-  have hd := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
-  have hu := Nat.eq_of_beq_eq_true hu
-  have hy : N ^ 4 * (p ^ K * p ^ K) < 2 ^ s := Nat.le_of_ble_eq_true hy
-  have hy' : p ^ K ≤ 2 ^ s := by
-    have hh : 1 * (1 * p ^ K) ≤ N ^ 4 * (p ^ K * p ^ K) :=
-      Nat.mul_le_mul (show 0 < N ^ 4 by positivity) (Nat.mul_le_mul_right _ (show 0 < p ^ K by positivity))
-    omega
-  have step {b Z : ℕ} (h : State N K p (2 ^ s) q b Z) := next_state rfl hb hN hN7 hu hy h
-  have z0 := seed_state (Y := 2 ^ s) hb hd hN hN7 hu
-  have z5 := step (step (step (step (step z0))))
-  intro i hi
-  have e := agree_read ws 0 ha i hi
-  rw [zero_add, read_sq rfl hb hy' hN hN7 z5 (by omega) (by omega)] at e
-  exact e
+
 lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
     (hb : Residue K q b ws) : Residue K q (a * b) ws := by
   intro i hi
   rw [mul_pow]
   exact (Nat.modEq_and_modEq_iff_modEq_mul (hc.pow K K)).mp ⟨ha i hi, hb i hi⟩
+
 end
+
 def rounded (q C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k + 1, w, a, r =>
     Nat.beq (r % 2 ^ 21) (((a + w % q) * 2 ^ 20 + C - 1) / C) &&
       rounded q C k (w / q) (a + w % q) (r / 2 ^ 21)
+
 lemma rounded_eq (q C : ℕ) : ∀ k w a r, rounded q C k w a r = true → ∀ T < k,
     r / (2 ^ 21) ^ T % 2 ^ 21 =
       ((a + ∑ j ∈ range (T + 1), w / q ^ j % q) * 2 ^ 20 + C - 1) / C
@@ -231,48 +198,15 @@ lemma rounded_eq (q C : ℕ) : ∀ k w a r, rounded q C k w a r = true → ∀ T
       rw [sum_range_succ']
       simp only [Nat.div_div_eq_div_mul, ← pow_succ'] at this
       simpa only [pow_zero, Nat.div_one, add_assoc, add_comm, add_left_comm] using this
-lemma round_real (a C : ℕ) (hC : 0 < C) :
-    (a * 2 ^ 20 + C - 1) / C = ⌈(2 : ℝ) ^ 20 * (a / (C : ℝ))⌉₊ := by
-  refine eq_of_forall_ge_iff fun b => ?_
-  rw [Nat.ceil_le, ← mul_div_assoc, div_le_iff₀ (by positivity), mul_comm ((2 : ℝ) ^ 20),
-    ← Nat.lt_succ_iff, Nat.div_lt_iff_lt_mul hC, Nat.succ_mul]
-  norm_cast
-  omega
-def audit (K q : ℕ) (ws tab : List ℕ) (t : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 => Nat.blt (32 ^ t) q &&
-    rounded q (32 ^ t) K (ws.getD t 0 % q ^ K) 0 (tab.getD t 0) &&
-    audit K q ws tab (t + 1) n
-lemma audit_at (K q : ℕ) (ws tab : List ℕ) : ∀ t n, audit K q ws tab t n = true →
-    ∀ i, t ≤ i → i < t + n → 32 ^ i < q ∧
-      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true
-  | _, 0, _, _, _, _ => by omega
-  | t, n + 1, h, i, hi, hi' => by
-    rw [audit, Bool.and_eq_true, Bool.and_eq_true] at h
-    rcases hi.eq_or_lt with rfl | ht
-    · exact ⟨Nat.le_of_ble_eq_true h.1.1, h.1.2⟩
-    · exact audit_at K q ws tab (t + 1) n h.2 i ht (by omega)
-lemma audited {K q : ℕ} {ws tab : List ℕ} (h : Residue K q q ws) (hl : tab.length ≤ ws.length)
-    (ha : ∀ i < tab.length, 32 ^ i < q ∧
-      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true)
-    (i : ℕ) (hi : i < tab.length) (T : ℕ) (hT : T < K) :
-    ent tab[i] T = ⌈(2 : ℝ) ^ 20 * pT (Fin (2 ^ 5)) ((i + 1) / 2) (i / 2) (T + 1)⌉₊ := by
-  have hw := hi.trans_le hl
-  obtain ⟨hq, hr⟩ := ha i hi
-  have e : (i + 1) / 2 + i / 2 = i := by omega
-  have hm : zz q 5 ((i + 1) / 2) (i / 2) % q ^ K = ws[i] % q ^ K := h i hw
-  rw [List.getD_eq_getElem _ _ hw, List.getD_eq_getElem _ _ hi, ← hm] at hr
-  have hb : (2 ^ 5) ^ ((i + 1) / 2 + i / 2) < q := by rw [e]; exact hq
-  have he := rounded_eq _ _ _ _ _ _ hr T hT
-  rw [zero_add, sum_congr rfl fun j hj => dig_num hb (by rw [mem_range] at hj; omega),
-    round_real _ _ (by positivity)] at he
-  rw [ent, he, pT_num, e, Fintype.card_fin, Nat.cast_pow]
-  rfl
+
 end Split5
+
 set_option maxRecDepth 8192 in
 theorem tab5_len : tab5.length = 145 := by decide
+
 namespace Cert32
 open Cyclic
+
 lemma wide_entry (k r T : ℕ) (hT : T < k) :
     Triangle.entry (wide k r) T = scale (ent r T) := by
   induction k generalizing r T with
@@ -291,6 +225,7 @@ lemma wide_entry (k r T : ℕ) (hT : T < k) :
       have he := ih (r / 2^21) T (by omega)
       simp only [Triangle.entry, ent, Nat.div_div_eq_div_mul, ← pow_succ'] at he
       exact he
+
 theorem read {n h i : ℕ} (ht : Triangle.Upper32 32 160 n h (rows32 n h))
     (hi : i < tab5.length) (ha : 2*n < i) (hb : i ≤ 2*(n+h)) (T : ℕ) (hT : T < 160) :
     pT (Fin (2 ^ 5)) ((i+1)/2) (i/2) (T+1) ≤ (ent tab5[i] T : ℝ) / 2^20 := by
@@ -308,26 +243,34 @@ theorem read {n h i : ℕ} (ht : Triangle.Upper32 32 160 n h (rows32 n h))
     ring
   · rw [Nat.beq_eq.mp h, Nat.cast_pow, Nat.cast_ofNat, div_self (by positivity)]
     exact pr_le_one _
+
 theorem first (i : ℕ) (hi : i < tab5.length) (h : i < 33) (T : ℕ) (hT : T < 160) :
     pT (Fin (2 ^ 5)) ((i+1)/2) (i/2) (T+1) ≤ (ent tab5[i] T : ℝ) / 2^20 := by
   have e := check_sound early 4 (by simp) i (by simp [hi,h]) T hT
   simpa only [List.getElem_cons_succ,List.getElem_cons_zero,List.getElem_take] using e
+
 theorem grid16 : Triangle.Upper32 32 160 16 13 (rows32 16 13) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok16
+
 theorem grid29 : Triangle.Upper32 32 160 29 13 (rows32 29 13) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok29
+
 theorem grid42 : Triangle.Upper32 32 160 42 9 (rows32 42 9) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok42
+
 theorem grid51 : Triangle.Upper32 32 160 51 11 (rows32 51 11) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok51
+
 theorem grid62 : Triangle.Upper32 32 160 62 10 (rows32 62 10) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok62
+
 end Cert32
+
 open Cert32 in
 theorem tab5_bound (i : ℕ) (hi : i < tab5.length) (T : ℕ) (hT : T < 160) :
     pT (Fin (2 ^ 5)) ((i + 1) / 2) (i / 2) (T + 1) ≤ (ent tab5[i] T : ℝ) / 2 ^ 20 := by
@@ -343,12 +286,15 @@ theorem tab5_bound (i : ℕ) (hi : i < tab5.length) (T : ℕ) (hT : T < 160) :
   · exact read grid51 hi (by omega) e T hT
   have := tab5_len
   exact read grid62 hi (by omega) (by omega) T hT
+
 theorem pair_law5 {R : Type*} [Fintype R] [DecidableEq R] (hR : Fintype.card R = 2 ^ 5)
     {t : ℕ} (ht : t < tab5.length) {T : ℕ} (hT : T < 160) :
     pT R ((t + 1) / 2) (t / 2) (T + 1) ≤ (ent tab5[t] T : ℝ) / 2 ^ 20 := by
   rw [pT_congr (S := Fin (2 ^ 5)) (by simpa using hR)]
   exact tab5_bound t ht T hT
+
 namespace Cyclic.Grid
+
 def reduced (p : Grid) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>
@@ -358,24 +304,22 @@ def reduced (p : Grid) : Tree → ℕ × Bool
         short p.b p.size x.1 y.1 else fold p.b p.size (x.1*y.1)
     (round (2^p.b) p.size p.f p.f z, x.2 && y.2 &&
       Nat.beq (Nat.land (Nat.shiftRight z (p.f+p.f)) (mask (2^p.b) p.size (p.b-(p.f+p.f)))) 0)
+
 theorem reduced_eq (p : Grid) (a : Tree) : p.reduced a = p.power a := by
   induction a with
   | one => rfl
   | add a b ha hb =>
     simp only [reduced, power, ha, hb, short_eq, Bool.cond_self]
     rfl
-theorem reduced_ok {p : Grid} {a : Tree} {c K n h : ℕ} {rows : List ℕ}
-    (ok : (let v := p.reduced a
-           v.2 && p.checks c v.1 K (n+h) n (sides p.L c (n+h)) rows h) = true) :
-    p.block a c K n h rows = true := by
-  rw [reduced_eq] at ok
-  exact certified ok
+
 end Cyclic.Grid
+
 namespace GF
 open Cyclic
 set_option exponentiation.threshold 5000000
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
+
 def v64 := Grid.Tree.add Cert32.t32 Cert32.t32
 def v128 := Grid.Tree.add v64 v64
 def v256 := Grid.Tree.add v128 v128
@@ -387,6 +331,7 @@ def v134 := Grid.Tree.add v67 v67
 def v135 := Grid.Tree.add v134 .one
 def v270 := Grid.Tree.add v135 v135
 def v540 := Grid.Tree.add v270 v270
+
 def g512x0 : List ℕ := [
   padded 72 0 72 4294967296 0x0,
   padded 72 0 1 4286578689 0x0,
@@ -403,6 +348,7 @@ def g512x0 : List ℕ := [
   padded 72 0 1 3956401312 0x200000041000000ef00000e1840009c7e000ccc62b,
   padded 72 0 1 3902629515 0x60000006a000001a9800016378000fb7f601152ded]
 theorem ok512x0 : Triangle.block 7 512 127 72 0 [[1]] g512x0 7 = true := by decide +kernel
+
 def g512x7 : List ℕ := [
   padded 72 3072 1 3849589150 0xe000000a4000002bc00002180800179e700167b63d,
   padded 72 3072 1 3789854519 0x400000018000000fe0000048a00003359400235cf601d21133,
@@ -446,6 +392,7 @@ def p512x7 : Grid := ⟨128, 55, 34, 75, 8, 14, 512, 10500, 10000⟩
 theorem ok512x7 : p512x7.block v512 512 72 7 19 g512x7 = true := by
   apply Grid.verify_ok 8
   decide +kernel
+
 def g512x26 : List ℕ := [
   padded 72 1024 1 1089687576 0x60000000f000000240000005dc000010620000301700008f7c0001a5858004980d400bc020101a996010336634bc519f99c6660e186b,
   padded 72 1024 1 1033732647 0x40000000800000014000000310000007e80000160e000040050000bb9f000219e68005b15e000e1766501ecea8303976b5f45827cce26ab8eb7c,
@@ -503,6 +450,7 @@ def p512x26 : Grid := ⟨129, 55, 50, 75, 8, 36, 512, 11443, 10000⟩
 theorem ok512x26 : p512x26.block v512 512 72 26 26 g512x26 = true := by
   apply Grid.verify_ok 8
   decide +kernel
+
 def g512x52 : List ℕ := [
   padded 72 2048 1 19918856 0x200000004000000078000000c40000014e0000023b000003d08000067d40000ae5400011e9d0001c9ff8002c2530004142d4005be0a1007a6588009951ad00b3764900c3131120c3b60e68b427706c9754ec287380d3294fee227fb23f06f59cef9dcd4f87b0a9f,
   padded 72 2048 1 17968647 0x20000000600000009800000104000001ba000002ed000004f78000086000000de84000169450002395a8003610f0004eadbe006cf7b5008ebd8300afc4b440ca39f7c0d814bc30d527d6e8c10529989f9fe8d278143408520831b3b304af131d261dd86f91bbad3,
@@ -562,6 +510,7 @@ def p512x52 : Grid := ⟨129, 55, 59, 75, 8, 62, 512, 12666, 10000⟩
 theorem ok512x52 : p512x52.block v512 512 72 52 27 g512x52 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x79 : List ℕ := [
   padded 72 3072 1 20021 0x10000000180000001e0000002900000036800000478000005d60000078c000009a580000c2800000f0fe000124ee00015c78800194cfc001ca3ce001f86630021acaf0022d683c022d6ca00219d31701f3bb6601be6083817ea4ae813a480770f6f81908b972a81c84ef25245aea99193b5322ae24f5f56c5606451aec96dcd486eebbea5bb2d410d9ecabe060fbcc83187f3aee12bfe2c9965ffcb7552fffc0480,
   padded 72 3072 1 17158 0x10000000180000001c0000002800000036000000470000005d40000078e000009b400000c4f80000f62c00012e5a00016c1e0001acf90001ed55800228aca00259e840027c01d0028ac49c0283940e02660687023428de01f24e4681a66d11c15728e5b10ac3d6c0c63715908ca664465f441a4c3d99ac72260f207796829ece2cc8d9596700d1e133b8a5cbc1ee4fac6efc320ea27f4f714fbfe61cb35ffd1f326fffc8c63,
@@ -633,6 +582,7 @@ def p512x79 : Grid := ⟨130, 55, 71, 75, 8, 92, 512, 14241, 10000⟩
 theorem ok512x79 : p512x79.block v512 512 72 79 33 g512x79 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x112 : List ℕ := [
   padded 72 2048 1 9 0x2000000030000000380000003c00000042000000490000004f000000550000005a8000005f6000006390000066c4000068d00000698c000068da800066ac80006305c0005dfce00057bad80050789c00487bca0040116700378858002f2bae00273d7f401ff2ebe01971a5d013cf27880f11857a0b319000081dd76b05be1469c3f67e7e82aab281b1bfee10b91e899178b2ba3e546cbbf783408dc5de256d268695362508ebc45f4896665aff936b42df21cc4bd418eeda03677a97cf6c3e62b285df8ba1ba6fe13fe787f869f48bfe43688dffa235a4ffedeaca7ffcd85f3fff820c1fffeeb5affffdf3a7ffffcbb3fffffbb5ffffffaefffffff4,
   padded 72 2048 1 10 0x20000000400000004800000050000000580000005f000000670000006dc000007440000079e000007e70000081b00000836e00008379000081b700007e21000078c5e00071cbe000696e78005ffb000055cb7c004b40100040b81680368b6f802d04cd60245d9ad01cbbd3081631e05410c04bfc0c58d24f08e24c0d863cd7114445b97762da9d8ca1dbf059e12e572bfcbb52b2e6713c26d042d1b26526854a1c55b7ccfb4bfdc2ff267e99ce2b7504341dd006836af033da377b0e2e553e88da051f972ba62fe4828927f9453703fe78a909ffae1652fff054b57ffd49ad3fff94921ffff15e4ffffe47b7ffffd463fffffc69ffffffb8fffffff4,
@@ -704,6 +654,7 @@ def p512x112 : Grid := ⟨131, 55, 80, 84, 8, 125, 512, 16200, 10000⟩
 theorem ok512x112 : p512x112.block v512 512 72 112 33 g512x112 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x145 : List ℕ := [
   padded 72 4096 7 114 0xc0f70000a6f280008ee3c00078f360006538200053b85000446ad0003739a6002c04150022a147801ae2fbc0149809600f8eb1600b969350088238ec0628326e0463c63c03153f728221ea870173d2f5c0f95509e0a495adf86aef9f3c44621ac02b09a9e91aa86cc89040784549c0b23d25c31014a35a2fcd49ebd57e8515c706829aae0cd754f9778b2e15e544d8b1edb74d16106346dd48c3db916d08c9d700e480f133705a7ace0fdfbe3a8ef51f6a08e14fcff3fa57f11bb1e3fb8a9371feb66024ffa456077fe77f133ff9b70b5ffe74d38fffa342b7ffeb408bfffb95d9ffff1bc4ffffd44a7ffff8073ffffe969fffffbdaffffff157fffffb6bfffffe19ffffff18ffffff8d,
   padded 72 4096 8 118 0x76e70000664c800057108000494710003cf880003223000028bb7c0020af250019e52780144056800fa0e5e00be5fe4008ef1fc8069d452c04d3bf420378c89f0275d62801b7ad51812e4b5d40ccaa00d0886d83c0598731d839d5098a24c5643f170321c20e2ce86888986eaa85218f5973041e8711bf04b1f8fefd253a8f5eb30c4f7fc95d2b8061975781c5480c8de7e966a1fb4dab78507129ccac4a52ed135a8d7935062fbda109f29f3240fe2fbc5a0c97ea743df3f95c9335fe063894ff6ed0d07fd7de94bff5564cdffd48178fff561d37ffd85f4bfff73005fffe22ceffffa02a7fffedbabffffcac9fffff682fffffe357fffff943fffffdc1ffffff08ffffff89,
@@ -765,6 +716,7 @@ def p512x145 : Grid := ⟨131, 55, 88, 100, 8, 160, 512, 18573, 10000⟩
 theorem ok512x145 : p512x145.block v512 512 72 145 28 g512x145 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x173 : List ℕ := [
   padded 72 2048 17 579 0x354134e421fb27a4156f36ad0d5d6bb7883cc971c504c939a305c491a1ccac47690f26502c9dcc96b05acfa3f233b006301d1a61265036ec71c8f10b25a4e1d79cb2a3f47d316a452732c07db90e6575104d35137ba95b934f49ce3cc1d8374f4a41c3bc03eca1e651b610f67b12ae7c8a1c87bec45a195f91d4f5cfda5b9a97f36ab393fbe32411feafc252ff9725937fe01832bff6888d5ffd435c8fff3ac547ffc9fa8bfff19c8dfffc464affff0fe47fffc51dbffff1dc5ffffca20fffff2e97ffffc943ffffef7dfffffa04fffffd777ffffed23fffff6d1fffffb74fffffdbc,
   padded 72 2048 16 594 0x74dc44b04a32ef4c2e92eef41ce6465011ba1ba18abfd1fb06719ab4c3d1a38dd23cdd88194bef1a80be3685746bd1d0693c77a736a18f714e12707c788a087d54156891acf2e3c3947587f2f932ce0b2d5b6b87f368b7bf2c1c1cba27752eb96c603782f39d83d0fd53f5eea89888f9ba06747dc697a0bf3a3f5a1fbcc4b10fe9a34d97f8ba51ebfdb07345ff48769cffc86f4b7fef98c83ffb481b1ffeadb00fffa3cbe7ffe78f93fff9b389fffe6bacffff9d1f7fffe842bffffa509ffffe986fffff9ed7ffffe143fffff459fffffaeafffffd997ffffed3bfffff6adfffffb5afffffdad,
@@ -816,6 +768,7 @@ def p512x173 : Grid := ⟨127, 53, 86, 122, 8, 184, 512, 20399, 10000⟩
 theorem ok512x173 : p512x173.block v512 512 72 173 23 g512x173 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x196 : List ℕ := [
   padded 72 3072 27 1819 0xab3483db5ae9f3abaff4b35bd92314726d19340306c9b9ce137fff70fdcbdd86f8eb0b285677b0799e3cbfea831ebf29f58f8614a727d25b18d3ef2ba63df9e40f74fdd1457a7f3b9e333fbc1d9f1fe8ee0faff84b7677fd78c3bbff2f6ed9ffbe049cffeb83847ff9c2583ffe22899fff74028fffd7b677fff49ad3fffcd2a9ffff1f20ffffc1a07fffee483ffffaaddffffe3f0fffff5997ffffbaebffffe0d1fffff12efffff8c47ffffc6bbffffe37dfffff1c6fffff8e4,
   padded 72 3072 25 1861 0x2bcfbe8c1733dbe50c35549516626119f351cf6c2db78728c4e238fbd673ebe27abb2a38995e17317eaf41a28727b6e9891be4588a4df5b1154cfc373f507ea1e21a3f837829dfd46c6dcff100e937faed1c3bfe501ce1ff72eb3effd2bd637ff1beb53ffb97ee9ffea9d58fff9a2bc7ffe24303fff778b1fffd9810ffff54707fffd0783ffff2b79ffffc2a6ffffed117ffff987bffffd829ffffeefafffff82c7ffffc3e3ffffe281fffff160fffff8b67ffffc5cbffffe2e9fffff174fffff8ba,
@@ -847,6 +800,7 @@ def p512x196 : Grid := ⟨127, 53, 80, 138, 8, 204, 512, 22056, 10000⟩
 theorem ok512x196 : p512x196.block v512 512 72 196 13 g512x196 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g512x209 : List ℕ := [
   padded 72 3072 33 3275 0x3c3c7e5b1e82e4e7ef6b1e0e77c69212abea21e151f7c8595cfcf4122e7ee2c8e23f9925d7dfdb6f668ff3302da7fb93a643fe7ee3cdff7f0298ffd575e07ff23080bffb963d1ffe9cad0fff91fdd7ffde74f3fff5ea81fffd0126ffff1df77fffbd633fffec1ddffff9ddaffffdfdf7ffff48dbffffb829ffffe13cfffff1f07ffff94cbffffcbb1ffffe626fffff3267ffff9973ffffccc9ffffe668fffff334,
   padded 72 3072 34 3347 0x1e4619f6cf51e88847bc434b9be5fa2579f621abe0fc4e8cf07ea2eadfbf80decd9fd258798fefd64307fa5c3c13fe0f9f1dff57e2d2ffc7ece87fed9565bffa0ba75ffe1ad9efff680197ffd11d23fff1bff9fffbba0afffebb6d7fffa03b3fffe3a39ffff7712ffffd4f17ffff181bffffaa99ffffdd6afffff0d27ffff8f33ffffc9bdffffe564fffff2d27ffff970bffffcba1ffffe5d6fffff2ec,
@@ -878,6 +832,7 @@ def p512x209 : Grid := ⟨127, 53, 81, 151, 8, 218, 512, 23296, 10000⟩
 theorem ok512x209 : p512x209.block v512 512 72 209 13 g512x209 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x0 : List ℕ := [
   padded 70 0 70 4294967296 0x0,
   padded 70 0 1 4287013653 0x0,
@@ -894,6 +849,7 @@ def g540x0 : List ℕ := [
   padded 70 0 1 3973296412 0x200000034000000c080000bd5c00085bd600b890b4,
   padded 70 0 1 3922079159 0x6000000550000015680001295c000d70b400f9f0ff]
 theorem ok540x0 : Triangle.block 7 540 128 70 0 [[1]] g540x0 7 = true := by decide +kernel
+
 def g540x7 : List ℕ := [
   padded 70 3072 1 3871522642 0xa000000830000023280001beec001434ba014483b8,
   padded 70 3072 1 3814541947 0x12000000cb000003a400002aacc001e456e01a4afb9,
@@ -937,6 +893,7 @@ def p540x7 : Grid := ⟨128, 55, 34, 75, 8, 14, 540, 10474, 10000⟩
 theorem ok540x7 : p540x7.block v540 540 70 7 19 g540x7 = true := by
   apply Grid.verify_ok 8
   decide +kernel
+
 def g540x26 : List ℕ := [
   padded 70 1024 1 1169982483 0x400000009000000168000003b000000a7e00001f96000061578001294c000362904009138dd01594cb382bd3c1304912aebe5fa6948e,
   padded 70 1024 1 1112937467 0x40000000c0000001e0000004f400000e1800002a0200007f4f00017bc88004339a800ae7dd00190bd3c8311801c84f0ed99264298adf,
@@ -994,6 +951,7 @@ def p540x26 : Grid := ⟨129, 55, 50, 75, 8, 36, 540, 11363, 10000⟩
 theorem ok540x26 : p540x26.block v540 540 70 26 26 g540x26 = true := by
   apply Grid.verify_ok 8
   decide +kernel
+
 def g540x52 : List ℕ := [
   padded 70 2048 1 26288247 0x2000000030000000540000009400000103000001c68000031d40000569e000093f30000f65100018cae4002657d200388cdc004eff428067d3c9c07f8aa5609176c1a09905c02093838528818395ca67045f4c49fb35e6affad341dc49c0034f6803fad,
   padded 70 2048 1 23840219 0x200000004000000070000000c4000001530000025000000406400006eca0000bafd0001332f8001e7944002e6804004357f3005c83e2007789688090544ca0a1cc3f50a75459989ea563788915a72e6b6c987e4c1debb030cea786dc8756f1ef73fab60,
@@ -1053,6 +1011,7 @@ def p540x52 : Grid := ⟨129, 55, 59, 75, 8, 62, 540, 12512, 10000⟩
 theorem ok540x52 : p540x52.block v540 540 70 52 27 g540x52 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x79 : List ℕ := [
   padded 70 3072 1 37562 0x4000000080000000c00000010800000168000001e400000286000003578000045ec00005a160000721100008d910000abcac000cb5d8000ea4fc001062db8011c4950012a1934012da8c30126014501136ffc00f791bee0d519f380af5e293889c1fda067291ff24992aa9231f26c46a048249513e293db8bb33964569991f9eb967e89c5e46a74acf9bbfb3f7ecc90613fd04ccf9ffa62948fff8de19,
   padded 70 3072 1 32443 0x80000000c00000010000000158000001d40000027400000341000004478000058e00000719000008e860000af3d0000d2960000f6c5c001195e0001377a10014e1328015a72aa015aafd4014e1c588135813d0113159b20ea29fcd0be98c680941e80806dc45d2c4d809519341da984a162e24194667e7aebeb289746aee9f3c39dbc4fede69124c4fa485e3d7eea71473fd56686dffb0a572fff9c515,
@@ -1124,6 +1083,7 @@ def p540x79 : Grid := ⟨130, 55, 71, 75, 8, 92, 540, 13982, 10000⟩
 theorem ok540x79 : p540x79.block v540 540 70 79 33 g540x79 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x112 : List ℕ := [
   padded 70 2048 1 7 0x8000000080000000c0000000e0000000f80000011800000134000001510000016d000001878000019fa00001b4000001c3b00001cda40001d1180001cd7b0001c2990001b099c001980b600179d7e00157381801319bc8010a8d0a00e3915000be0be4009b256fc07bbb32e06057548049325b78363c8528272cb54a1b92419412e6e6328c9eadfe88345c07c531bbc6f333fb3261ecb8ed4d20b58a86a51f51be5c4d00ec32827d76db1cec516e4f14dfd7717224abd38304c5f2e63a56fc6099d47f107b513fc693b5dff34f960ffd6fdcf7ff881093ffec6739fffd2e8effffa6857ffff6af3fffff371ffffff2afffffff1,
   padded 70 2048 1 7 0x80000000c00000010000000120000001480000016c0000018e000001b1000001d2800001f18000020d00000223500002334800023bd400023c20000233a800022261800208b1c001e775e001bff4e00193c8e80164c0980134bb0a010582ce00d8aca380af7d7dc08ada8ea06b44672050dc92f03b73aa442a9ce0be1dc3c4d91441250f0d6cc91d48aaa2e22573138dc356ae8501fe6864e529583f64a92799405e1906f7b345b6181b6ba0596e6d24d7477c4b253bd732817df412eb92fcba1d687f29405e3fcce97b1ff4cc66cffdc14f47ff97c70bffef1ad9fffd96eeffffb4127ffff8283fffff57dffffff4cfffffff2,
@@ -1195,6 +1155,7 @@ def p540x112 : Grid := ⟨131, 55, 80, 84, 8, 125, 540, 15800, 10000⟩
 theorem ok540x112 : p540x112.block v540 540 70 112 33 g540x112 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x145 : List ℕ := [
   padded 70 4096 7 75 0x1d2b000019d060001698b000138e980010bae8000e240e000bce360009bb428007eaff40065b5ce00508c42003ee6fd00306cce4024bd61c01b767400143837680ea8c4040a76846a0759aab50514c9410374b6de024febee6185859b60fc182af8a0727810646c2dda3dd002ac256b9f8a1648c011cd0e9839c787a73fe446978e026451c84551a8a0ecb7af431462a87a27345e80c0db8074f22e4e09b06760da6b6bc747857dec6160b4f96c3ee27dddbeb0bf54c0ba9fcc34fa8ff0e9ab87fbc65183fedd4fa1ffb5318effed9b577ffbb0843fff0a2c1fffcc16effff5a3e7fffe0d0bffffa78dfffff11efffffd897fffff8d3fffffe35ffffff58ffffffb3,
   padded 70 4096 6 77 0x47e780003f490000371620002f6820002852580021e240001c1f5800170b840012a38f000edfe4800bb575400916a8f006f44ed0053e808c03e5683a02d9e1d7020df3ee81751f8841048a2de0b307ad70790a6248508156d834ab329a21e402551572ab218d597f8a482c251644ebdd9892ea6bd4f1b331a094f9c9724c8d3338ab4ea715ee2b334bb7d76a26fe6c88bbbc86a2203a7b79689e1dcd8e351ced9a726b797af996bdc1fdfd1f40b03aefc24bfe97ecc550bbfa38032dfe5376a2ff88b4e07fe022903ff7d9795ffe02162fff893a27ffe5b373fffa7addfffee7a2ffffcb8a7ffff6bd3ffffe711fffffbd0ffffff337fffffc93fffffeadffffff62ffffffb2,
@@ -1256,6 +1217,7 @@ def p540x145 : Grid := ⟨131, 55, 88, 100, 8, 160, 540, 17987, 10000⟩
 theorem ok540x145 : p540x145.block v540 540 70 145 28 g540x145 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x173 : List ℕ := [
   padded 70 2048 15 378 0x2508b4ec182b90de0f96179f09ee27c08640227bc3e3063f6263440a5172fb3ea0de71498483c84c9a4d25783e2ca1edd419860c474e6e389048118384f4767123ea7150e66552d94d3ab5de752a60bc46fd330507d95ab2c61ccddf04674729008cf3acb922ade059a3eef43480247bb1509c3e75a7d21f75fcceafd0c34117f03308e3fad6a521fe5ac492ff7d0dc57fd85610bff44d921ffca4f8afff107af7ffbf256bffeef631fffba8eefffeedb07fffbe533ffff0b59ffffc828fffff33f7ffffcf33fffff2d1fffffbacfffffe477fffff383fffff9fdfffffd08fffffe85,
   padded 70 2048 15 388 0x28d174501a81c60c11022abc0ac87c9986c11d0ec42e101ac28e3fc2918b377be8ebe39fb88b1f3e78511623532eb652419a9a41a3cefb07f3085807ad44991ef64a820f08555ac814acb98e68ab626a945ab3c5546d5b06fd954e0325ad97382e17e3b2f6d039e2dc6040f5315d1b7c128e0bbe9a3088df8364210fd58fe417f1e027b3fb68c09dfe8b3bb8ff8cb4b97fdd41193ff5ce2edffd171befff315ba7ffc85493fff17285fffc4f9affff17e47fffc8a3bffff3239ffffd0f2fffff5257ffffd56bfffff3f9fffffbdafffffe497fffff353fffff9d9fffffcf4fffffe7b,
@@ -1307,6 +1269,7 @@ def p540x173 : Grid := ⟨127, 53, 84, 120, 8, 184, 540, 19659, 10000⟩
 theorem ok540x173 : p540x173.block v540 540 70 173 23 g540x173 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x196 : List ℕ := [
   padded 70 5120 24 1188 0x12c601814a1f4799856a72a522e06232c98466e72ccb85e1d069fef8eb36e4523bdc479dd2ae804bc9776793d45bc452f221e8fb4040f741826c7cbae39abecbf12adf907c1cafd84e83c7f21ceaa3fb39fb5dfe637634ff7747c87fd3898a3ff1d1119ffb90602ffea3e577ff97762bffe140c5fff724f8fffd80887fff4f363fffd0005ffff324effffc9237ffff128bffffbcc9ffffeb36fffff8b67ffffd16bffffeb61fffff648fffffb457ffffda9bffffed61fffff6b6fffffb5b,
   padded 70 5120 25 1216 0x9a73cfd253077cb4ac4c997d577761c5cc58bb0f36746e86635ac91621bbe2b8cae44a8afa74e1e1003b9a1d151e490d63af57681be7c03b1b13e8418145f74cd882fcdd509e7ee38bd9bf9cebf19fde181e6ff49ad477fc3d88c3fec864f9ff9d0b4effe130347ff698e33ffd304d9fff2d3c0fffc38c67ffef0383fffb51b5fffebb54ffffa9047fffe8b1bffff99e1ffffe266fffff6857ffffc8abffffe925fffff5aafffffb137ffffd973ffffece5fffff67afffffb3f,
@@ -1338,6 +1301,7 @@ def p540x196 : Grid := ⟨125, 52, 78, 135, 8, 203, 540, 21092, 10000⟩
 theorem ok540x196 : p540x196.block v540 540 70 196 13 g540x196 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 def g540x209 : List ℕ := [
   padded 70 5120 30 2139 0x741a06fd3b33a81e9e16d6f40f3fb21777b563937be3708b75f5378826fbfc55f17e86e0fcbf779f5a1fcf6a13efeef3fc47fa1c76ebfdff6b95ff5482a4ffc78ff27fedbc043ffa30281ffe2ea8cfff70f537ffd4c843fff3292dfffc3ee8fffeeac97fffb0c83fffe9631ffff9750ffffe0927ffff5e63ffffc6c9ffffe974fffff63e7ffffb7ebffffdd61ffffef06fffff7967ffffbcf3ffffde89ffffef48fffff7a4,
   padded 70 5120 31 2186 0x3a7c49341dc8ed33ef1f115be7a7ecbac3ddf732a1f3065690fb1f024a7e30ef3b3f56c51b5fc30e1ecfea60ce77f871ffdbfd66b275ff1ebc56ffb4f3547fe76779bff812aa1ffd7cf42fff37b257ffc2abdbffed8a35fffa88c8fffe67f57fff8a79bfffde635ffff65c2ffffd2de7ffff22c3ffffb6c1ffffe526fffff5137ffffb293ffffdbb9ffffee70fffff75a7ffffbb53ffffddc5ffffeee8fffff775,
@@ -1369,5 +1333,7 @@ def p540x209 : Grid := ⟨125, 52, 80, 142, 8, 219, 540, 22379, 10000⟩
 theorem ok540x209 : p540x209.block v540 540 70 209 13 g540x209 = true := by
   apply Grid.verify_ok 32
   decide +kernel
+
 end GF
+
 end ShrincsGolfCandidate.Match.Pair

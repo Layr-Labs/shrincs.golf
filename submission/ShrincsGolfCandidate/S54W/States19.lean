@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.CwCutCore
 import ShrincsGolfCandidate.S54W.Hints
 import ShrincsGolfCandidate.Match.CodeWTG
-/-! Load 19, 91-bit terminal law: the integers of all rounds. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option Elab.async false

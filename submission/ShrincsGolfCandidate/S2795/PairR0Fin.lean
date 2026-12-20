@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Main
-/-! Round 0: one group, the relations M and P2, the whole round. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -8,7 +7,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
 
-/-- Hits of two leaves of one group. -/
 def Kx (N : ℕ) : Finset (ℕ × ℕ) := (range (N + 1) ×ˢ range (N + 1)).filter fun k => k.1 + k.2 ≤ N
 theorem sumK (N : ℕ) (f : ℕ → ℕ → ℚ) : ∑ k ∈ Kx N, f k.1 k.2 = ∑ x ∈ range (N + 1), ∑ z ∈ range (N - x + 1), f x z := by
   unfold Kx
@@ -24,7 +22,6 @@ theorem two_le (S : Finset I) {l m : L16} (h : l ≠ m) (r : S → L16) : hs uni
   refine (hs_le _ _ _).trans_eq ?_
   rw [card_univ, Fintype.card_coe]
 
-/-- **One first group, two leaves** (same owner or not). -/
 theorem selfG [NeZero (go * 2)] (h2 : 2 ≤ go) {q : ℕ} (hI : Fintype.card I = q) {X : R1T} (hX : X.Ok q) {Φ : (I → Own1 (go * 2)) → Own1 (go * 2) → Own1 (go * 2) → ℚ}
     {Ψ : (I → Own1 (go * 2)) → Own1 (go * 2) → ℚ} (hV : Val1 q X Φ Ψ) {L : R0T} (hL : L.Ok q X) (u : Fin (go * 2)) {l m : L16} (hlm : l ≠ m) (a b : Fin g) :
     umean (I → Own1 (go * 2)) (fun P => cv2 P (u, a) (u, b) l m * Φ P (u, l) (u, m)) ≤ selfE q go X L (dx l m) := by
@@ -94,8 +91,6 @@ theorem selfG [NeZero (go * 2)] (h2 : 2 ≤ go) {q : ℕ} (hI : Fintype.card I =
     · rw [← sumK S.card fun x z => L.PS e S.card x z * prV (X.P e x) (X.P e z) (32 * go) (2 * (celS go).b + 2 * (celS go).d e + (celS go).o go e) (celS go).b ((celS go).d e) ((celS go).c e) (q - S.card), mul_sum]
       exact sum_congr rfl fun k _ => by ring
 
-/-! ### Relations M and P2 -/
-/-- Weight `κ` for class 5. -/
 def w5 (κ : ℚ) : Fin 8 → ℚ := ![1, 1, 1, 1, 1, κ, 1, 1]
 theorem w5_prod (cl : Own1 n → Fin 8) [NeZero n] (κ : ℚ) (S : Finset I) (P : I → Own1 n) : κ ^ nc cl S P 5 = ∏ i ∈ S, w5 κ (cl (P i)) := by rw [nc_prod cl (w5 κ)]; simp [w5]
 theorem celM {t t' : Own1 (go * 2)} (j : Fin 8) : (fib (clM t t') j ∩ Ec t.1 t'.1).card =
@@ -269,7 +264,6 @@ theorem diagU [NeZero (go * 2)] (h2 : 2 ≤ go) {q : ℕ} (hI : Fintype.card I =
     refine sum_congr rfl fun z _ => ?_
     rw [show (16 * (2 : ℕ) : ℚ) = 32 by norm_num]; ring
 
-/-! ### The whole round -/
 theorem sumdx (l : L16) (G : L16 → ℚ) : ∑ m, G (dx l m) = ∑ e, G e := Equiv.sum_comp (Involutive.toPerm (dx l) (dx_inv l)) G
 theorem sumdx' (l : L16) (G : L16 → ℚ) : ∑ m ∈ univ.erase l, G (dx l m) = ∑ e ∈ univ.erase 0, G e := by
   have h := sumdx l G
@@ -285,7 +279,6 @@ theorem sum_grp (u : Fin (go * 2)) (A B C : ℚ) : ∑ w : Fin (go * 2), (if w =
   rw [sum_congr rfl fun w _ => e w, sum_add_distrib, sum_add_distrib, sum_ite_eq' univ u, ← sum_filter, ← sum_filter, sum_const, sum_const, par_card go _ (by omega), par_card go _ (by omega)]
   simp; ring
 
-/-- **Round 0.** The pair sum of one load is at most `r0B`, for `2 go` groups of `g` first owners. -/
 theorem r0_bound (h2 : 2 ≤ go) (hg : 1 ≤ g) {q : ℕ} (hI : Fintype.card I = q) {X : R1T} (hX : X.Ok q) {L : R0T} (hL : L.Ok q X) {Φ : (I → Own1 (go * 2)) → Own1 (go * 2) → Own1 (go * 2) → ℚ}
     {Ψ : (I → Own1 (go * 2)) → Own1 (go * 2) → ℚ} (hV : Val1 q X Φ Ψ) : pairRound0 g Φ Ψ ≤ r0B q go g X L := by
   have nz : NeZero (go * 2) := ⟨by omega⟩

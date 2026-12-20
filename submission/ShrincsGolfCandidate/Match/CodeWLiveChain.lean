@@ -306,7 +306,6 @@ theorem moments (hu : Lane.Route U) (q k : ℕ) :
   rw [← marginal_eq hu, ← score_eq hu]
   simp only [mul_one]
 
-
 def bucket (U : ℕ) (score : Score q) (j k : ℕ) : ℚ :=
   2 ^ 196 * value U k score (fun t => if t = j then 1 else 0)
 
@@ -376,7 +375,6 @@ theorem bins (hu : Lane.Route U) (score : Score q) (active : ℕ → Bool)
       · intro z hz
         rw [slice, if_neg (by omega), sub_zero,live z (by omega)]
     next => exact ih (a+1) w tail nn fun z hz => live z (by omega)
-
 
 abbrev Pop := Fin 4 → ℕ
 abbrev Rule := Fin 15 → Pop → ℚ → ℕ
@@ -785,22 +783,6 @@ theorem readFine {x k j row : ℕ} {rs : List ℕ}
   refine ⟨len ▸ jlt,?_⟩
   rw [Nat.mul_comm 200 k]
   exact eq (row,j) (List.mk_mem_zipIdx_iff_getElem?.mpr e)
-
-theorem packed_bins (hu : Lane.Route U) (active : ℕ → Bool)
-    (rs : List ℕ) (packed : ℕ → ℕ)
-    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
-    (err : ∀ j < 79, ∀ k ≤ 2,
-      let n := Fold.takeBin (packed k) j 384
-      (n : ℚ) ≤ bucket U (q := q) (byPop fine) j k ∧
-        bucket U (q := q) (byPop fine) j k ≤ ↑(n + Clip.err)) :
-    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
-  apply bins hu (byPop fine)
-  intro j row e _ k hk
-  obtain ⟨hj,eq⟩ := readFine (checks k hk) e
-  dsimp only
-  rw [eq]
-  exact err j hj k hk
-
 
 open Pair54.Local11 in
 theorem last_portion (U : ℕ) (s : Bool) (κ : State q) (d : Sample q 14) :

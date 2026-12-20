@@ -7,8 +7,6 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Split
 open P512K P512P P512S P512V P512G PD0 Lean Meta Elab
--- Evaluate the simplified expression, retaining its equality to the original check.
--- Each proof of the change of representation is shared across the loads.
 namespace LowerChecks
 open Pair54.Wide.Test24 (get_eq_nth blockLog_eq addTerms_eq mask_dot mul_dot columns)
 noncomputable section

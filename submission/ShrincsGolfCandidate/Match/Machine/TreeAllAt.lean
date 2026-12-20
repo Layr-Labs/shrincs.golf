@@ -1,0 +1,56 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+import ShrincsGolfCandidate.Match.Machine.SparseAt
+import ShrincsGolfCandidate.Match.Machine.FoldImg
+import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
+
+namespace ShrincsGolfCandidate.S2769.Machine
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+
+set_option maxRecDepth 8000
+
+def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_mulmod, SG_PC_leaf_pos, SG_PC_ht_leaf, SG_PC_ht_tree, SG_PC_ms_search⟩
+theorem treeAt_SG : TreeLayout signImage entSG SG_PC_open_pad := ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem, ⟨codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩, codeAt_SG_leaf_pos,
+  (by
+    have h := codeAt_SG_ht_leaf.piece 0 33 (by decide +kernel)
+    exact h),
+  ⟨0xf0dff0ef#32, _, codeAt_SG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_leaf.piece 34 6 (by decide +kernel)
+    exact h),
+  (by
+    have h := codeAt_SG_ht_leaf.piece 65 4 (by decide +kernel)
+    exact h),
+  SparseAt.calls.1,
+  (by
+    have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
+    exact h),
+  ⟨0x774010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_leaf.piece 82 15 (by decide +kernel)
+    exact h),
+  (by
+    have h := codeAt_SG_ht_leaf.piece 97 12 (by decide +kernel)
+    exact h),
+  (by
+    have h := codeAt_SG_ht_tree.piece 0 32 (by decide +kernel)
+    exact h),
+  ⟨0xc1dff0ef#32, _, codeAt_SG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 33 17 (by decide +kernel)
+    exact h),
+  ⟨0xd85ff0ef#32, _, codeAt_SG_ht_tree.piece 50 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 51 5 (by decide +kernel)
+    exact h),
+  ⟨0xd51ff0ef#32, _, codeAt_SG_ht_tree.piece 56 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 57 16 (by decide +kernel)
+    exact h),
+  ⟨0xf19fe0ef#32, _, codeAt_SG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 74 13 (by decide +kernel)
+    exact h)⟩
+
+end ShrincsGolfCandidate.S2769.Machine

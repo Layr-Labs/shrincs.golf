@@ -1,11 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.CorrectHt
 
-/-!
-# Correctness: few-time verifier (`CorrectFts.lean`)
-
-From the circuit's guard value, edges and siblings, `ftsVerifyM` computes the circuit's top pair.
--/
 
 namespace ShrincsGolfCandidate.S2795.Correct
 
@@ -15,7 +10,6 @@ section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
 
-/-- Levels `d` to 0 of one owner. -/
 theorem eval_ftsVerifyClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (ds : List Nat) (eds : Nat → Node)
     (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) : ∀ d (hd : d < roundL r.val) idx, idx < 2 ^ (d + 1) →
       (∀ j (hj : j ≤ d), eds j = edgeVal v pos r ow ⟨j, by omega⟩ (idx / 2 ^ (d - j) ^^^ 1) (cap r.val j - ds.getD j 0)) →
@@ -75,13 +69,11 @@ theorem eval_ftsVerifyClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.va
     refine ih (by omega) _ hq fun j hj => ?_
     rw [he j (by omega), Nat.div_div_eq_div_mul, ← pow_succ', show d - j + 1 = d + 1 - j by omega]
 
-/-- What the few-time verifier needs: the circuit's guard value, edges and siblings. -/
 structure FtsOk (v : CircuitVals) (gd : GoodDigest) (sg : ParsedSig) : Prop where
   guard : sg.guard = guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0)
   edge : ∀ r < 15, ∀ d < roundL r, sg.chainLike (1 + ftsEdgeOff r + d) = edgeOut v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r) d
   sib : ∀ j < gd.pos.uLog, sg.node j = ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1)
 
-/-- Leaf node of round `r`, from the guard (last round) or the top pair `t` of the next round. -/
 def verLeafM (gd : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 (gd.ch.leaf r) (cap 14 2 - (gd.ch.digits r).getD 2 0) ((gd.ch.digits r).getD 2 0) sg.guard
   else hQuery (wireBgsMerge gd.pos.nat r (gd.owner r) (gd.ch.leaf r) t.1 t.2) >>= fun ans => pure (chainNodeOf ans)
@@ -176,7 +168,6 @@ theorem eval_ftsVerifyTreeM (pos : PosN) (sib : Nat → Node) : ∀ n k idx, k +
         rwa [Nat.div_div_eq_div_mul, ← pow_succ', show k + 1 + j = k + (j + 1) by omega]),
       Nat.div_div_eq_div_mul, ← pow_succ', show k + 1 + n = k + (n + 1) by omega]
 
-/-- **The few-time verifier ends in the signed pair.** -/
 theorem eval_ftsVerifyM (gd : GoodDigest) (sg : ParsedSig) (ok : FtsOk v gd sg) : evalWithAnswerFn h (ftsVerifyM gd sg) =
     (ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 0, ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 1) := by
   have hL : posULog (posFin gd.pos).val = gd.pos.uLog := posULog_nat gd.pos

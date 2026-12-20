@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Back
 
-
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Grid
 open CodeW (Choice owner umean avgSig umean_mono umean_congr umean_add umean_mul_left umean_const)
 open CodeW.Fire
@@ -61,9 +60,6 @@ theorem chain : Chain x0 x2 := by
     have h' := shift_direct (q := q) (4+k) t
     rw [pb_eq (fun H : Fin q → Choice => coveredD (2^(4+k)) (Set.range H) t)] at h'
     exact h.trans (add_le_add_left (add_le_add_left h' _) _)
-
-theorem of_marginals (live : Pair54.Local11.LiveMarginals)
-    (high : CodeW.HighMeans upper) : Coverage := chain.coverage live high
 
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Grid

@@ -13,7 +13,6 @@ open P512K
 def L0r : Ls0 := ⟨aJ0, [Kh0, Kh1, Kh2, Kh3, Kh4], [sF0, sF1, sF2, sF3, sF4], sPH, sPD⟩
 noncomputable def Lcr : Lc := ⟨KOr, KVr, [(4, KHr4), (2, KHr2), (1, KHr1), (4, KHr12), (2, KHr10), (1, KHr9)], [(4, KDr4), (2, KDr2), (1, KDr1), (4, KDr12), (2, KDr10), (1, KDr9)], Jr, T14r, T8r, S14r, S8r, PWK.K1r⟩
 open P512K P512P P512S P512V P512G PD0 Lean Meta Elab
-/-- `roundWide q`: the literals of round 1 at load `q`, in the current namespace. -/
 elab "roundWide " q:num : command => do
   let ns ← getCurrNamespace
   Command.liftTermElabM do

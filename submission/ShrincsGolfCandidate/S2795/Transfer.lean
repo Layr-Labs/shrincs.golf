@@ -24,8 +24,6 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 
-/-! ### 1. Functional Security Game and Machine Boundary -/
-
 abbrev Programs (sizes : Sizes) :=
   (p : Program) → Input sizes p → OracleComp HashSpec (Option (Output sizes p))
 
@@ -100,12 +98,6 @@ theorem machine_game (sub : Submission) (adv : Adversary sub.sizes) :
       rcases result with ⟨final, log⟩
       cases final <;> rfl
 
-theorem machine_experiment (sub : Submission) (adv : Adversary sub.sizes) :
-    experiment (machinePrograms sub) adv = sub.securityExperiment adv := by
-  simp only [experiment, Submission.securityExperiment, machine_game]
-
-/-! ### 2. Shared Random Oracle and Query Cutoff -/
-
 def shared : QueryImpl World (StateT (QueryCache HashSpec) ProbComp) :=
   unifFwdImpl HashSpec + HashSpec.randomOracle
 
@@ -122,14 +114,6 @@ def cut {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
 @[simp] theorem cut_pure {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
     (value : α) (budget : Nat) :
     cut charge (pure value) budget = pure (some value) := rfl
-
-theorem cut_query {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
-    (q : spec.Domain) (next : spec.Range q → OracleComp spec α) (budget : Nat) :
-    cut charge ((liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= next) budget =
-      if charge q ≤ budget then
-        (liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= fun answer =>
-          cut charge (next answer) (budget - charge q)
-      else pure none := rfl
 
 def runWithState {ι α σ : Type} {spec : OracleSpec ι}
     (impl : QueryImpl spec (StateT σ ProbComp)) (charge : spec.Domain → Nat)
@@ -162,8 +146,6 @@ theorem runWithState_counted {α : Type} (program : OracleComp World α)
       (simulateQ countedOracle program).run.run' cache := by
   simp only [runWithState, countedOracle, shared, StateT.run'_eq, Functor.map_map]
   rfl
-
-/-! ### 3. Finite-Table Lazy-to-Eager Equivalence on `OracleComp World` -/
 
 noncomputable def footprint {α : Type} (program : OracleComp World α) : Finset Query := by
   classical
@@ -270,14 +252,6 @@ theorem shared_eager {α : Type} (program : OracleComp World α) (D : Finset Que
               · unfold tableDraw
                 exact @absorb D _ _ (tableSampler D) α ⟨q, hq⟩ f
 
-theorem shared_ext {α : Type} (p q : OracleComp World α)
-    (heq : ∀ hash, 𝒮[simulateQ (fixed hash) p] = 𝒮[simulateQ (fixed hash) q]) :
-    𝒮[(simulateQ shared p).run' ∅] = 𝒮[(simulateQ shared q).run' ∅] := by
-  classical
-  let D := footprint p ∪ footprint q
-  rw [shared_eager p D Finset.subset_union_left, shared_eager q D Finset.subset_union_right]
-  exact evalSPMF_bind_congr' _ fun g => heq _
-
 theorem shared_event_le {α β : Type} (p : OracleComp World α) (q : OracleComp World β)
     (ep : α → Prop) (eq : β → Prop)
     (hle : ∀ h, Pr[ep | simulateQ (fixed h) p] ≤ Pr[eq | simulateQ (fixed h) q]) :
@@ -306,8 +280,6 @@ theorem shared_event_bound {α : Type} (p : OracleComp World α) (ep : α → Pr
     _ = b := one_mul b
 
 end FiniteTableProofs
-
-/-! ### 4. Exact Query-Count Instrumentation -/
 
 def count {α : Type} (program : OracleComp World α) : Nat → OracleComp World (α × Nat) :=
   OracleComp.construct (fun value used => pure (value, used)) (fun q _ recur used =>
@@ -359,8 +331,6 @@ theorem counted_event_bound {α : Type} (p : OracleComp World α)
     Pr[ep | (simulateQ countedOracle p).run.run' ∅] ≤ b := by
   rw [← shared_count_eq_counted p ∅]
   exact shared_event_bound (count p 0) ep b hb
-
-/-! ### 5. Fixed-Oracle Evaluation, Raw Call Count (`calls`), and Cost Domination -/
 
 abbrev runFixed {α : Type} (h : Hash) (p : OracleComp World α) (u : Nat) : ProbComp (α × Nat) :=
   simulateQ (fixed h) (count p u)
@@ -543,7 +513,6 @@ theorem game_dom {sizes : Sizes} (h : Hash) (machine ideal : Programs sizes)
     · exact pure_dom h false
     · exact bind_dom h (verify_dom h machine ideal entry pk log forgery) (fun _ => pure_dom h _)
 
-/-- Machine hash-call lower bound contract for S = 2,790. -/
 def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop :=
   ∀ (h : Hash) (p : Program) (input : Input Sizes95 p),
     calls h (idealProgram p input) ≤ calls h ((sub95 layout image).run p input)
@@ -567,15 +536,6 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
   · rw [machinePrograms, evalWithAnswerFn_map]; exact hout h p input
   · rw [machinePrograms, calls_map]; exact hcalls h p input
 
-theorem submission_security_of_ideal (layout : Layout) (image : Program → Riscv.Image)
-    (hsec : IdealSecure (sizes := Sizes95) idealProgram)
-    (hout : OutputRefines layout image)
-    (hcalls : CallsDom layout image) :
-    (sub95 layout image).Security :=
-  security_of_ideal (sub := sub95 layout image) (ideal := idealProgram) hsec hout hcalls
-
-/-! ### 6. Keygen makes at least `KEYGEN_COMPS / 6` calls -/
-
 theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleComp HashSpec α)
     (hB : OnlyQueries (fun q => q.blocks ≤ B) oa) :
     compBlocks h oa ≤ B * calls h oa := by
@@ -588,8 +548,6 @@ theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleCom
     rw [Nat.mul_add, Nat.mul_one]
     exact Nat.add_le_add h1 h2
 
-
-/-- Every query has at most 6 blocks. -/
 abbrev Le6 {α : Type} (oa : OracleComp HashSpec α) : Prop := OnlyQueries (fun q => q.blocks ≤ 6) oa
 
 theorem le6_hQuery {q : Query} (hq : q.blocks ≤ 6) : Le6 (hQuery q) := (onlyQueries_hQuery _ q).mpr hq
@@ -650,8 +608,6 @@ theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) : KEYGEN_COMPS / 6 ≤ 
   rw [compBlocks_keygenIdeal] at hle
   exact Nat.div_le_of_le_mul hle
 
-/-- Generic keygen call-floor theorem: if every keygen call costs `≥ K` raw hash calls,
-    no adversary wins within budget `Q < K`. -/
 theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
     (hkg : ∀ h sk, K ≤ calls h (programs .keygen sk))
     (adv : Adversary sizes) (Q : Nat) (hQ : Q < K) :
@@ -670,7 +626,6 @@ theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K 
   have hmono := runFixed_mono_cost h _ (u0 + calls h (programs .keygen sk)) hr1
   omega
 
-/-- A budget below `KEYGEN_COMPS / 6` does not even pay for keygen, so the winning probability is 0. -/
 theorem security_below_keygen (adv : Adversary Sizes95) (Q : Nat) (hQ : Q < KEYGEN_COMPS / 6) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram (KEYGEN_COMPS / 6)

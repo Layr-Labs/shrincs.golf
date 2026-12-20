@@ -20,7 +20,6 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 
-/-- Cached attempts use joint offers below the fixed top tree. -/
 def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) (c : PrefixCache) :
     OracleComp HashSpec (PrefixCache ⊕ Sig) := do
   let p := gd.pos

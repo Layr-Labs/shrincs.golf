@@ -2,16 +2,20 @@
 import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedBias
 import ShrincsGolfCandidate.S2795.RedDiscUse
+
 namespace ShrincsGolfCandidate.S2795.Red
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
+
 structure Plant where
   key : SecretKey
   gs : GuardSeed → BitVec 128
   co : CoefTab
   av : Site → BitVec 256
   mv : Site → BitVec 256
+
 theorem finite_plant : Finite Plant := by
   have := finite_bitVec256; have := finite_site; have := finite_guardSeed
   have : Finite (BitVec 128) := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
@@ -19,15 +23,20 @@ theorem finite_plant : Finite Plant := by
   exact Finite.of_injective (fun w : Plant => (w.key, w.gs, w.co, w.av, w.mv)) fun a b h => by
     cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := h; rfl
 noncomputable instance : Finite Plant := finite_plant
+
 def Plant.fe (w : Plant) (c : ChainSeed) : Fe := startF (w.co c.grp) c.pt
 def Plant.vals (w : Plant) : CircuitVals := ⟨w.gs, fun c => feNode (w.fe c), w.av, fun x => w.mv x.1⟩
+
 def MidDisclosed (sd : List GoodDigest) (sw : Words) (s : Site) : Prop := ∀ u ∈ parents s, Disclosed sd sw u
+
 structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   gs : ∀ g, Disclosed sd sw (.inl (.inl g)) → w.gs g = w0.gs g
   fe : ∀ c, Disclosed sd sw (.inl (.inr c)) → w.fe c = w0.fe c
   av : ∀ s, Disclosed sd sw (.inr s) → w.av s = w0.av s
   mv : ∀ s, MidDisclosed sd sw s → w.mv s = w0.mv s
+
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+
 theorem Seen.refl (w : Plant) : Seen sd sw w w := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
 theorem Seen.symm {a b : Plant} (h : Seen sd sw a b) : Seen sd sw b a :=
   ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm, fun g k => (h.mv g k).symm⟩
@@ -36,22 +45,23 @@ theorem Seen.trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : 
     fun g k => (h'.mv g k).trans (h.mv g k)⟩
 theorem Seen.mono {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) {a b : Plant} (h : Seen sd' sw' a b) :
     Seen sd sw a b := ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k => h.av g (hm _ k), fun g k => h.mv g fun u hu => hm u (k u hu)⟩
+
 noncomputable def rem (sd : List GoodDigest) (sw : Words) (w0 : Plant) : ProbComp Plant := Gen.unif (Seen sd sw w0) ⟨w0, Seen.refl w0⟩
-theorem rem_reveal {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (f : Plant → Plant → ℝ≥0∞)
-    (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
-    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) = expectedValue (rem sd sw w0) fun w => f w w :=
-  Gen.unif_tower _ _ (Seen sd' sw') Seen.refl (fun a b h => funext fun c => propext ⟨h.trans, h.symm.trans⟩)
-    (fun a b h h' => h.trans (h'.mono hm)) f hf
+
 def SkipOk (sw : Words) : Prop := ∀ w ds, sw w = some ds → WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX
+
 theorem card_getD_eq (a : Nat) : ∀ l : List Nat, ((Finset.range l.length).filter fun i => l.getD i 0 = a).card = l.count a
   | [] => rfl
   | x :: l => by
     rw [Finset.card_filter, List.length_cons, Finset.sum_range_succ', List.count_cons, ← card_getD_eq a l, Finset.card_filter]
     simp only [List.getD_cons_succ, List.getD_cons_zero, beq_iff_eq]
+
 open Classical in
 noncomputable def knownPts (sd : List GoodDigest) (sw : Words) (g : Grp) : Finset GPt :=
   Finset.univ.filter fun x => ∃ c : ChainSeed, c.grp = g ∧ c.pt = x ∧ Disclosed sd sw (.inl (.inr c))
+
 theorem grpLeaves_gt {l : Nat} {lf : Nat} (h : lf < htN l) : lf % 4 < grpLeaves l (lf / 4) := by unfold grpLeaves; omega
+
 theorem known_le (hk : SkipOk sw) (g : Grp) : (knownPts sd sw g).card ≤ START_MAX * grpLeaves g.1.val g.2.2.val := by
   classical
   have hmap : ∀ x ∈ knownPts sd sw g, x.1.val ∈ Finset.range (grpLeaves g.1.val g.2.2.val) := fun x hx => by
@@ -89,8 +99,10 @@ theorem known_le (hk : SkipOk sw) (g : Grp) : (knownPts sd sw g).card ≤ START_
   · have h1 := (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).2
     have h2 := (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2
     exact Prod.ext (Fin.ext (h1.trans h2.symm)) (Fin.ext h)
+
 theorem coefs_le (g : Grp) : g.coefs ≤ Fintype.card GPt := by
   rcases grp_sizes g with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> rw [h] <;> decide
+
 theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) :
     ∃ put, Gen.Free (Seen sd sw w0) (fun w => w.fe c) put := by
   classical
@@ -113,6 +125,7 @@ theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
       generalize d.grp = g at e; subst e
       rw [Function.update_self]; exact h4 _ _ _ hdK
     · rw [Function.update_of_ne e]
+
 theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inl (.inr c)) = x | rem sd sw w0] ≤ fr 1 P_F := by
   obtain ⟨put, F⟩ := start_resets (w0 := w0) hk hc
@@ -121,6 +134,7 @@ theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
   · obtain ⟨g, rfl⟩ := h
     exact (probEvent_mono fun u _ hu => feNode_injective hu).trans (mass_start g)
   · rw [show Pr[fun u => feNode u = x | ($ᵗ Fe)] = 0 from probEvent_eq_zero_iff.2 fun u _ hu => h ⟨u, hu⟩]; exact bot_le
+
 theorem guard_hidden {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inl (.inl g)) = x | rem sd sw w0] ≤ fr 1 (2 ^ 128) := by
   classical
@@ -128,6 +142,7 @@ theorem guard_hidden {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
       fun w u h => ⟨fun d hd => (Function.update_of_ne (fun e : d = g => hg (e ▸ hd)) _ _).trans (h.gs d hd), h.fe, h.av, h.mv⟩⟩
   exact F.prob_le _ (A := fun u => seedNode u = x) (mass_seed x)
+
 theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
     Pr[fun w => A (w.av s) | rem sd sw w0] ≤ a := by
   classical
@@ -135,26 +150,10 @@ theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 25
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
       fun w u h => ⟨h.gs, h.fe, fun d hd => (Function.update_of_ne (fun e : d = s => hs (e ▸ hd)) _ _).trans (h.av d hd), h.mv⟩⟩
   exact F.prob_le _ hA
-theorem sites_hidden {s t : Site} (hne : s ≠ t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t)) {A B : BitVec 256 → Prop}
-    {a b : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) (hB : Pr[B | $ᵗ BitVec 256] ≤ b) :
-    Pr[fun w => A (w.av s) ∧ B (w.av t) | rem sd sw w0] ≤ a * b := by
-  classical
-  have F : Gen.Free (Seen sd sw w0) (fun w => (w.av s, w.av t)) fun w u => { w with av := Function.update (Function.update w.av s u.1) t u.2 } := by
-    refine ⟨fun w u => ?_, fun w u u' => ?_, fun w => ?_, fun w u h => ⟨h.gs, h.fe, fun d hd => ?_, h.mv⟩⟩
-    · dsimp only; rw [Function.update_of_ne hne, Function.update_self, Function.update_self]
-    · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
-    · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
-    · dsimp only
-      rw [Function.update_of_ne (fun e : d = t => ht (e ▸ hd)), Function.update_of_ne (fun e : d = s => hs (e ▸ hd))]; exact h.av d hd
-  exact F.pair_le _ hA hB
-theorem mid_hidden {s : Site} (hs : ¬ MidDisclosed sd sw s) (x : BitVec 256) : Pr[fun w => x = w.mv s | rem sd sw w0] ≤ fr 1 (2 ^ 256) := by
-  classical
-  have F : Gen.Free (Seen sd sw w0) (fun w => w.mv s) fun w u => { w with mv := Function.update w.mv s u } :=
-    ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => ⟨h.gs, h.fe, h.av, fun d hd => (Function.update_of_ne (fun e : d = s => hs (e ▸ hd)) _ _).trans (h.mv d hd)⟩⟩
-  exact F.prob_le _ (A := fun u => x = u) ((probEvent_mono fun u _ hu => hu.symm).trans (probEvent_uniform_eq256_le x))
+
 theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞} (hA : Pr[A | ($ᵗ BitVec 256)] ≤ a) : Pr[fun w => A w.key | rem sd sw w0] ≤ a := by
   have F : Gen.Free (U := BitVec 256) (Seen sd sw w0) (fun w => w.key) fun w u => { w with key := u } :=
     ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.mv⟩⟩
   exact F.prob_le _ hA
+
 end ShrincsGolfCandidate.S2795.Red

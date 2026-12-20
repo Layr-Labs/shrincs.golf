@@ -8,14 +8,11 @@ namespace ShrincsGolfCandidate.J3
 open ShrincsGolf S2769 S2769.Red
 variable (w : Plant) (raw : CtrTab)
 
-/-- An auditable family of terminal events on the recorded checks. A flag is evaluated exactly
-when the new check is consed; signs, digest calls and repeated queries preserve the list. -/
 noncomputable def checkFlag (B : List Check → Prop) (st : DetSt) (q : Query) (y : BitVec 256) : Bool := by
   classical exact decide (¬ B st.checks ∧ B ((st.sd, st.sw (wordsOf w.vals w.sr raw), q, y) :: st.checks))
 
 end ShrincsGolfCandidate.J3
 
-/-! The three root domains on the detached player's concrete check list. -/
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red S2769.SaltCore
@@ -35,7 +32,6 @@ theorem pk_record_checks (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query)
   dsimp only
   rw [if_neg (checkMemo_none hmemo)]
 
-/-- Projecting away checks from other domains leaves the full root history intact. -/
 theorem chainStateOf_filter (keep : Check → Bool)
     (hk : ∀ ch k, rootStage ch.2.2.1 = some k → keep ch = true) (xs : List Check) :
     chainStateOf (xs.filter keep) = chainStateOf xs := by
@@ -46,22 +42,6 @@ theorem chainStateOf_filter (keep : Check → Bool)
     | none => cases he : keep ch <;> simp [he, chainStateOf, hs, ih]
     | some k => simp [hk ch k hs, chainStateOf, hs, ih]
 
-theorem rootWeight_step_record (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
-    (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
-    (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
-    {k : PkChain.ChainQuery} (hs : rootStage q = some k)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    baseGuess w q + sv * (rootWeight w st.checks * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if checkFlag w raw (RootHit w) st q y then 0
-        else rootWeight w (st.record (wordsOf w.vals w.sr raw) q y).checks) := by
-  rw [(rootStage_price w raw hs).1]
-  have H := PkChain.pkWeight_step (rootSpec w) hh hc (chainStateOf st.checks)
-    k (root_fresh hs (checkMemo_none hmemo)) PkChain.zero_le_gCap sv hsv
-  simpa only [pk_record_checks w raw st q hmsg hmemo, checkFlag, RootHit, rootWeight,
-    chainStateOf, hs, PkChain.pkFlag, decide_eq_true_eq] using H
-
-/-- All other factors may be carried unchanged through a root query. -/
 theorem rootProduct_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -84,7 +64,6 @@ theorem rootProduct_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
   simpa only [pk_record_checks w raw st q hmsg hmemo, checkFlag, RootHit, rootWeight,
     chainStateOf, hs, fun y => (he y).1, fun y => (he y).2, decide_eq_true_eq] using H
 
-/-- The root branch of the J8 combined step preserves all ordinary output checks. -/
 theorem outputPkWeight_step_root (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -101,8 +80,6 @@ theorem outputPkWeight_step_root (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
   rw [pk_record_checks w raw st q hmsg hmemo]
   exact rootStage_stable w raw _ _ _ hs y
 
-/-- Lift the non-root transition to the recorded product. The non-root proof
-only needs to handle calls outside the three root domains. -/
 theorem outputPkWeight_step_record (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
@@ -170,19 +147,10 @@ theorem bad_split (w : Plant) (raw : CtrTab) (ch : Check) :
             | none =>
               simp only [GuardRead.bad, and_or_left, exists_or]
 
-def struckChecks (w : Plant) (raw : CtrTab) (xs : List Check) :=
-  ∃ ch ∈ xs, ch.bad (wordsOf w.vals w.sr raw).words w
-
-theorem struck_nil (w : Plant) (raw : CtrTab) : ¬ struckChecks w raw [] := by
-  simp [struckChecks]
-
 theorem struck_split (w : Plant) (raw : CtrTab) (st : DetSt) :
     Struck w raw st ↔ outputChecks w raw st.checks ∨ ∃ ch ∈ st.checks, Guess w ch := by
   simp only [Struck,outputChecks,bad_split]
   grind
-
-/-! Fresh outputs. Once the honest answers and selected nodes have been
-fixed, there is at most one output target at each physical address. -/
 
 namespace Mass
 open Bgs4.Security.WaveD.Kernel
@@ -206,7 +174,6 @@ theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($�
 theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (red_toNat HI_A 121 (by decide) (by decide) x)
-/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -216,7 +183,6 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
   rw [he, div_le_div_iff₀ (Nat.cast_pos.mpr hb) (Nat.cast_pos.mpr (by decide))] at h
   exact_mod_cast h
 
-/-- A fresh physical answer is reduced modulo M in a shared group. -/
 theorem mergeNodeOf_mass (x : Node) :
     Pr[fun y : BitVec 256 => mergeNodeOf y = x | $ᵗ BitVec 256] ≤ nC := by
   refine (S2795.Red.probEvent_uniform_toNat_le 256 (fun a => SmGrid.X a = x.toNat) _
@@ -224,7 +190,6 @@ theorem mergeNodeOf_mass (x : Node) :
   apply grid_bound (by decide)
   exact (SmGrid.fresh_mass (SmGrid.modM_mass x.toNat)).trans (by decide +kernel)
 
-/-- A given Merkle node. -/
 theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ BitVec 256)] ≤ mM := by
   rw [mM_eq]
   refine (probEvent_uniform_toNat_le 256 (fun n => (n % 2 ^ 128) % 2 ^ 120 = g.toNat % 2 ^ 120 ∧ (n / 2 ^ 128 % 2 ^ 64) % HI_A = g.toNat / 2 ^ 120) _ ?_).trans ?_
@@ -244,7 +209,6 @@ theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ
     refine (hc.trans_le (Nat.mul_le_mul h1 h2)).trans (le_of_eq ?_)
     ring
 
-/-- A given word for a given carry. -/
 theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : BitVec 256 => decodeHWotsTarget l c y = some ds | ($ᵗ BitVec 256)] ≤ mW := by
   classical
   by_cases hc : c < htCarryT l
@@ -271,7 +235,6 @@ theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : Bi
     · obtain ⟨h1, h2, -⟩ := (Bud.target_iff l c y ds).1 h
       rw [← h2]; refine Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => ?_)
       rw [h0] at h1; simp at h1
-
 
 theorem guard (w : Plant) (q : Query) :
     Pr[fun y => ∃ a : GuardRead, a.q = q ∧

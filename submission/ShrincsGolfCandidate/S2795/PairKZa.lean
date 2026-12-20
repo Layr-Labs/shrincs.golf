@@ -18,18 +18,8 @@ def kQ (K : P512K.T3) (a b y : ℕ) : ℚ := (rd3 K a b y : ℚ) / 2 ^ 40
 def eQ (E : P512K.T2) (s y y' : ℕ) : ℚ := ((get 0 (get [] E y) y' : ℕ) : ℚ) / 2 ^ s
 def uQ (U : List P512K.T3) (e a a' c H : ℕ) : ℚ := ((get 0 (get [] (get [] (get [] U (min a 8)) (min a' 8)) (a + a' + c - min a 8 - min a' 8)) H : ℕ) : ℚ) / 2 ^ e
 def mq (q : ℕ) (K : Tb3) (E : ℕ → ℕ → ℚ) (a b a' b' : ℕ) : ℚ := ∑ y' ∈ range (q + 1), ∑ y ∈ range (q - y' + 1), E y y' * K a b y * K a' b' y'
-theorem mg2_le {q : ℕ} {K K' : Tb3} {E : ℕ → ℕ → ℚ} {a b a' b' : ℕ} (h : a + b + (a' + b') ≤ q) (k0 : ∀ a b y, a + b ≤ q → y ≤ a + b → 0 ≤ K a b y ∧ K a b y ≤ K' a b y) (k1 : ∀ a b y, 0 ≤ K' a b y) (e0 : ∀ y y', 0 ≤ E y y') :
-    mg2 K E a b a' b' ≤ mq q K' E a b a' b' := by
-  unfold mg2 mq
-  rw [sum_comm]
-  refine (sum_le_sum fun z hz => ?_).trans (sum_le_sum_of_subset_of_nonneg (range_mono (show a' + b' + 1 ≤ q + 1 by omega)) fun z _ _ => sum_nonneg fun y _ => mul_nonneg (mul_nonneg (e0 _ _) (k1 _ _ _)) (k1 _ _ _))
-  have hz := mem_range.mp hz
-  refine (sum_le_sum fun x hx => ?_).trans (sum_le_sum_of_subset_of_nonneg (range_mono (show a + b + 1 ≤ q - z + 1 by omega)) fun y _ _ => mul_nonneg (mul_nonneg (e0 _ _) (k1 _ _ _)) (k1 _ _ _))
-  have hx := mem_range.mp hx
-  obtain ⟨p, r⟩ := k0 a b x (by omega) (by omega); obtain ⟨p', r'⟩ := k0 a' b' z (by omega) (by omega)
-  rw [mul_comm, ← mul_assoc]
-  exact mul_le_mul (mul_le_mul_of_nonneg_left r (e0 _ _)) r' p' (mul_nonneg (e0 _ _) (k1 _ _ _))
 def VOk (q : ℕ) (f : Fm0) (K : P512K.T3) (E : P512K.T2) (m s : ℕ) : Prop := ∀ a b a' b', a + b + a' + b' ≤ q → f.V a b a' b' ≤ m * mq q (kQ K) (eQ E s) a b a' b'
+
 structure LcOK (L : R0T) (D : Dt1) (L0 : Ls0) : Prop where
   K : ∀ i < 5, bd3 (2 ^ 60) (get [] L0.K i) = true
   S : ∀ i < 5, Two (get [] L0.S i) fun N x z => ∑ e ∈ (lv i).erase 0, L.FS (fo D i) e N x z

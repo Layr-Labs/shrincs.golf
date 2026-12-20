@@ -19,7 +19,6 @@ theorem wide_size : wide.length = 512 := by decide +kernel
 def last := expand [9,12,17] 17 [4,3,3,3,2,2,2,2,2,2,2,2,1,4,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,3,1,2,2,2,2,2,2,2,2,2,2,2,3,1,1,2,2,2,2,2,2,2,2,2,1,1,1,2,2,2,2,2,2,2,0,1,1,1,2,2,2,2,2]
 theorem last_size : last.length = 255 := by decide +kernel
 
-
 def book (U : Nat) (syn : Bool) (r : Nat) :=
   if r = 0 then first else if r = 1 then
     (if U = 16 then (if syn then synth else raw) else wide)
@@ -31,18 +30,12 @@ theorem book_size (U : Nat) (s : Bool) (r : Fin 15) :
   have hw : (words r.val).length = if r.val < 2 then 512 else 255 := words_length r r.isLt
   split_ifs <;> simp only [first_size, raw_size, synth_size, wide_size, last_size, hw] <;> first | omega | split <;> omega
 
--- A slot consists of a terminal leaf (a singleton before 14) and a rank.
 abbrev Slot (r : Fin 15) :=
   Fin (if r.val < 14 then 1 else 4) × Fin (if r.val < 2 then 512 else 255)
 abbrev Tape := (r : Fin 15) → Slot r
 abbrev Visitors (U q : Nat) := Fin q → Pth U
 abbrev Ranks (q : Nat) := (r : Fin 15) → Fin q → Slot r
 abbrev Draw (U q : Nat) := Visitors U q × Ranks q
-
-theorem tape_size : Fintype.card Tape = 4 * 512^2 * 255^13 := by
-  simp only [Tape, Slot, Fintype.card_pi, Fintype.card_prod, Fintype.card_fin,
-    Fin.prod_univ_succ, Finset.univ_eq_empty, prod_empty]
-  decide +kernel
 
 variable {U q : Nat}
 def lf (p : Pth U) (r : Nat) :=
@@ -60,8 +53,6 @@ def digit (U : Nat) (s : Bool) (r : Fin 15) (a : Slot r) (d : Nat) :=
 def leaf (p : Pth U) (r : Fin 15) (a : Slot r) :=
   if r.val < 14 then lf p r.val else a.1.val
 
--- Only a visitor of the target owner can use its word. Such a visitor
--- uses the target's book, including the round-1 lane.
 def help (s : Bool) (p h : Pth U) (r : Fin 15) (a b : Slot r) (d : Nat) :=
   let L := roundL r.val
   let x := leaf p r a

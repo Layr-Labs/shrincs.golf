@@ -6,7 +6,6 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Packed
 open Flow
--- The compressed input supplies proposed numerals. Keep the kernel checks on the expanded lists.
 def readWord (b w z x : Nat) : Nat := Id.run do
   let mut v := x >>> b
   let mut t := x % 2^b
@@ -21,8 +20,6 @@ def readWord (b w z x : Nat) : Nat := Id.run do
     v := v >>> j
   return t
 def expand (b w z : Nat) (xs : Rows) := xs.map (List.map (readWord b w z))
--- Only command elaboration needs the compressed input. Keep it as a string
--- until the proposal is generated. The tables emitted below remain literal rows.
 private def unpackInput (s : String) : Rows :=
   (s.splitOn ";").map fun line => Id.run do
     let mut terms := #[]
@@ -39,7 +36,6 @@ private def unpackInput (s : String) : Rows :=
     if bits != 0 then terms := terms.push (n >>> (bits % 8))
     return terms.toList
 
--- Expand zero digits at elaboration so unpackInput receives the original strings.
 local macro "sparseInput " s:str : term => do
   let text := (s.getString.replace "!" "AAAAAAAAAA").replace "~" "AAAAA"
   `(unpackInput $(Lean.quote text))

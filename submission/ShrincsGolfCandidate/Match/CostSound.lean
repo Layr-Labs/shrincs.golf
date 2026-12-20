@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostEval
 
-/-! Soundness of the cost evaluation. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Cost
@@ -20,25 +18,19 @@ lemma up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S �
   have : S * (x * y * S) ≤ (S : ℝ) * (up a b : ℕ) := by nlinarith
   exact le_of_mul_le_mul_left this S_pos
 
-/-! ### Means over sparse points -/
-
 section pts
 variable (key : ℕ → ℕ → ℕ) (E : ℕ) (G P : ℕ → ℝ)
 
-/-- Key of a length. -/
 def Ky (s : ℕ) : ℕ := key ((s + 1) / 2) (s / 2)
 
-/-- Points with growing keys, each with a bound for the cost. -/
 def Okp : ℕ → Pl → Prop
   | _, .nil => True
   | p0, .cons p g t => (∃ s ≤ E, p = Ky key s ∧ G s * S ≤ g) ∧ p0 < p ∧ Okp p t
 
-/-- All points `t, t + 1, ..., E`. -/
 def Sq : ℕ → Pl → Prop
   | t, .nil => t = E + 1
   | t, .cons p g l => t ≤ E ∧ p = Ky key t ∧ G t * S ≤ g ∧ Sq (t + 1) l
 
-/-- What is left of the sum. -/
 noncomputable def Dd (s : ℕ) : ℝ := ∑ t ∈ Ico s E, P t * (G (t + 1) - G t)
 
 def Inv (R s q acc : ℕ) : Prop := (acc : ℝ) + W * S * (Dd E G P s + q / W * G s) ≤ R
@@ -87,12 +79,6 @@ lemma lastG_ok : ∀ {l t} (d : ℕ), Sq key E G t l → (G E * S ≤ d ∧ t = 
     · exact Or.inr (by omega)
 
 variable (hG : ∀ t < E, G t ≤ G (t + 1)) (hP : ∀ s t, s ≤ t → P t ≤ P s)
-
-include hG in
-lemma G_mono {s t : ℕ} (h : s ≤ t) (ht : t ≤ E) : G s ≤ G t := by
-  induction t, h using Nat.le_induction with
-  | base => exact le_rfl
-  | succ t h ih => exact (ih (by omega)).trans (hG t (by omega))
 
 include hG hP in
 lemma Dd_step {s s' : ℕ} (h : s ≤ s') (hs' : s' ≤ E) {c : ℝ} (hc : P s ≤ c) :
@@ -178,7 +164,6 @@ lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → 
           have : s'' = s' := by omega
           exact h3 (by rw [this, b]))
 
-/-- Rows for the lengths `t, t + 1, ...`. -/
 def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
   | _, [] => True
   | t, r :: rs => P t ≤ (ent r T * 4096 : ℕ) / W ∧ Rw P T (t + 1) rs
@@ -208,9 +193,6 @@ lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs 
 
 end pts
 
-/-! ### The grid -/
-
-/-- Cost of `s` entries, from the tables of the children. -/
 noncomputable def cost (z : ℝ) (A B : List ℕ) (s : ℕ) : ℝ :=
   z ^ s * ((A.getD ((s + 1) / 2) 0 : ℝ) / S * ((B.getD (s / 2) 0 : ℝ) / S))
 

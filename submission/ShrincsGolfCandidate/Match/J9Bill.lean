@@ -113,46 +113,6 @@ theorem tapeRate_le_window {P : Prm Salt GoodDigest} {w : Window} (v : w.Valid)
     ofQ_mul (Nat.cast_nonneg Q) floorQ, ofQ_nat, floor_eq, mul_comm (Q : ℝ≥0∞)]
   exact add_le_add le_rfl (hj.trans hpow)
 
-private theorem early_scalar {w : Window} (v : w.Valid) {Q : ℕ} (hlo : w.lo ≤ Q)
-    (hhi : Q ≤ w.hi) {m : ℚ} (hm : 0 ≤ m) :
-    1 / 2 ^ 367 + (w.theta * (Q * saltRate + Q * saltRate * (Q * saltRate)) +
-      (1 / w.theta) * m) ≤ Q * w.earlyRate m := by
-  have h0 : (0 : ℚ) < w.lo := by exact_mod_cast v.lo_pos
-  have hl : (w.lo : ℚ) ≤ Q := by exact_mod_cast hlo
-  have hh : (Q : ℚ) ≤ w.hi := by exact_mod_cast hhi
-  have ht := v.theta_pos
-  have hs := saltRate_pos
-  have hconst : m / w.theta + 1 / 2 ^ 367 ≤ Q * ((m / w.theta + 1 / 2 ^ 367) / w.lo) := by
-    rw [mul_div_assoc', le_div_iff₀ h0, mul_comm (Q : ℚ)]
-    exact mul_le_mul_of_nonneg_left hl (by positivity)
-  have hquad := mul_le_mul_of_nonneg_left hh
-    (show 0 ≤ w.theta * (Q : ℚ) * saltRate ^ 2 by positivity)
-  unfold Window.earlyRate
-  rw [mul_add (Q : ℚ)]
-  calc _ = w.theta * (Q * saltRate + Q * saltRate * (Q * saltRate)) + (m / w.theta + 1 / 2 ^ 367) := by ring
-       _ ≤ _ := add_le_add (by linarith only [hquad]) hconst
-
-theorem earlyRate_nonneg {w : Window} (v : w.Valid) {m : ℚ} (hm : 0 ≤ m) :
-    0 ≤ w.earlyRate m := by
-  have := v.theta_pos
-  have hs := saltRate_pos
-  unfold Window.earlyRate
-  positivity
-
-theorem earlyCap_le_rate92 {w : Window} (v : w.Valid) {Q : ℕ} (hlo : w.lo ≤ Q)
-    (hhi : Q ≤ w.hi) {m : ℚ} (hm : J7.m2Cap92 w.cap ≤ m) :
-    J7.earlyStrongCap w.cap Q ≤ ofQ (Q * w.earlyRate m) := by
-  have hs := saltRate_pos
-  have hX : (Q : ℚ) * saltRate ≤ w.hi * saltRate :=
-    mul_le_mul_of_nonneg_right (by exact_mod_cast hhi) (by positivity)
-  have ht := J7.earlyTailCap_le_of_w w.cap Q w.k (by positivity) hX v.tail
-  have ha := J7.earlyAmgmCap_le_of_th92 w.cap Q v.theta_pos
-  have hθ := v.theta_pos
-  have h0 := J7.m2Cap92_nonneg w.cap
-  refine (KeyW.Security.ofQ_add_le (by positivity) (by positivity) ht ha).trans (ofQ_mono ?_)
-  exact (early_scalar v hlo hhi h0).trans (by
-    unfold Window.earlyRate; gcongr)
-
 def Window.Strong (w : Window) : Prop :=
   ∀ {S P}, ReferenceKey S P → Match2769.Zm ≤ wgt S →
     MaxFormHyp P covL ShrincsGolf.LIFETIME w.cap cE (ofQ (Match2769.c + w.excess))
@@ -284,20 +244,6 @@ private theorem close_rate {w : Window} (v : w.Valid) (f : w.MaxFacts)
   refine (add_le_add hav (add_le_add (mul_le_mul' le_rfl hea) le_rfl)).trans_eq ?_
   ring
 
-theorem close_window {w : Window} (v : w.Valid) (f : w.MaxFacts)
-    (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) (hc : w.Closes)
-    {Q : ℕ} (hlo : w.lo ≤ Q) (hhi : Q ≤ w.hi)
-    {α : Type} (σ : ProbComp α) (fails : α → Set (Fin 4 × Nat)) (P : α → J4.Params)
-    (hF : RowFailLaw σ fails) (hk : ∀ a, ReferenceKey (rowAlive (fails a)) (P a)) :
-    S2795.Red.BIAS *
-      ((expectedValue σ fun a => tapeCost (P a) w.cap Q) +
-        ((1 + 5 * ofQ (1 / 2 ^ 24)) * J7.earlyStrongCap w.cap Q + ofQ (1 / 2 ^ 160)) +
-        ((Q : ℝ≥0∞) * (ofQ Match2769.half + ofQ (1 / 2 ^ 24) * ofQ (3 / 2 * Match2769.c)) +
-          ofQ (1 / 2 ^ 366)) + (Q : ℝ≥0∞) * ofQ (1 / 2 ^ 171) + ofQ (33 / 10 / 2 ^ 130)) +
-      ofQ floorQ ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
-  close_rate v f hw (earlyRate_nonneg v (J7.m2Cap92_nonneg w.cap)) hc hlo hhi
-    (earlyCap_le_rate92 v hlo hhi le_rfl) σ fails P hF hk
-
 def capOf : List Window → ℕ → ℕ
   | [], _ => 0
   | w :: ws, Q => if w.lo ≤ Q ∧ Q ≤ w.hi then w.cap else capOf ws Q
@@ -316,36 +262,15 @@ theorem selected_window (ws : List Window) (Q : ℕ)
       obtain ⟨a, ha, hl, hh, he⟩ := ih ⟨u, hu, hQ⟩
       exact ⟨a, List.mem_cons_of_mem _ ha, hl, hh, (if_neg hw).trans he⟩
 
-theorem winBillJ8_of_window_facts (ws : List Window)
-    (cover : ∀ Q : ℕ, Q_MIN ≤ Q → Q ≤ 2 ^ 127 → ∃ w ∈ ws, w.lo ≤ Q ∧ Q ≤ w.hi)
-    (rows : ∀ w ∈ ws, w.Valid ∧ w.MaxFacts ∧ 3 * Match2769.c ≤ 5 * w.tapeRate ∧ w.Closes) :
-    J8.WinBillJ8 (capOf ws) := by
-  apply J8.winBillJ8_of_tape
-  intro Q hl hh α σ fails P hF hk
-  obtain ⟨w, hw, h1, h2, hc⟩ := selected_window ws Q (cover Q hl hh)
-  obtain ⟨v, f, weak, close⟩ := rows w hw
-  rw [hc]
-  exact close_window v f weak close h1 h2 σ fails P hF hk
-
 section
 variable (ws : List Window)
   (cover : ∀ Q : ℕ, Q_MIN ≤ Q → Q ≤ 2 ^ 127 → ∃ w ∈ ws, w.lo ≤ Q ∧ Q ≤ w.hi)
   (moments : ∀ w ∈ ws, J7.Moments w.cap)
 include cover moments
 
-theorem selected_moments (Q : ℕ) (hl : Q_MIN ≤ Q) (hh : Q ≤ 2^127) :
-    J7.Moments (capOf ws Q) := by
-  obtain ⟨w, hw, _, _, h⟩ := selected_window ws Q (cover Q hl hh)
-  rw [h]
-  exact moments w hw
-
 variable (half : J4.HalfFacts)
   (rows : ∀ w ∈ ws, w.Valid ∧ w.MaxFacts ∧ 3 * Match2769.c ≤ 5 * w.tapeRate ∧ w.Closes)
 include half rows
-
-theorem strideWindows : StrideWindows (capOf ws) :=
-  J8.strideWindows half (selected_moments ws cover moments)
-    (winBillJ8_of_window_facts ws cover rows)
 
 end
 
@@ -736,10 +661,6 @@ end Routes
 
 def MaxCoverage : Prop := ∀ w ∈ windows, w.MaxFacts
 
-theorem max_of_routes (strong : ∀ w ∈ windows, Routes.Strong w)
-    (weak : Routes.Weak) : MaxCoverage :=
-  fun w hw => ⟨Routes.strong_max (strong w hw), Routes.weak_max weak (Routes.caps w hw).1⟩
-
 private theorem early_floor (w : Window) (hw : w ∈ windows) :
     1 / 2^168 ≤ J7.m2Cap92 w.cap :=
   le_trans (by decide +kernel : 1 / 2^168 ≤ J7.m2Cap92 rowG.cap) (Routes.caps w hw).2.1
@@ -750,12 +671,6 @@ theorem Window.MaxFacts.early {w : Window} (h : w.MaxFacts) (hw : w ∈ windows)
   intro S P hp hs A
   exact J7.uniform_of_linear (v.lo_pos.trans_le lo)
     (hi.trans v.hi_le) (early_floor w hw) h.weak hp hs A
-
-theorem MaxCoverage.winBill (h : MaxCoverage) : J8.WinBillJ8 (capOf windows) := by
-  apply winBillJ8_of_window_facts windows windows_cover
-  intro w hw
-  have v := scalars w hw
-  exact ⟨v.toValid, h w hw, v.weak, v.close⟩
 
 private theorem early_at {w : Window} (v : w.Valid) {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
     (e : S54.Env) (A : S54.Observer) (hs : Match2769.Zw ≤ wgt (rowAlive e.fails))
@@ -818,11 +733,6 @@ theorem Window.MaxFacts.projected {w : Window} (h : w.MaxFacts) (v : w.Valid)
     (J7.corrections_le hl))
 
 def firstBand : Window := { rowG with excess := rowH.excess }
-
-theorem firstBand_valid : firstBand.Valid ∧ 3 * Match2769.c ≤ 5 * firstBand.tapeRate ∧
-    firstBand.Pays (1 / 2^189) := by
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
-  all_goals first | (unfold Window.Pays; decide +kernel) | decide +kernel
 
 private theorem max_prefix {P : J4.Params} {a b : ℕ} (hab : a ≤ b) {B : ℝ≥0∞}
     (h : MaxFormHyp P covL ShrincsGolf.LIFETIME b cE B) :
@@ -998,29 +908,10 @@ private theorem transfer {w : Window} {a : ℕ}
   push_cast at price
   rwa [← mul_assoc]
 
-theorem weak_of_full
-    (h : MaxFormHyp full covL ShrincsGolf.LIFETIME rowO.cap cE (ofQ (Match2769.c + rowO.excess)))
-    {S : Finset HTPos} {P : J4.Params} (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) :
-    MaxFormHyp P covL ShrincsGolf.LIFETIME rowM.cap cE (ofQ (3 * Match2769.c)) :=
-  transfer (w := rowO) (a := rowM.cap) h (by decide +kernel) (by decide +kernel) hk hs
-
-theorem first_two (h : rowH.Strong) (m : rowM.Strong) : rowH.MaxFacts where
-  strong := h
-  weak hk hs := transfer (w := rowM) (a := rowH.cap)
-    (m key (by rw [total]; decide)) (by decide +kernel) (by decide +kernel) hk hs
-
 end
 end Thin
 
-theorem firstBand_max (h : rowH.MaxFacts) : firstBand.MaxFacts where
-  strong hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.strong hp hs)
-  weak hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.weak hp hs)
-
 def LaterMax : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.MaxFacts
-
-theorem later_of_routes (strong : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w)
-    (weak : Routes.Weak) : LaterMax :=
-  fun w hw hh => ⟨Routes.strong_max (strong w hw hh), Routes.weak_max weak (Routes.caps w hw).1⟩
 
 private theorem late_price {Q : ℕ} (hq : 2^120 ≤ Q) :
     ofQ (Q * (1 / 2^189)) + 3 * ofQ (1 / 2^24) ≤ ofQ (Q * (1 / 2^142)) := by
@@ -1106,47 +997,7 @@ theorem Window.Strong.projected {w : Window} (h : w.Strong) (hw : w ∈ windows)
 
 def StrongCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.Strong
 
-theorem strong_of_routes (h : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w) :
-    StrongCoverage :=
-  fun w hw hh => Routes.strong_max (h w hw hh)
-
-theorem strong_of_rows (h : Routes.Strong rowH) (i : Routes.Strong rowI)
-    (j : Routes.Strong rowJ) (k : Routes.Strong rowK) (l : Routes.Strong rowL)
-    (m : Routes.Strong rowM) (n : Routes.Strong rowN) (o : Routes.Strong rowO) :
-    StrongCoverage := by
-  refine strong_of_routes ?_
-  intro w hw hh
-  simp only [windows, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ((by decide : ¬ rowH.cap ≤ rowG.cap) hh).elim
-  exacts [h, i, j, k, l, m, n, o]
-
-theorem StrongCoverage.throughM (h : StrongCoverage) {w : Window} (hw : w ∈ windows)
-    (low : rowH.cap ≤ w.cap) (high : w.cap ≤ rowM.cap) : w.MaxFacts where
-  strong := h w hw low
-  weak hk hs := max_prefix high (Thin.weak_of_full
-    (h rowO (by simp [windows]) (by decide) Thin.key (by rw [Thin.total]; decide)) hk hs)
-
 def RelaxedCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.relaxed.Strong
-
-theorem relaxed_of_maxima (h : rowH.relaxed.Strong) (i : rowI.relaxed.Strong)
-    (j : rowJ.relaxed.Strong) (k : rowK.relaxed.Strong) (l : rowL.relaxed.Strong)
-    (m : rowM.relaxed.Strong) (n : rowN.relaxed.Strong) (o : rowO.relaxed.Strong) :
-    RelaxedCoverage := by
-  intro w hw hh
-  simp only [windows, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ((by decide : ¬ rowH.cap ≤ rowG.cap) hh).elim
-  exacts [h, i, j, k, l, m, n, o]
-
-theorem relaxed_of_rows (h : Routes.Strong rowH.relaxed) (i : Routes.Strong rowI.relaxed)
-    (j : Routes.Strong rowJ.relaxed) (k : Routes.Strong rowK.relaxed)
-    (l : Routes.Strong rowL.relaxed) (m : Routes.Strong rowM.relaxed)
-    (n : Routes.Strong rowN.relaxed) (o : Routes.Strong rowO.relaxed) :
-    RelaxedCoverage :=
-  relaxed_of_maxima (Routes.strong_max h) (Routes.strong_max i) (Routes.strong_max j)
-    (Routes.strong_max k) (Routes.strong_max l) (Routes.strong_max m) (Routes.strong_max n)
-    (Routes.strong_max o)
 
 def signedBand : Window := { rowH with excess := rowH.excess + 75 / (10^6 * 2^127) }
 
@@ -1227,60 +1078,20 @@ theorem SignedCoverage.projected (h : SignedCoverage) (half : J4.HalfFacts)
     (paid_early signedFirst (by simp)) (paid_early signedBand (by simp))
     h.1 h.2 half adv D Q ((by decide : Q_MIN ≤ signedFirst.lo).trans hl) hh hl
 
-theorem RelaxedCoverage.windows_bound (h : RelaxedCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  fun adv D Q hl hh => projected_from Q_MIN rowH.relaxed.excess
-    (paid_early firstBand.relaxed (by simp)) (paid_early rowH.relaxed (by simp))
-    (h rowH (by simp [windows]) le_rfl)
-    (fun w hw hc => h w hw ((by decide : rowH.cap ≤ rowI.cap).trans hc)) half adv D Q hl hh hl
-
-theorem StrongCoverage.windows_bound (h : StrongCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  RelaxedCoverage.windows_bound (fun w hw hc => Window.Strong.relaxed (h w hw hc)) half
-
-theorem LaterMax.windows_bound (h : LaterMax) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  StrongCoverage.windows_bound (fun w hw hh => (h w hw hh).strong) half
-
-theorem MaxCoverage.windows_bound (h : MaxCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  LaterMax.windows_bound (fun w hw _ => h w hw) half
-
 structure CompactCoverage : Prop where
   maxima : ∀ w ∈ windows, w.MaxFacts
   second : J7.Moment rowH.cap Match2769.Zw 4
-
-theorem compact_of_routes (strong : ∀ w ∈ windows, Routes.Strong w)
-    (weak : Routes.Weak)
-    (second : Routes.Second rowH.cap Match2769.Zw (516 / 100 / 2^168)) :
-    CompactCoverage := by
-  refine ⟨max_of_routes strong weak, ?_⟩
-  apply Routes.Second.moment second (by decide) le_rfl
-  rw [show (516 / 100 / 2^168 : ℚ) = 4 * J7.m2Cap92 rowH.cap by decide +kernel,
-    ofQ_mul (by norm_num : (0 : ℚ) ≤ 4), show ofQ 4 = 4 by norm_num [ofQ]]
 
 theorem CompactCoverage.early (h : CompactCoverage) {w : Window} (hw : w ∈ windows)
     {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) : J7.UniformEarly w.cap Q :=
   (h.maxima w hw).early hw lo hi
 
-theorem CompactCoverage.windows_bound (h : CompactCoverage) (half : J4.HalfFacts) :
-    StrideWindows (capOf windows) :=
-  MaxCoverage.windows_bound h.maxima half
-
 section
 variable (coverage : Coverage)
 include coverage
 
-theorem winBill_of_windows : J8.WinBillJ8 (capOf windows) :=
-  MaxCoverage.winBill (fun w hw => (coverage w hw).1)
-
 variable (half : J4.HalfFacts)
 include half
-
-theorem windows_bound : StrideWindows (capOf windows) :=
-  J8.strideWindows half
-    (selected_moments windows windows_cover (fun w hw => (coverage w hw).2))
-    (winBill_of_windows coverage)
 
 end
 end ShrincsGolfCandidate.J9.Stride91
@@ -1322,78 +1133,6 @@ theorem security_outside_windows (adv : Adversary Sizes69) (Q : ℕ)
 
 open OracleSpec Bgs4.Ext2899.R97
 
-private theorem close_at {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
-    {α : Type} (σ : ProbComp α) (fails : α → Set (Fin 4 × Nat)) (P : α → J4.Params)
-    (hf : PkJ.RowFailLaw σ fails) (hk : ∀ a, S54.ReferenceKey (PkJ.rowAlive (fails a)) (P a)) :
-    J7.windowCost w.cap Q (expectedValue σ fun a => J4.tapeMean Q w.cap (P a)) ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  have v := Stride91.scalars w hw
-  exact Stride91.close_window v.toValid f v.weak v.close lo hi σ fails P hf hk
-
-private theorem at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
-    (bound : J7.Moments w.cap ∨ J7.UniformEarly w.cap Q)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  by_cases h : Q < Q_MIN
-  · exact security_outside_windows adv Q (.inl h)
-  have v := Stride91.scalars w hw
-  have hl := le_of_not_gt h
-  have hh := hi.trans v.hi_le
-  obtain ⟨D,hD⟩ := sim.large adv Q hl hh
-  have hf := S54.failures adv D
-  refine (hD w.cap).trans ((J8.projectedCost_le_of_early (S54.contexts adv D)
-    S54.Context.key (S2795.Budgets.tableDraw D) (S54.observe adv D)
-    hf hl hh J4.halfFacts bound).trans ?_)
-  exact close_at hw f lo hi (S54.contexts adv D) (S54.Env.fails ∘ S54.Context.key)
-    (fun e => S54.coverageParams e.key.P) hf (fun e => e.key.key.coverage)
-
-theorem security_at_window_of_max {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 :=
-  at_window hw f adv Q (.inr (f.early hw lo hi)) lo hi
-
-theorem security_at_window_of_strong {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (h : w.Strong) (adv : Adversary Sizes69) (Q : ℕ) (hq : 2^120 ≤ Q)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  obtain ⟨D,hD⟩ := sim.large adv Q ((by decide : Q_MIN ≤ 2^120).trans hq)
-    (hi.trans (Stride91.scalars w hw).hi_le)
-  exact (hD w.cap).trans (Stride91.Window.Strong.projected h hw hq lo hi _ _ _
-    (S54.observe adv D) (S54.failures adv D) J4.halfFacts)
-
-theorem security_at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
-    (f : w.MaxFacts) (m : J7.Moments w.cap) (adv : Adversary Sizes69) (Q : ℕ)
-    (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 :=
-  at_window hw f adv Q (.inl m) lo hi
-
-theorem security_first_band (h : Stride91.rowH.MaxFacts) (adv : Adversary Sizes69)
-    (Q : ℕ) (lo : Q_MIN ≤ Q) (hi : Q ≤ Stride91.rowG.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  obtain ⟨v,a,b⟩ := Stride91.firstBand_valid
-  obtain ⟨D,hD⟩ := sim.large adv Q lo (hi.trans v.hi_le)
-  exact (hD Stride91.rowG.cap).trans ((Stride91.firstBand_max h).projected v a b lo lo hi
-    _ _ _ (S54.observe adv D) (S54.failures adv D) J4.halfFacts)
-
-theorem security_through_H (h : Stride91.rowH.Strong) (m : Stride91.rowM.Strong)
-    (adv : Adversary Sizes69) (Q : ℕ) (hi : Q ≤ Stride91.rowH.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      (Q : ℝ≥0∞) / 2^127 := by
-  by_cases small : Q < Q_MIN
-  · exact security_outside_windows adv Q (.inl small)
-  have pair := Stride91.Thin.first_two h m
-  rcases le_or_gt Q Stride91.rowG.hi with low | high
-  · exact security_first_band pair adv Q (le_of_not_gt small) low
-  exact security_at_window_of_max (by simp [Stride91.windows]) pair adv Q high.le hi
-
 section
 variable (coverage : Stride91.SignedCoverage)
 include coverage
@@ -1415,17 +1154,11 @@ section
 variable (coverage : Stride91.RelaxedCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_relaxed : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_signed coverage.signed
-
 end
 
 section
 variable (coverage : Stride91.StrongCoverage)
 include coverage
-
-theorem ideal_secure_j9_of_strong : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_relaxed (fun w hw hc => Stride91.Window.Strong.relaxed (coverage w hw hc))
 
 end
 
@@ -1433,17 +1166,11 @@ section
 variable (coverage : Stride91.LaterMax)
 include coverage
 
-theorem ideal_secure_j9_of_later : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
-
 end
 
 section
 variable (coverage : Stride91.MaxCoverage)
 include coverage
-
-theorem ideal_secure_j9_of_max : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
 
 end
 
@@ -1451,20 +1178,11 @@ section
 variable (coverage : Stride91.CompactCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_compact : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
-
 end
 
 section
 variable (coverage : Stride91.Coverage)
 include coverage
-
-theorem strideWindows : StrideWindows (Stride91.capOf Stride91.windows) :=
-  Stride91.windows_bound coverage J4.halfFacts
-
-theorem ideal_secure_j9_of_coverage : IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_of_windows (strideWindows coverage)
 
 end
 end ShrincsGolfCandidate.J9
@@ -1752,13 +1470,6 @@ private theorem choose_rate {a b C G A F : ℚ} (ha : 0 < a) (hb : 0 < b)
 def savingAt (n a b : ℕ) (rows : List ℕ) (g : ℕ) :=
   n * min g (a*capacityAt n a b rows * 2^36 / b) / 160
 
-theorem savingAt_le {n : ℕ} (hn : n ≤ 70) (a b : ℕ) (rows : List ℕ) (g : ℕ) :
-    savingAt n a b rows g ≤ g := by
-  unfold savingAt
-  have e := Nat.mul_le_mul (hn.trans (by decide : 70 ≤ 160))
-    (min_le_left g (a*capacityAt n a b rows * 2^36 / b))
-  omega
-
 private theorem scale (n : ℕ) {a b g : ℕ} {rs : List ℕ} {A : ℚ}
     (ha : 0 < (a:ℚ)) (hb : 0 < (b:ℚ)) (h0 : 0 ≤ A)
     (hm : 4*a*A ≤ b*((g:ℚ)/2^36)) :
@@ -1783,73 +1494,8 @@ private theorem scale (n : ℕ) {a b g : ℕ} {rs : List ℕ} {A : ℚ}
 
 open Loss (units)
 
-theorem allocate_at {n : ℕ} (hn : n ≤ 70) {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) -
-        units 232 (savingAt n a b s.bins (s.sec - (tot a b s.bins).v * 2^36)) := by
-  obtain ⟨hm,hv,bins⟩ := f
-  simp only [clip,Bool.and_eq_true,decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨ok,ha⟩,hb⟩,hs⟩,_⟩,_⟩ := hc
-  obtain ⟨_,A,a0,m,all⟩ := reserve hn ha hb hx bins ok
-  have ap : (0 : ℚ) < a := by exact_mod_cast ha
-  have bp : (0 : ℚ) < b := by exact_mod_cast hb
-  change (tot a b s.bins).v * 2^36 ≤ s.sec at hs
-  let g := s.sec - (tot a b s.bins).v * 2^36
-  have e : avg (uniform ι) (Marginal.sq x) - (tot a b s.bins).v ≤ (g:ℚ)/2^36 := by
-    unfold units at hv
-    unfold g
-    rw [uniform_eq,Nat.cast_sub hs,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-    linarith only [hv]
-  obtain ⟨r,z,t,bd,k⟩ := scale n (rs := s.bins) ap bp a0 (m.trans (mul_le_mul_of_nonneg_left e bp.le))
-  obtain ⟨⟨y,p,h',l'⟩⟩ := all r z t
-  refine ⟨y,p,(umean_mono fun i => sub_le_self _ (p i).1).trans hm,?_⟩
-  rw [uniform_eq] at h' l'
-  unfold g at bd k e
-  unfold units
-  constructor
-  · rw [← sub_le_iff_le_add', le_div_iff₀ (by positivity)]
-    linarith only [bd,mul_le_mul_of_nonneg_left h' ap.le]
-  · linarith only [l',e,k]
-
-
 abbrev room := roomAt 60
 abbrev capacity := capacityAt 60
-abbrev saving := savingAt 60
-
-theorem saving_le (a b : ℕ) (rows : List ℕ) (g : ℕ) : saving a b rows g ≤ g :=
-  savingAt_le (by decide : 60 ≤ 70) a b rows g
-
-theorem allocate_reserve {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) -
-        units 232 (saving a b s.bins (s.sec - (tot a b s.bins).v * 2^36)) :=
-  allocate_at (by decide : 60 ≤ 70) hc hx f
-
-theorem allocate_square {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (squareBudget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) := by
-  obtain ⟨y,p,m,hv,l'⟩ := allocate_reserve hc hx f
-  refine ⟨y,p,m,hv,l'.trans (sub_le_self _ ?_)⟩
-  unfold units
-  positivity
 
 def limits (a b p m v r : ℕ) :=
   let H := min (min (up (b*(v+err)) (4*a)) (m+err)) (up (b*(m+err)+r-a*p) (2*b))
@@ -1862,41 +1508,6 @@ def reduced (a b r : ℕ) := (terms a b r).2
 
 def budget (a b : ℕ) (rows : List ℕ) := (rows.map (reduced a b)).sum
 
-private theorem up_square_le (v d s : ℕ) (hd : d ≤ s) (hs : 0 < s) :
-    up (v*d^2) (s^2) ≤ up (v*d) s := by
-  have b := (up_bounds (v*d) s hs).1
-  have z : v*d ≤ up (v*d) s * s := by
-    exact_mod_cast (div_le_iff₀ (by exact_mod_cast hs : (0:ℚ) < s)).mp b
-  have a : v*d^2 ≤ up (v*d) s * s^2 := by
-    simp only [pow_two,← mul_assoc]
-    exact Nat.mul_le_mul z hd
-  unfold up at *
-  apply (Nat.div_le_iff_le_mul (by positivity)).mpr
-  omega
-
-theorem squareBudget_le (a b : ℕ) (rows : List ℕ) :
-    squareBudget a b rows ≤ budget a b rows := by
-  induction rows with
-  | nil => simp only [squareBudget,budget,List.map_nil,le_refl]
-  | cons r rs ih =>
-    simp only [squareBudget,budget,List.map_cons,List.sum_cons]
-    refine Nat.add_le_add (min_le_min le_rfl (min_le_min le_rfl ?_)) ih
-    exact up_square_le _ _ _ (Nat.sub_le _ _) (Nat.add_pos_right _ (by decide : 0 < err))
-
-theorem allocate {a b h l : ℕ} {s : Source}
-    (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
-    (f : Marginal.Inputs x s) :
-    ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) (a/b)) ∧
-      umean ι (fun i => x i - y i) ≤ units 200 s.mean ∧
-      umean ι (fun i => x i - y i) ≤ units 196 (tot a b s.bins).h +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) * b / (4*a) ∧
-      umean ι (Marginal.sq y) ≤ units 196 (budget a b s.bins) +
-        units 232 (s.sec - (tot a b s.bins).v * 2^36) := by
-  obtain ⟨y,p,m,hv,l'⟩ := allocate_square hc hx f
-  refine ⟨y,p,m,hv,l'.trans (add_le_add ?_ le_rfl)⟩
-  unfold units
-  exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (squareBudget_le _ _ _)) (by positivity)
-
 /-- Pool the product and mass numerators over precisely the classes
 with positive credit. Both sums use the same test. -/
 def pool (a b : ℕ) (rows : List ℕ) : ℕ × ℕ :=
@@ -1904,40 +1515,6 @@ def pool (a b : ℕ) (rows : List ℕ) : ℕ × ℕ :=
     let m := r % 2^264
     let p := r >>> 264
     if p*(a*a) < m*(b*b) then (m+v.1,p+v.2) else v) (0,0)
-
-theorem pool_credit (a b : ℕ) (rows : List ℕ) (hb : 0 < b) :
-    Loss.total a b rows = units 256 (pool a b rows).1 -
-      ((a:ℚ)/b)^2 * units 256 (pool a b rows).2 := by
-  induction rows with
-  | nil => simp [pool,Loss.total,units]
-  | cons r rs ih =>
-    change Loss.credit a b r + Loss.total a b rs = _
-    rw [ih]
-    let m := r % 2^264
-    let p := r >>> 264
-    have test : 0 < units 256 m - ((a:ℚ)/b)^2 * units 256 p ↔ p*(a*a) < m*(b*b) := by
-      have B : (0:ℚ) < b := by exact_mod_cast hb
-      rw [sub_pos]
-      unfold units
-      field_simp
-      rw [pow_two,pow_two]
-      exact_mod_cast (show a*a*p < b*b*m ↔ p*(a*a) < m*(b*b) by rw [mul_comm (a*a),mul_comm (b*b)])
-    change max 0 (units 256 m - ((a:ℚ)/b)^2 * units 256 p) + _ = _
-    unfold pool
-    rw [List.foldr_cons]
-    by_cases h : p*(a*a) < m*(b*b)
-    · rw [max_eq_right (test.mpr h).le,if_pos h]
-      simp only [units,Nat.cast_add]
-      ring
-    · rw [max_eq_left (le_of_not_gt (mt test.mp h)),if_neg h,zero_add]
-
-theorem pool_le {a b : ℕ} {rows : List ℕ} (hb : 0 < b) {P B L : ℚ}
-    (prod : units 256 (pool a b rows).1 ≤ P)
-    (mass : B ≤ units 256 (pool a b rows).2)
-    (cost : P - ((a:ℚ)/b)^2 * B ≤ L) :
-    Loss.total a b rows ≤ L := by
-  rw [pool_credit a b rows hb]
-  exact (sub_le_sub prod (mul_le_mul_of_nonneg_left mass (sq_nonneg _))).trans cost
 
 end
 end ShrincsGolfCandidate.J9.Adjust

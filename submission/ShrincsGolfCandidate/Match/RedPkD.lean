@@ -3,8 +3,6 @@ import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 import ShrincsGolfCandidate.Match.SparseEquiv
 
-/-! The three absorbing ends on the planted hash. Active traces do not
-change any of the inputs of a folded leaf. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
 
@@ -14,7 +12,6 @@ open ShrincsGolfCandidate.S2795 (joinAns)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM eval_seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange)
 
-/-! ### Leaves -/
 
 def SiteAgrees (h : Hash) (v : CircuitVals) : Prop :=
   ∀ s, s.inSearch = false → siteAns h v s = v.av s
@@ -23,7 +20,6 @@ open ShrincsGolfCandidate.S2769.Fold (row row_fin)
 open ShrincsGolfCandidate.S2769.Corr (coef cval leafEnds nodesL)
 open ShrincsGolfCandidate.S54F (Row Table)
 
-/-- All leaves in this tree read the same coefficient vector. -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree : Nat) : List Nat :=
   coefsOf (htCoefs l) (joinAns ((List.range (htCalls l)).map fun c => h (wireHtCall l tree c sk)))
 
@@ -76,8 +72,6 @@ theorem chain_end (c : Nat) (hc : c < htL l) :
   rw [Row.endAt, row_fin, Bind.row_top]
   exact chain_entry v l tr lf ⟨c,hc⟩ _ le_rfl
 
-/-- The order of the two ends is the order in the physical query.
-The padded lane has no corresponding parent. -/
 theorem chain_step_query (c : Fin (htL l)) (j : Nat) (hj : j < htWidth l c - 1) :
     (row l).query (Scheme.Fold.address tr lf) (chainTable v l tr lf) c j
       (chainTable v l tr lf c j) = canonicalQuery v (.htF l tr lf c ⟨j,hj⟩) := by

@@ -7,8 +7,10 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fin.VecNotation
+
 namespace ShrincsGolfCandidate.SmGrid
 open Finset
+
 def T : ℕ := 2 ^ 256
 def M : ℕ := 135 * 2 ^ 121
 def B : ℕ := 2 ^ 64
@@ -18,10 +20,12 @@ def N : ℕ := T / M
 def K : ℕ := N / B
 def s0 : ℕ := 135 * 2 ^ 57
 def s1 : ℕ := 18225 * 2 ^ 50
+
 theorem parameters :
     (s0 : ℚ) = (M : ℚ) / B ∧ (s1 : ℚ) = (M : ℚ) / D ∧
     N < L ∧ L < (N : ℚ) + 1 ∧ K < D ∧ D < (K : ℚ) + 1 := by
   decide +kernel
+
 def X (h : ℕ) := h % M
 def Q (h : ℕ) := h / M
 def A0 (q : ℕ) := (q % B) * s0
@@ -30,11 +34,15 @@ def syn (A : ℕ → ℕ) (h h' : ℕ) := (X h + X h' + Q h' + A (Q h)) % M
 def Y0 := syn A0
 def Y1 := syn A1
 def Y2 := syn A0
+
 private theorem xpos (h : ℕ) : X h < M := Nat.mod_lt _ (by decide : 0 < M)
+
 private theorem qbound {h : ℕ} (hh : h < T) : Q h < N + 1 := by
   norm_num [Q, N, T, M] at *
   omega
+
 private theorem reconstruct (h : ℕ) : X h + M * Q h = h := Nat.mod_add_div h M
+
 private theorem fresh (f : ℕ → ℕ) (g : ℕ) :
     #{h ∈ range T | (X h + f (Q h)) % M = g} ≤ N + 1 := by
   refine (card_le_card_of_injOn (t := range (N + 1)) Q ?_ ?_).trans (card_range _).le
@@ -52,8 +60,10 @@ private theorem fresh (f : ℕ → ℕ) (g : ℕ) :
   calc
     a = X a + M * Q a := (reconstruct a).symm
     _ = b := by rw [he, hx, reconstruct]
+
 theorem modM_mass (g : ℕ) : #{h ∈ range T | X h = g} ≤ T / M + 1 := by
   simpa only [N, Nat.add_zero, X, Nat.mod_mod] using! fresh (fun _ => 0) g
+
 theorem syn_fresh (A : ℕ → ℕ) (other g : ℕ) :
     #{h ∈ range T | syn A h other = g} ≤ T / M + 1 ∧
     #{h ∈ range T | syn A other h = g} ≤ T / M + 1 := by
@@ -61,13 +71,18 @@ theorem syn_fresh (A : ℕ → ℕ) (other g : ℕ) :
   · simpa only [N, syn, Nat.add_assoc] using fresh (fun q => X other + Q other + A q) g
   · simpa only [N, syn, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
       fresh (fun q => X other + q + A (Q other)) g
+
 theorem fresh_mass {k : ℕ} (hk : k ≤ T / M + 1) :
     (k : ℚ) / T ≤ 1 / (M : ℚ) + 1 / T := by
   rw [div_le_iff₀ (by decide +kernel : (0 : ℚ) < T)]
   exact le_trans (Nat.cast_le.mpr hk) (by decide +kernel)
+
 def needed (t z : ℕ) := (t + M - z) % M
+
 def grid (k s t n : ℕ) := {i ∈ range k | needed t (i * s) < n}
+
 private def pref (k s t d : ℕ) := min k ((t + s - d) / s)
+
 private theorem pref_card (k s t d : ℕ) (hs : 0 < s) :
     #{i ∈ range k | i * s + d ≤ t} = pref k s t d := by
   suffices {i ∈ range k | i * s + d ≤ t} = range (pref k s t d) by
@@ -76,6 +91,7 @@ private theorem pref_card (k s t d : ℕ) (hs : 0 < s) :
   simp only [mem_filter, mem_range, pref, lt_min_iff, Nat.lt_iff_add_one_le,
     Nat.le_div_iff_mul_le hs, Nat.add_mul, one_mul]
   omega
+
 private theorem grid_eq (k s t n : ℕ) (hs : 0 < s) (ht : t < M) (hn : n < M)
     (hk : ∀ i < k, i * s < M) :
     (grid k s t n).card + pref k s t n + pref k s (t + M) n = pref k s t 0 + k := by
@@ -91,8 +107,10 @@ private theorem grid_eq (k s t n : ℕ) (hs : 0 < s) (ht : t < M) (hn : n < M)
   simp only [needed, Nat.add_zero]
   norm_num [M] at ht hn hz ⊢
   split_ifs <;> omega
+
 def cols := N / s0
 def rows := N / s1
+
 theorem columns_count (t n : ℕ) (ht : t < M) (hn : N ≤ n) (hn' : n ≤ N + 1) :
     cols ≤ (grid B s0 t n).card ∧ (grid B s0 t n).card ≤ cols + 1 := by
   have hc := grid_eq B s0 t n (by decide) ht (hn'.trans_lt (by decide)) (by
@@ -101,6 +119,7 @@ theorem columns_count (t n : ℕ) (ht : t < M) (hn : N ≤ n) (hn' : n ≤ N + 1
     omega)
   norm_num [cols, pref, N, M, T, B, s0] at *
   omega
+
 theorem rows_count (k t n : ℕ) (ht : t < M) (hn : N ≤ n) (hn' : n ≤ N + 1)
     (hk : K ≤ k) (hk' : k ≤ K + 1) :
     rows - 1 ≤ (grid k s1 t n).card ∧ (grid k s1 t n).card ≤ rows + 2 := by
@@ -111,29 +130,41 @@ theorem rows_count (k t n : ℕ) (ht : t < M) (hn : N ≤ n) (hn' : n ≤ N + 1)
     omega)
   norm_num [rows, pref, K, N, M, T, B, s1] at *
   omega
+
 abbrev Node := Fin M
+
 def n (x : Node) := if x.val < T % M then N + 1 else N
+
 theorem n_bounds (x : Node) : N ≤ n x ∧ n x ≤ N + 1 := by
   unfold n
   split <;> omega
+
 def pack (x : Node) (q : ℕ) := x.val + M * q
+
 private theorem pack_lt (x : Node) (q : ℕ) : pack x q < T ↔ q < n x := by
   have hx := x.isLt
   norm_num [pack, n, N, T, M] at *
   split <;> omega
+
 @[simp] private theorem pack_X (x : Node) (q : ℕ) : X (pack x q) = x.val := by
   simp [pack, X, Nat.mod_eq_of_lt x.isLt]
+
 @[simp] private theorem pack_Q (x : Node) (q : ℕ) : Q (pack x q) = q := by
   have hx := x.isLt
   norm_num [pack, Q, M] at *
   omega
+
 private theorem pack_of_X {h : ℕ} {x : Node} (hx : X h = x.val) : pack x (Q h) = h := by
   rw [pack, ← hx, reconstruct]
+
 private theorem valid {h : ℕ} {x : Node} (hh : h < T) (hx : X h = x.val) :
     Q h < n x := (pack_lt _ _).mp (by rwa [pack_of_X hx])
+
 def shift (x w y : Node) : ℕ := (y.val + 2 * M - (x.val + w.val)) % M
+
 private theorem shift_lt (x w y : Node) : shift x w y < M :=
   Nat.mod_lt _ (by decide : 0 < M)
+
 private theorem solve (x w y : Node) (q z : ℕ) (hq : q < M) (hz : z < M) :
     (x.val + w.val + q + z) % M = y.val ↔ q = needed (shift x w y) z := by
   have hx := x.isLt
@@ -141,12 +172,15 @@ private theorem solve (x w y : Node) (q z : ℕ) (hq : q < M) (hz : z < M) :
   have hy := y.isLt
   norm_num [shift, needed, M] at *
   omega
+
 private theorem A0_lt (q : ℕ) : A0 q < M := by
   norm_num [A0, B, s0, M]
   omega
+
 private theorem A1_lt {q : ℕ} (hq : q < N + 1) : A1 q < M := by
   norm_num [A1, B, s1, M, N, T] at *
   omega
+
 private theorem spoke (A : ℕ → ℕ) {h : ℕ} {x : Node} (hx : X h = x.val)
     (hz : A (Q h) < M) (w y : Node) (b : ℕ) :
     (b < T ∧ X b = w.val ∧ syn A h b = y.val) ↔
@@ -162,18 +196,23 @@ private theorem spoke (A : ℕ → ℕ) {h : ℕ} {x : Node} (hx : X h = x.val)
     refine ⟨(pack_lt _ _).mpr hn, pack_X _ _, ?_⟩
     rw [syn, hx, pack_X, pack_Q]
     exact (solve x w y _ _ (hn.trans_le ((n_bounds w).2.trans (by decide))) hz).mpr rfl
+
 attribute [local irreducible] T
+
 abbrev Triple := ℕ × ℕ × ℕ
 abbrev Pair := ℕ × ℕ
 def triples := range T ×ˢ range T ×ˢ range T
 def pairs := range T ×ˢ range T
+
 def fiber5 (x w v y z : Node) := {p ∈ triples |
   X p.1 = x.val ∧ X p.2.1 = w.val ∧ X p.2.2 = v.val ∧
   Y0 p.1 p.2.1 = y.val ∧ Y1 p.1 p.2.2 = z.val}
 def fiber3 (x w y : Node) := {p ∈ pairs |
   X p.1 = x.val ∧ X p.2 = w.val ∧ Y2 p.1 p.2 = y.val}
+
 def N5 (x w v y z : Node) := (fiber5 x w v y z).card
 def N3 (x w y : Node) := (fiber3 x w y).card
+
 private theorem mem5 (x w v y z : Node) (a b c : ℕ) :
     (a,b,c) ∈ fiber5 x w v y z ↔
     (a < T ∧ X a = x.val) ∧ (b < T ∧ X b = w.val ∧ syn A0 a b = y.val) ∧
@@ -185,6 +224,7 @@ private theorem mem5 (x w v y z : Node) (a b c : ℕ) :
     exact ⟨⟨ha,hx⟩, ⟨hb,hw,hy⟩, hc,hv,hz⟩
   · rintro ⟨⟨ha,hx⟩,⟨hb,hw,hy⟩,hc,hv,hz⟩
     exact ⟨⟨ha,hb,hc⟩,hx,hw,hv,hy,hz⟩
+
 private theorem mem3 (x w y : Node) (a b : ℕ) :
     (a,b) ∈ fiber3 x w y ↔
     (a < T ∧ X a = x.val) ∧ (b < T ∧ X b = w.val ∧ syn A0 a b = y.val) := by
@@ -195,6 +235,7 @@ private theorem mem3 (x w y : Node) (a b : ℕ) :
     exact ⟨⟨ha,hx⟩,hb,hw,hy⟩
   · rintro ⟨⟨ha,hx⟩,hb,hw,hy⟩
     exact ⟨⟨ha,hb⟩,hx,hw,hy⟩
+
 theorem count5_eq (x w v y z : Node) :
     N5 x w v y z = #{q ∈ range (n x) |
       needed (shift x w y) (A0 q) < n w ∧ needed (shift x v z) (A1 q) < n v} := by
@@ -224,6 +265,7 @@ theorem count5_eq (x w v y z : Node) :
       ((spoke A1 hx (A1_lt (qbound ha)) v z c).mp hc).2.symm)
   · intro q _
     exact pack_Q x q
+
 theorem count3_eq (x w y : Node) :
     N3 x w y = #{q ∈ range (n x) | needed (shift x w y) (A0 q) < n w} := by
   unfold N3
@@ -244,6 +286,7 @@ theorem count3_eq (x w y : Node) :
     exact Prod.ext (pack_of_X hx) ((spoke A0 hx (A0_lt _) w y b).mp hb).2.symm
   · intro q _
     exact pack_Q x q
+
 attribute [local irreducible] B
 private theorem rectangle (k : ℕ) (p r : ℕ → Prop) [DecidablePred p] [DecidablePred r] :
     #{q ∈ range (k * B) | p (q % B) ∧ r (q / B)} =
@@ -272,6 +315,7 @@ private theorem rectangle (k : ℕ) (p r : ℕ → Prop) [DecidablePred p] [Deci
     · change (j + B * i) / B = i
       norm_num [B] at hj ⊢
       omega
+
 private theorem sandwich (x : Node) (p r : ℕ → Prop) [DecidablePred p] [DecidablePred r] :
     #{j ∈ range B | p j} * #{i ∈ range K | r i} ≤
       #{q ∈ range (n x) | p (q % B) ∧ r (q / B)} ∧
@@ -282,10 +326,12 @@ private theorem sandwich (x : Node) (p r : ℕ → Prop) [DecidablePred p] [Deci
   have hu : N + 1 ≤ (K + 1) * B := by decide +kernel
   exact ⟨card_le_card (filter_subset_filter _ (range_mono (hl.trans (n_bounds x).1))),
     card_le_card (filter_subset_filter _ (range_mono ((n_bounds x).2.trans hu)))⟩
+
 def lo5 := cols * (rows - 1)
 def hi5 := (cols + 1) * (rows + 2)
 def lo3 := cols * K
 def hi3 := (cols + 1) * (K + 1)
+
 theorem group_count (x w v y z a b c : Node) :
     (lo5 ≤ N5 x w v y z ∧ N5 x w v y z ≤ hi5) ∧
     (lo3 ≤ N3 a b c ∧ N3 a b c ≤ hi3) := by
@@ -304,33 +350,25 @@ theorem group_count (x w v y z a b c : Node) :
     simp only [and_true, filter_true, card_range] at h
     exact ⟨(Nat.mul_le_mul_right K col.1).trans h.1,
       h.2.trans (Nat.mul_le_mul_right (K+1) col.2)⟩
-theorem group_count_rat (x w v y z a b c : Node) :
-    ((1 - 287 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5 ≤ N5 x w v y z ∧
-      (N5 x w v y z : ℚ) ≤ (1 + 177 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5) ∧
-    ((1 - 159 / (100 * B : ℚ)) * (T : ℚ)^2 / (M : ℚ)^3 ≤ N3 a b c ∧
-      (N3 a b c : ℚ) ≤ (1 + 58 / (100 * B : ℚ)) * (T : ℚ)^2 / (M : ℚ)^3) := by
-  have h := group_count x w v y z a b c
-  exact ⟨⟨le_trans (by decide +kernel) (Nat.cast_le.mpr h.1.1),
-    le_trans (Nat.cast_le.mpr h.1.2) (by decide +kernel)⟩,
-    le_trans (by decide +kernel) (Nat.cast_le.mpr h.2.1),
-    le_trans (Nat.cast_le.mpr h.2.2) (by decide +kernel)⟩
+
 abbrev Raw := Triple × Pair
 abbrev Lane := Fin 8
 abbrev Values := Lane → Node
 def answers : Finset Raw := triples ×ˢ pairs
+
 private def fast (a : ℕ) : Node := ⟨X a, xpos a⟩
 private def synth (A : ℕ → ℕ) (a b : ℕ) : Node :=
   ⟨syn A a b, Nat.mod_lt _ (by decide : 0 < M)⟩
+
 def output (h : Raw) : Values :=
   let (a,b,c) := h.1
   let (d,e) := h.2
   ![synth A0 a b, synth A1 a c, synth A0 d e, fast a, fast b, fast c, fast d, fast e]
-theorem answers_card : answers.card = T ^ 5 := by
-  simp only [answers, triples, pairs, card_product, card_range]
-  simp only [pow_succ, pow_zero, one_mul, Nat.mul_assoc]
+
 def lo8 := lo5 * lo3
 def hi8 := hi5 * hi3
 def N8 (v : Values) := #{h ∈ answers | output h = v}
+
 private theorem output_eq (h : Raw) (v : Values) :
     output h = v ↔
       (X h.1.1 = (v 3).val ∧ X h.1.2.1 = (v 4).val ∧ X h.1.2.2 = (v 5).val ∧
@@ -351,6 +389,7 @@ private theorem output_eq (h : Raw) (v : Values) :
     · exact hc
     · exact hd
     · exact he
+
 theorem count8_eq (v : Values) :
     N8 v = N5 (v 3) (v 4) (v 5) (v 0) (v 1) * N3 (v 6) (v 7) (v 2) := by
   unfold N8 N5 N3 answers fiber5 fiber3
@@ -358,23 +397,25 @@ theorem count8_eq (v : Values) :
   apply congrArg Finset.card
   ext h
   rw [mem_filter, mem_filter, output_eq]
+
 theorem count8_bounds (v : Values) : lo8 ≤ N8 v ∧ N8 v ≤ hi8 := by
   rw [count8_eq]
   have h := group_count (v 3) (v 4) (v 5) (v 0) (v 1) (v 6) (v 7) (v 2)
   exact ⟨Nat.mul_le_mul h.1.1 h.2.1, Nat.mul_le_mul h.1.2 h.2.2⟩
-theorem count8_rat (v : Values) :
-    (1 - 446 / (100 * B : ℚ)) * (T : ℚ)^5 / (M : ℚ)^8 ≤ N8 v ∧
-    (N8 v : ℚ) ≤ (1 + 235 / (100 * B : ℚ)) * (T : ℚ)^5 / (M : ℚ)^8 := by
-  exact ⟨le_trans (by decide +kernel) (Nat.cast_le.mpr (count8_bounds v).1),
-    le_trans (Nat.cast_le.mpr (count8_bounds v).2) (by decide +kernel)⟩
+
 attribute [local irreducible] M
+
 def compatible (S : Finset Lane) (d : Values) : Finset Values :=
   {v | ∀ i ∈ S, v i = d i}
+
 def preimages (U : Finset Values) := {h ∈ answers | output h ∈ U}
+
 def given (S : Finset Lane) (d : Values) := preimages (compatible S d)
+
 theorem mem_given (S : Finset Lane) (d : Values) (h : Raw) :
     h ∈ given S d ↔ h ∈ answers ∧ ∀ i ∈ S, output h i = d i := by
   rw [given, preimages, mem_filter, compatible, mem_filter, iff_true_intro (mem_univ _), true_and]
+
 private theorem preimages_bounds (U : Finset Values) :
     U.card * lo8 ≤ (preimages U).card ∧ (preimages U).card ≤ U.card * hi8 := by
   have he : (preimages U).card = ∑ v ∈ U, N8 v :=
@@ -385,6 +426,7 @@ private theorem preimages_bounds (U : Finset Values) :
       (sum_le_sum (fun v _ => (count8_bounds v).1))
   · exact (sum_le_sum (s := U) (g := fun _ => hi8) (fun v _ => (count8_bounds v).2)).trans
       (sum_const_nat (fun _ _ => rfl)).le
+
 theorem compatible_card (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     #{v ∈ compatible S d | v i = g} * M = (compatible S d).card := by
   have keep (v : Values) (hv : v ∈ compatible S d) (x : Node) :
@@ -409,14 +451,17 @@ theorem compatible_card (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S)
     exact Prod.ext (by simp [← hg]) (Function.update_self ..)
   · intro v _
     simp
+
 private theorem hits_eq (S : Finset Lane) (d : Values) (i : Lane) (g : Node) :
     {h ∈ given S d | output h i = g} = preimages {v ∈ compatible S d | v i = g} := by
   ext h
   simp only [given, preimages, mem_filter, and_assoc]
+
 theorem given_pos (S : Finset Lane) (d : Values) : 0 < (given S d).card := by
   have hd : d ∈ compatible S d := mem_filter.mpr ⟨mem_univ _, fun _ _ => rfl⟩
   exact lt_of_lt_of_le (Nat.mul_pos (card_pos.mpr ⟨d,hd⟩) (by decide +kernel : 0 < lo8))
     (preimages_bounds (compatible S d)).1
+
 theorem group_hidden_count (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     #{h ∈ given S d | output h i = g} * (M * lo8) ≤ (given S d).card * hi8 := by
   rw [hits_eq]
@@ -427,7 +472,9 @@ theorem group_hidden_count (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉
     _ = (compatible S d).card * lo8 * hi8 := by
       rw [show U.card * M = _ from compatible_card S d i hi g]
     _ ≤ _ := Nat.mul_le_mul_right _ (preimages_bounds (compatible S d)).1
+
 def nC : ℚ := 1 / (M : ℚ) + 1 / 2^185
+
 theorem group_hidden (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     ((#{h ∈ given S d | output h i = g} : ℕ) : ℚ) / (given S d).card ≤
       (1 + 34 / (5 * B : ℚ)) / M ∧
@@ -436,8 +483,10 @@ theorem group_hidden (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g
   rw [div_le_div_iff₀ (Nat.cast_pos.mpr (given_pos S d))
     (by decide +kernel : (0 : ℚ) < ↑(M * lo8)), mul_comm (hi8 : ℚ), ← Nat.cast_mul, ← Nat.cast_mul]
   exact Nat.cast_le.mpr (group_hidden_count S d i hi g)
+
 theorem group_hidden_le_nC (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     ((#{h ∈ given S d | output h i = g} : ℕ) : ℚ) / (given S d).card ≤ nC := by
   have h := group_hidden S d i hi g
   exact h.1.trans h.2.le
+
 end ShrincsGolfCandidate.SmGrid

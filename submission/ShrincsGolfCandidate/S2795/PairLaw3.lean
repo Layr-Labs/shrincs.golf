@@ -3,9 +3,6 @@ import ShrincsGolfCandidate.S2795.PairLaw2
 import ShrincsGolfCandidate.S2795.PairLawProg
 import ShrincsGolfCandidate.S2795.PairOld
 
-/-!
-# The kernel check proves the local law (`Law3.lean`)
--/
 
 namespace P512S
 
@@ -35,12 +32,10 @@ theorem get_mem {α : Type} (d : α) (l : List α) {i : ℕ} (h : i < l.length) 
     | zero => exact List.mem_cons_self
     | succ i => exact List.mem_cons_of_mem _ (ih (by simpa using h))
 
-/-! ### Words -/
 
 theorem frac_card {p : Wd → Prop} [DecidablePred p] : (univ.filter p).card ≤ 47 := card_wd ▸ card_le_univ _
 theorem Tc_le (a b c : ℕ) : Tc a b c ≤ 47 := frac_card
 
-/-- The 47 words. -/
 def WL : List (ℕ × ℕ × ℕ) := (List.range 9).flatMap fun a => (List.range 9).flatMap fun b =>
   if a + b ≤ 9 ∧ 9 ≤ a + b + 6 then [(a, b, 9 - a - b)] else []
 theorem WL_eq : (univ : Finset Wd).val.map (fun w => (dig w 0, dig w 1, dig w 2)) = (WL : Multiset (ℕ × ℕ × ℕ)) := by
@@ -57,9 +52,7 @@ theorem TT_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : g3 TT a b
   rw [Tc_WL, beq_iff_eq.mp (TT_chk a ha b hb c hc), g3, get_eq, get_eq, get_eq]
 theorem TT_shape : TT.length = 10 ∧ ∀ r ∈ TT, r.length = 10 ∧ ∀ q ∈ r, q.length = 8 := by decide +kernel
 
-/-! ### Foreign signatures -/
 
-/-- Levels from bits. -/
 def Sb (S : ℕ) : Finset (Fin 3) := univ.filter fun j => S.testBit j
 theorem cf_chk : ∀ S < 8, ∀ j < 8, (∑ Q ∈ (Sb S).powerset, (-1) ^ Q.card * ((nQ Q).choose j * (-1) ^ j) : ℤ) =
     ((CP.getD S []).getD j 0 : ℤ) - ((CN.getD S []).getD j 0 : ℤ) := by decide +kernel
@@ -97,9 +90,7 @@ theorem FS_nat {S : ℕ} (hS : S < 8) (b Y : ℕ) : FS (Sb S) b Y = (Nat.sub (fS
   rw [FS_eq hS] at h0 ⊢
   rw [Nat.sub_eq]; omega
 
-/-! ### The grid sum as a program -/
 
-/-- Function of the thresholds: `T ^ m` in the slot of the score. -/
 noncomputable def gG (m B a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then gt m B (Tc a b c) else 0
 
 theorem cond_ble {α : Type} (a b : ℕ) (x y : α) : cond (Nat.ble a b) x y = if a ≤ b then x else y := by
@@ -173,7 +164,6 @@ theorem fil_sum (S : ℕ) (f : List ℕ → ℕ) (l : List (List ℕ)) :
     · rw [List.map_cons, List.sum_cons, ih]
     · rw [ih, zero_add]
 
-/-- The packed outcomes. -/
 noncomputable def zN (m B Y q a b : ℕ) : ℕ :=
   Nat.sub (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 1) (frn q Y) a b)
     (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 2) (frn q Y) a b)
@@ -219,7 +209,6 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
-/-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 8) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, gt m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
       Y ^ (univ.filter fun i => r i = l).card := by

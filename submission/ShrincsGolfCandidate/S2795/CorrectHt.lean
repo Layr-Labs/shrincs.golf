@@ -2,17 +2,11 @@
 import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.WotsProof
 
-/-!
-# Correctness: hypertree verifier (`CorrectHt.lean`)
-
-From the circuit's chain values and path nodes, `verifyLayerM` computes the circuit's top pair; in layer 3 the root hash.
--/
 
 namespace ShrincsGolfCandidate.S2795.Correct
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Red
 
-/-- A node and its neighbour, in order. -/
 theorem order_nodes (f : Nat → Node) (idx : Nat) : order idx (f idx) (f (idx ^^^ 1)) = (f (2 * (idx / 2)), f (2 * (idx / 2) + 1)) := by
   unfold order
   rw [xor_one_eq]
@@ -20,11 +14,9 @@ theorem order_nodes (f : Nat → Node) (idx : Nat) : order idx (f idx) (f (idx ^
   · rw [show 2 * (idx / 2) = idx by omega]
   · rw [show 2 * (idx / 2) + 1 = idx by omega, show 2 * (idx / 2) = idx - 1 by omega]
 
-/-- Entry `j` of the path of leaf `lf`. -/
 def pathVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf j : Nat) : Node :=
   htVal v l tree (shallow l.val lf + j) (leafIdx l.val lf / 2 ^ j ^^^ 1)
 
-/-- The parent of a node is a hash call, and a node of the next height. -/
 theorem parent_lt {l k idx : Nat} (hk : k < htHeight l) (hi : idx < htWidth l k) : idx / 2 < htCalls l k ∧ idx / 2 < htWidth l (k + 1) := by
   have hw := htWidth_eq hk
   have h1 : idx / 2 < htCalls l k := by omega
@@ -52,7 +44,6 @@ theorem eval_parent (l : Fin 4) (tree : TreeN l.val) {k i : Nat} (hk : k < htHei
   rw [eval_htNodeHashM ha l tree ⟨k, hk⟩ ⟨i, hi⟩]
   unfold htVal; rw [dif_pos ⟨hk, hw⟩]; simp only [htNode, dif_pos hi]; rfl
 
-/-- The verifier climbs the circuit's nodes. -/
 theorem eval_climb (l : Fin 4) (tree : TreeN l.val) : ∀ n k idx raw path, k + n ≤ htHeight l.val → idx < htWidth l.val k →
     (∀ j < n, path.getD j 0 = htVal v l tree (k + j) (idx / 2 ^ j ^^^ 1)) →
     evalWithAnswerFn h (htVerifyClimbM l.val tree.val n k idx (htVal v l tree k idx) raw path) =
@@ -78,7 +69,6 @@ theorem eval_climb (l : Fin 4) (tree : TreeN l.val) : ∀ n k idx raw path, k + 
     · subst hn; simp
     · rfl
 
-/-- What the verifier needs at layer `l`: a decoded word with its carry, and the circuit's chain values and path nodes. -/
 structure LayerOk (h : Hash) (v : CircuitVals) (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (msg : Node × Node) (ds : List Nat) (carry : Nat) : Prop where
   dec : decodeHWots l.val (h (wireHWots l.val (htTree l.val p.nat) (p.leafAt l.val) (sg.ctr l) msg.1 msg.2)) = some (ds, carry)
   join : auth0Join l.val (sg.carried (l.val + 1)) carry = some (pathVal v l (treeAt l p) (p.leafAt l.val) 0)
@@ -96,7 +86,6 @@ theorem path_len (p : HTPos) : ∀ l < 4, singleLen p l + htDbl l + 1 + shallow 
   interval_cases l <;> simp only [HTPos.leafAt, shallow, htHeight, htDeep, htDbl] <;> split_ifs <;> omega
 
 omit ha in
-/-- The verifier's path list. -/
 theorem path_getD (a : Node) (f g F : Nat → Node) {m n : Nat} (h0 : a = F 0) (hf : ∀ j < m, f j = F (1 + j)) (hg : ∀ j < n, g j = F (1 + m + j)) :
     ∀ j < m + n + 1, (a :: (List.range m).map f ++ (List.range n).map g).getD j 0 = F j := by
   have e : a :: (List.range m).map f ++ (List.range n).map g = (List.range (m + n + 1)).map F := by
@@ -108,7 +97,6 @@ theorem path_getD (a : Node) (f g F : Nat → Node) {m n : Nat} (h0 : a = F 0) (
   intro j hj
   rw [e, getD_map_range _ _ hj]
 
-/-- WOTS+C leaf from the opened chain values. -/
 theorem eval_leaf (l : Fin 4) (tree : TreeN l.val) {lf : Nat} (hf : lf < htN l.val) (ds : List Nat) (x : Nat → Node)
     (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) (hx : ∀ c < htL l.val, x c = (openedVal v l tree ds lf).getD c 0) :
     merkleNodeOf 0 (h (wireWotsLeaf l.val tree.val lf (evalWithAnswerFn h (seqM (fun c =>
@@ -131,7 +119,6 @@ theorem eval_leaf (l : Fin 4) (tree : TreeN l.val) {lf : Nat} (hf : lf < htN l.v
     unfold canonicalQuery parents; rw [List.map_map]; rfl
   rw [hc, ← q, e]; unfold leafVal; rw [dif_pos hf]; rfl
 
-/-- **One verified layer.** -/
 theorem eval_verifyLayerM (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (msg : Node × Node) (ds : List Nat) (carry : Nat)
     (ok : LayerOk h v p sg authTop l msg ds carry) : evalWithAnswerFn h (verifyLayerM p sg authTop l.val msg) =
       some (if l.val = 3 then ((0, 0), v.av topRootSite)

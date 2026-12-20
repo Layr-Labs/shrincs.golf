@@ -9,9 +9,7 @@ theorem R01_eq : grT N0 [5, 6, 8, 8] 1 = R01 := rfl
 def R02 := grT N0 [5,6,8,8] 2
 theorem R02_eq : grT N0 [5, 6, 8, 8] 2 = R02 := rfl
 def R11 := grT N1 [6, 7, 7, 4] 1
-theorem R11_eq : grT N1 [6, 7, 7, 4] 1 = R11 := rfl
 def R12 := grT N1 [6, 7, 7, 4] 2
-theorem R12_eq : grT N1 [6, 7, 7, 4] 2 = R12 := rfl
 end P512G
 namespace P512G
 set_option maxRecDepth 1000000
@@ -49,6 +47,7 @@ theorem wt_sZ {e l : Lf} {k t v : ℕ} {ke τ ν : ℚ} (hk : ke ≤ k / 1024) (
     · split_ifs <;> first | exact ht | exact absurd h2 ‹_›
   · rw [if_neg fun h => h2 (c1.mp h), if_neg fun h => h2 (Or.inl h), if_neg fun h => h2 (Or.inr h)]; exact hv
 theorem wt_nonneg (e : Lf) {ke τ ν : ℚ} (hk : 0 ≤ ke) (ht : 0 ≤ τ) (hv : 0 ≤ ν) (d : Lf) : 0 ≤ P512S.wt e ke τ ν d := by unfold P512S.wt; split_ifs <;> first | exact zero_le_one | assumption
+
 def t3 (A : ℕ) (T : List (List ℕ)) : Tb3 := fun a b x => rd A P64 T a b x / Q40
 def t4 (A : ℕ) (T : List (List ℕ)) : Tb4 := fun a b x z => rd A P64 T a b (29 * x + z) / Q40
 theorem Q40_pos : 0 < Q40 := by decide
@@ -73,6 +72,7 @@ theorem tl_of {G : List T4} {C : List (List T4)} (e : Lf) (he : rZ e ≠ 0) (hd 
     (wt_sZ (by norm_num) ht hv) (fun r => pz02 univ l (dx l e) r) fun r => by rw [sZ_0, sZ_e]; exact pz02_le univ l (dx l e) r
   rw [sZ_0, sZ_e, card_univ, Nat.sub_self] at this; exact this
 end
+
 theorem hs_prod {Z : Type} [Fintype Z] (l : Lf) (r : Z → Lf) (κ : ℚ) : κ ^ hs univ {l} r = ∏ i, if r i = l then κ else 1 := by
   rw [prod_ite, prod_const, prod_const_one, mul_one]; unfold hs; simp
 theorem s1_ap (l x : Lf) : sg id (fun _ _ => rfl) l x = dx l x := rfl
@@ -113,33 +113,7 @@ theorem o8_prod {Z : Type} [Fintype Z] [DecidableEq Z] (l : Lf) (y z : ℚ) (r :
   rw [card_univ] at s1
   simp only [ne_eq]
   omega
-theorem k2_of {κ : ℚ} {K : ℕ} (k0 : 0 ≤ κ) (hκ : κ ≤ K / 1024) (ck : chO 8 29 28 255 2 B P64 Q40 (wY K 1024) R12 T = true) : K2OK 28 κ (t3 8 T) := fun Z _ _ M l x hq hx => by
-  rw [← card1] at ck
-  have := fin1 cd1 (tg2 cd1) R12_eq le_rfl (by rw [Fintype.card_prod, pow_two]) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sg_aut id (fun _ _ => rfl) l) (o8 l κ 1) (o8_nonneg l k0 zero_le_one)
-    (o8_le hκ (by norm_num)) (fun r => pz2 M l l r) fun r => by rw [s1_0, ← cn2_mx]; exact pz2_le M l l r
-  rw [s1_0] at this
-  simp only [o8_prod, one_pow, mul_one] at this; exact this
-theorem kw_of {y z : ℚ} {Y Z' : ℕ} (y0 : 0 ≤ y) (z0 : 0 ≤ z) (hy : y ≤ Y / 1024) (hz : z ≤ Z' / 1024) (ck : chO 8 29 28 255 1 B P64 Q40 (wY Y Z') R11 T = true) : KWOK 28 y z (t3 8 T) := fun Z _ _ M l x hq hx => by
-  rw [← card1] at ck
-  have := fin1 cd1 (tg1 cd1) R11_eq (by norm_num) (by rw [pow_one]) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sg_aut id (fun _ _ => rfl) l) (o8 l y z) (o8_nonneg l y0 z0)
-    (o8_le hy hz) (fun r => pz M l r) fun r => by rw [s1_0]; exact pz_le M l r
-  rw [s1_0] at this
-  refine Eq.trans_le ?_ this
-  congr 1; funext r
-  split_ifs with c
-  · rw [o8_prod, c]
-  · rfl
-theorem t8_of {G : List T4} {C : List (List T4)} (hG : gTB N1 [6, 7, 7, 4] 0 = G) (hC : gTC N1 [6, 7, 7, 4] 0 = C) {z : ℚ} {Z' : ℕ} (z0 : 0 ≤ z) (hz : z ≤ Z' / 1024) (ck : chT 8 29 28 255 B P64 Q40 (wY 1024 Z') 8 0 G C T = true) :
-    T8OK 28 z (t4 8 T) := fun Z _ _ M l x y hq hx => by
-  rw [← card1] at ck
-  have := fin2 cd1 (e := 8) (by decide) (by decide) hG hC (by norm_num) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sg_aut id (fun _ _ => rfl) l) (o8 l 1 z) (o8_nonneg l zero_le_one z0)
-    (o8_le (by norm_num) hz) (fun r => pz2 M l (l + 8) r) fun r => by rw [s1_0, s1_8]; exact pz2_le M l (l + 8) r
-  rw [s1_0, s1_8] at this
-  refine Eq.trans_le ?_ this
-  congr 1; funext r
-  split_ifs with c
-  · rw [o8_prod, c.1, c.2, one_pow, one_mul]
-  · rfl
+
 def oX (l m : Lf) (κ k : ℚ) (x : Lf) : ℚ := (if x = l + 8 then κ else 1) * (if x = m + 8 then κ else 1) * if x = m then k else 1
 theorem oX_nonneg (l m : Lf) {κ k : ℚ} (h : 0 ≤ κ) (h' : 0 ≤ k) (x : Lf) : 0 ≤ oX l m κ k x := by
   unfold oX; refine mul_nonneg (mul_nonneg ?_ ?_) ?_ <;> split_ifs <;> first | exact zero_le_one | assumption
@@ -179,24 +153,6 @@ theorem oX_le {l m : Lf} (h1 : m ≠ l) (h2 : m ≠ l + 8) {κ k : ℚ} {Y K : �
     by_cases c : x = rA e
     · rw [if_pos (t2.mpr c), if_pos (by rw [c])]; exact hk
     · rw [if_neg fun h => c (t2.mp h), if_neg fun h => c (Fin.ext h)]; norm_num
-theorem kp_of {κ k : ℚ} {Y K : ℕ} (κ0 : 0 ≤ κ) (k0 : 0 ≤ k) (hy : κ ≤ Y / 1024) (hk : k ≤ K / 1024) {TT : Lf → List (List ℕ)} (ck : ∀ e, e ≠ 0 → e ≠ 8 → chO 8 29 28 255 1 B P64 Q40 (wX (rA e).val Y K) R11 (TT (rA e)) = true) :
-    KPOK 28 κ k (fun e => t3 8 (TT (rA e))) := fun Z _ _ M l m x h1 h2 hq hx => by
-  have ck := ck (dx l m) (fun h => h1 ((dxc l m).2.2.2.1.mp h)) (fun h => h2 ((dxc l m).2.2.2.2.mp h))
-  rw [← card1] at ck
-  have := fin1 cd1 (tg1 cd1) R11_eq (by norm_num) (by rw [pow_one]) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sA_aut (dx l m) l) (oX l m κ k) (oX_nonneg l m κ0 k0)
-    (oX_le h1 h2 hy hk) (fun r => pz M l r) fun r => by rw [sA_0]; exact pz_le M l r
-  rw [sA_0] at this
-  simp only [oX_prod] at this; exact this
-theorem td_of {κ : ℚ} {Y : ℕ} (κ0 : 0 ≤ κ) (hy : κ ≤ Y / 1024) {TT : Lf → List (List ℕ)} (ck : ∀ e, e ≠ 0 → e ≠ 8 → ∃ d G C, lv 0 (rA e) = d ∧ gTB N1 [6, 7, 7, 4] d = G ∧ gTC N1 [6, 7, 7, 4] d = C ∧ chT 8 29 28 255 B P64 Q40 (wX (rA e).val Y 1024) (rA e).val d G C (TT (rA e)) = true) :
-    TDOK 28 κ (fun e => t4 8 (TT (rA e))) := fun Z _ _ M l m x z h1 h2 hq hx => by
-  have e0 : dx l m ≠ 0 := fun h => h1 ((dxc l m).2.2.2.1.mp h)
-  have e1 : dx l m ≠ 8 := fun h => h2 ((dxc l m).2.2.2.2.mp h)
-  obtain ⟨d, G, C, hd, hG, hC, ck⟩ := ck (dx l m) e0 e1
-  rw [← card1] at ck
-  have := fin2 cd1 (e8 (dx l m) 0 e0 e1).2.2.2.1 hd hG hC (by norm_num) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sA_aut (dx l m) l) (oX l m κ 1) (oX_nonneg l m κ0 zero_le_one)
-    (oX_le h1 h2 hy (by norm_num)) (fun r => pz2 M l m r) fun r => by rw [sA_0, sA_e, (dxc l m).1]; exact pz2_le M l m r
-  rw [sA_0, sA_e, (dxc l m).1] at this
-  simp only [oX_prod, one_pow, mul_one] at this; exact this
 end
 end P512G
 namespace P512G
@@ -226,28 +182,6 @@ theorem fin3 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {A n q B P Q d : ℕ
   exact law3 hc he hd hG hA hn hq ck M hZ hb hx
 end
 variable {B : ℕ} {T : List (List ℕ)}
-theorem pz_nonneg {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Lf) (r : Z → Lf) : 0 ≤ pz M l r := umean_nonneg fun v => frZ1_nonneg M l r v
-theorem s8_of {D : T4} (hD : DLg 8 PRg (grT N1 [6, 7, 7, 4] 1) = D) {z : ℚ} {Z' : ℕ} (z0 : 0 ≤ z) (hz : z ≤ Z' / 1024) (ck : chS 8 29 28 255 B P64 Q40 (wY 1024 Z') 8 0 D T = true) : S8OK 28 z (t4 8 T) := fun Z _ _ M l x y hq hx => by
-  rw [← card1] at ck
-  have := fin3 cd1 (e := 8) (by decide) (by decide) hD (by norm_num) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sg_aut id (fun _ _ => rfl) l) (o8 l 1 z) (o8_nonneg l zero_le_one z0)
-    (o8_le (by norm_num) hz) (fun r => pz M l r) (fun r => pz_nonneg M l r) fun r => by rw [s1_0]; exact pz_le M l r
-  rw [s1_0, s1_8] at this
-  refine Eq.trans_le ?_ this
-  congr 1; funext r
-  split_ifs with c
-  · rw [o8_prod, c.1, c.2, one_pow, one_mul]
-  · rfl
-theorem sd_of {D : T4} (hD : DLg 8 PRg (grT N1 [6, 7, 7, 4] 1) = D) {κ : ℚ} {Y : ℕ} (κ0 : 0 ≤ κ) (hy : κ ≤ Y / 1024) {TT : Lf → List (List ℕ)}
-    (ck : ∀ e, e ≠ 0 → e ≠ 8 → ∃ d, lv 0 (rA e) = d ∧ chS 8 29 28 255 B P64 Q40 (wX (rA e).val Y 1024) (rA e).val d D (TT (rA e)) = true) :
-    SDOK 28 κ (fun e => t4 8 (TT (rA e))) := fun Z _ _ M l m x z h1 h2 hq hx => by
-  have e0 : dx l m ≠ 0 := fun h => h1 ((dxc l m).2.2.2.1.mp h)
-  have e1 : dx l m ≠ 8 := fun h => h2 ((dxc l m).2.2.2.2.mp h)
-  obtain ⟨d, hd, ck⟩ := ck (dx l m) e0 e1
-  rw [← card1] at ck
-  have := fin3 cd1 (e8 (dx l m) 0 e0 e1).2.2.2.1 hd hD (by norm_num) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sA_aut (dx l m) l) (oX l m κ 1) (oX_nonneg l m κ0 zero_le_one)
-    (oX_le h1 h2 hy (by norm_num)) (fun r => pz M l r) (fun r => pz_nonneg M l r) fun r => by rw [sA_0]; exact pz_le M l r
-  rw [sA_0, sA_e, (dxc l m).1] at this
-  simp only [oX_prod, one_pow, mul_one] at this; exact this
 end P512G
 namespace P512G
 set_option linter.unusedVariables false
@@ -296,12 +230,6 @@ theorem finJ {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {A n q : ℕ} {W : L
   · rw [sw]; have := on M' M; rwa [show Fintype.card Z - M'.card = M.card + (Fintype.card Z - M.card - M'.card) by omega] at this
 end
 variable {B B' : ℕ} {T PI : List (List (List ℕ))} {Tb : List (List ℕ)}
-theorem j1_of (hR : PIg = PI) {κ : ℚ} {K : ℕ} (k0 : 0 ≤ κ) (hκ : κ ≤ K / 1024) (ck : ∀ a < 8, ∃ As, a ∈ As ∧ chJ As 8 29 28 255 B P64 Q40 (wY K 1024) PI R11 T = true) (cb : chO 8 29 28 255 1 B' P64 Q40 (wY K 1024) R11 Tb = true) :
-    J1OK 28 κ (jT 8 29 T Tb) := fun Z _ _ M M' l x dj hq hx => by
-  rw [← card1] at ck cb
-  have := finJ cd1 (n := 29) R11_eq (by norm_num) (by norm_num) (fun {M M'} dj ha ha' hn x hx => by obtain ⟨As, hm, ck⟩ := ck M.card ha; exact lawJ cd1 hR R11_eq ck dj hq hm ha ha' hn hx) cb dj hq hx (sg_aut id (fun _ _ => rfl) l) (o8 l κ 1) (o8_nonneg l k0 zero_le_one) (o8_le hκ (by norm_num)) (fun M r => pz M l r) (fun M r => pz_nonneg M l r) fun M r => by rw [s1_0]; exact pz_le M l r
-  rw [s1_0] at this
-  simp only [o8_prod, one_pow, mul_one] at this; exact this
 theorem tg_of (hR : PIg = PI) (e : Lf) {k t v : ℕ} {ke τ ν : ℚ} (k0 : 0 ≤ ke) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (hk : ke ≤ k / 1024) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024)
     {XX : List T4} (hX : ∀ U < 16, exJ 8 B PI R01 (wL (rZ e).val k t v) U = get [] XX U) (hl : XX.length = 16) (ck : chX 8 1 28 255 B P64 Q40 (wL (rZ e).val k t v) XX T = true) (cb : chO 8 29 28 255 1 B' P64 Q40 (wL (rZ e).val k t v) R01 Tb = true) :
     TGOK 28 (P512S.wt e ke τ ν) (jT 8 1 T Tb) := fun Z _ _ M M' l x dj hq hx => by

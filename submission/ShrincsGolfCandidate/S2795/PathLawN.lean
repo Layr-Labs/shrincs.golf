@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathCode
-/-! # The law program of rounds 0 and 1 before rounding (`PathLawN.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace P512E
@@ -18,7 +17,6 @@ theorem chT_nth {q n : ℕ} (hn : n ≤ q) (k : ℕ) : nth 0 (nth [] (chT q) n) 
   · rfl
   · exact (Nat.choose_eq_zero_of_lt (by omega)).symm
 
-/-- A table of own signatures: rows of 16 entries. -/
 def OSh (O : List (List (List ℕ))) : Prop := ∀ v w, v + w < 8 → (nth [] (nth [] O v) w).length = 16
 theorem OWT_sh (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : OSh (OWT wbF N m W neg c0 c1 c2 c3 z0 z1 z2 z3) := fun v w h => by
   unfold OWT ownT
@@ -32,7 +30,6 @@ theorem tPt_nth {q : ℕ} {O : List (List (List ℕ))} (hO : OSh O) {CP CN bs : 
   conv_lhs => rw [list_rl 0 (nth [] (nth [] O v) w), hO v w h]
   exact dt_rl _ _ _ _ le_rfl
 
-/-- One sign of a row number. -/
 noncomputable def kRf (O : List (List (List ℕ))) (g : ℕ → ℕ → ℕ) (a b x : ℕ) : ℕ := ∑ v ∈ range (a + 1), if v ≤ x then b.choose (x - v) * ∑ S ∈ range 16, at3 O v (a - v) S * g (b - (x - v)) S else 0
 theorem kR_eq {q : ℕ} {O : List (List (List ℕ))} (hO : OSh O) {G : List (List ℕ)} {g : ℕ → ℕ → ℕ} (hG : G = rl (q + 1) fun n => rl 16 (g n)) {a b : ℕ} (ha : a < 8) (h : a + b ≤ q) (x : ℕ) : kR (chT q) (tPt q O G) a b x = kRf O g a b x := by
   unfold kR kRf
@@ -45,12 +42,9 @@ theorem kR_eq {q : ℕ} {O : List (List (List ℕ))} (hO : OSh O) {G : List (Lis
     rw [chT_nth (by omega), tPt_nth (CP := fun _ => []) (CN := fun _ => []) (bs := fun _ => []) hO hG (by omega) (by omega)]
   · rfl
 
-/-- `2 ^ Pw / N ^ k`, rounded up. -/
 def Rk (Pw N k : ℕ) : ℕ := (2 ^ Pw + (N ^ k - 1)) / N ^ k
-/-- Number of the program for group load `s`, own load `a` (8: at least 8), `x` hits. -/
 noncomputable def nmE (W tE tR : ℕ) (OP ON : List (List (List ℕ))) (g : ℕ → ℕ → ℕ) (s a x : ℕ) : ℕ :=
   if a < 8 then (if a + x = 0 then 0 else kRf OP g a (s - a) x - kRf ON g a (s - a) x) else s.choose x * (tE * (2 ^ W) ^ 16 + tR) ^ (s - x) * (2 ^ W) ^ 15
-/-- Its factor. -/
 def fcE (Pw N m a : ℕ) : ℕ := if a < 8 then Rk Pw N (m + a) else 2 ^ Pw
 
 theorem shl (a b : ℕ) : Nat.shiftLeft a b = a * 2 ^ b := Nat.shiftLeft_eq a b
@@ -93,7 +87,6 @@ theorem lawE_eq {m W Pw N q tE tR : ℕ} {CP CN : List (List ℕ)} {OP ON : List
     change Nat.shiftLeft (nth 0 (nth [] (chT q) s) x * (Nat.shiftLeft tE (W * 16) + tR) ^ (s - x)) (W * 15 + Pw) = _
     rw [shl, shl, chT_nth hs', pow_add, pow_mul, pow_mul]; ring
 
-/-! ### The numbers are the packed counts -/
 theorem nm_cnt {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wbF : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 mo te tr m W q : ℕ} (C : CodeOK dg wbF N c0 c1 c2 c3) (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr) (hQ : ∀ Q, nE mo Q ≤ te ∧ nR mo Q ≤ tr)
     {CP CN : List (List ℕ)} (hc : CfOK mo te tr CP CN) {OP ON : List (List (List ℕ))}
     (hO : ∀ v w S, v + w < 8 → S < 16 → (at3 OP v w S : ℤ) - at3 ON v w S = OZ dg ![c0, c1, c2, c3] mo (gV N m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S)
@@ -121,7 +114,6 @@ theorem nm_cnt {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wbF : ℕ �
   rw [key] at r
   omega
 
-/-- Hits only. -/
 noncomputable def cn8 (mo : ℕ) {Z : Type} [Fintype Z] [DecidableEq Z] (l : L16) (x j : ℕ) : ℕ := ∑ r ∈ (univ : Finset (Z → L16)).filter fun r => hs univ {l} r = x, if 16 * hs univ (Ex mo l) r + 15 = j then 1 else 0
 theorem nm_cn8 {mo te tr : ℕ} (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr) (W : ℕ) (OP ON : List (List (List ℕ))) (g : ℕ → ℕ → ℕ)
     {Z : Type} [Fintype Z] [DecidableEq Z] (l : L16) {s x : ℕ} (hZ : Fintype.card Z = s) (hx : x ≤ s) : nmE W te tr OP ON g s 8 x = pack W (16 * (s - x + 1)) (cn8 mo (Z := Z) l x) := by

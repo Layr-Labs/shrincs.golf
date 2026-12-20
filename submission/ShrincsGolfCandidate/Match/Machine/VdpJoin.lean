@@ -1,9 +1,12 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify L): the ranks start at 0x2fe4 (the start-up code moved 88 words up).
--- Modified 2026-12-19 (Yukon, verify V2): the tables take 67,669 steps from 0x21fc.
--- Modified 2026-12-19 (Yukon, verify V1): the tables take 67,666 steps (was 77,425); `Stale` for the 43/9 and 54/10 passes follows from the rows the earlier pass left (`stale_of`), for the first pass from the empty scratch rows.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
--- Modified 2026-12-18 (Yukon, verify psplit): the table schedule moved down by 6 words.
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
+-- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
+-- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
+-- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): addresses -8; tables_run +12436
+-- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table phase takes 56,639 steps (was 77,425); it takes zero rows 1..11.
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the table schedule moved down 6 words.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier tables take 77,425 steps (was 80,065; 24 row calls, 110 fewer each).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -40,27 +43,22 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x21fc)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2dcc)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
-    (z : ∀ w p, CellRow s w p 0) (pad : Pad s)
-    (empty : ∀ j, 0 < j → j ≤ 11 → ∀ i < 444, s.getMem (W (scratch j + 8*i)) = 0#64) :
-    ∃ t, Steps im s 67669 67669 t ∧ t.pc = 0x2fe4 ∧
+    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
+    ∃ t, Steps im s 69075 69075 t ∧ t.pc = 0x2e6c ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
-  obtain ⟨u,su,up,u9,uz,ur,ul,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
-    (fun j h1 h2 i _ hi => empty j h1 h2 i hi)
-  obtain ⟨v,uv,vp,v9,vz,vl,v10,v11,vd,vm⟩ := middle_run h up u9 ur uz (fun j hj => ul j (by omega))
-    (fun j h1 h2 => by
-      rcases (show j = 10 ∨ j = 11 by omega) with rfl | rfl
-      · exact stale_of (ul 10 (by decide)) (by decide) (by decide)
-      · exact stale_of (ul 11 (by decide)) (by decide) (by decide))
+  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad zall
+  obtain ⟨v,uv,vp,v9,vz,vd,vm,va⟩ := middle_run h up u9 ur uz
   have x := um.link vm (by decide) (by decide)
-  have fresh : ∀ j, 0 < j → j ≤ 11 → Stale 54 10 j v := by
-    intro j h1 h2
-    rcases (show j ≤ 9 ∨ j = 10 ∨ j = 11 by omega) with c | rfl | rfl
-    · exact stale_of (vl j c) (by decide) (by interval_cases j <;> decide)
-    · exact stale_of v10 (by decide) (by decide)
-    · exact stale_of v11 (by decide) (by decide)
-  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz fresh
+  have key : ∀ j < 8, dpDegree 43 11 (j+1) < 4*quads 54 10 j := by decide
+  have top : ∀ j < 11, 8 ≤ j → 444 ≤ 4*quads 54 10 j := by decide
+  have zc : ∀ j < 11, Zero v (j+1) (4*quads 54 10 j) := by
+    intro j hj
+    by_cases a : j < 8
+    · exact zero_of_row (va (j+1) (by omega)) (by decide) (key j a)
+    · exact zero_top (top j hj (by omega))
+  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz zc
   have y := vm.link tm (by decide) (by decide)
   have dl := y.keep ud (by decide) (by rw [plain_bytes]) (by decide)
   have dm := tm.keep vd (by decide) (by rw [middle_bytes]) (by decide)

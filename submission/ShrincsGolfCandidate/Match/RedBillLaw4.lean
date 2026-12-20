@@ -8,10 +8,6 @@ import ShrincsGolfCandidate.Match.RedPkKFloor
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.RedPkESite
 
-/-! Reveal the actual visible records. In a hidden HT the posterior
-price follows from the fresh-bank price. At unpublished F tops the
-corresponding calls are already included in the global replay event. -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -19,13 +15,6 @@ local notation "cE" => PkE.circuitCharge
 open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
-
-theorem rem_reveal {sd' : List GoodDigest} {sw' : Words}
-    (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
-    (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
-    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) =
-      expectedValue (rem sd sw w0) fun w => f w w :=
-  Seen.reveal hd hw f hf
 
 theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
     expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) =
@@ -110,8 +99,6 @@ theorem regular_zero_false (hc : SignedConsistent sd sw)
 
 end ShrincsGolfCandidate.S2769.Red
 
-/-! # Package K in the words of the outline (`PkK.lean`): H2 of `BillDet.lean` -/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkK
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -121,7 +108,6 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 open scoped ENNReal
 
-/-- H2. -/
 theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram Q_KEYGEN
     (fun h sk => by change Q_KEYGEN ≤ calls h (some <$> keygenIdeal sk); rw [calls_map]; exact calls_keygenIdeal_ge h sk) adv Q hQ
@@ -150,9 +136,6 @@ theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KE
 
 end ShrincsGolfCandidate.S2769.Red
 
-/-! Marginal and joint posterior laws for the two merge parents enter the
-union potential together. The non-merge estimate is independent of the
-argument that a repeat class is charged at most once. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -162,34 +145,11 @@ open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- The non-merge field of GuessLaws. -/
 def OtherGuesses : Prop :=
   ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
     SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤
       baseGuess w0 q + halfBadCharge sd + seedExtra
-
-/-- All the static sites, including the step-zero guard correction. -/
-theorem regular_site_price (hk : SkipOk sw) {q : Query} (hm : mergeFrameR1 q = none)
-    (y : BitVec 256) {s : Site} {xs : List Node} (hf : frame q = some (s,xs)) :
-    Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤
-      baseGuess w0 q + halfBadCharge sd + seedExtra :=
-  (PkE.regular_site hk hm hf).trans (add_le_add_left le_self_add _)
-
-theorem regular_guard {q : Query} (hm : mergeFrameR1 q = none) (y : BitVec 256)
-    (g : GuardSeed) (xs : List Node)
-    (hf : frame q = some (.bgsGuard g.pos g.owner g.leaf 0,xs)) :
-    Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤
-      baseGuess w0 q + halfBadCharge sd + seedExtra := by
-  refine (PkE.at_zero hm hf).trans ?_
-  rw [← seedExtra_add,baseGuess,hf]
-  exact add_le_add_left le_self_add _
-
-theorem pot_reveal (raw : CtrTab) {sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd')
-    (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (checks : List Check) :
-    expectedValue (rem sd (swOf raw sd w0) w0) (fun w =>
-      unionPot sd' (swOf raw sd' w) w checks) = unionPot sd (swOf raw sd w0) w0 checks :=
-  reveal_pot openView raw hd h0 checks
 
 section
 variable (other : OtherGuesses)
@@ -206,17 +166,6 @@ theorem guesses : GuessLaws where
     PkE.guess_two rfl rfl k.site_ne (outside_search k 0) (outside_search k 1)
       ((k.hidden_iff ds ws 0).mp (hi 0)) ((k.hidden_iff ds ws 1).mp (hi 1)) _ _
   other := other
-
-theorem pot_query (hk : SkipOk sw) (hc : SignedConsistent sd sw) (checks : List Check)
-    (q : Query) (y : BitVec 256) :
-    unionPot sd sw w0 ((sd,sw,q,y) :: checks) ≤
-      unionPot sd sw w0 checks + cost w0 checks sd q :=
-  unionPot_query (guesses other) hk hc checks q y
-
-theorem regular_bill (adv : Adversary Sizes69) (Q : Nat) :
-    Pr[fun x => regularChecks x.1 x.2.2.checks | detExp Q adv] ≤
-      expectedValue (detExp Q adv) fun x => bill x.1 x.2.2.checks :=
-  regularChecks_le_bill openView (guesses other) adv Q
 
 end
 end ShrincsGolfCandidate.S2769.Red

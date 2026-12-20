@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
 
-
 namespace ShrincsGolfCandidate.S2769.BudU60
 
 open ShrincsGolf OracleComp OracleSpec
@@ -14,16 +13,6 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
 open ShrincsGolfCandidate.S2769.BudU (Plain opC)
 
 def Dig (l : Nat) (ds : List Nat) : Prop := ∀ c, ds.getD c 0 ≤ htW l - 1
-
-theorem pl_top (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) : OnlyQueries Plain (signTopM seed t3 p ds) := by
-  exact onlyQueries_bind (onlyQueries_pure _ _) fun _ => onlyQueries_pure _ _
-
-theorem cost_top (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {ds : List Nat} (_hd : Dig 3 ds) :
-    compBlocks h (signTopM seed t3 p ds) ≤ opC := (Sparse.cost_signTopM h seed t3 p ds).le
-
-theorem cost_row7 (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) :
-    compBlocks h (signTopM seed t3 p ds) = Next60.rows.getD 7 0 :=
-  Sparse.cost_signTopM h seed t3 p ds
 
 theorem only_fst {P : Query → Prop} {α β : Type} (oa : OracleComp HashSpec (α × β))
     (h : OnlyQueries P (Prod.fst <$> oa)) : OnlyQueries P oa := by
@@ -75,13 +64,6 @@ def WordCap (U : WordFn) : Prop :=
     Bud.One c → Weigh h c w → 0 < t.cap →
     compBlocks h (U c A t k) ≤ t.cap + t.lazyHard w k + 1
 
-theorem ask_cap : WordCap (askU fullU) := by
-  intro h c A t k w hc hw _
-  have bound := full_bound h c w hc hw A k t
-  rw [askU, compBlocks_bind]
-  cases evalWithAnswerFn h (fullU c A t k) <;>
-    simp only [compBlocks_bind, compBlocks_hQuery, hc _ _ _ _ _, compBlocks_pure] <;> omega
-
 theorem again_cap {U : WordFn} (hu : BudU.ProgU U) : WordCap (againU U) := by
   intro h c A t k w hc hw ht
   have bound := hu.cap h c A t k w hc hw ht
@@ -91,30 +73,5 @@ theorem again_cap {U : WordFn} (hu : BudU.ProgU U) : WordCap (againU U) := by
 
 theorem ht_caps : ∀ l < 3, 0 < (htShape l).cap ∧ (htShape l).cap = Next60.mT l := by decide +kernel
 theorem fts_caps : ∀ s < 3, 0 < (ftsShape (4+s)).cap ∧ (ftsShape (4+s)).cap = Next60.mF := by decide +kernel
-
-theorem ht_row {U : WordFn} (hu : WordCap U) (h : Hash) (seed : BitVec 128)
-    {l : Nat} (hl : l < 3) (tree lf tr parent cr : Nat) :
-    compBlocks h (htTreeU U seed l tree lf tr parent cr) ≤
-      Next60.tree l + Next60.HB l + Next60.mT l + 1 := by
-  rw [htTreeU, compBlocks_bind, BudU.cost_leaves h seed (by omega), compBlocks_bind, compBlocks_pure]
-  refine (Nat.add_le_add_left (Nat.add_le_add_right
-    (hu h _ _ _ _ (fun _ => 1) (Bud.one_up (one_ht _ _ _) _ _ _ _)
-      (weigh_ht h l tree (evalWithAnswerFn h (htLeavesM seed l tree (some lf))).1) (ht_caps l hl).1) 0) _).trans ?_
-  rw [(ht_caps l hl).2, Next60.hard_values.1 l hl]
-  omega
-
-theorem fts_row {U : WordFn} (hu : WordCap U) (h : Hash) (seed : BitVec 128)
-    (gd : GoodDigest) (sib : Node) :
-    compBlocks h (ftsOfferU U seed gd sib) ≤
-      Next60.FS (2 ^ gd.pos.uLog) + 1 + Next60.FB gd.pos.sh + Next60.mF + 1 := by
-  have hs := BudU.sh_lt gd.pos
-  rw [ftsOfferU, compBlocks_bind, BudU.cost_allRounds, BudU.fts_nums _ hs, compBlocks_bind, compBlocks_pure]
-  refine (Nat.add_le_add_left (Nat.add_le_add_right
-    (hu h _ _ _ _ ftsWeight (Bud.one_up (one_fts _ _ _) _ _ _ _)
-      (weigh_fts h gd.pos.nat (evalWithAnswerFn h (ftsRoundsM seed gd ROUNDS [])).1 (gd.ch.digits 0) (BudU.dig_le gd.ch (by decide : 0 < 15))) (fts_caps _ hs).1) 0) _).trans ?_
-  simp only [HTPos.uLog, (fts_caps _ hs).2]
-  have e : 4 + gd.pos.sh + 3 = 7 + gd.pos.sh := by omega
-  rw [e, Next60.hard_values.2.2 _ hs]
-  omega
 
 end ShrincsGolfCandidate.S2769.BudU60

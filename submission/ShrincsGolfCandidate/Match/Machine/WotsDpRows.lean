@@ -2,7 +2,6 @@
 -- Connect count proofs to the shared row addresses. Locate each retained cell using the variable prefix sum and the shared cut tail.
 import ShrincsGolfCandidate.Match.Machine.WotsDpTab
 
-/-! A loaded DP section supplies every count read by the two unranking loops. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 

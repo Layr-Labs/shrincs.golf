@@ -13,10 +13,6 @@ theorem baseFine1 : gridCheck 79 Packed.Fine1base = true := by decide +kernel
 theorem lawFine1 : Packed.Fine1law.all budgetCheck = true := by decide +kernel
 theorem baseFine2 : gridCheck 79 Packed.Fine2base = true := by decide +kernel
 theorem lawFine2 : Packed.Fine2law.all budgetCheck = true := by decide +kernel
-theorem baseFork0 : gridCheck 28 Packed.Fork0base = true := by decide +kernel
-theorem lawFork0 : Packed.Fork0law.all budgetCheck = true := by decide +kernel
-theorem baseFork2 : gridCheck 28 Packed.Fork2base = true := by decide +kernel
-theorem lawFork2 : Packed.Fork2law.all budgetCheck = true := by decide +kernel
 
 theorem initial_ok {n : ℕ} {v : Rows} (h : gridCheck n v = true) (q l : ℕ) :
     GridOk n (cells q l fun a b _ => atH v a b 0) :=
@@ -337,14 +333,6 @@ theorem validFine2a0 : GoodHead Fine2a0 := head_sound (by decide +kernel)
 theorem validFine2a1 : GoodHead Fine2a1 := head_sound (by decide +kernel)
 theorem validFine2a2 : GoodHead Fine2a2 := head_sound (by decide +kernel)
 theorem validFine2a3 : GoodHead Fine2a3 := head_sound (by decide +kernel)
-theorem validFork0a0 : GoodHead Fork0a0 := head_sound (by decide +kernel)
-theorem validFork0a1 : GoodHead Fork0a1 := head_sound (by decide +kernel)
-theorem validFork0a2 : GoodHead Fork0a2 := head_sound (by decide +kernel)
-theorem validFork0a3 : GoodHead Fork0a3 := head_sound (by decide +kernel)
-theorem validFork2a0 : GoodHead Fork2a0 := head_sound (by decide +kernel)
-theorem validFork2a1 : GoodHead Fork2a1 := head_sound (by decide +kernel)
-theorem validFork2a2 : GoodHead Fork2a2 := head_sound (by decide +kernel)
-theorem validFork2a3 : GoodHead Fork2a3 := head_sound (by decide +kernel)
 
 def iterate (q l n : ℕ) (law base : Rows) : ℕ → Rows
   | 0 => cells q l fun a b _ => atH base a b 0
@@ -355,14 +343,6 @@ theorem iterate_ok {law base : Rows} (h : gridCheck n base = true) (t : ℕ) :
   cases t with
   | zero => exact initial_ok h q l
   | succ t => exact step_ok _ _ _ _ _
-
-theorem iterate_read {a b h : ℕ} {law base : Rows} (t : ℕ)
-    (hq : q ≤ 28) (hb : b < 8) (hj : j < n)
-    (init : gridCheck n base = true) (check : law.all budgetCheck = true) :
-    get (atH (iterate q l n law base (t+1)) a b h) j =
-      if 0 < a ∧ a+b ≤ l ∧ a+b+h ≤ q then
-        update l a b h (q-a-b-h) j law (iterate q l n law base t) else 0 :=
-  step_read hq hb hj (iterate_ok init t) (law_sound check _)
 
 theorem checkpoint {law base v u : Rows} {t : ℕ}
     (h : iterate q l n law base t = v) (next : same (Stripe.step q l n law v) u = true) :

@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZb
-/-! # Round 0 of the pair table, kernel program: merge forms, programs (`PairKZc.lean`) -/
 namespace P512Z
 open P512S hiding cm
 open Finset PowerSeries P512P P512K
@@ -10,8 +9,6 @@ set_option exponentiation.threshold 100000
 theorem pE' {q m : ℕ} {E : P512K.T2} (hb : bd2 m E = true) (s : ℕ) : ∀ y y', y + y' ≤ q → 0 ≤ eQ E s y y' ∧ eQ E s y y' * 2 ^ s ≤ (get 0 (get [] E y) y' : ℕ) ∧ get 0 (get [] E y) y' ≤ m := fun y y' _ =>
   ⟨by unfold eQ; positivity, le_of_eq (div_mul_cancel₀ _ (by positivity)), bd2_ok hb _ _⟩
 theorem kQ_nn (K : P512K.T3) (a b y : ℕ) : 0 ≤ kQ K a b y := by unfold kQ; positivity
-theorem eQ_nn (E : P512K.T2) (s y y' : ℕ) : 0 ≤ eQ E s y y' := by unfold eQ; positivity
-/-- Scale `2 ^ (40 + 48)`. -/
 theorem Q_ok {q b x y : ℕ} {K : P512K.T3} (hK : bd3 (2 ^ 60) K = true) (hw : bd (2 ^ 48) (tab (Nat.succ q) fun j => cl (b ^. j *. 2 ^. 48) (16 ^. j *. fct j)) = true) (hx : x ≤ q) (hy : y ≤ q) :
     PP B9 q (2 ^ 108) (2 ^ 88) (get 0 (get [] (qT q K (tab (Nat.succ q) fun j => cl (b ^. j *. 2 ^. 48) (16 ^. j *. fct j))) x) y) (qs q (b / 16) (kQ K) x y) := by
   refine qT_pp hx hy (fun j hj => ?_) fun j hj => by rw [qs, coeff_mk, if_neg hj]
@@ -32,7 +29,6 @@ theorem mS_ok {m n k : ℕ} {t : ℚ} {N N' : List ℕ} {P P' : ℕ → PS} (hN 
   have b : (q + 1) * ((q + 1) * ((q + 1) * (2 ^ 112 * m) * n)) ≤ k := le_trans (by gcongr <;> omega) hk
   exact (mS_pp (fun y hy => eS_pp hN t0 (pE' hE s) hy) hN' t0 rfl (lt_of_le_of_lt (a.trans ((Nat.le_mul_of_pos_left _ (by norm_num)).trans hk)) hB)).mono b
 include hQ he
-/-- Two groups. -/
 theorem fP_ok {A : List ℕ} {L : ℕ → ℕ → ℚ} (hA : Ser A L) : coeff q (sE q (eQ E s) (fun y => ∑ x ∈ range (q + 1), aS L x * qs q β (kQ K) x y) (fun y => ∑ x ∈ range (q + 1), aS L x * qs q β (kQ K) x y) * ex γ) * 2 ^ (344 + s) ≤ fP q (w9 *. Nat.succ q) e E A Q := by
   have p : ∀ y ≤ q, PP B9 q (2 ^ 198) (2 ^ 144) (get 0 (pyL q (w9 *. Nat.succ q) A Q) y) (∑ x ∈ range (q + 1), aS L x * qs q β (kQ K) x y) := fun y hy => by
     unfold pyL; rw [get_tab _ _ (Nat.lt_succ_of_le hy)]
@@ -44,7 +40,6 @@ theorem fP_ok {A : List ℕ} {L : ℕ → ℕ → ℚ} (hA : Ser A L) : coeff q 
   unfold fP; rw [fL_eq, fL_eq, tp_eq]
   refine le_trans (le_of_eq ?_) p3
   rw [pow_add]; ring
-/-- One group. -/
 theorem fS_ok {T : P512K.T2} {F : Tb3} (hT : Two T F) (hl : Q.length = q + 1) : coeff q ((∑ x ∈ range (q + 1), ∑ z ∈ range (q - x + 1), tS F x z * sE q (eQ E s) (qs q β (kQ K) x) (qs q β (kQ K) z)) * ex γ) * 2 ^ (288 + s) ≤ fS q (w9 *. Nat.succ q) e E T Q := by
   have p : ∀ x ≤ q, ∀ z ≤ q - x, PP B9 q (2 ^ 433) (2 ^ 56 * (2 ^ s * 2 ^ 88 * 2 ^ 88)) (mT (w9 *. Nat.succ q) (get 0 (get [] T x) z) (md (w9 *. Nat.succ q) (mS q (w9 *. Nat.succ q) (get [] (mp (eS q E) Q) x) (get [] Q z)))) (tS F x z * sE q (eQ E s) (qs q β (kQ K) x) (qs q β (kQ K) z)) := fun x hx z hz => by
     have p2 := mS_ok (s := s) (k := 2 ^ 343) hq hE (hQ x hx) (hQ z (by omega)) (by positivity) (by norm_num) (by rw [B9e]; norm_num)
@@ -56,7 +51,6 @@ theorem fS_ok {T : P512K.T2} {F : Tb3} (hT : Two T F) (hl : Q.length = q + 1) : 
   refine le_trans (le_of_eq ?_) p3
   rw [pow_add]; ring
 end
-/-! ### The sums of `r0B` -/
 section
 variable {q go s m : ℕ} {f : Fm0} {K : P512K.T3} {E : P512K.T2} {b τ ν : ℚ}
 variable (hq : q ≤ 28) (g0 : 0 < go) (b0 : 0 ≤ b) (c0 : 0 ≤ (τ * f.t + ν * f.v) / 16) (hV : VOk q f K E m s)
@@ -90,8 +84,6 @@ theorem pB_le {A : List ℕ} {L : ℕ → ℕ → ℚ} (hA : Ser A L) : bin2 q (
   rw [← mul_assoc, ← mul_assoc]
   exact low_le (n := x + z) (mul_nn (fun i hi => hA.nn (by omega) (by omega)) fun i hi => hA.nn (by omega) (by omega)) (aa_low L x z) fun i hi => Gf_le (by positivity) c0 hV hi
 end
-/-! ### `frm` -/
-/-- The value of form `f` for the cells `c`. -/
 def fV' (f : Fm0) (go : ℕ) (c : CeN) : ℕ → ℕ → ℕ → ℚ := fmV f (32 * go) (c.b : ℕ) (c.cc + 2 * c.h : ℕ) (c.o : ℕ)
 theorem ga_eq {f : Fm0} {t v : ℕ} (ht : f.t = t / 1024) (hv : f.v = v / 1024) (c : CeN) : (((c.cc + 2 * c.h : ℕ) : ℚ) * f.t + (c.o : ℕ) * f.v) / 16 = ((c.cc +. 2 *. c.h) *. t +. c.o *. v : ℕ) / (16384 : ℕ) := by
   nrm; rw [ht, hv]; push_cast; ring

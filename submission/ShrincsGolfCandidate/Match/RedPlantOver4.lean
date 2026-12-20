@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.SignerUnsent
 import ShrincsGolfCandidate.S2795.RedOverLaw
 
-/-! # `PlantOver.lean`, part 4 (`RedPlantOver4.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -24,34 +22,9 @@ open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 
 open scoped ENNReal
 
-/-- The signer lookup and the verifier on the same pair both return the
-planted label. Only rounds 1 through 13 use the signer's table. -/
-theorem eval_merge_planted (sk : SecretKey) (t : HTab) (base : Hash)
-    (p : PosN) (r : Fin 14) (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val))
-    (tops : List (Node × Node)) (tp : Node × Node)
-    (hp : (parents (.bgsMerge p r o x)).map (labelNode t.vals) = [tp.1, tp.2]) :
-    let h := planted sk t base
-    let value := labelNode t.vals (.inr (.bgsMerge p r o x))
-    evalWithAnswerFn h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) = value ∧
-      (1 ≤ r.val → tops.getD (child r.val o.val x.val) 0 = tp →
-        ((evalWithAnswerFn h (ftsMergeRowM p.val (posU p.val) r.val tops)).getD
-          (smGroup r.val o.val x.val) []).getD (smLaneAt r.val o.val) 0 = value) := by
-  intro h value
-  have ha := PlantU.sites sk t base
-  refine ⟨(eval_verify_merge h p r o x tp).trans
-    (eval_merge_canonical h t.vals ha p r o x tp hp), fun hr ht => ?_⟩
-  exact eval_merge_row h t.vals ha p r hr o x tops (by rw [ht]; exact hp)
-
-/-- P2. The real search of a tree that takes its first pair, on the planted hash. -/
 theorem eval_search_planted (sk : SecretKey) (t : HTab) (base : Hash) (x : STree) (hx : x.up = none) :
     evalWithAnswerFn (planted sk t base) (srchM (ctxOf t.vals x) x) = pairOf t.vals (t.sr x) x :=
   (PlantU.search sk t base x hx).trans (pairA_none hx)
-
-theorem eval_unsent_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) :
-    evalWithAnswerFn (planted sk t base)
-      (realU (skipOK w.l.val) t.vals w (parentCarry t.vals t.sr w)) =
-    pairU (skipOK w.l.val) t.vals (stream (t.sr w.sub)) w :=
-  (PlantU.unsent sk t base w).trans (pairA_some (sub_up w))
 
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_hQuery)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
@@ -100,8 +73,6 @@ theorem try_asked (h : Hash) (c : Ctx) (A : Judge) (b : Nat) (l r : Tr) (k : Nat
         rw [if_neg hm]
         exact List.mem_cons_of_mem _ (ih _ _ he)
 
-/-- An accepted root may be read more than once. Its first-read index
-is still the position used by the final word lookup. -/
 theorem accepted {v : CircuitVals} {f : Nat → Raw} {w : WotsLeaf}
     {ok : List Nat → Bool} {p : VT × VT} (hp : pairU ok v f w = some p) :
     msgQ w p.1.val p.2.val ∈ callsU ok v f w ∧
@@ -198,18 +169,5 @@ theorem eval_keygen_planted (sk : SecretKey) (t : HTab) (base : Hash) :
 theorem Plant.tab_vals {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w))
     (pm : MsgTab) (raw : CtrTab) : (w.tab pa pm raw).vals = w.vals :=
   tab_vals_of_given h pm raw
-
-/-- P4. **The real experiment against the planted game.** The factor is the bias of the coefficients; planting by time loses nothing. -/
-theorem experiment_le_planted {sizes : ShrincsGolf.Sizes} (programs : Programs sizes) (adv : Adversary sizes) (D : Finset Query)
-    (hD : ∀ sk, footprint (count (gameSk programs adv sk) 0) ⊆ D) (E : Bool × Nat → Prop) :
-    Pr[E | experiment programs adv] ≤ BIAS * Pr[E | do
-      let w ← $ᵗ Plant
-      let pa ← prfGiven w
-      let pm ← $ᵗ MsgTab
-      let raw ← $ᵗ CtrTab
-      let g ← tableDraw D
-      simulateQ (fixed (planted w.key (w.tab pa pm raw) (extend D ∅ g))) (count (gameSk programs adv w.key) 0)] :=
-  have := PkACD.finite_prfTab
-  PkACD.experiment_le_plan prfPlant_surj plan programs adv D hD E
 
 end ShrincsGolfCandidate.S2769.Red

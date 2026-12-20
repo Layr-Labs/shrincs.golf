@@ -444,50 +444,7 @@ theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   unfold usT
   omega
 
-theorem covered_usT {t : Choice} (c : covered U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : owner U t r ∈ usT U l r := by
-  by_cases ho : opened U {c | c ∈ l} r (owner U t r)
-  · exact Finset.mem_union_left _ (mem_opn.mpr ho)
-  have hlt : owner U t r < 512 := by
-    obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
-    exact owner_lt U t (by omega)
-  have hL : roundL r = 3 := Fire.roundL_mid h1 h2
-  have hl := (choice_lt t).2.2.2.1 r h1 h2
-  refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, Finset.mem_filter.mpr
-    ⟨Finset.mem_range.mpr (Nat.mod_lt _ (by decide)), t.leaf r, hl, fun x hx hxa => ?_⟩⟩)
-  obtain ⟨d, hd, e1, e2⟩ := levels (t.leaf r) hl x hx hxa
-  have ca := c.1 r h2
-  unfold coveredAt at ca
-  rw [hL] at ca
-  rcases ca d hd with ⟨h, hh, e, -⟩ | a
-  · exact absurd ⟨h, hh, e⟩ ho
-  · have := a x hx e1 e2
-    rwa [show child r (owner U t r) x = 8 * (owner U t r % 64) + x by unfold child; rw [hL]; omega] at this
-
-theorem covered_last {t : Choice} (c : covered U {c | c ∈ l} t) : owner U t 14 ∈ opn U l 14 := by
-  obtain ⟨h, hh, e, -⟩ := c.2 0 (by decide)
-  exact mem_opn.mpr ⟨h, hh, e⟩
-
 def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
-
-theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) : covTrue U {c | c ∈ l} ≤ cT l.length := by
-  refine five_le hU (fun r => if r = 14 then opn U l 14 else usT U l r) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rw [if_neg (by omega)]; exact usT_card hF (by omega) (by omega)
-  · split_ifs with h
-    · rw [h]; exact covered_last c
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      exact covered_usT c (by omega) (by omega)
-
-theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Choice) : covTrue U {c | c ∈ l} ≤ (l.length : ℚ) / 512 := by
-  refine (five_le (A := 512) hU (fun r => if r = 14 then opn U l 14 else Finset.range 512) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_).trans (le_of_eq ?_)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rw [if_neg (by omega), Finset.card_range]
-  · split_ifs with h
-    · rw [h]; exact covered_last c
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
-      exact Finset.mem_range.mpr (owner_lt U t (by omega))
-  · push_cast; ring
 
 end ShrincsGolfCandidate.CodeW.Cross
 

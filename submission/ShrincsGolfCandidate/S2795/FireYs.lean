@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.S2795.FireY
 import ShrincsGolfCandidate.S2795.FireF4
 
-/-! # Firewall: one sibling of rounds 2 to 12 (`FireYs.lean`) -/
 
 namespace ShrincsGolfCandidate.S2795.Fire
 
@@ -22,7 +21,6 @@ theorem blk_ge {L d x : Nat} (h : blk L d x) : 2 ^ (L - (d + 1)) ≤ x := by
 
 theorem L16 (r : Nat) : 2 ^ roundL r ≤ 16 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
 
-/-- A sibling that is opened as soon as it is known can be counted as processed. -/
 theorem St.next {c e0 e1 m B : Nat} {H : ι → Choice} (h : St U t c e0 e1 H) (hc : c = 16 * m + B) (hB : B < 16) (hm : m < 14)
     (ho : known U (Set.range H) (m + 1) B → opened U (Set.range H) (m + 1) B) : St U t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -59,7 +57,6 @@ theorem St.prev {c c' e0 e1 e0' e1' : Nat} {H : ι → Choice} (hc : c ≤ c') (
       rw [if_neg fun b => a ⟨by have := b.1; omega, b.2⟩]
       exact h4
 
-/-- Owner `x` in round `R`: every 512th signature. -/
 theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) :
     Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f R = x := by
   have lt : ∀ f : Choice, owner (2 ^ j) f R ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) hx
@@ -68,7 +65,6 @@ theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) 
   · rw [owner_act _ _ R (by omega), (mk_gen (lt f) hR hR').2.2.2, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
 
-/-- Five signatures with different leaves, from five opened owners of a group. -/
 theorem five_sig {q j r g : Nat} {H : Fin q → Choice} (hr : 2 ≤ r) (hr' : r < 14)
     (h : 5 ≤ ((range 8).filter fun x => opened (2 ^ j) (Set.range H) (r + 1) (8 * g + x)).card) :
     5 ≤ (univ.filter fun i => owner (2 ^ j) (H i) r % 64 = g).card := by

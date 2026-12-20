@@ -59,8 +59,6 @@ theorem next_run {a e d : Nat} (h : Loop im pc)
 
 open Pairs
 
-/-- The halfword stream is consumed low to high. A margin beyond the last
-store keeps even an unaligned next halfword's whole backing word intact. -/
 theorem one {a d e : Nat} {x : Token} (h : Loop im pc) (hp : s.pc = pc)
     (r : Cursor s a e d) (ha : a%2=0) (hd : d%4=0) (he : e%2=0)
     (hs : a+2 ≤ e) (hb : d+4*(copies x).length+8 ≤ a+2) (hz : e+256 ≤ MEMORY_BYTES)

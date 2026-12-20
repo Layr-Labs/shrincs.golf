@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentFail
 
-/-! The root answers form a list in discovery order. On good child lists
-a failed search either misses on this whole list or sees too many refusals.
-The statements concern physical hash keys, including when guards merge. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -132,8 +129,6 @@ end
 open ShrincsGolfCandidate.S2795.BudF (pr_none_le pr_cons_le Good Skip)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 
-/-- The count may include refusals after a winner, which only increases
-the upper bound. The keys, unlike the physical guard inputs, are distinct. -/
 theorem refused_count {α : Type} [Fintype α] [DecidableEq α] (B : Ans → Bool)
     (qs : List α) (hn : qs.Nodup) (j : Nat) :
     48 ^ j * pr (fun g : α → Ans => j ≤ (qs.map g).countP B) ≤

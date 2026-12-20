@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): synthSteps 82542 -> 94978
 -- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the fold pieces; synthSteps 82540 -> 82542
@@ -141,11 +142,11 @@ def tabCode : List (BitVec 32) := [
 
 theorem tabCode_length : tabCode.length = 28 := rfl
 
-/-- The routine's body: everything before the return (Yukon X8). -/
-def tabBody : List (BitVec 32) := tabCode.take 27
+/-- The routine's row loops: everything before the final zero store (Yukon X8; Yukon EV). -/
+def tabBody : List (BitVec 32) := tabCode.take 25
 
 theorem tabBody_of {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) : CodeAt im pc tabBody := by
-  have h := CodeAt.sub hc 0 27 (by decide)
+  have h := CodeAt.sub hc 0 25 (by decide)
   rwa [show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at h
 
 abbrev proCode : List (BitVec 32) := (tabCode.drop 0).take 1
@@ -803,6 +804,78 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
   · intro x hx
     rw [MachineState.getReg_setPC, hu4_pres x (not_mem_of hx (by simp)), hu3_reg,
       hu2_pres x hx, hu1_pres x (not_mem_of hx (by simp))]
+
+/-- Yukon EV (idea: ty-perbole, submission e4c66d28): the verifier's copy of the generator ends at the row loop; the
+final zero store and pointer step go (the caller steps `x10` past the pad cell, which keeps its initial zero). -/
+def tabCodeV : List (BitVec 32) := tabCode.take 25 ++ [0x00008067#32]
+
+theorem tabCodeV_length : tabCodeV.length = 26 := rfl
+
+theorem tabCodeV_body {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) : CodeAt im pc tabBody := by
+  have h := CodeAt.sub hc 0 25 (by decide)
+  rwa [show (tabCodeV.drop 0).take 25 = tabBody by decide,
+    show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at h
+
+theorem rows_length (m w : Nat) (ds : List Nat) (hw : 1 ≤ w) :
+    (ds.flatMap (rowCells m w)).length = ds.length * w := by
+  rw [List.length_flatMap]
+  simp only [rowCells_length m w _ hw, List.map_const', List.sum_replicate, smul_eq_mul]
+
+def tabStepsV (w : Nat) : Nat := 1 + 9 * (10 + 14 * (w - 1)) + 1
+def tabCyclesV (w : Nat) : Nat := 1 + 9 * (10 + 20 * (w - 1)) + 1
+
+theorem tab_runV {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) {m w base dp : Nat} {ds : List Nat}
+    (hm1 : 1 ≤ m) (hm : m < 16) (hw : 2 ≤ w) (hds : ds.length = 9)
+    (hb : base % 4 = 0) (hz : base + 4 * (9 * w) ≤ MEMORY_BYTES) (hdp : dp % 2 = 0)
+    (hdz : dp + 18 ≤ MEMORY_BYTES) (hsep : base + 32 * w ≤ dp - dp % 4)
+    (s : MachineState) (hpc : s.pc = pc)
+    (hx2 : s.getReg .x2 = W dp) (hx10 : s.getReg .x10 = W base) (hx12 : s.getReg .x12 = W (w - 1))
+    (hx13 : s.getReg .x13 = W m) (hx30 : s.getReg .x30 = W 32768) (hx31 : s.getReg .x31 = W 72)
+    (hdesc : ∀ i < 9, (s.getHalfword (W (dp + 2 * i))).toNat = ds.getD i 0) :
+    ∃ t, Steps im s (tabStepsV w) (tabCyclesV w) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      Wrote s t base (ds.flatMap (rowCells m w)) ∧ t.getReg .x10 = W (base + 4 * (9 * w)) ∧
+      t.getReg .x2 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
+  have hmem := mem24
+  have hcB := tabCodeV_body hc
+  have hcP : CodeAt im (pc + W 0) proCode := CodeAt.sub hcB 0 1 (by decide)
+  let u1 := proBlock.res.st.toState s (proBlock.res.pc.eval s + ((pc + W 0) - 0x1000#64))
+  have hrP : Steps im s 1 1 u1 := symRun_reloc proBlock (by decide) hcP s (by rw [hpc]; exact (BitVec.add_zero pc).symm) trivial
+  have hu1_pc : u1.pc = pc + W 4 := by
+    simp only [u1, SymState.toState_pc, proBlock.res, E.eval]; exact bv_reloc_off pc _ _ _ rfl
+  have hu1_pres : RegsPreserved [.x14] s u1 := SymState.regsPreserved rfl s _
+  have hu1_mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have hu1_x14 : u1.getReg .x14 = W 9 := by
+    simp only [u1, SymState.toState_getReg, proBlock.res, RegFile.get, E.eval]
+  have r1 : RowRegs u1 m w dp base ds.length := by
+    rw [hds]
+    exact ⟨(hu1_pres .x2 (by decide)).trans hx2, (hu1_pres .x10 (by decide)).trans hx10,
+      (hu1_pres .x12 (by decide)).trans hx12, (hu1_pres .x13 (by decide)).trans hx13, hu1_x14,
+      (hu1_pres .x30 (by decide)).trans hx30, (hu1_pres .x31 (by decide)).trans hx31⟩
+  have hdesc1 : ∀ i < ds.length, (u1.getHalfword (W (dp + 2 * i))).toNat = ds.getD i 0 := by
+    intro i hi
+    rw [hds] at hi
+    unfold MachineState.getHalfword
+    rw [hu1_mem]
+    exact hdesc i hi
+  obtain ⟨u2, hrR, hu2_pc, hw2, r2, hu2_pres⟩ :=
+    rows_run hcB hm1 hm hw ds u1 dp base (by omega) (by omega) hu1_pc r1 (by omega) (by omega) hdesc1 hb
+      (by rw [hds]; nlinarith) (by rw [hds]; omega)
+  rw [hds] at r2
+  have hfJ : fetch im u2 = some (.base (.JALR .x0 .x1 0#12)) := by
+    rw [CodeAt.fetch_at hc 25 0x00008067#32 rfl u2 (by rw [hu2_pc])]; rfl
+  have hrJ := BootNtt.Steps.of_jalr_reg hfJ
+  have hu2_x1 : u2.getReg .x1 = s.getReg .x1 :=
+    (hu2_pres .x1 (by decide)).trans (hu1_pres .x1 (by decide))
+  refine ⟨u2.setPC (u2.getReg .x1 &&& ~~~1#64), Steps.of_eq ((hrP.trans hrR).trans hrJ)
+    (by unfold tabStepsV; rw [hds] <;> ring) (by unfold tabCyclesV; rw [hds] <;> ring), by rw [hu2_x1]; rfl, ?_, ?_, ?_, ?_⟩
+  · have hw12 : Wrote s u2 base (ds.flatMap (rowCells m w)) :=
+      ⟨hw2.cells, fun a ha hz ho => (hw2.out a ha hz ho).trans (w32_congr hu1_mem a),
+        fun k hk => (hw2.keys k hk).trans (hu1_mem k)⟩
+    exact hw12.congr (fun _ => MachineState.getMem_setPC)
+  · rw [MachineState.getReg_setPC, r2.x10, show base + 4 * w * 9 = base + 4 * (9 * w) by ring]
+  · rw [MachineState.getReg_setPC, r2.x2]
+  · intro x hx
+    rw [MachineState.getReg_setPC, hu2_pres x hx, hu1_pres x (not_mem_of hx (by simp))]
 
 -- (pruned tab_body_run) Yukon X8: the generator's body without the return (inlined in the keygen glue; keygen fall-through: iwantaname21, submission 733dc9e1).
 

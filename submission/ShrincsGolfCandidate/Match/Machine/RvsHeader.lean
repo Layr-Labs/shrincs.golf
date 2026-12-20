@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): the header block sits at 0x3dc4 (`HDR_BASE`); its scanner calls and its jump to the tail stub are re-encoded; `header_run` takes `hlpHeader` (`headerCode_eq`).
 -- Modified 2026-12-18 (Yukon, R-b: packer and header tail in the freed `CODE_sort` copy at 0x19dc; idea: iwantaname21, submission b2b61243): 62 words; word 61 jumps to the stub at 0x19dc (`hlpTailStub`: store, `sp`, call of pack at 0x19f8, HALT).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the route table (`RouteTabAt`, at 0xfdf000) is kept to the pack call and passed to `PackSpec`.
@@ -17,13 +18,13 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 /-!
 # Final header preparation and packing handoff (`RvsHeader.lean`)
 
-Placed at `0x3dc4` (69 RV64IM instructions, immediately preceding the packer).
+Placed at `0x3db4` (69 RV64IM instructions, immediately preceding the packer).
 Performs:
 1. Salt restoration from spill slots `0x1a000..0x1a008` into `ADDR_R97` (`0x1060..0x1068`).
 2. Top-sibling stripping from slot 36 (`mnodeA 36 = 0x3520`) by `2^19 * 5 * 111237`
    into `ADDR_CARRY` (`0x1090..0x1098`).
 3. In-place rank-to-plainNo conversion of `ADDR_BGS_RK` (`0x1500..0x1578`, 15 words) by calling
-   `Loop.Row.scanRankCode` at `0x5114` on the existing rodata tables `RO_F_R0`, `RO_F_R1_RAW`,
+   `Loop.Row.scanRankCode` at `0x50fc` on the existing rodata tables `RO_F_R0`, `RO_F_R1_RAW`,
    `RO_F_MID`, `RO_F_R14`.
 4. (Yukon R-b) a jump to the stub at `0x19dc`: the r = 14 store, stack setup (`sp = 0xfa0000`),
    the call of `pack` at `0x19f8`, and a success `HALT` continuation (`x5 = 1`, `x10 = 0`, `ecall`).
@@ -107,8 +108,8 @@ theorem plainNo_eq_mid {r k : Nat} (hlo : 2 ≤ r) (hhi : r < 14) (hk : k < 255)
   simp only [if_neg (by omega : r ≠ 0), if_neg (by omega : r ≠ 1), if_pos hhi]
   rfl
 
-abbrev HDR_BASE : Word := 0x3dc4#64
-abbrev SCAN_PC  : Word := 0x5114#64
+abbrev HDR_BASE : Word := 0x3db4#64
+abbrev SCAN_PC  : Word := 0x50fc#64
 abbrev pcH (i : Nat) : Word := HDR_BASE + BitVec.ofNat 64 (4 * i)
 abbrev pcS (i : Nat) : Word := SCAN_PC + BitVec.ofNat 64 (4 * i)
 
@@ -154,7 +155,7 @@ def r0Code : List (BitVec 32) := [
   0x50090913#32,
   0x00fff637#32,
   0xfb060613#32,
-  0x2c401fef#32,
+  0x2bc01fef#32,
   0x0615b313#32,
   0x00134313#32,
   0x006585b3#32,
@@ -168,7 +169,7 @@ def r1Code : List (BitVec 32) := [
   0x00890913#32,
   0x00ffe637#32,
   0x7b060613#32,
-  0x29801fef#32,
+  0x29001fef#32,
   0x00b93023#32
 ]
 
@@ -180,7 +181,7 @@ def midInit : List (BitVec 32) := [
 def midLoop : List (BitVec 32) := [
   0x00ffd637#32,
   0xf8060613#32,
-  0x28001fef#32,
+  0x27801fef#32,
   0x00b93023#32,
   0x00890913#32,
   0xff3916e3#32
@@ -191,7 +192,7 @@ final `add x11, x11, x6` is the first word of the stub at 0x19dc). -/
 def r14Code : List (BitVec 32) := [
   0x00ffd637#32,
   0x38060613#32,
-  0x26801fef#32,
+  0x26001fef#32,
   0x06f5b313#32,
   0x00134313#32
 ]
@@ -199,7 +200,7 @@ def r14Code : List (BitVec 32) := [
 /-- 1 word [61..62) (Yukon R-b, idea: iwantaname21, submission b2b61243): jump to the stub at 0x19dc, which adds, stores
 r = 14 at `0x1570`, sets `sp = 0xfa0000`, calls pack at `0x19f8` and halts. -/
 def finishCode : List (BitVec 32) := [
-  0xb25fd06f#32
+  0xb35fd06f#32
 ]
 
 def headerCodeImpl : List (BitVec 32) :=
@@ -1670,15 +1671,15 @@ theorem header_fits : headerCode.length ≤ 62 := by
 /-- Yukon R-d: the header block is the moved block `hlpHeader`. -/
 theorem headerCode_eq : headerCode = ShrincsGolfCandidate.S2769.Machine.hlpHeader := by decide
 
-theorem header_run {im : Image} (hc0 : CodeAt im 0x3dc4 ShrincsGolfCandidate.S2769.Machine.hlpHeader) : HeaderSpec im := by
-  have hc : CodeAt im 0x3dc4 headerCode := by rw [headerCode_eq]; exact hc0
+theorem header_run {im : Image} (hc0 : CodeAt im 0x3db4 ShrincsGolfCandidate.S2769.Machine.hlpHeader) : HeaderSpec im := by
+  have hc : CodeAt im 0x3db4 headerCode := by rw [headerCode_eq]; exact hc0
   intro hfields hpack hstub hscan s gd f os x fuel i j hpc hro hroute hspill hdig hlim hfts hlayers
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
-  have hcSalt : CodeAt im 0x3dc4#64 RvsHeaderP.saltCode := by
+  have hcSalt : CodeAt im 0x3db4#64 RvsHeaderP.saltCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     exact RvsPackP.CodeAt.append_left hc'
-  have hcStrip : CodeAt im (0x3dc4#64 + 24#64) RvsHeaderP.stripCode := by
+  have hcStrip : CodeAt im (0x3db4#64 + 24#64) RvsHeaderP.stripCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     have h := RvsPackP.CodeAt.append_right (a := RvsHeaderP.saltCode) hc'

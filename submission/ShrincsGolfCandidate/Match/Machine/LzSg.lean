@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): stream C is 176 bytes (was 320); the data segment is 1568 bytes at 0xfff9e0; `route_run` replaces `sgC_run`
@@ -39,8 +41,8 @@ rank part.  It is loaded at `0xfffa90`.
   `sgB_run` evaluates it from `sgMid` to `sgEnd`, whose last 1,248 bytes are `sgCompNat`.
 
 The loop is shared: each pass enters it with `jal sp` and the word after the loop returns
-through `sp`.  `run` lifts both passes to any image that holds the stage at `0x5368` and the
-three words at `0x51ac`.
+through `sp`.  `run` lifts both passes to any image that holds the stage at `0x5344` and the
+three words at `0x5194`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -193,12 +195,12 @@ def s1Code : List (BitVec 32) :=
   [0x00010513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0x0100016f#32]
 
 /-- Second pass, first half: `a0` = `2^24`, `a1` = the rank part at `0xfffb20`, jump to the F-row
-generator at `0x2288` (Yukon R-f), which goes on to `0x51ac`. -/
-def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xf01fc06f#32]
+generator at `0x2288` (Yukon R-f), which goes on to `0x5194`. -/
+def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xf25fc06f#32]
 
-/-- Second pass, second half (at `0x51ac`): `a0` = the packed rank part at `0xfffcfa` (`a1` + 474),
+/-- Second pass, second half (at `0x5194`): `a0` = the packed rank part at `0xfffcfa` (`a1` + 474),
 `a2` = `2^24`, then (Yukon R1) the jump to R1's start-up words at `0x20b8` (Yukon S1). -/
-def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xf05fc06f#32]
+def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xf1dfc06f#32]
 
 def retCode : List (BitVec 32) := [0x00010067#32]
 
@@ -209,12 +211,12 @@ theorem stage_length : stage.length = 36 := rfl
 /-- Yukon R1, at `0x20b8` (Yukon S1): the call of the loop for the second pass, then the third pass
 (`a0` = the route-table stream at `0xfff9e0`, `a1` = `0xff5000`, `a2` = `a1 + 1184`; Yukon RT: it calls the
 decoder `Lz.rtCode` at `0x28c4`). -/
-def passBCode : List (BitVec 32) := [0x2d40316f#32]
+def passBCode : List (BitVec 32) := [0x2b00316f#32]
 def passCCode : List (BitVec 32) := [0x01000537#32, 0x9e050513#32, 0x00ff55b7#32, 0x4a058613#32, 0x7f80016f#32]
 
-shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
-shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
-shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
+shrincs_block s1Block := symRun {} s1Code 0x5344#64 6
+shrincs_block s2Block := symRun {} s2Code 0x535c#64 3
+shrincs_block slotBlock := symRun {} slotCode 0x5194#64 3
 shrincs_block passBBlock := symRun {} passBCode 0x20b8#64 1
 shrincs_block passCBlock := symRun {} passCCode 0x20bc#64 5
 
@@ -231,8 +233,8 @@ theorem dataAll_eq : Lz.natBytes (176 + 1392) Lz.sgNatAll = dataC ++ data := by 
 
 abbrev stageSteps : Nat := 100081
 
-private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
-    (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
+private theorem ret_run {im : Image} (hc : CodeAt im 0x53d0#64 retCode) (s : MachineState)
+    (hp : s.pc = 0x5368#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = a ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.JALR .x0 .x2 0#12)) := by
@@ -245,11 +247,11 @@ private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : Mac
 
 The first pass leaves each of the 27 F rows (8 dwords at `0xff35b0 + 64 * j`) with its first two
 columns (the limit `L` and the modulus `M`) and six zero dwords.  The generator (`genCode`, 32 words
-at `0x2288`, entered from the second pass's header jump at `0x5388`) fills them in: per table
+at `0x2288`, entered from the second pass's header jump at `0x5364`) fills them in: per table
 `E = 0x700000`, `Bk = 0x9e0000`, `P = 1`, `J = 0`, `K = 4`; per row it writes `E`, `Bk`,
 `es = (J >> [M = 0]) * L`, `bs = M << K`, `r = (-M) remu M` and `P`, then `E += es * P`,
 `Bk += bs * P`, `P <<= 1`, `J = 48`, `K = 5`; a row with `M = 0` ends a table (`gStep`, `gSt`).
-It returns to `0x51ac` with `a1` kept.  `gen_run` lifts it from `sgMidS` to `sgMid`. -/
+It returns to `0x5194` with `a1` kept.  `gen_run` lifts it from `sgMidS` to `sgMid`. -/
 
 section FGen
 open ShrincsGolfCandidate.S2769.Machine.Lz (BytesAt byteOf)
@@ -1073,19 +1075,19 @@ theorem midR_books : (Lz.sgMidR >>> (8 * 3136)) <<< (8 * 3136) + Lz.booksNat = L
   decide +kernel
 
 /-- The three unpacking passes and (Yukon R-f) the F-row generator, for any image that holds the
-stage at `0x5368`, the second-pass words at `0x51ac`, the pass words at `0x20b8` (Yukon S1) and the
+stage at `0x5344`, the second-pass words at `0x5194`, the pass words at `0x20b8` (Yukon S1) and the
 generator at `0x2288`: from the stored segment at `0xfff9e0` (the old segment at `0xfffa90`, its stream
 at `sp` = `0xfffab4`) and the fold tables at `0xff3c90` to the list `dst` at `0xff2970`, the list `comp`
 at `0xfffb20` and the route table at `0xff5000`, ending at `0x20d0`. -/
-theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
+theorem run {im : Image} (hc : CodeAt im 0x5344#64 stage) (hslot : CodeAt im 0x5194#64 slotCode)
     (hpB : CodeAt im 0x20b8#64 passBCode) (hpC : CodeAt im 0x20bc#64 passCCode)
-    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5988#64 Lz.bR1) (hP : CodeAt im 0x3ebc#64 Lz.bP)
-    (hR2 : CodeAt im 0x5aa8#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
+    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5964#64 Lz.bR1) (hP : CodeAt im 0x3eac#64 Lz.bP)
+    (hR2 : CodeAt im 0x5a84#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
     (hT : CodeAt im 0x28b0#64 Lz.bT)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd2 0 = true)
     (hlenB : comp.length = 1248) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x5368#64) (hsp : s.getReg .x2 = W 0xfffab4)
+    (s : MachineState) (hpc : s.pc = 0x5344#64) (hsp : s.getReg .x2 = W 0xfffab4)
     (hdata : DataAt (Lz.natBytes (176 + 1392) Lz.sgNatAll) 0xfff9e0 s)
     (hfold : DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 s)
     (hzero : ∀ a : Word, 0xff2970 ≤ a.toNat →
@@ -1095,14 +1097,14 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
       DataAt dst 0xff2970 t ∧ DataAt comp 0xfffb20 t ∧
       DataAt (Lz.natBytes 1184 Lz.sgTabNat) 0xff5000 t ∧
       MemEqOutside [(0xff2970, 0x1000000)] s t := by
-  have hcS1 : CodeAt im 0x5368#64 s1Code := CodeAt.sub hc 0 6 (by decide)
-  have hcS2 : CodeAt im 0x5380#64 s2Code := CodeAt.sub hc 6 3 (by decide)
-  have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
-  have hcRet : CodeAt im 0x53f4#64 retCode := CodeAt.sub hc 35 1 (by decide)
+  have hcS1 : CodeAt im 0x5344#64 s1Code := CodeAt.sub hc 0 6 (by decide)
+  have hcS2 : CodeAt im 0x535c#64 s2Code := CodeAt.sub hc 6 3 (by decide)
+  have hcLoop : CodeAt im 0x5368#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
+  have hcRet : CodeAt im 0x53d0#64 retCode := CodeAt.sub hc 35 1 (by decide)
   have st1 := symRun_sound s1Block hcS1 s hpc (by simp only [s1Block.res, Result.obligs, Oblig.all])
   let u1 := s1Block.res.toState s
-  have u1pc : u1.pc = 0x538c#64 := rfl
-  have u1_2 : u1.getReg .x2 = 0x5380#64 := rfl
+  have u1pc : u1.pc = 0x5368#64 := rfl
+  have u1_2 : u1.getReg .x2 = 0x535c#64 := rfl
   have u1_10 : u1.getReg .x10 = W (0xff2970 + 53572) := hsp
   have u1_11 : u1.getReg .x11 = W (0xff2970 + 0) := rfl
   have u1_12 : u1.getReg .x12 = W (0xff2970 + 4896) := rfl
@@ -1134,7 +1136,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   have u3mem : ∀ a, u3.getMem a = h.getMem a := SymState.memEq_of_nil (st := slotBlock.res.st) rfl h _
   have st3b := symRun_sound passBBlock hpB u3 u3pc (by simp only [passBBlock.res, Result.obligs, Oblig.all])
   let u4 := passBBlock.res.toState u3
-  have u4pc : u4.pc = 0x538c#64 := rfl
+  have u4pc : u4.pc = 0x5368#64 := rfl
   have u4_2 : u4.getReg .x2 = 0x20bc#64 := rfl
   have u4_10 : u4.getReg .x10 = W (0xff2970 + 54154) := by
     simp only [u4, u3, Result.toState_getReg, passBBlock.res, slotBlock.res, RegFile.get, E.eval, BinOp.eval,

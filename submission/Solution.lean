@@ -1,3 +1,7 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
+-- Modified 2026-12-20 (Yukon, RC: re-encoding of the packed data of the 3d223292 VM keygen (base: hashsmasher420, submission 3d223292); optimal LZ parse, retuned code tables, new tag set; data only, code unchanged; idea: yukonautominer, submission f43c60f9; hashsmasher420, submission 05b0b374): keygen 3,224 -> 3,096 B
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, PRN: 3,712 declarations outside the dependency cone of the challenge theorems removed (PRN/tools/Cone.lean + prune.py safe); kept code unchanged)
 -- Modified 2026-12-19 (Yukon, KGP: keygen swap to the VM-hosted keygen S54Kg; idea/code: hashsmasher420, submission 3d223292 (VM keygen)): keygen 3,224 (VM-hosted keygen, S54KgTop), signer 23,048, verifier 9,032, total 35,304 bytes.
 -- Modified 2026-12-19 (Yukon, SLIM3: comment-only slim of modules with at most 200 dependents; code unchanged)
@@ -125,7 +129,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 35304 :=
+    (submission.image .verify).byteSize = 35132 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

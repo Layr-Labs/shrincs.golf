@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
@@ -101,7 +103,7 @@ def headerBlock (l : Fin 4) (tr : Bool) :=
 
 def ret : List (BitVec 32) := [0x00020067#32]
 
-/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x627c), `Lz.bT`
+/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x6258), `Lz.bT`
 (5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
 mk_swb.py. -/
 def wbWords : List (BitVec 32) :=
@@ -111,8 +113,8 @@ def wbWords : List (BitVec 32) :=
    0x02099993,0x01390933,0x0301b883,0x0381ba03,0x00000793,0xfff20813,0x00000993,0x00d4b023,
    0x00e4b423,0x00f4b823,0x0004bc23,0x0204b023,0x0304b423,0x0314b823,0x04048493,0x01270733,
    0x005787b3,0x01380833,0xfffa0a13,0xfc0a18e3,0x04018193,0xfff20213,0xf80210e3,0x009e0337,
-   0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x1990306f,0x0002b683,0x02069693,0x0206d693,
-   0xfed2b823,0x0c80306f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
+   0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x1750306f,0x0002b683,0x02069693,0x0206d693,
+   0xfed2b823,0x0a40306f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
    0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
    0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00000013,0x00000013,
    0x00000013,0x00000013,0x00000013,0x00000013,0x00000013]

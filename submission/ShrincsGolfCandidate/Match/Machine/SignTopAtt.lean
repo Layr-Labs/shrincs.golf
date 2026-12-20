@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): the rest offsets are 12 bytes earlier (mid 1712).
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
@@ -423,13 +425,13 @@ def finish := finishCode ++ CodeW.Dig.M.Linked.ranksHead
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0xffffffffffffdeb4#64) finishCode
-  ranks : CodeAt im (pc+420+0xffffffffffffded0#64) CodeW.Dig.M.Linked.ranksHead
+  extra : CodeAt im (pc+420+0xffffffffffffdecc#64) finishCode
+  ranks : CodeAt im (pc+420+0xffffffffffffdee8#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1740)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1737)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
-    (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+7708) rest := by
+    (place : pc = 0x45b4#64) :
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+7696) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -443,7 +445,7 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1740)
   · rw [place]; exact d
   · rw [place]; exact e
 
-theorem run (h : p.Fits) (hc : At p.image pc) (_place : pc = 0x45cc#64)
+theorem run (h : p.Fits) (hc : At p.image pc) (_place : pc = 0x45b4#64)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : GoodDigest} {c : Nat} (out : HoutAt s ans) (dec : decodeHMsg ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
@@ -788,10 +790,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1712)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1709)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
-    (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+7708) rest := by
+    (place : pc = 0x45b4#64) :
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+7696) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -815,7 +817,7 @@ def Fresh (p : Parts) (pc : Word) : Prop :=
             if j+1 > REJ_CAP then Done p.image u none
             else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
 
-theorem attempt_of_fresh (h : p.Fits) (hc : At p.image pc) (place : pc = 0x45cc#64) (fresh : Fresh p pc) :
+theorem attempt_of_fresh (h : p.Fits) (hc : At p.image pc) (place : pc = 0x45b4#64) (fresh : Fresh p pc) :
     Attempt p pc := by
   intro sk msg top x fuel i j cache s t ans gd range r dec ban
   obtain ⟨k,c,u,hk,b,gate,pos,live,out,dig,_,_,high,low⟩ := Gate.admitted h hc.gate r dec ban
@@ -1040,10 +1042,10 @@ def helpers : List (BitVec 32) :=
 
 theorem helpers_length : helpers.length = 61 := rfl
 
-def helperPC (l : Fin 3) : Word := ![0x5068,0x5044,0x5020] l
+def helperPC (l : Fin 3) : Word := ![0x5050,0x502c,0x5008] l
 
 def callPC (l : Fin 3) (fresh : Bool) : Word :=
-  if fresh then ![0x4f2c,0x4d44,0x4b5c] l else ![0x4f18,0x4d30,0x4b48] l
+  if fresh then ![0x4f14,0x4d2c,0x4b44] l else ![0x4f00,0x4d18,0x4b30] l
 
 def initCall (l : Fin 3) (fresh : Bool) : BitVec 32 :=
   if fresh then ![0x13c000ef,0x300000ef,0x4c4000ef] l else ![0x150000ef,0x314000ef,0x4d8000ef] l
@@ -1068,9 +1070,9 @@ structure Params (l : Fin 3) (lf : Nat) (s : MachineState) : Prop where
   hdr : s.getReg .x24 = (w l <<< 12) ||| (w lf <<< 16)
   cursor : s.getReg .x31 = w (SFit.activeBase l)
 
-theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
+theorem params_loop (hc : CodeAt im 0x5008 helpers) (hp : s.pc = helperPC l)
     (leaf : s.getReg .x19 = w lf) :
-    ∃ t k, k ≤ 18 ∧ Steps im s k (k+6) t ∧ t.pc = 0x50ac ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t k, k ≤ 18 ∧ Steps im s k (k+6) t ∧ t.pc = 0x5094 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x18 = s.getReg .x18 ∧
       t.getReg .x19 = s.getReg .x19 ∧ t.getReg .x20 = s.getReg .x20 ∧
       (∀ a, t.getMem a = s.getMem a) ∧ Params l lf t := by
@@ -1081,23 +1083,23 @@ theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
   have src : s.getReg .x19 * w (24*htL l) + w 0x50000 = w (leafSrc (layer l) lf) := by
     rw [leaf,w,w,w,w,bv_ofNat_mul,bv_ofNat_add]
     congr 1; unfold leafSrc CosetNTT.chains layer; dsimp; ring
-  have last : CodeAt im 0x5088 initSuffix := CodeAt.sub hc 26 9 (by decide)
+  have last : CodeAt im 0x5070 initSuffix := CodeAt.sub hc 26 9 (by decide)
   fin_cases l
-  · have first : CodeAt im 0x5068 (initPrefix 0) := CodeAt.sub hc 18 8 (by decide)
+  · have first : CodeAt im 0x5050 (initPrefix 0) := CodeAt.sub hc 18 8 (by decide)
     have pre := symRun_reloc p0 rfl first s hp trivial
-    let v := p0.res.st.toState s (p0.res.pc.eval s + (0x5068#64 - 0x1000#64))
+    let v := p0.res.st.toState s (p0.res.pc.eval s + (0x5050#64 - 0x1000#64))
     have post := symRun_reloc initEnd rfl last v rfl trivial
     exact ⟨_,17,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 0 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
-  · have first : CodeAt im 0x5044 (initPrefix 1) := CodeAt.sub hc 9 9 (by decide)
+  · have first : CodeAt im 0x502c (initPrefix 1) := CodeAt.sub hc 9 9 (by decide)
     have pre := symRun_reloc p1 rfl first s hp trivial
-    let v := p1.res.st.toState s (p1.res.pc.eval s + (0x5044#64 - 0x1000#64))
+    let v := p1.res.st.toState s (p1.res.pc.eval s + (0x502c#64 - 0x1000#64))
     have post := symRun_reloc initEnd rfl last v rfl trivial
     exact ⟨_,18,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 1 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
-  · have first : CodeAt im 0x5020 (initPrefix 2) := CodeAt.sub hc 0 9 (by decide)
+  · have first : CodeAt im 0x5008 (initPrefix 2) := CodeAt.sub hc 0 9 (by decide)
     have pre := symRun_reloc p2 rfl first s hp trivial
-    let v := p2.res.st.toState s (p2.res.pc.eval s + (0x5020#64 - 0x1000#64))
+    let v := p2.res.st.toState s (p2.res.pc.eval s + (0x5008#64 - 0x1000#64))
     have post := symRun_reloc initEnd rfl last v rfl trivial
     exact ⟨_,18,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 2 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
@@ -1164,7 +1166,7 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
       Nat.mul_zero,Nat.add_zero]
     exact a.cursor
 
-theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fresh)
+theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5008 helpers) (place : pc = callPC l fresh)
     (hc : CodeAt im pc [initCall l fresh]) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
@@ -1191,8 +1193,8 @@ theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : p
     intro i hi
     simp only [NodeAt,m]
     exact start i hi
-  have ini : CodeAt im 0x50ac init := CodeAt.sub shared 35 25 (by decide)
-  have ret : CodeAt im 0x5110 [0x00008067#32] := CodeAt.sub shared 60 1 (by decide)
+  have ini : CodeAt im 0x5094 init := CodeAt.sub shared 35 25 (by decide)
+  have ret : CodeAt im 0x50f8 [0x00008067#32] := CodeAt.sub shared 60 1 (by decide)
   obtain ⟨u,vu,pu,ru,su,tu,iu,ku,fr,entry,g,cur⟩ :=
     init_loop ini pv (tv.trans (show a.getReg .x18 = w tree from tr)) args hl data
       (table_keep_high ro (fun q _ => m q))
@@ -1210,7 +1212,7 @@ theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : p
   simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
   exact cur
 
-theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
+theorem enter (shared : CodeAt im 0x5008 helpers) (place : pc = callPC l false) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
@@ -1253,7 +1255,7 @@ theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) 
 def savedCost (l : Fin 3) (lf : Nat) :=
   Trace.Compact.price (layer l) (Trace.first (layer l) lf) (row91 (layer l)).size
 
-theorem active_run (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
+theorem active_run (shared : CodeAt im 0x5008 helpers) (place : pc = callPC l false) (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
@@ -1362,7 +1364,7 @@ theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
   · have max : htL (l.val+1) ≤ 22 := by fin_cases l <;> decide
     omega
 
-theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
+theorem cached_run (shared : CodeAt p.image 0x5008 helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
@@ -2038,10 +2040,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+860) (code ++ body))
   exact ⟨placed a,b⟩
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+8252) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+8240) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+8252) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+8240) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

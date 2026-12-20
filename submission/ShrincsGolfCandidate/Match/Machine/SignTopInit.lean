@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): the signer size constant follows the smaller data segment
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the stored segment is 160 bytes shorter (`linked` size).
 -- Modified 2026-12-18 (Yukon, R-b0: the search books generated at start-up): the stored segment is 560 bytes shorter (`linked` size).
@@ -144,11 +145,11 @@ theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
-    (target : 0x3484 + signExtend21 d = Release.entry children) :
+    (target : 0x3480 + signExtend21 d = Release.entry children) :
     let base := Release.entry children
-    Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
+    Release.At p.image base ∧ CodeAt p.image 0x39c0 children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 12608 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 12596 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

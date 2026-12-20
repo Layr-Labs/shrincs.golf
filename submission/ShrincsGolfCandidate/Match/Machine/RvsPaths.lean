@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): the head sits at 0x319c (`paths_head`); word 15 jumps from 0x31d8.
 -- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B); `pathsCode` keeps words 0..14 and a jump): `pcP`/`cutP` index the head and the moved words; one jump step in the prologue
@@ -493,7 +495,7 @@ private def subWrites (l slot0 len : Nat) : List (Nat × Nat) :=
 
 private theorem open_path_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     (hloop : CodeAt im 0x1ac8 hlpPathLoop) (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords)
-    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x61d4 carryCode)
+    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x61b0 carryCode)
     {s : MachineState} {p : HTPos} {l heap slot0 : Nat} {q : VT × VT} {o : LayerOut}
     {retPC : Word}
     (hl : l < 4) (hroom : HeapRoom heap l)
@@ -600,7 +602,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hp
   have st2b := symRun_sound blkSib0b (mid_code hmid) s2a s2a_pc hob2b
   have st2 := st2a.trans st2b
   set s2 := blkSib0b.res.toState s2a
-  have s2_pc : s2.pc = 0x61d4#64 := rfl
+  have s2_pc : s2.pc = 0x61b0#64 := rfl
   have s2b_reg : RegsPreserved [.x1, .x5, .x11, .x12] s2a s2 := SymState.regsPreserved rfl s2a _
   have s2_reg : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x20] s1 s2 :=
     s2a_reg.trans s2b_reg (by decide) (by decide)

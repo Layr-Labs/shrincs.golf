@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-19 (Yukon, R-t1: shared twins check): the lower search gets `sel_at`.
@@ -46,7 +47,7 @@ theorem length (l : Fin 3) : (code l).length = 10 := by fin_cases l <;> rfl
 
 structure At (im : Image) (pc : Word) (l : Fin 3) : Prop where
   args : CodeAt im pc [Winner.initCall l true]
-  sharedInit : CodeAt im 0x5020 Winner.helpers
+  sharedInit : CodeAt im 0x5008 Winner.helpers
   place : pc = Winner.callPC l true
   test : CodeAt im (pc+4) choose
   ordinary : CodeAt im (pc+8) (plain l)
@@ -56,7 +57,7 @@ structure At (im : Image) (pc : Word) (l : Fin 3) : Prop where
 variable {im : Image} {pc : Word} {s t : MachineState} {l : Fin 3}
     {tree lf i n : Nat} {co : List Nat}
 
-theorem placed (sharedInit : CodeAt im 0x5020 Winner.helpers)
+theorem placed (sharedInit : CodeAt im 0x5008 Winner.helpers)
     (place : pc = Winner.callPC l true) (a : CodeAt im pc (row l)) : At im pc l := by
   obtain ⟨args,r⟩ := split_code a
   change CodeAt im (pc+4) _ at r
@@ -466,7 +467,7 @@ theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
 open Sr.Packed (StagedEnds)
 open Sr.Packed.Setup (plan)
 
-theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
+theorem run (sharedInit : CodeAt im 0x5008 Winner.helpers)
     (place : pc+8 = Winner.callPC l true) (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
@@ -548,7 +549,7 @@ def Miss (l : Fin 3) (tree lf : Nat) (pc : Word) (s t : MachineState)
     StagedEnds (plan (layer l) tree) t y.1 ∧ Trace.Recorded (layer l) lf y.2 t ∧
     c.cycles ≤ freshCycles l ∧ c.calls = freshCalls l ∧ c.calls = c.blocks
 
-theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem fresh_run (sharedInit : CodeAt p.image 0x5008 Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -772,7 +773,7 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
   offer : Sr.UO.OfferFix (parentAt l gd.pos cr) t
   out : Result l cr t y.top
 
-theorem tree_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem tree_run (sharedInit : CodeAt p.image 0x5008 Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -962,7 +963,7 @@ structure Queried (l : Fin 3) (gd : GoodDigest) (cr : Nat) (next : Word)
   cycles : c.cycles + 104403 ≤ SFit.fresh l + Lower.price (layer l)
   out : Exit l cr next t y.top
 
-theorem again_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem again_run (sharedInit : CodeAt p.image 0x5008 Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) {win : Word} (read : CodeAt p.image win reread)
     (off : BitVec 21) (jump : decodeInstruction p.win = some (.base (.JAL .x0 off)))
     (target : 0x26d0 + signExtend21 off = win)

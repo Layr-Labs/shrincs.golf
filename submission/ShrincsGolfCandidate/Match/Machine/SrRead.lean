@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
@@ -842,8 +843,8 @@ theorem clear_turn (hc : CodeAt im pc clearCode) (s : MachineState) (hp : s.pc =
 def indexCode : List (BitVec 32) := [
   0x0044e303#32, 0x0304b383#32, 0x0266f6b3#32, 0x02677733#32, 0x02770733#32,
   0x00d70733#32, 0x02677733#32, 0x00c4e303#32, 0x00371713#32, 0x00e30333#32,
-  0x00289393#32, 0x00730e33#32, 0x0043c393#32, 0x00730333#32]
-shrincs_block indexBlock := symRun {} indexCode 0x1000#64 14
+  0x00289393#32, 0x00730e33#32, 0x004e4313#32]
+shrincs_block indexBlock := symRun {} indexCode 0x1000#64 13
 
 theorem clear_run (hc : CodeAt im pc clearCode) (n : Nat) (hn : 0 < n)
     (a z : Nat) (ha : a % 8 = 0) (hz : z ≤ MEMORY_BYTES) (len : a+8*n = z)
@@ -900,13 +901,38 @@ structure RowAt (s : MachineState) (a m b : Nat) : Prop where
 
 def slot (b x side : Nat) := b + 8*x + 4*side
 
+/-- Yukon XO: flipping bit 2 of an 8-aligned base plus `c < 8` is adding `c ^^^ 4`. -/
+theorem xor4_split (k c : Nat) (hc : c < 2^3) : (2^3*k + c) ^^^ 4 = 2^3*k + (c ^^^ 4) := by
+  apply Nat.eq_of_testBit_eq
+  intro j
+  have h4 : c ^^^ 4 < 2^3 := Nat.xor_lt_two_pow hc (by decide)
+  rw [Nat.testBit_xor, Nat.testBit_two_pow_mul_add k hc, Nat.testBit_two_pow_mul_add k h4, Nat.testBit_xor]
+  split
+  · rfl
+  · have : Nat.testBit 4 j = false := Nat.testBit_lt_two_pow
+      (Nat.lt_of_lt_of_le (by decide : 4 < 2^3) (Nat.pow_le_pow_right (by decide) (by omega)))
+    simp [this]
+
+/-- Yukon XO: the other side's slot is this side's slot with bit 2 flipped (`xori x6,x28,4`). -/
+theorem slot_xor4 {b x side : Nat} (ba : b % 8 = 0) (hb : b < 2^32) (hx : x < 2^20) (hs : side < 2) :
+    BitVec.ofNat 64 (slot b x side) ^^^ 4#64 = BitVec.ofNat 64 (slot b x (1-side)) := by
+  apply BitVec.eq_of_toNat_eq
+  have h1 : slot b x side < 2^64 := by unfold slot; omega
+  have h2 : slot b x (1-side) < 2^64 := by unfold slot; omega
+  rw [BitVec.toNat_xor, bv_ofNat_toNat_of_lt h1, bv_ofNat_toNat_of_lt h2]
+  show slot b x side ^^^ 4 = slot b x (1-side)
+  unfold slot
+  obtain ⟨q, hq⟩ : ∃ q, b + 8*x = 2^3*q := ⟨(b+8*x)/8, by omega⟩
+  rw [hq, show 2^3*q + 4*(1-side) = 2^3*q + (4*side ^^^ 4) by interval_cases side <;> rfl]
+  exact xor4_split q (4*side) (by omega)
+
 theorem index_run (hc : CodeAt im pc indexCode) (s : MachineState) (hp : s.pc = pc)
-    (a m b side : Nat) (hm : 0 < m) (hu : m ≤ 2^20) (hs : side < 2)
+    (a m b side : Nat) (hm : 0 < m) (hu : m ≤ 2^20) (hs : side < 2) (ba : b % 8 = 0)
     (row : RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
     (par : s.getReg .x17 = BitVec.ofNat 64 side)
     (v : Node) (hv : InMerkle v ∨ m = 1)
     (lo : s.getReg .x13 = nodeLo0 v) (hi : s.getReg .x14 = nodeLo1 v) :
-    ∃ t, Steps im s 14 26 t ∧ t.pc = pc + 56 ∧
+    ∃ t, Steps im s 13 25 t ∧ t.pc = pc + 52 ∧
       t.getReg .x6 = BitVec.ofNat 64 (slot b (v.toNat % m) (1-side)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (slot b (v.toNat % m) side) ∧
       RegsPreserved [.x6,.x7,.x13,.x14,.x28] s t ∧ ∀ p, t.getMem p = s.getMem p := by
@@ -936,24 +962,29 @@ theorem index_run (hc : CodeAt im pc indexCode) (s : MachineState) (hp : s.pc = 
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_shiftLeft, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
     omega
-  refine ⟨_,symRun_reloc indexBlock (by decide) hc s hp ?_,bv_reloc_pc0 pc 56,?_,?_,
+  have h28 : (extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
+      (rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d <<< 3) +
+      (s.getReg .x17 <<< 2) = BitVec.ofNat 64 (slot b (v.toNat % m) side) := by
+    rw [bb, red, offset, par]
+    interval_cases side <;> exact bv_ofNat_add _ _
+  have hb32 : b < 2^32 := by
+    rw [← row.buckets]
+    exact BitVec.isLt _
+  refine ⟨_,symRun_reloc indexBlock (by decide) hc s hp ?_,bv_reloc_pc0 pc 52,?_,?_,
     SymState.regsPreserved rfl s _,fun _ => rfl⟩
   · simp only [Result.obligs,indexBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,base]
     simp only [accessValid,rangeValid, Bool.and_eq_true, decide_eq_true_eq, BitVec.toNat_add,
       BitVec.toNat_ofNat]
     omega
-  · change (extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
+  · change ((extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
       (rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d <<< 3) +
-      ((s.getReg .x17 <<< 2) ^^^ 4#64) = _
-    rw [bb, red, offset, par]
-    interval_cases side
-    · exact bv_ofNat_add _ 4
-    · exact bv_ofNat_add _ 0
+      (s.getReg .x17 <<< 2)) ^^^ 4#64 = _
+    rw [h28]
+    exact slot_xor4 ba hb32 (by have := Nat.mod_lt v.toNat hm; omega) hs
   · change (extractWord32 (s.getMem (s.getReg .x9 + 8#64)) 1).zeroExtend 64 +
       (rv64_remu (rv64_remu (s.getReg .x14) d * k + rv64_remu (s.getReg .x13) d) d <<< 3) +
       (s.getReg .x17 <<< 2) = _
-    rw [bb, red, offset, par]
-    interval_cases side <;> exact bv_ofNat_add _ _
+    exact h28
 
 
 def Queue (s : MachineState) (p eb : Nat) (xs : List Nat) : Prop :=
@@ -1082,7 +1113,7 @@ theorem read_prefix (hc : CodeAt im pc readCode) (s : MachineState) (hp : s.pc =
       (if st % 2 = 0 then min (st/2) nr else min (st/2+1) nl)) :
     let v := ((if st % 2 = 0 then X else Y).getD (st / 2) default).v
     InMerkle v ∨ m = 1 → s.getReg .x13 = nodeLo0 v → s.getReg .x14 = nodeLo1 v →
-    ∃ t, Steps im s 18 30 t ∧ t.pc = pc + 72 ∧
+    ∃ t, Steps im s 17 29 t ∧ t.pc = pc + 68 ∧
       t.getReg .x28 = BitVec.ofNat 64 (slot b (v.toNat % m) (st%2)) ∧
       (extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 1).toNat = (st+1)%2 ∧
       extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 0 =
@@ -1093,12 +1124,12 @@ theorem read_prefix (hc : CodeAt im pc readCode) (s : MachineState) (hp : s.pc =
           (fun k => if st%2 = 0 then (st/2,k) else (k,st/2)) := by
   intro v hv lo hi
   have ci : CodeAt im pc indexCode := by
-    have h := CodeAt.sub hc 0 14 (by decide)
+    have h := CodeAt.sub hc 0 13 (by decide)
     rwa [show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at h
-  have ch : CodeAt im (pc+56) headCode := CodeAt.sub hc 14 1 (by decide)
-  have cs : CodeAt im (pc+60) stateCode := CodeAt.sub hc 15 3 (by decide)
+  have ch : CodeAt im (pc+52) headCode := CodeAt.sub hc 13 1 (by decide)
+  have cs : CodeAt im (pc+56) stateCode := CodeAt.sub hc 14 3 (by decide)
   obtain ⟨u,ru,pu,opp,own,gu,mu⟩ := index_run ci s hp a m b (st%2) hm hu
-    (by omega) row base par v hv lo hi
+    (by omega) ba row base par v hv lo hi
   have lt := Nat.mod_lt v.toNat hm
   obtain ⟨w,rw',pw,head,gw,mw⟩ := head_run ch u pu _ opp (by unfold slot; omega)
     (by unfold slot; omega)
@@ -1137,7 +1168,7 @@ theorem read_run (hc : CodeAt im pc readCode) (s : MachineState) (hp : s.pc = pc
       (if st % 2 = 0 then min (st/2) Y.length else min (st/2+1) X.length)) :
     let v := ((if st % 2 = 0 then X else Y).getD (st / 2) default).v
     InMerkle v ∨ m = 1 → s.getReg .x13 = nodeLo0 v → s.getReg .x14 = nodeLo1 v →
-    ∃ t, Steps im s 18 30 t ∧ t.pc = pc + 72 ∧
+    ∃ t, Steps im s 17 29 t ∧ t.pc = pc + 68 ∧
       t.getReg .x28 = BitVec.ofNat 64 (slot b (v.toNat % m) (st%2)) ∧
       (extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 1).toNat = (st+1)%2 ∧
       extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 0 =
@@ -1664,7 +1695,7 @@ theorem read_publish_data (hc : CodeAt im pc readPublishCode) (s : MachineState)
     (eb+24*(st/2+1) ≤ other ∨ other+24*(if st%2 = 0 then nr else nl) ≤ eb) →
     Queues s b m (st%2) eb es (st/2) → Queues s b m (1-st%2) other ds n →
     InMerkle v ∨ m = 1 → s.getReg .x13 = nodeLo0 v → s.getReg .x14 = nodeLo1 v →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (18+k) (30+k) t ∧ t.pc = pc+128 ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (17+k) (29+k) t ∧ t.pc = pc+124 ∧
       RegsPreserved [.x6,.x7,.x13,.x14,.x17,.x28,.x29] s t ∧
       MemEqOutside [(a+24,a+40),(eb,eb+24*(st/2)),(p-p%8,p-p%8+8)] s t ∧
       Queues t b m (st%2) eb es (st/2+1) ∧ Queues t b m (1-st%2) other ds n ∧
@@ -1682,9 +1713,9 @@ theorem read_publish_data (hc : CodeAt im pc readPublishCode) (s : MachineState)
   have lt : x < m := Nat.mod_lt _ hm
   have bp : b ≤ p ∧ p+4 ≤ b+8*m ∧ p%4 = 0 := by unfold p slot; omega
   have ci : CodeAt im pc readCode := by
-    have h := CodeAt.sub hc 0 18 (by decide)
+    have h := CodeAt.sub hc 0 17 (by decide)
     rwa [show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at h
-  have cp : CodeAt im (pc+72) publishCode := CodeAt.sub hc 18 14 (by decide)
+  have cp : CodeAt im (pc+68) publishCode := CodeAt.sub hc 17 14 (by decide)
   obtain ⟨u,ru,pu,sel,par',cnt,gu,mu,xs,head,links,eq⟩ :=
     read_prefix ci s hp a m b other hm hu ba hi lo' (by omega) row base X Y st nl nr hl hr he
       par small opp hv low high
@@ -1762,7 +1793,7 @@ theorem read_publish (hc : CodeAt im pc readPublishCode) (s : MachineState) (hp 
     (eb+24*(st/2+1) ≤ other ∨ other+24*(if st%2 = 0 then nr else nl) ≤ eb) →
     Queues s b m (st%2) eb es (st/2) → Queues s b m (1-st%2) other ds n →
     InMerkle v ∨ m = 1 → s.getReg .x13 = nodeLo0 v → s.getReg .x14 = nodeLo1 v →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (18+k) (30+k) t ∧ t.pc = pc+128 ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (17+k) (29+k) t ∧ t.pc = pc+124 ∧
       RegsPreserved [.x6,.x7,.x13,.x14,.x17,.x28,.x29] s t ∧
       MemEqOutside [(a+24,a+40),(eb,eb+24*(st/2)),(p-p%8,p-p%8+8)] s t ∧
       Queues t b m (st%2) eb es (st/2+1) ∧ Queues t b m (1-st%2) other ds n ∧

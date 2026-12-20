@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: the T3 walk entry takes `walkBody`, its `LoopBack` and sp ≥ 0xf91000.
@@ -243,8 +244,8 @@ def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
   MemEqOutside [(d.entry 3,d.entry 3+24*r.es.length),(d.bucket 1,d.bucket 1+8*m)] s t ∧
   Payload s t (d.entry 3) r.es.length ∧
   match (pairsP m l r L R).head? with
-  | none => t.pc = pc+268
-  | some p => t.pc = pc+272 ∧ t.getReg .x12 = BitVec.ofNat 64 (p.1+1) ∧
+  | none => t.pc = pc+260
+  | some p => t.pc = pc+264 ∧ t.getReg .x12 = BitVec.ofNat 64 (p.1+1) ∧
       (t.getReg .x7).toNat = p.2+1
 
 theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
@@ -335,8 +336,8 @@ structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
   pdL : Pd l h.l
   pdR : Pd r h.r
   exit : match h.q with
-    | [] => u.pc = fill+576
-    | p::_ => u.pc = fill+584 ∧ u.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
+    | [] => u.pc = fill+572
+    | p::_ => u.pc = fill+580 ∧ u.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
         u.getReg .x25 = BitVec.ofNat 64 (p.2+1)
 
 set_option maxHeartbeats 450000 in
@@ -357,8 +358,8 @@ theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : L
         y.2.l.es.length = (y.2.s+1)/2 ∧ y.2.r.es.length = y.2.s/2 ∧
         Even l y.2.l ∧ Even r y.2.r ∧ calls = tot y.2.l + tot y.2.r ∧ cost ≤ 192*calls+512 ∧
         match y.2.q with
-        | [] => t.pc = pc+576
-        | p::_ => t.pc = pc+584 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
+        | [] => t.pc = pc+572
+        | p::_ => t.pc = pc+580 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
             t.getReg .x25 = BitVec.ofNat 64 (p.2+1) := by
   intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp ra1 tree _ _ a
   let plan : WalkPlan := ⟨d,3,treeNo⟩

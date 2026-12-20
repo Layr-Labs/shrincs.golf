@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): prepare words 250 and 293..308 re-encoded for the new `Lz.bR1`/`Lz.bR2`.
 -- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): prepare word 299 (`j bEnd`) re-encoded for 0x266c.
 -- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): prepare words 221..250 and 293..308 hold `Lz.bR1` and `Lz.bR2`.
@@ -57,14 +59,14 @@ def prepareCode : List (BitVec 32) := [
   0x0206d693#32, 0x02039813#32, 0x00680833#32, 0x0102b423#32, 0x40e00833#32, 0x02e87833#32, 0x0302b023#32, 0x0302b783#32,
   0x00f037b3#32, 0x03000813#32, 0x00f85833#32, 0x00263793#32, 0xfff78793#32, 0x00f87833#32, 0x030686b3#32, 0x00263793#32,
   0x03d787b3#32, 0x02000813#32, 0x40f80833#32, 0x03070733#32, 0x02071813#32, 0x00d80833#32, 0x0302b423#32, 0x0382b783#32,
-  0x02f68833#32, 0x01030333#32, 0xcc0fe06f#32, 0xf0dfb023#32, 0xf0efb423#32, 0xf0ffb823#32, 0x000402b7#32, 0x0682b503#32,
+  0x02f68833#32, 0x01030333#32, 0xcd4fe06f#32, 0xf0dfb023#32, 0xf0efb423#32, 0xf0ffb823#32, 0x000402b7#32, 0x0682b503#32,
   0x00004337#32, 0x73130313#32, 0x026505b3#32, 0x02653633#32, 0x03259693#32, 0x00e5d713#32, 0x03261793#32, 0x00f76733#32,
   0x00e65793#32, 0x0a02b503#32, 0x0a82b583#32, 0x00a686b3#32, 0x00a6b333#32, 0x00b70733#32, 0x00b733b3#32, 0x00670733#32,
   0x00673333#32, 0x007787b3#32, 0x006787b3#32, 0xfa0fb503#32, 0xfa8fb583#32, 0xfb0fb603#32, 0x1fc002ef#32, 0x00c787b3#32,
   0x007787b3#32, 0x006787b3#32, 0x03975313#32, 0x00779793#32, 0x0067e7b3#32, 0x08700393#32, 0x0277f7b3#32, 0x00771713#32,
   0x00775713#32, 0x03979313#32, 0x00676733#32, 0x0077d793#32, 0x07828067#32, 0x0102b803#32, 0x00183413#32, 0x028686b3#32,
   0x010686b3#32, 0x00d2b823#32, 0x02f70833#32, 0x010383b3#32, 0x00f60633#32, 0x04028293#32, 0xfffe0e13#32, 0xea0e1ce3#32,
-  0xfe838813#32, 0x0104b423#32, 0xb91fc06f#32, 0x00000013#32, 0x00000013#32, 0xf2dfb023#32, 0xf2efb423#32, 0xf2ffb823#32,
+  0xfe838813#32, 0x0104b423#32, 0xbb5fc06f#32, 0x00000013#32, 0x00000013#32, 0xf2dfb023#32, 0xf2efb423#32, 0xf2ffb823#32,
   0x000402b7#32, 0x0c02b503#32, 0x08700313#32, 0x026505b3#32, 0x02653633#32, 0x03959693#32, 0x0075d713#32, 0x03961793#32,
   0x00f76733#32, 0x00765793#32, 0x0e02b503#32, 0x0e82b583#32, 0x00a686b3#32, 0x00a6b333#32, 0x00b70733#32, 0x00b733b3#32,
   0x00670733#32, 0x00673333#32, 0x007787b3#32, 0x006787b3#32, 0xfe0fb503#32, 0xfe8fb583#32, 0xff0fb603#32, 0x00a686b3#32,
@@ -87,9 +89,9 @@ namespace RvsPrep
 
 variable {im : Image}
 
-/-- Yukon R-h: the prepare block and ownerCode's `CODE_hash_merge_m` at 0x60f4 (word 404 jumps there). -/
-abbrev Pa (im : Image) := CodeAt im 0x5614 prepareCode ∧ CodeAt im 0x60f4 CODE_hash_merge_m
-abbrev pcP (i : Nat) : Word := 0x5614 + BitVec.ofNat 64 (4 * i)
+/-- Yukon R-h: the prepare block and ownerCode's `CODE_hash_merge_m` at 0x60d0 (word 404 jumps there). -/
+abbrev Pa (im : Image) := CodeAt im 0x55f0 prepareCode ∧ CodeAt im 0x60d0 CODE_hash_merge_m
+abbrev pcP (i : Nat) : Word := 0x55f0 + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 
 theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 424 := by decide) : CodeAt im (pcP i) (cutP i n) :=
@@ -1361,7 +1363,7 @@ end MergeArith
 section LCall
 
 pblock bLCall 393 11
--- Yukon R-h: word 404 jumps to the shared merge at 0x60f4.
+-- Yukon R-h: word 404 jumps to the shared merge at 0x60d0.
 pblock bLHop 404 1
 
 abbrev lcallClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
@@ -1391,7 +1393,7 @@ theorem lcall_run (hc : Pa im) {s : MachineState} {R : Word} {src g r lf pos ow 
   have r2 : RegsPreserved [] (bLCall.res.toState s) u := SymState.regsPreserved rfl _ _
   have ru : RegsPreserved lcallClob s u := fun r hr => (r2 r (by simp)).trans (r1 r hr)
   have mu : ∀ a, u.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl _ _ a).trans (SymState.memEq_of_nil rfl s _ a)
-  have hcode : CodeAt im 0x60f4 CODE_hash_merge_m := hc.2
+  have hcode : CodeAt im 0x60d0 CODE_hash_merge_m := hc.2
   have hhm := ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs.hashMergeM_spec hcode u rfl KIND_BGS_LEAF r (bgsWord1 pos 0 ow) lf 0 tp.1 tp.2
     (by pev [u, bLHop.res, bLCall.res, h28]) (by pev [u, bLHop.res, bLCall.res, h29])
     (by pev [u, bLHop.res, bLCall.res, h8, h20, hptr]; exact ht1.1)
@@ -2658,8 +2660,8 @@ end Entry
 
 end RvsPrep
 
-theorem prepare_run {im : Image} (h : CodeAt im 0x5614 prepareCode)
-    (ho : CodeAt im 0x60f4 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m) : RowRun im :=
+theorem prepare_run {im : Image} (h : CodeAt im 0x55f0 prepareCode)
+    (ho : CodeAt im 0x60d0 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m) : RowRun im :=
   RvsPrep.prepare_main ⟨h, ho⟩
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

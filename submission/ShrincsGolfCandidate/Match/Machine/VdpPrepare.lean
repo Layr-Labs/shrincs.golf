@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -6,7 +7,7 @@
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): addresses -8
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): `init_prefix`/`copy_prefix` take the fold tables as already written (no fold stream): 11 steps; x9 = 0xff4a40 from the prepare words.
 -- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): `copy_prefix` also gives zero scratch rows 1..11.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the prepare block runs from 0x1c70 (ht_verify's dead words) via 0x1d04 to the marker store at 0x2e38 (11 steps); the copy returns to 0x2e44.
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the prepare block runs from 0x1c70 (ht_verify's dead words) via 0x1d04 to the marker store at 0x2e30 (11 steps); the copy returns to 0x2e3c.
 -- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): the prepare block calls the fold body at 0x20d4.
 -- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the fold body is at 0x3414; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the fold body is at 0x340c; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
@@ -56,7 +57,7 @@ def Blank (s : MachineState) :=
 /-- The fold tables are already in place (Yukon V-t). Initialize the constant row and point x9 at the
 end of the tables. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c70) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2dd4 ∧
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2dcc ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
@@ -94,7 +95,7 @@ def Work (d e : Nat) (s t : MachineState) :=
 
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1c70) (empty : Blank s)
     (ld : DataAt FoldStream.dst 0xff3c90 s) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2dd4 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2dcc ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ (∀ m, 1 ≤ m → m ≤ 11 → Zero t m 0) ∧ DataAt FoldStream.dst 0xff3c90 t ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s t := by

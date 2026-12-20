@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the chains block is proved at 0x20f8 (`chains_run_at`, `chains_words`).
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): the exit jump goes to the header at 0x3dc4.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
@@ -14,7 +15,7 @@ Copies the selected chain points for layers 0..2 from the active slabs (`SFit.ac
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
 (`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
 Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
-produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x3dc4`. -/
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x3db4`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -93,9 +94,9 @@ def chainsCode : List (BitVec 32) := [
   0x00860613#32,
   0x00168693#32,
   0xfae6e0e3#32,
-  -- Absolute exit jump to 0x3dc4 (63..64; Yukon R-d: the moved header)
+  -- Absolute exit jump to 0x3db4 (63..64; Yukon R-d: the moved header)
   0x000042b7#32,
-  0xdc428067#32,
+  0xdb428067#32,
   0x0106b2b3#32,
   0x405782b3#32,
   0xfff28313#32,
@@ -1014,7 +1015,7 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       hdig3 hca3
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0x3dc4#64 := by
+  have ht_pc : t.pc = 0x3db4#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=
     (memEqOutside_grow le_rfl (by unfold slotA; decide) hs2_fr).trans

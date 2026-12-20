@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
@@ -29,7 +31,7 @@ def searchCode : List (BitVec 32) :=
   [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
    0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32,
    0x00028393#32, 0x00030293#32, 0x00038313#32, 0x00128c93#32,
-   0x00130c13#32, 0x2800306f#32]
+   0x00130c13#32, 0x25c0306f#32]
 
 theorem search_fits : searchCode.length ≤ 17 := by decide
 
@@ -67,9 +69,9 @@ private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
 
 private theorem win_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
     {s : MachineState} (pc : s.pc = 0x2ffc) :
-    Steps im s 1 1 (s.setPC 0x627c) := by
-  have hf : fetch im s = some (.base (.JAL .x0 0x003280#21)) :=
-    (CodeAt.fetch_at hc 16 0x2800306f#32 rfl s (by rw [pc]; rfl)).trans rfl
+    Steps im s 1 1 (s.setPC 0x6258) := by
+  have hf : fetch im s = some (.base (.JAL .x0 0x00325c#21)) :=
+    (CodeAt.fetch_at hc 16 0x25c0306f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have run := Steps.of_j hf
   rw [pc] at run
   exact run
@@ -113,7 +115,7 @@ private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : R
     (ptr : s.getReg .x21 = BitVec.ofNat 64 (B + 24 * y)) (hy : y < 65536)
     (ubase : s.getReg .x27 = BitVec.ofNat 64 UB)
     (fixed : ub s 128 = BitVec.ofNat 64 e) (dest : ub s 136 = BitVec.ofNat 64 (ptU st)) :
-    ∃ t n, n ≤ 16 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x627c ∧
+    ∃ t n, n ≤ 16 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x6258 ∧
       t.getReg .x24 = w ((prU st e y).1 + 1) ∧ t.getReg .x25 = w ((prU st e y).2 + 1) ∧
       RegsPreserved Retry.hitClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have pre : Steps im s 2 2 (s.setPC 0x2fc8) := rd.hit s pc link

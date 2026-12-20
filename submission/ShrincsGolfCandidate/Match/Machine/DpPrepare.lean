@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
@@ -29,12 +30,12 @@ variable {im : Image} {s t : MachineState}
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 → s.getMem (W q) = 0#64
 
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51a0) :
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51b8 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have hc : CodeAt im 0x51b8 contCode := CodeAt.sub h.prepare 3 6 (by decide)
+  have hc : CodeAt im 0x51a0 contCode := CodeAt.sub h.prepare 3 6 (by decide)
   have st := symRun_sound prepareBlock hc s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
   refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
@@ -54,9 +55,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51a0)
     (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51b8 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by

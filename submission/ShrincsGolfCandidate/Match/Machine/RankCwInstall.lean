@@ -1,3 +1,6 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -61,27 +64,27 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0xcf5fc06f#32])
-    (hL : CodeAt im 0x1f90 (CwGen.sl 13 71)) (hjB : CodeAt im 0x20ac [0x22c0306f#32])
-    (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
+theorem sg_install_split (hE : CodeAt im 0x5250 (CwGen.sl 0 13)) (hjA : CodeAt im 0x5284 [0xd0dfc06f#32])
+    (hL : CodeAt im 0x1f90 (CwGen.sl 13 71)) (hjB : CodeAt im 0x20ac [0x2080306f#32])
+    (hF : CodeAt im 0x52b4 (CwGen.sl 84 1)) (ht : CodeAt im 0x52b8 Tail.code) (hp : s.pc = 0x5250)
     (d : DataAt sgCompact 0xfffb20 s) :
-    ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x535c ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x5338 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have djA : decodeInstruction 0xcf5fc06f#32 = some (.base (.JAL .x0 2084084#21)) := rfl
-  have djB : decodeInstruction 0x22c0306f#32 = some (.base (.JAL .x0 12844#21)) := rfl
+  have djA : decodeInstruction 0xd0dfc06f#32 = some (.base (.JAL .x0 2084108#21)) := rfl
+  have djB : decodeInstruction 0x2080306f#32 = some (.base (.JAL .x0 12808#21)) := rfl
   rw [sgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
     (by rw [CwGen.packet_len])
-  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x1f5c) (pcF := 0x52d8) hE
-    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0xcf5fc06f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
+  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x1f5c) (pcF := 0x52b4) hE
+    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0xd0dfc06f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
     hL
-    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0x22c0306f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
+    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0x2080306f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
     hF hp m x
   change DataAt masks 0xffcf70 t at tm
   rw [cw_ranks] at td
   have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
-  have tp' : t.pc = 0x52dc := by rw [tp]; rfl
+  have tp' : t.pc = 0x52b8 := by rw [tp]; rfl
   obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install ht tp' tx8 tx9 ty
   have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
   have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
@@ -135,33 +138,33 @@ def vfinCode : List (BitVec 32) := [0x00043283#32, 0xfe54bc23#32, 0x00840413#32,
 
 /-! ### Yukon VC: the patch block and the first decoder argument in never-executed routine words
 
-Ours; the patched-constant approach follows RKursatV, submission b9562a43.  The unpacker keeps `j 0x13f8` (at 0x2ff8) and `addi x8,x8,37` (at 0x2ffc); the patch block
-and `j 0x1474` sit in words 51..57 of `CODE_decode_hmsg_fields` (0x13f8), `addi x14,x8,0` and `j 0x2ffc` in the two
+Ours; the patched-constant approach follows RKursatV, submission b9562a43.  The unpacker keeps `j 0x13f8` (at 0x2ff0) and `addi x8,x8,37` (at 0x2ff4); the patch block
+and `j 0x1474` sit in words 51..57 of `CODE_decode_hmsg_fields` (0x13f8), `addi x14,x8,0` and `j 0x2ff4` in the two
 NOPs at 0x1474. -/
 
 def hopJCode : List (BitVec 32) := [0xc08ff06f#32]
 def hopTCode : List (BitVec 32) := [0x02540413#32]
 def patchA : List (BitVec 32) := vpatchCode ++ [0x0640006f#32]
-def patchB : List (BitVec 32) := [0x00040713#32, 0x3550106f#32]
+def patchB : List (BitVec 32) := [0x00040713#32, 0x34d0106f#32]
 
 /-- Yukon VC2 (ours; the patched-constant approach follows RKursatV, submission b9562a43): the unpacker starts with `j 0x10a0`; its 5-word head and
-`j 0x2fcc` sit in the entry block's six skipped register moves (entry words 40..45). -/
-def hopHCode : List (BitVec 32) := [0x8d8fe06f#32]
+`j 0x2fc4` sit in the entry block's six skipped register moves (entry words 40..45). -/
+def hopHCode : List (BitVec 32) := [0x8e0fe06f#32]
 def headH : List (BitVec 32) := vheadCode ++ [0x7110006f#32]
 
-/-- Yukon #8 cash 2: the jump to the last block at 0x21e0 (Yukon F10h: from the fold end, 0x2d30). -/
-def hopFCode : List (BitVec 32) := [0xcb0ff06f#32]
+/-- Yukon #8 cash 2: the jump to the last block at 0x21e0 (Yukon F10h: from the fold end, 0x2d28). -/
+def hopFCode : List (BitVec 32) := [0xcb8ff06f#32]
 
-/-- Yukon F10h: the unpacker's jump to the fold start (0x2a80), and from there to the fold end (0x2cfc). -/
-def hopSCode : List (BitVec 32) := [0xa5dff06f#32]
-def hopECode : List (BitVec 32) := [0x26c0006f#32]
+/-- Yukon F10h: the unpacker's jump to the fold start (0x2a80), and from there to the fold end (0x2cf4). -/
+def hopSCode : List (BitVec 32) := [0xa65ff06f#32]
+def hopECode : List (BitVec 32) := [0x2640006f#32]
 
 /-- Yukon #8 cash 2 (idea: RKursatV, submission 0ba8e4cd): the last block (`vfinCode`, the final clear loop)
 at 0x21e0, followed there by the handoff jump. -/
 def vendCode := vfinCode ++ clearCode
 
-/-- Yukon F10h (idea: RKursatV, submission 0ba8e4cd): the zero loop and `j 0x2cfc` in the fold's first dead
-words (0x2a80); the copy and add loops and `j 0x21e0` in its last ones (0x2cfc). -/
+/-- Yukon F10h (idea: RKursatV, submission 0ba8e4cd): the zero loop and `j 0x2cf4` in the fold's first dead
+words (0x2a80); the copy and add loops and `j 0x21e0` in its last ones (0x2cf4). -/
 def vearlyCode := toGapCode ++ clearCode ++ hopECode
 def vlateCode := vtoRoundCode ++ copyCode ++ vgenArgsCode ++ vgenCode ++ hopFCode
 
@@ -1285,12 +1288,12 @@ private theorem vspread_val {s : MachineState} (c : Stream s 0xfffec0 vdivCells)
 shrincs_block hopJBlock := symRun {} hopJCode 0x1ff0#64 1
 shrincs_block hopBJBlock := symRun {} [0x0640006f#32] 0x1410#64 1
 shrincs_block hopBBlock := symRun {} patchB 0x1474#64 2
-shrincs_block hopTBlock := symRun {} hopTCode 0x2fcc#64 1
+shrincs_block hopTBlock := symRun {} hopTCode 0x2fc4#64 1
 
 theorem vhop_run {s : MachineState} (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt im 0x1474 patchB)
-    (hj : CodeAt im 0x1ff0 hopJCode) (ht : CodeAt im 0x2fcc hopTCode)
+    (hj : CodeAt im 0x1ff0 hopJCode) (ht : CodeAt im 0x2fc4 hopTCode)
     (hp : s.pc = 0x1ff0) (h8 : s.getReg .x8 = W 0xfffee0) (h9 : s.getReg .x9 = W 0xfffa70) :
-    ∃ t, Steps im s 11 11 t ∧ t.pc = 0x2fd0 ∧
+    ∃ t, Steps im s 11 11 t ∧ t.pc = 0x2fc8 ∧
       t.getReg .x14 = W 0xfffef0 ∧ t.getReg .x8 = W (0xfffef0 + 37) ∧ t.getReg .x9 = W 0xfffa70 ∧
       t.getReg .x10 = W 0xfffcb0 ∧
       t.getMem (W 0xfffa50) = (read s 0xfffee8).zeroExtend 64 ∧
@@ -1316,12 +1319,12 @@ theorem vhop_run {s : MachineState} (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt 
       E.eval,BinOp.eval,av.src]
     try rfl
 
-shrincs_block hopHBlock := symRun {} hopHCode 0x2fc8#64 1
+shrincs_block hopHBlock := symRun {} hopHCode 0x2fc0#64 1
 shrincs_block hopHBBlock := symRun {} [0x7110006f#32] 0x10b4#64 1
 
 /-- Yukon VC2: the unpacker's head runs at 0x10a0, behind a jump there and back (7 steps). -/
-theorem vheadHop_run {s : MachineState} (hH : CodeAt im 0x10a0 headH) (hj : CodeAt im 0x2fc8 hopHCode)
-    (hp : s.pc = 0x2fc8) (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
+theorem vheadHop_run {s : MachineState} (hH : CodeAt im 0x10a0 headH) (hj : CodeAt im 0x2fc0 hopHCode)
+    (hp : s.pc = 0x2fc0) (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (x : DataAt limit 0xfffeb8 s) :
     ∃ t, Steps im s 7 7 t ∧ t.pc = 0x1fc4 ∧ Args t 0xfffeb8 0xfff7c0 0xfff860 ∧
       DataAt (part 16) 0xfff7b0 t ∧ MemEqOutside [(0xfff7b0,0xfff7c0)] s t := by
@@ -1341,10 +1344,10 @@ theorem hop_run {s : MachineState} {a b : Word} {w : BitVec 32} {off : BitVec 21
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp,tgt]
   exact Steps.step hf hs (Steps.refl _)
 
-shrincs_block hopFBlock := symRun {} hopFCode 0x2d30#64 1
+shrincs_block hopFBlock := symRun {} hopFCode 0x2d28#64 1
 
 /-- Yukon #8 cash 2: `j 0x21e0`, then the last block's first part there. -/
-theorem vfinHop_run {s : MachineState} (hj : CodeAt im 0x2d30 hopFCode) (hc : CodeAt im 0x21e0 vfinCode) (hp : s.pc = 0x2d30)
+theorem vfinHop_run {s : MachineState} (hj : CodeAt im 0x2d28 hopFCode) (hc : CodeAt im 0x21e0 vfinCode) (hp : s.pc = 0x2d28)
     (h8 : s.getReg .x8 = W 0xfffff8) (h9 : s.getReg .x9 = W 0xfffdb0) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = 0x21e0+16 ∧ Args t 0x1000000 0xfffdb0 0x1000000 ∧
       t.getMem (W 0xfffda8) = s.getMem (W 0xfffff8) ∧ MemEqOutside [(0xfffda8,0xfffdb0)] s t := by
@@ -1353,10 +1356,10 @@ theorem vfinHop_run {s : MachineState} (hj : CodeAt im 0x2d30 hopFCode) (hc : Co
   exact ⟨t, r0.trans r1, p1, a1, v1, f1⟩
 
 /-- Restore the original tail from the verifier's 328-byte packed form (2,493 steps; Yukon VC: the patch block
-runs at 0x13f8, so the unpacker sits at 0x2fc8). -/
+runs at 0x13f8, so the unpacker sits at 0x2fc0). -/
 theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE : CodeAt im 0x21e0 vendCode)
-    (hEa : CodeAt im 0x2a80 vearlyCode) (hLa : CodeAt im 0x2cfc vlateCode) (hH : CodeAt im 0x10a0 headH) (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt im 0x1474 patchB)
-    (hpc : pc = 0x2fc8) (hp : s.pc = pc)
+    (hEa : CodeAt im 0x2a80 vearlyCode) (hLa : CodeAt im 0x2cf4 vlateCode) (hH : CodeAt im 0x10a0 headH) (hA : CodeAt im 0x13f8 patchA) (hB : CodeAt im 0x1474 patchB)
+    (hpc : pc = 0x2fc0) (hp : s.pc = pc)
     (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (ld : DataAt vpacked 0xfffeb8 s) :
     ∃ t, Steps im s 2496 2496 t ∧ t.pc = 0x21fc ∧ DataAt layout 0xfff7b0 t ∧
@@ -1371,7 +1374,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   unfold vrounds at z
   obtain ⟨zR,z14⟩ := DpBoot.split_data (b:=0xfffff8) z (by rw [hR3]) (by rw [hR3])
   have h := vplaced hc hM hE hEa hLa
-  have hjh : CodeAt im 0x2fc8 hopHCode := by subst hpc; exact h.jumpH
+  have hjh : CodeAt im 0x2fc0 hopHCode := by subst hpc; exact h.jumpH
   obtain ⟨s1,t1,p1,r1,d1,f1⟩ := vheadHop_run hH hjh (hp.trans hpc) hx8 hx9 l
   have d' := keep d f1 (by rw [hvdivs];decide) (by right;decide)
   obtain ⟨s2,t2,p2,r2,w2,f2,x2⟩ := spread5 h.expand 9 (s:=s1) (a:=0xfffeb8) (d:=0xfff7c0)
@@ -1381,7 +1384,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
     (by rw [r3.stop]) (by decide) (by decide)
   have x84 : s4.getReg .x8 = W 0xfffee0 := (g4 .x8 (by decide)).trans r3.src
   have hj : CodeAt im 0x1ff0 hopJCode := h.jumpA
-  have ht : CodeAt im 0x2fcc hopTCode := by subst hpc; exact h.decTail
+  have ht : CodeAt im 0x2fc4 hopTCode := by subst hpc; exact h.decTail
   obtain ⟨s5,t5,p5,d14,d8,d9,d10,v50,v58,v60,v68,f5⟩ :=
     vhop_run hA hB hj ht (by rw [p4]; rfl) x84 r4
   have c1 := (serial_iff vdivCells (a:=0xfffec0) (s:=s1) (by decide) (by rw [hvdiv];decide)
@@ -1436,8 +1439,8 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   rw [BitVec.add_assoc] at p6
   have f6 : MemEqOutside [(0xfffa70,0xfffcb0)] s5 s6 := fun q hq => fE q hq
   have t6 := tE
-  have hjS : CodeAt im 0x3024 hopSCode := by subst hpc; exact h.jumpS
-  have jS := hop_run hjS (off := 2095708#21) rfl rfl (by rw [p6,hpc]; rfl)
+  have hjS : CodeAt im 0x301c hopSCode := by subst hpc; exact h.jumpS
+  have jS := hop_run hjS (off := 2095716#21) rfl rfl (by rw [p6,hpc]; rfl)
   obtain ⟨a4,u4,q4,b4,m4⟩ := vtoGap_run h.gapArgs (s := s6.setPC 0x2a80) rfl ⟨r6.src,r6.dst,r6.stop⟩
   have m4' (q : Word) : a4.getMem q = s6.getMem q := (m4 q).trans MachineState.getMem_setPC
   have g3 := followed f6 m4'
@@ -1447,8 +1450,8 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
     (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide)
   rw [BitVec.add_assoc] at p7
   have d4' := clear_data w7
-  have jE := hop_run h.jumpE (off := 620#21) rfl rfl (by rw [p7]; rfl)
-  obtain ⟨a5,u5,q5,b5,m5⟩ := vtoRound_run h.roundArgs (s := s7.setPC 0x2cfc) rfl ⟨r7.src,r7.dst,r7.stop⟩
+  have jE := hop_run h.jumpE (off := 612#21) rfl rfl (by rw [p7]; rfl)
+  obtain ⟨a5,u5,q5,b5,m5⟩ := vtoRound_run h.roundArgs (s := s7.setPC 0x2cf4) rfl ⟨r7.src,r7.dst,r7.stop⟩
   have m5' (q : Word) : a5.getMem q = s7.getMem q := (m5 q).trans MachineState.getMem_setPC
   have g4 := followed f7 m5'
   have h4 := merge h3 g4 (by decide) (by decide)
@@ -1466,7 +1469,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hM : CodeAt im 0x1fc4 vmidCode) (hE 
   rw [BitVec.add_assoc] at ph
   have x8h : sh.getReg .x8 = W 0xfffff8 := by
     rw [gh .x8 (by decide),rg.src]
-  have hjF : CodeAt im 0x2d30 hopFCode := h.jumpF
+  have hjF : CodeAt im 0x2d28 hopFCode := h.jumpF
   obtain ⟨a6,u6,q6,b6,v14,f14⟩ := vfinHop_run hjF h.fin (by rw [ph]; rfl) x8h kh
   have g5 : MemEqOutside [(0xfffd38,0xfffdb0)] a5 a6 := by
     intro q hq
@@ -1557,8 +1560,8 @@ theorem vsgCode_len : vsgCode.length = 109 := by
 shrincs_block vsgEntryBlock := symRun {} vsgEntry 0x1000#64 3
 
 theorem vsg_install (hc : CodeAt im pc vsgCode) (hM : CodeAt im 0x1fc4 Tail.vmidCode) (hE : CodeAt im 0x21e0 Tail.vendCode)
-    (hEa : CodeAt im 0x2a80 Tail.vearlyCode) (hLa : CodeAt im 0x2cfc Tail.vlateCode) (hH : CodeAt im 0x10a0 Tail.headH) (hA : CodeAt im 0x13f8 Tail.patchA)
-    (hB : CodeAt im 0x1474 Tail.patchB) (hpc : pc = 0x2e74) (hp : s.pc = pc)
+    (hEa : CodeAt im 0x2a80 Tail.vearlyCode) (hLa : CodeAt im 0x2cf4 Tail.vlateCode) (hH : CodeAt im 0x10a0 Tail.headH) (hA : CodeAt im 0x13f8 Tail.patchA)
+    (hB : CodeAt im 0x1474 Tail.patchB) (hpc : pc = 0x2e6c) (hp : s.pc = pc)
     (d : DataAt vsgCompact 0xfffd48 s) :
     ∃ t, Steps im s 25887 25887 t ∧ t.pc = 0x21fc ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by

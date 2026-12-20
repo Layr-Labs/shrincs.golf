@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): `hlpPathBody` (47 words).
 -- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): `hlpPathHead` (paths words 61..65 and a jump to 0x2308, for 0x1d00).
@@ -194,18 +195,18 @@ def hlpPathBody : List (BitVec 32) := [
   0x8fcff06f#32 -- 61: jal   x0, 0x1d00          -- Yukon R-g3: words 61..65 sit at 0x1d00 (`hlpPathHead`) (Yukon R-p2: re-encoded at 0x2c04)
 ]
 
-/-- Yukon R-d (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block (`RvsHeader.headerCode`), written at 0x3dc4. -/
+/-- Yukon R-d (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block (`RvsHeader.headerCode`), written at 0x3db4. -/
 def hlpHeader : List (BitVec 32) := [
   0x0001a2b7#32, 0x0002b303#32, 0x0082b383#32, 0x000012b7#32, 0x0662b023#32, 0x0672b423#32,
   0x00003337#32, 0x52033383#32, 0x52833403#32, 0x0133d393#32, 0x02d41493#32, 0x009383b3#32,
   0x01345413#32, 0x000884b7#32, 0xc9948493#32, 0x02945533#32, 0x029475b3#32, 0x02059593#32,
   0x0203d613#32, 0x00c585b3#32, 0x0295d633#32, 0x0295f5b3#32, 0x02059593#32, 0x02039393#32,
   0x0203d393#32, 0x007585b3#32, 0x0295d5b3#32, 0x02061613#32, 0x00b605b3#32, 0x08b2b823#32,
-  0x08a2bc23#32, 0x00001937#32, 0x50090913#32, 0x00fff637#32, 0xfb060613#32, 0x2c401fef#32,
+  0x08a2bc23#32, 0x00001937#32, 0x50090913#32, 0x00fff637#32, 0xfb060613#32, 0x2bc01fef#32,
   0x0615b313#32, 0x00134313#32, 0x006585b3#32, 0x07e5b313#32, 0x00134313#32, 0x006585b3#32,
-  0x00b93023#32, 0x00890913#32, 0x00ffe637#32, 0x7b060613#32, 0x29801fef#32, 0x00b93023#32,
-  0x00890913#32, 0x06090993#32, 0x00ffd637#32, 0xf8060613#32, 0x28001fef#32, 0x00b93023#32,
-  0x00890913#32, 0xff3916e3#32, 0x00ffd637#32, 0x38060613#32, 0x26801fef#32, 0x06f5b313#32,
-  0x00134313#32, 0xb25fd06f#32]
+  0x00b93023#32, 0x00890913#32, 0x00ffe637#32, 0x7b060613#32, 0x29001fef#32, 0x00b93023#32,
+  0x00890913#32, 0x06090993#32, 0x00ffd637#32, 0xf8060613#32, 0x27801fef#32, 0x00b93023#32,
+  0x00890913#32, 0xff3916e3#32, 0x00ffd637#32, 0x38060613#32, 0x26001fef#32, 0x06f5b313#32,
+  0x00134313#32, 0xb35fd06f#32]
 
 end ShrincsGolfCandidate.S2769.Machine

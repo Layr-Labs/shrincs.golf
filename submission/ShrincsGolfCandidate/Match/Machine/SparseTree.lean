@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): rest 2695 words, runtime 5370.
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
@@ -75,7 +77,7 @@ open Link
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
-abbrev pc (l : Fin 4) (off : Nat := 0) := w (0x37ac+132*l.val+off)
+abbrev pc (l : Fin 4) (off : Nat := 0) := w (0x37a0+132*l.val+off)
 abbrev dst (l : Fin 4) (j : Nat) := 0x50000+24*(size l*j)
 abbrev resume (l : Fin 4) (j : Nat) := if j = cosets l then pc l 128 else pc l 28
 
@@ -83,37 +85,37 @@ def resetCode : List (BitVec 32) := [0x00018413#32,0x00000393#32]
 shrincs_block resetBlock := symRun {} resetCode 0x1000#64 2
 
 def launch (l : Fin 4) : List (BitVec 32) :=
-  ![[0x00000437#32,0x00140413#32,0x09300993#32,0xc29fd0ef#32],
-    [0x00001437#32,0x00140413#32,0x13b00993#32,0xba5fd0ef#32],
-    [0x00002437#32,0x00140413#32,0x08d00993#32,0xb21fd0ef#32],
-    [0x00003437#32,0x00140413#32,0x0a600993#32,0xa9dfd0ef#32]] l
+  ![[0x00000437#32,0x00140413#32,0x09300993#32,0xc35fd0ef#32],
+    [0x00001437#32,0x00140413#32,0x13b00993#32,0xbb1fd0ef#32],
+    [0x00002437#32,0x00140413#32,0x08d00993#32,0xb2dfd0ef#32],
+    [0x00003437#32,0x00140413#32,0x0a600993#32,0xaa9fd0ef#32]] l
 
-shrincs_block launch0 := symRun {} (launch 0) 0x000037ac#64 4
-shrincs_block launch1 := symRun {} (launch 1) 0x00003830#64 4
-shrincs_block launch2 := symRun {} (launch 2) 0x000038b4#64 4
-shrincs_block launch3 := symRun {} (launch 3) 0x00003938#64 4
+shrincs_block launch0 := symRun {} (launch 0) 0x000037a0#64 4
+shrincs_block launch1 := symRun {} (launch 1) 0x00003824#64 4
+shrincs_block launch2 := symRun {} (launch 2) 0x000038a8#64 4
+shrincs_block launch3 := symRun {} (launch 3) 0x0000392c#64 4
 
 def convert (l : Fin 4) : List (BitVec 32) :=
-  ![[0xc89fd0ef#32],
-    [0xc15fd0ef#32],
-    [0xba1fd0ef#32],
-    [0xb2dfd0ef#32]] l
+  ![[0xc95fd0ef#32],
+    [0xc21fd0ef#32],
+    [0xbadfd0ef#32],
+    [0xb39fd0ef#32]] l
 
-shrincs_block convert0 := symRun {} (convert 0) 0x000037bc#64 1
-shrincs_block convert1 := symRun {} (convert 1) 0x00003840#64 1
-shrincs_block convert2 := symRun {} (convert 2) 0x000038c4#64 1
-shrincs_block convert3 := symRun {} (convert 3) 0x00003948#64 1
+shrincs_block convert0 := symRun {} (convert 0) 0x000037b0#64 1
+shrincs_block convert1 := symRun {} (convert 1) 0x00003834#64 1
+shrincs_block convert2 := symRun {} (convert 2) 0x000038b8#64 1
+shrincs_block convert3 := symRun {} (convert 3) 0x0000393c#64 1
 
 def args (l : Fin 4) : List (BitVec 32) :=
-  ![[0x20000513#32,0x12300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0x825fd0ef#32],
-    [0x40000513#32,0x27300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xfa0fd0ef#32],
-    [0x20000513#32,0x11800593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xf1cfd0ef#32],
-    [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xe98fd0ef#32]] l
+  ![[0x20000513#32,0x12300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0x831fd0ef#32],
+    [0x40000513#32,0x27300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xfacfd0ef#32],
+    [0x20000513#32,0x11800593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xf28fd0ef#32],
+    [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xea4fd0ef#32]] l
 
-shrincs_block args0 := symRun {} (args 0) 0x000037c8#64 7
-shrincs_block args1 := symRun {} (args 1) 0x0000384c#64 7
-shrincs_block args2 := symRun {} (args 2) 0x000038d0#64 7
-shrincs_block args3 := symRun {} (args 3) 0x00003954#64 7
+shrincs_block args0 := symRun {} (args 0) 0x000037bc#64 7
+shrincs_block args1 := symRun {} (args 1) 0x00003840#64 7
+shrincs_block args2 := symRun {} (args 2) 0x000038c4#64 7
+shrincs_block args3 := symRun {} (args 3) 0x00003948#64 7
 
 def cursors (l : Fin 4) : List (BitVec 32) :=
   ![[0x00048337#32,0x0004b2b7#32,0x00003e37#32,0x03c38e33#32,0x00050eb7#32,0x01de0e33#32],
@@ -121,10 +123,10 @@ def cursors (l : Fin 4) : List (BitVec 32) :=
     [0x00048337#32,0x0004b2b7#32,0x00003e37#32,0x03c38e33#32,0x00050eb7#32,0x01de0e33#32],
     [0x00048337#32,0x0004b2b7#32,0x00003e37#32,0x03c38e33#32,0x00050eb7#32,0x01de0e33#32]] l
 
-shrincs_block cursors0 := symRun {} (cursors 0) 0x000037e4#64 6
-shrincs_block cursors1 := symRun {} (cursors 1) 0x00003868#64 6
-shrincs_block cursors2 := symRun {} (cursors 2) 0x000038ec#64 6
-shrincs_block cursors3 := symRun {} (cursors 3) 0x00003970#64 6
+shrincs_block cursors0 := symRun {} (cursors 0) 0x000037d8#64 6
+shrincs_block cursors1 := symRun {} (cursors 1) 0x0000385c#64 6
+shrincs_block cursors2 := symRun {} (cursors 2) 0x000038e0#64 6
+shrincs_block cursors3 := symRun {} (cursors 3) 0x00003964#64 6
 
 def advance (l : Fin 4) : List (BitVec 32) :=
   ![[0x00138393#32,0x01500293#32,0xfa5390e3#32],
@@ -132,12 +134,12 @@ def advance (l : Fin 4) : List (BitVec 32) :=
     [0x00138393#32,0x01500293#32,0xfa5390e3#32],
     [0x00138393#32,0x01200293#32,0xfa5390e3#32]] l
 
-shrincs_block advance0 := symRun {} (advance 0) 0x00003820#64 3
-shrincs_block advance1 := symRun {} (advance 1) 0x000038a4#64 3
-shrincs_block advance2 := symRun {} (advance 2) 0x00003928#64 3
-shrincs_block advance3 := symRun {} (advance 3) 0x000039ac#64 3
+shrincs_block advance0 := symRun {} (advance 0) 0x00003814#64 3
+shrincs_block advance1 := symRun {} (advance 1) 0x00003898#64 3
+shrincs_block advance2 := symRun {} (advance 2) 0x0000391c#64 3
+shrincs_block advance3 := symRun {} (advance 3) 0x000039a0#64 3
 
-abbrev finishTop := 0xf08ff06f#32
+abbrev finishTop := 0xf14ff06f#32
 
 def block (l : Fin 4) :=
   launch l ++ (convert l ++ (resetCode ++ (args l ++ (cursors l ++ (TreeT.Scatter.code ++ advance l)))))
@@ -560,7 +562,7 @@ theorem ntt_data (body : List (BitVec 32)) (extra : List Byte)
 open Sr.UO.Retry
 open Sr.Packed
 
-shrincs_block topJump := symRun {} [finishTop] 0x39b8#64 1
+shrincs_block topJump := symRun {} [finishTop] 0x39ac#64 1
 
 theorem top_scatter (hc : Placed im 3) (jump : CodeAt im (pc 3 128) [finishTop])
     (addr : Keygen.Table ro) (d : DataAt Ntt.data ro s)
@@ -602,7 +604,7 @@ def drivers (exit : Fin 3 → BitVec 32) (rest : List (BitVec 32)) :=
     (block 3 ++ ([finishTop] ++ rest)))))))
 
 def boot : List (BitVec 32) := [0x00010193#32,0x00fa0137#32,0x00000913#32,0xf71ff06f#32]
-abbrev bootJump := 0x2ed0106f#32
+abbrev bootJump := 0x2e10106f#32
 
 structure Parts where
   scan : List (BitVec 32)
@@ -618,7 +620,7 @@ namespace Parts
 variable (p : Parts)
 
 def batchTail := [0x2240006f#32] ++ drivers p.exit (boot ++ p.rest)
-def tail := Lower.route p.stop (Sr.TopE.Select.codeW 0x8c0ff06f#32 0x8b0ff06f#32 p.batchTail)
+def tail := Lower.route p.stop (Sr.TopE.Select.codeW 0x8c4ff06f#32 0x8b4ff06f#32 p.batchTail)
 def runtime := Lower.image p.scan p.batch bootJump p.fail p.win p.tail p.extra
 
 def suffix := (((p.extra ++ Lower.books) ++ fTables) ++ (offerBytes ++ verifyData))
@@ -632,7 +634,7 @@ theorem leading_suffix : p.suffix = p.leading ++ FoldStream.dst ++ DpBoot.tables
   simp only [List.append_assoc]
 
 def body := wotsBody Sr.UO.offerPre (fallbackMid p.scan p.batch)
-    (Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x1180106f
+    (Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x1140106f
       (Sr.UO.Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
         Twins.start p.win (lowerFolds (savedFolds (Lower.bodyCode p.tail)))))))))
 
@@ -642,23 +644,23 @@ structure Fits : Prop where
   space : p.scan.length + p.batch.length = 53
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
-  limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 2695
+  limit : 140240+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
+  words : p.rest.length = 2689
   empty : p.extra.length = 0
-  /-- Yukon R-h2: its other pieces are rest words 2031.. (0x5988) and 2103.. (0x5aa8). -/
-  r1 : (p.rest.drop 2031).take 30 = Lz.bR1
-  r2 : (p.rest.drop 2103).take 16 = Lz.bR2
-  /-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): `Lz.bP` is rest words 316.. (0x3ebc, the signer's
+  /-- Yukon R-h2: its other pieces are rest words 2025.. (0x5964) and 2097.. (0x5a84). -/
+  r1 : (p.rest.drop 2025).take 30 = Lz.bR1
+  r2 : (p.rest.drop 2097).take 16 = Lz.bR2
+  /-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): `Lz.bP` is rest words 315.. (0x3eac, the signer's
   `orderTail` pad) and `Lz.bL` rest words 3057.. (0x28b0, the image end); Yukon RN: only `Lz.bT` is left there. -/
-  r3 : (p.rest.drop 316).take 10 = Lz.bP
+  r3 : (p.rest.drop 315).take 10 = Lz.bP
 
-theorem length : p.tail.length = 338+p.rest.length := by
+theorem length : p.tail.length = 336+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.codeW_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl]
   omega
 
 theorem runtime_size (h : p.Fits) :
-    p.runtime.byteSize = 140252+4*p.rest.length+p.extra.length := by
+    p.runtime.byteSize = 140240+4*p.rest.length+p.extra.length := by
   rw [runtime,Lower.size _ _ _ _ _ _ _ h.space,p.length]
   omega
 
@@ -676,16 +678,16 @@ theorem data_fit (h : p.Fits) :
   omega
 
 structure LinkAt (im : Image) : Prop where
-  lower : Lower.At im 0x3560
-  route : CodeAt im 0x3484 p.tail
-  picker : CodeAt im 0x3488 (Sr.TopE.Select.codeW 0x8c0ff06f#32 0x8b0ff06f#32 p.batchTail)
-  children : CodeAt im 0x37a8 [0x2240006f#32]
+  lower : Lower.At im 0x355c
+  route : CodeAt im 0x3480 p.tail
+  picker : CodeAt im 0x3484 (Sr.TopE.Select.codeW 0x8c4ff06f#32 0x8b4ff06f#32 p.batchTail)
+  children : CodeAt im 0x379c [0x2240006f#32]
   transform : ∀ l, Placed im l
   lowerExit : ∀ l : Fin 3, CodeAt im (pc ⟨l.val,by omega⟩ 128) [p.exit l]
   topExit : CodeAt im (pc 3 128) [finishTop]
   entry : CodeAt im Sr.UO.startPC [bootJump]
-  beginAt : CodeAt im 0x39bc boot
-  rest : CodeAt im 0x39cc p.rest
+  beginAt : CodeAt im 0x39b0 boot
+  rest : CodeAt im 0x39c0 p.rest
 
 theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
   have bound : 1816+p.tail.length < 2^32 := by
@@ -695,17 +697,17 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
   obtain ⟨lower,_,_,_,entry,_,_,route⟩ :=
     Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
   obtain ⟨_,sel⟩ := Lower.routed lower route
-  have pick : CodeAt p.runtime 0x3488 (Sr.TopE.Select.codeW 0x8c0ff06f#32 0x8b0ff06f#32 p.batchTail) := sel
+  have pick : CodeAt p.runtime 0x3484 (Sr.TopE.Select.codeW 0x8c4ff06f#32 0x8b4ff06f#32 p.batchTail) := sel
   -- Yukon R-t1: the selector's body, sort and exit words also serve the lower search's twins check
   obtain ⟨slink,_,_,next⟩ := Sr.TopE.Select.linkW pick
-  have inst : Sr.TopE.Select.Link p.runtime 0x3488 ∧ CodeAt p.runtime (0x3488+800) p.batchTail := ⟨slink,next⟩
-  -- Yukon R-a: the search and the twins check use the selector's copy of `CODE_sort` (0x3560)
-  have lower' : Lower.At p.runtime 0x3560 :=
+  have inst : Sr.TopE.Select.Link p.runtime 0x3484 ∧ CodeAt p.runtime (0x3484+792) p.batchTail := ⟨slink,next⟩
+  -- Yukon R-a: the search and the twins check use the selector's copy of `CODE_sort` (0x355c)
+  have lower' : Lower.At p.runtime 0x355c :=
     ⟨lower.folds, ⟨⟨lower.search.enter, lower.search.body, inst.1.sort⟩, lower.search.retry,
       lower.search.clear, lower.search.setup⟩, lower.init, lower.call, lower.cache, lower.args, lower.top,
       lower.walk, lower.hop, lower.miss⟩
   obtain ⟨children,start⟩ := Fold91.split_code next
-  change CodeAt p.runtime 0x37ac (drivers p.exit (boot ++ p.rest)) at start
+  change CodeAt p.runtime 0x37a0 (drivers p.exit (boot ++ p.rest)) at start
   obtain ⟨b0,q⟩ := Fold91.split_code start
   obtain ⟨e0,q⟩ := Fold91.split_code q
   obtain ⟨b1,q⟩ := Fold91.split_code q
@@ -729,7 +731,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e2
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5370 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5361 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -744,7 +746,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*2695+0 → k = 5370 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140240+4*2689+0 → k = 5361 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -840,8 +842,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 12268+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5370 :=
+    p.image.byteSize = 12256+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 5361 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -868,7 +870,7 @@ theorem unrank_tail_at (h : p.Fits) :
     omega
   have hm : (fallbackMid p.scan p.batch).length = 207 :=
     fallback_length p.scan p.batch (by rw [h.space])
-  let post := Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x1180106f
+  let post := Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x1140106f
     (Sr.UO.Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
       Twins.start p.win (lowerFolds (savedFolds (Lower.bodyCode p.tail))))))))
   have hb' : Sr.UO.offerPre.length + 335 + post.length < 2 ^ 32 := by
@@ -914,7 +916,7 @@ theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime) :
   exact ⟨fun atHit => Sr.UO.Retry.jump hit 0x548 rfl atHit,
     fun atFail => Sr.UO.Retry.jump fail 0x548 rfl atFail⟩
 
-theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime 0x3560) : Lower.At p.image 0x3560 := by
+theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime 0x355c) : Lower.At p.image 0x355c := by
   have f := u.folds
   have q := u.search
   refine ⟨⟨⟨fun l => p.lift_at (f.fold l) ?_,fun l => p.lift_at (f.ret l) ?_,
@@ -957,11 +959,11 @@ theorem disp_at (h : p.Fits) : CodeAt p.image 0x2b40 Sr.Packed.dispCode := by
   rw [show (Survive.Link.cashWords.drop 0).take 3 = Sr.Packed.dispCode by decide] at r
   exact r
 
-/-- Yukon R-p1: the walk's put at 0x33ac (words 93..142 of the walk at 0x3238). -/
+/-- Yukon R-p1: the walk's put at 0x33ac (words 93..141 of the walk at 0x3238). -/
 theorem put_at (h : p.Fits) : CodeAt p.image 0x33ac Sr.Packed.putCode :=
-  CodeAt.sub (p.link h).lower.walk 93 50 (by decide)
+  CodeAt.sub (p.link h).lower.walk 93 49 (by decide)
 
-theorem hop_at (h : p.Fits) : CodeAt p.image 0x3474 Sr.Packed.hopCode :=
+theorem hop_at (h : p.Fits) : CodeAt p.image 0x3470 Sr.Packed.hopCode :=
   (p.link h).lower.hop
 
 /-- Yukon R-b0, R-h2: the books generator's three pieces, from the signer's rest words. -/
@@ -970,19 +972,19 @@ theorem bgen_at (h : p.Fits) : CodeAt p.image 0x266c Lz.bEnd := by
   rw [show (Sr.UO.Retry.Twins.code.drop 24).take 5 = Lz.bEnd by decide] at r
   exact r
 
-theorem bR1_at (h : p.Fits) : CodeAt p.image 0x5988 Lz.bR1 := by
-  have r := CodeAt.sub (p.link h).rest 2031 30 (by have := h.words; omega)
+theorem bR1_at (h : p.Fits) : CodeAt p.image 0x5964 Lz.bR1 := by
+  have r := CodeAt.sub (p.link h).rest 2025 30 (by have := h.words; omega)
   rw [h.r1] at r
   exact r
 
-theorem bR2_at (h : p.Fits) : CodeAt p.image 0x5aa8 Lz.bR2 := by
-  have r := CodeAt.sub (p.link h).rest 2103 16 (by have := h.words; omega)
+theorem bR2_at (h : p.Fits) : CodeAt p.image 0x5a84 Lz.bR2 := by
+  have r := CodeAt.sub (p.link h).rest 2097 16 (by have := h.words; omega)
   rw [h.r2] at r
   exact r
 
-/-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the generator's pieces `bP` (0x3ebc) and `bL` (0x28b0). -/
-theorem bP_at (h : p.Fits) : CodeAt p.image 0x3ebc Lz.bP := by
-  have r := CodeAt.sub (p.link h).rest 316 10 (by have := h.words; omega)
+/-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the generator's pieces `bP` (0x3eac) and `bL` (0x28b0). -/
+theorem bP_at (h : p.Fits) : CodeAt p.image 0x3eac Lz.bP := by
+  have r := CodeAt.sub (p.link h).rest 315 10 (by have := h.words; omega)
   rw [h.r3] at r
   exact r
 
@@ -1054,7 +1056,7 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
   · intro i hi
     exact load_bytes b 48 msg rfl (by decide) i (by omega)
 
-shrincs_block bootBlock := symRun {} boot 0x39bc#64 4
+shrincs_block bootBlock := symRun {} boot 0x39b0#64 4
 
 theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
@@ -1110,8 +1112,8 @@ theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
     CodeAt.sub (p.lift_at (p.old_front h) (by decide)) 0 1 (by decide)
   have link := p.link h
   have next := Sr.UO.Retry.jump (s := s.setPC mainEntry) go 0x6ac rfl rfl
-  have last := Sr.UO.Retry.jump (s := s.setPC Sr.UO.startPC) link.entry 0x1aec rfl rfl
-  have run := symRun_sound bootBlock link.beginAt (s.setPC 0x39bc) rfl trivial
+  have last := Sr.UO.Retry.jump (s := s.setPC Sr.UO.startPC) link.entry 0x1ae0 rfl rfl
+  have run := symRun_sound bootBlock link.beginAt (s.setPC 0x39b0) rfl trivial
   exact ⟨_,((first.trans next).trans last).trans run,rfl,rfl,rfl,rfl,fun _ => rfl⟩
 
 abbrev preSteps := DpBoot.setupSteps + 8
@@ -1209,7 +1211,7 @@ theorem dispB_at (h : p.Fits) : CodeAt p.image 0x25f8 ShrincsGolfCandidate.S2769
 theorem packStub_at (h : p.Fits) : CodeAt p.image 0x19dc ShrincsGolfCandidate.S2769.Machine.hlpPackStub :=
   DpBoot.packStub_at (p.lengths h).1
 
-theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x512c DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     ∃ a m y, Steps p.image s m y a ∧ m ≤ preSteps ∧ y ≤ preCycles ∧
@@ -1263,7 +1265,7 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
 
 def cacheSteps := preSteps + (steps 3+1+(11434417+3))
 
-theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x512c DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.leavesM (S2795.skSeedOf sk)) cacheSteps fun t ys k =>
@@ -1280,16 +1282,16 @@ theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.e
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
 theorem driver_of_children (h : p.Fits) (hsp : 0xfa0000 ≤ sp.toNat)
-    (children : Sr.TopE.Select.Children p.image 0x3488 sp) : Lower.Driver p.image sp :=
+    (children : Sr.TopE.Select.Children p.image 0x3484 sp) : Lower.Driver p.image sp :=
   -- Yukon R-t1: the selector's exit dispatchers sit in the lower copy's old words (`Twins.code`)
   Sr.TopE.Select.signer (p.link h).picker (CodeAt.sub (p.link h).lower.search.body 0 3 (by decide))
     (CodeAt.sub (p.link h).lower.search.body 3 3 (by decide)) hsp children
 
-theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
-    (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
+theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x512c DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+    (children : Sr.TopE.Select.Children p.image 0x3484 0xfa0000) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(11434417+3)+SFit.lists 3))
-      fun t z c => Sr.TopE.Picked 0x3484 0xfa0000 t z.1.top ∧
+      fun t z c => Sr.TopE.Picked 0x3480 0xfa0000 t z.1.top ∧
         (∀ pair, z.1.top = some pair → FitPair (htShape 3) pair) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
         p.Inputs t sk msg ∧ MemEqOutside (generated :: (SFit.treeFrame 3 false ++ Lower.searchFrame)) s t ∧
         c.blocks ≤ 492598 ∧ c.cycles ≤ preCycles+SFit.layer 3 := by

@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
@@ -972,8 +973,16 @@ structure Exits where
   again : BitVec 32
   scan : BitVec 32
 
+/-- Yukon XO: the SRB words of `batchLookupUseCode` (28), for the base layout's dead copy at 0x1f90. -/
+def batchLookupUseCodeU : List (BitVec 32) := [
+  0x0044e303#32, 0x0304b383#32, 0x0266f6b3#32, 0x02677733#32, 0x02770733#32, 0x00d70733#32,
+  0x02677733#32, 0x00c4e303#32, 0x00371713#32, 0x00e30333#32, 0x00289393#32, 0x00730e33#32,
+  0x0043c393#32, 0x00730333#32, 0x00035383#32, 0x020d0a63#32, 0x02038863#32, 0x000f80e7#32,
+  0x006b3023#32, 0x008b0b13#32, 0xfffd0d13#32, 0xfff38393#32, 0x00139793#32, 0x007787b3#32,
+  0x00379793#32, 0x00f987b3#32, 0x0147d383#32, 0xfd1ff06f#32]
+
 def signPost (e : Exits) (rest : List (BitVec 32)) :=
-  [e.main,e.hit,e.fail] ++ (partnersCode ++ ([e.again] ++ (batchLookupUseCode ++
+  [e.main,e.hit,e.fail] ++ (partnersCode ++ ([e.again] ++ (batchLookupUseCodeU ++
     ([e.scan] ++ (batchUseMarkCode ++ (batchFreshCode ++ rest))))))
 
 abbrev scanPC : Word := 0x1f90#64
@@ -988,7 +997,7 @@ def packedImage := offerImage (fallbackMid resume exits) (signPost e rest) extra
 
 theorem post_length : (signPost e rest).length = 137 + rest.length := by
   simp only [signPost,List.length_append,show partnersCode.length = 44 from rfl,
-    show batchLookupUseCode.length = 28 from rfl,show batchUseMarkCode.length = 8 from rfl,
+    show batchLookupUseCodeU.length = 28 from rfl,show batchUseMarkCode.length = 8 from rfl,
     show batchFreshCode.length = 52 from rfl,List.length_cons,List.length_nil]
   omega
 
@@ -1007,11 +1016,11 @@ theorem packed_valid (space : resume.length+exits.length = 53)
 theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32) :
     let im := packedImage resume exits e rest extra
     PartnersAt im ∧ CodeAt im startPC [e.main,e.hit,e.fail] ∧ CodeAt im (u1P 44) [e.again] ∧
-    CodeAt im scanPC batchLookupUseCode ∧ CodeAt im (scanPC+112) [e.scan] ∧
+    CodeAt im scanPC batchLookupUseCodeU ∧ CodeAt im (scanPC+112) [e.scan] ∧
     CodeAt im markPC batchUseMarkCode ∧ CodeAt im freshPC batchFreshCode ∧
     CodeAt im restPC rest ∧ CodeAt im (fallbackSort offerPre) CODE_sort ∧
     CodeAt im (fallbackScan offerPre) batchUsableCode ∧ CodeAt im (fallbackScan offerPre+60) resume ∧
-    CodeAt im (fallbackRoot offerPre resume) batchMatchCode ∧
+    CodeAt im (fallbackRoot offerPre resume) batchMatchCodeU ∧
     CodeAt im (fallbackRoot offerPre resume+268) exits := by
   have bound : 427+(signPost e rest).length < 2^32 := by rw [post_length]; omega
   obtain ⟨hc,post⟩ := offer_code _ _ extra (fallback_length _ _ space) bound

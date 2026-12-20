@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Machine.Base
@@ -340,7 +342,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.SFit
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 
 def activeBase (l : Nat) : Nat :=
-  0x28000 + 24 * (match l with | 0 => 0 | 1 => 1133 | 2 => 2077 | _ => 3210)
+  0x28000 + 24 * (match l with | 0 => 0 | 1 => 1122 | 2 => 2066 | _ => 3199)
 def points : Nat := htN 3 * htL 3 * htW 3
 def bitmap : Nat := 0x100000 + 16 * points
 def cacheEnd : Nat := bitmap + 8 * ((points + 63) / 64)
@@ -348,7 +350,7 @@ def retry (i : Nat) := 0xb80000 + i * 0x21000
 
 theorem staging_room :
     0x20000 + 412 * 64 ≤ activeBase 0 ∧
-    activeBase 0 + 24 * (53 + 20 * 54) = activeBase 1 ∧
+    activeBase 0 + 24 * (12 * 53 + 9 * 54) = activeBase 1 ∧
     activeBase 1 + 24 * (2 * 42 + 20 * 43) = activeBase 2 ∧
     activeBase 2 + 24 * (53 + 20 * 54) = activeBase 3 ∧
     activeBase 3 + 4096 ≤ 0x3c000 ∧ 0x3c000 + 22 * 24 ≤ 0x40000 ∧
@@ -365,17 +367,17 @@ theorem cache_room (i : Nat) (hi : i < points) :
   rw [show points = 389752 by rfl] at hi ⊢
   omega
 
-def activeCount (l : Nat) := htL l * htW l - htCut l
+def activeCount (l : Nat) := htL l * htW l - (if l = 0 then 12 else htCut l)
 
 theorem active_room (l : Nat) (hl : l < 3) :
     activeBase l + 24 * activeCount l = activeBase (l+1) ∧
     activeBase l % 8 = 0 ∧ activeBase (l+1) ≤ 0x3acf0 := by
   rcases (show l = 0 ∨ l = 1 ∨ l = 2 by omega) with rfl | rfl | rfl <;> decide
 
-theorem raw_room {l i : Nat} (hl : l < 4) (hi : i < htCalls l) :
+theorem raw_room {l i : Nat} (hl : l < 4) (hi : i < (if l = 0 then 154 else htCalls l)) :
     0x40000 + 32*i + 32 ≤ 0x44000 ∧ (0x40000 + 32*i) % 8 = 0 ∧
     1 + 4096*l + 65536*i < 2^32 := by
-  have hm : htCalls l ≤ 315 := by
+  have hm : (if l = 0 then 154 else htCalls l) ≤ 315 := by
     rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   omega
 
@@ -415,14 +417,14 @@ def fresh : Nat → Nat
   | 2 => 19056 + 7345530 + 8154124 + 86523858 + 512 * 512
   | _ => 22431 + 10174664 + 7119941 + 60980708 + 512 * 412
 def hit : Nat → Nat
-  | 0 => 19866 + 7982140 + 8190422 + 173546 + 512
+  | 0 => 17019432 + 172002 + 601
   | 1 => 42547 + 36580444 + 19049250 + 143909 + 512
   | 2 => 19056 + 7345530 + 8154507 + 173545 + 512
   | _ => 0
 def lists : Nat → Nat
-  | 0 => 322 * 85606 + 16506008 + 2000000 + 130
-  | 1 => 322 * 90146 + 17267000 + 2000000 + 130
-  | 2 => 322 * 86164 + 16679456 + 2000000 + 130
+  | 0 => 322 * 95426 + 18693560 + 2000000 + 130
+  | 1 => 322 * 99874 + 19431320 + 2000000 + 130
+  | 2 => 322 * 96968 + 19033184 + 2000000 + 130
   | _ => (130 + 512 + 14 * 32) * 111744 + 58709136 + 10000000
 
 def treeFrame (l : Nat) (cached : Bool) : List (Nat × Nat) :=
@@ -438,16 +440,16 @@ def treePost (l : Nat) (cached : Bool) (s t : MachineState) (cycles : Nat) : Pro
 def layer (l : Nat) := max (fresh l + lists l) (hit l)
 def once := layer 3 + 1000000 + 130 + 51
 def offers := mTop 0 + mTop 1 + mTop 2 + mTop 4
-def few := max (232499940 + 32320820) (max (241584120 + 36126996) (242772984 + 44415636))
+def few := max (232499940 + 38553852) (max (241584120 + 42211388) (242772984 + 52395196))
 def attempt := layer 2 + layer 1 + layer 0 + few + offers * (130 + 104) + 4 * 14 * 13000 + 3000000
 def fuel := M_FTS
 def trial := 250
 
 theorem sg_prices : once = 270018965 ∧ offers = 4808321 ∧
-    attempt = 1957298062 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
+    attempt = 1981756566 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
   repeat' constructor <;> decide
 
-theorem envelope : once + 26 * attempt + fuel * trial + 5918860909 = CYCLE_LIMIT := by
+theorem envelope : once + 26 * attempt + fuel * trial + 5282939805 = CYCLE_LIMIT := by
   rw [sg_prices.1, sg_prices.2.2.1]
   decide
 

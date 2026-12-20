@@ -1,31 +1,44 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairTab
 import Mathlib.Data.Nat.ModEq
+
+/-! CDF checks for the upper joins of the top tree and the tilted searches.
+The first seven pairs of lengths use the exact labelled recurrence.
+The remaining blocks scale each bucket by a rational H/D and use
+cyclic convolution. PairUse assembles the checked rows for both rates. -/
+
 namespace ShrincsGolfCandidate.Match.Pair
 set_option Elab.async false
 set_option exponentiation.threshold 5000000
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
+
 namespace Cyclic
+
+/-- Traverse the previous counts in order, skipping zero weights. -/
 def weigh (c n t v : ℕ) (pos : Bool) :=
   let i := Nat.add t 1
   let a := Nat.mul (Nat.add c 1) i
   let w := bif pos then Nat.sub a n else Nat.sub n a
   bif Nat.beq w 0 then 0 else Nat.mul (Nat.mul w (Triangle.binom n i)) v
+
 def sumTail (c n : ℕ) (pos : Bool) : ℕ → ℕ → List ℕ → ℕ
   | 0, _, _ => 0
   | _, _, [] => 0
   | k+1, t, x :: xs => Nat.add (weigh c n t x pos) (sumTail c n pos k (Nat.add t 1) xs)
+
 def fastSides (L c : ℕ) : ℕ → List ℕ
   | 0 => [1]
   | n+1 =>
     let r := fastSides L c n
     Nat.div (Nat.sub (sumTail c (n+1) true L 0 r) (sumTail c (n+1) false L 0 r)) (n+1) :: r
+
 private theorem total_cons (f : ℕ → ℕ) (k : ℕ) :
     Triangle.total f (k+1) = f 0 + Triangle.total (fun i => f (i+1)) k := by
   induction k with
   | zero => simp [Triangle.total]
   | succ k ih => rw [Triangle.total, ih, Nat.add_assoc, Triangle.total]
+
 private theorem sumTail_eq (c n : ℕ) (pos : Bool) (k t : ℕ) (r : List ℕ) :
     sumTail c n pos k t r =
       Triangle.total (fun j => weigh c n (t+j) (r.getD j 0) pos) k := by
@@ -45,6 +58,7 @@ private theorem sumTail_eq (c n : ℕ) (pos : Bool) (k t : ℕ) (r : List ℕ) :
       rw [sumTail, ih]
       simp only [List.getD_cons_zero, List.getD_cons_succ, Nat.add_eq, Nat.add_zero,
         Nat.add_assoc, Nat.add_comm 1]
+
 theorem fastSides_eq (L c n : ℕ) : fastSides L c n = sides L c n := by
   have e (m : ℕ) (r : List ℕ) (pos : Bool) :
       sumTail c m pos L 0 r = sidePart L c m r pos := by
@@ -62,12 +76,21 @@ theorem fastSides_eq (L c n : ℕ) : fastSides L c n = sides L c n := by
   induction n with
   | zero => rfl
   | succ n ih => rw [fastSides, ih, e, e, sides]; rfl
+
 end Cyclic
+
 namespace Cyclic.Grid
+
 private lemma low_eq (b h x : ℕ) : lowD (2^b) h x = x % (2^b)^h := by
   rw [lowD, ← pow_mul]; exact Nat.and_two_pow_sub_one_eq_mod x _
+
 private lemma high_eq (b h x : ℕ) : highD b h x = x / (2^b)^h := by
   rw [highD, ← pow_mul]; exact Nat.shiftRight_eq_div_pow x _
+
+/- A uniform digit a represents a * units Y N. Modulo Y^N - 1
+its product with x uses only x mod (Y - 1). Subtract a uniform
+offset before multiplying. The upper digits of the residual often
+vanish in the first few products in an addition chain. -/
 theorem ones_mul (Y N : ℕ) (h : 0 < Y) : units Y N * (Y-1) = Y^N-1 := by
   apply Nat.div_mul_cancel
   induction N with
@@ -78,6 +101,7 @@ theorem ones_mul (Y N : ℕ) (h : 0 < Y) : units Y N * (Y-1) = Y^N-1 := by
       have := Nat.le_mul_of_pos_left Y (show 0 < Y^n from Nat.pow_pos h)
       omega]
     exact Nat.dvd_add (Nat.dvd_mul_right_of_dvd ih _) (Nat.dvd_refl _)
+
 theorem fold_mod (b N x : ℕ) : fold b N x ≡ x [MOD (2^b)^N-1] := by
   rw [fold, low_eq, high_eq]
   generalize he : (2^b)^N = D
@@ -90,11 +114,13 @@ theorem fold_mod (b N x : ℕ) : fold b N x ≡ x [MOD (2^b)^N-1] := by
     exact Nat.ModEq.modulus_mul_add
   rw [ex] at hh
   exact hh.symm
+
 def candidate (b N x y a d : ℕ) :=
   let U := units (2^b) N
   let X := x-U*a
   let Y := y-U*d
   fold b N (X*Y) + U*(a*(y%(2^b-1)) + d*(X%(2^b-1)))
+
 theorem candidate_mod {b N x y a d : ℕ} (ha : units (2^b) N*a ≤ x)
     (hd : units (2^b) N*d ≤ y) :
     candidate b N x y a d ≡ x*y [MOD (2^b)^N-1] := by
@@ -112,9 +138,11 @@ theorem candidate_mod {b N x y a d : ℕ} (ha : units (2^b) N*a ≤ x)
       _ = _ := by rw [show X+U*a = x from Nat.sub_add_cancel ha]
   rw [← eq]
   exact (fold_mod b N (X*Y)).add lift
+
 def accept (b N x y z : ℕ) :=
   Nat.ble 2 N && Nat.blt z ((2^b)^N-1) &&
     Nat.ble ((highD b (N-1) x + 1)*(highD b (N-1) y + 1)) (highD b (N-2) z)
+
 theorem accept_eq {b N x y z : ℕ} (hc : z ≡ x*y [MOD (2^b)^N-1])
     (h : accept b N x y z = true) : z = fold b N (x*y) := by
   simp only [accept,Bool.and_eq_true,high_eq] at h
@@ -141,12 +169,14 @@ theorem accept_eq {b N x y z : ℕ} (hc : z ≡ x*y [MOD (2^b)^N-1])
   have := Nat.mod_lt (x*y) (show 0 < B^N from Nat.pow_pos hb)
   change x*y%B^N + x*y/B^N < z + (B^N-1)
   omega
+
 def short (b N x y : ℕ) :=
   let a := highD b (N-1) x
   let d := highD b (N-1) y
   let U := units (2^b) N
   let z := candidate b N x y a d
   bif Nat.ble (U*a) x && Nat.ble (U*d) y && accept b N x y z then z else fold b N (x*y)
+
 theorem short_eq (b N x y : ℕ) : short b N x y = fold b N (x*y) := by
   unfold short
   dsimp only
@@ -156,6 +186,9 @@ theorem short_eq (b N x y : ℕ) : short b N x y = fold b N (x*y) := by
     simp only [Bool.and_eq_true] at h
     exact accept_eq (candidate_mod (Nat.le_of_ble_eq_true h.1.1) (Nat.le_of_ble_eq_true h.1.2)) h.2
   · rfl
+
+/-- Use shorter products only while the residual is concentrated near
+the origin. The cutoff counts the buckets in the left input. -/
 def slim (p : Grid) (limit : ℕ) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>
@@ -165,15 +198,22 @@ def slim (p : Grid) (limit : ℕ) : Tree → ℕ × Bool
         short p.b p.size x.1 y.1 else fold p.b p.size (x.1*y.1)
     (round (2^p.b) p.size p.f p.f z, x.2 && y.2 &&
       Nat.beq (Nat.land (Nat.shiftRight z (p.f+p.f)) (mask (2^p.b) p.size (p.b-(p.f+p.f)))) 0)
+
 theorem slim_eq (p : Grid) (limit : ℕ) (a : Tree) : p.slim limit a = p.power a := by
   induction a with
   | one => rfl
   | add a b ha hb =>
     simp only [slim, power, ha, hb, short_eq, Bool.cond_self]
     rfl
+
 end Cyclic.Grid
+
 namespace Cyclic
 namespace PackedRow
+
+/- Spread a block of at most 512 consecutive 33-bit bounds into the
+grid radix. Each stage separates the two halves of every group by
+shifting the upper half to its new position. -/
 private theorem rep_succ {B : ℕ} (h : 1 < B) (n : ℕ) :
     units B (n+1) = B*units B n + 1 := by
   apply Nat.eq_of_mul_eq_mul_right (show 0 < B-1 by omega)
@@ -181,6 +221,7 @@ private theorem rep_succ {B : ℕ} (h : 1 < B) (n : ℕ) :
     Nat.mul_sub, mul_one, pow_succ']
   have := Nat.le_mul_of_pos_right B (show 0 < B^n from Nat.pow_pos (by omega))
   omega
+
 private theorem mask_bit {w n d i j : ℕ} (hd : d ≤ w) (hi : i < n) (hj : j < w) :
     (mask (2^w) n d).testBit (w*i+j) = decide (j < d) := by
   have hw : 1 < 2^w := Nat.one_lt_two_pow (by omega)
@@ -196,9 +237,11 @@ private theorem mask_bit {w n d i j : ℕ} (hd : d ≤ w) (hi : i < n) (hj : j <
     | succ i =>
       rw [Nat.mul_succ, if_neg (by omega), show w*i+w+j-w = w*i+j by omega]
       exact ih (by omega)
+
 def spread (w d n x : ℕ) :=
   let m := mask (2^(w+w)) n d
   (x &&& m) ||| (((x >>> d) &&& m) <<< w)
+
 private theorem spread_bit {w d n i j : ℕ} (hd : d ≤ w) (hi : i < n+n) (hj : j < w) (x : ℕ) :
     (spread w d n x).testBit (w*i+j) =
       (decide (j < d) && x.testBit ((w+w)*(i/2)+d*(i%2)+j)) := by
@@ -223,9 +266,11 @@ private theorem spread_bit {w d n i j : ℕ} (hd : d ≤ w) (hi : i < n+n) (hj :
         show (w+w)*k+(w+j)-w=(w+w)*k+j by omega,Nat.testBit_and,hl,Nat.testBit_shiftRight,
         show d+((w+w)*k+j)=(w+w)*k+d+j by omega]
     simp [Bool.and_comm]
+
 def expand (b : ℕ) : ℕ → ℕ → ℕ
   | 0, x => x
   | t+1, x => expand b t (spread (b*2^t) (33*2^t) (2^(8-t)) x)
+
 private theorem expand_bit {b : ℕ} (hb : 33 ≤ b) (t x r : ℕ) (ht : t ≤ 9)
     (hx : ∀ i < 2^(9-t), ∀ j < 33*2^t, x.testBit (b*2^t*i+j) = r.testBit (33*2^t*i+j))
     (hz : t < 9 → ∀ i < 2^(9-t), ∀ j < b*2^t, 33*2^t ≤ j → x.testBit (b*2^t*i+j) = false) :
@@ -253,6 +298,7 @@ private theorem expand_bit {b : ℕ} (hb : 33 ≤ b) (t x r : ℕ) (ht : t ≤ 9
       rw [pow_succ,← mul_assoc, mul_assoc (33*2^t), ← add_assoc, ← mul_add, Nat.div_add_mod]
     · intro _ i hi j hj hj'
       rw [spread_bit hm (he ▸ hi) hj,decide_eq_false (by omega : ¬ j < 33*2^t), Bool.false_and]
+
 private theorem read_expand {b i : ℕ} (hb : 33 ≤ b) (hi : i < 512) (r : ℕ) :
     expand b 9 r / (2^b)^i % 2^b = r / (2^33)^i % 2^33 := by
   have h := expand_bit hb 9 r r le_rfl (by
@@ -265,7 +311,9 @@ private theorem read_expand {b i : ℕ} (hb : 33 ≤ b) (hi : i < 512) (r : ℕ)
   by_cases hj : j < b
   · rw [decide_eq_true hj,Bool.true_and,h i hi j hj]
   · rw [decide_eq_false hj,decide_eq_false (by omega : ¬ j<33),Bool.false_and,Bool.false_and]
+
 def small (b k f x : ℕ) := Nat.beq (x &&& mask (2^b) k f) x
+
 private theorem read_small {b k f x : ℕ} (hf : f ≤ b) (hx : small b k f x = true) :
     ∀ i < k, x / (2^b)^i % 2^b < 2^f := by
   intro i hi
@@ -280,6 +328,7 @@ private theorem read_small {b k f x : ℕ} (hf : f ≤ b) (hx : small b k f x = 
     rw [Nat.testBit_and,mask_bit hf hi hj] at h
     exact h.symm.trans (Bool.and_comm _ _)
   · rw [decide_eq_false hj,decide_eq_false (by omega : ¬ j<f),Bool.false_and]
+
 private theorem split_mod {B k u v x y : ℕ} (hB : 0 < B) (hu : u < B) (hv : v < B)
     (e : u + B*x ≡ v + B*y [MOD B^(k+1)]) : u = v ∧ x ≡ y [MOD B^k] := by
   rw [pow_succ'] at e
@@ -288,6 +337,7 @@ private theorem split_mod {B k u v x y : ℕ} (hB : 0 < B) (hu : u < B) (hv : v 
     Nat.mod_eq_of_lt hu,Nat.mod_eq_of_lt hv] at ee
   subst v
   exact ⟨rfl,Nat.ModEq.mul_left_cancel' hB.ne' (Nat.ModEq.add_left_cancel' u e)⟩
+
 private theorem scale_mod {B k d r q z W : ℕ} (hB : 0 < B)
     (hr : r%B*d < B) (hq : q%B + z%B*W < B)
     (e : r*d ≡ q + z*W [MOD B^(k+1)]) :
@@ -296,6 +346,7 @@ private theorem scale_mod {B k d r q z W : ℕ} (hB : 0 < B)
   rw [mul_add,← mul_assoc B (z/B) W, ← mul_assoc B (r/B) d, ← add_mul,
       Nat.mod_add_div,add_add_add_comm, Nat.mod_add_div, ← add_mul,Nat.mod_add_div]
   exact e
+
 private theorem check_loop {b d : ℕ} (hb : 120 ≤ b) (hd : d < 2^64) (k p a r R q z : ℕ)
     (ha : a < 2^80)
     (hp : ∀ i < k, p / (2^b)^i % 2^b < 2^64)
@@ -349,14 +400,20 @@ private theorem check_loop {b d : ℕ} (hb : 120 ≤ b) (hd : d < 2^64) (k p a r
       · exact ev'
       · rw [add_assoc, Nat.mod_add_div]
         exact ez'
+
+/-- The low k digits of z are all prefix sums, starting with a.
+After scaling, q contains the spare in each comparison. The masks
+certify that neither computation carries between slots. -/
 def scan (b d k p a r : ℕ) :=
   let B := 2^b
   let z := lowD B k (units B k * (p+a))
   let q := lowD B k (expand b 9 r * d + B^k - lowD B k (z*2^32))
   Nat.ble 120 b && Nat.ble k 512 && Nat.blt a (2^80) && Nat.blt d (2^64) &&
   small b k 64 p && small b k 80 z && small b k 100 q
+
 private theorem low_mod (b k x : ℕ) : lowD (2^b) k x = x % (2^b)^k := by
   rw [lowD,← pow_mul]; exact Nat.and_two_pow_sub_one_eq_mod x _
+
 theorem scan_sound {b d k p a r : ℕ} (h : scan b d k p a r = true) :
     Triangle.scan32 b d k p a r = true := by
   simp only [scan, Bool.and_eq_true, low_mod] at h
@@ -392,21 +449,25 @@ theorem scan_sound {b d k p a r : ℕ} (h : scan b d k p a r = true) :
     apply Nat.ModEq.trans _ ((em.mul_left B).add_left (p+a)).symm
     rw [et]
     exact Nat.modEq_add_modulus_mul_iff.mpr (Nat.ModEq.refl _)
+
 def check (p : Grid) (c x K z n m row : ℕ) (r : List ℕ) :=
   let t := c^(n+m)
   let d := p.den c n m
   let lost := t - r.getD (z-n) 0 * r.getD (z-m) 0
   Nat.blt 0 d && scan p.b d K (p.window x K n m) (lost*d/t+1) row
+
 def checks (p : Grid) (c x K z n : ℕ) (r rows : List ℕ) : ℕ → Bool
   | 0 => true
   | h+1 =>
     check p c x K z (n+h+1) (n+h) (rows.getD (2*h) 0) r &&
     check p c x K z (n+h+1) (n+h+1) (rows.getD (2*h+1) 0) r &&
     checks p c x K z n r rows h
+
 theorem check_sound {p : Grid} {c x K z n m row : ℕ} {r : List ℕ}
     (h : check p c x K z n m row r = true) : p.check c x K z n m row r = true := by
   rw [check,Bool.and_eq_true] at h
   exact Bool.and_eq_true_iff.mpr ⟨h.1,scan_sound h.2⟩
+
 theorem checks_sound {p : Grid} {c x K z n h : ℕ} {r rows : List ℕ}
     (ok : checks p c x K z n r rows h = true) : p.checks c x K z n r rows h = true := by
   induction h with
@@ -415,30 +476,41 @@ theorem checks_sound {p : Grid} {c x K z n h : ℕ} {r rows : List ℕ}
     rw [checks,Bool.and_eq_true,Bool.and_eq_true] at ok
     rw [Grid.checks,Bool.and_eq_true,Bool.and_eq_true]
     exact ⟨⟨check_sound ok.1.1,check_sound ok.1.2⟩,ih ok.2⟩
+
 end PackedRow
+
 namespace Grid
+
 def verify (p : Grid) (limit : ℕ) (a : Tree) (c K n h : ℕ) (rows : List ℕ) :=
   let v := bif Nat.beq limit 0 then p.power a else p.slim limit a
   v.2 && PackedRow.checks p c v.1 K (n+h) n (fastSides p.L c (n+h)) rows h
+
 theorem verify_ok (limit : ℕ) {p : Grid} {a : Tree} {c K n h : ℕ} {rows : List ℕ}
     (ok : p.verify limit a c K n h rows = true) :
     p.block a c K n h rows = true := by
   simp only [verify,slim_eq,Bool.cond_self,fastSides_eq,Bool.and_eq_true] at ok
   exact certified (Bool.and_eq_true_iff.mpr ⟨ok.1,PackedRow.checks_sound ok.2⟩)
+
 end Grid
 end Cyclic
+
 end ShrincsGolfCandidate.Match.Pair
+
 namespace ShrincsGolfCandidate.Match.Pair.GF
 open Cyclic
 set_option Elab.async false
 set_option exponentiation.threshold 5000000
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
+
+/-- For adjacent blocks at the same grid, project two certificates from
+one checked power. The shorter side list is a suffix of the longer. -/
 def both (p : Grid) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
   let v := p.power a
   let r := sides p.L c (n+h+t)
   v.2 && p.checks c v.1 K (n+h+t) (n+h) r ys t &&
     p.checks c v.1 K (n+h) n (r.drop t) xs h
+
 theorem suffix_eq (L c n t : ℕ) :
     (sides L c (n+t)).drop t = sides L c n := by
   induction t with
@@ -446,25 +518,30 @@ theorem suffix_eq (L c n t : ℕ) :
   | succ t ih =>
     rw [Nat.add_succ]
     exact ih
+
 theorem both_ok {p : Grid} {a : Grid.Tree} {c K n h t : ℕ} {xs ys : List ℕ}
     (ok : both p a c K n h t xs ys = true) :
     p.block a c K n h xs = true ∧ p.block a c K (n+h) t ys = true := by
   simp only [both, suffix_eq, Bool.and_eq_true] at ok
   exact ⟨Grid.certified (Bool.and_eq_true_iff.mpr ⟨ok.1.1, ok.2⟩),
     Grid.certified (Bool.and_eq_true_iff.mpr ok.1)⟩
+
 private def together (p : Grid) (limit : ℕ) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
   let v := p.slim limit a
   let r := fastSides p.L c (n+h+t)
   v.2 && PackedRow.checks p c v.1 K (n+h+t) (n+h) r ys t &&
     PackedRow.checks p c v.1 K (n+h) n (r.drop t) xs h
+
 private theorem together_ok (limit : ℕ) {p : Grid} {a : Grid.Tree} {c K n h t : ℕ} {xs ys : List ℕ}
     (ok : together p limit a c K n h t xs ys = true) : both p a c K n h t xs ys = true := by
   simp only [together, Grid.slim_eq,fastSides_eq,Bool.and_eq_true] at ok
   rw [both,Bool.and_eq_true,Bool.and_eq_true]
   exact ⟨⟨ok.1.1,PackedRow.checks_sound ok.1.2⟩,PackedRow.checks_sound ok.2⟩
+
 def u64 := Grid.Tree.add Cert32.t32 Cert32.t32
 def u128 := Grid.Tree.add u64 u64
 def u256 := Grid.Tree.add u128 u128
+
 def g128x0 : List ℕ := [
   padded 290 0 290 4294967296 0x0,
   padded 290 0 1 4261412865 0x0,
@@ -481,6 +558,7 @@ def g128x0 : List ℕ := [
   padded 290 0 1 3090051638 0x400000002000000090000002f8000004880000104e0000548000010d9280061e758021988220b06baf1,
   padded 290 0 1 2925159534 0x800000006000000160000005880000094c0000216c000096b70001f926000a7a55003465fc20e88ae5c]
 theorem ok128x0 : Triangle.block 7 128 99 290 0 [[1]] g128x0 7 = true := by decide +kernel
+
 def g128x7 : List ℕ := [
   padded 290 2048 1 2769096478 0x100000000c0000002c000000988000011a800003e2c0000fe0600036c240010ce4e004c67ac0125e9d4a,
   padded 290 2048 1 2600945332 0x80000001c0000001c000000580000010b8000021e00000742c0001b62a0005fd35001b054c806e8bee01718dc65,
@@ -524,6 +602,7 @@ def p128x7 : Grid := ⟨130, 55, 34, 290, 13, 14, 128, 12157, 10000⟩
 theorem ok128x7 : p128x7.block u128 128 290 7 19 g128x7 = true := by
   apply Grid.verify_ok 4
   decide +kernel
+
 def g128x26 : List ℕ := [
   padded 290 1024 1 18561013 0x200000002000000028000000300000003900000045000000560000006e00000090000000c0d00001071800016c220001fc360002c5da8003d7b000053ba40006ef216008d956c00ac3984c0c5a9fa20d3f364b0d26389a8bfbed5549f5da21a783919155230b57c3315a19f1d289d9a8f910dd64,
   padded 290 1024 1 15094660 0x2000000030000000300000003c00000048000000560000006980000084000000a9000000dd50000127d8000191e0000228060002f9dd00041850000591ba00076ad6800994cf900be30da00e06a5ec0f970c9a102cab720f8802d18db37b10cb09c786881750b6d564ba82f348b01b8dd8c6d5f6fa3051a6,
@@ -577,6 +656,7 @@ def p128x26 : Grid := ⟨131, 55, 50, 290, 13, 36, 128, 17144, 10000⟩
 theorem ok128x26 : p128x26.block u128 128 290 26 24 g128x26 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x50 : List ℕ := [
   padded 290 7168 1 22 0x20000000200000002000000020000000200000001e0000001c8000001b00000019e0000018d0000017e80000172c00001686000015f200001565800014d8400014426000139cd00012e12000120a540011153000100084000ecd79800d7fbdc00c1d63a00aae9360093cf40807d2df64067a7638053cb3580420a01f032ac8ca425d04a041b6962cf134979a70d29a18348b58ad84595fed723793950c2186463813a2d49a6b2f21845634e9305b5d487d2dc95b4198eeb28b897adc72fcbe93a4a2dfa2838a2fe9f2bc57fb42e99bff152cc5ffd7a0d8fff9f31c7fff3acb3fffeb759ffffe5a2fffffe8b,
   padded 290 7168 1 15 0x4000000040000000400000003800000034000000300000002e0000002b800000294000002740000025b0000024480000231800002204000021040000200880001f0600001df1a0001cc220001b6fd00019f5940018512e001683a5001491788012828cc01061c2e00e3c3bf00c204cd00a1c41f8083d1738068d52260514299d03d5196142cfedbb82013d22216332ef08ee8261489b575546622194d43c2550d1a3cac7d794b42cc5aba8f2c286682731cb71917a0dd0e383faf14fa8077bb481e8bed43e95dfb44bc72fee6c46a7fc4834ebff4a9fcdffe14caefffb78347fff6e92bffff1145ffffed22fffffef9,
@@ -628,6 +708,7 @@ def p128x50 : Grid := ⟨131, 55, 59, 290, 13, 62, 128, 25736, 10000⟩
 theorem ok128x50 : p128x50.block u128 128 290 50 23 g128x50 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x73 : List ℕ := [
   padded 290 16384 8 1 0x40000000200000003000000028000000200000001a00000016000000128000000f4000000cc000000ab0000008f0000007780000063e000005390000045d800003a500000309e000028730000219080001bc2800016df000012c290000f4f98000c6d20000a05e8000807bf000662ff80050a248003f173a0030ebe3002592c6801c914ac0157d98400ffcd1200bc18240088a3c64062047260456662a0307ad47821662e4416af24120f2f04010a0358d68681099a84290f9d629ecb5b819fef0be8fde63dac989607705a49bb64349cd6069e335ff6911559514986fe82453dd769f2d8c36ee5870873a4cf7a3aba6cf6eef3b8b42ebbdd4531562f010d1c27a5625de3e0a745f1f574d868fc8e22827ee86b733faa1562dfe66faacff8a4def7fdf49fb3ff73b145ffdbc58cfff701257ffddb173fff82a41fffe4a0cffffa4ca7fffedeebffffc9b1fffff65afffffe637fffffbf3ffffff69ffffffeafffffffd,
   padded 290 16384 8 1 0x80000000400000004000000040000000380000003000000028000000220000001c0000001780000013a00000105000000d9800000b5800000976000007e500000693800005788000048ac00003c2e000031ad800028db8000217580001b449000161a180011ced0000e4114000b542b0008ef528006fd2fc0056b4ce00429b4d0032aa2b80262405801c66d9a014e906f00f3698900aeecdc807c1cdde056e7fbc03c082cc028e4a52c1b75e12e122c3def0bd9521a879c2305c4d0399922ff7fa611d6b65a591c4436d4a90d5c4a6304440439223a8da07cd20b123667084a123925f57f3b5c0af6b16d9d9460527ad544bc646f68f34b39b53c255dabc4d80f28ce7267b456d69be61c2de5f762df08fd375a057f2082e23fbc0fabdfec0091cffa4e9907fe6f3c2bff95b0d5ffe4d602fff9531c7ffe6cd23fffa4d9dfffec4baffffbefc7ffff33ebffffda05fffff952fffffee57fffffd43ffffff99fffffff2fffffffe,
@@ -673,6 +754,7 @@ def p128x73 : Grid := ⟨129, 54, 58, 290, 13, 78, 128, 33046, 10000⟩
 theorem ok128x73 : p128x73.block u128 128 290 73 20 g128x73 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x93 : List ℕ := [
   padded 290 5120 22 1 0x4000000020000000200000001800000014000000100000000c000000098000000780000005c00000048000000378000002ac00000210000001970000013a000000f1c00000ba0000008ee000006d90000053d800004006000030c40000250a00001c0b8000152a00000fe9b0000beaf00008e35c000699540004e046000395bb80029f244001e813600160df7000fd913000b50cb000806a90005a756d003f4477002bec98c01e436e4014b028000e075478096f2a00064a6fea042888cd02b9729c01c4d0de412348c2c0b99f5640752a7510493e93382d57a5941bcb429310de69300a22e97ac607bee7c38d3fea6212385ec13223a950af0750be6319d1ea379394199ee0750690ff80b149465e6eb5047e11d2b130bc296ee43d6cc1de9e7065bb16e4350964b61b7c4439ce2a97b20744067e93b5cf14d1e3262f7cf4f31f0b7bd529be3e73fc555f6f59c5efcc06daf7eda2d30bf99f02fdfdd289c8ff4508387fc26946bfec149adff9ad30effe07c647ff65f3d3ffd1dac9fff273aafffc1a587ffee6f5bfffb2801fffeb16effffa7b77fffe93abffffa431ffffe968fffffa937ffffebb3fffffb5dfffffef8ffffffc77ffffff43ffffffd9fffffff8fffffffe,
   padded 290 5120 23 1 0x4000000020000000200000001800000014000000100000000c000000098000000780000005c00000047000000370000002a80000020c0000019300000136000000ee800000b72000008c6000006b780000521c00003e9600002f970000241680001b480000148e20000f6e70000b8a400008981000065f2a0004b3b1000373d4000285910001d4f0e00152ad4000f3200000ad6f94007aea18005684f4003c79268029f615401ce5dfa013bf70a00d6344700900853006009ed603f7d3e40299ab7901b05200c116384400b164df90700bdcf846193f702b6f08301aa69b8810316a9f89be01f305cdaf04636c4c1de1ffc74c5127f6ca08a97e9f0260228058360293af9e0fd5ce909499d669106cd084e9b0fd2aa4150d156894dec2bee163f664566bacb465dab61b3283182e09e1b20735c2b70bafb18471e0927744f3e1e9317b65fcc13e478a6c5f5de5eeefc54be427eb166b7bf8ac7f89fd7a0ee2ff255ab27fb748cfbfe83f3c5ff861a2affd99f4d7ff424d43ffc683b9ffeeeb1efffb065a7ffe9486bfff9a685fffe4338ffff88e87fffe0cfbffff803dffffe00afffff8327ffffe23bfffff915fffffe6effffffa77fffffed3ffffffc1fffffff2fffffffd,
@@ -718,6 +800,7 @@ def p128x93 : Grid := ⟨130, 54, 70, 290, 13, 93, 128, 41774, 10000⟩
 theorem ok128x93 : p128x93.block u128 128 290 93 20 g128x93 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x113 : List ℕ := [
   padded 290 20480 42 1 0x200000002000000018000000100000000c000000090000000680000004c00000038000000290000001e00000016000000102000000bb0000008880000063400000482000003450000025e800001b70000013d200000e4b00000a49800007638000054ba00003c9300002b3280001eb9000015c9e0000f6810000adc000007a108000557540003b9d5000296e30001cae4c0013c640000d939e000947ef000650eb8004474c6002e26c8001ef6418014aacb000db962000910bbc005f4a11803e410bc02870eac01a1e79b010c500c00ab3b82c06c9be0e04475aa602ae130081aaf7bbc107fda340a226709062ef4c683bf581a024177f6e1593ae9a0ccf9232878dbec6046c4f59e2926e32517c37c3d0da0a6f147c2ce7f6463bafd32773f31c96034690cc333cc046b79cd213acadafe9ff5214bd1437aa609450c18c4f2c5dc12a06974c162fc6038ba6f5cd2616e1d60b2adae639a3e93facd88f9e036f429b5c38f5a03a5d10f9388eca01e06781461a73ccb2a7b9eb6fbed8f7d708bb7ccb74f43ec0ffce1f8545464fd1473557ee66ff63f9716949fd955474ff1e79ff7faeb2ff3fe304b8dff5c9090ffc70d3b7fec626bbff952639ffdc0c3efff40bc37ffc1298bffeb9a91fff975c6fffdedbf7fff5a243fffccc4dffff0602ffffb4bb7fffe9a13ffff9701ffffe19afffff7517ffffd8dbfffff51dfffffd04ffffff317fffffc8bffffff15ffffffc2fffffff07ffffffbbffffffedfffffffafffffffe,
   padded 290 20480 42 1 0x800000004000000040000000300000002000000018000000120000000e0000000a00000007800000058000000400000002e8000002200000018a0000011f000000d0800000974000006da000004f50000039480000295000001dc00000156100000f5580000af8c00007d500000593a00003f5d00002cde00001fad0000164ad0000fa308000aee4000079d0e0005487f0003a6e28002839ec001b94020012d34f000ccb1c8008a77c0005d399e003e75a70029a351001b9d77401237f4e00bf4661007cd1dc0050feb6403441612021841ce0155e5ce80d8a86dc0887276005564adc0351a2e1820cf26a0142390da0c47b9200770311e8479a54382ac9b536196513780ef8067688c343c945182d20e2f0fff971afc73950f5e435508b13f45a4e21af082b9953c0182b000b0d4f3883e7485601b3f5b1be3a23c95bf9263e6e069d228e1953718f602c125efb972817020c1b6f60f64ceeac3343aad761af2d9d1edd9f1e077182190bb9f274175d7ed0ad8ef93230e79551aed3d51de8e1eeeeafa4f94669357d6089f1befcccdc1f9cfb16cfda91cd27f20033e3fad1fdb9fe1aae54ff50501a7fc11a0dbfe9bb709ff8347faffd4d6247ff13b873ffb0184dffe54ad8fff72d977ffd1edd3fff12481fffb443cfffe82a77fff8977bfffdb9d5ffff4f8affffcb327ffff066bffffb739ffffeb0efffffa0d7ffffe553fffff8a1fffffdfcffffff757fffffdb3ffffff65ffffffd6fffffff57ffffffd3fffffff5fffffffcfffffffe,
@@ -755,6 +838,7 @@ def p128x113 : Grid := ⟨130, 54, 66, 290, 13, 115, 128, 58911, 10000⟩
 theorem ok128x113 : p128x113.block u128 128 290 113 16 g128x113 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x129 : List ℕ := [
   padded 290 17408 64 4 0x800000004000000040000000300000002000000018000000120000000d000000090000000680000004a00000034000000250000001a000000124000000cd000000900000006500000046a000003160000022800000180c000010c000000ba50000081480000599000003dec00002abb00001d6c8000143780000ddbe000097a30000676f8000465f80002fbfa000204ea00015cbb0000ea8fc0009d47a000691f90004607f8002e7ec4001ec2f60014477c000d51dc8008b73a4005ae5d4003b03f5002629498018931a400fc239400a0fe1a006658700040c5d8c028ced540199758600ff9325809ec3f1c062269ba03c61a22024f64638168337e00da46bf00839821c04eecc7a82f16c0281bf25d66107f89ef09b00ca385a8795483496e1461e627c931175e5c309fab8bb05ac39ec43350edbb1cdb5dd91023ecc988fac64d24f8273e72bc54b6417f8ae678d0fa4e8c714a95453d1d391120ced04b51876011c952795bb4ef79e0ea9a03c5955d99b680b6c4a2535f2ddf81b161ed4ed98807ab8d27f59676c20ab3bb7612ee49c4944f58e694216b75336dd4bb71fc86de17c42d2f350fe1d7ac456a4bddb6864df210bd42fa6144697dc031ae3f1b566ddfa5e73e2fdcc79c47f257476bfabebabdfdfe99d0ff3da7857fb70798bfe4d38b5ff5f6cb6ffc52fb77feaa34bbff84e4e9ffd408a2fff06e447ffa88983ffe18de5fff57e38fffc67c77ffec7e9bfff97155fffdd0a0ffff47407fffc385bfffec615ffff9b10ffffdfd77ffff5d8bffffcd29fffff03cfffffb277ffffe863fffff8ddfffffddcffffff5c7fffffcfbffffff19ffffffbaffffffeb7ffffff93ffffffddfffffff2fffffffb,
   padded 290 17408 64 4 0x1000000008000000080000000600000005000000038000000280000001c000000140000000e8000000a4000000720000005100000039000000280000001c00000013a000000dc00000099c000006b6000004ae000003420000024400000192a0000117000000c1000000853c00005bce00003f1e00002b4d00001da30000143c20000dc80000095c8000065778000448b40002e2b40001f01180014c18c000dd9d20009366400061b4b800408a58002a7af6001bdba10012333e000bd8464007adaa6004f51d50033006f8020a7f60014d1f5000d375af0085a2a68054126d4034a5f8a020d0f7e0145ba5600c91989c07b8d61a04b88d3c02df2c2281bcf506410bef5340a08276f05fa80bf838b576a421713546139df6170b722dc406a48b7ac3d5a1a9023399a0e141d9c270b6cf54f46747634e3a093414207062b092092e8f49f9a978257d0a0b43011743d1a2da1ef0e2f8ac687a63ebee41adfdd5a314adc9d2a6c732e9df4f42f533f0c2e2bb07edd16d64dfdabe4310aa62b4bdd733075e9c9a4b22db4d8189cf86ead45453887db811ccd36f2aea3d7f2476d0213a3c2627b09e65c1234f568883e7ba8395b3e3b8cc19f4942718fb6c12f07e2de0c6bf4809ee9fb7f6920fe4034447f53669abfbe00a0dfe6f760cff694b847fc7c18dbfeb2e3cdff85b4d6ffd379167fefec14bffa3e369ffdf4b44fff47c277ffbfaec3ffe9bd01fff85c56fffd66ab7fff1f9bbfffb4fa5fffe7230ffff7d527fffd5733ffff244dffffb9baffffe9b97ffff900bffffdd25fffff53efffffcb57fffff003fffffb31fffffe8effffff927fffffdf3ffffff61ffffffd0fffffff17ffffffb3ffffffe5fffffff4fffffffb,
@@ -794,6 +878,7 @@ def p128x129 : Grid := ⟨130, 54, 69, 290, 13, 135, 128, 80521, 10000⟩
 theorem ok128x129 : p128x129.block u128 128 290 129 17 g128x129 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x146 : List ℕ := [
   padded 290 30720 88 17 0x400000002000000010000000100000000c0000000800000006000000048000000300000002200000017000000100000000b000000078000000510000003780000025c0000019c00000118000000be00000080c00000574000003b10000027e800001aec0000122400000c350000083380000580000003aec0000276300001a478000118040000ba1c00007b74000051b7800035f98000239240001763b0000f57e0000a0a6400068de20004447b0002c5758001cb7d000128c64000bf2450007ac0f8004e9a3800322e1e001fefe80014434d000cd0aa80081419c0051367f0032daf6801fbc968013bc9ae00c3b1510078d5f1004a5794802d91b3801bd3f5e010edf7c00a42888c0631997603b97373023b0e900154a88ec0ca654a6077c2702046926138296a142c1833cc9c0e159c6c08296b6b04b5abef42b4c21a818c595580e1cb50708014af5448578b8028af4fac16c8773f8cb42dce870db2c143e653a9e225a056492d5471a8a4846ec25973e00d3070b5479a2045acce0906824782b4d9d400f2dc222053e8212005474897daecc74fc8df99a9c6e4cd55cdb49b6b57e23815e222d3130ae343b591aac474ce954b0d69fa973fb63cc45e1bb1c9b66e1c77d2f72d02f94ba46ee001d87a5aaaef091fd978c2421dbced2f191eb3ee484f74a75087c5dccd83e7e27d45f60e2f3cfbec53b27e56aa96bf53b0dc5fba9c954fe439a4d7f4f3043bfba140cdfe484596ff5437e17fbd4dd63fe643929ff62169affc3d15d7fe934d53ff76bbf5ffcca8a6ffeceadd7ff8f3b63ffd69ce1fff0e810fffa87cd7ffe07d43fff4b9e9fffbfe06fffe959d7fff80d23fffd3a75ffff0a2cffffab607fffe30ebffff629dffffcad8ffffee287ffffa0c3ffffe065fffff592fffffc927ffffee0bfffffa1dfffffe12ffffff5d7fffffc9bfffffed5ffffff96ffffffd97ffffff0bffffff99ffffffd4ffffffec7ffffff6bffffffb9ffffffdcffffffee,
   padded 290 30720 90 18 0x2000000010000000100000000c0000000800000005000000038000000280000001c000000130000000d00000009000000062000000440000002e0000001f800000156000000e80000009d8000006b000000486000003100000021180000165800000f0e00000a21000006ce00000490c000030ec000020b5000015d480000e8b000009aba000066ae0000440080002cf140001da36000138070000ccd700008627c00057a60000391f0000252180001812b4000f90bc000a0964000674198004233ac002a51e8001af8d90011233c000adae00006da89a00450322002b49e6801b0fe8c010dc3d400a77c9600679eab803fe0b940273c4d201802cf200ea3a5b808e4481005614f28033e260701f2671e012a0c8a40b1867da069502b503e38a960249c847c157420340c84f0c60746727c8435c319026d0d8301645d3190cb9de36073d8bd0041a13bbe2505c46214cbc4068ba1b623c67a7286c397c705e1fbf73931175cae5499004a005373726f2d54bb3818865ae00d37301d0717eff863caf3ad9a052fa4cd12761b74911f7e6f4c767c5ba825e59a150280b14af57bbff5b2c92b5af43f282586e8dad4c98124556798b0bc35207e36db2e234f6ddfe44a37115177b397dabd39d2cd3376ec7d9cf777a00e5d3c6cc2d31e7b7870af5bfe4607bb2978bbe345a1c5f4147bb4fb152e947dfbbc91bf2d833b1faaaffb6fdda07bd7f23bb7c3fa84f071fdd4c7d8ff259d4a7faa9f55bfded3219ff3300feffb150d07fe1fbe63ff49eca9ffbb65f4ffe650187ff6710d3ffc77271ffeb37e6fff869477ffd3f0c3fff01cedfffa4ec2fffdf92d7fff4874bfffbf7adfffe976cffff82db7fffd4d83ffff1361ffffaf6effffe4bc7ffff6d4bffffcef1ffffefb0fffffa9a7ffffe393fffff6a9fffffceefffffefe7fffffaabfffffe35ffffff62ffffffc87fffffeb3ffffff7dffffffcaffffffe97ffffff5bffffffb1ffffffdaffffffed,
@@ -845,6 +930,7 @@ def p128x146 : Grid := ⟨130, 54, 75, 300, 13, 155, 128, 110060, 10000⟩
 theorem ok128x146 : p128x146.block u128 128 290 146 23 g128x146 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x169 : List ℕ := [
   padded 290 14336 131 371 0x638b00003f2b800028014000194838000ff1b4000a08a600064cfe0003f2ac000277dd40018a25c000f54cf000984f68005e591c003a4dbe0023f12100161a21800d8eb040084b8140050fe5b00314c5e001ded4c00121e61e00af097b006964fd803f48ca8025e46e20169fbb900d7810a807fed10404bb73ba02cae66201a49d4d00f6b9638090489840541e3a7030e3d0c01c53a720105c7502096b951f05681e928317e23bc1c39b0dc100b8a6f091778458522906fc2e4117e819f4a48c0e848c24881806b4847f6ec6627dc7abd1601f7d50c1c8140c6a4c8e443a1f945d1fae0a9311364dc6095275662508767812b57d6399741c3728c70efe726a2a648f387452891deeb0760fd31dd1e857b2c39462cb2a1a4cae294d33d35e36a08c26885385ced22b584d201670d2950b976048a5f953bc5b127e696593a3b6e2cebe6fae69b1a97db5efd1519b7a38806df9b0087718de9d539956bc99d2951a5cebfcdec77737bca9bc2960f85e544c94cf469af0d7aff895abdd992ecdf146288cf9b918297d55f4d63edfbe21df86b14ecfcd2b5907eacae183f730a981fc5b2936fe7fd7b57f627ce5bfbfb2fedfe5dd9a4ff56cb2c7fbbd4bd3fe4a84e5ff514d14ffba8bc47fe4827fbff52add1ffbc0168ffe571a07ff5ac973ffc00b9dffe75a4efff68b1b7ffc63443ffea0541fff7ad92fffcdce47ffed2903fff8f579fffd6128ffff075b7fffa4343fffde3c9ffff39faffffb7a17fffe59d3ffff6651ffffc812ffffeb9f7ffff88cbffffd421ffffefb2fffff9da7ffffda2bfffff119fffff9f4fffffd777ffffee7bfffff82dfffffc6afffffe517fffff32bfffff9c9fffffcf6fffffe817fffff42bfffffa21fffffd12fffffe8b7fffff45bfffffa31fffffd18fffffe8c,
   padded 290 14336 133 387 0x239f2000168570000e358c0008f22e00059ed0000385fc00023436000160244000db492000883d98005472b40034388c002036fb0013d31d800c2b74000773ae00048d275002c5ce1001af4748010559e8009df3a7005f338c803938f100224c8320148032d00c37fb080742f3c8044d90a8028ad849017f67ce00e12f978083dc50e04cfa7e302ccd38e019fe8f600f09135c08ab67f804fbb62482daf6e401a18139e0edb5060086e816e04c518aac2b0922bc183082010d8d74ce07918bc944368b66a256707da14afa87c0b67716206444b47e36ec5e011dfd384310529ee848db35eea4ca481ea295358ce1636d3158be79726265c4c63f36365ccb9ccb595dcf3fe7e5280da781f43db8c6c23a3473512aa91e1e9c05a647514c7032aa41c71c55e9364ccb55a886f5d9a128430346f6e18c5e8432cb49630c680ecb09352a85381b1dbb2b0dce89630704d5653390147e81ce530970ea09f3ad76547a5c3bc25b91de25d251cf31bcd667a6a596cbd973baa9ef706a5ef8ea359c7cfb46fabeb8302fdf75858befc5c04467e79a5da3f5d3485dfbc66198fe40ca2e7f47e4dfbfb4894f5fe133d14ff37c6207faeff04bfdf5f475ff2ea4f4ffac690b7fdec588bff2d9651ffad1766ffdf79bd7ff34c0fbffb0f821ffe167a8fff4353a7ffb799cbffe4571dfff57aa2fffc03fb7ffe7f603fff6f969fffca020fffebe5b7fff88b9bfffd3f09fffefc88ffffa0d07fffdd2e3ffff34a5ffffb5deffffe4f97ffff621bffffc61dffffeaa0fffff8057ffffcf9bffffed49fffff892fffffcf67ffffeb83fffff711fffffbfefffffe277fffff21bfffff959fffffcc6fffffe6b7fffff38bfffff9d5fffffcf0fffffe7a7fffff3dbfffff9f1fffffcf8fffffe7c,
@@ -882,6 +968,7 @@ def p128x169 : Grid := ⟨130, 54, 74, 350, 13, 177, 128, 155209, 10000⟩
 theorem ok128x169 : p128x169.block u128 128 290 169 16 g128x169 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x185 : List ℕ := [
   padded 290 89088 164 1376 0x34ceb4181d3fd39c1028120008e6692384e3ab2242adbe5fc176ac39e8cc2820746ef1786e3c2079e2207fcb199184f8b1c96b55b0e50d0c2712b3937c4170ee2ba4c44ef600683140c93729c1fe9d22283f0f59570608113bebc43aec80523687fff127b5daa89a02540650092f81a9815e4f957acbaf8b18024b65b7f295eaf13383c982d08dc2c64d80a6657d098533db03561a74411fad79b27036dab85cbb7b575f11c4304330e51eeb0273f5cbc6ba9ff8589d9bb9b6eef07a0ff787fe9893cb240e31e8cbdd38f5d962627b931a873e13cef79f2ae860cfa41069f7d8796493ef10fe55f8c55640fcecb8537eb245e83f730915dfc4ab45cfe71df287f599fa0bfbab86c1fe3414beff41dbac7fb1ac353fdfd9801ff2d9d4effaa43ad7fdd2fd8bff1ea36dffa525eaffdb816f7ff164a0bffa2caa5ffdaf592fff1551a7ffa365f3ffdb96c1fff1bb9afffa6dc67ffdd4f2bfff28b2dfffacc06fffdfe8b7fff3aa2bfffb4555fffe30e4ffff4f2c7fffbc903fffe64adffff6318ffffc4067fffe8fd3ffff71e5ffffc8aeffffea367ffff74abffffc749ffffe86cfffff5f87ffffba13ffffe0c9fffff1c4fffff9617ffffcde3ffffe7f9fffff45afffffa4f7ffffd33bffffe9e1fffff508fffffa8c7ffffd493ffffea59fffff532fffffa9b7ffffd4ebffffea79fffff53cfffffa9f7ffffd4fbffffea7dfffff53efffffa9f,
   padded 290 89088 167 1430 0x7b1274fc43ded98c2553abc5147916d50b32d8ba861bea0d8352d880b1cda91260f9d2e69086d4ceac4893c23926f6efb714dd554a0b24c7f245efc47cf327956879ac113e44e2577afe7763415a3ed278e6a0fab0a3d145d2c12906a4f724b4bf279a72c5c63145628cb0a891fad757273df9acf8865d572912364be7e1b3e61bfb63ab2127036599b5b856d1310b4b6aa59179b64a1f195b991e086e02ccfb071aa6e0239908f545d1ecefdeeb73615b76dd8a5b3bf3f9c41e368b790f36b19387a7b6eeebd969d879ef3165c4f8b460fe7cd820cd3ea3c0e61f6a67becfbff6b387e4af2e13f4639499fb14f88afdec98437f2080123fa255431fd8e2606fefb922c7f940425bfd362a85feda1fd4ff8772847fceb954bfebee295ff7dae1effcb4ced7feac3dfbff7795d5ffc96c74ffea3e297ff75b68bffc9427dffea683cfff783177ffcacc9bffeb3acdfff7eafcfffcdd827ffec9b6bfff88615fffd202efffee5ce7fff94003fffd6bb5ffff03eeffff9fc57fffdb39bffff1e89ffffa938ffffde5f7ffff2d83ffffac99ffffde6cfffff2397ffffa393ffffd855ffffee8efffff8277ffffc653ffffe505fffff32cfffff9d37ffffcffbffffe87dfffff46afffffa457ffffd283ffffe961fffff4bafffffa617ffffd323ffffe999fffff4cefffffa687ffffd34bffffe9a5fffff4d2fffffa69,
@@ -927,6 +1014,7 @@ def p128x185 : Grid := ⟨131, 54, 74, 408, 13, 198, 128, 215486, 10000⟩
 theorem ok128x185 : p128x185.block u128 128 290 185 20 g128x185 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g128x205 : List ℕ := [
   padded 290 98304 216 6065 0x1f9f0bf96fd635b1b7ee09bcf3f84d39f1fcb5bf1cfe9911b17f6779b03fbf5ee0dfe4b14d8ff47eaf57fb2a9dc3fdf9a161ff2775b2ffa5ccf07fda88ae3ff07b4cdff997242ffd5c2a27feea691bff8e4c55ffd18ddaffed140f7ff84fd4bffce25d9ffebd8dcfff7df6c7ffcbadcbffeafe31fff794f6fffca1dc7ffea78f3fff76851fffc9260fffea1c57fff74173fffc7fe9fffe981effff6eca7fffc508bfffe7db5ffff6034ffffbd167fffe3953ffff3bddffffa9f8ffffd99d7fffee953ffff7f89ffffc3eaffffe3887ffff25d3ffff9685ffffcca0ffffe6d37ffff39abffff9dfdffffcf6affffe7de7ffff3fe3ffffa049ffffd046ffffe82f7ffff41c3ffffa0f9ffffd086ffffe8467ffff424bffffa129ffffd098ffffe84d7ffff426bffffa139ffffd09cffffe84e,
   padded 290 98304 214 6278 0x7eca2b92bf7af8695fc70b1d8fe7aedeb7f5a5c8cbfb9aecb5fe23bbf6ff36f5847fab608e3fdc7b2a5ff1223e0ff9cb9e17fd6aef93feeda585ff8e7508ffd123f87fecb6e9bff815acdffcc299cffead6de7ff76282bffc80669ffe953c0fff6d6b37ffc4e8c3ffe83b21fff6754cfffc2d267ffe7855bfff6375dfffc179cfffe70757fff60533fffc0161fffe6594ffff5a9f7fffbcfdbfffe4a65ffff4bbcffffb4e77fffe04d3ffff26b5ffffa166ffffd61d7fffed23bffff75e5ffffbfd4ffffe1c67ffff198bffff910dffffca26ffffe5af7ffff312bffff99f5ffffcd7effffe6f07ffff38a3ffff9cbdffffce86ffffe7527ffff3aebffff9d95ffffced6ffffe76f7ffff3b93ffff9dd1ffffceecffffe7777ffff3bc3ffff9de1ffffcef2ffffe7797ffff3bcbffff9de5ffffcef2ffffe779,
@@ -966,6 +1054,7 @@ def p128x205 : Grid := ⟨131, 54, 74, 480, 13, 215, 128, 281047, 10000⟩
 theorem ok128x205 : p128x205.block u128 128 290 205 17 g128x205 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x0 : List ℕ := [
   padded 173 0 173 4294967296 0x0,
   padded 173 0 1 4278190081 0x0,
@@ -982,6 +1071,7 @@ def g256x0 : List ℕ := [
   padded 173 0 1 3643990555 0x100000001c000000800000048000000fab00008f774004a6140030b4f7a,
   padded 173 0 1 3545537652 0x2800000038000001020000079900001c850000ed54c007658ae0415798e]
 theorem ok256x0 : Triangle.block 7 256 113 173 0 [[1]] g256x0 7 = true := by decide +kernel
+
 def g256x7 : List ℕ := [
   padded 173 3072 1 3449749235 0x4000000068000001da00000c230000301b80017476800b00d400540b90b,
   padded 173 3072 1 3343447287 0x1000000068000000c000000360000013b30000520e80024f5600104965e06bcb2ad,
@@ -1025,6 +1115,7 @@ def p256x7 : Grid := ⟨129, 55, 34, 173, 11, 14, 256, 11026, 10000⟩
 theorem ok256x7 : p256x7.block u256 256 173 7 19 g256x7 = true := by
   apply Grid.verify_ok 4
   decide +kernel
+
 def g256x26 : List ℕ := [
   padded 173 2048 1 277254552 0x1000000018000000260000003e00000069000000bc0000015f000002a62000053b40000a645400145f180026a6fb00459b0a80749ffc80b23d2220f3afddc1246f78992e6d6e7d09082848c27a454a,
   padded 173 2048 1 249598276 0x1000000010000000200000003600000058000000960000010d000001f5400003c22000075650000e5400001b79ba0032c7a50058c4840090027f00d4c6b14119168fd14618dc91468cc48515f0a686c71369c3,
@@ -1084,6 +1175,7 @@ def p256x26 : Grid := ⟨130, 55, 50, 173, 11, 36, 256, 13094, 10000⟩
 theorem ok256x26 : p256x26.block u256 256 173 26 27 g256x26 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x53 : List ℕ := [
   padded 173 3072 1 66946 0x8000000080000000a0000000d0000000f80000013000000170000001c200000229000002a8c0000344a00003ffb00004da600005d2600006e1340007fb4800090faf000a08be400acdffa00b4769200b6183e80b11aaf80a5941340946c2f207f40b848681f6ef85126a2563c2615dd2a5a2efa1c5176da91fd33526ae004b2b646bbd8db798ab9a9db872f08f76229467e46fc373fb85dda1ff721c00fff414db,
   padded 173 3072 1 54475 0x80000000c0000001000000013000000160000001ac000002060000027800000305000003b20000048320000579e0000695700007d08c0009209e000a74cd000bb62b800cc928800d9082000df197200dd968900d412a580c31115e0ac0424309117bdc074d16090599d774641691f1f2d62d2df9dee44cf92c619002b38d229c66a0bf6c38606dbd9df64fcc4f86977da7e818fa33fc2d87d9ff88c548fff624da,
@@ -1143,6 +1235,7 @@ def p256x53 : Grid := ⟨131, 55, 59, 173, 11, 62, 256, 16042, 10000⟩
 theorem ok256x53 : p256x53.block u256 256 173 53 27 g256x53 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x80 : List ℕ := [
   padded 173 7168 1 1 0x1000000010000000100000000e0000000f0000000f8000000f8000000f8000000fa000000f9800000f9400000f7c00000f5100000f1000000eb580000e3f00000daba0000cfb90000c3098000b4dda000a57d1000954158008490b80073d7a6006381bc0053f28a00457f3700386997602cdd2f2022ee60c01a9bbaf413d10e020e6bbf500a3fb573071c390804d0420e432dd585720c49dd394977a290c9ff24f078dfef4e46a413f4285aaf13968f5b870c5c508896a620f7cb84ba2b85d5f25496f24ffd3f7bc391123ec20c3fdfa809522fe9238da7fa724813febf0361ffbd17e8fff339c77ffdc980bfffa8015ffff3ed0ffffe90a7ffffdb33fffffd01ffffffd0fffffffe,
   padded 173 7168 1 1 0x10000000100000001400000016000000160000001600000015c0000015e0000015e0000015c8000015a000001562000015080000148d800013ef4000132b40001240f000113238001002a0000eb78a000d57f2000bec05000a7ca7000912dde007b73ba006715110054739d0043d4d060355f9ef0291d1e081efbab8816d40576106f85fa0b8eab2e87ef27a88550e89e8379bdf9e237905da961467e70d69ea5007f50df4d49ccad51a9d72812973adb634ca63d2956c48aefb390a54f4dda62a258f3e1288d7c4975c83eec29d4dfb47a38cfec939897fb54b26bfef4f5f5ffc8ec22fff598327ffe3763bfffb9d0dffff6786ffffee117ffffe38bfffffdb5ffffffdcfffffffe,
@@ -1210,6 +1303,7 @@ def p256x80 : Grid := ⟨131, 55, 68, 173, 11, 92, 256, 20280, 10000⟩
 theorem ok256x80 : p256x80.block u256 256 173 80 31 g256x80 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x111 : List ℕ := [
   padded 173 18432 12 1 0x1000000010000000100000000e0000000d0000000b8000000a4000000920000007f0000006e8000005fc0000052e00000476000003d400000344400002c620000257a00001f7580001a3d800015bd200011e190000e98e8000bd29000097f0000078fcf0005f7a78004aa5480039cb92002c4d5100219bf880193a0d8012ba72a00dbf80f009f9e980072770ec05119010038c099c0273813b81ac208a8120534aa0bfa1bf407dad5c70515181f033e7dcd420ae66da144bd91b0c6ebc8c478301e6647a1bcff2a1e2208186f54d54dfda0ffa7e88385046a1f3a2a6f46769553c8854ab734f6fc61c3b7d033ab56b09b110f0d4e10b3bd2741bfdbd3b87b8f8de5b60866f68edf817cb077cc3ede1df31f9f5d9a8fe0a17527f617bef3fcf56841ff17e66affbce1a07fed3119bffae6095ffea98eefffa94e67ffead6ebfffb0721fffee08cffffc1b97ffff314bffffd709fffff842fffffe9c7fffffc33ffffff65ffffffe8fffffffc,
   padded 173 18432 12 1 0x200000002000000018000000180000001600000013000000108000000e8000000cc000000b20000009a8000008580000072e000006290000054200000477400003c5c000032b400002a538000231a80001ce9000017a2c000132cc8000f6e44000c50300009bd4f0007a2330005ed3380048e6c200377b370029c8ee801f220c8016f10aa010b6fd500c099860089110600605e8ca042ec41502de476f01f120c7814c39ce80db1ec2d08e9c34305b938fd83a03cc842441b106165a0f698d97cf4c4827a29fc4d3a0adf2d1a0ffe19fed3078eca6200e84f53bd949cadedf2879c9e955f3efab0bc7ccd1e64248bbe34b747ca1b843bc6ce4108aa97558a1c4bc062a219e8c974b0f7b96e297d1eacc53f05b2771fad2fd06fe551e6e7f7a32cbbfd73c511ff3f0a58ffc89f3f7ff0995cbffbdab05ffeebcdafffba9a07ffef300bfffc1435ffff1efeffffcf9c7ffff6093ffffe0a1fffffa1efffffef37fffffd2bffffff8dffffffeefffffffd,
@@ -1283,6 +1377,7 @@ def p256x111 : Grid := ⟨131, 55, 76, 173, 11, 125, 256, 26244, 10000⟩
 theorem ok256x111 : p256x111.block u256 256 173 111 34 g256x111 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x145 : List ℕ := [
   padded 173 23552 32 3 0x10000000080000000c00000008000000070000000600000004c0000003e00000031000000270000001ec0000018400000130000000ee000000b9800000902000006f900000560800004210000032880000267c00001d2d8000160500001089c0000c5c00000930680006cbc40004ffaa0003a7f60002a8a18001ec08000161892000fc728000b31e90007e442800586b36003d7f51002a7a64001d228e8013d728e00d69b5b00900321005fea74003f65aae02994ae801b0f306811786bf40b30860e071beaa6047adacc02cccb7241bc4f4bc1111fd620a67ec08864a55e803c549d4023dc6169152327208c5acf0307294372641dd2839258cca31953bdb1c4be9370826a0edf903a90a86ca018195b91752f0c296d9218650e6412a2b18a41a96cfa9262c002bb96646eebf4343fbea2db0b856fedef112a7725f531f3a72a7701dc3d6e46f1c7de617a6aa3f3bdd5e3619f2bfb6d4faff378a7e22f5423f50c352dfc087794fe9569da7f806b0abfd3c5285ff0e57c0ffaebcdb7fe519063ff73c009ffd3090afff1d1c47ffb9a21bffea8b99fff99228fffe1b707fff73e0bfffd8371ffff4e9affffcf7d7ffff2fd3ffffc941fffff1e2fffffc6f7fffff1dbfffffc91ffffff2cffffffce7ffffff43ffffffd1fffffff2fffffffc,
   padded 173 23552 32 3 0x200000001000000010000000100000000c0000000b0000000880000006c0000005800000045000000370000002b40000021e000001a70000014a00000100400000c640000098d000007560000059c40000445c000033d60000271f80001d64000015f8a000105760000c17400008e5d4000683040004bd1000036d94000277140001c309400140569000e20e00009e7a28006e5c00004c53fe00346cbe0023c0c00018353940104574c00adb10e807302ccc04b9336a0314732e01fe16ba014765cc40d076724083aa5a10527c3f783340b6cc1f9596e6134d86950bb2f67c870815f14430e7d9227a28430173b61210d8129a8c7c90ceb847395e122864ea5896b9c324ccaf30bee706589603dc5f7d3a1b2c82d1240078509d085b6f53e0ed12ac83642bd779fdb30c4f1dca566b0b73635448e0e1b7fad328e2219a5a73c12cb2bb09e1f81e0392040f36f88197b1827a43e1bed981f47d78cefbade9b47e6666e63f6a68701fca21b52fece0dc27f94f8fa3fdb1c789ff379eecffbd02397fe9f354bff8db67dffdb91f6fff493ba7ffc7a45bffeeea25fffae8ccfffe827d7fff924cbfffe1071ffff76aaffffdaa77ffff609bffffd64dfffff54efffffd4f7fffff563fffffd6dffffff62ffffffda7ffffff73ffffffd9fffffff4fffffffc,
@@ -1348,6 +1443,7 @@ def p256x145 : Grid := ⟨132, 55, 81, 173, 11, 158, 256, 33962, 10000⟩
 theorem ok256x145 : p256x145.block u256 256 173 145 30 g256x145 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x175 : List ℕ := [
   padded 173 18432 56 34 0x585800003e7900002c01c0001ee0c000159450000f04f0000a68f400072f480004eff0000360bf00024cfb80018f5480010d7db000b502e00078ffd800507d94003547870023174b8016fe97000efd8da009b8bc8006457f580406321802917b2e01a1537801076f3080a55e2d806739ece040127740278afd981843b7000ecdaa6008fa97ee056a0f88833ee6dbc1ef2bb4c1255a59d0acc34fc06524620c3adca21a220d9cd5139592870b325ae4865d212263988744b2051eadb120d3ac1ca065fa6a5892eb3130a3a53e1a90277a4e6db43087cbba99b430b88dc23daeddb9314af802a1b0c797553d84252cbcc9efd7613e464c2b26ae664f1055b342439b69ad737e66dc59f4a470b8b4acb980936b9d421bacceda31144786024b3bcdc3d309eb7c7360f7b1a33e7caa6afc3eac539c9f7a055bafcba00487ebb5dc23f83633f5fd09bcf2fee251637f9562033fd897099ff192adeffac524b7fe1f6f03ff5538f1ffc3ebccffeb14377ff8ca18bffd8a621fff2b7d6fffb907a7ffe88d1bfff855edfffd85a2ffff35247fffbfd73fffebee5ffff9ca8ffffe1997ffff6cb3ffffd3d1fffff2dcfffffc1e7ffffedabfffffa91fffffe5affffff7c7fffffd43ffffff05ffffff9cffffffd67fffffed3ffffff71ffffffbaffffffdd,
   padded 173 18432 55 35 0xeb480000a5b5000074418000513c800038896000272f40001b0b38001295b0000cb73e0008a95f0005df930003f6de4002a9ce0001c7df40012f568000c8da94008455920056c0330038942f0024b5cb8017b1b5200f3656e009b6e498062b865c03e5bdd40272c56901878a9580f338eb00963bd0c05c449ae03857c1c02234fab814a5bc460c63e74a07644a9b046247eac295b0aac183d4ecd0e1fa5d3882e52e504b5fabc42b25e242188e4b060de4c25a07d0c2f9a45f03f2a26e4c8469581ed27cbd3c0ac6677dbdc9384b1f371e75597b5064ff3cc8c7a1cf64adbe67fa7b35928d4f5034c6b036781a5c3462d4b00c58a418f0a15ccce5b057b6a569cf5369e0bb9dbf75e41ce476ebb07457d0eebb1a9ba79df5c5b1cf282e51b7a78b7c9bdc0c9e3df18335ccfa3646727db52e2abf19a5635fa661e18fdd731e97f2cd2da3fb012eedfe208378ff4dea7a7fbe7d543fe8222d1ff763c62ffcec9c87fee986bbff9e8069ffde35cefff468d07ffc10b73ffead9f1fff8f866fffdb02f7fff3f763fffc2095fffec468ffff9ca27fffe10e3ffff6775ffffd180fffff1f87ffffbcdbffffec11fffffa1afffffe407fffff79bfffffd69ffffff2affffffb57fffffe3bffffff45ffffffaeffffffda7fffffedbffffff71ffffffb8ffffffdc,
@@ -1401,6 +1497,7 @@ def p256x175 : Grid := ⟨132, 55, 82, 220, 11, 186, 256, 42266, 10000⟩
 theorem ok256x175 : p256x175.block u256 256 173 175 24 g256x175 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x199 : List ℕ := [
   padded 173 4096 82 165 0x590db37c332697d01d3e436d10a40820096ce65a8550594562fb66e681aa709880ed1fafac834180464853dee727ad8e8995abb72dcbc8c3dd866169fec370a7e9a1d8d39324fcd2990c86a4afdf476ca91ca5be60f113defcd32a6c7b1ca572e781cad6b2e481795ac106c3569e1764d0d4cdb3e253001aa13ca9ada2167836f67a3a638c518e0dcde5ca10ea6e186f76c521ac3c131dc71e574c542f4da24d47b5910a6be12360a5f3498452facc31997de29c3cbf2564fcdfa853a30fdd13e817f22f7413fa92b50dfde20c7aff2e14737faf445a3fe12c5b5ff4506d4ffb9a3117fe5b6debff640b61ffc6990effeb07ae7ff8659a3ffd43a19fff05e78fffa76047ffe0d61bfff52045fffc3c2afffeb4da7fff8f18bfffd9cc1ffff32b0ffffbb867fffe94fbffff8861ffffd8c0fffff3257ffffbc8bffffe9b9fffff888fffffd6f7fffff163fffffa89fffffdd6ffffff187fffff99bfffffd0dfffffe9affffff537fffffab3fffffd61fffffeb4ffffff5a,
   padded 173 4096 82 170 0x63d63240391b3fd82083743e126d0a278a64e61305d62042a34321d351d0ab1f11015fa9a88deaa4a84de7c6482a93ffc2972b555acc8dbae786c5e6fbf3a3989169f27bbd1509a9621c8d06bb964a93b84aa74a5cf3549ffdbdeac9ecbc859fd7bd22ec2a2c958389efe8c8232643670fc433b4ed88d35b1c9180cdda9db0471034b0a397f2494dd31d9f88ecc1501377cc752f3c86c76b9e89bc76af63785477bef38e83e5246a95f4fba606fb82b50f7e2ec6133f44f113dfb54bd66fe25eaa07f45414cbfb6f33bdfe39fe46ff50e3977fbcf06dbfe68084dff660004ffc64a3e7fea88273ff812975ffd182b4ffef16667ff9e4be3ffdcfd39fff38caafffb9b2a7ffe76123fff77195fffd0c98fffefd787fffa8303fffe264dffff616cffffcb447fffee913ffffa435ffffe1e0fffff61c7ffffcbd3ffffee95fffffa10fffffde87fffff3abfffffb35fffffe08ffffff257fffff9cbfffffd15fffffe98ffffff507fffffa9bfffffd51fffffeaaffffff55,
@@ -1446,6 +1543,7 @@ def p256x199 : Grid := ⟨132, 55, 82, 260, 11, 213, 256, 52192, 10000⟩
 theorem ok256x199 : p256x199.block u256 256 173 199 20 g256x199 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
 def g256x219 : List ℕ := [
   padded 173 22528 103 534 0x1c0405c6ae3e7160373ad04d33a9eea6e9da9e7524efd88829790de4d7bd0761605ebc4ec74f76f71887c64a8973e7d37aadf5ed8356fbd371737e47949ebf4b77dedfb667f9efe22a77d7f3f9209bfb2dcfedfe141132ff3d09bd7fb32cfdbfe1e6ee9ff446d58ffb75d7b7fe409bc3ff54c891ffbedcfcffe75df07ff6bd70bffc8a331ffeb6fdefff868867ffd36cc3ffefbd7dfffa1aaefffddff47fff3d07bfffba855fffe75faffff75097fffcf343fffeeecdffffa09affffdeb37ffff4583ffffbe4dffffe894fffff77f7ffffcd53ffffec79fffff82cfffffcba7ffffe933fffff5b1fffffb34fffffdb77ffffee53fffff759fffffbbafffffde27ffffef2bfffff79dfffffbd0fffffde97ffffef4bfffff7a5fffffbd2fffffde9,
   padded 173 22528 104 549 0xe340b72d73603c26ba7bb0239d99d6644ef63feb978d960b73cefdb39deb1d56f0f72546e27c440894be6ef3fb9f58a5510fba89afe7e3530fd3f439f631fb314560fe0c39477f362d2e3faef412dfdfa3128ff3266f87faed4ce3fe0237a1ff390bb8ffb2cda17fe238963ff494719ffba56a8ffe599517ff60db43ffc46679ffe9d018fff7ca2f7ffcfae23ffee5515fff99410fffdadfe7fff2a9bbfffb3c59fffe4eaaffff66d07fffca173fffed191ffff9638ffffdb067ffff30d3ffffb70dffffe60cfffff69c7ffffc85bffffeab9fffff78cfffffc807ffffe7d3fffff529fffffafefffffda07ffffedb3fffff711fffffb98fffffdd27ffffeeabfffff75dfffffbb2fffffdd97ffffeed3fffff769fffffbb4fffffdda,
@@ -1497,6 +1595,10 @@ def p256x219 : Grid := ⟨132, 55, 82, 310, 11, 234, 256, 61497, 10000⟩
 theorem ok256x219 : p256x219.block u256 256 173 219 23 g256x219 = true := by
   apply Grid.verify_ok 16
   decide +kernel
+
+/-! The 216, 54 and 60 bucket convolutions require nonbinary
+addition chains. The other three use the powers of two above and
+in Cert32. Each scale and each block is checked independently. -/
 def w2 := Grid.Tree.add .one .one
 def w3 := Grid.Tree.add w2 .one
 def w6 := Grid.Tree.add w3 w3
@@ -1512,6 +1614,7 @@ def w30 := Grid.Tree.add w15 w15
 def w60 := Grid.Tree.add w30 w30
 def w108 := Grid.Tree.add w54 w54
 def w216 := Grid.Tree.add w108 w108
+
 def g216x0 : List ℕ := [
   padded 342 8192 342 4294967296 0x0,
   padded 342 8192 1 4275083189 0x0,
@@ -1528,6 +1631,7 @@ def g216x0 : List ℕ := [
   padded 342 8192 1 3534529280 0x30000000480000012e0000092b00001f65000100730007985740432b243,
   padded 342 8192 1 3421607236 0x60000000900000026200000faa000039898001acb9800c0a3ae059d02e9]
 theorem ok216x0 : Triangle.block 7 216 109 342 0 [[1]] g216x0 7 = true := by decide +kernel
+
 def g216x7 : List ℕ := [
   padded 342 8192 1 3312300098 0x10000000a0000001080000046000001952000061bc8002a5ffc011d82120732487c,
   padded 342 8192 1 3191656227 0x3000000108000001e400000804000029ad0000a7e480043a98c01a4d10a09321116,
@@ -1571,6 +1675,7 @@ def p216x7 : Grid := ⟨130, 55, 34, 342, 12, 14, 216, 11227, 10000⟩
 theorem ok216x7 : p216x7.block w216 216 342 7 19 g216x7 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g216x26 : List ℕ := [
   padded 342 8192 1 167325084 0x2000000040000000680000009c000000f2000001820000028100000451400007a820000dd1b000190a58002cd834004e10d60081e42c00cb1671812559d34180fe62a1c3c48ce1d2dae9e9a318f275436db86ad5f870a8,
   padded 342 8192 1 147768545 0x400000006000000098000000e00000015e00000230000003a40000064280000b06e00013ac2000230f70003d77880068523400a8a74100ff8a7d016513e781c4f7430201d2a69201dea589bf7448195036273cd9d03ac1,
@@ -1628,6 +1733,7 @@ def p216x26 : Grid := ⟨131, 55, 50, 342, 12, 36, 216, 13764, 10000⟩
 theorem ok216x26 : p216x26.block w216 216 342 26 26 g216x26 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x52 : List ℕ := [
   padded 342 8192 1 14751 0x4000000060000000700000008800000098000000ac000000c3000000e080000103c000012d4000015d90000194b00001d218000214660002595d00029db68002dd35000312e3a0033987f0034c4f40034796480329abdc02f35c8e02a81a8e824da72101eb42f321888e63112c5cfb48dbc4c854999f2fe4668c7ca141640cf827e0235e574e30688d19867e971d742eabc1a13799f0c29ab4fcc3670e7f6b3e973fea4f955ffd96afefffd15fc,
   padded 342 8192 1 11631 0x8000000080000000a0000000b0000000c0000000d8000000f6000001180000014100000172000001ab400001ece000023688000287000002dbf4000331eb000384348003cd19400406498004298d200431a6b8041b463403e5d69e0393ef76032b3c8302b3cdbe4236e9a861bda29d314f847580f1a93f38a6634e8c6d7cd17144e36db6a98049f417ff5b184d5e13d16735566253c9094119f2c6536efd3c178e7f82e8783fee0cd55ffe0941efffdaa2b,
@@ -1685,6 +1791,7 @@ def p216x52 : Grid := ⟨132, 55, 59, 342, 12, 62, 216, 17510, 10000⟩
 theorem ok216x52 : p216x52.block w216 216 342 52 26 g216x52 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x78 : List ℕ := [
   padded 342 8192 2 1 0x10000000180000001400000016000000140000001380000012c000001200000011300000107000000fb400000ef200000e2d00000d6300000c9280000bbb40000adda00009fae0000914e000082e180007495e000669cd000592908004c6ad600408d1e0035b2d1002bf4f98023619c201bfb847015baef50108ef6a00c5f8ba4090fc07406801ebd0490d06043236c6a821c4cc38163640a38e49b9bf08fcdeccc5877f376353db9349f5b408a52157c5e4a389f36d5aaedeacb16528bf5a783dcf6dfa8103f749d4b753c2641221ec084b38f9d08aeb7e2c81463f7cdb169fdd29298ff7448f97fdf19133ff8c1265ffe841f4fffb81b87fff385ebfffe0859ffffb8acfffff70f7fffff073fffffe91ffffffe4fffffffe,
   padded 342 8192 2 1 0x200000002000000020000000200000001e0000001d0000001c0000001b00000019c000001890000017680000163c00001512000013e2000012aa8000116bc000102560000ed8e0000d8878000c3758000ae93e0009a2630008671900073b95800623a6c005227a40043a6d30036ceea402ba75aa02228a2a01a3df8b813c7cd040e9ed4260a9740ff0783d9950538a1c6838cedb8a25cc720d189a88928faa46c709c19db6c5f1cd17d38b68a2ca11bf6f492f014516a9f41b0b5d950b2132a798e49afeb526ae303fbb075e629873c9e61ac5eea58a02faae326a7e722ab9bf91935adfe2f9c8eff8cd6bc7fe52af53ffa275b9ffed0b8efffc73577fff63f4bfffe7a6dffffc966fffff93a7fffff453fffffef1ffffffeafffffffe,
@@ -1711,6 +1818,7 @@ def g216x78 : List ℕ := [
   padded 342 8192 6 1 0x400000002000000030000000300000002c0000002800000025000000218000001e4000001b80000018e00000167800001438000012240000103400000e6700000cbc00000b31200009c520000877600007473c0006341000053d200004618a0003a0380002f7da200266e81001eba5a001842dc8012e7f2600e88aeb00b044150083add68060e830404639fd003217fe082328d28818460392107a8c300aff68418736c5ab44a670a0c2f20277e1d53f97611ef1d98cac6dff5c65d7e98a3b244a0321c80b3112fd5f3caa833653f5bc5d3bf3165b10d1a41f2e12dccd000b72e15d11bb3fbe111e54ad5e2f6e8ac537d019a013f0c36c65fb53653cfe9e8ffe7f9baaed3fe4adb0dff8e0bfcffe3a0d47ff94512bffe7bacdfffad18afffef4b07fffcd5a3ffff7049ffffe846fffffc607fffff7dbfffffef5ffffffe0fffffffc,
   padded 342 8192 6 1 0x40000000400000005000000048000000400000003a00000035000000300000002b80000027600000237000001fd800001c8c0000197c000016a50000140500001198c0000f5e80000d5440000b78b80009caa8000848a40006f12b0005c2710004ba5e0003d68e60031457100270d26801e8f2a0017995fa011f9c9b00d7fd6a809fd8af80748736a053a54c303b1947902915cdb01c184e5212e475d10c7d6ec3081dd195852f0ccd4340ed5e9201c352513772410cb994c0b26cb90b623ea57be52384e161d3d3df910ae7bbffa5ea1cba1b2a8f2431acc5d8e2e063b41774523ce3bbcef6d8de8a659e6f81fc7d57d6e252d3f30ac431fc0fc8befed8f92f7fad0734bfe99db51ffa381f6ffe92f577ffaa3503ffecd765fffbf280ffff30d37fffd91a3ffff92a1ffffee1afffffd4a7fffff9fbffffff3dffffffe8fffffffd]
 def p216x78 : Grid := ⟨132, 55, 70, 342, 12, 92, 216, 23117, 10000⟩
+
 def g216x90 : List ℕ := [
   padded 342 8192 6 1 0x80000000800000008000000070000000680000005c000000540000004c000000450000003e40000038000000324000002cf80000281c0000239e00001f7c00001bae0000182f400014fd4000121530000f7480000d18bc000aff4000092512000786da800620d80004eeeac003eca120031550e00264336001d484700161a05301071f1980c0eb57008b530220631208904556a5802fc016602058a930158c55110e1d1d9609166d4145c0673b4393f4a4123012218150a604b8c6f4d61873a405a442218e25253a368054a464e0cb485cb7e61599235b3d8cefe1b4d0a7c0e3b05cb675a1ac32bc4fc9419eba31792f9319c657dcca9ff3f5015b61fcb06364ff0a400f7fbb85babfedb2355ffb50facffedaf227ffbbc113fff0e5fdfffcd598ffff5fa17fffe228bffffacd5fffff282fffffdf97fffffb8bffffff71ffffffeefffffffe,
   padded 342 8192 6 1 0x10000000080000000c0000000a0000000a000000090000000880000007a0000006e0000006280000058c000004f800000472000003f6800003848000031ba00002bb7000026348000212cc0001c9aa0001879b00014c530001178a0000e8f04000c02f20009ce758007eb1c000652040004fbfe9003e1b62802fbd9e4024348e801b13a42013f5ec280e7fab980a5f6c4a074e78200510cea08374a95cc251a9c2e187cd0790fe41eb30a2389ad865bfeb3a3ebd77e32608a64216abb7c5cd4a510e87aa42f91459e36c3a6eaf3e495706dd4cba5dcb7e63f3613734f8616f9bc57b938e6be586b76d4d8d7bcc47b5ddee506b18fa2464257e1f9428bf6b59d45fd3a57b4ff3423d97fc7b7aa3ff118169ffc38866fff15b387ffc9ef2bfff4250dfffd898cffff845c7fffe932bffffc105fffff5e0fffffe7e7fffffcb3ffffff95fffffff4fffffffe,
@@ -1749,10 +1857,13 @@ private theorem ok216x78_both :
     both p216x78 w216 216 342 78 12 16 g216x78 g216x90 = true := by
   apply together_ok 13
   decide +kernel
+
 theorem ok216x78 : p216x78.block w216 216 342 78 12 g216x78 = true :=
   (both_ok ok216x78_both).1
+
 theorem ok216x90 : p216x90.block w216 216 342 90 16 g216x90 = true :=
   (both_ok ok216x78_both).2
+
 def g216x106 : List ℕ := [
   padded 342 8192 14 1 0x20000000100000001000000010000000100000000d0000000b8000000a000000086000000720000006100000051c0000044e0000039d000003060000028540000217a00001bac000016c3800012a100000f28e0000c43700009db980007df1000063db20004e9720003d6068002f8c280024869c001bd0a10014fd99000fb166800b9e96600884a160062e4ad804701c4c0326fd420236e9f60189c9c0810e65eb40b78110e07b0e3e4051865ab03559b90c227b33901601e8b60dde8baf08a142ca054d3572c3372b7c91ecee7501237396ecaa2ad5606220407737e55c7c1f762453d180db2a09a0f90c553d6d5702d2845e298164db38cbb5da2f6ac68782b78a02665cb09608cebad65d2785b6803bd2f47eddefc25c1cfa45bc677e068a06bf55cb5c9fc80decefee101f97fa65075bfe4b40edff7ea3eeffdabeb47ff593a5bffd2b6c1fff413a0fffcf59b7fff3ff53fffd237dffff577cffffdaa47ffff8083ffffe5e1fffffadeffffff097fffffd3bffffff85ffffffecfffffffc,
   padded 342 8192 14 1 0x2000000020000000200000001c0000001600000014000000110000000e4000000c2000000a40000008a8000007480000061a0000051a0000044080000387400002ea60000265e00001f658000198d800014ad400010a0f0000d4938000a8ae800084e3400067e670005098b0003e01d4002f4c940023c2e6001aca7c8013e1a2000e9c40400aa11dd007a752280573eb4803d7c8ae02adac7401d882e50141e03880d8b2edc090281f405ebe3fc83d81f41c2770438c18f928770f9d935709a432bd45e0b74be389c85f221a6782213c0af8c0b73a90a668eff5a83b61d90fa136563d925d9d9fca0b95d6856fe405eae9eb93118c0628e6d07003db6cd5361b386a40cfdd0df3796ee0d5cca794d295ebd8d2ad91f1fbd64cfb1860f37e528582bf70823a9fd134332ff11d22a7fb6268cbfe9b2e71ff97235affe208f87ff7ae6dbffdc230dfff6a158fffda0fe7fff6b61bfffdcd69ffff7f8cffffe3bc7ffffa043ffffec89fffffc34ffffff4a7fffffdfbffffffa9fffffff0fffffffd,
@@ -1769,6 +1880,7 @@ def g216x106 : List ℕ := [
   padded 342 8192 17 1 0x4000000040000000300000003000000028000000240000001e0000001900000014c00000114000000e4000000bc8000009b8000007fa000006880000055380000453c000037fe00002d150000241e00001cc8c00016cfe00011f920000e12c0000af2c0000875aa00067d970004f17f0003bc7c4002cd3a8002156f70018966c0011f9ce400d0656e00959d62006a6782004af20340344494c0241600a018a8926010ac83700b27b06c0761e3ce04d50c500320c1de820089c621445a3260caece2d87d80ec9c4cba9cb82e5ec5c01bb38cd1105bfbb5098d241b8583858f5325ca7d51c6fb23fcfe2892628c806c5c4ce3dbf5a9abeb4516603b306be8ea1756497c24734b22b409b6935920e2ad61ef747c8c05bb8ec1009e510a828f5fb08107c57e51bbeb0fdf7df8a7f944fd7a14497f26bcaabfb87e671fe8fc32aff8c29cd7fdc6857bff5530d1ffce0564fff1be5d7ffc09d4bffeeda9dfffb7d18fffed8ae7fffb6acbfffee56dffffbe0cfffff1197ffffcbebfffff501fffffdc4ffffff907fffffeabffffffc1fffffff4fffffffe,
   padded 342 8192 17 1 0x80000000800000006000000050000000480000003c000000340000002b000000240000001dc0000018a000001460000010c000000dc000000b400000092c0000077280000605800004d8e00003e21000031838000273f40001eee4000183ac00012dc20000e9544000b32bc00088980000675b58004d9a280039cc7a002ab176001f444f0016b2a7c0105432e00ba37420083782e805beb4a003fa179e02b9a7ce01d927c0813d89d480d2d609808a7a6f9059f57c6839cb16e024b6d3a2170f89f30e52164188caba73455609610333a2d821e63278591d24b078a55aae865ed36afb35c956299e2e9921d0c27caf4936519a55039b7842b41b7fe971d9ae2cc3faada36707c6ff35c565131be043a32e5d547e275cc643abc178c821e879e15cf75028007cda54b63ee1caa61f9c5ae1cfde04a257f4a787d3fc4b271dfed0ddeeffa159307fe321b33ff767ac5ffd80e84fff4b0877ffce1423fff2980dfffc7f84ffff1c687fffc7e4bffff2951ffffce3efffff4d67ffffd943fffff7e1fffffe5cffffffae7ffffff0bffffffd5fffffff8fffffffe]
 def p216x106 : Grid := ⟨130, 54, 72, 342, 12, 116, 216, 28869, 10000⟩
+
 def g216x113 : List ℕ := [
   padded 342 8192 18 1 0x8000000040000000600000005000000040000000340000002c000000250000001f00000019c0000015600000119000000e7800000bdc000009b2000007e6000006698000052ec000042ba0000357200002a98800021c480001a9e800014dc3000103ee8000c91f00009a8fe00075f1a000595780004329780032177e00250e95001b2f440013c544000e404f400a2de80007340060050c6b400381002002685e8c01a33dcb811a376e00bbfbef207be1fdb050c22ca034122c082134165214efcc320d0dc4e2880c1243c4e7991022f49e5d11c2c8def1098cfaf49aaf3a9c591babfb32c5a9bf9c9e7c560ff680cfa8d017e6b4d143366a9bbf862966462464be93c600648e4e0cb4a8a02d5b62ac1c8e27011f5745bbe703b7e4c0a5e4930e7af5c19c557c3e9c4ebea63be0df8610cfcfd5dbd437f1bbe5e3fb459e5dfe777d30ff8385b67fd96acdbff45182dffc8c200fff0123d7ffb85af3ffec60e5fffac4befffea4a97fffa871bfffea915ffffae90ffffed427ffffbd33fffff199fffffd00ffffff667fffffe23ffffffa5fffffff0fffffffd,
   padded 342 8192 18 1 0x80000000800000008000000070000000600000004c00000040000000360000002d000000250000001e800000191000001488000010c400000da800000b13000008f280000732c00005c3e0000498200003a4680002df280002404a0001c10100015b9d00010b54c000cc2b00009acf00007481e000570178004074d8002f5bcb002280600018ea7e8011d530800ca56e1008e24c20062e5dd4044229ae02e78f2401f5feb3014f673900ddbe0e4091097ce05dd7a6e03c0e58482602c1da17ca7c170eb97fd48902de6a8573eba4e343379cd1ee24fcc1211a53a8a747076e5fbbfc3d3633d0661e5d9fc050d6612f693e4932850690ec3ab514ffa97219d1b2c3ffbcf666fef05535bc826adbda3924ae59d148475ae93023c08b74e9e809a1f8f71d461f7cc41d5e3ed86b1bdf98867a0fdc8023a7f41213d3fc134c61febc9454ff9a2f5b7fe0ac2f3ff695969ffd3cc22fff358cc7ffc77fdbfff0a325fffbeeeefffef3ea7fffbce6bfffefb0dffffc276fffff1ef7ffffce33fffff559fffffdccffffff8f7fffffea3ffffffc1fffffff4fffffffe,
@@ -1807,10 +1919,13 @@ private theorem ok216x106_both :
     both p216x106 w216 216 342 106 7 16 g216x106 g216x113 = true := by
   apply together_ok 13
   decide +kernel
+
 theorem ok216x106 : p216x106.block w216 216 342 106 7 g216x106 = true :=
   (both_ok ok216x106_both).1
+
 theorem ok216x113 : p216x113.block w216 216 342 113 16 g216x113 = true :=
   (both_ok ok216x106_both).2
+
 def g216x129 : List ℕ := [
   padded 342 32768 28 1 0x400000002000000020000000200000001800000016000000110000000d8000000ac0000008a0000006c000000558000004340000034c00000294000002028000019000000135e00000ef300000b7f000008ce800006b7e000051a600003dbd00002e76000022cac00019eba000133550000e27ec000a5f8a00078e80000578b80003efe88002d09da001ffd4300169163800fcfbec00affeb400798d860053557e0038b402c02649a6c019a6dee0110cd5e00b3de1d0075a02bc04c494880310fb8e81f490ce413c77f8e0c659d9607b3cb5284be5b9d82e54a8641c082a3310cf5cb489fdb689c5e2b3d6636fb8e3b1fd20000924129abca61ab4525da82b43345ce4009d088c5ecff7b7bbc8b665a8d4b7a7e322890c9e115a58ea84b78ffe4a60a8c888b296a8299a535bc50da087625704ff975b998f2ef5d6b75e3eef939a84798d69f9bd80b6961f0bcbee0fa405ade7ddda0e7bf381a785fb7f32ccfe66c35a7f70f521bfcec8cbdfef56250ffa7314d7fe2e83e3ff6a1225ffd088d4fff13c0c7ffb7cf93ffea56e1fff99ebefffe27f37fff7a2bbfffdacbdffff5dceffffd4b47ffff4ae3ffffd1a9fffff464fffffd287fffff51bfffffd75ffffff6affffffde7ffffff8bffffffe5fffffffafffffffe,
   padded 342 32768 29 1 0x4000000020000000200000002000000018000000140000000f0000000c80000009c0000007c000000630000004e0000003d0000002fe00000257000001d28000016a40000118800000d8700000a65800007f6400006124000049c5000037c4800029f640001f6ba0001768b000115940000cc99c00095f6c0006d4800004f28f00038fd280028c4bc001cf9ce00147517000e584d0009fd1e8006e7e9c004bd6570033aa204022ee4dc0176f7ab00f99a1d00a4d4ae806bf8e9e0462622602d32acd01ce0aebc124b4cf00b7d876c07279d38846a98b282b3c93ec1a3933120fc3cbff0964d623c58c5cdf033f87ee61e28bb4091596e3a09e4ef1d459832846322fddea1be7cff18f63f725286bc4b4b492748d9276c068e55177cea8b34fe14e5ea70f0431a77a8659e59067ad6ed7aae6eed5e9338fd116a1d27f0cc8edc6981478cba18a3d307da99eeb18346f96e5d787d8aac2dbf17d9d35fab9c804fe1c769b7f5573f23fc4c58bdfebc0b7cff9304fc7fdbeeac3ff442905ffc3e258ffed16d27ffa278ebffe399f5fff7884cfffd85847fff49c23fffcca71ffff1d04ffffc2887fffefb0bffffbc31ffffeec0fffffbb57ffffef4bfffffc05ffffff12ffffffca7ffffff43ffffffd5fffffff6fffffffe,
@@ -1848,6 +1963,7 @@ def p216x129 : Grid := ⟨128, 53, 72, 342, 12, 134, 216, 34105, 10000⟩
 theorem ok216x129 : p216x129.block w216 216 342 129 16 g216x129 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x145 : List ℕ := [
   padded 342 32768 41 1 0x10000000080000000800000008000000060000000500000004000000030000000250000001c80000015c00000108000000c80000009700000071800000556000003ff000002fc80000239400001a6a0000138d00000e6b80000a99000007c2a00005a93000041cf00002f9ec000224fe000189da000119488000c7f640008d79e000639bf00045c8180030a2c00021b85e001740f7000ff2c5800ae07d8007603ce004f9092003553358023862cc0178557800f7a09800a1e9608069307ec043e552002b8959601bbb36e0118b96a00b067cce06e17b3f0443b8bd829fe87b019aa157c0f92e9c909623791059d18298355960c81f7608f3126ba9fc0ab55019462e39d8438abea92203f8c0a9238cf510a399184a5b2b93103276bac89bbf13924f27f6f0a839d75af46fd1e2c260ea11854486d12cabfb7d1c5aa5cb35af87dd58d8ccc9fc0ce132f926a8e91cd36dfd1215c27119fce64b8c3f755efca53ba60bd5de3c9390ef4af2beb7b825993be3c9ab25f50aed8cfbca82df7e66ba613f664d0f5fc6f10aefeb107167f868a863fd47c569ff099598ffa9daef7fe24224bff5dc5a1ffc9661cffeddc1f7ffa0d4fbffe13539fff62ba8fffce7a27fff09ec3fffb4a49fffe93faffff93ab7fffe03abffff6d1dffffd62efffff4477ffffcc3bfffff1edfffffc3affffff027fffffbe3fffffef1ffffffbcffffffef7ffffffbbffffffedfffffffafffffffe,
   padded 342 32768 41 1 0x200000001000000010000000100000000c0000000a0000000780000005c0000004600000036000000290000001f40000017a0000011d000000d6800000a10000007880000059f0000042f0000031ac000024be00001b16000013e580000e8fc0000a9e000007b600000593e0000404880002e1aa00020eb50001765c800108d4c000ba718000829be0005b0828003f1e5c002b884e001ddc8700145ed6800dd154000951a780063f8660042a0f0802c235e801d0f3b00130339f00c5c488807fbf4a8051fb27803443b8b021190a5014d1a89c0d01a6cc0811e88304f8f3c4830ae5dcc1d941f1411d86f460ab0c39c865bdd1c83c16622a233c1e021483c5488bdc101bc6cec349e3e15ac862324033613c0a4b48b06e38d861d3f98235e22ff79d7c3800d008004ae8a97021b4a6d4dae27bbf8c31517a3b5cb22a89765d9188a630e537e7196e39410d2af91b16ca3fb44b7ce27cd9c905b2e6e92b3942769c8f58bc2d8abd9e75b5b78f62c13217c1f2cdd3e7c65a75f6a5176cfc6d52e97ea68f6c3f7f042f1fd0642f2feea1b587f9bd0a1bfdc50105ff371004ffba27907fe805dd3ff7df4f9ffd47a94fff19f577ffb4feabffe7de0dfff856d8fffd99e07fff42543fffc63c1fffeea7affffaddc7fffe80a3ffff91d1ffffe0ccfffff74c7ffffd9c3fffff5a9fffffd3effffff477fffffd03ffffff3dffffffcefffffff37ffffffcbfffffff1fffffffcfffffffe,
@@ -1862,6 +1978,7 @@ def g216x145 : List ℕ := [
   padded 342 32768 44 1 0x4000000020000000200000002000000018000000140000000f0000000b80000008c000000680000004f0000003b8000002c8000002140000018d00000127800000db400000a22000007790000057f00000407c00002f2000002253000018ea0000120500000cfc20000952200006aa180004bee800035d80000260460001ab9500012b340000d065a0009075c00063a6e000446688002eb620001fbc0700157219800e6a2b4009a2c2400667c2b0043bd82002c8460001d15a3a012e3a8b00c31b4f007d2fb8004fd41880329667101fdafe0813ee97d40c64311207a7517b04b247c302dce53901bbcf34a10af711309f8412f85eacd5c837d06bbc20aeeea91302915c0afba19d064d8bfca397d32e6208e3f9a1250a56d4a3c913465af4411b3230537e9b857f954effcaae0820214c3460451f8257e476893f76137aa93714e5592bde212ec279485867ab26acae5221468fbe036b61bcf77dbc9234fee38619407414f8083b0eb87cddf829402f2c71e817aabb9863ddf7ffa1f28d6768fabd53567df69548bf38339e9fb43e370fe39497d7f5740b0bfc20ef29fe983892ff7ed9467fd22946bfefeaa05ffa6c04cffe168947ff5a360bffc8841dffeda7ecfffa02607ffe115abfff62751fffce756ffff09ee7fffb49a3fffe9339ffff9328ffffdff67ffff6b2bffffd561fffff3f6fffffca67fffff143fffffc01fffffeeeffffffb87fffffed3ffffffb1ffffffeafffffffa7ffffffe3fffffff9fffffffcfffffffe,
   padded 342 32768 44 1 0x8000000040000000400000004000000030000000240000001c00000016000000108000000c80000009800000072000000550000003f8000002f600000233000001a180000134800000e3800000a73000007a80000059780000412000002f3f0000222780001899800011a6a0000c9d700008fac800065d8c00047e380003285400023582800189cfc00110f3e000bc45d00081395000583fac003bf4f40028859e001b3da500123691800c1c2b200801bed0054380f00370b81c023c3ff601719b2b00ed480b8097667880600171a03c7f9b6025e1fc481791f51c0e921d9008f2f8710575e49d834f5c2d41fe410ce1313909a0b55d09e06b0c41f43ec32358248d4fc3152543f40c26ca3906efcfa0a3ef0e3fe2375d11b93d932938b09e891a619af6b5359a86671d42186ccfdfc087088fdd3cb497796ec272e68ff94c8b6498af7d6ca85c268d73b028ef06190e6d648cfb1a0bc6b2ba862371838e31c39c1ab8e6a1888d75705bef3ba4cdeb9e384ca16f478e18b7b610d1f3e2a75c81f477ae96fb837cc87e45c4cfbf577b9d5fc075424fe84b8347f7406ca3fcce7aa9fed8dd22ff96a39c7fdacfa8bff305f69ffb862d4ffe7965f7ff7c6b1bffd43405fff19928fffb52747ffe7fd23fff864b1fffd9ee6ffff43ea7fffc6ac3fffeec15ffffae1affffe8047ffff9123ffffe069fffff720fffffd8a7fffff53bfffffd19ffffff3affffffcc7ffffff23ffffffc5fffffff0fffffffb7ffffffebfffffff9fffffffcfffffffe]
 def p216x145 : Grid := ⟨128, 53, 74, 342, 12, 153, 216, 40665, 10000⟩
+
 def g216x151 : List ℕ := [
   padded 342 32768 43 1 0x200000001000000010000000100000000c00000009000000070000000540000004000000030000000240000001b400000146000000f3000000b48000008640000063600000497000003618000027bc00001d160000153c00000f7280000b3380000817c00005d37000042da00002fc2800021fbe0001815000010fe40000bf064000859cc0005d078000407868002c771c001e84a20014d75b000e290d8009923ac0066f6540044da7d002dcac1801e48ff4013ea8ca00d05ac40087704100578530003837944023e42b6016c623f80e5c73c008ffd4d4059a8edb037794268221a01d814d3e3940ca3410d079e3544048fd8b702b6b97c819a89f160f0fe7c308c879b34516741722ed78a8e1ac6d5840f34ce2a08944c7324cf2381c2adb4eb917b81cfe0d0bba750721a6a433dfffb4da17db72151fcd96aa99b76f5d51a893102b276b1dd6b117c56be009f6f62fb44f03357be219a863a0c4da6a65307003ae0c39429bffdd2f03920ed57363678583aed3ce37fc79ebf5cf46f802c4db7cd8a28a3ec475b91f85ec244fd140c0b7ee48daabf95b5f95fd890e92ff186ea87fabef503fe1d1679ff548cc2ffc3d09c7feb1d103ff8d5c9dffd921f6fff2fa407ffbb056bffe97071fff8b604fffdac907fff445dbfffc59e1fffee10effffa8ff7fffe5f6bffff84fdffffdc28fffff5b27ffffd143fffff2edfffffc64ffffff057fffffbcbfffffee1ffffffb4ffffffec7ffffffabffffffe9fffffff8fffffffd7fffffff3fffffff9fffffffcfffffffe,
   padded 342 32768 48 2 0x200000001000000010000000100000000c00000009000000068000000500000003e0000002e000000228000001a000000138000000e8000000ad000000804000005ee00000461000003390000025d800001bb20000143300000eb000000aa4c00007afa0000587c00003f6e80002d4bc0002037a00016d27000101948000b4eb00007e832000581140003d0588002a14dc001ce1360013b8c0000d665b00090ec30006172a400412cf7002b5ac9001cae234012ddc9c00c57091008064e880530155003557e8602213410015a272600da6c6a8088f84000555a4c3034d9dbd0208456a413e0b1920c129d1c0748df49845de85ec299bd698189db0b80e778d7b087241cac4e6147242d290ef319d97fa88eb31d4d484e101bc4a971e47299a9614170f20420cb383fbe6f408c2c3c8a1dc020c00828519d8957496c0919f5032a392aa70f9479658f5f12bb5e432761bc04fb32c2241b5a40d7126d86cc9cc6f1c2f4738da8cbb1d00bb132ec11562377ca5bf23ca666589ea555b26f7534bca7c8f83173ea653561f79a4722fcc4e0c37ec5039fbf894a16dfd3bae98fefaa81b7fa09c233fdd8fa95ff3b4066ffba87b27fe7bf2bbff7a10a5ffd24df0fff0974f7ffadd763ffe4f261fff732f6fffd2bf57fff1a2ebfffb7f61fffe9b3effff92fb7fffdf1dbffff635dffffd1fafffff2a97ffffc2f3ffffeec5fffffb34fffffeaf7fffffa4bfffffe79ffffff98ffffffe47ffffff8bffffffe1fffffff6fffffffd,
@@ -1900,10 +2017,13 @@ private theorem ok216x145_both :
     both p216x145 w216 216 342 145 6 16 g216x145 g216x151 = true := by
   apply together_ok 13
   decide +kernel
+
 theorem ok216x145 : p216x145.block w216 216 342 145 6 g216x145 = true :=
   (both_ok ok216x145_both).1
+
 theorem ok216x151 : p216x151.block w216 216 342 151 16 g216x151 = true :=
   (both_ok ok216x145_both).2
+
 def g216x167 : List ℕ := [
   padded 342 32768 63 4 0x1000000008000000080000000600000004000000038000000280000001e00000015000000100000000b800000086000000620000004700000033800000254000001ad00000134800000dd8000009e800000711000005080000039240000287200001c8d0000141780000e19000009dc400006dfd00004c6c800034ec80002485a000191d10001134a8000bbe700007fc440005689d0003a6198002739f0001a3f5c00117d41000b9a8c8007aa5380050a93e0034cfa200226b600016543fc00e6af4a00943e9c005ececb003c566e802635f5801813db000f186b80096a742005d7cd60039b667102370e94015a640100d27879a07f3331204c75f5182db65e901b2e45d21012d558097404c2858773be0337567ea1dc48b261120175989cc50bf45933f68c327ae2f41c6957138fe7851788daf6f624e781ad72b3ad3d817b131d4cceb017f070206c333c86c702a08387e6d162075529401ceb94e688738a95b36d995b8a588ab5cb693c5eb95d89b12c1286d96f6d5a8d1cdb7316bd18a28373e69589c3a35ad8e62d622675085979bb6041c31e109ecb0f32400327ab321993dd50e2c5f1ecec7efa5576ab7dbcb5e33f1a8656dfa5d72cafdcde92a7f26cf313facc8e01fe0633d6ff4180f37fb8e028bfe5ad429ff657f8affc7d3a67febc2873ff8c5ea5ffd716fefff1a8b57ffb04f73ffe49525fff6a7e8fffcd87f7ffef2053fffa69b5fffe2b06ffff67bd7fffcf0dbffff06c1ffffb178ffffe7827ffff8703ffffdb05fffff4d0fffffca67fffff013fffffb51fffffea2ffffff9a7fffffe23ffffff75ffffffd6fffffff37ffffffbbffffffe5fffffff6fffffffb,
   padded 342 32768 63 4 0x2000000010000000100000000c0000000800000006000000050000000380000002a0000001f0000001700000010c000000c20000008d000000660000004980000034e00000260000001b380000137800000de2000009e000000701800004f48000037ec0000275400001b938000134640000d6de000095360000674400004738c00030f240002184300016dd90000f8a48000a8556000718390004c3d400032feb40021f79e0016877f000ee0e00009c85cc006674d00042c327002b4dc9001bf512c011f6dde00b7cef90074f9a2004a13fa802eae07201d4487101241f6500b54cce806ff0ad2044c180b02a0287a0198854500f6f7f3209481383058d1386834d522081f41b87e126433fc0ac32fe106437e5683a01d6b821643581131dd8118ae2744fc629eeaec378bafce1f1dd16311569959899c1ecce54c63f502e7f9454195fafec8dc6cdaa877163cf3400698a022426907923f35c829acb928151b714672af4511d167cc2362bb9f66fc6179037eb275343e9a081bcd4d6318d4c6dd23bdab82656865ca23d4a2e911a226764ec0353beef0fc9e4e74766f4cd07127b68209bbe2174695f3ec57c2fb2987667e13dc49bf3e04ad1fb42a5cafe2993277f4b22603fbb0c315fe5efb50ff63b8a17fc5f0dd3fea9e661ff832006ffd2d2867fefcd45bffa3ea41ffdf9458fff4b0be7ffc175cbffea9645fff8bcc4fffd8f627fff3029bfffbb825fffe9a60ffff8c6f7fffdb063ffff4495ffffc538ffffedc07ffffa63bffffe4b1fffff7c4fffffd8b7fffff463fffffc95ffffff00ffffffb57fffffea3ffffff99ffffffe0fffffff57ffffffc3ffffffe9fffffff6fffffffb,
@@ -1937,6 +2057,7 @@ def p216x167 : Grid := ⟨128, 53, 76, 342, 12, 173, 216, 48938, 10000⟩
 theorem ok216x167 : p216x167.block w216 216 342 167 14 g216x167 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x181 : List ℕ := [
   padded 342 32768 78 10 0x200000001000000010000000100000000a00000008000000058000000400000002e0000002200000018000000110000000c20000008a0000006180000044c00000306000002210000017e0000010b400000ba80000081e000005a3800003e8400002b3800001dcb0000147c80000e0c8000099b4000068cd0000473f0000304a400020a1600015fad0000ec2180009e0840006969c000461380002e6cb0001ea5e400142924000d36c70008a10680059d268003a3704002595b500182bc1000f7ba2c009e0c8c00646cfd003f8caa80280c12c0192172600fb4055009c52fe8060d746403bbabd2024ad66b0166bfc300da543cc084456f804fc512502fe315a01c9d6910110504a80a13690c05efe7b0837b64fbc208532f612e4a9460aeca8c406497023c399d3ab420d7de9a12a250a70a85c01705e9fdd3434ef14da1d795acb9055e5ee49031f3c04f308f4b2b4b43a1979067e0ccc4e83586e3bab693b3910341faf493ad0e1d7e608f58bdbb4bc68018a7e77015d4efbb178af2106a95b3e1292af6157c858868ae9aca8244866835011fb57a05395b5f54540dfa1614f71eebd8839ec5ab55d641a5a0ee304ea77872a1a23cd16b899eaafeba4f722bce57c565c77be7f2380df6315f2efc0747007e670fcf3f5ca620dfbf33672fe6797217f604069bfc1f531dfe813950ff6d76a07fc84efd3feafd261ff821980ffd132d47feebb5dbff9ad2b5ffdb3a8efff2bcce7ffb40cc3ffe5066dfff67e5afffcad047ffed8c3bfff9a611fffdd4c8ffff43eb7fffc0cbbfffeaee9ffff9088ffffdb717ffff41b3ffffc291ffffec54fffff9bf7ffffe073fffff619fffffce8ffffff0a7fffffb33fffffe7dffffff84ffffffd77ffffff23ffffffadffffffe0fffffff27ffffffa3ffffffd5ffffffeafffffff5,
   padded 342 32768 81 11 0x80000000400000004000000040000000280000002000000016000000110000000c00000008800000062000000450000003100000022c0000018a00000116000000c38000008940000060200000433000002ed80000209c000016a200000fac00000ad3000007750000051fc0000382c0000266200001a26c00011c400000c087000082008000578240003ab7e000274590001a2dd000116470000b83e6000798f50004feb1000345a2400222b34001637d8000e648d800949b34005f86a0003d29ec002701978018c678000fac0ca009df6ab00631836003de6f1c0268100c017d8c5c00eb473680907212405849b3c035b8fac0208afd20139fbbdc0bc79a4e0709e2ac042fb439827a76e98175ddae00db46e7f08001b2584a6018dc2b02d1ae18c18de60e2e91cc08160b940496bbf8229786ee11750790d8d0bcf5007443899c40758810239301b0938b4af78ab06ea7e5d1fe289327c10c91b402c49cea5a22087d6ffa6942ddcfe0a3807c5692c69ca0c9e46be3d53152a2cab74d52356a6cfabcbc49d1ba6182610c325812a259eae0a0cd4e52fea6d045468b7b037305c61d5d6ee6f45616753a9b5a3b656d16de0b60732f2caf9af7a75eeab3db10e721f0b56aa0f9b5ec4d7d6e28a93ef504b1df9460c36fd4e986c7eede229bf93c3149fd58f2aefef79ca77f99ca46bfd8c4c7dff10ccf8ffa581fa7fde03de3ff354981ffb4fcaaffe472bb7ff5f4c3bffc5dba5ffeb1faafff88fb57ffd5eac3fff13c25fffadc1efffe397a7fff643cbfffcb0a9fffee232ffffa05e7fffe041bffff58c5ffffc960ffffee4c7ffffa4f3ffffe2f1fffff6ccfffffd1a7fffff17bfffffb79fffffe96ffffff8e7fffffdc3ffffff45ffffffc0ffffffe97ffffff73ffffffc5ffffffe6fffffff4,
@@ -1958,6 +2079,7 @@ def p216x181 : Grid := ⟨128, 53, 76, 342, 12, 185, 216, 54689, 10000⟩
 theorem ok216x181 : p216x181.block w216 216 342 181 8 g216x181 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x189 : List ℕ := [
   padded 342 131072 88 17 0x2000000010000000100000000800000008000000050000000400000002c0000002000000017000000108000000b8000000820000005b0000003f8000002c8000001f00000015a000000f0000000a6800000732000004f80000036c8000025a4000019d0000011a900000c0d8000083440000592400003c5f000028c780001b78c000127480000c5cf00008421000057ffc0003a6ee00026aec0001987500010cb64000b0360000732d20004b08800030b7a4001f85f2001453b7000d0fba00085ced000555dbc0036434b00225d5f8015ae91400da0ce400888812005528908034e8870020bdef40142e74300c63b49807933b84049cd59602cc123101b06ea381040d96009bbb3ce05cdd4ce0372400182099e6fc133137600b3fee000690cb8703d0b1f202351497014582bf70bab0c2d86a9b09b03c9bff72224f0169135619780ad9c6810610071d035f6f43b1de4bec1907d30dd490e8d22c4f42c4642b2c72a1176ba935cca757b146cf2eb373a6609849f2e9c84d0963a2b88ca5bdf54a44e1b8a71469b9547e34162ab5e933859471e6dae5dd8ee58023f3d2c65739506620db2db4735a5ddadef5e8cdbbf401970120fadb909e0fd5cf9775c2eb14053377023986bc286f371e5e2387cf4f825bb7b5e523d3e111e321f32af450fab55d637dd4cf703f1ddc565fa4761b4fdb2d9c57f1481c7bfa277b11fdb16ba8ff1870307fa5cb9cbfdd171edff2941b4ffadfc347fe0e29fbff446529ffb9c75cffe5e4d47ff65c503ffc77129ffeb6702fff88cf07ffd53143fff0bbb5fffa97f2fffe19537fff5615bfffc5195fffebba4ffff912a7fffda663ffff355dffffbc3cffffe97f7ffff8943ffffd919fffff356fffffbe67ffffeadbfffff931fffffdd0ffffff4a7fffffc4bfffffec1ffffff92ffffffd87ffffff0bffffff9dffffffd4ffffffec7ffffff6bffffffb9ffffffdcffffffee,
   padded 342 131072 91 18 0x800000004000000040000000300000002000000018000000100000000c00000008800000060000000420000002f0000002100000017400000104000000b60000007f000000584000003d4000002a7000001d500000143800000dec0000098f0000068c8000047a0000030d8000021390000168a80000f4100000a4bc00006ee300004a6f800031d340002141c000162200000eaf980009b7100006682c000436450002c29b8001cd8c80012c7c8000c2f960007e14f80051405c00342daa002163ba00154a2f000d8684c0088faa0005661800036449d8021f6b680152cad000d265d70082263680503092003135d9e01e13ce70124efdd80b195b2c06b3620404074e820269706a01701a49c0da868880812d3e904c08aa202c8fd1481a0117fe0f1c02ee08bdba850508f67dc2e33d1a61a61f9ad0efff2ae887db922c4c92dd922af91acb1803406b8d5c48268766e96fc415614a423e4a3b713a2d95e4ab2b593a5ce025443230dc9b9b0414a50e7c204ba7bc82dc741dce085a2ea5999927157f2c9b51a0225179234daa9864c79632a729cb883ec6c5f92c211315cc649d96ce3208d0fd50b56b19771736c19e4adbeef87f2e387d521739c6599baa36ef75db151f8af033dc7579475ee0bd282bf2decded594f800c17b7cad41773ea0980d5f6fbac6efc521bdf7e820a39bf6611821fc25a72efe777a787f64c9513fc304561fe831b60ff6c467e7fc7149e3fea36615ff7b71a0ffcdee1d7fed36b3bff8ffaa9ffd688bafff0c1527ffa6efe3ffdfb409fff45e82fffbd72c7ffe85d93fff7aa5dfffd14e2fffefc3d7fffa653bfffe1435ffff58a2ffffc7727fffed06bffff9addffffde88fffff5007ffffc68bffffed55fffff9f6fffffe0e7fffff5fbfffffcc1fffffef0ffffffa57fffffe13ffffff4dffffffbcffffffe47ffffff43ffffffadffffffd8ffffffed,
@@ -1995,6 +2117,7 @@ def p216x189 : Grid := ⟨128, 53, 76, 342, 12, 193, 216, 58894, 10000⟩
 theorem ok216x189 : p216x189.block w216 216 342 189 16 g216x189 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x205 : List ℕ := [
   padded 342 131072 112 47 0x2000000010000000100000000c00000008000000050000000400000002c0000001e000000150000000e80000009c0000006c0000004b000000338000002340000018000000106000000b2800000798000005260000037c0000025b0000019680000111a00000b7c000007b2800005260000036f80000249a000018508000101dc0000aa800000707800004a020000309400001fce200014c510000d87200008c9a00005b1640003ad8f00025e9b800185b54000f9a580009f758000658d9000407b6c0028d1ec0019c30c00103554000a2a6b00065b0c2003f5fc900275e1780185ffe000f0ad6600940866005abe840037700a0021c09540147a88b00c61c4a00775cf7c047a9e1602adf6ff0198e98280f2e188008fbdec6054c290d031cc32801d263de810fff8c009e0ace805b7cfc7034c397401e512d10115abe4209e5a6ce059f817f032ecc9ae1cb78deb10221a700907a1b685090290a2cc1bd5318c5ce3f0da93e24c78186c2041becdd723dca3ec937dcea48a8e69f085b274d07310612aa1a4682afce0911184778ea16c3f717741a18ef16751b1ebc9a94d3f95d4e00040f28c294ae953d43912b09745745b8533c4af4f3c0498652671cc8ca7c37670e896cb4c7907b9af98a670dc268821701686ad38f83a979ce87db02ea58954f7690fc04bbe8ea829e3c347a0f3e028667ad1d6653dcc3037df117f4aaf9b9e1dd7d5f7170bee7cf78df8bdfaf8fd01edf57ec5cbaabf7fce6c5fcbf96fcfeaff9ad7f79149d3fca1e7ddfea99484ff78bb687fcadb40bfeb3c611ff7ee8daffce1e587fecd532bff8ad165ffd379caffef2d997ff9ae333ffda3b15fff1f8ecfffad1e77ffe191f3fff4e459fffbf7f8fffe8b9e7fff7a6abfffd05b5fffef1b4ffffa0b57fffde98bffff45b1ffffbf68ffffe9b97ffff85b3ffffd631fffff1c2fffffb297ffffe5b3fffff705fffffceafffffeed7fffff9ebfffffdc5ffffff28ffffffaa7fffffdc3ffffff05ffffff8effffffcb7fffffe6bffffff3dffffffa0ffffffd0,
   padded 342 131072 111 48 0x800000004000000040000000300000002000000018000000100000000b000000080000000580000003c000000290000001c800000138000000d80000009300000064800000448000002ea000001fa00000157000000e80000009ca000006980000046f000002f9c00001fe20000154e00000e348000097300000645c0000427500002be800001cf00000130680000c7a30000829900005536c0003774a00023fe7000174c90000f0a540009aea00006371a0003fa7580028a0600019da7e0010674d000a605a80068b3680041d352002941680019c66580100d4f4009f6ee40062a62d003cd6a900256549c016e8b8e00dfcac100882b65005291ddc031e51c001e0b919012075ae00ac7aad4066c383603d01fb602416892015451a700c7d9d48074eec420442a8b7027975e8416e8ece20d35381b079615fd845755c20279944dc167dc8720cba2000872cc9c84407a59be24147b1f141d50780b2c1f7fc62ec5fb0368b018e1df6af431066b23948f1fa88e4dc825122a1f3a6896bb26ef0c3973ee468d3c6cc37fe593b9dcf5e780fd1997a285e1120346984b60a51c6ae7d3735a0c0a2a2d8d854c0887cac0b577e96d40b79abcd3763161607e5f32190c6719b72a538d2bd9cb56bb7a500b6f362a51bfb0f13ee391086b737c7a763a84aa659d9c25496ef67fa1d78d580d6bceb9d749eaed7e5ef70863437c33f7acbe66796f1f5455ab2fb8684017e24b99ebf3bd1f01faf71672fdf180707f2a10b33fa987ce1fdd3c6feff2192f07fa788743fdd00ec9ff23b282ffa9cc307fde746ebff3049bdffb00f72ffe167d67ff45b393ffb97ee9ffe577d0fff6126e7ffc4e5d3ffea2299fff7f514fffd0efe7ffeee2fbfff9d01dfffdc6aaffff34887fffb7b3bfffe6755ffff7070ffffcdd97fffee93bffff9fa5ffffdedcfffff4a67ffffc20bffffeae5fffff8d0fffffd8c7fffff28bfffffb51fffffe58ffffff657fffffc5bfffffe91ffffff68ffffffbe7fffffe2bffffff25ffffff98ffffffcd7fffffe73ffffff3dffffff9effffffcf,
@@ -2020,6 +2143,7 @@ def p216x205 : Grid := ⟨128, 53, 76, 342, 12, 210, 216, 68933, 10000⟩
 theorem ok216x205 : p216x205.block w216 216 342 205 10 g216x205 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x215 : List ℕ := [
   padded 342 1048576 125 84 0x10000000080000000800000004000000030000000280000001c000000120000000d00000009000000060000000420000002d0000001e80000014c000000e20000009800000067000000454000002ea000001f40000014f000000e000000095a0000063b00000424800002c0000001d260000134500000cb70000085f400005804000039b5000025c0800018a4c000100ce0000a6e000006c2f000045f7c0002d24c0001d0e400012a798000bf26c0007a1b40004dccb0003170b0001f55cc0013ce94000c7c690007d96e0004ebb8c00313816001eae7600131222800bd1cd00074dcd000480066002c3aa3801b1643c01089c7c00a110800061bbc3803b1e7e4023a60de0156d86d00cd6ba4007aaf39404908c5802b55f22019a124180f1b92d808e04004053287d903087e8a01c3a33fc105cda280973f54f05714c7b831f777781c92a41210487fc6093f7028853bf34342f3cdf421a8db11a0ee01437884e022e849ee1f1428fe73c916a76acc8c7a0bef06d9395d43bf233a320af996f11c3727ec99f46494531fe06b2cbcc5ca18004e394cd6095346d7f92f23a33b53e9ed7f257904c0c5fc8960c390482c375e25cfbfac93c1885daa4b85de7559df0802c63f97f16f5c4af0bd9109db6199df3832248e9219b528dd0d27682a16b7c2f6536cb86819be2f6de2e2b5efae7305135aba4595635d7b9f3ccee6101b27852db633cabaaa41e8ff449af61c84357bc4a2fc3e3277331f3c45e82fad609097dd48857bf17afd49f9f4b48afd7eee8c7ef7a6fb3f9383739fd3b0d90fedfd6277f8b6fddbfd1142a5fed3457aff8820157fd0738bbfed3b9d5ff8a125effd1ea857fee14d6bff911585ffd54e38ffefa61a7ff9c502bffda3565fff1bf0cfffaa6c57ffe00d83fff42281fffb9dacfffe63717fff69203fffc91b5fffec212ffff8d7e7fffd6f6bffff15d1ffffacdeffffe29d7ffff5a7bffffc5e9ffffeba8fffff8e27ffffd823fffff1fdfffffb08fffffe387fffff593fffffc15fffffe7affffff637fffffbe3fffffe35ffffff2effffff9f7fffffd1bfffffe99ffffff50ffffffaa7fffffd53fffffeadffffff56ffffffab,
   padded 342 1048576 128 87 0x40000000200000002000000010000000100000000a0000000700000005000000038000000260000001a000000118000000c000000082000000580000003b800000284000001b200000125000000c480000083c00000584000003af00000275000001a2c0000116400000b89000007a20000050ac00003530000022fd000016f780000f0b800009d580000669e000042c680002b5a00001c146000122500000bb258000785900004d3340003165e0001f872800141220000cbe68000811f7000518cd800335d7c002043a4001435c7000c9fbb8007dcefc004e232c003063a4001de1078012651ec00b4a85c006e8e7500437392802906d4c018e083c00f0999e0090faeb805715ea003424b5201f1f0d801283b8080afa9320067d2e6403d29c88023e9a3e015043d780c42189c072036350420dfbd02623f10c15f2b6860c965cf60731c4a6041918f482538bcbc150eca700bdf64b106abceee03bc55fa0215b504d128d69508a48998a85ae548a2320b82251b7621f68f04dccb882fdaf0a472b72bd268ac03814ce1e5bcb31e361e60137269335f75b71b6298e9ce8dc808e7b62872a412f7d1e2256cd291209d9230973160934efd6c612928d856156472f64b174a0075bc81dd5af5c36f4d8623611ec86eb3a566c257a0349450171ada5aa38db08a73f6f79598138a46abb1cbcdd1bee8f45d1575de3dc13b908a0c9e111464af29374427a332bdd3d814ad99eee7babaf8b65c1c7ce84435beb18a49df735c1fcfc52261a7e779ddfbf5d4b69dfbcd9a2cfe46af657f4b96f43fb699ba5fe247f38ff4066ca7fb32c073fe157dd5ff3d3ab6ffb30a637fe1bdbbbff42968dffb643a8ffe370577ff4fe0b3ffbc7665ffe63b62fff637e07ffc4e3c3ffe9c9e1fff7b240fffce9597ffedb6dbfff944a1fffd88c8ffff19fb7fffac9a3fffe1ea1ffff5334ffffc2447fffea0cbffff83a5ffffd424fffff0957ffffa983ffffe1b5fffff560fffffc437ffffead3fffff865fffffd38fffffef67fffff993fffffd69fffffeeaffffff877fffffc9bfffffe6dffffff40ffffffa37fffffd33fffffe9dffffff50ffffffa8,
@@ -2047,6 +2171,7 @@ def p216x215 : Grid := ⟨128, 53, 74, 360, 12, 222, 216, 77034, 10000⟩
 theorem ok216x215 : p216x215.block w216 216 342 215 11 g216x215 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x226 : List ℕ := [
   padded 342 1048576 145 159 0x8000000080000000800000006000000050000000380000002a0000001d000000140000000dc0000009400000064000000438000002d4000001e400000142000000d60000008e0000005e2000003e300000290000001afc000011ba00000b9f0000079b000004f7c000033d0000021b7000015e400000e2fc000092cc00005ebe00003d05000027378000192640001017e0000a468800068bcc0004292c0002a37c0001ab5d00010dbf0000a9daa0006ab2000042dba00029ca88001a0eaa001034b9000a0da58006386e0003d6bce0025ce1500173510000e353c0008acc08005483240033511e801f12d58012c355600b4c2e5006c87af0040f99e8026c98020171636c00db390f0081b85c804c8811a02d045e301a6682700f6f9e9c08ff7990053aa8d7030795e101bffa770101f50e009414951054be2a18305894e81b7ef4d40f96d53208cf9d7104f6e69e02c9d80ea18fb49e70df1cb7787c26f37c44def0b626161fa614ff4ac00b8a4f3b8652bdc623743ed5a1e18f15e10577564c8d8a524c4c649c92291c26b8960eef5ccbcd3b5d464bd0c4435979f261c6e7d3f8f0acbd4a7efd68e042d3eb9ca31396af125d3544299729a014ff11a42298c7403d58b648eeb2585e335c1217a3af6e775cd862a9b0ac8330b86668827e5b46ac0331ac0363deda139f626ef053a2b85a501c9c95cde4ee7b1b810753a88f8bb3eb59ddde8b64f6f158962a799b52b13d38ca259ecc2fd0af7b50ef57c709f533e7a5928df5a181f0fb9a74e67e24be41bf382a74dfac5424cfdd1d6c97f1846e3bfa035ed5fd892aaafefd77f47f9681b0bfd524141feea9e3cff904ac17fd335f2bfee1f015ff8e5108ffd305b17fee48cd3ff90db19ffd49d58ffef24017ff97a643ffd7d0b5fff09860fffa1f137ffdc4503fff27d0dfffae9ecfffe18127fff49fb3fffbc675fffe701effff6ccc7fffca0abfffec4d5ffff8d64ffffd6787ffff0ff3ffffa979ffffe0dcfffff4cb7ffffbf5bffffe895fffff774fffffcd77ffffed03fffff8b1fffffd1afffffed17fffff7fbfffffc7dfffffe6affffff447fffffa6bfffffd51fffffeb2ffffff5c7fffffaebfffffd7dfffffec0ffffff60,
   padded 342 1048576 139 164 0x200000003000000030000000240000001c000000150000000f0000000a8000000720000004e0000003500000023c0000018000000101000000ab800000720000004ba00000321000002110000015c800000e54000009670000062900000407400002a1000001b66000011cf80000b8e0000077b200004d58000031df000020170000149ac0000d33a0000870a80005624c00036d4200022d17000160f60000df1b80008cb1e00058835000378ce00022c72c0015b830000d87c50008685800053607800338b48001fc82b00138b8d000bfce640075540000479366002b8baa801a6b69000ffc0da009a4e2a005cd5f10037b1dd0021513c4013df9a900bd1e81807027054042505e40271835f016fab2100d7772ac07de40b6049553ab02a96861818a860040e3b9aee0830b57404b2d7fb02afecc10188387b80deeeef907e51f7b0475ac944282e6068168e7c490c9f94f3070ae3a783eab691e22bf4c9f1334d0800a95621145d06b2b632f2e0c81bd1abbb0f24d6da88381d554472960962664baf794a750e94b14091365ecd7251328f94339ae3d6bb0e42f264078b106813faa55d9217ed4379193b66389334965a4cdc6ea3a808e82d94cdc8c04ac9293ec594562c42e1466b597bc4cd78c3391a10642925d0b34acf461a383b978d614c4266d119a0eb77b4370dc2e592cee4b56b5673db3b79ba9df8251d9f7fceaef45792b78ab9dfbbccd19541e9c06fe6f65e0cbf7bd8a2ce3e3750621f3caa40afaccb1e47dcb3ec83f116b2d1f9ba1abefd5f40677ee75b8bbf8b6c7b5fcfc80c8fec2418b7f7db2aebfcacbaa5fea5eae4ff73e9a17fc78af83fe958be5ff6f3490ffc669707fe9327ebff702d35ffc78e76ffe9f2997ff76c3a3ffcadca1ffeb846afff823e77ffcff643ffedbb8dfff915b8fffd64e17fff05bbbfffa2889fffdd3faffff322e7fffb424bfffe428dffff5d2effffc4b77fffea7d3ffff8381ffffd312ffffefcf7ffffa2a3ffffde4dfffff3c8fffffb897ffffe59bfffff611fffffc2efffffe7d7fffff61bfffffbd1fffffe2cffffff2d7fffff9e3fffffd1dfffffe9cffffff527fffffab3fffffd61fffffeb2ffffff5a7fffffad3fffffd6dfffffeb6ffffff5b7fffffadbfffffd6dfffffeb6ffffff5b,
@@ -2084,6 +2209,7 @@ def p216x226 : Grid := ⟨128, 53, 71, 373, 12, 230, 216, 82957, 10000⟩
 theorem ok216x226 : p216x226.block w216 216 342 226 16 g216x226 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x242 : List ℕ := [
   padded 342 16777216 173 968 0x224bb000157348000d62cc000855ac00052d8d000335a88001fc2cc00139960000c1125000769a180048b078002c7294001b1d8c001080d2000a0549800611ee6003ab0c3002361a680154721c00cc3cf4007a39320048f620802b72150019ce1a800f49d9600908e44005534d680321824201d5ffd80112e2e300a059ac805d4a9b8036221a101f53ee981214e6540a68878c05f9a8d7036bc88781f40f87c11cc0ffc0a1b590d05b954b5833b9e6201d2297d8105d9e34092af0af851f1c5c82da71908195d49590e0dc6d207c4010844478254c25a0d067149f7e4c8b45bd6b8625162c03573b5bb1cfb89b40fac585788741745448c2baf2270a422b94e4af504b2732f4a5f04d7433277ed291abd68fece221d108773c1b043eb8be27a0eacabcd13c667dc9013a3ce4b1b4bf8a71193e05447a77e6a816109e56e5e8972cd677ac5717805fcbdee7a486176fd5d31edee8059892e180d0a15be86a5f1dffb627d4a05b888bac2dfad90f7716dc837b973d943dd114e8eeeb0e763076aeb45b3bde61935e2ca738ef32313827a5adf653d87fdf09eec90400f8861ff47cc3c5993e9adb6b5f668b7bcfbe4cff17e3f92ec3f4166131faf47d56fddf0b997f1ae631bfa00a3d5fd7f48defef59e1e7f91a9713fd277b75fed47ebcff8554eb7fcdf2b7bfeba79a5ff7c2e3affcad2b87feaa132bff771cf9ffc96854ffea4f927ff76a7bbffc9d979ffeabb44fff7ad9c7ffcc193bffebd839fff833aefffcfe707ffed865bfff8ed89fffd4d40fffef9447fff9c58bfffda4a9ffff1c20ffffaa077fffdf91bffff3c09ffffb5c6ffffe3be7ffff5293ffffbcb9ffffe586fffff5627ffffba6bffffe2c9fffff368fffffa6e7ffffd7a3ffffed51fffff730fffffbc87ffffdf53fffff009fffff826fffffc1e7ffffe13bfffff0b1fffff860fffffc337ffffe1abfffff0d9fffff86efffffc37,
   padded 342 16777216 171 994 0xb5d0c000715960004681d0002bc298001b19580010be70000a528e000659708003e58a400262cc400175224000e36af0008a48800053e2f20032c471001ea68d801275ee800b1780c006a5e83003f98f98025ee35c01690e0200d6433c007ed478804ae274802c19efe019e7d1b00f2d864808de9408052b637a03014d4f01be06858101e95d0094bd41a0558cca703112e0e01c1309e4100484e8091d342f052c009e82ed47f8c1a6e1b1a0ee048810859a46804ac9e26029c05738173e96530ce7e246872563f083f232a7c22c52c561318ae670a75b56a85b6bc94431ce6e5d1b0ff3e50eaa5428c7ed25ece445d8ef024c1fedb13b663bf0a8b5bbb25a04123e2fe873f3196f2dcb8d784ff6a71dcf49c3c0345219f8e614e508e0144e8aa42e6f48680493a5bb7109939ef599ea2e84443545d275c2b9a3868167dee0cab949d7805f3a32df30daf8e4d905b30b2ccb74d8a6883a7ebb5471b919b1ebeed0dc93b4bc6ffaf24538c74c929cc155bc6e8bfc1f9759f14c23b61f93dddf3e5e50f186723d79a01e663d33cdd75ec6c34faf777a5827c4b4b0b3e6568289f4eed358fb3e80227df6ac4c3f21925edfa17104afd7f26c87ef18990bf8e45781fd05a55afec1c8b57f7ba9d83fc92b509fe95dd52ff6b129f7fc2fbb5bfe7183f9ff5df646ffbe5ba97fe5823fbff55970dffbbbf5effe4c4707ff52cebbffbb6b95ffe4f27efff55e6e7ffbd684bffe606f9fff5e85cfffc17c37ffe7e2b3fff6bb1dfffc730afffea4f27fff7be53fffcdda1fffed022ffff8d207fffd49ebfffef9e9ffff9ce8ffffda6c7ffff1adbffffa7f5ffffddcefffff2857ffffa96bffffdc79fffff10efffff98e7ffffd25bffffeb4dfffff668fffffb797ffffdd5bffffef35fffff7ccfffffbf77ffffe01bfffff02dfffff822fffffc157ffffe0c3fffff069fffff836fffffc1c7ffffe0ebfffff075fffff83afffffc1d,
@@ -2121,6 +2247,7 @@ def p216x242 : Grid := ⟨128, 53, 69, 400, 12, 248, 216, 98002, 10000⟩
 theorem ok216x242 : p216x242.block w216 216 342 242 16 g216x242 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g216x258 : List ℕ := [
   padded 342 16777216 201 2266 0x8fd2ac20510b59302d8eec24198c599c0e4ad48307f9e1618470bfca02775046e15dc2ef70c14e61286a93f4b83a9e75f22029ccac119ae03c099cf926053c981502d888f6118af9c800d5a139607346098e3e0e3328215427eb11dbdbf9098c28f28517b2c232b5d0b739706aa72cc3326a3e6731bea9367004f79ca7e864cf0d7c3587e4002e5420b9325a27b186091f759686957d87e04d97ead02833462f14ca1cd86abb71145587dd7c3ad86c9ca576246722bfddec0b623de444b23a693b99a4b85f2d12ecab46a81e4c7b6290c0b1b81f9ddcdf46d1737124dc90394655b15cf6d8754ea235a0b7630569ebb9c20669e0a988c4f20f83b379d173553d4449791ecb908c0f78748e37c49dbf5be61038f9f4b4f83cfb19211c7de1044f3f15c9c05f9b4aeb2fd4d59d07ed8e9403f8252379fcaa4f12fe96bc897f679cedbfbfed935fe525d28ff4c86907fb5455abfe0fc629ff32ba6effab5d1e7fdd37b5bff1c0a85ffa2ee36ffda20797ff0a37cbff9ca301ffd7f60cffefeb297ff98fd6bffd6e475ffefa5befff983e97ffd6fb0bffefd4cdfff9a518fffd82457fff06a3bfff9eb6dfffda1d8ffff14487fffa468bfffdc695ffff2284ffffa9a67fffde343ffff2b19ffffab7cffffde167ffff234bffffa4c1ffffd990ffffef7a7ffff8bf3ffffcbf9ffffe836fffff4ed7ffffac43ffffd7e9ffffec9afffff68a7ffffb5b3ffffdb59ffffeddafffff6fe7ffffb84bffffdc49ffffee30fffff71c7ffffb8fbffffdc85ffffee46fffff7247ffffb923ffffdc95ffffee4afffff725,
   padded 342 16777216 199 2324 0x29c6c7a81776e9f20d25c2da0759561904190f3702478ec8e143d495a0b3447ff863001958368a876c1df9b380106f46fc08fd344ac4e7a74222ab83e061733025f8c9198b786cb1aa8c3a9c7d4f1f880efd90ec868fc9100e9124d78cf78294c37f895f710210ba81ac4462c27626342e8ece1b83226b0e798823e79979ec03fb4ee48a14f87e39161f07b890d929274b4b1f85a710844f943b026aca753ebf75658bf98ac7b3dfc56e05a0aebbefd8d860589f06315123489934f6dcecdd9116368ebac09b5686ab21b26f1678dc98d9826fe2e7afb8afbeac9cb0a6e3ae819a6fd753ed5f53b2cb7ba9dd7610cef098182a79260eb2bcf64fbf9ea836848f687bd5c7bd6cf043e2d659e9f343bd5afa74a1937d97fc89bef57aa9df8d0c936fce93be87ead1553bf6f33c05fc25554efe5d22b27f4ebff4bfb53bd55fe09064eff2d33cb7fa7f0983fdb550bdff0c801aff9b44007fd67664bfeeed8edff90198effd24ef57fed6766bff874cb9ffcf3212ffec54907ff8191fbffcd5f6dffebcaa2fff7f57d7ffccf713ffebd12dfff80aaafffcdeeb7ffec5d9bfff851adfffd0070fffed4eb7fff8b9dbfffd2bddfffee65effff92567fffd5313fffef385ffff961cffffd5e27fffef0fbffff917dffffd22effffeca67ffff7a83ffffc53dffffe596fffff3e57ffffa5b3ffffd541ffffeb82fffff6147ffffb283ffffd9f1ffffed38fffff6b37ffffb61bffffdb3dffffedaefffff6dd7ffffb713ffffdb95ffffedcefffff6e87ffffb74bffffdba9ffffedd6fffff6eb7ffffb75bffffdbadffffedd6fffff6eb,
@@ -2145,6 +2272,7 @@ def g216x258 : List ℕ := [
   padded 342 16777216 223 3755 0x1545f58f8b4768ebc5f7bae87326aca831a9152210df8dc4ee7556505f3d77ae5aa0236e1c10c5a09e68bc8de4c48ae72c8a5b932cb938b8b21ea1bf7c6553852779ab0e47ed16290f574b63530335d7e2d372fe6d8b5d88200bb6c85855a366395ddbb4177e5cda8324ed4d7a3b3be6d7eafbbb7898ec09c23d43ace3e7357373406be63a3b294e1d657dc26ed403022779587f23c3b94779e517a812f405876e7aaeb507bda5604adef5fa7caf8ae66687cc99ac1be980cb11f62e8244fbba32237e2561c23f32a7595fa76a1ccfd9e57347efa887e3f90318edfd054cbcfebbc8ac7f7696743fc5ef0a9fe7893b8ff5b94da7fbb24543fe33facdff407f3cffb084917fdf1c41bff26e5e9ffa6b386ffdb611e7ff106e83ff9e56cdffd84e42ffefe9db7ff97febbffd617d9ffef2966fff940b67ffd4db03ffeeccedfff928d8fffd49097ffeecb63fff931e9fffd4fb6fffef0327fff94a3bfffd58b1fffef2bcffff94de7fffd5253fffeeba9ffff8f90ffffd1b57fffecab3ffff7cb9ffffc74cffffe70c7ffff4d03ffffae4dffffda18ffffee277ffff77dbffffbe65ffffe01efffff0667ffff8533ffffc359ffffe1f2fffff1137ffff892bffffc4cdffffe27afffff1447ffff8a4bffffc531ffffe29efffff1517ffff8a93ffffc54dffffe2a8fffff154,
   padded 342 16777216 216 3847 0xb7263b8c60d7e873331a96ef9ae9ccbc8e254158e76b99f033e28dc6ea07b82a950f1473708d21e8ab495860c9260ca00cd3b45f806a2fe31b75420262c2b596b6b564d5eba6b74d09f65e048d0ab027296ad8a0afe98c941cf1d66a80a15344bc9285a9bc59fad85cae256dd53d4e37b1ecb55c3698184e47252bb7380aaec3a58bbf85d730f1dceda374d677c2c645bc5021dede5ac8a2af448b6857accec5abdb2ebae1efc0791ef8d982707cdcbc41bea082c91f66a2f4afbd469957e30dc45bf37a9979fa997bccfdad72147f010ebebf93008d1fd1893f6fec406ae7f7a197c3fc76cc99fe82ac60ff5fd6d27fbcee63bfe3ff82dff45803cffb299557fdff90f3ff2c98f5ffa90bfcffdc575a7ff16b86bffa0e64dffd95830fff055597ff9ab35bffd72dbdffef9876fff96cee7ffd5f383ffef3bb1fff95462fffd5a137ffef358bfff95b01fffd5f86fffef63e7fff96ee3fffd6675fffef7d6ffff96bb7fffd5cf3fffeef59ffff90c6ffffd2127fffecc23ffff7ce9ffffc72cffffe6e87ffff4b6bffffad55ffffd98cffffedda7ffff7553ffffbd15ffffdf70fffff00d7ffff826bffffc1edffffe13cfffff0b77ffff864bffffc359ffffe1c0fffff0e77ffff8763ffffc3c1ffffe1e4fffff0f47ffff87abffffc3d9ffffe1eefffff0f77ffff87c3ffffc3e1ffffe1f0fffff0f87ffff87c3ffffc3e1ffffe1f0fffff0f8]
 def p216x258 : Grid := ⟨128, 53, 66, 457, 12, 278, 216, 129382, 10000⟩
+
 def g216x269 : List ℕ := [
   padded 342 16777216 225 3945 0x62346c5233ca656a9b4236d68e5195692781c21193ed982b0a0d3431bd11cbc0588e792a424a014f23265f80f293dce8050a43a5feb54b9cfd12ba3dd021671522b6b861f1ce5e896d7f3066b895d8befe0ceca28430e67153749347f5767dab40a06ed912d9a06e2a6eb5b7d9a2e95c490b898e4fb0a1d73bfc675ba75c4e1dd805fac2ee04d40577ef2240bc644637de63e6380f48a80357aea7fefbdc02c5ddf01f2b78f903a8d47cef6f183ea8c73adf6a4795cfbee03157e3c10c93f3c8cf05fabb7c7afdbc2dcf7f076b81bf95bd865fd2b5e74fecc0ef37f7d85743fc8e0ad5fe8c81e0ff63fc507fbeac6cbfe4ba499ff4a5f50ffb49ff17fe0cffa3ff322501ffab545cffdd46fc7ff1cd71bffa36429ffda5af6fff0bdf37ff9d5553ffd83c21fff00488fff997f37ffd70473ffefa771fff97ebefffd6aa57ffef9cbbfff982f5fffd6ee4fffefc1c7fff99273fffd73c9fffefcc4ffff98867fffd671bfffef2d5ffff91e8ffffd2677fffecd5bffff7cf9ffffc700ffffe6bf7ffff49abffffac49ffffd8f4ffffed897ffff72a3ffffbbb1ffffdebaffffefb07ffff7f73ffffc071ffffe07cfffff0567ffff8343ffffc1d9ffffe0fefffff0867ffff845bffffc239ffffe122fffff0937ffff84a3ffffc255ffffe12cfffff096,
   padded 342 16777216 224 4042 0xd1f5a6b86e70bb0939faa5389e611957cfe33a8ba84b14e4445234111a3f5485452ab1d2f29acdae885017b227a95e89ed155548e8cafbc4b285a567e0fae5e5a6f97c3ddf20c29b3933637622afb2c419f559e0c945ed2cceba56b31cfdf367283061ba004a82e0062ac5716e5145396114e39cffc8066ea4ba0237636ecfb3b999f2e1e06e72c4f1e1dc6979b423b7bd331ace1ec2083e4f735c9d47c1f80183e4b773e9f4089d98fac437637db7b453bf01e88a9f91d1e46fd05c4e57eb760e03f72bb115fc3725e6fe61ec2d7f4f8b3e3fb506465fe03c93eff2953f37fa596a6bfda08d59ff01acc0ff95d5a27fd3d03f3feda9f09ff869dd2ffcded4e7feb67a93ff78ddf5ffc8bf04ffe979387ff6d7c03ffc49c71ffe7fed0fff653117ffc1c573ffe70d35fff605e8fffc050b7ffe6a60bfff5ed91fffc0146fffe6ad97fff5f9e3fffc0841fffe6da4ffff60557fffc072bfffe6969ffff5c62ffffbd9b7fffe4c53ffff4b01ffffb3acffffdf457ffff1b6bffff9a5dffffd1fcffffead07ffff6183ffffb4e5ffffdbfeffffee937ffff7813ffffbd51ffffdf20ffffefbd7ffff7ef3ffffbfd9ffffe010fffff0157ffff80f3ffffc095ffffe054fffff02d7ffff8183ffffc0c9ffffe066fffff0347ffff81a3ffffc0d5ffffe06afffff035,
@@ -2183,10 +2311,13 @@ private theorem ok216x258_both :
     both p216x258 w216 216 342 258 11 16 g216x258 g216x269 = true := by
   apply together_ok 13
   decide +kernel
+
 theorem ok216x258 : p216x258.block w216 216 342 258 11 g216x258 = true :=
   (both_ok ok216x258_both).1
+
 theorem ok216x269 : p216x269.block w216 216 342 269 16 g216x269 = true :=
   (both_ok ok216x258_both).2
+
 def g216x285 : List ℕ := [
   padded 342 16777216 257 8489 0xf823723c7c8416943e75b7255f52231a2fb386dee7de72ce9bf1512a75f9973ab6fd359d177ec9c117bf799c7b5fc5efcc6fe6fa6807f53eb283fb639dc9fe07434aff28bb7e7fa46d973fd925d89fef8f044ff90f7c97fd141f9bfec5f9d1ff7c7c88ffc9106b7fe91c72bff67cdd9ffc0e8f4ffe5e9a77ff53d5f3ffb928c9ffe2eb8efff4171a7ffb2210bffe03e95fff31348fffabfb27ffddea73fff23099fffa68c2fffdbcd17fff1593bfffa1089fffd975effff050f7fff9977bfffd5e0dfffee932ffff8ba87fffcef1bfffeb109ffff6f1cffffc06a7fffe3abbffff32f1ffffa1deffffd42f7fffeb59bffff628dffffb440ffffdb447fffee123ffff7339ffffba9effffddb17fffeefdbffff78cdffffbcbaffffde7d7fffef4a3ffff7a99ffffbd66ffffdebc7fffef623ffff7b25ffffbd9affffded07fffef693ffff7b4dffffbda8ffffded57fffef6b3ffff7b59ffffbdacffffded6,
   padded 342 16777216 254 8686 0x7c9fcaec3e821f939f57ad9befb5fe8117df8b3f33f1cd515df9ce085afd4dbc187ed457103f7e3e53dfc7f532cfe7db7f67f5a0562bfb8dd8adfe19797aff30902e7fa7c910bfda95405ff02b9d2ff9520947fd305273fed1e399ff81812effcb2bf27fe9fe5d3ff6db2e5ffc35d12ffe6ee4e7ff5a934bffbbf065ffe41024fff48f067ffb530f3ffe17dcdfff394d4fffaf4177ffdf3c33fff2b831fffa9ef6fffdd2637fff1e1ebfffa465dfffdac6effff0d3e7fff9c9e3fffd7141fffef066ffff8e4f7fffcfe53fffeb645ffff70ccffffc0e47fffe3c43ffff32d5ffffa176ffffd3d97fffeb213ffff6079ffffb316ffffdaa47fffedbd3ffff7075ffffb932ffffdcf87fffee9fbffff75d1ffffbb3affffddbb7fffeee8bffff7789ffffbbdeffffddf87fffeeffbffff7811ffffbc10ffffde0a7fffef063ffff7839ffffbc1effffde107fffef083ffff7845ffffbc22ffffde117fffef08bffff7845ffffbc22ffffde11,
@@ -2220,6 +2351,7 @@ def p216x285 : Grid := ⟨126, 52, 64, 492, 12, 295, 216, 151438, 10000⟩
 theorem ok216x285 : p216x285.block w216 216 342 285 14 g216x285 = true := by
   apply Grid.verify_ok 13
   decide +kernel
+
 def g54x0 : List ℕ := [
   padded 334 32768 334 4294967296 0x0,
   padded 334 32768 1 4215430865 0x0,
@@ -2236,6 +2368,7 @@ def g54x0 : List ℕ := [
   padded 334 32768 1 1963249511 0x40000000600000005000000100000003240000029e000006930000109f80001d71c0004d772000e39d90024cb3c8077e04341521500e2f563c2b,
   padded 334 32768 1 1724026359 0x10000000100000000f0000002b8000006840000066a00000f41000021e9000040f90000a3c06001b7b5400465b8600cbafb1c1f37f6b03b950141]
 theorem ok54x0 : Triangle.block 7 54 81 334 0 [[1]] g54x0 7 = true := by decide +kernel
+
 def g54x7 : List ℕ := [
   padded 334 32768 1 1514193435 0x800000024000000220000002700000062000000c6000000e0000001f7d0000414c000082c6c0013aa3400319485007b154a013f4be642b22a34647f936b3,
   padded 334 32768 1 1305742815 0x10000000200000004c0000004c00000063000000da80000182400001efe0000419f0000820100010a134002636ae005ae14100d608ee01ee2dbb03ab99cec5607400f,
@@ -2281,6 +2414,7 @@ def p54x7 : Grid := ⟨130, 55, 34, 334, 17, 14, 54, 15888, 10000⟩
 theorem ok54x7 : p54x7.block w54 54 334 7 20 g54x7 = true := by
   apply Grid.verify_ok 3
   decide +kernel
+
 def g54x27 : List ℕ := [
   padded 334 32768 1 8661 0x80000000400000006000000050000000480000003c000000360000002e00000028800000238000001fa000001c50000019900000175000001570000013e6000012a200001196c00010b900000fff80000f60d8000ed458000e514a000dcf25000d4597000cacd9000bfe29200b3481a00a4d6a580949c1f0082e3dfc0703649f05d4cfa204afb8eb83a1088742b3528211ed47180150ff99dcdc4d159e89d9aa0952af46322faa5fc91a825d72ce4b03c0a78382299bdfd80aa5f8910acefe7cd98a7fbc40043ff623c35ffede9ecfffe86b8,
   padded 334 32768 1 5539 0x10000000080000000c0000000a00000009000000078000000680000005a0000004f000000450000003cc0000036000000307000002bd0000027fc000024d20000223100001fff80001e2840001c97e0001b3d50001a08680018e9ec0017d3620016b725001588d700143e068012cf2320113890c00f7baab00d9f65280bb0361a09bf08f207df36698623c9d4c49ca231e35420d4324dfcaaf9877daf04f8f2a36a97d7671c590182f5324b9c9b1b82f8786ea4187de79f79e91be7b71c39fa87a746feea40257fd09527bff943289fff3ec70ffff0997,
@@ -2338,6 +2472,7 @@ def p54x27 : Grid := ⟨131, 55, 50, 334, 17, 36, 54, 35887, 10000⟩
 theorem ok54x27 : p54x27.block w54 54 334 27 26 g54x27 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g54x53 : List ℕ := [
   padded 334 32768 12 1 0x200000001000000010000000080000000800000005000000040000000300000002200000018000000118000000cc000000960000006d0000004f8000003a4000002ac000001f70000017280000111800000ca40000095e000006f280000529400003d6600002db00000220480001955c00012dde0000e0b60000a72880007c3640005c2ac0004443e00032732000252f9c001b5374001402b9000e98a2800a99ac0007a93b800581e80003efb3e002cbb8f001f8e90801619cd400f5bcd700a95e728073b800c04e56a7203485ca8022dc0ea816e4caf80edf1410098d248706102f3343cd969b425b3bbc3171214ba8df0ad4dc8510afee4e60cb802d94f7289a2d109a4ed894054851710f849b14e5e28576c50d5d85628cbb543004637033fdb450e5811b4d21202e24ae270747856f2bb9b45641e5b61986f65accf57c877c10bec687f59f939b034fdb464d17f3cfdbd3fc0a10b5febd78d2ff9b9bfb7fe16f573ff6e6ad5ffd5a4c8fff3f62d7ffca8c8bfff18695fffc2d72ffff04267fffc0e0bffff09b5ffffc59cfffff28f7ffffcffbfffff59dfffffdd4ffffff8f7fffffea3ffffffbdfffffff4fffffffd,
   padded 334 32768 12 1 0x40000000200000002000000018000000100000000c00000009000000070000000500000003a000000290000001e00000015c000000fe000000ba00000087800000638000004900000035a00000278800001d2c0000159200000ff700000bd5000008c680000683800004d630000397880002aabc0001faa8000177ae0001163a8000cdbc800097d6c0006fcd3000521900003c18cc002bd5e8001fd8ca001708ce00109440800bde7f800872a73005f99b1804328f0802ed6e220206a6ba0164017600f2413200a359cae06d1897104822a0602f339c301e8dcb6a138ec7ea0c602cbe07bd353304c815c4c2eb136931c25267190c11806c9d9616665b7c8ccc3475264f9db6a137d0a16053c9334caa2508827592b967201175aa86dac651f4bc68563fa9367401849c36bfb62e864e35b76f70c0dbc9acce99ebf64ac4f8bf72627d6ce6d6bf1a8c6e5fb1b16a0fe5cf2317f76ae93bfd3edb1dff226a76ffbbd9077feb7db93ff9f6c55ffe43674fff8300d7ffddada3fff6cd15fffd984effff63147fffd90abffff6961ffffdc9cfffff7ec7ffffe363fffff9ddfffffebaffffffbe7ffffff33ffffffd9fffffff8fffffffe,
@@ -2395,6 +2530,7 @@ def p54x53 : Grid := ⟨132, 55, 59, 334, 17, 62, 54, 94003, 10000⟩
 theorem ok54x53 : p54x53.block w54 54 334 53 26 g54x53 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g54x79 : List ℕ := [
   padded 334 32768 51 1 0x8000000040000000200000002000000018000000100000000a000000060000000480000003000000020000000150000000e00000009400000062000000420000002c0000001d400000138000000d10000008b8000005d8000003e80000029d000001c00000012c400000c920000086c000005a4800003c800000288c00001b2a0000123180000c2e8000082720000574100003a52800026f4000019fe8000115430000b8a000007aca0000518d40003615600023cf400017ab44000f9d88000a48150006c15b80046dae0002e5688001e3a530013aa88000cc248000840db2005528830036bd5f0023118300166331600e3d6c000905f32005b1f77c03947a38023dac380165882600ddd3a60088fe9de05433e490338091881f57f69c12fa48480b6e277106d902a204147a79c26adef4e16ca03700d59a3cb87c683b304808b3d22976842e17b9751d0d7e6621c7a100d304498e3ca2651fd4515478b698bbf324d46725a8ac3847d8159e88c6355079413b08d6df99d4b7c27e92814c267952d2b022b22831165d3f66093097c12cd937b4026d09272516b6c3242b723573bdc3641986e649a823752cc6dc3b7a38ef5e2006046f3a8f12f7af69d94bdf5d7b31f2e33642fac5dc737deec4833f3056dc1faf2934efe0c77917f40999f3fb73e481fe48fc86ff5bbee87fc307e83fe98c3e9ff7cc144ffd06dc47feee4b6bff9e5a49ffdd7036fff3dd1b7ffbc5a23ffe89e91fff7fba8fffd45d97fff1463bfffb11e5fffe5cceffff75e27fffd2db3ffff15cdffffb4acffffe7f87ffff8653ffffd9cdfffff41cfffffc547ffffee03fffffa89fffffe5affffff827fffffdabffffff51ffffffccfffffff17ffffffbbffffffedfffffffafffffffe,
   padded 334 32768 52 1 0x1000000008000000040000000400000003000000018000000140000000c000000090000000580000003c000000280000001b000000120000000c000000080000000550000003880000025c000001940000010d000000b4000000784000005060000035b0000023f0000018080000101400000ac300000733800004d18000033940000227f0000171080000f6a40000a4be00006df80000495a000030e24000208bc00015a500000e6098000989980006515400042da80002c23e0001d173c00132298000c8f7f00083a0c0005602d000381086002473160017a1e2000f473a8009d8fd000653cb70040d566802960cbc01a50728010ac28400a85e1d0069d800c04243b3c0294f202019a396f80fd75f4809be00a805f6752403a1b1ee823364e00153aa10c0cbb4f84079842ba04817d4cc2a88e4b618f45a240e8ea1ec08716ac744de52e502ca742b91972649d0e6a7779081e5237248b82d11287890619664447f8c512054a6bc7966c3a9cb99e1fb26e6e910c5222c91edc0094daaa5f02921057b55accdfa6b5ea9f9f5f00a6d2b16775e9d996d0c96d344a3fe6ca23af337ad465b5c7309434e7f2149375e43e0c3bc8c6045e4155e26f488d41e7b53c5213e1c3c71df3de020efb2b4a417e176755bf40779a9fb5808dcfe33fcbe7f4fd9cabfbd12e31fe6c5208ff69013f7fc7f5d4bfeb5d0a9ff875afcffd442cf7ff04411bffa624d9ffe02d3cfff4d12c7ffc19cd3ffea6a89fff89740fffd79f77fff25ad3fffb6cb5fffe7a54ffff7f617fffd5e13ffff2509ffffb96affffe96e7ffff8d73ffffdbf1fffff4befffffc837ffffeedbfffffac9fffffe6cffffff877fffffdc3ffffff55ffffffcefffffff17ffffffbbffffffedfffffffafffffffe,
@@ -2411,6 +2547,7 @@ def g54x79 : List ℕ := [
   padded 334 32768 63 1 0x80000000400000002000000020000000100000000c0000000800000006000000040000000280000001c000000120000000c000000080000000520000003600000024000000178000000f8000000a30000006b000000468000002e8000001ea00000143000000d4c000008c4000005c7000003cf80000283000001a800000117700000b8280000795800004fea0000349b0000229c800016c200000ef4200009d160000670b00004386c0002c3420001ce7200012dfd8000c4f08000803ea00053617000361f10002311400016add6000ea35e00096db180060f434003e2b0e0027c45c00195fa5001025ae800a3f5da0067c1e1004176fe00292d5e8019d152e0102245d00a0c4000063c4a0c03db04dc0260012f017515da00e4066b808acc5b205422185032c78d201e83adc8124131e80adee5840671835b03cd178c423b4a85e14dc2acf0c20655f0703a28444095ddbe24fa6f6b1510191d0bef743506ba6405a3c5e01c421ad204b92b05f288a5164e8c5aac9242318c89061af08cdc0e93006a47d89666743423ee623ddc5261309e23d8a0faeac654b507582c6352b3172ae3e7cc0bc03a763d94c44338cf10b1a875764cd9c4f51a6f6907e438d8e8b51cefa0ecceb231716772df2c5bc4b9e131e744ff58f5c013967bc7bb1c3e46378a1f4c891e0fb79566c7e2f9679bf471976dfb6e0326fe3462697f4ca6723fba7b28dfe53b930ff5c31b97fc1c394bfe882c9dff73182affcb85307fec95423ff8dcfcdffd64e3efff0e0357ffa8cc13ffe0c801fff4e592fffc13ab7ffe9f73bfff850ddfffd5676ffff156a7fffafc83fffe4bf9ffff6cd6ffffcea87fffef903ffffa8f9ffffe362fffff6a87ffffcf7bfffff05dfffffafefffffe687fffff7f3fffffd79ffffff36ffffffc17fffffecbffffffa1ffffffe2fffffff77ffffffd3fffffff1fffffffcfffffffe,
   padded 334 32768 64 1 0x1000000008000000040000000400000002000000018000000140000000c00000008000000058000000380000002400000018000000100000000a80000006e000000480000002f0000001f000000146000000d60000008c8000005c8000003ce00000281000001a580000115c00000b6e00000786000004f48000034300000225c0000169d00000ee1800009c9c000066f6000043a800002c6e00001d280000131e40000c8670000832a800055c280003801c0002487d00017cb90000f7a2c000a0d3000068463000437db0002b9a48001c1d6200121753000b9db48007710d0004c18b600308387001ed95400139035000c5f1ca007ccfd0004e75db00312aed001eb60a60131e48300bdc37b80754ce500483d95c02c5239801b1600b0107c981009fe711406085a2103a0344a822b6d0e014ade3160c4324a1073cc2e7844057d2427c3c7841721fe630d640e6f07b67d39446b88d4228529e6116df8bf60ce88993473f4c63240c4680c23fd5af213e56ab28af1714545fd0971f342ba0cb1c4419624f3d7350a82d790e645e13caa25269c9553a9bef0aa5cc4dcf5702f4062d7b300417ae9413ac4935da765a07ca9b45ded441ae681e7edc74aebe709d1f45b961cf0c5d2bf7874ecc927e577e4fbc73c9a5b30de95e9db4f6a3ac487c27513b3e6e0b529f5cffe2afbe561097e5b8e013f58da44dfbdfd20afe61a1c97f5e806f3fc178645fe7f2c40ff6cf2c47fc82cf43feaf2339ff81c842ffd104067fee9fb43ff99d8f9ffdab58afff279977ffb20533ffe414d5fff6119efffc7d727ffec477bfff91e91fffd9d62ffff2dae7fffb8063fffe786dffff7bb6ffffd3987ffff130bffffb17dffffe626fffff78b7ffffd40bfffff1cdfffffb72fffffe8c7fffff8a3fffffdb1ffffff46ffffffc67fffffee3ffffffa9ffffffe4fffffff87ffffffdbfffffff5fffffffcfffffffe]
 def p54x79 : Grid := ⟨132, 55, 65, 334, 17, 91, 54, 275173, 10000⟩
+
 def g54x86 : List ℕ := [
   padded 334 32768 66 1 0x1000000008000000040000000400000003000000018000000140000000c00000008000000058000000380000002600000018000000100000000a80000006e000000480000002f0000001f000000144000000d50000008c0000005c0000003c60000027c000001a200000112c00000b4a0000076d000004e2000003360000021c80000163500000e98000009964000064ba0000421a00002b5b00001c6a8000129c20000c2d600007f5e8000532d4000364160002358d00016ff68000ef1140009b1680006472300040f1d80029ea24001affda00115b4e000b22548007206240048cfe4002e61d2001d78818012acfd000bcd5ee0076fe4b004ac26b802ed2e8401d3bbbe01230da200b47e6a806f899d8044acf3402a207fc019be0c200fab1900097f885c05bbe61c0372686e82102703813ab8b540bab1fc306e3dbe9840cadd4025e67adc1610324b0cc80a16075e2ff3c439e6ab826975bc715e9e2880c615d7606f5766863e43d9dc22a4a02f932d4a320a8fd835a5c9b3938327ef1229b661ad64ecb64c207f355ced440ada30243aa4dbd33451f48a22cd7f8553ccd16ac9e97a3d7444ace0c1669a90641f2bb833a8b9a39a91fa91cda02d52f6f7dd36db8defa085cf0dc42ceb214aaa77288120bc4733e45e718394af5a6b76e7bba4be83e3f6b26df493609efb6006197e23cf85bf41b9c69fb477294fe235a1f7f453bb4bfb74b149fe3e118cff531b2e7fbdfde0bfe6f624dff6903d4ffc776457feaf6e93ff839405ffd24c44ffef51eb7ff9f3773ffdd1ffdfff3834cfffb8eac7ffe6decbfff72c19fffceb24fffeee617fffa1b13fffdfb35ffff5020ffffc4867fffec03bffff953dffffdc92fffff4527ffffc2cbffffec15fffff98efffffdee7fffff56bfffffca5fffffef0ffffffab7fffffe5bffffff7dffffffd6fffffff37ffffffc3ffffffedfffffffafffffffe,
   padded 334 32768 67 1 0x20000000100000000800000008000000060000000400000002800000018000000100000000b0000000700000004c0000003200000020000000150000000dc000000900000005f0000003e00000028c000001ac00000118000000b800000078c000004f4000003410000022300000167000000ebe000009af0000065c0000042d000002bde00001ccb000012e400000c634000081ea0000551a000037b500002470000017d020000f8c50000a241800069b6000044c9c0002cb3f0001d02980012cc4c000c29520007dac4000510588003422e400217b7400157522000db8a18008c10640059251e003898500023d6190016a151c00e40132008f279c00599ba70037e9fd4022c6ae20158e7f400d50e76808323f880506c5ca0312262301de6f0d012201f4c0af134ea0694057b03f015658258d4ff4164844240d29772907bd2cdb0487744802a3577de1877a0030e1d3ad8881a1bcb84a0b7bb42a1557ae17cc5f8c8d63f401877f1299c42cf25b62506cac5946afb58cb340720261dea4b7352cd65b1cc09736cf7913e72849b96b746b5012f2588a96253d696154a710266e57931c8d2dba671bd7c9d921cc54c2f1765ed2b4fb47cfb675af2b8790dcbeb5c270b7c4ce396aafd19d2e8afc4ecd1970177e46073bc9836289e942c0fcf6921eec7c1d74bebe68ddc0df5a67300fbd140137e5210523f547a365fbc02b20fe5390017f5857c5bfbecfd01fe6d0c50ff6551817fc5000c3fe9a38b9ff7942b8ffcd94107fed4029bff9126d9ffd74c76fff126307ffa9d85bffe0f511fff4e286fffc0b847ffe99fc3fff82319fffd4114ffff0c107fffabdf3fffe32adffff62e0ffffcad17fffee1cbffffa055ffffe038fffff5827ffffc8f3ffffee0dfffffa2efffffe207fffff66bfffffcf5ffffff08ffffffb27fffffe7bffffff89ffffffdafffffff47ffffffcbffffffedfffffffafffffffe,
@@ -2457,10 +2594,13 @@ private theorem ok54x79_both :
     both p54x79 w54 54 334 79 7 20 g54x79 g54x86 = true := by
   apply together_ok 6
   decide +kernel
+
 theorem ok54x79 : p54x79.block w54 54 334 79 7 g54x79 = true :=
   (both_ok ok54x79_both).1
+
 theorem ok54x86 : p54x86.block w54 54 334 86 20 g54x86 = true :=
   (both_ok ok54x79_both).2
+
 def g54x106 : List ℕ := [
   padded 334 32768 113 1 0x80000000400000002000000020000000100000000c000000080000000500000003800000024000000160000000e000000090000000580000003800000024000000168000000e4000000900000005a000000390000002400000016c000000e6000000910000005b80000039a000002460000016f000000e7c00000922000005c2000003a18000024a00000171600000e8c00000929800005c4c00003a160000248a000016f980000e7040000911600005b110000391e800023cd4000166c20000e08300008c60000057b0c00036b9c000221e7000153fc0000d3814000836ca0005190c000328ec0001f4be4001358c6000bf15800075c82800487d04002c8abe001b532d0010bc06800a3b0f80063e49a003cd8b70024fde0001671ddc00d973f8008365ed004f3a8d802faad8801c9d3640112314500a3d3728061a590803a0ea7e0226e7220145dfc880c0414a80711e74e0425fd63026d6601016a900a00d2edff407a5a44b046c2a1d828cc7c80177389400d701ad507ad013a845ed63dc27afd19a167357d20ca88a10871d0fe9c3fbf35b223956ef513cbbc368af9b48306107c2f6356e45e51d5264a51009555248bd9d7bc4bf7a4b1292057a096309692cbeec40da6654ba0b36ab1a111d1c82ea4f73e99ba82d4b5c245046d75244c93641308f84049f40353c5309885fab2e12e996651102cb95d2c575fa83b83b13f637f194c10f4ccf766ef36a1ea0ecb62cfab85b9b46c56e0b0c281721c7793b9dd31c9dd4cdd596ed12781577bd796dbc690b4b5e7246146f54928fe7b66a8473e08b7a61f29beff2fa52a2167d9a5c12befdf8af1f93f2310fd2ef7037ed483003f841c311fccf52fefeb0e3e47f770bd4bfc840eddfe9663aeff6dfab57fc545063fe878b75ff69c73affc44a317fe85be3bff6ad17dffc56434ffe910357ff70eddbffc86fb9ffea80d2fff7b6f67ffcd197bffec8785fff89474fffd2ecc7ffeef32bfff99311fffd9660ffff18f37fffa9e23fffe0051ffff42aaffffba337fffe65c3ffff69d5ffffc93cffffec197ffff8cb3ffffd665fffff10afffffaa37ffffe163fffff519fffffc22fffffea27fffff84bfffffd4dffffff0cffffffab7fffffe23ffffff59ffffffc6ffffffec7ffffff93ffffffd9fffffff2fffffffb7ffffffe3fffffff5fffffffafffffffe7fffffff3fffffff9fffffffcfffffffe,
   padded 334 32768 119 2 0x80000000400000002000000020000000100000000c000000080000000600000003800000024000000180000000f000000098000000600000003e00000027000000188000000f80000009c000000630000003e8000002740000018e000000fa0000009e000000638000003ec000002790000018f000000fb8000009e80000063d000003ee80000279c000018f000000fb3000009e080000636800003e7e00002746000018aa80000f7bc00009b6c0000617200003d0d80002639400017e960000ef250000955a00005d3000003a166000242bf000168018000dfb080008ad3c000560e00003546600020f02000145620000c89c40007b8038004be9f0002e96c8001c8b93001175cc000aa93f80067f784003f3ff9002667d080174629c00e136560087ebea0051db7400313091c01d7e286011a475600a875bb80644ad4c03b8fd1c023489d1014d90d600c49345007388ec8043b81b7027951bd0171227dc0d688d7807c51ca7047d3db90295fe62c17c298540d9a3d7807c35067046a913e82811c95416a6151f0cc299aa072a53fe4402a352023cacc3613e609460b067eda46169c3dc359c5da11d679a241012d3c408c1b67424c12819d292a7a731633db3c8bef6f2766651eac936a575459d178505cf705287e82af4ac144ed7716a43f0c4893013cf9c9efb2cb952e3c1ebab19bebbd65a48d14b902daa65f797f5731277712d93ff11bacf1509a069ee29483615101c5b8f91cd2e055c7b071f09b0939c833781d42e302eecc71b78779a2297bc58946f5e6aa6d50f5110d747b4d0020bdfd0e161f2479dbcfa2cbfc37d896f7d3ef673f89f909fdb8fd179ccb7eca4e34bf7fac499fcb09ed6fea3adfc7f71641f3fc5d84fdfe860e60ff67174d7fc260efbfe743991ff61bf3cffc0f78a7fe6fd92bff61d7d5ffc1baa2ffe7935a7ff674d9bffc48f9dffe8f326fff718417ffc9287bffeaf84dfff7f72cfffcf1187ffed717bfff8fd05fffd5c3cffff02857fffa1433fffdcb85ffff2e8cffffb28f7fffe378bffff586dffffc2b4ffffe9a87ffff7e2bffffd101ffffef0cfffff9e87ffffdd13fffff389fffffb90fffffe6d7fffff71bfffffcddfffffee4ffffff9d7fffffdd3ffffff3dffffffbcffffffe87ffffff7bffffffd1ffffffeefffffffa7ffffffdbfffffff1fffffffafffffffd,
@@ -2504,6 +2644,7 @@ def p54x106 : Grid := ⟨130, 54, 66, 384, 17, 116, 54, 694593, 10000⟩
 theorem ok54x106 : p54x106.block w54 54 334 106 19 g54x106 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g54x125 : List ℕ := [
   padded 334 32768 181 80 0x219c3a00136954580b306bd4066fd76e03b21019021e0c230135ec5b40b0d4af2064ada520393284b0206c87181256fb8c0a59a7ba05d3f91103462e9001d5cc564106b4d560928ea34051910bd02d499948191584fe0ddc2b1e07a3bdf244335c93624dd5199142b92150b023a4e05fe599a6341492aa1c36c7ce0f3f2921c8380753246b6413d25ee16eb944bbf590ad56701c5c4cf6c33107f55d19fbd9bb0dbccd68473efb16c3d02dd88a008b84bd0c82c8968c5b7d2f4935b6f1a61ae4a0d3cace340a426cbdd54ebd53a2bd91b19d6991a42cba01070d5f84d4f730f7f4925910228e8cceb8343688ed7e8b545a9d4db1abde64dc5b7f8e6fd3de28b8aedb499cb2f68eae83e05af75580d903b3bfae0dddff3f28f0e187c7794c092d3d0970791eb1a490cf6d0cbcd7bf9a2b2be3dc5279f3bd599afaac6c8d7db14ceb3f00d7b89f9218fbafd0cc1437ebc8b743f75dce49fc52c22efe7048e37f56ba723fb8842e9fe1e564aff35b79d7fab48063fdc9da61ff142ee6ff9e0aab7fd76afb3fef3b9a1ff917430ffd291b37fed60f8bff8633b9ffce56d8ffebcdf67ff7cef5bffcaf9a9ffea9a54fff7633a7ffc8ad3bffe9d841fff72658fffc79347ffe9927bfff71b75fffc7b8afffe9cb27fff7423bfffc9139fffea7b4ffff796c7fffcb83bfffeb935ffff811affffced37fffecfb3ffff8a81ffffd2b6ffffee917ffff94bbffffd6c9fffff028fffff9e97ffffda7bfffff181fffffa62fffffdcf7fffff23bfffffa85fffffdccffffff197fffffa03fffffd75fffffee6ffffff837fffffc7bfffffe61ffffff3cffffffa37fffffd3bfffffea5ffffff56ffffffad7fffffd73fffffeb9ffffff5effffffaf,
   padded 334 32768 183 86 0xbfc194406e25ae403f248b10241f8b88149f76340bbfbdbe06ade24803c9f7188225081b41361570a0aebd3460623f4520371d13781ed887ba11393de409984040055511b6c2f4d62de1a29bd460e6f9d6707f2311e045cf6a80263d1f4c14e4e16a8b63816386313d58035bd0c511d134a730fb14ed7c872e7fa2489a6a2626e6054694ca3ef24b15b4ed85e560c09320ee2a41a8005724dfefe570760010e13e097983a08abe5111084e2448e53a6254a2c7931269333bbd4053c76ca5eb167455c5cc49ac41bce856cb2284abb7e52ae6039bd7fb14d744b9938629a0ce19821e691be893b5874cce5b3929d2edd3c38b1703b3786b8de33c6dcc891a5ce8db2ad5759f3666bb5c14315dee6064cf148d512797a1962bd1de69c5ebab278ef710a82b7c15addd3e4a09c81f412e486fad18fc77dc15cb33f07c3429f9511560fd2112ec7ec53309bf7988fc5fc6b97f4fe7abddf7f5b1d41bfba594bdfe2a8a02ff3ac6837fad5eaf3fdd79865ff19cfd2ffa0566f7fd859be3fef9c2e9ff93e296ffd38b4a7fedc49cbff88ad41ffcf5168ffec30947ff7f5933ffcbea4dffeaf78afff7871f7ffc98903ffea2bcdfff745defffc85027ffe9d893fff73539fffc84e6fffea00d7fff7552bfffc97c5fffea9eaffff7a247fffcbbcbfffeba39ffff8158ffffcedb7fffecf83ffff8a45ffffd28effffee7b7ffff940bffffd671fffff000fffff9d57ffffd9ebfffff141fffffa44fffffdc27fffff1dbfffffa5dfffffdb8ffffff107fffff9bbfffffd55fffffed6ffffff7b7fffffc43fffffe45ffffff30ffffff9d7fffffd03fffffe8dffffff4affffffa67fffffd43fffffea1ffffff52ffffffa9,
@@ -2531,6 +2672,7 @@ def p54x125 : Grid := ⟨131, 54, 68, 462, 17, 133, 54, 1303692, 10000⟩
 theorem ok54x125 : p54x125.block w54 54 334 125 11 g54x125 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g54x136 : List ℕ := [
   padded 334 110000 223 400 0x2f123103581abdcb2c5379ac664b605c1b35c774b5a2900c82d4edd5726c317777b6e9d22edbd764c4ce19f129e7229edebb9b6a2e51d268c210eb62ca1676b3ae38bbd0f3b45e1f3e486f28babbc79fd76fe3d526cf35ecf3f56ef78dbe2f7c43799e3e59e12b5f4629f92fae6218b7dc3da2abf05eb89df92f3e7cfd0901267eb69b123f7162405fc265a38fe573ebd7f4961d13fb1aaf09fde7a454ff1afe027f9e71cf3fd689699fee6ac84ff88f8497fcdc0393fead59d5ff71ac66ffc450c37fe706bdbff592ba5ffba7f6effe31b857ff403d83ffb0a01dffdf36e4fff27c8b7ffa71133ffdb7f25fff10c38fff9e34c7ffd81aebffefc1f5fff9667cfffd52da7ffeeaafbfff8ff7dfffd2d2efffedd0c7fff8b163fffd118dfffed366ffff87c47fffcff83fffecd51ffff85b8ffffcf457fffec953ffff842dffffce98ffffec417ffff8173ffffcd1dffffeb70fffff7a37ffffc92bffffe94dfffff680fffffbf87ffffe443fffff3ddfffffa9cfffffd917ffffee2bfffff7b5fffffc18fffffe247fffff1b3fffff911fffffc9efffffe577fffff2ebfffff989fffffccafffffe687fffff353fffff9b1fffffcdafffffe6e7fffff373fffff9bdfffffcdefffffe6f,
   padded 334 110000 225 428 0xc748500965b1384d33d36fcc9a612bf10d694cb176cf7e6fb3746a0b81c02a9ccae2e0d98c72bf05eeb9fb81471d4642d62ec4bbcf8771e4c42bc0199e15e355fe8af32c46027a4616893d732ada9eddf7144f7f748667c72a3363e6ee4bcdf4f7ff68fb284d617de114ca3f12cb4edf989b6d6fd30a0987ec7e915bf78eb995fc5ab920fe6ded657f532dd53fb5e33f1fe04a574ff276b077fa3c0f0bfd8cc915fef60eacff8f7d8b7fd081e83febff2a1ff797e8effc798967fe8661b3ff6255adffbe4ff0ffe4b0f27ff4abbe3ffb4f5c9ffe1001efff338777ffabe1e3ffdd773dfff1d9d8fffa36f77ffda3a43fff09dedfff9bf50fffd76a17ffef90fbfff95ba5fffd5202fffeebb97fff90eb3fffd3689fffee202ffff8d847fffd239bfffedb71ffff8b36ffffd1657fffed66bffff892dffffd07effffecf77ffff85a3ffffcea1ffffebf8fffff7d17ffffca13ffffe989fffff688fffffbf57ffffe3fbfffff3a9fffffa7afffffd7d7ffffed7bfffff759fffffbe6fffffe0a7fffff0e3fffff8a5fffffc68fffffe3b7fffff20bfffff919fffffc92fffffe4c7fffff273fffff941fffffca2fffffe527fffff293fffff94dfffffca6fffffe53,
@@ -2564,6 +2706,7 @@ def p54x136 : Grid := ⟨130, 54, 62, 530, 17, 143, 54, 1888099, 10000⟩
 theorem ok54x136 : p54x136.block w54 54 334 136 14 g54x136 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g54x150 : List ℕ := [
   padded 334 110000 281 2593 0xfffedaf77fff86d8bfffcde7dfffeb470ffff76b97fffc715bfffe85adffff6268ffffbe1f7fffe456bffff4529ffffb09cffffde037ffff152bffff9999ffffd2e2ffffebe67ffff6f13ffffbdedffffe188fffff1cd7ffff950bffffcd2dffffe7a4fffff43f7ffffa4abffffd369ffffea22fffff53d7ffffaafbffffd5e9ffffeb20fffff5a17ffffad73ffffd6e5ffffeb82fffff5c87ffffae6bffffd745ffffeba8fffff5d67ffffaec3ffffd769ffffebb6fffff5dc7ffffaeebffffd775ffffebbafffff5de7ffffaef3ffffd779ffffebbcfffff5de,
   padded 334 110000 271 2757 0x3fffd2319fffed048ffff81fa7fffcb9d3fffea2b5ffff6df6ffffc2b07fffe620bffff503dffffb4d6ffffdf977ffff1e53ffff9cc9ffffd3e8ffffec2e7ffff6fd3ffffbdb5ffffe130fffff1887ffff9243ffffcb8dffffe6bcfffff3c07ffffa07bffffd139ffffe8fefffff4a77ffffa633ffffd37dffffe9e6fffff5027ffffa873ffffd461ffffea3efffff5257ffffa953ffffd4b9ffffea62fffff5337ffffa9abffffd4d9ffffea6efffff5387ffffa9c3ffffd4e5ffffea72fffff53a7ffffa9d3ffffd4e9ffffea74fffff53a7ffffa9d3ffffd4e9ffffea74fffff53a7ffffa9d3ffffd4e9ffffea74fffff53a7ffffa9d3ffffd4e9ffffea74fffff53a,
@@ -2581,6 +2724,7 @@ def p54x150 : Grid := ⟨131, 54, 66, 576, 17, 154, 54, 2837655, 10000⟩
 theorem ok54x150 : p54x150.block w54 54 334 150 6 g54x150 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g60x0 : List ℕ := [
   padded 310 32768 310 4294967296 0x0,
   padded 310 32768 1 4223384508 0x0,
@@ -2597,6 +2741,7 @@ def g60x0 : List ℕ := [
   padded 310 32768 1 2123682478 0x200000002000000078000001ac0000015800000381000009840000109f40002db160008ef4b0017e7ef8053f0b40102bdeb42827ccc9,
   padded 310 32768 1 1889202733 0x8000000060000000700000015000000370000003440000081a000013188000246200006034600111bb5002dba73008f601a4181d887832ef69cc]
 theorem ok60x0 : Triangle.block 7 60 83 310 0 [[1]] g60x0 7 = true := by decide +kernel
+
 def g60x7 : List ℕ := [
   padded 310 32768 1 1680804195 0x1000000010000000120000002f80000067800000710000010a10000242a800048ce8000b81cc001eab16005030a180e24b6b421a0ceba3dfe142b,
   padded 310 32768 1 1470852888 0x1000000024000000240000002d0000006a000000c7000000f8200002262000046cc0000934a40016449e0037fdf4008c26c801616078c2e41cbec4ab7a156,
@@ -2634,6 +2779,7 @@ def p60x7 : Grid := ⟨130, 55, 34, 310, 16, 14, 60, 15169, 10000⟩
 theorem ok60x7 : p60x7.block w60 60 310 7 16 g60x7 = true := by
   apply Grid.verify_ok 3
   decide +kernel
+
 def g60x23 : List ℕ := [
   padded 310 32768 1 593634 0x100000001000000010000000100000000f0000000e8000000d8000000d0000000c8000000c4000000c2400000c3000000c6700000ccb80000d60c0000e2980000f276000105b980011c430001359fa00150e4d0016c84c801862eb8019ad06a01a6d7d201a6bf7e0197df4841795240214ca4312115e77a40dafd72b4a232a6a870b2ad1c4974cc86ad0428c1da109bd8ee5e2617f79d9072bbecdaf909fd18f0caffb1036e,
   padded 310 32768 1 410994 0x2000000020000000200000001c0000001c0000001a000000180000001700000015e000001530000014c8000014a0000014be00001520000015cd000016c60000180b8000199d20001b7688001d8cf8001fcc2200221314002431c20025e8f2c026ee84a026f79f6025c8370823452db81f8364bc1acceeb41596fe9d9069123d8bbd16bea7e4da8ab4febdbb2afbc6f375b109f19ceaf117627b30e443bf17e1a8dfdddf3c6ffc7adc2,
@@ -2693,6 +2839,7 @@ def p60x23 : Grid := ⟨131, 55, 50, 310, 16, 36, 60, 31582, 10000⟩
 theorem ok60x23 : p60x23.block w60 60 310 23 27 g60x23 = true := by
   apply Grid.verify_ok 3
   decide +kernel
+
 def g60x50 : List ℕ := [
   padded 310 32768 7 1 0x2000000010000000100000000c0000000a000000070000000580000004000000030000000250000001b800000150000000fe000000c1000000938000007100000056c0000042c000003380000027d400001ede000017f40000129d80000e7ac0000b45000008c5900006d36000054e9c00041efc000331bb000278588001e790c001769f20011eaa2000da53d800a56524007c8c52005d2b1200452ff88032f89800253a4d601af01c50134c73880dadeeac0996690a06a3db60048aa11f0310d8d2020aa64621572a82b0de0ffeb88d90d20058e1fcb236f2ae7f2171389e1409643b8bd189f4c6dd2ca7b3ed20cb02367e24393abee38cac80e0b15d558e2731e582c3da61d5ebadcf93d8a72a85a30bb0910c29e32625d6f5c7350f7c783a853ecfed145f9c6796efe043d227f62b6c33fd0abd59ff22d316ffc159f37feece7abffb6ecfdffed3bc4fffb58ab7ffee326bfffbe6f5ffff17f8ffffcec97ffff603bffffe111fffffa4effffff027fffffd63ffffff99fffffff0fffffffe,
   padded 310 32768 7 1 0x4000000020000000200000001800000014000000100000000c0000000900000006c000000520000003d0000002e000000230000001aa00000144000000f7800000bdc0000091a00000702000005680000042d4000033b80000281200001f128000181ac00012b320000e8040000b3c280008b1480006b67600052bdf0003f8dc80030a4b4002513fa001c211f00153a1b000fec52800bddb3e008c764700671a23004b0924c0361c2aa026a35a201b4d7968131469cc0d2d9cc208fda598060e3fb5040648e102a34d7801b45a956115dab1c8ae4d1a7c6bb169b64186a36327429259972a05b90d75f85d47b4b969e458f718ea6b1cd33553c7208eb81bb08762932d93b433807e1b5e65f68e38c9886755281e5bc15e3ed9e995f91ef82cb70e7d562152bf1dddf69fb6fa848fe90e4b47f8fd6593fdeb3acdff666ff2ffd510017ff45d46bffcf2791fff39b28fffcf6677fff4830bfffd6289ffff6d84ffffe1417ffff9d33ffffed11fffffc8cffffff677fffffe73ffffffc1fffffff6fffffffe,
@@ -2756,6 +2903,7 @@ def p60x50 : Grid := ⟨132, 55, 59, 310, 16, 62, 60, 75132, 10000⟩
 theorem ok60x50 : p60x50.block w60 60 310 50 29 g60x50 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g60x79 : List ℕ := [
   padded 310 32768 43 1 0x400000002000000010000000100000000c00000008000000060000000400000002c0000001e000000140000000d80000009400000064000000440000002e8000001f800000158000000ea0000009f8000006d0000004a60000032d0000022b8000017b80000103600000b15000007930000052d000003892000026a200001a5e000011fc00000c41e0000858b00005ad680003db7c00029e060001c5f7000133158000cf5cc0008bc240005e00a0003f1660002a3d68001c35e80012ca6a000c7b1a800843dfc00574c70003970600025a95600189aa8c0100349200a6155b006b380b0044ebd4402c1b34801c18919011cfe5b00b3ca3ac070d8b760467593502bc1e4601b0668001098c35c0a22336306269dde03b600d04239a5d48153730430c8ff5e18764137d8451fb8a42824408317286add0d458f8f878e4106e445e68d626690a2795700e098be31372268c7e792395c0af71f3440e0d0df23ff29116327b4d8714c6a931fac115c583206b725c1a35fd17821b1e5467359de2bf74d5b0a8786de7c74bb8538aaa1cc5f7b70ea7a43b2771afae83c5b314b9e853aa84f678fcc47c33293bbe7f7265df695c07efc58609c7e981a493f76d2999fcc310befec9ccd67f8cfc053fd5bf45dff09ef32ffa743ee7fe04c25bff4c7551ffc10a7cffea20d77ff8790dbffd6f0e5fff2222afffb5c717ffe7678bfff7ed4dfffd601affff27a77fffbb01bfffea35dffff92f6ffffde3b7ffff5a4bffffcdb1fffff0e0fffffb7f7ffffeacbfffff9d1fffffe36ffffff7d7fffffdb3ffffff59ffffffd2fffffff37ffffffcbfffffff1fffffffcfffffffe,
   padded 310 32768 44 1 0x8000000040000000200000002000000018000000100000000a00000007000000050000000340000002400000019000000110000000b80000007e000000550000003a000000274000001ac00000123000000c6800000874000005c4000003ef000002af000001d4c000013fe00000da50000094f00000659c0000454a00002f3a0000202b000015e540000ee400000a1df00006dda00004a7480003264e000220e500016f9e0000f7900000a662a0006f96f0004aab700031d80400212faa001608fe000e96b78009a11b000655e280042782d002b6ea4801c465b00125625200bd804f0079e477004e10e40031c605e01f96765013f358300c89d49407d7086804e062e3030454f701db2e89c122b59b20b0d38c306aec51d0404435402664533616caf0020d725df807e1f29bc497595ba2a826e0018707ca28df5792b87ebb14424770ecd82802cf6296437228cc4f0af206c3150ec3b11255f200cc116914943184944dc2214f12524029eda540d61daa680b9b52b0560febb59326e3f151a1bc44b4d766fb5a6ea8958838a76a31dcea0cae2eb6fdc8f77824bebbc862b50de96e7d5cf6ec01107c616815be91d4789f709565efc8547377ea957ef3f7d5d999fcea53f8fed859bf7f924fdabfd7ac899ff14f23cffab26247fe1a63fbff53e371ffc38ee6ffeaf80d7ff8bfdb3ffd85fc1fff296fefffb80f97ffe81abbfff82301fffd6fccffff2c197fffbc383fffea865ffff942cffffde7c7ffff5af3ffffcdb1fffff0d0fffffb767ffffea83fffff9b5fffffe2cffffff797fffffd9bffffff55ffffffd0fffffff27ffffffc3fffffff1fffffffafffffffe,
@@ -2772,6 +2920,7 @@ def g60x79 : List ℕ := [
   padded 310 32768 55 1 0x1000000008000000040000000400000003000000020000000140000000e00000009000000060000000440000002c0000001e000000140000000d40000009000000060000000408000002b4000001d000000137000000d08000008c0000005e2000003f3000002a7800001c880000132a00000cdf000008a5000005cdc00003e52000029cd00001c05000012c4c0000c8fe00008666000059c680003be6800027eac0001a90300011a698000bb5b00007c1460005205d000361d500023a0a800176788000f56c3000a073600068a07800440a3a002c1f0f001c86a6001262c6000bcfdaa00790235004d35c0003115f3401f16c660139d3a700c533b0007b67cfc04ce57b402fb4b5d01d7694d0121ccd0c0b14fc8606bf612104168e9a0276dde2017a540ee0e1b120d085eb26c04f086bec2e62c4021b12cc900fb682d90911600cc53404a662f7f05991af1093f8f31b83b88850fa2c4bff50ee2a2090b2173849174cba061026efd06733c2a58c8a070bf3b51665efae948f843a4ee1f43729af177055ecd2a22b7b22b925fc88553b1bdebc3d9bbaaa6ad43c09ed6d085040b7d6a4191c8377bc0e8583229760ae3bbbbd6f38dde4655feaf4a394637b5c060a3e1e70f39f3e484c4fb2ab2497e15dba6bf3f53fedfb4d8414fe2e90777f4d3ced3fbbdf5adfe63ca1aff6552f87fc668d03feab92b1ff833456ffd29b377fef9dc63ffa21f15ffdea3fefff43ce77ffbe2933ffe92541fff820dcfffd4f587fff167f3fffb171dfffe5c76ffff75107fffd25a3ffff11edffffb302ffffe74c7ffff823bffffd849fffff390fffffc237ffffecf3fffffa2dfffffe3cffffff787fffffd7bffffff41ffffffc6ffffffef7ffffffb3ffffffe9fffffff8fffffffe,
   padded 310 32768 56 1 0x20000000100000000800000008000000060000000300000002800000018000000120000000c00000008000000054000000380000002600000019800000110000000b60000007a0000005180000036c0000024a0000018900000107800000b0c0000076a000004f9000003568000023d4000018080000101f00000acf0000073e800004da4000033fb000022c70000173fc0000f8720000a5c600006e7c8000498c800030e5000020752000158338000e3c04000966da000632aa000413d90002ad41c001c0d3c00125442000bf2350007c3ecc00508a0000340e5a00218b5980158c21800dcbafe008cd71500598c150038b9e5c023cc6f201680d1500e16a7b808c89b540573e964035ec07a0212d1a98145146540c6234dc0782e20d04888a9682b8e54201a0535720f7691810923f3d1055fb580032463ea61d3bc85110e7656489b8319fc58e965f2328b96191c9221c2100eca3fc8f9457664fc899bd2c15995e9839123bcd3c7f6847318873d3e375834a1748e54d1e5cd27e986e98b450bf5f492a92fdc996589fe72bada9d91613ffb55b26ab1e2da0a70c4ed67567666e0726053847a5cddcb51e470e9b201d576a008f4bc16aef91e6151974f558ae127ba74b053e3d6fff1f4aedfccfb7c81587e36a0fcbf4c55d09fb9f5cdcfe4e75647f598d8dbfc095819fe805dd2ff700ed57fca6777bfec32431ff8bd09effd5b9137ff0bbe1bffa87949ffe0e044fff504617ffc2771bffea9e01fff8a06afffd7a1b7fff24b03fffb61b1fffe74b6ffff7cdc7fffd4d4bffff1e65ffffb6e2ffffe87d7ffff87fbffffda05fffff412fffffc487ffffeda3fffffa5dfffffe48ffffff7b7fffffd83ffffff45ffffffc8ffffffef7ffffffb3ffffffe9fffffff8fffffffe]
 def p60x79 : Grid := ⟨132, 55, 65, 310, 16, 91, 60, 197536, 10000⟩
+
 def g60x86 : List ℕ := [
   padded 310 32768 56 1 0x400000002000000020000000100000000c0000000a000000060000000400000002c0000001e000000140000000d80000009000000060000000410000002b0000001cc00000134000000cf0000008a8000005c8000003e000000299000001bd8000012a800000c7e0000085f0000059c000003c1c0000284200001af20000120780000c0e4000080e6000056120000396b800026454000197ac00010f190000b40a80007766c0004f10a00034450000227eb00016b8e4000ef00e0009ccae00066a1b0004305b0002ba904001c5e36001261cf800be0a98007a6eae004ea2020032572800201ed380146c8d400cf0b680082b18a00522eab0033793340201bb26013f1cd700c55e2a8079879a204a7e16d02d72cf381b98ba1810ace66e0a06b76b05ff77058391d334c21d0454613e9a4c60ba9d9d186cb65f943efb73a42449550914ca15ce0bd80efdc6b5afa9c3c79a69321e001f212de577d4a737ecec5c1b9b933274e9c09b7d87f64ee5cae32807f115e44ea120e24c649ee53874022ea52368f056e1b56dad82759497bd139eec5541a656621a195b4abee889b12b9914ddf456db71664a9439c878b9dd5f2dce2ee59e4b978a58cddbcf56c6a9ec059d0cf7dbc4e47cb4ed00bead831f9f791d0a2fcaa65d57eb0e9b83f7d722d9fcd8439efeca01b57f89ecdf3fd35d48dfef40e34ff9c3a827fdb21043ff27a0c1ffb13d10ffe38bca7ff5cc47bffc5ea31ffeb7c92fff8cf647ffd7fbe3fff22f7dfffb4458fffe64037fff74fabfffd171dffff0874ffffae5c7fffe547bffff7529ffffd340fffff1b17ffffb75bffffe921fffff8dafffffdc97fffff51bfffffcadfffffefeffffffb27fffffe8bffffff91ffffffe0fffffff67ffffffd3fffffff1fffffffcfffffffe,
   padded 310 32768 57 1 0x8000000040000000400000002000000018000000100000000c0000000800000005800000038000000260000001a000000118000000b80000007c000000520000003700000024c0000018800000107000000af800000758000004e8000003490000023280000178800000fc000000a890000070c800004b6c0000326c000021b20000168100000f0500000a04600006acd0000471a00002f4940001f69200014d6c0000dce6800092228000608540003fa4600029e308001b83dc00120990000bcc750007b33c800503644003417460021bd3a0015cad5000e08fd4009030f0005c4b85003ae26d80257106c017b943400efa3130096b8c1805e6e5e803aed81a0249f27d016a9c3d80df6d37c0890e014053b0700032dd52081ec45d60128518380b17b2a5069c429d03eb4a68824fb875c15b23f2d0ca9090e0758fe15843db558a26f39488163c449b0c9f5fea87202aa4a40009c9023babec413d5e9954af38a69660366d13348b5f219c8b0fd64f6c8edde84abeab946f74e6a25c624041402c9ac4a8d5648c58a2711b2e556d9c181f60eb8c82a6d09676e0a693542b2fedb567e504dfd7587f723b848c3a25c1c2dd879fdf8ef6ff3e9791bf4f7bd2764cb9ed5403d6f866627c7ceddf5b3ec4b2f99f8278752fce6475c7ec8a6babf86c5ee5fd1261d2fee070aa7f92820ebfd69e791ff07a0beffa385177fddd2383ff376439ffb6f4bcffe599ed7ff687b6bffca0cedffeceef6fff94fca7ffdabd83fff31f9dfffb954afffe7f0b7fff7deabfffd45f1ffff17a2ffffb33b7fffe6d43ffff7cf1ffffd5acfffff26f7ffffbaf3ffffea35fffff92cfffffde07fffff58bfffffccdffffff06ffffffb57fffffe9bffffff95ffffffe0fffffff67ffffffd3fffffff1fffffffcfffffffe,
@@ -2820,10 +2969,13 @@ private theorem ok60x79_both :
     both p60x79 w60 60 310 79 7 21 g60x79 g60x86 = true := by
   apply together_ok 6
   decide +kernel
+
 theorem ok60x79 : p60x79.block w60 60 310 79 7 g60x79 = true :=
   (both_ok ok60x79_both).1
+
 theorem ok60x86 : p60x86.block w60 60 310 86 21 g60x86 = true :=
   (both_ok ok60x79_both).2
+
 def g60x107 : List ℕ := [
   padded 310 32768 105 3 0x8000000040000000400000002000000018000000100000000a00000007000000048000000300000001e000000140000000d000000084000000540000003600000022800000164000000e2000000910000005d0000003b80000026200000187000000fa000000a0000000668000004190000029f000001ad40000112600000af70000070100000479400002db200001d270000129700000bd88000078b200004ccf000030d680001f07000013b1e0000c7d500007e988000501d400032a4a0001ff9b000142a00000cb3000007fcb4000504320003255d8001f84d00013b478000c4c800007a9c50004c42c0002f5862001d5677001224c7800b32b68006e59e20043d1d3002996a5001971e8400f881300097529e005beb280037b18bc021a85120144958200c31b940074f4618045e8906029aa977018c2b2680eab7fbc08aa37c6051a20bc02fea2a301c0878441058f252098057ca0580f2e6832d5babc1d3ea03a10c3e9f20993c5de857397fdc3178aa441bf5053a0fbdcdfb08d4af18c4ef8cd482bf9de8a1865c9f60d7c4367876d1afce4130774c23a230419367fd88ca87b192a5b167496311186301a56b5d30e1693716782685513fd3274e21ca5a9fd1d4a658a960f16974eae6460a9211b11956f97bd8b23d39945c5f1d2f2fbe4530589d05426ca86f51d67e907deb531cc6d5b2ca5238ddabcd0570cdf592394dcc549d10027daeb79b1ff7713dc203c2390f0de5638a6cf496e56f7b2135eebdee49d45f1ffb316fa1b25a07d87c0b6bef84a7e5f928357afd2c078a7ed62c73bf860aa11fce4971cfebd407c7f7da30e3fcb95601feb0513aff7a3f537fcaf252bfeb0d005ff7c3ce2ffcc6f927febe920bff8353f1ffcfdba2ffed7df87ff8ea83bffd4ceedffef9ceafff9cf517ffdabfebfff20d01fffacc8cfffe11b57fff49493fffbcc01fffe75aaffff70197fffcbb63fffed149ffff92eeffffd8de7ffff2053ffffb06dffffe3cefffff60d7ffffc813ffffec6dfffff92cfffffda17fffff2e3fffffb79fffffe72ffffff777fffffd13ffffff01ffffffa8ffffffe27ffffff5bffffffc5ffffffeafffffff87ffffffd3ffffffedfffffff8fffffffc,
   padded 310 32768 106 3 0x1000000008000000080000000400000003000000020000000180000000e0000000a000000060000000400000002a0000001b000000110000000b000000070000000480000002e8000001dc00000130000000c20000007c0000004f80000032e000002080000014c800000d4c000008800000056f0000037900000237c000016a800000e760000093a000005e2800003c020000263a0000185580000f7b000009d760000640400003f7a0000283fc000197f60001022d0000a3368000671080004101800028f3700019c39000102ff8000a27fc00065ce10003faee80027c6040018ccc0000f6fdf000997900005f3054003aed8e002468bc00167353800dd09080087b8d2005327810032d507801f00698012dcc1400b72c9e006ee6008042f7f84028559d80183a4d000e83518808ab51e40529e6b4031111e001d0dc6f81126c2300a1801fc05ebf174037683030204bee7412c383d00add732d064524e0039b24c402111407612e2b43b0abf77e206184ec78371a5ca01f05f806116721ed89ba0827056a9ce98301523cb1a943fea0ea36c5748084da0a46435d6926460ffe94c5d1fb4b3bcceaa60da1ef234011a131bd36b420ed65e3b27e27f31c42d129ae2345e4d8928fa7f6e9bc91e0a5178ac982a7b2a9d96164fe38b73b18ea5ebfd48e30de993c5924d2732ce80955569c2f1efb60d43251b91b497ae09038d7721f1bcab9e676639d54c0d1aed66396f77ef31c43c84b412de8101414f5c2c0667ba3d875be26e48ddf38603d0fac2757b7dcf1702bf168bb29f9f46cf0fd81bace7ef9f33cbf94e6315fd46cddafee59ea97f8e24e3bfd24c9b5fedbcfd0ff8bc3b67fd1f757bfedd9885ff8e0186ffd373647feeaaa6bff94912dffd690a0fff016c07ff9eaaa3ffdaf291fff1f4b8fffab3257ffe021fbfff41385fffb8ebcfffe5a177fff6424bfffc6ab1fffeaffeffff85717fffd37c3fffefe61ffffa334ffffdeb77ffff41cbffffbc55ffffe806fffff78a7ffffd073ffffef59fffffa32fffffdfb7fffff4d3fffffc25fffffeacffffff8b7fffffd83ffffff25ffffffb4ffffffe57ffffff6bffffffcdffffffecfffffff97ffffffd3ffffffedfffffff8fffffffc,
@@ -2847,6 +2999,7 @@ def p60x107 : Grid := ⟨130, 54, 66, 360, 16, 116, 60, 454524, 10000⟩
 theorem ok60x107 : p60x107.block w60 60 310 107 9 g60x107 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g60x116 : List ℕ := [
   padded 310 32768 127 34 0x27a4000018fe00000fbd000009e70000063a000003e980000274d000018a780000f74400009ae2000060ef00003c9d800025df000017a3c0000ebe0000092f400005b75800038dc8000234ff00015e790000d9248000865e8000530aa0003340a8001f96d400137130000bf2cf000754fe00047dfdc002bf70a001ad93400105e288009f5ff00060d0ce003ab434002387030015758c000cef932007c82cb004abf12802cc690401ac36e800ff616f0097f4fe005a34ef00356c1d401f8fa040129982900aef009c066925a603bfc011022fc77581459d7600bce341406d44dae03f0868b02441ea3c14cbb1c40be4844f06c7f50403dadf82822f55ef413c0db6e0b209f30863fb91b037f931101f3cd3211160d42a09a32d92c553e28302ef9419e19cd8c800e20f08687b6350fe4322747b246983bb13afdf058a9c654a65b38afa530dcfda89a1817ac8de49428075ff17fc3e73dfe020f5967691585148e91a3f6d44c39332b27c977ced4b6d894cac1df166592a680d2e155c0197c352c2ac39fc9c76470aeed33771d285a51e0048d6f7be3a6d8b187c37baa4f39c4eb9bbee5b9620b745baea5badc90f55dbd9fb6cf02ac344791784fcbcff5c855eb336ac4f70797657c256b963e59c8b69f4c01a1cfb39041d7dfaa58cbf25fd239fa47bdb0fd9bb1ee7f00ef3a3f96277a1fd43e780fedfaf4d7f89b71bbfcfa7d99fec50c78ff803e047fcc5eb4bfeb367d5ff7a96eaffcaaf3d7feac59cbff794339ffcabefeffeb07547ff7c581bffcc8795ffebf352fff837d37ffcfd893ffed7169fff8dfc8fffd45fb7ffef5d9bfff9adfdfffd9b5cffff18d67fffa913bfffdf6d1ffff3d58ffffb78b7fffe51e3ffff60edffffc55affffea717ffff8193ffffd1c5ffffef22fffff9db7ffffdc43fffff2fdfffffb44fffffe457fffff5dbfffffc3dfffffe98ffffff777fffffcabfffffeadffffff74ffffffc57fffffe6bffffff49ffffffacffffffd87fffffed3ffffff6dffffffb8ffffffdd7fffffeebffffff75ffffffbaffffffdd,
   padded 310 32768 131 37 0x431000002a2a00001a7d000010a000000a6d8000068900000417b000028f90000199dc0001000800009fcd000063a500003e13400026a1e0001804b0000eeaa0000940e80005bbe000038c790002318f00015aac4000d5bb40008396b00050e6900031aa2c001e71640012a1a8000b62670006f1d700043aaba002922c20018f64e800f1ea180092404600583ed8003523d5801fef51c01326c5e00b75f1b006d7eb600413c724026c7590016ff7a500d9b57700807f48404ba7e3002c6ec3f01a0763480f3554ac08dcd55405269fa702fc4a5d01b9c5a180fea35a40925bc67053e1ac302fef63e81b5013380f84305308c9d84884f676d5c2cb3c1c01916c1270e099dbc07d46f57045a8a26e269c8d001555c0c30bc06aab4673dc26e38824e841ed5316810c533964917cfbb04ea39a982a5fc73816c342ed4c30c3264682422023770048c9d6c9004cf925c1c48379c9b8452f5d4b244e5cee53003a8649eaff7da529e29f6aae7f465d63a7cb9eb7d2a5f25ecb6c5eb0c700d2990bce3c0cd5b3c9c690823f6359f1048db53d2eccde77715f7103d00fb95423f15d0a86cb0eb15018076cae1c2bbf6680dde3c7f426f3b860327aad3e9abdb381e61f02d6712f93826787d1af6323ec4dbbf1f7a7dd00fc7a7c517e84fb8bbf614214dfbdc467cfe4784c67f499a3b3fb4c18b9fe1138e2ff356b2f7fad5d6f3fde6af1dff2672e2ffa83e0b7fdcbae0bff1e07e5ffa5d8c4ffdc29cd7ff1ce6a3ffa66111ffdcc294fff231697ffa9c19bffde734dfff2fec6fffafa0e7ffe110a3fff42281fffb7706fffe45cc7fff5826bfffc081dfffe8106ffff701d7fffca1f3fffebe45ffff8850ffffd39e7fffef97bffff9f3dffffdc70fffff2f67ffffb3b3ffffe421fffff5d6fffffc4b7ffffea63fffff815fffffd18fffffeec7fffff993fffffd8dffffff0effffffa07fffffd93fffffef9ffffff8effffffcd7fffffe8bffffff51ffffffaeffffffd87fffffecbffffff69ffffffb4ffffffda,
@@ -2892,6 +3045,7 @@ def p60x116 : Grid := ⟨130, 54, 68, 430, 16, 133, 60, 801046, 10000⟩
 theorem ok60x116 : p60x116.block w60 60 310 116 20 g60x116 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g60x136 : List ℕ := [
   padded 310 110000 194 602 0x429fb85522c9c15e5220c59ee96d7cb074e4b728c288fabda54f953304ad3659a2593efb802de774a8d79255d78c159b46b62f83be932953ea319d0b58e4d2816ad06b23bf093675e5861ba638a84e0567a6a71a33cf93980b5865d119cd80eae640d7768856c9bbc38869de1c1692af28a984e7a07089a3d5b5ba41ed56075cf7c921847c65088cbe6c03a51f4fa8a06fb33cad57deacf7dbf1929addf9c557fcfd515c6a7ed92453bf81b9175fca10ce6fe9069a67f63d6b83fbdd5c7dfe40a632ff4376467fb0bfc4bfdec6535ff21b61affa34ae67fd96f8a3fefffdbdff960d94ffd4444e7fedfe583ff89ad85ffcf872effec314f7ff7ed15bffcb7901ffeab1acfff761037ffc8523bffe9941dfff6fe0cfffc63c17ffe8e66bfff6c881fffc549efffe8acc7fff6c083fffc5721fffe8deaffff6e0a7fffc6833fffe9621ffff71baffffc8147fffea033ffff7589ffffc962ffffea647ffff7693ffffc909ffffe9d6fffff6f87ffffc46bffffe715fffff566fffffb6a7ffffdfabfffff17dfffff960fffffced7ffffe8dbfffff4f9fffffab0fffffd6c7ffffebdbfffff619fffffb1cfffffd947ffffeccbfffff671fffffb3efffffda17ffffed13fffff68dfffffb48fffffda47ffffed2bfffff695fffffb4afffffda5,
   padded 310 110000 197 642 0x929c80c14c3214bc278608f0947677fa2a9328b5d57482e4b2cf256f6971b41812bdbf5155613b3b43b1bf4c26d96a3417ccf7254b669af22dd35c535771b52b9838dde14f4f707befff38f694599cd1383a8e907927475aaaf6e3b5d3d199ded0932cf13175a07969541dbd1388789eb4c590ef6dd14e67bfa9236be3c26f65f3a35ceefa9a7e217da68bf0befadc4f5f8eecc46fcf2b76e7eaf84f5bf6f7977dfc216df8fe58ccad7f4bad5d3fb35e8c1fdf854e6ff24528d7fa36142bfd90d389fefaa048ff92a8517fd2603a3fed0306dff81e186ffcbc7387fea6e703ff71d3c1ffc59318ffe80cd57ff634ed3ffc015d9ffe5fe34fff571827ffbb9a93ffe45eb5fff4dd58fffb85d07ffe34343fff47f79fffb680efffe2b607fff45a33fffb6089fffe2b2affff46967fffb6c9bfffe320dffff4a02ffffb8587fffe3cabffff4e3dffffb9e6ffffe44b7ffff5033ffffb9f1ffffe3e6fffff4a27ffffb5b3ffffe13dfffff316fffffa7d7ffffd9b3ffffef11fffff860fffffc827ffffe603fffff3c1fffffa26fffffd2e7ffffea1bfffff549fffffabafffffd667ffffeb63fffff5c5fffffae8fffffd777ffffebcbfffff5e9fffffaf6fffffd7c7ffffebebfffff5f5fffffafafffffd7d,
@@ -2919,6 +3073,7 @@ def p60x136 : Grid := ⟨131, 54, 66, 488, 16, 146, 60, 1235526, 10000⟩
 theorem ok60x136 : p60x136.block w60 60 310 136 11 g60x136 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g60x147 : List ℕ := [
   padded 310 110000 234 2435 0x7fb0f3033fde642e1ff1be130ff9f6fff7fd736d03feecf631ff8c5442ffcf74f67febabd6bff78132dffc750dcffe869027ff633f1bffbf07d1ffe52040fff4e7dc7ffb6dc8bffe1ec09fff3a742fffaf0df7ffdee3a3fff27a65fffa7c7efffdc1407fff1642bfffa10a9fffd9742ffff05c77fff9a7ebfffd6cfdfffef45cffff93247fffd39f3fffedd99ffff88b6ffffceba7fffeb81bffff7679ffffc5c0ffffe70c7ffff52dbffffb3e5ffffde14fffff0ab7ffff8f9bffffcbd1ffffe77cfffff45b7ffffa6bbffffd4d9ffffeb02fffff5bb7ffffaf43ffffd829ffffec4afffff63a7ffffb253ffffd959ffffecbefffff6667ffffb363ffffd9c1ffffece6fffff6757ffffb3bbffffd9e5ffffecf4fffff67a7ffffb3dbffffd9edffffecf8fffff67c7ffffb3e3ffffd9f1ffffecf8fffff67c,
   padded 310 110000 241 2584 0xff9300947fd1dc70bfec82e51ff7c925affc8b8da7fe8ccaebff648759ffbf0522ffe4e5ba7ff4b804bffb5056dffe0ea90fff3239d7ffab06b3ffdcfa21fff1977afffa154d7ffd93123fff01e21fff982a6fffd5a277ffeebcc3fff8f959fffd24a2fffed6d17fff87493fffcef71fffec124ffff7e447fffcb1f3fffea63dffff722effffc58e7fffe7c4bffff5e0dffffbbc2ffffe2f27ffff37cbffffa8a9ffffd962ffffeeb07ffff821bffffc601ffffe4f4fffff33d7ffff9eb3ffffd135ffffe954fffff4f37ffffa95bffffd55dffffeaf0fffff5937ffffad3bffffd6d9ffffeb84fffff5cb7ffffae93ffffd761ffffebb8fffff5df7ffffaf0bffffd78dffffebc8fffff5e57ffffaf33ffffd79dffffebcefffff5e7,
@@ -2946,6 +3101,7 @@ def p60x147 : Grid := ⟨131, 54, 66, 540, 16, 155, 60, 1667785, 10000⟩
 theorem ok60x147 : p60x147.block w60 60 310 147 11 g60x147 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x0 : List ℕ := [
   padded 336 32768 336 4294967296 0x0,
   padded 336 32768 1 4227858433 0x0,
@@ -2962,6 +3118,7 @@ def g64x0 : List ℕ := [
   padded 336 32768 1 2219604594 0x20000000100000005000000124000000e400000262000006c600000bb78000210fa0006b939001257d68043602d80db1a6442439759e,
   padded 336 32768 1 1988986447 0x400000004000000040000000d800000254000002280000058000000d76800019834000456fe000ccd0d0023133d00735f6fc14873e282e26c22a]
 theorem ok64x0 : Triangle.block 7 64 85 336 0 [[1]] g64x0 7 = true := by decide +kernel
+
 def g64x7 : List ℕ := [
   padded 336 32768 1 1782495831 0x80000000a0000000b0000001e80000045c000004a600000b400000193f800032dc4000848d00016d8d2003d8f6c00b6be6d81cc6717038695ee6,
   padded 336 32768 1 1572816473 0x800000014000000160000001b0000004400000085000000a280000172a000030e8000066810000ffcc4002994ff006bd816811ebcf1827d051b44450cb49,
@@ -3007,6 +3164,7 @@ def p64x7 : Grid := ⟨130, 55, 34, 336, 16, 14, 64, 14779, 10000⟩
 theorem ok64x7 : p64x7.block u64 64 336 7 20 g64x7 = true := by
   apply Grid.verify_ok 3
   decide +kernel
+
 def g64x27 : List ℕ := [
   padded 336 32768 1 53413 0x20000000200000002800000024000000200000001d0000001a80000018c000001700000015b0000014a0000013dc0000135400001307000012eb800012fe40001338e000139510001409e800148c6c00150e6400157e470015c74d0015d28a401589112014d7442013b0eea0121556f0101204680dc2f7ec0b4f88ca08e41ecc06aa384a44c10d67d3391422ba1395c24d45eb2ca8beb1bc6d6af44ba239d9b1c19e650ad52fa1ebc667ed92707bfd04ed3dff9faff8fff7777e,
   padded 336 32768 1 36015 0x400000004000000040000000400000003c00000034000000300000002c8000002900000026400000242000002278000021400000206800001fe700001fb200001fbf800020034000206ed00020f0f00021747c0021e024002216a60021f827002164f9002041cc201e7cf4001c13c670191689c815a94f8e120093ca0e599e118af02797c7f407f90581f4ef03a15998b2475f61655d680d64c85affce6e87975dbb0783401ebca3670fb7ef3f27f2412163fdd58531ffbbc918fffa1aed,
@@ -3064,6 +3222,7 @@ def p64x27 : Grid := ⟨131, 55, 50, 336, 16, 36, 64, 29392, 10000⟩
 theorem ok64x27 : p64x27.block u64 64 336 27 26 g64x27 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x53 : List ℕ := [
   padded 336 32768 8 1 0x80000000400000004000000030000000200000001c000000140000000f0000000b80000008c0000006a000000500000003d0000002e400000236000001b10000014c000000ff800000c50000009830000075c000005b38000046be000036e400002a9a8000210f800019a3a00013dcb0000f5cd8000bdbac00092128000701ca00055bbc80041494c00317a8600254c3c001bf2df0014ce63400f60e1e00b4753e00833e5e005e98a8004387de802fb85680215c0630170ead140fbf8ef60a9f992907130e0784a606f3c303437ca1ecd93901366ceaa8c0ad6a9c75d4d7d646fdf5382a23584d98a4a077ce33bb5ba8117051848518f22a7f9137895d0102c8bc27df3a644d136ab4ea973b9ba80cef0e5588df076009054bc55b1735eb0015a6f8a8db707d7f33453f2af4111fbafc02afea3ad3d7f9514eebfe01637dff6be832ffd64c547ff49bd23ffcfbff5fff3a246fffcef6d7fff4437bfffd4a85ffff65e6ffffdf177ffff942bffffeae1fffffc0cffffff4c7fffffe1bffffffb1fffffff4fffffffe,
   padded 336 32768 9 1 0x80000000400000004000000030000000280000001c00000016000000110000000c80000009800000074000000580000004280000032800000268000001d70000016880000114800000d4c00000a3e000007e78000061b400004b8e00003a7400002d3a000022fc00001b0ac00014e0f000101800000c611000097f3800074353000588bd800432f680032bc0000261b82001c744480151bc4400f8c64000b5d7ba0083d287005eb79500436a55002f80fbb0211ebeb816d5da400f8fb3440a79cf3306f6a4df04918385c2f4f76461e332dad1301ae4c8bca79f9c7357660c457df9e529422cef18240f5f8dec3f43c7eabba1c470b067ba7516ce8957c40fb2b99b3dba6317df99b45c0073db680e6b8e399642775428ff23c0728899e906ee58f7e361a37d3426333f0f3aec9fb108a4efe6c2aff7f824a23bfd9e969dff4c6914ffcc8fe97ff1b1373ffc236b5ffefd594fffbe7757ffeff07bfffc329dffff21b6ffffcf1c7ffff5aa3ffffde79fffff97efffffecb7fffffc9bffffff6dffffffe8fffffffc,
@@ -3121,6 +3280,7 @@ def p64x53 : Grid := ⟨132, 55, 59, 336, 16, 62, 64, 66235, 10000⟩
 theorem ok64x53 : p64x53.block u64 64 336 53 26 g64x53 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x79 : List ℕ := [
   padded 336 32768 39 1 0x10000000080000000800000006000000040000000280000001c000000140000000e0000000980000006800000048000000310000002200000017800000102000000b20000007b000000550000003ac0000028a000001c200000137400000d76000009520000067300000476800003166000022290000179c0000104e00000b40000007c150000556f00003abf0000285640001ba6c00012ebf0000cec3c0008cea40005fd1800040feb0002bf8c4001daa740013f47d000d61840008f1648005f4bfa003f3c5c0029cccf001b850400120ab8000bc6cbe007a6e8e804f2d1a4032f3c0e0209f7cb014c72dd80d298e54084aa5160531812a033bd5a202005be1413b270c00c0a1626074fc44b04694db4c2a4d2b4a192e7d270ee3582f08bdd6b18518d12b82f37a62a1b257f220f7f56b988c8f6c684f1f13902c3a40e3988d52d28d896ab78769daf044088a15522e26bce52bd4618aa01693b854fa112facda9ff1978c8c796c4d02e9f6650267234f2da465b498d51ce022456f72a7d12bba76997c5db9644d4f12c7cdc7a05483a3d9c95f85f0e24818fa1425397db404d23f1e2cb85faa20340fdfab6167f3f31423fb8db281fe603520ff69a8217fca30a2bfecefcb5ff950c0effdae1ad7ff34021bffbaa825ffe8ac36fff83c027ffd71223fff2a8c5fffbb296fffea0927fff9111bfffdd5c5ffff54ceffffcbb37ffff032bffffb475ffffe9acfffff97a7ffffe1dbfffff765fffffd92ffffff527fffffd03ffffff31ffffffc8fffffff17ffffffc3ffffffedfffffffafffffffe,
   padded 336 32768 40 1 0x2000000010000000100000000800000006000000050000000300000002400000018000000110000000b800000080000000580000003c000000298000001c80000013a000000d9000000958000006740000047400000314000002208000017840000104000000b3a000007c20000055c000003b36000028dd00001c2f0000136c80000d5f80000932a000065170000455840002f7ec0002079a0001629f0000f1894000a427c0006f4db0004b47580032c7100022274a0016e715000f4f24000a32ec8006c53f00047a56f002f33a0001ef89840143c4ae00d29bc700885f490057e24a40385b910023f4ff9016d21c280e67bec8090ae18e05a4cbb50380752f8228e3444152e5de60ce6db7d07cef9c284b1f84dc2cdf76581a9fd8410fb0ab7d892ee73a85567a794314c6b771c425446101612058917e80b251ada5de2d89dd2319378a098ddecd89c794369d541d5118da383a3c4930a8ffaea2608dff560c7dcead59a09317c6a024cc67401e8670b87b8354576c91b6d8647ae119c6f97310ea203aa2a9141dcba0798f1a3aaf97a355322bdafb1855f15a3894fa428c097dc5b7403f24d366dfac96828fe09112d7f4456b63fbaab56dfe6a3e14ff6d0f367fcb519bbfed4d545ff96e2deffdb70cc7ff369c8bffbb5ed5ffe8d9e0fff845997ffd7252bfff2a411fffbad58fffe9da37fff8fb8bfffdccd1ffff5152ffffca677fffefbb3ffffb1d9ffffe8cafffff92f7ffffe053fffff6e9fffffd6affffff467fffffccbffffff1dffffffc2ffffffef7ffffffbbffffffedfffffffafffffffe,
@@ -3141,6 +3301,7 @@ def g64x79 : List ℕ := [
   padded 336 32768 53 1 0x400000002000000010000000100000000c00000008000000060000000400000002c0000001e000000140000000d80000009000000062000000420000002c0000001dc00000142000000da0000009380000063800000436000002d9000001ec8000014d400000e16000009860000067000000459800002f0400001fbe0000156b00000e70c00009ba4000068c00000466c00002f49c0001fb66000153ca0000e332800097a98000650f6000433680002c9c88001d8be00013862c000cded20008767500058cb98003a11540025dcc100189cbb000ff2b5400a4cb54006a0f910044040a002b74b9001ba861e0118871a00b11ad6806f56a50045b06ec02b6cbc301aef37a010a0a1200a370db8063e9d0103cc50c7824c56814162208a00d40374607e3dca004ac132102c04e3c019c622560f0140c388af62c9c4ff77d482dbfcc981a0525218eb65be288451c7b049f19e292914eddb16b14bfccc7695e5e6ce733e73b24de919ff1f8b6d1298b77c92c18ec04e0914df294a6d9415bea4b9ab6634e0c5f32a8ae317bbb62199ed5e42d37608166cb4a515b7b3e1dddc754b892e7fda6d475e798c8bbc995635e4173352f48853697b5326ab3e1bdd7f1f3db33a8fb2a29637e1706063f405fd35fb580348fe3447ba7f501d2f3fbd3ee61fe6de24aff69d2c47fc85d71bfeb8e209ff88c268ffd4e29c7ff0895c3ffa7fb05ffe0f0aafff520ed7ffc39ccbffeb34adfff8e5defffd981b7fff3112bfffbb0c1fffe9366ffff88807fffd9283ffff37a9ffffbff6ffffebb37ffff99ebffffe02dfffff62afffffcfc7fffff15bfffffb95fffffeaeffffff9c7fffffe2bffffff79ffffffd8fffffff47ffffffcbfffffff1fffffffcfffffffe,
   padded 336 32768 54 1 0x8000000040000000200000002000000018000000100000000a00000007000000050000000380000002400000019000000108000000b40000007a00000052000000378000002540000019200000110000000b78000007c00000053a00000388000002628000019c40000116800000bc0000007ee80000559c000039ba000026e800001a33800011a180000bda600007f5e000055710000393e8000264ce00019965000111110000b5d2400078d780005027e000350ea000230ac4001716f8000f2d3a0009f31a0006814e40043daee002c1b25001c947c001275a2800be1f840079f541004df2f00031a24d401f7b5e6013e371100c8332a007d6ab7404e398720309223101e04ecd8127738900b4dc82606e2acc4042c44640284169cc1824d7bc0e674b9a088bcfcf050afb9e42f58beb81ba07228100758b9893f1842054da58723062d7b21b6e7d818f763190c8aa1afb84d3d26772ac980f797914b5f8ce8827aa707e14863ceff45ba0d546dbd1991218c962516024faafa15aa11df95161cf29eab926188f607aa34a32127f4619e37c676d56575d66d91fcc1b815d5215ca03a82ee927e1987667d6373c003366de587d378f52255c37b92e0ffbe35fb8a9f484d0e8fb6e58867e322b663f4b13e79fb9ae298fe4e23d57f5a0459bfc10047dfe847266ff72366a7fcb74143fecae4a9ff8f41feffd734c67ff15b65bffac92adffe287a2fff5ac4b7ffc6901bffec31a9fff939a4fffdb3847fff39eebfffbddfdfffea1a4ffff8cec7fffda82bffff3e2dffffc1e2ffffec427ffff9c73ffffe0e1fffff65afffffd087fffff18bfffffba1fffffeb0ffffff9c7fffffe2bffffff75ffffffd8fffffff47ffffffcbfffffff1fffffffafffffffe]
 def p64x79 : Grid := ⟨132, 55, 65, 336, 16, 91, 64, 163933, 10000⟩
+
 def g64x88 : List ℕ := [
   padded 336 32768 55 1 0x1000000008000000040000000400000003000000020000000140000000e00000009000000068000000440000002e0000001f000000150000000e40000009800000067000000450000002e8000001f600000152000000e400000099c0000067c0000045f000002f3000001fd00000157400000e77000009bf000006908000046b200002f8f00001ff780001577c0000e67000009a6f0000675f0000451980002e1fc0001ebd60001473e8000d95740009012c0005f4f80003eea980029701c001b39f20011d7fc000ba9da80079a498004f0fba00333af50021177580154e1a400dab820008bd740005914f5803888528023bc6cc0167fb2500e1b24b808ce63d4057933a60362fab70215f42301474afe00c7a56aa0792e1880492e91702bf7d1681a4729ce0f9f2f88093c9f2d856e800fc32d26d8e1d8ddd3d1116ed6e09d36cc3c59e06e0033163c6c1cdf2eda903931dd091062eba50904fe52c80719b1871b5be4d5a4023674105c773eb7395da1b5f5e99206f60fc997941e451443ec32ad4a2541678c73c2bbd47af961b850c8b2a4292c5a25a7720d741e1226e665f4238739fc55cc942406ea445da076e1f4aa3c3420b69e6e5c69af5b457d97bcf38b53e4eaf6adf52515e6fbaeb7f47e4bc798bf552b6f1fbd9e878fe6680dd7f6358613fc489d31fe99b38aff7a1e007fce5d533fedbe0f1ff9563feffd965fc7ff221fcbffb0eb91ffe40962fff630997ffc95e5bffed22b5fff989a0fffdcdc07fff426f3fffc0989fffeaf64ffff91357fffdbd33ffff4489ffffc3c6ffffeccf7ffff9ef3ffffe191fffff68afffffd157fffff1bbfffffbadfffffeb2ffffff9c7fffffe2bffffff75ffffffd6fffffff47ffffffcbfffffff1fffffffafffffffe,
   padded 336 32768 56 1 0x100000000800000008000000040000000300000002800000018000000120000000c000000080000000580000003a000000270000001a80000011c000000c000000080000000568000003a400000272000001a60000011c800000bf8000008100000056e000003a880000276800001a88000011db00000c0380000813c000056d400003a4d0000271c00001a360000118c40000bbbf00007d628000539ec00037aec0002504e00018917000104654000ac274000719390004ac3e000311a0000202b0000150518000db2bc0008e6cd4005c47ae003b9b33002660d28018a0d0400fbffea00a094b40065f2c200407a19c0289e1d20197bc0400febe00009e78f180622620603c8344d02522b38816ae677c0dc92e520856736f050467e28300ec21c1c9eb7fa10f42fdb09fd36d105da7f99c36945e2c1fa166f1123a6d4f8a720fb005f3afb0e35f4732c1e655a959106da12c97be51e2540c08ba2e4ad1b0195b52f9cdd04a34277c25b70408ceb0ea29d1c685277b500a9ce147fb52e5fe7bab9af3a3d6d612324be8c45f662f9af0233373b18da685707cd92138036f3bba59b8d1b62d9cf25dc4aeb6110c9775c0c463c6800301e84320e4f646074f7c0b6906be6752171f5c4eb6efbeeed9f7e6555963f5f3ecf1fc18e09cfe7ede997f6caf7e3fc815cf1feaf0c4aff8212317fd14cd23feed0c49ff9b9b4affdba0897ff2ec8f3ffb55f05ffe595fafff6b93f7ffcc47f3ffee1e55fff9dda4fffde9807fff4b7f3fffc3859fffebe54ffff95e97fffdd49bffff4bb5ffffc5f0ffffed747ffffa1f3ffffe271fffff6c8fffffd267fffff203fffffbbdfffffeb6ffffff9d7fffffe2bffffff75ffffffd6fffffff47ffffffcbfffffff1fffffffafffffffe,
@@ -3187,10 +3348,13 @@ private theorem ok64x79_both :
     both p64x79 u64 64 336 79 9 20 g64x79 g64x88 = true := by
   apply together_ok 6
   decide +kernel
+
 theorem ok64x79 : p64x79.block u64 64 336 79 9 g64x79 = true :=
   (both_ok ok64x79_both).1
+
 theorem ok64x88 : p64x88.block u64 64 336 88 20 g64x88 = true :=
   (both_ok ok64x79_both).2
+
 def g64x108 : List ℕ := [
   padded 336 32768 96 1 0x20000000100000001000000008000000060000000400000002800000018000000100000000b0000000700000004c000000300000001f000000140000000d000000086000000570000003800000024400000176000000f10000009c0000006480000040e0000029e000001b080000117000000b4000000741000004ad00000303400001f0a000013fb00000cda800008434000054ee00003685000022f88000166980000e59a000092df00005dd980003be7800026314000185200000f77800009d2b400063ada0003f1fd00027e9e800193280000fe1600009fdbc000646500003eeec000275f9c001895b0000f51ad000986734005e8dfe003a8813002425ec80164567c00db009e008641e10052178b00320fddc01e7233c01276fa000b2a9cd806bbb0fc040c4282026d177a01731a4d80dd088b408339f5a04da737b02dcc52c01aeb54bc0fc4a9ac09344390055a8608831a4f71c1caafcbe107e786309746384856637d8c3125ee4e1bdae9940fba0d7308d856c804f4991e82c3fb5a3189945750d9f2cf88783913ea420f46c924287e0313b7246e8ab5797ae5cb7572231fb6ece9ad8488c4e5d846287a8d421e411cb904a27959d31230b965e990f6f84503bc0bfa9ecee82d5d75147eb58342905e0319e2b08f322fd9043313ecdb0710769732c3eb5f062561b882cb7ce066658e7218ff8fb9e9a2ff5d58e5560ed979ec4780e180d3c9662a4de8a93de4f61285b77bcc3247be3ad5af9f420b1c0fb0c38087df1c226bf26a1a89fa6a7384fdb745e97f11ff83bf9f99429fd924becff06a14b7f9c7647bfd876215ff05edb8ff9da01f7fd97cd23ff0fed5dffa2ea8effdc14dd7ff234d0bffaba661ffdfea4efff3da8c7ffb6c6f3ffe48ab9fff5c07efffc31737ffe97af3fff7b685fffcf6f6fffee4b97fff9935bfffdadfdffff2a74ffffb3967fffe4c8bffff659dffffc984ffffecdc7ffff94ebffffdab9fffff316fffffb8b7ffffe78bfffff7a1fffffd26ffffff097fffffacbfffffe3dffffff68ffffffcd7fffffef3ffffffa5ffffffe2fffffff57ffffffcbffffffedfffffff8fffffffd7fffffff3fffffff9fffffffcfffffffe,
   padded 336 32768 96 1 0x8000000040000000400000002000000018000000100000000a000000070000000480000002c0000001e000000130000000c800000080000000520000003500000022000000160000000e4000000930000005f0000003d4000002780000019800000107000000a98000006d600000468000002d6800001d40000012d600000c20000007cd00000504000003394000021200000154280000da2400008bca0000598000003940000024960000175b20000ee4d000097c98000609040003d5a800026ee200018aae0000f9b780009dc1e000638100003ea858002763440018b744000f7b0b0009ad7d000609bd4003c271200255fec00172bf2800e557b8008d8b48005726800035876c8020cbd000140ac2e00c3737b0076ceb380480500802b88c2601a3d57600fc4db700972b32405a4bb08035c43e101fe9d49812e187840b223ebe068b1c0d03d52046823cabcb014d177140c10dfa506f7d71784027087024c756ca1501d93c0bf440ea86c6e20e83d3cc1522273f416134f41ce8ac7e33045fef5eb8352696491d5571db1020888948d5175c24d19f2c229e7f6db16b0ee610c3dabf986943ff39385ef5b09e1434ab0ffe3d29a879618274799171c25aec4c913c4bf296a5688df4563c93052cd3b98b973c3c9e4c02b46656312a82632f2ddad9a234c1dad60fe6e66d5583eab7baf69c9c5a6eff2e663e2cc74cff4ec3b22c275dde529b1af17f2ded79c8b9933d5945d69edfe572ef864bfa37ccd6669bea9890f1f716c062fc4ed9007e7a4e673f601a925fbeb5bc0fe57813c7f5456433fbaea4d9fe454c20ff4f8bef7fba01963fe45e53dff524dc2ffbc152d7fe591e33ff5c3741ffc0ddb4ffe7c7597ff6c0563ffc7c2e1ffeaba1afff7fda97ffcffab3ffee16bdfff959b2fffd8af17fff189e3fffab491fffe1208ffff4ccf7fffbf4bbfffe8be1ffff7adaffffd0947fffef303ffffa111ffffdea4fffff4557ffffbf03ffffe979fffff83afffffd547fffff163fffffb05fffffe4effffff6e7fffffcebfffffef9ffffffa6ffffffe27ffffff63ffffffc9ffffffecfffffff97ffffffdbfffffff1fffffffafffffffe7fffffff3fffffff9fffffffcfffffffe,
@@ -3222,6 +3386,7 @@ def p64x108 : Grid := ⟨130, 54, 66, 344, 16, 116, 64, 358063, 10000⟩
 theorem ok64x108 : p64x108.block u64 64 336 108 13 g64x108 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x121 : List ℕ := [
   padded 336 32768 134 25 0x40000000580000004800000038000000290000001c000000130000000ca000000850000005680000037c0000023e00000170000000ea800000954000005ee000003c20000026180000181800000f380000099c0000060f800003d1c0000267c0000183700000f3a0000099100000601600003c46000025c7000017a800000ecd00000940800005c71800039ac000023f14000166050000dea300008a49c00055cb00003528d00020e5880014548c000c8c020007bb800004c2240002ec7c4001cb3100011942a000abfde00068fee0003ffc300026ec640017a26f800e52f60008aa2460053b1be00326ccb001e515f001230a8800ae3e0000681635003e09d84024e44fe015e30b700cf4378007a5fa5804812ff802a57c8c018d005000e8093d408742f1204ea33da02d9812b01a5cdb640f335c4e08bd6a390502c69f82dd54d101a2014d80ed909ad0869d30f84c0c9b602ad56efe180d59aa0d76eaa70783aa1cc42e3ed0e251977a41483341c8b4e5e5f4636586563671b6fb1dba8b21902eba9208c80ff0c4c02645928fe35a1960a6c3b0bd094bfe65071cc735d52d339c99cad9cf26bf64a800eedbc4374fde0236fc3ca9290c41929b37557850e58d35aa0e8ff615cfc22ccb4906bd05d35e79c3002db7858ad66e10ca87ddb867af6dd2b4fb9c07db06b36cadc3416986ff5245eb8d64e51dcd050134e968370f76067184bb9cd9a25e13dd97cf292d80e7a29586cbd788558dee89562af87e11417cc8eacabea0da8fdf6ac3b9efc0d14c37e55a2553f4cdc32dfb50503afe0bc47a7f30356abfaa03145fdc8d022ff170d997fa0afc83fd925b65ff038ba0ff99db9b7fd6d3bebfef77049ff9624d4ffd5ccfd7fef3d333ff95dfc5ffd627c6ffef8f967ff990a9bffd7d7e1fff064defff9f4f27ffdab103fff1a7d1fffa811cfffde6e47fff33ab3fffb289dfffe2bc8ffff4fbb7fffbdde3fffe745dffff6c92ffffc93f7fffebbb3ffff8859ffffd3fcffffefdb7ffffa18bffffdd8dfffff376fffffb727ffffe58bfffff665fffffc84fffffebb7fffff893fffffd41fffffefaffffff9c7fffffd9bffffff0dffffff9cffffffd67fffffedbffffff7dffffffc4ffffffe37ffffff2bffffff95ffffffccffffffe6,
   padded 336 32768 132 28 0x480000004800000038000000290000001d00000013c000000d40000008b0000005b0000003ac0000025e00000184000000f78000009dc00000642000003f80000028300000196c0000100c00000a200000066180000404c000028740000196f00000ffa80000a078000064a600003f140000277f000018b5c0000f72200009a540000604880003c024000255cc000173cc0000e6fa00008f53c00058d4c00036fcc00021fe780014fcd4000cf0980007f7780004e5ce800301a4c001d7b5a00120a56000b05630006b8b4c004179ae0027cabd00182398000e9db94008d542e00553e1e00334f9d801ed2a0401279fd800b0d49800698a8f803eda02c025580c20162303200d17594807b92430048b901a02ab0eed018ff76300e9991b00881328804f0e37802dce2ad01a77afa00f40588c08c380120505803c02de77fc41a26c5340edad51f0869c11b84c029b082acac9321804b43b0d70aac7877f6ffac42b8237a24fe00271472637d0b44465d463062878363a31021d9a9e27901c9374c8bdd875e4ba740f028cbd7cf15eed1994bc19240e64858276358fbdbb9c74da220f133a7507f6afe89431f7ece23437514d279f23e49a7c6e41508672aea9de748415b790c04b3cedf3e5cd5ad4aafd3489d589603410c9d0e467675673f734d0936d9af1ffaf8db9596386fa9b1deb8b294789cbf7bb42e8ea04a575cb99ee3b818d5e5e0743dbef2363eea79ff06733d654624dedfdf6d4f83f4b617cacc7a0be944d299f6530f66fbe5ac667e444cc2bf45453fdfb1b635afdf4ce437f264aa63fa5bf83dfdab9c50ff0a9bbd7f9b6811bfd6eab2dfef488d4ff93923a7fd4349abfee60531ff8ef0f8ffd2d5b97fee05d93ff8ded5dffd2ec5effee40717ff90975bffd472b1ffef0908fff96a4b7ffd7403bfff04b7dfff9f7e2fffdb10b7fff1e9e3fffaa575fffdf8e6ffff3c107fffb64bbfffe45e1ffff5aceffffc27b7fffe92a3ffff78cdffffce20ffffeda87ffff945bffffd8a1fffff1a0fffffac37ffffe183fffff4e5fffffbf4fffffe867fffff753fffffccdfffffeccffffff8b7fffffd2bfffffee1ffffff8affffffce7fffffeabffffff65ffffffbaffffffdf7ffffff03ffffff85ffffffc4ffffffe37ffffff1bffffff8dffffffc6ffffffe3,
@@ -3261,6 +3426,7 @@ def p64x121 : Grid := ⟨130, 54, 68, 410, 16, 133, 64, 609086, 10000⟩
 theorem ok64x121 : p64x121.block u64 64 336 121 17 g64x121 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x138 : List ℕ := [
   padded 336 110000 186 279 0xa6e22d405eff15a035f569581e94f738114b63a609c22aaa057e6ca38315fe85c1baba09a0f78a07a08a1554484cd88c302aaa57f417a1cceb0d0ef5718732cff343f56a38422bf6a47130446d30a61dca245a78f4303127a8b21aa44fc18e67a5c7c7c50b6a642e4484b23e8249f933a762d8a45c0506579967752e94216918b59c610d13ef5e46e7e9b5e3a3767d41e9ab892d00daf290867124d94638374c24997a32d30987b4e9e1e3e2051eb780a2a5c66e195dd3ad64b43b90ba5cb18d67af974bea9864df270c7be1482661049d934133f97da884a01cd7fff5286dc2e336b7b500c81c3d69420e4cc91b373bc8fc83a7c9fc71d874f09cee530611781f26653c7fa4441e72c5d9cf50790d57b2a94893de05a5b5f11d7ab6f97f843f7d2b06453ec523e8df77a5d28fc51ef6c7e6a5da6bf51d74a1fb5701f2fe02b3917f2731673fa3f78ddfd90afc6fef8e5a77f91413abfd183f89fec8af8aff7e0de17fc9e8d0bfe98bef9ff6b47e8ffc29a907fe6b901bff59f12dffbc00aaffe43b3c7ff4b0b8bffb67f2dffe238f8fff3f7ee7ffb26c6bffe0d1c5fff38000fffb00757ffe01acbfff34fadfffaf6fafffe01c07fff36833fffb0a09fffe0ce2ffff3c487fffb36bbfffe2191ffff458affffb7757fffe3d1bffff510dffffbc2affffe5b47ffff5cd3ffffc0a1ffffe754fffff65c7ffffc363ffffe801fffff668fffffc1e7ffffe683fffff55dfffffb78fffffe087fffff213fffff9b5fffffd1afffffea57fffff5bbfffffb11fffffd9cfffffed57fffff6d3fffffb79fffffdc2fffffee37fffff72bfffffb99fffffdcefffffee77fffff743fffffba1fffffdd0fffffee8,
   padded 336 110000 186 297 0xdfeb7fa07ec61d10479db698285dedc416b3bca80cbd18340721b38583fbc226c238468a613bf14920af3dfb3860f8bb24358870ee1d7b85831032c4e088e0deca84dac92d62a5e95c1170e55ac0c841e1606c730f9c3a96fc9f1f93c6db90fa60e3091b56e524df892c729a00a0e162b74168bc7bf3cc63ec67bc34da4f349be476a20eafe39107b77359f40ba6acf21dca65f91ad634869358fc164c9b7e9227c00107d495e5c04aa3fdae857d6dcda2d3d3496174231d2ebf00c11b61dfd5673212ff9a99947c484d0c5f0496a589a36b6194a5b5b7c36868df271dff711b06b5b943dfa79cf69758eea274f1d763481cdbb9ef466de0c3b514f21d5ed679d85a9ebd4790a59ecd0e460f791aee27c4e2e66be62b4f5df4beb5ecfb1c24367de1a4bbbf15b27b1f9b11072fd4a49327ed6d9943f81136e1fc9f0402fe909b407f6463dabfbe46739fe4512feff45f5c17fb213143fdf7322dff270d5effa5dff07fdaa970bff092b81ff9a4b32ffd6346f7feedee9bff8ff9f9ffd25530ffed6ec47ff87886bffcf470dffec5882fff817977ffcd3943ffebacc5fff7e27efffcc4977ffeb748bfff7dba5fffcc7f0fffebafa7fff801a3fffcdc89fffec536ffff84eb7fffcff7bfffed495ffff8b82ffffd2bb7fffee6bbffff92c9ffffd592ffffef7e7ffff9903ffffd7adfffff020fffff9b47ffffd7abffffefa5fffff944fffffd2f7ffffeccbfffff7a9fffffc4cfffffe537fffff3abfffffa39fffffd42fffffeaf7fffff5d3fffffb09fffffd8efffffecb7fffff673fffffb45fffffda4fffffed47fffff6a3fffffb55fffffdacfffffed67fffff6b3fffffb59fffffdacfffffed6,
@@ -3298,6 +3464,7 @@ def p64x138 : Grid := ⟨130, 54, 63, 514, 16, 155, 64, 1211313, 10000⟩
 theorem ok64x138 : p64x138.block u64 64 336 138 16 g64x138 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g64x154 : List ℕ := [
   padded 336 110000 246 1995 0x1f38e81cafa80cdbb7d93c8083eef42991f8855b46fcb9d8187e91ea593f6076a51fbaa19cafe1e7ae67f2f9017bfa5f9495fd933f1afef513477f8d798bbfcef861dfeb0e3a8ff7128e77fc33f23bfe637461ff514a1affb62b5a7fe0ddccbff2e62a5ffa7fb00ffdb1def7ff093b03ff9905f5ffd51da6ffee2d657ff89b963ffcf0a65ffebc5f6fff7a8e87ffc9149bffe97071fff6bfaefffc36887ffe73cebfff5e571fffbe222fffe532d7fff51b53fffb939dfffe347affff45977fffb460bfffe14ddffff386affffaebe7fffded3bffff2685ffffa672ffffdae67ffff0833ffff979dffffd390ffffecdc7ffff7a63ffffc4e5ffffe57cfffff3f17ffffa713ffffd67dffffec66fffff6a67ffffb803ffffdd1dffffeefafffff7a77ffffbe43ffffdf89ffffefeafffff8047ffffc083ffffe065fffff03efffff8257ffffc14bffffe0b1fffff05cfffff8307ffffc18bffffe0c9fffff066fffff8337ffffc1a3ffffe0d1fffff068fffff834,
   padded 336 110000 250 2111 0x1f6a99e90fbe511dd7e32ff433f363aaa5fa7e30cefd99b6457ef4ef883f8c267e9fcddb5dafea583047f6ab0933fbfccb09fe47493eff4353ba7faf671abfdda5129ff163278ff9cc44f7fd5f8db3fee3ce01ff8824e8ffcd8eee7fead0d53ff71f1fdffc49632ffe7339c7ff5aba03ffbb4b75ffe37ed6fff4327a7ffb1f4d3ffdfceedfff2bf04fffa8d967ffdc3f2bfff15b6dfffa033afffd8e347fff00dbbfff981adfffd5bccfffeed2a7fff905abfffd2a7dfffed944ffff882d7fffcf383fffec195ffff7db2ffffca757fffe9e23ffff6cddffffc254ffffe5e87ffff4d73ffffb2b5ffffde1afffff0ed7ffff934bffffce51ffffe8fefffff5387ffffae43ffffd8e9ffffed24fffff6d77ffffb863ffffdcd9ffffeeacfffff76f7ffffbc13ffffde45ffffef38fffff7a57ffffbd63ffffdec5ffffef6afffff7b87ffffbdd3ffffdef1ffffef7afffff7be7ffffbdfbffffdf01ffffef80fffff7c0,
@@ -3331,6 +3498,7 @@ def p64x154 : Grid := ⟨131, 54, 68, 557, 16, 162, 64, 1507503, 10000⟩
 theorem ok64x154 : p64x154.block u64 64 336 154 14 g64x154 = true := by
   apply Grid.verify_ok 6
   decide +kernel
+
 def g32x0 : List ℕ := [
   padded 360 32768 360 4294967296 0x0,
   padded 360 32768 1 4160749569 0x0,
@@ -3347,6 +3515,7 @@ def g32x0 : List ℕ := [
   padded 360 32768 1 1145043933 0x40000000200000003000000068000001180000010a000000fc0000024b800004960000048fe0000959b000118a90001fa0640041ab92008fe911012c6acc028fb11b0489cd0d0629e4e40,
   padded 360 32768 1 921167388 0x140000000a0000000b000000158000002b800000292000002fa0000060c80000a0900000bafe000163e20002735b00047ed38008cf970011dd13902306903842370d4064c6e9547618b14c]
 theorem ok32x0 : Triangle.block 7 32 71 360 0 [[1]] g32x0 7 = true := by decide +kernel
+
 def g32x7 : List ℕ := [
   padded 360 32768 1 741680677 0x180000002c0000001a0000001f000000390000005f4000005e00000079800000da60000148b00001a88e0002fb95000519c0800938324011254300208e0e103b0e6ea86218374c82fdf6808808e5e9,
   padded 360 32768 1 579584009 0x200000004000000068000000460000005900000092800000d3400000dce0000132900001edf80002c0700003d132000684b2000ae18380130c84802187d5a03b188960615e57688dd14700a6a5f21a9a6f739e,
@@ -3386,6 +3555,7 @@ def p32x7 : Grid := ⟨130, 55, 32, 442, 21, 14, 32, 21842, 10000⟩
 theorem ok32x7 : p32x7.block Cert32.t32 32 360 7 17 g32x7 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x24 : List ℕ := [
   padded 360 32768 1 409 0x100000000800000008000000060000000500000004000000030000000260000001e00000017800000128000000e8000000b800000092800000750000005e0000004bf000003db80000327c0000298a0000226100001ca0800017fa800014326000111960000e8b48000c6bcc000aa48c000923eb0007dbfe8006c1d98005ccdbe004f65220043913900391435c02fc0ed602777d8202023cb5019b71b8c1428791c0f7007a40b84a0820859cdeb05deb40043fe2e57429ffc69b9aaaa916105ac950a9b297840591c812631b223915afff39c2e583def177b9d9de3d91e6f55f54f4294fd430a2b7f59bffa3fdbc3819ff8cff46ffeb84987ffcc8f9bfff9166dffff3d60fffff00c,
   padded 360 32768 1 232 0x200000001000000010000000100000000c0000000a0000000780000005c00000048000000380000002c000000224000001b20000015700000110800000da000000af6000008df00000738000005e8c00004dd400004071000035a700002ce7400025c300001fe470001b08d00016fbb0001393cc0010b0d0000e394c000c1957c00a41672008a58260073c8b2005ffb40404e9fb3c03f7beea0326505b8273944fc1dda71961629207510014d440b38dc5507a00cfa4503b05743306ada09f628b03d2aed90acac7b9af260af7442b4ce44229c3268f40ec6a64747a0c548c3e4c53a01f8b44442fe2d53c87f93e741bfe8f6461ffb86b1afff380ac7ffe130cbfffbee19ffff8f2afffff6e0,
@@ -3435,6 +3605,7 @@ def p32x24 : Grid := ⟨131, 55, 46, 442, 21, 35, 32, 81153, 10000⟩
 theorem ok32x24 : p32x24.block Cert32.t32 32 360 24 22 g32x24 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x46 : List ℕ := [
   padded 360 32768 18 1 0x400000002000000020000000100000000c0000000800000006000000040000000280000001c000000130000000c8000000880000005a0000003d000000290000001b80000012a000000ca000000888000005c8000003ee000002ad000001d28000013e800000d9c000009510000066380000462c0000304000002136000016e280000fc900000ae5e000078790000534a8000399cc00027dd00001b962000131718000d3530000922540006501600045bf6000301c20002123d00016ca87000fa4f7000ab72000075233e004fcf55003635578024b15ac018be2e80109da7100b1ba8300763cbf804e3f4980337dbd3021ae2a9015e39fe80e211798090e060005c2440783a22f3542460559c1690559a0ddecf4808727ad205186447e30b197431ccb452190dab85b89c3c93805996e53232d8d1f51c90d55f0fe34d69c8c014f5a4c608fa92949237c961f54d9cbc1933eb632f4869b3ecb2491b00fed56df59e87372d69763bac36d0addf1a2380f340cc8c7b2051e1be2943ac9f50bfcf2fbf9ecd87e8a9c3cbf7a71fddfd0dd0d6fef95a407fa5bf4f3fe16643dff5c35ecffc9f0c17fee65a43ffa5870dffe35524fff70a637ffd3d10bfff29249fffbf9e4fffecfba7fffa76c3fffe6979ffff8d22ffffe0097ffff73e3ffffda39fffff5fafffffd637fffff54bfffffd4dffffff54ffffffd67ffffff63ffffffd9fffffff6fffffffe,
   padded 360 32768 19 1 0x8000000040000000400000002000000018000000100000000c0000000800000005800000038000000260000001a000000110000000b80000007c00000053000000378000002580000019600000112000000b98000007dc00000554000003a000000277800001aec0000126400000c930000089c800005e7c000040dc00002c9300001ea98000151c40000e8ba0000a07300006eab80004c5c000034b1c000245cd00019165000114d18000bec9c0008362a0005a61b8003e1808002a97e4001d29ee0013ed3e000d953b00093be36006423820043a613802d88ba801e86ef001460acd00d89fc5008f336a405e26de603d8b85e027fb971819ce1328108a15fc0a8600cc06a4fa1a0429616e8295b5a021976bfc90f899f6f09649d20059fdf0bc355d361c1f550d17123683368a7b0c4505f875f1635e073ed1e15f68f90a34066691d28ba24f2654512a95947396b857e10c06c75f7651b5ec534c3982ddb5d37beee1c833fa73d885593b2c80451e1bb55c0f449c76b7b86d9cb3e50440a9f5f55760fc4fb5857ea99c103f8574b39fd4b4f6aff0e718c7facda4d3fe3bffc5ff686b8cffcdd4077fef9c3a3ffab7531ffe51a8cfff78e867ffd628bbfff33745fffc25acfffedad87fffaa163fffe72d9ffff8ee8ffffe0457ffff73b3ffffd9d1fffff5c4fffffd4d7fffff4cbfffffd25ffffff48ffffffd37ffffff53ffffffd5fffffff6fffffffd,
@@ -3490,6 +3661,7 @@ def p32x46 : Grid := ⟨132, 55, 54, 442, 21, 57, 32, 320966, 10000⟩
 theorem ok32x46 : p32x46.block Cert32.t32 32 360 46 25 g32x46 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x71 : List ℕ := [
   padded 360 32768 77 1 0x200000001000000008000000040000000400000002000000018000000100000000a00000006000000040000000280000001a00000010000000098000000600000003c00000026000000178000000e8000000920000005b0000003880000023400000160000000dc0000008980000055c0000035a0000021900000150800000d280000083e0000052b0000033d8000020840000146600000cce0000080a0000050c4000032ba00001fde0000140580000c94800007e7a00004f7a000031f000001f60000013b5c0000c61100007c5f00004e12800030fde0001ebaf000134440000c12b000078f8e0004bb5b0002f5918001d966c00127926000b85ed00072e3f000478448002c7758001b9cfb00112009000a9b1a40068f06a0040cb1d0027f0aa001893c9800f189ee009413c3005a990a0037505f8021b290a0147b4ee00c6b52c8078304400488219a02ba034401a2cd1b00fa8d258095724e8058dd731034ac4b601f1e40c8125259a20abff0cc0648d7b283a91a98821fc734613a52d930b4f9632867c72a643b443ec421b495f513165e890ac3459a460adcf94360a10421e1271ae90a9033189304fcd250b96ad42c20269a98033ff48d027c1fc704806123c4dbd7aa03fe30ed12ca323691bcea2d4cfc04b4288205fad53bf3c2cb17252f35c5aac1d2fe7da4818c51f530cc4c4ca36902b67235d48adf1b8640732e0a5f9b5725838dcba153fd75d7306638ee7f65f4788842fa3cd4794f5ea9419b8f6ff947a7c3c7fbb3e6f27f6df5a0fe2afbba4c577e3fa8153f49192fdfb5be49efe1feefb7f3ef0b6bfb2b96c1fe136736ff3ca6557fb2e23abfe1b21b5ff4251d0ffb620e27fe35ba8bff4f1909ffbc02a6ffe5fb897ff6163cbffc3d339ffe94474fff772cf7ffccbeebffece165fff8e5bcfffd5f577fff082cbfffa511dfffdec5affff3e847fffb9debfffe6aedffff6e5cffffcbd87fffed663ffff9645ffffda96fffff2d17ffffb5f3ffffe61dfffff6fcfffffcdf7ffffeebbfffffa0dfffffdf6ffffff4d7fffffc33fffffeb9ffffff90ffffffda7ffffff3bffffffbdffffffeafffffff87ffffffdbfffffff1fffffffafffffffe,
   padded 360 32768 78 1 0x800000004000000020000000100000001000000008000000060000000400000002800000018000000100000000a0000000600000003c00000026000000170000000e8000000900000005a000000380000002300000015c000000d800000087000000540000003480000020c00000147000000cc8000007f8000004fc0000031e000001f380000138800000c3c000007aa000004cd00000302400001e30000012ee00000be000000773000004aca00002eee00001d730000127b00000b98e0000746e0000490c00002dd200001cbc6000120420000b4aa0000712f800046e100002c5d00001bc0480011593c000ad6800006c3f4000438418002a12d0001a317a00104a3a000a1ea2000647718003e4214002687860017cf80800eb14080090d34a005912d80036afff8021838640147f8a000c8310e0079efbc004a1b57802cef2f401b2e1f101066571809de93ac05ec667e038b912f021d9b5181423ecbc0bf22e980710232b042989558271cb75c16e40af60d59634b07c19aaa847d5d1b8296c0b4c17ca96e70d9c3b9a87c11ad484664ffb827c5da3a166045050c88d73d86fdb6e0c3e1d71912257617112e70c218a5bd1b9c5a6d07b5311e9f5c1a90dba20e4e545ba7abcf7d74189f1f722da2226127580d709bcfd36751e304e32ae06daad65ee3690ba1be4826073aa9931d4989719aaf8206d2f3e60a6c127c8c373aaf02dc28cd1bee53a882f74656146bafeebb99dda54028f155736779c530e2bd5df5265ee487ef4f895ff197ce99ee0beb8775b5f78ece64fc88ffaa7e95afe7bf6cb4705fc46619cfe7fec1d7f6605b7bfc28d565fe796d1aff6589b67fc32fc9bfe829c29ff6b29f6ffc62b9e7fe9a0b43ff761d31ffcb1cc0ffebccdc7ff851423ffd171d5ffee70d8fff967927ffd88693fff14b4dfffa8b30fffdfbd67fff4207bfffba5cdfffe6932ffff6c107fffca6a3fffecaadffff90d6ffffd8357ffff1d03ffffaf61ffffe37afffff5f37ffffc78bffffec41fffff920fffffd9d7fffff2d3fffffb75fffffe70ffffff777fffffd1bffffff05ffffffaaffffffe37ffffff63ffffffcdffffffeefffffffa7ffffffe3fffffff5fffffffcfffffffe,
@@ -3531,6 +3703,7 @@ def p32x71 : Grid := ⟨132, 55, 60, 442, 21, 79, 32, 1269445, 10000⟩
 theorem ok32x71 : p32x71.block Cert32.t32 32 360 71 18 g32x71 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x89 : List ℕ := [
   padded 360 32768 143 1 0x680000003e8000002580000016a000000db000000840000004f800000300000001d000000118000000a9000000660000003da0000025380000167c00000d9600000836000004f6000002ffc00001d000000118700000a9800000667000003dea0000256c0000169d00000daa40000841a00004fce0000303400001d1c0000119340000a9bc0000666d00003dca4000254360001676b0000d8968000827680004e8c80002f4510001c6e8000111774000a44be00062a5c0003b311000237e100015443a000cbb9e00079e1200048da84002b82a00019f63b000f79ea80093768c0057ba080034220b001ef23a8012592f400adda980066d3ca003cbd480023d48f40151b6cc00c6a86f0074afbf00446f228028127040176d28700dac217007f746f804a20acc02b08c59018efc5900e6c0c98085318a004cb9d9902c1b4c58194d2e100e7b8d2e0845839704b6a70902ae040d818519af40dc29bfa07c44e3d845f7c434274b648a1602e3370c4c321086da390743ceda3c821c44c0712a988710a491ba7c5a7267a23191a0f51b16adb70ec2d89b080540c664586e22f258f6d20943b86e1cade041c25d1fbb4931bb8f001a7bfb9cce106af14772a20113eee61d62124e372d168d6bdc91ee7c804c41a3c527bf6fa194aadc928ab88307558c5d0d62dd6f499579e80b66c250320363b683cbb311fcc85a1be3954d53162f06c9f29d3b74188415c11329fae3ca02be73649b71ba6259b5dd81a3fbcee57363b78355a62bc92b350de7f593a4f57dff887b6be13d3e02d6cd1f237fb76fa0cc20b7d704f01bee6982f5f8795e4afcca01c07ea251ba3f6bac501fc143564fe58a3027f4df159bfb552651fe0c4228ff2f8ebf7fa94b70bfdc07cd1ff11e308ff9dbe4f7fd78fa1bfef66689ff9340feffd396d47fede8b6bff8a62a1ffd05422ffecb9c97ff839ea3ffcdf4e1ffebea00fff7f51a7ffcc98fbffeb83f9fff7db18fffcc5047ffeb8bc3fff7ec95fffcd198fffebfe97fff827abfffcee31fffecd38ffff88807fffd18dbfffedfc9ffff9076ffffd4ee7fffef67bffff99e9ffffd8d4fffff1007ffffa453ffffdd0dfffff2b4fffffaf37ffffe163fffff46dfffffba2fffffe5b7fffff61bfffffc49fffffe9cffffff7b7fffffcebfffffed9ffffff92ffffffd77ffffff13ffffffa5ffffffdefffffff37ffffffbbffffffe5fffffff6fffffffc7ffffffebfffffff9fffffffcfffffffe,
   padded 360 32768 145 1 0x308000001d40000011a000000aa000000664000003dc0000025400000167800000d8c0000082e000004ef000002fa800001cc80000116000000a7d00000655800003d34000024f60000165200000d7a80000823800004ea200002f7900001ca90000114d00000a712000064d100003cd3000024b00000161fa0000d5650000809b80004d7b40002ea9a0001c17500010e760000a2acc00061cbe0003ac340002349f800152e04000cb42c00079d6700048fb30002baf30001a20d2000f9d7c0009530d00059027800350e68001f98690012cbef000b2bc00006a1bd4003eec510025454b00160cbc800d07582007b03ea00487f36002aaa8300191303400eb6d600089f20f0050b38a802f22e3001b7c66a010000e10094c3c200564ace2031f645d01cdf578010a70d880995dd9e05819694032805fc81ce31c98107cca680963a5440555b2458306264801b5c97300f6f8f4b08afbca284e0457802baeba30186525b50d968bae878c66f8042e99fb424f8731f145eec948b317681862218854359e4f9a1d36c9720fdf3e968899483f84a52726b2808f09b95810d320b848d7de626ce93a346bc0eb9bd763fa0ebf00f967c9f900a41a64da0a27de0db921314bec97287fa84ecfe40028fde2c1554528238b02ee4365b0180f82ee832901820834eec629847965872915b3ec214fda81da70cd828a02a6dfef91237e3da195c5bc5846e5ebe1c5745d4c753ad32efeddb49ff64efc652fb78d9e7bd3cdc2ac15ea005474f665946b7bd214753e2fc5711f372dff8fa962d287dac0f383f007b33df92c2d0cfd16ed927ec34b88bf79c2dd9fc742ebefe815cfa7f5f2aedbfbc9546dfe3d1374ff4401217fb1d4dcbfdf95609ff29794cffa77fef7fdb9595bff10dda5ff9e1a20ffd805cf7fefb734bff962141ffd51636ffeea5dc7ff900233ffd2eee1ffede854fff8c0f57ffd1ac53ffed8829fff8a79afffd15d27ffed8933fff8b4cdfffd2012fffede967fff8e703fffd3899fffeea14ffff93a97fffd5dc3fffefa4dffff9aa4ffffd8d37ffff0e43ffffa2f9ffffdc44fffff24e7ffffac33ffffe005fffff3d2fffffb5e7ffffe3e3fffff55dfffffbfafffffe7c7fffff6e3fffffc91fffffeb6ffffff857fffffd23fffffeedffffff9affffffda7ffffff1bffffffadffffffe0fffffff47ffffffbbffffffe5fffffff6fffffffc7ffffffebfffffff9fffffffcfffffffe,
@@ -3572,6 +3745,7 @@ def p32x89 : Grid := ⟨132, 55, 64, 465, 21, 101, 32, 5020752, 10000⟩
 theorem ok32x89 : p32x89.block Cert32.t32 32 360 89 18 g32x89 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x107 : List ℕ := [
   padded 360 32768 230 10 0x110b2dd728de99e7d49b7ce78a639c463d3c978e56a399b64d546687622b789010d65ac03e6b7a558d05e26ce6530331f2618a400074c9468a2c669f6badb441ff78da942d560d80ade266da233eb379398609c252d2f4e3d65c77732b27953a2aa1e21d5a8ec0eecd5aedd7757f1b2bc1936ee5e3ece132f36685ba7a5b82393d7a75b91ee01c74af7fe09de7c718ef7be6c79a4df4d834f4fb135e5a7dd4a1b8bf0bd19a5f94d9d34fd112da17eb7cfa23f70d2651fc1a7a90fe4e76497f43ee313fae91049fdccdee8ff0d0f3a7f9761d83fd30772dfecb4062ff7bc04d7fc773a73fe7dcc9dff5b6f16ffb9fece7fe245643ff365691ffaaa542ffdbeecb7ff0c8cebff99767dffd4e1e2ffede5ca7ff86976bffcd3049ffeac488fff724387ffc4f49bffe770cdfff5ccccfffbc5247ffe3f9bbfff469a5fffb374cfffe07187fff30253fffaa8e1fffdceccffff19f47fffa1d4bfffd9819ffff0494ffff99817fffd6463fffef095ffff91ccffffd3507fffede7bffff8ae9ffffd0b4ffffeceb7ffff84fbffffce7dffffec18fffff8027ffffccb3ffffeb71fffff7c4fffffcb57ffffeaf3fffff795fffffca2fffffea87fffff76bfffffc91fffffea0ffffff737fffffc73fffffe91ffffff6cffffffc47fffffe73ffffff5dffffffbcffffffe37ffffff3bffffffadffffffdaffffffef7ffffff8bffffffc9ffffffe6fffffff47ffffffa3ffffffd5ffffffeafffffff5,
   padded 360 32768 232 11 0x4d67fc43a809b11014acb4eccaa88f43f57c69f3c2d1bd889172591326bdc231e361171728b19baa90d95045424ce678a95690effcab569444adb1f93060dc24b9d96f8ef150387a30265c90c7ac4e6f777b7749ede72bad6a08b5da9ebc5aef1e027d78641abf3c93f31f1e76d4c6cf4fea5c47b14d6ffbdce67565f0609462f90f7fab7cec7d7dbea39a49df662ca78fbc376ea7e2308c33f2ea4d7dfa448ac8fd7e5b1b7ee7f961bf8605705fcaf724cfe8fbe687f607a173fbb05ce1fe23a6aaff32c4647fa7bbab3fda1acf9fefc2494ff90d2ce7fd0841a3febc0fb9ff761cb0ffc567907fe7241f3ff578955ffb8c378ffe1ecf67ff352da3ffaaa579ffdc231cfff0f4857ff9b2c4bffd5d525ffee6450fff8a88b7ffcf18cbffebabcdfff78fd4fffc80ab7ffe8d73bfff66dd1fffc0cdefffe5f537fff5489bfffb98a9fffe3164ffff426e7fffb26cbfffe04c1ffff30fcffffaba07fffdda83ffff20a5ffffa552ffffdb3c7ffff11cbffff9fa9ffffd916fffff04d7ffff9ac3ffffd741ffffef9cfffff96b7ffffd5bbffffef0dfffff936fffffd487ffffee9bfffff909fffffd36fffffee27fffff8dbfffffd21fffffed8ffffff897fffffd03fffffec9ffffff80ffffffcb7fffffea3ffffff6dffffffc2ffffffe57ffffff4bffffffb1ffffffdcffffffef7ffffff8bffffffc9ffffffe4fffffff37ffffffa3ffffffd1ffffffe8fffffff4,
@@ -3595,6 +3769,7 @@ def p32x107 : Grid := ⟨133, 55, 65, 530, 21, 114, 32, 11314440, 10000⟩
 theorem ok32x107 : p32x107.block Cert32.t32 32 360 107 9 g32x107 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x116 : List ℕ := [
   padded 360 32768 278 66 0x1ff86c36effcbe2bf7fe9a11e3ff6690b9ffbe50feffe3eb687ff402ea3ffae36e5ffdd2cc8fff130c77ff9b5dd3ffd550d5ffedeb18fff8599c7ffcc47d3ffea2c5dfff6cccefffc20807ffe5f1a3fff50ea9fffb68f0fffe13af7fff31f9bfffa9e21fffdc0b8ffff10157fff9c0ebfffd6699fffeeb6affff8d287fffd05d3fffec431ffff7d44ffffc9ef7fffe9a9bffff6c75ffffc324ffffe6ea7ffff5ab3ffffbbf5ffffe400fffff47b7ffffb43bffffe0d5fffff32cfffffab87ffffdd33fffff1a5fffffa10fffffd8a7ffffefa3fffff92dfffffd22fffffeca7fffff7cbfffffc7dfffffe7cffffff567fffffb5bfffffdedffffff10ffffff937fffffcdbfffffe89ffffff50ffffffac7fffffd83fffffecdffffff6affffffb77fffffdc3fffffee5ffffff74ffffffbb7fffffde3fffffef1ffffff78ffffffbd7fffffdebfffffef5ffffff7affffffbd,
   padded 360 32768 283 73 0xffdbb2bc7ff074ba3ff95a641ffd2952cffeca13e7ff7bfe0bffc7d871ffe824a0fff5e09d7ffbb5d93ffe2f379fff3b876fffad0ce7ffdd058bfff1449dfff9cd80fffd65677ffee83ebfff8abb1fffcee62fffeb7707fff76be3fffc6b95fffe8204ffff60f37fffbdd8bfffe4835ffff4974ffffb44e7fffe0a4bffff3059ffffaa22ffffdc857ffff15a3ffff9f51ffffd822ffffef927ffff93b3ffffd365ffffeda0fffff86f7ffffce1bffffeb69fffff780fffffc7c7ffffe8abfffff64dfffffbf4fffffe4e7fffff493fffffb29fffffdeeffffff1c7fffff9d3fffffd49fffffecaffffff757fffffc13fffffe35ffffff2affffff9c7fffffd0bfffffe99ffffff52ffffffac7fffffd73fffffec1ffffff62ffffffb37fffffd9bfffffed1ffffff6affffffb57fffffdb3fffffed9ffffff6cffffffb6,
@@ -3604,6 +3779,7 @@ def p32x116 : Grid := ⟨133, 55, 62, 555, 21, 119, 32, 15465006, 10000⟩
 theorem ok32x116 : p32x116.block Cert32.t32 32 360 116 2 g32x116 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x118 : List ℕ := [
   padded 360 110000 294 100 0x1fff17698fff9d73f7ffd64ba3ffee5f29fff88eacfffcdc817ffead8c3fff7198dfffc426efffe6e017fff576d3fffb9631fffe273effff3a637fffad7bbfffdd945ffff1a7effffa0737fffd841bfffef7bdffff9246ffffd27a7fffed20bffff82e5ffffcc32ffffea8f7ffff7213ffffc54dffffe7b8fffff5f47ffffbd73ffffe471fffff490fffffb407ffffe05bfffff2cdfffffa78fffffdac7fffff043fffff94dfffffd22fffffec37fffff763fffffc39fffffe52ffffff3f7fffffa8bfffffd7dfffffed6ffffff757fffffbe3fffffe0dffffff10ffffff8c7fffffc7bfffffe49ffffff28ffffff967fffffcbbfffffe61ffffff32ffffff9a7fffffcd3fffffe6dffffff36ffffff9b,
   padded 360 110000 296 110 0x7ffdecdd3fff1fabdfffa15cafffd81eb7ffef36abfff8f129fffd0920fffec19f7fff7a91bfffc8239fffe8a32ffff63d37fffbed0bfffe4d19ffff4ad2ffffb4967fffe0a3bffff2f7dffffa96cffffdc137ffff11a3ffff9d35ffffd710ffffef0b7ffff8fa3ffffd171ffffecb4fffff7ff7ffffcadbffffe9e9fffff6ccfffffc287ffffe63bfffff529fffffb6cfffffe0e7fffff2b3fffffa45fffffd82fffffee87fffff843fffffc8dfffffe70ffffff497fffffabbfffffd89fffffed8ffffff737fffffbcbfffffdf9ffffff04ffffff857fffffc43fffffe29ffffff18ffffff8d7fffffc73fffffe3dffffff20ffffff907fffffc8bfffffe45ffffff22ffffff91,
@@ -3625,6 +3801,7 @@ def p32x118 : Grid := ⟨133, 55, 65, 602, 21, 123, 32, 19857461, 10000⟩
 theorem ok32x118 : p32x118.block Cert32.t32 32 360 118 8 g32x118 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g32x126 : List ℕ := [
   padded 360 110000 342 480 0x1fffffc14fffffe0e7fffff093fffff851fffffc2efffffe187fffff0d3fffff86dfffffc38fffffe1d7fffff0ebfffff879fffffc3cfffffe1f7fffff0fbfffff87dfffffc3efffffe1f,
   padded 360 110000 339 525 0xfffffde87ffffef53fffff7adfffffbdafffffdee7ffffef7bfffff7bdfffffbe0fffffdf17ffffef8bfffff7c5fffffbe4fffffdf27ffffef93fffff7c9fffffbe4fffffdf27ffffef93fffff7c9fffffbe4fffffdf2,
@@ -3648,6 +3825,7 @@ def p32x126 : Grid := ⟨133, 55, 63, 702, 21, 131, 32, 32739419, 10000⟩
 theorem ok32x126 : p32x126.block Cert32.t32 32 360 126 9 g32x126 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g16x0 : List ℕ := [
   padded 228 32768 228 4294967296 0x0,
   padded 228 32768 1 4026531841 0x0,
@@ -3664,6 +3842,7 @@ def g16x0 : List ℕ := [
   padded 228 32768 1 316972127 0x1000000038000000380000001c00000016000000340000006ac0000039e000003b6000005de8000093080000864c00009d940000f3418001446d800179ec800243b7d00342100004fac3d4074574ce0ac546690e8dc7881127714d1002d6f68c0cd8071,
   padded 228 32768 1 210371858 0x400000002000000060000000d0000000bc000000620000006d000000d000000122400000b2c00000d52000012d280001807400017ab80001e1030002858a000330f50003f1cd0005ab46d007e02b280b3208d40f2d7966142a9bcc17c1ed9617d3aa8e9365f4996d26eaada]
 theorem ok16x0 : Triangle.block 7 16 57 228 0 [[1]] g16x0 7 = true := by decide +kernel
+
 def g16x7 : List ℕ := [
   padded 228 32768 1 140596734 0x3000000018000000100000000e0000001900000027000000204000001320000018f00000264000002b0000001f3e00002716000031a38000397cc0003ce4e0004caa50005f43f80076e5cc0095226400cbeb2c010dfa1d816517e101c17b03021677eb82292c16d9e6304e0163d56252df590129,
   padded 228 32768 1 89450474 0x600000009000000050000000380000003c0000005b0000006e800000574000003ee0000055d000006b500000695400005ada000070a0000081e50000904bc000a0bba000c351a000e88398011e2f300162e8b401cb43b1023c8c2482bb02d98322710fe34b2ec222fdf27eb254313f8d8d3f1e60e9c87c70,
@@ -3703,6 +3882,7 @@ def p16x7 : Grid := ⟨131, 55, 32, 530, 23, 14, 16, 47707, 10000⟩
 theorem ok16x7 : p16x7.block Cert32.t16 16 228 7 17 g16x7 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g16x24 : List ℕ := [
   padded 228 32768 2 1 0x8000000040000000400000002000000018000000100000000c000000080000000580000003c000000280000001c000000128000000c80000008a0000005d0000003f8000002b4000001d600000141000000db0000009640000067600000474000003128000021f80000178a0000105a00000b63800007f3c0000590c00003e7400002be900001ef1800015dca0000f7b20000afd000007d0a0000591de0003fa190002d853000209ce00017661c0010cdfd000c14558008afa840063f3fa0047da8d00339cf6002504ce401a7fb90012ea7ee00d7507100988381c06b7a4a804b45a64034573f382417916418a713a810a868250b1efdde8753622a44c16373a309c09921e87ab4992d4c7404b66133c46c48e8263f0e5ae8a405789254334697eb21a7a5e6091e6f6b399b6815b379dbcee323364b755aba77bc28cbe45ea504a0cf8830dbb7d7868de3f29edebdfbac52eefea1888d7f938f663fdf307c5ff64ca2effd32ab47ff35cccbffc86475fff11b50fffc1dba7fff043f3fffc21b5ffff14aeffffc9eb7ffff4123ffffd781fffff7d8fffffe6f7fffffb8bffffff3dffffffe2fffffffc,
   padded 228 32768 2 1 0x400000002000000010000000100000000c0000000800000005000000038000000280000001a000000120000000c000000084000000580000003b000000280000001b000000124000000c6000000868000005b8000003e4000002a8000001d18000013f800000dba000009740000068600000482c0000320c000022c90000183c800010ec00000bd76000084de00005d66800041ccc0002e75a00020de2000174c3800108adc000bc416000861690005fa1800044442c0030c4a00022d9aa0018e7df8011ca74400cb2a2a0090cba70066fec2004911588033aa8c2024621ea0197eee0011c321080c4a72ac08702e2d05bddd4f03de11b0c29362a941b1aafe41195103a0b3c656f8710d899c45e416082a7158c8194dc4fe0ece8ce448814493d4cc299f72a8e5ddbd736e01dac7a1b7e369e0f7a33780dcce5cce39148ed2fe8f979383d093d9b547c1f2c31a18fb8458ed7e834dcfbf844b1b9fd8a1a62ff3bae247fc41b3abfee1d775ffac6e78ffe822c57ff9583fbffe300cdfff84e06fffe028f7fff80013fffe0c01ffff89f2ffffe5047ffffa13bffffebf9fffffbfcffffff3a7fffffdcbffffffa1fffffff0fffffffe,
@@ -3744,6 +3924,7 @@ def p16x24 : Grid := ⟨132, 55, 46, 530, 23, 35, 16, 658579, 10000⟩
 theorem ok16x24 : p16x24.block Cert32.t16 16 228 24 18 g16x24 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g16x42 : List ℕ := [
   padded 228 32768 39 1 0x200000001000000008000000080000000400000003000000018000000100000000a0000000600000004000000024000000160000000e00000008800000054000000340000001f000000130000000bc00000072000000460000002b0000001a8000001040000009f000000618000003c00000024e0000016b000000df80000089c00000550000003470000020600000140000000c60000007a8000004be000002f0800001d2a0000121a00000b3e800006fd00000458a00002b4800001af4000010cc00000a7960000688f00004146000028c58000197aa0000fee200009f6e000063c400003e73a000271b5000187eb0000f58a000099db6000606bb0003c6dd00025df500017bbd0000edf0b000950eb8005d5990003a7076002491480016de58000e4ac88008ecdce00591a1300378a1a002294bc80158139e00d5adcf00847fbf0052068cc032b009e01f42e0b0133d3a300bd03494073c5688046b8dfd02b145a401a2953cc0fd5ee0a098d5f1505bda35e036fc9b2820c806b013753fe20b7f21ac86c2898983f4652c024d2409e154f32e98c4303b7c7038f5143fcd3804240bcd44943c22134b4909adc640ae2ce3710246c9e1b56b4905a9526a8d37b6e34bbc0ab4a85e2d119563dc2beb4534e015e81513fb147804fd9936256ad374027c6cd38da3b7cd99709c84e0804e880a7dc762670a7bbe5a5c4de4d2d92cf4d158a47b6d19843e23dcc9df3f7d0c8fb299cc07e10d8cebf3b1771dfb21c760fe15a0ba7f4009883fb53c359fe306bb6ff4d3c677fbb6689bfe5cd64dff60af26ffc3bb9b7fe94ec4bff77ecc1ffcd3bfaffed25b57ff907c03ffd6f5a5fff0f6a2fffa83f87ffe02273fff47af1fffbda90fffe83aa7fff78513fffcfcf9fffeef5effffa0077fffde5dbffff4441ffffbecaffffe9747ffff83d3ffffd575fffff17cfffffb137ffffe563fffff70dfffffd00ffffff007fffffab3fffffe41ffffff6cffffffd07ffffff03ffffffadffffffe6fffffff77ffffffd3fffffff1fffffffafffffffe,
   padded 228 32768 41 1 0x8000000040000000200000001000000010000000080000000600000004000000028000000180000000e000000090000000580000003400000020000000130000000c000000074000000460000002b0000001a8000001040000009e000000610000003b00000024400000164000000da0000008600000052400000328000001f100000131800000bc40000073e00000478000002c1800001b3c000010d200000a670000066f800003fc4000027820000187f00000f328000096f800005dca00003a4d0000244380001691c0000e0de00008c1a0000575600003678000021fc40001536c0000d3f300008464c00052b9600033b3b0002051d0001434d8000ca2680007e66e0004f0908003169e8001ee39400134dee000c0f8b000788394004b3a0c002eee49001d423180123a18800b584040070dde400461a76802b7d32001af1348010aa97100a4b02c806587a9803e78fd80265c330017805c480e5d044c08c171ae05528ae90339ceb781f2eaad412c67fea0b43b3d906bb88330401fbd5026028bd4166e1ebc0d2c9f5d07b32e40c47a2dd4a296e818617d45f5b8da0825707bf19c304607910727524e0915f077e28c29a1b126b2ff66f3aa892869fe52e6fd13bae03c940dc14f4f0485c629ed29d3161f1a91eb9c1765f60ff462532691b389a1578634d71156d66e6ad4e2b87f1e76dcd185f0eea8d47557704df46bc4322875e7423796f5d2fbb67bd6b97abe4ed2c1df50d3cc2fb98b9af7e3d04e3bf4c8592dfb8f0784fe401d5b7f50714e3fbb86289fe56b87aff5bb5517fc0d48bbfe7d3081ff6ca4f4ffc81ecd7feae7ab3ff812709ffd08a04ffee52027ff971623ffd94231fff1c176fffac90a7ffe1960bfff4f605fffc02a8fffe90747fff7c4bbfffd101dfffef4deffffa17f7fffdeb63ffff4531ffffbec4ffffe9517ffff825bffffd4b1fffff124fffffaec7ffffe463fffff6a5fffffcd8fffffef17fffffa5bfffffe1dffffff60ffffffcb7fffffeebffffffa5ffffffe2fffffff67ffffffd3fffffff1fffffffafffffffe,
@@ -3793,6 +3974,7 @@ def p16x42 : Grid := ⟨132, 55, 55, 530, 23, 57, 16, 10301915, 10000⟩
 theorem ok16x42 : p16x42.block Cert32.t16 16 228 42 22 g16x42 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 def g16x64 : List ℕ := [
   padded 228 32768 137 1 0x3ec237a71f763d756fc467e3e7e645e753f4ea8975fb3bfc88fdf477407f1fc645bfa0261a1fd71a482fee9513f7f8987473fcdb9fd9feab4412ff6fea987fc32d5abfe65e39dff5375dcffb787b27fe19c62bff347001ffaae99affdc7d787ff1341c3ff9d8129ffd71578ffef07517ff8f8923ffd17d59ffeccb1cfff8147e7ffcbd24bffea8b95fff730cefffc634f7ffe85603fff652e9fffc0c80fffe63867fff58063fffbbaf5fffe440cffff4bec7fffb70d3fffe27cdffff4136ffffb3037fffe0f93ffff3831ffffafacffffdfc07ffff311bffffad25ffffdedafffff2c27ffffab7bffffde51fffff296fffffaab7ffffde23fffff291fffffaaefffffde57fffff2b3fffffabdfffffdecffffff2f7fffffadbfffffdf9ffffff34ffffffb07fffffe0bffffff3dffffffb2ffffffe17ffffff43ffffffb5ffffffe2fffffff47ffffffbbffffffe1fffffff4fffffffb7ffffffe3fffffff5fffffffafffffffe7fffffff3fffffff9fffffffcfffffffe,
   padded 228 32768 139 1 0xfd225ce17ec407eebf782df0dfc5ba732fe70bdf87f55579ebfb72ff51fe0fd530ff2d0f227fa67a0abfda1255dfeff545aff939f3e7fd2503b3fecc5b11ff7ebb78ffc9c5147fe948ffbff6801adffc08838ffe589b37ff4fbc6bffb6ba5dffe195fcfff364d57ffac8523ffdd7f7dfff1c2b2fffa21a37ffd95adbfff01de9fff97b1cfffd53f17ffee7fdbfff8d88dfffd144efffecf267fff83debfffcd855fffeb7faffff7af27fffca19bfffea315ffff7300ffffc7187fffe9103ffff6c41ffffc498ffffe8247ffff66e3ffffc2a9ffffe774fffff6307ffffc15bffffe705fffff60cfffffc0a7ffffe6d3fffff601fffffc0afffffe6e7fffff613fffffc15fffffe72ffffff637fffffc23fffffe7dffffff66ffffffc47fffffe83ffffff69ffffffc4ffffffe97ffffff73ffffffc5ffffffe8fffffff77ffffffc3ffffffe9fffffff6fffffffc7ffffffebfffffff5fffffffafffffffe7fffffff3fffffff9fffffffcfffffffe,
@@ -3846,4 +4028,5 @@ def p16x64 : Grid := ⟨135, 56, 58, 638, 23, 85, 16, 341152576, 10000⟩
 theorem ok16x64 : p16x64.block Cert32.t16 16 228 64 24 g16x64 = true := by
   apply Grid.verify_ok 0
   decide +kernel
+
 end ShrincsGolfCandidate.Match.Pair.GF

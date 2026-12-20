@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.S2795.RedProjRun
@@ -161,18 +162,18 @@ theorem one_guess_strikes (k : BitVec 128) (w : Plant) (pm : MsgTab) (raw : CtrT
   rw [J8.Shared.record_fresh st _ msg (by rfl)]
   exact (of_decide_eq_true (yes u.1)).2
 
-def rowCovered (sd : List GoodDigest) (g : GoodDigest) : Prop :=
-  CodeW.Route.covered g.pos.U (Bind2.signedAt sd g.pos) g.ch
+def rowCovered (sd : List PairedVerify.Item) (g : PairedVerify.Item) : Prop :=
+  CodeW.View.Route.covered g.pos.U (Bind2.signedAt sd g.pos) g.c
 
-theorem rowCovered_mono (a b : List GoodDigest) (g : GoodDigest)
+theorem rowCovered_mono (a b : List PairedVerify.Item) (g : PairedVerify.Item)
     (h : ∀ y ∈ a, y ∈ b) (c : rowCovered a g) : rowCovered b g :=
-  CodeW.Route.covered_mono (fun _ hc => h _ hc) c
+  CodeW.View.Route.covered_mono (fun _ hc => h _ hc) c
 
 section
-variable {P : Prm Salt GoodDigest} (acc : P.accProb < 1)
+variable {P : Prm Salt PairedVerify.Item} (acc : P.accProb < 1)
 include acc
 
-theorem real_Ycov_lt_one (C : List GoodDigest) : Ycov P rowCovered C < 1 := by
+theorem real_Ycov_lt_one (C : List PairedVerify.Item) : Ycov P rowCovered C < 1 := by
   have density : cov P rowCovered C ≤ 1 := SpikeJ.ev_le_const _ fun _ => ind_le_one _
   have e : Ycov P rowCovered C = P.accProb * cov P rowCovered C := by
     unfold Ycov cov Prm.accProb
@@ -181,13 +182,13 @@ theorem real_Ycov_lt_one (C : List GoodDigest) : Ycov P rowCovered C < 1 := by
   rw [e]
   exact (mul_le_of_le_one_right (by simp) density).trans_lt acc
 
-theorem no_Ycov_struck_rate (w : Plant) (raw : CtrTab) (C : List GoodDigest) :
+theorem no_Ycov_struck_rate (w : Plant) (raw : CtrTab) (C : List PairedVerify.Item) :
     ¬ TableRate openAns w raw (struckChecks w raw) (Ycov P rowCovered C) :=
   fun hr => (real_Ycov_lt_one acc C).not_ge (struck_rate_one w raw hr)
 
 /-- The proposed survival inequality already fails on this fixed-key, one-query experiment. -/
 theorem one_guess_breaks_fixed_survival (k : BitVec 128) (w : Plant) (pm : MsgTab) (raw : CtrTab)
-    (hk : k = skPrfOf w.key) (C : List GoodDigest) :
+    (hk : k = skPrfOf w.key) (C : List PairedVerify.Item) :
     1 < Pr[Struck w raw | (simulateQ S2795.Transfer.shared (gameWith openAns w pm raw 1 (guessPlayer k))).run' ∅] +
       (1 - Ycov P rowCovered C)^1 := by
   rw [one_guess_strikes k w pm raw hk,pow_one]

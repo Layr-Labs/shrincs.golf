@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.SkelCorrFts
@@ -181,23 +182,23 @@ theorem Same.full (e : Same h c d) (A : Judge) (t : Tr) (k : Nat) :
     simp only [queue, changeAt, initial, List.map_nil] at he
     exact he
 
-theorem fts (h : Hash) (gd : GoodDigest) (tops : List (Node × Node)) (k tree lf : Nat) :
-    Same h (upCtx (ftsCtx gd.pos.nat tops (gd.ch.digits 0)) k 0 tree lf)
+theorem fts (h : Hash) (gd : PairedVerify.Item) (tops : List (Node × Node)) (k tree lf : Nat) :
+    Same h (upCtx (ftsCtx gd.pos.nat tops (PairedVerify.digits PairedVerify.books gd 0)) k 0 tree lf)
       (upCtx (ftsCtx gd.pos.nat tops []) k 0 tree lf) := by
   refine ⟨rfl, rfl, ?_⟩
   intro j i a
   match j with
   | 0 =>
     exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2)
-      (e := (gd.ch.digits 0).getD 2 0) (digit_le gd.ch (r := 0) (by decide) 2) _).trans
+      (e := (PairedVerify.digits PairedVerify.books gd 0).getD 2 0) (PairedVerify.head_bound gd 2) _).trans
       (Corr.save_fst h (e := ([] : List Nat).getD 2 0) (Nat.zero_le _) _).symm
   | 1 =>
     exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1)
-      (e := (gd.ch.digits 0).getD 1 0) (digit_le gd.ch (r := 0) (by decide) 1) _).trans
+      (e := (PairedVerify.digits PairedVerify.books gd 0).getD 1 0) (PairedVerify.head_bound gd 1) _).trans
       (Corr.save_fst h (e := ([] : List Nat).getD 1 0) (Nat.zero_le _) _).symm
   | 2 =>
     exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0)
-      (e := (gd.ch.digits 0).getD 0 0) (digit_le gd.ch (r := 0) (by decide) 0) _).trans
+      (e := (PairedVerify.digits PairedVerify.books gd 0).getD 0 0) (PairedVerify.head_bound gd 0) _).trans
       (Corr.save_fst h (e := ([] : List Nat).getD 0 0) (Nat.zero_le _) _).symm
   | _ + 3 => rfl
 
@@ -219,9 +220,9 @@ theorem carry {v : CircuitVals} {sr : SrchTab} {p : HTPos} {l : Fin 4} {q : VT �
 /-- Inputs of the physical search and its carry-shifted replay. -/
 structure Replay (h : Hash) (seed : BitVec 128) (v : CircuitVals) (sr : SrchTab) : Prop where
   ends : ∀ (p : HTPos) (l : Nat) (hl : l < 3),
-    (evalWithAnswerFn h (htLeavesM seed l (htTree l p.nat) (some (p.leafAt l)))).1 =
+    (evalWithAnswerFn h (PairedVerify.NewRow.htLeavesM seed l (htTree l p.nat) (some (p.leafAt l)))).1 =
     leafVals v ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree
-  owners : ∀ gd : GoodDigest, (evalWithAnswerFn h (ftsRoundsM seed gd ROUNDS [])).1 =
+  owners : ∀ gd : PairedVerify.Item, (evalWithAnswerFn h (PairedVerify.signRounds seed gd ROUNDS [])).1 =
     ownerTops v (posFin gd.pos)
   run : ∀ w : WotsLeaf, evalWithAnswerFn h (realU (skipOK w.l.val) v w (parentCarry v sr w)) =
     selected v sr w.sub
@@ -239,32 +240,33 @@ theorem Replay.layer_eq (E : Replay h seed v sr) (p : HTPos) (l : Nat) (hl : l <
   rw [E.ends p l hl]
   exact he
 
-noncomputable def offered (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : Node) :=
-  let tops := (evalWithAnswerFn h (ftsRoundsM seed gd ROUNDS [])).1
+noncomputable def offered (h : Hash) (seed : BitVec 128) (gd : PairedVerify.Item) (up : Node) :=
+  let tops := (evalWithAnswerFn h (PairedVerify.signRounds seed gd ROUNDS [])).1
   let k := gd.pos.uLog + 3
-  let c := upCtx (ftsCtx gd.pos.nat tops (gd.ch.digits 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
-  evalWithAnswerFn h (fullU c (accU (skipOK 0) 0 (auth0Strip 0 up).2) (ftsShape gd.pos.uLog) k)
+  let c := upCtx (ftsCtx gd.pos.nat tops (PairedVerify.digits PairedVerify.books gd 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
+  evalWithAnswerFn h (fullU c (PairedVerify.choose0 (auth0Strip 0 up).2) (ftsShape gd.pos.uLog) k)
 
 /-- Full equality of selected trees, with just the saved openings replaced. -/
-theorem Replay.offered_eq (E : Replay h seed v sr) (gd : GoodDigest) (q : VT × VT)
+theorem Replay.offered_eq (E : Replay h seed v sr) (gd : PairedVerify.Item) (q : VT × VT)
     (hp : selected v sr (here gd.pos 0) = some q) :
     let k := gd.pos.uLog + 3
     let tops := ownerTops v (posFin gd.pos)
-    let c := upCtx (ftsCtx gd.pos.nat tops (gd.ch.digits 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
+    let c := upCtx (ftsCtx gd.pos.nat tops (PairedVerify.digits PairedVerify.books gd 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
     offered h seed gd (sibling gd.pos 0 q) =
       (selected v sr (.fts (posFin gd.pos))).map (Save.pair h c k) := by
   have he := E.run (wotsLeafAt 0 gd.pos)
   unfold realU ctxU at he
   rw [carry hp, sub_zero] at he
   simp only [ctxOf, STree.shape, STree.height, show (posFin gd.pos).val = gd.pos.nat from rfl, posULog_nat] at he
+  rw [judgeU, if_pos (show (wotsLeafAt 0 gd.pos).l.val = 0 from rfl)] at he
   unfold offered
   dsimp only
   rw [E.owners gd, (Save.fts h gd _ _ _ _).full, ← he]
   rfl
 
-theorem offer_none (gd : GoodDigest) (up : Node)
-    (e : evalWithAnswerFn h (ftsOfferM seed gd up) = none) : offered h seed gd up = none := by
-  rw [ftsOfferM, evalWithAnswerFn_bind] at e
+theorem offer_none (gd : PairedVerify.Item) (up : Node)
+    (e : evalWithAnswerFn h (PairedVerify.tryFts seed gd up) = none) : offered h seed gd up = none := by
+  rw [PairedVerify.tryFts, evalWithAnswerFn_bind] at e
   dsimp only at e
   rw [evalWithAnswerFn_bind] at e
   generalize he : evalWithAnswerFn h (fullU _ _ _ _) = s at e

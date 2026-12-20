@@ -3,16 +3,27 @@
 import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.CostSound
 import Mathlib.Tactic.IntervalCases
+
 section
+-- (merged from ShrincsGolfCandidate/Match/SearchQuart.lean)
+/-! Third and fourth central moments of the pair count, and the fourth-moment tail bound
+(Markov on `(a - cnt) ^ 4`), a sharper cell than `cantelli` away from the mean. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
 section
 variable {R : Type*} [Fintype R] [Nonempty R]
+
+/-- Split off the first entry of a list. -/
 lemma ex_cons (n : ℕ) (F : (Fin (n + 1) → R) → ℝ) :
     𝔼 f : Fin (n + 1) → R, F f = 𝔼 x : R, 𝔼 f : Fin n → R, F (Fin.cons x f) := by
   rw [← ex_equiv (Fin.consEquiv fun _ : Fin (n + 1) => R), ex_prod]
   refine expect_congr rfl fun x _ => expect_congr rfl fun f _ => ?_
   simp [Fin.consEquiv]
+
+/-- Third and fourth moments of a sum of independent centred terms. -/
 lemma iid_34 (h : R → ℝ) (h0 : 𝔼 r, h r = 0) : ∀ n : ℕ,
     𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 3 = n * 𝔼 r, h r ^ 3 ∧
     𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 4 = n * 𝔼 r, h r ^ 4 + 3 * n * ((n : ℝ) - 1) * (𝔼 r, h r ^ 2) ^ 2
@@ -59,12 +70,18 @@ lemma iid_34 (h : R → ℝ) (h0 : 𝔼 r, h r = 0) : ∀ n : ℕ,
         Fintype.expect_const]
       push_cast; ring
 end
+
 section
 variable {R : Type*} [Fintype R] [DecidableEq R] [Nonempty R]
+
+/-- Centred indicator of `x = r`. -/
 noncomputable def kk (r x : R) : ℝ := (if x = r then (1 : ℝ) else 0) - 1 / Fintype.card R
+
 lemma card_ne : (Fintype.card R : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+
 lemma kk_ex (r : R) : 𝔼 x, kk r x = 0 := by
   simp only [kk]; rw [expect_sub_distrib, ex_hit, Fintype.expect_const, sub_self]
+
 lemma kk_pow (r : R) (j : ℕ) : 𝔼 x, kk r x ^ j =
     1 / Fintype.card R * (1 - 1 / Fintype.card R) ^ j + (1 - 1 / Fintype.card R) * (-(1 / Fintype.card R)) ^ j := by
   have hc := card_ne (R := R)
@@ -74,10 +91,12 @@ lemma kk_pow (r : R) (j : ℕ) : 𝔼 x, kk r x ^ j =
   simp only [this]
   rw [expect_add_distrib, ← mul_expect, ex_hit, Fintype.expect_const]
   ring
+
 lemma kk_sum (x : R) : ∑ r, kk r x = 0 := by
   have hc := card_ne (R := R)
   simp only [kk, sum_sub_distrib, sum_ite_eq, mem_univ, if_true, sum_const, card_univ, nsmul_eq_mul]
   field_simp; ring
+
 lemma kk_sq_sum (x : R) : ∑ r, kk r x ^ 2 = 1 - 1 / Fintype.card R := by
   have hc := card_ne (R := R)
   have : ∀ r, kk r x ^ 2 = (1 - 2 / Fintype.card R) * (if x = r then (1 : ℝ) else 0) + 1 / (Fintype.card R : ℝ) ^ 2 := by
@@ -86,12 +105,18 @@ lemma kk_sq_sum (x : R) : ∑ r, kk r x ^ 2 = 1 - 1 / Fintype.card R := by
   rw [sum_add_distrib, ← mul_sum]
   simp only [sum_ite_eq, mem_univ, if_true, sum_const, card_univ, nsmul_eq_mul]
   field_simp; ring
+
+/-- Centred count of `r` in a list. -/
 noncomputable def Sg {m : ℕ} (r : R) (g : Fin m → R) : ℝ := ∑ j, kk r (g j)
+/-- Sum of the squared centred counts. -/
 noncomputable def Qg {m : ℕ} (g : Fin m → R) : ℝ := ∑ r, Sg r g ^ 2
+
 lemma Sg_sum {m : ℕ} (g : Fin m → R) : ∑ r, Sg r g = 0 := by
   unfold Sg; rw [sum_comm]; simp [kk_sum]
+
 lemma Sg_cons {m : ℕ} (x : R) (g : Fin m → R) (r : R) : Sg r (Fin.cons x g : Fin (m + 1) → R) = kk r x + Sg r g := by
   unfold Sg; rw [Fin.sum_univ_succ]; simp
+
 lemma Qg_cons {m : ℕ} (x : R) (g : Fin m → R) :
     Qg (Fin.cons x g : Fin (m + 1) → R) = (1 - 1 / Fintype.card R) + 2 * Sg x g + Qg g := by
   have h1 : ∑ r, kk r x * Sg r g = Sg x g := by
@@ -105,10 +130,14 @@ lemma Qg_cons {m : ℕ} (x : R) (g : Fin m → R) :
   have : ∀ r, (kk r x + Sg r g) ^ 2 = kk r x ^ 2 + 2 * (kk r x * Sg r g) + Sg r g ^ 2 := fun r => by ring
   simp only [this]
   rw [sum_add_distrib, sum_add_distrib, ← mul_sum, kk_sq_sum, h1]
+
 lemma Sg_ex {m : ℕ} (g : Fin m → R) : 𝔼 x, Sg x g = 0 := by
   rw [Fintype.expect_eq_sum_div_card, Sg_sum, zero_div]
+
 lemma Sg_ex2 {m : ℕ} (g : Fin m → R) : 𝔼 x, Sg x g ^ 2 = Qg g / Fintype.card R := by
   rw [Fintype.expect_eq_sum_div_card]; rfl
+
+/-- First two moments of `Qg`. -/
 lemma Qg_mom : ∀ m : ℕ, 𝔼 g : Fin m → R, Qg g = m * (1 - 1 / Fintype.card R) ∧
     𝔼 g : Fin m → R, Qg g ^ 2 = (m : ℝ) ^ 2 * (1 - 1 / Fintype.card R) ^ 2 +
       2 * m * ((m : ℝ) - 1) * (1 / Fintype.card R) * (1 - 1 / Fintype.card R)
@@ -140,6 +169,8 @@ lemma Qg_mom : ∀ m : ℕ, 𝔼 g : Fin m → R, Qg g = m * (1 - 1 / Fintype.ca
       simp only [e]
       rw [expect_add_distrib, expect_add_distrib, Fintype.expect_const, ← mul_expect, a1, a2]
       push_cast; ring
+
+/-- The pair count, centred: a sum over the first list of the centred counts in the second. -/
 lemma cnt_center (n m : ℕ) (p : (Fin n → R) × (Fin m → R)) :
     (cnt p.1 p.2 : ℝ) - n * m / Fintype.card R = ∑ i, Sg (p.1 i) p.2 := by
   have : (cnt p.1 p.2 : ℝ) = ∑ i, ∑ j, if p.2 j = p.1 i then (1 : ℝ) else 0 := by
@@ -147,6 +178,8 @@ lemma cnt_center (n m : ℕ) (p : (Fin n → R) × (Fin m → R)) :
     simp only [cnt, eq_comm]
   simp only [Sg, kk, sum_sub_distrib, this, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
+
+/-- **Third and fourth central moments of the pair count.** -/
 theorem cnt_m34 (n m : ℕ) :
     𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 3 =
       n * (m * 𝔼 x, kk (Classical.arbitrary R) x ^ 3) ∧
@@ -186,6 +219,8 @@ theorem cnt_m34 (n m : ℕ) :
     simp only [this]
     rw [← expect_div]
     ring
+
+/-- The moments in closed form. -/
 theorem cnt_m34_closed (n m : ℕ) :
     𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 3 =
       n * m * (Fintype.card R - 1) * (Fintype.card R - 2) / (Fintype.card R : ℝ) ^ 3 ∧
@@ -199,6 +234,8 @@ theorem cnt_m34_closed (n m : ℕ) :
   constructor
   · field_simp; ring
   · field_simp; ring
+
+/-- **Fourth-moment tail bound** for fewer than `T` pairs, any shift `a > T - 1`. -/
 theorem quart_tail (n m T : ℕ) (a : ℝ) (ha : (T : ℝ) - 1 < a) :
     pT R n m T * (a - T + 1) ^ 4 ≤ 𝔼 p : (Fin n → R) × (Fin m → R), (a - cnt p.1 p.2) ^ 4 ∧
     𝔼 p : (Fin n → R) × (Fin m → R), (a - cnt p.1 p.2) ^ 4 =
@@ -228,26 +265,42 @@ theorem quart_tail (n m T : ℕ) (a : ℝ) (ha : (T : ℝ) - 1 < a) :
       ← mul_expect, ← mul_expect, ← mul_expect, h1, h2, h3, h4]
     ring
 end
+
 end ShrincsGolfCandidate.Match
 end
+
 section
+-- (merged from ShrincsGolfCandidate/Match/CostLevel.lean)
+/-! One level of the cost recursion: a passed check `lev` gives the table of a node from the tables of its children. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match.Cost
+
 open Shp Pair
+
+/-- Chance of fewer than `T` pairs after `s` entries. -/
 noncomputable def pr2 (b T s : ℕ) : ℝ := pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T
+
 lemma pr2_anti (b T : ℕ) : ∀ s t, s ≤ t → pr2 b T t ≤ pr2 b T s := fun _ _ h => Pair.pT_anti h T
 lemma pr2_le (b T s : ℕ) : pr2 b T s ≤ 1 := pr_le_one _
 lemma pr2_nonneg (b T s : ℕ) : 0 ≤ pr2 b T s := pr_nonneg _
 lemma pr2_mono (b s : ℕ) {T T' : ℕ} (h : T ≤ T') : pr2 b T s ≤ pr2 b T' s := pr_mono fun _ hp => lt_of_lt_of_le hp h
+
+/-- With the actual join modulus, the chance of fewer than `T` pairs after `s` entries. -/
 noncomputable def prM (b T s : ℕ) : ℝ := pT (Fin (bins b)) ((s + 1) / 2) (s / 2) T
+
 lemma prM_anti (b T : ℕ) : ∀ s t, s ≤ t → prM b T t ≤ prM b T s := fun _ _ h => Pair.pT_anti h T
 lemma prM_le (b T s : ℕ) : prM b T s ≤ 1 := pr_le_one _
 lemma prM_nonneg (b T s : ℕ) : 0 ≤ prM b T s := pr_nonneg _
 lemma prM_mono (b s : ℕ) {T T' : ℕ} (h : T ≤ T') : prM b T s ≤ prM b T' s := pr_mono fun _ hp => lt_of_lt_of_le hp h
+
 lemma bins_pos (b : ℕ) : 0 < bins b := Nat.pos_of_ne_zero (NeZero.ne _)
+
 lemma prM_pow (b T s : ℕ) : prM (2^b) T s = pr2 b T s := by
   unfold prM pr2
   rw [bins, if_neg (by positivity)]
+
 lemma Kmul_lt (s : ℕ) (h : 2 ≤ s) : Ky Nat.mul s < Ky Nat.mul (s + 1) := by
   unfold Ky
   have e : (s + 1) / 2 = (s + 1 + 1) / 2 ∧ s / 2 < (s + 1) / 2 ∨ (s + 1) / 2 < (s + 1 + 1) / 2 ∧ s / 2 = (s + 1) / 2 := by omega
@@ -255,13 +308,17 @@ lemma Kmul_lt (s : ℕ) (h : 2 ≤ s) : Ky Nat.mul s < Ky Nat.mul (s + 1) := by
   rcases e with ⟨a, b⟩ | ⟨a, b⟩
   · rw [← a]; exact Nat.mul_lt_mul_of_pos_left b (by omega)
   · exact Nat.mul_lt_mul_of_lt_of_le a b.le (by omega)
+
 lemma Kmul_le (s t : ℕ) (h : Ky Nat.mul s < Ky Nat.mul t) : s ≤ t := by
   by_contra hc
   exact absurd (Nat.mul_le_mul (show (t + 1) / 2 ≤ (s + 1) / 2 by omega) (show t / 2 ≤ s / 2 by omega)) (not_le.2 h)
+
 lemma sub_cast_le (A B : ℕ) : (A : ℝ) - B ≤ ((A - B : ℕ) : ℝ) := by
   rcases le_total B A with h | h
   · rw [Nat.cast_sub h]
   · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, sub_nonpos]; exact_mod_cast h
+
+/-- The fourth-moment cell, any shift `σ`. -/
 lemma quart_mod (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * bins b < Ky Nat.mul s) :
     prM b T s * ((Ky Nat.mul s - (T - 1) * bins b + σ : ℕ) : ℝ) ^ 4
       ≤ (qn (bins b - 1) (Ky Nat.mul s) (Ky Nat.mul s * (bins b - 1)) σ : ℕ) := by
@@ -308,22 +365,27 @@ lemma quart_mod (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * bins b < Ky Nat
         mul_le_mul_of_nonneg_left h1 (by positivity)
     _ = _ := by rw [h2]
     _ ≤ _ := by rw [hF]; linarith
+
+/-- The fourth-moment cell, any shift `σ`. -/
 lemma quart_ok (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * 2 ^ b < Ky Nat.mul s) :
     pr2 b T s * ((Ky Nat.mul s - (T - 1) * 2 ^ b + σ : ℕ) : ℝ) ^ 4
       ≤ (qn (2 ^ b - 1) (Ky Nat.mul s) (Ky Nat.mul s * (2 ^ b - 1)) σ : ℕ) := by
   have e : bins (2^b) = 2^b := if_neg (by positivity)
   have h := quart_mod (2^b) T s σ hT (by rwa [e])
   rwa [prM_pow, e] at h
+
 lemma cheb_eq (X c1 p : ℕ) : cheb X c1 p = cond (Nat.ble p X) W
       (mn (p * c1 * W / (p * c1 + (p - X) * (p - X)) + 1)
         (qn c1 p (p * c1) (p * c1 / (p - X)) * W /
             ((p - X + p * c1 / (p - X)) * (p - X + p * c1 / (p - X)) *
               ((p - X + p * c1 / (p - X)) * (p - X + p * c1 / (p - X)))) + 1)) := rfl
+
 lemma cell_pick (P : ℝ) (x y : ℕ) (hx : P ≤ (x : ℝ) / W) (hy : P ≤ (y : ℝ) / W) :
     P ≤ ((cond false W (mn x y) : ℕ) : ℝ) / W := by
   unfold mn; cases Nat.ble x y
   · exact hy
   · exact hx
+
 lemma cheb_mod (b T s : ℕ) (hT : 1 ≤ T) :
     prM b T s ≤ (cheb ((T - 1) * bins b) (bins b - 1) (Ky Nat.mul s) : ℕ) / W := by
   set p := Ky Nat.mul s with hp
@@ -383,10 +445,13 @@ lemma cheb_mod (b T s : ℕ) (hT : 1 ≤ T) :
   · simp only [cond_true]
     rw [div_self w.ne']
     exact prM_le b T s
+
 lemma cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
     pr2 b T s ≤ (cheb ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W := by
   have h := cheb_mod (2^b) T s hT
   rwa [prM_pow, show bins (2^b) = 2^b from if_neg (by positivity)] at h
+
+/-- The rows of the pair table. -/
 lemma prow_ok (b T : ℕ) (hT : T < thresholds (2 ^ b)) : Rw (pr2 b (T + 1)) T 2 (prow b) := by
   have key : ∀ (rs : List ℕ) (t : ℕ), (∀ i, ∀ h : i < rs.length, ∃ h' : t + i < (tab b).length, rs[i] = (tab b)[t + i]) →
       Rw (pr2 b (T + 1)) T t rs := by
@@ -414,13 +479,21 @@ lemma prow_ok (b T : ℕ) (hT : T < thresholds (2 ^ b)) : Rw (pr2 b (T + 1)) T 2
   have hl : 2 + i < (tab b).length := by rw [List.length_drop] at hi'; omega
   refine ⟨hl, ?_⟩
   simp only [e, List.getElem_drop]
+
+/-- Growing table. -/
 def Mon (A : List ℕ) : Prop := ∀ i, i + 1 < A.length → A.getD i 0 ≤ A.getD (i + 1) 0
+
+/-- Right side of the recursion. -/
 noncomputable def rhs (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : ℝ := G 0 + ∑ t ∈ range E, pr2 b T t * (G (t + 1) - G t)
+
 lemma rhs_eq (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : rhs E b G T = G 0 + Dd E G (pr2 b T) 0 := by
   rw [rhs, Dd, range_eq_Ico]
+
 lemma rhs_mono {E b : ℕ} {G : ℕ → ℝ} (hG : ∀ t < E, G t ≤ G (t + 1)) {T T' : ℕ} (h : T ≤ T') : rhs E b G T ≤ rhs E b G T' :=
   add_le_add_right (sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (pr2_mono b t h)
     (sub_nonneg.2 (hG t (mem_range.1 ht)))) _
+
+/-- A passed mean bounds the recursion. -/
 lemma rhs_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (pr2 b T) R 0 W 0) (hv : R ≤ v * W) : rhs E b G T ≤ v / S := by
   have w := W_pos
   have s := S_pos
@@ -430,12 +503,18 @@ lemma rhs_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (pr2 b T) R 0 
   rw [div_self w.ne', one_mul, Nat.cast_zero, zero_add] at h
   have : W * ((G 0 + Dd E G (pr2 b T) 0) * S) ≤ W * (v : ℝ) := by nlinarith
   exact le_of_mul_le_mul_left this w
+
+/-- Right side of the recursion. -/
 noncomputable def rhsM (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : ℝ := G 0 + ∑ t ∈ range E, prM b T t * (G (t + 1) - G t)
+
 lemma rhsM_eq (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : rhsM E b G T = G 0 + Dd E G (prM b T) 0 := by
   rw [rhsM, Dd, range_eq_Ico]
+
 lemma rhsM_mono {E b : ℕ} {G : ℕ → ℝ} (hG : ∀ t < E, G t ≤ G (t + 1)) {T T' : ℕ} (h : T ≤ T') : rhsM E b G T ≤ rhsM E b G T' :=
   add_le_add_right (sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (prM_mono b t h)
     (sub_nonneg.2 (hG t (mem_range.1 ht)))) _
+
+/-- A passed mean bounds the recursion. -/
 lemma rhsM_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (prM b T) R 0 W 0) (hv : R ≤ v * W) : rhsM E b G T ≤ v / S := by
   have w := W_pos
   have s := S_pos
@@ -445,10 +524,14 @@ lemma rhsM_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (prM b T) R 0
   rw [div_self w.ne', one_mul, Nat.cast_zero, zero_add] at h
   have : W * ((G 0 + Dd E G (prM b T) 0) * S) ≤ W * (v : ℝ) := by nlinarith
   exact le_of_mul_le_mul_left this w
+
+/-- Use every point while a CDF column is available. The rest of the
+grid still gets the Cantelli and fourth-moment checks. -/
 noncomputable def runWide (u : ℕ → ℕ) (gE : ℕ) (xs : List ℕ) : Pl → ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => Pl → ℕ → ℕ → ℕ) (run u gE)
     (fun x _ ih l => Pl.rec (motive := fun _ => ℕ → ℕ → ℕ) (run u gE .nil)
       (fun p g t _ q acc => one (mn (u p) x) g q acc (ih t)) l) xs
+
 lemma runWide_ok {E b T gE : ℕ} {G : ℕ → ℝ} {u : ℕ → ℕ}
     (hG : ∀ s < E, G s ≤ G (s+1))
     (hu : ∀ s ≤ E, prM b T s ≤ u (Ky Nat.mul s) / W)
@@ -475,12 +558,17 @@ lemma runWide_ok {E b T gE : ℕ} {G : ℕ → ℝ} {u : ℕ → ℕ}
       · simpa only [W, prM, Nat.cast_ofNat, show (2:ℝ)^32 = 4294967296 by norm_num] using hx.head
     exact one_ok hG (prM_anti b T) hst.le a hq hv e fun s' q' acc' h' hq' =>
       runWide_ok hG hu he xs l (t+1) s' q' acc' hx.tail (by omega) hl (by omega) (by omega) hq'
+
 private lemma roundedW (n : ℕ) : n ≤ (n + W - 1) / W * W := by
   have h := Nat.lt_mul_div_succ (n + W - 1) (by decide : 0 < W)
   rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm W] at h
   omega
+
+/-- The extra column starts at two reads. Pass [] to use the analytic
+bound with the legacy tables where available. Round up once, at the end. -/
 noncomputable def cdfM (c : ℕ) (G : Pl) (T : ℕ) (xs : List ℕ) : ℕ :=
   (runWide (cheb ((T-1)*c) (c-1)) (lastG G 0) (tighter xs (legacy c T)) G W 0 + W - 1) / W
+
 theorem cdfM_ok {E b T : ℕ} {G : ℕ → ℝ} {l : Pl} {xs : List ℕ}
     (hn : 2 ≤ E) (hm : ∀ s < E, G s ≤ G (s+1))
     (hg : Sq Nat.mul E G 2 l) (ht : 0 < T) (hx : Column (bins b) T 2 xs) :
@@ -489,17 +577,27 @@ theorem cdfM_ok {E b T : ℕ} {G : ℕ → ℝ} {l : Pl} {xs : List ℕ}
     (lastG_ok 0 hg (Or.inr hn)) _ l 2 0 W 0 (hx.tighter (legacy_ok _ ht))
     le_rfl hg (by decide) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
   exact rhsM_of_inv inv (roundedW _)
+
+/-- A block of consecutive root prices. A block passes the remaining
+survival bound and the accumulated charge on to the next block. -/
 noncomputable def priceBlock (u : ℕ → ℕ) (gs : List ℕ) : ℕ → ℕ → ℕ → ℕ × ℕ :=
   List.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ × ℕ) (fun _ q acc => (q,acc))
     (fun g _ ih s q acc => fn (u s) fun v => fn (s+1) fun s' =>
       cond (Nat.blt v q) (fn (acc + g*(q-v)) (ih s' v)) (ih s' q acc)) gs
+
+/-- Domination of the actual price function at the supplied points. -/
 def PricesAt (E : ℕ) (G : ℕ → ℝ) : ℕ → List ℕ → Prop
   | _, [] => True
   | s, g::gs => s ≤ E ∧ G s * S ≤ g ∧ PricesAt E G (s+1) gs
+
+/-- Each chunk has consecutive lengths. The tail may skip lengths, for
+instance after survival has fallen to a single unit. -/
 def putPrices (s : ℕ) (gs : List ℕ) (tail : Pl) : Pl :=
   match gs with
   | [] => tail
   | g::gs => .cons s g (putPrices (s+1) gs tail)
+
+/-- A checked transition can be substituted into any remaining search. -/
 lemma priceBlock_run {u : ℕ → ℕ} {gs : List ℕ} {s q acc q' acc' : ℕ}
     (ok : priceBlock u gs s q acc = (q',acc')) (gE : ℕ) (tail : Pl) :
     run u gE (putPrices s gs tail) q acc = run u gE tail q' acc' := by
@@ -518,6 +616,7 @@ lemma priceBlock_run {u : ℕ → ℕ} {gs : List ℕ} {s q acc q' acc' : ℕ}
       exact ih ok
     · rw [h, cond_true] at ok
       exact ih ok
+
 lemma putPrices_ok {E s p : ℕ} {G : ℕ → ℝ} {gs : List ℕ} {tail : Pl}
     (hp : p < s) (hg : PricesAt E G s gs)
     (ht : Okp Nat.add E G (s+gs.length-1) tail) :
@@ -528,6 +627,7 @@ lemma putPrices_ok {E s p : ℕ} {G : ℕ → ℝ} {gs : List ℕ} {tail : Pl}
     obtain ⟨hs,hg,rest⟩ := hg
     refine ⟨⟨s,hs,by rw [Ky, Nat.add_eq]; omega,hg⟩,hp,ih (Nat.lt_succ_self s) rest ?_⟩
     rwa [List.length_cons, show s+(gs.length+1) = s+1+gs.length by omega] at ht
+
 theorem rhsM_blocks {E b T gE R : ℕ} {G : ℕ → ℝ} {u : ℕ → ℕ} {l : Pl}
     (hm : ∀ s < E, G s ≤ G (s+1))
     (hu : ∀ s ≤ E, prM b T s ≤ u s / W) (he : G E * S ≤ gE)
@@ -538,7 +638,10 @@ theorem rhsM_blocks {E b T gE R : ℕ} {G : ℕ → ℝ} {u : ℕ → ℕ} {l : 
   exact run_ok hm (prM_anti b T) (fun s hs => by rw [add]; exact hu s hs) he
     (fun s t h => by rw [add,add] at h; exact h.le) _ 0 0 W 0 hl
     (by rw [add]) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
+
+/-- Length of the next cell. -/
 def stp2 (D T : ℕ) : ℕ := if T < D then 1 else T / D
+
 lemma cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E, G t ≤ G (t + 1)) (hGl : Sq Nat.mul E G 2 Gl) (hE : G E * S ≤ gE) :
     ∀ (vs : List ℕ) (T pv : ℕ) (l cs : Pl) (k : ℕ), cells (2 ^ b) gE D M (prow b) Gl vs T pv l cs = true → 1 ≤ T → k ≤ T →
       Okp Nat.mul E G 0 l → Okp Nat.mul E G 0 cs → ∀ i < (expd D vs T k).length,
@@ -603,10 +706,15 @@ lemma cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E, G
       · rwa [show T + stp2 D T - stp2 D T + 1 + (i - k) = T - k + 1 + i by omega] at a1
       · rw [right _ (by omega), show i + 1 - k = i - k + 1 by omega]
         exact a3 (by omega)
+
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) (z : ℝ)
+
+/-- `A` bounds the moments below the node. -/
 def Bd (s : Shp) (A : List ℕ) : Prop := ∀ j ≤ s.cap, Mo π res z s j ≤ (A.getD j 0 : ℝ) / S
+
 variable {π res z}
+
 lemma cost_mono (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ} (hA : C < A.length) (hB : C < B.length) :
     ∀ t < 2 * C, cost z A B t ≤ cost z A B (t + 1) := by
   intro t ht
@@ -624,6 +732,8 @@ lemma cost_mono (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : �
   have h2' : (B.getD (t / 2) 0 : ℝ) ≤ B.getD ((t + 1) / 2) 0 := by exact_mod_cast h2
   have h3 : z ^ t ≤ z ^ (t + 1) := pow_le_pow_right₀ hz (by omega)
   gcongr
+
+/-- The recursion with the tables of the children. -/
 lemma join_rhs [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ}
     (hA : C < A.length) (hB : C < B.length) (b n T : ℕ) (l r : Shp) (hb : Bal fun v => res b (π v)) (hc : l.cap = r.cap) (hC : l.cap ≤ C)
     (hl : Bd π res z l A) (hr : Bd π res z r B) : Mo π res z (join b n l r) T ≤ rhsM (2 * C) b (cost z A B) T := by
@@ -635,8 +745,13 @@ lemma join_rhs [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : M
   refine add_le_add (le_of_eq (by simp [cost])) ?_
   exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega)) fun t ht _ =>
     mul_nonneg (prM_nonneg _ _ _) (sub_nonneg.2 (hm t (mem_range.1 ht)))
+
+/-- A child table times the likelihood-ratio allowance for its draws. -/
 def BdMul (π : V → N) (res : ∀ b, N → Fin (bins b)) (z d : ℝ) (s : Shp) (A : List ℕ) :=
   ∀ j ≤ s.cap, Mo π res z s j ≤ d * ((A.getD j 0 : ℝ) / S)
+
+/-- Multiply child allowances and charge this join once. The initial
+cost is nonnegative, so it too may be multiplied by the join allowance. -/
 theorem join_rhs_scaled [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ}
     (hA : C < A.length) (hB : C < B.length) (b n T : ℕ) (l r : Shp)
     {d e ρ : ℝ} (hd : 0 ≤ d) (he : 0 ≤ e) (hρ : 1 ≤ ρ)
@@ -672,6 +787,7 @@ theorem join_rhs_scaled [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A
     rw [f, f]
     unfold prM
     ring
+
 lemma full_ok {zn b C : ℕ} {A B vs : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (mA : Mon A) (mB : Mon B)
     (a0 : A.getD 0 0 = S) (b0 : B.getD 0 0 = S) (h : lev zn b C A B vs = true) :
     (C < A.length ∧ C < B.length) ∧ Mon (full 200 vs) ∧ (full 200 vs).getD 0 0 = S ∧
@@ -704,6 +820,8 @@ lemma full_ok {zn b C : ℕ} {A B vs : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤
       have := (k T (by omega)).1
       rw [show 1 - 1 + 1 + T = T + 1 by omega] at this
       rwa [List.getD_cons_succ]
+
 end
+
 end ShrincsGolfCandidate.Match.Cost
 end

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J4Guess
 import ShrincsGolfCandidate.Match.SmHistory
@@ -18,7 +19,7 @@ theorem struck_split_j8 (w : Plant) (raw : CtrTab) (st : DetSt) :
   J3.struck_split w raw st
 
 theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = some k)
-    (w : Plant) (sd : List GoodDigest) (sw : Words) (y : BitVec 256) :
+    (w : Plant) (sd : List PairedVerify.Item) (sw : Words) (y : BitVec 256) :
     baseGuess w q = PkE.nC ∧ (J3.Guess w (sd, sw, q, y) ↔
       MergeHiddenMatch (k.truth w) k.input (k.disc sd)) := by
   unfold mergeFrameR1 at hf
@@ -37,19 +38,19 @@ theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = so
 
 /-- R1 price at the current digest history `sd` with exactly the earlier checks.
 The signing words can be omitted by `MergeKeyR1.disclosed_iff`. -/
-noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : ℝ≥0∞ :=
   match mergeFrameR1 q with
   | some k => k.charge earlier sd
   | none => baseGuess w q
 
-theorem baseGuessR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
-    (h : Seen sd sw w0 w) (earlier : List Check) (sd' : List GoodDigest) (q : Query) :
+theorem baseGuessR1_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
+    (h : Seen sd sw w0 w) (earlier : List Check) (sd' : List PairedVerify.Item) (q : Query) :
     baseGuessR1 w earlier sd' q = baseGuessR1 w0 earlier sd' q := by
   unfold baseGuessR1
   rw [baseGuess_seen h q]
 
-theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : baseGuessR1 w earlier sd q ≤ baseGuess w q := by
   unfold baseGuessR1
   cases hf : mergeFrameR1 q with
@@ -59,12 +60,12 @@ theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List G
     exact k.charge_le earlier sd
 
 theorem baseGuessR1_add_outBound_le_cE (w : Plant) (earlier : List Check)
-    (sd : List GoodDigest) (q : Query) :
+    (sd : List PairedVerify.Item) (q : Query) :
     baseGuessR1 w earlier sd q + outBound w q ≤ cE :=
   (add_le_add (baseGuessR1_le_baseGuess w earlier sd q) le_rfl).trans
     (J4.baseGuess_add_outBound_le_cE w q)
 
-theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : baseGuessR1 w earlier sd q ≤ PkE.nS :=
   (baseGuessR1_le_baseGuess w earlier sd q).trans (J4.baseGuess_le_nS w q)
 
@@ -73,7 +74,7 @@ noncomputable def guessSumR1 (w : Plant) : List Check → ℝ≥0∞
   | [] => 0
   | ch :: earlier => baseGuessR1 w earlier ch.1 ch.2.2.1 + guessSumR1 w earlier
 
-theorem guessSumR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
+theorem guessSumR1_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (checks : List Check) :
     guessSumR1 w checks = guessSumR1 w0 checks := by
   induction checks with
@@ -137,26 +138,26 @@ open scoped ENNReal
 open Classical
 noncomputable section
 
-structure Valid (sd : List GoodDigest) (xs : List Check) : Prop where
+structure Valid (sd : List PairedVerify.Item) (xs : List Check) : Prop where
   consistent : Consistent xs
   groups : ∀ i, (states sd xs i).Valid
 
-theorem valid_nil (sd : List GoodDigest) : Valid sd [] := by
+theorem valid_nil (sd : List PairedVerify.Item) : Valid sd [] := by
   refine ⟨fun _ h => (List.not_mem_nil h).elim, fun i => ?_⟩
   rw [states_nil]
   exact GroupState.valid_init.disclose (Finset.empty_subset _)
 
-theorem disc_mono {sd sd' : List GoodDigest} (h : ∀ g ∈ sd, g ∈ sd') (i : Key) :
+theorem disc_mono {sd sd' : List PairedVerify.Item} (h : ∀ g ∈ sd, g ∈ sd') (i : Key) :
     (key i).disc sd ⊆ (key i).disc sd' := by
   intro u hu
   simp only [MergeKeyR1.disc, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
   exact Red.disclosed_mono h (fun _ _ h => h) hu
 
-theorem Valid.reveal {sd sd' : List GoodDigest} {xs : List Check}
+theorem Valid.reveal {sd sd' : List PairedVerify.Item} {xs : List Check}
     (hv : Valid sd xs) (h : ∀ g ∈ sd, g ∈ sd') : Valid sd' xs :=
   ⟨hv.consistent, fun i => (hv.groups i).disclose (disc_mono h i)⟩
 
-theorem Valid.cons {sd : List GoodDigest} {xs : List Check} (hv : Valid sd xs)
+theorem Valid.cons {sd : List PairedVerify.Item} {xs : List Check} (hv : Valid sd xs)
     (sw : Words) {q : Query} (hf : ¬ ∃ c ∈ xs, c.2.2.1 = q) (y : BitVec 256) :
     Valid sd ((sd,sw,q,y)::xs) := by
   constructor
@@ -229,7 +230,7 @@ theorem Valid.addSig {st : DetSt} (hv : Valid st.sd st.checks) (x : Signed) :
   exact hv.reveal (addSig_sd st x)
 
 theorem Valid.sign {st : DetSt} (hv : Valid st.sd st.checks) (w : Plant)
-    (raw : CtrTab) (m : Message) (o : Option (MRVal × GoodDigest)) :
+    (raw : CtrTab) (m : Message) (o : Option (MRVal × PairedVerify.Item)) :
     Valid (signDone w raw st m o).2.sd (signDone w raw st m o).2.checks := by
   rcases o with _ | ⟨r,g⟩
   · exact hv
@@ -288,12 +289,12 @@ def spec (w : Plant) (i : Key) : GroupSpec Node where
 
 def plain (xs : List Check) := xs.filter fun c => decide (¬ Physical c.2.2.1)
 
-theorem plain_shared (sd : List GoodDigest) (sw : Words) (xs : List Check) (i : Key)
+theorem plain_shared (sd : List PairedVerify.Item) (sw : Words) (xs : List Check) (i : Key)
     (v : RawLane) (y : BitVec 256) :
     plain ((sd,sw,addr i v,y)::xs) = plain xs := by
   simp [plain, show Physical (addr i v) from ⟨i,v,rfl⟩]
 
-theorem plain_cons (sd : List GoodDigest) (sw : Words) (xs : List Check) {q : Query}
+theorem plain_cons (sd : List PairedVerify.Item) (sw : Words) (xs : List Check) {q : Query}
     (hp : ¬ Physical q) (y : BitVec 256) :
     plain ((sd,sw,q,y)::xs) = (sd,sw,q,y)::plain xs := by simp [plain,hp]
 
@@ -341,7 +342,7 @@ theorem plain_record (st : DetSt) (W : CWords) (q : Query) (y : BitVec 256) :
 def weight (w : Plant) (raw : CtrTab) (xs : List Check) : ℝ≥0∞ :=
   outputPkWeight w raw (plain xs) * allMergeWeight (spec w) (states [] xs)
 
-theorem weight_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (xs : List Check) :
+theorem weight_eq (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (xs : List Check) :
     weight w raw xs = outputPkWeight w raw (plain xs) * allMergeWeight (spec w) (states sd xs) := rfl
 
 theorem weight_le (w : Plant) (raw : CtrTab) (xs : List Check) : weight w raw xs ≤ 1 :=
@@ -355,7 +356,7 @@ theorem weight_nil (w : Plant) (raw : CtrTab) : weight w raw [] = 1 := by
   rw [states_nil, mergeWeight_disclose, mergeWeight_init]
 
 theorem weight_sign (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
-    (o : Option (MRVal × GoodDigest)) :
+    (o : Option (MRVal × PairedVerify.Item)) :
     weight w raw (signDone w raw st m o).2.checks = weight w raw st.checks := by
   rcases o with _|⟨r,g⟩
   · rfl
@@ -433,7 +434,7 @@ theorem sources_inv {u a b : Site} (h : u.sources = some (a,b)) :
   obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj h)
   exact ⟨g,s,rfl,rfl,rfl⟩
 
-theorem syn_iff (w : Plant) (sd : List GoodDigest) {xs : List Check} (hc : Consistent xs) :
+theorem syn_iff (w : Plant) (sd : List PairedVerify.Item) {xs : List Check} (hc : Consistent xs) :
     Red.SynHit w xs ↔ ∃ i, J8.SynHit (spec w i) (states sd xs i).ans := by
   constructor
   · rintro ⟨u,a,b,tp,hs,c,hc',d,hd,ea,eb,ht⟩
@@ -456,7 +457,7 @@ theorem output_addr (w : Plant) (raw : CtrTab) (i : Key) (v : RawLane) (y : BitV
   rw [show siteRed (i.1.site (idx v)) = mergeNodeOf from if_pos (i.1.shared_site _)]
   rfl
 
-theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item)
     {xs : List Check} (hc : Consistent xs) :
     (∃ c ∈ xs, Physical c.2.2.1 ∧ J3.Output w raw c.2.2.1 c.2.2.2) ↔
       ∃ i, RawHit (spec w i) (states sd xs i).ans := by
@@ -490,7 +491,7 @@ theorem extracted (w : Plant) (raw : CtrTab) (st : DetSt) :
   rw [struck_split_j8, billed, outputOrPkChecks]
   tauto
 
-theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item)
     {xs : List Check} (hc : Consistent xs) :
     billed w raw xs ↔ outputOrPkChecks w raw (plain xs) ∨
       AnyGroupHit (spec w) (states sd xs) := by
@@ -731,7 +732,7 @@ open S2795.Transfer (shared)
 open Bgs4.Ext2899.R97 (ind probEvent_eq_ev_ind)
 
 /-- The accounting is uniform in the rule used to answer disclosed calls. -/
-abbrev Opening := Plant → CtrTab → List GoodDigest → Words → Query → Option (BitVec 256)
+abbrev Opening := Plant → CtrTab → List PairedVerify.Item → Words → Query → Option (BitVec 256)
 
 noncomputable def callWith (ans : Opening) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : OracleComp World (BitVec 256 × DetSt) :=
   match ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
@@ -792,7 +793,7 @@ theorem addSig_mem (st : DetSt) (x y : Signed) : y ∈ (st.addSig x).sigs ↔ y 
   · exact List.mem_cons
 
 theorem signDone_checks (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
-    (o : Option (MRVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
+    (o : Option (MRVal × PairedVerify.Item)) : (signDone w raw st m o).2.checks = st.checks := by
   rcases o with _|⟨r,g⟩
   · rfl
   · exact addSig_checks _ _
@@ -859,7 +860,7 @@ theorem inv_fresh {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
       exact checkMemo_none hm ⟨a,ha,e⟩
 
 theorem inv_sign (w : Plant) (raw : CtrTab) {st : DetSt} {c : QueryCache HashSpec}
-    (hi : Inv (wordsOf w.vals w.sr raw) st c) (m : Message) (o : Option (MRVal × GoodDigest))
+    (hi : Inv (wordsOf w.vals w.sr raw) st c) (m : Message) (o : Option (MRVal × PairedVerify.Item))
     (ha : ∀ y, o = some y → AliveAt (wordsOf w.vals w.sr raw) y.2.pos) :
     Inv (wordsOf w.vals w.sr raw) (signDone w raw st m o).2 c := by
   rcases o with _ | ⟨r,g⟩

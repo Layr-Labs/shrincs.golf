@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedPkC2
@@ -217,7 +218,7 @@ theorem rootHit_of_chain (w : Plant) (xs : List Check) (h : Hash) (p : Node × N
   exact hit
 
 open Classical in
-theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List GoodDigest) (sw : Words)
+theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List PairedVerify.Item) (sw : Words)
     {q : Query} {k : ChainQuery} (hs : rootStage q = some k)
     (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞} (hh : h ≠ ⊤)
     (hc : PkE.circuitCharge ≤ PkE.nS + h) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :

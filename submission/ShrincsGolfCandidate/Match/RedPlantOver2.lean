@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkD2
@@ -45,6 +46,25 @@ theorem encOffer_decode (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) (a b : N
       (encOffer (parentCarry v sr w) w (msgQ w a b) y) = decodeHWotsTarget w.l.val 0 y := by
   rw [encOffer, if_pos (show ∃ x z, msgQ w a b = msgQ w x z from ⟨a,b,rfl⟩)]
   exact decode_shiftAns _ (parentCarry_lt _ _ _) _
+
+theorem encOffer_zero (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf)
+    (hz : w.l.val = 0) (a b : Node) (y : BitVec 256) :
+    HT0.offer (parentCarry v sr w)
+      (encOffer (parentCarry v sr w) w (msgQ w a b) y) = HT0.offer 0 y := by
+  rw [encOffer, if_pos (show ∃ x z, msgQ w a b = msgQ w x z from ⟨a,b,rfl⟩)]
+  change HT0.offer _ (shiftRaw w.l.val _ y) = _
+  have hc := parentCarry_lt v sr w
+  rw [hz] at hc ⊢
+  exact PkACD.offer_shiftRaw _ hc y
+
+theorem encOffer_word (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) (a b : Node)
+    (y : BitVec 256) :
+    decodeU w.l.val (parentCarry v sr w)
+      (encOffer (parentCarry v sr w) w (msgQ w a b) y) = decodeU w.l.val 0 y := by
+  unfold decodeU
+  by_cases hz : w.l.val = 0
+  · rw [if_pos hz, if_pos hz, encOffer_zero v sr w hz]
+  · rw [if_neg hz, if_neg hz, encOffer_decode]
 
 theorem Memo.keyEnc_dep (t t' : HTab) (k : HKey)
     (h : ∀ j, keyRk j < keyRk k → t j = t' j) : keyEnc t k = keyEnc t' k := by

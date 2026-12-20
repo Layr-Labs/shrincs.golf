@@ -1,6 +1,10 @@
+-- Modified 2026-12-18 by Kasimir. Removed obsolete unpaired
+-- numerical caps. Paired.Small.within8 covers the current books.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 
+/-! Free transitions for groups above the cutoff. The local coverage
+factor is bounded by one, keeping the complete child distribution. -/
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Function
 noncomputable section
@@ -97,6 +101,9 @@ theorem free_step (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop)
 end
 end Pair54.Row.Live.High
 
+/-! Directed upper bounds at loads through seven. The next group is
+strictly too small to open every leaf without its own owner. Thus the
+retained digits suffice when we restore one unit per score. -/
 
 namespace Pair54.Row.Live.High.Up
 open ShrincsGolfCandidate.CodeW Finset Function Flow
@@ -112,6 +119,8 @@ def ceilQ (x d : ℕ) := (x+(d-1))/d
 def units (x : ℕ) := (x : ℚ)/2^248
 def read (v : Table) (p : Pop) := units (v (p 0) (p 1) (p 2))
 
+/-- The fourth count is implicit. Each argument of the recursive call
+is reduced to a numeral, so paths reaching the same state share it. -/
 def term (w x : ℕ) := if w = 0 then 0 else w*x
 
 def draws (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
@@ -260,6 +269,8 @@ theorem plus_eq (n : ℕ) (f : ℕ → ℕ) : plus n f = ∑ i ∈ range n, f i 
 
 open Radix (B get RowOk)
 
+/-- Congruence modulo B-1 adds every digit. The sum fits strictly below
+the modulus, including all 79 digits of a terminal row. -/
 theorem sum_mod (n x : ℕ) (hx : x < B^n) :
     x % (B-1) = (∑ i ∈ range n, get x i) % (B-1) := by
   induction n generalizing x with
@@ -584,48 +595,6 @@ theorem ceilings_of (hi : i < 3) (hq : q ≤ 7) (h1 : Good i q 1) (h2 : Good i q
     rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_div_mul_right _ _ (by positivity)]
   exact ⟨(marginal_price (PWK.owner_route hi) (.inl rfl) hq).trans (shift (d := 48) rfl h1),
     (marginal_price (PWK.owner_route hi) (.inr rfl) hq).trans (shift (d := 16) rfl h2)⟩
-
-set_option maxHeartbeats 3000000
-theorem price4_2 : Good 0 4 2 ∧ Good 1 4 2 ∧ Good 2 4 2 := by decide +kernel
-theorem price4_1 : Good 0 4 1 ∧ Good 1 4 1 ∧ Good 2 4 1 := by decide +kernel
-theorem price2_2 : Good 0 2 2 ∧ Good 1 2 2 ∧ Good 2 2 2 := by decide +kernel
-theorem price2_1 : Good 0 2 1 ∧ Good 1 2 1 ∧ Good 2 2 1 := by decide +kernel
-theorem price3_2 : Good 0 3 2 ∧ Good 1 3 2 ∧ Good 2 3 2 := by decide +kernel
-theorem price3_1 : Good 0 3 1 ∧ Good 1 3 1 ∧ Good 2 3 1 := by decide +kernel
-theorem price5_2 : Good 0 5 2 ∧ Good 1 5 2 ∧ Good 2 5 2 := by decide +kernel
-theorem price5_1 : Good 0 5 1 ∧ Good 1 5 1 ∧ Good 2 5 1 := by decide +kernel
-theorem price6_2 : Good 0 6 2 ∧ Good 1 6 2 ∧ Good 2 6 2 := by decide +kernel
-theorem price6_1 : Good 0 6 1 ∧ Good 1 6 1 ∧ Good 2 6 1 := by decide +kernel
-theorem price7_2 : Good 0 7 2 ∧ Good 1 7 2 ∧ Good 2 7 2 := by decide +kernel
-theorem price7_1 : Good 0 7 1 ∧ Good 1 7 1 ∧ Good 2 7 1 := by decide +kernel
-
-theorem good (hi : i < 3) (lo : 2 ≤ q) (hq : q ≤ 7) (hk : k = 1 ∨ k = 2) : Good i q k := by
-  have h : Good 0 q k ∧ Good 1 q k ∧ Good 2 q k := by
-    rcases hk with rfl|rfl <;> interval_cases q
-    exacts [price2_1,price3_1,price4_1,price5_1,price6_1,price7_1,
-      price2_2,price3_2,price4_2,price5_2,price6_2,price7_2]
-  interval_cases i
-  exacts [h.1,h.2.1,h.2.2]
-
-theorem ceilings (hi : i < 3) (lo : 2 ≤ q) (hq : q ≤ 7) :
-    marginal (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
-    marginal (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec :=
-  ceilings_of hi hq (good hi lo hq (.inl rfl)) (good hi lo hq (.inr rfl))
-
-open Local11 Window
-
-theorem live_of_rest
-    (mom : ∀ i < 3, ∀ q, 8 ≤ q → q ≤ 28 →
-      marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧
-      marginal (owners i) q 2 ≤ Loss.units 232 (source7 i q).sec)
-    (loss : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
-      Counts (source7 i q).fork (forkShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next2 (earlyShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next3 (lateShare : Cost (owners i) q)) : LiveMarginals :=
-  Head.Strip.live_of_moments_counts (fun i hi q lo up => by
-    by_cases small : q ≤ 7
-    · exact ceilings hi lo small
-    · exact mom i hi q (by omega) up) loss
 
 end
 end Pair54.Row.Live.High.Up

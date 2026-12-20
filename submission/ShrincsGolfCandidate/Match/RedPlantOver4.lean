@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired digest acceptance and the revised leaf row.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignFts
@@ -56,6 +57,25 @@ theorem eval_unsent_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsL
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_hQuery)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 
+def testU (ok : List Nat → Bool) (l : Nat) :=
+  if l = 0 then HT0.accepted else ok
+
+theorem decodeU_zero (t : Nat) (a : BitVec 256) : decodeU 0 t a = HT0.checked t a := by
+  rw [decodeU, if_pos rfl, HT0.offer_words]
+  cases HT0.checked t a <;> rfl
+
+set_option maxRecDepth 8192 in
+attribute [local irreducible] HT0.accepted HT0.checked PairedVerify.choose0 in
+theorem judgeU_word (ok : List Nat → Bool) (l t : Nat) (a : BitVec 256) :
+    (judgeU ok l t).ok a = (decodeU l t a).any (testU ok l) ∧
+    (judgeU ok l t).bad a = (decodeU l t a).any (fun ds => !testU ok l ds) := by
+  by_cases z : l = 0
+  · subst l
+    rw [judgeU, if_pos (rfl : (0 : Nat) = 0), decodeU_zero, testU, if_pos (rfl : (0 : Nat) = 0)]
+    exact HT0.judge_word t a
+  rw [judgeU, if_neg z, decodeU, if_neg z, testU, if_neg z]
+  exact ⟨rfl,rfl⟩
+
 namespace Memo
 
 theorem on_tape {α : Type} (fixed : Fixed) (f : Nat → Raw)
@@ -105,9 +125,9 @@ is still the position used by the final word lookup. -/
 theorem accepted {v : CircuitVals} {f : Nat → Raw} {w : WotsLeaf}
     {ok : List Nat → Bool} {p : VT × VT} (hp : pairU ok v f w = some p) :
     msgQ w p.1.val p.2.val ∈ callsU ok v f w ∧
-    ok <$> wordU ok v f w = some true := by
+    testU ok w.l.val <$> wordU ok v f w = some true := by
   let c := ctxU w (ctxOf v w.sub)
-  let A := accU ok w.l.val 0
+  let A := judgeU ok w.l.val 0
   let h := oracle (fixedLeaf v) f (callsU ok v f w)
   have he := realizes (fixedLeaf v) f (realU ok v w 0)
   have ev : evalWithAnswerFn h (fullU c A w.sub.shape w.sub.height) = some p := he.1.trans hp
@@ -128,12 +148,13 @@ theorem accepted {v : CircuitVals} {f : Nat → Raw} {w : WotsLeaf}
     | tip => simp [fullU, searchU] at ev
     | join => exact try_asked h c A _ _ _ _ p _ _ _ ev
   · rw [wordU, hp]
-    change ok <$> decodeHWotsTarget w.l.val 0 (h (msgQ w p.1.val p.2.val)) = some true
-    change (decodeHWotsTarget w.l.val 0 (h (msgQ w p.1.val p.2.val))).any ok = true at ha
-    generalize decodeHWotsTarget w.l.val 0 (h (msgQ w p.1.val p.2.val)) = ans at ha ⊢
+    change testU ok w.l.val <$> decodeU w.l.val 0 (h (msgQ w p.1.val p.2.val)) = some true
+    change (judgeU ok w.l.val 0).ok (h (msgQ w p.1.val p.2.val)) = true at ha
+    rw [(judgeU_word ..).1] at ha
+    generalize decodeU w.l.val 0 (h (msgQ w p.1.val p.2.val)) = ans at ha ⊢
     cases ans with
     | none => cases ha
-    | some ds => exact congrArg some (show ok ds = true from ha)
+    | some ds => exact congrArg some (show testU ok w.l.val ds = true from ha)
 
 end Memo
 
@@ -148,7 +169,7 @@ theorem wordU_isSome (w : WotsLeaf) (v : CircuitVals) (f : Nat → BitVec 256) :
     | some => rfl
 
 theorem wordU_spec {w : WotsLeaf} {v : CircuitVals} {f : Nat → BitVec 256} {ds : List Nat}
-    (h : wordU (skipOK w.l.val) v f w = some ds) : skipOK w.l.val ds = true := by
+    (h : wordU (skipOK w.l.val) v f w = some ds) : testU (skipOK w.l.val) w.l.val ds = true := by
   obtain ⟨p,hp⟩ := Option.isSome_iff_exists.1
     ((wordU_isSome w v f).symm.trans (by rw [h]; rfl))
   have he := (Memo.accepted hp).2
@@ -157,7 +178,7 @@ theorem wordU_spec {w : WotsLeaf} {v : CircuitVals} {f : Nat → BitVec 256} {ds
 
 theorem eval_word_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) {p : VT × VT}
     (hp : pairU (skipOK w.l.val) t.vals (stream (t.sr w.sub)) w = some p) :
-    decodeHWotsTarget w.l.val (parentCarry t.vals t.sr w)
+    decodeU w.l.val (parentCarry t.vals t.sr w)
       (planted sk t base (msgQ w p.1.val p.2.val)) =
     wordU (skipOK w.l.val) t.vals (stream (t.sr w.sub)) w := by
   have hq : msgQ w p.1.val p.2.val ∈ callsOf t.vals (t.sr w.sub) w.sub := by
@@ -169,7 +190,7 @@ theorem eval_word_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLea
   rw [wordU, hp, ← callsOf_some (sub_up w)]
   dsimp only [Option.bind, Memo.answer]
   rw [he, Memo.callsOf_fresh hq, Option.getD_none]
-  exact encOffer_decode t.vals t.sr w p.1.val p.2.val _
+  exact encOffer_word t.vals t.sr w p.1.val p.2.val _
 
 theorem eval_htTreeM_planted (sk : SecretKey) (t : HTab) (base : Hash) :
     (evalWithAnswerFn (planted sk t base) (htTreeM (skSeedOf sk) 3 0)).top =

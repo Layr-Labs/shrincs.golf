@@ -1,13 +1,16 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Key
 import ShrincsGolfCandidate.S54.Projection
 
+/-! Bound early hits under the actual stride law. The moment input concerns
+only the independent digest tape at the selected cap. -/
 namespace ShrincsGolfCandidate.J7
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 (Adv Cov2Hyp sampleList initSt)
 open Bgs4.Ext2899.EarlyTail
-open S2769 (HTPos GoodDigest EARLY_CAPM wgt)
+open S2769 (HTPos  EARLY_CAPM wgt)
 open S2769.Red.PkJ (RowFailLaw rowAlive)
 open S2795.Security (ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono twoTier_avg)
 open KeyW.Security (alive_tail cap_ratio_le_w)
@@ -27,6 +30,7 @@ theorem earlyTailCap_le_one (cap Q : ℕ) : earlyTailCap cap Q ≤ 1 := by
   refine (iInf_le _ (0 : ℝ≥0)).trans ?_
   simp
 
+/-- Window discharge lemma for `earlyTailCap`: uses the stride rate and the selected cap. -/
 theorem earlyTailCap_le_of_w (cap Q k : ℕ) {X : ℚ} (hX : 0 ≤ X)
     (hQX : (Q : ℚ) * saltRate ≤ X)
     (hnum : X * (1 / 2 ^ k) - ((cap + 1 : ℕ) : ℚ) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
@@ -57,11 +61,14 @@ theorem earlyTailCap_earlyCapM_le (Q : ℕ) (hQ : Q ≤ 2 ^ 127) :
       saltRate_pos.le).trans (by decide +kernel)
   · decide +kernel
 
+/-- Exact AM-GM bound on the unsigned early-hit + coverage-second-moment term, optimized over
+all weights `θ ∈ (0, ∞)`. -/
 noncomputable def earlyAmgmCap (cap Q : ℕ) : ℝ≥0∞ :=
   ⨅ (θ : {t : ℝ≥0∞ // t ≠ 0 ∧ t ≠ ⊤}),
     θ.1 * ofQ (Q * saltRate + Q * saltRate * (Q * saltRate)) +
       θ.1⁻¹ * ofQ (m2Cap92 cap)
 
+/-- Window discharge lemma for `earlyAmgmCap`: instantiate any positive rational weight `th`. -/
 theorem earlyAmgmCap_le_of_th92 (cap Q : ℕ) {th : ℚ} (hth : 0 < th) :
     earlyAmgmCap cap Q ≤
       ofQ (th * (Q * saltRate + Q * saltRate * (Q * saltRate)) +
@@ -81,12 +88,14 @@ theorem earlyAmgmCap_le_of_th92 (cap Q : ℕ) {th : ℚ} (hth : 0 < th) :
       (ofQ th)⁻¹ * ofQ (m2Cap92 cap) = _
   rw [hinv, ← ofQ_mul hth.le, ← ofQ_mul (by positivity), ← ofQ_add (by positivity) (by positivity)]
 
+/-- Cap-parameterized replacement for `J4.earlyStrong`: overflow Chernoff tail plus AM-GM term. -/
 noncomputable def earlyStrongCap (cap Q : ℕ) : ℝ≥0∞ :=
   earlyTailCap cap Q + earlyAmgmCap cap Q
 
+/-! ### Per-key bounds and their average -/
 
-theorem earlyKey_le_cap_quarter {S : Finset HTPos} {P : Params GoodDigest}
-    (hP : IsKey S P) (A : Adv Salt Message GoodDigest)
+theorem earlyKey_le_cap_quarter {S : Finset HTPos} {P : Params S2769.PairedVerify.Item}
+    (hP : IsKey S P) (A : Adv Salt Message S2769.PairedVerify.Item)
     {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (cap : ℕ)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     {m : ℝ≥0∞} (hC2 : Cov2Hyp (coverageParams P) rowCovered ShrincsGolf.LIFETIME cap (4 * m)) :
@@ -116,8 +125,8 @@ theorem earlyKey_le_cap_quarter {S : Finset HTPos} {P : Params GoodDigest}
   rw [ENNReal.mul_inv (.inl (by norm_num)) (.inl (by norm_num)), mul_assoc, mul_left_comm θ⁻¹,
     ← mul_assoc, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_mul]
 
-theorem earlyKey_le_cap_theta {S : Finset HTPos} {P : Params GoodDigest}
-    (hP : IsKey S P) (A : Adv Salt Message GoodDigest)
+theorem earlyKey_le_cap_theta {S : Finset HTPos} {P : Params S2769.PairedVerify.Item}
+    (hP : IsKey S P) (A : Adv Salt Message S2769.PairedVerify.Item)
     {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (cap : ℕ)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
     {m : ℝ≥0∞} (hC2 : Cov2Hyp (coverageParams P) rowCovered ShrincsGolf.LIFETIME cap m) :
@@ -134,9 +143,9 @@ section
 variable {cap : ℕ} (moments : Moments cap)
 include moments
 
-theorem earlyKey_le_cap_strong {S : Finset HTPos} {P : Params GoodDigest}
+theorem earlyKey_le_cap_strong {S : Finset HTPos} {P : Params S2769.PairedVerify.Item}
     (hP : IsKey S P) (hM : Match2769.Zm ≤ wgt S)
-    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+    (A : Adv Salt Message S2769.PairedVerify.Item) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
     expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
       expectedValue (sampleList P.dist cap) (fun e =>
         Pr[fun s => EarlyException rowCovered b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
@@ -147,9 +156,9 @@ theorem earlyKey_le_cap_strong {S : Finset HTPos} {P : Params GoodDigest}
   refine le_iInf fun θ => ?_
   exact earlyKey_le_cap_theta hP A hQ cap θ.1 θ.2.1 θ.2.2 (strong_cov2Hyp_cap92 moments hP.digest hM)
 
-theorem earlyKey_le_cap_weak {S : Finset HTPos} {P : Params GoodDigest}
+theorem earlyKey_le_cap_weak {S : Finset HTPos} {P : Params S2769.PairedVerify.Item}
     (hP : IsKey S P) (hW : Match2769.Zw ≤ wgt S)
-    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
+    (A : Adv Salt Message S2769.PairedVerify.Item) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) :
     expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
       expectedValue (sampleList P.dist cap) (fun e =>
         Pr[fun s => EarlyException rowCovered b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
@@ -179,9 +188,11 @@ theorem earlyKey_le_cap_weak {S : Finset HTPos} {P : Params GoodDigest}
 
 end
 
+/-- A single estimate on all keys above the weak cutoff also applies
+above the strong cutoff. The factor five in the final bill is unchanged. -/
 def UniformEarly (cap Q : ℕ) : Prop :=
-  ∀ {S : Finset HTPos} {P : Params GoodDigest}, IsKey S P → Match2769.Zw ≤ wgt S →
-    ∀ A : Adv Salt Message GoodDigest,
+  ∀ {S : Finset HTPos} {P : Params S2769.PairedVerify.Item}, IsKey S P → Match2769.Zw ≤ wgt S →
+    ∀ A : Adv Salt Message S2769.PairedVerify.Item,
     expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
       expectedValue (sampleList P.dist cap) (fun e =>
         Pr[fun s => EarlyException rowCovered b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
@@ -200,21 +211,24 @@ open Bgs4.Ext2899.R97 (cov ev_const_mul mul_le_amgm)
 open Bgs4.Ext2899.R97 (Ycov MaxFormHyp)
 open S2795.Security (ofQ_pow)
 
-theorem acc_floor_tight {S : Finset HTPos} {P : Params GoodDigest} (hp : IsKey S P)
+/-- Even at the weak cutoff the digest is accepted with probability
+at least 2⁻¹⁷. This converts the maximum estimate to an unweighted mean. -/
+theorem acc_floor_tight {S : Finset HTPos} {P : Params S2769.PairedVerify.Item} (hp : IsKey S P)
     (hs : Match2769.Zw ≤ wgt S) :
     1 ≤ 2^17 * (coverageParams P).accProb := by
-  have h : 2^256 ≤ 2^17 * (wgt S * Fintype.card CodeW.Choice * S2769.HMSG_MULT) := by
-    rw [CodeW.card_choice]
+  have h : 2^256 ≤ 2^17 * (wgt S * Fintype.card CodeW.Paired.Selection * S2769.WIRE_MULT) := by
+    rw [CodeW.Paired.card_selection]
     exact le_trans (by decide) (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _
       (Nat.mul_le_mul_right _ hs)))
   rw [hp.digest.acc, ← mul_div_assoc, ENNReal.le_div_iff_mul_le (Or.inl (by positivity))
     (Or.inl (by simp)), one_mul]
   exact_mod_cast h
 
-theorem acc_floor {S : Finset HTPos} {P : Params GoodDigest} (hp : IsKey S P)
+theorem acc_floor {S : Finset HTPos} {P : Params S2769.PairedVerify.Item} (hp : IsKey S P)
     (hs : Match2769.Zw ≤ wgt S) : 1 ≤ 2^20 * (coverageParams P).accProb :=
   (acc_floor_tight hp hs).trans (mul_le_mul' (by norm_num) le_rfl)
 
+/-- A common lower bound for the window's AM-GM allowance. -/
 theorem linear_le_amgm {cap Q : ℕ} (hm : 1 / 2^168 ≤ m2Cap92 cap) :
     ofQ (Q * saltRate * (1 / 2^84)) ≤ earlyAmgmCap cap Q := by
   have hs := saltRate_pos
@@ -231,6 +245,7 @@ private def meanLimit : ℚ := 2^17 * (3 * Match2769.c)
 private theorem meanLimit_eq : ofQ meanLimit = 2^17 * ofQ (3 * Match2769.c) := by
   rw [meanLimit, ofQ_mul (by positivity), ofQ_pow]
 
+/-- At larger budgets even a union over all possible early indices fits. -/
 theorem cap_mean_le_amgm {cap Q : ℕ} (hc : cap ≤ 2^37) (hq : 2^107 ≤ Q)
     (hm : 1 / 2^168 ≤ m2Cap92 cap) :
     (cap : ℝ≥0∞) * (2^20 * ofQ (3 * Match2769.c)) ≤ earlyAmgmCap cap Q := by
@@ -242,7 +257,7 @@ theorem cap_mean_le_amgm {cap Q : ℕ} (hc : cap ≤ 2^37) (hq : 2^107 ≤ Q)
     _ ≤ 2^107 * saltRate * (1 / 2^84) := by decide +kernel
     _ ≤ _ := by gcongr; exact_mod_cast hq
 
-private theorem mean_le {S : Finset HTPos} {P : Params GoodDigest} {cap : ℕ}
+private theorem mean_le {S : Finset HTPos} {P : Params S2769.PairedVerify.Item} {cap : ℕ}
     (hp : IsKey S P) (hs : Match2769.Zw ≤ wgt S)
     (weak : MaxFormHyp (coverageParams P) rowCovered ShrincsGolf.LIFETIME cap
         S2769.Red.PkE.circuitCharge (ofQ (3 * Match2769.c))) :
@@ -262,9 +277,11 @@ private theorem mean_le {S : Finset HTPos} {P : Params GoodDigest} {cap : ℕ}
 
 open Bgs4.Ext2899.R97 (probEvent_eq_ev_ind ind_of ind_of_not)
 
-theorem first_hit_le {S : Finset HTPos} {P : Params GoodDigest} (hp : IsKey S P)
-    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2^127) (L : ℕ)
-    (b e : List GoodDigest) : S54.fK P A Q L 0 b e ≤ Q * rate := by
+/-- Pointwise in both tapes. The observer simulated by FirstHit.replay is
+allowed to depend on the fixed base tape. Only the j = 1 estimate is used. -/
+theorem first_hit_le {S : Finset HTPos} {P : Params S2769.PairedVerify.Item} (hp : IsKey S P)
+    (A : Adv Salt Message S2769.PairedVerify.Item) {Q : ℕ} (hQ : Q ≤ 2^127) (L : ℕ)
+    (b e : List S2769.PairedVerify.Item) : S54.fK P A Q L 0 b e ≤ Q * rate := by
   rw [S54.FirstHit.first_eq, probEvent_eq_ev_ind]
   have h := (detFMHyp_stride P hp.line hp.r0 hp.attempts hp.acc_le
     (S54.FirstHit.replay A (fun _ => none) b) Q L hQ).1 1
@@ -276,6 +293,8 @@ theorem first_hit_le {S : Finset HTPos} {P : Params GoodDigest} (hp : IsKey S P)
   · rw [ind_of_not hc]
     exact bot_le
 
+/-- Count a fixed initial segment plus a term proportional to the query budget.
+The digest tape used for coverage still has its original length. -/
 def cutoff (Q : ℕ) := 510 + Q / 2^89
 
 theorem cutoff_tail (Q : ℕ) : earlyTailCap (cutoff Q) Q ≤ ofQ (1 / 2^367) := by
@@ -292,6 +311,8 @@ theorem cutoff_tail (Q : ℕ) : earlyTailCap (cutoff Q) Q ≤ ofQ (1 / 2^367) :=
   norm_num
   linarith only [hm]
 
+/-- On the fixed part use the probability of the first hit. On the variable
+part use probability one. Neither estimate conditions on later successes. -/
 private theorem cutoff_price {M Q : ℕ} (hm : M ≤ cutoff Q) (hq : 1 ≤ Q) :
     ofQ (1 / 2^367) + M * (ofQ (min (Q * saltRate) 1) * ofQ meanLimit) ≤
       ofQ (Q * (1 / 2^190)) := by
@@ -320,8 +341,10 @@ private theorem cutoff_price {M Q : ℕ} (hm : M ≤ cutoff Q) (hq : 1 ≤ Q) :
   rw [mul_assoc (Q : ℚ), ← mul_add]
   exact mul_le_mul_of_nonneg_left (by decide +kernel) (Nat.cast_nonneg _)
 
-theorem earlyKey_le_linear {S : Finset HTPos} {P : Params GoodDigest} {cap Q : ℕ}
-    (hp : IsKey S P) (hs : Match2769.Zw ≤ wgt S) (A : Adv Salt Message GoodDigest)
+/-- The weak maximum alone pays for early hits at any tape length.
+The only cap-dependent term is the original overflow probability. -/
+theorem earlyKey_le_linear {S : Finset HTPos} {P : Params S2769.PairedVerify.Item} {cap Q : ℕ}
+    (hp : IsKey S P) (hs : Match2769.Zw ≤ wgt S) (A : Adv Salt Message S2769.PairedVerify.Item)
     (hlo : 1 ≤ Q) (hQ : Q ≤ 2^127)
     (weak : MaxFormHyp (coverageParams P) rowCovered ShrincsGolf.LIFETIME cap
         S2769.Red.PkE.circuitCharge (ofQ (3 * Match2769.c))) :
@@ -378,11 +401,13 @@ theorem uniform_of_mean {cap Q : ℕ} (hc : cap ≤ 2^37) (hlo : 2^120 ≤ Q) (h
         (ofQ (3 * Match2769.c))) : UniformEarly cap Q :=
   fun hp hs A => uniform_of_first hc ((by decide : 1 ≤ 2^120).trans hlo) hQ hm weak hp hs A
 
+/-- Explicit `penv`-averaged bound on `EarlyException` for any cap `cap : ℕ`, any `Q ≤ 2 ^ 127`,
+any key distribution satisfying the two laws, and any environment-indexed R97 adversary family `A`. -/
 theorem earlyMean_le_of {cap : ℕ} {Env : Type} (σ : ProbComp Env)
-    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Params GoodDigest)
+    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Params S2769.PairedVerify.Item)
     (hF : RowFailLaw σ fails) (hP : ∀ e, IsKey (rowAlive (fails e)) (P e))
     (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (A : Env → Adv Salt Message GoodDigest) (bound : Moments cap ∨ UniformEarly cap Q) :
+    (A : Env → Adv Salt Message S2769.PairedVerify.Item) (bound : Moments cap ∨ UniformEarly cap Q) :
     expectedValue σ (fun e =>
       expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
         expectedValue (sampleList (P e).dist cap) (fun er =>
@@ -413,10 +438,10 @@ variable {cap : ℕ} (moments : Moments cap)
 include moments
 
 theorem earlyMean_le_cap {Env : Type} (σ : ProbComp Env)
-    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Params GoodDigest)
+    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Params S2769.PairedVerify.Item)
     (hF : RowFailLaw σ fails) (hP : ∀ e, IsKey (rowAlive (fails e)) (P e))
     (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (A : Env → Adv Salt Message GoodDigest) :
+    (A : Env → Adv Salt Message S2769.PairedVerify.Item) :
     expectedValue σ (fun e =>
       expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
         expectedValue (sampleList (P e).dist cap) (fun er =>

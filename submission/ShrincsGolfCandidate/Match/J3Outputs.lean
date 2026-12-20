@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+import ShrincsGolfCandidate.Match.PairedGrid
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SmHistory
@@ -148,7 +150,7 @@ noncomputable def Guess (w : Plant) (ch : Check) : Prop :=
           | none => match wotsFrame q with
             | some (f,_,a,b) => EarlyMsg ch.2.1 f q (a,b) w
             | none => ∃ a : GuardRead, a.q = q ∧
-                ¬ EdgeK (posU a.pos.val) (hist ch.1 a.pos.val) 0 a.owner.val a.d.val a.i.val
+                ¬ CodeW.View.EdgeK (posU a.pos.val) (hist ch.1 a.pos.val) 0 a.owner.val a.d.val a.i.val
                   a.st.val ∧ w.guardAt a.pos a.owner.val a.d.val a.i.val a.st.val = some a.x
 
 theorem bad_split (w : Plant) (raw : CtrTab) (ch : Check) :
@@ -244,20 +246,41 @@ theorem mass_mM (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ
     refine (hc.trans_le (Nat.mul_le_mul h1 h2)).trans (le_of_eq ?_)
     ring
 
+-- Adapted from BudCode.target_iff and card_target.
+theorem paired_target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeU l t u = some v ↔
+    hWotsX u < K_HIT_144 * htCarryT l * N_HTX l ∧ hWotsX u / N_HTX l % htCarryT l = t ∧ PairedVerify.unrankWots l (hWotsX u % N_HTX l) = v := by
+  rw [Bind2.decodeU_eq]; unfold PairedVerify.decodeHWots
+  dsimp only
+  split_ifs with h
+  · dsimp only; split_ifs with h' <;> simp [h, h']
+  · simp [h]
+
+/-- Answers that decode, for the signer's carry, to a word with property `p`. -/
+theorem paired_card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat → Prop) [DecidablePred p]
+    [DecidablePred fun u : BitVec 256 => ∃ v, decodeU l t u = some v ∧ p v] :
+    (Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeU l t u = some v ∧ p v).card =
+      K_HIT_144 * ((Finset.range (N_HTX l)).filter fun r => p (PairedVerify.unrankWots l r)).card * 2 ^ 112 := by
+  rw [← S2795.Budgets.SignV.card_low_carry (Bud.carry_room l hl) ht fun r => p (PairedVerify.unrankWots l r)]
+  refine congrArg Finset.card (Finset.filter_congr fun u _ => ?_)
+  simp only [paired_target_iff]
+  constructor
+  · rintro ⟨v, ⟨h1, h2, rfl⟩, h3⟩; exact ⟨h1, h2, h3⟩
+  · rintro ⟨h1, h2, h3⟩; exact ⟨_, ⟨h1, h2, rfl⟩, h3⟩
+
 /-- A given word for a given carry. -/
-theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : BitVec 256 => decodeHWotsTarget l c y = some ds | ($ᵗ BitVec 256)] ≤ mW := by
+theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : BitVec 256 => decodeU l c y = some ds | ($ᵗ BitVec 256)] ≤ mW := by
   classical
   by_cases hc : c < htCarryT l
-  · have h := Bud.card_target hl hc fun x => x = ds
-    have h1 : ((Finset.range (N_HTX l)).filter fun r => unrankWots l r = ds).card ≤ 1 := by
+  · have h := paired_card_target hl hc fun x => x = ds
+    have h1 : ((Finset.range (N_HTX l)).filter fun r => PairedVerify.unrankWots l r = ds).card ≤ 1 := by
       rw [Finset.card_le_one]
       intro a ha b hb
       obtain ⟨a1, a2⟩ := Finset.mem_filter.1 ha; obtain ⟨b1, b2⟩ := Finset.mem_filter.1 hb
-      exact Bud.unrankWots_inj hl (Finset.mem_range.1 a1) (Finset.mem_range.1 b1) (a2.trans b2.symm)
-    have h2 : Nat.card {u : BitVec 256 // decodeHWotsTarget l c u = some ds} ≤ K_HIT_144 * 2 ^ 112 := by
+      exact PairedGrid.unrank_inj hl (Finset.mem_range.1 a1) (Finset.mem_range.1 b1) (a2.trans b2.symm)
+    have h2 : Nat.card {u : BitVec 256 // decodeU l c u = some ds} ≤ K_HIT_144 * 2 ^ 112 := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-      have e : (Finset.univ.filter fun u : BitVec 256 => decodeHWotsTarget l c u = some ds) =
-          Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeHWotsTarget l c u = some v ∧ v = ds := by
+      have e : (Finset.univ.filter fun u : BitVec 256 => decodeU l c u = some ds) =
+          Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeU l c u = some v ∧ v = ds := by
         refine Finset.filter_congr fun u _ => ⟨fun h => ⟨ds, h, rfl⟩, ?_⟩
         rintro ⟨x, h, hx⟩; rw [h, hx]
       rw [e, h]
@@ -268,7 +291,7 @@ theorem mass_mW {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) : Pr[fun y : Bi
     exact ENNReal.div_le_div_right (Nat.cast_le.2 h2) _
   · rw [probEvent_eq_zero_iff.2 fun y _ h => hc ?_]
     · exact bot_le
-    · obtain ⟨h1, h2, -⟩ := (Bud.target_iff l c y ds).1 h
+    · obtain ⟨h1, h2, -⟩ := (paired_target_iff l c y ds).1 h
       rw [← h2]; refine Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => ?_)
       rw [h0] at h1; simp at h1
 

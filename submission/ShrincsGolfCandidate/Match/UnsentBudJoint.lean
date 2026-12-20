@@ -1,9 +1,11 @@
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.Unsent3
 import ShrincsGolfCandidate.Match.UnsentBud60Sign
 import ShrincsGolfCandidate.Match.Unsent0Law
 
+/-! The joint moment combines two bounded half lists with the acceptance probability. -/
 
 open Finset BigOperators
 
@@ -43,6 +45,7 @@ theorem mean_acc {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) : (𝔼 v : BitV
   rw [div_eq_div_iff (by positivity) (by positivity)]
   ring
 
+/-- The signing rate as a real number. -/
 noncomputable def zr : ℝ := (2 : ℝ) ^ ((16 : ℝ) / 3744996)
 theorem zr_one : 1 ≤ zr := Real.one_le_rpow (by norm_num) (by positivity)
 theorem zr_pow : zr ^ 3744996 = 2 ^ 16 := by
@@ -54,6 +57,7 @@ end ShrincsGolfCandidate.S2769.BudU
 namespace ShrincsGolfCandidate.S2769.BudU60
 open ShrincsGolf Scheme BudU
 
+/-- Apply the per-tree fresh estimate at the actual cache of the attempt. -/
 theorem fresh_laws : Laws where
   ht l hl p ends cr hcr ch fr := by
     unfold RowLaw Next60.failRate Match2769.Offers.layer
@@ -64,8 +68,10 @@ theorem fresh_laws : Laws where
     have high : p.uLog < 7 := by have := sh_lt p; unfold HTPos.uLog; omega
     unfold RowLaw Next60.failRate Match2769.Offers.layer
     rw [if_neg (by omega : ¬p.uLog < 3)]
-    exact CapU.unsent_fts_row_le low high hcr
-      (fts_offer_law p.nat _ low high tops ds hd _ _ cr hcr ch fr)
+    have e := CapU.law_le high (by omega)
+      (if_neg (by omega : ¬p.uLog < 3) : Match2769.Offers.layer p.uLog = 0) hcr
+    rw [Match2769.Offers.search, if_neg (by omega : ¬p.uLog < 4)] at e
+    exact (fts_paired_offer_law p.nat _ low high tops ds hd _ _ cr hcr ch fr).trans e
 
 end ShrincsGolfCandidate.S2769.BudU60
 
@@ -77,10 +83,12 @@ open ShrincsGolfCandidate.S2795.Budgets (zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
+/-- The hard cost before the winning word is read again. -/
 def hc60 (i : Nat) := CR (layer i) + 100 + HB i
 theorem row60 : (∀ i < 3, hc60 i = mT i + HB i) ∧
     ∀ s < 3, hc60 (4+s) = mF + FB s := by decide +kernel
 
+/-- Root and offer factors before charging exceptional outcomes. -/
 noncomputable def limit (i : Nat) : ℝ :=
   bound * ((rootN i : ℝ) / S) * Match2769.geom (layer i)
 

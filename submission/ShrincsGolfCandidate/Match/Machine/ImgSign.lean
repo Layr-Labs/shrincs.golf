@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
@@ -1556,9 +1557,9 @@ def fMod (u d : Nat) :=
   else if d < u+3 then 1 else 0
 
 def fEntryStep (u d : Nat) :=
-  if d = 0 then 0 else (if d = u+3 then 24 else 48) * fLimit u d
+  if d = 0 then 0 else (if d = u+3 then 24 else 40) * fLimit u d
 
-def fBucketStep (u d : Nat) := (if d = 0 then 16 else 32) * fMod u d
+def fBucketStep (u d : Nat) := 16 * fMod u d
 
 def rowBase (step : Nat → Nat) (base : Nat) : Nat → Nat
   | 0 => base

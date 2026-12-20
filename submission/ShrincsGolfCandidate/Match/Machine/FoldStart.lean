@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 
@@ -61,7 +62,7 @@ def which (l : Fin 4) (c : Nat) : Header :=
 
 def Header.pc : Header → Word
   | .p52 => 0x2a20
-  | .p53 => 0x2a50
+  | .p53 => 0x2a48
   | .short => 0x2a80
   | .p42 => 0x2ab0
   | .a53 => 0x2ae0
@@ -71,11 +72,27 @@ def Header.plain : Header → Bool
   | .a53 | .a42 => false
   | _ => true
 
-def Header.count : Header → Word → Word
-  | .p52, _ => 52
-  | .p53, _ | .a53, _ => 53
-  | .p42, _ | .a42, _ => 42
-  | .short, a => a >>> 8
+def layerBit (h : Word) : Word := (h >>> 13) &&& 1#64
+
+def Header.count : Header → Word → Word → Word
+  | .p52, _, _ => 52
+  | .p53, _, bit => bit + 52
+  | .a53, _, _ => 53
+  | .p42, _, _ | .a42, _, _ => 42
+  | .short, a, _ => a >>> 8
+
+theorem layerBit_eq (l : Fin 4) (lf : Nat) :
+    layerBit ((W l.val <<< 12) ||| (W lf <<< 16)) = layerBit (W l.val <<< 12) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [layerBit,BitVec.getLsbD_and,BitVec.getLsbD_ushiftRight,BitVec.getLsbD_or]
+  by_cases z : i = 0
+  · subst i
+    simp [BitVec.getLsbD_shiftLeft]
+  · have off : (1#64).getLsbD i = false := by
+      have all : ∀ k : Fin 64, k.val ≠ 0 → (1#64).getLsbD k.val = false := by decide +kernel
+      exact all ⟨i,hi⟩ z
+    simp only [off,Bool.and_false]
 
 /-- The first two odd chains use the high part of the dispatch address.
 For layer one this is 41 for either variant, and for layer three it is 42. -/
@@ -85,9 +102,19 @@ def Header.nWord : Header → BitVec 32
   | .p42 | .a42 => 0x02a00813
   | .short => 0x00845813
 
+/-- At c=0 the source pointer already addresses the first cell.
+The two saved instructions let the shared even header read bit 13 of x24. -/
 def Header.arith (d : Header) : List (BitVec 32) :=
-  [0x00369313,0x00469393,0x00730333,0x006a8333,d.nWord] ++
+  match d with
+  | .p52 => [0x00369313,0x006a8333,0x03400813,0x000d0513]
+  | .p53 => [0x00369313,0x00469393,0x00730333,0x006a8333,0x00dc5813,0x00187813,0x03480813,0x000d0513]
+  | _ => [0x00369313,0x00469393,0x00730333,0x006a8333,d.nWord] ++
     (if d.plain then [0x000d0513] else [])
+
+def Header.extra : Header → Nat
+  | .p52 => 6
+  | .p53 => 10
+  | _ => 8
 
 def fetchStart : List (BitVec 32) :=
   [0x00033e03,0x00833e83,0x01033f03,0x01c69693,0x0186e6b3]
@@ -169,7 +196,7 @@ theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
 def PlanOK (l : Fin 4) (c : Nat) :=
   (which l c).plain = plainAt l c ∧
   ∀ tr : Bool, GoodMode l tr →
-    (which l c).count (anchor l tr) = W ((row91 l).top c)
+    (which l c).count (anchor l tr) (layerBit (W l.val <<< 12)) = W ((row91 l).top c)
 
 instance (l : Fin 4) (c : Nat) : Decidable (PlanOK l c) := by unfold PlanOK; infer_instance
 theorem plan (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : PlanOK l c := by
@@ -258,7 +285,8 @@ theorem ops_ok (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : OpsOK l c := by
   fin_cases l
   · exact ops_even c hc
   · exact ops_odd c hc
-  · exact ops_even c hc
+  · change c < 21 at hc
+    interval_cases c <;> exact ⟨rfl,rfl⟩
   · change c < 22 at hc
     interval_cases c <;> exact ⟨rfl,rfl⟩
 
@@ -288,27 +316,29 @@ theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) :
   exact all ⟨c,hc⟩
 
 
-shrincs_block arithp52 := symRun {} Header.p52.arith 0x1000#64 6
-shrincs_block arithp53 := symRun {} Header.p53.arith 0x1000#64 6
+shrincs_block arithp52 := symRun {} Header.p52.arith 0x1000#64 4
+shrincs_block arithp53 := symRun {} Header.p53.arith 0x1000#64 8
 shrincs_block arithshort := symRun {} Header.short.arith 0x1000#64 6
 shrincs_block arithp42 := symRun {} Header.p42.arith 0x1000#64 6
 shrincs_block aritha53 := symRun {} Header.a53.arith 0x1000#64 5
 shrincs_block aritha42 := symRun {} Header.a42.arith 0x1000#64 5
 
 
-theorem calc_run (d : Header) (hc : c < 22) (code : CodeAt image base d.arith)
+theorem calc_run (d : Header) (hc : c < 22) (zero : d = .p52 → c = 0) (code : CodeAt image base d.arith)
     (pc : s.pc = base) (r : s.getReg .x13 = W c)
     (a : s.getReg .x21 = W src) (q : s.getReg .x26 = 0x1000#64) :
     ∃ t, Steps image s d.arith.length d.arith.length t ∧ t.pc = next base d.arith ∧
-      t.getReg .x6 = W (src+24*c) ∧ t.getReg .x16 = d.count (s.getReg .x8) ∧
+      t.getReg .x6 = W (src+24*c) ∧ t.getReg .x16 = d.count (s.getReg .x8) (layerBit (s.getReg .x24)) ∧
       (d.plain = true → t.getReg .x10 = 0x1000#64) ∧
       RegsPreserved [.x6,.x7,.x10,.x16] s t ∧ ∀ x, t.getMem x = s.getMem x := by
   have math : s.getReg .x21 + ((s.getReg .x13 <<< 3) + (s.getReg .x13 <<< 4)) =
       W (src+24*c) := by rw [a,r,index_sum c hc]; exact bv_ofNat_add _ _
   cases d
-  · exact ⟨_,symRun_reloc arithp52 rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
+  · have ptr : s.getReg .x21 + (s.getReg .x13 <<< 3) = W (src+24*c) := by
+      rw [a,r,zero rfl]; simp [W]
+    exact ⟨_,symRun_reloc arithp52 rfl code s pc trivial,bv_reloc_pc0 base 16,ptr,rfl,(fun _ => q),
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc arithp53 rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
+  · exact ⟨_,symRun_reloc arithp53 rfl code s pc trivial,bv_reloc_pc0 base 32,math,rfl,(fun _ => q),
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc arithshort rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
@@ -417,7 +447,7 @@ theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
     (pc : s.pc = base) (mode : s.getReg .x8 = anchor l tr)
     (g : GenAtBase tab l tree lf src dst x c v s)
     (dest : pc0 = walkPC l c tr) :
-    ∃ t, Steps image s 15 15 t ∧
+    ∃ t, Steps image s (7+(which l c).extra) (7+(which l c).extra) t ∧
       WalkAtBase tab pc0 l lf c 0 ((row91 l).top c) (x c) t ∧
       RegsPreserved walkRegs (s.setReg .x4 (site l c + 4#64)) t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -441,7 +471,10 @@ theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
   have xb : b.getReg .x8 = anchor l tr := (ra _ (by decide)).trans mode
   obtain ⟨arith,q⟩ := split_code (links.headers d)
   obtain ⟨head,jumpCode⟩ := split_code q
-  obtain ⟨f,bf,pf,ptr,cnt,plain,rf,mf⟩ := calc_run d cl arith (show b.pc = d.pc from rfl)
+  have zero : d = .p52 → c = 0 := by
+    unfold d which
+    split_ifs <;> intro e <;> first | assumption | contradiction
+  obtain ⟨f,bf,pf,ptr,cnt,plain,rf,mf⟩ := calc_run d cl zero arith (show b.pc = d.pc from rfl)
     ac ((ra _ (by decide)).trans g.x21) ((ra _ (by decide)).trans g.x26)
   have data : NodeAt f (W (src+24*c)) (x c) := by
     simp only [NodeAt,mf,mb]; exact g.inputs c hc
@@ -453,7 +486,7 @@ theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
   rw [show d.plain = plainAt l c from kind] at jumpCode
   have tail := table_jump md links jumpCode pu ((ru _ (by decide)).trans ((rf _ (by decide)).trans xb))
   have run := (((sa.trans ab).trans bf).trans fu).trans tail
-  have num : countOps l c + 1 + d.arith.length + 5 + 2 = 15 := by
+  have num : countOps l c + 1 + d.arith.length + 5 + 2 = 7+d.extra := by
     have ki : d.plain = plainAt l c := kind
     unfold countOps; rw [← ki]; cases d <;> rfl
   rw [num] at run
@@ -467,7 +500,9 @@ theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
     rw [word,rf .x24 (by decide),show b.getReg .x24 = s.getReg .x24 from ra .x24 (by decide),g.x24]
     exact hdr
   · change u.getReg .x16 = _
-    rw [ru _ (by decide),cnt,xb]; exact exactN tr md
+    have h24 : b.getReg .x24 = (W l.val <<< 12) ||| (W lf <<< 16) :=
+      (ra _ (by decide)).trans g.x24
+    rw [ru _ (by decide),cnt,xb,h24,layerBit_eq]; exact exactN tr md
   · split
     next h =>
       exact (ru _ (by decide)).trans (plain (kind.trans (decide_eq_true h)))

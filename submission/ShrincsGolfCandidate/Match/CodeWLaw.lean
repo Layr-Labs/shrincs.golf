@@ -1,14 +1,13 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.DetFMSalt
 import ShrincsGolfCandidate.Match.CodeWCen
-import ShrincsGolfCandidate.Match.CodeWSplitDef
 import ShrincsGolfCandidate.Match.CodeWFireNum
-import ShrincsGolfCandidate.Match.CodeWSheetP
-import ShrincsGolfCandidate.Match.CodeWSheetSplit
 import ShrincsGolfCandidate.S2795.CenLoad
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenBound
 import ShrincsGolfCandidate.S2795.Cost
+/-! # Weighted middle code: the parts of the coverage bound that hold for every number of leaves. From `S2795/Security`, `Closing`, `CenGame`, `CenSplit`, `FireLoad`, `CenValue`, `CenStrong`, `CenSecond`, `CrossFact` (`CodeWLaw.lean`) -/
 namespace ShrincsGolfCandidate.CodeW.Sheet
 export ShrincsGolfCandidate.S2795.Sheet (slot s3 sm fr fire cdv expsum)
 end ShrincsGolfCandidate.CodeW.Sheet
@@ -25,16 +24,10 @@ open scoped BigOperators ENNReal
 
 set_option exponentiation.threshold 1000
 
+/-- Salts. -/
 abbrev Salt : Type := ZMod (2 ^ ShrincsGolfCandidate.S2769.SALT_BITS)
 
 noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
-
-structure TableFacts : Prop where
-  mean : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200)
-  far : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200)
-  split16 : ∀ q ≤ 28, SplitLe 16 q (Sheet.at2 SheetSplit.Hc 0 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 0 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 0 q / 2 ^ 320)
-  split32 : ∀ q ≤ 28, SplitLe 32 q (Sheet.at2 SheetSplit.Hc 1 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 1 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 1 q / 2 ^ 320)
-  split64 : ∀ q ≤ 28, SplitLe 64 q (Sheet.at2 SheetSplit.Hc 2 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 2 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 2 q / 2 ^ 320)
 
 end ShrincsGolfCandidate.CodeW.Security
 
@@ -51,6 +44,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
 
+/-- Constant in the second-moment step: `2^-46` up to `2^96` queries, then `2^-101`. -/
 def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then ShrincsGolfCandidate.S2769.TH_A else ShrincsGolfCandidate.S2769.TH_B
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
@@ -115,14 +109,14 @@ theorem mC_ofQ {Body : Type} [Fintype Body] [Nonempty Body] (h : Body → ℚ) (
   unfold ofQ
   rw [Rat.cast_inv, ENNReal.ofReal_inv_of_pos (by exact_mod_cast hc), Rat.cast_natCast, ENNReal.ofReal_natCast]
 
-theorem mL_ofQ : ∀ (q : Nat) (h : List Choice → ℚ), (∀ l, 0 ≤ h l) → mL q (fun l => ofQ (h l)) = ofQ (umean (Fin q → Choice) fun H => h (List.ofFn H))
+theorem mL_ofQ : ∀ (q : Nat) (h : List Paired.Selection → ℚ), (∀ l, 0 ≤ h l) → mL q (fun l => ofQ (h l)) = ofQ (umean (Fin q → Paired.Selection) fun H => h (List.ofFn H))
   | 0, h, _ => by
-      have : (fun H : Fin 0 → Choice => h (List.ofFn H)) = fun _ => h [] := by funext H; rw [List.ofFn_zero]
+      have : (fun H : Fin 0 → Paired.Selection => h (List.ofFn H)) = fun _ => h [] := by funext H; rw [List.ofFn_zero]
       rw [this, umean_const]; rfl
   | q + 1, h, h0 => by
-      have e : umean (Fin (q + 1) → Choice) (fun H => h (List.ofFn H)) =
-          umean Choice fun b => umean (Fin q → Choice) fun H => h (b :: List.ofFn H) := by
-        rw [← umean_equiv (Fin.consEquiv fun _ : Fin (q + 1) => Choice), umean_prod]
+      have e : umean (Fin (q + 1) → Paired.Selection) (fun H => h (List.ofFn H)) =
+          umean Paired.Selection fun b => umean (Fin q → Paired.Selection) fun H => h (b :: List.ofFn H) := by
+        rw [← umean_equiv (Fin.consEquiv fun _ : Fin (q + 1) => Paired.Selection), umean_prod]
         refine umean_congr fun b => umean_congr fun H => ?_
         rw [List.ofFn_succ]; rfl
       rw [e, ← mC_ofQ _ fun b => umean_nonneg fun H => h0 _]
@@ -130,9 +124,9 @@ theorem mL_ofQ : ∀ (q : Nat) (h : List Choice → ℚ), (∀ l, 0 ≤ h l) →
       congr 1; funext b
       exact mL_ofQ q (fun l => h (b :: l)) fun l => h0 _
 
-abbrev lst (l : List Choice) : Set Choice := {c | c ∈ l}
+abbrev lst (l : List Paired.Selection) : Set Paired.Selection := {c | c ∈ l}
 
-theorem lst_ofFn {q : Nat} (H : Fin q → Choice) : lst (List.ofFn H) = Set.range H := by
+theorem lst_ofFn {q : Nat} (H : Fin q → Paired.Selection) : lst (List.ofFn H) = Set.range H := by
   ext c; simp only [Set.mem_ofPred_eq, List.mem_ofFn, Set.mem_range]
 
 theorem sum_layer (a b : Nat) (g : Nat → Nat) : ∑ i : Fin (a + b), g (if a ≤ i.val then 1 else 0) = a * g 0 + b * g 1 := by
@@ -156,78 +150,9 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-theorem get_ofFn {G : (q : Nat) → (Fin q → Choice) → ℚ} {q : Nat} (H : Fin q → Choice) : G (List.ofFn H).length (List.ofFn H).get = G q H := by
-  have h : ∀ (l : List Choice) (e : l.length = q), G l.length l.get = G q fun i => l.get (i.cast e.symm) := fun l e => by subst e; rfl
+theorem get_ofFn {G : (q : Nat) → (Fin q → Paired.Selection) → ℚ} {q : Nat} (H : Fin q → Paired.Selection) : G (List.ofFn H).length (List.ofFn H).get = G q H := by
+  have h : ∀ (l : List Paired.Selection) (e : l.length = q), G l.length l.get = G q fun i => l.get (i.cast e.symm) := fun l e => by subst e; rfl
   rw [h _ List.length_ofFn]; congr 1; funext i; simp
-
-theorem split_path_light (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ} (hs : SplitLe U q a b c) :
-    ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
-      umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by
-  obtain ⟨wt, hw, h1, h2, h3⟩ := hs
-  refine ⟨fun H => umean (Pth U) fun p => wt H p * pathCov U (Set.range H) p,
-    fun H => umean (Pth U) fun p => (1 - wt H p) * pathCov U (Set.range H) p, fun H => ⟨?_, ?_, ?_⟩, h1, ?_⟩
-  · exact umean_nonneg fun p => mul_nonneg (hw H p).1 (pathCov_nonneg U _ p)
-  · exact umean_nonneg fun p => mul_nonneg (sub_nonneg.mpr (hw H p).2) (pathCov_nonneg U _ p)
-  · rw [covDir_eq U m h, ← umean_add]
-    exact umean_congr fun p => by ring
-  · have s : ∀ H : Fin q → Choice, _ := fun H =>
-      sq_mean (fun p => wt H p * pathCov U (Set.range H) p)
-        (fun p => wt H p * pathCov U (Set.range H) p)
-        (fun p => mul_nonneg (hw H p).1 (pathCov_nonneg U _ p))
-        (fun _ => le_rfl)
-    refine (umean_mono s).trans ?_
-    simp only [div_eq_mul_inv]
-    rw [umean_mul_right, umean_add, card_path]
-    exact mul_le_mul_of_nonneg_right (add_le_add h2 h3) (by positivity)
-
-theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List Choice → ℚ,
-    (∀ l, 0 ≤ LT l ∧ 0 ≤ HV l) ∧ (∀ l, l.length ≤ 28 → covDir (Sheet.own k) (lst l) = LT l + HV l) ∧ (∀ l, 28 < l.length → LT l = 0 ∧ HV l = 0) ∧
-    ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧
-      umean (Fin q → Choice) (fun H => LT (List.ofFn H) ^ 2) ≤
-        (Sheet.at2 SheetSplit.Lc k q / 2 ^ 165 + Sheet.at2 SheetSplit.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
-  have key : ∀ q ≤ 28, ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir (Sheet.own k) (Set.range H) = lt H + hv H) ∧
-      umean _ hv ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧ umean _ (fun H => lt H ^ 2) ≤
-        (Sheet.at2 SheetSplit.Lc k q / 2 ^ 165 + Sheet.at2 SheetSplit.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
-    intro q hq
-    interval_cases k
-    · exact split_path_light 16 4 q rfl (hT.split16 q hq)
-    · exact split_path_light 32 2 q rfl (hT.split32 q hq)
-    · exact split_path_light 64 1 q rfl (hT.split64 q hq)
-  choose! lt hv h1 h2 h3 using key
-  refine ⟨fun l => if l.length ≤ 28 then lt l.length l.get else 0, fun l => if l.length ≤ 28 then hv l.length l.get else 0, fun l => ?_, fun l hl => ?_,
-    fun l hl => ?_, fun q hq => ⟨?_, ?_⟩⟩
-  · by_cases h : l.length ≤ 28
-    · simp only [if_pos h]; exact ⟨(h1 _ h _).1, (h1 _ h _).2.1⟩
-    · simp only [if_neg h]; exact ⟨le_rfl, le_rfl⟩
-  · simp only [if_pos hl]
-    rw [← (h1 _ hl _).2.2, ← lst_ofFn, List.ofFn_get]
-  · exact ⟨if_neg (not_le.mpr hl), if_neg (not_le.mpr hl)⟩
-  · refine le_trans (le_of_eq (umean_congr fun H => ?_)) (h2 q hq)
-    exact (if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := hv) H)
-  · refine le_trans (le_of_eq (umean_congr fun H => ?_)) (h3 q hq)
-    exact congrArg (· ^ 2) ((if_pos (show (List.ofFn H).length ≤ 28 by rw [List.length_ofFn]; exact hq)).trans (get_ofFn (G := lt) H))
-
-def mB (k i : Nat) : ℚ := (if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else
-  Sheet.at2 Sheet.Mf k 2 : Nat) / 2 ^ 200
-theorem mB_nonneg (k i : Nat) : 0 ≤ mB k i := by unfold mB; positivity
-
-theorem avg_mono (U : Nat) : Monotone fun q => avgSig q (covDir U) := monotone_nat_of_le_succ fun q => by
-  unfold avgSig
-  rw [← umean_equiv (Fin.consEquiv fun _ : Fin (q + 1) => Choice), umean_prod, ← umean_const Choice (umean _ _)]
-  refine umean_mono fun b => umean_mono fun H => covDir_mono ?_
-  rintro _ ⟨i, rfl⟩
-  exact ⟨i.succ, rfl⟩
-
-theorem mean_le (hT : TableFacts) {k i : Nat} (hk : k < 3) (hi : i ≤ 128) :
-    umean (Fin i → Choice) (fun H => covDir (Sheet.own k) (lst (List.ofFn H))) ≤ mB k i := by
-  simp only [lst_ofFn]
-  change avgSig i (covDir (Sheet.own k)) ≤ _
-  unfold mB
-  split_ifs with h1 h2 h3
-  · exact hT.mean k hk i h1
-  · exact (avg_mono _ h2).trans (hT.far k hk 0 (by decide))
-  · exact (avg_mono _ h3).trans (hT.far k hk 1 (by decide))
-  · exact (avg_mono _ hi).trans (hT.far k hk 2 (by decide))
 
 theorem s3_eq (f : Nat → ℚ) : ∑ k ∈ Finset.range 3, f k = Sheet.s3 f := by
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]; rfl
@@ -253,16 +178,6 @@ open scoped BigOperators ENNReal
 
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-
-theorem gap_nonneg (U : Nat) (S : Set Choice) : 0 ≤ gap U S := umean_nonneg fun _ => by split_ifs <;> norm_num
-theorem gap_le_one (U : Nat) (S : Set Choice) : gap U S ≤ 1 := by classical exact umean_le_one_of_ind _
-
-noncomputable def gapL (k : Nat) (l : List Choice) : ℚ := if l.length ≤ 128 then gap (Sheet.own k) (lst l) else 0
-theorem gapL_nonneg (k : Nat) (l : List Choice) : 0 ≤ gapL k l := by unfold gapL; split_ifs; exacts [gap_nonneg _ _, le_rfl]
-theorem gapL_nil (k : Nat) : gapL k [] = 0 := by
-  unfold gapL gap
-  rw [if_pos (by simp), show lst [] = ∅ by ext c; simp]
-  simp only [not_covered_empty, false_and, if_false]; exact umean_const _ 0
 
 theorem foldl_sum (f : Nat → ℚ) (n : Nat) : (List.range n).foldl (fun s i => s + f i) 0 = ∑ i ∈ Finset.range n, f i := by
   induction n with
@@ -290,12 +205,13 @@ theorem sm_eq (n : Nat) (g : Nat → Nat) : Sheet.sm n g = ∑ i ∈ Finset.rang
   | zero => rfl
   | succ n ih => rw [List.range_succ, List.foldl_append, ih, Finset.sum_range_succ]; rfl
 
-def hiB (k i : Nat) : ℚ := if i ≤ 28 then 0 else mB k i
+/-- Factor per signature for `Law.two`. -/
 noncomputable def gam : ℝ≥0∞ := ofQ (1 + 1 / 10 ^ 9)
 theorem gam_one : 1 ≤ gam := by rw [← qone]; exact qmono (by norm_num)
 theorem qpow {a : ℚ} (ha : 0 ≤ a) (n : Nat) : ofQ a ^ n = ofQ (a ^ n) := by
   unfold ofQ; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
 
+/-- The same-path part of the variance costs at most its price in the mean. -/
 theorem pay (a D s x κ L H P : ℚ) (ha : 0 ≤ a) (hD : 0 < D) (hs : 0 ≤ s) (hL : 0 ≤ L) (h : a * x ≤ κ / 2 ^ 8 * (4 * D)) :
     a ^ 2 * (s * (x * (L / 2 ^ 285 + P / 2 ^ 440))) / (4 * D) + a * (s * (H / 2 ^ 260)) ≤
       a ^ 2 * (s * x * P / 2 ^ 440) / (4 * D) + a * (s * (H * 2 ^ 33 + κ * L) / 2 ^ 293) := by
@@ -305,114 +221,6 @@ theorem pay (a D s x κ L H P : ℚ) (ha : 0 ≤ a) (hD : 0 < D) (hs : 0 ≤ s) 
       a * x / (4 * D) * (a * s * L / 2 ^ 285) + a ^ 2 * (s * x * P / 2 ^ 440) / (4 * D) := by ring
   have e2 : a * (s * (H * 2 ^ 33 + κ * L) / 2 ^ 293) = κ / 2 ^ 8 * (a * s * L / 2 ^ 285) + a * (s * (H / 2 ^ 260)) := by ring
   rw [e1, e2]; linarith
-
-end ShrincsGolfCandidate.CodeW.Cen
-
-end
-section
-namespace ShrincsGolfCandidate.CodeW.Cen
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.Bgs4.Ext2899.R97
-open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
-open ShrincsGolfCandidate.CodeW.Security
-open scoped BigOperators ENNReal
-
-set_option exponentiation.threshold 100000000
-set_option maxRecDepth 100000
-
-noncomputable def covR (a k : Nat) (l : List Choice) : ℚ := if a < l.length ∧ l.length ≤ 128 then covDir (Sheet.own k) (lst l) else 0
-
-theorem covR_nonneg (a k : Nat) (l : List Choice) : 0 ≤ covR a k l := by
-  unfold covR; split_ifs; exacts [covDir_nonneg _ _, le_rfl]
-theorem covR_le (a k : Nat) (l : List Choice) : covR a k l ≤ covDir (Sheet.own k) (lst l) := by
-  unfold covR; split_ifs; exacts [le_rfl, covDir_nonneg _ _]
-theorem covR_nil (a k : Nat) : covR a k [] = 0 := by unfold covR; rw [if_neg (by simp)]
-theorem covR_far (a k : Nat) (l : List Choice) (h : 128 < l.length) : covR a k l = 0 := by unfold covR; rw [if_neg (by omega)]
-
-end ShrincsGolfCandidate.CodeW.Cen
-
-end
-section
-namespace ShrincsGolfCandidate.CodeW.Cen
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.Bgs4.Ext2899.R97
-open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
-open ShrincsGolfCandidate.CodeW.Security
-open scoped BigOperators ENNReal
-
-set_option exponentiation.threshold 100000000
-set_option maxRecDepth 100000
-
-open Classical in
-noncomputable def ndL (U : Nat) (l : List Choice) : ℚ := umean Choice fun t => if covered U (lst l) t ∧ ¬ coveredD U (lst l) t then 1 else 0
-
-theorem ndL_nonneg (U : Nat) (l : List Choice) : 0 ≤ ndL U l := umean_nonneg fun _ => by split_ifs <;> norm_num
-theorem ndL_nil (U : Nat) : ndL U [] = 0 := by
-  unfold ndL
-  refine (umean_congr fun t => if_neg fun h => ?_).trans (umean_const _ 0)
-  have e : lst [] = ∅ := by ext c; simp
-  rw [e] at h; exact not_covered_empty h.1
-theorem sum_le_one (U : Nat) (l : List Choice) : covDir U (lst l) + ndL U l ≤ 1 := by
-  unfold covDir ndL; rw [← umean_add]
-  refine (umean_mono (g := fun _ => 1) fun t => ?_).trans (umean_const _ 1).le
-  by_cases h1 : covered U (lst l) t <;> by_cases h2 : coveredD U (lst l) t <;> simp [h1, h2]
-
-noncomputable def covT (k : Nat) (l : List Choice) : ℚ := if l.length ≤ 128 then covDir (Sheet.own k) (lst l) + ndL (Sheet.own k) l else 0
-noncomputable def cross (k : Nat) (l : List Choice) : ℚ :=
-  if l.length ≤ 128 then ndL (Sheet.own k) l * (2 * covDir (Sheet.own k) (lst l) + ndL (Sheet.own k) l) else 0
-
-theorem covT_nonneg (k : Nat) (l : List Choice) : 0 ≤ covT k l := by
-  unfold covT; split_ifs; exacts [add_nonneg (covDir_nonneg _ _) (ndL_nonneg _ _), le_rfl]
-theorem cross_nonneg (k : Nat) (l : List Choice) : 0 ≤ cross k l := by
-  have h1 := covDir_nonneg (Sheet.own k) (lst l)
-  have h2 := ndL_nonneg (Sheet.own k) l
-  unfold cross; split_ifs; exacts [mul_nonneg h2 (add_nonneg (mul_nonneg (by norm_num) h1) h2), le_rfl]
-
-theorem fr_nums : (∀ j ≤ 128, Sheet.fr j ≤ 2 ^ 39) ∧ (∀ j ≤ 80, Sheet.fr j ≤ Sheet.fr 80) ∧ (∀ j ≤ 96, Sheet.fr j ≤ Sheet.fr 96) ∧
-    ∀ j ≤ 128, Sheet.fr j ≤ Sheet.fr 128 := by decide +kernel
-
-theorem covDir_fr {k : Nat} (hk : k < 3) (l : List Choice) : covDir (Sheet.own k) (lst l) ≤ Sheet.fr l.length / 2 ^ 45 := by
-  have h : covDir (Sheet.own k) (lst l) ≤ (l.length * (l.length + 8 * (l.length / 8)) ^ 4 : Nat) / 2 ^ 45 :=
-    covDir_le _ (Sheet.own k / 2) ((by decide : ∀ k < 3, 2 * (Sheet.own k / 2) = Sheet.own k) k hk) l
-  unfold Sheet.fr
-  rw [Nat.cast_min, ← min_div_div_right (by positivity)]
-  refine le_min ((covDir_le_one _ _).trans (le_of_eq ?_)) h
-  rw [Nat.cast_pow, Nat.cast_ofNat, div_self (by positivity)]
-
-noncomputable def sqD (k : Nat) (l : List Choice) : ℚ := covR 0 k l * (Sheet.fr l.length / 2 ^ 45)
-
-theorem sqD_nonneg (k : Nat) (l : List Choice) : 0 ≤ sqD k l := mul_nonneg (covR_nonneg 0 k l) (by positivity)
-
-theorem covR_zero (k : Nat) (l : List Choice) (h : l.length ≤ 128) : covR 0 k l = covDir (Sheet.own k) (lst l) := by
-  rcases Nat.eq_zero_or_pos l.length with h0 | h0
-  · rw [List.length_eq_zero_iff.mp h0, covR_nil, show lst [] = ∅ by ext c; simp, covDir_empty]
-  · exact if_pos ⟨h0, h⟩
-
-theorem covT_sq {k : Nat} (hk : k < 3) (l : List Choice) : covT k l ^ 2 ≤ sqD k l + cross k l := by
-  unfold covT cross sqD
-  split_ifs with h
-  · rw [covR_zero k l h]
-    have h1 := mul_le_mul_of_nonneg_left (covDir_fr hk l) (covDir_nonneg (Sheet.own k) (lst l))
-    nlinarith
-  · have := covR_nonneg 0 k l; positivity
-
-theorem cross_le {k : Nat} (hk : k < 3) (l : List Choice) : cross k l ≤ 65 / 64 * ndL (Sheet.own k) l := by
-  have h1 := covDir_nonneg (Sheet.own k) (lst l)
-  have h2 := ndL_nonneg (Sheet.own k) l
-  unfold cross; split_ifs with h
-  · have h3 : covDir (Sheet.own k) (lst l) ≤ 1 / 64 := by
-      refine (covDir_fr hk l).trans ?_
-      have : (Sheet.fr l.length : ℚ) ≤ 2 ^ 39 := by exact_mod_cast fr_nums.1 _ h
-      rw [div_le_iff₀ (by positivity)]; linarith
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right (by linarith [sum_le_one (Sheet.own k) l]) h2
-  · exact mul_nonneg (by norm_num) h2
-
-def ld (i : Nat) : Nat := if i ≤ 64 then i else if i ≤ 80 then 80 else if i ≤ 96 then 96 else 128
-
-theorem qle {a b : ℚ} (h : a ≤ b) {x : ℝ≥0∞} (hx : x ≤ ofQ a) : x ≤ ofQ b := hx.trans (qmono h)
 
 end ShrincsGolfCandidate.CodeW.Cen
 
@@ -430,65 +238,338 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-theorem sum_true (U : Nat) (l : List Choice) : covDir U (lst l) + ndL U l = covTrue U (lst l) := by
-  unfold covDir ndL covTrue
-  rw [← umean_add]
-  refine umean_congr fun t => ?_
-  by_cases h : coveredD U (lst l) t
-  · simp [h, covered_of_direct h]
-  · by_cases h' : covered U (lst l) t <;> simp [h, h']
-
-theorem ndL_gap (U : Nat) (l : List Choice) : ndL U l = Fire.gap U (lst l) := by
-  unfold ndL Fire.gap; exact umean_congr fun t => by split_ifs <;> rfl
-
 theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
-
-open Classical in
-theorem cross_pt {k : Nat} (hk : k < 3) (l : List Choice) :
-    cross k l ≤ Fire.gap (Sheet.own k) (lst l) * (2 * cT l.length) + (if Fire.F4 (Sheet.own k) (lst l) then 1 else 0) * ((l.length : ℚ) / 512) ^ 2 := by
-  have hU : 2 * (Sheet.own k / 2) = Sheet.own k := (by decide : ∀ k < 3, 2 * (Sheet.own k / 2) = Sheet.own k) k hk
-  have h1 := covDir_nonneg (Sheet.own k) (lst l)
-  have h2 := ndL_nonneg (Sheet.own k) l
-  have h3 := sum_true (Sheet.own k) l
-  have h0 := cT_nonneg l.length
-  rw [← ndL_gap]
-  unfold cross
-  split_ifs with hl hF hF
-  · have h4 : covTrue (Sheet.own k) (lst l) ≤ _ := covTrue_last hU l
-    have h5 := pow_le_pow_left₀ (by linarith) h4 2
-    rw [← h3] at h5
-    have := mul_nonneg h2 (mul_nonneg zero_le_two h0)
-    nlinarith
-  · have h4 : covTrue (Sheet.own k) (lst l) ≤ _ := covTrue_le hU hF
-    rw [zero_mul, add_zero]
-    exact mul_le_mul_of_nonneg_left (by linarith) h2
-  · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg zero_le_one (sq_nonneg _))
-  · exact add_nonneg (mul_nonneg h2 (mul_nonneg zero_le_two h0)) (mul_nonneg le_rfl (sq_nonneg _))
-
-def xB (k q : Nat) : ℚ := Fire.gB k q * (2 * cT q) + Fire.f4b q * ((q : ℚ) / 512) ^ 2
-theorem cross_mean (hT : TableFacts) {k q : Nat} (hk : k < 3) (hq : q ≤ 128) : umean (Fin q → Choice) (fun H => cross k (List.ofFn H)) ≤ xB k q := by
-  classical
-  have own : ∀ k < 3, Sheet.own k = 2 ^ (4 + k) := by decide
-  have hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (Fire.mN k q : ℚ) / 2 ^ 200 := fun q hq => by
-    rw [← own k hk]; unfold Fire.mN
-    split_ifs with h1 h2 h3
-    · exact hT.mean k hk q h1
-    · exact (avg_mono _ h2).trans (hT.far k hk 0 (by decide))
-    · exact (avg_mono _ h3).trans (hT.far k hk 1 (by decide))
-    · exact (avg_mono _ (show q ≤ 128 by omega)).trans (hT.far k hk 2 (by decide))
-  have g := Fire.gap_tab (q := q) hk hM
-  have f := Fire.f4_le (4 + k) q
-  rw [Fire.pb_eq] at f
-  rw [← own k hk] at g f
-  refine (umean_mono fun H => cross_pt hk (List.ofFn H)).trans ?_
-  simp only [List.length_ofFn, lst_ofFn]
-  rw [umean_add, umean_mul_right, umean_mul_right]
-  unfold xB
-  refine add_le_add (mul_le_mul_of_nonneg_right g (mul_nonneg zero_le_two (cT_nonneg q))) (mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_) f) (by positivity))
-  exact umean_congr fun H => by split_ifs <;> rfl
-
-theorem cross_nil (k : Nat) : cross k [] = 0 := by unfold cross; rw [ndL_nil, zero_mul, ite_self]
 
 end ShrincsGolfCandidate.CodeW.Cross
 
 end
+
+-- 2026-12-18, Kasimir. A bound for the diagonal and pair terms when
+-- applying a single threshold to the sum over all paths.
+namespace ShrincsGolfCandidate.CodeW.PathClip
+open Finset
+set_option maxHeartbeats 1800000
+def high (t x : ℚ) := max (x-t) 0
+def charge (t x : ℚ) := x^2 - high t x ^ 2
+def cross (t x y : ℚ) := charge t (x+y) - charge t x - charge t y
+def cap (t x y : ℚ) := min (x*y) (t^2/2)
+
+theorem charge_eq (t x : ℚ) :
+    charge t x = min t x ^ 2 + 2*t*(x-min t x) := by
+  unfold charge high
+  rcases le_total t x with h|h
+  · rw [min_eq_left h,max_eq_left (sub_nonneg.mpr h)]; ring
+  · rw [min_eq_right h,max_eq_right (sub_nonpos.mpr h)]; ring
+
+theorem flip (t x : ℚ) :
+    charge t x = 2*t*x - t^2 + high x t ^ 2 := by
+  unfold charge high
+  rcases le_total t x with h|h
+  · rw [max_eq_left (sub_nonneg.mpr h),max_eq_right (sub_nonpos.mpr h)]; ring
+  · rw [max_eq_right (sub_nonpos.mpr h),max_eq_left (sub_nonneg.mpr h)]; ring
+
+variable {t x y z : ℚ}
+
+theorem convex (x y z t : ℚ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    high t (x+z)^2 + high t (y+z)^2 ≤ high t (x+y+z)^2 + high t z^2 := by
+  unfold high
+  by_cases a : 0 ≤ z-t
+  · rw [max_eq_left a,max_eq_left (show 0 ≤ x+z-t by linarith),
+      max_eq_left (show 0 ≤ y+z-t by linarith),
+      max_eq_left (show 0 ≤ x+y+z-t by linarith)]
+    nlinarith
+  · have u : max (x+z-t) 0 + max (y+z-t) 0 ≤ max (x+y+z-t) 0 := by
+      simp only [max_def]; split_ifs <;> linarith
+    have e := pow_le_pow_left₀ (add_nonneg (le_max_right _ _) (le_max_right _ _)) u 2
+    nlinarith only [e,mul_nonneg (le_max_right (x+z-t) 0) (le_max_right (y+z-t) 0),
+      sq_nonneg (max (z-t) 0)]
+
+theorem pair_le (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    cross t x y ≤ 2 * cap t x y := by
+  rw [cap,mul_min_of_nonneg _ _ (by norm_num : (0:ℚ) ≤ 2)]
+  refine le_min ?_ ?_
+  · have c := convex x y 0 t hx hy
+    simp only [add_zero,show high t 0 = 0 by unfold high; exact max_eq_right (by linarith)] at c
+    unfold cross charge
+    linarith
+  · have b : high (x+y) t ≤ high x t := max_le_max (by linarith) le_rfl
+    have h := pow_le_pow_left₀ (show 0 ≤ high (x+y) t from le_max_right _ _) b 2
+    unfold cross
+    rw [flip,flip t x,flip t y]
+    linarith only [h, sq_nonneg (high y t)]
+
+private theorem sq3 (a b c t : ℚ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (ab : a+b ≤ t) (ac : a+c ≤ t) (bc : b+c ≤ t) : a^2+b^2+c^2 ≤ t^2 := by
+  have large (u v w : ℚ) (hu : 0 ≤ u) (hv : 0 ≤ v) (hw : 0 ≤ w)
+      (uv : u+v ≤ t) (uw : u+w ≤ t) (h : t ≤ 2*u) :
+      u^2+v^2+w^2 ≤ t^2 := by
+    have e := mul_nonneg (show 0 ≤ t-u by linarith) (show 0 ≤ 3*u-t by linarith)
+    linarith only [e,pow_le_pow_left₀ hv (show v ≤ t-u by linarith) 2,
+      pow_le_pow_left₀ hw (show w ≤ t-u by linarith) 2]
+  by_cases a' : t ≤ 2*a
+  · exact large a b c ha hb hc ab ac a'
+  by_cases b' : t ≤ 2*b
+  · linarith only [large b a c hb ha hc (by linarith) bc b']
+  by_cases c' : t ≤ 2*c
+  · linarith only [large c a b hc ha hb (by linarith) (by linarith) c']
+  linarith only [pow_le_pow_left₀ ha (show a ≤ t/2 by linarith) 2,
+    pow_le_pow_left₀ hb (show b ≤ t/2 by linarith) 2,
+    pow_le_pow_left₀ hc (show c ≤ t/2 by linarith) 2,sq_nonneg t]
+
+private theorem short (hx : 0 ≤ x) (hy : 0 ≤ y) (a : x+y ≤ t) (z : ℚ) :
+    charge t (x+y+z)+charge t x+charge t y+charge t z ≤
+    charge t (x+y)+charge t (x+z)+charge t (y+z) := by
+  have f : ∀ u ≤ t, high t u = 0 := fun u h => max_eq_right (sub_nonpos.mpr h)
+  unfold charge
+  rw [f _ a,f x (by linarith),f y (by linarith)]
+  linarith only [convex x y z t hx hy]
+
+theorem subadd (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
+    cross t x (y+z) ≤ cross t x y + cross t x z := by
+  unfold cross
+  by_cases a : x+y ≤ t
+  · rw [← add_assoc x y z]
+    linarith only [short hx hy a z]
+  by_cases b : x+z ≤ t
+  · have h := short hx hz b y
+    rw [add_assoc x z y,add_comm z y] at h
+    linarith only [h]
+  by_cases c : y+z ≤ t
+  · have h := short hy hz c x
+    rw [add_comm _ x,add_comm y x,add_comm z x] at h
+    linarith only [h]
+  have f (i j : ℚ) (hi : 0 ≤ i) (hj : 0 ≤ j) (h : ¬ i+j ≤ t) :
+      high i t + high j t ≤ t := by unfold high; simp only [max_def]; split_ifs <;> linarith
+  have p := sq3 (high x t) (high y t) (high z t) t
+    (le_max_right _ _) (le_max_right _ _) (le_max_right _ _) (f x y hx hy a)
+    (f x z hx hz b) (f y z hy hz c)
+  have f0 : high (x+(y+z)) t = 0 := max_eq_right (by linarith)
+  simp only [flip,f0]
+  linarith only [p, sq_nonneg (high (x+y) t),sq_nonneg (high (x+z) t),sq_nonneg (high (y+z) t)]
+
+variable {ι : Type} [DecidableEq ι]
+
+theorem row_le (ht : 0 ≤ t) (hx : 0 ≤ x) (f : ι → ℚ) (hf : ∀ i, 0 ≤ f i) (s : Finset ι) :
+    cross t x (∑ i ∈ s, f i) ≤ 2 * ∑ i ∈ s, cap t x (f i) := by
+  induction s using Finset.induction_on with
+  | empty => simp [cross,charge_eq,min_eq_right ht]
+  | @insert i s hi ih =>
+    rw [sum_insert hi,sum_insert hi,mul_add]
+    exact (subadd ht hx (hf i) (sum_nonneg fun j _ => hf j)).trans
+      (add_le_add (pair_le ht hx (hf i)) ih)
+
+def crossTerms (t : ℚ) (f : ι → ℚ) (s : Finset ι) :=
+  ∑ i ∈ s, ∑ j ∈ s, if i = j then 0 else cap t (f i) (f j)
+
+private theorem add_mutual (f : ι → ℚ) {i : ι} {s : Finset ι} (h : i ∉ s) :
+    crossTerms t f (insert i s) = 2 * (∑ j ∈ s, cap t (f i) (f j)) + crossTerms t f s := by
+  have p : ∀ j ∈ s, i ≠ j := fun j hj e => h (e.symm ▸ hj)
+  unfold crossTerms
+  rw [sum_insert h,sum_insert h,if_pos rfl,zero_add]
+  simp only [sum_insert h,sum_add_distrib]
+  rw [sum_congr rfl (fun j hj => if_neg (p j hj))]
+  have e : (∑ j ∈ s, if j = i then 0 else cap t (f j) (f i)) =
+      ∑ j ∈ s, cap t (f i) (f j) := by
+    refine sum_congr rfl fun j hj => ?_
+    rw [if_neg (p j hj).symm,cap,cap,mul_comm (f i)]
+  rw [e,two_mul,add_assoc]
+
+theorem clips (ht : 0 ≤ t) (f : ι → ℚ) (hf : ∀ i, 0 ≤ f i) (s : Finset ι) :
+    charge t (∑ i ∈ s, f i) ≤ (∑ i ∈ s, charge t (f i)) + crossTerms t f s := by
+  induction s using Finset.induction_on with
+  | empty => simp [crossTerms,charge_eq,min_eq_right ht]
+  | @insert i s hi ih =>
+    rw [sum_insert hi,sum_insert hi,add_mutual f hi]
+    have b := row_le ht (hf i) f hf s
+    unfold cross at b
+    linarith only [b,ih]
+
+end ShrincsGolfCandidate.CodeW.PathClip
+
+-- 2026-12-18, Kasimir. Apply the common threshold to both coordinates
+-- before estimating the pair terms in each visitor class.
+
+namespace ShrincsGolfCandidate.CodeW.PathClip
+open Finset
+set_option maxHeartbeats 1300000
+variable {ι : Type} {t x y : ℚ}
+
+theorem tilt (t : ℚ) (h : y ≤ x) :
+    charge t x ≤ charge t y + 2*t*(x-y) := by
+  rw [flip,flip t y]
+  have e : high x t ≤ high y t := max_le_max (sub_le_sub_left h t) le_rfl
+  linarith only [pow_le_pow_left₀ (show 0 ≤ high x t from le_max_right _ _) e 2]
+
+theorem trim_exact (t x : ℚ) :
+    charge t x = charge t (min t x) + 2*t*(x-min t x) := by
+  rw [charge_eq,charge_eq, min_eq_right (min_le_left t x)]
+  ring
+
+theorem trimmed_clips [DecidableEq ι] (ht : 0 ≤ t) (f : ι → ℚ)
+    (hf : ∀ i, 0 ≤ f i) (s : Finset ι) :
+    charge t (∑ i ∈ s, f i) ≤ (∑ i ∈ s, charge t (f i)) +
+      crossTerms t (fun i => min t (f i)) s := by
+  have e := clips ht (fun i => min t (f i)) (fun i => le_min ht (hf i)) s
+  have h := tilt t (sum_le_sum (s := s) (fun i _ => min_le_right t (f i)))
+  have a : (∑ i ∈ s, charge t (f i)) =
+      (∑ i ∈ s, charge t (min t (f i))) +
+        2*t*((∑ i ∈ s, f i) - ∑ i ∈ s, min t (f i)) := by
+    rw [← sum_sub_distrib,mul_sum,← sum_add_distrib]
+    exact sum_congr rfl fun i _ => trim_exact t (f i)
+  linarith only [h,e,a]
+
+def cell (t mass joint left right : ℚ) :=
+  min (min joint (mass*(t^2/2))) (min (t*left) (t*right))
+
+theorem cell_bound (ht : 0 ≤ t) (s : Finset ι) (p f g : ι → ℚ)
+    (hp : ∀ i ∈ s, 0 ≤ p i) (hf : ∀ i ∈ s, 0 ≤ f i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    (∑ i ∈ s, p i * cap t (min t (f i)) (min t (g i))) ≤
+      cell t (∑ i ∈ s, p i) (∑ i ∈ s, p i * (f i * g i))
+        (∑ i ∈ s, p i * f i) (∑ i ∈ s, p i * g i) := by
+  unfold cell cap
+  rw [sum_mul,mul_sum,mul_sum]
+  refine le_min (le_min ?_ ?_) (le_min ?_ ?_)
+  · refine sum_le_sum fun i hi => mul_le_mul_of_nonneg_left ?_ (hp i hi)
+    exact (min_le_left _ _).trans (mul_le_mul (min_le_right _ _) (min_le_right _ _)
+      (le_min ht (hg i hi)) (hf i hi))
+  · exact sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (min_le_right _ _) (hp i hi)
+  · refine sum_le_sum fun i hi => ?_
+    rw [mul_left_comm t (p i),mul_comm t (f i)]
+    apply mul_le_mul_of_nonneg_left _ (hp i hi)
+    exact (min_le_left _ _).trans (mul_le_mul (min_le_right _ _) (min_le_left _ _)
+      (le_min ht (hg i hi)) (hf i hi))
+  · refine sum_le_sum fun i hi => ?_
+    rw [mul_left_comm t (p i)]
+    apply mul_le_mul_of_nonneg_left _ (hp i hi)
+    exact (min_le_left _ _).trans (mul_le_mul (min_le_left _ _) (min_le_right _ _)
+      (le_min ht (hg i hi)) ht)
+
+end ShrincsGolfCandidate.CodeW.PathClip
+
+-- 2026-12-18, Kasimir. Apply the centred quadratic estimate from
+-- S2795.CenBound separately at the actual heavy mean.
+-- Adapted from CodeWJ9Load and WinClose in Sikloon-btc PR 1008 and
+-- PiHiker's 2026-12-16 changes to matejbester PR 974.
+namespace ShrincsGolfCandidate.CodeW.PathClip
+open OracleComp OracleComp.EvalDist
+open scoped ENNReal
+set_option maxHeartbeats 1400000
+
+theorem scalar {a m c e v x b : ℝ} (ha : 0 < a) (hc : a*m < c)
+    (hx : 0 ≤ x) (hb : 0 ≤ b) (hv : e*x ≤ v)
+    (he : 4*(c-a*m+b) ≤ a*e) (cost : a^2*v ≤ 4*b*(c-a*m+b)) :
+    0 ≤ 2*(b-a*x) ∧
+    (a^2*(v-e*x)+(2*(b-a*x))^2) / (4*(c-a*(m-x)+2*(b-a*x))) ≤ b-a*x := by
+  have H := mul_le_mul_of_nonneg_right he (mul_nonneg ha.le hx)
+  have V := mul_le_mul_of_nonneg_left hv (sq_nonneg a)
+  have p : 0 < c-a*m+b := by linarith
+  have bound : a*x ≤ b := by
+    refine (mul_le_mul_iff_left₀ p).mp ?_
+    linarith only [H,V,cost]
+  have z : 0 ≤ 2*(b-a*x) := by linarith
+  refine ⟨z,(div_le_iff₀ (by linarith [mul_nonneg ha.le hx])).mpr ?_⟩
+  linarith only [cost,H]
+
+theorem centred {α : Type} (mx : ProbComp α) {a c m e v b r : ℝ}
+    (ha : 0 < a) (hc : a*m < c) (hm : 0 ≤ m) (hr : 0 ≤ r)
+    (hb : 0 ≤ b) (hv : 0 ≤ v) (he : 4*(c-a*m+b) ≤ a*e)
+    (cost : a^2*v ≤ 4*b*(c-a*m+b))
+    (f l g u : α → ℝ≥0∞) (split : ∀ t, f t ≤ l t + (g t + u t))
+    (mean : expectedValue mx l + expectedValue mx g ≤ ENNReal.ofReal m)
+    (joint : expectedValue mx (fun t => l t ^ 2) + ENNReal.ofReal e * expectedValue mx g ≤
+      expectedValue mx l ^ 2 + ENNReal.ofReal v)
+    (cap : ENNReal.ofReal e * expectedValue mx g ≤ ENNReal.ofReal v)
+    (tail : expectedValue mx u ≤ ENNReal.ofReal r) :
+    expectedValue mx (fun t => max (ENNReal.ofReal c) (ENNReal.ofReal a * f t)) ≤
+      ENNReal.ofReal (c + b + a*r) := by
+  have ne : 0 ≤ e := by nlinarith
+  have mg := le_add_self.trans mean
+  obtain ⟨x,hx,hg⟩ : ∃ x : ℝ, 0 ≤ x ∧ expectedValue mx g = ENNReal.ofReal x :=
+    ⟨_, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top mg)).symm⟩
+  rw [hg] at mg mean
+  rw [hg,← ENNReal.ofReal_mul ne] at cap joint
+  have xm := (ENNReal.ofReal_le_ofReal_iff hm).mp mg
+  have xv := (ENNReal.ofReal_le_ofReal_iff hv).mp cap
+  obtain ⟨hs,bound⟩ := scalar ha hc hx hb xv he cost
+  have j : expectedValue mx (fun t => l t ^ 2) ≤ expectedValue mx l ^ 2 + ENNReal.ofReal (v-e*x) := by
+    apply ENNReal.le_of_add_le_add_right (ENNReal.ofReal_ne_top (r := e*x))
+    rw [add_assoc, ← ENNReal.ofReal_add (sub_nonneg.mpr xv) (mul_nonneg ne hx),sub_add_cancel]
+    exact joint
+  have m1 : expectedValue mx l ≤ ENNReal.ofReal (m-x) := by
+    rw [ENNReal.ofReal_sub _ hx]
+    exact ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top mean
+  have t1 : expectedValue mx (fun t => g t + u t) ≤ ENNReal.ofReal (x+r) := by
+    rw [expectedValue_add,hg,ENNReal.ofReal_add hx hr]
+    exact add_le_add le_rfl tail
+  refine (S2795.Cen.ev_max_le_centred_ofReal mx (cR := c) ha.le (sub_nonneg.mpr xm)
+    (by linarith [mul_nonneg ha.le hx]) (sub_nonneg.mpr xv) (add_nonneg hx hr) hs
+    f l _ split m1 j t1).trans (ENNReal.ofReal_le_ofReal ?_)
+  linarith only [bound]
+end ShrincsGolfCandidate.CodeW.PathClip
+
+-- 2026-12-18, Kasimir. Clipping the coverage of the sum over paths.
+
+namespace ShrincsGolfCandidate.CodeW.PathClip
+open Paired (Selection)
+open Finset
+noncomputable section
+set_option maxHeartbeats 1300000
+set_option maxRecDepth 8192
+
+theorem charge_div (t x n : ℚ) (hn : 0 < n) :
+    charge (t/n) (x/n) = charge t x / n / n := by
+  rw [charge_eq, charge_eq, min_div_div_right hn.le]
+  ring
+
+theorem scaled {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {t : ℚ} (ht : 0 ≤ t) (f : ι → ℚ) (hf : ∀ i, 0 ≤ f i) :
+    charge (t / (Fintype.card ι : ℚ)) (umean ι f) ≤
+      (umean ι (fun i => charge t (f i)) +
+        umean ι (fun i => ∑ j : ι, if j = i then 0 else cap t (min t (f i)) (min t (f j)))) /
+        (Fintype.card ι : ℚ) := by
+  have hn : (0 : ℚ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  unfold umean
+  rw [charge_div _ _ _ hn, ← add_div]
+  refine div_le_div_of_nonneg_right (div_le_div_of_nonneg_right ?_ hn.le) hn.le
+  have h := trimmed_clips ht f hf univ
+  unfold crossTerms at h
+  simpa only [@eq_comm ι] using h
+
+variable {U q : ℕ} [NeZero U]
+
+def diagonal (U : ℕ) [NeZero U] (t : ℚ) (S : Set Selection) :=
+  umean (Pth U) fun i => charge t (View.Route.pathCov U S i)
+
+def pairs (U : ℕ) [NeZero U] (t : ℚ) (S : Set Selection) :=
+  umean (Pth U) fun i => ∑ j : Pth U,
+    if j = i then 0 else cap t (min t (View.Route.pathCov U S i)) (min t (View.Route.pathCov U S j))
+
+theorem cuts {t : ℚ} (ht : 0 ≤ t) (S : Set Selection) :
+    diagonal U t S ≤ umean (Pth U) (fun i => View.Route.pathCov U S i ^ 2) ∧
+    pairs U t S ≤ umean (Pth U) (fun i => ∑ j : Pth U,
+      if j = i then 0 else View.Route.pathCov U S i * View.Route.pathCov U S j) := by
+  refine ⟨umean_mono fun i => sub_le_self _ (sq_nonneg _),
+    umean_mono fun i => Finset.sum_le_sum fun j _ => ?_⟩
+  split
+  · exact le_rfl
+  · exact (min_le_left _ _).trans (mul_le_mul (min_le_right _ _) (min_le_right _ _)
+      (le_min ht (Cen.pathCov_nonneg _ _ _)) (Cen.pathCov_nonneg _ _ _))
+
+theorem bound {t D P : ℚ} (ht : 0 ≤ t)
+    (link : ∀ S, View.Route.covDir U S = umean (Pth U) (View.Route.pathCov U S))
+    (d : View.avgSig q (diagonal U t) ≤ D) (p : View.avgSig q (pairs U t) ≤ P) :
+    View.avgSig q (fun S => charge (t / (U * 2^44 : ℕ)) (View.Route.covDir U S)) ≤
+      (D + P) / (U * 2^44 : ℕ) := by
+  have step (H : Fin q → Selection) :
+      charge (t / (U * 2^44 : ℕ)) (View.Route.covDir U (Set.range H)) ≤
+        (diagonal U t (Set.range H) + pairs U t (Set.range H)) / (U * 2^44 : ℕ) := by
+    rw [link _, ← Cen.card_path U]
+    exact scaled ht _ (Cen.pathCov_nonneg _ _)
+  refine (umean_mono step).trans ?_
+  simp only [div_eq_mul_inv]
+  rw [umean_mul_right, umean_add]
+  exact mul_le_mul_of_nonneg_right (add_le_add d p) (by positivity)
+
+end
+end ShrincsGolfCandidate.CodeW.PathClip

@@ -1,13 +1,7 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify T2): the verifier data is 736 bytes.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); it replaces bruce-104's PR 1025 version (compact verifier entry and scaled dictionary arithmetic, 10,508 bytes) together with its header line; verifier 2,371 code words + 960 data bytes = 10,444 bytes.
--- Modified 2026-12-18 (Yukon, verify tramp): the entry jump goes to the decoder setup at 0x1960.
--- Modified 2026-12-18 (Yukon, verify foldhole): the entry jump goes to the decoder at 0x3454.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier disk is 960 bytes; the entry jump goes to the decoder at 0x3478; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the verifier disk is 1,168 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): the verifier disk is 1,440 bytes; the entry jump goes to the decoder at 0x3470; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): the verifier disk is 1,520 bytes; the entry jump goes to the decoder at 0x3448; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): the verifier disk is 1,648 bytes; the entry jump goes to the decoder at 0x3408; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-18 by Kasimir. Direct verifier storage for the paired rank and HT0 tables.
+-- Modified 2026-12-17. Enter the relocated table generator at 0x2fd4 after the shorter fold of yukonautominer PR 1012.
+-- Modified 2026-12-17. Load the 1296-byte verifier data at 0xfffaf0 and enter the fold generator setup at 0x30ec.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -152,27 +146,27 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
 namespace Survive
 
 private def loadedVerify (base : Nat) (data : List Byte) (msg : Message) (pk : PublicKey)
-    (sig : Bytes 2754) : MachineState :=
+    (sig : Bytes 2753) : MachineState :=
   let d := RodInit.dataSt base data
   let m := d.writeBytesAsWords 48#64 (bytes msg)
   let p := m.writeBytesAsWords 32#64 (bytes pk)
   (p.writeBytesAsWords 80#64 (bytes sig)).setReg .x2 (BitVec.ofNat 64 base)
 
-private theorem fold_image (image : Image) (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
-    initialState ⟨⟨2754⟩, layout69, fun _ => image⟩ .verify (msg, pk, sig) =
+private theorem fold_image (image : Image) (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
+    initialState ⟨⟨2753⟩, layout69, fun _ => image⟩ .verify (msg, pk, sig) =
       loadedVerify (dataBase image) image.data msg pk sig := rfl
 
-theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
+theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     initialState vfSub .verify (msg, pk, sig) = loadedVerify diskBase verifyDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
-    (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 90944)
+    (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ DataAt data diskBase s ∧
-      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 := by
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt data diskBase s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 := by
   unfold loadedVerify
   set d := RodInit.dataSt diskBase data with hd
   set s1 := d.writeBytesAsWords 48#64 (bytes msg) with h1
@@ -180,14 +174,14 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
   let s3 := s2.writeBytesAsWords 80#64 (bytes sig)
   let s := s3.setReg .x2 (BitVec.ofNat 64 diskBase)
   have mem : ∀ a, s.getMem a = s3.getMem a := fun _ => rfl
-  have memSig (a : Word) (h : a.toNat < 80 ∨ 2834 ≤ a.toNat) : s3.getMem a = s2.getMem a :=
-    RodInit.load_ne s2 80 2754 _ _ (RodInit.len_bytes sig) (by decide) h
+  have memSig (a : Word) (h : a.toNat < 80 ∨ 2833 ≤ a.toNat) : s3.getMem a = s2.getMem a :=
+    RodInit.load_ne s2 80 2753 _ _ (RodInit.len_bytes sig) (by decide) h
   have memPk (a : Word) (h : 48 ≤ a.toNat) : s2.getMem a = s1.getMem a :=
     RodInit.load_ne s1 32 16 _ _ (RodInit.len_bytes pk) (by decide) (.inr h)
   have memMsg (a : Word) (h : 80 ≤ a.toNat) : s1.getMem a = d.getMem a :=
     RodInit.load_ne d 48 32 _ _ (RodInit.len_bytes msg) (by decide) (.inr h)
   change s.pc = _ ∧ s.getReg .x2 = _ ∧ PkInMem s pk ∧ MsgInMem s msg ∧
-    readBuffer s 80 2754 = sig ∧ DataAt data diskBase s ∧ _
+    readBuffer s 80 2753 = sig ∧ DataAt data diskBase s ∧ _
   refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩
   · simp only [s, s3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]
     rfl
@@ -199,32 +193,32 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 736)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 736 := hlen ▸ hi
+    have hindex : 8 * i < 90944 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
-    have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
+    have hb : 2833 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
     rw [mem, memSig _ (.inr hb), memPk _ (by omega), memMsg _ (by omega)]
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 736 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 90944 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
-/-- The physical suffix and inputs before table synthesis. -/
-theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
+/-- The direct verifier tables and inputs at startup. -/
+theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ DataAt verifyDisk diskBase s ∧
-      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt verifyDisk diskBase s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x161000ef#32]
+private def entryCode : List (BitVec 32) := [0x0d9010ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/
-theorem sig_word_low {s : MachineState} {sig : Bytes 2754} (h : readBuffer s 80 2754 = sig)
-    (i width : Nat) (hw : width ≤ 64) (hi : 64 * i + width ≤ 8 * 2754) :
+theorem sig_word_low {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
+    (i width : Nat) (hw : width ≤ 64) (hi : 64 * i + width ≤ 8 * 2753) :
     (s.getMem (BitVec.ofNat 64 (80 + 8 * i))).extractLsb' 0 width =
       sig.extractLsb' (64 * i) width := by
   apply BitVec.eq_of_getLsbD_eq
@@ -244,18 +238,18 @@ theorem sig_word_low {s : MachineState} {sig : Bytes 2754} (h : readBuffer s 80 
   omega
 
 /-- Every whole signature word agrees with the corresponding little-endian wire field. -/
-theorem sig_word {s : MachineState} {sig : Bytes 2754} (h : readBuffer s 80 2754 = sig)
-    (i : Nat) (hi : 8 * i + 8 ≤ 2754) :
+theorem sig_word {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
+    (i : Nat) (hi : 8 * i + 8 ≤ 2753) :
     s.getMem (BitVec.ofNat 64 (80 + 8 * i)) = sig.extractLsb' (64 * i) 64 := by
   simpa only [BitVec.extractLsb'_eq_self] using sig_word_low h i 64 (by decide) (by omega)
 
 /-- A field spanning at most three aligned words is the corresponding wire slice. -/
-theorem sig_window {s : MachineState} {sig : Bytes 2754} (h : readBuffer s 80 2754 = sig)
-    (off width : Nat) (hw : off % 64 + width ≤ 192) (hi : off + width ≤ 8 * 2754) :
+theorem sig_window {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
+    (off width : Nat) (hw : off % 64 + width ≤ 192) (hi : off + width ≤ 8 * 2753) :
     let word (j : Nat) := s.getMem (BitVec.ofNat 64 (80 + 8 * (off / 64 + j)))
     ((word 2 ++ word 1) ++ word 0).extractLsb' (off % 64) width = sig.extractLsb' off width := by
   intro word
-  have bit (j k : Nat) (hk : k < 64) (hb : 64 * (off / 64 + j) + k < 8 * 2754) :
+  have bit (j k : Nat) (hk : k < 64) (hb : 64 * (off / 64 + j) + k < 8 * 2753) :
       (word j).getLsbD k = sig.getLsbD (64 * (off / 64 + j) + k) := by
     have e := congrArg (fun w : BitVec (k + 1) => w.getLsbD k)
       (sig_word_low h (off / 64 + j) (k + 1) (by omega) (by omega))

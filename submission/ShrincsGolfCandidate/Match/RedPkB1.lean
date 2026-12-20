@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired digest acceptance and the revised leaf row.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparsePlant
 
@@ -31,7 +32,7 @@ theorem replay : Replay oracle seed w.vals w.sr := by
 include hpa in
 theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
     (hu : P (here p l) = some up) (hq : P (wotsLeafAt l p).sub = some q) :
-    W (wotsLeafAt l p) = some (0, (decodeHWotsTarget l.val (auth0Strip l.val (sibling p l.val up)).2
+    W (wotsLeafAt l p) = some (0, (decodeU l.val (auth0Strip l.val (sibling p l.val up)).2
       (oracle (wireHWots l.val (htTree l.val p.nat) (p.leafAt l.val) 0 q.1.val q.2.val))).getD []) := by
   let f := wotsLeafAt l p
   have he : pairU (skipOK f.l.val) (tab).vals (stream ((tab).sr f.sub)) f = some q := by
@@ -41,7 +42,7 @@ theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
   rw [Plant.tab_vals hpa, show (tab).sr = w.sr from rfl] at hd
   erw [carry hu] at hd
   have hs := (word_some w raw f).trans (show (P f.sub).isSome from by rw [show P f.sub = some q from hq]; rfl)
-  change W f = some (0,(decodeHWotsTarget l.val (auth0Strip l.val (sibling p l.val up)).2 (oracle (msgQ f q.1.val q.2.val))).getD [])
+  change W f = some (0,(decodeU l.val (auth0Strip l.val (sibling p l.val up)).2 (oracle (msgQ f q.1.val q.2.val))).getD [])
   erw [hd]
   unfold wordsOf at *
   cases e : wordU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f
@@ -127,19 +128,19 @@ def StepResult (w : Plant) (raw : CtrTab) (h : Hash) (p : HTPos) (l : Nat) (hl :
   | some (v,a,c') =>
       selected w.vals w.sr (here p ⟨l,by omega⟩) = some v.pair ∧
       wordsOf w.vals w.sr raw (wotsLeafAt ⟨l+1,by omega⟩ p) = some (0,v.word) ∧
-      a = Corr.activeAt h (skSeedOf w.key) l (htTree l p.nat) (p.leafAt l) ∧ Ready w raw c'
+      a = PairedVerify.NewRow.activeAt h (skSeedOf w.key) l (htTree l p.nat) (p.leafAt l) ∧ Ready w raw c'
 
 include hpa in
 theorem tree_step {p : HTPos} {l : Nat} (hl : l < 3) {up : VT × VT}
     (hu : P (here p ⟨l+1, by omega⟩) = some up) (hc : Ready w raw c) :
     StepResult w raw oracle p l hl
-      (evalWithAnswerFn oracle (signTreeM seed p l (sibling p (l+1) up) c)) := by
-  rw [signTreeM]
+      (evalWithAnswerFn oracle (PairedVerify.NewRow.signTreeM seed p l (sibling p (l+1) up) c)) := by
+  rw [PairedVerify.NewRow.signTreeM]
   dsimp only
   cases hit : c.wins.lookup (l,htTree l p.nat) with
   | some v =>
     dsimp only
-    rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, ← Corr.coef, Corr.eval_leaf, evalWithAnswerFn_pure]
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, ← PairedVerify.NewRow.coef, PairedVerify.NewRow.eval_leaf, evalWithAnswerFn_pure]
     exact ⟨(hc.win p l hl v hit).1, (hc.win p l hl v hit).2, rfl, hc⟩
   | none =>
     have key := (replay hpa pm raw base).layer_eq p l hl up hu
@@ -155,7 +156,7 @@ theorem tree_step {p : HTPos} {l : Nat} (hl : l < 3) {up : VT × VT}
       dsimp only
       rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, StepResult]
       dsimp only [upCtx]
-      rw [if_pos rfl, Corr.eval_leaves _ _ (by omega) _ _ (by
+      rw [if_pos rfl, PairedVerify.NewRow.eval_leaves _ _ (by omega) _ _ (by
         rintro i ⟨⟩; exact Red.leafAt_lt p (by omega))]
       exact ⟨he,hw,rfl,hc.add p hl _ he hw⟩
 

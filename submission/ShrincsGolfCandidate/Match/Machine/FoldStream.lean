@@ -22,7 +22,28 @@ def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
 
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
-theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by decide +kernel
+-- 2026-12-18, Kasimir. Check the same bytes in four kernel reductions.
+private theorem joinFoldBytes {x y : List Byte} (i : Nat)
+    (a : x.take i = y.take i) (b : x.drop i = y.drop i) : x = y := by
+  calc
+    x = x.take i ++ x.drop i := (List.take_append_drop _ _).symm
+    _ = y.take i ++ y.drop i := by rw [a,b]
+    _ = y := List.take_append_drop _ _
+
+private def decodedFold := wordsLE ((List.range 438).map lookup)
+
+private theorem part0 : dst.take 768 = decodedFold.take 768 := by decide +kernel
+private theorem part1 : (dst.drop 768).take 784 = (decodedFold.drop 768).take 784 := by decide +kernel
+private theorem part2 : (dst.drop 1552).take 960 = (decodedFold.drop 1552).take 960 := by decide +kernel
+private theorem part3 : dst.drop 2512 = decodedFold.drop 2512 := by decide +kernel
+
+theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by
+  refine joinFoldBytes 768 part0 ?_
+  refine joinFoldBytes 784 part1 ?_
+  rw [List.drop_drop,List.drop_drop]
+  refine joinFoldBytes 960 part2 ?_
+  rw [List.drop_drop,List.drop_drop]
+  exact part3
 theorem dst_len : dst.length = 3504 := by
   rw [dst_eq,wordsLE_length,List.length_map,List.length_range]
 

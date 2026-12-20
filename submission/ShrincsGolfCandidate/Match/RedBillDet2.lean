@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.RedBillLaw2
@@ -45,7 +46,7 @@ noncomputable def refresh (w : Plant) (base : Hash) (q : Query) : BitVec 256 :=
 
 /-- Physical first reads, with evaluated incident pairs and selected
 guard predecessors masked until the signing history discloses them. -/
-noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List GoodDigest) (sw : Words) (q : Query) : Option (BitVec 256) :=
+noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words) (q : Query) : Option (BitVec 256) :=
   match frame q with
   | some (s, xs) => if xs = (parents s).map (labelNode w.vals) ∧ InOpen sd sw s ∧ Examined w s then some (w.av s) else none
   | none => match nodeFrame q with
@@ -61,7 +62,7 @@ noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List GoodDigest) (sw
             | some a => openRead w (.fts a.pos) q (¬ a.hidden sd w)
             | none => none
 
-theorem openRoot (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (a b : Node) :
+theorem openRoot (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words) (a b : Node) :
     (openAns w raw sd sw (rootQuery a b)).isSome → (a,b) = rootPair w.vals w.sr := by
   have hn : nodeFrame (rootQuery a b) = none :=
     S2795.Red.decodeBy_none fun _ hc => J8.node_ne_root hc a b
@@ -71,7 +72,7 @@ theorem openRoot (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words) 
   · exact fun _ => ‹_›
   · intro h; cases h
 
-theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words)
+theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words)
     (j : Fin 2) (x : BitVec 256) :
     openAns w raw sd sw (rootRepQuery j x) =
       if x = w.rt.input j then some (w.rt.rep j) else none := by
@@ -79,7 +80,7 @@ theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words
   obtain ⟨hf,hn,hp,hw,-⟩ := J8.rootRep_apart hr
   simp only [openAns,hf,hn,hp,hw,hr]
 
-theorem openRep (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words)
+theorem openRep (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words)
     (j : Fin 2) (x : BitVec 256) :
     (openAns w raw sd sw (rootRepQuery j x)).isSome → x = w.rt.input j := by
   rw [openRep_eq]

@@ -1,7 +1,10 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired gate and first-layer tree charge.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.S2795.BudVNum
 
+/-! The fourteen fixed charges. The root and list factors are applied
+separately. Row seven is a pure lookup in the top cache. -/
 
 namespace Next60.Bud
 
@@ -11,6 +14,8 @@ open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_pow qE_mono qE_one)
 open Match2769 (signRate keyRate zKey)
 open Match2769.Offers (up)
 
+/-- Two directions of the same binary calculation. Lower powers certify
+the rates. Upper powers then bound every fixed charge. -/
 private def down (a b : Nat) := a*b/2^64
 private def powDown (x : Nat) : Nat → Nat → Nat
   | 0, _ => 2^64
@@ -97,7 +102,7 @@ theorem z_le {n : Nat} (i : Nat) (hi : i ≠ 7) (hn : rows.getD i 0 = n) :
 theorem top_le : zSign ^ tree 3 ≤ qE (z 0) := z_le 0 (by decide) rfl
 theorem fs_le (s : Nat) (hs : s < 3) : zSign ^ (FS (2 ^ (4 + s)) + 1) ≤ qE (z (1 + s)) :=
   z_le (1+s) (by omega) (by interval_cases s <;> rfl)
-theorem zT_le (l : Nat) (hl : l < 3) : zSign ^ (tree l + 1) ≤ qE (zT l) :=
+theorem zT_le (l : Nat) (hl : l < 3) : zSign ^ (newTree l + 1) ≤ qE (zT l) :=
   z_le (4+l) (by omega) (by interval_cases l <;> rfl)
 theorem op_le : zSign ^ opC ≤ qE (zT 3) := by
   change zSign ^ 0 ≤ qE 1
@@ -106,11 +111,11 @@ theorem zC0_le (s : Nat) (hs : s < 3) :
     zSign ^ (FS (2 ^ (4 + s)) + 1 + FB s + mF + 1) ≤ qE (z (8 + s)) :=
   z_le (8+s) (by omega) (by interval_cases s <;> decide +kernel)
 theorem zC_le (l : Nat) (hl : l < 3) :
-    zSign ^ (tree l + HB l + mT l + 1) ≤ qE (z (11 + l)) :=
+    zSign ^ (newTree l + HB l + mT l + 1) ≤ qE (z (11 + l)) :=
   z_le (11+l) (by omega) (by interval_cases l <;> decide +kernel)
 
 theorem sib_le (l : Nat) (hl : l < 3) : zSign ^ sibC l ≤ qE (zT l) := by
-  have h : ∀ i < 3, sibC i ≤ tree i + 1 := by decide +kernel
+  have h : ∀ i < 3, sibC i ≤ newTree i + 1 := by decide +kernel
   exact (pow_le_pow_right₀ one_le_zSign (h l hl)).trans (zT_le l hl)
 
 end Next60.Bud

@@ -1,9 +1,59 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Share the radix-shifted twist records and interleave live twiddle records. Prove every load from a center pointer and preserve all matrix and cycle contracts. Prove record selection independently of the size of field constants. Prove record selection independently of the size of field constants.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
 
-/-! # Radix-2 transform for the 2,754-byte tree starts -/
+
+namespace ShrincsGolfCandidate.S2769.CosetNTT.Clip
+open S2795.Red S2795.Red.Gen
+set_option maxRecDepth 8192
+def D (l : Fin 4) := if l.val = 0 then 306 else htCoefs l
+abbrev Coef (l : Fin 4) := Fin (D l) → Fin P
+variable {l : Fin 4}
+def start (a : Coef l) (x : Pos l) := Gen.eval pt a x
+theorem twisted (a : Coef l) (x : Pos l) :
+    ((start a x).val : ZMod P) =
+    ∑ k : Fin (D l), ((root l : ZMod P)^(place x).2.val)^k.val *
+      (2^((place x).1.val * k.val) * (a k).val) := by
+  simp only [start, Gen.eval, Gen.polyP_cast, pt, ZMod.natCast_zmod_val, gridValue, mul_pow, pow_mul]
+  exact Finset.sum_congr rfl fun _ _ => by ring
+
+/-- Padded input on coset j. Incrementing j multiplies cell k by 2^k. -/
+def twist (a : Coef l) (j : Nat) (k : Fin (size l)) : ZMod P :=
+  if h : k.val < D l then 2^(j * k.val) * (a ⟨k.val,h⟩).val else 0
+
+theorem twist_succ (a : Coef l) (j : Nat) (k : Fin (size l)) :
+    twist a (j+1) k = 2^k.val * twist a j k := by
+  unfold twist
+  split
+  · rw [Nat.succ_mul, pow_add, mul_comm _ (2^k.val), mul_assoc]
+  · rw [mul_zero]
+
+theorem transform_start (a : Coef l) (x : Pos l) :
+    transform l (twist a (place x).1) (place x).2 = ((start a x).val : ZMod P) := by
+  rw [twisted, transform]
+  symm
+  let e : Fin (D l) → Fin (size l) := Fin.castLE (by fin_cases l <;> decide)
+  refine Fintype.sum_of_injective e (fun _ _ h => Fin.ext (congrArg (@Fin.val (size l)) h)) _ _ ?_ ?_
+  · intro k hk
+    have hn : ¬ k.val < D l := fun h => hk ⟨⟨k.val,h⟩, Fin.ext rfl⟩
+    rw [twist, dif_neg hn, mul_zero]
+  · intro k
+    rw [twist, dif_pos (show (e k).val < D l from k.isLt)]
+    rfl
+
+theorem transform_val (a : Coef l) (x : Pos l) :
+    (transform l (twist a (place x).1) (place x).2).val = (start a x).val := by
+  rw [transform_start, ZMod.val_natCast, Nat.mod_eq_of_lt (start a x).isLt]
+
+theorem startOf_eq (x : Pos l) (X : Nat) :
+    startOf l (coefsOf (D l) X) x.1 x.2 =
+      BitVec.ofNat 129 (start (digits P (D l) X) x).val := by
+  rw [coefsOf_eq, startOf, polyAt_eq, ← point_eq x]; rfl
+
+end ShrincsGolfCandidate.S2769.CosetNTT.Clip
+
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -317,12 +367,12 @@ theorem dit_transform (l : Fin 4) (v : Fin (CosetNTT.size l) → ZMod CosetNTT.P
   exact Fin.ext (Nat.mod_eq_of_lt hk)
 
 /-- For a start cell, the scalar DIT result is the start used by the ideal tree. -/
-theorem dit_start {l : Fin 4} (a : CosetNTT.Coef l) (x : CosetNTT.Pos l) :
+theorem dit_start {l : Fin 4} (a : CosetNTT.Clip.Coef l) (x : CosetNTT.Pos l) :
     (dit (logLength l) (CosetNTT.root l : ZMod CosetNTT.P)
-      (fun k => CosetNTT.twist a (CosetNTT.place x).1
+      (fun k => CosetNTT.Clip.twist a (CosetNTT.place x).1
         ⟨k % CosetNTT.size l, Nat.mod_lt _ (by rw [size_eq]; positivity)⟩)
-      (CosetNTT.place x).2).val = (CosetNTT.start a x).val := by
-  rw [dit_transform, CosetNTT.transform_val]
+      (CosetNTT.place x).2).val = (CosetNTT.Clip.start a x).val := by
+  rw [dit_transform, CosetNTT.Clip.transform_val]
 
 shrincs_block setupBlock := symRun {} (code.take 4) 0x1000#64 4
 
@@ -3338,7 +3388,7 @@ theorem stage_pair {F : Type} [CommRing F] (logN level group j : Nat)
 The entry cells satisfy the scalar DIT invariant for this coset, and each
 position in the coset is returned in the ideal tree-start representation. -/
 theorem normalize_start_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
-    {l : Fin 4} (a : CosetNTT.Coef l) (coset : Fin (CosetNTT.cosets l))
+    {l : Fin 4} (a : CosetNTT.Clip.Coef l) (coset : Fin (CosetNTT.cosets l))
     (s : MachineState) (hpc : s.pc = entry + 372) {addr : Nat}
     (haddr : s.getReg .x28 = BitVec.ofNat 64 addr)
     (hend : s.getReg .x25 = BitVec.ofNat 64 (addr + 24 * CosetNTT.size l))
@@ -3350,7 +3400,7 @@ theorem normalize_start_run {image : Image} {entry : Word} (hc : CodeAt image en
       let w := cellLimbs s (BitVec.ofNat 64 (addr + 24 * i))
       LimbBand (logLength l) w ∧
       (radixValue w : ZMod CosetNTT.P) = dit (logLength l) (CosetNTT.root l : ZMod CosetNTT.P)
-        (fun k => CosetNTT.twist a coset
+        (fun k => CosetNTT.Clip.twist a coset
           ⟨k % CosetNTT.size l, Nat.mod_lt _ (by rw [size_eq]; positivity)⟩) i) :
     ∃ t, Steps image s (43 * CosetNTT.size l + 2) (52 * CosetNTT.size l + 2) t ∧
       t.pc = (s.getReg .x1 &&& ~~~1#64) ∧
@@ -3358,7 +3408,7 @@ theorem normalize_start_run {image : Image} {entry : Word} (hc : CodeAt image en
       MemEqOutside [(addr, addr + 24 * CosetNTT.size l)] s t ∧
       ∀ x : CosetNTT.Pos l, (CosetNTT.place x).1 = coset →
         cellLimbs t (BitVec.ofNat 64 (addr + 24 * (CosetNTT.place x).2)) =
-          packedWords (CosetNTT.start a x).val := by
+          packedWords (CosetNTT.Clip.start a x).val := by
   let n := CosetNTT.size l - 1
   have hn : n + 1 = CosetNTT.size l :=
     Nat.sub_add_cancel (Nat.succ_le_of_lt (by rw [size_eq]; positivity))
@@ -3867,14 +3917,14 @@ abbrev ditSteps (l : Fin 4) :=
 abbrev ditCycles (l : Fin 4) :=
   Pass.cost l Pass.groupCycles (logLength l) + (52 * CosetNTT.size l + 2)
 
-def Prepared {l : Fin 4} (a : CosetNTT.Coef l) (j : Nat) (s : MachineState) : Prop :=
+def Prepared {l : Fin 4} (a : CosetNTT.Clip.Coef l) (j : Nat) (s : MachineState) : Prop :=
   ∀ k : Fin (CosetNTT.size l), Pass.At s 0 (CosetNTT.reverseIndex (logLength l) k)
-    (CosetNTT.twist a j k)
+    (CosetNTT.Clip.twist a j k)
 
 /-- All nine or ten in-place DIT passes, normalization and return. The
 input is in the order written by the bit-reversed preparation loop. -/
 theorem dit_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
-    {l : Fin 4} (a : CosetNTT.Coef l) (j : Fin (CosetNTT.cosets l))
+    {l : Fin 4} (a : CosetNTT.Clip.Coef l) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {b : Nat} (pc : s.pc = entry + 276)
     (len : s.getReg .x23 = Pass.w (CosetNTT.size l))
     (base : s.getReg .x28 = Pass.w 0x48000) (table : s.getReg .x26 = Pass.w b)
@@ -3887,9 +3937,9 @@ theorem dit_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
       MemEqOutside (Pass.slab l) s t ∧
       ∀ x : CosetNTT.Pos l, (CosetNTT.place x).1 = j →
         cellLimbs t (Pass.w (Pass.ptr (CosetNTT.place x).2)) =
-          packedWords (CosetNTT.start a x).val := by
+          packedWords (CosetNTT.Clip.start a x).val := by
   have eq := size_eq l
-  let v : Nat → ZMod modulus := fun k => CosetNTT.twist a j
+  let v : Nat → ZMod modulus := fun k => CosetNTT.Clip.twist a j
     ⟨k % CosetNTT.size l, Nat.mod_lt _ (by rw [eq]; positivity)⟩
   have init : Pass.Cells l 0 (Pass.values l v 0) s := by
     intro i hi
@@ -3898,7 +3948,7 @@ theorem dit_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     have h := work ⟨k, hk⟩
     change Pass.At s 0 (CosetNTT.reverseIndex (logLength l) k) _ at h
     rw [reverse_index_involutive _ _ (eq ▸ hi)] at h
-    change Pass.At s 0 i (CosetNTT.twist a j ⟨k % CosetNTT.size l, _⟩)
+    change Pass.At s 0 i (CosetNTT.Clip.twist a j ⟨k % CosetNTT.size l, _⟩)
     simpa only [Nat.mod_eq_of_lt hk] using h
   obtain ⟨u, su, ready, ur, um, cu⟩ :=
     Pass.passes hc pc len base table loaded mask recip hi corr init (logLength l) le_rfl

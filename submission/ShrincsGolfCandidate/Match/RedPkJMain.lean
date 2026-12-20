@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet6
 import ShrincsGolfCandidate.Match.RedBillDet7
@@ -11,6 +12,8 @@ import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedDetRun
 import ShrincsGolfCandidate.Match.UnsentBind
 
+/-! Average the fixed-table game comparison after testing the signer
+on all messages. Pay for a failed signer outside the planting bias. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -20,33 +23,35 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
 
-attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
+attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
 
 namespace Average
 
 def wins (w : Plant) (raw : CtrTab) (st : DetSt) := J6.strike (w,raw,st)
 
 theorem eval_signsAll (h : Hash) (sk : SecretKey) :
-    evalWithAnswerFn h (signsAll sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
+    evalWithAnswerFn h (signsAll sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome = true := by
   have key : ∀ ms : List Message,
-      evalWithAnswerFn h (ms.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true) = true ↔
-        ∀ msg ∈ ms, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
+      evalWithAnswerFn h (ms.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> PairedVerify.NewRow.signEncoded encodeSig sk msg) true) = true ↔
+        ∀ msg ∈ ms, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome = true := by
     intro ms
     induction ms with
     | nil => simp
     | cons m ms ih => rw [List.foldrM_cons, evalWithAnswerFn_bind, evalWithAnswerFn_map, Bool.and_eq_true, ih, List.forall_mem_cons]
   unfold signsAll; rw [key]; simp
 
+/-- Add the signer test after the real game. -/
 noncomputable def gameAll (adv : Adversary Sizes69) (sk : SecretKey) : OracleComp World ((Bool × Nat) × Bool) :=
-  count (gameSk (sizes := Sizes69) Red.idealProgram adv sk) 0 >>= fun r => liftM (signsAll sk) >>= fun b => pure (r, b)
+  count (gameSk (sizes := Sizes69) Red.pairedProgram adv sk) 0 >>= fun r => liftM (signsAll sk) >>= fun b => pure (r, b)
 
 theorem sim_gameAll (h : Hash) (adv : Adversary Sizes69) (sk : SecretKey) : simulateQ (fixed h) (gameAll adv sk) =
-    (fun r => (r, evalWithAnswerFn h (signsAll sk))) <$> simulateQ (fixed h) (count (gameSk (sizes := Sizes69) Red.idealProgram adv sk) 0) := by
+    (fun r => (r, evalWithAnswerFn h (signsAll sk))) <$> simulateQ (fixed h) (count (gameSk (sizes := Sizes69) Red.pairedProgram adv sk) 0) := by
   unfold gameAll
   rw [simulateQ_bind, map_eq_bind_pure_comp]
   refine bind_congr fun r => ?_
   rw [simulateQ_bind, sim_liftM, pure_bind, simulateQ_pure]; rfl
 
+/-- Lemma 9 inside the game. -/
 theorem cap_in_game (adv : Adversary Sizes69) :
     Pr[fun x => x.2 = false | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= gameAll adv)).run' ∅] ≤ ofQ (1 / 2 ^ 128) := by
   classical
@@ -85,13 +90,16 @@ theorem real_le_planted : RealLePlanted := fun p D hD E => by
 
 end Average
 
+/-! Average a comparison in which the detached hash is refreshed at
+unused HT leaf nonces. The win event is averaged over the *joint*
+plant and table draws before paying for tree and signer failure. -/
 open Average
 def RefreshedGame (refresh : Plant → Hash → Hash) : Prop :=
   ∀ (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) (base : Hash),
     pa ∈ support (prfGiven w) → TreesOk w.vals w.sr → ∀ (Q : Nat) (adv : Adversary Sizes69),
-    (∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) →
+    (∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome) →
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base))
-      (count (gameSk (sizes := Sizes69) Red.idealProgram adv w.key) 0)] ≤
+      (count (gameSk (sizes := Sizes69) Red.pairedProgram adv w.key) 0)] ≤
       Pr[wins w raw | simulateQ (fixed (refresh w base)) (detGame w pm raw Q adv)]
 
 def RefreshLaw (refresh : Plant → Hash → Hash) : Prop :=
@@ -144,10 +152,10 @@ theorem reduction_of_refresh : J6.RealBound openAns := by
   have : Finite SecretKey := finite_bitVec256
   obtain ⟨D1, h1⟩ := exists_cover fun sk => footprint (gameAll adv sk)
   obtain ⟨D2, h2⟩ := exists_cover fun x : Plant × MsgTab × CtrTab => footprint (detGame x.1 x.2.1 x.2.2 Q adv)
-  have e : experiment (sizes := Sizes69) Red.idealProgram adv =
-      (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => count (gameSk (sizes := Sizes69) Red.idealProgram adv sk) 0)).run' ∅ := by
-    rw [← count_lift]; exact (shared_count_eq_counted (game (sizes := Sizes69) Red.idealProgram adv) ∅).symm
-  have s1 : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment (sizes := Sizes69) Red.idealProgram adv] ≤
+  have e : experiment (sizes := Sizes69) Red.pairedProgram adv =
+      (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => count (gameSk (sizes := Sizes69) Red.pairedProgram adv sk) 0)).run' ∅ := by
+    rw [← count_lift]; exact (shared_count_eq_counted (game (sizes := Sizes69) Red.pairedProgram adv) ∅).symm
+  have s1 : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment (sizes := Sizes69) Red.pairedProgram adv] ≤
       Pr[fun x => x.1.1 = true ∧ x.1.2 ≤ Q | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= gameAll adv)).run' ∅] := by
     rw [e]
     refine shared_event_le _ _ _ _ fun h => ?_
@@ -189,6 +197,11 @@ theorem reduction_of_refresh : J6.RealBound openAns := by
 end
 end ShrincsGolfCandidate.S2769.Red
 
+/-!
+# Real game against detached game, for fixed secrets and hash (`PkJStep.lean`)
+
+`S2795/RedDetRun.lean` and `RedDetStep.lean` at 2,769.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
@@ -202,9 +215,10 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
 open S2795.Security.Proj (fixed_hash)
 open scoped ENNReal
 
-noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option GoodDigest := decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)
+/-- The decoder of the key `w`, `raw`. -/
+noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option S2769.PairedVerify.Item := decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)
 
-theorem first_at (D : Nat → Option GoodDigest) {n i j : Nat} {g : GoodDigest}
+theorem first_at (D : Nat → Option S2769.PairedVerify.Item) {n i j : Nat} {g : S2769.PairedVerify.Item}
     (h : firstV D n i = some (j,g)) : D j = some g := by
   induction n generalizing i with
   | zero => cases h
@@ -218,6 +232,7 @@ theorem first_at (D : Nat → Option GoodDigest) {n i j : Nat} {g : GoodDigest}
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash)
 
+/-- Answer and state after one call. -/
 noncomputable def callV (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
   match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
@@ -229,6 +244,7 @@ theorem sim_call (st : DetSt) (q : Query) : simulateQ (fixed base) (detCall w ra
   · exact (sim_hash base q _).trans (simulateQ_pure _ _)
   · exact simulateQ_pure _ _
 
+/-- `detSign` on the hash `H`. -/
 noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
   signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (saltAt (saltSeed (pm m)) i)) m))) M_FTS 0).map fun y => (saltAt (saltSeed (pm m)) y.1, y.2))
 
@@ -241,7 +257,7 @@ theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : SaltSeed) (m : Message
     classical
     rw [findM, fixed_hash, firstV]
     have ih := fixed_findM t3 W r0 m n (i + 1)
-    cases hd : decodeHMsgTarget t3 (H (wireHMsg (widen (saltAt r0 i)) m)) with
+    cases hd : PairedVerify.target t3 (H (wireHMsg (widen (saltAt r0 i)) m)) with
     | none =>
       have e : decKey t3 W (H (wireHMsg (widen (saltAt r0 i)) m)) = none := by unfold decKey; rw [hd]; rfl
       rw [e]; exact ih
@@ -264,6 +280,7 @@ end
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) :=
   ⟨_,fixed_detSign w pm raw base st m⟩
 
+/-! ### A bad check stays -/
 
 theorem record_checks (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : ∀ ch ∈ st.checks, ch ∈ (st.record W q y).checks := by
   intro ch hc
@@ -279,7 +296,7 @@ theorem callV_checks (st : DetSt) (q : Query) : ∀ ch ∈ st.checks, ch ∈ (ca
   rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   exacts [record_checks _ st q _ ch hc, hc]
 
-theorem signDone_checks (st : DetSt) (m : Message) (o : Option (MRVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
+theorem signDone_checks (st : DetSt) (m : Message) (o : Option (MRVal × S2769.PairedVerify.Item)) : (signDone w raw st m o).2.checks = st.checks := by
   rcases o with _ | ⟨r, g⟩
   exacts [rfl, addSig_checks st _]
 
@@ -331,10 +348,12 @@ theorem detRun_bind {α β : Type} (p : OracleComp (World + SigningSpec Sizes69)
         rw [detRun_sign, detRun_sign, bind_assoc]; exact bind_congr fun x => ih x.1 _ _ _
 end
 
+/-! ### Real steps under a fixed hash -/
 
 abbrev Log : Type := SigningLog Sizes69
-noncomputable abbrev handlers (sk : SecretKey) := QueryImpl.ofLift World (WriterT Log (OracleComp World)) + signingOracle (sizes := Sizes69) idealProgram sk
+noncomputable abbrev handlers (sk : SecretKey) := QueryImpl.ofLift World (WriterT Log (OracleComp World)) + signingOracle (sizes := Sizes69) pairedProgram sk
 
+/-- The real run of `p` after the requests `log` and `u` calls, and then `K`. -/
 noncomputable def realK (h : Hash) (sk : SecretKey) {α : Type} (K : (α × Log) × Nat → ProbComp Bool) (p : OracleComp (World + SigningSpec Sizes69) α)
     (log : Log) (u : Nat) : ProbComp Bool := runFixed h (simulateQ (handlers sk) p).run u >>= fun r => K ((r.1.1, log ++ r.1.2), r.2)
 
@@ -383,14 +402,14 @@ theorem realK_hash (q : Query) (k : BitVec 256 → OracleComp (World + SigningSp
 
 theorem realK_sign (m : Message) (k : Option Sig → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query (.inr m)) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
-      realK h sk K (k (evalWithAnswerFn h (signIdeal sk m))) (log ++ [⟨m, evalWithAnswerFn h (signIdeal sk m)⟩]) (u + calls h (signIdeal sk m)) := by
+      realK h sk K (k (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m))) (log ++ [⟨m, evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m)⟩]) (u + calls h (PairedVerify.NewRow.signEncoded encodeSig sk m)) := by
   rw [realK_step]
-  change runFixed h (signingOracle (sizes := Sizes69) idealProgram sk m).run u >>= _ = _
+  change runFixed h (signingOracle (sizes := Sizes69) pairedProgram sk m).run u >>= _ = _
   rw [signingOracle_run, runFixed_bind, bind_assoc]
-  change runFixed h (liftM (signIdeal sk m)) u >>= _ = _
+  change runFixed h (liftM (PairedVerify.NewRow.signEncoded encodeSig sk m)) u >>= _ = _
   rw [runFixed_liftM]
-  generalize evalWithAnswerFn h (signIdeal sk m) = a
-  generalize u + calls h (signIdeal sk m) = n
+  generalize evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m) = a
+  generalize u + calls h (PairedVerify.NewRow.signEncoded encodeSig sk m) = n
   exact (pure_bind _ _).trans (pure_bind _ _)
 
 theorem realK_zero {Q : Nat} (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length → Pr[= true | K x] = 0) (hu : Q < u ∨ LIFETIME < log.length)
@@ -405,13 +424,15 @@ theorem realK_zero {Q : Nat} (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length �
   · rw [probOutput_eq_zero_of_not_mem_support hr, zero_mul]
 end
 
-attribute [local irreducible] signIdeal
+attribute [local irreducible] PairedVerify.NewRow.signEncoded
 
+/-- Detached state `st` against the real hash `h`, the hash `base` outside the planted places, and the real log. -/
 structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : DetSt) : Prop where
-  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.vals w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.vals w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
+  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.vals w.sr raw) x.2.2.pos ∧ PairedVerify.target (l3CarryOf w.vals w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
     log.Contains x.1 (sigOf w (wordsOf w.vals w.sr raw) x.2.1 x.2.2)
   checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf w.vals w.sr raw).words ch.1
 
+/-- What the detached game knows about a call that was made. -/
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
   (openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
 
@@ -420,6 +441,7 @@ theorem DetInv.consistent {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log}
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
   exact (hi.sigs x hx).1.1
 
+/-- `st'` is `st` with more calls written down. -/
 structure More (st st' : DetSt) : Prop where
   sigs : st'.sigs = st.sigs
   msgs : ∀ e ∈ st.msgs, e ∈ st'.msgs
@@ -439,6 +461,7 @@ section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
 
+/-- **One call.** -/
 theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (q : Query) :
     More st (callV w raw (refresh w base) st q).2 ∧ (Struck w raw (callV w raw (refresh w base) st q).2 ∨
       (callV w raw (refresh w base) st q).1 = planted w.key (w.tab pa pm raw) base q ∧
@@ -475,10 +498,11 @@ omit hpa in
 theorem DetInv.log_mono {h : Hash} {log log' : Log} {st : DetSt} (hi : DetInv h base w raw log st) (hl : ∀ e ∈ log, e ∈ log') :
     DetInv h base w raw log' st := ⟨fun x hx => ⟨(hi.sigs x hx).1, (hi.sigs x hx).2.imp fun e a => ⟨hl e a.1, a.2⟩⟩, hi.checks⟩
 
+/-- **One signature**: the detached signer sends what the real one sends. -/
 theorem sign_step (hT : TreesOk w.vals w.sr) {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (m : Message)
-    (hs : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
-    ∃ st', simulateQ (fixed (refresh w base)) (detSign w pm raw st m) = pure (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m), st') ∧
-      DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw (log ++ [⟨m, evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)⟩]) st' := by
+    (hs : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome) :
+    ∃ st', simulateQ (fixed (refresh w base)) (detSign w pm raw st m) = pure (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m), st') ∧
+      DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw (log ++ [⟨m, evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)⟩]) st' := by
   obtain ⟨sig, hsig⟩ := Option.isSome_iff_exists.1 hs
   obtain ⟨j,g,first,hsig'⟩ := first_success w pa pm raw base hpa hT m sig hsig
   rw [← SignU.saltAt_line] at hsig'
@@ -505,10 +529,12 @@ theorem sign_step (hT : TreesOk w.vals w.sr) {log : Log} {st : DetSt} (hi : DetI
     exact ⟨c1, c2, fun g hg => List.mem_cons_of_mem _ (c3 g hg), c4⟩
 
 omit hpa in
-theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h (signIdeal sk m) := by
-  exact le_trans (by decide : 1 ≤ Security.Q_KEYGEN) (J6.calls_signIdeal_ge h sk m)
+/-- Signing starts with the PRF calls of the top tree. -/
+theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h (PairedVerify.NewRow.signEncoded encodeSig sk m) := by
+  exact le_trans (by decide : 1 ≤ Security.Q_KEYGEN) (J6.calls_idealProgram_sign_ge h sk m)
 
 omit hpa in
+/-- After a bad check the detached game is won. -/
 theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop} (hbad : ∀ o st, Struck w raw st → Pr[E | kD (o, st)] = 1)
     (p : OracleComp (World + SigningSpec Sizes69) α) (rem srem : Nat) {st : DetSt} (hb : Struck w raw st) :
     Pr[E | simulateQ (fixed base) (detRun w pm raw p rem srem st) >>= kD] = 1 := by
@@ -518,8 +544,9 @@ theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → P
   obtain ⟨⟨o, st'⟩, hx, hy⟩ := hy
   exact (probEvent_eq_one_iff.1 (hbad o st' (hb.more (det_stays w pm raw base p rem srem st _ hx)))).2 y hy
 
+/-- **A whole forger.** `K` is the rest of the real game, `kD` the rest of the detached game, `E` the detached win. -/
 theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp Bool} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop}
-    (hT : TreesOk w.vals w.sr) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome)
+    (hT : TreesOk w.vals w.sr) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome)
     (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length → Pr[= true | K x] = 0) (hbad : ∀ o st, Struck w raw st → Pr[E | kD (o, st)] = 1)
     (hend : ∀ a log u rem srem st, DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → Q ≤ u + rem →
       Pr[= true | K ((a, log), u)] ≤ Pr[E | kD (some (a, rem, srem), st)]) (p : OracleComp (World + SigningSpec Sizes69) α) :
@@ -574,6 +601,7 @@ theorem forger_hash {α : Type} (q : Query) (k : BitVec 256 → OracleComp HashS
   rw [simulateQ_bind, sim_call, pure_bind]
 
 omit hpa in
+/-- A hash program has no coins: one result, with more calls written down. -/
 theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : Nat) (st : DetSt), ∃ o st',
     simulateQ (fixed base) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' := by
   induction V using OracleComp.inductionOn with
@@ -586,6 +614,7 @@ theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : N
       obtain ⟨o, st', e, hm⟩ := ih (callV w raw base st q).1 rem srem (callV w raw base st q).2
       exact ⟨o, st', e, (callV_more st q).trans hm⟩
 
+/-- **The verifier**, within its budget. -/
 theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {st : DetSt} {rem : Nat} (srem : Nat),
     DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → calls (planted w.key (w.tab pa pm raw) base) V ≤ rem →
     ∃ o st', simulateQ (fixed (refresh w base)) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' ∧
@@ -612,6 +641,8 @@ end
 
 end ShrincsGolfCandidate.S2769.Red.PkJ
 
+/-! Fixed-game comparison with refreshed folded leaves. The extraction
+law is used only after the real verifier accepts a fresh forgery. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
@@ -624,18 +655,22 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
 
-attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
+attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
 
 noncomputable def verifyAfter (pk : PublicKey) : Option (Forgery Sizes69) → OracleComp (World + SigningSpec Sizes69) Unit
   | none => pure ()
-  | some f => asForger (verifyIdeal pk f.message f.signature) >>= fun _ => pure ()
+  | some f => asForger (PairedVerify.verifyIdeal pk f.message f.signature) >>= fun _ => pure ()
 
+/-! ### Fixed secrets, fixed hash -/
 
+/-- The real game after the forger. -/
 def gameEnd (pk : PublicKey) (x : Option (Forgery Sizes69) × Log) : OracleComp World Bool :=
   match x.1 with
   | none => pure false
-  | some f => liftM (checkForgery (sizes := Sizes69) Red.idealProgram pk x.2 f) >>= fun b => pure (decide x.2.WithinLifetime && b)
+  | some f => liftM (checkForgery (sizes := Sizes69) Red.pairedProgram pk x.2 f) >>= fun b => pure (decide x.2.WithinLifetime && b)
 
+/-- State the final boolean test for an arbitrary verifier to avoid
+reducing the concrete decoder during kernel checking. -/
 private def checked (p : OracleComp HashSpec Bool) (b : Bool) : OracleComp HashSpec Bool :=
   ((fun ok => if ok then some () else none) <$> p : OracleComp HashSpec (Option Unit)) >>=
     fun o => pure (o.isSome && b)
@@ -659,15 +694,17 @@ private theorem checked_end (h : Hash) (Q u : Nat) (p : OracleComp HashSpec Bool
   congr 1
   simp only [Bool.and_eq_true]
 
+/-- What the real game does after the forger, in closed form. -/
 theorem end_eq (h : Hash) (pk : PublicKey) (Q : Nat) (f : Forgery Sizes69) (log : Log) (u : Nat) :
-    runFixed h (gameEnd pk (some f, log)) u >>= within Q = pure (decide ((log.length ≤ LIFETIME ∧ evalWithAnswerFn h (verifyIdeal pk f.message f.signature) = true ∧
-      ¬ log.Contains f.message f.signature) ∧ u + calls h (verifyIdeal pk f.message f.signature) ≤ Q)) := by
-  have hh := checked_end h Q u (verifyIdeal pk f.message f.signature)
+    runFixed h (gameEnd pk (some f, log)) u >>= within Q = pure (decide ((log.length ≤ LIFETIME ∧ evalWithAnswerFn h (PairedVerify.verifyIdeal pk f.message f.signature) = true ∧
+      ¬ log.Contains f.message f.signature) ∧ u + calls h (PairedVerify.verifyIdeal pk f.message f.signature) ≤ Q)) := by
+  have hh := checked_end h Q u (PairedVerify.verifyIdeal pk f.message f.signature)
     (decide log.WithinLifetime) (decide (¬ log.Contains f.message f.signature))
   simp only [decide_eq_true_eq] at hh
   exact hh
 
-theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Words} {q : Query} {a : MRVal × Message} (h : hMsgFrameM q = some a) :
+/-- Calls of the message hash are never open. -/
+theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List S2769.PairedVerify.Item} {sw : Words} {q : Query} {a : MRVal × Message} (h : hMsgFrameM q = some a) :
     openAns w raw sd sw q = none := by
   have ht := queryTag_of_hMsgFrameM h
   obtain ⟨n1,n2,n3⟩ := PkG.no_circuit (show S2795.Wire.queryTag q ≠ S2795.TAG_CIRCUIT by rw [ht]; decide)
@@ -686,6 +723,7 @@ section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
 
+/-- The detached game after the forger. -/
 noncomputable def detEnd (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash) (pk : PublicKey) : DetOut (Option (Forgery Sizes69)) → ProbComp DetSt
   | (none, st) => pure st
   | (some (f, rem, srem), st) => Prod.snd <$> simulateQ (fixed base) (detRun w pm raw (verifyAfter pk f) rem srem st)
@@ -714,6 +752,7 @@ theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes69) × Nat
     obtain ⟨x, hx, rfl⟩ := hy
     exact hb.more (det_stays w pm raw base _ _ _ _ x hx)
 
+/-- **The verifier accepts something new**: then the detached game is won. -/
 theorem end_le (hT : TreesOk w.vals w.sr) (Q : Nat) (a : Option (Forgery Sizes69)) (log : Log) (u rem srem : Nat) (st : DetSt)
     (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (hu : Q ≤ u + rem) :
     Pr[= true | runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd w.pk (a, log)) u >>= within Q] ≤
@@ -722,13 +761,13 @@ theorem end_le (hT : TreesOk w.vals w.sr) (Q : Nat) (a : Option (Forgery Sizes69
   · change Pr[= true | pure (false, u) >>= within Q] ≤ _
     simp [within]
   rw [end_eq]
-  by_cases hw : (log.length ≤ LIFETIME ∧ evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (verifyIdeal w.pk f.message f.signature) = true ∧
-      ¬ log.Contains f.message f.signature) ∧ u + calls (planted w.key (w.tab pa pm raw) base) (verifyIdeal w.pk f.message f.signature) ≤ Q
+  by_cases hw : (log.length ≤ LIFETIME ∧ evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.verifyIdeal w.pk f.message f.signature) = true ∧
+      ¬ log.Contains f.message f.signature) ∧ u + calls (planted w.key (w.tab pa pm raw) base) (PairedVerify.verifyIdeal w.pk f.message f.signature) ≤ Q
   swap
   · rw [decide_eq_false hw]; simp
   obtain ⟨⟨-, hver, hnew⟩, hc⟩ := hw
   refine probOutput_le_one.trans (le_of_eq (Eq.symm ?_))
-  obtain ⟨o, st', e, hm, hr⟩ := verify_step (α := Bool) hpa (verifyIdeal w.pk f.message f.signature) srem hi (rem := rem) (by omega)
+  obtain ⟨o, st', e, hm, hr⟩ := verify_step (α := Bool) hpa (PairedVerify.verifyIdeal w.pk f.message f.signature) srem hi (rem := rem) (by omega)
   have e2 : detEnd w pm raw (refresh w base) w.pk (some (some f, rem, srem), st) = pure st' := by
     change Prod.snd <$> simulateQ (fixed (refresh w base)) (detRun w pm raw (asForger _ >>= fun _ => pure ()) rem srem st) = _
     rw [e, map_pure]
@@ -746,15 +785,16 @@ theorem end_le (hT : TreesOk w.vals w.sr) (Q : Nat) (a : Option (Forgery Sizes69
       · rw [hMsgFrameM_wireHMsg] at a; cases a
   rw [e2]; simp [hwin]
 
-theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base)) (count (gameSk (sizes := Sizes69) Red.idealProgram adv w.key) 0)] ≤
+/-- **Fixed secrets, fixed hash.** -/
+theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base)) (count (gameSk (sizes := Sizes69) Red.pairedProgram adv w.key) 0)] ≤
       Pr[Average.wins w raw | simulateQ (fixed (refresh w base)) (detGame w pm raw Q adv)] := by
-  have hpk : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key) = some w.pk := by
+  have hpk : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (Red.pairedProgram .keygen w.key) = some w.pk := by
     change evalWithAnswerFn _ (some <$> keygenIdeal w.key) = _
     rw [evalWithAnswerFn_map, Red.eval_keygen_planted,Plant.tab_vals hpa]; rfl
-  have e : runFixed (planted w.key (w.tab pa pm raw) base) (gameSk (sizes := Sizes69) Red.idealProgram adv w.key) 0 >>= within Q =
+  have e : runFixed (planted w.key (w.tab pa pm raw) base) (gameSk (sizes := Sizes69) Red.pairedProgram adv w.key) 0 >>= within Q =
       realK (planted w.key (w.tab pa pm raw) base) w.key (fun x => runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd w.pk x.1) x.2 >>= within Q)
-        (adv w.pk) [] (0 + calls (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key)) := by
+        (adv w.pk) [] (0 + calls (planted w.key (w.tab pa pm raw) base) (Red.pairedProgram .keygen w.key)) := by
     unfold gameSk realK
     rw [runFixed_bind, runFixed_liftM, hpk, pure_bind]
     dsimp only
@@ -769,7 +809,7 @@ theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (
     runFixed H (gameEnd w.pk x.1) x.2 >>= within Q
   refine interact_le (Q := Q) (K := K) (kD := detEnd w pm raw (refresh w base) w.pk) (E := Average.wins w raw)
     hpa hT hall (fun x hx => ?_) (detEnd_bad w.pk) (end_le hpa hT Q)
-    (adv w.pk) [] (0 + calls H (Red.idealProgram .keygen w.key)) Q LIFETIME ⟨[],[],[]⟩
+    (adv w.pk) [] (0 + calls H (Red.pairedProgram .keygen w.key)) Q LIFETIME ⟨[],[],[]⟩
     ⟨fun _ hx => (nomatch hx), fun _ hx => (nomatch hx)⟩ (Nat.le_add_left _ _) le_rfl
   dsimp only [K,H]
   obtain ⟨⟨_ | f, log⟩, u⟩ := x
@@ -780,6 +820,8 @@ theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (
     · dsimp only at hx; omega
 end
 
+/-- The signer and verifier use the planted oracle. The detached game
+receives the unused canonical leaf answers from the same plant. -/
 theorem game_le : RefreshedGame refresh :=
   fun _ _ _ _ _ hpa => compare hpa
 
@@ -799,6 +841,8 @@ noncomputable section
 open Classical
 
 section
+/-- For a fixed finite set of addresses, exchange the answers outside
+the search tape with the corresponding cells in the detached table. -/
 def replace (w : Plant) (g : Leak.LeafDraw) : Plant :=
   { w with av := fun s => if Examined w s then w.av s else g s }
 
@@ -1183,6 +1227,8 @@ theorem swap_average (D : Finset Query) (F : Plant → Cell D → ℝ≥0∞) :
   rw [S2795.Red.Gen.ev_prod,S2795.Red.Gen.ev_prod] at he
   exact he
 
+/-- Only cells in D are exchanged. Agreement on the footprint suffices
+even when the unused canonical addresses extend far beyond D. -/
 theorem law (D : Finset Query) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes69)
     (hd : ∀ w, footprint (detGame w pm raw Q adv) ⊆ D) :
     (expectedValue ($ᵗ Plant) fun w => expectedValue (tableDraw D) fun z =>

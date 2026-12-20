@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SkelSearch
@@ -73,7 +74,7 @@ def layer (i : Nat) := if i < 3 then i+1 else 0
 def tips (i : Nat) := if i < 4 then N i else 128 * 2^(i-4)
 def matched (i : Nat) := [255,247,255,102,15,31,63].getD i 0
 def exponent (i : Nat) := [46,44,46,143,43,43,43].getD i 0
-def hard (i : Nat) := [85606,90146,86164,111744,54014,65390,89038].getD i 0
+def hard (i : Nat) := [95426,99874,96968,111744,64882,76050,103506].getD i 0
 def penalty : ℚ := 1 / (1 - 135 * 2^21 / 2^64)
 def listErr (i : Nat) : ℚ := matched i / 2^exponent i +
     (tips i - 1 - matched i : Nat) / (2^(if i = 3 then 200 else 106) : ℚ)

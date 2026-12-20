@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.S2795.CodecProof
@@ -19,8 +20,8 @@ open ShrincsGolfCandidate.S2795.CodecBits (getLsbD_ofBits testBit_extract testBi
 /-! ### Digits -/
 
 theorem offs : OFF_CHAIN = 91 ∧ OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧
-    OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 ∧ STREAM_BITS = 4145 ∧
-    SMALL_BITS = 1203 ∧ 8 * S_BYTES = 22032 := by decide
+    OFF_STREAM = 16684 ∧ OFF_SMALL = 20820 ∧ STREAM_BITS = 4136 ∧
+    SMALL_BITS = 1204 ∧ 8 * S_BYTES = 22024 := by decide
 
 def headDig (p : ParsedSig) : List Nat :=
   [p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
@@ -91,7 +92,7 @@ theorem decodeSig_eq (raw : Sig) :
   simp only [decodeSig, saltN]
   cases FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat <;> rfl
 
-theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22032) : (encodeSig p).getLsbD k =
+theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22024) : (encodeSig p).getLsbD k =
     if k < OFF_CHAIN then p.r.getLsbD k
     else if k < OFF_TOP then (p.chainLike ((k - OFF_CHAIN) / 121)).getLsbD ((k - OFF_CHAIN) % 121)
     else if k < OFF_CARRY then p.authTopRem.testBit (k - OFF_TOP)
@@ -183,7 +184,7 @@ theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMA
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
   obtain ⟨o1,o2,o3,o4,o5,o6,o7,o8⟩ := offs
-  have hk' : k < 22032 := hk
+  have hk' : k < 22024 := hk
   have hN : N_CHAINS = 132 := rfl
   rw [bits_encode _ hk', smallDigits_asm hv, he]
   split

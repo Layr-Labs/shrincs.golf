@@ -1,19 +1,34 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedProjEager
+
+/-!
+# Digest game on tables, part 2 (`RedProjEagerInv.lean`, copied from `SecR97EagerInv.lean`)
+
+`otherBad` invariance (`erun_setOB`), `runO_eager`, and table invariants `TInv` / `Grow` /
+`etouch_props` / `ehqLookup_props` / `esignLookup_props`.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Eager
+
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.S2795.Cost (runO)
 open scoped ENNReal
+
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
+
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+
+/-! ### 6. `otherBad` is never read -/
+
 theorem etouch_setOB (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) (b : Bool) :
     etouch P m r0t V { c with otherBad := b } = { etouch P m r0t V c with otherBad := b } := by
   unfold etouch walkCore
   cases c.mst m <;> rfl
+
 theorem ehqFresh_setOB (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) (b : Bool) :
     ehqFresh V r m { c with otherBad := b } =
       ((ehqFresh V r m c).1, { (ehqFresh V r m c).2 with otherBad := b }) := by
@@ -23,6 +38,7 @@ theorem ehqFresh_setOB (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G
   cases cache (r, m) with
   | some a => rfl
   | none => cases V (r, m) <;> rfl
+
 theorem ehqLookup_setOB (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) (b : Bool) :
     ehqLookup V r m { c with otherBad := b } =
       ((ehqLookup V r m c).1, { (ehqLookup V r m c).2 with otherBad := b }) := by
@@ -53,6 +69,7 @@ theorem ehqLookup_setOB (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core 
     · exact hF
   | untouched => exact hF
   | noHon => exact hF
+
 theorem esignLookup_setOB (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D) (b : Bool) :
     esignLookup V m { c with otherBad := b } =
       ((esignLookup V m c).1, { (esignLookup V m c).2 with otherBad := b }) := by
@@ -62,6 +79,7 @@ theorem esignLookup_setOB (V : G × Msg → Option D) (m : Msg) (c : Core G Msg 
   cases mst m with
   | hidden x => dsimp only; cases V (x, m) <;> rfl
   | _ => rfl
+
 theorem erun_setOB (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (b : Bool),
       erun P r0t V A rem srem { c with otherBad := b } =
@@ -87,12 +105,18 @@ theorem erun_setOB (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     cases rem with
     | zero => rfl
     | succ rem => simp only [erun]; rw [ih]
+
+/-! ### 7. The lazy run is the eager run -/
+
 theorem congr_erun (P : Prm G D) {X β : Type} (core : X → Core G Msg D) (adv : X → Adv G Msg D) (rem srem : Nat)
     (OUT : Core G Msg D × Nat → β) :
     Congr core (fun x r0 V => (pure (OUT (erun P r0 V (adv x) rem srem (core x))) : ProbComp β)) := by
   intro x r0 r0' V V' h0 hV
   beta_reduce
   rw [erun_congr P (adv x) rem srem (core x) h0 hV]
+
+/-- **R97 lazy = eager.** The joint law of (core, `#other`) of `runO` on empty streams, read through any `OUT` that
+    ignores `otherBad`, is the law of the eager run on tables drawn from any absorbing sampler `S`. -/
 theorem runO_eager {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) :
     ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) {β : Type} (OUT : Core G Msg D × Nat → β),
       (∀ c b n, OUT ({ c with otherBad := b }, n) = OUT (c, n)) →
@@ -192,6 +216,10 @@ theorem runO_eager {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
         have hx : ext { c with otherBad := c.otherBad || b } t = ext c t := rfl
         rw [hx, erun_setOB, hOUT]
       · exact const_bind P.oth _
+
+/-! ### 8. Table invariants of the eager run (answers are table lookups) -/
+
+/-- Invariants of a core reached by the eager run on overlay `V` from the empty core. -/
 structure TInv (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) : Prop where
   cache : ∀ p a, c.cache p = some a → a = V p
   dig : ∀ m x g, (c.mst m).hon = some x → (c.mst m).dig = some g → V (x, m) = some g
@@ -200,6 +228,7 @@ structure TInv (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) (c : 
   early : ∀ m x g k, c.mst m = .earlyHit x g k → (x, m, g) ∈ c.early
   hon : ∀ m, c.mst m ≠ .untouched → (c.mst m).hon = (ewalk P m (r0t m) V P.T 0 (fun _ => none)).1
   sd : ∀ m x g, (c.mst m = .signedFresh x g ∨ ∃ k, c.mst m = .signedEarly x g k) → g ∈ c.sd
+
 theorem tinv_empty (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     TInv P r0t V (emptyCore : Core G Msg D) where
   cache := fun _ _ h => by simp [emptyCore] at h
@@ -209,10 +238,13 @@ theorem tinv_empty (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
   early := fun _ _ _ _ h => by simp [emptyCore] at h
   hon := fun _ h => absurd rfl h
   sd := fun _ _ _ h => by rcases h with h | ⟨_, h⟩ <;> simp [emptyCore] at h
+
 theorem ext_empty (t : Tabs G Msg D) : ext (emptyCore : Core G Msg D) t = t.T := by
   funext p
   have h : ¬ IsHon (emptyCore : Core G Msg D) p := by unfold IsHon; simp [emptyCore, MState.hon]
   rw [ext_apply_nhon t h]; rfl
+
+/-- The walk ignores cache entries of other messages, and a cache with no `(·, m)` entry walks like the empty one. -/
 theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ κ' : G × Msg → Option (Option D)), (∀ r, κ (r, m) = κ' (r, m)) →
       (ewalk P m r0 V n i κ).1 = (ewalk P m r0 V n i κ').1 := by
@@ -233,6 +265,8 @@ theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Op
         by_cases e : (r, m) = (P.line r0 i, m)
         · rw [e]; simp
         · rw [Function.update_of_ne e, Function.update_of_ne e, h r]
+
+/-- Walk caches hold only rejections. -/
 theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (p : G × Msg) (a : Option D),
       (ewalk P m r0 V n i κ).2 p = some a → κ p = some a ∨ (a = none ∧ V p = none ∧ p.2 = m) := by
@@ -255,6 +289,8 @@ theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Optio
           · subst e; simp at h1; exact Or.inr ⟨h1.symm, hv, rfl⟩
           · rw [Function.update_of_ne e] at h1; exact Or.inl h1
         · exact Or.inr h1
+
+/-- The accepted walk point has an accepted table entry. -/
 theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i κ).1 = some x → (V (x, m)).isSome = true := by
@@ -271,15 +307,21 @@ theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option
       cases hv : V (P.line r0 i, m) with
       | some _ => rw [hv] at h; simp only [Option.some.injEq] at h; subst h; simp [hv]
       | none => rw [hv] at h; exact ih (i + 1) _ x h
+
 def IsSignedAt (c : Core G Msg D) (m : Msg) (x : G) : Prop :=
   ∃ g, c.mst m = .signedFresh x g ∨ ∃ k, c.mst m = .signedEarly x g k
+
+/-- `c'` extends `c` for the final comparison: seen answers, signed points and signed digests persist, and no new
+    point is signed. -/
 structure Grow (c c' : Core G Msg D) : Prop where
   seen : ∀ e ∈ advSeen c, e ∈ advSeen c'
   signed : ∀ m x, IsSignedAt c m x → IsSignedAt c' m x
   sd : ∀ y ∈ c.sd, y ∈ c'.sd
+
 theorem Grow.refl (c : Core G Msg D) : Grow c c := ⟨fun _ h => h, fun _ _ h => h, fun _ h => h⟩
 theorem Grow.trans {c1 c2 c3 : Core G Msg D} (h1 : Grow c1 c2) (h2 : Grow c2 c3) : Grow c1 c3 :=
   ⟨fun e h => h2.seen e (h1.seen e h), fun m x h => h2.signed m x (h1.signed m x h), fun y h => h2.sd y (h1.sd y h)⟩
+
 theorem etouch_props (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D)
     (hI : TInv P r0t V c) :
     TInv P r0t V (etouch P m r0t V c) ∧ (etouch P m r0t V c).mst m ≠ .untouched ∧ Grow c (etouch P m r0t V c) ∧
@@ -345,6 +387,7 @@ theorem etouch_props (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg →
   | earlyHit x g k => exact ⟨hI, by simp [hm], Grow.refl c, fun _ _ h => h⟩
   | signedFresh x g => exact ⟨hI, by simp [hm], Grow.refl c, fun _ _ h => h⟩
   | signedEarly x g k => exact ⟨hI, by simp [hm], Grow.refl c, fun _ _ h => h⟩
+
 theorem ehqFresh_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Option D} {c : Core G Msg D}
     (hI : TInv P r0t V c) (r : G) (m : Msg) (ht : c.mst m ≠ .untouched) :
     (ehqFresh V r m c).1 = V (r, m) ∧ TInv P r0t V (ehqFresh V r m c).2 ∧ Grow c (ehqFresh V r m c).2 ∧
@@ -394,6 +437,7 @@ theorem ehqFresh_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Option 
         by_cases e : p = (r, m)
         · subst e; simp at h
         · dsimp only at h; rw [Function.update_of_ne e] at h; exact hI.tagged p g' h
+
 theorem ehqLookup_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Option D} {c : Core G Msg D}
     (hI : TInv P r0t V c) (r : G) (m : Msg) (ht : c.mst m ≠ .untouched) :
     (ehqLookup V r m c).1 = V (r, m) ∧ TInv P r0t V (ehqLookup V r m c).2 ∧ Grow c (ehqLookup V r m c).2 ∧
@@ -480,6 +524,7 @@ theorem ehqLookup_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Option
       have hd := hI.dig m r g (by rw [hm]; rfl) (by rw [hm]; rfl)
       exact ⟨hd.symm, hI, Grow.refl c, fun _ _ h => h, fun g' _ => Or.inr ⟨g, Or.inr ⟨k, hm⟩⟩⟩
     · exact hF'
+
 theorem esignLookup_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Option D} {c : Core G Msg D}
     (hI : TInv P r0t V c) (m : Msg) (ht : c.mst m ≠ .untouched) :
     (esignLookup V m c).1 = ((c.mst m).hon).bind (fun x => (V (x, m)).map (fun g => (x, g))) ∧
@@ -598,4 +643,6 @@ theorem esignLookup_props {P : Prm G D} {r0t : Msg → G} {V : G × Msg → Opti
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨⟨g, Or.inr ⟨k, hm⟩⟩, hI.sd m x g (Or.inr ⟨k, hm⟩)⟩
+
+
 end ShrincsGolfCandidate.S2795.Eager

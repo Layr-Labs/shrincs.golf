@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54F.Fold
 import ShrincsGolfCandidate.S2795.Wots
@@ -246,7 +247,7 @@ def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
 /-- Leaf siblings use a carry. The leaf-pair sibling uses the last match width even on a shallow path. -/
 def layBits (l lf j : Nat) : Nat :=
   if j = 0 then 0 else mBit l (if j = 1 then htHeight l - 1 else pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 3` bits). -/
+/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 4` bits). -/
 def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
 /-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
@@ -258,8 +259,8 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- Few-time paths send 465, 580 or 695 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 465), (5, 580), (6, 695)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+/-- Few-time paths send 463, 578 or 693 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 463), (5, 578), (6, 693)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The suffix of the route affects only the two shallow flags. -/
 theorem stream_route (p : HTPos) :
@@ -323,7 +324,7 @@ theorem routeMods_length (f : Fin 4) : (routeMods f).length = 36 :=
 theorem routeDigitIndices_length (f : Fin 4) : (routeDigitIndices f).length = 36 := by
   fin_cases f <;> decide
 theorem routeBits_sum (f : Fin 4) :
-    ((routeBits f).map (fun b => 120 - b)).sum = 4145 := by
+    ((routeBits f).map (fun b => 120 - b)).sum = 4136 := by
   fin_cases f <;> decide +kernel
 theorem routeBits_exact (f : Fin 4) (j : Nat) (hj : j < 36) :
     let m := (routeMods f).getD j 1
@@ -361,15 +362,15 @@ def streamOf (p : HTPos) (nodes : List Node) : BitVec STREAM_BITS :=
     (nodes.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ slotOff p j).sum
 
 /-- Strip the top sibling of layer 3: discard `mBit 3 1 = 19` matched bits and the mod-5 residue
-recovered from `pk`, then split by `HMSG_T` into `(wire remainder, digest carry)`. -/
+recovered from `pk`, then split by `WIRE_T` into `(wire remainder, digest carry)`. -/
 def authTopStrip (nd : Node) : Nat × Nat :=
   let u := nd.toNat / 2 ^ mBit 3 1 / PK_R
-  (u / HMSG_T, u % HMSG_T)
+  (u / WIRE_T, u % WIRE_T)
 
 /-- Reassemble the quotient `u = nd / 2^19 / 5` from wire remainder and digest carry,
 range-checking `u < MERKLE_RADIX / (5 * 2^19) = 27 * 2^101`. -/
 def authTopJoin (rem carry : Nat) : Option Nat :=
-  let u := rem * HMSG_T + carry
+  let u := rem * WIRE_T + carry
   if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then some u else none
 
 /-- Reconstruct the top sibling from `pk_sum`, `u`, and the computed sibling `cur`. -/
@@ -378,11 +379,13 @@ def topJoin (pkSum u : Nat) (cur : Node) : Node :=
   BitVec.ofNat 129 ((u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
 
 theorem carried_fit_r5 :
-    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) := by
+    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (AUTH_TOP_HI * 2 ^ 80) := by
   decide +kernel
 
-theorem carried_fit_r5_tight :
-    ¬ (MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * ((AUTH_TOP_HI - 1) * 2 ^ 80)) := by
+theorem carried_fit_r5_minimal :
+    578 ≤ AUTH_TOP_HI ∧
+    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (578 * 2 ^ 80) ∧
+    ¬ (MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * ((578 - 1) * 2 ^ 80)) := by
   decide +kernel
 
 theorem authTopJoinR5_fwd {x : Node} (hx : InMerkle x) :
@@ -415,7 +418,7 @@ theorem topJoinR5_fwd {x cur : Node} (ha : cur.toNat % 2 ^ mBit 3 1 = x.toNat % 
 
 theorem authTopStripR5_rem {x : Node} (hx : InMerkle x) :
     (authTopStrip x).1 < AUTH_TOP_HI * 2 ^ 80 := by
-  have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (PK_R * (HMSG_T * (AUTH_TOP_HI * 2 ^ 80))) := by
+  have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (PK_R * (WIRE_T * (AUTH_TOP_HI * 2 ^ 80))) := by
     decide +kernel
   unfold authTopStrip
   dsimp only
@@ -455,7 +458,7 @@ theorem topJoinR5_toNat {pkSum u : Nat} {cur : Node}
 
 /-- Exact analogue of `Bind2.top_strip`: `topJoin` uniquely determines `(rem, carry)` for
 every `pkSum`. -/
-theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < HMSG_T)
+theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < WIRE_T)
     (hj : authTopJoin rem c = some u) (e : topJoin pkSum u cur = y) :
     authTopStrip y = (rem, c) := by
   unfold authTopJoin at hj
@@ -467,14 +470,14 @@ theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < HMSG_T)
   set r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
   have hr5 : r5 < PK_R := Nat.mod_lt _ (by decide)
   have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
-  have e1 : y.toNat / 2 ^ mBit 3 1 = (rem * HMSG_T + c) * PK_R + r5 := by
+  have e1 : y.toNat / 2 ^ mBit 3 1 = (rem * WIRE_T + c) * PK_R + r5 := by
     rw [hto, Nat.mul_comm _ (2 ^ mBit 3 1), Nat.mul_add_div (Nat.two_pow_pos _),
       Nat.div_eq_of_lt hm, Nat.add_zero]
-  have e2 : y.toNat / 2 ^ mBit 3 1 / PK_R = rem * HMSG_T + c := by
+  have e2 : y.toNat / 2 ^ mBit 3 1 / PK_R = rem * WIRE_T + c := by
     rw [e1, Nat.mul_comm _ PK_R, Nat.mul_add_div (by decide), Nat.div_eq_of_lt hr5, Nat.add_zero]
   unfold authTopStrip
   dsimp only
-  rw [e2, Nat.mul_comm rem HMSG_T, Nat.mul_add_div (by decide), Nat.mul_add_mod,
+  rw [e2, Nat.mul_comm rem WIRE_T, Nat.mul_add_div (by decide), Nat.mul_add_mod,
     Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
 
 /-- Reconstructing the top sibling with `topJoin pkSum` always produces a pair whose

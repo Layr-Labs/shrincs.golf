@@ -1,6 +1,8 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
+/-! # Weighted middle code: half-known roots. From `S2795/HalfHit`, `HalfCover`, `HalfBound`; nothing depends on the number of leaves (`CodeWHalf.lean`) -/
 section
 namespace ShrincsGolfCandidate.CodeW.Half
 
@@ -18,6 +20,7 @@ theorem pow_step (n k : Nat) : n ^ (k + 1) + (k + 1) * n ^ k ≤ (n + 1) ^ (k + 
       _ ≤ n * (n + 1) ^ (k + 1) + (n + 1) ^ (k + 1) := Nat.add_le_add (Nat.mul_le_mul_left _ ih) h1
       _ = _ := by ring
 
+/-- **Hits**: a product bound without independence between the events. -/
 theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → Prop) [∀ i x, Decidable (E i x)] (w : I → ℝ≥0∞) : ∀ (n : Nat) (T : Finset I),
     (∀ i ∈ T, Pr[E i | D] ≤ w i) → (∀ i ∈ T, ∀ j ∈ T, ∀ x, E i x → E j x → i = j) →
     Pr[fun l => ∀ i ∈ T, ∃ x ∈ l, E i x | sampleList D n] ≤ (n : ℝ≥0∞) ^ T.card * ∏ i ∈ T, w i := by
@@ -83,12 +86,15 @@ theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → P
       · simp
       · rw [Nat.add_sub_cancel]; exact_mod_cast pow_step n k
 
+/-- Union bound with a count. -/
 theorem un {A I : Type} (σ : ProbComp A) (s : Finset I) (E : I → A → Prop) (k : Nat) (b : ℝ≥0∞) (hk : s.card ≤ k)
     (h : ∀ i ∈ s, Pr[E i | σ] ≤ b) : Pr[fun t => ∃ i ∈ s, E i t | σ] ≤ k * b := by
   refine (probEvent_exists_finset_le_sum _ σ _).trans ((Finset.sum_le_card_nsmul _ _ b h).trans ?_)
   rw [nsmul_eq_mul]; exact mul_le_mul_left (by exact_mod_cast hk) _
 
-def ev (U : Nat) (s : Nat × Nat) (c : Choice) : Prop := if s.1 = 0 then owner U c 0 * 16 + c.leaf 0 = s.2 else owner U c s.1 = s.2
+/-- Events of a signature: `(0, 16 a + x)` is round-0 owner `a` with leaf `x`, and `(r, o)` is owner `o` in round `r`. -/
+def ev (U : Nat) (s : Nat × Nat) (c : Paired.Selection) : Prop := if s.1 = 0 then View.owner U c 0 * 16 + c.leaf 0 = s.2 else View.owner U c s.1 = s.2
+/-- Events `s` that occur once in `K s` signatures. -/
 def K (s : Nat × Nat) : Nat := if s.1 = 0 then 1024 else 512
 def okS (U : Nat) (s : Nat × Nat) : Prop := s.1 = 0 ∧ U = 64 ∨ 2 ≤ s.1 ∧ s.1 ≤ 14
 
@@ -106,39 +112,39 @@ theorem card_of_inj {C : Type} [Fintype C] (N : Nat) (f : Nat → C → C) (hf :
   rwa [Finset.card_product, Finset.card_range, Finset.card_univ] at this
 
 open Classical in
-theorem card_of_shift (N : Nat) (M : Nat → Choice) (E : Choice → Prop)
+theorem card_of_shift (N : Nat) (M : Nat → Paired.Selection) (E : Paired.Selection → Prop)
     (h : ∀ a < N, ∀ b < N, ∀ c c', E c → E c' → act (M a) c = act (M b) c' → a = b) :
-    (Finset.univ.filter E).card * N ≤ Fintype.card Choice :=
+    (Finset.univ.filter E).card * N ≤ Fintype.card Paired.Selection :=
   card_of_inj N (fun a => act (M a)) (fun a => act_inj (M a)) E h
 
 open Classical in
-theorem card_ev (j : Nat) (hj : 1 ≤ j) (s : Nat × Nat) (hs : okS (2 ^ j) s) : (Finset.univ.filter (ev (2 ^ j) s)).card * K s ≤ Fintype.card Choice := by
+theorem card_ev (j : Nat) (hj : 1 ≤ j) (s : Nat × Nat) (hs : okS (2 ^ j) s) : (Finset.univ.filter (ev (2 ^ j) s)).card * K s ≤ Fintype.card Paired.Selection := by
   obtain ⟨r, o⟩ := s
   rcases hs with ⟨hr, hU⟩ | ⟨h2, h14⟩
   · obtain rfl : r = 0 := hr
     refine card_of_shift 1024 (mk 1) _ fun a ha b hb c c' h h' e => ?_
-    have h1 : owner (2 ^ j) c 0 * 16 + c.leaf 0 = o := h
-    have h1' : owner (2 ^ j) c' 0 * 16 + c'.leaf 0 = o := h'
+    have h1 : View.owner (2 ^ j) c 0 * 16 + c.leaf 0 = o := h
+    have h1' : View.owner (2 ^ j) c' 0 * 16 + c'.leaf 0 = o := h'
     have l1 := (step4 (2 ^ j) c (r := 0) (by omega)).2
     have l2 := (step4 (2 ^ j) c' (r := 0) (by omega)).2
     have l3 : ∀ a, (mk 1 a).leaf 0 = a % 16 % 16 := fun a => mk_leaf 1 a 0 (by omega)
-    have e1 := congrArg (fun c => owner (2 ^ j) c 0) e
+    have e1 := congrArg (fun c => View.owner (2 ^ j) c 0) e
     have e2 := congrArg (fun c => c.leaf 0) e
     simp only [owner_act _ _ 0 (by omega), leaf_act, l3, (mk_one (U := 2 ^ j) ha (by omega)).1, (mk_one (U := 2 ^ j) hb (by omega)).1,
-      show owner (2 ^ j) c' 0 = owner (2 ^ j) c 0 by omega, show c'.leaf 0 = c.leaf 0 by omega] at e1 e2
+      show View.owner (2 ^ j) c' 0 = View.owner (2 ^ j) c 0 by omega, show c'.leaf 0 = c.leaf 0 by omega] at e1 e2
     have := xor_cancel' e1; have := xor_cancel' e2
     omega
   · simp only at h2 h14
     have hK : K (r, o) = 512 := if_neg (by simp only; omega)
-    have hE : ∀ c, ev (2 ^ j) (r, o) c → owner (2 ^ j) c r = o := fun c h => by unfold ev at h; rwa [if_neg (by simp only; omega)] at h
+    have hE : ∀ c, ev (2 ^ j) (r, o) c → View.owner (2 ^ j) c r = o := fun c h => by unfold ev at h; rwa [if_neg (by simp only; omega)] at h
     rw [hK]
     refine card_of_shift 512 (mk r) _ fun a ha b hb c c' h h' e => ?_
-    have h1 : ∀ e < 512, owner (2 ^ j) (mk r e) r = e := fun e he => by
+    have h1 : ∀ e < 512, View.owner (2 ^ j) (mk r e) r = e := fun e he => by
       rcases (by omega : r = 2 ∨ r = 3 ∨ 4 ≤ r) with rfl | rfl | h4
       · exact (mk_two he (Nat.pow_le_pow_right (n := 2) (by decide) hj)).2.2
       · exact (mk_three he).2.2.2
       · exact (mk_hi he h4 h14).2.2.2
-    have := congrArg (fun c => owner (2 ^ j) c r) e
+    have := congrArg (fun c => View.owner (2 ^ j) c r) e
     simp only [owner_act _ _ r (by omega), h1 a ha, h1 b hb, hE _ h, hE _ h'] at this
     exact xor_cancel' this
 
@@ -163,13 +169,17 @@ open ShrincsGolfCandidate.CodeW.Fire
 open Finset
 open scoped Classical
 
-def HS (U : Nat) (S : Set Choice) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c ∈ S, ev U s c
+/-- `S` hits every event of `T`. -/
+def HS (U : Nat) (S : Set Paired.Selection) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c ∈ S, ev U s c
+/-- The events of `T` exclude each other and have the given probabilities. -/
 def Ex (U : Nat) (T : Finset (Nat × Nat)) : Prop := (∀ s ∈ T, okS U s) ∧ ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev U s c → ev U s' c → s = s'
 
-theorem ev_owner {U r o : Nat} (hr : r ≠ 0) (c : Choice) : ev U (r, o) c ↔ owner U c r = o := by unfold ev; rw [if_neg hr]
-theorem ev_twin {U o : Nat} (c : Choice) : ev U (0, o) c ↔ owner U c 0 * 16 + c.leaf 0 = o := Iff.rfl
+theorem ev_owner {U r o : Nat} (hr : r ≠ 0) (c : Paired.Selection) : ev U (r, o) c ↔ View.owner U c r = o := by unfold ev; rw [if_neg hr]
+theorem ev_twin {U o : Nat} (c : Paired.Selection) : ev U (0, o) c ↔ View.owner U c 0 * 16 + c.leaf 0 = o := Iff.rfl
 
+/-- Twin signatures for children `a, ..., a + n - 1`, without the one in `X`. -/
 def tw (a n : Nat) (X : Finset Nat) : Finset (Nat × Nat) := (range n \ X).image fun y => (0, (a + y + 512) % 1024)
+/-- Round-2 owners `Q` below round-1 owners `m` modulo 32. -/
 def bl (m : Nat) (Q : Finset Nat) : Finset (Nat × Nat) := Q.image fun z => (2, 16 * m + z)
 
 theorem mem_tw {a n : Nat} {X : Finset Nat} {s} : s ∈ tw a n X ↔ ∃ y, y < n ∧ y ∉ X ∧ s = (0, (a + y + 512) % 1024) := by
@@ -208,6 +218,7 @@ theorem two_card {m m' : Nat} (h : m ≠ m') {Q Q' : Finset Nat} (hQ : Q ⊆ ran
   simp only [Prod.mk.injEq, true_and] at e
   omega
 
+/-- Seven twins and the block below the eighth child. -/
 def one (h x : Nat) (Q : Finset Nat) : Finset (Nat × Nat) := tw (8 * h) 8 {x} ∪ bl ((8 * h + x) % 32) Q
 
 theorem one_ex {h x : Nat} {Q : Finset Nat} (hx : x < 8) (hQ : Q ⊆ range 16) : Ex 64 (one h x Q) := by
@@ -235,8 +246,9 @@ theorem one_disj (h x : Nat) (Q : Finset Nat) : Disjoint (tw (8 * h) 8 {x}) (bl 
   obtain ⟨y, _, _, rfl⟩ := mem_tw.mp hs; obtain ⟨z, _, e⟩ := mem_bl.mp hs'
   simp at e
 
-theorem child_cases {j o x : Nat} {S : Set Choice} (hj : j ≤ 6) (h4 : ¬ F4 (2 ^ j) S) (ho : o < 2 ^ j) (hx : x < 16)
-    (hk : known (2 ^ j) {h ∈ S | owner (2 ^ j) h 0 ≠ o} 1 (child 0 o x)) :
+/-- One child of an unsigned owner. -/
+theorem child_cases {j o x : Nat} {S : Set Paired.Selection} (hj : j ≤ 6) (h4 : ¬ F4 (2 ^ j) S) (ho : o < 2 ^ j) (hx : x < 16)
+    (hk : View.known (2 ^ j) {h ∈ S | View.owner (2 ^ j) h 0 ≠ o} 1 (child 0 o x)) :
     (2 ^ j = 64 ∧ ∃ c ∈ S, ev (2 ^ j) (0, (16 * o + x + 512) % 1024) c) ∨
       ∃ Q ∈ powersetCard 13 (range 16), HS (2 ^ j) S (bl ((16 * o + x) % 32) Q) := by
   have hch : child 0 o x = (16 * o + x) % 512 := by unfold child; rw [roundL_lo (by decide)]; omega
@@ -245,7 +257,7 @@ theorem child_cases {j o x : Nat} {S : Set Choice} (hj : j ≤ 6) (h4 : ¬ F4 (2
   · left
     have h1 := step4 (2 ^ j) c (r := 0) (by omega)
     simp only [Nat.zero_add] at h1
-    have h2 : owner (2 ^ j) c 0 < 2 ^ j := by rw [owner_zero]; exact Nat.mod_lt _ (by positivity)
+    have h2 : View.owner (2 ^ j) c 0 < 2 ^ j := by rw [owner_zero]; exact Nat.mod_lt _ (by positivity)
     have h3 : 2 ^ j = 64 ∨ 2 ^ j ≤ 32 := by
       rcases Nat.eq_or_lt_of_le hj with rfl | h
       · exact .inl rfl
@@ -255,32 +267,34 @@ theorem child_cases {j o x : Nat} {S : Set Choice} (hj : j ≤ 6) (h4 : ¬ F4 (2
     · omega
   · right
     rw [roundL_lo (by decide)] at hk
-    have hk' : ∀ z < 16, known (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z) := fun z hz => by
-      have := knownRev_mono (T := S) (fun _ h => h.1) _ _ (hk z hz)
+    have hk' : ∀ z < 16, View.known (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z) := fun z hz => by
+      have := View.knownRev_mono (T := S) (fun _ h => h.1) _ _ (hk z hz)
       rwa [show child 1 ((16 * o + x) % 512) z = 16 * ((16 * o + x) % 32) + z by unfold child; rw [roundL_lo (by decide)]; omega] at this
     have h3 : (fset (2 ^ j) S 3).card ≤ 3 := by
       by_contra h; exact h4 ⟨3, le_rfl, by decide, by omega⟩
-    have hn := full_lt (g := 0) (g' := 0) h3 ((range 16).filter fun z => ¬ opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z))
+    have hn := full_lt (g := 0) (g' := 0) h3 ((range 16).filter fun z => ¬ View.opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z))
       (fun z => (16 * ((16 * o + x) % 32) + z) % 64) (fun a ha b hb e => by
         simp only [coe_filter, mem_range, Set.mem_setOf_eq] at ha hb e; omega) (fun z hz => by
         obtain ⟨hz1, hz2⟩ := mem_filter.mp hz
         exact ⟨Nat.mod_lt _ (by decide), full_of le_rfl (by decide) (hk' z (mem_range.mp hz1)) hz2⟩)
-    have hs := card_filter_add_card_filter_not (s := range 16) fun z => opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z)
+    have hs := card_filter_add_card_filter_not (s := range 16) fun z => View.opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z)
     rw [card_range] at hs
-    obtain ⟨Q, hQ, hQc⟩ := exists_subset_card_eq (by omega : 13 ≤ ((range 16).filter fun z => opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z)).card)
+    obtain ⟨Q, hQ, hQc⟩ := exists_subset_card_eq (by omega : 13 ≤ ((range 16).filter fun z => View.opened (2 ^ j) S 2 (16 * ((16 * o + x) % 32) + z)).card)
     refine ⟨Q, mem_powersetCard.mpr ⟨hQ.trans (filter_subset _ _), hQc⟩, fun s hs => ?_⟩
     obtain ⟨z, hz, rfl⟩ := mem_bl.mp hs
     obtain ⟨c, hc, e⟩ := (mem_filter.mp (hQ hz)).2
     exact ⟨c, hc, (ev_owner (by decide) c).mpr e⟩
 
-def Two (U : Nat) (S : Set Choice) : Prop := ∃ m ∈ range 32, ∃ m' ∈ range 32, m ≠ m' ∧ ∃ Q ∈ powersetCard 13 (range 16), ∃ Q' ∈ powersetCard 13 (range 16),
+/-- The indirect ways to know a half, other than four full groups. -/
+def Two (U : Nat) (S : Set Paired.Selection) : Prop := ∃ m ∈ range 32, ∃ m' ∈ range 32, m ≠ m' ∧ ∃ Q ∈ powersetCard 13 (range 16), ∃ Q' ∈ powersetCard 13 (range 16),
   HS U S (bl m Q ∪ bl m' Q')
-def One (U : Nat) (S : Set Choice) : Prop := ∃ h ∈ range 128, ∃ x ∈ range 8, ∃ Q ∈ powersetCard 13 (range 16), HS U S (one h x Q)
+def One (U : Nat) (S : Set Paired.Selection) : Prop := ∃ h ∈ range 128, ∃ x ∈ range 8, ∃ Q ∈ powersetCard 13 (range 16), HS U S (one h x Q)
 
-theorem hs_union {U : Nat} {S : Set Choice} {T T' : Finset (Nat × Nat)} (h : HS U S T) (h' : HS U S T') : HS U S (T ∪ T') := fun s hs =>
+theorem hs_union {U : Nat} {S : Set Paired.Selection} {T T' : Finset (Nat × Nat)} (h : HS U S T) (h' : HS U S T') : HS U S (T ∪ T') := fun s hs =>
   (mem_union.mp hs).elim (h s) (h' s)
 
-theorem half_cases {j o b : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) (hb : b < 2) (hk : halfKnown (2 ^ j) S o b) :
+/-- **A half**: four full groups, two blocks, a block and 7 twin signatures, or 8 twin signatures. -/
+theorem half_cases {j o b : Nat} {S : Set Paired.Selection} (hj : j ≤ 6) (ho : o < 2 ^ j) (hb : b < 2) (hk : View.halfKnown (2 ^ j) S o b) :
     (F4 (2 ^ j) S ∨ Two (2 ^ j) S ∨ 2 ^ j = 64 ∧ One (2 ^ j) S) ∨ 2 ^ j = 64 ∧ HS (2 ^ j) S (tw (8 * (2 * o + b)) 8 ∅) := by
   by_cases h4 : F4 (2 ^ j) S
   · exact .inl (.inl h4)
@@ -307,7 +321,8 @@ theorem half_cases {j o b : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j
     obtain ⟨Q', hQ', hQh'⟩ := (hc y hy).resolve_left fun h => h.2.elim fun c h' => hny h.1 c h'.1 h'.2
     exact .inl (.inr (.inl ⟨_, mem_range.mpr (Nat.mod_lt _ (by decide)), _, mem_range.mpr (Nat.mod_lt _ (by decide)), by omega, Q, hQ, Q', hQ', hs_union hQh hQh'⟩))
 
-theorem root_cases {j o : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) (hk : ∀ b < 2, halfKnown (2 ^ j) S o b) :
+/-- **A whole root**: an indirect way, or 16 twin signatures. -/
+theorem root_cases {j o : Nat} {S : Set Paired.Selection} (hj : j ≤ 6) (ho : o < 2 ^ j) (hk : ∀ b < 2, View.halfKnown (2 ^ j) S o b) :
     (F4 (2 ^ j) S ∨ Two (2 ^ j) S ∨ 2 ^ j = 64 ∧ One (2 ^ j) S) ∨ 2 ^ j = 64 ∧ HS (2 ^ j) S (tw (16 * o) 16 ∅) := by
   rcases half_cases hj ho (by decide) (hk 0 (by decide)) with h | ⟨hU, h0⟩
   · exact .inl h
@@ -319,12 +334,14 @@ theorem root_cases {j o : Nat} {S : Set Choice} (hj : j ≤ 6) (ho : o < 2 ^ j) 
   · exact h0 _ (mem_tw.mpr ⟨y, h8, hn, by rw [show 8 * (2 * o + 0) = 16 * o by omega]⟩)
   · exact h1 _ (mem_tw.mpr ⟨y - 8, by omega, notMem_empty _, by rw [show 8 * (2 * o + 1) + (y - 8) = 16 * o + y by omega]⟩)
 
+/-- The owners that `f4_witness` gives. -/
 noncomputable def nd (r : Nat) (A G : Finset Nat) (f : (g : Nat) → g ∈ G → Finset Nat) : Finset (Nat × Nat) :=
   need1 r A G ∪ need2 r G (fun g => if hg : g ∈ G then f g hg else ∅)
 
+/-- They contain 32 events that exclude each other. -/
 theorem f4_events (U : Nat) {r : Nat} {A G : Finset Nat} {f : (g : Nat) → g ∈ G → Finset Nat} (hr : r ∈ Icc 3 14) (hA : A ∈ powersetCard 4 (range 64))
     (hf : f ∈ G.pi fun _ => powersetCard 5 (range 8)) (hx : r = 14 → G = ∅) :
-    ∃ T : Finset (Nat × Nat), T.card = 32 ∧ Ex U T ∧ (∀ s ∈ T, s.1 ≠ 0) ∧ ∀ S, (∀ s ∈ nd r A G f, opened U S s.1 s.2) → HS U S T := by
+    ∃ T : Finset (Nat × Nat), T.card = 32 ∧ Ex U T ∧ (∀ s ∈ T, s.1 ≠ 0) ∧ ∀ S, (∀ s ∈ nd r A G f, View.opened U S s.1 s.2) → HS U S T := by
   obtain ⟨hr1, hr2⟩ := mem_Icc.mp hr
   obtain ⟨T, hT, hTc⟩ := exists_subset_card_eq ((Nat.le_add_right 32 G.card).trans
     (need_card r A G (fun g => if hg : g ∈ G then f g hg else ∅) (mem_powersetCard.mp hA).2 fun g hg => by
@@ -344,7 +361,7 @@ theorem f4_events (U : Nat) {r : Nat} {A G : Finset Nat} {f : (g : Nat) → g �
   refine ⟨T, hTc, ⟨fun s hs => .inr (h3 s hs).2, fun s hs s' hs' c h1 h2 => ?_⟩, fun s hs => (h3 s hs).1, fun S ho s hs => ?_⟩
   · replace h1 := (ev_owner (h3 s hs).1 c).mp h1
     replace h2 := (ev_owner (h3 s' hs').1 c).mp h2
-    have key : ∀ s ∈ T, ∀ s' ∈ T, owner U c s.1 = s.2 → owner U c s'.1 = s'.2 → s.1 = r → s'.1 = r + 1 → False := fun s hs s' hs' h1 h2 h3 h4 => by
+    have key : ∀ s ∈ T, ∀ s' ∈ T, View.owner U c s.1 = s.2 → View.owner U c s'.1 = s'.2 → s.1 = r → s'.1 = r + 1 → False := fun s hs s' hs' h1 h2 h3 h4 => by
       have a := (hm s hs).resolve_right (by omega)
       have b := (hm s' hs').resolve_left (by omega)
       have := (dig3 U c (r := r) (by omega) b.2.1).1
@@ -382,6 +399,7 @@ theorem oq_nm (n : Nat) (b : ℚ) : (n : ℝ≥0∞) * oq b = oq (n * b) := by r
 theorem oq_pow {a : ℚ} (ha : 0 ≤ a) (k : Nat) : oq a ^ k = oq (a ^ k) := by
   unfold oq; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
 
+/-- Price of one event: load `n * 36 / M` over `k`. -/
 def pr (n M k : Nat) : ℚ := (n * 36 : Nat) / (M * k : ℚ)
 theorem pr_nonneg (n M k : Nat) : 0 ≤ pr n M k := by unfold pr; positivity
 theorem pr_eq {n M k : Nat} (hM : 0 < M) (hk : 0 < k) : ((n * 36 : Nat) : ℝ≥0∞) / M / k = oq (pr n M k) := by
@@ -404,6 +422,7 @@ def oneB (n M : Nat) : ℚ := (128 : Nat) * ((8 : Nat) * ((560 : Nat) * (pr n M 
 def f4B (n M : Nat) : ℚ := (12 : Nat) * ((635376 : Nat) * ((4 : Nat) * ((4960 : Nat) * ((175616 : Nat) * pr n M 512 ^ 32))))
 end
 
+/-- Indirect ways, for `N` positions of which `N2` have 64 owners. -/
 def indB (N N2 n M : Nat) : ℚ := N * f4B n M + (N * twoB n M + N2 * oneB n M)
 
 theorem f4B_nonneg (n M : Nat) : 0 ≤ f4B n M := by have := pr_nonneg n M 512; unfold f4B; positivity
@@ -413,6 +432,7 @@ theorem oneB_nonneg (n M : Nat) : 0 ≤ oneB n M := by have := pr_nonneg n M 512
 section
 end
 
+/-- Shallow leaves. -/
 def sf (a b : Nat) : Finset (Fin (a + b)) := Finset.univ.filter fun i => a ≤ i.val
 theorem mem_sf {a b : Nat} (i : Fin (a + b)) : i ∈ sf a b ↔ a ≤ i.val := by unfold sf; simp
 theorem card_sf (a b : Nat) : (sf a b).card = b := by

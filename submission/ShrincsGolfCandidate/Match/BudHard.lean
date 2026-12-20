@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.SignerRand
@@ -147,13 +148,13 @@ theorem pre_bound : ∀ {t k i s}, Pre h c t k i s → charge ((lt s).log h c k 
 end
 
 theorem hard_vals :
-    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 85606 ∧
-    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 90146 ∧
-    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 86164 ∧
+    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 95426 ∧
+    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 99874 ∧
+    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 96968 ∧
     (htShape 3).hard = 111744 ∧
-    (ftsShape 4).lazyHard ftsWeight 7 = 54014 ∧
-    (ftsShape 5).lazyHard ftsWeight 8 = 65390 ∧
-    (ftsShape 6).lazyHard ftsWeight 9 = 89038 := by decide +kernel
+    (ftsShape 4).lazyHard ftsWeight 7 = 64882 ∧
+    (ftsShape 5).lazyHard ftsWeight 8 = 76050 ∧
+    (ftsShape 6).lazyHard ftsWeight 9 = 103506 := by decide +kernel
 
 theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4808321 ∧
     REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by decide

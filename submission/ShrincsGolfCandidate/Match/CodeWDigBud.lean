@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWDig
 import ShrincsGolfCandidate.S2795.BudVDigest
@@ -324,9 +325,9 @@ theorem maskRounds_le (U : Nat) (f : Nat → Bool) :
 
 theorem verifyMask_le (U : Nat) (f : Nat → Bool) (s : Nat) (hs : s ≤ 2) :
     1 + ((if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f) +
-      (4 + s) + (1726 - s) ≤ VERIFY_COMPS := by
+      (4 + s) + (1726 - s) ≤ UNPAIRED_COMPS := by
   have h := maskRounds_le U f
-  unfold VERIFY_COMPS
+  unfold UNPAIRED_COMPS
   omega
 
 /-- Each raw or synthesized classifier attains the upper bound in the mask

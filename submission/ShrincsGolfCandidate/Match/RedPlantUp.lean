@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 
@@ -29,9 +30,15 @@ def msgQ (w : WotsLeaf) (a b : Node) : Query := wotsQuery w 0 a b
 def ctxU (w : WotsLeaf) (c : Ctx) : Ctx :=
   upCtx c w.sub.height w.l.val w.tree.val w.leaf.val
 
+def judgeU (ok : List Nat → Bool) (l cr : Nat) : Judge :=
+  if l = 0 then PairedVerify.choose0 cr else accU ok l cr
+
+def decodeU (l cr : Nat) (a : BitVec 256) : Option (List Nat) :=
+  if l = 0 then (HT0.offer cr a).map Prod.fst else decodeHWotsTarget l cr a
+
 def realU (ok : List Nat → Bool) (v : CircuitVals) (w : WotsLeaf) (carry : Nat) :
     OracleComp HashSpec (Option (VT × VT)) :=
-  fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val carry) w.sub.shape w.sub.height
+  fullU (ctxU w (ctxOf v w.sub)) (judgeU ok w.l.val carry) w.sub.shape w.sub.height
 
 noncomputable def runU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) := Memo.run (fixedLeaf v) f (realU ok v w 0) []
@@ -51,7 +58,7 @@ still pays for the read but cannot consume a new random answer. -/
 noncomputable def wordU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) : Option (List Nat) :=
   (pairU ok v f w).bind fun p =>
-    decodeHWotsTarget w.l.val 0 (Memo.answer (fixedLeaf v) f (callsU ok v f w) (msgQ w p.1.val p.2.val))
+    decodeU w.l.val 0 (Memo.answer (fixedLeaf v) f (callsU ok v f w) (msgQ w p.1.val p.2.val))
 
 open Classical in
 /-- The leaf above `t`; only the top tree has none. -/
@@ -143,7 +150,7 @@ theorem tape_len (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :
     have hc : Bud.One (ctxU w (ctxOf v w.sub)) := Bud.one_up (one v w.sub) _ _ _ _
     have hw : ∀ h, Bud.Weigh h (ctxU w (ctxOf v w.sub)) (weight w.sub) :=
       fun h => weigh h v w.sub
-    exact (fullU_len (fixedLeaf v) (stream f) _ (accU (skipOK w.l.val) w.l.val 0)
+    exact (fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
       _ hc hw w.sub.shape w.sub.height).2.trans (room w.sub)
   | none =>
     cases t with

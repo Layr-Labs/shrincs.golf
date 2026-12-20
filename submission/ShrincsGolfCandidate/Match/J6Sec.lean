@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J6Trunc
 import ShrincsGolfCandidate.Match.J8GuessR1
@@ -24,19 +25,19 @@ open scoped ENNReal
 theorem histAt_nil (p : HTPos) : Bind2.signedAt [] p = ∅ := by
   ext c; simp [Bind2.signedAt]
 
-theorem not_covL_nil (g : GoodDigest) : ¬ CodeW.Route.covered g.pos.U (Bind2.signedAt [] g.pos) g.ch := by
+theorem not_covL_nil (g : S2769.PairedVerify.Item) : ¬ CodeW.View.Route.covered g.pos.U (Bind2.signedAt [] g.pos) g.c := by
   rw [histAt_nil]
-  exact CodeW.Route.not_covered_empty
+  exact CodeW.View.Route.not_covered_empty
 
-theorem not_knownRev_empty (U : Nat) : ∀ k o, ¬ CodeW.knownRev U ∅ k o
+theorem not_knownRev_empty (U : Nat) : ∀ k o, ¬ CodeW.View.knownRev U ∅ k o
   | 0, _, ⟨_, h, _⟩ => h
   | _ + 1, _, .inl ⟨_, h, _⟩ => h
   | k + 1, _, .inr h => not_knownRev_empty U k _ (h 0 (Nat.two_pow_pos _))
 
-theorem not_halfKnown_empty (U o b : Nat) : ¬ CodeW.halfKnown U ∅ o b := by
+theorem not_halfKnown_empty (U o b : Nat) : ¬ CodeW.View.halfKnown U ∅ o b := by
   intro h
   have h0 := h 0 (by omega)
-  have hemp : {c ∈ (∅ : Set CodeW.Choice) | CodeW.owner U c 0 ≠ o} = ∅ := by
+  have hemp : {c ∈ (∅ : Set CodeW.Paired.Selection) | CodeW.View.owner U c 0 ≠ o} = ∅ := by
     ext c; simp
   rw [hemp] at h0
   exact not_knownRev_empty U _ _ h0
@@ -158,7 +159,7 @@ def strike (x : Plant × CtrTab × DetSt) :=
 /-- Reduction needed on the real game, with all four strike classes. -/
 def RealBound (rule : Opening) : Prop :=
   ∀ (adv : Adversary Sizes69) (Q : Nat),
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       BIAS * (Pr[strike | expWith rule Q adv] +
           ofQ (33 / 10 / 2^130)) + ofQ (1 / 2^128)
 
@@ -278,7 +279,7 @@ variable (view : J8.R1.ViewLaws ans) (guesses : J8.GuessLaws)
 include view guesses small real_le_det
 
 theorem security_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram (noSignAdv adv)] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram (noSignAdv adv)] ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
   refine (real_le_det (noSignAdv adv) Q).trans ?_
   refine (add_le_add
@@ -291,7 +292,7 @@ theorem security_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN �
 forgery probability is at most `Q / 2 ^ 127`. -/
 theorem security_below_two_keygen (adv : Adversary Sizes69) (Q : Nat)
     (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
   rw [experiment_eq_noSignAdv adv Q h2]
   exact security_noSignAdv ans view guesses small real_le_det adv Q h1 h2
@@ -299,11 +300,11 @@ theorem security_below_two_keygen (adv : Adversary Sizes69) (Q : Nat)
 /-- The window argument is only needed on the interval with signing. -/
 theorem ideal_secure_j6_of_windows (windows : ∀ (adv : Adversary Sizes69) (Q : Nat),
     Q_MIN ≤ Q → Q ≤ 2^127 →
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤ (Q : ℝ≥0∞) / 2^127) :
-    IdealSecure (sizes := Sizes69) idealProgram := by
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤ (Q : ℝ≥0∞) / 2^127) :
+    IdealSecure (sizes := Sizes69) pairedProgram := by
   intro adv Q _
   by_cases h1 : Q < Q_KEYGEN
-  · rw [security_below_keygen_of idealProgram Q_KEYGEN calls_idealProgram_keygen_ge adv Q h1]
+  · rw [security_below_keygen_of pairedProgram Q_KEYGEN calls_idealProgram_keygen_ge adv Q h1]
     exact bot_le
   by_cases h2 : Q < Q_MIN
   · exact security_below_two_keygen ans view guesses small real_le_det adv Q (Nat.le_of_not_lt h1) h2

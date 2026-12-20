@@ -1,5 +1,5 @@
--- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (without PR 1043's verify_* part, which is about prasincs's verifier fold), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
--- Modified 2026-12-19 (Yukon, verify L): the old fold's unused loop-match lemmas (`verifyIndex`, `verify_loop`, `verify_chain`) are dropped; the verifier fold is one loop.
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -122,12 +122,14 @@ theorem leaf_length (l : Fin 4) :
 /-- Exact execution charges, from the first start load to the last root store. -/
 theorem leaf_charge (l : Fin 4) :
     total l (row91 l).size =
-      if l.val % 2 = 0 then ⟨22191,168975,1112,1112⟩
+      if l.val = 0 then ⟨21993,167325,1101,1101⟩ else if l.val % 2 = 0 then ⟨22191,168975,1112,1112⟩
       else if l.val = 1 then ⟨18387,140091,922,922⟩ else ⟨18423,140391,924,924⟩ := by
   fin_cases l <;> decide +kernel
 
 theorem section_mem (l : Fin 4) : (tabBase l, paddedFoldTable (row91 l)) ∈ dataSections := by
   have ht : 1-l.val%2 < dataSections.length := by fin_cases l <;> decide +kernel
+  rw [paddedFoldTable_congr (r := row91 l) (s := S54F.package91 l)
+    (by fin_cases l <;> decide) (by fin_cases l <;> decide)]
   have eq := foldTable_link l
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht] at eq
   exact (show dataSections[1-l.val%2] = _ from eq) ▸ List.getElem_mem ht
@@ -139,8 +141,6 @@ theorem sign_section (l : Fin 4) :
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
-
-
 
 namespace Trace
 
@@ -155,7 +155,8 @@ theorem leaf_length (l : Fin 4) :
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
-      if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26892,173676,1112,1112⟩ := by
+      if l.val = 0 then ⟨26670,172002,1101,1101⟩
+      else if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26912,173696,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
   simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
   fin_cases l <;> first | rfl | contradiction
@@ -171,7 +172,7 @@ theorem top_charge (lf : Nat) :
   have mono := put_mono 3 (show lf*946 ≤ lf*946+946 by omega)
   rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
   rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
-  simp only [topCharge,show 3%2 = 1 from rfl,
+  simp only [topCharge,show (3 : Nat) ≠ 0 by decide,show Compact.extras 3 22 = 176 from rfl,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
     ExecCost.add,ExecCost.mk.injEq,show 946*(lf+1) = lf*946+946 by omega,show 946*lf = lf*946 by omega]
   omega
@@ -195,7 +196,7 @@ theorem leaf_return {l : Fin 4} {tree lf src dst : Nat} (sp : Space src dst) (hl
     (mode : s.getReg .x8 = base)
     (g : GenAt l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) s)
     (cur : Cursor l (first l lf) s) :
-    SimRun image s (htLeafM l tree lf co true) ((Compact.price l (first l lf) (row91 l).size).steps+1)
+    SimRun image s (PairedVerify.NewRow.htLeafM l tree lf co true) ((Compact.price l (first l lf) (row91 l).size).steps+1)
       fun t y k => t.pc = s.getReg .x1 &&& ~~~1#64 ∧ y.1.length = 3 ∧
         (∀ i < 3, NodeAt t (W (dst+24*i)) (y.1.getD i 0)) ∧
         Buffers l tree 0 (fun _ _ => 0) t ∧ Compact.Move l dst (first l lf) (afterLeaf l lf) s t ∧
@@ -570,7 +571,7 @@ theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
   rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
-  simp only [costToEnd,show 3%2 = 1 from rfl,
+  simp only [costToEnd,show (3 : Nat) ≠ 0 by decide,show Compact.extras 3 22 = 176 from rfl,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,ExecCost.add,ExecCost.mk.injEq]
   omega
 

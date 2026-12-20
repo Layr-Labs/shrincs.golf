@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.Match.RedPlantMerge
@@ -413,13 +414,13 @@ section
 variable (sk : SecretKey) (t : HTab) (base : Hash)
 local notation "oracle" => planted sk t base
 
-theorem owner_row (gd : GoodDigest) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
+theorem owner_row (gd : PairedVerify.Item) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
     (ht : r < 14 → tops = rows t.vals (posFin gd.pos) (r+1)) :
     let ss := evalWithAnswerFn oracle
       (if r = 14 then ftsSeedsM (skSeedOf sk) gd.pos.nat else pure [])
     let mg := evalWithAnswerFn oracle (ftsMergeRowM gd.pos.nat gd.pos.U r tops)
     (evalWithAnswerFn oracle (seqM (fun ow => ftsOwnerM gd.pos.U ss gd.pos.nat r tops mg (gd.ch.leaf r)
-      (if t : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,t⟩).val else []) ow)
+      (PairedVerify.atOwner gd.pos.U ow gd.c r) ow)
       (nOwners gd.pos.U r) 0)).flatMap Prod.fst =
     (List.range (nOwners (posU (posFin gd.pos).val) r)).flatMap (block t.vals (posFin gd.pos) ⟨r,hr⟩) := by
   intro ss mg
@@ -430,21 +431,12 @@ theorem owner_row (gd : GoodDigest) (r : Nat) (hr : r < 15) (tops : List (Node �
   refine congrArg List.flatten (List.map_congr_left fun o ho => ?_)
   refine owner (PlantU.sites sk t base) (posFin gd.pos) ⟨r,hr⟩ ⟨o,List.mem_range.mp ho⟩
     tops ss _ _ hg ?_ ht
-  intro d
-  have book := CodeW.wordsAt_ok (posU (posFin gd.pos).val) o r hr
-  have hk : (gd.ch.wd ⟨r, hr⟩).val < (CodeW.wordsAt (posU (posFin gd.pos).val) o r).length :=
-    book.1.symm ▸ (gd.ch.wd ⟨r,hr⟩).isLt
-  dsimp only
-  rw [dif_pos hr, CodeW.digitsAt, List.getD_eq_getElem _ _ hk]
-  have hw := book.2 _ (List.getElem_mem hk)
-  by_cases hd : d < (CodeW.wordsAt (posU (posFin gd.pos).val) o r)[(gd.ch.wd ⟨r,hr⟩).val].length
-  · simpa only [CodeW.capAt, List.getD_eq_getElem?_getD] using hw.2.2 d hd
-  · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
+  exact PairedVerify.rank_le _ _ _ hr
 
-theorem round_step (gd : GoodDigest) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
+theorem round_step (gd : PairedVerify.Item) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
     (ht : r < 14 → tops = rows t.vals (posFin gd.pos) (r+1)) :
-    (evalWithAnswerFn oracle (ftsRoundsM (skSeedOf sk) gd (r+1) tops)).1 =
-    (evalWithAnswerFn oracle (ftsRoundsM (skSeedOf sk) gd r
+    (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd (r+1) tops)).1 =
+    (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd r
       ((List.range (nOwners (posU (posFin gd.pos).val) r)).flatMap
         (block t.vals (posFin gd.pos) ⟨r,hr⟩)))).1 := by
     have he := owner_row sk t base gd r hr tops ht
@@ -452,7 +444,7 @@ theorem round_step (gd : GoodDigest) (r : Nat) (hr : r < 15) (tops : List (Node 
     have join_seeds {α β : Type} (P : Prop) [Decidable P] (x y : OracleComp HashSpec α)
         (k : α → OracleComp HashSpec β) :
         (if P then x >>= k else y >>= k) = ((if P then x else y) >>= k) := by split <;> rfl
-    rw [ftsRoundsM, join_seeds, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
+    rw [PairedVerify.signRounds, join_seeds, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
       evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
     dsimp only
     rw [he]
@@ -475,13 +467,13 @@ private theorem iterate_rows (v : CircuitVals) (p : PosN) (F : Nat → List (Nod
     · exact ih (by omega) _ (fun _ => blocks_pos v p ⟨r,hn⟩ (by exact Nat.pos_of_ne_zero hz))
         (Nat.pos_of_ne_zero hz)
 
-theorem eval_ftsRoundsM (gd : GoodDigest) :
+theorem eval_ftsRoundsM (gd : PairedVerify.Item) :
     ∀ n ≤ 15, ∀ tops : List (Node × Node),
       (n < 15 → tops = rows t.vals (posFin gd.pos) n) → 0 < n →
-      (evalWithAnswerFn oracle (ftsRoundsM (skSeedOf sk) gd n tops)).1 =
+      (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd n tops)).1 =
         ownerTops t.vals (posFin gd.pos) :=
   iterate_rows t.vals (posFin gd.pos)
-    (fun n tops => (evalWithAnswerFn oracle (ftsRoundsM (skSeedOf sk) gd n tops)).1)
+    (fun n tops => (evalWithAnswerFn oracle (PairedVerify.signRounds (skSeedOf sk) gd n tops)).1)
     (fun _ => rfl) (round_step sk t base gd)
 
 theorem inputs : PlantU.Inputs sk t base :=

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw2
 
@@ -13,7 +14,7 @@ open scoped ENNReal
 namespace PairSite
 
 variable {s t : PairSite} {a b : Node × Node} {r r' : Reader}
-  {sd sd' : List GoodDigest} {w w' : Plant}
+  {sd sd' : List PairedVerify.Item} {w w' : Plant}
 
 theorem idx_lt (s : PairSite) : s.idx.val < 4 := by
   exact s.idx.isLt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2)
@@ -88,8 +89,8 @@ theorem unvisited (hn : ¬s.evaluated w a) (H spare : Hash) :
   rw [reply, if_neg (fun h => hn h.2.1)]
 
 theorem hidden_before (hm : ∀ g ∈ sd, g ∈ sd') (hh : s.hidden sd') : s.hidden sd :=
-  ⟨fun h => hh.1 (EdgeK.mono (PkE.hist_mono hm _) h),
-   fun h => hh.2 (EdgeK.mono (PkE.hist_mono hm _) h)⟩
+  ⟨fun h => hh.1 (CodeW.View.EdgeK.mono (PkE.hist_mono hm _) h),
+   fun h => hh.2 (CodeW.View.EdgeK.mono (PkE.hist_mono hm _) h)⟩
 
 theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
     (h : ¬s.hidden sd) : halfEvent sd := by
@@ -111,7 +112,7 @@ end PairSite
 
 namespace Seen
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
 theorem symm {a b : Plant} (h : Seen sd sw a b) : Seen sd sw b a :=
   ⟨fun g k => (h.gs g k).symm, fun c k => (h.fe c k).symm, fun g k => (h.av g k).symm,
@@ -141,7 +142,7 @@ theorem trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen 
       (b3 o d i st ho hd hi hs he).trans (a3 o d i st ho hd hi hs he)⟩
 
 /-- Revealing one more signature refines every previous observation. -/
-theorem reveal {sd' : List GoodDigest} {sw' : Words}
+theorem reveal {sd' : List PairedVerify.Item} {sw' : Words}
     (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
     (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
     expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) =

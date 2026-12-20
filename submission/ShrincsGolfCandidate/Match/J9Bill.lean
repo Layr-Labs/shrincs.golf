@@ -1,8 +1,14 @@
+-- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J8Sec
 import ShrincsGolfCandidate.S54W.Marginal9
 import ShrincsGolfCandidate.Match.CodeWCovHalf
 
+/-! A window of the stride game. The coverage proofs supply the
+strong maximum estimates for H through O. Prefix monotonicity lets G
+use H’s estimate. The M estimate covers weak keys in G and H by thinning.
+From I onward the budget pays for all keys below the strong cutoff.
+The same cap is used for both tapes at a shared endpoint. -/
 namespace ShrincsGolfCandidate.J9.Stride91
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 S2795.Cost
@@ -40,6 +46,8 @@ def Window.tapeRate (w : Window) : ℚ := floorQ + (1 - LqN w.order w.y) / w.lo
 def Window.earlyRate (w : Window) (m : ℚ) : ℚ :=
   w.theta * (saltRate + w.hi * saltRate ^ 2) + (m / w.theta + 1 / 2 ^ 367) / w.lo
 
+/-- Scalar hypotheses on a single row. The threshold for the Taylor bound uses the excess
+above the J8 guess floor, whereas the max-form bound includes that floor. -/
 structure Window.Valid (w : Window) : Prop where
   lo_pos : 0 < w.lo
   hi_le : w.hi ≤ 2 ^ 127
@@ -51,7 +59,7 @@ structure Window.Valid (w : Window) : Prop where
   tail : (w.hi * saltRate) * (1 / 2 ^ w.k) -
     ((w.cap + 1 : ℕ) : ℚ) * ((1 / 2 ^ w.k) / (1 + 1 / 2 ^ w.k)) ≤ -255
 
-noncomputable def tapeCost (P : Prm Salt GoodDigest) (N Q : ℕ) : ℝ≥0∞ :=
+noncomputable def tapeCost (P : Prm Salt S2769.PairedVerify.Item) (N Q : ℕ) : ℝ≥0∞ :=
   expectedValue (sampleList P.dist (ShrincsGolf.LIFETIME + N)) fun t =>
     PkE.nS * (Q : ℝ≥0∞) + (1 - (1 - (max cE (Ycov P covL t) - PkE.nS)) ^ Q)
 
@@ -68,7 +76,7 @@ private theorem taylor_loss_nonneg {w : Window} (v : w.Valid) : 0 ≤ 1 - LqN w.
 theorem tapeRate_nonneg {w : Window} (v : w.Valid) : 0 ≤ w.tapeRate :=
   add_nonneg (by norm_num [floorQ]) (div_nonneg (taylor_loss_nonneg v) (Nat.cast_nonneg _))
 
-theorem tapeRate_le_window {P : Prm Salt GoodDigest} {w : Window} (v : w.Valid)
+theorem tapeRate_le_window {P : Prm Salt S2769.PairedVerify.Item} {w : Window} (v : w.Valid)
     (hMF : MaxFormHyp P covL ShrincsGolf.LIFETIME w.cap cE (ofQ (Match2769.c + w.excess)))
     {Q : ℕ} (hlo : w.lo ≤ Q) : tapeCost P w.cap Q ≤ ofQ (Q * w.tapeRate) := by
   let mx := sampleList P.dist (ShrincsGolf.LIFETIME + w.cap)
@@ -163,7 +171,9 @@ structure Window.MaxFacts (w : Window) : Prop where
   weak : ∀ {S P}, ReferenceKey S P → Match2769.Zw ≤ wgt S →
     MaxFormHyp P covL ShrincsGolf.LIFETIME w.cap cE (ofQ (3 * Match2769.c))
 
-theorem weak_winJ8 {w : Window} {P : Prm Salt GoodDigest}
+/-- The weak-key max-form estimate used by the full-cap bound also bounds the additive
+envelope of J8. Window tables supply this estimate at their own tape length. -/
+theorem weak_winJ8 {w : Window} {P : Prm Salt S2769.PairedVerify.Item}
     (hMF : MaxFormHyp P covL ShrincsGolf.LIFETIME w.cap cE (ofQ (3 * Match2769.c)))
     (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) (Q : ℕ) :
     tapeCost P w.cap Q ≤ 5 * ofQ (Q * w.tapeRate) := by
@@ -174,7 +184,7 @@ theorem weak_winJ8 {w : Window} {P : Prm Salt GoodDigest}
   rw [ofQ_mul (Nat.cast_nonneg Q), ofQ_nat]
   simpa only [show ofQ 5 = 5 by norm_num [ofQ], mul_left_comm] using h
 
-private theorem tapeCost_le_two (P : Prm Salt GoodDigest) (N Q : ℕ) (hQ : Q ≤ 2 ^ 127) :
+private theorem tapeCost_le_two (P : Prm Salt S2769.PairedVerify.Item) (N Q : ℕ) (hQ : Q ≤ 2 ^ 127) :
     tapeCost P N Q ≤ 2 := by
   have hn : PkE.nS * (Q : ℝ≥0∞) ≤ 1 := by
     rw [J4.nS_eq_div, one_div, mul_comm, ← div_eq_mul_inv,
@@ -207,6 +217,7 @@ def Window.rateWith (w : Window) (early : ℚ) : ℚ :=
 
 def Window.slope (w : Window) : ℚ := w.rateWith (w.earlyRate (J7.m2Cap92 w.cap))
 
+/-- Fixed charges are amortized at the lower endpoint of the same window. -/
 def Window.Pays (w : Window) (early : ℚ) : Prop :=
   bias * (w.rateWith early + residual / w.lo) + floorQ / w.lo ≤ 1 / 2 ^ 127
 
@@ -298,6 +309,7 @@ theorem close_window {w : Window} (v : w.Valid) (f : w.MaxFacts)
   close_rate v f hw (earlyRate_nonneg v (J7.m2Cap92_nonneg w.cap)) hc hlo hhi
     (earlyCap_le_rate92 v hlo hhi le_rfl) σ fails P hF hk
 
+/-- The first interval containing the budget supplies the cap. -/
 def capOf : List Window → ℕ → ℕ
   | [], _ => 0
   | w :: ws, Q => if w.lo ≤ Q ∧ Q ≤ w.hi then w.cap else capOf ws Q
@@ -349,6 +361,11 @@ theorem strideWindows : StrideWindows (capOf ws) :=
 
 end
 
+/-! ### Frozen G–O intervals
+
+Excess is in trillionths of a unit of 2⁻¹²⁷. The inequalities below
+certify the scalar budget only. The coverage hypothesis supplies the
+max-form estimates on the actual owner-specific law. -/
 private def row (lo hi cap k ticks num exp : ℕ) : Window :=
   ⟨lo, hi, cap, k, 6, ticks / (2^127 * 10^12 : ℚ), num / (2^exp : ℚ)⟩
 
@@ -432,29 +449,34 @@ theorem scalars (w : Window) (hw : w ∈ windows) : Scalar w := by
 def Coverage : Prop :=
   ∀ w ∈ windows, w.MaxFacts ∧ J7.Moments w.cap
 
+/-! ### Coverage from the owner-specific position law
+
+The direct term and the firewall gap use the same choices at each position.
+Their sum is the exact coverage density. Squaring the sum retains the cross
+term even when two openings share an owner. -/
 namespace Routes
-open CodeW (Choice)
-open CodeW.Route (covered coveredD)
+open CodeW.Paired (Selection)
+open CodeW.View.Route (covered coveredD)
 open CodeW.Cen (lst mC_ofQ qone qzero)
 open KeyW.Cen (rr chs histAt_eq law)
 open scoped Classical
 noncomputable section
 
-def gap (U : ℕ) (H : Set Choice) : ℚ :=
-  CodeW.umean Choice fun g => if covered U H g ∧ ¬ coveredD U H g then 1 else 0
+def gap (U : ℕ) (H : Set Selection) : ℚ :=
+  CodeW.umean Selection fun g => if covered U H g ∧ ¬ coveredD U H g then 1 else 0
 
-def mass (f : ℕ → Set Choice → ℚ) (S : Finset HTPos) (t : List GoodDigest) : ℝ≥0∞ :=
+def mass (f : ℕ → Set Selection → ℚ) (S : Finset HTPos) (t : List S2769.PairedVerify.Item) : ℝ≥0∞ :=
   ∑ p, rr S p * ofQ (f p.U (lst (chs p t)))
 
-def direct := mass CodeW.Route.covDir
+def direct := mass CodeW.View.Route.covDir
 def indirect := mass gap
 
 variable {S : Finset HTPos} {P : J4.Params}
 
-private theorem draw (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List GoodDigest)
-    (F : ℕ → Set Choice → Choice → Prop) [∀ U H g, Decidable (F U H g)] :
-    (expectedValue P.dist fun g => ind (F g.pos.U (Bind2.signedAt t g.pos) g.ch)) =
-      mass (fun U H => CodeW.umean Choice fun c => if F U H c then 1 else 0) S t := by
+private theorem draw (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List S2769.PairedVerify.Item)
+    (F : ℕ → Set Selection → Selection → Prop) [∀ U H g, Decidable (F U H g)] :
+    (expectedValue P.dist fun g => ind (F g.pos.U (Bind2.signedAt t g.pos) g.c)) =
+      mass (fun U H => CodeW.umean Selection fun c => if F U H c then 1 else 0) S t := by
   refine ((law hk hs).draw fun p c => ind (F p.U (KeyW.Security.histAt t p) c)).trans
     (Finset.sum_congr rfl fun p _ => ?_)
   refine congrArg (rr S p * ·) ?_
@@ -468,7 +490,7 @@ private theorem draw (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List GoodDige
   · rw [if_pos h, if_pos h, qone]
   · rw [if_neg h, if_neg h, qzero]
 
-theorem cov_split (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List GoodDigest) :
+theorem cov_split (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List S2769.PairedVerify.Item) :
     cov P covL t = direct S t + indirect S t := by
   refine Eq.trans ?_ (congrArg₂ (· + ·) (draw hk hs t coveredD)
     (draw hk hs t (fun U H g => covered U H g ∧ ¬ coveredD U H g)))
@@ -477,35 +499,35 @@ theorem cov_split (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List GoodDigest)
   congr 1
   funext g
   unfold J3.rowCovered
-  by_cases hd : coveredD g.pos.U (Bind2.signedAt t g.pos) g.ch
-  · rw [ind_of (CodeW.Route.covered_of_direct hd), ind_of hd,
+  by_cases hd : coveredD g.pos.U (Bind2.signedAt t g.pos) g.c
+  · rw [ind_of (CodeW.View.Route.covered_of_direct hd), ind_of hd,
       ind_of_not (fun h => h.2 hd), add_zero]
   · rw [ind_of_not hd, zero_add, and_iff_left hd]
 
-theorem charge_le (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List GoodDigest) :
-    Ycov P covL t ≤ ofQ Match2769.acc * (direct S t + indirect S t) := by
+theorem charge_le (hk : ReferenceKey S P) (hs : 0 < wgt S) (t : List S2769.PairedVerify.Item) :
+    Ycov P covL t ≤ ofQ KeyW.Sheet.acc * (direct S t + indirect S t) := by
   have he : Ycov P covL t = P.accProb * cov P covL t := by
     unfold Ycov cov Prm.accProb
     rw [expectedValue_def, tsum_fintype, Fintype.sum_bool]
     simp
   rw [he, cov_split hk hs]
   apply mul_le_mul' _ le_rfl
-  have h := CodeW.Cen.acc_le (Fintype.card Choice) HMSG_MULT
+  have h := CodeW.Cen.acc_le (Fintype.card Selection) WIRE_MULT
     ((KeyW.Cen.wgt_le S).trans KeyW.Sheet.sheet_params.1.le)
-  rw [KeyW.Sheet.sheet_acc, ← CodeW.card_choice]
+  rw [KeyW.Sheet.sheet_acc, ← CodeW.Paired.card_selection]
   exact hk.acc.le.trans h
 
 def tape (P : J4.Params) (n : ℕ) := sampleList P.dist (ShrincsGolf.LIFETIME + n)
 
 def Strong (w : Window) : Prop :=
   ∀ {S P}, ReferenceKey S P → Match2769.Zm ≤ wgt S →
-    (expectedValue (tape P w.cap) fun t => max cE (ofQ Match2769.acc * direct S t)) +
-      ofQ Match2769.acc * expectedValue (tape P w.cap) (indirect S) ≤
+    (expectedValue (tape P w.cap) fun t => max cE (ofQ KeyW.Sheet.acc * direct S t)) +
+      ofQ KeyW.Sheet.acc * expectedValue (tape P w.cap) (indirect S) ≤
         ofQ (Match2769.c + w.excess)
 
 def Weak : Prop :=
   ∀ {S P}, ReferenceKey S P → Match2769.Zw ≤ wgt S →
-    cE + ofQ Match2769.acc * (expectedValue (tape P rowO.cap) (direct S) +
+    cE + ofQ KeyW.Sheet.acc * (expectedValue (tape P rowO.cap) (direct S) +
       expectedValue (tape P rowO.cap) (indirect S)) ≤ ofQ (3 * Match2769.c)
 
 def Second (n weight : ℕ) (bound : ℚ) : Prop :=
@@ -552,6 +574,8 @@ theorem Second.moment {a b weight : ℕ} {bound : ℚ} {k : ℝ≥0∞}
   simp only [cov_split hk (hp.trans_le hs)]
   exact h hk hs
 
+/-- Only one weak-key tape is needed. Its moment must meet five times
+the smallest strong bound. G can also use H's strong moment. -/
 structure Bounds : Prop where
   strong : ∀ w ∈ windows, Strong w
   weak : Weak
@@ -579,6 +603,12 @@ theorem Bounds.coverage (h : Bounds) : Coverage := by
     rw [ofQ_mul (by norm_num : (0 : ℚ) ≤ 5), show ofQ 5 = 5 by norm_num [ofQ]]
     exact mul_le_mul' le_rfl (ofQ_mono hm)
 
+/-! ### Charging the two coverage events together
+
+Only direct coverage at loads up to 28 uses clipping. For larger loads,
+bound the sum of direct and indirect coverage by the first state of the
+firewall recurrence. At lower loads remove the actual direct mean before
+rounding. The two states start at one after a route-specific cutoff. -/
 namespace Joint
 open CodeW.Fire (b0 b1 b2 b c0 c2 f4b)
 
@@ -604,6 +634,8 @@ def step (k q : ℕ) (m : ℚ) (s : Bill) : Bill :=
     fresh q * unit s.later + 29 * f4b q
   ⟨up (m + e), up (m + d), up (if q ≤ 28 then e else m + e)⟩
 
+/-- Check the charge at each load in one descending pass. The state
+contains only the rounded upper bounds used by the next step. -/
 def check (k : ℕ) (mean : ℕ → ℚ) (cost : ℕ → ℕ) : ℕ → Bill → Bool
   | 0, _ => true
   | n+1, s =>
@@ -612,10 +644,13 @@ def check (k : ℕ) (mean : ℕ → ℚ) (cost : ℕ → ℕ) : ℕ → Bill →
 
 def initial : Bill := ⟨2^200, 2^200, 2^200⟩
 
+/-- At small loads the direct term has already been paid for. -/
 def due (q : ℕ) (gap direct : ℚ) := if q ≤ 28 then gap else gap + direct
 
 variable {k : ℕ} {mean x y gap direct : ℕ → ℚ}
 
+/-- The two inequalities are used on the same book and target. No
+independence between the indirect and direct events is required. -/
 structure Law (k : ℕ) (x y gap direct : ℕ → ℚ) : Prop where
   x_one : ∀ q, x q ≤ 1
   y_one : ∀ q, y q ≤ 1
@@ -669,6 +704,7 @@ private theorem Law.descend (h : Law k x y gap direct) {q n : ℕ} (hn : n < 104
       exact Nat.cast_le.mpr (Nat.le_of_ble_eq_true ok.1)
     exact ih (by omega) (fun j hj hj' => hm j hj (by omega)) a b ok.2 (by omega)
 
+/-- No mean estimate is needed beyond the last certified load. -/
 theorem Law.price_le (h : Law k x y gap direct) {last : ℕ} (hl : last < 104)
     (hm : ∀ j, 1 ≤ j → j ≤ last → direct j ≤ mean j)
     (ok : check k mean cost last initial = true) {q : ℕ} (hq : 1 ≤ q) :
@@ -681,29 +717,32 @@ theorem Law.price_le (h : Law k x y gap direct) {last : ℕ} (hl : last < 104)
   · rw [one]
     exact h.due_le_one q
 
-open CodeW (avgSig umean umean_add umean_nonneg)
+open CodeW.View (avgSig)
+open CodeW (umean umean_add umean_nonneg)
 open CodeW.Cen (lst_ofFn)
-open CodeW.Route (covDir)
+open CodeW.View.Route (covDir)
 
-def remainder (U : ℕ) (l : List Choice) : ℚ :=
+/-- The price cutoff bounds an average. On individual tapes retain the
+actual list up to load 128 and handle longer lists via overflow. -/
+def remainder (U : ℕ) (l : List Selection) : ℚ :=
   if l.length ≤ 128 then due l.length (Routes.gap U (lst l)) (covDir U (lst l)) else 0
 
-private theorem positive (U : ℕ) (H : Set Choice) :
+private theorem positive (U : ℕ) (H : Set Selection) :
     0 ≤ Routes.gap U H ∧ 0 ≤ covDir U H := by
   constructor <;> apply umean_nonneg <;> intro t <;> split_ifs <;> norm_num
 
-theorem remainder_nn (U : ℕ) (l : List Choice) : 0 ≤ remainder U l := by
+theorem remainder_nn (U : ℕ) (l : List Selection) : 0 ≤ remainder U l := by
   obtain ⟨a,b⟩ := positive U (lst l)
   unfold remainder due
   split_ifs <;> first | exact a | exact add_nonneg a b | exact le_rfl
 
 theorem remainder_mean (U q : ℕ) (hq : q ≤ 128) :
-    umean (Fin q → Choice) (fun f => remainder U (List.ofFn f)) =
+    umean (Fin q → Selection) (fun f => remainder U (List.ofFn f)) =
       due q (avgSig q (Routes.gap U)) (avgSig q (covDir U)) := by
   simp only [remainder, List.length_ofFn, if_pos hq, lst_ofFn, due, avgSig]
   split <;> simp only [umean_add]
 
-theorem remainder_split (U : ℕ) (l : List Choice) {a b : ℚ}
+theorem remainder_split (U : ℕ) (l : List Selection) {a b : ℚ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (low : l.length ≤ 28 → covDir U (lst l) = a + b) :
     ofQ (covDir U (lst l)) + ofQ (Routes.gap U (lst l)) ≤
       ofQ a + (ofQ b + (ofQ (remainder U l) + if 129 ≤ l.length then 1 else 0)) := by
@@ -724,7 +763,7 @@ theorem remainder_split (U : ℕ) (l : List Choice) {a b : ℚ}
   apply ofQ_mono
   unfold Routes.gap covDir
   rw [← umean_add]
-  refine le_trans ?_ (CodeW.umean_const Choice (1 : ℚ)).le
+  refine le_trans ?_ (CodeW.umean_const Selection (1 : ℚ)).le
   apply CodeW.umean_mono
   intro t
   split_ifs <;> first | tauto | norm_num
@@ -734,6 +773,8 @@ end Joint
 end
 end Routes
 
+/-- For the installed row the maximum estimates alone suffice. The second
+moment numbers still set the scalar allowances in the frozen bill. -/
 def MaxCoverage : Prop := ∀ w ∈ windows, w.MaxFacts
 
 theorem max_of_routes (strong : ∀ w ∈ windows, Routes.Strong w)
@@ -776,6 +817,8 @@ private theorem early_at {w : Window} (v : w.Valid) {Q : ℕ} (lo : w.lo ≤ Q) 
     exact mul_le_mul_of_nonneg_left (by decide +kernel) (Nat.cast_nonneg _)
   exact (J7.earlyKey_le_linear e.key hs A hp (hi.trans v.hi_le) h).trans charge
 
+/-- Average early hits directly on the actual environments. At keys below
+the weak cutoff charge probability one just once, independently of the observer. -/
 theorem Window.MaxFacts.earlyMean {w : Window} (h : w.MaxFacts) (v : w.Valid)
     {Q : ℕ} (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
     {α τ : Type} (σ : ProbComp α) (key : α → S54.Env) (tables : ProbComp τ)
@@ -799,6 +842,8 @@ theorem Window.MaxFacts.earlyMean {w : Window} (h : w.MaxFacts) (v : w.Valid)
   exact SpikeJ.ev_le_const _ fun t =>
     early_at v lo hi (key e) (A e t) good (h.weak (key e).key.coverage good)
 
+/-- This version of the window test uses no early second-moment number
+or optimizing weight. It also applies to the first interval with H's maximum. -/
 theorem Window.MaxFacts.projected {w : Window} (h : w.MaxFacts) (v : w.Valid)
     (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) (hc : w.Pays (1 / 2^189))
     {Q : ℕ} (hl : Q_MIN ≤ Q) (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
@@ -817,6 +862,7 @@ theorem Window.MaxFacts.projected {w : Window} (h : w.MaxFacts) (v : w.Valid)
     (he.trans (add_le_add (le_mul_of_one_le_left' ht) le_rfl))) (add_le_add hh le_rfl))
     (J7.corrections_le hl))
 
+/-- G keeps its own cap and endpoints. Only the maximum price comes from H. -/
 def firstBand : Window := { rowG with excess := rowH.excess }
 
 theorem firstBand_valid : firstBand.Valid ∧ 3 * Match2769.c ≤ 5 * firstBand.tapeRate ∧
@@ -839,6 +885,13 @@ private theorem max_prefix {P : J4.Params} {a b : ℕ} (hab : a ≤ b) {B : ℝ�
   · exact J7.cov_mono P covL J3.rowCovered_mono fun _ hy => List.mem_append_left u hy
   · exact le_rfl
 
+/-! ### Transfer from a tape with all positions usable
+
+For each usable digest the unrestricted distribution assigns at least
+69/70 of its conditional mass. For an increasing cost, one unrestricted
+draw therefore pays for a usable draw with weight 69 and a skipped draw
+with weight 1. Iterate this comparison with a linear lower bound on the
+probability of obtaining at least m usable draws out of n. -/
 namespace Thin
 noncomputable section
 
@@ -911,6 +964,8 @@ private theorem compare {D : Type} {P R : ProbComp D}
       rw [mul_left_comm (70 : ℝ≥0∞) (70 * B), mul_left_comm (69 : ℝ≥0∞) (70 * B), ← mul_add]
       exact mul_le_mul' le_rfl mix
 
+/-- A reference distribution with every position usable. Its carry and
+word choices only construct the digest law. -/
 def full : J4.Params :=
   PkJ.decPrm (PkJ.decKey (fun _ => 0) (fun _ => some (0, [])))
 
@@ -923,13 +978,13 @@ theorem key : ReferenceKey Finset.univ full := by
 theorem total : wgt Finset.univ = Match2769.Z := KeyW.Tail.sum_slot
 
 private theorem dominates {S : Finset HTPos} {P : J4.Params}
-    (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) (x : GoodDigest) :
+    (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) (x : S2769.PairedVerify.Item) :
     69 * Pr[= x | P.dist] ≤ 70 * Pr[= x | full.dist] := by
   have pos := (by decide : 0 < Match2769.Zw).trans_le hs
   rw [hk.dist pos, key.dist (by rw [total]; decide), if_pos (Finset.mem_univ _), total]
   split
-  · have a := Nat.mul_pos pos (Fintype.card_pos (α := CodeW.Choice))
-    have b := Nat.mul_pos (by decide : 0 < Match2769.Z) (Fintype.card_pos (α := CodeW.Choice))
+  · have a := Nat.mul_pos pos (Fintype.card_pos (α := CodeW.Paired.Selection))
+    have b := Nat.mul_pos (by decide : 0 < Match2769.Z) (Fintype.card_pos (α := CodeW.Paired.Selection))
     rw [← mul_div_assoc, ← mul_div_assoc,
       ENNReal.div_le_iff (Nat.cast_ne_zero.mpr a.ne') (ENNReal.natCast_ne_top _),
       ← ENNReal.mul_div_right_comm,
@@ -937,15 +992,15 @@ private theorem dominates {S : Finset HTPos} {P : J4.Params}
         (Or.inl (ENNReal.natCast_ne_top _))]
     have r := (by decide : 69 * Match2769.Z ≤ 70 * Match2769.Zw).trans (Nat.mul_le_mul_left 70 hs)
     push_cast
-    calc _ = ((69 : ℝ≥0∞) * Match2769.Z) * (x.pos.slot * (Fintype.card CodeW.Choice : ℝ≥0∞)) := by ring
-         _ ≤ (70 * (wgt S : ℝ≥0∞)) * (x.pos.slot * (Fintype.card CodeW.Choice : ℝ≥0∞)) :=
+    calc _ = ((69 : ℝ≥0∞) * Match2769.Z) * (x.pos.slot * (Fintype.card CodeW.Paired.Selection : ℝ≥0∞)) := by ring
+         _ ≤ (70 * (wgt S : ℝ≥0∞)) * (x.pos.slot * (Fintype.card CodeW.Paired.Selection : ℝ≥0∞)) :=
            mul_le_mul' (by exact_mod_cast r) le_rfl
          _ = _ := by ring
   · rw [mul_zero]
     exact zero_le
 
 private theorem charge {S : Finset HTPos} {P : J4.Params}
-    (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) (t : List GoodDigest) :
+    (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) (t : List S2769.PairedVerify.Item) :
     69 * max cE (Ycov P covL t) ≤ 70 * max cE (Ycov full covL t) := by
   rw [mul_max, mul_max]
   refine max_le_max (mul_le_mul' (by norm_num) le_rfl) ?_
@@ -957,8 +1012,8 @@ private theorem charge {S : Finset HTPos} {P : J4.Params}
   apply mul_le_mul'
   · rw [hk.acc, key.acc, total]
     apply ENNReal.div_le_div_right
-    exact Nat.cast_le.mpr (Nat.mul_le_mul_right HMSG_MULT
-      (Nat.mul_le_mul_right (Fintype.card CodeW.Choice) (KeyW.Cen.wgt_le S)))
+    exact Nat.cast_le.mpr (Nat.mul_le_mul_right WIRE_MULT
+      (Nat.mul_le_mul_right (Fintype.card CodeW.Paired.Selection) (KeyW.Cen.wgt_le S)))
   · unfold cov
     simpa only [add_zero] using step (dominates hk hs) (fun g => ind (covL t g)) 0 (fun _ => zero_le)
 
@@ -998,12 +1053,15 @@ private theorem transfer {w : Window} {a : ℕ}
   push_cast at price
   rwa [← mul_assoc]
 
+/-- The O maximum on the unrestricted key also bounds every weak key
+through M. The comparison uses the whole tape, with repeats retained. -/
 theorem weak_of_full
     (h : MaxFormHyp full covL ShrincsGolf.LIFETIME rowO.cap cE (ofQ (Match2769.c + rowO.excess)))
     {S : Finset HTPos} {P : J4.Params} (hk : ReferenceKey S P) (hs : Match2769.Zw ≤ wgt S) :
     MaxFormHyp P covL ShrincsGolf.LIFETIME rowM.cap cE (ofQ (3 * Match2769.c)) :=
   transfer (w := rowO) (a := rowM.cap) h (by decide +kernel) (by decide +kernel) hk hs
 
+/-- Only one unrestricted M tape is needed for weak keys in G and H. -/
 theorem first_two (h : rowH.Strong) (m : rowM.Strong) : rowH.MaxFacts where
   strong := h
   weak hk hs := transfer (w := rowM) (a := rowH.cap)
@@ -1016,12 +1074,16 @@ theorem firstBand_max (h : rowH.MaxFacts) : firstBand.MaxFacts where
   strong hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.strong hp hs)
   weak hp hs := max_prefix (by decide : firstBand.cap ≤ rowH.cap) (h.weak hp hs)
 
+/-- A maximum estimate for H through O suffices. The early-hit observer
+and the actual digest tape still use the cap selected from all nine windows. -/
 def LaterMax : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.MaxFacts
 
 theorem later_of_routes (strong : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w)
     (weak : Routes.Weak) : LaterMax :=
   fun w hw hh => ⟨Routes.strong_max (strong w hw hh), Routes.weak_max weak (Routes.caps w hw).1⟩
 
+/-- At these budgets a single charge for the whole event below the strong
+cutoff fits alongside the linear early-hit price. -/
 private theorem late_price {Q : ℕ} (hq : 2^120 ≤ Q) :
     ofQ (Q * (1 / 2^189)) + 3 * ofQ (1 / 2^24) ≤ ofQ (Q * (1 / 2^142)) := by
   rw [← show ofQ 3 = 3 by norm_num [ofQ], ← ofQ_mul (by norm_num : (0 : ℚ) ≤ 3),
@@ -1032,6 +1094,11 @@ private theorem late_price {Q : ℕ} (hq : 2^120 ≤ Q) :
   exact le_trans (by decide +kernel : (3 : ℚ) * (1 / 2^24) ≤
     2^120 * (1 / 2^142 - 1 / 2^189)) (mul_le_mul_of_nonneg_right h (by decide +kernel))
 
+/-- The linear early-hit estimate leaves room for coarser bounds on the
+direct coverage mean above load 28. The additions in millionths of
+2⁻¹²⁷ are 74 for the first two intervals, 120 for I, 400 for J–K, 1000 for L,
+6500 for M, 14000 for N and 20000 for O.
+All nine caps, intervals and stride tail tests stay fixed. -/
 def Window.relaxed (w : Window) : Window :=
   { w with excess := w.excess +
     (if w.cap ≤ rowH.cap then 74 else if w.cap ≤ rowI.cap then 120
@@ -1055,6 +1122,8 @@ private theorem relaxed_prices (w : Window) (hw : w ∈ windows) (later : rowI.c
   all_goals refine ⟨by decide, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   all_goals first | (unfold Window.Pays; decide +kernel) | decide +kernel
 
+/-- For Q ≥ 2^120 the selected strong maximum alone suffices. Charge at
+most two for the tape and one for the early event on every other key. -/
 private theorem Window.projected_late {w : Window} (h : w.Strong) (v : w.Valid)
     (pay : w.Pays (1 / 2^142)) (lim : Match2769.c + w.excess ≤ 3 * Match2769.c)
     {Q : ℕ} (hq : 2^120 ≤ Q) (lo : w.lo ≤ Q) (hi : Q ≤ w.hi)
@@ -1104,12 +1173,14 @@ theorem Window.Strong.projected {w : Window} (h : w.Strong) (hw : w ∈ windows)
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       first | (unfold Window.Pays; decide +kernel) | decide +kernel
 
+/-- Only the strong maximum on H through O remains as a coverage input. -/
 def StrongCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.Strong
 
 theorem strong_of_routes (h : ∀ w ∈ windows, rowH.cap ≤ w.cap → Routes.Strong w) :
     StrongCoverage :=
   fun w hw hh => Routes.strong_max (h w hw hh)
 
+/-- The caller supplies one direct and indirect price for each later row. -/
 theorem strong_of_rows (h : Routes.Strong rowH) (i : Routes.Strong rowI)
     (j : Routes.Strong rowJ) (k : Routes.Strong rowK) (l : Routes.Strong rowL)
     (m : Routes.Strong rowM) (n : Routes.Strong rowN) (o : Routes.Strong rowO) :
@@ -1127,6 +1198,7 @@ theorem StrongCoverage.throughM (h : StrongCoverage) {w : Window} (hw : w ∈ wi
   weak hk hs := max_prefix high (Thin.weak_of_full
     (h rowO (by simp [windows]) (by decide) Thin.key (by rw [Thin.total]; decide)) hk hs)
 
+/-- The same eight strong estimates with the relaxed excess allowance. -/
 def RelaxedCoverage : Prop := ∀ w ∈ windows, rowH.cap ≤ w.cap → w.relaxed.Strong
 
 theorem relaxed_of_maxima (h : rowH.relaxed.Strong) (i : rowI.relaxed.Strong)
@@ -1148,6 +1220,8 @@ theorem relaxed_of_rows (h : Routes.Strong rowH.relaxed) (i : Routes.Strong rowI
     (Routes.strong_max k) (Routes.strong_max l) (Routes.strong_max m) (Routes.strong_max n)
     (Routes.strong_max o)
 
+/-- The higher starting budget permits one more millionth of 2⁻¹²⁷
+for H. The part of G after this threshold uses a prefix of H's tape. -/
 def signedBand : Window := { rowH with excess := rowH.excess + 75 / (10^6 * 2^127) }
 
 def signedFirst : Window := { rowG with lo := 2815627, excess := signedBand.excess }
@@ -1182,6 +1256,8 @@ private theorem paid_early (w : Window)
   rcases hw with rfl | rfl | rfl | rfl <;> refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   all_goals first | (unfold Window.Pays; decide +kernel) | decide +kernel
 
+/-- Only G's lower limit and the common price for G and H vary.
+Both tapes use the original cap selected from the nine windows. -/
 private theorem projected_from (start : ℕ) (price : ℚ)
     (g : PaidEarly { rowG with lo := start, excess := price })
     (v : PaidEarly { rowH with excess := price })
@@ -1246,6 +1322,7 @@ theorem MaxCoverage.windows_bound (h : MaxCoverage) (half : J4.HalfFacts) :
     StrideWindows (capOf windows) :=
   LaterMax.windows_bound (fun w hw _ => h w hw) half
 
+/-- Compatibility with the one-moment interface. -/
 structure CompactCoverage : Prop where
   maxima : ∀ w ∈ windows, w.MaxFacts
   second : J7.Moment rowH.cap Match2769.Zw 4
@@ -1285,6 +1362,9 @@ theorem windows_bound : StrideWindows (capOf windows) :=
 end
 end ShrincsGolfCandidate.J9.Stride91
 
+/-! The half and root estimates use the full tape. The first two windows
+can share the maximum estimates for the second window. Each window from
+I onward needs only its own strong maximum. -/
 namespace ShrincsGolfCandidate.J9
 open S2769.Red S2795.Transfer
 
@@ -1292,8 +1372,10 @@ open ShrincsGolf OracleComp OracleComp.EvalDist
 open S2769.Security (Q_MIN Q_KEYGEN)
 open scoped ENNReal
 
+/-- With the adversary cut off at its first signature request the replay
+has no disclosed seeds, regardless of the total query budget. -/
 theorem security_noSign (adv : Adversary Sizes69) (Q : ℕ) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram (J6.noSignAdv adv)] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram (J6.noSignAdv adv)] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   by_cases h : Q < Q_KEYGEN
   · rw [security_below_keygen _ Q h]
@@ -1303,16 +1385,18 @@ theorem security_noSign (adv : Adversary Sizes69) (Q : ℕ) :
   exact (PkJ.reduction _ Q).trans ((add_le_add
     (mul_le_mul' le_rfl (add_le_add hs le_rfl)) le_rfl).trans (J6.noSign_arith_le (le_of_not_gt h)))
 
+/-- No successful signature fits below this budget. A failed request
+can still affect the adversary's choice of subsequent queries. -/
 theorem security_before_signature (adv : Adversary Sizes69) (Q : ℕ) (hq : Q < 2815627) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
-  refine (J6.experiment_le_refuse idealProgram adv Q ?_).trans (security_noSign _ Q)
+  refine (J6.experiment_le_refuse pairedProgram adv Q ?_).trans (security_noSign _ Q)
   intro h sk msg ok
   exact hq.trans_le (Nat.add_le_add (J6.Paid.keygen (h := h) sk) (J6.Paid.signed sk msg ok))
 
 theorem security_outside_windows (adv : Adversary Sizes69) (Q : ℕ)
     (h : Q < Q_MIN ∨ 2^127 ≤ Q) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   rcases h with lo | hi
   · exact small_bound adv Q lo
@@ -1335,7 +1419,7 @@ private theorem at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
     (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
     (bound : J7.Moments w.cap ∨ J7.UniformEarly w.cap Q)
     (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   by_cases h : Q < Q_MIN
   · exact security_outside_windows adv Q (.inl h)
@@ -1350,17 +1434,21 @@ private theorem at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
   exact close_at hw f lo hi (S54.contexts adv D) (S54.Env.fails ∘ S54.Context.key)
     (fun e => S54.coverageParams e.key.P) hf (fun e => e.key.key.coverage)
 
+/-- A single certified row suffices throughout its closed interval,
+including a boundary shared with another row. -/
 theorem security_at_window_of_max {w : Stride91.Window} (hw : w ∈ Stride91.windows)
     (f : w.MaxFacts) (adv : Adversary Sizes69) (Q : ℕ)
     (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 :=
   at_window hw f adv Q (.inr (f.early hw lo hi)) lo hi
 
+/-- Each of I through O can be verified independently. The same proof
+applies on the part of H at or above 2^120 calls. -/
 theorem security_at_window_of_strong {w : Stride91.Window} (hw : w ∈ Stride91.windows)
     (h : w.Strong) (adv : Adversary Sizes69) (Q : ℕ) (hq : 2^120 ≤ Q)
     (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   obtain ⟨D,hD⟩ := sim.large adv Q ((by decide : Q_MIN ≤ 2^120).trans hq)
     (hi.trans (Stride91.scalars w hw).hi_le)
@@ -1370,22 +1458,25 @@ theorem security_at_window_of_strong {w : Stride91.Window} (hw : w ∈ Stride91.
 theorem security_at_window {w : Stride91.Window} (hw : w ∈ Stride91.windows)
     (f : w.MaxFacts) (m : J7.Moments w.cap) (adv : Adversary Sizes69) (Q : ℕ)
     (lo : w.lo ≤ Q) (hi : Q ≤ w.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 :=
   at_window hw f adv Q (.inl m) lo hi
 
+/-- The H estimate also covers the entire first budget interval. -/
 theorem security_first_band (h : Stride91.rowH.MaxFacts) (adv : Adversary Sizes69)
     (Q : ℕ) (lo : Q_MIN ≤ Q) (hi : Q ≤ Stride91.rowG.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   obtain ⟨v,a,b⟩ := Stride91.firstBand_valid
   obtain ⟨D,hD⟩ := sim.large adv Q lo (hi.trans v.hi_le)
   exact (hD Stride91.rowG.cap).trans ((Stride91.firstBand_max h).projected v a b lo lo hi
     _ _ _ (S54.observe adv D) (S54.failures adv D) J4.halfFacts)
 
+/-- A partial price table with H and M already covers every budget
+up to and including H's upper endpoint. -/
 theorem security_through_H (h : Stride91.rowH.Strong) (m : Stride91.rowM.Strong)
     (adv : Adversary Sizes69) (Q : ℕ) (hi : Q ≤ Stride91.rowH.hi) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] ≤
       (Q : ℝ≥0∞) / 2^127 := by
   by_cases small : Q < Q_MIN
   · exact security_outside_windows adv Q (.inl small)
@@ -1398,7 +1489,9 @@ section
 variable (coverage : Stride91.SignedCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_signed : IdealSecure (sizes := Sizes69) idealProgram := by
+/-- Below the cost of the first signature, answer every signing request
+locally. From that cutoff onward use the nine original caps. -/
+theorem ideal_secure_j9_of_signed : IdealSecure (sizes := Sizes69) pairedProgram := by
   intro adv Q _
   by_cases small : Q < Stride91.signedFirst.lo
   · exact security_before_signature adv Q small
@@ -1415,7 +1508,9 @@ section
 variable (coverage : Stride91.RelaxedCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_relaxed : IdealSecure (sizes := Sizes69) idealProgram :=
+/-- This price allowance also permits rounding high loads up to a
+smaller set of certified endpoints. -/
+theorem ideal_secure_j9_of_relaxed : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_j9_of_signed coverage.signed
 
 end
@@ -1424,7 +1519,8 @@ section
 variable (coverage : Stride91.StrongCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_strong : IdealSecure (sizes := Sizes69) idealProgram :=
+/-- Only the strong maximum for each of H through O is required. -/
+theorem ideal_secure_j9_of_strong : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_j9_of_relaxed (fun w hw hc => Stride91.Window.Strong.relaxed (coverage w hw hc))
 
 end
@@ -1433,7 +1529,7 @@ section
 variable (coverage : Stride91.LaterMax)
 include coverage
 
-theorem ideal_secure_j9_of_later : IdealSecure (sizes := Sizes69) idealProgram :=
+theorem ideal_secure_j9_of_later : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
 
 end
@@ -1442,7 +1538,7 @@ section
 variable (coverage : Stride91.MaxCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_max : IdealSecure (sizes := Sizes69) idealProgram :=
+theorem ideal_secure_j9_of_max : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
 
 end
@@ -1451,7 +1547,7 @@ section
 variable (coverage : Stride91.CompactCoverage)
 include coverage
 
-theorem ideal_secure_j9_of_compact : IdealSecure (sizes := Sizes69) idealProgram :=
+theorem ideal_secure_j9_of_compact : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_of_windows (coverage.windows_bound J4.halfFacts)
 
 end
@@ -1463,12 +1559,14 @@ include coverage
 theorem strideWindows : StrideWindows (Stride91.capOf Stride91.windows) :=
   Stride91.windows_bound coverage J4.halfFacts
 
-theorem ideal_secure_j9_of_coverage : IdealSecure (sizes := Sizes69) idealProgram :=
+theorem ideal_secure_j9_of_coverage : IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_of_windows (strideWindows coverage)
 
 end
 end ShrincsGolfCandidate.J9
 
+/-! Use the unused part of each heavy budget to reduce the diagonal
+second moment of the light contribution in the coverage bound. -/
 namespace ShrincsGolfCandidate.J9.Adjust
 open Pair54 Pair54.Clip Pair54.Marginal Pair54.Window CodeW
 noncomputable section
@@ -1480,6 +1578,9 @@ structure Allocation (w x : ι → ℚ) (t h l : ℚ) : Prop where
   exists_light : ∃ y : ι → ℚ, (∀ i, 0 ≤ y i ∧ y i ≤ min (x i) t) ∧
     avg w (fun i => x i - y i) ≤ h ∧ avg w (Marginal.sq y) ≤ l
 
+/-- For clipped values y = min(x,t), we have y*(x-y) = t*(x-y).
+Sum the squares of (s-A)*x - s*y, where A is the mean of x-y.
+This gives a quadratic contraction even if the weights sum to less than one. -/
 theorem contraction {s t : ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i)
     (ht : 0 ≤ t) (hs : 0 < s) (hm : avg w x ≤ s) :
     let A := avg w (hi t x)
@@ -1511,6 +1612,9 @@ theorem contraction {s t : ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i)
   change 0 ≤ _ - _ - 2*s*((s-A)*t*A - A*V) at e
   linarith only [e,mul_le_mul_of_nonneg_left b (mul_nonneg hs.le a0)]
 
+/-- If clipping at t spent only A of the heavy budget h, retain the
+proportion (s-h)/(s-A) of the clipped value. Its mean square contracts
+by the square of this factor. The light value stays below the original cap. -/
 private theorem shrink {s u h l t : ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i)
     (ht : 0 ≤ t) (hs : 0 < s)
     (hm : avg w x ≤ s) (hv : avg w (Marginal.sq x) ≤ u)
@@ -1551,6 +1655,8 @@ private theorem shrink {s u h l t : ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 
           (c.trans (mul_le_mul_of_nonneg_left hv (sq_nonneg _))) (sq_nonneg _)
         _ = _ := by ring
 
+/-- Interleave fractional classes using their pointwise weighted mean.
+Its square costs at most the mixture of the two second moments. -/
 private theorem mix {u v y z : ℚ} (hu : 0 ≤ u) (hv : 0 ≤ v) {b : ℚ}
     (hy : 0 ≤ y ∧ y ≤ b) (hz : 0 ≤ z ∧ z ≤ b) :
     ∃ r : ℚ, (0 ≤ r ∧ r ≤ b) ∧ (u+v)*r = u*y + v*z ∧
@@ -1608,6 +1714,9 @@ private theorem trim {a b s u H L : ℕ} (ht : 0 ≤ (a:ℚ)/b) (pos : 0 < s) (h
       rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_sub small.le,Nat.cast_pow] at e
       exact e
 
+/-- With upper first and second moments s and u, spend at most H of
+the mean on heavy paths. Round the new bounds t(s-H) and u(s-H)²/s²
+upward. Natural subtraction discards the whole bin when H ≥ s. -/
 def squareLimits (a b p m v r : ℕ) :=
   let H := min (min (up (b*(v+err)) (4*a)) (m+err)) (up (b*(m+err)+r-a*p) (2*b))
   let L := min (min (v+err) (up (p*a*a) (b*b))) (up ((m+err)*a) b)
@@ -1635,6 +1744,8 @@ private theorem cell {a b r : ℕ} (ha : 0 < a) (hb : 0 < b)
 
 def squareBudget (a b : ℕ) (rows : List ℕ) := (rows.map (squareTerm a b)).sum
 
+/-- A bin can return up to a quarter of its remaining light mean
+when its diagonal allowance reaches n/70 of the cap times that mean. -/
 def roomAt (n a b s H L : ℕ) :=
   if n*a*(s-H) ≤ 70*b*L then s-H else 0
 
@@ -1749,6 +1860,8 @@ private theorem choose_rate {a b C G A F : ℚ} (ha : 0 < a) (hb : 0 < b)
   · linarith only [e,mul_le_mul_of_nonneg_left hf hb.le]
   · linarith only [e]
 
+/-- At threshold n/70 the fraction r transferred to heavy paths saves
+at least (7/4)·(n/70)·r times the capped mean on the diagonal. -/
 def savingAt (n a b : ℕ) (rows : List ℕ) (g : ℕ) :=
   n * min g (a*capacityAt n a b rows * 2^36 / b) / 160
 
@@ -1783,6 +1896,8 @@ private theorem scale (n : ℕ) {a b g : ℕ} {rs : List ℕ} {A : ℚ}
 
 open Loss (units)
 
+/-- Keep the published heavy bound while obtaining a new diagonal.
+The cap on every light value preserves all off-diagonal deductions. -/
 theorem allocate_at {n : ℕ} (hn : n ≤ 70) {a b h l : ℕ} {s : Source}
     (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
     (f : Marginal.Inputs x s) :
@@ -1818,6 +1933,7 @@ theorem allocate_at {n : ℕ} (hn : n ≤ 70) {a b h l : ℕ} {s : Source}
   · linarith only [l',e,k]
 
 
+/-- Original 6/7 threshold for the two-book calculation. -/
 abbrev room := roomAt 60
 abbrev capacity := capacityAt 60
 abbrev saving := savingAt 60
@@ -1851,6 +1967,7 @@ theorem allocate_square {a b h l : ℕ} {s : Source}
   unfold units
   positivity
 
+/- Preserve the original linear allowance for existing table checks. -/
 def limits (a b p m v r : ℕ) :=
   let H := min (min (up (b*(v+err)) (4*a)) (m+err)) (up (b*(m+err)+r-a*p) (2*b))
   let L := min (min (v+err) (up (p*a*a) (b*b))) (up ((m+err)*a) b)
@@ -1931,6 +2048,8 @@ theorem pool_credit (a b : ℕ) (rows : List ℕ) (hb : 0 < b) :
       ring
     · rw [max_eq_left (le_of_not_gt (mt test.mp h)),if_neg h,zero_add]
 
+/-- A single product integral P and mass B can certify the whole list.
+The bound on L can use fractional restrictions of the path pairs. -/
 theorem pool_le {a b : ℕ} {rows : List ℕ} (hb : 0 < b) {P B L : ℚ}
     (prod : units 256 (pool a b rows).1 ≤ P)
     (mass : B ≤ units 256 (pool a b rows).2)
@@ -1941,158 +2060,3 @@ theorem pool_le {a b : ℕ} {rows : List ℕ} (hb : 0 < b) {P B L : ℚ}
 
 end
 end ShrincsGolfCandidate.J9.Adjust
-
-namespace ShrincsGolfCandidate.J9.Prefix
-open CodeW
-noncomputable section
-set_option maxHeartbeats 450000
-
-private theorem owners (c : Choice) (r : ℕ) (hr : 2 ≤ r) :
-    owner 32 c r = owner 16 c r := by
-  induction r, hr using Nat.le_induction with
-  | base =>
-    simp only [owner,show 0 < 15 by decide,show 1 < 15 by decide,dif_pos,child,
-      show 2 ^ roundL 0 = 16 by rfl,show 2 ^ roundL 1 = 16 by rfl]
-    omega
-  | succ r _ ih =>
-    conv_lhs => rw [owner]
-    conv_rhs => rw [owner]
-    rw [ih]
-
-private abbrev Head := Fin 64 × Fin 16 × Fin 16 × Fin 512 × Fin 512
-
-private def head (t : Choice) : Head := (t.u,t.lf 0,t.lf 1,t.wd 0,t.wd 1)
-
-private theorem lift {S T : Set Choice} {t a : Choice} (st : S ⊆ T)
-    (ha : a ∈ T) (e : head a = head t) (h : Route.coveredD 16 S t) :
-    Route.coveredD 32 T t := by
-  have u : a.u = t.u := congrArg (fun z : Head => z.1) e
-  have l0 : a.lf ⟨0,by decide⟩ = t.lf ⟨0,by decide⟩ := congrArg (fun z : Head => z.2.1) e
-  have l1 : a.lf ⟨1,by decide⟩ = t.lf ⟨1,by decide⟩ := congrArg (fun z : Head => z.2.2.1) e
-  have w0 : a.wd ⟨0,by decide⟩ = t.wd ⟨0,by decide⟩ := congrArg (fun z : Head => z.2.2.2.1) e
-  have w1 : a.wd ⟨1,by decide⟩ = t.wd ⟨1,by decide⟩ := congrArg (fun z : Head => z.2.2.2.2) e
-  have firstTwo (r : ℕ) (hr : r < 2) : owner 32 a r = owner 32 t r ∧
-      a.leaf r = t.leaf r ∧ a.digitsAt 32 r = t.digitsAt 32 r := by
-    interval_cases r <;>
-      simp only [Choice.leaf, Choice.digitsAt, owner, show 0 < 15 by decide,
-        show 1 < 15 by decide,dif_pos,u,l0,l1,w0,w1,and_self]
-  have proj (r : ℕ) (hr : 2 ≤ r) :
-      opened 16 S r (owner 16 t r) → opened 32 T r (owner 32 t r) := by
-    rintro ⟨b,hb,p⟩
-    exact ⟨b,st hb,by rwa [owners _ _ hr,owners _ _ hr]⟩
-  refine ⟨fun r hr => ?_,fun d hd => ?_⟩
-  · rcases lt_or_ge r 2 with small|large
-    · obtain ⟨p,l,w⟩ := firstTwo r small
-      exact ⟨fun d _ => .inl ⟨a,ha,p,by simp [Route.meets,l,agr,Choice.digitAt,w]⟩,
-        .inl ⟨a,ha,p⟩⟩
-    refine ⟨fun d hd => ?_,(h.1 r hr).2.imp (proj _ large) (proj _ (by omega))⟩
-    rcases (h.1 r hr).1 d hd with ⟨b,hb,p,m⟩ | rest
-    · refine .inl ⟨b,st hb,by rwa [owners _ r large,owners _ r large],?_⟩
-      simpa only [Route.meets,Choice.digitAt,Choice.digitsAt,digitsAt,wordsAt,
-        if_neg (show r ≠ 1 by omega)] using m
-    refine .inr fun x hx g k => ?_
-    obtain ⟨b,hb,p⟩ := rest x hx g k
-    exact ⟨b,st hb,by rwa [owners _ _ (by omega),owners _ _ large]⟩
-  · obtain ⟨b,hb,p,m⟩ := h.2 d hd
-    exact ⟨b,st hb,by rwa [owners _ 14 (by decide),owners _ 14 (by decide)],m⟩
-
-private def rotate (z : Head) : Equiv.Perm Choice :=
-  choiceEquiv.trans ((Equiv.prodCongr (Equiv.addRight z.1)
-    (Equiv.prodCongr (Equiv.piCongrRight (fun i : Fin 15 =>
-      Equiv.addRight (show Fin (2 ^ roundL i) from
-        if h : i = 0 then h ▸ z.2.1 else if h : i = 1 then h ▸ z.2.2.1 else 0)))
-      (Equiv.piCongrRight (fun i : Fin 15 =>
-      Equiv.addRight (show Fin (roundN i) from
-        if h : i = 0 then h ▸ z.2.2.2.1 else if h : i = 1 then h ▸ z.2.2.2.2 else 0))))).trans
-    choiceEquiv.symm)
-
-private theorem rotate_head (a t : Choice) :
-    head (rotate (head t - head a) a) = head t := by
-  change (a.u + (t.u - a.u),a.lf 0 + (t.lf 0 - a.lf 0),a.lf 1 + (t.lf 1 - a.lf 1),
-    a.wd 0 + (t.wd 0 - a.wd 0),a.wd 1 + (t.wd 1 - a.wd 1)) = _
-  simp only [add_sub_cancel]; rfl
-
-private theorem one_le {A : Type} [Fintype A] (g : A → ℚ) (z : A)
-    (nn : ∀ i, 0 ≤ g i) (h : g z = 1) : 1 ≤ ∑ i, g i :=
-  h.ge.trans (Finset.single_le_sum (fun i _ => nn i) (Finset.mem_univ z))
-
-private theorem hit (t : Choice) (f : Choice → ℚ) (hf : ∀ a, 0 ≤ f a)
-    (he : ∀ a, head a = head t → f a = 1) :
-    1 ≤ 2^32 * umean Choice f := by
-  have each (a : Choice) : 1 ≤ ∑ z : Head, f (rotate z a) := by
-    exact one_le (fun z => f (rotate z a)) (head t - head a) (fun _ => hf _) (he _ (rotate_head a t))
-  have b := umean_mono (A := Choice) (f := fun _ => 1) (g := fun a => ∑ z : Head, f (rotate z a)) each
-  rw [umean_const,umean_sum] at b
-  simp only [umean_equiv,Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at b
-  rw [show Fintype.card Head = 2^32 by simp only [Head,Fintype.card_prod,Fintype.card_fin]; decide] at b
-  push_cast at b
-  exact b
-
-open scoped Classical in
-private def hitInd (t : Choice) (n : ℕ) (H : Fin n → Choice) : ℚ :=
-  if ∃ i, head (H i) = head t then 1 else 0
-
-private theorem multiple (t : Choice) (n : ℕ) (hn : n ≤ 2^32) :
-    (n:ℚ) / 2^33 ≤ umean _ (hitInd t n) := by
-  induction n with
-  | zero =>
-    simp only [Nat.cast_zero,zero_div]
-    exact umean_nonneg fun _ => by unfold hitInd; split <;> norm_num
-  | succ n ih =>
-    let added := fun (H : Fin n → Choice) (a : Choice) =>
-      hitInd t (n+1) (Fin.consEquiv (fun _ => Choice) (a,H))
-    have step (H : Fin n → Choice) : 1 + (2^32-1)*hitInd t n H ≤
-        2^32 * umean Choice (added H) := by
-      by_cases good : ∃ i, head (H i) = head t
-      · have val : added H = fun _ => 1 := by
-          funext a
-          obtain ⟨i,hi⟩ := good
-          apply if_pos
-          exact ⟨i.succ,by simpa only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.cons_succ] using hi⟩
-        rw [val,umean_const,hitInd,if_pos good]
-        norm_num
-      rw [hitInd,if_neg good,mul_zero,add_zero]
-      refine hit t _ (fun a => by unfold added hitInd; split <;> norm_num) (fun a h => ?_)
-      apply if_pos
-      exact ⟨0,by simpa only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.cons_zero] using h⟩
-    have e := umean_mono step
-    rw [umean_add,umean_const,umean_mul_left,umean_mul_left] at e
-    rw [← umean_equiv (Fin.consEquiv (fun _ => Choice)),umean_prod,Fire.umean_comm]
-    have lim : (n:ℚ) ≤ 2^32 := by exact_mod_cast (show n ≤ 2^32 by omega)
-    rw [Nat.cast_succ]
-    change _ ≤ umean _ (fun H => umean Choice (added H))
-    linarith only [e,lim,ih (by omega)]
-
-theorem direct_mean (q n : ℕ) (hn : n ≤ 2^32) :
-    ((n:ℚ) / 2^33) * avgSig q (Route.covDir 16) ≤ avgSig (q+n) (Route.covDir 32) := by
-  classical
-  unfold avgSig
-  rw [← umean_equiv (Fin.appendEquiv q n),umean_prod,← umean_mul_left]
-  refine umean_mono fun H => ?_
-  unfold Route.covDir
-  rw [Fire.umean_comm,← umean_mul_left]
-  refine umean_mono fun t => ?_
-  split
-  next h =>
-    rw [mul_one]
-    refine (multiple t n hn).trans (umean_mono fun G => ?_)
-    unfold hitInd
-    split
-    next good =>
-      obtain ⟨i,e⟩ := good
-      refine (if_pos (lift ?_ ?_ e h)).ge
-      · rintro _ ⟨j,rfl⟩
-        exact ⟨Fin.castAdd n j,by simp [Fin.appendEquiv]⟩
-      · exact ⟨Fin.natAdd q i,by simp [Fin.appendEquiv]⟩
-    split <;> norm_num
-  rw [mul_zero]
-  exact umean_nonneg fun _ => by split <;> norm_num
-
-theorem sixteen (q : ℕ) :
-    avgSig q (Route.covDir 16) ≤ 2^29 * avgSig (q+16) (Route.covDir 32) := by
-  have h := direct_mean q 16 (by decide)
-  norm_num at h
-  linarith only [h]
-
-end
-end ShrincsGolfCandidate.J9.Prefix

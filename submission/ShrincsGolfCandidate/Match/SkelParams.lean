@@ -1,9 +1,11 @@
+-- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase
 
-/-! # The 2,754-byte survive row. HT word tables use the receiving layer. -/
+/-! # The 2,753-byte paired row. HT word tables use the receiving layer. -/
 
 set_option Elab.async false
 
@@ -16,7 +18,7 @@ export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 node
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 
 abbrev M_FTS : Nat := 46563389
-abbrev S_BYTES : Nat := 2754
+abbrev S_BYTES : Nat := 2753
 
 /-! ### Trees and one-time codes, layer 0 at the bottom -/
 
@@ -57,29 +59,29 @@ abbrev K_HIT_144 : Nat := 124275
 /-- Factor the actual bucket modulus into an odd part and a power of two.
 The terminal HT join is separate from the entries in these lists. -/
 def mBits : Nat → List Nat
-  | 0 => [3,9,8,7,6,5,4,4]
-  | 1 => [1,9,8,7,1,5,4,5,0]
-  | 2 => [4,9,8,7,2,5,4,4]
+  | 0 => [3,10,8,8,6,5,4,4]
+  | 1 => [1,10,8,8,1,5,4,5,0]
+  | 2 => [4,10,8,8,3,5,4,4]
   | 3 => [19,8,7,2,5,4,5,0]
-  | _ => [4,2,6,5,5]
+  | _ => [4,3,6,5,5]
 def mOdds : Nat → List Nat
   | 0 => [9]
   | 1 => [45,1,1,1,27]
-  | 2 => [5,1,1,1,15]
+  | 2 => [5,1,1,1,9]
   | 3 => [1,1,1,9]
   | _ => [5,135,5]
-def mBitTip : Nat → Nat | 4 => 3 | _ => 0
-def mModTip : Nat → Nat | 4 => 216 | _ => 1
+def mBitTip : Nat → Nat | 4 => 4 | _ => 0
+def mModTip : Nat → Nat | 4 => 432 | _ => 1
 /-- Child list caps by depth. The final cap for trees 1 and 3 is
 the shallow leaf-pair cap. F ends with the three owner caps by size. -/
 def mCaps : Nat → List Nat
-  | 0 => [9951,2362,854,387,201,115,72,63]
-  | 1 => [9599,2319,845,384,184,110,70,81,9,9]
-  | 2 => [10260,2397,859,388,195,114,72,63]
+  | 0 => [9951,3337,1000,582,236,121,73,63]
+  | 1 => [9599,3277,990,578,217,117,71,81,9,9]
+  | 2 => [10260,3386,1007,584,250,124,73,63]
   | 3 => [7260,1501,546,218,160,121,140,13,13]
-  | _ => [9559,2376,956,208,115,523,280,227]
-def mHalfCap : Nat → Nat | 4 => 23 | 5 => 17 | _ => 16
-def mQuarterCap : Nat → Nat | 4 => 5 | 5 => 5 | _ => 4
+  | _ => [9559,3357,1118,222,117,788,403,319]
+def mHalfCap : Nat → Nat | 4 => 29 | 5 => 21 | _ => 18
+def mQuarterCap : Nat → Nat | 4 => 6 | 5 => 5 | _ => 5
 def mNonce : Nat → Nat | 0 => 8 | 1 => 3 | 2 => 8 | 3 => 5 | _ => 3
 /-- Failure exponents in search order by kind, including the one-shot tree. -/
 def mFail : Nat → Nat | 3 => 136 | 4 => htB 0 | t => htB (t + 1)
@@ -370,9 +372,16 @@ theorem hmsg_constants : HMSG_K = 123489 ∧ HMSG_MULT = 16177059 ∧
 /-- 46 few-time edges, then 21, 22, 21, 22 hypertree chain values. -/
 abbrev N_CHAINS : Nat := 132
 abbrev N_MERKLE : Nat := 36
+/-- The gate for the paired books has six independent order bits. -/
+abbrev WIRE_T : Nat := 98000
+abbrev WIRE_MULT : Nat := 271184
+theorem paired_constants :
+    (2^38/HMSG_BASE)*(2^64/(256^6))/WIRE_T ≥ 135592 ∧
+    2^55/(64*256^6) = 2 ∧ 2*135592 = WIRE_MULT := by decide
+
 /-- Bits of the node stream. Every route uses the full stream. -/
-abbrev STREAM_BITS : Nat := 4145
-abbrev SMALL_BITS : Nat := 1203
+abbrev STREAM_BITS : Nat := 4136
+abbrev SMALL_BITS : Nat := 1204
 /-! ### Salt length of the Match layer
 
 The salt is a parameter of this layer: `SALT_BITS` bits, at most `R_BITS` (the frozen 97-bit salt field of the hash query, `S2795.Params`).
@@ -513,7 +522,7 @@ theorem pkRootOf_sum (p : Node × Node) (ans : BitVec 256) :
   rw [pkRootOf, pkUnpackSum_pkPack, Nat.mod_eq_of_lt (pkSumOf_lt _ _)]
 
 /-- Radix of the top digit of the rest of the top sibling, above its low 80 bits. -/
-abbrev AUTH_TOP_HI : Nat := 510
+abbrev AUTH_TOP_HI : Nat := 612
 abbrev OFF_SALT : Nat := 0
 abbrev OFF_CHAIN : Nat := SALT_BITS
 abbrev OFF_TOP : Nat := OFF_CHAIN + 121 * (1 + N_CHAINS)
@@ -521,12 +530,12 @@ abbrev OFF_CARRY : Nat := OFF_TOP + 80
 abbrev OFF_STREAM : Nat := OFF_CARRY + 4 * AUTH0_LO
 abbrev OFF_SMALL : Nat := OFF_STREAM + STREAM_BITS
 theorem wire_bits : OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
-theorem wire_bytes : OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧ OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 := by decide
-theorem wire_total : OFF_SMALL + SMALL_BITS = 22032 ∧ 8 * S_BYTES = 22032 := by decide
+theorem wire_bytes : OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧ OFF_STREAM = 16684 ∧ OFF_SMALL = 20820 := by decide
+theorem wire_total : OFF_SMALL + SMALL_BITS = 22024 ∧ 8 * S_BYTES = 22024 := by decide
 
 def pathRad : List Nat :=
   [5,27,1,27,135,135,135,135,135,135,135,15,135,135,135,135,5,135,
-   135,135,3,135,135,135,9,135,135,135,27,135,135,135,135,15,135,135]
+   135,135,3,135,135,135,15,135,135,135,27,135,135,135,135,15,135,135]
 def smallRad : List Nat :=
   [mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, HI_1]
@@ -534,7 +543,7 @@ def smallRad : List Nat :=
 theorem smallRad_length : smallRad.length = 179 := by decide +kernel
 theorem smallRad_prod : smallRad.prod ≤ 2 ^ SMALL_BITS := by decide +kernel
 /-- Every remainder fits its low bits and top digit. -/
-theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) ∧
+theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (AUTH_TOP_HI * 2 ^ 80) ∧
     ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ AUTH0_LO) := by decide +kernel
 
 /-! ### Budgets -/
@@ -543,7 +552,9 @@ theorem carry_room_all : ∀ l < 4, 0 < htCarryT l * N_HTX l ∧
     htCarryT l * N_HTX l ≤ MERKLE_RADIX ∧ MERKLE_RADIX < (htCarryT l + 1) * N_HTX l ∧
     K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1 := by decide +kernel
 
-abbrev VERIFY_COMPS : Nat := 2259
+/-- Cost of the original unpaired verifier used by the legacy accounting lemmas. -/
+abbrev UNPAIRED_COMPS : Nat := 2259
+abbrev VERIFY_COMPS : Nat := 2258
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem verify_comps_tight : 4121 * S_BYTES < (VERIFY_COMPS + 1) * 5024 := by decide
 /-- Keygen outside the search and final three public-key blocks. -/

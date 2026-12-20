@@ -3,11 +3,17 @@ import ShrincsGolfCandidate.S2795.RedDetFact
 import ShrincsGolfCandidate.S2795.RedHtBill
 import ShrincsGolfCandidate.S2795.RedSignHt
 
+/-!
+# A forgery strikes or uses a new digest (`RedDetWin.lean`)
+
+`extractFact`: proof of `ExtractFact` from `verify_extract` and `strike_billed`.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
+/-- Fewer calls carry the same strike, if all its calls are among them. -/
 theorem Strike.restrict {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {sc : Ctrs} {Q Q' : Query → Prop} (a : Strike h v sd sw sc Q)
     (h1 : ∀ s xs, Q (siteQuery s xs) → Q' (siteQuery s xs)) (h2 : ∀ s i x, Q (siteRepQuery s i x) → Q' (siteRepQuery s i x))
     (h3 : ∀ f c m, IsWotsStrike h v sw sc Q f c m → Q' (wotsQuery f c m.1 m.2)) : Strike h v sd sw sc Q' := by
@@ -19,6 +25,7 @@ theorem getD_word {W : CWords} {f : WotsLeaf} (h : (W f).isSome) : W f = some ((
   obtain ⟨x, e⟩ := Option.isSome_iff_exists.1 h
   rw [e]; rfl
 
+/-- The signature of a signed digest, in both forms. -/
 theorem sigOf_eq (v : CircuitVals) {W : CWords} {sd : List GoodDigest} {g : GoodDigest} (hg : g ∈ sd) (ha : AliveAt W g.pos) (r : RVal) :
     sigOf v W r g = encodeSig (honestSig v (signedWords W.words sd) W.ctrs r g) := by
   unfold sigOf
@@ -28,6 +35,7 @@ theorem sigOf_eq (v : CircuitVals) {W : CWords} {sd : List GoodDigest} {g : Good
 
 theorem tag_wots (f : WotsLeaf) (c : Nat) (a b : Node) : queryTag (wotsQuery f c a b) = TAG_H_WOTS := queryTag_wireHWots _ _ _ _ _ _
 
+/-- A counter strike is never one of the signer's own counter calls. -/
 theorem not_open_of_strike {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {Q : Query → Prop} {f : WotsLeaf} {c : Nat} {m : Node × Node}
     (a : IsWotsStrike h v (signedWords (CWords.words (leafWord h v)) sd) (CWords.ctrs (leafWord h v)) Q f c m) :
     ¬ OpenCall v (leafWord h v) sd (signedWords (CWords.words (leafWord h v)) sd) (wotsQuery f c m.1 m.2) := by
@@ -49,6 +57,7 @@ theorem not_open_of_strike {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {
     · exact ho (by unfold signedCall; rw [hx1])
     · exact ctrs_first h v sd f hs c' (by omega) (hit.trans hw.symm)
 
+/-- **Extraction**, with the bookkeeping of the detached game. -/
 theorem extractFact : ExtractFact := by
   intro h w sigs checks msg sig W V sd hsig hch hver hnew hck
   have hT : TabOk W.words := tabOk_leafWord h w.vals

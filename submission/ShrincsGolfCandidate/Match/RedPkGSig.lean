@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkFCalls
 
@@ -14,7 +15,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 
 section
 open S2795.Red (decodeBy_spec)
-variable {sd : List GoodDigest} {sw : Words} {a b : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {a b : Plant}
 
 theorem openAns_seen (_hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : CtrTab) (q : Query) :
     openAns b raw sd sw q = openAns a raw sd sw q := by
@@ -55,20 +56,20 @@ theorem openAns_seen (_hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : 
 end
 
 section
-variable {T : Words} {sd : List GoodDigest}
-theorem signedWords_at {g : GoodDigest} (hg : g ∈ sd) (l : Fin 4) : signedWords T sd (wotsLeafAt l g.pos) = T (wotsLeafAt l g.pos) := if_pos ⟨g, hg, rfl⟩
+variable {T : Words} {sd : List PairedVerify.Item}
+theorem signedWords_at {g : PairedVerify.Item} (hg : g ∈ sd) (l : Fin 4) : signedWords T sd (wotsLeafAt l g.pos) = T (wotsLeafAt l g.pos) := if_pos ⟨g, hg, rfl⟩
 theorem signedWords_some {w : WotsLeaf} {ds : List Nat} (h : signedWords T sd w = some ds) : T w = some ds ∧ ∃ g ∈ sd, w = wotsLeafAt w.l g.pos := by
   unfold signedWords at h
   split_ifs at h with hg
   exact ⟨h, hg⟩
-theorem signedWords_mono {sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') (w : WotsLeaf) (ds : List Nat) (h : signedWords T sd w = some ds) :
+theorem signedWords_mono {sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd') (w : WotsLeaf) (ds : List Nat) (h : signedWords T sd w = some ds) :
     signedWords T sd' w = some ds := by
   obtain ⟨e, g, hg, hw⟩ := signedWords_some h
   exact (if_pos ⟨g, hd g hg, hw⟩).trans e
 end
 
 section
-variable {sd : List GoodDigest} {sw : Words} {a b : Plant} (h : Seen sd sw a b)
+variable {sd : List PairedVerify.Item} {sw : Words} {a b : Plant} (h : Seen sd sw a b)
 include h
 
 theorem l3CarryOf_seen : l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr := by
@@ -78,7 +79,7 @@ theorem l3CarryOf_seen : l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr := by
   unfold l3CarryOf
   rw [ht]
 
-theorem ftsOut_seen {g : GoodDigest} (hg : g ∈ sd) : ftsOut b g = ftsOut a g := h.ftsOut_eq hg
+theorem ftsOut_seen {g : PairedVerify.Item} (hg : g ∈ sd) : ftsOut b g = ftsOut a g := h.ftsOut_eq hg
 
 theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (_hp : Pub sd sw (.ht f.l f.tree))
     (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := h.layerOut_eq hx
@@ -86,9 +87,9 @@ end
 
 /-- At a signed digest all four parent words and all four underlying
 searches are public. This needs only that digest to be live. -/
-theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant}
+theorem words_at {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant}
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b)
-    {g : GoodDigest} (hg : g ∈ sd) (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (l : Fin 4) :
+    {g : PairedVerify.Item} (hg : g ∈ sd) (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (l : Fin 4) :
     wordsOf b.vals b.sr raw (wotsLeafAt l g.pos) = wordsOf a.vals a.sr raw (wotsLeafAt l g.pos) := by
   have hs (j : Fin 4) : (signedWords (wordsOf a.vals a.sr raw).words sd (wotsLeafAt j g.pos)).isSome := by
     rw [signedWords_at hg,CWords.words,Option.isSome_map]; exact hW j
@@ -97,22 +98,22 @@ theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant}
   cases k with
   | zero =>
     rw [show (⟨0,hk⟩ : Fin 4) = 0 from rfl, SignU.sub_zero]
-    exact ⟨g.ch,g.pos,rfl,hg⟩
+    exact ⟨g.c,g.pos,rfl,hg⟩
   | succ k =>
     rw [SignU.sub_succ g.pos (by omega)]
     exact .inr ⟨(wotsLeafAt ⟨k,by omega⟩ g.pos).leaf,hs _⟩
 
 /-- E3. A signature depends on shown values only, once its digest is signed. -/
-theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
+theorem sigOf_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : PairedVerify.Item} (hg : g ∈ sd)
     (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
   h.sigOf_eq hg hW (words_at raw h hg hW) r
 
 /-- **A skipped digest shows nothing that `Seen` does not fix.** -/
-theorem alive_seen {sd : List GoodDigest} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (p : HTPos) : AliveAt (wordsOf b.vals b.sr raw) p ↔ AliveAt (wordsOf a.vals a.sr raw) p :=
+theorem alive_seen {sd : List PairedVerify.Item} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (p : HTPos) : AliveAt (wordsOf b.vals b.sr raw) p ↔ AliveAt (wordsOf a.vals a.sr raw) p :=
   forall_congr' fun _ => by rw [(words_seen raw h _).1]
 
 /-- The words of the signed leaves are shown. -/
-theorem signed_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (hs : ∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos)
+theorem signed_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (hs : ∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos)
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) : signedWords (wordsOf b.vals b.sr raw).words sd = signedWords (wordsOf a.vals a.sr raw).words sd := by
   funext w
   unfold signedWords

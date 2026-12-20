@@ -1,8 +1,10 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Projection
 import ShrincsGolfCandidate.Match.RedPkFReset
 import ShrincsGolfCandidate.Match.CodeWCovTail
 
+/-! Bound the seed tail of the stride experiment by the rejection law and the signed digest tape. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -17,7 +19,6 @@ set_option linter.unusedSectionVars false
 
 open R97 (ev_const ev_swap ev_congr_S sampleList_pop_law sampleList_length_of_mem ev_const_mul
   ind ind_le_one ind_of ind_of_not probEvent_eq_ev_ind inv_init Ycov)
-open S2769 (GoodDigest)
 
 open J3 (AdvY toAdv Fresh Inside HasTag tagFlag NewTag EarlyException hidden_observed)
 open SpikeJ (play ev_play_node ev_play_stop)

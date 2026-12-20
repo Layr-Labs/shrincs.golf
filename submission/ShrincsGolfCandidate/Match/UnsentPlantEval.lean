@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantOver3
 import ShrincsGolfCandidate.Match.UnsentSignTree
@@ -91,10 +92,10 @@ end
 /-- The signer input from the static computation of chains and owners. -/
 structure Inputs (sk : SecretKey) (t : HTab) (base : Hash) : Prop where
   ends : ∀ (l : Fin 4) (tr : TreeN l.val) (active : Option Nat),
-    (evalWithAnswerFn (planted sk t base) (htLeavesM (skSeedOf sk) l.val tr.val active)).1 =
+    (evalWithAnswerFn (planted sk t base) (PairedVerify.NewRow.htLeavesM (skSeedOf sk) l.val tr.val active)).1 =
       leafVals t.vals l tr
-  owners : ∀ gd : GoodDigest,
-    (evalWithAnswerFn (planted sk t base) (ftsRoundsM (skSeedOf sk) gd ROUNDS [])).1 =
+  owners : ∀ gd : PairedVerify.Item,
+    (evalWithAnswerFn (planted sk t base) (PairedVerify.signRounds (skSeedOf sk) gd ROUNDS [])).1 =
       ownerTops t.vals (posFin gd.pos)
 
 variable {sk : SecretKey} {t : HTab} {base : Hash}

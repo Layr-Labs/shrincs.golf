@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
+-- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.RedPkGSig
@@ -40,7 +42,7 @@ def seedTail (w : Plant) (ch : Check) : Prop :=
 The detached counter tape does not enter the unsent word search. -/
 def overflow (w : Plant) : Prop :=
   let W := wordsOf w.vals w.sr (fun _ _ => 0)
-  ∃ sd : List GoodDigest, (∀ g ∈ sd, AliveAt W g.pos) ∧ ¬ SkipOk (signedWords W.words sd)
+  ∃ sd : List PairedVerify.Item, (∀ g ∈ sd, AliveAt W g.pos) ∧ ¬ SkipOk (signedWords W.words sd)
 
 def exceptional (w : Plant) (ch : Check) :=
   bothHidden w ch ∨ unpublished w ch ∨ seedTail w ch ∨ overflow w
@@ -74,14 +76,14 @@ theorem seedExtra_ne_top : seedExtra ≠ ⊤ :=
 
 /-- The marginal and joint laws needed only at the two ordinary top edges. -/
 structure GuessLaws : Prop where
-  one : ∀ (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (i : Fin 2),
+  one : ∀ (k : MergeKeyR1) (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (i : Fin 2),
     i ∈ hiddenParents (k.disc sd) →
     Pr[fun w => k.truth w i = k.input i | rem sd sw w0] ≤ PkE.nC
-  two : ∀ (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant),
+  two : ∀ (k : MergeKeyR1) (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant),
     (∀ i, i ∈ hiddenParents (k.disc sd)) →
     Pr[fun w => k.truth w 0 = k.input 0 ∧ k.truth w 1 = k.input 1 | rem sd sw w0] ≤
       PkE.nC * PkE.nC
-  other : ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
+  other : ∀ (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
     SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ baseGuess w0 q + halfBadCharge sd + seedExtra
 
@@ -89,7 +91,7 @@ structure GuessLaws : Prop where
 /-- Rechecking an old class cannot enlarge the union, even with arbitrary
 intervening checks and disclosures. -/
 theorem guessChecks_repeat {q : Query} {k : MergeKeyR1} {earlier : List Check}
-    {sd : List GoodDigest} (hf : mergeFrameR1 q = some k)
+    {sd : List PairedVerify.Item} (hf : mergeFrameR1 q = some k)
     (hr : hiddenParents (k.disc sd) ∈ k.seenH earlier) (w : Plant) (sw : Words)
     (y : BitVec 256) (hg : J3.Guess w (sd, sw, q, y)) : regularChecks w earlier := by
   obtain ⟨⟨d, t, p, z⟩, hc, hp, he⟩ := (k.mem_seenH _ _).mp hr
@@ -98,7 +100,7 @@ theorem guessChecks_repeat {q : Query} {k : MergeKeyR1} {earlier : List Check}
 
 /-- The two top edges are distinct hidden sites when both coordinates are hidden.
 For a singleton we only use the marginal of that hidden site. -/
-theorem MergeKeyR1.fresh_le (guesses : GuessLaws) (k : MergeKeyR1) (earlier : List Check) (sd : List GoodDigest)
+theorem MergeKeyR1.fresh_le (guesses : GuessLaws) (k : MergeKeyR1) (earlier : List Check) (sd : List PairedVerify.Item)
     (sw : Words) (w0 : Plant) (hn : hiddenParents (k.disc sd) ∉ k.seenH earlier) :
     Pr[fun w => MergeHiddenMatch (k.truth w) k.input (k.disc sd) | rem sd sw w0] ≤
       k.charge earlier sd := by
@@ -128,17 +130,17 @@ theorem MergeKeyR1.fresh_le (guesses : GuessLaws) (k : MergeKeyR1) (earlier : Li
 
 namespace R1
 
-noncomputable def cost (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+noncomputable def cost (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : ℝ≥0∞ :=
   baseGuessR1 w earlier sd q + halfBadCharge sd + seedExtra
 
-theorem cost_seen (earlier : List Check) (sd : List GoodDigest) (sw : Words)
-    (w0 w : Plant) (sd' : List GoodDigest) (q : Query) (h : Seen sd sw w0 w) :
+theorem cost_seen (earlier : List Check) (sd : List PairedVerify.Item) (sw : Words)
+    (w0 w : Plant) (sd' : List PairedVerify.Item) (q : Query) (h : Seen sd sw w0 w) :
     cost w earlier sd' q = cost w0 earlier sd' q := by
   unfold cost
   rw [baseGuessR1_seen h]
 
-theorem cost_ne_top (w : Plant) (earlier : List Check) (sd : List GoodDigest) (q : Query) :
+theorem cost_ne_top (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item) (q : Query) :
     cost w earlier sd q ≠ ⊤ :=
   ENNReal.add_ne_top.mpr ⟨ENNReal.add_ne_top.mpr ⟨ne_top_of_le_ne_top (baseGuess_ne_top w q)
     (baseGuessR1_le_baseGuess w earlier sd q), halfBadCharge_ne_top sd⟩,seedExtra_ne_top⟩
@@ -146,7 +148,7 @@ theorem cost_ne_top (w : Plant) (earlier : List Check) (sd : List GoodDigest) (q
 noncomputable def bill (w : Plant) (checks : List Check) : ℝ≥0∞ :=
   guessSumR1 w checks + (checks.map fun ch => halfBadCharge ch.1).sum + (checks.length : ℝ≥0∞) * seedExtra
 
-theorem bill_cons (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+theorem bill_cons (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (sw : Words) (q : Query) (y : BitVec 256) :
     bill w ((sd, sw, q, y) :: earlier) = cost w earlier sd q + bill w earlier := by
   simp only [bill, cost, guessSumR1, List.map_cons, List.sum_cons]
@@ -154,22 +156,22 @@ theorem bill_cons (w : Plant) (earlier : List Check) (sd : List GoodDigest)
   have reorder (a b c d e f : ℝ≥0∞) : a+b+(c+d)+(e+f) = a+c+f+(b+d+e) := by ac_rfl
   exact reorder _ _ _ _ _ _
 
-theorem bill_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
+theorem bill_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (checks : List Check) : bill w checks = bill w0 checks := by
   unfold bill
   rw [guessSumR1_seen h]
 
-noncomputable def unionPot (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+noncomputable def unionPot (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     (checks : List Check) : ℝ≥0∞ :=
   Pr[fun w => regularChecks w checks | rem sd sw w0]
 
-theorem pot_nil (sd : List GoodDigest) (sw : Words) (w0 : Plant) :
+theorem pot_nil (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) :
     unionPot sd sw w0 [] = 0 :=
   probEvent_eq_zero_iff.mpr fun _ _ h => by obtain ⟨_, h, _⟩ := h; cases h
 
 /-- Only the increment of the union is charged. Its new member may have
 positive probability even in the zero-price repeat case. -/
-theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
     (hk : ∀ w, Seen sd sw w0 w → ¬ overflow w → SkipOk sw)
     (hc : SignedConsistent sd sw) (earlier : List Check)
     (q : Query) (y : BitVec 256) :
@@ -211,7 +213,7 @@ theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List GoodDigest} {sw 
       exact (probEvent_mono fun w _ hg => (mergeFrameR1_spec hf w sd sw y).2.mp hg.1).trans
         ((k.fresh_le guesses earlier sd sw w0 hr).trans (le_self_add.trans le_self_add))
 
-theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+theorem unionPot_query (guesses : GuessLaws) {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
     (hk : SkipOk sw) (hc : SignedConsistent sd sw) (earlier : List Check)
     (q : Query) (y : BitVec 256) :
     unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q :=
@@ -223,16 +225,16 @@ open Bgs4.Ext2899.R97 (ind)
 
 open PkG (signedWords_at signedWords_some signedWords_mono alive_seen)
 
-theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} (h : decodeHWotsTarget l t a = some ds) : WotsOK l ds := by
-  unfold decodeHWotsTarget at h
+theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} (h : decodeU l t a = some ds) : PairedVerify.WotsOK l ds := by
+  rw [Bind2.decodeU_eq] at h
   split at h
   · rename_i v c e
     split_ifs at h
-    exact Option.some.inj h ▸ (Bind.decode_spec hl e).1
+    exact Option.some.inj h ▸ (PairedVerify.decode_spec hl e).1
   · cases h
 
 theorem wordsOf_ok {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} (w : WotsLeaf) (ds : List Nat)
-    (e : (wordsOf v sr raw).words w = some ds) : WotsOK w.l.val ds := by
+    (e : (wordsOf v sr raw).words w = some ds) : PairedVerify.WotsOK w.l.val ds := by
   obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 e
   unfold wordsOf at hx
   obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 hx
@@ -240,12 +242,12 @@ theorem wordsOf_ok {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} (w : WotsLeaf
   obtain ⟨p,_,hp⟩ := Option.bind_eq_some_iff.mp hd
   exact decodeHWotsTarget_ok w.l.isLt hp
 
-theorem skipOk_signed (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+theorem skipOk_signed (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item)
     (hs : ∀ g ∈ sd, AliveAt (wordsOf w.vals w.sr raw) g.pos) (h : ¬ overflow w) :
     SkipOk (signedWords (wordsOf w.vals w.sr raw).words sd) :=
   Classical.byContradiction fun hn => h ⟨sd, hs, hn⟩
 
-theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : List GoodDigest}
+theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : List PairedVerify.Item}
     (hs : ∀ g ∈ sd, AliveAt (wordsOf v sr raw) g.pos) :
     SignedConsistent sd (signedWords (wordsOf v sr raw).words sd) := signedWords_consistent hs
 
@@ -257,9 +259,9 @@ theorem prob_eq_ev (m : ProbComp Plant) (P : Plant → Prop) [DecidablePred P] :
 /-! ### A signature shows words that depend on the secrets -/
 
 /-- The signed words of the secrets `w`. -/
-noncomputable abbrev swOf (raw : CtrTab) (sd : List GoodDigest) (w : Plant) : Words := signedWords (wordsOf w.vals w.sr raw).words sd
+noncomputable abbrev swOf (raw : CtrTab) (sd : List PairedVerify.Item) (w : Plant) : Words := signedWords (wordsOf w.vals w.sr raw).words sd
 
-theorem mem_rem {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (h : w ∈ support (Red.rem sd sw w0)) : Seen sd sw w0 w := by
+theorem mem_rem {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant} (h : w ∈ support (Red.rem sd sw w0)) : Seen sd sw w0 w := by
   classical
   by_contra hn
   refine (probOutput_ne_zero_of_mem_support h) ?_
@@ -281,7 +283,7 @@ theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p �
   | fuel + 1, i => by
     unfold findM
     refine bind_congr fun a => ?_
-    rcases decodeHMsgTarget t3 a with _ | g
+    rcases PairedVerify.target t3 a with _ | g
     · exact find_congr t3 h r0 m fuel _
     · dsimp only
       rw [find_congr t3 h r0 m fuel]
@@ -295,17 +297,17 @@ theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = e
   simp only [expectedValue_def, S2795.Red.Gen.prob_unif_eq, probOutput_uniformSample, if_true]
   refine tsum_congr fun w => ?_
   rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Plant => trivial), Nat.card_eq_fintype_card]
-theorem plant_rem {sd : List GoodDigest} {sw : Words} (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
+theorem plant_rem {sd : List PairedVerify.Item} {sw : Words} (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
     expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
   rw [plant_unif, plant_unif]
   exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩) (fun _ _ _ _ => trivial) f hf
 
 /-- A signer can resample only inside its current observation class. -/
 structure ViewLaws (ans : Opening) : Prop where
-  signed : ∀ (raw : CtrTab) {sd : List GoodDigest} {a b : Plant},
+  signed : ∀ (raw : CtrTab) {sd : List PairedVerify.Item} {a b : Plant},
     (∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos) →
     Seen sd (swOf raw sd a) a b → swOf raw sd b = swOf raw sd a
-  signature : ∀ (raw : CtrTab) {sd : List GoodDigest} {a b : Plant},
+  signature : ∀ (raw : CtrTab) {sd : List PairedVerify.Item} {a b : Plant},
     Seen sd (swOf raw sd a) a b → ∀ {g}, g ∈ sd →
     AliveAt (wordsOf a.vals a.sr raw) g.pos → ∀ r,
     sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g
@@ -320,48 +322,74 @@ theorem openView : ViewLaws openAns where
   answer hc h := PkG.openAns_seen hc h
 
 variable {ans : Opening}
+-- 2026-12-18, Kasimir. Apply the class tower before unfolding the
+-- concrete paired-word observation test. This is the restriction
+-- argument used in J8GuessR1 for the original signer.
+private theorem class_tower (S : Plant → Prop) (hS : ∃ w, S w)
+    (Al : Plant → Prop) (R : Plant → Plant → Prop)
+    (rr : ∀ a, R a a)
+    (rl : ∀ a b, Al a → R a b → Al b ∧ R b = R a)
+    (ra : ∀ a b, S a → Al a → R a b → S b)
+    (ha : ∀ w ∈ support (S2795.Red.Gen.unif S hS), Al w)
+    (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Al a → R a b → f a = f b) :
+    expectedValue (S2795.Red.Gen.unif S hS) (fun w => expectedValue
+      (S2795.Red.Gen.unif (R w) ⟨w, rr w⟩) (f w)) =
+        expectedValue (S2795.Red.Gen.unif S hS) fun w => f w w := by
+  classical
+  let T : Plant → Plant → Prop := fun a b => if Al a then R a b else a = b
+  have ht : ∀ a, T a a := fun a => by unfold T; split_ifs; exacts [rr a,rfl]
+  have tower := S2795.Red.Gen.unif_tower S hS T ht (fun a b h => by
+      funext x
+      unfold T at h ⊢
+      by_cases ok : Al a
+      · rw [if_pos ok] at h
+        obtain ⟨hb,he⟩ := rl a b ok h
+        rw [if_pos ok, if_pos hb, he]
+      · rw [if_neg ok] at h; rw [h])
+    (fun a b h h' => by
+      unfold T at h'
+      split_ifs at h' with ok
+      exacts [ra a b h ok h', h' ▸ h])
+    f (fun a b h => by
+      unfold T at h
+      split_ifs at h with ok
+      exacts [hf a b ok h, by rw [h]])
+  refine Eq.trans ?_ tower
+  have same : ∀ w ∈ support (S2795.Red.Gen.unif S hS),
+      expectedValue (S2795.Red.Gen.unif (R w) ⟨w,rr w⟩) (f w) =
+        expectedValue (S2795.Red.Gen.unif (T w) ⟨w,ht w⟩) (f w) := fun w hw => by
+    have e : T w = R w := funext fun _ => if_pos (ha w hw)
+    congr 1
+    congr 1
+    exact e.symm
+  exact le_antisymm (expectedValue_mono_of_support fun w hw => (same w hw).le)
+    (expectedValue_mono_of_support fun w hw => (same w hw).ge)
+
 /-- **Signing shows more**, and the new words are part of it. -/
-theorem reveal (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (f : Plant → Plant → ℝ≥0∞)
+theorem reveal (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd') {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (f : Plant → Plant → ℝ≥0∞)
     (hf : ∀ a b, (∀ g ∈ sd', AliveAt (wordsOf a.vals a.sr raw) g.pos) → Seen sd' (swOf raw sd' a) a b → f a = f b) :
     expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w => expectedValue (Red.rem sd' (swOf raw sd' w) w) (f w)) =
       expectedValue (Red.rem sd (swOf raw sd w0) w0) fun w => f w w := by
   classical
   let Al : Plant → Prop := fun a => ∀ g ∈ sd', AliveAt (wordsOf a.vals a.sr raw) g.pos
-  let R : Plant → Plant → Prop := fun a b => if Al a then Seen sd' (swOf raw sd' a) a b else a = b
-  have hr : ∀ a, R a a := fun a => by dsimp only [R]; split_ifs; exacts [Seen.refl a, rfl]
-  have hal : ∀ {sw a b}, Seen sd' sw a b → (Al a ↔ Al b) := fun h => forall₂_congr fun g _ => (alive_seen raw h g.pos).symm
-  have tower := S2795.Red.Gen.unif_tower (Seen sd (swOf raw sd w0) w0) ⟨w0, Seen.refl w0⟩ R hr (fun a b h => by
-      funext x
-      dsimp only [R] at h ⊢
-      by_cases ha : Al a
-      · rw [if_pos ha] at h
-        rw [if_pos ha, if_pos ((hal h).1 ha), show swOf raw sd' b = swOf raw sd' a from view.signed raw ha h]
-        exact propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩
-      · rw [if_neg ha] at h; rw [h])
-    (fun a b hS h => by
-      dsimp only [R] at h
-      split_ifs at h with ha
-      · refine Seen.trans hS (Seen.restrict h hd ?_)
-        have e : swOf raw sd w0 = swOf raw sd a := (view.signed raw (fun g hg => h0 g (hd g hg)) hS).symm
-        rw [e]
-        exact signedWords_mono hd
-      · rw [← h]; exact hS)
-    f (fun a b h => by
-      dsimp only [R] at h
-      split_ifs at h with ha
-      exacts [hf a b ha h, by rw [h]])
-  refine Eq.trans ?_ tower
-  have same : ∀ w ∈ support (Red.rem sd (swOf raw sd w0) w0), expectedValue (Red.rem sd' (swOf raw sd' w) w) (f w) = expectedValue (S2795.Red.Gen.unif (R w) ⟨w, hr w⟩) (f w) := fun w hw => by
-    replace hw := mem_rem hw
-    have ha : Al w := fun g hg => (alive_seen raw hw g.pos).2 (h0 g hg)
-    have e : R w = Seen sd' (swOf raw sd' w) w := funext fun b => if_pos ha
-    unfold Red.rem
-    congr 1
-    congr 1
-    exact e.symm
-  exact le_antisymm (expectedValue_mono_of_support fun w hw => (same w hw).le) (expectedValue_mono_of_support fun w hw => (same w hw).ge)
+  have hal : ∀ {sw a b}, Seen sd' sw a b → (Al a ↔ Al b) :=
+    fun h => forall₂_congr fun g _ => (alive_seen raw h g.pos).symm
+  refine class_tower (Seen sd (swOf raw sd w0) w0) ⟨w0, Seen.refl w0⟩ Al
+    (fun a => Seen sd' (swOf raw sd' a) a) (fun a => Seen.refl a) ?_ ?_ ?_ f hf
+  · intro a b ha h
+    refine ⟨(hal h).1 ha, ?_⟩
+    rw [show swOf raw sd' b = swOf raw sd' a from view.signed raw ha h]
+    exact funext fun _ => propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩
+  · intro a b hS _ h
+    refine Seen.trans hS (Seen.restrict h hd ?_)
+    have e : swOf raw sd w0 = swOf raw sd a := (view.signed raw (fun g hg => h0 g (hd g hg)) hS).symm
+    rw [e]
+    exact signedWords_mono hd
+  · intro w hw
+    have h := mem_rem (sd := sd) (sw := swOf raw sd w0) (w0 := w0) hw
+    exact fun g hg => (alive_seen raw h g.pos).2 (h0 g hg)
 
-theorem reveal_pot (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd')
+theorem reveal_pot (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd')
     {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (checks : List Check) :
     expectedValue (rem sd (swOf raw sd w0) w0) (fun w => unionPot sd' (swOf raw sd' w) w checks) =
       unionPot sd (swOf raw sd w0) w0 checks := by
@@ -610,14 +638,14 @@ def quarter : ℚ := ((3 * 3072 + 27) * p)^2 + 2 * pathTail
 def pairs : ℚ := 2^43 * (16 * root + 8 * half + 4 * quarter)
 def twoInputs : ℚ := (TIMES * ((2^72 * (2^64 / HI_A + 1) : Nat) : ℚ) / 2^256)^2
 /-- Each of the 2^37 positions has two possible search outcomes. The
-packed tape has 2^16 slots in place of 2^21, saving 2^10 on two reads. -/
-def top : ℚ := 2^28 * twoInputs
+new packed tape uses 75000 slots. Its squared ratio to 2^21 is at most 1/768. -/
+def top : ℚ := 2^37 * (2 * (twoInputs / 768))
 def reject : ℚ := 2^37 * (126 * 125 / 2) * (159 / 2^128)^2
 def disclosure : ℚ :=
   107139301376 * (36 * 1171273575673 / 2787157849860)^125 / (Nat.factorial 125 : ℚ)
 
-theorem pairs_le : pairs ≤ (1320000 / 10^20) / 2^127 := by decide +kernel
-theorem top_le : top ≤ (624 / 10^20) / 2^127 := by decide +kernel
+theorem pairs_le : pairs ≤ (1319792 / 10^20) / 2^127 := by decide +kernel
+theorem top_le : top ≤ (832 / 10^20) / 2^127 := by decide +kernel
 theorem reject_le : reject ≤ 1 / 2^191 := by decide +kernel
 theorem disclosure_le : disclosure ≤ 1 / 2^168 := by decide +kernel
 
@@ -645,7 +673,7 @@ theorem charge_le (Q : ℕ) :
   rw [show (5 / 2^168 : ℚ) = 1 / 2^168 + 4 / 2^168 by norm_num,
     ofQ_add (by norm_num : (0 : ℚ) ≤ 1 / 2^191) (by positivity),
     ofQ_add (by norm_num : (0 : ℚ) ≤ 1 / 2^168) (by positivity)]
-  have he : (1320624 / 10^20 : ℚ) / 2^127 = (1320000 / 10^20) / 2^127 + (624 / 10^20) / 2^127 :=
+  have he : (1320624 / 10^20 : ℚ) / 2^127 = (1319792 / 10^20) / 2^127 + (832 / 10^20) / 2^127 :=
     by decide +kernel
   rw [he,ofQ_add (by decide +kernel) (by decide +kernel),
     ofQ_add (by decide +kernel) (by decide +kernel),
@@ -749,7 +777,7 @@ structure Frame (plant : Ω → Plant) (l : Fin 4) (t : TreeN l) (Δ : Type) whe
   jobs : Δ → Leaf l → Search l
   zero : ∀ d i, (jobs d i).cr.val = 0
   program : ∀ z i, let s := jobs (split z).1 i
-    fullU (Scheme.upCtx s.c s.k l t i) (accU (skipOK l) l s.cr)
+    fullU (Scheme.upCtx s.c s.k l t i) (judgeU (skipOK l) l s.cr)
       (.join s.b s.n s.left s.right) s.k = job ⟨l,t,i⟩ (plant z)
   tracks : ∀ z i, Tracks ⟨l,t,i⟩ (plant z)
     (install (treeId l t) (lower (split z).1) (split z).2)
@@ -785,7 +813,7 @@ theorem branch (x : STree) : ∃ b n left right, x.shape = .join b n left right 
 
 theorem template (v : CircuitVals) (f : WotsLeaf) :
     ∃ s : Search f.l, s.cr.val = 0 ∧
-      fullU (Scheme.upCtx s.c s.k f.l f.tree f.leaf) (accU (skipOK f.l) f.l s.cr)
+      fullU (Scheme.upCtx s.c s.k f.l f.tree f.leaf) (judgeU (skipOK f.l) f.l s.cr)
         (.join s.b s.n s.left s.right) s.k = realU (skipOK f.l) v f 0 := by
   obtain ⟨b,n,left,right,he⟩ := branch f.sub
   have hp : 0 < f.sub.height := by
@@ -816,12 +844,12 @@ variable {plant : Ω → Plant} (F : Frame plant l t Δ)
 
 noncomputable def Frame.win (z : Ω) (i : Leaf l) :=
   (actual (treeId l t) (install (treeId l t) (F.lower (F.split z).1) (F.split z).2)
-    (signerRank l) (F.jobs (F.split z).1 i) i).2
+    (PairedGrid.signerRank l) (F.jobs (F.split z).1 i) i).2
 
 /-- The selected word is the decode of the original accepted read. -/
 theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
     (hd : (wordsOf (plant z).vals (plant z).sr (fun _ _ => 0)).words ⟨l,t,i⟩ = some ds) :
-    ∃ u, F.win z i = some u ∧ ds = List.ofFn u.val := by
+    ∃ u, F.win z i = some u ∧ ds = PairedGrid.data u := by
   let f : WotsLeaf := ⟨l,t,i⟩
   let w := plant z
   let a := (F.split z).2
@@ -834,17 +862,17 @@ theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
     cases hw : wordU (skipOK f.l) w.vals b f <;> rw [hw] at hd <;> exact hd
   obtain ⟨p,hp,hread⟩ := Option.bind_eq_some_iff.mp he
   have tr : Tracks f w H := F.tracks z i
-  have ok : signerSearch (treeId l t) H s i = some p := by
-    unfold signerSearch
+  have ok : PairedGrid.signerSearch (treeId l t) H s i = some p := by
+    unfold PairedGrid.signerSearch
     erw [show fullU _ _ _ _ = job f w from F.program z i]
     exact (Memo.replay (fixedLeaf w.vals) b (job f w) [] H tr.1 tr.2).1.trans hp
-  obtain ⟨u,hu,decode⟩ := signer_selected (treeId l t) h a s i p ok
+  obtain ⟨u,hu,decode⟩ := PairedGrid.signer_selected (treeId l t) h a s i p ok
   refine ⟨u,?_,?_⟩
   · rw [Frame.win,actual_eq]; exact hu
   have hm := (Memo.accepted hp).1
   have hk := tr.2 _ _ (List.getElem?_idxOf hm)
   have hf := Memo.fresh (fixedLeaf w.vals) b (job f w) [] (by simp) _ hm
-  change decodeHWotsTarget l s.cr (H (msgQ f p.1.val p.2.val)) = _ at decode
+  change decodeU l s.cr (H (msgQ f p.1.val p.2.val)) = _ at decode
   rw [show s.cr.val = 0 from F.zero _ _, hk] at decode
   rw [Memo.answer,hf,Option.getD_none] at hread
   exact Option.some.inj (hread.symm.trans decode)
@@ -853,12 +881,12 @@ theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
 actual signed history is covered, regardless of caches and order. -/
 noncomputable def Frame.entry (z : Ω) (i : Leaf l) : Event l :=
   (⟨i,true,true⟩, (F.win z i).map fun u =>
-    (u, fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,List.ofFn u.val)).chains.getD j.val 0))
+    (u, fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,PairedGrid.data u)).chains.getD j.val 0))
 
 noncomputable def Frame.read : TreeRead l Ω Δ where
   split := F.split
   tree := treeId l t
-  rank := signerRank l
+  rank := PairedGrid.signerRank l
   lower := F.lower
   jobs := F.jobs
   log z := List.ofFn (F.entry z)
@@ -874,7 +902,7 @@ theorem Frame.logged (z : Ω) :
     PkE.Logged (wordsOf (plant z).vals (plant z).sr (fun _ _ => 0)).words l t (F.read.log z) := by
   intro i ds hd
   obtain ⟨u,hu,rfl⟩ := F.selected z i hd
-  refine ⟨⟨i,true,true⟩,u,fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,List.ofFn u.val)).chains.getD j.val 0,
+  refine ⟨⟨i,true,true⟩,u,fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,PairedGrid.data u)).chains.getD j.val 0,
     List.mem_ofFn.mpr ⟨i,?_⟩,rfl,rfl⟩
   change F.entry z i = _
   unfold Frame.entry

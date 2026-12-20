@@ -5,6 +5,8 @@ import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
 import ShrincsGolfCandidate.Match.J4Cert
 
+/-! Sample the coin tape before the detached stride run. The physical replay
+uses the same fixed signer and verifier as the adaptive interaction. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -18,6 +20,7 @@ abbrev FSpec : OracleSpec ((ℕ ⊕ Query) ⊕ Message) := World + SigningSpec S
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab)
 
+/-- `detCall` on the hash `H`. -/
 noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
   match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
@@ -27,7 +30,9 @@ noncomputable abbrev runV (H : Hash) (tp : Tape) {α : Type} (p : OracleComp FSp
   J4.runFixed openAns w raw H (signV w pm raw H) tp p
 end
 
+/-! ### Coins -/
 
+/-- Number of coins, and of sides of a coin, that a program can use. -/
 noncomputable def cb {α : Type} : OracleComp FSpec α → ℕ :=
   OracleComp.construct (fun _ => 0) fun q _ next =>
     match q, next with
@@ -47,6 +52,7 @@ theorem cb_sign {α : Type} (m : Message) (k : FSpec.Range (.inr m) → OracleCo
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash)
 
+/-- Used coins do not matter. -/
 theorem runV_congr {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt) (tp tp' : Tape), (∀ j n, i ≤ j → tp (j, n) = tp' (j, n)) →
     runV w pm raw H tp p i rem srem st = runV w pm raw H tp' p i rem srem st := by
   induction p using OracleComp.inductionOn with
@@ -72,6 +78,7 @@ theorem fixed_detCall (st : DetSt) (q : Query) : simulateQ (fixed H) (detCall w 
   | some a => rfl
   | none => dsimp only; rw [fixed_hash, simulateQ_pure]
 
+/-- **The detached run draws its coins first.** -/
 theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt), i + cb p ≤ K →
     𝒮[simulateQ (fixed H) (detRun w pm raw p rem srem st) >>= fun o => pure o.2] = 𝒮[TS K >>= fun tp => pure (runV w pm raw H tp p i rem srem st)] := by
   have const : ∀ st : DetSt, 𝒮[(pure st : ProbComp DetSt)] = 𝒮[TS K >>= fun _ => pure st] := fun st =>
@@ -117,9 +124,12 @@ theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem
           exact ih _ i rem srem _ (hk _)
 end
 
+/-! ### The detached game -/
 
+/-- The forger with the verifier after it, for the key `w`. -/
 noncomputable abbrev prog (adv : Adversary Sizes69) (w : Plant) : OracleComp FSpec Unit := withVerify adv w.pk
 
+/-- The same coin tape length can be used for every planted key. -/
 theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ)
     (adv : Adversary Sizes69) (H : Hash) {K : ℕ} (hk : cb (prog adv w) ≤ K) :
     𝒮[simulateQ (fixed H) (detGame w pm raw Q adv)] =

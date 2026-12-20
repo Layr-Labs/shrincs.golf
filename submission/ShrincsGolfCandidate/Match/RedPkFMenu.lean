@@ -1,7 +1,11 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkFJoint
 import ShrincsGolfCandidate.Match.RedBillDet6
 
+/-! The two lazy subtrees are interleaved by the search. On success
+their final menus include every losing read and contain a unique
+producer of the selected endpoint at each node. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Menu
 
 open ShrincsGolf OracleComp OracleSpec
@@ -269,7 +273,9 @@ def Reproduces (w : Plant) (p : PosN) (g : Hash) : Prop :=
 theorem reproduces (w : Plant) (p : PosN) : Reproduces w p (w.searchHash (.fts p)) :=
   Memo.realizes _ _ _
 
-theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List GoodDigest}
+/-- Only evaluated reads are masked. Recover their menus from the real
+first-read memo, even if the pair itself did not win the search. -/
+theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List PairedVerify.Item}
     (hg : Reproduces w s.pos h) (hm : s.masked r sd w ab) :
     Box h (ctx w.vals s.pos) (s.node ab) := by
   let t := STree.fts s.pos
@@ -282,7 +288,7 @@ theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List
   have he : evalWithAnswerFn h (treeProg w.vals t) = some pair := hg.1.trans hp
   have ht : (s.node ab).q ∈ asked h (treeProg w.vals t) := hg.2.symm ▸ tape
   have eq : treeProg w.vals t =
-      fullU (ctx w.vals s.pos) (accU (skipOK (ftsLeaf s.pos).l.val) (ftsLeaf s.pos).l.val 0)
+      fullU (ctx w.vals s.pos) (judgeU (skipOK (ftsLeaf s.pos).l.val) (ftsLeaf s.pos).l.val 0)
         t.shape t.height := by
     unfold t
     rw [treeProg,up_fts]
@@ -307,6 +313,8 @@ open ShrincsGolfCandidate.S2769.Signer
 open S2795.Red (asked)
 open S2795.Wire (queryTag)
 
+/-- The selected endpoint singles out its physical node input in
+the entire log, including reads made while trying failed offers. -/
 def Unique (h : Hash) (c : Ctx) (w : Plant) (d : NodeCall) :=
   ∀ x, w.selected d.t d.k d.i = some x → (finishAt h c d.k d.i d.q).1 = x.val →
     w.input d.t d.k d.i = some (d.n,d.a,d.b)
@@ -407,7 +415,7 @@ theorem unique {pair : VT × VT} (hd : d.Ok)
   have he : evalWithAnswerFn h (treeProg w.vals t) = some pair := hg.1.trans hp
   have ht : d.q ∈ asked h (treeProg w.vals t) := hg.2.symm ▸ tape
   have eq : treeProg w.vals t =
-      fullU c (accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) t.shape t.height := by
+      fullU c (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) t.shape t.height := by
     unfold t
     rw [treeProg,up_fts]
     simp only [realU,ftsLeaf_sub,c,ctx]
@@ -424,6 +432,9 @@ theorem unique {pair : VT × VT} (hd : d.Ok)
 
 end ShrincsGolfCandidate.S2769.Red.PkF.Menu
 
+/-! Relabel a lazy search at its actual addresses. A permutation at a
+child has to preserve its parent's matching test. This allows arbitrary
+relabeling below the three modulus-one joins. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Transport
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -787,7 +798,7 @@ theorem selected_log {pair : VT × VT}
   | 0,k,i,hk,hi,x,hx => by
     have hg := reproduces w p
     have he := hg.1.trans hp
-    let A := accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0
+    let A := judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0
     have eq : treeProg w.vals T = fullU C A (T).shape K := by
       rw [treeProg,up_fts]
       simp only [realU,ftsLeaf_sub,ctx,A]; rfl
@@ -865,6 +876,8 @@ theorem logged {k i n a b} (hk : k < K) (hi : i < 2^(K-k))
     rw [Lt.log]
     exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨_,ha.2.2.1,ht⟩)
 
+/-- The selected entry is on the physical tape. For a losing pair,
+retain the two actual seed queries that produced its inputs. -/
 def ticket (h : Hash) (c : Ctx) (k i : Nat) (n : Gate38.HalfIndex) : Nat × Node × Node :=
   if k = 0 then (n.1.1.val,c.lv 0 i)
   else if k = 1 then (0,eighth h c (2*i) n.1.1,eighth h c (2*i+1) n.1.2)
@@ -982,7 +995,7 @@ theorem both_inputs {pair : VT × VT} (hd : d.Ok) (hz : 0 < d.k)
   have he : evalWithAnswerFn h (treeProg w.vals t) = some pair := hg.1.trans hp
   have ht : d.q ∈ asked h (treeProg w.vals t) := hg.2.symm ▸ tape
   have eq : treeProg w.vals t =
-      fullU c (accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) t.shape t.height := by
+      fullU c (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) t.shape t.height := by
     unfold t
     rw [treeProg,up_fts]
     simp only [realU,ftsLeaf_sub,c,ctx]
@@ -1165,10 +1178,13 @@ noncomputable section
 
 variable {Ω B T I K : Type} (e : Ω ≃ B × WorldAt T I) (l r : Side T I K)
 
+/-- The only information used to predict a first probe. -/
 def view (w : Ω) : B × Peek T × Peek T × (I × I → Raw) :=
   let v := (e w).2
   ((e w).1,l.peek v.2.1,r.peek v.2.2,fun i => v.1.1 (keys l r v.2 i))
 
+/-- Each world carries a charged external query trace. Stop at the
+earliest Cartesian probe, which may precede the first masked guess. -/
 def Cross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
   probe w n a ∧ ProductAt l r (e w).2.2 a
 
@@ -1216,35 +1232,37 @@ abbrev Result := Plant × CtrTab × DetSt
 def slot (p : PosN) (o : OwnerN p.val 0) : OwnerSlot :=
   (p,⟨o.val,lt_of_lt_of_le o.isLt (posU_le p.val)⟩)
 
-def Private (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ) (u : Bool) : Prop :=
-  ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b+u.toNat) 8
+def Private (j : OwnerSlot) (sd : List PairedVerify.Item) (b : ℕ) (u : Bool) : Prop :=
+  ¬ CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b+u.toNat) 8
 
-theorem private_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
-    (h : ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 b 6) :
+theorem private_choice (j : OwnerSlot) (sd : List PairedVerify.Item) (b : ℕ)
+    (h : ¬ CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 b 6) :
     ∃ u, Private j sd b u := by
-  by_cases e : EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b) 8
-  · exact ⟨true,fun h' => h (edgeK_up (d := 1) (by decide) e h')⟩
+  by_cases e : CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b) 8
+  · exact ⟨true,fun h' => h (CodeW.View.edgeK_up (d := 1) (by decide) e h')⟩
   · exact ⟨false,e⟩
 
-def Branch (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ) (u : Direction) : Prop :=
-  (¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+u.1.toNat) 6) ∧
+def Branch (j : OwnerSlot) (sd : List PairedVerify.Item) (b : ℕ) (u : Direction) : Prop :=
+  (¬ CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+u.1.toNat) 6) ∧
   Private j sd (2*b+u.1.toNat) u.2
 
-theorem branch_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
-    (h : ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 0 b 4) :
+theorem branch_choice (j : OwnerSlot) (sd : List PairedVerify.Item) (b : ℕ)
+    (h : ¬ CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 0 b 4) :
     ∃ u, Branch j sd b u := by
-  have hc : ∃ t : Bool, ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+t.toNat) 6 := by
-    by_cases e : EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b) 6
-    · exact ⟨true,fun h' => h (edgeK_up (d := 0) (by decide) e h')⟩
+  have hc : ∃ t : Bool, ¬ CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+t.toNat) 6 := by
+    by_cases e : CodeW.View.EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b) 6
+    · exact ⟨true,fun h' => h (CodeW.View.edgeK_up (d := 0) (by decide) e h')⟩
     · exact ⟨false,e⟩
   obtain ⟨t,ht⟩ := hc
   obtain ⟨u,hu⟩ := private_choice j sd _ ht
   exact ⟨(t,u),ht,hu⟩
 
-theorem private_before {j : OwnerSlot} {sd sd' : List GoodDigest} {b : ℕ} {u : Bool}
+theorem private_before {j : OwnerSlot} {sd sd' : List PairedVerify.Item} {b : ℕ} {u : Bool}
     (hs : hist sd j.1.val ⊆ hist sd' j.1.val) (h : Private j sd' b u) :
-    Private j sd b u := fun e => h (EdgeK.mono hs e)
+    Private j sd b u := fun e => h (CodeW.View.EdgeK.mono hs e)
 
+/-- Ticks include open calls. A check only appears in the detached
+record on a closed call. The relation marks the corresponding tick. -/
 structure Trace (Ω : Type) where
   out : Ω → Result
   query : Ω → ℕ → Option Query
@@ -1284,6 +1302,8 @@ def halves : Halves (Pool A) (Others A × Down) ℕ :=
 def quarters : Quarters (Pool A) (Others A × Bottom) ℕ :=
   sharedQuarters fun j k => predict (atSlot j (asQuarterSite k)) eighth eighth (t.bottom Q j k)
 
+/-- Deterministic obligations on a coupling of the real transcript.
+No independence between private starts and stopping times is assumed. -/
 structure Matches : Prop where
   paid : t.Paid Q
   loads : ∀ w p o, ∃ h, PkF.Menu.Reproduces (t.out w).1 p h ∧

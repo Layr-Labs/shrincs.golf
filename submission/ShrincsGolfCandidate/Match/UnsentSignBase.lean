@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+import ShrincsGolfCandidate.Match.PairedProg
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.RedPkEDisc
@@ -97,7 +99,7 @@ theorem Valid.mark0 (hc : Valid P c) {p : HTPos} (e : P (.fts (posFin p)) = none
 
 def layer (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node) :=
   let tree := htTree l p.nat
-  let ends := (evalWithAnswerFn h (htLeavesM seed l tree (some (p.leafAt l)))).1
+  let ends := (evalWithAnswerFn h (PairedVerify.NewRow.htLeavesM seed l tree (some (p.leafAt l)))).1
   let cr := (auth0Strip (l + 1) up).2
   let ctx := upCtx (htCtx l tree ends) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1))
   evalWithAnswerFn h (fullU ctx (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l))
@@ -107,8 +109,8 @@ structure Searches (P : Pairs) (h : Hash) (seed : BitVec 128) : Prop where
   ht : ∀ (p : HTPos) (l : Nat) (hl : l < 3) (q : VT × VT),
     P (here p ⟨l+1, by omega⟩) = some q →
     layer h seed p l (sibling p (l+1) q) = P (here p ⟨l, by omega⟩)
-  fts : ∀ (gd : GoodDigest) (q : VT × VT), P (here gd.pos 0) = some q →
-    evalWithAnswerFn h (ftsOfferM seed gd (sibling gd.pos 0 q)) = none →
+  fts : ∀ (gd : PairedVerify.Item) (q : VT × VT), P (here gd.pos 0) = some q →
+    evalWithAnswerFn h (PairedVerify.tryFts seed gd (sibling gd.pos 0 q)) = none →
     P (.fts (posFin gd.pos)) = none
 
 variable {h : Hash} {seed : BitVec 128}
@@ -121,9 +123,9 @@ def Result (P : Pairs) (p : HTPos) (l : Fin 4) (c : PrefixCache) :
 theorem Searches.step (S : Searches P h seed) (hc : Valid P c) (p : HTPos)
     {l : Nat} (hl : l < 3) {q : VT × VT} (hp : P (here p ⟨l+1, by omega⟩) = some q) :
     Result P p ⟨l, by omega⟩ c
-      (evalWithAnswerFn h (signTreeM seed p l (sibling p (l+1) q) c)) := by
+      (evalWithAnswerFn h (PairedVerify.NewRow.signTreeM seed p l (sibling p (l+1) q) c)) := by
   have key := S.ht p l hl q hp
-  rw [signTreeM]
+  rw [PairedVerify.NewRow.signTreeM]
   dsimp only
   cases hit : c.wins.lookup (l,htTree l p.nat) with
   | some v =>

@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+import ShrincsGolfCandidate.Match.Paired2753
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 
@@ -137,7 +139,11 @@ namespace Fold91
 /-! The two loop bodies are position independent. The absorbing loop reads
 the low half of the same four-byte cells used by the coverage test. -/
 
-abbrev row91 (l : Fin 4) := S54F.package91 l
+abbrev row91 (l : Fin 4) : S54F.Row :=
+  ⟨l, PairedVerify.NewRow.cuts l, if l.val = 0 then 448 else (S54F.package91 l).target⟩
+
+theorem row91_eq (l : Fin 4) : PairedVerify.row l = row91 l := by
+  fin_cases l <;> rfl
 def tabBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
 def tabOffset (l : Fin 4) (i d : Nat) := i*(htW l*4)+d*4
 def pointerBase (tab : Nat) (l : Fin 4) (c n : Nat) : Word :=
@@ -244,16 +250,16 @@ def runs (l : Fin 4) (tree lf : Nat) (d : S54F.Digits) (x : S54F.Sends) :=
   (row91 l).runM (address tree lf) d x (row91 l).size
 
 theorem verify_eq (l : Fin 4) (tree lf nonce : Nat) (ds : List Nat) (x : S54F.Sends) :
-    foldLeafM l tree lf nonce ds x =
+    PairedVerify.foldLeafM l tree lf nonce ds x =
       (runs l tree lf (fun c => ds.getD c 0) x >>= (row91 l).leafM (address tree lf) nonce) := by
-  rw [foldLeafM, Fold.row_fin]; rfl
+  rw [PairedVerify.foldLeafM, row91_eq]; rfl
 
 theorem generate_eq (l : Fin 4) (tree lf : Nat) (co : List Nat) (save : Bool) :
-    htLeafM l tree lf co save =
+    PairedVerify.NewRow.htLeafM l tree lf co save =
       (runs l tree lf (row91 l).top (startOf l co lf) >>= fun v =>
-        pure ((row91 l).roots v, if save then saved l v else [])) := by
-  unfold htLeafM
-  rw [Fold.row_fin]; rfl
+        pure ((row91 l).roots v, if save then PairedVerify.NewRow.saved l v else [])) := by
+  unfold PairedVerify.NewRow.htLeafM
+  rw [row91_eq]; rfl
 
 end Fold91
 end Survive

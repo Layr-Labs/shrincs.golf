@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.RedPkI
@@ -119,7 +120,7 @@ theorem fts_guard (l : Fin 4) (tr : TreeN l.val) (p : PosN) (o d i st : Nat)
   exact Unsent4.eval_congr (fts_hash w x l tr p)
     (BudU.fq_chain (p.isLt.trans (by decide)) _ _ _ (by omega) _ _ _)
 
-variable {sd : List GoodDigest} {sw : Words}
+variable {sd : List PairedVerify.Item} {sw : Words}
 
 theorem ht_closed (a : Plant) (hu : ¬ Pub sd sw T) (k i n : Nat) (b c : Node) :
     publicReads sd sw a (.inl ⟨T,k,i,n,b,c⟩) = none := by
@@ -307,8 +308,22 @@ theorem enough (t : STree) :
 
 abbrev ix (i : Fin 1500000) : TimeN := i.castLE (by decide)
 
+set_option maxRecDepth 8192 in
+attribute [local irreducible] HT0.accepted HT0.checked skipOK decodeHWotsTarget in
+theorem missed {l : Nat} (hl : l < 4) (ht : 0 < htCarryT l) :
+    pr (fun u => ¬ Good (decodeU l 0) (testU (skipOK l) l) u) = qE (1 - CapU.hit l) := by
+  by_cases z : l = 0
+  · subst l
+    rw [show decodeU 0 0 = HT0.checked 0 from funext (decodeU_zero 0), testU, if_pos (rfl : (0 : Nat) = 0)]
+    exact HT0.pr_not_good ht
+  have eq : decodeU l 0 = decodeHWotsTarget l 0 := by
+    funext a
+    rw [decodeU, if_neg z]
+  rw [eq, testU, if_neg z]
+  exact CapU.pr_not_good hl ht
+
 theorem no_accept (v : CircuitVals) (w : WotsLeaf) (f : Strm)
-    (h : ∀ i, ¬ Good (decodeHWotsTarget w.l.val 0) (skipOK w.l.val) (f (ix i))) :
+    (h : ∀ i, ¬ Good (decodeU w.l.val 0) (testU (skipOK w.l.val) w.l.val) (f (ix i))) :
     pairU (skipOK w.l.val) v (stream f) w = none := by
   by_contra hn
   obtain ⟨p,hp⟩ := Option.ne_none_iff_exists'.mp hn
@@ -319,7 +334,7 @@ theorem no_accept (v : CircuitVals) (w : WotsLeaf) (f : Strm)
   have hc : Bud.One (ctxU w (ctxOf v w.sub)) := Bud.one_up (Memo.one v w.sub) _ _ _ _
   have hw : ∀ H, Bud.Weigh H (ctxU w (ctxOf v w.sub)) (Memo.weight w.sub) :=
     fun H => Memo.weigh H v w.sub
-  have hb := Memo.fullU_len (fixedLeaf v) (stream f) _ (accU (skipOK w.l.val) w.l.val 0)
+  have hb := Memo.fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
     _ hc hw w.sub.shape w.sub.height
   have hj := hi.trans_le (hb.1.trans (hb.2.trans (enough _)))
   unfold wordU at hok
@@ -335,10 +350,10 @@ variable [Fintype Site]
 theorem dead (v : CircuitVals) (w : WotsLeaf) :
     1 / 2^60 ≤ pr (fun x : Draw =>
       pairU (skipOK w.l.val) (Leak.refresh v x.1) (stream x.2) w = none) := by
-  let P := fun u => ¬ Good (decodeHWotsTarget w.l.val 0) (skipOK w.l.val) u
+  let P := fun u => ¬ Good (decodeU w.l.val 0) (testU (skipOK w.l.val) w.l.val) u
   have ht : 0 < htCarryT w.l.val := by unfold htCarryT; split <;> decide
   refine (miss_lower w.l.isLt).trans ?_
-  rw [← CapU.pr_not_good w.l.isLt ht, ← all_prob,
+  rw [← missed w.l.isLt ht, ← all_prob,
     ← CapU.pr_comp ix (fun _ _ h => Fin.ext (congrArg (fun u : TimeN => u.val) h)) (fun g => ∀ i, P (g i)),
     ← CapU.pr_part (Equiv.prodComm Leak.LeafDraw Strm) (fun f => ∀ i, P (f (ix i)))]
   exact pr_mono fun x hx => no_accept _ _ _ hx
@@ -376,7 +391,7 @@ open Classical
 noncomputable def factor (w : Plant) (t : STree) : ℝ≥0∞ :=
   if t.up.isSome ∧ ¬ (pairA w.vals (w.sr t) t).isSome then 2^60 else 2
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
 theorem lower (t : STree) {a : Plant} (hs : Seen sd sw w0 a) :
     1 / factor w0 t ≤ pr (fun x : Draw => t.up.isSome →

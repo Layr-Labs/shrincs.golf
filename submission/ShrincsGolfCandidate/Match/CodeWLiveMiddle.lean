@@ -7,6 +7,8 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 
+/-! At middle rounds, an outside visitor moves to the low class with
+probability 1/8. All outside draws use one common denominator. -/
 def outsideSum (o : ℕ) (f : ℕ → ℚ) := ∑ e ∈ range (o+1), (weight o e : ℚ) * f e
 
 theorem outside_step (o : ℕ) (f : ℕ → ℚ) :
@@ -104,6 +106,9 @@ theorem outside_error (o E : ℕ) (f : ℕ → ℚ) (v : ℕ → ℕ)
   change _ ≤ (↑(x / 2^(3*o)) : ℚ) + _
   linarith only [this]
 
+/-- Outside and low traffic preserve the target owner count. The low
+traffic multiplies the number of group-only visitors by the polynomial
+7+X. Drop the continuation as soon as the group exceeds its limit. -/
 def lookup (l j : ℕ) (v : Rows) (p : Pop) :=
   if p 1 < l+1-p 0 then get (atH v (p 0) (p 1) (p 2)) j else 0
 
@@ -176,6 +181,9 @@ theorem no_sweep {v : Rows} (nv : NoOwn v) (h o j : ℕ) : sweepAt 7 0 h o j v =
     | succ h ih => simp [advance,ih]
   simp [sweepAt,z]
 
+/-- Local coefficient interface. The arguments to f are the child
+owner count, extra low count and score. On the right no child has a
+low-only hit, since the low mask has just one matching leaf. -/
 def MiddleLaw (U k : ℕ) (s : Bool) : Prop :=
   ∀ r : Fin 15, 2 ≤ r.val → r.val < 14 → ∀ a b, 0 < a → a+b ≤ 7 →
     ∀ j < 79, ∀ f : Cell → ℕ, (∀ i, j < i.2 → f i = 0) →
@@ -301,6 +309,8 @@ def terminal (U k : ℕ) (s : Bool) :=
 
 def error (q n : ℕ) := 1+n*(q+1+78*24*2^20+1)
 
+/-- The twelve middle steps require just one common law and the terminal
+estimate, with no free hypotheses on the intermediate arrays. -/
 theorem middle_chain (law : MiddleLaw U k s) (last : terminal U k s)
     (lq : 2 ≤ q) (hq : q ≤ 28) (t : ℕ) (ht : t ≤ 12)
     (rs : Fin (t+1) → Fin 15) (order : ∀ i, (rs i).val + t = 14 + i.val)
@@ -372,6 +382,8 @@ theorem lengths {a b : ℕ} (hm : a+b ≤ 7) (k : ℕ) :
   · rw [List.getElem?_eq_none (by omega)]
     exact row_zero _
 
+/-- The nonzero child rows have a single index. All entries off that axis
+have zero truncated weight. Only 24 digits per row need comparison. -/
 def Digits (U k : ℕ) (s : Bool) : Prop :=
   ∀ r : Fin 15, 2 ≤ r.val → r.val < 14 → ∀ a b, 0 < a → a+b ≤ 7 →
     ∀ i t, i+t ≤ a+b → ∀ d < 24, 0 < i+t →

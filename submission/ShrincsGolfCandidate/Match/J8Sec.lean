@@ -1,7 +1,10 @@
+-- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.Match.J8Bill
 
+/-! The table supplies a bound on the digest tape. The early-hit observer
+may depend on both the environment and the independent external hash table. -/
 namespace ShrincsGolfCandidate.J7
 open S2795.Security (ofQ)
 open scoped ENNReal
@@ -15,16 +18,16 @@ end ShrincsGolfCandidate.J7
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 (ev_const ev_swap)
-open S2769 (GoodDigest)
 open S2769.Red
 open PkJ (RowFailLaw rowAlive)
 open S2769.Security (Q_MIN)
 open S54 (Env Observer coverageParams projectedCost earlyMean realCost realCost_mono)
 open scoped ENNReal
 
+/-- Only the digest law and failure law are needed to bound the tape mean. -/
 def WinBillJ8 (cap : ℕ → ℕ) : Prop :=
   ∀ Q : ℕ, Q_MIN ≤ Q → Q ≤ 2^127 → ∀ {α : Type} (σ : ProbComp α)
-    (fails : α → Set (Fin 4 × Nat)) (P : α → S54.Params GoodDigest),
+    (fails : α → Set (Fin 4 × Nat)) (P : α → S54.Params S2769.PairedVerify.Item),
     RowFailLaw σ fails → (∀ a, S54.IsKey (rowAlive (fails a)) (P a)) →
     J7.windowCost (cap Q) Q (expectedValue σ fun a => J4.tapeMean Q (cap Q) (coverageParams (P a))) ≤
       (Q : ℝ≥0∞) / 2^127
@@ -39,6 +42,7 @@ theorem winBillJ8_of_tape (cap : ℕ → ℕ)
   fun Q hl hh _ σ fails P hf hp => h Q hl hh σ fails (coverageParams ∘ P) hf
     (fun a => (hp a).coverage)
 
+/-- The projection at one budget uses only the moment at the selected cap. -/
 theorem projectedCost_le_of_early {α τ : Type} (σ : ProbComp α) (key : α → Env) (tables : ProbComp τ)
     (A : α → τ → Observer) (hF : RowFailLaw σ (Env.fails ∘ key))
     {Q N : ℕ} (hl : Q_MIN ≤ Q) (hh : Q ≤ 2^127) (half : J4.HalfFacts)
@@ -82,7 +86,7 @@ theorem strideWindows : StrideWindows cap :=
   fun adv D _ hl hh => projectedCost_le half moments bill _ _ _ (S54.observe adv D)
     (S54.failures adv D) hl hh
 
-theorem ideal_secure_j8 : S2795.Transfer.IdealSecure (sizes := Sizes69) idealProgram :=
+theorem ideal_secure_j8 : S2795.Transfer.IdealSecure (sizes := Sizes69) pairedProgram :=
   ideal_secure_of_windows (strideWindows half moments bill)
 
 end

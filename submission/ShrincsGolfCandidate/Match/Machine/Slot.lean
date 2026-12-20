@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 
@@ -139,8 +140,8 @@ theorem residue_eq {m : Nat} (hm : 0 < m) (hu : m ≤ 2^24) {cur : Node} (hc : c
   conv_rhs => rw [← heq, Nat.add_mod, Nat.mul_mod]
   rw [Nat.add_mod_mod]
 
-theorem slotMod_le (p : HTPos) {j : Nat} (hj : j < 36) : slotMod p j ≤ 540 := by
-  have bound (f : Fin 4) : ∀ i < 36, (routeMods f).getD i 1 ≤ 540 := by
+theorem slotMod_le (p : HTPos) {j : Nat} (hj : j < 36) : slotMod p j ≤ 1080 := by
+  have bound (f : Fin 4) : ∀ i < 36, (routeMods f).getD i 1 ≤ 1080 := by
     fin_cases f <;> decide +kernel
   rw [slotMod, (route_layout p).1]
   exact bound _ _ hj

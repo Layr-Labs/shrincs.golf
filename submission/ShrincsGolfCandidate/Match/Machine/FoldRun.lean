@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the compact read-only data layout. Use the new symmetric table size.
 import Mathlib.Data.List.GetD
@@ -111,7 +112,7 @@ theorem fold_entry_base {s : MachineState} (l : Fin 4)
     (valid : Site tab l) (data : DataAt (paddedFoldTable (row91 l)) tab s) {i d : Nat}
     (hi : i < 9) (hd : d < htW l) :
     let a := tab + tabOffset l i d
-    let r := S54F.package91 l
+    let r := row91 l
     (s.getHalfword (BitVec.ofNat 64 a)).zeroExtend 64 = BitVec.ofNat 64 (payload r i d) ∧
     (s.getHalfword (BitVec.ofNat 64 (a+2))).zeroExtend 64 =
       BitVec.ofNat 64 (foldPrefixMask r (r.plain+i) d) := by
@@ -852,11 +853,32 @@ private theorem check1 (c : Nat) (hc : c < 22) : BeginChecked 1 c := by
   · exact check1_12 c (by omega) d
   exact check1_18 c (by omega) hc
 
+private theorem check2_0 (c : Nat) (lo : 0 ≤ c) (hi : c < 6) : BeginChecked 2 c := by
+  interval_cases c <;> exact ⟨rfl,rfl⟩
+
+private theorem check2_6 (c : Nat) (lo : 6 ≤ c) (hi : c < 12) : BeginChecked 2 c := by
+  interval_cases c <;> exact ⟨rfl,rfl⟩
+
+private theorem check2_12 (c : Nat) (lo : 12 ≤ c) (hi : c < 18) : BeginChecked 2 c := by
+  interval_cases c <;> exact ⟨rfl,rfl⟩
+
+private theorem check2_18 (c : Nat) (lo : 18 ≤ c) (hi : c < 21) : BeginChecked 2 c := by
+  interval_cases c <;> exact ⟨rfl,rfl⟩
+
+private theorem check2 (c : Nat) (hc : c < 21) : BeginChecked 2 c := by
+  by_cases a : c < 6
+  · exact check2_0 c (by omega) a
+  by_cases b : c < 12
+  · exact check2_6 c (by omega) b
+  by_cases d : c < 18
+  · exact check2_12 c (by omega) d
+  exact check2_18 c (by omega) hc
+
 theorem begin_checked (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : BeginChecked l c := by
   fin_cases l
   · exact check0 c hc
   · exact check1 c hc
-  · exact check0 c hc
+  · exact check2 c hc
   · change c < 22 at hc
     change BeginChecked 3 c
     by_cases h : c < 2
@@ -1330,7 +1352,7 @@ root store. Only the two scratch regions and the 72-byte output may change. -/
 theorem leaf_run_base (valid : Site tab l) {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
     (h : GenAtBase tab l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) s) :
-    SimRun image s (htLeafM l tree lf co false) (total l (row91 l).size).steps fun t y k =>
+    SimRun image s (PairedVerify.NewRow.htLeafM l tree lf co false) (total l (row91 l).size).steps fun t y k =>
       t.pc = next base (leafCode l) ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase tab l tree 0 (fun _ _ => 0) t ∧ RegsPreserved walkRegs s t ∧
@@ -1350,7 +1372,7 @@ theorem fold_entry {s : MachineState} (l : Fin 4)
     (data : DataAt (paddedFoldTable (row91 l)) (tabBase l) s) {i d : Nat}
     (hi : i < 9) (hd : d < htW l) :
     let a := tabBase l + tabOffset l i d
-    let r := S54F.package91 l
+    let r := row91 l
     (s.getHalfword (BitVec.ofNat 64 a)).zeroExtend 64 = BitVec.ofNat 64 (payload r i d) ∧
     (s.getHalfword (BitVec.ofNat 64 (a+2))).zeroExtend 64 =
       BitVec.ofNat 64 (foldPrefixMask r (r.plain+i) d) :=
@@ -1420,7 +1442,7 @@ theorem prefix_run (space : Space src dst) (hlo : lf < 1024)
 theorem leaf_run {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
     (h : GenAt l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) s) :
-    SimRun image s (htLeafM l tree lf co false) (total l (row91 l).size).steps fun t y k =>
+    SimRun image s (PairedVerify.NewRow.htLeafM l tree lf co false) (total l (row91 l).size).steps fun t y k =>
       t.pc = next base (leafCode l) ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       Buffers l tree 0 (fun _ _ => 0) t ∧ RegsPreserved walkRegs s t ∧
@@ -1439,7 +1461,7 @@ theorem leaf_run_keygen {image : Image} {base : Word} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (link : CodeAt image base (leafCode 3)) (pc : s.pc = base)
     (h : GenAtBase 0xfff9f0 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s) :
-    SimRun image s (htLeafM 3 tree lf co false) (total 3 (row91 3).size).steps fun t y k =>
+    SimRun image s (PairedVerify.NewRow.htLeafM 3 tree lf co false) (total 3 (row91 3).size).steps fun t y k =>
       t.pc = next base (leafCode 3) ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase 0xfff9f0 3 tree 0 (fun _ _ => 0) t ∧ RegsPreserved walkRegs s t ∧
@@ -1919,21 +1941,21 @@ theorem offset_mono (l : Fin 4) (h : i ≤ j) : offset l i ≤ offset l j := by
 theorem count (l : Fin 4) : offset l (row91 l).size = activeCount l := by
   fin_cases l <;> decide +kernel
 
-theorem width (l : Fin 4) (c : Nat) : (row91 l).top c + 1 = htWidth l c := by
+theorem width (l : Fin 4) (c : Nat) : (row91 l).top c + 1 = PairedVerify.NewRow.width l c := by
   have hw : htW l = 54 ∨ htW l = 43 := (row91 l).shape.2.2.1
-  have cuts : (row91 l).cuts = htCut l := by fin_cases l <;> rfl
-  unfold S54F.Row.top S54F.Row.width htWidth
+  have cuts : (row91 l).cuts = PairedVerify.NewRow.cuts l := by fin_cases l <;> rfl
+  unfold S54F.Row.top S54F.Row.width PairedVerify.NewRow.width
   rw [cuts]
   change htW l - _ - 1 + 1 = _
   split <;> omega
 
 theorem address_eq (l : Fin 4) (c : Nat) :
-    offset l c = c*htW l - min c (htCut l) := by
+    offset l c = c*htW l - min c (PairedVerify.NewRow.cuts l) := by
   have hw : htW l = 54 ∨ htW l = 43 := (row91 l).shape.2.2.1
   induction c with
   | zero => simp [offset]
   | succ c ih =>
-    rw [offset,Nat.add_assoc,width,ih,Nat.succ_mul,htWidth]
+    rw [offset,Nat.add_assoc,width,ih,Nat.succ_mul,PairedVerify.NewRow.width]
     rcases hw with h|h <;> rw [h] <;> split <;> omega
 
 def price (l : Fin 4) (i c : Nat) : ExecCost :=
@@ -1959,7 +1981,7 @@ theorem piece_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
       ((row91 l).start (row91 l).top c) (x c)) (fee l i c).steps fun t w k =>
       t.pc = next base (chainCode l c) ∧ GenAt l tree lf src dst x (c+1) (Function.update v c w) t ∧
       Move l dst i (i+(row91 l).top c+1) s t ∧
-      (∀ j < htWidth l c, Point l (i+(row91 l).top c+1) (i+j) t (w j)) ∧ k = fee l i c := by
+      (∀ j < PairedVerify.NewRow.width l c, Point l (i+(row91 l).top c+1) (i+j) t (w j)) ∧ k = fee l i c := by
   obtain ⟨start,tail⟩ := split_code link
   obtain ⟨body,finish⟩ := split_code tail
   obtain ⟨u,run,wu,ru,mu⟩ := begin_run sp hlo hc g start pc
@@ -1994,7 +2016,7 @@ theorem prefix_run (sp : Space src dst) (hlo : lf < 1024)
     SimRun image s ((row91 l).runM (address tree lf) (row91 l).top x c) (price l i c).steps
       fun t v k => t.pc = next base (prefixCode l c) ∧ GenAt l tree lf src dst x c v t ∧
         Move l dst i (i+offset l c) s t ∧
-        (∀ a < c, ∀ j < htWidth l a, Point l (i+offset l c) (i+offset l a+j) t (v a j)) ∧
+        (∀ a < c, ∀ j < PairedVerify.NewRow.width l a, Point l (i+offset l c) (i+offset l a+j) t (v a j)) ∧
         k = price l i c := by
   induction c with
   | zero =>
@@ -2033,19 +2055,19 @@ def afterLeaf (l : Fin 4) (lf : Nat) := first l lf + activeCount l
 
 structure Recorded (l : Fin 4) (lf : Nat) (a : Active) (s : MachineState) : Prop where
   len : a.length = htL l
-  size : ∀ c < htL l, (a.getD c []).length = htWidth l c
-  point : ∀ c < htL l, ∀ j < htWidth l c,
+  size : ∀ c < htL l, (a.getD c []).length = PairedVerify.NewRow.width l c
+  point : ∀ c < htL l, ∀ j < PairedVerify.NewRow.width l c,
     Point l (afterLeaf l lf) (first l lf+offset l c+j) s ((a.getD c []).getD j 0)
 
 theorem saved_chain (v : S54F.Table) (hc : c < htL l) :
-    (saved l v).getD c [] = (List.range (htWidth l c)).map (v c) := by
-  simp [saved,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range,hc]
+    (PairedVerify.NewRow.saved l v).getD c [] = (List.range (PairedVerify.NewRow.width l c)).map (v c) := by
+  simp [PairedVerify.NewRow.saved,PairedVerify.NewRow.width_eq l.isLt,List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range,hc]
 
 theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
     (g : GenAt l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) s)
     (cur : Cursor l (first l lf) s) :
-    SimRun image s (htLeafM l tree lf co true) (price l (first l lf) (row91 l).size).steps
+    SimRun image s (PairedVerify.NewRow.htLeafM l tree lf co true) (price l (first l lf) (row91 l).size).steps
       fun t y k => t.pc = next base (leafCode l) ∧ y.1.length = 3 ∧
         (∀ i < 3, NodeAt t (W (dst+24*i)) (y.1.getD i 0)) ∧
         Buffers l tree 0 (fun _ _ => 0) t ∧ Move l dst (first l lf) (afterLeaf l lf) s t ∧
@@ -2070,12 +2092,12 @@ theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
   · intro j hj
     have nd := g'.outs j (by unfold S54F.Row.size; omega)
     interval_cases j <;> exact nd
-  · simp [saved]
+  · simp [PairedVerify.NewRow.saved]
   · intro c hc
-    change ((saved l v).getD c []).length = _
+    change ((PairedVerify.NewRow.saved l v).getD c []).length = _
     rw [saved_chain v hc]; simp
   · intro c hc j hj
-    change Point _ _ _ _ (((saved l v).getD c []).getD j 0)
+    change Point _ _ _ _ (((PairedVerify.NewRow.saved l v).getD c []).getD j 0)
     rw [saved_chain v hc]
     simp only [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range,hj,if_true,
       Option.map_some,Option.getD_some]
@@ -2130,8 +2152,8 @@ theorem flush_run (link : CodeAt image base flushCode) (pc : s.pc = base)
     rw [mem,if_pos rfl]; exact cur.2.2 b hb
 
 theorem Recorded.active {a : Active} (h : Recorded l lf a s) (hl : l.val < 3)
-    (hc : c < htL l) (hj : j < htWidth l c) :
-    NodeAt s (W (activeBase l + 24*(c*htW l-min c (htCut l)+j))) ((a.getD c []).getD j 0) := by
+    (hc : c < htL l) (hj : j < PairedVerify.NewRow.width l c) :
+    NodeAt s (W (activeBase l + 24*(c*htW l-min c (PairedVerify.NewRow.cuts l)+j))) ((a.getD c []).getD j 0) := by
   have low : isTop l = false := decide_eq_false (by omega)
   simpa only [Point,low,Bool.false_eq_true,if_false,first,Nat.zero_add,wide,address_eq]
     using h.point c hc j hj

@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+import ShrincsGolfCandidate.Match.J6Floor
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.RedPkELaw
@@ -18,9 +20,9 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 local notation "cE" => PkE.circuitCharge
 open scoped ENNReal
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
-theorem rem_reveal {sd' : List GoodDigest} {sw' : Words}
+theorem rem_reveal {sd' : List PairedVerify.Item} {sw' : Words}
     (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
     (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
     expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) =
@@ -122,8 +124,8 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 open scoped ENNReal
 
 /-- H2. -/
-theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
-  security_below_keygen_of idealProgram Q_KEYGEN
+theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] = 0 :=
+  security_below_keygen_of pairedProgram Q_KEYGEN
     (fun h sk => by change Q_KEYGEN ≤ calls h (some <$> keygenIdeal sk); rw [calls_map]; exact calls_keygenIdeal_ge h sk) adv Q hQ
 
 end ShrincsGolfCandidate.S2769.Red.PkK
@@ -145,7 +147,7 @@ theorem trees_fail :
   PkI.trees_fail
 
 theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] = 0 :=
   PkK.security_below_keygen adv Q hQ
 
 end ShrincsGolfCandidate.S2769.Red
@@ -160,11 +162,11 @@ open J8 J8.R1
 open J4 (baseGuess halfBadCharge)
 open scoped ENNReal
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
 /-- The non-merge field of GuessLaws. -/
 def OtherGuesses : Prop :=
-  ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
+  ∀ (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
     SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤
       baseGuess w0 q + halfBadCharge sd + seedExtra
@@ -185,7 +187,7 @@ theorem regular_guard {q : Query} (hm : mergeFrameR1 q = none) (y : BitVec 256)
   rw [← seedExtra_add,baseGuess,hf]
   exact add_le_add_left le_self_add _
 
-theorem pot_reveal (raw : CtrTab) {sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd')
+theorem pot_reveal (raw : CtrTab) {sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd')
     (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (checks : List Check) :
     expectedValue (rem sd (swOf raw sd w0) w0) (fun w =>
       unionPot sd' (swOf raw sd' w) w checks) = unionPot sd (swOf raw sd w0) w0 checks :=

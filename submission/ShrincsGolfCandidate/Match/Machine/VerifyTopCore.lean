@@ -1,10 +1,7 @@
--- Modified 2026-12-19 (Yukon, verify VS): start-up 110,904 cycles, unpacker 17,564: VF_OWN 256,154 -> 256,548, bound 130 * 2,259 + 256,548 = 550,218 <= 550,800.
--- Modified 2026-12-19 (Yukon, verify VT): the unpacker takes 17,214 cycles: VF_OWN 255,937 -> 256,154, bound 130 * 2,259 + 256,154 = 549,824 <= 550,800.
 -- Modified 2026-12-19 (Yukon, verify T2): start-up 110,860 cycles: VF_OWN 249,480 -> 255,937 (bound 549,607 <= 550,800).
 -- Modified 2026-12-19 (Yukon, verify L): `ht_verify` 102,423: VF_OWN 247,006 -> 249,480, bound 130 * 2,259 + VF_OWN = 543,150 <= 550,800.
 -- Modified 2026-12-19 (Yukon, verify V2): start-up 104,403, `bgs_verify` 22,880, `ht_verify` 99,949: VF_OWN 246,912 -> 247,006, bound 130 * 2,259 + VF_OWN = 540,676 <= 550,800.
 -- Modified 2026-12-19 (Yukon, verify V1): the start-up takes 104,400 steps (bounded row loop, plain copy: -9,759): VF_OWN 256,671 -> 246,912, bound 130 * 2,259 + VF_OWN = 540,582 <= 550,800.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); it replaces bruce-104's PR 1025 version (compact verifier entry and scaled dictionary arithmetic, 10,508 bytes) together with its header line; verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify psplit): the start-up takes 114,159 steps (two prepare jumps, +2): VF_OWN 256,669 -> 256,671, bound 130 * 2,259 + VF_OWN = 550,341 <= 550,800.
 -- Modified 2026-12-18 (Yukon, verify tramp): the start-up takes 114,157 steps (decoder setup and handoff jumps, +2): VF_OWN 256,667 -> 256,669, bound 130 * 2,259 + VF_OWN = 550,339 <= 550,800.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
@@ -14,25 +11,13 @@
 -- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): VF_OWN 255,391 -> 255,382, bound 130 * 2,259 + 255,382 <= 550,800; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
 -- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): the verifier start-up is 60 steps shorter: VF_OWN 255,451 -> 255,391, bound 130 * 2,259 + 255,391 <= 550,800; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter (PR 996 rank generator +1,668, end-pointer quad loop -2,640): VF_OWN 256,423 -> 255,451, bound 130 * 2,259 + VF_OWN = 549,121 <= 550,800.
--- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Combined bound including the verifier tape decoder and new routes is 256,423.
--- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
--- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
--- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
 -- Modified 2026-12-17 (Yukon, pad chain): the pad chain costs 372 cycles and the branch dispatcher saves 6; the own-cycle bound rises to 250,892.
 -- Modified 2026-12-16 (Yukon, digit calls): the digit calls cost 223 cycles; the own-cycle bound rises to 250,526.
 -- Modified 2026-12-16 (Yukon, scan loop): the scan loop costs 1,091 cycles; the own-cycle bound rises to 250,303.
 -- Modified 2026-12-16 (Yukon, limb loop): the limb-copy loop saves 88 cycles; the own-cycle bound drops to 249,212.
 -- Modified 2026-12-16 (Yukon, group loop): the suffix loop saves 26 cycles; the own-cycle bound drops to 249,300.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
--- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
 -- Modified 2026-12-16 by PiHiker. Budget the 87 extra jumps in the verifier.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
@@ -239,12 +224,12 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256548 256547 Done := by
-  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, tb, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 110904 (by decide) le_rfl (n := 145644) (K := 145643) ?_
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255937 255936 Done := by
+  obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
+  refine Sim.steps st 110860 (by decide) (by decide) (n := 145077) (K := 145076) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
-  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro tb hsig
-  refine Sim.steps hst 17564 hk hc (n := 128080) (K := 128079) ?_
+  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
+  refine Sim.steps hst 16997 hk hc (n := 128080) (K := 128079) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -266,7 +251,7 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
         simp at hr
         rw [ha]
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)]
-      exact zero _ (by omega) (by omega) (by omega)
+      exact zero _ (by omega) (by omega)
     exact hash_run_of_bgs BG HT PS _ p1 p msg ((hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
       (msg_keep (s := s) hmsg (eqOn g3 (by decide)))
       ((hr.keep g3 (by decide) (by decide)).keep (ws := []) (fun _ _ => rfl) (by decide) (by decide))
@@ -287,7 +272,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 256548
+abbrev VF_OWN : Nat := 255937
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

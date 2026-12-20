@@ -165,19 +165,6 @@ theorem GuardRead.q_inj {a b : GuardRead} (h : a.q = b.q) : a = b := by
   cases hx
   rfl
 
-theorem GuardRead.not_static (a : GuardRead) (sk : SecretKey) (t : HTab) (s : Site) :
-    keyLoc sk t (.site s) ≠ some a.q := by
-  intro e
-  simp only [keyLoc] at e
-  split at e
-  · cases e
-  · rename_i hn
-    have h : frame a.q = some (s,(parents s).map (labelNode t.vals)) := by
-      rw [← Option.some.inj e]
-      exact (frame_site _ _ (List.length_map _)).trans (if_neg hn)
-    rw [a.frame_none] at h
-    cases h
-
 /-- Only the selected, still hidden predecessor is masked. Other reads
 of the same guard, including losing variants, use their memo answers. -/
 def GuardRead.hidden (a : GuardRead) (sd : List GoodDigest) (w : Plant) : Prop :=
@@ -371,28 +358,6 @@ theorem keyLoc_dep {t t' : HTab} {k : HKey}
     · exact congrArg (fun x => some (rootRepQuery 0 x)) (h .root (by decide))
     · exact congrArg (fun x => some (rootRepQuery 1 x)) (h (.rootRep 0) (by decide))
 
-theorem keyLoc_search_inj {sk : SecretKey} {t : HTab} {x : STree} {i j : TimeN} {q : Query}
-    (hi : keyLoc sk t (.srch x i) = some q) (hj : keyLoc sk t (.srch x j) = some q) :
-    i = j := by
-  simp only [keyLoc] at hi hj
-  obtain ⟨hi', e⟩ := List.getElem?_eq_some_iff.mp hi
-  obtain ⟨hj', e'⟩ := List.getElem?_eq_some_iff.mp hj
-  have eq := congrArg (fun q => (callsOf t.vals (t.sr x) x).idxOf q) (e.trans e'.symm)
-  simp only [(callsOf_once _ _ _).idxOf_getElem] at eq
-  exact Fin.ext eq
-
-/-- The preplanted HT answers never consume search indices, including
-the two children of an unpublished height-one pair. -/
-theorem keyLoc_search_ne_leaf (sk : SecretKey) (t : HTab) (x : STree) (i : TimeN)
-    (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) :
-    keyLoc sk t (.srch x i) ≠ some (canonicalQuery t.vals (.htLeaf l tree lf n)) := by
-  intro e
-  have he := callsOf_fresh (v := t.vals) (f := t.sr x) (t := x)
-    (List.mem_of_getElem? (i := i.val) e)
-  unfold fixedLeaf canonicalQuery at he
-  rw [frame_site _ _ (List.length_map _)] at he
-  simp [Site.virtual,Site.shared,Site.inSearch] at he
-
 end Memo
 
 /-! ### Monotone disclosure, common guesses and two-answer hits -/
@@ -425,12 +390,6 @@ theorem rawVisible_mono {sd sd' : List GoodDigest} {sw sw' : Words}
     {s : Site} (h : RawVisible sd sw s) : RawVisible sd' sw' s := by
   exact ⟨disclosed_mono hd hw h.1, h.2.1,
     h.2.2.imp_right fun ho u hu => disclosed_mono hd hw (ho u hu)⟩
-
-theorem MergeGroup.hiddenMatch_eq (g : MergeGroup) (i j : Fin 8)
-    (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (xs : List Node) :
-    HiddenMatch v sd sw (g.site i) xs ↔ HiddenMatch v sd sw (g.site j) xs := by
-  unfold HiddenMatch
-  rw [g.parents_eq i j]
 
 theorem SynHit.mono {w : Plant} {l l' : List Check}
     (hc : ∀ ch ∈ l, ch ∈ l') (h : SynHit w l) : SynHit w l' := by

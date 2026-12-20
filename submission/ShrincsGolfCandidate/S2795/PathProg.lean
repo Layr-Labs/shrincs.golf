@@ -59,10 +59,6 @@ noncomputable def arr (q : ℕ) (R : List (List (List ℕ))) : List (List (List 
 
 /-! ### Own signatures: sums over the grid of thresholds (checked once, see `PathOwn.lean`) -/
 noncomputable def sumv (n : ℕ) (f : ℕ → ℕ) : ℕ := Nat.rec (motive := fun _ => ℕ) 0 (fun m ih => Nat.add ih (f m)) n
-/-- Pairs of last digits with sum `n` below `(c, d)`. -/
-def lst2 (c d n : ℕ) : ℕ := Nat.sub (cond (Nat.ble c n) c (Nat.succ n)) (Nat.sub (Nat.succ n) d)
-/-- Words with digit sum 9 below the grid point. -/
-noncomputable def wbl (a b c d : ℕ) : ℕ := sumv a fun x => sumv b fun y => cond (Nat.ble (Nat.add x y) 9) (lst2 c d (Nat.sub 9 (Nat.add x y))) 0
 noncomputable def tb4 (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) : List (List (List (List ℕ))) :=
   tb n0 fun a => tb n1 fun b => tb n2 fun c => tb n3 fun d => f a b c d
 noncomputable def g4 (A : List (List (List (List ℕ)))) (a b c d : ℕ) : ℕ := nth 0 (nth [] (nth [] (nth [] A a) b) c) d
@@ -79,8 +75,6 @@ noncomputable def dN4 (G : List (List (List (List ℕ)))) (a b c d : ℕ) : ℕ 
 noncomputable def ewt (T : List (List (List (List ℕ)))) (c0 c1 c2 c3 z0 z1 z2 z3 a b c d : ℕ) : ℕ :=
   Nat.add (Nat.add (cond (Nat.ble a c0) 0 (Nat.mul (g4 T (Nat.succ c0) (Nat.succ c1) (Nat.succ c2) (Nat.succ c3)) z0)) (cond (Nat.ble b c1) 0 (Nat.mul (g4 T a (Nat.succ c1) (Nat.succ c2) (Nat.succ c3)) z1)))
     (Nat.add (cond (Nat.ble c c2) 0 (Nat.mul (g4 T a b (Nat.succ c2) (Nat.succ c3)) z2)) (cond (Nat.ble d c3) 0 (Nat.mul (g4 T a b c (Nat.succ c3)) z3)))
-/-- Levels that are not completely covered, as bits. -/
-noncomputable def bit4 (c0 c1 c2 c3 a b c d : ℕ) : ℕ := Nat.add (Nat.add (cond (Nat.ble a c0) 1 0) (cond (Nat.ble b c1) 2 0)) (Nat.add (cond (Nat.ble c c2) 4 0) (cond (Nat.ble d c3) 8 0))
 noncomputable def fo {α β : Type} (f : α → β → β) (z : β) (l : List α) : β := List.rec z (fun a _ ih => f a ih) l
 /-- Thresholds of one level: all that are not full, or the full one. -/
 noncomputable def rgS (S k c : ℕ) : List ℕ := cond (Nat.beq (Nat.mod (Nat.div S k) 2) 1) (List.range (Nat.succ c)) [Nat.succ c]
@@ -195,7 +189,5 @@ noncomputable def eq3 : List (List (List ℕ)) → List (List (List ℕ)) → Bo
 /-- Score classes of `a` (downwards, `W` bits) upwards in `W0` bits. -/
 noncomputable def conv (W0 W M n a : ℕ) : ℕ := Nat.rec (motive := fun _ => ℕ) 0
   (fun j ih => Nat.add ih (Nat.shiftLeft (Nat.land (Nat.shiftRight a (Nat.mul W j)) M) (Nat.mul W0 (Nat.sub (Nat.sub n 1) j)))) n
-noncomputable def eqR (W0 W n : ℕ) (V C : List (List (List ℕ))) : Bool := force (Nat.sub (Nat.pow 2 W) 1) fun M =>
-  al2 (al2 (al2 fun v c => Nat.beq v (conv W0 W M n c))) V C
 noncomputable def bN (b : Bool) : ℕ := cond b 1 0
 end P512E

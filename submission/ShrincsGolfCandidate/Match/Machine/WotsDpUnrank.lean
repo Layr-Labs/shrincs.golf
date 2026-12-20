@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove both half calls, register preservation and unchanged public step and cycle bounds. Import the two machine proofs independently. Compose the mirror decoder with the original split and division proofs. Both bounds follow from the sum of emitted digits.
 import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord

@@ -77,63 +77,12 @@ theorem slot_sum (h : p.OK) : ∑ x : Pos p, x.slot = p.Z := by
   generalize p.N3 - p.D3 = y
   ring
 
-/-- Weight of one leaf of the top tree. -/
-theorem wgt_top (h : p.OK) (i : Nat) : wgt (Finset.univ.filter fun x : Pos p => x.lf3.val = i) * p.Z3 ≤ 6 * p.Z := by
-  obtain ⟨-, -, -, -, -, -, d1, d3, -⟩ := h
-  have h : wgt (Finset.univ.filter fun x : Pos p => x.lf3.val = i) ≤ 512 * (512 * (p.Z1 * 6)) := by
-    rw [wgt, Finset.sum_filter, sum_pos]
-    calc _ ≤ ∑ a : Fin 512, ∑ b : Fin p.N1, ∑ c : Fin 512, lw p.D1 b.val * 6 := by
-          refine Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => Finset.sum_le_sum fun c _ => ?_
-          by_cases hx : i < p.N3
-          · rw [Finset.sum_eq_single (⟨i, hx⟩ : Fin p.N3), if_pos rfl]
-            · exact Nat.mul_le_mul_left _ (lw_le _ _)
-            · intro d _ hd; rw [if_neg fun e => hd (Fin.ext e)]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          · rw [Finset.sum_eq_zero]
-            · exact Nat.zero_le _
-            · intro d _; exact if_neg fun (e : d.val = i) => hx (e ▸ d.isLt)
-      _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul, sum_lw d1.le]
-  refine (Nat.mul_le_mul_right _ h).trans (le_of_eq ?_)
-  simp only [Par.Z, Par.Z1, Par.Z3]
-  generalize p.N1 - p.D1 = x
-  generalize p.N3 - p.D3 = y
-  ring
-
-/-- Weight of the positions below one leaf of layer 1. -/
-theorem wgt_low (i j k : Nat) : wgt (Finset.univ.filter fun x : Pos p => x.lf3.val = i ∧ x.lf2.val = j ∧ x.lf1.val = k) ≤ 512 * 36 := by
-  refine (Finset.sum_le_card_nsmul _ _ 36 fun x _ => Nat.mul_le_mul (lw_le _ _) (lw_le _ _)).trans ?_
-  rw [smul_eq_mul]
-  refine Nat.mul_le_mul_right _ ?_
-  refine le_of_le_of_eq (card_fu (β := Fin 512) _ Pos.lf0 fun x y hp hq e => ?_) (Fintype.card_fin 512)
-  obtain ⟨a1, a2, a3⟩ := hp
-  obtain ⟨b1, b2, b3⟩ := hq
-  cases x; cases y
-  simp only [Pos.mk.injEq]
-  exact ⟨e, Fin.ext (a3.trans b3.symm), Fin.ext (a2.trans b2.symm), Fin.ext (a1.trans b1.symm)⟩
-
-theorem wgt_list {β : Type} [DecidableEq β] (f : Pos p → β) (C D : Nat) (h : ∀ x, wgt (Finset.univ.filter fun q => f q = x) * C ≤ D) :
-    ∀ xs : List β, wgt (Finset.univ.filter fun q => f q ∈ xs) * C ≤ xs.length * D
-  | [] => by simp [wgt]
-  | x :: xs => by
-    have h1 : wgt (Finset.univ.filter fun q => f q ∈ x :: xs) ≤ wgt (Finset.univ.filter fun q => f q = x) + wgt (Finset.univ.filter fun q => f q ∈ xs) := by
-      unfold wgt
-      rw [← Finset.sum_union_inter]
-      exact (Finset.sum_le_sum_of_subset (filter_cons f x xs)).trans (Nat.le_add_right _ _)
-    have h2 := wgt_list f C D h xs
-    have h3 := Nat.mul_le_mul_right C h1
-    have h4 := h x
-    rw [Nat.add_mul] at h3
-    rw [List.length_cons, Nat.add_mul, Nat.one_mul]; omega
-
 /-! ### Answers -/
 
 /-- Answers per unit of weight. -/
 @[irreducible] def Mch (p : Par) : Nat := p.MULT * Fintype.card Choice
 theorem Mch_of {C : Nat} (hC : Fintype.card Choice = C) (p : Par) : Mch p = p.MULT * C := by unfold Mch; exact congrArg (p.MULT * ·) hC
 theorem Mch_mul {C : Nat} (hC : Fintype.card Choice = C) (p : Par) (a : Nat) : a * p.MULT * C = a * Mch p := by rw [Mch_of hC, Nat.mul_assoc]
-theorem Mch_eq (p : Par) : Mch p = p.MULT * (2 ^ 70 * 255 ^ 13) := Mch_of card_choice p
-
 theorem target_dec_iff (h : p.OK) (tgt : Nat → Nat) (u : BitVec 256) (g : Good p) : decT h tgt u = some g ↔ dec h u = some (g, tgt g.pos.lf3.val) := by
   unfold decT
   cases hd : dec h u with
@@ -202,30 +151,6 @@ theorem shr_mul (h : p.OK) (x : Pos p) : ((x.slot * Mch p : Nat) : ℝ≥0∞) /
   calc (x.slot : ℝ≥0∞) * Mch p * (2 ^ 256)⁻¹ = (x.slot : ℝ≥0∞) * Mch p * (2 ^ 256)⁻¹ * (z * z⁻¹) := by rw [ENNReal.mul_inv_cancel hz t, mul_one]
     _ = _ := by ring
 
-/-- **One digest**: value `U` if it is refused, `B` of its position if it is accepted. -/
-theorem ev_digest (h : p.OK) (tgt : Nat → Nat) (ht : ∀ x, tgt x < p.T) (U : ℝ≥0∞) (B : Pos p → ℝ≥0∞) (f : BitVec 256 → ℝ≥0∞)
-    (hf : ∀ u, f u ≤ (decT h tgt u).elim U fun g => B g.pos) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f ≤ qE (1 - acc p) * U + qE (acc p) * ∑ x, shr x * B x := by
-  classical
-  have hno : Pr[fun u => decT h tgt u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (1 - acc p) := by
-    have h1 : Pr[fun u => ¬ decT h tgt u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (acc p) := by
-      rw [pr_unif, card_acc h tgt ht, acc, qE_div _ (by positivity), Nat.cast_pow, Nat.cast_ofNat]
-    have h2 := probEvent_not_uniform fun u => ¬ decT h tgt u = none
-    simp only [not_not] at h2
-    rw [h2, h1]
-    refine (ENNReal.eq_sub_of_add_eq (by unfold qE; exact ENNReal.ofReal_ne_top) ?_).symm
-    rw [← qE_add (sub_nonneg.mpr (acc_le h)) acc_nn, sub_add_cancel, qE_one]
-  have hB : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun u => (decT h tgt u).elim 0 fun g => B g.pos) = qE (acc p) * ∑ x, shr x * B x := by
-    rw [expectedValue_def, tsum_fintype]
-    simp only [probOutput_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat]
-    rw [← Finset.mul_sum, sum_answers h tgt ht B, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [nsmul_eq_mul, ← mul_assoc, ← mul_assoc, ← shr_mul h, div_eq_mul_inv, mul_comm ((2 : ℝ≥0∞) ^ 256)⁻¹]
-  calc expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f
-      ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun u => (if decT h tgt u = none then 1 else 0) * U + (decT h tgt u).elim 0 fun g => B g.pos) :=
-        expectedValue_mono _ fun u => (hf u).trans (by cases decT h tgt u <;> simp)
-    _ = _ := by rw [expectedValue_add, expectedValue_mul_const, expectedValue_ite_one, hno, hB]
-
 /-- Shares of a set of positions. -/
 theorem shr_set (h : p.OK) (S : Pos p → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) (hs : wgt (Finset.univ.filter S) * C ≤ D) (X : ℝ≥0∞) :
     ∑ x, shr x * (if S x then X else 0) ≤ qE ((D : ℚ) / ((C * p.Z : Nat) : ℚ)) * X := by
@@ -241,13 +166,6 @@ theorem shr_set (h : p.OK) (S : Pos p → Prop) [DecidablePred S] {C D : Nat} (h
   calc _ = ((∑ x ∈ Finset.univ.filter S, x.slot : Nat) : ℝ≥0∞) * C * (z⁻¹ * z) := by rw [div_eq_mul_inv]; ring
     _ = ((∑ x ∈ Finset.univ.filter S, x.slot : Nat) : ℝ≥0∞) * C := by rw [ENNReal.inv_mul_cancel hz t, mul_one]
     _ ≤ D := by exact_mod_cast hs
-
-/-- Mean of a value that only sees the number of shallow leaves (`shr_fts`). -/
-theorem shr_class (h : p.OK) (g : Nat → ℝ≥0∞) : ∑ x : Pos p, shr x * g x.sh =
-    (((npos p 0 * 25 : Nat) : ℝ≥0∞) * g 0 + ((npos p 1 * 30 : Nat) : ℝ≥0∞) * g 1 + ((npos p 2 * 36 : Nat) : ℝ≥0∞) * g 2) / (p.Z : ℝ≥0∞) := by
-  rw [← sum_class h, div_eq_mul_inv, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [shr, div_eq_mul_inv, mul_right_comm]
 
 end ShrincsGolfCandidate.CodeW.Dig
 
@@ -321,43 +239,5 @@ theorem maskRounds_le (U : Nat) (f : Nat → Bool) :
     (if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f ≤ 528 := by
   have h := maskExtras_le U f
   split_ifs at h ⊢ <;> omega
-
-theorem verifyMask_le (U : Nat) (f : Nat → Bool) (s : Nat) (hs : s ≤ 2) :
-    1 + ((if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f) +
-      (4 + s) + (1726 - s) ≤ VERIFY_COMPS := by
-  have h := maskRounds_le U f
-  unfold VERIFY_COMPS
-  omega
-
-/-- Each raw or synthesized classifier attains the upper bound in the mask
-model. The first flag selects the round-1 book when the route has 16 owners. -/
-theorem maskRounds_sharp (U : Nat) (syn : Bool) :
-    ∃ x : BitVec 16,
-      let f := fun r => x.toNat.testBit (16 - r)
-      f 1 = syn ∧ (if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f = 528 := by
-  by_cases hu : U = 16
-  · subst U
-    cases syn
-    · exact ⟨0x1998, by decide +kernel⟩
-    · exact ⟨0x9998, by decide +kernel⟩
-  · cases syn
-    · refine ⟨0x7198, ?_⟩
-      dsimp only
-      rw [maskExtras_eq]
-      simp only [hu, if_false, false_and]
-      decide +kernel
-    · refine ⟨0x9998, ?_⟩
-      dsimp only
-      rw [maskExtras_eq]
-      simp only [hu, if_false, false_and]
-      decide +kernel
-
-/-- The first flag of 0x7198 is raw. Widening the U16 mask at this string adds
-one compression. The U16 classifier charges six extra merge calls. -/
-theorem rawMask_boundary :
-    let f := fun r => (0x7198 : Nat).testBit (16 - r)
-    f 1 = false ∧ 1 + 522 + maskExtras 16 f + 4 + 1726 = 2259 ∧
-      1 + 522 + maskExtras 32 f + 4 + 1726 = 2260 := by
-  decide +kernel
 
 end ShrincsGolfCandidate.S2769.Bud

@@ -28,23 +28,11 @@ instance : NeZero (2 ^ SALT_BITS : ℕ) := ⟨by positivity⟩
 
 theorem salt_le_256 : SALT_BITS ≤ 256 := by decide
 
-def toR (z : Salt) : MRVal := BitVec.ofNat SALT_BITS z.val
 def ofR (r : MRVal) : Salt := (r.toNat : Salt)
 
-theorem toR_toNat (z : Salt) : (toR z).toNat = z.val := by
-  unfold toR; rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (ZMod.val_lt z)
 theorem ofR_val (r : MRVal) : (ofR r).val = r.toNat := by
   unfold ofR; rw [ZMod.val_natCast]; exact Nat.mod_eq_of_lt r.isLt
-theorem toR_ofR (r : MRVal) : toR (ofR r) = r := BitVec.eq_of_toNat_eq (by rw [toR_toNat, ofR_val])
-theorem ofR_toR (z : Salt) : ofR (toR z) = z := ZMod.val_injective _ (by rw [ofR_val, toR_toNat])
-theorem ofR_injective : Function.Injective ofR := fun a b h => by rw [← toR_ofR a, ← toR_ofR b, h]
-
 def lineG (r : Salt) (i : ℕ) : Salt := r + (i : Salt)
-
-/-- **The line of attempts**: the signer's salt `i` is the point `i` of the abstract line. -/
-theorem ofR_rAt (r : MRVal) (i : ℕ) : ofR (rAtM r i) = lineG (ofR r) i := by
-  apply ZMod.val_injective
-  rw [ofR_val, lineG, ZMod.val_add, ZMod.val_natCast, rAtM, BitVec.toNat_add, ofR_val, BitVec.toNat_ofNat]
 
 /-- The first salt of a message, from its answer of the salt hash. -/
 noncomputable def r0Dist : ProbComp Salt := (fun a : BitVec 256 => ofR (rOfAnsM a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))

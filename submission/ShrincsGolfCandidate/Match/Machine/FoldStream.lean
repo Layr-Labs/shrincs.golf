@@ -1,6 +1,4 @@
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk starts at 0xfff910, so the decoded fold stream is read at 0xfff630.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.Match.Machine.DpCalls
@@ -22,7 +20,30 @@ def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
 
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
-theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by decide +kernel
+-- Apply the existing FoldImg slice argument to the 3504-byte equality.
+private theorem stream_slices {xs ys : List Byte} {width count : Nat}
+    (rows : ∀ i : Fin count, (xs.drop (i.val * width)).take width =
+      (ys.drop (i.val * width)).take width)
+    (tail : xs.drop (count * width) = ys.drop (count * width)) : xs = ys := by
+  induction count generalizing xs ys with
+  | zero => simpa using tail
+  | succ n ih =>
+    have head : xs.take width = ys.take width := by simpa using rows ⟨0, by omega⟩
+    have rest : xs.drop width = ys.drop width := by
+      apply ih
+      · intro i
+        simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using rows i.succ
+      · simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using tail
+    calc
+      xs = xs.take width ++ xs.drop width := (List.take_append_drop _ _).symm
+      _ = ys.take width ++ ys.drop width := by rw [head, rest]
+      _ = ys := List.take_append_drop _ _
+
+theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by
+  refine stream_slices (width := 144) (count := 24) ?_ ?_
+  · intro i
+    fin_cases i <;> decide +kernel
+  · decide +kernel
 theorem dst_len : dst.length = 3504 := by
   rw [dst_eq,wordsLE_length,List.length_map,List.length_range]
 

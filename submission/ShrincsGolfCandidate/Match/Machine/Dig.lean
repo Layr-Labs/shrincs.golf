@@ -1,16 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier code behind the unpacker moved down by 78 words; addresses and jump words follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier code behind the unpacker moved down by 57 words; addresses and jump words follow.
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
--- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
@@ -66,13 +54,13 @@ theorem codeAt_decodeHmsgFields :
   exact CodeAt.sub codeAt_routines 141 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x15cc#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x17e8#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x15e8#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1804#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)
@@ -101,7 +89,7 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x1fc000ef#32, 0x08050263#32, 0x00058413#32, 0x2bc000ef#32, 0x4680106f#32]
+  [0x1fc000ef#32, 0x08050263#32, 0x00058413#32, 0x2bc000ef#32, 0x6840106f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 25) digestCalls := by
   have eq : (entryWords.drop 25).take 5 = digestCalls := by decide +kernel
   rw [← eq]

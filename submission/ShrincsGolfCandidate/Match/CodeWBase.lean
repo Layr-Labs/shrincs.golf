@@ -298,14 +298,6 @@ theorem knownRev_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) : ∀ k o, know
   | _ + 1, _, .inl ⟨c, hc, e⟩ => .inl ⟨c, h hc, e⟩
   | k + 1, _, .inr a => .inr fun x hx => knownRev_mono h k _ (a x hx)
 
-theorem covered_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {t : Choice} (c : covered U S t) : covered U T t := by
-  refine ⟨fun r hr d hd => ?_, fun d hd => ?_⟩
-  · rcases c.1 r hr d hd with ⟨i, hi, e⟩ | a
-    · exact .inl ⟨i, h hi, e⟩
-    · exact .inr fun x hx h1 h2 => knownRev_mono h _ _ (a x hx h1 h2)
-  · obtain ⟨i, hi, e⟩ := c.2 d hd
-    exact ⟨i, h hi, e⟩
-
 theorem opened_known {U : Nat} {S : Set Choice} {r o : Nat} (hr : r ≤ 14) (h : opened U S r o) : known U S r o := by
   unfold known
   rcases Nat.eq_or_lt_of_le hr with rfl | hr
@@ -351,8 +343,6 @@ noncomputable def avgSig (q : Nat) (f : Set Choice → ℚ) : ℚ := umean (Fin 
 
 /-- Direct and true coverage of a random target. -/
 noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
-noncomputable def covTrue (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t then 1 else 0
-
 /-- **Mean table**: `avg covDir ≤ m`. -/
 def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m
 
@@ -404,8 +394,6 @@ noncomputable def pathCov (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) : �
   umean (Fin 4 × ((r : Fin 15) → Fin (roundN r))) fun x => if coveredD U S (ofPath p x.1 x.2) then 1 else 0
 
 noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
-noncomputable def covTrue (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t then 1 else 0
-
 def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m
 def PairLe (U q : Nat) [NeZero U] (b : ℚ) : Prop :=
   avgSig q (fun S => umean (Pth U) fun p => ∑ p' : Pth U, if p' = p then 0 else pathCov U S p * pathCov U S p') ≤ b
@@ -416,14 +404,6 @@ def PathLe (U q : Nat) [NeZero U] (a b : ℚ) : Prop :=
 
 end Route
 
-theorem covered_route (U : Nat) (S : Set Choice) (t : Choice)
-    (h : ∀ r < 14, ∀ d < roundL r,
-      (∃ c ∈ S, owner U c r = owner U t r ∧
-        agr (roundL r) d (t.leaf r) (c.leaf r) ∧
-        (¬ agr (roundL r) (d+1) (t.leaf r) (c.leaf r) ∨ t.digitAt U r d ≤ c.digitAt U r d)) ∨
-      ∀ x < 2 ^ roundL r, agr (roundL r) d (t.leaf r) x →
-        ¬ agr (roundL r) (d+1) (t.leaf r) x → known U S (r+1) (child r (owner U t r) x))
-    (hl : coveredLast U S t) : Route.covered U S t := ⟨h, hl⟩
 end
 
 end ShrincsGolfCandidate.CodeW
@@ -461,27 +441,6 @@ noncomputable def Fg : (n : ℕ) → (A : Fin n → Type) → [∀ i, Fintype (A
   | 0, _, _, _, _ => fun _ => 1
   | n + 1, A, _, C, nx => Stp (C 0) (nx 0) (Fg n (fun i => A i.succ) (fun i => C i.succ) fun i => nx i.succ)
 
-theorem chain_le : ∀ (n : ℕ) (A : Fin n → Type) [∀ i, Fintype (A i)] (C : ∀ i, T → A i → Prop) (nx : ∀ i, T → A i → T) (τ : T)
-    (ev : (∀ i, A i) → Prop) (_ : ∀ ρ, ev ρ → ∃ st : Fin (n + 1) → T, st 0 = τ ∧
-      ∀ i : Fin n, C i (st i.castSucc) (ρ i) ∧ st i.succ = nx i (st i.castSucc) (ρ i)),
-    umean (∀ i, A i) (fun ρ => if ev ρ then 1 else 0) ≤ Fg n A C nx τ
-  | 0, A, _, C, nx, τ, ev, _ => umean_le_one_of_ind ev
-  | n + 1, A, _, C, nx, τ, ev, h => by
-    rw [← umean_equiv (Fin.consEquiv A), umean_prod]
-    refine umean_mono fun d => ?_
-    by_cases hC : C 0 τ d
-    · rw [if_pos hC]
-      refine chain_le n _ _ _ (nx 0 τ d) _ fun ρ hρ => ?_
-      obtain ⟨st, h0, hs⟩ := h _ hρ
-      refine ⟨fun i => st i.succ, ?_, fun i => ?_⟩
-      · have := (hs 0).2; rw [Fin.castSucc_zero, h0] at this; exact this
-      · exact hs i.succ
-    · rw [if_neg hC]
-      have : ∀ ρ : ∀ i : Fin n, A i.succ, (if ev (Fin.consEquiv A (d, ρ)) then (1 : ℚ) else 0) = 0 := fun ρ => if_neg fun hρ => hC (by
-        obtain ⟨st, h0, hs⟩ := h _ hρ
-        have := (hs 0).1; rw [Fin.castSucc_zero, h0] at this; exact this)
-      rw [umean_congr this]; unfold umean; simp
-
 /-- Good value functions: between 0 and 1, and antitone in the classes. -/
 structure Good [Preorder T] (F : T → ℚ) : Prop where
   nn : ∀ τ, 0 ≤ F τ
@@ -497,18 +456,6 @@ theorem Good.stp [Preorder T] {A : Type} [Fintype A] [Nonempty A] {C : T → A �
     · rw [if_pos h', if_pos (hC _ _ d h h')]; exact hF.anti _ _ (hn _ _ d h)
     · rw [if_neg h']; split_ifs; exacts [hF.nn _, le_rfl]
 
-/-- Bound the chain round by round. -/
-theorem Fg_le [Preorder T] : ∀ (n : ℕ) (A : Fin n → Type) [∀ i, Fintype (A i)] [∀ i, Nonempty (A i)] (C : ∀ i, T → A i → Prop)
-    (nx : ∀ i, T → A i → T) (_ : ∀ i τ τ' d, τ ≤ τ' → C i τ' d → C i τ d) (_ : ∀ i τ τ' d, τ ≤ τ' → nx i τ d ≤ nx i τ' d)
-    (V : Fin (n + 1) → T → ℚ) (_ : ∀ τ, 1 ≤ V (Fin.last n) τ)
-    (_ : ∀ (i : Fin n) (F : T → ℚ), Good F → (∀ τ, F τ ≤ V i.succ τ) → ∀ τ, Stp (C i) (nx i) F τ ≤ V i.castSucc τ),
-    Good (Fg n A C nx) ∧ ∀ τ, Fg n A C nx τ ≤ V 0 τ
-  | 0, _, _, _, _, _, _, _, _, hl, _ => ⟨⟨fun _ => zero_le_one, fun _ => le_rfl, fun _ _ _ => le_rfl⟩, hl⟩
-  | n + 1, A, _, _, C, nx, hC, hn, V, hl, hs => by
-    obtain ⟨g, b⟩ := Fg_le n (fun i => A i.succ) (fun i => C i.succ) (fun i => nx i.succ) (fun i => hC i.succ) (fun i => hn i.succ)
-      (fun i => V i.succ) hl fun i => hs i.succ
-    exact ⟨g.stp (hC 0) (hn 0), hs 0 _ g b⟩
-
 /-! ### Classes -/
 
 /-- Group and low-bit moduli of round `r`. -/
@@ -520,12 +467,6 @@ def clsN (r a b : ℕ) : Fin 4 := if a = b then 0 else if a % mg r = b % mg r th
 def cls (U r : ℕ) (t h : Choice) : Fin 4 := clsN r (owner U h r) (owner U t r)
 /-- Next class of a signature at leaf `x`, target leaf `l`. -/
 def nt (r : ℕ) (κ : Fin 4) (l x : ℕ) : Fin 4 := if x = l then ![0, 0, 1, 2] κ else if x % ml (r + 1) = l % ml (r + 1) then 2 else 3
-
-theorem nt_mono (r : ℕ) {κ κ' : Fin 4} (h : κ ≤ κ') (l x : ℕ) : nt r κ l x ≤ nt r κ' l x := by
-  unfold nt; split_ifs
-  · revert h; revert κ κ'; decide
-  · exact le_rfl
-  · exact le_rfl
 
 theorem owner_lt {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (c : Choice) :
     owner U c 0 < U ∧ owner U c 1 < 16 * U ∧ ∀ r, owner U c r < 512 := by
@@ -625,91 +566,8 @@ def Cov (r : Fin 15) (κ : I → Fin 4) (d : Rd I r) : Prop := (r.val < 14 → C
 
 def Nx (r : Fin 15) (κ : I → Fin 4) (d : Rd I r) (i : I) : Fin 4 := nt r (κ i) d.1.1 (d.2 i).1
 
-theorem Nx_mono (r : Fin 15) (κ κ' : I → Fin 4) (d : Rd I r) (h : κ ≤ κ') : Nx r κ d ≤ Nx r κ' d := fun i => nt_mono r (h i) _ _
-
-theorem le0 {a b : Fin 4} (h : a ≤ b) (hb : b = 0) : a = 0 := by subst hb; exact Fin.le_zero_iff.mp h
-
-theorem Cov_mono (r : Fin 15) (κ κ' : I → Fin 4) (d : Rd I r) (h : κ ≤ κ') (c : Cov r κ' d) : Cov r κ d := by
-  refine ⟨fun hr => ⟨fun j hj => ?_, ?_⟩, ?_⟩
-  · rcases (c.1 hr).1 j hj with ⟨i, hi, e⟩ | a
-    · exact .inl ⟨i, le0 (h i) hi, e⟩
-    · exact .inr fun y hy h1 h2 => by obtain ⟨i, hi, e⟩ := a y hy h1 h2; exact ⟨i, (h i).trans hi, e⟩
-  · rcases (c.1 hr).2 with ⟨i, hi⟩ | ⟨i, hi, e⟩
-    · exact .inl ⟨i, le0 (h i) hi⟩
-    · exact .inr ⟨i, (h i).trans hi, e⟩
-  · intro hr j hj
-    obtain ⟨i, hi, e⟩ := c.2 hr j hj
-    exact ⟨i, le0 (h i) hi, e⟩
-
-/-- A signature opens child `y` of the target's owner: same group, leaf `y`. -/
-theorem open_child {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (t h : Choice) {r y : ℕ} (hr : r < 14) (hy : y < 2 ^ roundL r)
-    (e : owner U h (r + 1) = child r (owner U t r) y) : cls U r t h ≤ 1 ∧ h.leaf r = y := by
-  have a3 := (owner_lt hU t).2.2 r
-  have b3 := (owner_lt hU h).2.2 r
-  have l2 := leaf_lt h r
-  rw [owner_succ U h (by omega), child] at e
-  have key : owner U h r % mg r = owner U t r % mg r ∧ h.leaf r = y := by
-    rcases Nat.lt_or_ge r 2 with h2 | h2
-    · have e1 : roundL r = 4 := if_pos h2
-      have e2 : mg r = 32 := if_pos h2
-      rw [e1] at e l2 hy; rw [e2]; norm_num at e l2 hy; omega
-    · have e1 : roundL r = 3 := by unfold roundL; rw [if_neg (by omega), if_pos hr]
-      have e2 : mg r = 64 := if_neg (by omega)
-      rw [e1] at e l2 hy; rw [e2]; norm_num at e l2 hy; omega
-  refine ⟨?_, key.2⟩
-  unfold cls clsN
-  split_ifs
-  · decide
-  · exact le_rfl
-  · exact absurd key.1 ‹_›
-  · exact absurd key.1 ‹_›
-
-theorem cls_zero {U r : ℕ} {t h : Choice} : cls U r t h = 0 ↔ owner U h r = owner U t r := by
-  unfold cls clsN; split_ifs with h1 h2 h3 <;> simp [h1]
-
-theorem leaf_eq (c : Choice) (r : Fin 15) : c.leaf r = (c.lf r).val := dif_pos r.isLt
 theorem digit_eq (c : Choice) (r : Fin 15) (d : ℕ) : c.digit r d = dgt r (c.wd r) d := by
   unfold Choice.digit Choice.digits dgt; rw [dif_pos r.isLt]
-
-/-- What round `r` sees of target `t` and signatures `H`. -/
-def obs (t : Choice) (H : I → Choice) (r : Fin 15) : Rd I r := ((t.lf r, t.wd r), fun i => ((H i).lf r, (H i).wd r))
-
-theorem cov_obs {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (t : Choice) (H : I → Choice) (c : coveredD U (Set.range H) t) (r : Fin 15) :
-    Cov r (fun i => cls U r t (H i)) (obs t H r) := by
-  have lt := leaf_eq t r
-  refine ⟨fun hr => ⟨fun j hj => ?_, ?_⟩, ?_⟩
-  · rcases (c.1 r hr).1 j hj with ⟨_, ⟨i, rfl⟩, e, m⟩ | a
-    · refine .inl ⟨i, cls_zero.mpr e, ?_⟩
-      unfold meets at m
-      rw [leaf_eq, leaf_eq, digit_eq, digit_eq] at m
-      exact m
-    · refine .inr fun y hy h1 h2 => ?_
-      obtain ⟨_, ⟨i, rfl⟩, e⟩ := a y hy (lt ▸ h1) (lt ▸ h2)
-      obtain ⟨p, e⟩ := open_child hU t (H i) hr hy e
-      exact ⟨i, p, (leaf_eq (H i) r).symm.trans e⟩
-  · rcases (c.1 r hr).2 with ⟨_, ⟨i, rfl⟩, e⟩ | ⟨_, ⟨i, rfl⟩, e⟩
-    · exact .inl ⟨i, cls_zero.mpr e⟩
-    · have e' : owner U t (r + 1) = child r (owner U t r) (t.leaf r) := by rw [owner_succ U t (by omega)]; rfl
-      obtain ⟨p, e⟩ := open_child hU t (H i) hr (leaf_lt t r) (e.trans e')
-      exact .inr ⟨i, p, (leaf_eq (H i) r).symm.trans (e.trans lt)⟩
-  · intro hr j hj
-    obtain rfl : r = 14 := Fin.ext hr
-    obtain ⟨_, ⟨i, rfl⟩, e, m⟩ := c.2 j hj
-    refine ⟨i, cls_zero.mpr e, ?_⟩
-    have l1 := leaf_eq t 14
-    have l2 := leaf_eq (H i) 14
-    have d1 := digit_eq t 14
-    have d2 := digit_eq (H i) 14
-    change t.leaf 14 = _ at l1; change (H i).leaf 14 = _ at l2
-    change ∀ d, t.digit 14 d = _ at d1; change ∀ d, (H i).digit 14 d = _ at d2
-    unfold meets leafSent at m
-    rw [l1, l2, d1, d1, d2, d2] at m
-    exact m
-
-theorem Nx_obs {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (t : Choice) (H : I → Choice) (r : Fin 15) (hr : r.val < 14) :
-    (fun i => cls U (r + 1) t (H i)) = Nx r (fun i => cls U r t (H i)) (obs t H r) := by
-  funext i
-  rw [cls_succ hU t (H i) hr, leaf_eq, leaf_eq]; rfl
 
 section
 attribute [local instance 10] Classical.propDecidable
@@ -717,36 +575,6 @@ attribute [local instance 10] Classical.propDecidable
 /-- Value of the whole chain from the classes of round 0. -/
 noncomputable def Val (I : Type) [Fintype I] [DecidableEq I] : (I → Fin 4) → ℚ := Fg 15 (fun r => Rd I r) (fun r => Cov r) fun r => Nx r
 
-/-- Signatures and target, sorted by rounds. -/
-def sortE (I : Type) : (I → Choice) × Choice ≃ ((I → Fin 64) × Fin 64) × ((r : Fin 15) → Rd I r) where
-  toFun p := ((fun i => (p.1 i).u, p.2.u), obs p.2 p.1)
-  invFun p := (fun i => ⟨p.1.1 i, fun r => ((p.2 r).2 i).1, fun r => ((p.2 r).2 i).2⟩, ⟨p.1.2, fun r => (p.2 r).1.1, fun r => (p.2 r).1.2⟩)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- **Link to the recursions.** -/
-theorem mean_le_chain {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (q : ℕ) :
-    avgSig q (covDir U) ≤ umean ((Fin q → Fin 64) × Fin 64) fun u => Val (Fin q) fun i => clsN 0 ((u.1 i).val % U) (u.2.val % U) := by
-  unfold avgSig covDir
-  rw [← umean_prod fun p : (Fin q → Choice) × Choice => if coveredD U (Set.range p.1) p.2 then (1 : ℚ) else 0,
-    ← umean_equiv (sortE (Fin q)).symm, umean_prod]
-  refine umean_mono fun u => chain_le 15 _ _ _ _ _ fun ρ hρ => ?_
-  set p := (sortE (Fin q)).symm (u, ρ) with hp
-  have e : sortE (Fin q) p = (u, ρ) := Equiv.apply_symm_apply _ _
-  have e1 : ((fun i => (p.1 i).u, p.2.u) : (Fin q → Fin 64) × Fin 64) = u := congrArg Prod.fst e
-  have e2 : obs p.2 p.1 = ρ := congrArg Prod.snd e
-  refine ⟨fun r => if r.val < 15 then fun i => cls U r p.2 (p.1 i) else Nx 14 (fun i => cls U 14 p.2 (p.1 i)) (obs p.2 p.1 14), ?_,
-    fun r => ?_⟩
-  · rw [← e1]; rfl
-  · rw [← e2]
-    have h1 : (r.castSucc : Fin 16).val < 15 := r.isLt
-    simp only [if_pos h1]
-    refine ⟨cov_obs hU p.2 p.1 hρ r, ?_⟩
-    rcases Nat.lt_or_ge r.val 14 with hr | hr
-    · rw [if_pos (by rw [Fin.val_succ]; omega)]
-      exact Nx_obs hU p.2 p.1 r hr
-    · obtain rfl : r = 14 := Fin.ext (by have := r.isLt; change r.val = 14; omega)
-      rfl
 end
 end ShrincsGolfCandidate.CodeW.Mean
 

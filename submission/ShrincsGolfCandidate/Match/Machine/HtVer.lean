@@ -1,17 +1,7 @@
 -- Modified 2026-12-19 (Yukon, verify L): one chain loop: `LoopAt` (x14 chain, x20/x21 cursors, x15 open block `blockOf`, x22 slot `slotOf`, x23 row, x26 plain), x1 gathers high bits (`accOf`), pair bits are stored when a block closes (`Closed`), the roots use block 0xff8; `walkBudget` 48 + 25 per step.
 -- Modified 2026-12-19 (Yukon, verify V2): `packed_spec` uses `run_survive_loop`.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify foldhole): `packed_spec` splits the verifier's packed-key code into the eight words before and the tail after its dead words.
--- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
--- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
--- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
--- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 

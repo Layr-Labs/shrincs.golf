@@ -1,11 +1,6 @@
--- Modified 2026-12-19 (Yukon, size trim 3): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
--- Modified 2026-12-19 (Yukon, signer 2B): the route code (with the muladd hole) runs at 0x2700 instead of 0x64b8; its branch to the walk at 0x63c8 goes through the word at 0x26fc (`At.tramp`, one step in `branch`).
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): the F walk uses QueueCore (the walk queue blocks without the pop).
--- Modified 2026-12-19 (Yukon, signer D): the three merge calls jump to the owner's copy at 0x60f4.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): `Walk.freeCode` starts with `hlpPathBody`; `Walk.pathBody_at`.
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: `Walk.code` at 0x6244: the return block ends with `j 0x33ac` (guard fees +1), then the dispatcher `dispCode` and the 47 free words `freeCode`; the grid's put runs the walk's copy (`At.put` at 0x33ac, `At.hop`) and leaves through `disp_grid`; the route's back jump goes to 0x33ac; a put costs at most 65 (reserve 78).
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
@@ -714,11 +709,15 @@ set_option maxRecDepth 8000
 
 def enterCode : List (BitVec 32) := [
   0x00f90137#32,0x000062b7#32,0x26c28293#32,0x06513c23#32,0x00001b37#32,
-  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0xc98fc06f#32]
+  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0x2500006f#32]
 def returnCode : List (BitVec 32) := [
   0x00050693#32,0x00058713#32,0x000d0c93#32]
-def againCode : List (BitVec 32) := [
-  0xbc0fc06f#32]
+/-- Yukon R-p1: the 47 words at [0x6288, 0x6344) that no longer run: words 4..49 of the old grid copy of
+the 50-word put and its exit `j 0x64b8`. The grid's put runs the walk's copy at 0x33ac (`At.put`). -/
+-- Yukon R-p2: the paths block's moved words lead the free walk words (the rest stay as they were).
+def freeCode : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpPathBody
+
+theorem freeCode_length : freeCode.length = 47 := rfl
 def tipCode : List (BitVec 32) := [
   0x0104b383#32,0x000c02b7#32,0x00639e13#32,0x01c282b3#32,0x0002b603#32,
   0x0082b683#32,0x0102b703#32,0x0202b783#32,0x0282b803#32,0x0302b883#32,
@@ -734,48 +733,59 @@ def eighthCode : List (BitVec 32) := [
   0x00030c93#32,0x0033d293#32,0x03029293#32,0x0e0b3583#32,0x005585b3#32,
   0x0073f393#32,0x01039393#32,0x200009b7#32,0x30098993#32,0x007989b3#32,
   0x10000537#32,0x20050513#32,0x01350533#32,0x021e1e13#32,0x01c50533#32,
-  0x00800a13#32,0x250b3a83#32,0x000020b7#32,0x4b008093#32,0xd31ff06f#32]
+  0x00800a13#32,0x250b3a83#32,0x000020b7#32,0x4b008093#32,0xfb008067#32]
 def quarterCode : List (BitVec 32) := [
   0x00030c93#32,0x0023d293#32,0x03029293#32,0x0e0b3583#32,0x005585b3#32,
   0x0033f393#32,0x01039393#32,0x100009b7#32,0x30098993#32,0x007989b3#32,
   0x10000537#32,0x20050513#32,0x01350533#32,0x021e1e13#32,0x01c50533#32,
-  0x00600a13#32,0x248b3a83#32,0x000020b7#32,0x4b008093#32,0xc91ff06f#32]
+  0x00600a13#32,0x248b3a83#32,0x000020b7#32,0x4b008093#32,0xfb008067#32]
 def halfCode : List (BitVec 32) := [
   0x00030c93#32,0x0013d293#32,0x03029293#32,0x0e0b3583#32,0x005585b3#32,
   0x0013f393#32,0x01039393#32,0x000009b7#32,0x30098993#32,0x007989b3#32,
   0x10000537#32,0x20050513#32,0x01350533#32,0x021e1e13#32,0x01c50533#32,
-  0x00400a13#32,0x240b3a83#32,0x000020b7#32,0x4b008093#32,0xc41ff06f#32]
+  0x00400a13#32,0x240b3a83#32,0x000020b7#32,0x4b008093#32,0xfb008067#32]
 
-def code := enterCode ++ returnCode ++ putCode ++ againCode ++ tipCode ++ eighthCode ++
+def code := enterCode ++ returnCode ++ [0x934fd06f#32] ++ dispCode ++ freeCode ++ tipCode ++ eighthCode ++
   pairCode ++ branchCode ++ quarterCode ++ halfCode
 
 theorem length : code.length = 157 := rfl
 
 structure At (im : Image) : Prop where
   enter : CodeAt im 0x6244 enterCode
-  ret : CodeAt im 0x626c returnCode
-  put : CodeAt im 0x6278 putCode
-  again : CodeAt im 0x6340 againCode
+  /-- Yukon R-p1: the return block ends with `j 0x33ac` at 0x6278 (the walk's put). -/
+  ret : CodeAt im 0x626c (returnCode ++ [0x934fd06f#32])
+  disp : CodeAt im 0x627c dispCode
+  free : CodeAt im 0x6288 freeCode
   tip : CodeAt im 0x6344 tipCode
   eighth : CodeAt im 0x6378 eighthCode
   pair : CodeAt im 0x63c8 pairCode
   branch : CodeAt im 0x640c branchCode
   quarter : CodeAt im 0x6418 quarterCode
   half : CodeAt im 0x6468 halfCode
+  /-- Yukon R-p1: the put is the walk's copy at 0x33ac; its last word jumps to the dispatcher. -/
+  put : CodeAt im 0x33ac putCode
+  hop : CodeAt im 0x3474 hopCode
 
 variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
 
-theorem linked (hc : CodeAt im 0x6244 code) : At im :=
-  ⟨CodeAt.sub hc 0 10 (by decide),CodeAt.sub hc 10 3 (by decide),
-   CodeAt.sub hc 13 50 (by decide),CodeAt.sub hc 63 1 (by decide),
+theorem linked (hc : CodeAt im 0x6244 code) (put : CodeAt im 0x33ac putCode)
+    (hop : CodeAt im 0x3474 hopCode) : At im :=
+  ⟨CodeAt.sub hc 0 10 (by decide),CodeAt.sub hc 10 4 (by decide),CodeAt.sub hc 14 3 (by decide),
+   CodeAt.sub hc 17 47 (by decide),
    CodeAt.sub hc 64 13 (by decide),CodeAt.sub hc 77 20 (by decide),
    CodeAt.sub hc 97 17 (by decide),CodeAt.sub hc 114 3 (by decide),
-   CodeAt.sub hc 117 20 (by decide),CodeAt.sub hc 137 20 (by decide)⟩
+   CodeAt.sub hc 117 20 (by decide),CodeAt.sub hc 137 20 (by decide),put,hop⟩
+
+/-- Yukon R-p2: the paths block's moved words at 0x6288. -/
+theorem pathBody_at (hc : At im) : CodeAt im 0x6288 ShrincsGolfCandidate.S2769.Machine.hlpPathBody := by
+  have h := CodeAt.sub hc.free 0 47 (by decide)
+  have e : (freeCode.drop 0).take 47 = ShrincsGolfCandidate.S2769.Machine.hlpPathBody := by decide
+  rw [e] at h
+  simpa using h
 
 shrincs_block enterB := symRun {} enterCode 0x6244#64 10
-shrincs_block retB := symRun {} returnCode 0x626c#64 3
-shrincs_block againB := symRun {} againCode 0x6340#64 1
+shrincs_block retB := symRun {} (returnCode ++ [0x934fd06f#32]) 0x626c#64 4
 shrincs_block tipB := symRun {} tipCode 0x6344#64 13
 shrincs_block pairB := symRun {} pairCode 0x1000#64 17
 shrincs_block branchB := symRun {} branchCode 0x640c#64 3
@@ -790,7 +800,7 @@ structure Fixed (s : MachineState) : Prop where
   ret : s.getMem 0xf90078 = 0x626c
 
 theorem enter_run (hc : At im) (pc : s.pc = 0x6244) :
-    ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2700 ∧ Fixed t ∧ Here t 1 ∧
+    ∃ t, Steps im s 10 10 t ∧ t.pc = 0x64b8 ∧ Fixed t ∧ Here t 1 ∧
       MemEqOutside [(0xf90078,0xf90080)] s t := by
   refine ⟨_,symRun_sound enterB hc.enter s pc (by simp [Result.obligs,enterB.res,Oblig.all]),
     rfl,⟨rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl⟩,?_⟩
@@ -801,11 +811,6 @@ theorem enter_run (hc : At im) (pc : s.pc = 0x6244) :
   subst q
   exact absurd (hq (0xf90078,0xf90080) (by simp)) (by decide)
 
-theorem again_run (hc : At im) (pc : s.pc = 0x6340) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x2700 ∧ (∀ r, t.getReg r = s.getReg r) ∧
-      ∀ p, t.getMem p = s.getMem p := by
-  refine ⟨_,symRun_sound againB hc.again s pc trivial,rfl,?_,fun _ => rfl⟩
-  intro r; cases r <;> rfl
 
 structure ArgsAt (s : MachineState) (j z n : Nat) (x y : Node) : Prop where
   number : s.getReg .x6 = W j
@@ -1037,7 +1042,7 @@ theorem Input.keep (inp : Input s pos d ds) (gr : RegsPreserved clob s t)
     (mem _).trans inp.word,(mem _).trans inp.digit,inp.small,inp.bound⟩
 
 structure Produced (s t : MachineState) (i j : Nat) (tip : Bool) (e : PEnt) : Prop where
-  pc : t.pc = 0x6278
+  pc : t.pc = 0x33ac
   low : t.getReg .x13 = nodeLo0 e.v
   high : t.getReg .x14 = nodeLo1 e.v
   left : t.getReg .x24 = W (record tip j e).li
@@ -1065,20 +1070,20 @@ theorem generate (hc : At im) (blocks : Blocks im) (pc : s.pc = site d)
     let g := params pos z d (2^(d+1)) ds hi hj
       (inp.small.trans_lt (by interval_cases d <;> decide))
     Amt im s (guardM g n x y >>= fun v => pure (PEnt.mk v.1 l r v.2))
-      (20 + (58 + 37*cap 0 d + 3)) fun t e _ m =>
+      (20 + (58 + 37*cap 0 d + 4)) fun t e _ m =>
         m = 1+cap 0 d ∧ Produced s t i j tip e := by
   intro g
   obtain ⟨v,run,merge,gv,mv⟩ := call_run hc pc here hi hj inp args hd hz hn
   have act := mergeRun blocks (F := 0xf90000) (ra := 0x626c) (by unfold Stack; decide)
     merge ((gv _ (by decide)).trans inp.sp) ((mv _).trans inp.ret) rfl hd inp.small
-  refine Amt.steps (k1 := 20) (K := 58 + 37*cap 0 d + 3) run le_rfl le_rfl
+  refine Amt.steps (k1 := 20) (K := 58 + 37*cap 0 d + 4) run le_rfl le_rfl
     (Amt.bind act (Nat.le_add_right _ _) ?_)
   rintro w val k m hk ⟨hm,ret,fr⟩
   have step := symRun_sound retB hc.ret w ret.pc trivial
   have gw : RegsPreserved clob s w := gv.trans fr.regs (by decide) (by decide)
   have last : RegsPreserved clob w (retB.res.toState w) := SymState.regsPreserved rfl w _
   change k ≤ 58 + 37*cap 0 d at hk
-  refine (Amt.steps (k1 := 3) (K := 0) step le_rfl le_rfl (Amt.pure ?_)).mono
+  refine (Amt.steps (k1 := 4) (K := 0) step le_rfl le_rfl (Amt.pure ?_)).mono
     (by omega) (fun _ _ _ _ _ h => h)
   refine ⟨hm,rfl,ret.low,ret.high,(fr.regs _ (by decide)).trans ((gv _ (by decide)).trans left),
     (fr.regs _ (by decide)).trans ((gv _ (by decide)).trans right),?_,⟨ret.bit,ret.mid⟩,
@@ -1089,14 +1094,14 @@ theorem eighth_run (hc : At im) (blocks : Blocks im) (pc : s.pc = 0x6344)
     (here : Here s i) (hi : i < 1024) (hj : j < 32) (inp : Input s pos 2 ds)
     (cnt : s.getReg .x6 = W j) (idx : s.getMem (W (stateAddr i+16)) = W z)
     (hz : z < 512) (lt : z < tops.length) (top : TopsAt s 0xc0000 tops) :
-    Amt im s (tipP (ftsCtx pos tops ds) 0 z j) 390 fun t e _ m =>
+    Amt im s (tipP (ftsCtx pos tops ds) 0 z j) 391 fun t e _ m =>
       m = ftsWeight 0 ∧ Produced s t i j true e := by
   obtain ⟨v,run,pv,args,lv,rv,gv,mv⟩ := tip_run hc pc here hi cnt idx hz lt top
   have h := generate (tip := true) (l := 0) (r := 0) hc blocks pv (here.keep gv (by decide))
     hi hj (inp.keep gv mv) args (by decide) hz (by omega) lv rv (by decide) (by decide)
   dsimp only [guardM] at h
   rw [bind_assoc] at h
-  refine Amt.steps (k1 := 13) (K := 377) run le_rfl le_rfl (h.mono le_rfl ?_)
+  refine Amt.steps (k1 := 13) (K := 378) run le_rfl le_rfl (h.mono le_rfl ?_)
   rintro t e _ _ _ ⟨m,he⟩
   exact ⟨m,he.before gv mv⟩
 
@@ -1111,7 +1116,7 @@ theorem join_run (hc : At im) (blocks : Blocks im) (pc : s.pc = 0x63c8)
     (bu : b+24*r+16 ≤ MEMORY_BYTES) (ll : l < 32) (rr : r < 32)
     {L R : PSt} {tl tr : Bool} (left : Bank s a (2*i) tl L.es)
     (right : Bank s b (2*i+1) tr R.es) (ls : l < L.es.length) (rs : r < R.es.length) :
-    Amt im s (askP (ftsCtx pos tops ds) (2-d) z L R (l,r)) (101 + 37*cap 0 d)
+    Amt im s (askP (ftsCtx pos tops ds) (2-d) z L R (l,r)) (102 + 37*cap 0 d)
       fun t e _ m => m = ftsWeight (2-d) ∧ Produced s t i j false e := by
   obtain ⟨v,run,pv,args,lv,rv,gv,mv⟩ :=
     pair_run hc pc here hi cnt idx hl hr pa pb al bl au bu ll rr (left.entry ls) (right.entry rs)
@@ -1130,13 +1135,13 @@ theorem join_run (hc : At im) (blocks : Blocks im) (pc : s.pc = 0x63c8)
     ((gw _ (by decide)).trans lv) ((gw _ (by decide)).trans rv) ll rr
   dsimp only [guardM] at act
   rw [bind_assoc] at act
-  rw [show 101 + 37*cap 0 d = 20 + (20+(58+37*cap 0 d+3)) by omega]
-  refine Amt.steps (k1 := 20) (K := 20+(58+37*cap 0 d+3)) (run.trans step) le_rfl le_rfl ?_
+  rw [show 102 + 37*cap 0 d = 20 + (20+(58+37*cap 0 d+4)) by omega]
+  refine Amt.steps (k1 := 20) (K := 20+(58+37*cap 0 d+4)) (run.trans step) le_rfl le_rfl ?_
   interval_cases d <;> refine act.mono le_rfl ?_ <;>
     rintro t e _ _ _ ⟨m,he⟩ <;> exact ⟨m,he.before gr mem⟩
 
 theorem cost (d : Nat) (hd : d < 3) :
-    (if d = 2 then 390 else 101 + 37*cap 0 d) + 61 + 1 + 24 + 14 ≤
+    (if d = 2 then 391 else 102 + 37*cap 0 d) + 61 + 1 + 24 + 14 ≤
       192 + 64 * ftsWeight (2-d) := by
   interval_cases d <;> decide
 
@@ -1201,7 +1206,8 @@ theorem Produced.bank (h : Produced s t i es.length tip e) (hi : i < 1024)
 theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     (hd : u ≤ d) (high : d < u+3) (hz : z < 2^d) (desc : Descriptors u s)
     (len : es.length = st/2) (dl : other.length = (st+1)/2)
-    (le : es.length < fLimit u (d+1)) (ld : other.length ≤ fLimit u (d+1)) :
+    (le : es.length < fLimit u (d+1)) (ld : other.length ≤ fLimit u (d+1))
+    (sp : s.getReg .x2 = 0xf90000) :
     let p := 2^d+z
     let j := 2*p+st%2
     let eb := (plan u).entry j
@@ -1210,8 +1216,8 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Bank s eb j tip es → Queues s b 1 (st%2) eb es es.length →
     Queues s b 1 (1-st%2) ob other other.length → Produced s t j es.length tip e →
-    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (36+k+1) (48+k+1) v ∧
-      v.pc = 0x2700 ∧ Here v p ∧ RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s v ∧
+    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (36+k+3) (48+k+3) v ∧
+      v.pc = 0x64b8 ∧ Here v p ∧ RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s v ∧
       countAt v (stateAddr j) = es.length+1 ∧
       extractWord32 (v.getMem (W (stateAddr j+24))) 1 =
         extractWord32 (s.getMem (W (stateAddr j+24))) 1 ∧
@@ -1244,6 +1250,7 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
   have eq (a : Nat) (ha : a < 1024) := keep (stateAddr a+24)
     (by unfold stateAddr; omega) (by unfold stateAddr; omega)
   have next := here.keep out.regs (by decide)
+  -- Yukon R-p1: the walk's put at 0x33ac; the dispatcher sends the grid (sp 0xf90000) to 0x64b8
   obtain ⟨w,k,hk,step,pw,gw,hw,cw,sel,mem,bw,qw,ow,ca,cur⟩ := guard_put hc.put out.pc
     hu hv hd high hz (out.rows hj he hu hv desc) len dl le ld next.base out.low out.high
     out.left out.right out.tags next.id next.row (by rw [countAt,eq _ hj]; exact count)
@@ -1252,11 +1259,16 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
       (fun a h => keep a (by omega) (by omega)))
     (o.stage ba (by unfold MEMORY_BYTES; omega) (by omega) (by omega)
       (fun a h => keep a (by omega) (by omega)))
-  obtain ⟨v,back,pc,gv,mv⟩ := again_run hc pw
-  refine ⟨v,k,hk,step.trans back,pc,⟨(gv _).trans hw.id,(gv _).trans hw.row,(gv _).trans hw.base⟩,
+  have spw : (w.getReg .x2).toNat < 0xf91000 := by
+    rw [gw _ (by decide),out.regs _ (by decide),sp]; decide
+  obtain ⟨v,back,pc,gv,mv⟩ := disp_grid hc.hop hc.disp (by rw [pw]; rfl) spw
+  refine ⟨v,k,hk,step.trans back,pc,
+    ⟨(gv _ (by decide)).trans hw.id,(gv _ (by decide)).trans hw.row,(gv _ (by decide)).trans hw.base⟩,
     ?_,?_,?_,⟨bw.data.same mv,?_⟩,qw.same mv,ow.same mv,?_,cur.same mv,?_⟩
   · intro a ha
-    rw [gv]; exact (out.regs.trans gw (by decide) (by decide) : RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s w) a ha
+    exact ((out.regs.trans gw (c := .x8 :: .x9 :: .x29 :: clob) (by decide) (by decide)).trans gv
+      (by decide) (by decide) :
+      RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s v) a ha
   · unfold countAt; rw [mv]; exact cw
   · rw [mv,sel,eq _ hj]
   · intro a ha
@@ -1293,7 +1305,7 @@ theorem Env.at_node (h : Env s u pos tops ds) (hd : d < u+4) (hz : z < 2^d) :
 theorem Env.eighth (h : Env s u pos tops ds) (hc : At im) (blocks : Blocks im)
     (pc : s.pc = 0x6344) (hz : z < 2^(u+3)) (here : Here s (2^(u+3)+z))
     (cnt : s.getReg .x6 = W j) (hj : j < fLimit u (u+3)) (tree lf : Nat) :
-    Amt im s (tipP (upCtx (ftsCtx pos tops ds) (u+3) 0 tree lf) 0 z j) 390
+    Amt im s (tipP (upCtx (ftsCtx pos tops ds) (u+3) 0 tree lf) 0 z j) 391
       fun t e _ m => m = ftsWeight 0 ∧ Produced s t (2^(u+3)+z) j true e := by
   obtain ⟨_,hi,idx,_⟩ := h.at_node (by omega) hz
   obtain ⟨b,tips,_⟩ := width h.lo h.hi
@@ -1319,7 +1331,7 @@ theorem Env.join (h : Env s u pos tops ds) (hc : At im) (blocks : Blocks im)
     s.getReg .x13 = W (a+24*l) → s.getReg .x14 = W (b+24*r) →
     Bank s a (2*i) tl L.es → Bank s b (2*i+1) tr R.es →
     Amt im s (askP (upCtx (ftsCtx pos tops ds) (u+3) 0 tree lf) (2-d) z L R (l,r))
-      (101+37*CodeW.cap 0 d) fun t e _ m => m = ftsWeight (2-d) ∧ Produced s t i j false e := by
+      (102+37*CodeW.cap 0 d) fun t e _ m => m = ftsWeight (2-d) ∧ Produced s t i j false e := by
   intro i a b here cnt pa pb left right
   obtain ⟨_,_,idx,height⟩ := h.at_node (by omega) hz
   rw [show u+3-(u+d+1) = 2-d by omega] at height
@@ -1361,18 +1373,18 @@ set_option maxHeartbeats 600000
 set_option maxRecDepth 8000
 
 def heightCode := [0x0284b383#32,0xfc039ae3#32]
-def jumpTip := [0x4150306f#32]
+def jumpTip := [0xe5dff06f#32]
 def merkleCode := [0x0006b603#32,0x0086b683#32,0x00073783#32,0x00873803#32,
   0x0104b383#32,0x01039393#32,0x60038393#32,0xffc28293#32,0x01c29293#32,
   0x00538533#32,0x0e0b3583#32,0x1240006f#32]
 def rootCode := [0x00100313#32,0x12640c63#32]
-def testCode := [0x0284b283#32,0x00300313#32,0xee62e2e3#32]
+def testCode := [0x0284b283#32,0x00300313#32,0xde62ece3#32]
 def upperCode := [0xf0629ce3#32]
 def ownerCode := [0x03039393#32,0x0e0b3583#32,0x007585b3#32,0x00189893#32,
   0x01170733#32,0x02871713#32,0x50070513#32,0x000d0c93#32]
 def storeCode := [0x00ab3023#32,0x00bb3423#32,0x00cb3823#32,0x00db3c23#32,
   0x02fb3023#32,0x030b3423#32,0x020b3823#32,0x020b3c23#32]
-def backCode := [0x1a10306f#32]
+def backCode := [0xd1dfc06f#32]
 
 def code := lookCode ++ downCode ++ gateCode ++ heightCode ++ jumpTip ++ merkleCode ++
   ShrincsGolfCandidate.S2769.Machine.hlpMuladd ++ selectCode ++ leftCode ++ rightCode ++ ptrCode ++ flipCode ++
@@ -1382,27 +1394,25 @@ def code := lookCode ++ downCode ++ gateCode ++ heightCode ++ jumpTip ++ merkleC
 theorem length : code.length = 144 := rfl
 
 structure At (im : Image) : Prop where
-  queue : QueueBlocks im 0x2700
-  height : CodeAt im 0x2728 heightCode
-  tip : CodeAt im 0x2730 jumpTip
-  merkle : CodeAt im 0x2734 merkleCode
-  root : CodeAt im 0x2808 rootCode
-  test : CodeAt im 0x2810 testCode
-  upper : CodeAt im 0x281c upperCode
-  pair : CodeAt im 0x2820 Walk.pairCode
-  owner : CodeAt im 0x2864 ownerCode
-  store : CodeAt im 0x2884 storeCode
-  hash : HashBlocks im 0x2764
-  back : CodeAt im 0x28d8 backCode
-  hole : CodeAt im 0x2764 ShrincsGolfCandidate.S2769.Machine.hlpMuladd
-  
-  tramp : CodeAt im 0x26fc [0x4cd0306f#32]
+  queue : QueueBlocks im 0x64b8
+  height : CodeAt im 0x64e0 heightCode
+  tip : CodeAt im 0x64e8 jumpTip
+  merkle : CodeAt im 0x64ec merkleCode
+  root : CodeAt im 0x65c0 rootCode
+  test : CodeAt im 0x65c8 testCode
+  upper : CodeAt im 0x65d4 upperCode
+  pair : CodeAt im 0x65d8 Walk.pairCode
+  owner : CodeAt im 0x661c ownerCode
+  store : CodeAt im 0x663c storeCode
+  hash : HashBlocks im 0x651c
+  back : CodeAt im 0x6690 backCode
+  hole : CodeAt im 0x651c ShrincsGolfCandidate.S2769.Machine.hlpMuladd
 
 variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r k st : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
   {p : Nat × Nat} {q : List (Nat × Nat)}
 
-theorem linked (hc : CodeAt im 0x2700 code) (tr : CodeAt im 0x26fc [0x4cd0306f#32]) : At im :=
+theorem linked (hc : CodeAt im 0x64b8 code) : At im :=
   ⟨⟨CodeAt.sub hc 0 2 (by decide),CodeAt.sub hc 2 5 (by decide),CodeAt.sub hc 7 3 (by decide),
     CodeAt.sub hc 40 4 (by decide),CodeAt.sub hc 44 3 (by decide),CodeAt.sub hc 47 2 (by decide),
     CodeAt.sub hc 49 14 (by decide),CodeAt.sub hc 63 1 (by decide),CodeAt.sub hc 64 2 (by decide)⟩,
@@ -1416,23 +1426,22 @@ theorem linked (hc : CodeAt im 0x2700 code) (tr : CodeAt im 0x26fc [0x4cd0306f#3
      have hc' := CodeAt.sub hc 25 15 (by decide)
      rw [h] at hc'
      convert hc' using 2
-     decide),tr⟩
+     decide)⟩
 
-shrincs_block heightB := symRun {} heightCode 0x2728#64 2
-shrincs_block tipB := symRun {} jumpTip 0x2730#64 1
-shrincs_block rootB := symRun {} rootCode 0x2808#64 2
-shrincs_block testB := symRun {} testCode 0x2810#64 3
-shrincs_block upperB := symRun {} upperCode 0x281c#64 1
-shrincs_block merkleB := symRun {} merkleCode 0x2734#64 12
-shrincs_block ownerB := symRun {} ownerCode 0x2864#64 8
-shrincs_block storeB := symRun {} storeCode 0x2884#64 8
-shrincs_block backB := symRun {} backCode 0x28d8#64 1
-shrincs_block trampB := symRun {} [0x4cd0306f#32] 0x26fc#64 1
+shrincs_block heightB := symRun {} heightCode 0x64e0#64 2
+shrincs_block tipB := symRun {} jumpTip 0x64e8#64 1
+shrincs_block rootB := symRun {} rootCode 0x65c0#64 2
+shrincs_block testB := symRun {} testCode 0x65c8#64 3
+shrincs_block upperB := symRun {} upperCode 0x65d4#64 1
+shrincs_block merkleB := symRun {} merkleCode 0x64ec#64 12
+shrincs_block ownerB := symRun {} ownerCode 0x661c#64 8
+shrincs_block storeB := symRun {} storeCode 0x663c#64 8
+shrincs_block backB := symRun {} backCode 0x6690#64 1
 
-theorem height_run (hc : At im) (pc : s.pc = 0x2728) (hi : i < 1024) (here : Here s i)
+theorem height_run (hc : At im) (pc : s.pc = 0x64e0) (hi : i < 1024) (here : Here s i)
     (ht : s.getMem (W (stateAddr i+40)) = W k) (hk : k < 10) :
     ∃ t, Steps im s (if k = 0 then 3 else 2) (if k = 0 then 3 else 2) t ∧
-      t.pc = (if k = 0 then 0x6344 else 0x2700) ∧ RegsPreserved [.x7] s t ∧
+      t.pc = (if k = 0 then 0x6344 else 0x64b8) ∧ RegsPreserved [.x7] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   have step := symRun_sound heightB hc.height s pc (by
     simp only [Result.obligs,heightB.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,here.row,
@@ -1440,8 +1449,8 @@ theorem height_run (hc : At im) (pc : s.pc = 0x2728) (hi : i < 1024) (here : Her
       BitVec.toNat_add,BitVec.toNat_ofNat]
     omega)
   let v := heightB.res.toState s
-  have pv : v.pc = if k = 0 then 0x2730 else 0x2700 := by
-    change (if s.getMem (s.getReg .x9+40#64) != 0#64 then 0x2700#64 else 0x2730#64) = _
+  have pv : v.pc = if k = 0 then 0x64e8 else 0x64b8 := by
+    change (if s.getMem (s.getReg .x9+40#64) != 0#64 then 0x64b8#64 else 0x64e8#64) = _
     rw [here.row,bv_ofNat_add,ht]
     have eq : W k = 0#64 ↔ k = 0 := by
       rw [← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
@@ -1456,7 +1465,7 @@ theorem height_run (hc : At im) (pc : s.pc = 0x2728) (hi : i < 1024) (here : Her
   · simp only [if_neg h] at pv ⊢
     exact ⟨_,step,pv,SymState.regsPreserved rfl s _,fun _ => rfl⟩
 
-theorem descend (hc : At im) (pc : s.pc = 0x2700) (hu : 4 ≤ u) (hv : u ≤ 6)
+theorem descend (hc : At im) (pc : s.pc = 0x64b8) (hu : 4 ≤ u) (hv : u ≤ 6)
     (desc : Descriptors u s) (il : 1 ≤ i) (ih : i < 2^(u+3)) (here : Here s i)
     (cur : Cursor (plan u) s i st []) :
     let j := 2*i+st%2
@@ -1465,19 +1474,19 @@ theorem descend (hc : At im) (pc : s.pc = 0x2700) (hu : 4 ≤ u) (hv : u ≤ 6)
     ∃ t c, c ≤ 13 ∧ Steps im s c c t ∧ Here t j ∧
       RegsPreserved [.x6,.x7,.x8,.x9] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       (if n < (plan u).capacity j then
-        t.pc = (if k = 0 then 0x6344 else 0x2700) ∧ t.getReg .x6 = W n
-      else t.pc = 0x2940) := by
+        t.pc = (if k = 0 then 0x6344 else 0x64b8) ∧ t.getReg .x6 = W n
+      else t.pc = 0x66f8) := by
   intro j n k
   have bound := (width hu hv).1
   have jh : j < 2^(u+4) := by rw [pow_succ]; unfold j; omega
   have jl : 1 ≤ j := by unfold j; omega
   obtain ⟨cap,_,_,ht⟩ := desc.node j jl jh
-  obtain ⟨v,r1,pv,_,gv,mv⟩ := look_core hc.queue.core s pc (by unfold j at jh; omega) here cur
+  obtain ⟨v,r1,pv,_,gv,mv⟩ := look_core hc.queue s pc (by unfold j at jh; omega) here cur
   rw [if_pos rfl] at pv
-  obtain ⟨w,r2,pw,hw,gw,mw⟩ := down_core hc.queue.core v pv (st := st) (by unfold j at jh; omega)
+  obtain ⟨w,r2,pw,hw,gw,mw⟩ := down_core hc.queue v pv (st := st) (by unfold j at jh; omega)
     (here.keep gv (by decide)) (by rw [mv,cur.1]; omega)
   have mem (a : Word) : w.getMem a = s.getMem a := (mw a).trans (mv a)
-  obtain ⟨y,r3,py,cy,gy,my⟩ := gate_core hc.queue.core w pw (n := n) (cap := (plan u).capacity j)
+  obtain ⟨y,r3,py,cy,gy,my⟩ := gate_core hc.queue w pw (n := n) (cap := (plan u).capacity j)
     (by change j < 2048; omega) hw (by unfold countAt; rw [mem]; rfl) (by rw [mem]; exact cap)
   have g : RegsPreserved [.x6,.x7,.x8,.x9] s y :=
     (gv.trans gw (by decide) (by decide) : RegsPreserved [.x6,.x8,.x9] s w).trans gy
@@ -1504,14 +1513,14 @@ theorem slab (hu : 4 ≤ u) (hv : u ≤ 6) (jl : 2 ≤ j) (jh : j < 2^(u+4)) :
   have h := room hu hv hd hz
   exact ⟨h.1,h.2.1,h.2.2.2.2.2.2.1 nz,(sizes hu hv hd).2.2.1 nz⟩
 
-theorem pop (hc : At im) (pc : s.pc = 0x2800) (hu : 4 ≤ u) (hv : u ≤ 6)
+theorem pop (hc : At im) (pc : s.pc = 0x65b8) (hu : 4 ≤ u) (hv : u ≤ 6)
     (il : 1 ≤ i) (ih : i < 2^(u+3)) (here : Here s i) (cur : Cursor (plan u) s i st (p::q))
     {tip : Bool} {es : List PEnt} :
     let j := 2*i+st%2
     let idx := if st%2 = 1 then p.2 else p.1
     Saved s ((plan u).entry j) tip es → es.length ≤ (plan u).capacity j → idx < es.length →
     s.getReg .x29 = W ((plan u).entry j+24*idx) →
-    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x2808 ∧ RegsPreserved [.x29] s t ∧
+    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x65c0 ∧ RegsPreserved [.x29] s t ∧
       MemEqOutside [(stateAddr i+32,stateAddr i+40)] s t ∧ Cursor (plan u) t i st q := by
   intro j idx saved le lt ptr
   have lim := (width hu hv).1
@@ -1534,7 +1543,7 @@ structure Taken (s t : MachineState) (u i st : Nat) (p : Nat × Nat) (q : List (
   mem : MemEqOutside [(stateAddr i+32,stateAddr i+40)] s t
   tail : Cursor (plan u) t i st q
 
-theorem take (hc : At im) (pc : s.pc = 0x2700) (hu : 4 ≤ u) (hv : u ≤ 6)
+theorem take (hc : At im) (pc : s.pc = 0x64b8) (hu : 4 ≤ u) (hv : u ≤ 6)
     (desc : Descriptors u s) (il : 1 ≤ i) (ih : i < 2^(u+3)) (here : Here s i)
     (cur : Cursor (plan u) s i st (p::q))
     {tl tr : Bool} {L R : List PEnt}
@@ -1543,24 +1552,24 @@ theorem take (hc : At im) (pc : s.pc = 0x2700) (hu : 4 ≤ u) (hv : u ≤ 6)
     (sl : Saved s ((plan u).entry (2*i)) tl L) (sr : Saved s ((plan u).entry (2*i+1)) tr R)
     (bl : L.length ≤ (plan u).capacity (2*i)) (br : R.length ≤ (plan u).capacity (2*i+1))
     (lt : p.1 < L.length ∧ p.2 < R.length) :
-    ∃ t n, n ≤ 26 ∧ Steps im s n n t ∧ t.pc = 0x2808 ∧ Taken s t u i st p q := by
+    ∃ t n, n ≤ 26 ∧ Steps im s n n t ∧ t.pc = 0x65c0 ∧ Taken s t u i st p q := by
   have lim := (width hu hv).1
   rw [pow_succ] at lim
-  obtain ⟨v,rv,pv,num,gv,mv⟩ := look_core hc.queue.core s pc (by omega) here cur
+  obtain ⟨v,rv,pv,num,gv,mv⟩ := look_core hc.queue s pc (by omega) here cur
   rw [if_neg (by simp)] at pv
   rw [show headAt s i = headAt v i by unfold headAt; rw [mv]] at num
   have hv' := here.keep gv (by decide)
-  obtain ⟨w,a,ha,rw',pw,base,side,x,y,gw,mw⟩ := refs_core hc.queue.core v pv (by omega) hv'
+  obtain ⟨w,a,ha,rw',pw,base,side,x,y,gw,mw⟩ := refs_core hc.queue v pv (by omega) hv'
     (cur.same mv) num (by unfold countAt; rw [mv]; exact cl.trans ll)
     (by unfold countAt; rw [mv]; exact cr.trans lr) (by omega)
   have sw (a : Word) : w.getMem a = s.getMem a := (mw a).trans (mv a)
   obtain ⟨z,b,hb,rz,pz,left,right,ptr,gz,mz⟩ :=
-    ptr_core hc.queue.core w pw (d := plan u) (p := p) (by omega) base side x y
+    ptr_core hc.queue w pw (d := plan u) (p := p) (by omega) base side x y
       (by rw [sw]; exact (desc.node _ (by omega) (by rw [pow_succ]; omega)).2.1)
       (by rw [sw]; exact (desc.node _ (by omega) (by rw [pow_succ]; omega)).2.1)
   have mem (a : Word) : z.getMem a = s.getMem a := (mz a).trans (sw a)
   have hz := (hv'.keep gw (by decide)).keep gz (by decide)
-  have finish : ∃ t, Steps im z 2 2 t ∧ t.pc = 0x2808 ∧ RegsPreserved [.x29] z t ∧
+  have finish : ∃ t, Steps im z 2 2 t ∧ t.pc = 0x65c0 ∧ RegsPreserved [.x29] z t ∧
       MemEqOutside [(stateAddr i+32,stateAddr i+40)] z t ∧ Cursor (plan u) t i st q := by
     rcases Nat.mod_two_eq_zero_or_one st with e|e
     · apply pop hc pz hu hv il ih hz (cur.same mem) (tip := tl) (es := L)
@@ -1579,17 +1588,17 @@ theorem take (hc : At im) (pc : s.pc = 0x2700) (hu : 4 ≤ u) (hv : u ≤ 6)
     fun a ha => (mt a ha).trans (mem a),tail⟩
 
 def target (i k : Nat) : Word :=
-  if i = 1 then 0x2944 else if k < 3 then 0x63c8 else if k = 3 then 0x2820 else 0x2734
+  if i = 1 then 0x66fc else if k < 3 then 0x63c8 else if k = 3 then 0x65d8 else 0x64ec
 
-theorem branch (hc : At im) (pc : s.pc = 0x2808) (hi : i < 512) (here : Here s i)
+theorem branch (hc : At im) (pc : s.pc = 0x65c0) (hi : i < 512) (here : Here s i)
     (ht : s.getMem (W (stateAddr i+40)) = W k) (hk : k < 10) :
     ∃ t c, c ≤ 6 ∧ Steps im s c c t ∧ t.pc = target i k ∧
       (i ≠ 1 → t.getReg .x5 = W k) ∧ RegsPreserved [.x5,.x6] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   have r1 := symRun_sound rootB hc.root s pc trivial
   let v := rootB.res.toState s
-  have pv : v.pc = if i = 1 then 0x2944 else 0x2810 := by
-    change (if s.getReg .x8 == 1#64 then 0x2944#64 else 0x2810#64) = _
+  have pv : v.pc = if i = 1 then 0x66fc else 0x65c8 := by
+    change (if s.getReg .x8 == 1#64 then 0x66fc#64 else 0x65c8#64) = _
     have eq : s.getReg .x8 = 1#64 ↔ i = 1 := by
       rw [here.id,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
     simp [eq]
@@ -1608,29 +1617,26 @@ theorem branch (hc : At im) (pc : s.pc = 0x2808) (hi : i < 512) (here : Here s i
   have val : w.getReg .x5 = W k := by
     change v.getMem (v.getReg .x9+40#64) = _
     rw [row,bv_ofNat_add]; exact ht
-  have pw : w.pc = if k < 3 then 0x26fc else 0x281c := by
-    change (if (w.getReg .x5).ult 3#64 then 0x26fc#64 else 0x281c#64) = _
+  have pw : w.pc = if k < 3 then 0x63c8 else 0x65d4 := by
+    change (if (w.getReg .x5).ult 3#64 then 0x63c8#64 else 0x65d4#64) = _
     simp [val,BitVec.ult,W,Nat.mod_eq_of_lt (show k < 18446744073709551616 by omega)]
   have gw : RegsPreserved [.x5,.x6] v w := SymState.regsPreserved rfl v _
   have g : RegsPreserved [.x5,.x6] s w := gv.trans gw (by decide) (by decide)
   by_cases guard : k < 3
   · rw [if_pos guard] at pw
-    have r3 := symRun_sound trampB hc.tramp w pw trivial
-    have gt : RegsPreserved [.x5,.x6] w (trampB.res.toState w) := (SymState.regsPreserved (clob := []) rfl w _).mono (by decide)
-    exact ⟨_,6,le_rfl,(r1.trans r2).trans r3,by rw [target,if_neg root,if_pos guard]; rfl,
-      fun _ => (SymState.regsPreserved (clob := []) rfl w _ .x5 (by decide)).trans val,
-      g.trans gt (by decide) (by decide),fun _ => rfl⟩
+    exact ⟨_,5,by decide,r1.trans r2,by rw [target,if_neg root,if_pos guard]; exact pw,
+      fun _ => val,g,fun _ => rfl⟩
   rw [if_neg guard] at pw
   have r3 := symRun_sound upperB hc.upper w pw trivial
   refine ⟨_,6,le_rfl,(r1.trans r2).trans r3,?_,fun _ => val,?_,fun _ => rfl⟩
   · rw [target,if_neg root,if_neg guard]
-    change (if w.getReg .x5 != 3#64 then 0x2734#64 else 0x2820#64) = _
+    change (if w.getReg .x5 != 3#64 then 0x64ec#64 else 0x65d8#64) = _
     rw [val]
     interval_cases k <;> rfl
   · intro r hr
     cases r <;> exact g _ hr
 
-theorem Taken.route (h : Taken s t u i st p q) (hc : At im) (pc : t.pc = 0x2808)
+theorem Taken.route (h : Taken s t u i st p q) (hc : At im) (pc : t.pc = 0x65c0)
     (hi : i < 512) (ht : s.getMem (W (stateAddr i+40)) = W k) (hk : k < 10) :
     ∃ v c, c ≤ 6 ∧ Steps im t c c v ∧ v.pc = target i k ∧
       (i ≠ 1 → v.getReg .x5 = W k) ∧ Taken s v u i st p q := by
@@ -1655,9 +1661,9 @@ structure Payload (s : MachineState) (kind z h word : Nat) (x y : Node) : Prop w
   y0 : s.getReg .x15 = nodeLo0 y
   y1 : s.getReg .x16 = nodeLo1 y
 
-theorem store (hc : At im) (pc : s.pc = 0x2884) (base : s.getReg .x22 = 0x1000)
+theorem store (hc : At im) (pc : s.pc = 0x663c) (base : s.getReg .x22 = 0x1000)
     {kind h word : Nat} (args : Payload s kind z h word x y) :
-    ∃ t, Steps im s 8 8 t ∧ t.pc = 0x28a4 ∧ (∀ r, t.getReg r = s.getReg r) ∧
+    ∃ t, Steps im s 8 8 t ∧ t.pc = 0x665c ∧ (∀ r, t.getReg r = s.getReg r) ∧
       MemEqOutside [(0x1000,0x1040)] s t ∧
       Packet t (wireCircuit 1 le_rfl kind 0 word z h 0 [x,y]) := by
   have step := symRun_sound storeB hc.store s pc (by
@@ -1696,10 +1702,10 @@ theorem word (hz : z < 512) (hp : pos < 2^40) :
   apply congrArg (BitVec.ofNat 64)
   omega
 
-theorem owner (hc : At im) (pc : s.pc = 0x2864) (base : s.getReg .x22 = 0x1000)
+theorem owner (hc : At im) (pc : s.pc = 0x661c) (base : s.getReg .x22 = 0x1000)
     (addr : s.getMem 0x10e0 = W pos) (hp : pos < 2^40) (hz : z < 512)
     (args : Walk.ArgsAt s j z 0 x y) (right : s.getReg .x26 = W (r+1)) :
-    ∃ t, Steps im s 8 8 t ∧ t.pc = 0x2884 ∧ Payload t KIND_BGS_NODE 0 0 (bgsWord1 pos 0 z) x y ∧
+    ∃ t, Steps im s 8 8 t ∧ t.pc = 0x663c ∧ Payload t KIND_BGS_NODE 0 0 (bgsWord1 pos 0 z) x y ∧
       t.getReg .x24 = s.getReg .x24 ∧ t.getReg .x25 = W (r+1) ∧ RegsPreserved Walk.clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_,symRun_sound ownerB hc.owner s pc (by
     simp [Result.obligs,ownerB.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,base]; decide),
@@ -1719,14 +1725,14 @@ theorem merkle_header (hz : z < 512) (hk : k < 10) (lo : 4 ≤ k) :
   apply congrArg (BitVec.ofNat 64)
   omega
 
-theorem merkle (hc : At im) (pc : s.pc = 0x2734) (here : Here s i) (hi : i < 512)
+theorem merkle (hc : At im) (pc : s.pc = 0x64ec) (here : Here s i) (hi : i < 512)
     (base : s.getReg .x22 = 0x1000) (addr : s.getMem 0x10e0 = W pos) (hp : pos < 2^40)
     (idx : s.getMem (W (stateAddr i+16)) = W z) (hz : z < 512)
     (ht : s.getReg .x5 = W k) (hk : k < 10) (lo : 4 ≤ k)
     (pa : s.getReg .x13 = W a) (pb : s.getReg .x14 = W b)
     (al : a%8 = 0) (bl : b%8 = 0) (au : a+16 ≤ MEMORY_BYTES) (bu : b+16 ≤ MEMORY_BYTES)
     (vl : Val s a x) (vr : Val s b y) :
-    ∃ t, Steps im s 12 12 t ∧ t.pc = 0x2884 ∧
+    ∃ t, Steps im s 12 12 t ∧ t.pc = 0x663c ∧
       Payload t KIND_BGS_MERKLE z (k-4) (bgsWord1 pos 0 0) x y ∧
       t.getReg .x24 = s.getReg .x24 ∧ t.getReg .x25 = s.getReg .x25 ∧ RegsPreserved Walk.clob s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -1753,14 +1759,14 @@ theorem merkle (hc : At im) (pc : s.pc = 0x2734) (here : Here s i) (hi : i < 512
   · rw [bv_ofNat_add]; exact vr.2.1
 
 structure ResultAt (s t : MachineState) (p : Nat × Nat) (e : PEnt) : Prop where
-  pc : t.pc = 0x6278
+  pc : t.pc = 0x33ac
   ready : ∀ j, Packed.Ready t false j e
   left : e.li = p.1
   right : e.ri = p.2
   regs : RegsPreserved Walk.clob s t
   mem : MemEqOutside [gBuf] s t
 
-theorem hash (hc : At im) (pc : s.pc = 0x28a4) (fixed : Walk.Fixed s)
+theorem hash (hc : At im) (pc : s.pc = 0x665c) (fixed : Walk.Fixed s)
     (left : s.getReg .x24 = W (p.1+1)) (right : s.getReg .x25 = W (p.2+1))
     (bounds : p.1 < 65535 ∧ p.2 < 65535) {query : Query} (pkt : Packet s query) :
     Amt im s (hQuery query >>= fun ans => pure (PEnt.mk (merkleNodeOf ans) p.1 p.2 0)) 16
@@ -1788,7 +1794,7 @@ theorem upper_run (hc : At im) (fixed : Walk.Fixed s)
     (bounds : p.1 < 65535 ∧ p.2 < 65535)
     {kind h word : Nat} {v : MachineState} {query : Query}
     (eq : query = wireCircuit 1 le_rfl kind 0 word z h 0 [x,y])
-    (step : Steps im s n n v) (pc : v.pc = 0x2884)
+    (step : Steps im s n n v) (pc : v.pc = 0x663c)
     (args : Payload v kind z h word x y) (left : v.getReg .x24 = W (p.1+1)) (right : v.getReg .x25 = W (p.2+1))
     (g : RegsPreserved Walk.clob s v) (mem : ∀ a, v.getMem a = s.getMem a) :
     Amt im s (hQuery query >>= fun ans => pure (PEnt.mk (merkleNodeOf ans) p.1 p.2 0))
@@ -1892,7 +1898,7 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     {es other : List PEnt} {e : PEnt}
     (len : es.length = st/2) (dl : other.length = (st+1)/2)
     (le : es.length < fLimit u (d+1)) (ld : other.length ≤ fLimit u (d+1))
-    (pc : s.pc = 0x6278) (ready : Packed.Ready s false es.length e) :
+    (pc : s.pc = 0x33ac) (ready : Packed.Ready s false es.length e) (sp : s.getReg .x2 = 0xf90000) :
     let a := 2^d+z
     let j := 2*a+st%2
     let eb := (plan u).entry j
@@ -1902,8 +1908,8 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Saved s eb false es → Queues s b m (st%2) eb es es.length →
     Queues s b m (1-st%2) ob other other.length →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (36+k+1) (48+k+1) t ∧
-      t.pc = 0x2700 ∧ Here t a ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (36+k+3) (48+k+3) t ∧
+      t.pc = 0x64b8 ∧ Here t a ∧
       RegsPreserved [.x6,.x7,.x8,.x9,.x13,.x14,.x15,.x16,.x17,.x28,.x29] s t ∧
       countAt t (stateAddr j) = es.length+1 ∧
       extractWord32 (t.getMem (W (stateAddr j+24))) 1 =
@@ -1957,17 +1963,20 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
       ready.left,ready.right,ready.tags⟩
   obtain ⟨v,k,hk,step,pv,g,v8,v9,ct,sel,mem,data,oq,dq,ca,wait⟩ :=
     put_run hc.put s a st m b eb ob false es other e pc inp
-  obtain ⟨t,back,pt,gt,mt⟩ := Walk.again_run hc pv
+  -- Yukon R-p1: the walk's copy ends with `j 0x627c`; the dispatcher sends the grid (sp 0xf90000) to 0x64b8
+  have spv : (v.getReg .x2).toNat < 0xf91000 := by rw [g _ (by decide),sp]; decide
+  obtain ⟨t,back,pt,gt,mt⟩ := disp_grid hc.hop hc.disp (by rw [pv]; rfl) spv
   rw [len] at wait
-  exact ⟨t,k,hk,step.trans back,pt,⟨(gt _).trans v8,(gt _).trans v9,
-    (gt _).trans ((g _ (by decide)).trans here.base)⟩,fun r hr => (gt _).trans (g r hr),
+  exact ⟨t,k,hk,step.trans back,pt,⟨(gt _ (by decide)).trans v8,(gt _ (by decide)).trans v9,
+    (gt _ (by decide)).trans ((g _ (by decide)).trans here.base)⟩,
+    fun r hr => (gt r (fun h => hr (by simp only [List.mem_singleton] at h; simp [h]))).trans (g r hr),
     by unfold countAt; rw [mt]; exact ct,by rw [mt,sel],data.same mt,oq.same mt,dq.same mt,
     by unfold countAt; rw [mt]; exact ca,(pending_cursor (d := plan u) wait).same mt,
     fun a ha => (mt a).trans (mem a ha)⟩
 
 theorem cost (k : Nat) (hk : k < 10) :
-    13 + 26 + 6 + (if k = 0 then 390 else if k ≤ 2 then 101+37*CodeW.cap 0 (2-k) else 49)
-      + 62 ≤ 192 + 64 * ftsWeight k := by
+    13 + 26 + 6 + (if k = 0 then 391 else if k ≤ 2 then 102+37*CodeW.cap 0 (2-k) else 49)
+      + 65 ≤ 192 + 64 * ftsWeight k := by
   interval_cases k <;> decide
 
 def StateAt (u : Nat) (s : MachineState) : Tr → Nat → PSt → Prop
@@ -2004,7 +2013,7 @@ theorem StateAt.recorded {tr : Tr} {a : PSt} (h : StateAt u s tr i a)
   · rw [← shape.2.1]; exact ⟨h.1,ev.1,h.2.1⟩
 
 theorem dispatch {m cap : Nat} {tl tr : Tr} {L R : PSt} {es : List PEnt}
-    (hc : At im) (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x2700)
+    (hc : At im) (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x64b8)
     (shape : Describes u d (.join m cap tl tr)) (hz : z < 2^d)
     (ix : i = 2^d+z) (here : Here s i)
     (h : StateAt u s (.join m cap tl tr) i (.join es L R st (p::q)))
@@ -2520,7 +2529,7 @@ variable {im : Image} {other : List PEnt}
 
 def Staged (u : Nat) (s t : MachineState) (j : Nat) (tip : Bool) (x : Nat) (e : PEnt) :=
   if u < j.log2 then Walk.Produced s t j x tip e
-  else s = t ∧ tip = false ∧ t.pc = 0x6278 ∧ Packed.Ready t false x e
+  else s = t ∧ tip = false ∧ t.pc = 0x33ac ∧ Packed.Ready t false x e
 
 def Put (im : Image) (s t : MachineState) (u i st : Nat) (tip : Bool) (es other : List PEnt)
     (e : PEnt) : Prop :=
@@ -2532,7 +2541,8 @@ def Put (im : Image) (s t : MachineState) (u i st : Nat) (tip : Bool) (es other 
   Here s j → countAt s (stateAddr j) = es.length →
   ListAt s u j tip es → Queues s b m (st%2) eb es es.length →
   Queues s b m (1-st%2) ob other other.length → Staged u s t j tip es.length e →
-  ∃ v c, c ≤ 62 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2700 ∧ Here v i ∧
+  s.getReg .x2 = 0xf90000 →
+  ∃ v c, c ≤ 65 ∧ Steps im t (c-12) c v ∧ v.pc = 0x64b8 ∧ Here v i ∧
     Published u s v i j ∧ countAt v (stateAddr j) = es.length+1 ∧
     ListAt v u j tip (es++[e]) ∧ Queues v b m (st%2) eb (es++[e]) (es.length+1) ∧
     Queues v b m (1-st%2) ob other other.length ∧
@@ -2545,7 +2555,7 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     (ld : other.length ≤ (plan u).capacity (2*i+(1-st%2))) :
     Put im s t u i st tip es other e := by
   unfold Put
-  intro j ob eb b m here cnt saved own opp stage
+  intro j ob eb b m here cnt saved own opp stage sp
   have lg : j.log2 = i.log2+1 := Z.log2_kid il (by omega)
   have lh : (2*i+(1-st%2)).log2 = i.log2+1 := Z.log2_kid il (by omega)
   have hi : j < 2^(u+4) := by rw [pow_succ]; unfold j; omega
@@ -2570,14 +2580,14 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     rw [if_pos low] at saved stage
     have small := (sizes hu hv (by omega : i.log2+1 < u+4)).2.2.2.1 (by omega)
     have run := Walk.publish (tip := tip) (e := e) (t := t) hc hu hv (by omega : u ≤ i.log2)
-      hd hz desc len dl le ld
+      hd hz desc len dl le ld sp
     rw [eq] at run
     obtain ⟨v,k,fee,step,pc,node,g,c,sel,bank,oq,rq,ct,cur,mem⟩ :=
       run here cnt saved own opp stage
     have b1 : m = 1 := gm
     rw [b1] at bbnd ⊢
     change (plan u).modulus i = 1 at b1
-    refine ⟨v,48+k+1,by omega,by rw [show 48+k+1-12 = 36+k+1 by omega]; exact step,
+    refine ⟨v,48+k+3,by omega,by rw [show 48+k+3-12 = 36+k+3 by omega]; exact step,
       pc,node,⟨put_frame g (by decide) ij (by omega) ebnd bbnd
         (guard_area (i := j) (j := es.length) (by omega) (by omega)) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha
@@ -2591,10 +2601,10 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     · rw [ListAt,if_pos low]; exact bank
   · rw [if_neg low] at saved stage
     obtain ⟨rfl,rfl,pc,ready⟩ := stage
-    have run := publish hc hu hv (by omega : i.log2 < u) hz desc len dl le ld pc ready
+    have run := publish hc hu hv (by omega : i.log2 < u) hz desc len dl le ld pc ready sp
     rw [eq] at run
     obtain ⟨v,k,fee,step,pv,node,g,c,sel,sv,oq,rq,ct,cur,mem⟩ := run here cnt saved own opp
-    refine ⟨v,48+k+1,by omega,by rw [show 48+k+1-12 = 36+k+1 by omega]; exact step,
+    refine ⟨v,48+k+3,by omega,by rw [show 48+k+3-12 = 36+k+3 by omega]; exact step,
       pv,node,⟨put_frame (extra := []) g (by decide) ij (by omega) ebnd bbnd
         (by simp) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha
@@ -2675,10 +2685,10 @@ theorem Live.change {X Y : PSt} (f : Live u m n l r i es s h)
 theorem Live.left (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descriptors u s)
     (il : 1 ≤ i) (shape : Describes u i.log2 (.join m n l r)) (root : i = 1 → es = [])
-    (side : st%2 = 0) (here : Here s (2*i))
+    (side : st%2 = 0) (here : Here s (2*i)) (sp : s.getReg .x2 = 0xf90000)
     (stage : Staged u s t (2*i) (isLeaf l) A.es.length e)
     (ev : Even l (Z.push e A)) (idx : Indexed (Z.push e A)) :
-    ∃ v c, c ≤ 62 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2700 ∧ Here v i ∧
+    ∃ v c, c ≤ 65 ∧ Steps im t (c-12) c v ∧ v.pc = 0x64b8 ∧ Here v i ∧
       Travel u s v i ∧ Live u m n l r i es v (Packed.advance m (Z.push e A) B st) := by
   have ih : i < 2^(u+3) := (Nat.log2_lt (by omega)).mp (depth shape.2.2.1)
   have sl : Describes u (2*i).log2 l := by
@@ -2701,7 +2711,7 @@ theorem Live.left (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (e := e) hc hu hv desc il ih (by omega) (by omega)
     (by simpa [side] using room) (by simpa [side] using br)
   simp only [Put,side,Nat.add_zero,show 1-0 = 1 from rfl,putPairs,if_true] at run
-  obtain ⟨v,c,fee,step,pc,node,pub,count,save,own,opp,wait⟩ := run here cl dl ql qr stage
+  obtain ⟨v,c,fee,step,pc,node,pub,count,save,own,opp,wait⟩ := run here cl dl ql qr stage sp
   obtain ⟨far,down,other⟩ := pub.preserve hu hv il ih (by omega) (by omega)
   have lim := (width hu hv).1
   rw [pow_succ] at lim
@@ -2723,10 +2733,10 @@ theorem Live.left (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
 theorem Live.right (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descriptors u s)
     (il : 1 ≤ i) (shape : Describes u i.log2 (.join m n l r)) (root : i = 1 → es = [])
-    (side : st%2 = 1) (here : Here s (2*i+1))
+    (side : st%2 = 1) (here : Here s (2*i+1)) (sp : s.getReg .x2 = 0xf90000)
     (stage : Staged u s t (2*i+1) (isLeaf r) B.es.length e)
     (ev : Even r (Z.push e B)) (idx : Indexed (Z.push e B)) :
-    ∃ v c, c ≤ 62 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2700 ∧ Here v i ∧
+    ∃ v c, c ≤ 65 ∧ Steps im t (c-12) c v ∧ v.pc = 0x64b8 ∧ Here v i ∧
       Travel u s v i ∧ Live u m n l r i es v (Packed.advance m A (Z.push e B) st) := by
   have ih : i < 2^(u+3) := (Nat.log2_lt (by omega)).mp (depth shape.2.2.1)
   have sl : Describes u (2*i).log2 l := by
@@ -2749,7 +2759,7 @@ theorem Live.right (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (e := e) hc hu hv desc il ih (by omega) (by omega)
     (by simpa [side] using room) (by simpa [side] using bl)
   simp only [Put,side,Nat.add_zero,show 1-1 = 0 from rfl,putPairs,one_ne_zero,if_false] at run
-  obtain ⟨v,c,fee,step,pc,node,pub,count,save,own,opp,wait⟩ := run here cr dr qr ql stage
+  obtain ⟨v,c,fee,step,pc,node,pub,count,save,own,opp,wait⟩ := run here cr dr qr ql stage sp
   obtain ⟨far,down,other⟩ := pub.preserve hu hv il ih (by omega) (by omega)
   have lim := (width hu hv).1
   rw [pow_succ] at lim
@@ -2820,7 +2830,7 @@ theorem Taken.travel (h : Taken s t u i st p q) (hi : i < 1024) (far : Far u s t
   unfold countAt; rw [eq]
 
 def feeAt (k : Nat) :=
-  if k = 0 then 390 else if k ≤ 2 then 101+37*CodeW.cap 0 (2-k) else 49
+  if k = 0 then 391 else if k ≤ 2 then 102+37*CodeW.cap 0 (2-k) else 49
 
 def Arrived (u i : Nat) (tr : Tr) (x : PSt) (s t : MachineState) (e : PEnt) :=
   ∃ w, Travel u s w i ∧ StateAt u w tr i x ∧ Here w i ∧ Staged u w t i (isLeaf tr) x.es.length e
@@ -2848,7 +2858,7 @@ abbrev context (u pos : Nat) (tops : List (Node × Node)) (ds : List Nat) (tree 
 theorem join_entry (hc : At im) (hw : Walk.At im) (blocks : Blocks im)
     (env : Walk.Env s u pos tops ds) (il : 2 ≤ i) (shape : Describes u i.log2 (.join m n l r))
     (ix : i = 2^i.log2+z) (hz : z < 2^i.log2)
-    (pc : s.pc = 0x2700) (here : Here s i)
+    (pc : s.pc = 0x64b8) (here : Here s i)
     (data : StateAt u s (.join m n l r) i (.join es A B st (p::q)))
     (ev : Even (.join m n l r) (.join es A B st (p::q)))
     (refs : Indexed (.join es A B st (p::q))) (room : es.length < n) :
@@ -2976,15 +2986,15 @@ theorem Site.small (site : Site u i k z tr) (hv : u ≤ 6) : k < 10 := by
 def NextResult (u i k : Nat) (tr : Tr) (A : PSt) (s t : MachineState) (y : Bool × PSt)
     (fee blocks : Nat) :=
   Even tr y.2 ∧ Indexed y.2 ∧ blocks + paid ftsWeight k A = paid ftsWeight k y.2 ∧
-  if y.1 then fee+75+paid price k A ≤ paid price k y.2 ∧
+  if y.1 then fee+78+paid price k A ≤ paid price k y.2 ∧
     ∃ B e, y.2 = Z.push e B ∧ B.es = A.es ∧ Even tr B ∧ Indexed B ∧ Arrived u i tr B s t e
   else fee+paid price k A ≤ paid price k y.2+Z.fz tr ∧
-    t.pc = 0x2940 ∧ y.2.es = A.es ∧ Travel u s t i ∧ StateAt u t tr i y.2
+    t.pc = 0x66f8 ∧ y.2.es = A.es ∧ Travel u s t i ∧ StateAt u t tr i y.2
 
 def Next (im : Image) (u pos : Nat) (tops : List (Node × Node)) (ds : List Nat)
     (tree lf i k z : Nat) (tr : Tr) : Prop :=
   ∀ {s : MachineState} {A : PSt}, Walk.Env s u pos tops ds →
-    s.pc = (if k = 0 then 0x6344 else 0x2700) → Here s i → s.getReg .x6 = W A.es.length →
+    s.pc = (if k = 0 then 0x6344 else 0x64b8) → Here s i → s.getReg .x6 = W A.es.length →
     StateAt u s tr i A → Even tr A → Indexed A → A.es.length < tr.cap →
     Amt im s (nextP (context u pos tops ds tree lf) tr k z A) (remaining k tr A + Z.fz tr)
       (NextResult u i k tr A s)
@@ -2996,9 +3006,9 @@ def FillResult (u m n : Nat) (l r : Tr) (i k : Nat) (es : List PEnt)
   Travel u s t i ∧ Live u m n l r i es t y.2 ∧
   blocks + amount ftsWeight k a = amount ftsWeight k y.2 ∧
   if y.1 then fee+amount price k a ≤ amount price k y.2 ∧
-    t.pc = 0x2700 ∧ y.2.q ≠ [] ∧ Here t i
+    t.pc = 0x64b8 ∧ y.2.q ≠ [] ∧ Here t i
   else fee+amount price k a ≤ amount price k y.2+13+max (Z.fz l) (Z.fz r) ∧
-    t.pc = 0x2940 ∧ y.2.q = []
+    t.pc = 0x66f8 ∧ y.2.q = []
 
 def allowance (k : Nat) (l r : Tr) (a : HalfP) :=
   remaining (k-1) l a.l + remaining (k-1) r a.r + 13 + max (Z.fz l) (Z.fz r)
@@ -3014,7 +3024,7 @@ def Fill (im : Image) (u pos : Nat) (tops : List (Node × Node)) (ds : List Nat)
     (tree lf m n : Nat) (l r : Tr) (i k z : Nat) : Prop :=
   ∀ {s : MachineState} {es : List PEnt} {a : HalfP} {fuel : Nat},
     l.cap+r.cap ≤ fuel+a.s → (i = 1 → es = []) → Walk.Env s u pos tops ds →
-    s.pc = 0x2700 → Here s i → Live u m n l r i es s a →
+    s.pc = 0x64b8 → Here s i → Live u m n l r i es s a →
     FillRunF im u pos tops ds tree lf m n l r i k z es fuel s a
 
 theorem next_tip (hw : Walk.At im) (blocks : Blocks im) (site : Site u i k z (.tip n)) :
@@ -3063,7 +3073,7 @@ theorem next_join (hc : At im) (hw : Walk.At im) (blocks : Blocks im)
       (by omega) (by omega) env pc here ⟨at',ev,idx⟩
     have space := remaining_join (m := m) (st := st) (q := q) (k := k)
       lt ev.2.2.2.1 ev.2.2.2.2
-    have bridge : 32+feeAt k+75 ≤ price k := by
+    have bridge : 32+feeAt k+78 ≤ price k := by
       have := cost k (site.small env.hi)
       unfold feeAt price; omega
     rw [nextP,if_pos lt]
@@ -3110,7 +3120,7 @@ theorem Live.same (f : Live u m n l r i es s h)
     (fun _ _ _ => Same.of_eq mem),f.even,f.refs⟩
 
 theorem fill_stop (hc : At im) (site : Site u i k z (.join m n l r)) (env : Walk.Env s u pos tops ds)
-    (pc : s.pc = 0x2700) (here : Here s i) (f : Live u m n l r i es s h)
+    (pc : s.pc = 0x64b8) (here : Here s i) (f : Live u m n l r i es s h)
     (enough : l.cap+r.cap ≤ fuel+h.s)
     (stop : h.q ≠ [] ∨ fuel = 0 ∨
       (plan u).capacity (2*i+h.s%2) ≤ countAt s (stateAddr (2*i+h.s%2))) :
@@ -3162,9 +3172,9 @@ theorem fill_stop (hc : At im) (site : Site u i k z (.join m n l r)) (env : Walk
   exact ⟨by omega,exit,empty⟩
 
 theorem resume {c calls : Nat} {b : HalfP}
-    (bill : fee+75+amount price k h ≤ amount price k b)
+    (bill : fee+78+amount price k h ≤ amount price k b)
     (num : calls+amount ftsWeight k h = amount ftsWeight k b)
-    (trip : Travel u s v i) (limit : c ≤ 62) (step : Steps im t (c-12) c v)
+    (trip : Travel u s v i) (limit : c ≤ 65) (step : Steps im t (c-12) c v)
     (live : Live u m n l r i es v b)
     (run : FillRunF im u pos tops ds tree lf m n l r i k z es fuel v b) :
     Amt im t (fillP m (nextP (context u pos tops ds tree lf) l (k-1) (2*z))
@@ -3174,7 +3184,7 @@ theorem resume {c calls : Nat} {b : HalfP}
   have ml := paid_le (k := k-1) (w := price) live.even.2.2.2.1
   have mr := paid_le (k := k-1) (w := price) live.even.2.2.2.2
   unfold FillRunF at run
-  refine (Amt.steps (k1 := 62) (K := allowance k l r b) step (by omega) limit
+  refine (Amt.steps (k1 := 65) (K := allowance k l r b) step (by omega) limit
     (run.mono le_rfl ?_)).mono ?_ (fun _ _ _ _ _ g => g)
   · rintro w y d q _ ⟨move,st,ct,budget⟩
     refine ⟨trip.trans move,st,by omega,?_⟩
@@ -3184,12 +3194,12 @@ theorem resume {c calls : Nat} {b : HalfP}
   · unfold allowance remaining; unfold amount at bill; omega
 
 theorem fill_left (hc : At im) (hw : Walk.At im) (site : Site u i k z (.join m n l r))
-    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x2700) (here : Here s i)
+    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x64b8) (here : Here s i)
     (f : Live u m n l r i es s h) (root : i = 1 → es = []) (empty : h.q = [])
     (side : h.s%2 = 0)
     (lt : countAt s (stateAddr (2*i+h.s%2)) < (plan u).capacity (2*i+h.s%2))
     (next : Next im u pos tops ds tree lf (2*i) (k-1) (2*z) l)
-    (again : ∀ {w : MachineState} {b : HalfP}, b.s = h.s+1 → w.pc = 0x2700 → Here w i →
+    (again : ∀ {w : MachineState} {b : HalfP}, b.s = h.s+1 → w.pc = 0x64b8 → Here w i →
       Frame s w → Live u m n l r i es w b → FillRunF im u pos tops ds tree lf m n l r i k z es fuel w b) :
     FillRunF im u pos tops ds tree lf m n l r i k z es (fuel+1) s h := by
   obtain ⟨_,_,cur,_,al,ar⟩ := f.tree
@@ -3239,19 +3249,20 @@ theorem fill_left (hc : At im) (hw : Walk.At im) (site : Site u i k z (.join m n
     obtain ⟨bill,B,e,rfl,len,ev,idx,w,trip,at',there,stage⟩ := res
     obtain ⟨up,move⟩ := change w B trip len at' ev idx
     obtain ⟨out,c,limit,put,pout,node',write,done⟩ :=
-      move.left hw env.lo env.hi (up.frame.env env).desc il site.shape root side there stage eb ib
+      move.left hw env.lo env.hi (up.frame.env env).desc il site.shape root side there
+        ((up.frame.env env).args 0 (by decide)).sp stage eb ib
     have all := up.trans write
     exact resume (h := h) (by simp only [amount]; omega)
       (by simp only [amount]; omega) all limit put done
       (again rfl pout node' all.frame done)
 
 theorem fill_right (hc : At im) (hw : Walk.At im) (site : Site u i k z (.join m n l r))
-    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x2700) (here : Here s i)
+    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x64b8) (here : Here s i)
     (f : Live u m n l r i es s h) (root : i = 1 → es = []) (empty : h.q = [])
     (side : h.s%2 = 1)
     (lt : countAt s (stateAddr (2*i+h.s%2)) < (plan u).capacity (2*i+h.s%2))
     (next : Next im u pos tops ds tree lf (2*i+1) (k-1) (2*z+1) r)
-    (again : ∀ {w : MachineState} {b : HalfP}, b.s = h.s+1 → w.pc = 0x2700 → Here w i →
+    (again : ∀ {w : MachineState} {b : HalfP}, b.s = h.s+1 → w.pc = 0x64b8 → Here w i →
       Frame s w → Live u m n l r i es w b → FillRunF im u pos tops ds tree lf m n l r i k z es fuel w b) :
     FillRunF im u pos tops ds tree lf m n l r i k z es (fuel+1) s h := by
   obtain ⟨_,_,cur,_,al,ar⟩ := f.tree
@@ -3301,7 +3312,8 @@ theorem fill_right (hc : At im) (hw : Walk.At im) (site : Site u i k z (.join m 
     obtain ⟨bill,B,e,rfl,len,ev,idx,w,trip,at',there,stage⟩ := res
     obtain ⟨up,move⟩ := change w B trip len at' ev idx
     obtain ⟨out,c,limit,put,pout,node',write,done⟩ :=
-      move.right hw env.lo env.hi (up.frame.env env).desc il site.shape root side there stage eb ib
+      move.right hw env.lo env.hi (up.frame.env env).desc il site.shape root side there
+        ((up.frame.env env).args 0 (by decide)).sp stage eb ib
     have all := up.trans write
     exact resume (h := h) (by simp only [amount]; omega)
       (by simp only [amount]; omega) all limit put done
@@ -3320,7 +3332,7 @@ theorem fill_ok (hc : At im) (hw : Walk.At im) (site : Site u i k z (.join m n l
     · exact fill_stop hc site env pc here f enough (Or.inl wait)
     have empty := not_not.mp wait
     by_cases room : countAt s (stateAddr (2*i+a.s%2)) < (plan u).capacity (2*i+a.s%2)
-    · have again {w : MachineState} {b : HalfP} (step : b.s = a.s+1) (pw : w.pc = 0x2700)
+    · have again {w : MachineState} {b : HalfP} (step : b.s = a.s+1) (pw : w.pc = 0x64b8)
           (node : Here w i) (fx : Frame s w) (live : Live u m n l r i es w b) :
           FillRunF im u pos tops ds tree lf m n l r i k z es fuel w b :=
         ih (by omega) (fx.env env) pw node live
@@ -3367,7 +3379,7 @@ theorem root_slab (hu : 4 ≤ u) (hv : u ≤ 6) (lo : 2 ≤ i) (hi : i ≤ 3)
   exact RootSlab.of_saved save al lb (by unfold MS_TAB_END; omega) (by omega)
 
 structure Waiting (u m n : Nat) (l r : Tr) (t : MachineState) (h : HalfP) : Prop where
-  pc : t.pc = 0x2944
+  pc : t.pc = 0x66fc
   live : Live u m n l r 1 [] t {h with q := h.q.tail}
   before : ∃ s p q, Cursor (plan u) s 1 h.s h.q ∧ MemEqOutside (takeRange 1) s t ∧
     h.q = p::q ∧ t.getReg .x24 = W (p.1+1) ∧ t.getReg .x25 = W (p.2+1)
@@ -3394,7 +3406,7 @@ theorem Live.short (live : Live u m n l r i es s h) :
   simpa using (List.subperm_of_subset (Retry.Job.chain_nodup ch) sub).length_le
 
 theorem dequeue (hc : At im) (env : Walk.Env s u pos tops ds)
-    (shape : Describes u 0 (.join m n l r)) (pc : s.pc = 0x2700) (here : Here s 1)
+    (shape : Describes u 0 (.join m n l r)) (pc : s.pc = 0x64b8) (here : Here s 1)
     (live : Live u m n l r 1 [] s h) (ne : h.q ≠ []) :
     ∃ t c, c ≤ 32 ∧ Steps im s c c t ∧ Travel u s t 1 ∧ Waiting u m n l r t h := by
   have site : Site u 1 (u+3) 0 (.join m n l r) := ⟨shape,le_rfl,rfl,rfl,by decide⟩
@@ -3423,11 +3435,11 @@ def RootResult (u m n : Nat) (l r : Tr) (s : MachineState) (h : HalfP)
   Travel u s t 1 ∧ blocks + amount ftsWeight (u+3) h = amount ftsWeight (u+3) y.2 ∧
   if y.1 then fee+amount price (u+3) h ≤ amount price (u+3) y.2+32 ∧
     h.s < y.2.s ∧ Waiting u m n l r t y.2
-  else t.pc = 0x2940 ∧ y.2.q = [] ∧ Live u m n l r 1 [] t y.2
+  else t.pc = 0x66f8 ∧ y.2.q = [] ∧ Live u m n l r 1 [] t y.2
 
 theorem root_run (hc : At im) (hw : Walk.At im) (blocks : Blocks im)
     (shape : Describes u 0 (.join m n l r)) (env : Walk.Env s u pos tops ds)
-    (pc : s.pc = 0x2700) (here : Here s 1) (live : Live u m n l r 1 [] s h) (empty : h.q = []) :
+    (pc : s.pc = 0x64b8) (here : Here s 1) (live : Live u m n l r 1 [] s h) (empty : h.q = []) :
     let ctx := context u pos tops ds tree lf
     Amt im s (fillP m (nextP ctx l (u+2) 0) (nextP ctx r (u+2) 1) (l.cap+r.cap) h)
       (fillCost u l r h) (RootResult u m n l r s h) := by
@@ -3489,7 +3501,7 @@ theorem room_first (hu : 4 ≤ u) (hv : u ≤ 6) (eq : ftsShape u = .join m n l 
   omega
 
 theorem first_run (hc : At im) (hw : Walk.At im) (blocks : Blocks im)
-    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x2700) (here : Here s 1)
+    (env : Walk.Env s u pos tops ds) (pc : s.pc = 0x64b8) (here : Here s 1)
     (init : Packed.TreeAt (plan u) s (ftsShape u) 1 (PSt.init (ftsShape u)))
     (eq : ftsShape u = .join m n l r) :
     let ctx := context u pos tops ds tree lf

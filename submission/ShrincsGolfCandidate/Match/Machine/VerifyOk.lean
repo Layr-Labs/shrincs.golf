@@ -1,14 +1,9 @@
 -- Modified 2026-12-19 (Yukon, verify L): the layer loop chain by chain: `chain_head`, `chain_header`, one walk for plain and table chains (`walk_step` 23 steps, 25 cycles), the save paths (`ctl_run`; `CtlFacts` checked for every chain) and `advance`.
 -- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
 -- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.
--- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
 -- Modified 2026-12-16. Share verifier chain header and pointer setup across both schedules.
 -- Modified 2026-12-16 by ty-perbole. Share indexed verifier-chain loads.
--- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVer
 import ShrincsGolfCandidate.Match.Machine.SmMerge
 import ShrincsGolfCandidate.Match.Machine.HtVer

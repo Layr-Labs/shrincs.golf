@@ -803,22 +803,6 @@ theorem readFine {x k j row : ℕ} {rs : List ℕ}
   rw [Nat.mul_comm 200 k]
   exact eq (row,j) (List.mk_mem_zipIdx_iff_getElem?.mpr e)
 
-theorem packed_bins (hu : Lane.Route U) (active : ℕ → Bool)
-    (rs : List ℕ) (packed : ℕ → ℕ)
-    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
-    (err : ∀ j < 79, ∀ k ≤ 2,
-      let n := Fold.takeBin (packed k) j 384
-      (n : ℚ) ≤ bucket U (q := q) (byPop fine) j k ∧
-        bucket U (q := q) (byPop fine) j k ≤ ↑(n + Clip.err)) :
-    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
-  apply bins hu (byPop fine)
-  intro j row e _ k hk
-  obtain ⟨hj,eq⟩ := readFine (checks k hk) e
-  dsimp only
-  rw [eq]
-  exact err j hj k hk
-
-
 /-! Reuse the terminal guard calculation, including the sibling exception.
 The exact expressions do not require a bound on the number of visitors. -/
 open Pair54.Local11 in

@@ -282,24 +282,13 @@ open Shp Pair
 /-- Chance of fewer than `T` pairs after `s` entries. -/
 noncomputable def pr2 (b T s : ℕ) : ℝ := pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T
 
-lemma pr2_anti (b T : ℕ) : ∀ s t, s ≤ t → pr2 b T t ≤ pr2 b T s := fun _ _ h => Pair.pT_anti h T
-lemma pr2_le (b T s : ℕ) : pr2 b T s ≤ 1 := pr_le_one _
-lemma pr2_nonneg (b T s : ℕ) : 0 ≤ pr2 b T s := pr_nonneg _
-lemma pr2_mono (b s : ℕ) {T T' : ℕ} (h : T ≤ T') : pr2 b T s ≤ pr2 b T' s := pr_mono fun _ hp => lt_of_lt_of_le hp h
-
 /-- With the actual join modulus, the chance of fewer than `T` pairs after `s` entries. -/
 noncomputable def prM (b T s : ℕ) : ℝ := pT (Fin (bins b)) ((s + 1) / 2) (s / 2) T
 
 lemma prM_anti (b T : ℕ) : ∀ s t, s ≤ t → prM b T t ≤ prM b T s := fun _ _ h => Pair.pT_anti h T
 lemma prM_le (b T s : ℕ) : prM b T s ≤ 1 := pr_le_one _
 lemma prM_nonneg (b T s : ℕ) : 0 ≤ prM b T s := pr_nonneg _
-lemma prM_mono (b s : ℕ) {T T' : ℕ} (h : T ≤ T') : prM b T s ≤ prM b T' s := pr_mono fun _ hp => lt_of_lt_of_le hp h
-
 lemma bins_pos (b : ℕ) : 0 < bins b := Nat.pos_of_ne_zero (NeZero.ne _)
-
-lemma prM_pow (b T s : ℕ) : prM (2^b) T s = pr2 b T s := by
-  unfold prM pr2
-  rw [bins, if_neg (by positivity)]
 
 lemma Kmul_lt (s : ℕ) (h : 2 ≤ s) : Ky Nat.mul s < Ky Nat.mul (s + 1) := by
   unfold Ky
@@ -365,14 +354,6 @@ lemma quart_mod (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * bins b < Ky Nat
         mul_le_mul_of_nonneg_left h1 (by positivity)
     _ = _ := by rw [h2]
     _ ≤ _ := by rw [hF]; linarith
-
-/-- The fourth-moment cell, any shift `σ`. -/
-lemma quart_ok (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * 2 ^ b < Ky Nat.mul s) :
-    pr2 b T s * ((Ky Nat.mul s - (T - 1) * 2 ^ b + σ : ℕ) : ℝ) ^ 4
-      ≤ (qn (2 ^ b - 1) (Ky Nat.mul s) (Ky Nat.mul s * (2 ^ b - 1)) σ : ℕ) := by
-  have e : bins (2^b) = 2^b := if_neg (by positivity)
-  have h := quart_mod (2^b) T s σ hT (by rwa [e])
-  rwa [prM_pow, e] at h
 
 lemma cheb_eq (X c1 p : ℕ) : cheb X c1 p = cond (Nat.ble p X) W
       (mn (p * c1 * W / (p * c1 + (p - X) * (p - X)) + 1)
@@ -446,73 +427,17 @@ lemma cheb_mod (b T s : ℕ) (hT : 1 ≤ T) :
     rw [div_self w.ne']
     exact prM_le b T s
 
-lemma cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
-    pr2 b T s ≤ (cheb ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W := by
-  have h := cheb_mod (2^b) T s hT
-  rwa [prM_pow, show bins (2^b) = 2^b from if_neg (by positivity)] at h
-
-/-- The rows of the pair table. -/
-lemma prow_ok (b T : ℕ) (hT : T < thresholds (2 ^ b)) : Rw (pr2 b (T + 1)) T 2 (prow b) := by
-  have key : ∀ (rs : List ℕ) (t : ℕ), (∀ i, ∀ h : i < rs.length, ∃ h' : t + i < (tab b).length, rs[i] = (tab b)[t + i]) →
-      Rw (pr2 b (T + 1)) T t rs := by
-    intro rs
-    induction rs with
-    | nil => intro t _; trivial
-    | cons r rs ih =>
-      intro t h
-      obtain ⟨h1, h2⟩ := h 0 (by simp)
-      refine ⟨?_, ih (t + 1) fun i hi => ?_⟩
-      · have := pair_law (R := Fin (2 ^ b)) (b := b) (by simp) h1 hT
-        simp only [List.getElem_cons_zero, add_zero] at h2 this
-        rw [h2]
-        refine this.trans (le_of_eq ?_)
-        rw [W]; push_cast
-        rw [div_eq_div_iff (by norm_num) (by norm_num)]; ring
-      · obtain ⟨h3, h4⟩ := h (i + 1) (by simpa using hi)
-        have e : t + (i + 1) = t + 1 + i := by ring
-        refine ⟨by omega, ?_⟩
-        rw [List.getElem_cons_succ] at h4
-        rw [h4]; congr 1
-  refine key _ 2 fun i hi => ?_
-  have e : prow b = (tab b).drop 2 := by rw [prow, ← List.drop_one, ← List.drop_one, List.drop_drop]
-  have hi' : i < ((tab b).drop 2).length := by rw [← e]; exact hi
-  have hl : 2 + i < (tab b).length := by rw [List.length_drop] at hi'; omega
-  refine ⟨hl, ?_⟩
-  simp only [e, List.getElem_drop]
-
 /-- Growing table. -/
 def Mon (A : List ℕ) : Prop := ∀ i, i + 1 < A.length → A.getD i 0 ≤ A.getD (i + 1) 0
 
 /-- Right side of the recursion. -/
 noncomputable def rhs (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : ℝ := G 0 + ∑ t ∈ range E, pr2 b T t * (G (t + 1) - G t)
 
-lemma rhs_eq (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : rhs E b G T = G 0 + Dd E G (pr2 b T) 0 := by
-  rw [rhs, Dd, range_eq_Ico]
-
-lemma rhs_mono {E b : ℕ} {G : ℕ → ℝ} (hG : ∀ t < E, G t ≤ G (t + 1)) {T T' : ℕ} (h : T ≤ T') : rhs E b G T ≤ rhs E b G T' :=
-  add_le_add_right (sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (pr2_mono b t h)
-    (sub_nonneg.2 (hG t (mem_range.1 ht)))) _
-
-/-- A passed mean bounds the recursion. -/
-lemma rhs_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (pr2 b T) R 0 W 0) (hv : R ≤ v * W) : rhs E b G T ≤ v / S := by
-  have w := W_pos
-  have s := S_pos
-  unfold Inv at h
-  have hv' : (R : ℝ) ≤ v * W := by exact_mod_cast hv
-  rw [rhs_eq, le_div_iff₀ s]
-  rw [div_self w.ne', one_mul, Nat.cast_zero, zero_add] at h
-  have : W * ((G 0 + Dd E G (pr2 b T) 0) * S) ≤ W * (v : ℝ) := by nlinarith
-  exact le_of_mul_le_mul_left this w
-
 /-- Right side of the recursion. -/
 noncomputable def rhsM (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : ℝ := G 0 + ∑ t ∈ range E, prM b T t * (G (t + 1) - G t)
 
 lemma rhsM_eq (E b : ℕ) (G : ℕ → ℝ) (T : ℕ) : rhsM E b G T = G 0 + Dd E G (prM b T) 0 := by
   rw [rhsM, Dd, range_eq_Ico]
-
-lemma rhsM_mono {E b : ℕ} {G : ℕ → ℝ} (hG : ∀ t < E, G t ≤ G (t + 1)) {T T' : ℕ} (h : T ≤ T') : rhsM E b G T ≤ rhsM E b G T' :=
-  add_le_add_right (sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (prM_mono b t h)
-    (sub_nonneg.2 (hG t (mem_range.1 ht)))) _
 
 /-- A passed mean bounds the recursion. -/
 lemma rhsM_of_inv {E b T R v : ℕ} {G : ℕ → ℝ} (h : Inv E G (prM b T) R 0 W 0) (hv : R ≤ v * W) : rhsM E b G T ≤ v / S := by
@@ -639,74 +564,6 @@ theorem rhsM_blocks {E b T gE R : ℕ} {G : ℕ → ℝ} {u : ℕ → ℕ} {l : 
     (fun s t h => by rw [add,add] at h; exact h.le) _ 0 0 W 0 hl
     (by rw [add]) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
 
-/-- Length of the next cell. -/
-def stp2 (D T : ℕ) : ℕ := if T < D then 1 else T / D
-
-lemma cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E, G t ≤ G (t + 1)) (hGl : Sq Nat.mul E G 2 Gl) (hE : G E * S ≤ gE) :
-    ∀ (vs : List ℕ) (T pv : ℕ) (l cs : Pl) (k : ℕ), cells (2 ^ b) gE D M (prow b) Gl vs T pv l cs = true → 1 ≤ T → k ≤ T →
-      Okp Nat.mul E G 0 l → Okp Nat.mul E G 0 cs → ∀ i < (expd D vs T k).length,
-        rhs E b G (T - k + 1 + i) ≤ ((expd D vs T k).getD i 0 : ℝ) / S ∧ pv ≤ (expd D vs T k).getD i 0 ∧
-        (i + 1 < (expd D vs T k).length → (expd D vs T k).getD i 0 ≤ (expd D vs T k).getD (i + 1) 0)
-  | [], _, _, _, _, _, _, _, _, _, _, i, hi => by simp [expd] at hi
-  | v :: vs, T, pv, l, cs, k, h, hT, hk, hl, hc, i, hi => by
-    set X := (T - 1) * 2 ^ b with hX
-    set thr := X + (X / 8 + (16 * 2 ^ b + M)) with hthr
-    have hstep : T + cond (Nat.blt T D) 1 (T / D) = T + stp2 D T := by
-      unfold stp2
-      by_cases h : T < D
-      · rw [if_pos h, show Nat.blt T D = true from Nat.ble_eq_true_of_le h]; rfl
-      · rw [if_neg h, show Nat.blt T D = false from Bool.eq_false_iff.2 fun h' => h (Nat.le_of_ble_eq_true h')]; rfl
-    have h' : cond (Nat.ble pv v) (cond (Nat.ble
-          (cond (Nat.ble T (thresholds (2 ^ b))) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
-            (run1 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0))
-          (v * W)) (cells (2 ^ b) gE D M (prow b) Gl vs (T + cond (Nat.blt T D) 1 (T / D)) v (dropP X l) (dropP thr cs)) false) false = true := h
-    rw [hstep] at h'
-    obtain ⟨h1, h2, h3⟩ : Nat.ble pv v = true ∧ Nat.ble
-          (cond (Nat.ble T (thresholds (2 ^ b))) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
-            (run1 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0)) (v * W) = true ∧
-          cells (2 ^ b) gE D M (prow b) Gl vs (T + stp2 D T) v (dropP X l) (dropP thr cs) = true := by
-      revert h'
-      generalize Nat.ble pv v = a
-      generalize Nat.ble _ (v * W) = c
-      cases a <;> cases c <;> simp
-    have h1 := Nat.le_of_ble_eq_true h1
-    have h2 := Nat.le_of_ble_eq_true h2
-    have hl' := dropP_ok X hl
-    have hc' := dropP_ok thr hc
-    have w := W_pos
-    have q0 : pr2 b T 0 ≤ (W : ℕ) / W := by rw [div_self w.ne']; exact pr2_le _ _ _
-    have hv : rhs E b G T ≤ v / S := by
-      refine rhs_of_inv (R := _) ?_ h2
-      cases hlim : Nat.ble T (thresholds (2 ^ b))
-      · exact run1_ok hG (pr2_anti b T) (fun s _ => cheb_ok b T s hT) hE Kmul_le _ _ 0 0 W 0 hl' hc' (by simp [Ky]) (Nat.zero_le _) q0
-      · have hlim := Nat.le_of_ble_eq_true hlim
-        refine run0_ok hG (pr2_anti b T) (fun s _ => cheb_ok b T s hT) hE Kmul_le Kmul_lt (T - 1) _ _ _ 2 0 0 W 0 ?_ le_rfl hGl
-          (by decide) hc' (by simp [Ky]) (Nat.zero_le _) q0
-        have := prow_ok b (T - 1) (by omega)
-        rwa [Nat.sub_add_cancel hT] at this
-    have hs : stp2 D T ≤ T + stp2 D T := Nat.le_add_left _ _
-    have ih := cells_ok (M := M) (D := D) hG hGl hE vs (T + stp2 D T) v (dropP X l) (dropP thr cs) (stp2 D T) h3 (by omega) hs hl' hc'
-    have e : expd D (v :: vs) T k = List.replicate k v ++ expd D vs (T + stp2 D T) (stp2 D T) := rfl
-    rw [e] at hi ⊢
-    set L := expd D vs (T + stp2 D T) (stp2 D T)
-    have left : ∀ i < k, (List.replicate k v ++ L).getD i 0 = v := fun i hi => by
-      rw [List.getD_append _ _ _ _ (by simpa using hi)]; simp [List.getD_eq_getElem?_getD, hi]
-    have right : ∀ i, k ≤ i → (List.replicate k v ++ L).getD i 0 = L.getD (i - k) 0 := fun i hi => by
-      rw [List.getD_append_right _ _ _ _ (by simpa using hi)]; simp
-    rw [List.length_append, List.length_replicate] at hi ⊢
-    by_cases hik : i < k
-    · rw [left i hik]
-      refine ⟨(rhs_mono hG (by omega)).trans hv, h1, fun hi1 => ?_⟩
-      by_cases h4 : i + 1 < k
-      · rw [left _ h4]
-      · rw [right _ (by omega)]; exact (ih (i + 1 - k) (by omega)).2.1
-    · rw [right i (by omega)]
-      obtain ⟨a1, a2, a3⟩ := ih (i - k) (by omega)
-      refine ⟨?_, h1.trans a2, fun hi1 => ?_⟩
-      · rwa [show T + stp2 D T - stp2 D T + 1 + (i - k) = T - k + 1 + i by omega] at a1
-      · rw [right _ (by omega), show i + 1 - k = i - k + 1 by omega]
-        exact a3 (by omega)
-
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) (z : ℝ)
 
@@ -732,19 +589,6 @@ lemma cost_mono (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : �
   have h2' : (B.getD (t / 2) 0 : ℝ) ≤ B.getD ((t + 1) / 2) 0 := by exact_mod_cast h2
   have h3 : z ^ t ≤ z ^ (t + 1) := pow_le_pow_right₀ hz (by omega)
   gcongr
-
-/-- The recursion with the tables of the children. -/
-lemma join_rhs [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A) (mB : Mon B) {C : ℕ}
-    (hA : C < A.length) (hB : C < B.length) (b n T : ℕ) (l r : Shp) (hb : Bal fun v => res b (π v)) (hc : l.cap = r.cap) (hC : l.cap ≤ C)
-    (hl : Bd π res z l A) (hr : Bd π res z r B) : Mo π res z (join b n l r) T ≤ rhsM (2 * C) b (cost z A B) T := by
-  have hm := cost_mono hz mA mB hA hB
-  have h := Mo_join π res z hz b n T l r hb hc (fun j => (A.getD j 0 : ℝ) / S) (fun j => (B.getD j 0 : ℝ) / S) hl
-    (fun j hj => hr j (by omega)) (prM b T) (fun s _ => le_rfl) (fun s hs => hm s (by omega))
-  refine h.trans ?_
-  unfold rhsM
-  refine add_le_add (le_of_eq (by simp [cost])) ?_
-  exact sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega)) fun t ht _ =>
-    mul_nonneg (prM_nonneg _ _ _) (sub_nonneg.2 (hm t (mem_range.1 ht)))
 
 /-- A child table times the likelihood-ratio allowance for its draws. -/
 def BdMul (π : V → N) (res : ∀ b, N → Fin (bins b)) (z d : ℝ) (s : Shp) (A : List ℕ) :=
@@ -787,39 +631,6 @@ theorem join_rhs_scaled [Nonempty V] (hz : 1 ≤ z) {A B : List ℕ} (mA : Mon A
     rw [f, f]
     unfold prM
     ring
-
-lemma full_ok {zn b C : ℕ} {A B vs : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤ zn) (mA : Mon A) (mB : Mon B)
-    (a0 : A.getD 0 0 = S) (b0 : B.getD 0 0 = S) (h : lev zn b C A B vs = true) :
-    (C < A.length ∧ C < B.length) ∧ Mon (full 200 vs) ∧ (full 200 vs).getD 0 0 = S ∧
-      ∀ T < (full 200 vs).length, rhs (2 * C) b (cost z A B) T ≤ ((full 200 vs).getD T 0 : ℝ) / S := by
-  simp only [lev, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have h1 := Nat.le_of_ble_eq_true h1
-  have h2 := Nat.le_of_ble_eq_true h2
-  have h3 := Nat.le_of_ble_eq_true h3
-  have z0 : 0 ≤ z := by linarith
-  have s := S_pos
-  have hg := grid_ok Nat.mul z0 hzn h3 h1 h2
-  have hm := cost_mono hz mA mB h1 h2
-  rw [fn_eq] at h4
-  have k := cells_ok hm hg (lastG_ok 0 hg (Or.inr (by omega))) vs 1 S _ _ 1 h4 le_rfl le_rfl
-    (hg.okp Kmul_lt le_rfl (by decide)) (thin_ok Kmul_lt 48 2 le_rfl (by decide) hg)
-  refine ⟨⟨h1, h2⟩, fun i hi => ?_, rfl, fun T hT => ?_⟩
-  · simp only [full, List.length_cons] at hi ⊢
-    cases i with
-    | zero => exact (k 0 (by omega)).2.1
-    | succ i => exact (k i (by omega)).2.2 (by omega)
-  · simp only [full, List.length_cons] at hT ⊢
-    cases T with
-    | zero =>
-      have : ∀ t, pr2 b 0 t = 0 := fun t => by simp [pr2, pT, pr]
-      simp only [rhs, this, zero_mul, sum_const_zero, add_zero]
-      rw [cost, show (0 + 1) / 2 = 0 from rfl, a0, b0, pow_zero, List.getD_cons_zero, div_self s.ne']
-      norm_num
-    | succ T =>
-      have := (k T (by omega)).1
-      rw [show 1 - 1 + 1 + T = T + 1 by omega] at this
-      rwa [List.getD_cons_succ]
 
 end
 

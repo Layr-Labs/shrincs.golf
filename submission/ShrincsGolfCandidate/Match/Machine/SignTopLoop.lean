@@ -1,5 +1,3 @@
--- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 
 /-! # Signer retry controller

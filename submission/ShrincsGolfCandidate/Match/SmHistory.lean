@@ -28,15 +28,6 @@ noncomputable def mergeFrameR1 (q : Query) : Option MergeKeyR1 :=
     else none
   | _ => none
 
-theorem mergeFrameR1_merge {q : Query} {p : PosN} {r : Fin 14}
-    {o : OwnerN p.val r.val} {x : Fin (2 ^ roundL r.val)} {xs : List Node}
-    (hf : frame q = some (.bgsMerge p r o x, xs)) (hr : 1 ≤ r.val) :
-    ∃ a b, xs = [a, b] ∧ mergeFrameR1 q =
-      some ⟨p, r, ⟨child r.val o.val x.val, Red.child_lt o.isLt x.isLt⟩, smGroup r.val o.val x.val, a, b⟩ := by
-  have hl : xs.length = 2 := (S2795.Red.decodeBy_spec hf).1.1
-  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hl
-  exact ⟨a, b, rfl, by simp only [mergeFrameR1, hf, if_pos hr]⟩
-
 namespace MergeKeyR1
 
 variable (k : MergeKeyR1)
@@ -71,23 +62,6 @@ theorem hidden_iff (sd : List GoodDigest) (sw : Words) (i : Fin 2) :
     i ∈ hiddenParents (k.disc sd) ↔ ¬ Disclosed sd sw (.inr (k.site i)) := by
   simp only [hiddenParents, disc, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ,
     true_and, k.disclosed_iff sd sw]
-
-/-- Equivalent closed form through the edge predicate over `hist`.
-Its subtree clause uses `CodeW.known`, defined by `CodeW.knownRev`. -/
-theorem hidden_edgeK (sd : List GoodDigest) (i : Fin 2) :
-    i ∈ hiddenParents (k.disc sd) ↔
-      ¬ EdgeK (posU k.pos.val) (hist sd k.pos.val) (k.r.val + 1) k.c.val 0 i.val
-        (CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0) := by
-  rw [k.hidden_iff sd (fun _ => none)]
-  exact not_congr (PkE.disclosed_edgeEnd k.pos ⟨k.r.val + 1, by omega⟩ k.c
-    ⟨0, S2795.Red.roundL_pos _⟩ i)
-
-theorem hidden_anti {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') :
-    hiddenParents (k.disc sd') ⊆ hiddenParents (k.disc sd) := by
-  intro i hi
-  rw [k.hidden_iff sd (fun _ => none)]
-  exact fun h => (k.hidden_iff sd' (fun _ => none) i).mp hi
-    (Red.disclosed_mono hd (fun _ _ h => h) h)
 
 /- Each old check contributes its own snapshot, even after further signatures. -/
 open Classical in
@@ -270,26 +244,6 @@ theorem ans_iff {xs : List Check} (hc : Consistent xs) (sd : List GoodDigest)
   | some z =>
     obtain ⟨d,hd,ed,rfl⟩ := checkMemo_some hm
     exact congrArg some (hc d hd c hc' (ed.trans e.symm))
-
-/-- All eight labels have the same two disclosure parents, in this order. -/
-theorem parents_key (i : Key) (j : Fin 8) :
-    parents (i.1.site j) = [.inr ((key i).site 0), .inr ((key i).site 1)] := by
-  refine congrArg (fun c : OwnerN i.1.pos.val (i.1.r.val + 1) =>
-    [topEdge i.1.pos ⟨i.1.r.val + 1, by omega⟩ c 0,
-     topEdge i.1.pos ⟨i.1.r.val + 1, by omega⟩ c 1])
-      (a₁ := ⟨_, Red.child_lt (i.1.owner_lt j) i.1.leaf_lt⟩)
-      (a₂ := (key i).c) ?_
-  exact Fin.ext (i.1.child_eq j)
-
-theorem disc_iff (sd : List GoodDigest) (sw : Words) (xs : List Check) (i : Key) (u : Fin 2) :
-    u ∈ (states sd xs i).disc ↔ Disclosed sd sw (.inr ((key i).site u)) := by
-  simp only [states, MergeKeyR1.disc, Finset.mem_filter, Finset.mem_univ, true_and,
-    (key i).disclosed_iff sd sw]
-
-theorem seen_iff (sd : List GoodDigest) (xs : List Check) (i : Key) (H : Finset (Fin 2)) :
-    H ∈ (states sd xs i).seenH ↔ ∃ c ∈ xs, (∃ v, c.2.2.1 = addr i v) ∧
-      hiddenParents ((key i).disc c.1) = H := by
-  simp only [states, MergeKeyR1.mem_seenH, key_iff]
 
 theorem states_nil (sd : List GoodDigest) (i : Key) :
     states sd [] i = GroupState.init.disclose ((key i).disc sd) := by

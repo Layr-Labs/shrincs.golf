@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Load an aligned sliding dictionary for the signer.
 -- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.DpCalls

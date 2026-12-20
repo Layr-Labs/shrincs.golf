@@ -75,24 +75,10 @@ theorem zSign_rate : zSign ≤ qE signRate := by
   exact ENNReal.ofReal_le_ofReal (rate_le BUDGET_SIGN 18446798701602677395
     (by decide) (by decide) (by decide +kernel))
 
-theorem zKey_rate : zKey ≤ qE keyRate := by
-  have he : zKey = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDGET_KEYGEN)) := by
-    unfold zKey COMPRESSION_TAIL_PARAMETER
-    rw [← ENNReal.ofReal_rpow_of_pos (by norm_num : (0 : ℝ) < 2)]
-    simp
-  rw [he]
-  exact ENNReal.ofReal_le_ofReal (rate_le BUDGET_KEYGEN 18447261662779191468
-    (by decide) (by decide) (by decide +kernel))
-
 theorem sign_pow (n : Nat) : zSign ^ n ≤ qE (zpow n) := by
   refine (pow_le_pow_left' zSign_rate n).trans ?_
   rw [← qE_pow (by decide +kernel : 0 ≤ signRate)]
   exact qE_mono (enclosing 18446798701602677395 _ n Nat.lt_log2_self).2
-
-theorem key_pow (n : Nat) : zKey ^ n ≤ qE (kpow n) := by
-  refine (pow_le_pow_left' zKey_rate n).trans ?_
-  rw [← qE_pow (by decide +kernel : 0 ≤ keyRate)]
-  exact qE_mono (enclosing 18447261662779191468 _ n Nat.lt_log2_self).2
 
 theorem z_le {n : Nat} (i : Nat) (hi : i ≠ 7) (hn : rows.getD i 0 = n) :
     zSign ^ n ≤ qE (z i) := by

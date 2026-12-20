@@ -226,17 +226,6 @@ theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
   rw [sum_congr rfl e] at h
   simpa only [rhsM, prM, mul_comm] using h
 
-theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
-    (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
-    (hG : ∀ s, 0 < s → s ≤ N →
-      G s - β * prodAt s + β * (2 : ℝ)^b * a s ≤ H) :
-    rhs N b G T ≤ H + β * (2 : ℝ)^b *
-      ((T : ℝ) - 1 + ∑ t ∈ range N, charge (2^b) a t) := by
-  have he : bins (2^b) = 2^b := if_neg (by positivity)
-  have hg : ∀ s, 0 < s → s ≤ N →
-      G s - β * prodAt s + β * (bins (2^b) : ℝ) * a s ≤ H := by simpa [he] using hG
-  simpa only [rhsM, prM_pow, rhs, he, Nat.cast_pow, Nat.cast_ofNat] using rhsM_mart hN hT a G H β hβ hg
-
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
 
@@ -245,89 +234,6 @@ Each step may use a different base and a different integer threshold. -/
 open Finset
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 
-private lemma bin_le {c q : ℝ} (hc : 1 ≤ c) (n : ℕ)
-    (f : ℕ → ℝ) (v : ℝ) (hf : ∀ k, f k ≤ v * q^k) :
-    binMean c n f ≤ v * ((c + q - 1) / c)^n := by
-  induction n generalizing f v with
-  | zero => simpa [binMean] using hf 0
-  | succ n ih =>
-    have c0 : 0 < c := by linarith
-    rw [binMean, pow_succ', ← mul_assoc]
-    apply ih
-    intro k
-    have h1 := mul_le_mul_of_nonneg_left (hf k) (sub_nonneg.mpr hc)
-    have h2 := hf (k+1)
-    rw [pow_succ] at h2
-    field_simp
-    linarith only [h1,h2]
-
-private lemma excess_pow {a q : ℕ} (hq : 2 ≤ q) (k : ℕ) :
-    max ((k : ℝ) - a) 0 ≤ (1 / (q : ℝ)^(a+1)) * (q : ℝ)^k := by
-  have q2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
-  have q0 : (0 : ℝ) < q := by linarith
-  rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]
-  rcases le_or_gt k a with h|h
-  · rw [max_eq_right (sub_nonpos.mpr (by exact_mod_cast h)), zero_mul]
-    positivity
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt h
-  clear h
-  have step : (j : ℝ) + 1 ≤ (q : ℝ)^j := by
-    induction j with
-    | zero => simp
-    | succ i ih =>
-      rw [pow_succ, Nat.cast_succ]
-      nlinarith [Nat.cast_nonneg (α := ℝ) i]
-  rw [show a + j + 1 = a + 1 + j by omega, pow_add _ (a+1) j, Nat.cast_add, Nat.cast_add,
-    Nat.cast_one, show (a : ℝ) + 1 + j - a = j + 1 by ring, max_eq_left (by positivity),
-    mul_comm]
-  exact mul_le_mul_of_nonneg_left step (by positivity)
-
-def tailOK (N c n a q : ℕ) : Bool :=
-  Nat.ble 2 q && Nat.ble (N * (c + q - 1)^n) (q^(a+1) * c^n)
-
-lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
-    (h : tailOK N c n a q = true) :
-    binMean c n (fun k => max ((k : ℝ) - a) 0) ≤ 1 / (N : ℝ) := by
-  obtain ⟨h1,h2⟩ := Bool.and_eq_true_iff.mp h
-  have hq : 2 ≤ q := Nat.le_of_ble_eq_true h1
-  have hn : N * (c + q - 1)^n ≤ q^(a+1) * c^n := Nat.le_of_ble_eq_true h2
-  have hq0 : 0 < q := by omega
-  have hc0 : 0 < c := hc
-  refine (bin_le (q := (q : ℝ)) (by exact_mod_cast hc) n _ _
-    (excess_pow hq)).trans ?_
-  have h' : (N : ℝ) * ((c + q - 1 : ℕ) : ℝ)^n ≤ (q : ℝ)^(a+1) * (c : ℝ)^n :=
-    by exact_mod_cast hn
-  rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one] at h'
-  rw [div_pow, div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity),
-      one_mul, one_mul, mul_comm]
-  exact h'
-
 /-- Two bytes per prefix, low byte for the threshold, high byte for the base. -/
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
-def cutAt (w s : ℕ) := entry w s % 256
-def baseAt (w s : ℕ) := entry w s / 256 % 256
-
-theorem chargesM {N b w : ℕ} (hN : 0 < N)
-    (h : ∀ s, 0 < s → s ≤ N → tailOK N (bins b) (s/2) (cutAt w s) (baseAt w s) = true) :
-    ∑ t ∈ range N, charge (bins b) (fun s => cutAt w s) t ≤ 1 := by
-  have hn : (N : ℝ) ≠ 0 := by positivity
-  refine (sum_le_sum (g := fun _ => 1 / (N : ℝ)) ?_).trans ?_
-  · intro t ht
-    have hh := tail_ok hN (bins_pos b)
-      (h (t+1) (by omega) (mem_range.mp ht))
-    exact hh
-  · simp [hn]
-
-theorem charges {N b w : ℕ} (hN : 0 < N)
-    (h : ∀ s, 0 < s → s ≤ N → tailOK N (2^b) (s/2) (cutAt w s) (baseAt w s) = true) :
-    ∑ t ∈ range N, charge (2^b) (fun s => cutAt w s) t ≤ 1 := by
-  have hn : (N : ℝ) ≠ 0 := by positivity
-  refine (sum_le_sum (g := fun _ => 1 / (N : ℝ)) ?_).trans ?_
-  · intro t ht
-    have hh := tail_ok hN (Nat.one_le_pow b 2 (by decide))
-      (h (t+1) (by omega) (mem_range.mp ht))
-    push_cast at hh
-    exact hh
-  · simp [hn]
-
 end ShrincsGolfCandidate.Match.Cost.Mart

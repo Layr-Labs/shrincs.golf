@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 import ShrincsGolfCandidate.Match.Machine.DpMoves
 

@@ -216,20 +216,6 @@ theorem rootHit_of_chain (w : Plant) (xs : List Check) (h : Hash) (p : Node × N
   simp only [pkChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure] at hit
   exact hit
 
-open Classical in
-theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List GoodDigest) (sw : Words)
-    {q : Query} {k : ChainQuery} (hs : rootStage q = some k)
-    (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : PkE.circuitCharge ≤ PkE.nS + h) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    0 + sv * (rootWeight w xs * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if decide (¬ RootHit w xs ∧ RootHit w ((sd, sw, q, y) :: xs)) then 0
-        else rootWeight w ((sd, sw, q, y) :: xs)) := by
-  have H := pkWeight_step (rootSpec w) hh hc (chainStateOf xs) k (root_fresh hs hf) zero_le_gCap sv hsv
-  simp only [rootWeight, RootHit, chainStateOf, hs, decide_eq_true_eq]
-  simpa only [pkFlag, decide_eq_true_eq] using H
-
-
 theorem rootRep_apart {q : Query} {p : Fin 2 × BitVec 256} (h : rootRepFrame q = some p) :
     frame q = none ∧ nodeFrame q = none ∧ rootFrame q = none ∧ wotsFrame q = none ∧
     prfAny q = none ∧ S2795.Red.prfMsgFrame q = none ∧ ∀ a : GuardRead, a.q ≠ q := by

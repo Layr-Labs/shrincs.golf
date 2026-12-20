@@ -24,24 +24,6 @@ def atoms : ℕ := 2^7 * ((2^64 / HI_A + 1) * 2^64)
 def p : ℝ≥0∞ := fr atoms total
 def bound : ℝ≥0∞ := fr atoms (total - 24 * atoms)
 
-theorem p_eq : p = fr 136642548694144827 (2^185) :=
-  le_antisymm (fr_le_fr (by decide) (by decide) (by decide))
-    (fr_le_fr (by decide) (by decide) (by decide))
-
-theorem bound_eq : bound = p / (1 - 24 * p) := by
-  have ht : (total : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show total ≠ 0 by decide)
-  have he : 1 - 24 * p = ((total - 24 * atoms : ℕ) : ℝ≥0∞) / total := by
-    rw [ENNReal.natCast_sub, Nat.cast_mul, ENNReal.sub_div (fun _ _ => ht),
-      ENNReal.div_self ht (ENNReal.natCast_ne_top _), Nat.cast_ofNat, mul_div_assoc]
-    rfl
-  rw [he, p, bound, fr, fr, div_eq_mul_inv _ (total : ℝ≥0∞),
-    div_eq_mul_inv _ (total : ℝ≥0∞), ENNReal.mul_div_mul_right _ _
-      (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)) (ENNReal.inv_ne_top.mpr ht)]
-
-theorem bound_le : bound ≤ PkE.nC := by
-  rw [PkE.nC, fr_add (by decide) (by decide)]
-  exact fr_le_fr (by decide) (by decide) (by decide)
-
 /-- Count the actual two fields. The rounded upper bound in mass_chain
     would consume the headroom needed to absorb the exclusions. -/
 theorem atom_count (x : Node) :
@@ -139,15 +121,6 @@ theorem reset_bound_wide {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S
   exact fr_le_fr Nat.card_pos.ne' (by omega)
     ((hi.trans (Nat.mul_le_mul_left _ (atom_count x))).trans_eq (Nat.mul_comm _ _))
 
-theorem reset_bound {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
-    (hit : Ω → Prop) (x : Node) (k : ℕ) (hk : k ≤ 24) (D : Ω → Finset Node)
-    (get : Ω → Raw) (put : Ω → Raw → Ω)
-    (spec : ∀ w, S w → hit w → chainNodeOf (get w) = x ∧ (D w).card ≤ k ∧
-      ∀ r, chainNodeOf r ∉ D w → S (put w r) ∧ get (put w r) = r ∧
-        put (put w r) (get w) = w) :
-    Pr[hit | Gen.unif S h] ≤ fr atoms (total - k * atoms) :=
-  reset_bound_wide S h hit x k (hk.trans (by decide)) D get put spec
-
 /-- Two eighth draws describe a quarter and two quarters describe a half.
 Allow the full product even if the search ends before filling its lists. -/
 abbrev QuarterIndex := Fin 3 × Fin 3
@@ -164,19 +137,6 @@ theorem rivals_le (f : HalfIndex → Node) {x : Node} (hx : x ∈ Finset.univ.im
 theorem wide_le : fr atoms (total - 80 * atoms) ≤ PkE.nC := by
   rw [PkE.nC, fr_add (by decide) (by decide)]
   exact fr_le_fr (by decide) (by decide) (by decide)
-
-theorem reset_guard {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
-    (hit : Ω → Prop) (x : Node) (menu : Ω → HalfIndex → Node)
-    (get : Ω → Raw) (put : Ω → Raw → Ω)
-    (spec : ∀ w, S w → hit w → chainNodeOf (get w) = x ∧ x ∈ Finset.univ.image (menu w) ∧
-      ∀ r, chainNodeOf r ∉ (Finset.univ.image (menu w)).erase x →
-        S (put w r) ∧ get (put w r) = r ∧ put (put w r) (get w) = w) :
-    Pr[hit | Gen.unif S h] ≤ PkE.nC := by
-  refine (reset_bound_wide S h hit x 80 le_rfl
-    (fun w => (Finset.univ.image (menu w)).erase x) get put ?_).trans wide_le
-  intro w hs hw
-  obtain ⟨hg,hx,hr⟩ := spec w hs hw
-  exact ⟨hg, rivals_le _ hx, hr⟩
 
 abbrev V := HalfIndex
 abbrev Pair := Node × Node
@@ -501,7 +461,6 @@ def fork (n : ℕ) (b : Bool) (l r : Side T I K) : Side (Fork T n) (I × I) (K �
 
 abbrev Eighth := Deck 8 × Starts
 abbrev QuarterTables := Fork (Deck 8) 6
-abbrev Quarter := QuarterTables × Starts
 abbrev HalfTables := Fork QuarterTables 4
 abbrev Direction := Bool × Bool
 
@@ -1240,8 +1199,6 @@ def splitTable : (Pair → Raw) ≃ Outside × (X × X → Raw) :=
   (Equiv.piEquivPiSubtypeProd (fun p => p ∈ Set.range packPair) (fun _ => Raw)).trans
     ((Equiv.prodComm _ _).trans (Equiv.prodCongr (Equiv.refl _)
       (Equiv.arrowCongr (Equiv.ofInjective packPair pack_inj).symm (Equiv.refl Raw))))
-
-theorem split_read (t : Pair → Raw) (p : X × X) : (splitTable t).2 p = t (packPair p) := rfl
 
 abbrev QuarterCoins := Deck 6 × WorldAt (Deck 8) Digit
 abbrev HalfCoins := Deck 4 × Cell QuarterIndex × QuarterCoins × QuarterCoins

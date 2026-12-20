@@ -23,8 +23,6 @@ abbrev Grp : Type := (l : Fin 4) × TreeN l.val × Fin (nGrps l.val)
 abbrev Grp.calls (g : Grp) : Nat := grpCalls g.1.val g.2.2.val
 abbrev Grp.coefs (g : Grp) : Nat := grpCoefs g.1.val g.2.2.val
 
-theorem nGrps_values : nGrps 0 = 128 ∧ nGrps 1 = 240 ∧ nGrps 2 = 128 ∧ nGrps 3 = 106 := by decide +kernel
-
 theorem card_grp_sum : Fintype.card Grp = ∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val := by
   rw [Fintype.card_sigma]
   exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
@@ -104,10 +102,6 @@ noncomputable instance : SampleableType CoefTab :=
   have := Fintype.ofFinite CoefTab
   SampleableType.ofFintype _
 
-theorem near_coefTab_sharp : Gen.Near coefTab (1 + ((2 ^ 89 : ℕ) : ℝ≥0∞)⁻¹) := by
-  refine (Gen.Near.pi near_grp).mono (Gen.one_add_inv_pow_le (by positivity) _ ?_ (by positivity))
-  rw [card_grp]; decide +kernel
-
 /-- The factor of `Security.reduction`: `1 + ofQ (1 / 2 ^ 80)`. -/
 noncomputable abbrev BIAS : ℝ≥0∞ := 1 + ENNReal.ofReal ((1 / 2 ^ 80 : ℚ) : ℝ)
 
@@ -116,13 +110,6 @@ theorem sharp_le_bias : 1 + ((2 ^ 89 : ℕ) : ℝ≥0∞)⁻¹ ≤ BIAS := by
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   norm_num
-
-/-- **Bias of a key.** Every event over the coefficients of all groups has at most `1 + 2^-80` times its uniform probability
-(`Gen.Near.event_le`); the same holds for expectations (`ev_le`) and games (`bind_le`). -/
-theorem near_coefTab : Gen.Near coefTab BIAS := near_coefTab_sharp.mono sharp_le_bias
-
-theorem coefTab_event_le (E : CoefTab → Prop) : Pr[fun a => E (coefTab a) | $ᵗ HtAnswers] ≤ BIAS * Pr[E | $ᵗ CoefTab] :=
-  near_coefTab.event_le E
 
 /-! ### From the table of all PRF answers -/
 
@@ -141,15 +128,6 @@ def splitPrf : (PrfCall → BitVec 256) ≃ (GuardCall → BitVec 256) × HtAnsw
 /-- Guard answers (kept) and coefficients from all PRF answers. -/
 def prfCoefs (pa : PrfCall → BitVec 256) : (GuardCall → BitVec 256) × CoefTab := ((splitPrf pa).1, coefTab (splitPrf pa).2)
 
-/-- **Bias, with the guard answers next to the coefficients.** -/
-theorem near_prfCoefs : Gen.Near prfCoefs BIAS := (near_coefTab.keep (GuardCall → BitVec 256)).comp_equiv splitPrf
-
-/-- A game that uses the PRF answers only through guards and coefficients. -/
-theorem prf_game_le [SampleableType (PrfCall → BitVec 256)] [SampleableType ((GuardCall → BitVec 256) × CoefTab)] {β : Type}
-    (k : (GuardCall → BitVec 256) × CoefTab → ProbComp β) (E : β → Prop) :
-    Pr[E | ($ᵗ (PrfCall → BitVec 256)) >>= fun pa => k (prfCoefs pa)] ≤ BIAS * Pr[E | ($ᵗ ((GuardCall → BitVec 256) × CoefTab)) >>= k] :=
-  near_prfCoefs.bind_le k E
-
 /-! ### The scheme's starts -/
 
 theorem grp_lt {l lf : Nat} (h : lf < htN l) : lf / 4 < nGrps l := by unfold nGrps; omega
@@ -157,18 +135,6 @@ theorem grp_lt {l lf : Nat} (h : lf < htN l) : lf / 4 < nGrps l := by unfold nGr
 /-- Group and place in the group of a chain. -/
 def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree, ⟨c.leaf.val / 4, grp_lt c.leaf.isLt⟩⟩
 def ChainSeed.pt (c : ChainSeed) : GPt := (⟨c.leaf.val % 4, Nat.mod_lt _ (by decide)⟩, ⟨c.ci.val, lt_of_lt_of_le c.ci.isLt (htL_le c.l.val)⟩)
-
-/-- A chain is given by its group and its place there. -/
-theorem ChainSeed.grp_pt_inj {c d : ChainSeed} (h1 : c.grp = d.grp) (h2 : c.pt = d.pt) : c = d := by
-  obtain ⟨l, t, lf, ci⟩ := c; obtain ⟨l', t', lf', ci'⟩ := d
-  simp only [ChainSeed.grp, Sigma.mk.injEq] at h1
-  obtain ⟨rfl, h1⟩ := h1
-  simp only [heq_eq_eq, Prod.mk.injEq, Fin.mk.injEq] at h1
-  simp only [ChainSeed.pt, Prod.mk.injEq, Fin.mk.injEq] at h2
-  obtain ⟨rfl, h1⟩ := h1
-  obtain rfl : lf = lf' := Fin.ext (by omega)
-  obtain rfl : ci = ci' := Fin.ext h2.2
-  rfl
 
 /-- **Starts of the honest signer**: the polynomial of the chain's group at the chain's point. -/
 theorem prfStarts_eq (h : Hash) (sk : BitVec 128) (c : ChainSeed) :

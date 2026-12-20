@@ -1,15 +1,9 @@
+-- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): attempt reserve 732.
 -- Modified 2026-12-17 by ty-perbole. Relocate PR 1007’s scanRankCode into PR 1008’s signer padding.
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Link the signer to its shorter NTT section. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 
-/-! # Sibling addresses and carry inputs for the retry trees
-
-A shallow leaf is one level higher in the same heap. The sibling is
-the first node of the authentication path, including on a cache hit. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme
@@ -19,11 +13,9 @@ set_option maxHeartbeats 800000
 
 abbrev lfN (l lf : Nat) : Nat := 2 ^ (htHeight l - shallow l lf) + leafIdx l lf
 
-/-- Heap index at the end of the route `bs` from node `i`. -/
 def walk : Nat → List Bool → Nat
   | i, [] => i
   | i, b :: bs => walk (2 * i + b.toNat) bs
-/-- The route ends at a nonce node. -/
 def Ends : Tr → List Bool → Bool
   | .tip _, bs => bs.isEmpty
   | .join _ _ _ _, [] => false
@@ -42,7 +34,6 @@ theorem xor_one (i : Nat) : (2 * i) ^^^ 1 = 2 * i + 1 ∧ (2 * i + 1) ^^^ 1 = 2 
   · rw [Nat.xor_one_of_even (even_two_mul i)]
   · rw [Nat.xor_one_of_odd (odd_two_mul_add_one i)]; rfl
 
-/-- Siblings and nonce of a route, where the program reads them. -/
 structure PathAt (s : MachineState) (heap : Word) (e : Nat) (n : Nat) (o : List Node × Nat) : Prop where
   len : o.1.length = n
   mer : ∀ x ∈ o.1, InMerkle x
@@ -57,7 +48,6 @@ theorem vt_val {s : MachineState} {heap : Word} {i : Nat} : ∀ {x : VT}, VTAt s
   | .low _ _ _, h => h.1
   | .up _ _ _ _, h => h.1
 
-/-- One more sibling on top. -/
 theorem PathAt.snoc {s : MachineState} {heap : Word} {i : Nat} {b : Bool} {bs : List Bool} {o : List Node × Nat} {v : Node}
     (h : PathAt s heap (walk (2 * i + b.toNat) bs) bs.length o) (hv : NodeAt s (heap + BitVec.ofNat 64 (32 * (2 * i + (!b).toNat))) v) (hk : InMerkle v) :
     PathAt s heap (walk i (b :: bs)) (b :: bs).length (o.1 ++ [v], o.2) := by
@@ -95,7 +85,6 @@ theorem open_at {s : MachineState} {heap : Word} {tr : Tr} {p : VT × VT} {bs : 
     | false :: bs, _, he => exact PathAt.snoc (i := 1) (b := false) (path_at p.1 a 2 bs hf.1 he h1) (vt_val h2) (fit_val hf.2)
     | true :: bs, _, he => exact PathAt.snoc (i := 1) (b := true) (path_at p.2 c 3 bs hf.2 he h2) (vt_val h1) (fit_val hf.1)
 
-/-- The route of a leaf, and its sibling leaf. -/
 theorem route_ok : ∀ l < 4, ∀ lf < htN l, Ends (htShape l) (leafRoute l lf) = true ∧ walk 1 (leafRoute l lf) = lfN l lf ∧ (leafRoute l lf).length = pathLen l lf := by
   have blocks : ∀ l < 4, ∀ i < 8, ∀ j < min 128 (htN l - 128 * i),
       let lf := 128 * i + j
@@ -146,8 +135,6 @@ open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
-/-- Save the previous winner pointer for opening. The initial caller
-has no winner pointer and uses the fixed copy of T3. -/
 def parent (l : Fin 4) : List (BitVec 32) :=
   [0x0001a2b7,
    ![0x0542b423,0x0542b823,0x0542bc23,0x0742b023] l,
@@ -201,7 +188,6 @@ def base (l : Fin 4) (i : Nat) := if l.val = 3 then 0x20000 else Retry.heap l i
 variable {l : Fin 4} {im : Image} {pc : Word} {s t : MachineState} {gd : GoodDigest}
     {i : Nat} {q : VT × VT}
 
-/-- Deep and shallow leaf indices differ by exactly the leaf count. -/
 theorem address (l : Fin 4) (lf : Nat) (hl : lf < htN l) :
     let offset : Word := w (2^htHeight l - htN l)
     let ix := w lf + ((if (w lf).ult (w (htDeep l)) then 1#64 else 0#64) * w (htN l) + offset)
@@ -331,8 +317,6 @@ theorem save_run (hc : CodeAt im pc save) (hp : s.pc = pc) :
 
 theorem length (l : Fin 4) : (code l).length = 28 := by fin_cases l <;> rfl
 
-/-- All four sibling reads use the selected heap. On the shallow part
-of layers one and three the index uses one fewer bit. -/
 theorem run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (hi : i < 26) (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i))
     (pair : PairAt s (w (base l i)) (htShape l) q) (dg : DigMem s gd) :
@@ -394,8 +378,6 @@ open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
-/-- The gap starts at 0x4a68. Every lower search occupies 122 words
-including its parent carry, launch and both exits. -/
 def start (l : Fin 3) : Word := ![0x4e38,0x4c50,0x4a68] l
 def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
 def entry (l : Fin 3) := start l + 156
@@ -419,8 +401,6 @@ def scanRankCode : List (BitVec 32) :=
 
 theorem scanRankCode_length : scanRankCode.length = 12 := rfl
 
-/-- The twelve-word rank scanner fits immediately before the embedded startup.
-The shared store and the last carry retain their original addresses. -/
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
     (scanRankCode ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
 
@@ -650,8 +630,6 @@ theorem slot_keep (a : Store.Ready s j l cache) (cap : j ≤ REJ_CAP)
   simp [Store.effects,FreshRows.workFrame,SFit.treeFrame,ne,FreshRows.searchFrame,Store.frame,Store.count]
   omega
 
-/-- Launch one search from its parent's heap and dispatch to the next
-carry or the corresponding retry exit. The saved pointer stays live. -/
 theorem run (fit : p.Fits) (layout : Layout p) (hc : At p l) (cap : j ≤ REJ_CAP)
     (hp : s.pc = start l) (hn : n < 26)
     (key : (parent l).val ≠ 3 → s.getReg .x20 = w (Retry.recordAt (l.val+1) n))
@@ -750,15 +728,13 @@ def last (sk : SecretKey) (top : Scheme.Top) (x : BitVec 256) (i : Nat)
     openLayer gd.pos 2 w2 a2 w1.word,o3]
   return .inr (encodeSig (mkSig (saltAt (saltSeed x) i) gd.pos f fun k => os.getD k o3))
 
-def left := SG_TRY - 730 - budget 2 - budget 1 - budget 0 - 28
-def remaining := SG_TRY - 730 - charge 2 - charge 1 - charge 0 - 43
+def left := SG_TRY - 732 - budget 2 - budget 1 - budget 0 - 28
+def remaining := SG_TRY - 732 - charge 2 - charge 1 - charge 0 - 43
 
-theorem prices : budget 2+(budget 1+(budget 0+(28+left))) ≤ SG_TRY-730 ∧
-    charge 2+(charge 1+(charge 0+(43+remaining))) ≤ SG_TRY-730 := by
+theorem prices : budget 2+(budget 1+(budget 0+(28+left))) ≤ SG_TRY-732 ∧
+    charge 2+(charge 1+(charge 0+(43+remaining))) ≤ SG_TRY-732 := by
   constructor <;> decide
 
-/-- At the F entry the three successful results carry both the
-recorded active chains and the frames of all subsequent searches. -/
 def Finish (p : Parts) : Prop :=
   ∀ {sk msg top x fuel i j gd} {w2 w1 w0 : Selected} {a2 a1 a0 : Active}
     {s u v b t : MachineState} {cache c2 c1 c0 : PrefixCache} {k2 k1 k0},
@@ -902,8 +878,6 @@ theorem Held.final (h : Held r gd win active s ptr)
     obtain ⟨ll,lr,_,_⟩ := Store.bounds r hk
     apply mem <;> rintro rfl <;> simp [Carry.slot,w] at ha <;> omega
 
-/-- All input facts for the F search and the opening routines refer
-to the current memory, even when some earlier trees were cache hits. -/
 structure Input (p : Parts) (gd : GoodDigest) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
@@ -956,8 +930,6 @@ open ShrincsGolfCandidate.S2795 (Node)
 open ShrincsGolfCandidate.S2795.Wire (wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 
-/-- The last WOTS packet is read again only for an accepted F pair.
-The original answer determines the digits even for inconsistent replies. -/
 def askFts (gd : GoodDigest) (y : Option (FtsOut × List Nat)) :
     OracleComp HashSpec (Option (FtsOut × List Nat)) :=
   match y with

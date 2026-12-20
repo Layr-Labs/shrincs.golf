@@ -66,7 +66,6 @@ theorem leaf_lt (c : Choice) (r : Nat) : c.leaf r < 2 ^ roundL r := by
 theorem owner_succ (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) : owner U c (r + 1) = child r (owner U c r) (c.leaf r) := by
   unfold Choice.leaf; rw [owner, dif_pos hr, dif_pos hr]
 
-theorem known_last {o : Nat} : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_step {r o : Nat} (hr : r < 14) : known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega]
@@ -289,29 +288,12 @@ theorem halfKnown_iff {o b st : Nat} (hn : ¬ opened U S 0 o) (hb : b < 2) : Edg
 theorem someHalf_of_edgeK {o b st : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (hb : b < 2) (k : EdgeK U S 0 o 0 b st) : someHalf U S :=
   ⟨o, ho, b, hb, (halfKnown_iff hn hb).1 k⟩
 
-theorem someRoot_of_known {o : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (k : known U S 0 o) : someRoot U S :=
-  ⟨o, ho, fun _ hb => (halfKnown_iff hn hb).1 (edgeK_of_known (by decide) hb k)⟩
-
 /-- One chain end on top of a round-0 owner without the other: `someHalf`. -/
 theorem edgeK_top_pair {o b b' : Nat} (ho : o < U) (hb : b < 2) (hb' : b' < 2) (k : EdgeK U S 0 o 0 b (cap 0 0)) :
     EdgeK U S 0 o 0 b' (cap 0 0) ∨ someHalf U S := by
   by_cases hn : opened U S 0 o
   · exact .inl (edgeK_of_known (by decide) hb' (opened_known (by decide) hn))
   · exact .inr (someHalf_of_edgeK ho hn hb k)
-
-/-- One child of a node of the owner tree without the other: `someRoot`. -/
-theorem treeK_pair {k i j : Nat} (hi : i * 2 ^ k < U) (hp : i / 2 = j / 2) (a : TreeK U S k i) : TreeK U S k j ∨ someRoot U S := by
-  by_cases hS : ∃ h ∈ S, owner U h 0 / 2 ^ k / 2 = i / 2
-  · obtain ⟨h, hS, e⟩ := hS
-    refine .inl (.inl ⟨h, hS, ?_⟩)
-    by_cases e' : owner U h 0 / 2 ^ k = j
-    · exact .inl e'
-    · exact .inr ((sib_iff _ _).2 ⟨by omega, e'⟩)
-  · rcases a with ⟨h, hS', e | e⟩ | a
-    · exact absurd ⟨h, hS', by rw [e]⟩ hS
-    · exact absurd ⟨h, hS', ((sib_iff _ _).1 e).1⟩ hS
-    · have e := Nat.mul_div_cancel i (show 0 < 2 ^ k by positivity)
-      exact .inr (someRoot_of_known hi (fun ⟨h, hS', ho⟩ => hS ⟨h, hS', by rw [ho, e]⟩) (a _ hi e))
 
 /-! ### What a target needs is covered -/
 
@@ -400,7 +382,6 @@ theorem leaf_lt (c : Choice) (r : Nat) : c.leaf r < 2 ^ roundL r := by
 theorem owner_succ (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) : owner U c (r + 1) = child r (owner U c r) (c.leaf r) := by
   unfold Choice.leaf; rw [owner, dif_pos hr, dif_pos hr]
 
-theorem known_last {o : Nat} : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_step {r o : Nat} (hr : r < 14) : known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega]
@@ -519,26 +500,6 @@ theorem guardK_end {o x : Nat} : GuardK U S o x 17 ↔ EdgeK U S 14 o 1 x 0 := b
       exact ⟨h, hS, ho, e.imp (fun e => ⟨e, Nat.sub_le _ _⟩) fun e => ⟨rfl, e.1, Nat.le_zero.mp e.2⟩⟩
     · exact absurd e.1 (by decide)
 
-/-- Two nodes of the owner tree give the node above them. -/
-theorem treeK_up {k i : Nat} (h0 : TreeK U S k (2 * i)) (h1 : TreeK U S k (2 * i + 1)) : TreeK U S (k + 1) i := by
-  have hk : ∀ u, u / 2 ^ (k + 1) = u / 2 ^ k / 2 := fun u => by rw [Nat.div_div_eq_div_mul, pow_succ]
-  have key : ∀ {b}, b / 2 = i → (∃ h ∈ S, owner U h 0 / 2 ^ k = b ∨ owner U h 0 / 2 ^ k ^^^ 1 = b) → TreeK U S (k + 1) i := by
-    rintro b hb ⟨h, hS, e⟩
-    refine .inl ⟨h, hS, .inl ?_⟩
-    rw [hk]
-    rcases e with e | e
-    · omega
-    · have := (sib_iff _ _).1 e; omega
-  rcases h0 with h0 | h0
-  · exact key (by omega) h0
-  rcases h1 with h1 | h1
-  · exact key (by omega) h1
-  refine .inr fun u hu e => ?_
-  rw [hk] at e
-  rcases Nat.mod_two_eq_zero_or_one (u / 2 ^ k) with h | h
-  · exact h0 u hu (by omega)
-  · exact h1 u hu (by omega)
-
 theorem treeK_of_known {o : Nat} (k : known U S 0 o) : TreeK U S 0 o := .inr fun u _ e => by
   rw [pow_zero, Nat.div_one] at e; rwa [e]
 
@@ -603,17 +564,6 @@ theorem treeK_down {k i b : Nat} (hb : b / 2 = i) (a : TreeK U S (k + 1) i) :
   · exact .inl ⟨h, hS, e⟩
   · exact .inr (.inr fun u hu e => a u hu (by rw [hk]; omega))
 
-/-- A round-0 root: sent as a neighbour, or its owner is `known`. -/
-theorem treeK_zero {o : Nat} (ho : o < U) : TreeK U S 0 o ↔ (∃ h ∈ S, owner U h 0 ^^^ 1 = o) ∨ known U S 0 o := by
-  constructor
-  · rintro (⟨h, hS, e | e⟩ | a)
-    · rw [pow_zero, Nat.div_one] at e; exact .inr (opened_known (by omega) ⟨h, hS, e⟩)
-    · rw [pow_zero, Nat.div_one] at e; exact .inl ⟨h, hS, e⟩
-    · exact .inr (a o ho (by rw [pow_zero, Nat.div_one]))
-  · rintro (⟨h, hS, e⟩ | a)
-    · exact .inl ⟨h, hS, .inr (by rw [pow_zero, Nat.div_one]; exact e)⟩
-    · exact treeK_of_known a
-
 /-! ### Half-known pairs -/
 
 theorem filter_not_opened {o : Nat} (hn : ¬ opened U S 0 o) : {h ∈ S | owner U h 0 ≠ o} = S :=
@@ -637,29 +587,12 @@ theorem halfKnown_iff {o b st : Nat} (hn : ¬ opened U S 0 o) (hb : b < 2) : Edg
 theorem someHalf_of_edgeK {o b st : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (hb : b < 2) (k : EdgeK U S 0 o 0 b st) : someHalf U S :=
   ⟨o, ho, b, hb, (halfKnown_iff hn hb).1 k⟩
 
-theorem someRoot_of_known {o : Nat} (ho : o < U) (hn : ¬ opened U S 0 o) (k : known U S 0 o) : someRoot U S :=
-  ⟨o, ho, fun _ hb => (halfKnown_iff hn hb).1 (edgeK_of_known (by decide) hb k)⟩
-
 /-- One chain end on top of a round-0 owner without the other: `someHalf`. -/
 theorem edgeK_top_pair {o b b' : Nat} (ho : o < U) (hb : b < 2) (hb' : b' < 2) (k : EdgeK U S 0 o 0 b (cap 0 0)) :
     EdgeK U S 0 o 0 b' (cap 0 0) ∨ someHalf U S := by
   by_cases hn : opened U S 0 o
   · exact .inl (edgeK_of_known (by decide) hb' (opened_known (by decide) hn))
   · exact .inr (someHalf_of_edgeK ho hn hb k)
-
-/-- One child of a node of the owner tree without the other: `someRoot`. -/
-theorem treeK_pair {k i j : Nat} (hi : i * 2 ^ k < U) (hp : i / 2 = j / 2) (a : TreeK U S k i) : TreeK U S k j ∨ someRoot U S := by
-  by_cases hS : ∃ h ∈ S, owner U h 0 / 2 ^ k / 2 = i / 2
-  · obtain ⟨h, hS, e⟩ := hS
-    refine .inl (.inl ⟨h, hS, ?_⟩)
-    by_cases e' : owner U h 0 / 2 ^ k = j
-    · exact .inl e'
-    · exact .inr ((sib_iff _ _).2 ⟨by omega, e'⟩)
-  · rcases a with ⟨h, hS', e | e⟩ | a
-    · exact absurd ⟨h, hS', by rw [e]⟩ hS
-    · exact absurd ⟨h, hS', ((sib_iff _ _).1 e).1⟩ hS
-    · have e := Nat.mul_div_cancel i (show 0 < 2 ^ k by positivity)
-      exact .inr (someRoot_of_known hi (fun ⟨h, hS', ho⟩ => hS ⟨h, hS', by rw [ho, e]⟩) (a _ hi e))
 
 /-! ### What a target needs is covered -/
 

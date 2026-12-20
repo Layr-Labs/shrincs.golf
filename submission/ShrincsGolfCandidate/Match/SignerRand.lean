@@ -251,12 +251,6 @@ theorem search2_fail_of_tail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.ha
     · rw [if_pos e, if_pos (search2_full _ c plain b n tl tr k hw.1 e)]; simp
     · rw [if_neg e]; exact bot_le
 
-theorem search2_fail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
-    (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
-    {c0 : RCache} (h0 : Fresh c t k c0) :
-    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (errF (1 / 2 ^ 126) (shp t)) := by
-  simpa only [one_mul] using search2_fail_of_tail c plain ht hc hf hw 1 le_rfl hb.bal.tail h0
-
 theorem search2_fail_modular (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
     (hc : AskInjAt c t k 0) (hf : Fits t k) (hv : valid t = true)
     {c0 : RCache} (h0 : Fresh c t k c0) :
@@ -264,38 +258,6 @@ theorem search2_fail_modular (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.ha
       ENNReal.ofReal (bound * errF (1 / 2 ^ 126) (shp t)) :=
   search2_fail_of_tail c plain ht hc hf (valid_tail _ hv).2.1 bound (by norm_num [bound])
     (valid_tail _ hv).2.2 h0
-
-open Classical in
-/-- **Moment of the calls**, from any cache without calls of the tree. -/
-theorem V_search2_le (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}
-    (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) (searchM c t k) c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
-  cases t with
-  | tip r => exact absurd ht (lt_irrefl _)
-  | join b n tl tr =>
-    set t := Tr.join b n tl tr with hT
-    have z0 : 0 ≤ z := by linarith
-    set Q := footprint (countBlocks (searchM c t k)) ∪ Finset.univ.image (cq c t k 0)
-    -- calls, as a function of the tree's functions
-    set N : Orc Node Ans (shp t) → ℕ := fun o => if Goodn merkleNodeOf rsd (shp t) o then min (lzy merkleNodeOf rsd (shp t) 1 o) t.hard else t.hard
-    have hN : ∀ h : Hash, compBlocks h (searchM c t k) ≤ N (orcT h c t k 0).1 := fun h => by
-      have cap := blocks_search2_le c plain h1 h t k
-      simp only [N]
-      split_ifs with hg
-      · refine le_min ?_ cap
-        rw [blocks_search2 c plain h1]
-        exact (search2_lazy h c plain b n tl tr k hw hg).le
-      · exact cap
-    unfold V
-    rw [ev_run (countBlocks (searchM c t k)) Q Finset.subset_union_left c0 fun r => ENNReal.ofReal z ^ r.2]
-    refine le_trans (expectedValue_mono _ fun g => ?_) ((ev_orc c hc hf h0 Q (fun x => Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
-      (fun o => z ^ N o) fun o => by positivity).le.trans (ENNReal.ofReal_le_ofReal ?_))
-    · rw [evalWithAnswerFn_countBlocks, ← ENNReal.ofReal_pow z0]
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hz (hN _))
-    · refine (total_moment merkleNodeOf rsd z hz (shp t) t.hard N (fun o ho => ?_) fun o => ?_).trans (add_le_add_right (mul_le_mul_of_nonneg_right
-        (good_fail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal) (by positivity)) _)
-      · simp only [N, if_pos ho]; exact min_le_left _ _
-      · simp only [N]; split_ifs; exacts [min_le_right _ _, le_rfl]
 
 end
 end ShrincsGolfCandidate.S2769.Signer

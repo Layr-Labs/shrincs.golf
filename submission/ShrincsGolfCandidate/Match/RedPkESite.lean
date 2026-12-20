@@ -359,16 +359,6 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
 
 attribute [local irreducible] SmGrid.given
 
-open Classical in
-/-- Joint posterior for an arbitrary test of all five raw answers and all eight labels. -/
-theorem group_joint (sd : List GoodDigest) (sw : Words) (w0 : Plant) (g : MergeGroup)
-    (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
-    Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
-      fr ((groupGiven sd sw w0 g).filter fun r =>
-        A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
-  simp_rw [group_value]
-  exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
-
 /-- Applies equally to a physical label and to a label synthesized from two answers. -/
 theorem group_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :

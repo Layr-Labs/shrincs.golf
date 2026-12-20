@@ -46,21 +46,6 @@ theorem chainStateOf_filter (keep : Check → Bool)
     | none => cases he : keep ch <;> simp [he, chainStateOf, hs, ih]
     | some k => simp [hk ch k hs, chainStateOf, hs, ih]
 
-theorem rootWeight_step_record (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
-    (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
-    (hmsg : hMsgFrameM q = none) (hmemo : checkMemo st q = none)
-    {k : PkChain.ChainQuery} (hs : rootStage q = some k)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    baseGuess w q + sv * (rootWeight w st.checks * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if checkFlag w raw (RootHit w) st q y then 0
-        else rootWeight w (st.record (wordsOf w.vals w.sr raw) q y).checks) := by
-  rw [(rootStage_price w raw hs).1]
-  have H := PkChain.pkWeight_step (rootSpec w) hh hc (chainStateOf st.checks)
-    k (root_fresh hs (checkMemo_none hmemo)) PkChain.zero_le_gCap sv hsv
-  simpa only [pk_record_checks w raw st q hmsg hmemo, checkFlag, RootHit, rootWeight,
-    chainStateOf, hs, PkChain.pkFlag, decide_eq_true_eq] using H
-
 /-- All other factors may be carried unchanged through a root query. -/
 theorem rootProduct_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
@@ -169,12 +154,6 @@ theorem bad_split (w : Plant) (raw : CtrTab) (ch : Check) :
             | some p => rcases p with ⟨f,n,a,b⟩; rfl
             | none =>
               simp only [GuardRead.bad, and_or_left, exists_or]
-
-def struckChecks (w : Plant) (raw : CtrTab) (xs : List Check) :=
-  ∃ ch ∈ xs, ch.bad (wordsOf w.vals w.sr raw).words w
-
-theorem struck_nil (w : Plant) (raw : CtrTab) : ¬ struckChecks w raw [] := by
-  simp [struckChecks]
 
 theorem struck_split (w : Plant) (raw : CtrTab) (st : DetSt) :
     Struck w raw st ↔ outputChecks w raw st.checks ∨ ∃ ch ∈ st.checks, Guess w ch := by

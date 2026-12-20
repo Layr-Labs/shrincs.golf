@@ -66,56 +66,6 @@ theorem filter_cons {α β : Type} [Fintype α] [DecidableEq α] [DecidableEq β
     (Finset.univ.filter fun p => f p ∈ x :: xs) ⊆ (Finset.univ.filter fun p => f p = x) ∪ (Finset.univ.filter fun p => f p ∈ xs) := by
   intro p hp; simpa using hp
 
-/-- Weight of one leaf of the top tree. -/
-theorem wgt_top (x : Nat) : wgt (Finset.univ.filter fun p : HTPos => p.lf3.val = x) * Sheet.Z3 ≤ 6 * Sheet.Z := by
-  have h1 : ∑ b : Fin (htN 1), lw 1 b.val = 4864 := by
-    simp only [lw_eq]; exact (sum_leaf (R := Nat) 1 (by decide) fun s => 5 + s).trans (by decide)
-  have h : wgt (Finset.univ.filter fun p : HTPos => p.lf3.val = x) ≤ 512 * (4864 * (512 * 6)) := by
-    rw [wgt, Finset.sum_filter, sum_pos]
-    calc _ ≤ ∑ a : Fin (htN 0), ∑ b : Fin (htN 1), ∑ c : Fin (htN 2), lw 1 b.val * 6 := by
-          refine Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => Finset.sum_le_sum fun c _ => ?_
-          by_cases hx : x < htN 3
-          · rw [Finset.sum_eq_single (⟨x, hx⟩ : Fin (htN 3)), if_pos rfl]
-            · exact Nat.mul_le_mul_left _ (lw_le _ _)
-            · intro d _ hd; rw [if_neg fun e => hd (Fin.ext e)]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          · rw [Finset.sum_eq_zero]
-            · exact Nat.zero_le _
-            · intro d _; exact if_neg fun (e : d.val = x) => hx (e ▸ d.isLt)
-      _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul, h1]
-        rfl
-  refine (Nat.mul_le_mul_right _ h).trans ?_
-  decide +kernel
-
-/-- Weight of the positions below one leaf of layer 1. -/
-theorem wgt_low (x y z : Nat) : wgt (Finset.univ.filter fun p : HTPos => p.lf3.val = x ∧ p.lf2.val = y ∧ p.lf1.val = z) ≤ 512 * 36 := by
-  refine (Finset.sum_le_card_nsmul _ _ 36 fun p _ => Nat.mul_le_mul (lw_le _ _) (lw_le _ _)).trans ?_
-  rw [smul_eq_mul]
-  refine Nat.mul_le_mul_right _ ?_
-  have hc : Fintype.card (Fin (htN 0)) = 512 := by rw [Fintype.card_fin]; rfl
-  rw [← hc]
-  refine card_fu _ HTPos.lf0 fun p q hp hq e => ?_
-  obtain ⟨a1, a2, a3⟩ := hp
-  obtain ⟨b1, b2, b3⟩ := hq
-  cases p; cases q
-  simp only [HTPos.mk.injEq]
-  exact ⟨e, Fin.ext (a3.trans b3.symm), Fin.ext (a2.trans b2.symm), Fin.ext (a1.trans b1.symm)⟩
-
-theorem wgt_list {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h : ∀ x, wgt (Finset.univ.filter fun p => f p = x) * C ≤ D) :
-    ∀ xs : List β, wgt (Finset.univ.filter fun p => f p ∈ xs) * C ≤ xs.length * D
-  | [] => by simp [wgt]
-  | x :: xs => by
-    have h1 : wgt (Finset.univ.filter fun p => f p ∈ x :: xs) ≤ wgt (Finset.univ.filter fun p => f p = x) + wgt (Finset.univ.filter fun p => f p ∈ xs) := by
-      unfold wgt
-      rw [← Finset.sum_union_inter]
-      exact (Finset.sum_le_sum_of_subset (filter_cons f x xs)).trans (Nat.le_add_right _ _)
-    have h2 := wgt_list f C D h xs
-    have h3 := Nat.mul_le_mul_right C h1
-    have h4 := h x
-    rw [Nat.add_mul] at h3
-    rw [List.length_cons, Nat.add_mul, Nat.one_mul]; omega
-
 /-! ### Hash answers -/
 
 /-- Answers per unit of weight. -/
@@ -196,39 +146,6 @@ theorem shr_mul (p : HTPos) : ((p.slot * Mch : Nat) : ℝ≥0∞) / 2 ^ 256 = qE
         rw [ENNReal.mul_inv_cancel Z_ne (ENNReal.natCast_ne_top _), mul_one]
     _ = _ := by ring
 
-/-- **One digest**: value `U` if it is refused, `B` of its position if it is accepted. -/
-theorem ev_digest (tgt : Nat → Nat) (ht : ∀ x, tgt x < HMSG_T) (U : ℝ≥0∞) (B : HTPos → ℝ≥0∞) (f : BitVec 256 → ℝ≥0∞)
-    (hf : ∀ u, f u ≤ (decodeHMsgTarget tgt u).elim U fun g => B g.pos) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f ≤ qE (1 - Sheet.acc) * U + qE Sheet.acc * ∑ p, shr p * B p := by
-  classical
-  have hcard : (Finset.univ.filter fun u : BitVec 256 => ¬ decodeHMsgTarget tgt u = none).card = Sheet.Z * Mch := by
-    rw [Finset.card_filter]
-    have h := sum_answers (R := Nat) tgt ht fun _ => 1
-    simp only [smul_eq_mul, mul_one, ← Finset.sum_mul, slot_sum] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    cases decodeHMsgTarget tgt u <;> simp
-  have hno : Pr[fun u => decodeHMsgTarget tgt u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (1 - Sheet.acc) := by
-    have h1 : Pr[fun u => ¬ decodeHMsgTarget tgt u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE Sheet.acc := by
-      rw [pr_unif, hcard, acc_eq, qE_div _ (by positivity), Nat.cast_pow, Nat.cast_ofNat]
-    have h2 := probEvent_not_uniform fun u => ¬ decodeHMsgTarget tgt u = none
-    simp only [not_not] at h2
-    rw [h2, h1]
-    refine (ENNReal.eq_sub_of_add_eq (by unfold qE; exact ENNReal.ofReal_ne_top) ?_).symm
-    rw [← qE_add (sub_nonneg.mpr acc_le) acc_nn, sub_add_cancel, qE_one]
-  have hB : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun u => (decodeHMsgTarget tgt u).elim 0 fun g => B g.pos) =
-      qE Sheet.acc * ∑ p, shr p * B p := by
-    rw [expectedValue_def, tsum_fintype]
-    simp only [probOutput_uniformSample, card_bitVec_any, Nat.cast_pow, Nat.cast_ofNat]
-    rw [← Finset.mul_sum, sum_answers tgt ht B, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [nsmul_eq_mul, ← mul_assoc, ← mul_assoc, ← shr_mul, div_eq_mul_inv, mul_comm ((2 : ℝ≥0∞) ^ 256)⁻¹]
-  calc expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) f
-      ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun u => (if decodeHMsgTarget tgt u = none then 1 else 0) * U +
-          (decodeHMsgTarget tgt u).elim 0 fun g => B g.pos) :=
-        expectedValue_mono _ fun u => (hf u).trans (by cases decodeHMsgTarget tgt u <;> simp)
-    _ = _ := by rw [expectedValue_add, expectedValue_mul_const, expectedValue_ite_one, hno, hB]
-
 /-- Shares of a set of positions. -/
 theorem shr_set (S : HTPos → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) (h : wgt (Finset.univ.filter S) * C ≤ D) (X : ℝ≥0∞) :
     ∑ p, shr p * (if S p then X else 0) ≤ qE ((D : ℚ) / ((C * Sheet.Z : Nat) : ℚ)) * X := by
@@ -244,20 +161,5 @@ theorem shr_set (S : HTPos → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) 
     _ ≤ D := by exact_mod_cast h
 
 theorem z_nn (i : Nat) : 0 ≤ Sheet.z i := by unfold Sheet.z; positivity
-
-/-- Mean few-time cost. -/
-theorem shr_fts (X : ℝ≥0∞) : ∑ p : HTPos, shr p * (qE (Sheet.z (1 + p.sh)) * X) ≤ qE Sheet.zF * X := by
-  have e : ∀ p : HTPos, shr p * (qE (Sheet.z (1 + p.sh)) * X) = (p.slot : ℝ≥0∞) * qE (Sheet.z (1 + p.sh)) * ((Sheet.Z : ℝ≥0∞)⁻¹ * X) := fun p => by
-    rw [shr, div_eq_mul_inv]; ring
-  rw [Finset.sum_congr rfl fun p _ => e p, ← Finset.sum_mul, sum_class fun s => qE (Sheet.z (1 + s)), ← mul_assoc]
-  refine mul_le_mul' ?_ le_rfl
-  refine le_trans (le_of_eq ?_) (qE_mono Sheet.affine.2.2.2.2)
-  have hZ : 0 < Sheet.Z := by decide +kernel
-  have n := fun k => div_nonneg (Nat.cast_nonneg (α := ℚ) (Sheet.npos k * Sheet.slot k)) (Nat.cast_nonneg Sheet.Z)
-  have m := fun k i => mul_nonneg (n k) (z_nn i)
-  rw [qE_add (add_nonneg (m 0 1) (m 1 2)) (m 2 3), qE_add (m 0 1) (m 1 2), qE_mul (n 0), qE_mul (n 1), qE_mul (n 2), qE_div _ hZ, qE_div _ hZ,
-    qE_div _ hZ]
-  simp only [div_eq_mul_inv]
-  ring
 
 end ShrincsGolfCandidate.S2795.Budgets.SignV

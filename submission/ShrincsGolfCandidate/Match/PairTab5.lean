@@ -58,112 +58,6 @@ def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B
 
 variable {N K B Y q} {s u : ℕ}
 
-lemma seed_state (hB : 0 < B) (hd : B ∣ q) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7)
-    (hu : u * (N - 1).factorial % B ^ K = 1) :
-    State N K B Y q 0 (seed N K q B Y u) := by
-  refine ⟨fun n j => q ^ (n * j) % B ^ K * inv N K B u n * inv N K B u j % B ^ K,
-    fun n j => Nat.mod_lt _ (by positivity), fun n hn j hj => ?_, ?_⟩
-  · have h1 := inv_mul hu hn
-    have h2 := inv_mul hu hj
-    rw [ZMod.natCast_mod, zz]
-    push_cast
-    rw [ZMod.natCast_mod, Nat.cast_pow]
-    linear_combination (q : ZMod (B ^ K)) ^ (n * j) * (inv N K B u j * j.factorial) * h1
-      + (q : ZMod (B ^ K)) ^ (n * j) * h2
-  · simp only [seed, bld_eq _ _ 7 N _ hN hN7, zero_add]
-    refine sum_congr rfl fun n _ => congrArg (· * _) (sum_congr rfl fun j _ => ?_)
-    cases e : Nat.blt (n * j) K with
-    | true => rfl
-    | false =>
-      have hk : K ≤ n * j := by
-        by_contra! h
-        have : Nat.blt (n * j) K = true := Nat.ble_eq_true_of_le h
-        simp [e] at this
-      have hz := Nat.mod_eq_zero_of_dvd ((pow_dvd_pow_of_dvd hd K).trans (pow_dvd_pow q hk))
-      simp [hz]
-
-lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K = 1)
-    (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : State N K B Y q b Z) :
-    State N K B Y q (b + 1) (next N K B s Y Z) := by
-  obtain ⟨e, he, hz, rfl⟩ := h
-  have hP : 0 < B ^ K := by positivity
-  set c : ℕ → ℕ → ℕ := fun n j => ∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = n then
-    (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0) else 0 with hc
-  have hcY : ∀ n j, c n j < Y := by
-    intro n j
-    refine lt_of_le_of_lt ?_ hY
-    have h1 : ∀ a a', (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0)
-        ≤ N * (N * (B ^ K * B ^ K)) := by
-      intro a a'
-      refine (sum_le_card_nsmul _ _ (N * (B ^ K * B ^ K)) fun i _ => ?_).trans (by simp)
-      refine (sum_le_card_nsmul _ _ (B ^ K * B ^ K) fun i' _ => ?_).trans (by simp)
-      split_ifs
-      · exact Nat.mul_le_mul (he _ _).le (he _ _).le
-      · exact Nat.zero_le _
-    refine (sum_le_card_nsmul _ _ (N * (N * (N * (B ^ K * B ^ K)))) fun a _ => ?_).trans
-      (le_of_eq (by simp; ring))
-    refine (sum_le_card_nsmul _ _ (N * (N * (B ^ K * B ^ K))) fun a' _ => ?_).trans (by simp)
-    split_ifs
-    · exact h1 a a'
-    · exact Nat.zero_le _
-  have hsq : (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
-      * (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
-      = ∑ n ∈ range (2 * N), (∑ j ∈ range (2 * N), c n j * Y ^ j) * (Y ^ (2 * N)) ^ n := by
-    rw [mul_dig]
-    refine sum_congr rfl fun n _ => ?_
-    congr 1
-    simp only [hc, sum_mul]
-    rw [sum_comm (s := range (2 * N))]
-    refine sum_congr rfl fun a _ => ?_
-    rw [sum_comm (s := range (2 * N))]
-    refine sum_congr rfl fun a' _ => ?_
-    split_ifs
-    · rw [← sum_mul, mul_dig]
-    · simp
-  refine ⟨fun n j => c n j % B ^ K, fun n j => Nat.mod_lt _ hP, fun n hn j hj => ?_, ?_⟩
-  · -- binomial weights
-    have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
-        (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
-          = ∑ a ∈ range (m + 1), F a (m - a) := by
-      intro m hm F
-      rw [← sum_subset (range_subset_range.2 (show m + 1 ≤ N by omega))]
-      · refine sum_congr rfl fun a ha => ?_
-        rw [mem_range] at ha
-        rw [sum_eq_single (m - a) (fun k _ hk => if_neg (by omega))
-          (fun h => absurd (mem_range.2 (by omega)) h), if_pos (by omega)]
-      · intro a _ ha
-        rw [mem_range] at ha
-        exact sum_eq_zero fun a' _ => if_neg (by omega)
-    have un : ∀ m < N, IsUnit (m.factorial : ZMod (B ^ K)) := fun m hm =>
-      IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans (inv_mul hu hm))
-    rw [ZMod.natCast_mod, hc]
-    push_cast
-    rw [key n hn fun a a' => ∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then (e a i * e a' i' : ZMod (B ^ K)) else 0]
-    simp only [key j hj, zz, sum_mul, Nat.cast_sum]
-    refine sum_congr rfl fun a ha => sum_congr rfl fun i hi => ?_
-    rw [mem_range] at ha hi
-    have h1 := hz a (by omega) i (by omega)
-    have h2 := hz (n - a) (by omega) (j - i) (by omega)
-    have h3 : (n.choose a * a.factorial * (n - a).factorial : ZMod (B ^ K)) = n.factorial := by
-      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : a ≤ n))
-    have h4 : (j.choose i * i.factorial * (j - i).factorial : ZMod (B ^ K)) = j.factorial := by
-      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : i ≤ j))
-    push_cast
-    rw [← h1, ← h2, ← h3, ← h4]
-    ring
-  · have hX : 0 < Y ^ (2 * N) := pow_pos ((Nat.zero_le _).trans_lt (hcY 0 0)) _
-    unfold next
-    have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
-    rw [red_eq hs' _ 7 N _ hN hN7, lowD_eq hs', hsq]
-    refine sum_congr rfl fun n hn => ?_
-    rw [mem_range] at hn
-    rw [dig_low _ _ _ _ hn, dig_sum (Y ^ (2 * N)) (2 * N) (fun n => ∑ j ∈ range (2 * N), c n j * Y ^ j)
-      (fun n => sum_lt Y (c n) (hcY n) _) n (by omega), red_eq hs _ 7 N _ hN hN7]
-    congr 1
-    refine sum_congr rfl fun j hj => ?_
-    rw [mem_range] at hj
-    rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
-
 /-- Reading one entry. -/
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
@@ -178,29 +72,6 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
 
-/-- The same, straight from the square. -/
-lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
-    (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
-    ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
-      * j.factorial % B ^ K = zz q b n j % B ^ K := by
-  have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
-  have hP : 0 < B ^ K := by positivity
-  have hY0 : 0 < Y := hP.trans_le hY
-  rw [← h.read hs hY hN hN7 hn hj]
-  simp only [digs_eq hs' 7 N _ hN hN7]
-  rw [List.getD_eq_getElem _ _ (by simpa using hn), List.getD_eq_getElem _ _ (by simpa using hn)]
-  simp only [List.getElem_map, List.getElem_range]
-  have hc : ∀ r j, r / Y ^ j % Y % B ^ K < Y := fun r j => (Nat.mod_lt _ hP).trans_le hY
-  conv_rhs =>
-    rw [next, red_eq hs' _ 7 N _ hN hN7]
-    simp only [red_eq hs _ 7 N _ hN hN7]
-  generalize lowD (Y ^ (2 * N)) N (Z * Z) = S
-  rw [dig_sum (Y ^ (2 * N)) N
-      (fun n => ∑ j ∈ range N, (S / (Y ^ (2 * N)) ^ n % Y ^ (2 * N)) / Y ^ j % Y % B ^ K * Y ^ j)
-      (fun n => (sum_lt Y _ (hc _) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
-    dig_sum Y N _ (hc _) j hj]
-  simp [Nat.mul_mod]
-
 end
 
 section
@@ -209,39 +80,6 @@ variable {N K q s p u : ℕ} {ws : List ℕ}
 /-- A successful residue check certifies the balanced diagonal modulo p^K. -/
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
-
-lemma agree_read {Y : ℕ} {d : List ℕ} :
-    ∀ (l : List ℕ) (t : ℕ), agree K p Y d t l = true → ∀ i (hi : i < l.length),
-    (d.getD ((t + i + 1) / 2) 0 / Y ^ ((t + i) / 2) % Y) * ((t + i + 1) / 2).factorial *
-      ((t + i) / 2).factorial % p ^ K = l[i] % p ^ K
-  | [], _, _, _, hi => by simp at hi
-  | r :: l, t, h, i, hi => by
-    rw [agree, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact Nat.eq_of_beq_eq_true h.1
-    | succ i =>
-      have := agree_read l (t + 1) h.2 i (by simpa using hi)
-      simpa [add_assoc, add_comm 1 i] using this
-
-lemma test_sound (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hl : ws.length < 2 * N)
-    (h : test N K q s p u ws = true) : Residue K q p ws := by
-  simp only [test, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨hb, hd⟩, hu⟩, hy⟩, ha⟩ := h
-  have hb : 0 < p := Nat.le_of_ble_eq_true hb
-  have hd := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
-  have hu := Nat.eq_of_beq_eq_true hu
-  have hy : N ^ 4 * (p ^ K * p ^ K) < 2 ^ s := Nat.le_of_ble_eq_true hy
-  have hy' : p ^ K ≤ 2 ^ s := by
-    have hh : 1 * (1 * p ^ K) ≤ N ^ 4 * (p ^ K * p ^ K) :=
-      Nat.mul_le_mul (show 0 < N ^ 4 by positivity) (Nat.mul_le_mul_right _ (show 0 < p ^ K by positivity))
-    omega
-  have step {b Z : ℕ} (h : State N K p (2 ^ s) q b Z) := next_state rfl hb hN hN7 hu hy h
-  have z0 := seed_state (Y := 2 ^ s) hb hd hN hN7 hu
-  have z5 := step (step (step (step (step z0))))
-  intro i hi
-  have e := agree_read ws 0 ha i hi
-  rw [zero_add, read_sq rfl hb hy' hN hN7 z5 (by omega) (by omega)] at e
-  exact e
 
 lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
     (hb : Residue K q b ws) : Residue K q (a * b) ws := by
@@ -271,47 +109,6 @@ lemma rounded_eq (q C : ℕ) : ∀ k w a r, rounded q C k w a r = true → ∀ T
       rw [sum_range_succ']
       simp only [Nat.div_div_eq_div_mul, ← pow_succ'] at this
       simpa only [pow_zero, Nat.div_one, add_assoc, add_comm, add_left_comm] using this
-
-lemma round_real (a C : ℕ) (hC : 0 < C) :
-    (a * 2 ^ 20 + C - 1) / C = ⌈(2 : ℝ) ^ 20 * (a / (C : ℝ))⌉₊ := by
-  refine eq_of_forall_ge_iff fun b => ?_
-  rw [Nat.ceil_le, ← mul_div_assoc, div_le_iff₀ (by positivity), mul_comm ((2 : ℝ) ^ 20),
-    ← Nat.lt_succ_iff, Nat.div_lt_iff_lt_mul hC, Nat.succ_mul]
-  norm_cast
-  omega
-
-def audit (K q : ℕ) (ws tab : List ℕ) (t : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 => Nat.blt (32 ^ t) q &&
-    rounded q (32 ^ t) K (ws.getD t 0 % q ^ K) 0 (tab.getD t 0) &&
-    audit K q ws tab (t + 1) n
-
-lemma audit_at (K q : ℕ) (ws tab : List ℕ) : ∀ t n, audit K q ws tab t n = true →
-    ∀ i, t ≤ i → i < t + n → 32 ^ i < q ∧
-      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true
-  | _, 0, _, _, _, _ => by omega
-  | t, n + 1, h, i, hi, hi' => by
-    rw [audit, Bool.and_eq_true, Bool.and_eq_true] at h
-    rcases hi.eq_or_lt with rfl | ht
-    · exact ⟨Nat.le_of_ble_eq_true h.1.1, h.1.2⟩
-    · exact audit_at K q ws tab (t + 1) n h.2 i ht (by omega)
-
-lemma audited {K q : ℕ} {ws tab : List ℕ} (h : Residue K q q ws) (hl : tab.length ≤ ws.length)
-    (ha : ∀ i < tab.length, 32 ^ i < q ∧
-      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true)
-    (i : ℕ) (hi : i < tab.length) (T : ℕ) (hT : T < K) :
-    ent tab[i] T = ⌈(2 : ℝ) ^ 20 * pT (Fin (2 ^ 5)) ((i + 1) / 2) (i / 2) (T + 1)⌉₊ := by
-  have hw := hi.trans_le hl
-  obtain ⟨hq, hr⟩ := ha i hi
-  have e : (i + 1) / 2 + i / 2 = i := by omega
-  have hm : zz q 5 ((i + 1) / 2) (i / 2) % q ^ K = ws[i] % q ^ K := h i hw
-  rw [List.getD_eq_getElem _ _ hw, List.getD_eq_getElem _ _ hi, ← hm] at hr
-  have hb : (2 ^ 5) ^ ((i + 1) / 2 + i / 2) < q := by rw [e]; exact hq
-  have he := rounded_eq _ _ _ _ _ _ hr T hT
-  rw [zero_add, sum_congr rfl fun j hj => dig_num hb (by rw [mem_range] at hj; omega),
-    round_real _ _ (by positivity)] at he
-  rw [ent, he, pT_num, e, Fintype.card_fin, Nat.cast_pow]
-  rfl
 
 end Split5
 
@@ -435,14 +232,6 @@ theorem reduced_eq (p : Grid) (a : Tree) : p.reduced a = p.power a := by
   | add a b ha hb =>
     simp only [reduced, power, ha, hb, short_eq, Bool.cond_self]
     rfl
-
-theorem reduced_ok {p : Grid} {a : Tree} {c K n h : ℕ} {rows : List ℕ}
-    (ok : (let v := p.reduced a
-           v.2 && p.checks c v.1 K (n+h) n (sides p.L c (n+h)) rows h) = true) :
-    p.block a c K n h rows = true := by
-  rw [reduced_eq] at ok
-  exact certified ok
-
 
 end Cyclic.Grid
 

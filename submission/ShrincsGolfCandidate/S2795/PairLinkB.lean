@@ -16,22 +16,6 @@ open ShrincsGolfCandidate.S2795 (PairLe)
 section
 attribute [local instance 10] Classical.propDecidable
 variable {q : ℕ}
-theorem pz_nn {Z : Type} [DecidableEq Z] (M : Finset Z) (l : L16) (r : Z → L16) : 0 ≤ pz M l r := umean_nonneg fun _ => frZ1_nonneg _ _ _ _
-theorem kw_le (hq : q ≤ 28) {y z y' z' : ℚ} {K : Tb3} (y0 : 0 ≤ y) (z0 : 0 ≤ z) (hy : y ≤ y') (hz : z ≤ z') (h : KWOK 28 y' z' K) : KWOK q y z K := fun Z _ _ M l x c hx => by
-  refine le_trans (umean_mono fun r => ?_) (h Z M l x (c.trans hq) hx)
-  split_ifs
-  · exact mul_le_mul_of_nonneg_left (mul_le_mul (pow_le_pow_left₀ y0 hy _) (pow_le_pow_left₀ z0 hz _) (pow_nonneg z0 _) (pow_nonneg (y0.trans hy) _)) (pz_nn _ _ _)
-  · exact le_rfl
-theorem r0_le (hq : q ≤ 28) {X : R1T} {L : R0T} (h : L.Ok 28 X) : L.Ok q X where
-  k2 := fun Z _ _ M l x c => h.k2 Z M l x (c.trans hq)
-  j := fun Z _ _ M M' l x d c => h.j Z M M' l x d (c.trans hq)
-  ku := fun Z _ _ M l x c => h.ku Z M l x (c.trans hq)
-  fs := fun e he f hf Z _ _ l x z c => h.fs e he f hf Z l x z (c.trans hq)
-  fp := fun e he f hf Z _ _ M l x c => h.fp e he f hf Z M l x (c.trans hq)
-  fq := fun e f hf Z _ _ M l x c => h.fq e f hf Z M l x (c.trans hq)
-  ps := fun e he Z _ _ l x z c => h.ps e he Z l x z (c.trans hq)
-  pp := fun e he Z _ _ M l x c => h.pp e he Z M l x (c.trans hq)
-  pq := fun e Z _ _ M l x c => h.pq e Z M l x (c.trans hq)
 end
 
 /-! ### The weights at round 2 -/

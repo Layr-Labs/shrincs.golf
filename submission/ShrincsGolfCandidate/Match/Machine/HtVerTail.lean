@@ -1,15 +1,9 @@
--- Modified 2026-12-19 (Yukon, verify VS): the fold table generator moved down by 78 words (0x3034); the two call words follow.
--- Modified 2026-12-19 (Yukon, verify VT): the fold table generator moved down by 57 words (0x316c); the two call words follow.
+-- Modified 2026-12-18 by ty-perbole on PR 1042. Shift the table pointer only between verifier calls.
 -- Modified 2026-12-19 (Yukon, verify T2): the packed-key routine's skipped words 8..16 hold the fold table glue's two calls.
 -- Modified 2026-12-19 (Yukon, verify V2): packed words with the frame loop (74 words); `tailK 3` = 1,003.
 -- Modified 2026-12-19 (Yukon, verify V1): the fold exit jump targets 0x30e8.
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
 -- Modified 2026-12-18 (Yukon, verify psplit): the fold exit jump in the packed-key routine's dead words targets 0x30e4.
 -- Modified 2026-12-18 (Yukon, verify foldhole): words 8..16 of the packed-key routine (never executed: word 7 jumps over them) hold the fold-stream body and its exit jump.
--- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.HtVerClimb
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
@@ -57,8 +51,7 @@ theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
   exact link
 
 def packedWords := (((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).take 8 ++
-  [0x00700693#32, 0x00008f37#32, 0x04800f93#32, 0x745000ef#32, 0x03500613#32, 0x00600693#32,
-    0x739000ef#32, 0x00450493#32, 0xc11ff06f#32] ++ (CODE_pk_chain.drop 17).take 1 ++ Pk.loopCode ++
+  [0x00700693#32, 0x00008f37#32, 0x04800f93#32, 0x160010ef#32, 0x00450513#32, 0x03500613#32, 0x00600693#32, 0x150010ef#32, 0x00850493#32, 0xc0dff06f#32] ++ Pk.loopCode ++
   CODE_pk_chain.drop 47
 def packedCode := packedWords ++ [0xb89ff06f#32]
 

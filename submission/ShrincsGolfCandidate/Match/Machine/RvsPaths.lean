@@ -1,3 +1,8 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): the head sits at 0x319c (`paths_head`); word 15 jumps from 0x31d8.
 -- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B); `pathsCode` keeps words 0..14 and a jump): `pcP`/`cutP` index the head and the moved words; one jump step in the prologue
@@ -44,7 +49,7 @@ def pathsCode : List (BitVec 32) := [
   0xa20a0a13#32,
   0x00028b13#32,
   0x0001abb7#32,
-  0x975ff06f#32 -- 15: jal   x0, 0x2b4c          -- Yukon R-p2: the rest (`hlpPathBody`) sits at 0x2b4c; Yukon R-s: from 0x31d8
+  0x9d1ff06f#32 -- 15: jal   x0, 0x2b4c          -- Yukon R-p2: the rest (`hlpPathBody`) sits at 0x2b4c; Yukon R-s: from 0x317c
 ]
 
 theorem paths_fits : pathsCode.length ≤ 16 := by decide
@@ -57,17 +62,17 @@ theorem paths_len : pathsCode.length = 16 := rfl
 theorem paths_head : pathsCode = Sr.UO.Retry.Lower.pathHeadWords := rfl
 
 /-- Yukon R-p2: index `i` of the original list; words from 15 on sit at 0x2b4c. -/
-abbrev pcP (i : Nat) : Word := if i < 15 then 0x319c#64 + w (4 * i) else 0x2b4c#64 + w (4 * (i - 15))
+abbrev pcP (i : Nat) : Word := if i < 15 then 0x3140#64 + w (4 * i) else 0x2b4c#64 + w (4 * (i - 15))
 def pathsVirt : List (BitVec 32) := pathsCode.take 15 ++ hlpPathBody
 abbrev cutP (i n : Nat) := (pathsVirt.drop i).take n
 
 /-- Yukon R-p2: a block lies in the head or in the moved words. -/
 abbrev PSplit (i k : Nat) : Prop :=
-  (i + k ≤ 15 ∧ pcP i = 0x319c#64 + w (4 * i) ∧ cutP i k = (pathsCode.drop i).take k) ∨
+  (i + k ≤ 15 ∧ pcP i = 0x3140#64 + w (4 * i) ∧ cutP i k = (pathsCode.drop i).take k) ∨
   (15 ≤ i ∧ i - 15 + k ≤ hlpPathBody.length ∧ pcP i = 0x2b4c#64 + w (4 * (i - 15)) ∧
     cutP i k = (hlpPathBody.drop (i - 15)).take k)
 
-theorem code_sub {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+theorem code_sub {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     (i k : Nat) (hk : PSplit i k := by decide) : CodeAt im (pcP i) (cutP i k) := by
   rcases hk with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, h4⟩
   · rw [h2, h3]; exact CodeAt.sub hc i k (by rw [paths_len]; omega)
@@ -90,10 +95,10 @@ pblk blkEpi     55   2
 pblk blkNonce   57   5
 
 -- Yukon R-p2: word 15 of the head jumps to the moved words at 0x2b4c.
-shrincs_block blkSplit := symRun {} (pathsCode.drop 15) 0x31d8#64 1
+shrincs_block blkSplit := symRun {} (pathsCode.drop 15) 0x317c#64 1
 
-theorem split_at {im : Image} (hc : CodeAt im 0x319c pathsCode) :
-    CodeAt im 0x31d8 (pathsCode.drop 15) := by
+theorem split_at {im : Image} (hc : CodeAt im 0x3140 pathsCode) :
+    CodeAt im 0x317c (pathsCode.drop 15) := by
   have h := CodeAt.sub hc 15 1 (by decide)
   exact h
 shrincs_block blkSib0 := symRun {} ShrincsGolfCandidate.S2769.Machine.hlpPathHead 0x1d00#64 6
@@ -129,7 +134,7 @@ theorem ret_code {im : Image} (hl : CodeAt im 0x1ac8 hlpPathLoop) :
 
 private theorem step_blk {im : Image} {i k f : Nat} {r : Result}
     (hr : symRun {} (cutP i k) (pcP i) f = some r)
-    (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hk : PSplit i k := by decide)
+    (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hk : PSplit i k := by decide)
     {s : MachineState} (hp : s.pc = pcP i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (code_sub hc hpb i k hk) s hp ho
@@ -491,9 +496,9 @@ private def subWrites (l slot0 len : Nat) : List (Nat × Nat) :=
    (0x10a0 + 16 * l, 0x10a0 + 16 * (l + 1)),
    (mnodeA slot0, mnodeA (slot0 + len))]
 
-private theorem open_path_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     (hloop : CodeAt im 0x1ac8 hlpPathLoop) (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords)
-    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x61d4 carryCode)
+    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x6040 carryCode)
     {s : MachineState} {p : HTPos} {l heap slot0 : Nat} {q : VT × VT} {o : LayerOut}
     {retPC : Word}
     (hl : l < 4) (hroom : HeapRoom heap l)
@@ -600,7 +605,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hp
   have st2b := symRun_sound blkSib0b (mid_code hmid) s2a s2a_pc hob2b
   have st2 := st2a.trans st2b
   set s2 := blkSib0b.res.toState s2a
-  have s2_pc : s2.pc = 0x61d4#64 := rfl
+  have s2_pc : s2.pc = 0x6040#64 := rfl
   have s2b_reg : RegsPreserved [.x1, .x5, .x11, .x12] s2a s2 := SymState.regsPreserved rfl s2a _
   have s2_reg : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x20] s1 s2 :=
     s2a_reg.trans s2b_reg (by decide) (by decide)
@@ -864,9 +869,9 @@ private theorem ctr_keep {s t : MachineState} {p : HTPos} {l : Nat}
   intro r hr; simp only [subWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> dsimp only [mnodeA] <;> omega
 
-private theorem pro_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem pro_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} {gd : GoodDigest}
-    (hp : s.pc = 0x319c#64) (hu : s.getMem (ADDR_UINIT + 8#64) = w gd.pos.uLog) :
+    (hp : s.pc = 0x3140#64) (hu : s.getMem (ADDR_UINIT + 8#64) = w gd.pos.uLog) :
     ∃ t, Steps im s 16 16 t ∧
       t.pc = pcP 15 ∧
       t.getReg .x8 = Carry.remSlot 0 ∧
@@ -902,7 +907,7 @@ private theorem pro_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : Co
   have hj := symRun_sound blkSplit (split_at hc) t rfl trivial
   exact ⟨blkSplit.res.toState t, hst.trans hj, rfl, rfl, ht19, rfl, rfl, rfl, hctr, hmem⟩
 
-private theorem layer0_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem layer0_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} {p : HTPos} {k0 : Nat}
     (hk0 : k0 < 26) (hp : s.pc = pcP 15)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -928,7 +933,7 @@ private theorem layer0_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb
       show (0x1000#64 : Word) + 232#64 = 0x10e8#64 from rfl, hlf']
     exact lfN_l0 p.lf0.isLt
 
-private theorem layer1_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem layer1_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} {p : HTPos} {k1 : Nat}
     (hk1 : k1 < 26) (hp : s.pc = pcP 23)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -954,7 +959,7 @@ private theorem layer1_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb
       show (0x1000#64 : Word) + 240#64 = 0x10f0#64 from rfl, hlf']
     exact lfN_l1 p.lf1.isLt
 
-private theorem layer2_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem layer2_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} {p : HTPos} {k2 : Nat}
     (hk2 : k2 < 26) (hp : s.pc = pcP 36)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -980,7 +985,7 @@ private theorem layer2_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb
       show (0x1000#64 : Word) + 248#64 = 0x10f8#64 from rfl, hlf']
     exact lfN_l2 p.lf2.isLt
 
-private theorem layer3_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem layer3_setup {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} {p : HTPos}
     (hp : s.pc = pcP 45) (h22 : s.getReg .x22 = 0x1000#64)
     (hlf : s.getMem (ADDR_POS + w 32) = w (p.leafAt 3)) :
@@ -1000,12 +1005,12 @@ private theorem layer3_setup {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb
     show (0x1000#64 : Word) + 256#64 = 0x1100#64 from rfl, hlf']
   exact lfN_l3 p.lf3.isLt
 
-private theorem epi_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
+private theorem epi_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     {s : MachineState} (hp : s.pc = pcP 55) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = 0x20f8#64 ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, step_blk blkEpi hc hpb (by decide) hp trivial, rfl, fun _ => rfl⟩
 
-theorem paths_main {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hloop : CodeAt im 0x1ac8 hlpPathLoop)
+theorem paths_main {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hloop : CodeAt im 0x1ac8 hlpPathLoop)
     (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) :
     PathsSpec im := by
   intro hcarry p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc
@@ -1135,7 +1140,7 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt 
 
 end RvsPathsP
 
-theorem paths_run {im : Image} (hc : CodeAt im 0x319c pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hl : CodeAt im 0x1ac8 hlpPathLoop)
+theorem paths_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody) (hl : CodeAt im 0x1ac8 hlpPathLoop)
     (hm : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords) (hh : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) : PathsSpec im :=
   RvsPathsP.paths_main hc hpb hl hm hh
 

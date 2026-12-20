@@ -1,3 +1,11 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, R-w2+: image-end block moved into code holes as jal hops): twins ≤ 81 words; the twins proof takes the hop pieces at 0x5abc, 0x2914, 0x1ec0; signer 22972 bytes, A 35092.
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
+-- Modified 2026-12-20 (Yukon, RC: re-encoding of the packed data of the 3d223292 VM keygen (base: hashsmasher420, submission 3d223292); optimal LZ parse, retuned code tables, new tag set; data only, code unchanged; idea: yukonautominer, submission f43c60f9; hashsmasher420, submission 05b0b374): keygen 3,224 -> 3,096 B
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, KGP: keygen swap to the VM-hosted keygen S54Kg; idea/code: hashsmasher420, submission 3d223292 (VM keygen)): the image selector is `S54Kg.images69'` (keygen = `S54Kg.emuKeygenImage`, 150 code words + 2,624 data bytes); keygen 3,224 + signer 23,048 + verifier 9,032 = 35,304 bytes.
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
@@ -129,7 +137,7 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 23048 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 22604 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -169,7 +177,7 @@ open ShrincsGolfCandidate.S2795.Machine.RodInit (seed_lo seed_hi)
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 91})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 81})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 62})
@@ -185,12 +193,13 @@ def assemble : Blocks :=
     header.property, cash_eq⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x627c twins.val →
-      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x6238 twinsEnd → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x319c Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
+    (sort : ∀ {im : Image}, CodeAt im 0x60e8 twins.val →
+      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x60a4 twinsEnd →
+      CodeAt im 0x5960 twinsHoleA → CodeAt im 0x2914 twinsHoleB → CodeAt im 0x1ec0 twinsHoleC → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0x3140 Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
       CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x3dc4 ShrincsGolfCandidate.S2769.Machine.hlpHeader → HeaderSpec im) :
+    (head : ∀ {im : Image}, CodeAt im 0x4164 ShrincsGolfCandidate.S2769.Machine.hlpHeader → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -215,11 +224,11 @@ def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3224 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 23048 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 22604 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      35304 :=
+      34724 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

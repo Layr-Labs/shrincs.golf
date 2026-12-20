@@ -1,3 +1,8 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): attempt reserve 732.
 -- Modified 2026-12-17 by ty-perbole. Relocate PR 1007’s scanRankCode into PR 1008’s signer padding.
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
@@ -138,17 +143,22 @@ open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
+/-- Yukon R3A: parent 0 has no `addi x10,x10,0`, parent 3 no `addi x10,x10,0; nop` (both no-ops). -/
 def parent (l : Fin 4) : List (BitVec 32) :=
-  [0x0001a2b7,
-   ![0x0542b423,0x0542b823,0x0542bc23,0x0742b023] l,
-   ![0x00020537,0x00018537,0x00008537,0x00020537] l,
-   ![0x00050513,0x10050513,0x20050513,0x00050513] l,
-   ![0x40aa0533,0x40aa0533,0x40aa0533,0x00000013] l]
+  ![[0x0001a2b7,0x0542b423,0x00020537,0x40aa0533],
+    [0x0001a2b7,0x0542b823,0x00018537,0x10050513,0x40aa0533],
+    [0x0001a2b7,0x0542bc23,0x00008537,0x20050513,0x40aa0533],
+    [0x0001a2b7,0x0742b023,0x00020537]] l
 
-shrincs_block parent0 := symRun {} (parent 0) 0x1000#64 5
+def plen (l : Fin 4) : Nat := ![4,5,5,3] l
+def clen (l : Fin 4) : Nat := plen l + 23
+
+theorem parent_length (l : Fin 4) : (parent l).length = plen l := by fin_cases l <;> rfl
+
+shrincs_block parent0 := symRun {} (parent 0) 0x1000#64 4
 shrincs_block parent1 := symRun {} (parent 1) 0x1000#64 5
 shrincs_block parent2 := symRun {} (parent 2) 0x1000#64 5
-shrincs_block parent3 := symRun {} (parent 3) 0x1000#64 5
+shrincs_block parent3 := symRun {} (parent 3) 0x1000#64 3
 
 def index (l : Fin 4) : List (BitVec 32) :=
   [0x000012b7,
@@ -224,7 +234,7 @@ theorem address (l : Fin 4) (lf : Nat) (hl : lf < htN l) :
 
 theorem parent_run (hc : CodeAt im pc (parent l)) (hp : s.pc = pc)
     (hi : i < 26) (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i)) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = pc+20 ∧ t.getReg .x10 = w (base l i) ∧
+    ∃ t, Steps im s (plen l) (plen l) t ∧ t.pc = pc+w (4*plen l) ∧ t.getReg .x10 = w (base l i) ∧
       t.getMem (slot l) = s.getReg .x20 ∧ ∀ a, a ≠ slot l → t.getMem a = s.getMem a := by
   have sub (ne : l.val ≠ 3) : s.getReg .x20 - w (Retry.recordAt l 0 - Retry.heap l 0) =
       w (base l i) := by
@@ -236,7 +246,7 @@ theorem parent_run (hc : CodeAt im pc (parent l)) (hp : s.pc = pc)
   simp only [BitVec.sub_eq_add_neg] at sub
   fin_cases l
   · exact ⟨_,symRun_reloc parent0 rfl hc s hp (by simp only [Result.obligs,parent0.res,Oblig.all]),
-      bv_reloc_pc0 pc 20,sub (by decide),rfl,fun a h => by
+      bv_reloc_pc0 pc 16,sub (by decide),rfl,fun a h => by
         simp [SymState.toState_getMem,parent0.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a048#64 from h]⟩
   · exact ⟨_,symRun_reloc parent1 rfl hc s hp (by simp only [Result.obligs,parent1.res,Oblig.all]),
       bv_reloc_pc0 pc 20,sub (by decide),rfl,fun a h => by
@@ -245,7 +255,7 @@ theorem parent_run (hc : CodeAt im pc (parent l)) (hp : s.pc = pc)
       bv_reloc_pc0 pc 20,sub (by decide),rfl,fun a h => by
         simp [SymState.toState_getMem,parent2.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a058#64 from h]⟩
   · exact ⟨_,symRun_reloc parent3 rfl hc s hp (by simp only [Result.obligs,parent3.res,Oblig.all]),
-      bv_reloc_pc0 pc 20,rfl,rfl,fun a h => by
+      bv_reloc_pc0 pc 12,rfl,rfl,fun a h => by
         simp [SymState.toState_getMem,parent3.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a060#64 from h]⟩
 
 def addr (l : Fin 4) (i lf : Nat) := w (base l i) + w (32 * (lfN l lf ^^^ 1))
@@ -318,21 +328,25 @@ theorem save_run (hc : CodeAt im pc save) (hp : s.pc = pc) :
     bv_reloc_pc0 pc 8,rfl,fun a h => by
       simp [SymState.toState_getMem,saveBlock.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a038#64 from h]⟩
 
-theorem length (l : Fin 4) : (code l).length = 28 := by fin_cases l <;> rfl
+theorem length (l : Fin 4) : (code l).length = clen l := by fin_cases l <;> rfl
+
+theorem end_pc (pc : Word) (l : Fin 4) : pc+w (4*plen l)+40+24+20+8 = pc+w (4*clen l) := by
+  simp only [BitVec.add_assoc]; congr 1; fin_cases l <;> rfl
 
 theorem run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (hi : i < 26) (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i))
     (pair : PairAt s (w (base l i)) (htShape l) q) (dg : DigMem s gd) :
-    ∃ t, Steps im s 28 43 t ∧ t.pc = pc+112 ∧
+    ∃ t k c, k ≤ 28 ∧ c ≤ 43 ∧ Steps im s k c t ∧ t.pc = pc+w (4*clen l) ∧
       t.getMem 0x1a038 = w (auth0Strip l (sibling gd.pos l q)).2 ∧
       t.getMem (slot l) = s.getReg .x20 ∧
       ∀ a, a ≠ 0x1a038 → a ≠ slot l → t.getMem a = s.getMem a := by
   obtain ⟨p,r⟩ := split_code hc
-  change CodeAt im (pc+20) _ at r
+  rw [Fold91.next,parent_length] at r
+  change CodeAt im (pc+w (4*plen l)) _ at r
   obtain ⟨idx,r⟩ := split_code r
-  change CodeAt im (pc+20+40) _ at r
+  change CodeAt im (pc+w (4*plen l)+40) _ at r
   obtain ⟨limb,r⟩ := split_code r
-  change CodeAt im (pc+20+40+24) _ at r
+  change CodeAt im (pc+w (4*plen l)+40+24) _ at r
   obtain ⟨rd,sv⟩ := split_code r
   have lf := HtS.leaf_bound gd.pos l.isLt
   have slotBound : 0x1a048 ≤ (slot l).toNat ∧ (slot l).toNat ≤ 0x1a060 := by
@@ -355,10 +369,10 @@ theorem run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
   have cap : 0 < htCarryT l ∧ htCarryT l ≤ 2^20 := by fin_cases l <;> decide
   obtain ⟨d,cd,pd,val,_,md⟩ := Sr.residue_run rd c pc' _ _ cap.1 cap.2 (.inl hv) lo high hd hk
   obtain ⟨t,dt,pt,carry,mt⟩ := save_run sv pd
-  refine ⟨_,(((sa.trans ab).trans bc).trans cd).trans dt,?_,?_,?_,?_⟩
-  · change t.pc = pc+20+40+24+20+8 at pt
-    simp only [BitVec.add_assoc] at pt
-    exact pt
+  have hpl : plen l ≤ 5 := by fin_cases l <;> decide
+  refine ⟨_,_,_,by omega,by omega,(((sa.trans ab).trans bc).trans cd).trans dt,?_,?_,?_,?_⟩
+  · change t.pc = pc+w (4*plen l)+40+24+20+8 at pt
+    rw [pt,end_pc]
   · rw [carry,← BitVec.toNat_inj,val,w,bv_ofNat_toNat_of_lt (by
       exact lt_of_lt_of_le (Nat.mod_lt _ cap.1) (by omega))]
     rfl
@@ -381,18 +395,20 @@ open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
-def start (l : Fin 3) : Word := ![0x4e38,0x4c50,0x4a68] l
+def start (l : Fin 3) : Word := ![0x4ce4,0x4afc,0x491c] l
 def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
-def entry (l : Fin 3) := start l + 156
-def exit (l : Fin 3) : BitVec 32 := ![0x6a80106f,0x43c0106f,0x1d00106f] l
-def go (l : Fin 3) : BitVec 32 := ![0x8ddfe06f,0xb49fe06f,0xdb5fe06f] l
-def hit (l : Fin 3) : BitVec 32 := if l.val = 0 then 0x4340006f else 0x0080006f
-def miss (l : Fin 3) : BitVec 32 := ![0x951ff06f,0xb55ff06f,0xd55ff06f] l
-def next (l : Fin 3) : Word := ![0x544c,0x4e38,0x4c50] l
+/-- Yukon R3A: the pc after row l's carry code (start l + 4 * Carry.clen (parent l)). -/
+def mid (l : Fin 3) : Word := ![0x4d54,0x4b6c,0x4984] l
+def entry (l : Fin 3) := mid l + 44
+def exit (l : Fin 3) : BitVec 32 := ![0x5bc0106f,0x3500106f,0x0e40106f] l
+def go (l : Fin 3) : BitVec 32 := ![0x9c9fe06f,0xc35fe06f,0xea1fe06f] l
+def hit (l : Fin 3) : BitVec 32 := if l.val = 0 then 0x4100006f else 0x0080006f
+def miss (l : Fin 3) : BitVec 32 := ![0x95dff06f,0xb61ff06f,0xd61ff06f] l
+def next (l : Fin 3) : Word := ![0x52d4,0x4ce4,0x4afc] l
 
 def setup (l : Fin 3) : List (BitVec 32) :=
   [0x0001a2b7,![0x00005337,0x00005337,0x00005337] l,
-   ![0xf9030313,0xda830313,0xbc030313] l,0x0462b023,0x00fe01b7,0x5f018193,0x00fa0137,
+   ![0xe3c30313,0xc5430313,0xa6c30313] l,0x0462b023,0x00fe01b7,0x5f018193,0x00fa0137,
    0x00001337,0x0e033903,![0x00995913,0x01395913,0x01c95913] l]
 
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
@@ -407,13 +423,18 @@ theorem scanRankCode_length : scanRankCode.length = 12 := rfl
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
     (scanRankCode ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
 
-theorem length (l : Fin 3) : (code l).length = 122 := by
-  simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
-  rfl
+def rlen (l : Fin 3) : Nat := ![122,122,120] l
 
-theorem body_length : body.length = 661 := by
+theorem mid_eq (l : Fin 3) : start l + w (4*Carry.clen (parent l)) = mid l := by fin_cases l <;> rfl
+
+theorem length (l : Fin 3) : (code l).length = rlen l := by
+  simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
+  fin_cases l <;> rfl
+
+theorem body_length : body.length = 649 := by
   simp only [body,List.length_append,length,Winner.helpers_length,scanRankCode_length,
     DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
+  all_goals decide
 
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
 shrincs_block setup1 := symRun {} (setup 1) 0x1000#64 10
@@ -425,8 +446,8 @@ variable {l : Fin 3} {p : Parts} {s t : MachineState} {gd : GoodDigest}
 
 structure Layout (p : Parts) : Prop where
   extra : p.extra = []
-  yes : p.win = 0x5290206f
-  no : p.fail = 0x1080306f
+  yes : p.win = 0x3b10206f
+  no : p.fail = 0x7910206f
   back : p.exit = exit
 
 theorem data_addr (fit : p.Fits) (layout : Layout p) : dataBase p.runtime = 0xfe05f0 := by
@@ -437,23 +458,23 @@ theorem data_addr (fit : p.Fits) (layout : Layout p) : dataBase p.runtime = 0xfe
 
 structure At (p : Parts) (l : Fin 3) : Prop where
   carry : CodeAt p.image (start l) (Carry.code (parent l))
-  args : CodeAt p.image (start l+112) (setup l)
-  launch : CodeAt p.image (start l+152) [go l]
-  linked : Store.Linked p (entry l) 0x53f8 l
+  args : CodeAt p.image (mid l) (setup l)
+  launch : CodeAt p.image (mid l+40) [go l]
+  linked : Store.Linked p (entry l) 0x5280 l
   yes : CodeAt p.image (entry l+324) [hit l]
   no : CodeAt p.image (entry l+328) [miss l]
 
 theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
-    (helpers : CodeAt p.image 0x5020 Winner.helpers)
-    (sh : CodeAt p.image 0x53f8 Store.shared) : At p l := by
+    (helpers : CodeAt p.image 0x4ecc Winner.helpers)
+    (sh : CodeAt p.image 0x5280 Store.shared) : At p l := by
   obtain ⟨c,r⟩ := split_code hc
   rw [Fold91.next,Carry.length] at r
-  change CodeAt p.image (start l+112) _ at r
+  change CodeAt p.image (start l+w (4*Carry.clen (parent l))) _ at r
+  rw [mid_eq] at r
   obtain ⟨a,r⟩ := split_code r
-  change CodeAt p.image (start l+112+40) _ at r
-  rw [BitVec.add_assoc] at r
+  change CodeAt p.image (mid l+40) _ at r
   obtain ⟨g,r⟩ := split_code r
-  change CodeAt p.image (start l+152+4) _ at r
+  change CodeAt p.image (mid l+40+4) _ at r
   rw [BitVec.add_assoc] at r
   obtain ⟨stage,r⟩ := split_code r
   rw [Fold91.next,(Store.lengths l).1] at r
@@ -464,50 +485,50 @@ theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
   have hitPC : entry l + 68 = Winner.callPC l false := by fin_cases l <;> rfl
   have freshPC : entry l + 88 = Winner.callPC l true := by fin_cases l <;> rfl
   refine ⟨c,a,g,Store.linked helpers hitPC freshPC stage sh ?_ ?_ ?_,yes,no⟩
-  · rw [h.yes]; exact ⟨0x2d28,rfl,rfl⟩
-  · rw [h.no]; exact ⟨0x3108,rfl,rfl⟩
+  · rw [h.yes]; exact ⟨0x2bb0,rfl,rfl⟩
+  · rw [h.no]; exact ⟨0x2f90,rfl,rfl⟩
   · rw [h.back]
-    exact ⟨![0x16a8,0x143c,0x11d0] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
+    exact ⟨![0x15bc,0x1350,0x10e4] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
 
-theorem scan_and_embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
-    CodeAt im 0x5114 scanRankCode ∧ CodeAt im 0x5144 DpBoot.embedded := by
+theorem scan_and_embedded_at {im : Image} (hc : CodeAt im 0x491c body) :
+    CodeAt im 0x4fa8 scanRankCode ∧ CodeAt im 0x4fd8 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
   rw [Fold91.next,length] at r
-  change CodeAt im 0x4c50 _ at r
+  change CodeAt im 0x4afc _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,length] at r
-  change CodeAt im 0x4e38 _ at r
+  change CodeAt im 0x4ce4 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,length] at r
-  change CodeAt im 0x5020 _ at r
+  change CodeAt im 0x4ecc _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,Winner.helpers_length] at r
-  change CodeAt im 0x5114 _ at r
+  change CodeAt im 0x4fa8 _ at r
   obtain ⟨scan,r⟩ := split_code r
   rw [Fold91.next,scanRankCode_length] at r
-  change CodeAt im 0x5144 _ at r
+  change CodeAt im 0x4fd8 _ at r
   exact ⟨scan,(split_code r).1⟩
 
-theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
-    (∀ k, At p k) ∧ CodeAt p.image 0x544c (Carry.code 0) := by
+theorem linked (h : Layout p) (hc : CodeAt p.image 0x491c body) :
+    (∀ k, At p k) ∧ CodeAt p.image 0x52d4 (Carry.code 0) := by
   obtain ⟨a,r⟩ := split_code hc
   rw [Fold91.next,length] at r
-  change CodeAt p.image 0x4c50 _ at r
+  change CodeAt p.image 0x4afc _ at r
   obtain ⟨b,r⟩ := split_code r
   rw [Fold91.next,length] at r
-  change CodeAt p.image 0x4e38 _ at r
+  change CodeAt p.image 0x4ce4 _ at r
   obtain ⟨c,r⟩ := split_code r
   rw [Fold91.next,length] at r
-  change CodeAt p.image 0x5020 _ at r
+  change CodeAt p.image 0x4ecc _ at r
   obtain ⟨helpers,r⟩ := split_code r
   rw [Fold91.next,Winner.helpers_length] at r
-  change CodeAt p.image 0x5114 _ at r
+  change CodeAt p.image 0x4fa8 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,scanRankCode_length] at r
-  change CodeAt p.image 0x5144 _ at r
+  change CodeAt p.image 0x4fd8 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,DpBoot.embedded_length] at r
-  change CodeAt p.image 0x53f8 _ at r
+  change CodeAt p.image 0x5280 _ at r
   obtain ⟨sh,f⟩ := split_code r
   refine ⟨fun k => placed h ?_ helpers sh,f⟩
   fin_cases k
@@ -516,13 +537,13 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   · exact a
 
 theorem launch_run (fit : p.Fits) (layout : Layout p) (hc : At p l)
-    (hp : s.pc = start l+112) (pos : s.getMem 0x10e0 = w gd.pos.nat) :
+    (hp : s.pc = mid l) (pos : s.getMem 0x10e0 = w gd.pos.nat) :
     ∃ t, Steps p.image s 11 11 t ∧ t.pc = Starts.pc (Winner.layer l) ∧
       t.getReg .x3 = w (dataBase p.runtime) ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
       t.getMem 0x1a040 = entry l+188 ∧ ∀ a, a ≠ 0x1a040 → t.getMem a = s.getMem a := by
   have tr : s.getMem 0x10e0 >>> (htBitOffset l + htHeight l) = w (htTree l gd.pos.nat) := by
     rw [pos,w,bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
-  have pre : ∃ t, Steps p.image s 10 10 t ∧ t.pc = start l+152 ∧
+  have pre : ∃ t, Steps p.image s 10 10 t ∧ t.pc = mid l+40 ∧
       t.getReg .x3 = w 0xfe05f0 ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
       t.getMem 0x1a040 = entry l+188 ∧ ∀ a, a ≠ 0x1a040 → t.getMem a = s.getMem a := by
     fin_cases l
@@ -537,7 +558,7 @@ theorem launch_run (fit : p.Fits) (layout : Layout p) (hc : At p l)
           simp [SymState.toState_getMem,setup2.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a040#64 from h]⟩
   obtain ⟨t,st,pt,gp,tree,tag,mem⟩ := pre
   rw [data_addr fit layout]
-  exact ⟨_,st.trans (Sr.UO.Retry.jump hc.launch (![0x1fe8dc,0x1feb48,0x1fedb4] l)
+  exact ⟨_,st.trans (Sr.UO.Retry.jump hc.launch (![0x1fe9c8,0x1fec34,0x1feea0] l)
     (by fin_cases l <;> rfl) pt),by fin_cases l <;> rfl,gp,tree,tag,mem⟩
 
 def frame (l : Fin 3) : List (Nat × Nat) :=
@@ -547,15 +568,15 @@ theorem prepare (fit : p.Fits) (layout : Layout p) (hc : At p l)
     (hp : s.pc = start l) (hn : n < 26)
     (key : (parent l).val ≠ 3 → s.getReg .x20 = w (Retry.recordAt (l.val+1) n))
     (pair : PairAt s (w (Carry.base (parent l) n)) (htShape (l.val+1)) q) (dg : DigMem s gd) :
-    ∃ t, Steps p.image s 39 54 t ∧ t.pc = Starts.pc (Winner.layer l) ∧
+    ∃ t k c, k ≤ 39 ∧ c ≤ 54 ∧ Steps p.image s k c t ∧ t.pc = Starts.pc (Winner.layer l) ∧
       t.getReg .x3 = w (dataBase p.runtime) ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
       t.getMem 0x1a040 = entry l+188 ∧
       t.getMem 0x1a038 = w (auth0Strip (l.val+1) (sibling gd.pos (l.val+1) q)).2 ∧
       t.getMem (Carry.slot (parent l)) = s.getReg .x20 ∧ MemEqOutside (frame l) s t := by
-  obtain ⟨b,sb,pb,carry,slot,mb⟩ := Carry.run hc.carry hp hn key pair dg
-  obtain ⟨t,bt,pt,base,tr,tag,mt⟩ := launch_run (gd := gd) fit layout hc pb
+  obtain ⟨b,kb,cb,hkb,hcb,sb,pb,carry,slot,mb⟩ := Carry.run hc.carry hp hn key pair dg
+  obtain ⟨t,bt,pt,base,tr,tag,mt⟩ := launch_run (gd := gd) fit layout hc (pb.trans (mid_eq l))
     ((mb _ (by decide) (by fin_cases l <;> decide)).trans dg.pos)
-  refine ⟨_,sb.trans bt,pt,base,tr,tag,(mt _ (by decide)).trans carry,
+  refine ⟨_,_,_,by omega,by omega,sb.trans bt,pt,base,tr,tag,(mt _ (by decide)).trans carry,
     (mt _ (by fin_cases l <;> decide)).trans slot,?_⟩
   intro a ha
   simp [frame] at ha
@@ -568,21 +589,21 @@ theorem prepare (fit : p.Fits) (layout : Layout p) (hc : At p l)
     omega
 
 def endPC (l : Fin 3) (y : Store.Answer) : Word :=
-  if y.isSome then next l else Resume.exitPC 0x45cc (l.val+1)
+  if y.isSome then next l else Resume.exitPC 0x44a4 (l.val+1)
 
 theorem dispatch (hc : At p l) {y : Store.Answer} (out : Store.result (entry l) l gd j cache s y) :
     Steps p.image s 1 1 (s.setPC (endPC l y)) := by
   cases y with
   | none =>
-    have step := Sr.UO.Retry.jump hc.no (![0x1ff950,0x1ffb54,0x1ffd54] l)
+    have step := Sr.UO.Retry.jump hc.no (![0x1ff95c,0x1ffb60,0x1ffd60] l)
       (by fin_cases l <;> rfl) out.1
-    have eq : entry l+328 + signExtend21 (![0x1ff950,0x1ffb54,0x1ffd54] l) = endPC l none :=
+    have eq : entry l+328 + signExtend21 (![0x1ff95c,0x1ffb60,0x1ffd60] l) = endPC l none :=
       by fin_cases l <;> rfl
     rwa [eq] at step
   | some z =>
     obtain ⟨win,a,c⟩ := z
-    have step := Sr.UO.Retry.jump hc.yes (![1076,8,8] l) (by fin_cases l <;> rfl) out.1
-    have eq : entry l+324 + signExtend21 (![1076,8,8] l) = endPC l (some (win,a,c)) :=
+    have step := Sr.UO.Retry.jump hc.yes (![1040,8,8] l) (by fin_cases l <;> rfl) out.1
+    have eq : entry l+324 + signExtend21 (![1040,8,8] l) = endPC l (some (win,a,c)) :=
       by fin_cases l <;> rfl
     rwa [eq] at step
 
@@ -591,7 +612,7 @@ def charge (l : Fin 3) := SFit.fresh l + Sr.UO.Retry.Lower.price (Winner.layer l
 
 def result (l : Fin 3) (gd : GoodDigest) (j : Nat) (cache : PrefixCache)
     (t : MachineState) : Store.Answer → Prop
-  | none => t.pc = Resume.exitPC 0x45cc (l.val+1) ∧ Resume.Pending t j cache
+  | none => t.pc = Resume.exitPC 0x44a4 (l.val+1) ∧ Resume.Pending t j cache
   | some (win,active,c) =>
     t.pc = next l ∧ Resume.Pending t j c ∧ (∀ k < l.val, (Retry.wins k c.wins).length ≤ j) ∧
     (∃ i < 26, t.getReg .x20 = w (Retry.recordAt l i) ∧ Retry.WinAt t l i (htTree l gd.pos.nat) win) ∧
@@ -641,7 +662,7 @@ theorem run (fit : p.Fits) (layout : Layout p) (hc : At p l) (cap : j ≤ REJ_CA
     (a : Store.Ready s j l cache) :
     SimRun p.image s (signTreeS (againU fullUP) (skSeedOf sk) gd.pos l
       (sibling gd.pos (l.val+1) q) cache) (budget l) (Done p l gd sk msg top x fuel i j cache s) := by
-  obtain ⟨b,sb,pb,gp,tr,tag,carry,slot,mem⟩ := prepare fit layout hc hp hn key pair dg
+  obtain ⟨b,kb,cb,hkb,hcb,sb,pb,gp,tr,tag,carry,slot,mem⟩ := prepare fit layout hc hp hn key pair dg
   have checkpoint := sv.keep (t := b) fit (by
     intro z hz
     apply mem
@@ -658,7 +679,9 @@ theorem run (fit : p.Fits) (layout : Layout p) (hc : At p l) (cap : j ≤ REJ_CA
       simp [frame]; omega),a.1.one,a.1.zero⟩,a.2⟩
   have call := Store.signTree_run fit hc.linked cap pb gp tr tag checkpoint dg' live _ carry
   have checked := call.inv (Range.selected _ _ _ _ _ _)
-  refine SimRun.then_steps_var (M := 1) (SimRun.steps_then sb checked) ?_
+  refine SimRun.conseq (P₁ := Done p l gd sk msg top x fuel i j cache s)
+    (SimRun.then_steps_var (M := 1) (SimRun.steps_then sb checked) ?_) (by unfold budget; omega)
+    (fun _ _ _ h _ => h)
   rintro t y _ ⟨c,⟨h,valid⟩,_,rfl⟩ _
   refine ⟨1,1,_,le_rfl,dispatch hc h.out,?_,?_,h.checkpoint.keep fit (fun _ _ => rfl),
     Winner.digest_keep h.digest (fun _ _ _ => rfl),(slot_keep live cap h.frame).trans slot,finish h.out,valid⟩
@@ -677,7 +700,7 @@ def post (p : Parts) (gd : GoodDigest) (sk : SecretKey) (msg : Message)
   c.cycles ≤ bill ∧ match y with
     | .inr sig => Loop.Done p.image t (some sig)
     | .inl cache' =>
-      ∃ l < 4, ∃ prev, cache' = prev.mark gd.pos l ∧ t.pc = Resume.exitPC 0x45cc l ∧
+      ∃ l < 4, ∃ prev, cache' = prev.mark gd.pos l ∧ t.pc = Resume.exitPC 0x44a4 l ∧
         Resume.Saved p t sk msg top x fuel i j gd.pos ∧ Resume.Pending t j prev
 
 theorem row_then {steps bill : Nat} {f : Store.Answer → OracleComp HashSpec Outcome}
@@ -745,15 +768,15 @@ def Finish (p : Parts) : Prop :=
     Done p 2 gd sk msg top x fuel i j cache s u (some (w2,a2,c2)) k2 →
     Done p 1 gd sk msg top x fuel i j c2 u v (some (w1,a1,c1)) k1 →
     Done p 0 gd sk msg top x fuel i j c1 v b (some (w0,a0,c0)) k0 →
-    t.pc = 0x54bc → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
+    t.pc = 0x5340 → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
     t.getMem (Carry.slot 0) = b.getReg .x20 →
     (∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = b.getMem a) →
     SimRun p.image t (last sk top x i gd c0 w2 w1 w0 a2 a1 a0) left
       (post p gd sk msg top x fuel i j remaining)
 
 theorem trees (fit : p.Fits) (layout : Layout p) (hc : ∀ k, At p k)
-    (carry : CodeAt p.image 0x544c (Carry.code 0)) (work : Finish p) :
-    Resume.Trees p 0x45cc := by
+    (carry : CodeAt p.image 0x52d4 (Carry.code 0)) (work : Finish p) :
+    Resume.Trees p 0x44a4 := by
   intro sk msg top x fuel i j cache s gd range total cap hp sv pref dig _ _ fail
   have ready : Store.Ready s j 2 cache :=
     ⟨Resume.Pending.start pref cap,fun k hk => (pref.win k (by omega)).1⟩
@@ -771,11 +794,12 @@ theorem trees (fit : p.Fits) (layout : Layout p) (hc : ∀ k, At p k)
   refine row_then (descend rfl fit layout (hc 0) cap d1) rfl ?_
   intro b w0 a0 c0 k0 d0
   obtain ⟨pos,_,_,⟨idx,hi,key,win⟩,_⟩ := d0.out
-  obtain ⟨t,st,pt,val,ptr,mem⟩ := Carry.run (q := w0.pair) carry pos hi (fun _ => key) win.pair d0.digest
-  have lastRun := work range total cap d2 d1 d0 pt val ptr mem
-  refine (SimRun.steps_then st lastRun).conseq le_rfl ?_
+  obtain ⟨t,kt,ct,hkt,hct,st,pt,val,ptr,mem⟩ :=
+    Carry.run (q := w0.pair) carry pos hi (fun _ => key) win.pair d0.digest
+  have lastRun := work range total cap d2 d1 d0 (pt.trans (by decide)) val ptr mem
+  refine (SimRun.steps_then st lastRun).conseq (by omega) ?_
   rintro _ _ _ ⟨z,⟨bound,out⟩,_,rfl⟩ _
-  exact ⟨Nat.add_le_add_left bound 43,out⟩
+  exact ⟨Nat.add_le_add hct bound,out⟩
 
 open Retry (WinAt heap recordAt wins)
 
@@ -884,7 +908,7 @@ theorem Held.final (h : Held r gd win active s ptr)
 structure Input (p : Parts) (gd : GoodDigest) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
-  pc : t.pc = 0x54bc
+  pc : t.pc = 0x5340
   saved : Resume.Saved p t sk msg top x fuel i j gd.pos
   pending : Resume.Pending t j c
   digest : DigMem t gd

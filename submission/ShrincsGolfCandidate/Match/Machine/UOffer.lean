@@ -1,3 +1,5 @@
+-- Modified 2026-12-20 (Yukon, R-w2+: image-end block moved into code holes as jal hops): `wots_pad`: the 4 words after `hlpEmitVar` (0x1ec0) hold twins words 87..89 and `j 0x2680`.
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -247,8 +249,40 @@ theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   rw [h] at cut
   exact cut
 
+/-- Yukon R-w2+: `unrankCode` words 64..67 (after `hlpEmitVar`, 0x1ec0) hold twins words 87..89 and `j 0x2680`. -/
+theorem wots_pad (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
+    CodeAt (convertImage (wotsBody pre mid post) extra)
+      (wotsBase pre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 64)) [0x03079793#32, 0x0307d793#32, 0x000a0513#32, 0x7b40006f#32] := by
+  have hc := main_code (wotsBody pre mid post) extra (by rw [wots_length pre mid post hm]; exact hb)
+  have div := rightCode (a := pre) hc
+  have half := rightCode (a := mid) (rightCode (a := CODE_divmod_128_64) div)
+  rw [hm, BitVec.add_assoc] at half
+  have un := rightCode (a := halfCode) half
+  rw [BitVec.add_assoc] at un
+  have full : CodeAt (convertImage (wotsBody pre mid post) extra)
+      (wotsBase pre + WOTS_unrank_wots) unrankCode := leftCode un
+  have cut := CodeAt.sub full 64 4 (by decide)
+  have h : (unrankCode.drop 64).take 4 = [0x03079793#32, 0x0307d793#32, 0x000a0513#32, 0x7b40006f#32] := rfl
+  rw [h] at cut
+  exact cut
+
+/-- Yukon XO: the SRB words of the batch match code (67), for the base layout's dead copy in [0x1afc,0x1c48). -/
+def batchMatchCodeU : List (BitVec 32) := [
+  0x09458c63#32, 0x0005d603#32, 0xfff60793#32, 0x00179813#32, 0x00f80833#32, 0x00381813#32,
+  0x010507b3#32, 0x0007b683#32, 0x0087b703#32, 0x0044e303#32, 0x0304b383#32, 0x0266f6b3#32,
+  0x02677733#32, 0x02770733#32, 0x00d70733#32, 0x02677733#32, 0x00c4e303#32, 0x00371713#32,
+  0x00e30333#32, 0x00289393#32, 0x00730e33#32, 0x0043c393#32, 0x00730333#32, 0x00030e13#32,
+  0x004e6303#32, 0x03031393#32, 0x0303d393#32, 0x0077aa23#32, 0x01035313#32, 0x0013be93#32,
+  0x40660f33#32, 0x03df0f33#32, 0x01e30333#32, 0x01031313#32, 0x00c36333#32, 0x006e2223#32,
+  0x00258593#32, 0xf6dff06f#32, 0x000a8513#32, 0x000c0613#32, 0x00000893#32, 0x06060463#32,
+  0xfff60793#32, 0x00179813#32, 0x00f80833#32, 0x00381813#32, 0x010507b3#32, 0x0007b683#32,
+  0x0087b703#32, 0x0044e303#32, 0x0304b383#32, 0x0266f6b3#32, 0x02677733#32, 0x02770733#32,
+  0x00d70733#32, 0x02677733#32, 0x00c4e303#32, 0x00371713#32, 0x00e30333#32, 0x00289393#32,
+  0x00730e33#32, 0x0043c393#32, 0x00730333#32, 0x00035383#32, 0x00039863#32, 0x0147e603#32,
+  0xf9dff06f#32]
+
 def fallbackMid (resume exits : List (BitVec 32)) :=
-  Sr.CODE_sort ++ (Sr.Packed.batchUsableCode ++ (resume ++ (Sr.Packed.batchMatchCode ++ exits)))
+  Sr.CODE_sort ++ (Sr.Packed.batchUsableCode ++ (resume ++ (batchMatchCodeU ++ exits)))
 
 def fallbackSort (pre : List (BitVec 32)) := wotsBase pre + 72#64
 def fallbackScan (pre : List (BitVec 32)) := fallbackSort pre + 288#64
@@ -261,7 +295,7 @@ theorem fallback_length (space : resume.length + exits.length = 53) :
     (fallbackMid resume exits).length = 207 := by
   simp only [fallbackMid,List.length_append,show Sr.CODE_sort.length = 72 from rfl,
     show Sr.Packed.batchUsableCode.length = 15 from rfl,
-    show Sr.Packed.batchMatchCode.length = 67 from rfl]
+    show batchMatchCodeU.length = 67 from rfl]
   omega
 
 theorem fallback_code (space : resume.length + exits.length = 53)
@@ -270,7 +304,7 @@ theorem fallback_code (space : resume.length + exits.length = 53)
     CodeAt image (fallbackSort pre) Sr.CODE_sort ∧
     CodeAt image (fallbackScan pre) Sr.Packed.batchUsableCode ∧
     CodeAt image (fallbackScan pre + 60#64) resume ∧
-    CodeAt image (fallbackRoot pre resume) Sr.Packed.batchMatchCode ∧
+    CodeAt image (fallbackRoot pre resume) batchMatchCodeU ∧
     CodeAt image (fallbackRoot pre resume + 268#64) exits ∧ WotsAt image (wotsBase pre) := by
   have hm := fallback_length resume exits space
   have hc := main_code (wotsBody pre (fallbackMid resume exits) post) extra
@@ -281,7 +315,7 @@ theorem fallback_code (space : resume.length + exits.length = 53)
   have rest := rightCode (a := Sr.Packed.batchUsableCode) scan
   have root := rightCode (a := resume) rest
   exact ⟨leftCode mid,leftCode scan,leftCode rest,leftCode root,
-    rightCode (a := Sr.Packed.batchMatchCode) root,wots_code pre _ post extra hm hb⟩
+    rightCode (a := batchMatchCodeU) root,wots_code pre _ post extra hm hb⟩
 
 private theorem loaded_suffix {s : MachineState} {data tail : List Byte} {base addr n : Nat}
     (h : DataAt data base s) (ha : base + n = addr) (hn : n % 8 = 0)

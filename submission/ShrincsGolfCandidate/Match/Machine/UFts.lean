@@ -1,3 +1,8 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `At.reduce` at 0x6144; `PreBlocks` (the runtime's guard blocks without it) and `PreBlocks.blocks`.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
@@ -70,14 +75,14 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
--- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x6144.
-def chainCode := [0x08700693#32,0x5c9030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+-- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x5fb0.
+def chainCode := [0x08700693#32,0x435030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
-  reduce : CodeAt im 0x6144 CODE_hout_node_c1
+  reduce : CodeAt im 0x5fb0 CODE_hout_node_c1
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
@@ -415,13 +420,13 @@ structure Blocks (im : Image) : Prop extends At im where
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x6144). -/
+/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x5fb0). -/
 structure PreBlocks (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x6144 CODE_hout_node_c1) : Blocks im :=
+theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x5fb0 CODE_hout_node_c1) : Blocks im :=
   ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
 
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by

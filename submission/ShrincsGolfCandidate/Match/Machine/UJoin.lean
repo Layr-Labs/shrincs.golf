@@ -1,3 +1,8 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
@@ -99,7 +104,7 @@ def exits (main scan : BitVec 32) : Exits :=
   ⟨main,0x00018067,0xff418067,0xdb418067,scan⟩
 
 /-! Yukon R-e (idea: RKursatV, submission 9f8877ef): the lower search runs the top search's walk at
-`sharedPC` (0x3238). The old walk words at `restPC` hold an entry jump to it, the signer's 92-word chains
+`sharedPC` (0x31dc). The old walk words at `restPC` hold an entry jump to it, the signer's 92-word chains
 block (moved from the end of the image), the two dispatchers that tell the searches apart by sp (the top
 search runs at sp = 0xfa0000, the lower one below it), and 43 spare words. -/
 
@@ -114,31 +119,31 @@ def chainsWords : List (BitVec 32) := [
   0x40530333#32,0x00737333#32,0x00658333#32,0x00431393#32,0x007783b3#32,0x00635293#32,
   0x00329293#32,0x005802b3#32,0x0003be03#32,0x0083be83#32,0x0002bf03#32,0x006f5f33#32,
   0x001f7f13#32,0x01c53023#32,0x01d53423#32,0x01e53823#32,0x02b58593#32,0x02050513#32,
-  0x00860613#32,0x00168693#32,0xfae6e0e3#32,0x000042b7#32,0xdc428067#32,0x0106b2b3#32,
+  0x00860613#32,0x00168693#32,0xfae6e0e3#32,0x000042b7#32,0x16428067#32,0x0106b2b3#32,
   0x405782b3#32,0xfff28313#32,0x00063383#32,0x0063be33#32,0x41c00e33#32,0x40730333#32,
   0x01c37333#32,0x00431393#32,0x00331e13#32,0x01c383b3#32,0x007583b3#32,0x0003be03#32,
   0x0083be83#32,0x0103bf03#32,0x01c53023#32,0x01d53423#32,0x01e53823#32,0x00429393#32,
   0x00329e13#32,0x01c383b3#32,0x007585b3#32,0x02050513#32,0x00860613#32,0x00168693#32,
   0xf8e6eee3#32,0x00008067#32]
 
-def d0Code : List (BitVec 32) := [0x00fa0cb7#32,0x0d916463#32,0x00000c13#32,0x00000c93#32,0x2100106f#32]
-def d8Code : List (BitVec 32) := [0x00fa01b7#32,0x0a316e63#32,0x2040106f#32]
+def d0Code : List (BitVec 32) := [0x00fa0cb7#32,0x0d916463#32,0x00000c13#32,0x00000c93#32,0x1b00106f#32]
+def d8Code : List (BitVec 32) := [0x00fa01b7#32,0x0a316e63#32,0x1a40106f#32]
 /-- Yukon R-g2: the paths block's words 66..75 (the sibling's last loads, the carry call, the remainder stores
 and the loop set-up) and a jump to its copy loop at 0x1ac8, in the last 11 spare words at 0x2308. -/
 def pathMidWords : List (BitVec 32) := [
-  0x0082b583#32, 0x0102b603#32, 0x000062b7#32, 0x1d428293#32, 0x000280e7#32, 0x00a43023#32,
+  0x0082b583#32, 0x0102b603#32, 0x000062b7#32, 0x04028293#32, 0x000280e7#32, 0x00a43023#32,
   0x00b43423#32, 0x01040413#32, 0x00195913#32, 0x00100393#32, 0xf98ff06f#32]
 
 def spareCode : List (BitVec 32) := List.replicate 32 0x00000013#32 ++ pathMidWords
 
 def holeCode : List (BitVec 32) :=
-  [0x1440106f#32] ++ (chainsWords ++ (d0Code ++ (d8Code ++ spareCode)))
+  [0x0e80106f#32] ++ (chainsWords ++ (d0Code ++ (d8Code ++ spareCode)))
 
 theorem hole_length : holeCode.length = 144 := rfl
 
-def slotCode : List (BitVec 32) := [0xdf1fe06f#32,0x00000c93#32,0xdfdfe06f#32]
+def slotCode : List (BitVec 32) := [0xe51fe06f#32,0x00000c93#32,0xe5dfe06f#32]
 
-abbrev sharedPC : Word := 0x3238#64
+abbrev sharedPC : Word := 0x31dc#64
 abbrev d0PC : Word := 0x2268#64
 abbrev d8PC : Word := 0x227c#64
 
@@ -146,7 +151,7 @@ structure Shared (im : Image) : Prop where
   walk : CodeAt im sharedPC walkBody
   /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x2b40, which sends every walk back here. -/
   back : LoopBack im sharedPC
-  slots : CodeAt im (sharedPC+576) slotCode
+  slots : CodeAt im (sharedPC+572) slotCode
 
 def body (fail twin : BitVec 32) (rest : List (BitVec 32)) :=
   holeCode ++ ([0x00000513#32,fail,0xba1ff1ef#32] ++ (hitCode ++ (twin :: rest)))
@@ -159,7 +164,7 @@ abbrev nextPC : Word := 0x2378#64
 
 structure Linked (im : Image) : Prop where
   offers : PartnersAt im
-  entry : CodeAt im restPC [0x1440106f#32]
+  entry : CodeAt im restPC [0x0e80106f#32]
   chains : CodeAt im (restPC+4) chainsWords
   d0 : CodeAt im d0PC d0Code
   d8 : CodeAt im d8PC d8Code
@@ -269,15 +274,15 @@ theorem exhausted (hc : Linked im) (pc : s.pc = restPC+576) :
 /-! ### Yukon R-e: the entry jump and the two dispatchers (idea: RKursatV, submission 9f8877ef) -/
 
 theorem walk_entry (hc : Linked im) (pc : s.pc = restPC) : Steps im s 1 1 (s.setPC sharedPC) :=
-  jump hc.entry 4420#21 rfl pc
+  jump hc.entry 4328#21 rfl pc
 
-theorem slot0 (sh : Shared im) (pc : s.pc = sharedPC+576) : Steps im s 1 1 (s.setPC d0PC) := by
-  have c : CodeAt im (sharedPC+576) [0xdf1fe06f#32] := by simpa [slotCode] using CodeAt.sub sh.slots 0 1 (by decide)
-  exact jump c 2092528#21 rfl pc
+theorem slot0 (sh : Shared im) (pc : s.pc = sharedPC+572) : Steps im s 1 1 (s.setPC d0PC) := by
+  have c : CodeAt im (sharedPC+572) [0xe51fe06f#32] := by simpa [slotCode] using CodeAt.sub sh.slots 0 1 (by decide)
+  exact jump c 2092624#21 rfl pc
 
-theorem slot8 (sh : Shared im) (pc : s.pc = sharedPC+584) : Steps im s 1 1 (s.setPC d8PC) := by
-  have c : CodeAt im (sharedPC+584) [0xdfdfe06f#32] := CodeAt.sub sh.slots 2 1 (by decide)
-  exact jump c 2092540#21 rfl pc
+theorem slot8 (sh : Shared im) (pc : s.pc = sharedPC+580) : Steps im s 1 1 (s.setPC d8PC) := by
+  have c : CodeAt im (sharedPC+580) [0xe5dfe06f#32] := CodeAt.sub sh.slots 2 1 (by decide)
+  exact jump c 2092636#21 rfl pc
 
 shrincs_block d0Test := symRun {} (d0Code.take 2) 0x2268#64 2
 shrincs_block d0Top := symRun {} (d0Code.drop 2) 0x2270#64 3
@@ -314,7 +319,7 @@ theorem lower_ult {s : MachineState} {F : Nat} (sp : s.getReg .x2 = BitVec.ofNat
     (lt : F < 0xfa0000) : (s.getReg .x2).ult 0xfa0000#64 = true := by
   rw [sp]; simp [BitVec.ult]; omega
 
-theorem miss_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+576)
+theorem miss_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+572)
     (ult : (s.getReg .x2).ult 0xfa0000#64 = true) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = restPC+576 ∧ RegsPreserved [.x25] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -323,7 +328,7 @@ theorem miss_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+576)
   exact ⟨t,(slot0 sh pc).trans run,pt,fun r hr => (g r hr).trans MachineState.getReg_setPC,
     fun a => (m a).trans MachineState.getMem_setPC⟩
 
-theorem accept_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+584)
+theorem accept_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+580)
     (ult : (s.getReg .x2).ult 0xfa0000#64 = true) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = restPC+584 ∧ RegsPreserved [.x3] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -332,9 +337,9 @@ theorem accept_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+584
   exact ⟨t,(slot8 sh pc).trans run,pt,fun r hr => (g r hr).trans MachineState.getReg_setPC,
     fun a => (m a).trans MachineState.getMem_setPC⟩
 
-theorem miss_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+576)
+theorem miss_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+572)
     (sp : s.getReg .x2 = 0xfa0000#64) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x3488 ∧ t.getReg .x24 = 0 ∧ t.getReg .x25 = 0 ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x3428 ∧ t.getReg .x24 = 0 ∧ t.getReg .x25 = 0 ∧
       RegsPreserved [.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨u,run,pu,g,m⟩ := d0_test hc (s := s.setPC d0PC) rfl
   rw [if_neg (by rw [MachineState.getReg_setPC,sp]; decide)] at pu
@@ -344,9 +349,9 @@ theorem miss_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+576)
     exact fun r hr => (gt r hr).trans ((g r (fun h => hr (by simp_all))).trans MachineState.getReg_setPC)
   · exact fun a => ((SymState.memEq_of_nil rfl u _) a).trans ((m a).trans MachineState.getMem_setPC)
 
-theorem accept_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+584)
+theorem accept_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+580)
     (sp : s.getReg .x2 = 0xfa0000#64) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x3488 ∧ RegsPreserved [.x3] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x3428 ∧ RegsPreserved [.x3] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨u,run,pu,g,m⟩ := d8_test hc (s := s.setPC d8PC) rfl
   rw [if_neg (by rw [MachineState.getReg_setPC,sp]; decide)] at pu
   have c : CodeAt im (d8PC+8) (d8Code.drop 2) := CodeAt.sub hc.d8 2 1 (by decide)

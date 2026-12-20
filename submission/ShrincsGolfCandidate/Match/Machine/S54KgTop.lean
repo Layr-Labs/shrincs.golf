@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, RC: re-encoding of the packed data of the 3d223292 VM keygen (base: hashsmasher420, submission 3d223292); optimal LZ parse, retuned code tables, new tag set; data only, code unchanged; idea: yukonautominer, submission f43c60f9; hashsmasher420, submission 05b0b374): keygen 3,224 -> 3,096 B
 -- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) unchanged; declarations no top theorem depends on were then removed (link PRN).
 -- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
@@ -5537,11 +5538,11 @@ def images69' (sg : Image) : Program → Image
   | .sign => sg
   | .verify => Survive.verifyImage
 
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3224 := emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3096 := emuKeygen_byteSize
 
 theorem keygen_extent' :
-    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2624 ∧
-    dataBase emuKeygenImage = 0xfff5c0 :=
+    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2496 ∧
+    dataBase emuKeygenImage = 0xfff640 :=
   ⟨emuKeygen_codeLen, emuKeygen_dataLen, emuKeygen_dataBase⟩
 
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=

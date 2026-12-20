@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
@@ -205,7 +206,7 @@ def CODE_hs_pre0 : List (BitVec 32) := [
   0x36c2b823#32, 0x000052b7#32, 0x90028293#32, 0x00cb1313#32, 0x00436313#32, 0x0062b023#32, 0x0152b423#32, 0x0202b823#32, 0x0202bc23#32, 0x0682b023#32,
   0x07b2b423#32, 0x038db303#32, 0x0662b823#32, 0x00d00313#32, 0x0662bc23#32, 0x0802b823#32, 0xe79fe0ef#32, 0xbc080863#32, 0x06a13423#32, 0x06b13823#32,
   0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32, 0xbd4ff06f#32]
-def CODE_sg_mt_pad : List (BitVec 32) := CODE_u_const ++ [0x000a0513#32, 0x000a8593#32, 0x00c00613#32, 0x02cb5633#32, 0x008db683#32, 0x0d40006f#32, 0x00000013#32, 0x00000013#32]
+def CODE_sg_mt_pad : List (BitVec 32) := CODE_u_const ++ [0x000a0513#32, 0x000a8593#32, 0x00c00613#32, 0x02cb5633#32, 0x008db683#32, 0x0780006f#32, 0x00000013#32, 0x00000013#32]
 def CODE_sg_ro_pad : List (BitVec 32) := [
   0xc4810313#32, 0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0x00000293#32, 0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32,
   0x03828e13#32, 0x007e6c63#32, 0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32, 0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32, 0xfb810f93#32,

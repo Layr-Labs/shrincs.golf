@@ -1,3 +1,7 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
 -- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `fail_at` checks the hole condition by `rfl`. This file is the PR 1017 version, unchanged.
 -- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `fail_at` checks the hole condition by `rfl` (its block mentions `p`).
@@ -408,7 +412,7 @@ structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   read : CodeAt p.image sharedPC FreshRows.reread
   yes : CodeAt p.image (sharedPC+60) (route false)
   no : CodeAt p.image (sharedPC+72) (route true)
-  sharedInit : CodeAt p.image 0x5020 Winner.helpers
+  sharedInit : CodeAt p.image 0x4ecc Winner.helpers
   hitPC : pc+68 = Winner.callPC l false
   freshPC : pc+88 = Winner.callPC l true
   align : Aligned pc
@@ -417,7 +421,7 @@ structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   startJump : ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
     Starts.pc (layer l) 128 + signExtend21 d = pc
 
-theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem linked (sharedInit : CodeAt p.image 0x4ecc Winner.helpers)
     (hitPC : pc+68 = Winner.callPC l false) (freshPC : pc+88 = Winner.callPC l true)
     (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image sharedPC shared)
     (win : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = sharedPC)

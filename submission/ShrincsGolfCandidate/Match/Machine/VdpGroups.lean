@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -86,7 +87,7 @@ theorem block0 (w p : Nat) :
   rfl
 
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x2db0) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x2da8) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (zz : ∀ j < 11, Zero s (j+1) (4*quads w p j))

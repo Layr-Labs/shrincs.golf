@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -55,32 +56,32 @@ set_option maxHeartbeats 1800000
 def setRowCode : List (BitVec 32) := [
   0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0xde068713#32,
   0x00000793#32]
-shrincs_block setRowBlock := symRun {} setRowCode 0x2d34#64 7
+shrincs_block setRowBlock := symRun {} setRowCode 0x2d2c#64 7
 
 def takeRowCode : List (BitVec 32) := [
   0x00058413#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x2db0#64 2
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x2da8#64 2
 
 def copyExitCode : List (BitVec 32) := [
   0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x2dcc#64 2
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x2dc4#64 2
 
 def runtimeCode := setRowCode ++ quadCode ++ takeRowCode ++
   moveCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  row : CodeAt im 0x2d34 setRowCode
-  scan : CodeAt im 0x2d4c quadCode
-  take : CodeAt im 0x2db0 takeRowCode
-  copy : CodeAt im 0x2db4 moveCode
-  done : CodeAt im 0x2dcc copyExitCode
+  row : CodeAt im 0x2d2c setRowCode
+  scan : CodeAt im 0x2d44 quadCode
+  take : CodeAt im 0x2da8 takeRowCode
+  copy : CodeAt im 0x2dac moveCode
+  done : CodeAt im 0x2dc4 copyExitCode
 
 /-- Yukon #7b: the steps of one row copy of `n` dwords (`addi x8,x11,0`, the plain loop, `ret`). -/
 def copyCost (n : Nat) := 6*n + 2
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x2d34 runtimeCode) : Engine im :=
+theorem engine (hc : CodeAt im 0x2d2c runtimeCode) : Engine im :=
   ⟨CodeAt.sub hc 0 6 (by decide),CodeAt.sub hc 6 25 (by decide),
    CodeAt.sub hc 31 1 (by decide),CodeAt.sub hc 32 6 (by decide),
    CodeAt.sub hc 38 1 (by decide)⟩
@@ -91,9 +92,9 @@ theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := 
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
 
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x2d34) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2d2c) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x2d4c ∧
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x2d44 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
       QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch k+3552) 0 ∧
@@ -107,11 +108,11 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
   exact ⟨_,st,rfl,rfl,rfl,rfl,e,⟨ha,hb,e,f,rfl⟩,fun _ => rfl⟩
 
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x2d34) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2d2c) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (z : Zero s (k+1) (4*quads w p k))
     (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s (quadCost w p k + 6) (quadCost w p k + 6) t ∧ t.pc = 0x2db0 ∧
+    ∃ t, Steps im s (quadCost w p k + 6) (quadCost w p k + 6) t ∧ t.pc = 0x2da8 ∧
       t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
@@ -129,7 +130,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
 
 /-- Yukon #7b: copy row `k` (`n` dwords from scratch k) with the plain loop and return. -/
 theorem copy_row (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x2db0) (ha : s.getReg .x11 = W a)
+    (hp : s.pc = 0x2da8) (ha : s.getReg .x11 = W a)
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W n) (pos : 0 < n)
     (aa : a%8=0) (ad : d%8=0) (na : a+8*n ≤ MEMORY_BYTES)
     (nd : d+8*n ≤ MEMORY_BYTES) (sep : Apart a d n) :
@@ -163,7 +164,7 @@ theorem copy_row (hc : Engine im) {s : MachineState} {a d n : Nat}
     rw [vr .x11 (by decide)]; rfl
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x2db0) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2da8) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :

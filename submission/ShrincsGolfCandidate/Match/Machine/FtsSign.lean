@@ -1,7 +1,12 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
+-- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): `Walk.freeCode` starts with `hlpPathBody`; `Walk.pathBody_at`.
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: `Walk.code` at 0x6244: the return block ends with `j 0x33ac` (guard fees +1), then the dispatcher `dispCode` and the 47 free words `freeCode`; the grid's put runs the walk's copy (`At.put` at 0x33ac, `At.hop`) and leaves through `disp_grid`; the route's back jump goes to 0x33ac; a put costs at most 65 (reserve 78).
+-- R-p1: `Walk.code` at 0x60b0: the return block ends with `j 0x3350` (guard fees +1), then the dispatcher `dispCode` and the 47 free words `freeCode`; the grid's put runs the walk's copy (`At.put` at 0x3350, `At.hop`) and leaves through `disp_grid`; the route's back jump goes to 0x3350; a put costs at most 65 (reserve 78).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
@@ -623,7 +628,7 @@ theorem guard_put (hc : CodeAt im pc putCode) (hp : s.pc = pc)
     s.getReg .x8 = W j → s.getReg .x9 = W (stateAddr j) →
     countAt s (stateAddr j) = es.length → Bank s eb j tip es → Extra s j es.length e →
     Queues s b 1 (st%2) eb es es.length → Queues s b 1 (1-st%2) other ds ds.length →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (36+k) (48+k) t ∧ t.pc = pc+200 ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+k) (47+k) t ∧ t.pc = pc+196 ∧
       RegsPreserved [.x6,.x7,.x8,.x9,.x13,.x14,.x15,.x16,.x17,.x28,.x29] s t ∧
       Here t a ∧ countAt t (stateAddr j) = es.length+1 ∧
       extractWord32 (t.getMem (W (stateAddr j+24))) 1 =
@@ -708,12 +713,12 @@ set_option maxHeartbeats 400000
 set_option maxRecDepth 8000
 
 def enterCode : List (BitVec 32) := [
-  0x00f90137#32,0x000062b7#32,0x26c28293#32,0x06513c23#32,0x00001b37#32,
-  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0xb15fc06f#32]
+  0x00f90137#32,0x000062b7#32,0x0d828293#32,0x06513c23#32,0x00001b37#32,
+  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0xca9fc06f#32]
 def returnCode : List (BitVec 32) := [
   0x00050693#32,0x00058713#32,0x000d0c93#32]
 /-- Yukon R-p1: the 47 words at [0x2b4c, 0x2c08) that no longer run: words 4..49 of the old grid copy of
-the 50-word put and its exit `j 0x2d7c`. The grid's put runs the walk's copy at 0x33ac (`At.put`). -/
+the 50-word put and its exit `j 0x2d7c`. The grid's put runs the walk's copy at 0x3350 (`At.put`). -/
 -- Yukon R-p2: the paths block's moved words lead the free walk words (the rest stay as they were).
 def freeCode : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpPathBody
 
@@ -744,22 +749,22 @@ def halfCode : List (BitVec 32) := [
   0x10000537#32,0x20050513#32,0x01350533#32,0x021e1e13#32,0x01c50533#32,
   0x00400a13#32,0x240b3a83#32,0x000020b7#32,0x4b008093#32,0xfb008067#32]
 
-def code := enterCode ++ returnCode ++ [0x934fd06f#32] ++ dispCode ++ freeCode ++ tipCode ++ eighthCode ++
+def code := enterCode ++ returnCode ++ [0xa6cfd06f#32] ++ dispCode ++ freeCode ++ tipCode ++ eighthCode ++
   pairCode ++ branchCode ++ quarterCode ++ halfCode
 
 theorem length : code.length = 157 := rfl
 
-/-- Yukon S-Lb: words 0..13 (enter and return block) stay at 0x6244; words 14.. (from the dispatcher on) are
+/-- Yukon S-Lb: words 0..13 (enter and return block) stay at 0x60b0; words 14.. (from the dispatcher on) are
 cashed into the fold hole at 0x2b40. -/
-def stayCode := enterCode ++ returnCode ++ [0x934fd06f#32]
+def stayCode := enterCode ++ returnCode ++ [0xa6cfd06f#32]
 def moveCode := dispCode ++ freeCode ++ tipCode ++ eighthCode ++ pairCode ++ branchCode ++ quarterCode ++ halfCode
 theorem stay_length : stayCode.length = 14 := rfl
 theorem move_length : moveCode.length = 143 := rfl
 
 structure At (im : Image) : Prop where
-  enter : CodeAt im 0x6244 enterCode
-  /-- Yukon R-p1: the return block ends with `j 0x33ac` at 0x6278 (the walk's put). -/
-  ret : CodeAt im 0x626c (returnCode ++ [0x934fd06f#32])
+  enter : CodeAt im 0x60b0 enterCode
+  /-- Yukon R-p1: the return block ends with `j 0x3350` at 0x60e4 (the walk's put). -/
+  ret : CodeAt im 0x60d8 (returnCode ++ [0xa6cfd06f#32])
   disp : CodeAt im 0x2b40 dispCode
   free : CodeAt im 0x2b4c freeCode
   tip : CodeAt im 0x2c08 tipCode
@@ -768,15 +773,15 @@ structure At (im : Image) : Prop where
   branch : CodeAt im 0x2cd0 branchCode
   quarter : CodeAt im 0x2cdc quarterCode
   half : CodeAt im 0x2d2c halfCode
-  /-- Yukon R-p1: the put is the walk's copy at 0x33ac; its last word jumps to the dispatcher. -/
-  put : CodeAt im 0x33ac putCode
-  hop : CodeAt im 0x3474 hopCode
+  /-- Yukon R-p1: the put is the walk's copy at 0x3350; its last word jumps to the dispatcher. -/
+  put : CodeAt im 0x3350 putCode
+  hop : CodeAt im 0x3414 hopCode
 
 variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
 
-theorem linked (stay : CodeAt im 0x6244 stayCode) (move : CodeAt im 0x2b40 moveCode)
-    (put : CodeAt im 0x33ac putCode) (hop : CodeAt im 0x3474 hopCode) : At im :=
+theorem linked (stay : CodeAt im 0x60b0 stayCode) (move : CodeAt im 0x2b40 moveCode)
+    (put : CodeAt im 0x3350 putCode) (hop : CodeAt im 0x3414 hopCode) : At im :=
   ⟨CodeAt.sub stay 0 10 (by decide),CodeAt.sub stay 10 4 (by decide),CodeAt.sub move 0 3 (by decide),
    CodeAt.sub move 3 47 (by decide),
    CodeAt.sub move 50 13 (by decide),CodeAt.sub move 63 20 (by decide),
@@ -790,8 +795,8 @@ theorem pathBody_at (hc : At im) : CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.M
   rw [e] at h
   simpa using h
 
-shrincs_block enterB := symRun {} enterCode 0x6244#64 10
-shrincs_block retB := symRun {} (returnCode ++ [0x934fd06f#32]) 0x626c#64 4
+shrincs_block enterB := symRun {} enterCode 0x60b0#64 10
+shrincs_block retB := symRun {} (returnCode ++ [0xa6cfd06f#32]) 0x60d8#64 4
 shrincs_block tipB := symRun {} tipCode 0x2c08#64 13
 shrincs_block pairB := symRun {} pairCode 0x1000#64 17
 shrincs_block branchB := symRun {} branchCode 0x2cd0#64 3
@@ -803,15 +808,15 @@ structure Fixed (s : MachineState) : Prop where
   sp : s.getReg .x2 = 0xf90000
   buf : s.getReg .x22 = 0x1000
   radix : s.getReg .x23 = 135
-  ret : s.getMem 0xf90078 = 0x626c
+  ret : s.getMem 0xf90078 = 0x60d8
 
-theorem enter_run (hc : At im) (pc : s.pc = 0x6244) :
+theorem enter_run (hc : At im) (pc : s.pc = 0x60b0) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2d7c ∧ Fixed t ∧ Here t 1 ∧
       MemEqOutside [(0xf90078,0xf90080)] s t := by
   refine ⟨_,symRun_sound enterB hc.enter s pc (by simp [Result.obligs,enterB.res,Oblig.all]),
     rfl,⟨rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl⟩,?_⟩
   intro q hq
-  change (if q = 0xf90078#64 then 0x626c else s.getMem q) = _
+  change (if q = 0xf90078#64 then 0x60d8 else s.getMem q) = _
   rw [if_neg]
   intro h
   subst q
@@ -1047,7 +1052,7 @@ theorem Input.keep (inp : Input s pos d ds) (gr : RegsPreserved clob s t)
     (mem _).trans inp.word,(mem _).trans inp.digit,inp.small,inp.bound⟩
 
 structure Produced (s t : MachineState) (i j : Nat) (tip : Bool) (e : PEnt) : Prop where
-  pc : t.pc = 0x33ac
+  pc : t.pc = 0x3350
   low : t.getReg .x13 = nodeLo0 e.v
   high : t.getReg .x14 = nodeLo1 e.v
   left : t.getReg .x24 = W (record tip j e).li
@@ -1079,7 +1084,7 @@ theorem generate (hc : At im) (blocks : Blocks im) (pc : s.pc = site d)
         m = 1+cap 0 d ∧ Produced s t i j tip e := by
   intro g
   obtain ⟨v,run,merge,gv,mv⟩ := call_run hc pc here hi hj inp args hd hz hn
-  have act := mergeRun blocks (F := 0xf90000) (ra := 0x626c) (by unfold Stack; decide)
+  have act := mergeRun blocks (F := 0xf90000) (ra := 0x60d8) (by unfold Stack; decide)
     merge ((gv _ (by decide)).trans inp.sp) ((mv _).trans inp.ret) rfl hd inp.small
   refine Amt.steps (k1 := 20) (K := 58 + 37*cap 0 d + 4) run le_rfl le_rfl
     (Amt.bind act (Nat.le_add_right _ _) ?_)
@@ -1221,7 +1226,7 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Bank s eb j tip es → Queues s b 1 (st%2) eb es es.length →
     Queues s b 1 (1-st%2) ob other other.length → Produced s t j es.length tip e →
-    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (36+k+3) (48+k+3) v ∧
+    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (35+k+3) (47+k+3) v ∧
       v.pc = 0x2d7c ∧ Here v p ∧ RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s v ∧
       countAt v (stateAddr j) = es.length+1 ∧
       extractWord32 (v.getMem (W (stateAddr j+24))) 1 =
@@ -1255,7 +1260,7 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
   have eq (a : Nat) (ha : a < 1024) := keep (stateAddr a+24)
     (by unfold stateAddr; omega) (by unfold stateAddr; omega)
   have next := here.keep out.regs (by decide)
-  -- Yukon R-p1: the walk's put at 0x33ac; the dispatcher sends the grid (sp 0xf90000) to 0x2d7c
+  -- Yukon R-p1: the walk's put at 0x3350; the dispatcher sends the grid (sp 0xf90000) to 0x2d7c
   obtain ⟨w,k,hk,step,pw,gw,hw,cw,sel,mem,bw,qw,ow,ca,cur⟩ := guard_put hc.put out.pc
     hu hv hd high hz (out.rows hj he hu hv desc) len dl le ld next.base out.low out.high
     out.left out.right out.tags next.id next.row (by rw [countAt,eq _ hj]; exact count)
@@ -1389,7 +1394,7 @@ def ownerCode := [0x03039393#32,0x0e0b3583#32,0x007585b3#32,0x00189893#32,
   0x01170733#32,0x02871713#32,0x50070513#32,0x000d0c93#32]
 def storeCode := [0x00ab3023#32,0x00bb3423#32,0x00cb3823#32,0x00db3c23#32,
   0x02fb3023#32,0x030b3423#32,0x020b3823#32,0x020b3c23#32]
-def backCode := [0x4580006f#32]
+def backCode := [0x3fc0006f#32]
 
 def code := lookCode ++ downCode ++ gateCode ++ heightCode ++ jumpTip ++ merkleCode ++
   ShrincsGolfCandidate.S2769.Machine.hlpMuladd ++ selectCode ++ leftCode ++ rightCode ++ ptrCode ++ flipCode ++
@@ -1764,7 +1769,7 @@ theorem merkle (hc : At im) (pc : s.pc = 0x2db0) (here : Here s i) (hi : i < 512
   · rw [bv_ofNat_add]; exact vr.2.1
 
 structure ResultAt (s t : MachineState) (p : Nat × Nat) (e : PEnt) : Prop where
-  pc : t.pc = 0x33ac
+  pc : t.pc = 0x3350
   ready : ∀ j, Packed.Ready t false j e
   left : e.li = p.1
   right : e.ri = p.2
@@ -1903,7 +1908,7 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     {es other : List PEnt} {e : PEnt}
     (len : es.length = st/2) (dl : other.length = (st+1)/2)
     (le : es.length < fLimit u (d+1)) (ld : other.length ≤ fLimit u (d+1))
-    (pc : s.pc = 0x33ac) (ready : Packed.Ready s false es.length e) (sp : s.getReg .x2 = 0xf90000) :
+    (pc : s.pc = 0x3350) (ready : Packed.Ready s false es.length e) (sp : s.getReg .x2 = 0xf90000) :
     let a := 2^d+z
     let j := 2*a+st%2
     let eb := (plan u).entry j
@@ -1913,7 +1918,7 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Saved s eb false es → Queues s b m (st%2) eb es es.length →
     Queues s b m (1-st%2) ob other other.length →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (36+k+3) (48+k+3) t ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+k+3) (47+k+3) t ∧
       t.pc = 0x2d7c ∧ Here t a ∧
       RegsPreserved [.x6,.x7,.x8,.x9,.x13,.x14,.x15,.x16,.x17,.x28,.x29] s t ∧
       countAt t (stateAddr j) = es.length+1 ∧
@@ -2533,7 +2538,7 @@ variable {im : Image} {other : List PEnt}
 
 def Staged (u : Nat) (s t : MachineState) (j : Nat) (tip : Bool) (x : Nat) (e : PEnt) :=
   if u < j.log2 then Walk.Produced s t j x tip e
-  else s = t ∧ tip = false ∧ t.pc = 0x33ac ∧ Packed.Ready t false x e
+  else s = t ∧ tip = false ∧ t.pc = 0x3350 ∧ Packed.Ready t false x e
 
 def Put (im : Image) (s t : MachineState) (u i st : Nat) (tip : Bool) (es other : List PEnt)
     (e : PEnt) : Prop :=
@@ -2591,7 +2596,7 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     have b1 : m = 1 := gm
     rw [b1] at bbnd ⊢
     change (plan u).modulus i = 1 at b1
-    refine ⟨v,48+k+3,by omega,by rw [show 48+k+3-12 = 36+k+3 by omega]; exact step,
+    refine ⟨v,47+k+3,by omega,by rw [show 47+k+3-12 = 35+k+3 by omega]; exact step,
       pc,node,⟨put_frame g (by decide) ij (by omega) ebnd bbnd
         (guard_area (i := j) (j := es.length) (by omega) (by omega)) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha
@@ -2608,7 +2613,7 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     have run := publish hc hu hv (by omega : i.log2 < u) hz desc len dl le ld pc ready sp
     rw [eq] at run
     obtain ⟨v,k,fee,step,pv,node,g,c,sel,sv,oq,rq,ct,cur,mem⟩ := run here cnt saved own opp
-    refine ⟨v,48+k+3,by omega,by rw [show 48+k+3-12 = 36+k+3 by omega]; exact step,
+    refine ⟨v,47+k+3,by omega,by rw [show 47+k+3-12 = 35+k+3 by omega]; exact step,
       pv,node,⟨put_frame (extra := []) g (by decide) ij (by omega) ebnd bbnd
         (by simp) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha

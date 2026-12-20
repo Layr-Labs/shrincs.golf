@@ -1,3 +1,7 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): the signer size constant follows the smaller data segment
@@ -504,10 +508,10 @@ open Starts (Parts)
 open Sr.UO.Retry (Lower.route)
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-def entry (children : List (BitVec 32)) : Word := Fold91.next 0x39cc children
+def entry (children : List (BitVec 32)) : Word := Fold91.next 0x3964 children
 
 structure At (im : Image) (pc : Word) : Prop where
-  enter : ∀ s : MachineState, s.pc = 0x3484 → Steps im s 1 1 (s.setPC pc)
+  enter : ∀ s : MachineState, s.pc = 0x3424 → Steps im s 1 1 (s.setPC pc)
   body : CodeAt im pc code
 
 variable {p : Parts} {sk : SecretKey} {msg : Message}
@@ -515,8 +519,8 @@ variable {p : Parts} {sk : SecretKey} {msg : Message}
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
-    (target : 0x3484 + signExtend21 d = entry children) :
-    At p.image (entry children) ∧ CodeAt p.image 0x39cc children ∧
+    (target : 0x3424 + signExtend21 d = entry children) :
+    At p.image (entry children) ∧ CodeAt p.image 0x3964 children ∧
     CodeAt p.image (entry children+72) tail := by
   have link := p.link h
   have gate := (Sr.UO.Retry.Lower.routed link.lower link.route).1
@@ -530,7 +534,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 12340+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 12236+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -599,7 +603,7 @@ def ResultAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message)
   | some q => t.pc = pc+72 ∧ Ready p t sk msg ⟨q,z.2⟩
 
 theorem release_run (h : p.Fits) (hc : At p.image pc)
-    {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x3484 0xfa0000 s z.1.top)
+    {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x3424 0xfa0000 s z.1.top)
     (fit : ∀ q, z.1.top = some q → FitPair (htShape 3) q)
     (cache : Fold91.Trace.TopLoop.CacheAt s z.2) (inp : p.Inputs s sk msg) :
     ∃ k t, k ≤ 32815 ∧ Steps p.image s k k t ∧ ResultAt p pc sk msg t z := by
@@ -634,11 +638,11 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(11434417+3)+SFit.lists 3)+32815
+def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(11434441+3)+SFit.lists 3)+32815
 
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4fd8 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
-    (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
+    (children : Sr.TopE.Select.Children p.image 0x3428 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
       fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13625052 := by
   refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_

@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): the last word jumps to the paths head at 0x319c.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
@@ -69,7 +70,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32,
   0x020b0b13#32,
   0xfd791ae3#32,
-  0x4a00106f#32  -- 45 (0x1cfc): jal  x0, +0x14a0    (jump to 0x319c; Yukon R-s)
+  0x4440106f#32  -- 45 (0x1cfc): jal  x0, +0x14a0    (jump to 0x3140; Yukon R-s)
 ]
 
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
@@ -619,7 +620,7 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
 
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x319c#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3140#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 

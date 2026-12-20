@@ -1,3 +1,7 @@
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-19 (Yukon, R-t1: shared twins check): the lower search gets `sel_at`.
@@ -46,7 +50,7 @@ theorem length (l : Fin 3) : (code l).length = 10 := by fin_cases l <;> rfl
 
 structure At (im : Image) (pc : Word) (l : Fin 3) : Prop where
   args : CodeAt im pc [Winner.initCall l true]
-  sharedInit : CodeAt im 0x5020 Winner.helpers
+  sharedInit : CodeAt im 0x4ecc Winner.helpers
   place : pc = Winner.callPC l true
   test : CodeAt im (pc+4) choose
   ordinary : CodeAt im (pc+8) (plain l)
@@ -56,7 +60,7 @@ structure At (im : Image) (pc : Word) (l : Fin 3) : Prop where
 variable {im : Image} {pc : Word} {s t : MachineState} {l : Fin 3}
     {tree lf i n : Nat} {co : List Nat}
 
-theorem placed (sharedInit : CodeAt im 0x5020 Winner.helpers)
+theorem placed (sharedInit : CodeAt im 0x4ecc Winner.helpers)
     (place : pc = Winner.callPC l true) (a : CodeAt im pc (row l)) : At im pc l := by
   obtain ⟨args,r⟩ := split_code a
   change CodeAt im (pc+4) _ at r
@@ -199,7 +203,7 @@ def Table (l : Fin 3) (s : MachineState) :=
 theorem enter (hc : At im pc l) (hp : s.pc = pc)
     (hi : i < htN l) (hl : lf < htN l) (r : Regs tree lf i s)
     (start : Winner.Input l i co s) (ro : Table l s) :
-    ∃ t k, k ≤ 49 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧ t.getReg .x8 = target l lf i ∧
+    ∃ t k, k ≤ 70 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧ t.getReg .x8 = target l lf i ∧
       t.getReg .x1 &&& ~~~1#64 = pc+20 ∧ t.getReg .x2 = s.getReg .x2 ∧
       Regs tree lf i t ∧ MemEqOutside chRng s t ∧ Ready l tree i co t ∧
       Trace.Cursor (layer l) (Trace.first (layer l) i) t := by
@@ -341,7 +345,7 @@ structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : M
   matrix : Matrix (layer l) co s
   table : Table l s
 
-def unitCycles (l : Fin 3) := (plainCost l).cycles + 60
+def unitCycles (l : Fin 3) := (plainCost l).cycles + 81
 
 structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
     (s t : MachineState) (y : Leaf) (c : ExecCost) : Prop where
@@ -356,7 +360,7 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
 
 theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 28613 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 28634 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
   obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
@@ -444,7 +448,7 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
 theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*28613) (Finished l pc lf i n s) := by
+      (n*28634) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -466,12 +470,12 @@ theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
 open Sr.Packed (StagedEnds)
 open Sr.Packed.Setup (plan)
 
-theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
+theorem run (sharedInit : CodeAt im 0x4ecc Winner.helpers)
     (place : pc+8 = Winner.callPC l true) (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*28613) fun t ys c =>
+      (2+htN l*28634) fun t ys c =>
         t.pc = pc+40 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
@@ -525,7 +529,7 @@ def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*28613) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*28634) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
   unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
@@ -548,7 +552,7 @@ def Miss (l : Fin 3) (tree lf : Nat) (pc : Word) (s t : MachineState)
     StagedEnds (plan (layer l) tree) t y.1 ∧ Trace.Recorded (layer l) lf y.2 t ∧
     c.cycles ≤ freshCycles l ∧ c.calls = freshCalls l ∧ c.calls = c.blocks
 
-theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem fresh_run (sharedInit : CodeAt p.image 0x4ecc Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -561,7 +565,7 @@ theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   obtain ⟨body,_,rows⟩ := both_at hc
   have pre := Winner.miss_run fit body d 16 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*28613)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*28634)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _
@@ -772,7 +776,7 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
   offer : Sr.UO.OfferFix (parentAt l gd.pos cr) t
   out : Result l cr t y.top
 
-theorem tree_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem tree_run (sharedInit : CodeAt p.image 0x4ecc Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -962,7 +966,7 @@ structure Queried (l : Fin 3) (gd : GoodDigest) (cr : Nat) (next : Word)
   cycles : c.cycles + 104403 ≤ SFit.fresh l + Lower.price (layer l)
   out : Exit l cr next t y.top
 
-theorem again_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem again_run (sharedInit : CodeAt p.image 0x4ecc Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) {win : Word} (read : CodeAt p.image win reread)
     (off : BitVec 21) (jump : decodeInstruction p.win = some (.base (.JAL .x0 off)))
     (target : 0x26d0 + signExtend21 off = win)

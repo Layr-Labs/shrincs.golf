@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -37,7 +38,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings; Yukon V14 (RKursatV, submission b9562a43): the never-executed words 177..180 and 214..217 hold six start-up prepare words, chained by jumps. -/
 def CODE_ht_verify :=
-  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5110006f#32).set 95 0x9edff0ef#32).set 96 0x7590006f#32).set 153 0xf51ff0ef#32).set 167 0xdfcff0ef#32).set 176 0x35d0006f#32).set 205 0xc60ff0ef#32).set 206 0xe8dff0ef#32).set 211 0x3b00006f#32).set 213 0x30d0006f#32).set 177 0x00010413#32).set 178 0x00ff54b7#32).set 179 0xa4048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x0c00106f#32
+  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5110006f#32).set 95 0x9edff0ef#32).set 96 0x7590006f#32).set 153 0xf51ff0ef#32).set 167 0xdfcff0ef#32).set 176 0x35d0006f#32).set 205 0xc60ff0ef#32).set 206 0xe8dff0ef#32).set 211 0x3b00006f#32).set 213 0x30d0006f#32).set 177 0x00010413#32).set 178 0x00ff54b7#32).set 179 0xa4048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x0b80106f#32
   let h := (((h).set 73 0x28557663#32).set 90 0x25de7463#32).set 237 0xc9dff06f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ (h.drop 147).take 10 ++ h.drop 161

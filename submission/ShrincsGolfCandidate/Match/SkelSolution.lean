@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): signer 3 words shorter (total 41338).
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): verifier 9640 bytes
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): verifier 9744 bytes
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes (code 5757 words, data 1568 bytes)
@@ -107,23 +108,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 7114 + 24596 + 9640
+def SignerCode.bytes : Nat := 7114 + 24584 + 9640
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1686 ∧
       (Keygen.program Keygen.continuation).data.length = 370) ∧
-    (src.parts.image.code.length = 5757 ∧ src.parts.image.data.length = 1568) ∧
+    (src.parts.image.code.length = 5754 ∧ src.parts.image.data.length = 1568) ∧
     (Survive.verifyImage.code.length = 2226 ∧ Survive.verifyImage.data.length = 736) := by
   have data : src.parts.image.data.length = 1568 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_disp src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 24596 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 24584 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5757 :=
+  have code : src.parts.image.code.length = 5754 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 5757 + 1568 from size))
+        4 * 5754 + 1568 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

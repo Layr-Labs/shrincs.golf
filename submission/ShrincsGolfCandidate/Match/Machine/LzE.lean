@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): `bT` (the image end) moves up 3 words to 0x6984; `bLayerACode` jumps there, `bLayerBCode`'s jump back is re-encoded.
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): `rtCode`, `bLR`
 -- Modified 2026-12-19 (Yukon, RN: the signer's guard-word copy of `CODE_hout_node_c1` (0x23e4) goes; its caller uses ownerCode's copy at 0x6144; the freed words hold the books generator's start and most of its layer header (`bH`), the rest stays at the image end (`bT`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `bL` splits into `bH` (0x23e4) and `bT` (0x6990).
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the generator writes record word 2 (head), header words 1 (clearEnd) and 2 (mTop); pieces `bR1` (0x5988), `bP` (0x3ebc), `bR2` (0x5aa8), `bEnd` (0x266c), `bL` (0x6990); `booksSparseNat` stores Hd0 in header word 1.
@@ -141,8 +142,8 @@ the clearEnd store and `j 0x266c`;
 (entered from the F-row generator) and the layer header's first nine words, `j 0x6990`;
 `bT` (5 words at 0x6990, the image end): the rest of the layer header. -/
 abbrev bLayerACode : List (BitVec 32) := [0x0002b383#32, 0x0182be03#32, 0x00700337#32, 0x00100613#32,
-  0x0082bf83#32, 0x00100f13#32, 0x00028493#32, 0x02028293#32, 0x0282be83#32, 0x5800406f#32]
-abbrev bLayerBCode : List (BitVec 32) := [0x0002b683#32, 0x02069693#32, 0x0206d693#32, 0xfed2b823#32, 0xfe9fe06f#32]
+  0x0082bf83#32, 0x00100f13#32, 0x00028493#32, 0x02028293#32, 0x0282be83#32, 0x5740406f#32]
+abbrev bLayerBCode : List (BitVec 32) := [0x0002b683#32, 0x02069693#32, 0x0206d693#32, 0xfed2b823#32, 0xff5fe06f#32]
 abbrev bRecACode : List (BitVec 32) := (bgenCode.drop 8).take 29 ++ [0xcc0fe06f#32]
 abbrev bPCode : List (BitVec 32) := [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32,
   0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x3c90106f#32]
@@ -182,7 +183,7 @@ def BGap (g : List (BitVec 32)) : Prop := (g.drop 307).take 30 = bR1 ∧ (g.drop
 
 shrincs_block bInitBlock := symRun {} bInitCode 0x23e4#64 2
 shrincs_block bLayerABlock := symRun {} bLayerACode 0x23ec#64 10
-shrincs_block bLayerBBlock := symRun {} bLayerBCode 0x6990#64 5
+shrincs_block bLayerBBlock := symRun {} bLayerBCode 0x6984#64 5
 shrincs_block bRecABlock := symRun {} bRecACode 0x5988#64 30
 shrincs_block bPBlock := symRun {} bPCode 0x3ebc#64 10
 shrincs_block bRecBBlock := symRun {} bRecBCode 0x5aa8#64 11
@@ -434,7 +435,7 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000 in
 /-- Yukon R-b1: the layer header also loads `Hd0` (header word 1) and `P = 1`, keeps the header in x9 and writes
 `mTop` (row 0's cap) to header word 2. -/
-theorem blayer_run {im : Image} (hcA : CodeAt im 0x23ec#64 bLayerACode) (hcB : CodeAt im 0x6990#64 bLayerBCode)
+theorem blayer_run {im : Image} (hcA : CodeAt im 0x23ec#64 bLayerACode) (hcB : CodeAt im 0x6984#64 bLayerBCode)
     (s : MachineState) (hpc : s.pc = 0x23ec#64)
     {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h5 : s.getReg .x5 = W h) :
     ∃ t, Steps im s 15 15 t ∧ t.pc = 0x5988#64 ∧ t.getReg .x5 = W (h + 32) ∧ t.getReg .x9 = W h ∧
@@ -565,7 +566,7 @@ theorem bcell_ne {j j' c c' : Nat} (hj : j < 47) (hj' : j' < 47) (hc : c < 4) (h
 set_option maxHeartbeats 4000000 in
 theorem bgen_loop {im : Image} (h1 : CodeAt im 0x5988#64 bR1) (hP : CodeAt im 0x3ebc#64 bP)
     (h2 : CodeAt im 0x5aa8#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
-    (hT : CodeAt im 0x6990#64 bT) :
+    (hT : CodeAt im 0x6984#64 bT) :
     ∀ n i (s : MachineState), i + n = 47 → 0 < n → s.pc = 0x5988#64 →
       s.getReg .x5 = W (bRecA i) → regsBS s = bSt i → s.getReg .x9 = W (bHdrA (bLay i)) →
       (∀ j, i ≤ j → j < 47 → s.getMem (W (bRecA j)) = bW0 j ∧ s.getMem (W (bRecA j + 48)) = bDs j ∧
@@ -877,7 +878,7 @@ private theorem bJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21}
 set_option maxHeartbeats 4000000 in
 theorem bgen_run {im : Image} (h1 : CodeAt im 0x5988#64 bR1) (hP : CodeAt im 0x3ebc#64 bP)
     (h2 : CodeAt im 0x5aa8#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
-    (hT : CodeAt im 0x6990#64 bT)
+    (hT : CodeAt im 0x6984#64 bT)
     (s : MachineState) (hpc : s.pc = 0x23e4#64)
     {M : Nat} (hb : BytesAt s 0xff2970 54928 M) (hlo : M % 2 ^ (8 * 3136) = booksSparseNat) :
     ∃ t k c, Steps im s k c t ∧ k ≤ 3449 ∧ c ≤ 9417 ∧ t.pc = 0x51ac#64 ∧ t.getReg .x11 = s.getReg .x11 ∧

@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): `freeCode` word 42 (0x26cc) is `j 0x6238`.
 -- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the lower search carries `Guard.PreBlocks`; the twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x23ec.
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x6998.
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): `freeCode` words 23..42 (0x2680) hold the twins' `Guard.pickCode` and `j 0x6984`.
@@ -43,7 +44,7 @@ def freeCode : List (BitVec 32) := [
   0x01d383b3#32,0x00531e93#32,0x01d383b3#32,0x00010eb7#32,0x01d50eb3#32,
   0x000e3603#32,0x008e3683#32,0x0003b283#32,0x0083bf03#32,0x0103bf83#32,
   0x0183b383#32,0x005eb023#32,0x01eeb423#32,0x01feb823#32,0x00c53023#32,
-  0x00d53423#32,0x00753823#32,0x2b80406f#32]
+  0x00d53423#32,0x00753823#32,0x36d0306f#32]
 
 def code : List (BitVec 32) := Sr.TopE.Select.dfailCode ++ (Sr.TopE.Select.d2Code ++ freeCode)
 

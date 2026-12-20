@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): twins ≤ 91 words; the twins proof takes the tail at 0x6238; signer 24584 bytes (total 41338).
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): A 41454 -> 41350
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): A 41526 -> 41454
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes, A 41526
@@ -145,7 +146,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24596 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 24584 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -232,7 +233,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
       Or.inl ⟨rfl,done⟩⟩
   · exact ⟨0,0,v,by decide,Steps.refl _,by simp only [ExecCost.add]; omega,Or.inr ⟨iv,hit⟩⟩
 
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 94})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 91})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 62})
@@ -244,7 +245,7 @@ def assemble : Blocks :=
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val →
-      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → TwinsSpec im)
+      CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x6238 twinsEnd → TwinsSpec im)
     (path : ∀ {im : Image}, CodeAt im 0x319c Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x6288 ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
       CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
@@ -276,10 +277,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7114 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 24596 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 24584 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      41350 :=
+      41338 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

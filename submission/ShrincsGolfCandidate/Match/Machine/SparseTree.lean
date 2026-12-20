@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): rest 3079 words, runtime 5754; `Lz.bT` and the decoder are rest words 3054.. and 3059.. (0x6984, 0x6998).
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): `Fits.rt`, `rt_at`; rest 3082 words, runtime 5757; the stored segment is 1568 bytes at 0xfff9e0
 -- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): `Fits.tl` is `Lz.bT` (5 words), `bT_at`; `lift_guard` lifts `Guard.PreBlocks`; rest 3062 words, runtime 5757.
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): `Fits.r3`/`tl`, `bP_at`/`bL_at` (passed to `DpBoot.startup`); rest 3073 words, runtime 5748.
@@ -639,7 +640,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3082
+  words : p.rest.length = 3079
   empty : p.extra.length = 0
   /-- Yukon R-p1: the walk's sp dispatcher sits at 0x627c (rest word 2604). -/
   disp : (p.rest.drop 2604).take 3 = Sr.Packed.dispCode
@@ -649,9 +650,9 @@ structure Fits : Prop where
   /-- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): `Lz.bP` is rest words 316.. (0x3ebc, the signer's
   `orderTail` pad) and `Lz.bL` rest words 3057.. (0x6990, the image end); Yukon RN: only `Lz.bT` is left there. -/
   r3 : (p.rest.drop 316).take 10 = Lz.bP
-  tl : (p.rest.drop 3057).take 5 = Lz.bT
+  tl : (p.rest.drop 3054).take 5 = Lz.bT
   /-- Yukon RT: the route-table decoder follows `bT`. -/
-  rt : (p.rest.drop 3062).take 20 = Lz.rtCode
+  rt : (p.rest.drop 3059).take 20 = Lz.rtCode
 
 theorem length : p.tail.length = 338+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
@@ -731,7 +732,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5757 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5754 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -746,7 +747,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3082+0 → k = 5757 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3079+0 → k = 5754 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -843,7 +844,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 12268+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5757 :=
+  have k : p.image.code.length = 5754 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -985,13 +986,13 @@ theorem bP_at (h : p.Fits) : CodeAt p.image 0x3ebc Lz.bP := by
   rw [h.r3] at r
   exact r
 
-theorem rt_at (h : p.Fits) : CodeAt p.image 0x69a4 Lz.rtCode := by
-  have r := CodeAt.sub (p.link h).rest 3062 20 (by have := h.words; omega)
+theorem rt_at (h : p.Fits) : CodeAt p.image 0x6998 Lz.rtCode := by
+  have r := CodeAt.sub (p.link h).rest 3059 20 (by have := h.words; omega)
   rw [h.rt] at r
   exact r
 
-theorem bT_at (h : p.Fits) : CodeAt p.image 0x6990 Lz.bT := by
-  have r := CodeAt.sub (p.link h).rest 3057 5 (by have := h.words; omega)
+theorem bT_at (h : p.Fits) : CodeAt p.image 0x6984 Lz.bT := by
+  have r := CodeAt.sub (p.link h).rest 3054 5 (by have := h.words; omega)
   rw [h.tl] at r
   exact r
 

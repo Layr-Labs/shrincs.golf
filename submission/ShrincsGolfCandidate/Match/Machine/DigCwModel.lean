@@ -2,7 +2,12 @@
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWPlain
 
+/-! # Four-byte weighted rank entries of the survive verifier -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Dig
+
+/-- Legacy data byte used by the signer's packer. -/
+def rob (a : Nat) : Nat := (roWords.getD (a / 8) 0).toNat / 2 ^ (8 * (a % 8)) % 256
 
 end ShrincsGolfCandidate.S2769.Machine.Dig
 
@@ -12,6 +17,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
+/-- The narrow round-one case uses the synthetic book on lanes zero through two. -/
 def rankBase (U ow r : Nat) : Nat :=
   if r = 0 then RO_F_R0 else if r = 1 then
     if U = 16 then (if CodeW.lane1 ow < 3 then RO_F_R1_SYN else RO_F_R1_RAW) else RO_F_R1_WIDE

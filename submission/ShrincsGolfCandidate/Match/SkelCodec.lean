@@ -82,6 +82,13 @@ theorem p60_nums : p60.N1 = htN 1 ∧ p60.D1 = htDeep 1 ∧ p60.N3 = htN 3 ∧ p
 /-- Positions of the decoder and of the scheme. -/
 def posOf (x : CodeW.Dig.Pos p60) : HTPos := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 def posTo (x : HTPos) : CodeW.Dig.Pos p60 := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
+def posEquiv60 : HTPos ≃ CodeW.Dig.Pos p60 where
+  toFun := posTo
+  invFun := posOf
+  left_inv _ := rfl
+  right_inv _ := rfl
+theorem slot_posOf (x : CodeW.Dig.Pos p60) : (posOf x).slot = x.slot := rfl
+theorem slot_posTo (x : HTPos) : (posTo x).slot = x.slot := rfl
 
 /-- Decoded digests of the decoder and of the scheme. -/
 def goodOf (g : CodeW.Dig.Good p60) : GoodDigest := ⟨posOf g.pos, g.ch⟩
@@ -110,6 +117,13 @@ theorem decodeHMsg_eq (a : BitVec 256) : decodeHMsg a = (CodeW.Dig.dec ok60 a).m
   by_cases h : dgOK a
   · rw [if_pos h, if_pos (show CodeW.Dig.ok p60 a from h)]; rfl
   · rw [if_neg h, if_neg (show ¬ CodeW.Dig.ok p60 a from h)]; rfl
+theorem decodeHMsgTarget_eq (target : Nat → Nat) (a : BitVec 256) : decodeHMsgTarget target a = (CodeW.Dig.decT ok60 target a).map goodOf := by
+  unfold decodeHMsgTarget CodeW.Dig.decT
+  rw [decodeHMsg_eq]
+  rcases CodeW.Dig.dec ok60 a with _ | ⟨g, c⟩
+  · rfl
+  · show (if c = target g.pos.lf3.val then some (goodOf g) else none) = Option.map goodOf (if c = target g.pos.lf3.val then some g else none)
+    split_ifs <;> rfl
 
 theorem decodeHMsg_some {a : BitVec 256} {gd : GoodDigest} {t : Nat} : decodeHMsg a = some (gd, t) ↔ CodeW.Dig.dec ok60 a = some (goodEquiv60 gd, t) := by
   rw [decodeHMsg_eq]
@@ -244,6 +258,9 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
+/-- Few-time paths send 465, 580 or 695 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 465), (5, 580), (6, 695)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+
 /-- The suffix of the route affects only the two shallow flags. -/
 theorem stream_route (p : HTPos) :
     (slotBits p).length = N_MERKLE ∧ slotOff p N_MERKLE = STREAM_BITS := by
@@ -301,6 +318,19 @@ def routePos (f : Nat) : HTPos :=
 def routeMods (f : Fin 4) := slotMods (routePos f)
 def routeDigitIndices (f : Fin 4) := slotOrder f.val
 def routeBits (f : Fin 4) := slotBits (routePos f)
+theorem routeMods_length (f : Fin 4) : (routeMods f).length = 36 :=
+  (slot_mod_spec (routePos f)).2.1
+theorem routeDigitIndices_length (f : Fin 4) : (routeDigitIndices f).length = 36 := by
+  fin_cases f <;> decide
+theorem routeBits_sum (f : Fin 4) :
+    ((routeBits f).map (fun b => 120 - b)).sum = 4145 := by
+  fin_cases f <;> decide +kernel
+theorem routeBits_exact (f : Fin 4) (j : Nat) (hj : j < 36) :
+    let m := (routeMods f).getD j 1
+    let b := (routeBits f).getD j 0
+    m / 2^b % 2 = 1 ∧ m / 2^b * 2^b = m := by
+  revert j
+  fin_cases f <;> decide +kernel
 theorem route_layout (p : HTPos) :
     let f : Fin 4 := ⟨p.flags, (slot_mod_spec p).1⟩
     slotMods p = routeMods f ∧ slotBits p = routeBits f := by
@@ -346,6 +376,14 @@ def authTopJoin (rem carry : Nat) : Option Nat :=
 def topJoin (pkSum u : Nat) (cur : Node) : Node :=
   let r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
   BitVec.ofNat 129 ((u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
+
+theorem carried_fit_r5 :
+    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) := by
+  decide +kernel
+
+theorem carried_fit_r5_tight :
+    ¬ (MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * ((AUTH_TOP_HI - 1) * 2 ^ 80)) := by
+  decide +kernel
 
 theorem authTopJoinR5_fwd {x : Node} (hx : InMerkle x) :
     authTopJoin (authTopStrip x).1 (authTopStrip x).2 =

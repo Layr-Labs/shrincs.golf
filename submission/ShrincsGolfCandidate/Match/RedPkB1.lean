@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparsePlant
 
+/-! Winning words and the signed prefix cache. The pair below a leaf
+determines its word, including when a later digest uses the cached win. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
@@ -46,6 +48,8 @@ theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
   · rw [e] at hs; cases hs
   · rfl
 
+/-- A hit preserves the parent word as well as the child pair. Each
+failed prefix refers to a leaf with no word on this same table. -/
 structure Ready (w : Plant) (raw : CtrTab) (c : PrefixCache) : Prop where
   win : ∀ (p : HTPos) (l : Nat) (hl : l < 3) (v : Selected),
     c.wins.lookup (l,htTree l p.nat) = some v →

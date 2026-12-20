@@ -1,6 +1,3 @@
--- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
--- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
--- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -43,10 +40,10 @@ shrincs_block b89 := symRun { noAlias := true } (sl 89 2) (pcv 89) 60
 
 theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc = pcv 89)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (V / 2 ^ 64) >>> 56) :
-    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 91 else pcv 236) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 91 else pcv 240) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have st := stp b89 (by decide) s hpc (by simp [Result.obligs, b89.res, Oblig.all])
   refine ⟨_, st, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then pcv 236 else pcv 91) = _
+  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then pcv 240 else pcv 91) = _
   rw [h28, hi_ltk 56 hV, show 135 * 2 ^ (64 + 56) = LEAF_RADIX l from rfl]
   by_cases h : V < LEAF_RADIX l
   · rw [if_pos h, decide_eq_true h]; rfl
@@ -54,7 +51,7 @@ theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc 
 
 shrincs_block b74 := symRun { noAlias := true } (sl 74 15) (pcv 74) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 91 3) (pcv 91) 60
-shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 56).take 4) 0x2840#64 60
+shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 56).take 4) 0x2a9c#64 60
 shrincs_block b94 := symRun { noAlias := true } (sl 94 2) (pcv 94) 60
 
 
@@ -255,7 +252,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
     ∃ t n cyc, n ≤ 10861 ∧ cyc ≤ (798 + 37 * htL l + 27 * htV l) ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
-      | none => t.pc = pcv 236
+      | none => t.pc = pcv 240
       | some (ds, nd) => t.pc = pcv 96 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
   have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
   have hsp := V.spn_spec
@@ -302,7 +299,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have v9 := (rv .x9 (by decide)).trans hR.x9
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
-  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 236 := by
+  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 240 := by
     simp only [Result.toState, SymState.toState_pc, b72.res, E.eval, BinOp.eval, CmpOp.eval, v9, v10, mv]
     rw [show s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l) + 64#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT l) from hrow 8 (by decide), bv_uge_eq,
       bv_ofNat_toNat_of_lt c1, bv_ofNat_toNat_of_lt hQ]

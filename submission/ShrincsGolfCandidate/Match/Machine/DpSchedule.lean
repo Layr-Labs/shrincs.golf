@@ -30,6 +30,7 @@ import ShrincsGolfCandidate.Match.Machine.DpCalls
 import ShrincsGolfCandidate.Match.Machine.FoldStream
 import ShrincsGolfCandidate.Match.Machine.SigWindow
 
+/-! # The three table calls and their concrete PC layout -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -41,16 +42,24 @@ open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
+/-- The six words at 0x51b8: the table cursor after the 1050 unpacked words and the constant
+scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
+/-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
+then `contCode`. -/
 def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xf05fc06f#32] ++ contCode
 shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
 shrincs_block seedABlock := symRun {} seedACode 0x51d0#64 3
 
+/-- Loop registers of the width 43 table: count 22, stop at 232 (link P4: the step is the
+constant 21, so no increment registers). -/
 def setACode : List (BitVec 32) := [0x01600513#32, 0x0e800293#32]
 shrincs_block setABlock := symRun {} setACode 0x51d8#64 3
 
+/-- Rows 0..9 of the width 43 table: `addi x12,x11,-344 ; jal x1,0x5170` and the constant step
+`addi x10,x10,21 ; bne x10,x5,loop`. -/
 def loopACode : List (BitVec 32) := 0xea858613#32 :: 0xf8dff0ef#32 :: stepKCode
 
 theorem loopA_head :
@@ -67,6 +76,7 @@ theorem loopA_spans : ∀ i < 9, widthAt 43 11 (0+i) = 43 ∧
 theorem loopA_last : widthAt 43 11 (0+9) = 43 ∧ dpSpan 43 11 (0+9+1) + 21 = 232 := by
   decide
 
+/-- Row 10 of the width 43 table. -/
 def lastACode : List (BitVec 32) := [0xea858613#32, 0x18f00513#32, 0xf79ff0ef#32]
 
 theorem lastA_calls : ∀ i < 1, Call lastACode 0x51f0 i 43 11 (10+i) := by
@@ -115,9 +125,11 @@ shrincs_block resumeCBlock := symRun {} resumeCCode 0x521c#64 3
 def seedCCode : List (BitVec 32) := [0x00100513#32, 0xf65ff0ef#32]
 shrincs_block seedCBlock := symRun {} seedCCode 0x5224#64 3
 
+/-- Loop registers of the width 54 table: count 27, increments 27 and 53-27, stop at 266. -/
 def setCCode : List (BitVec 32) := [0x01b00513#32, 0x01b00313#32, 0x03500393#32, 0x10a00293#32]
 shrincs_block setCBlock := symRun {} setCCode 0x522c#64 5
 
+/-- Rows 0..8 of the width 54 table: `addi x12,x11,-432 ; jal x1,0x5170` and the loop step. -/
 def loopCCode : List (BitVec 32) := 0xe5058613#32 :: 0xf31ff0ef#32 :: stepCode
 
 theorem loopC_head :
@@ -134,6 +146,7 @@ theorem loopC_spans : ∀ i < 8, widthAt 54 10 (0+i) = 54 ∧
 theorem loopC_last : widthAt 54 10 (0+8) = 54 ∧ dpSpan 54 10 (0+8+1) + tog 27 53 8 = 266 := by
   decide
 
+/-- Rows 9 and 10 of the width 54 table. -/
 def lastCCode : List (BitVec 32) :=
   [0xe5058613#32, 0x1bc00513#32, 0xf19ff0ef#32,
    0xe5858613#32, 0x1bc00513#32, 0xf0dff0ef#32]

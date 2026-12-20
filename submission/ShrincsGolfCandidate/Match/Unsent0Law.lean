@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.UnsentLeak3
 import ShrincsGolfCandidate.Match.RedPkI1
 import ShrincsGolfCandidate.Match.UnsentFail
 
+/-! Initial freshness for a complete offer search. A guard may be read
+several times, including in the computation of a losing candidate. -/
 namespace ShrincsGolfCandidate.S2769
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -101,6 +103,8 @@ theorem full_event (hf : CapU.OfferFresh c ch) (A : Judge) (t : Tr) (k : Nat)
 
 end Red.Memo
 
+/-- An empty-cache memo bound suffices for every initially fresh cache.
+No freshness test is applied to reads made during the search itself. -/
 theorem offer_law_iff {l cr k : Nat} {t : Tr} {c : Ctx} {ch : RCache}
     (hf : CapU.OfferFresh c ch) (w : Nat → Nat) (hc : Bud.One c)
     (hw : ∀ h, Bud.Weigh h c w) (ht : t.cap + t.lazyHard w k ≤ TIMES) :
@@ -144,6 +148,7 @@ open scoped ENNReal
 
 noncomputable section
 
+/-- A finite domain for the proof by eager sampling. -/
 def domain {α : Type} (p : OracleComp HashSpec α) : Finset Query :=
   footprint p ∪ Finset.univ.image (fun x : Bytes 64 => (⟨0,x⟩ : Query))
 
@@ -199,6 +204,7 @@ theorem plain_stages (hp : Plain c) (ho : Bud.One c) (hc : AskInjAt c t K 0)
     simp only [value, finish_plain _ _ hp]
     exact merkle_twin (mem hq) (mem hr) hn
 
+/-- A search join reading guarded entries has modulus one. -/
 def narrow : Tr → Nat → Bool
   | .tip _, _ => true
   | .join b _ l r, k => decide (b = 1 ∨ 3 ≤ k-1) && narrow l (k-1) && narrow r (k-1)
@@ -264,6 +270,8 @@ namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf Scheme Signer Red.Offer
 open ShrincsGolfCandidate.S2795.Budgets (RCache)
 
+/-- All leaf outputs, for all nonces, are sampled together with the other
+search keys. The absorbing ends may already have been fixed. -/
 theorem ht_offer_law (l tree : Nat) (hl : l < 3) (ht : tree < 2^64)
     (ends : List (List Node)) (parent lf cr : Nat) (hcr : cr < htCarryT (l+1))
     (ch : RCache) :
@@ -284,6 +292,7 @@ theorem ht_offer_law (l tree : Nat) (hl : l < 3) (ht : tree < 2^64)
   exact by_shape (extra := fun _ _ => False) (by omega) hcr hi hfit hw hb (plain_widths hp _ _) hn
     (fun hQ => plain_stages hp (Bud.one_up (Bud.one_ht _ _ _) _ _ _ _) hi hQ)
 
+/-- The guard suffixes may be shared. Only the initial cache is tested. -/
 theorem fts_offer_law (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
     (parent lf cr : Nat) (hcr : cr < htCarryT 0) (ch : RCache) :

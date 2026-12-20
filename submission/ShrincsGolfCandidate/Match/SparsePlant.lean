@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantOver4
 
+/-! The active traces and the sparse top resume the same planted chains.
+Neither the lookup path nor the trace storage changes the bytes opened. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp

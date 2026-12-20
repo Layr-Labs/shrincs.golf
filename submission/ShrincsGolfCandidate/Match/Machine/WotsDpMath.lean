@@ -4,6 +4,8 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.S2795.WotsProof
 import ShrincsGolfCandidate.Match.Machine.Rod
 
+/-! # Lane W: arithmetic of the counting tables -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -19,9 +21,11 @@ theorem cnt_le (w : Nat) : ∀ k s, cntW w k s ≤ w ^ k
     · exact cnt_le w k _
     · exact Nat.zero_le _
 
+/-- The right half: 10 digits below 54 or 11 digits below 43. -/
 theorem cnt_right_lt {l : Nat} (hl : l < 4) (s : Nat) : cntW (htW l) (htRight l) s < 2 ^ 63 := by
   refine (cnt_le _ _ s).trans_lt ?_
   interval_cases l <;> decide
+
 
 theorem cnt_zero (w : Nat) : ∀ k s, k * (w - 1) < s → cntW w k s = 0
   | 0, s, h => by rw [cntW, if_neg (by omega)]
@@ -32,6 +36,20 @@ theorem cnt_zero (w : Nat) : ∀ k s, k * (w - 1) < s → cntW w k s = 0
     rw [Nat.succ_mul] at h
     rw [if_pos (by omega), cnt_zero w k _ (by omega)]
 
+/-- One step of the sliding window. -/
+theorem cnt_step (w k s : Nat) : cntW w (k + 1) (s + 1) + (if w ≤ s + 1 then cntW w k (s + 1 - w) else 0) = cntW w (k + 1) s + cntW w k (s + 1) := by
+  have h := Finset.sum_range_succ (fun d => if d ≤ s + 1 then cntW w k (s + 1 - d) else 0) w
+  rw [Finset.sum_range_succ'] at h
+  simp only [Nat.add_le_add_iff_right, Nat.add_sub_add_right, Nat.zero_le, if_true, Nat.sub_zero] at h
+  rw [cntW, cntW]
+  exact h.symm
+
+theorem cnt_first {w : Nat} (hw : 0 < w) (k : Nat) : cntW w (k + 1) 0 = cntW w k 0 := by
+  obtain ⟨w, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hw.ne'
+  rw [cntW, Finset.sum_range_succ', Finset.sum_eq_zero fun d _ => if_neg (by omega)]
+  simp
+
+/-- Row k counts the last k digits. The final plain digits have full width. -/
 def count (w plain k : Nat) := cntCut w (k - plain) k
 def digits (w plain k : Nat) := unrankCut w (k - plain) k
 def widthAt (w plain k : Nat) := if k < plain then w else w - 1
@@ -86,8 +104,10 @@ theorem sum_shift {c : Nat → Nat} {fuel d r : Nat} (h : r < ∑ j ∈ Finset.r
   rw [Finset.sum_range_succ', Nat.add_zero, Finset.sum_congr rfl fun j _ => by rw [show d + (j + 1) = d + 1 + j by omega]] at h
   omega
 
+
 open Survive (dpDegree dpStart dpSpan)
 
+/-- The maximum sum increases by one less than the new digit width. -/
 theorem degree_succ {w : Nat} (hw : 1 < w) (plain k : Nat) :
     dpDegree w plain (k+1) = dpDegree w plain k + (widthAt w plain k - 1) := by
   have bound := Nat.mul_le_mul_left k (show 1 ≤ w-1 by omega)
@@ -108,6 +128,8 @@ theorem count_outside {w : Nat} (hw : 1 < w) (plain : Nat) :
     have hd' := Finset.mem_range.mp hd
     rw [dc, if_pos (by omega), count_outside hw plain k _ (by omega)]
 
+/-- Complement the next digit in its own width. The remaining sum is
+complemented about the degree of the preceding row, even at a cut. -/
 theorem count_reflect {w : Nat} (hw : 1 < w) (plain : Nat) :
     ∀ k sm, sm ≤ dpDegree w plain k →
       count w plain k sm = count w plain k (dpDegree w plain k - sm)
@@ -149,8 +171,11 @@ theorem start_bound {w k : Nat} (hw : w ≤ 54) (plain : Nat) (hk : k ≤ 11) :
       exact Nat.add_le_add (ih (by omega)) (aux k (by omega))
   exact h.trans (by interval_cases k <;> decide)
 
+/-- Select the physical base of the row, retaining the row index. -/
 def page (tbl k : Nat) := Survive.dpPage tbl (764 * k)
 
+/-- The saved offset is consumed exactly once, on transition from
+row 10 to the shared rows. Other tables always have zero offset. -/
 def slide (tbl k : Nat) := if k = 10 then Survive.dpSlide tbl else 0
 
 theorem page_bounds (tbl k : Nat) :
@@ -177,6 +202,7 @@ theorem page_step (tbl k : Nat) : page tbl k = page tbl (k-1) + slide tbl k := b
   · rw [page_plain h, page_plain h]
     simp [slide, Survive.dpSlide, h]
 
+/-- Address relative to the selected physical base. -/
 def ent (w plain tbl k x : Nat) : Nat := tbl + 8 * Survive.dpStart w plain k + 8 * x
 
 def Table (s : MachineState) (tbl w plain n V : Nat) : Prop :=
@@ -190,6 +216,7 @@ theorem ofNat_add (a b : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.o
 
 theorem sub_imm (x k k' : Word) (h : k' = -k) : x + k' = x - k := by rw [h, BitVec.sub_eq_add_neg]
 
+/-- The address after a conditional branch that ends a relocated block. -/
 theorem br_pc {b off x y dx dy : Word} {C C' : Bool} (hC : C = C') (hx : off + (x - 0x1000#64) = dx) (hy : off + (y - 0x1000#64) = dy) :
     (if C = true then x else y) + (b + off - 0x1000#64) = if C' = true then b + dx else b + dy := by
   subst hC

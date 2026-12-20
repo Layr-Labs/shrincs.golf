@@ -4,6 +4,11 @@ import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenLoad
 import ShrincsGolfCandidate.S2795.CenPath
 
+/-!
+# The digest game by positions (`CenGame.lean`)
+
+`IsKey` in the form of `CenThin`, means over lists against `umean`, and sums over positions against the three classes of the sheet.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Cen
 
@@ -16,6 +21,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
+/-! ### Rational numbers -/
 
 theorem qadd {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
@@ -52,6 +58,7 @@ theorem mL_ofQ : ∀ (q : Nat) (h : List Choice → ℚ), (∀ l, 0 ≤ h l) →
       congr 1; funext b
       exact mL_ofQ q (fun l => h (b :: l)) fun l => h0 _
 
+/-! ### Choices signed at a position -/
 
 abbrev lst (l : List Choice) : Set Choice := {c | c ∈ l}
 
@@ -67,6 +74,7 @@ theorem histAt_eq (t : List GoodDigest) (p : HTPos) : histAt t p = lst (chs p t)
   · intro h; exact ⟨_, h, rfl, rfl⟩
   · rintro ⟨⟨p', c'⟩, h, rfl, rfl⟩; exact h
 
+/-- Probability of position `p`. -/
 noncomputable def rr (S : Finset HTPos) (p : HTPos) : ℝ≥0∞ := if p ∈ S then ENNReal.ofReal ((p.slot : ℝ) / (wgt S : Nat)) else 0
 
 def gdEquiv : GoodDigest ≃ HTPos × Choice := ⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩
@@ -78,6 +86,7 @@ theorem rr_sum {S : Finset HTPos} (h : 0 < wgt S) : ∑ p, rr S p = 1 := by
   change ENNReal.ofReal ((wgt S : ℝ) / (wgt S : ℝ)) = 1
   rw [div_self hW.ne', ENNReal.ofReal_one]
 
+/-- **A key in the form of `CenThin`.** -/
 theorem law {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (h : 0 < wgt S) :
     Law GoodDigest.pos GoodDigest.ch (rr S) P.dist (sampleList P.dist) where
   one := rr_sum h
@@ -99,6 +108,7 @@ theorem law {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (h : 0
       ring
     · rw [zero_mul, zero_mul]
 
+/-! ### Classes of positions -/
 
 theorem sh_lt (p : HTPos) : p.sh < 3 := by unfold HTPos.sh shallow; split_ifs <;> omega
 theorem own_sh (p : HTPos) : Sheet.own p.sh = p.U := by
@@ -115,6 +125,7 @@ theorem sum_layer (a b : Nat) (g : Nat → Nat) : ∑ i : Fin (a + b), g (if a �
   · rw [Finset.sum_congr rfl fun i _ => by rw [Fin.val_castAdd, if_neg (by omega)], Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
   · rw [Finset.sum_congr rfl fun i _ => by rw [Fin.val_natAdd, if_pos (by omega)], Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
+/-- Number of positions of each class. -/
 theorem card_class : ∀ k < 3, (Finset.univ.filter fun p : HTPos => p.sh = k).card = Sheet.npos k := by
   have h (k : Nat) : (Finset.univ.filter fun p : HTPos => p.sh = k).card = 512 * (896 * (512 * (334 * (if 0 = k then 1 else 0) + 89 * if 1 = k then 1 else 0)) +
       64 * (512 * (334 * (if 1 = k then 1 else 0) + 89 * if 2 = k then 1 else 0))) := by
@@ -143,6 +154,7 @@ theorem rr_le {S : Finset HTPos} {y : Nat} (hy : y < 3) (h : Sheet.Y y ≤ wgt S
     exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by exact_mod_cast (Y_facts y hy).1) (by exact_mod_cast h)
   · exact zero_le
 
+/-- **Sum over positions** against the shares `sh y k` of the sheet. -/
 theorem sum_class {S : Finset HTPos} {y : Nat} (hy : y < 3) (h : Sheet.Y y ≤ wgt S) (G : Nat → ℝ≥0∞) :
     ∑ p, rr S p * G p.sh ≤ ∑ k ∈ Finset.range 3, ofQ (Sheet.sh y k) * G k := by
   rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.range 3) (g := HTPos.sh) fun p _ => Finset.mem_range.mpr (sh_lt p)]

@@ -2,6 +2,9 @@
 import ShrincsGolfCandidate.Match.UnsentLeak2
 import ShrincsGolfCandidate.Match.SkelCorrFts
 
+/-! Address separation and the probability that two variants coalesce.
+At step j condition on the complete prefix before drawing from step j.
+Shared suffixes are charged at the first coincidence. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -108,6 +111,7 @@ theorem raw_not_edge {pos u p lf K j i q : Nat} {tops : List (Node × Node)} {ds
       | w+4 => exact fun e => (by decide : 6 ≠ 3) ((kind 6 0 (bgsWord1 pos 0 0) i (w+4-4) 0 [x,y] (by decide)).symm.trans e)
     exact ne j h
 
+/-- Merkle reduction and chain reduction have different low widths. -/
 private theorem chain_nat (v : Ans) :
     (chainNodeOf v).toNat = v.toNat % 2^121 + v.toNat / 2^128 % 2^64 % HI_A * 2^121 := by
   simp only [chainNodeOf, BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,

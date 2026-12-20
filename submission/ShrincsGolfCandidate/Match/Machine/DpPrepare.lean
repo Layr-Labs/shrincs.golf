@@ -12,6 +12,7 @@
 -- Modified 2026-12-16 (Yukon, two unpack passes): the 1050 table words arrive unpacked, so the prefix step only sets the cursor and the constant scratch row.
 import ShrincsGolfCandidate.Match.Machine.DpSchedule
 
+/-! # Initialize scratch, copy 4896 bytes and expand the fold dictionary -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -29,6 +30,8 @@ variable {im : Image} {s t : MachineState}
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 → s.getMem (W q) = 0#64
 
+/-- The 1050 table words are already unpacked. Initialize the
+constant row in memory below them and the cursor after them. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
     ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧

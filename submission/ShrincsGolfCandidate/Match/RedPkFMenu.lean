@@ -1241,6 +1241,10 @@ theorem branch_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
   obtain ⟨u,hu⟩ := private_choice j sd _ ht
   exact ⟨(t,u),ht,hu⟩
 
+theorem private_before {j : OwnerSlot} {sd sd' : List GoodDigest} {b : ℕ} {u : Bool}
+    (hs : hist sd j.1.val ⊆ hist sd' j.1.val) (h : Private j sd' b u) :
+    Private j sd b u := fun e => h (EdgeK.mono hs e)
+
 structure Trace (Ω : Type) where
   out : Ω → Result
   query : Ω → ℕ → Option Query

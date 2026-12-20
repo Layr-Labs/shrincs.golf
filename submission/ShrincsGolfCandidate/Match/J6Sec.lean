@@ -2,6 +2,8 @@
 import ShrincsGolfCandidate.Match.J6Trunc
 import ShrincsGolfCandidate.Match.J8GuessR1
 
+/-! No signature can complete below the second key-generation floor.
+Charge the three exceptional events before applying the real-game bias. -/
 namespace ShrincsGolfCandidate.J6
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -16,6 +18,8 @@ open ShrincsGolfCandidate.S2795.Red (BIAS)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 open scoped ENNReal
+
+/-! ### 1. Empty-signature lemmas (`covL`, `HalfBad`, `RootBad`, `surcharge`, `HWin`) -/
 
 theorem histAt_nil (p : HTPos) : Bind2.signedAt [] p = ∅ := by
   ext c; simp [Bind2.signedAt]
@@ -57,6 +61,8 @@ theorem not_hwin_of_sigs_nil {w : Plant} {raw : CtrTab} {st : DetSt} (hs : st.si
   have hsd : st.sd = [] := by simp [DetSt.sd, digests, hs]
   rw [hsd] at hcov
   exact not_covL_nil g hcov
+
+/-! ### 2. Detached-game invariants when the adversary makes no signing queries -/
 
 theorem record_noSign_inv (W : CWords) {st : DetSt} (hs : st.sigs = [])
     (hc : ∀ ch ∈ st.checks, ch.1 = []) (q : Query) (y : BitVec 256) :
@@ -149,6 +155,7 @@ def strike (x : Plant × CtrTab × DetSt) :=
   ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨
     HWin x.1 x.2.1 x.2.2
 
+/-- Reduction needed on the real game, with all four strike classes. -/
 def RealBound (rule : Opening) : Prop :=
   ∀ (adv : Adversary Sizes69) (Q : Nat),
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
@@ -159,6 +166,8 @@ section
 variable (view : J8.R1.ViewLaws ans) (guesses : J8.GuessLaws)
 include view guesses
 
+/-- Truncating at the first signing query leaves an empty disclosure
+history at any budget. Only the replay for this one experiment is used. -/
 theorem strike_noSign_of_replay (adv : Adversary Sizes69) (Q : Nat)
     (replay : J8.Extra.Replay ans (noSignAdv adv) Q 0) :
     Pr[strike | expWith ans Q (noSignAdv adv)] ≤ (Q : ℝ≥0∞) * cE + J8.Extra.charge Q := by
@@ -200,11 +209,15 @@ theorem prob_struck_or_hwin_noSign_le (adv : Adversary Sizes69) (Q : Nat) (h1 : 
 
 end
 
+/-- The keygen floor covers the four tree tails even when signing is impossible. -/
 theorem extra_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
     J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^172) :=
   J8.Extra.charge_rate h1
 
 set_option exponentiation.threshold 1000 in
+/-- Rational numeric check for the no-signature regime: `BIAS * cE` leaves > 5% headroom below
+`2^-127`, while the additive loss `BIAS * (33/10 * 2^-130) + 2^-128` is below `2^-127`, so
+amortizing it over `Q ≥ Q_KEYGEN = 380,688` stays well below `2^-127`. -/
 theorem noSign_num :
     (0 : ℚ) ≤ (Match2769.c + 1 / 2 ^ 172) ∧
       (1 + 1 / 2 ^ 80 : ℚ) * (Match2769.c + 1 / 2 ^ 172) +
@@ -231,6 +244,8 @@ private theorem rat_amort_le {q k b c a1 a2 r : ℚ}
   rw [h1]
   exact h2.trans (h3.le.trans h4)
 
+/-- Combining the `Q * cE` struck-check bill with the `real_le_det` multiplicative bias and
+additive losses stays below `Q / 2^127` for all `Q ≥ Q_KEYGEN`. -/
 theorem noSign_arith_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
     BIAS * ((Q : ℝ≥0∞) * cE + J8.Extra.charge Q + ofQ (33 / 10 / 2 ^ 130)) + ofQ (1 / 2 ^ 128) ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
@@ -271,12 +286,33 @@ theorem security_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN �
     le_rfl).trans ?_
   exact noSign_arith_le h1
 
+/-- **Deliverable 3 (small-query theorem)**: for any adversary `adv` and any budget
+`Q_KEYGEN ≤ Q < Q_MIN`, the adversary cannot complete any signing query within `Q` calls, so its
+forgery probability is at most `Q / 2 ^ 127`. -/
 theorem security_below_two_keygen (adv : Adversary Sizes69) (Q : Nat)
     (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
       (Q : ℝ≥0∞) / 2 ^ 127 := by
   rw [experiment_eq_noSignAdv adv Q h2]
   exact security_noSignAdv ans view guesses small real_le_det adv Q h1 h2
+
+/-- The window argument is only needed on the interval with signing. -/
+theorem ideal_secure_j6_of_windows (windows : ∀ (adv : Adversary Sizes69) (Q : Nat),
+    Q_MIN ≤ Q → Q ≤ 2^127 →
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤ (Q : ℝ≥0∞) / 2^127) :
+    IdealSecure (sizes := Sizes69) idealProgram := by
+  intro adv Q _
+  by_cases h1 : Q < Q_KEYGEN
+  · rw [security_below_keygen_of idealProgram Q_KEYGEN calls_idealProgram_keygen_ge adv Q h1]
+    exact bot_le
+  by_cases h2 : Q < Q_MIN
+  · exact security_below_two_keygen ans view guesses small real_le_det adv Q (Nat.le_of_not_lt h1) h2
+  by_cases h3 : Q ≤ 2 ^ 127
+  · exact windows adv Q (Nat.le_of_not_lt h2) h3
+  · refine probEvent_le_one.trans ?_
+    rw [show SECURITY_BITS = 127 from rfl,
+      ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by simp)), one_mul]
+    exact_mod_cast (Nat.lt_of_not_le h3).le
 
 end
 end ShrincsGolfCandidate.J6

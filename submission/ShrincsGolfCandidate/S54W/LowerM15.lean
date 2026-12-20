@@ -2,9 +2,13 @@
 import ShrincsGolfCandidate.Match.CwCutCore
 import ShrincsGolfCandidate.S54W.Hints
 import ShrincsGolfCandidate.Match.CodeWTG
+/-! Load 15, 91-bit terminal law: the integers of all rounds. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option Elab.async false
+/- The two middle checks use the same binomial and weight rows across depths
+   and loads. Replace their dot products with linear forms, and evaluate each
+   fixed triangular table as a quadratic form on the current row. -/
 namespace PDW.RowEval
 open CwCut P512 P512S
 open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS
@@ -27,6 +31,7 @@ theorem lookup {α : Type} (f : List α → List Nat → Nat) (r : List (List α
     | nil => exact ih []
     | cons a r => exact ih r
 
+-- Generate candidate expressions only. The equalities below check their coefficients.
 open Lean Elab Command in
 run_cmd do
   let n := mkConst ``Nat
@@ -48,6 +53,8 @@ run_cmd do
       rows := rows.push (mkLambda `v BinderInfo.default ty
         (terms.foldr (fun t z => mkApp2 (mkConst ``Nat.add) t z) (mkRawNatLit 0)))
     PairCk.add ((← getCurrNamespace) ++ label) (mkConst ``Plans) (rows.foldr (fun x z => mkApp3 (mkConst ``List.cons [.zero]) tyf x z) (mkApp (mkConst ``List.nil [.zero]) tyf))
+/-- Precompute each triangular quadratic form as a function of the input row.
+    The missing entries of a short row contribute zero. -/
 noncomputable def quad (A : List (List Nat)) : List Nat → Nat :=
   List.rec (motive := fun _ => List Nat → Nat) (fun _ => 0)
     (fun r _ ih U => Nat.add (Nat.mul (dtFast r U) (hd 0 U)) (ih (tl U))) A
@@ -160,6 +167,9 @@ theorem bM2Eq (q : Nat) (SQ : T3) (TJ : List (List Nat)) (X Y : St) (P : Par) :
 end PDW.RowEval
 
 
+/- Row closure, Newton steps and the merge row always pass one result to
+   the continuation. Compute those lists directly. Keep the tests and
+   their failure cases at the original call sites. -/
 namespace PDW.RowEval
 open CwCut P512 P512S
 open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS

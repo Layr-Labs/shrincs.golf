@@ -19,6 +19,10 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 40000
 set_option linter.unusedSimpArgs false
 
+/-! ============================================================================
+    SECTION 1: BitVec, Shift, Mask, Division, and 128-Bit Arithmetic Helpers
+    ============================================================================ -/
+
 theorem bv_ult_eq (a b : Word) : a.ult b = decide (a.toNat < b.toNat) := by
   simp [BitVec.ult]
 
@@ -26,6 +30,11 @@ theorem bv_uge_eq (a b : Word) : (!a.ult b) = decide (b.toNat ≤ a.toNat) := by
   rw [bv_ult_eq]; by_cases h : a.toNat < b.toNat
   · simp [h]
   · simp [h]; omega
+
+theorem reg_mem_of_subset {a b : List Reg} (h : a.all (fun r => b.contains r) = true)
+    {r : Reg} (hr : r ∈ a) : r ∈ b := by
+  have h1 := List.all_eq_true.mp h r hr
+  simpa [List.contains_iff_mem] using h1
 
 theorem jal_getReg_x1 (s : MachineState) (v pc : Word) :
     ((s.setReg .x1 v).setPC pc).getReg .x1 = v := by
@@ -38,6 +47,9 @@ theorem jal_getReg_ne (s : MachineState) (v pc : Word) {r : Reg} (hne : r ≠ .x
 theorem jal_getMem (s : MachineState) (v pc a : Word) :
     ((s.setReg .x1 v).setPC pc).getMem a = s.getMem a := by
   rw [MachineState.getMem_setPC]; rfl
+
+theorem jal_getByte (s : MachineState) (v pc a : Word) :
+    ((s.setReg .x1 v).setPC pc).getByte a = s.getByte a := rfl
 
 theorem bv_shl_ofNat_toNat (n k : Nat) (_hk : k < 64) (hbound : n * 2 ^ k < 2 ^ 64) :
     (BitVec.ofNat 64 n <<< k).toNat = n * 2 ^ k := by
@@ -76,6 +88,12 @@ theorem bv_and_mask_eq (x : Word) (k : Nat) (hk : k < 64) :
   apply BitVec.eq_of_toNat_eq
   rw [bv_and_mask_toNat x k hk,
     bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by positivity)) (Nat.pow_lt_pow_right (by decide) hk))]
+
+theorem bv_ofNat_zext8 (n : Nat) (hn : n < 256) :
+    (BitVec.ofNat 8 n).zeroExtend 64 = BitVec.ofNat 64 n := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  rw [Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)]
 
 theorem rv64_divu_ofNat (a b : Nat) (ha : a < 2 ^ 64) (hb0 : 0 < b) (hb : b < 2 ^ 64) :
     rv64_divu (BitVec.ofNat 64 a) (BitVec.ofNat 64 b) = BitVec.ofNat 64 (a / b) := by
@@ -135,6 +153,7 @@ theorem accessValid_of_align8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY
     (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact hhi)
     (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact h8)
 
+/-- 128-bit addition `acc + x` where `acc + x < 2^128` (`sltu` carry propagation). -/
 theorem u128_add_eq {A B : Nat} (hAB : A + B < 2 ^ 128) :
     let a0 := BitVec.ofNat 64 (A % 2 ^ 64)
     let a1 := BitVec.ofNat 64 (A / 2 ^ 64)
@@ -187,6 +206,7 @@ theorem u128_add_eq {A B : Nat} (hAB : A + B < 2 ^ 128) :
     Nat.mod_eq_of_lt (by omega : A / 2 ^ 64 + B / 2 ^ 64 < 2 ^ 64),
     Nat.mod_eq_of_lt (by omega)]
 
+/-- 128-bit subtraction `A - B` for `B ≤ A < 2^128`. -/
 theorem u128_sub_eq {A B : Nat} (hBA : B ≤ A) (hA : A < 2 ^ 128) :
     let a0 := BitVec.ofNat 64 (A % 2 ^ 64)
     let a1 := BitVec.ofNat 64 (A / 2 ^ 64)
@@ -226,6 +246,48 @@ theorem u128_sub_eq {A B : Nat} (hBA : B ≤ A) (hA : A < 2 ^ 128) :
     rw [hbr]; simpa only [a1, b1, hBR] using hadd.2
   rw [← h2]; bv_omega
 
+/-- 128-bit unsigned comparison `(a0, a1) < (b0, b1)`. -/
+theorem u128_lt_iff {A B : Nat} (hA : A < 2 ^ 128) (hB : B < 2 ^ 128) :
+    let a0 := BitVec.ofNat 64 (A % 2 ^ 64)
+    let a1 := BitVec.ofNat 64 (A / 2 ^ 64)
+    let b0 := BitVec.ofNat 64 (B % 2 ^ 64)
+    let b1 := BitVec.ofNat 64 (B / 2 ^ 64)
+    (a1.ult b1 = true ∨ (a1 = b1 ∧ a0.ult b0 = true)) ↔ A < B := by
+  intro a0 a1 b0 b1
+  have h128 : (2 : Nat) ^ 128 = 2 ^ 64 * 2 ^ 64 := by rw [← pow_add]
+  have hA1 : A / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
+  have hB1 : B / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
+  have hA0 : A % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by positivity)
+  have hB0 : B % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by positivity)
+  simp only [BitVec.ult, decide_eq_true_eq, a0, a1, b0, b1,
+    bv_ofNat_toNat_of_lt hA1, bv_ofNat_toNat_of_lt hB1,
+    bv_ofNat_toNat_of_lt hA0, bv_ofNat_toNat_of_lt hB0]
+  have heq_iff : BitVec.ofNat 64 (A / 2 ^ 64) = BitVec.ofNat 64 (B / 2 ^ 64) ↔ A / 2 ^ 64 = B / 2 ^ 64 := by
+    constructor
+    · intro h; have := congrArg BitVec.toNat h
+      rwa [bv_ofNat_toNat_of_lt hA1, bv_ofNat_toNat_of_lt hB1] at this
+    · intro h; rw [h]
+  rw [heq_iff]
+  have hAs := Nat.div_add_mod A (2 ^ 64)
+  have hBs := Nat.div_add_mod B (2 ^ 64)
+  constructor
+  · rintro (hlt | ⟨heq, hlt⟩)
+    · have : 2 ^ 64 * (A / 2 ^ 64 + 1) ≤ 2 ^ 64 * (B / 2 ^ 64) := Nat.mul_le_mul_left _ hlt
+      have hmul : 2 ^ 64 * (A / 2 ^ 64 + 1) = 2 ^ 64 * (A / 2 ^ 64) + 2 ^ 64 := by ring
+      omega
+    · omega
+  · intro hAB
+    by_cases h1 : A / 2 ^ 64 < B / 2 ^ 64
+    · exact Or.inl h1
+    · by_cases h2 : A / 2 ^ 64 = B / 2 ^ 64
+      · exact Or.inr ⟨h2, by omega⟩
+      · have hgt : B / 2 ^ 64 + 1 ≤ A / 2 ^ 64 := by omega
+        have : 2 ^ 64 * (B / 2 ^ 64 + 1) ≤ 2 ^ 64 * (A / 2 ^ 64) := Nat.mul_le_mul_left _ hgt
+        have hmul : 2 ^ 64 * (B / 2 ^ 64 + 1) = 2 ^ 64 * (B / 2 ^ 64) + 2 ^ 64 := by ring
+        omega
+
+/-- Unified 128-bit `rem * T + carry` Merkle-node reconstruction arithmetic
+    matching BOTH `vf_start` (`authTopReconstruct`) and `ht_verify` (`auth0Reconstruct`). -/
 theorem u128_mul_add_merkle {rem T carry : Nat}
     (hT : T < 2 ^ 64) (hcarry : carry < 2 ^ 64) (hfit : rem * T + carry < 2 ^ 128) :
     let r0 : Word := BitVec.ofNat 64 (rem % 2 ^ 64)
@@ -310,6 +372,27 @@ theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Type}
       SimRun image t (ideal₂ a) m₂ (fun u b c₂ => Q u b (c₁.add c₂))) :
     SimRun image s (ideal₁ >>= ideal₂) (m₁ + m₂) Q :=
   (h₁.bind h₂).conseq le_rfl (by rintro u b c ⟨_, _, _, _, _, _, hq, _, rfl⟩ _; exact hq)
+
+theorem allQueriesBounded_pure {α : Type} (a : α) :
+    AllQueriesBounded (pure a : OracleComp HashSpec α) := trivial
+
+theorem allQueriesBounded_hQuery (q : Query) (hq : q.blocks ≤ MEMORY_BYTES / 64) :
+    AllQueriesBounded (hQuery q) := ⟨hq, fun _ => trivial⟩
+
+theorem allQueriesBounded_bind {α β : Type} {p : OracleComp HashSpec α}
+    {k : α → OracleComp HashSpec β}
+    (hp : AllQueriesBounded p) (hk : ∀ a, AllQueriesBounded (k a)) :
+    AllQueriesBounded (p >>= k) := by
+  induction p using OracleComp.inductionOn with
+  | pure a => simpa using hk a
+  | query_bind q f ih =>
+    rw [bind_assoc]
+    exact ⟨hp.1, fun v => ih v (hp.2 v)⟩
+
+theorem allQueriesBounded_run (sub : Submission) (prog : Program) (inp : Input sub.sizes prog)
+    (hb : AllQueriesBounded (Riscv.execute (sub.image prog) CYCLE_LIMIT (initialState sub prog inp))) :
+    AllQueriesBounded (sub.run prog inp) := by
+  unfold Submission.run; exact allQueriesBounded_bind hb fun _ => trivial
 
 theorem eval_run_output (sub : Submission) (prog : Program) (inp : Input sub.sizes prog) (h : Hash) :
     (evalWithAnswerFn h (sub.run prog inp)).output =

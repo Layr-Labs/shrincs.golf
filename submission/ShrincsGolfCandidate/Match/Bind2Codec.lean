@@ -2,6 +2,12 @@
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.S2795.CodecProof
 
+/-!
+# Only one byte string decodes to a parsed signature (`Bind2Codec.lean`)
+
+`encode_decode`, as in `S2795/CodecProof.lean`: all 22,032 bits of an accepted string are fixed by the parsed signature, and every parsed field is in
+its range (counters, nonces, remainders, top digits).
+-/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
 
@@ -10,6 +16,7 @@ open ShrincsGolfCandidate.S2795 (FracCodec.encode FracCodec.decodeChecked FracCo
   FracCodec.encode_of_decodeChecked ofBits)
 open ShrincsGolfCandidate.S2795.CodecBits (getLsbD_ofBits testBit_extract testBit_low join_low getD_A getD_B getD_C ext_getD)
 
+/-! ### Digits -/
 
 theorem offs : OFF_CHAIN = 91 ∧ OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧
     OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 ∧ STREAM_BITS = 4145 ∧
@@ -26,6 +33,7 @@ def headRad : List Nat :=
 theorem mapFin {α : Type} (n : Nat) (f : Nat → α) : (List.finRange n).map (fun c => f c.val) = (List.range n).map f := by
   rw [← List.map_coe_finRange_eq_range, List.map_map]; rfl
 
+/-- Top digit of path node `j`. -/
 def hiN (p : ParsedSig) (j : Nat) : Nat := if h : j < N_MERKLE then p.hi ⟨j, h⟩ else 0
 theorem hiN_val (p : ParsedSig) (j : Fin N_MERKLE) : hiN p j.val = p.hi j := dif_pos j.isLt
 
@@ -57,6 +65,7 @@ theorem chainLike_succ (p : ParsedSig) (i : Fin N_CHAINS) : p.chainLike (1 + i.v
   have h : 1 + i.val - 1 = i.val := by omega
   simp [ParsedSig.chainLike, h]
 
+/-! ### The decoder in named pieces -/
 
 def carryN (raw : Sig) (ds : List Nat) (c : Nat) : Nat := (raw.extractLsb' (OFF_CARRY + 105 * c) 105).toNat + ds.getD (6 + c) 0 * 2 ^ 105
 def topN (raw : Sig) (ds : List Nat) : Nat := (raw.extractLsb' OFF_TOP 80).toNat + ds.getD 5 0 * 2 ^ 80
@@ -91,6 +100,7 @@ theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22032) : (encodeSig p).ge
     else (FracCodec.encode smallRad (smallDigits p)).testBit (k - OFF_SMALL) := by
   rw [encodeSig, getLsbD_ofBits, decide_eq_true (show k < 8 * S_BYTES from h), Bool.true_and]
 
+/-! ### Encoding a decoded signature -/
 
 section
 variable {raw : Sig} {ds : List Nat} (hv : FracCodec.valid smallRad ds = true)
@@ -202,6 +212,7 @@ theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMA
 
 end
 
+/-- Canonical salts and mixed-radix checking exclude alternate encodings. -/
 theorem encode_decode {raw : Sig} {p : ParsedSig} (h : decodeSig raw = some p) :
     Encodable p ∧ encodeSig p = raw := by
   rw [decodeSig_eq] at h

@@ -1,5 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZd
+/-! # Round 0 of the pair table, kernel program: same leaf (`PairKZe.lean`) -/
 namespace P512Z
 open P512S hiding cm gU
 open P512P
@@ -7,6 +8,7 @@ open Finset PowerSeries P512K
 open P512G hiding cond_ble an_eq g2 uP
 open scoped Nat
 set_option exponentiation.threshold 100000
+/-- Coefficients up to `q - n`. -/
 noncomputable def lo (q n : ℕ) (p : PS) : PS := mk fun s => if n + s ≤ q then coeff s p else 0
 theorem tri_go {go : ℕ} (g0 : 0 < go) (a h o : ℚ) (F : ℕ → ℕ → ℚ) (R : ℕ) : tri R (a / (32 * go)) (h / (32 * go)) (o / (32 * go)) F = (1 / (go * 2 : ℕ)) ^ R * (R ! * coeff R (g2 (a / 16) (h / 16) F * ex (o / 16))) := by
   have g1 : (go : ℚ) ≠ 0 := by positivity
@@ -17,6 +19,7 @@ theorem g2_lo {q n i : ℕ} {a h o : ℚ} {F F' : ℕ → ℕ → ℚ} (a0 : 0 �
     rw [lo, coeff_mk, if_pos (by omega), g2, coeff_mk, g2, coeff_mk]
     refine sum_le_sum fun j hj => div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hF _ _ ?_) (by positivity)) (by positivity)
     have := mem_range.mp hj; omega) fun s _ => ex_nn o0 s
+/-- One packed row of `gM` or `gU`. -/
 theorem lo_pp {q n e a h : ℕ} {F : ℕ → ℕ → ℚ} {f : ℕ → ℕ → ℕ} {l : ℕ → ℕ} (hF : ∀ j k, n + j + k ≤ q → 0 ≤ F j k ∧ F j k * 2 ^ e = (f j k : ℕ))
     (hl : ∀ s ≤ q, l s = cond (Nat.ble (n +. s) q) (an (fun j => get 0 (get [] (w2 q a h) j) (s -. j) *. f j (s -. j)) (List.range (Nat.succ s)) 0) 0) (hb : ∀ s ≤ q, l s ≤ 2 ^ 200) :
     PP B9 q (2 ^ 200) (2 ^ (56 + e)) (pk B9 (tab (Nat.succ q) l)) (lo q n (g2 (a / 16) (h / 16) F)) := by

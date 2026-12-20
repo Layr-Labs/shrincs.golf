@@ -4,6 +4,7 @@
 -- Extract the high-word adjustment, prepare the stride and relink the unrank blocks. Unpack both row starts and the common digit width. The split continues to use full rows. Keep the independent split blocks separate from the decoder proof.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
 
+/-! # Lane W: the blocks of `unrank_wots` and the search for the split -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 
@@ -114,6 +115,7 @@ theorem uwQ_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6)) {l : Fin 4} {m : Word
     simp only [SymState.toState_getReg, uwQs.res, RegFile.get, E.eval, BinOp.eval, h10, g1, g2, g3, g4] <;> clear h g1 g2 g3 g4 <;>
     fin_cases l <;> decide
 
+/-- One comparison of the word number `r` with the block size `x * y`. -/
 theorem cmp_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 17)) {r x y : Nat} (hr : r < 2 ^ 128) (hx : x < 2 ^ 64) (hy : y < 2 ^ 64)
     (v8 : accessValid (s.getReg .x8) 8 = true) (v9 : accessValid (s.getReg .x9) 8 = true)
     (h8 : s.getMem (s.getReg .x8) = BitVec.ofNat 64 x) (h9 : s.getMem (s.getReg .x9) = BitVec.ofNat 64 y)
@@ -238,8 +240,10 @@ theorem uwR_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 46)) {S : Nat} (hS : S % 
   rw [← h2]; rfl
 end
 
+/-- Ranks of the words whose left half has sum `j`. -/
 def sc (w plain g V j : Nat) : Nat := count w plain 11 j * count w g g (V - j)
 
+/-- The search for the sum of the left half. -/
 theorem split_run {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCore) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg0 : 10 ≤ g) (hg : g ≤ 11)
     (hV : V ≤ 443) (ht : Fits tbl 11) (htR : Fits right g) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 17) →
     Table s tbl w plain 11 V → Table s right w g g V → r < ∑ j ∈ Finset.range fuel, sc w plain g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →

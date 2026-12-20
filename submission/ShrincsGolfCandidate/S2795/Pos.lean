@@ -14,6 +14,8 @@ In these layers a deep leaf has weight 5 and a shallow leaf weight 6.
 
 namespace ShrincsGolfCandidate.S2795
 
+abbrev H_TOTAL : Nat := 37
+
 /-- Every tree is full: the deep leaves fill their part of height 0, the shallow leaves the rest of height 1. -/
 theorem tree_full : ∀ l < 4, htDeep l % 2 = 0 ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) := by decide
 

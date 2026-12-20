@@ -8,6 +8,8 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 import ShrincsGolfCandidate.Match.Machine.DpCells
 
+/-! # Shared sliding sum and block transfer routines -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -43,6 +45,8 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x518c takeRowCode
   copy : CodeAt im 0x5190 setCopyCode
   done : CodeAt im 0x51a4 copyExitCode
+
+theorem runtime_length : runtimeCode.length = 26 := by rfl
 
 variable {im : Image}
 
@@ -124,6 +128,8 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
   have e : s.getReg .x11 + 4096#64 = W (scratch (k+1)) := by rw [ha,next_scratch]
   exact ⟨_,st,rfl,rfl,rfl,rfl,rfl,e,⟨ha,hb,e,rfl,rfl⟩,fun _ => rfl⟩
 
+/-- Evaluate all 444 coefficients. The compact destination takes the
+exact prefix requested by the existing symmetric table layout. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))

@@ -10,6 +10,8 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Window
 def fullSize (w : Table) :=
   w.length == 3 && w.all (fun r => r.length == 28)
+theorem dataSize : (dataNew.length == 3 && dataNew.all (fun t =>
+    t.length == 28 && t.all (fun r => r.length == 3))) = true := by decide +kernel
 theorem sizeO : fullSize weightsO = true := by decide +kernel
 theorem sizeN : fullSize weightsN = true := by decide +kernel
 theorem sizeM : fullSize weightsM = true := by decide +kernel
@@ -19,6 +21,29 @@ theorem sizeJ : fullSize weightsJ = true := by decide +kernel
 theorem sizeI : fullSize weightsI = true := by decide +kernel
 theorem sizeH : fullSize weightsH = true := by decide +kernel
 theorem sizeG : fullSize weightsG = true := by decide +kernel
+def Weighted8 : Prop :=
+  fullSize weightsO = true ∧
+  weighted dataNew weightsO (scaled scaleONew rONew) (scaled scaleONew dONew) (scaled scaleONew hONew) (scaled scaleONew lONew) (scaled scaleONew pONew) ∧
+  fullSize weightsN = true ∧
+  weighted dataNew weightsN (scaled scaleNNew rNNew) (scaled scaleNNew dNNew) (scaled scaleNNew hNNew) (scaled scaleNNew lNNew) (scaled scaleNNew pNNew) ∧
+  fullSize weightsM = true ∧
+  weighted dataNew weightsM (scaled scaleMNew rMNew) (scaled scaleMNew dMNew) (scaled scaleMNew hMNew) (scaled scaleMNew lMNew) (scaled scaleMNew pMNew) ∧
+  fullSize weightsL = true ∧
+  weighted dataNew weightsL (scaled scaleLNew rLNew) (scaled scaleLNew dLNew) (scaled scaleLNew hLNew) (scaled scaleLNew lLNew) (scaled scaleLNew pLNew) ∧
+  fullSize weightsK = true ∧
+  weighted dataNew weightsK (scaled scaleKNew rKNew) (scaled scaleKNew dKNew) (scaled scaleKNew hKNew) (scaled scaleKNew lKNew) (scaled scaleKNew pKNew) ∧
+  fullSize weightsJ = true ∧
+  weighted dataNew weightsJ (scaled scaleJNew rJNew) (scaled scaleJNew dJNew) (scaled scaleJNew hJNew) (scaled scaleJNew lJNew) (scaled scaleJNew pJNew) ∧
+  fullSize weightsI = true ∧
+  weighted dataNew weightsI (scaled scaleI rI) (scaled scaleI dI) (scaled scaleI hI) (scaled scaleI lI) (scaled scaleI pINew) ∧
+  fullSize weightsH = true ∧
+  weighted dataNew weightsH (scaled scaleH rH) (scaled scaleH dH) (scaled scaleH hH) (scaled scaleH lH) (scaled scaleH pHNew) ∧
+  fullSize weightsG = true ∧
+  weighted dataNew weightsG (scaled scaleG rG) (scaled scaleG dG) (scaled scaleG hG) (scaled scaleG lG) (scaled scaleG pGNew)
+theorem hWeighted8 : Weighted8 :=
+  ⟨sizeO, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsONew, sizeN, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsNNew, sizeM, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsMNew, sizeL, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsLNew, sizeK, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsKNew, sizeJ, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsJNew, sizeI, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsINew, sizeH, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsHNew, sizeG, weighted_of_parts (by decide +kernel) (by decide +kernel) sumsGNew⟩
+theorem checked21 : Weighted8 ∧ TwentyOneEvidence ∧
+  Prices7 ∧ AllBills7 ∧ Unchanged7 := ⟨hWeighted8,windowTwentyOne⟩
 end Pair54.Window
 
 set_option Elab.async false
@@ -123,5 +148,14 @@ theorem route_bound {U a b : Nat} [NeZero U] {ss : List Source} {vs : Table}
   obtain ⟨mh, ml⟩ := clip_round (s := s) hc hm hh hl
   exact split_counted hp mh ml hr hf he ht
 
+def Routes8 : Prop :=
+  RouteBound 64 3110333757880712215973914390876313878528 85189402003117299541399733506074419403076171875 src2New (dataNew.getD 2 []) ∧
+  RouteBound 32 3110333757880712215973914390876313878528 141982336671862165902332889176790699005126953125 src1New (dataNew.getD 1 []) ∧
+  RouteBound 16 3110333757880712215973914390876313878528 236637227786436943170554815294651165008544921875 src0New (dataNew.getD 0 [])
+theorem routes8 : Routes8 :=
+  ⟨route_bound link2New, route_bound link1New, route_bound link0New⟩
+
+theorem linked21 : Routes8 ∧ Weighted8 ∧ TwentyOneEvidence ∧ Prices7 ∧ AllBills7 ∧ Unchanged7 :=
+  ⟨routes8, checked21⟩
 end
 end Pair54.Window

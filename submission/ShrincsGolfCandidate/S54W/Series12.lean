@@ -12,6 +12,7 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Local11
 open P512G P512K Pair54.Head0
 
+-- With a single owner, every term except m = N has a positive power of zero.
 private theorem lI_single (T : T2) (N x : ℕ) :
     lI T 1 N x = get 0 (get [] (pas 28) (28 -. N)) N *. rd 10 P64 T N 0 x := by
   unfold lI

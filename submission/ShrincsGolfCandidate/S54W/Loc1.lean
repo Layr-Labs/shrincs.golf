@@ -11,6 +11,9 @@ namespace Pair54.Wide
 open Pair54.Local11.Fan
 open P512G P512K
 run_cmd do
+  -- Only for generation. Select each packed cell once, then read the
+  -- 64-bit digits at 29*x+z. The checks still compare the packed tables
+  -- with the individual book values using the original rd.
   let packBooks := fun (books : List (ℕ × T2)) => tab 9 fun a => tab (29 - a) fun b =>
     let cells := books.map fun (w, t) => (w, get 0 (get [] t a) (if a < 8 then b else a+b))
     pk B7 ((ix (a+b)).map fun (x,z) =>
@@ -19,6 +22,8 @@ run_cmd do
   let nt := Pair54.Head1.ranks
   let cp := [7,7,6,3]
   let B := Pair54.Head1.wide
+  -- Head1 has already projected these ranks and checked the seven
+  -- weight-specific tables. Reuse those exact digits in the packed rows.
   let R11 := Pair54.Head1.local1
   let DL1 := DLg 8 PRg R11
   let uJb := gnO 8 29 28 512 1 B P64 Q40 (wY 1382 1024) R11
@@ -79,6 +84,7 @@ run_cmd do
   Pair54.Digits6.emit64 `Kh4 (rH 4096 Pair54.Head1.uF1)
   addLit `T14r (packBooks [(4, uT4), (2, uT2), (1, uT1), (4, uT12), (2, uT10), (1, uT9)])
   addLit `T8r (packBooks [(1, uT8)])
+  -- Store the same seven envelopes for the independent checks in WideEnd17.
   Pair54.Split.proofTable `squareBook8 uS8
   Pair54.Split.proofTable `squareBook4 uS4
   Pair54.Split.proofTable `squareBook2 uS2

@@ -62,6 +62,7 @@ theorem fo_4 (D : Dt1) (e : L16) : L0.FS (fo D 4) e = (fun N x z => t4 10 (tFS4 
     (e.val % 4 = 0 → L0.FQ (fo D 4) e = t3 10 (tFQ4 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 4) e = t3 10 (tFQ4 (rZ e))) := by
   simp only [L0, P512G.pF, (ix_fo D).2.2.2.2]
   exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
+/-- **Literals that do not depend on `g`.** -/
 theorem z_lc (D : Dt1) : P512Z.LcOK L0 D Wide.L0r where
   K i hi := by interval_cases i <;> decide +kernel
   S i hi := by
@@ -95,6 +96,7 @@ theorem z_lg1 (D : Dt1) : P512Z.LgOK L0 D Wide.L0r.J 1 Groups.Lgr1 where
   PPD := cls_e (cls_D tPPx (se aPP_1_1_eq (by decide)) (se aPP_2_1_eq (by decide)) (se aPP_5_1_eq (by decide)) (se aPP_6_1_eq (by decide)) (se aPP_9_1_eq (by decide)) (se aPP_10_1_eq (by decide))) cD0 fun _ _ => rfl
   PQH := cls_e (cls_0 (se aPQ_0_1_eq (by decide))) rfl fun e he => by simp only [L0, if_pos (mH he)]; rfl
   PQD := cls_e (cls_D tPQx (se aPQ_1_1_eq (by decide)) (se aPQ_2_1_eq (by decide)) (se aPQ_5_1_eq (by decide)) (se aPQ_6_1_eq (by decide)) (se aPQ_9_1_eq (by decide)) (se aPQ_10_1_eq (by decide))) rfl fun e he => by simp only [L0, if_neg (mD he)]
+/-- **Literals for `g = 2`.** -/
 theorem z_lg2 (D : Dt1) : P512Z.LgOK L0 D Wide.L0r.J 2 Wide.Lgr2 where
   K2 := se aK2_2_eq (by decide)
   J h := by change Ser Wide.aJ0 _; rw [← aJ0_eq]; exact aJ_ok _ _
@@ -133,6 +135,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 attribute [local instance 10] Classical.propDecidable
 noncomputable section
 theorem card0 : Fintype.card Rank = 512 := Fintype.card_fin 512
+-- Fractions over labelled ranks, with one visitor assignment shared by both tests.
 def single {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Lf) (r : Z → Lf) : ℚ :=
   (c1 (digits Row.first) M l r : ℚ) / (Fintype.card Rank : ℚ) ^ (M.card + 1)
 def paired {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Lf) (r : Z → Lf) : ℚ :=
@@ -140,12 +143,15 @@ def paired {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Lf) (r :
 def T1OK (q : ℕ) (w : L16 → ℚ) (K : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x : ℕ),
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then single M l r * ∏ i, w (dx l (r i)) else 0) ≤
     K M.card (Fintype.card Z - M.card) x
+/-- One owner, one leaf, two words. -/
 def T2OK (q : ℕ) (w : L16 → ℚ) (K : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x : ℕ),
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then paired M l l r * ∏ i, w (dx l (r i)) else 0) ≤
     K M.card (Fintype.card Z - M.card) x
+/-- Two owners of one group, one leaf. -/
 def TGOK (q : ℕ) (w : L16 → ℚ) (J : Tb4) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M M' : Finset Z) (l : L16) (x : ℕ), Disjoint M M' →
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then single M l r * single M' l r * ∏ i, w (dx l (r i)) else 0) ≤
     J M.card M'.card (Fintype.card Z - M.card - M'.card) x
+/-- One owner that signed for the whole group, leaves `l` and `l xor e`: `T N x z`. -/
 def TLOK (q : ℕ) (e : L16) (w : L16 → ℚ) (T : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (l : L16) (x z : ℕ), Fintype.card Z ≤ q → x + z ≤ Fintype.card Z →
   (umean (Z → L16) fun r => if hs univ {l} r = x ∧ hs univ {dx l e} r = z then paired univ l (dx l e) r * ∏ i, w (dx l (r i)) else 0) ≤ T (Fintype.card Z) x z
 
@@ -162,18 +168,21 @@ structure Valid (q : ℕ) (X : R1T) (L : R0T) : Prop where
 
 section
 variable {B d : ℕ} {T : List (List ℕ)} {k t v : ℕ} {ke τ ν : ℚ}
+/-- `T1OK`. -/
 theorem t1_of (e : Lf) (k0 : 0 ≤ ke) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (hk : ke ≤ k / 1024) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024) (ck : chO 10 29 28 512 1 B P64 Q40 (wL (rZ e).val k t v) Head0.local1 T = true) :
     T1OK 28 (P512S.wt e ke τ ν) (t3 10 T) := fun Z _ _ M l x hq hx => by
   rw [← card0] at ck
   have := fin1 cd0 (tg1 cd0) Head0.grid1 (by norm_num) (by rw [pow_one]) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sZ_aut e l) (fun x => P512S.wt e ke τ ν (dx l x)) (fun x => wt_nonneg e k0 t0 v0 _)
     (wt_sZ hk ht hv) (fun r => single M l r) fun r => by rw [sZ_0]; exact le_rfl
   rw [sZ_0] at this; exact this
+/-- `T2OK`. -/
 theorem t2_of (e : Lf) (k0 : 0 ≤ ke) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (hk : ke ≤ k / 1024) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024) (ck : chO 10 29 28 512 2 B P64 Q40 (wL (rZ e).val k t v) Head0.local2 T = true) :
     T2OK 28 (P512S.wt e ke τ ν) (t3 10 T) := fun Z _ _ M l x hq hx => by
   rw [← card0] at ck
   have := fin1 cd0 (tg2 cd0) Head0.grid2 le_rfl (by rw [Fintype.card_prod, pow_two]) (by norm_num) (by norm_num) Q40_pos ck M hq (fun _ => by omega) hx (sZ_aut e l) (fun x => P512S.wt e ke τ ν (dx l x)) (fun x => wt_nonneg e k0 t0 v0 _)
     (wt_sZ hk ht hv) (fun r => paired M l l r) fun r => by rw [sZ_0, ← cn2_mx]; exact le_rfl
   rw [sZ_0] at this; exact this
+/-- `TLOK`. -/
 theorem tl_of {G : List T4} {C : List (List T4)} (e : Lf) (he : rZ e ≠ 0) (hd : lv 0 (rZ e) = d) (hG : gTB Head0.ranks [4,6,8,8] d = G) (hC : gTC Head0.ranks [4,6,8,8] d = C) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024)
     (ck : chT 10 1 28 512 B P64 Q40 (wL (rZ e).val 1024 t v) (rZ e).val d G C T = true) : TLOK 28 e (P512S.wt e 1 τ ν) (fun N x z => t4 10 T N 0 x z) := fun Z _ _ l x z hq hx => by
   rw [← card0] at ck
@@ -277,6 +286,7 @@ theorem PQD_ok (e : Lf) (h : e.val % 4 ≠ 0) : T1OK 28 (P512S.wt e (1229 / 1024
   refine t1_of (B := Head0.wide) (k := 1229) (t := 1229) (v := 1024) e (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) ?_
   rcases rZ_D e h with c | c | c | c | c | c <;> rw [c]
   exacts [tPQ_1_ok, tPQ_2_ok, tPQ_5_ok, tPQ_6_ok, tPQ_9_ok, tPQ_10_ok]
+/-- **The local tables of round 0.** -/
 theorem L0_ok {X : R1T} (w : W1 X) : Valid 28 X L0 where
   k2 := by rw [w.kO]; exact t2_of (B := Head0.wide) (k := 1024) (t := 1382) (v := 1024) 0 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by rw [rZ_0]; exact Head0.tK2_ok)
   j := by
@@ -551,6 +561,7 @@ theorem price_bound {q i : Nat} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
   have h := allHeads lo hi i (hand q (selected q i))
   exact paid hi (cuts lo hi route) h.1 h.2
 
+-- The remaining raw inequality is about the actual off-diagonal path sum.
 def PathBound (U q i : Nat) :=
   paths (exactLaw (U := U) (q := q)) ≤ price q (selected q i) L0
 
@@ -583,6 +594,7 @@ theorem restrict_mean (M : Finset (Fin q)) (hr : r.val < 2) (f : (M → Rank) �
   simp only [umean_const]
 
 
+-- Children of two head owners can coincide only in the same residue class modulo 32.
 def peers (o : Fin q → ℕ) (a : ℕ) :=
   univ.filter fun i => o i % 32 = a % 32
 def exactSet (o : Fin q → ℕ) (a : ℕ) := univ.filter fun i => o i = a
@@ -735,6 +747,8 @@ theorem different {p y : Pth U} (s t : Bool) (v : Visitors U q)
     (umean_nonneg fun a => by split <;> norm_num)
     (umean_nonneg fun _ => (by norm_cast; exact ind_nonneg _))
 
+-- Keep labels fixed during each sum. A pointwise maximum of two books would
+-- charge the worse one separately for every realization of the visitor leaves.
 def charge (v : Visitors U q) (p y : Pth U) (r : Fin 15) : ℚ :=
   if hr : r.val < 2 then
     let o := byOwner v r
@@ -778,6 +792,7 @@ open Row P512G Finset ShrincsGolfCandidate.CodeW
 noncomputable section
 variable {U q : ℕ}
 
+-- The first path is averaged. The second is summed, including its suffix.
 def cost {A : Type} [Fintype A] (f : (Fin q → A) → A → A → ℚ) :=
   umean (Fin q → A) fun w => umean A fun x => ∑ y, f w x y
 
@@ -835,6 +850,7 @@ def mid (w : Fin q → Start U) (x y : Start U) (z : Fin q → Lf) (l m : Lf) :=
   else firstMoment (book U (label x) 1) o (owner1 x) l z *
     firstMoment (book U (label y) 1) o (owner1 y) m z
 
+-- The two labels are functions of the starts. Neither is resampled at the second head.
 def suffix (w : Fin q → Start U) (x y : Start U) (z : Fin q → Lf) (l m : Lf) :=
   cost (fun (b : Fin q → Back) t u =>
     if y = x ∧ m = l ∧ u = t then 0 else
@@ -1124,6 +1140,7 @@ theorem lawJ {q : ℕ} {w : L16 → ℚ} {J : Tb4} (h : TGOK q w J) {a b : Fin g
   rw [pullE, ← mean_gg ab fun m m' => J m m' (Fintype.card Z - m - m') x]
   exact umean_mono fun e => h Z (ow a e) (ow b e) l x (ow_dis ab e) hq hx
 
+-- Average only the owner indices. Rank averaging is already in single and paired.
 def cv2 (P : I → Own1 n) (t s : Own0 n g) (l m : L16) : ℚ := umean (I → Fin g) fun e =>
   let A := univ.filter fun i => (P i).1 = t.1
   let B := univ.filter fun i => (P i).1 = s.1
@@ -1264,7 +1281,7 @@ theorem farG [NeZero (go * 2)] {q : ℕ} (hI : Fintype.card I = q) {X : R1T} (hX
     (fun f hf k hk => own2J h0 h1 h0' h1' (wF0 (hX.f e f hf)) (hw f) (hw' f) (hF f hf) d cq a b hk)
     (fun k hk => own2J h0 h1 h0' h1' (wP0 kb0 kh0) hp hp' hP d cq a b hk)
   refine le_trans (le_of_eq (umean_congr fun P => ?_)) (M.trans_eq ?_)
-  ·
+  · -- coverage on the event
     simp only [c]
     change inC (Wc u) S P * inC (Wc u') S' P * inC (Ec u u') (S ∪ S')ᶜ P * _ = _
     rw [inC_eq, inC_eq, inC_eq]
@@ -1524,6 +1541,7 @@ theorem diagU [NeZero (go * 2)] (h2 : 2 ≤ go) {q : ℕ} (hI : Fintype.card I =
     refine sum_congr rfl fun z _ => ?_
     rw [show (16 * (2 : ℕ) : ℚ) = 32 by norm_num]; ring
 
+-- Price a fixed ordered pair before summing over the second target.
 theorem oneCell (h2 : 2 ≤ go) {q : ℕ} (hI : Fintype.card I = q) {X : R1T}
     (hX : X.Ok q) {L : R0T} (hL : Valid q X L)
     {Φ : (I → Own1 (go * 2)) → Own1 (go * 2) → Own1 (go * 2) → ℚ}

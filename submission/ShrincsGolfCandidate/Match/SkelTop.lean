@@ -26,6 +26,7 @@ def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
 
+
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
     (hsign : (evalWithAnswerFn h (signIdeal sk msg)).isSome) :
@@ -109,6 +110,10 @@ theorem submission_completeness_of_owners {layout : Layout} {image : Program →
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
 
 end
+
+theorem signer_total (sk : SecretKey) :
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ :=
+  signer_total_of_owners (fun sk t base => (Red.SignU.inputs sk t base).owners) sk
 
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub69 layout image).Completeness :=

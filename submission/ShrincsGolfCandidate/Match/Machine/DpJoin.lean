@@ -13,6 +13,8 @@
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpTables
 
+/-! # Join the physical table pieces and recover the logical data -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -23,6 +25,7 @@ open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
+
 def tables : List Byte := (dpBytes 43 0 11 ++ middle) ++ dpBytes 54 1 11
 def folds : List Byte := (dataSections.take 2).flatMap Prod.snd
 
@@ -31,7 +34,7 @@ theorem original : verifyData = folds ++ tables ++ fixedTail := by
       (middle ++ (dpBytes 54 1 11 ++ fixedTail))) := by
     unfold verifyData
     rw [show dataSections = dataSections.take 2 ++ dataSections.drop 2 from
-      (List.take_append_drop 2 dataSections).symm]
+      (List.take_append_drop 2 dataSections).symm] -- split before either compressed row
     rw [List.flatMap_append]
     have t : dataSections.drop 2 =
         (RO_DP_43, dpBytes 43 0 11) :: (RO_DP_43_TAIL,middle) :: (RO_DP_54,[]) ::
@@ -45,6 +48,10 @@ private theorem size_split (s : List (Nat × List Byte)) :
     (s.flatMap Prod.snd).length =
     ((s.map fun (a,d) => (a,d.length)).map Prod.snd).sum := by
   rw [List.length_flatMap,List.map_map]
+  rfl
+
+theorem folds_len : folds.length = 3504 := by
+  rw [folds,size_split,List.map_take,dataSections_layout]
   rfl
 
 theorem tail_len : fixedTail.length = 12432 := by

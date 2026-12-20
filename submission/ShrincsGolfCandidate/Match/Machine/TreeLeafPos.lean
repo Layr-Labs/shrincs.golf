@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBlocks
 
+/-! # Lane T1: the straight-line part of `leaf_pos` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 

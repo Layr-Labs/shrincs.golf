@@ -1,11 +1,13 @@
--- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
--- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fc4 and 0x21e0; idea: RKursatV, submission 0ba8e4cd): cost constants (merge +6 per round, packed root +7)
--- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify V2): a merge round costs 6 more (`rndK`).
+-- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
+
+/-! # `bgs_verify`: the 15 rounds -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -31,6 +33,7 @@ shrincs_block d8 := symRun {} (cut 65 3) 0x16fc#64 40
 shrincs_block d9 := symRun {} (cut 68 1) 0x1708#64 40
 shrincs_block d10 := symRun {} (cut 169 2) 0x189c#64 40
 
+/-- Head of `bv_round_loop`: round `r`, top pair `t` of round `r + 1`. -/
 structure Rh (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
   pc : s.pc = 0x161c#64
@@ -38,6 +41,7 @@ structure Rh (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Pr
   fst : r ≠ 14 → NodeRegs s .x18 .x19 .x20 t.1
   snd : r ≠ 14 → NodeRegs s .x25 .x26 .x27 t.2
 
+/-- After the rank lookup. -/
 structure Ru (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
@@ -64,6 +68,7 @@ theorem Fr.ro {e : Env gd p} {s : MachineState} (h : Fr e s) : Survive.RodataAt 
   simp only [Env.rg, List.mem_cons, List.not_mem_nil, or_false] at ht
   rcases ht with rfl | rfl | rfl <;> simp only [Survive.RO_FOLD_ODD] at * <;> omega
 
+/-- The round length is loaded before the owner-specific cap pointer is installed. -/
 theorem Fr.levels {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 14) :
     LoadKind.fromWord .bu (s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r))) 4 = BitVec.ofNat 64 (roundL r) := by
   by_cases h1 : r = 1
@@ -84,6 +89,7 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
   have hlo := e.lo
   have ear : ∀ k, (BitVec.ofNat 64 r) <<< 3 + BitVec.ofNat 64 k = BitVec.ofNat 64 (k + 8 * r) := fun k => by
     rw [bv_shl_ofNat_eq _ 3 (by decide) (by omega), bv_ofNat_add]; congr 1; omega
+  -- address of the table row
   have st1 := blk 9 6 d1 rfl (by decide) s h.pc (by
     simp only [Result.obligs, d1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.fr.x2]; exact e.slotOk (k := 104) (by omega) (by omega))
   set u := d1.res.toState s with hu
@@ -114,6 +120,7 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
     · rw [uo _ (by omega)]; exact h.fr.ra
   have upc : u.pc = 0x1634#64 := rfl
   clear_value u
+  -- leaf, owner, word number
   have g : ∀ a, 0x1400 ≤ a → a < 0x1578 → u.getMem (BitVec.ofNat 64 a) = e.s0.getMem (BitVec.ofNat 64 a) := fun a h1 h2 => hFu.get a (by omega)
   have l1 : u.getMem (BitVec.ofNat 64 (8 * r) + 5120#64) = BitVec.ofNat 64 (gd.ch.leaf r) := by
     rw [← e.dg.leaves r hr, show (5120#64 : Word) = BitVec.ofNat 64 5120 from rfl, bv_ofNat_add, g _ (by omega) (by omega), bv_ofNat_add]; congr 2; omega
@@ -183,6 +190,7 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
   · omega
   · omega
 
+/-- What `ftsVerifyRoundsM` does at the bottom of round `r`. -/
 def botM (gd : GoodDigest) (p : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 (gd.ch.leaf r) (CodeW.cap 14 2 - (gd.ch.digitsAt gd.pos.U r).getD 2 0) ((gd.ch.digitsAt gd.pos.U r).getD 2 0) p.guard
   else ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) t
@@ -195,8 +203,10 @@ theorem rounds_succ (r : Nat) (t : Node × Node) : ftsVerifyRoundsM gd p (r + 1)
   · simp only [if_pos h]
   · simp only [if_neg h]
 
+/-- Base calls at the bottom of round `r`, before a possible second merge query. -/
 def botN (r : Nat) (ds : List Nat) : Nat := if r = 14 then ds.getD 2 0 else 1
 
+/-- After the last register moves: to the head of the climb. -/
 theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e r s) (hpc : s.pc = 0x1708#64)
     (h23 : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)) (hn : NodeRegs s .x18 .x19 .x20 nd) :
     ∃ t, Steps Survive.verifyImage s 1 1 t ∧ Hd e r (roundL r - 1) (gd.ch.leaf r) nd t := by
@@ -284,7 +294,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
     set v := d6.res.toState u with hv
     have vr : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have vpc : v.pc = 0x1ff4#64 := rfl
+    have vpc : v.pc = 0x2004#64 := rfl
     have v22 := (vr .x22 (by decide)).trans ((ur _ (by decide)).trans h22)
     have v10 : v.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0 := by
       simp only [hv, Result.toState_getReg, d6.res, RegFile.get, E.eval, BinOp.eval, u9, u23, BitVec.reduceToNat, Nat.reduceMod]
@@ -309,6 +319,15 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
       ((zr _ (by decide)).trans leaf) (nd := nd)
       (by refine ⟨?_, ?_, ?_⟩ <;> simp only [Result.toState_getReg, d8.res, RegFile.get, E.eval, yn.1, yn.2.1, yn.2.2])
     exact Sim.steps st5 3 (by decide) (by decide) (Sim.steps st6 1 le_rfl le_rfl (Sim.pure ht))
+
+/-- The two owner-dependent tables at round one each have four small caps. -/
+theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < roundL r) :
+    CodeW.capAt gd.pos.U (gd.owner r) r d ≤ 12 := by
+  unfold CodeW.capAt CodeW.capsAt
+  split
+  · subst r
+    split_ifs <;> revert d <;> decide
+  · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
 
 def rndK (r : Nat) : Nat :=
   if r = 0 then 1719 else if r = 1 then 1698 else if r < 14 then 1476 else 1196
@@ -382,6 +401,7 @@ theorem wk_bot_exact (gd : GoodDigest) (r : Nat) (hr : r < 15) :
 def sumK : Nat → Nat | 0 => 0 | r + 1 => rndK r + sumK r
 def sumB : Nat → Nat | 0 => 0 | r + 1 => 43 + sumB r
 
+/-- One round without the rest. -/
 theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) {K B : Nat}
     {Q : MachineState → Node × Node → Prop} (hrec : ∀ t q', TopQ e r q' t → Sim t (ftsVerifyRoundsM gd p r q') (2 + K) B Q) :
     Sim s (ftsVerifyRoundsM gd p (r + 1) q) (rndK r + K) (43 + B) Q := by
@@ -407,6 +427,7 @@ theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : 
   rw [hL, Nat.add_sub_cancel] at hH
   exact Sim.bind (climb hr L _ nd u (by omega) hlf hH) hrec
 
+/-- Rounds `n` down to 0. -/
 theorem rounds (MG : MergeSpec) {e : Env gd p} : ∀ (n : Nat) (q : Node × Node) (s : MachineState), n < 15 → Rh e n q s →
     Sim s (ftsVerifyRoundsM gd p (n + 1) q) (sumK (n + 1)) (sumB (n + 1)) (fun t q => Root e q t) := by
   intro n

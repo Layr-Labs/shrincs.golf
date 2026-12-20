@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.UnsentTab1
 import ShrincsGolfCandidate.Match.UnsentBudJoint
 
+
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
@@ -20,6 +21,8 @@ theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h
   refine card_le_card_of_injOn (fun p => (Fin.castLE hn p.1, Fin.castLE hm p.2)) (fun p hp => ?_) fun p _ q _ h => ?_
   · simpa using hp
   · exact Prod.ext (Fin.castLE_injective hn (congrArg Prod.fst h)) (Fin.castLE_injective hm (congrArg Prod.snd h))
+
+
 
 namespace Weighted
 section
@@ -178,6 +181,9 @@ theorem geo_scaled {x z y d : ℝ} {C E b : ℕ} {F G : ℕ → ℝ}
   exact add_le_add le_rfl (sum_le_sum fun s hs =>
     mul_le_mul_of_nonneg_right (geo_pT y1 _ _ _) (sub_nonneg.mpr (hm s (mem_range.mp hs))))
 
+theorem errG_nn {κ : ℝ} (h : 0 ≤ κ) : ∀ s : Shp, 0 ≤ errG κ s
+  | .tip _ => le_rfl
+  | .join b n l r => add_nonneg (add_nonneg (errG_nn h l) (errG_nn h r)) (add_nonneg (pr_nonneg _) (by positivity))
 end ShrincsGolfCandidate.Match
 
 namespace ShrincsGolfCandidate.S2769.BudU
@@ -187,6 +193,10 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
 open ShrincsGolfCandidate.Match (errG)
 open ShrincsGolfCandidate.Match.Cost (S S_pos pwL pwL_le Jn rtU Bd Mon Tt)
+
+theorem zr_times : zr ^ 2097152 ≤ 2 ^ 9 := by
+  rw [zr, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast 2 9]
+  exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
 
 end ShrincsGolfCandidate.S2769.BudU
 

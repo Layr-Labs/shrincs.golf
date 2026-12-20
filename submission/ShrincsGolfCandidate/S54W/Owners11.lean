@@ -6,6 +6,8 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Local11
 open P512G Pair54.Head0
+-- The general evaluator starts with twelve zeros. With a nonzero first
+-- multiplicity it writes exactly A entries, as does the running-power loop.
 private theorem countLength (A : ℕ) (s : List ℕ) (g : List (List ℕ))
     (nz : Nat.beq (get 0 (get [] g 0) 0) 0 = false) :
     (owG A s g).length = A := by
@@ -143,6 +145,9 @@ theorem tFP3_2_k : chO 10 29 28 512 1 wide P64 Q40 WtFP3_2 local1 tFP3_2 = true 
   simp only [chO, kyOU, ← counts_eq]
   decide +kernel
 theorem tFP3_2_ok : chO 10 29 28 512 1 wide P64 Q40 (wL 2 4096 1179 1102) local1 tFP3_2 = true := (by decide +kernel : WtFP3_2 = wL 2 4096 1179 1102) ▸ tFP3_2_k
+-- In the Q rows the two distinguished weights coincide. Only the
+-- residue modulo four affects wL. Reuse its table and check the original
+-- weight vector at every offset in the corresponding _ok proof.
 def WtFQ3_5 := WtFQ3_1
 def tFQ3_5 := tFQ3_1
 theorem tFQ3_5_k : chO 10 29 28 512 1 wide P64 Q40 WtFQ3_5 local1 tFQ3_5 = true := tFQ3_1_k

@@ -52,6 +52,9 @@ theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+70 ∧ RAW + W
 /-- `BudVDigest.acc_nat`, `Security.sheet_acc` -/
 theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^70 * 255^13) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
 
+theorem packing : Q1 = 204739 ∧ Q2 = 131 ∧ Q3 = 67093 ∧ Q2 * K_MSG = 16177059 ∧
+    acc ≤ 1 / 2^16 ∧ 46563389 ≤ 2^26 := by decide +kernel
+
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
 theorem carried : (A / 5) * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, ShrincsGolfCandidate.S2769.LEAF_RADIX l ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
@@ -63,11 +66,20 @@ def rawBits : Nat := 91 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 -
 /-- The nonbinary part of each match divides the Merkle high radix. -/
 def oddAt (i d : Nat) : Nat :=
   (moduli.getD i []).getD d 1 / 2^((mb.getD i []).getD d 0)
+theorem divisors : ∀ i < 7, (moduli.getD i []).length = (mb.getD i []).length ∧
+    ∀ d < 10, (moduli.getD i []).getD d 1 = oddAt i d * 2^((mb.getD i []).getD d 0) ∧
+      oddAt i d ∣ A ∧ (moduli.getD i []).getD d 1 ∣ A * 2^120 := by
+  intro i hi
+  interval_cases i <;> decide +kernel
 
 def oddProd (i : Nat) := ((List.range 10).map (oddAt i)).prod
 def pathHigh : Nat := A^36 / (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd 4)
 def small : Nat := H1 * A^132 * pathHigh * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
 theorem wire : rawBits = 20829 ∧ small ≤ 2^1203 ∧ rawBits + 1203 = 8 * SZ := by decide +kernel
+theorem route_size : ∀ s < 3, out (4+s) = out 4 + 5*s ∧
+    pathHigh * (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd (4+s)) = A^36 := by
+  intro s hs
+  interval_cases s <;> decide +kernel
 /-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
 theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
   (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = 0) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length = ht i) ∧
@@ -80,6 +92,8 @@ theorem verify : verifyCalls = 2259 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by d
 /-- Calls of a tree without the search. -/
 def tree (l : Nat) : Nat := N l * (L l * (w l - 1) - cut l) + nCalls l
 def keygen : Nat := tree 3 + 3
+theorem tree_blocks : tree 0 = 569344 + 147 ∧ tree 1 = 914624 + 315 ∧
+    tree 2 = 569344 + 141 ∧ keygen = 380688 + 166 + 3 := by decide +kernel
 
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
@@ -90,6 +104,9 @@ theorem guard : (1:ℚ)/(H1*2^121) + 1/2^128 + 1/2^184 ≤ c ∧ ¬ (1:ℚ)/((H1
 theorem charges : (2:ℚ)*(1/(A*2^121) + 1/2^185) ≤ c ∧ (1:ℚ)/PF + 1/(A*2^121) + 1/2^185 ≤ c ∧
   (1:ℚ)/(A*2^120) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧ (KH:ℚ)/2^144 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧
   (1:ℚ)/(A*2^121) + 1/2^185 + (1/(A*2^120) + 1/2^184) ≤ c + c/2 ∧ 0 ≤ c ∧ c * 2^127 ≤ 1 := by decide +kernel
+/-- **Matched siblings**: the charge `(1 + LMAX^2/M)/M` of `matched_law` in `Match/Law.lean`, with `M = A * 2^120`. -/
+theorem matched_charge : (∀ i < 7, ∀ d < 10, (ls.getD i []).getD d 0 ≤ LMAX) ∧
+  (1:ℚ)/(A*2^120) * (1 + LMAX^2/(A*2^120)) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c := by decide +kernel
 
 /-! ### Chain starts (`RedBias`) -/
 def groups : Nat := 2^28 + 2^18 + 2^9 + 1
@@ -120,6 +137,7 @@ theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*
 /-- `Sheet.fresh`, `BudFPat.Z_pF` -/
 theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) ∧ (Z : ℚ) * pL l ≤ wt l := by decide +kernel
 def Nc : Nat → Nat → Nat | 0, _ => 1 | n+1, j => (25*36 + wt 0 + wt 2 + wt 3 + 512*36*j) * Nc n j + wt 1 * Nc n (j+1)
+theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 ∧ 299 ≤ (33-7)*(N 3/32) := by decide +kernel
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/

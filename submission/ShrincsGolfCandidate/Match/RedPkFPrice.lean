@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkESite
 import ShrincsGolfCandidate.Match.RedBillLaw4
-
 namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Scheme
@@ -11,9 +10,7 @@ open PkE (nC nS)
 open J8 (regular mergeFrameR1 seedExtra)
 open J4 (baseGuess halfBadCharge)
 open scoped ENNReal
-
 variable {sd : List GoodDigest} {sw : Words} {w0 w : Plant} {q : Query} {y : BitVec 256}
-
 theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞}
     (hA : Pr[A | $ᵗ BitVec 256] ≤ a) : Pr[fun w => A w.key | rem sd sw w0] ≤ a := by
   have F : Gen.Free (U := BitVec 256) (Seen sd sw w0) (fun w => w.key)
@@ -23,7 +20,6 @@ theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞}
       rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
         (fun s _ _ => Eq.refl (siteValue b.av s))
   exact F.prob_le _ hA
-
 theorem keys_class {v u : CircuitVals} {ks js : List Query} (h : Keys v u ks js)
     (hq : q ∈ ks) : Stable q ∨ ∃ a : Tip, q = (a.node v).q := by
   induction h with
@@ -34,7 +30,6 @@ theorem keys_class {v u : CircuitVals} {ks js : List Query} (h : Keys v u ks js)
       | same hs => exact .inl hs
       | tip a => exact .inr ⟨a,rfl⟩
     · exact ih hq
-
 theorem eighth_inputs {c : NodeCall} (hc : c.Ok) (hk : c.k = 0)
     (he : EarlyNode sd sw c w) :
     ∃ u, c.t.inputs c.k c.i = some u ∧
@@ -48,7 +43,6 @@ theorem eighth_inputs {c : NodeCall} (hc : c.Ok) (hk : c.k = 0)
     rw [STree.inputs,dif_pos ⟨rfl,a.hi⟩]
   · change _ = (ownerTops w.vals a.p).getD a.i 0
     rw [ownerTops,List.getD_eq_getElem _ _ (by simpa using a.hi),List.getElem_map,List.getElem_finRange]; rfl
-
 theorem eighth_hidden {c : NodeCall} (hc : c.Ok) (hk : c.k = 0) :
     Pr[EarlyNode sd sw c | rem sd sw w0] ≤ nC := by
   by_cases he : ∃ w, EarlyNode sd sw c w
@@ -75,14 +69,11 @@ theorem eighth_hidden {c : NodeCall} (hc : c.Ok) (hk : c.k = 0) :
     exact PkE.site_hidden (s := .bgsEdge ..) trivial hd c.a
   · refine (probEvent_mono fun b _ h => congrArg Prod.snd (eq b h)).trans ?_
     exact PkE.site_hidden (s := .bgsEdge ..) trivial hd c.b
-
-
 theorem finish_zero (h : Hash) (p o d i : Nat) (x : Node) :
     (evalWithAnswerFn h (ftsChainSaveM 16 p 0 o d i 0 x)).1 =
       evalWithAnswerFn h (ftsChainM p 0 o d i 0 (cap 0 d) x) := by
   simp only [ftsChainSaveM,show CodeW.capAt 16 o 0 d = cap 0 d from rfl,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
     show ∀ y, ftsChainM p 0 o d i (cap 0 d) 0 y = pure y from fun _ => rfl]
-
 theorem end_eighth (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 8)
     {x : VT} (he : w.selected (.fts p) 0 (8*o+i) = some x) :
     w.guardAt p o 2 i (cap 0 2) = some x.val := by
@@ -103,7 +94,6 @@ theorem end_eighth (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 8)
     simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(2+1) = 8 by decide,
       Nat.sub_self,he,Option.bind_some,SignU.low_inputs _ _ hj,Option.map_some]
     exact congrArg some hv.symm
-
 theorem end_quarter (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 4)
     {x : VT} (he : w.selected (.fts p) 1 (4*o+i) = some x) :
     w.guardAt p o 1 i (cap 0 1) = some x.val := by
@@ -125,7 +115,6 @@ theorem end_quarter (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 4)
       simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(1+1) = 4 by decide,
         show 2-1 = 1 by decide,he,Option.bind_some,madeOf,Option.map_some]
       exact congrArg some hv.symm
-
 theorem end_half (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 2)
     {x : VT} (he : w.selected (.fts p) 2 (2*o+i) = some x) :
     w.guardAt p o 0 i (cap 0 0) = some x.val := by
@@ -147,7 +136,6 @@ theorem end_half (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 2)
       simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(0+1) = 2 by decide,
         Nat.sub_zero,he,Option.bind_some,madeOf,Option.map_some]
       exact congrArg some hv.symm
-
 theorem children {p : PosN} {k i n : Nat} {x y : Node}
     (hk : k+1 < posULog p.val+3) (he : w.input (.fts p) (k+1) i = some (n,x,y)) :
     ∃ l r, w.selected (.fts p) k (2*i) = some l ∧ w.selected (.fts p) k (2*i+1) = some r ∧
@@ -162,8 +150,6 @@ theorem children {p : PosN} {k i n : Nat} {x y : Node}
       (v := v) (m := m) hk ha'
     refine ⟨l,r,?_,?_,ht'.2.1.symm,ht'.2.2.symm⟩ <;>
       simp only [Plant.selected,chosenA,ha,Option.bind_some] <;> assumption
-
-
 theorem ends {s : PairSite} {n : Nat} {x y : Node}
     (he : w.input (.fts s.pos) s.k s.i = some (n,x,y)) :
     w.guardAt s.pos s.owner.val s.depth.val (2*s.idx.val) (cap 0 s.depth.val) = some x ∧
@@ -185,7 +171,6 @@ theorem ends {s : PairSite} {n : Nat} {x y : Node}
     rw [Nat.add_assoc] at hr
     exact ⟨end_quarter p o.val (2*i.val) ho (by omega) hl,
       end_quarter p o.val (2*i.val+1) ho (by omega) hr⟩
-
   · have hi : i.val < 4 := i.isLt
     change w.input (.fts p) 1 (4*o.val+i.val) = _ at he
     obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 0) (by omega) he
@@ -193,7 +178,6 @@ theorem ends {s : PairSite} {n : Nat} {x y : Node}
     rw [Nat.add_assoc] at hr
     exact ⟨end_eighth p o.val (2*i.val) ho (by omega) hl,
       end_eighth p o.val (2*i.val+1) ho (by omega) hr⟩
-
 theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
     (hk : c.k = 1 ∨ c.k = 2 ∨ c.k = 3) :
     ∃ s : PairSite, c = s.node (c.a,c.b) := by
@@ -215,17 +199,14 @@ theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
   · rw [Nat.add_sub_cancel] at hi
     refine ⟨⟨p,⟨i,hi⟩,0,0⟩,?_⟩
     simp [PairSite.node,PairSite.i,PairSite.k]
-
 def GuardBound : Prop :=
   ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant), SkipOk sw → SignedConsistent sd sw →
     ∀ (p : PosN) (o d i st : Nat) (x : Node), o < posU p.val → d < 3 →
       i < 2^(d+1) → st ≤ cap 0 d → ¬ EdgeK (posU p.val) (hist sd p.val) 0 o d i st →
         Pr[fun w => w.guardAt p o d i st = some x | rem sd sw w0] ≤ nC
-
 section
 variable (guard : GuardBound)
 include guard
-
 theorem single (hk : SkipOk sw) (hc : SignedConsistent sd sw) (s : PairSite) (a : Node × Node)
     (hn : ¬ s.hidden sd) :
     Pr[fun w => s.masked .adversary sd w a | rem sd sw w0] ≤ nC := by
@@ -248,8 +229,6 @@ theorem single (hk : SkipOk sw) (hc : SignedConsistent sd sw) (s : PairSite) (a 
     obtain ⟨_,x,y,he,hd | hd⟩ := e.2.2
     · rw [hd.2]; exact (ends (s := s) he).1
     · exact (hd.1 hr).elim
-
-
 theorem private_pair (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     (hm : mergeFrameR1 q = none) (s : PairSite) (a : Node × Node) (hq : s.wire a = q)
     (he : ∀ w, regular w (sd,sw,q,y) → EarlyNode sd sw (s.node a) w) :
@@ -269,7 +248,6 @@ theorem private_pair (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     exact le_add_self
   · have hd : 3 - s.depth.val < 3 := by omega
     simp [J4.nodeGuess,PairSite.node,PairSite.k,hd]
-
 theorem fts (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     (hm : mergeFrameR1 q = none) {c : NodeCall} (hn : nodeFrame q = some c)
     {p : PosN} (ht : c.t = .fts p) (he : ∀ w, regular w (sd,sw,q,y) → EarlyNode sd sw c w) :
@@ -284,7 +262,6 @@ theorem fts (hk : SkipOk sw) (hc : SignedConsistent sd sw)
   obtain ⟨s,hs⟩ := pair_site hok ht (by omega)
   rw [hs] at he heq ⊢
   exact private_pair guard hk hc hm s _ ((PairSite.node_wire _ _).symm.trans heq) he
-
 open Classical in
 theorem private_guard (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     (he : ∀ w, regular w (sd,sw,q,y) → ∃ a : GuardRead, a.q = q ∧ a.hidden sd w) :
@@ -302,21 +279,15 @@ theorem private_guard (hk : SkipOk sw) (hc : SignedConsistent sd sw)
   obtain ⟨g,hg,h'⟩ := he b e
   obtain rfl := GuardRead.q_inj (ha.trans hg.symm)
   exact h'.2
-
 end
-
-
 open S2795.BudF (pr)
 open Classical
-
 def HT.Fresh [Fintype Site] : Prop :=
   ∀ (l : Fin 4) (tr : TreeN l.val) (q : Query) (v : CircuitVals),
     pr (fun x : HT.Draw => q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG
-
 section
 variable [Fintype Site] (fresh : HT.Fresh)
 include fresh
-
 theorem word (hc : SignedConsistent sd sw) (hm : mergeFrameR1 q = none)
     {f : WotsLeaf} {n : Nat} {a b : Node} (hf : wotsFrame q = some (f,n,a,b))
     (he : ∀ w, regular w (sd,sw,q,y) → EarlyMsg sw f q (a,b) w) :
@@ -327,10 +298,8 @@ theorem word (hc : SignedConsistent sd sw) (hm : mergeFrameR1 q = none)
   obtain ⟨l,tr,ht⟩ : ∃ l tr, f.sub = .ht l tr := by
     rw [WotsLeaf.sub,dif_neg hz]; exact ⟨_,_,rfl⟩
   exact (probEvent_mono fun w _ h => he w h).trans (msg_hidden hc f ht _ _ (fresh l tr q))
-
 variable (guard : GuardBound)
 include guard
-
 theorem other : OtherGuesses := by
   intro sd sw w0 q y hk hc hm
   have he (w) (h : regular w (sd,sw,q,y)) : J3.Guess w (sd,sw,q,y) := h.1
@@ -375,10 +344,8 @@ theorem other : OtherGuesses := by
           exact private_guard guard hk hc he
         · simp only [hw] at he ⊢
           exact word fresh hc hm hw he
-
 theorem guess_laws : J8.GuessLaws := Red.guesses (other fresh guard)
 end
-
 theorem guesses_of_guard [Fintype Site] (guard : GuardBound) : J8.GuessLaws :=
   guess_laws HT.Trace.fresh guard
 end ShrincsGolfCandidate.S2769.Red.PkF

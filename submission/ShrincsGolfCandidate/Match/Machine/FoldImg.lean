@@ -1,6 +1,5 @@
--- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
--- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
--- Modified 2026-12-19 (Yukon, F10b: one walk loop for plain and table chains; idea: RKursatV, submission 0ba8e4cd; removed the unused legacy verifier loop links verifyIndex, LoopMatch, loop_match, verify_loop, verify_chain)
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (without PR 1043's verify_* part, which is about prasincs's verifier fold), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify L): the old fold's unused loop-match lemmas (`verifyIndex`, `verify_loop`, `verify_chain`) are dropped; the verifier fold is one loop.
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -12,10 +11,14 @@
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
-import ShrincsGolfCandidate.Match.Machine.FoldLoopS
+import ShrincsGolfCandidate.Match.Machine.FoldCalls
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.S54F.Fold
+
+/-! # Shared fold tables, verifier loop sites and signer leaf calls
+
+The legacy image links remain at the end for the old tree callers. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -70,6 +73,7 @@ private theorem paddedFoldTable_congr {r s : S54F.Row}
     simp only [foldTableRow, hw, hschedule, hprefix]
   simp only [paddedFoldTable, foldTable, funext hrow]
 
+/-- Verifier's two embedded sections, with one table shared by each parity. -/
 theorem foldTable_link (l : Fin 4) :
     dataSections.getD (1 - l.val % 2) (0, []) =
       ((if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD), paddedFoldTable (S54F.package91 l)) := by
@@ -85,6 +89,8 @@ theorem foldTable_link (l : Fin 4) :
 
 namespace Fold91
 
+/-- The caller may use the scattered start matrix or the 528-byte selected
+leaf buffer. The output is always the three-root slot for the same leaf. -/
 theorem Space.fresh {l : Fin 4} {lf : Nat} (hl : lf < htN l) :
     Space (0x50000+24*(row91 l).size*lf) (0xd4000+72*lf) := by
   have n : htN l ≤ 992 := by fin_cases l <;> decide
@@ -103,6 +109,7 @@ theorem Space.selected {l : Fin 4} {lf : Nat} (hl : lf < htN l) :
   have h := Space.fresh hl
   exact ⟨by decide,by decide,by decide,h.dstLo,h.dstHi,h.dst8⟩
 
+/-- A common relocation rule for the keygen and signer body blocks. -/
 theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
     (link : CodeAt image entry (before ++ (leafCode l ++ after))) :
     CodeAt image (next entry before) (leafCode l) :=
@@ -112,6 +119,7 @@ theorem leaf_length (l : Fin 4) :
     (leafCode l).length = if l.val % 2 = 0 then 681 else 711 := by
   fin_cases l <;> decide +kernel
 
+/-- Exact execution charges, from the first start load to the last root store. -/
 theorem leaf_charge (l : Fin 4) :
     total l (row91 l).size =
       if l.val % 2 = 0 then ⟨22191,168975,1112,1112⟩
@@ -124,9 +132,15 @@ theorem section_mem (l : Fin 4) : (tabBase l, paddedFoldTable (row91 l)) ∈ dat
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht] at eq
   exact (show dataSections[1-l.val%2] = _ from eq) ▸ List.getElem_mem ht
 
+theorem sign_section (l : Fin 4) :
+    (tabBase l, paddedFoldTable (row91 l)) ∈ signDataSections :=
+  List.mem_cons_of_mem _ (section_mem l)
+
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
+
+
 
 namespace Trace
 
@@ -136,19 +150,34 @@ theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} 
   (split_code (split_code link).2).1
 
 theorem leaf_length (l : Fin 4) :
-    (Compact.leafCode l).length = 71 := by
+    (Compact.leafCode l).length = if l.val%2 = 0 then 150 else 156 := by
   fin_cases l <;> decide +kernel
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
-      if l.val = 1 then ⟨23870,145697,922,922⟩ else ⟨28560,175461,1112,1112⟩ := by
+      if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26892,173676,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
   simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
-  fin_cases l <;> first | decide | contradiction
+  fin_cases l <;> first | rfl | contradiction
 
+/-- Body cost before the caller's header and loop control. The bitmap
+term telescopes across leaf boundaries, with one final store after T3. -/
 def topCharge (n : Nat) : ExecCost :=
   let d := putCost 3 (946*n)
-  ⟨20132*n+d,142223*n+d,924*n,924*n⟩
+  ⟨18600*n+d,140568*n+d,924*n,924*n⟩
+
+theorem top_charge (lf : Nat) :
+    (topCharge lf).add (Compact.price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
+  have mono := put_mono 3 (show lf*946 ≤ lf*946+946 by omega)
+  rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
+  rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
+  simp only [topCharge,show 3%2 = 1 from rfl,
+    show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
+    ExecCost.add,ExecCost.mk.injEq,show 946*(lf+1) = lf*946+946 by omega,show 946*lf = lf*946 by omega]
+  omega
+
+theorem top_complete :
+    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨10799484,61050300,380688,380688⟩ := by decide
 
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -158,6 +187,7 @@ open SFit (bitmap cacheEnd points)
 set_option maxRecDepth 8000
 variable {image : Image} {base : Word} {s t : MachineState} {co : List Nat}
 
+/-- The signer appends a return instruction to each saved leaf body. -/
 theorem leaf_return {l : Fin 4} {tree lf src dst : Nat} (sp : Space src dst) (hlo : lf < htN l)
     (bank : Compact.Sites image) (origin : base = Compact.saved l)
     (link : CodeAt image (Compact.core l) (Compact.leafCode l))
@@ -189,6 +219,9 @@ theorem leaf_return {l : Fin 4} {tree lf src dst : Nat} (sp : Space src dst) (hl
 
 namespace TopLoop
 
+/-! The 48-word driver is relocatable. Its two absolute targets are the
+saved T3 body and final bitmap store in the signer. No stack is needed.
+x8 and x18 hold the targets, x19 the leaf index and x20 the limit. -/
 def setup : List (BitVec 32) :=
   [0x00003437#32,0xa1440413#32,0x00003937#32,0x00890913#32,0x00000993#32,
    0x19c00a13#32,0x000d44b7#32,0x00050ab7#32,0x00003b37#32,0x600b0b13#32,
@@ -204,8 +237,8 @@ def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])
 
 structure Sites (im : Image) : Prop where
   bank : Compact.Sites im
-  body : CodeAt im 0x2a20 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2a20 (Compact.leafCode 3)) [0x00008067#32]
+  body : CodeAt im 0x2d94 (Compact.leafCode 3)
+  back : CodeAt im (next 0x2d94 (Compact.leafCode 3)) [0x00008067#32]
   flush : CodeAt im 0x3008 flushCode
   done : CodeAt im 0x300c [0x00008067#32]
 
@@ -524,16 +557,17 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
     · rw [List.getD_cons_succ,show i+(j+1) = i+1+j by omega]
       exact tail.get j (by omega)
 
+/-- The suffix includes the final call, store and return. The number of
+bitmap writes depends on the global cursor, including partial words. -/
 def costToEnd (i n : Nat) : ExecCost :=
   let d := putCost 3 points - putCost 3 (i*946)
-  ⟨20141*n+d+3,142232*n+d+3,924*n,924*n⟩
+  ⟨18609*n+d+3,140577*n+d+3,924*n,924*n⟩
 
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
   have a := put_mono 3 (show i*946 ≤ (i+1)*946 by omega)
   have b := put_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
-  rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl,
-    show Compact.extraS 3 22 = 1708 by decide,show Compact.extraC 3 22 = 1831 by decide]
+  rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
   simp only [costToEnd,show 3%2 = 1 from rfl,
@@ -560,6 +594,8 @@ theorem loop (sites : Sites image) (hc : CodeAt image base code) (n : Nat)
     rintro u _ k ⟨t,y,k1,k2,⟨head,rfl⟩,_,⟨ys,⟨tail,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨tail.cons lt head,rfl⟩
 
+/-- The cache contains the entire stride-one trace of each chain.
+The bound at the last leaf includes the final partial bitmap word. -/
 def CacheAt (t : MachineState) (cache : Sparse.Cache) : Prop :=
   cache.length = 412 ∧ ∀ i < 412, ∀ c < 22, ∀ j < 43,
     Cached t (index i c j) (Sparse.read (cache.getD i []) c j)
@@ -579,19 +615,31 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
     rw [List.getD_eq_getElem _ _ (by rw [List.length_map,h.len]; exact hi),List.getElem_map]
     exact (item i hi).2
 
+/-- All 412 top folds, starting at the scattered matrix, through the
+return from the final bitmap store. Includes the 39 setup instructions. -/
 theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
-    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 11434417 fun t ys k =>
+    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 10803233 fun t ys k =>
       t.pc = base+192 ∧ t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (rows 0) s t ∧
       EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨11434417,61735909,380688,380688⟩ := by
+      k = ⟨10803233,61054049,380688,380688⟩ := by
   obtain ⟨a,sa,ha,sp,m⟩ := init_run (split_code hc).1 pc start ro
   refine (SimRun.steps_then sa (loop sites hc 412 rfl ha)).conseq (by decide) ?_
   rintro t ys k ⟨c,⟨h,rfl⟩,_,rfl⟩ _
   exact ⟨h.pc,h.sp.trans sp,(m.mono (fun _ ha _ hr => ha _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))).trans h.mem,
     h.results.1,h.results.2,h.pad,by decide⟩
+
+theorem tree_post {u : MachineState} {cycles : Nat} (sp : t.getReg .x2 = s.getReg .x2)
+    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 61054049 ≤ SFit.fresh 3)
+    (back : u.getReg .x2 = t.getReg .x2) (m : MemEqOutside (rows 0) t u) :
+    SFit.treePost 3 false s u (cycles+61054049) := by
+  refine ⟨back.trans sp,cap,pre.trans (m.mono ?_)⟩
+  intro a ha
+  simp [rows,dst,slab,isTop,chRng,SFit.treeFrame] at ha ⊢
+  omega
+
 
 theorem CacheAt.keep {cache : Sparse.Cache} (h : CacheAt s cache)
     (fr : ∀ a : Word, 0x100000 ≤ a.toNat → a.toNat < cacheEnd → t.getMem a = s.getMem a) :
@@ -612,6 +660,8 @@ theorem CacheAt.keep {cache : Sparse.Cache} (h : CacheAt s cache)
     eq (bitAddr k) (by unfold bitAddr; omega) (by unfold bitAddr; omega)]
   exact h.2 lf hl c hc j hj
 
+/-- The selected word uses the same slot as Sparse.openM, including
+the two boundary digits 0 (endpoint) and 42 (start). -/
 theorem CacheAt.opening {cache : Sparse.Cache} (h : CacheAt s cache) (hi : i < 412)
     (ds : List Nat) {c : Nat} (hc : c < 22) :
     let j := 42 - ds.getD c 0
@@ -640,9 +690,30 @@ end Fold91
 
 end Survive
 
+/-! ### Legacy keygen -/
+
+private theorem foldAt_KG : FoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, ⟨_, _, codeAt_KG_fold_go, rfl, by decide⟩, codeAt_KG_run_chain⟩
+theorem foldGo_KG : FoldGo keygenImage KG_PC_run_fold KG_PC_run_chain := foldGo_of foldAt_KG
+theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold := runFoldLow_of foldAt_KG
+theorem runFoldHigh_KG : RunFoldHigh keygenImage KG_PC_run_fold := runFoldHigh_of codeAt_KG_run_fold
+theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
+
+/-! ### Legacy sign -/
+
 private theorem foldAt_SG : FoldAt signImage SG_PC_run_fold SG_PC_run_chain := ⟨codeAt_SG_run_fold, ⟨_, _, codeAt_SG_fold_go, rfl, by decide⟩, codeAt_SG_run_chain⟩
+theorem foldGo_SG : FoldGo signImage SG_PC_run_fold SG_PC_run_chain := foldGo_of foldAt_SG
 theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := runFoldLow_of foldAt_SG
 theorem runFoldHigh_SG : RunFoldHigh signImage SG_PC_run_fold := runFoldHigh_of codeAt_SG_run_fold
 theorem foldBuf_SG : FoldBuf signImage SG_PC_fold_buf := foldBuf_of codeAt_SG_fold_buf
+theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_ok
+
+/-! ### Legacy verify -/
+
+theorem foldAt_VF : FoldAt legacyVerifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, ⟨_, _, codeAt_VF_fold_go, rfl, by decide⟩, codeAt_VF_run_chain⟩
+theorem foldGo_VF : FoldGo legacyVerifyImage VF_PC_run_fold VF_PC_run_chain := foldGo_of foldAt_VF
+theorem runFoldLow_VF : RunFoldLow legacyVerifyImage VF_PC_run_fold := runFoldLow_of foldAt_VF
+theorem runFoldHigh_VF : RunFoldHigh legacyVerifyImage VF_PC_run_fold := runFoldHigh_of codeAt_VF_run_fold
+theorem foldBuf_VF : FoldBuf legacyVerifyImage VF_PC_fold_buf := foldBuf_of codeAt_VF_fold_buf
+theorem foldOk_VF : FoldOk legacyVerifyImage VF_PC_fold_ok := foldOk_of codeAt_VF_fold_ok
 
 end ShrincsGolfCandidate.S2769.Machine

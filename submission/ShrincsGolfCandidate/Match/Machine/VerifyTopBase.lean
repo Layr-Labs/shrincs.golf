@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the `ht_verify` call block is the single call at entry word 46 (the moves before it are skipped).
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (the verifier's entry block as RKursatV's verifier expects it (PR 1043's version has prasincs's VC2 entry change, part of prasincs's verifier)), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash
 
+/-! # The signature, memory frame and simulation for the survive verifier -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -19,6 +20,8 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
+/-- The suffix digits are at 0x4000. Nonces also have a copy at 0x1a20.
+All four counter fields in the scheme are zero. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
   r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
@@ -67,6 +70,7 @@ theorem sigInMem_of_raw {s : MachineState} {sig : Sig} {p : ParsedSig}
 
 namespace VerifyTopP
 
+/-! ### Simulation -/
 
 def Sim (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α) (n K : Nat) (Q : MachineState → α → Prop) : Prop :=
   SimRun verifyImage s ideal n (fun t r c => Q t r ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + K)
@@ -89,6 +93,7 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
   SimRun.bind_flat h fun t a c ⟨hp, h1⟩ _ => (h' t a hp).conseq le_rfl fun u b c' ⟨hq, h3⟩ _ =>
     ⟨hq, by simp only [ExecCost.add, Nat.mul_add] at *; omega⟩
 
+/-! ### Memory ranges -/
 
 def EqOn (rs : List (Nat × Nat)) (s t : MachineState) : Prop := ∀ a : Word, (∃ r ∈ rs, r.1 ≤ a.toNat ∧ a.toNat < r.2) → t.getMem a = s.getMem a
 
@@ -104,6 +109,7 @@ theorem eqOn {rs ws : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside 
 theorem EqOn.trans {rs : List (Nat × Nat)} {s t u : MachineState} (h : EqOn rs s t) (h' : EqOn rs t u) : EqOn rs s u :=
   fun a ha => (h' a ha).trans (h a ha)
 
+/-- One word, with its address as a number. -/
 theorem EqOn.at {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s t) (a : Nat) (ha : a < 2 ^ 64) (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a < r.2) :
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := h _ (by rwa [bv_ofNat_toNat_of_lt ha])
 
@@ -185,6 +191,7 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
     words := fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 
 
+/-! ### Blocks of the program -/
 
 abbrev PV (k : Nat) : Word := entryPC k
 
@@ -198,7 +205,7 @@ shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
 shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
 shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
 shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 46).take 1) (PV 46) 40
+shrincs_block v78 := symRun {} ((entryWords.drop 40).take 7) (PV 40) 40
 shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
 shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
 shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40

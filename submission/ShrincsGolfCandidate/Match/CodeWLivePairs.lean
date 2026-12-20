@@ -240,6 +240,7 @@ theorem pooled_suffix (z : Pth U) (s t : Bool) (rs : Fin n → Fin 15)
   rw [suffix_eq,suffix_eq]
   exact together z s t rs hz (fun i => .inr (hb i)) κ c b fine test ok
 
+
 theorem split_leaf {x : Fin 8} (hx : x ≠ 0) (d : Sample q 13) :
     (shift (splitAt U x) 13 d).1 ≠ d.1 := by
   let a : Fin 8 := d.1
@@ -383,6 +384,7 @@ theorem launch_le (hu : Lane.Route U) (q : ℕ) {x : Fin 8} (hx : x ≠ 0) (b : 
   rw [← e]
   exact walk_le _ hx _ le_rfl _ _
 
+
 def branches (U q : ℕ) [NeZero U] (s : Bool) (b : ℚ) (n : ℕ) (p : Pop) (c : ℚ) :=
   ∑ x ∈ univ.erase (0 : Fin 8), walk U q s x b n p c
 
@@ -430,6 +432,24 @@ theorem Supports.propagate {s : Bool} {b : ℚ} {V : Lines} (ok : Supports U q s
     rw [show population η = population κ from rep κ,← localStep_eq U s hr] at h
     rw [branches_step s b c hn]
     exact h.trans (umean_mono fun d => ih (by omega) _ _ _ (mul_nonneg hc (sq_nonneg _)))
+
+def supported (U q : ℕ) (V : Bool → Lines) (b : ℚ) :=
+  let v := fun s => seed U (fun p => line (V s) b 13 p 0 1) q 0
+  (3*v true + 5*v false)/8
+
+theorem supports_le (hu : Lane.Route U) {b : ℚ} {V : Bool → Lines}
+    (ok : ∀ s, Supports U q s b (V s)) : supported U q V b ≤ forks U q b := by
+  have h (s : Bool) : seed U (fun p => line (V s) b 13 p 0 1) q 0 ≤
+      ∑ x ∈ univ.erase (0 : Fin 8), launch U q x b s := by
+    simp only [launch,← seed_eq hu,startMean,zero_add]
+    rw [← umean_sum _ (fun x (v : Fin q → Fin U) =>
+      walk U q s x b 13 (population fun i => startClass (v i)) 1)]
+    exact umean_mono fun v => (ok s).propagate le_rfl _ 0 1 zero_le_one
+  unfold forks supported
+  dsimp only
+  rw [← sum_div,sum_add_distrib,← mul_sum,← mul_sum]
+  exact div_le_div_of_nonneg_right (add_le_add (mul_le_mul_of_nonneg_left (h true) (by norm_num))
+    (mul_le_mul_of_nonneg_left (h false) (by norm_num))) (by norm_num)
 
 open Mean
 
@@ -615,6 +635,7 @@ theorem pooled (hu : Lane.Route U) (q : ℕ) {b : ℚ} (hb : 0 ≤ b) :
   (add_le_add (sum_le_sum fun _ h => launch_le hu q (mem_erase.mp h).1 b)
     (merges_le hu q b)).trans (both_le hu q hb)
 
+
 def evenOffsets := ((univ : Finset (Fin 16 × Fin 4)).erase 0).filter
   (fun a => a.1.val%2 = 0 ∧ a.2 = 0)
 
@@ -703,6 +724,11 @@ theorem front_le (q : ℕ) (b : ℚ) : front q b ≤ merges 16 q b := by
     split
     · exact sum_nonneg fun _ _ => le_max_left _ _
     · exact umean_nonneg fun _ => sum_nonneg fun _ _ => le_max_left _ _
+
+theorem front_bound (q : ℕ) {b : ℚ} (hb : 0 ≤ b) :
+    forks 16 q b + front q b ≤
+      off (U := 16) (q := q) (fun H p r => Loss.gap b (X H p) (X H r)) :=
+  (add_le_add le_rfl (front_le q b)).trans (pooled (.inl rfl) q hb)
 
 end
 end Pair54.Row.Live.Pairs

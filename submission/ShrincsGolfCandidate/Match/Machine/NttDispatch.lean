@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.NttBoot
 import ShrincsGolfCandidate.Match.Machine.NttGen
 
+/-! # Shared driver for geometric progressions in both images -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.NttBoot
 

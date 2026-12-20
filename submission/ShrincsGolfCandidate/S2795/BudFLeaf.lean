@@ -4,6 +4,12 @@ import ShrincsGolfCandidate.S2795.BudFPat
 import ShrincsGolfCandidate.S2795.BudVSkip
 import ShrincsGolfCandidate.S2795.BudVNum
 
+/-!
+# A leaf finds no word (`BudFLeaf.lean`)
+
+The counter search fails if no answer up to the cap gives an accepted word, or if 14 skipped words come before the first accepted one.
+On uniform answers that has chance at most `pF l = 2^-B + (q / 10^7)^14`.
+-/
 
 namespace ShrincsGolfCandidate.S2795.BudF
 
@@ -12,6 +18,7 @@ open scoped BigOperators ENNReal
 
 attribute [local instance 10] Classical.propDecidable
 
+/-- Answers that the search takes, and answers that it skips. -/
 def Good {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) (u : BitVec 256) : Prop := ∃ v, dec u = some v ∧ ok v = true
 def Skip {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) (u : BitVec 256) : Prop := ∃ v, dec u = some v ∧ ¬ ok v = true
 
@@ -20,14 +27,17 @@ theorem good_not_skip {β : Type} {dec : BitVec 256 → Option β} {ok : β → 
   obtain ⟨v', e', y⟩ := h
   rw [e] at e'; cases e'; exact n y
 
+/-- No accepted answer, or `k + 1` skipped ones before the first accepted one. -/
 def Miss {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) (k : Nat) (us : List (BitVec 256)) : Prop :=
   (∀ u ∈ us, ¬ Good dec ok u) ∨ skips (Good dec ok) (Skip dec ok) k us
 
+/-- A search on different places of a uniform table. -/
 theorem pr_miss_le {α β : Type} [Fintype α] [DecidableEq α] (dec : BitVec 256 → Option β) (ok : β → Bool) (k : Nat) (qs : List α)
     (hq : qs.Nodup) (ρ : ℝ≥0∞) (hρ : pr (Skip dec ok) ≤ ρ * (pr (Good dec ok) + pr (Skip dec ok))) :
     pr (fun g : α → BitVec 256 => Miss dec ok k (qs.map g)) ≤ pr (fun u => ¬ Good dec ok u) ^ qs.length + ρ ^ (k + 1) :=
   (pr_or_le _ _).trans (add_le_add (pr_none_le (Good dec ok) _ hq) (pr_skips_le _ _ (fun _ => good_not_skip) ρ hρ _ hq k))
 
+/-! ### Numbers -/
 
 theorem pr_bits {P : BitVec 256 → Prop} (n : Nat) {m : Nat} (hm : m = 2 ^ 112) (h : (Finset.univ.filter P).card = n * m) : pr P = qE ((n : ℚ) / 2 ^ 144) := by
   have e := qE_div n (b := 2 ^ 144) (by positivity)
@@ -78,6 +88,7 @@ theorem skip_share : pr (Skip (decodeHWotsTarget l t) (skipOK l)) ≤
   rw [Nat.cast_mul, Nat.cast_mul, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   nlinarith [Nat.cast_nonneg (α := ℚ) K_HIT_144]
 
+/-- **Chance that a counter search finds no word.** -/
 theorem miss_le {α : Type} [Fintype α] [DecidableEq α] (qs : List α) (hq : qs.Nodup) (hn : qs.length = htMaxCtr l) :
     pr (fun g : α → BitVec 256 => Miss (decodeHWotsTarget l t) (skipOK l) SKIP_K (qs.map g)) ≤ pF l := by
   refine (pr_miss_le _ _ _ _ hq (qE (skq l)) (skip_share hl ht)).trans ?_

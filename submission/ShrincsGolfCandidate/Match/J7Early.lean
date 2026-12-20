@@ -62,6 +62,17 @@ theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ}
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr; push_cast; exact hnum'
 
+theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : ℕ} {q : ℝ≥0∞} {X : ℚ}
+    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
+    (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
+    Pr[fun x => N < K x | mx] ≤ ofQ (1 / 2 ^ 367) := by
+  refine ((tail_le_of_FM h (ENNReal.ofReal (1 / 2 ^ k)) ENNReal.ofReal_ne_top N).trans
+    (cap_ratio_le_w Q N k q hq hX hQq hnum)).trans ?_
+  unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
+
+theorem ofQ_add_le {x y : ℝ≥0∞} {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x ≤ ofQ a) (hy : y ≤ ofQ b) : x + y ≤ ofQ (a + b) := by
+  rw [ofQ_add ha hb]; exact add_le_add hx hy
+
 def LqN (n : ℕ) (y : ℚ) : ℚ :=
   ((∑ m ∈ Finset.range n, y ^ m / (m.factorial : ℚ)) + y ^ n * (n + 1) / ((n.factorial : ℚ) * n))⁻¹
 
@@ -125,8 +136,22 @@ def secondNum : ℕ → ℕ
   | 55336026449 => 351
   | _ => Match2769.MN
 
+def m2Cap (cap : ℕ) : ℚ :=
+  if cap ≤ EARLY_CAPM then Match2769.m2C else 1
+
 def m2Cap92 (cap : ℕ) : ℚ :=
   if cap ≤ EARLY_CAPM then secondNum cap / 100 / 2^168 else 1
+
+theorem m2Cap92_nonneg (cap : ℕ) : 0 ≤ m2Cap92 cap := by
+  unfold m2Cap92
+  split <;> positivity
+
+theorem m2Cap92_le (cap : ℕ) : m2Cap92 cap ≤ m2Cap cap := by
+  have hn : secondNum cap ≤ Match2769.MN := by
+    unfold secondNum
+    split <;> decide
+  unfold m2Cap92 m2Cap Match2769.m2C
+  split <;> first | exact le_rfl | gcongr
 
 theorem full_cap : m2Cap92 EARLY_CAPM = 589 / 100 / 2^168 := by decide +kernel
 
@@ -161,6 +186,16 @@ theorem Moments.fallback (full : Moments EARLY_CAPM) {cap : ℕ}
 section
 variable {cap : ℕ} (moments : Moments cap)
 include moments
+
+theorem strong_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
+    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zm ≤ wgt S) :
+    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (ofQ (m2Cap92 cap)) := by
+  simpa only [one_mul] using moments.strong hp hs
+
+theorem weak_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
+    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zw ≤ wgt S) :
+    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap92 cap)) :=
+  moments.weak hp hs
 
 end
 end ShrincsGolfCandidate.J7

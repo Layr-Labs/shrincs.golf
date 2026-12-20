@@ -7,6 +7,7 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Local11
 open P512G Pair54.Head0
+-- Add n, n*p, ... in one pass over the accumulator.
 private def powers (p : ℕ) (A : ℕ) : List ℕ → ℕ → List ℕ :=
   Nat.rec (motive := fun _ => List ℕ → ℕ → List ℕ) (fun _ _ => [])
     (fun _ ih acc n => Nat.add (get 0 acc 0) n :: ih acc.tail (Nat.mul n p)) A
@@ -33,6 +34,7 @@ private theorem accum_eq (A : ℕ) (φ : List ℕ → ℕ) (g : List (List ℕ))
 private theorem tab_len {α : Type} (n : ℕ) (f : ℕ → α) : (tab n f).length = n := by
   rw [tab, mp_eq, List.length_map, List.length_range]
 
+-- At length ten the direct convolution agrees with both branches of bcP.
 private theorem directConv {n : ℕ} (hn : n ≤ 30) (g h : List ℕ) : bcO n g h = bcP n g h := by
   have lg : Hd n g (fun i => ((get 0 g i : ℕ) : ℤ)) := fun _ _ => rfl
   have lh : Hd n h (fun i => ((get 0 h i : ℕ) : ℤ)) := fun _ _ => rfl
@@ -70,6 +72,7 @@ private theorem transferTail {W V : List ℕ} {e d f k : ℕ}
   rw [ok, cond_true, rows, cond_true, weights, last]
   exact (cnd (cnd ref).2).2
 
+-- Reuse each generated grid locally. Only the shared lists are needed by the kernel.
 run_cmd do
   let B01 := gTB ranks [4,6,8,8] 1
   Pair54.Split.proofTable `B01 (B01)
@@ -213,6 +216,7 @@ run_cmd do
   let WtPS_1 := wL 1 1024 1229 1024
   addLit `WtPS_1 (WtPS_1)
   addLit `tPS_1 (gnT 10 1 28 512 wide P64 Q40 WtPS_1 1 3 B03 C03)
+-- Partition by the avoided set above the divergence.
 theorem b03Parts (i : Nat) (hi : i < 8) :
     e4 (gAs ranks [4,6,8,8] 3 (get [] (sbs (List.range 3)) i)) (get [] B03 i) = true := by
   interval_cases i <;> decide +kernel

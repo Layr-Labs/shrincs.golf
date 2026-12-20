@@ -40,7 +40,6 @@ theorem loc {q : ℕ} (hq : q ≤ 28) : Loc 28 q KT MM.TS M2.SQ M2.TJ MM.K2g whe
   lT := by
     obtain ⟨T, r, h⟩ := ts28
     exact ⟨T, fun Z _ _ M l m x z hl hZ => r Z M l m x z hl (hZ.trans hq), fun a b x z hs => h a b x z (hs.trans hq)⟩
-
 variable {I : Type} [Fintype I] [DecidableEq I]
 noncomputable def valP (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) : ℕ → ((I → Owner) → Owner → Owner → ℚ) × ((I → Owner) → Owner → ℚ)
   | 0 => (Φ, Ψ)

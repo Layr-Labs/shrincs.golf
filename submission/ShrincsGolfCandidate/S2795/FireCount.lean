@@ -263,6 +263,7 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice)
 noncomputable def pb {q : Nat} (P : (Fin q → Choice) → Prop) : ℚ := cnt P / (Fintype.card Choice : ℚ) ^ q
 
 theorem card_pos' : (0 : ℚ) < Fintype.card Choice := by exact_mod_cast Fintype.card_pos
+theorem pb_nonneg {q : Nat} (P : (Fin q → Choice) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
 theorem pb_of_cnt {q : Nat} {P P' : (Fin q → Choice) → Prop} {b : ℚ} (h : cnt P ≤ b * cnt P') : pb P ≤ b * pb P' := by
   unfold pb; rw [← mul_div_assoc]; exact div_le_div_of_nonneg_right h (by positivity)
 theorem pb_mono {q : Nat} {P P' : (Fin q → Choice) → Prop} (h : ∀ H, P H → P' H) : pb P ≤ pb P' :=

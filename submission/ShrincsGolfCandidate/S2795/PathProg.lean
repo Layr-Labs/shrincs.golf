@@ -7,11 +7,9 @@ namespace P512E
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force1 force2 nth mp)
 open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 open P512 (dt tl tk app dp ones mapF)
-
 noncomputable def tb {α : Type} (n : ℕ) (f : ℕ → α) : List α := mp f (List.range n)
 noncomputable def force4 (l : List (List (List (List ℕ)))) (k : List (List (List (List ℕ))) → ℕ) : ℕ :=
   ShrincsGolfCandidate.M167_2832.SplitFast.forceL force3 l k
-
 noncomputable def z2 (c0 c1 : ℕ) (l : List ℕ) : List ℕ := List.rec (motive := fun _ => List ℕ) []
   (fun a t ih => List.rec (motive := fun _ => List ℕ) [] (fun b _ _ => Nat.add (Nat.mul c0 a) (Nat.mul c1 b) :: ih) t) l
 noncomputable def z3 (r pe : ℕ) (l : List ℕ) : List ℕ → List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun _ => [])
@@ -38,8 +36,9 @@ noncomputable def rndE (rd : ℕ → ℕ) (q c0 c1 r pe : ℕ) (K : List (List (
 noncomputable def arr (q : ℕ) (R : List (List (List ℕ))) : List (List (List ℕ)) :=
   tb (c9 q) fun c => tb (Nat.succ (Nat.sub q c)) fun b => tb (Nat.succ (Nat.sub (Nat.sub q c) b)) fun h =>
     nth 0 (nth [] (nth [] R h) (Nat.sub (Nat.sub (Nat.sub q c) b) h)) c
-
 noncomputable def sumv (n : ℕ) (f : ℕ → ℕ) : ℕ := Nat.rec (motive := fun _ => ℕ) 0 (fun m ih => Nat.add ih (f m)) n
+def lst2 (c d n : ℕ) : ℕ := Nat.sub (cond (Nat.ble c n) c (Nat.succ n)) (Nat.sub (Nat.succ n) d)
+noncomputable def wbl (a b c d : ℕ) : ℕ := sumv a fun x => sumv b fun y => cond (Nat.ble (Nat.add x y) 9) (lst2 c d (Nat.sub 9 (Nat.add x y))) 0
 noncomputable def tb4 (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) : List (List (List (List ℕ))) :=
   tb n0 fun a => tb n1 fun b => tb n2 fun c => tb n3 fun d => f a b c d
 noncomputable def g4 (A : List (List (List (List ℕ)))) (a b c d : ℕ) : ℕ := nth 0 (nth [] (nth [] (nth [] A a) b) c) d
@@ -52,6 +51,7 @@ noncomputable def dN4 (G : List (List (List (List ℕ)))) (a b c d : ℕ) : ℕ 
 noncomputable def ewt (T : List (List (List (List ℕ)))) (c0 c1 c2 c3 z0 z1 z2 z3 a b c d : ℕ) : ℕ :=
   Nat.add (Nat.add (cond (Nat.ble a c0) 0 (Nat.mul (g4 T (Nat.succ c0) (Nat.succ c1) (Nat.succ c2) (Nat.succ c3)) z0)) (cond (Nat.ble b c1) 0 (Nat.mul (g4 T a (Nat.succ c1) (Nat.succ c2) (Nat.succ c3)) z1)))
     (Nat.add (cond (Nat.ble c c2) 0 (Nat.mul (g4 T a b (Nat.succ c2) (Nat.succ c3)) z2)) (cond (Nat.ble d c3) 0 (Nat.mul (g4 T a b c (Nat.succ c3)) z3)))
+noncomputable def bit4 (c0 c1 c2 c3 a b c d : ℕ) : ℕ := Nat.add (Nat.add (cond (Nat.ble a c0) 1 0) (cond (Nat.ble b c1) 2 0)) (Nat.add (cond (Nat.ble c c2) 4 0) (cond (Nat.ble d c3) 8 0))
 noncomputable def fo {α β : Type} (f : α → β → β) (z : β) (l : List α) : β := List.rec z (fun a _ ih => f a ih) l
 noncomputable def rgS (S k c : ℕ) : List ℕ := cond (Nat.beq (Nat.mod (Nat.div S k) 2) 1) (List.range (Nat.succ c)) [Nat.succ c]
 noncomputable def ptS (T X : List (List (List (List ℕ)))) (neg c0 c1 c2 c3 z0 z1 z2 z3 S : ℕ) : List (List ℕ) :=
@@ -66,7 +66,6 @@ noncomputable def ow1 (m W neg : ℕ) (k : List (List (List ℕ)) → ℕ) : ℕ
   force4 (tb4 8 9 9 6 (g4 P512G.N1)) fun T => force4 (mp (mp (mp (mp (gw 255 m B)))) T) fun X => force3 (tb 16 (ptS T X neg 6 7 7 4 z0 4 2 1)) fun L => force3 (ownT L) k
 noncomputable def ow0 (m W neg : ℕ) (k : List (List (List ℕ)) → ℕ) : ℕ := force (Nat.pow 2 W) fun B => force (Nat.pow B 16) fun Z => force (Nat.add (Nat.mul 2 Z) 6) fun z0 => force (Nat.add Z 3) fun z1 =>
   force4 (tb4 7 8 10 10 (g4 P512G.N0)) fun T => force4 (mp (mp (mp (mp (gw 255 m B)))) T) fun X => force3 (tb 16 (ptS T X neg 5 6 8 8 z0 z1 2 1)) fun L => force3 (ownT L) k
-
 def CP0 : List (List ℕ) := [[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,6,0,20,0,6,0,0,0,0,0,0,0,2,0,30,0,30,0,2,0,0,0,0,0,0,0,6,0,20,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,3,0,1,0,0,0,0,0,0,0,0,0,1,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,18,0,111,0,83,0,9,0,0,0,0,0,12,0,211,0,366,0,108,0,3,0,0,0,2,0,93,0,363,0,251,0,27,0,0,0,0,0,9,0,84,0,126,0,36,0,1,0,0,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,12,0,55,0,27,0,1,0,0,0,0,0,4,0,72,0,100,0,16,0,0,0,0,0,0,0,13,0,55,0,27,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,6,0,5,0,0,0,0,0,0,0,0,0,2,0,9,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,36,0,285,0,286,0,54,0,1,0,0,0,24,0,497,0,1080,0,466,0,33,0,0,0,4,0,207,0,958,0,874,0,162,0,3,0,0,0,19,0,204,0,378,0,156,0,11,0,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,6,0,20,0,6,0,0,0,0,0,0,0,2,0,30,0,30,0,2,0,0,0,0,0,0,0,6,0,20,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,3,0,1,0,0,0,0,0,0,0,0,0,1,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,18,0,111,0,83,0,9,0,0,0,0,0,12,0,211,0,366,0,108,0,3,0,0,0,2,0,93,0,363,0,251,0,27,0,0,0,0,0,9,0,84,0,126,0,36,0,1,0,0],[0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,12,0,55,0,27,0,1,0,0,0,0,0,4,0,72,0,100,0,16,0,0,0,0,0,0,0,13,0,55,0,27,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,6,0,5,0,0,0,0,0,0,0,0,0,2,0,9,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,36,0,285,0,286,0,54,0,1,0,0,0,24,0,497,0,1080,0,466,0,33,0,0,0,4,0,207,0,958,0,874,0,162,0,3,0,0,0,19,0,204,0,378,0,156,0,11,0]]
 def CN0 : List (List ℕ) := [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,15,0,15,0,1,0,0,0,0,0,0,0,12,0,40,0,12,0,0,0,0,0,0,0,1,0,15,0,15,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,3,0,0,0,0,0,0,0,0,0,0,0,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,63,0,120,0,36,0,1,0,0,0,0,0,75,0,348,0,250,0,27,0,0,0,0,0,21,0,232,0,372,0,108,0,3,0,0,0,1,0,36,0,126,0,84,0,9,0,0,0,0],[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,36,0,50,0,8,0,0,0,0,0,0,0,26,0,110,0,54,0,2,0,0,0,0,0,2,0,36,0,50,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,9,0,1,0,0,0,0,0,0,0,0,0,7,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,144,0,351,0,155,0,11,0,0,0,0,0,162,0,907,0,866,0,162,0,3,0,0,0,44,0,557,0,1107,0,467,0,33,0,0,0,2,0,81,0,336,0,294,0,54,0,1,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,15,0,15,0,1,0,0,0,0,0,0,0,12,0,40,0,12,0,0,0,0,0,0,0,1,0,15,0,15,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,63,0,120,0,36,0,1,0,0,0,0,0,75,0,348,0,250,0,27,0,0,0,0,0,21,0,232,0,372,0,108,0,3,0,0,0,1,0,36,0,126,0,84,0,9,0,0,0],[0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,36,0,50,0,8,0,0,0,0,0,0,0,26,0,110,0,54,0,2,0,0,0,0,0,2,0,36,0,50,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,9,0,1,0,0,0,0,0,0,0,0,0,7,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,144,0,351,0,155,0,11,0,0,0,0,0,162,0,907,0,866,0,162,0,3,0,0,0,44,0,557,0,1107,0,467,0,33,0,0,0,2,0,81,0,336,0,294,0,54,0,1]]
 def CP1 : List (List ℕ) := [[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,7,0,35,0,21,0,1,0,0,0,0,0,0,0,1,0,21,0,35,0,7,0,0,0,0,0,0,0,0],[0,4,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,28,0,294,0,455,0,165,0,11,0,0,0,0,0,4,0,130,0,441,0,329,0,55,0,1,0,0,0],[0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,14,0,91,0,77,0,9,0,0,0,0,0,0,0,2,0,49,0,105,0,35,0,1,0,0,0,0,0],[0,0,8,0,14,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,56,0,714,0,1351,0,659,0,77,0,1,0,0,0,8,0,294,0,1177,0,1113,0,275,0,13,0,0],[0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,7,0,35,0,21,0,1,0,0,0,0,0,0,0,1,0,21,0,35,0,7,0,0,0,0,0,0,0],[0,0,4,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,28,0,294,0,455,0,165,0,11,0,0,0,0,0,4,0,130,0,441,0,329,0,55,0,1,0,0],[0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,14,0,91,0,77,0,9,0,0,0,0,0,0,0,2,0,49,0,105,0,35,0,1,0,0,0,0],[0,0,0,8,0,14,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,56,0,714,0,1351,0,659,0,77,0,1,0,0,0,8,0,294,0,1177,0,1113,0,275,0,13,0]]
@@ -100,12 +99,10 @@ noncomputable def lawE (m W Pw N q tE tR : ℕ) (CP CN : List (List ℕ)) (OP ON
   force3 (tPt q OP G) fun P => force3 (tPt q ON G) fun Q => force3 (rowK q Pw z (Nat.mul W 15) tE tR R C P Q) fun L => k C L
 noncomputable def cst (W n sh : ℕ) (k : ℕ → ℕ → ℕ) : ℕ := force (ones W n) fun o => force (Nat.mul o (Nat.sub (Nat.pow 2 sh) 1)) fun rn =>
   force (Nat.mul o (Nat.sub (Nat.pow 2 (Nat.sub W sh)) 1)) fun ms => k rn ms
-
 noncomputable def rA (X rn sh ms z : ℕ) : ℕ := Nat.land (Nat.shiftRight (Nat.add (Nat.shiftRight z X) rn) sh) ms
 noncomputable def rB (X M B rn sh ms z : ℕ) : ℕ := Nat.land (Nat.shiftRight (Nat.add (Nat.add (Nat.shiftRight z X) (Nat.mod (Nat.land z M) B)) rn) sh) ms
 noncomputable def rdE (p W J sh : ℕ) (k : (ℕ → ℕ) → ℕ) : ℕ := force (Nat.mul W 15) fun X => force (Nat.sub (Nat.pow 2 X) 1) fun M => force (Nat.sub (Nat.pow 2 W) 1) fun B =>
   cst W (Nat.add J p) sh fun rn ms => k (Nat.rec (rA X rn sh ms) (fun _ _ => rB X M B rn sh ms) p)
-
 noncomputable def ssum (B lo m z : ℕ) : ℕ := Nat.mod (Nat.land (Nat.shiftRight z lo) m) B
 noncomputable def zs3 (n2 n3 : ℕ) (l : List ℕ) : List ℕ → List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun _ => [])
   (fun a t ih m => List.rec (motive := fun _ => List ℕ) [] (fun b m' _ => List.rec (motive := fun _ => List ℕ) [] (fun c _ _ =>
@@ -116,7 +113,6 @@ noncomputable def start (n2 n3 n : ℕ) : List (List ℕ) → ℕ :=
   Nat.rec (motive := fun _ => List (List ℕ) → ℕ) (fun F => nth 0 (nth [] F 0) 0) (fun _ ih F => force2 (stS n2 n3 F) ih) n
 noncomputable def coll (q i : ℕ) (g : ℕ → ℕ) (R : List (List (List ℕ))) : List (List ℕ) :=
   tb (Nat.succ q) fun s => tb (Nat.succ (Nat.sub q s)) fun h => g (nth 0 (nth [] (nth [] R h) (Nat.sub (Nat.sub q s) h)) i)
-
 noncomputable def lw1 (m W Pw q : ℕ) (OP ON : List (List (List ℕ))) (k : List (List (List (List ℕ))) → ℕ) : ℕ :=
   lawE m W Pw 255 q 1 14 CP1 CN1 OP ON fun _ L => force (Nat.sub Pw 32) fun sh => cst W (Nat.mul 16 (Nat.succ q)) sh fun rn ms =>
     force (Nat.mul W 16) fun z => force (Nat.sub (Nat.pow 2 z) 1) fun M => force4 (kin1 z M rn sh ms L) k
@@ -129,9 +125,9 @@ noncomputable def run1 (p W Pw J q : ℕ) (P1 N1 : List (List (List ℕ))) (V : 
   rdE p W J (Nat.add (Nat.mul 4 q) 32) fun rd => lw1 (Nat.succ p) W Pw q P1 N1 fun K => rndE rd q 14 2 14 1 K V fun R => force3 (arr q R) k
 noncomputable def run0 (p W Pw J q : ℕ) (P0 N0 : List (List (List ℕ))) (V : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : ℕ :=
   rdE p W J (Nat.add (Nat.mul 4 q) 32) fun rd => lw0 (Nat.succ p) W Pw q P0 N0 fun K => rndE rd q 12 4 12 3 K V k
-
 noncomputable def pkl (w : ℕ) (l : List ℕ) : ℕ := List.rec 0 (fun a _ ih => Nat.add a (Nat.shiftLeft ih w)) l
 noncomputable def pk2 (q w : ℕ) (l : List (List ℕ)) : ℕ := pkl (Nat.mul w (Nat.succ q)) (mp (pkl w) l)
+noncomputable def pk3 (q w : ℕ) (l : List (List (List ℕ))) : ℕ := pkl (Nat.mul (Nat.mul w (Nat.succ q)) (Nat.succ q)) (mp (pk2 q w) l)
 noncomputable def al2 {α β : Type} (f : α → β → Bool) (l : List α) : List β → Bool := List.rec (motive := fun _ => List β → Bool)
   (fun m => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) m)
   (fun a _ ih m => List.rec (motive := fun _ => Bool) false (fun b m' _ => cond (f a b) (ih m') false) m) l

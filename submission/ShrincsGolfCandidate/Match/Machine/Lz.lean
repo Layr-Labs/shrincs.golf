@@ -4,6 +4,23 @@ import ShrincsGolfCandidate.S2795.Machine.MemPreds
 import ShrincsGolfCandidate.Match.Machine.Defs
 -- Added 2026-12-16 (Yukon, packed data): data segments are stored packed and unpacked in place at startup; base hashsmasher420 PR 979, itself from matejbester PR 974.
 
+/-! # In-place unpacking of a packed data segment (`Lz`)
+
+A data segment is stored packed (literal runs and back references) and unpacked in place by a
+26-word loop before the program proper starts.
+
+* Sections 1-2: the byte region as one natural number, and the unpacking model `lzRun` that runs
+  in place on that number exactly as the machine loop does (it returns `none` on any access
+  outside the region).  One kernel evaluation of the model gives the final region.
+* Sections 3-8: the loop's machine code and `loop_run`, which lifts a model run to `Steps` of
+  any image that holds the loop, for any aligned region `[B, B + n)` below the memory limit,
+  with the step bound `6 * (n - w) + 8 * (n - r)`.
+* Section 9: entering the byte view from `DataAt` of the packed bytes (`BytesAt.init`), leaving
+  it to `DataAt` of the unpacked list (`BytesAt.dataAt`), and the combination `unpack_run`.
+
+Nothing here depends on the program, the entry point or the data base.
+-/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -14,8 +31,12 @@ open ShrincsGolfCandidate.S2769.Machine.Survive (DataAt)
 
 set_option maxRecDepth 8000
 
+/-! ### 1. A byte buffer as one natural number -/
+
+/-- Byte `i` of the little-endian buffer `M`. -/
 def byteOf (M i : Nat) : Nat := (M >>> (8 * i)) % 256
 
+/-- The buffer `M` with byte `i` replaced by `b`. -/
 def setB (M i b : Nat) : Nat := M ^^^ ((byteOf M i ^^^ b) <<< (8 * i))
 
 theorem byteOf_lt (M i : Nat) : byteOf M i < 256 := Nat.mod_lt _ (by decide)
@@ -69,6 +90,7 @@ theorem byteOf_shiftLeft (N k i : Nat) :
     · rw [Nat.zero_testBit]; rfl
     · rw [testBit_byteOf, decide_eq_false hj]; rfl
 
+/-- The first `k` bytes of the number `N`, least significant first. -/
 def natBytes : Nat → Nat → List Byte
   | 0, _ => []
   | k + 1, N => BitVec.ofNat 8 N :: natBytes k (N / 256)
@@ -94,11 +116,17 @@ theorem natBytes_getElem? : ∀ (k N i : Nat), i < k →
         show 8 * (i + 1) = 8 + 8 * i by omega, Nat.pow_add]
     rw [this]
 
+/-! ### 2. The unpacking model (in place, on the number-encoded buffer) -/
+
+/-- Forward copy of `cnt` bytes inside a buffer of `n` bytes. -/
 def lzCopy (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, M, _, _ => some M
   | k + 1, M, src, w =>
     if src < n ∧ w < n then lzCopy n k (setB M w (byteOf M src)) (src + 1) (w + 1) else none
 
+/-- One token at read offset `r`: `(length, source offset, next read offset)`.  A control byte
+`c < 32` starts a literal run of `c + 1` bytes; `32 ≤ c < 144` is a back reference of length
+`c - 30` with a one-byte distance; `144 ≤ c` one of length `c - 142` with a two-byte distance. -/
 def lzHead (n M r w : Nat) : Option (Nat × Nat × Nat) :=
   if r < n then
     if byteOf M r < 32 then some (byteOf M r + 1, r + 1, r + 1 + (byteOf M r + 1))
@@ -110,6 +138,7 @@ def lzHead (n M r w : Nat) : Option (Nat × Nat × Nat) :=
         some (byteOf M r - 142, w - (byteOf M (r + 1) + 256 * byteOf M (r + 2)), r + 3) else none
   else none
 
+/-- The token loop: runs until the write offset reaches `n`. -/
 def lzRun (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, _, _, _ => none
   | f + 1, M, r, w =>
@@ -120,6 +149,7 @@ def lzRun (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
       | none => none
       | some M' => if w + L = n then some M' else lzRun n f M' r' (w + L)
 
+/-- The bytes of `M` from offset `i` on are the given list. -/
 def bytesMatch : List Byte → Nat → Nat → Bool
   | [], _, _ => true
   | b :: bs, M, i => (byteOf M i == b.toNat) && bytesMatch bs M (i + 1)
@@ -160,6 +190,10 @@ theorem lzCopy_bounds {n : Nat} : ∀ (cnt M src w M' : Nat), 1 ≤ cnt →
         omega
     · cases h
 
+
+/-! ### 3. The unpacking loop: machine code and symbolic blocks -/
+
+/-- The token loop of the unpack stage (26 words, position independent). -/
 def lzLoopCode : List (BitVec 32) := [
   0x00054283#32, 0x00150513#32, 0xfe028313#32, 0x00035a63#32,
   0x00128313#32, 0x00050393#32, 0x00650533#32, 0x0300006f#32,
@@ -168,6 +202,8 @@ def lzLoopCode : List (BitVec 32) := [
   0x00230313#32, 0x407583b3#32,
   0x0003ce03#32, 0x01c58023#32, 0x00138393#32, 0x00158593#32, 0xfff30313#32, 0xfe0316e3#32,
   0xf8c59ee3#32]
+
+theorem lzLoopCode_length : lzLoopCode.length = 26 := rfl
 
 abbrev lzD1Code : List (BitVec 32) := (lzLoopCode.drop 1).take 3
 abbrev lzLitCode : List (BitVec 32) := (lzLoopCode.drop 4).take 4
@@ -186,6 +222,9 @@ shrincs_block lzLongBBlock := symRun {} lzLongBCode 0x1000#64 3
 shrincs_block lzM2Block := symRun {} lzM2Code 0x1000#64 2
 shrincs_block lzCpTailBlock := symRun {} lzCpTailCode 0x1000#64 4
 shrincs_block lzEndBlock := symRun {} lzEndCode 0x1000#64 1
+
+
+/-! ### 4. Word helpers -/
 
 abbrev W := BitVec.ofNat 64
 
@@ -228,6 +267,9 @@ theorem W_or_shl {a b : Nat} (ha : a < 256) (hb : b < 256) :
 theorem pc_add (base : Word) (i k : Nat) : base + W (4 * i) + W (4 * k) = base + W (4 * (i + k)) := by
   rw [BitVec.add_assoc, bv_ofNat_add, Nat.mul_add]
 
+/-! ### 5. Bytes of the machine memory -/
+
+/-- The bytes of `[B, B + n)` are those of the buffer `M`. -/
 def BytesAt (s : MachineState) (B n M : Nat) : Prop :=
   ∀ i < n, s.getByte (W (B + i)) = BitVec.ofNat 8 (byteOf M i)
 
@@ -261,6 +303,7 @@ theorem setByte_outside (s : MachineState) {B n w : Nat} (hB : B % 8 = 0) (hBn :
   dsimp only at h1
   omega
 
+/-- `lbu rd, 0(rs)` reading a byte of the buffer. -/
 theorem lbu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt im pc code)
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w) {rd rs : Reg}
     (hd : decodeInstruction w = some (.base (.LBU rd rs 0#12)))
@@ -277,6 +320,7 @@ theorem lbu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt
   have st := Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) hv
   rwa [ha, hb i hi, zext8 (byteOf_lt M i)] at st
 
+/-- `sb rs2, 0(rs1)` writing a byte of the buffer. -/
 theorem sb_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt im pc code)
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w) {rs1 rs2 : Reg}
     (hd : decodeInstruction w = some (.base (.SB rs1 rs2 0#12)))
@@ -292,6 +336,8 @@ theorem sb_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt 
     exact accessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (Nat.mod_one _)
   have st := Steps.of_sb ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) hv
   rwa [ha, hrs2, trunc8] at st
+
+/-! ### 6. The straight-line blocks of the loop -/
 
 theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzD1Code) (s : MachineState)
     (hp : s.pc = pc) {c : Nat} (hc256 : c < 256) (h5 : s.getReg .x5 = W c) :
@@ -499,6 +545,8 @@ theorem end_run {im : Image} {base : Word} (hc : CodeAt im (base + W (4 * 25)) l
   · simp only [SymState.toState_getReg, lzEndBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
 
+/-! ### 7. The copy loop -/
+
 theorem step_frame (s : MachineState) {rd : Reg} (v : Word) (hrd : rd ≠ .x0) :
     ((s.setReg rd v).setPC (s.pc + 4#64)).pc = s.pc + 4#64 ∧
       ((s.setReg rd v).setPC (s.pc + 4#64)).getReg rd = v ∧
@@ -597,6 +645,8 @@ theorem copy_run {im : Image} {cp : Word} (hc : CodeAt im cp lzCopyCode)
         rw [ht11]; congr 2; omega
     · cases hcopy
 
+/-! ### 8. One token head, and the token loop -/
+
 theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n : Nat} (hBn : B + n ≤ MEMORY_BYTES)
     {M r w L src r' : Nat} {s : MachineState} (hhead : lzHead n M r w = some (L, src, r'))
@@ -614,6 +664,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
   swap
   · cases hhead
   rename_i hr
+  -- lbu t0, 0(a0)
   have st1 := lbu_step hc 0 (w := 0x00054283#32) (rd := .x5) (rs := .x10) rfl rfl
     (hp.trans (BitVec.add_zero _).symm) hBn hb hr h10
   obtain ⟨h1pc, h1_5, h1r, h1mem⟩ := step_frame s (rd := .x5) (W (byteOf M r)) (by decide)
@@ -629,7 +680,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
   have hu1mem' : ∀ a, u1.getMem a = s.getMem a := fun a => (hu1mem a).trans (h1mem a)
   have hu1b : BytesAt u1 B n M := hb.congr hu1mem'
   split at hhead
-  ·
+  · -- literal run
     rename_i hlt
     cases hhead
     rw [if_neg (by omega), pc_add] at hu1pc
@@ -645,7 +696,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     have hu1_6' : u1.getReg .x6 = W (byteOf M r - 32) := by
       rw [hu1_6]; exact W_add_neg (by omega) (by omega) (by decide)
     split at hhead
-    ·
+    · -- match with a one-byte distance
       rename_i hlt
       split at hhead
       swap
@@ -677,7 +728,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         exact congrArg W (by omega)
       · rw [hu4_12, hu3_12, h3r _ (by decide), hu1_12']
       · rw [hu4_2, hu3_2, h3r _ (by decide), hu1_2']
-    ·
+    · -- match with a two-byte distance
       rename_i hge144
       split at hhead
       swap
@@ -737,6 +788,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       · rw [hu8_12, hu7_12, h6r _ (by decide), hu5_12, hu3_12, h3r _ (by decide), hu1_12']
       · rw [hu8_2, hu7_2, h6r _ (by decide), hu5_2, hu3_2, h3r _ (by decide), hu1_2']
 
+/-- The whole token loop: from the first token to the exit of the loop. -/
 theorem loop_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) :
     ∀ (f M r w Mf : Nat) (s : MachineState), w ≤ n → r ≤ n →
@@ -785,6 +837,9 @@ theorem loop_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
           exact ⟨t, k1 + 6 * L + 1 + k2, by omega, ((st1.trans st2).trans st3).trans st4, htpc,
             ht2.trans hx2', htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
 
+/-! ### 9. Entering and leaving the byte view -/
+
+/-- Two words with the same eight bytes are equal. -/
 theorem word_ext {a b : Word} (h : ∀ j < 8, extractByte a j = extractByte b j) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   have h1 := congrArg (fun x : BitVec 8 => x.getLsbD (i % 8)) (h (i / 8) (by omega))
@@ -792,6 +847,7 @@ theorem word_ext {a b : Word} (h : ∀ j < 8, extractByte a j = extractByte b j)
     show i / 8 * 8 + i % 8 = i by omega] at h1
   exact h1
 
+/-- A byte of an aligned region, through the word that holds it. -/
 theorem getByte_of_word (s : MachineState) {B : Nat} (hB : B % 8 = 0) (i : Nat) (hi : B + i < 2 ^ 64) :
     s.getByte (W (B + i)) = extractByte (s.getMem (W (B + 8 * (i / 8)))) (i % 8) := by
   have e : (W B).toNat = B := bv_ofNat_toNat_of_lt (by omega)
@@ -800,6 +856,7 @@ theorem getByte_of_word (s : MachineState) {B : Nat} (hB : B % 8 = 0) (i : Nat) 
   rw [e, show 8 * (i / 8) + i % 8 = i by omega] at h
   rw [h, bv_ofNat_add]
 
+/-- A byte of a loaded data list; it is zero in the padding of the last word. -/
 theorem getByte_of_dataAt {s : MachineState} {data : List Byte} {D : Nat} (hD : D % 8 = 0)
     (h : DataAt data D s) (i : Nat) (hi : 8 * (i / 8) < data.length) (hb : D + i < 2 ^ 64) :
     s.getByte (W (D + i)) = data[i]?.getD 0 := by
@@ -815,6 +872,8 @@ theorem byteOf_of_lt {N k : Nat} (h : N < 2 ^ (8 * k)) {i : Nat} (hi : k ≤ i) 
   rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (Nat.lt_of_lt_of_le h
     (Nat.pow_le_pow_right (by decide) (by omega)))]
 
+/-- The initial byte view of the region `[B, B + n)`: the packed data (the low `c` bytes of `N`,
+any length) loaded at offset `k`, zero words in the rest of the region. -/
 theorem BytesAt.init {s : MachineState} {B n k c N : Nat} (hB : B % 8 = 0) (hk : k % 8 = 0)
     (hBn : B + n < 2 ^ 64) (hN : N < 2 ^ (8 * c))
     (hdata : DataAt (natBytes c N) (B + k) s)
@@ -842,6 +901,7 @@ theorem BytesAt.init {s : MachineState} {B n k c N : Nat} (hB : B % 8 = 0) (hk :
           (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
           (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)), extractByte_zero]
 
+/-- Leaving the byte view: the region holds the list `target`. -/
 theorem BytesAt.dataAt {s : MachineState} {B n M : Nat} {target : List Byte} (hb : BytesAt s B n M)
     (hB : B % 8 = 0) (hn : n % 8 = 0) (hBn : B + n < 2 ^ 64) (hlen : target.length = n)
     (hm : bytesMatch target M 0 = true) : DataAt target B s := by
@@ -854,6 +914,39 @@ theorem BytesAt.dataAt {s : MachineState} {B n M : Nat} {target : List Byte} (hb
     bytesMatch_get target M 0 hm (8 * i + j) (by omega), Nat.zero_add]
   rfl
 
+theorem bytesMatch_split (l : List Byte) (k M i : Nat) (hk : k ≤ l.length) :
+    bytesMatch l M i = (bytesMatch (l.take k) M i && bytesMatch (l.drop k) M (i + k)) := by
+  conv_lhs => rw [← List.take_append_drop k l]
+  rw [bytesMatch_append, List.length_take, Nat.min_eq_left hk]
+
+/-- A list matches the buffer if its pieces of `k` bytes do (one kernel evaluation per piece). -/
+theorem bytesMatch_pieces (M k : Nat) : ∀ (m : Nat) (l : List Byte) (i : Nat),
+    l.length ≤ k * m →
+    (∀ j < m, bytesMatch ((l.drop (k * j)).take k) M (i + k * j) = true) →
+    bytesMatch l M i = true := by
+  intro m
+  induction m with
+  | zero =>
+    intro l i hl _
+    have hnil : l = [] := List.eq_nil_of_length_eq_zero (by omega)
+    subst hnil; rfl
+  | succ m ih =>
+    intro l i hl h
+    have h0 := h 0 (by omega)
+    rw [Nat.mul_zero, List.drop_zero, Nat.add_zero] at h0
+    by_cases hlk : k ≤ l.length
+    · rw [bytesMatch_split l k M i hlk, h0, Bool.true_and]
+      apply ih (l.drop k) (i + k) (by rw [List.length_drop, Nat.mul_succ] at *; omega)
+      intro j hj
+      have hj1 := h (j + 1) (by omega)
+      rw [Nat.mul_succ, Nat.add_comm (k * j) k, ← Nat.add_assoc] at hj1
+      rw [List.drop_drop]
+      exact hj1
+    · rw [List.take_of_length_le (by omega)] at h0
+      exact h0
+
+/-- The whole unpacking loop: from the packed data at offset `k` of the region (stream starting
+`pad` bytes into it) to the unpacked list `target` filling the region. -/
 theorem unpack_run {im : Image} {base : Word} (hcode : CodeAt im base lzLoopCode)
     {B n k c pad N f Mf : Nat} {target : List Byte}
     (hB : B % 8 = 0) (hn : n % 8 = 0) (hk : k % 8 = 0)

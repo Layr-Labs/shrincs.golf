@@ -1,39 +1,28 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Cost
-
-
 namespace ShrincsGolfCandidate.S2795.Eager
-
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.S2795.Cost (runO)
 open scoped ENNReal
-
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
-
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
-
 structure Tabs (G Msg D : Type) where
   r0 : Msg → G
   T : G × Msg → Option D
   Gd : G × Msg → D
-
 def accDist (P : Prm G D) : ProbComp (Option D) :=
   P.acc >>= fun b => if b then P.dist >>= fun g => pure (some g) else pure none
-
 def IsHon (c : Core G Msg D) (p : G × Msg) : Prop := (c.mst p.2).hon = some p.1
-
 noncomputable def ext (c : Core G Msg D) (t : Tabs G Msg D) (p : G × Msg) : Option D := by
   classical
   exact if IsHon c p then some ((t.T p).getD (t.Gd p)) else
     match c.cache p with
     | some a => a
     | none => t.T p
-
 def ewalk (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     Nat → Nat → (G × Msg → Option (Option D)) → Option G × (G × Msg → Option (Option D))
   | 0, _, cache => (none, cache)
@@ -44,16 +33,13 @@ def ewalk (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
         match V (P.line r0 i, m) with
         | some _ => (some (P.line r0 i), cache)
         | none => ewalk P m r0 V n (i + 1) (Function.update cache (P.line r0 i, m) (some none))
-
 def walkCore (c : Core G Msg D) (m : Msg) (w : Option G × (G × Msg → Option (Option D))) : Core G Msg D :=
   { c with cache := w.2, mst := Function.update c.mst m (match w.1 with | none => .noHon | some x => .hidden x) }
-
 def etouch (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) :
     Core G Msg D :=
   match c.mst m with
   | .untouched => walkCore c m (ewalk P m (r0t m) V P.T 0 c.cache)
   | _ => c
-
 def ehqFresh (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) : Option D × Core G Msg D :=
   match c.cache (r, m) with
   | some a => (a, c)
@@ -61,7 +47,6 @@ def ehqFresh (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) : 
     match V (r, m) with
     | some g => (some g, { c with cache := Function.update c.cache (r, m) (some (some g)), tag3 := (r, m, g) :: c.tag3 })
     | none => (none, { c with cache := Function.update c.cache (r, m) (some none) })
-
 def ehqLookup (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) : Option D × Core G Msg D :=
   match c.mst m with
   | .hidden x =>
@@ -74,7 +59,6 @@ def ehqLookup (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) :
   | .signedFresh x g => if r = x then (some g, c) else ehqFresh V r m c
   | .signedEarly x g _ => if r = x then (some g, c) else ehqFresh V r m c
   | _ => ehqFresh V r m c
-
 def esignLookup (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D) : Option (G × D) × Core G Msg D :=
   match c.mst m with
   | .hidden x =>
@@ -85,7 +69,6 @@ def esignLookup (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D) : Optio
   | .signedFresh x g => (some (x, g), c)
   | .signedEarly x g _ => (some (x, g), c)
   | _ => (none, c)
-
 def erun (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     Adv G Msg D → Nat → Nat → Core G Msg D → Core G Msg D × Nat
   | .done, _, _, c => (c, 0)
@@ -103,11 +86,8 @@ def erun (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
       match rem with
       | 0 => (c, 0)
       | rem' + 1 => ((erun P r0t V k rem' srem c).1, (erun P r0t V k rem' srem c).2 + 1)
-
-
 def Rel (c : Core G Msg D) (p : G × Msg) : Prop :=
   c.mst p.2 = .hidden p.1 ∨ (c.cache p = none ∧ ¬ IsHon c p)
-
 theorem ewalk_congr (P : Prm G D) (m : Msg) (r0 : G) {V V' : G × Msg → Option D} :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)),
       (∀ r, cache (r, m) = none → V (r, m) = V' (r, m)) →
@@ -129,7 +109,6 @@ theorem ewalk_congr (P : Prm G D) (m : Msg) (r0 : G) {V V' : G × Msg → Option
         by_cases e : (r, m) = (P.line r0 i, m)
         · rw [e]; exact hc
         · rwa [Function.update_of_ne e] at hr
-
 theorem ewalk_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (p : G × Msg),
       cache p ≠ none → (ewalk P m r0 V n i cache).2 p = cache p := by
@@ -147,7 +126,6 @@ theorem ewalk_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D)
       | none =>
         have hne : p ≠ (P.line r0 i, m) := fun e => hp (e ▸ hc)
         rw [ih (i + 1) _ p (by rwa [Function.update_of_ne hne]), Function.update_of_ne hne]
-
 theorem ewalk_cache_other (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (p : G × Msg),
       p.2 ≠ m → (ewalk P m r0 V n i cache).2 p = cache p := by
@@ -165,7 +143,6 @@ theorem ewalk_cache_other (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Opt
       | none =>
         have hne : p ≠ (P.line r0 i, m) := fun e => hp (by rw [e])
         rw [ih (i + 1) _ p hp, Function.update_of_ne hne]
-
 theorem ewalk_some_uncached (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i cache).1 = some x → (ewalk P m r0 V n i cache).2 (x, m) = none := by
@@ -183,15 +160,11 @@ theorem ewalk_some_uncached (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → O
       | some _ =>
         rw [hv] at h; simp only [Option.some.injEq] at h; subst h; exact hc
       | none => rw [hv] at h; exact ih (i + 1) _ x h
-
 def Mono (c c1 : Core G Msg D) : Prop :=
   (∀ m', c1.mst m' = .untouched → c.mst m' = .untouched) ∧ (∀ p, Rel c1 p → Rel c p)
-
 theorem Mono.refl (c : Core G Msg D) : Mono c c := ⟨fun _ h => h, fun _ h => h⟩
-
 theorem Mono.trans {c c1 c2 : Core G Msg D} (h1 : Mono c c1) (h2 : Mono c1 c2) : Mono c c2 :=
   ⟨fun m h => h1.1 m (h2.1 m h), fun p h => h1.2 p (h2.2 p h)⟩
-
 theorem mono_of_mst_cache {c1 c2 : Core G Msg D} (hcache : ∀ p, c2.cache p = none → c1.cache p = none)
     (hmst : ∀ m', c2.mst m' = c1.mst m' ∨
       ((c2.mst m').hon = (c1.mst m').hon ∧ (∀ x, c2.mst m' ≠ .hidden x) ∧ c2.mst m' ≠ .untouched)) :
@@ -207,7 +180,6 @@ theorem mono_of_mst_cache {c1 c2 : Core G Msg D} (hcache : ∀ p, c2.cache p = n
     · refine Or.inr ⟨hcache p hc, fun hh1 => hh ?_⟩
       unfold IsHon at hh1 ⊢
       rcases hmst p.2 with e | ⟨e, _, _⟩ <;> rw [e] <;> exact hh1
-
 theorem ehqFresh_mono (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) :
     Mono c (ehqFresh V r m c).2 := by
   unfold ehqFresh
@@ -225,7 +197,6 @@ theorem ehqFresh_mono (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G 
       by_cases e : p = (r, m)
       · rw [e]; exact hc
       · simpa [Function.update_of_ne e] using hp
-
 theorem ehqLookup_mono (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) :
     Mono c (ehqLookup V r m c).2 := by
   unfold ehqLookup
@@ -246,7 +217,6 @@ theorem ehqLookup_mono (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G
   | earlyHit x g k => dsimp only; split_ifs; exact Mono.refl c; exact ehqFresh_mono V r m c
   | signedFresh x g => dsimp only; split_ifs; exact Mono.refl c; exact ehqFresh_mono V r m c
   | signedEarly x g k => dsimp only; split_ifs; exact Mono.refl c; exact ehqFresh_mono V r m c
-
 theorem esignLookup_mono (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D) :
     Mono c (esignLookup V m c).2 := by
   unfold esignLookup
@@ -269,7 +239,6 @@ theorem esignLookup_mono (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D
     · left; simp [Function.update_of_ne e]
   | signedFresh x g => exact Mono.refl c
   | signedEarly x g k => exact Mono.refl c
-
 theorem etouch_mono (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) :
     Mono c (etouch P m r0t V c) := by
   unfold etouch
@@ -311,7 +280,6 @@ theorem etouch_mono (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → 
   | earlyHit x g k => exact Mono.refl c
   | signedFresh x g => exact Mono.refl c
   | signedEarly x g k => exact Mono.refl c
-
 theorem etouch_congr (P : Prm G D) (m : Msg) {r0 r0' : Msg → G} {V V' : G × Msg → Option D} (c : Core G Msg D)
     (h0 : ∀ m', c.mst m' = .untouched → r0 m' = r0' m') (hV : ∀ p, Rel c p → V p = V' p) :
     etouch P m r0 V c = etouch P m r0' V' c := by
@@ -322,7 +290,6 @@ theorem etouch_congr (P : Prm G D) (m : Msg) {r0 r0' : Msg → G} {V V' : G × M
     rw [h0 m hm, ewalk_congr P m (r0' m) P.T 0 c.cache (fun r hr => hV _ (Or.inr ⟨hr, ?_⟩))]
     unfold IsHon; simp [hm, MState.hon]
   | _ => rfl
-
 theorem ehqFresh_congr {V V' : G × Msg → Option D} (r : G) (m : Msg) (c : Core G Msg D)
     (hV : c.cache (r, m) = none → V (r, m) = V' (r, m)) :
     ehqFresh V r m c = ehqFresh V' r m c := by
@@ -330,7 +297,6 @@ theorem ehqFresh_congr {V V' : G × Msg → Option D} (r : G) (m : Msg) (c : Cor
   cases hc : c.cache (r, m) with
   | some a => rfl
   | none => rw [hV hc]
-
 theorem ehqLookup_congr {V V' : G × Msg → Option D} (r : G) (m : Msg) (c : Core G Msg D)
     (hV : ∀ p, Rel c p → V p = V' p) :
     ehqLookup V r m c = ehqLookup V' r m c := by
@@ -357,7 +323,6 @@ theorem ehqLookup_congr {V V' : G × Msg → Option D} (r : G) (m : Msg) (c : Co
     dsimp only; split_ifs with hrx
     · rfl
     · exact hF (by unfold IsHon; simp [hm, MState.hon]; exact fun e => hrx e.symm)
-
 theorem esignLookup_congr {V V' : G × Msg → Option D} (m : Msg) (c : Core G Msg D)
     (hV : ∀ p, Rel c p → V p = V' p) :
     esignLookup V m c = esignLookup V' m c := by
@@ -365,7 +330,6 @@ theorem esignLookup_congr {V V' : G × Msg → Option D} (m : Msg) (c : Core G M
   cases hm : c.mst m with
   | hidden x => dsimp only; rw [hV (x, m) (Or.inl hm)]
   | _ => rfl
-
 theorem erun_congr (P : Prm G D) :
     ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) {r0 r0' : Msg → G} {V V' : G × Msg → Option D},
       (∀ m', c.mst m' = .untouched → r0 m' = r0' m') → (∀ p, Rel c p → V p = V' p) →
@@ -403,16 +367,12 @@ theorem erun_congr (P : Prm G D) :
     cases rem with
     | zero => rfl
     | succ rem => simp only [erun]; rw [ih rem srem c h0 hV]
-
-
 theorem ext_apply_hon {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (h : IsHon c p) :
     ext c t p = some ((t.T p).getD (t.Gd p)) := by
   unfold ext; rw [if_pos h]
-
 theorem ext_apply_nhon {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (h : ¬ IsHon c p) :
     ext c t p = (match c.cache p with | some a => a | none => t.T p) := by
   unfold ext; rw [if_neg h]
-
 theorem ext_congr_core {c c' : Core G Msg D} (t : Tabs G Msg D) (hh : ∀ m, (c'.mst m).hon = (c.mst m).hon)
     (hc : c'.cache = c.cache) : ext c' t = ext c t := by
   funext q
@@ -420,7 +380,6 @@ theorem ext_congr_core {c c' : Core G Msg D} (t : Tabs G Msg D) (hh : ∀ m, (c'
   by_cases h : IsHon c q
   · rw [ext_apply_hon t h, ext_apply_hon t (hiff.mpr h)]
   · rw [ext_apply_nhon t h, ext_apply_nhon t (fun h' => h (hiff.mp h')), hc]
-
 theorem ext_updT {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a : Option D) (hh : ¬ IsHon c p)
     (hc : c.cache p = none) :
     ext c { t with T := Function.update t.T p a } = Function.update (ext c t) p a := by
@@ -431,7 +390,6 @@ theorem ext_updT {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a : Optio
     by_cases h : IsHon c q
     · rw [ext_apply_hon _ h, ext_apply_hon _ h]; simp [Function.update_of_ne e]
     · rw [ext_apply_nhon _ h, ext_apply_nhon _ h]; simp [Function.update_of_ne e]
-
 theorem ext_updTG {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a : Option D) (w : D) (hh : IsHon c p) :
     ext c { t with T := Function.update t.T p a, Gd := Function.update t.Gd p w } =
       Function.update (ext c t) p (some (a.getD w)) := by
@@ -442,7 +400,6 @@ theorem ext_updTG {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a : Opti
     by_cases h : IsHon c q
     · rw [ext_apply_hon _ h, ext_apply_hon _ h]; simp [Function.update_of_ne e]
     · rw [ext_apply_nhon _ h, ext_apply_nhon _ h]; simp [Function.update_of_ne e]
-
 theorem ext_cache_upd {c c' : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a : Option D) (hh : ¬ IsHon c p)
     (hm : c'.mst = c.mst) (hc : c'.cache = Function.update c.cache p (some a)) :
     ext c' t = Function.update (ext c t) p a := by
@@ -454,8 +411,6 @@ theorem ext_cache_upd {c c' : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a
     by_cases h : IsHon c q
     · rw [ext_apply_hon _ h, ext_apply_hon _ ((hiff _).mpr h)]
     · rw [ext_apply_nhon _ h, ext_apply_nhon _ (fun h' => h ((hiff _).mp h')), hc, Function.update_of_ne e]
-
-
 structure Absorbs (P : Prm G D) (S : ProbComp (Tabs G Msg D)) : Prop where
   r0 : ∀ (m : Msg) (γ : Type) (k : Tabs G Msg D → ProbComp γ),
     𝒮[P.r0Dist >>= fun v => S >>= fun t => k { t with r0 := Function.update t.r0 m v }] = 𝒮[S >>= k]
@@ -463,10 +418,8 @@ structure Absorbs (P : Prm G D) (S : ProbComp (Tabs G Msg D)) : Prop where
     𝒮[accDist P >>= fun v => S >>= fun t => k { t with T := Function.update t.T p v }] = 𝒮[S >>= k]
   Gd : ∀ (p : G × Msg) (γ : Type) (k : Tabs G Msg D → ProbComp γ),
     𝒮[P.dist >>= fun v => S >>= fun t => k { t with Gd := Function.update t.Gd p v }] = 𝒮[S >>= k]
-
 theorem const_bind {α β : Type} (m : ProbComp α) (k : ProbComp β) : 𝒮[m >>= fun _ => k] = 𝒮[k] :=
   R97ProbBase.evalSPMF_bind_const_of_probFailure_zero m (by simp) k
-
 theorem getD_law (P : Prm G D) {γ : Type} (F : D → ProbComp γ) :
     𝒮[accDist P >>= fun a => P.dist >>= fun w => F (a.getD w)] = 𝒮[P.dist >>= F] := by
   unfold accDist
@@ -478,7 +431,6 @@ theorem getD_law (P : Prm G D) {γ : Type} (F : D → ProbComp γ) :
   · simp only [if_true, bind_assoc, pure_bind, Option.getD_some]
     apply evalSPMF_bind_congr'; intro g
     exact const_bind P.dist (F g)
-
 theorem hon_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : IsHon c p) {γ : Type} (K : (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
     𝒮[S >>= fun t => K t.r0 (ext c t)] =
@@ -495,7 +447,6 @@ theorem hon_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
         { t with T := Function.update t.T p a, Gd := Function.update t.Gd p w } := rfl
     rw [this, ext_updTG t a w hh]
   · exact getD_law P (fun g => S >>= fun t => K t.r0 (Function.update (ext c t) p (some g)))
-
 theorem fresh_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : ¬ IsHon c p) (hc : c.cache p = none) {γ : Type}
     (K : (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
@@ -506,35 +457,28 @@ theorem fresh_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P
   apply evalSPMF_bind_congr'; intro t
   show 𝒮[K t.r0 (ext c { t with T := Function.update t.T p a })] = _
   rw [ext_updT t a hh hc]
-
-
 def lfin (P : Prm G D) (m : Msg) : HqPre G Msg D → ProbComp (Option D × Core G Msg D)
   | .fin a c => pure (a, c)
   | .early x c => P.dist >>= fun g => pure (some g, earlyUpd m x g c)
-
 def sfin (P : Prm G D) (m : Msg) : SgPre G Msg D → ProbComp (Option (G × D) × Core G Msg D)
   | .fin a c => pure (a, c)
   | .fresh x c => P.dist >>= fun g => pure (some (x, g), freshUpd m x g c)
-
 theorem hqStep_nil (P : Prm G D) (r : G) (m : Msg) (c : Core G Msg D) :
     hqStep P r m ⟨c, [], []⟩ = (hqPre P r m c >>= lfin P m) >>= fun p => pure (p.1, ⟨p.2, [], []⟩) := by
   unfold hqStep
   simp only [bind_assoc]
   congr 1; funext pre
   cases pre <;> simp [lfin, popOr]
-
 theorem signStep_nil (P : Prm G D) (m : Msg) (c : Core G Msg D) :
     signStep P m ⟨c, [], []⟩ = (sgPre P m c >>= sfin P m) >>= fun p => pure (p.1, ⟨p.2, [], []⟩) := by
   unfold signStep
   simp only [bind_assoc]
   congr 1; funext pre
   cases pre <;> simp [sfin, popOr]
-
 def Congr {X γ : Type} (core : X → Core G Msg D) (Ψ : X → (Msg → G) → (G × Msg → Option D) → ProbComp γ) : Prop :=
   ∀ x (r0 r0' : Msg → G) (V V' : G × Msg → Option D),
     (∀ m', (core x).mst m' = .untouched → r0 m' = r0' m') → (∀ q, Rel (core x) q → V q = V' q) →
       Ψ x r0 V = Ψ x r0' V'
-
 theorem hqLookup_eq_fresh (P : Prm G D) (r : G) (m : Msg) (c : Core G Msg D) (hh : ¬ IsHon c (r, m)) :
     hqLookup P r m c = hqLookup.hqFresh P r m c := by
   unfold IsHon at hh
@@ -546,7 +490,6 @@ theorem hqLookup_eq_fresh (P : Prm G D) (r : G) (m : Msg) (c : Core G Msg D) (hh
   | signedEarly x g k => rw [hm] at hh; simp only [MState.hon] at hh; have hne : r ≠ x := fun e => hh (by rw [e]); simp [hne]
   | untouched => rfl
   | noHon => rfl
-
 theorem ehqLookup_eq_fresh (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) (hh : ¬ IsHon c (r, m)) :
     ehqLookup V r m c = ehqFresh V r m c := by
   unfold IsHon at hh
@@ -558,15 +501,12 @@ theorem ehqLookup_eq_fresh (V : G × Msg → Option D) (r : G) (m : Msg) (c : Co
   | signedEarly x g k => rw [hm] at hh; simp only [MState.hon] at hh; have hne : r ≠ x := fun e => hh (by rw [e]); simp [hne]
   | untouched => rfl
   | noHon => rfl
-
 def freshCore (r : G) (m : Msg) (c : Core G Msg D) : Option D → Core G Msg D
   | some g => { c with cache := Function.update c.cache (r, m) (some (some g)), tag3 := (r, m, g) :: c.tag3 }
   | none => { c with cache := Function.update c.cache (r, m) (some none) }
-
 theorem ehqFresh_upd (V : G × Msg → Option D) (r : G) (m : Msg) (c : Core G Msg D) (hc : c.cache (r, m) = none)
     (a : Option D) : ehqFresh (Function.update V (r, m) a) r m c = (a, freshCore r m c a) := by
   unfold ehqFresh; rw [hc]; cases a <;> simp [freshCore]
-
 theorem fresh_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) (r : G) (m : Msg)
     (c : Core G Msg D) (hh : ¬ IsHon c (r, m)) {γ : Type}
     (Ψ : Option D × Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
@@ -589,7 +529,6 @@ theorem fresh_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
     rw [hL]
     refine Eq.trans ?_ (fresh_absorb hS hh hc (fun r0 V => Ψ (ehqFresh V r m c) r0 V)).symm
     simp only [bind_assoc, pure_bind, ehqFresh_upd _ r m c hc, hext]
-
 theorem lookup_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) (r : G) (m : Msg)
     (c : Core G Msg D) {γ : Type}
     (Ψ : Option D × Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp γ) (hΨ : Congr Prod.snd Ψ) :
@@ -645,7 +584,6 @@ theorem lookup_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P 
   · rw [hqLookup_eq_fresh P r m c hh]
     simp only [ehqLookup_eq_fresh _ r m c hh]
     exact fresh_step hS r m c hh Ψ
-
 theorem upd_ext_walk {c : Core G Msg D} {m : Msg} (hm : c.mst m = .untouched) (x : G)
     (κ : G × Msg → Option (Option D)) (t : Tabs G Msg D) (a : Option D) :
     Function.update (ext (walkCore c m (some x, κ)) t) (x, m) a =
@@ -663,7 +601,6 @@ theorem upd_ext_walk {c : Core G Msg D} {m : Msg} (hm : c.mst m = .untouched) (x
     by_cases h : IsHon { c with cache := κ } q
     · rw [ext_apply_hon t h, ext_apply_hon t (hiff.mpr h)]
     · rw [ext_apply_nhon t h, ext_apply_nhon t (fun h' => h (hiff.mp h'))]; rfl
-
 theorem ewalk_succ_upd (P : Prm G D) (m : Msg) (v : G) (V : G × Msg → Option D) (n i : Nat)
     (κ : G × Msg → Option (Option D)) (hκ : κ (P.line v i, m) = none) (a : Option D) :
     ewalk P m v (Function.update V (P.line v i, m) a) (n + 1) i κ =
@@ -672,7 +609,6 @@ theorem ewalk_succ_upd (P : Prm G D) (m : Msg) (v : G) (V : G × Msg → Option 
       | none => ewalk P m v (Function.update V (P.line v i, m) a) n (i + 1)
           (Function.update κ (P.line v i, m) (some none)) := by
   cases a <;> simp only [ewalk, hκ, Function.update_self]
-
 theorem walk_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) (m : Msg) (c : Core G Msg D)
     (hm : c.mst m = .untouched) (v : G) {γ : Type}
     (Φ : Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
@@ -717,7 +653,6 @@ theorem walk_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S)
         apply evalSPMF_bind_congr'; intro g
         apply evalSPMF_bind_congr'; intro t
         rw [upd_ext_walk hm]
-
 theorem touch_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) (m : Msg) (c : Core G Msg D)
     {γ : Type} (Φ : Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp γ) (hΦ : Congr id Φ) :
     𝒮[touch P m c >>= fun c1 => S >>= fun t => Φ c1 t.r0 (ext c1 t)] =
@@ -746,7 +681,6 @@ theorem touch_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
     have h1 : touch P m c = pure c := by unfold touch; rw [hm]
     have h2 : ∀ (r0t : Msg → G) V, etouch P m r0t V c = c := by intro r0t V; unfold etouch; rw [hm]
     simp only [h1, h2, pure_bind]
-
 theorem sign_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) (m : Msg) (c : Core G Msg D)
     {γ : Type} (Ψ : Option (G × D) × Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp γ)
     (hΨ : Congr Prod.snd Ψ) :
@@ -812,6 +746,4 @@ theorem sign_step {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S)
     have h2 : ∀ V : G × Msg → Option D, esignLookup V m c = (some (x, g), c) := by
       intro V; unfold esignLookup; rw [hm]
     simp only [h1, h2, sfin, pure_bind]
-
-
 end ShrincsGolfCandidate.S2795.Eager

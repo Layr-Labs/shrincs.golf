@@ -7,10 +7,8 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finset)
 open Finset Function
-
 section
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
-
 theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A fun a => umean (I → A) fun r => f (update r i a) := by
   let e : A × (I → A) ≃ A × (I → A) :=
     { toFun := fun z => (z.2 i, update z.2 i z.1), invFun := fun z => (z.2 i, update z.2 i z.1)
@@ -20,9 +18,7 @@ theorem mean_upd (i : I) (f : (I → A) → ℚ) : umean (I → A) f = umean A f
   rw [umean_prod, umean_prod] at h1
   simp only [e, Equiv.coe_fn_mk] at h1
   rw [h1, umean_const]
-
 def hs (S : Finset I) (P : Finset A) (r : I → A) : ℕ := (S.filter fun i => r i ∈ P).card
-
 theorem hs_upd {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I → A) (a : A) : hs S P (update r i a) = hs S P r := by
   unfold hs; congr 1; exact filter_congr fun j hj => by rw [update_of_ne (ne_of_mem_of_not_mem hj hi)]
 theorem hs_insert {i : I} {S : Finset I} (hi : i ∉ S) (P : Finset A) (r : I → A) (a : A) :
@@ -40,17 +36,13 @@ theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A)
   rw [← card_union_of_disjoint]
   · congr 1; ext i; simp only [mem_filter, mem_union]; tauto
   · rw [disjoint_left]; intro i; simp only [mem_filter]; rintro ⟨_, h1⟩ ⟨_, h2⟩; exact disjoint_left.mp h h1 h2
-
 def TP {R : Type} [Semiring R] (a b c : R) (f : ℕ → ℕ → R) (j k : ℕ) : R := a * f (j + 1) k + b * f j (k + 1) + c * f j k
-
 theorem TP_shift {R : Type} [Semiring R] (a b c : R) (j0 k0 : ℕ) : ∀ (n : ℕ) (f : ℕ → ℕ → R) (j k : ℕ),
     ((TP a b c)^[n] fun j k => f (j0 + j) (k0 + k)) j k = ((TP a b c)^[n] f) (j0 + j) (k0 + k)
   | 0, _, _, _ => rfl
   | n + 1, f, j, k => by rw [iterate_succ_apply, iterate_succ_apply, ← TP_shift a b c j0 k0 n]; rfl
-
 theorem TP_comm {R : Type} [CommSemiring R] (a b c a' b' c' : R) : Function.Commute (TP a b c) (TP a' b' c') := fun f => by
   funext j k; simp only [TP]; ring
-
 theorem TP_cast (a b c : ℕ) (d e : ℚ) (hd : d ≠ 0) : ∀ (n : ℕ) (f : ℕ → ℕ → ℕ),
     (TP ((a : ℚ) / d) (b / d) (c / d))^[n] (fun j k => (f j k : ℚ) / e) = fun j k => (((TP a b c)^[n] f) j k : ℚ) / (d ^ n * e)
   | 0, f => by simp
@@ -59,7 +51,6 @@ theorem TP_cast (a b c : ℕ) (d e : ℚ) (hd : d ≠ 0) : ∀ (n : ℕ) (f : �
       funext j k; simp only [TP]; push_cast; field_simp
     rw [iterate_succ_apply, h, TP_cast a b c d (d * e) hd n, iterate_succ_apply]
     funext j k; rw [pow_succ]; ring_nf
-
 theorem TP_mono {a b c : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) : ∀ (n B : ℕ) {f g : ℕ → ℕ → ℚ}, (∀ j k, j + k ≤ B + n → f j k ≤ g j k) →
     ∀ j k, j + k ≤ B → ((TP a b c)^[n] f) j k ≤ ((TP a b c)^[n] g) j k
   | 0, _, _, _, h, j, k, hj => h j k hj
@@ -68,7 +59,6 @@ theorem TP_mono {a b c : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) : ∀
     refine TP_mono ha hb hc n B (fun j k hj => ?_) j k hj
     exact add_le_add (add_le_add (mul_le_mul_of_nonneg_left (h _ _ (by omega)) ha) (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hb))
       (mul_le_mul_of_nonneg_left (h _ _ (by omega)) hc)
-
 theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I → A) → ℕ → ℕ → ℚ, (∀ r, ∀ i ∈ S, ∀ a, F (update r i a) = F r) →
     umean (I → A) (fun r => F r (hs S P r) (hs S Q r)) = umean (I → A) fun r =>
       ((TP ((P.card : ℚ) / Fintype.card A) (Q.card / Fintype.card A) (((Fintype.card A : ℚ) - P.card - Q.card) / Fintype.card A))^[S.card] (F r)) 0 0 := by
@@ -95,17 +85,13 @@ theorem peel {P Q : Finset A} (hd : Disjoint P Q) (S : Finset I) : ∀ F : (I �
     rw [ih (fun r => TP _ _ _ (F r)) fun r j hj a => by rw [hF r j (mem_insert_of_mem hj) a]]
     exact umean_congr fun r => by rw [iterate_succ_apply]
 end
-
 abbrev L16 := Fin 16
 def Ex (mo : ℕ) (l : L16) : Finset L16 := univ.filter fun x => x ≠ l ∧ x.val % mo = l.val % mo
 theorem not_Ex (mo : ℕ) (l : L16) : Disjoint {l} (Ex mo l) := by simp [Ex]
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
-
 def cls {R : Type} [AddCommMonoid R] (J n d i : ℕ) (u : ℕ → R) : R := ∑ i' ∈ range n, if min (i' + d) J = i then u i' else 0
-
 theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) (d : ℕ) {i : ℕ} (hi : i < n) (S : Θ → ℕ) {X : Θ → ℚ} (hX : ∀ θ, 0 ≤ X θ) :
     umean Θ (fun θ => if min (d + S θ) J = i then X θ else 0) ≤ cls J n d i fun i' => umean Θ fun θ => if min (S θ) J = i' then X θ else 0 := by
   have h : ∀ i', (if min (i' + d) J = i then umean Θ (fun θ => if min (S θ) J = i' then X θ else 0) else 0) =
@@ -123,7 +109,6 @@ theorem cls_mom {Θ : Type} [Fintype Θ] {J n : ℕ} (hn : n = J ∨ n = J + 1) 
       (fun i' _ => by split_ifs; exacts [hX θ, le_rfl]) (mem_range.mpr (show min (S θ) J < n by omega)))
     exact (if_pos ⟨by omega, rfl⟩).symm
   · rw [if_neg hc]; exact sum_nonneg fun i' _ => by split_ifs; exacts [hX θ, le_rfl]
-
 set_option maxHeartbeats 400000 in
 theorem round16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {G L : Finset I} (hGL : G ⊆ L) {s h o q : ℕ} (hG : G.card = s)
     (hL : (L \ G).card = h) (ho : (Lᶜ).card = o) (hq : s + h + o = q) {J n D : ℕ} (hn : n = J ∨ n = J + 1)

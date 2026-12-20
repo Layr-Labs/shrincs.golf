@@ -13,6 +13,7 @@
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpGroups
 
+/-! # The width 43 table, its two private rows, and the width 54 table -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -36,6 +37,7 @@ theorem tail_start : middle = chunks 43 9 9 2 := by
     rfl
   rw [middle,d,chunks_pack,← l,List.drop_left]
 
+/-- Width 43 rows 0..10 after the seed: loop registers, ten looped rows, row 10. -/
 theorem plain_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x51d8)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff4a40+8))
     (uc : CellRow u 43 11 0) (uz : Pad u) :
@@ -89,6 +91,7 @@ theorem middle_run (h : Schedule im) (hp : s.pc = 0x51fc)
   simp [scratch] at hx ⊢
   omega
 
+/-- Width 54 rows 0..10 after the seed: loop registers, nine looped rows, rows 9 and 10. -/
 theorem broad_body (h : Schedule im) {u : MachineState} (up : u.pc = 0x522c)
     (u11 : u.getReg .x11 = W (scratch 0)) (u9 : u.getReg .x9 = W (0xff8e30+8))
     (uc : CellRow u 54 10 0) (uz : Pad u) :

@@ -11,6 +11,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_congr)
 noncomputable section
 variable {q : ℕ}
 
+-- Recover the triangle indexed by (x,z) in the order used by dt_ix.
 def unpack13 (s N : ℕ) (t : ℕ × ℕ) :=
   let k := t.1 * (s+1) - t.1 * (t.1-1) / 2 + t.2
   N >>> (144*k) % B7
@@ -68,6 +69,7 @@ theorem kRows (a b x : ℕ) (h : a + b ≤ 28) (hx : x ≤ a + b) :
   exact (rK_ok _ h hx).le
 
 open P512G (get_tab)
+-- Specialize the stU proof to the two decoded arrays and the mixed joint law.
 theorem rounded13 {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
     (h : StOk q S Split.Lcr c) (e1 : ckS q S.n1.E = true) (e2 : ckS q S.n2.E = true)
     (a a' d H : ℕ) (hs : a + a' + d + H ≤ q) :
@@ -84,6 +86,7 @@ theorem rounded13 {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
   refine le_trans ?_ (dv2 _ ((Nat.cast_le (α := ℚ)).mpr h1))
   have q1 : a + (a' + d) = a + a' + d := by ring
   have q2 : a' + (a + d) = a + a' + d := by ring
+  -- own rows
   obtain ⟨f, r, hf⟩ := jRows a a' d (by omega)
   have j1 : ∑ x ∈ range (a + a' + d + 1), joint13 a a' d x * b16 (14 / 16) (tabQ c.VX S.eV) x H (q - (a + a' + d) - H) ≤
       ((dt 144 (a + a' + d) (get 0 (get [] (get [] Split.Lcr.J (min a 8)) (min a' 8)) (a + a' + d - min a 8 - min a' 8)) (get 0 (get [] (rb q c.bX) (a + a' + d)) H) : ℕ) : ℚ) / 2 ^ (S.eV + 40) := by
@@ -101,6 +104,7 @@ theorem rounded13 {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
     have k1 : joint13 a a' d x ≤ f x / 2 ^ 40 := by rwa [le_div_iff₀ (by positivity)]
     refine (mul_le_mul k1 (hb x H _ (by omega)).1 (b16_nn (by norm_num) _ _ _ _ _) (by positivity)).trans (le_of_eq ?_)
     push_cast; rw [pow_add]; field_simp
+  -- far leaves
   have w0 : ∀ {T : P512K.T3} {m : ℕ} {R : T2} {K : Tb4}, Rw2 m R K → ∀ x z, x + z ≤ a + a' + d → 0 ≤ wR T K a a' d x z := fun hR x z hx => (wR_ok hq _ hR a a' d x z (by omega) hx).1
   have f1 := d14_ok hq h.dk farRows le_rfl (show a + (a' + d) + H ≤ q by omega)
   have f2 := d14_ok hq h.dk farRows le_rfl (show a' + (a + d) + H ≤ q by omega)
@@ -112,6 +116,7 @@ theorem rounded13 {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
     refine le_trans (le_of_eq (sT_mix fun x z hx => by rw [dv_sym h.dk (by omega) hx])) (le_trans ?_ (hm_ok _ _ _ _ _ _))
     have t0 := th_pos c.DS a a' d
     exact div_le_div_of_nonneg_right (add_le_add (mul_le_mul_of_nonneg_left f1 t0.le) (mul_le_mul_of_nonneg_left f2 (inv_pos.mpr t0).le)) (by norm_num)
+  -- the leaf `l + 8`
   have f1 := k8v_ok hq t nearRows (show a + (a' + d) + H ≤ q by omega)
   have f2 := k8v_ok hq t nearRows (show a' + (a + d) + H ≤ q by omega)
   rw [← t.d8 (by omega), q1] at f1
@@ -125,6 +130,7 @@ theorem rounded13 {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
   rw [add_assoc (sT _ _ _), ← add_assoc]
   exact g2' (g2' j1 j2) j3
 
+-- Both orientations use the same sum of fourteen second moments.
 def square14 {Z : Type} [Fintype Z] [DecidableEq Z] (s rev : Bool)
     (M : Finset Z) (l : L16) (x z : ℕ) :=
   ∑ m ∈ M14 l, umean (Z → L16) fun r =>
@@ -318,6 +324,7 @@ theorem mergeU13 {S : St} {c : Ck} (V : ℕ → Tb4)
     rw [← cH]
     exact (add_le_add le_rfl (rest13 (c := c) hi sq back i2 e p t u l hg ne hb)).trans v
 
+-- Leave the terminal values as parameters. ChkL describes exactly one middle step.
 abbrev OwnFn13 (q : ℕ) := (Fin q → Owner) → Owner → ℚ
 def Tower13 (q n : ℕ) (start finish : St) :=
   ∀ (F : PairFn13 q) (Y : OwnFn13 q), InvP q PDW.KT start F Y →
@@ -475,6 +482,8 @@ namespace Pair54.Local11
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
 open P512G
+/-- Each column consists of a coefficient followed by the counts in five
+classes. Keep the executable list for the proposals in Grid15. -/
 def gridColumn (len : Nat) : Nat → List (List Nat) :=
   Nat.rec (motive := fun _ => Nat → List (List Nat)) (fun _ => [])
     (fun _ prev x =>
@@ -524,6 +533,7 @@ theorem syn_grid : DLg 8 PRg (grT Split.ranks1 [5,6,7,5] 1) = DSynth := by
   interval_cases i <;> decide +kernel
 
 set_option maxHeartbeats 3000000
+-- SS is a proposed common envelope for the two ordered rank laws.
 open Finset P512S
 noncomputable section
 def farBook13 (SS : ℕ → P512K.T2) : Lf → P512K.T2 :=
@@ -616,6 +626,7 @@ theorem checkedU13 {q : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (w : Grid13 SS) (tai
 open Row Window
 open Loss (units)
 
+-- Use the checked arithmetic at the same indices that price all nine windows.
 def Remaining13 : Prop :=
   ∀ i, ∀ hi : i < 3, ∀ j, ∀ hj : j < 28,
     let U := owners i
@@ -642,12 +653,14 @@ theorem gates13 (w : Grid13 SS) (h : Remaining13) : Gates := by
 end
 end Pair54.Local11
 
+-- The grid and all four leaf families share the same forced evaluator.
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Local11.Fan
 open P512G P512K
 
+/-! ### Fast kernel checkers and soundness proofs -/
 section FastKernel
 open Finset
 noncomputable section
@@ -2202,6 +2215,7 @@ theorem dc2_5_ok {c : CkCtx} {B : ℕ} (hc : CkCtxOk c B) {dExp s N E : ℕ}
   have h1 := hall x (by omega) z (by omega)
   rwa [zero_add, pow_add 2 40, ← Q40_eq, pow_mul, show (2 : ℕ) ^ 10 = 1024 by norm_num] at h1
 
+/-! ### Final glue: `kyU8V` → `kyU`, `rowTFV` → `rowT`, `chT_of_fast3` -/
 
 theorem eval_weights_eq (S R : List ℕ) {d : ℕ} (hd : d ≤ 3) (g : List ℕ) :
     let s0 := P512G.get 0 S 0; let s1 := P512G.get 0 S 1; let s2 := P512G.get 0 S 2; let s3 := P512G.get 0 S 3; let s4 := P512G.get 0 S 4
@@ -2825,6 +2839,7 @@ theorem chT_of_fast3 {B : ℕ} {W : List ℕ} {e d : ℕ} (he0 : 0 < e) (he16 : 
     exact hck
   rw [hpart1, hpart2]
 
+/-! ### Part 2: Fast FORCED unboxed V4 + A9 gTB / gTC + soundness -/
 
 structure A9 (α : Type) where
   a0 : α
@@ -3112,6 +3127,7 @@ def gTCA (NT : T4) (cp : List ℕ) (d : ℕ) : List (List T4) :=
   fN2 (nlkA NT9 top) fun tot =>
   mp (gCsA NT9 cp4 top tot d) (sbs (List.range d))
 
+/-! ### Soundness proofs for `gTBA = gTB` and `gTCA = gTC` -/
 
 theorem g4A_packNT (NT : T4) {i j k l : ℕ} (hi : i < 9) (hj : j < 9) (hk : k < 9) (hl : l < 9) :
     g4A (packNT NT) i j k l = g4 NT i j k l := by
@@ -3512,7 +3528,7 @@ theorem gBA_eq (NT : T4) (cp : List ℕ) (hcp : (V4.ofList cp).le 7)
   unfold gB; rw [hitB_eq, ← hgrd_eq]
   unfold gBA
   interval_cases d
-  ·
+  · -- d = 0
     have hAs0 : As = [] := by cases As with | nil => rfl | cons k _ => exact absurd (hAs k List.mem_cons_self) (by omega)
     subst hAs0
     dsimp only [Nat.beq, Bool.rec, grdA]
@@ -3527,7 +3543,7 @@ theorem gBA_eq (NT : T4) (cp : List ℕ) (hcp : (V4.ofList cp).le 7)
         have hhi0 : tab 4 (fun k => cond (Nat.ble (Nat.succ k) 0) (P512G.get 0 (topL cp) k) (P512G.get 0 (P512G.get [] [r.t.toList, r.lo.toList, r.hi.toList, (V4.ofList cp).top.toList] 2) k)) = r.hi.toList := rfl
         rw [hhi0, nlkA_packNT NT htop_le, cntPA_eq NT hrle.2.1 hrle.2.2, V4.top_toList]; dsimp only [P512G.get]; simp [Nat.mul_eq])
     simpa [List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil] using h1
-  ·
+  · -- d = 1
     dsimp only [Nat.beq, Bool.rec]
     refine hfl_itB _ hgrd_le _ fun t ht r hr => ?_
     obtain ⟨ht_le, htk⟩ := hgrd_le t ht
@@ -3560,7 +3576,7 @@ theorem gBA_eq (NT : T4) (cp : List ℕ) (hcp : (V4.ofList cp).le 7)
         exact cntP3_eq NT (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       rw [hnlk, hcnt]; rfl
     rw [hprs 0, hprs 1]
-  ·
+  · -- d = 2
     dsimp only [Nat.beq, Bool.rec]
     refine hfl_itB _ hgrd_le _ fun t ht r hr => ?_
     obtain ⟨ht_le, htk⟩ := hgrd_le t ht
@@ -3593,7 +3609,7 @@ theorem gBA_eq (NT : T4) (cp : List ℕ) (hcp : (V4.ofList cp).le 7)
         exact cntP2_eq NT (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       rw [hnlk, hcnt]; rfl
     rw [hprs 0, hprs 1]
-  ·
+  · -- d = 3
     dsimp only [Nat.beq, Bool.rec]
     refine hfl_itB _ hgrd_le _ fun t ht r hr => ?_
     obtain ⟨ht_le, htk⟩ := hgrd_le t ht

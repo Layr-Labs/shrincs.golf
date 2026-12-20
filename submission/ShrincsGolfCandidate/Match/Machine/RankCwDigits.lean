@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen
 
+/-- 6 eight-byte table descriptors followed by 38 bit-packed 64-bit weight words. -/
 def cwCells : List Nat := [
   0x0203040900060808, 0x0203001100110c09, 0x0102020903060707, 0x0103020905070605,
   0x0102020905070606, 0x0005000808080604, 0x364929d6892e2200, 0x124904920028900a,

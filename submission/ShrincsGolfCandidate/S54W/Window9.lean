@@ -10,6 +10,7 @@ noncomputable section
 def diagonal9 (x : List Table) (w : Table) :=
   sumRoutes fun i => jump i * charge x w i 1 165
 
+-- In the same scaled units as scalar, undo the three separate diagonal ceilings.
 theorem diagonal_le {x : List Table} {w : Table} {r d h l p : ℚ}
     (hr : 0 < r) (hd : 0 < d) (hw : weighted x w r d h l p) :
     r^2 * diagonal9 x w ≤ 4*d*(r*l) := by
@@ -27,6 +28,7 @@ theorem diagonal_le {x : List Table} {w : Table} {r d h l p : ℚ}
   unfold diagonal9 sumRoutes
   linarith only [item 0,item 1,item 2]
 
+-- The rational value inequality before rounding, in J9 form.
 def value9 (x : List Table) (w : Table) (r d c a b weak z limit : ℚ) : Prop :=
   let h := sumRoutes fun i => charge x w i 0 140
   let p := sumRoutes fun i => jump i * charge x w i 2 320

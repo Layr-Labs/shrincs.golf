@@ -6,9 +6,13 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Header
 open Flow
+-- Y counts low-only visitors. X counts new group members. Total degree at most q.
 def bit (q : Nat) := 800*(q+1)
 def expand (w n v : Nat) :=
   (List.range (n+1)).foldr (fun j t => ((v >>> (w*j)) % 2^w) + (t <<< 800)) 0
+-- Homogeneous evaluation of P(Z) at (A,B). At depth 2 the low-only
+-- signatures choose among 14+Y+X and outsiders among 14+2Y.
+-- Passing to depth 3 changes the two linear forms to 7+X and 7+Y.
 def transport (q m n p : Nat) (last : Bool) :=
   let u := if last then 7 else 14
   let v := if last then 1 else 2
@@ -17,6 +21,7 @@ def transport (q m n p : Nat) (last : Bool) :=
     let c := (p >>> (800*h)) % 2^800
     let f := Nat.add (Nat.mul u z) (Nat.shiftLeft z (bit q))
     Nat.land m (Nat.add (Nat.mul c (B^(n-h))) (if last then f else Nat.add f (Nat.shiftLeft z 800)))) 0
+-- Each G row holds the two marked groups, indexed by total size s.
 def background (q y u v d : Nat) (gs : List Nat) :=
   y^d * (gs.foldr (fun t z =>
     force (t%32) fun s => if s+d > q then z else

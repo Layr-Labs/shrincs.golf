@@ -1,6 +1,3 @@
--- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
--- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
--- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -17,6 +14,7 @@ import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.SkelCodec
 
+/-! # Weighted digest decoding in the installed survive verifier -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -27,6 +25,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8192
 
+/-- All 15 ranks directly index the weighted codebooks. -/
 structure DigMem (s : MachineState) (gd : GoodDigest) : Prop where
   pos : s.getMem ADDR_POS = BitVec.ofNat 64 gd.pos.nat
   leaf : ∀ l < 4, s.getMem (ADDR_POS + BitVec.ofNat 64 (8 + 8 * l)) = BitVec.ofNat 64 (gd.pos.leafAt l)
@@ -65,13 +64,13 @@ theorem codeAt_decodeHmsgFields :
   exact CodeAt.sub codeAt_routines 141 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x158c#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x17e8#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x15a8#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1804#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)
@@ -100,7 +99,7 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x1fc000ef#32, 0x08050263#32, 0x00058413#32, 0x2bc000ef#32, 0x4280106f#32]
+  [0x1fc000ef#32, 0x08050263#32, 0x00058413#32, 0x2bc000ef#32, 0x6840106f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 25) digestCalls := by
   have eq : (entryWords.drop 25).take 5 = digestCalls := by decide +kernel
   rw [← eq]
@@ -111,6 +110,8 @@ shrincs_block gateResult := symRun {} ((digestCalls.drop 1).take 1) (entryPC 26)
 shrincs_block callFields := symRun {} ((digestCalls.drop 2).take 2) (entryPC 27) 2
 shrincs_block jumpTop := symRun {} (digestCalls.drop 4) (entryPC 29) 1
 
+/-- From the HASH return to rejection or the top quotient check. The carry survives
+the call to the field decoder in x8. -/
 theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 25)
     (hro : RodataAt s) (hout : HoutAt s a) :
     ∃ t k cyc, k ≤ 325 ∧ cyc ≤ 431 ∧ Steps verifyImage s k cyc t ∧
@@ -155,7 +156,9 @@ theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 25)
   · exact ⟨dg.pos, dg.leaf, dg.own0, dg.uLog, dg.leaves, dg.owners, dg.words⟩
   · exact (rj _ (by decide)).trans ((rz _ (by decide)).trans hcarry)
 
+/-! ### Top quotient and public key residue -/
 
+/-- The top slot holds the scaled quotient and the public key's residue modulo five. -/
 structure TopSlot (s : MachineState) (pk : PublicKey) (u : Nat) : Prop where
   base : W2At s 0x3520#64 (u * (PK_R * 2 ^ mBit 3 1))
   residue : s.getMem 0x3530#64 = BitVec.ofNat 64 (pkUnpackSum pk)
@@ -175,6 +178,8 @@ shrincs_block topCheck := symRun {} (topCut 0 16) (topPC 0) 16
 shrincs_block topBad := symRun {} (topCut 16 1) (topPC 16) 1
 shrincs_block topWrite := symRun {} (topCut 17 18) (topPC 17) 18
 
+/-- Only the upper limb needs to be compared because the divisor of the Merkle
+radix leaves an exact multiple of 2^64. -/
 theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     (hc : c < HMSG_T) (hp : s.pc = VF_PC_top) (hro : RodataAt s)
     (hw : W2At s 0x1090#64 r) (h8 : s.getReg .x8 = BitVec.ofNat 64 c) :

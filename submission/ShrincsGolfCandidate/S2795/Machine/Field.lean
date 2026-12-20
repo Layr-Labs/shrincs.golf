@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.Defs
 
+/-! # `mulmod`: multiplication modulo `P_F = 140 * 2 ^ 121 - 89` -/
 
 namespace ShrincsGolfCandidate.S2795.Machine.Specs
 
@@ -11,10 +12,12 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
+/-! ### Arithmetic -/
 
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by
   simp only [BitVec.ult, decide_eq_true_eq]; split <;> rfl
 
+/-- `(u << 7) | (h >> 57)`. -/
 theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat = u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57 := by
   have hh : h.toNat / 2 ^ 57 < 2 ^ 7 := by have := h.isLt; omega
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat) hh
@@ -22,12 +25,14 @@ theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt (by omega : u.toNat * 2 ^ 7 < 2 ^ 64), Nat.or_comm, h1, Nat.add_comm]
 
+/-- `h | (u << 57)` for `h < 2 ^ 57`. -/
 theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := by
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat % 128) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
 
+/-- Quotient and remainder from the estimate `q = H / 140 + 1`, where `H = V / 2 ^ 121` and `S = (H % 140) 2 ^ 121 + V % 2 ^ 121 + 89 q`. -/
 theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (H / 140 + 1)
@@ -41,6 +46,7 @@ theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
     simp only [S, H, P_F] at * <;> omega
 
+/-! ### The four blocks -/
 
 private def mmA : List (BitVec 32) := CODE_mulmod.take 16
 private def mmB : List (BitVec 32) := (CODE_mulmod.drop 16).take 7
@@ -205,6 +211,7 @@ private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
 
+/-- `mulmod`: `acc * x + c` modulo `P_F`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
     (hacc : acc < P_F) (hx : x ≤ 2 ^ 32) (hcP : c < P_F) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
@@ -223,6 +230,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod)
   have na := n3 acc (by omega)
   have nc := n3 c (by omega)
   have nx : (BitVec.ofNat 64 x).toNat = x := bv_ofNat_toNat_of_lt (by omega)
+  -- A: the product
   have s1 := symRun_reloc mmSymA mmIndA (by have h := CodeAt.sub hc 0 16 (by decide); rwa [show b + BitVec.ofNat 64 (4 * 0) = b from BitVec.add_zero b] at h) s hpc (by simp [Result.obligs, mmSymA.res, Oblig.all])
   have v1 := mmA_val _ _ _ _ _ _ _ na.2 nc.2 (by rw [nx]; exact hx) s ha.1 ha.2.1 ha.2.2 h13 hcr.1 hcr.2.1 hcr.2.2 (mmSymA.res.pc.eval s + (b - 0x1000#64))
   simp only [na.1, nc.1, nx] at v1
@@ -231,6 +239,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod)
   have p1 : (mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64))).pc = b + BitVec.ofNat 64 (4 * 16) := bv_reloc_eq b _ _ rfl
   generalize mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64)) = t1 at *
   generalize hVd : acc * x + c = V at *
+  -- B: the quotient estimate
   have s2 := symRun_reloc mmSymB mmIndB (CodeAt.sub hc 16 7 (by decide)) t1 p1 (by simp [Result.obligs, mmSymB.res, Oblig.all])
   generalize hq2 : mmSymB.res.pc.eval t1 + (b + BitVec.ofNat 64 (4 * 16) - 0x1000#64) = q2 at *
   have v2 := mmB_val _ _ (by rw [v1.2.2]; simp only [P_F] at hV; omega) t1 rfl rfl q2
@@ -241,6 +250,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod)
   generalize mmSymB.res.st.toState t1 q2 = t2 at *
   have hHv : (t1.getReg .x28).toNat * 2 ^ 7 + (t1.getReg .x6).toNat / 2 ^ 57 = V / 2 ^ 121 := by rw [v1.2.2, v1.2.1]; clear * -; omega
   simp only [hHv] at v2
+  -- C: the correction sum
   have s3 := symRun_reloc mmSymC mmIndC (CodeAt.sub hc 23 11 (by decide)) t2 p2 (by simp [Result.obligs, mmSymC.res, Oblig.all])
   generalize hq3 : mmSymC.res.pc.eval t2 + (b + BitVec.ofNat 64 (4 * 23) - 0x1000#64) = q3 at *
   have v3 := mmC_val _ _ _ _ (by rw [v2.1]; exact Nat.mod_lt _ (by decide)) (by rw [v2.2.1]; omega) t2 rfl rfl rfl rfl q3
@@ -255,6 +265,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod)
   obtain ⟨S, hSd⟩ : ∃ S, V / 2 ^ 121 % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (V / 2 ^ 121 / 140 + 1) = S := ⟨_, rfl⟩
   rw [hSd] at hS hm1 hm2 hSv
   simp only [hSv] at v3
+  -- D: the final subtraction
   have s4 := symRun_reloc mmSymD mmIndD (CodeAt.sub hc 34 15 (by decide)) t3 p3 (by simp [Result.obligs, mmSymD.res, Oblig.all])
   generalize hq4 : mmSymD.res.pc.eval t3 + (b + BitVec.ofNat 64 (4 * 34) - 0x1000#64) = q4 at *
   have v4 := mmD_val S _ _ _ _ hS (by rw [← hSd]; clear * -; omega) (by rw [w3.1, v2.2.1]; clear * -; omega) v3.2.2 v3.2.1 v3.1 t3 rfl rfl rfl rfl

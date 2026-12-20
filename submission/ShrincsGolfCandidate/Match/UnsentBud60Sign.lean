@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.UnsentBud60Layer
 import ShrincsGolfCandidate.S2795.BudVDigest
 import ShrincsGolfCandidate.S2795.BudVSign
 
+
 namespace Next60
 
 theorem moment : z 0 * direct 3 * Match2769.signRate * Uq 0 ≤ 2^16 := moment_lt.le
@@ -27,6 +28,7 @@ open ShrincsGolfCandidate.S2795.Sheet (slot)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open ShrincsGolfCandidate.S2769.BudU
 open scoped BigOperators ENNReal
+
 
 theorem sum_pos {R : Type} [AddCommMonoid R] (f : HTPos → R) :
     ∑ p, f p = ∑ a : Fin (htN 0), ∑ b : Fin (htN 1), ∑ c : Fin (htN 2), ∑ d : Fin (htN 3), f ⟨a, b, c, d⟩ := by
@@ -223,6 +225,7 @@ variable {S : SearchFn} {U : WordFn}
 
 open ShrincsGolfCandidate.S2795.Budgets.SignV (sum_filter_mono sum_filter_or)
 
+
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
 theorem salt_inj {a : BitVec 256} {i j : Nat} (hi : i < M_FTS) (hj : j < M_FTS)
     (e : saltAt (saltSeed a) i = saltAt (saltSeed a) j) : i = j := by
@@ -292,6 +295,10 @@ theorem stale_share (c : PrefixCache) {j : Nat} (hl : c.bad1.length + c.bad0.len
   have h := wgt_stale c hl
   refine (shr_set _ Nat.one_pos ((Nat.mul_one _).le.trans h) X).trans (mul_le_mul' (qE_mono (le_of_eq ?_)) le_rfl)
   rw [Nat.one_mul]; push_cast; ring
+
+theorem shr_one : ∑ p, shr p = 1 := by
+  simp only [shr,div_eq_mul_inv]
+  rw [← Finset.sum_mul, ← Nat.cast_sum, slot_sum, ENNReal.mul_inv_cancel Z_ne (ENNReal.natCast_ne_top _)]
 
 theorem shr_avg (g : Nat → ℚ) (hg : ∀ s < 3, 0 ≤ g s) :
     ∑ p, shr p * qE (g p.sh) = qE (Next60.avg g) := by
@@ -523,6 +530,7 @@ theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Messag
     congr 1
     exact qE_nat 2
 
+
 def KeyTable60 (S : SearchFn) : Prop := ∀ nds, SearchCostS S Match2769.zKey (htCtx 3 0 nds) (htShape 3) (htHeight 3) Next60.XK
 
 theorem one_le_zKey : 1 ≤ Match2769.zKey := by
@@ -589,6 +597,9 @@ theorem key_from_price (hS : Like S) (top_key : TopPrice 395263 7) : KeyTable60 
   norm_num [ShrincsGolfCandidate.Match.Cost.S] at h ⊢
   exact h
 
+theorem V_keygen_of_price (hS : Like S) (top_key : TopPrice 395263 7) (sk : SecretKey) :
+    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
+  V_keygenIdealS60_le (key_from_price hS top_key) sk
 end
 
 section
@@ -597,6 +608,11 @@ theorem V_sign_again_of_tables (hL : LinkS S) (hU : ProgU U)
     (tables : Tables60 S (againU U)) (fresh : Laws) (sk : SecretKey) (msg : Message) :
     V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_signIdealS60_le ⟨tables, fresh, hL, own_again hU, again_cap hU, same_again hU⟩ sk msg
+
+theorem V_sign_of_tables (tables : Tables60 searchM (askU fullU)) (fresh : Laws)
+    (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 := by
+  rw [← signIdealS_self]
+  exact V_signIdealS60_le ⟨tables, fresh, link_searchM, own_ask, ask_cap, same_ask⟩ sk msg
 
 end
 

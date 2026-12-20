@@ -7,6 +7,7 @@ import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.Match.RedPlantTree2
 import ShrincsGolfCandidate.S2795.RedProjMain
 
+
 set_option exponentiation.threshold 1000
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
@@ -81,6 +82,7 @@ theorem decodeHMsgTarget_iff {car : Nat → Nat} {a : BitVec 256} {g : GoodDiges
 theorem decKey_iff {car : Nat → Nat} {W : CWords} {a : BitVec 256} {g : GoodDigest} :
     decKey car W a = some g ↔ decodeHMsgTarget car a = some g ∧ AliveAt W g.pos := by
   classical unfold decKey; rw [Option.filter_eq_some_iff, decide_eq_true_iff]
+
 
 section
 variable {A : Type} [Fintype A] {f : A → Option GoodDigest} {S : Finset HTPos} {M : Nat}
@@ -183,6 +185,12 @@ theorem planted_key (w : Plant) (raw : CtrTab) :
     DigestLaw (rowAlive (failsOf (wordsOf w.vals w.sr raw)))
       (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw))) :=
   isKey_decKey (fun _ => Nat.mod_lt _ (by decide)) fun _ => mem_alive
+
+theorem planted_Ycov_lt_one (w : Plant) (raw : CtrTab) (C : List GoodDigest) :
+    R97.Ycov (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)))
+      J3.rowCovered C < 1 :=
+  J3.real_Ycov_lt_one (planted_key w raw).acc_lt_one C
+
 
 def firstV (D : Nat → Option GoodDigest) : Nat → Nat → Option (Nat × GoodDigest)
   | 0, _ => none

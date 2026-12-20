@@ -70,6 +70,8 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
 
 
+/-- x10 is both the end of the byte indices and a base pointer for
+dictionary accesses. The load adds two bytes to skip the alignment pad. -/
 def restCode : List (BitVec 32) := [
   0x00381813#32,0x01050833#32,0x00283803#32,0x0104b023#32,
   0x00140413#32,0x00848493#32,0xfea412e3#32]
@@ -211,6 +213,8 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
 
+/-- Decode the fold words. Both entry images need the original bytes at the
+same address, and x11 still points at the first row of the scratch space. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
     (hl : s.getReg .x10 = W (tape+438)) (ld : DataAt src tape s) :

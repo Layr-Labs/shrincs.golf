@@ -1,9 +1,13 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKTb
+/-! # Round 0 of the pair table in parts (`PairKCut.lean`)
+
+`run2` from one kernel check for each form, so that a large load needs less memory at a time. -/
 namespace P512K
 open P512G P512S PD0
 set_option exponentiation.threshold 100000
 set_option linter.unusedVariables false
+/-- The value is `a`, and `[b]` for the groups. -/
 def e1 (a b : ℕ) (s : ℕ) (v : List ℕ) : Bool := Nat.beq s a &. List.casesOn v false fun x t => Nat.beq x b &. List.casesOn t true fun _ _ => false
 theorem cut_and {a b : Bool} (h : cond a b false = true) : a = true ∧ b = true := by cases a <;> simp_all
 theorem cut_mk {a b : Bool} (h : a = true) (k : b = true) : cond a b false = true := by rw [h]; exact k
@@ -22,13 +26,21 @@ theorem e1_ok {a b s : ℕ} {v : List ℕ} {k : ℕ → List ℕ → Bool} (h : 
   rcases t with _ | ⟨y, t⟩
   · exact hk
   · exact Bool.noConfusion (show false = true from h3)
+/-- Form 0 of `run2`. -/
 def p0 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := frm q go (w9 *. Nat.succ q) (get [] L0.K 0) S.E (get [] L0.S 0) 1233 1058 1048577 (S.eE +. 20) (mkC go 1 (go -. 1) (6 *. go -. 2) 0) (mkC go 2 (go -. 2) (6 *. go -. 4) 0) (mkC go 2 (go -. 1) (6 *. go -. 6) 0) (mp (fun G : ℕ × Lg0 × ℕ => (get [] G.2.1.FP 0, get [] G.2.1.FQ 0)) Gs) k
+/-- Form 1 of `run2`. -/
 def p1 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := frm q go (w9 *. Nat.succ q) (get [] L0.K 1) S.n1.E (get [] L0.S 1) 1256 1102 1 (2 *. S.h1) (mkC go 1 (go -. 1) (6 *. go -. 2) 0) (mkC go 2 (go -. 2) (6 *. go -. 4) 0) (mkC go 2 (go -. 1) (6 *. go -. 6) 0) (mp (fun G : ℕ × Lg0 × ℕ => (get [] G.2.1.FP 1, get [] G.2.1.FQ 1)) Gs) k
+/-- Form 2 of `run2`. -/
 def p2 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := frm q go (w9 *. Nat.succ q) (get [] L0.K 2) S.n2.E (get [] L0.S 2) 1353 1073 1 (2 *. S.h2) (mkC go 1 (go -. 1) (6 *. go -. 2) 0) (mkC go 2 (go -. 2) (6 *. go -. 4) 0) (mkC go 2 (go -. 1) (6 *. go -. 6) 0) (mp (fun G : ℕ × Lg0 × ℕ => (get [] G.2.1.FP 2, get [] G.2.1.FQ 2)) Gs) k
+/-- Form 3 of `run2`. -/
 def p3 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := frm q go (w9 *. Nat.succ q) (get [] L0.K 3) S.n1.E (get [] L0.S 3) 1179 1102 2 (2 *. S.h1) (mkC go 1 (go -. 1) 0 (7 *. go -. 3)) (mkC go 2 (go -. 2) 0 (7 *. go -. 6)) (mkC go 2 (go -. 1) 0 (7 *. go -. 7)) (mp (fun G : ℕ × Lg0 × ℕ => (get [] G.2.1.FP 3, get [] G.2.1.FQ 3)) Gs) k
+/-- Form 4 of `run2`. -/
 def p4 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := frm q go (w9 *. Nat.succ q) (get [] L0.K 4) S.n2.E (get [] L0.S 4) 1213 1073 2 (2 *. S.h2) (mkC go 1 (go -. 1) 0 (7 *. go -. 3)) (mkC go 2 (go -. 2) 0 (7 *. go -. 6)) (mkC go 2 (go -. 1) 0 (7 *. go -. 7)) (mp (fun G : ℕ × Lg0 × ℕ => (get [] G.2.1.FP 4, get [] G.2.1.FQ 4)) Gs) k
+/-- Form 5 of `run2`. -/
 def p5 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := prd q go 28 S.eY o.PH L0.SH (mkC go 1 (go -. 1) (6 *. go -. 2) 0) (mkC go 2 (go -. 2) (6 *. go -. 4) 0) (mkC go 2 (go -. 1) (6 *. go -. 6) 0) (mp (fun G => (G.2.1.PPH, G.2.1.PQH)) Gs) k
+/-- Form 6 of `run2`. -/
 def p6 (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (k : ℕ → List ℕ → Bool) : Bool := prd q go 0 S.eY o.PD L0.SD (mkC go 1 (go -. 1) 0 (7 *. go -. 3)) (mkC go 2 (go -. 2) 0 (7 *. go -. 6)) (mkC go 2 (go -. 1) 0 (7 *. go -. 7)) (mp (fun G => (G.2.1.PPD, G.2.1.PQD)) Gs) k
+/-- What is left of `run2` once the values of the forms are known. -/
 def rst (q go : ℕ) (S : St) (L0 : Ls0) (o : Out) (Gs : List (ℕ × Lg0 × ℕ)) (s0 s1 s2 s3 s4 s5 s6 : ℕ) (v0 v1 v2 v3 v4 v5 v6 : List ℕ) : Bool :=
   fN (w9 *. Nat.succ q) fun R => wi (fun i => get [] L0.K i) fun K => wi (fun i => get [] L0.S i) fun T =>
   fN (pk B9 (eL q (24 *. go -. 12) 16)) fun eM => fN (pk B9 (eL q (24 *. go -. 24) 16)) fun eU => fLL (w2 q (go -. 1) (7 *. go -. 3)) fun wM => fLL (w2 q (go -. 2) (7 *. go -. 6)) fun wU =>
@@ -75,6 +87,7 @@ theorem prd_cut {q go C eY : ℕ} {P : P512K.T3} {S : T2} {cS cP cQ : CeN} {Gs :
   refine cut_mk h3 ?_
   rw [fN_eq, fL_eq] at h ⊢
   exact e1_ok h hk
+/-- **`run2` from its parts.** -/
 theorem run2_cut {q go : ℕ} {S : St} {L0 : Ls0} {o : Out} {Gs : List (ℕ × Lg0 × ℕ)} {a0 b0 a1 b1 a2 b2 a3 b3 a4 b4 a5 b5 a6 b6 : ℕ}
     (h0 : p0 q go S L0 o Gs (e1 a0 b0) = true) (h1 : p1 q go S L0 o Gs (e1 a1 b1) = true) (h2 : p2 q go S L0 o Gs (e1 a2 b2) = true) (h3 : p3 q go S L0 o Gs (e1 a3 b3) = true) (h4 : p4 q go S L0 o Gs (e1 a4 b4) = true) (h5 : p5 q go S L0 o Gs (e1 a5 b5) = true) (h6 : p6 q go S L0 o Gs (e1 a6 b6) = true)
     (h : rst q go S L0 o Gs a0 a1 a2 a3 a4 a5 a6 [b0] [b1] [b2] [b3] [b4] [b5] [b6] = true) : run2 q go S L0 o Gs = true := by

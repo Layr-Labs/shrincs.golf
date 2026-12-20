@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.UnsentInteger
 import ShrincsGolfCandidate.Match.CostMart
 import ShrincsGolfCandidate.Match.UnsentTab2
 
+
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.Match (bins Shp)
@@ -244,8 +245,17 @@ theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
     exact (hf _ (by omega) (by omega)).trans (div_le_div_of_nonneg_right
       (Nat.cast_le.mpr (dom _ (by omega) (by omega))) S_pos.le)
 
+
 open ShrincsGolfCandidate.Match (pr pT cnt)
 open ShrincsGolfCandidate.Match.Pair (Column)
+
+theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
+    (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
+    (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
+    {xs : ℕ → List ℕ} (hx : ∀ T, 0 < T → T ≤ n → Column (bins b) T 2 (xs T)) :
+    Bounds b C n z A B (row (fun T => cdfM (bins b) (grid Nat.mul zn C A B) T (xs T)) n) :=
+  of_bound a d fun T ht hT => cdfM_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
+    (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd) ht (hx T ht hT)
 
 lemma allPairs_ok (T s : ℕ) :
     prM 1 T s ≤ (allPairs T (Ky Nat.mul s) : ℝ) / W := by
@@ -276,6 +286,23 @@ theorem zeroRow_ok {C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     Bounds 1 C n z A B (zeroRow zn C n A B) :=
   of_bound a d fun _ _ _ => zero_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
     (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd)
+
+theorem covers_ok {A B : List ℕ} (h : covers A B = true) :
+    A.length ≤ B.length ∧ ∀ j < A.length, A.getD j 0 ≤ B.getD j 0 := by
+  induction A generalizing B with
+  | nil => simp
+  | cons a t ih =>
+    cases B with
+    | nil => contradiction
+    | cons b u =>
+      change (Nat.ble a b && covers t u) = true at h
+      obtain ⟨le,tail⟩ := Bool.and_eq_true_iff.mp h
+      obtain ⟨len,step⟩ := ih tail
+      refine ⟨Nat.succ_le_succ len, ?_⟩
+      rintro (_|j) hj
+      · exact Nat.le_of_ble_eq_true le
+      · rw [List.getD_cons_succ,List.getD_cons_succ]
+        exact step j (Nat.lt_of_succ_lt_succ hj)
 
 theorem segment_ok {f g : ℕ → ℕ} {n i : ℕ} (h : segment f g n i = true) :
     ∀ j, i ≤ j → j < i+n → f j ≤ g j := by

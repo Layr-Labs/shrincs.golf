@@ -2,6 +2,9 @@
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkB4
 
+/-! A successful planted signature is exactly the detached signature
+at the first live digest. Failed prefix hits and the retry cap can stop
+a run early, but cannot skip a live digest in a successful run. -/
 namespace ShrincsGolfCandidate.S2769.Red
 namespace SignU
 open ShrincsGolf OracleComp
@@ -156,6 +159,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
     assemble hpa pm raw base r g ht w0 w1 w2 ds hp0 hp1 hp2 hw0 hw1 hw2 hw3⟩
 end
 
+/-- The signer takes the same public field point as the detached stride game. -/
 theorem saltAt_line (x : BitVec 256) (i : ℕ) :
     saltAt (saltSeed x) i =
       BitVec.ofNat SALT_BITS (S54.lineG (S54.seedOf x) i).val := by
@@ -287,6 +291,9 @@ theorem SignU.first_sign {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiv
   exact SignU.loop hpa pm raw base m (saltSeed (pm m)) ht fuel 0 0 {} (Ready.init w raw) hs
 end
 
+/-- All bytes, including all three saved siblings, come from the first live
+digest in the unshifted message table. This conclusion requires success,
+so it also covers runs with a finite retry cap. -/
 theorem eval_sign_planted {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
     (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : Sig}
     (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m) = some sig) :

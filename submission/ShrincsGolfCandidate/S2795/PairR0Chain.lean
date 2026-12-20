@@ -8,14 +8,12 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g go : ℕ}
-
 section
 variable {O O' A W S Ω : Type} [Fintype A] [Fintype W] [Fintype S] [Fintype Ω] [DecidableEq A] [DecidableEq S]
 noncomputable def pairF (C : (I → O) → O → S → Ω → ℚ) (p : I → O) (t t' : O) : ℚ := umean Ω fun h => umean S fun s => ∑ s', C p t s h * C p t' s' h
 noncomputable def ownF (C : (I → O) → O → S → Ω → ℚ) (p : I → O) (t : O) : ℚ := umean Ω fun h => umean S fun s => ∑ s', if s' = s then 0 else C p t s h * C p t s' h
 def ext (f : (I → O) → O → A → (I → A) → (I → W) → ℚ) (ν : O → A → O') (C : (I → O') → O' → S → Ω → ℚ) (p : I → O) (t : O) (s : A × S) (h : (I → A) × (I → W) × Ω) : ℚ :=
   f p t s.1 h.1 h.2.1 * C (fun i => ν (p i) (h.1 i)) (ν t s.1) s.2 h.2.2
-
 theorem swapAll (G : A → A → S → S → Ω → ℚ) : umean A (fun l => ∑ m, umean Ω fun h => umean S fun s => ∑ s', G l m s s' h) =
     umean Ω fun h => umean (A × S) fun z => ∑ z' : A × S, G z.1 z'.1 z.2 z'.2 h := by
   simp only [umean_prod, Fintype.sum_prod_type]
@@ -57,7 +55,6 @@ theorem ownF_ext (f : (I → O) → O → A → (I → A) → (I → W) → ℚ)
   · ring
   · unfold ext; ring
 end
-
 variable {Λ : Type} [Fintype Λ]
 abbrev TpM (I Λ : Type) : ℕ → Type
   | 0 => Λ
@@ -77,7 +74,6 @@ instance instPtD : (k : ℕ) → DecidableEq (PtM k)
 noncomputable def cM (cL : (I → Owner) → Owner → Λ → ℚ) : (k : ℕ) → (I → Owner) → Owner → PtM k → TpM I Λ k → ℚ
   | 0 => fun p t _ h => cL p t h
   | k + 1 => ext frc shift (cM cL k)
-
 noncomputable def midV (cL : (I → Owner) → Owner → Λ → ℚ) : ℕ → (I → Owner) → Owner → Owner → ℚ
   | 0 => fun p t t' => umean Λ fun h => cL p t h * cL p t' h
   | k + 1 => pairRound (midV cL k)
@@ -85,7 +81,6 @@ noncomputable def midX (cL : (I → Owner) → Owner → Λ → ℚ) : ℕ → (
   | 0 => fun _ _ => 0
   | k + 1 => fun p t => umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf, frc p t l r v * frc p t m r v *
       if m = l then midX cL k (fun i => shift (p i) (r i)) (shift t l) else midV cL k (fun i => shift (p i) (r i)) (shift t l) (shift t m)
-
 theorem midV_eq (cL : (I → Owner) → Owner → Λ → ℚ) : ∀ k, midV cL k = pairF (cM cL k)
   | 0 => by funext p t t'; simp [midV, pairF, cM, umean_const]
   | k + 1 => by
@@ -98,16 +93,13 @@ theorem midX_eq (cL : (I → Owner) → Owner → Λ → ℚ) : ∀ k, midX cL k
     funext p t
     refine Eq.trans ?_ (ownF_ext frc shift (cM cL k) p t).symm
     rw [midX, midX_eq cL k, midV_eq cL k]
-
 noncomputable def ownRound1 (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) (p : I → Own1 n) (t : Own1 n) : ℚ :=
   pairRound1 (fun P s s' => if s = s' then Ψ P s else Φ P s s') p t t
 noncomputable def pairSum (n g k : ℕ) (cL : (I → Owner) → Owner → Λ → ℚ) : ℚ :=
   pairRound0 (n := n) g (pairRound1 (midV cL k)) (ownRound1 (midV cL k) (midX cL k))
-
 abbrev Pth0 (n g k : ℕ) := Own0 n g × L16 × L16 × PtM k
 noncomputable def cov0 {k : ℕ} (cL : (I → Owner) → Owner → Λ → ℚ) (p : I → Own0 n g) (r : I → L16) (v : I → Wd0) (h : (I → L16) × (I → Wd1) × TpM I Λ k) (t : Pth0 n g k) : ℚ :=
   frc0 p t.1 t.2.1 r v * ext frc1 nx1 (cM cL k) (fun i => nx0 (p i) (r i)) (nx0 t.1 t.2.1) t.2.2 h
-
 theorem pairSum_paths (k : ℕ) (cL : (I → Owner) → Owner → Λ → ℚ) : pairSum n g k cL =
     umean (I → Own0 n g) fun p => umean (I → L16) fun r => umean (I → Wd0) fun v => umean ((I → L16) × (I → Wd1) × TpM I Λ k) fun h =>
       umean (Pth0 n g k) fun t => ∑ t', if t' = t then 0 else cov0 cL p r v h t * cov0 cL p r v h t' := by

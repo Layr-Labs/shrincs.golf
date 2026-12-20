@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
 
 section E1TreeLeafBase
 
+/-! # Lanes T1 and T2: tools (calls, loops over `seqM`, framing, hidden results) -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 
@@ -29,6 +30,7 @@ theorem coef_keep {rs : List (Nat × Nat)} {s t : MachineState} {b : Word} {cs :
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat] <;> omega
   · have := ho rng hr; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
+/-! ### Shape of the layers -/
 
 theorem htL_bd {l : Nat} (hl : l < 4) : 21 ≤ htL l ∧ htL l ≤ 22 ∧ 43 ≤ htW l ∧ htW l ≤ 55 ∧ foldA l + 3 = htL l ∧ 2 * foldM l = foldA l + htL l % 21 := by
   rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
@@ -62,6 +64,7 @@ theorem foldChainM_add (l tree lf ch : Nat) (es : List Node) : ∀ a b st nd, Sc
     refine bind_congr fun ans => ?_
     rw [ih, show st + 1 + a = st + (a + 1) by omega]
 
+/-- `seqM_run` with other costs for the first round. -/
 theorem seqM_run_first {image : Image} {α : Type} {f : Nat → OracleComp HashSpec α} {I : Nat → List α → MachineState → Prop} {n m K B m0 K0 : Nat}
     (hstep : ∀ i xs s, i < n → I i xs s → SimRun image s (f i) m (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K B)) (k i : Nat) (xs : List α) (s : MachineState) (hi : i + (k + 1) = n)
     (h0 : SimRun image s (f i) m0 (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K0 B)) :
@@ -85,6 +88,7 @@ end E1TreeLeafBase
 
 section E1TreeLeafBlocks
 
+/-! # Lane T1: straight-line blocks of `ht_leaf` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 
@@ -99,6 +103,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+/-- Registers that `ht_leaf` keeps during its loop. `F` is its stack frame. -/
 structure LeafRegs (t : MachineState) (F l tree lf sv : Nat) (cb : Word) (c : Nat) : Prop where
   r2 : t.getReg .x2 = BitVec.ofNat 64 F
   r8 : t.getReg .x8 = BitVec.ofNat 64 l
@@ -124,6 +129,7 @@ section
 variable {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} {c : Nat}
 include hT
 
+/-- Argument of `poly_at`. -/
 theorem lfA_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x68#64) (h : LeafRegs s F l tree lf sv cb c) (hlf : lf < 4096) (hc : c < 22) :
     ∃ t, Steps image s 7 13 t ∧ t.pc = T.ht_leaf + 0x84#64 ∧ RegsPreserved callerClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = BitVec.ofNat 64 (L_MAX * (lf % 12) + c + 1) ∧ t.getReg .x11 = cb := by
@@ -137,6 +143,7 @@ theorem lfA_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x68#64) (h : Leaf
   simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, L_MAX]
   omega
 
+/-- Chain address, and the branch on `sv`. -/
 theorem lfB_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x88#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < 22)
     (hsv : sv < 2 ^ 64) :
     ∃ t, Steps image s 6 6 t ∧ t.pc = T.ht_leaf + (if sv = 0 then 0x104#64 else 0xa0#64) ∧ RegsPreserved [.x5, .x13] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
@@ -153,12 +160,14 @@ theorem lfB_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x88#64) (h : Leaf
   · simp only [SymState.toState_getReg, lfBSym.res, RegFile.get, E.eval, BinOp.eval, h.r8, h.r18, h.r27]
     exact packHdr0_fHt l lf c (by omega) hlf (by omega)
 
+/-- Arguments of a whole chain. -/
 theorem lfG_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x104#64) (h : LeafRegs s F l tree lf sv cb c) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = T.ht_leaf + 0x114#64 ∧ RegsPreserved [.x14, .x15, .x16, .x17] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x14 = BitVec.ofNat 64 tree ∧ t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 (htW l - 1) ∧ t.getReg .x17 = 0#64 :=
   ⟨_, symRun_reloc lfGSym rfl hT.ht_leaf_s3 s hpc (by simp [Result.obligs, lfGSym.res, Oblig.all]),
     bv_reloc_off _ _ _ _ (by simp [lfGSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, h.r9, rfl, h.r21, rfl⟩
 
+/-- Store the end of a chain, next round. -/
 theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x118#64) (h : LeafRegs s F l tree lf sv cb c) (hc : c < htL l) (hL : htL l ≤ 22) :
     ∃ t, Steps image s 10 10 t ∧ t.pc = T.ht_leaf + (if c + 1 < htL l then 0x68#64 else 0x140#64) ∧ RegsPreserved [.x5, .x6, .x24, .x27] s t ∧
       MemEqOutside [(0x1610 + 16 * c, 0x1620 + 16 * c)] s t ∧ t.getReg .x27 = BitVec.ofNat 64 (c + 1) ∧
@@ -199,6 +208,7 @@ end E1TreeLeafBlocks
 
 section E1TreeLeafFrame
 
+/-! # Lane T1: entry, leaf hash and exit of `ht_leaf` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 
@@ -267,6 +277,7 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2
   clear st1 hq
   generalize lfInitSym.res.st.toState s q = t1 at *
   obtain ⟨w8, w9, w18, w19, w20, w21, w22, w24, w5, w6⟩ := w1
+  -- zero loop
   have hz : CodeAt image (T.ht_leaf + 0x58#64) CODE_zeroLoop := piece (off' := 0x58#64) hT.ht_leaf_s0 22 3 (by decide) rfl
   obtain ⟨t2, st2, pc2, r2, z2, m2⟩ := zeroLoop_spec hz 0x1600 0x1780 (by decide) (by decide) (by decide) (by decide)
     47 0x1600 (by decide) le_rfl (by decide) t1 pc1 w5 w6
@@ -286,6 +297,7 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2
       (by simp) (by decide), fun n h1 h2 h3 => (m3 _).trans (z2 n h1 h2 h3)⟩
   rw [m3, m2 a (by intro r hr; exact ha r (by simp_all)), m1 a (by intro r hr; exact ha r (by simp_all))]
 
+/-- Exit. -/
 theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
     (hF8 : F % 8 = 0) (hFhi : F + 128 ≤ MEMORY_BYTES) :
     ∃ t, Steps image s 12 12 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: leafSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
@@ -306,6 +318,7 @@ theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s
   · simp only [leafSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC,
       SymState.toState_getReg, lfXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
 
+/-- The mask and source pointer returned by fold_buf address the last three ends. -/
 theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : LeafRegs s F l tree lf sv cb (htL l)) (hl : l < 4)
     (hm : Nat) (h24 : s.getReg .x24 >>> (htL l - 3) = BitVec.ofNat 64 hm) :
     ∃ t, Steps image s 14 17 t ∧ t.pc = T.ht_leaf + 0x15c#64 ∧ RegsPreserved (.x24 :: callerClob) s t ∧
@@ -339,6 +352,7 @@ theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : Lea
   · rw [BitVec.add_comm]; exact e
   · rw [BitVec.ofNat_add (0x70000 + 96 * lf) 96, ← e, BitVec.add_comm (0x70000#64 : Word), BitVec.add_assoc]; rfl
 
+/-- Copy one 129-bit end into its own aligned slot. -/
 theorem lfU_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x15c#64)
     (a b j m : Nat) (ha : a % 8 = 0) (ha' : a < 0x1800) (hb : b % 8 = 0) (hb' : b ≤ 0x87400)
     (hj : j < 3) (hm : m < 8)

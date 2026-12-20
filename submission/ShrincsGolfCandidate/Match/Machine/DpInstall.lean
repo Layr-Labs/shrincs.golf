@@ -18,6 +18,7 @@
 import ShrincsGolfCandidate.Match.Machine.DpJoin
 import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 
+/-! # Restore the signer suffix before installing the transform tables -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -34,6 +35,8 @@ variable {im : Image} {s t : MachineState} {pre : List Byte}
 
 abbrev synthSteps := 174098
 
+/-- Both scratch and reconstructed data are below the unchanged tail.
+The original last eight bytes of the padded NTT table remain zero. -/
 theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
     (end0 : DataAt RankBoot.sgCompact 0xfffb20 s) (size : pre.length = 4896)

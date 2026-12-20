@@ -1,3 +1,7 @@
+-- Modified 2026-12-19 (Yukon, size trim): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
+-- Modified 2026-12-19 (Yukon, signer 2B): `WalkSharedAt` also places the fold walk pair (`Trace.Compact.walkWords`).
+-- Modified 2026-12-19 (Yukon, keygen+signer K1L): the shared walk words (walkWords) and the signer stub (WalkSharedAt); the lower search enters through the walk entry (+1 step per try, price 90).
+-- Modified 2026-12-19 (Yukon, signer G): `Linked.hole` is the first 101 words (`holeHead`); the 43 nops are the image's hole for the generators.
 -- Modified 2026-12-18 (Yukon, signer S): the lower search runs the selector's walk at 0x3238; the 144 words at 0x20f4 hold the entry jump, the chains block and the two exit dispatchers (`holeCode`); `linked` takes `hw`, the shared walk in `rest`.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
@@ -5,13 +9,6 @@ import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
 
-/-!
-# Retryable search dispatch
-
-A successful offer is checked for twins before picking the selected heap.
-The joint flag sends both exhaustion and twin failure to the same return.
-The unflagged tree 3 still has its batch path.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
@@ -26,8 +23,6 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 set_option linter.unnecessarySeqFocus false
 
-/-- A nonempty queue found from an empty queue consumed at least one read.
-This suffices for the round fuel, even when a child stops early. -/
 theorem fill_advance {β : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} :
     ∀ (f : Nat) (h : HalfP), PathInv (fun y : Bool × HalfP =>
       h.s ≤ y.2.s ∧ (h.q = [] → y.2.q ≠ [] → h.s < y.2.s)) (fillP β nl nr f h)
@@ -47,7 +42,6 @@ theorem fill_advance {β : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PS
         exact ⟨by omega, fun _ _ => by omega⟩
       · exact ⟨le_rfl, fun e ne => absurd e ne⟩
 
-/-! ### The far jumps and `u_stop` -/
 
 abbrev fP (i : Nat) : Word := SG_PC_ms_far + BitVec.ofNat 64 (4 * i)
 abbrev usP (i : Nat) : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * i)
@@ -59,11 +53,50 @@ shrincs_block f2 := symRun {} ((CODE_SG_ms_far.drop 2).take 1) (fP 2) 60
 shrincs_block sC := symRun {} (usC 7 2) (usP 7) 60
 shrincs_block sD := symRun {} (usC 9 5) (usP 9) 60
 shrincs_block sE := symRun {} (usC 14 1) (usP 14) 60
-/-! ### From `ms_search` to the next part of it -/
+theorem far_run (i : Nat) (hi : i = 0 ∨ i = 2) (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) i) :
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = (if i = 0 then SG_PC_u1_offers else usP 9) ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
+  have e : ∀ i < 3, ad (SG_PC_ms_search - 80#64) i = fP i := by decide
+  rw [e i (by omega)] at hpc
+  rcases hi with rfl | rfl
+  · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by decide)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
+      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
+  · exact ⟨_, symRun_sound f2 (CodeAt.sub codeAt_SG_ms_far 2 1 (by decide)) s hpc (by simp [Result.obligs, f2.res, Oblig.all]), by simp only [Result.toState_pc, f2.res, E.eval] <;> decide,
+      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
+theorem stop_word : (CODE_SG_ms_far.drop 1).take 1 = [0x16d0206f#32] := by decide
+
+theorem stop_jump (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) 1) :
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = ufP ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hc := CodeAt.sub codeAt_SG_ms_far 1 1 (by decide)
+  rw [stop_word] at hc
+  exact ⟨_, symRun_sound f1 hc s hpc (by simp [Result.obligs, f1.res, Oblig.all]),
+    by simp only [Result.toState_pc, f1.res, E.eval] <;> decide,
+    fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
+
+theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) (state : ub s 144 = 1#64) :
+    ∃ t, t.pc = ad SG_PC_ms_search 83 ∧ Steps signImage s 6 6 t ∧
+    RegsPreserved [.x5, .x6, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have q1 : Steps signImage s 5 5 _ := symRun_sound sD (CodeAt.sub codeAt_SG_u_stop 9 5 (by decide)) s hpc (by simp [Result.obligs, sD.res, Oblig.all])
+  have p1 : (sD.res.toState s).pc = if ub s 144 = 2#64 then usP 15 else usP 14 := by
+    simp only [Result.toState_pc, sD.res, E.eval, CmpOp.eval, beq_iff_eq]
+    change (if ub s 144 = 2#64 then _ else _) = _
+    exact congrArg₂ (ite _) (by decide) (by decide)
+  have r1 : RegsPreserved [.x5, .x6, .x27] s (sD.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, (sD.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  generalize sD.res.toState s = u at *
+  rw [if_neg (by rw [state]; decide)] at p1
+  refine ⟨_, ?_, q1.trans (symRun_sound sE (CodeAt.sub codeAt_SG_u_stop 14 1 (by decide)) u p1
+    (by simp [Result.obligs, sE.res, Oblig.all])),
+    r1.trans (SymState.regsPreserved (clob := []) rfl u _) (by decide) (by decide),
+    fun a => (SymState.memEq_of_nil rfl u _ a).trans (m1 a)⟩
+  simp only [Result.toState_pc, sE.res, E.eval] <;> decide
+
+theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_PC_ms_search 346 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl, symRun_sound sC (CodeAt.sub codeAt_SG_u_stop 7 2 (by decide)) s hpc (by simp [Result.obligs, sC.res, Oblig.all]),
+    SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
 
 abbrev mvCl : List Reg := [.x5, .x6, .x9, .x10, .x27]
 
-/-- A short way: only the state word of the block changes. -/
 structure Mv (p : Nat) (s t : MachineState) : Prop where
   run : ∃ k ≤ 16, Steps signImage s k k t
   pc : t.pc = ad SG_PC_ms_search p
@@ -72,7 +105,6 @@ structure Mv (p : Nat) (s t : MachineState) : Prop where
 
 variable {T : Tab} {U : Up}
 
-/-- What the detours need: the table's address in the frame, and the flag. -/
 structure Flg (T : Tab) (s : MachineState) : Prop where
   env : Env T s
   tb : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb
@@ -88,6 +120,33 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
   rw [e, e']
   exact ⟨ok (by omega) (by omega), f.tb, ok (by omega) (by omega), by rw [show s.getMem (BitVec.ofNat 64 (T.tb + 24)) = T.w 0 3 from f.env.tab 0 (by omega) 3 (by decide), f.fl]; decide⟩
 
+theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 116) :
+    ∃ t, Mv 346 s t ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 7 7 t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨o1, o2, o3, o4⟩ := f.four hT
+  obtain ⟨s1, q1, e9, m1⟩ := goS (Or.inr srAtU) s hpc o1 (by rw [o2]; exact o3)
+  rw [o2, if_neg o4] at q1
+  obtain ⟨s2, q2, p2, r2, m2⟩ := stop_jump s1 q1.pc
+  obtain ⟨s3, p3, e3, q3, r3, m3⟩ := fail_run s2 p2
+  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans ((r2 r).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide)))
+  have run : Steps signImage s 7 7 s3 := (q1.run.trans q2).trans q3
+  have mem := fun a => (m3 a).trans ((m2 a).trans (m1 a))
+  exact ⟨s3, ⟨⟨7, by decide, run⟩, p3, R, fun a _ => mem a⟩, e3, run, mem⟩
+
+theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 82) :
+    ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb := by
+  intro state
+  obtain ⟨o1, o2, o3, o4⟩ := f.four hT
+  obtain ⟨s1, q1, e9, m1⟩ := goP (Or.inr srAtU) s hpc o1 (by rw [o2]; exact o3)
+  rw [o2, if_neg o4] at q1
+  rw [o2] at e9
+  obtain ⟨s2, q2, p2, r2, m2⟩ := far_run 2 (by decide) s1 q1.pc
+  have e : ub s2 144 = 1#64 := (m2 _).trans ((m1 _).trans state)
+  obtain ⟨s3, p3, q3, r3, m3⟩ := clean_run s2 p2 e
+  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans ((r2 r).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide)))
+  have e9' := (r3 _ (by decide)).trans ((r2 _).trans e9)
+  exact ⟨s3, ⟨⟨11, by decide, (q1.run.trans q2).trans q3⟩, p3, R,
+    fun a _ => (m3 a).trans ((m2 a).trans (m1 a))⟩, e9'⟩
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry
@@ -98,20 +157,11 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2769.Scheme Survive.Link Packed
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-! The walk's exhausted branch clears a0. Its other branch enters the
-offer loop. A successful offer supplies the current pointer in x21, while
-x25 points one entry before the partner slab. Restore one-based indices
-for the twin check, including a hit past the head of the queue. -/
 
 def hitCode := CODE_u_hit.take 11 ++ [0x00128c93#32,0x00130c13#32]
 
 set_option maxRecDepth 20000
 
-/-- Yukon, signer S: the lower search shares the selector's walk at 0x3238 (`sharedCode`: the walk
-and the selector's two exit slots, now jumps to the dispatchers). The walk's old place, 144 words at
-0x20f4, holds an entry jump to 0x3238, the chains block (92 words, formerly at the image end), the two
-exit dispatchers and 43 never-executed words. A dispatcher compares sp with 0xfa0000: the lower
-search runs below it and returns to its own exits at 0x2334 and 0x233c. -/
 abbrev walkPC : Word := 0x3238#64
 
 def chainsWords : List (BitVec 32) := [
@@ -137,13 +187,31 @@ def chainsWords : List (BitVec 32) := [
 
 def missCode : List (BitVec 32) := [0x00fa0cb7#32,0x0d916463#32,0x00000c13#32,0x00000c93#32,0x2100106f#32]
 def acceptCode : List (BitVec 32) := [0x00fa0337#32,0x0a616e63#32,0x2040106f#32]
-def holeCode : List (BitVec 32) :=
-  0x1440106f#32 :: (chainsWords ++ (missCode ++ (acceptCode ++ List.replicate 43 0x00000013#32)))
-def sharedCode : List (BitVec 32) := walkCode ++ [0xdf1fe06f#32,0x00000c93#32,0xdfdfe06f#32]
+def holeHead : List (BitVec 32) := 0x2ec0106f#32 :: (chainsWords ++ (missCode ++ acceptCode))
+def holeCode : List (BitVec 32) := holeHead ++ List.replicate 43 0x00000013#32
+abbrev stubPC : Word := 0x3a40#64
+def sharedCode : List (BitVec 32) := walkWords 0x6640006f#32 ++ [0xdf1fe06f#32,0x00000c93#32,0xdfdfe06f#32]
+
+def stubWords : List (BitVec 32) := walkStubCode ++ walkPreCode ++ [0x991ff06f#32]
+
+def WalkSharedAt (rest : List (BitVec 32)) (k : Nat) : Prop :=
+  (rest.drop k).take 147 = sharedCode ∧ (rest.drop (k+514)).take 5 = stubWords ∧
+    (rest.drop (k+958)).take 63 = Survive.Fold91.Trace.Compact.walkWords
+
+theorem WalkSharedAt.shift {X rest : List (BitVec 32)} {a b : Nat}
+    (e : ∀ i, X.drop (i+a) = rest.drop (i+b)) (h : WalkSharedAt rest b) : WalkSharedAt X a := by
+  unfold WalkSharedAt at *
+  have e0 := e 0
+  have e1 := e 514
+  have e2 := e 958
+  simp only [Nat.zero_add] at e0
+  rw [e0, show a+514 = 514+a by omega, e1, show 514+b = b+514 by omega,
+    show a+958 = 958+a by omega, e2, show 958+b = b+958 by omega]
+  exact h
 
 theorem hole_length : holeCode.length = 144 := rfl
 theorem shared_length : sharedCode.length = 147 := by
-  simp only [sharedCode,List.length_append,walk_length,List.length_cons,List.length_nil]
+  simp only [sharedCode,List.length_append,walk_words_length,List.length_cons,List.length_nil]
 
 def exits (main scan : BitVec 32) : Exits :=
   ⟨main,0x00018067,0xff418067,0xdb418067,scan⟩
@@ -159,15 +227,16 @@ abbrev nextPC : Word := 0x2378#64
 
 structure Linked (im : Image) : Prop where
   offers : PartnersAt im
-  hole : CodeAt im restPC holeCode
+  hole : CodeAt im restPC holeHead
   shared : CodeAt im walkPC sharedCode
+  stub : CodeAt im stubPC stubWords
   start : CodeAt im (restPC+584) [0xba1ff1ef#32]
   stop : CodeAt im stopPC [0x00000513#32]
   hit : CodeAt im pickPC hitCode
   again : CodeAt im (u1P 44) [0xdb418067#32]
   won : CodeAt im (startPC+4) [0x00018067#32]
   lost : CodeAt im (startPC+8) [0xff418067#32]
-  /-- Retry uses only the hit and fail exits. The entry program is supplied by the signer. -/
+  
   jumps : ∀ s : MachineState,
     (s.pc = hitPC → Steps im s 1 1 (s.setPC (startPC+4))) ∧
     (s.pc = failPC → Steps im s 1 1 (s.setPC (startPC+8)))
@@ -196,7 +265,7 @@ theorem valid (space : resume.length+batch.length = 53)
   rw [body_length]; omega
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length < 2^32)
-    (hw : (rest.drop 944).take 147 = sharedCode) :
+    (hw : WalkSharedAt rest 944) :
     let im := image resume batch main scan fail twin rest extra
     Linked im ∧ CodeAt im startPC [main] ∧ CodeAt im (scanPC+112) [scan] ∧
     CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧ CodeAt im nextPC rest := by
@@ -207,14 +276,22 @@ theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length <
     rw [post_length]; omega
   have jumps := offer_jumps _ _ extra (fallback_length resume batch space) bd
   have hl : 944 + 147 ≤ rest.length := by
-    have e := congrArg List.length hw
+    have e := congrArg List.length hw.1
     simp only [List.length_take,List.length_drop,shared_length] at e
     omega
   have sh : CodeAt (image resume batch main scan fail twin rest extra) walkPC sharedCode := by
     have a := CodeAt.sub code (161+944) 147 (by omega)
-    rw [show (body fail twin rest).drop (161+944) = rest.drop 944 from rfl,hw] at a
+    rw [show (body fail twin rest).drop (161+944) = rest.drop 944 from rfl,hw.1] at a
     exact a
-  refine ⟨⟨ho,CodeAt.sub code 0 144 (by omega),sh,CodeAt.sub code 146 1 (by omega),
+  have st : CodeAt (image resume batch main scan fail twin rest extra) stubPC stubWords := by
+    have hl' : 1458 + 5 ≤ rest.length := by
+      have e := congrArg List.length hw.2.1
+      simp only [List.length_take,List.length_drop,show stubWords.length = 5 from rfl] at e
+      omega
+    have a := CodeAt.sub code (161+1458) 5 (by omega)
+    rw [show (body fail twin rest).drop (161+1458) = rest.drop 1458 from rfl,hw.2.1] at a
+    exact a
+  refine ⟨⟨ho,CodeAt.sub code 0 101 (by omega),sh,st,CodeAt.sub code 146 1 (by omega),
     CodeAt.sub code 144 1 (by omega),CodeAt.sub code 147 13 (by omega),again,
     CodeAt.sub slots 1 1 (by simp),CodeAt.sub slots 2 1 (by simp),fun s => (jumps s).2⟩,
     CodeAt.sub slots 0 1 (by simp),sc,CodeAt.sub code 145 1 (by omega),
@@ -233,7 +310,6 @@ shrincs_block sMissZ := symRun {} (missCode.drop 2) 0x2270#64 3
 shrincs_block sAccT := symRun {} (acceptCode.take 2) 0x227c#64 2
 shrincs_block sAccZ := symRun {} (acceptCode.drop 2) 0x2284#64 1
 
-/-- One unconditional jump word, no other effect. -/
 private theorem jump1 {p q : Word} {w : BitVec 32} {r : Result} (hr : symRun {} [w] p 1 = some r)
     (hs : r.steps = 1) (hy : r.cycles = 1) (tg : ∀ s, (r.toState s).pc = q)
     (rp : regFilePreserved [] r.st.regs = true) (mm : r.st.mem = [])
@@ -313,12 +389,12 @@ theorem accept_top (j : CodeAt im 0x3480 [0xdfdfe06f#32]) (d : CodeAt im 0x227c 
     fun a => (SymState.memEq_of_nil rfl v _ a).trans ((m2 a).trans (m1 a))⟩
 
 
-theorem Linked.walk (hc : Linked im) : CodeAt im walkPC walkCode := CodeAt.sub hc.shared 0 144 (by decide)
+theorem Linked.walk (hc : Linked im) : CodeAt im walkPC walkCode := CodeAt.sub hc.shared 0 105 (by decide)
 theorem Linked.missJ (hc : Linked im) : CodeAt im 0x3478 [0xdf1fe06f#32] :=
   CodeAt.sub hc.shared 144 1 (by decide)
 theorem Linked.acceptJ (hc : Linked im) : CodeAt im 0x3480 [0xdfdfe06f#32] :=
   CodeAt.sub hc.shared 146 1 (by decide)
-theorem Linked.tramp (hc : Linked im) : CodeAt im restPC [0x1440106f#32] := CodeAt.sub hc.hole 0 1 (by decide)
+theorem Linked.tramp (hc : Linked im) : CodeAt im restPC [0x2ec0106f#32] := CodeAt.sub hc.hole 0 1 (by decide)
 theorem Linked.chains (hc : Linked im) : CodeAt im 0x20f8 chainsWords := CodeAt.sub hc.hole 1 92 (by decide)
 theorem Linked.miss (hc : Linked im) : CodeAt im 0x2268 missCode := CodeAt.sub hc.hole 93 5 (by decide)
 theorem Linked.accept (hc : Linked im) : CodeAt im 0x227c acceptCode := CodeAt.sub hc.hole 98 3 (by decide)
@@ -329,8 +405,17 @@ theorem jump {p : Word} {w : BitVec 32} (code : CodeAt im p [w]) (d : BitVec 21)
   have run := Steps.of_j ((CodeAt.fetch_at code 0 w rfl s (pc.trans (BitVec.add_zero p).symm)).trans dec)
   rwa [pc] at run
 
-/-- The lower search uses the instruction following the call as the base
-of all three return addresses. F supplies its own base to the same reader. -/
+theorem Linked.tail (hc : Linked im) : WalkTail im walkPC stubPC :=
+  ⟨CodeAt.sub hc.shared 106 38 (by decide),CodeAt.sub hc.stub 0 3 (by decide),fun s hp => by
+    have r := jump (CodeAt.sub hc.shared 105 1 (by decide)) 0x664#21 rfl hp
+    rwa [show walkPC + BitVec.ofNat 64 (4*105) + signExtend21 0x664#21 = stubPC from by decide] at r⟩
+
+theorem Linked.entry (hc : Linked im) : WalkEntry im walkPC stubPC (stubPC+12) :=
+  ⟨hc.tail,CodeAt.sub hc.stub 3 1 (by decide),fun s hp => by
+    have r := jump (CodeAt.sub hc.stub 4 1 (by decide)) 0x1ff990#21 rfl
+      (hp.trans (by rw [BitVec.add_assoc]; rfl))
+    rwa [show stubPC + BitVec.ofNat 64 (4*4) + signExtend21 0x1ff990#21 = walkPC+424 from by decide] at r⟩
+
 theorem enter (hc : Linked im) (pc : s.pc = restPC+584) :
     Steps im s 1 1 ((s.setReg .x3 pickPC).setPC rootPC) := by
   have hf : fetch im s = some (.base (.JAL .x3 0x1ffba0)) :=
@@ -472,8 +557,6 @@ def After (U : Up) (F n j : Nat) (h : HalfP) (s t : MachineState) (r : ResultP) 
     t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
     ∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)
 
-/-- Continue the exact offP result, charging a restart only for words
-actually refused. Hit and failure branches are terminal for this loop. -/
 theorem finish (hc : Linked im) {U : Up} {F B n j κ m : Nat} {h : HalfP}
     {t : MachineState} {r : ResultP} (post : RootPost U F B n j h ((s.setReg .x3 pickPC).setPC rootPC) t r κ m)
     (bounds : ∀ p ∈ h.q, p.1 < h.l.es.length ∧ p.2 < h.r.es.length)
@@ -504,8 +587,6 @@ theorem finish (hc : Linked im) {U : Up} {F B n j κ m : Nat} {h : HalfP}
       rfl,v8,v9,v23,vq,vn,vj,n1,n2,n3,j2,by omega⟩
 
 
-/-- The state left by the root pop. Keep the cursor before the pop since
-the offer loop starts with the popped pair and follows its original link. -/
 structure Popped (d : Plan) (U : Up) (F n j : Nat) (h : HalfP) (s : MachineState) : Prop where
   pc : s.pc = restPC+584
   source : ∃ u p q, Cursor d u 1 h.s h.q ∧ MemEqOutside (takeRange 1) u s ∧
@@ -546,16 +627,9 @@ theorem queue_run (hc : Linked im) {d : Plan} {U : Up} {F n j k : Nat} {h : Half
   rw [Nat.add_zero,Nat.add_zero,← Nat.add_assoc]
   exact ⟨hv.1,hv.2.1,hv.2.2⟩
 
-/-! ## Lower-layer search from the first read to the failure or twin branch
-
-The descriptor plan determines the height and HASH inputs. An offer
-restart resumes the existing walk, so both costs and call counts telescope
-over the entries in the saved lists. -/
 
 set_option maxRecDepth 8000
 
-/-- Only the root uses the WOTS query. The two recursive readers see
-the unmodified HT oracle at every height, including shallow leaves. -/
 theorem next_below (c : Ctx) (K y tr lf : Nat) (l : Tr) {k : Nat} (x : Nat) (lt : k < K) :
     nextP (upCtx c K y tr lf) l k x = nextP c l k x := by
   induction l generalizing k x with
@@ -597,7 +671,6 @@ structure Valid (J : Job) : Prop where
   low : MS_TAB_END+48 ≤ J.F
   high : J.F+144 ≤ 0xfa0000
 
-/-- Yukon, signer S: the lower search's frame lies below 0xfa0000, so its dispatchers return. -/
 theorem Valid.below (v : J.Valid) {t : MachineState} (sp : t.getReg .x2 = BitVec.ofNat 64 J.F) :
     (t.getReg .x2).ult 0xfa0000#64 = true := by
   have := v.high
@@ -624,6 +697,18 @@ structure State (J : Job) (s : MachineState) (n j : Nat) : Prop where
   table : s.getReg .x18 = 0x40000
   packet : s.getReg .x22 = 0x1000
   radix : s.getReg .x23 = 135
+
+theorem State.relink (a : J.State s n j) (mm : ∀ p, t.getMem p = s.getMem p)
+    (rr : RegsPreserved [.x20] s t) : J.State t n j := by
+  have read (z : Nat) : ub t z = ub s z := mm _
+  have g := a.fix
+  have rf : RowFrame J.d s t := ⟨fun _ _ _ _ _ => mm _,fun _ _ _ => mm _⟩
+  refine ⟨rf.descriptors a.desc,⟨(read _).trans g.hd,(read _).trans g.tree,
+    (read _).trans g.z6,(read _).trans g.z7,(read _).trans g.cr,(read _).trans g.m,g.addr,?_⟩,
+    (rr _ (by decide)).trans a.sp,(read _).trans a.offers,
+    (read _).trans a.skips,(mm _).trans a.tree,(rr _ (by decide)).trans a.table,
+    (rr _ (by decide)).trans a.packet,(rr _ (by decide)).trans a.radix⟩
+  exact ro_frame (rs := []) g.ro (fun p _ => mm p) (by simp)
 
 theorem State.walk (a : J.State s n j) (f : Fixed J.d s t) : J.State t n j := by
   have bounds := J.d.bounds
@@ -688,8 +773,6 @@ theorem State.again (a : J.State s n j) (v : J.Valid)
     rw [show (0x1008 : Word).toNat = 4104 from rfl]
     omega
 
-/-- The scan consumed every partner. Only the head and the offer buffers
-were written. Neither FIFO nor any subtree needs to be rebuilt. -/
 theorem Live.again (a : J.Live s h) (v : J.Valid) (hd : J.d.Descriptors s J.ends)
     (mem : MemEqOutside (rootRange J.F) s t)
     (empty : t.getMem (BitVec.ofNat 64 (stateAddr 1+32)) = 0) :
@@ -797,16 +880,16 @@ theorem Live.budget (a : J.Live s h) :
   exact ⟨Nat.add_le_add (Z.Even.mostZ el) (Z.Even.mostZ er),by omega⟩
 
 theorem fill (hc : Linked im) (v : J.Valid) (a : J.State s n j) (live : J.Live s h)
-    (hp : s.pc = walkPC) (here : Here s 1) (empty : h.q = []) :
+    (hp : s.pc = walkPC) (here : Here s 1) (link : s.getReg .x20 = walkPC+428) (empty : h.q = []) :
     Amt im s (fillP J.m (nextP J.ctx J.l (J.k-1) 0) (nextP J.ctx J.r (J.k-1) 1)
       (J.l.cap+J.r.cap) h) (192*(J.space-used h)+300) fun t y cost calls =>
       FillPost walkPC J.d J.m J.n J.l J.r 1 [] s h t y cost calls ∧
       (y.2.q ≠ [] → h.s < y.2.s) := by
   obtain ⟨pos,_,ll,rr⟩ := v.loc.join
-  have fl := fill_ok (i := 1) hc.walk v.plan (next_ok hc.walk v.plan (by decide) ll)
-    (next_ok hc.walk v.plan (by decide) rr)
+  have fl := fill_ok (i := 1) hc.walk hc.tail v.plan (next_ok hc.walk hc.tail v.plan (by decide) ll)
+    (next_ok hc.walk hc.tail v.plan (by decide) rr)
     s [] h (J.l.cap+J.r.cap) (by omega) (fun _ => rfl) a.desc (v.rows a.desc)
-    hp here a.packet a.radix a.tree live
+    hp here a.packet a.radix link a.tree live
   have fk := v.loc.failure
   have := v.loc.1
   rw [Z.fz] at fk
@@ -819,8 +902,6 @@ theorem fill (hc : Linked im) (v : J.Valid) (a : J.State s n j) (live : J.Live s
 
 abbrev Answer := Option ((VT × VT) × BitVec 256)
 
-/-- At the hit exit, twin testing and copying are still to run. The two
-trees and the selected indices are retained even on a hidden twin. -/
 def Hit (J : Job) (t : MachineState) (y : Answer) :=
   t.pc = twinPC ∧ J.d.Descriptors t J.ends ∧
   ∃ (l r : PSt) (p : Nat × Nat) (a : BitVec 256),
@@ -842,11 +923,8 @@ theorem wrWalk (f : Fixed J.d s t) : MemEqOutside J.writes s t :=
 theorem wrQueue (mem : MemEqOutside (rootRange J.F) s t) : MemEqOutside J.writes s t :=
   fun p hp => mem p (fun r hr => hp r (List.mem_append_right _ hr))
 
-/-- The extra queue allowance is needed only for a terminal scan. Every
-restart pays 38 for popping, 2 for dispatch and 45 for the offer wrapper; Yukon, signer S: plus
-1 for the entry jump to the shared walk and 3 for its exit dispatcher. -/
 def price (J : Job) (f n j : Nat) (h : HalfP) :=
-  192*(J.space-used h) + 89*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
+  192*(J.space-used h) + 90*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
 
 def Post (J : Job) (s : MachineState) (n : Nat) (h : HalfP)
     (t : MachineState) (y : Answer) (_cost calls : Nat) :=
@@ -861,26 +939,31 @@ theorem try_run (hc : Linked im) (v : J.Valid) (f : Nat)
   induction f generalizing s n j h with
   | zero => have := live.budget; omega
   | succ f ih =>
-    have go : Steps im s 1 1 (s.setPC walkPC) := by
-      have r := jump hc.tramp 0x1144#21 rfl hp
-      rwa [show restPC + signExtend21 0x1144#21 = walkPC from by decide] at r
+    let s' := ((s.setPC (walkPC+424)).setReg .x20 (walkPC+428)).setPC walkPC
+    have go : Steps im s 2 2 s' := by
+      have r := jump hc.tramp 0x12ec#21 rfl hp
+      rw [show restPC + signExtend21 0x12ec#21 = walkPC+424 from by decide] at r
+      exact r.trans (entry_step hc.tail _ rfl)
     rw [tryP]
-    refine (Amt.steps (k1 := 1) (K := J.price (f+1) n j h - 1) go le_rfl le_rfl ?_).mono
+    refine (Amt.steps (k1 := 2) (K := J.price (f+1) n j h - 2) go le_rfl le_rfl ?_).mono
       (by unfold price; omega) (fun _ _ _ _ _ g => g)
     unfold price
-    have mm : ∀ p, (s.setPC walkPC).getMem p = s.getMem p := fun _ => rfl
-    have rr : RegsPreserved [] s (s.setPC walkPC) := fun r _ => MachineState.getReg_setPC ..
-    have fx0 : Fixed J.d s (s.setPC walkPC) := Fixed.dispatch mm (fun r _ => rr r (by simp))
-    refine Amt.bind (fill hc v (a.walk fx0) (live.same v.plan (v.rows a.desc) mm) rfl
-      (here.keep rr (by decide)) empty) (by omega) ?_
-    rintro u ⟨ok,b⟩ fee calls le ⟨⟨fix1,_,bLive,num,res⟩,adv⟩
-    have fix := fx0.trans fix1
+    have mm : ∀ p, s'.getMem p = s.getMem p := fun _ => rfl
+    have rr : RegsPreserved [.x20] s s' := fun r hr => by
+      have ne : Reg.x20 ≠ r := fun e => hr (by simp [e])
+      simp only [s',MachineState.getReg_setPC]
+      exact MachineState.getReg_setReg_ne _ _ _ _ ne
+    have a' : J.State s' n j := a.relink mm rr
+    refine Amt.bind (fill hc v a' (live.same v.plan (v.rows a.desc) mm) rfl
+      (here.keep rr (by decide)) (by simp [s',MachineState.getReg_setPC,MachineState.getReg_setReg_eq])
+      empty) (by omega) ?_
+    rintro u ⟨ok,b⟩ fee calls le ⟨⟨fix,_,bLive,num,res⟩,adv⟩
     dsimp only at bLive num res adv ⊢
     have read : J.Live u b := bLive
-    have next := a.walk fix
+    have next := a'.walk fix
     have remaining := read.budget.1
     have total : calls + used h = used b := by unfold used; omega
-    have wr := wrWalk (J := J) fix
+    have wr : MemEqOutside J.writes s u := fun p hp => (wrWalk (J := J) fix p hp).trans (mm p)
     cases ok with
     | false =>
       simp only [Bool.false_eq_true,if_false,restUP] at res ⊢
@@ -901,7 +984,7 @@ theorem try_run (hc : Linked im) (v : J.Valid) (f : Nat)
       have ww := wr.trans (wrWalk (J := J) fx)
       have off := queue_run (c := J.ctx) (k := J.k) hc popped v.up v.align v.low (v.high.trans (by decide))
         (by intro l r; simp [ctx,upCtx]) nz hn hj
-      refine (Amt.steps (k1 := z) (K := J.price (f+1) n j h - 1 - fee - z) pop le_rfl le_rfl ?_).mono
+      refine (Amt.steps (k1 := z) (K := J.price (f+1) n j h - 2 - fee - z) pop le_rfl le_rfl ?_).mono
         (by unfold price; omega) (fun _ _ _ _ _ g => g)
       refine Amt.bind off (by unfold price; omega) ?_
       rintro t y cost m bound ⟨reg,mem,ml,result⟩
@@ -950,8 +1033,6 @@ theorem Valid.caps (v : J.Valid) (lower : J.d.layer.val < 3) :
     rw [← n,← l,← r]
     exact ⟨rfl,by decide,by decide,by decide,by decide⟩)
 
-/-- The joint walk fits the reserved offer allowance, leaving the full
-sort budget and the two-million-cycle reserve for setup and extraction. -/
 theorem Valid.room (v : J.Valid) (lower : J.d.layer.val < 3) :
     J.work + 130*(J.space+J.n) + SFit.sortBelow false (htShape J.d.layer) + 2000000 ≤
       SFit.lists J.d.layer + (130+104)*mTop J.d.layer + 14*13000 := by
@@ -979,6 +1060,27 @@ theorem full_run (hc : Linked im) (v : J.Valid) (lower : J.d.layer.val < 3)
   refine run.mono le_rfl ?_
   rintro t y cost m _ ⟨mem,exit,le⟩
   exact ⟨mem,exit,by omega⟩
+
+theorem search_run (hc : Linked im) (v : J.Valid) (lower : J.d.layer.val < 3)
+    (a : J.State s J.n SKIP_K) (pc : s.pc = restPC) (here : Here s 1)
+    (zero : ∀ i, 1 ≤ i → i < 2*J.d.width →
+      s.getMem (BitVec.ofNat 64 (stateAddr i+24)) = 0 ∧
+      s.getMem (BitVec.ofNat 64 (stateAddr i+32)) = 0)
+    (clear : ∀ i < (J.d.clearEnd-J.d.bucket 1)/8,
+      s.getMem (BitVec.ofNat 64 (J.d.bucket 1+8*i)) = 0) :
+    SimRun im s (fullUP J.ctx J.judge (htShape J.d.layer) J.k) J.work fun t y c =>
+      MemEqOutside J.writes s t ∧ J.Exit t y ∧
+      c.blocks ≤ (htShape J.d.layer).lazyHard (fun _ => 1) J.k + mTop J.d.layer ∧
+      c.cycles + SFit.sortBelow false (htShape J.d.layer) + 2000000 ≤
+        SFit.lists J.d.layer + (130+104)*mTop J.d.layer + 14*13000 := by
+  have run := full_run hc v lower a pc here (WalkPlan.init_tree v.plan zero clear a.desc.1)
+  refine SimRun.conseq run le_rfl ?_
+  rintro t y c ⟨cost,le,_,cyc,mem,exit,blocks⟩ _
+  refine ⟨mem,exit,blocks,?_⟩
+  rw [v.entries,← (v.caps lower).1] at blocks
+  have := v.room lower
+  unfold ORACLE_QUERY_RISCV_CYCLES at cyc
+  omega
 
 end Job
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO.Retry

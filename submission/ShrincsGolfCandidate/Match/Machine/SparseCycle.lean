@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, signer 2B): the fold walk pair at 0x4130 (`folds_tail`, `Sites.walks`); dispatch words at 0x29d0..0x29f4; leaf charges of the walk pair.
+-- Modified 2026-12-19 (Yukon, keygen+signer K1L): Lower.linked takes the stub words (Parts.stub_tail).
+-- Modified 2026-12-19 (Yukon, signer M1): leaf budgets 27690/27742 and `plain_charge` for the chain loop.
 -- Modified 2026-12-18 (Yukon, signer S): `Lower.linked` takes `route_head`.
 -- Modified 2026-12-18 (Yukon, signer B): `Lower.linked` takes the sorter words of the route (`route_sort`).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `win_at` lifts through `lift_hi` (its word lies above both holes).
@@ -34,7 +37,7 @@ set_option maxHeartbeats 800000
 def beginCode : List (BitVec 32) := [0x00098a13,0x00000993]
 def choose : List (BitVec 32) := [0x01498663]
 def plain (l : Fin 3) : List (BitVec 32) :=
-  if l.val = 1 then [0x00003437,0x93c40413] else [0x00003437,0x93040413]
+  if l.val = 1 then [0x00003437,0x9dc40413] else [0x00003437,0x9d040413]
 def call : List (BitVec 32) := [0x000400e7]
 def nextRow (l : Fin 3) : List (BitVec 32) :=
   [0x00198993,if l.val = 1 then 0x3e000313 else 0x20000313,0xfe6992e3]
@@ -230,6 +233,9 @@ def Roots (i : Nat) (s : MachineState) (xs : List Node) :=
 
 def plainCost (l : Fin 3) := Trace.Compact.plainPrice (layer l) (row91 (layer l)).size
 
+/-- Yukon, signer 2B: the recorded leaf's cycles above an ordinary leaf's. -/
+def savedExtra (l : Fin 3) : Nat := if l.val = 1 then 5664 else 6798
+
 /-- All folds write scratch and one destination triple. The selected
 fold can also change the trace, exactly once per complete pass. -/
 def Writes (l : Fin 3) (lf i : Nat) (s t : MachineState) :=
@@ -296,21 +302,21 @@ structure Folded (l : Fin 3) (lf i : Nat) (s t : MachineState) (y : Leaf) (c : E
   mem : Writes l lf i s t
   roots : Roots i t y.1
   saved : if lf = i then Trace.Recorded (layer l) lf y.2 t else y.2 = []
-  cycles : c.cycles = (plainCost l).cycles + 2 + (if lf = i then 4*SFit.activeCount l else 0)
+  cycles : c.cycles = (plainCost l).cycles + 2 + (if lf = i then savedExtra l else 0)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
 theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
     (hp : s.pc = target l lf i) (mode : s.getReg .x8 = target l lf i) (g : Ready l tree i co s)
     (cur : Trace.Cursor (layer l) (Trace.first (layer l) i) s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26893 (Folded l lf i s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 34480 (Folded l lf i s) := by
   have sp := TreeT.leafSpace (l := layer l) ⟨i,hi⟩
   have up : leafDst i + 72 ≤ 0x100000 := sp.dstHi
   by_cases eq : lf = i
   · subst lf
     rw [target,if_pos rfl] at hp mode
     rw [beq_self_eq_true]
-    refine (Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) sp hi (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) hp mode g cur).conseq ?_ ?_
+    refine (Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) sp hi (Trace.Compact.sites sites.bank sites.walks) rfl (sites.fold _) (sites.ret _) hp mode g cur).conseq ?_ ?_
     · rw [Trace.active_charge _ l.isLt]; split <;> decide
     rintro t y c ⟨pos,len,roots,_,move,recAt,rfl⟩ _
     refine ⟨pos,move.regs,?_,⟨len,roots⟩,by rw [if_pos rfl]; exact recAt,?_,?_,?_⟩
@@ -320,14 +326,14 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [Trace.frame,Trace.slab,low,genRange,chRng]
       omega
     all_goals rw [Trace.active_charge _ l.isLt]
-    all_goals first | rw [plainCost,Trace.Compact.plainPrice,leaf_charge] | skip
+    all_goals first | rw [plainCost,Trace.plain_charge] | skip
     all_goals try rw [if_pos rfl]
     all_goals fin_cases l <;> rfl
   · rw [target,if_neg eq] at hp mode
     have test : (some lf == some i) = false := by simp [eq]
     rw [test]
     refine (sites.toLowerAt.leaf_return l.isLt sp hi hp mode g).conseq ?_ ?_
-    · rw [Trace.Compact.plainPrice,leaf_charge]; fin_cases l <;> decide
+    · rw [Trace.plain_charge]; fin_cases l <;> decide
     rintro t y c ⟨pos,len,empty,roots,_,regs,mem,rfl⟩ _
     refine ⟨pos,regs.mono (by decide),?_,⟨len,roots⟩,by rw [if_neg eq]; exact empty,?_,?_,?_⟩
     · intro q a b d _
@@ -335,7 +341,7 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [genRange,chRng]; omega
     · simp only [plainCost,ExecCost.add,if_neg eq,Nat.add_zero]
     · simp only [plainCost,ExecCost.add,Nat.add_zero]
-    · rw [Trace.Compact.plainPrice,leaf_charge]; split_ifs <;> rfl
+    · rw [Trace.plain_charge]; split_ifs <;> rfl
 
 structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : MachineState) : Prop where
   pos : s.pc = resume l pc i
@@ -352,13 +358,13 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
   mem : Writes l lf i s t
   roots : Roots i t y.1
   saved : if lf = i then Trace.Recorded (layer l) lf y.2 t else y.2 = []
-  cycles : c.cycles ≤ unitCycles l + (if lf = i then 4*SFit.activeCount l else 0)
+  cycles : c.cycles ≤ unitCycles l + (if lf = i then savedExtra l else 0)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
 theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26945 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 34532 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
   obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
@@ -409,7 +415,7 @@ structure Finished (l : Fin 3) (pc : Word) (lf i n : Nat)
   roots : ∀ j < n, Roots (i+j) t ((ys.map Prod.fst).getD j [])
   saved : if i ≤ lf then Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t
     else ys.flatMap Prod.snd = []
-  cycles : c.cycles ≤ n*unitCycles l + (if i ≤ lf then 4*SFit.activeCount l else 0)
+  cycles : c.cycles ≤ n*unitCycles l + (if i ≤ lf then savedExtra l else 0)
   calls : c.calls = n*(plainCost l).calls
   blocks : c.blocks = c.calls
 
@@ -448,7 +454,7 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
 theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*26945) (Finished l pc lf i n s) := by
+      (n*34532) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -475,11 +481,11 @@ theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*26945) fun t ys c =>
+      (2+htN l*34532) fun t ys c =>
         t.pc = pc+40 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
-        c.cycles ≤ 2+htN l*unitCycles l+4*SFit.activeCount l ∧
+        c.cycles ≤ 2+htN l*unitCycles l+savedExtra l ∧
         c.calls = htN l*(plainCost l).calls ∧ c.calls = c.blocks := by
   obtain ⟨first,body⟩ := split_code hc
   change CodeAt im (pc+8) (row l) at body
@@ -526,16 +532,16 @@ theorem both_at {hit : BitVec 32} (hc : CodeAt im pc (both l hit)) :
   exact ⟨body,branch,rows⟩
 
 def freshCycles (l : Fin 3) :=
-  Starts.cycles (layer l) + 246 + (2+htN l*unitCycles l+4*SFit.activeCount l)
+  Starts.cycles (layer l) + 246 + (2+htN l*unitCycles l+savedExtra l)
 def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*26945) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*34532) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
-  unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
-  rw [Starts.prices,leaf_charge]
+  unfold freshCycles freshCalls unitCycles plainCost
+  rw [Starts.prices,Trace.plain_charge]
   fin_cases l <;> decide +kernel
 
 theorem frame {u : MachineState} (old : MemEqOutside Starts.frame s t)
@@ -567,7 +573,7 @@ theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   obtain ⟨body,_,rows⟩ := both_at hc
   have pre := Winner.miss_run fit body d 16 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26945)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*34532)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _
@@ -918,7 +924,7 @@ theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
   refine p.lift_hi ?_ (by decide)
   exact (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
     fit.space bound
-    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _)).2.2.2.2.2.2.1
+    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _) (p.stub_tail fit) (p.folds_tail fit)).2.2.2.2.2.2.1
 
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop

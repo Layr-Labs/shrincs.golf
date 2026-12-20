@@ -324,6 +324,21 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   · obtain ⟨ds, e, _⟩ := (ho l hl).word
     rw [e]; rfl
 
+/-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
+digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/
+theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × MRVal × GoodDigest)}
+    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) {msg : Message} {sig : Sig}
+    (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
+    Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
+    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
+      CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
+  refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
+  obtain ⟨e1, e2⟩ := wireHMsg_inj he
+  replace e1 := widen_inj e1
+  have e3 := hlog x hx
+  rw [e1, e2, hd] at e3
+  rw [e, e1, e2, Option.some.inj e3]
+
 end
 
 end ShrincsGolfCandidate.S2769.Bind2

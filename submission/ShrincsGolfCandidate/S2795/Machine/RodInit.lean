@@ -57,11 +57,27 @@ theorem load_readBuffer {n : Nat} (s : MachineState) (b : Nat) (v : Bytes n) (h8
   simp only [show i % 8 < 8 by omega, decide_true, Bool.true_and, show 8 * (i / 8) + i % 8 = i by omega]
 
 theorem ro_len : roBytes.length = 1240 := by decide +kernel
+theorem kro_len : kroBytes.length = 128 := by decide +kernel
 theorem ro_words : ∀ i < 155, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
+theorem kro_words : ∀ i < 16, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = roWords.getD (48 + i) 0 := by decide +kernel
 theorem len_bytes {n : Nat} (v : Bytes n) : (bytes v).length = n := by simp [bytes]
 
 /-- The machine with the data section loaded at `b`. -/
 abbrev dataSt (b : Nat) (bs : List (BitVec 8)) : MachineState := initialMachine.writeBytesAsWords (BitVec.ofNat 64 b) bs
+
+theorem keygen_fold (sk : SecretKey) : initialState submission .keygen sk =
+    ((dataSt KG_SP kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP) := by
+  have h : initialState submission .keygen sk =
+    ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
+  rw [h, dataBase_keygen]
+
+theorem sign_fold (sk : SecretKey) (msg : Message) : initialState submission .sign (sk, msg) =
+    (((dataSt RODATA_LO roBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
+      (BitVec.ofNat 64 RODATA_LO) := by
+  have h : initialState submission .sign (sk, msg) =
+    (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase signImage)) roBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
+      (BitVec.ofNat 64 (dataBase signImage)) := rfl
+  rw [h, dataBase_sign]
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState submission .verify (msg, pk, sig) =
     ((((dataSt RODATA_LO roBytes).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords

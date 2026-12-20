@@ -1,4 +1,10 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-19 (Yukon, verify VS): the verifier code behind the unpacker moved down by 78 words; jump words follow.
+-- Modified 2026-12-19 (Yukon, verify VT): the verifier code behind the unpacker moved down by 57 words; jump words follow.
+-- Modified 2026-12-19 (Yukon, verify T2): the prepare words' jump (word 217 of ht_verify) reaches 0x21f8.
+-- Modified 2026-12-19 (Yukon, verify V2): the prepare jump (word 217) targets 0x21f0.
+-- Modified 2026-12-19 (Yukon, verify V1): the prepare jump back (word 217) targets 0x30dc.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the never-executed words 177..180 and 214..217 of ht_verify hold six start-up prepare words and their jumps.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -29,7 +35,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
 def CODE_ht_verify :=
-  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x76d0006f#32).set 95 0x9edff0ef#32).set 96 0x1a00106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x5a90006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x5590006f#32
+  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5510006f#32).set 95 0x9edff0ef#32).set 96 0x7850006f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x38d0006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x33d0006f#32).set 177 0x00010413#32).set 178 0x00ff44b7#32).set 179 0xc9048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x4d80006f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ h.drop 147
 
@@ -37,6 +43,11 @@ theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify 
   have link := CodeAt.sub codeAt_routines 561 244 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 561).take 244 = CODE_ht_verify by decide +kernel] at link
   exact link
+
+theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
+    CodeAt verifyImage (VF_PC_ht_verify + BitVec.ofNat 64 (4 * i)) ((CODE_ht_verify.drop i).take n) :=
+  CodeAt.sub codeAt_VF_ht_verify i n (by exact h)
+
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
   have h : (routineWords.drop 683).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
@@ -252,6 +263,9 @@ theorem nrKeep {a b d : Reg} {nd : Node} {s t : MachineState} {c : List Reg} (h 
     have := List.all_eq_true.mp hc r hm
     simp at this; exact this hcc
   exact ⟨(k _ (by simp)).trans h.1, (k _ (by simp)).trans h.2.1, (k _ (by simp)).trans h.2.2⟩
+
+/-- Address of a field of the metadata row, as the code computes it. -/
+theorem row_add (l i : Nat) : BitVec.ofNat 64 (0xfffa70 + 128 * l) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfffa70 + 128 * l + i) := bv_ofNat_add _ _
 
 theorem and_one (n : Nat) : BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by
   have h := bv_and_mask_eq (BitVec.ofNat 64 n) 1 (by decide)

@@ -50,6 +50,20 @@ theorem words_length : ∀ r < 15, (words r).length = roundN r := by
 
 -- Each branch has a distinct first digit. The tails enumerate the
 -- remaining sum without duplicates by induction on the cap list.
+private theorem cw_nodup (cs : List Nat) (e : Nat) : (cwList cs e).Nodup := by
+  induction cs generalizing e with
+  | nil => rw [cwList]; split <;> simp
+  | cons c cs ih =>
+    rw [cwList, List.nodup_flatMap]
+    refine ⟨fun d _ => (ih (e - d)).map (fun _ _ h => (List.cons.inj h).2),
+      List.nodup_range.imp ?_⟩
+    intro a b hab w ha hb
+    obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨y, _, h⟩ := List.mem_map.mp hb
+    exact hab (List.cons.inj h).1.symm
+
+theorem words_nodup : ∀ r < 15, (words r).Nodup := fun _ _ => cw_nodup _ _
+
 private theorem cw_spec (cs : List Nat) (e : Nat) (w : List Nat) (h : w ∈ cwList cs e) :
     w.length = cs.length ∧ w.sum = e ∧ ∀ d < w.length, w.getD d 0 ≤ cs.getD d 0 := by
   induction cs generalizing w e with

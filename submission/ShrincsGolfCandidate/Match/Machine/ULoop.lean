@@ -317,6 +317,66 @@ theorem Parent.source (h : d.Parent orig s es) (hd : d.Valid) (len : es.length �
     exact (h.read len hd.markTable _ (by omega) (by omega)).trans (a.words y hy)
 end FreshPlan
 
+theorem batch_fresh_run {d : FreshPlan} {orig : MachineState} {entry fresh ret : Word}
+    (hc : CodeAt im fresh batchFreshCode) (even : ret &&& ~~~1#64 = ret)
+    (hd : d.Valid) (src : d.Source orig fresh) (ends : List (List Node)) :
+    BatchUseFreshBounded im entry fresh ret d.dst d.R d.x d.limit 54
+      (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) := by
+  intro s y q Y out es valid within' len hy nz zero hp retAddr cur h
+  have hm : MEMORY_BYTES = 2^24 := rfl
+  have a := h.source hd h.len src
+  have parent := hd.parent
+  have endP := parent.2.2
+  have endR := hd.right.2.2.2.1
+  have side := hd.right.2.2.2.2.1
+  have bound := hd.output
+  have start := parent.2.1
+  have limit := hd.hy
+  unfold FreshPlan.stop at endP side
+  have enough : es.length+1 ≤ d.F.length+d.limit := by omega
+  have pc' : fresh-220+220 = fresh := by simp
+  have blocks := fresh_blocks (pc := fresh-220) (im := im) (by rwa [pc'])
+  have z := fresh_run (ends := ends) blocks s (hp.trans pc'.symm) hd.hn hd.ne a.here a.tree hd.ht
+    a.hdr a.base cur.slab cur.left cur.right h.next a.mod hd.left.1 hd.left.2.1 hd.left.2.2.2.1
+    hd.right.1 hd.right.2.1 (by omega) parent.1 (by omega) a.vl (a.vr y hy) hd.hx (by omega)
+  rw [useP_cons,if_pos zero]
+  refine Amt.bind z le_rfl ?_
+  rintro t e cost calls _ ⟨_,pt,g,m,ent,high,t6,t20,t21⟩
+  have read (j : Nat) (lo : 0x1060 ≤ j) (hi : j < MEMORY_BYTES)
+      (sep : j < d.P+24*es.length ∨ d.P+24*(es.length+1) ≤ j) :
+      t.getMem (BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 j) := by
+    apply m
+    rw [bv_ofNat_toNat_of_lt (by omega)]
+    simp only [freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+    omega
+  have pay : Payload s t d.P es.length := by
+    intro i hi
+    have eq := read (d.P+24*i+16) (by omega) (by omega) (by omega)
+    exact ⟨read _ (by omega) (by omega) (by omega),read _ (by omega) (by omega) (by omega),
+      by unfold lw; rw [eq],by unfold fld lw; rw [eq]; exact id⟩
+  simp only [useP]
+  refine Amt.pure ⟨by rw [pt,retAddr,even],⟨by simpa using enough,?_,?_,h.saved.extend pay ent high,
+    h.regs.trans g (fun _ x => x) (by decide),?_⟩,⟨?_,(g _ (by decide)).trans cur.left,
+    (g _ (by decide)).trans cur.right,(g _ (by decide)).trans cur.slab,
+    (g _ (by decide)).trans cur.count,(g _ (by decide)).trans cur.cursor,?_,?_⟩,
+    es.length,rfl,t6.trans h.count⟩
+  · rw [t20,h.count,List.length_append,← bv_ofNat_add]; rfl
+  · simp only [t21,h.next,List.length_append,List.length_singleton]
+    rw [show d.P+24*(es.length+1) = d.P+24*es.length+24 by omega,← bv_ofNat_add (d.P+24*es.length) 24]; rfl
+  · intro j hj
+    rw [m,h.mem]
+    all_goals
+      simp only [FreshPlan.modified,freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,
+        implies_true,and_true,List.length_append,List.length_singleton] at hj ⊢
+      omega
+  · rw [g _ (by decide),cur.target]
+  · have := hd.right.2.1
+    exact Chain.frameZ (n := d.r.es.length) (fun j hj => read _ (by omega) (by omega) (by omega))
+      _ (List.forall_mem_cons.mpr ⟨hy,valid⟩) cur.chain
+  · intro i hi
+    unfold FreshPlan.destEnd FreshPlan.stop at bound
+    exact (read _ (by omega) (by omega) (by omega)).trans (cur.array i hi)
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
@@ -1062,9 +1122,71 @@ theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.len
   rw [cut,List.take_length] at r
   exact r
 
+theorem packed_fresh (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
+    (ends : List (List Node)) :
+    BatchUseFreshBounded (packedImage resume exits e rest extra) markPC freshPC (scanPC+72)
+      d.dst d.R d.x d.limit 54 (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) :=
+  batch_fresh_run (packed_code resume exits e rest extra space hb).2.2.2.2.2.2.1
+    (by decide) hd src ends
+
+theorem packed_pair (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
+    (ends : List (List Node)) (ma : d.marks%8 = 0) :
+    BatchUsePairBounded (packedImage resume exits e rest extra) markPC (scanPC+72)
+      d.dst d.R d.x d.limit 61 (htCtx 3 0 ends) d.k d.i d.l d.r d.F (d.Parent orig) := by
+  have bound := hd.parent.2.2
+  unfold FreshPlan.stop at bound
+  have hm : MEMORY_BYTES = 2^24 := rfl
+  refine batch_use_pair_of_fresh_bounded (packed_code resume exits e rest extra space hb).2.2.2.2.2.1
+    _ _ _ _ _ _ _ (packed_fresh resume exits e rest extra space hb hd src ends)
+    ?_ ?_ ma hd.markTable.2.1 (by omega) (by decide)
+  · exact fun _ _ _ g m h => h.frame (by decide) (by decide) g (fun p _ => m p) hd
+  · intro s es h
+    have a := h.source hd h.len src
+    exact ⟨a.table,a.branch,a.words⟩
+
+/-- Process the right bucket for one selected left entry, following the
+actual modulus, respecting the quota and reusing previously marked pairs. -/
+theorem packed_scan (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+    {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
+    (ends : List (List Node)) (ma : d.marks%8 = 0) (da : d.dst%8 = 0)
+    {m b : Nat} (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
+    (R : List Nat) (valid : ∀ y ∈ R, y < d.r.es.length)
+    (q : Nat) (out : List Nat) (es : List PEnt) (s : MachineState) (hp : s.pc = scanPC)
+    (room : out.length+q ≤ d.limit) (size : es.length ≤ d.F.length+out.length)
+    (row : RowAt s (stateAddr d.node) m b)
+    (side : s.getReg .x17 = 0) (buckets : BatchBuckets s b m d.R d.r R)
+    (hv : InMerkle (d.l.at' d.x) ∨ m = 1) (lo : s.getReg .x13 = nodeLo0 (d.l.at' d.x))
+    (hi : s.getReg .x14 = nodeLo1 (d.l.at' d.x))
+    (dstReg : s.getReg .x22 = BitVec.ofNat 64 (d.dst+8*out.length))
+    (slab : s.getReg .x19 = BitVec.ofNat 64 d.R) (left : s.getReg .x12 = BitVec.ofNat 64 (d.x+1))
+    (quota : s.getReg .x26 = BitVec.ofNat 64 q) (target : s.getReg .x31 &&& ~~~1#64 = markPC)
+    (array : Arr s d.dst out) (parent : d.Parent orig s es) :
+    let Y := inResidue m d.r.es R ((d.l.at' d.x).toNat % m)
+    Amt (packedImage resume exits e rest extra) s
+      (useP (htCtx 3 0 ends) d.k d.i d.l d.r d.F ((Y.take q).map fun y => (d.x,y)) es out)
+      (27+(74*min q Y.length+2)) fun t z _ _ =>
+        t.pc = scanPC+112 ∧ d.Parent orig t z.1 ∧ z.2.length = out.length+min q Y.length ∧
+          BatchUseAt markPC d.dst d.R d.x (q-min q Y.length) z.2 (Y.drop q) t := by
+  have bound := hd.output.2.1
+  have sep := hd.right.2.2.2.2.2
+  unfold FreshPlan.destEnd at bound sep
+  exact batch_lookup_use_run_bounded (packed_code resume exits e rest extra space hb).2.2.2.1
+    _ _ _ _ _ _ _ (packed_pair resume exits e rest extra space hb hd src ends ma)
+    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g mem hd)
+    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g (fun p _ => mem p) hd)
+    hm hu ba be da hd.right.1 hd.right.2.2.2.1 R valid q out es s hp (by omega) room size
+    (by omega) row (parent.source hd parent.len src).here.row side buckets hv lo hi dstReg slab
+    left quota target array parent
+
 end SignLink
 
 /-! ### Addresses and table bounds for the legacy caller -/
+/-- `u_fail`. -/
+abbrev ufP : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * 7)
+theorem roLo : RODATA_LO % 8 = 0 ∧ RODATA_LO + 512 ≤ 2 ^ 24 := by decide
+abbrev uhP (i : Nat) : Word := SG_PC_u_hit + BitVec.ofNat 64 (4 * i)
 structure GU (T : Tab) (U : Up) : Prop where
   ok : TabOK T
   tu : TabU T
@@ -1073,5 +1195,13 @@ structure GU (T : Tab) (U : Up) : Prop where
   F2 : T.F + 144 ≤ U.m
   tb : T.F + 144 ≤ T.tb
   hp : 0x5000 ≤ T.hp
+
+theorem GU.nums {T : Tab} {U : Up} (g : GU T U) : T.F % 8 = 0 ∧ T.F + 144 ≤ U.m ∧ RODATA_LO + 512 ≤ 2 ^ 24 ∧ U.m + 128 ≤ 2 ^ 24 ∧ 0x200000 ≤ MS_TAB_END ∧ T.tb % 8 = 0 ∧ T.tb + 64 * (2 + T.extra) ≤ 2 ^ 24 ∧
+    T.hp % 8 = 0 ∧ T.hp + 64 * T.tip0 ≤ 0x110000 ∧ 2 ≤ T.tip0 := by
+  have h1 := g.up.m; have h2 := roLo; have h3 := g.F2; have h4 := tabE
+  have h5 : T.tb + 64 * (2 + T.extra) ≤ 2 ^ 24 := g.ok.tb.2
+  exact ⟨g.ok.F.1, by omega, by omega, by omega, h4, g.ok.tb.1, h5, g.ok.hp.1, g.ok.hp.2, g.ok.tip0.1⟩
+
+theorem srAtU : SrAtSign signImage SG_PC_ms_search := TopE.srAt_sign
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

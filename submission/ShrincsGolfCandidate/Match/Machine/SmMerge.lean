@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, verify V2): the two-call synthesis costs 6 more steps.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -59,7 +60,7 @@ theorem synRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
     (pc : s.pc = 0x1ed8#64) (sp : s.getReg .x2 = e.sp)
     (h10 : s.getReg .x10 = e.sp + 72#64) (h11 : s.getReg .x11 = ADDR_HOUT)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 j) (ma : Raw s (e.sp + 72#64) a) (mb : Raw s ADDR_HOUT b) :
-    ∃ t, Steps Survive.verifyImage s 137 182 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps Survive.verifyImage s 143 188 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ MemEqOutside (scratch e) s t ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
   have st := sblk 58 4 save1 rfl (by decide) s pc (by
@@ -374,7 +375,7 @@ theorem keepSaved {t : MachineState} (hm : MemEqOutside hashBufRange s t) (ha : 
 theorem synthEnd (h : Live e r s) (pc : s.pc = 0x20a4#64) (hj : j < 3)
     (x12 : s.getReg .x12 = ADDR_HOUT) (x25 : s.getReg .x25 = BitVec.ofNat 64 j)
     (ha : Raw s (e.sp + 72#64) a) (hb : Raw s ADDR_HOUT b) :
-    ∃ t, Steps Survive.verifyImage s 142 187 t ∧ Done e r t (smSyn (smA j) a b) := by
+    ∃ t, Steps Survive.verifyImage s 148 193 t ∧ Done e r t (smSyn (smA j) a b) := by
   have st := sblk 173 4 toSyn rfl (by decide) s pc (by simp [Result.obligs, toSyn.res, Oblig.all])
   set u := toSyn.res.toState s with hu
   have ur : RegsPreserved work s u := resRegs rfl s
@@ -477,7 +478,7 @@ theorem synthRaw {v : MachineState} {f g : Nat} (vp : v.pc = 0x2068#64) (hj : j 
     Sim v (do
       let a ← ask gd r f q
       let b ← ask gd r g q
-      pure (smSyn (smA j) a b)) 222 2 (Done e r) := by
+      pure (smSyn (smA j) a b)) 228 2 (Done e r) := by
   have st1 := sblk 158 3 toFirst rfl (by decide) v vp (by simp [Result.obligs, toFirst.res, Oblig.all])
   set w := toFirst.res.toState v with hw
   have wr : RegsPreserved [.x1,.x7,.x11] v w := resRegs rfl v
@@ -489,7 +490,7 @@ theorem synthRaw {v : MachineState} {f g : Nat} (vp : v.pc = 0x2068#64) (hj : j 
     exact word1 _ _ (lt_trans (posNat_lt gd.pos) (by decide)) hf
   have wp : w.pc = Survive.VF_PC_hash_merge_m := rfl
   clear_value w
-  refine Sim.mono (K := (3 + (20 + (11 + (1 + (187 + 0)))))) (B := 1 + (1 + 0)) ?_ le_rfl le_rfl (fun _ _ h => h)
+  refine Sim.mono (K := (3 + (20 + (11 + (1 + (193 + 0)))))) (B := 1 + (1 + 0)) ?_ le_rfl le_rfl (fun _ _ h => h)
   refine Sim.steps st1 3 le_rfl le_rfl ?_
   refine Sim.bind (firstCall wp wl (arg.step wr) w11) ?_
   rintro x a ⟨xl,xp,xa,buf,xr⟩
@@ -501,7 +502,7 @@ theorem synthRaw {v : MachineState} {f g : Nat} (vp : v.pc = 0x2068#64) (hj : j 
   rintro z b ⟨zp,zb,zr,zm⟩
   obtain ⟨t, st3, done⟩ := synthEnd (yl.step zr zm) zp hj ((zr _ (by decide)).trans yb.x12)
     ((zr _ (by decide)).trans (y25.trans xj)) (keepSaved zm ya) zb
-  exact Sim.steps st3 187 (by decide) le_rfl (Sim.pure done)
+  exact Sim.steps st3 193 (by decide) le_rfl (Sim.pure done)
 
 theorem synthRun (pc : s.pc = 0x2040#64) (hj : j < 3) (_hu : u < 512)
     (h : Live e r s) (arg : Args gd r q s)
@@ -510,7 +511,7 @@ theorem synthRun (pc : s.pc = 0x2040#64) (hj : j < 3) (_hu : u < 512)
     Sim s (do
       let a ← ask gd r (smOwner u (smFst j)) q
       let b ← ask gd r (smOwner u (smSnd j)) q
-      pure (smSyn (smA j) a b)) 230 2 (Done e r) := by
+      pure (smSyn (smA j) a b)) 236 2 (Done e r) := by
   have hb := smFst_snd j
   have hf : smOwner u (smFst j) < 2^16 := by unfold smOwner; omega
   have hs : smOwner u (smSnd j) < 2^16 := by unfold smOwner; omega
@@ -690,7 +691,7 @@ theorem pairRun1 {j : Nat} (pc : s.pc = 0x1dc4#64) (hj : j < 3)
 /-- Round one reuses the ordinary single-call reduction or the two-call synthesis tail. -/
 theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
     (hm : smMaskedAt gd.pos.U 1 (child 1 (gd.owner 1) (gd.ch.leaf 1)) = true) :
-    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 234 2 (Done e 1) := by
+    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 240 2 (Done e 1) := by
   have st := qblk 10 4 lane1 rfl (by decide) s pc (by simp [Result.obligs, lane1.res, Oblig.all])
   set w := lane1.res.toState s with hw
   have wh := h.step (t := w) (resRegs rfl s) (resMem rfl s)
@@ -705,13 +706,13 @@ theorem merge1 (pc : s.pc = 0x1db4#64) (h : Ready e 1 q s)
     generalize smLaneAt 1 (gd.owner 1) = j at bound ⊢
     clear * - bound; revert j; decide +kernel
   clear_value w
-  refine Sim.steps (K := 230) st 4 le_rfl le_rfl ?_
+  refine Sim.steps (K := 236) st 4 le_rfl le_rfl ?_
   unfold ftsVerifyMergeM smExtraAt
   split at wp
   · rename_i hj
     simp only [hm, hj, decide_true, Bool.and_self, if_true, base1_eq _ _ _ hl]
     obtain ⟨v,k,hk,st1,vp,vr,vm,v7,v26⟩ := pairRun1 wp hj wh.ow w25
-    refine Sim.steps (K := 222) st1 8 hk hk ?_
+    refine Sim.steps (K := 228) st1 8 hk hk ?_
     have hb := smFst_snd (smLaneAt 1 (gd.owner 1))
     exact synthRaw vp hj (wh.live.step vr (memAll vm)) (wh.arg.step vr)
       ((vr _ (by decide)).trans w25) v7 v26 (by unfold base1; omega) (by unfold base1; omega)
@@ -768,9 +769,9 @@ theorem dispatch (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
       rw [if_pos rfl,if_neg ne]; rfl
 
 theorem mergeRun (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
-    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 272 2 (Done e r) := by
+    Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 278 2 (Done e r) := by
   obtain ⟨v,k,hk,st,vh,vp⟩ := dispatch hr pc h
-  refine Sim.steps (K := 234) st 38 hk hk ?_
+  refine Sim.steps (K := 240) st 38 hk hk ?_
   split at vp
   · rename_i hm
     by_cases he : r = 1
@@ -781,7 +782,7 @@ theorem mergeRun (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
       by_contra g
       have z : r = 0 := by omega
       simp [z,smMaskedAt,smMasks] at hm
-    refine Sim.mono (K := 233) (B := 2) ?_ (by decide) le_rfl (fun _ _ h => h)
+    refine Sim.mono (K := 239) (B := 2) ?_ (by decide) le_rfl (fun _ _ h => h)
     unfold ftsVerifyMergeM smExtraAt
     simp only [smLaneAt,smOwnerAt,smGroup,if_neg he,Nat.add_zero,hm]
     have st1 := sblk 139 3 branchLane rfl (by decide) v vp (by simp [Result.obligs, branchLane.res, Oblig.all])
@@ -800,7 +801,7 @@ theorem mergeRun (hr : r < 14) (pc : s.pc = 0x2004#64) (h : Ready e r q s) :
       generalize smLane (gd.owner r) = j at bound ⊢
       clear * - bound; revert j; decide
     clear_value w
-    refine Sim.steps (K := 230) st1 3 le_rfl le_rfl ?_
+    refine Sim.steps (K := 236) st1 3 le_rfl le_rfl ?_
     split at wp
     · rename_i hj
       simp only [hj, decide_true, Bool.and_self, if_true]

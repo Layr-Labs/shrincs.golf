@@ -351,6 +351,22 @@ theorem PrfAnswers.conversion_input {s : MachineState} {as : List (BitVec 256)}
   simpa only [show ∀ n : Nat, 32 * (8 * n) = 64 * (4 * n) by intro n; ring]
     using FieldRun.joinAns_lt as
 
+/-- The shortened division passes on the collected scratch words yield the
+coefficients named by the ideal tree. -/
+theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
+    (h : PrfAnswers s 0 as) (l : Fin 4) (hlen : as.length = prfCalls l) :
+    conversionCoefficients (coefficients l) (List.ofFn fun i : Fin (8 * as.length) =>
+      (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).toNat) =
+        coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as) := by
+  have hl : prfCalls l ≤ 315 := by fin_cases l <;> decide
+  have hc : coefficients l = htCoefs l := by fin_cases l <;> decide
+  have hw : 4 * coefficients l ≤ 8 * prfCalls l := by fin_cases l <;> decide
+  rw [conversionCoefficients_eq, h.conversion_input (hlen ▸ hl), hc]
+  · intro w hw'
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw'
+    exact (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).isLt
+  · rwa [List.length_ofFn, hlen]
+
 /-- Common part of SFIT's PRF setup. The caller supplies the header, tree
 and count in x8, x18 and x19. -/
 def prfSetupCode : List (BitVec 32) :=

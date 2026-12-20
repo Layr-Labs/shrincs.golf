@@ -311,6 +311,10 @@ theorem stale_share (c : PrefixCache) {j : Nat} (hl : c.bad1.length + c.bad0.len
   refine (shr_set _ Nat.one_pos ((Nat.mul_one _).le.trans h) X).trans (mul_le_mul' (qE_mono (le_of_eq ?_)) le_rfl)
   rw [Nat.one_mul]; push_cast; ring
 
+theorem shr_one : ∑ p, shr p = 1 := by
+  simp only [shr,div_eq_mul_inv]
+  rw [← Finset.sum_mul, ← Nat.cast_sum, slot_sum, ENNReal.mul_inv_cancel Z_ne (ENNReal.natCast_ne_top _)]
+
 /-- The three masses are computed from the actual shallow-leaf counts. -/
 theorem shr_avg (g : Nat → ℚ) (hg : ∀ s < 3, 0 ≤ g s) :
     ∑ p, shr p * qE (g p.sh) = qE (Next60.avg g) := by
@@ -618,6 +622,9 @@ theorem key_from_price (hS : Like S) (top_key : TopPrice 395263 7) : KeyTable60 
   norm_num [ShrincsGolfCandidate.Match.Cost.S] at h ⊢
   exact h
 
+theorem V_keygen_of_price (hS : Like S) (top_key : TopPrice 395263 7) (sk : SecretKey) :
+    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
+  V_keygenIdealS60_le (key_from_price hS top_key) sk
 end
 
 section
@@ -627,6 +634,11 @@ theorem V_sign_again_of_tables (hL : LinkS S) (hU : ProgU U)
     (tables : Tables60 S (againU U)) (fresh : Laws) (sk : SecretKey) (msg : Message) :
     V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_signIdealS60_le ⟨tables, fresh, hL, own_again hU, again_cap hU, same_again hU⟩ sk msg
+
+theorem V_sign_of_tables (tables : Tables60 searchM (askU fullU)) (fresh : Laws)
+    (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 := by
+  rw [← signIdealS_self]
+  exact V_signIdealS60_le ⟨tables, fresh, link_searchM, own_ask, ask_cap, same_ask⟩ sk msg
 
 end
 

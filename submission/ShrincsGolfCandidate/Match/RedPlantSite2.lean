@@ -79,6 +79,21 @@ theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).share
     apply MergeGroup.mk.injEq _ _ _ _ _ _ _ _ _ _ |>.mpr
     exact ⟨rfl, rfl, Fin.ext e⟩
 
+/-- Distinct lanes, including the two stride-32 octets above one
+child, cannot occupy the same physical address. -/
+theorem MergeGroup.query_inj {g g' : MergeGroup} {i j : Fin 8} {x y : List Node}
+    (hx : x.length = 2) (hy : y.length = 2)
+    (e : siteQuery (g.site i) x = siteQuery (g'.site j) y) :
+    g = g' ∧ i = j ∧ x = y := by
+  obtain ⟨hs, hxy⟩ := siteQuery_inj (s := g.site i) (t := g'.site j) hx hy e
+  have hl := congrArg Site.lane hs
+  rw [g.lane_site, g'.lane_site] at hl
+  refine ⟨?_, Fin.ext hl, hxy⟩
+  rw [← g.group_site i (g.shared_site i), ← g'.group_site j (g'.shared_site j)]
+  exact congrArg (fun s : {s : Site // s.shared = true} => s.val.group s.property)
+    (show (⟨g.site i, g.shared_site i⟩ : {s : Site // s.shared = true}) =
+      ⟨g'.site j, g'.shared_site j⟩ from Subtype.ext hs)
+
 theorem MergeGroup.parents_eq (g : MergeGroup) (i j : Fin 8) :
     parents (g.site i) = parents (g.site j) := by
   refine congrArg (fun c : OwnerN g.pos.val (g.r.val + 1) =>
@@ -181,6 +196,9 @@ theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
     simp [hb, hv]
 
 /-! ### Evaluation and programming in increasing order of depth -/
+
+theorem labelDepth_wf : WellFounded (fun a b : Label => labelDepth a < labelDepth b) := by
+  exact (measure labelDepth).wf
 
 theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :
     a.virtual = false ∧ labelDepth (.inr a) ≤ labelDepth (.inr s) := by

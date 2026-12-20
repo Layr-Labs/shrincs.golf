@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, verify VS): the mask routine moved down by 78 words (0x2a38); addresses follow.
+-- Modified 2026-12-19 (Yukon, verify VT): the mask routine moved down by 57 words (0x2b70); addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -243,22 +245,22 @@ theorem route_block (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : R
   symRun_sound h (by rw [hp]; exact CodeAt.sub route_link off n (by
     simp only [routeCode,List.length_take,List.length_drop,Survive.helperWords_length]; omega)) s hpc ho
 
-shrincs_block mz := symRun {} (route 0 1) 0x2c54#64 40
-shrincs_block mz0 := symRun {} (route 1 1) 0x2c58#64 40
-shrincs_block mu := symRun {} (route 2 4) 0x2c5c#64 40
-shrincs_block mus := symRun {} (route 6 1) 0x2c6c#64 40
-shrincs_block mr := symRun {} (route 7 2) 0x2c70#64 40
-shrincs_block mr1 := symRun {} (route 9 3) 0x2c78#64 40
-shrincs_block mclass := symRun {} (route 16 11) 0x2c94#64 40
-shrincs_block mtest := symRun {} (route 27 3) 0x2cc0#64 40
-shrincs_block mok := symRun {} (route 30 2) 0x2ccc#64 40
-shrincs_block mok1 := symRun {} (route 32 1) 0x2cd4#64 40
-shrincs_block mret := symRun {} (route 33 1) 0x2cd8#64 40
-shrincs_block maddr := symRun {} (route 12 3) 0x2c84#64 40
+shrincs_block mz := symRun {} (route 0 1) 0x2a38#64 40
+shrincs_block mz0 := symRun {} (route 1 1) 0x2a3c#64 40
+shrincs_block mu := symRun {} (route 2 4) 0x2a40#64 40
+shrincs_block mus := symRun {} (route 6 1) 0x2a50#64 40
+shrincs_block mr := symRun {} (route 7 2) 0x2a54#64 40
+shrincs_block mr1 := symRun {} (route 9 3) 0x2a5c#64 40
+shrincs_block mclass := symRun {} (route 16 11) 0x2a78#64 40
+shrincs_block mtest := symRun {} (route 27 3) 0x2aa4#64 40
+shrincs_block mok := symRun {} (route 30 2) 0x2ab0#64 40
+shrincs_block mok1 := symRun {} (route 32 1) 0x2ab8#64 40
+shrincs_block mret := symRun {} (route 33 1) 0x2abc#64 40
+shrincs_block maddr := symRun {} (route 12 3) 0x2a68#64 40
 
-theorem routeLoad {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2c84)
+theorem routeLoad {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2a68)
     (x9 : s.getReg .x9 = BitVec.ofNat 64 r) (fr : Fr e s) :
-    ∃ t, Steps Survive.verifyImage s 4 4 t ∧ t.pc = 0x2c94 ∧
+    ∃ t, Steps Survive.verifyImage s 4 4 t ∧ t.pc = 0x2a78 ∧
       RegsPreserved [.x6] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x6 = BitVec.ofNat 64 ((smMasks 32).getD r 0) := by
   have st := route_block 12 3 maddr rfl (by decide) s pc trivial
@@ -283,9 +285,9 @@ theorem routeLoad {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2c84
     have same : ∀ a, u.getByte a = s.getByte a := by intro a; unfold MachineState.getByte; rw [um]
     rw [same,wideTable fr r hr]
 
-theorem routeClass {s : MachineState} {j : Nat} (hj : j < 512) (pc : s.pc = 0x2c94)
+theorem routeClass {s : MachineState} {j : Nat} (hj : j < 512) (pc : s.pc = 0x2a78)
     (x5 : s.getReg .x5 = BitVec.ofNat 64 j) :
-    ∃ t, Steps Survive.verifyImage s 11 11 t ∧ t.pc = 0x2cc0 ∧
+    ∃ t, Steps Survive.verifyImage s 11 11 t ∧ t.pc = 0x2aa4 ∧
       RegsPreserved [.x7,.x28] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x7 = BitVec.ofNat 64 (smClass j) := by
   have st := route_block 16 11 mclass rfl (by decide) s pc trivial
@@ -295,11 +297,11 @@ theorem routeClass {s : MachineState} {j : Nat} (hj : j < 512) (pc : s.pc = 0x2c
   revert j
   decide +kernel
 
-theorem routeTest {s : MachineState} {j r : Nat} (hr : r < 14) (pc : s.pc = 0x2cc0)
+theorem routeTest {s : MachineState} {j r : Nat} (hr : r < 14) (pc : s.pc = 0x2aa4)
     (x6 : s.getReg .x6 = BitVec.ofNat 64 ((smMasks 32).getD r 0))
     (x7 : s.getReg .x7 = BitVec.ofNat 64 (smClass j)) :
     ∃ t, Steps Survive.verifyImage s 3 3 t ∧
-      t.pc = (if smMaskedAt 32 r j then 0x2ccc else 0x2cd8) ∧
+      t.pc = (if smMaskedAt 32 r j then 0x2ab0 else 0x2abc) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x5 = flag (smMaskedAt 32 r j) := by
   have st := route_block 27 3 mtest rfl (by decide) s pc trivial
@@ -332,10 +334,10 @@ def maskPC (r : Nat) (b : Bool) : Word :=
   if b && decide (r = 1) then 0x1db4 else 0x2018
 
 theorem wideEnd {s : MachineState} {r : Nat} {b : Bool} (hr : r < 14)
-    (pc : s.pc = if b then 0x2ccc else 0x2cd8) (ra : s.getReg .x1 = 0x2018#64)
+    (pc : s.pc = if b then 0x2ab0 else 0x2abc) (ra : s.getReg .x1 = 0x2018#64)
     (x9 : s.getReg .x9 = BitVec.ofNat 64 r) (x5 : s.getReg .x5 = flag b) :
     ∃ t n, n ≤ 3 ∧ RouteStep s t n ∧ t.pc = maskPC r b ∧ t.getReg .x5 = flag b := by
-  have ret (u : MachineState) (up : u.pc = 0x2cd8#64) (ur : u.getReg .x1 = 0x2018#64) :
+  have ret (u : MachineState) (up : u.pc = 0x2abc#64) (ur : u.getReg .x1 = 0x2018#64) :
       ∃ t, RouteStep u t 1 ∧ t.pc = 0x2018#64 ∧ t.getReg .x5 = u.getReg .x5 := by
     have st := route_block 33 1 mret rfl (by decide) u up trivial
     refine ⟨_,⟨st,resRegs rfl u,resMem rfl u⟩,?_,rfl⟩
@@ -348,7 +350,7 @@ theorem wideEnd {s : MachineState} {r : Nat} {b : Bool} (hr : r < 14)
     have st := route_block 30 2 mok rfl (by decide) s pc trivial
     let u := mok.res.toState s
     have a : RouteStep s u 2 := ⟨st,resRegs rfl s,resMem rfl s⟩
-    have up : u.pc = if r = 1 then 0x2cd4#64 else 0x2cd8#64 := by
+    have up : u.pc = if r = 1 then 0x2ab8#64 else 0x2abc#64 := by
       simp only [u,Result.toState_pc,mok.res,E.eval,BinOp.eval,CmpOp.eval,x9]
       clear * - hr; revert r; decide +kernel
     have u5 : u.getReg .x5 = flag true := x5
@@ -362,7 +364,7 @@ theorem wideEnd {s : MachineState} {r : Nat} {b : Bool} (hr : r < 14)
       exact ⟨t,3,le_rfl,a.trans o,by simpa [maskPC,ne] using p,g.trans u5⟩
 
 theorem wideRead {s : MachineState} {r j : Nat} (hr : r < 14) (hj : j < 512)
-    (pc : s.pc = 0x2c84) (ra : s.getReg .x1 = 0x2018#64)
+    (pc : s.pc = 0x2a68) (ra : s.getReg .x1 = 0x2018#64)
     (lv : Lv e r s) (x5 : s.getReg .x5 = BitVec.ofNat 64 j) :
     ∃ t n, n ≤ 21 ∧ RouteStep s t n ∧ t.pc = maskPC r (smMaskedAt 32 r j) ∧
       t.getReg .x5 = flag (smMaskedAt 32 r j) := by
@@ -376,14 +378,14 @@ theorem wideRead {s : MachineState} {r j : Nat} (hr : r < 14) (hj : j < 512)
   obtain ⟨t,n,hn,o,pt,g⟩ := wideEnd hr yp ((z.regs _ (by decide)).trans ra) (z.keep lv).x9 b
   exact ⟨t,18+n,by omega,z.trans o,pt,g⟩
 
-theorem routeStart {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2c54)
+theorem routeStart {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2a38)
     (lv : Lv e r s) :
     ∃ t n, n ≤ 2 ∧ RouteStep s t n ∧ (∀ j, t.getReg j = s.getReg j) ∧
-      t.pc = (if r = 0 then 0x2038 else 0x2c5c) := by
+      t.pc = (if r = 0 then 0x2038 else 0x2a40) := by
   have st := route_block 0 1 mz rfl (by decide) s pc trivial
   let u := mz.res.toState s
   have z : RouteStep s u 1 := ⟨st,resRegs rfl s,resMem rfl s⟩
-  have p : u.pc = if r = 0 then 0x2c58#64 else 0x2c5c#64 := by
+  have p : u.pc = if r = 0 then 0x2a3c#64 else 0x2a40#64 := by
     simp only [u,Result.toState_pc,mz.res,E.eval,CmpOp.eval,lv.x9]
     clear * - hr; revert r; decide +kernel
   have same : ∀ j, u.getReg j = s.getReg j := fun j => (resRegs (clob := []) (r := mz.res) rfl s) j (by simp)
@@ -397,14 +399,14 @@ theorem routeStart {s : MachineState} {r : Nat} (hr : r < 14) (pc : s.pc = 0x2c5
     exact ⟨u,1,by decide,z,same,by rw [if_neg h]; exact p⟩
 
 theorem wideEnter {s : MachineState} {r j : Nat} (hr : r < 14) (lo : 0 < r)
-    (pc : s.pc = 0x2c70) (lv : Lv e r s)
+    (pc : s.pc = 0x2a54) (lv : Lv e r s)
     (x5 : 2 ≤ r → s.getReg .x5 = BitVec.ofNat 64 j)
     (bits : r = 1 → ((s.getReg .x22 <<< 4 ||| s.getReg .x23) &&& 511#64) = BitVec.ofNat 64 j) :
-    ∃ t n, n ≤ 5 ∧ RouteStep s t n ∧ t.pc = 0x2c84 ∧ t.getReg .x5 = BitVec.ofNat 64 j := by
+    ∃ t n, n ≤ 5 ∧ RouteStep s t n ∧ t.pc = 0x2a68 ∧ t.getReg .x5 = BitVec.ofNat 64 j := by
   have st := route_block 7 2 mr rfl (by decide) s pc trivial
   let u := mr.res.toState s
   have a : RouteStep s u 2 := ⟨st,resRegs rfl s,resMem rfl s⟩
-  have up : u.pc = if r = 1 then 0x2c78#64 else 0x2c84#64 := by
+  have up : u.pc = if r = 1 then 0x2a5c#64 else 0x2a68#64 := by
     simp only [u,Result.toState_pc,mr.res,E.eval,CmpOp.eval,lv.x9]
     clear * - hr; revert r; decide +kernel
   split at up
@@ -417,7 +419,7 @@ theorem wideEnter {s : MachineState} {r j : Nat} (hr : r < 14) (lo : 0 < r)
   · exact ⟨u,2,by decide,a,up,x5 (by omega)⟩
 
 theorem routeRun {s : MachineState} {r j : Nat} (hr : r < 14) (lo : 0 < r) (hj : j < 512)
-    (pc : s.pc = 0x2c5c) (ra : s.getReg .x1 = 0x2018#64)
+    (pc : s.pc = 0x2a40) (ra : s.getReg .x1 = 0x2018#64)
     (lv : Lv e r s) (x6 : s.getReg .x6 = BitVec.ofNat 64 r)
     (x5 : 2 ≤ r → s.getReg .x5 = BitVec.ofNat 64 j)
     (bits : r = 1 → ((s.getReg .x22 <<< 4 ||| s.getReg .x23) &&& 511#64) = BitVec.ofNat 64 j) :
@@ -429,7 +431,7 @@ theorem routeRun {s : MachineState} {r j : Nat} (hr : r < 14) (lo : 0 < r) (hj :
   have a : RouteStep s u 4 := ⟨st,resRegs rfl s,resMem rfl s⟩
   have log : s.getMem 0x1118 = BitVec.ofNat 64 gd.pos.uLog :=
     (lv.toFr.get 0x1118 (by omega)).trans e.dg.uLog
-  have up : u.pc = if gd.pos.U = 16 then 0x2c6c#64 else 0x2c70#64 := by
+  have up : u.pc = if gd.pos.U = 16 then 0x2a50#64 else 0x2a54#64 := by
     simp only [u,Result.toState_pc,mu.res,E.eval,CmpOp.eval,BinOp.eval]
     have range : gd.pos.uLog = 4 ∨ gd.pos.uLog = 5 ∨ gd.pos.uLog = 6 := by
       unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide

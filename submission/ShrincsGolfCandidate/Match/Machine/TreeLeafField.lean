@@ -21,6 +21,15 @@ set_option maxRecDepth 8000
 
 namespace TreeField
 
+theorem modulus_radix : modulus = high * radix ^ 2 - correction := by decide
+
+theorem radixValue_radixWords (x : Nat) : radixValue (radixWords x) = x := by
+  have h₀ := Nat.mod_add_div x radix
+  have h₁ := Nat.mod_add_div (x / radix) radix
+  rw [Nat.div_div_eq_div_mul] at h₁
+  simp only [radixValue, radixWords, radix] at *
+  omega
+
 theorem packedWords_bounds {x : Nat} (hx : x < modulus) :
     (packedWords x).1 < 2 ^ 64 ∧ (packedWords x).2.1 < 2 ^ 64 ∧ (packedWords x).2.2 < 2 := by
   simp only [packedWords]
@@ -104,6 +113,50 @@ def length (l : Fin 4) : Nat := 2 ^ logLength l
 abbrev rawBase : Nat := 0x40000
 abbrev coefBase : Nat := 0x44000
 abbrev workBase : Nat := 0x48000
+abbrev startsBase : Nat := 0x50000
+abbrev endsBase : Nat := 0xd4000
+
+theorem scratch_bounds (l : Fin 4) :
+    rawBase + 32 * prfCalls l ≤ coefBase ∧
+    coefBase + 24 * coefficients l ≤ workBase ∧
+    workBase + 24 * length l ≤ startsBase ∧
+    startsBase + 24 * (length l * cosets l) ≤ endsBase ∧
+    endsBase + 72 * leaves l ≤ 0x100000 := by
+  fin_cases l <;> decide
+
+theorem live_positions (l : Fin 4) :
+    0 < length l ∧ coefficients l ≤ length l ∧ leaves l * chains l ≤ length l * cosets l := by
+  fin_cases l <;> decide
+
+def position (l : Fin 4) (leaf chain : Nat) : Nat := leaf * chains l + chain
+def startAddress (l : Fin 4) (leaf chain : Nat) : Nat := startsBase + 24 * position l leaf chain
+
+theorem position_lt {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
+    (hc : chain < chains l) : position l leaf chain < length l * cosets l := by
+  have h := live_positions l
+  have hm := Nat.mul_le_mul_right (chains l) (show leaf + 1 ≤ leaves l by omega)
+  rw [Nat.succ_mul] at hm
+  unfold position
+  omega
+
+theorem position_injective {l : Fin 4} {a b c d : Nat} (hb : b < chains l) (hd : d < chains l)
+    (he : position l a b = position l c d) : a = c ∧ b = d := by
+  have rem (x y : Nat) (hy : y < chains l) : position l x y % chains l = y := by
+    rw [position, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hy]
+  have e := congrArg (· % chains l) he
+  rw [rem _ _ hb, rem _ _ hd] at e
+  rw [e] at he
+  exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) (Nat.add_right_cancel he), e⟩
+
+theorem startAddress_bounds {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
+    (hc : chain < chains l) :
+    (startAddress l leaf chain) % 8 = 0 ∧ startsBase ≤ startAddress l leaf chain ∧
+      startAddress l leaf chain + 24 ≤ endsBase := by
+  have h := position_lt hl hc
+  have h₁ := (scratch_bounds l).2.2.2.1
+  simp only [startAddress, startsBase, endsBase] at h₁ ⊢
+  omega
+
 end TreeField
 
 /-! ### Arithmetic -/

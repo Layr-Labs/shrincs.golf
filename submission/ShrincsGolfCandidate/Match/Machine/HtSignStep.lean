@@ -974,4 +974,24 @@ theorem fts_again (U : WordFn) (seed : BitVec 128) (gd : GoodDigest) (sib : Node
   · simp only [pure_bind]; rfl
   · simp only [pure_bind,bind_assoc,upCtx,if_true]; rfl
 
+theorem map_word (ctx : Ctx) (cr : Nat) (tree : Tr) (k : Nat) (openPair : VT × VT → FtsOut) :
+    PathInv (fun y => ∀ f ds, y = some (f,ds) → WotsOK 0 ds)
+      (fullUP ctx (accU (skipOK 0) 0 cr) tree k >>= fun y =>
+        pure (y.map fun v => (openPair v.1, (decodeHWotsTarget 0 cr v.2).getD []))) :=
+  (Store.full_acc _ _ _ _).bind fun y h => by
+    rintro f ds e
+    cases y with
+    | none => cases e
+    | some v =>
+      cases e
+      exact Store.acc_word (by decide) (h v.1 v.2 rfl)
+
+theorem fts_inv (seed : BitVec 128) (gd : GoodDigest) (sib : Node) :
+    PathInv (fun y => ∀ f ds, y = some (f,ds) → WotsOK 0 ds)
+      (ftsOfferU fullUP seed gd sib) := by
+  unfold ftsOfferU
+  refine (Out.all _).bind ?_
+  rintro ⟨tops,g,eds⟩ _
+  exact map_word _ _ _ _ (fun q => openFts gd q g eds)
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row

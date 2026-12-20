@@ -51,6 +51,13 @@ def regular (w : Plant) (ch : Check) :=
 
 def regularChecks (w : Plant) (xs : List Check) := ∃ ch ∈ xs, regular w ch
 
+theorem split_regular {w : Plant} {xs : List Check} (h : guessChecks w xs) :
+    regularChecks w xs ∨ ∃ ch ∈ xs, J3.Guess w ch ∧ exceptional w ch := by
+  obtain ⟨ch,hc,hg⟩ := h
+  by_cases e : exceptional w ch
+  · exact .inr ⟨ch,hc,hg,e⟩
+  · exact .inl ⟨ch,hc,hg,fun _ => e⟩
+
 noncomputable def seedExtra := fr 1 P_D - PkE.nS
 
 theorem seedExtra_add : PkE.nS + seedExtra = fr 1 P_D :=
@@ -125,6 +132,12 @@ noncomputable def cost (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (q : Query) : ℝ≥0∞ :=
   baseGuessR1 w earlier sd q + halfBadCharge sd + seedExtra
 
+theorem cost_seen (earlier : List Check) (sd : List GoodDigest) (sw : Words)
+    (w0 w : Plant) (sd' : List GoodDigest) (q : Query) (h : Seen sd sw w0 w) :
+    cost w earlier sd' q = cost w0 earlier sd' q := by
+  unfold cost
+  rw [baseGuessR1_seen h]
+
 theorem cost_ne_top (w : Plant) (earlier : List Check) (sd : List GoodDigest) (q : Query) :
     cost w earlier sd q ≠ ⊤ :=
   ENNReal.add_ne_top.mpr ⟨ENNReal.add_ne_top.mpr ⟨ne_top_of_le_ne_top (baseGuess_ne_top w q)
@@ -197,6 +210,12 @@ theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List GoodDigest} {sw 
       rw [hf]
       exact (probEvent_mono fun w _ hg => (mergeFrameR1_spec hf w sd sw y).2.mp hg.1).trans
         ((k.fresh_le guesses earlier sd sw w0 hr).trans (le_self_add.trans le_self_add))
+
+theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+    (hk : SkipOk sw) (hc : SignedConsistent sd sw) (earlier : List Check)
+    (q : Query) (y : BitVec 256) :
+    unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q :=
+  unionPot_query_of_seen guesses (fun _ _ _ => hk) hc earlier q y
 
 open Shared
 open S2795.Red (Gen.unif_tower)

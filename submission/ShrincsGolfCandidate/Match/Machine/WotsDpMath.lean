@@ -27,6 +27,28 @@ theorem cnt_right_lt {l : Nat} (hl : l < 4) (s : Nat) : cntW (htW l) (htRight l)
   interval_cases l <;> decide
 
 
+theorem cnt_zero (w : Nat) : ∀ k s, k * (w - 1) < s → cntW w k s = 0
+  | 0, s, h => by rw [cntW, if_neg (by omega)]
+  | k + 1, s, h => by
+    rw [cntW]
+    refine Finset.sum_eq_zero fun d hd => ?_
+    have := Finset.mem_range.1 hd
+    rw [Nat.succ_mul] at h
+    rw [if_pos (by omega), cnt_zero w k _ (by omega)]
+
+/-- One step of the sliding window. -/
+theorem cnt_step (w k s : Nat) : cntW w (k + 1) (s + 1) + (if w ≤ s + 1 then cntW w k (s + 1 - w) else 0) = cntW w (k + 1) s + cntW w k (s + 1) := by
+  have h := Finset.sum_range_succ (fun d => if d ≤ s + 1 then cntW w k (s + 1 - d) else 0) w
+  rw [Finset.sum_range_succ'] at h
+  simp only [Nat.add_le_add_iff_right, Nat.add_sub_add_right, Nat.zero_le, if_true, Nat.sub_zero] at h
+  rw [cntW, cntW]
+  exact h.symm
+
+theorem cnt_first {w : Nat} (hw : 0 < w) (k : Nat) : cntW w (k + 1) 0 = cntW w k 0 := by
+  obtain ⟨w, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hw.ne'
+  rw [cntW, Finset.sum_range_succ', Finset.sum_eq_zero fun d _ => if_neg (by omega)]
+  simp
+
 /-- Row k counts the last k digits. The final plain digits have full width. -/
 def count (w plain k : Nat) := cntCut w (k - plain) k
 def digits (w plain k : Nat) := unrankCut w (k - plain) k

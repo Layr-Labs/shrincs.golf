@@ -1,6 +1,13 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
--- Modified 2026-12-17. Relocate verifier startup by 70 words for the shorter fold of yukonautominer PR 1012.
--- Modified 2026-12-17. Adapt the PR 1008 signer prefix proof for the generated fold tables and PR 1010 TailClean invariant.
+-- Modified 2026-12-19 (Yukon, verify T2): the prepare words run after the fold table generator (from 0x1d14, 5 steps); no fold-stream pass.
+-- Modified 2026-12-19 (Yukon, verify V2): the fold returns to 0x21fc.
+-- Modified 2026-12-19 (Yukon, verify V1): `copy_prefix` also returns that scratch rows 1..11 are zero; the fold returns to 0x30e8.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the prepare block starts at 0x1c80 and takes 11 steps (two jumps more).
+-- Modified 2026-12-18 (Yukon, verify foldhole): the fold body is at 0x20e4.
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the fold body is at 0x3414; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the fold body is at 0x340c; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the fold body is at 0x33e4; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the fold body is at 0x33a4; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the decoded fold stream starts at 0xfff630 and the fold body moved to 0x3380.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -15,9 +22,6 @@
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -45,62 +49,77 @@ variable {im : Image} {s t : MachineState}
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 → s.getMem (W q) = 0#64
 
-/-- The signer and verifier now initialize the row and table cursors identically. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x2ffc) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x3014 ∧
-      u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
-      u.getMem (W (scratch 0)) = 1#64 ∧
+/-- Yukon T2: after the fold table generator, the prepare words set the scratch pointer and the
+first cell of the constant row, then fall into the width-43 seed at 0x21fc. -/
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1d14) :
+    ∃ u, Steps im s 5 5 u ∧ u.pc = 0x21fc ∧ u.getReg .x9 = s.getReg .x9 ∧
+      u.getReg .x11 = W (scratch 0) ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have st := symRun_sound prepareBlock h.prepare s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
-  let u := prepareBlock.res.toState s
-  refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
-  · rw [show u = prepareBlock.res.st.toState s (prepareBlock.res.pc.eval s) from rfl,
+  have sb := symRun_sound prepareBBlock h.prepB s hp (by simp only [prepareBBlock.res,Result.obligs,Oblig.all])
+  let b := prepareBBlock.res.toState s
+  have b11 : b.getReg .x11 = W (scratch 0) := by
+    simp only [b,Result.toState_getReg,SymState.toState_getReg,prepareBBlock.res,
+      RegFile.get,E.eval,BinOp.eval]
+    rfl
+  have st := symRun_sound prepareBlock h.prepare b rfl (by
+    simp only [prepareBlock.res,Result.obligs,Oblig.all,Oblig.holds,Addr.eval,E.eval,b11]
+    decide)
+  let u := prepareBlock.res.toState b
+  have bm : ∀ x, b.getMem x = s.getMem x := fun _ => rfl
+  refine ⟨u,sb.trans st,rfl,rfl,b11,?_,?_⟩
+  · rw [show u = prepareBlock.res.st.toState b (prepareBlock.res.pc.eval b) from rfl,
         SymState.toState_getMem]
     rfl
-  · change MemEqOutside _ s (prepareBlock.res.st.toState s (prepareBlock.res.pc.eval s))
-    apply SymState.memEqOutside
-    intro kv hk b hb
-    simp only [prepareBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
-    subst kv
-    have out := hb _ (List.mem_cons_self ..)
-    rintro rfl
-    exact (by decide : ¬((W (scratch 0)).toNat < scratch 0 ∨
-      scratch 0+8 ≤ (W (scratch 0)).toNat)) out
+  · have tail : MemEqOutside [(scratch 0,scratch 0+8)] b u := by
+      change MemEqOutside _ b (prepareBlock.res.st.toState b (prepareBlock.res.pc.eval b))
+      apply SymState.memEqOutside
+      intro kv hk c hc
+      simp only [prepareBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
+      subst kv
+      have out := hc _ (List.mem_cons_self ..)
+      rintro rfl
+      exact (by decide : ¬((W (scratch 0)).toNat < scratch 0 ∨
+        scratch 0+8 ≤ (W (scratch 0)).toNat)) out
+    intro x hx
+    exact (tail x hx).trans (bm x)
 
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x2ffc)
-    (empty : Blank s) (ld : DataAt FoldStream.dst 0xff3c90 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x3014 ∧ t.getReg .x11 = W (scratch 0) ∧
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1d14)
+    (r9 : s.getReg .x9 = W 0xff4a40) (empty : Blank s)
+    (ld : DataAt FoldStream.dst 0xff3c90 s) :
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x21fc ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
-      Pad t ∧ TailClean t 0 ∧ DataAt FoldStream.dst 0xff3c90 t ∧
+      Pad t ∧ (∀ j, 0 < j → j ≤ 11 → ∀ i < 444, t.getMem (W (scratch j + 8*i)) = 0#64) ∧
+      DataAt FoldStream.dst 0xff3c90 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff3c90,0xff4a40)] s t := by
-  obtain ⟨t,su,tp,td,tr,u0,um⟩ := init_prefix h hp
-  have pref : DataAt FoldStream.dst 0xff3c90 t := by
-    apply keep_data ld _ (by rw [FoldStream.dst_len];decide)
-    intro x hx _
-    exact um x (by simp [scratch];omega)
+  obtain ⟨t,st,tp,t9,tr,t0,tm⟩ := init_prefix h hp
   have zero : ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 →
       (q < scratch 0 ∨ scratch 0+8 ≤ q) → t.getMem (W q) = 0#64 := by
     intro q l v e
-    rw [read_away um (by unfold MEMORY_BYTES;omega) e,empty q l v]
-  refine ⟨_,su,tp,
-    tr,td,?_,?_,?_,pref,?_⟩
+    rw [read_away tm (by unfold MEMORY_BYTES;omega) e,empty q l v]
+  have keep : DataAt FoldStream.dst 0xff3c90 t := by
+    apply DpBoot.keep_data ld _ (by rw [FoldStream.dst_len];decide)
+    intro x hx _
+    exact tm x (by simp [scratch];omega)
+  refine ⟨t,st,tp,tr,t9.trans r9,?_,?_,?_,keep,?_⟩
   · intro w p
+    change CellRow t w p 0
     intro i hi
     rw [WDp.count,Nat.zero_sub]
     cases i with
-    | zero => exact u0
+    | zero => exact t0
     | succ i =>
       rw [zero _ (by unfold scratch;omega) (by unfold scratch;omega) (.inr (by omega))]
       rfl
   · intro k hk j hj l
     exact zero _ (by unfold scratch;omega) (by unfold scratch;omega) (by unfold scratch;omega)
-  · intro r' hr1 hr2 i _ hi2
+  · intro j h1 h2 i hi
     exact zero _ (by unfold scratch;omega) (by unfold scratch;omega) (.inr (by unfold scratch;omega))
   · intro x hx
     simp only [List.forall_mem_cons] at hx
-    exact um x (by simpa using hx.1)
+    exact tm x (by simpa using hx.1)
+
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

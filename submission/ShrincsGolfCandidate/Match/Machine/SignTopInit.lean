@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, signer D): `linked` follows `Parts.byteSize` (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, signer G): `linked` follows `Parts.byteSize` (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, signer K): `linked` follows `Parts.byteSize` (books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer C): `linked` follows `Parts.byteSize` (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
@@ -151,7 +154,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 13604 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 12804 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

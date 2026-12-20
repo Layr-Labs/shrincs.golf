@@ -1,3 +1,10 @@
+-- Modified 2026-12-19 (Yukon, size trim): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
+-- Modified 2026-12-19 (Yukon, signer 2B): Fits carries the fold walk pair (`folds`, `folds_tail`); `rest` 2,747 words, runtime 5,422, image 5,439.
+-- Modified 2026-12-19 (Yukon, keygen+signer K1L): Fits carries the signer stub words; lifts of the walk tail and stub.
+-- Modified 2026-12-19 (Yukon, signer M1): runtime 5,585 words (`rest` 2,910); `lift_lower` lifts the hole; T3 tree cost of the chain loop.
+-- Modified 2026-12-19 (Yukon, signer D): image 5884 words; `lift_guard` lifts `Lay`.
+-- Modified 2026-12-19 (Yukon, signer G): image 5912 words; `byteSize` 12576+4*rest (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, signer K): the stored segment is 1696 bytes at 0xfff960 (the books are generated at start-up) and the image appends the 65-word book generator (`DpBoot.program_length`); `byteSize` 12788+4*rest.
 -- Modified 2026-12-18 (Yukon, signer S): `rest` 3,192 words, runtime 5,867 words, image 5,900 words; `lift_retry` lifts the lower search's hole and shared walk; `Lower.linked` takes `route_head`; the top search's driver comes from `Sr.TopE.Select.handlersS` (`ChildrenS`).
 -- Modified 2026-12-18 (Yukon, signer C): the stored segment is 2432 bytes at 0xfff680 (the F tables are generated at start-up) and the image appends the 33-word generator (`DpBoot.program_length`); `byteSize` 13264+4*rest.
 -- Modified 2026-12-18 (Yukon, signer B): the tail is paths and chains (181 words): `rest` 3,284 words, image 5,959 words; `hdr_tail_at` gives the header at 0x19dc; `Lower.linked` takes `route_sort`.
@@ -34,12 +41,6 @@
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 
-/-! # Signer transform and top cache
-
-The coefficient PRF and conversion return via x1. The caller supplies the
-table address in x3 and the tree in x18. Each transform preserves x7 (the
-coset index), x8 (the table) and x2. Copy the full padded output before
-the following transform overwrites the work cells. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Starts
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -404,7 +405,6 @@ theorem reset_run (hc : Placed im l) (hp : s.pc = pc l 20)
 
 def afterCost (l : Fin 4) := 1+1+TreeField.conversionCycles l+1+2+elapsed l (cosets l)
 
-/-- Return from the PRF, call the converter, and reload the table independently of sp. -/
 theorem convert_cosets (hc : Placed im l) (addr : Keygen.Table ro)
     (hp : s.pc = coefPrfEntry+92) (ra : s.getReg .x1 = pc l 16) (reg : s.getReg .x3 = w ro)
     (d : DataAt Ntt.data ro s) {as : List (BitVec 256)}
@@ -575,12 +575,10 @@ theorem top_scatter (hc : Placed im 3) (jump : CodeAt im (pc 3 128) [finishTop])
     change 8*i < 864 at hi
     rw [show Lower.addr 3 = 0xff3250 from rfl,bv_ofNat_toNat_of_lt (by omega)]
     simp [frame]; omega
-  · change c.cycles + 1 + 61054052 ≤ SFit.fresh 3
+  · change c.cycles + 1 + 63744000 ≤ SFit.fresh 3
     rw [cyc,prices]
     decide
 
-/-- The caller supplies one exit word per lower tree. T3 always continues
-at the cache loop. All four blocks have the same size, including exit. -/
 def drivers (exit : Fin 3 → BitVec 32) (rest : List (BitVec 32)) :=
   block 0 ++ ([exit 0] ++ (block 1 ++ ([exit 1] ++ (block 2 ++ ([exit 2] ++
     (block 3 ++ ([finishTop] ++ rest)))))))
@@ -603,12 +601,10 @@ variable (p : Parts)
 
 def batchTail := [0x2240006f#32] ++ drivers p.exit (boot ++ p.rest)
 def tail := Lower.route p.stop (Sr.TopE.Select.code 0xf2dff06f p.batchTail)
-/-- Layout used in memory after coefficient initialization. -/
 def runtime := Lower.image p.scan p.batch bootJump p.fail p.win p.tail p.extra
 
 def suffix := (((p.extra ++ Lower.books) ++ fTables) ++ (offerBytes ++ verifyData))
 
-/-- The literal data skip both generated sections. -/
 def leading := (((p.extra ++ Lower.books) ++ fTables) ++ offerBytes)
 
 def image := DpBoot.program p.runtime p.leading
@@ -629,8 +625,28 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3192
+  words : p.rest.length = 2747
   empty : p.extra.length = 0
+  
+  stub : (p.rest.drop 29).take 5 = Sr.UO.Retry.stubWords
+  
+  folds : (p.rest.drop 473).take 63 = Fold91.Trace.Compact.walkWords
+
+theorem tail_drop : p.tail.drop 339 = p.rest := by
+  have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
+  have e : p.tail = Lower.route p.stop (Sr.TopE.Select.code 0xf2dff06f
+      ([0x2240006f#32] ++ drivers p.exit boot)) ++ p.rest := by
+    simp only [tail,batchTail,Lower.route,Sr.TopE.Select.code,drivers,List.append_assoc,List.cons_append]
+  rw [e]
+  apply List.drop_left'
+  simp only [Lower.route,Sr.TopE.Select.code_length,drivers,List.length_append,List.length_cons,
+    List.length_nil,n,show boot.length = 4 from rfl]
+
+theorem stub_tail (h : p.Fits) : (p.tail.drop 368).take 5 = Sr.UO.Retry.stubWords := by
+  rw [show (368 : Nat) = 339+29 from rfl,← List.drop_drop,p.tail_drop]; exact h.stub
+
+theorem folds_tail (h : p.Fits) : (p.tail.drop 812).take 63 = Fold91.Trace.Compact.walkWords := by
+  rw [show (812 : Nat) = 339+473 from rfl,← List.drop_drop,p.tail_drop]; exact h.folds
 
 theorem length : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
@@ -675,6 +691,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
   obtain ⟨lower,_,_,_,entry,_,_,route⟩ :=
     Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
       (Lower.route_sort _ _ _) (Lower.route_head _ _)
+      (p.stub_tail h) (p.folds_tail h)
   obtain ⟨_,_,sel⟩ := Lower.routed lower route
   have pick : CodeAt p.runtime 0x3488 (Sr.TopE.Select.code 0xf2dff06f p.batchTail) := sel
   have next := (Sr.TopE.Select.install pick (stop := 0x3484)
@@ -705,7 +722,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5867 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5422 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -720,14 +737,12 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3192+0 → k = 5867 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*2747+0 → k = 5422 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
     show offerBytes.length = 32 from rfl]
 
-/-- Check the nine original tables separately, so kernel reduction need only
-hold one book or arithmetic table at a time. -/
 private def panel (offset size : Nat) := (List.range size).map (fun i => offset+i)
 
 private theorem panels :
@@ -808,18 +823,18 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff680 ∧
-    p.image.data.length = 2432 := by
-  have d : p.image.data.length = 2432 := by
-    show (LzSg.dataC ++ LzSg.data).length = 2432
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff960 ∧
+    p.image.data.length = 1696 := by
+  have d : p.image.data.length = 1696 := by
+    show (LzSg.dataC ++ LzSg.data).length = 1696
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13264+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5900 :=
+    p.image.byteSize = 12464+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 5439 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -837,27 +852,21 @@ theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
     (hi : 0x260c ≤ a.toNat) : CodeAt p.image a block :=
   p.lift_at h (DpBoot.clear_of_ge _ hi)
 
-/-- The packer's 65 helper words sit in unused runtime words at 0x1afc. -/
 theorem pack_tail_at (h : p.Fits) : CodeAt p.image 0x1afc DpBoot.packTail :=
   DpBoot.pack_at (p.lengths h).1
 
-/-- The packer's 56-word tail sits in unused runtime words at 0x252c. -/
 theorem last_tail_at (h : p.Fits) : CodeAt p.image 0x252c DpBoot.packLast :=
   DpBoot.last_at (p.lengths h).1
 
-/-- Path quads 1..5 of the packer sit in unused runtime words at 0x20b0. -/
 theorem mid_tail_at (h : p.Fits) : CodeAt p.image 0x20b0 DpBoot.packMid :=
   DpBoot.mid_at (p.lengths h).1
 
-/-- Merge M5: stage 4's limb zeroing sits in the dead NOP pad at 0x15dc (`DpBoot.zero_at`). -/
 theorem zero_tail_at (h : p.Fits) : CodeAt p.image 0x15dc DpBoot.zeroWords :=
   DpBoot.zero_at (p.lengths h).1
 
-/-- Yukon, signer B: the header and three nops at 0x19dc (`DpBoot.hdr_at`). -/
 theorem hdr_tail_at (h : p.Fits) : CodeAt p.image 0x19dc DpBoot.hdrWords :=
   DpBoot.hdr_at (p.lengths h).1
 
-/-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
     CodeAt p.image 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
   have hb : p.body.length < 2 ^ 32 := by
@@ -884,8 +893,6 @@ theorem unrank_tail_at (h : p.Fits) :
   exact p.lift_at hcode (by decide)
 
 
-/-- Retain every program counter used by the old search, without
-assuming that the old entry jump is still there. -/
 theorem old_front (h : p.Fits) : CodeAt p.runtime mainEntry Sr.UO.offerPre := by
   have hb : p.body.length < 2 ^ 32 := by
     have cap := (p.runtime_valid h).1
@@ -906,7 +913,7 @@ theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime) :
     p.lift_at o.word (by decide),⟨p.lift_at w.divmod_128_64 (by decide),
       p.lift_at w.unrank_wots (by decide),p.lift_at w.unrank_half (by decide)⟩⟩,
       p.lift_at u.offers.2 (by decide)⟩,p.lift_at u.hole (by decide),p.lift_at u.shared (by decide),
-    p.lift_at u.start (by decide),p.lift_at u.stop (by decide),p.lift_at u.hit (by decide),
+    p.lift_at u.stub (by decide),p.lift_at u.start (by decide),p.lift_at u.stop (by decide),p.lift_at u.hit (by decide),
     p.lift_at u.again (by decide),p.lift_at u.won (by decide),p.lift_at u.lost (by decide),?_⟩
   have front := p.lift_at (p.old_front h) (by decide)
   have hit : CodeAt p.image Sr.UO.hitPC [0x5480006f#32] := CodeAt.sub front 90 1 (by decide)
@@ -919,11 +926,13 @@ theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime) : Lower.At p.image := b
   have f := u.folds
   have q := u.search
   refine ⟨⟨⟨fun l => p.lift_at (f.fold l) ?_,fun l => p.lift_at (f.ret l) ?_,
-    p.lift_at f.bank (by decide)⟩,p.lift_at f.flush (by decide),p.lift_at f.done (by decide)⟩,
+    p.lift_at f.front (by decide),p.lift_at f.bank (by decide),p.lift_at f.walks (by decide),
+    p.lift_at f.hole (by decide)⟩,p.lift_at f.flush (by decide),p.lift_at f.done (by decide)⟩,
     ⟨⟨p.lift_at q.enter (by decide),p.lift_at q.body (by decide),p.lift_at q.sort (by decide)⟩,
       p.lift_retry h q.retry,p.lift_at q.clear (by decide),p.lift_at q.setup (by decide)⟩,
     p.lift_at u.init (by decide),p.lift_at u.call (by decide),p.lift_at u.cache (by decide),
-    p.lift_at u.args (by decide),p.lift_at u.top (by decide),p.lift_at u.walk (by decide),
+    p.lift_at u.args (by decide),p.lift_at u.top (by decide),p.lift_at u.pre (by decide),
+    p.lift_at u.walk (by decide),p.lift_at u.jw (by decide),p.lift_at u.tail (by decide),
     p.lift_at u.miss (by decide)⟩
   all_goals fin_cases l <;> decide
 
@@ -943,9 +952,8 @@ theorem link (h : p.Fits) : p.LinkAt p.image := by
     p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_hi u.rest (by decide)⟩
   fin_cases l <;> decide
 
-theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.image :=
-  ⟨⟨p.lift_at u.loop (by decide),p.lift_at u.reduce (by decide)⟩,
-    p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
+theorem lift_guard (u : Sr.UO.Guard.Lay p.runtime) : Sr.UO.Guard.Lay p.image :=
+  ⟨p.lift_at u.loop (by decide),p.lift_at u.setup (by decide)⟩
 
 theorem layout (h : p.Fits) : Keygen.Table (dataBase p.runtime) ∧
     dataBase p.runtime + p.runtime.data.length = MEMORY_BYTES := by
@@ -1000,8 +1008,6 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
 
 shrincs_block bootBlock := symRun {} boot 0x39bc#64 4
 
-/-- Initial zeros in the future NTT area supply the left margins of
-the scratch rows and the final aligned padding word. -/
 theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
     DpBoot.Blank (initialState sub .sign (sk,msg)) := by
@@ -1022,11 +1028,9 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
   exact load_ne initialMachine (dataBase p.image) _ _ q rfl
     (by rw [base,len]; decide) (.inl (by rw [base]; omega))
 
-/-- Initial zeros between the table base and the packed data segment (and above the
-memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff680 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff960 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1044,8 +1048,6 @@ theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
     (by rw [base,len]; decide)
     (hq.elim (fun lt => .inl (by rw [base]; omega)) (fun ge => .inr (by rw [base,len]; omega)))
 
-/-- Skip the coefficient PRF and conversion routines and set the
-three registers consumed by the original launch procedure. -/
 theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
     ∃ t, Steps p.image s 8 8 t ∧ t.pc = pc 3 ∧ t.getReg .x3 = s.getReg .x2 ∧
       t.getReg .x2 = 0xfa0000 ∧ t.getReg .x18 = 0 ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -1089,9 +1091,6 @@ theorem inputs_keep (h : p.Fits) {sk : SecretKey} {msg : Message} (a : p.Inputs 
 
 variable {sub : Submission} {sk : SecretKey} {msg : Message}
 
-/-- Allow one saved active leaf, including its return. A fresh tree also
-executes each ordinary leaf once, with 512 cycles per ordinary caller.
-Both paths retain 600 cycles for setup and the active caller. -/
 def leafBudget (l : Fin 4) (lf : Nat) (cached : Bool) :=
   (Fold91.Trace.Compact.price l (Fold91.Trace.first l lf) (Fold91.row91 l).size).cycles + 1 + 600 +
     if cached then 0 else
@@ -1102,8 +1101,6 @@ theorem lower_room (hl : l.val < 3) (lf : Nat) (cached : Bool) :
   rw [prices,leafBudget,Fold91.Trace.active_charge l hl,Fold91.leaf_charge]
   fin_cases l <;> first | contradiction | cases cached <;> decide
 
-/-- On either retry path recover the seed from the preserved input.
-Stop on the layer's exit word, before launching any leaf. -/
 theorem lower_run (h : p.Fits) (hl : l.val < 3) (inp : p.Inputs s sk msg)
     (hp : s.pc = pc l) (base : s.getReg .x3 = w (dataBase p.runtime))
     (tree : Fin (2^64)) (tr : s.getReg .x18 = w tree) :
@@ -1131,7 +1128,6 @@ theorem convert_driver_at : CodeAt p.image 0x1604 (NttBoot.driver 0xcf1ff06f#32)
   rw [p.image_eq]
   exact Link.convert_driver p.body (p.extra ++ Lower.books)
 
-/-- RKursatV's fold table generator at 0x156c (Yukon X1b); `Link.foldTab` is `FoldGen.tabCode`. -/
 theorem convert_tab_at : CodeAt p.image 0x156c FoldGen.tabCode := by
   have e : Link.foldTab = FoldGen.tabCode := rfl
   rw [← e]
@@ -1191,10 +1187,24 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
   rcases List.mem_singleton.mp hr with rfl
   exact hq _ (List.mem_cons_self ..)
 
+def cacheSteps := preSteps + (steps 3+1+(13482057+3))
+
+theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+    (sk : SecretKey) (msg : Message) :
+    let s := initialState sub .sign (sk,msg)
+    SimRun p.image s (Sparse.leavesM (S2795.skSeedOf sk)) cacheSteps fun t ys k =>
+      t.pc = 0x318c ∧ t.getReg .x2 = 0xfa0000 ∧ t.getReg .x3 = w (Lower.addr 3) ∧
+      t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (Lower.addr 3) t ∧
+      StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧ Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
+      MemEqOutside (generated :: SFit.treeFrame 3 false) s t ∧ k.blocks ≤ 380854 ∧ k.cycles ≤ preCycles+SFit.fresh 3 := by
+  obtain ⟨a,m,y,sa,hm,hy,stack,_,mem,pre⟩ := p.scatter_initial h embeddedAt lay code sk msg
+  refine (SimRun.steps_then sa (Lower.leaves_run (p.link h).lower pre)).conseq (Nat.add_le_add_right hm _) ?_
+  rintro t ys k ⟨c,⟨pos,reg,tree,book,staged,save,⟨sp,cap,fr⟩,blocks⟩,_,rfl⟩ _
+  exact ⟨pos,sp.trans stack,reg,tree,book,staged,save,keep_frame mem fr,
+    by simpa only [ExecCost.add,Nat.zero_add] using blocks,Nat.add_le_add hy cap⟩
+
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- Both search outcomes preserve the key, message and private tables.
-The shared child runs after the packed walk are supplied by RVK. -/
 theorem driver_of_children (h : p.Fits)
     (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) : Lower.Driver p.image 0xfa0000#64 := by
   have link := p.link h
@@ -1209,7 +1219,7 @@ theorem driver_of_children (h : p.Fits)
 theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
-    SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(10803233+3)+SFit.lists 3))
+    SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(13482057+3)+SFit.lists 3))
       fun t z c => Sr.TopE.Picked 0x3484 0xfa0000 t z.1.top ∧
         (∀ pair, z.1.top = some pair → FitPair (htShape 3) pair) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
         p.Inputs t sk msg ∧ MemEqOutside (generated :: (SFit.treeFrame 3 false ++ Lower.searchFrame)) s t ∧
@@ -1236,6 +1246,26 @@ open Survive Packed Retry
 open Retry.Lower (W)
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
+def MsUSpec (im runtime : Image) : Prop :=
+  ∀ (s : MachineState) (l : Fin 4) (tree tr lf cr F : Nat) (ends : List (List Node)),
+    s.pc = 0x3010 → l.val < 3 → tree < 2^64 → tr < 2^64 →
+    lf < htN (l.val+1) → cr < htCarryT (l.val+1) →
+    DataAt runtime.data (dataBase runtime) s → StagedEnds (Setup.plan l tree) s ends →
+    s.getReg .x3 = W (Lower.addr l) → s.getReg .x12 = W tree →
+    s.getReg .x10 = W (TAG_H_WOTS + (l.val+1)*2^8 + lf*2^12) →
+    s.getReg .x11 = W tr → s.getReg .x28 = W cr → s.getReg .x29 = W (RO_META+128*(l.val+1)) →
+    s.getReg .x2 = W F → F%8 = 0 → MS_TAB_END+48 ≤ F → F+144 ≤ 0xfa0000 →
+    SimRun im s (fullUP (upCtx (htCtx l tree ends) (htHeight l) (l.val+1) tr lf)
+      (accU (skipOK (l.val+1)) (l.val+1) cr) (htShape l) (htHeight l)) (Lower.price l)
+      fun t y c => MemEqOutside (Lower.frame (Setup.plan l tree) F) s t ∧
+        t.getReg .x2 = s.getReg .x2 ∧ DataAt runtime.data (dataBase runtime) t ∧
+        c.blocks ≤ (htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l ∧
+        c.cycles + 104568 ≤ Lower.price l ∧
+        match y with
+        | none => t.pc = outPC ∧ t.getReg .x10 = 0
+        | some (pair,ans) => t.pc = 0x26d0 ∧ t.getReg .x10 = 1 ∧ PairAt t 0x60000 (htShape l) pair ∧
+            WDigs t ((decodeHWotsTarget (l.val+1) cr ans).getD []) (htL (l.val+1))
+
 theorem search_data {im : Image} {s t : MachineState} {d : WalkPlan} {F : Nat}
     (hi : F+144 ≤ 0xfa0000) (lo : 0xfa0000 ≤ dataBase im)
     (bound : dataBase im+im.data.length = MEMORY_BYTES)
@@ -1248,5 +1278,19 @@ theorem search_data {im : Image} {s t : MachineState} {d : WalkPlan} {F : Nat}
   obtain ⟨_,width,lim,_,last⟩ := d.bounds
   simp [Lower.frame,UB,rootRange,Twins.ranges,Twins.cell,stateAddr]
   omega
+
+theorem msU (p : Starts.Parts) (h : p.Fits) : MsUSpec p.image p.runtime := by
+  intro s l tree tr lf cr F ends pos hl _ _ le carry data staged reg word header parent value rowAddr sp al lo hi
+  obtain ⟨_,ro,book⟩ := p.data_at h data
+  have a : Lower.Parent s (Lower.parent l tr lf cr) := ⟨header,parent,value,rowAddr,rfl,ro⟩
+  have run := Lower.msU_run (p.link h).lower pos hl le carry reg (book l) a staged sp al lo
+    hi word
+  refine run.conseq le_rfl ?_
+  rintro t y c ⟨fr,stack,count,cap,post⟩ _
+  have base : 0xfa0000 ≤ dataBase p.runtime := by
+    rw [p.image_eq]
+    exact (by decide : 0xfa0000 ≤ 0xfa2660).trans
+      (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
+  exact ⟨fr,stack,search_data hi base (p.layout h).2 data fr,count,cap,post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

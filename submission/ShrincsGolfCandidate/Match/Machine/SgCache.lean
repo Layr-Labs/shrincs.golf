@@ -1,3 +1,7 @@
+-- Modified 2026-12-19 (Yukon, signer M1): T3 tree steps of the chain loop.
+-- Modified 2026-12-19 (Yukon, signer D): `size` follows `Parts.byteSize` (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, signer G): `size` follows `Parts.byteSize` (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, signer K): `size` follows `Parts.byteSize` (books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): the top search takes `Sr.TopE.Select.ChildrenS` (route allowance +8 for the exit dispatchers).
 -- Modified 2026-12-18 (Yukon, signer C): `size` follows `Parts.byteSize` (F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
@@ -134,6 +138,10 @@ structure PrefixAt (s : MachineState) (n : Nat) (c : PrefixCache) : Prop where
   win : ∀ l < 3, (wins l c.wins).length ≤ n ∧
     cell s (0x18040 + 8 * l) = BitVec.ofNat 64 (wins l c.wins).length ∧ WinList s l (wins l c.wins)
 
+theorem lower_room :
+    0x18100 + 8 * (REJ_CAP + 1) ≤ 0x18200 ∧ 0x18200 + 8 * (REJ_CAP + 1) ≤ 0x19000 ∧
+    0x10040 + 8 * (2 ^ 18 / 64) = 0x18040 ∧ 0x18040 + 5*8 ≤ 0x18100 ∧ 0x19000 + 412*8 ≤ 0x20000 := by decide
+
 theorem PrefixAt.banned {s : MachineState} {n : Nat} {c : PrefixCache} (hc : PrefixAt s n c) (p : HTPos) :
     (bit s 0x10000 p.lf3.val || bit s 0x10040 (512 * p.lf3.val + p.lf2.val)) = c.banned p := by
   have h3 : p.lf3.val < 412 := p.lf3.isLt
@@ -227,6 +235,46 @@ theorem PrefixAt.failed {s : MachineState} {n : Nat} {c : PrefixCache} (hc : Pre
     bad_scan ht _ hc.b1.2.2, bad_scan hp _ hc.b0.2.2]
 
 end Retry
+/-- Allow the caller 1,000 cycles of the per-attempt glue. Charge the
+final pack only once, on a successful return. -/
+def attemptBlocks : Nat := 8129762
+def attemptOwn : Nat := 912895067
+
+/-- The packed schedule includes the HASH cycles inside each layer. -/
+theorem attempt_price :
+    SFit.layer 2 + SFit.layer 1 + SFit.layer 0 + SFit.few +
+      SG_OFFERS * (130 + 104) + 4 * 14 * 13000 + 3000000 = SG_TRY ∧
+    SFit.layer 3 + 1000000 + 130 + 51 = SG_ONCE := by
+  constructor
+  · unfold SG_TRY SFit.attempt SFit.offers SG_OFFERS
+    rw [Nat.add_comm (mTop 2) (mTop 1), Nat.add_comm (mTop 1 + mTop 2) (mTop 0),
+      ← Nat.add_assoc]
+  · rfl
+
+/-- The signer keeps the three selected heaps, sparse slots and top tree
+across retries. Work memory may be recycled as soon as the attempt ends. -/
+def SparseHtSignSpec : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
+    (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
+    RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 →
+    SparseCacheAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
+    StackSign s 640 → (s.getReg .x2).toNat ≤ RO_MS →
+    s.getMem ADDR_R97 = r.extractLsb' 0 64 → s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64 →
+    W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 →
+    s.getReg .x20 = BitVec.ofNat 64 n → n ≤ REJ_CAP → Retry.PrefixAt s n cache → cache.banned gd.pos = false →
+    SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
+      (attemptOwn + attemptBlocks + 80000) (fun t out c =>
+      Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
+        (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
+        (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
+        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
+        (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
+        (0x800000, Retry.base (n + 1)), stk s 640] ∧
+      match out with
+      | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attemptOwn attemptBlocks
+      | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attemptOwn + 80000) attemptBlocks)
+
+
 end ShrincsGolfCandidate.S2769.Machine
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Release
@@ -531,7 +579,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13336+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 12536+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -637,7 +685,7 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
+def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(13482057+3)+SFit.lists 3)+32815
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/

@@ -40,6 +40,8 @@ variable {image : Image} {b : Word}
 theorem far_ad (b : Word) (i : Nat) : ad (b - 80#64) (20 + i) = ad b i := by
   rw [← adAdd, show ad (b - 80#64) 20 = b from BitVec.sub_add_cancel b 80#64]
 
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_search.length) : CodeAt image (ad (b - 80#64) (20 + i)) (bS i n) := by
+  rw [far_ad]; exact CodeAt.sub hc.search i n h
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atG (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_go.length) : CodeAt image (ad (b - 80#64) (4 + i)) (bG i n) := by
   rw [← adAdd, show ad (b - 80#64) 4 = b - 64#64 by rw [ad, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]; exact CodeAt.sub hc.go i n h
 
@@ -51,6 +53,9 @@ def GoAt (image : Image) (b : Word) : Prop := SrAt image b ∨ SrAtSign image b
 
 theorem GoAt.main (hc : GoAt image b) : MainAt image b :=
   hc.elim (fun h => Or.inl h.search) (fun h => Or.inr h.search)
+
+theorem goOfWalk {T : Tab} {δ : Nat} (hc : WalkAt image b T δ) : GoAt image b :=
+  hc.path.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
 
 theorem GoAt.atJump (hc : GoAt image b) (i : Nat) (h : i = 67 ∨ i = 82 ∨ i = 116 ∨ i = 312) :
     CodeAt image (ad (b - 80#64) (20 + i)) (bS i 1) := by
@@ -84,12 +89,26 @@ private theorem j116 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b 
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kGj116.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
+private theorem j312 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b - 80#64) 332) :
+    ∃ t, Stp image (b - 80#64) 1 16 [] s t ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_reloc kGj312 rfl (hc.atJump 312 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
+    SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kGj312.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
 private theorem a0 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b - 80#64) 4) (h0 : Ok (s.getReg .x9 + 24#64)) :
     ∃ t, Stp image (b - 80#64) 2 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 6 else 0) [.x5] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kGa0 rfl (hc.atG 0 2 (by decide)) s hpc (by simp only [Result.obligs, kGa0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kGa0.res, E.eval]; exact pcF (by sr_c) rfl rfl
+
+private theorem a12 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b - 80#64) 16) (h0 : Ok (s.getReg .x9 + 24#64)) :
+    ∃ t, Stp image (b - 80#64) 2 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 18 else 3) [.x5] s t ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_reloc kGa12 rfl (hc.atG 12 2 (by decide)) s hpc (by simp only [Result.obligs, kGa12.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
+    SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kGa12.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
 private theorem a4 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b - 80#64) 8) (h0 : Ok (s.getReg .x2 + 104#64)) (h1 : Ok (s.getMem (s.getReg .x2 + 104#64) + 24#64)) :
     ∃ t, Stp image (b - 80#64) 3 (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 11 else 1) [.x5, .x9] s t ∧
@@ -128,12 +147,29 @@ private theorem b11 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b -
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kGb11.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
+private theorem b14 (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad (b - 80#64) 18) (h0 : Ok (s.getReg .x9 + 104#64)) :
+    ∃ t, Stp image (b - 80#64) 2 333 [.x6] s t ∧
+      t.getReg .x6 = s.getMem (s.getReg .x9 + 104#64) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_reloc kGb14 rfl (hc.atG 14 2 (by decide)) s hpc (by simp only [Result.obligs, kGb14.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kGb14.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
 /-- **Word 67**: a pair of the first phase waits at the root. -/
 theorem goF (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 67) (h0 : Ok (s.getReg .x9 + 24#64)) :
     ∃ t, Stp image (b - 80#64) 3 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 6 else 0) [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, h1, m1⟩ := j67 hc s (hpc.trans (far_ad b 67).symm)
   have e9 := h1.keep .x9
   obtain ⟨s2, h2, m2⟩ := a0 hc s1 h1.pc (by rw [e9]; exact h0)
+  rw [e9, m1] at h2
+  exact ⟨s2, h1.trans h2 [.x5], fun a => (m2 a).trans (m1 a)⟩
+
+/-- **Word 312**: the second phase is at the root. -/
+theorem goR (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (h0 : Ok (s.getReg .x9 + 24#64)) :
+    ∃ t, Stp image (b - 80#64) 3 (if s.getMem (s.getReg .x9 + 24#64) = 0#64 then 18 else 3) [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨s1, h1, m1⟩ := j312 hc s (hpc.trans (far_ad b 312).symm)
+  have e9 := h1.keep .x9
+  obtain ⟨s2, h2, m2⟩ := a12 hc s1 h1.pc (by rw [e9]; exact h0)
   rw [e9, m1] at h2
   exact ⟨s2, h1.trans h2 [.x5], fun a => (m2 a).trans (m1 a)⟩
 
@@ -182,5 +218,21 @@ theorem nS (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 116) (h0 : 
   rw [if_pos fl] at q1
   obtain ⟨s2, q2, m2⟩ := b7 hc s1 q1.pc
   exact ⟨s2, toS (p := 117) (q1.trans q2 [.x5, .x9]), by rw [q2.keep .x9, e9], fun a => by rw [m2, m1]⟩
+
+theorem nR (hc : GoAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (hf : Ok (s.getReg .x9 + 24#64)) (fl : s.getMem (s.getReg .x9 + 24#64) = 0#64) (h0 : Ok (s.getReg .x9 + 104#64)) (h1 : Ok (s.getReg .x9 + 120#64))
+    (h2 : Ok (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64))) :
+    ∃ t, Stp image b 12 320 [.x5, .x6, .x27] s t ∧
+      t.getReg .x27 = (s.getMem (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64)) <<< 32) >>> 32 ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨s1, q1, m1⟩ := goR hc s hpc hf
+  rw [if_pos fl] at q1
+  obtain ⟨s2, q2, e6, m2⟩ := b14 hc s1 q1.pc (by rw [q1.keep .x9]; exact h0)
+  rw [q1.keep .x9, m1] at e6
+  have q12 := toS (p := 313) (q1.trans q2 [.x5, .x6])
+  have M : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
+  have k8 := q12.keep .x8
+  have k9 := q12.keep .x9
+  obtain ⟨s3, q3, e27, m3⟩ := tQ0 hc.main s2 q12.pc (by rw [k9]; exact h1) (by rw [k8, k9, e6, M]; exact h2)
+  rw [k8, k9, e6, M, M] at e27
+  exact ⟨s3, q12.trans q3 [.x5, .x6, .x27], e27, fun a => (m3 a).trans (M a)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

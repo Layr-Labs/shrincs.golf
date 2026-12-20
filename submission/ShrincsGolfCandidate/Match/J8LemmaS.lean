@@ -172,4 +172,72 @@ theorem step_scaled {g gs h o M E s : ℝ≥0∞} (hM : M ≤ 1) (hs : s ≤ 1) 
     _ = gs + s * (q * M) := by ring
     _ = gs + s * E := by rw [hqM]
 
+/-- Consumption step helper (pending doubled-leaf second call): when `M = (1 - α) * M'`,
+`M' ≤ 1`, `Pr[¬ hit] = q` satisfies `1 ≤ q + 2 * α` and `q * M' ≤ E`, and
+`g + α ≤ gs + (1 - α) * h`, then `g + s * (((1 - α) * M') * (1 - h)) ≤ gs + s * E`. -/
+theorem step_consume {g gs h α M' q E s : ℝ≥0∞} (hα : α ≤ 1) (hM' : M' ≤ 1) (hs : s ≤ 1)
+    (hg : g ≤ gs) (hga : g + α ≤ gs + (1 - α) * h) (hq : 1 ≤ q + 2 * α) (hE : q * M' ≤ E) :
+    g + s * (((1 - α) * M') * (1 - h)) ≤ gs + s * E := by
+  set s' := s * M'
+  have hs' : s' ≤ 1 := (mul_le_mul' hs hM').trans (by simp)
+  suffices hmain : g + s' * ((1 - α) * (1 - h)) ≤ gs + s' * q by
+    calc g + s * (((1 - α) * M') * (1 - h))
+        = g + s' * ((1 - α) * (1 - h)) := by simp only [s']; ring
+      _ ≤ gs + s' * q := hmain
+      _ = gs + s * (q * M') := by simp only [s']; ring
+      _ ≤ gs + s * E := add_le_add le_rfl (mul_le_mul' le_rfl hE)
+  rcases le_total 1 h with hh1 | hh1
+  · rw [tsub_eq_zero_of_le hh1, mul_zero, mul_zero, add_zero]
+    exact hg.trans le_self_add
+  rcases le_total ((1 - α) * (1 - h)) q with hle | hle
+  · exact add_le_add hg (mul_le_mul' le_rfl hle)
+  · set d := (1 - α) * (1 - h) - q
+    have hd_add : q + d = (1 - α) * (1 - h) := add_tsub_cancel_of_le hle
+    have hαt : α ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hα
+    have h1α : 1 - α ≤ q + α := by
+      refine ENNReal.le_of_add_le_add_right hαt ?_
+      rw [tsub_add_cancel_of_le hα]
+      calc (1 : ℝ≥0∞) ≤ q + 2 * α := hq
+        _ = q + α + α := by rw [two_mul, add_assoc]
+    have hsum : (1 - α) * (1 - h) + (1 - α) * h = 1 - α := by
+      rw [← mul_add, tsub_add_cancel_of_le hh1, mul_one]
+    have hqt : q ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
+      (hle.trans ((mul_le_mul' tsub_le_self tsub_le_self).trans (by simp)))
+    have hht : (1 - α) * h ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
+      ((mul_le_mul' tsub_le_self hh1).trans (by simp))
+    have hgd : g + d ≤ gs := by
+      refine ENNReal.le_of_add_le_add_right (ENNReal.add_ne_top.2 ⟨hqt, hht⟩) ?_
+      calc g + d + (q + (1 - α) * h)
+          = g + (q + d) + (1 - α) * h := by ring
+        _ = g + ((1 - α) * (1 - h) + (1 - α) * h) := by rw [hd_add, add_assoc]
+        _ = g + (1 - α) := by rw [hsum]
+        _ ≤ g + (q + α) := add_le_add le_rfl h1α
+        _ = (g + α) + q := by ring
+        _ ≤ (gs + (1 - α) * h) + q := add_le_add hga le_rfl
+        _ = gs + (q + (1 - α) * h) := by ring
+    calc g + s' * ((1 - α) * (1 - h))
+        = g + s' * (q + d) := by rw [hd_add]
+      _ = g + (s' * q + s' * d) := by rw [mul_add]
+      _ ≤ g + (s' * q + d) := add_le_add le_rfl (add_le_add le_rfl (mul_le_of_le_one_left' hs'))
+      _ = (g + d) + s' * q := by ring
+      _ ≤ gs + s' * q := add_le_add hgd le_rfl
+
+/-- Derives the consumption budget `g + α ≤ gs + (1 - α) * h` from `g + α + α * c ≤ c`
+and `c ≤ gs + h`, valid for arbitrary `h : ℝ≥0∞` (even `h > c`). -/
+theorem consume_room_of_cE {g gs h α c : ℝ≥0∞} (hα : α ≤ 1) (hc_fin : c ≠ ⊤)
+    (hroom : g + α + α * c ≤ c) (hch : c ≤ gs + h) :
+    g + α ≤ gs + (1 - α) * h := by
+  have h1 : (1 - α) * c ≤ gs + (1 - α) * h := by
+    calc (1 - α) * c ≤ (1 - α) * (gs + h) := mul_le_mul' le_rfl hch
+      _ = (1 - α) * gs + (1 - α) * h := mul_add _ _ _
+      _ ≤ gs + (1 - α) * h := add_le_add (mul_le_of_le_one_left' tsub_le_self) le_rfl
+  have h2 : (1 - α) * c + α * c = c := by
+    rw [← add_mul, tsub_add_cancel_of_le hα, one_mul]
+  have hαc_fin : α * c ≠ ⊤ :=
+    ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hα) hc_fin
+  refine ENNReal.le_of_add_le_add_right hαc_fin ?_
+  calc g + α + α * c ≤ c := hroom
+    _ = (1 - α) * c + α * c := h2.symm
+    _ ≤ gs + (1 - α) * h + α * c := add_le_add h1 le_rfl
+
 end ShrincsGolfCandidate.J8

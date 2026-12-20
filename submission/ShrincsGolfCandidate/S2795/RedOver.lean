@@ -211,6 +211,8 @@ theorem planted_key {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : plante
 theorem planted_other {q : Query} (h : ∀ k, keyLoc sk t k ≠ some q) : planted sk t base q = base q := (plan sk).plant_none h base
 
 theorem planted_prf (c : PrfCall) : planted sk t base (prfQuery (skSeedOf sk) c) = t (.prf c) := planted_key sk t base (k := .prf c) rfl
+theorem planted_msg (m : Message) : planted sk t base (wirePrfMsg (skPrfOf sk) m) = t (.msg m) := planted_key sk t base (k := .msg m) rfl
+
 theorem callAns_extra {s : Site} (h : siteExtra s ≠ 0) : callAns t.vals s 0 = t (.mid s) := if_neg (Ne.symm h)
 
 theorem planted_site : SiteAgrees (planted sk t base) t.vals where

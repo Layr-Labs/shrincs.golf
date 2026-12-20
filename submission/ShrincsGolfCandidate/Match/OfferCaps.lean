@@ -88,6 +88,14 @@ theorem retry_room : ∀ i < 7, i ≠ 3 →
   intro i hi
   interval_cases i <;> decide +kernel
 
+theorem fail_le {i : Nat} (hi : i < 7) (h : i ≠ 3) :
+    penalty * (issue i + (1 - hitRate (layer i))^(CR (layer i) + 100) + skip (layer i))
+      ≤ 1 / 2^B (layer i) := by
+  refine le_trans ?_ (retry_room i hi h).2
+  exact mul_le_mul_of_nonneg_left
+    (add_le_add_left (add_le_add_right (miss_le (by unfold layer; split <;> omega)) _) _)
+    (by decide +kernel : 0 ≤ penalty)
+
 open ShrincsGolfCandidate.S2769
 
 /-- Connect all four receiving layers to the constants used by the program. -/
@@ -95,6 +103,9 @@ theorem parameters : ∀ l < 4, KH = K_HIT_144 ∧ NX l = N_HTX l ∧ NS l = N_S
     CT l = htCarryT l ∧ B l = htB l ∧ cut l = htCut l ∧ V l = htV l ∧
     nCoef l = htCoefs l ∧ nCalls l = htCalls l ∧
     CR l + 100 = mTop (if l = 0 then 4 else l-1) := by decide +kernel
+
+theorem digest_parameters : T_MSG = HMSG_T ∧ Q2 * K_MSG = HMSG_MULT ∧
+    M_FTS = 46563389 ∧ PF = P_F ∧ keygen = KEYGEN_LEAVES + 3 := by decide +kernel
 
 def search (i : Nat) : Tr :=
   if i < 4 then shape i (htDeep i) (htHeight i) 0 0 else shape 4 (2^i) i 0 0

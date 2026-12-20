@@ -190,7 +190,24 @@ def v46 : Input := v45.join v45 9559 left6
 
 open ShrincsGolfCandidate.Match.Pair
 
+def columnCost (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (i : ℕ) :=
+  cdfM (bins e.b) g i (xs i)
+
+def Batch (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (a b : ℕ) :=
+  ∀ i, a ≤ i → i < b → columnCost g e xs i ≤ e.head i
+
 variable {g : Pl} {xs : ℕ → List ℕ} {a b c : ℕ}
+
+theorem Batch.chunk (ok : segment (columnCost g e xs) e.head (b-a) a = true) :
+    Batch g e xs a b := fun i h u => segment_ok ok i h (by omega)
+
+theorem Batch.combine (l : Batch g e xs a b) (r : Batch g e xs b c) :
+    Batch g e xs a c :=
+  fun i h u => if q : i < b then l i h q else r i (le_of_not_gt q) u
+
+theorem Batch.prefix (ok : Batch g e xs 1 (e.k+1))
+    (col : ∀ i, 0 < i → Column (bins e.b) i 2 (xs i)) : Prefix g e :=
+  fun i h u => ⟨xs i, col i h, ok i h (Nat.lt_succ_of_le u)⟩
 
 def col128 (i : ℕ) := Triangle.extra 290 i gf128
 def col256 (i : ℕ) := Triangle.extra 173 i gf256

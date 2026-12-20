@@ -63,5 +63,15 @@ theorem start_gen {U : ℕ} [NeZero U] (a b : ℕ) (t : Fin U) (F : ℕ → ℕ 
   congr 1
   · unfold hs cm; congr 1; ext i; simp
   · unfold hs cm; congr 1; ext i; simp
+/-- **Start**: sizes of the target's group and of the rest of its parity class for 16, 32 and 64 first owners. -/
+theorem start16 (t : Fin 16) (F : ℕ → ℕ → ℚ) :
+    umean (I → Fin 16) (fun p => F (cm 32 (fun i => (p i).val) t.val).card (cm 2 (fun i => (p i).val) t.val \ cm 32 (fun i => (p i).val) t.val).card) =
+      ((TP (((1 : ℕ) : ℚ) / (16 : ℕ)) ((7 : ℕ) / (16 : ℕ)) (((16 : ℕ) - (1 : ℕ) - (7 : ℕ)) / (16 : ℕ)))^[Fintype.card I] F) 0 0 := start_gen (I := I) 1 7 t F (by revert t; decide +kernel) (by revert t; decide +kernel)
+theorem start32 (t : Fin 32) (F : ℕ → ℕ → ℚ) :
+    umean (I → Fin 32) (fun p => F (cm 32 (fun i => (p i).val) t.val).card (cm 2 (fun i => (p i).val) t.val \ cm 32 (fun i => (p i).val) t.val).card) =
+      ((TP (((1 : ℕ) : ℚ) / (32 : ℕ)) ((15 : ℕ) / (32 : ℕ)) (((32 : ℕ) - (1 : ℕ) - (15 : ℕ)) / (32 : ℕ)))^[Fintype.card I] F) 0 0 := start_gen (I := I) 1 15 t F (by revert t; decide +kernel) (by revert t; decide +kernel)
+theorem start64 (t : Fin 64) (F : ℕ → ℕ → ℚ) :
+    umean (I → Fin 64) (fun p => F (cm 32 (fun i => (p i).val) t.val).card (cm 2 (fun i => (p i).val) t.val \ cm 32 (fun i => (p i).val) t.val).card) =
+      ((TP (((2 : ℕ) : ℚ) / (64 : ℕ)) ((30 : ℕ) / (64 : ℕ)) (((64 : ℕ) - (2 : ℕ) - (30 : ℕ)) / (64 : ℕ)))^[Fintype.card I] F) 0 0 := start_gen (I := I) 2 30 t F (by revert t; decide +kernel) (by revert t; decide +kernel)
 end
 end P512E

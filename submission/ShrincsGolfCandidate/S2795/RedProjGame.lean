@@ -23,6 +23,18 @@ namespace Proj
 
 /-! ### The digest game -/
 
+/-- **The digest game on tables.** -/
+theorem game_law (dec : BitVec 256 → Option GoodDigest) (A : Adv Salt Message GoodDigest) (Q L : ℕ) (F : Core Salt Message GoodDigest × ℕ → ℝ≥0∞)
+    (hF : ∀ c b n, F ({ c with otherBad := b }, n) = F (c, n)) : expectedValue (detGameO (decPrm dec) A Q L) F =
+      expectedValue ($ᵗ MsgTab) fun pm => expectedValue (ST dec) fun T => F (erun (decPrm dec) (r0Of pm) T A Q L emptyCore) := by
+  have h := ev_congr_S (runO_eager (absorbs_SR dec) A Q L emptyCore F hF) id
+  simp only [expectedValue_bind, expectedValue_pure, ext_empty, id] at h
+  unfold detGameO
+  simp only [expectedValue_bind, expectedValue_pure]
+  refine h.trans ?_
+  unfold SR
+  simp only [expectedValue_bind, expectedValue_pure, R97.ev_const]
+
 /-! ### Coins -/
 
 /-- Number of coins, and of sides of a coin, that a program can use. -/

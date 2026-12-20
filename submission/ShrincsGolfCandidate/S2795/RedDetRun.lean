@@ -53,6 +53,22 @@ theorem sim_find (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : ∀
       · exact ⟨_, simulateQ_pure _ _⟩
       · exact sim_find t3 W r0 m fuel (i + 1)
 
+/-- The search returns the first good trial. -/
+theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : RVal} {m : Message} {g : GoodDigest} {j : Nat}
+    (hg : decodeHMsgTarget t3 (base (wireHMsg (rAt r0 j) m)) = some g) (ha : AliveAt W g.pos) : ∀ fuel i, i ≤ j → j < i + fuel →
+    (∀ k, i ≤ k → k < j → ∀ g, decodeHMsgTarget t3 (base (wireHMsg (rAt r0 k) m)) = some g → ¬ AliveAt W g.pos) →
+    simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure (some (rAt r0 j, g))
+  | 0, i, h1, h2, _ => by omega
+  | fuel + 1, i, h1, h2, h3 => by
+    unfold findM
+    rw [sim_hash]
+    rcases Nat.eq_or_lt_of_le h1 with rfl | h1
+    · rw [hg]; dsimp only; rw [if_pos ha]; exact simulateQ_pure _ _
+    · have ih := sim_find_first hg ha fuel (i + 1) h1 (by omega) fun k a b => h3 k (by omega) b
+      rcases hd : decodeHMsgTarget t3 (base (wireHMsg (rAt r0 i) m)) with _ | g'
+      · exact ih
+      · dsimp only; rw [if_neg (h3 i le_rfl h1 g' hd)]; exact ih
+
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) := by
   obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.vals) (wordsOf raw) (rOfAns (pm m)) m M_FTS 0
   refine ⟨o, ?_⟩

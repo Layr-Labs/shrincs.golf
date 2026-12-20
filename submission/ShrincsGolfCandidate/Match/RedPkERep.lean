@@ -74,6 +74,23 @@ theorem masked_iff (sw : Words) :
     have e' : (4 * o.val + i.val) % 4 = i.val := by omega
     simp [node,incident,k,PairSite.i,e,e']
 
+theorem same_partner (ha : s.masked r sd w a) (hb : t.masked r' sd' w' b)
+    (eq : s.wire a = t.wire b) (H H' spare : Hash) :
+    s.reply r sd w H spare a = t.reply r' sd' w' H' spare b := by
+  rw [reply,reply,if_pos ha,if_pos hb,eq]
+
+theorem honest_read (hr : ¬ r.tests) (H spare : Hash) :
+    s.reply r sd w H spare a = H (s.wire a) := by
+  rw [reply, if_neg (fun h => hr h.1)]
+
+theorem unvisited (hn : ¬s.evaluated w a) (H spare : Hash) :
+    s.reply r sd w H spare a = H (s.wire a) := by
+  rw [reply, if_neg (fun h => hn h.2.1)]
+
+theorem hidden_before (hm : ∀ g ∈ sd, g ∈ sd') (hh : s.hidden sd') : s.hidden sd :=
+  ⟨fun h => hh.1 (EdgeK.mono (PkE.hist_mono hm _) h),
+   fun h => hh.2 (EdgeK.mono (PkE.hist_mono hm _) h)⟩
+
 theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
     (h : ¬s.hidden sd) : halfEvent sd := by
   obtain ⟨p,o,d,i⟩ := s
@@ -89,6 +106,7 @@ theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
   · exact ⟨hx,fun b => hx (e.mpr b)⟩
   · exact ⟨fun b => hy (e.mp b),hy⟩
 
+theorem output_strike {y : BitVec 256} (ho : s.output w a y) : HitNode (s.node a) y w := ho.2
 end PairSite
 
 namespace Seen
@@ -121,6 +139,16 @@ theorem trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen 
   exact ⟨fun j i hj => (b1 j i hj).trans (a1 j i hj),
     fun i => (b2 i).trans (a2 i), fun o d i st ho hd hi hs he =>
       (b3 o d i st ho hd hi hs he).trans (a3 o d i st ho hd hi hs he)⟩
+
+/-- Revealing one more signature refines every previous observation. -/
+theorem reveal {sd' : List GoodDigest} {sw' : Words}
+    (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
+    (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
+    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) =
+      expectedValue (rem sd sw w0) fun w => f w w :=
+  Gen.unif_tower _ _ (Seen sd' sw') Seen.refl
+    (fun _ _ h => funext fun _ => propext ⟨trans h, trans h.symm⟩)
+    (fun _ _ h h' => trans h (h'.restrict hd hw)) f hf
 
 end Seen
 end ShrincsGolfCandidate.S2769.Red

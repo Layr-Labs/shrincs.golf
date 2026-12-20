@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, signer 2B): the fold walk pair at 0x4130 (`folds_tail`, `Sites.walks`); dispatch words at 0x29d0..0x29f4; leaf charges of the walk pair.
+-- Modified 2026-12-19 (Yukon, keygen+signer K1L): Lower.linked takes the stub words (Parts.stub_tail).
 -- Modified 2026-12-18 (Yukon, signer S): `Lower.linked` takes `route_head`.
 -- Modified 2026-12-18 (Yukon, signer B): `Lower.linked` takes the sorter words of the route (`route_sort`).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `fail_at` checks the hole condition by `rfl` (its block mentions `p`).
@@ -458,7 +460,7 @@ theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
   refine p.lift_at ?_ (by rfl)
   exact (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
     fit.space bound
-    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _)).2.2.2.2.2.1
+    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _) (p.stub_tail fit) (p.folds_tail fit)).2.2.2.2.2.1
 
 
 open ShrincsGolfCandidate.S2795 (Node skSeedOf)

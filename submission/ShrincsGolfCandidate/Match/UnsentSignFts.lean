@@ -18,6 +18,29 @@ open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery Wi
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
 
+/-- A shared child consumes exactly the ordered five raw calls. -/
+theorem asked_group_shared (h : Hash) (g : MergeGroup) (tp : Node × Node) :
+    asked h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp) =
+      ([3, 4, 5, 6, 7] : List (Fin 8)).map fun j => siteQuery (g.site j) [tp.1, tp.2] := by
+  rw [ftsGroupM, if_pos g.masked, asked_bind, asked_pure, List.append_nil]
+  rfl
+
+/-- The signer and a verifier reading one lane share a lazy oracle, including any earlier calls. -/
+theorem lazy_group_lane (cache : HashSpec.QueryCache) (g : MergeGroup) (j : Fin 8) (tp : Node × Node) :
+    let run : OracleComp HashSpec (Node × Node) := do
+      let row ← ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp
+      let x ← ftsVerifyMergeM (posU g.pos.val) g.pos.val g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf tp
+      pure (row.getD j.val 0, x)
+    Pr[fun v => v.1.1 = v.1.2 | (simulateQ HashSpec.randomOracle run).run cache] = 1 := by
+  intro run
+  refine (probEvent_eq_one_simulateQ_randomOracle_run_iff run cache
+    (fun z => z.1 = z.2)).2 fun h _ => ?_
+  simp only [run, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+  have e := Corr.group_lane h (U := posU g.pos.val) (pos := g.pos.val) tp g.round g.r.isLt
+    (lt_of_lt_of_le (g.owner_lt j) (nOwners_posU_le _ _)) g.leaf_lt
+  rw [g.group_eq, show smLaneAt g.r.val (smOwnerAt g.r.val g.t.val j.val) = j.val from g.lane_site j] at e
+  exact e
+
 end ShrincsGolfCandidate.S2769.Red
 
 namespace ShrincsGolfCandidate.S2769.Red.SignU
@@ -37,6 +60,11 @@ def edgeVal (v : CircuitVals) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.v
 /-- The two chain ends on top of an owner. -/
 def topAt (v : CircuitVals) (pos : PosN) (r : Nat) (o : Nat) : Node × Node :=
   if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r then (labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 0), labelNode v (topEdge pos ⟨r, h.1⟩ ⟨o, h.2⟩ 1)) else 0
+/-- Edge value that a target with leaf `lf` and digits `ds` opens at level `d`. -/
+def edgeAt (v : CircuitVals) (pos : PosN) (r : Nat) (o lf : Nat) (ds : List Nat) (d : Nat) : Node :=
+  if h : ∃ _hr : r < 15, o < nOwners (posU pos.val) r ∧ d < roundL r then
+    edgeVal v pos ⟨r, h.1⟩ ⟨o, h.2.1⟩ ⟨d, h.2.2⟩ (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt (posU pos.val) o r d - ds.getD d 0) else 0
+
 theorem edgeLabel_pos (pos r ow d i) : ∀ st hst (h0 : 0 < st),
     edgeLabel pos r ow d i st hst = .inr (.bgsEdge pos r ow d i ⟨st - 1, by omega⟩)
   | _ + 1, _, _ => rfl

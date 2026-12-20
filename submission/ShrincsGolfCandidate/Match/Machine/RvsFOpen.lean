@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, signer M1): the paths block moved to 0x2e60; the exit jump is re-encoded.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -6,13 +7,13 @@
 -- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. Update the two loop target annotations.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
-/-! # Few-time tree opening (`RvsFOpen.lean`, at `0x1c48` -> `0x6a48`)
+/-! # Few-time tree opening (`RvsFOpen.lean`, at `0x1c48` -> `0x2e60`)
 
 Computes the selected eighth index `j = 8 * (2^uLog + owner0) + leaf0 / 2`,
 copies the eighth nonce from `0x60000 + 32*j + 24` to `0x1a40`, copies the
 three saved guard siblings from `0x70000` into `slotA 3, 2, 1`, copies the
 `uLog` owner-path siblings from `0x60000` into `mnodeA 0 .. mnodeA (uLog - 1)`,
-and jumps directly to `0x6a48`.
+and jumps directly to `0x2e60`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
@@ -30,7 +31,7 @@ open Starts (Parts)
 
 set_option maxRecDepth 8000
 
-/-- RV64I machine code for `FOpenSpec`, linked at `0x1c48` and jumping to `0x6a48` (46 words). -/
+/-- RV64I machine code for `FOpenSpec`, linked at `0x1c48` and jumping to `0x2e60` (46 words). -/
 def fOpenCode : List (BitVec 32) := [
   0x000012b7#32, --  0 (0x1c48): lui  x5, 1
   0x1102b303#32, --  1 (0x6b14): ld   x6, 0x110(x5)      (gd.owner 0)
@@ -77,7 +78,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32, -- 42 (0x6bb8): srli x18, x18, 1
   0x020b0b13#32, -- 43 (0x6bbc): addi x22, x22, 32
   0xfd791ae3#32, -- 44 (0x6bc0): bne  x18, x23, -44      (loop to 0x6b94)
-  0x54d0406f#32  -- 45 (0x1cfc): jal  x0, +0x4d4c    (jump to 0x6a48)
+  0x1640106f#32  -- 45 (0x1cfc): jal  x0, +0x1164    (jump to 0x2e60)
 ]
 
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
@@ -630,7 +631,7 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
 
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x6a48#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x2e60#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 

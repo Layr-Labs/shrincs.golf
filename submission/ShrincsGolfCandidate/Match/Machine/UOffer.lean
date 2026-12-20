@@ -25,7 +25,80 @@ namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 
+/-- `inl (some (p, a))`: `p` is accepted, with answer `a`. `inl none`: the search has failed. `inr (n, j)`: go on. -/
+abbrev Off (α : Type) : Type := Option (α × BitVec 256) ⊕ (Nat × Nat)
+
+def offM (c : Ctx) (A : Judge) (k : Nat) : List (VT × VT) → Nat → Nat → OracleComp HashSpec (Off (VT × VT))
+  | [], n, j => pure (.inr (n, j))
+  | p :: ps, n, j => do
+    let a ← hQuery (c.ask k 0 0 p.1.val p.2.val)
+    if A a then pure (.inl (some (p, a))) else if A.stop j a || n == 1 then pure (.inl none) else offM c A k ps (n - 1) (A.left j a)
+
 variable {c : Ctx} {A : Judge} {rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))} {b : Nat} {tl tr : Tr} {k : Nat}
+
+theorem PSt.pick_val (st : PSt) (j : Nat) : (st.pick j).val = st.at' j := by cases st <;> rfl
+
+/-- With a pair that waits, nothing is read. -/
+theorem fillM_wait {nl nr : St → OracleComp HashSpec (Option VT × St)} {H : Half} (h : H.q ≠ []) (fuel : Nat) : fillM b nl nr fuel H = pure (true, H) := by
+  have e : H.q.isEmpty = false := by simpa using h
+  cases fuel <;> simp [fillM, e]
+
+/-- `tryM` with pairs that wait. -/
+theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
+    tryM c A rest b tl tr k n j { H with q := q } = (offM c A k q n j >>= fun
+      | .inl o => pure (o.map Prod.fst)
+      | .inr (n, j) => tryM c A rest b tl tr k n j { H with q := [] })
+  | [], n, j, _ => by simp [offM]
+  | p :: q, n + 1, j, _ => by
+    simp only [tryM, offM]
+    rw [fillM_wait (by simp), pure_bind, bind_assoc]
+    refine bind_congr fun a => ?_
+    by_cases h1 : A a = true
+    · simp [h1]
+    · by_cases h2 : A.stop j a = true
+      · simp [h1, h2]
+      · cases n with
+        | zero => simp [h1, h2, tryM]
+        | succ n => simp only [h1, h2]; simpa using tryM_off H q (n + 1) (A.left j a) (by omega)
+
+/-- Indices for chosen nodes. -/
+theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
+    offM c A k (ps.map fun p => (l.pick p.1, r.pick p.2)) n j = (offP c A k l r ps n j >>= fun
+      | .inl o => pure (.inl (o.map fun x => ((l.pick x.1.1, r.pick x.1.2), x.2)))
+      | .inr y => pure (.inr y))
+  | [], n, j => by simp [offM, offP]
+  | p :: ps, n, j => by
+    simp only [List.map_cons, offM, offP, PSt.pick_val, bind_assoc]
+    refine bind_congr fun a => ?_
+    by_cases h1 : A a = true
+    · simp [h1]
+    · by_cases h2 : (A.stop j a || n == 1) = true
+      · simp only [h1, h2]; simp
+      · simp only [h1, h2]; simpa using offM_offP l r ps (n - 1) (A.left j a)
+
+/-- **The offers of the program are those of `tryM`**: same result, same calls in the same order. -/
+theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (hn : 1 ≤ n) (hq : H.q = ps.map fun p => (l.pick p.1, r.pick p.2)) :
+    tryM c A rest b tl tr k n j H = (offP c A k l r ps n j >>= fun
+      | .inl o => pure (o.map fun x => (l.pick x.1.1, r.pick x.1.2))
+      | .inr (n, j) => tryM c A rest b tl tr k n j { H with q := [] }) := by
+  have e : H = { H with q := ps.map fun p => (l.pick p.1, r.pick p.2) } := by rw [← hq]
+  rw [e, tryM_off H _ n j hn, offM_offP, bind_assoc]
+  refine bind_congr fun y => ?_
+  rcases y with (_ | x) | y <;> simp
+
+/-- `offP` on two lists. -/
+theorem offP_append (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) (qs : List (Nat × Nat)) : ∀ (ps : List (Nat × Nat)) (n j : Nat), offP c A k l r (ps ++ qs) n j = (offP c A k l r ps n j >>= fun
+    | .inl o => pure (.inl o)
+    | .inr (n, j) => offP c A k l r qs n j)
+  | [], n, j => by simp [offP]
+  | p :: ps, n, j => by
+    simp only [List.cons_append, offP, bind_assoc]
+    refine bind_congr fun a => ?_
+    by_cases h1 : A a = true
+    · simp [h1]
+    · by_cases h2 : (A.stop j a || n == 1) = true
+      · simp only [h1, h2]; simp
+      · simp only [h1, h2]; simpa using offP_append c A k l r qs ps (n - 1) (A.left j a)
 
 /-! ### One answer -/
 
@@ -110,7 +183,27 @@ def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96),
 
 /-- Extra own cycles of an answer that decodes: the word and the test, then `u_const` if it is refused. -/
 abbrev cW1 : Nat := 13800
+/-- The same with `u_hit`. -/
+abbrev cWd : Nat := 13900
+
 /-! ### Statements -/
+
+/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
+def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
+  ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
+    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
+    s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
+    s.getReg .x26 = BitVec.ofNat 64 (n + 1) → n < 2 ^ 32 → ub s 120 = BitVec.ofNat 64 j → j < 2 ^ 32 →
+    Amt image s (hQuery (msgQ U pt v w)) (48 + cW1) fun t a κ m => m = 1 ∧ RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
+      match decodeHWotsTarget U.y U.cr a with
+      | none => κ ≤ 48 ∧ t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 j
+      | some ds => if skipOK U.y ds = true then t.pc = hit ∧ WDigs t ds (htL U.y) ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Val t pt w
+        else if j = 0 then t.pc = fail
+        else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
+
+/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`. -/
+def u1R (T : Tab) : List (Nat × Nat) :=
+  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144)]
 
 /-- The search between two rounds: `n` offers and `j` refused words left, first phase. -/
 structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
@@ -124,6 +217,22 @@ structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
 structure TabU (T : Tab) : Prop where
   r1 : T.w 0 1 = BitVec.ofNat 64 T.R
   r2 : T.w 0 2 = if T.few then 127#64 else 0#64
+
+/-- **All partners of a new entry**: `u1_offers` at `u1`, at the root with `h.q ≠ []`. -/
+def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
+  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → TopE.Sits T (.join β N tl tr) 1 → UpOK U →
+    MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
+    Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q ≠ [] → UAt T U n j s → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
+    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (66 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
+      RegsPreserved allClob s t ∧ MemEqOutside (u1R T) s t ∧ t.getReg .x2 = BitVec.ofNat 64 T.F ∧ m ≤ n ∧
+      match r with
+      | .inr (n', j') => t.pc = ad b 48 ∧ Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧ 1 ≤ n' ∧ n' + m = n ∧ m = h.q.length ∧ j' ≤ j ∧
+          κ ≤ 66 + 58 * m + cWd * (j - j')
+      | .inl none => t.pc = fail ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
+      | .inl (some (p, a)) => t.pc = ad b 69 ∧ Env T t ∧ p ∈ h.q ∧ LazyAt T t (.join β N tl tr) 1 0 (.join [] h.l h.r h.s h.q) ∧ ub t 144 = 1#64 ∧
+          t.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧
+          t.getMem (BitVec.ofNat 64 (T.hp + 88)) = BitVec.ofNat 64 p.1 ∧ t.getMem (BitVec.ofNat 64 (T.hp + 120)) = BitVec.ofNat 64 p.2 ∧
+          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
 
 /-! ### Loop invariant -/
 
@@ -268,6 +377,19 @@ theorem fallback_code (space : resume.length + exits.length = 53)
   exact ⟨leftCode mid,leftCode scan,leftCode rest,leftCode root,
     rightCode (a := Sr.Packed.batchMatchCode) root,wots_code pre _ post extra hm hb⟩
 
+theorem fallback_byteSize (space : resume.length + exits.length = 53) :
+    (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).byteSize =
+      129840 + 4*(pre.length+post.length) + extra.length :=
+  wots_byteSize pre _ post extra (fallback_length resume exits space)
+
+theorem fallback_valid (space : resume.length + exits.length = 53)
+    (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
+    (hb : 129840 + 4*(pre.length+post.length) + extra.length < MAX_PROGRAM_BYTES) :
+    (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).Valid ⟨2754⟩ layout69 := by
+  apply convert_valid _ _ he ha
+  rw [wots_length pre _ post (fallback_length resume exits space)]
+  omega
+
 private theorem loaded_suffix {s : MachineState} {data tail : List Byte} {base addr n : Nat}
     (h : DataAt data base s) (ha : base + n = addr) (hn : n % 8 = 0)
     (ht : data.drop n = tail) : DataAt tail addr s := by
@@ -340,6 +462,24 @@ theorem ro_frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RodataAt s)
   rw [verifyData_length] at hi
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold RO_FOLD_ODD; omega)]
   omega
+
+theorem sign_unrank (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32)
+    (s : MachineState) (hpc : s.pc = wotsBase pre + WOTS_unrank_wots) (l : Fin 4) (rk : Nat)
+    (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
+    (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
+    (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps (convertImage (wotsBody pre mid post) extra) s k cyc t ∧
+      Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) ∧
+      RodataAt t := by
+  have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
+      (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
+  obtain ⟨t, k, cyc, hk, hc, run, ret, dig⟩ := unrankWots_spec (wots_code pre mid post extra hm hb) s hpc l.val rk _ l.isLt hrk
+    (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo (hro.wotsTables l) hsp ha0 ha1 ha2
+
+  refine ⟨t, k, cyc, hk, hc, run, ret, dig, ro_frame hro ret.2.2 ?_⟩
+  have hlen : htL l ≤ 22 := by fin_cases l <;> decide
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, stk]
+  exact ⟨by unfold RO_FOLD_ODD; omega, hlo⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link
 

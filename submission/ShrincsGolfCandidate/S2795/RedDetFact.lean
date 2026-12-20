@@ -33,4 +33,19 @@ inductive OpenCall (v : CircuitVals) (W : CWords) (sd : List GoodDigest) (sw : W
   | wots (f : WotsLeaf) (c : Nat) (x : Nat × List Nat) (hs : (sw f).isSome) (hx : W f = some x) (hc : c ≤ x.1) :
       OpenCall v W sd sw (wotsQuery f c (msgPair v f).1 (msgPair v f).2)
 
+/-- **A verifying pair that the signer did not send** gives a bad check, a win at a doubled node, or a covered digest from a salt and message that
+no signature used. `checks` holds the calls of the verifier that are not open. -/
+def ExtractFact : Prop := ∀ (h : Hash) (w : Plant) (sigs : List Signed) (checks : List Check) (msg : Message) (sig : Sig),
+  let W : CWords := leafWord h w.vals
+  let V := verifyIdeal (pkRootOf (w.av topRootSite)) msg sig
+  let sd := digests sigs
+  (∀ x ∈ sigs, AliveAt W x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.vals) (h (wireHMsg x.2.1 x.1)) = some x.2.2) →
+  (∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ sd) ∧ ch.2.1 = signedWords W.words ch.1) →
+  evalWithAnswerFn h V = true →
+  (∀ x ∈ sigs, (x.1, sigOf w.vals W x.2.1 x.2.2) ≠ (msg, sig)) →
+  (∀ q ∈ asked h V, OpenCall w.vals W sd (signedWords W.words sd) q ∨ queryTag q = TAG_H_MSG ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
+  (∃ ch ∈ checks, queryBad W.words ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 w) ∨ (∃ s, RepWin w.vals (repFirstOf checks) (repMidOf checks) s) ∨
+    ∃ r g, wireHMsg r msg ∈ asked h V ∧ decodeHMsgTarget (l3CarryOf w.vals) (h (wireHMsg r msg)) = some g ∧ covL sd g ∧ AliveAt W g.pos ∧
+      ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r)
+
 end ShrincsGolfCandidate.S2795.Red

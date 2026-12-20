@@ -972,6 +972,20 @@ theorem propagate_error (hr : r.val < 14) (p : Pop) (f : Pop → ℚ) (v : Pop �
   rw [ht]
   exact h
 
+theorem seed_error {U : ℕ} (hu : Lane.Route U) (f : Pop → ℚ) (v : Pop → ℕ)
+    (n E : ℕ) (b : Pop) (h : ∀ p, load p = load b + n → bracket (f p) (v p) E) :
+    bracket (seed U f n b) ((rounded (weights U) 64)^[n] v b) (E+n) := by
+  have e (m : ℕ) : seed U f m = (average (weights U) 64)^[m] f := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [iterate_succ_apply',← ih]
+      funext t
+      simp only [seed,average,Nat.cast_ofNat]
+  rw [e]
+  exact iterate_error _ (by decide) (by rcases hu with rfl|rfl|rfl <;> decide) _ _ _ _ _ h
+
+
 theorem population_load (κ : State q) : load (population κ) = q := by
   simp only [load,population,card_filter]
   rw [sum_comm]
@@ -1011,6 +1025,47 @@ def localNat (U : ℕ) (s : Bool) (r : Fin 15) (p : Pop) (k : ℕ) (v : ℕ → 
     roundedDot (cells (p 0+p 1)) (coeff U s r (p 0) (p 1) k)
       fun i => propagateNat r p (v i.2) (rebuild (p 0+p 1) i)
 
+/-- Scalar recurrence on populations. Input error is required only on
+populations of this load and on the 24 labels read locally. -/
+theorem round_error (U : ℕ) (s : Bool) (hr : r.val < 14) (p : Pop) (hp : load p = q)
+    (k E : ℕ) (F : ℕ → Pop → ℚ) (v : ℕ → Pop → ℕ)
+    (drop : ∀ t, F 79 t = 0)
+    (upper : ∀ j < 24, ∀ t, F j t ≤ 2^196)
+    (err : ∀ j < 24, ∀ t, load t = q → bracket (F j t) (v j t) E) :
+    bracket (localStep U s r (representative q p) fun x t => x^k * F (fine r p x) t)
+      (localNat U s r p k v) (E + q + 78*24*2^20 + 1) := by
+  have ep : population (representative q p) = p := by
+    rw [representative,dif_pos (realize p hp)]
+    exact (realize p hp).choose_spec
+  have sz : p 0 + p 1 + p 2 + p 3 = q := by rwa [load,Fin.sum_univ_four] at hp
+  unfold localNat
+  by_cases b : p 0 ≥ 8 ∨ p 0 + p 1 > (if r.val = 0 then 11 else 7)
+  · rw [if_pos b]
+    have e (x) : fine r p x = 79 := by
+      unfold fine
+      exact if_pos (.inr b)
+    rw [← localStep_eq U s hr]
+    simp [e,drop,umean_const,bracket]
+    positivity
+  · rw [if_neg b]
+    push Not at b
+    have B (i : Cell) (hi : i ∈ cells (p 0+p 1)) :
+        let t := rebuild (p 0+p 1) i
+        let y := propagate r p (F i.2) t
+        y ≤ 2^196 ∧ bracket y (propagateNat r p (v i.2) t) (E+q) := by
+      have j : i.2 < 24 := mem_range.mp (mem_product.mp hi).2
+      refine ⟨transfer_le hr _ _ _ _ (transfer_le hr _ _ _ _ (upper _ j)) _,?_⟩
+      have h := propagate_error hr p (F i.2) (v i.2) E (rebuild (p 0+p 1) i) (by
+        intro t ht
+        rw [rebuild_load _ hi] at ht
+        exact err _ j t (by omega))
+      exact ⟨h.1,h.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by omega)))⟩
+    have h := fine_step U s hr (representative q p) k (E+q) F
+      (fun i => propagateNat r p (v i.2) (rebuild (p 0+p 1) i))
+    rw [ep] at h
+    exact h b.1 b.2 drop B
+
+
 theorem chain_bounds (U : ℕ) (s : Bool) (k : ℕ) (score : Score q)
     (n : ℕ) (rs : Fin n → Fin 15) (κ : State q) (F : ℕ → ℚ) (M : ℚ)
     (h : ∀ j, 0 ≤ F j ∧ F j ≤ M) :
@@ -1040,7 +1095,57 @@ def scalar (U q : ℕ) (s : Bool) (k : ℕ) :
 
 def cost (q n : ℕ) := 1 + n*(q+78*24*2^20+1)
 
+theorem scalar_error (U : ℕ) (s : Bool) (k n : ℕ) (rs : Fin (n+1) → Fin 15)
+    (hr : ∀ i, i.val < n → (rs i).val < 14)
+    (p : Pop) (hp : load p = q) (F : ℕ → ℚ) (ok : ∀ j, 0 ≤ F j ∧ F j ≤ 2^196)
+    (drop : ∀ j ≥ 79, F j = 0) :
+    bracket (suffix U q s k fine rs F p) (scalar U q s k n rs F p) (cost q n) := by
+  induction n generalizing p F with
+  | zero =>
+    rw [scalar]
+    rw [show cost q 0 = 1 by simp [cost]]
+    exact floor_bracket _ (chain_bounds U s k (byPop fine) 1 rs (representative q p) F _ ok).1
+  | succ n ih =>
+    let tail := fun i : Fin (n+1) => rs i.succ
+    let A := fun j => suffix U q s k fine tail (fun t => F (j+t))
+    let v := fun j => scalar U q s k n tail (fun t => F (j+t))
+    have z (t) : A 79 t = 0 := by
+      have e := chain_bounds U s k (byPop fine) _ tail (representative q t)
+        (fun i => F (79+i)) 0 (fun j => by simp [drop _ (by omega : 79 ≤ 79+j)])
+      exact le_antisymm e.2 e.1
+    have upper (j : ℕ) (_ : j < 24) (t) : A j t ≤ 2^196 :=
+      (chain_bounds U s k (byPop fine) _ tail (representative q t)
+        (fun i => F (j+i)) _ (fun _ => ok _)).2
+    have e (j : ℕ) (_ : j < 24) (t) (ht : load t = q) : bracket (A j t) (v j t) (cost q n) :=
+      ih tail (fun i hi => hr i.succ (by simpa)) t ht _ (fun _ => ok _)
+        (fun a ha => drop _ (by omega))
+    have first := hr 0 (by simp)
+    have eq : population (representative q p) = p := by
+      rw [representative,dif_pos (realize p hp)]
+      exact (realize p hp).choose_spec
+    have step := suffix_step U s k fine rs first F (representative q p)
+    rw [eq] at step
+    rw [step,scalar,show cost q (n+1) = cost q n + q + 78*24*2^20 + 1 by unfold cost; ring]
+    exact round_error U s first p hp k _ A v z upper e
+
+
 def test (j t : ℕ) : ℚ := 2^196 * if t = j then 1 else 0
+
+def laneNat (U q k j : ℕ) (s : Bool) :=
+  (rounded (weights U) 64)^[q] (scalar U q s k 14 id (test j)) 0
+
+def bucketNat (U q k j : ℕ) :=
+  (3 * laneNat U q k j true + 5 * laneNat U q k j false) / 8
+
+theorem lane_error {U : ℕ} (hu : Lane.Route U) (s : Bool) (q k j : ℕ) (hj : j < 79) :
+    bracket (seed U (eval U q s k fine (test j)) q 0)
+      (laneNat U q k j s) (cost q 14 + q) := by
+  apply seed_error hu
+  intro p hp
+  simp [load] at hp
+  exact scalar_error U s k 14 id (fun i hi => hi) p hp _ (fun t => by
+    unfold test
+    split <;> norm_num) (fun t ht => by simp [test,show t ≠ j by omega])
 
 theorem mix_error {x y : ℚ} {v w E : ℕ} (a : bracket x v E) (b : bracket y w E) :
     bracket ((3*x + 5*y)/8) ((3*v + 5*w)/8) (E+1) := by
@@ -1049,6 +1154,34 @@ theorem mix_error {x y : ℚ} {v w E : ℕ} (a : bracket x v E) (b : bracket y w
   unfold bracket at *
   push_cast at *
   constructor <;> linarith only [a.1,a.2,b.1,b.2,e.1,e.2]
+
+theorem bucket_error {U : ℕ} (hu : Lane.Route U) (hq : q ≤ 28) (k j : ℕ) (hj : j < 79) :
+    bracket (bucket U (q := q) (byPop fine) j k) (bucketNat U q k j) Clip.err := by
+  have eq : bucket U (q := q) (byPop fine) j k =
+      value U (q := q) k (byPop fine) (test j) := by
+    rw [bucket,← score_eq hu,← score_eq hu,← umean_mul_left]
+    exact umean_congr fun z => mul_left_comm _ _ _
+  rw [eq,value_seed hu]
+  have h := mix_error (lane_error hu true q k j hj) (lane_error hu false q k j hj)
+  have size : cost q 14 + q + 1 ≤ Clip.err := by unfold cost Clip.err; omega
+  exact ⟨h.1,h.2.trans (add_le_add le_rfl (Nat.cast_le.mpr size))⟩
+
+
+theorem bins_of_scalar {U : ℕ} (hu : Lane.Route U) (hq : q ≤ 28) (active : ℕ → Bool)
+    (rs : List ℕ) (packed : ℕ → ℕ)
+    (checks : ∀ k ≤ 2, Fold.verifyFine (packed k) k rs = true)
+    (digits : ∀ j < 79, ∀ k ≤ 2, Fold.takeBin (packed k) j 384 = bucketNat U q k j) :
+    Marginal.Bins (fun z : World U q => X z.1 z.2) (rs.filter active) (Marginal.uniform _) := by
+  apply packed_bins hu active rs packed checks
+  intro j hj k hk
+  dsimp only
+  rw [digits j hj k hk,Nat.cast_add]
+  exact bucket_error hu hq k j hj
+
+/-- Total error envelope, with a factor five on the starting group and
+one extra floor for the mixture of the two lane labels. -/
+theorem fine_allowance :
+    13*(78*24*2^20 + 30) + 5 + 5*(78*24*2^20 + 29) + 11 ≤ Clip.err := by decide
 
 end
 end Pair54.Row.Live

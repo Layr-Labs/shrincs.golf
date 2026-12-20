@@ -17,6 +17,15 @@ set_option maxRecDepth 8000
 
 /-! ### The edge list of an owner has one entry per level -/
 
+def normL (n : Nat) (l : List Node) : List Node := (List.range n).map fun i => l.getD i 0
+theorem normL_length (n : Nat) (l : List Node) : (normL n l).length = n := by simp [normL]
+theorem normL_self {n : Nat} {l : List Node} (h : l.length = n) : normL n l = l := by
+  apply List.ext_getElem (by rw [normL_length, h])
+  intro i h1 h2
+  simp [normL, h2]
+theorem normL_getD {n i : Nat} (l : List Node) (h : i < n) : (normL n l).getD i 0 = l.getD i 0 := by
+  simp [normL, List.getD_eq_getElem?_getD, h]
+
 /-- The first three round-zero edges come from the winning search. -/
 def edgeCount (r d : Nat) := d - if r = 0 then 3 else 0
 
@@ -25,6 +34,38 @@ theorem edgeCount_eq (r : Nat) :
   by_cases h : r = 0
   · subst r; rfl
   · simp [edgeCount,edgeStart,h]
+
+theorem climb_norm (U pos r ow lf : Nat) (ds : List Nat) : ∀ d cur, (if r = 0 then 3 else 0) < d →
+    (fun x => (x.1, normL (edgeCount r d) x.2)) <$> ftsClimbM U pos r ow lf ds d cur = ftsClimbM U pos r ow lf ds d cur
+  | 0, _, h => by omega
+  | d + 1, cur, h => by
+    rw [ftsClimbM, map_bind]
+    refine bind_congr fun ch => ?_
+    dsimp only
+    split_ifs with hs
+    · have he : edgeCount r (d+1) = 1 := by unfold edgeCount; split_ifs at * <;> omega
+      rw [map_pure,he]; rfl
+    · have h' : (if r = 0 then 3 else 0) < d := by split_ifs at * <;> omega
+      rw [map_bind]
+      refine bind_congr fun nxt => ?_
+      rw [← climb_norm U pos r ow lf ds d nxt h', bind_map_left, map_bind]
+      refine bind_congr fun x => ?_
+      rw [map_pure]
+      exact congrArg pure (Prod.ext rfl (normL_self (by
+        rw [List.length_append, normL_length, List.length_singleton]
+        unfold edgeCount; omega)))
+
+def normO (r : Nat) (o : List (Node × Node) × Node × List Node) : List (Node × Node) × Node × List Node :=
+  (o.1, o.2.1, normL (edgeCount r (roundL r)) o.2.2)
+
+theorem owner_norm (U : Nat) (seed : List Node) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
+    normO r <$> ftsOwnerM U seed pos r tops mg lf ds ow = ftsOwnerM U seed pos r tops mg lf ds ow := by
+  rw [ftsOwnerM, map_bind]
+  refine bind_congr fun lv => ?_
+  rw [← climb_norm U pos r ow lf ds (roundL r) _ (by unfold roundL; split_ifs <;> omega)]
+  rw [bind_map_left, map_bind]
+  refine bind_congr fun x => ?_
+  rw [map_pure, normO, normL_self (normL_length _ _)]
 
 /-- Edge slots and guard slots written, if the opened owner is among the owners (`a`). -/
 def wL (a : Bool) (r : Nat) : Nat := if a then edgeCount r (roundL r) else 0

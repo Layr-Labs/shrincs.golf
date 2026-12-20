@@ -141,6 +141,8 @@ def HWin (w : Plant) (raw : CtrTab) (st : DetSt) : Prop :=
   ∃ e ∈ st.msgs, ∃ g, decodeHMsgTarget (l3CarryOf w.vals) e.2.2 = some g ∧ AliveAt (wordsOf raw) g.pos ∧ covL st.sd g ∧
     ∀ x ∈ st.sigs, ¬ (x.1 = e.2.1 ∧ x.2.1 = e.1)
 
+def DetWin (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := Struck w raw st ∨ HWin w raw st
+
 /-- The detached game with everything drawn. -/
 noncomputable def detExp (Q : Nat) (adv : Adversary Sizes95) : ProbComp (Plant × CtrTab × DetSt) := do
   let w ← $ᵗ Plant
@@ -148,6 +150,13 @@ noncomputable def detExp (Q : Nat) (adv : Adversary Sizes95) : ProbComp (Plant �
   let raw ← $ᵗ CtrTab
   let st ← (simulateQ shared (detGame w pm raw Q adv)).run' ∅
   return (w, raw, st)
+
+/-- **Lemma 9**, as it is used here: one random oracle serves all messages. -/
+def SignerCap (ε : ℝ≥0∞) : Prop := ∀ sk, Pr[= false | withRandomOracle (Budgets.signsAll sk)] ≤ ε
+
+/-- **Lemma 10.** Proved in `RedDetMain.lean` from `ExtractFact`. -/
+def RealLeDet (ε : ℝ≥0∞) : Prop := ∀ (adv : Adversary Sizes95) (Q : Nat),
+  Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤ BIAS * Pr[fun x => DetWin x.1 x.2.1 x.2.2 | detExp Q adv] + ε
 
 /-! ### Steps of the run -/
 

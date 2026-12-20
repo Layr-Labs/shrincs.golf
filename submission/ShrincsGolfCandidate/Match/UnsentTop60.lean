@@ -151,6 +151,27 @@ theorem upperCost_ok {E T K : ℕ} {G : ℕ → ℝ} {l : Pl} {rs : List ℕ}
     le_rfl hg (by decide) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
   exact rhsM_of_inv h (round_up _)
 
+/-- The upper joins use a certified CDF prefix and then affine bounds.
+Only the prefix uses the sampled tail. Every affine bound sees the full grid. -/
+theorem Table.upper (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
+    (hu : z * S ≤ zn) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
+    (hc : l.cap = C) (hc' : r.cap = C) (hp : 0 < C) {v : Hull} {w k h : ℕ} {rs : List ℕ}
+    (cols : Pair.Triangle.Upper32 (bins b) k 0 h rs) (len : rs.length = 2*h)
+    (hv : v.validM b (grid Nat.mul zn C A B) = true)
+    (hw : ∀ i, 1 ≤ i → i ≤ k → upperCost b k rs (grid Nat.mul zn C A B) i ≤ early w i) :
+    Table z (.join b n l r) (row (curveM b k (early w) v) n) := by
+  have ha : C < A.length := hc ▸ hl.len
+  have hd' : C < B.length := hc' ▸ hr.len
+  have hm := cost_mono hz hl.tab.1 hr.tab.1 ha hd'
+  have hg := grid_ok Nat.mul (zero_le_one.trans hz) hu hp ha hd'
+  refine hl.fromBounds hr hz hb hd hc hc' (of_bound hl.tab hr.tab ?_)
+  intro T ht _
+  unfold curveM
+  cases e : Nat.ble T k
+  · exact v.sound (by omega) hm hg ht hv
+  · exact (upperCost_ok (by omega) hm hg ht (cols.extra_ok len ht)).trans
+      (div_le_div_of_nonneg_right (Nat.cast_le.mpr (hw _ ht (Nat.le_of_ble_eq_true e))) S_pos.le)
+
 def Interval (f g : ℕ → ℕ) (a b : ℕ) := ∀ j, a ≤ j → j < b → f j ≤ g j
 
 theorem Interval.check {f g : ℕ → ℕ} {a b : ℕ}
@@ -372,6 +393,13 @@ theorem sparse_eq (c k : ℕ) (rs : List ℕ) (l : Pl) {T : ℕ} (ht : T ≤ k) 
   unfold rounded cost column upperCost Pair.Triangle.extra
   rw [Nat.ble_eq_true_of_le ht, cond_true, columns_eq]
   rfl
+
+theorem liftInterval {g : ℕ → ℕ} {a b k c : ℕ} {rs : List ℕ} {l : Pl}
+    (h : b ≤ k+1) (checked : Interval (rounded (cost true (bins c) (column rs) l)) g a b) :
+    Interval (upperCost c k rs l) g a b := by
+  intro i hi hu
+  rw [← sparse_eq _ _ _ _ (by omega : i ≤ k)]
+  exact checked i hi hu
 
 end Packed
 

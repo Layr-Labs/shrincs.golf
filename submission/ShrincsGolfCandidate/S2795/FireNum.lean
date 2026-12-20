@@ -80,10 +80,83 @@ theorem prOk {q : Nat} (hq : q < 104) : Pr q (b0 q) (b1 q) (b2 q) (b q) := by
 
 /-- Mean bound per load, over `2^200`. -/
 def mN (k i : Nat) : Nat := if i ≤ 64 then Sheet.at2 Sheet.Mt k i else if i ≤ 80 then Sheet.at2 Sheet.Mf k 0 else if i ≤ 96 then Sheet.at2 Sheet.Mf k 1 else Sheet.at2 Sheet.Mf k 2
+def t2 (k q : Nat) : ℚ := (Sheet.at2 tab2 k q : ℚ) / 2 ^ 300
 def tN (k q : Nat) : ℚ := (Sheet.at2 tabN k q : ℚ) / 2 ^ 300
 def t0 (k q : Nat) : ℚ := min 1 ((mN k q : ℚ) / 2 ^ 200 + tN k q)
 
+def okT (k q : Nat) : Bool :=
+  let d := c2 q (b q) * t2 k (q + 1) + 77 * f4b q
+  decide (1 ≤ t2 k q ∨ (mN k q : ℚ) / 2 ^ 200 + d ≤ t2 k q) &&
+    decide (1 ≤ tN k q ∨ d + c0 (4 + k) q (b0 q) (b1 q) * t0 k (q + 1) + cB (b2 q) * t2 k (q + 1) + 29 * f4b q ≤ tN k q)
+
+theorem okT_0 : (List.range 104).all (okT 0) = true := by decide +kernel
+theorem okT_1 : (List.range 104).all (okT 1) = true := by decide +kernel
+theorem okT_2 : (List.range 104).all (okT 2) = true := by decide +kernel
+theorem ok_top : ∀ k < 3, 1 ≤ t2 k 104 ∧ 1 ≤ tN k 104 := by decide +kernel
+
+theorem okT_all {k q : Nat} (hk : k < 3) (hq : q < 104) : okT k q = true := by
+  have hm := List.mem_range.mpr hq
+  interval_cases k
+  · exact List.all_eq_true.mp okT_0 q hm
+  · exact List.all_eq_true.mp okT_1 q hm
+  · exact List.all_eq_true.mp okT_2 q hm
+
+theorem tN_nonneg (k q : Nat) : 0 ≤ tN k q := by unfold tN; positivity
+
+theorem avg_nonneg (q : Nat) {f : Set Choice → ℚ} (h : ∀ S, 0 ≤ f S) : 0 ≤ avgSig q f := umean_nonneg fun _ => h _
+
+theorem dir_nonneg (j q : Nat) : 0 ≤ avgSig q (covDir (2 ^ j)) := avg_nonneg q fun S => umean_nonneg fun _ => by split_ifs <;> norm_num
+
+theorem gap_one (j q : Nat) : avgSig q (gap (2 ^ j)) ≤ 1 := by
+  have := gap_le j q; have := x0_le_one j q; have := dir_nonneg j q; linarith
+
+theorem solve {k : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (mN k q : ℚ) / 2 ^ 200) : ∀ i ≤ 104,
+    X2 (4 + k) (104 - i) ≤ t2 k (104 - i) ∧ X0 (4 + k) (104 - i) ≤ t0 k (104 - i) ∧ avgSig (104 - i) (gap (2 ^ (4 + k))) ≤ tN k (104 - i) := by
+  intro i
+  induction i with
+  | zero =>
+      intro _
+      obtain ⟨h1, h2⟩ := ok_top k hk
+      refine ⟨(x2_le_one _ _).trans h1, le_min (x0_le_one _ _) ((x0_le_one _ _).trans (h2.trans (le_add_of_nonneg_left (by positivity)))), (gap_one _ _).trans h2⟩
+  | succ i ih =>
+      intro hi
+      obtain ⟨i2, i0, -⟩ := ih (by omega)
+      obtain ⟨q, hq⟩ : ∃ q, q = 104 - (i + 1) := ⟨_, rfl⟩
+      rw [← hq]
+      rw [show 104 - i = q + 1 by omega] at i2 i0
+      have hq' : q < 104 := by omega
+      have P := prOk hq'
+      have hj : 1 ≤ 4 + k := by omega
+      have e2 := x2_le (j := 4 + k) hj P
+      have e0 := x0_le (j := 4 + k) hj (by omega) P
+      have eg := gap_le (4 + k) q
+      have m := hM q (by omega)
+      have u2 := mul_le_mul_of_nonneg_left i2 (c2_nonneg P)
+      have u0 := mul_le_mul_of_nonneg_left i0 (c0_nonneg P (4 + k))
+      have uB := mul_le_mul_of_nonneg_left i2 (cB_nonneg P)
+      have ok := okT_all hk hq'
+      unfold okT at ok
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+      obtain ⟨o2, oN⟩ := ok
+      refine ⟨?_, le_min (x0_le_one _ _) ?_, ?_⟩
+      · rcases o2 with h | h
+        · exact (x2_le_one _ _).trans h
+        · linarith
+      · rcases oN with h | h
+        · have hm : (0 : ℚ) ≤ (mN k q : ℚ) / 2 ^ 200 := div_nonneg (Nat.cast_nonneg _) (pow_nonneg (by norm_num) _)
+          exact (x0_le_one _ _).trans (h.trans (le_add_of_nonneg_left hm))
+        · linarith
+      · rcases oN with h | h
+        · exact (gap_one _ _).trans h
+        · linarith
+
 /-- **Gap per load.** -/
 def gB (k q : Nat) : ℚ := if q < 104 then tN k q else 1
+
+theorem gap_tab {k q : Nat} (hk : k < 3) (hM : ∀ q ≤ 104, avgSig q (covDir (2 ^ (4 + k))) ≤ (mN k q : ℚ) / 2 ^ 200) : avgSig q (gap (2 ^ (4 + k))) ≤ gB k q := by
+  unfold gB; split_ifs with h
+  · have := (solve hk hM (104 - q) (by omega)).2.2
+    rwa [show 104 - (104 - q) = q by omega] at this
+  · exact gap_one _ _
 
 end ShrincsGolfCandidate.S2795.Fire

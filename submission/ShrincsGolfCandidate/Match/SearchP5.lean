@@ -1391,6 +1391,11 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
 
 /-! ### The statements -/
 
+/-- No node below the root has two examined inputs with the same value. -/
+def NoTwin : Tr → Nat → Prop
+  | .tip _, _ => True
+  | .join _ _ l r, k => Nt h c l (k - 1) 0 ∧ Nt h c r (k - 1) 1
+
 include plain in
 /-- **Same result.** -/
 theorem searchP_eq : ∀ t k, evalWithAnswerFn h (searchP c t k) = evalWithAnswerFn h (searchM c t k)
@@ -1419,6 +1424,16 @@ include plain in
 /-- **At least the calls of `searchM`.** -/
 theorem searchP_ge {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).length ≤ (asked h (searchP c t k)).length :=
   ((search2_nodup h c plain t k hc ht).subperm fun q hq => (searchP_mem h c plain t k q).2 hq).length_le
+
+include plain in
+/-- **Without twins, the same number of calls.** -/
+theorem searchP_len : ∀ t k, NoTwin h c t k → (asked h (searchP c t k)).length = (asked h (searchM c t k)).length
+  | .tip _, _, _ => rfl
+  | .join b n tl tr, k, e => by
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨a1, -, -, a, -⟩
+    · exact a.length_eq
+    · refine (a e.1 e.2).trans (Eq.symm (a1.length_eq.trans ?_))
+      rw [List.length_append, Lt.length_qs, Lt.length_qs]
 
 include plain in
 /-- **On a good table, the same calls.** -/

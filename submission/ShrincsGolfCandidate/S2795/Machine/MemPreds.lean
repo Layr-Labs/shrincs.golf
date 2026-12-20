@@ -32,6 +32,11 @@ def SkSeedInMem (s : MachineState) (skSeed : BitVec 128) : Prop :=
   s.getMem 0x10#64 = skSeed.extractLsb' 0 64 ∧
   s.getMem 0x18#64 = skSeed.extractLsb' 64 64
 
+/-- Secret PRF key `skPrf` stored in low-memory input slot `0x00..0x0f`. -/
+def SkPrfInMem (s : MachineState) (skPrf : BitVec 128) : Prop :=
+  s.getMem 0x00#64 = skPrf.extractLsb' 0 64 ∧
+  s.getMem 0x08#64 = skPrf.extractLsb' 64 64
+
 /-- A 129-bit `Node` stored as 3 consecutive u64 words (`lo0`, `lo1`, `hiBit`) in a 32-byte slot. -/
 def NodeAt (s : MachineState) (addr : Word) (nd : Node) : Prop :=
   s.getMem addr = nodeLo0 nd ∧
@@ -59,7 +64,63 @@ structure RepAt (image : Image) (base : Word) : Prop where
   red : ∃ hb, CodeAt image hb CODE_hout_nodem ∧ ∀ s : MachineState, s.pc = base + 80#64 →
     ∃ off, fetch image s = some (.base (.JAL .x0 off)) ∧ s.pc + signExtend21 off = hb + 4#64
 
+theorem repAt_of_core {image : Image} {b : Word} (h : CoreAt image b) : RepAt image (b + CORE_rep_nodem) :=
+  ⟨h.rep_nodem, _, h.hout_nodem, fun s hs => by
+    have hf : ∃ off, fetch image s = some (.base (.JAL .x0 off)) ∧ CORE_rep_nodem + (80#64 + signExtend21 off) = CORE_hout_nodem + 4#64 := by
+      refine ⟨_, (CodeAt.fetch_at h.rep_nodem 20 _ rfl s hs).trans rfl, by decide⟩
+    obtain ⟨off, h1, h2⟩ := hf
+    exact ⟨off, h1, by rw [hs, BitVec.add_assoc, BitVec.add_assoc, h2, BitVec.add_assoc]⟩⟩
+
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
+
+theorem seedNode_parts (x : BitVec 128) :
+    nodeLo0 (seedNode x) = x.extractLsb' 0 64 ∧
+    nodeLo1 (seedNode x) = x.extractLsb' 64 64 ∧
+    nodeHiBit (seedNode x) = 0 := by
+  have hxlt : x.toNat < 2 ^ 128 := x.isLt
+  have h129 : (seedNode x).toNat = x.toNat := by
+    unfold seedNode
+    rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (lt_trans hxlt (Nat.pow_lt_pow_right (by decide) (by decide)))]
+  refine ⟨?_, ?_, ?_⟩
+  · apply BitVec.eq_of_toNat_eq
+    rw [nodeLo0, BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat, h129]
+  · apply BitVec.eq_of_toNat_eq
+    rw [nodeLo1, BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat, h129]
+  · unfold nodeHiBit
+    have hbit : (seedNode x).getLsbD 128 = false := by
+      rw [BitVec.getLsbD_eq_getElem?_getD]
+      unfold seedNode
+      simp [BitVec.getElem?_setWidth]
+    have hge : (seedNode x)[128] = false := by
+      rw [← BitVec.getLsbD_eq_getElem]; exact hbit
+    simp [hge]
+
+theorem seedNode_extract256_lo (prf : BitVec 256) :
+    nodeLo0 (seedNode (prf.extractLsb' 0 128)) = prf.extractLsb' 0 64 ∧
+    nodeLo1 (seedNode (prf.extractLsb' 0 128)) = prf.extractLsb' 64 64 ∧
+    nodeHiBit (seedNode (prf.extractLsb' 0 128)) = 0 := by
+  obtain ⟨h0, h1, h2⟩ := seedNode_parts (prf.extractLsb' 0 128)
+  refine ⟨?_, ?_, h2⟩
+  · rw [h0]; apply BitVec.eq_of_getLsbD_eq; intro i hi
+    have h128 : i < 128 := by omega
+    simp [hi, h128]
+  · rw [h1]; apply BitVec.eq_of_getLsbD_eq; intro i hi
+    have h128 : 64 + i < 128 := by omega
+    simp [hi, h128]
+
+theorem seedNode_extract256_hi (prf : BitVec 256) :
+    nodeLo0 (seedNode (prf.extractLsb' 128 128)) = prf.extractLsb' 128 64 ∧
+    nodeLo1 (seedNode (prf.extractLsb' 128 128)) = prf.extractLsb' 192 64 ∧
+    nodeHiBit (seedNode (prf.extractLsb' 128 128)) = 0 := by
+  obtain ⟨h0, h1, h2⟩ := seedNode_parts (prf.extractLsb' 128 128)
+  refine ⟨?_, ?_, h2⟩
+  · rw [h0]; apply BitVec.eq_of_getLsbD_eq; intro i hi
+    have h128 : i < 128 := by omega
+    simp [hi, h128]
+  · rw [h1]; apply BitVec.eq_of_getLsbD_eq; intro i hi
+    have h128 : 64 + i < 128 := by omega
+    have h192 : 128 + (64 + i) = 192 + i := by omega
+    simp [hi, h128, h192]
 
 theorem hiMaskOf_lt_pow (nodes : List Node) : hiMaskOf nodes < 2 ^ nodes.length := by
   have aux : ∀ (l : List Node) (base acc : Nat),

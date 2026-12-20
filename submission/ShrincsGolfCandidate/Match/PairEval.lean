@@ -486,6 +486,47 @@ theorem pT_packed {c B K n m T : ℕ} (hB : c^(n+m) < B) (hT : T ≤ K) (L : ℕ
     packed_digit hB (lt_of_lt_of_le (mem_range.mp hk) hT) L]
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (cdf_mass L c n m T)) (by positivity)
 
+/-- Recover a cumulative count using two remainders, without scanning digits. -/
+theorem packed_prefix {c B K n m T : ℕ} (hB : c^(n+m)+1 < B) (hT : T ≤ K) (L : ℕ) :
+    packed L c B K n m % B^T % (B-1) = ∑ k ∈ range T, countAt L c n m k := by
+  have cut : packed L c B K n m ≡ packed L c B T n m [MOD B^T] := by
+    unfold packed
+    apply mass_mod
+    intro d
+    split_ifs with h1 h2
+    · exact Nat.ModEq.refl _
+    · exact Nat.modEq_zero_iff_dvd.mpr (pow_dvd_pow B (by omega))
+    · omega
+    · exact Nat.ModEq.refl _
+  have lt : packed L c B T n m < B^T := by
+    rw [packed_digits]
+    exact sum_lt B _ (countAt_lt (by omega : c^(n+m) < B) L) T
+  have hb : B ≡ 1 [MOD B-1] := ((Nat.modEq_iff_dvd' (show 1 ≤ B by omega)).mpr dvd_rfl).symm
+  have hd : packed L c B T n m ≡
+      mass L c n m (fun d => if d < T then 1 else 0) [MOD B-1] := by
+    unfold packed
+    apply mass_mod
+    intro d
+    split
+    · simpa only [one_pow] using hb.pow d
+    · exact Nat.ModEq.refl _
+  have h := mass_le L c n m (f := fun d => if d < T then 1 else 0) (by intro d; split <;> simp)
+  have he := mass_cut L c n m T (fun _ => 1)
+  simp only [mul_one] at he
+  unfold Nat.ModEq at cut hd
+  rw [cut, Nat.mod_eq_of_lt lt, hd, Nat.mod_eq_of_lt (h.trans_lt (by omega)), he]
+
+theorem cdfBound_sound {c bits K n m T scale upper L : ℕ}
+    (hc : 0 < c) (hs : 0 < scale) (hB : c^(n+m)+1 < 2^bits) (hT : T ≤ K)
+    (ok : cdfBound bits T (packed L c (2^bits) K n m) (c^(n+m))
+      (mass L c n m (fun _ => 1)) scale upper = true) :
+    pT (Fin c) n m T ≤ (upper:ℝ) / scale := by
+  have h := Nat.le_of_ble_eq_true ok
+  rw [lowD_eq (s := bits) rfl, packed_prefix hB hT L] at h
+  have e := (Nat.mul_le_mul_right scale (cdf_mass L c n m T)).trans h
+  rw [pT_num, Fintype.card_fin, div_le_div_iff₀ (by positivity) (by positivity)]
+  exact_mod_cast e
+
 namespace Triangle
 
 variable {L c bits K n m : ℕ} {r : Rows} {a : List ℕ}
@@ -630,6 +671,10 @@ theorem Valid.take (hr : Valid L c bits K n r) : Valid L c bits K n (r.take (L+1
     ← List.getD_eq_getElem?_getD]
   exact hr x hx hl y hy
 
+theorem start_valid (L c bits K : ℕ) : Valid L c bits K 0 [] := by
+  intro x hx
+  omega
+
 lemma packed_side (hK : 0 < K) :
     packed L c (2^bits) K n 0 = side L c n := by
   unfold packed side
@@ -654,6 +699,16 @@ lemma Valid.read {d : ℕ} (hr : Valid L c bits K (n+1) r)
   rw [packed_side hK] at f g
   rw [mass_factor, f, g]
   exact ⟨e, rfl⟩
+
+theorem test_sound {d T scale upper : ℕ} (hr : Valid L c bits K (n+1) r)
+    (hc : 0 < c) (hs : 0 < scale) (hB : c^(n+(n-d))+1 < 2^bits)
+    (hd : d ≤ n) (hl : d ≤ L) (hK : 0 < K) (hT : T ≤ K)
+    (ok : test c bits n d T scale upper r = true) :
+    pT (Fin c) n (n-d) T ≤ (upper:ℝ) / scale := by
+  apply cdfBound_sound (L := L) hc hs hB hT
+  obtain ⟨e, f⟩ := hr.read hd hl hK
+  rw [← e, ← f]
+  exact ok
 
 lemma scan32_sound (bits den : ℕ) : ∀ k p a row, scan32 bits den k p a row = true →
     ∀ i < k, (a + ∑ j ∈ range (i+1), p / (2^bits)^j % 2^bits) * 2^32 ≤

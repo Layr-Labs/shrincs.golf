@@ -149,6 +149,17 @@ theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
 theorem hit_le {l : Nat} (hl : l < 4) : hit l ≤ 1 := by
   revert l; decide +kernel
 
+theorem search_ok {l : Nat} (hl : l < 4) : zSign * (qE (hit l) + qE (1 - hit l) * qE (Sheet.Sr l)) ≤ qE (Sheet.Sr l) := by
+  have h := (Sheet.Sr_ok l hl).2
+  have e : ((Sheet.KH * Sheet.NS l : Nat) : ℚ) / 2 ^ 144 = hit l := rfl
+  simp only [e] at h
+  have hZ : 0 ≤ Sheet.ZR := by unfold Sheet.ZR; norm_num
+  have hS : 0 ≤ Sheet.Sr l := by revert l; decide +kernel
+  have h1 := sub_nonneg.mpr (hit_le hl)
+  refine (mul_le_mul' zSign_le le_rfl).trans ?_
+  rw [← qE_mul h1, ← qE_add (hit_nn l) (mul_nonneg h1 hS), ← qE_mul hZ]
+  exact qE_mono (by linarith)
+
 theorem miss_pow {l : Nat} (hl : l < 4) : qE (1 - hit l) ^ htMaxCtr l ≤ qE (1 / 2 ^ htB l) := by
   rw [← qE_pow (sub_nonneg.mpr (hit_le hl))]
   apply ENNReal.ofReal_le_ofReal
@@ -174,15 +185,78 @@ theorem miss_pow {l : Nat} (hl : l < 4) : qE (1 - hit l) ^ htMaxCtr l ≤ qE (1 
 def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 6 + 5
 def restC (l : Nat) : Nat := if l = 3 then 540 else Sheet.tree l - sibC l
 
+theorem sib_nn : ∀ l < 4, 0 ≤ Sheet.sib l ∧ 0 ≤ Sheet.zT l ∧ 0 ≤ Sheet.zC l ∧ 0 ≤ Sheet.Sr l ∧ 0 ≤ Sheet.f l := by decide +kernel
+
+theorem sib_le {l : Nat} (hl : l < 4) : zSign ^ sibC l ≤ qE (Sheet.sib l) := by
+  interval_cases l
+  · exact row_le (i := 12) (by decide) (by decide +kernel)
+  · exact row_le (i := 13) (by decide) (by decide +kernel)
+  · exact row_le (i := 14) (by decide) (by decide +kernel)
+  · simp [sibC, Sheet.sib]
+
+theorem tree_le {l : Nat} (hl : l < 4) : zSign ^ (sibC l + restC l) ≤ qE (Sheet.zT l) := by
+  interval_cases l
+  · exact row_le (i := 4) (by decide) (by decide +kernel)
+  · exact row_le (i := 5) (by decide) (by decide +kernel)
+  · exact row_le (i := 6) (by decide) (by decide +kernel)
+  · exact row_le (i := 7) (by decide) (by decide +kernel)
+
+theorem ctr_le {l : Nat} (hl : l < 4) : zSign ^ htMaxCtr l ≤ qE (Sheet.zC l) := by
+  interval_cases l
+  · exact row_le (i := 8) (by decide) (by decide +kernel)
+  · exact row_le (i := 9) (by decide) (by decide +kernel)
+  · exact row_le (i := 10) (by decide) (by decide +kernel)
+  · exact row_le (i := 11) (by decide) (by decide +kernel)
+
 /-- Skipped words per decoded word, at most. -/
 def skq (l : Nat) : ℚ := Sheet.q l / 10 ^ 7
 theorem skq_nn (l : Nat) : 0 ≤ skq l := by unfold skq; positivity
+
+theorem fail_le {l : Nat} (hl : l < 4) :
+    zSign ^ sibC l * ((zSign * qE (1 - hit l)) ^ htMaxCtr l + zSign ^ htMaxCtr l * qE (skq l) ^ (SKIP_K + 1)) ≤ qE (Sheet.f l) := by
+  obtain ⟨h1, -, h3, -, -⟩ := sib_nn l hl
+  have e : Sheet.f l = Sheet.sib l * Sheet.zC l * (1 / 2 ^ htB l + skq l ^ (SKIP_K + 1)) := rfl
+  rw [e, qE_mul (mul_nonneg h1 h3), qE_mul h1, qE_add (by positivity) (pow_nonneg (skq_nn l) _), qE_pow (skq_nn l), mul_pow, ← mul_add, ← mul_assoc]
+  exact mul_le_mul' (mul_le_mul' (sib_le hl) (ctr_le hl)) (add_le_add (miss_pow hl) le_rfl)
 
 /-! ### One attempt -/
 
 /-- Bound for layer `l` followed by `next` after success and `X` after failure. Layers below `L0` may meet old answers. -/
 def hbRec (L0 l : Nat) (next X : ℚ) : ℚ :=
   if L0 ≤ l then Sheet.Sr l * Sheet.zT l * next + Sheet.f l * X else Sheet.zC l * (Sheet.zT l * next + Sheet.sib l * X)
+
+def hb4 (L0 : Nat) (X : ℚ) : ℚ := hbRec L0 0 (hbRec L0 1 (hbRec L0 2 (hbRec L0 3 1 X) X) X) X
+
+theorem hbRec_nn {L0 l : Nat} (hl : l < 4) {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ hbRec L0 l a b := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := sib_nn l hl
+  unfold hbRec; split_ifs <;> positivity
+
+theorem hb4_0 {X : ℚ} (hX : 0 ≤ X) : hb4 0 X ≤ Sheet.a0 + Sheet.b0 * X := by
+  have e : hb4 0 X = Sheet.Sr 0 * Sheet.zT 0 * (Sheet.Sr 1 * Sheet.zT 1 * (Sheet.Sr 2 * Sheet.zT 2 * (Sheet.Sr 3 * Sheet.zT 3))) +
+      (Sheet.Sr 0 * Sheet.zT 0 * (Sheet.Sr 1 * Sheet.zT 1 * (Sheet.Sr 2 * Sheet.zT 2 * Sheet.f 3 + Sheet.f 2) + Sheet.f 1) + Sheet.f 0) * X := by
+    unfold hb4 hbRec
+    simp only [Nat.zero_le, ↓reduceIte]
+    ring
+  rw [e]
+  exact add_le_add Sheet.affine.1 (mul_le_mul_of_nonneg_right Sheet.affine.2.1 hX)
+
+theorem hb4_2 {X : ℚ} (hX : 0 ≤ X) : hb4 2 X ≤ Sheet.a2 + Sheet.b2 * X := by
+  have e : hb4 2 X = Sheet.zC 0 * Sheet.zT 0 * (Sheet.zC 1 * Sheet.zT 1 * (Sheet.Sr 2 * Sheet.zT 2 * (Sheet.Sr 3 * Sheet.zT 3))) +
+      (Sheet.zC 0 * (Sheet.zT 0 * (Sheet.zC 1 * (Sheet.zT 1 * (Sheet.Sr 2 * Sheet.zT 2 * Sheet.f 3 + Sheet.f 2) + Sheet.sib 1)) + Sheet.sib 0)) * X := by
+    unfold hb4 hbRec
+    simp only [show ¬ ((2 : Nat) ≤ 0) by decide, show ¬ ((2 : Nat) ≤ 1) by decide, show (2 : Nat) ≤ 2 by decide, show (2 : Nat) ≤ 3 by decide,
+      ↓reduceIte]
+    ring
+  rw [e]
+  exact add_le_add Sheet.affine.2.2.1 (mul_le_mul_of_nonneg_right Sheet.affine.2.2.2.1 hX)
+
+/-- Few-time part of a position with `s` shallow leaves. -/
+theorem fts_le {s : Nat} (hs : s < 3) : zSign ^ Sheet.FS (2 ^ (4 + s)) ≤ qE (Sheet.z (1 + s)) := by
+  refine (pow_le_pow_right₀ one_le_zSign (Nat.le_succ _)).trans ?_
+  interval_cases s
+  · exact row_le (i := 1) (by decide) (by decide +kernel)
+  · exact row_le (i := 2) (by decide) (by decide +kernel)
+  · exact row_le (i := 3) (by decide) (by decide +kernel)
 
 theorem top_le : zSign ^ 394595 ≤ qE (Sheet.z 0 * Sheet.ZR) := by
   rw [qE_mul (by decide +kernel), pow_succ]

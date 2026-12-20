@@ -67,6 +67,21 @@ theorem Amt.inv {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K :
 
 /-! ### Frames -/
 
+theorem own_wrk (hT : TabOK T) (small : T.tip0 ≤ 512) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j a) : ¬ (0x118000 ≤ a ∧ a < 0x190000 ∨ 0x58c000 ≤ a ∧ a < 0x5b8000) := by
+  have h0 := hT.tip0.2
+  rcases h with h | ⟨h, h1 | h1 | h1⟩
+  · unfold Tab.sa at h; omega
+  · have := hT.eb j h; omega
+  · have := hT.lb j h; omega
+  · have := hT.ub j h; omega
+
+theorem chg_own (hT : TabOK T) (small : T.tip0 ≤ 512) {S : Nat → Prop} {s u : MachineState} (h : ChgB T S s u) {j : Nat} (h1 : 1 ≤ j) (h2 : j < 2 * T.tip0) (hS : ¬ S j) (a : Nat) (ha : Own T j a) :
+    u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) :=
+  h a (own_scrZ hT h2 ha).2 (own_scrZ hT h2 ha).1 (own_wrk hT small h2 ha) fun j' a1 a2 a3 a4 => hS (hT.sep j' j a a1 a2 h1 h2 a4 ha ▸ a3)
+
+theorem ChgB.trans' {S S' R : Nat → Prop} {s t u : MachineState} (h : ChgB T S s t) (h' : ChgB T S' t u) (h1 : ∀ j, S j → R j) (h2 : ∀ j, S' j → R j) : ChgB T R s u :=
+  fun a a1 a2 a3 a4 => (h' a a1 a2 a3 fun j b1 b2 b3 => a4 j b1 b2 (h2 j b3)).trans (h a a1 a2 a3 fun j b1 b2 b3 => a4 j b1 b2 (h1 j b3))
+
 /-- Same memory on the entries of a node. -/
 theorem ents_frame {s u : MachineState} {eb : Nat} {es : List PEnt} (he : ∀ j < es.length, ∀ z < 24, u.getMem (BitVec.ofNat 64 (eb + 24 * j + z)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + z)))
     (h : EntsAt s eb es) : EntsAt u eb es := fun j hj => by
@@ -100,6 +115,17 @@ theorem chain_fld {f eb : Nat} {s u : MachineState} : ∀ {l : List Nat}, Chain 
     rcases List.mem_cons.1 hj with rfl | hj
     · exact h'.1.trans h.1.symm
     · exact chain_fld h.2 h'.2 j hj
+
+theorem fld_keep {s u : MachineState} {lb eb β rd : Nat} {es es' : List PEnt} (h : Bkts 32 s lb eb β es (List.range rd)) (h' : Bkts 32 u lb eb β es' (List.range rd)) (hp : es <+: es')
+    (hr : rd ≤ es.length) : ∀ j < rd, fld 32 u eb j = fld 32 s eb j := fun j hj => by
+  have hx : (es.getD j default).v.toNat % 2 ^ β < 2 ^ β := Nat.mod_lt _ (by positivity)
+  have e : inB β es' (List.range rd) = inB β es (List.range rd) := funext fun x => List.filter_congr fun a ha => by
+    have ha := List.mem_range.1 ha
+    obtain ⟨z, rfl⟩ := hp
+    rw [List.getD_append _ _ _ _ (by omega)]
+  have h2 := (h' _ hx).2
+  rw [e] at h2
+  exact chain_fld (h _ hx).2 h2 j (List.mem_filter.2 ⟨List.mem_range.2 hj, by simp⟩)
 
 theorem chain_to {f eb n : Nat} {s u : MachineState} (h : ∀ j < n, fld f u eb j = fld f s eb j) : ∀ l : List Nat, (∀ j ∈ l, j < n) → Chain f s eb l → Chain f u eb l
   | [], _, _ => trivial
@@ -140,6 +166,25 @@ def wW (T : Tab) : Tr → Nat → Nat
   | .tip r, i => cEnt * r + wTip r + 3 * zW T i + 1
   | .join _ n l r, i => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin n l.cap + 3 * zW T i + 15 + wW T l (2 * i) + wW T r (2 * i + 1)
 
+theorem cr_leAt {μ : Nat → Nat} : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Z.FitsM T μ c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW T t i ∧ tot st ≤ t.hardAt
+  | .tip r, .tip es, i, k, x, _, e => by
+    have e : es.length ≤ r := e
+    refine ⟨e, ?_, e⟩
+    simp only [cr, tot, hs, wW, cEnt, cHlf]; omega
+  | .join _ n l r, .join es a b' s q, i, k, x, f, e => by
+    obtain ⟨e1, e2, e3, e4, e5⟩ := e
+    obtain ⟨-, -, -, -, f5, f6, f7⟩ := f
+    obtain ⟨a1, a2, a3⟩ := cr_leAt f6 e4
+    obtain ⟨b1, b2, b3⟩ := cr_leAt f7 e5
+    refine ⟨e1, ?_, ?_⟩
+    · simp only [cr, tot, hs, wW, cEnt, cHlf] at a2 b2 ⊢; omega
+    · simp only [tot, Tr.hardAt]; omega
+  | .tip _, .join .., _, _, _, _, e => e.elim
+  | .join .., .tip _, _, _, _, _, e => e.elim
+
+theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW T t i ∧ tot st ≤ t.hardAt :=
+  @cr_leAt T c T.bt
+
 /-! ### Down and up -/
 
 theorem log2_kid {i e : Nat} (hi : 1 ≤ i) (he : e < 2) : (2 * i + e).log2 = i.log2 + 1 := by
@@ -162,6 +207,13 @@ structure Mv (image : Image) (b : Word) (T : Tab) (n p j : Nat) (s t : MachineSt
   env : Env T t
   regs : RegsPreserved [.x5, .x8, .x9] s t
   mem : ∀ a, t.getMem a = s.getMem a
+
+theorem mv_tip (hc : Top.MainAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 1 122 i s t := by
+  have h0 := hT.tip0
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  obtain ⟨t, h, m⟩ := Top.tD hc s hpc
+  rw [hA.1, e.s4, tn (by omega), tn (by omega), if_neg (by omega)] at h
+  exact ⟨t, h.run, h.pc, ⟨(h.keep .x8).trans hA.1, (h.keep .x9).trans hA.2⟩, env_mem e h.regs (by decide) m, h.regs.mono (by decide), m⟩
 
 theorem mv_down (hc : Top.MainAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 4 118 (2 * i) s t := by
   have h0 := hT.tip0
@@ -254,6 +306,123 @@ theorem Mv.postB {n p j i rd nF : Nat} {S R : Nat → Prop} {s t u : MachineStat
 
 theorem markZ_mem {s t : MachineState} (h : MarkZ s) (hm : ∀ a, t.getMem a = s.getMem a) : MarkZ t := fun i hi => (hm _).trans (h i hi)
 
+abbrev JoinHT := JoinStmtHT
+
+/-- The logical modulus controls matching. Physical buckets, frames and
+cycle costs still use the original table. -/
+theorem walk_specAt (μ : Tab → Nat → Nat) (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.tip0 ≤ 512) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b)
+    (h2 : ∀ T : Tab, T.few = false → JoinAtWith (μ T) image b T) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
+    Env T s → T.Nd i → Z.FitsM T (μ T) c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
+    Amt image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m
+  | .tip r, i, k, x, .tip es, s, hE, hi, hF, hpc, hA, hm, hz, he, _ => by
+    change Fits T c (.tip r) i k x at hF
+    obtain rfl : r = T.R := hF.2.2.1
+    have he' : es.length ≤ T.R := he
+    obtain ⟨t, mv⟩ := mv_tip hc hT hE hA hF.1 hF.2.1 hpc
+    have key := h1 T c i k x es t plain small hT hL mv.env hi hF mv.pc mv.at_ (markZ_mem hm mv.mem) (NodeL.frameZ hi (fun a _ => mv.mem _) hz.1) he'
+    have e : wW T (.tip T.R) i - cr (.tip es) = 1 + (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) := by
+      simp only [wW, cr, tot, hs, cEnt, cHlf]; omega
+    rw [e, batchP]
+    refine Amt.steps mv.run le_rfl le_rfl (key.bind le_rfl fun u es' κ m hκ ⟨q1, q2, q3⟩ => Amt.pure ?_)
+    refine ⟨?_, ⟨hF.2.1, q3.node.ents, q3.node.room⟩, ?_, ?_, ?_, ?_, ?_⟩
+    · have := mv.postB q3 (R := Sub i) fun j hj => hj ▸ Sub.reflZ i
+      rw [← q2] at this
+      exact this
+    · exact he'.trans_eq q2.symm
+    · exact q2.le
+    · refine (List.length_filter_le _ _).trans ?_
+      rw [List.length_range]; exact q2.le
+    · change es'.length ≤ 2 * T.R; omega
+    · change m + 0 + es.length ≤ T.R; omega
+  | .join β n tl tr, i, k, x, .join es l r a q, s, hE, hi, hF, hpc, hA, hm, hz, he, hd => by
+    obtain ⟨e1, e2, e3, e4, e5⟩ := he
+    obtain ⟨g1, g2, g3, g4, g5, g6, g7⟩ := hF
+    change 1 ≤ i at g1
+    change i < T.tip0 at g2
+    change i ≠ 1 → n = T.cap i ∧ IsAsk (c.ask k x 0) (T.hdJ i) T.x2 at g3
+    change μ T (2*i) = β at g4
+    obtain ⟨d1, d2, d3⟩ := hd
+    obtain ⟨z1, z2, z3, z4, z5, z6, z7⟩ := hz
+    have i2 := hi.1
+    obtain ⟨rfl, hask⟩ := g3 (by omega)
+    have z1 := z1 (by omega)
+    rw [← e2, min_self] at z6
+    rw [← e3, min_self] at z7
+    have ll : 2*i < 2*T.tip0 := g6.ltZ
+    have lr : 2*i+1 < 2*T.tip0 := g7.ltZ
+    have il : T.Nd (2 * i) := ⟨by omega, ll⟩
+    have ir : T.Nd (2 * i + 1) := ⟨by omega, lr⟩
+    obtain ⟨cl1, cl2, cl3⟩ := cr_leAt (T := T) (μ := μ T) g6 e4
+    obtain ⟨cr1, cr2, cr3⟩ := cr_leAt (T := T) (μ := μ T) g7 e5
+    -- left child
+    obtain ⟨s1, v1⟩ := mv_down hc hT hE hA (by omega) g2 hpc
+    have w1 := Amt.inv (walk_specAt μ hc plain small hT hL h1 h2 tl (2 * i) (k - 1) (2 * x) l s1 v1.env il g6 v1.pc v1.at_ (markZ_mem hm v1.mem) (Z.frameM hT (μ := μ T) g6 (by omega) (fun _ _ _ a _ => v1.mem _) z6) e4 d2)
+      (batch_pre tl (k - 1) (2 * x) l)
+    set M := wW T (.join β (T.cap i) tl tr) i - cr (.join es l r a q) with hM
+    have hM' : M + (cEnt * es.length + cHlf * a) + cr l + cr r = cEnt * (2 * T.cap i) + cHlf * (2 * tl.cap) + wJoin (T.cap i) tl.cap + 3 * zW T i + 15 + wW T tl (2 * i) + wW T tr (2 * i + 1) := by
+      rw [hM]; simp only [wW, cr, tot, hs, cEnt, cHlf] at cl2 cr2 ⊢; omega
+    simp only [cEnt, cHlf] at hM'
+    rw [batchP_join, show M = 4 + (M - 4) by omega]
+    refine Amt.steps v1.run le_rfl le_rfl (w1.bind (by omega) fun u1 L κ1 m1 hκ1 ⟨p1, pre1⟩ => ?_)
+    -- right child
+    obtain ⟨s2, v2⟩ := mv_right hc hT p1.node.env p1.node.at_ (by omega) g2 p1.node.pc
+    have f1 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i) j → ∀ a, Own T j a → s2.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
+      (v2.mem _).trans ((chg_own hT small p1.node.chg j1 j2 j3 a ha).trans (v1.mem _))
+    have w2 := Amt.inv (walk_specAt μ hc plain small hT hL h1 h2 tr (2 * i + 1) (k - 1) (2 * x + 1) r s2 v2.env ir g7 v2.pc v2.at_ (markZ_mem p1.node.mark v2.mem)
+      (Z.frameM hT (μ := μ T) g7 (by omega) (fun j hj j2 => f1 j (by have := Sub.geZ hj; omega) j2 fun h => Sub.neZ (by omega) h hj) z7) e5 d3) (batch_pre tr (k - 1) (2 * x + 1) r)
+    rw [show M - 4 - κ1 = 3 + (M - 7 - κ1) by omega]
+    refine Amt.steps v2.run le_rfl le_rfl (w2.bind (by omega) fun u2 R κ2 m2 hκ2 ⟨p2, pre2⟩ => ?_)
+    -- the node itself
+    obtain ⟨s3, v3⟩ := mv_up hc hT p2.node.env p2.node.at_ i2 g2 p2.node.pc
+    have f2 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i + 1) j → ∀ a, Own T j a → s3.getMem (BitVec.ofNat 64 a) = u1.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
+      (v3.mem _).trans ((chg_own hT small p2.node.chg j1 j2 j3 a ha).trans (v2.mem _))
+    have f3 : ∀ a, Own T i a → s3.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha =>
+      (f2 i (by omega) hi.2 (fun h => by have := Sub.geZ h; omega) a ha).trans ((v2.mem _).symm.trans (f1 i (by omega) hi.2 (fun h => by have := Sub.geZ h; omega) a ha))
+    have nl : NodeD T s3 (2 * i) l.es.length L.1.es L.2.1 L.2.2 := NodeD.frame il (f2 _ (by omega) ll fun h => by have := Sub.geZ h; omega) p1.node.node
+    have nr : NodeD T s3 (2 * i + 1) r.es.length R.1.es R.2.1 R.2.2 := NodeD.frame ir (fun a _ => v3.mem _) p2.node.node
+    have wt : WaitAt T s3 i a q := by
+      obtain ⟨e, ps, rfl, y1, y2, y3⟩ := z3
+      refine ⟨e, ps, rfl, (f3 _ (Or.inl ⟨by omega, by omega⟩)).trans y1, (f3 _ (Or.inl ⟨by omega, by omega⟩)).trans y2, ?_⟩
+      rcases Nat.mod_two_eq_zero_or_one a with h0 | h0
+      · rw [h0] at y3 ⊢
+        exact chain_to (fld_keep (z6.nodeZ (by omega)).bk (nl.bk (by omega)) pre1 le_rfl) ps (fun j hj => by simpa [h0] using (z5 _ (List.mem_map.mpr ⟨j, hj, rfl⟩)).1) y3
+      · rw [h0] at y3 ⊢
+        exact chain_to (fld_keep (z7.nodeZ (by omega)).bk (nr.bk (by omega)) pre2 le_rfl) ps (fun j hj => by simpa [h0] using (z5 _ (List.mem_map.mpr ⟨j, hj, rfl⟩)).2) y3
+    have l1 := p1.le1
+    have l2 := p1.le2
+    have r1 := p2.le1
+    have r2 := p2.le2
+    have a64 : a < 2 ^ 64 := by
+      have := (z6.nodeZ (by omega)).room
+      have := hT.eb _ il
+      omega
+    have w3 := h2 T (Z.stagedM hT (μ := μ T) g6) c i k x tl.cap L.1 R.1 L.2.1 R.2.1 L.2.2 R.2.2 es a q s3 plain small hT hL v3.env hi g2 hask v3.pc v3.at_ (markZ_mem p2.node.mark v3.mem) (NodeL.frameZ hi f3 z1)
+      ((f3 _ (Or.inl ⟨by omega, by omega⟩)).trans z2) wt (d1.mono l1 r1) (by rw [← e2, min_eq_left l1]; exact nl) (by rw [← e3, min_eq_left r1]; exact nr) l2 (by omega) p1.le4 p1.le3 a64
+    rw [g4] at w3
+    simp only [cEnt, cHlf] at w3
+    rw [show M - 7 - κ1 - κ2 = 8 + (M - 15 - κ1 - κ2) by omega]
+    refine Amt.steps v3.run le_rfl le_rfl (w3.bind (by omega) fun u y κ3 m3 hκ3 ⟨q1, q2, q3, q4, q5, q6, q7, q8⟩ => Amt.pure ?_)
+    have far : ∀ j, 2 * (2 * i) ≤ j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s3.getMem (BitVec.ofNat 64 a) := fun j j1 j2 => chg_own hT small q1.chg (by omega) j2 (by omega)
+    have kl : Sub i (2 * i) := Sub.upZ (e := 0) (by omega) (Sub.reflZ _)
+    have kr : Sub i (2 * i + 1) := Sub.upZ (e := 1) (by omega) (Sub.reflZ _)
+    have c3 := v3.postB q1 (R := Sub i) (by rintro j (rfl | rfl | rfl); exacts [Sub.reflZ _, kl, kr])
+    have c1 := v1.postB p1.node (R := Sub i) fun j hj => Sub.upZ (e := 0) (by omega) hj
+    have c2 := v2.postB p2.node (R := Sub i) fun j hj => Sub.upZ (e := 1) (by omega) hj
+    refine ⟨⟨c3.env, (c1.regs.trans c2.regs (fun _ h => h) fun _ h => h).trans c3.regs (fun _ h => h) fun _ h => h, (c1.mem.trans c2.mem).trans c3.mem,
+      ChgB.trans' (ChgB.trans' c1.chg c2.chg (fun _ h => h) fun _ h => h) c3.chg (fun _ h => h) fun _ h => h, c3.pc, c3.at_, c3.mark, c3.node⟩,
+      ⟨hi.2, ⟨q1.node.ents, q1.node.room⟩, ?_, ?_⟩, q4, q5, q6, q8, ?_⟩
+    · refine (p1.ent.frame (u := s3) (by omega) fun j hj j2 => f2 j (by have := Sub.geZ hj; omega) j2 fun h => Sub.neZ (by omega) hj h).kid (by omega) q2 far
+    · exact (p2.ent.frame (u := s3) (by omega) fun j _ _ a _ => v3.mem _).kid (by omega) q3 fun j j1 => far j (by omega)
+    · have := p1.hard; have := p2.hard
+      simp only [tot, Tr.hardAt]; omega
+  | .tip _, _, _, _, .join .., _, _, _, _, _, _, _, _, he, _ => he.elim
+  | .join .., _, _, _, .tip _, _, _, _, _, _, _, _, _, he, _ => he.elim
+
+theorem walk_spec (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.tip0 ≤ 512) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b) (h2 : JoinHT image b) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
+    Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
+    Amt image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m :=
+  walk_specAt Tab.bt hc plain small hT hL h1 h2
+
 /-! ### `BatchTop` -/
 
 /-- In the lazy phase every entry below the top node has been read once. -/
@@ -267,6 +436,36 @@ theorem tot_hs : ∀ {t : Tr} {st : PSt}, Even t st → tot st = st.es.length + 
   | .tip _, .join .., e => e.elim
   | .join .., .tip _, e => e.elim
 
+/-- Own cycles of a subtree, if the lazy phase pays `cL` for an entry. The half-steps that read the list of node `i` are not paid here. -/
+def wT (cL : Nat) (T : Tab) (t : Tr) (i : Nat) : Nat := wW T t i + (cL - cEnt) * t.cap
+
+theorem batchHTAt (μ : Tab → Nat → Nat) (hc : Top.MainAt image b) (h1 : TipStmt image b)
+    (h2 : ∀ T : Tab, T.few = false → JoinAtWith (μ T) image b T) {cL : Nat} (hL : cL ≤ cEnt + cHlf) : BatchTopAt μ image b cL (wT cL) := by
+  intro T c t i k x st s plain small hT hl hE hi hF hpc hA hm hz he hd
+  obtain ⟨a1, a2, -⟩ := cr_leAt (T := T) (μ := μ T) hF he
+  have key : cL * tot st ≤ cr st + (cL - cEnt) * t.cap := by
+    have e := tot_hs he
+    have x1 : (cL - cEnt) * st.es.length ≤ (cL - cEnt) * t.cap := Nat.mul_le_mul_left _ a1
+    have x2 : cL * hs st ≤ (cEnt + cHlf) * hs st := Nat.mul_le_mul_right _ hL
+    have x3 : cL * st.es.length ≤ (cEnt + (cL - cEnt)) * st.es.length := Nat.mul_le_mul_right _ (by omega)
+    rw [cr, e, mul_add, mul_add]
+    rw [add_mul] at x2 x3
+    omega
+  have w := walk_specAt μ hc plain small hT hl h1 h2 t i k x st s hE hi hF hpc hA hm hz he hd
+  refine w.mono (by unfold wT; omega) fun u y κ m hκ p => ⟨p.node.env, p.node.regs, p.node.mem, p.node.chg, p.node.pc, p.node.at_, p.node.mark, p.ent.t, p.node.node.use, p.hard, ?_⟩
+  unfold wT; omega
+
+theorem batchHT (hc : Top.MainAt image b) (h1 : TipStmt image b) (h2 : JoinHT image b) {cL : Nat} (hL : cL ≤ cEnt + cHlf) : BatchTop image b cL (wT cL) :=
+  batchHTAt Tab.bt hc h1 h2 hL
+
+theorem batchMask (hc : SrAt image b) (h1 : TipStmt image b)
+    (h2 : ∀ T, JoinAtWith (Z.maskMod T) image b T) {cL : Nat} (hL : cL ≤ cEnt + cHlf) :
+    BatchTopAt Z.maskMod image b cL (wT cL) :=
+  batchHTAt Z.maskMod (Or.inl hc.search) h1 (fun T _ => h2 T) hL
+
+theorem batch_top (hc : SrAt image b) (h1 : TipStmt image b) (h2 : JoinStmt image b) {cL : Nat} (hL : cL ≤ cEnt + cHlf) : BatchTop image b cL (wT cL) :=
+  batchHT (Or.inl hc.search) h1 (fun T _ => h2 T) hL
+
 /-! ### The sum over the tree -/
 
 /-- `wW` from the shape alone; `z`: buckets that the top node clears. -/
@@ -274,10 +473,31 @@ def wS : Tr → Nat → Nat
   | .tip r, z => cEnt * r + wTip r + 3 * z + 1
   | .join b n l r, z => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin n l.cap + 3 * z + 15 + wS l 1 + wS r (2 ^ b)
 
+theorem zW_kids (hT : TabOK T) {i b : Nat} (h1 : 1 ≤ i) (hi : i < T.tip0) (hb : T.bt (2 * i) = b) : zW T (2 * i) = 1 ∧ zW T (2 * i + 1) = 2 ^ b := by
+  have e := (hT.bt (2 * i) ⟨by omega, by omega⟩).2.1
+  rw [show (2 * i) ^^^ 1 = 2 * i + 1 by rw [Nat.xor_one_of_even (by simp)]] at e
+  exact ⟨if_pos (by omega), by rw [zW, if_neg (by omega), e, hb]⟩
+
+theorem wW_eq (hT : TabOK T) : ∀ {t : Tr} {i k x : Nat}, Fits T c t i k x → wW T t i = wS t (zW T i)
+  | .tip _, _, _, _, _ => rfl
+  | .join b n l r, i, k, x, f => by
+    obtain ⟨f1, f2, -, f4, -, f6, f7⟩ := f
+    obtain ⟨z1, z2⟩ := zW_kids hT f1 f2 f4
+    rw [wW, wS, wW_eq hT f6, wW_eq hT f7, z1, z2]
+
 /-- Own cycles of the whole second phase below the root, with the lazy phase at `cL` for an entry. -/
 def wAll (cL : Nat) : Tr → Nat
   | .tip _ => 0
   | .join b _ l r => wS l 1 + (cL - cEnt) * l.cap + (wS r (2 ^ b) + (cL - cEnt) * r.cap)
+
+theorem wAll_eq (hT : TabOK T) (cL : Nat) {b n k : Nat} {l r : Tr} (f : Fits T c (.join b n l r) 1 k 0) : wT cL T l 2 + wT cL T r 3 = wAll cL (.join b n l r) := by
+  obtain ⟨f1, f2, -, f4, -, f6, f7⟩ := f
+  obtain ⟨z1, z2⟩ := zW_kids hT f1 f2 f4
+  have a := wW_eq hT f6
+  have b := wW_eq hT f7
+  rw [z1] at a
+  rw [z2] at b
+  rw [wT, wT, wAll, ← a, ← b]
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Wk
 
@@ -323,6 +543,9 @@ def bitsAt (k d i : Nat) : Nat :=
 def bOff (k d i : Nat) : Nat :=
   if k = 3 ∧ d = 7 then (i - 128) * 128 - (i - 206) * 120
   else (i - 2 ^ d) * 2 ^ tN k d 5
+def bWidth (k d i : Nat) : Nat :=
+  if k = 3 ∧ d = 7 ∧ 206 ≤ i then 8 else 2 ^ tN k d 5
+
 structure RowP (k d : Nat) : Prop where
   sh : tN k d 5 < 64
   bits : tN k d 3 = 2 ^ tB k d - 1
@@ -354,6 +577,7 @@ theorem rowP_iff (k d : Nat) : RowP k d ↔ (tN k d 5 < 64 ∧ tN k d 3 = 2 ^ tB
     fun ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩ => ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩⟩
 instance (k d : Nat) : Decidable (RowP k d) := decidable_of_iff _ (rowP_iff k d).symm
 
+theorem rows_ok : ∀ k < 7, ∀ d < 11, 1 ≤ d → 2 ^ d < 2 * tip0 k → RowP k d := by decide +kernel
 /-- Depth `d` lies before depth `d'`. -/
 def RowQ (k d' d : Nat) : Prop := 2 ^ d' < 2 * tip0 k → d < d' → 1 ≤ d →
   tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ tE k d' ∧ tU k d + bOff k d (tH k d) ≤ tL k d'
@@ -361,6 +585,13 @@ instance (k d' d : Nat) : Decidable (RowQ k d' d) := by unfold RowQ; infer_insta
 /-- The same for all pairs of depths of one table. -/
 def RowsQ (k : Nat) : Prop := ∀ d' < 11, ∀ d < 11, RowQ k d' d
 instance (k : Nat) : Decidable (RowsQ k) := by unfold RowsQ; infer_instance
+theorem rows_apart : ∀ k < 7, RowsQ k := by decide +kernel
+theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 1024 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 9 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 127) := by decide +kernel
+/-- Nonce ranges of the hypertree tables fit the 7-bit `step` field. -/
+theorem heads_ht : ∀ k < 4, tN k 0 1 < 2 ^ 7 := by decide +kernel
+theorem counts_ok : ∀ k < 7, msCount k = 8 * (2 + extraRows k) ∧
+    2 * tip0 k ≤ 2 ^ (2 + extraRows k) := by decide +kernel
+
 /-! ### The table as a `Tab` -/
 
 def msT (k F tb hp : Nat) (x2 : Word) (inp : Inputs) : Tab where
@@ -384,6 +615,27 @@ variable {k F tb hp : Nat} {x2 : Word} {inp : Inputs}
 
 theorem wordN (k d j : Nat) : msWords.getD (msOffset k + (8 * d + j)) 0 = BitVec.ofNat 64 (tN k d j) := by unfold tN; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
+/-- The head of the table, as the frame needs it. -/
+theorem msT_head (hk : k < 7) : (msT k F tb hp x2 inp).w 0 0 = BitVec.ofNat 64 (tip0 k) ∧ (msT k F tb hp x2 inp).w 0 1 = BitVec.ofNat 64 (tN k 0 1) ∧
+    (msT k F tb hp x2 inp).w 0 2 = if (msT k F tb hp x2 inp).few then 127#64 else 0#64 := by
+  refine ⟨tip0_tab k hk, wordN k 0 1, (wordN k 0 2).trans ?_⟩
+  obtain ⟨-, -, -, -, -, h | h⟩ := heads_ok k hk <;> simp [msT, h]
+
+/-- The words in memory. -/
+theorem msT_w (hk : k < 7) {s : MachineState} (h : MsTabAt s (BitVec.ofNat 64 tb) k) : ∀ d < 2 + extraRows k, ∀ j < 8, s.getMem (BitVec.ofNat 64 (tb + 64 * d + 8 * j)) = (msT k F tb hp x2 inp).w d j := fun d hd j hj => by
+  have := h (8 * d + j) (by rw [(counts_ok k hk).1]; omega)
+  rw [bv_ofNat_add, show tb + 8 * (8 * d + j) = tb + 64 * d + 8 * j by ring] at this
+  exact this
+
+/-- A node in its row. -/
+theorem nodeRow (hk : k < 7) {i : Nat} (hi : 2 ≤ i ∧ i < 2 * tip0 k) : RowP k i.log2 ∧ 1 ≤ i.log2 ∧ i.log2 < 11 ∧ 2 ^ i.log2 ≤ i ∧ i < tH k i.log2 := by
+  have h1 := Nat.log2_self_le (by omega : i ≠ 0)
+  have h2 : i < 2 ^ (i.log2 + 1) := Nat.lt_log2_self
+  have h3 := (heads_ok k hk).2.1
+  have h4 : i.log2 < 11 := (Nat.log2_lt (by omega)).mpr (by omega)
+  have h5 : 1 ≤ i.log2 := (Nat.le_log2 (by omega)).mpr (by omega)
+  exact ⟨rows_ok k hk _ h4 h5 (by omega), h5, h4, h1, by unfold tH; omega⟩
+
 theorem slot {x n w : Nat} (h : x < n) : x * w + w ≤ n * w := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right w h
 
 theorem linW {i p w v : Nat} (hp : p ≤ i) : w * i + v = w * p + v + (i - p) * w := by
@@ -399,9 +651,151 @@ theorem shiftW {i p sh v : Nat} (h : sh < 64) (hp : p ≤ i) : BitVec.ofNat 64 i
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_add_mod]; congr 1; ring
 
+theorem capAt_le (k d i : Nat) : capAt k d i ≤ tN k d 2 := by
+  unfold capAt; split <;> omega
+
+theorem bucket_slot {k d i j : Nat} (h : 2 ^ d ≤ i) (hij : i < j) :
+    bOff k d i + bWidth k d i ≤ bOff k d j := by
+  unfold bOff bWidth
+  by_cases z : k = 3 ∧ d = 7
+  · obtain ⟨rfl, rfl⟩ := z
+    have e : 2 ^ tN 3 7 5 = 128 := by decide +kernel
+    rw [e]; split_ifs <;> omega
+  · rw [if_neg z, if_neg (fun x => z ⟨x.1, x.2.1⟩), if_neg z]
+    exact slot (by omega)
+
+/-- Numbers of one node. -/
+theorem msT_room (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) :
+    (msT k F tb hp x2 inp).room i ≤ 22528 ∧ 1 ≤ (msT k F tb hp x2 inp).room i ∧ (4 ≤ i → (msT k F tb hp x2 inp).room i ≤ 6144) ∧ 24 * (msT k F tb hp x2 inp).room i ≤ tN k i.log2 1 := by
+  obtain ⟨r, h1, h2, h3, h4⟩ := nodeRow hk hi
+  have h := heads_ok k hk
+  have c1 := r.cap1
+  have c2 := r.cap2
+  have c5 := r.roomT
+  have e : (msT k F tb hp x2 inp).room i = if i < tip0 k then 2 * capAt k i.log2 i else tN k 0 1 := rfl
+  rw [e]
+  split
+  · have c4 := r.room (by omega)
+    have bound := capAt_le k i.log2 i
+    have pos : 1 ≤ capAt k i.log2 i := by unfold capAt; split_ifs <;> omega
+    exact ⟨by omega, by omega, fun g => by
+      have := r.cap4 ((Nat.le_log2 (by omega)).mpr (by omega)); omega, by omega⟩
+  · omega
+
+theorem msT_bt (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) :
+    8 * 2 ^ (msT k F tb hp x2 inp).bt i ≤ bWidth k i.log2 i := by
+  obtain ⟨r, _, _, _, h4⟩ := nodeRow hk hi
+  change 8 * 2 ^ bitsAt k i.log2 i ≤ _
+  unfold bitsAt bWidth
+  have b1 := r.bk
+  have := Nat.two_pow_pos (tB k i.log2)
+  split
+  · split <;> omega
+  · rename_i hn
+    split
+    · obtain ⟨rfl, d, ge⟩ := ‹k = 3 ∧ _›
+      unfold tH at h4
+      rw [d] at h4
+      exact False.elim (hn (Or.inl (by unfold shortPair; exact decide_eq_true (Or.inr ⟨rfl, ge, by omega⟩))))
+    · exact b1
+
+/-- **Limits of the work arrays.** -/
+theorem msT_lim (hk : k < 7) : Lim (msT k F tb hp x2 inp) := ⟨fun i hi h4 => (msT_room hk hi).2.2.1 h4, fun i hi _ => (capAt_le k i.log2 i).trans (nodeRow hk hi).1.cap2⟩
+
+/-- Where an address of a node is, with the row and the place in it. -/
+theorem own_row (hk : k < 7) {i a : Nat} (hi : 1 ≤ i) (h : Own (msT k F tb hp x2 inp) i a) :
+    (0x110000 + 32 * i ≤ a ∧ a < 0x110000 + 32 * i + 32) ∨ ((2 ≤ i ∧ i < 2 * tip0 k) ∧
+      ((tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1 ≤ a ∧ a < tE k i.log2 + ((i - 2 ^ i.log2) * tN k i.log2 1 + tN k i.log2 1)) ∨
+       (tL k i.log2 + bOff k i.log2 i ≤ a ∧ a < tL k i.log2 + (bOff k i.log2 i + bWidth k i.log2 i)) ∨
+       (tU k i.log2 + bOff k i.log2 i ≤ a ∧ a < tU k i.log2 + (bOff k i.log2 i + bWidth k i.log2 i)))) := by
+  rcases h with h | ⟨hN, h⟩
+  · exact Or.inl h
+  · have r := (msT_room hk hN).2.2.2
+    have b := msT_bt hk hN
+    have e1 : (msT k F tb hp x2 inp).eb i = tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1 := rfl
+    have e2 : (msT k F tb hp x2 inp).lb i = tL k i.log2 + bOff k i.log2 i := rfl
+    have e3 : (msT k F tb hp x2 inp).ub i = tU k i.log2 + bOff k i.log2 i := rfl
+    rw [e1, e2, e3] at h
+    exact Or.inr ⟨hN, by omega⟩
+
+/-- An address of two nodes: the depth of the first is not smaller. -/
+theorem sep_le (hk : k < 7) {i j a : Nat} (hi : 1 ≤ i) (hi2 : i < 2 * tip0 k) (hj : 1 ≤ j) (hj2 : j < 2 * tip0 k) (h1 : Own (msT k F tb hp x2 inp) i a) (h2 : Own (msT k F tb hp x2 inp) j a) :
+    i = j ∨ 2 ≤ i ∧ 2 ≤ j ∧ j.log2 ≤ i.log2 := by
+  have t := heads_ok k hk
+  rcases own_row hk hi h1 with p | ⟨n1, p⟩ <;> rcases own_row hk hj h2 with q | ⟨n2, q⟩
+  · left; omega
+  · obtain ⟨r, -, -, -, -⟩ := nodeRow hk n2
+    have := r.e0; have := r.l0; have := r.lu
+    omega
+  · obtain ⟨r, -, -, -, -⟩ := nodeRow hk n1
+    have := r.e0; have := r.l0; have := r.lu
+    omega
+  · right
+    refine ⟨n1.1, n2.1, ?_⟩
+    by_contra c
+    obtain ⟨r1, a1, a2, a3, a4⟩ := nodeRow hk n1
+    obtain ⟨r2, b1, b2, b3, b4⟩ := nodeRow hk n2
+    obtain ⟨c1, c2⟩ := rows_apart k hk j.log2 b2 i.log2 a2 (by omega) (by omega) a1
+    have s1 := slot (w := tN k i.log2 1) (show i - 2 ^ i.log2 < tH k i.log2 - 2 ^ i.log2 by omega)
+    have s2 := bucket_slot (k := k) a3 a4
+    have s3 := slot (w := tN k j.log2 1) (show j - 2 ^ j.log2 < tH k j.log2 - 2 ^ j.log2 by omega)
+    have := r1.e1; have := r1.l0; have := r1.lu; have := r2.e1; have := r2.l0; have := r2.lu
+    omega
+
+theorem msT_sep (hk : k < 7) {i j a : Nat} (hi : 1 ≤ i) (hi2 : i < 2 * tip0 k) (hj : 1 ≤ j) (hj2 : j < 2 * tip0 k) (h1 : Own (msT k F tb hp x2 inp) i a)
+    (h2 : Own (msT k F tb hp x2 inp) j a) : i = j := by
+  rcases sep_le hk hi hi2 hj hj2 h1 h2 with h | ⟨i1, j1, g1⟩
+  · exact h
+  rcases sep_le hk hj hj2 hi hi2 h2 h1 with h | ⟨-, -, g2⟩
+  · exact h.symm
+  have g : j.log2 = i.log2 := by omega
+  have t := heads_ok k hk
+  obtain ⟨r, a1, a2, a3, a4⟩ := nodeRow hk ⟨i1, hi2⟩
+  obtain ⟨-, b1, b2, b3, b4⟩ := nodeRow hk ⟨j1, hj2⟩
+  have p := own_row hk hi h1
+  have q := own_row hk hj h2
+  rw [g] at q b3 b4
+  have e0 := r.e0; have e1 := r.e1; have l0 := r.l0; have lu := r.lu; have one := r.one; have two := r.two
+  have s1 := slot (w := tN k i.log2 1) (show i - 2 ^ i.log2 < tH k i.log2 - 2 ^ i.log2 by omega)
+  have s2 := bucket_slot (k := k) a3 a4
+  have s3 := slot (w := tN k i.log2 1) (show j - 2 ^ i.log2 < tH k i.log2 - 2 ^ i.log2 by omega)
+  have s4 := bucket_slot (k := k) b3 b4
+  by_contra hne
+  have d1 : i.log2 = 1 ∨ 2 ≤ i.log2 := by omega
+  rcases Nat.lt_or_gt_of_ne hne with c | c
+  · have k1 := slot (w := tN k i.log2 1) (show i - 2 ^ i.log2 < j - 2 ^ i.log2 by omega)
+    have k2 := bucket_slot (k := k) a3 c
+    rcases d1 with d1 | d1
+    · have := one d1; omega
+    · have := two d1; omega
+  · have k1 := slot (w := tN k i.log2 1) (show j - 2 ^ i.log2 < i - 2 ^ i.log2 by omega)
+    have k2 := bucket_slot (k := k) b3 c
+    rcases d1 with d1 | d1
+    · have := one d1; omega
+    · have := two d1; omega
+
 /-- Bytes subtracted from the ordinary bucket address. -/
 def correction (k d i : Nat) : Nat :=
   if k = 3 ∧ d = 7 then (i - 206) * 120 else 0
+
+theorem offset_eq {d i : Nat} (h : 2 ^ d ≤ i) :
+    bOff k d i + correction k d i = (i - 2 ^ d) * 2 ^ tN k d 5 := by
+  unfold bOff correction
+  split
+  · obtain ⟨rfl, rfl⟩ := ‹k = 3 ∧ d = 7›
+    rw [show 2 ^ tN 3 7 5 = 128 by decide +kernel]; omega
+  · omega
+
+theorem bucket_addr {d i v : Nat} (r : RowP k d) (h : 2 ^ d ≤ i) :
+    (BitVec.ofNat 64 i <<< tN k d 5) + BitVec.ofNat 64 v -
+      BitVec.ofNat 64 (correction k d i) =
+    BitVec.ofNat 64 ((2 ^ d * 2 ^ tN k d 5 + v) % 2 ^ 64 + bOff k d i) := by
+  rw [shiftW r.sh h, ← offset_eq h, ← Nat.add_assoc, ← bv_ofNat_add, BitVec.add_sub_cancel]
+
+theorem bucket_align {d i : Nat} (r : RowP k d) (h : 2 ^ d ≤ i) : bOff k d i % 8 = 0 := by
+  have a : (i - 2 ^ d) * 2 ^ tN k d 5 % 8 = 0 := by rw [Nat.mul_mod, r.al3]; simp
+  have b := offset_eq (k := k) h
+  unfold correction at b; split at b <;> omega
 
 /-- The mask and cap of the shallow leaf pairs override their deep row.
 Every nonce entry, including F quarters, uses a zero-bit join. -/
@@ -409,6 +803,36 @@ def capWord (k i : Nat) (w : Word) : Word :=
   if shortPair k i then (if k = 1 then 9 else 12) else w
 def maskWord (k i : Nat) (w : Word) : Word :=
   if shortPair k i ∨ tip0 k ≤ i then 0 else w
+
+theorem cap_word {i : Nat} :
+    capWord k i (BitVec.ofNat 64 (tN k i.log2 2)) = BitVec.ofNat 64 (capAt k i.log2 i) := by
+  unfold capWord capAt
+  split
+  · rename_i h
+    rcases of_decide_eq_true h with ⟨rfl, a, b⟩ | ⟨rfl, a, b⟩
+    · have e : i.log2 = 8 := (Nat.log2_eq_iff (by omega)).2 ⟨by omega, by omega⟩
+      rw [e]; decide +kernel
+    · have e : i.log2 = 7 := (Nat.log2_eq_iff (by omega)).2 ⟨by omega, by omega⟩
+      rw [e]; decide +kernel
+  · rfl
+
+theorem mask_word {d i : Nat} (r : RowP k d) :
+    maskWord k i (BitVec.ofNat 64 (tN k d 3)) = BitVec.ofNat 64 (2 ^ bitsAt k d i - 1) := by
+  unfold maskWord bitsAt
+  split
+  · rfl
+  · rw [r.bits]
+
+theorem bits_sib {i : Nat} (h : 2 ≤ i) (ev : tip0 k % 2 = 0) :
+    bitsAt k (i ^^^ 1).log2 (i ^^^ 1) = bitsAt k i.log2 i := by
+  have x : (i ^^^ 1) / 2 = i / 2 := by rw [Nat.xor_div_two]; simp
+  have lg : (i ^^^ 1).log2 = i.log2 := by rw [log2_half (by omega : 2 ≤ i ^^^ 1), log2_half h, x]
+  have sh : shortPair k (i ^^^ 1) = shortPair k i := by
+    unfold shortPair
+    apply decide_eq_decide.mpr
+    omega
+  unfold bitsAt
+  simp only [lg, sh, show (tip0 k ≤ i ^^^ 1) = (tip0 k ≤ i) by apply propext; omega]
 
 /-- Arithmetic required by the split-row machine. The two bucket formulas
 use the same correction. The state and both scratch arrays are disjoint
@@ -433,6 +857,51 @@ structure LayoutOK (k : Nat) (T : Tab) : Prop where
     T.ub i % 8 = 0 ∧ srTabLo ≤ T.ub i ∧ T.ub i + 8 * 2 ^ T.bt i ≤ bucketEnd k
   sep : ∀ i j a, 1 ≤ i → i < 2 * T.tip0 → 1 ≤ j → j < 2 * T.tip0 → Own T i a → Own T j a → i = j
   lu : ∀ i, T.Nd i → 4 ≤ i → T.lb i + 8 * 2 ^ T.bt i ≤ T.ub i
+
+theorem msT_layout (hk : k < 7) : LayoutOK k (msT k F tb hp x2 inp) := by
+  obtain ⟨t1, t2, ev, -⟩ := heads_ok k hk
+  have eE : ∀ i, (msT k F tb hp x2 inp).eb i = tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1 := fun _ => rfl
+  have eL : ∀ i, (msT k F tb hp x2 inp).lb i = tL k i.log2 + bOff k i.log2 i := fun _ => rfl
+  have eU : ∀ i, (msT k F tb hp x2 inp).ub i = tU k i.log2 + bOff k i.log2 i := fun _ => rfl
+  have eW : ∀ d j, (msT k F tb hp x2 inp).w d j = BitVec.ofNat 64 (tN k d j) := wordN k
+  have sh' : ∀ i : Nat, ((msT k F tb hp x2 inp).w i.log2 5).toNat = tN k i.log2 5 := fun _ => rfl
+  refine ⟨⟨rfl, t1, t2⟩, (counts_ok k hk).1.symm, fun i hi => ?_, fun i hi => ?_,
+    fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_,
+    fun _ _ _ a b c d => msT_sep hk a b c d, fun i hi h4 => ?_⟩
+  · exact (Nat.log2_lt (by have := hi.1; omega)).mpr (lt_of_lt_of_le hi.2 (counts_ok k hk).2)
+  · change i < 2 * tip0 k at hi
+    unfold Tab.sa
+    split
+    · subst k; rw [show tip0 3 = 412 from rfl] at hi; omega
+    · omega
+  all_goals obtain ⟨r, a1, a2, a3, a4⟩ := nodeRow hk hi
+  all_goals have s1 := slot (w := tN k i.log2 1) (show i - 2 ^ i.log2 < tH k i.log2 - 2 ^ i.log2 by omega)
+  all_goals have s2 := bucket_slot (k := k) a3 a4
+  all_goals have hr := msT_room hk hi
+  all_goals have hb := msT_bt hk hi
+  · have m1 : (i - 2 ^ i.log2) * tN k i.log2 1 % 8 = 0 := by rw [Nat.mul_mod, r.al1]; simp
+    have := r.al2; have := r.e0; have := r.e1
+    refine ⟨?_, ?_⟩
+    · rw [eW, eW, eE, ← BitVec.ofNat_mul, bv_ofNat_add]
+      exact congrArg _ (linW a3)
+    · rw [eE]; omega
+  · rw [eW]
+    exact ⟨cap_word, hr.2.1, by omega⟩
+  · rw [eW]
+    refine ⟨?_, bits_sib hi.1 ev, mask_word r⟩
+    change bitsAt k i.log2 i ≤ 20
+    unfold bitsAt; split <;> first | exact r.b20 | decide
+  · rw [sh']; exact r.sh
+  · have := bucket_align r a3
+    have := r.al4; have := r.l0; have := r.lu; have := r.u1
+    rw [sh', eW, eL]
+    exact ⟨bucket_addr r a3, by omega⟩
+  · have := bucket_align r a3
+    have := r.al5; have := r.l0; have := r.lu; have := r.u1
+    rw [sh', eW, eU]
+    exact ⟨bucket_addr r a3, by omega⟩
+  · have := r.two ((Nat.le_log2 (by omega)).mpr (by omega))
+    rw [eL, eU]; omega
 
 end ShrincsGolfCandidate.S2769.Machine.Sr
 
@@ -470,8 +939,26 @@ open ShrincsGolfCandidate.S2769.Scheme
 
 set_option maxRecDepth 8000
 
+/-- `entryS`: 34 instructions, `ms_zstate` (3 for each of 16,384 words), `ms_ztab` (10 for each of 132,800 blocks). -/
+abbrev cIn : Nat := 1377186
+
+/-- The twin check does not depend on addresses. -/
+def twN (k : Nat) : Nat := Top.twC (msT k 0 0 0 0 {}) (2 * tip0 k - 2) 2
+theorem twC_eq (k F tb hp : Nat) (x2 : Word) (inp : Inputs) : Top.twC (msT k F tb hp x2 inp) (2 * tip0 k - 2) 2 = twN k := by
+  have : ∀ N i, Top.twC (msT k F tb hp x2 inp) N i = Top.twC (msT k 0 0 0 0 {}) N i := fun N => by
+    induction N with
+    | zero => exact fun _ => rfl
+    | succ N ih => intro i; rw [Top.twC, Top.twC, ih]; rfl
+  exact this _ _
+
 /-- The tree of table `k`. -/
 def tabTr (k : Nat) : Tr := if k < 4 then htShape k else ftsShape k
+
+/-- Lazy-only retries reserve the offer cost separately at the caller. -/
+def lazyBase (k : Nat) : Tr → Nat
+  | .tip _ => 0
+  | .join _ _ l r => 206 * (Z.most l + Z.most r) + 85 * (l.cap + r.cap + 1) +
+      13900 * (ShrincsGolfCandidate.S2795.SKIP_K + 1) + (twN k + 74 * tip0 k + 58 * l.cap + 400)
 
 /-- SFIT list work before offers, including HASH. The final two million
 cycles are reserved separately for every row. T3 has eight million more. -/
@@ -495,6 +982,33 @@ private theorem sum6 : msSum 6 (tabTr 6) + 2000000 = listBudget 6 := by rfl
 theorem sum_tab {k : Nat} (hk : k < 7) : msSum k (tabTr k) + 2000000 = listBudget k := by
   interval_cases k
   exacts [sum0, sum1, sum2, sum3, sum4, sum5, sum6]
+
+theorem case_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) : k < 7 ∧ t = tabTr k := by
+  cases h with
+  | ht l _ _ hl _ => exact ⟨by omega, by rw [tabTr, if_pos hl]⟩
+  | fts _ _ _ u h4 h6 _ => exact ⟨by omega, by rw [tabTr, if_neg (by omega)]⟩
+
+
+theorem sum3_ok {c : Ctx} {t : Tr} {H w : Nat} (h : MsCase c t H 3 w) :
+    (130 + 512 + 14 * 32) * t.hard + SFit.sortBelow true t + 10000000 = SFit.lists 3 := by
+  rw [(case_tab h).2]
+  exact sum3
+
+/-- The lazy phase alone: its entries are paid by the second phase that does not run. -/
+theorem lazy_le {T : Tab} {c : Ctx} {t : Tr} {st : PSt} {i k x : Nat} (f : Fits T c t i k x) (e : Even t st) : 206 * tot st ≤ wT 206 T t i := by
+  obtain ⟨a1, a2, -⟩ := cr_le f e
+  have := tot_hs e
+  simp only [cr, wT, cEnt, cHlf] at a2 ⊢
+  omega
+
+/-- **Calls**: lazy phase, and lazy phase with second phase. -/
+theorem calls_ok {T : Tab} {c : Ctx} {β n k x m1 m2 : Nat} {tl tr : Tr} {l r : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (el : Even tl l) (er : Even tr r) :
+    tot l + tot r ≤ (Tr.join β n tl tr).hard ∧ (m1 + tot l ≤ tl.hardAt → m2 + tot r ≤ tr.hardAt → tot l + tot r + (m1 + m2) ≤ (Tr.join β n tl tr).hard) := by
+  obtain ⟨-, -, -, -, -, f6, f7⟩ := f
+  have a := (cr_le f6 el).2.2
+  have b := (cr_le f7 er).2.2
+  simp only [Tr.hard]
+  omega
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Wk
 
@@ -677,9 +1191,114 @@ theorem tip_ht {k d i n : Nat} (hk : k < 4) (hi : i < 2 ^ d)
   refine ⟨b, leaf_hdr hk (by omega) hn, fun x y => ?_⟩
   simp only [htCtx, if_pos c, a]
 
+theorem staged_ht {s : MachineState} {k d i : Nat} {nds : List (List Node)}
+    (hk : k < 4) (hi : i < 2 ^ d) (lo : tip0 k ≤ 2 ^ d + i) (up : 2 ^ d + i < 2 * tip0 k)
+    (ends : EndsAt s k nds) :
+    let lf := physical k (2 ^ d + i)
+    (nds.getD lf []).length = 3 ∧ ∀ j < 3,
+      NodeAt s (BitVec.ofNat 64 (0x70000 + 96 * lf + 32 * j)) ((nds.getD lf []).getD j 0) := by
+  have b := (leaf_route hk hi lo up).2.2
+  exact ⟨ends.size _ b, ends.mem _ b⟩
+
 /-! ### F headers -/
 
+theorem hdr_fts : ∀ u < 7, 4 ≤ u → tN u 0 2 = 127 ∧ tip0 u = 2 ^ (u + 2) ∧
+    (∀ j < 3, tN u (u + j) 6 = 5 * 2 ^ 8 + j * 2 ^ 28) ∧
+    ∀ d < u, 2 ≤ 2 ^ d →
+      (tN u d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 6 * 2 ^ 8 + (u - d - 1) * 2 ^ 28 := by
+  decide +kernel
+
+theorem owner_word {pos own : Nat} (hp : pos < 2 ^ 40) (ho : own < 2 ^ 16) :
+    BitVec.ofNat 64 pos ||| (BitVec.ofNat 64 own <<< 48) = BitVec.ofNat 64 (bgsWord1 pos 0 own) := by
+  apply BitVec.eq_of_toNat_eq
+  have e : (BitVec.ofNat 64 own <<< 48 : Word).toNat = 2 ^ 48 * own := by
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
+  rw [BitVec.toNat_or, e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : pos < 2 ^ 64),
+    Nat.or_comm, ← Nat.two_pow_add_eq_or_of_lt (by omega : pos < 2 ^ 48), BitVec.toNat_ofNat]
+  unfold bgsWord1; omega
+
+def ownerHdr (j x n : Nat) : Word :=
+  BitVec.ofNat 64 (5 * 2 ^ 8 + j * 2 ^ 28) + (BitVec.ofNat 64 n <<< 33) + (BitVec.ofNat 64 x <<< 16)
+
+theorem owner_hdr {j x n : Nat} (hj : j < 4)
+    (hx : x < 4096) (hn : n < 128) :
+    ownerHdr j x n = packHdr0 0 KIND_BGS_NODE 0 x j n 0 := by
+  rw [ownerHdr, pack_eq (by decide) (by decide) hx (by omega) hn,
+    shlN, shlN, ad8, ad8]
+  unfold KIND_BGS_NODE
+  apply congrArg (BitVec.ofNat 64)
+  ring
+
+/-- A root and its three child levels use the owner in word one, and only
+the local index in the header. Each eighth has its own nonce. -/
+theorem owner_asks {u pos i n : Nat} (hu : 4 ≤ u) (hu' : u < 7) (hp : pos < 2 ^ 40)
+    (hi : i < 2 ^ u) (hn : n < 128) (tops : List (Node × Node)) (ds : List Nat) :
+    let c := ftsCtx pos tops ds
+    let w := BitVec.ofNat 64 pos ||| (BitVec.ofNat 64 i <<< 48)
+    IsAsk (c.ask 3 i 0) (ownerHdr 0 0 0) w ∧
+    (∀ x < 2, IsAsk (c.ask 2 (2 * i + x) 0) (ownerHdr 1 x 0) w) ∧
+    (∀ x < 4, IsAsk (c.ask 1 (4 * i + x) 0) (ownerHdr 2 x 0) w) ∧
+    (∀ x < 8, IsAsk (c.ask 0 (8 * i + x) n) (ownerHdr 3 x n) w) := by
+  have h16 : i < 2 ^ 16 := lt_of_lt_of_le hi (Nat.pow_le_pow_right (by decide) (by omega))
+  have o := owner_word hp h16
+  refine ⟨⟨KIND_BGS_NODE, 0, bgsWord1 pos 0 i, 0, 0, 0,
+    owner_hdr (by decide) (by decide) (by decide), o, fun _ _ => rfl⟩,
+    fun x hx => ⟨KIND_BGS_NODE, 0, bgsWord1 pos 0 i, x, 1, 0,
+      owner_hdr (by decide) (by omega) (by decide), o, fun a b => ?_⟩,
+    fun x hx => ⟨KIND_BGS_NODE, 0, bgsWord1 pos 0 i, x, 2, 0,
+      owner_hdr (by decide) (by omega) (by decide), o, fun a b => ?_⟩,
+    fun x hx => ⟨KIND_BGS_NODE, 0, bgsWord1 pos 0 i, x, 3, n,
+      owner_hdr (by decide) (by omega) hn, o, fun a b => ?_⟩⟩
+  · simp only [ftsCtx, show (2*i+x)/2 = i by omega, show (2*i+x)%2 = x by omega]
+    rfl
+  · simp only [ftsCtx, show (4*i+x)/4 = i by omega, show (4*i+x)%4 = x by omega]
+    rfl
+  · simp only [ftsCtx, show (8*i+x)/8 = i by omega, show (8*i+x)%8 = x by omega]
+    rfl
+
+theorem merkle_ask {u d pos i : Nat} (hu : 4 ≤ u) (hu' : u < 7) (hp : pos < 2 ^ 40)
+    (hd : 1 ≤ d) (du : d < u) (hi : i < 2 ^ d) (tops : List (Node × Node)) (ds : List Nat) :
+    IsAsk ((ftsCtx pos tops ds).ask (u + 3 - d) i 0)
+      (BitVec.ofNat 64 (2 ^ d + i) <<< 16 + BitVec.ofNat 64 (tN u d 6)) (BitVec.ofNat 64 pos) := by
+  have nz : 2 ≤ 2 ^ d := Nat.le_trans (by decide : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by decide) hd)
+  have bd : 2 ^ d ≤ 1024 := Nat.pow_le_pow_right (by decide) (by omega : d ≤ 10)
+  have a := (hdr_fts u hu' hu).2.2.2 d du nz
+  have q := hdr_eq (n := 0) (kind := 6) (l := 0) (h2 := u - d - 1) (A := tN u d 6)
+    (by rw [a]; omega) (by decide) (by decide) (by omega) bd hi (by decide)
+  rw [show (BitVec.ofNat 64 0 <<< 33 : Word) = 0#64 by decide, BitVec.add_zero, BitVec.add_comm] at q
+  refine ⟨KIND_BGS_MERKLE, 0, bgsWord1 pos 0 0, i, u - d - 1, 0, q,
+    by unfold bgsWord1; congr 1; omega, fun a b => ?_⟩
+  rw [show u + 3 - d = u - d - 1 + 4 by omega]
+  simp only [ftsCtx, Nat.add_sub_cancel]
+  rfl
+
 /-! ### Dispatch arithmetic for the split rows -/
+
+/-- The dispatch compares the number of tips in x20, with no table index. -/
+theorem by_tip : ∀ k < 7, (tip0 k = 412 ↔ k = 3) ∧ (tip0 k = 992 ↔ k = 1) := by
+  decide +kernel
+
+theorem clear_end {k : Nat} (hk : k < 7) :
+    (if tip0 k = 412 then 0xdd3000 else 0x610000) = bucketEnd k := by
+  unfold bucketEnd
+  simp only [(by_tip k hk).1]
+
+theorem shifted_short {i : Nat} (lo : 206 ≤ i) (_hi : i < 256) (v : Nat) :
+    BitVec.ofNat 64 i <<< 3 + (BitVec.ofNat 64 v + 24720#64) =
+      (BitVec.ofNat 64 i <<< tN 3 7 5) + BitVec.ofNat 64 v -
+        BitVec.ofNat 64 (correction 3 7 i) := by
+  rw [show tN 3 7 5 = 7 by decide +kernel, shlN, shlN]
+  have z : correction 3 7 i = (i - 206) * 120 := by simp [correction]
+  rw [z, ← BitVec.add_assoc, ad8, show (24720#64 : Word) = BitVec.ofNat 64 24720 from rfl, ad8,
+    ad8, show 2 ^ 7 * i + v = 2 ^ 3 * i + v + 24720 + (i - 206) * 120 by omega,
+    ← ad8 _ ((i - 206) * 120), BitVec.add_sub_cancel]
+
+theorem short_child {i e : Nat} (lo : 103 ≤ i) (hi : i < 128) (he : e < 2) :
+    shortPair 3 (2*i+e) = true ∧
+    ((2*i+e) * 128) / 16 = (2*i+e) * 8 ∧
+    (2*i+e) * 8 + 24720 + correction 3 7 (2*i+e) = (2*i+e) * 128 := by
+  simp [shortPair, correction]
+  omega
 
 /-- At words 403–407 the shallow branch adds x7 − x11 to both the
 index and its field in the header. -/
@@ -698,6 +1317,78 @@ theorem adjust_leaf {k d i : Nat} (hk : k < 4) (hi : i < 2 ^ d)
   rcases a with ⟨u, rfl, v, _⟩ | ⟨u, v, w, _⟩ <;> split_ifs <;> omega
 
 variable {k F tb hp : Nat} {x2 : Word} {inp : Inputs}
+
+/-- The helper result is the logical table address, including the split row. -/
+theorem dispatch_addr (hk : k < 7) (i j : Nat) :
+    let T := msT k F tb hp x2 inp
+    BitVec.ofNat 64 i <<< (T.shift i).toNat + T.bias i j =
+      BitVec.ofNat 64 i <<< (T.w i.log2 5).toNat + T.w i.log2 j -
+        BitVec.ofNat 64 (correction k i.log2 i) := by
+  dsimp only [Tab.shift, Tab.bias, Tab.packed, msT]
+  simp only [(by_tip k hk).1]
+  split
+  · rename_i h
+    obtain ⟨rfl, lo, hi⟩ := h
+    have e : i.log2 = 7 := (Nat.log2_eq_iff (by omega)).2 ⟨by omega, by omega⟩
+    rw [e, BitVec.add_comm (24720 : Word), wordN 3 7 j]
+    exact shifted_short lo hi (tN 3 7 j)
+  · rename_i h
+    have z : correction k i.log2 i = 0 := by
+      unfold correction
+      split
+      · rename_i u
+        have hi : i < 256 := by
+          by_cases h0 : i = 0
+          · omega
+          have := ((Nat.log2_eq_iff h0).mp u.2).2
+          omega
+        omega
+      · rfl
+    rw [z, zero_add, BitVec.sub_zero]
+
+theorem dispatch_words (hk : k < 7) (i : Nat) :
+    let T := msT k F tb hp x2 inp
+    T.capW i = capWord k i (T.w i.log2 2) ∧
+      (i < T.tip0 → T.mask i = maskWord k i (T.w i.log2 3)) := by
+  dsimp only [Tab.capW, Tab.mask, Tab.packed, capWord, maskWord, shortPair, msT]
+  simp only [(by_tip k hk).1, (by_tip k hk).2, decide_eq_true_eq]
+  constructor
+  · split_ifs <;> first | rfl | omega
+  · intro h
+    split_ifs <;> first | rfl | omega
+
+/-- Turn the seven finite layout checks into the invariant used by the walks. -/
+theorem msT_ok (hk : k < 7)
+    (fr : F % 8 = 0 ∧ srTabHi ≤ F ∧ F + 144 ≤ MEMORY_BYTES)
+    (ht : tb % 8 = 0 ∧ F + 144 ≤ tb ∧ tb + 8 * msCount k ≤ MEMORY_BYTES)
+    (hh : hp % 8 = 0 ∧ 0x1060 ≤ hp ∧ hp + 64 * tip0 k ≤ 0x110000)
+    (sep : hp + 64 * tip0 k ≤ 0x70000 ∨ 0x88000 ≤ hp) :
+    TabOK (msT k F tb hp x2 inp) := by
+  have a := msT_layout (F := F) (tb := tb) (hp := hp) (x2 := x2) (inp := inp) hk
+  have z := heads_ok k hk
+  have high : bucketEnd k ≤ srTabHi := by unfold bucketEnd; split <;> decide
+  refine ⟨a.tip.2, ⟨z.2.2.2.1,z.2.2.2.2.1⟩, fr, ⟨ht.1, ?_⟩, ⟨hh.1, hh.2.2⟩, sep, a.eb,
+    fun i hi => ?_, fun i hi => ?_, a.sh, fun i hi => ?_, fun i hi => ?_, a.sep,
+    fun i hi h4 => Or.inl (a.lu i hi h4), ?_, hh.2.1, a.depth⟩
+  · have := a.rows
+    change tb + _ ≤ MEMORY_BYTES
+    omega
+  · exact ⟨(dispatch_words hk i).1.trans (a.cap i hi).1, (a.cap i hi).2⟩
+  · refine ⟨(a.bt i hi).1, (a.bt i hi).2.1, ?_⟩
+    split
+    · rename_i h
+      exact ((dispatch_words hk i).2 h).trans (a.bt i hi).2.2
+    · rename_i h
+      change bitsAt k i.log2 i = 0
+      exact if_pos (Or.inr (Nat.le_of_not_lt h))
+  · obtain ⟨e,align,lo,up⟩ := a.lb i hi
+    exact ⟨(dispatch_addr hk i 4).trans e, align, lo, up.trans high⟩
+  · obtain ⟨e,align,lo,up⟩ := a.ub i hi
+    exact ⟨(dispatch_addr hk i 7).trans e, align, lo, up.trans high⟩
+  · intro x lo _
+    change tb ≤ x at lo
+    change ¬ (0x1000 ≤ x ∧ x < 0x1060 ∨ F + 112 ≤ x ∧ x < F + 144) ∧ _
+    omega
 
 /-- The nonce row's header bias is shared by deep and shallow leaves. -/
 theorem tip_bias : ∀ l < 4, ∀ d < 11, 2 ^ d < 2 * tip0 l → tip0 l < 2 * 2 ^ d →

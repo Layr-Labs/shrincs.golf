@@ -219,6 +219,11 @@ theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = e
   simp only [expectedValue_def, S2795.Red.Gen.prob_unif_eq, probOutput_uniformSample, if_true]
   refine tsum_congr fun w => ?_
   rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Plant => trivial), Nat.card_eq_fintype_card]
+theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
+    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
+  rw [plant_unif, plant_unif]
+  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans h.symm⟩) (fun _ _ _ _ => trivial) f hf
+
 /-! ### Disclosed chain starts in a single tree -/
 
 theorem disclosed_start (c : ChainSeed) :
@@ -227,6 +232,30 @@ theorem disclosed_start (c : ChainSeed) :
   erw [disclosed_iff,signedStarts,Finset.mem_filter,and_iff_right (Finset.mem_univ _)]
   simp only [DiscK, ChainK, Nat.le_zero]
   rfl
+
+/-- A partial transcript only discloses points exposed by its completed sheet. -/
+theorem signedStarts_subset (g : Grp) (sheet : CosetNTT.Sheet g.1)
+    (hs : ∀ i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = List.ofFn (sheet i).val) :
+    signedStarts sw g ⊆ CosetNTT.exposed sheet := by
+  classical
+  intro p hp
+  obtain ⟨ds,h,e⟩ := (Finset.mem_filter.mp hp).2
+  rw [hs _ _ h] at e
+  apply Finset.mem_filter.mpr
+  refine ⟨Finset.mem_univ _, ?_⟩
+  rw [CosetNTT.depth, S54F.Row.start, Bind.row_top, ← CosetNTT.word_vec]
+  exact e
+
+theorem skip_of_sheets
+    (sheets : ∀ g : Grp, CosetNTT.Sheet g.1)
+    (hs : ∀ (g : Grp) i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = List.ofFn (sheets g i).val)
+    (hc : ∀ g, sheets g ∉ CosetNTT.crowded g.1) : SkipOk sw := by
+  have hw : ∀ i ds, sw i = some ds → WotsOK i.l.val ds := by
+    rintro ⟨l,t,i⟩ ds h
+    rw [hs ⟨l,t⟩ i ds h]
+    exact ((CosetNTT.word_iff _).mp (sheets ⟨l,t⟩ i).property).1
+  refine ⟨hw, fun g => lt_of_le_of_lt (Finset.card_le_card (signedStarts_subset g _ (hs g))) ?_⟩
+  exact lt_of_not_ge fun h => hc g (Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩)
 
 /-- Enumerate the actual tree addresses. Layer zero skips the 32 unused
 leaf numbers in each ten-bit block. The other addresses are consecutive. -/

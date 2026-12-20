@@ -10,10 +10,26 @@ rounds keep separate cut records, including the U16 raised rates. -/
 namespace PWS
 open Pair54.Row
 
+noncomputable def S2 (q : ℕ) : P512S.St := (selected q 0).S
+
+theorem state_eq {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
+    (selected q i).S = S2 q := by
+  interval_cases q <;> interval_cases i <;> rfl
+
 end PWS
 
 namespace PWS
 open Pair54.Row Pair54.Local11
+
+/-- All twelve rounds with the terminal coefficients for the 91-bit row. -/
+theorem mid2_all {q : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) :
+    P512S.InvP q PDW.KT (S2 q) (nextPair16 q) (nextOwn16 q) :=
+  current16 lo hi
+
+theorem mid2_route {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
+    P512S.InvP q PDW.KT (selected q i).S (nextPair16 q) (nextOwn16 q) := by
+  rw [state_eq lo hi route]
+  exact mid2_all lo hi
 
 end PWS
 
@@ -51,6 +67,22 @@ theorem owner_route {i : ℕ} (hi : i < 3) : Lane.Route (owners i) := by
   · exact Or.inl rfl
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr rfl)
+
+/-- Raw pair bound before subtracting any of the three clipping losses. -/
+theorem table_pair_all {i U q : ℕ} [NeZero U] (hi : i < 3) (hu : U = owners i)
+    (hq : q ≤ 28) :
+    Route.PairLe U q (if q = 0 then 0 else Loss.units 320 (source7 i q).raw) := by
+  by_cases z : q = 0
+  · subst q
+    simp only [if_true, Route.PairLe, ShrincsGolfCandidate.CodeW.avgSig, empty_path]
+    simp [ShrincsGolfCandidate.CodeW.umean]
+  rw [if_neg z]
+  subst U
+  apply pairTransport17 (owner_route hi)
+  rcases Nat.eq_or_lt_of_le (Nat.one_le_iff_ne_zero.mpr z) with e|lo
+  · subst q
+    exact le_trans (Row.one _) (by unfold Loss.units; positivity)
+  exact Local11.rawAll17 lo hq hi
 
 end PWK
 

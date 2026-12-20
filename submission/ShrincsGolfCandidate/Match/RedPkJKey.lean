@@ -200,6 +200,11 @@ theorem planted_key (w : Plant) (raw : CtrTab) :
       (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw))) :=
   isKey_decKey (fun _ => Nat.mod_lt _ (by decide)) fun _ => mem_alive
 
+theorem planted_Ycov_lt_one (w : Plant) (raw : CtrTab) (C : List GoodDigest) :
+    R97.Ycov (decPrm (decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)))
+      J3.rowCovered C < 1 :=
+  J3.real_Ycov_lt_one (planted_key w raw).acc_lt_one C
+
 /-! ### The line of attempts -/
 
 /-- First trial from `i` on, of `n`, that has a digest. -/

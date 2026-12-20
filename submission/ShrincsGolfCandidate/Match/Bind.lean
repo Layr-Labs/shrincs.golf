@@ -26,6 +26,27 @@ open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 section climb
 variable {h : Hash} {Q : Query → Prop} {ask : Nat → Nat → Node → Node → Query} {f : Nat → Nat → Node}
 
+/-- No call of `Q` hits a node of `f` from other children. -/
+def NoHit (h : Hash) (Q : Query → Prop) (ask : Nat → Nat → Node → Node → Query) (f : Nat → Nat → Node) : Prop :=
+  ∀ k i a b, Q (ask k i a b) → merkleNodeOf (h (ask k i a b)) = f (k + 1) i → a = f k (2 * i) ∧ b = f k (2 * i + 1)
+
+/-- **A matched path read backwards**: the node at the start, and every sibling that the verifier made. -/
+theorem climb_back (hn : NoHit h Q ask f) (sib : Nat → Node → Node) : ∀ n k idx cur, Within h Q (climbM ask sib n k idx cur) →
+    evalWithAnswerFn h (climbM ask sib n k idx cur) = f (k + n) (idx / 2 ^ n) →
+    cur = f k idx ∧ ∀ j < n, sib (k + j) (f (k + j) (idx / 2 ^ j)) = f (k + j) (idx / 2 ^ j ^^^ 1)
+  | 0, k, idx, cur, _, e => ⟨by simpa [climbM] using e, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
+  | n + 1, k, idx, cur, hw, e => by
+    rw [climbM, within_bind, within_hQuery] at hw
+    rw [climbM, evalWithAnswerFn_bind] at e
+    obtain ⟨h1, h2⟩ := climb_back hn sib n (k + 1) (idx / 2) _ hw.2 (by
+      rw [show k + 1 + n = k + (n + 1) by omega, Nat.div_div_eq_div_mul, ← pow_succ']; exact e)
+    obtain ⟨a, b⟩ := hn _ _ _ _ hw.1 h1
+    obtain ⟨c, d⟩ := order_back (f := fun i x => x = f k i) a b
+    refine ⟨c, fun j hj => ?_⟩
+    rcases j with _ | j
+    · rw [pow_zero, Nat.div_one, Nat.add_zero, ← c]; exact d
+    · have := h2 j (by omega)
+      rwa [show k + 1 + j = k + (j + 1) by omega, Nat.div_div_eq_div_mul, ← pow_succ'] at this
 end climb
 
 abbrev SWords : Type := Nat → Nat → Nat → Option (List Nat)
@@ -141,6 +162,36 @@ open S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_
 open S54F
 set_option maxHeartbeats 800000
 variable {l : Fin 4}
+
+theorem ht_lower (layer tree : Nat) (ends : List (List Node)) :
+    Lower (htCtx layer tree ends) where
+  ask := by
+    intro k i n a b
+    simp only [low,htCtx]; split <;> apply queryTag_wireCircuit
+  finish := by intros; exact onlyQueries_pure _ _
+
+private theorem guard_lower (p r o d i st n x) :
+    OnlyQueries low (ftsChainM p r o d i st n x) := by
+  induction n generalizing st x with
+  | zero => exact onlyQueries_pure _ _
+  | succ n ih =>
+    rw [ftsChainM]
+    exact onlyQueries_bind ((onlyQueries_hQuery _ _).mpr (queryTag_wireCircuit ..)) fun _ => ih _ _
+
+private theorem save_lower (U p r o d i e x) :
+    OnlyQueries low (ftsChainSaveM U p r o d i e x) := by
+  unfold ftsChainSaveM
+  exact onlyQueries_bind (guard_lower ..) fun _ =>
+    onlyQueries_bind (guard_lower ..) fun _ => onlyQueries_pure _ _
+
+theorem fts_lower (p : Nat) (tops : List (Node × Node)) (ds : List Nat) :
+    Lower (ftsCtx p tops ds) where
+  ask := by
+    intro k i n a b
+    simp only [low,ftsCtx]; split <;> apply queryTag_wireCircuit
+  finish := by
+    intro k i a
+    simp only [ftsCtx]; split <;> first | apply save_lower | exact onlyQueries_pure _ _
 
 def takes (l : Fin 4) (i : Fin (total l)) : Prop := skipOK l (unrankWots l i) = true
 instance (l : Fin 4) : DecidablePred (takes l) := by unfold takes; infer_instance
@@ -293,5 +344,24 @@ theorem signer_selected (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Search l) (
   refine ⟨w,by rw [selected,ok]; exact hw,?_⟩
   erw [read t h a i (key p)]
   exact (signer_code s.cr (a i (key p))).2.2 w hw
+
+/-- Fail-early trace with actual fullU acceptance, refusal, and reread. The
+padding words at failed leaves contribute no openings. -/
+theorem signer_two_visits (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Leaf l → Search l)
+    (pad : Sheet l) (post : Post l) (co : Coef l) (i j : Leaf l) (p : Pair)
+    (ok : signerSearch t (install t h a) (s i) i = some p)
+    (fail : signerSearch t (install t h a) (s j) j = none) :
+    ∃ w : HTWord l,
+      decodeHWotsTarget l (s i).cr (install t h a (wireHWots l t i 0 p.1.val p.2.val)) =
+        some (List.ofFn w.val) ∧
+      let y : Response l := some (w, opening post co i w)
+      let log := run (engines t h s) (coded (decode (signerRank l)) a,pad) post co
+        (revisit i j) (fun _ => none)
+      log = [(⟨i,true,true⟩,y),(⟨j,true,false⟩,none),(⟨i,true,false⟩,y),(⟨i,true,true⟩,y)] ∧
+      known log = Finset.univ.filter (fun q : Pos l => q.1 = i ∧ depth w q.2 = 0) ∧
+      (known log).card < D l := by
+  obtain ⟨w,hw,eq⟩ := signer_selected t h a (s i) i p ok
+  rw [signer_winner] at fail
+  exact ⟨w,eq,two_visits (engines t h s) (coded (decode (signerRank l)) a,pad) post co i j w hw fail⟩
 
 end ShrincsGolfCandidate.S2769.CosetNTT

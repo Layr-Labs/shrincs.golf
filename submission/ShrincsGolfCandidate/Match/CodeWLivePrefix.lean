@@ -101,6 +101,29 @@ theorem exact_bounds (q : ℕ) (s : Bool) (hn : n ≤ 13) (k j : ℕ) (p : Pop) 
     have e := portion_bounds 16 s (representative q p) d
     exact (mul_le_of_le_one_left (aux _ _).1 (pow_le_one₀ e.1 e.2)).trans (aux _ _).2
 
+theorem digit_error (s : Bool) (hn : n ≤ 13) (k : ℕ) (hj : j < 79) (p : Pop) (hp : load p = q) :
+    bracket (exactBin q s k n j p) (digitBin s k n j p) (cost q n) := by
+  induction n generalizing p j with
+  | zero =>
+    rw [exactBin,digitBin,show cost q 0 = 1 by simp [cost]]
+    exact floor_bracket _ (bounds (p 0) (p 1) k j).1
+  | succ n ih =>
+    have hr := col_lt (show n < 13 by omega)
+    rw [exactBin,digitBin,show cost q (n+1) = cost q n + q + 78*24*2^20 + 1 by unfold cost; ring]
+    apply round_error 16 s hr p hp k _ (cont (exactBin q s k n) j)
+    · intro t
+      simp [cont,show ¬79 ≤ j by omega]
+    · intro d _ t
+      unfold cont
+      split
+      · exact (exact_bounds q s (show n ≤ 13 by omega) k _ _).2
+      · positivity
+    · intro d _ t ht
+      unfold cont
+      split
+      · exact ih (by omega) (by omega) t ht
+      · simp [bracket]
+
 def projected (q : ℕ) (s : Bool) (n : ℕ) (p : Pop) (c t : ℚ) (j : ℕ) :=
   c * exactBin q s 2 n j p - t^2 * exactBin q s 0 n j p
 
@@ -190,6 +213,19 @@ def integer (q k j : ℕ) (s : Bool) := (rounded (weights 16) 64)^[q] (digitBin 
 def mixed (q k j : ℕ) := (3 * endpoint q k j true + 5 * endpoint q k j false) / 8
 def proposed (q k j : ℕ) := (3 * integer q k j true + 5 * integer q k j false) / 8
 
+theorem close_lane (q k : ℕ) (hj : j < 79) (s : Bool) :
+    bracket (endpoint q k j s) (integer q k j s) (cost q 13 + q) := by
+  apply seed_error (.inl rfl)
+  intro p hp
+  simp [load] at hp
+  exact digit_error s le_rfl _ hj p hp
+
+theorem close_bin (hq : q ≤ 28) (k : ℕ) (hj : j < 79) :
+    bracket (mixed q k j) (proposed q k j) Clip.err := by
+  have h := mix_error (close_lane q k hj true) (close_lane q k hj false)
+  have size : cost q 13 + q + 1 ≤ Clip.err := by unfold cost Clip.err; omega
+  exact ⟨h.1,h.2.trans (add_le_add le_rfl (Nat.cast_le.mpr size))⟩
+
 theorem collect (s : Bool) (q : ℕ) (t : ℚ) (A : Finset ℕ) :
     (∑ j ∈ A, (endpoint q 2 j s - t^2 * endpoint q 0 j s)) ≤
       2^193 * ∑ x ∈ univ.erase (0 : Fin 8), launch 16 q x t s := by
@@ -212,6 +248,24 @@ theorem selected_bound (q : ℕ) (t : ℚ) (A : Finset ℕ) :
 
 def debit (q : ℕ) (t : ℚ) (j : ℕ) :=
   (proposed q 2 j : ℚ) - t^2 * (proposed q 0 j + (Clip.err : ℚ))
+
+theorem lower_bound (hq : q ≤ 28) (t : ℚ) :
+    (∑ j ∈ range 79, max 0 (debit q t j)) / 2^193 ≤ forks 16 q t := by
+  let A := (range 79).filter fun j => 0 < debit q t j
+  rw [div_le_iff₀ (by positivity),mul_comm]
+  refine le_trans ?_ (selected_bound q t A)
+  unfold A
+  rw [sum_filter]
+  apply sum_le_sum
+  intro j hj
+  have hj := mem_range.mp hj
+  unfold debit
+  split
+  next h =>
+    rw [max_eq_right h.le]
+    exact sub_le_sub (close_bin hq 2 hj).1 (mul_le_mul_of_nonneg_left (close_bin hq 0 hj).2
+      (sq_nonneg _))
+  next h => exact max_le le_rfl (le_of_not_gt h)
 
 /-- A natural-number test, allowing a lower approximation to the second
 moment and an upper approximation to the mass. -/
@@ -251,5 +305,12 @@ theorem test_le (hb : 0 < b) (v w x y : ℕ → ℕ) (f : ℕ)
   apply sum_le_sum
   intro j hj
   exact one_le hb _ _ _ _ (hv j (mem_range.mp hj)) (hw j (mem_range.mp hj))
+theorem certified (hq : q ≤ 28) (hb : 0 < b) (v w : ℕ → ℕ) (f : ℕ)
+    (hv : ∀ j, j < 79 → v j ≤ proposed q 2 j)
+    (hw : ∀ j, j < 79 → proposed q 0 j ≤ w j)
+    (test : f * 2^17 * b^2 ≤ credit a b v w) :
+    Loss.units 176 f ≤ forks 16 q ((a : ℚ)/b) :=
+  (test_le hb v w _ _ f hv hw test).trans (lower_bound hq _)
+
 end
 end Pair54.Row.Live.Pairs.Fork

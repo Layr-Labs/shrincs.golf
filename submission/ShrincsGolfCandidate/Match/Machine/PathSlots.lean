@@ -17,12 +17,52 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
+/-- 64 bits of `N` from bit `P`. -/
+abbrev wd (N P : Nat) : Word := BitVec.ofNat 64 (N / 2 ^ P)
+
+theorem wd_bit (N P i : Nat) : (wd N P).getLsbD i = (decide (i < 64) && N.testBit (P + i)) := by
+  rw [BitVec.getLsbD_ofNat, Nat.testBit_div_two_pow, Nat.add_comm]
+
+theorem funnel (N P : Nat) : wd N (64 * (P / 64)) >>> (P % 64) ||| (wd N (64 * (P / 64) + 64) <<< 1) <<< (63 - P % 64) = wd N P := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, wd_bit, hi, decide_true, Bool.true_and]
+  by_cases h : P % 64 + i < 64
+  · have h2 : i < 63 - P % 64 ∨ i - (63 - P % 64) < 1 := by omega
+    rw [show 64 * (P / 64) + (P % 64 + i) = P + i by omega]
+    rcases h2 with h2 | h2 <;> simp [h, h2]
+  · have h1 : ¬ i < 63 - P % 64 := by omega
+    have h2 : ¬ i - (63 - P % 64) < 1 := by omega
+    have h3 : i - (63 - P % 64) < 64 := by omega
+    have h4 : i - (63 - P % 64) - 1 < 64 := by omega
+    rw [show 64 * (P / 64) + 64 + (i - (63 - P % 64) - 1) = P + i by omega]
+    simp [h, h1, h2, h3, h4]
+
 /-! ### Rows -/
 
 /-- `slotBits` of a route. -/
 def row (a b : Nat) : List Nat := (List.range (4 + (a + b))).map (ftsBits (4 + (a + b))) ++ (List.range 4).flatMap fun l =>
   (List.range (htHeight l - (if l = 1 then a else if l = 3 then b else 0) - 1 - if l = 3 then 1 else 0)).map fun j =>
     mBit l (if j + 1 = 1 then htHeight l - 1 else htHeight l - (if l = 1 then a else if l = 3 then b else 0) - (j + 1))
+
+theorem sh_lt (l lf : Nat) : shallow l lf < 2 := by unfold shallow; split_ifs <;> decide
+
+theorem slotBits_eq (p : HTPos) : slotBits p = row (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) := by
+  have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
+  have h2 : shallow 2 p.lf2.val = 0 := if_neg (Nat.not_le.mpr p.lf2.isLt)
+  have e : ∀ l < 4, shallow l (p.leafAt l) = if l = 1 then shallow 1 p.lf1.val else if l = 3 then shallow 3 p.lf3.val else 0 := by
+    intro l hl
+    interval_cases l
+    exacts [h0, rfl, h2, rfl]
+  unfold slotBits row
+  refine congrArg₂ _ rfl ?_
+  refine List.flatMap_congr fun l hl => ?_
+  have hl4 := List.mem_range.mp hl
+  simp only [layLen, layBits, pathLen, e l hl4, Nat.succ_ne_zero, if_false]
+
+/-- Start offsets in the stream, shared with the signer. -/
+def offs (a b j : Nat) : Nat := (((row a b).take j).map fun x => 120 - x).sum
+theorem slotOff_eq (p : HTPos) (j : Nat) : slotOff p j = offs (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) j := by rw [slotOff, slotBits_eq]; rfl
 
 end ShrincsGolfCandidate.S2769.Machine.PathP
 

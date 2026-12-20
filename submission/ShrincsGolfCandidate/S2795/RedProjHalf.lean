@@ -31,6 +31,17 @@ theorem someRoot_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) : someRoot U S 
 theorem halfBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : HalfBad a → HalfBad b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (histAt_mono h p) H⟩
 theorem rootBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : RootBad a → RootBad b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (histAt_mono h p) H⟩
 
+theorem surcharge_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : surcharge a ≤ surcharge b := by
+  classical
+  unfold surcharge
+  refine add_le_add ?_ ?_
+  · by_cases h1 : HalfBad a
+    · rw [if_pos h1, if_pos (halfBad_mono h h1)]
+    · rw [if_neg h1]; exact bot_le
+  · by_cases h1 : RootBad a
+    · rw [if_pos h1, if_pos (rootBad_mono h h1)]
+    · rw [if_neg h1]; exact bot_le
+
 theorem surcharge_eq (a : List GoodDigest) : surcharge a = 1 / 2 * ind (HalfBad a) + ind (RootBad a) := by
   classical
   unfold surcharge ind; split_ifs <;> simp
@@ -94,5 +105,18 @@ theorem surcharge_game {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey 
     _ = Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + (1 / 2 * ofQ (1 / 2 ^ 367) + ofQ (1 / 2 ^ 367)) := by
       generalize ofQ (1 / 2 ^ 367) = x; simp only [div_eq_mul_inv, one_mul]; ring
     _ ≤ _ := by rw [h3]; exact add_le_add le_rfl (add_le_add (mul_le_of_le_one_left' h4) le_rfl)
+
+/-- **Surcharge of `Q` calls**: `Q * halfCost`, and `2^-366` for too many early digests. -/
+theorem surcharge_total {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
+    Q * (cE * expectedValue (detGame P A Q LIFETIME) (fun c => surcharge c.sd)) ≤ Q * halfCost P + ofQ (1 / 2 ^ 366) := by
+  obtain ⟨n5, n6⟩ : 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 := by decide +kernel
+  have hc : (Q : ℝ≥0∞) * cE ≤ 1 := by
+    have h1 : ofQ 1 = 1 := by unfold ofQ; simp
+    rw [← ofQ_nat Q, ← h1]; unfold cE; rw [← ofQ_mul (by positivity)]
+    refine ofQ_mono (le_trans ?_ n6)
+    rw [mul_comm]; exact mul_le_mul_of_nonneg_left (by exact_mod_cast hQ) n5
+  calc _ ≤ Q * (cE * (Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + ofQ (1 / 2 ^ 366))) := by gcongr; exact surcharge_game hP A hQ
+    _ = Q * halfCost P + Q * cE * ofQ (1 / 2 ^ 366) := by unfold halfCost; ring
+    _ ≤ _ := add_le_add le_rfl (mul_le_of_le_one_left' hc)
 
 end ShrincsGolfCandidate.S2795.Security

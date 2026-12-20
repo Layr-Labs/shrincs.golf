@@ -212,6 +212,124 @@ lemma pT_anti {R : Type*} [Fintype R] [DecidableEq R] [Nonempty R] {n n' m m' : 
       exact ⟨(a, b), by simpa using e, rfl⟩
   rw [← this]; rfl
 
+/-- One node: too few matched twin-free pairs. `δ` is for lists that lose two entries to one coincidence;
+two coincidences cost `M ^ 4 / |V| ^ 2`. -/
+theorem node_le' [Nonempty V] (res : V → R) (hb : Bal res) (U I J : Finset γ) (hd : Disjoint I J)
+    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (δ : ℝ)
+    (d1 : pT R (n - 2) n T ≤ δ) (d2 : pT R (n - 1) (n - 1) T ≤ δ) (d3 : pT R n (n - 2) T ≤ δ) :
+    pr (fun h => cntU res U I J h < T) ≤ pT R n n T
+      + (M : ℝ) ^ 2 * (δ / Fintype.card V)
+      + (M : ℝ) ^ 4 * (1 / (Fintype.card V : ℝ) ^ 2) := by
+  classical
+  have hV : (0 : ℝ) < Fintype.card V := by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V)
+  set E1 : (γ → V) → Prop := fun h => cntS res I J h < T
+  set E2 : γ × γ → (γ → V) → Prop := fun a h => h a.1 = h a.2 ∧ cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T
+  set E3 : (γ × γ) × (γ × γ) → (γ → V) → Prop := fun a h => h a.1.1 = h a.1.2 ∧ h a.2.1 = h a.2.2
+  set Q : Finset ((γ × γ) × (γ × γ)) := (U.offDiag ×ˢ U.offDiag).filter
+    fun a => a.1.1 ≠ a.2.1 ∧ a.1.1 ≠ a.2.2
+  have cover : ∀ h, cntU res U I J h < T →
+      (E1 h ∨ ∃ a ∈ U.offDiag, E2 a h) ∨ ∃ a ∈ Q, E3 a h := by
+    intro h hlt
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨⟨h1, h2⟩, h3⟩ := hcon
+    by_cases hc : ∃ a ∈ U.offDiag, h a.1 = h a.2
+    · obtain ⟨a, ha, hab⟩ := hc
+      have h2' : T ≤ cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) h := by
+        by_contra hh; exact h2 a ha ⟨hab, not_le.1 hh⟩
+      have hu : ∀ x ∈ U, x ≠ a.1 → x ≠ a.2 → Uniq U h x := by
+        intro x hx hx1 hx2 y hy hyx hyv
+        refine h3 ((x, y), a) ?_ ⟨hyv.symm, hab⟩
+        simp only [Q, mem_filter, mem_product, mem_offDiag]
+        exact ⟨⟨⟨hx, hy, hyx.symm⟩, mem_offDiag.1 ha⟩, hx1, hx2⟩
+      refine absurd (h2'.trans (card_le_card ?_)) (not_le.2 hlt)
+      intro p hp
+      simp only [mem_filter, mem_product, mem_sdiff, mem_insert, mem_singleton, not_or] at hp ⊢
+      obtain ⟨⟨⟨p1, p2, p3⟩, p4, p5, p6⟩, p7⟩ := hp
+      exact ⟨⟨p1, p4⟩, hu _ (hI p1) p2 p3, hu _ (hJ p4) p5 p6, p7⟩
+    · push Not at hc
+      have hu : ∀ x ∈ U, Uniq U h x := fun x hx y hy hyx => hc (y, x) (mem_offDiag.2 ⟨hy, hx, hyx⟩)
+      refine absurd ((not_lt.1 h1).trans (card_le_card ?_)) (not_le.2 hlt)
+      intro p hp
+      simp only [mem_filter, mem_product] at hp ⊢
+      exact ⟨hp.1, hu _ (hI hp.1.1), hu _ (hJ hp.1.2), hp.2⟩
+  have cU : (#U.offDiag : ℝ) ≤ (M : ℝ) ^ 2 := by
+    have : #U.offDiag ≤ M ^ 2 := by
+      rw [offDiag_card, sq]; exact (Nat.sub_le _ _).trans (Nat.mul_le_mul hM hM)
+    exact_mod_cast this
+  have cQ : (#Q : ℝ) ≤ (M : ℝ) ^ 4 := by
+    calc (#Q : ℝ) ≤ #U.offDiag * #U.offDiag := by
+          exact_mod_cast (card_filter_le _ _).trans (card_product _ _).le
+      _ ≤ (M : ℝ) ^ 2 * (M : ℝ) ^ 2 := by gcongr
+      _ = _ := by ring
+  have b1 : pr E1 ≤ pT R n n T := pr_cntS_le res hb I J hd hn hm
+  have b2 : pr (fun h => ∃ a ∈ U.offDiag, E2 a h) ≤
+      #U.offDiag * (δ / Fintype.card V) := by
+    refine pr_exists _ _ _ fun a ha => ?_
+    obtain ⟨_, _, hne⟩ := mem_offDiag.1 ha
+    have sz : ∀ K : Finset γ, #K - #(({a.1, a.2} : Finset γ) ∩ K) ≤ #(K \ {a.1, a.2}) := fun K => by
+      have := card_sdiff_add_card_inter K {a.1, a.2}
+      rw [inter_comm] at this
+      omega
+    have two : #(({a.1, a.2} : Finset γ) ∩ I) + #(({a.1, a.2} : Finset γ) ∩ J) ≤ 2 := by
+      rw [← card_union_of_disjoint (disjoint_of_subset_left inter_subset_right
+        (disjoint_of_subset_right inter_subset_right hd))]
+      exact (card_le_card (union_subset inter_subset_left inter_subset_left)).trans card_le_two
+    have sI := sz I
+    have sJ := sz J
+    have hd' := disjoint_of_subset_left (sdiff_subset (s := I) (t := {a.1, a.2}))
+      (disjoint_of_subset_right (sdiff_subset (s := J) (t := {a.1, a.2})) hd)
+    have main : pr (fun h => cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T) ≤ δ := by
+      rcases (by omega : #(({a.1, a.2} : Finset γ) ∩ I) = 0 ∨ (#(({a.1, a.2} : Finset γ) ∩ I) ≤ 1 ∧
+          #(({a.1, a.2} : Finset γ) ∩ J) ≤ 1) ∨ #(({a.1, a.2} : Finset γ) ∩ J) = 0) with h | h | h
+      · exact (pr_cntS_le res hb _ _ hd' (by omega) (by omega)).trans d3
+      · exact (pr_cntS_le res hb _ _ hd' (by omega) (by omega)).trans d2
+      · exact (pr_cntS_le res hb _ _ hd' (by omega) (by omega)).trans d1
+    rw [pr_coord a.1 (fun h => h a.2) (fun h => cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T)]
+    · exact div_le_div_of_nonneg_right main hV.le
+    · intro h v; simp [Function.update_of_ne hne.symm]
+    · intro h v
+      have : cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) (Function.update h a.1 v)
+          = cntS res (I \ {a.1, a.2}) (J \ {a.1, a.2}) h := by
+        unfold cntS
+        congr 1
+        refine filter_congr fun p hp => ?_
+        simp only [mem_product, mem_sdiff, mem_insert, mem_singleton, not_or] at hp
+        rw [Function.update_of_ne hp.1.2.1, Function.update_of_ne hp.2.2.1]
+      rw [this]
+  have b3 : pr (fun h => ∃ a ∈ Q, E3 a h) ≤ #Q * (1 / (Fintype.card V : ℝ) ^ 2) := by
+    refine pr_exists _ _ _ fun a ha => ?_
+    simp only [Q, mem_filter, mem_product, mem_offDiag] at ha
+    obtain ⟨⟨⟨_, _, n1⟩, _, _, n2⟩, n3, n4⟩ := ha
+    rw [pr_coord a.1.1 (fun h => h a.1.2) (fun h => h a.2.1 = h a.2.2)]
+    · have : pr (fun h : γ → V => h a.2.1 = h a.2.2) ≤ 1 / Fintype.card V := by
+        have := pr_coord (V := V) a.2.1 (fun h => h a.2.2) (fun _ => True)
+          (fun h v => by simp [Function.update_of_ne n2.symm]) (fun _ _ => Iff.rfl)
+        simp only [and_true] at this
+        rw [this]
+        exact div_le_div_of_nonneg_right (pr_le_one _) hV.le
+      calc _ ≤ 1 / (Fintype.card V : ℝ) / Fintype.card V := div_le_div_of_nonneg_right this hV.le
+        _ = _ := by rw [div_div, sq]
+    · intro h v; simp [Function.update_of_ne n1.symm]
+    · intro h v; simp [Function.update_of_ne n3.symm, Function.update_of_ne n4.symm]
+  have p0 : 0 ≤ δ / Fintype.card V := div_nonneg ((pr_nonneg _).trans d1) hV.le
+  calc _ ≤ _ := pr_mono cover
+    _ ≤ (pr E1 + pr fun h => ∃ a ∈ U.offDiag, E2 a h) + pr fun h => ∃ a ∈ Q, E3 a h :=
+        (pr_or _ _).trans (add_le_add_left (pr_or _ _) _)
+    _ ≤ _ := add_le_add (add_le_add b1 (b2.trans (mul_le_mul_of_nonneg_right cU p0)))
+        (b3.trans (mul_le_mul_of_nonneg_right cQ (by positivity)))
+
+/-- One node: too few matched twin-free pairs. `ε` is for full lists, `ε'` for lists that lose two
+entries to one coincidence; two coincidences cost `M ^ 4 / |V| ^ 2`. -/
+theorem node_le [Nonempty V] (res : V → R) (hb : Bal res) (U I J : Finset γ) (hd : Disjoint I J)
+    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) :
+    pr (fun h => cntU res U I J h < T) ≤ pT R n n T
+      + (M : ℝ) ^ 2 * (pT R (n - 2) (n - 2) T / Fintype.card V)
+      + (M : ℝ) ^ 4 * (1 / (Fintype.card V : ℝ) ^ 2) := by
+  have : Nonempty R := ⟨res (Classical.arbitrary V)⟩
+  exact node_le' res hb U I J hd hI hJ hn hm hM _ (pT_anti le_rfl (by omega) T)
+    (pT_anti (by omega) (by omega) T) (pT_anti (by omega) le_rfl T)
+
 end node
 
 end ShrincsGolfCandidate.Match

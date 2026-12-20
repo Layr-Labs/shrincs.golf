@@ -100,6 +100,10 @@ theorem machine_game (sub : Submission) (adv : Adversary sub.sizes) :
       rcases result with ⟨final, log⟩
       cases final <;> rfl
 
+theorem machine_experiment (sub : Submission) (adv : Adversary sub.sizes) :
+    experiment (machinePrograms sub) adv = sub.securityExperiment adv := by
+  simp only [experiment, Submission.securityExperiment, machine_game]
+
 /-! ### 2. Shared Random Oracle and Query Cutoff -/
 
 def shared : QueryImpl World (StateT (QueryCache HashSpec) ProbComp) :=
@@ -118,6 +122,14 @@ def cut {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
 @[simp] theorem cut_pure {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
     (value : α) (budget : Nat) :
     cut charge (pure value) budget = pure (some value) := rfl
+
+theorem cut_query {ι α : Type} {spec : OracleSpec ι} (charge : spec.Domain → Nat)
+    (q : spec.Domain) (next : spec.Range q → OracleComp spec α) (budget : Nat) :
+    cut charge ((liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= next) budget =
+      if charge q ≤ budget then
+        (liftM (OracleSpec.query q) : OracleComp spec (spec.Range q)) >>= fun answer =>
+          cut charge (next answer) (budget - charge q)
+      else pure none := rfl
 
 def runWithState {ι α σ : Type} {spec : OracleSpec ι}
     (impl : QueryImpl spec (StateT σ ProbComp)) (charge : spec.Domain → Nat)
@@ -257,6 +269,14 @@ theorem shared_eager {α : Type} (program : OracleComp World α) (D : Finset Que
                 simp only [f, hval, extend_update D c g q hq hc v]
               · unfold tableDraw
                 exact @absorb D _ _ (tableSampler D) α ⟨q, hq⟩ f
+
+theorem shared_ext {α : Type} (p q : OracleComp World α)
+    (heq : ∀ hash, 𝒮[simulateQ (fixed hash) p] = 𝒮[simulateQ (fixed hash) q]) :
+    𝒮[(simulateQ shared p).run' ∅] = 𝒮[(simulateQ shared q).run' ∅] := by
+  classical
+  let D := footprint p ∪ footprint q
+  rw [shared_eager p D Finset.subset_union_left, shared_eager q D Finset.subset_union_right]
+  exact evalSPMF_bind_congr' _ fun g => heq _
 
 theorem shared_event_le {α β : Type} (p : OracleComp World α) (q : OracleComp World β)
     (ep : α → Prop) (eq : β → Prop)
@@ -523,6 +543,11 @@ theorem game_dom {sizes : Sizes} (h : Hash) (machine ideal : Programs sizes)
     · exact pure_dom h false
     · exact bind_dom h (verify_dom h machine ideal entry pk log forgery) (fun _ => pure_dom h _)
 
+/-- Machine hash-call lower bound contract for S = 2,790. -/
+def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop :=
+  ∀ (h : Hash) (p : Program) (input : Input Sizes95 p),
+    calls h (idealProgram p input) ≤ calls h ((sub95 layout image).run p input)
+
 theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
     (hsec : IdealSecure ideal)
     (hout : ∀ (h : Hash) (p : Program) (input : Input sub.sizes p),
@@ -541,6 +566,13 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
   apply raw_dom h (machinePrograms sub p input) (ideal p input)
   · rw [machinePrograms, evalWithAnswerFn_map]; exact hout h p input
   · rw [machinePrograms, calls_map]; exact hcalls h p input
+
+theorem submission_security_of_ideal (layout : Layout) (image : Program → Riscv.Image)
+    (hsec : IdealSecure (sizes := Sizes95) idealProgram)
+    (hout : OutputRefines layout image)
+    (hcalls : CallsDom layout image) :
+    (sub95 layout image).Security :=
+  security_of_ideal (sub := sub95 layout image) (ideal := idealProgram) hsec hout hcalls
 
 /-! ### 6. Keygen makes at least `KEYGEN_COMPS / 6` calls -/
 

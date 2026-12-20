@@ -1,5 +1,18 @@
--- Modified 2026-12-19 (Yukon, VM keygen): keygen 3,224 (VM-hosted keygen, S54KgTop), signer 26,032, verifier 10,320, total 39,576 bytes.
--- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 7,305 and signer 26,032 (PR 1037), verifier 10,320 (PR 1035), total 43,657 bytes.
+-- Modified 2026-12-19 (Yukon, signer 2B): signer 24,104 -> 23,452 bytes (5,439 code words + 1,696 data bytes); total 39,916 -> 39,264.
+-- Modified 2026-12-19 (Yukon, keygen+signer K1L): keygen 6,980 -> 6,656 bytes (1,606 code words + 232 data bytes); total 40,240 -> 39,916.
+-- Modified 2026-12-19 (Yukon, signer M1): signer 25,232 -> 24,104 bytes (leaf chain loop); total 42,009 -> 40,881.
+-- Modified 2026-12-19 (Yukon, verify VS): total 248 bytes lower (verifier 9,404 -> 9,156).
+-- Modified 2026-12-19 (Yukon, verify VT): total 228 bytes lower (verifier 9,632 -> 9,404).
+-- Modified 2026-12-19 (Yukon, keygen KD): keygen 7,145 -> 6,980 bytes (1,687 code words + 232 data bytes); total 42,009 -> 41,844.
+-- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72); total 42,081 -> 42,009.
+-- Modified 2026-12-19 (Yukon, signer D): total 42,081 bytes (Guard hash calls share the owner's copies).
+-- Modified 2026-12-19 (Yukon, verify T2): total 332 bytes lower (verifier 9,964 -> 9,632).
+-- Modified 2026-12-19 (Yukon, verify L): verifier 9,964 bytes (352 fewer).
+-- Modified 2026-12-19 (Yukon, signer G): total 42,877 bytes (generators in dead holes).
+-- Modified 2026-12-19 (Yukon, verify V2): verifier 10,316 bytes (68 fewer).
+-- Modified 2026-12-19 (Yukon, verify V1): verifier 10,384 bytes (60 fewer).
+-- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88); total 43,305 -> 43,217.
+-- Modified 2026-12-19 (Yukon, signer K): total 43,305 bytes (signer books generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer S): total 43,781 bytes (signer 26,032: the lower search shares the selector's walk).
 -- Modified 2026-12-18 (Yukon, signer C): total 44,149 bytes (signer F tables generated at start-up).
 -- Modified 2026-12-18 (Yukon, signer B): total 44,305 bytes (signer 26,556).
@@ -87,7 +100,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 39576 :=
+    (submission.image .verify).byteSize = 39264 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

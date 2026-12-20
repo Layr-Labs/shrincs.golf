@@ -66,6 +66,11 @@ theorem prfQuery_injective : Function.Injective
       obtain rfl := Fin.ext hc
       exact Prod.ext hk rfl
 
+theorem prfAny_roundtrip (sk : BitVec 128) (c : PrfCall) :
+    prfAny (prfQuery sk c) = some (sk,c) :=
+  S2795.Red.decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
+    (fun _ _ _ _ e => prfQuery_injective e) trivial
+
 abbrev Fe : Type := Fin P_F
 
 /-- One coefficient frame per tree, shared by every visit and leaf. -/
@@ -132,6 +137,14 @@ def HTab.siteQ (t : HTab) (s : Site) : Query := canonicalQuery t.vals s
 
 /-- Counter answers of leaf `w`, for carry 0. Kept for files outside `Red*`; the plant no longer asks them. -/
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
+
+/-- The counter search of 2,762 on the counter answers `f`. Kept for files outside `Red*`. -/
+def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (decodeHWotsTarget l 0) (skipOK l) f c 0 SKIP_K
+
+def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
+
+/-- The pair that leaf `w` signs; `none` if the search below failed. -/
+noncomputable def msgPair (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA v (sr w.sub) w.sub
 
 def topTree : STree := .ht 3 ⟨0, by decide⟩
 
@@ -205,6 +218,8 @@ abbrev CtrTab : Type := WotsLeaf → CtrN → BitVec 256
 abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
 
 def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w).map Prod.snd
+
+def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
 
 /-- Counter 0, and the word that the search in the tree below found (layer 0: the few-time top). -/
 noncomputable def wordsOf (v : CircuitVals) (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>

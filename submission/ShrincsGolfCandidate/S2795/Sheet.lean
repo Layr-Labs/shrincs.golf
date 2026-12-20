@@ -57,6 +57,7 @@ def keygen : Nat := tree 3 + 1
 /-- z^n ≤ sn/10^12 * 2^ip with grid 2^-14: keygen-1, few-time (16/32/64), trees 0..2, opening of layer 3, caps, siblings -/
 def ws : List (Nat × Nat × Nat × Nat) := [(394594, 1, 11237, 1608651765248), (807423, 3, 9087, 1468788292957), (860159, 3, 12779, 1717093097614), (868351, 3, 13352, 1759226700998), (585340, 2, 8205, 1414991569015), (895468, 3, 13530, 1772524617203), (585340, 2, 8205, 1414991569015), (540, 0, 38, 1001608934114), (735795, 3, 2353, 1104670204817), (1092462, 4, 10935, 1588229539473), (1084330, 4, 10366, 1550453684074), (1614943, 6, 14740, 1865623935410), (1145, 0, 81, 1003432692304), (935, 0, 66, 1002796120741), (1145, 0, 81, 1003432692304)]
 theorem ws_ok : ws.all (fun x => decide (16 * x.1 * 2^14 ≤ (2^14 * x.2.1 + x.2.2.1) * BUDGET_SIGN ∧ 2^x.2.2.1 * (10^12)^(2^14) ≤ x.2.2.2^(2^14))) = true := by decide +kernel
+theorem ws_n : ws.map (·.1) = [keygen - 1, FS 16 + 1, FS 32 + 1, FS 64 + 1, tree 0, tree 1, tree 2, 22*42 - 389 + 5, CR 0, CR 1, CR 2, CR 3, 21*54+6+5, 22*42+6+5, 21*54+6+5] := by decide +kernel
 def z (i : Nat) : ℚ := let x := ws.getD i (0,0,0,0); (x.2.2.2 : ℚ) / 10^12 * 2^x.2.1
 def ZR : ℚ := 1 + 29613885/10^13
 theorem zr_ok : let t : ℚ := 16*693147181/(3744996*10^9); 1 + t + t^2 ≤ ZR := by decide +kernel
@@ -71,6 +72,11 @@ def b0 : ℚ := (679901/12500000000 : ℚ)
 def a2 : ℚ := (307219/2 : ℚ)
 def b2 : ℚ := (2567/2 : ℚ)
 def zF : ℚ := (123568691673/10000000000 : ℚ)
+theorem affine : Sr 0*zT 0*(Sr 1*zT 1*(Sr 2*zT 2*(Sr 3*zT 3))) ≤ a0 ∧
+  Sr 0*zT 0*(Sr 1*zT 1*(Sr 2*zT 2*f 3 + f 2) + f 1) + f 0 ≤ b0 ∧
+  zC 0*zT 0*(zC 1*zT 1*(Sr 2*zT 2*(Sr 3*zT 3))) ≤ a2 ∧
+  zC 0*(zT 0*(zC 1*(zT 1*(Sr 2*zT 2*f 3 + f 2) + sib 1)) + sib 0) ≤ b2 ∧
+  (npos 0*slot 0 : Nat)/(Z:ℚ)*z 1 + (npos 1*slot 1 : Nat)/(Z:ℚ)*z 2 + (npos 2*slot 2 : Nat)/(Z:ℚ)*z 3 ≤ zF := by decide +kernel
 def U : List Nat := [20369792465, 20463024284, 20557113425, 20652071771, 20747911425, 20844644715, 20942284202, 21040842682, 21140333194, 21240769024, 21342163713, 21444531061, 21547885133, 21652240270, 21757611089, 21864012494, 21971459684, 22079968155, 22189553713, 22300232479, 22412020898, 22524935746, 22638994105, 22754207803, 22869662901, 22837295007, 1000000]
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^6
 /-- potential after `j` rejected positions; the danger term uses the largest few-time cost and the heaviest leaves -/
@@ -82,6 +88,8 @@ theorem moment : z 0 * ZR * Uq 0 ≤ 2^16 ∧ z 0 * ZR * Uq 0 ≤ (65536 : ℚ) 
 def wt : Nat → Nat | 0 => 5360129 | 1 => 335009 | 2 => 10470 | _ => 164
 theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) := by decide +kernel
 def Nc : Nat → Nat → Nat | 0, _ => 1 | n+1, j => (25*36 + wt 0 + wt 2 + wt 3 + 512*36*j) * Nc n j + wt 1 * Nc n (j+1)
+/-- a layer loses at most 1/32 of its leaves; heaviest leaves 6·423/Z3 and 6·960/Z1 times the average -/
+theorem goodpos : (2/32*(6*423/Z3) + 2/32*(6*423/Z3)*(6*960/Z1) : ℚ) ≤ 3/16 ∧ 299 ≤ (33-7)*(423/32) := by decide +kernel
 theorem rejcap : Nc 26 0 * 2^402 ≤ (Z - 3*Z/16)^26 ∧ Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 := by decide +kernel
 theorem fuel : (400:ℚ) ≤ 2^26 * (13/16) * acc := by decide +kernel
 /-- **wire**: 2^5 top chain bits, 9 salt bits, guard 155, 132 chains, 6 single and 30 doubled nodes, counters, carried digits -/
@@ -102,8 +110,10 @@ theorem tail3 : (423 : ℚ) * (1/2^34 + (q 3/10^7)^14) ≤ 27/32/2^25 ∧ (Nat.c
 /-- surviving weight: strong tier `Zm`, weak tier `Zw` (heaviest possible leaves lost) -/
 def Zm : Nat := Z - (36*(k0-1) + 512*36*(failStrong 1-1) + 512*Z1*6*(failStrong 2-1))
 def Zw : Nat := Z - (36*(k0-1) + 512*36*(failWeak 1-1) + 512*Z1*6*(failWeak 2-1) + 2^18*Z1*6*(failWeak 3-1))
+theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*(2/2^164) + 1/2^161 ≤ (1/2^160 : ℚ) ∧ (1 - (Zm:ℚ)/Z) ≤ 3/10^5 := by decide +kernel
 /-! security -/
 def LD : Nat := 2^40 + 2^31 + 2^20
+theorem chernoff : ((2:ℚ)^20 - (2^31 + 2^20 + 1) * (1/2048 - (1/2048)^2/2)) ≤ -255 ∧ (2:ℚ)^31/2048 = 2^20 := by norm_num
 /-- upper bounds of e^-x (over 2^160) for x = (LD-128)*slot/Y, Y = Z, Zm, Zw, with x rounded down to 2^-80 -/
 def ex : List (Nat × Nat) := [(11847923119420336828579464, 81012436541653907901271914714678698062630535), (11848148140398505196311860, 80997358857838692466925449533414446894527217), (12012301669885223574546944, 70713176700977280780867860886145662016881316), (14217507743304404194295357, 11410434225891912846844718779490071970115687), (14217777768478206235574232, 11407885880605940072039016756322108762996966), (14414762003862268289456333, 9692605931050077854786181552702938721810405), (17061009291965285033154428, 1085932285046916720375719442037965011712991), (17061333322173847482689079, 1085641259984387700175046246711045227010485), (17297714404634721947347599, 892830064834945243255974408494608837817880)]
 def Y : Nat → Nat | 0 => Z | 1 => Zm | _ => Zw
@@ -140,5 +150,6 @@ def half : ℚ := c*((npos 2 * 128 : Nat) * ((LD*36 : Nat)/(Zm*1024 : ℚ))^8 + 
 /-- firewall: allowance from a paper proof, not computed here -/
 def fire : ℚ := 1/10^4/2^127
 def sl : ℚ := 2/2^367 + 3/2^160 + 1/2^145
+def perQ : ℚ := 1/(2^127*(1+5/2^24))
 -- The closing sums of 2,790 (`security_main`, `security`, `weak`) are gone: with the tables of the 47-word code the first two are false. The new ones are in `Match/NumSec.lean`.
 end ShrincsGolfCandidate.S2795.Sheet

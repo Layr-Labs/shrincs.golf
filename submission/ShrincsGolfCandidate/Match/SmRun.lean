@@ -58,6 +58,12 @@ theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List G
     rw [(mergeFrameR1_spec hf w sd (fun _ => none) 0).1]
     exact k.charge_le earlier sd
 
+theorem baseGuessR1_add_outBound_le_cE (w : Plant) (earlier : List Check)
+    (sd : List GoodDigest) (q : Query) :
+    baseGuessR1 w earlier sd q + outBound w q ≤ cE :=
+  (add_le_add (baseGuessR1_le_baseGuess w earlier sd q) le_rfl).trans
+    (J4.baseGuess_add_outBound_le_cE w q)
+
 theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (q : Query) : baseGuessR1 w earlier sd q ≤ PkE.nS :=
   (baseGuessR1_le_baseGuess w earlier sd q).trans (J4.baseGuess_le_nS w q)
@@ -175,6 +181,15 @@ theorem record_fresh (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = 
   unfold DetSt.record
   rw [hd]; exact if_neg (checkMemo_none hm)
 
+theorem record_shared (st : DetSt) (W : CWords) (i : Key) (v : RawLane)
+    (hd : hMsgFrameM (addr i v) = none) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
+    let post := st.record W (addr i v) y
+    let old := states st.sd st.checks
+    (old i).ans v = none ∧ states post.sd post.checks =
+      Function.update old i ((old i).query v y) := by
+  rw [record_fresh st W hd hm]
+  exact ⟨hm, states_cons ..⟩
+
 theorem record_memo (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = none)
     {z : BitVec 256} (hm : checkMemo st q = some z) (y : BitVec 256) : st.record W q y = st := by
   obtain ⟨c,hc,e,-⟩ := checkMemo_some hm
@@ -199,6 +214,14 @@ theorem addSig_sd (st : DetSt) (x : Signed) : ∀ g ∈ st.sd, g ∈ (st.addSig 
 
 theorem addSig_checks (st : DetSt) (x : Signed) : (st.addSig x).checks = st.checks := by
   unfold DetSt.addSig; split <;> rfl
+
+theorem states_addSig (st : DetSt) (x : Signed) (i : Key) :
+    let a := states st.sd st.checks i
+    let b := states (st.addSig x).sd (st.addSig x).checks i
+    a.disc ⊆ b.disc ∧ b = a.disclose b.disc ∧ b.ans = a.ans ∧
+      b.seenH = a.seenH ∧ b.credit = a.credit := by
+  rw [addSig_checks]
+  exact ⟨disc_mono (addSig_sd st x) i,rfl,rfl,rfl,rfl⟩
 
 theorem Valid.addSig {st : DetSt} (hv : Valid st.sd st.checks) (x : Signed) :
     Valid (st.addSig x).sd (st.addSig x).checks := by
@@ -510,6 +533,57 @@ theorem flagged_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     exact (weight_zero w raw (hv.cons _ (checkMemo_none hm) y).consistent
       (of_decide_eq_true hflag).2).le
   · exact le_rfl
+
+/-- Only tests completed by this call can cause a first hit. -/
+def completed (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256) :=
+  sp.rawOut v y = sp.rawTarget v ∨ ∃ s ∈ newSyns a.queried v, ∃ x z,
+    (a.query v y).ans (synEndpoints s).1 = some x ∧
+    (a.query v y).ans (synEndpoints s).2 = some z ∧ sp.synOut s x z = sp.synTarget s
+
+theorem completed_iff (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256)
+    (hf : a.ans v = none) (hn : ¬ GroupHit sp a.ans) :
+    GroupHit sp (a.query v y).ans ↔ completed sp a v y := by
+  constructor
+  · rintro (⟨u,z,hu,h⟩ | ⟨s,x,z,hx,hz,h⟩)
+    · by_cases e : u = v
+      · subst u; simp only [GroupState.query, Function.update_self, Option.some.injEq] at hu
+        subst z; exact .inl h
+      · simp only [GroupState.query, Function.update_of_ne e] at hu
+        exact (hn (.inl ⟨u,z,hu,h⟩)).elim
+    · have hready : s ∈ synReady (a.query v y).queried :=
+        mem_synReady.mpr ⟨by simp [GroupState.queried,hx], by simp [GroupState.queried,hz]⟩
+      have nv := GroupState.not_mem_queried_of_none hf
+      rw [GroupState.queried_query, synReady_insert nv, Finset.mem_union] at hready
+      refine .inr ⟨s,hready.resolve_left ?_,x,z,hx,hz,h⟩
+      intro hold
+      obtain ⟨h1,h2⟩ := mem_synReady.mp hold
+      have e1 : (synEndpoints s).1 ≠ v := fun e => nv (e ▸ h1)
+      have e2 : (synEndpoints s).2 ≠ v := fun e => nv (e ▸ h2)
+      simp only [GroupState.query, Function.update_of_ne e1] at hx
+      simp only [GroupState.query, Function.update_of_ne e2] at hz
+      exact hn (.inr ⟨s,x,z,hx,hz,h⟩)
+  · rintro (h | ⟨s,-,h⟩)
+    · exact .inl ⟨v,y,by simp [GroupState.query],h⟩
+    · exact .inr ⟨s,h⟩
+
+theorem shared_flag (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
+    (i : Key) (v : RawLane) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
+    checkFlag w raw (billed w raw) st (addr i v) y = true ↔
+      ¬ billed w raw st.checks ∧ completed (spec w i) (states st.sd st.checks i) v y := by
+  rw [checkFlag, decide_eq_true_eq]
+  refine and_congr_right fun hn => ?_
+  have h0 := mt (billed_iff w raw st.sd hv.consistent).mpr hn
+  rw [billed_iff w raw st.sd (hv.cons _ (checkMemo_none hm) y).consistent, plain_shared, states_cons,
+    or_iff_right (fun h => h0 (.inl h)),
+    ← completed_iff _ _ _ _ hm (fun h => h0 (.inr ⟨i,h⟩))]
+  constructor
+  · rintro ⟨j,hj⟩
+    by_cases he : j = i
+    · subst j; rw [Function.update_self] at hj; exact hj
+    · rw [Function.update_of_ne he] at hj
+      exact (h0 (.inr ⟨j,hj⟩)).elim
+  · intro h
+    exact ⟨i,by rw [Function.update_self]; exact h⟩
 
 end
 end ShrincsGolfCandidate.J8.Shared

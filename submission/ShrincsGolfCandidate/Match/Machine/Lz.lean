@@ -203,6 +203,8 @@ def lzLoopCode : List (BitVec 32) := [
   0x0003ce03#32, 0x01c58023#32, 0x00138393#32, 0x00158593#32, 0xfff30313#32, 0xfe0316e3#32,
   0xf8c59ee3#32]
 
+theorem lzLoopCode_length : lzLoopCode.length = 26 := rfl
+
 abbrev lzD1Code : List (BitVec 32) := (lzLoopCode.drop 1).take 3
 abbrev lzLitCode : List (BitVec 32) := (lzLoopCode.drop 4).take 4
 abbrev lzM1Code : List (BitVec 32) := (lzLoopCode.drop 9).take 3
@@ -911,5 +913,59 @@ theorem BytesAt.dataAt {s : MachineState} {B n M : Nat} {target : List Byte} (hb
     List.getElem?_take_of_lt hj, List.getElem?_drop,
     bytesMatch_get target M 0 hm (8 * i + j) (by omega), Nat.zero_add]
   rfl
+
+theorem bytesMatch_split (l : List Byte) (k M i : Nat) (hk : k ≤ l.length) :
+    bytesMatch l M i = (bytesMatch (l.take k) M i && bytesMatch (l.drop k) M (i + k)) := by
+  conv_lhs => rw [← List.take_append_drop k l]
+  rw [bytesMatch_append, List.length_take, Nat.min_eq_left hk]
+
+/-- A list matches the buffer if its pieces of `k` bytes do (one kernel evaluation per piece). -/
+theorem bytesMatch_pieces (M k : Nat) : ∀ (m : Nat) (l : List Byte) (i : Nat),
+    l.length ≤ k * m →
+    (∀ j < m, bytesMatch ((l.drop (k * j)).take k) M (i + k * j) = true) →
+    bytesMatch l M i = true := by
+  intro m
+  induction m with
+  | zero =>
+    intro l i hl _
+    have hnil : l = [] := List.eq_nil_of_length_eq_zero (by omega)
+    subst hnil; rfl
+  | succ m ih =>
+    intro l i hl h
+    have h0 := h 0 (by omega)
+    rw [Nat.mul_zero, List.drop_zero, Nat.add_zero] at h0
+    by_cases hlk : k ≤ l.length
+    · rw [bytesMatch_split l k M i hlk, h0, Bool.true_and]
+      apply ih (l.drop k) (i + k) (by rw [List.length_drop, Nat.mul_succ] at *; omega)
+      intro j hj
+      have hj1 := h (j + 1) (by omega)
+      rw [Nat.mul_succ, Nat.add_comm (k * j) k, ← Nat.add_assoc] at hj1
+      rw [List.drop_drop]
+      exact hj1
+    · rw [List.take_of_length_le (by omega)] at h0
+      exact h0
+
+/-- The whole unpacking loop: from the packed data at offset `k` of the region (stream starting
+`pad` bytes into it) to the unpacked list `target` filling the region. -/
+theorem unpack_run {im : Image} {base : Word} (hcode : CodeAt im base lzLoopCode)
+    {B n k c pad N f Mf : Nat} {target : List Byte}
+    (hB : B % 8 = 0) (hn : n % 8 = 0) (hk : k % 8 = 0)
+    (hBn : B + n ≤ MEMORY_BYTES) (hkn : k + pad ≤ n) (hN : N < 2 ^ (8 * c))
+    (hrun : lzRun n f (N <<< (8 * k)) (k + pad) 0 = some Mf)
+    (hlen : target.length = n) (hm : bytesMatch target Mf 0 = true)
+    (s : MachineState) (hpc : s.pc = base)
+    (h10 : s.getReg .x10 = W (B + k + pad)) (h11 : s.getReg .x11 = W B)
+    (h12 : s.getReg .x12 = W (B + n))
+    (hdata : DataAt (natBytes c N) (B + k) s)
+    (hzero : ∀ a : Word, B ≤ a.toNat → a.toNat < B + n → (a.toNat < B + k ∨ B + k + c ≤ a.toNat) →
+      s.getMem a = 0#64) :
+    ∃ t j, j ≤ 6 * n + 8 * (n - (k + pad)) ∧ Steps im s j j t ∧ t.pc = base + W (4 * 26) ∧
+      t.getReg .x2 = s.getReg .x2 ∧ DataAt target B t ∧ MemEqOutside [(B, B + n)] s t := by
+  have hm24 : MEMORY_BYTES = 2 ^ 24 := rfl
+  obtain ⟨t, j, hj, st, htpc, ht2, htb, htout⟩ :=
+    loop_run hcode hB hBn f (N <<< (8 * k)) (k + pad) 0 Mf s (Nat.zero_le _) hkn hrun hpc
+      (by rw [h10, Nat.add_assoc]) (by rw [h11, Nat.add_zero]) h12
+      (BytesAt.init hB hk (by omega) hN hdata hzero)
+  exact ⟨t, j, by omega, st, htpc, ht2, htb.dataAt hB hn (by omega) hlen hm, htout⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Lz

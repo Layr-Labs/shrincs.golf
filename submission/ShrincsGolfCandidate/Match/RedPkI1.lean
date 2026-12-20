@@ -52,6 +52,83 @@ theorem New.tail {c : RCache} {q : Query} {k : BitVec 256 → OracleComp HashSpe
   rw [cache_ne c v hne]
   exact m x (List.mem_cons_of_mem _ hx)
 
+theorem run_query (g : Nat → BitVec 256) (q : Query) (k : BitVec 256 → OracleComp HashSpec α) (i : Nat) :
+    runS g (hQuery q >>= k) i = ((runS g (k (g i)) (i + 1)).1, q :: (runS g (k (g i)) (i + 1)).2) := rfl
+
+/-- **Every run on a stream is a run on a hash**, if the program never repeats a call. -/
+theorem run_hash (g : Nat → BitVec 256) (p : OracleComp HashSpec α) : ∀ (c : RCache) (i : Nat), New c p →
+    ∃ h, Agr c h ∧ asked h p = (runS g p i).2 ∧ evalWithAnswerFn h p = (runS g p i).1 := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact fun c i _ => ⟨_, agr_self c, rfl, rfl⟩
+  | query_bind q k ih =>
+    intro c i e
+    have e : New c (hQuery q >>= k) := e
+    obtain ⟨h, h1, h2, h3⟩ := ih (g i) (c.cacheQuery q (g i)) (i + 1) (e.tail (g i))
+    obtain ⟨h4, h5⟩ := agr_cache e.head h1
+    refine ⟨h, h4, ?_, ?_⟩
+    · change asked h (hQuery q >>= k) = (runS g (hQuery q >>= k) i).2
+      rw [run_query, ← h2, ← h5]; rfl
+    · change evalWithAnswerFn h (hQuery q >>= k) = (runS g (hQuery q >>= k) i).1
+      rw [run_query, ← h3, ← h5]; rfl
+
+/-- A run reads only its own part of the stream. -/
+theorem run_congr {f g : Nat → BitVec 256} (p : OracleComp HashSpec α) : ∀ i, (∀ j, i ≤ j → j < i + (runS g p i).2.length → f j = g j) → runS f p i = runS g p i := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact fun _ _ => rfl
+  | query_bind q k ih =>
+    intro i e
+    change runS f (hQuery q >>= k) i = runS g (hQuery q >>= k) i
+    have e : ∀ j, i ≤ j → j < i + (runS g (hQuery q >>= k) i).2.length → f j = g j := e
+    rw [run_query] at e
+    simp only [List.length_cons] at e
+    rw [run_query, run_query, e i le_rfl (by omega), ih (g i) (i + 1) fun j h1 h2 => e j (by omega) (by omega)]
+
+/-- **A uniform stream is a random oracle** for a program that never repeats a call. -/
+theorem stream_law (p : OracleComp HashSpec α) : ∀ (c : RCache) (i : Nat), New c p → (∀ h, Agr c h → i + (asked h p).length ≤ TIMES) →
+    𝒮[(simulateQ HashSpec.randomOracle p).run' c] = 𝒮[do let f ← $ᵗ (TimeN → BitVec 256); pure (runS (stream f) p i).1] := by
+  induction p using OracleComp.inductionOn with
+  | pure a =>
+    intro c i _ _
+    apply evalSPMF_ext; intro y; simp [runS]
+  | query_bind q k ih =>
+    intro c i e hl
+    have e : New c (hQuery q >>= k) := e
+    have hl : ∀ h, Agr c h → i + (asked h (hQuery q >>= k)).length ≤ TIMES := hl
+    have hi : i < TIMES := by
+      have := hl _ (agr_self c)
+      have a : asked (fun q => (c q).getD 0) (hQuery q >>= k) = q :: asked (fun q => (c q).getD 0) (k ((c q).getD 0)) := rfl
+      rw [a, List.length_cons] at this; omega
+    have hl' : ∀ v h, Agr (c.cacheQuery q v) h → i + 1 + (asked h (k v)).length ≤ TIMES := fun v h hh => by
+      obtain ⟨h1, h2⟩ := agr_cache e.head hh
+      have a : asked h (hQuery q >>= k) = q :: asked h (k v) := by rw [← h2]; rfl
+      have := hl h h1
+      rw [a, List.length_cons] at this; omega
+    rw [simulateQ_bind, simulateQ_spec_query, StateT.run'_eq, StateT.run_bind, map_bind]
+    change 𝒮[(HashSpec.randomOracle q).run c >>= fun u => (simulateQ HashSpec.randomOracle (k u.1)).run' u.2] = _
+    rw [randomOracle.run_eq, e.head]
+    simp only [bind_assoc, pure_bind]
+    let F : (TimeN → BitVec 256) → ProbComp α := fun f => pure (runS (stream f) (hQuery q >>= k) i).1
+    trans 𝒮[do let v ← $ᵗ BitVec 256; let f ← $ᵗ (TimeN → BitVec 256); F (Function.update f ⟨i, hi⟩ v)]
+    · apply evalSPMF_bind_congr' _
+      intro v
+      rw [ih v (c.cacheQuery q v) (i + 1) (e.tail v) (hl' v)]
+      apply evalSPMF_bind_congr' _
+      intro f
+      have h0 : stream (Function.update f ⟨i, hi⟩ v) i = v := by simp [stream, Nat.mod_eq_of_lt hi]
+      have h1 : runS (stream (Function.update f ⟨i, hi⟩ v)) (k v) (i + 1) = runS (stream f) (k v) (i + 1) := by
+        refine run_congr _ _ fun j j1 j2 => ?_
+        obtain ⟨h, a1, a2, _⟩ := run_hash (stream f) (k v) (c.cacheQuery q v) (i + 1) (e.tail v)
+        have := hl' v h a1
+        rw [a2] at this
+        have hj : j < TIMES := by omega
+        have hne : (⟨j % TIMES, Nat.mod_lt _ (by decide)⟩ : TimeN) ≠ ⟨i, hi⟩ := fun e => by
+          have := congrArg Fin.val e
+          simp only [Nat.mod_eq_of_lt hj] at this
+          omega
+        simp only [stream, Function.update_of_ne hne]
+      simp only [F, run_query, h0, h1]
+    · exact absorb (⟨i, hi⟩ : TimeN) F
+
 end ShrincsGolfCandidate.S2769.Red.PkI
 
 namespace ShrincsGolfCandidate.S2769.Red.Memo

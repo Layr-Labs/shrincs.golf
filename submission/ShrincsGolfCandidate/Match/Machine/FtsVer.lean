@@ -1,4 +1,7 @@
--- Modified 2026-12-18 (Yukon, merge M9: kasimir47's verifier from PR 1035 (6439128f)): this file is kasimir47's PR 1035 version (verifier 2,256 code words + 1,296 data bytes = 10,320 bytes), on RKursatV's signer from PR 1037 (92501051).
+-- Modified 2026-12-19 (Yukon, verify VS): the verifier helpers moved down by 78 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, verify VT): the verifier helpers moved down by 57 words; addresses follow.
+-- Modified 2026-12-19 (Yukon, verify V2): `bgs_verify` costs at most 22,880.
+-- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
@@ -33,9 +36,9 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 shrincs_block e1 := symRun {} (cut 171 8) 0x18a4#64 40
-shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x29bc#64 40
+shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x27a0#64 40
 shrincs_block eTest := symRun {} (cut 186 2) 0x18e0#64 40
-shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x29f0#64 40
+shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x27d4#64 40
 shrincs_block fTest := symRun {} (cut 222 3) 0x1970#64 40
 shrincs_block e2 := symRun {} (cut 179 3) 0x18c4#64 40
 shrincs_block e3 := symRun {} (cut 188 7) 0x18e8#64 40
@@ -118,7 +121,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 k <<< 5 := by
     simp only [hy, Result.toState_getReg, e2.res, RegFile.get, E.eval, BinOp.eval, H.x25, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x29bc#64 := rfl
+  have ypc : y.pc = 0x27a0#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hk H.bound
   have ob : eRestore.res.obligs y := by
@@ -264,7 +267,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x7 = 0x30a0#64 + BitVec.ofNat 64 h <<< 5 := by
     simp only [hy, Result.toState_getReg, f1.res, RegFile.get, E.eval, BinOp.eval, H.x21, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x29f0#64 := rfl
+  have ypc : y.pc = 0x27d4#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hh H.bound
   have ob : fRestore.res.obligs y := by
@@ -404,12 +407,12 @@ theorem mid {e : Env gd p} {s : MachineState} {cur : Node} (h0 : Lv e 0 s) (hpc 
 /-- The whole routine. -/
 theorem whole (MG : MergeSpec) {e : Env gd p} {s : MachineState} (hs : e.s0 = s) (hpc : s.pc = Survive.VF_PC_bgs_verify) (hsp : s.getReg .x2 + 18446744073709551472#64 = e.sp)
     (hra : s.getReg .x1 = e.ra) :
-    Sim s (ftsVerifyM gd p) 23875 655 (fun t r => t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
+    Sim s (ftsVerifyM gd p) 22880 655 (fun t r => t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
       RegsPreserved (.x2 :: allClob) e.s0 t ∧ MemEqOutside e.rg e.s0 t ∧ NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2) := by
   have hu6 : 4 ≤ gd.pos.uLog ∧ gd.pos.uLog ≤ 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
   have how := owner_lt gd 0
   obtain ⟨n, hn⟩ : ∃ n, gd.pos.uLog - 1 = n + 1 := ⟨gd.pos.uLog - 2, by omega⟩
-  have hK : sumK (14 + 1) = 23233 ∧ sumB (14 + 1) = 645 := by decide
+  have hK : sumK (14 + 1) = 22325 ∧ sumB (14 + 1) = 645 := by decide
   obtain ⟨t, st, ht⟩ := entry (e := e) hs hpc hsp hra
   have hE : ftsVerifyM gd p = (ftsVerifyRoundsM gd p ROUNDS 0 >>= fun t =>
       (do let ans ← hQuery (wireRootN gd.pos.nat (gd.owner 0) 0 t.1 t.2); pure (merkleNodeOf ans)) >>= fun r =>
@@ -475,6 +478,17 @@ theorem bgsVerify_of (MG : FtsVerP.MergeSpec) : Survive.VerifyTopP.BgsVerifySpec
     · exact ha _ (by simp)
     · simp only [stk] at hs
       simp only [e, hn]; omega
+
+/-- The outstanding merge and hypertree contracts suffice for all verifier obligations. -/
+theorem verify_of_merge_ht (MG : FtsVerP.MergeSpec) (HT : Survive.VerifyTopP.HtSpec)
+    {image : Program → Image} (hv : image .verify = Survive.verifyImage) :
+    Top.ProgOkP layout69 image .verify ∧
+    (Top.sub69 layout69 image).VerificationCycles 550800 ∧
+    ∀ (h : Hash) (input : Input Red.Sizes69 .verify),
+      (evalWithAnswerFn h ((Top.sub69 layout69 image).run .verify input)).compressions ≤ 2259 := by
+  have BG := bgsVerify_of MG
+  exact ⟨Survive.progOkP_of BG HT hv, Survive.verify_cycles_of BG HT hv,
+    Survive.verify_compressions_of BG HT hv⟩
 
 end ShrincsGolfCandidate.S2769.Machine
 

@@ -49,6 +49,18 @@ lemma Okp.mono {p0 p1 : ℕ} (h : p0 ≤ p1) : ∀ {l}, Okp key E G p1 l → Okp
   | .nil, _ => trivial
   | .cons _ _ _, ⟨a, b, c⟩ => ⟨a, h.trans_lt b, c⟩
 
+lemma ok_head {p0 p : ℕ} : ∀ {l}, Okp key E G p0 l → p < headP l → Okp key E G p l
+  | .nil, _, _ => trivial
+  | .cons _ _ _, ⟨a, _, c⟩, h => ⟨a, h, c⟩
+
+lemma dropP_ok (X : ℕ) : ∀ {l p0}, Okp key E G p0 l → Okp key E G p0 (dropP X l)
+  | .nil, _, _ => trivial
+  | .cons p g t, p0, h => by
+    change Okp key E G p0 (cond (Nat.ble p X) (dropP X t) (.cons p g t))
+    cases Nat.ble p X
+    · exact h
+    · exact dropP_ok X (h.2.2.mono h.2.1.le)
+
 lemma Sq.okp (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) : ∀ {l t p0}, 2 ≤ t → p0 < Ky key t → Sq key E G t l → Okp key E G p0 l
   | .nil, _, _, _, _, _ => trivial
   | .cons _ _ _, t, _, ht, hp, ⟨a, b, c, d⟩ => ⟨⟨t, a, b, c⟩, b ▸ hp, Sq.okp hK (by omega) (b ▸ hK t ht) d⟩
@@ -75,6 +87,12 @@ lemma lastG_ok : ∀ {l t} (d : ℕ), Sq key E G t l → (G E * S ≤ d ∧ t = 
     · exact Or.inr (by omega)
 
 variable (hG : ∀ t < E, G t ≤ G (t + 1)) (hP : ∀ s t, s ≤ t → P t ≤ P s)
+
+include hG in
+lemma G_mono {s t : ℕ} (h : s ≤ t) (ht : t ≤ E) : G s ≤ G t := by
+  induction t, h using Nat.le_induction with
+  | base => exact le_rfl
+  | succ t h ih => exact (ih (by omega)).trans (hG t (by omega))
 
 include hG hP in
 lemma Dd_step {s s' : ℕ} (h : s ≤ s') (hs' : s' ≤ E) {c : ℝ} (hc : P s ≤ c) :
@@ -141,6 +159,52 @@ lemma run_ok : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Ky key s �
         intro h4
         have : s'' = s' := by omega
         exact h3 (by rw [this, b]))
+
+include hG hP hu hE hK' in
+lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
+    P s ≤ q / W → Inv E G P (run1 u gE (headP cs) cs l q acc) s q acc
+  | .nil, p0, s, q, acc, _, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+  | .cons p g t, p0, s, q, acc, ⟨⟨s', a, b, c⟩, d, e⟩, hc, hp, hs, hq => by
+    change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc (run1 u gE (headP cs) cs t)) (run u gE cs q acc)) s q acc
+    cases hb : Nat.blt p (headP cs)
+    · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+    · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+      have hss : s ≤ s' := hK' s s' (by rw [← b]; omega)
+      refine one_ok hG hP (s' := s') hss a hq (by rw [b]; exact hu s' a) c fun s'' q' acc' h1 h2 => ?_
+      by_cases h3 : Ky key s'' ≤ p
+      · exact run1_ok cs t p s'' q' acc' e hc' h3 (by omega) h2
+      · exact absurd (hK' s' s'' (by rw [← b]; omega)) (by
+          intro h4
+          have : s'' = s' := by omega
+          exact h3 (by rw [this, b]))
+
+/-- Rows for the lengths `t, t + 1, ...`. -/
+def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
+  | _, [] => True
+  | t, r :: rs => P t ≤ (ent r T * 4096 : ℕ) / W ∧ Rw P T (t + 1) rs
+
+include hG hP hu hE hK' in
+lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs : Pl) : ∀ (rs : List ℕ) (l : Pl) (t p0 s q acc : ℕ), Rw P T t rs →
+    2 ≤ t → Sq key E G t l → p0 < Ky key t → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
+    P s ≤ q / W → Inv E G P (run0 u gE (headP cs) T cs rs l q acc) s q acc
+  | [], l, t, p0, s, q, acc, _, ht, hl, hpt, hc, hp, hs, hq =>
+    run1_ok hG hP hu hE hK' cs l p0 s q acc (hl.okp hK ht hpt) hc hp hs hq
+  | r :: rs, .nil, t, p0, s, q, acc, _, ht, hl, hpt, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+  | r :: rs, .cons p g l, t, p0, s, q, acc, hr, ht, ⟨a, b, c, e⟩, hpt, hc, hp, hs, hq => by
+    change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc fun q acc => one (ent r T * 4096) g q acc
+      (run0 u gE (headP cs) T cs rs l)) (run u gE cs q acc)) s q acc
+    cases hb : Nat.blt p (headP cs)
+    · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+    · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+      have hss : s ≤ t := hK' s t (by omega)
+      refine one_ok hG hP (s' := t) hss a hq (by rw [b]; exact hu t a) c fun s1 q1 acc1 h1 h2 => ?_
+      refine one_ok hG hP (s' := t) h1 a h2 hr.1 c fun s2 q2 acc2 h3 h4 => ?_
+      have h5 : Ky key s2 ≤ p := by
+        by_contra h
+        have h6 := hK' t s2 (by omega)
+        have : s2 = t := by omega
+        exact h (by rw [this, b])
+      exact run0_ok hK T cs rs l (t + 1) p s2 q2 acc2 hr.2 (by omega) e (b ▸ hK t ht) hc' h5 (by omega) h4
 
 end pts
 

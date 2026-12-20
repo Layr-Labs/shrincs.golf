@@ -2,8 +2,6 @@
 import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.UnsentSignFts
 
-/-! Completeness for the all-message oracle in the security bill.
-The successful signature correspondence is separate from this bound. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 

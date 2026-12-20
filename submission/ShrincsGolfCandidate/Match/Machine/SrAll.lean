@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): `HandlersB` (handlers with a budget parameter), `ms_core_gen` and `top_entry_gen` (any prefix that reaches the clear).
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: `ms_core` takes the walk body, its `LoopBack` and sp ≥ 0xf91000.
@@ -777,13 +778,13 @@ def ranges := [(0x1000,0x1060),(0x40000,0x50000),(0x700000,0xdad2a0)]
 shrincs_block topBlock := symRun { noAlias := true } topCode 0x1000#64 8
 
 theorem packet (hc : CodeAt im pc topCode) (hp : s.pc = pc) :
-    ∃ t, Steps im s 8 8 t ∧ t.pc = pc+32 ∧ t.getReg .x2 = s.getReg .x2 ∧
+    ∃ t, Steps im s 8 8 t ∧ t.pc = pc+32 ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x8 = 1 ∧ t.getReg .x9 = W (stateAddr 1) ∧ t.getReg .x18 = 0x40000 ∧
       t.getReg .x22 = 0x1000 ∧ t.getReg .x23 = 135 ∧ t.getMem 0x1008 = s.getReg .x12 ∧
       t.getMem 0x1030 = 0 ∧ t.getMem 0x1038 = 0 ∧ MemEqOutside [(0x1000,0x1060)] s t := by
   refine ⟨_,symRun_reloc topBlock (by decide) hc s hp (by
     simp only [Result.obligs,topBlock.res,Oblig.all]),bv_reloc_pc0 pc 32,rfl,rfl,rfl,rfl,rfl,rfl,
-    rfl,rfl,rfl,?_⟩
+    rfl,rfl,rfl,rfl,?_⟩
   intro p h
   have b : p.toNat < 0x1000 ∨ 0x1060 ≤ p.toNat := h _ (List.mem_cons_self ..)
   rw [SymState.toState_getMem,memEval_eq_of_ne]
@@ -812,7 +813,8 @@ theorem top_entry (hc : CodeAt im pc topProgram) (hp : s.pc = pc)
     (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(book 3).length ≤ MEMORY_BYTES)
     (reg : s.getReg .x3 = W a) (h : DataAt (book 3) a s)
     (word : s.getReg .x12 = W tree) (e : StagedEnds d3.top s ends) :
-    ∃ t, Steps im s 1630429 1630429 t ∧ t.pc = pc+172 ∧ Entered s t tree ends := by
+    ∃ t, Steps im s 1630429 1630429 t ∧ t.pc = pc+172 ∧ Entered s t tree ends ∧
+      t.getReg .x1 = s.getReg .x1 := by
   have pre : CodeAt im pc program := by
     have q := CodeAt.sub hc 0 32 (by decide)
     rwa [show pc+BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero _] at q
@@ -827,7 +829,7 @@ theorem top_entry (hc : CodeAt im pc topProgram) (hp : s.pc = pc)
   rw [stop] at y
   obtain ⟨v,rv,pv,_,gv,zero,mv⟩ := clear_run clear 539857 (by decide) 0x98ec00 0xdad288
     (by decide) (by decide) (by decide) u pu x y
-  obtain ⟨t,rt,pt,sp,root,row,base,hash,rad,tw,z6,z7,mt⟩ :=
+  obtain ⟨t,rt,pt,sp,ra,root,row,base,hash,rad,tw,z6,z7,mt⟩ :=
     packet last (pv.trans (BitVec.add_assoc pc 128 12))
   have same (j : Nat) (jl : 0x40000 ≤ j) (jh : j < 0x100000) : t.getMem (W j) = u.getMem (W j) := by
     rw [mt,mv] <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> simp <;> omega
@@ -842,7 +844,8 @@ theorem top_entry (hc : CodeAt im pc topProgram) (hp : s.pc = pc)
   rw [cost'] at ru
   refine ⟨t,(ru.trans rv).trans rt,pt.trans (BitVec.add_assoc pc 140 32),
     ⟨sp.trans ((gv _ (by decide)).trans (gu _ (by decide))),?_,root,row,base,hash,rad,
-      tw.trans ((gv _ (by decide)).trans ((gu _ (by decide)).trans word)),z6,z7,desc',?_⟩⟩
+      tw.trans ((gv _ (by decide)).trans ((gu _ (by decide)).trans word)),z6,z7,desc',?_⟩,
+    ra.trans ((gv _ (by decide)).trans (gu _ (by decide)))⟩
   · intro p outside
     change MemEqOutside [(0x40000,0x50000)] s u at mu
     simp only [ranges,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at outside
@@ -879,7 +882,7 @@ theorem top_entry_gen {c : Word} {P k : Nat} (clear : CodeAt im c clearCode) (la
   have y' : w.getReg .x7 = W 0xdad288 := (gw _ (by decide)).trans y
   obtain ⟨v,rv,pv,_,gv,zero,mv⟩ := clear_run clear 539857 (by decide) 0x98ec00 0xdad288
     (by decide) (by decide) (by decide) w pw x' y'
-  obtain ⟨t,rt,pt,sp,root,row,base,hash,rad,tw,z6,z7,mt⟩ :=
+  obtain ⟨t,rt,pt,sp,ra,root,row,base,hash,rad,tw,z6,z7,mt⟩ :=
     packet last pv
   have same (j : Nat) (jl : 0x40000 ≤ j) (jh : j < 0x100000) : t.getMem (W j) = u.getMem (W j) := by
     rw [mt,mv,hm] <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> simp <;> omega
@@ -953,7 +956,7 @@ theorem ms_core {im : Image} {entry : Word} {s : MachineState} {tree a m n : Nat
     (exits : Handlers im (entry+172) s tree ends m n l r done) :
     Amt im s (searchP (htCtx 3 tree ends) (htShape 3) (htHeight 3)) (1630429+(topBudget+512))
       fun t z _ calls => done t z ∧ calls ≤ l.hardAt+r.hardAt := by
-  obtain ⟨v,prefixRun,pv,init⟩ := top_entry hc hp al lo hi reg h word e
+  obtain ⟨v,prefixRun,pv,init,_⟩ := top_entry hc hp al lo hi reg h word e
   have bound : l.hardAt+r.hardAt = 111744 := by
     have := room3.1
     rw [shape] at this
@@ -963,6 +966,29 @@ theorem ms_core {im : Image} {entry : Word} {s : MachineState} {tree a m n : Nat
   refine Amt.steps prefixRun le_rfl le_rfl ?_
   exact Top.top_spec_tree tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
     init.packet init.radix (by rw [init.sp]; exact sp) init.word init.z6 init.z7 input (by rw [bound]; decide) done
+    (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
+
+/-- Yukon K18 L1: `ms_core` for a `WalkW` walk with x1 = `ra` (x1 survives the top program). -/
+theorem ms_coreW {im : Image} {entry ra : Word} {xp : Nat} {s : MachineState} {tree a m n : Nat}
+    {ends : List (List Node)} {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
+    (hc : CodeAt im entry topProgram) (walk : Packed.WalkW im (entry+172) ra xp)
+    (back : Packed.LoopBack im (entry+172)) (hp : s.pc = entry) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (ra1 : s.getReg .x1 = ra) (al : a%8 = 0) (lo : 0x60000 ≤ a) (hi : a+(book 3).length ≤ MEMORY_BYTES)
+    (reg : s.getReg .x3 = W a) (h : Survive.DataAt (book 3) a s)
+    (word : s.getReg .x12 = W tree) (e : Packed.StagedEnds d3.top s ends)
+    (shape : htShape 3 = .join m n l r)
+    (exits : Handlers im (entry+172) s tree ends m n l r done) :
+    Amt im s (searchP (htCtx 3 tree ends) (htShape 3) (htHeight 3)) (1630429+(topBudget+512))
+      fun t z _ calls => done t z ∧ calls ≤ l.hardAt+r.hardAt := by
+  obtain ⟨v,prefixRun,pv,init,vra⟩ := top_entry hc hp al lo hi reg h word e
+  have bound : l.hardAt+r.hardAt = 111744 := by
+    have := room3.1
+    rw [shape] at this
+    exact this
+  have input := init.init
+  rw [shape] at input
+  refine Amt.steps prefixRun le_rfl le_rfl ?_
+  exact Top.top_spec_treeW tree (d := d3) walk back shape (plan_valid 3 0) init.desc pv init.root init.row init.base
+    init.packet init.radix (by rw [init.sp]; exact sp) (vra.trans ra1) init.word init.z6 init.z7 input (by rw [bound]; decide) done
     (fun u b p q => exits.accept v u b p q init) (fun u b => exits.batch v u b init)
 
 /-- Yukon R-s: the handlers with their budget `B` as a parameter (the signer runs with `topBudget-4`). -/

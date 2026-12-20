@@ -1,4 +1,5 @@
--- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): cost constants (merge +6 per round, packed root +7)
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fc4 and 0x21e0; idea: RKursatV, submission 0ba8e4cd): cost constants (merge +6 per round, packed root +7)
 -- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -284,7 +285,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
     set v := d6.res.toState u with hv
     have vr : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have vpc : v.pc = 0x2004#64 := rfl
+    have vpc : v.pc = 0x1ff4#64 := rfl
     have v22 := (vr .x22 (by decide)).trans ((ur _ (by decide)).trans h22)
     have v10 : v.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0 := by
       simp only [hv, Result.toState_getReg, d6.res, RegFile.get, E.eval, BinOp.eval, u9, u23, BitVec.reduceToNat, Nat.reduceMod]

@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p2: the paths block's words from 15 on move into the free walk words at 0x6288 (freed by R-p1; option B)): `hlpPathBody` (47 words).
 -- Modified 2026-12-19 (Yukon, R-g3: paths words 61..65 in the batch slot's free words at 0x1d00): `hlpPathHead` (paths words 61..65 and a jump to 0x2308, for 0x1d00).
 -- Modified 2026-12-19 (Yukon, R-g: the paths copy loop in the freed sort copy's last words at 0x1ac8): `hlpPathLoop` (the paths copy loop, 13 words); `hlpPackStub` ends with it (72 words, 0x19dc..0x1afc).
@@ -10,7 +11,7 @@
 -- Modified 2026-12-18 (Yukon, X4a: packer `seg6` in dead runtime words at 0x2550; packer-tail move: Sikloon-btc, submission f21e2a3d): `hlpSeg6` (the packer's moved `seg6`, 34 words).
 -- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): `hlpPackTail` (the packer's moved callees, 32 words).
 -- Modified 2026-12-16 (Yukon, link P2): the 15-word muladd helper is moved from the
--- end of the signer packer into the 15-word dead nop hole of the route code at 0x651c.
+-- end of the signer packer into the 15-word dead nop hole of the route code at 0x2de0.
 -- Base PiHiker PR 984 (3ea77afc) + prasincs PR 986 (b96fc37b).
 import ShrincsGolf
 
@@ -38,14 +39,14 @@ def hlpEmitVar : List (BitVec 32) :=
   hlpEmitVarHi ++ hlpEmitVarLo ++ [0x000f8067#32]
 
 /-- Yukon X3: the packer's `emit_pair` (7 words) and its jump to `emit_var` (0x1e94), then the quad
-routine (23 words) and its jump into `muladd` (0x651c), placed in the conversion pad at 0x156c. -/
+routine (23 words) and its jump into `muladd` (0x2de0), placed in the conversion pad at 0x156c. -/
 def hlpPackTail : List (BitVec 32) := [
   0x011512b3#32, 0x005862b3#32, 0x0057b023#32, 0x00878793#32, 0x00155813#32, 0xfff8c293#32,
   0x00585833#32, 0x10d0006f#32, 0x01863583#32, 0x07f57393#32, 0x00139393#32, 0x00138393#32,
   0x027585b3#32, 0x01063303#32, 0x006585b3#32, 0x00755513#32, 0x07f57293#32, 0x00828293#32,
   0x025585b3#32, 0x00863303#32, 0x006585b3#32, 0x025383b3#32, 0x00755513#32, 0x0ff57293#32,
   0x025585b3#32, 0x00063303#32, 0x006585b3#32, 0x025383b3#32, 0x00855513#32, 0x02750533#32,
-  0xfe060613#32, 0x7350406f#32]
+  0xfe060613#32, 0x7f80106f#32]
 
 theorem hlpPackTail_length : hlpPackTail.length = 32 := rfl
 
@@ -93,7 +94,7 @@ def hlpSeg45 : List (BitVec 32) := [
   0x02073283#32, 0x005585b3#32, 0x00500293#32, 0x025585b3#32, 0x01873283#32, 0x005585b3#32,
   0x00800293#32, 0x025585b3#32, 0x01073283#32, 0x005585b3#32, 0x00300293#32, 0x025585b3#32,
   0x00873283#32, 0x005585b3#32, 0x00800293#32, 0x025585b3#32, 0x00073283#32, 0x005585b3#32,
-  0x083ac537#32, 0xd0050513#32, 0x0e104fef#32, 0x7d40006f#32]
+  0x083ac537#32, 0xd0050513#32, 0x1a401fef#32, 0x7d40006f#32]
 
 theorem hlpSeg45_length : hlpSeg45.length = 82 := rfl
 
@@ -150,7 +151,7 @@ def hlpPackStub : List (BitVec 32) := hlpTailStub ++ hlpPackMain ++ hlpPathLoop
 
 theorem hlpPackStub_length : hlpPackStub.length = 72 := rfl
 
-/-- Yukon R-p2: the paths block's words from 15 on (relative jumps re-encoded where they leave the block), written at 0x6288 in the hole freed by R-p1. -/
+/-- Yukon R-p2: the paths block's words from 15 on (relative jumps re-encoded where they leave the block), written at 0x2b4c in the hole freed by R-p1. -/
 def hlpPathBody : List (BitVec 32) := [
   -- [15..23) Layer 0 setup & call open_path_sub
   0x048bb483#32, -- 15: ld    s1, 0x048(s7)       -- recordAt 0 k0
@@ -204,7 +205,7 @@ def hlpPathBody : List (BitVec 32) := [
   0x005482b3#32, -- 58: add   t0, s1, t0
   0x0182b303#32, -- 59: ld    t1, 24(t0)          -- nonce
   0x006a3023#32, -- 60: sd    t1, 0(s4)           -- store nonce
-  0x9c1fb06f#32 -- 61: jal   x0, 0x1d00          -- Yukon R-g3: words 61..65 sit at 0x1d00 (`hlpPathHead`) (Yukon R-p2: re-encoded at 0x6340)
+  0x8fcff06f#32 -- 61: jal   x0, 0x1d00          -- Yukon R-g3: words 61..65 sit at 0x1d00 (`hlpPathHead`) (Yukon R-p2: re-encoded at 0x2c04)
 ]
 
 theorem hlpPathBody_length : hlpPathBody.length = 47 := rfl

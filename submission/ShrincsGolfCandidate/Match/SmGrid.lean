@@ -8,13 +8,6 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fin.VecNotation
 
-/-!
-# Shared few-time merges
-
-All counts are over raw answers. We first bound a circular grid intersection,
-then count raw preimages by the quotient of the central answer. We retain the
-integer endpoints until after marginalising over undisclosed coordinates.
--/
 
 namespace ShrincsGolfCandidate.SmGrid
 open Finset
@@ -51,7 +44,6 @@ private theorem qbound {h : ℕ} (hh : h < T) : Q h < N + 1 := by
 
 private theorem reconstruct (h : ℕ) : X h + M * Q h = h := Nat.mod_add_div h M
 
-/-- Inject into the quotient rows. The last row may be incomplete. -/
 private theorem fresh (f : ℕ → ℕ) (g : ℕ) :
     #{h ∈ range T | (X h + f (Q h)) % M = g} ≤ N + 1 := by
   refine (card_le_card_of_injOn (t := range (N + 1)) Q ?_ ?_).trans (card_range _).le
@@ -70,11 +62,9 @@ private theorem fresh (f : ℕ → ℕ) (g : ℕ) :
     a = X a + M * Q a := (reconstruct a).symm
     _ = b := by rw [he, hx, reconstruct]
 
-/-- Divide both sides by T for the mass bound 1/M + 1/T. -/
 theorem modM_mass (g : ℕ) : #{h ∈ range T | X h = g} ≤ T / M + 1 := by
   simpa only [N, Nat.add_zero, X, Nat.mod_mod] using! fresh (fun _ => 0) g
 
-/-- Works for either grid, even for an arbitrary function of the quotient. -/
 theorem syn_fresh (A : ℕ → ℕ) (other g : ℕ) :
     #{h ∈ range T | syn A h other = g} ≤ T / M + 1 ∧
     #{h ∈ range T | syn A other h = g} ≤ T / M + 1 := by
@@ -83,16 +73,12 @@ theorem syn_fresh (A : ℕ → ℕ) (other g : ℕ) :
   · simpa only [N, syn, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
       fresh (fun q => X other + q + A (Q other)) g
 
-/-- Normalization for both fresh-answer estimates. -/
 theorem fresh_mass {k : ℕ} (hk : k ≤ T / M + 1) :
     (k : ℚ) / T ≤ 1 / (M : ℚ) + 1 / T := by
   rw [div_le_iff₀ (by decide +kernel : (0 : ℚ) < T)]
   exact le_trans (Nat.cast_le.mpr hk) (by decide +kernel)
 
-/-! ## Counting multiples in a circular interval -/
 
-/-- The quotient required at a satellite when the target after subtracting
-the two remainders is t and the central answer contributes offset z. -/
 def needed (t z : ℕ) := (t + M - z) % M
 
 def grid (k s t n : ℕ) := {i ∈ range k | needed t (i * s) < n}
@@ -108,8 +94,6 @@ private theorem pref_card (k s t d : ℕ) (hs : 0 < s) :
     Nat.le_div_iff_mul_le hs, Nat.add_mul, one_mul]
   omega
 
-/-- Count both possible lifts t and t+M. At the second lift every
-grid point passes the upper cutoff. The prefix minima retain the wrap gap. -/
 private theorem grid_eq (k s t n : ℕ) (hs : 0 < s) (ht : t < M) (hn : n < M)
     (hk : ∀ i < k, i * s < M) :
     (grid k s t n).card + pref k s t n + pref k s (t + M) n = pref k s t 0 + k := by
@@ -149,11 +133,9 @@ theorem rows_count (k t n : ℕ) (ht : t < M) (hn : N ≤ n) (hn' : n ≤ N + 1)
   norm_num [rows, pref, K, N, M, T, B, s1] at *
   omega
 
-/-! ## Raw answers and the quotient grid -/
 
 abbrev Node := Fin M
 
-/-- Number of quotients at a fixed remainder. -/
 def n (x : Node) := if x.val < T % M then N + 1 else N
 
 theorem n_bounds (x : Node) : N ≤ n x ∧ n x ≤ N + 1 := by
@@ -181,7 +163,6 @@ private theorem pack_of_X {h : ℕ} {x : Node} (hx : X h = x.val) : pack x (Q h)
 private theorem valid {h : ℕ} {x : Node} (hh : h < T) (hx : X h = x.val) :
     Q h < n x := (pack_lt _ _).mp (by rwa [pack_of_X hx])
 
-/-- Target after removing both fast outputs. -/
 def shift (x w y : Node) : ℕ := (y.val + 2 * M - (x.val + w.val)) % M
 
 private theorem shift_lt (x w y : Node) : shift x w y < M :=
@@ -219,7 +200,6 @@ private theorem spoke (A : ℕ → ℕ) {h : ℕ} {x : Node} (hx : X h = x.val)
     rw [syn, hx, pack_X, pack_Q]
     exact (solve x w y _ _ (hn.trans_le ((n_bounds w).2.trans (by decide))) hz).mpr rfl
 
--- Keep elaboration from trying to enumerate large finite ranges.
 attribute [local irreducible] T
 
 abbrev Triple := ℕ × ℕ × ℕ
@@ -259,7 +239,6 @@ private theorem mem3 (x w y : Node) (a b : ℕ) :
   · rintro ⟨⟨ha,hx⟩,hb,hw,hy⟩
     exact ⟨⟨ha,hb⟩,hx,hw,hy⟩
 
-/-- Bijection to the central quotients passing both circular tests. -/
 theorem count5_eq (x w v y z : Node) :
     N5 x w v y z = #{q ∈ range (n x) |
       needed (shift x w y) (A0 q) < n w ∧ needed (shift x v z) (A1 q) < n v} := by
@@ -311,7 +290,6 @@ theorem count3_eq (x w y : Node) :
   · intro q _
     exact pack_Q x q
 
-/-! ## Rectangular bounds including the partial row -/
 
 attribute [local irreducible] B
 private theorem rectangle (k : ℕ) (p r : ℕ → Prop) [DecidablePred p] [DecidablePred r] :
@@ -358,7 +336,6 @@ def hi5 := (cols + 1) * (rows + 2)
 def lo3 := cols * K
 def hi3 := (cols + 1) * (K + 1)
 
-/-- Integer endpoints for a prescribed triple output and a prescribed pair output. -/
 theorem group_count (x w v y z a b c : Node) :
     (lo5 ≤ N5 x w v y z ∧ N5 x w v y z ≤ hi5) ∧
     (lo3 ≤ N3 a b c ∧ N3 a b c ≤ hi3) := by
@@ -378,7 +355,6 @@ theorem group_count (x w v y z a b c : Node) :
     exact ⟨(Nat.mul_le_mul_right K col.1).trans h.1,
       h.2.trans (Nat.mul_le_mul_right (K+1) col.2)⟩
 
-/-- Rational form of the component estimates, relative to uniform counts. -/
 theorem group_count_rat (x w v y z a b c : Node) :
     ((1 - 287 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5 ≤ N5 x w v y z ∧
       (N5 x w v y z : ℚ) ≤ (1 + 177 / (100 * B : ℚ)) * (T : ℚ)^3 / (M : ℚ)^5) ∧
@@ -390,7 +366,6 @@ theorem group_count_rat (x w v y z a b c : Node) :
     le_trans (by decide +kernel) (Nat.cast_le.mpr h.2.1),
     le_trans (Nat.cast_le.mpr h.2.2) (by decide +kernel)⟩
 
-/-! ## The eight outputs of a masked group -/
 
 abbrev Raw := Triple × Pair
 abbrev Lane := Fin 8
@@ -401,7 +376,6 @@ private def fast (a : ℕ) : Node := ⟨X a, xpos a⟩
 private def synth (A : ℕ → ℕ) (a b : ℕ) : Node :=
   ⟨syn A a b, Nat.mod_lt _ (by decide : 0 < M)⟩
 
-/-- Inputs in order ((3,4,5),(6,7)), outputs indexed by lane 0 through 7. -/
 def output (h : Raw) : Values :=
   let (a,b,c) := h.1
   let (d,e) := h.2
@@ -455,10 +429,8 @@ theorem count8_rat (v : Values) :
   exact ⟨le_trans (by decide +kernel) (Nat.cast_le.mpr (count8_bounds v).1),
     le_trans (Nat.cast_le.mpr (count8_bounds v).2) (by decide +kernel)⟩
 
-/-! ## Conditioning on an arbitrary disclosure -/
 attribute [local irreducible] M
 
-/-- d is a transcript padded by arbitrary values off S. -/
 def compatible (S : Finset Lane) (d : Values) : Finset Values :=
   {v | ∀ i ∈ S, v i = d i}
 
@@ -481,8 +453,6 @@ private theorem preimages_bounds (U : Finset Values) :
   · exact (sum_le_sum (s := U) (g := fun _ => hi8) (fun v _ => (count8_bounds v).2)).trans
       (sum_const_nat (fun _ _ => rfl)).le
 
-/-- Each completion having i = g yields exactly M unrestricted completions,
-by restoring the old i-coordinate. No independence of raw fibers is assumed. -/
 theorem compatible_card (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     #{v ∈ compatible S d | v i = g} * M = (compatible S d).card := by
   have keep (v : Values) (hv : v ∈ compatible S d) (x : Node) :
@@ -518,7 +488,6 @@ theorem given_pos (S : Finset Lane) (d : Values) : 0 < (given S d).card := by
   exact lt_of_lt_of_le (Nat.mul_pos (card_pos.mpr ⟨d,hd⟩) (by decide +kernel : 0 < lo8))
     (preimages_bounds (compatible S d)).1
 
-/-- Retain the *unrounded* integer endpoints in the ratio. -/
 theorem group_hidden_count (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     #{h ∈ given S d | output h i = g} * (M * lo8) ≤ (given S d).card * hi8 := by
   rw [hits_eq]
@@ -532,8 +501,6 @@ theorem group_hidden_count (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉
 
 def nC : ℚ := 1 / (M : ℚ) + 1 / 2^185
 
-/-- Conditional point mass of any undisclosed lane, including when all
-seven other outputs have been disclosed. The decimal 6.8 is exactly 34/5. -/
 theorem group_hidden (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉ S) (g : Node) :
     ((#{h ∈ given S d | output h i = g} : ℕ) : ℚ) / (given S d).card ≤
       (1 + 34 / (5 * B : ℚ)) / M ∧

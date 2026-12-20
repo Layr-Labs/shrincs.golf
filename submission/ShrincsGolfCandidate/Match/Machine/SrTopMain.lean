@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: the T3 walk entry takes `walkBody`, its `LoopBack` and sp ≥ 0xf91000.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -343,12 +344,12 @@ structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
         u.getReg .x25 = BitVec.ofNat 64 (p.2+1)
 
 set_option maxHeartbeats 450000 in
-theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (treeNo : Nat) :
+theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : LoopBack im pc) (treeNo : Nat) :
     ∀ (d : Plan) (ends : List (List Node)) (m n : Nat) (l r : Tr) (s : MachineState),
     htShape 3 = .join m n l r → d.Valid → Descriptors d s ends →
     s.pc = pc → s.getReg .x8 = 1 → s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1) →
     s.getReg .x18 = 0x40000 → s.getReg .x22 = 0x1000 → s.getReg .x23 = 135 →
-    0xf91000 ≤ (s.getReg .x2).toNat → s.getMem 0x1008 = BitVec.ofNat 64 treeNo → s.getMem 0x1030 = 0 → s.getMem 0x1038 = 0 →
+    0xf91000 ≤ (s.getReg .x2).toNat → s.getReg .x1 = ra → s.getMem 0x1008 = BitVec.ofNat 64 treeNo → s.getMem 0x1030 = 0 → s.getMem 0x1038 = 0 →
     Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []) →
     Amt im s (fillP m (nextP (htCtx 3 treeNo ends) l 8 0) (nextP (htCtx 3 treeNo ends) r 8 1)
       (l.cap+r.cap) ⟨PSt.init l,PSt.init r,0,[]⟩)
@@ -363,7 +364,7 @@ theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (tree
         | [] => t.pc = pc+576
         | p::_ => t.pc = pc+584 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
             t.getReg .x25 = BitVec.ofNat 64 (p.2+1) := by
-  intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp tree _ _ a
+  intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp ra1 tree _ _ a
   let plan : WalkPlan := ⟨d,3,treeNo⟩
   have valid : plan.Valid := h
   have desc : WalkPlan.Descriptors plan s ends := hd
@@ -373,9 +374,9 @@ theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (tree
   have ini : Filling plan m n l r 1 [] s ⟨PSt.init l,PSt.init r,0,[]⟩ :=
     ⟨a,Z.even_init (.join m n l r),indexed_init (.join m n l r)⟩
   obtain ⟨_,_,left,right⟩ := loc.join
-  have run := fill_ok hc loop valid (next_ok hc loop valid (by decide) left)
-    (next_ok hc loop valid (by decide) right) s [] _ (l.cap+r.cap) le_rfl (fun _ => rfl)
-    desc rows hp ⟨x8,x9,x18⟩ x22 x23 sp tree ini
+  have run := fill_okW hc loop valid (next_okW hc loop valid (by decide) left)
+    (next_okW hc loop valid (by decide) right) s [] _ (l.cap+r.cap) le_rfl (fun _ => rfl)
+    desc rows hp ⟨x8,x9,x18⟩ x22 x23 sp ra1 tree ini
   have bound := loc.failure
   rw [Z.fz] at bound
   have ml := Z.most_hard l
@@ -407,7 +408,7 @@ theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (tree
     | cons p q =>
       have ru := f.rows rows
       obtain ⟨t,z,hz,step',pt,lx,rx,reg,mem,cur,_⟩ :=
-        take_run hc u pu valid du ru at' ev' (idx.1 p List.mem_cons_self) (by decide)
+        take_runW hc u pu valid du ru at' ev' (idx.1 p List.mem_cons_self) (by decide)
           (by decide) here base zero head
       have out : MemEqOutside (joinRange 1) u t := by
         intro j hj
@@ -423,16 +424,41 @@ theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (tree
         (fixed.regs _ (by decide)).trans x22,(fixed.regs _ (by decide)).trans x23,fixed.mem,
         next,ll,lr,el,er,by simpa using num,by omega,by simpa using pt,lx,rx⟩
 
+/-- Yukon K18 L1: kept name; x1 is whatever it is. -/
+theorem walk_for_tree (hc : CodeAt im pc walkBody) (loop : LoopBack im pc) (treeNo : Nat) :
+    ∀ (d : Plan) (ends : List (List Node)) (m n : Nat) (l r : Tr) (s : MachineState),
+    htShape 3 = .join m n l r → d.Valid → Descriptors d s ends →
+    s.pc = pc → s.getReg .x8 = 1 → s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1) →
+    s.getReg .x18 = 0x40000 → s.getReg .x22 = 0x1000 → s.getReg .x23 = 135 →
+    0xf91000 ≤ (s.getReg .x2).toNat → s.getMem 0x1008 = BitVec.ofNat 64 treeNo → s.getMem 0x1030 = 0 → s.getMem 0x1038 = 0 →
+    Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []) →
+    Amt im s (fillP m (nextP (htCtx 3 treeNo ends) l 8 0) (nextP (htCtx 3 treeNo ends) r 8 1)
+      (l.cap+r.cap) ⟨PSt.init l,PSt.init r,0,[]⟩)
+      (192*(l.hardAt+r.hardAt)+512) fun t y cost calls =>
+        Descriptors d t ends ∧ t.getReg .x2 = s.getReg .x2 ∧
+        t.getReg .x18 = 0x40000 ∧ t.getReg .x22 = 0x1000 ∧ t.getReg .x23 = 135 ∧
+        MemEqOutside [(0x1000,0x1060),(0x40000,0x50000),(0x700000,0xdad2a0)] s t ∧
+        Packed.TreeAt d t (.join m n l r) 1 (.join [] y.2.l y.2.r y.2.s y.2.q.tail) ∧
+        y.2.l.es.length = (y.2.s+1)/2 ∧ y.2.r.es.length = y.2.s/2 ∧
+        Even l y.2.l ∧ Even r y.2.r ∧ calls = tot y.2.l + tot y.2.r ∧ cost ≤ 192*calls+512 ∧
+        match y.2.q with
+        | [] => t.pc = pc+576
+        | p::_ => t.pc = pc+584 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
+            t.getReg .x25 = BitVec.ofNat 64 (p.2+1) := by
+  intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp tree z6 z7 a
+  exact walk_for_treeW (walk_w hc (s.getReg .x1)) loop treeNo d ends m n l r s eq h hd hp x8 x9 x18
+    x22 x23 sp rfl tree z6 z7 a
+
 /-- Full-modulus T3 composition from the walk entry. Both fallback cases
 credit the entries already made by the walk against the subtree budget.
 The accepted path must complete the twin test and pick without a HASH. -/
-theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
+theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : WalkW im pc ra xp) (back : LoopBack im pc)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
     (descs : Descriptors d s ends) (enter : s.pc = pc)
     (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
     (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
-    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
+    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (ra1 : s.getReg .x1 = ra)
     (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeNo) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
     (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
     (room : 192*(l.hardAt+r.hardAt) ≤ K)
@@ -449,8 +475,8 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
       done t z ∧ calls ≤ l.hardAt+r.hardAt := by
   let c := htCtx 3 treeNo ends
   have plain : Signer.Plain c := fun _ _ _ => rfl
-  have lazyRun := walk_for_tree walk back treeNo d ends m n l r s shape valid descs enter root row
-    base hash radix sp tree z6 z7 init
+  have lazyRun := walk_for_treeW walk back treeNo d ends m n l r s shape valid descs enter root row
+    base hash radix sp ra1 tree z6 z7 init
   have wf := fill_wf (b := m) (next_wf c plain l 8 0) (next_wf c plain r 8 1) (l.cap+r.cap)
     ⟨PSt.init l,PSt.init r,0,[]⟩ ⟨PSt.init l,PSt.init r,0,[]⟩
     ⟨wf_init l,wf_init r,le_rfl,le_rfl,by simp⟩
@@ -479,6 +505,31 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
       refine (Amt.steps (k1 := k) (K := 0) run (steps_bound run) le_rfl
         (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ result => result)
       exact ⟨res,by omega⟩
+
+/-- Yukon K18 L1: kept name; x1 is whatever it is. -/
+theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
+    (shape : htShape 3 = .join m n l r) (valid : d.Valid)
+    (descs : Descriptors d s ends) (enter : s.pc = pc)
+    (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
+    (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
+    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
+    (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeNo) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
+    (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
+    (room : 192*(l.hardAt+r.hardAt) ≤ K)
+    (done : MachineState → Option (VT × VT) → Prop)
+    (accept : ∀ u h p q, LazyReady pc d ends m n l r s u h → h.q = p::q →
+      (h.l.twins || h.r.twins) = false →
+      ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ K ∧
+        done t (some (h.l.pick p.1,h.r.pick p.2)))
+    (batch : ∀ u h, LazyReady pc d ends m n l r s u h →
+      (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
+      Amt im u (fallback (htCtx 3 treeNo ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
+        done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
+    Amt im s (searchP (htCtx 3 treeNo ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
+      done t z ∧ calls ≤ l.hardAt+r.hardAt :=
+  top_spec_treeW treeNo (walk_w walk (s.getReg .x1)) back shape valid descs enter root row base hash radix
+    sp rfl tree z6 z7 init room done accept batch
 
 theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
     (walk : CodeAt im pc walkBody) (back : LoopBack im pc)

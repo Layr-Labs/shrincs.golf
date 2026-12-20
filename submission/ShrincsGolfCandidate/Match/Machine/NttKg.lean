@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, K18 wiring: the boot enters the keygen walk at word 106 (`jal x1`), the search link holds the K18 walk, the fallback gets its walk pieces; idea: RKursatV, submission 979dcf0d (change 18))
+-- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the packed segment is 370 bytes (the book's stream and the raw descriptors); `kg_boot_size` for the 34-word glue.
@@ -125,12 +127,12 @@ theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
 
 theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = bootTree tail extra)
-    (he : extra.length = 864) (ht : tail.length = 1035)
+    (he : extra.length = 864) (ht : tail.length = 946)
     (hm : Lz.bytesMatch (extra ++ (Lz.kgGap ++ FoldGen.kgDesc)) Lz.kgLzOut 0 = true) :
     let im := bootTree tail extra
     let s := initialState sub .keygen sk
     SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (KgLoad.steps+leafSteps) fun t lv c =>
-      t.pc = 0x1728 ∧ t.getReg .x2 = w 0xfed310 ∧ MemEqOutside bootFrame s t ∧ DataAt extra 0xfff690 t ∧
+      t.pc = 0x1988 ∧ t.getReg .x2 = w 0xfed310 ∧ MemEqOutside bootFrame s t ∧ DataAt extra 0xfff690 t ∧
         Ends t lv.1 ∧ Cost c (KgLoad.cycles+leafOwn) leafBlocks := by
   obtain ⟨len,base,old⟩ := kg_boot_data tail extra he
   obtain ⟨pc,sp,data,zeros,lo,hi⟩ := kg_read_packed sub sk hk code base len
@@ -138,7 +140,7 @@ theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secr
     intro n hn h
     have e : (w n).toNat = n := bv_ofNat_toNat_of_lt (by omega)
     exact zeros (w n) (by omega) (.inl (by omega))
-  have hc : (treeImage tail extra).code.length = 1493 := by rw [kg_code_words,ht]
+  have hc : (treeImage tail extra).code.length = 1404 := by rw [kg_code_words,ht]
   have al : extra.length%16 = 0 := by rw [he]
   have room : extra.length ≤ MAX_PROGRAM_BYTES := by rw [he]; decide
   obtain ⟨a,m,y,sa,hm,hy,ap,asp,da,abook,am⟩ :=

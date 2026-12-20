@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.RedBillDet1
 
-/-! The three root domains in the detached game's newest-first list of closed calls. -/
 
 namespace ShrincsGolfCandidate.J8
 
@@ -174,7 +173,6 @@ theorem root_values (h : Hash) (xs : List Check) (hc : ∀ ch ∈ xs, ch.2.2.2 =
       · subst y; simp [ChainState.step, ChainState.query2, hv]
       · simpa [ChainState.step, ChainState.query2, e] using h2
 
-/-- A closed call is recorded with its actual answer. Honest calls may be open. -/
 def RootKnown (w : Plant) (xs : List Check) (q : Query) : Prop :=
   q = rootQuery (rootPair w.vals w.sr).1 (rootPair w.vals w.sr).2 ∨
   (∃ j, q = rootRepQuery j (w.rt.input j)) ∨ ∃ ch ∈ xs, ch.2.2.1 = q

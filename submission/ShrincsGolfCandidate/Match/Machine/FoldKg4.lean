@@ -3,17 +3,6 @@
 -- Added 2026-12-17 (Yukon, keygen v4): the keygen chain calls run in three counted loops; x14 walks the pair words, x15 counts the passes and x9 walks the roots.
 import ShrincsGolfCandidate.Match.Machine.FoldKg3
 
-/-! Keygen-only generation body with the chain calls in counted loops.
-
-The two shared headers of `FoldKg3` are unchanged. The 22 calls become three loops:
-- six passes over the plain pairs, an even and an odd member each, then chain 12 alone;
-- three passes over the absorbing pairs;
-- three passes over the roots.
-
-`x14` points at the current pair word and steps by 72 after each odd member. `x15` counts the
-passes. Each root stores through `x9` and steps it by 24, so `x9` holds the next leaf's output
-when the leaf is done. `fix4` puts back the values `GenAtBase` expects, so its lemmas apply
-unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -34,7 +23,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 variable {image : Image} {base : Word} {tab : Nat}
 
-/-! ### Chain invariant -/
 
 def fix4 (src lf dst : Nat) (s : MachineState) : MachineState :=
   (((fix3 src lf s).setReg .x9 (BitVec.ofNat 64 dst)).setReg .x14 0#64).setReg .x15 0#64
@@ -47,7 +35,6 @@ theorem fix4_reg {src lf dst : Nat} {s : MachineState} {r : Reg} (h9 : r ≠ .x9
     MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h14),
     MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h9),fix3_reg h21 h24]
 
-/-- Registers outside `clob` agree after `fix4` on both sides. -/
 theorem fix4_regs {src lf dst : Nat} {s t : MachineState} {clob : List Reg}
     (h : RegsPreserved (.x9 :: .x14 :: .x15 :: .x21 :: .x24 :: clob) s t) :
     RegsPreserved clob (fix4 src lf dst s) (fix4 src lf dst t) := by
@@ -80,7 +67,6 @@ theorem fix4_setReg {src lf dst : Nat} {s : MachineState} {q : Reg} (a : Word) (
   rw [fix4_reg e9 e14 e15 e21 e24,fix4_reg e9 e14 e15 e21 e24,
     MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
 
-/-- `GenAtBase` reads eleven registers and memory. -/
 theorem GenAtBase.congr4 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
     {v : S54F.Table} {s t : MachineState} (g : GenAtBase tab l tree lf src dst x c v s)
     (hr : ∀ r ∈ ([.x5,.x9,.x11,.x12,.x21,.x22,.x23,.x24,.x25,.x26,.x27] : List Reg),
@@ -96,7 +82,6 @@ theorem GenAtBase.congr4 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
     (hr _ (by decide)).trans g.x23,(hr _ (by decide)).trans g.x24,(hr _ (by decide)).trans g.x25,
     (hr _ (by decide)).trans g.x26,(hr _ (by decide)).trans g.x27⟩
 
-/-- Passes left in the current loop when chain `c` starts. -/
 def cnt4 (c : Nat) : Nat :=
   if c < 12 then 6 - c/2 else if c < 13 then 0 else if c < 19 then 3 - (c-13)/2 else 22 - c
 
@@ -111,7 +96,6 @@ structure At4 (tab tree lf src dst : Nat) (x : S54F.Sends) (c : Nat) (v : S54F.T
   x31 : s.getReg .x31 = 0x10000000#64
   x17 : (row91 3).plain ≤ c → s.getReg .x17 + 340#64 = pointerBase tab 3 c 42
 
-/-- An absorbing chain leaves the table pointer where the next one expects it. -/
 theorem ptr_step {c : Nat} (hc : (row91 3).plain ≤ c) :
     pointerBase tab 3 c 0 + 340#64 = pointerBase tab 3 (c+1) 42 := by
   unfold pointerBase tabOffset
@@ -123,30 +107,20 @@ theorem ptr_step {c : Nat} (hc : (row91 3).plain ≤ c) :
   rw [this]
   ring
 
-/-! ### Code -/
 
 def kgLeaf4 : Word := 0x1604#64
 def kgTarget4 (p : Bool) : Word := if p then 0x16d0#64 else 0x173c#64
 
-/-- `addi x14,x22,0 ; addi x15,x0,6` -/
 def setup4 : List (BitVec 32) := [0x000b0713#32,0x00600793#32]
-/-- Even member: the low node and the high bit, through `x14`. -/
 def evenCode : List (BitVec 32) := [0x03c73423#32,0x03d73823#32,0x029f1f13#32,0x01e73023#32]
-/-- Odd member: the low node, the high bit merged into the pair word, then the next pair. -/
 def oddCode : List (BitVec 32) :=
   [0x03c73c23#32,0x05d73023#32,0x02af1f13#32,0x00073303#32,0x006f6f33#32,0x01e73023#32,
    0x04870713#32]
-/-- A root through `x9`, then the next root. -/
 def rootCode4 : List (BitVec 32) := [0x01c4b023#32,0x01d4b423#32,0x01e4b823#32,0x01848493#32]
-/-- After chain 12: the next pair, the table pointer and the count of absorbing pairs. -/
 def midCode : List (BitVec 32) := [0x04870713#32,0xf54b8893#32,0x00300793#32]
-/-- `addi x15,x15,-1` -/
 def decW : BitVec 32 := 0xfff78793#32
-/-- `addi x15,x0,3` -/
 def set3W : BitVec 32 := 0x00300793#32
-/-- `bne x15,x0,-56` -/
 def bnePair : BitVec 32 := 0xfc0794e3#32
-/-- `bne x15,x0,-24` -/
 def bneRoot : BitVec 32 := 0xfe0794e3#32
 
 def kgSite4 (c : Nat) : Word :=
@@ -166,7 +140,6 @@ def leafCode4 : List (BitVec 32) :=
 
 theorem leaf_length4 : leafCode4.length = 48 := by decide +kernel
 
-/-- Word index of chain `c`'s call in `leafCode4`. -/
 def idx4 (c : Nat) : Nat :=
   if c < 12 then (if c % 2 = 0 then 2 else 7) else if c = 12 then 17
   else if c < 19 then (if c % 2 = 1 then 25 else 30) else 41
@@ -201,7 +174,6 @@ theorem call_at4 (h : CodeAt image kgLeaf4 leafCode4) (c : Nat) (hc : c < 22) :
 structure KgHdrs4 (im : Image) : Prop where
   body : ∀ p : Bool, CodeAt im (kgTarget4 p) (kgHdr p)
 
-/-! ### Small steps -/
 
 private theorem call_step4 {a : MachineState} {imm : BitVec 21}
     (hf : fetch image a = some (.base (.JAL .x4 imm))) :
@@ -229,7 +201,6 @@ private theorem call_regs4 (s : MachineState) (a p : Word) :
 private theorem not_mem_of_sub4 {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q ∈ m)
     (hr : r ∉ m) : r ∉ l := fun hm => hr (hl r hm)
 
-/-! ### The call and the header -/
 
 theorem begin_run4 {tree lf src dst c : Nat} {s : MachineState}
     {x : S54F.Sends} {v : S54F.Table} (space : Space src dst)
@@ -247,7 +218,6 @@ theorem begin_run4 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the call
   obtain ⟨isc,tgt,_⟩ := kg_checked4 c cl
   have hf : fetch image s = some (.base (.JAL .x4 (BitVec.ofNat 21 (kgDelta4 c)))) :=
     (CodeAt.fetch_at call 0 (kgCall4 c) rfl s (by rw [pc]; simp)).trans (isCallX4_eq _ _ isc)
@@ -267,7 +237,6 @@ theorem begin_run4 {tree lf src dst c : Nat} {s : MachineState}
   have addr (a : Nat) : (location .x21 a).eval u2 = BitVec.ofNat 64 (src+24*c+a) := by
     change u2.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the header
   obtain ⟨sym3,ind3⟩ := hdr_checked (plainAt 3 c)
   have st3 := symRun_reloc sym3 ind3 head u2 p2 (by
     simp only [Result.obligs,hdrResult,Oblig.all,Oblig.holds,addr]
@@ -362,7 +331,6 @@ theorem begin_run4 {tree lf src dst c : Nat} {s : MachineState}
   · intro a
     rw [m3,m2]
 
-/-! ### End blocks -/
 
 shrincs_block evenBlk := symRun {} evenCode 0x1000#64 4
 shrincs_block oddBlk := symRun {} oddCode 0x1000#64 7
@@ -487,7 +455,6 @@ theorem dec_eq {n : Nat} (hn : n < 7) :
 theorem ofNat_ne_zero {n : Nat} (hn : n < 7) (h : n ≠ 0) : BitVec.ofNat 64 n ≠ 0#64 := by
   interval_cases n <;> first | exact absurd rfl h | decide
 
-/-- Loop control `addi x15,x15,-1 ; bne x15,x0,back`. -/
 theorem loop_ctl {code : List (BitVec 32)} {pc back fall : Word} {r : Result}
     (blk : symRun {} code pc 2 = some r)
     (shape : r = ⟨⟨(RegFile.init).set .x15 (E.bin .add (.reg .x15) (.c 18446744073709551615#64)),[],[]⟩,
@@ -507,9 +474,7 @@ theorem loop_ctl {code : List (BitVec 32)} {pc back fall : Word} {r : Result}
   · simp only [Result.toState,SymState.toState_getReg,RegFile.get,RegFile.set,E.eval,BinOp.eval,
       x15,dec_eq hn]
 
-/-! ### What each end block does -/
 
-/-- Steps of chain `c`'s end block, from the return point to the next call. -/
 def ext4 (c : Nat) : Nat :=
   if c < 12 then (if c % 2 = 0 then 4 else 9) else if c = 12 then 7
   else if c < 19 then (if c % 2 = 1 then 4 else if c = 18 then 10 else 9) else 6
@@ -540,7 +505,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
     have pidx : pairIndex (row91 3) c = c/2 := by unfold pairIndex; rw [if_pos (by omega)]
     rw [pidx] at i14
     by_cases ev : c % 2 = 0
-    · -- even member of a plain pair
+    ·
       have site : kgSite4 c + 4#64 = 0x1610#64 := by unfold kgSite4; rw [if_pos c12,if_pos ev]; rfl
       rw [site] at py
       obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1610#64) (by omega)
@@ -561,7 +526,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
         congr 1; unfold cnt4; split_ifs <;> omega
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member of a plain pair, then the loop control
+    ·
       have site : kgSite4 c + 4#64 = 0x1624#64 := by unfold kgSite4; rw [if_pos c12,if_neg ev]; rfl
       rw [site] at py
       obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1624#64) (by omega)
@@ -593,7 +558,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
       · intro e; omega
       · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
   by_cases e12 : c = 12
-  · -- chain 12: even member, then the next pair, the table pointer and the count
+  ·
     subst e12
     have i14 : y.getReg .x14 = BitVec.ofNat 64 (pairA 6) := y14 (by decide)
     have site : kgSite4 12 + 4#64 = 0x164c#64 := by decide
@@ -624,13 +589,13 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
       rfl
     · intro h; exact absurd rfl h
   by_cases c19 : c < 19
-  · -- absorbing pairs
+  ·
     have i14 := y14 c19
     have pidx : pairIndex (row91 3) c = 7 + (c-13)/2 := by
       unfold pairIndex; rw [if_neg (by omega),p3,m3]
     rw [pidx] at i14
     by_cases od : c % 2 = 1
-    · -- even member
+    ·
       have site : kgSite4 c + 4#64 = 0x166c#64 := by
         unfold kgSite4; rw [if_neg c12,if_neg e12,if_pos c19,if_pos od]; rfl
       rw [site] at py
@@ -652,7 +617,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
         congr 1; unfold cnt4; split_ifs <;> omega
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member, then the loop control
+    ·
       have site : kgSite4 c + 4#64 = 0x1680#64 := by
         unfold kgSite4; rw [if_neg c12,if_neg e12,if_pos c19,if_neg od]; rfl
       rw [site] at py
@@ -665,7 +630,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
         (pt1.trans rfl) c15 (by omega)
       have mi : memberIndex (row91 3) c = 1 := by unfold memberIndex; rw [if_neg (by omega),p3]; omega
       by_cases e18 : c = 18
-      · -- the last absorbing pair falls through to the root count
+      ·
         subst e18
         have pt2' : t2.pc = 0x16a4#64 := by rw [pt2]; rfl
         have st3 := symRun_sound set3Blk (sub_at4 code 40 1 (by decide)) t2 pt2' trivial
@@ -704,7 +669,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
           congr 1; unfold cnt4; split_ifs <;> omega
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
-  · -- roots
+  ·
     have site : kgSite4 c + 4#64 = 0x16ac#64 := by
       unfold kgSite4; rw [if_neg c12,if_neg e12,if_neg c19]; rfl
     rw [site] at py
@@ -732,7 +697,6 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
     · intro e; omega
     · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
 
-/-! ### Chains, the loops and the whole body -/
 
 def charge4 (c : Nat) : ExecCost :=
   let n := (row91 3).top c
@@ -859,7 +823,6 @@ theorem prefix_run4 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
 
-/-- The chain invariant at the first chain, after `addi x14,x22,0 ; addi x15,x0,6`. -/
 theorem setup_run4 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (hlo : lf < 1024)
     (code : CodeAt image kgLeaf4 leafCode4) (pc : s.pc = kgLeaf4)
     (g : GenAtBase tab 3 tree lf src dst x 0 (fun _ _ => 0) s)
@@ -898,9 +861,6 @@ theorem setup_run4 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (
   · rw [rg _ (by decide)]; exact x31
   · intro hp; exact absurd hp (by decide)
 
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change. `x4` holds the last return address, `x21` the next leaf's starts and `x9` the next leaf's
-output; `x14`, `x15` and `x24` are spent. -/
 theorem leaf_run4 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgHdrs4 image)
     (link : CodeAt image kgLeaf4 leafCode4) (pc : s.pc = kgLeaf4)
@@ -931,7 +891,6 @@ theorem leaf_run4 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
   · rw [e]
 
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen4 {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgHdrs4 image) (link : CodeAt image kgLeaf4 leafCode4) (pc : s.pc = kgLeaf4)

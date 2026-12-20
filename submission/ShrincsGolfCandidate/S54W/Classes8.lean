@@ -39,8 +39,6 @@ theorem off_mul (c : ℚ) (f : Cost U q) :
 def spend (t : ℚ) (w : Cost U q) : Cost U q :=
   fun H p r => w H p r * gap t (X H p) (X H r)
 
--- A class may use any fraction of the remaining mass of a particular
--- ordered pair. Both moment inequalities must use the same w and z.
 def Counts : List Nat → Cost U q → Prop
   | [], left => ∀ H p r, 0 ≤ left H p r
   | n :: ns, left => ∃ w z : Cost U q,

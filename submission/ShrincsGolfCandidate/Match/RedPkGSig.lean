@@ -1,11 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkFCalls
 
-/-!
-# Signatures of the detached game show disclosed values only (`PkGSig.lean`)
-
-Second half of E3 (`sigOf_seen`) of `BillDet.lean`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 
@@ -84,8 +79,6 @@ theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (_hp : Pub sd sw (.ht
     (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := h.layerOut_eq hx
 end
 
-/-- At a signed digest all four parent words and all four underlying
-searches are public. This needs only that digest to be live. -/
 theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant}
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b)
     {g : GoodDigest} (hg : g ∈ sd) (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (l : Fin 4) :
@@ -102,16 +95,13 @@ theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant}
     rw [SignU.sub_succ g.pos (by omega)]
     exact .inr ⟨(wotsLeafAt ⟨k,by omega⟩ g.pos).leaf,hs _⟩
 
-/-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
     (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
   h.sigOf_eq hg hW (words_at raw h hg hW) r
 
-/-- **A skipped digest shows nothing that `Seen` does not fix.** -/
 theorem alive_seen {sd : List GoodDigest} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (p : HTPos) : AliveAt (wordsOf b.vals b.sr raw) p ↔ AliveAt (wordsOf a.vals a.sr raw) p :=
   forall_congr' fun _ => by rw [(words_seen raw h _).1]
 
-/-- The words of the signed leaves are shown. -/
 theorem signed_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (hs : ∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos)
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) : signedWords (wordsOf b.vals b.sr raw).words sd = signedWords (wordsOf a.vals a.sr raw).words sd := by
   funext w

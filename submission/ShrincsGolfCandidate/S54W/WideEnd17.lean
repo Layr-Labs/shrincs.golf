@@ -36,8 +36,6 @@ def rowsOK (Y : Grid) : Prop :=
           (cols 29 28 (Nat.add a a'))) = true
 
 
-/-- Group the column checks by first owner. The projection is fixed
-throughout the row and the second owner runs from zero through a. -/
 private theorem rowsByOwner (Y : Grid)
     (check : ∀ a, a ≤ 7 →
       al (fun a' => fLL (lF 8 (GPJ Y) a a' 0) fun l0 => fLL (lF 8 (GPJ Y) a a' 1) fun l1 =>
@@ -71,7 +69,6 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 namespace Pair54.Local11
 open P512G P512K
--- Check the square envelopes used by Loc1 against the full radix and grid.
 run_cmd Split.proofTable `DWide17 (DLg 8 PR Head1.local1)
 noncomputable def wS8 := Pair54.Wide.squareBook8
 noncomputable def wS4 := Pair54.Wide.squareBook4
@@ -81,8 +78,6 @@ noncomputable def wS12 := Pair54.Wide.squareBook12
 noncomputable def wS10 := Pair54.Wide.squareBook10
 noncomputable def wS9 := Pair54.Wide.squareBook9
 
-/-- Share the owner projections across 4 successive rows. Each row still
-uses its own denominator, column range and entry of the square envelope. -/
 theorem blocks13 {e d : ℕ} (W : List ℕ) (D : T4) (T : P512K.T2)
     (base : (cond (al (fun x => Nat.ble 1 (get 0 W x)) (List.range 16))
         (ok0 16 512 28 Split.big e W) false) = true)
@@ -271,7 +266,6 @@ def paid16 (J : P512K.T3) (Jb : T2) (p : Fin q → Own1 (go * 2)) (t u : Own1 (g
   ∑ x ∈ range (G.card + 1), P512G.jT 8 29 J Jb (s1A p t) (s1A p u)
     (G.card - s1A p t - s1A p u) x * b16 (14 / 16) V x H.card O.card
 
--- The two original starts differ. The suffix keeps its diagonal after a merger.
 theorem merger16 (hd : Diagonal J Jb) {U g : ℕ} (d : Layout go g) (e : g * (go * 2) = U) (w : U ≠ 16) (p : Fin q → Own1 (go * 2)) {t u : Own1 (go * 2)} (ne : t ≠ u)
     (hg : t.1.val % 2 = u.1.val % 2 ∧ t.2 = u.2) (hi : q ≤ 28)
     {V : Tab} (hV : HClo q (1382/1024) V)
@@ -317,7 +311,6 @@ theorem kRows (a b x : ℕ) (h : a + b ≤ 28) (hx : x ≤ a + b) :
   exact (rK_ok _ h hx).le
 
 open P512G (get_tab)
--- Specialize the stU proof to the two decoded arrays and the mixed joint law.
 theorem rounded13 (hd : Diagonal J Jb) {S : St} {c : Ck} (V : ℕ → Tb4) (hq : q ≤ 28)
     (h : StOk q S Wide.Lcr c) (e1 : ckS q S.n1.E = true) (e2 : ckS q S.n2.E = true)
     (a a' d H : ℕ) (hs : a + a' + d + H ≤ q) :
@@ -334,7 +327,6 @@ theorem rounded13 (hd : Diagonal J Jb) {S : St} {c : Ck} (V : ℕ → Tb4) (hq :
   refine le_trans ?_ (dv2 _ ((Nat.cast_le (α := ℚ)).mpr h1))
   have q1 : a + (a' + d) = a + a' + d := by ring
   have q2 : a' + (a + d) = a + a' + d := by ring
-  -- own rows
   obtain ⟨f, r, hf⟩ := jRows hd a a' d (by omega)
   have j1 : ∑ x ∈ range (a + a' + d + 1), joint13 J Jb a a' d x * b16 (14 / 16) (tabQ c.VX S.eV) x H (q - (a + a' + d) - H) ≤
       ((dt 144 (a + a' + d) (get 0 (get [] (get [] Wide.Lcr.J (min a 8)) (min a' 8)) (a + a' + d - min a 8 - min a' 8)) (get 0 (get [] (rb q c.bX) (a + a' + d)) H) : ℕ) : ℚ) / 2 ^ (S.eV + 40) := by
@@ -352,7 +344,6 @@ theorem rounded13 (hd : Diagonal J Jb) {S : St} {c : Ck} (V : ℕ → Tb4) (hq :
     have k1 : joint13 J Jb a a' d x ≤ f x / 2 ^ 40 := by rwa [le_div_iff₀ (by positivity)]
     refine (mul_le_mul k1 (hb x H _ (by omega)).1 (b16_nn (by norm_num) _ _ _ _ _) (by positivity)).trans (le_of_eq ?_)
     push_cast; rw [pow_add]; field_simp
-  -- far leaves
   have w0 : ∀ {T : P512K.T3} {m : ℕ} {R : T2} {K : Tb4}, Rw2 m R K → ∀ x z, x + z ≤ a + a' + d → 0 ≤ wR T K a a' d x z := fun hR x z hx => (wR_ok hq _ hR a a' d x z (by omega) hx).1
   have f1 := d14_ok hq h.dk farRows le_rfl (show a + (a' + d) + H ≤ q by omega)
   have f2 := d14_ok hq h.dk farRows le_rfl (show a' + (a + d) + H ≤ q by omega)
@@ -364,7 +355,6 @@ theorem rounded13 (hd : Diagonal J Jb) {S : St} {c : Ck} (V : ℕ → Tb4) (hq :
     refine le_trans (le_of_eq (sT_mix fun x z hx => by rw [dv_sym h.dk (by omega) hx])) (le_trans ?_ (hm_ok _ _ _ _ _ _))
     have t0 := th_pos c.DS a a' d
     exact div_le_div_of_nonneg_right (add_le_add (mul_le_mul_of_nonneg_left f1 t0.le) (mul_le_mul_of_nonneg_left f2 (inv_pos.mpr t0).le)) (by norm_num)
-  -- the leaf `l + 8`
   have f1 := k8v_ok hq t nearRows (show a + (a' + d) + H ≤ q by omega)
   have f2 := k8v_ok hq t nearRows (show a' + (a + d) + H ≤ q by omega)
   rw [← t.d8 (by omega), q1] at f1
@@ -631,7 +621,6 @@ theorem mergeU13 (hd : Diagonal J Jb) {U g : ℕ} {S : St} {c : Ck} (V : ℕ →
     rw [← cH]
     exact (add_le_add le_rfl (rest13 (c := c) hi sq i2 e p t u l hg ne hb)).trans v
 
--- Leave the terminal values as parameters. ChkL describes exactly one middle step.
 abbrev OwnFn13 (q : ℕ) := (Fin q → Owner) → Owner → ℚ
 
 theorem wideMerge17 {D : T4} {SS : ℕ → T2} (joint : Diagonal J Jb) (grid : Grid13 D SS)

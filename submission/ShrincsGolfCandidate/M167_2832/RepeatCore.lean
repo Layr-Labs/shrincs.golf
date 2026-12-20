@@ -3,23 +3,6 @@ import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.Expectation
 
-/-!
-# Repeated Merkle nodes: the charging lemma
-
-One node is computed by `k = n + 1` linked calls: `x₁ = H(A₁, input)`, `x₂ = H(A₂, x₁)`, ..., and the
-node is the reduction of the last answer. `T` is the set of answers that reduce to the target value.
-
-A value with `r` calls still to make is a point `(r, x)`; `mid r x` is the cached answer of the call that
-takes `(r + 1, x)` to `(r, answer)`. The adversary wins when a first call other than the honest one starts
-a fully cached chain that ends in `T`. Merging into the honest chain counts as a win.
-
-`Phi` is a potential that is at least 1 on a win and grows by at most `charge = μ + tiny` in expectation
-per fresh call, where `|T| ≤ k μ |X|`. It has two parts, capped together at 1:
-* `mainPot`: every distinct end of an adversarial chain with `r` calls to go holds a deposit `(k - r) μ`;
-* `ledger`: a small weight for every other cached middle call, larger if it already leads into `T`.
-  While the ledger is below 1, at most `K` such calls lead into `T` and at most `K₂` exist at all, so
-  landing on one of them by accident costs at most `η`. No bound on the number of queries is needed.
--/
 
 namespace ShrincsGolfCandidate.M167_2832.RepeatCore
 
@@ -30,7 +13,6 @@ variable {X : Type} [Fintype X] [DecidableEq X]
 
 abbrev Mid (X : Type) := ℕ → X → Option X
 
-/-- Follow cached calls from `x` with `r` calls to go; return where the chain stops. -/
 def endOf (c : Mid X) : ℕ → X → ℕ × X
   | 0, x => (0, x)
   | r + 1, x => match c r x with
@@ -68,7 +50,6 @@ theorem endOf_upd_lower (c : Mid X) (r : ℕ) (x y : X) :
     | some w => rw [endOf_some hz, endOf_some (h.trans hz)]; exact endOf_upd_lower c r x y s (by omega) w
 
 omit [Fintype X] in
-/-- A fresh call at `(r + 1, x)` only moves the chains that stopped there. -/
 theorem endOf_upd (c : Mid X) {r : ℕ} {x : X} (hc : c r x = none) (y : X) :
     ∀ s z, endOf (upd c r x y) s z = if endOf c s z = (r + 1, x) then endOf c r y else endOf c s z
   | 0, z => by simp [endOf]
@@ -88,11 +69,9 @@ theorem endOf_upd (c : Mid X) {r : ℕ} {x : X} (hc : c r x = none) (y : X) :
         simpa using hs
       | some w => rw [endOf_some hz, endOf_some (h.trans hz)]; exact endOf_upd c hc y s w
 
-/-- Weight of a chain end: 1 in the target, 0 for a miss, the deposit `d r` with `r ≥ 1` calls to go. -/
 noncomputable def wt (T : Finset X) (d : ℕ → ℝ≥0∞) (p : ℕ × X) : ℝ≥0∞ :=
   if p.1 = 0 then (if p.2 ∈ T then 1 else 0) else d p.1
 
-/-- Mean over a uniform answer. -/
 noncomputable def avg (g : X → ℝ≥0∞) : ℝ≥0∞ := (Fintype.card X : ℝ≥0∞)⁻¹ * ∑ y, g y
 
 omit [DecidableEq X] in
@@ -130,9 +109,7 @@ theorem sum_insert_le' {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι) (f
   · rw [Finset.insert_eq_of_mem h]; exact le_add_self
   · rw [Finset.sum_insert h]
 
-/-! ### Parameters and potential -/
 
-/-- `n` middle calls, target set `T`, honest middle inputs `hon`, charge `μ` per call, and the tiny terms. -/
 structure Params (X : Type) where
   n : ℕ
   T : Finset X
@@ -153,12 +130,9 @@ structure Params.Ok (P : Params X) : Prop where
 namespace Params
 variable (P : Params X)
 
-/-- Deposit of an adversarial chain with `r` calls to go. -/
 noncomputable def dep (r : ℕ) : ℝ≥0∞ := (P.n + 1 - r : ℕ) * P.μ
-/-- Bound on the chance that a chain with `r` calls to go will hit. -/
 noncomputable def hitDep (r : ℕ) : ℝ≥0∞ := (P.n + 1 : ℕ) * P.μ + r * P.η
 
-/-- Cached middle calls other than the honest ones. -/
 noncomputable def keys (c : Mid X) : Finset (ℕ × X) := by
   classical exact (Finset.range P.n ×ˢ Finset.univ).filter fun p => c p.1 p.2 ≠ none ∧ p.2 ≠ P.hon p.1
 
@@ -168,14 +142,11 @@ noncomputable def mainPot (S : Finset X) (c : Mid X) : ℝ≥0∞ :=
 noncomputable def ledger (c : Mid X) : ℝ≥0∞ :=
   ∑ p ∈ P.keys c, (wt P.T P.hitDep (endOf c (p.1 + 1) p.2) * (P.K : ℝ≥0∞)⁻¹ + (P.K₂ : ℝ≥0∞)⁻¹)
 
-/-- The potential. `S` is the set of answers to first calls other than the honest one. -/
 noncomputable def Phi (S : Finset X) (c : Mid X) : ℝ≥0∞ := min 1 (P.mainPot S c + P.ledger c)
 
-/-- The tiny part of the charge. -/
 noncomputable def eps : ℝ≥0∞ := P.η + (P.B * (P.K : ℝ≥0∞)⁻¹ + (P.K₂ : ℝ≥0∞)⁻¹)
 noncomputable def charge : ℝ≥0∞ := P.μ + P.eps
 
-/-- Some adversarial first answer starts a fully cached chain into the target. -/
 def Won (S : Finset X) (c : Mid X) : Prop := ∃ x ∈ S, ∃ w ∈ P.T, endOf c P.n x = (0, w)
 
 variable {P}
@@ -207,8 +178,6 @@ theorem hits_le {c : Mid X} (hP : P.Ok) (hL : P.ledger c ≤ 1) :
   rw [← div_eq_mul_inv] at h
   simpa using (ENNReal.div_le_iff (by simpa using hP.hK) (by simp)).mp h
 
-/-- **Landing lemma.** While the ledger is at most 1, a uniform answer with `r` calls to go has mean weight
-at most `d r + η`: accidents with cached calls are paid by `η`. -/
 theorem avg_wt_le [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1) (d : ℕ → ℝ≥0∞)
     (h0 : (P.n + 1 : ℕ) * P.μ ≤ d 0) (hd : ∀ r ≤ P.n, d r ≤ P.B) {r : ℕ} (hr : r ≤ P.n) :
     avg (fun y => wt P.T d (endOf c r y)) ≤ d r + P.η := by
@@ -299,7 +268,6 @@ theorem avg_hit_le [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1) 
   rw [← hitDep_step]
   exact avg_wt_le hP hL P.hitDep (by simp [hitDep]) (fun r h => hitDep_le_B hP (by omega)) hr
 
-/-- A fresh first call raises `mainPot` by at most `μ + η` in expectation. -/
 theorem mainPot_first [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1) (S : Finset X) :
     avg (fun y => P.mainPot (insert y S) c) ≤ P.mainPot S c + (P.μ + P.η) := by
   have h : ∀ y, P.mainPot (insert y S) c ≤ P.mainPot S c + wt P.T P.dep (endOf c P.n y) := by
@@ -312,7 +280,6 @@ theorem mainPot_first [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 
   refine add_le_add le_rfl ((avg_main_le hP hL le_rfl).trans (le_of_eq ?_))
   simp [dep]
 
-/-- A fresh middle call raises `mainPot` by at most `μ + η` in expectation. -/
 theorem mainPot_mid [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1) (S : Finset X)
     {r : ℕ} (hr : r < P.n) {x : X} (hc : c r x = none) :
     avg (fun y => P.mainPot S (upd c r x y)) ≤ P.mainPot S c + (P.μ + P.η) := by
@@ -345,7 +312,6 @@ theorem mainPot_mid [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1)
       exact fun h => hx (h ▸ Finset.mem_image_of_mem _ hz)
     simp_rw [h]; rw [avg_const]; exact le_self_add
 
-/-- A fresh middle call raises the ledger by at most `B / K + 1 / K₂` in expectation. -/
 theorem ledger_mid [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1)
     {r : ℕ} (hr : r < P.n) {x : X} (hc : c r x = none) :
     avg (fun y => P.ledger (upd c r x y)) ≤
@@ -391,7 +357,6 @@ theorem ledger_mid [Nonempty X] (hP : P.Ok) {c : Mid X} (hL : P.ledger c ≤ 1)
   simp only [hw]
   exact add_le_add (mul_le_mul' (hitDep_le_B hP (by omega)) le_rfl) le_rfl
 
-/-- **Drift, first call.** -/
 theorem Phi_first [Nonempty X] (hP : P.Ok) (S : Finset X) (c : Mid X) :
     avg (fun y => P.Phi (insert y S) c) ≤ P.Phi S c + P.charge := by
   by_cases h : P.mainPot S c + P.ledger c ≤ 1
@@ -407,7 +372,6 @@ theorem Phi_first [Nonempty X] (hP : P.Ok) (S : Finset X) (c : Mid X) :
   · refine ((avg_mono fun y => min_le_left _ _).trans (avg_const 1).le).trans ?_
     unfold Phi; rw [min_eq_left (not_le.mp h).le]; exact le_self_add
 
-/-- **Drift, middle call.** -/
 theorem Phi_mid [Nonempty X] (hP : P.Ok) (S : Finset X) (c : Mid X)
     {r : ℕ} (hr : r < P.n) {x : X} (hc : c r x = none) :
     avg (fun y => P.Phi S (upd c r x y)) ≤ P.Phi S c + P.charge := by
@@ -423,22 +387,18 @@ theorem Phi_mid [Nonempty X] (hP : P.Ok) (S : Finset X) (c : Mid X)
 
 end Params
 
-/-! ### The game -/
 
 variable {A : Type} [DecidableEq A] [SampleableType X]
 
-/-- First calls (any input type `A`) and middle calls, all answered in `X`. -/
 abbrev RSpec (A X : Type) (n : ℕ) : OracleSpec (A ⊕ (Fin n × X)) := fun _ => X
 
 structure GSt (A X : Type) where
   fst : A → Option X
   mid : Mid X
 
-/-- Answers to first calls other than the honest call `a₀`. -/
 noncomputable def GSt.ans (a₀ : A) (st : GSt A X) : Finset X := by
   classical exact Finset.univ.filter fun x => ∃ a, a ≠ a₀ ∧ st.fst a = some x
 
-/-- Lazy random oracle; the last component is 1 for a fresh call and 0 for a repeated one. -/
 noncomputable def step {n : ℕ} (st : GSt A X) : A ⊕ (Fin n × X) → ProbComp (X × GSt A X × ℕ)
   | .inl a => match st.fst a with
     | some y => pure (y, st, 0)
@@ -447,7 +407,6 @@ noncomputable def step {n : ℕ} (st : GSt A X) : A ⊕ (Fin n × X) → ProbCom
     | some y => pure (y, st, 0)
     | none => ($ᵗ X : ProbComp X) >>= fun y => pure (y, ⟨st.fst, upd st.mid r x y⟩, 1)
 
-/-- Run an adaptive adversary; returns its output, the final state and the number of fresh calls. -/
 noncomputable def run {n : ℕ} {α : Type} :
     OracleComp (RSpec A X n) α → GSt A X → ProbComp (α × GSt A X × ℕ) :=
   OracleComp.construct
@@ -470,7 +429,6 @@ theorem expectedValue_uniform (g : X → ℝ≥0∞) : expectedValue ($ᵗ X : P
   rw [tsum_fintype, Finset.mul_sum]
   simp [probOutput_uniformSample]
 
-/-- **One-step drift** in the form of `lazyQuery_pot_le`. -/
 theorem step_Phi_le [Nonempty X] {P : Params X} (hP : P.Ok) (a₀ : A) (st : GSt A X)
     (q : A ⊕ (Fin P.n × X)) :
     expectedValue (step st q) (fun u => P.Phi (u.2.1.ans a₀) u.2.1.mid) ≤
@@ -500,7 +458,6 @@ theorem step_Phi_le [Nonempty X] {P : Params X} (hP : P.Ok) (a₀ : A) (st : GSt
         avg_const, mul_one]
       exact Params.Phi_mid hP (st.ans a₀) st.mid r.isLt h
 
-/-- **Potential bound** for an adaptive adversary, charged per fresh call. -/
 theorem run_Phi_le [Nonempty X] {P : Params X} (hP : P.Ok) (a₀ : A) {α : Type}
     (adv : OracleComp (RSpec A X P.n) α) : ∀ st : GSt A X,
     expectedValue (run adv st) (fun v => P.Phi (v.2.1.ans a₀) v.2.1.mid) ≤
@@ -558,7 +515,6 @@ theorem run_count_le {n : ℕ} {α : Type} (adv : OracleComp (RSpec A X n) α) :
     have := hQ.1
     dsimp only; omega
 
-/-- Start: only the honest chain is cached. Its answers `h`, `hout` are arbitrary. -/
 def initSt (a₀ : A) (h : X) (hon hout : ℕ → X) : GSt A X where
   fst := Function.update (fun _ => none) a₀ (some h)
   mid := fun r x => if x = hon r then some (hout r) else none
@@ -577,7 +533,6 @@ theorem Phi_init (P : Params X) (a₀ : A) (h : X) (hout : ℕ → X) :
     simp [initSt, hne] at hp
   simp [Params.Phi, Params.mainPot, Params.ledger, h1, h2]
 
-/-- **Win bound, charged per fresh call** (the shape of `detached_finalBadOSafe_le`). -/
 theorem win_le_charge_mul_fresh [Nonempty X] {P : Params X} (hP : P.Ok) (a₀ : A) (h : X) (hout : ℕ → X)
     {α : Type} (adv : OracleComp (RSpec A X P.n) α) :
     Pr[fun v => P.Won (v.2.1.ans a₀) v.2.1.mid | run adv (initSt a₀ h P.hon hout)] ≤
@@ -600,7 +555,6 @@ theorem win_le [Nonempty X] {P : Params X} (hP : P.Ok) (a₀ : A) (h : X) (hout 
   refine mul_le_mul' (expectedValue_le_of_support fun v hv => ?_) le_rfl
   exact_mod_cast run_count_le adv Q hQ _ v hv
 
-/-! ### 256-bit instance -/
 
 theorem cast_two_pow (j : ℕ) : ((2 ^ j : ℕ) : ℝ≥0∞) = ((2 ^ j : NNReal) : ℝ≥0∞) := by
   rw [Nat.cast_pow, ENNReal.coe_pow]; rfl
@@ -611,7 +565,6 @@ theorem cast_card256 : (Fintype.card (BitVec 256) : ℝ≥0∞) = ((2 ^ 256 : NN
 theorem cast_two_pow_inv (j : ℕ) : ((2 ^ j : ℕ) : ℝ≥0∞)⁻¹ = (((2 ^ j)⁻¹ : NNReal) : ℝ≥0∞) := by
   rw [ENNReal.coe_inv (by positivity), cast_two_pow]
 
-/-- `n` middle calls on 256-bit values, with `η = 2^-185`, `B = 2^-120`, `K = 2^68`, `K₂ = 2^190`. -/
 noncomputable def params256 (n : ℕ) (T : Finset (BitVec 256)) (hon : ℕ → BitVec 256) (μ : ℝ≥0∞) :
     Params (BitVec 256) where
   n := n
@@ -644,7 +597,6 @@ theorem params256_ok {n : ℕ} {T : Finset (BitVec 256)} {hon : ℕ → BitVec 2
   hK := by simp [params256]
   hK₂ := by simp [params256]
 
-/-- The tiny part of the charge is at most `2^-184`. -/
 theorem params256_charge_le (n : ℕ) (T : Finset (BitVec 256)) (hon : ℕ → BitVec 256) (μ : ℝ≥0∞) :
     (params256 n T hon μ).charge ≤ μ + ((1 / 2 ^ 184 : NNReal) : ℝ≥0∞) := by
   unfold Params.charge Params.eps
@@ -655,9 +607,6 @@ theorem params256_charge_le (n : ℕ) (T : Finset (BitVec 256)) (hon : ℕ → B
   refine add_le_add le_rfl ?_
   exact_mod_cast h2
 
-/-- **Core lemma.** A node is computed by `k = n + 1` linked calls with 256-bit middle values, and each
-node value has at most a `1 / N` share of the last answers. Then an adaptive adversary with `Q` calls finds
-a second chain to the target value with probability at most `Q (1 / (k N) + 2^-184)`. -/
 theorem repeat_win_le {n N Q : ℕ} (hn : n + 1 ≤ 2 ^ 32) (hN : 2 ^ 121 ≤ N) (T : Finset (BitVec 256))
     (hT : T.card * N ≤ 2 ^ 256) (a₀ : A) (h : BitVec 256) (hon hout : ℕ → BitVec 256) {α : Type}
     (adv : OracleComp (RSpec A (BitVec 256) n) α) (hQ : IsTotalQueryBound adv Q) :

@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, K18 wiring: the boot enters the keygen walk at word 106 (`jal x1`), the search link holds the K18 walk, the fallback gets its walk pieces; idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): the fold set-up builds x12 and x22 from x26 and x19 (21 words, 21 steps); keygen code from 0x15ac moves -8.
 -- Modified 2026-12-17 (Yukon, PR 998 keygen on PR 1006): key generation replaced by RKursatV's PR 998 version (61aa268a).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line and the two PiHiker header lines below, which PR 998 had dropped.
@@ -614,7 +615,7 @@ def foldSetup : List (BitVec 32) :=
    0x10000fb7#32]
 def foldHeader : List (BitVec 32) := [0x01091c13#32,0x0189ec33#32]
 def foldNext : List (BitVec 32) := [0x00190913#32,0xf74912e3#32]
-def kgMid : List (BitVec 32) := [0x08c0006f#32] ++ kgHdrs7Code
+def kgMid : List (BitVec 32) := [0x2ec0006f#32] ++ kgHdrs7Code
 
 shrincs_block foldSetupBlock := symRun {} foldSetup 0x15a8#64 21
 shrincs_block foldHeaderBlock := symRun {} foldHeader 0x15fc#64 2
@@ -783,7 +784,7 @@ structure FoldLink (im : Image) : Prop where
   header : CodeAt im 0x15fc foldHeader
   body : CodeAt im 0x1604 leafCode6
   tail : CodeAt im 0x1694 foldNext
-  skip : CodeAt im 0x169c [0x08c0006f#32]
+  skip : CodeAt im 0x169c [0x2ec0006f#32]
   bodies : KgHdrs7 im
 
 variable {xs : List (List Node × Active)} {u v : MachineState}
@@ -855,12 +856,12 @@ abbrev allFrame : List (Nat × Nat) :=
 def Ends (t : MachineState) (ys : List (List Node)) :=
   ys.length = 412 ∧ ∀ j < 412, RowAt t j (ys.getD j [])
 
-private theorem skip_step (hc : CodeAt im 0x169c [0x08c0006f#32]) (pc : s.pc = 0x169c) :
-    Steps im s 1 1 (s.setPC 0x1728) := by
-  have hf : fetch im s = some (.base (.JAL .x0 140#21)) :=
+private theorem skip_step (hc : CodeAt im 0x169c [0x2ec0006f#32]) (pc : s.pc = 0x169c) :
+    Steps im s 1 1 (s.setPC 0x1988) := by
+  have hf : fetch im s = some (.base (.JAL .x0 748#21)) :=
     (CodeAt.fetch_at hc 0 _ rfl s (by rw [pc]; rfl)).trans rfl
-  have hp : s.pc + signExtend21 140#21 = 0x1728 := by rw [pc]; rfl
-  have hs : ordinaryStep s (.base (.JAL .x0 140#21)) = some (s.setPC 0x1728) := by
+  have hp : s.pc + signExtend21 748#21 = 0x1988 := by rw [pc]; rfl
+  have hs : ordinaryStep s (.base (.JAL .x0 748#21)) = some (s.setPC 0x1988) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
 
@@ -869,7 +870,7 @@ theorem leaves_loop (link : FoldLink im) (pc : s.pc = 0x15a8)
     (mat : StartsAt 3 X 18 s) :
     SimRun im s (seqM (fun i => htLeafM 3 0 i (coefsOf (htCoefs 3) X) false) 412 0)
       (23+412*20365+1) fun t xs c =>
-      t.pc = 0x1728 ∧ t.getReg .x2 = w ro ∧ MemEqOutside leafFrame s t ∧
+      t.pc = 0x1988 ∧ t.getReg .x2 = w ro ∧ MemEqOutside leafFrame s t ∧
         Ends t (xs.map Prod.fst) ∧ Cost c (23+412*22213+1) (412*924) := by
   obtain ⟨a,sa,ap,ar,big,buf,am⟩ := fold_setup link.setup pc sp tab pairs
   have init : Live s ro X 0 [] a := by
@@ -886,7 +887,7 @@ theorem leaves_loop (link : FoldLink im) (pc : s.pc = 0x15a8)
     (f := fun i => htLeafM 3 0 i (coefsOf (htCoefs 3) X) false)
     (n := 412) (m := 20365) (K := 22213) (B := 924)
     (fun _ _ _ hi I => leaf_step link hi I) 412 0 [] a rfl init
-  have out := loop.then_steps (k := 1) (cyc := 1) (f := fun t => t.setPC 0x1728)
+  have out := loop.then_steps (k := 1) (cyc := 1) (f := fun t => t.setPC 0x1988)
     (fun _ _ _ h _ => skip_step link.skip h.1.pc)
   refine steps_run sa (out.conseq le_rfl ?_) (by omega)
   rintro u xs c ⟨t,c',⟨I,price⟩,_,rfl,rfl⟩ _
@@ -912,7 +913,7 @@ theorem leaves_run (core : CodeAt im 0x1004 Ntt.code)
     (pc : s.pc = 0x13dc) (sp : s.getReg .x2 = w ro) (seed : BitVec 128)
     (lo : s.getMem 16 = seed.extractLsb' 0 64) (hi : s.getMem 24 = seed.extractLsb' 64 64) :
     SimRun im s (htLeavesM seed 3 0 none) leafSteps fun t lv c =>
-      t.pc = 0x1728 ∧ t.getReg .x2 = w ro ∧ MemEqOutside allFrame s t ∧
+      t.pc = 0x1988 ∧ t.getReg .x2 = w ro ∧ MemEqOutside allFrame s t ∧
         Ends t lv.1 ∧ Cost c leafOwn leafBlocks := by
   unfold htLeavesM
   refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat
@@ -1065,7 +1066,7 @@ theorem initial_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secr
     let im := treeImage tail extra
     let s := initialState sub .keygen sk
     SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1+leafSteps) fun t lv c =>
-      t.pc = 0x1728 ∧ t.getReg .x2 = w (dataBase im) ∧ MemEqOutside allFrame s t ∧
+      t.pc = 0x1988 ∧ t.getReg .x2 = w (dataBase im) ∧ MemEqOutside allFrame s t ∧
         Ends t lv.1 ∧ Cost c (1+leafOwn) leafBlocks := by
   obtain ⟨addr,bound⟩ := data_layout tail extra al room
   obtain ⟨pc,sp,data,pairs,lo,hi⟩ := read_initial sub sk hk code bound addr.above

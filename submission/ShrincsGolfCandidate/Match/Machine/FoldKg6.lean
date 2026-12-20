@@ -1,16 +1,8 @@
+-- Modified 2026-12-19 (Yukon, S-Wa: removed the unused keygen v6 leaf links charge6, total6, piece_run6, prefix_run6, setup_run6, leaf_run6, leaf_run_keygen6, leaf_charge6, leaf_steps6; v7 replaced them)
 -- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): keygen code from 0x15ac moves -8 (the leaf at 0x1604, chain bases 0x160c/0x1608, headers at 0x16a0).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
 import ShrincsGolfCandidate.Match.Machine.FoldKg5
-/-! Keygen-only generation body with one header head.
-The leaf of `FoldKg5` is unchanged except for two constants: the call offset and the step of
-`x8` after chain 12.
-- The absorbing entry (`0x16a0`) steps `x17` and falls into the plain entry (`0x16a4`):
-  `x10 = x26`, the three start loads, the source step, the count and the field header. An
-  absorbing chain loads `x10` before it reads it, so the extra `x10 = x26` is dead there.
-- `andi x6,x8,4 ; bne x6,x0` then picks the loop. The plain calls run with `x8 = 0x160c` (bit 2
-  set); after chain 12, `x8` drops by 4 to `0x1608`, so the same call reaches the absorbing entry.
-- Both loops and their returns are the ones of `FoldRun`, unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -31,10 +23,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 variable {image : Image} {base : Word} {tab : Nat}
 
-/-! ### Chain invariant -/
 
-/-- The call base while chain `c` runs: `jalr x4,0x98(x8)` reaches the plain entry up to chain 12,
-then the absorbing one, 4 bytes lower. -/
 def kgBase6 (c : Nat) : Word := if c < 13 then 0x160c#64 else 0x1608#64
 
 structure At6 (tab tree lf src dst : Nat) (x : S54F.Sends) (c : Nat) (v : S54F.Table)
@@ -49,28 +38,17 @@ structure At6 (tab tree lf src dst : Nat) (x : S54F.Sends) (c : Nat) (v : S54F.T
   x31 : s.getReg .x31 = 0x10000000#64
   x17 : (row91 3).plain ≤ c → s.getReg .x17 + 340#64 = pointerBase tab 3 c 42
 
-/-! ### Code -/
 
-/-- The entry of chain kind `p`: plain `0x16a4`, absorbing `0x16a0`. -/
 def kgTarget6 (p : Bool) : Word := if p then 0x16a4#64 else 0x16a0#64
-/-- The loop of chain kind `p` behind the shared head. -/
 def kgLoop6 (p : Bool) : Word := if p then 0x1728#64 else 0x16cc#64
 
-/-- `jalr x4,0x98(x8)` -/
 def callW6 : BitVec 32 := 0x09840267#32
-/-- After chain 12: the next pair, the table pointer, the end of the absorbing pairs,
-`addi x8,x8,-4` (the absorbing entry), back to the loop. -/
 def midCode6 : List (BitVec 32) :=
   [0x04870713#32,0xf54b8893#32,0x2d0b0793#32,0xffc40413#32,0xf9dff06f#32]
-/-- `addi x17,x17,340`, the absorbing entry only. -/
 def preHead6 : BitVec 32 := 0x15488893#32
-/-- `addi x10,x26,0`, the three start loads, the source step, the count, the field header,
-`andi x6,x8,4 ; bne x6,x0,96` (to the plain loop). -/
 def headCode6 : List (BitVec 32) :=
   [0x000d0513#32,0x000abe03#32,0x008abe83#32,0x010abf03#32,0x018a8a93#32,0x02a00813#32,
    0x000c0693#32,0x01fc0c33#32,0x00447313#32,0x06031063#32]
-/-- The header region at `0x16a0`: both entries, the shared head, then the absorbing and the plain
-loop, each with its return. -/
 def kgHdrs6Code : List (BitVec 32) :=
   [preHead6] ++ (headCode6 ++ ((loopCode false ++ kgRet) ++ (loopCode true ++ kgRet)))
 
@@ -121,7 +99,6 @@ theorem kgHdrs6_of {im : Image} (h : CodeAt im 0x16a0#64 kgHdrs6Code) : KgHdrs6 
   · exact q
   · exact p
 
-/-! ### Small steps -/
 
 private theorem call_step6 {a : MachineState}
     (hf : fetch image a = some (.base (.JALR .x4 .x8 152#12))) :
@@ -150,18 +127,14 @@ private theorem call_regs6 (s : MachineState) (a p : Word) :
 private theorem not_mem_of_sub6 {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q ∈ m)
     (hr : r ∉ m) : r ∉ l := fun hm => hr (hl r hm)
 
-/-! ### The call and the header -/
 
-/-! ### Header blocks -/
 
 shrincs_block preBlk6 := symRun {} [preHead6] 0x16a0#64 1
 shrincs_block headBlk6 := symRun {} headCode6 0x16a4#64 10
 shrincs_block midBlk6 := symRun {} midCode6 0x1664#64 5
 
-/-- Steps from the call to the loop: the call, the absorbing `x17` step, the shared head. -/
 def hdSteps6 (p : Bool) : Nat := if p then 11 else 12
 
-/-- The absorbing entry steps `x17`; the plain entry starts at the shared head. -/
 theorem entry_run6 (bodies : KgHdrs6 image) (p : Bool) {u : MachineState}
     (hu : u.pc = kgTarget6 p) :
     ∃ t, Steps image u (if p then 0 else 1) (if p then 0 else 1) t ∧ t.pc = 0x16a4#64 ∧
@@ -195,7 +168,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the call
   obtain ⟨tgt,_⟩ := kg_checked6 c cl
   have hf : fetch image s = some (.base (.JALR .x4 .x8 152#12)) :=
     (CodeAt.fetch_at call 0 callW6 rfl s (by rw [pc]; simp)).trans rfl
@@ -211,7 +183,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
   have fx (r : Reg) (a8 : r ≠ .x8) (a9 : r ≠ .x9) (a14 : r ≠ .x14) (a15 : r ≠ .x15)
       (a21 : r ≠ .x21) (a24 : r ≠ .x24) : s.getReg r = (fix5 src lf dst s).getReg r :=
     (fix5_reg a8 a9 a14 a15 a21 a24).symm
-  -- the absorbing entry
   obtain ⟨u2',st2',p2',r2',m2',e17⟩ := entry_run6 bodies (plainAt 3 c) p2
   have keep2' (r : Reg) (a4 : r ≠ .x4) (a17 : r ≠ .x17) : u2'.getReg r = s.getReg r :=
     (r2' r (by simpa using a17)).trans (keep2 r a4)
@@ -221,7 +192,6 @@ theorem begin_run6 {tree lf src dst c : Nat} {s : MachineState}
       BitVec.ofNat 64 (src+24*c+a) := by
     change u2'.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the shared head
   have st3 := symRun_sound headBlk6 bodies.head u2' p2' (by
     simp only [Result.obligs,headBlk6.res,Oblig.all,Oblig.holds,addr]
     have := space.src8
@@ -350,7 +320,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     have e15 : kgEnd5 dst (c+1) = kgEnd5 dst c := by
       rw [end5_plain (c := c+1) (by omega),end5_plain (c := c) (by omega)]
     by_cases ev : c % 2 = 0
-    · -- even member of a plain pair
+    ·
       have site : kgSite5 c + 4#64 = 0x1614#64 := by unfold kgSite5; rw [if_pos c12,if_pos ev]; rfl
       rw [site] at py
       obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1614#64) (by omega)
@@ -371,7 +341,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       · rw [rg _ (by decide),y15,e15]
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member of a plain pair, then the pair loop
+    ·
       have site : kgSite5 c + 4#64 = 0x1628#64 := by unfold kgSite5; rw [if_pos c12,if_neg ev]; rfl
       rw [site] at py
       obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1628#64) (by omega)
@@ -382,7 +352,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       obtain ⟨t2,st2,pt2,rg2,mt2⟩ := pair_loop5 (sub_at6 code 16 1 (by decide)) (pt1.trans rfl)
         (by unfold pairA; omega) (by omega) t14 c15
       by_cases e11 : c = 11
-      · -- the last plain pair: on to chain 12
+      ·
         subst e11
         have pt2' : t2.pc = 0x1648#64 := by rw [pt2]; decide
         obtain ⟨t,st3,pt3,rg3,mt3⟩ := pick5_run (sub_at6 code 17 2 (by decide)) pt2'
@@ -418,7 +388,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
   by_cases e12 : c = 12
-  · -- chain 12: even member, then the absorbing pairs through the same loop
+  ·
     subst e12
     have i14 : y.getReg .x14 = BitVec.ofNat 64 (pairA 6) := y14 (by decide)
     have site : kgSite5 12 + 4#64 = 0x1654#64 := by decide
@@ -454,7 +424,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       rfl
     · intro h; exact absurd rfl h
   by_cases c19 : c < 19
-  · -- absorbing pairs
+  ·
     have i14 := y14 c19
     have pidx : pairIndex (row91 3) c = 7 + (c-13)/2 := by
       unfold pairIndex; rw [if_neg (by omega),p3,m3]
@@ -462,7 +432,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     have b8 : kgBase6 (c+1) = kgBase6 c := by
       rw [base6_abs (c := c+1) (by omega),base6_abs (c := c) (by omega)]
     by_cases od : c % 2 = 1
-    · -- even member
+    ·
       have e15 : kgEnd5 dst (c+1) = kgEnd5 dst c := by
         rw [end5_abs (c := c+1) (by omega) (by omega),end5_abs (c := c) (by omega) (by omega)]
       have site : kgSite5 c + 4#64 = 0x1614#64 := by
@@ -486,7 +456,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       · rw [rg _ (by decide),y15,e15]
       · intro e; omega
       · intro _; exact rg _ (by decide)
-    · -- odd member, then the pair loop
+    ·
       have site : kgSite5 c + 4#64 = 0x1628#64 := by
         unfold kgSite5; rw [if_neg c12,if_neg e12,if_pos c19,if_neg od]; rfl
       rw [site] at py
@@ -498,7 +468,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
       obtain ⟨t2,st2,pt2,rg2,mt2⟩ := pair_loop5 (sub_at6 code 16 1 (by decide)) (pt1.trans rfl)
         (by unfold pairA; omega) (by omega) t14 c15
       by_cases e18 : c = 18
-      · -- the last absorbing pair: on to the roots
+      ·
         subst e18
         have pt2' : t2.pc = 0x1648#64 := by rw [pt2]; decide
         obtain ⟨t3,st3,pt3,rg3,mt3⟩ := pick5_run (sub_at6 code 17 2 (by decide)) pt2'
@@ -549,7 +519,7 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
         · rw [rg2 _ (by decide),rg1 _ (by decide),y15,e15]
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
-  · -- roots
+  ·
     have site : kgSite5 c + 4#64 = 0x1680#64 := by
       unfold kgSite5; rw [if_neg c12,if_neg e12,if_neg c19]; rfl
     rw [site] at py
@@ -577,239 +547,6 @@ theorem end_ok6 {src dst : Nat} (code : CodeAt image kgLeaf5 leafCode6) (space :
     · rw [rg2 _ (by decide),c15,end5_root (c := c+1) (by omega)]
     · intro e; omega
     · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
-
-/-! ### Chains, the loop and the whole body -/
-
-def charge6 (c : Nat) : ExecCost :=
-  let n := (row91 3).top c
-  let p := plainAt 3 c
-  ⟨hdSteps6 p + 1 + stepsPer p*n + ext5 c,hdSteps6 p + 1 + cyclesPer p*n + ext5 c,n,n⟩
-
-def total6 : Nat → ExecCost
-  | 0 => ⟨0,0,0,0⟩
-  | c+1 => (total6 c).add (charge6 c)
-
-theorem piece_run6 {lf src dst c tree : Nat} {s : MachineState} {x : S54F.Sends}
-    {v : S54F.Table} (valid : Site tab 3) (space : Space src dst) (hlo : lf < 1024)
-    (hc : c < (row91 3).size) (bodies : KgHdrs6 image)
-    (call : CodeAt image (kgSite5 c) [callW6]) (fin : EndOK6 image tab dst c)
-    (pc : s.pc = kgSite5 c) (h : At6 tab tree lf src dst x c v s) :
-    SimRun image s ((row91 3).walkM (address tree lf) v c ((row91 3).top c)
-      ((row91 3).start (row91 3).top c) (x c)) (charge6 c).steps fun t w k =>
-      t.pc = kgStart5 (c+1) ∧ At6 tab tree lf src dst x (c+1) (Function.update v c w) t ∧
-      RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
-      MemEqOutside (genRange dst) s t ∧ k = charge6 c := by
-  have cl : c < 22 := hc
-  obtain ⟨body,back⟩ := split_code (bodies.body (plainAt 3 c))
-  obtain ⟨u,run,wu,ru,x21u,x24u,mu⟩ := begin_run6 space hc h pc call bodies
-  let a := s.setReg .x4 (kgSite5 c+4#64)
-  have ga : GenAtBase tab 3 tree lf src dst x c v (fix5 src lf dst a) :=
-    h.gen.congr3 (fun r hr => fix5_setReg _ r hr) (fun _ => rfl)
-  have fr : WalkFrame 3 c (fix5 src lf dst a) (fix5 src lf dst u) :=
-    ⟨fix5_regs (ru.mono (by decide)),fun j _ => mu j⟩
-  have bu : BuffersBase tab 3 tree c v u := bufs_mem (ga.bufs.keep valid fr) (fun _ => rfl)
-  have walk := run_chain_x17 3 c valid body (tree := tree) hlo hc ((row91 3).top c) 0
-    (Nat.zero_add _) bu wu
-  rw [S54F.Row.start,Nat.sub_self]
-  have steps : (charge6 c).steps = hdSteps6 (plainAt 3 c)+stepsPer (plainAt 3 c)*(row91 3).top c+(1+ext5 c) := by
-    simp only [charge6]; omega
-  rw [steps]
-  refine (SimRun.steps_then run walk).then_steps_var (M := 1+ext5 c) ?_
-  rintro y w _ ⟨_,⟨py,node,fy,rfl,y17⟩,_,rfl⟩ _
-  let pc' := kgSite5 c + 4#64
-  have rb : Steps image y 1 1 (y.setPC pc') := by
-    have retpc : y.getReg .x4 &&& ~~~1#64 = pc' := by
-      rw [fy.1 .x4 (by decide),ru .x4 (by decide)]
-      change (s.setReg .x4 (kgSite5 c+4#64)).getReg .x4 &&& ~~~1#64 = kgSite5 c + 4#64
-      rw [MachineState.getReg_setReg_eq (by decide)]
-      exact (kg_checked6 c cl).2.1
-    have py' : y.pc = next (kgLoop6 (plainAt 3 c)) (loopCode (plainAt 3 c)) := by
-      rw [py]; cases plainAt 3 c <;> rfl
-    exact retpc ▸ return_step6 back py'
-  have nd : NodeRegs (y.setPC pc') .x28 .x29 .x30 (w ((row91 3).top c)) := by
-    simpa [NodeRegs] using node
-  have ray : RegsPreserved (.x21 :: .x24 :: walkRegs) a (y.setPC pc') := by
-    intro r hr
-    rw [MachineState.getReg_setPC,
-      fy.1 r (fun m => hr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m)))]
-    exact ru r hr
-  have back' (r : Reg) (hr : r ∉ .x21 :: .x24 :: walkRegs) (h4 : r ≠ .x4) :
-      (y.setPC pc').getReg r = s.getReg r := by
-    rw [ray r hr]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h4)
-  have y9 : (y.setPC pc').getReg .x9 = BitVec.ofNat 64 (dst+24*(c-19)) := by
-    rw [back' _ (by decide) (by decide)]; exact h.x9
-  have y14 : c < 19 → (y.setPC pc').getReg .x14 =
-      BitVec.ofNat 64 (pairA (pairIndex (row91 3) c)) := fun hc' => by
-    rw [back' _ (by decide) (by decide)]; exact h.x14 hc'
-  have y15 : (y.setPC pc').getReg .x15 = kgEnd5 dst c := by
-    rw [back' _ (by decide) (by decide)]; exact h.x15
-  have y23 : (y.setPC pc').getReg .x23 = BitVec.ofNat 64 tab := by
-    rw [back' _ (by decide) (by decide)]
-    exact (fix5_reg (src := src) (lf := lf) (dst := dst) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide)).symm.trans h.gen.x23
-  have y8 : (y.setPC pc').getReg .x8 = kgBase6 c := by
-    rw [back' _ (by decide) (by decide)]; exact h.x8
-  have y22 : (y.setPC pc').getReg .x22 = 0x3600#64 := by
-    rw [back' _ (by decide) (by decide)]
-    exact (fix5_reg (src := src) (lf := lf) (dst := dst) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide)).symm.trans h.gen.x22
-  obtain ⟨t,st,pt,rg,out,t8,t9,t14,t15,t17a,t17b⟩ :=
-    fin (y := y.setPC pc') (x := w ((row91 3).top c)) rfl nd y8 y9 y14 y15 y22 y23
-  have fr2 : WalkFrame 3 c (fix5 src lf dst a) (fix5 src lf dst (y.setPC pc')) :=
-    ⟨fix5_regs (ray.mono (by decide)),fun j hj => (fy.2 j hj).trans (mu j)⟩
-  have gen' : GenAtBase tab 3 tree lf src dst x (c+1) (Function.update v c w)
-      (fix5 src lf dst t) :=
-    ga.advance valid space hc fr2 (fix5_regs (rg.mono (by decide)))
-      (saved_mem out (fun _ => rfl) (fun _ => rfl))
-  have tr (r : Reg) (hr : r ∉ .x8 :: .x9 :: .x14 :: .x15 :: walkRegs) : t.getReg r = y.getReg r := by
-    rw [rg r hr,MachineState.getReg_setPC]
-  refine ⟨_,_,_,le_rfl,rb.trans st,pt,⟨gen',t8,t9,t14,t15,?_,?_,?_,?_⟩,?_,?_,?_⟩
-  · rw [tr _ (by decide),fy.1 _ (by decide)]; exact x21u
-  · rw [tr _ (by decide),fy.1 _ (by decide)]; exact x24u
-  · rw [tr _ (by decide),← MachineState.getReg_setPC (v := pc'),back' _ (by decide) (by decide)]
-    exact h.x31
-  · intro hp
-    by_cases e : c = 12
-    · subst e; exact t17a rfl
-    · rw [t17b e,MachineState.getReg_setPC,y17 (by rw [plain3] at hp ⊢; omega)]
-      exact ptr_step (by rw [plain3] at hp ⊢; omega)
-  · intro r hr
-    have h4 : r ≠ .x4 := fun e => hr (e ▸ List.mem_cons_self ..)
-    rw [rg r (not_mem_of_sub6 (by decide) hr),back' r (not_mem_of_sub6 (by decide) hr) h4]
-  · have m1 : MemEqOutside chRng s (y.setPC pc') := fr2.mem
-    exact (m1.mono (fun _ ha r hr => ha r (List.mem_cons_of_mem _ hr))).trans
-      (Saved.frame space out hc).1
-  · simp only [charge6,ExecCost.add,ExecCost.mk.injEq]; omega
-
-theorem prefix_run6 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
-    (valid : Site tab 3) (space : Space src dst) (hlo : lf < 1024)
-    (bodies : KgHdrs6 image) (code : CodeAt image kgLeaf5 leafCode6)
-    (pc : s.pc = kgStart5 0) (h : At6 tab tree lf src dst x 0 (fun _ _ => 0) s)
-    (c : Nat) (hc : c ≤ (row91 3).size) :
-    SimRun image s ((row91 3).runM (address tree lf) (row91 3).top x c) (total6 c).steps
-      fun t v k => t.pc = kgStart5 c ∧ At6 tab tree lf src dst x c v t ∧
-        RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
-        MemEqOutside (genRange dst) s t ∧ k = total6 c := by
-  induction c with
-  | zero =>
-    rw [S54F.Row.runM,show total6 0 = ⟨0,0,0,0⟩ from rfl]
-    refine (SimRun.of_steps_val (fun _ _ : Nat => (0 : Node)) (Steps.refl s)).conseq le_rfl ?_
-    rintro u a k ⟨rfl,rfl,rfl⟩ _
-    exact ⟨pc,h,RegsPreserved.refl _ _,MemEqOutside.refl _ _,rfl⟩
-  | succ c ih =>
-    have cl : c < 22 := by have := size3; omega
-    rw [S54F.Row.runM,show total6 (c+1) = (total6 c).add (charge6 c) from rfl]
-    refine ((ih (by omega)).bind (fun t v _ ht _ =>
-      simMapBind (piece_run6 valid space hlo (by rw [size3]; exact cl) bodies (call_at6 code c cl)
-        (end_ok6 code space c cl) (ht.1.trans (start_site5 cl)) ht.2.1)
-        (fun w => Function.update v c w))).conseq le_rfl ?_
-    rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
-    exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
-
-/-- The chain invariant at the first chain, after `addi x14,x22,0 ; addi x15,x22,432 ; auipc x8,0`. -/
-theorem setup_run6 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (hlo : lf < 1024)
-    (code : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
-    (g : GenAtBase tab 3 tree lf src dst x 0 (fun _ _ => 0) s)
-    (x31 : s.getReg .x31 = 0x10000000#64) :
-    ∃ t, Steps image s 3 3 t ∧ t.pc = kgStart5 0 ∧ RegsPreserved [.x8,.x14,.x15] s t ∧
-      (∀ a, t.getMem a = s.getMem a) ∧ At6 tab tree lf src dst x 0 (fun _ _ => 0) t := by
-  have st := symRun_sound setupBlk5 (sub_at6 code 0 3 (by decide)) s pc trivial
-  have rg : RegsPreserved [.x8,.x14,.x15] s (setupBlk5.res.toState s) :=
-    SymState.regsPreserved rfl s _
-  have mt : ∀ a, (setupBlk5.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  refine ⟨_,st,?_,rg,mt,⟨?_,?_,?_,?_,?_,?_,?_,?_,?_⟩⟩
-  · simp only [Result.toState,SymState.toState_pc,setupBlk5.res,E.eval]; decide
-  · refine g.congr4 (fun r hr => ?_) mt
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · exact g.x9.symm
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · exact g.x21.symm
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · exact g.x24.symm
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-    · rw [fix5_reg (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-        rg _ (by decide)]
-  · simp only [Result.toState,SymState.toState_getReg,setupBlk5.res,RegFile.get,RegFile.set,E.eval]
-    decide
-  · rw [rg _ (by decide),g.x9]; rfl
-  · intro _
-    simp only [Result.toState,SymState.toState_getReg,setupBlk5.res,RegFile.get,RegFile.set,E.eval,
-      BinOp.eval]
-    rw [g.x22]; decide
-  · simp only [Result.toState,SymState.toState_getReg,setupBlk5.res,RegFile.get,RegFile.set,E.eval,
-      BinOp.eval]
-    rw [g.x22,end5_plain (by omega)]
-    decide
-  · rw [rg _ (by decide),g.x21]; rfl
-  · rw [rg _ (by decide),g.x24,hdr3_zero lf hlo]
-  · rw [rg _ (by decide)]; exact x31
-  · intro hp; exact absurd hp (by decide)
-
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change. `x4` holds the last return address, `x21` the next leaf's starts and `x9` the next leaf's
-output; `x8`, `x14`, `x15` and `x24` are spent. -/
-theorem leaf_run6 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
-    {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgHdrs6 image)
-    (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
-    (h : GenAtBase tab 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s)
-    (x31 : s.getReg .x31 = 0x10000000#64) :
-    SimRun image s (htLeafM ((3 : Fin 4) : Nat) tree lf co false)
-      (3 + (total6 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x1694#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
-      (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
-      BuffersBase tab 3 tree 0 (fun _ _ => 0) t ∧
-      RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
-      t.getReg .x21 = BitVec.ofNat 64 (src+528) ∧ t.getReg .x9 = BitVec.ofNat 64 (dst+72) ∧
-      t.getReg .x31 = 0x10000000#64 ∧ MemEqOutside (genRange dst) s t ∧
-      k = (⟨3,3,0,0⟩ : ExecCost).add (total6 (row91 3).size) := by
-  obtain ⟨s1,st,p1,r1,m1,h1⟩ := setup_run6 hlo link pc h x31
-  rw [generate_eq]
-  refine SimRun.steps_then st (simMapBind (prefix_run6 valid space hlo bodies link p1 h1 _ le_rfl) _)
-    |>.conseq le_rfl ?_
-  rintro t y k ⟨k',⟨v,⟨p,g,r,m,e⟩,rfl⟩,_,rfl⟩ _
-  refine ⟨p.trans rfl,rfl,rfl,?_,bufs_mem g.gen.restart (fun _ => rfl),?_,?_,?_,g.x31,?_,?_⟩
-  · intro i hi
-    have endAt := g.gen.outs i (by unfold S54F.Row.size; omega)
-    interval_cases i <;> exact endAt
-  · exact (r1.mono (by decide)).trans r (fun _ z => z) (fun _ z => z)
-  · rw [g.x21,size3]
-  · rw [g.x9,size3]
-  · intro a ha; exact (m a ha).trans (m1 a)
-  · rw [e]
-
-set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
-theorem leaf_run_keygen6 {image : Image} {s : MachineState}
-    {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
-    (bodies : KgHdrs6 image) (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
-    (h : GenAtBase 0xfff9f0 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s)
-    (x31 : s.getReg .x31 = 0x10000000#64) :
-    SimRun image s (htLeafM 3 tree lf co false) (3 + (total6 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x1694#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
-      (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
-      BuffersBase 0xfff9f0 3 tree 0 (fun _ _ => 0) t ∧
-      RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
-      t.getReg .x21 = BitVec.ofNat 64 (src+528) ∧ t.getReg .x9 = BitVec.ofNat 64 (dst+72) ∧
-      t.getReg .x31 = 0x10000000#64 ∧ MemEqOutside (genRange dst) s t ∧
-      k = (⟨3,3,0,0⟩ : ExecCost).add (total6 (row91 3).size) :=
-  leaf_run6 (tab := 0xfff9f0) (co := co) (by unfold Site; decide) space hlo bodies link pc h x31
-
-theorem leaf_charge6 : (⟨3,3,0,0⟩ : ExecCost).add (total6 (row91 3).size) = ⟨18557,140525,924,924⟩ := by
-  decide +kernel
-
-theorem leaf_steps6 : 3 + (total6 (row91 3).size).steps = 18557 := by decide +kernel
 
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

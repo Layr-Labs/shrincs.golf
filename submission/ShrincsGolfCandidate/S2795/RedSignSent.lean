@@ -2,22 +2,11 @@
 import ShrincsGolfCandidate.S2795.RedSignRun
 import ShrincsGolfCandidate.S2795.RedBillLaw
 
-/-!
-# A signature sends only `Sent` values, and signed words are consistent (`RedSignSent.lean`)
-
-`sigVals_labels`: every value in a signature is the circuit's value at a label that depends only on the digest and the words.
-`sent_chainLabs`, `sent_nodeLabs` and others: these labels are `Sent`. `sigVals_congr`: two circuits that agree on everything disclosed give
-the same signature.
-
-`signedWords T sd` holds the words of the leaves on the routes of `sd`. A leaf's word comes from one fixed table `T`, so the order of the
-messages does not matter. `signer_requests`: `SignedConsistent` and `SkipOk` hold for every list of requests.
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-! ### Labels of a signature -/
 
 def edgeLabs (g : GoodDigest) : List Label := (List.finRange 15).flatMap fun r => (List.finRange (roundL r.val)).map (needEdge g r)
 
@@ -35,7 +24,6 @@ theorem ownerSib_lt (g : GoodDigest) (k : Fin g.pos.uLog) :
 def ownerLabs (g : GoodDigest) : List Label :=
   (List.finRange g.pos.uLog).map fun k => .inr (ownerNode (posFin g.pos) k.val (g.owner 0 / 2 ^ k.val ^^^ 1) (ownerSib_lt g k).1 (ownerSib_lt g k).2)
 
-/-- Chain values that leaf `w` opens for the word `ds`, and its path. -/
 def openLabs (w : WotsLeaf) (ds : List Nat) : List Label :=
   (List.finRange (htL w.l.val)).map fun c => chainLabel w.l w.tree w.leaf c (htW w.l.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _)
 
@@ -86,17 +74,14 @@ theorem path_labs (w : WotsLeaf) : authPath (rowsOf v w) w.l.val w.leaf.val = (p
   exact e.trans (htVal_eq _ _ _ (pathSib_lt w ⟨j, hj⟩).2)
 end
 
-/-- The other half of the top tree. -/
 def topSibLab (lf3 : Nat) : Label := .inr (topChild (if topHalf lf3 = 0 then 1 else 0))
 
-/-- All 132 chain values of a signature. -/
 def chainLabs (g : GoodDigest) (x : Fin 4 → Nat × List Nat) : List Label :=
   edgeLabs g ++ openLabs (wotsLeafAt 0 g.pos) (x 0).2 ++ openLabs (wotsLeafAt 1 g.pos) (x 1).2 ++ openLabs (wotsLeafAt 2 g.pos) (x 2).2 ++
     openLabs (wotsLeafAt 3 g.pos) (x 3).2
 
 def singleLabs (w : WotsLeaf) : List Label := ((pathLabs w).drop 1).take ((pathLabs w).length - 1 - htDbl w.l.val)
 def doubleLabs (w : WotsLeaf) : List Label := (pathLabs w).drop ((pathLabs w).length - htDbl w.l.val)
-/-- All 36 Merkle nodes of a signature. -/
 def nodeLabs (g : GoodDigest) : List Label :=
   ownerLabs g ++ singleLabs (wotsLeafAt 0 g.pos) ++ singleLabs (wotsLeafAt 1 g.pos) ++ singleLabs (wotsLeafAt 2 g.pos) ++ singleLabs (wotsLeafAt 3 g.pos) ++
     doubleLabs (wotsLeafAt 0 g.pos) ++ doubleLabs (wotsLeafAt 1 g.pos) ++ doubleLabs (wotsLeafAt 2 g.pos) ++ (doubleLabs (wotsLeafAt 3 g.pos)).take (htDbl 3 - 1)
@@ -131,7 +116,6 @@ theorem nodeLabs_length (g : GoodDigest) : (nodeLabs g).length = N_MERKLE := by
   change g.pos.uLog + singleLen g.pos 0 + singleLen g.pos 1 + singleLen g.pos 2 + singleLen g.pos 3 + 8 + 8 + 8 + 6 = 36
   omega
 
-/-- **Every value in a signature is the circuit's value at a label** that depends only on the digest and the words. -/
 theorem sigVals_labels (v : CircuitVals) (r : RVal) (g : GoodDigest) (x : Fin 4 → Nat × List Nat) : sigVals v r g x =
     { r := r
       ctr := fun l => (x l).1
@@ -160,7 +144,6 @@ theorem sigVals_labels (v : CircuitVals) (r : RVal) (g : GoodDigest) (x : Fin 4 
     simp only [List.map_append, List.map_take]
     rw [← ftsPath_labs, ← sg 0 (x 0), ← sg 1 (x 1), ← sg 2 (x 2), ← sg 3 (x 3), ← db 0 (x 0), ← db 1 (x 1), ← db 2 (x 2), ← db 3 (x 3)]; rfl
 
-/-! ### These labels are sent -/
 
 section
 variable {sd : List GoodDigest} {sw : Words} {g : GoodDigest} {x : Fin 4 → Nat × List Nat}
@@ -205,7 +188,6 @@ theorem sent_nodeLabs (hg : g ∈ sd) (hw : ∀ l, (sw (wotsLeafAt l g.pos)).isS
     exact .tree (posFin g.pos) k.val _ _ _ ⟨g.ch, ⟨g.pos, rfl, hg⟩, by rw [gd_owner_eq]⟩
   exacts [s 0 u hu, s 1 u hu, s 2 u hu, s 3 u hu, d 0 u hu, d 1 u hu, d 2 u hu, d 3 u (List.mem_of_mem_take hu)]
 
-/-- **Two circuits that agree on everything disclosed give the same signature.** -/
 theorem sigVals_congr {v v' : CircuitVals} (hg : g ∈ sd) (hw : ∀ l, sw (wotsLeafAt l g.pos) = some (x l).2)
     (hv : ∀ u, Disclosed sd sw u → labelNode v u = labelNode v' u) (r : RVal) : sigVals v r g x = sigVals v' r g x := by
   have hs : ∀ l, (sw (wotsLeafAt l g.pos)).isSome := fun l => by rw [hw l]; rfl
@@ -217,18 +199,14 @@ theorem sigVals_congr {v v' : CircuitVals} (hg : g ∈ sd) (hw : ∀ l, sw (wots
   · funext j; exact hv _ (.sent (sent_nodeLabs hg hs _ (List.getElem_mem _)))
 end
 
-/-! ### Signed words -/
 
-/-- Words without their counters. -/
 def CWords.words (W : CWords) : Words := fun w => (W w).map Prod.snd
 
 open Classical in
-/-- Words of the leaves on the routes of `sd`. -/
 noncomputable def signedWords (T : Words) (sd : List GoodDigest) : Words := fun w => if ∃ g ∈ sd, w = wotsLeafAt w.l g.pos then T w else none
 
 theorem signedWords_at {T : Words} {sd : List GoodDigest} {g : GoodDigest} (hg : g ∈ sd) (l : Fin 4) :
     signedWords T sd (wotsLeafAt l g.pos) = T (wotsLeafAt l g.pos) := if_pos ⟨g, hg, rfl⟩
-/-- **Every leaf opens its one word of the table.** -/
 theorem signedWords_some {T : Words} {sd : List GoodDigest} {w : WotsLeaf} {ds : List Nat} (h : signedWords T sd w = some ds) :
     T w = some ds ∧ ∃ g ∈ sd, w = wotsLeafAt w.l g.pos := by
   unfold signedWords at h
@@ -238,11 +216,9 @@ theorem signedWords_mono {T : Words} {sd sd' : List GoodDigest} (hd : ∀ g ∈ 
     signedWords T sd' w = some ds := by
   obtain ⟨e, g, hg, hw⟩ := signedWords_some h
   exact (if_pos ⟨g, hd g hg, hw⟩).trans e
-/-- The order of the signatures does not matter. -/
 theorem signedWords_congr {T : Words} {sd sd' : List GoodDigest} (hd : ∀ g, g ∈ sd ↔ g ∈ sd') : signedWords T sd = signedWords T sd' := by
   funext w; unfold signedWords; simp only [hd]
 
-/-- Words of the table are words and obey the skip rule. -/
 def TabOk (T : Words) : Prop := ∀ w ds, T w = some ds → WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX
 
 theorem skipOk_signed {T : Words} (hT : TabOk T) (sd : List GoodDigest) : SkipOk (signedWords T sd) := fun w ds h => hT w ds (signedWords_some h).1
@@ -253,15 +229,12 @@ theorem consistent_signed {T : Words} (hT : TabOk T) {sd : List GoodDigest} (hs 
   toDigest w hw := by obtain ⟨ds, e⟩ := Option.isSome_iff_exists.1 hw; exact (signedWords_some e).2
   valid w ds h := (hT w ds (signedWords_some h).1).1
 
-/-- Words of all leaves under the hash `h`. -/
 theorem tabOk_leafWord (h : Hash) (v : CircuitVals) : TabOk (CWords.words (leafWord h v)) := fun w ds e => by
   obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 e
   exact (leafWord_spec hx).2.2
 
-/-- What the signer signs for `msg`: trial, digest, counters and words. -/
 def signedAt (h : Hash) (v : CircuitVals) (sk : SecretKey) (msg : Message) : Option (Nat × GoodDigest × (Fin 4 → Nat × List Nat)) :=
   signRun (trialDigest h v (saltOf h sk msg) msg) (leafWord h v) M_FTS 0 0 [] []
-/-- Digests signed for a list of requests. -/
 def signedList (h : Hash) (v : CircuitVals) (sk : SecretKey) (ms : List Message) : List GoodDigest := ms.filterMap fun m => (signedAt h v sk m).map fun y => y.2.1
 
 theorem signedAt_spec {h : Hash} {v : CircuitVals} {sk : SecretKey} {msg : Message} {y : Nat × GoodDigest × (Fin 4 → Nat × List Nat)}
@@ -271,8 +244,6 @@ theorem signedAt_spec {h : Hash} {v : CircuitVals} {sk : SecretKey} {msg : Messa
   generalize M_FTS = n at e ⊢
   obtain ⟨-, b, c⟩ := signRun_some e; exact ⟨by omega, c⟩
 
-/-- **Every list of signing requests**: the signed digests and opened words are consistent and obey the skip rule, and each signature is
-`sigVals` of one of these digests with these words, so `sent_chainLabs`, `sent_nodeLabs` and `sigVals_congr` apply to it. -/
 theorem signer_requests {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (sk : SecretKey) (hst : Starts h (skSeedOf sk) v) (ms : List Message) :
     SignedConsistent (signedList h v sk ms) (signedWords (CWords.words (leafWord h v)) (signedList h v sk ms)) ∧
     SkipOk (signedWords (CWords.words (leafWord h v)) (signedList h v sk ms)) ∧

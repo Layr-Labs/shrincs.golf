@@ -1,4 +1,5 @@
--- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): the route-table decoder moves up 3 words to 0x6998 (`RT`) and `bT` to 0x6984; `passCCode`'s call is re-encoded.
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): stream C is 176 bytes (was 320); the data segment is 1568 bytes at 0xfff9e0; `route_run` replaces `sgC_run`
 -- Modified 2026-12-19 (Yukon, RN: the books generator's start moves to 0x23e4 (the guard words' freed node routine); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the F-row generator exits to 0x23e4; `run` takes `bH` and `bT`.
 -- Modified 2026-12-19 (Yukon, SL2: `sgDstRNat` and `sgDstSNat` are derived from `sgDstNat`, `booksSparseNat` and a column mask instead of stored as literals; tree size only, the values are unchanged): LzSg 105816 -> 72619 bytes
@@ -216,9 +217,9 @@ theorem stage_length : stage.length = 36 := rfl
 
 /-- Yukon R1, at `0x20b8` (Yukon S1): the call of the loop for the second pass, then the third pass
 (`a0` = the route-table stream at `0xfff9e0`, `a1` = `0xff5000`, `a2` = `a1 + 1184`; Yukon RT: it calls the
-decoder `Lz.rtCode` at `0x69a4`). -/
+decoder `Lz.rtCode` at `0x28c4`). -/
 def passBCode : List (BitVec 32) := [0x2d40316f#32]
-def passCCode : List (BitVec 32) := [0x01000537#32, 0x9e050513#32, 0x00ff55b7#32, 0x4a058613#32, 0x0cd0416f#32]
+def passCCode : List (BitVec 32) := [0x01000537#32, 0x9e050513#32, 0x00ff55b7#32, 0x4a058613#32, 0x7f80016f#32]
 
 shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
 shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
@@ -652,7 +653,7 @@ end FGen
 
 /-! ### Yukon RT: the route table from a byte-per-entry stream (`Lz.rtCode`)
 
-The third pass no longer runs the LZ loop: `Lz.rtCode` (20 words at the image end, 0x69a4) reads the 176-byte stream
+The third pass no longer runs the LZ loop: `Lz.rtCode` (20 words at the image end, 0x28c4) reads the 176-byte stream
 `Lz.sgCNat` at 0xfff9e0 (one byte per entry: twice the kind index in bits 1..4, `slot - i + 2` in bits 5..7; then 16
 halfword kinds) and writes the 144 nonzero route words to `0xff5000`; the last word of each of the four tables is
 left as it is (zero).  `route_run` lifts it from `sgEnd` to `sgEnd2`. -/
@@ -660,7 +661,7 @@ left as it is (zero).  `route_run` lifts it from `sgEnd` to `sgEnd2`. -/
 section RT
 open ShrincsGolfCandidate.S2769.Machine.Lz (BytesAt byteOf)
 
-abbrev RT : Word := 0x6998#64
+abbrev RT : Word := 0x28c4#64
 abbrev SB : Nat := 0xfff9e0
 abbrev DT : Nat := 0xff5000
 
@@ -698,7 +699,6 @@ shrincs_block rtABlock := symRun {} rtACode (RT + 16#64) 3
 shrincs_block rtBBlock := symRun {} rtBCode (RT + 32#64) 9
 shrincs_block rtCBlock := symRun {} rtCCode (RT + 68#64) 2
 
-/-- A halfword of an aligned byte window. -/
 theorem half_of_bytes {s : MachineState} {B n M : Nat} (hb : BytesAt s B n M) (hB : B % 8 = 0)
     (i : Nat) (hi2 : i % 2 = 0) (hin : i + 2 ≤ n) (hBn : B + n < 2 ^ 64) :
     (s.getHalfword (W (B + i))).toNat = byteOf M i + 256 * byteOf M (i + 1) := by
@@ -732,7 +732,6 @@ theorem half_of_bytes {s : MachineState} {B n M : Nat} (hb : BytesAt s B n M) (h
   have := Nat.mod_add_div y 65536
   omega
 
-/-- `lhu rd, 0(rs)` reading a halfword of an aligned byte window. -/
 theorem lhu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt im pc code)
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w) {rd rs : Reg}
     (hd : decodeInstruction w = some (.base (.LHU rd rs 0#12)))
@@ -760,7 +759,6 @@ theorem lhu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt
 
 theorem w_and30 : ∀ n < 256, W n &&& 30#64 = W (n &&& 30) := by decide
 
-/-- The stream window is kept when its words are. -/
 theorem win_keep {s t : MachineState} {M : Nat} (hw : BytesAt s SB 176 M)
     (h : ∀ q : Word, SB ≤ q.toNat → q.toNat < SB + 176 → t.getMem q = s.getMem q) : BytesAt t SB 176 M := by
   have hSB : SB = 0xfff9e0 := rfl
@@ -774,7 +772,6 @@ theorem cell_ne {m : Nat} (hm : m < 148) {q : Word} (hq : SB ≤ q.toNat) : q �
   have hDT : DT = 0xff5000 := rfl
   intro e; rw [e, bv_ofNat_toNat_of_lt (by omega)] at hq; omega
 
-/-- One entry: its byte, its kind and its word (14 steps). -/
 theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (k : Nat) (hk : k < 144)
     (hpc : s.pc = RT + 12#64) (h10 : s.getReg .x10 = W (SB + k)) (h11 : s.getReg .x11 = W (DT + 8 * rpos k))
     (h13 : s.getReg .x13 = W (SB + 144)) (h5 : s.getReg .x5 = rt0 k) (h29 : s.getReg .x29 = 34#64)
@@ -790,7 +787,6 @@ theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (
   have hDT : DT = 0xff5000 := rfl
   have hpk : rpos k < 148 := by unfold rpos; omega
   obtain ⟨he2, he32⟩ := rb_lt k hk
-  -- lbu x6, 0(x10)
   have s1 := Lz.lbu_step hc 3 (w := 0x00054303#32) (rd := .x6) (rs := .x10) rfl rfl hpc
     (B := SB) (n := 176) (by decide) hw (by omega) h10
   generalize hu1 : (s.setReg .x6 (W (byteOf Lz.sgCNat k))).setPC (s.pc + 4#64) = u1 at s1
@@ -801,7 +797,6 @@ theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (
     rw [← hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun e => hr e.symm)]
   have u16 : u1.getReg .x6 = W (rb k) := by
     rw [← hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; rfl
-  -- addi x10, x10, 1; andi x7, x6, 30; add x7, x7, x13
   have s2 := symRun_sound rtABlock (CodeAt.sub hc 4 3 (by decide)) u1 u1pc
     (by simp only [rtABlock.res, Result.obligs, Oblig.all])
   generalize hu2 : rtABlock.res.toState u1 = u2 at s2
@@ -819,7 +814,6 @@ theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (
     simp only [Result.toState_getReg, rtABlock.res, RegFile.get, E.eval, BinOp.eval, u1r .x10 (by decide), h10]
     exact bv_ofNat_add _ 1
   have hw2 : BytesAt u2 SB 176 Lz.sgCNat := hw.congr u2m
-  -- lhu x7, 0(x7)
   have s3 := lhu_step hc 7 (w := 0x0003d383#32) (rd := .x7) (rs := .x7) rfl rfl
     (u2pc.trans (by decide)) (B := SB) (n := 176) (i := 144 + (rb k &&& 30)) (by decide) (by decide) hw2
     (by omega) (by omega) u27
@@ -839,7 +833,6 @@ theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (
     rw [u3r .x11 (by decide), u2r .x11 (by decide), u1r .x11 (by decide), h11]
   have u329 : u3.getReg .x29 = 34#64 := by
     rw [u3r .x29 (by decide), u2r .x29 (by decide), u1r .x29 (by decide), h29]
-  -- slli x7; srli x6; add x6, x6, x5; slliw x6; or; sd x6, 0(x11); addi x11; addi x5; bne x5, x29
   have obl : rtBBlock.res.obligs u3 := by
     simp only [rtBBlock.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, u311, BitVec.add_zero,
       and_true]
@@ -880,12 +873,10 @@ theorem rt_entry {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (
       rintro p rfl
       simpa [Addr.eval, E.eval, u311] using hq), u3m]
 
-/-- The stream window and the route words written so far. -/
 structure RtAt (s : MachineState) (k : Nat) : Prop where
   win : BytesAt s SB 176 Lz.sgCNat
   done : ∀ m < k, s.getMem (W (DT + 8 * rpos m)) = rtw (rpos m)
 
-/-- A table: entries `k .. k + n - 1` (the rest of table `k / 36`). -/
 theorem rt_tab {im : Image} (hc : CodeAt im RT Lz.rtCode) :
     ∀ n k (s : MachineState), k % 36 + n = 36 → 0 < n → k + n ≤ 144 → s.pc = RT + 12#64 →
       s.getReg .x10 = W (SB + k) → s.getReg .x11 = W (DT + 8 * rpos k) → s.getReg .x13 = W (SB + 144) →
@@ -934,7 +925,6 @@ theorem rt_tab {im : Image} (hc : CodeAt im RT Lz.rtCode) :
         by rw [show k + (n + 1) = k + 1 + n by omega]; exact tat, ?_⟩
       intro q hq; rw [tfr q hq, ufr q (hq k hk)]
 
-/-- All four tables, from the set-up words to the return (2,031 steps). -/
 theorem rt_all {im : Image} (hc : CodeAt im RT Lz.rtCode) :
     ∀ n j (s : MachineState), j + n = 4 → 0 < n → s.pc = RT + 8#64 →
       s.getReg .x10 = W (SB + 36 * j) → s.getReg .x11 = W (DT + 8 * (37 * j)) → s.getReg .x13 = W (SB + 144) →
@@ -1013,7 +1003,6 @@ theorem end_zero : ∀ j < 4, ∀ b < 8, byteOf Lz.sgEnd2 (9872 + 8 * (37 * j + 
     byteOf Lz.sgEnd (9872 + 8 * (37 * j + 36) + b) := by decide +kernel
 theorem tab_mid : ∀ i < 1184, byteOf Lz.sgEnd2 (9872 + i) = byteOf Lz.sgTabNat i := by decide +kernel
 
-/-- The decoder, from the third pass's arguments to its return: the route table is written. -/
 theorem route_run {im : Image} (hc : CodeAt im RT Lz.rtCode) (s : MachineState) (hpc : s.pc = RT)
     (h10 : s.getReg .x10 = W (SB)) (h11 : s.getReg .x11 = W (0xff2970 + 9872))
     (h12 : s.getReg .x12 = W (0xff2970 + (9872 + 1184))) (h2 : s.getReg .x2 = 0x20d0#64)
@@ -1099,9 +1088,9 @@ at `sp` = `0xfffab4`) and the fold tables at `0xff3c90` to the list `dst` at `0x
 at `0xfffb20` and the route table at `0xff5000`, ending at `0x20d0`. -/
 theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
     (hpB : CodeAt im 0x20b8#64 passBCode) (hpC : CodeAt im 0x20bc#64 passCCode)
-    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x6998#64 Lz.rtCode) (hR1 : CodeAt im 0x5988#64 Lz.bR1) (hP : CodeAt im 0x3ebc#64 Lz.bP)
+    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5988#64 Lz.bR1) (hP : CodeAt im 0x3ebc#64 Lz.bP)
     (hR2 : CodeAt im 0x5aa8#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
-    (hT : CodeAt im 0x6984#64 Lz.bT)
+    (hT : CodeAt im 0x28b0#64 Lz.bT)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd2 0 = true)
     (hlenB : comp.length = 1248) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
@@ -1174,7 +1163,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   -- third pass (Yukon RT): the route-table decoder
   have st4 := symRun_sound passCBlock hpC v2 v2pc (by simp only [passCBlock.res, Result.obligs, Oblig.all])
   let u5 := passCBlock.res.toState v2
-  have u5pc : u5.pc = 0x6998#64 := rfl
+  have u5pc : u5.pc = 0x28c4#64 := rfl
   have u5_2 : u5.getReg .x2 = 0x20d0#64 := rfl
   have u5_10 : u5.getReg .x10 = W (0xfff9e0) := rfl
   have u5_11 : u5.getReg .x11 = W (0xff2970 + 9872) := rfl

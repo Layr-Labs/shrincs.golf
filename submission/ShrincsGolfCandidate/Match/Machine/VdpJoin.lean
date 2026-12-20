@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): addresses -8; tables_run +12436
 -- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table phase takes 56,639 steps (was 77,425); it takes zero rows 1..11.
@@ -38,10 +41,10 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x3074)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2f2c)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
-    ∃ t, Steps im s 69075 69075 t ∧ t.pc = 0x3114 ∧
+    ∃ t, Steps im s 69075 69075 t ∧ t.pc = 0x2fcc ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad zall
   obtain ⟨v,uv,vp,v9,vz,vd,vm,va⟩ := middle_run h up u9 ur uz

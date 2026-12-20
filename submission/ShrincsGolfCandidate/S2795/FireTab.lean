@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Init
 
-/-! # Firewall: number tables (`FireTab.lean`, generated)
-
-`rowT` at load `q`: base over `2^10` and factor over `2^60` of the bounds `price n <= a * rho^n`, for the four kinds of product.
-`tab2` and `tabN`: bounds over `2^300` on `X2` and on the gap, per class and load. `FireNum.lean` checks them. -/
 
 namespace ShrincsGolfCandidate.S2795.Fire
 

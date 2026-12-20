@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): `CODE_decode_hmsg_fields` holds the verifier tail unpacker's patch block in its never-executed words 51..57.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -14,7 +16,6 @@ import ShrincsGolfCandidate.Match.CodeWDigBud
 import ShrincsGolfCandidate.Match.Machine.DigCw
 import ShrincsGolfCandidate.Match.Machine.Rod
 
-/-! # `check_hmsg` for the 99 raw bits and 38/55/64-bit fields of the survive row -/
 
 namespace ShrincsGolfCandidate.CodeW.Dig.M
 
@@ -26,7 +27,6 @@ open ShrincsGolfCandidate.S2769.Machine.Dig (plain_block bv_ult_nat)
 
 set_option maxRecDepth 8000
 
-/-! ### Installed message gate and field decoder -/
 
 def CODE_check_hmsg : List (BitVec 32) := [
   0x000012b7#32, 0x04028293#32, 0x01000337#32, 0xc7030313#32, 0x0082b703#32, 0x01a75713#32, 0x00033383#32, 0x0a777463#32, 0x0102b783#32, 0x0097d793#32,
@@ -43,20 +43,18 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x027e5e33#32, 0x01c80833#32, 0x1ff77393#32, 0x007fb423#32, 0x010fb823#32, 0x00dfbc23#32, 0x02cfb023#32, 0x00981e13#32, 0x01c3e3b3#32, 0x01369e13#32,
   0x01c3e3b3#32, 0x01c61e13#32, 0x01c3e3b3#32, 0x007fb023#32, 0x3c083393#32, 0x13863e13#32, 0x01c383b3#32, 0x00600e13#32, 0x407e03b3#32, 0x027fbc23#32,
   0x01d75e13#32, 0xfff00e93#32, 0x007e9eb3#32, 0xfffece93#32, 0x01de7e33#32, 0x03cfb823#32, 0x02375313#32, 0x02f79e93#32, 0x012ede93#32, 0x01d36333#32,
-  0x7200106f#32, 0x00846283#32, 0x00c46303#32, 0xfe54b023#32, 0xfe64b823#32, 0x01040413#32, 0x24048513#32, 0x0640006f#32, 0x3c028813#32, 0x07080893#32,
+  0x61c0106f#32, 0x00846283#32, 0x00c46303#32, 0xfe54b023#32, 0xfe64b823#32, 0x01040413#32, 0x24048513#32, 0x0640006f#32, 0x3c028813#32, 0x07080893#32,
   0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32, 0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32,
   0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32,
-  0x09c83023#32, 0x6c00106f#32]
+  0x09c83023#32, 0x5bc0106f#32]
 
-/-- The two out-of-line blocks are reached with PC-relative jumps. -/
 def finishCode : List (BitVec 32) := [
-  0x0117de93#32, 0x1ffefe93#32, 0x4dd2b023#32, 0x0102be83#32, 0x1ffefe93#32, 0x4dd2b423#32, 0x8e9fe06f#32]
+  0x0117de93#32, 0x1ffefe93#32, 0x4dd2b023#32, 0x0102be83#32, 0x1ffefe93#32, 0x4dd2b423#32, 0x9edfe06f#32]
 def ranksCode : List (BitVec 32) := [
   0x0ff00393#32, 0x01a7d313#32, 0x00001e37#32, 0x491e0e13#32, 0x03c35333#32, 0x02737333#32, 0x10683023#32,
   0x0a080813#32, 0x0102b303#32, 0x00935313#32, 0x03080f13#32, 0x06080f93#32, 0x02737e33#32, 0x02735333#32,
   0x01c83023#32, 0x00880813#32, 0xffe868e3#32, 0x0182b303#32, 0x030f0f13#32, 0xfff862e3#32, 0x00008067#32]
 
-/-! ### The decoder with literals -/
 
 abbrev HMSG_BASE : Nat := 39 * 135 * 255
 abbrev HMSG_MID : Nat := 255 ^ 6
@@ -82,14 +80,11 @@ theorem v3_eq (a : BitVec 256) : v3 p60 a = dgV3 a := rfl
 theorem dgV1_lt (a : BitVec 256) : dgV1 a < 4992 := by unfold dgV1; omega
 theorem dgV3_lt (a : BitVec 256) : dgV3 a < 2160 := by unfold dgV3; omega
 
-/-- What `check_hmsg` reads from the data section. -/
 def ConstAt (s : MachineState) : Prop := s.getMem 0xfffc70#64 = BitVec.ofNat 64 (HMSG_Q1 * HMSG_BASE) ∧ s.getMem 0xfffc78#64 = BitVec.ofNat 64 (HMSG_Q2 * HMSG_MID) ∧
     s.getMem 0xfffc80#64 = BitVec.ofNat 64 HMSG_BASE ∧ s.getMem 0xfffc88#64 = BitVec.ofNat 64 HMSG_MID ∧ s.getMem 0xfffc90#64 = BitVec.ofNat 64 HMSG_Q3 ∧
     s.getMem 0xfffc98#64 = BitVec.ofNat 64 (HMSG_K * HMSG_T) ∧ s.getMem 0xfffca0#64 = BitVec.ofNat 64 HMSG_T ∧ s.getMem 0xfffca8#64 = BitVec.ofNat 64 (HMSG_Q3 * HMSG_MID)
 
-/-! ### The digest as four words -/
 
-/-- Word `i` of a hash answer. -/
 def dw (a : BitVec 256) (i : Nat) : Nat := (a.extractLsb' (64 * i) 64).toNat
 
 theorem dw_lt (a : BitVec 256) (i : Nat) : dw a i < 2 ^ 64 := (a.extractLsb' (64 * i) 64).isLt
@@ -107,8 +102,6 @@ theorem dg_fields (a : BitVec 256) : dgF1 a = dw a 1 / 2 ^ 26 ∧ dgF2 a = dw a 
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Nat.mul_zero, Nat.mul_one, Nat.reduceMul, Nat.reducePow,
     Nat.div_one, k26, k9, Nat.mod_one] <;> omega
 
-/-- The two nine-bit ranks lie on either side of the boundary between the second and third
-digest words. The remaining fields supply six base-255 ranks each and rank 14. -/
 theorem digestRanks (a : BitVec 256) :
     let k := fun (r : Fin 15) => ((choice p60 a).wd r).val
     k 0 = dw a 1 / 2^17 % 512 ∧ k 1 = dw a 2 % 512 ∧
@@ -134,21 +127,18 @@ theorem digestRanks (a : BitVec 256) :
     rw [roundN, if_neg (by omega), word, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega),
       show 8+i-8 = i by omega, show f3 p60 a = _ from h, pow_zero, Nat.div_one]
 
-/-- The leaf loop consumes exactly the 46 bits immediately below the head ranks. -/
 theorem digestLeafBits (a : BitVec 256) :
     dgRaw a / 2^35 % 2^46 = dw a 0 / 2^35 + dw a 1 % 2^17 * 2^29 := by
   have := (dg_fields a).2.2.2
   have := dw_lt a 0
   omega
 
-/-! ### Arithmetic on register values -/
 
 theorem shr_nat {n : Nat} (k : Nat) (h : n < 2 ^ 64) : BitVec.ofNat 64 n >>> k = BitVec.ofNat 64 (n / 2 ^ k) := bv_shr_ofNat_eq n k h
 theorem shl_nat {n : Nat} (k : Nat) (hk : k < 64) (h : n * 2 ^ k < 2 ^ 64) : BitVec.ofNat 64 n <<< k = BitVec.ofNat 64 (n * 2 ^ k) := bv_shl_ofNat_eq n k hk h
 theorem and_nat {n : Nat} (k : Nat) (hk : k < 64) (h : n < 2 ^ 64) : BitVec.ofNat 64 n &&& BitVec.ofNat 64 (2 ^ k - 1) = BitVec.ofNat 64 (n % 2 ^ k) := by
   rw [bv_and_mask_eq _ k hk, bv_ofNat_toNat_of_lt h]
 
-/-- A block that only reads memory. -/
 theorem read_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hmem : res.st.mem = [])
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) (hobl : res.obligs s) :
@@ -182,7 +172,6 @@ private theorem ckIndF : allPcIndep ckF = true := rfl
 private theorem ckIndG : allPcIndep ckG = true := rfl
 private theorem ckIndH : allPcIndep ckH = true := rfl
 
-/-- Rejection. -/
 theorem ck_fail {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 49)) (hr : RegsPreserved leafClob s t)
     (hm : ∀ m, t.getMem m = s.getMem m) : ∃ u, Steps image t 2 2 u ∧ Ret s u leafClob [] ∧ u.getReg .x10 = 0#64 := by
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 49 1 rfl (by decide) ckSymH ckIndH rfl rfl t hpc
@@ -194,7 +183,6 @@ theorem ck_fail {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
     rw [r2 _ (by decide)]
   · exact MachineState.getReg_setPC.trans (v1 _)
 
-/-- Acceptance: entered at the last check, which holds. -/
 theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 25)) (hr : RegsPreserved leafClob s t)
     (hm : ∀ m, t.getMem m = s.getMem m) (a : BitVec 256) (G : Nat) (hG : G < 2 ^ 64) (hro : ConstAt s) (hout : HoutAt s a) (h5 : t.getReg .x5 = 0x1040#64) (h6 : t.getReg .x6 = 0xfffc70#64)
     (h14 : t.getReg .x14 = BitVec.ofNat 64 (dgF1 a)) (h28 : t.getReg .x28 = BitVec.ofNat 64 G) :
@@ -230,7 +218,6 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
     split_ifs <;> exact bv_reloc_off p _ _ _ (by decide)
   have hm1 : ∀ m, t1.getMem m = s.getMem m := fun m => (m1 m).trans (hm m)
   have r01 : RegsPreserved leafClob s t1 := hr.trans r1 (fun _ h => h) (fun _ h => h)
-  -- deep or shallow leaf
   obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e12, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 45) ∧ RegsPreserved [.x7, .x12, .x28] t1 t2 ∧
       (∀ m, t2.getMem m = t1.getMem m) ∧ ∃ A B, t2.getReg .x7 = BitVec.ofNat 64 B ∧ t2.getReg .x12 = BitVec.ofNat 64 A ∧
         t2.getReg .x28 = BitVec.ofNat 64 (dgV3 a - if dgV3 a < 1560 then 0 else 1560) ∧ 0 < B ∧ B < 7 ∧ pick 312 (dgV3 a) = A + (dgV3 a - if dgV3 a < 1560 then 0 else 1560) / B := by
@@ -285,7 +272,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     obtain ⟨u, su, ru, vu⟩ := ck_fail hc s t pt rt mt
     refine ⟨u, _, _, by omega, by omega, st.trans su, ru, ?_⟩
     rw [dec, if_neg fun h => hno ((ok_iff a).1 h)]; exact vu
-  -- first field
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 8 rfl (by decide) ckSymA ckIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by
     simp [Result.obligs, ckSymA.res, Oblig.all])
   replace r1 : RegsPreserved leafClob s t1 := r1 _ rfl
@@ -306,7 +292,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h1] at p1'
     exact hbad t1 _ _ (by decide) (by decide) s1 p1' r1 m1 fun h => h1 h.1
   rw [if_pos h1] at p1'
-  -- second field
   obtain ⟨t2, s2, v2, p2, r2, m2⟩ := read_block hc 8 4 rfl (by decide) ckSymB ckIndB rfl t1 p1' (by
     simp only [Result.obligs, ckSymB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5, g6]; decide)
   replace r2 : RegsPreserved [.x7, .x15] t1 t2 := r2 _ rfl
@@ -328,7 +313,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h2] at p2'
     exact hbad t2 _ _ (by decide) (by decide) (s1.trans s2) p2' r02 m02 fun h => h2 h.2.1
   rw [if_pos h2] at p2'
-  -- third field
   replace g5 := (r2 .x5 (by decide)).trans g5
   replace g6 := (r2 .x6 (by decide)).trans g6
   replace e14 := (r2 .x14 (by decide)).trans e14
@@ -353,7 +337,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h3] at p3'
     exact hbad t3 _ _ (by decide) (by decide) ((s1.trans s2).trans s3) p3' r03 m03 fun h => h3 h.2.2.1
   rw [if_pos h3] at p3'
-  -- the gate
   replace g5 := (r3 .x5 (by decide)).trans g5
   replace g6 := (r3 .x6 (by decide)).trans g6
   replace e14 := (r3 .x14 (by decide)).trans e14
@@ -408,7 +391,6 @@ theorem codeAt_checkHmsg : CodeAt verifyImage VF_PC_check_hmsg CodeW.Dig.M.CODE_
   rw [← eq]
   exact CodeAt.sub codeAt_routines 90 51 (by rw [routineWords_length]; decide)
 
-/-- The gate constants occupy eight consecutive words in the final metadata section. -/
 theorem RodataAt.digest {s : MachineState} (h : RodataAt s) : CodeW.Dig.M.ConstAt s := by
   let bs := (dataSections.getD 18 (0, [])).2
   have link : (RO_META, bs) ∈ dataSections := List.mem_of_getElem? (i := 18) rfl
@@ -421,8 +403,6 @@ theorem RodataAt.digest {s : MachineState} (h : RodataAt s) : CodeW.Dig.M.ConstA
   exact ⟨words 0 (by decide), words 1 (by decide), words 2 (by decide), words 3 (by decide),
     words 4 (by decide), words 5 (by decide), words 6 (by decide), words 7 (by decide)⟩
 
-/-- The installed gate rejects an out-of-range field or gate product, and otherwise
-returns the carry and the two upper leaf indices. -/
 theorem checkHmsg_spec (s : MachineState) (hpc : s.pc = VF_PC_check_hmsg)
     (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
     ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps verifyImage s k cyc t ∧ Ret s t leafClob [] ∧

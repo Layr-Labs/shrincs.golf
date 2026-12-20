@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold 188 words, boot at 0x2fcc, verifier 2226 words
 -- Modified 2026-12-19 (Yukon, CL: one merged chain loop for the verifier fold; idea: RKursatV, submission 0ba8e4cd): fold words 71..171: the merged loop (75) and 26 nops
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): `bootHex` loses 18 words; verifier 2252 words
@@ -700,26 +703,26 @@ abbrev VF_PC_unrank_wots : BitVec 64 := 0x1524#64
 abbrev VF_PC_unrank_half : BitVec 64 := 0x147c#64
 abbrev VF_PC_bgs_verify : BitVec 64 := 0x15f8#64
 abbrev VF_PC_ht_verify : BitVec 64 := 0x19bc#64
-abbrev VF_PC_sm : BitVec 64 := 0x1df0#64
-abbrev VF_PC_unpack_sig : BitVec 64 := 0x2210#64
-abbrev VF_PC_top : BitVec 64 := 0x26f8#64
-abbrev VF_PC_path_slots : BitVec 64 := 0x2784#64
-abbrev VF_PC_route_deep : BitVec 64 := 0x27c4#64
-abbrev VF_PC_rank_lookup : BitVec 64 := 0x2b84#64
-abbrev VF_PC_mask : BitVec 64 := 0x2c54#64
-abbrev VF_PC_fold : BitVec 64 := 0x2cdc#64
-abbrev VF_PC_fold_even : BitVec 64 := 0x2cec#64
-abbrev VF_PC_fold_odd : BitVec 64 := 0x2d38#64
-abbrev VF_PC_boot : BitVec 64 := 0x2fcc#64
+abbrev VF_PC_sm : BitVec 64 := 0x1de0#64
+abbrev VF_PC_unpack_sig : BitVec 64 := 0x2200#64
+abbrev VF_PC_top : BitVec 64 := 0x25f4#64
+abbrev VF_PC_path_slots : BitVec 64 := 0x2680#64
+abbrev VF_PC_route_deep : BitVec 64 := 0x26c0#64
+abbrev VF_PC_rank_lookup : BitVec 64 := 0x2a80#64
+abbrev VF_PC_mask : BitVec 64 := 0x2b50#64
+abbrev VF_PC_fold : BitVec 64 := 0x2bd8#64
+abbrev VF_PC_fold_even : BitVec 64 := 0x2be8#64
+abbrev VF_PC_fold_odd : BitVec 64 := 0x2c14#64
+abbrev VF_PC_boot : BitVec 64 := 0x2e8c#64
 abbrev VF_PC_routines : BitVec 64 := 0x10f8#64
 abbrev VF_PC_divmod_128_64 : BitVec 64 := VF_PC_routines
 abbrev VF_PC_leaf_pos : BitVec 64 := 0x1244#64
-abbrev VF_PC_nonce_merge : BitVec 64 := 0x1d8c#64
-abbrev PC_vf_root : BitVec 64 := 0x20b8#64
-abbrev PC_vf_packed : BitVec 64 := 0x20c4#64
+abbrev VF_PC_nonce_merge : BitVec 64 := 0x1d7c#64
+abbrev PC_vf_root : BitVec 64 := 0x20a8#64
+abbrev PC_vf_packed : BitVec 64 := 0x20b4#64
 
 /-- The last 14 words overlap the next routine. -/
-def CODE_nonce_merge : List (BitVec 32) := (((((((((((((((((((Machine.CODE_nonce_merge).set 7 0xe61ff06f#32).set 9 0x08028a63#32).set 13 0x26028463#32).set 21 0x2880006f#32).set 24 0x27c0006f#32).set 25 0xffe30313#32).set 26 0x00c33393#32).set 27 0x04038463#32).set 28 0x00337313#32).set 29 0x00233393#32).set 30 0x02038a63#32).set 31 0x0062d393#32).set 32 0x0033b393#32).set 33 0x0032de13#32).set 34 0x007e7e13#32).set 35 0x003e3e13#32).set 36 0x01c383b3#32).set 37 0x00031863#32).set 38 0x0072fe13#32
+def CODE_nonce_merge : List (BitVec 32) := ((((((((((((((((((((Machine.CODE_nonce_merge).set 7 0xe71ff06f#32).set 9 0x08028a63#32).set 13 0x26028463#32).set 21 0x2880006f#32).set 24 0x27c0006f#32).set 25 0xffe30313#32).set 26 0x00c33393#32).set 27 0x04038463#32).set 28 0x00337313#32).set 29 0x00233393#32).set 30 0x02038a63#32).set 31 0x0062d393#32).set 32 0x0033b393#32).set 33 0x0032de13#32).set 34 0x007e7e13#32).set 35 0x003e3e13#32).set 36 0x01c383b3#32).set 37 0x00031863#32).set 38 0x0072fe13#32).set 7 0xe71ff06f#32
 def CODE_vf_root : List (BitVec 32) := (Machine.CODE_vf_root).set 2 0xc51ff06f#32
 
 abbrev RO_FOLD_ODD : Nat := 0xff3c90
@@ -775,8 +778,8 @@ private theorem hexBytes_length (chunks : List (Nat × String)) :
 private def entryHex : List (Nat × String) := [
   (12, "161000ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c5382303003383"),
   (12, "00753c2303803383027530230400338302753423048033830275382302053c2300000293040005930000163704060613"),
-  (12, "000000731fc000ef08050263000584132bc000ef6840106f70c010ef06050863578000ef000504930005891300060993"),
-  (12, "00068a1300070a9300078b1301c0006f000432830054b0230004b423010484930a0485137210006f105000ef02050863"),
+  (12, "000000731fc000ef08050263000584132bc000ef5800106f608010ef06050863578000ef000504930005891300060993"),
+  (12, "00068a1300070a9300078b1301c0006f000432830054b0230004b423010484930a0485137110006f105000ef02050863"),
   (12, "000012b7040282930002b3030200338300731e630082b303028033830073186300100293000005130000007300100293"),
   (2, "0010051300000073")]
 
@@ -797,10 +800,10 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "0002b7030082b78301a7d3130270039302737e33007e1e1301275e9307fefe9301de0e3300001eb72c0e8e9300500393"),
   (12, "0000081301de686341de0e33006003933c000813027e5e3301c808331ff77393007fb423010fb82300dfbc2302cfb023"),
   (12, "00981e1301c3e3b301369e1301c3e3b301c61e1301c3e3b3007fb0233c08339313863e1301c383b300600e13407e03b3"),
-  (12, "027fbc2301d75e13fff00e93007e9eb3fffece9301de7e3303cfb8230237531302f79e93012ede9301d363337200106f"),
+  (12, "027fbc2301d75e13fff00e93007e9eb3fffece9301de7e3303cfb8230237531302f79e93012ede9301d3633361c0106f"),
   (12, "0084628300c46303fe54b023fe64b82301040413240485130640006f3c0288130708089301080f1300f37e9300435313"),
   (12, "01d8302309c83023004e1e1301de6e331ffe7e1300880813ffe860e300737e930033531301d8302309c83023003e1e13"),
-  (12, "01de6e331ffe7e1300880813ff1860e30068302309c830236c00106f000407135f50106ffff7029303f282b301e03333"),
+  (12, "01de6e331ffe7e1300880813ff1860e30068302309c830235bc0106f000407134ad0106ffff7029303f282b301e03333"),
   (12, "406282b30092d31359000393026383330012d3930013839300339393006383b340780833407585b300058e1300329293"),
   (12, "00580633010607b300b67663ff858593ff9ff06f40b782b300b2fc630002b2830255626340550533ff858593fe9ff06f"),
   (12, "0005b2830055686340550533ff858593fd5ff06f40be0333003353130066b02300868693fff7071341e585b341e80833"),
@@ -810,10 +813,10 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "00078613b4dff0ef0006099300040593000016b72606869300b00713eb9ff0ef00098513000485930009071300088813"),
   (12, "ea5ff0ef00013083008134030101348301813903020139830301011300008067f701011300113023000012b70e028293"),
   (12, "0002b40300e00493000009130000099300000a1300048513010002b7d382829300349313006282b3065134230042ca83"),
-  (12, "000012b740028293006282b30002bb830802bb031002b583000016372406061352c010ef030b139300746c3300e00293"),
+  (12, "000012b740028293006282b30002bb830802bb031002b5830000163724060613428010ef030b139300746c3300e00293"),
   (12, "04549c6300200a93000022b70002b5030082b5830102b6032000e6b730068693010b92930056e6b3000c0713000012b7"),
   (12, "240282930102b80301100313410307b300100893ae5ff0ef000509130005899300060a1304c0006f4000051300c49293"),
-  (12, "00556533010b929300556533000c05930009061300098693000a0713000c8793000d0813000d88931150006f08700693"),
+  (12, "00556533010b929300556533000c05930009061300098693000a0713000c8793000d0813000d88931050006f08700693"),
   (12, "448000ef000509130005899300060a1300000c93419a8d33fffd0d130681328301a282b30002cd830009051300098593"),
   (12, "000a06133000069300c492930056e6b3010b92930056e6b301cd12930056e6b3000c071300000793000d881300000893"),
   (12, "a39ff0ef06a1382306b13c2308c13023068132830072c28301a282b30052929300002337005302b30002b5030082b583"),
@@ -823,33 +826,33 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "000609130006899300070a1300078c9300080d1300088d9306c0006f00c4951350050513010b92930055653301cd1293"),
   (12, "00556533000c0593003d42930054e2b300029a63000022b7a402b28302129293005565338d5ff0ef01a4e2b300029663"),
   (12, "2f8000ef00c0006f087006932bc000ef000509130005899300060a13001c8c93e75ceae3fff48493d604dee3000012b7"),
-  (12, "110282930002bb8300000c930082ba83fffa8a9300003b370a0b0b13005c9293005b02b30f00106f000010b700408093"),
-  (12, "00fa01371350006f001bfe13020e10630009061300098693000a071300030793000388130000089301c0006f00030613"),
+  (12, "110282930002bb8300000c930082ba83fffa8a9300003b370a0b0b13005c9293005b02b37ed0006f000010b700408093"),
+  (12, "00fa01371250006f001bfe13020e10630009061300098693000a071300030793000388130000089301c0006f00030613"),
   (12, "00038693000007130009079300098813000a0893001bdb9360000513010b92930055653301cc92930055653300040593"),
-  (12, "809ff0ef234000ef000509130005899300060a13001c8c93f75ceae3005a9393007b03b30940106f00008f3704800f93"),
-  (12, "00ff45377780006f00000393001bfe13020e10630009051300098593000a061300028693000307130003879301c0006f"),
+  (12, "809ff0ef234000ef000509130005899300060a13001c8c93f75ceae3005a9393007b03b37910006f00008f3704800f93"),
+  (12, "00ff45377680006f00000393001bfe13020e10630009051300098593000a061300028693000307130003879301c0006f"),
   (12, "0002851300030593000386130009069300098713000a0793000130830901011300008067f60101130011302306a13423"),
   (12, "06b1382306c13c2308d1302308e1342308f13823000012b71182b28300529293000033370a030313006282b308513c23"),
   (12, "00000413010002b7a702829300741313006284b3000012b70e0282930002b3030004b3830104be0301c383b300735933"),
   (12, "00341393007282b30082b983000012b707028293007282b30002b3030781338309013e0300400e9300841f1301eeeeb3"),
   (12, "00c99f1301eeeeb301831f1301eeeeb303039f1301eeeeb3031e1f1301eeeeb30000153701d530230125342306813303"),
   (12, "0701338308013e0308813e830065382300753c2303c5302303d534230205382302053c23000002930400059300001637"),
-  (12, "04060613000000730006350300863583010636030484b6830504b7030584b7830cc000ef0404b28328557e630304b303"),
+  (12, "04060613000000730006350300863583010636030484b6830504b7030584b7830cc000ef0404b283285576630304b303"),
   (12, "026573b3000012b700441e1301c28e330a8e3e830a0e3e03026e0f33026e3fb3026e8e3301cf8fb3007f0f33007f3e33"),
-  (12, "01cf8fb3038fde1308700e9325de7c6337e2b02337f2b42376d0006f000485139edff0ef1d40106f000012b704028293"),
+  (12, "01cf8fb3038fde1308700e9325de746337e2b02337f2b4236690006f000485139edff0ef0b00106f000012b704028293"),
   (12, "0002b5030082b5830102b30302d37333007595930075d593039313930075e5b3007356130000806708700393000012b7"),
   (12, "040282930002b5030082b5830102b30302737333008595930085d593038313130065e5b3000006130000806703061293"),
   (12, "01f2d29302f5d3130062e2b302f2b3b302d38e3302d3beb302e38f3301ee8eb341c50f3301c53fb341d58eb341fe8eb3"),
   (12, "02eee06300ee946300df6c6300df3fb340df0f3340ee8eb341fe8eb30013839300038513000f0593000e861300008067"),
-  (12, "012534230000029304000593000016370406061300000073f51ff0ef00050a1300058a9300000b130000001300000013"),
-  (12, "00000013000000130004bb830030029300540463fffb8b93000985130684b583decff0ef00050c9300058d1309813c03"),
-  (12, "000012b73602829300c0006f000c0293020c0c135a90006f0001041300ff54b7a40484930880006f0000071300000893"),
+  (10, "012534230000029304000593000016370406061300000073f51ff0ef00050a1300058a9300000b13"),
+  (10, "0004bb830030029300540463fffb8b93000985130684b583dfcff0ef00050c9300058d1309813c03"),
+  (12, "000012b73602829300c0006f000c0293020c0c134b50006f0001041300ff54b7a40484930880006f0000071300000893"),
   (12, "001cfe13000e1c63000a0613000a869300030793000388130140006f0003061300038693000a0793000a8813001cdc93"),
-  (12, "2000051300c4129300556533010c92930055653301cd1293005565330165653300000b1300090593c50ff0efe7dff0ef"),
-  (12, "00050a1300058a93001d0d13f77d68e33b00006f065404635590006f00fe15b780058593001003933480106f00000e13"),
+  (12, "2000051300c4129300556533010c92930055653301cd1293005565330165653300000b1300090593c60ff0efe8dff0ef"),
+  (12, "00050a1300058a93001d0d13f77d68e33b00006f065404634650006f00fe15b780058593001003932180106f00000e13"),
   (12, "020c0c1309813c23001cfe93020e9063074134230751382307613c23086130230871342309c1382301c0006f06613423"),
-  (12, "0671382307c13c2309413023095134230961382300140413c8dff06f001005130080006f00000513000130830a010113"),
-  (12, "00008067000022b700341393007282b3a202b383021393930073633300653023e61ff06f0013729308028a63005b5c93"),
+  (12, "0671382307c13c2309413023095134230961382300140413c9dff06f001005130080006f00000513000130830a010113"),
+  (12, "00008067000022b700341393007282b3a202b383021393930073633300653023e71ff06f0013729308028a63005b5c93"),
   (12, "007cfc93003cb2932602846311fb729300200313006c8c6306028393005c931308028d13006d0d332880006f0c028393"),
   (12, "0e028d1327c0006fffe3031300c3339304038463003373130023339302038a630062d3930033b3930032de13007e7e13"),
   (12, "003e3e1301c383b3000318630072fe13003e3e1301c383b30023b293000080670010029300008067f6dff06f00008067"),
@@ -862,91 +865,91 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "00e2d713032313930077673300e3579300f60633034003ef0395d2930076161300566633087003930276763300759593"),
   (12, "0075d593039612930055e5b300765613008130830000806700d5053300d532b300e585b300e5b33300660633005585b3"),
   (12, "0055b3330066063300038067008462830054b0230004b4230044041301048493fea496e3210485130054b0230004b423"),
-  (12, "01048493fea49ae3bf8ff06f003b12930172e2b31ff2f29300048313441000ef02028063006b5c93003cb29300029e63"),
-  (12, "918ff0ef00060513e19ff0efec8ff06f908ff0efeb8ff06f03fb729300200313006c8c630c028393006c931310028d13"),
-  (12, "006d0d3300c0006f180283931c028d1303039393007465b38d0ff0ef0006330300863383046134230471382301063303"),
-  (12, "0186338304613c2306713023030d1d1301a46d3301a53423000000730481051300060593000c8613e29ff0efe48ff06f"),
+  (12, "01048493fea49ae3c08ff06f003b12930172e2b31ff2f2930004831334d000ef02028063006b5c93003cb29300029e63"),
+  (12, "928ff0ef00060513e19ff0efed8ff06f918ff0efec8ff06f03fb729300200313006c8c630c028393006c931310028d13"),
+  (12, "006d0d3300c0006f180283931c028d1303039393007465b38e0ff0ef0006330300863383046134230471382301063303"),
+  (12, "0186338304613c2306713023030d1d1301a46d3301a53423000000730481051300060593000c8613e29ff0efe58ff06f"),
   (12, "0030029300540463c51ff06f0000153704000593040506130000029300500a930000333753033a0302c0006fc9050513"),
-  (12, "02a0061300700693635000ef0350061300600693629000efb81ff06f000000130356fa3340002337d003031300131313"),
+  (12, "02a0061300700693505000ef03500613006006934f9000efb81ff06f000000130356fa3340002337d003031300131313"),
   (12, "000534230205382302053c230065302300063383007538230086338300753c2301063383027530230186338302753423"),
   (12, "0000007300100393021393930073033301e31393fc03c4e300063683008637030106380301863883010686b30106b333"),
   (12, "01170733011737b30067073300673333006787b3035787b30356b333035686b3035733b303570733007787b300670733"),
   (12, "00673333006787b300f686b300f6b3330067073300673333006686b300e6f33300130313000316630000069300000713"),
   (12, "014686b30146b3330067073300d6302300e63423b89ff06f00043283fe54bc2300840413250485130004b02300848493"),
-  (2, "fea49ce3ec4ff06f")]
+  (2, "fea49ce3ed4ff06f")]
 
 /-- The prologue through the salt branch. -/
 private def unpackPrologue : List (BitVec 32) := [
   0x45000413#32, 0x000044b7#32, 0x00001937#32, 0x000059b7#32,
   0xc0043303#32, 0xc0843383#32, 0x02539393#32, 0x0253d393#32,
   0x06693023#32, 0x06793423#32, 0xfd333e13#32, 0x001e4e13#32,
-  0x01c383b3#32, 0x01b3d393#32, 0x00038463#32, 0xea1fe06f#32]
+  0x01c383b3#32, 0x01b3d393#32, 0x00038463#32, 0xeb1fe06f#32]
 
 /-- VCYC instruction indices 1470 through 1504. -/
 private def topHex : List (Nat × String) := [
   (12, "000012b70902b3030982b3830001b5b72855859302b33e3302b383b301c383b302b303330083033300833e3301c383b3"),
-  (12, "00fff5b77b0585930005b58300b3e4639b5fe06f002805b70005859302b33e3302b383b301c383b302b3033300003537"),
-  (11, "526530235275342302003583028036030050069302d5f5b302d6763300c585b302d5f5b352b538238f9fe06f")]
+  (12, "00fff5b77b0585930005b58300b3e463ab9fe06f002805b70005859302b33e3302b383b301c383b302b3033300003537"),
+  (11, "526530235275342302003583028036030050069302d5f5b302d6763300c585b302d5f5b352b538239fdfe06f")]
 
 /-- VCYC instruction indices 1647 through 1846. -/
 private def helpersHex : List (Nat × String) := [
   (12, "0102be030182be8303c97f3303c9ffb303df8fb301ff0f3303cf7f330002b3030082b38301e3033301e33f3301e383b3"),
-  (12, "ef5fe06f0103be030183be8303c97f3303c9ffb303df8fb301ff0f3303cf7f330003b2830083b30301e282b301e2bf33"),
-  (12, "01e30333f51fe06f00003e37520e0e1301c2946307c0006f0102be030182be8303ca7f3303caffb303df8fb301ff0f33"),
-  (12, "03cf7f330002b3030082b38301e3033301e33f3301e383b3a2cff06f010c3e03018c3e8303ca7f3303caffb303df8fb3"),
-  (12, "01ff0f3303cf7f33000c3303008c338301e3033301e33f3301e383b3a8cff06f00100e1337c2b8233602bc2388cff06f"),
+  (12, "ff9fe06f0103be030183be8303c97f3303c9ffb303df8fb301ff0f3303cf7f330003b2830083b30301e282b301e2bf33"),
+  (12, "01e30333854ff06f00003e37520e0e1301c2946307c0006f0102be030182be8303ca7f3303caffb303df8fb301ff0f33"),
+  (12, "03cf7f330002b3030082b38301e3033301e33f3301e383b3b20ff06f010c3e03018c3e8303ca7f3303caffb303df8fb3"),
+  (12, "01ff0f3303cf7f33000c3303008c338301e3033301e33f3301e383b3b80ff06f00100e1337c2b8233602bc23990ff06f"),
   (12, "00280e37000e0e1300100eb7000e8e9303ca7f3303caffb303df8fb301ff0f3303cf7f3300080e37000e0e1303cf5eb3"),
   (12, "03cf7f330102bf83005f8f9341df8fb300500e9303dfffb303cf8fb301ff0f330002b3030082b38301e3033301e33f33"),
-  (12, "01e383b3980ff06f0117de931ffefe934dd2b0230102be831ffefe934dd2b4238e9fe06f0ff0039301a7d31300001e37"),
+  (12, "01e383b3a74ff06f0117de931ffefe934dd2b0230102be831ffefe934dd2b4239edfe06f0ff0039301a7d31300001e37"),
   (12, "491e0e1303c3533302737333106830230a0808130102b3030093531303080f1306080f9302737e330273533301c83023"),
   (12, "00880813ffe868e30182b303030f0f13fff862e30000806702048c630010029302549263000012b71182b30300400293"),
   (12, "04531e63005b53130033331302031c6301c0006f00e0029304548e630640006f00fff337fb0303130640006f00ffe337"),
   (12, "7b03031300ffe2b77a0282930651342304c0006f00ffe337fa03031300ffe2b7f9028293065134230340006f00ffd337"),
   (12, "7903031300ffd2b7780282930651342301c0006f00ffd337380303130100006f00ffd337f80303130040006f00259593"),
-  (12, "00b303330003428300563023001342830056342300234283005638230033428300563c230000806700049463be0ff06f"),
-  (12, "000013b71183b38300400e1301c39463984ff06f0010039300749863004b12930172e2b31ff2f29300ffd337f7030313"),
+  (12, "00b303330003428300563023001342830056342300234283005638230033428300563c230000806700049463cd4ff06f"),
+  (12, "000013b71183b38300400e1301c39463a78ff06f0010039300749863004b12930172e2b31ff2f29300ffd337f7030313"),
   (12, "00930333000343030062d3930033b3930032de13007e7e13003e3e130013939301c3e3b30072fe13003e3e1300139393"),
-  (8, "01c3e3b3007352b30012f2930002886300100313006494638e0ff06f00008067")]
+  (8, "01c3e3b3007352b30012f2930002886300100313006494639d4ff06f00008067")]
 
 /-- VCYC instruction indices 1847 through 2060. -/
 -- Keep x24 as the unmodified chain header base. The last three stores
 -- accumulate leaf high bits into x15, starting with x24 at the first root.
 private def foldHex : List (Nat × String) := [
-  (12, "088485130004b02300848493fea49ce32a80006f00000013000000130000001300000013000000130000001300000013"),
-  (12, "000000130014729300001a37260a0a130704ba8300000b1300ff4bb72a2b8b930d800f9379a00f13000a0c131ff00393"),
+  (5, "088485130004b02300848493fea49ce326c0006f"),
+  (11, "0014729300001a37260a0a130704ba8300000b1300ff4bb72a2b8b930d800f9379a00f13000a0c131ff00393"),
   (12, "00028c639f0b8b93fd4f8f93e74f0f13008c0c1320038393fb8c02930a82b303002313130173033300035303006b6b33"),
-  (12, "0082829301fb8bb3ff8292e341eb8bb3807b106300003b37600b0b1300c41c1301099313006c6c330400059301b59c93"),
-  (12, "00001d37040d061308700d9300000293012d3423020d3023020d3423020d3823020d3c23012b3823052b3c230b2b3023"),
-  (12, "0f2b3423132b3823172b3c231d2b30231e0b34231e0b3823212b3423252b3823292b3c2300000713000b0793000b8b13"),
+  (12, "0082829301fb8bb3ff8292e341eb8bb3907b1a6300003b37600b0b1300c41c1301099313006c6c330400059301b59c93"),
+  (12, "00001d37040d061308700d9300000293012d3423020d3023020d3423020d3823020d3c232d0b0793fb8787930127b823"),
+  (5, "ff679ce31e0b34231e0b382300000713000b8b13"),
   (12, "0014731300c3031303f30333406b8bb30020009302878793000b889301fb8bb3000abe03008abe83010abf03020a8a93"),
   (12, "000a3803008a0a1308080a630204b3030384b383007733b3fff303134073033301c716930186e6b34103033302131313"),
   (12, "0066e6b30028151300a888b3000d0513028f131300d363330168ea630008d503ffc88893ff8533830073633300653023"),
   (12, "01c5382301d53c230000007300063e0300863e8301063f0303bf7f33007e9e93007ede93039f1313006eeeb3007f5f13"),
   (12, "019686b3fff80813fa0814e301c7b02301d7b423010787930010d09302af1f1301e0e0b3001707130070f31300030863"),
   (12, "f36b94e3010787930010d09300c78e63fa17bc2301200313f06764e3fe8d079300400093f01ff06f0180e7b31007e313"),
-  (12, "000d0513e6dfe06f0090071300015283002101130005202300450513000033375c0303130006039300000e1302de7e33"),
+  (12, "000d0513f9dfe06f0090071300015283002101130005202300450513000033375c0303130006039300000e1302de7e33"),
   (12, "001e0e1300f2fe9301de0e3300fe7e130042d29301cf1eb301d3633303fe0eb3006e8eb301d5202300450513fff38393"),
   (12, "fc0396e3fff70713fa0712e300052023004505130000806701848513000432830054b0230084041300848493fea498e3"),
-  (8, "00300593038595930604851300b282b30054b02300848493fea49ae3a28ff06f")]
+  (8, "00300593038595930604851300b282b30054b02300848493fea49ae3b58ff06f")]
 
 /-- VCYC instruction indices 2061 through 2296. -/
 private def bootHex : List (Nat × String) := [
   (12, "00058413000016b700d586b300068593de06871300000793000438030006388300843283008633030104390301063983"),
   (12, "01843a0301863a83010787b3411787b300f6b023005787b3406787b300f6b423012787b3413787b300f6b823014787b3"),
   (12, "415787b300f6bc2300078a63020404130206061302068693fae410e300058413000438030104b0230084041300848493"),
-  (12, "fff50513fe0516e3000080670075b023000000130000001300100513fd1ff0ef01600b130e800c93ea858613000b0513"),
-  (12, "f41ff0ef015b0b13ff9b18e3ea85861318f00513f2dff0ef00fea5b780058593eb0586130d200513f19ff0efeb058613"),
-  (12, "18f00513f0dff0ef00fe15b78005859300100513f79ff0ef01b00b1301b00b9303500c1310a00c93e5058613000b0513"),
-  (12, "ee1ff0ef017b0b33417c0bb3ff9b16e3e50586131bc00513ec9ff0efe58586131bc00513ebdff0ef01000437d4840413"),
+  (10, "fff50513fe0516e3000080670075b02300100513fd9ff0ef01600b130e800c93ea858613000b0513"),
+  (12, "f49ff0ef015b0b13ff9b18e3ea85861318f00513f35ff0ef00fea5b780058593eb0586130d200513f21ff0efeb058613"),
+  (12, "18f00513f15ff0ef00fe15b78005859300100513f81ff0ef01b00b1301b00b9303500c1310a00c93e5058613000b0513"),
+  (12, "ee9ff0ef017b0b33417c0bb3ff9b16e3e50586131bc00513ed1ff0efe58586131bc00513ec5ff0ef01000437d4840413"),
   (12, "00ffd4b7f80484930004328300843303fe54b823fe64bc2301040413030405130304059300000693ff010fb700044703"),
   (12, "001447830024480300344883004449030054498300644a0300744b030010029301429ab3fffa8a93001b729302028263"),
   (12, "000462830054a023050012b7904282930054a2230004a4230004a6230104849300070d130127446300090d1300000b93"),
   (12, "41790e3300078d9301c7c463000e0d9300000c13418e0eb3411e8cb3000cd46300000c930008039301d84463000e8393"),
   (12, "0793c063008c1293005bef33010c9293005f6f33419e82b301829293005f6f330146d8630005b6030085859304000693"),
   (12, "015672b3013282b301465633414686b300028a6301e4a02300448493fff28293fe029ae301ff0f33001c8c93fd93d2e3"),
-  (12, "001c0c13f98dd0e3001b8b93f77d52e3002b7293000286630004a0230044849300840413eea414e300058413e39fd06f"),
+  (12, "001c0c13f98dd0e3001b8b93f77d52e3002b7293000286630004a0230044849300840413eea414e300058413f81fd06f"),
   (12, "025404130084f31300031663000747830017071300f7f8130047d79300f0031300681663f004b2830240006f01040633"),
-  (11, "0000029300c40c6300044303008292930062e2b300140413fec418e30054b02300848493faa498e3a19ff06f")]
+  (11, "0000029300c40c6300044303008292930062e2b300140413fec418e30054b02300848493faa498e3a5dff06f")]
 
 /-- In division order, with the first divisor at the highest address. -/
 def suffixDivisors : List Nat := [138067200, 84926556, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 1660753125, 1793613375, 332150625, 36905625, 1660753125, 66430125, 66430125, 332150625, 273375]
@@ -1014,7 +1017,7 @@ nine-word setup loads the divisor once, and a bit mask records which groups keep
 def suffixLoopCode : List (BitVec 32) := [
   0x010002b7#32, 0xa4028293#32, 0x0002b283#32, 0x08700e93#32, 0x04020637#32, 0x20160613#32,
   0x02300f93#32, 0x05848f13#32, 0x45848693#32,
-  0x35800e6f#32,
+  0x26400e6f#32,
   0x03d5f333#32, 0x03d5d5b3#32, 0x006f3023#32, 0x03d5f333#32, 0x03d5d5b3#32, 0x006f3423#32,
   0x03d5f333#32, 0x03d5d5b3#32, 0x006f3823#32, 0x00bf3c23#32, 0x020f0f13#32,
   0x00167313#32, 0x00165613#32, 0x00031463#32, 0xffff8f93#32, 0xfcdf10e3#32]
@@ -1028,7 +1031,7 @@ private def suffixGroupLength (i : Nat) : Nat :=
 def suffixGroupOffset (i : Nat) : Nat :=
   42 + ((List.range i).map suffixGroupLength).sum
 
-def suffixScanStart : Nat := 293
+def suffixScanStart : Nat := 232
 
 def suffixCallDelta (i : Nat) : Nat :=
   4 * (suffixScanStart - (suffixGroupOffset i + 2))
@@ -1152,14 +1155,34 @@ theorem wireCarryStart_next (i : Nat) :
     List.flatMap_nil, List.append_nil, List.length_append, Nat.add_assoc]
 
 private def unpackFieldEntry : List (BitVec 32) := [
-  0x0009e283#32, 0x00028463#32, 0xc21fe06f#32, 0x00002a37#32, 0x0004b283#32,
+  0x0009e283#32, 0x00028463#32, 0xc31fe06f#32, 0x00002a37#32, 0x0004b283#32,
   0xa25a3023#32, 0x0084b283#32, 0xa25a3423#32, 0x0104b283#32, 0xa25a3823#32,
   0x0184b283#32, 0xa25a3c23#32, 0x0204b283#32, 0xa45a3023#32]
 
 private def unpackFieldReturn : List (BitVec 32) := [0x00100513#32, 0x00008067#32]
 
+/-- One field loop serves all 138 wire fields (133 chains, the top quotient, four carried
+quotients). It takes the field width in x14 (the shifts read its low six bits, and `sub`
+puts the mask shift -width in x29), the slot stride in x31, and returns through x30. -/
+def wireFieldBody : List (BitVec 32) := [
+  0x00665593#32, 0x00359593#32, 0x0505b303#32, 0x0585b383#32, 0x0605b803#32,
+  0x03f64893#32, 0x00c35333#32, 0x00139593#32, 0x011595b3#32, 0x00b36333#32,
+  0x00c3d3b3#32, 0x00181813#32, 0x01181833#32, 0x0103e3b3#32, 0x01d393b3#32,
+  0x01d3d3b3#32, 0x0006b283#32, 0x00e29e33#32, 0x01c3e3b3#32, 0x01d2d2b3#32,
+  0x006a3023#32, 0x007a3423#32, 0x005a3823#32, 0x00e60633#32, 0x00868693#32,
+  0x01fa0a33#32, 0xf8f69ce3#32]
+
+/-- The three calls: chains (width 121, stride 32), the top quotient (80, 16) and the
+carried quotients (105, 16); the last call falls into the loop and returns for the unpacker. -/
+def wireCall1 : List (BitVec 32) := [
+  0x05b00613#32, 0x05048693#32, 0x47848793#32, 0x07900713#32, 0x02000f93#32, 0x02c00f6f#32]
+def wireCall2 : List (BitVec 32) := [
+  0x02848693#32, 0x03048793#32, 0x05000713#32, 0x09090a13#32, 0x01000f93#32, 0x01400f6f#32]
+def wireCall3 : List (BitVec 32) := [0x05048793#32, 0x06900713#32, 0x00100513#32, 0x00008f13#32]
+
 private def unpackFieldsCode : List (BitVec 32) :=
-  ((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix 5) ++ unpackFieldReturn
+  unpackFieldEntry ++ (wireCall1 ++ (wireCall2 ++ (wireCall3 ++
+    ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32])))))
 
 private def unpackGroups : List (BitVec 32) := (List.range 43).flatMap suffixSlotCode
 
@@ -1169,7 +1192,7 @@ def CODE_unpack : List (BitVec 32) :=
 
 private theorem unpackEntryCode_length : unpackEntryCode.length = 42 := rfl
 
-private theorem unpackFieldsCode_length : unpackFieldsCode.length = 120 := by
+private theorem unpackFieldsCode_length : unpackFieldsCode.length = 59 := by
   decide +kernel
 
 theorem suffixGroupOffset_next (i : Nat) :
@@ -1185,10 +1208,10 @@ private theorem unpackGroups_length : (unpackEntryCode ++ unpackGroups).length =
     suffixGroupOffset_end]
 
 private theorem unpackPrefix_length :
-    ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode).length = 293 := by
+    ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode).length = 232 := by
   rw [List.length_append, unpackGroups_length, unpackFieldsCode_length]
 
-theorem code_unpack_length : CODE_unpack.length = 314 := by
+theorem code_unpack_length : CODE_unpack.length = 253 := by
   rw [CODE_unpack, List.length_append, unpackPrefix_length, suffixShared_length]
 
 
@@ -1230,8 +1253,8 @@ theorem pathEngine_length : pathEngine.length = 57 := rfl
 
 /-- The chain from entry `i` on, followed by the core. -/
 def pathPadCode (i : Nat) := pathEngine.drop i
-def pathPadPC (i : Nat) := 0x28d8#64 + BitVec.ofNat 64 (4*i)
-def pathCorePC := 0x2918#64
+def pathPadPC (i : Nat) := 0x27d4#64 + BitVec.ofNat 64 (4*i)
+def pathCorePC := 0x2814#64
 
 def pathRet := [0x00100513#32, 0x00008067#32]
 
@@ -1306,7 +1329,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8)
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2226 := by
+theorem verifyCode_length : verifyCode.length = 2144 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, pathEngine_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1604,8 +1627,8 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 9640 :=
-  imageSize verifyCode verifyDisk 2226 736 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 9312 :=
+  imageSize verifyCode verifyDisk 2144 736 verifyCode_length verifyDisk_length
 
 theorem dataBase_verify : dataBase verifyImage = diskBase :=
   imageBase verifyCode verifyDisk 736 verifyDisk_length
@@ -1706,14 +1729,14 @@ theorem codeAt_suffixLoop :
   rwa [suffixLoopOffset] at hc
 
 theorem codeAt_suffixShared :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 293)) suffixShared := by
-  have hl : 293 + suffixShared.length ≤ CODE_unpack.length := by
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 232)) suffixShared := by
+  have hl : 232 + suffixShared.length ≤ CODE_unpack.length := by
     rw [CODE_unpack, List.length_append, unpackPrefix_length]
-  have ht : (CODE_unpack.drop 293).take suffixShared.length = suffixShared := by
+  have ht : (CODE_unpack.drop 232).take suffixShared.length = suffixShared := by
     rw [← unpackPrefix_length, CODE_unpack]
     conv_lhs => rw [← Nat.add_zero ((unpackEntryCode ++ unpackGroups) ++ unpackFieldsCode).length,
       List.drop_length_add_append, List.drop_zero, List.take_length]
-  simpa only [ht] using CodeAt.sub codeAt_unpack 293 suffixShared.length hl
+  simpa only [ht] using CodeAt.sub codeAt_unpack 232 suffixShared.length hl
 
 /-- The suffix canonicality branch and signature field stores follow the generated groups. -/
 theorem codeAt_unpackFields :
@@ -1753,52 +1776,40 @@ private theorem codeAt_wireField (pre code post : List (BitVec 32)) (offset : Na
   · rw [BitVec.add_assoc, Nat.mul_add, BitVec.ofNat_add]
   · exact ht.symm
 
-theorem codeAt_wireInit :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 187)) wireChainInit := by
-  apply codeAt_wireField unpackFieldEntry _
-    ((wireChainLoop ++ wireCarryPrefix 5) ++ unpackFieldReturn) 14
-  · simp only [unpackFieldsCode, wireChainProgram, List.append_assoc]
-  · rfl
+theorem codeAt_call1 : CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 187)) wireCall1 :=
+  codeAt_wireField unpackFieldEntry _ _ 14 rfl rfl
 
-theorem codeAt_wireLoop :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 190)) wireChainLoop := by
-  apply codeAt_wireField (unpackFieldEntry ++ wireChainInit) _
-    (wireCarryPrefix 5 ++ unpackFieldReturn) 17
-  · simp only [unpackFieldsCode, wireChainProgram, List.append_assoc]
-  · rfl
+theorem codeAt_call2 : CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 193)) wireCall2 :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1) _
+    (wireCall3 ++ ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32]))) 20 (by simp only [unpackFieldsCode, List.append_assoc]) rfl
 
-theorem codeAt_wireCarry (i : Fin 5) :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * wireCarryStart i.val))
-      (wireCarryCode i.val) := by
-  obtain ⟨tail, ht⟩ := wirePrefix_split wireCarryCode i.val 5 i.isLt
-  have hh : wireCarryPrefix 5 = wireCarryPrefix i.val ++ (wireCarryCode i.val ++ tail) := ht
-  have he : wireCarryStart i.val = 173 +
-      (((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix i.val).length) := by
-    simp only [wireCarryStart, List.length_append, show unpackFieldEntry.length = 14 from rfl]
-    omega
-  rw [he]
-  apply codeAt_wireField ((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix i.val) _
-    (tail ++ unpackFieldReturn) _
-  · simp only [unpackFieldsCode, hh, List.append_assoc]
-  · rfl
+theorem codeAt_call3 : CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 199)) wireCall3 :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2) _
+    ([0x40e00eb3#32] ++ (wireFieldBody ++ [0x000f0067#32])) 26
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
 
-set_option maxRecDepth 8192 in
-theorem codeAt_wireReturn :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * wireCarryStart 5))
-      [0x00100513#32, 0x00008067#32] := by
-  have he : wireCarryStart 5 = 173 +
-      (((unpackFieldEntry ++ wireChainProgram) ++ wireCarryPrefix 5).length) := by
-    simp only [wireCarryStart, List.length_append, show unpackFieldEntry.length = 14 from rfl]
-    omega
-  rw [he]
-  exact codeAt_wireField _ unpackFieldReturn [] _ (by simp [unpackFieldsCode]) rfl
+theorem codeAt_fieldEntry :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 203)) [0x40e00eb3#32] :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3) _
+    (wireFieldBody ++ [0x000f0067#32]) 30
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+
+theorem codeAt_fieldBody : CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 204)) wireFieldBody :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3 ++ [0x40e00eb3#32]) _
+    [0x000f0067#32] 31
+    (by simp only [unpackFieldsCode, List.append_assoc]) rfl
+
+theorem codeAt_fieldRet :
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 231)) [0x000f0067#32] :=
+  codeAt_wireField (unpackFieldEntry ++ wireCall1 ++ wireCall2 ++ wireCall3 ++ [0x40e00eb3#32] ++ wireFieldBody)
+    _ [] 58 (by simp only [unpackFieldsCode, List.append_assoc, List.append_nil]) rfl
 
 theorem codeAt_suffixCheck :
     CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 173)) [0x0009e283#32, 0x00028463#32] :=
   CodeAt.sub codeAt_unpackFields 0 2 (by rw [unpackFieldsCode_length]; decide)
 
 theorem codeAt_suffixReject :
-    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 175)) [0xc21fe06f#32] :=
+    CodeAt verifyImage (VF_PC_unpack_sig + BitVec.ofNat 64 (4 * 175)) [0xc31fe06f#32] :=
   CodeAt.sub codeAt_unpackFields 2 1 (by rw [unpackFieldsCode_length]; decide)
 
 def entryWords : List (BitVec 32) := entryHex.flatMap (hexChunk 32 8)
@@ -1820,7 +1831,7 @@ private def preBoot : List (BitVec 32) :=
   topHex.flatMap (hexChunk 32 8) ++ CODE_pathDeep ++
   pathEngine ++ helpersHex.flatMap (hexChunk 32 8) ++ foldHex.flatMap (hexChunk 32 8)
 
-private theorem preBoot_length : preBoot.length = 2035 := by
+private theorem preBoot_length : preBoot.length = 1955 := by
   simp only [preBoot, List.length_append, code_pathDeep_length, pathEngine_length, code_unpack_length, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1833,7 +1844,7 @@ theorem codeAt_boot : CodeAt verifyImage VF_PC_boot bootWords := by
   · simp only [preBoot_length, bootWords, List.length_flatMap, hexChunk_length]
     decide +kernel
 
-private theorem bootWords_len_vt : bootWords.length = 191 := by
+private theorem bootWords_len_vt : bootWords.length = 189 := by
   simp only [bootWords,List.length_flatMap,hexChunk_length]
   decide +kernel
 
@@ -1844,7 +1855,7 @@ theorem codeAt_fail : CodeAt verifyImage VF_PC_vf_fail [0x00100293#32, 0x0010051
 private def prePath : List (BitVec 32) :=
   entryWords ++ oldRoutinesHex.flatMap (hexChunk 32 8) ++ CODE_unpack ++ topHex.flatMap (hexChunk 32 8)
 
-private theorem prePath_length : prePath.length = 1505 := by
+private theorem prePath_length : prePath.length = 1440 := by
   simp only [prePath, entryWords, List.length_append, code_unpack_length, List.length_flatMap,
     hexChunk_length]
   decide +kernel
@@ -1896,7 +1907,7 @@ structure WotsAt (image : Image) (b : BitVec 64) : Prop where
 
 def routineWords := oldRoutinesHex.flatMap (hexChunk 32 8)
 
-theorem routineWords_length : routineWords.length = 1094 := by
+theorem routineWords_length : routineWords.length = 1090 := by
   simp only [routineWords, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1929,7 +1940,7 @@ theorem helperWords_length : helperWords.length = 200 := by
   simp only [helperWords, List.length_flatMap, hexChunk_length]
   decide +kernel
 
-private theorem codeAt_pathEngine : CodeAt verifyImage 0x28d8#64 pathEngine := by
+private theorem codeAt_pathEngine : CodeAt verifyImage 0x27d4#64 pathEngine := by
   apply CodeAt.of_append (pre := prePath ++ CODE_pathDeep)
     (post := helperWords ++ foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8))
   · simp only [verifyImage, verifyCode, prePath, entryWords, helperWords, List.append_assoc]
@@ -1949,7 +1960,7 @@ theorem codeAt_pathCore : CodeAt verifyImage pathCorePC pathCore := by
   rw [pathEngine, List.drop_left, List.take_length] at h
   exact h
 
-theorem codeAt_helpers : CodeAt verifyImage 0x29bc#64 helperWords := by
+theorem codeAt_helpers : CodeAt verifyImage 0x28b8#64 helperWords := by
   apply CodeAt.of_append (pre := prePath ++ CODE_pathDeep ++ pathEngine)
     (post := foldHex.flatMap (hexChunk 32 8) ++ bootHex.flatMap (hexChunk 32 8))
   · simp only [verifyImage, verifyCode, prePath, entryWords, helperWords, List.append_assoc]
@@ -1959,7 +1970,7 @@ theorem codeAt_helpers : CodeAt verifyImage 0x29bc#64 helperWords := by
 /-- The shared hypertree chain loops and the two parity schedules. -/
 def foldWords := foldHex.flatMap (hexChunk 32 8)
 
-theorem foldWords_length : foldWords.length = 188 := by
+theorem foldWords_length : foldWords.length = 173 := by
   simp only [foldWords, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1972,11 +1983,11 @@ theorem codeAt_fold : CodeAt verifyImage VF_PC_fold foldWords := by
   · simp only [List.length_append, prePath_length, code_pathDeep_length, pathEngine_length, helperWords_length, foldWords_length]
     decide
 
-/-- Yukon F10 cash: the fold-table generator sits in fold words 172..199 (0x2f8c). -/
-theorem codeAt_tab : CodeAt verifyImage 0x2f24 VTape.tabWords := by
-  have g := CodeAt.sub codeAt_fold 146 28 (by rw [foldWords_length]; decide)
-  rwa [show (foldWords.drop 146).take 28 = VTape.tabWords by decide +kernel,
-    show VF_PC_fold + BitVec.ofNat 64 (4 * 146) = 0x2f24 from rfl] at g
+/-- Yukon F10 cash: the fold-table generator sits in fold words 172..199 (0x2e4c). -/
+theorem codeAt_tab : CodeAt verifyImage 0x2de4 VTape.tabWords := by
+  have g := CodeAt.sub codeAt_fold 131 28 (by rw [foldWords_length]; decide)
+  rwa [show (foldWords.drop 131).take 28 = VTape.tabWords by decide +kernel,
+    show VF_PC_fold + BitVec.ofNat 64 (4 * 131) = 0x2de4 from rfl] at g
 
 theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := by
   constructor
@@ -1995,7 +2006,7 @@ end Survive
 /-- The public names select the same relocated verifier as the installed image map. -/
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 9640 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 9312 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.diskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

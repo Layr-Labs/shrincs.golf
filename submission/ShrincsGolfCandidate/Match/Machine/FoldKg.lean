@@ -3,13 +3,6 @@
 -- Added 2026-12-17 (Yukon, keygen v1h): keygen-only chain bodies shared through jal x4.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 
-/-! Keygen-only generation body with two shared chain bodies.
-
-Each chain keeps its three start loads, its index and, for an absorbing chain, its table
-pointer inline. It then calls a shared body with `jal x4`. The body sets the count and the
-header, runs the ordinary or absorbing loop, and returns with `jalr x0,0(x4)`. Compared with
-`leafCode 3`, every chain costs two more steps, and `x4` joins the clobber set. The shared
-definitions in `FoldRun` are unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -30,13 +23,10 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 variable {image : Image} {base : Word} {tab : Nat}
 
-/-! ### Code -/
 
 def opsLen (c : Nat) := if plainAt 3 c then 4 else 5
 def headLen (p : Bool) := if p then 4 else 3
 
-/-- Inline operands of chain `c`: the three start loads, the chain index and, for an
-absorbing chain, the table pointer. -/
 def beginCode' (c : Nat) : List (BitVec 32) :=
   if plainAt 3 c then
     [insI 0xabe03 (24*c), insI 0xabe83 (24*c+8), insI 0xabf03 (24*c+16), insI 0x693 c]
@@ -44,7 +34,6 @@ def beginCode' (c : Nat) : List (BitVec 32) :=
     [insI 0xabe03 (24*c), insI 0xabe83 (24*c+8), insI 0xabf03 (24*c+16), insI 0x693 c,
      insI 0xb8893 (tabOffset 3 (c-(row91 3).plain) ((row91 3).top c))]
 
-/-- Start of a shared body: the count, the header and, for ordinary chains, the source. -/
 def bodyHead (p : Bool) : List (BitVec 32) :=
   if p then [insI 0x813 42, 0x01c69693#32, 0x0186e6b3#32, 0x000d0513#32]
   else [insI 0x813 42, 0x01c69693#32, 0x0186e6b3#32]
@@ -114,7 +103,6 @@ theorem kg_checked (c : Nat) (hc : c < 22) : KgCallOK c := by
   have all : ∀ b : Fin 22, KgCallOK b.val := by decide +kernel
   exact all ⟨c,hc⟩
 
-/-! ### Straight-line pieces -/
 
 def beginResult' (c : Nat) : Result :=
   let a := location .x21 (24*c)
@@ -197,8 +185,6 @@ theorem GenAtBase.withX4 {l : Fin 4} {tree lf src dst c : Nat} {x : S54F.Sends}
 private theorem not_mem_of_walk {r : Reg} {l : List Reg} (hl : ∀ q ∈ l, q ∈ walkRegs)
     (hr : r ∉ walkRegs) : r ∉ l := fun hm => hr (hl r hm)
 
-/-- Operands, call and body head: the loop then starts with the walk state of `begin_run`.
-Relative to the state with the return address in `x4`, only walk registers change. -/
 theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
     {x : S54F.Sends} {v : S54F.Table} (space : Space src dst)
     (hlo : lf < 1024) (hc : c < (row91 3).size) (h : GenAtBase tab 3 tree lf src dst x c v s)
@@ -216,7 +202,6 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
   have addr (a : Nat) : (location .x21 a).eval s = BitVec.ofNat 64 (src+a) := by
     change s.getReg .x21 + _ = _
     rw [h.x21]; exact bv_ofNat_add _ _
-  -- the inline operands
   obtain ⟨sym,ind⟩ := begin_checked' c cl
   have st1 := symRun_reloc sym ind link s pc (by
     simp only [Result.obligs,beginResult',Oblig.all,Oblig.holds,addr]
@@ -247,7 +232,6 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
     rw [← hu1]
     simp only [SymState.toState_getReg,beginResult',hp,Bool.false_eq_true,if_false,RegFile.get,
       RegFile.set,addC_eval,E.eval,h.x23,pointerBase,bv_ofNat_add]
-  -- the call
   obtain ⟨isc,tgt,_⟩ := kg_checked c cl
   have hf : fetch image u1 = some (.base (.JAL .x4 (BitVec.ofNat 21 (kgDelta c)))) :=
     (CodeAt.fetch_at call 0 (kgCall c) rfl u1 (by rw [p1]; simp)).trans (isCallX4_eq _ _ isc)
@@ -259,7 +243,6 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
   have a2 : u2.getReg .x4 = kgSite c + 4#64 := by
     rw [← hu2,MachineState.getReg_setPC,MachineState.getReg_setReg_eq (by decide)]
   have m2 : ∀ a, u2.getMem a = u1.getMem a := by rw [← hu2]; exact fun _ => rfl
-  -- the body head
   obtain ⟨sym2,ind2⟩ := head_checked (plainAt 3 c)
   have st3 := symRun_reloc sym2 ind2 head u2 p2 (by
     simp only [Result.obligs,headResult]; exact trivial)
@@ -284,7 +267,6 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
     rw [← hu3]
     simp only [SymState.toState_getReg,headResult,hp,if_true,RegFile.get,RegFile.set]
     rfl
-  -- unchanged registers
   have keep (r : Reg) (a : r ∉ [.x10,.x13,.x16]) (b : r ∉ [.x4])
       (d : r ∉ [.x13,.x17,.x28,.x29,.x30]) : u3.getReg r = s.getReg r :=
     (r3 r a).trans ((r2 r b).trans (r1 r d))
@@ -324,7 +306,6 @@ theorem begin_run' {tree lf src dst c : Nat} {s : MachineState}
   · intro a
     rw [m3,m2,m1]
 
-/-! ### Chains, prefixes and the whole body -/
 
 def charge' (c : Nat) : ExecCost := (charge 3 c).add ⟨2,2,0,0⟩
 def total' (c : Nat) : ExecCost := (total 3 c).add ⟨2*c,2*c,0,0⟩
@@ -332,7 +313,6 @@ def total' (c : Nat) : ExecCost := (total 3 c).add ⟨2*c,2*c,0,0⟩
 theorem total'_succ (c : Nat) : total' (c+1) = (total' c).add (charge' c) := by
   simp only [total',charge',total,ExecCost.add,ExecCost.mk.injEq]; omega
 
-/-- The two shared bodies. -/
 structure KgBodies (im : Image) : Prop where
   body : ∀ p : Bool, CodeAt im (kgTarget p) (kgBody p)
 
@@ -414,8 +394,6 @@ theorem prefix_run_base' {lf src dst tree : Nat} {s : MachineState} {x : S54F.Se
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
 
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change; `x4` holds the last return address. -/
 theorem leaf_run_base' {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgBodies image)
     (link : CodeAt image kgLeaf leafCode') (pc : s.pc = kgLeaf)
@@ -435,7 +413,6 @@ theorem leaf_run_base' {lf src dst tree : Nat} {s : MachineState} (valid : Site 
   interval_cases i <;> exact endAt
 
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen' {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgBodies image) (link : CodeAt image kgLeaf leafCode') (pc : s.pc = kgLeaf)

@@ -1,3 +1,6 @@
+-- Modified 2026-12-19 (Yukon, CL-c: exact per-role chain budgets in the merged chain loop, proof only; ours): save_run/advance/chain_spec bounded by the role's save cost
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL: one merged chain loop for the verifier fold; idea: RKursatV, submission 0ba8e4cd): chain head, inline walk exit, save/close paths certified per chain
 -- Modified 2026-12-19 (Yukon, F10c: one pair loop for plain and table chains and a short root loop; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, F10b: one walk loop for plain and table chains; idea: RKursatV, submission 0ba8e4cd)
@@ -192,14 +195,14 @@ theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : 
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
   have u6 : u.getReg .x6 = (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| packHdr0 0 KIND_F_HT l lf c st 0 := by
     rw [← h.regs.2.2,← h.x13]; rfl
-  have pu : u.pc = foldPC 102 := rfl
+  have pu : u.pc = foldPC 87 := rfl
   have sel : Steps verifyImage u 1 1 (selStep.res.toState u) := piece_run selStep (by decide) u pu trivial
   let w := selStep.res.toState u
   have rw0 : RegsPreserved ptrRegs u w := SymState.regsPreserved rfl u _
   have sub : ∀ r ∈ ptrRegs, r ∈ ptrRegs := fun _ g => g
   have tb : tabBase l < 2^64 := by have := tabBounds l; have : MEMORY_BYTES = 2^24 := rfl; omega
-  have wpc : w.pc = if (s.getReg .x17).ult (BitVec.ofNat 64 (tabBase l)) then foldPC 107 else foldPC 103 := by
-    change (if (u.getReg .x17).ult (u.getReg .x22) then foldPC 107 else foldPC 103) = _
+  have wpc : w.pc = if (s.getReg .x17).ult (BitVec.ofNat 64 (tabBase l)) then foldPC 92 else foldPC 88 := by
+    change (if (u.getReg .x17).ult (u.getReg .x22) then foldPC 92 else foldPC 88) = _
     rw [show u.getReg .x22 = BitVec.ofNat 64 (tabBase l) from h.x22]; rfl
   have src := h.src
   by_cases plain : c < (row91 l).plain
@@ -456,8 +459,8 @@ structure SetupRegs (l : Fin 4) (c : Nat) (s : MachineState) : Prop where
   x20 : s.getReg .x20 = BitVec.ofNat 64 (0x1260 + 8*(c+1))
   x21 : s.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l) + 32*(c+1))
 
-shrincs_block chainE := symRun {} (foldPiece 78 2) (foldPC 78) 2
-shrincs_block nodeLoad := symRun {} (foldPiece 80 7) (foldPC 80) 7
+shrincs_block chainE := symRun {} (foldPiece 63 2) (foldPC 63) 2
+shrincs_block nodeLoad := symRun {} (foldPiece 65 7) (foldPC 65) 7
 
 theorem validDigit (l : Fin 4) {ds : List Nat} (ok : WotsOK l ds)
     {c : Nat} (hc : c < (row91 l).size) :
@@ -475,10 +478,10 @@ theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s : MachineState} {ds : List Nat} {v : S54F.Table}
     (ok : WotsOK l ds) (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) :
     ∃ t, Steps verifyImage s 9 9 t ∧
-      t.pc = (if ds.getD c 0 = 0 then foldPC 123 else foldPC 87) ∧
+      t.pc = (if ds.getD c 0 = 0 then foldPC 108 else foldPC 72) ∧
       NodeRegs t .x28 .x29 .x30 (sent p l c) ∧ t.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0) ∧
       RegsPreserved loadRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧ SetupRegs l c t := by
-  have pc : s.pc = foldPC 78 := by rw [h.pc, chainIndex, if_pos hc]
+  have pc : s.pc = foldPC 63 := by rw [h.pc, chainIndex, if_pos hc]
   have st := piece_run chainE (by decide) s pc trivial
   let u := chainE.res.toState s
   have ru : RegsPreserved [.x17,.x23] s u := SymState.regsPreserved rfl _ _
@@ -486,7 +489,7 @@ theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
   have u23 : u.getReg .x23 = BitVec.ofNat 64 (cursor23 l (c+1)) := by
     change s.getReg .x23 + s.getReg .x31 = _
     rw [h.loop.x23,h.loop.x31,bv_ofNat_add,cursor23_succ]
-  have pu : u.pc = foldPC 80 := rfl
+  have pu : u.pc = foldPC 65 := rfl
   have cL : c < htL l := hc.trans_eq (row91 l).shape.2.1
   have len := htL_le _ l.isLt
   have cnt := validDigit l ok hc
@@ -518,10 +521,10 @@ theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
   have d : z.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0) := by
     change u.getMem (u.getReg .x20) = _
     rw [addr,mu]; exact dig
-  have pos : z.pc = (if ds.getD c 0 = 0 then foldPC 123 else foldPC 87) := by
+  have pos : z.pc = (if ds.getD c 0 = 0 then foldPC 108 else foldPC 72) := by
     have eq : BitVec.ofNat 64 (ds.getD c 0) = 0#64 ↔ ds.getD c 0 = 0 := by
       rw [← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
-    change (if (z.getReg .x16 == 0#64) = true then foldPC 123 else foldPC 87) = _
+    change (if (z.getReg .x16 == 0#64) = true then foldPC 108 else foldPC 72) = _
     simp only [d,beq_iff_eq,eq]
   have sz : Steps verifyImage s 9 9 z := st.trans run
   refine ⟨z,sz,pos,nd,d,ru.trans rz (by decide) (by decide),fun a => mu a,
@@ -532,8 +535,8 @@ theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
   · change u.getReg .x21 + 32#64 = _
     rw [ru .x21 (by decide),h.loop.x21,bv_ofNat_add] <;> exact congrArg _ (by omega)
 
-shrincs_block chainHeader := symRun {} (foldPiece 87 10) (foldPC 87) 10
-shrincs_block chainEntry := symRun {} (foldPiece 97 3) (foldPC 97) 3
+shrincs_block chainHeader := symRun {} (foldPiece 72 10) (foldPC 72) 10
+shrincs_block chainEntry := symRun {} (foldPiece 82 3) (foldPC 82) 3
 
 set_option maxHeartbeats 1600000 in
 private theorem setup_top (l : Fin 4) (c : Nat) (hc : c < 22) :
@@ -543,7 +546,7 @@ private theorem setup_top (l : Fin 4) (c : Nat) (hc : c < 22) :
   fin_cases l <;> interval_cases c <;> decide
 
 private theorem init_tail (l : Fin 4) (c n : Nat) {v : MachineState}
-    (pc : v.pc = foldPC 97) (hc : c < (row91 l).size)
+    (pc : v.pc = foldPC 82) (hc : c < (row91 l).size)
     (tab : v.getReg .x17 = BitVec.ofNat 64 (cursor23 l c))
     (x16 : v.getReg .x16 = BitVec.ofNat 64 n) (hn : n < htW l)
     (x26 : v.getReg .x26 = 0x1000#64) :
@@ -576,7 +579,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s u : MachineState} {ds : List Nat} {v : S54F.Table}
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
     (h : ChainAt s0 l tree lf ds c v s) (nz : ds.getD c 0 ≠ 0)
-    (pc : u.pc = foldPC 87)
+    (pc : u.pc = foldPC 72)
     (node : NodeRegs u .x28 .x29 .x30 (sent p l c))
     (x16 : u.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0))
     (ru : RegsPreserved loadRegs s u) (mu : ∀ a, u.getMem a = s.getMem a)
@@ -601,7 +604,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
       addr4,addr7,and_true]
     exact ⟨ofNat_valid (by omega) (by omega),ofNat_valid (by omega) (by omega)⟩)
   let w := chainHeader.res.toState u
-  have pos : w.pc = foldPC 97 := rfl
+  have pos : w.pc = foldPC 82 := rfl
   have header : w.getReg .x13 =
       packHdr0 0 KIND_F_HT l lf c ((row91 l).start (fun i => ds.getD i 0) c) 0 := by
     have x24 := (ru .x24 (by decide)).trans h.x24
@@ -633,13 +636,12 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     src,(rs _ (by decide)).trans h.x22,(keep _ (by decide)).trans a.next⟩,
     keep,fun q => mt q⟩
 
-/-- The head and the walk of chain `c`: at S (fold 123) with the end node in x28..x30. -/
 theorem chain_walk (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineState} {ds : List Nat}
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
     (h : ChainAt s0 l tree lf ds c v s) :
     SimRun verifyImage s ((row91 l).walkM (address tree lf) v c (ds.getD c 0)
       ((row91 l).start (fun i => ds.getD i 0) c) (sent p l c)) (22+25*ds.getD c 0)
-      (fun t w k => t.pc = foldPC 123 ∧
+      (fun t w k => t.pc = foldPC 108 ∧
         NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ ChainFrame l c s t ∧
         t.getReg .x23 = BitVec.ofNat 64 (cursor23 l (c+1)) ∧
         t.getReg .x20 = BitVec.ofNat 64 (0x1260 + 8*(c+1)) ∧
@@ -669,10 +671,6 @@ theorem chain_walk (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : Machine
     fun a ha => (ft.2 a ha).trans (f.2 a ha)⟩,t23,(ft.1 _ (by decide)).trans z20,(ft.1 _ (by decide)).trans z21,
     costMono (costAdd (costSteps _ _) ct) (by omega) (by omega)⟩
 
-/-! ### The accumulator -/
-
-def openLen (r : S54F.Row) (c : Nat) : Nat :=
-  if c < r.plain+6 then memberIndex r c else c - (r.plain+6)
 
 theorem openNodes_length (l : Fin 4) (v : S54F.Table) {c : Nat} (hc : c < (row91 l).size) :
     (openNodes (row91 l) v c).length = openLen (row91 l) c := by
@@ -715,21 +713,18 @@ theorem hiMask_snoc (xs : List Node) (x : Node) :
     hiMaskOf (xs ++ [x]) = hiMaskOf xs + 2^xs.length * nodeHiBit x := by
   simp [hiMaskOf,List.zipIdx_append]; ring
 
-/-! ### The save paths, certified per layer and chain -/
 
 theorem pairIndex_lt (r : S54F.Row) {c : Nat} (hc : c < r.plain+6) : pairIndex r c < 10 := by
   have := r.shape.1; unfold pairIndex; split <;> omega
 
-/-- 0: open block, next chain; 1: closes a pair block; 2: the lone chain closes its block; 3: closes the last pair
-block and opens the roots; 4: the last root. -/
-def roleOf (l : Fin 4) (c : Nat) : Nat :=
-  if sent0 (row91 l) c / 2^(openLen (row91 l) c + 1) ≠ 0 then
-    (if cursor23 l (c+1) = tabBase l then 2 else 0)
-  else if slotAddr (row91 l) c + 16 = 0x1040 then 4
-  else if c + 1 < 18 then 1 else 3
-
 theorem role_le (l : Fin 4) (c : Nat) : roleOf l c ≤ 4 := by
   unfold roleOf; split_ifs <;> omega
+
+theorem cost0 {l : Fin 4} {c : Nat} (h : roleOf l c = 0) : saveCost l c = 10 := by unfold saveCost; rw [h] <;> rfl
+theorem cost1 {l : Fin 4} {c : Nat} (h : roleOf l c = 1) : saveCost l c = 15 := by unfold saveCost; rw [h] <;> rfl
+theorem cost2 {l : Fin 4} {c : Nat} (h : roleOf l c = 2) : saveCost l c = 18 := by unfold saveCost; rw [h] <;> rfl
+theorem cost3 {l : Fin 4} {c : Nat} (h : roleOf l c = 3) : saveCost l c = 17 := by unfold saveCost; rw [h] <;> rfl
+theorem cost4 {l : Fin 4} {c : Nat} (h : roleOf l c = 4) : saveCost l c = 11 := by unfold saveCost; rw [h] <;> rfl
 
 def closeEnd (l : Fin 4) (c : Nat) : Nat :=
   slotAddr (row91 l) c + (if roleOf l c = 2 then 32 else 16)
@@ -803,19 +798,18 @@ theorem certOK (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) : CertOK l c := b
   · exact if x : c < 6 then certH0 c x else if y : c < 12 then certH6 c (by omega) y
       else if z : c < 17 then certH12 c (by omega) z else certH17 c (by omega) hc
 
-shrincs_block saveHead := symRun {} (foldPiece 123 9) (foldPC 123) 9
-shrincs_block saveOpen := symRun {} (foldPiece 132 1) (foldPC 132) 1
-shrincs_block saveLone := symRun {} (foldPiece 133 2) (foldPC 133) 2
-shrincs_block closeTest := symRun {} (foldPiece 135 1) (foldPC 135) 1
-shrincs_block closeStore := symRun {} (foldPiece 136 3) (foldPC 136) 3
-shrincs_block blockOpen := symRun {} (foldPiece 76 2) (foldPC 76) 2
-shrincs_block rootsOpen := symRun {} (foldPiece 139 3) (foldPC 139) 3
-shrincs_block rootsSlot := symRun {} (foldPiece 77 1) (foldPC 77) 1
-shrincs_block finOr := symRun {} (foldPiece 142 1) (foldPC 142) 1
+shrincs_block saveHead := symRun {} (foldPiece 108 9) (foldPC 108) 9
+shrincs_block saveOpen := symRun {} (foldPiece 117 1) (foldPC 117) 1
+shrincs_block saveLone := symRun {} (foldPiece 118 2) (foldPC 118) 2
+shrincs_block closeTest := symRun {} (foldPiece 120 1) (foldPC 120) 1
+shrincs_block closeStore := symRun {} (foldPiece 121 3) (foldPC 121) 3
+shrincs_block blockOpen := symRun {} (foldPiece 61 2) (foldPC 61) 2
+shrincs_block rootsOpen := symRun {} (foldPiece 124 3) (foldPC 124) 3
+shrincs_block rootsSlot := symRun {} (foldPiece 62 1) (foldPC 62) 1
+shrincs_block finOr := symRun {} (foldPiece 127 1) (foldPC 127) 1
 
 abbrev saveRegs : List Reg := [.x1,.x6,.x14,.x15,.x30]
 
-/-- What the save of chain `c` leaves behind (m: hi mask of the open block's earlier nodes, b: the new hi bit). -/
 structure SaveOut (l : Fin 4) (lf c m b : Nat) (x : Node) (u z : MachineState) : Prop where
   mem : ∀ a : Word, a.toNat ≠ slotAddr (row91 l) c → a.toNat ≠ slotAddr (row91 l) c + 8 →
     (roleOf l c = 1 ∨ roleOf l c = 2 ∨ roleOf l c = 3 → a.toNat ≠ pairA (pairIndex (row91 l) c)) →
@@ -834,7 +828,7 @@ structure SaveOut (l : Fin 4) (lf c m b : Nat) (x : Node) (u z : MachineState) :
 
 set_option maxHeartbeats 1600000 in
 theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : MachineState} {x : Node}
-    (pc : u.pc = foldPC 123) (nd : NodeRegs u .x28 .x29 .x30 x)
+    (pc : u.pc = foldPC 108) (nd : NodeRegs u .x28 .x29 .x30 x)
     (hm : m < 2^(openLen (row91 l) c))
     (x1 : u.getReg .x1 = BitVec.ofNat 64 (accN (sent0 (row91 l) c) (openLen (row91 l) c) m))
     (x14 : u.getReg .x14 = BitVec.ofNat 64 c)
@@ -842,7 +836,7 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
     (x12 : u.getReg .x12 = ADDR_HOUT) (x22 : u.getReg .x22 = BitVec.ofNat 64 (tabBase l))
     (x23 : u.getReg .x23 = BitVec.ofNat 64 (cursor23 l (c+1))) (x24 : u.getReg .x24 = baseHdr l lf)
     (x26 : u.getReg .x26 = 0x1000#64) :
-    ∃ z k, k ≤ 18 ∧ Steps verifyImage u k k z ∧ RegsPreserved saveRegs u z ∧
+    ∃ z k, k ≤ saveCost l c ∧ Steps verifyImage u k k z ∧ RegsPreserved saveRegs u z ∧
       SaveOut l lf c m (nodeHiBit x) x u z := by
   have cert := certOK l hc
   obtain ⟨cs,c0,c13,c4,s8,sTop,sLow,sGap,b1,b2,b3,b3',b4,b5,lt1,lt2⟩ := cert
@@ -850,7 +844,6 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
   have hsz : (row91 l).size = (row91 l).plain + 9 := rfl
   have shape := (row91 l).shape.1
   have big : (BitVec.ofNat 64 c).toNat = c := bv_ofNat_toNat_of_lt (by omega)
-  -- the save head
   have a8 : BitVec.ofNat 64 (slotAddr (row91 l) c) + 8#64 = BitVec.ofNat 64 ((slotAddr (row91 l) c)+8) := bv_ofNat_add _ _
   have v0 : accessValid (BitVec.ofNat 64 (slotAddr (row91 l) c)) 8 = true := ofNat_valid s8 (by omega)
   have v8 : accessValid (BitVec.ofNat 64 ((slotAddr (row91 l) c)+8)) 8 = true := ofNat_valid (by omega) (by omega)
@@ -884,11 +877,10 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
     change t1.getReg .x1 &&& 7#64 = _
     rw [t1x]
     exact acc_low _ _ _ (by rcases cs with ⟨h1,h2⟩|⟨h1,h2⟩ <;> [left; right] <;> exact ⟨h1,by omega⟩) hm'
-  have p1 : t1.pc = if (BitVec.ofNat 64 ((sent0 (row91 l) c) / 2^((openLen (row91 l) c)+1)) == 0#64) = true then foldPC 135 else foldPC 132 := by
-    change (if (t1.getReg .x6 == 0#64) = true then foldPC 135 else foldPC 132) = _
+  have p1 : t1.pc = if (BitVec.ofNat 64 ((sent0 (row91 l) c) / 2^((openLen (row91 l) c)+1)) == 0#64) = true then foldPC 120 else foldPC 117 := by
+    change (if (t1.getReg .x6 == 0#64) = true then foldPC 120 else foldPC 117) = _
     rw [t16]
-  -- the close path from C (fold 135) with x15 = E (the block end) and x1 = the closed bits
-  have closePath : ∀ (t : MachineState) (E : Nat), t.pc = foldPC 135 →
+  have closePath : ∀ (t : MachineState) (E : Nat), t.pc = foldPC 120 →
       (roleOf l c = 1 ∨ roleOf l c = 2 ∨ roleOf l c = 3) → E = closeEnd l c →
       t.getReg .x15 = BitVec.ofNat 64 E → t.getReg .x1 = BitVec.ofNat 64 (accN 2 2 (m + 2^(openLen (row91 l) c) * (nodeHiBit x))) →
       t.getReg .x14 = BitVec.ofNat 64 (c+1) → t.getReg .x12 = ADDR_HOUT → t.getReg .x26 = 0x1000#64 →
@@ -898,7 +890,7 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
         z.getReg .x14 = BitVec.ofNat 64 (c+1) ∧
         z.getReg .x15 = BitVec.ofNat 64 (slotAddr (row91 l) (c+1)) ∧
         z.getReg .x1 = BitVec.ofNat 64 (accN (sent0 (row91 l) (c+1)) (openLen (row91 l) (c+1)) 0) ∧
-        z.pc = foldPC 78 := by
+        z.pc = foldPC 63 := by
     intro t E pt role hE t15' t1' t14' t12 t26
     subst hE
     obtain ⟨lo,hEnd,hne,_,_,_,nx,last⟩ := c13 role
@@ -906,8 +898,8 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
     have pe : pairA (pairIndex (row91 l) c) < 2^60 := by unfold pairA; omega
     have q0 := piece_run closeTest (by decide) t pt trivial
     let t2 := closeTest.res.toState t
-    have p2 : t2.pc = foldPC 136 := by
-      change (if (t.getReg .x15 == t.getReg .x12) = true then foldPC 142 else foldPC 136) = _
+    have p2 : t2.pc = foldPC 121 := by
+      change (if (t.getReg .x15 == t.getReg .x12) = true then foldPC 127 else foldPC 121) = _
       rw [t15',t12,b3,decide_eq_false hne]; rfl
     have ad : t2.getReg .x15 + 18446744073709551544#64 = BitVec.ofNat 64 (pairA (pairIndex (row91 l) c)) := by
       change t.getReg .x15 + _ = _
@@ -927,12 +919,12 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
       exact t1'
     have r23 : RegsPreserved saveRegs t t3 := (SymState.regsPreserved (clob := saveRegs) rfl t _).trans
       (SymState.regsPreserved (clob := saveRegs) rfl t2 _) (fun _ h => h) (fun _ h => h)
-    have p3 : t3.pc = if decide (c+1 < 18) = true then foldPC 76 else foldPC 139 := by
-      change (if CmpOp.ltu.eval (t.getReg .x14) 18#64 = true then foldPC 76 else foldPC 139) = _
+    have p3 : t3.pc = if decide (c+1 < 18) = true then foldPC 61 else foldPC 124 := by
+      change (if CmpOp.ltu.eval (t.getReg .x14) 18#64 = true then foldPC 61 else foldPC 124) = _
       rw [t14',b4]
     by_cases early : c + 1 < 18
     · obtain ⟨_,lt6,slot',ol,so⟩ := nx (by intro h3; exact (last h3).1 early)
-      have p3' : t3.pc = foldPC 76 := by rw [p3,decide_eq_true early]; rfl
+      have p3' : t3.pc = foldPC 61 := by rw [p3,decide_eq_true early]; rfl
       have q2 := piece_run blockOpen (by decide) t3 p3' trivial
       let t4 := blockOpen.res.toState t3
       refine ⟨t4,1+3+2,by omega,fun _ => by omega,(q0.trans q1).trans q2,
@@ -948,7 +940,7 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
         · exact absurd ((nx (by omega)).1) early
         · exact absurd ((nx (by omega)).1) early
         · exact h)
-      have p3' : t3.pc = foldPC 139 := by rw [p3,decide_eq_false early]; rfl
+      have p3' : t3.pc = foldPC 124 := by rw [p3,decide_eq_false early]; rfl
       have q2 := piece_run rootsOpen (by decide) t3 p3' trivial
       let t4 := rootsOpen.res.toState t3
       have q3 := piece_run rootsSlot (by decide) t4 rfl trivial
@@ -962,18 +954,17 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
         rw [t26,slot']; decide
       · change (4#64 : Word) = _
         rw [ol,so]; rfl
-  -- the paths
   by_cases opn : (sent0 (row91 l) c) / 2^((openLen (row91 l) c)+1) ≠ 0
-  · have p1' : t1.pc = foldPC 132 := by rw [p1,b1,decide_eq_false opn]; rfl
+  · have p1' : t1.pc = foldPC 117 := by rw [p1,b1,decide_eq_false opn]; rfl
     have q1 := piece_run saveOpen (by decide) t1 p1' trivial
     let t2 := saveOpen.res.toState t1
-    have p2 : t2.pc = if (!decide (cursor23 l (c+1) = tabBase l)) = true then foldPC 78 else foldPC 133 := by
-      change (if (t1.getReg .x23 != t1.getReg .x22) = true then foldPC 78 else foldPC 133) = _
+    have p2 : t2.pc = if (!decide (cursor23 l (c+1) = tabBase l)) = true then foldPC 63 else foldPC 118 := by
+      change (if (t1.getReg .x23 != t1.getReg .x22) = true then foldPC 63 else foldPC 118) = _
       rw [show t1.getReg .x23 = u.getReg .x23 from rfl,show t1.getReg .x22 = u.getReg .x22 from rfl,x23,x22,b2]
     by_cases same : cursor23 l (c+1) = tabBase l
-    · -- the lone chain
+    ·
       have rl : roleOf l c = 2 := by unfold roleOf; rw [if_pos opn,if_pos same]
-      have p2' : t2.pc = foldPC 133 := by rw [p2,decide_eq_true same]; rfl
+      have p2' : t2.pc = foldPC 118 := by rw [p2,decide_eq_true same]; rfl
       have q2 := piece_run saveLone (by decide) t2 p2' trivial
       let t3 := saveLone.res.toState t2
       obtain ⟨_,_,_,s2l,lone,_,_,_⟩ := c13 (Or.inr (Or.inl rl))
@@ -992,7 +983,7 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
         (by change u.getReg .x26 = _; exact x26)
       have r3 : RegsPreserved saveRegs u t3 := (r1.trans (SymState.regsPreserved (clob := saveRegs) rfl t1 _) (fun _ h => h) (fun _ h => h)).trans
         (SymState.regsPreserved (clob := saveRegs) rfl t2 _) (fun _ h => h) (fun _ h => h)
-      refine ⟨z,9+1+2+j,by have := hj e18; omega,((h0.trans q1).trans q2).trans sz,r3.trans rz (fun _ h => h) (fun _ h => h),?_⟩
+      refine ⟨z,9+1+2+j,by have := hj e18; have := cost2 rl; omega,((h0.trans q1).trans q2).trans sz,r3.trans rz (fun _ h => h) (fun _ h => h),?_⟩
       have nxt := (c13 (Or.inr (Or.inl rl))).2.2.2.2.2.2.1 (by omega)
       refine ⟨fun a ha hb' hp => (mz a (hp (Or.inr (Or.inl rl)))).trans (m1 a ?_ ?_),?_,fun _ => bz,z14,
         fun _ => z15,fun _ => by rw [z1x,if_neg (by omega)],fun hs => absurd hs (by omega),?_⟩
@@ -1010,13 +1001,13 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
       · have n1 := nxt.2.1
         have := (row91 l).shape.1
         rw [pz,chainIndex,if_pos (by unfold S54F.Row.size; omega)]
-    · -- the block stays open
+    ·
       have rl : roleOf l c = 0 := by unfold roleOf; rw [if_pos opn,if_neg same]
-      have p2' : t2.pc = foldPC 78 := by
+      have p2' : t2.pc = foldPC 63 := by
         rw [p2,decide_eq_false same]; rfl
       obtain ⟨nlt,slot',so,ol,_⟩ := c0 rl
       have r2 : RegsPreserved saveRegs u t2 := r1.trans (SymState.regsPreserved (clob := saveRegs) rfl t1 _) (fun _ h => h) (fun _ h => h)
-      refine ⟨t2,9+1,by omega,h0.trans q1,r2,?_⟩
+      refine ⟨t2,9+1,by have := cost0 rl; omega,h0.trans q1,r2,?_⟩
       refine ⟨fun a ha hb' hp => (show t2.getMem a = t1.getMem a from rfl).trans (m1 a ?_ ?_),
         l1,fun h => absurd h (by omega),t14,fun _ => ?_,fun _ => ?_,fun hs => absurd hs (by omega),?_⟩
       · rintro rfl; apply ha; rw [bv_ofNat_toNat_of_lt (by omega)]
@@ -1024,19 +1015,19 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
       · exact t15.trans (by rw [slot'])
       · rw [show t2.getReg .x1 = t1.getReg .x1 from rfl,t1x,if_pos rl,so,ol]
       · rw [p2',chainIndex,if_pos nlt]
-  · -- the block closes
-    have p1' : t1.pc = foldPC 135 := by rw [p1,b1,decide_eq_true (not_not.mp opn)]; rfl
+  ·
+    have p1' : t1.pc = foldPC 120 := by rw [p1,b1,decide_eq_true (not_not.mp opn)]; rfl
     by_cases fin : (slotAddr (row91 l) c) + 16 = 0x1040
     · have rl : roleOf l c = 4 := by unfold roleOf; rw [if_neg opn,if_pos fin]
       obtain ⟨last,lo,k2,s4⟩ := c4 rl
       have q1 := piece_run closeTest (by decide) t1 p1' trivial
       let t2 := closeTest.res.toState t1
-      have p2 : t2.pc = foldPC 142 := by
-        change (if (t1.getReg .x15 == t1.getReg .x12) = true then foldPC 142 else foldPC 136) = _
+      have p2 : t2.pc = foldPC 127 := by
+        change (if (t1.getReg .x15 == t1.getReg .x12) = true then foldPC 127 else foldPC 121) = _
         rw [t15,show t1.getReg .x12 = u.getReg .x12 from rfl,x12,b3',decide_eq_true fin]; rfl
       have q2 := piece_run finOr (by decide) t2 p2 trivial
       let t3 := finOr.res.toState t2
-      refine ⟨t3,9+1+1,by omega,(h0.trans q1).trans q2,
+      refine ⟨t3,9+1+1,by have := cost4 rl; omega,(h0.trans q1).trans q2,
         (r1.trans (SymState.regsPreserved (clob := saveRegs) rfl t1 _) (fun _ h => h) (fun _ h => h)).trans
           (SymState.regsPreserved (clob := saveRegs) rfl t2 _) (fun _ h => h) (fun _ h => h),?_⟩
       refine ⟨fun a ha hb' _ => m1 a ?_ ?_,l1,fun h => absurd h (by omega),t14,
@@ -1045,7 +1036,7 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
       · rintro rfl; apply hb'; rw [bv_ofNat_toNat_of_lt (by omega)]
       · change t1.getReg .x1 ||| u.getReg .x24 = _
         rw [t1x,x24,s4,k2]
-      · rw [show t3.pc = foldPC 143 from rfl,chainIndex,if_neg (by omega)]; rfl
+      · rw [show t3.pc = foldPC 128 from rfl,chainIndex,if_neg (by omega)]; rfl
     · have rl : roleOf l c = 1 ∨ roleOf l c = 3 := by
         unfold roleOf; rw [if_neg opn,if_neg fin]; split <;> simp
       have role' : roleOf l c = 1 ∨ roleOf l c = 2 ∨ roleOf l c = 3 := by rcases rl with h|h <;> simp [h]
@@ -1055,9 +1046,13 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
       have t1x' : t1.getReg .x1 = BitVec.ofNat 64 (accN 2 2 (m + 2^(openLen (row91 l) c) * (nodeHiBit x))) := by
         rw [t1x,show (sent0 (row91 l) c) = 2 from s2,show (openLen (row91 l) c) = 1 from k1]
       have ce : closeEnd l c = (slotAddr (row91 l) c) + 16 := by unfold closeEnd; rw [if_neg n2]
-      obtain ⟨z,j,hj,_,sz,rz,mz,bz,z14,z15,z1x,pz⟩ := closePath t1 _ p1' role' ce.symm t15 t1x' t14
+      obtain ⟨z,j,hj,hj6,sz,rz,mz,bz,z14,z15,z1x,pz⟩ := closePath t1 _ p1' role' ce.symm t15 t1x' t14
         (by change u.getReg .x12 = _; exact x12) (by change u.getReg .x26 = _; exact x26)
-      refine ⟨z,9+j,by omega,h0.trans sz,r1.trans rz (fun _ h => h) (fun _ h => h),?_⟩
+      have hk : 9 + j ≤ saveCost l c := by
+        rcases rl with h|h
+        · have := cost1 h; have := hj6 ((c13 role').2.2.2.2.2.2.1 (by omega)).1; omega
+        · have := cost3 h; omega
+      refine ⟨z,9+j,hk,h0.trans sz,r1.trans rz (fun _ h => h) (fun _ h => h),?_⟩
       have nlt : c+1 < (row91 l).size := by
         rcases rl with h|h
         · have := ((c13 role').2.2.2.2.2.2.1 (by omega)).2.1
@@ -1076,7 +1071,6 @@ theorem save_run (l : Fin 4) {lf c m : Nat} (hc : c < (row91 l).size) {u : Machi
         exact l1
       · rw [pz,chainIndex,if_pos nlt]
 
-/-! ### Pair blocks, roots and the loop invariant after one chain -/
 
 theorem pair_slots (r : S54F.Row) {c i : Nat} (hi : i < r.m+3) :
     (r.left i = c ↔ c < r.plain+6 ∧ pairIndex r c = i ∧ memberIndex r c = 0) ∧
@@ -1094,7 +1088,6 @@ theorem slot_of_pair (r : S54F.Row) {c : Nat} (hc : c < r.plain+6) :
   · unfold memberIndex; split <;> omega
   · unfold pairIndex; split <;> omega
 
-/-- `Closed` grows by the pair block that chain `c` closes. -/
 theorem closed_step (l : Fin 4) {c i : Nat} (hc : c < (row91 l).size) (hi : i < (row91 l).m+3) :
     Closed (row91 l) i (c+1) ↔ Closed (row91 l) i c ∨
       ((roleOf l c = 1 ∨ roleOf l c = 2 ∨ roleOf l c = 3) ∧ pairIndex (row91 l) c = i) := by
@@ -1170,7 +1163,6 @@ theorem pairs_next (l : Fin 4) {lf m : Nat} (hc : c < (row91 l).size) (hi : i < 
   have shape := (row91 l).shape.1
   have hsz : (row91 l).size = (row91 l).plain + 9 := rfl
   have pA : pairA i + 72 ≤ 0x38d0 := by unfold pairA; omega
-  -- the slot of chain c and the closing store are outside block i unless they belong to it
   have away (d : Nat) (hd : d ≤ 64) (hs : c < (row91 l).plain+6 → pairIndex (row91 l) c ≠ i) :
       t.getMem (BitVec.ofNat 64 (pairA i + d)) = u.getMem (BitVec.ofNat 64 (pairA i + d)) := by
     have ib : pairA i + d < 2^64 := by unfold pairA; omega
@@ -1224,7 +1216,6 @@ theorem pairs_next (l : Fin 4) {lf m : Nat} (hc : c < (row91 l).size) (hi : i < 
           unfold Closed at hcl; split at hcl
           · assumption
           · omega
-        -- the lone chain closes its block
         have role : roleOf l c = 2 := by
           have r0 : roleOf l c ≠ 0 := fun h0 => by
             obtain ⟨_,m1,pi1,_,lt1⟩ := (c0 h0).2.2.2.2 same.1
@@ -1257,7 +1248,7 @@ theorem pairs_next (l : Fin 4) {lf m : Nat} (hc : c < (row91 l).size) (hi : i < 
           show pairA i + 40 + 8 = pairA i + 48 by omega,keep 48 (by omega) (by omega) (by omega)]
         exact old.fst (by omega)
       · rw [snd,show pairA i + 56 = slotAddr (row91 l) c by omega]; exact save.low
-      · -- member 1 closes the block
+      ·
         have role : roleOf l c = 1 ∨ roleOf l c = 2 ∨ roleOf l c = 3 := by
           have r0 : roleOf l c ≠ 0 := fun h0 => by have := ((c0 h0).2.2.2.2 same.1).1; omega
           have r4 : roleOf l c ≠ 4 := fun h4 => by have := (c4 h4).2.1; omega
@@ -1293,11 +1284,11 @@ theorem pairs_next (l : Fin 4) {lf m : Nat} (hc : c < (row91 l).size) (hi : i < 
 
 theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineState} {ds : List Nat}
     (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) (frame : ChainFrame l c s u)
-    (pc : u.pc = foldPC 123) (nd : NodeRegs u .x28 .x29 .x30 (w ((row91 l).top c)))
+    (pc : u.pc = foldPC 108) (nd : NodeRegs u .x28 .x29 .x30 (w ((row91 l).top c)))
     (u23 : u.getReg .x23 = BitVec.ofNat 64 (cursor23 l (c+1)))
     (u20 : u.getReg .x20 = BitVec.ofNat 64 (0x1260 + 8*(c+1)))
     (u21 : u.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l) + 32*(c+1))) :
-    ∃ z n, n ≤ 18 ∧ Steps verifyImage u n n z ∧
+    ∃ z n, n ≤ saveCost l c ∧ Steps verifyImage u n n z ∧
       ChainAt s0 l tree lf ds (c+1) (Function.update v c w) z ∧
       RegsPreserved lfClob s z ∧ MemEqOutside chRng s z := by
   have pre : RegsPreserved (.x20 :: .x21 :: .x23 :: walkRegs) s u := frame.1
@@ -1313,7 +1304,6 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
     pre.trans rz (by decide) (by decide)
   obtain ⟨cs,c0,c13,c4,s8,sTop,sLow,sGap,_⟩ := certOK l hc
   have shape := (row91 l).shape.1
-  -- memory: everything the save writes is inside chRng
   have mz : MemEqOutside chRng u z := by
     intro a ha
     have h1 := ha (0x1000,0x1060) (by simp)
@@ -1351,7 +1341,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
       bv_ofNat_toNat_of_lt (by omega)]
     simp only [chRng, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     omega
-  · -- zeros of the plain buffer: the save writes only pair blocks while c < plain
+  ·
     have lt' : c < (row91 l).plain := by omega
     have sl := slot_of_pair (row91 l) (by omega : c < (row91 l).plain+6)
     have ab : 0x1020 + 8*i < 2^64 := by omega
@@ -1360,7 +1350,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
     · rw [bv_ofNat_toNat_of_lt ab, sl.1]; unfold pairA; omega
     · intro _; rw [bv_ofNat_toNat_of_lt ab]; unfold pairA; omega
   · exact pairs_next l hc hi (data.pairs i hi) rfl sv
-  · -- the accumulator of chain c+1
+  ·
     rw [sv.x1 lt,accOf,openNodes_length l _ lt]
     congr 2
     by_cases r0 : roleOf l c = 0
@@ -1375,7 +1365,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
         · exact absurd lt (by have := (c4 h4).1; omega)
       have on := List.eq_nil_of_length_eq_zero ((openNodes_length l (Function.update v c w) lt).trans ol)
       rw [on]; rfl
-  · -- the last root: x15 = header with the three hi bits
+  ·
     have r4 : roleOf l c = 4 := by
       by_contra r4
       have : c+1 < (row91 l).size := by
@@ -1401,7 +1391,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
     rw [len2] at b8
     have hb2 := nodeHiBit_lt2 (w ((row91 l).top c))
     exact acc_roots _ (by omega) _
-  · -- the root words
+  ·
     by_cases lo : (row91 l).plain+6 ≤ c
     · have j3 : c - ((row91 l).plain+6) < 3 := by unfold S54F.Row.size at hc; omega
       have pref : ((row91 l).roots (Function.update v c w)).take (c - ((row91 l).plain+6) + 1) =
@@ -1435,7 +1425,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
 theorem chain_spec : ChainSpec := by
   intro s0 gd p authTop V l s tree lf ds v c hlo ok hc h
   refine ((chain_walk V l hlo ok hc h).then_steps_var
-    (M := 18) (Q := _) ?_).conseq
+    (M := saveCost l c) (Q := _) ?_).conseq
     (by unfold walkBudget; omega) (fun _ _ _ a _ => a)
   rintro u w k ⟨pu,nd,fr,u23,u20,u21,ck⟩ _
   obtain ⟨z,n,hn,tail,at',regs,mem⟩ := advance (w := w) V l hc h fr pu nd u23 u20 u21

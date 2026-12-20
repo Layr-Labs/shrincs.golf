@@ -1,4 +1,6 @@
--- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): `CODE_sm` (words 69..132), `smFree`, `codeAt_smFree`
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fc4 and 0x21e0; idea: RKursatV, submission 0ba8e4cd): `CODE_sm` (words 69..132), `smFree`, `codeAt_smFree`
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): `bgs_verify`'s dead words 218..221 hold the first four glue words (0x1960).
 -- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the tape set-up's jump back is re-encoded.
 -- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the tape set-up's jump back is re-encoded.
@@ -51,24 +53,24 @@ theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain 
   exact link
 
 /-- Rank lookup, guard length, nonce level and both path jumps in the installed code; Yukon V13 (RKursatV, submission b9562a43): the never-executed words 182..185 and 218..221 hold the boot handoff and the tape set-up. -/
-def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x52c010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x0f00106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x0940106f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1350006f#32).set 218 0x00008f37#32).set 219 0x04800f93#32).set 220 0x00ff4537#32).set 221 0x7780006f#32
+def CODE_bgs_verify := (((((((((((((((((((((((Machine.CODE_bgs_verify).set 24 0x428010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1050006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x7ed0006f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x7910006f#32).set 182 0x000010b7#32).set 183 0x00408093#32).set 184 0x00fa0137#32).set 185 0x1250006f#32).set 218 0x00008f37#32).set 219 0x04800f93#32).set 220 0x00ff4537#32).set 221 0x7680006f#32
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   have link := CodeAt.sub codeAt_routines 320 241 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 320).take 241 = CODE_bgs_verify by decide +kernel] at link
   exact link
 
-def CODE_smOld := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x441000ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
+def CODE_smOld := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x34d000ef#32).set 142 0x928ff0ef#32).set 145 0xed8ff06f#32).set 146 0x918ff0ef#32).set 147 0xec8ff06f#32).set 160 0x8e0ff0ef#32).set 177 0xe58ff06f#32
 
 /-- Yukon #8 (idea: RKursatV, submission 0ba8e4cd): words 69..132 compacted around one shared add. -/
-def smMid : List (BitVec 32) := [0x0ac003ef#32, 0x02013683#32, 0x02813703#32, 0x03013783#32, 0x00f60633#32, 0x098003ef#32, 0x01813283#32, 0xfff28293#32, 0x02028663#32, 0x03813303#32, 0x08700393#32, 0x027302b3#32, 0x02733333#32, 0x03929693#32, 0x0072d713#32, 0x03931393#32, 0x00776733#32, 0x00735793#32, 0x02c0006f#32, 0x04013303#32, 0x000043b7#32, 0x73138393#32, 0x027302b3#32, 0x02733333#32, 0x03229693#32, 0x00e2d713#32, 0x03231393#32, 0x00776733#32, 0x00e35793#32, 0x00f60633#32, 0x034003ef#32, 0x0395d293#32, 0x00761613#32, 0x00566633#32, 0x08700393#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32, 0x0055e5b3#32, 0x00765613#32, 0x00813083#32, 0x00008067#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32, 0x00e5b333#32, 0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32, 0x00038067#32, 0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x21048513#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0xfea49ae3#32, 0xbf8ff06f#32]
+def smMid : List (BitVec 32) := [0x0ac003ef#32, 0x02013683#32, 0x02813703#32, 0x03013783#32, 0x00f60633#32, 0x098003ef#32, 0x01813283#32, 0xfff28293#32, 0x02028663#32, 0x03813303#32, 0x08700393#32, 0x027302b3#32, 0x02733333#32, 0x03929693#32, 0x0072d713#32, 0x03931393#32, 0x00776733#32, 0x00735793#32, 0x02c0006f#32, 0x04013303#32, 0x000043b7#32, 0x73138393#32, 0x027302b3#32, 0x02733333#32, 0x03229693#32, 0x00e2d713#32, 0x03231393#32, 0x00776733#32, 0x00e35793#32, 0x00f60633#32, 0x034003ef#32, 0x0395d293#32, 0x00761613#32, 0x00566633#32, 0x08700393#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32, 0x0055e5b3#32, 0x00765613#32, 0x00813083#32, 0x00008067#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32, 0x00e5b333#32, 0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32, 0x00038067#32, 0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x21048513#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0xfea49ae3#32, 0xc08ff06f#32]
 
 def CODE_sm := CODE_smOld.take 69 ++ (smMid ++ CODE_smOld.drop 133)
 
 
 theorem codeAt_VF_sm : CodeAt verifyImage VF_PC_sm CODE_sm := by
-  have link := CodeAt.sub codeAt_routines 830 178 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 830).take 178 = CODE_sm by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 826 178 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 826).take 178 = CODE_sm by decide +kernel] at link
   exact link
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
@@ -202,7 +204,7 @@ structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s w
 
 def MergeSpec : Prop :=
   ∀ {gd : GoodDigest} {p : ParsedSig} (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState),
-    r < 14 → s.pc = 0x2004#64 → Lv e r s → s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) →
+    r < 14 → s.pc = 0x1ff4#64 → Lv e r s → s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) →
     s.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0 →
     NodeRegs s .x12 .x13 .x14 q.1 → NodeRegs s .x15 .x16 .x17 q.2 →
     s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) →

@@ -1,4 +1,6 @@
--- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): the decoder's rest offsets are 12 bytes earlier (mid 2071).
+-- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): the rest offsets are 12 bytes earlier (mid 1712).
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): the decoder's rest offsets are 72 bytes earlier (mid 2074).
 -- Modified 2026-12-18 (Yukon, R-f2a: `Loop.Fields.run` and `attempt_of_fresh` take the placement `pc = 0x45cc`, passed from the Blocks-level callers (plan: unit K5); no image change): `Fields.run`, `attempt_of_fresh`.
 -- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): `Fields.finish` ends with `ranksHead`; the fields take 273/357; attempt reserves 680 and 732; the rest is 40 bytes earlier.
@@ -424,10 +426,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+420+0xffffffffffffdeb4#64) finishCode
   ranks : CodeAt im (pc+420+0xffffffffffffded0#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2099)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1740)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9144) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+7708) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -786,10 +788,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2071)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1712)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x45cc#64) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9144) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+7708) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -2060,10 +2062,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
     simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9688) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+8252) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+9688) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+8252) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

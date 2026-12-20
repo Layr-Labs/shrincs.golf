@@ -1,12 +1,15 @@
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
+-- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 
 /-! # Shared chain headers for ordinary and recorded leaves
 
 The caller's x8 points at one of five three-instruction dispatch blocks.
-The first jump selects the list of chain calls, even or odd. The next two
-select the plain and absorbing walk routines. Each call preserves the
-outer return in x1. Its own link in x4 points at the chain-end stores.
+The first jump enters the one chain loop at 0x2a20 (Yukon S-La). The next two
+select the plain and absorbing walk routines. The loop preserves the
+outer return in x1. Each walk's link in x4 points back into the loop.
 -/
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -40,122 +43,47 @@ def saved (l : Fin 4) : Word :=
 def ordinary (l : Fin 4) : Word :=
   if l.val = 1 then 0x293c else 0x2930
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
-def core (l : Fin 4) : Word := if l.val % 2 = 0 then 0x2b38 else 0x2d94
+def core (_ : Fin 4) : Word := 0x2a20
 
-def target (l : Fin 4) (c : Nat) : Word :=
-  if isTop l then (if plainAt l c then 0x288c else 0x2960)
-  else (if plainAt l c then 0x27a4 else 0x2810)
-def plainTarget (l : Fin 4) (c : Nat) : Word :=
-  if plainAt l c then 0x26fc else 0x2748
-def walkPC (l : Fin 4) (c : Nat) (trace : Bool) :=
-  if trace then target l c else plainTarget l c
+/-- Yukon S-Wa: one merged walk per mode (ordinary 0x26fc, traced 0x275c, top 0x295c). -/
+def target (l : Fin 4) : Word := if isTop l then 0x295c else 0x275c
+def walkPC (l : Fin 4) (trace : Bool) : Word := if trace then target l else 0x26fc
 
-inductive Header where
-  | p52 | p53 | short | p42 | a53 | a42
-  deriving DecidableEq
+/-- Yukon S-Wa (after the key generator's v7): the merged walk body is the absorbing body with the gate
+`beq x17,x0,+20` after the two `hi` words; a plain walk runs with `x17 = 0` and skips the four absorbing words. -/
+def wGateWord : BitVec 32 := 0x00088a63#32
+def wBranchCode (mode : Option Bool) : List (BitVec 32) :=
+  (backCode true).take 11 ++ [match mode with
+    | none => 0xfa0814e3#32
+    | some false => 0xf8081ce3#32
+    | some true => 0xf6081ee3#32]
+def wBodyCode (mode : Option Bool) : List (BitVec 32) :=
+  hiCode ++ [wGateWord] ++ (0x0008d503#32 :: ptrCode) ++ storeCode ++ [0x00000073#32] ++ wBranchCode mode
+def wLoop (l : Fin 4) := putCode l ++ (wBodyCode (some (isTop l)) ++ putCode l)
+def nopWord : BitVec 32 := 0x00000013#32
 
-def which (l : Fin 4) (c : Nat) : Header :=
-  if l.val%2 = 0 then
-    if c < 12 then (if c = 0 then .p52 else .p53) else .a53
-  else if c < 13 then (if c < 2 then .short else .p42) else .a42
 
-def Header.pc : Header → Word
-  | .p52 => 0x2a20
-  | .p53 => 0x2a50
-  | .short => 0x2a80
-  | .p42 => 0x2ab0
-  | .a53 => 0x2ae0
-  | .a42 => 0x2b0c
+/-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
+Word 0 sets `x13 = 0`; the loop head is word 1 (0x2a24). -/
+def loopWords : List (BitVec 32) :=
+  [0x00000693,0x00447393,0x00369313,0x00469813,0x01030333,0x006a8333,0x00033e03,0x00833e83,
+   0x01033f03,0x000d0513,0x02038063,0x02a00813,0xff468893,0x0026b313,0x00030463,0x00845813,
+   0x0ac00313,0x0180006f,0x03500813,0xff568893,0x0016b313,0x40680833,0x0d800313,0x02688333,
+   0x017308b3,0xffc88893,0x01c69693,0x0186e6b3,0x00604463,0x00000893,0x00440267,0x01c6d693,
+   0x01f6f693,0x00447393,0x0023d393,0x40768833,0x01200313,0x06685063,0x00d6b313,0x00134313,
+   0x00737333,0x00668833,0x02400313,0x02680333,0x01630333,0x00187813,0x00081c63,0x03c33423,
+   0x03d33823,0x029f1f13,0x01e33023,0x01c0006f,0x01c33a23,0x01d33e23,0x02af1f13,0xfdc33383,
+   0x007f6f33,0xfde33e23,0x00168693,0xf19ff06f,0x00000013,0x00381313,0x00481393,0x00730333,
+   0x00930333,0xe5c33823,0xe5d33c23,0xe7e33023,0x00168693,0x01400313,0xee6816e3]
 
-def Header.plain : Header → Bool
-  | .a53 | .a42 => false
-  | _ => true
-
-def Header.count : Header → Word → Word
-  | .p52, _ => 52
-  | .p53, _ | .a53, _ => 53
-  | .p42, _ | .a42, _ => 42
-  | .short, a => a >>> 8
-
-/-- The first two odd chains use the high part of the dispatch address.
-For layer one this is 41 for either variant, and for layer three it is 42. -/
-def Header.nWord : Header → BitVec 32
-  | .p52 => 0x03400813
-  | .p53 | .a53 => 0x03500813
-  | .p42 | .a42 => 0x02a00813
-  | .short => 0x00845813
-
-def Header.arith (d : Header) : List (BitVec 32) :=
-  [0x00369313,0x00469393,0x00730333,0x006a8333,d.nWord] ++
-    (if d.plain then [0x000d0513] else [])
-
-def fetchStart : List (BitVec 32) :=
-  [0x00033e03,0x00833e83,0x01033f03,0x01c69693,0x0186e6b3]
-
-def dispatch (p : Bool) : BitVec 32 := if p then 0x00440067 else 0x00840067
-def Header.words (d : Header) := d.arith ++ (fetchStart ++ [dispatch d.plain])
-
-def operands (l : Fin 4) (c : Nat) : List (BitVec 32) :=
-  [insI 0x693 c] ++ if plainAt l c then [] else
-    [insI 0xb8893 (tabOffset l (c-(row91 l).plain) ((row91 l).top c))]
-
-def countOps (l : Fin 4) (c : Nat) := if plainAt l c then 1 else 2
-
-def skip (l : Fin 4) : Nat → Nat
-  | 0 => 0
-  | c+1 => skip l c + (countOps l c + 1 + (endCode (row91 l) c).length)
-
-def site (l : Fin 4) (c : Nat) := core l + W (4 * skip l c) + W (4*countOps l c)
-def delta (l : Fin 4) (c : Nat) := ((which l c).pc - site l c).toNat % 2^21
+def leafCode (_ : Fin 4) : List (BitVec 32) := loopWords
 
 def jump (rd : Nat) (a : Nat) : BitVec 32 :=
   BitVec.ofNat 32 (0x6f + 128*rd + (a/2%1024)*2^21 + (a/2048%2)*2^20 +
     (a/4096%256)*2^12 + (a/1048576%2)*2^31)
-def callWord (l : Fin 4) (c : Nat) := jump 4 (delta l c)
-def chainCode (l : Fin 4) (c : Nat) := operands l c ++ ([callWord l c] ++ endCode (row91 l) c)
-def prefixCode (l : Fin 4) : Nat → List (BitVec 32)
-  | 0 => []
-  | c+1 => prefixCode l c ++ chainCode l c
-def leafCode (l : Fin 4) := prefixCode l (row91 l).size
-
-theorem ops_len (l : Fin 4) (c : Nat) : (operands l c).length = countOps l c := by
-  unfold operands countOps; cases plainAt l c <;> rfl
-
-theorem length_eq (l : Fin 4) (c : Nat) : (prefixCode l c).length = skip l c := by
-  induction c with
-  | zero => rfl
-  | succ c ih =>
-    simp only [prefixCode,chainCode,List.length_append,ih,skip,ops_len,List.length_cons,List.length_nil]
-    omega
-
-theorem site_eq (l : Fin 4) (c : Nat) :
-    next (next (core l) (prefixCode l c)) (operands l c) = site l c := by
-  rw [next,next,length_eq,ops_len]; rfl
 
 def GoodMode (l : Fin 4) (trace : Bool) := trace = true ∨ l.val < 3
 instance (l : Fin 4) (tr : Bool) : Decidable (GoodMode l tr) := by unfold GoodMode; infer_instance
-
-def isCall (w : BitVec 32) (a : BitVec 21) : Bool :=
-  match decodeInstruction w with
-  | some (.base (.JAL .x4 offset)) => offset == a
-  | _ => false
-theorem isCall_eq (w : BitVec 32) (a : BitVec 21) (h : isCall w a = true) :
-    decodeInstruction w = some (.base (.JAL .x4 a)) := by
-  unfold isCall at h
-  split at h
-  · rw [← beq_iff_eq.mp h]; assumption
-  · contradiction
-
-def CallOK (l : Fin 4) (c : Nat) : Prop :=
-  isCall (callWord l c) (BitVec.ofNat 21 (delta l c)) = true ∧
-  site l c + signExtend21 (BitVec.ofNat 21 (delta l c)) = (which l c).pc ∧
-  (site l c + 4#64) &&& ~~~1#64 = site l c + 4#64
-instance (l : Fin 4) (c : Nat) : Decidable (CallOK l c) := by unfold CallOK; infer_instance
-
-theorem checked (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CallOK l c := by
-  have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
-  have all : ∀ (a : Fin 4) (b : Fin 22), CallOK a b.val := by decide +kernel
-  exact all l ⟨c,cl⟩
 
 theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
     (hf : fetch im a = some (.base (.JAL .x4 imm))) :
@@ -166,17 +94,6 @@ theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
   exact Steps.step hf hs (Steps.refl _)
 
 
-def PlanOK (l : Fin 4) (c : Nat) :=
-  (which l c).plain = plainAt l c ∧
-  ∀ tr : Bool, GoodMode l tr →
-    (which l c).count (anchor l tr) = W ((row91 l).top c)
-
-instance (l : Fin 4) (c : Nat) : Decidable (PlanOK l c) := by unfold PlanOK; infer_instance
-theorem plan (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : PlanOK l c := by
-  have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
-  have all : ∀ (a : Fin 4) (b : Fin 22), PlanOK a b.val := by decide +kernel
-  exact all l ⟨c,cl⟩
-
 def goWord (a b : Word) := jump 0 ((b-a).toNat%2^21)
 def jumpAt (im : Image) (a b : Word) : Prop := CodeAt im a [goWord a b]
 
@@ -184,52 +101,61 @@ def north (b : Word) (p : Bool) : Word := b + (if p then 4 else 8)
 
 def headerBlock (l : Fin 4) (tr : Bool) :=
   let a := anchor l tr
-  [goWord a (core l), goWord (a+4) (walkPC l 0 tr), goWord (a+8) (walkPC l 13 tr)]
+  [goWord a (core l), goWord (a+4) (walkPC l tr)]
 
 def ret : List (BitVec 32) := [0x00020067#32]
 
-def bank :=
-  (loopCode true ++ ret) ++ ((loopCode false ++ ret) ++
-  ((loop 0 0 ++ ret) ++ ((loop 0 12 ++ ret) ++ ((loop 3 0 ++ ret) ++
-  (headerBlock 0 false ++ (headerBlock 1 false ++
-  (headerBlock 0 true ++ (headerBlock 1 true ++
-  ((loop 3 13 ++ ret) ++ (headerBlock 3 true ++
-  (Header.p52.words ++ (Header.p53.words ++ (Header.short.words ++
-  (Header.p42.words ++ (Header.a53.words ++ Header.a42.words)))))))))))))))
+/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x627c), `Lz.bT`
+(5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
+mk_swb.py. -/
+def wbWords : List (BitVec 32) :=
+  [0x000012b7,0x1182b203,0xffc20313,0x00135393,0x00639393,0x00931313,0x00ff31b7,0x5b018193,
+   0x006181b3,0x007181b3,0x00420213,0x00100293,0x000404b7,0x04048493,0x0001b683,0x0081b983,
+   0x02099993,0x013686b3,0x0101b703,0x0181b983,0x02099993,0x01370733,0x0201b903,0x0281b983,
+   0x02099993,0x01390933,0x0301b883,0x0381ba03,0x00000793,0xfff20813,0x00000993,0x00d4b023,
+   0x00e4b423,0x00f4b823,0x0004bc23,0x0204b023,0x0304b423,0x0314b823,0x04048493,0x01270733,
+   0x005787b3,0x01380833,0xfffa0a13,0xfc0a18e3,0x04018193,0xfff20213,0xf80210e3,0x009e0337,
+   0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x1990306f,0x0002b683,0x02069693,0x0206d693,
+   0xfed2b823,0x0c80306f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
+   0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
+   0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00000013,0x00000013,
+   0x00000013,0x00000013,0x00000013,0x00000013,0x00000013]
 
-theorem bank_len : bank.length = 271 := by decide +kernel
+theorem wbWords_length : wbWords.length = 85 := rfl
+
+def bank :=
+  (wBodyCode none ++ ret) ++ ((wLoop 0 ++ ret) ++ (wbWords ++
+  (headerBlock 0 false ++ ([nopWord] ++ (headerBlock 1 false ++ ([nopWord] ++
+  (headerBlock 0 true ++ ([nopWord] ++ (headerBlock 1 true ++
+  ((wLoop 3 ++ ret) ++ (headerBlock 3 true ++ [nopWord])))))))))))
+
+theorem bank_len : bank.length = 201 := by decide +kernel
 
 structure Sites (im : Image) : Prop where
-  ordinaryBody : ∀ p : Bool, CodeAt im (if p then 0x26fc else 0x2748) (loopCode p ++ ret)
-  traceBody : ∀ (l : Fin 4) (c : Nat), CodeAt im (target l c) (loop l c ++ ret)
-  headers : ∀ d : Header, CodeAt im d.pc d.words
+  ordinaryBody : CodeAt im 0x26fc (wBodyCode none ++ ret)
+  traceBody : ∀ l : Fin 4, CodeAt im (target l) (wLoop l ++ ret)
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
 
 theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨op,q⟩ := split_code code
-  obtain ⟨oa,q⟩ := split_code q
-  obtain ⟨tp,q⟩ := split_code q
   obtain ⟨ta,q⟩ := split_code q
-  obtain ⟨up,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨o0,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨o1,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨s0,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨s1,q⟩ := split_code q
   obtain ⟨ua,q⟩ := split_code q
-  obtain ⟨s3,q⟩ := split_code q
-  obtain ⟨h0,q⟩ := split_code q
-  obtain ⟨h1,q⟩ := split_code q
-  obtain ⟨h2,q⟩ := split_code q
-  obtain ⟨h3,q⟩ := split_code q
-  obtain ⟨h4,h5⟩ := split_code q
+  obtain ⟨s3,_⟩ := split_code q
 
   constructor
-  · intro p; cases p; exact oa; exact op
-  · intro l c
-    unfold target loop putCode
-    cases isTop l <;> cases plainAt l c
-    exacts [ta,tp,ua,up]
-  · intro d; cases d; exacts [h0,h1,h2,h3,h4,h5]
+  · exact op
+  · intro l
+    unfold target wLoop putCode
+    cases isTop l
+    exacts [ta,ua]
   · intro l tr mode
     cases tr
     · fin_cases l
@@ -240,112 +166,14 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
     · fin_cases l; exacts [s0,s1,s0,s3]
 
 
+/-- Yukon S-Wb: the cashed words, bank words 56..140. -/
+theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords := by
+  obtain ⟨_,q⟩ := split_code code
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨wb,_⟩ := split_code q
+  exact wb
+
 variable {tr : Bool} {tab : Nat}
-
-def OpsOK (l : Fin 4) (c : Nat) :=
-  let d := countOps l c
-  let x := (RegFile.init.set .x13 (.c (W c)))
-  let x := if plainAt l c then x else x.set .x17
-    (addC (.reg .x23) (W (tabOffset l (c-(row91 l).plain) ((row91 l).top c))))
-  symRun {} (operands l c) 0x1000#64 d =
-    some ⟨⟨x,[],[]⟩,.c (0x1000 + W (4*d)),.fuel,d,d⟩ ∧
-    allPcIndep (operands l c) = true
-private theorem ops_even (c : Nat) (hc : c < 21) : OpsOK 0 c := by
-  interval_cases c <;> exact ⟨rfl,rfl⟩
-private theorem ops_odd (c : Nat) (hc : c < 22) : OpsOK 1 c := by
-  interval_cases c <;> exact ⟨rfl,rfl⟩
-theorem ops_ok (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : OpsOK l c := by
-  fin_cases l
-  · exact ops_even c hc
-  · exact ops_odd c hc
-  · exact ops_even c hc
-  · change c < 22 at hc
-    interval_cases c <;> exact ⟨rfl,rfl⟩
-
-theorem ops_run (hc : c < (row91 l).size)
-    (code : CodeAt image base (operands l c)) (pc : s.pc = base)
-    (ht : s.getReg .x23 = W tab) :
-    ∃ t, Steps image s (countOps l c) (countOps l c) t ∧
-      t.pc = next base (operands l c) ∧ t.getReg .x13 = W c ∧
-      (plainAt l c = false → t.getReg .x17 = pointerBase tab l c ((row91 l).top c)) ∧
-      RegsPreserved [.x13,.x17] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨sym,ind⟩ := ops_ok l c hc
-  have st := symRun_reloc sym ind code s pc trivial
-  rw [next,ops_len]
-  cases h : plainAt l c
-  · rw [h] at st
-    refine ⟨_,st,?_,rfl,?_,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-    · exact bv_reloc_pc0 base _
-    · intro _
-      change (addC (.reg .x23) (W _)).eval s = _
-      rw [addC_eval]; change s.getReg .x23 + _ = _
-      rw [ht]; exact bv_ofNat_add _ _
-  · rw [h] at st
-    exact ⟨_,st,bv_reloc_pc0 base _,rfl,by simp,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) := by
-  have all : ∀ i : Fin 22, (W i.val <<< 3)+(W i.val <<< 4) = W (24*i.val) := by decide +kernel
-  exact all ⟨c,hc⟩
-
-
-shrincs_block arithp52 := symRun {} Header.p52.arith 0x1000#64 6
-shrincs_block arithp53 := symRun {} Header.p53.arith 0x1000#64 6
-shrincs_block arithshort := symRun {} Header.short.arith 0x1000#64 6
-shrincs_block arithp42 := symRun {} Header.p42.arith 0x1000#64 6
-shrincs_block aritha53 := symRun {} Header.a53.arith 0x1000#64 5
-shrincs_block aritha42 := symRun {} Header.a42.arith 0x1000#64 5
-
-
-theorem calc_run (d : Header) (hc : c < 22) (code : CodeAt image base d.arith)
-    (pc : s.pc = base) (r : s.getReg .x13 = W c)
-    (a : s.getReg .x21 = W src) (q : s.getReg .x26 = 0x1000#64) :
-    ∃ t, Steps image s d.arith.length d.arith.length t ∧ t.pc = next base d.arith ∧
-      t.getReg .x6 = W (src+24*c) ∧ t.getReg .x16 = d.count (s.getReg .x8) ∧
-      (d.plain = true → t.getReg .x10 = 0x1000#64) ∧
-      RegsPreserved [.x6,.x7,.x10,.x16] s t ∧ ∀ x, t.getMem x = s.getMem x := by
-  have math : s.getReg .x21 + ((s.getReg .x13 <<< 3) + (s.getReg .x13 <<< 4)) =
-      W (src+24*c) := by rw [a,r,index_sum c hc]; exact bv_ofNat_add _ _
-  cases d
-  · exact ⟨_,symRun_reloc arithp52 rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc arithp53 rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc arithshort rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc arithp42 rfl code s pc trivial,bv_reloc_pc0 base 24,math,rfl,(fun _ => q),
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc aritha53 rfl code s pc trivial,bv_reloc_pc0 base 20,math,rfl,by simp [Header.plain],
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · exact ⟨_,symRun_reloc aritha42 rfl code s pc trivial,bv_reloc_pc0 base 20,math,rfl,by simp [Header.plain],
-      SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-
-shrincs_block fetchStartBlock := symRun {} fetchStart 0x1000#64 5
-
-theorem load_run {z : Node} (code : CodeAt image base fetchStart) (pc : s.pc = base)
-    (sp : Space src dst) (hc : c < 22) (pos : s.getReg .x6 = W (src+24*c))
-    (inp : NodeAt s (W (src+24*c)) z)
-    (r : s.getReg .x13 = W c) :
-    ∃ t, Steps image s 5 5 t ∧ t.pc = next base fetchStart ∧
-      NodeRegs t .x28 .x29 .x30 z ∧
-      t.getReg .x13 = ((W c <<< 28) ||| s.getReg .x24) ∧
-      RegsPreserved [.x13,.x28,.x29,.x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have h8 := sp.src8
-  have lim := sp.srcHi
-  have st := symRun_reloc fetchStartBlock rfl code s pc (by
-    change accessValid (s.getReg .x6 + 16#64) 8 = true ∧
-      accessValid (s.getReg .x6 + 8#64) 8 = true ∧
-      accessValid (s.getReg .x6 + 0#64) 8 = true
-    rw [pos]
-    have v (k : Nat) (h : k ≤ 16) (e : k%8 = 0) :
-        accessValid (W (src+24*c) + W k) 8 = true := by
-      rw [W,W,bv_ofNat_add]; exact ofNat_valid (by omega) (by omega)
-    exact ⟨v 16 le_rfl rfl,v 8 (by decide) rfl,v 0 (by decide) rfl⟩)
-  refine ⟨_,st,bv_reloc_pc0 base 20,?_,?_,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · rw [← pos] at inp
-    exact inp
-  · rw [← r]; rfl
-
 
 def JumpOK (a b : Word) :=
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
@@ -374,107 +202,10 @@ theorem enter_mode (mode : GoodMode l tr) (sites : Sites image)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at code
   exact jump_run (all l tr) code hp
 
-private theorem dispatch_run (d : Bool) (a : Word) (even : ((north a d) &&& ~~~1#64) = north a d)
-    (code : CodeAt image base [dispatch d]) (hp : s.pc = base) (h : s.getReg .x8 = a) :
-    Steps image s 1 1 (s.setPC (north a d)) := by
-  have hf := CodeAt.fetch_at code 0 (dispatch d) rfl s (by simpa using hp)
-  have dec : decodeInstruction (dispatch d) =
-      some (.base (.JALR .x0 .x8 (if d then 4 else 8))) := by cases d <;> rfl
-  refine Steps.step (hf.trans dec) ?_ (Steps.refl _)
-  cases d <;>
-    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,h,signExtend12,north] at even ⊢ <;>
-    rw [even]
 
-private theorem table_jump (mode : GoodMode l tr) (sites : Sites image)
-    (code : CodeAt image base [dispatch (plainAt l c)])
-    (hp : s.pc = base) (h : s.getReg .x8 = anchor l tr) :
-    Steps image s 2 2 (s.setPC (walkPC l c tr)) := by
-  have all : ∀ (i : Fin 4) (b d : Bool),
-      (north (anchor i b) d &&& ~~~1#64) = north (anchor i b) d ∧
-      JumpOK (north (anchor i b) d) (walkPC i (if d then 0 else 13) b) := by decide +kernel
-  generalize ep : plainAt l c = p at code ⊢
-  have t := dispatch_run p _ (all l tr p).1 code hp h
-  have s0 := sites.entry l tr mode
-  have link : jumpAt image (north (anchor l tr) p) (walkPC l (if p then 0 else 13) tr) := by
-    cases p
-    · exact CodeAt.sub s0 2 1 (by simp [headerBlock])
-    · exact CodeAt.sub s0 1 1 (by simp [headerBlock])
-  have eq : walkPC l (if p then 0 else 13) tr = walkPC l c tr := by
-    have h0 : plainAt l 0 = true := by fin_cases l <;> decide
-    have h1 : plainAt l 13 = false := by fin_cases l <;> decide
-    unfold walkPC target plainTarget
-    cases p <;> simp [h0,h1,ep]
-  have st := t.trans (jump_run (all l tr p).2 link rfl)
-  rw [eq] at st
-  exact st
-
-
-theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
-    (hc : c < (row91 l).size) (md : GoodMode l tr) (links : Sites image)
-    (origin : next base (operands l c) = site l c)
-    (code : CodeAt image base (operands l c))
-    (call : CodeAt image (next base (operands l c)) [callWord l c])
-    (pc : s.pc = base) (mode : s.getReg .x8 = anchor l tr)
-    (g : GenAtBase tab l tree lf src dst x c v s)
-    (dest : pc0 = walkPC l c tr) :
-    ∃ t, Steps image s 15 15 t ∧
-      WalkAtBase tab pc0 l lf c 0 ((row91 l).top c) (x c) t ∧
-      RegsPreserved walkRegs (s.setReg .x4 (site l c + 4#64)) t ∧
-      ∀ a, t.getMem a = s.getMem a := by
-  have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
-  have nz : (row91 l).top c ≠ 0 := by
-    have := (row91 l).shape.2.2.1
-    unfold S54F.Row.top S54F.Row.width; split <;> omega
-  obtain ⟨a,sa,pa,ac,ap,ra,ma⟩ := ops_run hc code pc g.x23
-  obtain ⟨dec,toPc,_⟩ := checked l c hc
-  have link := go ((CodeAt.fetch_at call 0 (callWord l c) rfl a (by simpa using pa)).trans (isCall_eq _ _ dec))
-  let d := which l c
-  let b := (a.setReg .x4 (site l c+4)).setPC d.pc
-  have ab : Steps image a 1 1 b := by
-    rw [pa,origin,toPc] at link
-    exact link
-  have rb : RegsPreserved walkRegs (s.setReg .x4 (site l c+4)) b := by
-    intro r hr
-    have e := ra.mono (show ∀ i ∈ ([.x13,.x17] : List Reg), i ∈ walkRegs by decide) r hr
-    cases r <;> first | rfl | exact e
-  have mb (p) : b.getMem p = s.getMem p := ma p
-  have xb : b.getReg .x8 = anchor l tr := (ra _ (by decide)).trans mode
-  obtain ⟨arith,q⟩ := split_code (links.headers d)
-  obtain ⟨head,jumpCode⟩ := split_code q
-  obtain ⟨f,bf,pf,ptr,cnt,plain,rf,mf⟩ := calc_run d cl arith (show b.pc = d.pc from rfl)
-    ac ((ra _ (by decide)).trans g.x21) ((ra _ (by decide)).trans g.x26)
-  have data : NodeAt f (W (src+24*c)) (x c) := by
-    simp only [NodeAt,mf,mb]; exact g.inputs c hc
-  obtain ⟨u,fu,pu,nd,word,ru,mu⟩ := load_run head pf sp cl ptr data
-    ((rf _ (by decide)).trans ac)
-  have reg : RegsPreserved walkRegs (s.setReg .x4 (site l c + 4#64)) u :=
-    (rb.trans (c := walkRegs) rf (fun _ h => h) (by decide)).trans ru (fun _ h => h) (by decide)
-  obtain ⟨kind,exactN⟩ := plan l c hc
-  rw [show d.plain = plainAt l c from kind] at jumpCode
-  have tail := table_jump md links jumpCode pu ((ru _ (by decide)).trans ((rf _ (by decide)).trans xb))
-  have run := (((sa.trans ab).trans bf).trans fu).trans tail
-  have num : countOps l c + 1 + d.arith.length + 5 + 2 = 15 := by
-    have ki : d.plain = plainAt l c := kind
-    unfold countOps; rw [← ki]; cases d <;> rfl
-  rw [num] at run
-  refine ⟨_,run,⟨?_,nd,(reg .x5 (by decide)).trans g.x5,(reg .x11 (by decide)).trans g.x11,
-    (reg .x12 (by decide)).trans g.x12,?_,?_,(reg .x25 (by decide)).trans g.x25,
-    (reg .x27 (by decide)).trans g.x27,?_⟩,reg,fun a => (mu a).trans ((mf a).trans (mb a))⟩
-  · rw [loopPC,if_neg nz,dest]; rfl
-  · have hdr := packHdr0_fHt l lf c (by omega) (by omega) (by omega)
-    rw [BitVec.or_comm] at hdr
-    change u.getReg .x13 = _
-    rw [word,rf .x24 (by decide),show b.getReg .x24 = s.getReg .x24 from ra .x24 (by decide),g.x24]
-    exact hdr
-  · change u.getReg .x16 = _
-    rw [ru _ (by decide),cnt,xb]; exact exactN tr md
-  · split
-    next h =>
-      exact (ru _ (by decide)).trans (plain (kind.trans (decide_eq_true h)))
-    next h =>
-      change u.getReg .x17 = _
-      rw [ru _ (by decide),rf _ (by decide)]
-      exact ap (decide_eq_false h)
+theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) := by
+  have all : ∀ i : Fin 22, (W i.val <<< 3)+(W i.val <<< 4) = W (24*i.val) := by decide +kernel
+  exact all ⟨c,hc⟩
 
 end Trace.Compact
 end Survive.Fold91

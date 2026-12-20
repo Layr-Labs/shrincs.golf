@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): `lz1Run` stops at an end offset `E` (`loop1_run`/`unpack1_run` generalized); the stream (352 bytes) writes the book to [0xfff690, 0xfff9f0) and is followed by the 18 descriptor bytes (370 stored); the setup sets a1/a2 to the book and sp to the descriptors.
@@ -22,7 +23,7 @@ import ShrincsGolfCandidate.Match.Machine.Lz
 number) and `kgLzOut` the unpacked region `[0xfffc80, 2^24)` (896 bytes), which is the data segment
 the startup code was written for.  The packed segment is loaded at `0xfffe80`, offset `512` of the
 region.  `kgLz_run` is the kernel evaluation of the unpacking model on it; `run` lifts it to
-any image that holds the stage at `0x2974` (Yukon X8: 23 words, falling through to `0x29d0`).
+any image that holds the stage at `0x2810` (Yukon X8: 23 words, falling through to `0x286c`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -379,21 +380,21 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
   · simp only [SymState.toState_getReg, setupBlock.res, RegFile.get, E.eval, BinOp.eval, h2] ; decide
   · exact SymState.memEq_of_nil rfl s _
 
-/-- The unpacking stage, for any image that holds it at `0x2974` (Yukon K6): from the packed data at
+/-- The unpacking stage, for any image that holds it at `0x2810` (Yukon K6): from the packed data at
 `0xfffe80` (the initial `sp`), the book is written to `[0xfff690, 0xfff9f0)`; `target` is any list for the
-region `[0xfff690, 2^24)` matching the kernel-evaluated `Lz.kgLzOut`.  It ends at the keygen glue `0x29d0`
+region `[0xfff690, 2^24)` matching the kernel-evaluated `Lz.kgLzOut`.  It ends at the keygen glue `0x286c`
 (fall-through) with `sp` = `0xffffe0` (the descriptors) and `a1` = `0xfff9f0` (the decoder's cursor). -/
-theorem run {im : Image} (hc : CodeAt im 0x2974#64 stage) {target : List Byte}
+theorem run {im : Image} (hc : CodeAt im 0x2810#64 stage) {target : List Byte}
     (hlen : target.length = 2416) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2974#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2810#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfff690 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff2 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x29d0#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x286c#64 ∧ t.getReg .x2 = W 0xffffe0 ∧
       t.getReg .x11 = W 0xfff9f0 ∧
       DataAt target 0xfff690 t ∧ MemEqOutside [(0xfff690, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2974#64 setupCode := CodeAt.sub hc 0 4 (by decide)
-  have hcLoop : CodeAt im 0x2984#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
+  have hcSetup : CodeAt im 0x2810#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2820#64 Lz.lz1LoopCode := CodeAt.sub hc 4 19 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv11, hv_data, hv_out⟩ :=
     Lz.unpack1_run hcLoop (B := 0xfff690) (n := 2416) (E := 864) (k := 2032) (c := 370) (pad := 0)

@@ -1,4 +1,8 @@
--- Modified 2026-12-19 (Yukon, T1: the twins tail moves into the 3 pad words of the setup/carry slot at 0x6238): `freeCode` word 42 (0x26cc) is `j 0x6238`.
+-- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): `freeCode`'s last word (0x26cc) jumps to the twins tail at 0x6238.
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
+-- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-19 (Yukon, RN: the guard chain calls ownerCode's `CODE_hout_node_c1` at 0x6144; its old copy at 0x23e4 holds the books generator's start (`Lz.bH`); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the lower search carries `Guard.PreBlocks`; the twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x23ec.
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): twins free word at 0x2678 (`Lz.bEnd`'s back jump) goes to the layer head at 0x6998.
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): `freeCode` words 23..42 (0x2680) hold the twins' `Guard.pickCode` and `j 0x6984`.
@@ -7,7 +11,7 @@
 -- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): the top copy's last 12 program words hold the signer's rank words 9..20 (`ranksTailWords`, `At.ranksTail`).
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): the top copy at 0x318c jumps to `Setup.program` (`topBody`, `top_entry_s`); `callCode` dispatches on sp and ends in `callRest` at 0x3190 (`call_test`, `call_run`, `call_top`); the paths head sits at 0x319c (`At.pathHead`); the lower call takes 15 steps.
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: the walk is `walkBody` with `hop` (`j 0x627c`) at 0x3474; the searches take the dispatcher (`disp` at 0x627c) for `loop_back_disp`; `Job.Valid.grid`.
+-- R-p1: the walk is `walkBody` with `hop` (`j 0x2b40`) at 0x3474; the searches take the dispatcher (`disp` at 0x2b40) for `loop_back_disp`; `Job.Valid.grid`.
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the walk's exit slots jump to D0/D8 (`exhausted` = `Retry.slotCode`); `top_route` routes the top search through them.
 -- Modified 2026-12-18 (Yukon, R-a: one CODE_sort, the calls go to the selector's copy at 0x3560; idea: iwantaname21, submission b2b61243): the search loop calls the selector's `CODE_sort` at 0x3560; `Installed`/`SearchAt`/`Lower.At` take the sort address `sp` (layouts: `fallbackSort offerPre`, runs: 0x3560).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
@@ -34,7 +38,7 @@ set_option maxHeartbeats 1000000
 /-- Yukon R-t1: the lower search runs the selector's twins check at 0x3488 (entry `j 0x348c`);
 the lower copy's old words hold the selector's two exit dispatchers (`dfailCode`, `d2Code`) and
 43 free words at 0x2624 (`freeCode`, the old dead words); Yukon R-w1: words 23..42 (0x2680) hold the twins'
-`Guard.pickCode` and `j 0x6984`. -/
+`Guard.pickCode` and its last jump (Yukon T1: `j 0x6238`, the twins tail in the setup/carry slot's pad). -/
 def freeCode : List (BitVec 32) := [
   0x0117de93#32,0x1ffefe93#32,0x4dd2b023#32,0x0102be83#32,0x1ffefe93#32,
   0x4dd2b423#32,0x21c0206f#32,0x0ff00393#32,0x01a7d313#32,0x00001e37#32,
@@ -144,7 +148,6 @@ theorem call (hs : Sel im) (pc : s.pc = 0x34bc)
     Sr.TopE.Select.call hs.link (base := 0x3488) (by rw [pc]; rfl) row hi cnt addr
   exact ⟨t,r,p.trans rfl,g,m,ra.trans rfl,len,ta,tc,e,f⟩
 
-/-- The selector's twins test; a twin leaves through the fail dispatcher to `stopPC`. -/
 theorem test (hs : Sel im) (hc : Installed im 0x3560) (pc : s.pc = 0x34d4)
     (low : (s.getReg .x2).toNat < 0xfa0000) :
     ∃ t k, k ≤ 4 ∧ Steps im s k k t ∧ t.pc = (if s.getReg .x17 = 0 then 0x34d8 else stopPC) ∧
@@ -965,15 +968,76 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv Survive Sr.UO Sr.UO.Retry
 namespace Survive.Link
 set_option maxRecDepth 8000
 
+/-- Yukon S-Lc: the 306 words cashed into the fold hole at 0x2b40 (all of it): the walk from its
+dispatcher on (`Walk.moveCode`, 143), the route head and reread (144), the search (17) and the retry (2).
+Generated from the expected image by mk_slb.py. -/
+def cashWords : List (BitVec 32) := [
+  0x00f91337#32, 0x22616c63#32, 0x6f00006f#32, 0x048bb483#32, 0x000202b7#32, 0x405484b3#32,
+  0x0e8b3903#32, 0x20090913#32, 0x0000b6b7#32, 0x7e068693#32, 0x08c00aef#32, 0x050bb483#32,
+  0x000182b7#32, 0x10028293#32, 0x405484b3#32, 0x0f0b3283#32, 0x3c02b313#32, 0x40600333#32,
+  0x3e037313#32, 0x02028913#32, 0x00690933#32, 0x0000e6b7#32, 0xdb768693#32, 0x05800aef#32,
+  0x058bb483#32, 0x000082b7#32, 0x20028293#32, 0x405484b3#32, 0x0f8b3903#32, 0x20090913#32,
+  0x0000b6b7#32, 0x7e068693#32, 0x03400aef#32, 0x000204b7#32, 0x100b3283#32, 0x1382b313#32,
+  0x40600333#32, 0x19c37313#32, 0x06428913#32, 0x00690933#32, 0x0000d6b7#32, 0x76368693#32,
+  0x00c00aef#32, 0x000022b7#32, 0x0f828067#32, 0x00591293#32, 0x005482b3#32, 0x0182b303#32,
+  0x006a3023#32, 0x8fcff06f#32, 0x0104b383#32, 0x000c02b7#32, 0x00639e13#32, 0x01c282b3#32,
+  0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32, 0x0302b883#32,
+  0x00130c13#32, 0x00000d13#32, 0x00030e13#32, 0x00030c93#32, 0x0033d293#32, 0x03029293#32,
+  0x0e0b3583#32, 0x005585b3#32, 0x0073f393#32, 0x01039393#32, 0x200009b7#32, 0x30098993#32,
+  0x007989b3#32, 0x10000537#32, 0x20050513#32, 0x01350533#32, 0x021e1e13#32, 0x01c50533#32,
+  0x00800a13#32, 0x250b3a83#32, 0x000020b7#32, 0x4b008093#32, 0xfb008067#32, 0x00a402b7#32,
+  0x00b41313#32, 0x006282b3#32, 0x005c1313#32, 0x00530333#32, 0x005c9393#32, 0x005383b3#32,
+  0x0006b603#32, 0x0086b683#32, 0x00073783#32, 0x00873803#32, 0xff833703#32, 0x3f83b883#32,
+  0x000c8d13#32, 0x00000e13#32, 0x0104b383#32, 0x0184e303#32, 0x0284b283#32, 0xfff28293#32,
+  0x04029a63#32, 0x00030c93#32, 0x0023d293#32, 0x03029293#32, 0x0e0b3583#32, 0x005585b3#32,
+  0x0033f393#32, 0x01039393#32, 0x100009b7#32, 0x30098993#32, 0x007989b3#32, 0x10000537#32,
+  0x20050513#32, 0x01350533#32, 0x021e1e13#32, 0x01c50533#32, 0x00600a13#32, 0x248b3a83#32,
+  0x000020b7#32, 0x4b008093#32, 0xfb008067#32, 0x00030c93#32, 0x0013d293#32, 0x03029293#32,
+  0x0e0b3583#32, 0x005585b3#32, 0x0013f393#32, 0x01039393#32, 0x000009b7#32, 0x30098993#32,
+  0x007989b3#32, 0x10000537#32, 0x20050513#32, 0x01350533#32, 0x021e1e13#32, 0x01c50533#32,
+  0x00400a13#32, 0x240b3a83#32, 0x000020b7#32, 0x4b008093#32, 0xfb008067#32, 0x0204e303#32,
+  0x08031e63#32, 0x01c4e303#32, 0x00141413#32, 0x00640433#32, 0x00641493#32, 0x012484b3#32,
+  0x0184e303#32, 0x0004e383#32, 0x20737e63#32, 0x0284b383#32, 0xfc039ae3#32, 0xe5dff06f#32,
+  0x0006b603#32, 0x0086b683#32, 0x00073783#32, 0x00873803#32, 0x0104b383#32, 0x01039393#32,
+  0x60038393#32, 0xffc28293#32, 0x01c29293#32, 0x00538533#32, 0x0e0b3583#32, 0x1240006f#32,
+  0x000022b7#32, 0x80028293#32, 0x00002337#32, 0x93030313#32, 0x00058393#32, 0x0002be03#32,
+  0x02ae0e33#32, 0x007e0e33#32, 0x020e1e93#32, 0x020ede93#32, 0x01d2b023#32, 0x020e5393#32,
+  0x00828293#32, 0xfe62e0e3#32, 0x000f8067#32, 0x00741393#32, 0x012383b3#32, 0x01c4ee03#32,
+  0x000e0863#32, 0x0183ec03#32, 0x00030c93#32, 0x00c0006f#32, 0x00030c13#32, 0x0583ec83#32,
+  0x0083ee83#32, 0x0483ef03#32, 0x001c1f93#32, 0x018f8fb3#32, 0x003f9f93#32, 0x01fe86b3#32,
+  0xfe868693#32, 0x001c9f93#32, 0x019f8fb3#32, 0x003f9f93#32, 0x01ff0733#32, 0xfe870713#32,
+  0x00068e93#32, 0x000e0463#32, 0x00070e93#32, 0x014eee83#32, 0x03d4a023#32, 0x00100313#32,
+  0x12640c63#32, 0x0284b283#32, 0x00300313#32, 0xde62ece3#32, 0xf0629ce3#32, 0x00a402b7#32,
+  0x00b41313#32, 0x006282b3#32, 0x005c1313#32, 0x00530333#32, 0x005c9393#32, 0x005383b3#32,
+  0x0006b603#32, 0x0086b683#32, 0x00073783#32, 0x00873803#32, 0xff833703#32, 0x3f83b883#32,
+  0x000c8d13#32, 0x00000e13#32, 0x0104b383#32, 0x0184e303#32, 0x03039393#32, 0x0e0b3583#32,
+  0x007585b3#32, 0x00189893#32, 0x01170733#32, 0x02871713#32, 0x50070513#32, 0x000d0c93#32,
+  0x00ab3023#32, 0x00bb3423#32, 0x00cb3823#32, 0x00db3c23#32, 0x02fb3023#32, 0x030b3423#32,
+  0x020b3823#32, 0x020b3c23#32, 0x000b0513#32, 0x04000593#32, 0x040b0613#32, 0x00000293#32,
+  0x00000073#32, 0x00063683#32, 0x00863703#32, 0x01063303#32, 0x03737333#32, 0x00871713#32,
+  0x00875713#32, 0x03831313#32, 0x00e36733#32, 0x4580006f#32, 0x00001537#32, 0x0e853283#32,
+  0x00c29293#32, 0x00428293#32, 0x00553023#32, 0x0e053283#32, 0x0092d293#32, 0x00553423#32,
+  0x00060337#32, 0x04033283#32, 0x00553823#32, 0x04833283#32, 0x00553c23#32, 0x06033283#32,
+  0x02553023#32, 0x06833283#32, 0x02553423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32,
+  0x04000593#32, 0x04050613#32, 0x00000073#32, 0x000022b7#32, 0xc4828067#32, 0x0440006f#32,
+  0x0040006f#32, 0xf19fe1ef#32, 0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
+  0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32, 0x00028393#32, 0x00030293#32,
+  0x00038313#32, 0x00128c93#32, 0x00130c13#32, 0x2800306f#32, 0x00fa0137#32, 0x14d0106f#32]
+
+theorem cashWords_length : cashWords.length = 306 := rfl
+
+/-- Yukon S-La: the 306 words freed by the rolled chain loop, from 0x2b40 up to the fixed 0x3008;
+Yukon S-Lc: they hold `cashWords`. -/
+def holeCode : List (BitVec 32) := cashWords
+
 def lowerFolds (rest : List (BitVec 32)) :=
   Fold91.Trace.Compact.bank ++ (Fold91.Trace.Compact.leafCode 0 ++ ([0x00008067#32] ++
-    (Fold91.Trace.Compact.leafCode 1 ++ ([0x00008067#32] ++ rest))))
+    (holeCode ++ rest)))
 
 theorem lower_length (rest : List (BitVec 32)) :
     (lowerFolds rest).length = 579 + rest.length := by
-  simp only [lowerFolds,List.length_append,Fold91.Trace.Compact.bank_len,
-    Fold91.Trace.leaf_length,List.length_cons,List.length_nil]
-  change 271 + (150 + (1 + (156 + (1 + rest.length)))) = _
+  simp only [lowerFolds,holeCode,cashWords_length,List.length_append,Fold91.Trace.Compact.bank_len,
+    Fold91.Trace.leaf_length,List.length_cons,List.length_nil,List.length_replicate]
   omega
 
 def lowerImage (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
@@ -987,6 +1051,7 @@ structure LowerAt (im : Image) : Prop where
   ret : ∀ l : Fin 4, CodeAt im (Fold91.next (Fold91.Trace.Compact.core l)
     (Fold91.Trace.Compact.leafCode l)) [0x00008067#32]
   bank : CodeAt im 0x26fc Fold91.Trace.Compact.bank
+  hole : CodeAt im 0x2b40 holeCode
 
 variable (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte)
@@ -1013,13 +1078,10 @@ theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.len
       (by rw [lower_length]; omega)
   unfold lowerFolds at code
   obtain ⟨bank,q⟩ := Fold91.split_code code
-  obtain ⟨even,q⟩ := Fold91.split_code q
+  obtain ⟨loop,q⟩ := Fold91.split_code q
   obtain ⟨ret0,q⟩ := Fold91.split_code q
-  obtain ⟨odd,q⟩ := Fold91.split_code q
-  obtain ⟨ret1,tail⟩ := Fold91.split_code q
-  refine ⟨⟨?_,?_,bank⟩,search,mark,guard,pick,enter,stop,ok,tail⟩
-  · intro l; fin_cases l; exacts [even,odd,even,odd]
-  · intro l; fin_cases l; exacts [ret0,ret1,ret0,ret1]
+  obtain ⟨hole,tail⟩ := Fold91.split_code q
+  exact ⟨⟨fun _ => loop,fun _ => ret0,bank,hole⟩,search,mark,guard,pick,enter,stop,ok,tail⟩
 
 end Survive.Link
 
@@ -1172,11 +1234,11 @@ def callCode : List (BitVec 32) := [
 /-- Yukon R-s: the call's last two stores and its jump to 0x26d4 (at 0x3190). -/
 def callRest : List (BitVec 32) := [0x07edb823#32,0x07fdbc23#32,0xd3cff06f#32]
 
-/-- Yukon R-s: the signer's paths block head (words 0..14 and `jal 0x6288`), at 0x319c. -/
+/-- Yukon R-s: the signer's paths block head (words 0..14 and `jal 0x2b4c`), at 0x319c. -/
 def pathHeadWords : List (BitVec 32) := [
   0x000012b7#32,0x1182b303#32,0x00531313#32,0x000039b7#32,0x0a098993#32,0x006989b3#32,
   0x0602b823#32,0x0602bc23#32,0x0802b023#32,0x0802b423#32,0x0a028413#32,0x00002a37#32,
-  0xa20a0a13#32,0x00028b13#32,0x0001abb7#32,0x0b00306f#32]
+  0xa20a0a13#32,0x00028b13#32,0x0001abb7#32,0x975ff06f#32]
 
 /-- Yukon R-s2 (idea: Yukon K5; layout survey: unit W): the signer's rank extraction words 9..20
 (`ranksCode.drop 9`), at 0x31dc. -/
@@ -1423,7 +1485,7 @@ structure At (im : Image) (sp : Word) : Prop where
   /-- Yukon R-s: the top copy jumps to `Setup.program`; it holds `callRest` and the paths head. -/
   top : CodeAt im 0x318c topBody
   walk : CodeAt im 0x3238 walkBody
-  /-- Yukon R-p1: the walk's word 143 jumps to the sp dispatcher at 0x627c. -/
+  /-- Yukon R-p1: the walk's word 143 jumps to the sp dispatcher at 0x2b40. -/
   hop : CodeAt im 0x3474 hopCode
   miss : CodeAt im 0x3478 exhausted
 
@@ -1508,7 +1570,7 @@ theorem keep_offer {s t : MachineState} {J : Job} (v : J.Valid)
   omega
 
 theorem search_run_fixed {im : Image} {s : MachineState} {J : Job} (hc : At im 0x3560)
-    (disp : CodeAt im 0x627c dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
+    (disp : CodeAt im 0x2b40 dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
     (v : J.Valid) (lower : J.d.layer.val < 3) (hd : J.d = Setup.plan J.d.layer J.d.tree)
     (reg : s.getReg .x3 = W (addr J.d.layer)) (read : DataAt (Setup.book J.d.layer) (addr J.d.layer) s)
     (a : Parent s J.U) (ends : StagedEnds J.d s J.ends)
@@ -1548,7 +1610,7 @@ theorem search_run_fixed {im : Image} {s : MachineState} {J : Job} (hc : At im 0
     simp only [ExecCost.add]; omega
 
 theorem search_run {im : Image} {s : MachineState} {J : Job} (hc : At im 0x3560)
-    (disp : CodeAt im 0x627c dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
+    (disp : CodeAt im 0x2b40 dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
     (v : J.Valid) (lower : J.d.layer.val < 3) (hd : J.d = Setup.plan J.d.layer J.d.tree)
     (reg : s.getReg .x3 = W (addr J.d.layer)) (read : DataAt (Setup.book J.d.layer) (addr J.d.layer) s)
     (a : Parent s J.U) (ends : StagedEnds J.d s J.ends)
@@ -1590,7 +1652,7 @@ theorem top_entry_s {im : Image} {s : MachineState} {tree a : Nat} {ends : List 
 
 theorem top_run {im : Image} {s : MachineState} {tree m n : Nat} {ends : List (List Node)}
     {l r : Tr} {done : MachineState → Option (VT × VT) → Prop}
-    (hc : At im 0x3560) (disp : CodeAt im 0x627c dispCode) (hp : s.pc = 0x318c)
+    (hc : At im 0x3560) (disp : CodeAt im 0x2b40 dispCode) (hp : s.pc = 0x318c)
     (sp : 0xfa0000 ≤ (s.getReg .x2).toNat) (reg : s.getReg .x3 = W (addr 3))
     (h : DataAt (Setup.book 3) (addr 3) s)
     (word : s.getReg .x12 = W tree) (e : StagedEnds Setup.d3.top s ends)
@@ -1657,7 +1719,7 @@ theorem fuel {J : Job} (v : J.Valid) (hl : J.d.layer.val < 3) :
   exact fuel_bound (v.room hl) (Twins.init_cost v.plan hl) (Setup.cost_bound J.d.layer.isLt)
 
 theorem msU_run_fixed {im : Image} {s : MachineState} {l : Fin 4} {tree tr lf cr F : Nat}
-    {ends : List (List Node)} (hc : At im 0x3560) (disp : CodeAt im 0x627c dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
+    {ends : List (List Node)} (hc : At im 0x3560) (disp : CodeAt im 0x2b40 dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
     (hl : l.val < 3) (le : lf < htN (l.val+1)) (carry : cr < htCarryT (l.val+1))
     (reg : s.getReg .x3 = W (addr l)) (read : DataAt (Setup.book l) (addr l) s)
     (a : Parent s (parent l tr lf cr)) (staged : StagedEnds (Setup.plan l tree) s ends)
@@ -1683,7 +1745,7 @@ theorem msU_run_fixed {im : Image} {s : MachineState} {l : Fin 4} {tree tr lf cr
 
 
 theorem msU_run {im : Image} {s : MachineState} {l : Fin 4} {tree tr lf cr F : Nat}
-    {ends : List (List Node)} (hc : At im 0x3560) (disp : CodeAt im 0x627c dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
+    {ends : List (List Node)} (hc : At im 0x3560) (disp : CodeAt im 0x2b40 dispCode) (sel : Twins.Sel im) (pc : s.pc = 0x3010)
     (hl : l.val < 3) (le : lf < htN (l.val+1)) (carry : cr < htCarryT (l.val+1))
     (reg : s.getReg .x3 = W (addr l)) (read : DataAt (Setup.book l) (addr l) s)
     (a : Parent s (parent l tr lf cr)) (staged : StagedEnds (Setup.plan l tree) s ends)
@@ -1730,13 +1792,13 @@ theorem keep_book {s t : MachineState} (h : DataAt (Setup.book 3) (addr 3) s)
 theorem cache_run {im : Image} {s : MachineState} {co : List Nat} (hc : At im 0x3560) (pc : s.pc = 0x30c0)
     (start : Fold91.Trace.TopLoop.Starts co s) (ro : Survive.RodataAt s)
     (read : DataAt (Setup.book 3) (addr 3) s) :
-    SimRun im s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) (10803233+3) fun t ys k =>
+    SimRun im s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) (11434417+3) fun t ys k =>
       t.pc = 0x318c ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x3 = W (addr 3) ∧
       t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (addr 3) t ∧
       MemEqOutside (Fold91.Trace.TopLoop.rows 0) s t ∧ StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧
       Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (SFit.cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨10803236,61054052,380688,380688⟩ := by
+      k = ⟨11434420,61735912,380688,380688⟩ := by
   refine (Fold91.Trace.TopLoop.run hc.sites hc.cache pc start (Fold91.loaded ro 3)).then_steps_var ?_
   rintro u ys k ⟨pu,sp,m,e,c,pad,rfl⟩ _
   obtain ⟨t,run,pt,a,b,stack,mem⟩ := top_args hc pu
@@ -1778,7 +1840,7 @@ theorem routed {im : Image} {stop : BitVec 32} {rest : List (BitVec 32)}
 
 /-- Yukon R-e: the top search (sp = 0xfa0000) leaves the shared walk through D0/D8 and reaches 0x3488
 in at most 6 steps; only x3, x24 and x25 change. -/
-theorem top_route {im : Image} {sp : Word} (hc : At im sp) (disp : CodeAt im 0x627c dispCode)
+theorem top_route {im : Image} {sp : Word} (hc : At im sp) (disp : CodeAt im 0x2b40 dispCode)
     {s : MachineState} {tree : Nat}
     {ys : List (List Node)} {m n : Nat} {l r : Tr} (top : s.getReg .x2 = 0xfa0000#64) :
     ∀ {v u : MachineState} {h : HalfP}, Setup.Entered s v tree ys →
@@ -1814,11 +1876,11 @@ def Scatter (im : Image) (s : MachineState) (seed : BitVec 128) (steps : Nat) :=
   SimRun im s (coefsM seed 3 0) steps fun a co c =>
     a.pc = 0x30c0 ∧ a.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (SFit.treeFrame 3 false) s a ∧
     Fold91.Trace.TopLoop.Starts co a ∧ Survive.RodataAt a ∧ DataAt (Setup.book 3) (addr 3) a ∧
-    c.cycles + 61054052 ≤ SFit.fresh 3 ∧ c.blocks ≤ 166
+    c.cycles + 61735912 ≤ SFit.fresh 3 ∧ c.blocks ≤ 166
 
 theorem leaves_run {im : Image} {s : MachineState} {seed : BitVec 128} {steps : Nat}
     (hc : At im 0x3560) (pre : Scatter im s seed steps) :
-    SimRun im s (Sparse.leavesM seed) (steps+(10803233+3)) fun t ys k =>
+    SimRun im s (Sparse.leavesM seed) (steps+(11434417+3)) fun t ys k =>
       t.pc = 0x318c ∧ t.getReg .x3 = W (addr 3) ∧ t.getReg .x12 = 0 ∧
       DataAt (Setup.book 3) (addr 3) t ∧ StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧
       Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
@@ -1836,10 +1898,10 @@ theorem leaves_run {im : Image} {s : MachineState} {seed : BitVec 128} {steps : 
 
 theorem tree_run {im : Image} {s : MachineState} {seed : BitVec 128} {steps : Nat}
     {stop : BitVec 32} {rest : List (BitVec 32)}
-    (hc : At im 0x3560) (disp : CodeAt im 0x627c dispCode) (tail : CodeAt im 0x3484 (route stop rest))
+    (hc : At im 0x3560) (disp : CodeAt im 0x2b40 dispCode) (tail : CodeAt im 0x3484 (route stop rest))
     (top : s.getReg .x2 = 0xfa0000#64)
     (pre : Scatter im s seed steps) (driver : Driver im (s.getReg .x2)) :
-    SimRun im s (Sparse.treeM searchP seed) (steps+(10803233+3)+SFit.lists 3) fun t z c =>
+    SimRun im s (Sparse.treeM searchP seed) (steps+(11434417+3)+SFit.lists 3) fun t z c =>
       TopE.Picked 0x3484 (s.getReg .x2) t z.1.top ∧
       (∀ p, z.1.top = some p → FitPair (htShape 3) p) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
       MemEqOutside (SFit.treeFrame 3 false ++ searchFrame) s t ∧

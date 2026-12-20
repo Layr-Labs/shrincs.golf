@@ -14,7 +14,6 @@ variable (dg : Rank → ℕ → ℕ)
 def KW16 (q : ℕ) (y z : ℚ) (K : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x : ℕ),
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then
     unit16 dg M l r * (y ^ hs univ {l + 8} r * z ^ (Fintype.card Z - x - hs univ {l + 8} r)) else 0) ≤ K M.card (Fintype.card Z - M.card) x
-/-- One target; weight `kh` at `l + 8` and `m + 8`, `kb` at `m`. -/
 def KP16 (q : ℕ) (kh kb : ℚ) (K : L16 → Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : L16) (x : ℕ), m ≠ l → m ≠ l + 8 →
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then
     unit16 dg M l r * (kh ^ (hs univ {l + 8} r + hs univ {m + 8} r) * kb ^ hs univ {m} r) else 0) ≤ K (dx l m) M.card (Fintype.card Z - M.card) x
@@ -96,9 +95,6 @@ def WD16 : Lf → P512K.T2 := farBook13 (fun
   | 10 => wuD10
   | 9 => wuD9
   | _ => [])
--- Swapping e and e+8 leaves both D weights at 1229. Check that the
--- stored D rows agree, then check the common D and both distinct H rows
--- against the same grid. The three grids are handled independently.
 private noncomputable def hdCell (B : ℕ) (g : List (List (List ℕ))) (T : Lf → P512K.T2)
     (k : ℕ) (e : Lf) :=
   chO 8 29 28 512 1 B P64 Q40 (wX e.val 1229 k) g (T e)
@@ -308,7 +304,6 @@ theorem roundH17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {E2 :
   have q2 := nn17 (U := U) s p t'
   have kb0 : 0 ≤ kb := zero_le_one.trans hb.k1
   have kh0 : 0 ≤ kh := zero_le_one.trans hh.k1
-  -- next state of `t` and `t'`
   have S1 : ∀ l r, sB (fun i => nx1 (p i) (r i)) (nx1 t l) = hs G' {l} r + hs H {l} r := fun l r => by rw [(state1 p t l r).2.1, eR, hs_union dR]
   have S2 : ∀ l r, sB (fun i => nx1 (p i) (r i)) (nx1 t' l) = hs G {l} r + hs H {l} r := fun l r => by rw [(state1 p t' l r).2.1, eR', hs_union dR']
   have W : ∀ (P Q : Finset L16), Disjoint P Q → ∀ (S : Finset I) (x y z B : ℚ), ((P.card * x + Q.card * y + (16 - P.card - Q.card) * z) / 16) = B →
@@ -320,7 +315,7 @@ theorem roundH17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {E2 :
   unfold hV mg2
   rw [← g1, ← g2]
   refine add_le_add (add_le_add ?_ ?_) ?_
-  · -- same leaf
+  ·
     let wH : (I → L16) → ℚ := fun r => ∏ i ∈ H, w3 {l} {l + 8} e2 e1 1 (r i)
     let wO : (I → L16) → ℚ := fun r => ∏ i ∈ O, w3 {l, l + 8} ∅ e1 1 1 (r i)
     have wp : ∀ r, 0 ≤ wH r * wO r := fun r => by
@@ -343,7 +338,7 @@ theorem roundH17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {E2 :
     rw [u2, show hs (c1L p t)ᶜ {l} r + (hs G {l + 8} r + hs G' {l + 8} r + (hs H {l + 8} r + hs O {l + 8} r)) =
       hs G {l + 8} r + hs G' {l + 8} r + hs H {l + 8} r + (hs O {l} r + hs O {l + 8} r) by rw [← hO]; omega, pow_add, pow_add, pow_add]
     ring
-  · -- the leaf `l + 8`
+  ·
     refine le_trans (umean_mono fun r => ?_) (mean_list gs (F := fun g r => pr17 U s p t l r * pr17 U s p t' (l + 8) r *
       (g.E (hs G {l} r) (hs G' {l + 8} r) * g.be ^ (hs G' {l} r + hs H {l} r + (hs G {l + 8} r + hs H {l + 8} r)) * g.e1 ^ (hs O {l} r + hs O {l + 8} r) *
         g.e0 ^ (q - (hs univ {l} r + hs univ {l + 8} r)))) fun g hgm => ?_)
@@ -385,7 +380,7 @@ theorem roundH17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {E2 :
         (H.card - (hs H {l} r + hs H {l + 8} r)) + (O.card - (hs O {l} r + hs O {l + 8} r)) by omega]
       simp only [pow_add]
       ring
-  · -- 14 leaves
+  ·
     obtain ⟨p0, p1⟩ := hP (s1A p t) (s1B p t) H.card (by omega)
     obtain ⟨p0', p1'⟩ := hP (s1A p t') (s1B p t') H.card (by omega)
     refine cs14 l (fun m hm => ?_) p0 p0' p1 p1'
@@ -414,7 +409,6 @@ theorem roundH17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {E2 :
     obtain ⟨b1, _, b3, _⟩ := state1 p t' m r
     rw [eL] at b3
     simp only [a1, b1, a3, b3, S1, S2] at this
-    -- one side
     have side : ∀ (G G' : Finset I), G.card + G'.card + H.card + O.card = q → (∀ P : Finset L16, hs univ P r = hs G P r + hs G' P r + (hs H P r + hs O P r)) → ∀ l : L16,
         0 ≤ Y (hs G {l} r) (hs G' {l} r + hs H {l} r) (hs O {l} r + hs univ {l + 8} r) ∧
         Y (hs G {l} r) (hs G' {l} r + hs H {l} r) (hs O {l} r + hs univ {l + 8} r) ≤
@@ -490,7 +484,7 @@ theorem roundD17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {kh :
   unfold dV mg2
   rw [← g1, ← g2]
   refine add_le_add ?_ ?_
-  · -- the leaves `l` and `l + 8`
+  ·
     have W : ∀ (P Q : Finset L16), Disjoint P Q → ∀ (S : Finset I) (x y z B : ℚ), ((P.card * x + Q.card * y + (16 - P.card - Q.card) * z) / 16) = B →
         umean (I → L16) (fun r => ∏ i ∈ S, w3 P Q x y z (r i)) = B ^ S.card := fun P Q h S x y z B hB => by
       simp_rw [w3_prod h]; rw [mean_w3 h, hB]
@@ -548,7 +542,7 @@ theorem roundD17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {kh :
         ring
     rw [two_mul]
     exact add_le_add (two l rfl) (two (l + 8) (by rw [p88, pair_comm]))
-  · -- 14 leaves
+  ·
     obtain ⟨p0, p1⟩ := hP (s1A p t) (s1B p t) H.card (by omega)
     obtain ⟨p0', p1'⟩ := hP (s1A p t') (s1B p t') H'.card (by omega)
     refine cs14 l (fun m hm => ?_) p0 p0' p1 p1'
@@ -581,7 +575,6 @@ theorem roundD17 (s : Own1 n → Bool) {q : ℕ} (hI : Fintype.card I = q) {kh :
     obtain ⟨a1, a2, a3, _⟩ := st l r
     obtain ⟨b1, b2, b3, _⟩ := st' m r
     simp only [a1, a2, a3, b1, b2, b3] at this
-    -- one side: the other target's classes `G'`, `H'` cost `kh` at `l` and `l + 8`
     have side : ∀ (G H G' H' : Finset I), G.card + H.card + (G'.card + H'.card) + C.card ≤ q → ∀ (l : L16) (o : ℕ), o = hs G' {l} r + hs H' {l} r + hs C {l} r →
         hs univ {l + 8} r = hs G {l + 8} r + hs H {l + 8} r + (hs G' {l + 8} r + hs H' {l + 8} r) + hs C {l + 8} r →
         0 ≤ Y (hs G {l} r) (hs H {l} r) (o + hs univ {l + 8} r) ∧ Y (hs G {l} r) (hs H {l} r) (o + hs univ {l + 8} r) ≤

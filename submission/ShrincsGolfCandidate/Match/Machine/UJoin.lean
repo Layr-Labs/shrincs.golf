@@ -1,3 +1,5 @@
+-- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
 -- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
 -- R-p1: `Shared` holds the walk body and its `LoopBack`; `Job.Valid.grid` (sp ≥ 0xf91000).
 -- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): `pathMidWords` (paths words 66..75 and a jump to 0x1ac8) end the spare walk words at 0x2308 (`Retry.Linked.mid`).
@@ -209,7 +211,7 @@ abbrev d8PC : Word := 0x227c#64
 
 structure Shared (im : Image) : Prop where
   walk : CodeAt im sharedPC walkBody
-  /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x627c, which sends every walk back here. -/
+  /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x2b40, which sends every walk back here. -/
   back : LoopBack im sharedPC
   slots : CodeAt im (sharedPC+576) slotCode
 
@@ -807,7 +809,7 @@ theorem dequeue (hc : Linked im) (sh : Shared im) (v : J.Valid) (a : J.State s n
     have fixed0 := ask_fixed (d := J.d) (i := 1) (by omega) reg0 out0
     have f8 : Fixed J.d t0 t :=
       ⟨by unfold countAt; rw [m8],fun _ _ _ _ _ => m8 _,m8 _,fun _ _ => m8 _,
-        fun r hr => g8 r ((by decide : ∀ r ∈ [Reg.x2,.x18,.x22,.x23], r ∉ [Reg.x3]) r hr)⟩
+        fun r hr => g8 r ((by decide : ∀ r ∈ [Reg.x1,.x2,.x18,.x22,.x23], r ∉ [Reg.x3]) r hr)⟩
     have fixed := fixed0.trans f8
     have next0 := (live.tree.take v.plan rows live.even live.refs (fun _ => rfl) out0 cur0).2
     have b0 := a.walk fixed0

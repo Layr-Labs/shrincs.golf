@@ -1,13 +1,14 @@
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): synthSteps 82542 -> 94978
 -- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the fold pieces; synthSteps 82540 -> 82542
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the last block; synthSteps 82539 -> 82540
--- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the moved block
+-- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21e0 behind `j 0x21e0`; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the last block; synthSteps 82539 -> 82540
+-- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fc4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `vsg_install` takes the moved block
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the fold table generator (`FoldGen` sections 1-10, unchanged, from `FoldGen.lean`) sits at the end of this file.
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): `restore` starts with the fold tables in place (no fold stream): 82,539 steps.
 -- Modified 2026-12-18 (Yukon, V-r: the quad loop stops at the first zero fourth sum; idea: sharpbound, PR 1010, submission aae8d763-6749-40e8-bedc-5e2662638915, implemented from its note only): the table synthesis takes 86,044 steps (was 106,830).
 -- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the rank install takes 25,884 steps (2 more); the start-up 2 more.
 -- Modified 2026-12-18 (Yukon, VC: tail-unpacker words in never-executed routine words; the patched-constant approach follows RKursatV, submission b9562a43): the rank install takes 25,882 steps (3 more); the start-up 3 more.
--- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the restore starts at the prepare words at 0x1c80; the start-up takes 2 more steps.
+-- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): the restore starts at the prepare words at 0x1c70; the start-up takes 2 more steps.
 -- Modified 2026-12-18 (Yukon, V13: boot handoff and tape set-up in bgs_verify's dead words; RKursatV, submission b9562a43): the start-up jumps to the handoff at 0x18d0 (one more step, 106,823).
 -- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier's rank part is at 0xfffd48; `RankBoot.vsg_install` takes 25,879 steps: synthSteps 106,822; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier's rank part is at 0xfffc78; `RankBoot.vsg_install` takes 24,291 steps: synthSteps 105,234; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
@@ -53,12 +54,12 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 94978
+abbrev synthSteps := 94976
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x1c80)
+theorem restore (h : Schedule im) (hp : s.pc = 0x1c70)
     (empty : Blank s) (pre0 : DataAt FoldStream.dst 0xff3c90 s)
     (end0 : DataAt RankBoot.vsgCompact 0xfffd48 s) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2200 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
@@ -133,7 +134,6 @@ theorem Steps.of_jalr_reg {im : Image} {s : MachineState} {rs1 : Reg}
 
 end BootNtt
 
-/-! ### 1. Code and blocks -/
 
 def tabCode : List (BitVec 32) := [
   0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
@@ -168,13 +168,11 @@ shrincs_block cellBBlock := symRun {} cellBCode 0x1000#64 3
 shrincs_block tailBlock := symRun {} tailCode 0x1000#64 2
 shrincs_block finBlock := symRun {} finCode 0x1000#64 1
 
-/-! ### 2. Model -/
 
 def qNext (m q e : Nat) : Nat := (q % m + 1 + e % 16) % 16
 def mNext (M q : Nat) : Nat := M ||| 32768 * 2 ^ q
 def cellVal (q M : Nat) : Nat := (q * 72 + M) % 2 ^ 32
 
-/-- Cells `d = 1 .. n` of a row from descriptor rest `e`, index `q` and mask word `M`. -/
 def cellsFrom (m : Nat) : Nat → Nat → Nat → Nat → List Nat
   | 0, _, _, _ => []
   | n + 1, e, q, M =>
@@ -191,9 +189,7 @@ theorem cellsFrom_length (m : Nat) : ∀ n e q M, (cellsFrom m n e q M).length =
 theorem rowCells_length (m w e : Nat) (hw : 1 ≤ w) : (rowCells m w e).length = w := by
   rw [rowCells, List.length_cons, cellsFrom_length]; omega
 
-/-! ### 3. Word32 view of memory -/
 
-/-- The 32-bit word at byte address `a`. -/
 def w32 (s : MachineState) (a : Nat) : Nat := (s.getWord32 (W a)).toNat
 
 theorem extract_replace (w : Word) (v : BitVec 32) (k j : Nat) (hk : k < 2) (hj : j < 2) :
@@ -227,7 +223,6 @@ theorem w32_def (s : MachineState) {a : Nat} (ha : a % 4 = 0) (hz : a + 4 ≤ ME
 
 theorem w32_lt (s : MachineState) (a : Nat) : w32 s a < 2 ^ 32 := (s.getWord32 (W a)).isLt
 
-/-- One SW: the written word, every other aligned word, and every other memory key. -/
 theorem w32_setWord32 (s : MachineState) {p a : Nat} (v : BitVec 32) (hp : p % 4 = 0)
     (hpz : p + 4 ≤ MEMORY_BYTES) (ha : a % 4 = 0) (haz : a + 4 ≤ MEMORY_BYTES) :
     w32 (s.setWord32 (W p) v) a = if a = p then v.toNat else w32 s a := by
@@ -254,7 +249,6 @@ theorem key_setWord32 (s : MachineState) {p : Nat} (v : BitVec 32) (hp : p < 2 ^
   apply hk
   rw [e, align_toNat hp]
 
-/-- A halfword read through the word32 view. -/
 theorem half_w32 (s : MachineState) {h : Nat} (hh : h % 2 = 0) (hz : h + 2 ≤ MEMORY_BYTES) :
     (s.getHalfword (W h)).toNat = w32 s (h - h % 4) / 2 ^ (16 * (h % 4 / 2)) % 2 ^ 16 := by
   have hm := mem24
@@ -276,7 +270,6 @@ theorem half_w32 (s : MachineState) {h : Nat} (hh : h % 2 = 0) (hz : h + 2 ≤ M
     rw [Nat.mod_mod_of_dvd _ (show 2 ^ 16 ∣ 2 ^ 32 by decide)]
   · rw [show (2 : Nat) ^ 32 = 2 ^ (16 * 1) * 2 ^ 16 by norm_num, Nat.mod_mul_right_div_self, Nat.mod_mod]
 
-/-- A dword through the word32 view. -/
 theorem dword_w32 (s : MachineState) {q : Nat} (hq : q % 8 = 0) (hz : q + 8 ≤ MEMORY_BYTES) :
     s.getMem (W q) = W (w32 s q + 2 ^ 32 * w32 s (q + 4)) := by
   have hm := mem24
@@ -294,7 +287,6 @@ theorem dword_w32 (s : MachineState) {q : Nat} (hq : q % 8 = 0) (hz : q + 8 ≤ 
   omega
 
 
-/-! ### 4. Single steps -/
 
 theorem step_lhu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LHU rd rs off))) {a : Nat}
@@ -330,9 +322,7 @@ theorem getReg_setWord32 (s : MachineState) (a : Word) (v : BitVec 32) (r : Reg)
 theorem pc_setWord32 (s : MachineState) (a : Word) (v : BitVec 32) :
     (s.setWord32 a v).pc = s.pc := rfl
 
-/-! ### 5. Cells written -/
 
-/-- `t` is `s` with the cells `cs` written from byte address `base`. -/
 structure Wrote (s t : MachineState) (base : Nat) (cs : List Nat) : Prop where
   cells : ∀ g < cs.length, w32 t (base + 4 * g) = cs.getD g 0
   out : ∀ a, a % 4 = 0 → a + 4 ≤ MEMORY_BYTES → (a < base ∨ base + 4 * cs.length ≤ a) → w32 t a = w32 s a
@@ -378,7 +368,6 @@ theorem Wrote.append {s t u : MachineState} {base : Nat} {cs ds : List Nat}
   · rw [List.length_append] at hk
     rw [w2.keys k (by omega), w1.keys k (by omega)]
 
-/-! ### 6. Arithmetic of the cell block -/
 
 theorem and15 (x : Word) : (x &&& 15#64).toNat = x.toNat % 16 := by
   rw [BitVec.toNat_and, show (15#64 : Word).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
@@ -394,7 +383,6 @@ theorem mNext_lt {M q : Nat} (hM : M < 2 ^ 31) (hq : q < 16) : mNext M q < 2 ^ 3
 
 theorem cellVal_lt (q M : Nat) : cellVal q M < 2 ^ 32 := Nat.mod_lt _ (by decide)
 
-/-! ### 7. One cell and the cell loop -/
 
 structure CellRegs (s : MachineState) (m e q M n ptr : Nat) : Prop where
   x5 : s.getReg .x5 = W e
@@ -417,7 +405,6 @@ theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat}
   | zero => intro _ _ _ _ _ h; omega
   | succ n ih =>
     intro e q M ptr s _ hpc r he hq hM hp hz
-    -- cell block A (10 instructions)
     have hcA : CodeAt im (pc + W 36) cellACode := CodeAt.sub hc 9 10 (by decide)
     let u1 := cellABlock.res.st.toState s (cellABlock.res.pc.eval s + ((pc + W 36) - 0x1000#64))
     have hrA : Steps im s 10 16 u1 := symRun_reloc cellABlock (by decide) hcA s hpc trivial
@@ -474,7 +461,6 @@ theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat}
       simp only [u1, SymState.toState_getReg, cellABlock.res, RegFile.get, E.eval, BinOp.eval,
         r.x28, r.x13, r.x5, r.x6, r.x30, r.x31]
       rw [hqv, hshl, hor, ← BitVec.ofNat_mul, bv_ofNat_add]
-    -- store
     have hu1_x10 : u1.getReg .x10 = W ptr := (hu1_pres .x10 (by decide)).trans r.x10
     have hfS : fetch im u1 = some (.base (.SW .x10 .x29 0#12)) := by
       rw [CodeAt.fetch_at hc 19 0x01d52023#32 rfl u1 (by rw [hu1_pc])]; rfl
@@ -492,7 +478,6 @@ theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat}
         ⟨h.cells, fun a ha hz ho => (h.out a ha hz ho).trans (w32_congr hu1_mem a),
           fun k hk => (h.keys k hk).trans (hu1_mem k)⟩
       exact h'.congr (fun _ => MachineState.getMem_setPC)
-    -- cell block B (3 instructions, loop branch)
     have hcB : CodeAt im (pc + W 80) cellBCode := CodeAt.sub hc 20 3 (by decide)
     let u3 := cellBBlock.res.st.toState u2 (cellBBlock.res.pc.eval u2 + ((pc + W 80) - 0x1000#64))
     have hrB : Steps im u2 3 3 u3 := symRun_reloc cellBBlock (by decide) hcB u2 hu2_pc trivial
@@ -548,7 +533,6 @@ theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m : Nat}
       · exact hpres3.trans htpres (fun _ h => h) (fun _ h => h)
 
 
-/-! ### 8. One row and the row loop -/
 
 structure RowRegs (s : MachineState) (m w dp ptr k : Nat) : Prop where
   x2 : s.getReg .x2 = W dp
@@ -578,7 +562,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
       RowRegs t m w (dp + 2) (ptr + 4 * w) (k - 1) ∧
       RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
   have hmem := mem24
-  -- lhu t0, 0(sp)
   have hfL : fetch im s = some (.base (.LHU .x5 .x2 0#12)) := by
     rw [CodeAt.fetch_at hc 1 0x00015283#32 rfl s (by rw [hpc])]; rfl
   have hrL := step_lhu hfL (a := dp) (by rw [r.x2]; exact BitVec.add_zero _) hd2 hdz
@@ -595,7 +578,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
     simp only [u1, MachineState.getReg_setPC]
     exact MachineState.getReg_setReg_ne s _ _ _ (Ne.symm hx)
   have hu1_mem : ∀ a, u1.getMem a = s.getMem a := fun _ => rfl
-  -- addi sp, sp, 2
   have hcS : CodeAt im (pc + W 8) spCode := CodeAt.sub hc 2 1 (by decide)
   let u2 := spBlock.res.st.toState u1 (spBlock.res.pc.eval u1 + ((pc + W 8) - 0x1000#64))
   have hrS : Steps im u1 1 1 u2 := symRun_reloc spBlock (by decide) hcS u1 hu1_pc trivial
@@ -607,7 +589,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
     simp only [u2, SymState.toState_getReg, spBlock.res, RegFile.get, E.eval, BinOp.eval,
       hu1_reg .x2 (by decide), r.x2]
     exact bv_ofNat_add _ _
-  -- sw zero, 0(a0)
   have hu2_x10 : u2.getReg .x10 = W ptr :=
     (hu2_pres .x10 (by decide)).trans ((hu1_reg .x10 (by decide)).trans r.x10)
   have hfZ : fetch im u2 = some (.base (.SW .x10 .x0 0#12)) := by
@@ -622,7 +603,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
       ⟨h.cells, fun a ha hz ho => (h.out a ha hz ho).trans (w32_congr hm2 a), fun k hk => (h.keys k hk).trans (hm2 k)⟩
     exact h'.congr (fun _ => MachineState.getMem_setPC)
   have hu3_reg : ∀ x, u3.getReg x = u2.getReg x := fun _ => rfl
-  -- row block A (5 instructions)
   have hcA : CodeAt im (pc + W 16) rowACode := CodeAt.sub hc 4 5 (by decide)
   let u4 := rowABlock.res.st.toState u3 (rowABlock.res.pc.eval u3 + ((pc + W 16) - 0x1000#64))
   have hrA : Steps im u3 5 5 u4 := symRun_reloc rowABlock (by decide) hcA u3 hu3_pc trivial
@@ -630,7 +610,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
     simp only [u4, SymState.toState_pc, rowABlock.res, E.eval]; exact bv_reloc_off pc _ _ _ rfl
   have hu4_pres : RegsPreserved [.x6, .x7, .x10, .x28] u3 u4 := SymState.regsPreserved rfl u3 _
   have hu4_mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil rfl u3 _
-  -- registers before the cell loop
   have hs_u3 : ∀ x, x ≠ .x2 → x ≠ .x5 → u3.getReg x = s.getReg x := fun x h2 h5 =>
     (hu3_reg x).trans ((hu2_pres x (by simp [h2])).trans (hu1_reg x h5))
   have hu4_x10 : u4.getReg .x10 = W (ptr + 4) := by
@@ -656,7 +635,6 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
   obtain ⟨u5, hrC, hu5_pc, hw5, hu5_x10, hu5_pres⟩ :=
     cell_loop hc hm1 hm (w - 1) e 0 13760 (ptr + 4) u4 (by omega) hu4_pc hcr he16 (by decide) (by decide)
       (by omega) (by omega)
-  -- tail block (2 instructions, row loop branch)
   have hcT : CodeAt im (pc + W 92) tailCode := CodeAt.sub hc 23 2 (by decide)
   let u6 := tailBlock.res.st.toState u5 (tailBlock.res.pc.eval u5 + ((pc + W 92) - 0x1000#64))
   have hrT : Steps im u5 2 2 u6 := symRun_reloc tailBlock (by decide) hcT u5 hu5_pc trivial
@@ -769,7 +747,6 @@ theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat
 def tabSteps (w : Nat) : Nat := 1 + 9 * (10 + 14 * (w - 1)) + 3
 def tabCycles (w : Nat) : Nat := 1 + 9 * (10 + 20 * (w - 1)) + 3
 
-/-- The generator routine: one padded table from `base`, descriptors from `dp`. -/
 theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base dp : Nat} {ds : List Nat}
     (hm1 : 1 ≤ m) (hm : m < 16) (hw : 2 ≤ w) (hds : ds.length = 9)
     (hb : base % 4 = 0) (hz : base + 4 * (9 * w + 1) ≤ MEMORY_BYTES) (hdp : dp % 2 = 0)
@@ -782,7 +759,6 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
       Wrote s t base (tabCells m w ds) ∧ t.getReg .x10 = W (base + 4 * (9 * w + 1)) ∧
       t.getReg .x2 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
   have hmem := mem24
-  -- addi a4, zero, 9
   have hcP : CodeAt im (pc + W 0) proCode := CodeAt.sub hc 0 1 (by decide)
   let u1 := proBlock.res.st.toState s (proBlock.res.pc.eval s + ((pc + W 0) - 0x1000#64))
   have hrP : Steps im s 1 1 u1 := symRun_reloc proBlock (by decide) hcP s (by rw [hpc]; exact (BitVec.add_zero pc).symm) trivial
@@ -807,7 +783,6 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
     rows_run (tabBody_of hc) hm1 hm hw ds u1 dp base (by omega) (by omega) hu1_pc r1 (by omega) (by omega) hdesc1 hb
       (by rw [hds]; nlinarith) (by rw [hds]; omega)
   rw [hds] at r2
-  -- sw zero, 0(a0) (the pad cell)
   have hfZ : fetch im u2 = some (.base (.SW .x10 .x0 0#12)) := by
     rw [CodeAt.fetch_at hc 25 0x00052023#32 rfl u2 (by rw [hu2_pc])]; rfl
   have hrZ := step_sw hfZ (p := base + 4 * w * 9) (v := 0) (by rw [r2.x10]; exact BitVec.add_zero _) rfl
@@ -817,7 +792,6 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
   have hw3 : Wrote u2 u3 (base + 4 * w * 9) [0] :=
     (Wrote.one u2 (by omega) (by omega) (show 0 < 2 ^ 32 by decide)).congr (fun _ => MachineState.getMem_setPC)
   have hu3_reg : ∀ x, u3.getReg x = u2.getReg x := fun _ => rfl
-  -- addi a0, a0, 4
   have hcF : CodeAt im (pc + W 104) finCode := CodeAt.sub hc 26 1 (by decide)
   let u4 := finBlock.res.st.toState u3 (finBlock.res.pc.eval u3 + ((pc + W 104) - 0x1000#64))
   have hrF : Steps im u3 1 1 u4 := symRun_reloc finBlock (by decide) hcF u3 hu3_pc trivial
@@ -828,7 +802,6 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
   have hu4_x10 : u4.getReg .x10 = W (base + 4 * (9 * w + 1)) := by
     simp only [u4, SymState.toState_getReg, finBlock.res, RegFile.get, E.eval, BinOp.eval, hu3_reg, r2.x10]
     rw [bv_ofNat_add]; congr 1; ring
-  -- jalr zero, ra, 0
   have hfJ : fetch im u4 = some (.base (.JALR .x0 .x1 0#12)) := by
     rw [CodeAt.fetch_at hc 27 0x00008067#32 rfl u4 (by rw [hu4_pc])]; rfl
   have hrJ := BootNtt.Steps.of_jalr_reg hfJ
@@ -872,7 +845,6 @@ theorem tab_body_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w b
       Wrote s t base (tabCells m w ds) ∧ t.getReg .x10 = W (base + 4 * (9 * w + 1)) ∧
       t.getReg .x2 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
   have hmem := mem24
-  -- addi a4, zero, 9
   have hcP : CodeAt im (pc + W 0) proCode := CodeAt.sub hc 0 1 (by decide)
   let u1 := proBlock.res.st.toState s (proBlock.res.pc.eval s + ((pc + W 0) - 0x1000#64))
   have hrP : Steps im s 1 1 u1 := symRun_reloc proBlock (by decide) hcP s (by rw [hpc]; exact (BitVec.add_zero pc).symm) trivial
@@ -897,7 +869,6 @@ theorem tab_body_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w b
     rows_run hc hm1 hm hw ds u1 dp base (by omega) (by omega) hu1_pc r1 (by omega) (by omega) hdesc1 hb
       (by rw [hds]; nlinarith) (by rw [hds]; omega)
   rw [hds] at r2
-  -- sw zero, 0(a0) (the pad cell)
   have hfZ : fetch im u2 = some (.base (.SW .x10 .x0 0#12)) := by
     rw [CodeAt.fetch_at hc 25 0x00052023#32 rfl u2 (by rw [hu2_pc])]; rfl
   have hrZ := step_sw hfZ (p := base + 4 * w * 9) (v := 0) (by rw [r2.x10]; exact BitVec.add_zero _) rfl
@@ -907,7 +878,6 @@ theorem tab_body_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w b
   have hw3 : Wrote u2 u3 (base + 4 * w * 9) [0] :=
     (Wrote.one u2 (by omega) (by omega) (show 0 < 2 ^ 32 by decide)).congr (fun _ => MachineState.getMem_setPC)
   have hu3_reg : ∀ x, u3.getReg x = u2.getReg x := fun _ => rfl
-  -- addi a0, a0, 4
   have hcF : CodeAt im (pc + W 104) finCode := CodeAt.sub hc 26 1 (by decide)
   let u4 := finBlock.res.st.toState u3 (finBlock.res.pc.eval u3 + ((pc + W 104) - 0x1000#64))
   have hrF : Steps im u3 1 1 u4 := symRun_reloc finBlock (by decide) hcF u3 hu3_pc trivial
@@ -938,9 +908,7 @@ theorem tab_body_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w b
       hu2_pres x hx, hu1_pres x (not_mem_of hx (by simp))]
 
 
-/-! ### 9. The tables -/
 
-/-- Little-endian dwords from consecutive 32-bit cells. -/
 def pairWords : List Nat → List Nat
   | a :: b :: r => (a + 2 ^ 32 * b) :: pairWords r
   | _ => []
@@ -982,7 +950,6 @@ where
 theorem wordsLE_length' (ws : List Nat) : (wordsLE ws).length = 8 * ws.length := by
   rw [Survive.wordsLE_length]; ring
 
-/-- Cells read back as `DataAt` of their dword bytes. -/
 theorem dataAt_of_cells {t : MachineState} {base : Nat} {cs : List Nat}
     (hcells : ∀ g < cs.length, w32 t (base + 4 * g) = cs.getD g 0)
     (hb : base % 8 = 0) (hz : base + 4 * cs.length ≤ MEMORY_BYTES) :
@@ -1010,7 +977,6 @@ theorem tabWords_odd3 : wordsLE (pairWords (tabCells 7 43 descOdd)) = paddedFold
 theorem tabWords_even : wordsLE (pairWords (tabCells 6 54 descEven ++ [0])) = paddedFoldTable (row91 0) := by
   decide +kernel
 
-/-- Descriptor halfwords as data bytes. -/
 def descBytes (ds : List Nat) : List Byte := ds.flatMap fun d => bytesLE d 2
 
 theorem half_of_dataAt {bs : List Byte} {base : Nat} {s : MachineState} (h : DataAt bs base s)

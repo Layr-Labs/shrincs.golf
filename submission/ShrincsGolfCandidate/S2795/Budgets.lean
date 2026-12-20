@@ -19,7 +19,6 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Scheme
 open scoped BigOperators ENNReal
 
-/-- Sign every message under the same oracle: does each one get a signature? -/
 noncomputable def signsAll (sk : SecretKey) : OracleComp HashSpec Bool :=
   (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true
 
@@ -37,14 +36,11 @@ theorem eval_signsAll (h : Hash) (sk : SecretKey) :
   rw [signsAll, key]
   simp only [Finset.mem_toList, Finset.mem_univ, true_implies]
 
-/-- Every message can be signed (`BudF.lean`). -/
 theorem sign_fail_le (sk : SecretKey) : Pr[= false | withRandomOracle (signsAll sk)] ≤ ((2 : ENNReal) ^ 128)⁻¹ :=
   BudF.sign_fail_le_proof sk (signsAll sk) fun h => eval_signsAll h sk
 
-/-- The signing moment (`BudVSign.lean`). -/
 theorem V_signIdeal_le (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 := SignV.V_signIdeal_le_proof sk msg
 
-/-! ### Completeness -/
 
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
@@ -92,7 +88,6 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
-/-- **Completeness.** -/
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub95 layout image).Completeness := by
   intro sk
@@ -115,7 +110,6 @@ theorem submission_completeness {layout : Layout} {image : Program → Riscv.Ima
     cases hf
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
 
-/-! ### Compression budgets -/
 
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
@@ -204,7 +198,6 @@ private theorem moment_of_bound (lambda budget count : Nat) (hpos : 0 < budget) 
   apply (div_le_iff₀ (by exact_mod_cast hpos : (0 : ℝ) < budget)).mpr
   exact mul_le_mul_of_nonneg_left (by exact_mod_cast hle) (Nat.cast_nonneg lambda)
 
-/-- **Compression budgets** (`.keygen` deterministic `394,347 ≤ 395,263`; `.sign` moment `≤ 2^16`). -/
 theorem submission_compressionBudgets {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (hcomp : CompRefines layout image) :
     (sub95 layout image).CompressionBudgets := by
@@ -251,7 +244,6 @@ theorem submission_compressionBudgets {layout : Layout} {image : Program → Ris
     rw [expectedValue_countBlocks_eq_V zSign (signIdeal sk msg)]
     exact V_signIdeal_le sk msg
 
-/-- **Verification compression limit**: every run spends at most 2,288 blocks, and `5024 * 2288 ≤ 4121 * 2790`. -/
 theorem submission_verificationCompressionLimit {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefines layout image) : (sub95 layout image).VerificationCompressionLimit := by
   intro h input

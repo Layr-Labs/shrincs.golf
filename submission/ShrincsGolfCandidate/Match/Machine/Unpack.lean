@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-16 (Yukon, digit calls): follow the digit calls; the field code sits 122 words lower and the unpacker takes 223 more cycles.
 -- Modified 2026-12-16 (Yukon, scan loop): follow the scan loop; the field code sits two words lower and the unpacker takes 1,091 more cycles.
 -- Modified 2026-12-16 (Yukon, limb loop): follow the limb-copy loop; the field code sits 250 words lower and the unpacker saves 88 cycles.
@@ -9,7 +10,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
 
-/-! The 133 chain slots and five carry fields after the suffix decoder. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -22,7 +22,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8192
 
-/-- Aligned input load from the signature base with a fixed bias. -/
 def src (bias : Word) (off j : Nat) : Addr :=
   ⟨some (.reg .x8), BitVec.ofNat 64 (8 * (off / 64 + j)) - bias⟩
 
@@ -146,8 +145,6 @@ theorem wire_pair {s : MachineState} {raw : Sig} (bias : Word) (hs : s.getReg .x
         E.eval, BinOp.eval, Addr.toE_eval, src_eq bias hs, shift_val hk,
         shift_val (by omega : 64-off%64 < 64), shift_val (by omega : 128-w < 64)] using he
 
-/-- A three-word window used by the shared path decoder. Splitting the
-left shift avoids a masked shift by 64 on an aligned field. -/
 def pathPart (off j : Nat) : E :=
   let a := (src 2048#64 off j).toE.ld
   let b := (src 2048#64 off (j+1)).toE.ld
@@ -497,22 +494,8 @@ private theorem rad_bounds (i : Nat) (hi : i < 179) :
   have := H _ hm
   omega
 
-private def returnCode := [0x00100513#32, 0x00008067#32]
-shrincs_block returnBlock := symRun {} returnCode (suffixPC 291) 2
-
-private theorem do_return (s : MachineState) (hp : s.pc = suffixPC (start false 5)) :
-    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
-      RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have he : wireCarryStart 5 = 291 := by decide +kernel
-  have hc := codeAt_wireReturn
-  rw [he] at hc
-  simp only [start, Bool.false_eq_true, if_false] at hp
-  rw [he] at hp
-  have st := symRun_sound returnBlock hc s hp (by simp [Result.obligs, returnBlock.res, Oblig.all])
-  exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
-
 private def unpackRanges : List (Nat × Nat) :=
-  [(0x1060, 0x1070), (0x1090, 0x10e0), (0x1a20, 0x1a48),
+  [(0x1060, 0x1070), (0x1090, 0x10e8), (0x1a20, 0x1a48),
     (0x2000, 0x30a0), (0x4000, 0x4598), (0x5000, 0x5098)]
 
 private theorem unpack_frame {s t : MachineState} {rs : List (Nat × Nat)}
@@ -520,32 +503,44 @@ private theorem unpack_frame {s t : MachineState} {rs : List (Nat × Nat)}
     MemEqOutside unpackRanges s t := hm.mono fun _ ha r hr => ha r (h r hr)
 
 
-/-- One cursor for the input bits and one each for the digit and result. -/
-private def chainOff (i : Nat) := 91 + 121*i
-private def chainDigit (i : Nat) := BitVec.ofNat 64 (suffixDigitAddr (10+i))
-private def chainClob : List Reg :=
-  [.x5,.x6,.x7,.x11,.x12,.x13,.x15,.x16,.x17,.x20,.x28]
+/-! The field loop (C15). Field `f < 138` in execution order: chains 0..132, the top quotient
+133, the carried quotients 134..137. The bit offset runs on across all of them. -/
 
-private def chainPC (i : Nat) :=
-  if i < 133 then suffixPC 190 else suffixPC (wireCarryStart 0)
+private def fldOff (f : Nat) : Nat := if f ≤ 133 then 91 + 121*f else 16264 + 105*(f-134)
+private def fldW (f : Nat) : Nat := if f < 133 then 121 else if f = 133 then 80 else 105
+private def fldIdx (f : Nat) : Nat := if f < 133 then 10+f else f-128
+private def fldSlot (f : Nat) : Nat := if f < 133 then slotA f else 0x1090 + 16*(f-133)
+private def fldStride (f : Nat) : Nat := if f < 133 then 32 else 16
+private def fldEnd (f : Nat) : Nat := if f < 133 then 0x4478 else if f = 133 then 0x4030 else 0x4050
+private def fldLast (f : Nat) : Bool := f == 132 || f == 133 || f == 137
+private def fldMask (f : Nat) : Word := BitVec.ofNat 64 (2^64 - fldW f)
+private def fldClob : List Reg :=
+  [.x5,.x6,.x7,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x20,.x28,.x29,.x31]
 
-private def ChainState (s : MachineState) (i : Nat) : Prop :=
-  s.pc = chainPC i ∧ s.getReg .x12 = BitVec.ofNat 64 (chainOff i) ∧
-    s.getReg .x13 = chainDigit i ∧ s.getReg .x15 = 0x4478#64 ∧
-    s.getReg .x20 = BitVec.ofNat 64 (slotA i)
+private def FieldRegs (s : MachineState) (f : Nat) : Prop :=
+  s.getReg .x12 = BitVec.ofNat 64 (fldOff f) ∧
+  s.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx f)) ∧
+  s.getReg .x15 = BitVec.ofNat 64 (fldEnd f) ∧
+  s.getReg .x20 = BitVec.ofNat 64 (fldSlot f) ∧
+  s.getReg .x14 = BitVec.ofNat 64 (fldW f) ∧
+  s.getReg .x29 = fldMask f ∧
+  s.getReg .x31 = BitVec.ofNat 64 (fldStride f)
 
-private def chainSeed (i : Nat) : SymState :=
-  let r := RegFile.init.set .x12 (.c (BitVec.ofNat 64 (chainOff i)))
-  let r := (r.set .x13 (.c (chainDigit i))).set .x15 (.c 0x4478#64)
-  ⟨r.set .x20 (.c (BitVec.ofNat 64 (slotA i))), [], []⟩
+private def fldSeed (f : Nat) : SymState :=
+  let r := RegFile.init.set .x12 (.c (BitVec.ofNat 64 (fldOff f)))
+  let r := r.set .x13 (.c (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f))))
+  let r := r.set .x15 (.c (BitVec.ofNat 64 (fldEnd f)))
+  let r := r.set .x20 (.c (BitVec.ofNat 64 (fldSlot f)))
+  let r := r.set .x14 (.c (BitVec.ofNat 64 (fldW f)))
+  let r := r.set .x29 (.c (fldMask f))
+  ⟨r.set .x31 (.c (BitVec.ofNat 64 (fldStride f))), [], []⟩
 
-private theorem chainSeed_eq {i : Nat} {s : MachineState} (hi : i < 133)
-    (h : ChainState s i) : (chainSeed i).toState s (suffixPC 190) = s := by
-  obtain ⟨hp,a,b,c,d⟩ := h
-  rw [chainPC, if_pos hi] at hp
+private theorem fldSeed_eq {f : Nat} {s : MachineState} (hp : s.pc = suffixPC 204)
+    (h : FieldRegs s f) : (fldSeed f).toState s (suffixPC 204) = s := by
+  obtain ⟨a,b,c,d,e,g,k⟩ := h
   refine MachineState.ext' ?_ rfl rfl hp.symm rfl rfl rfl rfl
   funext x
-  cases x <;> first | rfl | exact a.symm | exact b.symm | exact c.symm | exact d.symm
+  cases x <;> first | rfl | exact a.symm | exact b.symm | exact c.symm | exact d.symm | exact e.symm | exact g.symm | exact k.symm
 
 private def chainPiece (off j : Nat) : E :=
   let srcAt (k : Nat) := E.ld (.c (BitVec.ofNat 64 (80 + 8*(off/64+k))))
@@ -553,148 +548,332 @@ private def chainPiece (off j : Nat) : E :=
   .bin .or (.bin .srl (srcAt j) (.c cur))
     (.bin .sll (.bin .sll (srcAt (j+1)) (.c 1#64)) (.c (cur ^^^ 63#64)))
 
-private def chainHigh (off : Nat) : E :=
-  .bin .srl (.bin .sll (chainPiece off 1) (.c 7#64)) (.c 7#64)
+private def fldHigh (off : Nat) (m : Word) : E :=
+  .bin .srl (.bin .sll (chainPiece off 1) (.c m)) (.c m)
 
-private def chainResult (i : Nat) (rf : RegFile) : Result :=
-  let a := slotA i
-  let d := E.ld (.c (chainDigit i))
-  let h := E.bin .or (chainHigh (chainOff i)) (.bin .sll d (.c 57#64))
+private def fldResult (f : Nat) (rf : RegFile) : Result :=
+  let a := fldSlot f
+  let d := E.ld (.c (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f))))
+  let h := E.bin .or (fldHigh (fldOff f) (fldMask f)) (.bin .sll d (.c (BitVec.ofNat 64 (fldW f))))
   let out : SymMem := [
-    (⟨none, BitVec.ofNat 64 (a+16)⟩, .bin .srl d (.c 7#64)),
+    (⟨none, BitVec.ofNat 64 (a+16)⟩, .bin .srl d (.c (fldMask f))),
     (⟨none, BitVec.ofNat 64 (a+8)⟩, h),
-    (⟨none, BitVec.ofNat 64 a⟩, chainPiece (chainOff i) 0)]
-  ⟨⟨rf, out, []⟩, .c (chainPC (i+1)), .branch, 27, 27⟩
+    (⟨none, BitVec.ofNat 64 a⟩, chainPiece (fldOff f) 0)]
+  ⟨⟨rf, out, []⟩, .c (if fldLast f then suffixPC 231 else suffixPC 204), .branch, 27, 27⟩
 
-/-- Each iteration is checked with arbitrary initial RAM. The two shift
-amounts are masked by the RV64 instructions themselves, even at k = 0. -/
-private def ChainOK (i : Nat) : Prop :=
-  ∃ rf, symRunAux {} wireChainLoop (suffixPC 190) 27 (chainSeed i) =
-      some (chainResult i rf) ∧
-    regFilePreserved chainClob rf = true ∧
-    rf.get .x12 = .c (BitVec.ofNat 64 (chainOff (i+1))) ∧
-    rf.get .x13 = .c (chainDigit (i+1)) ∧
-    rf.get .x15 = .c 0x4478#64 ∧
-    rf.get .x20 = .c (BitVec.ofNat 64 (slotA (i+1))) ∧
-    (BitVec.ofNat 64 (chainOff i)).toNat % 64 = chainOff i % 64 ∧
-    (BitVec.ofNat 64 (chainOff i) ^^^ 63#64).toNat % 64 = 63 - chainOff i % 64
+private def FieldOK (f : Nat) : Prop :=
+  ∃ rf, symRunAux {} wireFieldBody (suffixPC 204) 27 (fldSeed f) = some (fldResult f rf) ∧
+    regFilePreserved fldClob rf = true ∧
+    rf.get .x12 = .c (BitVec.ofNat 64 (fldOff f + fldW f)) ∧
+    rf.get .x13 = .c (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f) + 8)) ∧
+    rf.get .x20 = .c (BitVec.ofNat 64 (fldSlot f + fldStride f)) ∧
+    rf.get .x15 = .c (BitVec.ofNat 64 (fldEnd f)) ∧
+    rf.get .x14 = .c (BitVec.ofNat 64 (fldW f)) ∧
+    rf.get .x29 = .c (fldMask f) ∧
+    rf.get .x31 = .c (BitVec.ofNat 64 (fldStride f)) ∧
+    (BitVec.ofNat 64 (fldOff f)).toNat % 64 = fldOff f % 64 ∧
+    (BitVec.ofNat 64 (fldOff f) ^^^ 63#64).toNat % 64 = 63 - fldOff f % 64
 
+-- One symbolic pass of the loop body per field (the chain loop's per-chain check, now over all 138 fields).
 set_option maxHeartbeats 12000000 in
-private theorem chain_checked (i : Fin 133) : ChainOK i.val := by
-  fin_cases i <;> exact ⟨_,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+private theorem field_checked (f : Fin 138) : FieldOK f.val := by
+  fin_cases f <;> exact ⟨_,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-private theorem chain_pair {s : MachineState} {raw : Sig} (hr : readBuffer s 80 2754 = raw)
-    {off : Nat} (hb : off+121 ≤ 22032)
+private theorem fld_facts {f : Nat} (hf : f < 138) :
+    64 < fldW f ∧ fldW f < 128 ∧ fldOff f + fldW f ≤ 22032 ∧
+    (fldMask f).toNat % 64 = 128 - fldW f ∧ (BitVec.ofNat 64 (fldW f)).toNat % 64 = fldW f - 64 ∧
+    fldSlot f % 8 = 0 ∧ 0x1090 ≤ fldSlot f ∧ fldSlot f + 24 ≤ 0x30a0 ∧ fldIdx f < 143 ∧
+    (f < 133 → fldIdx f = 10 + f) := by
+  unfold fldMask fldW fldOff fldSlot fldIdx slotA
+  by_cases h1 : f < 133
+  · simp only [if_pos h1, if_pos (by omega : f ≤ 133)]
+    refine ⟨by decide, by decide, by omega, by decide, by decide, by omega, by omega, by omega, by omega,
+      fun _ => by first | rfl | trivial⟩
+  · by_cases h2 : f = 133
+    · subst h2; decide
+    · simp only [if_neg h1, if_neg h2, if_neg (by omega : ¬ f ≤ 133)]
+      refine ⟨by decide, by decide, by omega, by decide, by decide, by omega, by omega, by omega, by omega,
+        fun h => absurd h h1⟩
+
+private theorem fld_pair {s : MachineState} {raw : Sig} (hr : readBuffer s 80 2754 = raw)
+    {off w : Nat} (hw : 64 < w) (hu : w < 128) (hb : off+w ≤ 22032)
     (k : (BitVec.ofNat 64 off).toNat % 64 = off % 64)
-    (l : (BitVec.ofNat 64 off ^^^ 63#64).toNat % 64 = 63 - off % 64) :
-    let v := (raw.extractLsb' off 121).toNat
+    (l : (BitVec.ofNat 64 off ^^^ 63#64).toNat % 64 = 63 - off % 64)
+    {m : Word} (hm : m.toNat % 64 = 128 - w) :
+    let v := (raw.extractLsb' off w).toNat
     (chainPiece off 0).eval s = BitVec.ofNat 64 v ∧
-    (chainHigh off).eval s = BitVec.ofNat 64 (v / 2^64) := by
+    (fldHigh off m).eval s = BitVec.ofNat 64 (v / 2^64) := by
   let word := fun j => s.getMem (BitVec.ofNat 64 (80 + 8*(off/64+j)))
-  have he := pair_math (word 0) (word 1) (word 2) (k := off%64) (w := 121)
-    (by omega) (by decide) (by decide) True True (fun _ => trivial) (fun _ => trivial)
+  have he := pair_math (word 0) (word 1) (word 2) (k := off%64) (w := w)
+    (by omega) hw hu True True (fun _ => trivial) (fun _ => trivial)
   dsimp only [word] at he
-  rw [sig_window hr off 121 (by omega) hb] at he
+  rw [sig_window hr off w (by omega) hb] at he
   have hshift (x : Word) : (x <<< (1 : Nat)) <<< (63-off%64) = x <<< (64-off%64) := by
     rw [← BitVec.shiftLeft_add, show 1 + (63-off%64) = 64-off%64 by omega]
-  simpa only [chainPiece, chainHigh, E.eval, BinOp.eval, k, l,
-    show (1#64).toNat % 64 = 1 from rfl, show (7#64).toNat % 64 = 7 from rfl,
-    show (128:Nat)-121 = 7 from rfl, hshift, part, if_true, Nat.add_zero,
+  simpa only [chainPiece, fldHigh, E.eval, BinOp.eval, k, l, hm,
+    show (1#64).toNat % 64 = 1 from rfl, hshift, part, if_true, Nat.add_zero,
     show (1:Nat)+1 = 2 from rfl] using he
 
+private theorem fld_step {s : MachineState} {f : Nat} {raw : Sig} {d : Nat}
+    (hf : f < 138) (hp : s.pc = suffixPC 204) (hs : FieldRegs s f) (hraw : readBuffer s 80 2754 = raw)
+    (hd : s.getMem (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f))) = BitVec.ofNat 64 d) :
+    let v := (raw.extractLsb' (fldOff f) (fldW f)).toNat
+    let a := fldSlot f
+    ∃ t, Steps verifyImage s 27 27 t ∧
+      t.pc = (if fldLast f then suffixPC 231 else suffixPC 204) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (fldOff f + fldW f) ∧
+      t.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx f) + 8) ∧
+      t.getReg .x20 = BitVec.ofNat 64 (fldSlot f + fldStride f) ∧
+      t.getReg .x15 = s.getReg .x15 ∧ t.getReg .x14 = s.getReg .x14 ∧
+      t.getReg .x29 = s.getReg .x29 ∧ t.getReg .x31 = s.getReg .x31 ∧
+      RegsPreserved fldClob s t ∧
+      ∀ p, t.getMem p =
+        if p = BitVec.ofNat 64 (a+16) then BitVec.ofNat 64 d >>> (128 - fldW f)
+        else if p = BitVec.ofNat 64 (a+8) then
+          BitVec.ofNat 64 (v / 2^64) ||| (BitVec.ofNat 64 d <<< (fldW f - 64))
+        else if p = BitVec.ofNat 64 a then BitVec.ofNat 64 v else s.getMem p := by
+  intro v a
+  obtain ⟨rf, hc, hregs, r12, r13, r20, r15, r14, r29, r31, k, l⟩ := field_checked ⟨f, hf⟩
+  have h14 := hs.2.2.2.2.1
+  have h29 := hs.2.2.2.2.2.1
+  have h31 := hs.2.2.2.2.2.2
+  have run := (symRunAux_sound {} verifyImage s _ _ _ _ _ hc codeAt_fieldBody
+    (by simp [fldResult])).1
+  rw [fldSeed_eq hp hs] at run
+  have F := fld_facts hf
+  refine ⟨_, run, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved hregs s _, ?_⟩
+  · rw [Result.toState, SymState.toState_getReg]; exact congrArg (fun e : E => e.eval s) r12
+  · rw [Result.toState, SymState.toState_getReg]; exact congrArg (fun e : E => e.eval s) r13
+  · rw [Result.toState, SymState.toState_getReg]; exact congrArg (fun e : E => e.eval s) r20
+  · rw [Result.toState, SymState.toState_getReg]
+    exact (congrArg (fun e : E => e.eval s) r15).trans hs.2.2.1.symm
+  · rw [Result.toState, SymState.toState_getReg]; exact (congrArg (fun e : E => e.eval s) r14).trans h14.symm
+  · rw [Result.toState, SymState.toState_getReg]; exact (congrArg (fun e : E => e.eval s) r29).trans h29.symm
+  · rw [Result.toState, SymState.toState_getReg]; exact (congrArg (fun e : E => e.eval s) r31).trans h31.symm
+  · intro p
+    have pair := fld_pair hraw F.1 F.2.1 F.2.2.1 k l F.2.2.2.1
+    simp only [Result.toState, SymState.toState_getMem, fldResult, memEval, Addr.eval, E.eval, BinOp.eval,
+      hd, pair.1, pair.2, F.2.2.2.1, F.2.2.2.2.1, v, a]
 
-private theorem chain_step {s : MachineState} {i : Nat} {raw : Sig} {d : Nat}
-    (hi : i < 133) (hs : ChainState s i) (hraw : readBuffer s 80 2754 = raw)
-    (hd : s.getMem (chainDigit i) = BitVec.ofNat 64 d) (hd' : d < 512) :
-    let v := (raw.extractLsb' (chainOff i) 121).toNat
-    ∃ t, Steps verifyImage s 27 27 t ∧ ChainState t (i+1) ∧
-      RegsPreserved chainClob s t ∧ Stored t true i (v+d*2^121) ∧
-      ∀ a : Word, a.toNat < dst true i ∨ dst true i + 24 ≤ a.toNat →
-        t.getMem a = s.getMem a := by
-  intro v
-  obtain ⟨rf, hc, hregs, r12, r13, r15, r20, k, l⟩ := chain_checked ⟨i,hi⟩
-  let r := chainResult i rf
-  have run := (symRunAux_sound {} verifyImage s _ _ _ _ _ hc codeAt_wireLoop
-    (by simp [chainResult])).1
-  change Steps verifyImage ((chainSeed i).toState s (suffixPC 190)) 27 27
-    (r.st.toState s (chainPC (i+1))) at run
-  rw [chainSeed_eq hi hs] at run
-  refine ⟨_, run, ?_, SymState.regsPreserved hregs s _, ?_⟩
-  · refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> rw [SymState.toState_getReg]
-    · exact congrArg (fun e : E => e.eval s) r12
-    · exact congrArg (fun e : E => e.eval s) r13
-    · exact congrArg (fun e : E => e.eval s) r15
-    · exact congrArg (fun e : E => e.eval s) r20
-  · apply store_words (s := s) (c := true) (i := i) (v := v) (w := 121)
-      hi (.inr (.inr rfl)) (fun _ => rfl) (BitVec.isLt _) hd'
-    intro p
-    have pair := chain_pair hraw (off := chainOff i) (by unfold chainOff; omega) k l
-    simp only [SymState.toState_getMem, r, chainResult, memEval, Addr.eval, dst,
-      true_and, if_true, E.eval, BinOp.eval, hd, pair.1, pair.2,
-      show (7#64 : Word).toNat % 64 = 7 from rfl,
-      show (57#64 : Word).toNat % 64 = 57 from rfl,
-      show (121:Nat)-64 = 57 from rfl, v]
+private def fldValue (raw : Sig) (ds : List Nat) (f : Nat) : Nat :=
+  (raw.extractLsb' (fldOff f) (fldW f)).toNat + ds.getD (fldIdx f) 0 * 2 ^ fldW f
 
-shrincs_block chainInitBlock := symRun {} wireChainInit (suffixPC 187) 3
+private def fldWords (f : Nat) : Nat := if f < 133 then 3 else 2
 
-private theorem chain_prefix (s : MachineState) (raw : Sig) (ds : List Nat)
-    (hp : s.pc = VF_PC_unpack_chains) (hr : readBuffer s 80 2754 = raw)
-    (hd : DigitsAt s ds) (bd : ∀ j < 179, ds.getD j 0 < 512)
-    (h9 : s.getReg .x9 = 0x4000#64) (h20 : s.getReg .x20 = 0x2000#64) :
-    ∀ i ≤ 133, ∃ t, Steps verifyImage s (3+27*i) (3+27*i) t ∧
-      ChainState t i ∧ RegsPreserved chainClob s t ∧ MemEqOutside [fieldRange true] s t ∧
-      ∀ j < i, Stored t true j (fieldValue raw ds true j) := by
-  intro i
-  induction i with
-  | zero =>
-    intro _
-    have run := symRun_sound chainInitBlock codeAt_wireInit s hp
-      (by simp [Result.obligs, chainInitBlock.res, Oblig.all])
-    refine ⟨_, run, ⟨rfl, rfl, ?_, ?_, h20⟩, SymState.regsPreserved rfl s _,
-      fun _ _ => rfl, by intros; omega⟩
-    · change s.getReg .x9 + 80#64 = chainDigit 0
-      rw [h9]; rfl
-    · change s.getReg .x9 + 1144#64 = 0x4478#64
-      rw [h9]; rfl
-  | succ i ih =>
-    intro hi
-    obtain ⟨u, run, hu, ru, mu, old⟩ := ih (by omega)
-    have hraw := (keep_sig mu (by decide) (by decide)).trans hr
-    have dg : u.getMem (chainDigit i) = BitVec.ofNat 64 (ds.getD (10+i) 0) := by
-      rw [mu _ (by
-        intro a ha
-        rw [List.mem_singleton.1 ha]
-        right
-        change 0x30a0 ≤ (BitVec.ofNat 64 (suffixDigitAddr (10+i))).toNat
-        rw [bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
-        unfold suffixDigitAddr; omega)]
-      exact hd (10+i) (by omega)
-    obtain ⟨t, step, ht, rt, new, keep⟩ := chain_step hi hu hraw dg (bd (10+i) (by omega))
-    have len : 3 + 27*i + 27 = 3 + 27*(i+1) := by omega
-    refine ⟨t, (run.trans step).of_eq len len, ht,
-      ru.trans rt (fun _ h => h) (fun _ h => h), mu.trans ?_, ?_⟩
-    · intro a ha
-      apply keep
-      have hb := ha _ List.mem_cons_self
-      have he := field_hit (c := true) (i := i) hi
-      change (fieldRange true).1 ≤ dst true i ∧ dst true i + 24 ≤ (fieldRange true).2 at he
+private def FStored (s : MachineState) (f v : Nat) : Prop :=
+  ∀ j < fldWords f, s.getMem (BitVec.ofNat 64 (fldSlot f + 8*j)) = BitVec.ofNat 64 (v / 2^(64*j))
+
+private theorem fld_store {s t : MachineState} {f d v : Nat} (hf : f < 138)
+    (hv : v < 2 ^ fldW f) (hd : d < 512) (hc : f < 133 → d < 256)
+    (hm : ∀ p, t.getMem p =
+        if p = BitVec.ofNat 64 (fldSlot f+16) then BitVec.ofNat 64 d >>> (128 - fldW f)
+        else if p = BitVec.ofNat 64 (fldSlot f+8) then
+          BitVec.ofNat 64 (v / 2^64) ||| (BitVec.ofNat 64 d <<< (fldW f - 64))
+        else if p = BitVec.ofNat 64 (fldSlot f) then BitVec.ofNat 64 v else s.getMem p) :
+    FStored t f (v + d * 2 ^ fldW f) ∧
+    ∀ x : Word, x.toNat < fldSlot f ∨ fldSlot f + 24 ≤ x.toNat → t.getMem x = s.getMem x := by
+  have F := fld_facts hf
+  have ha : fldSlot f + 24 < 2^64 := by omega
+  have ne {j k : Nat} (hj : j ≤ 16) (hk : k ≤ 16) (hn : j ≠ k) :
+      BitVec.ofNat 64 (fldSlot f+j) ≠ BitVec.ofNat 64 (fldSlot f+k) := by
+    intro he
+    have := congrArg BitVec.toNat he
+    rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this
+    omega
+  have hw : fldW f = 80 ∨ fldW f = 105 ∨ fldW f = 121 := by
+    unfold fldW; split_ifs <;> simp
+  constructor
+  · intro j hj
+    have h3 : j < 3 := by unfold fldWords at hj; split at hj <;> omega
+    interval_cases j
+    · have h1 := ne (j := 0) (k := 16) (by decide) (by decide) (by decide)
+      have h2 := ne (j := 0) (k := 8) (by decide) (by decide) (by decide)
+      rw [Nat.add_zero] at h1 h2
+      simp only [Nat.mul_zero, Nat.add_zero, hm, h1, h2, if_false, if_true, pow_zero, Nat.div_one]
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      rcases hw with h|h|h <;> rw [h] at hv ⊢ <;> omega
+    · rw [hm, if_neg (ne (by decide) (by decide) (by decide)), if_pos rfl]
+      rw [or_glue (by rcases hw with h|h|h <;> rw [h] at hv ⊢ <;> omega) (by omega)]
+      congr 1
+      rcases hw with h|h|h <;> rw [h] at hv ⊢ <;> omega
+    · have hc3 : f < 133 := by unfold fldWords at hj; split at hj <;> omega
+      have h121 : fldW f = 121 := by unfold fldW; simp [hc3]
+      rw [hm, if_pos rfl, h121]
+      rw [h121] at hv
+      have := hc hc3
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega), Nat.shiftRight_eq_div_pow,
+        BitVec.toNat_ofNat]
       omega
-    · intro j hj
-      by_cases h : j = i
-      · subst j; exact new
-      intro k hk
-      rw [keep _ (.inl (earlier (c := true) (i := i) (j := j) (k := k) hi (by omega) hk))]
-      exact old j (by omega) _ hk
+  · intro x hout
+    rw [hm, if_neg, if_neg, if_neg]
+    · rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hout; omega
+    · rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hout; omega
+    · rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hout; omega
 
-private theorem unpack_good (hd : FamilyChecked false)
-    (s : MachineState) (raw : Sig) (p : ParsedSig)
+/-- A run of the loop from field `a` to field `b` (exclusive), entered at the loop head. -/
+private theorem fld_run (a b : Nat) (hb : b ≤ 138) (lo hi : Nat)
+    (hmid : ∀ f, a ≤ f → f + 1 < b → fldLast f = false)
+    (hnext : ∀ f, a ≤ f → f + 1 < b → fldEnd (f+1) = fldEnd f ∧ fldW (f+1) = fldW f ∧
+      fldStride (f+1) = fldStride f ∧ fldOff (f+1) = fldOff f + fldW f ∧
+      fldIdx (f+1) = fldIdx f + 1 ∧ fldSlot (f+1) = fldSlot f + fldStride f)
+    (hin : ∀ f, a ≤ f → f < b → lo ≤ fldSlot f ∧ fldSlot f + 24 ≤ hi)
+    (hsep : ∀ g f, a ≤ g → g < f → f < b → ∀ j < fldWords g, fldSlot g + 8*j + 8 ≤ fldSlot f)
+    (hlo : 2834 ≤ lo) (hal : lo % 8 = 0 ∧ hi % 8 = 0) (hhi : hi ≤ 0x4000)
+    (s : MachineState) (raw : Sig) (ds : List Nat)
+    (hp : s.pc = suffixPC 204) (hs : FieldRegs s a) (hr : readBuffer s 80 2754 = raw)
+    (hd : DigitsAt s ds) (bd : ∀ j < 179, ds.getD j 0 < 512)
+    (bc : ∀ j, 10 ≤ j → j < 179 → ds.getD j 0 < 256) :
+    ∀ k, a + k ≤ b → 0 < k → ∃ t, Steps verifyImage s (27*k) (27*k) t ∧
+      t.pc = (if fldLast (a+k-1) then suffixPC 231 else suffixPC 204) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (fldOff (a+k-1) + fldW (a+k-1)) ∧
+      t.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx (a+k-1)) + 8) ∧
+      t.getReg .x20 = BitVec.ofNat 64 (fldSlot (a+k-1) + fldStride (a+k-1)) ∧
+      t.getReg .x31 = BitVec.ofNat 64 (fldStride (a+k-1)) ∧
+      (a + k < b → FieldRegs t (a+k)) ∧
+      RegsPreserved fldClob s t ∧ MemEqOutside [(lo, hi)] s t ∧
+      ∀ f, a ≤ f → f < a+k → FStored t f (fldValue raw ds f) := by
+  intro k
+  induction k with
+  | zero => intro _ h; omega
+  | succ k ih =>
+    intro hk _
+    -- the state before field a+k
+    obtain ⟨u, su, pu, ru, mu, old, hsu⟩ : ∃ u, Steps verifyImage s (27*k) (27*k) u ∧ u.pc = suffixPC 204 ∧
+        RegsPreserved fldClob s u ∧ MemEqOutside [(lo, hi)] s u ∧
+        (∀ f, a ≤ f → f < a+k → FStored u f (fldValue raw ds f)) ∧ FieldRegs u (a+k) := by
+      by_cases hk0 : k = 0
+      · subst hk0
+        exact ⟨s, Steps.refl s, hp, RegsPreserved.refl _ _, MemEqOutside.refl _ _,
+          fun f h1 h2 => by omega, by simpa using hs⟩
+      obtain ⟨u, su, pu, _, _, _, _, fu, ru, mu, old⟩ := ih (by omega) (by omega)
+      refine ⟨u, su, ?_, ru, mu, old, fu (by omega)⟩
+      rw [pu, hmid (a+k-1) (by omega) (by omega)]; rfl
+    have hf : a + k < 138 := by omega
+    have F := fld_facts hf
+    have hraw := (keep_sig mu (by simp; omega) (by simp; omega)).trans hr
+    have dg : u.getMem (BitVec.ofNat 64 (suffixDigitAddr (fldIdx (a+k)))) =
+        BitVec.ofNat 64 (ds.getD (fldIdx (a+k)) 0) := by
+      rw [mu _ (by
+        intro r hr'
+        rw [List.mem_singleton.1 hr', bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
+        right; unfold suffixDigitAddr; omega)]
+      exact hd _ (by omega)
+    obtain ⟨t, st, pt, t12, t13, t20, t15, t14, t29, t31, rt, mt⟩ := fld_step hf pu hsu hraw dg
+    have hv := (raw.extractLsb' (fldOff (a+k)) (fldW (a+k))).isLt
+    obtain ⟨new, keep⟩ := fld_store hf hv (bd _ (by omega))
+      (fun h => bc _ (by rw [F.2.2.2.2.2.2.2.2.2 h]; omega) (by omega)) mt
+    have hin' := hin (a+k) (by omega) (by omega)
+    have h31u := hsu.2.2.2.2.2.2
+    refine ⟨t, (su.trans st).of_eq (by ring) (by ring), by simpa using pt, by simpa using t12,
+      by simpa using t13, by simpa using t20, by rw [show a + (k+1) - 1 = a+k by omega, t31, h31u], ?_,
+      ru.trans rt (fun _ h => h) (fun _ h => h), mu.trans ?_, ?_⟩
+    · intro hlt
+      obtain ⟨e1, e2, e3, e4, e5, e6⟩ := hnext (a+k) (by omega) (by omega)
+      obtain ⟨_, _, h15, _, h14, h29, h31⟩ := hsu
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [show a + (k+1) = a+k+1 by omega, t12, e4]
+      · rw [show a + (k+1) = a+k+1 by omega, t13, e5]; unfold suffixDigitAddr; congr 1
+      · rw [show a + (k+1) = a+k+1 by omega, t15, h15, e1]
+      · rw [show a + (k+1) = a+k+1 by omega, t20, e6]
+      · rw [show a + (k+1) = a+k+1 by omega, t14, h14, e2]
+      · rw [show a + (k+1) = a+k+1 by omega, t29, h29, fldMask, fldMask, e2]
+      · rw [show a + (k+1) = a+k+1 by omega, t31, h31, e3]
+    · intro x hx
+      apply keep
+      have := hx _ List.mem_cons_self
+      omega
+    · intro f h1 h2
+      by_cases h : f = a + k
+      · subst h; exact new
+      intro j hj
+      have hf' := hin f h1 (by omega)
+      have hj3 : j < 3 := by unfold fldWords at hj; split at hj <;> omega
+      rw [keep _ (.inl (by
+        rw [bv_ofNat_toNat_of_lt (by omega)]
+        have := hsep f (a+k) h1 (by omega) (by omega) j hj; omega))]
+      exact old f h1 (by omega) j hj
+
+/-! The call blocks, the loop entry and the return. -/
+private def fldEntryCode : List (BitVec 32) := [0x40e00eb3#32]
+private def fldRetCode : List (BitVec 32) := [0x000f0067#32]
+shrincs_block call1Block := symRun {} wireCall1 (suffixPC 187) 6
+shrincs_block call2Block := symRun {} wireCall2 (suffixPC 193) 6
+shrincs_block call3Block := symRun {} wireCall3 (suffixPC 199) 4
+shrincs_block fldEntryBlock := symRun {} fldEntryCode (suffixPC 203) 1
+shrincs_block fldRetBlock := symRun {} fldRetCode (suffixPC 231) 1
+
+private theorem fld_enter (s : MachineState) (hp : s.pc = suffixPC 203) :
+    ∃ t, Steps verifyImage s 1 1 t ∧ t.pc = suffixPC 204 ∧
+      t.getReg .x29 = 0#64 - s.getReg .x14 ∧ RegsPreserved [.x29] s t ∧ ∀ x, t.getMem x = s.getMem x := by
+  have st := symRun_sound fldEntryBlock codeAt_fieldEntry s hp
+    (by simp [Result.obligs, fldEntryBlock.res, Oblig.all])
+  exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
+
+private theorem fld_ret (s : MachineState) (hp : s.pc = suffixPC 231) (dst : Word)
+    (h : s.getReg .x30 &&& ~~~1#64 = dst) : Steps verifyImage s 1 1 (s.setPC dst) := by
+  have hf := (CodeAt.fetch_at codeAt_fieldRet 0 _ rfl s (by simpa using hp)).trans
+    (rfl : decodeInstruction 0x000f0067#32 = some (.base (.JALR .x0 .x30 0)))
+  have hs : ordinaryStep s (.base (.JALR .x0 .x30 0)) = some (s.setPC dst) := by
+    have z : signExtend12 (0#12) = 0#64 := rfl
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, z]
+    exact congrArg s.setPC (by simpa using h)
+  exact Steps.step hf hs (Steps.refl _)
+
+private theorem mask_of (w : Nat) (hw : w = 80 ∨ w = 105 ∨ w = 121) :
+    0#64 - BitVec.ofNat 64 w = BitVec.ofNat 64 (2^64 - w) := by
+  rcases hw with rfl|rfl|rfl <;> decide
+
+/-- Enter the loop from a call block: the `sub` sets the mask register. -/
+private theorem fld_entry_regs {s t : MachineState} {f : Nat} (hf : f < 138)
+    (h : t.getReg .x29 = 0#64 - s.getReg .x14) (r : RegsPreserved [.x29] s t)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 (fldOff f))
+    (h13 : s.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx f)))
+    (h15 : s.getReg .x15 = BitVec.ofNat 64 (fldEnd f))
+    (h20 : s.getReg .x20 = BitVec.ofNat 64 (fldSlot f))
+    (h14 : s.getReg .x14 = BitVec.ofNat 64 (fldW f))
+    (h31 : s.getReg .x31 = BitVec.ofNat 64 (fldStride f)) : FieldRegs t f := by
+  have hw : fldW f = 80 ∨ fldW f = 105 ∨ fldW f = 121 := by unfold fldW; split_ifs <;> simp
+  refine ⟨(r _ (by decide)).trans h12, (r _ (by decide)).trans h13, (r _ (by decide)).trans h15,
+    (r _ (by decide)).trans h20, (r _ (by decide)).trans h14, ?_, (r _ (by decide)).trans h31⟩
+  rw [h, h14, mask_of _ hw]; rfl
+
+private theorem fld_slot_chain (i : Nat) (hi : i < 133) : fldSlot i = slotA i := by
+  simp [fldSlot, hi]
+
+/-- A stored chain field is the old three-word chain store. -/
+private theorem fstored_chain {s : MachineState} {raw : Sig} {ds : List Nat} {i : Nat} (hi : i < 133)
+    (h : FStored s i (fldValue raw ds i)) : Stored s true i (fieldValue raw ds true i) := by
+  have w : fldWords i = 3 := by unfold fldWords; rw [if_pos hi]
+  have sl : fldSlot i = dst true i := by rw [fld_slot_chain i hi]; rfl
+  have o : fldOff i = offset true i := by unfold fldOff; rw [if_pos (by omega)]; rfl
+  have wd : fldW i = width true i := by unfold fldW; rw [if_pos hi]; rfl
+  have ix : fldIdx i = index true i := by unfold fldIdx; rw [if_pos hi]; rfl
+  have ev : fldValue raw ds i = fieldValue raw ds true i := by
+    unfold fldValue fieldValue; rw [o, wd, ix]
+  intro j hj
+  have e := h j (by rw [w]; exact hj)
+  rw [sl, ev] at e
+  exact e
+
+/-- A stored quotient field (top or carried) is a two-word value. -/
+private theorem fstored_w2 {s : MachineState} {f v : Nat} (hf : 133 ≤ f) (h : FStored s f v) :
+    W2At s (BitVec.ofNat 64 (fldSlot f)) v := by
+  have hw : fldWords f = 2 := by unfold fldWords; rw [if_neg (by omega)]
+  rw [W2At, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
+  refine ⟨?_, ?_⟩
+  · simpa using h 0 (by rw [hw]; omega)
+  · simpa using h 1 (by rw [hw]; omega)
+
+private theorem unpack_good (s : MachineState) (raw : Sig) (p : ParsedSig)
     (hpc : s.pc = VF_PC_unpack_sig) (hro : RodataAt s) (hraw : readBuffer s 80 2754 = raw)
     (hp : decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 11050 16996 t ∧ RegsPreserved allClob s t ∧
+    ∃ t, Steps verifyImage s 11128 17074 t ∧ RegsPreserved allClob s t ∧
       MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds) := by
-  obtain ⟨u, ds, st, pu, ru, ra, h8, h9, h18, h20, mu, hr, dec, salt, digs, nonce⟩ :=
+  obtain ⟨u, ds, st, pu, ru, ra, _, h9, h18, h20, mu, hr, dec, salt, digs, nonce⟩ :=
     unpack_before_chains s raw p hpc hraw hro hp
   obtain ⟨len, valid⟩ := (valid_iff_getD _ _).mp (encode_of_decodeChecked dec).2
   rw [smallRad_length] at len
@@ -703,74 +882,191 @@ private theorem unpack_good (hd : FamilyChecked false)
     simpa only [Nat.zero_add] using digs i (by omega)
   have bd : ∀ i < 179, ds.getD i 0 < 512 :=
     fun i hi => (valid i (by omega)).trans (rad_bounds i hi).1
-  obtain ⟨v, stv, fields, rv, mv, chains⟩ :=
-    chain_prefix u raw ds pu hr du bd h9 h20 133 le_rfl
-  have pv : v.pc = suffixPC (start false 0) := fields.1
-  have dv : DigitsAt v ds := by
-    intro i hi
+  have bc : ∀ i, 10 ≤ i → i < 179 → ds.getD i 0 < 256 :=
+    fun i h1 h2 => (valid i (by omega)).trans ((rad_bounds i h2).2 h1)
+  let C : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x20,.x28,.x29,.x30,.x31]
+  have sub1 : ∀ r ∈ fldClob, r ∈ C := by decide
+  have sub2 : ∀ r ∈ ([.x29] : List Reg), r ∈ C := by decide
+  have sub3 : ∀ r ∈ ([] : List Reg), r ∈ C := by decide
+  have hin : ∀ r ∈ C, r ∈ C := fun _ h => h
+  -- call 1, the chains, return
+  have c1 := symRun_sound call1Block codeAt_call1 u pu (by simp [Result.obligs, call1Block.res, Oblig.all])
+  have r1 : RegsPreserved C u (call1Block.res.toState u) := SymState.regsPreserved (by decide) u _
+  obtain ⟨u2, e1, p2, x29a, r2, m2⟩ := fld_enter (call1Block.res.toState u) rfl
+  have g1 : FieldRegs u2 0 := fld_entry_regs (by decide) x29a r2 rfl
+    (by change u.getReg .x9 + 80#64 = _; rw [h9]; rfl) (by change u.getReg .x9 + 1144#64 = _; rw [h9]; rfl)
+    (((SymState.regsPreserved (clob := [.x12,.x13,.x15,.x14,.x31,.x30]) (by decide) u (call1Block.res.pc.eval u)) .x20 (by decide)).trans h20) rfl rfl
+  have m12 : ∀ x, u2.getMem x = u.getMem x := fun x => (m2 x).trans rfl
+  obtain ⟨v, sv, pv, v12, _, _, _, _, rv, mv, chains⟩ := fld_run 0 133 (by decide) 0x2000 0x30a0
+    (fun f _ h => by show (f == 132 || f == 133 || f == 137) = false; simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]; omega)
+    (fun f _ h => by
+      have h1 : f < 133 := by omega
+      have h3 : f ≤ 133 := by omega
+      have h4 : f + 1 ≤ 133 := by omega
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        simp [fldEnd, fldW, fldStride, fldOff, fldIdx, fldSlot, slotA, h, h1, h3, h4] <;> omega)
+    (fun f _ h => by simp only [fldSlot, slotA, if_pos h]; exact ⟨by omega, by omega⟩)
+    (fun g f _ h1 h2 j hj => by
+      simp only [fldWords, fldSlot, slotA, if_pos (by omega : g < 133), if_pos h2] at hj ⊢; omega)
+    (by decide) (by decide) (by decide) u2 raw ds p2 g1
+    ((keep_sig (ranges := []) (fun x _ => m12 x) (by simp) (by simp)).trans hr) (fun i hi => (m12 _).trans (du i hi)) bd bc
+    133 le_rfl (by decide)
+  have R1 : RegsPreserved C u v := (r1.trans r2 hin sub2).trans rv hin sub1
+  have e2 := fld_ret v (by rw [pv]; rfl) (suffixPC 193) (by
+    rw [rv .x30 (by decide), r2 .x30 (by decide)]
+    have : (call1Block.res.toState u).getReg .x30 = suffixPC 193 := rfl
+    rw [this]; decide)
+  have sp : ∀ (x : MachineState) (q : Word), RegsPreserved [] x (x.setPC q) := fun _ _ _ _ => rfl
+  have hrv : readBuffer v 80 2754 = raw :=
+    (keep_sig mv (by decide) (by decide)).trans ((keep_sig (ranges := []) (fun x _ => m12 x) (by simp) (by simp)).trans hr)
+  have dv : DigitsAt v ds := fun i hi => by
     rw [mv _ (by
       intro r hr
       rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
-      right; change 0x30a0 ≤ _; unfold suffixDigitAddr; omega)]
-    exact du i hi
-  obtain ⟨w, stw, pw, rw', _, mw, pairs⟩ :=
-    fields_run false hd (fun i hi => codeAt_wireCarry ⟨i,hi⟩) v raw ds pv ((keep_sig mv (by decide) (by decide)).trans hr) dv bd
-      ((rv _ (by decide)).trans h8) ((rv _ (by decide)).trans h9) ((rv _ (by decide)).trans h18)
-      (by simp) 5 le_rfl
-  obtain ⟨t, stt, pt, ok, rt, mt⟩ := do_return w pw
-  have n₁ : start false 0 = 217 := by decide +kernel
-  have n₂ : start false 5 = 291 := by decide +kernel
-  rw [n₁, n₂] at stw
-  have r : RegsPreserved allClob s w :=
-    (ru.trans (c := allClob) rv (fun _ h => h) (by decide)).trans rw' (fun _ h => h) (by decide)
-  have frame : MemEqOutside unpackRanges u t :=
-    (unpack_frame mv (by decide)).trans ((unpack_frame mw (by decide)).trans (fun a _ => mt a))
-  have keep (a : Word) (ha : a.toNat < 0x1090 ∨ 0x10e0 ≤ a.toNat)
-      (hb : a.toNat < 0x2000 ∨ 0x30a0 ≤ a.toNat) : t.getMem a = u.getMem a := by
-    rw [mt, mw _ (by intro r hr; rw [List.mem_singleton.1 hr]; exact ha),
-      mv _ (by intro r hr; rw [List.mem_singleton.1 hr]; exact hb)]
-  refine ⟨t, ((st.trans stv).trans stw).trans stt, r.trans rt (fun _ h => h) (by decide),
-    (unpack_frame mu (by decide)).trans frame, ?_, ok, ds, dec, ?_⟩
-  · rw [pt, rw' .x1 (by decide), rv .x1 (by decide), ra]
+      right; show 0x30a0 ≤ _; unfold suffixDigitAddr; omega)]
+    exact (m12 _).trans (du i hi)
+  -- call 2, the top quotient (one field), return
+  have c2 := symRun_sound call2Block codeAt_call2 (v.setPC (suffixPC 193)) rfl
+    (by simp [Result.obligs, call2Block.res, Oblig.all])
+  have r3 : RegsPreserved C (v.setPC (suffixPC 193)) (call2Block.res.toState (v.setPC (suffixPC 193))) :=
+    SymState.regsPreserved (by decide) _ _
+  obtain ⟨w2, e3, p3, x29b, r4, m4⟩ := fld_enter (call2Block.res.toState (v.setPC (suffixPC 193))) rfl
+  have mv1 : ∀ x, w2.getMem x = v.getMem x := fun x => (m4 x).trans rfl
+  have h9v : v.getReg .x9 = 0x4000#64 := (R1 .x9 (by decide)).trans h9
+  have h18v : v.getReg .x18 = 0x1000#64 := (R1 .x18 (by decide)).trans h18
+  have g2 : FieldRegs w2 133 := fld_entry_regs (by decide) x29b r4
+    (by change v.getReg .x12 = _; rw [v12]; rfl)
+    (by change v.getReg .x9 + 40#64 = _; rw [h9v]; rfl)
+    (by change v.getReg .x9 + 48#64 = _; rw [h9v]; rfl)
+    (by change v.getReg .x18 + 144#64 = _; rw [h18v]; rfl) rfl rfl
+  obtain ⟨w3, s3, p3', x12c, x13c, x20c, x31c, _, rw3, mw3, top⟩ := fld_run 133 134 (by decide) 0x1090 0x10e8
+    (fun f h0 h => absurd h (by omega)) (fun f h0 h => absurd h (by omega))
+    (fun f h0 h => by obtain rfl : f = 133 := by omega
+                      exact ⟨by decide, by decide⟩)
+    (fun g f h0 h1 h2 => absurd h2 (by omega))
+    (by decide) (by decide) (by decide) w2 raw ds p3 g2
+    ((keep_sig (ranges := []) (fun x _ => mv1 x) (by simp) (by simp)).trans hrv)
+    (fun i hi => (mv1 _).trans (dv i hi)) bd bc 1 le_rfl (by decide)
+  have e4 := fld_ret w3 (by rw [p3']; rfl) (suffixPC 199) (by
+    rw [rw3 .x30 (by decide), r4 .x30 (by decide)]
+    have : (call2Block.res.toState (v.setPC (suffixPC 193))).getReg .x30 = suffixPC 199 := rfl
+    rw [this]; decide)
+  have R3 : RegsPreserved C u w3 :=
+    (((R1.trans (sp v _) hin sub3).trans r3 hin hin).trans r4 hin sub2).trans rw3 hin sub1
+  have dw3 : DigitsAt w3 ds := fun i hi => by
+    rw [mw3 _ (by
+      intro r hr
+      rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
+      right; show 0x10e8 ≤ _; unfold suffixDigitAddr; omega)]
+    exact (mv1 _).trans (dv i hi)
+  have hrw3 : readBuffer w3 80 2754 = raw :=
+    (keep_sig mw3 (by decide) (by decide)).trans
+      ((keep_sig (ranges := []) (fun x _ => mv1 x) (by simp) (by simp)).trans hrv)
+  -- call 3, the carried quotients (four fields), return to the caller
+  have c3 := symRun_sound call3Block codeAt_call3 (w3.setPC (suffixPC 199)) rfl
+    (by simp [Result.obligs, call3Block.res, Oblig.all])
+  have r5 : RegsPreserved C (w3.setPC (suffixPC 199)) (call3Block.res.toState (w3.setPC (suffixPC 199))) :=
+    SymState.regsPreserved (by decide) _ _
+  obtain ⟨w4, e5, p4, x29c, r6, m6⟩ := fld_enter (call3Block.res.toState (w3.setPC (suffixPC 199))) rfl
+  have mw4 : ∀ x, w4.getMem x = w3.getMem x := fun x => (m6 x).trans rfl
+  have h9w : w3.getReg .x9 = 0x4000#64 := (R3 .x9 (by decide)).trans h9
+  have g4 : FieldRegs w4 134 := fld_entry_regs (by decide) x29c r6
+    (by change w3.getReg .x12 = _; rw [x12c]; rfl)
+    (by change w3.getReg .x13 = _; rw [x13c]; rfl)
+    (by change w3.getReg .x9 + 80#64 = _; rw [h9w]; rfl)
+    (by change w3.getReg .x20 = _; rw [x20c]; rfl) rfl
+    (by change w3.getReg .x31 = _; rw [x31c]; rfl)
+  obtain ⟨w5, s5, p5, _, _, _, _, _, rw5, mw5, carried⟩ := fld_run 134 138 (by decide) 0x10a0 0x10e8
+    (fun f h0 h => by
+      show (f == 132 || f == 133 || f == 137) = false
+      simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]; omega)
+    (fun f h0 h => by
+      have a1 : ¬ f < 133 := by omega
+      have a2 : ¬ f + 1 < 133 := by omega
+      have a3 : ¬ f ≤ 133 := by omega
+      have a4 : ¬ f + 1 ≤ 133 := by omega
+      have a5 : f ≠ 133 := by omega
+      have a6 : f + 1 ≠ 133 := by omega
+      unfold fldEnd fldW fldStride fldOff fldIdx fldSlot
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        simp only [if_neg a1, if_neg a2, if_neg a3, if_neg a4, if_neg a5, if_neg a6] <;> omega)
+    (fun f h0 h => by unfold fldSlot; rw [if_neg (by omega)]; omega)
+    (fun g f h0 h1 h2 j hj => by
+      unfold fldWords at hj; unfold fldSlot
+      rw [if_neg (show ¬ g < 133 by omega)] at hj
+      rw [if_neg (show ¬ g < 133 by omega), if_neg (show ¬ f < 133 by omega)]; omega)
+    (by decide) (by decide) (by decide) w4 raw ds p4 g4
+    ((keep_sig (ranges := []) (fun x _ => mw4 x) (by simp) (by simp)).trans hrw3)
+    (fun i hi => (mw4 _).trans (dw3 i hi)) bd bc 4 (by decide) (by decide)
+  have R5 : RegsPreserved C u w5 :=
+    (((R3.trans (sp w3 _) hin sub3).trans r5 hin hin).trans r6 hin sub2).trans rw5 hin sub1
+  have x30 : w5.getReg .x30 = u.getReg .x1 := by
+    rw [rw5 .x30 (by decide), r6 .x30 (by decide)]
+    have : (call3Block.res.toState (w3.setPC (suffixPC 199))).getReg .x30 = w3.getReg .x1 := by
+      rfl
+    rw [this]; exact R3 .x1 (by decide)
+  have e6 := fld_ret w5 (by rw [p5]; rfl) (u.getReg .x1 &&& ~~~1#64) (by rw [x30])
+  have ST : Steps verifyImage s 11128 17074 (w5.setPC (u.getReg .x1 &&& ~~~1#64)) :=
+    ((((((((((((st.trans c1).trans e1).trans sv).trans e2).trans c2).trans e3).trans s3).trans e4).trans
+      c3).trans e5).trans s5).trans e6).of_eq rfl rfl
+  -- the frame: the run-3 slots, then the run-2 slots, then the chain slots
+  have mT5 : ∀ a : Word, (a.toNat < 0x10a0 ∨ 0x10e8 ≤ a.toNat) →
+      (w5.setPC (u.getReg .x1 &&& ~~~1#64)).getMem a = w3.getMem a :=
+    fun a ha => (mw5 a (by intro r hr; rw [List.mem_singleton.1 hr]; exact ha)).trans (mw4 a)
+  have mTV : ∀ a : Word, (a.toNat < 0x1090 ∨ 0x10e8 ≤ a.toNat) →
+      (w5.setPC (u.getReg .x1 &&& ~~~1#64)).getMem a = v.getMem a :=
+    fun a ha => (mT5 a (by omega)).trans
+      ((mw3 a (by intro r hr; rw [List.mem_singleton.1 hr]; exact ha)).trans (mv1 a))
+  have mTU : ∀ a : Word, (a.toNat < 0x1090 ∨ 0x10e8 ≤ a.toNat) → (a.toNat < 0x2000 ∨ 0x30a0 ≤ a.toNat) →
+      (w5.setPC (u.getReg .x1 &&& ~~~1#64)).getMem a = u.getMem a :=
+    fun a ha hb => (mTV a ha).trans
+      ((mv a (by intro r hr; rw [List.mem_singleton.1 hr]; exact hb)).trans (m12 a))
+  have FR : MemEqOutside unpackRanges u (w5.setPC (u.getReg .x1 &&& ~~~1#64)) := fun a ha =>
+    mTU a (ha (0x1090, 0x10e8) (by decide)) (ha (0x2000, 0x30a0) (by decide))
+  refine ⟨w5.setPC (u.getReg .x1 &&& ~~~1#64), ST,
+    ru.trans (R5.trans (sp w5 _) hin sub3) (fun _ h => h) (by decide),
+    (unpack_frame mu (by decide)).trans FR, by show u.getReg .x1 &&& ~~~1#64 = _; rw [ra],
+    (rw5 .x10 (by decide)).trans ((r6 .x10 (by decide)).trans rfl), ds, dec, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [W2At, keep _ (by decide) (by decide), keep _ (by decide) (by decide)]
+  · rw [W2At, mTU _ (by decide) (by decide), mTU _ (by decide) (by decide)]
     exact salt
   · intro i hi
-    rw [keep _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
-      (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]
+    rw [mTU _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]
     exact du i hi
   · intro i hi
-    rw [keep _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
-      (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]
+    rw [mTU _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]
     exact nonce i hi
   · intro i hi
     apply stored_node
-    · intro k hk
-      change k < 3 at hk
-      rw [mt, mw _ (by
-        intro r hr
-        rw [List.mem_singleton.1 hr]
-        change  _ < 0x1090 ∨ 0x10e0 ≤ _
-        right
-        simp only [dst, if_true, slotA]
-        rw [bv_ofNat_toNat_of_lt (by omega)]
-        omega)]
-      exact chains i hi k hk
-    · exact (valid _ (by omega)).trans ((rad_bounds _ (by omega)).2 (by omega))
-  · exact stored_pair (i := 0) (v := fieldValue raw ds false 0)
-      (fun j hj => (mt _).trans (pairs 0 (by decide) j hj))
+    · apply fstored_chain hi
+      intro j hj
+      have hj3 : j < 3 := by unfold fldWords at hj; split at hj <;> omega
+      rw [mTV _ (by
+        rw [bv_ofNat_toNat_of_lt (by rw [fld_slot_chain i hi]; unfold slotA; omega), fld_slot_chain i hi]
+        unfold slotA; omega)]
+      exact chains i (Nat.zero_le _) (by omega) j hj
+    · exact bc _ (by omega) (by omega)
+  · have T := fstored_w2 (s := w3) (f := 133) le_rfl (top 133 le_rfl (by omega))
+    have e1 : fldValue raw ds 133 = (rawFields raw ds).topQuot := rfl
+    rw [e1] at T
+    rw [W2At, mT5 _ (by decide), mT5 _ (by decide)]
+    exact T
   · intro l
-    have pair := stored_pair (s := t) (i := l.val+1) (v := fieldValue raw ds false (l.val+1))
-      (fun j hj => (mt _).trans (pairs _ (by omega) j hj))
-    rw [show 0x1090 + 16*(l.val+1) = 0x10a0 + 16*l.val by omega] at pair
-    simp only [fieldValue, offset, width, index, Bool.false_eq_true, if_false, wireCarryOffset,
-      wireCarryWidth, Nat.succ_ne_zero, Nat.add_sub_cancel, show 5+(l.val+1) = 6+l.val by omega] at pair
-    exact pair
-private theorem carries_checked (i : Fin 5) : carryChecked i.val := by
-  fin_cases i <;> exact ⟨rfl,rfl⟩
+    have hl := l.isLt
+    have CQ := fstored_w2 (s := w5) (f := 134 + l.val) (by omega) (carried (134 + l.val) (by omega) (by omega))
+    have k1 : fldSlot (134 + l.val) = 0x10a0 + 16 * l.val := by
+      unfold fldSlot; rw [if_neg (by omega)]; omega
+    have k2 : fldValue raw ds (134 + l.val) = (rawFields raw ds).carriedQuot l := by
+      have w : fldW (134 + l.val) = 105 := by unfold fldW; rw [if_neg (by omega), if_neg (by omega)]
+      have o : fldOff (134 + l.val) = OFF_CARRY + AUTH0_LO * l.val := by
+        unfold fldOff; rw [if_neg (by omega)]
+        show 16264 + 105 * (134 + l.val - 134) = 16264 + 105 * l.val
+        omega
+      have ix : fldIdx (134 + l.val) = 6 + l.val := by unfold fldIdx; rw [if_neg (by omega)]; omega
+      unfold fldValue; rw [w, o, ix]; try rfl
+    rw [k1, k2] at CQ
+    exact CQ
 
-/-- The relocated unpacker rejects malformed salts or suffixes and otherwise installs
-the salt, all 179 digits, nonces, chain nodes and authentication quotients. -/
 theorem unpack_spec : UnpackSpec := by
   intro s raw hpc hro hraw
   cases e : decodeSig raw with
@@ -794,8 +1090,7 @@ theorem unpack_spec : UnpackSpec := by
       exact ⟨t, 16, 16, by decide, by decide, st, rt, unpack_frame mt (by decide), pt⟩
   | some p =>
     obtain ⟨t, st, rt, mt, pt, ok, post⟩ :=
-      unpack_good (fun i hi => carries_checked ⟨i,hi⟩)
-        s raw p hpc hro hraw e
-    exact ⟨t, 11050, 16996, by decide, by decide, st, rt, mt, pt, ok, post⟩
+      unpack_good s raw p hpc hro hraw e
+    exact ⟨t, 11128, 17074, by decide, by decide, st, rt, mt, pt, ok, post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

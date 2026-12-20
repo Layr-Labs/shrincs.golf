@@ -3,11 +3,8 @@ import ShrincsGolfCandidate.S54W.Moments10
 import ShrincsGolfCandidate.Match.CodeWSheet
 import ShrincsGolfCandidate.Match.CodeWSplitDef
 
-/-! Interpret the path experiment using the actual owner-dependent word books.
-The visitors all keep the same draw in the two factors of every pair. -/
 
 namespace ShrincsGolfCandidate.CodeW.Route
-/-- Joint fractional heavy/light path + light-pair bound at load `q`. -/
 def SplitLe (U q : Nat) [NeZero U] (a b c : ℚ) : Prop :=
   ∃ wt : (Fin q → Choice) → Pth U → ℚ,
     (∀ H p, 0 ≤ wt H p ∧ wt H p ≤ 1) ∧
@@ -263,7 +260,6 @@ theorem pairTransport17 (hu : Lane.Route U) {B : ℚ} (h : PairLe U q B) :
   rw [← drawEq17 hu] at h
   simpa only [pathEq17 hu] using h
 
-/-- Average over the initial 64 starts and forget exactly the unused high bits. -/
 theorem targetMean (hu : Lane.Route U) (f : Pth U → Tape → ℚ) :
     umean Choice (fun c => f (path17 c) (fromChoice17 c).2) =
       umean (Pth U) (fun p => umean Tape (f p)) := by

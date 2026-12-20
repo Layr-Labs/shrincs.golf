@@ -5,8 +5,6 @@ import ShrincsGolfCandidate.S54W.WideEnd17
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.Match.CodeWSheetSplit
 
-/-! The two round-one books use the same middle state. The first two
-rounds keep separate cut records, including the U16 raised rates. -/
 namespace PWS
 open Pair54.Row
 
@@ -21,7 +19,6 @@ end PWS
 namespace PWS
 open Pair54.Row Pair54.Local11
 
-/-- All twelve rounds with the terminal coefficients for the 91-bit row. -/
 theorem mid2_all {q : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) :
     P512S.InvP q PDW.KT (S2 q) (nextPair16 q) (nextOwn16 q) :=
   current16 lo hi
@@ -36,8 +33,6 @@ end PWS
 namespace Pair54.Local11
 open Row
 
-/-- Keep the common visitor draw, including in the case where two different
-owners have the same second leaf. The mixed and wide books differ there. -/
 theorem suffix_all {q i : ℕ} (lo : 2 ≤ q) (hi : q ≤ 28) (route : i < 3) :
     suffixOK q i lo hi route := by
   by_cases ne : i = 0
@@ -68,7 +63,6 @@ theorem owner_route {i : ℕ} (hi : i < 3) : Lane.Route (owners i) := by
   · exact Or.inr (Or.inl rfl)
   · exact Or.inr (Or.inr rfl)
 
-/-- Raw pair bound before subtracting any of the three clipping losses. -/
 theorem table_pair_all {i U q : ℕ} [NeZero U] (hi : i < 3) (hu : U = owners i)
     (hq : q ≤ 28) :
     Route.PairLe U q (if q = 0 then 0 else Loss.units 320 (source7 i q).raw) := by
@@ -172,9 +166,6 @@ theorem splitTransport {U q : Nat} [NeZero U] {h l p : ℚ}
 end Pair54.Row
 
 
-/-! At load one, a covered path must be the visitor's path. On that path all
-digits must agree, except for an extra terminal target on the sibling leaf.
-Evaluate both moments by summing multiplicities over the six word books. -/
 namespace Pair54.Row.Solo
 open ShrincsGolfCandidate.CodeW Finset
 set_option maxHeartbeats 4000000
@@ -406,8 +397,6 @@ theorem moment_le (v : Visitors U 1) (s : Bool) (k : Nat) (r : Fin 15) :
   simp only [g,Nat.cast_pow,F,N,le_refl]
 
 
-/-- Count a whole run of repeated ranks at once. The keys increase strictly
-between consecutive runs, so a matching key occurs in just one run. -/
 abbrev Runs := List (RankWord × Nat)
 def unpack (xs : Runs) := xs.flatMap fun p => List.replicate p.2 p.1
 def ordered (lo : Nat) : Runs → Bool
@@ -625,8 +614,6 @@ namespace Pair54.Local11
 open Row Window
 open Loss (units)
 
-/-- The nontrivial loads need both moment ceilings, the active bins and
-all three loss counts. The one-visitor case is discharged separately. -/
 def LiveMarginals : Prop :=
   ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
     let U := owners i
@@ -673,7 +660,6 @@ theorem split_column {U i : ℕ} [NeZero U] (hi : i < 3) (hu : U = Row.owners i)
     subst U
     exact Row.splitTransport (owner_route hi) (hv i hi j hq)
 
-/-- The three bounds use exactly the rows consumed by the window sums. -/
 theorem table_split_all (h : LiveMarginals) :
     ColumnBound 16 0 ∧ ColumnBound 32 1 ∧ ColumnBound 64 2 := by
   have v := valid_table (all_marginals h)
@@ -685,7 +671,6 @@ end PWK
 namespace ShrincsGolfCandidate.CodeW
 open Pair54 Pair54.Row Pair54.Local11
 
-/-- Beyond the clipped part, reuse an upper bound at the next certified load. -/
 def nextLoad (q : ℕ) : ℕ :=
   if q ≤ 44 then q else if q ≤ 48 then 48 else if q ≤ 52 then 52
   else if q ≤ 56 then 56 else if q ≤ 64 then 64 else 128

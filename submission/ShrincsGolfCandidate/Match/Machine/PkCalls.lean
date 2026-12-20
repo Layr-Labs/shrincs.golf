@@ -1,9 +1,12 @@
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): the two table-generator calls re-encoded
--- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2f8c; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21f0 behind `j 0x21f0`; idea: RKursatV, submission 0ba8e4cd): `surviveCode` words 11 and 14
--- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fd4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `surviveCode` words 11 and 14 (the generator calls)
--- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fd4 and 0x21f0; idea: RKursatV, submission 0ba8e4cd): `loopCode` and `run_survive_loop` (2-turn hash loop, 89 steps / 111 cycles); `Tail47At`
--- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the packed-key routine's dead words 8..16 hold the generator glue (0x20e4).
+-- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2e4c; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21e0 behind `j 0x21e0`; idea: RKursatV, submission 0ba8e4cd): `surviveCode` words 11 and 14
+-- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fc4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `surviveCode` words 11 and 14 (the generator calls)
+-- Modified 2026-12-19 (Yukon, #8: the merge routine's three 192-bit adds share one copy and the packed root's two hash frames become a 2-turn loop, leaving holes at 0x1fc4 and 0x21e0; idea: RKursatV, submission 0ba8e4cd): `loopCode` and `run_survive_loop` (2-turn hash loop, 89 steps / 111 cycles); `Tail47At`
+-- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the packed-key routine's dead words 8..16 hold the generator glue (0x20d4).
 -- Modified 2026-12-18 (Yukon, V14: start-up prepare words in ht_verify's dead words; RKursatV, submission b9562a43): a jump re-encoded for the start-up code that moved down 6 words.
 -- Modified 2026-12-18 (Yukon, V12: start-up fold body in the packed-key routine's dead words; RKursatV, submission b9562a43): the verifier's packed-key routine holds the start-up fold body and exit in its dead words 8..16.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -520,7 +523,7 @@ theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × 
 recomputation. The two HASH calls and packing are shared with key generation.  Words 8..16, which the
 verifier jumps over, hold the start-up fold-stream body and its exit (Yukon V12; RKursatV, submission b9562a43). -/
 def surviveCode :=
-  (((((((((((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).set 8 0xc9050513#32).set 9 0x02a00613#32).set 10 0x00700693#32).set 11 0x635000ef#32).set 12 0x03500613#32).set 13 0x00600693#32).set 14 0x629000ef#32).set 15 0xb81ff06f#32).set 16 0x00000013#32
+  (((((((((((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).set 8 0xc9050513#32).set 9 0x02a00613#32).set 10 0x00700693#32).set 11 0x505000ef#32).set 12 0x03500613#32).set 13 0x00600693#32).set 14 0x4f9000ef#32).set 15 0xb81ff06f#32).set 16 0x00000013#32
 
 shrincs_block pSurvive := symRun ⟨true⟩ (surviveCode.take 8) 0x1000#64 60
 shrincs_block p18 := symRun ⟨true⟩ (part 18 15) 0x1000#64 60
@@ -639,8 +642,6 @@ private theorem surviveFirstL (hc : CodeAt im base loopCode)
   simp only [Cost, ExecCost.add, Nat.zero_add] at ct ⊢
   omega
 
-/-- The loop step after turn `j` (counter, `slli`, `blt`): it adds `1 << 33` to the header and goes back to
-the frame after the first turn (pc 24) and on to the pack tail after the second (pc 39). -/
 private theorem stepL (hc : CodeAt im base loopCode) (s : MachineState) (j : Nat) (hj : j < 2)
     (hp : s.pc = pc base 34) (h6 : s.getReg .x6 = header j) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = (if j = 0 then pc base 24 else pc base 39) ∧

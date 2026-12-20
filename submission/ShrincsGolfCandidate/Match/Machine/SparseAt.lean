@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # Signer checkpoint addresses and calls in the sign image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SparseAt
 

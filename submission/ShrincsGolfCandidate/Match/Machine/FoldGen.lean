@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): sections 1-10 (the generator, its model and `tab_run`, the table identities) moved to the end of `VdpInstall` so that the verifier start-up can use them; this file keeps the keygen part.
@@ -46,8 +47,8 @@ def kgGlueCode : List (BitVec 32) := [
 
 def kgTailCode : List (BitVec 32) := [0xca058113#32, 0xd01ff06f#32]
 
-/-- At `0x29d0`, right after the keygen unpacking stage that falls through into it (Yukon X8; keygen fall-through: iwantaname21, submission 733dc9e1):
-the table arguments, the table generator's body inline, and `j 0x2754` (the transform generator).
+/-- At `0x286c`, right after the keygen unpacking stage that falls through into it (Yukon X8; keygen fall-through: iwantaname21, submission 733dc9e1):
+the table arguments, the table generator's body inline, and `j 0x25f0` (the transform generator).
 Yukon K6: the book is already at `0xfff690` (no move). -/
 def kgGenCode : List (BitVec 32) := kgGlueCode ++ (tabBody ++ kgTailCode)
 
@@ -75,20 +76,20 @@ theorem dataAt_drop {xs ys : List Byte} {base : Nat} {s : MachineState} (h : Dat
 
 
 def resetCode : List (BitVec 32) := (kgGenCode.drop 32).take 2
-shrincs_block resetBlock := symRun {} resetCode 0x2a50#64 2
+shrincs_block resetBlock := symRun {} resetCode 0x28ec#64 2
 
-theorem kg_gen_run {im : Image} (hc : CodeAt im 0x29d0#64 kgGenCode) (s : MachineState)
-    (hpc : s.pc = 0x29d0#64) (hx2 : s.getReg .x2 = W 0xffffe0) (hx11 : s.getReg .x11 = W 0xfff9f0)
+theorem kg_gen_run {im : Image} (hc : CodeAt im 0x286c#64 kgGenCode) (s : MachineState)
+    (hpc : s.pc = 0x286c#64) (hx2 : s.getReg .x2 = W 0xffffe0) (hx11 : s.getReg .x11 = W 0xfff9f0)
     (hD : DataAt kgDesc 0xffffe0 s) :
-    ∃ t, Steps im s 5392 7660 t ∧ t.pc = 0x2754#64 ∧ t.getReg .x2 = W 0xfff690 ∧
+    ∃ t, Steps im s 5392 7660 t ∧ t.pc = 0x25f0#64 ∧ t.getReg .x2 = W 0xfff690 ∧
       DataAt (paddedFoldTable (row91 3)) 0xfff9f0 t ∧
       (∀ k : Word, k.toNat < 0xfff9f0 ∨ 0x1000000 ≤ k.toNat → t.getMem k = s.getMem k) := by
   have hmem := mem24
-  have hcT : CodeAt im 0x29e4#64 tabBody := CodeAt.sub hc 5 27 (by decide)
-  have hc3 : CodeAt im (0x29d0#64 + W 0) kgG2Code := CodeAt.sub hc 0 5 (by decide)
-  let u3 := kgG2Block.res.st.toState s (kgG2Block.res.pc.eval s + ((0x29d0#64 + W 0) - 0x1000#64))
+  have hcT : CodeAt im 0x2880#64 tabBody := CodeAt.sub hc 5 27 (by decide)
+  have hc3 : CodeAt im (0x286c#64 + W 0) kgG2Code := CodeAt.sub hc 0 5 (by decide)
+  let u3 := kgG2Block.res.st.toState s (kgG2Block.res.pc.eval s + ((0x286c#64 + W 0) - 0x1000#64))
   have hr3 : Steps im s 5 5 u3 := symRun_reloc kgG2Block (by decide) hc3 s (by rw [hpc]; rfl) trivial
-  have hu3_pc : u3.pc = 0x29e4#64 := by simp only [u3, SymState.toState_pc, kgG2Block.res, E.eval]; rfl
+  have hu3_pc : u3.pc = 0x2880#64 := by simp only [u3, SymState.toState_pc, kgG2Block.res, E.eval]; rfl
   have hu3_pres : RegsPreserved [.x10, .x12, .x13, .x30, .x31] s u3 := SymState.regsPreserved rfl s _
   have hu3_mem : ∀ a, u3.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu3_10 : u3.getReg .x10 = W 0xfff9f0 := by
@@ -110,9 +111,9 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x29d0#64 kgGenCode) (s : Machin
     tab_body_run hcT (m := 7) (w := 43) (base := 0xfff9f0) (dp := 0xffffe0) (ds := descOdd) (by decide) (by decide)
       (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u3 hu3_pc
       hu3_2 hu3_10 hu3_12 hu3_13 hu3_30 hu3_31 hdesc
-  have hu5_pc' : u5.pc = 0x2a50#64 := by rw [hu5_pc]; rfl
+  have hu5_pc' : u5.pc = 0x28ec#64 := by rw [hu5_pc]; rfl
   have hu5_11 : u5.getReg .x11 = W 0xfff9f0 := (hu5_pres .x11 (by decide)).trans hu3_11
-  have hdr : CodeAt im 0x2a50#64 resetCode := CodeAt.sub hc 32 2 (by decide)
+  have hdr : CodeAt im 0x28ec#64 resetCode := CodeAt.sub hc 32 2 (by decide)
   have hj2 := symRun_sound resetBlock hdr u5 hu5_pc' trivial
   let v := resetBlock.res.toState u5
   have hmem6 : ∀ q, v.getMem q = u5.getMem q := SymState.memEq_of_nil rfl u5 _

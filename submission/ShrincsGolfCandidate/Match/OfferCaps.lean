@@ -88,6 +88,14 @@ theorem retry_room : ∀ i < 7, i ≠ 3 →
   intro i hi
   interval_cases i <;> decide +kernel
 
+theorem fail_le {i : Nat} (hi : i < 7) (h : i ≠ 3) :
+    penalty * (issue i + (1 - hitRate (layer i))^(CR (layer i) + 100) + skip (layer i))
+      ≤ 1 / 2^B (layer i) := by
+  refine le_trans ?_ (retry_room i hi h).2
+  exact mul_le_mul_of_nonneg_left
+    (add_le_add_left (add_le_add_right (miss_le (by unfold layer; split <;> omega)) _) _)
+    (by decide +kernel : 0 ≤ penalty)
+
 open ShrincsGolfCandidate.S2769
 
 /-- Connect all four receiving layers to the constants used by the program. -/

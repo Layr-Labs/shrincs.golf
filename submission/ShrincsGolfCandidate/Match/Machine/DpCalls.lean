@@ -1,13 +1,32 @@
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpRoutines
+
+
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
+
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
+
+
 variable {im : Image} {a : Word} {code : List (BitVec 32)}
+
 def addr (a : Word) (i : Nat) := a + W (4*i)
+
 def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
   ∃ u v z e f g,
     code[3*i]? = some u ∧ code[3*i+1]? = some v ∧ code[3*i+2]? = some z ∧
@@ -17,8 +36,10 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
     addr a (3*i+2) + signExtend21 g = 0x5170 ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
+
 theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
   rw [addr,addr,BitVec.add_assoc,Nat.mul_succ,W,W,BitVec.ofNat_add]
+
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
@@ -48,7 +69,9 @@ theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     rw [r,se,← BitVec.sub_eq_add_neg]
     have lim : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
     exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
+
 def runCost (w p k : Nat) := 4460+10*dpSpan w p (k+1)
+
 theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
     (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
@@ -78,12 +101,15 @@ theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
   · intro v hv
     simp only [List.forall_mem_cons] at hv
     exact (tm v (by simpa using hv.2)).trans ((um v (by simpa using hv.1)).trans (bm v))
+
 def chunks (w p lo : Nat) : Nat → List Byte
   | 0 => []
   | n+1 => chunks w p lo n ++ segment w p (lo+n+1)
+
 def groupCost (w p lo : Nat) : Nat → Nat
   | 0 => 0
   | n+1 => groupCost w p lo n + runCost w p (lo+n)
+
 theorem chunks_pack (w p lo n : Nat) :
     dpPack w p (widths w p (lo+n)) =
       dpPack w p (widths w p lo) ++ chunks w p lo n := by
@@ -94,12 +120,15 @@ theorem chunks_pack (w p lo n : Nat) :
     congr 1
     unfold segment last
     rw [widths_succ,dpRows,List.getLastD_concat]
+
 theorem chunks_size (w p lo n : Nat) :
     8*dpStart w p (lo+n+1) = 8*dpStart w p (lo+1) + (chunks w p lo n).length := by
   have h := congrArg List.length (chunks_pack w p lo n)
   rw [List.length_append,dpPack_length,dpPack_length,widths_length,widths_length] at h
   exact h
+
 def fixedTail : List Byte := (dataSections.drop 6).flatMap Prod.snd
+
 theorem split_data {s : MachineState} {x y : List Byte} {a b : Nat} (h : DataAt (x ++ y) a s)
     (hb : a + x.length = b) (al : x.length%8 = 0) : DataAt x a s ∧ DataAt y b s := by
   constructor
@@ -114,6 +143,7 @@ theorem split_data {s : MachineState} {x y : List Byte} {a b : Nat} (h : DataAt 
         List.drop_append, List.drop_eq_nil_of_le (by omega),List.nil_append,
         Nat.add_sub_cancel_left] at z
     exact z
+
 theorem keep_data {xs : List Byte} {base : Nat} {s t : MachineState} (h : DataAt xs base s)
     (keep : ∀ x, base ≤ x.toNat → x.toNat < base+xs.length → t.getMem x = s.getMem x)
     (ub : base+xs.length ≤ MEMORY_BYTES) : DataAt xs base t := by
@@ -124,6 +154,7 @@ theorem keep_data {xs : List Byte} {base : Nat} {s t : MachineState} (h : DataAt
     omega
   · rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at ub;omega)]
     omega
+
 private theorem extend_frame {s u t : MachineState} {lo n d len z : Nat}
     (f : MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+len)] s u)
     (g : MemEqOutside [(scratch (lo+n+1),scratch (lo+n+1)+3552),(d+len,d+len+z)] u t) :
@@ -140,6 +171,7 @@ private theorem extend_frame {s u t : MachineState} {lo n d len z : Nat}
   · simp only [List.forall_mem_cons]
     refine ⟨hx.1.imp_right (fun h => le_trans b h),?_,by simp⟩
     exact hx.2.imp_right (fun h => le_trans (Nat.add_le_add_left (Nat.le_add_right ..) d) h)
+
 private theorem older {u t : MachineState} {j r d z w p : Nat}
     (f : MemEqOutside [(scratch r,scratch r+3552),(d,d+z)] u t)
     (h : CellRow u w p j) (hj : j < r) (hr : r ≤ 11) (hd : 0xff4a40 ≤ d) :
@@ -151,6 +183,7 @@ private theorem older {u t : MachineState} {j r d z w p : Nat}
   · rw [List.forall_mem_cons]
     simp only [List.forall_mem_cons,W,bv_ofNat_toNat_of_lt (n := scratch j + 8*i) (by unfold scratch;omega)]
     exact ⟨Or.inl (by unfold scratch;omega),Or.inl (by unfold scratch;omega),by simp⟩
+
 theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
@@ -194,8 +227,12 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
       · exact older tm (uh j hj (by omega)) (by omega) (by omega) (by omega)
     · rw [chunks,List.length_append,segment_length hw]
       exact extend_frame um tm
+
+
+
 def rowUsed : List Reg := [.x3,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17]
 def emitUsed : List Reg := [.x3,.x8,.x9,.x12,.x13,.x14,.x15,.x16,.x17]
+
 theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
@@ -225,6 +262,7 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
   change v.getReg .x3 &&& ~~~1#64 = _
   rw [vr .x3 (by decide),u3]
   rfl
+
 theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
     (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
@@ -275,6 +313,7 @@ theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
     rfl
   · exact fun i hi => vw i hi
   · exact fun q hq => vm q hq
+
 theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
     (hp : s.pc = 0x518c) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
@@ -298,17 +337,26 @@ theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
   refine ⟨t,run,tp,t11.trans ha,t9,upr.trans tr (fun _ h => h) (fun _ h => h),?_,
     fun q hq => tm q hq⟩
   exact emit_segment hw (fun i hi => (tw i hi).trans (h i (by omega)))
+
+
 def stepCode : List (BitVec 32) := [0x00650533#32, 0x40638333#32, 0xfe5518e3#32]
 shrincs_block stepBlock := symRun {} stepCode 0x1000#64 4
+
 theorem step_indep : allPcIndep stepCode = true := by decide
+
+
 def tog (v c i : Nat) : Nat := if i % 2 = 0 then v else c - v
+
 theorem tog_succ {v c : Nat} (h : v ≤ c) (i : Nat) : tog v c (i+1) = c - tog v c i := by
   unfold tog
   split <;> split <;> omega
+
 theorem tog_le {v c : Nat} (h : v ≤ c) (i : Nat) : tog v c i ≤ c := by
   unfold tog
   split <;> omega
+
 def loopCost (w p k : Nat) := runCost w p k + 2
+
 private theorem bv_ne {x y : Nat} (hx : x < 2^64) (hy : y < 2^64) :
     W x = W y ↔ x = y := by
   constructor
@@ -317,6 +365,7 @@ private theorem bv_ne {x y : Nat} (hx : x < 2^64) (hy : y < 2^64) :
     rwa [W,W,bv_ofNat_toNat_of_lt hx,bv_ofNat_toNat_of_lt hy] at this
   · intro e
     rw [e]
+
 theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
     (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
@@ -402,26 +451,33 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
     simp only [List.forall_mem_cons] at hv
     rw [xm]
     exact (tm v (by simpa using hv.2)).trans (mm v (by simpa using hv.1))
+
+
 def RowGrp (w p lo n d : Nat) (s t : MachineState) : Prop :=
   t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
   (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
   MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+(chunks w p lo n).length)] s t
+
 theorem chunks_append (w p lo m : Nat) : ∀ n,
     chunks w p lo (m+n) = chunks w p lo m ++ chunks w p (lo+m) n
   | 0 => by rw [Nat.add_zero,chunks,List.append_nil]
   | n+1 => by
     rw [← Nat.add_assoc,chunks,chunks_append w p lo m n,chunks,List.append_assoc,
       show lo+(m+n)+1 = lo+m+n+1 by omega]
+
 theorem chunks_len_eq (w p lo n : Nat) :
     (chunks w p lo n).length = 8*dpStart w p (lo+n+1) - 8*dpStart w p (lo+1) := by
   have h := chunks_size w p lo n
   omega
+
 theorem chunks_len8 (w p lo n : Nat) : (chunks w p lo n).length%8 = 0 := by
   have := chunks_size w p lo n
   omega
+
 theorem scratch_mono {i j : Nat} (h : i ≤ j) : scratch i ≤ scratch j := by
   unfold scratch
   omega
+
 theorem join_groups {w p lo m n d : Nat} {s u t : MachineState}
     (f : RowGrp w p lo m d s u) (g : RowGrp w p (lo+m) n (d+(chunks w p lo m).length) u t)
     (hk : lo+m+n ≤ 11) (dl : 0xff4a40 ≤ d)
@@ -472,6 +528,7 @@ theorem join_groups {w p lo m n d : Nat} {s u t : MachineState}
       · rcases hx.2.1 with h | h
         · exact .inl h
         · exact .inr (by omega)
+
 theorem rows_grp (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
@@ -482,8 +539,10 @@ theorem rows_grp (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
       t.pc = addr a (3*n) ∧ RowGrp w p lo n d s t := by
   obtain ⟨t,st,tp,_,t9,tc,tz,td,tm⟩ := rows he hc n calls hp r q h pad hw lim hk ad dl du
   exact ⟨t,st,tp,t9,tc,tz,td,tm⟩
+
 section loop
 variable {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
+
 theorem loop_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
@@ -542,6 +601,7 @@ theorem loop_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
       (by rw [gc]; unfold loopCost; omega),tp,tr,?_,?_,t7,t5,all⟩
     · rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
     · rw [t6,tog_succ vc]
+
 theorem loop_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
@@ -592,11 +652,17 @@ theorem loop_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
   refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopCost; omega)
     (by rw [gc]; unfold loopCost; omega),tp,?_,all⟩
   rw [tr,show lo+(n+1) = lo+n+1 by omega]
+
 end loop
+
+
 def stepKCode : List (BitVec 32) := [0x01550513#32, 0xfe551ae3#32]
 shrincs_block stepKBlock := symRun {} stepKCode 0x1000#64 3
+
 theorem stepK_indep : allPcIndep stepKCode = true := by decide
+
 def loopKCost (w p k : Nat) := runCost w p k + 1
+
 theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
     (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
@@ -675,8 +741,10 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
     simp only [List.forall_mem_cons] at hv
     rw [xm]
     exact (tm v (by simpa using hv.2)).trans (mm v (by simpa using hv.1))
+
 section loopK
 variable {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
+
 theorem loopK_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
@@ -731,6 +799,7 @@ theorem loopK_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
     refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopKCost; omega)
       (by rw [gc]; unfold loopKCost; omega),tp,tr,?_,t5,all⟩
     rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
+
 theorem loopK_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
@@ -778,5 +847,7 @@ theorem loopK_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
   refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopKCost; omega)
     (by rw [gc]; unfold loopKCost; omega),tp,?_,all⟩
   rw [tr,show lo+(n+1) = lo+n+1 by omega]
+
 end loopK
+
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

@@ -1,18 +1,14 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostLevel
 
-/-! A stopped pair-count bound for the existing cost cells. -/
-
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 open Pair
 
 noncomputable section
 
-/-- Product of the two prefix lengths. -/
 def prodAt (s : ℕ) : ℝ := ((s + 1) / 2 : ℕ) * ((s / 2 : ℕ) : ℝ)
 
-/-- Expectation against n independent trials of success probability 1/c. -/
 def binMean (c : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, f => f 0
   | n+1, f => binMean c n (fun k => f k + (f (k+1) - f k) / c)
@@ -69,7 +65,6 @@ abbrev Draw (R : Type) (N : ℕ) := (Fin ((N+1)/2) → R) × (Fin (N/2) → R)
 
 def D {N : ℕ} (p : Draw R N) (t : ℕ) := cntP t p.1 p.2
 
-/-- Reorient the two lists so that the newest entry is appended on the left. -/
 private lemma step {N t : ℕ} (ht : t < N) (F : ℕ → ℕ → ℝ) :
     (𝔼 p : Draw R N, F (D p t) (D p (t+1))) =
     𝔼 f : Fin (t/2) → R, 𝔼 g : Fin ((t+1)/2) → R, 𝔼 x : R,
@@ -155,7 +150,6 @@ omit [Fintype R] [Nonempty R] in
 private lemma cap {N T : ℕ} (p : Draw R N) : used N T p ≤ N :=
   (card_filter_le _ _).trans (card_range _).le
 
-/-- Stop the compensated pair count at the target, including exhaustion. -/
 theorem stopped (N T : ℕ) :
     (𝔼 p : Draw R N, prodAt (used N T p)) =
       Fintype.card R * (𝔼 p : Draw R N, (D p (used N T p) : ℝ)) := by
@@ -168,7 +162,6 @@ theorem stopped (N T : ℕ) :
   simp only [init, Finset.expect_const_zero, zero_add]
   exact sum_eq_zero fun t ht => drift (mem_range.mp ht) T
 
-/-- Unconditional charge for the step from t to t+1. -/
 def charge (c : ℝ) (a : ℕ → ℝ) (t : ℕ) : ℝ :=
   binMean c ((t+1)/2) (fun k => max ((k : ℝ) - a (t+1)) 0)
 
@@ -205,7 +198,6 @@ private lemma path {N T : ℕ} (hN : 0 < N) (hT : 0 < T) (p : Draw R N)
     have h3 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (mul_nonneg hβ hc)
     linarith only [h3, hG (t+1) hp hu]
 
-/-- A single affine majorant bounds the whole cell. -/
 theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
     (hG : ∀ s, 0 < s → s ≤ N →
@@ -229,11 +221,80 @@ theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
 
-/-! Exponential certificates for the binomial overshoot of a single step.
-Each step may use a different base and a different integer threshold. -/
 open Finset
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 
-/-- Two bytes per prefix, low byte for the threshold, high byte for the base. -/
+private lemma bin_le {c q : ℝ} (hc : 1 ≤ c) (n : ℕ)
+    (f : ℕ → ℝ) (v : ℝ) (hf : ∀ k, f k ≤ v * q^k) :
+    binMean c n f ≤ v * ((c + q - 1) / c)^n := by
+  induction n generalizing f v with
+  | zero => simpa [binMean] using hf 0
+  | succ n ih =>
+    have c0 : 0 < c := by linarith
+    rw [binMean, pow_succ', ← mul_assoc]
+    apply ih
+    intro k
+    have h1 := mul_le_mul_of_nonneg_left (hf k) (sub_nonneg.mpr hc)
+    have h2 := hf (k+1)
+    rw [pow_succ] at h2
+    field_simp
+    linarith only [h1,h2]
+
+private lemma excess_pow {a q : ℕ} (hq : 2 ≤ q) (k : ℕ) :
+    max ((k : ℝ) - a) 0 ≤ (1 / (q : ℝ)^(a+1)) * (q : ℝ)^k := by
+  have q2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
+  have q0 : (0 : ℝ) < q := by linarith
+  rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]
+  rcases le_or_gt k a with h|h
+  · rw [max_eq_right (sub_nonpos.mpr (by exact_mod_cast h)), zero_mul]
+    positivity
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt h
+  clear h
+  have step : (j : ℝ) + 1 ≤ (q : ℝ)^j := by
+    induction j with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ, Nat.cast_succ]
+      nlinarith [Nat.cast_nonneg (α := ℝ) i]
+  rw [show a + j + 1 = a + 1 + j by omega, pow_add _ (a+1) j, Nat.cast_add, Nat.cast_add,
+    Nat.cast_one, show (a : ℝ) + 1 + j - a = j + 1 by ring, max_eq_left (by positivity),
+    mul_comm]
+  exact mul_le_mul_of_nonneg_left step (by positivity)
+
+def tailOK (N c n a q : ℕ) : Bool :=
+  Nat.ble 2 q && Nat.ble (N * (c + q - 1)^n) (q^(a+1) * c^n)
+
+lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
+    (h : tailOK N c n a q = true) :
+    binMean c n (fun k => max ((k : ℝ) - a) 0) ≤ 1 / (N : ℝ) := by
+  obtain ⟨h1,h2⟩ := Bool.and_eq_true_iff.mp h
+  have hq : 2 ≤ q := Nat.le_of_ble_eq_true h1
+  have hn : N * (c + q - 1)^n ≤ q^(a+1) * c^n := Nat.le_of_ble_eq_true h2
+  have hq0 : 0 < q := by omega
+  have hc0 : 0 < c := hc
+  refine (bin_le (q := (q : ℝ)) (by exact_mod_cast hc) n _ _
+    (excess_pow hq)).trans ?_
+  have h' : (N : ℝ) * ((c + q - 1 : ℕ) : ℝ)^n ≤ (q : ℝ)^(a+1) * (c : ℝ)^n :=
+    by exact_mod_cast hn
+  rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one] at h'
+  rw [div_pow, div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity),
+      one_mul, one_mul, mul_comm]
+  exact h'
+
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
+def cutAt (w s : ℕ) := entry w s % 256
+def baseAt (w s : ℕ) := entry w s / 256 % 256
+
+theorem charges {N b w : ℕ} (hN : 0 < N)
+    (h : ∀ s, 0 < s → s ≤ N → tailOK N (2^b) (s/2) (cutAt w s) (baseAt w s) = true) :
+    ∑ t ∈ range N, charge (2^b) (fun s => cutAt w s) t ≤ 1 := by
+  have hn : (N : ℝ) ≠ 0 := by positivity
+  refine (sum_le_sum (g := fun _ => 1 / (N : ℝ)) ?_).trans ?_
+  · intro t ht
+    have hh := tail_ok hN (Nat.one_le_pow b 2 (by decide))
+      (h (t+1) (by omega) (mem_range.mp ht))
+    push_cast at hh
+    exact hh
+  · simp [hn]
+
 end ShrincsGolfCandidate.Match.Cost.Mart

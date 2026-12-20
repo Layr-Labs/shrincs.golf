@@ -3,16 +3,6 @@ import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
 
-/-!
-# Binding of a whole signature (`Bind2.lean`)
-
-The form of `S2795/RedHtMain.lean`. `verify_extract`: if a signature verifies under the honest public key, then a call of the verifier is a strike, or
-the message hash gives a digest `g` that the signed digests cover, and the signature is `honestSig r g` byte for byte.
-`forge_extract` is the strong form: a signature that the signer did not send gives a strike, or a covered digest from a new pair of salt and message.
-
-`honestSig` is written with `mkSig`, as in `signAttemptM`. Left for the port: that the signer's search finds the values in `Vals`.
--/
-
 namespace ShrincsGolfCandidate.S2769.Bind2
 
 open ShrincsGolf OracleComp OracleSpec
@@ -22,13 +12,9 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery ftsEdgeOff)
 open ShrincsGolfCandidate.S2795.Red (asked Within within_bind within_hQuery getD_map_range)
 
-/-! ### The honest signature -/
-
-/-- Path node `j` above the sibling leaf, layer `l`, on the route of `p`. -/
 def Vals.sib (v : Vals) (p : HTPos) (l j : Nat) : Node :=
   v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1) ^^^ 1)
 
-/-- Layer `l` as the signer sends it on the route of `p`. -/
 def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : LayerOut where
   ctr := sc l (htTree l p.nat) (p.leafAt l)
   nonce := v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
@@ -37,7 +23,6 @@ def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : La
   path := v.auth0 p l :: (List.range (lvls l (p.leafAt l) + 1)).map (v.sib p l)
   top := if l = 3 then (0, 0) else v.msg p (l + 1)
 
-/-- Few-time part as the signer sends it. -/
 def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   top := v.msg g.pos 0
   guard := v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2)
@@ -46,20 +31,16 @@ def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   path := (List.range g.pos.uLog).map fun j => v.tr g.pos.nat j (g.owner 0 / 2 ^ j ^^^ 1)
   nonce := v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 2)
 
-/-- **The signature of digest `g` with salt `r`.** -/
 def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : MRVal) (g : GoodDigest) : ParsedSig :=
   mkSig r g.pos (honestFts v g) fun l => [honestLayer v sw sc g.pos 0, honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2,
     honestLayer v sw sc g.pos 3].getD l (honestLayer v sw sc g.pos 3)
 
-/-- Top sibling of leaf `lf3` of the top tree, and its part that the digest must carry. -/
 def Vals.topSib (v : Vals) (lf3 : Nat) : Node := v.nd 3 0 8 (leafIdx 3 lf3 / 2 ^ (lvls 3 lf3 + 1) ^^^ 1)
 def carryOf (v : Vals) (lf3 : Nat) : Nat := (authTopStrip (v.topSib lf3)).2
 
 theorem sib_top (v : Vals) (p : HTPos) : v.sib p 3 (lvls 3 (p.leafAt 3)) = v.topSib p.lf3.val := by
   unfold Vals.sib Vals.topSib
   rw [(leafIdx_top 3 (by decide) _ (leafAt_lt p 3 (by decide))).2, tree_three]; rfl
-
-/-! ### Lists -/
 
 theorem range_map_add {α : Type} (f : Nat → α) (a b : Nat) : (List.range a).map f ++ (List.range b).map (fun j => f (a + j)) = (List.range (a + b)).map f := by
   rw [List.range_add, List.map_append, List.map_map]; rfl
@@ -68,7 +49,6 @@ theorem range_map_five {α : Type} (f : Nat → α) (a b c d e : Nat) : (List.ra
       (List.range (a + b + c + d + e)).map f := by simp only [range_map_add]
 theorem edgeOff_list : (List.range 15).flatMap (fun r => (List.range (roundL r)).map fun d => ftsEdgeOff r + d) = List.range 46 := by decide +kernel
 
-/-- The entries of `L` satisfy `P` at the places `a`, `a + 1`, ... -/
 def At (P : Nat → Node → Prop) (a n : Nat) (L : List Node) : Prop := L.length = n ∧ ∀ i < n, P (a + i) (L.getD i 0)
 theorem At.append {P : Nat → Node → Prop} {a n m : Nat} {A B : List Node} (h1 : At P a n A) (h2 : At P (a + n) m B) : At P a (n + m) (A ++ B) := by
   refine ⟨by rw [List.length_append, h1.1, h2.1], fun i hi => ?_⟩
@@ -80,18 +60,13 @@ theorem At.append {P : Nat → Node → Prop} {a n m : Nat} {A B : List Node} (h
 theorem At.range {P : Nat → Node → Prop} {a n : Nat} {f : Nat → Node} (h : ∀ i < n, P (a + i) (f i)) : At P a n ((List.range n).map f) :=
   ⟨by simp, fun i hi => by rw [getD_map_range f 0 hi]; exact h i hi⟩
 
-/-! ### The parts fix the signature -/
-
-/-- The top sibling from its matched bits: nothing else joins to it. -/
 theorem top_strip {pkSum rem c t : Nat} {cur y : Node} (hc : c < HMSG_T)
     (hj : authTopJoin rem c = some t) (e : topJoin pkSum t cur = y) : authTopStrip y = (rem, c) :=
   top_strip_r5 hc hj e
 
-
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
 
-/-- The path nodes of `sg` are those that the signer sends. -/
 theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → Node × Node} (hf : FtsOk v sd g sg)
     (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     At (fun j x => ∃ cur, sibAt g.pos sg j cur = x) 0 N_MERKLE (sentNodes (honestFts v g) fun l => [honestLayer v sw sc g.pos 0,
@@ -118,7 +93,6 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → N
     ← low 1 (by decide), ← low 2 (by decide), ← last] at key
   exact key
 
-/-- **All parts honest: the signature is `honestSig`.** Here the sent bits are fixed: top digits, stream, canonical salt and remainders. -/
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
     (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
@@ -177,9 +151,6 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
   exact key _ _ rfl hctr hnon htop hrem hf.guard hchains hhi hstream
 
-/-! ### The whole verifier -/
-
-/-- Keep the programs abstract while splitting the results of their runs. -/
 def verifyBody (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
     (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
     (pad : HTPos → ParsedSig → Bool)
@@ -277,8 +248,6 @@ theorem verifyBody_extract (decoded : Option ParsedSig) (query : RVal → Messag
   exact ⟨sg, g, c, authTop, m0, m1, m2, m3, m4, r1, r2, r3, pk',
     rfl, hq, hm, hj, hpad, hm0, h0, h1, h2, h3, hpk, hwf, hw0, hw1, hw2, hw3⟩
 
-/-- Compare the two sets of generated matchers with their inputs abstract.
-Keep the reflexivity proof separate so the kernel checks it before specialization. -/
 theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig =
     verifyBody (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
@@ -287,7 +256,6 @@ theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
   generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join
   as_aux_lemma => rfl
 
-/-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests with owner-dependent coverage. -/
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
@@ -303,7 +271,6 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
     verifyBody_extract (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
       (pkUnpackSum v.pk) verifyLayerM v.pk hver hw
   obtain ⟨henc, hsig⟩ := encode_decode hdec
-  -- from the root down
   have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 hpk
   have o2 := layer_back2 hn hv g.pos henc authTop (l := 2) (by decide) m2 hw2 h2 o3.pair
   have o1 := layer_back2 hn hv g.pos henc authTop (l := 1) (by decide) m1 hw1 h1 o2.pair

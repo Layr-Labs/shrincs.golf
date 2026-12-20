@@ -6,14 +6,6 @@ import ShrincsGolfCandidate.Match.SmGrid
 import ShrincsGolfCandidate.Match.NumPrime
 import ShrincsGolfCandidate.S2795.RedBillMass
 
-/-!
-# Hidden secrets given everything shown (`PkELaw.lean`)
-
-Refresh the hidden polynomial starts and ordinary answers outside the
-search inputs. Neither the physical memo nor the selected pairs change.
-For shared octets refresh the five raw answers jointly given the visible outputs.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -22,13 +14,10 @@ open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.S2795.Red (Gen.Points Gen.Free Gen.eval Gen.start_free Gen.unif_tower Gen.polyP mass_start card_getD_eq)
 open scoped ENNReal
 
-/-! ### Chain starts -/
-
 theorem prime_P : Nat.Prime P_F := Match2769.prime_PF
 instance : Fact (Nat.Prime P_F) := ⟨prime_P⟩
 instance : NeZero P_F := ⟨prime_P.ne_zero⟩
 
-/-- The polynomial domain includes every leaf and chain of one tree. -/
 abbrev GPt (g : Grp) := CosetNTT.Pos g.1
 def feNode (a : Fe) : Node := BitVec.ofNat 129 a.val
 theorem p_lt : P_F < 2 ^ 129 := by decide +kernel
@@ -44,12 +33,8 @@ theorem start_eq (w : Plant) (c : ChainSeed) : w.vals.st c = feNode (feOf w c) :
 theorem start_iff (a b : Plant) (c : ChainSeed) : a.vals.st c = b.vals.st c ↔ feOf a c = feOf b c := by
   rw [start_eq, start_eq]; exact feNode_injective.eq_iff
 
-/-! ### The class -/
-
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- Static answers that feed a physical search directly. All other
-ordinary sites can be refreshed without changing a single search read. -/
 def Feeds : Site → Prop
   | .htLeaf .. => True
   | .htF l _ _ c n => n.val = htWidth l.val c.val - 2
@@ -212,14 +197,16 @@ theorem seen (hr : b.rt = a.rt)
 
 end SameSearch
 
-/-- A uniform plant is uniform on the class of everything. -/
 theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = expectedValue (S2795.Red.Gen.unif (fun _ : Plant => True) ⟨Classical.arbitrary _, trivial⟩) f := by
   classical
   have := Fintype.ofFinite Plant
   simp only [expectedValue_def, S2795.Red.Gen.prob_unif_eq, probOutput_uniformSample, if_true]
   refine tsum_congr fun w => ?_
   rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Plant => trivial), Nat.card_eq_fintype_card]
-/-! ### Disclosed chain starts in a single tree -/
+theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
+    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
+  rw [plant_unif, plant_unif]
+  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans h.symm⟩) (fun _ _ _ _ => trivial) f hf
 
 theorem disclosed_start (c : ChainSeed) :
     Disclosed sd sw (.inl (.inr c)) ↔ ptOf c ∈ signedStarts sw c.grp := by
@@ -228,8 +215,6 @@ theorem disclosed_start (c : ChainSeed) :
   simp only [DiscK, ChainK, Nat.le_zero]
   rfl
 
-/-- Enumerate the actual tree addresses. Layer zero skips the 32 unused
-leaf numbers in each ten-bit block. The other addresses are consecutive. -/
 def treeAtSlot (l : Fin 4) (i : Fin (CosetNTT.trees l)) : TreeN l :=
   ⟨if l.val = 0 then i.val % 992 + i.val / 992 * 1024 else i.val, by
     have h := i.isLt
@@ -263,8 +248,6 @@ theorem slot_of_pos (l : Fin 4) (p : HTPos) :
     change p.nat / 2^37 = 0
     exact Nat.div_eq_of_lt (HTPos.nat_lt p)
 
-/-- A signed word must be present in the physical log. There may be other
-successful calls, unsuccessful calls, and arbitrary repetitions in that log. -/
 def Logged (sw : Words) (l : Fin 4) (t : TreeN l) (log : List (CosetNTT.Event l)) : Prop :=
   ∀ i ds, sw ⟨l,t,i⟩ = some ds →
     ∃ q w v, (q,some (w,v)) ∈ log ∧ i = q.leaf ∧ ds = List.ofFn w.val
@@ -295,8 +278,6 @@ theorem signedStarts_logged {l : Fin 4} {t : TreeN l} {log : List (CosetNTT.Even
   exact known_of_mem hm hi hd
 
 open Classical in
-/-- On consistent histories the disclosure charge is a single union over
-actual trees, even though the planted coefficient table includes padding. -/
 theorem signed_layer_overflow {Ω Δ : Type} [Fintype Ω] [DecidableEq Ω] [Fintype Δ]
     (l : Fin 4) (ds : Ω → List GoodDigest) (words : Ω → Words)
     (reads : Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω Δ)
@@ -320,8 +301,6 @@ theorem signed_layer_overflow {Ω Δ : Type} [Fintype Ω] [DecidableEq Ω] [Fint
     ⟨Finset.mem_univ _,ht.trans (Finset.card_le_card (signedStarts_logged (logs z hc i)))⟩⟩
 
 open Classical in
-/-- Four layer charges suffice for a consistent signed transcript.
-No independence assumption between layers or between tree logs is used. -/
 theorem signed_overflow {Ω : Type} [Fintype Ω] [DecidableEq Ω]
     {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (ds : Ω → List GoodDigest) (words : Ω → Words)
     (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
@@ -348,8 +327,6 @@ theorem signed_overflow {Ω : Type} [Fintype Ω] [DecidableEq Ω]
     ⟨Finset.mem_univ _,hc,g.2,h⟩⟩
 
 open Classical in
-/-- Simultaneous bound for every live history of a planted sample. Choosing
-a witness history after seeing the whole sample costs no additional factor. -/
 theorem planted_overflow {Ω : Type} [Fintype Ω] [DecidableEq Ω]
     {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (plant : Ω → Plant) (raw : Ω → CtrTab)
     (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
@@ -382,7 +359,6 @@ theorem coefs_le (l : Fin 4) : htCoefs l ≤ Fintype.card (CosetNTT.Pos l) := by
   rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_fin]
   fin_cases l <;> decide
 
-/-- A hidden point can be reset while preserving the complete public view. -/
 theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) :
     ∃ put, Gen.Free (Seen sd sw w0) (fun w => feOf w c) put := by
   classical
@@ -407,7 +383,6 @@ theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
       · erw [Function.update_of_ne e]
     exact keep d.grp (ptOf d) ((disclosed_start d).mp hd)
 
-/-- **Price of guessing a hidden chain start: `1 / P_F`** given the skip rule. -/
 theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inl (.inr c)) = x | rem sd sw w0] ≤ fr 1 P_F := by
   obtain ⟨put, F⟩ := start_resets (w0 := w0) hk hc
@@ -419,7 +394,6 @@ theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
     exact (probEvent_mono fun u _ hu => feNode_injective hu).trans (mass_start g)
   · rw [show Pr[fun u => feNode u = x | ($ᵗ Fe)] = 0 from probEvent_eq_zero_iff.2 fun u _ hu => h ⟨u, hu⟩]; exact bot_le
 
-/-- An update outside every shared group leaves all merge observations intact. -/
 private theorem seen_plain_update {w : Plant} (h : Seen sd sw w0 w) {s : Site}
     (hp : s.shared = false) (hn : ¬ Feeds s) (hs : ¬ Disclosed sd sw (.inr s)) (u : BitVec 256) :
     Seen sd sw w0 {w with av := Function.update w.av s u} := by
@@ -448,7 +422,6 @@ theorem site_hidden_plain (sd : List GoodDigest) (sw : Words) (w0 : Plant)
       fun w u h => seen_plain_update h hp hn hs u⟩
   exact F.prob_le _ hA
 
-/-- Two distinct hidden ordinary sites are independent. -/
 theorem sites_hidden_plain (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
     (ns : ¬ Feeds s) (nt : ¬ Feeds t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
@@ -491,12 +464,6 @@ theorem guess_two {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (
   sites_hidden_plain sd sw w0 ps pt hne ns nt hs ht
     (A := fun a => chainNodeOf a = x) (B := fun b => chainNodeOf b = y) (mass_chain x) (mass_chain y)
 
-/-! ### Shared merge posterior
-
-Swap the five physical answers with a tuple compatible with the disclosed
-outputs. Keeping the rest of the plant fixed makes this a bijection even
-when a disclosed synthesized lane constrains two hidden answers. -/
-
 private theorem prob_slice {Ω R : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
     (D : Finset R) (get : Ω → R) (put : Ω → R → Ω)
     (get_mem : ∀ w, S w → get w ∈ D)
@@ -526,7 +493,6 @@ private theorem prob_slice {Ω R : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ 
     (ENNReal.natCast_ne_top _) (S2795.Red.Gen.card_ne_zero' _) (ENNReal.natCast_ne_top _),
     ← Nat.cast_mul, ← Nat.cast_mul, eq]
 
-/-- In the order of the two components of the grid, ((3,4,5),(6,7)). -/
 def groupRaw (g : MergeGroup) (w : Plant) : SmGrid.Raw :=
   let a := fun j => (w.av (g.site j)).toNat
   ((a 3, a 4, a 5), (a 6, a 7))
@@ -539,7 +505,6 @@ private theorem syn_nat (A : Nat → Nat) (a b : BitVec 256) :
     (smSyn A a b).toNat = SmGrid.syn A a.toNat b.toNat := by
   simp only [smSyn_toNat, SmGrid.syn, SmGrid.X, SmGrid.Q, mergeQuot, SmGrid.M, CHAIN_RADIX, HI_A]
 
-/-- Unpack the grid on a symbolic tuple before substituting the circuit answers. -/
 private theorem grid_coords (r : SmGrid.Raw) :
     SmGrid.Y0 r.1.1 r.1.2.1 = (SmGrid.output r 0).val ∧
     SmGrid.Y1 r.1.1 r.1.2.2 = (SmGrid.output r 1).val ∧
@@ -699,8 +664,6 @@ private theorem put_seen (g : MergeGroup) (closed : ∀ j, ¬ RawVisible sd sw (
       rw [same, ← group_value, ← group_value]
       exact h.label hu
 
-/-- The joint law of all five raw answers. Any event on the eight labels
-can also be read on this same tuple by `group_value`. -/
 theorem group_law (sd : List GoodDigest) (sw : Words) (w0 : Plant) (g : MergeGroup)
     (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (P : SmGrid.Raw → Prop) [DecidablePred P] :
     Pr[fun w => P (groupRaw g w) | rem sd sw w0] =

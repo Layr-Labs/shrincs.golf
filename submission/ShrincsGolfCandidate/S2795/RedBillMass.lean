@@ -190,6 +190,18 @@ theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($�
 theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
+
+theorem mass_seed (g : Node) : Pr[fun x : BitVec 128 => seedNode x = g | ($ᵗ BitVec 128)] ≤ fr 1 (2 ^ 128) := by
+  rw [Gen.prob_uniform]
+  have h1 : Nat.card {u // seedNode u = g} ≤ 1 := by
+    have : Subsingleton {u // seedNode u = g} := ⟨fun a b => Subtype.ext (by
+      have h := congrArg (BitVec.setWidth 128) (a.2.trans b.2.symm)
+      simpa [seedNode] using h)⟩
+    exact Finite.card_le_one_iff_subsingleton.2 this
+  have h2 : Nat.card (BitVec 128) = 2 ^ 128 := by rw [Nat.card_eq_fintype_card, HitMult.card_bitVec]
+  rw [h2]
+  exact ENNReal.div_le_div_right (by exact_mod_cast h1) _
+
 /-- A start below the prime. -/
 theorem mass_start {p : Nat} [NeZero p] (g : Fin p) : Pr[fun x : Fin p => x = g | ($ᵗ Fin p)] ≤ fr 1 p := by
   rw [Gen.prob_uniform, Nat.card_fin]

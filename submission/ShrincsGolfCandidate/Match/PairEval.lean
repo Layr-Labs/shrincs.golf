@@ -3,9 +3,6 @@ import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.PairCheck
 import ShrincsGolfCandidate.Match.PairLaw
 
-/-! Kernel evaluation of the exact pair law. All values `zz B b n m / (n! m!)` modulo `P = B ^ K` for `n, m < N`
-sit in one large number (base `Y` for `m`, base `Y ^ (2 N)` for `n`); one squaring doubles the residues. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Pair
@@ -103,7 +100,6 @@ lemma dig_sum (Y : ℕ) (L : ℕ) : ∀ (c : ℕ → ℕ) (_ : ∀ i, c i < Y) (
       rw [pow_succ', ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ hY, Nat.div_eq_of_lt (hc 0), zero_add]
       exact ih (fun i => c (i + 1)) (fun i => hc _) i (by omega)
 
-/-- Digits of a product. -/
 lemma mul_dig {S : Type*} [CommSemiring S] (N : ℕ) (s r : ℕ → S) (t : S) :
     (∑ i ∈ range N, s i * t ^ i) * (∑ i ∈ range N, r i * t ^ i)
       = ∑ k ∈ range (2 * N), (∑ i ∈ range N, ∑ j ∈ range N, if i + j = k then s i * r j else 0) * t ^ k := by
@@ -120,7 +116,6 @@ lemma mul_dig {S : Type*} [CommSemiring S] (N : ℕ) (s r : ℕ → S) (t : S) :
 section
 variable (N K B s Y u : ℕ)
 
-/-- `Z` holds the law for `2 ^ b` residues. -/
 def Holds (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B ^ K) ∧
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz B b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
@@ -184,7 +179,7 @@ lemma next_holds (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     · rw [← sum_mul, mul_dig]
     · simp
   refine ⟨fun n j => c n j % B ^ K, fun n j => Nat.mod_lt _ hP, fun n hn j hj => ?_, ?_⟩
-  · -- binomial weights
+  ·
     have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
         (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
           = ∑ a ∈ range (m + 1), F a (m - a) := by
@@ -227,7 +222,6 @@ lemma next_holds (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     rw [mem_range] at hj
     rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
 
-/-- Reading one entry. -/
 lemma Holds.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : Holds N K B Y b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz B b n j % B ^ K := by
@@ -241,7 +235,6 @@ lemma Holds.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
 
-/-- The same, straight from the square. -/
 lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
     (h : Holds N K B Y b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
@@ -264,7 +257,6 @@ lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7
     dig_sum Y N _ (hc _) j hj]
   simp [Nat.mul_mod]
 
-/-- The digits of the generating function count the lists. -/
 lemma dig_num {b n j k : ℕ} (hB : (2 ^ b) ^ (n + j) < B) (hk : k < K) :
     zz B b n j % B ^ K / B ^ k % B = num (Fin (2 ^ b)) n j k := by
   have h0 : ∀ i, n * j + 1 ≤ i → num (Fin (2 ^ b)) n j i = 0 := by
@@ -338,7 +330,6 @@ lemma tabs_sound {N K B s Y u : ℕ} (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) 
       rw [show b + (j + 1) + 1 = b + 1 + j + 1 by ring]
       exact this
 
-/-- A passed check bounds the law for `2 ^ (j + 1)` residues. -/
 theorem check_sound {N K B s Y u : ℕ} {ls : List (List ℕ)} (h : check N K B s Y u ls = true) (j : ℕ)
     (hj : j < ls.length) (i : ℕ) (hi : i < ls[j].length) (T : ℕ) (hT : T < K) :
     pT (Fin (2 ^ (j + 1))) ((i + 1) / 2) (i / 2) (T + 1) ≤ (ent ls[j][i] T : ℝ) / 2 ^ 20 := by
@@ -353,7 +344,6 @@ theorem check_sound {N K B s Y u : ℕ} {ls : List (List ℕ)} (h : check N K B 
   rw [show 0 + j + 1 = j + 1 by omega] at this
   exact this
 
-/-- K low digits in base B. The per-bucket limit L is independent of K. -/
 def packed (L c B K n m : ℕ) :=
   mass L c n m (fun d => if d < K then B^d else 0)
 
@@ -370,7 +360,6 @@ lemma packed_digit {c B K n m k : ℕ} (hB : c^(n+m) < B) (hk : k < K) (L : ℕ)
   rw [packed_digits]
   exact dig_sum B K _ (countAt_lt hB L) k hk
 
-/-- Apply the degree cutoff after shifting, before the signed multiplication. -/
 lemma packed_shift {c B n m : ℕ} (hB : c^(n+m) < B) (L K a : ℕ) :
     mass L c n m (fun d => if a+d < K then B^(a+d) else 0) =
       B^a * packed L c B K n m % B^K := by
@@ -453,8 +442,6 @@ lemma countAt_full (L c n m k : ℕ) (hn : n ≤ L) (hm : m ≤ L) :
     fun i _ hi => by rw [h0 i (by simpa using hi), zero_mul]]
   exact dig_sum B _ _ (fun i => (num_le n m i).trans_lt (by simpa using hb)) k (by omega)
 
-/-- Add the entire missing load mass to each retained prefix. A separate
-evaluation at one counts *all* degrees, including degrees above the cutoff. -/
 theorem cdf_mass (L c n m T : ℕ) :
     (∑ k ∈ range T, num (Fin c) n m k) ≤
       (∑ k ∈ range T, countAt L c n m k) + (c^(n+m) - mass L c n m (fun _ => 1)) := by
@@ -490,8 +477,6 @@ namespace Triangle
 
 variable {L c bits K n m : ℕ} {r : Rows} {a : List ℕ}
 
-/-- Only the lower triangle is stored. The first index counts complete lines,
-and the second counts completed columns of the current line. -/
 def Valid (L c bits K n : ℕ) (r : Rows) : Prop :=
   ∀ x < n, n ≤ x + (L+1) → ∀ y ≤ x, (r.getD (n-1-x) []).getD (x-y) 0 = packed L c (2^bits) K x y
 
@@ -623,7 +608,6 @@ theorem chunk_valid {h : ℕ} (hr : Valid L c bits K n r) (hc : 0 < c)
     rw [show n+(h+1)-1-x = n+h-1-x+1 by omega, List.getD_cons_succ]
     exact old x (by omega) (by omega) y hy
 
-/-- At each chunk boundary it suffices to retain the last L+1 lines. -/
 theorem Valid.take (hr : Valid L c bits K n r) : Valid L c bits K n (r.take (L+1)) := by
   intro x hx hl y hy
   rw [List.getD_eq_getElem?_getD (l := r.take _), List.getElem?_take_of_lt (by omega),
@@ -672,7 +656,6 @@ lemma scan32_sound (bits den : ℕ) : ∀ k p a row, scan32 bits den k p a row =
       rw [pow_zero, Nat.div_one, add_comm _ (p % 2^bits), ← add_assoc]
       exact e
 
-/-- All thresholds of a supplied 33-bit-digit row, in a single pass. -/
 theorem check32_sound {d row : ℕ} (hr : Valid L c bits K (n+1) r)
     (hc : 0 < c) (hB : c^(n+(n-d)) < 2^bits)
     (hd : d ≤ n) (hl : d ≤ L) (hK : 0 < K)
@@ -687,7 +670,6 @@ theorem check32_sound {d row : ℕ} (hr : Valid L c bits K (n+1) r)
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast h
 
-/-- The CDF contract is independent of the recurrence, the load cap and the radix. -/
 def Upper32 (c K n h : ℕ) (rows : List ℕ) : Prop :=
   ∀ t, 2*n < t → t ≤ 2*(n+h) → ∀ i < K,
     pT (Fin c) ((t+1)/2) (t/2) (i+1) ≤ (entry (rows.getD (t-2*n-1) 0) i : ℝ) / 2^32
@@ -894,8 +876,6 @@ noncomputable def wt (c i j : ℕ) : ℝ :=
 
 noncomputable section
 
-/-- Weighted independent buckets, acting on a nonnegative test function.
-The starting exponent u can include earlier buckets. -/
 def walk : ℕ → (ℕ → ℝ) → ℕ → ℝ
   | 0, g, u => g u
   | c+1, g, u => ∑ i ∈ range (p.L+1), ∑ j ∈ range (p.L+1),
@@ -904,8 +884,6 @@ def walk : ℕ → (ℕ → ℝ) → ℕ → ℝ
 def pay (x : ℕ) (g : ℕ → ℝ) (u : ℕ) :=
   ∑ i ∈ range p.size, (dig (2^p.b) x i : ℝ) * g (u+i)
 
-/-- Domination holds against every nonnegative periodic test, including
-the result of any further number of steps. -/
 structure Major (c x : ℕ) : Prop where
   small : Small (2^p.b) p.size (2^p.f) x
   upper : ∀ g : ℕ → ℝ, (∀ u, 0 ≤ g u) → (∀ u, g (u+p.size) = g u) →

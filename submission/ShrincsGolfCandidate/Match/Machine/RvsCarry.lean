@@ -1,10 +1,14 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
 def carryCode : List (BitVec 32) := [
   0x02861293#32,
   0x0185d313#32,
@@ -32,45 +36,55 @@ def carryCode : List (BitVec 32) := [
   0x007585b3#32,
   0x00008067#32
 ]
-theorem carry_fits : carryCode.length ≤ 256 := by decide
+
 namespace RvsCarry
+
 private def blk0 : List (BitVec 32) := carryCode.take 5
 private def blk1 : List (BitVec 32) := (carryCode.drop 5).take 8
 private def blk2 : List (BitVec 32) := (carryCode.drop 13).take 6
 private def blk3 : List (BitVec 32) := (carryCode.drop 19).take 5
+
 shrincs_block sym0 := symRun {} blk0 0x1000#64 8
 shrincs_block sym1 := symRun {} blk1 0x1000#64 12
 shrincs_block sym2 := symRun {} blk2 0x1000#64 10
 shrincs_block sym3 := symRun {} blk3 0x1000#64 8
+
 private theorem indep0 : allPcIndep blk0 = true := rfl
 private theorem indep1 : allPcIndep blk1 = true := rfl
 private theorem indep2 : allPcIndep blk2 = true := rfl
 private theorem indep3 : allPcIndep blk3 = true := rfl
+
 private theorem pres0 : regFilePreserved [.x5, .x6] sym0.res.st.regs = true := rfl
 private theorem pres1 : regFilePreserved [.x5, .x7] sym1.res.st.regs = true := rfl
 private theorem pres2 : regFilePreserved [.x5, .x10, .x12] sym2.res.st.regs = true := rfl
 private theorem pres3 : regFilePreserved [.x7, .x10, .x11] sym3.res.st.regs = true := rfl
+
 private theorem mem0 : sym0.res.st.mem = [] := rfl
 private theorem mem1 : sym1.res.st.mem = [] := rfl
 private theorem mem2 : sym2.res.st.mem = [] := rfl
 private theorem mem3 : sym3.res.st.mem = [] := rfl
+
 private theorem sh20 : (20#64 : Word).toNat % 64 = 20 := rfl
 private theorem sh24 : (24#64 : Word).toNat % 64 = 24 := rfl
 private theorem sh40 : (40#64 : Word).toNat % 64 = 40 := rfl
 private theorem sh44 : (44#64 : Word).toNat % 64 = 44 := rfl
+
 private theorem bv_shl_toNat (x : Word) (k : Nat) (hk : k < 64) :
     (x <<< k).toNat = (x.toNat % 2 ^ (64 - k)) * 2 ^ k := by
   rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
   have h64 : (2 : Nat) ^ 64 = 2 ^ (64 - k) * 2 ^ k := by rw [← pow_add]; congr 1; omega
   rw [h64, Nat.mul_mod_mul_right]
+
 private theorem bv_shr_toNat (x : Word) (k : Nat) :
     (x >>> k).toNat = x.toNat / 2 ^ k := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+
 private theorem bv_shl_shr_toNat' (x : Word) (a b : Nat) (ha : a < 64) (hb : b ≤ a) :
     ((x <<< a) >>> b).toNat = (x.toNat % 2 ^ (64 - a)) * 2 ^ (a - b) := by
   rw [bv_shr_toNat, bv_shl_toNat x a ha]
   have hab : (2 : Nat) ^ a = 2 ^ (a - b) * 2 ^ b := by rw [← pow_add]; congr 1; omega
   rw [hab, ← Nat.mul_assoc, Nat.mul_div_cancel _ (by positivity)]
+
 private theorem node_toNat_parts (nd : Node) :
     nd.toNat = (nodeLo0 nd).toNat + (nodeLo1 nd).toNat * 2 ^ 64 + nodeHiBit nd * 2 ^ 128 ∧
     nodeHiBit nd < 2 := by
@@ -96,9 +110,11 @@ private theorem node_toNat_parts (nd : Node) :
   rw [h0, h1, h2]
   have h128 : (2 : Nat) ^ 64 * 2 ^ 64 = 2 ^ 128 := by decide
   linarith
+
 private theorem htCarryT_bounds (l : Nat) (hl : l < 4) :
     2 ≤ htCarryT l ∧ htCarryT l ≤ 2 ^ 20 := by
   interval_cases l <;> decide
+
 private theorem divmod_base44 (nd : Node) (D : Nat) (hDlo : 2 ≤ D) (hDhi : D ≤ 2 ^ 20) :
     let lo := (nodeLo0 nd).toNat
     let hi := (nodeLo1 nd).toNat
@@ -186,6 +202,7 @@ private theorem divmod_base44 (nd : Node) (D : Nat) (hDlo : 2 ≤ D) (hDhi : D �
   refine ⟨hc2_64, hv1_lt64, hv0_lt64, hq0_lt, hq1_lt, hq2_lt, ?_, ?_⟩
   · rw [heq, Nat.mul_add_div hDpos, Nat.div_eq_of_lt hr0, Nat.add_zero]
   · rw [heq, Nat.mul_add_mod, Nat.mod_eq_of_lt hr0]
+
 private theorem pack_lo_nat (q0 q1 q2 : Nat) :
     (q0 + (q1 % 2 ^ 20) * 2 ^ 44) % 2 ^ 64 = (q2 * 2 ^ 88 + q1 * 2 ^ 44 + q0) % 2 ^ 64 := by
   have hdm := Nat.div_add_mod q1 (2 ^ 20)
@@ -195,6 +212,7 @@ private theorem pack_lo_nat (q0 q1 q2 : Nat) :
     have h24 : (2 : Nat) ^ 24 * 2 ^ 64 = 2 ^ 88 := by decide
     linarith
   rw [h1, Nat.add_comm ((q2 * 2 ^ 24 + q1 / 2 ^ 20) * 2 ^ 64), Nat.add_mul_mod_self_right]
+
 private theorem pack_hi_nat (q0 q1 q2 : Nat) (hq0 : q0 < 2 ^ 44) :
     (q2 * 2 ^ 24 + q1 / 2 ^ 20) % 2 ^ 64 = ((q2 * 2 ^ 88 + q1 * 2 ^ 44 + q0) / 2 ^ 64) % 2 ^ 64 := by
   have hdm := Nat.div_add_mod q1 (2 ^ 20)
@@ -210,7 +228,9 @@ private theorem pack_hi_nat (q0 q1 q2 : Nat) (hq0 : q0 < 2 ^ 44) :
     linarith
   rw [h1, Nat.add_comm ((q2 * 2 ^ 24 + q1 / 2 ^ 20) * 2 ^ 64),
     Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hrem, Nat.zero_add]
+
 end RvsCarry
+
 theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
     (s : MachineState) (nd : Node) (l : Nat) (hl : l < 4) (hp : s.pc = pc)
     (lo : s.getReg .x10 = nodeLo0 nd) (hi : s.getReg .x11 = nodeLo1 nd)
@@ -388,4 +408,5 @@ theorem carry_run {im : Image} {pc : Word} (h : CodeAt im pc carryCode)
   · rw [MachineState.getReg_setPC]; exact hu4_x10
   · rw [MachineState.getReg_setPC]; exact hu4_x11
   · rw [MachineState.getReg_setPC]; exact hu4_x12
+
 end ShrincsGolfCandidate.S2769.Machine

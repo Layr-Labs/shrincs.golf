@@ -3,10 +3,6 @@ import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.RedPkFCalls
 
-/-! Conditional law of a hidden round-14 guard. We vary the first 125
-accepted differences in the actual 63 draws. Rejected halves, their locations
-and any high difference are unchanged. -/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795.Red (Gen.prob_unif Gen.exists_frame)
@@ -139,7 +135,6 @@ theorem refill (n : Nat) (a : Draw) (ha : n ≤ (kept a).length) (u : Fin n → 
   exact ⟨b,Prod.ext (by rw [residue,residue,he]; exact hm)
     (by change (kept b).drop n = _; rw [e]; simp [l,residue]),e⟩
 
-
 variable {n : Nat}
 
 def atPoint (a : Draw) (i : Fin 2048) :=
@@ -238,7 +233,6 @@ private theorem points_frame (g : GuardSeed) (h : ¬ Disclosed sd sw (.inl (.inl
   rw [← he]
   exact (point_iff d).1 hd
 
-
 def setRow (w : Plant) (p : PosN) (a : Draw) : Plant :=
   { w with draws := Function.update w.draws p a }
 
@@ -266,8 +260,6 @@ private theorem restore (w v : Plant) (p : PosN) (h : setRow w p 0 = setRow v p 
   simp only [setRow,Function.update_idem,Function.update_eq_self] at e
   rwa [he, Function.update_eq_self] at e
 
-/-- Inject the event times a fresh field element back into the original
-observation class. No conditioning on the acceptance pattern is needed. -/
 theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) (z : Node) :
     Pr[fun w => n ≤ (kept (w.draws g.pos)).length ∧
@@ -333,10 +325,6 @@ theorem guard_hidden {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
 end ShrincsGolfCandidate.S2769.Red.PkE
 
-/-! Conditional input guesses at static sites. Replay the search after
-changing a hidden parent, including an absorbing end or an eighth input.
-Shared labels are priced using the conditional octet law. -/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolfCandidate.S2769.Scheme.Fold ShrincsGolfCandidate.S2769.Fold
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -347,7 +335,6 @@ open scoped ENNReal
 
 export J3.Mass (red_toNat mass_step1 mergeNodeOf_mass)
 
-/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -359,7 +346,6 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
 
 attribute [local irreducible] SmGrid.given
 
-/-- Applies equally to a physical label and to a label synthesized from two answers. -/
 theorem group_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by
@@ -380,7 +366,6 @@ theorem n1_le : n1 ≤ nC := add_le_add (fr_le_fr (by norm_num) (by norm_num) (b
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- These raw answers can be changed without replacing a fixed HT read. -/
 def Ordinary : Site → Prop
   | .htLeaf .. => False
   | _ => True
@@ -413,7 +398,6 @@ theorem site_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
       fun w u h => seen_ordinary_update h hp hn hs u⟩
   exact F.prob_le _ hA
 
-/-- Two distinct hidden ordinary sites are independent. -/
 theorem sites_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
     (ns : Ordinary s) (nt : Ordinary t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
@@ -428,7 +412,6 @@ theorem sites_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
   exact F.pair_le _ hA hB
-
 
 theorem ordinary_mass {s : Site} (hs : Ordinary s) (x : Node) :
     Pr[fun z : BitVec 256 => siteRed s z = x | $ᵗ BitVec 256] ≤ nC := by
@@ -484,7 +467,6 @@ theorem parent_edge (p r o d i) : ∀ st hst, Parent (edgeLabel p r o d i st hst
   | 0,_ => by unfold edgeLabel; split_ifs <;> trivial
   | _+1,_ => trivial
 
-
 private theorem width_two (l : Fin 4) (c : Fin (htL l.val)) : 2 ≤ htWidth l c := by
   have hw : 43 ≤ htW l.val := by unfold htW; split <;> decide
   unfold htWidth; split <;> omega
@@ -525,7 +507,6 @@ theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : 
   · have := congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e
     dsimp only at this; omega
 
-
 theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val))
     (ci : Fin (htL l.val)) (st : Fin (htWidth l ci - 1)) (xs : List Node) :
     Pr[fun w => HiddenMatch w.vals sd sw (.htF l tree lf ci st) xs | rem sd sw w0] ≤
@@ -546,7 +527,6 @@ theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (
     · obtain ⟨_ | k,hst⟩ := st
       · exact start_hidden hk hd g
       · exact site_hidden (s := .htF l tree lf ci ⟨k,by omega⟩) trivial hd g
-
 
 open J8 (regular mergeFrameR1 seedExtra)
 
@@ -580,8 +560,6 @@ theorem at_zero {q : Query} {y : BitVec 256} {p o l} {xs : List Node}
     exact ⟨le_of_not_gt (fun e => ht (.inl e)),lt_of_not_ge (fun e => ht (.inr e)),
       (Option.some.inj he).symm⟩
 
-/-- All the static frames in the non-merge estimate. A step-zero
-guard outside the bad event consumes exactly the added field margin. -/
 theorem regular_site (hk : SkipOk sw) {q : Query} {y : BitVec 256} {s : Site} {xs : List Node}
     (hm : mergeFrameR1 q = none) (hf : frame q = some (s,xs)) :
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ J4.baseGuess w0 q + seedExtra := by

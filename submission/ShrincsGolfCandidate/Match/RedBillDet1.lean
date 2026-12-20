@@ -5,8 +5,6 @@ import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkERep
 import ShrincsGolfCandidate.S2795.RedHtMain
 
-/-! # `BillDet.lean`, part 1 (`RedBillDet1.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -31,23 +29,18 @@ def AliveAt (W : CWords) (p : HTPos) : Prop := ∀ l, (W (wotsLeafAt l p)).isSom
 open Classical in
 noncomputable def signedWords (T : Words) (sd : List GoodDigest) : Words := fun w => if ∃ g ∈ sd, w = wotsLeafAt w.l g.pos then T w else none
 
-/-- The search succeeds in the top tree. A failure in any other tree only kills the leaf above (`wordsOf`). -/
 def TreesOk (v : CircuitVals) (sr : SrchTab) : Prop := (pairOf v (sr topTree) topTree).isSome
 
-/-- Part of the top sibling that the message digest carries. -/
 noncomputable def l3CarryOf (v : CircuitVals) (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨(pairOf v (sr topTree) topTree).getD default, []⟩ lf3)).2
 
 def guardVal (v : CircuitVals) (pos : PosN) (ow x st : Nat) : Node :=
   if h : ow < 512 ∧ x < 4 ∧ st ≤ 17 then labelNode v (guardLabel pos ⟨ow, h.1⟩ ⟨x, h.2.1⟩ st h.2.2) else 0
 
-/-- Chain value of level `d`, round `r`, that the signature of `g` sends. -/
 def staticEdge (v : CircuitVals) (g : GoodDigest) (r d : Nat) : Node :=
   let i := g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1
   if h : r < 15 ∧ g.owner r < nOwners (posU (posFin g.pos).val) r ∧ d < roundL r ∧ i < 2 ^ (d + 1) then
     labelNode v (edgeLabel (posFin g.pos) ⟨r, h.1⟩ ⟨g.owner r, h.2.1⟩ ⟨d, h.2.2.1⟩ ⟨i, h.2.2.2⟩ (CodeW.capAt (posU (posFin g.pos).val) (g.owner r) r d - g.ch.digitAt (posU (posFin g.pos).val) r d) (Nat.sub_le _ _)) else 0
 
-/-- The first three siblings are saved during the search. Use the
-selected chain at the step specified by this signature's digit. -/
 noncomputable def edgeOut (w : Plant) (g : GoodDigest) (r d : Nat) : Node :=
   if r = 0 ∧ d < 3 then
     let i := g.ch.leaf 0 / 2 ^ (roundL 0 - 1 - d) ^^^ 1
@@ -135,13 +128,10 @@ noncomputable def layerOut (w : Plant) (f : WotsLeaf) (x : Nat × List Nat) : La
   ⟨x.1, path.2, (List.finRange (htL f.l.val)).map fun c => labelNode w.vals (chainLabel f.l f.tree f.leaf c (htWidth f.l.val c.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)),
     path.1, if f.l.val = 3 then (0, 0) else nodesOf p⟩
 
-/-- **The signature for salt `r` and digest `g`.** -/
 noncomputable def sigOf (w : Plant) (W : CWords) (r : MRVal) (g : GoodDigest) : Sig :=
   encodeSig (mkSig r g.pos (ftsOut w g) fun l => if h : l < 4 then layerOut w (wotsLeafAt ⟨l, h⟩ g.pos) ((W (wotsLeafAt ⟨l, h⟩ g.pos)).getD (0, []))
     else ⟨0, 0, [], [], 0⟩)
 
-/-- Every word in the signed table was actually decoded, including zero digits.
-The bound on how many starts are exposed is a separate probabilistic event. -/
 theorem signedWords_consistent {v : CircuitVals} {sr : SrchTab} {raw : CtrTab}
     {sd : List GoodDigest} (hs : ∀ g ∈ sd, AliveAt (wordsOf v sr raw) g.pos) :
     SignedConsistent sd (signedWords (wordsOf v sr raw).words sd) where
@@ -179,8 +169,6 @@ theorem Seen.layerOut_eq {sd : List GoodDigest} {sw : Words} {a b : Plant}
   dsimp only
   rw [h.htPair _ _ hp,funext he]
 
-/-- At a signed digest, agreement on the four selected words and the
-public view suffices for equality of the complete encoded byte string. -/
 theorem Seen.sigOf_eq {sd : List GoodDigest} {a b : Plant} {W W' : CWords}
     (h : Seen sd (signedWords W.words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
     (live : AliveAt W g.pos) (same : ∀ l, W' (wotsLeafAt l g.pos) = W (wotsLeafAt l g.pos))
@@ -223,8 +211,6 @@ noncomputable def DetSt.record (W : CWords) (st : DetSt) (q : Query) (y : BitVec
 
 noncomputable def DetSt.addSig (st : DetSt) (x : Signed) : DetSt := if x ∈ st.sigs then st else { st with sigs := x :: st.sigs }
 
-/-- Salt and digest of the first live trial on the private stride.
-The additive reference game remains separate for relabeling. -/
 noncomputable def findM (t3 : Nat → Nat) (W : CWords) (r0 : SaltSeed) (m : Message) : Nat → Nat → OracleComp World (Option (MRVal × GoodDigest))
   | 0, _ => pure none
   | fuel + 1, i => do
@@ -247,19 +233,15 @@ abbrev DetOut (α : Type) : Type := Option (α × Nat × Nat) × DetSt
 noncomputable def asForger {α : Type} : OracleComp HashSpec α → OracleComp (World + SigningSpec Sizes69) α :=
   OracleComp.construct pure fun q _ next => (liftM ((World + SigningSpec Sizes69).query (.inl (.inr q))) : OracleComp (World + SigningSpec Sizes69) _) >>= next
 
-/-- The forger, then the verifier on its output. -/
 noncomputable def withVerify (adv : Adversary Sizes69) (pk : PublicKey) : OracleComp (World + SigningSpec Sizes69) Unit := adv pk >>= fun
   | none => pure ()
   | some f => asForger (verifyIdeal pk f.message f.signature) >>= fun _ => pure ()
 
-/-- Some call was bad when it was made. -/
 def Struck (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := ∃ ch ∈ st.checks, ch.bad (wordsOf w.vals w.sr raw).words w
 
-/-- A covered digest from a canonical salt and message that no signature used. -/
 def HWin (w : Plant) (raw : CtrTab) (st : DetSt) : Prop :=
   ∃ e ∈ st.msgs, e.1.toNat < SALT_P ∧ ∃ g, decodeHMsgTarget (l3CarryOf w.vals w.sr) e.2.2 = some g ∧ AliveAt (wordsOf w.vals w.sr raw) g.pos ∧ CodeW.Route.covered g.pos.U (Bind2.signedAt st.sd g.pos) g.ch ∧ ∀ x ∈ st.sigs, ¬ (x.1 = e.2.1 ∧ x.2.1 = e.1)
 
-/-- Sign every message under the same oracle. -/
 noncomputable def signsAll (sk : SecretKey) : OracleComp HashSpec Bool :=
   (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true
 

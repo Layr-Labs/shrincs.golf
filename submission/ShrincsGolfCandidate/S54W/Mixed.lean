@@ -8,7 +8,6 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Split
 open P512G
 
--- Only the mixed checks below use the synthetic projection.
 run_cmd projectionTable `y1 (mp (prJ 8 PI) (KJ 8 (grT ranks1 [5,6,7,5] 1) (mk wt 16 big 1)))
 theorem proj1 : mp (prJ 8 PI) (KJ 8 g1 (mk wt 16 big 1)) = y1 := by
   apply projectionBlocks (by decide +kernel) (by decide +kernel)
@@ -40,8 +39,6 @@ def rowsOK (Y : Grid) : Prop :=
           (cols 29 28 (Nat.add a a'))) = true
 
 
-/-- Group the column checks by first owner. The projection is fixed
-throughout the row and the second owner runs from zero through a. -/
 private theorem rowsByOwner (Y : Grid)
     (check : ∀ a, a ≤ 7 →
       al (fun a' => fLL (lF 8 (GPJ Y) a a' 0) fun l0 => fLL (lF 8 (GPJ Y) a a' 1) fun l1 =>
@@ -52,8 +49,6 @@ private theorem rowsByOwner (Y : Grid)
   intro a ha a' ha'
   exact al_ok (check a ha) a' (List.mem_range.mpr (by omega))
 
-/- Group the two projections by the same weight as GPJ, keeping both
-original rows. The two dot-product indices are on opposite sides of 17. -/
 private abbrev Rows := List (List Nat) × List (List Nat)
 private abbrev Bucket := List Nat × List Rows
 private def cut (r : Rows) := r.1.take 17 ++ r.2.drop 17
@@ -140,7 +135,6 @@ private theorem hom {g : Grid} (h : rowsOK (project g)) :
     h a (by simp at ha; omega) a' (Nat.le_of_lt_succ (List.mem_range.mp ha'))
 theorem fallback0 : chO 8 29 28 512 1 big P64 Q40 wt g0 uJb = true := by decide +kernel
 theorem fallback1 : chO 8 29 28 512 1 big P64 Q40 wt g1 uJb = true := by decide +kernel
--- Check the shorter rows together. The second group has the three longest rows.
 private theorem ownerBlocks (f : ℕ → Bool)
     (lo : al f [0,1,2,3,4] = true) (hi : al f [5,6,7] = true) :
     ∀ a, a ≤ 7 → f a = true := by

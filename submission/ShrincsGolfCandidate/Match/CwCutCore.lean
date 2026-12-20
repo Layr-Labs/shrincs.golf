@@ -1,18 +1,12 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairChain
 
-/-!
-Equivalent evaluation programs for the five middle-round checks.
-Each `_cut` proves equality as functions, before any inputs have been fixed.
-The arithmetic, slot widths, side conditions and rounding are unchanged.
--/
 set_option maxHeartbeats 0
 set_option Elab.async false
 namespace CwCut
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth mp)
 open P512 PD0 P512S
 
-/-- Use the expression directly instead of evaluating a complete intermediate table. -/
 noncomputable def pass {α β : Type} (x : α) (k : α → β) : β := k x
 
 theorem fn_pass {β : Type} : @fn β = @pass ℕ β := funext fun l => funext (fn_eq l)
@@ -20,7 +14,6 @@ theorem fn1_pass {β : Type} : @fn1 β = @pass (List ℕ) β := funext fun l => 
 theorem fn2_pass {β : Type} : @fn2 β = @pass (List (List ℕ)) β := funext fun l => funext (fn2_eq l)
 theorem fn3_pass {β : Type} : @fn3 β = @pass (List (List (List ℕ))) β := funext fun l => funext (fn3_eq l)
 
-/-- Take the head after a drop, so adjacent lookups can reuse the same tails. -/
 noncomputable def hd {α : Type} (d : α) (l : List α) : α := List.rec d (fun a _ _ => a) l
 noncomputable def nthFast {α : Type} (d : α) (l : List α) (n : ℕ) : α := hd d (dp n l)
 theorem nth_cut {α : Type} : @nth α = @nthFast α := by
@@ -36,7 +29,6 @@ theorem nth_cut {α : Type} : @nth α = @nthFast α := by
     rw [step, ← ih]
     cases l <;> rfl
 
-/-- Recurse only on the left. The right stream is implicitly zero-padded. -/
 noncomputable def dtFast (l : List ℕ) : List ℕ → ℕ :=
   List.rec (motive := fun _ => List ℕ → ℕ) (fun _ => 0)
     (fun a _ ih m => Nat.add (Nat.mul a (hd 0 m)) (ih (tl m))) l
@@ -52,7 +44,6 @@ theorem dt_cut : dt = dtFast := by
     cases m with
     | nil => exact (h _).symm
     | cons b r => exact congrArg (Nat.add (a * b)) (ih r)
-/-! ### Layer products and table checks -/
 
 noncomputable def layFast (q : ℕ) (bins : List (List ℕ)) (V : List (List (List ℕ))) (o : ℕ) : List (List ℕ) :=
   mp (fun x => mp (fun row => dtFast (nthFast [] bins o) row) (tk (Nat.succ (Nat.sub (Nat.sub q x) o)) (nthFast [] V x)))
@@ -241,7 +232,6 @@ theorem mEnd_cut : mEnd = mEndFast := by
   unfold mEnd mEndFast
   simp only [domC_cut]
 
-/-! ### Different last leaves -/
 
 noncomputable def rootFast (T c : ℕ) (k : ℕ → ℕ) : ℕ :=
   pass (Nat.pow 2 128) fun B =>
@@ -363,7 +353,6 @@ theorem sliceR_cut : sliceR = sliceRFast := by
   unfold sliceR sliceRFast
   simp only [cntr_cut, shpC_cut, clo3_cut, d0R_cut, fn2_pass, fn3_pass]
 
-/-! ### Same owner -/
 
 noncomputable def axpFast (p : ℕ) (r : List ℕ) : List ℕ → (List ℕ → ℕ) → ℕ := List.rec (motive := fun _ => List ℕ → (List ℕ → ℕ) → ℕ) (fun acc k => k acc)
   (fun a _ ih acc k => pass (Nat.add (nthFast 0 acc 0) (Nat.mul a p)) fun b => ih (tl acc) fun t => k (b :: t)) r
@@ -450,7 +439,6 @@ theorem mR_cut : mR = mRFast := by
   unfold mR mRFast
   simp only [cntr_cut, mIn_cut, mDD_cut, mVV_cut, fn2_pass, fn3_pass]
 
-/-! ### Same group, different owners -/
 
 noncomputable def sleqFast (n : ℕ) : ℕ → ℕ → Bool := Nat.rec (motive := fun _ => ℕ → ℕ → Bool) (fun _ _ => true)
   (fun _ ih A B => cond (Nat.ble (Nat.mod A (Nat.pow 2 192)) (Nat.mod B (Nat.pow 2 192)))
@@ -472,7 +460,6 @@ theorem m2R_cut : m2R = m2RFast := by
   unfold m2R m2RFast
   simp only [nth_cut, dt_cut, lay_cut, dt2_cut, ubar_cut, wHs_cut, sleq_cut, fn1_pass, fn2_pass, fn3_pass, fn_pass]
 
-/-! ### Same last leaf, different groups -/
 
 noncomputable def m1SFast (q tE t1 u : ℕ) (KT : List (List (List ℕ))) (E : List (List ℕ)) (f : FamL) : Bool :=
   pass (cntrFast q 65536 KT) fun P1 => pass (eSFast q (Nat.pow 2 tE) E) fun E1 => pass (plo q f.be) fun pb => pass (Nat.pow 2 t1) fun T1 => pass (Nat.pow 2 u) fun U =>
@@ -528,7 +515,6 @@ theorem m1D_cut : m1D = m1DFast := by
   unfold m1D m1DFast
   simp only [nextM_cut, fitG_cut, fn2_pass, fn3_pass]
 
-/-! ### Closure and the five checks from PairChain -/
 
 noncomputable def sqCFast (q i j k : ℕ) (W G Y : T3) : Bool := pass (Nat.pow 2 i) fun A => pass (Nat.pow 2 j) fun B => pass (Nat.pow 2 k) fun C =>
   allL (fun c => allL (fun b => pass (nthFast [] (nthFast [] W c) b) fun w => pass (nthFast [] (nthFast [] G c) b) fun g => pass (nthFast [] (nthFast [] Y c) b) fun y =>

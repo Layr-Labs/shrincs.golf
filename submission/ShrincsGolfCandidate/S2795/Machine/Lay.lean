@@ -53,6 +53,7 @@ abbrev ADDR_L3_HEAP : BitVec 64 := 0x50000#64
 abbrev ADDR_HT_HEAP : BitVec 64 := 0x100000#64
 
 /-! ### Labels inside routines (instruction index) -/
+
 -- Check the concatenation once per image. Each step removes one routine
 -- from the right, so the kernel only needs the length of that routine.
 private def Placed (im : Image) (xs : List (BitVec 32)) (n : Nat) : Prop :=
@@ -75,6 +76,7 @@ private theorem startBlock {im : Image} {xs : List (BitVec 32)} {n : Nat}
   ⟨by decide, by decide, by rw [h.2]; exact hb, h.1⟩
 
 /-! ### keygen image -/
+
 /-! ### sign image -/
 abbrev SG_PC_sg_start : BitVec 64 := 0x1000#64
 abbrev SG_PC_hout_node_c1 : BitVec 64 := 0x12f0#64
@@ -192,6 +194,11 @@ theorem codeAt_SG_ht_leaf : CodeAt signImage SG_PC_ht_leaf CODE_SG_ht_leaf :=
   signLayout.2.2.2.2.2.2.2.2.2.2.1
 theorem codeAt_SG_ht_tree : CodeAt signImage SG_PC_ht_tree CODE_SG_ht_tree :=
   signLayout.2.2.2.2.2.2.2.2.2.2.2.1
+theorem codeAt_SG_ht_open3 : CodeAt signImage SG_PC_ht_open3 CODE_ht_open3 :=
+  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+theorem codeAt_SG_ht_sign : CodeAt signImage SG_PC_ht_sign CODE_ht_sign :=
+  signLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+
 /-! ### verify image -/
 abbrev VF_PC_vf_start : BitVec 64 := 0x1000#64
 abbrev VF_PC_hout_node_c1 : BitVec 64 := 0x1168#64
@@ -263,8 +270,24 @@ private theorem verifyLayout :
   have p1 := peel p2.1 VF_PC_hout_node_c1 90 12 rfl rfl rfl (by decide)
   exact ⟨startBlock p1.1 (by decide), p1.2, p2.2, p3.2, p4.2, p5.2, p6.2, p7.2, p8.2, p9.2, p10.2, p11.2, p12.2, p13.2, p14.2, p15.2, p16.2, p17.2, p18.2, p19.2, p20.2⟩
 
+theorem codeAt_VF_hout_node_c1 : CodeAt verifyImage VF_PC_hout_node_c1 CODE_hout_node_c1 :=
+  verifyLayout.2.1
 theorem codeAt_VF_hout_nodem : CodeAt verifyImage VF_PC_hout_nodem CODE_hout_nodem :=
   verifyLayout.2.2.1
+theorem codeAt_VF_hash_merge_m : CodeAt verifyImage VF_PC_hash_merge_m CODE_hash_merge_m :=
+  verifyLayout.2.2.2.1
+theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain :=
+  verifyLayout.2.2.2.2.1
+theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos CODE_leaf_pos :=
+  verifyLayout.2.2.2.2.2.2.1
+theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx CODE_divmod_144_nhtx :=
+  verifyLayout.2.2.2.2.2.2.2.1
+theorem codeAt_VF_divmod_128_64 : CodeAt verifyImage VF_PC_divmod_128_64 CODE_divmod_128_64 :=
+  verifyLayout.2.2.2.2.2.2.2.2.1
+theorem codeAt_VF_unrank_wots : CodeAt verifyImage VF_PC_unrank_wots CODE_unrank_wots :=
+  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+theorem codeAt_VF_unrank_half : CodeAt verifyImage VF_PC_unrank_half CODE_unrank_half :=
+  verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify :=
   verifyLayout.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify :=
@@ -298,6 +321,8 @@ structure WotsAt (image : Image) (b : BitVec 64) : Prop where
   divmod_128_64 : CodeAt image b CODE_divmod_128_64
   unrank_wots : CodeAt image (b + WOTS_unrank_wots) CODE_unrank_wots
   unrank_half : CodeAt image (b + WOTS_unrank_half) CODE_unrank_half
+theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := ⟨codeAt_VF_divmod_128_64, codeAt_VF_unrank_wots, codeAt_VF_unrank_half⟩
+
 /-- A `jal ra` at `pc` that goes to `target`. -/
 def CallAt (image : Image) (pc target : BitVec 64) : Prop :=
   ∃ w off, CodeAt image pc [w] ∧ decodeInstruction w = some (.base (.JAL .x1 off)) ∧ pc + RiscvZkvm.Rv64.signExtend21 off = target

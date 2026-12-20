@@ -30,15 +30,6 @@ theorem site_ok (a : Address) (hc : c < r.size) (hs : st < r.top c) :
   exact ⟨show KIND_F_HT < 8 by decide, Nat.lt_trans r.layer.isLt (by decide), a.tree.isLt, a.leaf.isLt,
     show c < 32 by omega, show st < 128 by omega⟩
 
-/-- A physical chain call selects a unique layer, tree, leaf, chain and height,
-even across the plain / absorbing boundary. -/
-theorem site_unique {i j : Nat} (hc : c < r.size) (hs : st < r.top c)
-    (hi : i < s.size) (hj : j < s.top i)
-    (e : r.query a v c st x = s.query b w i j y) :
-    r.site a c st = s.site b i j := by
-  unfold query at e
-  split_ifs at e <;> exact wireCircuit_addr (site_ok a hc hs) (site_ok b hi hj) e
-
 theorem step_inj (hc : c < r.size) (hs : st < r.top c)
     (e : r.query a v c st x = r.query a w c st y) :
     x = y ∧ (r.plain ≤ c → r.pair v (r.ix c st) = r.pair w (r.ix c st)) := by
@@ -170,7 +161,6 @@ decreasing_by
   have hmax : r.tier k ≤ 3 := by unfold tier; split_ifs <;> decide
   omega
 
-
 /-- Bind a fixed-sum word and every sent value against an arbitrary
 honest table, as in the planted-values argument. -/
 theorem leaf_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
@@ -224,18 +214,6 @@ theorem binding {send seed : Sends} (hs : r.Admissible ds)
   by_contra safe
   exact fresh (leaf_back safe hs.1 hn' (fun _ hm => hm) hit)
 
-/-- All legal interpretations of a physical query, including every
-possible word and lower-tier table, have at most one chain target. -/
-def AtStep (q : Query) (u : Addr) : Prop :=
-  ∃ (r : Row) (a : Address) (c st : Nat) (w : Table) (x : Node),
-    c < r.size ∧ st < r.top c ∧ r.query a w c st x = q ∧ r.site a c st = u
-
-theorem unique_target {q : Query} {u t : Addr} (h1 : AtStep q u) (h2 : AtStep q t) :
-    u = t := by
-  obtain ⟨_,_,_,_,_,_,hc,hs,e,rfl⟩ := h1
-  obtain ⟨_,_,_,_,_,_,hi,hj,f,rfl⟩ := h2
-  exact site_unique hc hs hi hj (e.trans f.symm)
-
 open OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel ShrincsGolfCandidate.Bgs4.Security.WaveD
 
@@ -254,23 +232,6 @@ private theorem mass_chain (g : Node) :
   have b := Nat.mod_lt (x.extractLsb' 128 64).toNat (by decide : 0 < HI_A)
   unfold HI_A at *
   omega
-
-/-- The built fresh-answer price, with no factor for the nine absorbers. -/
-theorem fresh_chain (q : Query) (target : Addr → Node) :
-    Pr[fun y => ∃ u, AtStep q u ∧ chainNodeOf y = target u | $ᵗ BitVec 256] ≤
-      fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
-  by_cases hu : ∃ u, AtStep q u
-  · obtain ⟨u,hu⟩ := hu
-    refine (probEvent_mono fun y _ hy => ?_).trans (mass_chain (target u))
-    obtain ⟨t,ht,hit⟩ := hy
-    rwa [unique_target hu ht]
-  · rw [probEvent_eq_zero_iff.mpr fun _ _ ⟨u,ha,_⟩ => hu ⟨u,ha⟩]
-    exact bot_le
-
-
-
-
-
 
 end Row
 end ShrincsGolfCandidate.S54F

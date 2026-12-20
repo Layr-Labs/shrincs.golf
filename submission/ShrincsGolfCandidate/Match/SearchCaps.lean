@@ -2,10 +2,6 @@
 import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.SearchNum
 
-/-! A table entry `(b, m, n, w)` bounds the probability of failing
-to find `n` pairs from two lists of length `m` over `b` residue classes.
-Entries include the risk of twins and use units of `2 ^ -200`. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
@@ -14,7 +10,6 @@ open Shp
 
 namespace Caps
 
-/-- Root pair over `β` residues. -/
 def ckRoot (β n t e : ℕ) : Bool :=
   Nat.ble ((β - 1) ^ n * 2 ^ 64) (t * β ^ n) && Nat.ble t (2 ^ 64) && Nat.ble n β &&
     Nat.ble ((t * β + (2 ^ 64 - t) * n) ^ n * 2 ^ (e + 10)) (1023 * (2 ^ 64 * β) ^ n)
@@ -47,14 +42,12 @@ theorem ckRoot_sound (β n t e : ℕ) (one : 1 ≤ β) (h : ckRoot β n t e = tr
   rw [e2, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact h4'
 
-/-- The term of one join in `errF`. -/
 noncomputable def jt (κ : ℝ) (b m n : ℕ) : ℝ := pT (Fin (bins b)) m m n
   + ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE b m n) + ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2
 
 lemma pE_le (b m n : ℕ) : pE b m n ≤ pT (Fin (bins b)) (m - 2) (m - 2) n := by
   exact max_le (pT_anti le_rfl (by omega) n) (max_le (pT_anti (by omega) (by omega) n) (pT_anti (by omega) le_rfl n))
 
-/-- Lowest level, `b = 1`: every pair matches, and two lost entries do no harm. -/
 lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h : n ≤ m * (m - 2)) (h' : n ≤ (m - 1) * (m - 1))
     (h'' : n ≤ m * m) : jt κ 1 m n ≤ 1 / 2 ^ 200 := by
   have z : ∀ i j, n ≤ i * j → pT (Fin (bins 1)) i j n = 0 := by
@@ -75,8 +68,6 @@ lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) 
   norm_num at a3 ⊢
   linarith
 
-/-- Lowest level, `b = 1`, twins allowed: every pair matches and `n ≤ m * m`, but a coincidence (twin answers) may still lose entries.
-Only the coincidence term stays: `(4m)^2 κ + (4m)^4 κ^2`, about `2 ^ -115` per join for `m ≤ 10`. -/
 lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h'' : n ≤ m * m) :
     jt κ 1 m n ≤ (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1) / 2 ^ 200 := by
   have z : pT (Fin (bins 1)) m m n = 0 := by
@@ -102,7 +93,6 @@ lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : �
   rw [jt, z]
   linarith
 
-/-- Sum over the joins of a shape, from a table, in units of `2 ^ -200`. -/
 def tot (L : List (ℕ × ℕ × ℕ × ℕ)) : Shp → Option ℕ
   | tip _ => some 0
   | join b n l r => match L.find? (fun e => e.1 == b && e.2.1 == l.cap && e.2.2.1 == n), tot L l, tot L r with
@@ -133,7 +123,6 @@ lemma errF_le (κ : ℝ) (L : List (ℕ × ℕ × ℕ × ℕ)) (hL : ∀ e ∈ L
       linarith
     · simp at h
 
-/-- Hard cap on the calls below a node, one phase. -/
 def hard : Shp → ℕ
   | tip _ => 0
   | join _ _ l r => l.cap + r.cap + hard l + hard r

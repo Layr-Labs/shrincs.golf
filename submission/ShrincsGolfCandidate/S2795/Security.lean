@@ -51,6 +51,7 @@ noncomputable def tape (P : Prm Salt GoodDigest) : ProbComp (List GoodDigest) :=
 
 /-- Charge per query outside the digest hash, value per query, second moment. -/
 noncomputable def cE : ℝ≥0∞ := ofQ Sheet.c
+
 /-! ### Tables -/
 
 structure TableFacts : Prop where

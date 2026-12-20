@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedDetCall
 
-/-!
-# The real run is dominated by the detached run (`RedDetRun.lean`)
-
-Everything here is for one fixed hash function `base` outside the planted places; only the forger's coins are random. Real game and detached
-game agree step by step until a check is bad (`interact_le`); a bad check stays (`det_stays`).
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
@@ -15,7 +9,6 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (Sizes95 idealProgram)
 open scoped ENNReal
 
-/-! ### Detached steps under a fixed hash -/
 
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash)
@@ -29,7 +22,6 @@ theorem sim_coin {β : Type} (c : unifSpec.Domain) (k : unifSpec.Range c → Ora
       (query (spec := unifSpec) c : ProbComp _) >>= fun x => simulateQ (fixed base) (k x) := by
   rw [simulateQ_bind, simulateQ_spec_query]; rfl
 
-/-- Answer and state after one call. -/
 noncomputable def callV (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
   match openAns w.vals raw st.sd (st.sw raw) q with
   | some a => (a, st)
@@ -53,13 +45,27 @@ theorem sim_find (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : ∀
       · exact ⟨_, simulateQ_pure _ _⟩
       · exact sim_find t3 W r0 m fuel (i + 1)
 
+theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : RVal} {m : Message} {g : GoodDigest} {j : Nat}
+    (hg : decodeHMsgTarget t3 (base (wireHMsg (rAt r0 j) m)) = some g) (ha : AliveAt W g.pos) : ∀ fuel i, i ≤ j → j < i + fuel →
+    (∀ k, i ≤ k → k < j → ∀ g, decodeHMsgTarget t3 (base (wireHMsg (rAt r0 k) m)) = some g → ¬ AliveAt W g.pos) →
+    simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure (some (rAt r0 j, g))
+  | 0, i, h1, h2, _ => by omega
+  | fuel + 1, i, h1, h2, h3 => by
+    unfold findM
+    rw [sim_hash]
+    rcases Nat.eq_or_lt_of_le h1 with rfl | h1
+    · rw [hg]; dsimp only; rw [if_pos ha]; exact simulateQ_pure _ _
+    · have ih := sim_find_first hg ha fuel (i + 1) h1 (by omega) fun k a b => h3 k (by omega) b
+      rcases hd : decodeHMsgTarget t3 (base (wireHMsg (rAt r0 i) m)) with _ | g'
+      · exact ih
+      · dsimp only; rw [if_neg (h3 i le_rfl h1 g' hd)]; exact ih
+
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) := by
   obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.vals) (wordsOf raw) (rOfAns (pm m)) m M_FTS 0
   refine ⟨o, ?_⟩
   unfold detSign
   rw [simulateQ_bind, e, pure_bind, simulateQ_pure]
 
-/-! ### A bad check stays -/
 
 theorem record_checks (st : DetSt) (q : Query) (y : BitVec 256) : ∀ ch ∈ st.checks, ch ∈ (st.record raw q y).checks := by
   intro ch hc
@@ -128,12 +134,10 @@ theorem detRun_bind {α β : Type} (p : OracleComp (World + SigningSpec Sizes95)
         rw [detRun_sign, detRun_sign, bind_assoc]; exact bind_congr fun x => ih x.1 _ _ _
 end
 
-/-! ### Real steps under a fixed hash -/
 
 abbrev Log : Type := SigningLog Sizes95
 noncomputable abbrev handlers (sk : SecretKey) := QueryImpl.ofLift World (WriterT Log (OracleComp World)) + signingOracle (sizes := Sizes95) idealProgram sk
 
-/-- The real run of `p` after the requests `log` and `u` calls, and then `K`. -/
 noncomputable def realK (h : Hash) (sk : SecretKey) {α : Type} (K : (α × Log) × Nat → ProbComp Bool) (p : OracleComp (World + SigningSpec Sizes95) α)
     (log : Log) (u : Nat) : ProbComp Bool := runFixed h (simulateQ (handlers sk) p).run u >>= fun r => K ((r.1.1, log ++ r.1.2), r.2)
 

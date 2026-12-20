@@ -72,11 +72,13 @@ def restrictW (w : G → Bool → ℝ) (x : G) (b : Bool) : G → Bool → ℝ :
   fun y c => if y = x then (if c = b then w y c else 0) else w y c
 
 omit [AddCommGroup G] in
-theorem bern_eq_mu (p : ℝ) (A : G → Bool) : bern p A = mu (fun _ => bw p) A := rfl
-
-omit [AddCommGroup G] in
 theorem mu_nonneg {w : G → Bool → ℝ} (hw : ∀ y b, 0 ≤ w y b) (A : G → Bool) : 0 ≤ mu w A :=
   prod_nonneg fun y _ => hw y (A y)
+
+omit [AddCommGroup G] in
+theorem restrictW_nonneg {w : G → Bool → ℝ} (hw : ∀ y b, 0 ≤ w y b) (x : G) (b : Bool) :
+    ∀ y c, 0 ≤ restrictW w x b y c := by
+  intro y c; unfold restrictW; split_ifs <;> first | exact hw y c | exact le_rfl
 
 omit [AddCommGroup G] in
 /-- Sum over patterns of a product weight times a product multiplier. -/

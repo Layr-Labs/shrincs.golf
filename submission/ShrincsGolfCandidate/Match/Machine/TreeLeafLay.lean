@@ -1,8 +1,13 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
+
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+
 def mulmodC : List (BitVec 32) := [
   0x02d502b3#32, 0x02d53333#32, 0x02d583b3#32, 0x02d5be33#32, 0x02d60eb3#32, 0x00e282b3#32, 0x00e2bf33#32, 0x01e30333#32, 0x00730333#32, 0x00733f33#32,
   0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08700f13#32,
@@ -23,10 +28,12 @@ def treeC3 : List (BitVec 32) := [
 def treeC4 : List (BitVec 32) := [
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x04813c03#32,
   0x05013c83#32, 0x07010113#32, 0x00008067#32]
+
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b mulmodC
   coefs : CodeAt image (b + FIELD_coefs) CODE_coefs
   poly_at : CodeAt image (b + FIELD_poly_at) CODE_poly_at
+
 structure TreeEnt where
   run_chain : BitVec 64
   run_fold : BitVec 64
@@ -37,12 +44,15 @@ structure TreeEnt where
   ht_leaf : BitVec 64
   ht_tree : BitVec 64
   ms_search : BitVec 64
+
 structure FoldRuns (image : Image) (E : TreeEnt) : Prop where
   low : RunFoldLow image E.run_fold
   high : RunFoldHigh image E.run_fold
   buf : FoldBuf image E.fold_buf
+
 def LeafJmpAt (image : Image) (pc target : BitVec 64) : Prop :=
   ∃ w off, CodeAt image pc [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ pc + RiscvZkvm.Rv64.signExtend21 off = target
+
 structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Prop where
   run_chain : CodeAt image E.run_chain CODE_run_chain
   fold : FoldRuns image E
@@ -67,33 +77,44 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   ht_tree_s3 : CodeAt image (E.ht_tree + 0xe4#64) treeC3
   ht_tree_c3 : CallAt image (E.ht_tree + 0x124#64) E.ms_search
   ht_tree_s4 : CodeAt image (E.ht_tree + 0x128#64) treeC4
+
 abbrev TreeAt (image : Image) (E : TreeEnt) : Prop := TreeLayout image E E.run_fold
+
 abbrev coefBufA : BitVec 64 := 0x5c00#64
 abbrev coefBufB : BitVec 64 := 0x6000#64
+
 abbrev CBuf (b : Word) : Prop := b = coefBufA ∨ b = coefBufB ∨ b = 0x6400#64
 theorem cbuf {b : Word} (h : b = coefBufA ∨ b = coefBufB) : CBuf b := h.imp_right Or.inl
+
 abbrev legacyFieldModulus : Nat := 135 * 2 ^ 121 - 7
+
 def legacyGrpLeaves (l g : Nat) : Nat := min 12 (htN l - 12 * g)
 def legacyGrpCalls (l g : Nat) : Nat := legacyGrpLeaves l g + 1
 def legacyGrpCoefs (l g : Nat) : Nat := 2 * legacyGrpLeaves l g + 1
 def legacyNGrps (l : Nat) : Nat := (htN l + 11) / 12
+
 def legacyCoefsOf : Nat → Nat → List Nat
   | 0, _ => []
   | n + 1, x => x % legacyFieldModulus :: legacyCoefsOf n (x / legacyFieldModulus)
+
 def legacyPolyAt (x : Nat) : List Nat → Nat
   | [] => 0
   | c :: cs => (c + x * legacyPolyAt x cs) % legacyFieldModulus
+
 def legacyCoefsM (seed : BitVec 128) (l tree g : Nat) : OracleComp HashSpec (List Nat) := do
   let as ← Scheme.seqM (fun c => Scheme.hQuery (Wire.wirePrfHt l tree g c seed)) (legacyGrpCalls l g) 0
   pure (legacyCoefsOf (legacyGrpCoefs l g) (joinAns as))
+
 structure CoefAt (s : MachineState) (a : Word) (cs : List Nat) : Prop where
   pos : 1 ≤ cs.length
   len : cs.length ≤ 25
   lt : ∀ x ∈ cs, x < legacyFieldModulus
   mem : ∀ i < cs.length, S2795.Machine.MemPreds.NodeAt s (a + BitVec.ofNat 64 (32 * i)) (BitVec.ofNat 129 (cs.getD i 0))
   last : s.getMem (a + 800#64) = a + BitVec.ofNat 64 (32 * (cs.length - 1))
+
 theorem polyAt_lt (x : Nat) (cs : List Nat) : legacyPolyAt x cs < legacyFieldModulus := by
   cases cs with
   | nil => exact (by norm_num [legacyFieldModulus] : 0 < legacyFieldModulus)
   | cons c cs => exact Nat.mod_lt _ (by norm_num [legacyFieldModulus])
+
 end ShrincsGolfCandidate.S2769.Machine

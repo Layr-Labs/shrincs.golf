@@ -1,23 +1,41 @@
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
+-- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 import ShrincsGolfCandidate.Match.Machine.DpCells
+
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
+
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
+
 def exitScanCode : List (BitVec 32) := [0x00018067#32]
 shrincs_block exitScanBlock := symRun {} exitScanCode 0x516c#64 2
+
 def setRowCode : List (BitVec 32) := [0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32, 0x00000793#32, 0xfbdff1ef#32]
 shrincs_block setRowBlock := symRun {} setRowCode 0x5170#64 8
+
 def takeRowCode : List (BitVec 32) := [0x00058413#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x518c#64 2
+
 def setCopyCode : List (BitVec 32) := [0xff840613#32, 0x00063783#32, 0x00048693#32, 0x00050713#32, 0xfa5ff1ef#32]
 shrincs_block setCopyBlock := symRun {} setCopyCode 0x5190#64 6
+
 def copyExitCode : List (BitVec 32) := [0x00068493#32, 0x00008067#32]
 shrincs_block copyExitBlock := symRun {} copyExitCode 0x51a4#64 3
+
 def runtimeCode := scanCode ++ exitScanCode ++ setRowCode ++ takeRowCode ++
   setCopyCode ++ copyExitCode
+
 structure Engine (im : Image) : Prop where
   scan : CodeAt im 0x5144 scanCode
   exit : CodeAt im 0x516c exitScanCode
@@ -25,12 +43,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x518c takeRowCode
   copy : CodeAt im 0x5190 setCopyCode
   done : CodeAt im 0x51a4 copyExitCode
-theorem runtime_length : runtimeCode.length = 26 := by rfl
+
 variable {im : Image}
+
 theorem engine (hc : CodeAt im 0x5144 runtimeCode) : Engine im :=
   ⟨CodeAt.sub hc 0 10 (by decide),CodeAt.sub hc 10 1 (by decide),
    CodeAt.sub hc 11 7 (by decide),CodeAt.sub hc 18 1 (by decide),
    CodeAt.sub hc 19 5 (by decide),CodeAt.sub hc 24 2 (by decide)⟩
+
 theorem negEight {a : Nat} (lo : 8 ≤ a) :
     W a + 0xfffffffffffffff8#64 = W (a-8) := by
   have eq : W a = W (a-8) + 8#64 := by
@@ -38,6 +58,7 @@ theorem negEight {a : Nat} (lo : 8 ≤ a) :
     rw [bv_ofNat_add (a-8) 8,Nat.sub_add_cancel lo]
   rw [eq,BitVec.add_assoc]
   exact BitVec.add_zero _
+
 theorem copy_start (hc : Engine im) {s : MachineState} {a d n : Nat}
     (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (aa : a%8=0) (lo : 8 ≤ a) (hi : a ≤ MEMORY_BYTES) :
@@ -58,6 +79,7 @@ theorem copy_start (hc : Engine im) {s : MachineState} {a d n : Nat}
     rw [ha,e]
   · change s.getMem (s.getReg .x8 + 0xfffffffffffffff8#64) = s.getMem (W (a-8))
     rw [ha,e]
+
 theorem transfer (hc : Engine im) {s : MachineState} {a d n : Nat}
     (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
@@ -84,10 +106,12 @@ theorem transfer (hc : Engine im) {s : MachineState} {a d n : Nat}
   · exact (vr .x11 (by decide)).trans u11
   · exact fun i hi => (vw i hi).trans (um _)
   · exact fun q hq => (vm q hq).trans (um q)
+
 theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := by
   unfold W
   rw [bv_ofNat_add (scratch k) 4096,
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
+
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
@@ -99,6 +123,7 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
   have st := symRun_sound setRowBlock hc.row s hp trivial
   have e : s.getReg .x11 + 4096#64 = W (scratch (k+1)) := by rw [ha,next_scratch]
   exact ⟨_,st,rfl,rfl,rfl,rfl,rfl,e,⟨ha,hb,e,rfl,rfl⟩,fun _ => rfl⟩
+
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
@@ -119,9 +144,11 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
     rw [vr .x3 (by decide),u3]
     rfl
   · exact fun i hi => vw i hi
+
 theorem spanBounds (w p k : Nat) : 1 ≤ dpSpan w p k ∧ dpSpan w p k ≤ 444 := by
   unfold dpSpan
   split_ifs <;> omega
+
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
     (hp : s.pc = 0x518c) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
@@ -143,4 +170,5 @@ theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
   rw [show 1+(5+10*dpSpan w p k+1+2)=9+10*dpSpan w p k by omega] at run
   refine ⟨t,run,tp,t11.trans ha,t9,?_,fun q hq => tm q hq⟩
   exact emit_segment hw (fun i hi => (tw i hi).trans (h i (by omega)))
+
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

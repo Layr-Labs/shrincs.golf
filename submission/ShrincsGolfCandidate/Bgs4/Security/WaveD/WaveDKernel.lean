@@ -57,6 +57,12 @@ theorem fr_add {a b c d : ℕ} (hb : b ≠ 0) (hd : d ≠ 0) :
     div_add_div _ _ (by exact_mod_cast hb) (by exact_mod_cast hd)]
   push_cast; rfl
 
+/-- `2⁻ⁿ`. -/
+noncomputable def ip (n : ℕ) : ℝ≥0∞ := ((2 ^ n : ℝ≥0∞))⁻¹
+
+theorem ip_eq_fr (n : ℕ) : ip n = fr 1 (2 ^ n) := by
+  simp [ip, fr, one_div]
+
 /-! ## 2. Hash → FRAC reduction: max point mass of `x mod M` -/
 
 /-- The fiber of `y` under `x ↦ x % M` on `[0, N)` has at most `⌊N/M⌋ + 1` points. -/

@@ -6,9 +6,6 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 set_option maxHeartbeats 1000000
 namespace Pair54.Stripe.Column
-/- Compare the original packed rows with an equivalent evaluator. Adjacent
-   histogram entries share list tails. Both the visitor sweep and the law
-   iterate over their coefficients directly, carrying the column index. -/
 
 open Flow Fold
 
@@ -77,8 +74,6 @@ theorem step_eq : step = nextRow := by
   unfold step nextRow applyLaw
   simp only [sweep_eq, fetch_eq, weighted]
 
--- The intermediate rows are transparent definitions of successive steps.
--- Group them here without asking the elaborator for generated unfold lemmas.
 def five (f : Rows → Rows) (v : Rows) := f (f (f (f (f v))))
 def six (f : Rows → Rows) (v : Rows) := f (five f v)
 
@@ -115,9 +110,6 @@ end Pair54.Stripe.Column
 namespace Pair54.Stripe.Column
 open Flow Fold
 
-/- Read the two four-bit indices and the coefficient in one list recursion.
-   Starting from column zero, keep b + 1 as a direct argument. The variable
-   offsets e and h still use force so overlapping visits share a suffix. -/
 private theorem forward {α : Type} (x : Nat) (f : Nat → α) : force x f = f x := by
   rfl
 
@@ -189,8 +181,6 @@ end Pair54.Stripe.Column
 namespace Pair54.Stripe.Column
 open Flow Header
 
-/- Iterate directly over the indices of a right fold, preserving its order
-   and initial value even for the empty range. -/
 noncomputable def indices (f : Nat → Nat → Nat) (init n : Nat) : Nat → Nat :=
   Nat.rec (motive := fun _ => Nat → Nat) (fun _ => init)
     (fun _ ih j => f j (ih (Nat.succ j))) n
@@ -270,8 +260,6 @@ end Pair54.Stripe.Column
 namespace Pair54.Stripe.Column
 open Flow Fold Header
 
-/- The two coefficient widths and index fields are independent of the load.
-   Check the expanded lists once, keeping the index with its coefficient. -/
 abbrev Terms := List (List (Nat × Nat))
 
 def groupTerm (t : Nat) := (t%32, Header.expand 320 (t%32) (t >>> 5))
@@ -482,9 +470,6 @@ set_option maxHeartbeats 0
 namespace Pair54.Stripe.Column
 open Flow Fold
 
-/- Each input row is a fixed linear form in the visitor counts. Compile its
-   sparse terms once, including both indices. The following equalities check
-   the generated functions on arbitrary arguments by definitional equality. -/
 abbrev EvalRow := (Nat → Nat → Nat) → Nat
 
 noncomputable def linear (xs : List Nat) (v : Nat → Nat → Nat) :=
@@ -966,7 +951,6 @@ end R3U16K0
 def R3U16part : Rows := [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,15,10,0,10,10,11,12,12,13,14,15,15,16,17,17,18,19,20,20,21,22,23,23,24,25,26,26,27,28,29,29,30,31,32,33,33,34,35,36,36,37,38,39,40,40,41,42,43,43,44,45,46,47,47,48,49,50,50,51,52,53],[0,0,0,0,13,9,8,6,7,7,8,9,9,0,10,10,11,11,12,13,13,14,15,15,16,17,18,18,19,20,20,21,22,23,23,24,25,26,26,27,28,29,29,30,31,32,32,33,34,35,35,36,37,38,39,39,40,41,42,43,43,44,45,46,47,47,48,49,50,51,52,52,53,54,55,56,56,57,58],[0,0,0,1,2,2,2,3,4,4,5,1,1,6,7,8,8,9,0,10,10,11,12,13,13,14,15,16,16,17,18,19,19,20,21,22,22,23,24,25,25,26,27,28,29,29,30,31,32,32,33,34,35,36,36,37,38,39,40,40,41,42,43,44,45,45,46,47,48,49,49,50,51,52,53,53,54,55,56],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]
 noncomputable def R3U16bill := fuse 3 5 R3U16K1.direct R3U16K0.direct Fine2.v11 Fine0.v11 17852127307902390165877870199098031147408145488854003569647775689585498608763031439195236936701706240000000 3995119465291941889238263041893978258773934763002878668349542682618381354021445802393600000 1 R3U16part
 
--- Keep the expanded suffix rows common to all three routes at each depth.
 private theorem losses2 :
     (equalCells R2U64bill r2q3loss1 &&
      equalCells R2U32bill r1q3loss1 &&

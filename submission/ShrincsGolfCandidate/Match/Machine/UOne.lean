@@ -1,19 +1,25 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Preserve the aggregate length of the two shared routines. Reassemble the fold-table addresses. Use the shortened NTT section size. Relocate the fold table addresses. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.UOffer
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.WotsDp
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2769.Machine
+
 set_option maxRecDepth 8000
 open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.S2769.Machine.Survive ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
 private theorem mulhu_toNat (a b : Word) :
     (rv64_mulhu a b).toNat = (a.toNat * b.toNat) / 2 ^ 64 := by
   unfold rv64_mulhu
@@ -30,6 +36,7 @@ private theorem mulhu_toNat (a b : Word) :
   have h2 : a.toNat * b.toNat / 2 ^ 64 < 2 ^ 64 :=
     Nat.div_lt_of_lt_mul (by rwa [← pow_add])
   exact Nat.mod_eq_of_lt h2
+
 private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
     let w0 := BitVec.ofNat 64 (X % 2 ^ 64)
     let w1 := BitVec.ofNat 64 ((X / 2 ^ 64) % 2 ^ 64)
@@ -100,6 +107,7 @@ private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
   have hcancel : p1 + BitVec.ofNat 64 (R / 2 ^ 64) + b - p1 - b = BitVec.ofNat 64 (R / 2 ^ 64) := by
     bv_omega
   rw [hcancel, bv_ofNat_toNat_of_lt hRhi]
+
 theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
     let X : Nat := w0.toNat + w1.toNat * 2 ^ 64 + (w2.toNat % 2 ^ 16) * 2 ^ 128
     let N : Nat := N_HTX ly
@@ -199,6 +207,7 @@ theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
   refine ⟨q, R, hqlt, hPR, hRlt, h2N, eQ, by rw [ep]; exact hR_lo, ?_⟩
   simp only [b]
   rw [ep, eQ, hP_hi]; exact hR_hi
+
 theorem div_sub {N R : Nat} (h : N ≤ R) (hR : R < 2 ^ 128) :
     let r0 := BitVec.ofNat 64 (R % 2 ^ 64)
     let n0 := BitVec.ofNat 64 (N % 2 ^ 64)
@@ -207,9 +216,11 @@ theorem div_sub {N R : Nat} (h : N ≤ R) (hR : R < 2 ^ 128) :
   have h1 := sub128_eq (X := R) (P := N) (R := R - N) (by omega) (by omega)
   rwa [Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rwa [← pow_add]) : R / 2 ^ 64 < 2 ^ 64),
     Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rw [← pow_add]; omega) : N / 2 ^ 64 < 2 ^ 64)] at h1
+
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
+
 def wordCode : List (BitVec 32) := [
   0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x4cc000ef#32, 0x068db283#32,
   0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
@@ -218,18 +229,22 @@ def wordCode : List (BitVec 32) := [
   0x00900713#32, 0x00000793#32, 0x00053e03#32, 0x002e1e13#32, 0x00be0e33#32, 0x002e5303#32,
   0x0067e7b3#32, 0x00850513#32, 0x00c585b3#32, 0xfff70713#32, 0xfe0710e3#32, 0x00d78e63#32,
   0x078db283#32, 0x00028c63#32, 0xfff28293#32, 0x065dbc23#32, 0x08813083#32, 0xea1ff06f#32]
+
 abbrev constPC : Word := 0x1828#64
 abbrev offerPC : Word := 0x185c#64
 abbrev wordPC : Word := 0x18e4#64
 abbrev divPC : Word := 0x1994#64
 abbrev hitPC : Word := wordPC + 168
 abbrev failPC : Word := wordPC + 172
+
 structure OfferAt (im : Image) : Prop where
   init : CodeAt im constPC CODE_u_const
   offer : CodeAt im offerPC CODE_u_offer
   word : CodeAt im wordPC wordCode
   unrank : Survive.WotsAt im divPC
+
 variable {im : Image}
+
 abbrev uoP (i : Nat) : Word := offerPC + BitVec.ofNat 64 (4 * i)
 abbrev uoC (i n : Nat) : List (BitVec 32) := (CODE_u_offer.drop i).take n
 abbrev uwP (i : Nat) : Word := wordPC + BitVec.ofNat 64 (4 * i)
@@ -238,6 +253,7 @@ theorem uo_steps (hc : OfferAt im) (i n : Nat) {r : Result} (h : symRun {} (uoC 
     (hpc : s.pc = uoP i) (ho : r.obligs s) : Steps im s r.steps r.cycles (r.toState s) := symRun_sound h (CodeAt.sub hc.offer i n hin) s hpc ho
 theorem uw_steps (hc : OfferAt im) (i n : Nat) {r : Result} (h : symRun {} (uwC i n) (uwP i) 60 = some r) (hin : i + n ≤ wordCode.length) (s : MachineState)
     (hpc : s.pc = uwP i) (ho : r.obligs s) : Steps im s r.steps r.cycles (r.toState s) := symRun_sound h (CodeAt.sub hc.word i n hin) s hpc ho
+
 shrincs_block oA := symRun {} (uoC 0 5) (uoP 0) 60
 shrincs_block oB := symRun {} (uoC 6 17) (uoP 6) 60
 shrincs_block oC := symRun {} (uoC 23 1) (uoP 23) 60
@@ -247,6 +263,7 @@ shrincs_block oG := symRun {} (uoC 30 1) (uoP 30) 60
 shrincs_block oH := symRun {} (uoC 31 2) (uoP 31) 60
 shrincs_block wA := symRun {} (uwC 0 1) (uwP 0) 60
 shrincs_block wB := symRun {} (uwC 1 4) (uwP 1) 60
+
 shrincs_block wC := symRun {} (uwC 5 4) (uwP 5) 60
 shrincs_block wEven := symRun {} (uwC 9 9) (uwP 9) 60
 shrincs_block wOdd := symRun {} (uwC 18 8) (uwP 18) 60
@@ -257,16 +274,21 @@ shrincs_block wI := symRun {} (uwC 36 2) (uwP 36) 60
 shrincs_block wJ := symRun {} (uwC 38 2) (uwP 38) 60
 shrincs_block wK := symRun {} (uwC 40 2) (uwP 40) 60
 shrincs_block kA := symRun {} (CODE_u_const.take 12) constPC 60
+
 theorem av {n : Nat} (h8 : n % 8 = 0) (hn : n + 8 ≤ 2 ^ 24) : accessValid (BitVec.ofNat 64 n) 8 = true :=
   accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact hn) (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact h8)
+
 theorem ofN_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun h' => by
   have := congrArg BitVec.toNat h'; rw [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this; exact h this
+
 theorem ofN_dec {n : Nat} : BitVec.ofNat 64 (n + 1) + 18446744073709551615#64 = BitVec.ofNat 64 n := by
   rw [BitVec.ofNat_add, BitVec.add_assoc, show BitVec.ofNat 64 1 + 18446744073709551615#64 = 0#64 by decide, BitVec.add_zero]
+
 theorem tabE : 0x200000 ≤ MS_TAB_END := by decide
 theorem numU {l : Nat} (hl : l < 4) : 1 ≤ htL l ∧ htL l ≤ 22 ∧ 2 ≤ htW l ∧ htW l ≤ 64 ∧ 0 < htCarryT l ∧ htCarryT l < 2 ^ 64 ∧
     K_HIT_144 * htCarryT l < 2 ^ 64 ∧ 0 < N_HTX l ∧ htV l ≤ 1000 := by
   interval_cases l <;> decide +kernel
+
 structure OfferFix (U : Up) (s : MachineState) : Prop where
   hd : ub s 0 = BitVec.ofNat 64 (TAG_H_WOTS + U.y * 2 ^ 8 + U.lf * 2 ^ 12)
   tree : ub s 8 = BitVec.ofNat 64 U.tree
@@ -276,6 +298,7 @@ structure OfferFix (U : Up) (s : MachineState) : Prop where
   m : ub s 104 = BitVec.ofNat 64 U.m
   addr : U.m = RO_META + 128 * U.y
   ro : Survive.RodataAt s
+
 theorem OfferFix.frame {U : Up} {F pt : Nat} {s t : MachineState} (_hU : UpOK U) (h : OfferFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32) (hF : MS_TAB_END + 48 ≤ F) (hF2 : F + 144 ≤ RO_FOLD_ODD)
     (hm : MemEqOutside (offR F pt) s t) : OfferFix U t := by
   have hB : UB = 0x4900 := rfl
@@ -284,10 +307,12 @@ theorem OfferFix.frame {U : Up} {F pt : Nat} {s t : MachineState} (_hU : UpOK U)
       t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n hn => hm _ (by
     rw [bv_ofNat_toNat_of_lt (by omega)]; simp only [offR, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
   refine ⟨(g _ (by omega)).trans h.hd, (g _ (by omega)).trans h.tree, (g _ (by omega)).trans h.z6, (g _ (by omega)).trans h.z7, (g _ (by omega)).trans h.cr, (g _ (by omega)).trans h.m, h.addr, ?_⟩
+
   apply ro_frame h.ro hm
   simp only [offR,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   unfold RO_FOLD_ODD at *
   omega
+
 theorem Amt.hashS {image : Image} {s u : MachineState} {q : Query} {k cyc K : Nat} {Q : MachineState → BitVec 256 → Nat → Nat → Prop} (st : Steps image s k cyc u)
     (hf : fetch image u = some (.base .ECALL)) (h5 : u.getReg .x5 = 0#64) (hv : hashArgumentsValid u = true) (hq : hashInput u = q) (hb : q.blocks = 1)
     (h : ∀ a, ∃ t j c κ, Steps image (writeHash u a) j c t ∧ k + 1 + j ≤ κ ∧ cyc + c ≤ κ ∧ κ ≤ K ∧ Q t a κ 1) : Amt image s (hQuery q) K Q := by
@@ -301,6 +326,7 @@ theorem Amt.hashS {image : Image} {s u : MachineState} {q : Query} {k cyc K : Na
     refine ⟨κ, h1, h2, ?_, ?_⟩
     · simpa only [ExecCost.add, Nat.zero_add] using h3
     · simpa only [ExecCost.add, Nat.zero_add, h4] using h5
+
 theorem oA_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 0) (pt e : Nat) (h16 : s.getReg .x16 = BitVec.ofNat 64 pt) (h21 : s.getReg .x21 = BitVec.ofNat 64 e)
     (hp : pt % 8 = 0 ∧ pt + 16 ≤ 2 ^ 24) (he : e % 8 = 0 ∧ e + 16 ≤ 2 ^ 24) : ∃ t, Steps im s 5 5 t ∧ t.pc = uoP 5 ∧
     t.getReg .x26 = s.getReg .x26 + 18446744073709551615#64 ∧ RegsPreserved [.x26, .x28, .x29] s t ∧
@@ -313,6 +339,7 @@ theorem oA_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 0) (pt e :
   · rw [← e1, ← e2, ← h16, ← h21, ← BitVec.add_zero (s.getReg .x16), BitVec.add_zero (s.getReg .x16)]
     have : (oA.res.toState s).getMem a = if a = s.getReg .x16 + 8#64 then s.getMem (s.getReg .x21 + 8#64) else if a = s.getReg .x16 + 0#64 then s.getMem (s.getReg .x21) else s.getMem a := rfl
     rwa [BitVec.add_zero] at this
+
 theorem div_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 6) (ly A : Nat) (w0 w1 w2 : Word) (h12 : s.getReg .x12 = BitVec.ofNat 64 A) (hA : A % 8 = 0 ∧ A + 24 ≤ 2 ^ 24)
     (m0 : s.getMem (BitVec.ofNat 64 A) = w0) (m1 : s.getMem (BitVec.ofNat 64 (A + 8)) = w1) (m2 : s.getMem (BitVec.ofNat 64 (A + 16)) = w2)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 (N_HTX ly % 2 ^ 64)) (h14 : s.getReg .x14 = BitVec.ofNat 64 (N_HTX ly / 2 ^ 64)) (h15 : s.getReg .x15 = BitVec.ofNat 64 (htBarrettM ly)) :
@@ -408,6 +435,7 @@ theorem div_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 6) (ly A 
       exact big w 19 31 (by omega) (by decide) (by decide) ((sB.trans sC).trans sD) pD (fun r => (rD r).trans (rC r)) fun a => (mD a).trans (mC a)
   · rw [if_neg c2] at pC
     exact big v 18 30 (by omega) (by decide) (by decide) (sB.trans sC) pC rC mC
+
 theorem test_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 30) (Q lim T cr : Nat) (hQ : Q < 2 ^ 64) (hl : lim < 2 ^ 64) (hT : 0 < T ∧ T < 2 ^ 64) (hcr : cr < 2 ^ 64)
     (h30 : s.getReg .x30 = BitVec.ofNat 64 Q) (h9 : s.getReg .x9 = BitVec.ofNat 64 lim) (h23 : s.getReg .x23 = BitVec.ofNat 64 T) (h17 : s.getReg .x17 = BitVec.ofNat 64 cr) :
     ∃ t k c, k ≤ 3 ∧ c ≤ 6 ∧ Steps im s k c t ∧ t.pc = (if Q < lim ∧ Q % T = cr then uwP 0 else uoP 33) ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -435,6 +463,7 @@ theorem test_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 30) (Q l
     · rw [if_neg (ofN_ne ((Nat.mod_le _ _).trans_lt hQ) hcr d), if_neg (fun h => d h.2)]; decide
   · rw [if_neg c] at pG
     exact ⟨u, 1, 1, by decide, by decide, sG, by rw [pG, if_neg fun h => c h.1], fun r _ => rG r, mG⟩
+
 private theorem flat_at {α : Type} (f : α → List Byte) (w : Nat)
     (len : ∀ a, (f a).length = w) {i j : Nat} (hj : j < w)
     {xs : List α} {x : α} (e : xs[i]? = some x) :
@@ -451,14 +480,17 @@ private theorem flat_at {α : Type} (f : α → List Byte) (w : Nat)
       rw [List.getElem?_append_right (by rw [len,Nat.mul_succ]; omega), len,
         show w*(i+1)+j-w = w*i+j by rw [Nat.mul_succ]; omega]
       exact ih (by simpa using e)
+
 private theorem flat_len {α : Type} (f : α → List Byte) (w : Nat)
     (len : ∀ a, (f a).length = w) (xs : List α) : (xs.flatMap f).length = w * xs.length := by
   induction xs <;> simp_all [Nat.mul_succ,Nat.add_comm]
+
 def maskBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
 def maskRow (l : Fin 4) (i : Nat) := maskBase l + 4 * htW l * i
 def maskValue (l : Fin 4) (i d : Nat) :=
   let r := S54F.package91 l
   foldPrefixMask r (r.plain+i) d
+
 theorem mask_lt (l : Fin 4) (i d : Nat) : maskValue l i d < 2 ^ 16 := by
   have sm : (S54F.package91 l).m + 3 ≤ 16 := by fin_cases l <;> decide
   unfold maskValue
@@ -469,6 +501,7 @@ theorem mask_lt (l : Fin 4) (i d : Nat) : maskValue l i d < 2 ^ 16 := by
     rw [foldPrefixMask, Nat.one_shiftLeft]
     exact Nat.or_lt_two_pow ih (Nat.pow_lt_pow_right (by decide)
       (lt_of_lt_of_le (((S54F.package91 l).earlier (Nat.le_add_right _ i) d).1) sm))
+
 private theorem mask_bytes (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l) :
     let bs := paddedFoldTable (S54F.package91 l)
     let a := 4 * htW l * i + (4*d+2)
@@ -493,11 +526,13 @@ private theorem mask_bytes (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
   dsimp only
   rw [Nat.add_assoc,Nat.add_assoc]
   exact ⟨atD 2 (.inl rfl),atD 3 (.inr rfl)⟩
+
 private theorem half_bytes (w : Word) (j : Nat) (hj : j = 2 ∨ j = 6) :
     (extractHalfword w (j/2)).toNat =
       (extractByte w j).toNat + 256*(extractByte w (j+1)).toNat := by
   rcases hj with rfl | rfl <;>
     simp [extractHalfword,extractByte,BitVec.toNat_ushiftRight] <;> omega
+
 private theorem data_half {s : MachineState} {bs : List Byte} {b a x : Nat}
     (mem : DataAt bs b s) (ba : b%8 = 0) (aa : a%4 = 2) (az : b+a < 2^64) (hx : x < 2^16)
     (lo : bs[a]? = some (BitVec.ofNat 8 x)) (hi : bs[a+1]? = some (BitVec.ofNat 8 (x/256))) :
@@ -515,6 +550,7 @@ private theorem data_half {s : MachineState} {bs : List Byte} {b a x : Nat}
     List.getElem?_drop,List.getElem?_drop,← Nat.add_assoc,Nat.div_add_mod,lo,hi]
   simp only [Option.getD_some,BitVec.toNat_ofNat]
   omega
+
 theorem mask_read {s : MachineState} (ro : Survive.RodataAt s) (l : Fin 4) (i d : Nat)
     (hi : i < 9) (hd : d < htW l) :
     (s.getHalfword (BitVec.ofNat 64 (maskRow l i + 4*d + 2))).toNat = maskValue l i d ∧
@@ -536,19 +572,23 @@ theorem mask_read {s : MachineState} (ro : Survive.RodataAt s) (l : Fin 4) (i d 
   rw [Nat.add_assoc,Nat.add_assoc]
   exact data_half (ro.section link) g.1 (by omega) (by omega) (mask_lt l i d)
     (mask_bytes l i d hi hd).1 (mask_bytes l i d hi hd).2
+
 theorem ubA (k : Nat) : BitVec.ofNat 64 UB + BitVec.ofNat 64 k = BitVec.ofNat 64 (UB + k) := (BitVec.ofNat_add ..).symm
+
 theorem wA_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (F : Nat) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : F + 144 ≤ 2 ^ 24) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = uwP 1 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = if a = BitVec.ofNat 64 (F + 136) then s.getReg .x1 else s.getMem a := by
   have e : BitVec.ofNat 64 F + 136#64 = BitVec.ofNat 64 (F + 136) := (BitVec.ofNat_add ..).symm
   refine ⟨_, uw_steps hc 0 1 wA (by decide) s hpc ?_, by simp only [Result.toState_pc, wA.res, E.eval]; decide, fun r => SymState.regsPreserved (clob := []) rfl s _ r (List.not_mem_nil), fun a => ?_⟩
   · simp only [Result.obligs, wA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h2, e, av (n := F + 136) (by omega) (by omega), and_true]
   · rw [← e, ← h2]; rfl
+
 theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = divPC + WOTS_unrank_wots ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, by simp only [Result.toState_pc, wB.res, E.eval]; decide, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
   · simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval, BinOp.eval, h27, ubA]
   all_goals simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
+
 theorem wI_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 36) (j : Nat) (hj : j < 2 ^ 64) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (h : ub s 120 = BitVec.ofNat 64 j) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = (if j = 0 then failPC else uwP 38) ∧ t.getReg .x5 = BitVec.ofNat 64 j ∧ RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h' : s.getMem (BitVec.ofNat 64 UB + 120#64) = BitVec.ofNat 64 j := by rw [ubA]; exact h
@@ -559,18 +599,22 @@ theorem wI_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 36) (j : N
     · rw [if_pos c, if_pos (by rw [c])]; decide
     · rw [if_neg c, if_neg (ofN_ne hj (by decide) c)]; decide
   · simp only [Result.toState_getReg, wI.res, RegFile.get, E.eval, BinOp.eval, h27, h']
+
 theorem wJ_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 38) (j : Nat) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (h5 : s.getReg .x5 = BitVec.ofNat 64 (j + 1)) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = uwP 40 ∧ RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = if a = BitVec.ofNat 64 (UB + 120) then BitVec.ofNat 64 j else s.getMem a := by
   refine ⟨_, uw_steps hc 38 2 wJ (by decide) s hpc ?_, by simp only [Result.toState_pc, wJ.res, E.eval]; decide, SymState.regsPreserved rfl s _, fun a => ?_⟩
   · simp only [Result.obligs, wJ.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
   · rw [← ofN_dec (n := j), ← h5, ← ubA, ← h27]; rfl
+
 theorem wK_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 40) (F : Nat) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : F + 144 ≤ 2 ^ 24) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = constPC ∧ t.getReg .x1 = s.getMem (BitVec.ofNat 64 (F + 136)) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e : BitVec.ofNat 64 F + 136#64 = BitVec.ofNat 64 (F + 136) := (BitVec.ofNat_add ..).symm
   refine ⟨_, uw_steps hc 40 2 wK (by decide) s hpc ?_, by simp only [Result.toState_pc, wK.res, E.eval] <;> decide, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wK.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h2, e, av (n := F + 136) (by omega) (by omega), and_true]
   · simp only [Result.toState_getReg, wK.res, RegFile.get, E.eval, BinOp.eval, h2, e]
+
 def ucClob : List Reg := [.x5, .x6, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x23]
+
 theorem const_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = constPC) (U : Up) (pt : Nat) (hU : UpOK U) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (fx : OfferFix U s) (hp : ub s 136 = BitVec.ofNat 64 pt) :
     ∃ t, Steps im s 13 13 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ RegsPreserved ucClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hmm := hU.m; have hy := hU.y
@@ -593,9 +637,12 @@ theorem const_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = constPC) (U
     fun a => by rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a⟩
   · rw [← rK .x1 (by decide)]; rfl
   · constructor <;> simp only [MachineState.getReg_setPC, Result.toState_getReg, kA.res, RegFile.get, E.eval, BinOp.eval, h27, a1, a2, a3, eA, T, lim, N0, N1, ba, BitVec.add_zero]; rfl
+
 theorem uc_sub (r : Reg) : r ∉ callerClob → r ≠ .x9 → r ≠ .x23 → r ∉ ucClob := by cases r <;> decide
+
 def digitAddr (l : Fin 4) (i : Nat) := 0x1260 + 8*((S54F.package91 l).plain+i)
 def allMask (l : Fin 4) := 2^((S54F.package91 l).m+3)-1
+
 structure MaskRegs (s : MachineState) (l : Fin 4) (ds : List Nat) (i : Nat) : Prop where
   dig : s.getReg .x10 = BitVec.ofNat 64 (digitAddr l i)
   table : s.getReg .x11 = BitVec.ofNat 64 (maskRow l i)
@@ -603,6 +650,7 @@ structure MaskRegs (s : MachineState) (l : Fin 4) (ds : List Nat) (i : Nat) : Pr
   target : s.getReg .x13 = BitVec.ofNat 64 (allMask l)
   count : s.getReg .x14 = BitVec.ofNat 64 (9-i)
   acc : s.getReg .x15 = BitVec.ofNat 64 (offerMask (S54F.package91 l) ds i)
+
 theorem mask_init (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 5)
     (l : Fin 4) (ds : List Nat) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB)
     (hm : ub s 104 = wotsMetaAddress l) (ro : Survive.RodataAt s) :
@@ -632,16 +680,19 @@ theorem mask_init (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 5)
     refine ⟨_,_,by decide,sc.trans step,by rfl,?_,fun a ha => (r a ha).trans (rc a ha),
       fun a => (SymState.memEq_of_nil rfl u _ a).trans (mc a)⟩
     fin_cases l <;> first | exact ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩ | exact absurd he (by decide)
+
 theorem mask_add (l : Fin 4) (ds : List Nat) (i : Nat) :
     offerMask (S54F.package91 l) ds (i+1) = offerMask (S54F.package91 l) ds i |||
       maskValue l i (ds.getD ((S54F.package91 l).plain+i) 0) := by
   rw [offerMask,List.range_succ,List.foldl_append]
   rfl
+
 theorem mask_small (l : Fin 4) (ds : List Nat) (i : Nat) :
     offerMask (S54F.package91 l) ds i < 2 ^ 16 := by
   induction i with
   | zero => change 0 < 2 ^ 16; decide
   | succ i ih => rw [mask_add]; exact Nat.or_lt_two_pow ih (mask_lt ..)
+
 theorem mask_load (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
     {l : Fin 4} {ds : List Nat} {i : Nat} (hi : i < 9)
     (regs : MaskRegs s l ds i) (ro : Survive.RodataAt s) (dig : WDigs s ds (htL l))
@@ -686,6 +737,7 @@ theorem mask_load (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
   rw [eq] at h6
   exact ⟨_,addr.trans run,by rw [pt,pc]; rfl,h6,ra.trans rt (by decide) (by decide),
     fun a => (mt a).trans (ma a)⟩
+
 theorem mask_next (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 30)
     {l : Fin 4} {ds : List Nat} {i : Nat} (hi : i < 9)
     (h : MaskRegs s l ds i)
@@ -704,6 +756,7 @@ theorem mask_next (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 30)
       h.dig,h.table,h.stride,h.target,h.count,h.acc,sub,h6,mask_add,BitVec.ofNat_or]
     · rw [bv_ofNat_add _ 8,show digitAddr l i + 8 = digitAddr l (i+1) by unfold digitAddr; omega]
     · rw [bv_ofNat_add,show maskRow l i + 4*htW l = maskRow l (i+1) by unfold maskRow; rw [Nat.mul_succ,Nat.add_assoc]]
+
 theorem mask_loop (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
     {l : Fin 4} {ds : List Nat} (regs : MaskRegs s l ds 0)
     (ro : Survive.RodataAt s) (dig : WDigs s ds (htL l))
@@ -724,6 +777,7 @@ theorem mask_loop (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
     rw [Nat.mul_succ]
     exact ⟨_,su.trans (sv.trans st),pt,gt,ru.trans (rv.trans (c := callerClob) rt (by decide) (by decide)) (by decide) (by decide),
       fun a => ((mt a).trans (mv a)).trans (mu a)⟩
+
 theorem mask_run (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 5)
     (l : Fin 4) (rk : Nat) (hrk : rk < N_HTX l)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hm : ub s 104 = wotsMetaAddress l)
@@ -748,6 +802,7 @@ theorem mask_run (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 5)
     exact ⟨fun h => Classical.byContradiction fun ne => ofN_ne (lt_trans small (by decide)) big ne h,congrArg (BitVec.ofNat 64)⟩
   simp only [Result.toState_pc,wH.res,E.eval,CmpOp.eval,gv.acc,gv.target,beq_iff_eq,e]
   split <;> rfl
+
 theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : OfferFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 48 ≤ F) (hF2 : F + 144 ≤ RO_FOLD_ODD) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
@@ -831,11 +886,13 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
     exact (rt r (uc_sub r hr r9 r23)).trans (rsn r hr)
   · rw [if_neg j0]
     exact ⟨by rw [pt', n1'], ot, by rw [ub, mt, mn, ml, if_pos rfl, Nat.add_sub_cancel]⟩
+
 theorem xWords (ans : BitVec 256) : hWotsX ans =
     (ans.extractLsb' 0 64).toNat + (ans.extractLsb' 64 64).toNat * 2 ^ 64 + ((ans.extractLsb' 128 64).toNat % 2 ^ 16) * 2 ^ 128 := by
   unfold hWotsX
   simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   omega
+
 theorem decodeU (l tgt : Nat) (ans : BitVec 256) : decodeHWotsTarget l tgt ans =
     if hWotsX ans / N_HTX l < K_HIT_144 * htCarryT l ∧ hWotsX ans / N_HTX l % htCarryT l = tgt then some (unrankWots l (hWotsX ans % N_HTX l)) else none := by
   have hN := nHtx_pos l
@@ -843,6 +900,7 @@ theorem decodeU (l tgt : Nat) (ans : BitVec 256) : decodeHWotsTarget l tgt ans =
   by_cases h : hWotsX ans / N_HTX l < K_HIT_144 * htCarryT l
   · simp only [if_pos ((Nat.div_lt_iff_lt_mul hN).mp h), h, true_and]
   · simp only [if_neg (fun h' => h ((Nat.div_lt_iff_lt_mul hN).mpr h')), h, false_and, if_false]
+
 theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK U) (fx : OfferFix U u) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h10 : u.getReg .x10 = BitVec.ofNat 64 UB) (h11 : u.getReg .x11 = 64#64) (hw : Val u pt w) (hv : Val u (fixA pt) v) : hashInput u = msgQ U pt v w := by
   have hy := hU.y; have hlf := hU.lf
@@ -859,6 +917,7 @@ theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK
   rcases hp with rfl | rfl
   · exact key w v hw hv
   · exact key v w hv hw
+
 def OneSpec91 (image : Image) (uo hit fail : Word) : Prop :=
   ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → OfferFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
     s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ RO_FOLD_ODD → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
@@ -870,6 +929,7 @@ def OneSpec91 (image : Image) (uo hit fail : Word) : Prop :=
       | some ds => if skipOK U.y ds = true then t.pc = hit ∧ WDigs t ds (htL U.y) ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Val t pt w
         else if j = 0 then t.pc = fail
         else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
+
 theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
   intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
   have hB : UB = 0x4900 := rfl
@@ -954,20 +1014,27 @@ theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
     · exact ⟨(ro _ (by decide)).trans oc.t0, (ro _ (by decide)).trans oc.a0, (ro _ (by decide)).trans oc.a1, (ro _ (by decide)).trans oc.a2, (ro _ (by decide)).trans oc.a3,
         (ro _ (by decide)).trans oc.a4, (ro _ (by decide)).trans oc.a5, (ro _ (by decide)).trans oc.a6, (ro _ (by decide)).trans oc.a7, (ro _ (by decide)).trans oc.s1,
         (ro _ (by decide)).trans oc.s7, (ro _ (by decide)).trans oc.s11⟩
+
 def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
   (wordCode ++ [0x5480006f#32,0x5480006f#32])))
+
 def offerImage (mid post : List (BitVec 32)) (extra : List Byte) :=
   convertImage (wotsBody offerPre mid post) extra
+
 abbrev startPC : Word := 0x1ed0#64
+
 section Placement
 variable (mid post : List (BitVec 32)) (extra : List Byte)
+
 theorem offer_length (hm : mid.length = 207) :
     (wotsBody offerPre mid post).length = 427 + post.length :=
   wots_length _ _ _ hm
+
 theorem offer_byteSize (hm : mid.length = 207) :
     (offerImage mid post extra).byteSize = 130208 + 4*post.length + extra.length := by
   rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 92 from rfl]
   omega
+
 theorem offer_valid (hm : mid.length = 207)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
     (hb : 130208 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
@@ -975,6 +1042,7 @@ theorem offer_valid (hm : mid.length = 207)
   apply convert_valid _ _ he ha
   rw [offer_length _ _ hm]
   omega
+
 theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
     OfferAt (offerImage mid post extra) ∧ CodeAt (offerImage mid post extra) startPC post := by
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
@@ -993,9 +1061,7 @@ theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
       ← len,List.drop_left,List.take_length,len] at postAt
     simp only [List.append_assoc] at postAt
     exact postAt
-theorem oneSpec_SG (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
-    OneSpec91 (offerImage mid post extra) offerPC hitPC failPC :=
-  oneSpec_of (offer_code mid post extra hm hb).1
+
 private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
     (atPC : CodeAt image p [w]) (d : BitVec 21)
     (decode : decodeInstruction w = some (.base (.JAL .x0 d)))
@@ -1004,6 +1070,7 @@ private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
   have hf := (CodeAt.fetch_at atPC 0 w rfl s (hp.trans (BitVec.add_zero p).symm)).trans decode
   have hs := Steps.of_j hf
   rwa [hp] at hs
+
 theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
     (s : MachineState) :
     let image := offerImage mid post extra
@@ -1019,5 +1086,6 @@ theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
   have fail : CodeAt image failPC [0x5480006f#32] := CodeAt.sub p 91 1 (by decide)
   exact ⟨fun hp => (main_run _ extra s hp).trans (offer_jump go 0x6ac rfl _ rfl),
     offer_jump hit 0x548 rfl s,offer_jump fail 0x548 rfl s⟩
+
 end Placement
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

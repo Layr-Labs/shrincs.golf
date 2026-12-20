@@ -71,6 +71,11 @@ def b0 : ℚ := (679901/12500000000 : ℚ)
 def a2 : ℚ := (307219/2 : ℚ)
 def b2 : ℚ := (2567/2 : ℚ)
 def zF : ℚ := (123568691673/10000000000 : ℚ)
+theorem affine : Sr 0*zT 0*(Sr 1*zT 1*(Sr 2*zT 2*(Sr 3*zT 3))) ≤ a0 ∧
+  Sr 0*zT 0*(Sr 1*zT 1*(Sr 2*zT 2*f 3 + f 2) + f 1) + f 0 ≤ b0 ∧
+  zC 0*zT 0*(zC 1*zT 1*(Sr 2*zT 2*(Sr 3*zT 3))) ≤ a2 ∧
+  zC 0*(zT 0*(zC 1*(zT 1*(Sr 2*zT 2*f 3 + f 2) + sib 1)) + sib 0) ≤ b2 ∧
+  (npos 0*slot 0 : Nat)/(Z:ℚ)*z 1 + (npos 1*slot 1 : Nat)/(Z:ℚ)*z 2 + (npos 2*slot 2 : Nat)/(Z:ℚ)*z 3 ≤ zF := by decide +kernel
 def U : List Nat := [20369792465, 20463024284, 20557113425, 20652071771, 20747911425, 20844644715, 20942284202, 21040842682, 21140333194, 21240769024, 21342163713, 21444531061, 21547885133, 21652240270, 21757611089, 21864012494, 21971459684, 22079968155, 22189553713, 22300232479, 22412020898, 22524935746, 22638994105, 22754207803, 22869662901, 22837295007, 1000000]
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^6
 /-- potential after `j` rejected positions; the danger term uses the largest few-time cost and the heaviest leaves -/
@@ -102,6 +107,7 @@ theorem tail3 : (423 : ℚ) * (1/2^34 + (q 3/10^7)^14) ≤ 27/32/2^25 ∧ (Nat.c
 /-- surviving weight: strong tier `Zm`, weak tier `Zw` (heaviest possible leaves lost) -/
 def Zm : Nat := Z - (36*(k0-1) + 512*36*(failStrong 1-1) + 512*Z1*6*(failStrong 2-1))
 def Zw : Nat := Z - (36*(k0-1) + 512*36*(failWeak 1-1) + 512*Z1*6*(failWeak 2-1) + 2^18*Z1*6*(failWeak 3-1))
+theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*(2/2^164) + 1/2^161 ≤ (1/2^160 : ℚ) ∧ (1 - (Zm:ℚ)/Z) ≤ 3/10^5 := by decide +kernel
 /-! security -/
 def LD : Nat := 2^40 + 2^31 + 2^20
 /-- upper bounds of e^-x (over 2^160) for x = (LD-128)*slot/Y, Y = Z, Zm, Zw, with x rounded down to 2^-80 -/

@@ -1,3 +1,12 @@
+-- Modified 2026-12-19 (Yukon, KGP: keygen swap to the VM-hosted keygen S54Kg; idea/code: hashsmasher420, submission 3d223292 (VM keygen)): keygen 150 code words + 2,624 data bytes (`S54Kg.emuKeygenImage`); total 3,224 + 23,048 + 9,032 = 35,304 bytes.
+-- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
+-- Modified 2026-12-19 (Yukon, K18 L3-L5: the keygen batch fallback calls the lazy walk's pieces (30-word block, keygen copies of its proofs, schedule -356 B); idea: RKursatV, submission 979dcf0d (change 18))
+-- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
+-- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): signer 23048 bytes (code 5370 words).
+-- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
+-- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): verifier 9640 bytes
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): verifier 9744 bytes
 -- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): signer 24596 bytes (code 5757 words, data 1568 bytes)
@@ -10,7 +19,7 @@
 -- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): signer 18 words shorter (total 41986).
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2560 (plan: unit K5; hole: unit W)): signer 24872 bytes.
+-- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): signer 24872 bytes.
 -- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): signer 42 words shorter (total 42310).
 -- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: signer 25132 bytes (code 5815 words, data 1872 bytes).
 -- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): signer 10 words shorter (total 42850).
@@ -107,23 +116,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3160 + 23452 + 9156
+def SignerCode.bytes : Nat := 3224 + 23048 + 9032
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2560) ∧
-    (src.parts.image.code.length = 5439 ∧ src.parts.image.data.length = 1696) ∧
-    (Survive.verifyImage.code.length = 2089 ∧ Survive.verifyImage.data.length = 800) := by
-  have data : src.parts.image.data.length = 1696 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 23452 := src.sign_byteSize
+      S54Kg.emuKeygenImage.data.length = 2624) ∧
+    (src.parts.image.code.length = 5370 ∧ src.parts.image.data.length = 1568) ∧
+    (Survive.verifyImage.code.length = 2058 ∧ Survive.verifyImage.data.length = 800) := by
+  have data : src.parts.image.data.length = 1568 :=
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp)).2.2
+  have size : src.parts.image.byteSize = 23048 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5439 :=
+  have code : src.parts.image.code.length = 5370 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1696 =
-        4 * 5439 + 1696 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
+        4 * 5370 + 1568 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

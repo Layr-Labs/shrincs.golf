@@ -80,4 +80,9 @@ theorem eval_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injectiv
 theorem interp_eval (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) :
     interp h x hx (fun i => eval pt a (x i)) = a := (Equiv.ofBijective _ (wise h x hx)).symm_apply_apply a
 
+/-- **Uniform coefficients give independent uniform starts** at any `n` different chains. -/
+theorem starts_uniform [NeZero p] (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
+    𝒮[(fun (a : Fin n → Fin p) i => eval pt a (x i)) <$> ($ᵗ (Fin n → Fin p))] = 𝒮[$ᵗ (Fin n → Fin p)] :=
+  evalSPMF_ext fun y => probOutput_map_bijective_uniformSample (Fin n → Fin p) (wise h x hx) y
+
 end ShrincsGolfCandidate.S2795.Red.Gen

@@ -1,3 +1,4 @@
+-- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) unchanged; declarations no top theorem depends on were then removed (link PRN).
 -- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -142,12 +143,6 @@ def S54Own (T : Tab) (j a : Nat) : Prop :=
     (T.ub j ≤ a ∧ a < T.ub j + 8 * s54Alloc j)))
 
 theorem s54T_tip0 (nds : List (List Node)) : (s54T nds).tip0 = 412 := rfl
-theorem s54T_R (nds : List (List Node)) : (s54T nds).R = 5 := rfl
-theorem s54T_F (nds : List (List Node)) : (s54T nds).F = S54_SP_F := rfl
-theorem s54T_tb (nds : List (List Node)) : (s54T nds).tb = KG_SP69 := rfl
-theorem s54T_hp (nds : List (List Node)) : (s54T nds).hp = 0x50000 := rfl
-theorem s54T_extra (nds : List (List Node)) : (s54T nds).extra = 8 := rfl
-theorem s54T_few (nds : List (List Node)) : (s54T nds).few = false := rfl
 
 theorem s54_room_le (nds : List (List Node)) {i : Nat} (hi : (s54T nds).Nd i) :
     (s54T nds).room i ≤ 22528 ∧ 1 ≤ (s54T nds).room i ∧
@@ -628,14 +623,6 @@ def S54Chg (T : Tab) (S : Nat → Prop) (s t : MachineState) : Prop :=
   ∀ a < MEMORY_BYTES, ¬ Scr T a →
     (∀ j, 1 ≤ j → j < 2 * T.tip0 → S j → ¬ S54Own T j a) →
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)
-
-def S54ChgB (T : Tab) (S : Nat → Prop) (s t : MachineState) : Prop :=
-  ∀ a < MEMORY_BYTES, ¬ Scr T a →
-    ¬ (0x118000 ≤ a ∧ a < 0x190000 ∨ 0x58c000 ≤ a ∧ a < 0x5b8000) →
-    (∀ j, 1 ≤ j → j < 2 * T.tip0 → S j → ¬ S54Own T j a) →
-    t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a)
-
-def S54ZW (T : Tab) (i : Nat) : Nat := if i % 2 = 0 then 1 else T.bt i
 
 /-! ### 4. Frame, `Same`, and Tree Structural Lemmas -/
 
@@ -1479,7 +1466,6 @@ theorem ask_blk {nds : List (List Node)} (hpc : s.pc = ad MB 11) (hE : SEnv nds 
   · simp only [SymState.toState_getReg, m1a.res, RegFile.get, E.eval, BinOp.eval, e5]
   · simp only [SymState.toState_getReg, m1a.res, RegFile.get, E.eval, BinOp.eval, e5, hn]
 
-
 /-! ### Corrected contract -/
 
 /-- Same values as in `S54KgTop` (duplicated: the search files must not import it). -/
@@ -1531,7 +1517,6 @@ def S54LazyTop (cL c0 : Nat) : Prop :=
         | p :: _ => u.pc = ad MB 36 ∧ u.getReg .x9 = BitVec.ofNat 64 KG_SP69 ∧
             u.getReg .x10 = BitVec.ofNat 64 p.1 ∧ u.getReg .x11 = BitVec.ofNat 64 p.2
 
-
 /-- `S54Chg` that also lets the nonce words of the tip staging (`ms_htip`) change. -/
 def S54ChgL (T : Tab) (S : Nat → Prop) (s t : MachineState) : Prop :=
   ∀ a < MEMORY_BYTES, ¬ Scr T a →
@@ -1556,19 +1541,6 @@ def S54LazyTop' (cL c0 : Nat) : Prop :=
         | [] => u.pc = ad MB 79
         | p :: _ => u.pc = ad MB 36 ∧ u.getReg .x9 = BitVec.ofNat 64 KG_SP69 ∧
             u.getReg .x10 = BitVec.ofNat 64 p.1 ∧ u.getReg .x11 = BitVec.ofNat 64 p.2
-
-/-- **Second phase** of the subtree at node `i ≥ 2`: from the descent loop head (ms 81) with the program
-at `i`, to `m2_up` (ms 249) with the program at `i` again. -/
-def S54BatchTop (W : Tr → Nat → Nat) (cL : Nat) : Prop :=
-  ∀ (nds : List (List Node)) (c : Ctx) (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
-    2 ≤ i → Fits (s54T nds) c t i k x → SEnv nds s → s.pc = ad MB 81 → AtN (s54T nds) s i → MarkZ s →
-    S54LazyAt (s54T nds) s t i st.es.length st → Even t st → Pd t st →
-    AmtS s (batchP c t k x st) (W t i - cL * tot st) fun u y κ m =>
-      SEnv nds u ∧ RegsPreserved allClob s u ∧ MemEqOutside (S54Wr (s54T nds)) s u ∧
-      S54ChgB (s54T nds) (Sub i) s u ∧ u.pc = ad MB 249 ∧ AtN (s54T nds) u i ∧ MarkZ u ∧
-      EntT (s54T nds) u i y.1 ∧ S54UseB (s54T nds) u i y.1.es y.2.2 ∧ y.2.2.Nodup ∧
-      (∀ j ∈ y.2.2, j < y.1.es.length) ∧ y.2.1 ≤ y.1.es.length ∧
-      m + tot st ≤ t.hardAt ∧ κ + cL * tot st ≤ W t i
 
 /-- The budget the top theorem needs from the two phases (concrete shape of tree 3). -/
 def S54BudgetOK (cL c0 : Nat) (W : Tr → Nat → Nat) : Prop :=
@@ -2322,7 +2294,6 @@ shrincs_block tE := symRun {} ((CODE_ms_search.drop 236).take 4) 0x1000#64 4
 shrincs_block tF := symRun {} ((CODE_ms_search.drop 240).take 1) 0x1000#64 1
 shrincs_block tG := symRun {} ((CODE_ms_search.drop 241).take 6) 0x1000#64 6
 shrincs_block tH := symRun {} ((CODE_ms_search.drop 248).take 1) 0x1000#64 1
-
 
 abbrev BOK (a : Word) : Prop := safeAccessValid a 8 = true
 
@@ -3420,7 +3391,6 @@ end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
 /-! # Lazy phase of `ms_search` (ms 11–36): `S54LazyTop' 200 200`. Generated from srch/L/ol/LzL1..LzL11. -/
 
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -3477,11 +3447,6 @@ theorem LzKeep.refl (nds : List (List Node)) (s : MachineState) : LzKeep nds s s
 
 theorem LzInv.trans {nds : List (List Node)} {i : Nat} {s t u : MachineState} (h : LzInv nds i s t) (h' : LzInv nds i t u) : LzInv nds i s u :=
   ⟨h'.env, h.keep.trans h'.keep, h.same.trans h'.same⟩
-
-/-- A node outside the subtree of `i` has no address there. -/
-theorem lz_subO_not {nds : List (List Node)} {i j a : Nat} (hi : 1 ≤ i) (hj : 1 ≤ j) (hj' : j < 824)
-    (ho : S54Own (s54T nds) j a) (h : ¬ Sub i j) : ¬ S54SubO (s54T nds) i a :=
-  S54SubO.not hi hj hj' ho h
 
 /-- Rows: a word of the table, as `Tab.w`. -/
 theorem lz_rowT {nds : List (List Node)} {s : MachineState} (h : SEnv nds s) {i k : Nat} (h1 : 1 ≤ i) (hi : i < 824) (hk : k < 8) (hk6 : k ≠ 6) :
@@ -3540,7 +3505,6 @@ theorem lz_jumpJ (s : MachineState) (hpc : s.pc = ad MB 29) : ∃ t, LzBlk 1 32 
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩⟩
   rw [SymState.toState_pc]; dsimp only [lzJ.res, E.eval]; exact bv_reloc_off MB _ _ _ rfl
 
-
 theorem lz_branchT (s : MachineState) (hpc : s.pc = ad MB 30) :
     ∃ t, LzBlk 1 (if ¬ (s.getReg .x25).toNat < (s.getReg .x21).toNat then 79 else 31) [] s t := by
   refine ⟨_, ⟨symRun_safe_reloc lzT rfl (CodeAt.sub codeAt_ms_search 30 1 (by decide)) s hpc (by trivial), ?_,
@@ -3560,8 +3524,6 @@ theorem lz_jumpK (s : MachineState) (hpc : s.pc = ad MB 35) : ∃ t, LzBlk 1 17 
   rw [SymState.toState_pc]; dsimp only [lzK.res, E.eval]; exact bv_reloc_off MB _ _ _ rfl
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
-
-
 
 set_option Elab.async false
 
@@ -3646,8 +3608,6 @@ theorem lz_app {nds : List (List Node)} {s : MachineState} {i rd : Nat} {es : Li
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -3676,11 +3636,6 @@ theorem lz_sep_rng {nds : List (List Node)} {i j : Nat} (hi : 1 ≤ i ∧ i < 82
   rcases Nat.le_total x x' with k | k
   · exact hne (s54T_sep nds i j x' hi.1 hi.2 hj.1 hj.2 (h1 x' k (by omega)) (h2 x' le_rfl hx'))
   · exact hne (s54T_sep nds i j x hi.1 hi.2 hj.1 hj.2 (h1 x le_rfl hx) (h2 x k (by omega)))
-
-theorem lz_hd1_rev_zero {l : List Nat} : hd1 l.reverse = 0 ↔ l = [] := by
-  cases l using List.reverseRecOn with
-  | nil => simp [hd1]
-  | append_singleton l z => simp [hd1]
 
 theorem lz_hd1_le {l : List Nat} {n : Nat} (h : ∀ k ∈ l, k < n) : hd1 l ≤ n := by
   cases l with
@@ -3915,8 +3870,6 @@ theorem lz_read {nds : List (List Node)} {s : MachineState} (hpc : s.pc = S54_PC
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -4063,8 +4016,6 @@ theorem lz_put {nds : List (List Node)} {s : MachineState} (hpc : s.pc = ad MB 3
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -4156,8 +4107,6 @@ theorem lz_shl1 (n : Nat) (h : n < 2 ^ 62) : BitVec.ofNat 64 n <<< 1 = BitVec.of
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.shiftLeft_eq]
   omega
-
-theorem lz_hdr (n : Nat) (h : n < 2 ^ 47) : BitVec.ofNat 64 n <<< 16 = BitVec.ofNat 64 n <<< 16 := rfl
 
 /-- What 16-bit fields can name. -/
 theorem chain_lt16 {f : Nat} {s : MachineState} {eb : Nat} : ∀ {l : List Nat}, hd1 l < 2 ^ 16 + 1 → Chain f s eb l → ∀ k ∈ l, k < 2 ^ 16
@@ -4334,8 +4283,6 @@ theorem lz_pair {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {s :
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -4404,8 +4351,6 @@ theorem lz_putS {nds : List (List Node)} {s : MachineState} {p st n : Nat} {e : 
     · rfl
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
-
-
 
 set_option Elab.async false
 
@@ -4574,8 +4519,6 @@ theorem lz_tipH {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {s :
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -4596,7 +4539,6 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-! # Lazy phase: the statements of the induction -/
-
 
 def lfz : Tr → Nat
   | .tip _ => 6
@@ -4632,12 +4574,7 @@ def LzFillOK (nds : List (List Node)) (c : Ctx) (β n : Nat) (tl tr : Tr) (i k x
     AmtS s (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
       (200 * (Z.most tl + Z.most tr - (Z.have' h.l + Z.have' h.r)) + 8 + max (lfz tl) (lfz tr)) (LzFillPost nds β n tl tr i rd es h s)
 
-theorem LzSame.mono' {nds : List (List Node)} {A B : Nat → Prop} {s t : MachineState} (h : LzSame nds A s t) (hA : ∀ a, A a → B a) :
-    LzSame nds B s t := h.mono hA
-
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
-
-
 
 set_option Elab.async false
 
@@ -4896,8 +4833,6 @@ theorem lz_fill_step {nds : List (List Node)} {c : Ctx} {β n : Nat} {tl tr : Tr
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
-
-
 set_option Elab.async false
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
@@ -5089,8 +5024,6 @@ theorem lz_next_spec {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c)
       (lz_next_spec plain tr _ _ _ hF.2.2.2.2.2.2 (by omega))
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
-
-
 
 set_option Elab.async false
 
@@ -5340,7 +5273,6 @@ theorem callBase {k : Nat} (hk : k < 279) {w : BitVec 32} {off : BitVec 21}
   refine ⟨v, h1.trans h2, by rw [p2, r1]; unfold ad; rw [BitVec.add_assoc, ad8, Nat.mul_succ], ?_, ?_, fun a => (m2 a).trans (m1 a)⟩
   · rw [e2, g1 _ (by decide), g1 _ (by decide), m1, m1]
   · exact g1.trans g2 (by simp) (by simp)
-
 
 /-! ### Arithmetic -/
 
@@ -5670,7 +5602,6 @@ theorem pickS {nds : List (List Node)} {x1 x2 : Nat} {e2 e3 : PEnt} {s : Machine
   obtain ⟨a3, a4⟩ := I'.r3 (by decide)
   refine ⟨w, 3 + n + 1, 3 + c + 1, by omega, (H.run.trans R).trans Rw, pw, fun r hr => (rw' r).trans (I'.regs r hr),
     fun a h1 h2 => (mw _).trans (I'.mem a h1 h2), (mw _).trans a1, (mw _).trans a2, (mw _).trans a3, (mw _).trans a4⟩
-
 
 /-! ### Twins loop blocks (ms 36–50) -/
 
@@ -6070,7 +6001,6 @@ theorem tw_loop {nds : List (List Node)} {c : Ctx} {β n k0 : Nat} {tl tr : Tr} 
       · exact .inr ⟨pw, lw, fr.trans fw (fun _ h => .inl h) (fun _ h => h), x⟩
     · exact ⟨v, ns, cs, by unfold twB; rw [← cc_eq]; omega, R, G, E', .inr ⟨pv, la', fr, i, es, i2, he, nd⟩⟩
 
-
 /-! ### Entry (ms 0–10) -/
 
 shrincs_block kEN := symRun {} (mS 0 11) 0x1000#64 11
@@ -6232,11 +6162,9 @@ theorem callKids (s : MachineState) (hpc : s.pc = ad MB 262) (h18 : s.getReg .x1
   · rw [e2, g1 _ (by decide), g1 _ (by decide), g1 _ (by decide), m1, m1]
   · exact g1.trans g2 (by simp) (by simp)
 
-
 /-! ### Root scan (ms 257–278) -/
 
 theorem w13 : s54W 1 3 = 524288#64 := by decide
-theorem n15 : s54N 1 5 = 22 := by decide
 theorem mod2 : s54Mod 2 = 524288 := by decide
 theorem mod3 : s54Mod 3 = 524288 := by decide
 
@@ -6522,7 +6450,6 @@ theorem rootS {nds : List (List Node)} {l r : PSt} {ul ur : List Nat} {s : Machi
     (Fr.of_eq fun a => (m3 a).trans (mm a))
   exact ⟨w, 1 + 6 + 1 + ns, _, by omega, ((H1.run.trans R2).trans H3.run).trans R, fun q hq => (G q hq).trans (G3 q hq), frw, res⟩
 
-
 /-! ### Helpers of the second phase -/
 
 theorem pick_val (st : PSt) (j : Nat) : (st.pick j).val = (st.es.getD j default).v := by
@@ -6683,30 +6610,9 @@ theorem ents_hi {nds : List (List Node)} {s u : MachineState} (h : HiEq s u) {j 
   simp only [gw] at k0 k8 k16
   rw [k0, k8, k16]; exact e
 
-theorem rootIn_hi {nds : List (List Node)} {l r : PSt} {ul ur : List Nat} {s u : MachineState} (I : RootIn nds l r ul ur s)
-    (E : SEnv nds u) (r8 : u.getReg .x8 = 1#64) (r9 : u.getReg .x9 = BitVec.ofNat 64 KG_SP69) (h : HiEq s u) :
-    RootIn nds l r ul ur u := by
-  have nd2 : (s54T nds).Nd 2 := ⟨le_rfl, by change 2 < 2 * 412; decide⟩
-  have nd3 : (s54T nds).Nd 3 := ⟨by decide, by change 3 < 2 * 412; decide⟩
-  have l2 := I.l2; have l3 := I.l3
-  obtain ⟨-, -, e1, e2⟩ := s54_eb_ok nds nd3
-  obtain ⟨-, -, e1', e2'⟩ := s54_eb_ok nds nd2
-  obtain ⟨-, -, u1, u2⟩ := s54_ub_ok nds nd3
-  obtain ⟨-, -, u1', u2'⟩ := s54_ub_ok nds nd2
-  obtain ⟨-, mo, -⟩ := s54_mod_ok nds nd3
-  have hbt : (s54T nds).bt 3 = s54Mod 3 := rfl
-  refine ⟨E, r8, r9, ents_hi h nd2 I.e2 I.l2, ents_hi h nd3 I.e3 I.l3, I.l2, I.l3, ⟨?_, chain_keep (fun j hj => ?_) I.u2.2⟩,
-    S54Bkts.frameZ (n := r.es.length) (fun j hj => h _ (by omega) (by unfold S54_ENT_HI at e2; unfold S54_TAB_HI; omega))
-      (fun x hx => h _ (by unfold S54_TAB_LO at u1; omega) (by omega)) I.ur I.u3, I.ul, I.ur⟩
-  · have mo2 := (s54_mod_ok nds nd2).1
-    exact (show u.getMem _ = s.getMem _ from h _ (by unfold S54_TAB_LO at u1'; omega) (by have := (s54_mod_ok nds nd2).2.1; omega)).trans I.u2.1
-  · have := I.ul j hj
-    exact h _ (by omega) (by unfold S54_ENT_HI at e2'; unfold S54_TAB_HI; omega)
-
 theorem len_le {L : List Nat} {N : Nat} (hd : L.Nodup) (h : ∀ x ∈ L, x < N) : L.length ≤ N := by
   have := (hd.subperm (l₂ := List.range N) fun x hx => List.mem_range.2 (h x hx)).length_le
   simpa using this
-
 
 /-! ### Second phase: the two batches, the root scan and the pick -/
 
@@ -6830,7 +6736,6 @@ theorem phase2 {cL : Nat} {W : Tr → Nat → Nat} (hB : S54BatchTop' W cL) {nds
       fun _ _ _ _ _ h => h
     rw [hp]
     exact ⟨post, by omega⟩
-
 
 /-! ### The top theorem -/
 
@@ -7021,9 +6926,6 @@ theorem s54_budget_of {cL c0 : Nat}
 theorem s54_ms_search_B {cL c0 : Nat} (hL : S54LazyTop' cL c0) (hJ : S54JoinStmt)
     (hb : ∀ β n tl tr, htShape 3 = .join β n tl tr → cL * (tl.hardAt + tr.hardAt) + c0 ≤ 300000000) : S54MsSpec2 :=
   s54_ms_search_of' hL (s54_batch_top_of_join hJ) (s54_budget_of hb)
-
-
-
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 
@@ -7963,9 +7865,6 @@ theorem jm_wait_fr {nds : List (List Node)} {s t : MachineState} {i st : Nat} {q
   exact Chain.frameZ (n := (s54T nds).room (2 * i + st % 2))
     (fun j hj => hm _ (Or.inr (Or.inr ⟨hc, Or.inl ⟨by omega, by omega⟩⟩))) ps hps w4
 
-theorem jm_memEq {rs : List (Nat × Nat)} {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) : MemEqOutside rs s t :=
-  fun a _ => h a
-
 set_option maxHeartbeats 8000000 in
 theorem jm_ask {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd nl nr k x st : Nat} {l r : PSt}
     {es : List PEnt} {p : Nat × Nat} {q : List (Nat × Nat)} {s0 s : MachineState} (h1 : 1 ≤ i) (hi : i < 412)
@@ -8494,8 +8393,6 @@ shrincs_block uT := symRun {} ((CODE_ms_search.drop 212).take 1) 0x1000#64 1
 shrincs_block uU := symRun {} ((CODE_ms_search.drop 213).take 1) 0x1000#64 1
 shrincs_block uV := symRun {} ((CODE_ms_search.drop 215).take 2) 0x1000#64 2
 
-
-
 theorem ju_bA0 (s : MachineState) (hpc : s.pc = ad MB 131) (hv : safeAccessValid (s.getReg .x24 + 8#64) 8 = true) :
     ∃ t, SafeSteps s54KgImage s 1 1 t ∧ t.pc = ad MB 132 ∧ RegsPreserved [] s t ∧
       ∀ a, t.getMem a = if a = s.getReg .x24 + 8#64 then s.getReg .x25 else s.getMem a := by
@@ -8573,23 +8470,12 @@ theorem ju_bL (s : MachineState) (hpc : s.pc = ad MB 150) {w e : Word}
   · simp only [SymState.toState_getReg, uL.res, RegFile.get, E.eval, BinOp.eval]
   · simp only [SymState.toState_getMem, uL.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, hw, he]
 
-
 theorem ju_bD (s : MachineState) (hpc : s.pc = ad MB 160) :
     ∃ t, LzBlk 2 162 [.x26, .x28] s t ∧ t.getReg .x26 = 0#64 ∧ t.getReg .x28 = s.getReg .x8 <<< ((1#64 : Word).toNat % 64) := by
   refine ⟨_, ⟨symRun_safe_reloc uD rfl (CodeAt.sub codeAt_ms_search 160 2 (by decide)) s hpc (by trivial), ?_,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩, ?_, ?_⟩
   · rw [SymState.toState_pc]; dsimp only [uD.res, E.eval]; exact bv_reloc_off MB _ _ _ rfl
   all_goals simp only [SymState.toState_getReg, uD.res, RegFile.get, E.eval, BinOp.eval]
-
-theorem ju_bE (s : MachineState) (hpc : s.pc = ad MB 163) (v1 : (s.getReg .x5).toNat % 8 = 0)
-    (v2 : safeAccessValid (s.getReg .x5) 4 = true) :
-    ∃ t, LzBlk 2 (if (UnOp.ld LoadKind.wu 0).eval (s.getMem (s.getReg .x5)) = 0#64 then 217 else 165) [.x27] s t ∧
-      t.getReg .x27 = (UnOp.ld LoadKind.wu 0).eval (s.getMem (s.getReg .x5)) := by
-  refine ⟨_, ⟨symRun_safe_reloc uE rfl (CodeAt.sub codeAt_ms_search 163 2 (by decide)) s hpc (by
-    simp only [Result.obligsSafe, uE.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero]
-    exact ⟨v1, v2⟩), ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩, ?_⟩
-  · rw [SymState.toState_pc]; dsimp only [uE.res, E.eval, BinOp.eval, CmpOp.eval]; exact pcT (cE _ _) rfl rfl
-  · simp only [SymState.toState_getReg, uE.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
 
 theorem ju_bE4 (s : MachineState) (hpc : s.pc = ad MB 164) :
     ∃ t, LzBlk 1 (if s.getReg .x27 = 0#64 then 217 else 165) [] s t := by
@@ -8808,7 +8694,6 @@ theorem ju_zl : ∀ (d k : Nat) (s : MachineState) {n : Nat}, k + d + 1 = n → 
         rw [o2 x (fun r hr => by rw [List.mem_singleton.mp hr]; dsimp only at a1 ⊢; omega), mem, if_neg]
         rintro rfl; rw [tn (by omega)] at a1; dsimp only at a1; omega
 
-
 /-- The table of entries by left index (ms 149–159), from the last entry to the first. -/
 theorem ju_hl {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ VM_LO)
     (hnx : nx ≤ 6144) (hF : F.length ≤ 11264) (hli : ∀ e ∈ F, e.li < nx) :
@@ -8918,7 +8803,6 @@ theorem ju_ub {nds : List (List Node)} {s : MachineState} (hE : SEnv nds s) {i e
   unfold s54Sh s54N
   unfold s54N at sh
   rw [Nat.mod_eq_of_lt sh]
-
 
 /-- Registers the use phase may change. -/
 abbrev UL : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x25, .x26, .x27, .x28, .x29, .x30, .x31]
@@ -9089,8 +8973,6 @@ theorem ju_pre {nds : List (List Node)} {s : MachineState} {i rd nx u0 u1 : Nat}
         rintro rfl; rw [tn (by rw [hs]; omega), hs] at a2; omega
       rw [h9.mem, m8, h7.mem, o6 _ g1, m5, m4, o3 _ g2, h2.mem, m1, if_neg g3]
 
-
-
 -- (JU4)
 
 /-! # Join, use phase: the helper calls -/
@@ -9164,7 +9046,6 @@ theorem ju_kids {nds : List (List Node)} {k : Nat} (hk : k < 279) {w : BitVec 32
       show (64#64 : Word) = BitVec.ofNat 64 64 from rfl, W1, W0, ← ad8, ← ebr1, ← ad8 (2 * i) 1, BitVec.mul_add, BitVec.mul_one,
       show BitVec.ofNat 64 (24 * b) = BitVec.ofNat 64 b * 24#64 by rw [Nat.mul_comm, BitVec.ofNat_mul]]
     ac_rfl
-
 
 theorem ju_mod64 : ∀ d < 10, 2 ^ 64 % mMod 3 d = if mMod 3 d = 36 then 16 else 0 := by decide
 
@@ -9426,7 +9307,6 @@ theorem UV.nop {nds : List (List Node)} {i rd nx : Nat} {F : List PEnt} {sR t t'
     fun a ha n1 n2 n3 => (hm a ha n1).trans (h.fr a ha n1 n2 n3),
     ju_rt h.regs hr, h.nxb, h.fb, h.ob, h.wr.trans hw⟩
 
-
 /-- Writing the next used entry `v` to `MS_OUT`. -/
 theorem UV.out {nds : List (List Node)} {i rd nx : Nat} {F : List PEnt} {sR t t' : MachineState} {es : List PEnt}
     {out : List Nat} {v : Nat} (h : UV nds i rd F nx sR t es out) (hi : 2 ≤ i) (hi' : i < 412) (hr : RegsPreserved UL t t')
@@ -9569,7 +9449,6 @@ theorem ju_okS (z : Nat) (h1 : z % 8 = 0) (h2 : z + 8 ≤ 0x360) : OK (BitVec.of
   ok_hi (by omega) (by simp only [VM_HI]; omega) (by simp only [MEMORY_BYTES]; omega)
 
 -- (JY2)
-
 
 /-! # Join, use phase: the loop over the right partners of `x0` (ms 181–208) -/
 
@@ -9848,7 +9727,6 @@ theorem ju_y {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd n
 
 -- (JX1)
 
-
 /-! # Join, use phase: the loop over the left usable entries (ms 164–216) -/
 
 /-- A step that writes scratch and the marks only. -/
@@ -9899,7 +9777,6 @@ theorem ju_ofn (w : Word) : w = BitVec.ofNat 64 w.toNat :=
   BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (BitVec.isLt _)])
 
 -- (JX2)
-
 
 /-! # Join, use phase: the loop over the left usable entries (ms 164–216) -/
 
@@ -10135,7 +10012,6 @@ theorem ju_x {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd n
 
 -- (JG1)
 
-
 /-! # Join: the use phase from ms 131 to ms 217 -/
 
 theorem ju_chainF {s t : MachineState} {eb n : Nat} (h : SameF 48 s t eb n) :
@@ -10231,7 +10107,6 @@ theorem ju_use {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd
 
 -- (JG2)
 
-
 /-! # Join: the whole join step (ms 100 to ms 249) -/
 
 set_option maxHeartbeats 8000000 in
@@ -10298,7 +10173,6 @@ theorem s54_join_stmt : S54JoinStmt := by
     · exact b5 _ (by omega) (by change 2 * i < 2 * 412; omega) (Or.inr (Or.inl rfl)) h
     · exact b5 _ (by omega) (by change 2 * i + 1 < 2 * 412; omega) (Or.inr (Or.inr rfl)) h
   · dsimp only; exact (List.length_filter_le _ _).trans (by omega)
-
 
 /-- **The search contract.** -/
 theorem s54_ms_search_safe : S54MsSpec2 := s54_ms_search_safe_of_join s54_join_stmt

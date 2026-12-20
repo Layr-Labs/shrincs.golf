@@ -1,5 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignBase
+
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -7,74 +10,47 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
 set_option maxRecDepth 8000
-def normL (n : Nat) (l : List Node) : List Node := (List.range n).map fun i => l.getD i 0
-theorem normL_length (n : Nat) (l : List Node) : (normL n l).length = n := by simp [normL]
-theorem normL_self {n : Nat} {l : List Node} (h : l.length = n) : normL n l = l := by
-  apply List.ext_getElem (by rw [normL_length, h])
-  intro i h1 h2
-  simp [normL, h2]
-theorem normL_getD {n i : Nat} (l : List Node) (h : i < n) : (normL n l).getD i 0 = l.getD i 0 := by
-  simp [normL, List.getD_eq_getElem?_getD, h]
+
 def edgeCount (r d : Nat) := d - if r = 0 then 3 else 0
+
 theorem edgeCount_eq (r : Nat) :
     edgeStart r + edgeCount r (roundL r) = ftsEdgeOff r + roundL r := by
   by_cases h : r = 0
   · subst r; rfl
   · simp [edgeCount,edgeStart,h]
-theorem climb_norm (U pos r ow lf : Nat) (ds : List Nat) : ∀ d cur, (if r = 0 then 3 else 0) < d →
-    (fun x => (x.1, normL (edgeCount r d) x.2)) <$> ftsClimbM U pos r ow lf ds d cur = ftsClimbM U pos r ow lf ds d cur
-  | 0, _, h => by omega
-  | d + 1, cur, h => by
-    rw [ftsClimbM, map_bind]
-    refine bind_congr fun ch => ?_
-    dsimp only
-    split_ifs with hs
-    · have he : edgeCount r (d+1) = 1 := by unfold edgeCount; split_ifs at * <;> omega
-      rw [map_pure,he]; rfl
-    · have h' : (if r = 0 then 3 else 0) < d := by split_ifs at * <;> omega
-      rw [map_bind]
-      refine bind_congr fun nxt => ?_
-      rw [← climb_norm U pos r ow lf ds d nxt h', bind_map_left, map_bind]
-      refine bind_congr fun x => ?_
-      rw [map_pure]
-      exact congrArg pure (Prod.ext rfl (normL_self (by
-        rw [List.length_append, normL_length, List.length_singleton]
-        unfold edgeCount; omega)))
-def normO (r : Nat) (o : List (Node × Node) × Node × List Node) : List (Node × Node) × Node × List Node :=
-  (o.1, o.2.1, normL (edgeCount r (roundL r)) o.2.2)
-theorem owner_norm (U : Nat) (seed : List Node) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
-    normO r <$> ftsOwnerM U seed pos r tops mg lf ds ow = ftsOwnerM U seed pos r tops mg lf ds ow := by
-  rw [ftsOwnerM, map_bind]
-  refine bind_congr fun lv => ?_
-  rw [← climb_norm U pos r ow lf ds (roundL r) _ (by unfold roundL; split_ifs <;> omega)]
-  rw [bind_map_left, map_bind]
-  refine bind_congr fun x => ?_
-  rw [map_pure, normO, normL_self (normL_length _ _)]
+
 def wL (a : Bool) (r : Nat) : Nat := if a then edgeCount r (roundL r) else 0
 def wG (a : Bool) (r : Nat) : Nat := if a then gSlot r else 0
+
 def owR (a : Bool) (r lo hi sp : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x4500, 0x4540), (0x5c200, 0x5c600), (lo, hi), (sp - 144, sp),
     (slotA (1 + edgeStart r), slotA (1 + edgeStart r + wL a r)), (slotA 0, slotA (wG a r))]
+
 theorem owR_out {a : Bool} {r lo hi sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (hd : n + w < 0x1240 ∨ 0x1260 ≤ n) (h2 : n + w < 0x4500 ∨ 0x4540 ≤ n)
     (h3 : n + w < 0x5c200 ∨ 0x5c600 ≤ n) (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n)
     (h6 : n + w < slotA (1 + edgeStart r) ∨ slotA (1 + edgeStart r + wL a r) ≤ n)
     (h7 : n + w < slotA 0 ∨ slotA (wG a r) ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
   simp only [owR, List.forall_mem_cons]
   exact ⟨h1, hd, h2, h3, h4, h5, h6, h7, fun _ h => absurd h List.not_mem_nil⟩
+
 theorem off_le : ∀ r < 15, ftsEdgeOff r + roundL r ≤ 46 := by decide
 theorem gSlot_le (r : Nat) : gSlot r ≤ 1 := by unfold gSlot; split_ifs <;> decide
 theorem wL_le (a : Bool) (r : Nat) : wL a r ≤ roundL r := by unfold wL edgeCount; split_ifs <;> omega
 theorem wG_le (a : Bool) (r : Nat) : wG a r ≤ gSlot r := by unfold wG; split_ifs <;> omega
+
 theorem owR_far {a : Bool} {r lo hi sp n w : Nat} (hr : r < 15) (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (hd : n + w < 0x1240 ∨ 0x1260 ≤ n) (h2 : n + w < 0x2000 ∨ 0x5c600 ≤ n)
     (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
   have := off_le r hr; have := gSlot_le r; have := wL_le a r; have := wG_le a r
   have := edgeCount_eq r
   have : wL a r ≤ edgeCount r (roundL r) := by unfold wL; split <;> omega
   refine owR_out h1 hd ?_ ?_ h4 h5 ?_ ?_ <;> (try unfold slotA) <;> omega
+
 def buffers (r src dst : Nat) : Prop :=
   (src = 0xa0000 ∨ src = 0xa8000) ∧
   (if r = 0 then dst = 0xc0000 else src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
+
 structure OwEnv (s : MachineState) (seed : List Node) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) (mg : List (List Node)) : Prop where
   len : mg.length = smGroups gd.pos.U r
   row : RowAt s r mg
@@ -93,20 +69,24 @@ theorem dig_frame {rs : List (Nat × Nat)} {s t : MachineState} {gd : GoodDigest
   · rw [← g.leaves r hr, bv_ofNat_add 0x1400]; exact q _ (by omega) (by omega) (by omega)
   · rw [← g.owners r hr, bv_ofNat_add 0x1480]; exact q _ (by omega) (by omega) (by omega)
   · have := r.isLt; rw [← g.words r, bv_ofNat_add 0x1500]; exact q _ (by omega) (by omega) (by omega)
+
 theorem ro_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t)
     (hd : ∀ n, Survive.RO_FOLD_ODD ≤ n → ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n)
     (g : Survive.RodataAt s) : Survive.RodataAt t := fun i hi => by
   rw [← g i hi]
   rw [Survive.verifyData_length] at hi
   exact getMem_frame h (by unfold Survive.RO_FOLD_ODD; omega) (hd _ (by omega))
+
 theorem seed_frame {rs : List (Nat × Nat)} {s t : MachineState} {seed : BitVec 128} (h : MemEqOutside rs s t)
     (hd : ∀ r ∈ rs, 0x18 < r.1 ∨ r.2 ≤ 0x10) (g : SkSeedInMem s seed) : SkSeedInMem t seed :=
   ⟨(getMem_frame h (n := 0x10) (by decide) fun r hr => by have := hd r hr; omega).trans g.1,
     (getMem_frame h (n := 0x18) (by decide) fun r hr => by have := hd r hr; omega).trans g.2⟩
+
 theorem tops_frame {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {tops : List (Node × Node)} (h : MemEqOutside rs s t)
     (ha : a < 2 ^ 32) (hl : tops.length ≤ 512) (hd : ∀ n, a ≤ n → n + 16 < a + 0x8000 → ∀ r ∈ rs, n + 16 < r.1 ∨ r.2 ≤ n)
     (g : TopsAt s a tops) : TopsAt t a tops := fun i hi =>
   ⟨node_frame h (by omega) (hd _ (by omega) (by omega)) (g i hi).1, node_frame h (by omega) (hd _ (by omega) (by omega)) (g i hi).2⟩
+
 theorem OwEnv.next {s t : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst lo hi : Nat} {tops : List (Node × Node)} {mg : List (List Node)} {a : Bool}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hbuf : buffers r src dst)
     (hlo : dst ≤ lo) (hhi : hi ≤ dst + 0x8000)
@@ -146,4 +126,5 @@ theorem OwEnv.next {s t : MachineState} {seed : List Node} {gd : GoodDigest} {r 
     · rw [a]; exact (nOwners_cap gd.pos (r+1)).1
     · intro n hn hn'
       exact far _ 16 (by omega) (by omega) (by omega) (by split_ifs at hbuf <;> omega) (by omega)
+
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

@@ -163,9 +163,31 @@ theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : 
   · exact un _ _ _ _ _ hN fun p _ => two_le hD hM0 hM n p
   · exact un _ _ _ _ _ hN2 fun p hp => one_le hD hM0 hM n p (h64 p hp)
 
+/-- **Half-known roots**, for `n` signed digests and weight `M`. -/
+theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
+    (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
+    Pr[fun t => ∃ p : HTPos, someHalf p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((128 : Nat) * pr n M 1024 ^ 8) + indB N N2 n M) := by
+  refine all_le hD hM0 hM n hA hN hA2 hN2 (fun p t => someHalf p.U (hist t p)) 128 8 8 (by decide) fun p t ⟨o, ho, b, hb, h⟩ => ?_
+  refine (half_cases (U_le p) ho hb h).imp id fun h => ⟨h.1, 2 * o + b, Finset.mem_range.mpr ?_, h.2⟩
+  have h1 : p.U = 64 := h.1
+  omega
+
+/-- **Known roots**, for `n` signed digests and weight `M`. -/
+theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
+    (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
+    Pr[fun t => ∃ p : HTPos, someRoot p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((64 : Nat) * pr n M 1024 ^ 16) + indB N N2 n M) := by
+  refine all_le hD hM0 hM n hA hN hA2 hN2 (fun p t => someRoot p.U (hist t p)) 64 16 16 (by decide) fun p t ⟨o, ho, h⟩ => ?_
+  refine (root_cases (U_le p) ho h).imp id fun h => ⟨h.1, o, Finset.mem_range.mpr ?_, h.2⟩
+  have h1 : p.U = 64 := h.1
+  omega
 end
 
 /-! ### The sheet -/
+
+theorem card_pos_all : (Finset.univ : Finset HTPos).card = 512 * (960 * (512 * 423)) := by
+  rw [Finset.card_univ, Fintype.card_congr htPosEquiv]
+  simp only [Fintype.card_prod, Fintype.card_fin]
+  rfl
 
 /-- Shallow leaves. -/
 def sf (a b : Nat) : Finset (Fin (a + b)) := Finset.univ.filter fun i => a ≤ i.val
@@ -180,11 +202,41 @@ def P64 : Finset HTPos := ((sf 0 512) ×ˢ (sf 896 64) ×ˢ (sf 0 512) ×ˢ (sf 
   (⟨fun x => ⟨⟨x.1.val, x.1.2⟩, ⟨x.2.1.val, x.2.1.2⟩, ⟨x.2.2.1.val, x.2.2.1.2⟩, ⟨x.2.2.2.val, x.2.2.2.2⟩⟩, fun x y h => by
     simp only [HTPos.mk.injEq] at h
     exact Prod.ext (Fin.ext (congrArg Fin.val h.1)) (Prod.ext (Fin.ext (congrArg Fin.val h.2.1)) (Prod.ext (Fin.ext (congrArg Fin.val h.2.2.1)) (Fin.ext (congrArg Fin.val h.2.2.2))))⟩ : Fin (0 + 512) × Fin (896 + 64) × Fin (0 + 512) × Fin (334 + 89) ↪ HTPos)
+theorem card_P64 : P64.card ≤ Sheet.npos 2 := by
+  unfold P64
+  rw [Finset.card_map, Finset.card_product, Finset.card_product, Finset.card_product, card_sf, card_sf, card_sf]; decide +kernel
 theorem sh_two (p : HTPos) : p.sh = 2 ↔ 896 ≤ p.lf1.val ∧ 334 ≤ p.lf3.val := by
   unfold HTPos.sh shallow
   simp only [show htDeep 1 = 896 from rfl, show htDeep 3 = 334 from rfl]
   split_ifs <;> omega
+theorem mem_P64 (p : HTPos) : p ∈ P64 ↔ p.sh = 2 := by
+  rw [sh_two]
+  unfold P64
+  simp only [Finset.mem_map, Finset.mem_product, mem_sf, Function.Embedding.coeFn_mk]
+  constructor
+  · rintro ⟨x, h, rfl⟩; exact ⟨h.2.1, h.2.2.2⟩
+  · exact fun h => ⟨(⟨p.lf0.val, p.lt.1⟩, ⟨p.lf1.val, p.lt.2.1⟩, ⟨p.lf2.val, p.lt.2.2.1⟩, ⟨p.lf3.val, p.lt.2.2.2⟩), ⟨Nat.zero_le _, h.1, Nat.zero_le _, h.2⟩, rfl⟩
+
 theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAP = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (960 * (512 * 423))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
+theorem sheet_root : (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) ≤ 1 / 2 ^ 62 := by decide +kernel
+
+/-- **`halfBad_le`**, with the definitions of `Security.lean` written out. -/
+theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
+    Pr[fun t => ∃ p : HTPos, someHalf p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAP)] ≤
+      ENNReal.ofReal (((Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19 : ℚ) : ℝ) := by
+  rw [sheet_n]
+  refine (half_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
+  refine add_le_add (le_of_eq ?_) (sheet_ind.trans (by norm_num))
+  unfold pr; rw [Nat.cast_mul (Sheet.npos 2) 128, mul_assoc, Nat.cast_ofNat (n := 1024)]
+
+/-- **`rootBad_le`**, with the definitions of `Security.lean` written out. -/
+theorem rootBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
+    Pr[fun t => ∃ p : HTPos, someRoot p.U {c | (⟨p, c⟩ : GoodDigest) ∈ t} | sampleList D (LIFETIME + EARLY_CAP)] ≤
+      ENNReal.ofReal ((1 / 2 ^ 40 : ℚ) : ℝ) := by
+  rw [sheet_n]
+  refine (root_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
+  exact (add_le_add sheet_root sheet_ind).trans (by norm_num)
+
 end ShrincsGolfCandidate.S2795.Half

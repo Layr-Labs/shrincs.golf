@@ -1,15 +1,24 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): new `cw_install_split`: `cw_install` with the 13 entry words, the 71 loop words and the final word at three places, joined by two jumps (23,393 steps); its proof is that of `cw_install`.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
+-- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the step-by-step proof of the rank generator (RankCwGen.lean of PR 996, unchanged; its fixed addresses 0xfffb20/0xffcf70 are also those of the PR 993 signer after the second unpack pass); adapted to the PR 993 layout.
+-- Procedural cwList + bit-packed weights rank table generator simulation proof.
 import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
+
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
 open DpBoot (split_data)
+
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
+
 private theorem add_small (a b : Nat) : W a + W b = W (a + b) := by
   simp only [W, ← BitVec.ofNat_add]
+
 private theorem add_neg1_of_pos {x : Nat} (hx : 1 ≤ x) (hx2 : x < 2 ^ 32) :
     W x + 0xffffffffffffffff#64 = W (x - 1) := by
   apply BitVec.eq_of_toNat_eq
@@ -18,18 +27,17 @@ private theorem add_neg1_of_pos {x : Nat} (hx : 1 ≤ x) (hx2 : x < 2 ^ 32) :
       bv_ofNat_toNat_of_lt (by omega)]
   have : x + (2 ^ 64 - 1) = (x - 1) + 2 ^ 64 := by omega
   rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+
 private theorem W_congr {a b : Nat} (h : a = b) : W a = W b := congrArg W h
+
 private theorem mem_toState_nil {st : SymState} (h : st.mem = []) (s : MachineState) (p : Word) :
     ∀ q, (st.toState s p).getMem q = s.getMem q := fun _ => by
   simp [SymState.toState_getMem, h, memEval]
+
 private theorem getReg_setPC_setReg_eq (s : MachineState) (rd : Reg) (v p : Word) (h : rd ≠ .x0) :
     ((s.setReg rd v).setPC p).getReg rd = v := by
   change (s.setReg rd v).getReg rd = v; exact MachineState.getReg_setReg_eq h
-private theorem rp_setPC_setReg (s : MachineState) (rd : Reg) (v p : Word) :
-    RegsPreserved [rd] s ((s.setReg rd v).setPC p) := by
-  intro r hr; change (s.setReg rd v).getReg r = s.getReg r
-  have hne : r ≠ rd := by simpa using hr
-  exact MachineState.getReg_setReg_ne s rd r v hne.symm
+
 private theorem code_sub {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     (i n : Nat) (h : i + n ≤ 84) (hlo : 13 ≤ i := by decide) :
     CodeAt im (pc + W (4 * i)) (sl i n) := by
@@ -40,10 +48,12 @@ private theorem code_sub {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
     simp only [sl, List.drop_take, List.drop_drop, List.take_take]
     rw [show 13 + (i - 13) = i by omega, min_eq_left (by omega)]
   rwa [hpc, hsl] at h1
+
 private theorem rel_pc (pc : Word) (i j : Nat) :
     (0x1000#64 + W (4 * j)) + ((pc + W (4 * i)) - 0x1000#64) = pc + W (4 * (i + j)) := by
   simp only [W, BitVec.ofNat_add, Nat.mul_add]
   bv_omega
+
 private theorem rel_pc_sub (pc : Word) (i j k : Nat) (hk : k ≤ i + j) :
     (0x1000#64 + W (4 * j) - W (4 * k)) + ((pc + W (4 * i)) - 0x1000#64) = pc + W (4 * (i + j - k)) := by
   simp only [W]
@@ -52,6 +62,7 @@ private theorem rel_pc_sub (pc : Word) (i j k : Nat) (hk : k ≤ i + j) :
       BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 (4 * j) := by
     rw [← BitVec.ofNat_add, ← BitVec.ofNat_add, h1]
   bv_omega
+
 private theorem slt_ofNat {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
     (W a).slt (W b) = decide (a < b) := by
   have ha' : (W a).toNat = a := bv_ofNat_toNat_of_lt (by omega)
@@ -59,6 +70,7 @@ private theorem slt_ofNat {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
   rw [BitVec.slt_eq_decide, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond, ha', hb']
   rw [if_pos (by omega), if_pos (by omega)]
   simp only [Int.ofNat_lt]
+
 private theorem slt_sub_zero {a b : Nat} (ha : a < 2 ^ 62) (hb : b < 2 ^ 62) :
     (W a - W b).slt 0#64 = decide (a < b) := by
   have ha' : (W a).toNat = a := bv_ofNat_toNat_of_lt (by omega)
@@ -72,6 +84,7 @@ private theorem slt_sub_zero {a b : Nat} (ha : a < 2 ^ 62) (hb : b < 2 ^ 62) :
       have : 2 ^ 64 - b + a = (a - b) + 2 ^ 64 := by omega
       rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [hge, if_pos (by omega), decide_eq_false (by omega), decide_eq_false h]
+
 private theorem packWord_step {d0 d1 d2 d3 : Nat}
     (h0 : d0 < 256) (h1 : d1 < 256) (h2 : d2 < 255) (h3 : 1 ≤ d3) (h3' : d3 < 256) :
     (packWord d0 d1 d2 d3).zeroExtend 64 + (0xffffffffff010000#64 : Word) =
@@ -95,6 +108,7 @@ private theorem packWord_step {d0 d1 d2 d3 : Nat}
   have hsum : x + (2 ^ 64 - 2 ^ 24 + 2 ^ 16) = (x - 2 ^ 24 + 2 ^ 16) + 2 ^ 64 := by omega
   rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   omega
+
 private theorem packWord_init {d0 d1 d2 rem2 : Nat}
     (h0 : d0 < 256) (h1 : d1 < 256) (h2 : d2 ≤ rem2) (hr : rem2 < 256) :
     (((W d0 ||| (W d1 <<< 8)) ||| (W d2 <<< 16)) ||| ((W rem2 - W d2) <<< 24)) =
@@ -114,26 +128,32 @@ private theorem packWord_init {d0 d1 d2 rem2 : Nat}
   simp only [packWord, BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, W]
   have hlt : d0 + d1 * 2 ^ 8 + d2 * 2 ^ 16 + (rem2 - d2) * 2 ^ 24 < 2 ^ 32 := by omega
   rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega : _ < 2 ^ 64)]
+
 private def Emitted (s t : MachineState) (dst : Nat) (xs : List Cell) : Prop :=
   Stream t dst xs ∧ Frame dst (dst + 4 * xs.length) s t
+
 private theorem Emitted.nil (s : MachineState) (dst : Nat) : Emitted s s dst [] :=
   ⟨fun _ h => absurd h (by simp), Frame.unchanged (fun _ => rfl)⟩
+
 private theorem Emitted.congr {s t u : MachineState} {dst : Nat} {xs : List Cell}
     (e : Emitted s t dst xs) (hm : ∀ q, u.getMem q = t.getMem q) : Emitted s u dst xs := by
   refine ⟨fun i hi => ?_, ⟨fun i ha hi ho => ?_, fun q hq => (hm q).trans (e.2.mem q hq)⟩⟩
   · simpa [read, MachineState.getWord32, hm] using e.1 i hi
   · simpa [read, MachineState.getWord32, hm] using e.2.slot i ha hi ho
+
 private theorem Emitted.congr2 {s s' t t' : MachineState} {dst : Nat} {xs : List Cell}
     (e : Emitted s t dst xs) (hs : ∀ q, s'.getMem q = s.getMem q) (ht : ∀ q, t'.getMem q = t.getMem q) :
     Emitted s' t' dst xs := by
   refine ⟨fun i hi => ?_, ⟨fun i ha hi ho => ?_, fun q hq => by rw [ht, hs]; exact e.2.mem q hq⟩⟩
   · simpa [read, MachineState.getWord32, ht] using e.1 i hi
   · simpa [read, MachineState.getWord32, hs, ht] using e.2.slot i ha hi ho
+
 private theorem Emitted.one (s : MachineState) {dst : Nat} (v : Cell)
     (ha : dst % 4 = 0) (hz : dst + 4 ≤ MEMORY_BYTES) :
     Emitted s (s.setWord32 (W dst) v) dst [v] := by
   have ⟨hr, hf⟩ := put s dst v ha hz
   exact ⟨Stream.cons.mpr ⟨hr, fun _ h => absurd h (by simp)⟩, hf⟩
+
 private theorem Emitted.append {s t u : MachineState} {dst : Nat} {xs ys : List Cell}
     (e1 : Emitted s t dst xs) (e2 : Emitted t u (dst + 4 * xs.length) ys)
     (ha : dst % 4 = 0) (hz : dst + 4 * (xs.length + ys.length) ≤ MEMORY_BYTES) :
@@ -144,6 +164,7 @@ private theorem Emitted.append {s t u : MachineState} {dst : Nat} {xs ys : List 
     rw [List.length_append, Nat.mul_add, ← Nat.add_assoc]
     exact e1.2.link e2.2 (by omega) (by omega)
   exact ⟨h2, hf⟩
+
 private theorem Emitted.keep_data {s t : MachineState} {dst a : Nat} {xs : List Cell} {bs : List Byte}
     (e : Emitted s t dst xs) (h : DataAt bs a s) (hb : dst + 4 * xs.length ≤ a)
     (hz : a + bs.length ≤ MEMORY_BYTES) : DataAt bs a t := by
@@ -151,6 +172,7 @@ private theorem Emitted.keep_data {s t : MachineState} {dst a : Nat} {xs : List 
   apply DpBoot.keep_data h _ (by omega)
   intro q hq _
   exact e.2.mem q (Or.inr (by omega))
+
 private theorem rp_trans {r1 r2 : List Reg} {s t u : MachineState}
     (h1 : RegsPreserved r1 s t) (h2 : RegsPreserved r2 t u) :
     RegsPreserved (r1 ++ r2) s u := by
@@ -158,27 +180,33 @@ private theorem rp_trans {r1 r2 : List Reg} {s t u : MachineState}
   have h1' : r ∉ r1 := fun m => hr (List.mem_append_left r2 m)
   have h2' : r ∉ r2 := fun m => hr (List.mem_append_right r1 m)
   exact (h2 r h2').trans (h1 r h1')
+
 private theorem rp_sub {r1 r2 : List Reg} {s t : MachineState}
     (h : RegsPreserved r1 s t) (sub : r1.all (fun r => r ∈ r2) = true) : RegsPreserved r2 s t := by
   intro r hr; apply h r; intro hm
   exact hr (decide_eq_true_eq.mp ((List.all_eq_true.mp sub) r hm))
+
 private theorem nextWt_idx_le (td : TabDesc) (bs : BitSt) : bs.idx ≤ (nextWt td bs).2.2.idx := by
   by_cases h : bs.avail < td.bits <;> simp [nextWt, h]
+
 private theorem nextWt_avail_le (td : TabDesc) (bs : BitSt) (h : bs.avail ≤ 64) :
     (nextWt td bs).2.2.avail ≤ 64 := by
   by_cases hlt : bs.avail < td.bits <;> simp [nextWt, hlt] <;> omega
+
 private theorem runD2_idx_le (td : TabDesc) (d0 d1 rem2 : Nat) :
     ∀ n d2 bs, bs.idx ≤ (runD2 td d0 d1 rem2 d2 n bs).2.2.idx
   | 0, _, _ => le_refl _
   | n + 1, d2, bs => by
     unfold runD2; dsimp
     exact le_trans (nextWt_idx_le td bs) (runD2_idx_le td d0 d1 rem2 n (d2 + 1) _)
+
 private theorem runD2_avail_le (td : TabDesc) (d0 d1 rem2 : Nat) :
     ∀ n d2 bs, bs.avail ≤ 64 → (runD2 td d0 d1 rem2 d2 n bs).2.2.avail ≤ 64
   | 0, _, _, h => h
   | n + 1, d2, bs, h => by
     unfold runD2; dsimp
     exact runD2_avail_le td d0 d1 rem2 n (d2 + 1) _ (nextWt_avail_le td bs h)
+
 private theorem runD1_idx_le (td : TabDesc) (d0 rem1 : Nat) :
     ∀ n d1 bs, bs.idx ≤ (runD1 td d0 rem1 d1 n bs).2.2.idx
   | 0, _, _ => le_refl _
@@ -187,6 +215,7 @@ private theorem runD1_idx_le (td : TabDesc) (d0 rem1 : Nat) :
     split
     · exact runD1_idx_le td d0 rem1 n (d1 + 1) bs
     · exact le_trans (runD2_idx_le td d0 d1 (rem1 - d1) _ _ bs) (runD1_idx_le td d0 rem1 n (d1 + 1) _)
+
 private theorem runD1_avail_le (td : TabDesc) (d0 rem1 : Nat) :
     ∀ n d1 bs, bs.avail ≤ 64 → (runD1 td d0 rem1 d1 n bs).2.2.avail ≤ 64
   | 0, _, _, h => h
@@ -195,34 +224,42 @@ private theorem runD1_avail_le (td : TabDesc) (d0 rem1 : Nat) :
     split
     · exact runD1_avail_le td d0 rem1 n (d1 + 1) bs h
     · exact runD1_avail_le td d0 rem1 n (d1 + 1) _ (runD2_avail_le td d0 d1 (rem1 - d1) _ _ bs h)
+
 private theorem runD0_idx_le (td : TabDesc) :
     ∀ n d0 bs, bs.idx ≤ (runD0 td d0 n bs).2.2.idx
   | 0, _, _ => le_refl _
   | n + 1, d0, bs => by
     unfold runD0; dsimp
     exact le_trans (runD1_idx_le td d0 (td.E - d0) (min td.c1 (td.E - d0) + 1) 0 bs) (runD0_idx_le td n (d0 + 1) _)
+
 private theorem runD0_avail_le (td : TabDesc) :
     ∀ n d0 bs, bs.avail ≤ 64 → (runD0 td d0 n bs).2.2.avail ≤ 64
   | 0, _, _, h => h
   | n + 1, d0, bs, h => by
     unfold runD0; dsimp
     exact runD0_avail_le td n (d0 + 1) _ (runD1_avail_le td d0 (td.E - d0) (min td.c1 (td.E - d0) + 1) 0 bs h)
+
 private theorem runTab_idx_le (w : Nat) (bs : BitSt) : bs.idx ≤ (runTab w bs).2.2.idx := by
   unfold runTab; dsimp; exact runD0_idx_le (decodeDesc w) (min (decodeDesc w).c0 (decodeDesc w).E + 1) 0 bs
+
 private theorem runTab_avail_le (w : Nat) (bs : BitSt) (h : bs.avail ≤ 64) :
     (runTab w bs).2.2.avail ≤ 64 := by
   unfold runTab; dsimp; exact runD0_avail_le (decodeDesc w) (min (decodeDesc w).c0 (decodeDesc w).E + 1) 0 bs h
+
 private theorem runTabs_idx_le : ∀ ws bs, bs.idx ≤ (runTabs ws bs).2.2.idx
   | [], _ => le_refl _
   | w :: ws, bs => by
     unfold runTabs; dsimp
     exact le_trans (runTab_idx_le w bs) (runTabs_idx_le ws _)
+
 private def ValidDesc (td : TabDesc) : Prop :=
   td.c0 < 256 ∧ td.c1 < 256 ∧ td.c2 < 256 ∧ td.c3 < 256 ∧
   td.E < 256 ∧ td.bw < 256 ∧ 1 ≤ td.bits ∧ td.bits ≤ 8 ∧ td.flags < 256
+
 private theorem descWords_valid : ∀ i < 6, ValidDesc (decodeDesc (descWords.getD i 0)) := by
   intro i hi
   interval_cases i <;> unfold ValidDesc <;> decide +kernel
+
 private theorem decodeDesc_packWord (w : Nat) :
     let td := decodeDesc w
     BitVec.ofNat 32 w = packWord td.c0 td.c1 td.c2 td.c3 := by
@@ -230,6 +267,7 @@ private theorem decodeDesc_packWord (w : Nat) :
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_ofNat]
   omega
+
 private theorem bv_and_mask (x : Word) (k : Nat) (hk : k ≤ 8) :
     x &&& W (2 ^ k - 1) = W (x.toNat % 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
@@ -240,9 +278,11 @@ private theorem bv_and_mask (x : Word) (k : Nat) (hk : k ≤ 8) :
   have : x.toNat % 2 ^ k < 2 ^ 64 := lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos k)) (by
     have : 2 ^ k ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) hk; omega)
   exact (bv_ofNat_toNat_of_lt this).symm
+
 private theorem bv_ushiftRight_w (x : Word) (k : Nat) (hk : k < 64) :
     x >>> ((W k).toNat % 64) = x >>> k := by
   rw [bv_ofNat_toNat_of_lt (by omega : k < 2 ^ 64), Nat.mod_eq_of_lt hk]
+
 private theorem bv_sll_one_sub (k : Nat) (hk : 1 ≤ k) (hk2 : k ≤ 8) :
     (1#64 <<< ((W k).toNat % 64)) + 0xffffffffffffffff#64 = W (2 ^ k - 1) := by
   have hklt : k < 64 := by omega
@@ -257,6 +297,7 @@ private theorem bv_sll_one_sub (k : Nat) (hk : 1 ≤ k) (hk2 : k ≤ 8) :
   have : 2 ^ k + (2 ^ 64 - 1) = (2 ^ k - 1) + 2 ^ 64 := by omega
   rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   exact (bv_ofNat_toNat_of_lt (by omega)).symm
+
 private theorem fetch_at {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {s : MachineState} (i : Nat) (hi : i < 84) (hpc : s.pc = pc + W (4 * i))
     (hlo : 13 ≤ i := by decide) :
@@ -267,6 +308,7 @@ private theorem fetch_at {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
     rw [List.drop_eq_getElem_cons (by rw [code_len]; omega)]; rfl
   rw [heq] at hsub
   exact (CodeAt.fetch_at hsub 0 _ rfl s (by simpa [BitVec.add_zero] using hpc))
+
 private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71)) :
     ∀ (w dst : Nat) (cell : Cell) (s : MachineState),
       1 ≤ w → w < 2 ^ 32 → dst % 4 = 0 → dst + 4 * w ≤ MEMORY_BYTES →
@@ -343,6 +385,7 @@ private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
       · have he := (he1.congr hu2_mem).append hte hd (by simp; omega)
         simpa [List.replicate_succ] using he
       · rw [htx9]; exact W_congr (by omega)
+
 private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -588,6 +631,7 @@ private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
       refine ⟨t, hstep1.trans ht, htp, he_all, ?_, htx11, htx12, htx13,
         rp_sub (rp_trans hu5_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append, List.length_replicate]; exact W_congr (by omega)
+
 private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -898,6 +942,7 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         htx11, htx12, htx13,
         rp_sub (rp_trans hu4_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
+
 private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -1092,6 +1137,7 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         change W (dst + 4 * r1.1.length + 4 * (runD0 td (d0 + 1) (n' + 1) r1.2.2).1.length) =
                W (dst + 4 * (r1.1.length + (runD0 td (d0 + 1) (n' + 1) r1.2.2).1.length))
         exact W_congr (by omega)
+
 private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {ti dst : Nat} {bs : BitSt} {s : MachineState}
@@ -1506,6 +1552,7 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
     fun h => (htrp .x12 (by decide)).trans (hu4_x12 h),
     (htrp .x13 (by decide)).trans hu4_x13,
     (htrp .x31 (by decide)).trans hu4_x31⟩
+
 private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES) :
     ∀ (k ti dst : Nat) (bs : BitSt) (s : MachineState),
@@ -1615,105 +1662,10 @@ private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
       change t.getReg .x9 = W (dst + 4 * rt.1.length + 4 * rest.1.length) at htx9
       refine ⟨t, hstep1.trans ht, htp, (he1.congr (mem_toState_nil rfl u1 p2)).append hte hd (by omega), ?_, htx11⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
-theorem cw_install {im : Image} {pc : Word} {s : MachineState}
-    (hc : CodeAt im pc code) (hp : s.pc = pc)
-    (hm : DataAt (part 6) 0xfffb20 s)
-    (hpkt : DataAt packet 0xfffb30 s) :
-    ∃ t, Steps im s 23391 23391 t ∧ t.pc = pc + 340#64 ∧
-      DataAt (part 6) 0xffcf70 t ∧
-      DataAt (serial expectedCells) 0xffcf80 t ∧
-      MemEqOutside [(0xffcf70, 0xfff7b0)] s t ∧
-      t.getReg .x8 = W 0xfffc90 ∧ t.getReg .x9 = W 0xfff7b0 := by
-  have hm_len : (part 6).length = 16 := by decide +kernel
-  have hcE : CodeAt im pc (sl 0 13) := by
-    have h := CodeAt.sub hc 0 13 (by rw [code_len]; decide)
-    rwa [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h
-  have hcLoop : CodeAt im (pc + W (4 * 13)) (sl 13 71) :=
-    CodeAt.sub hc 13 71 (by rw [code_len]; decide)
-  have hob : bEntry.res.obligs s := by
-    simp only [bEntry.res, Result.obligs, Oblig.all]
-  let p1 := bEntry.res.pc.eval s + (pc - 0x1000#64)
-  let u1 := bEntry.res.st.toState s p1
-  have hs1 : Steps im s 13 13 u1 := symRun_reloc bEntry rfl hcE s hp hob
-  have hu1_pc : u1.pc = pc + W (4 * 13) := by
-    simp only [u1, p1, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bEntry.res, E.eval]
-    simpa [W] using bv_reloc_pc0 pc 52
-  have hu1_masks : DataAt (part 6) 0xffcf70 u1 := by
-    intro i hi
-    rw [hm_len] at hi
-    have i2 : i = 0 ∨ i = 1 := by omega
-    rcases i2 with rfl | rfl
-    · exact hm 0 (by rw [hm_len]; decide)
-    · exact hm 1 (by rw [hm_len]; decide)
-  have hu1_out : MemEqOutside [(0xffcf70, 0xffcf80)] s u1 := by
-    change MemEqOutside _ s (bEntry.res.st.toState s p1)
-    apply SymState.memEqOutside
-    intro kv hk b hb
-    simp only [bEntry.res, List.mem_cons, List.not_mem_nil, or_false] at hk
-    have out := hb _ (List.mem_cons_self ..)
-    rcases hk with rfl | rfl <;> rintro rfl
-    · exact (by decide : ¬((W 0xffcf78).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf78).toNat)) out
-    · exact (by decide : ¬((W 0xffcf70).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf70).toNat)) out
-  have hpkt_eq : packet = wordsLE descWords ++ wordsLE weightWords := by
-    simp only [packet, descWords, weightWords, wordsLE, ← List.flatMap_append, List.take_append_drop]
-  rw [hpkt_eq] at hpkt
-  obtain ⟨hd0, hw0⟩ := split_data (b := 0xfffb60) hpkt (by rw [wordsLE_length, descWords_len]) (by rw [wordsLE_length, descWords_len])
-  have hdesc1 : DataAt (wordsLE descWords) 0xfffb30 u1 :=
-    DpBoot.keep_data hd0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, descWords_len]; decide)
-  have hwt1 : DataAt (wordsLE weightWords) 0xfffb60 u1 :=
-    DpBoot.keep_data hw0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, weightWords_len]; decide)
-  have hstats := expected_stats
-  have hdrop0 : descWords.drop 0 = descWords := rfl
-  obtain ⟨u2, hsu2, hu2_pc, he2, hu2_x9, hu2_x11⟩ :=
-    tabs_run hcLoop (src := 0xfffb30) (by decide) (by decide) (by decide)
-      6 0 0xffcf80 ⟨0, 0#64, 0⟩ u1 (by decide) rfl (by decide) (by decide)
-      (by rw [hdrop0]; exact hstats.2.2.le)
-      (by rw [hdrop0]; change 0xffcf80 + 4 * expectedCells.length ≤ 0xfff7b0; rw [hstats.1])
-      hdesc1 hwt1 hu1_pc
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by intro h; exact absurd rfl h)
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval])
-  have hcF : CodeAt im (pc + W (4 * 84)) (sl 84 1) :=
-    CodeAt.sub hc 84 1 (by rw [code_len])
-  let p3 := bFin.res.pc.eval u2 + ((pc + W (4 * 84)) - 0x1000#64)
-  let t := bFin.res.st.toState u2 p3
-  have hs3 : Steps im u2 1 1 t := symRun_reloc bFin rfl hcF u2 hu2_pc trivial
-  have ht_pc : t.pc = pc + 340#64 := by
-    simp only [t, p3, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bFin.res, E.eval]
-    exact rel_pc pc 84 1
-  have ht_mem : ∀ q, t.getMem q = u2.getMem q := mem_toState_nil rfl u2 p3
-  have htot : Steps im s 23391 23391 t := by
-    have h := (hs1.trans hsu2).trans hs3
-    change Steps im s (13 + allResult.2.1 + 1) (13 + allResult.2.1 + 1) t at h
-    rw [hstats.2.1] at h
-    exact h
-  have he2t : Emitted u1 t 0xffcf80 expectedCells := he2.congr ht_mem
-  have ht_ranks : DataAt (serial expectedCells) 0xffcf80 t :=
-    (serial_iff expectedCells (by decide) (by rw [hstats.1]; decide) (by rw [hstats.1])).mpr he2t.1
-  have hf_ranks : MemEqOutside [(0xffcf80, 0xfff7b0)] u1 t := by
-    have h := he2t.2
-    rw [hstats.1] at h
-    exact h.outside (by decide)
-  have ht_masks : DataAt (part 6) 0xffcf70 t :=
-    DpBoot.keep_data hu1_masks (fun q hq _ => hf_ranks q (by simp; omega)) (by rw [hm_len]; decide)
-  have ht_out : MemEqOutside [(0xffcf70, 0xfff7b0)] s t := by
-    intro q hq
-    simp at hq
-    exact (hf_ranks q (by simp; omega)).trans (hu1_out q (by simp; omega))
-  have ht_x8 : t.getReg .x8 = W 0xfffc90 := by
-    simp only [t, SymState.toState_getReg, RegFile.get, BinOp.eval, bFin.res, E.eval, hu2_x11, hdrop0]
-    change W (0xfffb60 + 8 * allResult.2.2.idx) + 0#64 = W 0xfffc90
-    rw [hstats.2.2, BitVec.add_zero]
-  have ht_x9 : t.getReg .x9 = W 0xfff7b0 := by
-    have h : t.getReg .x9 = u2.getReg .x9 := (show RegsPreserved [.x8] u2 t from SymState.regsPreserved rfl u2 p3) .x9 (by decide)
-    rw [h, hu2_x9, hdrop0]
-    change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
-    rw [hstats.1]
-  exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
+
+/-- (Yukon, the PR 1006 signer) `cw_install` with the code at three places: the 13 entry words at
+`pcA`, the 71 loop words at `pcB + 52` and the final word at `pcF`.  A jump after the entry words
+reaches the loop, a jump at the loop exit (`pcB + 336`) reaches the final word. -/
 theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     (hcE : CodeAt im pcA (sl 0 13))
     (jA : ∀ u : MachineState, u.pc = pcA + W (4 * 13) →
@@ -1824,8 +1776,10 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
     rw [hstats.1]
   exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
+
 def coreCode : List (BitVec 32) := sl 2 83
 theorem coreCode_len : coreCode.length = 83 := rfl
+
 theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
     (hc : CodeAt im pc coreCode) (hp : s.pc = pc)
     (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7c0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
@@ -1962,4 +1916,5 @@ theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
     change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
     rw [hstats.1]
   exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
+
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen

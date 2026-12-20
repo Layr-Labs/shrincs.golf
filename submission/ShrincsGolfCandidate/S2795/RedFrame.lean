@@ -250,6 +250,9 @@ theorem repFrame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : repF
   cases hf : repFrame q with
   | none => rfl
   | some r => exact absurd (queryTag_of_repFrame hf) h
+theorem frame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : frame (siteRepQuery s i x) = none :=
+  decodeBy_none fun a _ => siteQuery_ne_siteRepQuery a.1 s a.2 i x
+
 /-! ### PRF calls -/
 
 /-- PRF calls: two guard chain starts each, or call `c` of the starts of leaf group `g`. -/
@@ -297,6 +300,7 @@ noncomputable def prfFrame (sk : BitVec 128) : Query → Option PrfCall := decod
 theorem prfFrame_prfQuery (sk : BitVec 128) (a : PrfCall) : prfFrame sk (prfQuery sk a) = some a :=
   decodeBy_eq (fun _ _ _ _ e => (prfQuery_inj e).2) trivial
 theorem prfQuery_of_prfFrame {sk : BitVec 128} {q : Query} {a : PrfCall} (h : prfFrame sk q = some a) : q = prfQuery sk a := (decodeBy_spec h).2.symm
+
 /-- Key and call of a PRF query, without knowing the key. -/
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
 theorem prfAny_prfQuery (sk : BitVec 128) (a : PrfCall) : prfAny (prfQuery sk a) = some (sk, a) :=

@@ -175,6 +175,16 @@ theorem SimRun0.conseq {image : Image} {s : MachineState} {α : Type}
   intro t a c hp hst
   exact hcont t a c (himp t a c hp hst) (Nat.le_trans hst hm)
 
+theorem SimRun0.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
+    (h : Steps image s k cyc t) :
+    SimRun0 image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := by
+  intro fuel hfuel β cont R hcont
+  have hfk : fuel - k + k = fuel := Nat.sub_add_cancel hfuel
+  rw [← hfk, h.execute (fuel - k), pure_bind]
+  apply ExecSim.map_left (fun r => r.charge cyc 0)
+  have hc := hcont t () ⟨k, cyc, 0, 0⟩ ⟨rfl, rfl⟩ le_rfl
+  simpa using hc
+
 theorem SimRun0.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :
     SimRun0 image s (pure val) k (fun t' a c => t' = t ∧ a = val ∧ c = ⟨k, cyc, 0, 0⟩) := by
@@ -370,6 +380,10 @@ theorem SimRun.conseq {image : Image} {s : MachineState} {α : Type}
     (h : SimRun image s ideal m₁ P₁) (hm : m₁ ≤ m₂)
     (himp : ∀ t a c, P₁ t a c → c.steps ≤ m₁ → P₂ t a c) :
     SimRun image s ideal m₂ P₂ := SimRun0.conseq h hm fun t a c hp hs => ⟨himp t a c hp.1 hs, hp.2⟩
+
+theorem SimRun.of_steps {image : Image} {s t : MachineState} {k cyc : Nat}
+    (h : Steps image s k cyc t) :
+    SimRun image s (pure ()) k (fun t' _ c => t' = t ∧ c = ⟨k, cyc, 0, 0⟩) := (SimRun0.of_steps h).conseq le_rfl fun _ _ _ hp _ => ⟨hp, Out.pure _⟩
 
 theorem SimRun.of_steps_val {image : Image} {s t : MachineState} {k cyc : Nat} {α : Type}
     (val : α) (h : Steps image s k cyc t) :

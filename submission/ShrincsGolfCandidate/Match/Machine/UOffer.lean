@@ -1,3 +1,7 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Preserve the aggregate length of the two shared routines. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.SearchUP
@@ -5,20 +9,28 @@ import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 import ShrincsGolfCandidate.Match.BudCode
+
 namespace ShrincsGolfCandidate.S2769
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
+
 abbrev Off (α : Type) : Type := Option (α × BitVec 256) ⊕ (Nat × Nat)
+
 def offM (c : Ctx) (A : Judge) (k : Nat) : List (VT × VT) → Nat → Nat → OracleComp HashSpec (Off (VT × VT))
   | [], n, j => pure (.inr (n, j))
   | p :: ps, n, j => do
     let a ← hQuery (c.ask k 0 0 p.1.val p.2.val)
     if A a then pure (.inl (some (p, a))) else if A.stop j a || n == 1 then pure (.inl none) else offM c A k ps (n - 1) (A.left j a)
+
 variable {c : Ctx} {A : Judge} {rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))} {b : Nat} {tl tr : Tr} {k : Nat}
+
 theorem PSt.pick_val (st : PSt) (j : Nat) : (st.pick j).val = st.at' j := by cases st <;> rfl
+
 theorem fillM_wait {nl nr : St → OracleComp HashSpec (Option VT × St)} {H : Half} (h : H.q ≠ []) (fuel : Nat) : fillM b nl nr fuel H = pure (true, H) := by
   have e : H.q.isEmpty = false := by simpa using h
   cases fuel <;> simp [fillM, e]
+
 theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
     tryM c A rest b tl tr k n j { H with q := q } = (offM c A k q n j >>= fun
       | .inl o => pure (o.map Prod.fst)
@@ -35,6 +47,7 @@ theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
       · cases n with
         | zero => simp [h1, h2, tryM]
         | succ n => simp only [h1, h2]; simpa using tryM_off H q (n + 1) (A.left j a) (by omega)
+
 theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     offM c A k (ps.map fun p => (l.pick p.1, r.pick p.2)) n j = (offP c A k l r ps n j >>= fun
       | .inl o => pure (.inl (o.map fun x => ((l.pick x.1.1, r.pick x.1.2), x.2)))
@@ -48,6 +61,7 @@ theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     · by_cases h2 : (A.stop j a || n == 1) = true
       · simp only [h1, h2]; simp
       · simp only [h1, h2]; simpa using offM_offP l r ps (n - 1) (A.left j a)
+
 theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (hn : 1 ≤ n) (hq : H.q = ps.map fun p => (l.pick p.1, r.pick p.2)) :
     tryM c A rest b tl tr k n j H = (offP c A k l r ps n j >>= fun
       | .inl o => pure (o.map fun x => (l.pick x.1.1, r.pick x.1.2))
@@ -56,18 +70,7 @@ theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (h
   rw [e, tryM_off H _ n j hn, offM_offP, bind_assoc]
   refine bind_congr fun y => ?_
   rcases y with (_ | x) | y <;> simp
-theorem offP_append (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) (qs : List (Nat × Nat)) : ∀ (ps : List (Nat × Nat)) (n j : Nat), offP c A k l r (ps ++ qs) n j = (offP c A k l r ps n j >>= fun
-    | .inl o => pure (.inl o)
-    | .inr (n, j) => offP c A k l r qs n j)
-  | [], n, j => by simp [offP]
-  | p :: ps, n, j => by
-    simp only [List.cons_append, offP, bind_assoc]
-    refine bind_congr fun a => ?_
-    by_cases h1 : A a = true
-    · simp [h1]
-    · by_cases h2 : (A.stop j a || n == 1) = true
-      · simp only [h1, h2]; simp
-      · simp only [h1, h2]; simpa using offP_append c A k l r qs ps (n - 1) (A.left j a)
+
 theorem accU_none {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} (h : decodeHWotsTarget y cr a = none) (j : Nat) :
     Scheme.accU ok y cr a = false ∧ (Scheme.accU ok y cr).stop j a = false ∧ (Scheme.accU ok y cr).left j a = j := by
   simp [Scheme.accU, Judge.stop, Judge.left, h]
@@ -75,8 +78,11 @@ theorem accU_some {ok : List Nat → Bool} {y cr : Nat} {a : BitVec 256} {ds : L
     Scheme.accU ok y cr a = ok ds ∧ (ok ds = false → (Scheme.accU ok y cr).stop j a = (j == 0) ∧ (Scheme.accU ok y cr).left j a = j - 1) := by
   refine ⟨by simp [Scheme.accU, h], fun e => ?_⟩
   simp [Scheme.accU, Judge.stop, Judge.left, h, e]
+
 end ShrincsGolfCandidate.S2769
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
@@ -84,20 +90,25 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Sr.Z
+
 set_option maxRecDepth 8000
+
 abbrev UB : Nat := 0x4900
 abbrev ub (s : MachineState) (k : Nat) : Word := s.getMem (BitVec.ofNat 64 (UB + k))
+
 structure Up where
   y : Nat
   tree : Nat
   lf : Nat
   cr : Nat
   m : Nat
+
 structure UpOK (U : Up) : Prop where
   y : 0 ≤ U.y ∧ U.y < 4
   lf : U.lf < 4096
   cr : U.cr < 2 ^ 64
   m : U.m % 8 = 0 ∧ U.m + 128 ≤ 2 ^ 24
+
 structure UFix (U : Up) (s : MachineState) : Prop where
   hd : ub s 0 = BitVec.ofNat 64 (TAG_H_WOTS + U.y * 2 ^ 8 + U.lf * 2 ^ 12)
   tree : ub s 8 = BitVec.ofNat 64 U.tree
@@ -107,6 +118,7 @@ structure UFix (U : Up) (s : MachineState) : Prop where
   m : ub s 104 = BitVec.ofNat 64 U.m
   mt : MetaAt s (BitVec.ofNat 64 U.m) U.y
   dp : DpInMem s (dpA U.y) (htW U.y) (htV U.y)
+
 structure OC (U : Up) (pt : Nat) (s : MachineState) : Prop where
   t0 : s.getReg .x5 = 0#64
   a0 : s.getReg .x10 = BitVec.ofNat 64 UB
@@ -120,48 +132,26 @@ structure OC (U : Up) (pt : Nat) (s : MachineState) : Prop where
   s1 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)
   s7 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)
   s11 : s.getReg .x27 = BitVec.ofNat 64 UB
+
 def msgQ (U : Up) (pt : Nat) (v w : Node) : Query := if pt = UB + 32 then wireHWots U.y U.tree U.lf 0 v w else wireHWots U.y U.tree U.lf 0 w v
 def fixA (pt : Nat) : Nat := if pt = UB + 32 then UB + 16 else UB + 32
+
 def offClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x26, .x28, .x29, .x30, .x31]
 def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 48, F), (F + 136, F + 144)]
+
 abbrev cW1 : Nat := 13800
-abbrev cWd : Nat := 13900
-def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
-  ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
-    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
-    s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
-    s.getReg .x26 = BitVec.ofNat 64 (n + 1) → n < 2 ^ 32 → ub s 120 = BitVec.ofNat 64 j → j < 2 ^ 32 →
-    Amt image s (hQuery (msgQ U pt v w)) (48 + cW1) fun t a κ m => m = 1 ∧ RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
-      match decodeHWotsTarget U.y U.cr a with
-      | none => κ ≤ 48 ∧ t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 j
-      | some ds => if skipOK U.y ds = true then t.pc = hit ∧ WDigs t ds (htL U.y) ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Val t pt w
-        else if j = 0 then t.pc = fail
-        else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
-def u1R (T : Tab) : List (Nat × Nat) :=
-  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144)]
+
 structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
   fix : UFix U s
   n : ub s 112 = BitVec.ofNat 64 n
   j : ub s 120 = BitVec.ofNat 64 j
   w : ub s 144 = 0#64
   tb : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb
+
 structure TabU (T : Tab) : Prop where
   r1 : T.w 0 1 = BitVec.ofNat 64 T.R
   r2 : T.w 0 2 = if T.few then 127#64 else 0#64
-def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
-  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → TopE.Sits T (.join β N tl tr) 1 → UpOK U →
-    MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
-    Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q ≠ [] → UAt T U n j s → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
-    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (66 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
-      RegsPreserved allClob s t ∧ MemEqOutside (u1R T) s t ∧ t.getReg .x2 = BitVec.ofNat 64 T.F ∧ m ≤ n ∧
-      match r with
-      | .inr (n', j') => t.pc = ad b 48 ∧ Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧ 1 ≤ n' ∧ n' + m = n ∧ m = h.q.length ∧ j' ≤ j ∧
-          κ ≤ 66 + 58 * m + cWd * (j - j')
-      | .inl none => t.pc = fail ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
-      | .inl (some (p, a)) => t.pc = ad b 69 ∧ Env T t ∧ p ∈ h.q ∧ LazyAt T t (.join β N tl tr) 1 0 (.join [] h.l h.r h.s h.q) ∧ ub t 144 = 1#64 ∧
-          t.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧
-          t.getMem (BitVec.ofNat 64 (T.hp + 88)) = BitVec.ofNat 64 p.1 ∧ t.getMem (BitVec.ofNat 64 (T.hp + 120)) = BitVec.ofNat 64 p.2 ∧
-          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
+
 structure LoopU (T : Tab) (U : Up) (h : HalfP) (e : Nat) (ps : List Nat) (n j : Nat) (s : MachineState) : Prop where
   fix : UFix U s
   oc : OC U (if h.s % 2 = 1 then UB + 32 else UB + 16) s
@@ -177,7 +167,9 @@ structure LoopU (T : Tab) (U : Up) (h : HalfP) (e : Nat) (ps : List Nat) (n j : 
   n : s.getReg .x26 = BitVec.ofNat 64 n
   j : ub s 120 = BitVec.ofNat 64 j
   w : ub s 144 = 0#64
+
 def prU (st e x : Nat) : Nat × Nat := if st % 2 = 1 then (e, x) else (x, e)
+
 theorem msgQ_ask {U : Up} {c : Ctx} {k : Nat} (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) (h : HalfP) (e x : Nat) :
     msgQ U (if h.s % 2 = 1 then UB + 32 else UB + 16) ((if h.s % 2 = 1 then h.l else h.r).at' e) ((if h.s % 2 = 1 then h.r else h.l).at' x) =
       c.ask k 0 0 (h.l.at' (prU h.s e x).1) (h.r.at' (prU h.s e x).2) := by
@@ -185,34 +177,45 @@ theorem msgQ_ask {U : Up} {c : Ctx} {k : Nat} (hc : ∀ v w, c.ask k 0 0 v w = w
   by_cases h1 : h.s % 2 = 1
   · simp [h1, hc]
   · simp [h1, hc]
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
+
 def wotsBody (pre mid post : List (BitVec 32)) :=
   pre ++ (CODE_divmod_128_64 ++ (mid ++ (halfCode ++ (unrankCode ++ post))))
+
 def wotsBase (pre : List (BitVec 32)) := mainEntry + BitVec.ofNat 64 (4 * pre.length)
+
 private theorem leftCode {im : Image} {p : Word} {a b : List (BitVec 32)}
     (h : CodeAt im p (a ++ b)) : CodeAt im p a := by
   have hc := CodeAt.sub h 0 a.length (by simp)
   simpa only [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl, BitVec.add_zero, List.drop_zero, List.take_left] using hc
+
 private theorem rightCode {im : Image} {p : Word} {a b : List (BitVec 32)}
     (h : CodeAt im p (a ++ b)) : CodeAt im (p + BitVec.ofNat 64 (4 * a.length)) b := by
   have hc := CodeAt.sub h a.length b.length (by simp)
   rwa [List.drop_left, List.take_length] at hc
+
 variable (pre mid post : List (BitVec 32)) (extra : List Byte)
+
 theorem wots_length (hm : mid.length = 207) :
     (wotsBody pre mid post).length = pre.length + 335 + post.length := by
   simp only [wotsBody, List.length_append, hm, show CODE_divmod_128_64.length = 18 by rfl,
     show unrankCode.length = 68 by rfl, show halfCode.length = 42 by rfl]
   omega
+
 theorem wots_byteSize (hm : mid.length = 207) :
     (convertImage (wotsBody pre mid post) extra).byteSize =
       129840 + 4 * (pre.length + post.length) + extra.length := by
   rw [convert_byteSize, wots_length pre mid post hm]
   omega
+
 theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
     WotsAt (convertImage (wotsBody pre mid post) extra) (wotsBase pre) := by
   have hc := main_code (wotsBody pre mid post) extra (by rw [wots_length pre mid post hm]; exact hb)
@@ -227,6 +230,7 @@ theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   have cut := CodeAt.sub full 0 53 (by decide)
   simpa only [unrankCore, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl,
     BitVec.add_zero, List.drop_zero] using cut
+
 theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
     CodeAt (convertImage (wotsBody pre mid post) extra)
       (wotsBase pre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53)) hlpEmitVar := by
@@ -242,19 +246,24 @@ theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   have h : (unrankCode.drop 53).take 11 = hlpEmitVar := rfl
   rw [h] at cut
   exact cut
+
 def fallbackMid (resume exits : List (BitVec 32)) :=
   Sr.CODE_sort ++ (Sr.Packed.batchUsableCode ++ (resume ++ (Sr.Packed.batchMatchCode ++ exits)))
+
 def fallbackSort (pre : List (BitVec 32)) := wotsBase pre + 72#64
 def fallbackScan (pre : List (BitVec 32)) := fallbackSort pre + 288#64
 def fallbackRoot (pre resume : List (BitVec 32)) :=
   fallbackScan pre + 60#64 + BitVec.ofNat 64 (4*resume.length)
+
 variable (resume exits : List (BitVec 32))
+
 theorem fallback_length (space : resume.length + exits.length = 53) :
     (fallbackMid resume exits).length = 207 := by
   simp only [fallbackMid,List.length_append,show Sr.CODE_sort.length = 72 from rfl,
     show Sr.Packed.batchUsableCode.length = 15 from rfl,
     show Sr.Packed.batchMatchCode.length = 67 from rfl]
   omega
+
 theorem fallback_code (space : resume.length + exits.length = 53)
     (hb : pre.length + 335 + post.length < 2 ^ 32) :
     let image := convertImage (wotsBody pre (fallbackMid resume exits) post) extra
@@ -273,17 +282,7 @@ theorem fallback_code (space : resume.length + exits.length = 53)
   have root := rightCode (a := resume) rest
   exact ⟨leftCode mid,leftCode scan,leftCode rest,leftCode root,
     rightCode (a := Sr.Packed.batchMatchCode) root,wots_code pre _ post extra hm hb⟩
-theorem fallback_byteSize (space : resume.length + exits.length = 53) :
-    (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).byteSize =
-      129840 + 4*(pre.length+post.length) + extra.length :=
-  wots_byteSize pre _ post extra (fallback_length resume exits space)
-theorem fallback_valid (space : resume.length + exits.length = 53)
-    (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 129840 + 4*(pre.length+post.length) + extra.length < MAX_PROGRAM_BYTES) :
-    (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).Valid ⟨2754⟩ layout69 := by
-  apply convert_valid _ _ he ha
-  rw [wots_length pre _ post (fallback_length resume exits space)]
-  omega
+
 private theorem loaded_suffix {s : MachineState} {data tail : List Byte} {base addr n : Nat}
     (h : DataAt data base s) (ha : base + n = addr) (hn : n % 8 = 0)
     (ht : data.drop n = tail) : DataAt tail addr s := by
@@ -293,6 +292,7 @@ private theorem loaded_suffix {s : MachineState} {data tail : List Byte} {base a
   have hw := h (n/8 + i) (by omega)
   rw [show 8 * (n/8 + i) = n + 8*i by omega, ← Nat.add_assoc, ← List.drop_drop] at hw
   exact hw
+
 theorem loaded_ro (body : List (BitVec 32)) (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
     {s : MachineState} (h : DataAt (convertImage body extra).data (dataBase (convertImage body extra)) s) :
     RodataAt s := by
@@ -307,6 +307,7 @@ theorem loaded_ro (body : List (BitVec 32)) (he : extra.length ≤ 63776) (ha : 
   · rw [← List.drop_drop, suffix, ← fTables_length, ← show offerBytes.length = 32 from rfl]
     change (fTables ++ (offerBytes ++ verifyData)).drop _ = verifyData
     rw [← List.append_assoc, ← List.length_append, List.drop_left]
+
 structure OfferMeta (s : MachineState) (l : Fin 4) : Prop where
   len : s.getMem (wotsMetaAddress l + 24#64) = BitVec.ofNat 64 (htL l)
   width : s.getMem (wotsMetaAddress l + 32#64) = BitVec.ofNat 64 (htW l)
@@ -315,9 +316,11 @@ structure OfferMeta (s : MachineState) (l : Fin 4) : Prop where
   low : s.getMem (wotsMetaAddress l + 72#64) = BitVec.ofNat 64 (N_HTX l % 2 ^ 64)
   high : s.getMem (wotsMetaAddress l + 80#64) = BitVec.ofNat 64 (N_HTX l / 2 ^ 64)
   barrett : s.getMem (wotsMetaAddress l + 88#64) = BitVec.ofNat 64 (htBarrettM l)
+
 private def offerRow := (dataSections.getD 18 (0, [])).2
 private def offerField (l : Fin 4) (j : Nat) :=
   bytesToWordLE ((offerRow.drop (8 * (16 * l.val + j))).take 8)
+
 set_option maxRecDepth 4096 in
 private theorem offer_fields (l : Fin 4) :
     offerField l 4 = BitVec.ofNat 64 (htW l) ∧ offerField l 6 = BitVec.ofNat 64 (htCarryT l) ∧
@@ -326,6 +329,7 @@ private theorem offer_fields (l : Fin 4) :
     offerField l 10 = BitVec.ofNat 64 (N_HTX l / 2 ^ 64) ∧
     offerField l 11 = BitVec.ofNat 64 (htBarrettM l) := by
   fin_cases l <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 set_option maxRecDepth 4096 in
 theorem offer_meta {s : MachineState} (h : RodataAt s) (l : Fin 4) : OfferMeta s l := by
   have sectionAt : (RO_META, offerRow) ∈ dataSections :=
@@ -341,6 +345,7 @@ theorem offer_meta {s : MachineState} (h : RodataAt s) (l : Fin 4) : OfferMeta s
   exact ⟨(h.wotsMeta l).length, (field 4 (by decide)).trans w, (field 6 (by decide)).trans c,
     (field 8 (by decide)).trans lim, (field 9 (by decide)).trans lo,
     (field 10 (by decide)).trans hi, (field 11 (by decide)).trans b⟩
+
 theorem ro_frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RodataAt s)
     (mem : MemEqOutside rs s t) (below : ∀ r ∈ rs, r.2 ≤ RO_FOLD_ODD) : RodataAt t := by
   intro i hi
@@ -348,24 +353,11 @@ theorem ro_frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RodataAt s)
   rw [verifyData_length] at hi
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold RO_FOLD_ODD; omega)]
   omega
-theorem sign_unrank (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32)
-    (s : MachineState) (hpc : s.pc = wotsBase pre + WOTS_unrank_wots) (l : Fin 4) (rk : Nat)
-    (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
-    (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
-    (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps (convertImage (wotsBody pre mid post) extra) s k cyc t ∧
-      Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) ∧
-      RodataAt t := by
-  have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
-      (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
-  obtain ⟨t, k, cyc, hk, hc, run, ret, dig⟩ := unrankWots_spec (wots_code pre mid post extra hm hb) s hpc l.val rk _ l.isLt hrk
-    (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo (hro.wotsTables l) hsp ha0 ha1 ha2
-  refine ⟨t, k, cyc, hk, hc, run, ret, dig, ro_frame hro ret.2.2 ?_⟩
-  have hlen : htL l ≤ 22 := by fin_cases l <;> decide
-  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, stk]
-  exact ⟨by unfold RO_FOLD_ODD; omega, hlo⟩
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
 private theorem prefix_bit (r : S54F.Row) (c p d : Nat) :
     (foldPrefixMask r c d).testBit p = true ↔ ∃ j < d, r.schedule c j = p := by
   induction d with
@@ -375,9 +367,11 @@ private theorem prefix_bit (r : S54F.Row) (c p d : Nat) :
       Nat.testBit_two_pow, decide_eq_true_eq]
     exact ⟨fun h => h.elim (fun ⟨j,hj,e⟩ => ⟨j,by omega,e⟩) (fun e => ⟨d,by omega,e⟩),
       fun ⟨j,hj,e⟩ => if h : j < d then Or.inl ⟨j,h,e⟩ else Or.inr (by rwa [← show j = d by omega])⟩
+
 def offerMask (r : S54F.Row) (ds : List Nat) (n : Nat) : Nat :=
   (List.range n).foldl (fun acc i =>
     acc ||| foldPrefixMask r (r.plain+i) (ds.getD (r.plain+i) 0)) 0
+
 theorem offerMask_bit (r : S54F.Row) (ds : List Nat) (n p : Nat) :
     (offerMask r ds n).testBit p = true ↔
       ∃ c < r.plain+n, r.plain ≤ c ∧ ∃ j < ds.getD c 0, r.schedule c j = p := by
@@ -396,6 +390,7 @@ theorem offerMask_bit (r : S54F.Row) (ds : List Nat) (n p : Nat) :
       by_cases h : c < r.plain+n
       · exact Or.inl ⟨c,h,lo,e⟩
       · exact Or.inr (by rwa [← show c = r.plain+n by omega])
+
 theorem offerMask_covers (r : S54F.Row) (ds : List Nat)
     (valid : r.Valid (fun c => ds.getD c 0)) :
     offerMask r ds 9 = 2^(r.m+3)-1 ↔ r.Covers (fun c => ds.getD c 0) := by
@@ -415,9 +410,11 @@ theorem offerMask_covers (r : S54F.Row) (ds : List Nat)
       intro bit
       obtain ⟨c,_,lo,j,_,e⟩ := (offerMask_bit r ds 9 p).mp bit
       exact h (e ▸ (r.earlier lo j).1)
+
 theorem offerMask_skip (l : Fin 4) (rk : Nat) (hrk : rk < N_HTX l) :
     offerMask (S54F.package91 l) (unrankWots l rk) 9 = 2^((S54F.package91 l).m+3)-1 ↔
       skipOK l (unrankWots l rk) = true := by
   rw [skipOK_iff]
   exact offerMask_covers _ _ ((wotsOK_iff l _).mp (Bud.unrankWots_ok l.isLt hrk)).2
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link

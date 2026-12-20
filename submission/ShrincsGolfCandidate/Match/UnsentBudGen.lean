@@ -6,8 +6,6 @@ import ShrincsGolfCandidate.Match.UnsentBudFail
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.S2795.BudVSearch
 
-/-! # Interfaces for the top tree and the stopped offers. -/
-
 namespace ShrincsGolfCandidate.S2769.BudU
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -22,13 +20,20 @@ open ShrincsGolfCandidate.S2795.Sheet (FS slot ZR)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open scoped BigOperators ENNReal
 
-/-! ### Answers -/
-
-/-- Share of message answers that the signer takes. -/
 def hit (l : Nat) : ℚ := (K_HIT_144 * N_SKIP l : Nat) / 2 ^ 144
+theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
+theorem hit_le {l : Nat} (hl : l < 4) : hit l ≤ 1 := by revert l; decide +kernel
+
+theorem pr_good {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) :
+    Pr[fun u => ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = qE (hit l) := by
+  classical
+  rw [pr_unif, card_target hl ht (fun v => skipOK l v = true), ranks_skip hl, two256, hit]
+  have h := qE_div (K_HIT_144 * N_SKIP l) (b := 2 ^ 144) (by positivity)
+  simp only [Nat.cast_pow, Nat.cast_ofNat] at h
+  exact h.symm
+
 theorem accU_iff (l t : Nat) (u : BitVec 256) : accU (skipOK l) l t u = true ↔ ∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true := by
   change Option.any _ _ = true ↔ _; rw [Option.any_eq_true]
-/-- **Cost of a first search**: no call of the tree is known, and `E[z^calls] ≤ z^x`. -/
 def SearchCostS {β : Type} (S : Ctx → Tr → Nat → OracleComp HashSpec β) (z : ℝ≥0∞) (c : Ctx) (t : Tr) (k x : Nat) : Prop :=
   ∀ ch : RCache, (∀ k' i n a b, ch (c.ask k' i n a b) = none) → V z (S c t k) ch ≤ z ^ x
 
@@ -41,7 +46,6 @@ theorem asked_only {α : Type} {P : Query → Prop} (h : Hash) (p : OracleComp H
     rcases List.mem_cons.1 (show r ∈ q :: asked h (k (h q)) from hr) with rfl | hr
     exacts [h1, ih (h q) (h2 _) r hr]
 
-/-- Only the top tree runs this search, with a plain finisher. -/
 structure LinkS (S : SearchFn) : Prop where
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries P (c.finish k i a)) → ∀ t k, OnlyQueries P (S c t k)

@@ -3,24 +3,11 @@ import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedBias
 import ShrincsGolfCandidate.S2795.RedDiscUse
 
-/-!
-# Hidden secrets given everything the forger has seen (`RedBillLaw.lean`)
-
-`Plant` holds all secrets of the planted game: the key, guard chain starts, the coefficients of all leaf groups, and the answers of all sites.
-`Seen sd sw w0` is the class of plants that agree with `w0` on everything disclosed, and `rem` is the uniform law on it.
-
-`known_le`: every signed word shows at most 2 starts, so of a group with `2 n + 1` coefficients at most `2 n` starts are ever known.
-Hence every hidden start is uniform below `P_F`, however many of its group are known (`start_hidden`).
-Hidden guard starts, site answers and first answers of doubled nodes are uniform, and two hidden sites are independent.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
-
-/-! ### The class -/
 
 structure Plant where
   key : SecretKey
@@ -37,14 +24,11 @@ theorem finite_plant : Finite Plant := by
     cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := h; rfl
 noncomputable instance : Finite Plant := finite_plant
 
-/-- Start of a chain. -/
 def Plant.fe (w : Plant) (c : ChainSeed) : Fe := startF (w.co c.grp) c.pt
 def Plant.vals (w : Plant) : CircuitVals := ⟨w.gs, fun c => feNode (w.fe c), w.av, fun x => w.mv x.1⟩
 
-/-- All inputs of `s` are disclosed: the forger may ask for its calls. -/
 def MidDisclosed (sd : List GoodDigest) (sw : Words) (s : Site) : Prop := ∀ u ∈ parents s, Disclosed sd sw u
 
-/-- `w` agrees with `w0` on everything disclosed. -/
 structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   gs : ∀ g, Disclosed sd sw (.inl (.inl g)) → w.gs g = w0.gs g
   fe : ∀ c, Disclosed sd sw (.inl (.inr c)) → w.fe c = w0.fe c
@@ -62,10 +46,9 @@ theorem Seen.trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : 
 theorem Seen.mono {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) {a b : Plant} (h : Seen sd' sw' a b) :
     Seen sd sw a b := ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k => h.av g (hm _ k), fun g k => h.mv g fun u hu => hm u (k u hu)⟩
 
-/-- **Secrets given the seen values.** -/
 noncomputable def rem (sd : List GoodDigest) (sw : Words) (w0 : Plant) : ProbComp Plant := Gen.unif (Seen sd sw w0) ⟨w0, Seen.refl w0⟩
 
-/-! ### At most `2 n` starts of a group are known -/
+def SkipOk (sw : Words) : Prop := ∀ w ds, sw w = some ds → WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX
 
 theorem card_getD_eq (a : Nat) : ∀ l : List Nat, ((Finset.range l.length).filter fun i => l.getD i 0 = a).card = l.count a
   | [] => rfl
@@ -73,7 +56,92 @@ theorem card_getD_eq (a : Nat) : ∀ l : List Nat, ((Finset.range l.length).filt
     rw [Finset.card_filter, List.length_cons, Finset.sum_range_succ', List.count_cons, ← card_getD_eq a l, Finset.card_filter]
     simp only [List.getD_cons_succ, List.getD_cons_zero, beq_iff_eq]
 
-/-! ### Hidden values -/
+open Classical in
+noncomputable def knownPts (sd : List GoodDigest) (sw : Words) (g : Grp) : Finset GPt :=
+  Finset.univ.filter fun x => ∃ c : ChainSeed, c.grp = g ∧ c.pt = x ∧ Disclosed sd sw (.inl (.inr c))
+
+theorem grpLeaves_gt {l : Nat} {lf : Nat} (h : lf < htN l) : lf % 4 < grpLeaves l (lf / 4) := by unfold grpLeaves; omega
+
+theorem known_le (hk : SkipOk sw) (g : Grp) : (knownPts sd sw g).card ≤ START_MAX * grpLeaves g.1.val g.2.2.val := by
+  classical
+  have hmap : ∀ x ∈ knownPts sd sw g, x.1.val ∈ Finset.range (grpLeaves g.1.val g.2.2.val) := fun x hx => by
+    obtain ⟨c, rfl, rfl, -⟩ := (Finset.mem_filter.1 hx).2
+    exact Finset.mem_range.2 (grpLeaves_gt c.leaf.isLt)
+  rw [Finset.card_eq_sum_card_fiberwise hmap]
+  refine (Finset.sum_le_card_nsmul _ _ START_MAX fun j _ => ?_).trans (by rw [Finset.card_range, smul_eq_mul, Nat.mul_comm])
+  rcases Finset.eq_empty_or_nonempty ((knownPts sd sw g).filter fun x => x.1.val = j) with h0 | ⟨x0, h0⟩
+  · rw [h0]; exact Nat.zero_le _
+  obtain ⟨h0, hj0⟩ := Finset.mem_filter.1 h0
+  obtain ⟨c0, hg0, rfl, hd0⟩ := (Finset.mem_filter.1 h0).2
+  obtain ⟨ds, e0, -⟩ := (disclosed_iff _).1 hd0
+  obtain ⟨ok, hs⟩ := hk _ _ e0
+  refine le_trans ?_ hs
+  rw [startsOf, ← card_getD_eq, ok.1]
+  refine Finset.card_le_card_of_injOn (fun x => x.2.val) (fun x hx => ?_) fun x hx y hy h => ?_
+  · obtain ⟨hx, hj⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
+    obtain ⟨c, hg, rfl, hd⟩ := (Finset.mem_filter.1 hx).2
+    obtain ⟨ds', e, hd⟩ := (disclosed_iff _).1 hd
+    have hcc : c.grp = c0.grp := hg.trans hg0.symm
+    obtain ⟨l, t, lf, ci⟩ := c; obtain ⟨l', t', lf', ci'⟩ := c0
+    simp only [ChainSeed.grp, Sigma.mk.injEq] at hcc
+    obtain ⟨rfl, hcc⟩ := hcc
+    simp only [heq_eq_eq, Prod.mk.injEq, Fin.mk.injEq] at hcc
+    obtain ⟨rfl, hcc⟩ := hcc
+    have hjj : lf.val % 4 = lf'.val % 4 := hj.trans hj0.symm
+    obtain rfl : lf = lf' := Fin.ext (by omega)
+    obtain rfl : ds' = ds := Option.some.inj (e.symm.trans e0)
+    dsimp only at hd ok ⊢
+    refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_range.2 ci.isLt, ?_⟩)
+    have hlen : ci.val < ds'.length := ok.1.symm ▸ ci.isLt
+    have h1 : ds'.getD ci.val 0 < htW l.val := by rw [List.getD_eq_getElem _ _ hlen]; exact ok.2.1 _ (List.getElem_mem hlen)
+    change ds'.getD ci.val 0 = _
+    omega
+  · have h1 := (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).2
+    have h2 := (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2
+    exact Prod.ext (Fin.ext (h1.trans h2.symm)) (Fin.ext h)
+
+theorem coefs_le (g : Grp) : g.coefs ≤ Fintype.card GPt := by
+  rcases grp_sizes g with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> rw [h] <;> decide
+
+theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) :
+    ∃ put, Gen.Free (Seen sd sw w0) (fun w => w.fe c) put := by
+  classical
+  have hcK : c.pt ∉ knownPts sd sw c.grp := fun h => by
+    obtain ⟨d, hg, hp, hd⟩ := (Finset.mem_filter.1 h).2
+    exact hc (ChainSeed.grp_pt_inj hg hp ▸ hd)
+  obtain ⟨put, h1, h2, h3, h4⟩ := Gen.start_free (n := c.grp.coefs) points (knownPts sd sw c.grp) c.pt hcK
+    (Nat.lt_succ_of_le (known_le hk c.grp)) (coefs_le _)
+  refine ⟨fun w u => { w with co := Function.update w.co c.grp (put (w.co c.grp) u) }, fun w u => ?_, fun w u u' => ?_, fun w => ?_, fun w u h => ?_⟩
+  · change startF (Function.update w.co c.grp _ c.grp) c.pt = u
+    rw [Function.update_self]; exact h1 _ _
+  · change { w with co := Function.update (Function.update w.co c.grp _) c.grp (put (Function.update w.co c.grp _ c.grp) u') } = _
+    rw [Function.update_self, h2, Function.update_idem]
+  · change { w with co := Function.update w.co c.grp (put (w.co c.grp) (Gen.eval ptNat (w.co c.grp) c.pt)) } = w
+    rw [h3, Function.update_eq_self]
+  · refine ⟨h.gs, fun d hd => (?_ : _ = w.fe d).trans (h.fe d hd), h.av, h.mv⟩
+    change startF (Function.update w.co c.grp _ d.grp) d.pt = startF (w.co d.grp) d.pt
+    by_cases e : d.grp = c.grp
+    · have hdK : d.pt ∈ knownPts sd sw c.grp := Finset.mem_filter.2 ⟨Finset.mem_univ _, d, e, rfl, hd⟩
+      generalize d.grp = g at e; subst e
+      rw [Function.update_self]; exact h4 _ _ _ hdK
+    · rw [Function.update_of_ne e]
+
+theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) (x : Node) :
+    Pr[fun w => labelNode w.vals (.inl (.inr c)) = x | rem sd sw w0] ≤ fr 1 P_F := by
+  obtain ⟨put, F⟩ := start_resets (w0 := w0) hk hc
+  refine F.prob_le _ (A := fun u => feNode u = x) ?_
+  by_cases h : ∃ g, feNode g = x
+  · obtain ⟨g, rfl⟩ := h
+    exact (probEvent_mono fun u _ hu => feNode_injective hu).trans (mass_start g)
+  · rw [show Pr[fun u => feNode u = x | ($ᵗ Fe)] = 0 from probEvent_eq_zero_iff.2 fun u _ hu => h ⟨u, hu⟩]; exact bot_le
+
+theorem guard_hidden {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (x : Node) :
+    Pr[fun w => labelNode w.vals (.inl (.inl g)) = x | rem sd sw w0] ≤ fr 1 (2 ^ 128) := by
+  classical
+  have F : Gen.Free (Seen sd sw w0) (fun w => w.gs g) fun w u => { w with gs := Function.update w.gs g u } :=
+    ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
+      fun w u h => ⟨fun d hd => (Function.update_of_ne (fun e : d = g => hg (e ▸ hd)) _ _).trans (h.gs d hd), h.fe, h.av, h.mv⟩⟩
+  exact F.prob_le _ (A := fun u => seedNode u = x) (mass_seed x)
 
 theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
     Pr[fun w => A (w.av s) | rem sd sw w0] ≤ a := by
@@ -81,6 +149,11 @@ theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 25
   have F : Gen.Free (Seen sd sw w0) (fun w => w.av s) fun w u => { w with av := Function.update w.av s u } :=
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
       fun w u h => ⟨h.gs, h.fe, fun d hd => (Function.update_of_ne (fun e : d = s => hs (e ▸ hd)) _ _).trans (h.av d hd), h.mv⟩⟩
+  exact F.prob_le _ hA
+
+theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞} (hA : Pr[A | ($ᵗ BitVec 256)] ≤ a) : Pr[fun w => A w.key | rem sd sw w0] ≤ a := by
+  have F : Gen.Free (U := BitVec 256) (Seen sd sw w0) (fun w => w.key) fun w u => { w with key := u } :=
+    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.mv⟩⟩
   exact F.prob_le _ hA
 
 end ShrincsGolfCandidate.S2795.Red

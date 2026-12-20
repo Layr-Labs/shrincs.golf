@@ -2,12 +2,6 @@
 import ShrincsGolfCandidate.S2795.PairM2Prog
 import ShrincsGolfCandidate.S2795.PairKSSound
 
-/-!
-# The roots in `SQ` (`KRoot.lean`)
-
-`SQ` holds an integer `S` for each pair of products `A`, `B` of second moments. `√A + √B ≤ S` is checked without roots:
-`A + B ≤ S ^ 2` and `4 A B ≤ (S ^ 2 - A - B) ^ 2`. Then `(S ^ 2 + A - B) / (2 S)` and `(S ^ 2 + B - A) / (2 S)` are rational bounds of the two roots.
--/
 namespace P512D
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
@@ -17,16 +11,13 @@ open ShrincsGolfCandidate.M167_2832.SplitLocal (get tab)
 
 noncomputable def p7 (N i : ℕ) : ℕ := fn (Nat.pow 2 128) fun C => fn (Nat.div N (Nat.pow C (Nat.mul 3 i))) fun n =>
   Nat.add (Nat.add (Nat.mul 4 (Nat.mod n C)) (Nat.mul 2 (Nat.mod (Nat.div n C) C))) (Nat.mod (Nat.div (Nat.div n C) C) C)
-/-- Second moments, summed over the seven other leaves, per owner load. -/
 noncomputable def pl (s N : ℕ) : List ℕ := tab 9 fun a => p7 N (Nat.sub (cond (Nat.ble s 8) s 8) a)
 noncomputable def her (A B S : ℕ) : Bool := fn (Nat.mul S S) fun Q => fn (Nat.add A B) fun T =>
   cond (Nat.ble T Q) (fn (Nat.sub Q T) fun D => Nat.ble (Nat.mul 4 (Nat.mul A B)) (Nat.mul D D)) false
-/-- One cell of `SQ`: all pairs of owner loads. -/
 noncomputable def crt (s j N : ℕ) (PS : List (List ℕ)) (pa pb : List ℕ) : Bool := fn (Nat.pow 2 192) fun C => al 9 fun a => al 9 fun b =>
   cond (Nat.ble a b) (cond (Nat.ble (Nat.add a b) s) (fn (Nat.mod (Nat.div N (Nat.pow C (get 0 (get [] PS a) b))) C) fun S =>
     fn (Nat.mul (get 0 pa a) (get 0 pb b)) fun A =>
       cond (Nat.beq j 0) (Nat.ble A (Nat.mul S S)) (fn (Nat.mul (get 0 pb a) (get 0 pa b)) fun B => her A B S)) true) true
-/-- **The check** of the roots. -/
 noncomputable def sqC (q : ℕ) (K SQ : List (List (List ℕ))) : Bool := al (Nat.succ q) fun s => fn2 (get [] K s) fun R => fn2 (get [] SQ s) fun Q =>
   fn2 (tab 9 fun a => tab 9 fun b => P512S.pos2 s a b) fun PS => al (Nat.succ s) fun x => al (Nat.sub (Nat.succ s) (Nat.mul 2 x)) fun j =>
     fn1 (pl s (get 0 (get [] R x) (Nat.add x j))) fun pa => fn1 (pl s (get 0 (get [] R (Nat.add x j)) x)) fun pb =>
@@ -40,7 +31,6 @@ open Finset P512L P512D
 open PD0
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get tab get_tab)
 
-/-- Numerator of `ks7` at scale `2 ^ 40`. -/
 noncomputable def PN (K : List (List (List ℕ))) (s a x y : ℕ) : ℕ := p7 (at3' K s x y) (min s 8 - min a 8)
 theorem p7_eq (N i : ℕ) : p7 N i = 4 * (N / (2 ^ 128) ^ (3 * i) % 2 ^ 128) + 2 * (N / (2 ^ 128) ^ (3 * i) / 2 ^ 128 % 2 ^ 128) +
     N / (2 ^ 128) ^ (3 * i) / 2 ^ 128 / 2 ^ 128 % 2 ^ 128 := by
@@ -62,7 +52,6 @@ theorem ks7_PN (K : List (List (List ℕ))) (a b x y : ℕ) : ks7 (kdQ K) a b x 
   generalize 2 ^ 128 = C
   push_cast; ring
 
-/-- `S` is at least the sum of the roots of `A` and `B`. -/
 def Her (A B S : ℕ) : Prop := A + B ≤ S * S ∧ 4 * (A * B) ≤ (S * S - (A + B)) * (S * S - (A + B))
 theorem Her.symm {A B S : ℕ} (h : Her A B S) : Her B A S := by unfold Her at *; rwa [Nat.add_comm B, Nat.mul_comm B]
 theorem her_ok {A B S : ℕ} (h : her A B S = true) : Her A B S := by
@@ -70,7 +59,6 @@ theorem her_ok {A B S : ℕ} (h : her A B S = true) : Her A B S := by
   rw [fn_eq, fn_eq, cond_ble] at h
   split_ifs at h with h1
   exact ⟨h1, Nat.le_of_ble_eq_true h⟩
-/-- Rational bound of the first root. -/
 def rt (A B S : ℚ) : ℚ := (S ^ 2 + A - B) / (2 * S)
 theorem rt_ok {A B S : ℕ} (h : Her A B S) : 0 ≤ rt A B S ∧ (A : ℚ) ≤ rt A B S ^ 2 := by
   obtain ⟨h1, h2⟩ := h
@@ -94,14 +82,12 @@ theorem rt_add (A B S : ℚ) (hS : 0 ≤ S) : rt A B S + rt B A S ≤ S := by
   · rw [← h0]; simp
   · rw [← add_div, div_le_iff₀ (by positivity)]; exact le_of_eq (by ring)
 
-/-- Literal root for two owner loads, symmetric in the hit numbers. -/
 noncomputable def Sv (SQ : List (List (List ℕ))) (s a a' x u : ℕ) : ℕ := slot 192 (at3 SQ s (min x u) (max x u - min x u)) (pos2 s a a')
 theorem Sv_comm (SQ : List (List (List ℕ))) (s a a' x u : ℕ) : Sv SQ s a a' x u = Sv SQ s a a' u x := by unfold Sv; rw [min_comm, max_comm]
 theorem pos2_comm (s a a' : ℕ) : pos2 s a a' = pos2 s a' a := by unfold pos2; rw [min_comm, max_comm]
 theorem pos2_min (s a a' : ℕ) : pos2 s (min a 8) (min a' 8) = pos2 s a a' := by unfold pos2; simp only [min_assoc, min_self]
 theorem PN_min (K : List (List (List ℕ))) (s a x y : ℕ) : PN K s (min a 8) x y = PN K s a x y := by unfold PN; simp only [min_assoc, min_self]
 
-/-- What the check says. -/
 theorem sqC_spec {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = true) {s x u a b : ℕ} (hs : s ≤ q) (hxu : x ≤ u) (hu : x + u ≤ s)
     (hab : a + b ≤ s) : (x = u → PN K s a x u * PN K s b u x ≤ Sv SQ s a b x u * Sv SQ s a b x u) ∧
       (x ≠ u → Her (PN K s a x u * PN K s b u x) (PN K s a u x * PN K s b x u) (Sv SQ s a b x u)) := by
@@ -138,7 +124,6 @@ theorem sqC_spec {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = tru
     · have := (h2 e).symm
       rw [Nat.mul_comm (PN K s a x u), Nat.mul_comm (PN K s a u x)]; exact this
 
-/-- **The literal `SQ` bounds the roots of the second moments in `K`.** -/
 theorem sq_ok {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = true) : SQOK q (kdQ K) SQ := by
   have sp : ∀ a a' c x u, a + a' + c ≤ q → x + u ≤ a + a' + c → x ≠ u →
       Her (PN K (a + a' + c) a x u * PN K (a + a' + c) a' u x) (PN K (a + a' + c) a u x * PN K (a + a' + c) a' x u) (Sv SQ (a + a' + c) a a' x u) :=

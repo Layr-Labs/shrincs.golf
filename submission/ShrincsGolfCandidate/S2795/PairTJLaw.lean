@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKSLaw
 
-/-!
-# Joint counting lemma for two owners at one leaf (`TjLaw.lean`)
-
-A level counts as covered by the group if all its leaves are hit by any signature, own ones included: an own signature at the level covers it
-anyway. So both owners see the same open levels, and after inclusion-exclusion over the leaves that are missed the sum is a product over signatures.
--/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -23,12 +17,10 @@ theorem W4_open {a b c : ℕ} {d : Fin 3} (h : d ∈ fl a b c) : W4 a b c d.cast
   have h := (mem_filter.mp h).2
   fin_cases d <;> simp [W4, wd, cp] at h ⊢ <;> omega
 
-/-- Weight of the open levels `S` for one grid point. -/
 noncomputable def kap (p : ℕ × ℕ × ℕ) (S : Finset (Fin 3)) : ℤ :=
   if fl p.1 p.2.1 p.2.2 ⊆ S then nu (fun a b c => (gT a b c : ℤ)) p.1 p.2.1 p.2.2 else 0
 def grd : Finset (ℕ × ℕ × ℕ) := range 10 ×ˢ range 10 ×ˢ range 8
 
-/-- **Fixed leaves**: the open levels are those that the whole group leaves open. -/
 theorem fixA (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw M l r v : ℤ) =
     ∑ p ∈ grd, kap p (opn l r) * ∏ i ∈ M, (W4 p.1 p.2.1 p.2.2 (cls l (r i)) : ℤ) := by
   rw [fixR, grd, sum_product]
@@ -56,11 +48,8 @@ theorem fixA (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw 
       rw [hi, (cls_Dl l x d).mp hx, W4_open hd]; rfl
     · rfl
 
-/-! ### Open levels of a whole group, one weight function per signature -/
 
-/-- Coefficient for `i` missed leaves out of `n` at a level: open (`b`) or closed. -/
 def eB (b : Prop) [Decidable b] (i : ℕ) : ℤ := if b then (if i = 0 then 1 else 0) - (-1) ^ i else (-1) ^ i
-/-- Weight of one signature that misses `i, j, k` leaves of the three levels. -/
 def lin4 (i j k : ℕ) (u : Fin 4 → ℤ) : ℤ := ((4 - i : ℕ) : ℤ) * u 0 + ((2 - j : ℕ) : ℤ) * u 1 + ((1 - k : ℕ) : ℤ) * u 2 + u 3
 
 theorem lvl (l : Leaf) (r : Z → Leaf) (S : Finset (Fin 3)) (d : Fin 3) : ind (d ∈ opn l r ↔ d ∈ S) =
@@ -107,7 +96,6 @@ theorem one_sig (l : Leaf) (u : Fin 4 → ℤ) {R0 R1 R2 : Finset Leaf} (h0 : R0
   simp only [sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul]
   rw [card_sdiff_of_subset h0, card_sdiff_of_subset h1, card_sdiff_of_subset h2, n0, n1, n2]; rfl
 
-/-- **Open levels of the whole group**, with any weight per signature and distance class. -/
 theorem opnW (l : Leaf) (S : Finset (Fin 3)) (u : Z → Fin 4 → ℤ) :
     ∑ r : Z → Leaf, (if opn l r = S then 1 else 0) * ∏ i, u i (cls l (r i)) = ∑ i ∈ range 5, ∑ j ∈ range 3, ∑ k ∈ range 2,
       ((Nat.choose 4 i : ℤ) * eB (0 ∈ S) i * ((Nat.choose 2 j : ℤ) * eB (1 ∈ S) j) * ((Nat.choose 1 k : ℤ) * eB (2 ∈ S) k)) *
@@ -157,14 +145,11 @@ theorem opnW (l : Leaf) (S : Finset (Fin 3)) (u : Z → Fin 4 → ℤ) :
   refine sum_congr rfl fun k _ => ?_
   simp only [g]; ring
 
-/-! ### The joint sum -/
-/-- One owner's factor for the open levels `S` and `i, j, k` missed leaves. -/
 noncomputable def facS {ι : Type} (P : Finset ι) (κ : ι → Finset (Fin 3) → ℤ) (w : ι → Fin 4 → ℕ) (X : ℤ) (n : ℕ) (S : Finset (Fin 3)) (i j k : ℕ) : ℤ :=
   ∑ p ∈ P, κ p S * lin4 i j k (fun c => w p c * if c = 3 then X else 1) ^ n
 def eC (S : Finset (Fin 3)) (i j k : ℕ) : ℤ :=
   (Nat.choose 4 i : ℤ) * eB (0 ∈ S) i * ((Nat.choose 2 j : ℤ) * eB (1 ∈ S) j) * ((Nat.choose 1 k : ℤ) * eB (2 ∈ S) k)
 
-/-- **Joint counting lemma**: two functions of the open levels and of disjoint sets of signatures. -/
 theorem joint {ι : Type} (P P' : Finset ι) (κ κ' : ι → Finset (Fin 3) → ℤ) (w w' : ι → Fin 4 → ℕ) (M M' : Finset Z) (hM : Disjoint M M') (l : Leaf) (X : ℤ) :
     ∑ r : Z → Leaf, (∑ p ∈ P, κ p (opn l r) * ∏ i ∈ M, (w p (cls l (r i)) : ℤ)) * (∑ p ∈ P', κ' p (opn l r) * ∏ i ∈ M', (w' p (cls l (r i)) : ℤ)) *
       X ^ (univ.filter fun i => r i = l).card = ∑ S, ∑ i ∈ range 5, ∑ j ∈ range 3, ∑ k ∈ range 2, eC S i j k *

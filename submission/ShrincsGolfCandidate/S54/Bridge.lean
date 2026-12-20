@@ -6,8 +6,6 @@ import ShrincsGolfCandidate.S54.Sampler
 import ShrincsGolfCandidate.S2795.RedProjGen
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
 
-/-! Canonical public points of the private-step walk. The message hash
-keeps its 97-bit field. Values from modulus through 2^91 - 1 are excluded. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf
@@ -37,7 +35,6 @@ theorem widen_of_narrow {x : RVal} {r : Salt} (h : narrow x = some r) : x = wide
   apply BitVec.eq_of_toNat_eq
   rw [widen_toNat, ZMod.val_natCast, Nat.mod_eq_of_lt hx]
 
-/-- Salt and message of a message-hash query of the game. -/
 noncomputable def hMsgFrameM (q : Query) : Option (Salt × Message) :=
   (hMsgFrame q).bind fun a => (narrow a.1).map fun r => (r, a.2)
 
@@ -74,8 +71,6 @@ theorem line_injective (z : Seed) :
 
 end ShrincsGolfCandidate.S54
 
-/-! DetachedGameR97 with an independent private seed type R. Only points in G
-are observable. The adversary, state, logs and digest streams are unchanged. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core St MState HqPre SgPre emptyCore initSt sampleList popOr signLookup earlyUpd freshUpd)
@@ -83,7 +78,6 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core St MState HqPre SgPre empty
 open OracleComp OracleSpec OracleComp.EvalDist
 set_option maxRecDepth 8192
 
-/-- Model parameters. -/
 structure Prm (G D R : Type) where
   line : R → Nat → G
   T : Nat
@@ -96,8 +90,6 @@ variable {G Msg D R : Type} [DecidableEq G] [DecidableEq Msg]
 
 noncomputable def Prm.accProb (P : Prm G D R) : ENNReal := Pr[= true | P.acc]
 
-/-- Sample the honest search prefix of `m` from `R₀`: walk the line, cache rejected points,
-    stop at the first accepted point (returned, not cached: its status lives in `mst`). -/
 def walk (P : Prm G D R) (m : Msg) (r0 : R) :
     Nat → Nat → (G × Msg → Option (Option D)) → ProbComp (Option G × (G × Msg → Option (Option D)))
   | 0, _, cache => pure (none, cache)
@@ -108,7 +100,6 @@ def walk (P : Prm G D R) (m : Msg) (r0 : R) :
           if b then pure (some (P.line r0 i), cache)
           else walk P m r0 n (i + 1) (Function.update cache (P.line r0 i, m) (some none))
 
-/-- First touch of `m`: draw `R₀(m)` and sample its honest prefix. -/
 def touch (P : Prm G D R) (m : Msg) (c : Core G Msg D) : ProbComp (Core G Msg D) :=
   match c.mst m with
   | .untouched => P.r0Dist >>= fun r0 => walk P m r0 P.T 0 c.cache >>= fun w =>
@@ -137,7 +128,6 @@ where
 def hqPre (P : Prm G D R) (r : G) (m : Msg) (c : Core G Msg D) : ProbComp (HqPre G Msg D) :=
   touch P m c >>= hqLookup P r m
 
-/-- An `H_msg` query. Only the early-hit branch touches a stream (one early pop). -/
 def hqStep (P : Prm G D R) (r : G) (m : Msg) (s : St G Msg D) : ProbComp (Option D × St G Msg D) :=
   hqPre P r m s.core >>= fun pre =>
     match pre with
@@ -148,7 +138,6 @@ def hqStep (P : Prm G D R) (r : G) (m : Msg) (s : St G Msg D) : ProbComp (Option
 def sgPre (P : Prm G D R) (m : Msg) (c : Core G Msg D) : ProbComp (SgPre G Msg D) :=
   touch P m c >>= fun c1 => pure (signLookup m c1)
 
-/-- A signing query. Only the fresh branch touches a stream (one base pop). -/
 def signStep (P : Prm G D R) (m : Msg) (s : St G Msg D) : ProbComp (Option (G × D) × St G Msg D) :=
   sgPre P m s.core >>= fun pre =>
     match pre with
@@ -160,7 +149,6 @@ def signStep (P : Prm G D R) (m : Msg) (s : St G Msg D) : ProbComp (Option (G ×
 def otherStep (P : Prm G D R) (s : St G Msg D) : ProbComp (St G Msg D) :=
   P.oth >>= fun b => pure ⟨{ s.core with otherBad := s.core.otherBad || b }, s.bRest, s.eRest⟩
 
-/-- Run an adversary with total budget `rem` (every query costs 1) and signing budget `srem`. -/
 def run (P : Prm G D R) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp (St G Msg D)
   | .done, _, _, s => pure s
   | .hq r m k, rem, srem, s =>
@@ -176,13 +164,9 @@ def run (P : Prm G D R) : Adv G Msg D → Nat → Nat → St G Msg D → ProbCom
       | 0 => pure s
       | rem' + 1 => otherStep P s >>= fun s' => run P k rem' srem s'
 
-/-- The detached game: both streams empty, so every digest is a fresh `dist` draw. -/
 def detGame (P : Prm G D R) (adv : Adv G Msg D) (Q L : Nat) : ProbComp (Core G Msg D) :=
   run P adv Q L (initSt [] []) >>= fun s => pure s.core
 
-/-! ### 5. Basic structural lemmas -/
-
-/-- `touch` changes only `cache` and `mst`. -/
 theorem touch_support (P : Prm G D R) (m : Msg) (c : Core G Msg D) :
     ∀ c1 ∈ support (touch P m c),
       c1.sd = c.sd ∧ c1.basePops = c.basePops ∧ c1.tag3 = c.tag3 ∧ c1.early = c.early ∧
@@ -222,8 +206,6 @@ theorem touch_support (P : Prm G D R) (m : Msg) (c : Core G Msg D) :
 
 end ShrincsGolfCandidate.S54
 
-/-! Adapt DetFMDigestElim to Boolean answers and a private seed type.
-As in Stride.count, leaves include still-open hits. -/
 namespace ShrincsGolfCandidate.S54.DetFM
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core St MState HqPre SgPre emptyCore initSt sampleList popOr signLookup earlyUpd freshUpd)
 
@@ -232,16 +214,10 @@ set_option linter.unusedSectionVars false
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 1. The projection -/
-
-/-- Sign the messages of `l` in order, then stop. -/
 def signAll : List Msg → GTree Msg G Bool
   | [] => .leaf
   | m :: l => .sign m (fun _ => signAll l)
 
-/-- **Digest elimination + projection.** The `GTree` that an R97 adversary becomes once the fresh
-    digests are fixed to the stream `ρ` (consumed in order of first reveal). `mem` is the digest memory
-    of the adversary's view; `all` lists every message (signed at every stop). -/
 def toG (all : List Msg) : Adv G Msg D → Nat → Nat → (G × Msg → Option D) → List D →
     GTree Msg G Bool
   | .done, _, _, _, _ => signAll all
@@ -303,9 +279,6 @@ theorem toG_sign (all : List Msg) (m : Msg) (k : Option (G × D) → Adv G Msg D
           | [] => signAll all) := by
   simp only [toG]
 
-theorem toG_other (all : List Msg) (k : Adv G Msg D) (rem srem : Nat) (mem : G × Msg → Option D)
-    (ρ : List D) : toG all (.other k) (rem + 1) srem mem ρ = toG all k rem srem mem ρ := rfl
-
 theorem toG_done (all : List Msg) (rem srem : Nat) (mem : G × Msg → Option D) (ρ : List D) :
     toG all (.done : Adv G Msg D) rem srem mem ρ = signAll all := rfl
 
@@ -321,7 +294,6 @@ theorem toG_sign_zero (all : List Msg) (m : Msg) (k : Option (G × D) → Adv G 
   rcases h with rfl | rfl
   · rfl
   · cases rem <;> rfl
-
 
 variable {R : Type}
 
@@ -339,10 +311,8 @@ def hit (S : Finset G) : Option (G × Bool) → Bool
 
 section Kc
 variable [Fintype Msg]
-/-- The honest (signer) point of message `m` in the eager sample `ξ`. -/
 def honOf (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (m : Msg) : Option G :=
   first d T (ξ m).1 (ξ m).2
-
 
 def KC (d : R → ℕ → G) (T : ℕ) :
     GTree Msg G Bool → (Msg → Finset G) → Finset Msg → (Msg → Sample G R) → ℕ
@@ -367,7 +337,6 @@ theorem KC_sign (d : R → ℕ → G) (T : ℕ) (m : Msg) (k : Option (G × Bool
 theorem sigOut_eq (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (m : Msg) :
     sigOut d T (ξ m) = (honOf d T ξ m).map (fun r => (r, (ξ m).1 r)) := rfl
 
-/-- "Hit": unsigned, and the honest point is already queried. -/
 def hitS (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (S : Msg → Finset G) (Dn : Finset Msg)
     (m : Msg) : Prop :=
   m ∉ Dn ∧ ∃ r, honOf d T ξ m = some r ∧ r ∈ S m
@@ -425,7 +394,6 @@ theorem hitS_insert (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (S
   simp only [Finset.mem_insert, not_or]
   tauto
 
-/-- **`Kc` depends on `(S, D)` only through the per-message dead/hit status.** -/
 theorem Kc_congr (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) :
     ∀ (t : GTree Msg G Bool) (S S' : Msg → Finset G) (Dn Dn' : Finset Msg),
       (∀ m, (m ∈ Dn ∨ honOf d T ξ m = none) ↔ (m ∈ Dn' ∨ honOf d T ξ m = none)) →
@@ -467,14 +435,11 @@ theorem Kc_congr (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) :
     · intro m'
       rw [hitS_insert, hitS_insert, h2 m']
 
-/-- Every path of `t`, started with signed set `Dn`, signs every message before it stops. -/
 def SA : GTree Msg G Bool → Finset Msg → Prop
   | .leaf, Dn => ∀ m, m ∈ Dn
   | .query _ _ k, Dn => ∀ ω, SA (k ω) Dn
   | .sign m k, Dn => ∀ o, SA (k o) (insert m Dn)
 
-/-- **Hit lemma.** If every path signs every message, an unsigned message whose honest point is
-    already queried contributes exactly one hit, and can be moved to the signed set. -/
 theorem Kc_hit (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (m : Msg) (x : G)
     (hx : honOf d T ξ m = some x) :
     ∀ (t : GTree Msg G Bool) (S S' : Msg → Finset G) (Dn : Finset Msg),
@@ -523,7 +488,6 @@ theorem Kc_hit (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (m : Ms
         Finset.insert_comm]
       ring
 
-/-- Signing everything with nothing queried produces no hit. -/
 theorem Kc_signAll_empty (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) :
     ∀ (l : List Msg) (Dn : Finset Msg), KC d T (signAll l) (fun _ => ∅) Dn ξ = 0 := by
   intro l
@@ -595,9 +559,6 @@ theorem SA_toG (all : List Msg) (hall : ∀ m, m ∈ all) :
     | zero => exact hsa Dn
     | succ rem => exact ih _ _ _ _ _
 
-/-! ### 4. One projected step, read on an eager sample -/
-
-/-- Inserting a queried point that is not the honest point (or of a closed message) is invisible. -/
 theorem KC_ins_irrel (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (t : GTree Msg G Bool)
     (S : Msg → Finset G) (Dn : Finset Msg) (m : Msg) (r : G)
     (h : honOf d T ξ m ≠ some r ∨ m ∈ Dn) :
@@ -613,7 +574,6 @@ theorem KC_ins_irrel (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (
       · exact absurd h hD
   · exact Or.inl
 
-/-- Closing a message without an honest point is invisible. -/
 theorem KC_ins_dead (d : R → ℕ → G) (T : ℕ) (ξ : Msg → Sample G R) (t : GTree Msg G Bool)
     (S : Msg → Finset G) (Dn : Finset Msg) (m : Msg) (h : honOf d T ξ m = none) :
     KC d T t S (insert m Dn) ξ = KC d T t S Dn ξ := by
@@ -698,7 +658,6 @@ theorem qb_signAll : ∀ l : List Msg, qb (signAll (G := G) l) = 0 := by
     rw [ih]
     exact Nat.le_zero.mp (Finset.sup_le fun _ _ => le_rfl)
 
-/-- The projected tree makes at most `rem` `H_msg` queries on every path. -/
 theorem qb_toG (all : List Msg) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (mem : G × Msg → Option D) (ρ : List D),
       qb (toG all adv rem srem mem ρ) ≤ rem := by
@@ -753,9 +712,6 @@ end Qb
 
 end ShrincsGolfCandidate.S54.DetFM
 
-/-! Deferred decisions for an arbitrary seed distribution. The ghost map
-records a complete private seed after first touch. Before first touch its
-conditional weight is the actual probability mass of that seed. -/
 namespace ShrincsGolfCandidate.S54.DetFM
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (ev_const ev_const_mul Adv Core St MState HqPre SgPre emptyCore initSt sampleList popOr signLookup earlyUpd freshUpd)
@@ -777,19 +733,13 @@ variable {R : Type} [DecidableEq R] [Fintype R]
 
 theorem accProb_le_one {G : Type} (P : Prm G D R) : P.accProb ≤ 1 := probOutput_le_one
 
-/-! ### 1. The conditional weight -/
-
-/-- One `H_msg` answer under the honest law: accepted with probability `p` (Boolean table). -/
 noncomputable def wNu (p : ℝ≥0∞) (ω : Bool) : ℝ≥0∞ := if ω = true then p else 1 - p
 
-/-- A known acceptance bit. -/
 noncomputable def wInd (b : Bool) (ω : Bool) : ℝ≥0∞ := if ω = b then 1 else 0
 
 theorem wNu_split (p : ℝ≥0∞) (ω : Bool) : wNu p ω = p * wInd true ω + (1 - p) * wInd false ω := by
   cases ω <;> simp [wNu, wInd]
 
-/-- Conditional weight of the answer at point `y` of message `m`: known from the cache, known
-    accepted at the honest point `h`, fresh (`ν`) otherwise. -/
 noncomputable def wCell (p : ℝ≥0∞) (cache : G × Msg → Option (Option D)) (h : Option G) (m : Msg)
     (y : G) (ω : Bool) : ℝ≥0∞ :=
   match cache (y, m) with
@@ -823,8 +773,6 @@ section Weights
 
 variable [Fintype G]
 
-/-- Conditional weight of message `m`'s sample: the prior if untouched; otherwise the ghost start
-    `g m` and the per-point cells. -/
 noncomputable def wMsg (P : Prm G D R) (c : Core G Msg D) (g : Msg → R) (m : Msg) (s : Sample G R) :
     ℝ≥0∞ :=
   if (c.mst m).isU = true then Pr[= s.2 | P.r0Dist] * ∏ y, wNu P.accProb (s.1 y)
@@ -864,7 +812,6 @@ theorem sum_wMsg (P : Prm G D R) (hp : P.accProb ≤ 1) (c : Core G Msg D) (g : 
 
 variable [Fintype Msg]
 
-/-- The conditional law of the eager sample given the lazy core `c` and the ghost starts `g`. -/
 noncomputable def wAll (P : Prm G D R) (c : Core G Msg D) (g : Msg → R) (ξ : Msg → Sample G R) : ℝ≥0∞ :=
   ∏ m, wMsg P c g m (ξ m)
 
@@ -876,7 +823,6 @@ theorem sum_wAll (P : Prm G D R) (hp : P.accProb ≤ 1) (c : Core G Msg D) (g : 
   simp [sum_wMsg P hp]
 
 end Weights
-/-- One walk step: the fresh point `y` is accepted (it becomes the honest point) or rejected (cached). -/
 theorem cells_walk_split [Fintype G] (p : ℝ≥0∞) (cache : G × Msg → Option (Option D)) (m : Msg) (y : G)
     (hc : cache (y, m) = none) (a : G → Bool) :
     ∏ y', wCell p cache none m y' (a y') =
@@ -897,7 +843,6 @@ theorem cells_walk_split [Fintype G] (p : ℝ≥0∞) (cache : G × Msg → Opti
     simp only [reduceCtorEq, ↓reduceIte, Option.isSome_none]
     exact wNu_split p (a y)
 
-/-- **Walk martingale.** Sampling the honest prefix lazily preserves the conditional weight. -/
 theorem walk_ev [Fintype G] (P : Prm G D R) (m : Msg) (r0 : R) (a : G → Bool) :
     ∀ (n i : ℕ) (cache : G × Msg → Option (Option D)),
       expectedValue (walk P m r0 n i cache) (fun w => ∏ y, wCell P.accProb w.2 w.1 m y (a y)) =
@@ -916,7 +861,6 @@ theorem walk_ev [Fintype G] (P : Prm G D R) (m : Msg) (r0 : R) (a : G → Bool) 
       rw [ih, cells_walk_split P.accProb cache m (P.line r0 i) hc a]
       rfl
 
-/-- Facts about the support of the walk. -/
 theorem walk_support (P : Prm G D R) (m : Msg) (r0 : R) :
     ∀ (n i : ℕ) (cache : G × Msg → Option (Option D)),
       (∀ y v, cache (y, m) = some v → v = none) →
@@ -982,17 +926,12 @@ theorem walk_support (P : Prm G D R) (m : Msg) (r0 : R) :
           rw [List.range'_succ, List.find?_cons, hai]
           rfl
 
-/-! ### 3. The lazy invariant (with ghost starts) -/
-
 section Inv
 
-
-/-- `a` agrees with what the lazy core knows about message `m`. -/
 def Agree (c : Core G Msg D) (m : Msg) (a : G → Bool) : Prop :=
   (∀ y v, c.cache (y, m) = some v → a y = v.isSome) ∧
   (∀ x, (c.mst m).hon = some x → a x = true)
 
-/-- The lazy invariant. `g m` is the ghost start `R₀(m)` of a touched message. -/
 structure LzInv (d : R → ℕ → G) (T : ℕ) (c : Core G Msg D) (g : Msg → R) : Prop where
   ucache : ∀ m, (c.mst m).isU = true → ∀ y, c.cache (y, m) = none
   honc : ∀ m x, (c.mst m).hon = some x → c.cache (x, m) = none
@@ -1048,8 +987,6 @@ theorem acc_of_supp (P : Prm G D R) (d : R → ℕ → G) (T : ℕ) (c : Core G 
 
 end Inv
 
-/-! ### 4. The first touch -/
-
 theorem touch_untouched (P : Prm G D R) (m : Msg) (c : Core G Msg D) (hU : (c.mst m).isU = true) :
     touch P m c = P.r0Dist >>= fun r0 => walk P m r0 P.T 0 c.cache >>= fun w => pure (touchCore c m w) := by
   unfold touch
@@ -1062,7 +999,6 @@ theorem touch_touched (P : Prm G D R) (m : Msg) (c : Core G Msg D) (hU : (c.mst 
   cases h : c.mst m <;> simp_all [MState.isU]
 
 section TouchInv
-
 
 theorem touch_inv (P : Prm G D R) (d : R → ℕ → G) (hline : P.line = d) (m : Msg)
     (c : Core G Msg D) (g : Msg → R) (hI : LzInv d P.T c g) (hU : (c.mst m).isU = true) (r0 : R)
@@ -1107,8 +1043,6 @@ theorem touch_inv (P : Prm G D R) (d : R → ℕ → G) (hline : P.line = d) (m 
 
 variable [Fintype G] [Fintype Msg]
 
-/-- **Touch martingale** (pointwise in `ξ`): drawing the seed from `P.r0Dist` and walking the honest prefix
-    lazily, with the ghost start recorded, averages the conditional weight back to its prior. -/
 theorem touch_ev (P : Prm G D R)
     (m : Msg) (c : Core G Msg D) (g : Msg → R) (hU : (c.mst m).isU = true)
     (hc : ∀ y, c.cache (y, m) = none) (ξ : Msg → Sample G R) :
@@ -1153,15 +1087,11 @@ theorem touch_ev (P : Prm G D R)
 
 end TouchInv
 
-/-! ### 5. The representation -/
-
 section Rep
 variable [AddCommGroup G]
 
 variable [Fintype G] [Fintype Msg]
 
-/-- The eager value of a lazy state: average over the digest stream of `F` of the early hits so far
-    plus the eager count on the projected tree. -/
 noncomputable def Psi (F : ℕ → ℝ≥0∞) (P : Prm G D R) (d : R → ℕ → G) (all : List Msg) (adv : Adv G Msg D)
     (rem srem : ℕ) (c : Core G Msg D) (n : ℕ) (ξ : Msg → Sample G R) : ℝ≥0∞ :=
   expectedValue (sampleList P.dist n) fun ρ =>
@@ -1173,7 +1103,6 @@ theorem Psi_congr (F : ℕ → ℝ≥0∞) (P : Prm G D R) (d : R → ℕ → G)
     Psi F P d all adv rem srem c' n ξ = Psi F P d all adv rem srem c n ξ := by
   unfold Psi; rw [he, hd, hm]
 
-/-- The statement proved by induction on the adversary. -/
 def RepAt (F : ℕ → ℝ≥0∞) (P : Prm G D R) (d : R → ℕ → G) (all : List Msg) (adv : Adv G Msg D) (rem srem : ℕ) :
     Prop :=
   ∀ (c : Core G Msg D) (g : Msg → R) (n : ℕ), LzInv d P.T c g → rem ≤ n →
@@ -1199,16 +1128,12 @@ theorem rep_terminal (F : ℕ → ℝ≥0∞) (P : Prm G D R) (d : R → ℕ →
   simp only [hPsi]
   rw [← Finset.sum_mul, sum_wAll _ (accProb_le_one P) c g, one_mul]
 
-/-! #### Unfolding one step of `run` -/
-
-/-- What follows the stream-free part of an `H_msg` query. -/
 noncomputable def hqCont (P : Prm G D R) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (F : ℕ → ℝ≥0∞) : HqPre G Msg D → ℝ≥0∞
   | .fin a c => expectedValue (run P (k a) rem srem ⟨c, [], []⟩) (fun s => F s.core.early.length)
   | .early x c => expectedValue P.dist (fun g =>
       expectedValue (run P (k (some g)) rem srem ⟨earlyUpd m x g c, [], []⟩) (fun s => F s.core.early.length))
 
-/-- What follows the stream-free part of a signing query. -/
 noncomputable def sgCont (P : Prm G D R) (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : ℕ)
     (F : ℕ → ℝ≥0∞) : SgPre G Msg D → ℝ≥0∞
   | .fin a c => expectedValue (run P (k a) rem srem ⟨c, [], []⟩) (fun s => F s.core.early.length)
@@ -1243,12 +1168,9 @@ theorem ev_run_other (P : Prm G D R) (k : Adv G Msg D) (rem srem : ℕ) (c : Cor
           (fun s => F s.core.early.length)) := by
   simp only [run, otherStep, expectedValue_bind, expectedValue_pure]
 
-/-! #### The `H_msg` step -/
-
 variable (F : ℕ → ℝ≥0∞) (P : Prm G D R) (d : R → ℕ → G) (all : List Msg) (hall : ∀ m, m ∈ all)
 
 include hall in
-/-- Early hit: the query hits the hidden honest point of an unsigned message. -/
 theorem hq_early (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → R) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hm : c1.mst m = .hidden r) (hn : rem + 1 ≤ n) :
@@ -1305,7 +1227,6 @@ theorem hq_early (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
     memOf_honUpd c1 m r g _ (by rw [hm]; rfl) rfl rfl _ _ _
   rw [he, hd, hmo, Nat.add_assoc, Nat.add_comm 1]
 
-/-- The query hits the honest point of a message whose digest is already revealed. -/
 theorem hq_known (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → R) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (g : D) (hhon : (c1.mst m).hon = some r) (hdig : (c1.mst m).dig = some g)
@@ -1356,7 +1277,6 @@ theorem lzInv_cache (c c' : Core G Msg D) (g1 : Msg → R) (r : G) (m : Msg) (v 
       intro h; obtain ⟨rfl, rfl⟩ := Prod.mk.inj h; rw [hc] at hv'; cases hv'
     rw [hcache, Function.update_of_ne hne]; exact hv'
 
-/-- **Fresh-bit martingale** (pointwise in `ξ`). -/
 theorem wAll_fresh (c c1 c2 : Core G Msg D) (g1 : Msg → R) (r : G) (m : Msg) (vT : D)
     (hT : (c.mst m).isU = false) (hr : (c.mst m).hon ≠ some r) (hc : c.cache (r, m) = none)
     (h1c : c1.cache = Function.update c.cache (r, m) (some (some vT))) (h1m : c1.mst = c.mst)
@@ -1401,7 +1321,6 @@ theorem wAll_freshT (c : Core G Msg D) (g1 : Msg → R) (r : G) (m : Msg) (g g' 
   · rw [h, Function.update_self, Function.update_self]; rfl
   · rw [Function.update_of_ne h, Function.update_of_ne h]
 
-/-- A query that is not at the honest point: cached, or one fresh acceptance bit. -/
 theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → R) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hT : (c1.mst m).isU = false) (hr : (c1.mst m).hon ≠ some r)
@@ -1433,12 +1352,10 @@ theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
     have hinvT : ∀ g, LzInv d P.T (freshT c1 r m g) g1 := fun g =>
       lzInv_cache P d c1 _ g1 r m (some g) hI hT hr hc rfl rfl
     have hinvF : LzInv d P.T (freshF c1 r m) g1 := lzInv_cache P d c1 _ g1 r m none hI hT hr hc rfl rfl
-    -- the lazy side
     rw [hqFresh_none P c1 r m hc, expectedValue_bind, ev_bool]
     simp only [↓reduceIte, Bool.false_eq_true, expectedValue_bind, expectedValue_pure, hqCont]
     simp_rw [fun g => IH (some g) (freshT c1 r m g) g1 n' (hinvT g) (by omega)]
     rw [IH none (freshF c1 r m) g1 (n' + 1) hinvF (by omega)]
-    -- the eager side
     have hPT : ∀ g ξ, wAll P (freshT c1 r m g) g1 ξ ≠ 0 →
         Psi F P d all (.hq r m k) (rem + 1) srem c1 (n' + 1) ξ =
           expectedValue P.dist (fun g' => Psi F P d all (k (some g')) rem srem (freshT c1 r m g') n' ξ) := by
@@ -1480,7 +1397,6 @@ theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
       rw [KC_toG_hq_rej d P.T all r m k rem srem (memOf c1) ρ _ _ ξ hacc,
         KC_ins_irrel d P.T ξ _ _ _ m r (Or.inl hhon), hmo, doneSet_mst c1 (freshF c1 r m) rfl]
       rfl
-    -- combine: the conditional weight splits on the fresh bit
     have hL : ∀ ξ, wAll P c1 g1 ξ =
         P.accProb * expectedValue P.dist (fun g => wAll P (freshT c1 r m g) g1 ξ) +
           (1 - P.accProb) * wAll P (freshF c1 r m) g1 ξ := by
@@ -1527,8 +1443,6 @@ theorem wAll_of_view {c c' : Core G Msg D} (h : SameView c c') (P₀ : Prm G D R
 theorem Psi_of_view {c c' : Core G Msg D} (h : SameView c c') (adv : Adv G Msg D) (rem srem n : ℕ)
     (ξ : Msg → Sample G R) : Psi F P d all adv rem srem c' n ξ = Psi F P d all adv rem srem c n ξ :=
   Psi_congr F P d all adv rem srem c c' n ξ (by rw [h.2.1]) (doneSet_of_view h) (memOf_of_view h)
-
-/-! #### Dispatch of an `H_msg` query after the first touch -/
 
 omit [Fintype G] [Fintype Msg] in
 theorem hqLookup_eq_fresh (r : G) (m : Msg) (c : Core G Msg D) (h : (c.mst m).hon ≠ some r) :
@@ -1590,15 +1504,12 @@ theorem hq_post (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ
   · rw [hqLookup_eq_fresh P r m c1 hr]
     exact hq_fresh F P d all r m k rem srem IH c1 g1 n hI hT hr hn
 
-/-! #### The signing step -/
-
 include hall in
 theorem sign_post (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → R) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hT : (c1.mst m).isU = false) (hn : rem + 1 ≤ n) :
     sgCont P m k rem srem F (signLookup m c1) =
       ∑ ξ, wAll P c1 g1 ξ * Psi F P d all (.sign m k) (rem + 1) (srem + 1) c1 n ξ := by
-  -- the closed cases: the signature is already determined, no digest is drawn
   have hclosed : ∀ (x : G) (g : D) (c2 : Core G Msg D), SameView c1 c2 →
       (c1.mst m).hon = some x → (c1.mst m).dig = some g → (c1.mst m).isDone = true →
       sgCont P m k rem srem F (.fin (some (x, g)) c2) =
@@ -1705,8 +1616,6 @@ theorem sign_post (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : �
     rw [hsl]
     exact hclosed x g c1 hview_refl (by rw [hm]; rfl) (by rw [hm]; rfl) (by rw [hm]; rfl)
 
-/-! #### The touch step and the main induction -/
-
 theorem touch_view (m : Msg) (c : Core G Msg D) (g : Msg → R) (hI : LzInv d P.T c g)
     (c1 : Core G Msg D) (hc1 : c1 ∈ support (touch P m c)) :
     c1.early = c.early ∧ doneSet c1 = doneSet c ∧ memOf c1 = memOf c ∧ (c1.mst m).isU = false := by
@@ -1793,9 +1702,6 @@ theorem rep_other (k : Adv G Msg D) (rem srem : ℕ) (IH : RepAt F P d all k rem
   rfl
 
 include hall in
-/-- **Lazy = eager** (EXT-10 §3.4 steps 1–3): for every adversary and every lazy state with a ghost
-    start map satisfying `LzInv`, the law of the early-hit count of `R97.run` (both streams empty) is
-    the stream average of the conditional-weight average of `c.early.length + Kc(toG …)`. -/
 theorem main_rep (hline : P.line = d)
     :
     ∀ (adv : Adv G Msg D) (rem srem : ℕ), RepAt F P d all adv rem srem := by
@@ -1847,7 +1753,6 @@ end Rep
 
 end ShrincsGolfCandidate.S54.DetFM
 
-/-! Factorial moments for the private-step detached game. -/
 namespace ShrincsGolfCandidate.S54
 noncomputable section
 
@@ -2002,7 +1907,6 @@ theorem perStream_le (P : Params D) (hr : P.r0Dist = r0Dist)
   refine Finset.sum_congr rfl fun ξ _ => ?_
   rw [wAll_empty_eq P hr, ENNReal.ofReal_mul (hw ξ), ENNReal.ofReal_natCast]
 
-/-- The secret-step factorial moment bound also covers zero acceptance. -/
 theorem detFMHyp_stride (P : Params D) (hline : P.line = lineG) (hr : P.r0Dist = r0Dist)
     (hT : P.T ≤ 2^26) (ha : P.accProb.toReal ≤ 1/2^16)
     (adv : Adv Salt Msg D) (Q L : ℕ) (hQ : Q ≤ 2^127) :
@@ -2015,7 +1919,6 @@ theorem detFMHyp_stride (P : Params D) (hline : P.line = lineG) (hr : P.r0Dist =
   apply expectedValue_mono
   intro ρ
   exact perStream_le P hr hT ha _ Q hQ (qb_toG _ adv Q L _ ρ) j
-
 
 end
 end ShrincsGolfCandidate.S54

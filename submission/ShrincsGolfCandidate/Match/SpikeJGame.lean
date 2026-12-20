@@ -17,24 +17,24 @@ namespace ShrincsGolfCandidate.SpikeJ
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal
 
-/-- A player: each node draws `b ← μ`, wins on `hit b`, pays `g`, and continues with `k b`. -/
 inductive SAdv : Type 1 where
   | done : SAdv
   | node {β : Type} (μ : ProbComp β) (hit : β → Bool) (g : ℝ≥0∞) (k : β → SAdv) : SAdv
 
-/-- The run with `n` steps left: whether it won, and the guess prices paid. -/
 noncomputable def play : SAdv → ℕ → ProbComp (Bool × ℝ≥0∞)
   | .done, _ => pure (false, 0)
   | .node _ _ _ _, 0 => pure (false, 0)
   | .node μ hit g k, n + 1 => μ >>= fun b => play (k b) n >>= fun r => pure (hit b || r.1, g + r.2)
 
-/-- `J = 1[win] + Σ g`. -/
 noncomputable def J (r : Bool × ℝ≥0∞) : ℝ≥0∞ := (if r.1 then 1 else 0) + r.2
 
-/-- The step conditions of Lemma S at every node. -/
 def Good (gs h : ℝ≥0∞) : SAdv → Prop
   | .done => True
   | .node μ hit g k => g ≤ gs ∧ (∃ o, Pr[fun b => hit b = true | μ] ≤ o ∧ g + o ≤ gs + h) ∧ ∀ b, Good gs h (k b)
+
+def GoodU (M : ℝ≥0∞) : SAdv → Prop
+  | .done => True
+  | .node μ hit g k => g + Pr[fun b => hit b = true | μ] ≤ M ∧ ∀ b, GoodU M (k b)
 
 section
 variable {β : Type}
@@ -46,7 +46,6 @@ theorem pr_eq_ev (mx : ProbComp β) (hit : β → Bool) :
     Pr[fun b => hit b = true | mx] = expectedValue mx fun b => if hit b then 1 else 0 := by
   rw [← expectedValue_ite_one]
 
-/-- No failure: the two halves add up to one. -/
 theorem pr_split (mx : ProbComp β) (hit : β → Bool) :
     (expectedValue mx fun b => if hit b then 0 else 1) + Pr[fun b => hit b = true | mx] = 1 := by
   rw [pr_eq_ev, ← expectedValue_add]
@@ -69,7 +68,6 @@ theorem ev_play_stop (A : SAdv) (n : ℕ) (h : A = .done ∨ n = 0) (F : Bool ×
   · rw [play, expectedValue_pure]
   · cases A <;> rw [play, expectedValue_pure]
 
-/-- **Won state**: the prices still to come are at most `g*·n`. -/
 theorem price_le (gs h : ℝ≥0∞) : ∀ (A : SAdv), Good gs h A → ∀ n : ℕ, expectedValue (play A n) (fun r => r.2) ≤ gs * n := by
   intro A
   induction A with
@@ -85,7 +83,6 @@ theorem price_le (gs h : ℝ≥0∞) : ∀ (A : SAdv), Good gs h A → ∀ n : �
       calc g + expectedValue (play (k b) n) (fun r => r.2) ≤ gs + gs * n := add_le_add hA.1 (ih b (hA.2.2 b) n)
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
 
-/-- The one-step inequality of Lemma S: `g + s·(1 − h) ≤ g* + q·s` for `s ≤ 1`, `q ≥ 1 − o`. -/
 theorem key_step {g gs h o q s : ℝ≥0∞} (hg : g ≤ gs) (hgo : g + o ≤ gs + h) (hq : 1 ≤ q + o) (hh : h ≠ ⊤) (hs : s ≤ 1) :
     g + s * (1 - h) ≤ gs + q * s := by
   have hq' : 1 - o ≤ q := tsub_le_iff_right.2 hq

@@ -12,7 +12,6 @@ open Fan
 private theorem hcp_syn : (V4.ofList [5,6,7,5]).le 7 := by
   change 5 ≤ 7 ∧ 6 ≤ 7 ∧ 7 ≤ 7 ∧ 5 ≤ 7; decide
 
--- Reuse each generated grid locally. Only the shared lists are needed by the kernel.
 run_cmd do
   let hB3 := gTBComp Split.ranks1 [5,6,7,5] 3
   Pair54.Split.proofTable `hB3 (hB3)

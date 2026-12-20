@@ -5,7 +5,6 @@ import ShrincsGolfCandidate.Match.UnsentProgCost
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SignerCaps
 
-
 namespace ShrincsGolfCandidate.S2769.BudU
 
 open ShrincsGolf OracleComp OracleSpec
@@ -28,13 +27,6 @@ theorem link_again {U : WordFn} (hU : ProgU U) (h : Hash) (c : Ctx) (A : Judge)
 theorem again_len (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     (asked h (askU fullU c A t k)).length ≤ (asked h (againU fullUP c A t k)).length :=
   (againU_refines h c A t k ht).2.1
-
-/-- The signer budget uses the same prices and empty-cache laws as the
-ideal program, with the indexed joint search substituted. -/
-theorem V_sign_again
-    {S : SearchFn} (hL : LinkS S) (hS : Signer.Like S) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
-  BudU60.V_sign_again60_closed hL hS Prog.prog_fullUP sk msg
 
 namespace Again
 

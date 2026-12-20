@@ -2,23 +2,12 @@
 import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedBiasGen
 
-/-!
-# Planting a table into a random function (`RedOverGen.lean`)
-
-A `Plan` says where the value of every key `k` is planted: at `loc c k`, or nowhere. The place, and a permutation `enc c k` applied to the
-value, may depend on the values of keys of smaller rank (`c` is the whole table). `plant_law`: if the table and the function are uniform, so
-is the function with the table planted. Reason: `(c, g) ↦ (planted function, what was overwritten)` is injective between sets of one size.
-
-`Near.lift_le`: a game that uses all of `a`, not only `φ a`, also grows by at most `K` if `φ a` is replaced by a uniform value and `a` is then
-drawn from its class (`fib`).
--/
 
 namespace ShrincsGolfCandidate.S2795.Red.Gen
 
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped BigOperators ENNReal
 
-/-! ### Uniform laws -/
 
 theorem ev_uniform {A : Type} [SampleableType A] [Fintype A] (f : A → ℝ≥0∞) :
     expectedValue ($ᵗ A) f = (Fintype.card A : ℝ≥0∞)⁻¹ * ∑ a, f a := by
@@ -45,7 +34,6 @@ theorem ev_swap {A B : Type} (p : ProbComp A) (q : ProbComp B) (f : A → B → 
   rw [ENNReal.tsum_comm]
   exact tsum_congr fun w => tsum_congr fun y => mul_left_comm _ _ _
 
-/-! ### Plans -/
 
 structure Plan (K D W : Type) where
   rk : K → Nat
@@ -59,11 +47,9 @@ section
 variable {K D W : Type} (P : Plan K D W)
 
 open Classical in
-/-- `g` with the table `c` planted. -/
 noncomputable def Plan.plant (c : K → W) (g : D → W) (d : D) : W :=
   if h : ∃ k, P.loc c k = some d then P.enc c h.choose (c h.choose) else g d
 
-/-- The values of `g` that the table hides; unplanted keys keep their own value. -/
 def Plan.over (c : K → W) (g : D → W) (k : K) : W := match P.loc c k with | some d => g d | none => c k
 
 theorem Plan.plant_some {c : K → W} {k : K} {d : D} (h : P.loc c k = some d) (g : D → W) : P.plant c g d = P.enc c k (c k) := by
@@ -99,7 +85,6 @@ theorem Plan.plant_inj : Function.Injective fun x : (K → W) × (D → W) => (P
     have h := congrFun h2 d
     rwa [P.plant_none hn, P.plant_none hn] at h
 
-/-- **Planting a uniform table into a uniform function gives a uniform function.** -/
 theorem Plan.plant_law [SampleableType (K → W)] [SampleableType (D → W)] (f : (D → W) → ℝ≥0∞) :
     expectedValue ($ᵗ (K → W)) (fun c => expectedValue ($ᵗ (D → W)) fun g => f (P.plant c g)) = expectedValue ($ᵗ (D → W)) f := by
   have := Fintype.ofFinite (K → W); have := Fintype.ofFinite (D → W)
@@ -110,7 +95,6 @@ theorem Plan.plant_law [SampleableType (K → W)] [SampleableType (D → W)] (f 
     expectedValue_const (probFailure_uniformSample _) _
   exact Eq.trans e e2
 
-/-- A place of the smaller domain. -/
 noncomputable def toSub (S : D → Prop) (d : D) : Option {d // S d} := open Classical in if h : S d then some ⟨d, h⟩ else none
 
 theorem bind_toSub (S : D → Prop) (o : Option D) (d : {d // S d}) : o.bind (toSub S) = some d ↔ o = some d.1 := by
@@ -124,7 +108,6 @@ theorem bind_toSub (S : D → Prop) (o : Option D) (d : {d // S d}) : o.bind (to
     change toSub S d.1 = _
     unfold toSub; rw [dif_pos d.2]
 
-/-- Places outside a smaller domain do not count. -/
 noncomputable def Plan.restrict (S : D → Prop) : Plan K {d // S d} W where
   rk := P.rk
   loc := fun c k => (P.loc c k).bind (toSub S)
@@ -143,7 +126,6 @@ theorem Plan.restrict_plant (S : D → Prop) (c : K → W) (g : D → W) (d : {d
   · rw [P.plant_none fun k hk => hx ⟨k, hk⟩, (P.restrict S).plant_none fun k hk => hx ⟨k, (P.restrict_loc S c k d).1 hk⟩]
 end
 
-/-! ### Almost uniform maps in games that use more than the image -/
 
 section
 variable {A C : Type} {φ : A → C} {K : ℝ≥0∞}
@@ -159,7 +141,6 @@ theorem ev_unif_true [SampleableType A] (h : ∃ _ : A, True) (f : A → ℝ≥0
   refine tsum_congr fun a => ?_
   rw [prob_unif_eq, if_pos trivial, probOutput_uniformSample, Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => trivial), Nat.card_eq_fintype_card]
 
-/-- Uniform law on the class `φ a = c`. -/
 noncomputable def fib [Finite A] (hs : Function.Surjective φ) (c : C) : ProbComp A := unif (fun a => φ a = c) (hs c)
 
 theorem fib_spec [Finite A] (hs : Function.Surjective φ) {c : C} {a : A} (ha : a ∈ support (fib hs c)) : φ a = c := by

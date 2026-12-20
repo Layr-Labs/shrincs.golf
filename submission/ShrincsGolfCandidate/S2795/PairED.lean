@@ -362,14 +362,10 @@ instance : Nonempty Wd1 := Fintype.card_pos_iff.mp (by rw [card1]; norm_num)
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-theorem fr1_le (M : Finset Z) (l : Lf) (r : Z → Lf) (v : M → Wd1) : frZ1 M l r v ≤ ((∑ w, ind (cov D1 M (D1 w) l r v) : ℤ) : ℚ) / Fintype.card Wd1 := um_ind fun w h => cov_of dig1_eq M l r v w h.1
 theorem fr0_le (M : Finset Z) (l : Lf) (r : Z → Lf) (v : M → Wd0) : frZ0 M l r v ≤ ((∑ w, ind (cov D0 M (D0 w) l r v) : ℤ) : ℚ) / Fintype.card Wd0 := um_ind fun w h => cov_of dig0_eq M l r v w h.1
 theorem fr0_nonneg (M : Finset Z) (l : Lf) (r : Z → Lf) (v : M → Wd0) : 0 ≤ frZ0 M l r v := umean_nonneg fun _ => by split_ifs <;> norm_num
-theorem pz2_le (M : Finset Z) (l m : Lf) (r : Z → Lf) : pz2 M l m r ≤ (cn2 D1 M l m r : ℚ) / (Fintype.card Wd1 : ℚ) ^ (M.card + 2) :=
-  p2_le (F := fun M r v => frZ1 M l r v) (G := fun M r v => frZ1 M m r v) M l m r (fun v => P512S.frZ1_nonneg M m r v) (fr1_le M l r) (fr1_le M m r)
 theorem pz02_le (M : Finset Z) (l m : Lf) (r : Z → Lf) : pz02 M l m r ≤ (cn2 D0 M l m r : ℚ) / (Fintype.card Wd0 : ℚ) ^ (M.card + 2) :=
   p2_le (F := fun M r v => frZ0 M l r v) (G := fun M r v => frZ0 M m r v) M l m r (fun v => fr0_nonneg M m r v) (fr0_le M l r) (fr0_le M m r)
-theorem pz_le (M : Finset Z) (l : Lf) (r : Z → Lf) : pz M l r ≤ ((∑ w, ∑ v : M → Wd1, ind (cov D1 M (D1 w) l r v) : ℤ) : ℚ) / (Fintype.card Wd1 : ℚ) ^ (M.card + 1) := p1_le (F := fun M r v => frZ1 M l r v) M l r (fr1_le M l r)
 theorem pz0_le (M : Finset Z) (l : Lf) (r : Z → Lf) : pz0 M l r ≤ ((∑ w, ∑ v : M → Wd0, ind (cov D0 M (D0 w) l r v) : ℤ) : ℚ) / (Fintype.card Wd0 : ℚ) ^ (M.card + 1) := p1_le (F := fun M r v => frZ0 M l r v) M l r (fr0_le M l r)
 
 variable {V : Type} [Fintype V] [Nonempty V] {dg : V → ℕ → ℕ}
@@ -1444,16 +1440,6 @@ def inG (t : List (List ℕ)) (L : T4) : T4 := List.rec (motive := fun _ => T4) 
   (fun g l ih => cond (Nat.beq (get 0 (get [] (get [] g 0) 0) 0) (get 0 (get [] t 0) 0)) ((get [] g 0 :: t :: List.tail g) :: l) (g :: ih)) L
 def GPJ (K : List (List (List ℕ))) : T4 := List.rec (motive := fun _ => T4) [] (fun t _ ih => inG t ih) K
 def lF (A : ℕ) (Γ : T4) (a a' s : ℕ) : List (List ℕ) := mp (fun g => [an (fun t => zdJ (get [] t (Nat.succ (Nat.add (Nat.mul A s) a))) (get [] t (Nat.succ (Nat.add (Nat.mul A 2) a'))) 0) (List.tail g) 0, get 0 (get [] (get [] g 0) 0) 0]) Γ
-theorem zdJ_eq (q g : List ℕ) (acc : ℕ) : zdJ q g acc = acc + ∑ j ∈ range q.length, vf q j * vf g j := by
-  induction q generalizing g acc with
-  | nil => rfl
-  | cons x q ih =>
-    change fN (acc + x * vf g 0) (zdJ q g.tail) = _
-    rw [fN_eq, ih, List.length_cons, sum_range_succ', add_assoc]
-    congr 1
-    rw [add_comm]
-    congr 1
-    exact sum_congr rfl fun j _ => by rw [tail_get]; rfl
 theorem zdJ_mp (f g : ℕ → ℕ) (J : List ℕ) (acc : ℕ) : zdJ (mp f J) (mp g J) acc = acc + (J.map fun j => f j * g j).sum := by
   induction J generalizing acc with
   | nil => rfl

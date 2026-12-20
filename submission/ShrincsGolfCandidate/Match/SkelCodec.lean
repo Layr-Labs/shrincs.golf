@@ -51,6 +51,7 @@ def HTPos.U (p : HTPos) : Nat := 2 ^ p.uLog
 def lw (l lf : Nat) : Nat := if htDeep l ≤ lf then 6 else 5
 def lwTot (l : Nat) : Nat := 5 * htDeep l + 6 * (htN l - htDeep l)
 def pickLeaf (l v : Nat) : Nat := if v < 5 * htDeep l then v / 5 else htDeep l + (v - 5 * htDeep l) / 6
+theorem lwTot_eq : lwTot 1 = 2 ^ 7 * 39 ∧ lwTot 3 = 2 ^ 4 * 135 := by decide
 theorem pickLeaf_lt {l v : Nat} (hv : v < lwTot l) (h : htDeep l < htN l) : pickLeaf l v < htN l := by
   unfold lwTot at hv; unfold pickLeaf; split_ifs <;> omega
 def HTPos.slot (p : HTPos) : Nat := lw 1 p.lf1.val * lw 3 p.lf3.val
@@ -81,6 +82,7 @@ theorem p60_nums : p60.N1 = htN 1 ∧ p60.D1 = htDeep 1 ∧ p60.N3 = htN 3 ∧ p
 /-- Positions of the decoder and of the scheme. -/
 def posOf (x : CodeW.Dig.Pos p60) : HTPos := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 def posTo (x : HTPos) : CodeW.Dig.Pos p60 := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
+
 /-- Decoded digests of the decoder and of the scheme. -/
 def goodOf (g : CodeW.Dig.Good p60) : GoodDigest := ⟨posOf g.pos, g.ch⟩
 def goodEquiv60 : GoodDigest ≃ CodeW.Dig.Good p60 where
@@ -108,6 +110,7 @@ theorem decodeHMsg_eq (a : BitVec 256) : decodeHMsg a = (CodeW.Dig.dec ok60 a).m
   by_cases h : dgOK a
   · rw [if_pos h, if_pos (show CodeW.Dig.ok p60 a from h)]; rfl
   · rw [if_neg h, if_neg (show ¬ CodeW.Dig.ok p60 a from h)]; rfl
+
 theorem decodeHMsg_some {a : BitVec 256} {gd : GoodDigest} {t : Nat} : decodeHMsg a = some (gd, t) ↔ CodeW.Dig.dec ok60 a = some (goodEquiv60 gd, t) := by
   rw [decodeHMsg_eq]
   constructor
@@ -156,6 +159,9 @@ def unrankWots (l r : Nat) : List Nat :=
   let x := splitCut l (htV l) 0 r
   let R := cntW (htW l) (htRight l) (htV l - x.1)
   unrankCut (htW l) (htCut l) (htLeft l) x.1 (x.2 / R) ++ unrankHalf (htW l) (htRight l) (htV l - x.1) (x.2 % R)
+def startsOf (l : Nat) (v : List Nat) : Nat :=
+  ((List.range (htL l)).filter fun c => v.getD c 0 == htWidth l c - 1).length
+
 namespace Fold
 def row (l : Nat) := S54F.package91 (Fin.ofNat 4 l)
 -- Legacy machine parameters. The ideal scheme uses row directly.

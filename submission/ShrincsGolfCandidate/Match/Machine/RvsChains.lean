@@ -1,4 +1,21 @@
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the chains block is proved at 0x20f8 (`chains_run_at`, `chains_words`).
+-- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): the exit jump goes to the header at 0x3dc4.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
+
+/-! # `chainsCode` at `0x20f8` (Yukon R-e: in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): copy active chains (layers 0..2) and reconstruct T3 points
+
+Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
+24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
+(`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
+Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x3dc4`. -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -11,6 +28,7 @@ open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
 set_option maxRecDepth 8000
+
 def chainsCode : List (BitVec 32) := [
   0x00002537#32,
   0x5e050513#32,
@@ -75,8 +93,9 @@ def chainsCode : List (BitVec 32) := [
   0x00860613#32,
   0x00168693#32,
   0xfae6e0e3#32,
-  0x000022b7#32,
-  0x9dc28067#32,
+  -- Absolute exit jump to 0x3dc4 (63..64; Yukon R-d: the moved header)
+  0x000042b7#32,
+  0xdc428067#32,
   0x0106b2b3#32,
   0x405782b3#32,
   0xfff28313#32,
@@ -105,12 +124,15 @@ def chainsCode : List (BitVec 32) := [
   0xf8e6eee3#32,
   0x00008067#32
 ]
+
 theorem chains_fits : chainsCode.length ≤ 92 := by decide
-theorem chains_words : chainsCode = Sr.UO.Retry.chainsWords := rfl
+
 namespace RvsChains
 open ShrincsGolfCandidate.S2795 (nodeLo0 nodeLo1 nodeHiBit)
+
 abbrev pcC (i : Nat) : Word := 0x20f8#64 + BitVec.ofNat 64 (4 * i)
 abbrev cc (i n : Nat) := (chainsCode.drop i).take n
+
 shrincs_block bL0     := symRun {} (cc  0 10) (pcC  0) 10
 shrincs_block bL1     := symRun {} (cc 10  8) (pcC 10)  8
 shrincs_block bL2     := symRun {} (cc 18  8) (pcC 18)  8
@@ -120,19 +142,23 @@ shrincs_block bT3B    := symRun {} (cc 50 13) (pcC 50) 13
 shrincs_block bExit   := symRun {} (cc 63  2) (pcC 63)  2
 shrincs_block bActA   := symRun {} (cc 65 12) (pcC 65) 12
 shrincs_block bActB   := symRun {} (cc 77 14) (pcC 77) 14
+
 private theorem blk {im : Image} {s : MachineState} {cfg : Config} {i k f : Nat} {r : Result}
     (hr : symRun cfg (cc i k) (pcC i) f = some r)
     (hc : CodeAt im 0x20f8 chainsCode) (hk : i + k ≤ 92) (hpc : s.pc = pcC i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub hc i k hk) s hpc ho
+
 private theorem valid_ofNat {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) :
     accessValid (w a) 8 = true := by
   apply accessValid_of_nat
   · rw [w, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact hhi
   · rw [w, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact h8
+
 private theorem ult_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     BitVec.ult (w a) (w b) = decide (a < b) := by
   simp only [BitVec.ult, w, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
+
 private theorem satSub_bv {T D : Nat} (hT : T < 2 ^ 64) (hD : D < 2 ^ 64) :
     (w T - w D) &&& (0#64 - if BitVec.ult (w D) (w T) then 1 else 0) = w (T - D) := by
   rw [ult_ofNat hD hT]
@@ -143,6 +169,7 @@ private theorem satSub_bv {T D : Nat} (hT : T < 2 ^ 64) (hD : D < 2 ^ 64) :
     exact bv_ofNat_sub (by omega) hT
   · rw [decide_eq_false h, if_neg Bool.false_ne_true]
     simp [show T - D = 0 by omega]
+
 private theorem width_bv {W c cut : Nat} (hW : 1 ≤ W) (hW64 : W < 2 ^ 64)
     (hc : c < 2 ^ 64) (hcut : cut < 2 ^ 64) :
     w W - (if BitVec.ult (w c) (w cut) then 1 else 0) =
@@ -153,31 +180,37 @@ private theorem width_bv {W c cut : Nat} (hW : 1 ≤ W) (hW64 : W < 2 ^ 64)
     exact bv_ofNat_sub hW hW64
   · rw [decide_eq_false h, if_neg Bool.false_ne_true, if_neg h, Nat.sub_zero]
     simp
+
 private theorem add_neg1_bv {x : Nat} (hx : 1 ≤ x) (hx64 : x < 2 ^ 64) :
     w x + 18446744073709551615#64 = w (x - 1) := by
   have h1 : (18446744073709551615#64 : Word) = -1#64 := rfl
   rw [h1, ← BitVec.sub_eq_add_neg]
   exact bv_ofNat_sub hx hx64
+
 private theorem shl_ofNat {x k : Nat} (h : x * 2 ^ k < 2 ^ 64) :
     w x <<< k = w (x * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
   have hx : x < 2 ^ 64 := lt_of_le_of_lt (Nat.le_mul_of_pos_right _ (pow_pos (by decide) _)) h
   rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, w, bv_ofNat_toNat_of_lt hx,
     Nat.mod_eq_of_lt h, bv_ofNat_toNat_of_lt h]
+
 private theorem shr_ofNat {x k : Nat} (hx : x < 2 ^ 64) :
     w x >>> k = w (x / 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
   have hq : x / 2 ^ k < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) hx
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, w,
     bv_ofNat_toNat_of_lt hx, bv_ofNat_toNat_of_lt hq]
+
 private theorem mul24_bv {x : Nat} (hx : 24 * x < 2 ^ 64) :
     (w x <<< 4) + (w x <<< 3) = w (24 * x) := by
   rw [shl_ofNat (by omega), shl_ofNat (by omega), w, w, w, bv_ofNat_add]
   congr 1; omega
+
 private theorem div64_mul8_bv {x : Nat} (hx : x < 2 ^ 64) :
     (w x >>> 6) <<< 3 = w (8 * (x / 64)) := by
   rw [shr_ofNat hx, shl_ofNat (by omega)]
   congr 1; omega
+
 private theorem hiBit_extract {bw : Word} {idx : Nat} {z : Node}
     (hidx : idx < 2 ^ 64) (hbit : bw.getLsbD (idx % 64) = z.getLsbD 128) :
     (bw >>> ((w idx).toNat % 64)) &&& 1#64 = w (nodeHiBit z) := by
@@ -201,6 +234,7 @@ private theorem hiBit_extract {bw : Word} {idx : Nat} {z : Node}
       · simp only [Bool.false_eq_true, ↓reduceIte, w]; exact BitVec.getLsbD_zero
       · simp only [↓reduceIte, w]; exact h1
     rw [h1, Bool.and_false, h2]
+
 private theorem memEqOutside_of_slot {s t : MachineState} {m lo hi : Nat}
     (hlo : lo ≤ m) (hhi : m < hi) (hhi200 : hi ≤ 200)
     (hmem : ∀ a : Word, a ≠ w (slotA m) → a ≠ w (slotA m + 8) → a ≠ w (slotA m + 16) →
@@ -212,6 +246,7 @@ private theorem memEqOutside_of_slot {s t : MachineState} {m lo hi : Nat}
     bv_ofNat_toNat_of_lt (by omega : 0x2000 + 32 * m < 2 ^ 64),
     bv_ofNat_toNat_of_lt (by omega : 0x2000 + 32 * m + 8 < 2 ^ 64),
     bv_ofNat_toNat_of_lt (by omega : 0x2000 + 32 * m + 16 < 2 ^ 64)] at hout; omega)
+
 private theorem nodeAt_frame_slot {s t : MachineState} {m lo hi : Nat} {nd : Node}
     (hm : m < lo ∨ hi ≤ m) (hm200 : m < 200)
     (hfr : MemEqOutside [(slotA lo, slotA hi)] s t)
@@ -225,18 +260,22 @@ private theorem nodeAt_frame_slot {s t : MachineState} {m lo hi : Nat} {nd : Nod
   · intro r hr; rw [List.mem_singleton.mp hr]
     rw [show w (slotA m) + 16#64 = w (slotA m + 16) from bv_ofNat_add _ 16]
     simp only [w, slotA, bv_ofNat_toNat_of_lt (by omega : 0x2000 + 32 * m + 16 < 2 ^ 64)]; omega
+
 private theorem memEqOutside_grow {s t : MachineState} {a b c d : Nat}
     (h1 : c ≤ a) (h2 : b ≤ d) (h : MemEqOutside [(a, b)] s t) :
     MemEqOutside [(c, d)] s t :=
   h.mono fun _ hx _ hr => by
     have := hx _ (List.mem_singleton_self _)
     rw [List.mem_singleton.mp hr]; omega
+
+
 private theorem layer_params (l : Fin 3) :
     47 ≤ 1 + htChainOff l ∧ 1 + htChainOff l + htL l ≤ 133 ∧
     htL l ≤ 22 ∧ htW l ≤ 54 ∧ 2 ≤ htW l ∧ htCut l ≤ 2 ∧
     Fold91.Trace.isTop (Winner.layer l) = false ∧
     (Fold91.row91 (Winner.layer l)).size = htL l := by
   fin_cases l <;> decide
+
 private theorem offset_le_count (l : Fin 3) {c : Nat} (hc : c ≤ htL l) :
     Fold91.Trace.offset (Winner.layer l) c ≤ SFit.activeCount l := by
   have hsz := (layer_params l).2.2.2.2.2.2.2
@@ -244,10 +283,12 @@ private theorem offset_le_count (l : Fin 3) {c : Nat} (hc : c ≤ htL l) :
   have hcnt := Fold91.Trace.count (Winner.layer l)
   rw [hsz] at hcnt
   exact hmono.trans (le_of_eq hcnt)
+
 private theorem offset_succ_eq (l : Fin 3) (c : Nat) :
     Fold91.Trace.offset (Winner.layer l) (c + 1) =
       Fold91.Trace.offset (Winner.layer l) c + htWidth l c := by
   rw [Fold91.Trace.offset, Nat.add_assoc, Fold91.Trace.width]
+
 private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : MachineState}
     {lo hi : Nat} (hhi : hi ≤ 133)
     (hfr : MemEqOutside [(slotA lo, slotA hi)] s t)
@@ -278,6 +319,7 @@ private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : Ma
   · intro r hr; rw [List.mem_singleton.mp hr]
     rw [show Fold91.Trace.W addr + 16#64 = w (addr + 16) from bv_ofNat_add addr 16]
     simp only [w, slotA, bv_ofNat_toNat_of_lt (by omega : addr + 16 < 2 ^ 64)]; omega
+
 private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf c digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word} {s : MachineState}
     (hclt : c < htL l)
@@ -450,6 +492,7 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   refine ⟨t, Steps.of_eq (hstA.trans hstB) (by decide) (by decide), ht_pc, hu_r1,
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
+
 private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     (l : Fin 3) {lf digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word}
     (hdigAl : digBase % 8 = 0)
@@ -521,6 +564,8 @@ private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
       · subst hbc
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
+
+
 private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {lo hi : Nat}
     (hhi : hi ≤ 133)
     (hfr : MemEqOutside [(slotA lo, slotA hi)] s t)
@@ -531,6 +576,7 @@ private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {l
   apply hfr
   intro r hr; rw [List.mem_singleton.mp hr]
   unfold slotA; omega
+
 private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     {lf3 c digBase : Nat} {cache : Sparse.Cache} {ds : List Nat} {s : MachineState}
     (hlf : lf3 < 412) (hclt : c < 22)
@@ -690,6 +736,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
   refine ⟨t, Steps.of_eq (hstA.trans hstB) (by decide) (by decide), ht_pc,
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
+
 private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
     {lf3 digBase : Nat} {cache : Sparse.Cache} {ds : List Nat}
     (hlf : lf3 < 412)
@@ -749,6 +796,8 @@ private theorem t3_loop {im : Image} (hc : CodeAt im 0x20f8 chainsCode)
       · subst hbc
         exact nodeAt_frame_slot (Or.inl (by omega)) (by omega) htfr hund
       · exact htnd b (by omega) hblt
+
+
 private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
     (Retry.recordAt l k + 8) % 8 = 0 ∧
     Retry.recordAt l k + 8 + 8 * htL (l.val + 1) ≤ MEMORY_BYTES ∧
@@ -771,6 +820,7 @@ private theorem recordAt_bounds {l : Fin 3} {k : Nat} (hk : k < 26) :
   · unfold Retry.recordAt Retry.base SFit.retry; omega
   · unfold MEMORY_BYTES; omega
   · unfold slotA; omega
+
 private theorem winAt_digits {s : MachineState} {l : Fin 3} {k tree : Nat} {win : Selected}
     (hw : Retry.WinAt s l k tree win) :
     ∀ b < htL (l.val + 1), win.word.getD b 0 < htW (l.val + 1) ∧
@@ -780,6 +830,7 @@ private theorem winAt_digits {s : MachineState} {l : Fin 3} {k tree : Nat} {win 
   refine ⟨h1, ?_⟩
   rw [show Retry.recordAt l k + 8 + 8 * b = Retry.recordAt l k + 8 * (1 + b) by omega]
   exact h2
+
 private theorem wotsOK0_lt {ds : List Nat} (hok : WotsOK 0 ds) :
     ∀ b < htL 0, ds.getD b 0 < htW 0 := by
   intro b hb
@@ -789,6 +840,7 @@ private theorem wotsOK0_lt {ds : List Nat} (hok : WotsOK 0 ds) :
     have hlay : htW ((Fold.row 0).layer : Nat) = htW 0 := rfl
     rw [hlay]; omega
   omega
+
 private theorem mem_frame_out {s t : MachineState} {lo hi : Nat} {a : Nat}
     (hfr : MemEqOutside [(slotA lo, slotA hi)] s t) (hlo : 47 ≤ lo) (hhi : hi ≤ 133)
     (ha64 : a < 2 ^ 64) (hout : a < slotA 47 ∨ slotA 133 ≤ a) :
@@ -797,18 +849,25 @@ private theorem mem_frame_out {s t : MachineState} {lo hi : Nat} {a : Nat}
   intro r hr; rw [List.mem_singleton.mp hr]
   rw [w, bv_ofNat_toNat_of_lt ha64]
   unfold slotA at hout ⊢; omega
+
 private theorem chains_getD_open (p : HTPos) (l : Nat) (win : Selected) (a : Active)
     (ds : List Nat) {b : Nat} (hb : b < htL l) :
     (openLayer p l win a ds).chains.getD b 0 =
       (a.getD b []).getD (htWidth l b - 1 - ds.getD b 0) 0 := by
   simp [openLayer, List.getD_eq_getElem?_getD, hb]
+
 private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
     {b : Nat} (hb : b < htL 3) :
     (topLayer p top ds).chains.getD b 0 =
       Sparse.read (top.cache.getD (p.leafAt 3) []) b (42 - ds.getD b 0) := by
   have hw : htWidth 3 b - 1 = 42 := by unfold htWidth htW htCut; simp
   simp [topLayer, List.getD_eq_getElem?_getD, hb, hw]
+
 end RvsChains
+
+/-- Yukon R-e: the chains block is the word list placed in the lower search's old walk words. -/
+theorem chains_words : chainsCode = Sr.UO.Retry.chainsWords := by decide
+
 theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec im := by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
@@ -955,7 +1014,7 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
       hdig3 hca3
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0x19dc#64 := by
+  have ht_pc : t.pc = 0x3dc4#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=
     (memEqOutside_grow le_rfl (by unfold slotA; decide) hs2_fr).trans
@@ -998,4 +1057,9 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x20f8 chainsCode) : ChainsSpec 
   · change NodeAt t (w (slotA (111 + b))) ((topLayer gd.pos top w2.word).chains.getD b 0)
     rw [chains_getD_top gd.pos top w2.word hb]
     exact hs4_nd3 b (Nat.zero_le _) hb
+
+/-- Yukon R-e: the chains at 0x20f8, from the lower search's link (`Retry.Linked.chains`). -/
+theorem chains_run_at {im : Image} (hc : CodeAt im 0x20f8 Sr.UO.Retry.chainsWords) : ChainsSpec im :=
+  chains_run (by rw [chains_words]; exact hc)
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

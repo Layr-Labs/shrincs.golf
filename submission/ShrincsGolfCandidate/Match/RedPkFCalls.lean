@@ -3,11 +3,6 @@ import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGAns
 import ShrincsGolfCandidate.Match.RedPkB4
 
-/-! Relabeling the inputs of a search. Moving a hidden absorbing end
-changes the fixed leaf address. Moving a hidden depth-three end changes
-the addresses of the three eighth variants. In both cases the physical
-first-read indices, the lengths of the charged tapes and the VT results
-are preserved, including on failure. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769.Scheme
@@ -63,8 +58,6 @@ theorem stable_msg (f : WotsLeaf) (x y : Node) : Stable (msgQ f x y) := by
     rw [Unsent4.msg_tag]; decide)
   exact ⟨hf,fun _ e => by rw [hn] at e; cases e⟩
 
-/-- Only stream keys are part of this relation. Fixed leaves are handled
-at a read and do not enter either stream. -/
 inductive Move (v u : CircuitVals) : Query → Query → Prop
   | same {q} (h : Stable q) : Move v u q q
   | tip (a : Tip) : Move v u (a.node v).q (a.node u).q
@@ -196,8 +189,6 @@ theorem Read.slot (e : Read v u q r) : Leak.slot v q = Leak.slot u r := by
     rw [slot_raw,Option.map_eq_none_iff] at hv hu
     exact hv.trans hu.symm
 
-/-- Aligned searches read the same sequence of logical leaf cells.
-This includes the leaves they examined and subsequently rejected. -/
 theorem Aligned.slots (h : Aligned v u m m') (f : Nat → Raw) (e : Keys v u ks js) :
     (Memo.run (fixedLeaf v) f m ks).tape.map (Leak.slot v) =
     (Memo.run (fixedLeaf u) f m' js).tape.map (Leak.slot u) := by
@@ -341,7 +332,6 @@ theorem full {tr : Tr} {k : Nat} (A : Judge) (h : CoverTop v u c d tr k)
   | join b n _ _ => exact offers A b h.1 h.2 ht n _ _
 end
 
-/-- We resample ends, keeping every leaf answer. -/
 def SameLeaves (v u : CircuitVals) : Prop :=
   ∀ l tr lf n, v.av (.htLeaf l tr lf n) = u.av (.htLeaf l tr lf n)
 
@@ -574,8 +564,6 @@ namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp PkH
 open ShrincsGolfCandidate.S2769.Scheme
 
-/-- All nodes in the selected tree are evaluated under the private
-memo hash. The extra message address is above every selected node. -/
 theorem pair_good (w : Plant) (t : STree) {p : VT × VT}
     (hp : pairA w.vals (w.sr t) t = some p) :
     PairGood (w.searchHash t) (ctxOf w.vals t) t.shape t.height p := by
@@ -598,7 +586,6 @@ theorem pair_good (w : Plant) (t : STree) {p : VT × VT}
     exact Signer.pair_congr _ (c := ctxU f (ctxOf w.vals f.sub)) (c' := ctxOf w.vals f.sub) rfl rfl hh (below_up w.vals f).ask
       (Signer.fullU_good _ _ _ _ _ _ he).1
 
-/-- A predicate on shapes and addresses inherited by the children. -/
 def All (P : Tr → Nat → Nat → Prop) : Tr → Nat → Nat → Prop
   | .tip n,k,i => P (.tip n) k i
   | .join b n l r,k,i =>

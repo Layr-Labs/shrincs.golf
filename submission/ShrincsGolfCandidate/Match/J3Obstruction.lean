@@ -3,15 +3,11 @@ import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.S2795.RedProjRun
 import ShrincsGolfCandidate.Match.RedBillDet2
 
-/-! The table observer carries a price on each fresh call. The private
-stride game in S54.Hazard supplies its transitions. Erasing calls against
-a fixed answer table gives an ordinary digest adversary. -/
 namespace ShrincsGolfCandidate.J3
 
 open ShrincsGolf OracleSpec Bgs4.Ext2899.R97 S2769
 open scoped ENNReal
 
-/-- An R97 adversary with a continuation that sees the raw answer of a table call. -/
 inductive AdvY (G Msg D Qry : Type) where
   | done
   | hq (r : G) (m : Msg) (k : Option D → AdvY G Msg D Qry)

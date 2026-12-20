@@ -3,14 +3,6 @@ import ShrincsGolfCandidate.S2795.RedProjGame
 import ShrincsGolfCandidate.S2795.RedProjHalf
 import ShrincsGolfCandidate.S2795.RedFail
 
-/-!
-# Lemma 12: the detached game against the digest game (`RedProjMain.lean`)
-
-`PEnv` holds what is drawn before the digest game: secrets, counter tables, the other answers, answers for every digest, coins.
-`digest_bill`: covered digests, a price `cE` for every recorded call, and the surcharge for half-known roots cost at most `keyCost`, up to
-`2^-366`. `reduction_of`: the theorem `reduction` from lemma 10 (`RealLeDet`) and the bill of lemma 11 (`StruckBill`).
--/
-
 namespace ShrincsGolfCandidate.S2795.Security
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -33,17 +25,44 @@ structure PEnv where
   fib : FibTab
   tp : Tape
 
-/-- The digest game of the key. -/
 noncomputable def PEnv.P (e : PEnv) : Prm Salt GoodDigest := decPrm (dK e.w e.raw)
-/-- The forger in it. -/
 noncomputable def PEnv.A (adv : Adversary Sizes95) (e : PEnv) : Adv Salt Message GoodDigest := player e.w e.raw e.g e.fib e.tp (prog adv e.w) 0 ⟨[], [], []⟩
+
+noncomputable def penv (D : Finset Query) (adv : Adversary Sizes95) : ProbComp PEnv := do
+  let w ← $ᵗ Plant
+  let raw ← $ᵗ CtrTab
+  let g ← tableDraw D
+  let fib ← SF (dK w raw)
+  let tp ← TS (cb (prog adv w))
+  return ⟨w, raw, extend D ∅ g, fib, tp⟩
 
 theorem exists_union {X : Type} [Finite X] (f : X → Finset Query) : ∃ D : Finset Query, ∀ x, f x ⊆ D := by
   classical
   let _ : Fintype X := Fintype.ofFinite _
   exact ⟨Finset.univ.biUnion f, fun x => Finset.subset_biUnion_of_mem f (Finset.mem_univ x)⟩
 
-/-! ### The bill -/
+theorem proj {Q : ℕ} {adv : Adversary Sizes95} {D : Finset Query} (hD : ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D)
+    (F : Plant → CtrTab → DetSt → ℝ≥0∞) (F' : Core Salt Message GoodDigest × ℕ → ℝ≥0∞) (hF' : ∀ c b n, F' ({ c with otherBad := b }, n) = F' (c, n))
+    (hF : ∀ w pm raw T st c n, J w pm raw T st c → st.checks.length ≤ n → F w raw st ≤ F' (c, n)) :
+    expectedValue (detExp Q adv) (fun x => F x.1 x.2.1 x.2.2) ≤ expectedValue (penv D adv) fun e => expectedValue (detGameO e.P (e.A adv) Q LIFETIME) F' := by
+  unfold detExp penv
+  simp only [expectedValue_bind, expectedValue_pure]
+  refine expectedValue_mono _ fun w => ?_
+  rw [Gen.ev_swap]
+  refine expectedValue_mono _ fun raw => ?_
+  simp only [fun pm => det_law w pm raw Q adv D (hD w pm raw)]
+  rw [Gen.ev_swap]
+  refine expectedValue_mono _ fun g => ?_
+  rw [Gen.ev_swap]
+  refine ev_le_support _ fun fib hfib => ?_
+  simp only [PEnv.P, PEnv.A, game_law _ _ _ _ F' hF']
+  simp only [Gen.ev_swap (ST (dK w raw)) (TS _)]
+  rw [Gen.ev_swap]
+  refine expectedValue_mono _ fun tp => expectedValue_mono _ fun pm => ev_le_support _ fun T hT => ?_
+  have h1 := mergeH_hMsg (extend D ∅ g) fib T
+  obtain ⟨j, hn⟩ := lock (pm := pm) (g := extend D ∅ g) tp (fun r m => by rw [h1]; exact dec_fib _ hfib hT r m) h1 (fun q hq => mergeH_other _ _ _ hq)
+    (prog adv w) 0 Q LIFETIME ⟨[], [], []⟩ emptyCore J.empty
+  exact hF _ _ _ _ _ _ _ j (hn.trans_eq (Nat.zero_add _))
 
 end Proj
 

@@ -47,7 +47,6 @@ theorem cdRaw : CdOk (digits raw) [6,6,7,5] Split.ranks0 :=
 theorem cdSynth : CdOk (digits synth) [5,6,7,5] Split.ranks1 :=
   code synth_size (by decide +kernel) narrowSynth
 
--- A head depth is exactly the first point of disagreement.
 theorem depth (l x : Lf) (k : ℕ) (hk : k < 4) :
     (agr 4 k l.val x.val ↔ k ≤ lv l x) ∧
     (agr 4 k l.val x.val ∧ ¬agr 4 (k+1) l.val x.val ↔ lv l x = k) := by
@@ -56,39 +55,6 @@ theorem depth (l x : Lf) (k : ℕ) (hk : k < 4) :
 variable {U q : ℕ} {r : Fin 15}
 def tip (hr : r.val < 2) (p : Pth U) : Lf :=
   ⟨lf p r.val, by simpa [roundL,hr] using lf_bound p r.val (by omega)⟩
-def mine (v : Visitors U q) (p : Pth U) (r : Fin 15) :=
-  univ.filter fun i => own (v i) r.val = own p r.val
 def rank (hr : r.val < 2) (a : Slot r) : Rank := ⟨a.2.val, by simpa [hr] using a.2.isLt⟩
 
--- A foreign visitor can open a child. It never supplies a word for an target owner.
-theorem occupy (hr : r.val < 2) {s : Bool} {v : Visitors U q} {p : Pth U}
-    {b : Fin q → Slot r} {a : Slot r} (h : direct s v p r b a) :
-    P512G.cov (digits (book U s r.val)) (mine v p r) (digits (book U s r.val) (rank hr a))
-      (tip hr p) (fun i => tip hr (v i)) (fun i => rank hr (b i)) := by
-  intro k hk
-  have hk := mem_range.mp hk
-  have hl : roundL r.val = 4 := if_pos hr
-  have h14 : r.val < 14 := by omega
-  rcases h.2 k (by simpa only [if_pos h14,hl] using hk) with ⟨i,hi,hh⟩ | ⟨_,ho⟩
-  · left
-    refine ⟨⟨i,mem_filter.mpr ⟨mem_univ _,hi⟩⟩,?_⟩
-    have d := depth (tip hr p) (tip hr (v i)) k hk
-    simp only [help,leaf,hl,if_pos h14] at hh
-    rcases hh with ⟨ha,hb⟩ | ⟨e,_⟩
-    · exact ⟨d.1.mp ha,hb.imp (fun hn => d.2.mp ⟨ha,hn⟩) id⟩
-    · omega
-  · right
-    intro x hx
-    have d := (depth (tip hr p) x k hk).2.mpr (mem_Dk.mp hx)
-    rw [hl] at ho
-    obtain ⟨i,hi⟩ := ho x.val x.isLt d.1 d.2
-    refine ⟨i, Fin.ext ?_⟩
-    change lf (v i) r.val = x.val
-    rw [own] at hi
-    unfold ShrincsGolfCandidate.CodeW.child at hi
-    rw [hl] at hi
-    have hu := (tip hr (v i)).isLt
-    change lf (v i) r.val < 16 at hu
-    norm_num at hi
-    omega
 end Pair54.Local11

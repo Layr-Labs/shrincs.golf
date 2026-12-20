@@ -36,7 +36,6 @@ theorem ind_iff {p q : Prop} (h : p ↔ q) : ind p = ind q := by rw [propext h]
 theorem ind_nonneg (p : Prop) : 0 ≤ ind p := by unfold ind; split_ifs <;> norm_num
 theorem ind_and (p q : Prop) : ind (p ∧ q) = ind p * ind q := by
   by_cases hp : p <;> by_cases hq : q <;> simp [ind, hp, hq]
-theorem ind_not (p : Prop) : ind (¬ p) = 1 - ind p := by by_cases hp : p <;> simp [ind, hp]
 theorem ind_all {α : Type} (S : Finset α) (p : α → Prop) : ind (∀ d ∈ S, p d) = ∏ d ∈ S, ind (p d) := by
   by_cases h : ∀ d ∈ S, p d
   · rw [ind_t h, prod_eq_one fun d hd => ind_t (h d hd)]
@@ -177,7 +176,6 @@ noncomputable def uP (w : L → ℕ) (S : Finset L) : ℤ[X] := ∏ x ∈ S, (X 
 
 theorem aP_X (w : L → ℕ) (S : Finset L) : aP w S = X ^ ∑ x ∈ S, w x := prod_pow_eq_pow_sum _ _ _
 theorem aP_un (w : L → ℕ) {S T : Finset L} (h : Disjoint S T) : aP w (S ∪ T) = aP w S * aP w T := prod_union h
-theorem uP_un (w : L → ℕ) {S T : Finset L} (h : Disjoint S T) : uP w (S ∪ T) = uP w S * uP w T := prod_union h
 
 theorem miss_sum (w : L → ℕ) (B : Finset L) : ∑ A ∈ B.powerset, (-1) ^ A.card * aP w Aᶜ = uP w B * aP w Bᶜ := by
   unfold uP

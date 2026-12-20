@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.RedPlantOver2
 import ShrincsGolfCandidate.Match.RedPkEDisc
 import ShrincsGolfCandidate.S2795.RedBillGen
 
-/-! Mask the evaluated physical quarter, half and root pairs. Unlike a logical
-index, the physical key is shared by all visits to the same pair. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -17,7 +15,6 @@ inductive Reader where
 
 def Reader.tests (r : Reader) : Prop := r = .adversary ∨ r = .finalVerifier
 
-/-- Depth zero is the owner root. There are two halves and four quarters. -/
 structure PairSite where
   pos : PosN
   owner : OwnerN pos.val 0
@@ -51,8 +48,6 @@ def masked (r : Reader) (sd : List GoodDigest) (w : Plant) (a : Node × Node) : 
   r.tests ∧ s.evaluated w a ∧ s.incident sd w a
 
 open Classical in
-/-- A mask uses a private table indexed by the wire query, even at
-the shared intersection of a selected row and column. -/
 noncomputable def reply (r : Reader) (sd : List GoodDigest) (w : Plant)
     (honest spare : Hash) (a : Node × Node) : BitVec 256 :=
   if s.masked r sd w a then spare (s.wire a) else honest (s.wire a)
@@ -60,8 +55,6 @@ noncomputable def reply (r : Reader) (sd : List GoodDigest) (w : Plant)
 def twoHidden (r : Reader) (sd : List GoodDigest) (w : Plant) (a : Node × Node) : Prop :=
   s.hidden sd ∧ s.masked r sd w a
 
-/-- A different pair with the selected output is a binding strike
-even after either side is revealed. -/
 def output (w : Plant) (a : Node × Node) (y : BitVec 256) : Prop :=
   (∃ n x z, w.input (.fts s.pos) s.k s.i = some (n,x,z) ∧ a ≠ (x,z)) ∧
     HitNode (s.node a) y w
@@ -69,7 +62,6 @@ def output (w : Plant) (a : Node × Node) (y : BitVec 256) : Prop :=
 end PairSite
 end ShrincsGolfCandidate.S2769.Red
 
-/-! # `BillLaw.lean`, part 2 (`RedBillLaw2.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -84,22 +76,26 @@ open ShrincsGolfCandidate.S2795.Red (EdgeSent prfMsgFrame)
 
 open scoped ENNReal
 
-/-- **Secrets given the shown values.** -/
 noncomputable def rem (sd : List GoodDigest) (sw : Words) (w0 : Plant) : ProbComp Plant := S2795.Red.Gen.unif (Seen sd sw w0) ⟨w0, Seen.refl w0⟩
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- D1. The tree below a leaf is published exactly when the leaf has signed. -/
 theorem pub_sub (hc : SignedConsistent sd sw) (w : WotsLeaf) : Pub sd sw w.sub ↔ (sw w).isSome :=
   @ShrincsGolfCandidate.S2769.Red.PkE.pub_sub sd sw hc w
+
+theorem low_hidden (_hc : SignedConsistent sd sw) {t : STree} (ht : ¬ Pub sd sw t) {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
+    ¬ Disclosed sd sw u.1 ∧ ¬ Disclosed sd sw u.2 :=
+  @ShrincsGolfCandidate.S2769.Red.PkE.low_hidden sd sw t ht k i u hu
 
 theorem low_half (p : PosN) (o : OwnerN p.val 0)
     (h : ¬ (EdgeK (posU p.val) (hist sd p.val) 0 o.val 0 0 (cap 0 0) ↔
       EdgeK (posU p.val) (hist sd p.val) 0 o.val 0 1 (cap 0 0))) : halfEvent sd :=
   PkE.low_half p o h
 
-/-- What a call costs, in the state `sd`, `sw`. -/
 noncomputable def price (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) : ℝ≥0∞ :=
   Pr[fun x : BitVec 256 × Plant => queryBad (wordsOf x.2.vals x.2.sr raw).words sd sw q x.1 x.2 | S2795.Red.Gen.call (BitVec 256) (rem sd sw w0)]
+
+noncomputable def pot (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (checks : List Check) : ℝ≥0∞ :=
+  (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.vals w.sr raw).words w | rem sd sw w0]).sum
 
 end ShrincsGolfCandidate.S2769.Red

@@ -1288,6 +1288,10 @@ theorem symRun_sound {cfg : Config} {image : Image} {code : List (BitVec 32)} {p
     (r.toState s).pc = r.pc.eval s := rfl
 @[simp] theorem Result.toState_code (r : Result) (s : MachineState) :
     (r.toState s).code = s.code := rfl
+theorem Result.toState_getMem_of_read (r : Result) (s : MachineState) {cfg : Config} {k : Addr}
+    {e : E} {os : List Oblig} (h : readMem cfg k r.st.mem = some (e, os))
+    (hos : Oblig.all s os) : (r.toState s).getMem (k.eval s) = e.eval s :=
+  readMem_sound h s ((Oblig.all_iff s _).mp hos)
 theorem Result.toState_getMem_frame (r : Result) (s : MachineState) (a : Word)
     (h : ∀ p ∈ r.st.mem, a ≠ p.1.eval s) : (r.toState s).getMem a = s.getMem a :=
   memEval_frame s _ a h

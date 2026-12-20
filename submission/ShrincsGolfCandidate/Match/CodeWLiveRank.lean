@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveChain
 
-/-! Local rank CDF for the scored single path. A threshold of zero means
-no help. Positive thresholds are one plus the largest available digit.
-Finite differences apply to an arbitrary continuation, including the
-score test, so no independence of scores and child counts is needed. -/
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 namespace Pair54.Row.Live
@@ -15,8 +11,6 @@ abbrev Grid := ℕ → ℕ
 open Classical in
 def restrictTo (n : ℕ) (u : Grid) : Grid := fun j => if j < n then u j else 0
 
-/-- In H v w, evaluate the test at v and the cumulative probability at w.
-The upper edge has a single term. All other terms are forward differences. -/
 def invert (C : Grid) : ℕ → (Grid → Grid → ℚ) → ℚ
   | 0, H => H 0 0
   | n+1, H => invert C n fun v w =>
@@ -97,7 +91,6 @@ theorem live_iff (κ : State q) (l : Branch r) (v : Batch r q) :
     rcases hc with rfl|rfl <;> unfold nt <;> split_ifs <;> simp_all
   exact next _ _ _ _ hc
 
-/-- This upper edge also works when some nominal digits have zero weight. -/
 def edge (U : ℕ) (s : Bool) (r : Fin 15) : Grid :=
   fun j => univ.sup fun a : Slot r => digit U s r a j + 1
 
@@ -188,9 +181,6 @@ theorem portion_rank (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q)
   simp only [portion,umean,e,share,ranksBelow,card_filter,Nat.cast_sum]
   split <;> simp_all
 
-/-! Each restricted depth requires a missing leaf in its sibling set.
-First exclude complete siblings, then exclude unvisited leaves in their
-union. The inner test now factors over individual visitors. -/
 def signedSum (S : Finset ℕ) (f : Finset ℕ → ℚ) : ℚ :=
   ∑ T ∈ S.powerset, (-1 : ℚ)^T.card * f T
 
@@ -282,8 +272,6 @@ theorem exclude_eq (U : ℕ) (s : Bool) (κ : State q) (l : Branch r) (v : Batch
   rw [signed_all _ (fun j => ∀ x ∈ sibling l j, covers κ v x)]
   simp only [threshold_cdf,ite_and]
 
-/-! Labelled visitors with an individual pass condition. The two operators
-commute because the child counters add, including when both hit the same leaf. -/
 variable {A : Type} [Fintype A]
 open Classical in
 def weighted (P : A → Prop) (g : A → Fin 4) (f : Pop → ℚ) (p : Pop) :=
@@ -351,8 +339,6 @@ theorem weighted_group [Nonempty A] [DecidableEq A] (κ : State q) (S : Finset (
       · simp only [ct,z,if_true,show (1 : Fin 4) ≠ 0 by decide,if_false,zero_add,
           Nat.one_add,iterate_succ_apply]
 
-/-- The transition histogram uses classes 0, 2 and 3. Class 1 is
-unreachable for a visitor from the current group. -/
 def dest (l : Branch r) (b : Joint r) := nt r.val 0 l.val b.1.val
 
 theorem dest_eq (l : Branch r) (b : Joint r) (c : Fin 4) (h : c ≤ 1) :
@@ -465,8 +451,6 @@ theorem rankLaw_eq (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q) (l : Br
   exact congrArg (signedSum _) (funext fun J => congrArg (signedSum _) (funext fun T =>
     factors_eq U s κ l w T (fun p => F (gated U s r (population κ 0) u p) p)))
 
-/-- Every input here is a population or a single-visitor law. The
-same label s is used for all visitors and throughout the continuation. -/
 def rankStep (U : ℕ) (s : Bool) (r : Fin 15) (p : Pop) (F : ℚ → Pop → ℚ) :=
   umean (Branch r) fun l => rankLaw U s l (p 0) (p 1) fun x =>
     (transfer r 3)^[p 3] ((transfer r 2)^[p 2] (F x))
@@ -489,8 +473,6 @@ theorem suffix_rank (U : ℕ) (s : Bool) (k : ℕ) (rule : Rule) {n : ℕ}
         (fun j => F (rule (rs 0) (population κ) x + j)) p) :=
   (suffix_step U s k rule rs hr F κ).trans (local_rank U s hr κ _)
 
-/-! Each owner contributes the prefix rank count up to its first
-divergence. A foreign visitor contributes a whole book or nothing. -/
 open Classical in
 def prefixGrid (U : ℕ) (s : Bool) (l x : Branch r) (w : Grid) : Grid :=
   fun j => if agr (roundL r.val) j l.val x.val ∧ agr (roundL r.val) (j+1) l.val x.val
@@ -557,7 +539,6 @@ theorem foreign_count (U : ℕ) (s : Bool) (l : Branch r) (w : Grid) (T : Finset
   refine sum_congr rfl fun x _ => ?_
   by_cases a : x.val ∈ T <;> by_cases b : nt r.val 0 l.val x.val = j <;> simp [pass,dest,a,b]
 
-/-! XOR symmetry lets the table count only the zero target. -/
 theorem xorNull (a b : ℕ) : a ^^^ b = 0 ↔ a = b :=
   ⟨fun h => by have := congrArg (· ^^^ b) h; simpa [Nat.xor_assoc] using this,
     fun h => by rw [h,Nat.xor_self]⟩
@@ -649,9 +630,6 @@ theorem rankStep_zero (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q)
   let _ : Nonempty (Branch r) := ⟨origin r⟩
   exact (umean_congr fun l => rankLaw_zero U s hr κ l _).trans (umean_const _ _)
 
-/-! Recover coefficients for the local dot product. Index by hits,
-other low-bit agreements and score. This triangular index gives at most
-78 times 24 terms even for the first round. -/
 abbrev Cell := (Σ _ : ℕ, ℕ) × ℕ
 def cells (m : ℕ) : Finset Cell :=
   ((range (m+1)).sigma fun i => range (m+1-i)) ×ˢ range 24
@@ -769,9 +747,6 @@ theorem coeff_bounds (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q) (k : 
     · norm_num
     · exact pow_le_one₀ e.1 e.2
 
-/-! Scalar rounding of a local convolution. Work in output units of
-2⁻¹⁹⁶. A floor of a coefficient costs at most 2²⁰ units, while the
-previous absolute error is charged just once for the whole row. -/
 def bracket (x : ℚ) (n E : ℕ) : Prop := n ≤ x ∧ x ≤ (n : ℚ) + E
 
 def truncateCoeff (p : ℚ) := ⌊p * 2^176⌋₊
@@ -850,9 +825,6 @@ theorem propagate_mul (r : Fin 15) (p : Pop) (a : ℚ) (f : Pop → ℚ) (b : Po
   unfold propagate
   rw [move,move]
 
-/-- End-to-end directed estimate for a retained score at any nonterminal
-round. F gives continuation values in scaled units, zero at discarded
-labels. The supplied digits v include the low and outsider transforms. -/
 theorem fine_step (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q) (k E : ℕ)
     (F : ℕ → Pop → ℚ) (v : Cell → ℕ)
     (ha : population κ 0 < 8)
@@ -887,10 +859,6 @@ theorem fine_step (U : ℕ) (s : Bool) (hr : r.val < 14) (κ : State q) (k E : �
   have size := cells_bound (m := population κ 0 + population κ 1) (by split at hm <;> omega)
   exact ⟨e.1,e.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by omega)))⟩
 
-
-/-! Each background draw and seed step costs one unit, regardless of
-the number of nonzero destinations. Restrict the continuation to the
-correct load, as it is supplied by the next round at that load only. -/
 def load (b : Pop) := ∑ j, b j
 
 theorem load_add (b : Pop) (j : Fin 4) : load (addClass b j) = load b + 1 := by
@@ -972,6 +940,19 @@ theorem propagate_error (hr : r.val < 14) (p : Pop) (f : Pop → ℚ) (v : Pop �
   rw [ht]
   exact h
 
+theorem seed_error {U : ℕ} (hu : Lane.Route U) (f : Pop → ℚ) (v : Pop → ℕ)
+    (n E : ℕ) (b : Pop) (h : ∀ p, load p = load b + n → bracket (f p) (v p) E) :
+    bracket (seed U f n b) ((rounded (weights U) 64)^[n] v b) (E+n) := by
+  have e (m : ℕ) : seed U f m = (average (weights U) 64)^[m] f := by
+    induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [iterate_succ_apply',← ih]
+      funext t
+      simp only [seed,average,Nat.cast_ofNat]
+  rw [e]
+  exact iterate_error _ (by decide) (by rcases hu with rfl|rfl|rfl <;> decide) _ _ _ _ _ h
+
 theorem population_load (κ : State q) : load (population κ) = q := by
   simp only [load,population,card_filter]
   rw [sum_comm]
@@ -1011,6 +992,44 @@ def localNat (U : ℕ) (s : Bool) (r : Fin 15) (p : Pop) (k : ℕ) (v : ℕ → 
     roundedDot (cells (p 0+p 1)) (coeff U s r (p 0) (p 1) k)
       fun i => propagateNat r p (v i.2) (rebuild (p 0+p 1) i)
 
+theorem round_error (U : ℕ) (s : Bool) (hr : r.val < 14) (p : Pop) (hp : load p = q)
+    (k E : ℕ) (F : ℕ → Pop → ℚ) (v : ℕ → Pop → ℕ)
+    (drop : ∀ t, F 79 t = 0)
+    (upper : ∀ j < 24, ∀ t, F j t ≤ 2^196)
+    (err : ∀ j < 24, ∀ t, load t = q → bracket (F j t) (v j t) E) :
+    bracket (localStep U s r (representative q p) fun x t => x^k * F (fine r p x) t)
+      (localNat U s r p k v) (E + q + 78*24*2^20 + 1) := by
+  have ep : population (representative q p) = p := by
+    rw [representative,dif_pos (realize p hp)]
+    exact (realize p hp).choose_spec
+  have sz : p 0 + p 1 + p 2 + p 3 = q := by rwa [load,Fin.sum_univ_four] at hp
+  unfold localNat
+  by_cases b : p 0 ≥ 8 ∨ p 0 + p 1 > (if r.val = 0 then 11 else 7)
+  · rw [if_pos b]
+    have e (x) : fine r p x = 79 := by
+      unfold fine
+      exact if_pos (.inr b)
+    rw [← localStep_eq U s hr]
+    simp [e,drop,umean_const,bracket]
+    positivity
+  · rw [if_neg b]
+    push Not at b
+    have B (i : Cell) (hi : i ∈ cells (p 0+p 1)) :
+        let t := rebuild (p 0+p 1) i
+        let y := propagate r p (F i.2) t
+        y ≤ 2^196 ∧ bracket y (propagateNat r p (v i.2) t) (E+q) := by
+      have j : i.2 < 24 := mem_range.mp (mem_product.mp hi).2
+      refine ⟨transfer_le hr _ _ _ _ (transfer_le hr _ _ _ _ (upper _ j)) _,?_⟩
+      have h := propagate_error hr p (F i.2) (v i.2) E (rebuild (p 0+p 1) i) (by
+        intro t ht
+        rw [rebuild_load _ hi] at ht
+        exact err _ j t (by omega))
+      exact ⟨h.1,h.2.trans (add_le_add le_rfl (Nat.cast_le.mpr (by omega)))⟩
+    have h := fine_step U s hr (representative q p) k (E+q) F
+      (fun i => propagateNat r p (v i.2) (rebuild (p 0+p 1) i))
+    rw [ep] at h
+    exact h b.1 b.2 drop B
+
 theorem chain_bounds (U : ℕ) (s : Bool) (k : ℕ) (score : Score q)
     (n : ℕ) (rs : Fin n → Fin 15) (κ : State q) (F : ℕ → ℚ) (M : ℚ)
     (h : ∀ j, 0 ≤ F j ∧ F j ≤ M) :
@@ -1030,8 +1049,6 @@ theorem chain_bounds (U : ℕ) (s : Bool) (k : ℕ) (score : Score q)
     have e := portion_bounds U s κ d
     exact (mul_le_of_le_one_left (b d).1 (pow_le_one₀ e.1 e.2)).trans (b d).2
 
-/-- Scalar reference for the 384-bit lanes. The last round still uses
-the exact mean. A packed certificate need only match these integers. -/
 def scalar (U q : ℕ) (s : Bool) (k : ℕ) :
     (n : ℕ) → (Fin (n+1) → Fin 15) → (ℕ → ℚ) → Pop → ℕ
   | 0, rs, F, p => ⌊suffix U q s k fine rs F p⌋₊

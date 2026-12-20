@@ -3,13 +3,6 @@ import ShrincsGolfCandidate.Match.RedPlantUp
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.S2795.BudFPr
 
-/-!
-# From the random oracle to streams (`PkI1.lean`)
-
-A program that never repeats a call gets fresh answers, so a uniform stream and the random oracle give the same result (`stream_law`). `run_hash`: every
-run on a stream is a run on some hash, so facts about all hashes hold on all streams. `Memo.law` also handles repeated reads and arbitrary initial caches.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkI
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -21,9 +14,7 @@ open scoped ENNReal
 
 variable {α : Type}
 
-/-- The hash gives the cached answers. -/
 def Agr (c : RCache) (h : Hash) : Prop := ∀ q v, c q = some v → h q = v
-/-- On every hash that agrees with the cache, `p` makes new calls only, none of them twice. -/
 def New (c : RCache) (p : OracleComp HashSpec α) : Prop := ∀ h, Agr c h → (asked h p).Nodup ∧ ∀ q ∈ asked h p, c q = none
 
 theorem agr_self (c : RCache) : Agr c fun q => (c q).getD 0 := fun q v e => by simp [e]
@@ -52,6 +43,35 @@ theorem New.tail {c : RCache} {q : Query} {k : BitVec 256 → OracleComp HashSpe
   rw [cache_ne c v hne]
   exact m x (List.mem_cons_of_mem _ hx)
 
+theorem run_query (g : Nat → BitVec 256) (q : Query) (k : BitVec 256 → OracleComp HashSpec α) (i : Nat) :
+    runS g (hQuery q >>= k) i = ((runS g (k (g i)) (i + 1)).1, q :: (runS g (k (g i)) (i + 1)).2) := rfl
+
+theorem run_hash (g : Nat → BitVec 256) (p : OracleComp HashSpec α) : ∀ (c : RCache) (i : Nat), New c p →
+    ∃ h, Agr c h ∧ asked h p = (runS g p i).2 ∧ evalWithAnswerFn h p = (runS g p i).1 := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact fun c i _ => ⟨_, agr_self c, rfl, rfl⟩
+  | query_bind q k ih =>
+    intro c i e
+    have e : New c (hQuery q >>= k) := e
+    obtain ⟨h, h1, h2, h3⟩ := ih (g i) (c.cacheQuery q (g i)) (i + 1) (e.tail (g i))
+    obtain ⟨h4, h5⟩ := agr_cache e.head h1
+    refine ⟨h, h4, ?_, ?_⟩
+    · change asked h (hQuery q >>= k) = (runS g (hQuery q >>= k) i).2
+      rw [run_query, ← h2, ← h5]; rfl
+    · change evalWithAnswerFn h (hQuery q >>= k) = (runS g (hQuery q >>= k) i).1
+      rw [run_query, ← h3, ← h5]; rfl
+
+theorem run_congr {f g : Nat → BitVec 256} (p : OracleComp HashSpec α) : ∀ i, (∀ j, i ≤ j → j < i + (runS g p i).2.length → f j = g j) → runS f p i = runS g p i := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact fun _ _ => rfl
+  | query_bind q k ih =>
+    intro i e
+    change runS f (hQuery q >>= k) i = runS g (hQuery q >>= k) i
+    have e : ∀ j, i ≤ j → j < i + (runS g (hQuery q >>= k) i).2.length → f j = g j := e
+    rw [run_query] at e
+    simp only [List.length_cons] at e
+    rw [run_query, run_query, e i le_rfl (by omega), ih (g i) (i + 1) fun j h1 h2 => e j (by omega) (by omega)]
+
 end ShrincsGolfCandidate.S2769.Red.PkI
 
 namespace ShrincsGolfCandidate.S2769.Red.Memo
@@ -65,7 +85,6 @@ open scoped ENNReal
 
 variable {α : Type}
 
-/-- Use a stream only on cache misses. Return the final cache as well. -/
 noncomputable def serve (f : Nat → Raw) : OracleComp HashSpec α → RCache → Nat → α × RCache :=
   OracleComp.construct (fun a c _ => (a,c)) fun q _ next c i =>
     match c q with
@@ -79,7 +98,6 @@ theorem serve_query (f : Nat → Raw) (q : Query) (g : Raw → OracleComp HashSp
       | some v => serve f (g v) c i
       | none => serve f (g (f i)) (c.cacheQuery q (f i)) (i+1) := rfl
 
-/-- Cache represented by the initial answers and first-read list. -/
 def table (base : RCache) (f : Nat → Raw) (ks : List Query) : RCache :=
   fun q => if q ∈ ks then some (f (ks.idxOf q)) else base q
 
@@ -211,8 +229,6 @@ theorem serve_law (p : OracleComp HashSpec α) (c : RCache) (i : Nat) (h : Room 
         simp only [F, serve_query, hv, h0, he]
       · exact absorb (⟨i,h.lt⟩ : TimeN) F
 
-/-- A random oracle and the memo sampler agree jointly on the result and
-the final cache. There is no restriction on repeats in the tape. -/
 theorem law (p : OracleComp HashSpec α) (c : RCache) (h : Room p c 0) :
     𝒮[roRun p c] = 𝒮[do
       let f ← $ᵗ (TimeN → Raw)
@@ -250,8 +266,6 @@ theorem ignore_cache (p : OracleComp HashSpec α) (f : Nat → Raw)
     simp only [ht]
     simp only [insert, answer, e, QueryCache.empty_apply]
 
-/-- Initial cache entries outside the program's support are irrelevant,
-even when some answers are used several times within the program. -/
 theorem fresh_event (p : OracleComp HashSpec α) (c : RCache) (h : Room p c 0)
     (hc : ∀ H, ∀ q ∈ asked H p, c q = none) (E : α → Prop) :
     Pr[fun x => E x.1 | roRun p c] =

@@ -3,13 +3,6 @@ import ShrincsGolfCandidate.S2795.CenSecond
 import ShrincsGolfCandidate.S2795.FireLoad
 import ShrincsGolfCandidate.S2795.CrossCount
 
-/-!
-# `CrossFact` (`CrossFact.lean`)
-
-Coverage that is not direct enters the second moment at one position times at most twice the true coverage. That is small unless some round has four
-full groups, and then `f4_le` pays.
--/
-
 namespace ShrincsGolfCandidate.S2795.Cross
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -22,6 +15,8 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-/-- Mean per load. -/
+theorem cT_nonneg (q : Nat) : 0 ≤ cT q := by unfold cT; positivity
+
 def xB (k q : Nat) : ℚ := Fire.gB k q * (2 * cT q) + Fire.f4b q * ((q : ℚ) / 512) ^ 2
+
 end ShrincsGolfCandidate.S2795.Cross

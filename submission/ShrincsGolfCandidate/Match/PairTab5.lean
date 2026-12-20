@@ -3,37 +3,28 @@ import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
 
-/-! Upper bounds for 32 residues. Keep the 20-bit table consumed by
-the price checks. The first 33 rows use exact small products. Four
-cyclic grids cover lengths 33 through 144, with all 160 thresholds. -/
-
 namespace ShrincsGolfCandidate.Match.Pair
 
 open Finset BigOperators
 
--- Serialize the kernel reductions, including the residue proofs.
 set_option Elab.async false
 
--- Keep the generic residue interface for the independent reduction checks.
 namespace Split5
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
 
-/-- Above the cutoff the monomial vanishes since p divides q. -/
 def seed (N K q p Y u : ℕ) : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j =>
     bif Nat.blt (n * j) K then q ^ (n * j) % p ^ K * inv N K p u n * inv N K p u j % p ^ K
     else 0) 7 N 0) 7 N 0
 
-/-- Undo the factorial scaling on the diagonal before comparing residues. -/
 def agree (K p Y : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | t, r :: l =>
     Nat.beq (((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial *
       (t / 2).factorial) % p ^ K) (r % p ^ K) && agree K p Y d (t + 1) l
 
-/-- Read the last square directly, without repacking the other coefficients. -/
 def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
   let Y := 2 ^ s
   let z0 := seed N K q p Y u
@@ -46,19 +37,97 @@ def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
     agree K p Y (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N
       (lowD (Y ^ (2 * N)) N (z4 * z4))) 0 ws
 
-/- PairEval's convolution invariant with the evaluation point q separated
-   from the modulus B^K. The square and digit reductions are unchanged. -/
 section
 variable (N K B Y q : ℕ)
 
-/-- `Z` holds the law for `2 ^ b` residues. -/
 def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B ^ K) ∧
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz q b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
 
 variable {N K B Y q} {s u : ℕ}
 
-/-- Reading one entry. -/
+lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K = 1)
+    (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : State N K B Y q b Z) :
+    State N K B Y q (b + 1) (next N K B s Y Z) := by
+  obtain ⟨e, he, hz, rfl⟩ := h
+  have hP : 0 < B ^ K := by positivity
+  set c : ℕ → ℕ → ℕ := fun n j => ∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = n then
+    (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0) else 0 with hc
+  have hcY : ∀ n j, c n j < Y := by
+    intro n j
+    refine lt_of_le_of_lt ?_ hY
+    have h1 : ∀ a a', (∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then e a i * e a' i' else 0)
+        ≤ N * (N * (B ^ K * B ^ K)) := by
+      intro a a'
+      refine (sum_le_card_nsmul _ _ (N * (B ^ K * B ^ K)) fun i _ => ?_).trans (by simp)
+      refine (sum_le_card_nsmul _ _ (B ^ K * B ^ K) fun i' _ => ?_).trans (by simp)
+      split_ifs
+      · exact Nat.mul_le_mul (he _ _).le (he _ _).le
+      · exact Nat.zero_le _
+    refine (sum_le_card_nsmul _ _ (N * (N * (N * (B ^ K * B ^ K)))) fun a _ => ?_).trans
+      (le_of_eq (by simp; ring))
+    refine (sum_le_card_nsmul _ _ (N * (N * (B ^ K * B ^ K))) fun a' _ => ?_).trans (by simp)
+    split_ifs
+    · exact h1 a a'
+    · exact Nat.zero_le _
+  have hsq : (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
+      * (∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n)
+      = ∑ n ∈ range (2 * N), (∑ j ∈ range (2 * N), c n j * Y ^ j) * (Y ^ (2 * N)) ^ n := by
+    rw [mul_dig]
+    refine sum_congr rfl fun n _ => ?_
+    congr 1
+    simp only [hc, sum_mul]
+    rw [sum_comm (s := range (2 * N))]
+    refine sum_congr rfl fun a _ => ?_
+    rw [sum_comm (s := range (2 * N))]
+    refine sum_congr rfl fun a' _ => ?_
+    split_ifs
+    · rw [← sum_mul, mul_dig]
+    · simp
+  refine ⟨fun n j => c n j % B ^ K, fun n j => Nat.mod_lt _ hP, fun n hn j hj => ?_, ?_⟩
+  ·
+    have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
+        (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
+          = ∑ a ∈ range (m + 1), F a (m - a) := by
+      intro m hm F
+      rw [← sum_subset (range_subset_range.2 (show m + 1 ≤ N by omega))]
+      · refine sum_congr rfl fun a ha => ?_
+        rw [mem_range] at ha
+        rw [sum_eq_single (m - a) (fun k _ hk => if_neg (by omega))
+          (fun h => absurd (mem_range.2 (by omega)) h), if_pos (by omega)]
+      · intro a _ ha
+        rw [mem_range] at ha
+        exact sum_eq_zero fun a' _ => if_neg (by omega)
+    have un : ∀ m < N, IsUnit (m.factorial : ZMod (B ^ K)) := fun m hm =>
+      IsUnit.of_mul_eq_one _ ((mul_comm _ _).trans (inv_mul hu hm))
+    rw [ZMod.natCast_mod, hc]
+    push_cast
+    rw [key n hn fun a a' => ∑ i ∈ range N, ∑ i' ∈ range N, if i + i' = j then (e a i * e a' i' : ZMod (B ^ K)) else 0]
+    simp only [key j hj, zz, sum_mul, Nat.cast_sum]
+    refine sum_congr rfl fun a ha => sum_congr rfl fun i hi => ?_
+    rw [mem_range] at ha hi
+    have h1 := hz a (by omega) i (by omega)
+    have h2 := hz (n - a) (by omega) (j - i) (by omega)
+    have h3 : (n.choose a * a.factorial * (n - a).factorial : ZMod (B ^ K)) = n.factorial := by
+      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : a ≤ n))
+    have h4 : (j.choose i * i.factorial * (j - i).factorial : ZMod (B ^ K)) = j.factorial := by
+      exact_mod_cast congrArg (Nat.cast (R := ZMod (B ^ K))) (Nat.choose_mul_factorial_mul_factorial (by omega : i ≤ j))
+    push_cast
+    rw [← h1, ← h2, ← h3, ← h4]
+    ring
+  · have hX : 0 < Y ^ (2 * N) := pow_pos ((Nat.zero_le _).trans_lt (hcY 0 0)) _
+    unfold next
+    have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
+    rw [red_eq hs' _ 7 N _ hN hN7, lowD_eq hs', hsq]
+    refine sum_congr rfl fun n hn => ?_
+    rw [mem_range] at hn
+    rw [dig_low _ _ _ _ hn, dig_sum (Y ^ (2 * N)) (2 * N) (fun n => ∑ j ∈ range (2 * N), c n j * Y ^ j)
+      (fun n => sum_lt Y (c n) (hcY n) _) n (by omega), red_eq hs _ 7 N _ hN hN7]
+    congr 1
+    refine sum_congr rfl fun j hj => ?_
+    rw [mem_range] at hj
+    rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
+
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz q b n j % B ^ K := by
@@ -72,12 +141,33 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
 
+lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
+    (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
+    ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
+      * j.factorial % B ^ K = zz q b n j % B ^ K := by
+  have hs' : Y ^ (2 * N) = 2 ^ (s * (2 * N)) := by rw [hs, ← pow_mul]
+  have hP : 0 < B ^ K := by positivity
+  have hY0 : 0 < Y := hP.trans_le hY
+  rw [← h.read hs hY hN hN7 hn hj]
+  simp only [digs_eq hs' 7 N _ hN hN7]
+  rw [List.getD_eq_getElem _ _ (by simpa using hn), List.getD_eq_getElem _ _ (by simpa using hn)]
+  simp only [List.getElem_map, List.getElem_range]
+  have hc : ∀ r j, r / Y ^ j % Y % B ^ K < Y := fun r j => (Nat.mod_lt _ hP).trans_le hY
+  conv_rhs =>
+    rw [next, red_eq hs' _ 7 N _ hN hN7]
+    simp only [red_eq hs _ 7 N _ hN hN7]
+  generalize lowD (Y ^ (2 * N)) N (Z * Z) = S
+  rw [dig_sum (Y ^ (2 * N)) N
+      (fun n => ∑ j ∈ range N, (S / (Y ^ (2 * N)) ^ n % Y ^ (2 * N)) / Y ^ j % Y % B ^ K * Y ^ j)
+      (fun n => (sum_lt Y _ (hc _) N).trans_le (Nat.pow_le_pow_right hY0 (by omega))) n hn,
+    dig_sum Y N _ (hc _) j hj]
+  simp [Nat.mul_mod]
+
 end
 
 section
 variable {N K q s p u : ℕ} {ws : List ℕ}
 
-/-- A successful residue check certifies the balanced diagonal modulo p^K. -/
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
 
@@ -89,7 +179,6 @@ lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
 
 end
 
-/-- Compare the exact rounded CDF with a row of 21-bit digits. -/
 def rounded (q C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k + 1, w, a, r =>
@@ -160,7 +249,6 @@ theorem first (i : ℕ) (hi : i < tab5.length) (h : i < 33) (T : ℕ) (hT : T < 
   have e := check_sound early 4 (by simp) i (by simp [hi,h]) T hT
   simpa only [List.getElem_cons_succ,List.getElem_cons_zero,List.getElem_take] using e
 
-
 theorem grid16 : Triangle.Upper32 32 160 16 13 (rows32 16 13) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok16
@@ -205,17 +293,8 @@ theorem pair_law5 {R : Type*} [Fintype R] [DecidableEq R] (hR : Fintype.card R =
   rw [pT_congr (S := Fin (2 ^ 5)) (by simpa using hR)]
   exact tab5_bound t ht T hT
 
-
-
-
-
-
-/-! CDF blocks for the two largest non-root signing moduli. Repeated
-squaring uses an addition chain for each actual bucket count. -/
 namespace Cyclic.Grid
 
-/-- Remove the uniform offset in the early squarings. The base is
-already sparse. Later products occupy most of the cyclic grid. -/
 def reduced (p : Grid) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>

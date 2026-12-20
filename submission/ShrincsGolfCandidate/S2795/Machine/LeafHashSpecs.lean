@@ -1,16 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.Base
 
-/-!
-# 2,790 Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)
-
-Proved once via `CodeAt` and reused across `keygenImage`, `verifyImage`, and `signImage`:
-1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (140) and `step1NodeOf` (155).
-2. `houtNodeM_spec` — `hout_nodem` (13 insns, 16 cyc): `merkleNodeOf`.
-3. `hashMergeM_spec` — `hash_merge_m` (20 insns, 19 + 128 cyc): `wireCircuit 1 ... [left, right]`.
-4. `runChain_spec` — `run_chain` (45 insns): unified lockstep spec for `htChainM` and `bgsGuardChainM`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -23,8 +13,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
-/-! ### `packHdr0` & `hiMaskOf` bit-packing lemmas -/
 
 theorem hiMaskOf_singleton (nd : Node) : hiMaskOf [nd] = nodeHiBit nd := by
   simp [hiMaskOf]
@@ -126,8 +114,6 @@ theorem packHdr0_or_pair_hi (kind layer idx1 idx2 : Nat) (l r : Node) :
   rw [hor]
   exact packHdr0_or_hiMask kind layer idx1 idx2 0 (hiMaskOf [l, r]) (by rw [hiMaskOf_pair]; omega)
 
-/-! ### 1. `hout_node_c1` (12 insns: 11 body + 1 `ret`) -/
-
 private def hnc1Blk : List (BitVec 32) := CODE_hout_node_c1.take 11
 shrincs_block hnc1Sym := symRun {} hnc1Blk 0x1000#64 20
 private theorem hnc1Indep : allPcIndep hnc1Blk = true := rfl
@@ -196,8 +182,6 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
 
-/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
-
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
 shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
@@ -242,7 +226,6 @@ theorem houtNodeM_spec {image : Image} {base : Word}
 
 private def hmdBlk : List (BitVec 32) := (CODE_hout_nodem.drop 1).take 11
 shrincs_block hmdSym := symRun {} hmdBlk 0x1000#64 20
-/-! ### 3. `hash_merge_m` (20 insns: 18 setup + 1 `ecall` + 1 `ret`) -/
 
 private def hmmBlk : List (BitVec 32) := CODE_hash_merge_m.take 18
 shrincs_block hmmSym := symRun {} hmmBlk 0x1000#64 24
@@ -340,9 +323,6 @@ theorem hashMergeM_spec {image : Image} {base : Word}
     all_goals (rw [hu12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
 
-/-! ### 4. `run_chain` (45 insns): unified `htChainM` & `bgsGuardChainM` runner -/
-
-/-- Generic chain runner matching both `Scheme.htChainM` and `Scheme.ftsChainM`. -/
 def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd
@@ -768,7 +748,6 @@ theorem runChain_spec {image : Image} {base : Word}
         (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
     have hu0_regs : ∀ r, u0.getReg r = s.getReg r := fun r =>
       SymState.regsPreserved rcPres0All s _ r (by simp)
-    -- Advance from u1 to pc = base + 4*18 (rc_init_w0), resolving the 2-way first-step radix check!
     have hreach18 : ∃ u2 : MachineState, ∃ k18 cyc18 : Nat,
         k18 ≤ 2 ∧ cyc18 ≤ 2 ∧
         Steps image u1 k18 cyc18 u2 ∧

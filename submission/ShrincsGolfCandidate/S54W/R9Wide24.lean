@@ -9,8 +9,6 @@ set_option exponentiation.threshold 1000000
 namespace Pair54.Wide.Test24
 open P512G CwCut
 
--- Index neighbouring elements through common list tails. Add terms on
--- return, avoiding repeated normalization of the large partial sums.
 noncomputable def addTerms {α : Type} (f : α → Nat) (l : List α) : Nat :=
   List.rec 0 (fun x _ rest => Nat.add (f x) rest) l
 
@@ -21,8 +19,6 @@ theorem addTerms_eq {α : Type} (f : α → Nat) (l : List α) :
   | nil => rfl
   | cons a l ih => exact congrArg (Nat.add (f a)) ih
 
--- Skip blocks of zero or low bits before evaluating the residual logarithm.
--- The continuation handles any remaining high bits, even above this grid.
 def logStep (k : Nat) (next : Nat → Nat) (x : Nat) : Nat :=
   cond (Nat.ble (Nat.pow 2 k) x)
     (Nat.add (next (Nat.div x (Nat.pow 2 k))) k) (next x)
@@ -63,8 +59,6 @@ theorem get_eq_nth {α : Type} : @P512G.get α = @nthFast α := by
     | succ i => exact ih i
 
 open P512K
--- Traverse both rows together. Stop at the requested width or the first
--- exhausted row, since missing cells have weight zero.
 noncomputable def dotPrefix (n : Nat) : List Nat → List Nat → Nat :=
   Nat.rec (motive := fun _ => List Nat → List Nat → Nat) (fun _ _ => 0)
     (fun _ ih r s =>
@@ -87,7 +81,6 @@ theorem dotPrefix_eq (n : Nat) (r s : List Nat) :
       | nil => simp [P512G.get_eq, Function.comp_def, dotPrefix]
       | cons b u => exact congrArg (Nat.add (Nat.mul a b)) (ih t u)
 
--- Only the residue is observed. Sum the products first and mask once.
 theorem mask_dot (q R : Nat) (r s : List Nat) :
     md R (mS q R r s) = md R (dotPrefix (Nat.succ q) r s) := by
   rw [← dotPrefix_eq, mS, md_eq, md_eq]
@@ -306,7 +299,6 @@ theorem hd16 : stD 24 PDW.A91R24.S0 c 16 5 = true := by
 theorem hd21 : stD 24 PDW.A91R24.S0 c 21 4 = true := by
   simp only [P512K.stD, P512K.dL, P512K.bv, P512K.g3, get_eq_nth, fL_eq]
   decide +kernel
--- Share the common form across both routes, checking both expected results.
 local notation "wide64_0" => (p0 24 16 PDW.A91R24.S0 L0r c.o [(2, Lgr2, 107169197446044591708803619600087028108801088429937040969)] (e1 6699503009712062626282177460346635166281197096805696061463140871900810052570311588704104314971686401215568925312807246538652685129457174129492533856526657358815106582408005920227328 9841775947181649565392329430472547587314209217914592475919662245533270622965851999799881072757944016626304427685297944080737424080256531135084923703086708443016228604109218897723392))
 local notation "wide32_0" => (p0 24 16 PDW.A91R24.S0 L0r c.o [(1, Pair54.Groups.Lgr1, 177248510687527203903573885028246776522849479091184273291)] (e1 6699503009712062626282177460346635166281197096805696061463140871900810052570311588704104314971686401215568925312807246538652685129457174129492533856526657358815106582408005920227328 94260555874817504054310135124907457091457166528005706839904947089112808538215680590086663296345022638217622226595247775431370426170167283550244653850862327540957341693461078871113728))
 private theorem both0 : (wide64_0 && wide32_0) = true := by

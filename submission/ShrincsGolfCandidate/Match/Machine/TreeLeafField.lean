@@ -1,32 +1,33 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.NttRun
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
 set_option maxRecDepth 8000
+
 namespace TreeField
-theorem modulus_radix : modulus = high * radix ^ 2 - correction := by decide
-theorem radixValue_radixWords (x : Nat) : radixValue (radixWords x) = x := by
-  have h₀ := Nat.mod_add_div x radix
-  have h₁ := Nat.mod_add_div (x / radix) radix
-  rw [Nat.div_div_eq_div_mul] at h₁
-  simp only [radixValue, radixWords, radix] at *
-  omega
+
 theorem packedWords_bounds {x : Nat} (hx : x < modulus) :
     (packedWords x).1 < 2 ^ 64 ∧ (packedWords x).2.1 < 2 ^ 64 ∧ (packedWords x).2.2 < 2 := by
   simp only [packedWords]
   change x < 358891558861927285684027906275690938369 at hx
   omega
+
 def divStep (v : Nat) : Nat × Nat :=
   let h := v / 2 ^ 121
   let q := h / 135
   let r := h % 135 * 2 ^ 121 + v % 2 ^ 121 + q * correction
   if r + correction < 135 * 2 ^ 121 then (q, r)
   else (q + 1, r + correction - 135 * 2 ^ 121)
+
 theorem divStep_eq {v : Nat} (hv : v < modulus * 2 ^ 32) :
     divStep v = (v / modulus, v % modulus) := by
   unfold divStep
@@ -75,6 +76,7 @@ theorem divStep_eq {v : Nat} (hv : v < modulus * 2 ^ 32) :
     · omega
     · rw [Nat.mul_succ, Nat.add_assoc, Nat.add_sub_of_le hle]
       exact he
+
 theorem divStep_word {r w : Nat} (hr : r < modulus) (hw : w < 2 ^ 32) :
     let v := r * 2 ^ 32 + w
     (divStep v).1 < 2 ^ 32 ∧ (divStep v).2 < modulus := by
@@ -83,66 +85,38 @@ theorem divStep_word {r w : Nat} (hr : r < modulus) (hw : w < 2 ^ 32) :
   rw [divStep_eq hv]
   exact ⟨(Nat.div_lt_iff_lt_mul (by decide : 0 < modulus)).2 (by simpa [Nat.mul_comm] using hv),
     Nat.mod_lt _ (by decide)⟩
+
 def leaves : Fin 4 → Nat := ![512, 992, 512, 412]
 def chains : Fin 4 → Nat := ![21, 22, 21, 22]
 def coefficients : Fin 4 → Nat := ![291, 627, 280, 329]
 def prfCalls : Fin 4 → Nat := ![147, 315, 141, 166]
 def cosets : Fin 4 → Nat := ![21, 22, 21, 18]
 def length (l : Fin 4) : Nat := 2 ^ logLength l
+
 abbrev rawBase : Nat := 0x40000
 abbrev coefBase : Nat := 0x44000
 abbrev workBase : Nat := 0x48000
-abbrev startsBase : Nat := 0x50000
-abbrev endsBase : Nat := 0xd4000
-theorem scratch_bounds (l : Fin 4) :
-    rawBase + 32 * prfCalls l ≤ coefBase ∧
-    coefBase + 24 * coefficients l ≤ workBase ∧
-    workBase + 24 * length l ≤ startsBase ∧
-    startsBase + 24 * (length l * cosets l) ≤ endsBase ∧
-    endsBase + 72 * leaves l ≤ 0x100000 := by
-  fin_cases l <;> decide
-theorem live_positions (l : Fin 4) :
-    0 < length l ∧ coefficients l ≤ length l ∧ leaves l * chains l ≤ length l * cosets l := by
-  fin_cases l <;> decide
+
 def position (l : Fin 4) (leaf chain : Nat) : Nat := leaf * chains l + chain
-def startAddress (l : Fin 4) (leaf chain : Nat) : Nat := startsBase + 24 * position l leaf chain
-theorem position_lt {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
-    (hc : chain < chains l) : position l leaf chain < length l * cosets l := by
-  have h := live_positions l
-  have hm := Nat.mul_le_mul_right (chains l) (show leaf + 1 ≤ leaves l by omega)
-  rw [Nat.succ_mul] at hm
-  unfold position
-  omega
-theorem position_injective {l : Fin 4} {a b c d : Nat} (hb : b < chains l) (hd : d < chains l)
-    (he : position l a b = position l c d) : a = c ∧ b = d := by
-  have rem (x y : Nat) (hy : y < chains l) : position l x y % chains l = y := by
-    rw [position, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hy]
-  have e := congrArg (· % chains l) he
-  rw [rem _ _ hb, rem _ _ hd] at e
-  rw [e] at he
-  exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) (Nat.add_right_cancel he), e⟩
-theorem startAddress_bounds {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
-    (hc : chain < chains l) :
-    (startAddress l leaf chain) % 8 = 0 ∧ startsBase ≤ startAddress l leaf chain ∧
-      startAddress l leaf chain + 24 ≤ endsBase := by
-  have h := position_lt hl hc
-  have h₁ := (scratch_bounds l).2.2.2.1
-  simp only [startAddress, startsBase, endsBase] at h₁ ⊢
-  omega
+
 end TreeField
+
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by
   simp only [BitVec.ult, decide_eq_true_eq]; split <;> rfl
+
 theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat = u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57 := by
   have hh : h.toNat / 2 ^ 57 < 2 ^ 7 := by have := h.isLt; omega
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt (by omega : u.toNat * 2 ^ 7 < 2 ^ 64), Nat.or_comm, h1, Nat.add_comm]
+
 theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := by
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat % 128) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
+
 theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (H / 135 + 1)
@@ -155,6 +129,7 @@ theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
   have hH : H < 2 ^ 40 := by simp only [H]; simp only [legacyFieldModulus] at hV; omega
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
     simp only [S, H, legacyFieldModulus] at * <;> omega
+
 private def mmA : List (BitVec 32) := mulmodC.take 16
 private def mmB : List (BitVec 32) := (mulmodC.drop 16).take 7
 private def mmC : List (BitVec 32) := (mulmodC.drop 23).take 11
@@ -163,7 +138,9 @@ shrincs_block mmSymA := symRun {} mmA 0x1000#64 30
 shrincs_block mmSymB := symRun {} mmB 0x1000#64 30
 shrincs_block mmSymC := symRun {} mmC 0x1000#64 30
 shrincs_block mmSymD := symRun {} mmD 0x1000#64 30
+
 def mulmodClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x17, .x28, .x29, .x30, .x31]
+
 set_option maxHeartbeats 600000 in
 theorem mmA_val (a b c x d e f : Word) (hc : c.toNat ≤ 1) (hf : f.toNat ≤ 1) (hx : x.toNat ≤ 2 ^ 32) (s : MachineState)
     (h10 : s.getReg .x10 = a) (h11 : s.getReg .x11 = b) (h12 : s.getReg .x12 = c) (h13 : s.getReg .x13 = x)
@@ -210,6 +187,7 @@ theorem mmA_val (a b c x d e f : Word) (hc : c.toNat ≤ 1) (hf : f.toNat ≤ 1)
   have := d.isLt; have := e.isLt
   clear h10 h11 h12 h13 h14 h15 h16
   split_ifs at g2 g5 g7 <;> omega
+
 theorem mmB_val (u h : Word) (hu : u.toNat < 2 ^ 33) (s : MachineState) (h6 : s.getReg .x6 = h) (h28 : s.getReg .x28 = u) (pc : Word) :
     let H := u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57
     let t := mmSymB.res.st.toState s pc
@@ -224,6 +202,7 @@ theorem mmB_val (u h : Word) (hu : u.toNat < 2 ^ 33) (s : MachineState) (h6 : s.
   refine ⟨rfl, ?_, trivial⟩
   change (H / 135 + 1) % 2 ^ 64 = _
   omega
+
 theorem mmC_val (u h w q : Word) (hu : u.toNat < 135) (hq : q.toNat ≤ 2 ^ 40) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
     (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (pc : Word) :
     let S := u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 7 * q.toNat
@@ -258,6 +237,7 @@ theorem mmC_val (u h w q : Word) (hu : u.toNat < 135) (hq : q.toNat ≤ 2 ^ 40) 
   clear g1 g2 g3 g4 hSv
   rw [k4, k3]
   refine ⟨by omega, by omega, by omega⟩
+
 theorem mmD_val (S : Nat) (u h w q : Word) (hS : S / 2 ^ 121 ≤ 135) (hS2 : 7 ≤ S) (hq : 1 ≤ q.toNat) (hu : u.toNat = S / 2 ^ 121)
     (hh : h.toNat = S / 2 ^ 64 % 2 ^ 57) (hw : w.toNat = S % 2 ^ 64) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
     (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (h30 : s.getReg .x30 = 135#64) (pc : Word) :
@@ -308,10 +288,12 @@ theorem mmD_val (S : Nat) (u h w q : Word) (hS : S / 2 ^ 121 ≤ 135) (hS2 : 7 �
     · apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
     · apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; change 0 = _; omega
     · exact congrArg BitVec.toNat (BitVec.sub_zero q)
+
 private theorem mmIndA : allPcIndep mmA = true := rfl
 private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
+
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
     (hacc : acc < legacyFieldModulus) (hx : x ≤ 2 ^ 32) (hcP : c < legacyFieldModulus) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
@@ -391,23 +373,28 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
     split_ifs with h
     · rw [(hm1 h).1]; rfl
     · exact (hm2 h).1.symm
+
 namespace SeedD
+
 abbrev Pair := Word × Word
 def val (p : Pair) : Nat := p.1.toNat + 2^64 * p.2.toNat
 def carry (x y : Word) : Word := if (x+y).ult x then 1 else 0
 def keep (p : Pair) : Bool := p.2 != 0xffffffffffffffff#64 || p.1.ult 0xffffffffffffff61#64
+
 theorem keep_iff (p : Pair) : keep p = true ↔ val p < P_D := by
   unfold keep val P_D
   simp only [Bool.or_eq_true, bne_iff_ne, BitVec.ult, decide_eq_true_eq,
     ne_eq, ← BitVec.toNat_inj, BitVec.reduceToNat]
   have := p.2.isLt
   omega
+
 theorem carry_eq (x y : Word) :
     (x+y).toNat + 2^64 * (carry x y).toNat = x.toNat + y.toNat ∧ (carry x y).toNat ≤ 1 := by
   have hx := x.isLt
   have hy := y.isLt
   simp only [carry, BitVec.ult, BitVec.toNat_add, decide_eq_true_eq]
   split <;> simp only [show (1 : Word).toNat = 1 from rfl, show (0 : Word).toNat = 0 from rfl] <;> omega
+
 def add (p q : Pair) : Pair :=
   let lo := p.1 + q.1
   let u := p.2 + q.2
@@ -415,11 +402,13 @@ def add (p q : Pair) : Pair :=
   let hi := u + t
   let ov := carry p.2 q.2 ||| carry u t
   if ov != 0#64 || !keep (lo,hi) then (lo + 159, hi + carry lo 159) else (lo,hi)
+
 theorem val_lt (p : Pair) : val p < 2^128 := by
   have := p.1.isLt
   have := p.2.isLt
   unfold val
   omega
+
 theorem sum_eq (p q : Pair) :
     let t := carry p.1 q.1
     let u := p.2 + q.2
@@ -434,12 +423,14 @@ theorem sum_eq (p q : Pair) :
   simp only [ne_eq, BitVec.or_eq_zero_iff]
   simp only [← BitVec.toNat_inj, BitVec.reduceToNat]
   split <;> omega
+
 theorem fold_eq (p : Pair) :
     val (p.1 + 159, p.2 + carry p.1 159) = (val p + 159) % 2^128 := by
   have hc := (carry_eq p.1 159).1
   have h := val_lt (p.1 + 159, p.2 + carry p.1 159)
   simp only [val, BitVec.toNat_add, BitVec.reduceToNat] at hc h ⊢
   omega
+
 theorem add_eq {p q : Pair} (hp : val p < P_D) (hq : val q < P_D) :
     val (add p q) = (val p + val q) % P_D := by
   have e := sum_eq p q
@@ -466,17 +457,22 @@ theorem add_eq {p q : Pair} (hp : val p < P_D) (hq : val q < P_D) :
       simp only [hk, Bool.not_false, Bool.or_true, if_true, hr]
       unfold P_D at *
       omega
+
 def limbs (x : BitVec 128) : Pair :=
   (BitVec.ofNat 64 x.toNat, BitVec.ofNat 64 (x.toNat / 2^64))
+
 theorem val_limbs (x : BitVec 128) : val (limbs x) = x.toNat := by
   have := x.isLt
   simp only [limbs, val, BitVec.toNat_ofNat]
   omega
+
 def halves (xs : List (BitVec 256)) : List Pair :=
   xs.flatMap fun a => [limbs (a.extractLsb' 0 128), limbs (a.extractLsb' 128 128)]
+
 def compact (xs : List (BitVec 256)) : List Pair :=
   let ds := (halves xs).filter keep
   ds ++ List.replicate (2 * D_CALLS - ds.length) (0,0)
+
 theorem compact_eq (xs : List (BitVec 256)) : (compact xs).map val = seedDiffs xs := by
   have eq : ((halves xs).filter keep).map val =
       (xs.flatMap fun a => [(a.extractLsb' 0 128).toNat, (a.extractLsb' 128 128).toNat]).filter (· < P_D) := by
@@ -492,12 +488,14 @@ theorem compact_eq (xs : List (BitVec 256)) : (compact xs).map val = seedDiffs x
   dsimp only
   rw [List.map_append, List.map_replicate, eq, len]
   rfl
+
 theorem compact_lt (xs : List (BitVec 256)) : ∀ p ∈ compact xs, val p < P_D := by
   intro p hp
   rcases List.mem_append.mp hp with hf | hz
   · exact (keep_iff p).mp (List.mem_filter.mp hf).2
   · obtain ⟨_,rfl⟩ := List.mem_replicate.mp hz
     decide
+
 theorem halves_length (xs : List (BitVec 256)) : (halves xs).length = 2 * xs.length := by
   induction xs with
   | nil => rfl
@@ -505,6 +503,7 @@ theorem halves_length (xs : List (BitVec 256)) : (halves xs).length = 2 * xs.len
     unfold halves at *
     rw [List.flatMap_cons, List.length_append, List.length_cons (a := a), ih]
     simp; omega
+
 theorem compact_len (xs : List (BitVec 256)) (h : xs.length = D_CALLS) :
     (compact xs).length = 126 := by
   have hn := halves_length xs
@@ -514,10 +513,12 @@ theorem compact_len (xs : List (BitVec 256)) (h : xs.length = D_CALLS) :
   rw [List.length_append, List.length_replicate]
   unfold D_CALLS at *
   omega
+
 def update : List Pair → List Pair
   | [] => []
   | [p] => [p]
   | p :: q :: ps => add p q :: update (q :: ps)
+
 theorem update_eq : ∀ ps : List Pair, (∀ p ∈ ps, val p < P_D) →
     (update ps).map val = diffStep (ps.map val) ∧ (∀ p ∈ update ps, val p < P_D)
   | [], h => ⟨rfl,h⟩
@@ -531,10 +532,12 @@ theorem update_eq : ∀ ps : List Pair, (∀ p ∈ ps, val p < P_D) →
     rcases List.mem_cons.mp hx with rfl | hx
     · rw [ha]; exact Nat.mod_lt _ (by decide)
     · exact hb _ hx
+
 def outputs : Nat → List Pair → List Node
   | 0, _ => []
   | 1, ps => [seedNode (BitVec.ofNat 128 (val (ps.headD (0,0))))]
   | n+2, ps => seedNode (BitVec.ofNat 128 (val (ps.headD (0,0)))) :: outputs (n+1) (update ps)
+
 theorem outputs_eq : ∀ n ps, (∀ p ∈ ps, val p < P_D) →
     outputs n ps = seedRow n (ps.map val)
   | 0, _, _ => rfl
@@ -543,13 +546,17 @@ theorem outputs_eq : ∀ n ps, (∀ p ∈ ps, val p < P_D) →
     obtain ⟨he,hb⟩ := update_eq ps h
     rw [outputs, seedRow, outputs_eq (n+1) _ hb, he]
     cases ps <;> rfl
+
 theorem seeds (xs : List (BitVec 256)) (n : Nat) :
     outputs n (compact xs) = seedRow n (seedDiffs xs) := by
   rw [outputs_eq _ _ (compact_lt xs), compact_eq]
+
 open ShrincsGolfCandidate.S2769.Machine.Sr
+
 def ltBit (x y : Word) : Word := if x.ult y then 1 else 0
 def flag (lo hi : Word) : Word :=
   ltBit lo 0xffffffffffffff61#64 ||| ltBit hi 0xffffffffffffffff#64
+
 theorem flag_eq (lo hi : Word) : flag lo hi = if keep (lo,hi) then 1 else 0 := by
   have he : hi.ult 0xffffffffffffffff#64 = true ↔ hi ≠ 0xffffffffffffffff#64 := by
     simp only [BitVec.ult, decide_eq_true_eq, ne_eq, ← BitVec.toNat_inj, BitVec.reduceToNat]
@@ -557,6 +564,7 @@ theorem flag_eq (lo hi : Word) : flag lo hi = if keep (lo,hi) then 1 else 0 := b
     omega
   simp only [flag, ltBit, keep, Bool.or_eq_true, bne_iff_ne, he]
   split_ifs <;> first | rfl | tauto
+
 def rawAdd (p q : Pair) : Pair :=
   let lo := p.1 + q.1
   let u := p.2 + q.2
@@ -565,6 +573,7 @@ def rawAdd (p q : Pair) : Pair :=
   let ov := carry p.2 q.2 ||| carry u t
   let w := (0#64 - (ov ||| (flag lo hi ^^^ 1#64))) &&& 159#64
   (lo + w, hi + carry lo w)
+
 theorem rawAdd_eq (p q : Pair) : rawAdd p q = add p q := by
   have hb (x y : Word) : carry x y = 0#64 ∨ carry x y = 1#64 := by
     unfold carry
@@ -579,6 +588,7 @@ theorem rawAdd_eq (p q : Pair) : rawAdd p q = add p q := by
   rcases hb p.2 q.2 with h | h <;> rw [h] <;>
     rcases hb (p.2+q.2) t with k | k <;> rw [k] <;>
     cases hk : keep (lo,hi) <;> simp [hc]
+
 shrincs_block dAdd := symRun {} ((CODE_SG_seed_d.drop 56).take 17) 0x1000#64 17
 theorem add_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 56) :
     ∃ t, Stp signImage SG_PC_seed_d 17 73 [.x5,.x6,.x7,.x28,.x29,.x30] s t ∧
@@ -589,10 +599,13 @@ theorem add_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 56) :
   · rw [SymState.toState_pc]; dsimp only [dAdd.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   · rw [← rawAdd_eq]
     rfl
+
 def readPair (s : MachineState) (a : Word) : Pair := (s.getMem a,s.getMem (a+8#64))
 def storePair (s t : MachineState) (a : Word) (p : Pair) : Prop :=
   ∀ x, t.getMem x = if x = a+8#64 then p.2 else if x = a then p.1 else s.getMem x
+
 abbrev changes : List Reg := [.x5,.x6,.x7,.x10,.x14,.x15,.x16,.x17,.x28,.x29,.x30]
+
 shrincs_block dRead := symRun {} ((CODE_SG_seed_d.drop 52).take 4) 0x1000#64 4
 theorem read_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
     (h0 : Ok (s.getReg .x10)) (h8 : Ok (s.getReg .x10 + 8#64))
@@ -609,6 +622,7 @@ theorem read_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
   · unfold readPair
     rw [BitVec.add_assoc]
     rfl
+
 shrincs_block dStore := symRun {} ((CODE_SG_seed_d.drop 73).take 4) 0x1000#64 4
 theorem store_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 73)
     (h0 : Ok (s.getReg .x10)) (h8 : Ok (s.getReg .x10 + 8#64)) :
@@ -619,6 +633,7 @@ theorem store_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 73)
     exact ⟨h8,h0⟩), ?_, SymState.regsPreserved rfl s _⟩, rfl, fun a => by
       simp only [SymState.toState_getMem, dStore.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
   rw [SymState.toState_pc]; dsimp only [dStore.res, E.eval]; exact pcF (by sr_c) rfl rfl
+
 theorem pair_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
     (h0 : Ok (s.getReg .x10)) (h8 : Ok (s.getReg .x10 + 8#64))
     (h16 : Ok (s.getReg .x10 + 16#64)) (h24 : Ok (s.getReg .x10 + 24#64)) :
@@ -635,12 +650,16 @@ theorem pair_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
   rw [x] at j
   rw [x,r] at z
   exact ⟨t,(h.trans k changes).trans l changes,j,fun a => by rw [z,n,m]⟩
+
 abbrev ptr (n : Nat) := BitVec.ofNat 64 n
+
 def Cells (s : MachineState) (a : Nat) : List Pair → Prop
   | [] => True
   | p :: ps => readPair s (ptr a) = p ∧ Cells s (a+16) ps
+
 def Outside (s t : MachineState) (a b : Nat) : Prop :=
   ∀ x : Word, x.toNat < a ∨ b ≤ x.toNat → t.getMem x = s.getMem x
+
 theorem Cells.frame {s t : MachineState} {ps : List Pair} {a : Nat}
     (h : Cells s a ps) (hl : a+16*ps.length ≤ MEMORY_BYTES)
     (he : ∀ x : Word, a ≤ x.toNat → x.toNat < a+16*ps.length → t.getMem x = s.getMem x) :
@@ -654,6 +673,7 @@ theorem Cells.frame {s t : MachineState} {ps : List Pair} {a : Nat}
     have e8 : (ptr a + 8#64).toNat = a + 8 := by rw [ad8]; exact tn (by omega)
     exact ⟨by unfold readPair; rw [he _ (by omega) (by omega), he (ptr a+8#64) (by omega) (by omega)]; exact h.1,
       ih h.2 (by omega) (fun x l u => he x (by omega) (by omega))⟩
+
 theorem storePair.out {s t : MachineState} {p : Pair} {a : Nat}
     (h : storePair s t (ptr a) p) (ha : a+16 ≤ MEMORY_BYTES) :
     readPair t (ptr a) = p ∧ Outside s t a (a+16) := by
@@ -666,6 +686,7 @@ theorem storePair.out {s t : MachineState} {p : Pair} {a : Nat}
   · intro x hx
     rw [h,if_neg (show x ≠ ptr a + 8#64 by rintro rfl; omega),
       if_neg (show x ≠ ptr a by rintro rfl; omega)]
+
 theorem update_step {s : MachineState} {a : Nat} {p q : Pair} {ps : List Pair}
     (hp : s.pc = ad SG_PC_seed_d 52) (hx : s.getReg .x10 = ptr a)
     (hy : s.getReg .x11 = ptr (a+16*(ps.length+1)))
@@ -704,7 +725,9 @@ theorem update_step {s : MachineState} {a : Nat} {p q : Pair} {ps : List Pair}
     unfold readPair
     rw [f (ptr a) (by omega),f (ptr a+8#64) (by omega)]
     exact r
+
 abbrev rowChanges : List Reg := [.x5,.x6,.x7,.x10,.x12,.x14,.x15,.x16,.x17,.x28,.x29,.x30]
+
 shrincs_block dEmit := symRun {} ((CODE_SG_seed_d.drop 45).take 7) 0x1000#64 7
 theorem emit_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 45)
     (h0 : Ok (s.getReg .x12)) (h8 : Ok (s.getReg .x12 + 8#64)) :
@@ -717,15 +740,18 @@ theorem emit_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 45)
       simp only [SymState.toState_getMem, dEmit.res, memEval, Addr.eval, E.eval, BitVec.add_zero,readPair]
       rfl⟩
   rw [SymState.toState_pc]; dsimp only [dEmit.res, E.eval]; exact pcT (by sr_c) rfl rfl
+
 shrincs_block dBack := symRun {} ((CODE_SG_seed_d.drop 77).take 1) 0x1000#64 1
 theorem back_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 77) :
     ∃ t, Stp signImage SG_PC_seed_d 1 45 [] s t ∧ ∀ x, t.getMem x = s.getMem x := by
   refine ⟨_, ⟨symRun_reloc dBack rfl (CodeAt.sub codeAt_SG_seed_d 77 1 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dBack.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
 def Nodes (s : MachineState) (a : Nat) : List Node → Prop
   | [] => True
   | p :: ps => seedNode (BitVec.ofNat 128 (val (readPair s (ptr a)))) = p ∧ Nodes s (a+16) ps
+
 theorem update_length (ps : List Pair) : (update ps).length = ps.length := by
   induction ps with
   | nil => rfl
@@ -733,9 +759,11 @@ theorem update_length (ps : List Pair) : (update ps).length = ps.length := by
     cases ps with
     | nil => rfl
     | cons q qs => rw [update,List.length_cons,ih,List.length_cons]; rfl
+
 def RowFrame (s t : MachineState) (a b : Nat) : Prop :=
   ∀ x : Word, (x.toNat < 0x610000 ∨ 0x6107e0 ≤ x.toNat) →
     (x.toNat < a ∨ b ≤ x.toNat) → t.getMem x = s.getMem x
+
 theorem emit_loop {s : MachineState} {a n : Nat} {ps : List Pair}
     (hp : s.pc = ad SG_PC_seed_d 45) (hx : s.getReg .x11 = 0x6107d0#64)
     (hy : s.getReg .x12 = ptr a) (hz : s.getReg .x13 = ptr (a+16*(n+1)))
@@ -792,7 +820,9 @@ theorem emit_loop {s : MachineState} {a n : Nat} {ps : List Pair}
       exact r
     rw [e]
     rfl
+
 abbrev allChanges : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30]
+
 shrincs_block dInit := symRun {} ((CODE_SG_seed_d.drop 41).take 4) 0x1000#64 4
 theorem init_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 41) :
     ∃ t, Stp signImage SG_PC_seed_d 4 45 [.x11,.x12,.x13] s t ∧
@@ -801,6 +831,7 @@ theorem init_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 41) :
   refine ⟨_, ⟨symRun_reloc dInit rfl (CodeAt.sub codeAt_SG_seed_d 41 4 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dInit.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
 theorem row_step {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 41) (hx : xs.length = D_CALLS)
     (hc : Cells s 0x610000 (compact xs)) :
@@ -812,7 +843,9 @@ theorem row_step {s : MachineState} {xs : List (BitVec 256)}
     (by decide) len (hc.frame (by rw [len]; decide) (fun x _ _ => m x))
   rw [seeds] at c
   exact ⟨t,h.trans z allChanges,c,fun x l b => (f x l b).trans (m x)⟩
+
 abbrev filterChanges : List Reg := [.x10,.x11,.x14,.x15,.x16,.x17]
+
 shrincs_block dFilter := symRun {} ((CODE_SG_seed_d.drop 25).take 11) 0x1000#64 11
 theorem filter_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 25)
     (h0 : Ok (s.getReg .x10)) (h8 : Ok (s.getReg .x10 + 8#64))
@@ -833,6 +866,7 @@ theorem filter_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 25)
     unfold readPair
     rw [← eq]
     rfl
+
 shrincs_block dPad := symRun {} ((CODE_SG_seed_d.drop 37).take 4) 0x1000#64 4
 theorem pad_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 37)
     (h0 : Ok (s.getReg .x11)) (h8 : Ok (s.getReg .x11 + 8#64)) :
@@ -843,6 +877,7 @@ theorem pad_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 37)
     exact ⟨h8,h0⟩), ?_, SymState.regsPreserved rfl s _⟩, rfl,fun a => by
       simp only [SymState.toState_getMem, dPad.res, memEval, Addr.eval, E.eval, BitVec.add_zero]; rfl⟩
   rw [SymState.toState_pc]; dsimp only [dPad.res, E.eval]; exact pcF (by sr_c) rfl rfl
+
 shrincs_block dCheck := symRun {} ((CODE_SG_seed_d.drop 36).take 1) 0x1000#64 1
 theorem check_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 36) :
     ∃ t, Stp signImage SG_PC_seed_d 1 (if s.getReg .x11 = s.getReg .x13 then 41 else 37) [] s t ∧
@@ -850,12 +885,14 @@ theorem check_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 36) :
   refine ⟨_, ⟨symRun_reloc dCheck rfl (CodeAt.sub codeAt_SG_seed_d 36 1 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dCheck.res, E.eval]; exact pcT (by sr_c) rfl rfl
+
 theorem Outside.front {s t : MachineState} {a b : Nat} (h : Outside s t (a+16) b)
     (hi : a+16 ≤ MEMORY_BYTES) : readPair t (ptr a) = readPair s (ptr a) := by
   have e0 : (ptr a).toNat = a := tn (by omega)
   have e8 : (ptr a + 8#64).toNat = a+8 := by rw [ad8]; exact tn (by omega)
   unfold readPair
   rw [h (ptr a) (by omega),h (ptr a+8#64) (by omega)]
+
 theorem pad_loop {s : MachineState} {a n : Nat}
     (hp : s.pc = ad SG_PC_seed_d 37) (hy : s.getReg .x11 = ptr a)
     (hz : s.getReg .x13 = ptr (a+16*(n+1))) (ha : a % 8 = 0)
@@ -881,6 +918,7 @@ theorem pad_loop {s : MachineState} {a n : Nat}
     have step := h.trans z [.x11]
     rw [show 4+4*(n+1) = 4*(n+1+1) by omega] at step
     exact ⟨t,step,⟨(f.front (by omega)).trans r,c⟩,fun x g => (f x (by omega)).trans (o x (by omega))⟩
+
 theorem pad_start {s : MachineState} {a n : Nat}
     (hp : s.pc = ad SG_PC_seed_d 36) (hy : s.getReg .x11 = ptr a)
     (hz : s.getReg .x13 = ptr (a+16*n)) (ha : a % 8 = 0)
@@ -898,6 +936,7 @@ theorem pad_start {s : MachineState} {a n : Nat}
     rw [if_neg ne] at h
     obtain ⟨t,z,c,f⟩ := pad_loop h.pc ((h.keep .x11).trans hy) ((h.keep .x13).trans hz) ha hi
     exact ⟨t,h.trans z filterChanges,c,fun x g => (f x g).trans (m x)⟩
+
 theorem compact_loop {s : MachineState} {a b n : Nat} {ps : List Pair}
     (hp : s.pc = ad SG_PC_seed_d (if ps = [] then 36 else 25))
     (hx : s.getReg .x10 = ptr a) (hy : s.getReg .x11 = ptr b)
@@ -950,6 +989,7 @@ theorem compact_loop {s : MachineState} {a b n : Nat} {ps : List Pair}
       rw [show n-((ps.filter keep).length+1) = n-1-(ps.filter keep).length by omega]
       exact ⟨t,by convert step using 1; omega,⟨(f.front (by omega)).trans r,c⟩,
         fun x g => (f x (by omega)).trans (o x (by omega))⟩
+
 shrincs_block dStart := symRun {} ((CODE_SG_seed_d.drop 23).take 2) 0x1000#64 2
 theorem start_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 23) :
     ∃ t, Stp signImage SG_PC_seed_d 2 25 [.x10,.x11] s t ∧
@@ -958,6 +998,7 @@ theorem start_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 23) :
   refine ⟨_, ⟨symRun_reloc dStart rfl (CodeAt.sub codeAt_SG_seed_d 23 2 (by decide)) s hp (by trivial),
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dStart.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
 theorem finish {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 23) (he : s.getReg .x13 = 0x6107e0#64)
     (hx : xs.length = D_CALLS) (hc : Cells s 0x610000 (halves xs)) :
@@ -981,5 +1022,7 @@ theorem finish {s : MachineState} {xs : List (BitVec 256)}
     rw [MachineState.getReg_setPC, st.keep x g]
   · intro x g b
     exact (o x g b).trans ((f x g).trans (m x))
+
 end SeedD
+
 end ShrincsGolfCandidate.S2769.Machine

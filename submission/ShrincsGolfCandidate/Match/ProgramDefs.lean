@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelScheme
 
-/-! Common interface for machine refinement, completeness and security. -/
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme

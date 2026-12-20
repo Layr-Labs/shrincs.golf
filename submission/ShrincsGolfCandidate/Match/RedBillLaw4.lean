@@ -8,10 +8,6 @@ import ShrincsGolfCandidate.Match.RedPkKFloor
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.RedPkESite
 
-/-! Reveal the actual visible records. In a hidden HT the posterior
-price follows from the fresh-bank price. At unpublished F tops the
-corresponding calls are already included in the global replay event. -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -19,6 +15,15 @@ local notation "cE" => PkE.circuitCharge
 open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+
+theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
+    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) =
+      expectedValue ($ᵗ Plant) fun w => f w w :=
+  PkE.plant_rem f hf
+
+theorem merkle_sq : mM + 2 * mG ≤ cE := Leak.merkle_sq
+theorem wots_sq : mW + 2 * mG ≤ cE := Leak.wots_sq
+theorem dead_sq : 2 ^ 60 * mG ≤ cE := Leak.dead_sq
 
 open S2795.BudF (pr)
 open PkF.HT (Draw factor)
@@ -94,8 +99,6 @@ theorem regular_zero_false (hc : SignedConsistent sd sw)
 
 end ShrincsGolfCandidate.S2769.Red
 
-/-! # Package K in the words of the outline (`PkK.lean`): H2 of `BillDet.lean` -/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkK
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -105,7 +108,6 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 open scoped ENNReal
 
-/-- H2. -/
 theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram Q_KEYGEN
     (fun h sk => by change Q_KEYGEN ≤ calls h (some <$> keygenIdeal sk); rw [calls_map]; exact calls_keygenIdeal_ge h sk) adv Q hQ
@@ -120,6 +122,10 @@ open ShrincsGolfCandidate.S2795.Security (ofQ)
 open ShrincsGolfCandidate.S2795.Transfer
 open scoped ENNReal
 
+theorem trees_fail_tight :
+    Pr[fun w : Plant => ¬ TreesOk w.vals w.sr | $ᵗ Plant] ≤ ofQ (1 / 2 ^ 136) :=
+  PkI.trees_fail_tight
+
 theorem trees_fail :
     Pr[fun w : Plant => ¬ TreesOk w.vals w.sr | $ᵗ Plant] ≤ ofQ (33 / 10 / 2 ^ 130) :=
   PkI.trees_fail
@@ -130,9 +136,6 @@ theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KE
 
 end ShrincsGolfCandidate.S2769.Red
 
-/-! Marginal and joint posterior laws for the two merge parents enter the
-union potential together. The non-merge estimate is independent of the
-argument that a repeat class is charged at most once. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -142,7 +145,6 @@ open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- The non-merge field of GuessLaws. -/
 def OtherGuesses : Prop :=
   ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
     SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →

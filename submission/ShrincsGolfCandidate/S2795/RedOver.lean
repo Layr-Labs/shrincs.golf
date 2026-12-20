@@ -4,42 +4,24 @@ import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedBias
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 
-/-!
-# The planted hash function (`RedOver.lean`)
-
-`HTab` holds one 256-bit answer for every call that the honest signer may make: PRF calls, salt calls, first and last calls of all sites, and
-counter calls. `planted sk t base` answers these calls from `t` and every other query from `base`.
-
-* A doubled node has two answers, `mid s` at the node's query and `last s` at the second call, which hashes `mid s`.
-* The table of counter answers is for carry 0; the planted answer is shifted to the carry of the leaf's lowest path node (`shiftAns`).
-  Only the counters that the signer asks for are planted (`Reads`), so later counters stay fresh.
-* `H_msg` is not planted.
-
-`planted_*` say what each kind of query returns, and `eval_search_planted` that the signer's search depends on the counter table alone.
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-! ### Table -/
 
 abbrev CtrN : Type := Fin (2 ^ 24)
 def ctrN (c : Nat) : CtrN := ⟨c % 2 ^ 24, Nat.mod_lt _ (by decide)⟩
 
-/-- Honest calls. -/
 inductive HKey where
   | prf (c : PrfCall)
   | msg (m : Message)
-  /-- First call of a doubled node. -/
   | mid (s : Site)
-  /-- Last call of a site. -/
   | last (s : Site)
   | wots (w : WotsLeaf) (c : CtrN)
 
 abbrev HTab : Type := HKey → BitVec 256
 
-/-- Guard chain starts and group coefficients from all PRF answers. -/
 def prfPlant (pa : PrfCall → BitVec 256) : (GuardSeed → BitVec 128) × CoefTab :=
   (fun g => (pa (.guard g.pos g.owner ⟨g.leaf.val / 2, by omega⟩)).extractLsb' (128 * (g.leaf.val % 2)) 128, (prfCoefs pa).2)
 
@@ -48,21 +30,16 @@ def valsOf (x : (GuardSeed → BitVec 128) × CoefTab) (av mv : Site → BitVec 
 
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) (fun s => t (.last s)) fun s => t (.mid s)
 
-/-- Counter answers of leaf `w`, for carry 0. -/
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
 
-/-- The signer's decoder at carry 0. -/
 abbrev dec0 (l : Nat) : BitVec 256 → Option (List Nat) := decodeHWotsTarget l 0
 
-/-- The signer asks for counter `c` of a leaf of layer `l` with counter answers `f`. -/
 def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (dec0 l) (skipOK l) f c 0 SKIP_K
 
-/-- Result of the search: counter and word, or `none` if the leaf fails. -/
 def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (dec0 l) (skipOK l) f (htMaxCtr l) 0 SKIP_K
 
 theorem htMaxCtr_le24 : ∀ l < 4, htMaxCtr l ≤ 2 ^ 24 := by decide
 
-/-! ### Places -/
 
 open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
@@ -190,7 +167,6 @@ theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : ke
     obtain ⟨rfl, e, -⟩ := wotsQuery_inj c.isLt c'.isLt (Option.some.inj (h.trans h'.symm))
     rw [Fin.ext e]
 
-/-- Where the table goes. -/
 noncomputable def plan (sk : SecretKey) : Gen.Plan HKey Query (BitVec 256) where
   rk := keyRk
   loc := keyLoc sk
@@ -199,10 +175,8 @@ noncomputable def plan (sk : SecretKey) : Gen.Plan HKey Query (BitVec 256) where
   enc_dep _ _ _ h := keyEnc_dep h
   inj := keyLoc_inj sk
 
-/-- **`base` with the honest answers `t` planted.** -/
 noncomputable def planted (sk : SecretKey) (t : HTab) (base : Hash) : Hash := (plan sk).plant t base
 
-/-! ### What the planted hash returns -/
 
 section
 variable (sk : SecretKey) (t : HTab) (base : Hash)
@@ -211,6 +185,8 @@ theorem planted_key {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : plante
 theorem planted_other {q : Query} (h : ∀ k, keyLoc sk t k ≠ some q) : planted sk t base q = base q := (plan sk).plant_none h base
 
 theorem planted_prf (c : PrfCall) : planted sk t base (prfQuery (skSeedOf sk) c) = t (.prf c) := planted_key sk t base (k := .prf c) rfl
+theorem planted_msg (m : Message) : planted sk t base (wirePrfMsg (skPrfOf sk) m) = t (.msg m) := planted_key sk t base (k := .msg m) rfl
+
 theorem callAns_extra {s : Site} (h : siteExtra s ≠ 0) : callAns t.vals s 0 = t (.mid s) := if_neg (Ne.symm h)
 
 theorem planted_site : SiteAgrees (planted sk t base) t.vals where
@@ -225,7 +201,6 @@ theorem planted_site : SiteAgrees (planted sk t base) t.vals where
     have e : callAns t.vals s (0 + 1) = t (.last s) := by unfold callAns; rw [if_pos (by omega)]; rfl
     rw [callAns_extra t h, planted_key sk t base (k := .last s) (by dsimp only [keyLoc]; rw [if_neg h]), e]; rfl
 
-/-- A counter that the signer asks for, at the honest pair. -/
 theorem planted_wots {w : WotsLeaf} {c : Nat} (h : Reads w.l.val (t.raw w) c) :
     planted sk t base (wotsQuery w c (msgPair t.vals w).1 (msgPair t.vals w).2) = shiftAns w.l (auth0CarryOf t.vals w) (t.raw w c) := by
   have hc : c % 2 ^ 24 = c := Nat.mod_eq_of_lt (lt_of_lt_of_le h.1 (htMaxCtr_le24 _ w.l.isLt))
@@ -233,7 +208,6 @@ theorem planted_wots {w : WotsLeaf} {c : Nat} (h : Reads w.l.val (t.raw w) c) :
   dsimp only [keyLoc]
   rw [show (ctrN c).val = c from hc, if_pos h]
 
-/-- Any other counter call is fresh. -/
 theorem planted_wots_other {w : WotsLeaf} {c : Nat} {lt rt : Node} (hc : c < 2 ^ 24) (h : ¬ ((lt, rt) = msgPair t.vals w ∧ Reads w.l.val (t.raw w) c)) :
     planted sk t base (wotsQuery w c lt rt) = base (wotsQuery w c lt rt) := by
   refine planted_other sk t base fun k hk => ?_
@@ -244,7 +218,6 @@ theorem planted_wots_other {w : WotsLeaf} {c : Nat} {lt rt : Node} (hc : c < 2 ^
     obtain ⟨rfl, rfl, h1, h2⟩ := wotsQuery_inj c'.isLt hc (Option.some.inj hk)
     exact h ⟨Prod.ext h1.symm h2.symm, hr⟩
 
-/-- A first call of a site on other inputs is fresh. -/
 theorem planted_frame {q : Query} {s : Site} {xs : List Node} (hf : frame q = some (s, xs)) (h : xs ≠ (parents s).map (labelNode t.vals)) :
     planted sk t base q = base q := by
   obtain ⟨rfl, hl⟩ := siteQuery_of_frame hf
@@ -259,7 +232,6 @@ theorem planted_frame {q : Query} {s : Site} {xs : List Node} (hf : frame q = so
     dsimp only [keyLoc] at hk; split_ifs at hk
     exacts [key s' (Option.some.inj hk), siteQuery_ne_siteRepQuery _ _ _ _ _ (Option.some.inj hk).symm]
 
-/-- A second call of a doubled node on another first answer is fresh. -/
 theorem planted_rep {q : Query} {s : Site} {i : Nat} {x : BitVec 256} (hf : repFrame q = some (s, i, x)) (h : x ≠ callAns t.vals s i) :
     planted sk t base q = base q := by
   obtain ⟨rfl, hi⟩ := siteRepQuery_of_repFrame hf
@@ -276,7 +248,6 @@ theorem planted_rep {q : Query} {s : Site} {i : Nat} {x : BitVec 256} (hf : repF
     · obtain ⟨rfl, -, e⟩ := siteRepQuery_inj (Nat.pos_of_ne_zero h2) hi (Option.some.inj hk)
       exact h e.symm
 
-/-- Queries of no honest kind are fresh, among them all of `H_msg`, and PRF and salt calls with another key. -/
 theorem planted_fresh {q : Query} (h1 : frame q = none) (h2 : repFrame q = none) (h3 : prfFrame (skSeedOf sk) q = none)
     (h4 : ∀ m, q ≠ wirePrfMsg (skPrfOf sk) m) (h5 : wotsFrame q = none) : planted sk t base q = base q := by
   refine planted_other sk t base fun k hk => ?_
@@ -296,7 +267,6 @@ theorem planted_hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m)
   have ht := (queryTag_keyLoc hk).symm.trans (queryTag_wireHMsg _ _)
   cases k <;> (dsimp only [keyTag] at ht; exact absurd ht (by decide))
 
-/-! ### What the signer computes -/
 
 theorem planted_prfCoefs : (fun c => planted sk t base (prfQuery (skSeedOf sk) c)) = fun c => t (.prf c) := funext (planted_prf sk t base)
 
@@ -305,11 +275,9 @@ theorem planted_treeStarts (l : Fin 4) (tree : TreeN l.val) : TreeStarts (plante
 theorem planted_guardStarts (pos : PosN) : GuardStarts (planted sk t base) (skSeedOf sk) t.vals pos := fun o x =>
   (congrArg (fun a : BitVec 256 => a.extractLsb' (128 * (x.val % 2)) 128) (planted_prf sk t base (.guard pos o ⟨x.val / 2, by omega⟩))).symm
 
-/-- The public key. -/
 theorem eval_keygen_planted : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) = pkRootOf (t (.last topRootSite)) :=
   eval_keygenIdeal (planted_site sk t base) sk (planted_treeStarts sk t base 3 _)
 
-/-- **The signer's search depends on the counter table alone**: counter, word and failure do not depend on the circuit. -/
 theorem eval_search_planted (w : WotsLeaf) : evalWithAnswerFn (planted sk t base)
     (searchSkipM (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (msgPair t.vals w).1 (msgPair t.vals w).2)
       (decodeHWotsTarget w.l.val (auth0CarryOf t.vals w)) (skipOK w.l.val) (htMaxCtr w.l.val) 0 SKIP_K) = searchRaw w.l.val (t.raw w) := by

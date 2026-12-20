@@ -138,6 +138,7 @@ theorem xor_one_eq (i : Nat) : i ^^^ 1 = if i % 2 = 0 then i + 1 else i - 1 := b
 theorem xor_one_lt {i n : Nat} (h : i < 2 * n) : i ^^^ 1 < 2 * n := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_div (i : Nat) : (i ^^^ 1) / 2 = i / 2 := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_ne (i : Nat) : i ^^^ 1 ≠ i := by rw [xor_one_eq]; split_ifs <;> omega
+
 /-! ### Addresses -/
 
 abbrev PosN : Type := Fin (2 ^ 37)
@@ -145,6 +146,7 @@ abbrev TreeN (l : Nat) : Type := Fin (2 ^ htTreeBits l)
 abbrev OwnerN (pos r : Nat) : Type := Fin (nOwners (posU pos) r)
 
 def posFin (p : HTPos) : PosN := ⟨p.nat, p.nat_lt⟩
+
 /-- A WOTS+C leaf. -/
 structure WotsLeaf where
   l : Fin 4
@@ -416,6 +418,7 @@ theorem queryTag_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : queryTag (
 theorem htNodeExtra_le (l k : Nat) : htNodeExtra l k ≤ 1 := by unfold htNodeExtra; split_ifs <;> decide
 theorem siteExtra_le (s : Site) : siteExtra s ≤ 1 := by
   cases s <;> first | exact htNodeExtra_le _ _ | exact Nat.zero_le _
+
 theorem siteRed_guard (pos ow lf st a) : siteRed (.bgsGuard pos ow lf st) a = ftsRed 14 2 st.val a := by
   unfold siteRed ftsRed; by_cases h : st.val = 0 <;> simp [h]
 theorem siteRed_edge (pos r ow d idx st a) : siteRed (.bgsEdge pos r ow d idx st) a = ftsRed r.val d.val st.val a := by
@@ -464,6 +467,8 @@ def topRootSite : Site := .htH 3 ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by 
 def topChild (b : Fin 2) : Site := htNode 3 ⟨0, by decide⟩ 8 b.val (by decide) (lt_of_lt_of_eq b.isLt (by decide))
 
 @[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
+theorem ne_topRootSite_of_extra {s : Site} (h : 0 < siteExtra s) : s ≠ topRootSite := by rintro rfl; simp at h
+
 /-- Child `b` of the pair that leaf `w` signs: the top pair of a few-time instance (layer 0) or of a tree one layer below. -/
 def msgChild (w : WotsLeaf) (b : Fin 2) : Site :=
   if h0 : w.l.val = 0 then
@@ -500,6 +505,8 @@ def l3CarryOf (v : CircuitVals) (lf3 : Nat) : Nat :=
 
 theorem auth0CarryOf_lt (v : CircuitVals) (w : WotsLeaf) : auth0CarryOf v w < htCarryT w.l.val :=
   Nat.mod_lt _ (by unfold htCarryT; split <;> decide)
+theorem l3CarryOf_lt (v : CircuitVals) (lf3 : Nat) : l3CarryOf v lf3 < HMSG_T := Nat.mod_lt _ (by decide)
+
 /-! ### Hits -/
 
 /-- Answer `x` gives the same node as the planted answer of `s` (at the top root: the same public key). -/

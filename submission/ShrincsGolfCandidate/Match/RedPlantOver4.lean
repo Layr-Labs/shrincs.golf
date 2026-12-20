@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.SignerUnsent
 import ShrincsGolfCandidate.S2795.RedOverLaw
 
-/-! # `PlantOver.lean`, part 4 (`RedPlantOver4.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -23,6 +21,10 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 
 open scoped ENNReal
+
+theorem eval_search_planted (sk : SecretKey) (t : HTab) (base : Hash) (x : STree) (hx : x.up = none) :
+    evalWithAnswerFn (planted sk t base) (srchM (ctxOf t.vals x) x) = pairOf t.vals (t.sr x) x :=
+  (PlantU.search sk t base x hx).trans (pairA_none hx)
 
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_hQuery)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
@@ -71,8 +73,6 @@ theorem try_asked (h : Hash) (c : Ctx) (A : Judge) (b : Nat) (l r : Tr) (k : Nat
         rw [if_neg hm]
         exact List.mem_cons_of_mem _ (ih _ _ he)
 
-/-- An accepted root may be read more than once. Its first-read index
-is still the position used by the final word lookup. -/
 theorem accepted {v : CircuitVals} {f : Nat → Raw} {w : WotsLeaf}
     {ok : List Nat → Bool} {p : VT × VT} (hp : pairU ok v f w = some p) :
     msgQ w p.1.val p.2.val ∈ callsU ok v f w ∧

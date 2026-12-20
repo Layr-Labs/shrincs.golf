@@ -2,13 +2,6 @@
 import ShrincsGolfCandidate.Match.RedPlantOver1
 import ShrincsGolfCandidate.Match.NumPrime
 
-/-!
-# Package D: finiteness, bias of the starts, and the overlay law (`PkD2.lean`)
-
-P3 and P4 of `PlantOver.lean`. The laws are stated for any samplers and any plan, independently of the search implementation; `PkLink.lean` gives the statements of the
-outline. Each tree has one polynomial, with at most 315 calls and 627 coefficients. Its bias factor is at most `1 + 2^-126`. A key has fewer than `2^29` trees.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -20,8 +13,6 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw tableSampler)
 open scoped ENNReal
 
-/-! ### Finite types -/
-
 theorem finite_site : Finite Site := by
   refine Finite.of_injective (β := Fin 8 × Fin 16 × Fin (2 ^ 64) × Fin 4096 × Fin 32 × Fin 128) (fun s => have o := siteAddr_ok s
     (⟨_, o.kind⟩, ⟨_, o.layer⟩, ⟨_, o.w1⟩, ⟨_, o.i1⟩, ⟨_, o.i2⟩, ⟨_, o.step⟩)) fun s t h => siteAddr_inj ?_
@@ -32,11 +23,12 @@ theorem finite_site : Finite Site := by
 theorem finite_wotsLeaf : Finite WotsLeaf :=
   have := finite_site
   Finite.of_injective (fun w : WotsLeaf => Site.htLeaf w.l w.tree w.leaf ⟨0, nonce_pos _⟩) fun a b h => by cases a; cases b; cases h; rfl
+theorem finite_guardSeed : Finite GuardSeed :=
+  Finite.of_injective (fun g : GuardSeed => (g.pos, g.owner, g.leaf)) fun a b h => by cases a; cases b; cases h; rfl
 theorem finite_sTree : Finite STree :=
   Finite.of_injective (β := ((l : Fin 4) × TreeN l.val) ⊕ PosN) (fun
     | .ht l t => .inl ⟨l, t⟩
     | .fts p => .inr p) fun a b h => by cases a <;> cases b <;> cases h <;> rfl
-/-- Calls for guard chain starts. -/
 abbrev GuardCall : Type := PosN × Fin D_CALLS
 theorem finite_prfCall : Finite PrfCall :=
   Finite.of_injective (β := GuardCall ⊕ ((g : Grp) × Fin (htCalls g.1.val))) (fun
@@ -71,20 +63,15 @@ theorem finite_plant : Finite Plant := by
   exact Finite.of_injective (fun w : Plant => (w.key, (w.draws, w.co), w.av, w.sr, w.rt)) fun a b h => by
     cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl⟩ := h; rfl
 
-/-! ### Bias of the coefficients -/
-
 instance fact_prime : Fact (Nat.Prime P_F) := ⟨Match2769.prime_PF⟩
 
 theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val) = 268698113 := by decide +kernel
-/-- The tree counts are `2^28 + 2^18 + 2^9 + 1`. -/
 theorem card_grp : Fintype.card Grp = 268698113 := by
   rw [Fintype.card_sigma, ← grp_sum]
   exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_fin]
 
-/-- Coefficients of a tree from its PRF answers. -/
 def coefsFrom {m : Nat} (n : Nat) (a : Fin m → BitVec 256) : Fin n → Fe := Gen.digits P_F n (joinAns (List.ofFn a))
 
-/-- One tree: factor `1 + 2^-126`. -/
 theorem near_grp (g : Grp) : Gen.Near (coefsFrom (m := htCalls g.1.val) (htCoefs g.1.val)) (1 + ((2 ^ 126 : ℕ) : ℝ≥0∞)⁻¹) := by
   have := finite_bitVec256
   refine S2795.Red.Gen.near_digits P_F _ (2 ^ 126) (fun a : Fin (htCalls g.1.val) → BitVec 256 => joinAns (List.ofFn a)) (fun a b h => ?_) (fun a => ?_)
@@ -93,7 +80,6 @@ theorem near_grp (g : Grp) : Gen.Near (coefsFrom (m := htCalls g.1.val) (htCoefs
   · rw [card_answers]; simpa using joinAns_lt (List.ofFn a)
   · rw [card_answers]; exact htCoefs_bias _ g.1.isLt
 
-/-- PRF answers of all trees. -/
 abbrev HtAnswers : Type := (g : Grp) → Fin (htCalls g.1.val) → BitVec 256
 def coefTab (a : HtAnswers) : CoefTab := fun g => coefsFrom _ (a g)
 
@@ -101,7 +87,6 @@ theorem near_coefTab : Gen.Near coefTab BIAS := by
   refine ((S2795.Red.Gen.Near.pi near_grp).mono (S2795.Red.Gen.one_add_inv_pow_le (T := 2 ^ 89) (by positivity) _ ?_ (by positivity))).mono sharp_le_bias
   rw [card_grp]; decide +kernel
 
-/-- All PRF answers: those for guards, those for HT trees. -/
 def splitPrf : PrfTab ≃ GuardDraws × HtAnswers where
   toFun pa := (fun p j => pa (.guard p j), fun g c => pa (.ht g.1 g.2 c))
   invFun x
@@ -118,8 +103,6 @@ theorem coefsOf_digits : ∀ n X (j : Fin n), (coefsOf n X).getD j.val 0 % P_F =
     refine (coefsOf_digits n (X / P_F) ⟨j, Nat.lt_of_succ_lt_succ hj⟩).trans ?_
     simp only [Gen.digits, pow_succ', Nat.div_div_eq_div_mul]
 
-/-- The guard side keeps all 63 answers verbatim. Only the HT
-coefficients require a near-uniformity estimate. -/
 def startTabOf (pa : PrfTab) : GuardDraws × CoefTab :=
   ((splitPrf pa).1, (prfPlant pa).2)
 
@@ -143,9 +126,6 @@ theorem startTabOf_surj : Function.Surjective startTabOf := fun x => by
   rw [startTabOf_eq, Equiv.apply_symm_apply]
   exact Prod.ext rfl (funext ha)
 
-/-! ### The overlay law -/
-
-/-- A uniform table planted into a random function, on any finite set of queries. -/
 theorem table_planted [SampleableType HTab] (pl : Gen.Plan HKey Query (BitVec 256)) (D : Finset Query) (f : (D → BitVec 256) → ℝ≥0∞) :
     expectedValue ($ᵗ HTab) (fun t => expectedValue (tableDraw D) fun g => f fun q => pl.plant t (extend D ∅ g) q.val) = expectedValue (tableDraw D) f := by
   let _ : SampleableType (D → BitVec 256) := tableSampler D
@@ -195,7 +175,6 @@ def splitPlant : Plant ≃ SecretKey × StartTab × SiteTab × SrchTab × RootTa
   left_inv _ := rfl
   right_inv _ := rfl
 
-/-- **Bias**, for anything that depends on the key and on all honest answers. -/
 theorem tab_le_plant [SampleableType HTab] [SampleableType Plant] [SampleableType MsgTab] [SampleableType CtrTab] [Finite PrfTab]
     (hs : Function.Surjective startTabOf) (f : SecretKey → HTab → ℝ≥0∞) :
     expectedValue ($ᵗ SecretKey) (fun sk => expectedValue ($ᵗ HTab) (f sk)) ≤

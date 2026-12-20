@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.RedPlantOver1
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.S2795.RedBillGen
 
-/-! # `BillLaw.lean`, part 1 (`RedBillLaw1.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -20,10 +18,8 @@ open scoped ENNReal
 
 def hist (sd : List GoodDigest) (pos : Nat) : Set Choice := {c | ∃ p : HTPos, p.nat = pos ∧ ⟨p, c⟩ ∈ sd}
 
-/-- The word that each signed hypertree leaf opened. -/
 abbrev Words : Type := WotsLeaf → Option (List Nat)
 
-/-- Values that the signatures send, outside the searches. -/
 inductive Sent (sd : List GoodDigest) (sw : Words) : Label → Prop
   | edge (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) (st : Nat)
       (hst : st ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val) (h : EdgeSent (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st) :
@@ -33,33 +29,26 @@ inductive Sent (sd : List GoodDigest) (sw : Words) : Label → Prop
       Sent sd sw (guardLabel pos ow x st hst)
   | chain (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htWidth w.l.val ci.val - 1)
       (h : ∃ ds, sw w = some ds ∧ htWidth w.l.val ci.val - 1 - ds.getD ci.val 0 = st) : Sent sd sw (chainLabel w.l w.tree w.leaf ci st hst)
-  /-- Allow all nonce outputs of a signed sibling. The three inputs stay protected. -/
   | sib (w : WotsLeaf) (n : Fin (mNonce w.l.val)) (h : (sw w).isSome) : Sent sd sw (.inr (auth0Site w n))
 
 inductive Disclosed (sd : List GoodDigest) (sw : Words) : Label → Prop
   | sent {u : Label} (h : Sent sd sw u) : Disclosed sd sw u
   | step (s : Site) (h : ∀ u ∈ parents s, Disclosed sd sw u) : Disclosed sd sw (.inr s)
 
-/-- **Published searches**: the top tree from the start, the tree of every signed leaf, the few-time top of every signed position. -/
 def Pub (sd : List GoodDigest) (sw : Words) : STree → Prop
   | .ht l tree => l = 3 ∨ ∃ lf, (sw ⟨l, tree, lf⟩).isSome
   | .fts pos => (hist sd pos.val).Nonempty
 
-/-- All inputs of `s` are disclosed. -/
 def InOpen (sd : List GoodDigest) (sw : Words) (s : Site) : Prop := ∀ u ∈ parents s, Disclosed sd sw u
 
-/-- The values below node `(k, i)` are disclosed; true at nodes that are not nonce nodes. -/
 def LowOpen (sd : List GoodDigest) (sw : Words) (t : STree) (k i : Nat) : Prop := ∀ u, t.inputs k i = some u → Disclosed sd sw u.1 ∧ Disclosed sd sw u.2
 
 open Classical in
-/-- Each position contributes once, irrespective of how often the leaf was signed. -/
 noncomputable def signedStarts (sw : Words) (g : Grp) :
     Finset (Fin (htN g.1.val) × Fin (htL g.1.val)) :=
   Finset.univ.filter fun p => ∃ ds, sw ⟨g.1,g.2,p.1⟩ = some ds ∧
     htWidth g.1 p.2 - 1 - ds.getD p.2 0 = 0
 
-/-- The good event is a dimension bound per polynomial. A single word
-may have more than two maximal digits. -/
 def SkipOk (sw : Words) : Prop :=
   (∀ w ds, sw w = some ds → WotsOK w.l.val ds) ∧
   ∀ g, (signedStarts sw g).card < htCoefs g.1
@@ -72,7 +61,6 @@ structure SignedConsistent (sd : List GoodDigest) (sw : Words) : Prop where
 def RawVisible (sd : List GoodDigest) (sw : Words) (s : Site) : Prop :=
   Disclosed sd sw (.inr s) ∧ s.virtual = false ∧ (s.shared = false ∨ InOpen sd sw s)
 
-/-- All answers used for a successful guard are indexed by first physical read. -/
 noncomputable def Plant.searchHash (w : Plant) (t : STree) : Hash :=
   Memo.oracle (fixedLeaf w.vals) (stream (w.sr t)) (callsOf w.vals (w.sr t) t)
 
@@ -82,8 +70,6 @@ noncomputable def Plant.selected (w : Plant) (t : STree) (k i : Nat) :=
 noncomputable def Plant.input (w : Plant) (t : STree) (k i : Nat) :=
   (w.selected t k i).bind (madeOf w.vals t k i)
 
-/-- The selected predecessor of an eighth, quarter or half guard. No winner
-means there is no protected value at that coordinate. -/
 noncomputable def Plant.start (w : Plant) (t : STree) (k i : Nat) : Option Node :=
   (w.input t k i).map fun (n,a,b) => chainNodeOf (w.searchHash t (t.ask k i n a b))
 
@@ -92,8 +78,6 @@ noncomputable def Plant.guardAt (w : Plant) (p : PosN) (o d i st : Nat) : Option
   (w.start t (2-d) (2^(d+1)*o+i)).map fun start =>
     evalWithAnswerFn (w.searchHash t) (ftsChainM p.val 0 o d i 0 st start)
 
-/-- A published few-time tree reveals upper nodes and selected nonces.
-Only the guard values reachable from the signed history are public. -/
 def FView (sd : List GoodDigest) (p : PosN) (w0 w : Plant) : Prop :=
   (∀ k i, 3 ≤ k → (w.selected (.fts p) k i).map VT.val =
     (w0.selected (.fts p) k i).map VT.val) ∧
@@ -101,12 +85,9 @@ def FView (sd : List GoodDigest) (p : PosN) (w0 w : Plant) : Prop :=
   (∀ o d i st, o < posU p.val → d < 3 → i < 2^(d+1) → st ≤ cap 0 d → EdgeK (posU p.val) (hist sd p.val) 0 o d i st →
     w.guardAt p o d i st = w0.guardAt p o d i st)
 
-/-- The call `xs` at `s` guesses the hidden inputs. -/
 def HiddenMatch (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (s : Site) (xs : List Node) : Prop :=
   (∃ u ∈ parents s, ¬ Disclosed sd sw u) ∧ ∀ (i : Nat) u, (parents s)[i]? = some u → ¬ Disclosed sd sw u → xs[i]? = some (labelNode v u)
 
-/-- For an evaluated pair, only the rows and columns incident to a
-still-hidden selected endpoint need masking. -/
 def Incident (sd : List GoodDigest) (p : PosN) (o d i : Nat) (a b x y : Node) : Prop :=
   (¬ EdgeK (posU p.val) (hist sd p.val) 0 o d i (cap 0 d) ∧ a = x) ∨
   (¬ EdgeK (posU p.val) (hist sd p.val) 0 o d (i+1) (cap 0 d) ∧ b = y)
@@ -122,14 +103,12 @@ def EarlyNode (sd : List GoodDigest) (sw : Words) (c : NodeCall) (w : Plant) : P
         Incident sd p c.i 0 0 c.a c.b x y
     | _, _ => ¬ (Pub sd sw c.t ∧ LowOpen sd sw c.t c.k c.i)
 
-/-- Output binding is independent of the input mask, including at the root. -/
 def HitNode (c : NodeCall) (y : BitVec 256) (w : Plant) : Prop :=
   match c.t with
   | .fts _ => if c.k < 3 then w.start c.t c.k c.i = some (chainNodeOf y)
     else ∃ x, w.selected c.t c.k c.i = some x ∧ merkleNodeOf y = x.val
   | .ht .. => ∃ x, w.selected c.t c.k c.i = some x ∧ merkleNodeOf y = x.val
 
-/-- Private guard addresses are separate from the static planted sites. -/
 structure GuardRead where
   pos : PosN
   owner : OwnerN pos.val 0
@@ -141,8 +120,6 @@ structure GuardRead where
 def GuardRead.q (a : GuardRead) : Query :=
   S2795.Wire.wireBgsGuard a.pos.val 0 a.owner.val a.d.val a.i.val a.st.val a.x
 
-/-- Physical addresses contain the complete predecessor. A repeated
-read after a merge has one key even if two candidates reach it. -/
 def GuardRead.site (a : GuardRead) : Site :=
   .bgsEdge a.pos 0 a.owner ⟨a.d.val, a.d.isLt.trans (by decide)⟩ a.i a.st
 
@@ -165,28 +142,20 @@ theorem GuardRead.q_inj {a b : GuardRead} (h : a.q = b.q) : a = b := by
   cases hx
   rfl
 
-/-- Only the selected, still hidden predecessor is masked. Other reads
-of the same guard, including losing variants, use their memo answers. -/
 def GuardRead.hidden (a : GuardRead) (sd : List GoodDigest) (w : Plant) : Prop :=
   ¬ EdgeK (posU a.pos.val) (hist sd a.pos.val) 0 a.owner.val a.d.val a.i.val a.st.val ∧
     w.guardAt a.pos a.owner.val a.d.val a.i.val a.st.val = some a.x
 
-/-- Physical lookup is by first occurrence, independent of how often
-a key was read or which branch reached it first. -/
 noncomputable def Plant.readAt (w : Plant) (t : STree) (q : Query) : Option (BitVec 256) :=
   let keys := callsOf w.vals (w.sr t) t
   if q ∈ keys then some (stream (w.sr t) (keys.idxOf q)) else none
 
 open Classical in
-/-- Entries visible at a given signing history. A hidden predecessor
-or incident pair has no entry. No private F stream or index is exposed. -/
 noncomputable def publicReads (sd : List GoodDigest) (sw : Words) (w : Plant) :
     (NodeCall ⊕ GuardRead) → Option (BitVec 256)
   | .inl c => if c.Ok ∧ ¬ EarlyNode sd sw c w then w.readAt c.t c.q else none
   | .inr a => if a.hidden sd w then none else w.readAt (.fts a.pos) a.q
 
-/-- Agreement on observations. Only hypertrees expose whole streams.
-Retain the public records available before each disclosure, too. -/
 structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   gs : ∀ g, Disclosed sd sw (.inl (.inl g)) → w.gs g = w0.gs g
   fe : ∀ c, Disclosed sd sw (.inl (.inr c)) → w.vals.st c = w0.vals.st c
@@ -228,7 +197,6 @@ def GuardRead.bad (a : GuardRead) (sd : List GoodDigest) (y : BitVec 256) (w : P
     atStep a.st.val = some a.x) ∨
   (atStep a.st.val ≠ some a.x ∧ atStep (a.st.val+1) = some (chainNodeOf y))
 
-/-- The selected leaf is the single output target across all nonce queries. -/
 def Site.output (s : Site) (y : BitVec 256) (w : Plant) : Prop :=
   match s with
   | .htLeaf l t lf _ =>
@@ -236,18 +204,16 @@ def Site.output (s : Site) (y : BitVec 256) (w : Plant) : Prop :=
       merkleNodeOf y = node.val
   | _ => siteRed s y = labelNode w.vals (.inr s)
 
-/-- A message call that the signatures have not opened: any pair that the search below `f` has offered. -/
 def EarlyMsg (sw : Words) (f : WotsLeaf) (q : Query) (_p : Node × Node) (w : Plant) : Prop :=
   sw f = none ∧ q ∈ callsOf w.vals (w.sr f.sub) f.sub
 
-/-- **Call `q` with the answer `y` strikes, or guesses a secret.** `tgt` holds the words that the signer uses. -/
 noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q : Query) (y : BitVec 256) (w : Plant) : Prop :=
   match frame q with
   | some (s, xs) => HiddenMatch w.vals sd sw s xs ∨ s.output y w
   | none => match nodeFrame q with
     | some c => EarlyNode sd sw c w ∨ HitNode c y w
     | none => match rootFrame q with
-      | some _ => False -- The root is charged on completed chains.
+      | some _ => False
       | none => match prfAny q with
         | some (k, _) => skSeedOf w.key = k
         | none => match prfMsgFrame q with
@@ -257,22 +223,18 @@ noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q 
                 ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (parentCarry w.vals w.sr f) y = some ds
             | none => ∃ a : GuardRead, a.q = q ∧ a.bad sd y w
 
-/-- The same events as the coverage game, defined here without importing
-the price tables into the physical disclosure proofs. -/
 abbrev halfEvent (sd : List GoodDigest) := ∃ p : HTPos, CodeW.someHalf p.U (signedAt sd p)
 abbrev rootEvent (sd : List GoodDigest) := ∃ p : HTPos, CodeW.someRoot p.U (signedAt sd p)
 
 open Classical in
 noncomputable def surcharge (sd : List GoodDigest) : ℝ≥0∞ := (if halfEvent sd then 1 / 2 else 0) + if rootEvent sd then 1 else 0
 
-/-- Answers with a given Merkle node, over `2^256`; chance to guess two values of a hidden search. -/
 noncomputable def mM : ℝ≥0∞ := ((2 ^ 72 * (2 ^ 64 / HI_A + 1) : Nat) : ℝ≥0∞) / 2 ^ 256
 
 noncomputable def mG : ℝ≥0∞ := (TIMES * mM) * (TIMES * mM)
 
 noncomputable def mW : ℝ≥0∞ := ((K_HIT_144 * 2 ^ 112 : Nat) : ℝ≥0∞) / 2 ^ 256
 
-/-- A closed call with the signed digests and words at that time, and the answer. -/
 abbrev Check : Type := List GoodDigest × Words × Query × BitVec 256
 
 def Check.bad (tgt : Words) (ch : Check) (w : Plant) : Prop := queryBad tgt ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 w
@@ -326,8 +288,6 @@ theorem search_before (x : STree) (i : TimeN) : keyRk (.srch x i) < keyRk .root 
   unfold TIMES at *
   omega
 
-/-- The location of every physical read depends only on earlier answers,
-including when a folded leaf or guard is served by the cache. -/
 theorem keyLoc_dep {t t' : HTab} {k : HKey}
     (h : ∀ j, keyRk j < keyRk k → t j = t' j) (sk : SecretKey) :
     keyLoc sk t k = keyLoc sk t' k := by
@@ -359,8 +319,6 @@ theorem keyLoc_dep {t t' : HTab} {k : HKey}
     · exact congrArg (fun x => some (rootRepQuery 1 x)) (h (.rootRep 0) (by decide))
 
 end Memo
-
-/-! ### Monotone disclosure, common guesses and two-answer hits -/
 
 theorem disclosed_mono {sd sd' : List GoodDigest} {sw sw' : Words}
     (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)

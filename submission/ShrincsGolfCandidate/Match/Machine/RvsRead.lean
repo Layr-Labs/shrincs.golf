@@ -1,4 +1,13 @@
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
+
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -10,6 +19,7 @@ open ShrincsGolfCandidate.S2795 (Node)
 open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
+
 def rereadCode : List (BitVec 32) := [
   0x00001537#32,
   0x0e853283#32,
@@ -37,15 +47,21 @@ def rereadCode : List (BitVec 32) := [
   0x000022b7#32,
   0xc4828067#32
 ]
+
 theorem reread_fits : rereadCode.length ≤ 25 := by decide
+
 namespace RvsRead
+
 private def preCode : List (BitVec 32) := rereadCode.take 22
 private def postCode : List (BitVec 32) := (rereadCode.drop 23).take 2
-shrincs_block preBlock := symRun {} preCode 0x28dc#64 22
-shrincs_block postBlock := symRun {} postCode 0x2938#64 2
+
+shrincs_block preBlock := symRun {} preCode 0x2f58#64 22
+shrincs_block postBlock := symRun {} postCode 0x2fb4#64 2
+
 private theorem postMemNil : postBlock.res.st.mem = [] := rfl
 private theorem sh12 : (12#64 : Word).toNat % 64 = 12 := rfl
 private theorem sh9 : (9#64 : Word).toNat % 64 = 9 := rfl
+
 private theorem ffit_merkle {h : Nat} {tr : Tr} {v : VT} (hh : 2 ≤ h) (hf : FFit (h + 1) tr v) :
     InMerkle v.val := by
   cases tr with
@@ -56,11 +72,13 @@ private theorem ffit_merkle {h : Nat} {tr : Tr} {v : VT} (hh : 2 ≤ h) (hf : FF
     | up val _ _ _ =>
       simp only [FFit, show ¬ h ≤ 1 by omega, ↓reduceIte] at hf
       exact hf.1
+
 private theorem vtAt_node {s : MachineState} {heap : Word} {v : VT} {i : Nat}
     (h : VTAt s heap v i) : NodeAt s (heap + BitVec.ofNat 64 (32 * i)) v.val := by
   cases v with
   | low _ _ _ => exact h.1
   | up _ _ _ _ => exact h.1
+
 private theorem pairF_roots {s : MachineState} {gd : GoodDigest} {q : VT × VT}
     (hpair : PairFAt s 0x60000 gd.pos.uLog q) :
     InMerkle q.1.val ∧ InMerkle q.2.val ∧
@@ -79,9 +97,10 @@ private theorem pairF_roots {s : MachineState} {gd : GoodDigest} {q : VT × VT}
   rw [show (0x60000 : Word) + BitVec.ofNat 64 (32 * 2) = 0x60040#64 from by decide] at h1
   rw [show (0x60000 : Word) + BitVec.ofNat 64 (32 * 3) = 0x60060#64 from by decide] at h2
   exact ⟨hmk.1, hmk.2, h1, h2⟩
+
 private theorem pre_eval (s : MachineState) :
     let u := preBlock.res.toState s
-    u.pc = 0x2934#64 ∧
+    u.pc = 0x2fb0#64 ∧
     u.getReg .x5 = 0#64 ∧
     u.getReg .x10 = 0x1000#64 ∧
     u.getReg .x11 = 64#64 ∧
@@ -103,17 +122,20 @@ private theorem pre_eval (s : MachineState) :
   all_goals
     simp only [Result.toState_getMem, preBlock.res, memEval, Addr.eval, E.eval, BinOp.eval, sh12, sh9]
     repeat (first | rw [if_true] | rw [if_neg (by decide)])
+
 private theorem post_pc (v : MachineState) :
     (postBlock.res.toState v).pc = 0x1c48#64 := by
   simp only [Result.toState_pc, postBlock.res, E.eval]
+
 private theorem add_8_eq :
     (0x60040#64 : Word) + 8#64 = 0x60048#64 ∧
     (0x60060#64 : Word) + 8#64 = 0x60068#64 ∧
     (0x10e0#64 : Word) + 8#64 = 0x10e8#64 ∧
-    (0x28dc : Word) + BitVec.ofNat 64 (4 * 22) = 0x2934#64 ∧
-    (0x28dc : Word) + BitVec.ofNat 64 (4 * 23) = 0x2938#64 ∧
-    (0x2934#64 : Word) + 4#64 = 0x2938#64 := by
+    (0x2f58 : Word) + BitVec.ofNat 64 (4 * 22) = 0x2fb0#64 ∧
+    (0x2f58 : Word) + BitVec.ofNat 64 (4 * 23) = 0x2fb4#64 ∧
+    (0x2fb0#64 : Word) + 4#64 = 0x2fb4#64 := by
   decide
+
 private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0x1000#64 ∧
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 1) = 0x1008#64 ∧
@@ -124,8 +146,10 @@ private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 6) = 0x1030#64 ∧
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 7) = 0x1038#64 := by
   decide
+
 end RvsRead
-theorem reread_run {im : Image} (hc : CodeAt im 0x28dc rereadCode) : ReadSpec im := by
+
+theorem reread_run {im : Image} (hc : CodeAt im 0x2f58 rereadCode) : ReadSpec im := by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -153,7 +177,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x28dc rereadCode) : ReadSpec im
       show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add, Nat.add_comm]
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
-  have hsub_pre : CodeAt im 0x28dc#64 preCode := by
+  have hsub_pre : CodeAt im 0x2f58#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
     symRun_sound preBlock hsub_pre s hpc (by simp only [Result.obligs, preBlock.res, Oblig.all])
@@ -195,7 +219,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x28dc rereadCode) : ReadSpec im
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
-  have hsub_post : CodeAt im 0x2938#64 postCode := by
+  have hsub_post : CodeAt im 0x2fb4#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     exact h
@@ -207,7 +231,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x28dc rereadCode) : ReadSpec im
       MemEqOutside [(0x1040, 0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl, _⟩ := hv
-      have hvpc : (writeHash u ans).pc = 0x2938#64 := by
+      have hvpc : (writeHash u ans).pc = 0x2fb4#64 := by
         rw [writeHash_pc, hupc, add_8_eq.2.2.2.2.2]
       have hpost : Steps im (writeHash u ans) 2 2 (postBlock.res.toState (writeHash u ans)) :=
         symRun_sound postBlock hsub_post (writeHash u ans) hvpc
@@ -231,4 +255,5 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x28dc rereadCode) : ReadSpec im
   have h2 : u.getMem a = s.getMem a := hm_pre a (by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; omega)
   exact h1.trans h2
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

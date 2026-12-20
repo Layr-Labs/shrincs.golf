@@ -1,11 +1,16 @@
+-- Added 2026-12-16 (Yukon, link G): startup generator for Ntt.data; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.NttRun
 import ShrincsGolfCandidate.Match.Machine.Defs
 import Mathlib.Data.Nat.Bitwise
+
 namespace ShrincsGolfCandidate.S2769.Machine.NttGen
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
+
 set_option maxRecDepth 8000
+
 def genPre : List (BitVec 32) := [
   0x000122b7#32, 0x38028293#32, 0x40510133#32, 0xfff00e13#32, 0x015e5e13#32, 0x016e5e93#32,
   0x08700293#32, 0xfff00313#32, 0x02535333#32, 0x01c13023#32, 0x00613423#32, 0x02329293#32,
@@ -17,6 +22,7 @@ def genPre : List (BitVec 32) := [
   0x000d0613#32, 0x000c8d13#32, 0x000c0c93#32, 0x00000c13#32, 0x21b00b93#32, 0x008fe463#32,
   0x068008ef#32, 0x028008ef#32, 0x040f8f93#32, 0xfffb8b93#32, 0xfe0b96e3#32, 0x020a0a13#32,
   0x000a0f93#32, 0x56040413#32, 0xfff98993#32, 0xfa099ee3#32]
+
 def genPost : List (BitVec 32) := [
   0x00afb023#32, 0x00bfb423#32, 0x00cfb823#32, 0x04000493#32, 0x0b8000ef#32, 0x001b1b13#32,
   0x010b6b33#32, 0xfff48493#32, 0xfe0498e3#32, 0x016fbc23#32, 0x000fb503#32, 0x008fb583#32,
@@ -31,27 +37,33 @@ def genPost : List (BitVec 32) := [
   0x02b35393#32, 0x01c37333#32, 0x007603b3#32, 0x01e383b3#32, 0x02b3d813#32, 0x00080a63#32,
   0x01c3f633#32, 0x00030593#32, 0x00028513#32, 0x00008067#32, 0x02b55393#32, 0x01c57533#32,
   0x007585b3#32, 0x02b5d393#32, 0x01c5f5b3#32, 0x00760633#32, 0x00008067#32]
+
 def genCode (jw : BitVec 32) : List (BitVec 32) := genPre ++ jw :: genPost
+
 abbrev w (n : Nat) : Word := BitVec.ofNat 64 n
+
 local notation "R" => (8796093022208 : Nat)
 local notation "R2" => (77371252455336267181195264 : Nat)
 local notation "P" => (358891558861927285684027906275690938369 : Nat)
 local notation "M43" => (8796093022207 : Nat)
 local notation "C21" => (2097151 : Nat)
 local notation "K2" => (4157528342528 : Nat)
-theorem P_eq : TreeField.modulus = P := by decide
+
 theorem limbs_dec (a : Nat) : a = a % R + R * (a / R % R) + R2 * (a / R2) := by
   have h1 := Nat.div_add_mod a R
   have h2 := Nat.div_add_mod (a / R) R
   rw [Nat.div_div_eq_div_mul] at h2
   omega
+
 theorem limbs_uniq {c x y z : Nat} (hx : x < R) (hy : y < R) (h : c = x + R * y + R2 * z) :
     c % R = x ∧ c / R % R = y ∧ c / R2 = z := by
   subst h
   refine ⟨by omega, by omega, by omega⟩
+
 theorem limbs_lt {x : Nat} (hx : x < P) : x % R < R ∧ x / R % R < R ∧ x / R2 < R := by
   refine ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), ?_⟩
   omega
+
 theorem add_carries (a0 a1 a2 b0 b1 b2 : Nat) (h0 : a0 < R) (h1 : a1 < R)
     (h0' : b0 < R) (h1' : b1 < R)
     (ha : a0 + R * a1 + R2 * a2 < P) (hb : b0 + R * b1 + R2 * b2 < P) :
@@ -67,19 +79,25 @@ theorem add_carries (a0 a1 a2 b0 b1 b2 : Nat) (h0 : a0 < R) (h1 : a1 < R)
   · split_ifs <;> omega
   · omega
   · omega
+
 theorem tn_w {n : Nat} (h : n < 2 ^ 64) : (w n).toNat = n := bv_ofNat_toNat_of_lt h
+
 theorem tn_add {x y : Word} {m n : Nat} (hx : x.toNat = m) (hy : y.toNat = n)
     (h : m + n < 2 ^ 64) : (x + y).toNat = m + n := by
   rw [BitVec.toNat_add, hx, hy, Nat.mod_eq_of_lt h]
+
 theorem tn_shr {x : Word} {m : Nat} (hx : x.toNat = m) (k : Nat) :
     (x >>> k).toNat = m / 2 ^ k := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hx]
+
 theorem tn_and {x : Word} {m : Nat} (hx : x.toNat = m) : (x &&& w M43).toNat = m % R := by
   rw [BitVec.toNat_and, hx, tn_w (by decide)]
   exact Nat.and_two_pow_sub_one_eq_mod m 43
+
 theorem w_of {x : Word} {n : Nat} (hx : x.toNat = n) : x = w n := by
   apply BitVec.eq_of_toNat_eq
   rw [hx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hx ▸ x.isLt)]
+
 theorem add_bits_limbs (a0 a1 a2 b0 b1 b2 : Nat) (a0l : a0 < R) (a1l : a1 < R) (a2l : a2 < R)
     (b0l : b0 < R) (b1l : b1 < R) (b2l : b2 < R)
     (ha : a0 + R * a1 + R2 * a2 < P) (hb : b0 + R * b1 + R2 * b2 < P) :
@@ -122,6 +140,7 @@ theorem add_bits_limbs (a0 a1 a2 b0 b1 b2 : Nat) (a0l : a0 < R) (a1l : a1 < R) (
     rw [Nat.mod_eq_of_lt h, u0, u1, u2]
     refine ⟨w_of (tn_and es), w_of (tn_and em), w_of ?_⟩
     exact tn_add (tn_add (tn_w (by omega)) (tn_w (by omega)) (by omega)) (tn_shr em 43) (by omega)
+
 theorem add_bits (a b : Nat) (ha : a < P) (hb : b < P) :
     let t0 := w (a % R) + w (b % R) + w C21
     let t1 := w (a / R % R) + w (b / R % R) + (t0 >>> 43)
@@ -139,25 +158,33 @@ theorem add_bits (a b : Nat) (ha : a < P) (hb : b < P) :
   have h := add_bits_limbs _ _ _ _ _ _ a0l a1l a2l b0l b1l b2l
     (by rw [← limbs_dec a]; exact ha) (by rw [← limbs_dec b]; exact hb)
   rwa [← limbs_dec a, ← limbs_dec b] at h
+
 section Machine
 variable {im : Image} {genPC : Word} {jw : BitVec 32}
+
 theorem genCode_length : (genCode jw).length = 136 := rfl
+
 theorem pre_at (hc : CodeAt im genPC (genCode jw)) : CodeAt im genPC genPre := by
   have h := CodeAt.sub hc 0 58 (by rw [genCode_length]; decide)
   have e : ((genCode jw).drop 0).take 58 = genPre := rfl
   rw [e] at h
   simpa using h
+
 theorem post_at (hc : CodeAt im genPC (genCode jw)) : CodeAt im (genPC + w 236) genPost :=
   CodeAt.sub hc 59 77 (by rw [genCode_length])
+
 theorem pc_add (g : Word) (a b : Nat) : g + w a + w b = g + w (a + b) := by
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+
 theorem blk (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 77) :
     CodeAt im (genPC + w (236 + 4 * i)) ((genPost.drop i).take len) := by
   have e := CodeAt.sub (post_at hc) i len (by rw [show genPost.length = 77 from rfl]; exact h)
   rwa [pc_add] at e
+
 theorem blkP (hc : CodeAt im genPC (genCode jw)) (i len : Nat) (h : i + len ≤ 58) :
     CodeAt im (genPC + w (4 * i)) ((genPre.drop i).take len) :=
   CodeAt.sub (pre_at hc) i len (by rw [show genPre.length = 58 from rfl]; exact h)
+
 theorem jal_step {p : Word} {op : BitVec 32} {rd : Reg} {off : BitVec 21} (hc : CodeAt im p [op])
     (dec : decodeInstruction op = some (.base (.JAL rd off))) (s : MachineState) (hp : s.pc = p) :
     Steps im s 1 1 ((s.setReg rd (p + 4#64)).setPC (p + signExtend21 off)) := by
@@ -166,6 +193,7 @@ theorem jal_step {p : Word} {op : BitVec 32} {rd : Reg} {off : BitVec 21} (hc : 
       some ((s.setReg rd (p + 4#64)).setPC (p + signExtend21 off)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, hp]
   exact Steps.step hf hs (Steps.refl _)
+
 theorem ret_step {p dst : Word} {op : BitVec 32} {rs : Reg} (hc : CodeAt im p [op])
     (dec : decodeInstruction op = some (.base (.JALR .x0 rs 0))) (s : MachineState) (hp : s.pc = p)
     (target : s.getReg rs &&& ~~~1#64 = dst) : Steps im s 1 1 (s.setPC dst) := by
@@ -175,24 +203,31 @@ theorem ret_step {p dst : Word} {op : BitVec 32} {rs : Reg} (hc : CodeAt im p [o
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, z]
     exact congrArg s.setPC (by simpa using target)
   exact Steps.step hf hs (Steps.refl _)
+
 structure Consts (s : MachineState) : Prop where
   m : s.getReg .x28 = w M43
   c : s.getReg .x29 = w C21
   k : s.getReg .x30 = w K2
+
 def Holds (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x10 = w (x % R) ∧ s.getReg .x11 = w (x / R % R) ∧ s.getReg .x12 = w (x / R2)
+
 def HoldsB (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x13 = w (x % R) ∧ s.getReg .x14 = w (x / R % R) ∧ s.getReg .x15 = w (x / R2)
+
 theorem Consts.keep {s t : MachineState} {cl : List Reg} (k : Consts s) (h : RegsPreserved cl s t)
     (h28 : .x28 ∉ cl := by decide) (h29 : .x29 ∉ cl := by decide) (h30 : .x30 ∉ cl := by decide) :
     Consts t :=
   ⟨(h _ h28).trans k.m, (h _ h29).trans k.c, (h _ h30).trans k.k⟩
+
 abbrev addClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x16]
 abbrev dblClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16]
+
 shrincs_block addTBlock := symRun {} ((genPost.drop 53).take 13) 0x1000#64 13
 shrincs_block addHiBlock := symRun {} ((genPost.drop 66).take 3) 0x1000#64 3
 shrincs_block addKeepBlock := symRun {} ((genPost.drop 70).take 6) 0x1000#64 6
 shrincs_block dblBlock := symRun {} ((genPost.drop 50).take 3) 0x1000#64 3
+
 theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb : b < P)
     (s : MachineState) (hp : s.pc = genPC + w 448) (k : Consts s) (hA : Holds s a)
     (hB : HoldsB s b) (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
@@ -296,6 +331,7 @@ theorem add_run (hc : CodeAt im genPC (genCode jw)) {a b : Nat} (ha : a < P) (hb
     · intro q
       show v.getMem q = _
       rw [← hv, SymState.memEq_of_nil rfl u _ q, um]
+
 theorem dbl_run (hc : CodeAt im genPC (genCode jw)) {a : Nat} (ha : a < P)
     (s : MachineState) (hp : s.pc = genPC + w 436) (k : Consts s) (hA : Holds s a)
     (hr : s.getReg .x1 &&& ~~~1#64 = s.getReg .x1) :
@@ -320,15 +356,18 @@ theorem dbl_run (hc : CodeAt im genPC (genCode jw)) {a : Nat} (ha : a < P)
     add_run hc ha ha u up (k.keep ur) uA uB (by rw [ux1]; exact hr)
   refine ⟨t, 3 + n, r1.trans st, by omega, tp.trans ux1, tA, t16,
     ur.trans tr (by decide) (by decide), fun q => (tm q).trans (um q)⟩
+
 theorem dbl_div (y : Nat) : (2 * y) % P = (2 * (y % P)) % P ∧
     2 * y / P = 2 * (y / P) + (if P ≤ 2 * (y % P) then 1 else 0) := by
   constructor
   · omega
   · split_ifs <;> omega
+
 theorem two_or_one (k : Nat) : 2 * k ||| 1 = 2 * k + 1 := by
   have h := Nat.lor_bit false k true 0
   simp only [Nat.bit_false, Nat.bit_true, Bool.false_or, Nat.or_zero] at h
   simpa [Nat.bit_val] using h
+
 theorem shl_or (V b : Nat) (hb : b ≤ 1) : (w V <<< 1 ||| w b) = w (2 * V + b) := by
   apply BitVec.eq_of_toNat_eq
   have h2 : (w V <<< 1).toNat = 2 * (V % 2 ^ 63) := by
@@ -337,12 +376,16 @@ theorem shl_or (V b : Nat) (hb : b ≤ 1) : (w V <<< 1 ||| w b) = w (2 * V + b) 
   interval_cases b
   · simp; omega
   · rw [Nat.mod_eq_of_lt (by decide : 1 < 2^64), two_or_one]; omega
+
 theorem dec_ne (c : Nat) (h1 : 1 ≤ c) (h2 : c ≤ 2 ^ 63) :
     w c + 0xffffffffffffffff#64 = w (c - 1) := by
   have e : w c = w (c - 1) + w 1 := by rw [BitVec.ofNat_add_ofNat, Nat.sub_add_cancel h1]
   rw [e, BitVec.add_assoc, show w 1 + 0xffffffffffffffff#64 = 0#64 from rfl, BitVec.add_zero]
+
 abbrev eqClob : List Reg := [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x22]
+
 shrincs_block eqBlock := symRun {} ((genPost.drop 5).take 4) 0x1000#64 4
+
 theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
     (s : MachineState) (hp : s.pc = genPC + w 252) (k : Consts s) (hA : Holds s r)
     (h9 : s.getReg .x9 = w c) (c1 : 1 ≤ c) (c64 : c ≤ 64) (h22 : s.getReg .x22 = w V) :
@@ -394,6 +437,7 @@ theorem eq_step (hc : CodeAt im genPC (genCode jw)) {r V c : Nat} (hr : r < P)
     ⟨(tr _ (by decide)).trans vA.1, (tr _ (by decide)).trans vA.2.1, (tr _ (by decide)).trans vA.2.2⟩,
     t22, t9, uv.trans tr (fun _ h => h) (by decide), fun q => ?_⟩
   rw [← ht, SymState.memEq_of_nil rfl v _ q, vm, um]
+
 theorem dbl_pow (G j x : Nat) :
     (2 ^ j * x % P + 2 ^ j * x % P) % P = 2 ^ (j + 1) * x % P ∧
     2 * (G * 2 ^ j + 2 ^ j * x / P) + (if P ≤ 2 ^ j * x % P + 2 ^ j * x % P then 1 else 0) =
@@ -408,6 +452,7 @@ theorem dbl_pow (G j x : Nat) :
   constructor
   · rfl
   · omega
+
 theorem eq_loop (hc : CodeAt im genPC (genCode jw)) (x G : Nat) (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c ≤ 64 →
     s.pc = genPC + w 252 → Consts s → Holds s (2 ^ j * x % P) → s.getReg .x9 = w c →
@@ -436,14 +481,17 @@ theorem eq_loop (hc : CodeAt im genPC (genCode jw)) (x G : Nat) (hx : x < P) :
       rw [show j + 1 + c = j + (c + 1) by omega] at uA u22
       exact ⟨u, n + m, st.trans su, by omega, up, uA, u22, uk, tr.trans ur (fun _ h => h) (fun _ h => h),
         fun q => (um q).trans (tm q)⟩
+
 def RecAt (s : MachineState) (ptr x : Nat) : Prop :=
   s.getMem (w ptr) = w (x % R) ∧ s.getMem (w (ptr + 8)) = w (x / R % R) ∧
     s.getMem (w (ptr + 16)) = w (x / R2) ∧ s.getMem (w (ptr + 24)) = w (x * 2 ^ 64 / P)
+
 theorem acc8 {p o : Nat} (h8 : p % 8 = 0) (ho : o % 8 = 0) (hr : p + o + 8 ≤ 2 ^ 24) :
     accessValid (w p + w o) 8 = true := by
   rw [BitVec.ofNat_add_ofNat]
   exact accessValid_of_nat _ _ (by rw [tn_w (by omega)]; unfold MEMORY_BYTES; omega)
     (by rw [tn_w (by omega)]; omega)
+
 theorem addr_ne {p a b : Nat} (hr : p + 32 ≤ 2 ^ 24) (ha : a < 32) (hb : b < 32) (hab : a ≠ b) :
     w p + w a ≠ w p + w b := by
   rw [BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]
@@ -451,21 +499,27 @@ theorem addr_ne {p a b : Nat} (hr : p + 32 ≤ 2 ^ 24) (ha : a < 32) (hb : b < 3
   have := congrArg BitVec.toNat h
   rw [tn_w (by omega), tn_w (by omega)] at this
   omega
+
 theorem addr_out {p a : Nat} {q : Word} (hr : p + 32 ≤ 2 ^ 24) (ha : a < 32)
     (hq : q.toNat < p ∨ p + 32 ≤ q.toNat) : q ≠ w p + w a := by
   rw [BitVec.ofNat_add_ofNat]
   intro h
   rw [h, tn_w (by omega)] at hq
   omega
+
 theorem w_add (p a : Nat) : w p + w a = w (p + a) := BitVec.ofNat_add_ofNat _ _
+
 theorem w_wrap (G y : Nat) : w (G * 2 ^ 64 + y) = w y := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_ofNat]
   rw [Nat.add_comm, Nat.add_mul_mod_self_right]
+
 abbrev emitClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x22, .x31]
+
 shrincs_block emitStoreBlock := symRun {} ((genPost.drop 0).take 4) 0x1000#64 4
 shrincs_block emitTailBlock := symRun {} ((genPost.drop 9).take 5) 0x1000#64 5
+
 theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
     (h8 : ptr % 8 = 0) (hr : ptr + 32 ≤ 2 ^ 24)
     (s : MachineState) (hp : s.pc = genPC + w 236) (k : Consts s) (hA : Holds s x)
@@ -553,7 +607,9 @@ theorem emit_run (hc : CodeAt im genPC (genCode jw)) {x ptr : Nat} (hx : x < P)
     show t'.getMem q = _
     rw [tmem, if_neg (addr_out hr (by decide) hq), vmem, if_neg (addr_out hr (by decide) hq),
       if_neg (addr_out hr (by decide) hq), if_neg (addr_out hr (by decide) hq)]
+
 local notation "ROOT" => (179604897271020696699131516475189915079 : Nat)
+
 def rv (n : Nat) : Nat := ROOT * 2 ^ n % 2 ^ 128
 def rh (n : Nat) : Word := w (rv n / 2 ^ 64)
 def rl (n : Nat) : Word := w (rv n)
@@ -561,13 +617,16 @@ def rbit (n : Nat) : Nat := ROOT / 2 ^ (127 - n) % 2
 def mulCost : Nat → Nat
   | 0 => 0
   | n + 1 => mulCost n + 31 + 24 * rbit n
+
 set_option maxRecDepth 100000 in
 theorem root_facts : ∀ n < 128,
     (rh n <<< 1 ||| rl n >>> 63) = rh (n + 1) ∧ rl n <<< 1 = rl (n + 1) ∧
     BitVec.slt (rh n) 0#64 = (rbit n == 1) ∧ ((rh (n + 1) ||| rl (n + 1)) != 0#64) = (n != 127) ∧
     ROOT / 2 ^ (127 - n) = 2 * (ROOT / 2 ^ (128 - n)) + rbit n ∧ rbit n ≤ 1 := by
   decide +kernel
+
 theorem cost128 : mulCost 128 = 5576 := by decide +kernel
+
 theorem mul_acc (K x b : Nat) (hb : b ≤ 1) :
     (if b = 1 then ((K * x % P + K * x % P) % P + x) % P else (K * x % P + K * x % P) % P) =
       (2 * K + b) * x % P := by
@@ -575,20 +634,25 @@ theorem mul_acc (K x b : Nat) (hb : b ≤ 1) :
   interval_cases b
   · simp only [if_neg (by decide : (0 : Nat) ≠ 1), Nat.add_zero]; ring_nf
   · rw [if_pos rfl, Nat.mod_add_mod]; ring_nf
+
 def XHolds (s : MachineState) (x : Nat) : Prop :=
   s.getReg .x21 = w (x % R) ∧ s.getReg .x27 = w (x / R % R) ∧ s.getReg .x9 = w (x / R2)
+
 abbrev mulIterClob : List Reg :=
   [.x1, .x4, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x22]
 abbrev mulClob : List Reg :=
   [.x1, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x21, .x22, .x27]
+
 shrincs_block mulSetBlock := symRun {} ((genPost.drop 15).take 22) 0x1000#64 22
 shrincs_block mulTestBlock := symRun {} ((genPost.drop 38).take 1) 0x1000#64 1
 shrincs_block mulCopyBlock := symRun {} ((genPost.drop 39).take 3) 0x1000#64 3
 shrincs_block mulShiftBlock := symRun {} ((genPost.drop 43).take 6) 0x1000#64 6
+
 theorem XHolds.keep {s t : MachineState} {cl : List Reg} {x : Nat} (h : XHolds s x)
     (r : RegsPreserved cl s t) (h21 : .x21 ∉ cl := by decide) (h27 : .x27 ∉ cl := by decide)
     (h9 : .x9 ∉ cl := by decide) : XHolds t x :=
   ⟨(r _ h21).trans h.1, (r _ h27).trans h.2.1, (r _ h9).trans h.2.2⟩
+
 theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 408) (h4 : s.getReg .x4 = rh n)
     (h22 : s.getReg .x22 = rl n) :
@@ -614,6 +678,7 @@ theorem mul_shift (hc : CodeAt im genPC (genCode jw)) {n : Nat} (hn : n < 128)
   by_cases h : n = 127
   · subst h; exact bv_reloc_off genPC (w 408) 4120#64 _ rfl
   · rw [if_neg h, if_pos (by simpa using h)]; exact bv_reloc_off genPC (w 408) 4072#64 _ rfl
+
 theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (hn : n < 128)
     (s : MachineState) (hp : s.pc = genPC + w 384) (k : Consts s)
     (hA : Holds s (ROOT / 2 ^ (128 - n) * x % P)) (hX : XHolds s x)
@@ -721,6 +786,7 @@ theorem mul_step (hc : CodeAt im genPC (genCode jw)) {x n : Nat} (hx : x < P) (h
       exact ⟨(tr _ (by decide)).trans wA.1, (tr _ (by decide)).trans wA.2.1, (tr _ (by decide)).trans wA.2.2⟩
     · intro q
       rw [tm, wm, vm, um]
+
 theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
     ∀ c, 1 ≤ c → ∀ n (s : MachineState), n + c = 128 →
     s.pc = genPC + w 384 → Consts s → Holds s (ROOT / 2 ^ (128 - n) * x % P) → XHolds s x →
@@ -750,6 +816,7 @@ theorem mul_loop (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P) :
       change m + m2 + mulCost n ≤ mulCost 128
       have : mulCost (n + 1) = mulCost n + 31 + 24 * rbit n := rfl
       omega
+
 theorem mul_run (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P)
     (s : MachineState) (hp : s.pc = genPC + w 296) (k : Consts s) (hA : Holds s x)
     (h17 : s.getReg .x17 &&& ~~~1#64 = s.getReg .x17) :
@@ -786,14 +853,17 @@ theorem mul_run (hc : CodeAt im genPC (genCode jw)) {x : Nat} (hx : x < P)
   · exact vA
   · show v.getMem q = _
     rw [vm, ← hu]; rfl
+
 theorem w_wrap1 (y : Nat) : w (y + 18446744073709551616) = w y := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_ofNat]
   exact Nat.add_mod_right y _
+
 theorem w_back (b k : Nat) (hk : 18446744073709476992 ≤ k) :
     w (b + 74624) + w k = w (b + (k - 18446744073709476992)) := by
   rw [w_add, show b + 74624 + k = b + (k - 18446744073709476992) + 18446744073709551616 by omega,
     w_wrap1]
+
 theorem w_eq_iff {b x y : Nat} (hb : b + 74624 ≤ 2 ^ 24) (hx : x ≤ 74624) (hy : y ≤ 74624) :
     (w (b + x) = w (b + y)) = (x = y) := by
   apply propext
@@ -803,13 +873,18 @@ theorem w_eq_iff {b x y : Nat} (hb : b + 74624 ≤ 2 ^ 24) (hx : x ≤ 74624) (h
     rw [tn_w (by omega), tn_w (by omega)] at this
     omega
   · rintro rfl; rfl
+
 theorem w_eq_iff0 {b y : Nat} (hb : b + 74624 ≤ 2 ^ 24) (hy : y ≤ 74624) :
     (w b = w (b + y)) = (0 = y) := by
   rw [← w_eq_iff hb (Nat.zero_le _) hy, Nat.add_zero]
+
 def hdr (i : Nat) : Nat := Ntt.headerWords.getD i 0
+
 abbrev headClob : List Reg :=
   [.x2, .x5, .x6, .x10, .x11, .x12, .x23, .x28, .x29, .x30, .x31]
+
 shrincs_block headBlock := symRun {} ((genPre.drop 0).take 30) 0x1000#64 30
+
 theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (s : MachineState) (hp : s.pc = genPC)
     (sp : s.getReg .x2 = w (b + 74624)) :
@@ -856,16 +931,22 @@ theorem head_run (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     simp only [Nat.reduceSub, ne _ (by decide : (0:Nat) < 56), ne _ (by decide : (8:Nat) < 56),
       ne _ (by decide : (16:Nat) < 56), ne _ (by decide : (24:Nat) < 56), ne _ (by decide : (32:Nat) < 56),
       ne _ (by decide : (40:Nat) < 56), ne _ (by decide : (48:Nat) < 56), if_false]
+
 def twiddleV (k : Nat) : Nat :=
   let j := (k + 3) % 3
   let i := (k + 3 - 43 * j) / 3
   (ROOT ^ i % P) * R ^ j % P
+
 def recVal (m : Nat) : Nat := if m < 713 then 2 ^ m % P else twiddleV (m - 713)
+
 def HdrAt (s : MachineState) (b : Nat) : Prop := ∀ i < 7, s.getMem (w (b + 8 * i)) = w (hdr i)
+
 def RecsAt (s : MachineState) (b : Nat) (D : Nat → Prop) : Prop :=
   ∀ m, D m → RecAt s (b + 56 + 32 * m) (recVal m)
+
 def Only (s t : MachineState) (p : Nat) : Prop :=
   ∀ q : Word, (q.toNat < p ∨ p + 32 ≤ q.toNat) → t.getMem q = s.getMem q
+
 theorem RecAt.keep {s t : MachineState} {p p' x : Nat} (h : RecAt s p' x) (o : Only s t p)
     (hr : p' + 32 ≤ 2 ^ 24) (hd : p' + 32 ≤ p ∨ p + 32 ≤ p') : RecAt t p' x := by
   have e : ∀ a, a < 32 → t.getMem (w (p' + a)) = s.getMem (w (p' + a)) := fun a ha =>
@@ -875,19 +956,25 @@ theorem RecAt.keep {s t : MachineState} {p p' x : Nat} (h : RecAt s p' x) (o : O
   · rw [e 8 (by decide)]; exact h.2.1
   · rw [e 16 (by decide)]; exact h.2.2.1
   · rw [e 24 (by decide)]; exact h.2.2.2
+
 theorem HdrAt.keep {s t : MachineState} {b p : Nat} (h : HdrAt s b) (o : Only s t p)
     (hp : b + 56 ≤ p) (hr : b + 56 ≤ 2 ^ 24) : HdrAt t b := fun i hi => by
   rw [o _ (by rw [tn_w (by omega)]; omega)]; exact h i hi
+
 theorem Only.frame {s t : MachineState} {b p : Nat} (o : Only s t p) (h1 : b ≤ p)
     (h2 : p + 32 ≤ b + 74616) : MemEqOutside [(b, b + 74616)] s t := by
   intro q hq
   have := hq _ (List.mem_singleton_self _)
   exact o q (by simp only at this; omega)
+
 abbrev twClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x22, .x23, .x31]
+
 shrincs_block twTailBlock := symRun {} ((genPre.drop 32).take 2) 0x1000#64 2
+
 theorem two_pow_step (i : Nat) : (2 ^ i % P + 2 ^ i % P) % P = 2 ^ (i + 1) % P := by
   rw [← Nat.add_mod, pow_succ, Nat.mul_two]
+
 theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hi : i < 713) (hcnt : i + c = 713)
     (s : MachineState) (hp : s.pc = genPC + w 120) (k : Consts s) (hA : Holds s (2 ^ i % P))
@@ -963,6 +1050,7 @@ theorem tw_step (hc : CodeAt im genPC (genCode jw)) {b i c : Nat} (hb : b % 8 = 
   · exact ⟨(tm _).trans vrec.1, (tm _).trans vrec.2.1, (tm _).trans vrec.2.2.1, (tm _).trans vrec.2.2.2⟩
   · intro q hq
     rw [tm, vo q hq, um]
+
 theorem RecsAt.add {s t : MachineState} {b : Nat} {D : Nat → Prop} {m0 : Nat}
     (h : RecsAt s b D) (o : Only s t (b + 56 + 32 * m0)) (hr : b + 74624 ≤ 2 ^ 24)
     (hD : ∀ m, D m → m ≠ m0 ∧ m < 2330) (hnew : RecAt t (b + 56 + 32 * m0) (recVal m0)) :
@@ -971,6 +1059,7 @@ theorem RecsAt.add {s t : MachineState} {b : Nat} {D : Nat → Prop} {m0 : Nat}
   · obtain ⟨ne, lt⟩ := hD m hm
     exact (h m hm).keep o (by omega) (by omega)
   · exact hnew
+
 theorem tw_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) :
     ∀ c, 1 ≤ c → ∀ i (s : MachineState), i + c = 713 →
@@ -1004,22 +1093,27 @@ theorem tw_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
         ih (by omega) (i + 1) t (by omega) tp tk tA t31 (by rw [t23]; rfl) tH tR
       exact ⟨u, n + m, st.trans su, by omega, up, u31, uk, uH, uR, tr.trans ur (fun _ h => h)
         (fun _ h => h), tf.trans uf⟩
+
 theorem modmul (a b c : Nat) : a * (b % P * c % P) % P = a * b % P * c % P := by
   have h1 : b % P * c % P ≡ b * c [MOD P] :=
     (Nat.mod_modEq _ _).trans ((Nat.mod_modEq b P).mul_right c)
   have h2 : a * b % P * c ≡ a * b * c [MOD P] := (Nat.mod_modEq (a * b) P).mul_right c
   show Nat.ModEq P (a * (b % P * c % P)) (a * b % P * c)
   exact (h1.mul_left a).trans (by rw [← mul_assoc]; exact h2.symm)
+
 theorem twiddleV_eq (j n : Nat) (hj : j < 3) :
     twiddleV (j + 3 * n) = ROOT ^ ((j + 3 * n + 3 - 43 * j) / 3) % P * R ^ j % P := by
   unfold twiddleV
   simp only []
   rw [show (j + 3 * n + 3) % 3 = j by omega]
+
 def prevV (j n : Nat) : Nat := if n = 0 then R ^ j % P else twiddleV (j + 3 * (n - 1))
+
 theorem prevV_lt (j n : Nat) : prevV j n < P := by
   unfold prevV; split_ifs
   · exact Nat.mod_lt _ (by decide)
   · unfold twiddleV; exact Nat.mod_lt _ (by decide)
+
 theorem lane_val (j n : Nat) (hj : j < 3) :
     (if 43 * j ≤ j + 3 * n then ROOT * prevV j n % P else prevV j n) = twiddleV (j + 3 * n) := by
   rw [twiddleV_eq j n hj]
@@ -1038,11 +1132,14 @@ theorem lane_val (j n : Nat) (hj : j < 3) :
     split_ifs
     · rw [Nat.one_mod_eq_one.mpr (by decide), one_mul]
     · rw [twiddleV_eq j (n - 1) hj, show (j + 3 * (n - 1) + 3 - 43 * j) / 3 = 0 by omega, pow_zero]
+
 abbrev recClob : List Reg :=
   [.x1, .x4, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x21, .x22, .x23,
     .x27, .x31]
+
 shrincs_block recTestBlock := symRun {} ((genPre.drop 47).take 1) 0x1000#64 1
 shrincs_block recTailBlock := symRun {} ((genPre.drop 50).take 3) 0x1000#64 3
+
 theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
     (hk : pk < 2 ^ 64) (ht : th < 2 ^ 64)
     (s : MachineState) (hp : s.pc = genPC + w 188) (k : Consts s) (hA : Holds s v)
@@ -1089,6 +1186,7 @@ theorem rec_pre (hc : CodeAt im genPC (genCode jw)) {v pk th : Nat} (hv : v < P)
     refine ⟨t, 1 + (1 + n), r1'.trans (r2.trans st), by omega, tp, by rw [if_pos (by omega)]; exact tA, tk,
       (ur.trans yr (c := mulClob ++ [.x17]) (by decide) (by decide)).trans tr (by decide) (by decide),
       fun q => (tm q).trans ((ym q).trans (um q))⟩
+
 theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
     (h8 : pk % 8 = 0) (hr : pk + 32 ≤ 2 ^ 24) (c1 : 1 ≤ c) (c2 : c ≤ 2 ^ 63)
     (s : MachineState) (hp : s.pc = genPC + w 196) (k : Consts s) (hA : Holds s v)
@@ -1142,8 +1240,10 @@ theorem rec_post (hc : CodeAt im genPC (genCode jw)) {v pk c : Nat} (hv : v < P)
       rw [tn_w (by omega)] at this
       exact h0 this
     rw [if_neg h0, if_pos ne]; exact bv_reloc_off genPC (w 200) 4084#64 _ rfl
+
 def Dn (j n m : Nat) : Prop :=
   m < 713 ∨ (713 ≤ m ∧ m < 2330 ∧ ((m - 713) % 3 < j ∨ ((m - 713) % 3 = j ∧ (m - 713) / 3 < n)))
+
 theorem rec_loop (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hj : j < 3) :
     ∀ c, 1 ≤ c → ∀ n (s : MachineState), n + c = 539 →
@@ -1197,12 +1297,16 @@ theorem rec_loop (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0
           (by rw [t31]; congr 1) t8 (by rw [t23]; rfl) tH tR
       exact ⟨v, n1 + n2 + m, (su.trans st).trans sv, by omega, vp, vk, vH, vR,
         ut.trans vr (fun _ h => h) (fun _ h => h), tf.trans vf⟩
+
 def Seeds (s : MachineState) (j : Nat) : Prop :=
   s.getReg .x24 = w (if j = 0 then 1 else 0) ∧ s.getReg .x25 = w (if j = 1 then 1 else 0) ∧
     s.getReg .x26 = w (if j = 2 then 1 else 0)
+
 abbrev laneClob : List Reg := recClob ++ [.x8, .x19, .x20, .x24, .x25, .x26]
+
 shrincs_block laneBlock := symRun {} ((genPre.drop 40).take 7) 0x1000#64 7
 shrincs_block laneTailBlock := symRun {} ((genPre.drop 53).take 5) 0x1000#64 5
+
 theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) (hj : j < 3)
     (s : MachineState) (hp : s.pc = genPC + w 160) (k : Consts s)
@@ -1286,6 +1390,7 @@ theorem lane_step (hc : CodeAt im genPC (genCode jw)) {b j : Nat} (hb : b % 8 = 
       (tr _ (by decide)).trans ((vr _ (by decide)).trans useed.2.2)⟩
   · have e := vR m (by unfold Dn at hm ⊢; omega)
     exact ⟨(tm _).trans e.1, (tm _).trans e.2.1, (tm _).trans e.2.2.1, (tm _).trans e.2.2.2⟩
+
 theorem lane_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
     (hr : b + 74624 ≤ 2 ^ 24) :
     ∀ c, 1 ≤ c → ∀ j (s : MachineState), j + c = 3 →
@@ -1313,26 +1418,36 @@ theorem lane_loop (hc : CodeAt im genPC (genCode jw)) {b : Nat} (hb : b % 8 = 0)
         ih (by omega) (j + 1) t (by omega) tp tk t31 t20 t8 t19 ts tH tR
       exact ⟨u, m + m2, st.trans su, by rw [Nat.succ_mul]; omega, up, uH, uR,
         tr.trans ur (fun _ h => h) (fun _ h => h), tf.trans uf⟩
+
 def wb (n : Nat) : List Byte := (List.range 8).map fun i => BitVec.ofNat 8 (n / 2 ^ (8 * i))
+
 def recW (x : Nat) : List Nat :=
   let (a, b, c) := TreeField.radixWords x
   [a, b, c, x * 2 ^ 64 / TreeField.modulus]
+
 def twistW (i : Nat) : Nat := 2 ^ i % TreeField.modulus
+
 def twiddleW (k : Nat) : Nat :=
   let j := (k + 3) % 3
   let i := (k + 3 - 43 * j) / 3
   (Ntt.root1024 ^ i % TreeField.modulus) * TreeField.radix ^ j % TreeField.modulus
+
 def tableW (n : Nat) (f : Nat → Nat) : List Byte :=
   (List.range n).flatMap fun i => (recW (f i)).flatMap wb
+
 theorem data_eq : Ntt.data =
     Ntt.headerWords.flatMap wb ++ tableW 713 twistW ++ tableW 1617 twiddleW := rfl
+
 def allW : List Nat :=
   Ntt.headerWords ++ (List.range 713).flatMap (fun i => recW (twistW i)) ++
     (List.range 1617).flatMap (fun k => recW (twiddleW k))
+
 theorem data_words : Ntt.data = allW.flatMap wb := by
   rw [data_eq, allW, tableW, tableW, List.flatMap_append, List.flatMap_append, List.flatMap_assoc,
     List.flatMap_assoc]
+
 theorem wb_length (n : Nat) : (wb n).length = 8 := by simp [wb]
+
 theorem flat_word : ∀ (ws : List Nat) (i x : Nat), ws[i]? = some x →
     ((ws.flatMap wb).drop (8 * i)).take 8 = wb x
   | [], i, x, h => by simp at h
@@ -1346,6 +1461,7 @@ theorem flat_word : ∀ (ws : List Nat) (i x : Nat), ws[i]? = some x →
     rw [List.flatMap_cons, show 8 * (i + 1) = (wb a).length + 8 * i by rw [wb_length]; ring,
       ← List.drop_drop, List.drop_left]
     exact flat_word ws i x h
+
 theorem wb_read (n : Nat) : bytesToWordLE (wb n) = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
@@ -1360,6 +1476,7 @@ theorem wb_read (n : Nat) : bytesToWordLE (wb n) = BitVec.ofNat 64 n := by
     Bool.true_and, ← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
   congr 1
   omega
+
 theorem chunk (g : Nat → List Nat) (hg : ∀ m, (g m).length = 4) :
     ∀ n m r, m < n → r < 4 → ((List.range n).flatMap g)[4 * m + r]? = (g m)[r]? := by
   have len : ∀ n, ((List.range n).flatMap g).length = 4 * n := by
@@ -1378,7 +1495,9 @@ theorem chunk (g : Nat → List Nat) (hg : ∀ m, (g m).length = 4) :
       subst this
       rw [List.getElem?_append_right (by rw [len]; omega), len]
       simp [show 4 * m + r - 4 * m = r by omega]
+
 theorem twiddleW_eq (k : Nat) : twiddleW k = twiddleV k := rfl
+
 theorem RecAt.word {s : MachineState} {p x : Nat} (h : RecAt s p x) (r : Nat) (hr : r < 4) :
     ∃ y, (recW x)[r]? = some y ∧ s.getMem (w (p + 8 * r)) = w y := by
   interval_cases r
@@ -1386,6 +1505,7 @@ theorem RecAt.word {s : MachineState} {p x : Nat} (h : RecAt s p x) (r : Nat) (h
   · exact ⟨_, rfl, h.2.1⟩
   · exact ⟨_, rfl, h.2.2.1⟩
   · exact ⟨_, rfl, h.2.2.2⟩
+
 theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (Dn 3 0)) :
     Survive.DataAt Ntt.data b t := by
   intro i hi
@@ -1420,8 +1540,11 @@ theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (
         twiddleW_eq]
     · rw [show b + 8 * i = b + 56 + 32 * (713 + (i - 2859) / 4) + 8 * ((i - 2859) % 4) by omega]
       exact hm
+
 shrincs_block twSetBlock := symRun {} ((genPre.drop 34).take 6) 0x1000#64 6
+
 def genSteps : Nat := 13300000
+
 theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
     (hc : CodeAt im genPC (genCode jw))
     (hj : decodeInstruction jw = some (.base (.JAL .x0 d)))
@@ -1475,5 +1598,7 @@ theorem gen_run {im : Image} {genPC : Word} {jw : BitVec 32} {d : BitVec 21}
     rw [show (s4.setReg .x0 (genPC + w 232 + 4#64)) = s4 from rfl, f4 q hq, m3, f2 q hq]
     have := hq _ (List.mem_singleton_self _)
     exact f1 q (by simp only at this; omega)
+
 end Machine
+
 end ShrincsGolfCandidate.S2769.Machine.NttGen

@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedDiscFts
 
-/-! # `PlantSite.lean`, part 2 (`RedPlantSite2.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec
@@ -19,7 +17,6 @@ open ShrincsGolfCandidate.S2795.Red (putT putT_lt putT_putT cap_pos cap_le round
 theorem shiftRaw_shiftRaw (l : Fin 4) (c : Nat) (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c y) = y :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.shiftRaw_shiftRaw l c y
 
-/-- The carries 0 and `c` swapped. -/
 def shiftAns (l : Fin 4) (c : Nat) : BitVec 256 ≃ BitVec 256 := ⟨shiftRaw l.val c, shiftRaw l.val c, shiftRaw_shiftRaw l c, shiftRaw_shiftRaw l c⟩
 
 theorem decode_shiftAns (l : Fin 4) {c : Nat} (hc : c < htCarryT l.val) (y : BitVec 256) :
@@ -35,8 +32,6 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 :=
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parents s).length) (hy : ys.length = (parents t).length)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.siteQuery_inj s t xs ys hx hy h
-
-/-! ### The eight addresses above a masked child -/
 
 theorem MergeGroup.num_lt (g : MergeGroup) (h : g.r.val ≠ 1) : g.t.val < 512 := by
   have hs := g.size
@@ -78,6 +73,19 @@ theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).share
   | mk p r t hs hm =>
     apply MergeGroup.mk.injEq _ _ _ _ _ _ _ _ _ _ |>.mpr
     exact ⟨rfl, rfl, Fin.ext e⟩
+
+theorem MergeGroup.query_inj {g g' : MergeGroup} {i j : Fin 8} {x y : List Node}
+    (hx : x.length = 2) (hy : y.length = 2)
+    (e : siteQuery (g.site i) x = siteQuery (g'.site j) y) :
+    g = g' ∧ i = j ∧ x = y := by
+  obtain ⟨hs, hxy⟩ := siteQuery_inj (s := g.site i) (t := g'.site j) hx hy e
+  have hl := congrArg Site.lane hs
+  rw [g.lane_site, g'.lane_site] at hl
+  refine ⟨?_, Fin.ext hl, hxy⟩
+  rw [← g.group_site i (g.shared_site i), ← g'.group_site j (g'.shared_site j)]
+  exact congrArg (fun s : {s : Site // s.shared = true} => s.val.group s.property)
+    (show (⟨g.site i, g.shared_site i⟩ : {s : Site // s.shared = true}) =
+      ⟨g'.site j, g'.shared_site j⟩ from Subtype.ext hs)
 
 theorem MergeGroup.parents_eq (g : MergeGroup) (i j : Fin 8) :
     parents (g.site i) = parents (g.site j) := by
@@ -179,8 +187,6 @@ theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
   · change (14 - g.r.val) * 100 + (if (g.site (secondLane j.val)).virtual then 1 else 0) <
       (14 - g.r.val) * 100 + (if (g.site j).virtual then 1 else 0)
     simp [hb, hv]
-
-/-! ### Evaluation and programming in increasing order of depth -/
 
 theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :
     a.virtual = false ∧ labelDepth (.inr a) ≤ labelDepth (.inr s) := by

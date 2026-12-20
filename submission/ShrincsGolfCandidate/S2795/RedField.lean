@@ -59,4 +59,14 @@ theorem startOf_coefsOf (n X lf : Nat) (c : Fin L_MAX) :
     startOf (coefsOf n X) lf c.val = feNode (startF (Gen.digits P_F n X) (⟨lf % 4, Nat.mod_lt _ (by decide)⟩, c)) := by
   rw [coefsOf_eq, startOf, polyAt_eq]; rfl
 
+/-- Coefficients with given starts at the chains `x`. -/
+noncomputable def interp {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) : (Fin n → Fe) ≃ (Fin n → Fe) := Gen.interp points x hx
+
+theorem interp_start {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) (a : Fin n → Fe) :
+    interp x hx (fun i => startF a (x i)) = a := Gen.interp_eval points x hx a
+
+/-- **Uniform coefficients give independent uniform starts** at any `n` different chains of a group. -/
+theorem starts_uniform {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) :
+    𝒮[(fun (a : Fin n → Fe) i => startF a (x i)) <$> ($ᵗ (Fin n → Fe))] = 𝒮[$ᵗ (Fin n → Fe)] := Gen.starts_uniform points x hx
+
 end ShrincsGolfCandidate.S2795.Red

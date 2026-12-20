@@ -16,6 +16,8 @@ open ShrincsGolfCandidate.S2795.Sheet (slot)
 def LD : Nat := ShrincsGolfCandidate.S2795.LIFETIME + ShrincsGolfCandidate.S2769.EARLY_CAPM
 
 /-! ### Trees and codes -/
+/-- `Pos.tree_full`; matched siblings also need whole pairs of leaves below every nonce node. -/
+theorem tree_full : ∀ l < 4, deep l % 2 = 0 ∧ deep l / 2 + (N l - deep l) = 2 ^ (ht l - 1) ∧ N l % 4 = 0 := by decide +kernel
 /-- Unrestricted coefficient, with the first `cut` widths shortened by one.
 The coverage filter is counted separately by S54F.Row. -/
 def wordPoly (w : Nat) := (2^(160*w) - 1) / (2^160 - 1)
@@ -61,10 +63,16 @@ def rawBits : Nat := 91 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 -
 /-- The nonbinary part of each match divides the Merkle high radix. -/
 def oddAt (i d : Nat) : Nat :=
   (moduli.getD i []).getD d 1 / 2^((mb.getD i []).getD d 0)
+
 def oddProd (i : Nat) := ((List.range 10).map (oddAt i)).prod
 def pathHigh : Nat := A^36 / (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd 4)
 def small : Nat := H1 * A^132 * pathHigh * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
 theorem wire : rawBits = 20829 ∧ small ≤ 2^1203 ∧ rawBits + 1203 = 8 * SZ := by decide +kernel
+/-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
+theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
+  (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = 0) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length = ht i) ∧
+  (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
+
 /-! ### Calls of verify and keygen -/
 def verifyCalls : Nat := 1 + 528 + 4 + (9+10+9+9) + (V 0+V 1+V 2+V 3) + 4 + 3
 /-- **Verify calls** -/
@@ -72,6 +80,7 @@ theorem verify : verifyCalls = 2259 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by d
 /-- Calls of a tree without the search. -/
 def tree (l : Nat) : Nat := N l * (L l * (w l - 1) - cut l) + nCalls l
 def keygen : Nat := tree 3 + 3
+
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
 def PF : Nat := A * 2^121 - PSUB
@@ -81,6 +90,7 @@ theorem guard : (1:ℚ)/(H1*2^121) + 1/2^128 + 1/2^184 ≤ c ∧ ¬ (1:ℚ)/((H1
 theorem charges : (2:ℚ)*(1/(A*2^121) + 1/2^185) ≤ c ∧ (1:ℚ)/PF + 1/(A*2^121) + 1/2^185 ≤ c ∧
   (1:ℚ)/(A*2^120) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧ (KH:ℚ)/2^144 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧
   (1:ℚ)/(A*2^121) + 1/2^185 + (1/(A*2^120) + 1/2^184) ≤ c + c/2 ∧ 0 ≤ c ∧ c * 2^127 ≤ 1 := by decide +kernel
+
 /-! ### Chain starts (`RedBias`) -/
 def groups : Nat := 2^28 + 2^18 + 2^9 + 1
 theorem bias : PF < A * 2^121 ∧ 264 < PF ∧
@@ -102,6 +112,10 @@ theorem skip_small : ∀ l < 3, (fw l : ℚ) * (2^B l * (q l / 10^7)^14) ≤ 1/2
 def bw : Nat → Nat | 0 => 36 | 1 => 512*36 | 2 => 512*Z1*6 | _ => 2^18*Z1*6
 def Zm : Nat := Z - (bw 0*(fs 0-1) + bw 1*(fs 1-1) + bw 2*(fs 2-1) + bw 3*(fs 3-1))
 def Zw : Nat := Z - (bw 0*(fw 0-1) + bw 1*(fw 1-1) + bw 2*(fw 2-1) + bw 3*(fw 3-1))
+/-- `Sheet.tails`, `Tail.loss_strong`, `Tail.loss_weak`, `CenStrong.Zw_le` -/
+theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*(2/2^164) + 1/2^161 ≤ (1/2^160 : ℚ) ∧ 36 < Zw ∧ Zw ≤ Zm ∧ Zm ≤ Z ∧
+  Zm + (bw 0*(fs 0-1) + bw 1*(fs 1-1) + bw 2*(fs 2-1) + bw 3*(fs 3-1)) ≤ Z ∧ Zw + (bw 0*(fw 0-1) + bw 1*(fw 1-1) + bw 2*(fw 2-1) + bw 3*(fw 3-1)) ≤ Z := by decide +kernel
+
 /-! ### Completeness -/
 /-- `Sheet.fresh`, `BudFPat.Z_pF` -/
 theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) ∧ (Z : ℚ) * pL l ≤ wt l := by decide +kernel

@@ -1,3 +1,4 @@
+-- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) unchanged; declarations no top theorem depends on were then removed (link PRN).
 -- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
 import ShrincsGolfCandidate.Match.CosetNTT
@@ -53,7 +54,6 @@ abbrev RFC (i : Nat) : Word := S54_PC_run_fold_chain + BitVec.ofNat 64 (4 * i)
 
 private theorem mem_bytes_val_ht : MEMORY_BYTES = 16777216 := rfl
 private theorem vm_lo_val_ht : VM_LO = 0xf80000 := rfl
-private theorem vm_hi_val_ht : VM_HI = 0xfc0000 := rfl
 
 private theorem ht_cost_add {a b : ExecCost} {K K' B B' : Nat}
     (h : Cost a K B) (h' : Cost b K' B') : Cost (a.add b) (K + K') (B + B') := by
@@ -144,22 +144,6 @@ theorem NatAt.toNodeAt {s : MachineState} {a v : Nat} (h : NatAt s a v) :
     have hdiv : v / 2 ^ 128 = 0 ∨ v / 2 ^ 128 = 1 := by omega
     rcases hdiv with hd | hd <;> rw [hd] <;> decide
 
-theorem NatRegs.of_natAt {s : MachineState} {r0 r1 r2 : Reg} {a v : Nat}
-    (ha : NatAt s a v)
-    (h0 : s.getReg r0 = s.getMem (BitVec.ofNat 64 a))
-    (h1 : s.getReg r1 = s.getMem (BitVec.ofNat 64 (a + 8)))
-    (h2 : s.getReg r2 = s.getMem (BitVec.ofNat 64 (a + 16))) :
-    NatRegs s r0 r1 r2 v :=
-  ⟨h0.trans ha.2.1, h1.trans ha.2.2.1, h2.trans ha.2.2.2⟩
-
-theorem NatAt.of_natRegs {s : MachineState} {r0 r1 r2 : Reg} {a v : Nat}
-    (hv : v < P_F) (hr : NatRegs s r0 r1 r2 v)
-    (h0 : s.getMem (BitVec.ofNat 64 a) = s.getReg r0)
-    (h1 : s.getMem (BitVec.ofNat 64 (a + 8)) = s.getReg r1)
-    (h2 : s.getMem (BitVec.ofNat 64 (a + 16)) = s.getReg r2) :
-    NatAt s a v :=
-  ⟨hv, h0.trans hr.1, h1.trans hr.2.1, h2.trans hr.2.2⟩
-
 /-- Little-endian 32-bit word array at `base`. -/
 def Words32At (s : MachineState) (base : Nat) (ws : List Nat) : Prop :=
   (∀ w ∈ ws, w < 2 ^ 32) ∧
@@ -177,10 +161,6 @@ private theorem wordValue32_append (a b : List Nat) :
   | cons x xs ih =>
     rw [List.cons_append, wordValue32, ih, wordValue32, List.length_cons, pow_succ]
     ring
-
-private theorem wordValue32_drop_succ (ws : List Nat) {j : Nat} (hj : j < ws.length) :
-    wordValue32 (ws.drop j) = ws.getD j 0 + 2 ^ 32 * wordValue32 (ws.drop (j + 1)) := by
-  rw [List.drop_eq_getElem_cons hj, wordValue32, List.getD_eq_getElem _ _ hj]
 
 private theorem word32_of_writeHash (ans : BitVec 256) (s : MachineState) (base : Nat)
     (hx12 : s.getReg .x12 = BitVec.ofNat 64 base)
@@ -5557,29 +5537,17 @@ def images69' (sg : Image) : Program → Image
   | .sign => sg
   | .verify => Survive.verifyImage
 
-theorem installed' (sg : Image) : images69' sg .keygen = emuKeygenImage := rfl
-theorem images69'_sign (sg : Image) : images69' sg .sign = sg := rfl
-
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3160 := emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3224 := emuKeygen_byteSize
 
 theorem keygen_extent' :
-    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2560 ∧
-    dataBase emuKeygenImage = 0xfff600 :=
+    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2624 ∧
+    dataBase emuKeygenImage = 0xfff5c0 :=
   ⟨emuKeygen_codeLen, emuKeygen_dataLen, emuKeygen_dataBase⟩
 
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=
   ⟨emuKeygen_byteSize.trans_lt (by decide), by unfold LayoutValid; rw [emuKeygen_dataBase]; decide⟩
 
 /-! ### B4 — host simulation and `ProgOkP` -/
-
-theorem emu_keygen_sim_of (hMS : S54MsSpec2) (hF : S54FinishSpec)
-    (imgs : Program → Image) (code : imgs .keygen = emuKeygenImage) (sk : SecretKey) :
-    ExecSim
-      (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
-        e.compressions = blks ∧ e.cycles ≤ emuKgCycles KG_STEPS KG_BL)
-      (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (sub69 layout69 imgs) .keygen sk))
-      (keygenIdealS searchP sk) :=
-  emu_keygen_sim_of_guest emu_kg_limit (s54_all_run_safe_of_search hMS hF) imgs code sk
 
 theorem keygen_ok_of' (hMS : S54MsSpec2) (hF : S54FinishSpec)
     (imgs : Program → Image) (code : imgs .keygen = emuKeygenImage) :
@@ -5589,13 +5557,6 @@ theorem keygen_ok_of' (hMS : S54MsSpec2) (hF : S54FinishSpec)
 theorem keygen_ok_of (hMS : S54MsSpec2) (hF : S54FinishSpec) (sg : Image) :
     Top.ProgOkP layout69 (images69' sg) .keygen :=
   keygen_ok_of' hMS hF (images69' sg) rfl
-
-theorem keygen_cycles_of (hMS : S54MsSpec2) (hF : S54FinishSpec) (sg : Image) (h : Hash)
-    (sk : SecretKey) :
-    (evalWithAnswerFn h ((Top.sub69 layout69 (images69' sg)).run .keygen sk)).cycles ≤
-      emuKgCycles KG_STEPS KG_BL := by
-  refine le_trans (eval_run_cycles (Top.sub69 layout69 (images69' sg)) .keygen sk h).le ?_
-  exact ((emu_keygen_sim_of hMS hF (images69' sg) rfl sk).eval h).2.2.2
 
 /-- `keygen_ok` with the finish routine discharged; only the search contract remains. -/
 theorem keygen_ok_of_search (hMS : S54MsSpec2) (sg : Image) :
@@ -5608,11 +5569,6 @@ theorem s54_ms_spec2 : S54MsSpec2 := Srch.s54_ms_search_safe
 /-- Keygen correctness for the VM-hosted keygen image, with no remaining hypotheses. -/
 theorem keygen_ok (sg : Image) : Top.ProgOkP layout69 (images69' sg) .keygen :=
   keygen_ok_of_search s54_ms_spec2 sg
-
-theorem keygen_cycles (sg : Image) (h : Hash) (sk : SecretKey) :
-    (evalWithAnswerFn h ((Top.sub69 layout69 (images69' sg)).run .keygen sk)).cycles ≤
-      emuKgCycles KG_STEPS KG_BL :=
-  keygen_cycles_of s54_ms_spec2 s54_finish_spec sg h sk
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end

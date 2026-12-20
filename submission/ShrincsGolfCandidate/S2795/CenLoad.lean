@@ -4,12 +4,6 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.ENNReal.Real
 
-/-!
-# Load weights (`CenLoad.lean`)
-
-Binomial mass of load `j` at a position of weight `s` when the usable weight is anywhere between `Y y` and `Z`, against the table `pe`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Cen
 
 open scoped BigOperators ENNReal
@@ -17,7 +11,6 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
-/-- `p^j e^(-mp)` is largest at an end of `[a, b]` if its peak `j/m` is not inside. -/
 theorem peak {m a b p : ℝ} (j : Nat) (hm : 0 ≤ m) (ha : 0 < a) (h1 : a ≤ p) (h2 : p ≤ b) (h : (j : ℝ) ≤ m * a ∨ m * b ≤ j) :
     p ^ j * Real.exp (-(m * p)) ≤ max (a ^ j * Real.exp (-(m * a))) (b ^ j * Real.exp (-(m * b))) := by
   have key : ∀ c : ℝ, 0 < c → (j : ℝ) * (p / c - 1) ≤ m * (p - c) → p ^ j * Real.exp (-(m * p)) ≤ c ^ j * Real.exp (-(m * c)) := by
@@ -44,7 +37,6 @@ theorem peak {m a b p : ℝ} (j : Nat) (hm : 0 ≤ m) (ha : 0 < a) (h1 : a ≤ p
     have h5 : m * b * ((b - p) / b) = m * (b - p) := by field_simp
     linarith
 
-/-- Binomial mass by the Poisson form. -/
 theorem binom_le {n j d : Nat} {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (hj : j ≤ d) (hd : d ≤ n) :
     (n.choose j : ℝ) * p ^ j * (1 - p) ^ (n - j) ≤ (n : ℝ) ^ j / (j.factorial : ℝ) * (p ^ j * Real.exp (-(((n - d : Nat) : ℝ) * p))) := by
   have a : (n.choose j : ℝ) ≤ (n : ℝ) ^ j / (j.factorial : ℝ) := Nat.choose_le_pow_div j n

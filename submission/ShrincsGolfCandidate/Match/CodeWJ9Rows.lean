@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J9Bill
 
-/-! Stride coverage inputs at the exact tape lengths. The price checks
-use the original cross bound throughout. Window M needs the sharper
-load-28 gap for the first moment only. -/
 set_option Elab.async false
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1500000
@@ -275,8 +272,6 @@ theorem checked (w : Window) (hw : w ∈ windows) : ∃ d ∈ inputs, d.w = w �
 
 end Price
 
-/-! It suffices to prove the weak maximum once, at the longest tape.
-G and H share a second-moment numerator, so only H needs both moments. -/
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 
 end ShrincsGolfCandidate.J9.Stride91

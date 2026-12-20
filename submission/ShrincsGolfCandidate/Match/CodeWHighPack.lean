@@ -645,13 +645,6 @@ theorem all_moments : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
   · exact Up.ceilings hi lo small
   · exact moments i hi q (by omega) up
 
-theorem live_of_counts
-    (loss : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
-      Counts (source7 i q).fork (forkShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next2 (earlyShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next3 (lateShare : Cost (owners i) q)) : LiveMarginals :=
-  Head.Strip.live_of_moments_counts all_moments loss
-
 theorem high_fit (h : cost U q 1 ≤ n * 2^48) : Fits U q 1 (Loss.units 200 n) :=
   Local.fits (d := 48) rfl (.inl rfl) (by rw [← cost_eq (.inl rfl)]; exact h)
 

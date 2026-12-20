@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveChain
 
-/-! Lower bounds on the sum of clipping losses. Index the other path by
-its offset. At each step both arms use the very same visitor sample. -/
 set_option Elab.async false
 set_option maxHeartbeats 1000000
 namespace Pair54.Row.Live.Pairs
@@ -29,7 +27,6 @@ theorem same {z : Pth U} {r : Fin 15} (e : lf z r.val = 0) (d : Sample q r) :
   change (d.1.val + lf z r.val) % _ = d.1.val
   rw [e,add_zero,Nat.mod_eq_of_lt d.1.isLt]
 
-/-- Joint continuation. The argument c is the product already earned. -/
 def jointCost (z : Pth U) (s t : Bool) (F : ℚ → ℚ) :
     (n : ℕ) → (Fin n → Fin 15) → State q → State q → ℚ → ℚ
   | 0, _, _, _, c => F c
@@ -150,8 +147,6 @@ theorem lower (hu : Lane.Route U) (q : ℕ) {t : ℚ} (ht : 0 ≤ t)
   have ne : p+z ≠ p := fun e => hz ((add_eq_left.mp e) ▸ h)
   simpa only [f,if_neg ne] using g (p+z)
 
-/-- The first coordinate changes the start. Only the high two bits of
-leaf zero change, so the two owners coincide by round three. -/
 def merge (a : Fin U × Fin 4) : Pth U :=
   (a.1,fun i => if h : i.val = 0 then ⟨4*a.2.val,by rw [h]; change _ < 16; omega⟩ else 0)
 
@@ -244,10 +239,6 @@ theorem pooled_suffix (z : Pth U) (s t : Bool) (rs : Fin n → Fin 15)
       jointCost z s t (excess b) n rs κ κ c := by
   rw [suffix_eq,suffix_eq]
   exact together z s t rs hz (fun i => .inr (hb i)) κ c b fine test ok
-
-/-! Fork terminal. Given the round-13 draw, the sets of visitor indices
-at the two chosen children are disjoint. Only here can we multiply the
-two conditional means. -/
 
 theorem split_leaf {x : Fin 8} (hx : x ≠ 0) (d : Sample q 13) :
     (shift (splitAt U x) 13 d).1 ≠ d.1 := by
@@ -392,10 +383,6 @@ theorem launch_le (hu : Lane.Route U) (q : ℕ) {x : Fin 8} (hx : x ≠ 0) (b : 
   rw [← e]
   exact walk_le _ hx _ le_rfl _ _
 
-
-/-! Bounds for the seven forks can be propagated together. The score
-parameter chooses a supporting line. A new line may be chosen at each
-child, with no restriction on the score used for that choice. -/
 def branches (U q : ℕ) [NeZero U] (s : Bool) (b : ℚ) (n : ℕ) (p : Pop) (c : ℚ) :=
   ∑ x ∈ univ.erase (0 : Fin 8), walk U q s x b n p c
 
@@ -444,7 +431,6 @@ theorem Supports.propagate {s : Bool} {b : ℚ} {V : Lines} (ok : Supports U q s
     rw [branches_step s b c hn]
     exact h.trans (umean_mono fun d => ih (by omega) _ _ _ (mul_nonneg hc (sq_nonneg _)))
 
-/-! Equality of the anonymous states after a merger. -/
 open Mean
 
 omit [NeZero U] in
@@ -508,8 +494,6 @@ theorem close_three (κ η : State q) (a : Fin U × Fin 4)
     rfl
   exact collapse eq 1 e.1.val (e.2.1 i).val f.1.val (f.2.1 i).val
 
-/-- Each suffix bucket uses one test for both the product and mass.
-We may keep precisely the buckets with a positive contribution. -/
 def bin (U q n k : ℕ) (s : Bool) (p : Pop) (j : ℕ) :=
   suffix U q s k fine (rounds n) (fun i => if i = j then 1 else 0) p
 
@@ -562,7 +546,6 @@ theorem credit_le (a : Fin U × Fin 4) (s t : Bool) (hn : n ≤ 13)
   next v => exact max_eq_right v.le
   next v => exact max_eq_left (le_of_not_gt v)
 
-/-- Exact first two columns, and the third only when needed. -/
 def head (U : ℕ) (s : Bool) (κ : State q) (d : Sample q 0) (e : Sample q 1) :=
   portion U s 0 κ d * portion U s 1 (nextState 0 κ d) e
 
@@ -632,9 +615,6 @@ theorem pooled (hu : Lane.Route U) (q : ℕ) {b : ℚ} (hb : 0 ≤ b) :
   (add_le_add (sum_le_sum fun _ h => launch_le hu q (mem_erase.mp h).1 b)
     (merges_le hu q b)).trans (both_le hu q hb)
 
-
-/-! At U16 only the early merges are needed for the shorter price table.
-Relabel both owners at once so the two initial states use owners 0 and 2. -/
 def evenOffsets := ((univ : Finset (Fin 16 × Fin 4)).erase 0).filter
   (fun a => a.1.val%2 = 0 ∧ a.2 = 0)
 

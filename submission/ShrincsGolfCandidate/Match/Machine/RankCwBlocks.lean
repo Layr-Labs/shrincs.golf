@@ -1,24 +1,37 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
+-- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the 85-word rank generator, its functional model and its basic blocks (RankCwBlocks.lean of PR 996, the packet now from RankCwDigits); adapted to the PR 993 layout.
+-- Procedural cwList + bit-packed weights rank table generator (85 words, 352-byte packet).
 import ShrincsGolfCandidate.Match.Machine.RankCwDigits
 import ShrincsGolfCandidate.Match.Machine.RankBytes
+
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
 open DpBoot (split_data)
+
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
+
+
 def packet : List Byte := wordsLE cwCells
 theorem packet_len : packet.length = 352 := by rw [packet, wordsLE_length, cwCells_len]
+
 def descWords : List Nat := cwCells.take 6
 def weightWords : List Nat := cwCells.drop 6
+
 theorem descWords_len : descWords.length = 6 := by decide +kernel
 theorem weightWords_len : weightWords.length = 38 := by decide +kernel
+
+
 structure BitSt where
   idx : Nat
   buf : BitVec 64
   avail : Nat
   deriving DecidableEq
+
 structure TabDesc where
   c0 : Nat
   c1 : Nat
@@ -29,6 +42,7 @@ structure TabDesc where
   bits : Nat
   flags : Nat
   deriving DecidableEq
+
 def decodeDesc (w : Nat) : TabDesc :=
   { c0 := w % 256
     c1 := (w / 2 ^ 8) % 256
@@ -38,8 +52,10 @@ def decodeDesc (w : Nat) : TabDesc :=
     bw := (w / 2 ^ 40) % 256
     bits := (w / 2 ^ 48) % 256
     flags := (w / 2 ^ 56) % 256 }
+
 def packWord (d0 d1 d2 d3 : Nat) : Cell :=
   BitVec.ofNat 32 (d0 + d1 * 2 ^ 8 + d2 * 2 ^ 16 + d3 * 2 ^ 24)
+
 def nextWt (td : TabDesc) (bs : BitSt) : Nat × Nat × BitSt :=
   let (refSteps, idx1, buf1, av1) :=
     if bs.avail < td.bits then
@@ -51,6 +67,7 @@ def nextWt (td : TabDesc) (bs : BitSt) : Nat × Nat × BitSt :=
   let buf2 := buf1 >>> td.bits
   let av2 := av1 - td.bits
   (w, refSteps, ⟨idx1, buf2, av2⟩)
+
 def runD2 (td : TabDesc) (d0 d1 rem2 d2 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
@@ -60,6 +77,7 @@ def runD2 (td : TabDesc) (d0 d1 rem2 d2 : Nat) : Nat → BitSt → List Cell × 
     let stepCost := refSteps + 5 + 4 * w + 3
     let (restOut, restSteps, bs2) := runD2 td d0 d1 rem2 (d2 + 1) n bs1
     (emitOut ++ restOut, stepCost + restSteps, bs2)
+
 def runD1 (td : TabDesc) (d0 rem1 d1 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
@@ -76,6 +94,7 @@ def runD1 (td : TabDesc) (d0 rem1 d1 : Nat) : Nat → BitSt → List Cell × Nat
         (o, 8 + s, b)
     let (restOut, restSteps, bs2) := runD1 td d0 rem1 (d1 + 1) n bs1
     (d2Out ++ restOut, loCost + hiCost + d2Steps + 2 + restSteps, bs2)
+
 def runD0 (td : TabDesc) (d0 : Nat) : Nat → BitSt → List Cell × Nat × BitSt
   | 0, bs => ([], 0, bs)
   | n + 1, bs =>
@@ -85,8 +104,10 @@ def runD0 (td : TabDesc) (d0 : Nat) : Nat → BitSt → List Cell × Nat × BitS
     let (d1Out, d1Steps, bs1) := runD1 td d0 rem1 0 (d1max + 1) bs
     let (restOut, restSteps, bs2) := runD0 td (d0 + 1) n bs1
     (d1Out ++ restOut, initCost + d1Steps + 2 + restSteps, bs2)
+
 def capCells (td : TabDesc) : List Cell :=
   [packWord td.c0 td.c1 td.c2 td.c3, 0x05000904#32, 0#32, 0#32]
+
 def runTab (w : Nat) (bs : BitSt) : List Cell × Nat × BitSt :=
   let td := decodeDesc w
   let capOut := if td.flags % 2 = 1 then capCells td else []
@@ -97,18 +118,24 @@ def runTab (w : Nat) (bs : BitSt) : List Cell × Nat × BitSt :=
   let padOut := if (td.flags / 2) % 2 = 1 then [0#32] else []
   let padCost := if (td.flags / 2) % 2 = 1 then 4 else 2
   (capOut ++ d0Out ++ padOut, capCost + d0InitCost + d0Steps + padCost + 2, bs1)
+
 def runTabs : List Nat → BitSt → List Cell × Nat × BitSt
   | [], bs => ([], 0, bs)
   | w :: ws, bs =>
     let (o1, s1, bs1) := runTab w bs
     let (o2, s2, bs2) := runTabs ws bs1
     (o1 ++ o2, s1 + s2, bs2)
+
 def allResult : List Cell × Nat × BitSt := runTabs descWords ⟨0, 0#64, 0⟩
 def expectedCells : List Cell := allResult.1
+
 theorem expected_stats :
     expectedCells.length = 2572 ∧ allResult.2.1 = 23377 ∧ allResult.2.2.idx = 38 := by
   decide +kernel
+
+
 def part (i : Nat) := (dataSections[i]?.getD (0, [])).2
+
 private theorem slice_eq :
     serial (expectedCells.take 256) = part 7 ∧
     serial ((expectedCells.drop 256).take 256) = part 8 ∧
@@ -129,6 +156,7 @@ private theorem slice_eq :
   have h7 : serial ((expectedCells.drop 1548).take 512) = part 14 := by decide +kernel
   have h8 : serial (expectedCells.drop 2060) = part 15 := by decide +kernel
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩
+
 private theorem list_split9 (xs : List Cell) :
     xs = xs.take 256 ++ (xs.drop 256).take 256 ++ (xs.drop 512).take 4 ++
       (xs.drop 516).take 512 ++ (xs.drop 1028).take 4 ++ (xs.drop 1032).take 512 ++
@@ -138,6 +166,7 @@ private theorem list_split9 (xs : List Cell) :
   simp only [List.append_assoc]
   rw [← step 1548 512 xs, ← step 1544 4 xs, ← step 1032 512 xs, ← step 1028 4 xs,
       ← step 516 512 xs, ← step 512 4 xs, ← step 256 256 xs, List.take_append_drop]
+
 theorem expected_serial_eq :
     serial expectedCells = part 7 ++ part 8 ++ part 9 ++ part 10 ++ part 11 ++
       part 12 ++ part 13 ++ part 14 ++ part 15 := by
@@ -146,6 +175,8 @@ theorem expected_serial_eq :
   simp only [serial, List.flatMap_append]
   change serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ ++ serial _ = _
   rw [hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1, hs.2.2.2.2.2.1, hs.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.1, hs.2.2.2.2.2.2.2.2]
+
+
 def code : List (BitVec 32) := [
   0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32,
   0x01040413#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32,
@@ -158,7 +189,10 @@ def code : List (BitVec 32) := [
   0x01465633#32, 0x414686b3#32, 0x00028a63#32, 0x01e4a023#32, 0x00448493#32, 0xfff28293#32, 0xfe029ae3#32, 0x01ff0f33#32,
   0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32, 0x002b7293#32, 0x00028663#32,
   0x0004a023#32, 0x00448493#32, 0x00840413#32, 0xeea414e3#32, 0x00058413#32]
+
 theorem code_len : code.length = 85 := rfl
+
+
 theorem step_lbu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LBU rd rs off))) {a : Nat}
     (addr : s.getReg rs + signExtend12 off = W a) (hz : a + 1 ≤ MEMORY_BYTES) :
@@ -170,6 +204,7 @@ theorem step_lbu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
       some ((s.setReg rd ((s.getByte (W a)).zeroExtend 64)).setPC (s.pc + 4)) := by
     simp only [ordinaryStep, memoryArgumentsValid, memAccess, addr, acc, ↓reduceIte, execInstrBr]
   exact Steps.step hf step (Steps.refl _)
+
 theorem step_lwu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.LWU rd rs off))) {a : Nat}
     (addr : s.getReg rs + signExtend12 off = W a) (ha : a % 4 = 0) (hz : a + 4 ≤ MEMORY_BYTES) :
@@ -181,6 +216,7 @@ theorem step_lwu {im : Image} {s : MachineState} {rd rs : Reg} {off : BitVec 12}
       some ((s.setReg rd ((read s a).zeroExtend 64)).setPC (s.pc + 4)) := by
     simp only [ordinaryStep, memoryArgumentsValid, memAccess, addr, acc, ↓reduceIte, execInstrBr, read]
   exact Steps.step hf step (Steps.refl _)
+
 theorem step_sw {im : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
     (hf : fetch im s = some (.base (.SW rs1 rs2 off))) {a : Nat}
     (addr : s.getReg rs1 + signExtend12 off = W a) (ha : a % 4 = 0) (hz : a + 4 ≤ MEMORY_BYTES) :
@@ -192,6 +228,7 @@ theorem step_sw {im : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12
       some ((s.setWord32 (W a) ((s.getReg rs2).truncate 32)).setPC (s.pc + 4)) := by
     simp only [ordinaryStep, memoryArgumentsValid, memAccess, addr, acc, ↓reduceIte, execInstrBr]
   exact Steps.step hf step (Steps.refl _)
+
 theorem dataAt_word {s : MachineState} {a : Nat} {ws : List Nat}
     (h : DataAt (wordsLE ws) a s) {i : Nat} (hi : i < ws.length) :
     s.getMem (W (a + 8 * i)) = W (ws.getD i 0) := by
@@ -208,6 +245,7 @@ theorem dataAt_word {s : MachineState} {a : Nat} {ws : List Nat}
   have t := b0 0 (by simp [bytesLE])
   rw [List.drop_zero, List.take_of_length_le (by simp [bytesLE]), WDp.read_word] at t
   exact t
+
 theorem dataAt_byte {s : MachineState} {a : Nat} {ws : List Nat}
     (h : DataAt (wordsLE ws) a s) (ha : a % 8 = 0) {i j : Nat}
     (hi : i < ws.length) (hj : j < 8) (hz : a + 8 * i + 8 ≤ MEMORY_BYTES) :
@@ -236,6 +274,7 @@ theorem dataAt_byte {s : MachineState} {a : Nat} {ws : List Nat}
   have hlt1 : (ws.getD i 0 % 2 ^ 64) / 2 ^ (8 * j) % 2 ^ 8 < 2 ^ 64 := by omega
   have hlt2 : (ws.getD i 0 / 2 ^ (8 * j)) % 256 < 2 ^ 64 := by omega
   rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2]; exact hmod
+
 theorem dataAt_low32 {s : MachineState} {a : Nat} {ws : List Nat}
     (h : DataAt (wordsLE ws) a s) (ha : a % 8 = 0) {i : Nat}
     (hi : i < ws.length) (hz : a + 8 * i + 8 ≤ MEMORY_BYTES) :
@@ -250,7 +289,10 @@ theorem dataAt_low32 {s : MachineState} {a : Nat} {ws : List Nat}
   apply BitVec.eq_of_toNat_eq
   simp only [W, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   exact Nat.mod_mod_of_dvd _ (by decide)
+
+
 def sl (i n : Nat) : List (BitVec 32) := (code.drop i).take n
+
 shrincs_block bEntry   := symRun {} (sl 0 13)  0x1000#64 14
 shrincs_block bEntryCore := symRun {} (sl 2 11) 0x1000#64 12
 shrincs_block bMask    := symRun {} (sl 21 5)  0x1000#64 6
@@ -279,4 +321,6 @@ shrincs_block bPadChk  := symRun {} (sl 78 2)  0x1000#64 3
 shrincs_block bPadAdv  := symRun {} (sl 81 1)  0x1000#64 2
 shrincs_block bTabNext := symRun {} (sl 82 2)  0x1000#64 3
 shrincs_block bFin     := symRun {} (sl 84 1)  0x1000#64 2
+
+
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen

@@ -19,7 +19,6 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Scheme
 open scoped BigOperators ENNReal
 
-/-- Sign every message under the same oracle: does each one get a signature? -/
 noncomputable def signsAll (sk : SecretKey) : OracleComp HashSpec Bool :=
   (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true
 
@@ -37,7 +36,8 @@ theorem eval_signsAll (h : Hash) (sk : SecretKey) :
   rw [signsAll, key]
   simp only [Finset.mem_toList, Finset.mem_univ, true_implies]
 
-/-! ### Completeness -/
+theorem sign_fail_le (sk : SecretKey) : Pr[= false | withRandomOracle (signsAll sk)] ≤ ((2 : ENNReal) ^ 128)⁻¹ :=
+  BudF.sign_fail_le_proof sk (signsAll sk) fun h => eval_signsAll h sk
 
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
@@ -85,12 +85,103 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
-/-! ### Compression budgets -/
+theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
+    (href : OutputRefines layout image) : (sub95 layout image).Completeness := by
+  intro sk
+  have hsum : Pr[= true | withRandomOracle ((sub95 layout image).everyMessageSucceeds sk)] +
+      Pr[= false | withRandomOracle ((sub95 layout image).everyMessageSucceeds sk)] = 1 := by
+    have hc := probEvent_compl (withRandomOracle ((sub95 layout image).everyMessageSucceeds sk)) (fun b : Bool => b = true)
+    have hfail : Pr[⊥ | withRandomOracle ((sub95 layout image).everyMessageSucceeds sk)] = 0 := by simp
+    have hne : (fun b : Bool => ¬ (b = true)) = (fun b : Bool => b = false) := by
+      funext b; cases b <;> simp
+    rw [hfail, tsub_zero, hne, probEvent_eq_eq_probOutput, probEvent_eq_eq_probOutput] at hc
+    exact hc
+  have hle : Pr[= false | withRandomOracle ((sub95 layout image).everyMessageSucceeds sk)] ≤ FAILURE := by
+    rw [FAILURE, one_div]
+    refine le_trans ?_ (sign_fail_le sk)
+    rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
+    refine withRandomOracle_event_le _ _ _ _ fun h hf => ?_
+    by_contra hne
+    have hgood := (eval_signsAll h sk).mp (Bool.eq_true_of_not_eq_false hne)
+    rw [evalWithAnswerFn_everyMessageSucceeds_of_good href h sk hgood] at hf
+    cases hf
+  exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
 
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
   rw [withRandomOracle, StateT.run'_eq, simulateQ_map, StateT.run_map, Functor.map_map, ev_map]
   rfl
+
+private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
+    (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)
+    (hk : (evalWithAnswerFn h (sub.run .keygen sk)).compressions = n) :
+    (evalWithAnswerFn h (sub.honest sk msg)).compressions .keygen = n := by
+  unfold Submission.honest
+  rw [evalWithAnswerFn_bind]
+  generalize hkg : evalWithAnswerFn h (sub.run .keygen sk) = kgRes
+  rw [hkg] at hk
+  cases hkgOut : kgRes.output with
+  | none =>
+    simp only [evalWithAnswerFn_pure, Function.update_apply, ↓reduceIte, hk]
+  | some pk =>
+    dsimp only; rw [evalWithAnswerFn_bind]
+    generalize hsg : evalWithAnswerFn h (sub.run .sign (sk, msg)) = sgRes
+    cases hsgOut : sgRes.output with
+    | none => simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hk]
+    | some sig =>
+      dsimp only; rw [evalWithAnswerFn_bind]
+      generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
+      simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hk]
+
+private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
+    (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)
+    (hkg : (evalWithAnswerFn h (sub.run .keygen sk)).output.isSome)
+    (hsg : (evalWithAnswerFn h (sub.run .sign (sk, msg))).compressions = n) :
+    (evalWithAnswerFn h (sub.honest sk msg)).compressions .sign = n := by
+  unfold Submission.honest
+  rw [evalWithAnswerFn_bind]
+  generalize hkgRun : evalWithAnswerFn h (sub.run .keygen sk) = kgRes
+  rw [hkgRun] at hkg
+  cases hkgOut : kgRes.output with
+  | none => simp [hkgOut] at hkg
+  | some pk =>
+    dsimp only; rw [evalWithAnswerFn_bind]
+    generalize hsgRun : evalWithAnswerFn h (sub.run .sign (sk, msg)) = sgRes
+    rw [hsgRun] at hsg
+    cases hsgOut : sgRes.output with
+    | none => simp only [evalWithAnswerFn_pure, Function.update_apply, ↓reduceIte, hsg]
+    | some sig =>
+      dsimp only; rw [evalWithAnswerFn_bind]
+      generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
+      simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hsg]
+
+private theorem compBlocks_idealProgram_keygen (h : Hash) (sk : SecretKey) :
+    compBlocks h (idealProgram .keygen sk) = KEYGEN_COMPS :=
+  (compBlocks_map h some (keygenIdeal sk)).trans (compBlocks_keygenIdeal h sk)
+
+private theorem compBlocks_idealProgram_verify_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
+    compBlocks h (idealProgram .verify (msg, pk, sig)) ≤ VERIFY_COMPS :=
+  (compBlocks_map h (fun ok : Bool => if ok then some () else none) (verifyIdeal pk msg sig)).trans_le
+    (compBlocks_verifyIdeal_le h pk msg sig)
+
+private theorem evalWithAnswerFn_honest_keygen_comp {layout : Layout} {image : Program → Riscv.Image}
+    (hcomp : CompRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message) :
+    (evalWithAnswerFn h ((sub95 layout image).honest sk msg)).compressions .keygen = KEYGEN_COMPS := by
+  apply evalWithAnswerFn_honest_keygen_comp_aux (sub95 layout image) h sk msg KEYGEN_COMPS
+  rw [hcomp h .keygen sk]
+  exact compBlocks_idealProgram_keygen h sk
+
+private theorem evalWithAnswerFn_honest_sign_comp {layout : Layout} {image : Program → Riscv.Image}
+    (href : OutputRefines layout image) (hcomp : CompRefines layout image)
+    (h : Hash) (sk : SecretKey) (msg : Message) :
+    (evalWithAnswerFn h ((sub95 layout image).honest sk msg)).compressions .sign =
+      compBlocks h (signIdeal sk msg) := by
+  have hkg : (evalWithAnswerFn h ((sub95 layout image).run .keygen sk)).output.isSome := by
+    rw [href h .keygen sk]
+    change (evalWithAnswerFn h (some <$> keygenIdeal sk)).isSome = true
+    rw [evalWithAnswerFn_map]
+    rfl
+  exact evalWithAnswerFn_honest_sign_comp_aux (sub95 layout image) h sk msg _ hkg (hcomp h .sign (sk, msg))
 
 private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by

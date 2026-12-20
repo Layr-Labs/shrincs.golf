@@ -36,8 +36,6 @@ theorem dt_rl : ∀ (n m : ℕ) (f g : ℕ → ℕ), n ≤ m → dt (rl n f) (rl
   | n + 1, m + 1, f, g, h => by
     rw [rl_succ, rl_succ, Finset.sum_range_succ', add_comm, ← dt_rl n m _ _ (by omega)]; rfl
 
-theorem tl_eq {α : Type} (l : List α) : tl l = l.tail := by cases l <;> rfl
-
 theorem tk_rl {α : Type} : ∀ (n m : ℕ) (f : ℕ → α), n ≤ m → tk n (rl m f) = rl n f
   | 0, _, _, _ => rfl
   | n + 1, 0, _, h => absurd h (by omega)

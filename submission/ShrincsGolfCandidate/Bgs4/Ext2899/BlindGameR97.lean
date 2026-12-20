@@ -165,9 +165,6 @@ def HqPre.core : HqPre G Msg D → Core G Msg D
 theorem phi_earlyUpd (covered : List D → D → Prop) (C : List D) (m : Msg) (x : G) (g : D)
     (c : Core G Msg D) : phi covered C (earlyUpd m x g c) = phi covered C c := rfl
 
-theorem phi_freshUpd (covered : List D → D → Prop) (C : List D) (m : Msg) (x : G) (g : D)
-    (c : Core G Msg D) : phi covered C (freshUpd m x g c) = phi covered C c := rfl
-
 theorem phi_touch (covered : List D → D → Prop) (C : List D) (P : Prm G D) (m : Msg)
     (c : Core G Msg D) : ∀ c1 ∈ support (touch P m c), phi covered C c1 = phi covered C c := by
   intro c1 hc1
@@ -242,6 +239,39 @@ theorem hqLookup_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm 
     split_ifs
     · simp only [expectedValue_pure, HqPre.core]; exact hp
     · exact hqFresh_phi_le covered C P r m c
+
+/-- An `H_msg` query raises the potential by at most `Ycov C` in expectation. -/
+theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (r : G) (m : Msg)
+    (s : St G Msg D) :
+    expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core) ≤
+      phi covered C s.core + Ycov P covered C := by
+  unfold hqStep hqPre
+  rw [expectedValue_bind, expectedValue_bind]
+  have hfin : ∀ pre : HqPre G Msg D,
+      expectedValue (match pre with
+        | .fin a c => pure (a, (⟨c, s.bRest, s.eRest⟩ : St G Msg D))
+        | .early x c => popOr P.dist s.eRest >>= fun p =>
+            pure (some p.1, (⟨earlyUpd m x p.1 c, s.bRest, p.2⟩ : St G Msg D)))
+        (fun p => phi covered C p.2.core) ≤ phi covered C pre.core := by
+    intro pre
+    cases pre with
+    | fin a c => simp [HqPre.core]
+    | early x c =>
+      simp only [expectedValue_bind, expectedValue_pure, phi_earlyUpd, HqPre.core]
+      exact expectedValue_le_of_le _ fun _ => le_rfl
+  calc expectedValue (touch P m s.core) (fun c1 => expectedValue (hqLookup P r m c1) (fun pre =>
+          expectedValue (match pre with
+            | .fin a c => pure (a, (⟨c, s.bRest, s.eRest⟩ : St G Msg D))
+            | .early x c => popOr P.dist s.eRest >>= fun p =>
+                pure (some p.1, (⟨earlyUpd m x p.1 c, s.bRest, p.2⟩ : St G Msg D)))
+            (fun p => phi covered C p.2.core)))
+      ≤ expectedValue (touch P m s.core) (fun c1 => phi covered C c1 + Ycov P covered C) := by
+        apply expectedValue_mono; intro c1
+        exact (expectedValue_mono _ hfin).trans (hqLookup_phi_le covered C P r m c1)
+    _ ≤ phi covered C s.core + Ycov P covered C := by
+        apply expectedValue_le_of_support
+        intro c1 hc1
+        rw [phi_touch covered C P m s.core c1 hc1]
 
 /-- The core carried by a stream-free signing pre-result. -/
 def SgPre.core : SgPre G Msg D → Core G Msg D

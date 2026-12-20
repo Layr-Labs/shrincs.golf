@@ -2,29 +2,12 @@
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.UnsentBudFail
 
-/-!
-# Signing cost without a sent counter: the two-stage search (`Unsent3.lean`)
-
-A tree whose counter is not sent offers top pairs, one message call each, until a message answer is accepted (share `x` of the answers) or `C` pairs are
-used. This is the node `join b C l r` with the message hash as its own function: `m` tries cost `m` message calls and `lzy (join b C l r) m` list calls.
-
-* `MoU_eq`: the exact moment, on good trees: the mean of `z ^ m * Mo m` over `m = min (Geom x) C`.
-* `geo_tilt`, `MoU_le`: it is at most `z ^ eff * X`, where `z ^ eff = x z / y` is the moment of the message calls alone and `X` is the moment of the lists for the
-  **smaller** success chance `y = 1 - (1 - x) z`.
-* `geo_assoc`, `plain_false`: with the plain list cost (chance `x`) instead of `X` the bound is false: long searches are long in both stages.
-* `sv_le`: the chance of no accepted pair after `n` left and `m` right entries, as a closed formula.
-* `searchU`, `V_searchU_le`: the real search with the random oracle. Hypotheses: the message hash is the root call of the context, and the second phase `rest` keeps a hard cap.
--/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
 
 open Shp
 
-/-! ### Number of tries -/
-
-/-- Mean of `F` over `min (Geom x) C`. -/
 noncomputable def geo (x : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, F => F 0
   | C + 1, F => x * F 1 + (1 - x) * geo x C fun m => F (m + 1)
@@ -57,7 +40,6 @@ theorem geo_zero (x : ℝ) : ∀ C : ℕ, geo x C (fun _ => 0) = 0
   | 0 => rfl
   | C + 1 => by simp [geo, geo_zero x C]
 
-/-- **The tilt**: the weight `z ^ m` is the factor `x z / y` and a smaller success chance `y`. Equality but for the last term. -/
 theorem geo_tilt {x z y : ℝ} (hx : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z) (y0 : 0 < y) : ∀ (C : ℕ) (F : ℕ → ℝ), (∀ m, 0 ≤ F m) →
     geo x C (fun m => z ^ m * F m) ≤ x * z / y * geo y C F
   | 0, F, h => by
@@ -76,7 +58,6 @@ theorem geo_tilt {x z y : ℝ} (hx : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - 
       _ ≤ x * z * F 1 + (1 - x) * z * (x * z / y * geo y C fun m => F (m + 1)) := by gcongr
       _ = _ := by rw [mul_add, e3, e2]; ring
 
-/-- Pairs used until the first accepted answer. -/
 def tries {ι V : Type*} (A : V → Bool) (f : ι → V) : List ι → ℕ
   | [] => 0
   | i :: I => if A (f i) then 1 else tries A f I + 1
@@ -88,7 +69,6 @@ theorem tries_congr {ι V : Type*} (A : V → Bool) {f g : ι → V} : ∀ {I : 
 section
 variable {V ι : Type} [Fintype V] [Nonempty V] [Fintype ι] [DecidableEq ι]
 
-/-- One coordinate is independent of the others. -/
 theorem ex_coord (i : ι) (φ : V → ℝ) (H : (ι → V) → ℝ) (hH : ∀ f v, H (Function.update f i v) = H f) : 𝔼 f, φ (f i) * H f = (𝔼 v, φ v) * 𝔼 f, H f := by
   obtain ⟨v0⟩ := ‹Nonempty V›
   set e := (Equiv.funSplitAt i V).symm
@@ -105,7 +85,6 @@ theorem ex_coord (i : ι) (φ : V → ℝ) (H : (ι → V) → ℝ) (hH : ∀ f 
   have : ∀ v, 𝔼 g, H (e (v, g)) = 𝔼 g, H (e (v0, g)) := fun v => expect_congr rfl fun g _ => e2 (v, g)
   simp only [this, ← mul_expect, ← expect_mul, Fintype.expect_const]
 
-/-- **The tries of a search** over different inputs. -/
 theorem ex_tries (A : V → Bool) {x : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) else 0) = x) : ∀ (I : List ι), I.Nodup → ∀ F : ℕ → ℝ, 𝔼 f : ι → V, F (tries A f I) = geo x I.length F
   | [], _, F => by simp only [tries, geo, List.length_nil, Fintype.expect_const]
   | i :: I, h, F => by
@@ -119,19 +98,14 @@ theorem ex_tries (A : V → Bool) {x : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ)
     rfl
 end
 
-/-! ### One tree -/
-
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) (A : V → Bool)
 
-/-- Message calls and list calls of the search on a good tree. -/
 def lzyU (s : Shp) (p : Orc N V s × (Inp N s → V)) : ℕ := tries A p.2 (lst π res s p.1) + lzy π res s (tries A p.2 (lst π res s p.1)) p.1
 
 open Classical in
-/-- Moment of `lzyU` on good trees. -/
 noncomputable def MoU (z : ℝ) (s : Shp) : ℝ := 𝔼 p : Orc N V s × (Inp N s → V), if Goodn π res s p.1 then z ^ lzyU π res A s p else 0
 
-/-- **Exact moment.** -/
 theorem MoU_eq [Nonempty V] {x : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) else 0) = x) (z : ℝ) (s : Shp) :
     MoU π res A z s = geo x s.cap fun m => z ^ m * Mo π res z s m := by
   classical
@@ -145,7 +119,6 @@ theorem MoU_eq [Nonempty V] {x : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) else 
   rw [MoU, ex_prod, expect_congr rfl fun o _ => e o, geo_ex]
   simp only [← mul_expect, Mo]
 
-/-- Mean of `(1 - y) ^ (equal pairs)`: no pair of two lists of `n` and `m` uniform residues is accepted. -/
 noncomputable def sv (R : Type*) [Fintype R] [DecidableEq R] (y : ℝ) (n m : ℕ) : ℝ := 𝔼 p : (Fin n → R) × (Fin m → R), (1 - y) ^ cnt p.1 p.2
 
 theorem geo_ind {y : ℝ} (h1 : y ≤ 1) : ∀ C k : ℕ, geo y C (fun T => if k < T then 1 else 0) ≤ (1 - y) ^ k
@@ -167,7 +140,6 @@ theorem geo_pT {R : Type*} [Fintype R] [DecidableEq R] {y : ℝ} (h1 : y ≤ 1) 
   rw [e]
   exact ex_le_ex fun p => geo_ind h1 C _
 
-/-- **Closed formula for `sv`**: with `r` residues, `exp (- y n m / r)` times a factor close to 1. -/
 theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) (n m : ℕ) (hm : 0 < m) {r : ℝ} (hr : r = Fintype.card R) :
     sv R y n m ≤ Real.exp (-(y * n * m / r)) * (1 + (Real.exp (y ^ 2 * n / (2 * r) * m ^ 2) - 1) / m ^ 2 * (m + m * (m - 1) / r)) := by
   classical
@@ -184,7 +156,6 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
   have S0 : ∀ g, 0 ≤ S g := fun g => sum_nonneg fun _ _ => by positivity
   have S1 : ∀ g, S g ≤ m ^ 2 := fun g => by
     rw [← d1 g]; exact sum_sq_le_sq_sum_of_nonneg fun _ _ => Nat.cast_nonneg _
-  -- the left list, for a fixed right list
   have left : ∀ g : Fin m → R, 𝔼 f : Fin n → R, (1 - y) ^ cnt f g ≤ Real.exp (-(y * n * m / r)) * Real.exp (lam * S g) := fun g => by
     have e1 : ∀ f : Fin n → R, (1 - y) ^ cnt f g = ∏ i, (1 - y) ^ d g (f i) := fun f => by
       rw [prod_pow_eq_pow_sum]
@@ -208,7 +179,6 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
     congr 1
     simp only [lam]
     ring
-  -- the exponential lies below its chord
   have chord : ∀ g, Real.exp (lam * S g) ≤ 1 + (Real.exp (lam * m ^ 2) - 1) / m ^ 2 * S g := fun g => by
     have t0 : 0 ≤ S g / m ^ 2 := div_nonneg (S0 g) (by positivity)
     have t1 : S g / m ^ 2 ≤ 1 := (div_le_one (by positivity)).2 (S1 g)
@@ -263,8 +233,6 @@ end
 
 end ShrincsGolfCandidate.Match
 
-/-! ### The real search -/
-
 namespace ShrincsGolfCandidate.S2769.Signer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -289,9 +257,6 @@ theorem qs_blocks (h1 : One c) : ∀ (L : Lt) (k i : Nat), ((L.qs c k i).map Que
     have : ∀ p : Node × Node, (c.ask k i 0 p.1 p.2).blocks = 1 := fun n => h1 ..
     simp [Lt.qs, Lt.sz, Function.comp_def, this, qs_blocks h1 a, qs_blocks h1 b]
 
-/-- The state invariant accounts for the complete log of both children.
-This includes every query of a finishing chain, even on a repeated guard.
-Only the root itself must have unit cost. -/
 theorem try_account (h1 : One c) (A : Judge)
     (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT)))
     {b N : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b N tl tr))
@@ -356,7 +321,6 @@ theorem try_account (h1 : One c) (A : Judge)
       · rw [compBlocks_pure]; omega
       · omega
 
-/-- Cost of the two lazy lists after reading s entries in total. -/
 def listCharge (tl tr : Tr) (k s : Nat) : Nat :=
   Bud.charge ((Lz h c tl (k-1) 0 ((s+1)/2)).log h c (k-1) 0) +
   Bud.charge ((Lz h c tr (k-1) 1 (s/2)).log h c (k-1) 1)
@@ -378,14 +342,12 @@ theorem searchU_log (h1 : One c) (A : Judge)
   simp only [List.drop_zero, Nat.zero_add] at key
   exact (Nat.le_add_right _ _).trans key
 
-/-- Calls of the search from a state with `m` used pairs, and what the state has already cost: at most the model, which does not stop at refused words. -/
 theorem try_blocks (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b N : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b N tl tr))
     (hg : Gd h c (.join b N tl tr) k 0) : ∀ (n j m : Nat) (H : Half), Flt h c b tl tr k 0 m (ta h c b tl tr k 0 m) H → m + n ≤ (D h c b tl tr k 0).length →
     compBlocks h (tryM c A rest b tl tr k n j H) + ((lt H.l).sz + (lt H.r).sz) ≤
       (fun T => T + (((ta h c b tl tr k 0 (m + T) + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 (m + T) + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) +
         (ta h c b tl tr k 0 (m + T) / 2 + lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 (m + T) / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1)))
       (tries A (fun p : Node × Node => h (c.ask k 0 0 p.1 p.2)) (((D h c b tl tr k 0).drop m).take n)) := by
-  -- the cost of a state
   have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → (lt H.l).sz + (lt H.r).sz =
       ((s + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((s + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) + (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1) :=
     fun e => by rw [e.l.lt, e.r.lt, sz_Lz h c plain e.l, sz_Lz h c plain e.r]
@@ -400,7 +362,6 @@ theorem try_blocks (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Ha
     (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1))
     (fun f => (pay _).trans (st f)) n j m H e hm
 
-/-- **On a good hash the calls are at most those of the model.** -/
 theorem searchU_lazy (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b n tl tr))
     (hg : Gd h c (.join b n tl tr) k 0) :
     compBlocks h (searchU c A rest (.join b n tl tr) k) ≤ lzyU merkleNodeOf rsd A (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0) := by
@@ -430,7 +391,6 @@ section
 variable {α : Type} (c : Ctx)
 
 open Classical in
-/-- The functions below the root and the message function are uniform and independent. -/
 theorem mean_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : RCache} (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (Q : Finset Query)
     (hQ : ∀ x, cq c t k 0 x ∈ Q) (hQ2 : ∀ x, iq c t k 0 x ∈ Q) (F : Orc Node Ans (shp t) × (Inp Node (shp t) → Ans) → ℝ) :
     (𝔼 g : Q → Ans, F (orcT (extend Q c0 g) c t k 0)) = 𝔼 o, F o := by
@@ -458,7 +418,6 @@ theorem ev_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 :
   exact mean_orcU c hc hf h0 h2 Q hQ hQ2 F
 
 open Classical in
-/-- **Cost of one tree without a sent counter**, for any program that does no worse than the model on a good hash and never makes more than `C` calls. -/
 theorem V_unsent_of_tail (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t)
     (ρ : ℝ) (hρ : 1 ≤ ρ) (hb : TailAt merkleNodeOf rsd ρ (shp t))
     (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ lzyU merkleNodeOf rsd A (shp t) (orcT h c t k 0)) (hh : ∀ h : Hash, compBlocks h p ≤ C) {c0 : RCache}

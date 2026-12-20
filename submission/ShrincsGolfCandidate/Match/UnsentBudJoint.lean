@@ -4,8 +4,6 @@ import ShrincsGolfCandidate.Match.Unsent3
 import ShrincsGolfCandidate.Match.UnsentBud60Sign
 import ShrincsGolfCandidate.Match.Unsent0Law
 
-/-! The joint moment combines two bounded half lists with the acceptance probability. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
@@ -37,7 +35,6 @@ theorem mean_acc {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) : (𝔼 v : BitV
   rw [div_eq_div_iff (by positivity) (by positivity)]
   ring
 
-/-- The signing rate as a real number. -/
 noncomputable def zr : ℝ := (2 : ℝ) ^ ((16 : ℝ) / 3744996)
 theorem zr_one : 1 ≤ zr := Real.one_le_rpow (by norm_num) (by positivity)
 theorem zr_eq : zSign = ENNReal.ofReal zr := by rw [ShrincsGolfCandidate.S2795.Budgets.zSign_eq_ofReal, zr]; norm_num [BUDGET_SIGN]
@@ -47,7 +44,6 @@ end ShrincsGolfCandidate.S2769.BudU
 namespace ShrincsGolfCandidate.S2769.BudU60
 open ShrincsGolf Scheme BudU
 
-/-- Apply the per-tree fresh estimate at the actual cache of the attempt. -/
 theorem fresh_laws : Laws where
   ht l hl p ends cr hcr ch fr := by
     unfold RowLaw Next60.failRate Match2769.Offers.layer
@@ -71,12 +67,10 @@ open ShrincsGolfCandidate.S2795.Budgets (zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
-/-- The hard cost before the winning word is read again. -/
 def hc60 (i : Nat) := CR (layer i) + 100 + HB i
 theorem row60 : (∀ i < 3, hc60 i = mT i + HB i) ∧
     ∀ s < 3, hc60 (4+s) = mF + FB s := by decide +kernel
 
-/-- Root and offer factors before charging exceptional outcomes. -/
 noncomputable def limit (i : Nat) : ℝ :=
   bound * ((rootN i : ℝ) / S) * Match2769.geom (layer i)
 

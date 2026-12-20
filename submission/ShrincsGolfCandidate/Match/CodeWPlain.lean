@@ -15,14 +15,8 @@ the number of digits per round is the same in both shapes.
 
 namespace ShrincsGolfCandidate.CodeW
 
-/-- Plain words of round `r`: caps and digit sum of the Match shape, lexicographic order. -/
-def plainWords (r : Nat) : List (List Nat) := cwList (caps r) (roundE r)
-
 /-- Number of plain words of round `r`. -/
 def plainN (r : Nat) : Nat := if r = 0 then 141 else if r = 1 then 176 else if r < 14 then 47 else 120
-
-/-- Plain word number `k` of round `r`. -/
-def plainDigitsOf (r k : Nat) : List Nat := (plainWords r).getD k []
 
 /-- Digits per round agree with the frozen S 2,795 shape (the machine predicates count with `S2795.caps`). -/
 theorem caps_length_s2795 (r : Nat) : (caps r).length = (S2795.caps r).length := by

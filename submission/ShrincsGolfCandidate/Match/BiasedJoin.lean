@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.Match.SearchRaw
 import ShrincsGolfCandidate.Match.SkelParams
 
-/-! Compare the actual Merkle reduction with independent uniform bucket draws.
-All expectations below may be taken after fixing the earlier lists. -/
-
 namespace ShrincsGolfCandidate.S2769.BiasedJoin
 open Finset BigOperators
 open ShrincsGolfCandidate.Match (ex_pull ex_le_ex pr cntS pT cntU pr_cntS_of_pull node_raw_of_tail)
@@ -15,7 +12,6 @@ def bound : ℝ := 1 / (1 - 135 * 2^21 / 2^64)
 
 theorem one_le : 1 ≤ factor := by norm_num [factor]
 
-/-- A form of Bernoulli that does not expand any long power. -/
 theorem factor_le (n : ℕ) (hn : n ≤ 2^21) : factor ^ n ≤ bound := by
   let d : ℝ := 135 / 2^64
   have hd : 0 ≤ d := by unfold d; positivity
@@ -43,8 +39,6 @@ private theorem value (v : Answer) :
   simpa only [leafNodeOf, leafLo, BitVec.extractLsb'_toNat, pow_zero, Nat.div_one,
     Nat.shiftRight_eq_div_pow] using leafNodeOf_toNat 0 v
 
-/-- Fixing the residue leaves the quotient of the node, eight unused low bits,
-the quotient of the high limb and the final limb. -/
 theorem atom {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX) (r : Fin c) :
     (#{v : Answer | residue hc (merkleNodeOf v) = r} : ℝ) * Fintype.card (Fin c)
       ≤ factor * Fintype.card Answer := by
@@ -85,7 +79,6 @@ theorem atom {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX) (r : Fin c) :
 section Transfer
 variable {V R : Type} [Fintype V] [Nonempty V] [Fintype R] [Nonempty R] [DecidableEq R]
 
-/-- No independence is required of the cost and the observations. -/
 theorem compare (p : V → R) (a : ℝ)
     (hp : ∀ r, (#{v | p v = r} : ℝ) * Fintype.card R ≤ a * Fintype.card V)
     (f : R → ℝ) (hf : ∀ r, 0 ≤ f r) :
@@ -98,7 +91,6 @@ theorem compare (p : V → R) (a : ℝ)
     sum_const, nsmul_eq_mul, mul_right_comm, mul_right_comm a]
   exact mul_le_mul_of_nonneg_right (hp r) (hf r)
 
-/-- For any cost of a padded stream, including a cost read at a stopping time. -/
 theorem stream {ι : Type} [Fintype ι] [DecidableEq ι] (p : V → R)
     (hp : ∀ r, (#{v | p v = r} : ℝ) * Fintype.card R ≤ factor * Fintype.card V)
     (F : (ι → R) → ℝ) (hF : ∀ r, 0 ≤ F r) :
@@ -114,8 +106,6 @@ theorem stream {ι : Type} [Fintype ι] [DecidableEq ι] (p : V → R)
   simpa only [prod_mul_distrib, prod_const, card_univ] using
     (prod_le_prod (s := (univ : Finset ι)) (fun i _ => by positivity) (fun i _ => hp (r i)))
 
-/-- Once earlier lists are fixed the selected inputs must be distinct.
-Unselected cells of the random function incur no bias charge. -/
 theorem pull {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [DecidableEq γ] [DecidableEq V]
     (p : V → R) (hp : ∀ r, (#{v | p v = r} : ℝ) * Fintype.card R ≤ factor * Fintype.card V)
     (e : ι → γ) (he : Function.Injective e) (F : (ι → R) → ℝ) (hF : ∀ r, 0 ≤ F r) :
@@ -126,8 +116,6 @@ theorem pull {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [Decidabl
 
 end Transfer
 
-/-- Average over a fresh random table after fixing any prior history. The
-stopping rule, costs and distinct inputs may all depend on this history. -/
 theorem conditional {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [DecidableEq γ]
     {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX)
     (e : ι → γ) (he : Function.Injective e) (F : (ι → Fin c) → ℝ) (hF : ∀ r, 0 ≤ F r)
@@ -141,7 +129,6 @@ section Lists
 variable {γ : Type} [Fintype γ] [DecidableEq γ] {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX)
 include hd
 
-/-- Only the inspected prefixes need to fit the comparison budget. -/
 theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
     (hn : n ≤ #I) (hm : m ≤ #J) (hs : n+m ≤ 2^21) :
     pr (fun g => cntS (fun v => residue hc (merkleNodeOf v)) I J g < T) ≤
@@ -151,9 +138,6 @@ theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
 
 end Lists
 
-/-- Conditional cost pairs for adaptive residue draws. A leaf stops immediately,
-so exhaustion and early return may have different nonnegative costs. A branch
-can choose its modulus using all earlier outcomes. Common randomness is free. -/
 inductive Stopped : ℕ → ℝ → ℝ → Prop where
   | stop {n : ℕ} {x : ℝ} (hx : 0 ≤ x) : Stopped n x x
   | draw {n c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX) (a b : Fin c → ℝ)

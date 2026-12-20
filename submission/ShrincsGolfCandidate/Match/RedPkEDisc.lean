@@ -2,13 +2,6 @@
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPlantSite2
 
-/-!
-# What the signatures show (`PkEDisc.lean`)
-
-Package E, D1 and D2 of `BillLaw.lean`. `disclosed_iff`: exact description of the disclosed labels, as in `S2795/RedDisc.lean`. A leaf is disclosed
-exactly when the leaf or its sibling has signed (`LeafK`). Published searches show nothing below the nonce nodes.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 
 open ShrincsGolf
@@ -17,8 +10,6 @@ open ShrincsGolfCandidate.S2769.Bind2 (signedAt)
 open ShrincsGolfCandidate.CodeW (known opened someHalf someRoot Choice.digit)
 open ShrincsGolfCandidate.S2795.Red (EdgeK GuardK EdgeSent SubK guardK_end edgeK_top edgeK_up edgeK_leaf edgeK_of_known edgeK_down_step edgeK_down_node
   edgeK_down_leaf guardK_down edgeK_top_pair knownRev_nonempty sib_iff xor_one_lt xor_one_div cap_pos cap_le roundL_pos roundL_le)
-
-/-! ### Positions -/
 
 theorem htLeaf_nat (p : HTPos) : ∀ l < 4, htLeaf l p.nat = p.leafAt l := by
   have := HTPos.lt p
@@ -42,7 +33,6 @@ theorem below_succ (p : HTPos) {l : Nat} (hl : l < 3) : (wotsLeafAt ⟨l + 1, by
     simp only [htTree, htLeaf, htBitOffset_succ l hl]
     rw [pow_add, ← Nat.div_div_eq_div_mul, Nat.mul_comm]; exact Nat.div_add_mod _ _
   rw [htLeaf_nat p (l + 1) (by omega)] at h; exact h
-/-- A leaf is determined by its layer and by what it signs. -/
 theorem below_inj {w w' : WotsLeaf} (hl : w.l = w'.l) (h : w.below = w'.below) : w = w' := by
   obtain ⟨l, t, f⟩ := w
   obtain ⟨l', t', f'⟩ := w'
@@ -58,26 +48,18 @@ theorem below_inj {w w' : WotsLeaf} (hl : w.l = w'.l) (h : w.below = w'.below) :
   rw [Fin.ext e1, Fin.ext e2]
 
 theorem htL_pos (l : Nat) : 0 < htL l := by unfold htL; split <;> decide
-/-- Leaves come in pairs, deep and shallow ones. -/
 theorem leaf_pairs : ∀ l < 4, htDeep l % 4 = 0 ∧ htN l % 2 = 0 := by decide
 
 theorem hist_nat (sd : List GoodDigest) (p : HTPos) : hist sd p.nat = signedAt sd p :=
   Set.ext fun _ => ⟨fun ⟨_, e, h⟩ => nat_inj e ▸ h, fun h => ⟨p, rfl, h⟩⟩
 theorem hist_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) (pos : Nat) : hist a pos ⊆ hist b pos := fun _ ⟨p, e, hp⟩ => ⟨p, e, h _ hp⟩
 
-/-! ### Depth (as in `PkA.lean`) -/
-
 theorem depth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     labelDepth u < labelDepth (.inr s) := labelDepth_parent_lt s hu
 
-/-! ### Description -/
-
-/-- Value after `st` steps of chain `ci` of leaf `w`. -/
 def ChainK (sw : Words) (w : WotsLeaf) (ci st : Nat) : Prop := ∃ ds, sw w = some ds ∧ htWidth w.l.val ci - 1 - ds.getD ci 0 ≤ st
-/-- The leaf or its sibling has signed. -/
 def LeafK (sw : Words) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : Prop := ∃ lf' : Fin (htN l.val), (sw ⟨l, tree, lf'⟩).isSome ∧ lf'.val / 2 = lf / 2
 
-/-- Closed form of `Disclosed`. -/
 def DiscK (sd : List GoodDigest) (sw : Words) : Label → Prop
   | .inl (.inl g) => GuardK (posU g.pos.val) (hist sd g.pos.val) g.owner.val g.leaf.val 0
   | .inl (.inr c) => ChainK sw ⟨c.l, c.tree, c.leaf⟩ c.ci.val 0
@@ -133,7 +115,6 @@ theorem auth0Site_eq (w : WotsLeaf) (n : Fin (mNonce w.l.val)) : ∃ lf : Fin (h
     omega
   exact ⟨⟨_, h⟩, dif_pos h, rfl⟩
 
-/-- Every sent value is in the description. -/
 theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
   cases h with
   | edge pos r ow d i st hst h =>
@@ -149,7 +130,6 @@ theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
     obtain ⟨lf, e, hl⟩ := auth0Site_eq w n
     rw [e]; exact ⟨w.leaf, h, by rw [hl, xor_one_div]⟩
 
-/-- The description is closed under hashing. -/
 theorem discK_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
     DiscK sd sw (endLabel l tree lf c) ↔ (sw ⟨l, tree, lf⟩).isSome := by
   rw [endLabel, discK_chain]
@@ -192,7 +172,6 @@ theorem chainK_ends {l : Fin 4} {n : Fin (mNonce l.val)} {tree : TreeN l.val} {l
   obtain ⟨c, _, rfl⟩ := List.mem_map.1 hu
   exact (discK_chain ..).2 ⟨ds, e, Nat.sub_le _ _⟩
 
-/-- If a step has a known chain value, all its inputs are known. -/
 theorem fold_known {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {ci : Fin (htL l.val)} {st : Fin (htWidth l.val ci.val - 1)} (h : ChainK sw ⟨l, tree, lf⟩ ci.val st.val) :
     ∀ u ∈ parents (.htF l tree lf ci st), DiscK sd sw u := by
   intro u hu
@@ -204,7 +183,6 @@ theorem fold_known {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {ci :
       obtain ⟨ds, e, _⟩ := h
       exact (discK_end ..).2 (by rw [e]; rfl)
 
-/-- Everything in the description is sent or comes from it by one hash. -/
 theorem sent_or_step : ∀ u, DiscK sd sw u → Sent sd sw u ∨ ∃ s, u = .inr s ∧ ∀ p ∈ parents s, DiscK sd sw p
   | .inl (.inl g), h => by
     obtain ⟨c, hc, ho, e | e⟩ := h
@@ -267,14 +245,11 @@ theorem disclosed_of_discK (u : Label) (h : DiscK sd sw u) : Disclosed sd sw u :
     · exact .sent h
     · exact .step s fun p hp => ih _ (hn ▸ depth_parent_lt s hp) p (hs p hp) rfl
 
-/-- **Exact description of the disclosed sites.** -/
 theorem disclosed_iff (u : Label) : Disclosed sd sw u ↔ DiscK sd sw u := by
   refine ⟨fun h => ?_, disclosed_of_discK u⟩
   induction h with
   | sent h => exact discK_of_sent h
   | step s _ ih => exact discK_step s ih
-
-/-! ### Use -/
 
 theorem disclosed_edge (pos r ow d i st hst) : Disclosed sd sw (edgeLabel pos r ow d i st hst) ↔
     EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st := (disclosed_iff _).trans (discK_edge ..)
@@ -282,10 +257,8 @@ theorem disclosed_edgeEnd (pos r ow d i) : Disclosed sd sw (edgeEnd pos r ow d i
     EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (CodeW.capAt (posU pos.val) ow.val r.val d.val) := (disclosed_iff _).trans (discK_edgeEnd ..)
 theorem disclosed_guard (pos ow x st hst) : Disclosed sd sw (guardLabel pos ow x st hst) ↔
     GuardK (posU pos.val) (hist sd pos.val) ow.val x.val st := (disclosed_iff _).trans (discK_guard ..)
-/-- Chain values of a hypertree leaf: those at or after the one that its word opened. -/
 theorem disclosed_chain (l tree lf ci st hst) : Disclosed sd sw (chainLabel l tree lf ci st hst) ↔
     ∃ ds, sw ⟨l, tree, lf⟩ = some ds ∧ htWidth l.val ci.val - 1 - ds.getD ci.val 0 ≤ st := (disclosed_iff _).trans (discK_chain ..)
-/-- **A leaf is disclosed exactly when it or its sibling has signed.** -/
 theorem disclosed_htLeaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) : Disclosed sd sw (.inr (.htLeaf l tree lf n)) ↔ LeafK sw l tree lf.val := disclosed_iff _
 
 theorem hist_pos {pos : Nat} (h : (hist sd pos).Nonempty) : ∃ p : HTPos, p.nat = pos ∧ hist sd pos = signedAt sd p ∧ posU pos = p.U := by
@@ -305,7 +278,6 @@ theorem edgeK_nonempty {U : Nat} {S : Set Choice} {o b st : Nat} (h : EdgeK U S 
   · refine knownRev_nonempty _ _ (h.2 (8 * b) (by change _ < 16; omega) ?_)
     change 8 * b / 8 = b; omega
 
-/-- D1. The tree below a leaf is published exactly when the leaf has signed. -/
 theorem pub_sub (hc : SignedConsistent sd sw) (w : WotsLeaf) : Pub sd sw w.sub ↔ (sw w).isSome := by
   unfold WotsLeaf.sub
   split_ifs with h0
@@ -339,8 +311,6 @@ theorem pub_sub (hc : SignedConsistent sd sw) (w : WotsLeaf) : Pub sd sw w.sub �
         rw [show t = ⟨htTree (w.l.val - 1) g.pos.nat, htTree_lt (by omega) (HTPos.nat_lt g.pos)⟩ from Fin.ext ht]; exact hs
       exact key _ e1
 
-/-- Even at height one, neither child of an unpublished HT pair
-has a disclosed nonce output. -/
 theorem unpublished_leaf {l : Fin 4} {tree : TreeN l.val} (ht : ¬ Pub sd sw (.ht l tree))
     (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) :
     ¬ Disclosed sd sw (.inr (.htLeaf l tree lf n)) := by
@@ -374,8 +344,6 @@ theorem low_hidden {t : STree} (ht : ¬ Pub sd sw t) {k i : Nat} {u : Label × L
     fun h => ht (eighth_nonempty ((disclosed_edgeEnd ..).mp h)
       (by change 2*(i%8)+1 < 16; omega))⟩
 
-/-- An asymmetry of the selected root inputs is charged to HalfBad.
-This claim is specific to the root, not to the depth-two inputs. -/
 theorem low_half (pos : PosN) (o : OwnerN pos.val 0)
     (h : ¬ (EdgeK (posU pos.val) (hist sd pos.val) 0 o.val 0 0 (cap 0 0) ↔
       EdgeK (posU pos.val) (hist sd pos.val) 0 o.val 0 1 (cap 0 0))) : halfEvent sd := by
@@ -385,15 +353,12 @@ theorem low_half (pos : PosN) (o : OwnerN pos.val 0)
     fun x => (edgeK_top_pair o.isLt Nat.one_lt_two Nat.two_pos x).resolve_right
       fun a => hH (halfBad_of_some a)⟩
 
-/-- Only a previously signed digit 17 can disclose a field start. -/
 theorem guard_start_iff (g : GuardSeed) :
     Disclosed sd sw (.inl (.inl g)) ↔ ∃ c ∈ hist sd g.pos.val,
       owner (posU g.pos.val) c 14 = g.owner.val ∧ c.leaf 14 = g.leaf.val ∧ c.digit 14 2 = 17 := by
   rw [disclosed_iff]
   exact guardK_start_iff
 
-/-- Each qualifying signature contributes at most one point. Repeated
-signatures at a point cannot consume another dimension of the field. -/
 def reveals (sd : List GoodDigest) (p : PosN) : List GoodDigest :=
   sd.filter fun a => a.pos.nat == p.val && a.ch.digit 14 2 == 17
 
@@ -431,7 +396,6 @@ end ShrincsGolfCandidate.S2769.Red.PkE
 
 namespace ShrincsGolfCandidate.S2769.Red
 
-/-- At an ordinary site the label reads just its own raw answer. -/
 theorem label_plain (v : CircuitVals) {s : Site} (hp : s.shared = false) :
     labelNode v (.inr s) = siteRed s (v.av s) := by
   simp [labelNode, siteValue, Site.sources, Site.virtual, hp]
@@ -453,7 +417,6 @@ theorem Seen.open_raw {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
     w.av s = w0.av s :=
   h.av s ⟨.step s ho, hv, .inr ho⟩
 
-/-- Agreement after more signatures also covers all earlier observations. -/
 theorem Seen.restrict {sd sd' : List GoodDigest} {sw sw' : Words} {w0 w : Plant}
     (h : Seen sd' sw' w0 w) (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ f ds, sw f = some ds → sw' f = some ds) :
     Seen sd sw w0 w := by
@@ -482,7 +445,6 @@ theorem Seen.restrict {sd sd' : List GoodDigest} {sw sw' : Words} {w0 w : Plant}
   exact ⟨e1,e2, fun o d i st ho hd' hi hs he =>
     e3 o d i st ho hd' hi hs (EdgeK.mono (PkE.hist_mono hd _) he)⟩
 
-/-- A hidden output rules out opening the common input pair at any lane. -/
 theorem group_closed (sd : List GoodDigest) (sw : Words) (g : MergeGroup) (i : Fin 8)
     (hi : ¬ Disclosed sd sw (.inr (g.site i))) (j : Fin 8) :
     ¬ RawVisible sd sw (g.site j) := by

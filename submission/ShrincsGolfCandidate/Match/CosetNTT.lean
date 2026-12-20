@@ -135,6 +135,13 @@ theorem points : Gen.Points P (pt (l := l)) where
   inj := fun _ _ h => place_inj (grid_inj (ZMod.val_injective P h))
 
 def start (a : Coef l) (x : Pos l) := Gen.eval pt a x
+theorem vandermonde (x : Fin (D l) → Pos l) (hx : Function.Injective x) :
+    Function.Bijective (fun a : Coef l => fun i => start a (x i)) := Gen.wise points x hx
+
+theorem uniform (x : Fin (D l) → Pos l) (hx : Function.Injective x) :
+    𝒮[(fun a : Coef l => fun i => start a (x i)) <$> ($ᵗ (Coef l))] = 𝒮[$ᵗ (Coef l)] :=
+  Gen.starts_uniform points x hx
+
 theorem twisted (a : Coef l) (x : Pos l) :
     ((start a x).val : ZMod P) =
     ∑ k : Fin (D l), ((root l : ZMod P)^(place x).2.val)^k.val *
@@ -760,6 +767,11 @@ theorem distinct_queries (tree : Fin (2^64)) :
   exact Prod.ext (Fin.ext hi) (Prod.ext ha hb)
 
 def node (u : Fin P) : Node := BitVec.ofNat 129 u.val
+theorem node_inj : Function.Injective node := by
+  have he (u : Fin P) : (node u).toNat = u.val := by
+    rw [node,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (u.isLt.trans (by decide : P < 2^129))]
+  exact fun a b h => Fin.ext (by rw [← he a,h,he])
+
 /-- Positive-depth values are site outputs in the planted game. Depth zero
 reads the field polynomial. The second argument of post counts from step one. -/
 abbrev Post (l : Fin 4) := Pos l → Nat → Node
@@ -961,6 +973,31 @@ def Context.log (g : Context l Ω) (z : Ω × Coef l) :=
 def Seen (g : Context l Ω) (t : List (Event l)) (z : Ω × Coef l) :=
   g.side z.1 ∧ g.log z = t
 
+/-- This is the replacement for PkE.start_resets. Only the tree-wide count
+matters, and the frame may include points from any signed leaves. -/
+theorem start_resets (g : Context l Ω) (t : List (Event l)) (hk : (known t).card < D l)
+    (p : Pos l) (hp : p ∉ known t) :
+    ∃ put, Gen.Free (Seen g t) (fun z => start z.2 p) put := by
+  have hn : D l ≤ Fintype.card (Pos l) := by
+    rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_fin]; fin_cases l <;> decide
+  obtain ⟨f,hget,hput,hid,hframe⟩ := Gen.start_free points (known t) p hp hk hn
+  refine ⟨fun z u => (z.1,f z.2 u),fun z u => hget z.2 u,fun z u v =>
+    Prod.ext rfl (hput z.2 u v),fun z => Prod.ext rfl (hid z.2),?_⟩
+  rintro ⟨x,a⟩ u ⟨hs,rfl⟩
+  exact ⟨hs,replay _ _ _ a (f a u) _ _ (hframe a u)⟩
+
+theorem start_hidden [Finite Ω] (g : Context l Ω) (t : List (Event l))
+    (ht : ∃ z, Seen g t z) (hk : (known t).card < D l)
+    (p : Pos l) (hp : p ∉ known t) (x : Node) :
+    Pr[fun z => node (start z.2 p) = x | Gen.unif (Seen g t) ht] ≤ 1 / (P : ℝ≥0∞) := by
+  obtain ⟨_,h⟩ := start_resets g t hk p hp
+  refine h.prob_le ht (A := fun y => node y = x) ?_
+  rw [Gen.prob_uniform,Nat.card_fin]
+  apply ENNReal.div_le_div_right
+  have : Subsingleton {u // node u = x} :=
+    ⟨fun a b => Subtype.ext (node_inj (a.2.trans b.2.symm))⟩
+  exact_mod_cast Finite.card_le_one_iff_subsingleton.2 this
+
 /-- Failure of the required frame size is paid once, before an adaptive strategy
 can choose which leaves to request. Even the strategy and all other coordinates
 can be chosen after seeing the entire word bank. -/
@@ -1079,6 +1116,7 @@ set_option maxHeartbeats 1000000
 variable {l : Fin 4}
 
 abbrev Rank (l : Fin 4) := Fin (total l) ≃ (Fin (total l - good l) ⊕ HTWord l)
+
 /-- Split at 144 bits. The initial interval is read in radix total, then carry,
 then 124275. Only the order of the fixed-sum words is a parameter. -/
 def decode (r : Rank l) : Decode l :=
@@ -1169,6 +1207,68 @@ set_option maxHeartbeats 800000
 variable {l : Fin 4} {Ω : Type} [Finite Ω]
 
 def project (z : Ω × Answers l) : Ω × Coef l := (z.1,reduce z.2)
+theorem lift_count (S : Ω × Coef l → Prop) :
+    Nat.card {z // S z} * (N l / M l) ≤ Nat.card {x // S (project x)} ∧
+    Nat.card {x // S (project x)} ≤ Nat.card {z // S z} * (N l / M l + 1) := by
+  classical
+  let e : {x // S (project x)} ≃
+      Σ z : {z // S z}, {a : Answers l // reduce a = z.val.2} :=
+    { toFun := fun x => ⟨⟨project x.val,x.property⟩,⟨x.val.2,rfl⟩⟩
+      invFun := fun y => ⟨(y.1.val.1,y.2.val),by rw [project,y.2.property]; exact y.1.property⟩
+      left_inv := fun _ => rfl
+      right_inv := by
+        rintro ⟨⟨⟨o,v⟩,hs⟩,⟨a,ha⟩⟩
+        change reduce a = v at ha
+        subst v; rfl }
+  let _ := Fintype.ofFinite {z // S z}
+  rw [Nat.card_congr e,Nat.card_sigma,Nat.card_eq_fintype_card (α := {z // S z}),
+    ← card_univ, ← smul_eq_mul, ← sum_const, ← smul_eq_mul, ← sum_const]
+  exact ⟨sum_le_sum fun _ _ => (multiplicity _).1, sum_le_sum fun _ _ => (multiplicity _).2⟩
+
+private theorem counting (g : Context l Ω) (t : List (Event l)) (hk : (known t).card < D l)
+    (p : Pos l) (hp : p ∉ known t) (x : Node) :
+    Nat.card {z // Seen g t z ∧ node (start z.2 p) = x} * P ≤ Nat.card {z // Seen g t z} := by
+  obtain ⟨f,h⟩ := start_resets g t hk p hp
+  rw [← Nat.card_fin P, ← Nat.card_prod]
+  refine Nat.card_le_card_of_injective (fun z => ⟨f z.1.val z.2,h.mem _ _ z.1.property.1⟩) ?_
+  rintro ⟨⟨a,ha,ea⟩,u⟩ ⟨⟨b,hb,eb⟩,v⟩ he
+  have he' : f a u = f b v := congrArg Subtype.val he
+  have hv : u = v := (h.get_put a u).symm.trans ((congrArg (fun z => start z.2 p) he').trans (h.get_put b v))
+  have hs := node_inj (ea.trans eb.symm)
+  refine Prod.ext (Subtype.ext ?_) hv
+  calc
+    a = f (f a u) (start a.2 p) := by rw [h.put_put,h.put_get]
+    _ = f (f b v) (start b.2 p) := by rw [he',hs]
+    _ = b := by rw [h.put_put,h.put_get]
+
+/-- Posterior with the actual reduction of independent 256-bit answers.
+The multiplicity ratio applies even for a very rare transcript. -/
+theorem reduced_hidden (g : Context l Ω) (t : List (Event l))
+    (ht : ∃ z, Seen g t (project z)) (hk : (known t).card < D l)
+    (p : Pos l) (hp : p ∉ known t) (x : Node) :
+    Pr[fun z => node (start (project z).2 p) = x |
+        Gen.unif (fun z => Seen g t (project z)) ht] ≤
+      (↑(2^126+1 : Nat) : ℝ≥0∞) / ↑(P * 2^126 : Nat) := by
+  have hq : 2^126 ≤ N l / M l :=
+    (Nat.le_div_iff_mul_le (pow_pos primeP.pos _ : 0 < M l)).mpr
+      (by rw [mul_comm]; exact (budget l).1)
+  have he : (N l / M l + 1) * 2^126 ≤ N l / M l * (2^126 + 1) := by
+    rw [add_mul,mul_add,one_mul,mul_one]; omega
+  have lo := (lift_count (Seen g t)).1
+  have hi := (lift_count (fun z => Seen g t z ∧ node (start z.2 p) = x)).2
+  have pos : Nonempty {z // Seen g t (project z)} := ⟨⟨_,ht.choose_spec⟩⟩
+  have hP : 0 < P := primeP.pos
+  rw [Gen.prob_unif, ENNReal.div_le_iff_le_mul (Or.inl (Gen.card_ne_zero' _))
+    (Or.inl (ENNReal.natCast_ne_top _)), ← ENNReal.mul_div_right_comm,
+    ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (ENNReal.natCast_ne_top _))]
+  have final := calc
+    _ ≤ _ := Nat.mul_le_mul_right (P*2^126) hi
+    _ = _ := mul_mul_mul_comm _ _ P (2^126)
+    _ ≤ _ := Nat.mul_le_mul (counting g t hk p hp x) he
+    _ = (2^126+1) * (Nat.card {z // Seen g t z} * (N l / M l)) := by ac_rfl
+    _ ≤ _ := Nat.mul_le_mul_left (2^126+1) lo
+  exact_mod_cast final
+
 end ShrincsGolfCandidate.S2769.CosetNTT
 
 /-! Planted step outputs, actual fold openings and the limit of interpolation. -/
@@ -1279,6 +1379,23 @@ def RowLink.context {Ω : Type} (b : RowLink l Ω) : Context l Ω where
   post o := labels (b.tape o)
   strategy := b.visits
   side := b.side
+
+/-- The outstanding whole-game obligation is a correspondence of transcript
+classes. It does not assume a hit probability or an overflow estimate. -/
+def TranscriptLink {Ω : Type} (b : RowLink l Ω) (log : List (Event l))
+    (classOf : Ω × Answers l → Prop) : Prop :=
+  ∀ z, classOf z ↔ Seen b.context log (project z)
+
+theorem row_hidden {Ω : Type} [Finite Ω] (b : RowLink l Ω) (log : List (Event l))
+    (classOf : Ω × Answers l → Prop) (link : TranscriptLink b log classOf)
+    (support : ∃ z, classOf z) (hk : (known log).card < D l)
+    (p : Pos l) (hp : p ∉ known log) (x : Node) :
+    Pr[fun z => node (start (reduce z.2) p) = x | Gen.unif classOf support] ≤
+      (↑(2^126+1 : Nat) : ℝ≥0∞) / ↑(P * 2^126 : Nat) := by
+  have eq : classOf = (fun z => Seen b.context log (project z)) :=
+    funext fun z => propext (link z)
+  subst classOf
+  exact reduced_hidden b.context log support hk p hp x
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 namespace ShrincsGolfCandidate.S2769.CosetNTT
@@ -1435,13 +1552,5 @@ theorem layer_overflow [DecidableEq Ω] (g : Fin (trees l) → TreeRead l Ω Δ)
   rw [mul_sum]
   have h := sum_le_sum (s := univ) (fun i _ => (g i).bound)
   simpa only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul] using h
-
-/-- Two visits to one successful leaf, separated by a failed search. The
-first result is cached. A subsequent empty-cache retry also replays it. -/
-def revisit (i j : Leaf l) : Strategy l :=
-  .visit ⟨i,true,true⟩ fun _ =>
-  .visit ⟨j,true,false⟩ fun _ =>
-  .visit ⟨i,true,false⟩ fun _ =>
-  .visit ⟨i,true,true⟩ fun _ => .stop
 
 end ShrincsGolfCandidate.S2769.CosetNTT

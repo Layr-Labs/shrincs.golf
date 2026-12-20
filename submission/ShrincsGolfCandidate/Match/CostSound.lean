@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostEval
 
-/-! Soundness of the cost evaluation. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Cost
@@ -20,25 +18,19 @@ lemma up_ge {x y : ℝ} {a b : ℕ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : x * S �
   have : S * (x * y * S) ≤ (S : ℝ) * (up a b : ℕ) := by nlinarith
   exact le_of_mul_le_mul_left this S_pos
 
-/-! ### Means over sparse points -/
-
 section pts
 variable (key : ℕ → ℕ → ℕ) (E : ℕ) (G P : ℕ → ℝ)
 
-/-- Key of a length. -/
 def Ky (s : ℕ) : ℕ := key ((s + 1) / 2) (s / 2)
 
-/-- Points with growing keys, each with a bound for the cost. -/
 def Okp : ℕ → Pl → Prop
   | _, .nil => True
   | p0, .cons p g t => (∃ s ≤ E, p = Ky key s ∧ G s * S ≤ g) ∧ p0 < p ∧ Okp p t
 
-/-- All points `t, t + 1, ..., E`. -/
 def Sq : ℕ → Pl → Prop
   | t, .nil => t = E + 1
   | t, .cons p g l => t ≤ E ∧ p = Ky key t ∧ G t * S ≤ g ∧ Sq (t + 1) l
 
-/-- What is left of the sum. -/
 noncomputable def Dd (s : ℕ) : ℝ := ∑ t ∈ Ico s E, P t * (G (t + 1) - G t)
 
 def Inv (R s q acc : ℕ) : Prop := (acc : ℝ) + W * S * (Dd E G P s + q / W * G s) ≤ R
@@ -48,6 +40,18 @@ variable {key E G P}
 lemma Okp.mono {p0 p1 : ℕ} (h : p0 ≤ p1) : ∀ {l}, Okp key E G p1 l → Okp key E G p0 l
   | .nil, _ => trivial
   | .cons _ _ _, ⟨a, b, c⟩ => ⟨a, h.trans_lt b, c⟩
+
+lemma ok_head {p0 p : ℕ} : ∀ {l}, Okp key E G p0 l → p < headP l → Okp key E G p l
+  | .nil, _, _ => trivial
+  | .cons _ _ _, ⟨a, _, c⟩, h => ⟨a, h, c⟩
+
+lemma dropP_ok (X : ℕ) : ∀ {l p0}, Okp key E G p0 l → Okp key E G p0 (dropP X l)
+  | .nil, _, _ => trivial
+  | .cons p g t, p0, h => by
+    change Okp key E G p0 (cond (Nat.ble p X) (dropP X t) (.cons p g t))
+    cases Nat.ble p X
+    · exact h
+    · exact dropP_ok X (h.2.2.mono h.2.1.le)
 
 lemma Sq.okp (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) : ∀ {l t p0}, 2 ≤ t → p0 < Ky key t → Sq key E G t l → Okp key E G p0 l
   | .nil, _, _, _, _, _ => trivial
@@ -142,11 +146,53 @@ lemma run_ok : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Ky key s �
         have : s'' = s' := by omega
         exact h3 (by rw [this, b]))
 
+include hG hP hu hE hK' in
+lemma run1_ok (cs : Pl) : ∀ (l : Pl) (p0 s q acc : ℕ), Okp key E G p0 l → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
+    P s ≤ q / W → Inv E G P (run1 u gE (headP cs) cs l q acc) s q acc
+  | .nil, p0, s, q, acc, _, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+  | .cons p g t, p0, s, q, acc, ⟨⟨s', a, b, c⟩, d, e⟩, hc, hp, hs, hq => by
+    change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc (run1 u gE (headP cs) cs t)) (run u gE cs q acc)) s q acc
+    cases hb : Nat.blt p (headP cs)
+    · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+    · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+      have hss : s ≤ s' := hK' s s' (by rw [← b]; omega)
+      refine one_ok hG hP (s' := s') hss a hq (by rw [b]; exact hu s' a) c fun s'' q' acc' h1 h2 => ?_
+      by_cases h3 : Ky key s'' ≤ p
+      · exact run1_ok cs t p s'' q' acc' e hc' h3 (by omega) h2
+      · exact absurd (hK' s' s'' (by rw [← b]; omega)) (by
+          intro h4
+          have : s'' = s' := by omega
+          exact h3 (by rw [this, b]))
+
+def Rw (P : ℕ → ℝ) (T : ℕ) : ℕ → List ℕ → Prop
+  | _, [] => True
+  | t, r :: rs => P t ≤ (ent r T * 4096 : ℕ) / W ∧ Rw P T (t + 1) rs
+
+include hG hP hu hE hK' in
+lemma run0_ok (hK : ∀ s, 2 ≤ s → Ky key s < Ky key (s + 1)) (T : ℕ) (cs : Pl) : ∀ (rs : List ℕ) (l : Pl) (t p0 s q acc : ℕ), Rw P T t rs →
+    2 ≤ t → Sq key E G t l → p0 < Ky key t → Okp key E G p0 cs → Ky key s ≤ p0 → s ≤ E →
+    P s ≤ q / W → Inv E G P (run0 u gE (headP cs) T cs rs l q acc) s q acc
+  | [], l, t, p0, s, q, acc, _, ht, hl, hpt, hc, hp, hs, hq =>
+    run1_ok hG hP hu hE hK' cs l p0 s q acc (hl.okp hK ht hpt) hc hp hs hq
+  | r :: rs, .nil, t, p0, s, q, acc, _, ht, hl, hpt, hc, hp, hs, hq => run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+  | r :: rs, .cons p g l, t, p0, s, q, acc, hr, ht, ⟨a, b, c, e⟩, hpt, hc, hp, hs, hq => by
+    change Inv E G P (cond (Nat.blt p (headP cs)) (one (u p) g q acc fun q acc => one (ent r T * 4096) g q acc
+      (run0 u gE (headP cs) T cs rs l)) (run u gE cs q acc)) s q acc
+    cases hb : Nat.blt p (headP cs)
+    · exact run_ok hG hP hu hE hK' cs p0 s q acc hc hp hs hq
+    · have hc' := ok_head hc (Nat.le_of_ble_eq_true hb)
+      have hss : s ≤ t := hK' s t (by omega)
+      refine one_ok hG hP (s' := t) hss a hq (by rw [b]; exact hu t a) c fun s1 q1 acc1 h1 h2 => ?_
+      refine one_ok hG hP (s' := t) h1 a h2 hr.1 c fun s2 q2 acc2 h3 h4 => ?_
+      have h5 : Ky key s2 ≤ p := by
+        by_contra h
+        have h6 := hK' t s2 (by omega)
+        have : s2 = t := by omega
+        exact h (by rw [this, b])
+      exact run0_ok hK T cs rs l (t + 1) p s2 q2 acc2 hr.2 (by omega) e (b ▸ hK t ht) hc' h5 (by omega) h4
+
 end pts
 
-/-! ### The grid -/
-
-/-- Cost of `s` entries, from the tables of the children. -/
 noncomputable def cost (z : ℝ) (A B : List ℕ) (s : ℕ) : ℝ :=
   z ^ s * ((A.getD ((s + 1) / 2) 0 : ℝ) / S * ((B.getD (s / 2) 0 : ℝ) / S))
 

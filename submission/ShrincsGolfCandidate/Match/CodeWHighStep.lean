@@ -2,11 +2,6 @@
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
 
-/-! Unclipped first and second moments. The signed differences defining
-rankStep are monotone on continuations at the same load, as seen by going
-back to the finite positive average. When the target owner is missing,
-all leaves have to be opened, so a small group contributes zero. -/
-
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Local11
 noncomputable section
@@ -79,8 +74,6 @@ theorem empty (hr : r.val < 14) (hk : k ≠ 0) (h0 : p 0 = 0)
 def endpoint (k : ℕ) (p : Pop) :=
   if k = 1 then End15.r1 (p 0) else End15.r2 (p 0)
 
-/-- Only positive owner counts or groups big enough to open all leaves
-need an actual local bound. A constant upper bound also handles tails. -/
 structure Envelope (U q k : ℕ) (s : Bool) (v : ℕ → Pop → ℚ) : Prop where
   last : ∀ p, load p = q → endpoint k p ≤ v 14 p
   row : ∀ r : Fin 15, r.val < 14 → ∀ p, load p = q →
@@ -155,6 +148,12 @@ theorem Fits.bound {b : ℚ} (h : Fits U q k b) (hu : Lane.Route U) (hk : k = 1 
     marginal U q k ≤ b := by
   obtain ⟨_,e,b⟩ := h
   exact (marginal_le hu hk e).trans b
+
+theorem highMeans {upper : ℕ → ℕ → ℕ} (h : ∀ i < 3, ∀ q,
+    (29 ≤ q ∧ q ≤ 44) ∨ q ∈ [48,52,56,64,128] →
+    Fits (owners i) q 1 (Loss.units 200 (upper i q))) : HighMeans upper := by
+  intro i hi q hq
+  exact (h i hi q hq).bound (PWK.owner_route hi) (.inl rfl)
 
 end
 end Pair54.Row.Live.High

@@ -4,9 +4,6 @@ import ShrincsGolfCandidate.Match.CodeWLaw
 import ShrincsGolfCandidate.Match.CodeWHalf
 import ShrincsGolfCandidate.Match.SkelCodec
 
-/-! # Load weights at the numbers of `NumSec.lean` (2,760), weighted middle code. Copy of `CovLoad.lean` (`CodeWCovLoad.lean`)
-
-Positions and digests are those of the scheme (`SkelCodec.lean`), no longer the copy in `CodeWKey.lean`. -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
@@ -17,7 +14,6 @@ export ShrincsGolfCandidate.CodeW (Choice roundL roundN owner)
 export ShrincsGolfCandidate.S2769 (htN htDeep htHeight htBitOffset HMSG_MULT shallow leafIdx HTPos htPosEquiv htTree lw lwTot pickLeaf
   pickLeaf_lt wgt Z_POS GoodDigest GoodDigest.pos GoodDigest.ch GoodDigest.owner HTPos.leafAt HTPos.nat HTPos.sh HTPos.uLog HTPos.U HTPos.slot
   HTPos.lf0 HTPos.lf1 HTPos.lf2 HTPos.lf3 HTPos.mk HTPos.mk.injEq GoodDigest.mk GoodDigest.mk.injEq)
-/-- Leaves, deep leaves and shallow leaves of layers 1 and 3. -/
 abbrev n1 : Nat := htN 1
 abbrev n3 : Nat := htN 3
 abbrev d1 : Nat := htDeep 1
@@ -34,10 +30,10 @@ open scoped BigOperators ENNReal
 
 export Match2769 (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half LD fire)
 export ShrincsGolfCandidate.CodeW.Sheet (own slot s3 sm at2 Mt Mf fr cdv expsum)
--- Path and pair tables of the joint split (`CodeWSheetSplit.lean`, `PWK.table_split_all`).
 export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
 
-/-- Sheet and scheme agree. -/
+theorem tab_eq : ShrincsGolfCandidate.S2795.Sheet.at2 = at2 ∧ ShrincsGolfCandidate.S2795.Sheet.own = own ∧ Match2769.Mt = Mt ∧ Match2769.Mf = Mf ∧
+    Match2769.Pu = Pu ∧ Match2769.Hc = Hc ∧ Match2769.Lc = Lc := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAPM := by decide +kernel
 theorem sheet_acc : acc = (Z_POS * (2 ^ 70 * 255 ^ 13) * HMSG_MULT : Nat) / 2 ^ 256 := by decide +kernel
 
@@ -69,13 +65,11 @@ theorem Y_facts : ∀ y < 3, 0 < Sheet.Y y ∧ Sheet.Y y ≤ Sheet.Z ∧ 36 < Sh
   ⟨by have := h.1; omega, h.2.1, h.1⟩
 theorem slot_facts : ∀ k < 3, 0 < Sheet.slot k ∧ Sheet.slot k ≤ 36 := by decide
 
-/-- Loss of `peak_slack` in the weak tier. -/
 def slk (y : Nat) : ℚ := if y = 2 then 501 / 500 else 1
 theorem slk_one (y : Nat) : 1 ≤ slk y := by unfold slk; split_ifs <;> norm_num
 
 end ShrincsGolfCandidate.KeyW.Cen
 
-/-! # The digest game at the numbers of `NumSec.lean`, weighted middle code. Copy of `CovGame.lean` (`CodeWCovGame.lean`) -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
@@ -85,12 +79,16 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 
-/-- Choices signed at position `p`. -/
 def histAt (sd : List GoodDigest) (p : HTPos) : Set Choice := {c | ⟨p, c⟩ ∈ sd}
-/-- The signed digests `sd` cover `g`, truly or directly. -/
 def covL (sd : List GoodDigest) (g : GoodDigest) : Prop := covered g.pos.U (histAt sd g.pos) g.ch
 def covDL (sd : List GoodDigest) (g : GoodDigest) : Prop := coveredD g.pos.U (histAt sd g.pos) g.ch
-/-- `P` is the digest game of a key with usable positions `S`. -/
+def HalfBad (sd : List GoodDigest) : Prop := ∃ p : HTPos, someHalf p.U (histAt sd p)
+def RootBad (sd : List GoodDigest) : Prop := ∃ p : HTPos, someRoot p.U (histAt sd p)
+
+theorem histAt_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) (p : HTPos) : histAt a p ⊆ histAt b p := fun _ hc => h _ hc
+theorem covL_mono (a b : List GoodDigest) (g : GoodDigest) (h : ∀ y ∈ a, y ∈ b) (c : covL a g) : covL b g :=
+  covered_mono (histAt_mono h _) c
+
 structure IsKey (S : Finset HTPos) (P : Prm Salt GoodDigest) : Prop where
   line : ∀ r i, P.line r i = r + (i : Salt)
   r0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ ShrincsGolfCandidate.S2769.SALT_BITS)⁻¹
@@ -98,11 +96,22 @@ structure IsKey (S : Finset HTPos) (P : Prm Salt GoodDigest) : Prop where
   dist : 0 < wgt S → ∀ g : GoodDigest, Pr[= g | P.dist] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Choice : Nat) : ℝ≥0∞) else 0
 
-/-- Signed digests, with the allowance for early ones. -/
 noncomputable def tape (P : Prm Salt GoodDigest) : ProbComp (List GoodDigest) := sampleList P.dist (LIFETIME + EARLY_CAPM)
 
-/-- Charge per query outside the digest hash, value per query, second moment. -/
 noncomputable def cE : ℝ≥0∞ := ofQ Sheet.c
+
+def leafOf (l : Fin 4) (p : HTPos) : Fin 4 × Nat := (l, p.nat / 2 ^ htBitOffset l.val)
+
+open Classical in
+noncomputable def alive (fails : Set (Fin 4 × Nat)) : Finset HTPos := Finset.univ.filter fun p => ∀ l, leafOf l p ∉ fails
+
+def pLeaf (l : Nat) : ℚ := 1 / 2 ^ Sheet.B l + (Sheet.q l / 10 ^ 7) ^ 14
+
+def FailLaw {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) : Prop :=
+  ∀ F : Finset (Fin 4 × Nat), Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤ ∏ x ∈ F, ofQ (pLeaf x.1.val)
+
+noncomputable def halfCost (P : Prm Salt GoodDigest) : ℝ≥0∞ := cE * (Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P])
+
 end ShrincsGolfCandidate.KeyW.Security
 
 namespace ShrincsGolfCandidate.KeyW.Cen
@@ -121,7 +130,6 @@ theorem histAt_eq (t : List GoodDigest) (p : HTPos) : histAt t p = lst (chs p t)
   · intro h; exact ⟨_, h, rfl, rfl⟩
   · rintro ⟨⟨p', c'⟩, h, rfl, rfl⟩; exact h
 
-/-- Probability of position `p`. -/
 noncomputable def rr (S : Finset HTPos) (p : HTPos) : ℝ≥0∞ := if p ∈ S then ENNReal.ofReal ((p.slot : ℝ) / (wgt S : Nat)) else 0
 
 def gdEquiv : GoodDigest ≃ HTPos × Choice := ⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩
@@ -133,7 +141,6 @@ theorem rr_sum {S : Finset HTPos} (h : 0 < wgt S) : ∑ p, rr S p = 1 := by
   change ENNReal.ofReal ((wgt S : ℝ) / (wgt S : ℝ)) = 1
   rw [div_self hW.ne', ENNReal.ofReal_one]
 
-/-- **A key in the form of `CenThin`.** -/
 theorem law {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (h : 0 < wgt S) :
     Law GoodDigest.pos GoodDigest.ch (rr S) P.dist (sampleList P.dist) where
   one := rr_sum h
@@ -164,7 +171,6 @@ theorem own_sh (p : HTPos) : Sheet.own p.sh = p.U := by
 theorem slot_sh (p : HTPos) : Sheet.slot p.sh = p.slot := by
   unfold HTPos.slot HTPos.sh shallow lw; split_ifs <;> rfl
 
-/-- Number of positions of each class. -/
 theorem card_class : ∀ k < 3, (Finset.univ.filter fun p : HTPos => p.sh = k).card = Sheet.npos k := by
   have h (k : Nat) : (Finset.univ.filter fun p : HTPos => p.sh = k).card = 512 * (d1 * (512 * (d3 * (if 0 = k then 1 else 0) + s3 * if 1 = k then 1 else 0)) +
       s1 * (512 * (d3 * (if 1 = k then 1 else 0) + s3 * if 2 = k then 1 else 0))) := by
@@ -193,7 +199,6 @@ theorem rr_le {S : Finset HTPos} {y : Nat} (hy : y < 3) (h : Sheet.Y y ≤ wgt S
     exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by exact_mod_cast (Y_facts y hy).1) (by exact_mod_cast h)
   · exact zero_le
 
-/-- **Sum over positions** against the shares `sh y k` of the sheet. -/
 theorem sum_class {S : Finset HTPos} {y : Nat} (hy : y < 3) (h : Sheet.Y y ≤ wgt S) (G : Nat → ℝ≥0∞) :
     ∑ p, rr S p * G p.sh ≤ ∑ k ∈ Finset.range 3, ofQ (Sheet.sh y k) * G k := by
   rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.range 3) (g := HTPos.sh) fun p _ => Finset.mem_range.mpr (sh_lt p)]
@@ -221,9 +226,38 @@ theorem wgt_le (S : Finset HTPos) : wgt S ≤ Sheet.Z := by
 theorem rr_cases (S : Finset HTPos) (p : HTPos) : rr S p = ENNReal.ofReal ((Sheet.slot p.sh : ℝ) / (wgt S : Nat)) ∨ rr S p = 0 := by
   unfold rr; rw [slot_sh]; split_ifs; exacts [Or.inl rfl, Or.inr rfl]
 
+theorem ev_last (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (p : HTPos) :
+    expectedValue (tape P) (fun t => if 129 ≤ (chs p t).length then (1 : ℝ≥0∞) else 0) ≤ ofQ (Sheet.last y) := by
+  have L := law hP ((Y_facts y hy).1.trans_le hS)
+  refine (L.ge_load p Sheet.LD 129).trans ?_
+  have hY : (0 : ℚ) < Sheet.Y y := by exact_mod_cast (Y_facts y hy).1
+  have h36 : Sheet.slot p.sh ≤ 36 := (by decide : ∀ k < 3, Sheet.slot k ≤ 36) _ (sh_lt p)
+  have hc : ((Sheet.LD.choose 129 : Nat) : ℚ) ≤ (Sheet.LD : ℚ) ^ 129 / (Nat.factorial 129 : Nat) := Nat.choose_le_pow_div 129 Sheet.LD
+  have hr : rr S p ≤ ofQ (36 / Sheet.Y y) := (rr_le hy hS p).trans (qmono (div_le_div_of_nonneg_right (by exact_mod_cast h36) hY.le))
+  have hp : ∀ (n : Nat) (a : ℚ), 0 ≤ a → ofQ (a ^ n) = ofQ a ^ n := fun n a ha => by
+    unfold ofQ; rw [Rat.cast_pow, ENNReal.ofReal_pow (by exact_mod_cast ha)]
+  calc _ ≤ ofQ ((Sheet.LD : ℚ) ^ 129 / (Nat.factorial 129 : Nat)) * ofQ (36 / Sheet.Y y) ^ 129 :=
+        mul_le_mul' ((qnat _).symm.le.trans (qmono hc)) (pow_le_pow_left' hr _)
+    _ = ofQ (Sheet.last y) := by
+        rw [← hp _ _ (by positivity), ← qmul (by positivity)]
+        unfold Sheet.last
+        generalize Sheet.LD = n
+        generalize Nat.factorial 129 = f
+        generalize Sheet.Y y = Y
+        generalize 129 = e
+        congr 1
+        rw [div_pow, div_mul_div_comm]; push_cast; rw [mul_pow]
+
 theorem sh_nonneg (y k : Nat) : 0 ≤ Sheet.sh y k := by unfold Sheet.sh; positivity
 
-/-- **Diagonal** of the second moment over all positions. -/
+theorem ev_all (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
+    (h : ∀ p, expectedValue (tape P) (f p) ≤ ofQ (X p.sh)) :
+    expectedValue (tape P) (fun t => ∑ p, rr S p * f p t) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * X k) := by
+  rw [ev_sum]; simp only [ev_mul]
+  refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (h p)).trans ((sum_class hy hS fun k => ofQ (X k)).trans (le_of_eq ?_))
+  rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (hX k (Finset.mem_range.mp hk))]
+  exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
+
 theorem ev_diag (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List GoodDigest → ℝ≥0∞) (X : Nat → ℚ) (hX : ∀ k < 3, 0 ≤ X k)
     (h : ∀ p, expectedValue (tape P) (f p) ≤ ofQ (X p.sh)) :
     ∑ p, rr S p ^ 2 * expectedValue (tape P) (f p) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k * (Sheet.slot k / Sheet.Y y * X k)) := by
@@ -234,7 +268,6 @@ theorem ev_diag (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (f : HTPos → List Good
   rw [← s3_eq, qsum _ _ fun k hk => mul_nonneg (sh_nonneg y k) (mul_nonneg (by positivity) (hX k (Finset.mem_range.mp hk)))]
   exact Finset.sum_congr rfl fun k _ => (qmul (sh_nonneg y k) _).symm
 
-/-- Coverage that is not direct. -/
 noncomputable def nd (P : Prm Salt GoodDigest) (t : List GoodDigest) : ℝ≥0∞ := Pr[fun g => covL t g ∧ ¬ covDL t g | P.dist]
 
 end ShrincsGolfCandidate.KeyW.Cen

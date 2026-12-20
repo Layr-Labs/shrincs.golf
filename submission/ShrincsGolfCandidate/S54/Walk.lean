@@ -3,9 +3,6 @@ import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Early
 
-/-! The digest distribution of a stride key has the same coverage and
-second moment as a sequential key with the same acceptance and digest laws.
-The adapter preserves all functionals of the digest tapes. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -33,9 +30,6 @@ theorem IsKey.acc_le {S : Finset HTPos} {P : Params GoodDigest} (h : IsKey S P) 
 
 end ShrincsGolfCandidate.S54
 
-/-! Projection of fresh replies onto private seeds and public digest tables.
-All tables are indexed by canonical field elements, so no additional bits of
-the secret reply are accessible through the message hash. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -67,7 +61,6 @@ structure Absorbs (P : Prm G D R) (S : ProbComp (Tabs G Msg D R)) : Prop where
   Gd : ∀ (p : G × Msg) (γ : Type) (k : Tabs G Msg D R → ProbComp γ),
     𝒮[P.dist >>= fun v => S >>= fun t => k { t with Gd := Function.update t.Gd p v }] = 𝒮[S >>= k]
 
-
 variable (dec : BitVec 256 → Option GoodDigest)
 
 noncomputable def decPrm : Params GoodDigest :=
@@ -83,15 +76,12 @@ theorem isKey_decKey {car : Nat → Nat} {W : CWords} {S : Finset HTPos}
   have h := S2769.Red.PkJ.isKey_decKey hc hS
   exact ⟨rfl, rfl, show M_FTS ≤ 2^26 by decide, h.acc, h.dist⟩
 
-/-- What `dec` returns at every salt and message. -/
 abbrev DigTab : Type := Salt × Message → Option GoodDigest
-/-- An answer for every salt, message and result. -/
 abbrev FibTab : Type := (Salt × Message) × Option GoodDigest → BitVec 256
 
 noncomputable def ST : ProbComp DigTab := tab fun _ => accDist (decPrm dec)
 noncomputable def SF : ProbComp FibTab := tab fun k => unifFiber dec k.2
 
-/-- The hash with the digest answers given by `fib` and `T`. -/
 noncomputable def mergeH (g : Hash) (fib : FibTab) (T : DigTab) : Hash := fun q =>
   match hMsgFrameM q with
   | some (r, m) => fib ((r, m), T (r, m))
@@ -126,7 +116,6 @@ theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : Salt) (m : M
       have hne : (r', m') ≠ (r, m) := fun h => e (by cases h; rfl)
       rw [mergeH_hMsg, mergeH_hMsg, Function.update_of_ne hne, Function.update_of_ne fun h => hne (congrArg Prod.fst h)]
 
-/-- The fresh answers, digest table first. -/
 noncomputable def SH (D : Finset Query) : ProbComp Hash := tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => pure (mergeH (extend D ∅ g) fib T)
 
 theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
@@ -163,7 +152,13 @@ theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
     apply evalSPMF_bind_congr'; intro fib
     exact tab_absorb (fun _ : Salt × Message => accDist (decPrm dec)) (r, m) fun T => k (mergeH (extend D ∅ g) fib T)
 
-/-- On the support the answers decode to the digest table. -/
+theorem hash_split (D : Finset Query) {γ : Type} (k : Hash → ProbComp γ) (hk : ∀ h h' : Hash, (∀ q ∈ D, h q = h' q) → 𝒮[k h] = 𝒮[k h']) :
+    𝒮[tableDraw D >>= fun g => k (extend D ∅ g)] =
+      𝒮[tableDraw D >>= fun g => SF dec >>= fun fib => ST dec >>= fun T => k (mergeH (extend D ∅ g) fib T)] := by
+  have h := absorbs_unique (absorbs_tableDraw D) (absorbs_SH dec D) k hk
+  unfold SH at h
+  simpa only [bind_assoc, pure_bind] using h
+
 theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT : T ∈ support (ST dec)) (r : Salt) (m : Message) :
     dec (fib ((r, m), T (r, m))) = T (r, m) := by
   refine mem_support_unifFiber dec ?_ (mem_support_tab hf ((r, m), T (r, m)))
@@ -174,8 +169,6 @@ theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT 
   obtain ⟨a, _, e⟩ := h'
   exact ⟨a, e⟩
 
-
-/-- The private 256-bit reply is fixed per message. -/
 noncomputable def r0Of (pm : MsgTab) : Message → Seed := fun m => seedOf (pm m)
 
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest Seed) :=
@@ -211,12 +204,8 @@ theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
     apply evalSPMF_bind_congr'; intro T
     exact tab_absorb (fun _ => decDist dec) p fun Gd => k ⟨r0Of pm, T, Gd⟩
 
-
-
 end ShrincsGolfCandidate.S54
 
-/-! The deterministic table walk uses a separate seed type. Its public
-result is the first success in the decoded message-hash table. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -257,10 +246,6 @@ theorem walk_first (P : Params GoodDigest) (m : Message) (r0 : Seed) (V : DigTab
         · subst e; exact hv
         · rw [Function.update_of_ne e] at hp; exact hκ p hp
 
-
-
-/-- On supported hash tables the public point and its digest agree with
-the first decoded success along the line determined by the private reply. -/
 theorem decoded_first (dec : BitVec 256 → Option GoodDigest) (pm : MsgTab)
     (m : Message) (g : Hash) {fib : FibTab} {V : DigTab}
     (hf : fib ∈ support (SF dec)) (hV : V ∈ support (ST dec)) :
@@ -273,11 +258,8 @@ theorem decoded_first (dec : BitVec 256 → Option GoodDigest) (pm : MsgTab)
   simp_rw [mergeH_hMsg, dec_fib dec hf hV]
   rfl
 
-
 end ShrincsGolfCandidate.S54
 
-/-! Stream coupling and early-digest freshness with private seeds.
-The coverage functional reads only the digest law. -/
 namespace ShrincsGolfCandidate.S54
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core St MState HqPre SgPre emptyCore initSt sampleList popOr signLookup earlyUpd freshUpd)
@@ -299,8 +281,6 @@ set_option maxHeartbeats 1000000
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 1. Stream substitution (the coupling) -/
-
 private theorem swap3 {α β γ δ : Type} (A : ProbComp α) (B : ProbComp β) (X : ProbComp γ)
     (f : α → β → γ → ProbComp δ) :
     𝒮[A >>= fun a => B >>= fun b => X >>= fun x => f a b x] =
@@ -313,8 +293,6 @@ private theorem const2 {α β δ : Type} (A : ProbComp α) (B : ProbComp β) (Y 
   rw [evalSPMF_bind_congr' A (fun _ => evalSPMF_bind_const_of_probFailure_zero B (by simp) Y)]
   exact evalSPMF_bind_const_of_probFailure_zero A (by simp) Y
 
-/-- **Stream-substitution coupling.** Running from pre-sampled iid streams of any lengths `nb`, `ne`
-    has the same core law as running with empty streams (all digests fresh). -/
 theorem run_stream_law (P : Prm G D R) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (nb ne : Nat),
       𝒮[sampleList P.dist nb >>= fun bR => sampleList P.dist ne >>= fun eR =>
@@ -382,21 +360,15 @@ theorem run_stream_law (P : Prm G D R) :
       apply evalSPMF_bind_congr'; intro b
       exact ih rem srem _ nb ne
 
-/-- Corollary: the detached game is the blind game read through its core. -/
 theorem detGame_eq_blind (P : Prm G D R) (adv : Adv G Msg D) (Q L N : Nat) :
     𝒮[detGame P adv Q L] =
       𝒮[sampleList P.dist L >>= fun b => sampleList P.dist N >>= fun e =>
           run P adv Q L (initSt b e) >>= fun s => pure s.core] :=
   (run_stream_law P adv Q L emptyCore L N).symm
 
-
-/-- Adapter for existing lookup and coverage lemmas. They do not use the
-search line or the law of its starting point. -/
 def lookupParams (P : Prm G D R) : R97.Prm G D :=
   ⟨fun x _ => x, P.T, (fun z => P.line z 0) <$> P.r0Dist, P.acc, P.dist, P.oth⟩
 
-/-- Support of the stream-free lookup: the core only changes in `cache`/`tag3`, and an early
-    pre-result comes from a hidden honest point. -/
 theorem hqLookup_support (P : Prm G D R) (r : G) (m : Msg) (c : Core G Msg D) :
     ∀ pre ∈ support (hqLookup P r m c),
       (∃ a c2, pre = .fin a c2 ∧ c2.sd = c.sd ∧ c2.basePops = c.basePops ∧ c2.early = c.early ∧
@@ -501,7 +473,6 @@ theorem run_early_mono (P : Prm G D R) :
       have h := ih rem srem _ s' hs'
       exact h
 
-/-- Once more than `k` early hits happened, the event `k < K` holds surely. -/
 theorem bind_run_event_one (P : Prm G D R) {α : Type} (mx : ProbComp α) (a : α → Adv G Msg D)
     (f : α → St G Msg D) (rem srem k : Nat) (h : ∀ x ∈ support mx, k < (f x).core.early.length) :
     Pr[fun s => k < s.core.early.length | mx >>= fun x => run P (a x) rem srem (f x)] = 1 := by
@@ -521,8 +492,6 @@ private theorem take_pos_nil {l : List D} {n : Nat} (hn : 0 < n) (h : ([] : List
     obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
     simp at h
 
-/-- **Freshness of the early stream.** From a state whose early log has length `j`, the probability of
-    `k < K` is the same for two early streams that agree on their first `k − j` entries. -/
 theorem run_early_take (P : Prm G D R) (k : Nat) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (br er er' : List D),
       er.take (k - c.early.length) = er'.take (k - c.early.length) →
@@ -624,8 +593,6 @@ theorem run_early_take (P : Prm G D R) (k : Nat) :
       intro b _
       exact ih rem srem _ br er er' hag
 
-/-! ### 3. Replacing the unsigned-early-hit indicator by the coverage density -/
-
 /-- `Pr[k < K]` from the tapes `(b, e)`. -/
 noncomputable def fK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (b e : List D) : ℝ≥0∞ :=
   Pr[fun s => k < s.core.early.length | run P adv Q L (initSt b e)]
@@ -636,14 +603,6 @@ theorem fK_take (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (b e : List D)
   apply run_early_take P k adv Q L emptyCore b e (e.take k)
   simp [emptyCore, List.take_take]
 
-/-! ### First hit with fixed digest tapes
-
-Until the first early hit, a successful signing request either reveals a
-new point or repeats a known one. A detached adversary can therefore feed
-the observer any fixed base stream, remembering substitutions for repeated
-signature and hash requests. The early stream is never inspected before
-the event. This argument bounds the chance of *any* early hit, not the
-conditional law of subsequent hits. -/
 namespace FirstHit
 
 private def answer (f : Msg → Option (G × D)) (m : Msg) (r : G) (a : Option D) :=
@@ -823,7 +782,6 @@ theorem first_eq (P : Prm G D R) (A : Adv G Msg D) (Q L : ℕ) (b e : List D) :
 
 end FirstHit
 
-/-- `fK` on the concatenated tape is a function of its first `L + k` entries. -/
 noncomputable def hK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (w : List D) : ℝ≥0∞ :=
   fK P adv Q L k (w.take L) (w.drop L)
 
@@ -837,7 +795,6 @@ theorem fK_eq_hK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (t : List D) 
   have h2 : ((t.take (L + k)).drop L).take k = (t.drop L).take k := by
     rw [List.drop_take, List.take_take]; congr 1; omega
   rw [h1, h2]
-
 
 /-- **The unsigned-early-hit charge, averaged.** For `k < N`, on the concatenated tape
     `t ← sampleList (L + N)`:
@@ -854,7 +811,6 @@ theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
   classical
   set j := L + k with hj
   have hjn : j < L + N := by omega
-  -- the pick law, read as an equality of expectations
   have hpick : ∀ F : Option D × List D → ℝ≥0∞,
       expectedValue (sampleList P.dist (L + N)) (fun t => F (t[j]?, t.eraseIdx j)) =
         expectedValue P.dist (fun g => expectedValue (sampleList P.dist (L + N - 1))
@@ -864,7 +820,6 @@ theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
       ev_congr_S (sampleList_pick_law P.dist j (L + N) hjn) F, expectedValue_bind]
     apply congrArg; funext g
     rw [ev_map_pure]
-  -- the common value
   set V := expectedValue (sampleList P.dist (L + N - 1))
       (fun u => hK P adv Q L k (u.take j) * R97.cov (lookupParams P) covered u) with hV
   have hL : expectedValue (sampleList P.dist (L + N))
@@ -980,9 +935,6 @@ private theorem earlyException_run_le_sum (P : Prm G D R) (covered : List D → 
         (fun t => fK P adv Q L k (t.take L) (t.drop L) * R97.cov (lookupParams P) covered t) :=
         Finset.sum_le_sum fun k hk => ev_fK_XkT_le P covered hmono adv Q L N k ((Finset.mem_range.mp hk).trans_le hm)
 
-
-/-- Truncate the union at M while retaining the whole tape for coverage.
-The same first-hit bound applies to each index, even on a fixed tape. -/
 theorem earlyException_run_le_first (P : Prm G D R) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N M : ℕ) (hm : M ≤ N)

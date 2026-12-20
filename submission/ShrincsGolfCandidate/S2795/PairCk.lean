@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairK2Gen
 import ShrincsGolfCandidate.S2795.PairChain
-/-!
-# The integers of one load, computed while a file is elaborated
-
-`pairLoad` runs the recursion of one load on native numbers, from the last round to round 2, and stores every table as numerals: the states `S12` to `S0` and the
-hints `P11` to `P0`. Nothing here is trusted: `Chk` checks each round in the kernel. The source holds only scales, growth factors and one majorant list per round.
--/
 namespace PairCk
 open Lean Elab Command PairLit
 abbrev Tb := Array (Array (Array Nat))
@@ -27,7 +21,6 @@ def maxN (n : Nat) (f : Nat → Nat) : Nat := Id.run do
 def tri (q : Nat) (f : Nat → Nat → Nat) : T2 := (Array.range (q + 1)).map fun a => (Array.range (q + 1 - a)).map (f a)
 def build (q : Nat) (f : Nat → Nat → Nat → Nat) : Tb :=
   (Array.range (ce q + 1)).map fun c => (Array.range (q - c + 1)).map fun b => (Array.range (q - c - b + 1)).map fun h => f c b h
-/-- Powers of `K / 2 ^ 16`, rounded up, from `p`. -/
 def pws (K n p : Nat) : Array Nat := Id.run do
   let mut p := p
   let mut r := #[]
@@ -35,9 +28,7 @@ def pws (K n p : Nat) : Array Nat := Id.run do
     r := r.push p
     p := p * K / 65536 + 1
   return r
-/-- Powers rounded down, scale `2 ^ 40`. -/
 def plo (q K : Nat) : Array Nat := (Array.range (q + 1)).map fun n => (K ^ n <<< 40) >>> (16 * n)
-/-- Least table above `V` that increases in `b` and `h`. -/
 def mono (V : Tb) : Tb := V.map fun P => Id.run do
   let mut R : T2 := #[]
   for b in [0:P.size] do
@@ -50,7 +41,6 @@ def mono (V : Tb) : Tb := V.map fun P => Id.run do
       r := r.push m
     R := R.push r
   return R
-/-- Increasing in `h`, and one more `h` costs at most `K / 2 ^ 16`. -/
 def clo (K : Nat) (V : Tb) : Tb := V.map fun P => P.map fun v => Id.run do
   let mut r := #[]
   let mut m := 0
@@ -61,7 +51,6 @@ def clo (K : Nat) (V : Tb) : Tb := V.map fun P => P.map fun v => Id.run do
     let h := r.size - 1 - i
     r := r.set! h (max (r.getD h 0) ((r.getD (h + 1) 0 * 65536 + (K - 1)) / K))
   return r
-/-- One pass: at least `V c (b + 1) h / κ`, from high `b` to low. -/
 def down (q K : Nat) (V : Tb) : Tb := V.mapIdx fun c P => Id.run do
   let mut R := P
   for i in [0:q - c] do
@@ -89,7 +78,6 @@ def rootY (z k : Nat) : Nat := Id.run do
   for _ in [0:3] do
     if (y <<< k) ^ 2 < z then y := y + 1
   return y
-/-- Least `m * (2 ^ e + 1)` with a mantissa `m` of 20 bits that is at least `v`. -/
 def flt (v : Nat) : Nat := if v < 2 ^ 20 then v else
   let e := v.log2 + 1 - 20
   let k := cup v (2 ^ e + 1)
@@ -116,12 +104,10 @@ structure Sta where
   E : T2
   e2 : Nat
   e1 : Nat
-  /-- `eW, eG, eY, eV, eO, eE` -/
   e : Array Nat
   f : Array Fm
   n : Array Fm
 deriving Inhabited
-/-- Local tables. -/
 structure Lc where
   KT : Tb
   TS : Tb
@@ -129,7 +115,6 @@ structure Lc where
   TJ : T2
   K2 : T2
 
-/-- Least `w n` with `2 ^ 60 * u ^ q ≤ (w n * u ^ n) ^ 2`, `u = (7 * e0 + e1) / 2 ^ 19`. -/
 def wHint (q e1 e0 : Nat) : Array Nat := (Array.range (q + 1)).map fun n => Id.run do
   let U := 7 * e0 + e1
   let l := 2 ^ 60 * U ^ q * 2 ^ (38 * n)
@@ -139,7 +124,6 @@ def wHint (q e1 e0 : Nat) : Array Nat := (Array.range (q + 1)).map fun n => Id.r
     if a * a * r < l then a := a + 1
   return a
 
-/-- Mean over the other signatures: `[s][h][x]`. -/
 def bars (q : Nat) (F : Tb) (K sh : Nat) : Tb :=
   let L : Array Tb := (Array.range (q + 1)).map fun o =>
     let B := (Array.range (o + 1)).map fun k => ch o k * 7 ^ (o - k)
@@ -166,7 +150,6 @@ def roots (q : Nat) (m : T2) (U : Tb) (t : Nat) : Tb :=
     let a'' := sl n 128 (3 * i + 2) / 2 ^ t + 1
     let v := 4 * a ^ 2 + 2 * a' ^ 2 + a'' ^ 2
     newt v (newt v (newt v (387 * (4 * a + 2 * a' + a'') / 1024 + 1)))
-/-- Contraction of a merge family: `[h][x][z - x]`. -/
 def ctr (q : Nat) (P1 : Tb) (f : Fm) (d : Nat) : Tb := Id.run do
   let p := pws f.e0 (q + 1) (2 ^ 24)
   let KS : Tb := P1.mapIdx fun s R => R.map fun r => r.mapIdx fun x v => (v * p.getD (s - x) 0 + 2 ^ 38 - 1) >>> 38
@@ -178,13 +161,11 @@ def ctr (q : Nat) (P1 : Tb) (f : Fm) (d : Nat) : Tb := Id.run do
     let N := sum (h + 1) fun j => ch h j * sum (x + j + 1) fun a => at3 KS (x + j) (ce x) a * at2 M (h - j) a
     (Array.range (q - h - x + 1 - x)).map fun i => sl N 512 (x + i) / 2 ^ (130 + d + 3 * h) + 1
 
-/-- One round. `p` lists the hints in the order of the structure `Par`, then scales, factors and shifts. -/
 def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Array Nat × Array Nat := Id.run do
   let a := fun i => p.getD i 0
   let P1r := cnt q T.KT (pws 65536 (q + 1) (2 ^ 24))
   let P1 : Tb := P1r.mapIdx fun s r => (Array.range (ce s + 1)).map fun c => r.map fun v => sl v 128 (3 * (ce s - c))
   let B := fun F => bars q F 65536 40
-  -- M
   let (A, B', cV, tV, cO, tO) := (a 9, a 10, a 16, a 17, a 18, a 19)
   let fs := #[(0 : Nat), 1].map fun i =>
     let f := S.f.getD i default
@@ -209,7 +190,6 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
   let sV := fun (i : Nat × Nat → Nat) t => build q fun c b h => if ce (c + b) < c then 0 else sl (i ((R.getD (c + b) #[]).getD h (0, 0))) 256 (ce (c + b) - c) / 2 ^ t + 1
   let V := sV Prod.fst tV
   let O := sV Prod.snd tO
-  -- M2
   let (g, t, e2, e1) := (a 20, a 21, a 32, a 33)
   let pe := (Array.range (q + 1)).map fun h => (e1 ^ h * 2 ^ 30) >>> (16 * h)
   let nd : Array (Array (Nat × Nat × Nat)) := (Array.range (q + 1)).map fun s => Id.run do
@@ -228,7 +208,7 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
     let j := max (ce x) (ce y)
     flt (maxN (q + 1 - x - y) fun c => cup (at3 nd2 (x + y + c) i j <<< (16 * c)) ((1048577 * e2 ^ c) <<< g))
   let R2 := (Array.range (q + 1)).map fun s =>
-    let cap := 2 ^ 192 / (maxN (q - s + 1) (pe.getD · 0) + 1) - 1 -- no slot of `R * pe` overflows
+    let cap := 2 ^ 192 / (maxN (q - s + 1) (pe.getD · 0) + 1) - 1
     pack 192 ((prs s).map fun (x, y) => min cap (Id.run do
       let mut m := none
       for i in (if x = 8 then List.range' 8 (s - 7) else [x]) do
@@ -237,7 +217,6 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
             let v := ((at2 E i j * 1048577 * e2 ^ (s - i - j)) <<< g) >>> (16 * (s - i - j))
             m := some (match m with | none => v | some w => min v w)
       return m.getD 0))
-  -- M1, different next leaves
   let (pp, v, K, tN, w, ga) := (a 22, a 23, a 24, a 25, a 26, a 27)
   let o := roots q (cnt q T.KT (pws K (q + 1) (2 ^ pp))) (bars q S.Yc 65536 (47 + v)) tN
   let pb := plo q (a 35)
@@ -245,7 +224,6 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
   let u := (Array.range (q + 1)).map fun x => maxN (q + 1 - x) fun b => maxN (q + 1 - x - b) fun h => cup (at3 o (ce x) (x + b - ce x) h <<< w) (pb.getD b 0 * pg.getD h 0)
   let e1' := (ga * ga + 65535) / 65536
   let n2 : Fm := ⟨tri q fun x y => u.getD x 0 * u.getD y 0, a 35, e1', 65536, u, wHint q e1' 65536, a 45, a 37⟩
-  -- M1, same next leaf
   let (tE, t1, uu) := (a 28, a 29, a 30)
   let E1 := S.E.map fun r => r.map fun x => cup (x * 1048577) (2 ^ tE)
   let col : Array T2 := P1.mapIdx fun s R => R.map fun r => (Array.range (q - s + 1)).map fun x => cup (sum (s + 1) fun y => r.getD y 0 * at2 E1 x y) (2 ^ t1)
@@ -261,7 +239,6 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
   let f1 := (7 * 65536 + S.e2 + 7) / 8
   let f0 := (7 * 65536 + S.e1 + 7) / 8
   let n1 : Fm := ⟨F.map fun r => r.map flt, a 34, f1, f0, g1, wHint q f1 f0, a 44, a 36⟩
-  -- D0
   let nx := fun F K t => roots q (cnt q T.KT (pws K (q + 1) (2 ^ 24))) (bars q F K 47) t
   let W2 := clo (a 4) (nx S.W (a 0) (a 1))
   let X1 := nx (clo (a 2) S.G) (a 2) (a 3)
@@ -294,7 +271,6 @@ partial def rdL (e : Expr) : List Expr := match e.getAppFnArgs with
 def rd1 (e : Expr) : Array Nat := ((rdL e).map fun x => x.rawNatLit?.getD 0).toArray
 def rd2 (e : Expr) : T2 := ((rdL e).map rd1).toArray
 def rd3 (e : Expr) : Tb := ((rdL e).map rd2).toArray
-/-- Stores state `r`; the families `n1`, `n2` get their own names because the next state uses them again. -/
 def storeWith (table : Tb → Expr) (r : Nat) (S : Sta) : CommandElabM Unit := do
   let ns ← getCurrNamespace
   let nm := fun (s : String) => ns ++ Name.mkSimple s
@@ -314,7 +290,6 @@ def storeWith (table : Tb → Expr) (r : Nat) (S : Sta) : CommandElabM Unit := d
 
 def store (r : Nat) (S : Sta) : CommandElabM Unit := storeWith e3 r S
 
-/-- `pairLoad q KT TS SQ TJ K2 [e2, e1, scales, kE, ge, t1, t2] [W] [V] [Y] [Yc] [g] ([hints] [g1])*`: all states of load `q` in the current namespace. -/
 elab "pairLoad" q:num KT:ident TS:ident SQ:ident TJ:ident K2:ident l:("[" num,* "]")* : command => do
   let q := q.getNat
   let val := fun (i : Ident) => do

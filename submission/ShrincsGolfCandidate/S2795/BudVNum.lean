@@ -174,15 +174,34 @@ theorem miss_pow {l : Nat} (hl : l < 4) : qE (1 - hit l) ^ htMaxCtr l ≤ qE (1 
 def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 6 + 5
 def restC (l : Nat) : Nat := if l = 3 then 540 else Sheet.tree l - sibC l
 
+theorem sib_nn : ∀ l < 4, 0 ≤ Sheet.sib l ∧ 0 ≤ Sheet.zT l ∧ 0 ≤ Sheet.zC l ∧ 0 ≤ Sheet.Sr l ∧ 0 ≤ Sheet.f l := by decide +kernel
+
+theorem sib_le {l : Nat} (hl : l < 4) : zSign ^ sibC l ≤ qE (Sheet.sib l) := by
+  interval_cases l
+  · exact row_le (i := 12) (by decide) (by decide +kernel)
+  · exact row_le (i := 13) (by decide) (by decide +kernel)
+  · exact row_le (i := 14) (by decide) (by decide +kernel)
+  · simp [sibC, Sheet.sib]
+
+theorem ctr_le {l : Nat} (hl : l < 4) : zSign ^ htMaxCtr l ≤ qE (Sheet.zC l) := by
+  interval_cases l
+  · exact row_le (i := 8) (by decide) (by decide +kernel)
+  · exact row_le (i := 9) (by decide) (by decide +kernel)
+  · exact row_le (i := 10) (by decide) (by decide +kernel)
+  · exact row_le (i := 11) (by decide) (by decide +kernel)
+
 /-- Skipped words per decoded word, at most. -/
 def skq (l : Nat) : ℚ := Sheet.q l / 10 ^ 7
 theorem skq_nn (l : Nat) : 0 ≤ skq l := by unfold skq; positivity
 
-/-! ### One attempt -/
+theorem fail_le {l : Nat} (hl : l < 4) :
+    zSign ^ sibC l * ((zSign * qE (1 - hit l)) ^ htMaxCtr l + zSign ^ htMaxCtr l * qE (skq l) ^ (SKIP_K + 1)) ≤ qE (Sheet.f l) := by
+  obtain ⟨h1, -, h3, -, -⟩ := sib_nn l hl
+  have e : Sheet.f l = Sheet.sib l * Sheet.zC l * (1 / 2 ^ htB l + skq l ^ (SKIP_K + 1)) := rfl
+  rw [e, qE_mul (mul_nonneg h1 h3), qE_mul h1, qE_add (by positivity) (pow_nonneg (skq_nn l) _), qE_pow (skq_nn l), mul_pow, ← mul_add, ← mul_assoc]
+  exact mul_le_mul' (mul_le_mul' (sib_le hl) (ctr_le hl)) (add_le_add (miss_pow hl) le_rfl)
 
-/-- Bound for layer `l` followed by `next` after success and `X` after failure. Layers below `L0` may meet old answers. -/
-def hbRec (L0 l : Nat) (next X : ℚ) : ℚ :=
-  if L0 ≤ l then Sheet.Sr l * Sheet.zT l * next + Sheet.f l * X else Sheet.zC l * (Sheet.zT l * next + Sheet.sib l * X)
+/-! ### One attempt -/
 
 theorem top_le : zSign ^ 394595 ≤ qE (Sheet.z 0 * Sheet.ZR) := by
   rw [qE_mul (by decide +kernel), pow_succ]

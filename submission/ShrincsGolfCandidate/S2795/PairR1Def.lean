@@ -33,8 +33,6 @@ def covZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) (w
     (M.Nonempty ∨ ∃ i, r i = l)
 noncomputable def frZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) : ℚ :=
   umean Wd1 fun w => if covZ1 M l r v w then 1 else 0
-theorem frZ1_nonneg {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) : 0 ≤ frZ1 M l r v :=
-  umean_nonneg fun _ => by split_ifs <;> norm_num
 
 /-- Coverage averaged over the signature words: one target, two targets of one owner. -/
 noncomputable def pz {Z : Type} [DecidableEq Z] (M : Finset Z) (l : L16) (r : Z → L16) : ℚ := umean (M → Wd1) fun v => frZ1 M l r v

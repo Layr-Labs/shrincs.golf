@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.Bind
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 
-/-! Node ranges and signature layout shared by correctness and machine refinement. -/
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec Scheme
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)
@@ -43,7 +42,6 @@ theorem getD_in {P : Node → Prop} (h0 : P 0) {L : List Node} (hL : ∀ x ∈ L
   · rw [List.getD_eq_getElem _ _ hi]; exact hL _ (List.getElem_mem hi)
   · rw [List.getD_eq_default _ _ (by omega)]; exact h0
 
-/-- Block `l` of four blocks behind `E`. -/
 theorem block_getD {α : Type} (z : α) (E : List α) (c : Nat → List α) (off len : Nat → Nat) (h0 : E.length = off 0) (hs : ∀ l < 4, off (l + 1) = off l + len l)
     (hc : ∀ l < 4, (c l).length = len l) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < len l) :
     (E ++ c 0 ++ c 1 ++ c 2 ++ c 3).getD (off l + j) z = (c l).getD j z := by
@@ -58,7 +56,10 @@ theorem block_getD {α : Type} (z : α) (E : List α) (c : Nat → List α) (off
   · rw [List.append_assoc, right (n := off 2) (by simp only [List.length_append]; omega), List.getD_append _ _ _ _ (by omega)]
   · rw [right (n := off 3) (by simp only [List.length_append]; omega)]
 
-/-! ### Slots -/
+theorem slotBits_eq (p : HTPos) : slotBits p = (List.range p.uLog).map (ftsBits p.uLog) ++ (List.range (layLen p 0)).map (fun j => layBits 0 (p.leafAt 0) (j + 1)) ++
+    (List.range (layLen p 1)).map (fun j => layBits 1 (p.leafAt 1) (j + 1)) ++ (List.range (layLen p 2)).map (fun j => layBits 2 (p.leafAt 2) (j + 1)) ++
+    (List.range (layLen p 3)).map (fun j => layBits 3 (p.leafAt 3) (j + 1)) := by
+  simp [slotBits, List.range_succ, List.append_assoc]
 
 theorem slotMods_eq (p : HTPos) : slotMods p = (List.range p.uLog).map (ftsMod p.uLog) ++ (List.range (layLen p 0)).map (fun j => layMod 0 (p.leafAt 0) (j + 1)) ++
     (List.range (layLen p 1)).map (fun j => layMod 1 (p.leafAt 1) (j + 1)) ++ (List.range (layLen p 2)).map (fun j => layMod 2 (p.leafAt 2) (j + 1)) ++
@@ -81,7 +82,6 @@ theorem slot_lt (p : HTPos) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen p 
 theorem fts_lt (p : HTPos) {j : Nat} (hj : j < p.uLog) : j < N_MERKLE := by
   have h4 := laySlot_four p; simp only [laySlot] at h4; omega
 
-/-- Sent nodes of layer `l`. -/
 def blk (o : Nat → LayerOut) (l : Nat) : List Node := if l = 3 then ((o 3).path.drop 1).dropLast else (o l).path.drop 1
 theorem sent_eq (f : FtsOut) (o : Nat → LayerOut) : sentNodes f o = f.path ++ blk o 0 ++ blk o 1 ++ blk o 2 ++ blk o 3 := rfl
 theorem out_hi (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => highOf p (sentNodes f o) j.val := by rw [mkSig]

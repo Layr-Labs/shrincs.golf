@@ -2,14 +2,6 @@
 import ShrincsGolfCandidate.S2795.CenCount
 import ShrincsGolfCandidate.S2795.FireF4
 
-/-!
-# Pointwise bound on true coverage (`CrossCount.lean`)
-
-As `CenCount`, for true coverage. Without four full groups in one round at most 24 owners of a round are known but not opened. An unopened owner of a
-covered target has 7 known siblings below it, so with `j` signatures at most `j + 8 ((j + 24) / 7)` owners of a round are usable.
-In every case the owner of round 14 is opened: at most `j / 512`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Cross
 
 open ShrincsGolfCandidate.S2795.Cen
@@ -19,12 +11,51 @@ set_option maxRecDepth 100000
 
 attribute [local instance 10] Classical.propDecidable
 
-/-! ### Usable owners -/
+theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Choice → Prop) {A n : Nat} (hA : ∀ r ∈ [2, 5, 8, 11], (V r).card ≤ A)
+    (hn : (V 14).card ≤ n) (hP : ∀ t, P t → ∀ r ∈ [2, 5, 8, 11, 14], owner U t r ∈ V r) :
+    umean Choice (fun t => if P t then 1 else 0) ≤ (n * A ^ 4 : Nat) / 2 ^ 45 := by
+  set i5 : Nat → Fin 512 → ℚ := fun r a => if a.val ∈ V r then 1 else 0 with hi
+  have i0 : ∀ r a, 0 ≤ i5 r a := fun r a => by rw [hi]; dsimp only; split_ifs <;> norm_num
+  set g : F5 → ℚ := fun x => i5 2 x.1 * (i5 5 x.2.1 * (i5 8 x.2.2.1 * (i5 11 x.2.2.2.1 * (i5 14 x.2.2.2.2.1 * 1)))) with hg
+  have h1 : umean Choice (fun t => if P t then 1 else 0) ≤ umean Choice fun t => g (fiveEquiv t) := by
+    refine umean_mono fun t => ?_
+    by_cases c : P t
+    · have e : ∀ (r a b : Nat), b < 512 → b = a → b ∈ V r → i5 r (Fin.ofNat 512 a) = 1 := fun r a b h1 h2 h3 => by
+        rw [hi]; exact if_pos (by change a % 512 ∈ V r; rw [← h2, Nat.mod_eq_of_lt h1]; exact h3)
+      have h := hP t c
+      rw [if_pos c]
+      change 1 ≤ i5 2 (Fin.ofNat 512 (two t)) * (i5 5 (Fin.ofNat 512 (tri t 2)) * (i5 8 (Fin.ofNat 512 (tri t 5)) *
+        (i5 11 (Fin.ofNat 512 (tri t 8)) * (i5 14 (Fin.ofNat 512 (tri t 11)) * 1))))
+      rw [e _ _ _ (owner_lt U t (r := 1) (by decide)) (owner_two U m hU t) (h 2 (by decide)),
+        e _ _ _ (owner_lt U t (r := 4) (by decide)) (owner_tri U t (r := 2) (by decide) (by decide)) (h 5 (by decide)),
+        e _ _ _ (owner_lt U t (r := 7) (by decide)) (owner_tri U t (r := 5) (by decide) (by decide)) (h 8 (by decide)),
+        e _ _ _ (owner_lt U t (r := 10) (by decide)) (owner_tri U t (r := 8) (by decide) (by decide)) (h 11 (by decide)),
+        e _ _ _ (owner_lt U t (r := 13) (by decide)) (owner_tri U t (r := 11) (by decide) (by decide)) (h 14 (by decide))]
+      norm_num
+    · rw [if_neg c]
+      exact mul_nonneg (i0 _ _) (mul_nonneg (i0 _ _) (mul_nonneg (i0 _ _) (mul_nonneg (i0 _ _) (mul_nonneg (i0 _ _) zero_le_one))))
+  refine h1.trans ?_
+  rw [umean_equiv fiveEquiv g, hg]
+  have p1 := umean_prod_mul (B := Fin 512 × Fin 512 × Fin 512 × Fin 512 × (Fin 32 × Fin 4 × Wds)) (i5 2) fun x => i5 5 x.1 *
+    (i5 8 x.2.1 * (i5 11 x.2.2.1 * (i5 14 x.2.2.2.1 * 1)))
+  have p2 := umean_prod_mul (B := Fin 512 × Fin 512 × Fin 512 × (Fin 32 × Fin 4 × Wds)) (i5 5) fun x => i5 8 x.1 * (i5 11 x.2.1 * (i5 14 x.2.2.1 * 1))
+  have p3 := umean_prod_mul (B := Fin 512 × Fin 512 × (Fin 32 × Fin 4 × Wds)) (i5 8) fun x => i5 11 x.1 * (i5 14 x.2.1 * 1)
+  have p4 := umean_prod_mul (B := Fin 512 × (Fin 32 × Fin 4 × Wds)) (i5 11) fun x => i5 14 x.1 * 1
+  have p5 := umean_prod_mul (B := Fin 32 × Fin 4 × Wds) (i5 14) fun _ => 1
+  rw [p1, p2, p3, p4, p5, umean_const, mul_one]
+  have s : ∀ r ∈ [2, 5, 8, 11], umean (Fin 512) (i5 r) ≤ (A : ℚ) / 512 := fun r hr =>
+    (share _).trans (div_le_div_of_nonneg_right (by exact_mod_cast hA r hr) (by norm_num))
+  have s' : umean (Fin 512) (i5 14) ≤ (n : ℚ) / 512 := (share _).trans (div_le_div_of_nonneg_right (by exact_mod_cast hn) (by norm_num))
+  have z : ∀ r, 0 ≤ umean (Fin 512) (i5 r) := fun r => umean_nonneg (i0 r)
+  have q0 : (0 : ℚ) ≤ (A : ℚ) / 512 := div_nonneg (Nat.cast_nonneg _) (by norm_num)
+  refine (mul_le_mul (s 2 (by decide)) (mul_le_mul (s 5 (by decide)) (mul_le_mul (s 8 (by decide)) (mul_le_mul (s 11 (by decide)) s' (z _) q0)
+    (mul_nonneg (z _) (z _)) q0) (mul_nonneg (z _) (mul_nonneg (z _) (z _))) q0) (mul_nonneg (z _) (mul_nonneg (z _) (mul_nonneg (z _) (z _)))) q0).trans (le_of_eq ?_)
+  rw [Nat.cast_mul, Nat.cast_pow]
+  ring
 
 variable {U : Nat} {l : List Choice}
 
 noncomputable def knw (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 512).filter fun o => known U {c | c ∈ l} r o
-/-- At least 7 owners of group `g` are known. -/
 def Sev (U : Nat) (l : List Choice) (r g : Nat) : Prop := ∃ a < 8, ∀ x < 8, x ≠ a → known U {c | c ∈ l} r (8 * g + x)
 noncomputable def sev (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 64).filter (Sev U l r)
 
@@ -75,8 +106,6 @@ theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   have e := knw_card hF (r := r + 1) (by omega) (by omega)
   unfold usT
   omega
-
-/-! ### The two bounds -/
 
 def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
 

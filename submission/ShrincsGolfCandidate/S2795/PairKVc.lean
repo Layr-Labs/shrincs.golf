@@ -32,8 +32,6 @@ theorem pas_ok (n i j : ℕ) (hi : i ≤ n) : get 0 (get [] (pas n) i) j = (n - 
                     rw [ih 0 j (by omega), ih 0 (j + 1) (by omega)]; rfl
       · rw [P512G.get_eq, List.getD_eq_default _ _ (by rw [tab_map, List.length_map, List.length_range]; omega), Nat.choose_eq_zero_of_lt (by omega)]
 
-/-! ### Series -/
-/-- A mean over the split of `N` signatures, as a series. -/
 theorem ser_of {n g : ℕ → ℕ → ℕ} {L : ℕ → ℕ → ℚ} (h : ∀ N x, N ≤ 28 → 0 ≤ L N x ∧ 0 < g N x ∧ n N x ≤ 2 ^ 64 * g N x ∧ L N x * 2 ^ 40 * g N x = n N x) :
     Ser (tab 29 fun x => P512K.pk B9 (tab 29 fun N => cond (Nat.ble x N) (cl (n N x *. 2 ^. 16) (g N x *. fct N)) 0)) L := fun x hx => by
   rw [get_tab _ _ (by omega)]
@@ -74,7 +72,6 @@ theorem aG_ok (T : T2) {g : ℕ} (hg : 0 < g) : Ser (aG T g) (Lg g (t3 10 T)) :=
     rw [show (g : ℚ) ^ N = g ^ m * g ^ (N - m) by rw [← pow_add]; congr 1; omega]
     field_simp
 theorem se {T : T2} {A : List ℕ} {g : ℕ} (h : aG T g = A) (hg : 0 < g) : Ser A (Lg g (t3 10 T)) := h ▸ aG_ok T hg
-/-- Two owners. -/
 def jN (T : P512K.T3) (Tb : T2) (m m' x : ℕ) : ℕ := if m < 8 ∧ m' < 8 ∧ 0 < 1 then get 0 (get [] (get [] T (max m m')) (min m m')) 0 / P64 ^ x % P64 else if m ≤ m' then rd 8 P64 Tb m (m' + 0) x else rd 8 P64 Tb m' (m + 0) x
 theorem jN_s (T : P512K.T3) (Tb : T2) (a a' x : ℕ) : jN T Tb a a' x ≤ 2 ^ 64 ∧ 0 ≤ P512G.jT 8 1 T Tb a a' 0 x ∧ P512G.jT 8 1 T Tb a a' 0 x * 2 ^ 40 = jN T Tb a a' x := by
   unfold jN P512G.jT
@@ -109,8 +106,6 @@ theorem aJ_ok (T : P512K.T3) (Tb : T2) : Ser (aJ T Tb) (Lj 2 (P512G.jT 8 1 T Tb)
     refine sum_congr rfl fun m _ => ?_
     rw [← (jN_s T Tb m (N - m) x).2.2]; field_simp
 
-/-! ### Two leaves of one group -/
-/-- `sI` holds the sum `F` over a class of leaves. -/
 def SI (Ts : List (ℕ × T2)) (F : Tb3) : Prop := ∀ N x z, 0 ≤ F N x z ∧ F N x z * 2 ^ 40 = sI Ts N x z ∧ sI Ts N x z ≤ 12 * 2 ^ 64
 theorem tG_ok {Ts : List (ℕ × T2)} {F : Tb3} {R : T2} (hR : tG Ts = R) (h : SI Ts F) : Two R F := fun x z hx => by
   subst hR
@@ -128,7 +123,6 @@ theorem tG_ok {Ts : List (ℕ × T2)} {F : Tb3} {R : T2} (hR : tG Ts = R) (h : S
         _ ≤ _ := Nat.mul_le_mul_left _ f1
     · rw [fct_eq]; push_cast; rw [← b]; have := f0 N; field_simp; norm_num
   · simp
-/-- All slots are small. -/
 def ckR (R : T2) : Bool := al (fun N => al (fun x => al (fun z => Nat.ble (Nat.mod (Nat.div (get 0 (get [] R N) x) (Nat.pow B7 z)) B7) (2 ^ 66)) (List.range (Nat.succ N))) (List.range (Nat.succ N))) (List.range 29)
 theorem pG_ok {Ts : List (ℕ × T2)} {F : Tb3} {R : T2} (hR : pG Ts = R) (h : SI Ts F) (hc : ckR R = true) : Mat R F := fun N x hx hN => by
   have e : get 0 (get [] R N) x = P512K.pk B7 (tab (N + 1) fun z => cond (Nat.ble (x +. z) N) (sI Ts N x z) 0) := by
@@ -143,7 +137,6 @@ theorem pG_ok {Ts : List (ℕ × T2)} {F : Tb3} {R : T2} (hR : pG Ts = R) (h : S
     exact c
   · rw [P512G.cond_ble, if_pos (show x +. z ≤ N from hxz)]; exact (h N x z).2.1.le
 
-/-! ### Classes of leaves -/
 theorem si_H (U : L16 → T2) : SI [(1, U 4), (2, U 8)] fun N x z => ∑ e ∈ cH.erase 0, t4 10 (U (rZ e)) N 0 x z := fun N x z => by
   dsimp only
   rw [show cH.erase 0 = {4, 8, 12} by decide]
@@ -204,7 +197,6 @@ theorem cls_e {s s' : Finset L16} {G : List (ℕ × List ℕ)} {F F' : L16 → �
 theorem cD0 : cD.erase 0 = cD := by decide
 theorem mH {e : L16} (h : e ∈ cH) : e.val % 4 = 0 := (mem_filter.mp h).2
 theorem mD {e : L16} (h : e ∈ cD) : ¬ e.val % 4 = 0 := (mem_filter.mp h).2
-/-! ### The forms -/
 theorem ix_fo (D : Dt1) : P512G.ixF (fo D 0) = 0 ∧ P512G.ixF (fo D 1) = 1 ∧ P512G.ixF (fo D 2) = 2 ∧ P512G.ixF (fo D 3) = 3 ∧ P512G.ixF (fo D 4) = 4 :=
   ⟨(P512G.ixF_ok _).1 rfl rfl, (P512G.ixF_ok _).2.1 rfl rfl, (P512G.ixF_ok _).2.2.1 rfl rfl, (P512G.ixF_ok _).2.2.2.1 rfl rfl, (P512G.ixF_ok _).2.2.2.2 rfl rfl⟩
 end P512V

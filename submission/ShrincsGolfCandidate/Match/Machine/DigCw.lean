@@ -1,38 +1,17 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.DigCwModel
 import ShrincsGolfCandidate.S2795.Machine.FieldRunCoef
+
 namespace ShrincsGolfCandidate.S2769.Machine.Dig
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.FieldRun
+
 set_option maxRecDepth 8000
-theorem rob_lt (a : Nat) : rob a < 256 := Nat.mod_lt _ (by decide)
-theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : (s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a) := by
-  have hk : RODATA_LO = 0xfffa70 := rfl
-  have e1 : (BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO := by rw [wof]; omega
-  have h1 := getByte_aligned_eq s (BitVec.ofNat 64 RODATA_LO) (by omega) (a / 8) (a % 8) (Nat.mod_lt _ (by decide)) (by omega)
-  rw [e1, Nat.div_add_mod, bv_ofNat_add, h _ (by omega)] at h1
-  rw [h1]
-  apply BitVec.eq_of_toNat_eq
-  rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
-    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
-  omega
-theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt image p code) (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
-    {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx))
-    (hro : RodataAt s) {a : Nat} (ha : a < 1424) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * (idx + 1)) ∧ RegsPreserved [rd] s t ∧ t.getReg rd = BitVec.ofNat 64 (rob a) ∧ ∀ m, t.getMem m = s.getMem m := by
-  have hk : RODATA_LO = 0xfffa70 := rfl
-  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
-  have st := Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
-  rw [hA, ro_byte hro ha] at st
-  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
-  · change s.pc + 4#64 = _
-    rw [hpc, BitVec.add_assoc]; congr 1; exact bv_ofNat_add _ 4
-  · rw [MachineState.getReg_setPC]
-    exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
-  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
-  · simp
+
 theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hobl : res.st.obl = []) (hmem : res.st.mem = [])
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) :
@@ -40,16 +19,21 @@ theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {re
       (∀ clob, regFilePreserved clob res.st.regs = true → RegsPreserved clob s t) ∧ ∀ m, t.getMem m = s.getMem m :=
   ⟨_, symRun_reloc hrun hind (hs ▸ CodeAt.sub hc idx len hlen) s hpc (by rw [Result.obligs, hobl]; trivial), fun r => SymState.toState_getReg .., rfl,
     fun _ h => SymState.regsPreserved h s _,    SymState.memEq_of_nil hmem s _⟩
+
 theorem bv_ult_nat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : (BitVec.ofNat 64 a).ult (BitVec.ofNat 64 b) = decide (a < b) := by
   rw [bv_ult_eq, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
+
 end ShrincsGolfCandidate.S2769.Machine.Dig
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
 set_option maxRecDepth 8192
+
 def rankCode : List (BitVec 32) := [
   0x02048c63#32, 0x00100293#32, 0x02549263#32, 0x000012b7#32, 0x1182b303#32, 0x00400293#32, 0x04531e63#32,
   0x005b5313#32, 0x00333313#32, 0x02031c63#32, 0x01c0006f#32, 0x00e00293#32, 0x04548e63#32, 0x0640006f#32,
@@ -59,14 +43,18 @@ def rankCode : List (BitVec 32) := [
   0x00ffd337#32, 0x38030313#32, 0x0100006f#32, 0x00ffd337#32, 0xf8030313#32, 0x0040006f#32, 0x00259593#32,
   0x00b30333#32, 0x00034283#32, 0x00563023#32, 0x00134283#32, 0x00563423#32, 0x00234283#32, 0x00563823#32,
   0x00334283#32, 0x00563c23#32, 0x00008067#32]
+
 theorem codeAt_rank : CodeAt verifyImage VF_PC_rank_lookup rankCode := by
   have eq : (helperWords.drop 114).take 52 = rankCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 114 52 (by rw [helperWords_length]; decide)
+
 private def rankPC (i : Nat) := VF_PC_rank_lookup + BitVec.ofNat 64 (4*i)
 private def rankCut (i n : Nat) := (rankCode.drop i).take n
+
 private theorem rank_code (i n : Nat) (h : i+n ≤ 52) :
     CodeAt verifyImage (rankPC i) (rankCut i n) := CodeAt.sub codeAt_rank i n h
+
 shrincs_block rankB0 := symRun {} (rankCut 0 1) (rankPC 0) 1
 shrincs_block rankB1 := symRun {} (rankCut 1 2) (rankPC 1) 2
 shrincs_block rankB3 := symRun {} (rankCut 3 4) (rankPC 3) 4
@@ -81,9 +69,12 @@ shrincs_block rankB29 := symRun {} (rankCut 29 6) (rankPC 29) 6
 shrincs_block rankB35 := symRun {} (rankCut 35 3) (rankPC 35) 3
 shrincs_block rankB38 := symRun {} (rankCut 38 3) (rankPC 38) 3
 shrincs_block rankB41 := symRun {} (rankCut 41 2) (rankPC 41) 2
+
 def rankClob : List Reg := [.x5,.x6,.x11]
+
 private theorem rankPC_next (i : Nat) : rankPC (i+1) = rankPC i + 4#64 := by
   rw [rankPC, rankPC, Nat.mul_add, BitVec.ofNat_add, BitVec.add_assoc]
+
 private theorem emit_load {s : MachineState} {j : Nat} (hj : j < 4)
     (hp : s.pc = rankPC (43+2*j)) (ha : (s.getReg .x6).toNat + j < MEMORY_BYTES) :
     Steps verifyImage s 1 1
@@ -102,6 +93,7 @@ private theorem emit_load {s : MachineState} {j : Nat} (hj : j < 4)
   have st := Steps.of_lbu hf hv
   rw [he, hp, ← rankPC_next, show 43+2*j+1 = 44+2*j by omega] at st
   exact st
+
 private theorem emit_store {s : MachineState} {j : Nat} (hj : j < 4)
     (hp : s.pc = rankPC (44+2*j)) (ha : s.getReg .x12 = ADDR_BGS_DIGS) :
     Steps verifyImage s 1 1
@@ -118,6 +110,7 @@ private theorem emit_store {s : MachineState} {j : Nat} (hj : j < 4)
   rw [show 43+2*(j+1) = 44+2*j+1 by omega, rankPC_next, ← hp, ← he]
   simp only [ordinaryStep, if_pos hv]
   rfl
+
 private theorem emit_loop {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk : k < CodeW.roundN r)
     (hp : s.pc = rankPC 43) (h6 : s.getReg .x6 = BitVec.ofNat 64 (rankBase U ow r + 4*k))
     (h12 : s.getReg .x12 = ADDR_BGS_DIGS) (hro : RodataAt s) :
@@ -175,6 +168,7 @@ private theorem emit_loop {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk 
         have := congrArg BitVec.toNat eq
         rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this
         omega
+
 private theorem emit_word {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk : k < CodeW.roundN r)
     (hp : s.pc = rankPC 41) (h6 : s.getReg .x6 = BitVec.ofNat 64 (rankBase U ow r))
     (h11 : s.getReg .x11 = BitVec.ofNat 64 k) (h12 : s.getReg .x12 = ADDR_BGS_DIGS)
@@ -200,14 +194,18 @@ private theorem emit_word {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk 
     have hj4 : j < 4 := by unfold ShrincsGolfCandidate.S2795.caps at hj; split_ifs at hj <;> simp at hj <;> omega
     rw [show ADDR_BGS_DIGS = BitVec.ofNat 64 0x1240 from rfl, bv_ofNat_add]
     exact digits j hj4
+
 private def rankChoice (U ow r : Nat) :=
   if r = 0 then 14 else if r = 1 then
     if U = 16 then (if CodeW.lane1 ow < 3 then 23 else 17) else 29
   else if r = 14 then 35 else 38
+
 private def selectClob : List Reg := [.x5,.x6]
+
 private theorem rank_eq {x y : Nat} (hx : x < 2^64) (hy : y < 2^64) :
     BitVec.ofNat 64 x = BitVec.ofNat 64 y ↔ x = y := by
   rw [← BitVec.toNat_inj, bv_ofNat_toNat_of_lt hx, bv_ofNat_toNat_of_lt hy]
+
 private theorem rank_select (s : MachineState) (u ow r : Nat) (hr : r < 15) (hu : 4 ≤ u ∧ u ≤ 6)
     (ho : ow < CodeW.nOwners (2^u) r) (hp : s.pc = VF_PC_rank_lookup)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h22 : s.getReg .x22 = BitVec.ofNat 64 ow)
@@ -291,16 +289,21 @@ private theorem rank_select (s : MachineState) (u ow r : Nat) (hr : r < 15) (hu 
     simp [Result.obligs, rankB13.res, Oblig.all])
   exact ⟨_, 6, by decide, ((ha.trans hb).trans hc).trans hd, rfl,
     rc.trans (SymState.regsPreserved (clob := selectClob) rfl c _) (fun _ h => h) (fun _ h => h), rfl⟩
+
 def rankCap (U ow : Nat) : Nat := rankBase U ow 1 - 16
+
 def roundCap (U ow r : Nat) : Nat :=
   if r = 1 then rankCap U ow else RO_F_ROUNDS + 8*r
+
 def roundField (U ow r j : Nat) : Nat :=
   if j < 4 then CodeW.capAt U ow r j
   else if j = 4 then (CodeW.capsAt U ow r).length
   else if j = 5 ∧ r = 1 then 9
   else if j = 7 then 1 + S2795.Scheme.ftsEdgeOff r else 0
+
 private def capBytes (U ow r : Nat) :=
   (List.range 8).map (fun j => BitVec.ofNat 8 (roundField U ow r j))
+
 private theorem cap_section (U ow r : Nat) (hr : r < 15) :
     ∃ b bs i, (b,bs) ∈ dataSections ∧ b % 8 = 0 ∧ roundCap U ow r = b + i ∧
       b + i + 8 ≤ 2^64 ∧ (bs.drop i).take 8 = capBytes U ow r := by
@@ -327,6 +330,7 @@ private theorem cap_section (U ow r : Nat) (hr : r < 15) :
     omega
   · simp only [capBytes, roundField, CodeW.capAt, CodeW.capsAt, if_neg h]
     interval_cases r <;> first | contradiction | decide +kernel
+
 theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Nat)
     (hr : r < 15) (hj : j < 8) :
     (s.getByte (BitVec.ofNat 64 (roundCap U ow r + j))).zeroExtend 64 =
@@ -355,6 +359,7 @@ theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Na
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
+
 private theorem rank_load (s : MachineState) (U ow r : Nat)
     (hp : s.pc = rankPC (rankChoice U ow r))
     (hv : accessValid (s.getReg .x2 + 104#64) 8 = true) :
@@ -396,6 +401,7 @@ private theorem rank_load (s : MachineState) (U ow r : Nat)
     have h := symRun_sound rankB38 (rank_code 38 3 (by decide)) s hp (by
       simp [Result.obligs, rankB38.res, Oblig.all])
     exact ⟨_, 3, by decide, h, rfl, SymState.regsPreserved rfl s _, rfl, fun _ => rfl⟩
+
 theorem rankLookup_spec (s : MachineState) (u ow r k : Nat) (hr : r < 15) (hu : 4 ≤ u ∧ u ≤ 6)
     (ho : ow < CodeW.nOwners (2^u) r) (hk : k < CodeW.roundN r)
     (hp : s.pc = VF_PC_rank_lookup) (hro : RodataAt s)
@@ -453,6 +459,7 @@ theorem rankLookup_spec (s : MachineState) (u ow r k : Nat) (hr : r < 15) (hu : 
       change 0x1260 ≤ a
       unfold a; omega), read]
     simp
+
 theorem rankLookup_digest (s : MachineState) (gd : GoodDigest) (r : Fin 15)
     (hp : s.pc = VF_PC_rank_lookup) (hro : RodataAt s)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 r.val)
@@ -485,4 +492,5 @@ theorem rankLookup_digest (s : MachineState) (gd : GoodDigest) (r : Fin 15)
     split_ifs with h
     · rfl
     · exact hsaved h
+
 end ShrincsGolfCandidate.S2769.Machine.Survive

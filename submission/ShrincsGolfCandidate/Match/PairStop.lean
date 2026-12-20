@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairLaw
 
-/-! Two lists grow in turn, the left one first, until they hold `T` equal pairs or `N` entries in total. The law
-of the number of entries follows from the law of the number of pairs at fixed lengths. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Pair
@@ -11,11 +8,9 @@ namespace ShrincsGolfCandidate.Match.Pair
 section
 variable {R : Type*} [Fintype R] [DecidableEq R]
 
-/-- Equal pairs among the first `t` entries. -/
 def cntP {n m : ℕ} (t : ℕ) (f : Fin n → R) (g : Fin m → R) : ℕ :=
   #{p : Fin n × Fin m | (p.1.1 < (t + 1) / 2 ∧ p.2.1 < t / 2) ∧ f p.1 = g p.2}
 
-/-- Entries used: the number of lengths below `N` with fewer than `T` pairs. -/
 def used (N T : ℕ) (p : (Fin ((N + 1) / 2) → R) × (Fin (N / 2) → R)) : ℕ :=
   #{t ∈ range N | cntP t p.1 p.2 < T}
 
@@ -26,7 +21,6 @@ lemma cntP_mono {n m : ℕ} {s t : ℕ} (h : s ≤ t) (f : Fin n → R) (g : Fin
   exact ⟨⟨by omega, by omega⟩, hp.2⟩
 
 omit [Fintype R] in
-/-- `used` is the stopping time: more than `t` entries are used iff the first `t` hold fewer than `T` pairs. -/
 theorem lt_used {N T t : ℕ} (p : (Fin ((N + 1) / 2) → R) × (Fin (N / 2) → R)) :
     t < used N T p ↔ t < N ∧ cntP t p.1 p.2 < T := by
   set S : Finset ℕ := {t ∈ range N | cntP t p.1 p.2 < T} with hS
@@ -68,7 +62,6 @@ lemma ex_pre [Nonempty R] {k n : ℕ} (h : k ≤ n) (F : (Fin k → R) → ℝ) 
     𝔼 f : Fin n → R, F (fun i => f (Fin.castLE h i)) = 𝔼 f, F f :=
   ex_pull (V := R) id (fun r => by simp [filter_eq']) _ (Fin.castLE_injective h) F
 
-/-- The first `t` entries of longer lists follow the law at length `t`. -/
 lemma pr_cntP [Nonempty R] {n m t T : ℕ} (hn : (t + 1) / 2 ≤ n) (hm : t / 2 ≤ m) :
     pr (fun p : (Fin n → R) × (Fin m → R) => cntP t p.1 p.2 < T) = pT R ((t + 1) / 2) (t / 2) T := by
   unfold pT pr
@@ -78,13 +71,11 @@ lemma pr_cntP [Nonempty R] {n m t T : ℕ} (hn : (t + 1) / 2 ≤ n) (hm : t / 2 
   refine expect_congr rfl fun f _ => ?_
   convert ex_pre hm fun g => if cnt (fun i => f (Fin.castLE hn i)) g < T then (1 : ℝ) else 0
 
-/-- Tail of the number of entries. -/
 theorem pr_used [Nonempty R] {N T t : ℕ} (ht : t < N) :
     pr (fun p => t < used (R := R) N T p) = pT R ((t + 1) / 2) (t / 2) T := by
   rw [← pr_cntP (n := (N + 1) / 2) (m := N / 2) (by omega) (by omega)]
   exact pr_congr fun p => by rw [lt_used]; simp [ht]
 
-/-- Mean of any function of the number of entries, such as an exponential cost. -/
 theorem ex_used [Nonempty R] (N T : ℕ) (G : ℕ → ℝ) :
     𝔼 p, G (used (R := R) N T p) = G 0 + ∑ t ∈ range N, (G (t + 1) - G t) * pT R ((t + 1) / 2) (t / 2) T := by
   classical
@@ -118,11 +109,9 @@ end
 section
 variable (R : Type*) [Fintype R] [DecidableEq R]
 
-/-- Number of left lists with exactly k entries beyond first occurrences. -/
 def repeats (n k : ℕ) : ℕ :=
   ∑ f : Fin n → R, if n - #(univ.image f) = k then 1 else 0
 
-/-- Collapse a sum over lists to the repeat histogram. -/
 lemma sum_repeats (n : ℕ) (g : ℕ → ℕ) :
     (∑ k ∈ range (n+1), repeats R n k * g (n-k)) =
       ∑ f : Fin n → R, g #(univ.image f) := by
@@ -132,7 +121,6 @@ lemma sum_repeats (n : ℕ) (g : ℕ → ℕ) :
   have h : #(univ.image f) ≤ n := card_image_le.trans (by simp)
   rw [sum_ite_eq, if_pos (mem_range.mpr (by omega)), Nat.sub_sub_self h]
 
-/-- At zero, a right draw can use precisely the unoccupied residues. -/
 lemma pgf_zero_repeats (n m : ℕ) :
     pgf 0 R n m = ∑ k ∈ range (n+1), repeats R n k * (Fintype.card R - (n-k))^m := by
   rw [sum_repeats R n (fun d => (Fintype.card R - d)^m), pgf]
@@ -156,10 +144,6 @@ theorem pT_one_repeats (n m : ℕ) :
       repeats R n k * (Fintype.card R - (n-k))^m) : ℝ) / (Fintype.card R : ℝ)^(n+m) := by
   rw [pT_num, ← pgf_zero_repeats, pgf_num, sum_range_succ' _ (n*m)]
   simp [pow_succ]
-
-/-! An alternative upper bound when a full repeat histogram would be costly.
-A new label repeats with probability at most i/c after i draws. Pairing
-opposite factors replaces i by its mean without decreasing their product. -/
 
 lemma repeats_product {t : ℝ} (ht : 1 ≤ t) (n : ℕ) :
     (∑ f : Fin n → R, t^(n - #(univ.image f))) ≤
@@ -214,8 +198,6 @@ lemma reflected_product (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) (n : ℕ) :
   simpa only [prod_const, card_range] using
     (prod_le_prod (fun i _ => mul_nonneg (hf (n-1-i)) (hf i)) h)
 
-/-- For k repeats, bound (c-n+k)^m by the zero-repeat term times t^k.
-This needs only three scalar powers per length, even for long lists. -/
 theorem pT_one_geom (n m : ℕ) (hn : n < Fintype.card R) {t : ℝ}
     (ht : (1 + 1 / ((Fintype.card R:ℝ) - n)) ^ m ≤ t) :
     pT R n m 1 ≤ (1 - (n:ℝ) / Fintype.card R)^m *
@@ -263,8 +245,6 @@ theorem pT_one_geom (n m : ℕ) (hn : n < Fintype.card R) {t : ℝ}
   · rw [add_div, div_self hc.ne']
     ring
 
-/-- Outward-rounded version. Use the existing upward power routine at
-scale S and choose the output scale W independently. -/
 def geomUpper (pw : ℕ → ℕ → ℕ) (S W c n m : ℕ) :=
   let u := pw (S + (S/(c-n)+1)) m
   let a := pw ((c-n)*S/c+1) m
@@ -328,5 +308,10 @@ theorem geomUpper_sound {pw : ℕ → ℕ → ℕ} {S W N n m : ℕ}
   ring
 
 end
+
+private lemma small_power {a b k d e : ℕ} (hb : 0 < b) (he : 0 < e)
+    (h : a^k * e ≤ d * b^k) : ((a:ℝ)/b)^k ≤ (d:ℝ)/e := by
+  rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+  exact_mod_cast h
 
 end ShrincsGolfCandidate.Match.Pair

@@ -1,17 +1,28 @@
+-- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: the T3 walk entry takes `walkBody`, its `LoopBack` and sp ≥ 0xf91000.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrRead
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
 set_option maxRecDepth 8000
+
 abbrev gm (s : MachineState) (a : Nat) : Word := s.getMem (BitVec.ofNat 64 a)
+
 theorem out_sub {r₁ r₂ : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside r₁ s t) (hs : ∀ x ∈ r₁, ∃ y ∈ r₂, y.1 ≤ x.1 ∧ x.2 ≤ y.2) : MemEqOutside r₂ s t := fun a ha => h a fun x hx => by
   obtain ⟨y, hy, h1, h2⟩ := hs x hx
   have := ha y hy
   omega
+
 def clearHi (T : Tab) := if T.tip0 = 412 then srTabHi else 0x610000
+
 structure Pre (T : Tab) (s : MachineState) : Prop where
   sp : s.getReg .x2 = BitVec.ofNat 64 (T.F + 144)
   a0 : s.getReg .x10 = BitVec.ofNat 64 T.tb
@@ -22,6 +33,7 @@ structure Pre (T : Tab) (s : MachineState) : Prop where
   w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 127#64 else 0#64
   hi : T.F + 144 ≤ T.tb
   cleared : ∀ i, T.Nd i → T.lb i + 8 * 2 ^ T.bt i ≤ clearHi T
+
 theorem or_tbit (w : Word) : (w ||| tbit).toNat = if w.toNat / 2 ^ 48 % 2 = 1 then w.toNat else w.toNat + 2 ^ 48 := by
   have ht : tbit.toNat = 2 ^ 48 := rfl
   rw [BitVec.toNat_or, ht]
@@ -52,11 +64,14 @@ theorem or_tbit (w : Word) : (w ||| tbit).toNat = if w.toNat / 2 ^ 48 % 2 = 1 th
       · obtain ⟨m, hm⟩ : ∃ m, 48 = k + 1 + m := ⟨47 - k, by omega⟩
         rw [hm, pow_add, pow_succ, show w.toNat + 2 ^ k * 2 * 2 ^ m = w.toNat + 2 ^ k * (2 * 2 ^ m) by ring, Nat.add_mul_div_left _ _ (by positivity)]
         congr 1; simp only [eq_iff_iff]; omega
+
 def LwM (es : List PEnt) (x : Nat) (w w' : Word) : Prop := w' = w ∨ w' = w ||| tbit ∧ Twin es x
+
 theorem LwM.f32 {es : List PEnt} {x : Nat} {w w' : Word} (h : LwM es x w w') : w'.toNat / 2 ^ 32 % 2 ^ 16 = w.toNat / 2 ^ 32 % 2 ^ 16 ∧ w'.toNat % 2 ^ 32 = w.toNat % 2 ^ 32 := by
   rcases h with rfl | ⟨rfl, -⟩
   · exact ⟨rfl, rfl⟩
   · rw [or_tbit]; split_ifs <;> omega
+
 theorem key_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb es) {x y : Nat} (hx : x < es.length) (hy : y < es.length) :
     keyAt s eb x = keyAt s eb y ↔ (es.getD x default).v = (es.getD y default).v := by
   obtain ⟨⟨a1, a2, a3⟩, -⟩ := h x hx
@@ -69,6 +84,7 @@ theorem key_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb 
     have q2 := (nodeLo1 (es.getD y default).v).isLt
     exact S2795.node_eq_of_parts (BitVec.eq_of_toNat_eq (by omega)) (BitVec.eq_of_toNat_eq (by omega)) (a3.trans b3.symm)
   · intro e; rw [e]
+
 theorem dup_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb es) {x : Nat} (hx : x < es.length) : Dup (keyAt s eb) es.length x ↔ Twin es x := by
   have gv : ∀ y (hy : y < es.length), (es.map PEnt.v)[y]'(by simpa using hy) = (es.getD y default).v := fun y hy => by rw [List.getElem_map, List.getD_eq_getElem _ _ hy]
   unfold Twin
@@ -88,6 +104,7 @@ theorem dup_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb 
     by_cases c : n = x
     · exact ⟨m, hm', by omega, (key_iff h hm' hx).2 e2.symm⟩
     · exact ⟨n, hn', c, (key_iff h hn' hx).2 e1.symm⟩
+
 theorem nodup_iff (es : List PEnt) : (es.map PEnt.v).Nodup ↔ ∀ x < es.length, ¬ Twin es x := by
   rw [List.nodup_iff_forall_not_duplicate]
   unfold Twin
@@ -99,6 +116,7 @@ theorem nodup_iff (es : List PEnt) : (es.map PEnt.v).Nodup ↔ ∀ x < es.length
     refine h x hx' ?_
     have : (es.getD x default).v = v := by rw [← e, List.getElem_map, List.getD_eq_getElem _ _ hx']
     rw [this]; exact List.duplicate_iff_two_le_count.1 c
+
 theorem use_len (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) : ∀ (ps : List (Nat × Nat)) (es : List PEnt) (out : List Nat), PathInv (fun y : List PEnt × List Nat => y.2.length ≤ out.length + ps.length) (useP c k i l r F ps es out)
   | [], _, _ => le_rfl
   | p :: ps, es, out => by
@@ -106,6 +124,7 @@ theorem use_len (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) : ∀ (ps : Li
     split
     · exact PathInv.mono (use_len c k i l r F ps _ _) fun _ h => by simp only [List.length_append, List.length_cons, List.length_nil] at h ⊢; omega
     · exact PathInv.bind (path_triv _) fun e _ => PathInv.mono (use_len c k i l r F ps _ _) fun _ h => by simp only [List.length_append, List.length_cons, List.length_nil] at h ⊢; omega
+
 theorem batch_len (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) (st : PSt), Wf t st → PathInv (fun y : PSt × Nat × List Nat => y.2.2.length ≤ t.cap) (batchP c t k i st)
   | .tip r, k, i, .tip es, w => by
     rw [batchP]
@@ -122,10 +141,13 @@ theorem batch_len (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) 
     rw [List.length_nil, Nat.zero_add, List.length_take, Tr.cap]; omega
   | .tip _, _, _, .join .., w => w.elim
   | .join .., _, _, .tip _, w => w.elim
+
 variable {image : Image}
+
 theorem Amt.inv {s : MachineState} {α : Type} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q) (hP : PathInv P i) :
     Amt image s i K fun t a k m => Q t a k m ∧ P a :=
   (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, p⟩ _ => ⟨k, h0, h1, h2, h3, p⟩
+
 theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
   | .tip _, .tip _, h => h
   | .join .., .join .., h => by
@@ -135,28 +157,37 @@ theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
     simp only [tot, Tr.hardAt]; omega
   | .tip _, .join .., e => e.elim
   | .join .., .tip _, e => e.elim
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2769.Scheme
 open Packed
+
 variable {im : Image} {pc : Word} {m : Nat} {s : MachineState}
+
 private def asStored (tip : Bool) (a : PSt) := PSt.tip (a.es.mapIdx (record tip))
+
 private theorem stored_len (tip : Bool) (a : PSt) : (asStored tip a).es.length = a.es.length := by
   simp [asStored,PSt.es]
+
 private theorem stored_value (tip : Bool) (a : PSt) (j : Nat) :
     (asStored tip a).at' j = a.at' j := by
   change ((a.es.mapIdx (record tip)).getD j default).v = (a.es.getD j default).v
   by_cases hj : j < a.es.length
   · simp [List.getD_eq_getElem?_getD,hj,record]
   · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (Nat.le_of_not_gt hj)]
+
 theorem stored_pairs (m : Nat) (l r : PSt) (tl tr : Bool) (L R : List Nat) :
     pairsP m (.tip (l.es.mapIdx (record tl))) (.tip (r.es.mapIdx (record tr))) L R =
       pairsP m l r L R := by
   change pairsP m (asStored tl l) (asStored tr r) L R = _
   simp only [pairsP,stored_value]
+
 private theorem wf_value {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < a.es.length) :
     InMerkle (a.at' j) := by
   cases t <;> cases a
@@ -164,6 +195,7 @@ private theorem wf_value {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < a.
   · exact wf.elim
   · exact wf.elim
   · exact (wf.1 _ (getD_mem hj)).1
+
 private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s n cost t) :
     n ≤ cost := by
   induction run with
@@ -171,6 +203,7 @@ private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s 
   | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
+
 structure RootInputAt (pc : Word) (d : Plan) (m start : Nat) (l r : PSt)
     (L R : List Nat) (s : MachineState) : Prop where
   enter : s.pc = pc
@@ -203,6 +236,7 @@ structure RootInputAt (pc : Word) (d : Plan) (m start : Nat) (l r : PSt)
   links : Chain 32 s (d.entry 2) L
   upper : ∀ j ∈ L, fld 48 s (d.entry 2) j = 0
   clear : ∀ k < m, s.getMem (BitVec.ofNat 64 (d.bucket 1+8*k)) = 0
+
 def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
     (s t : MachineState) : Prop :=
   RegsPreserved [.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s t ∧
@@ -212,6 +246,7 @@ def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
   | none => t.pc = pc+268
   | some p => t.pc = pc+272 ∧ t.getReg .x12 = BitVec.ofNat 64 (p.1+1) ∧
       (t.getReg .x7).toNat = p.2+1
+
 theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
     {d : Plan} {start : Nat} {l r : PSt} {L R : List Nat} {tl tr : Tr}
     (a : RootInputAt pc d m start l r L R s)
@@ -232,13 +267,17 @@ theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
   unfold asStored at res
   rw [stored_pairs] at res
   exact ⟨t,n,c,run,steps_bound run,price,regs,mem,data,res⟩
+
 abbrev Child := PSt × Nat × List Nat
+
 def fallback (c : Ctx) (m : Nat) (l r : Tr) (h : HalfP) :
     OracleComp HashSpec (Option (VT × VT)) := do
   let (a, _, L) ← batchP c l 8 0 h.l
   let (b, _, R) ← batchP c r 8 1 h.r
   pure ((pairsP m a b L R).head?.map fun p => (a.pick p.1, b.pick p.2))
+
 def rootCost (l r : Tr) := 53*r.cap+38*l.cap+5
+
 theorem batchRun (hc : CodeAt im pc batchMatchCode)
     {d : Plan} {start wl wr pick : Nat} {l r : Tr} {h : HalfP}
     (c : Ctx) (plain : Signer.Plain c)
@@ -276,6 +315,7 @@ theorem batchRun (hc : CodeAt im pc batchMatchCode)
   refine (Amt.steps (k1 := f+f') (K := 0) combined (steps_bound combined) le_rfl
     (Amt.pure ?_)).mono (by unfold rootCost; omega) (fun _ _ _ _ _ h => h)
   exact ⟨result,by omega⟩
+
 structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
     (m n : Nat) (l r : Tr) (s u : MachineState) (h : HalfP) : Prop where
   rows : Descriptors d u ends
@@ -298,28 +338,29 @@ structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
     | [] => u.pc = fill+576
     | p::_ => u.pc = fill+584 ∧ u.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
         u.getReg .x25 = BitVec.ofNat 64 (p.2+1)
+
 set_option maxHeartbeats 450000 in
-theorem walk_for_tree (hc : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im pc S) (treeNo : Nat) :
+theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : LoopBack im pc) (treeNo : Nat) :
     ∀ (d : Plan) (ends : List (List Node)) (m n : Nat) (l r : Tr) (s : MachineState),
     htShape 3 = .join m n l r → d.Valid → Descriptors d s ends →
     s.pc = pc → s.getReg .x8 = 1 → s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1) →
-    s.getReg .x18 = 0x40000 → s.getReg .x22 = 0x1000 → s.getReg .x23 = 135 → s.getReg .x20 = pc+428 →
-    s.getMem 0x1008 = BitVec.ofNat 64 treeNo → s.getMem 0x1030 = 0 → s.getMem 0x1038 = 0 →
+    s.getReg .x18 = 0x40000 → s.getReg .x22 = 0x1000 → s.getReg .x23 = 135 →
+    0xf91000 ≤ (s.getReg .x2).toNat → s.getReg .x1 = ra → s.getMem 0x1008 = BitVec.ofNat 64 treeNo → s.getMem 0x1030 = 0 → s.getMem 0x1038 = 0 →
     Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []) →
     Amt im s (fillP m (nextP (htCtx 3 treeNo ends) l 8 0) (nextP (htCtx 3 treeNo ends) r 8 1)
       (l.cap+r.cap) ⟨PSt.init l,PSt.init r,0,[]⟩)
-      (192*(l.hardAt+r.hardAt)+509) fun t y cost calls =>
+      (192*(l.hardAt+r.hardAt)+512) fun t y cost calls =>
         Descriptors d t ends ∧ t.getReg .x2 = s.getReg .x2 ∧
         t.getReg .x18 = 0x40000 ∧ t.getReg .x22 = 0x1000 ∧ t.getReg .x23 = 135 ∧
         MemEqOutside [(0x1000,0x1060),(0x40000,0x50000),(0x700000,0xdad2a0)] s t ∧
         Packed.TreeAt d t (.join m n l r) 1 (.join [] y.2.l y.2.r y.2.s y.2.q.tail) ∧
         y.2.l.es.length = (y.2.s+1)/2 ∧ y.2.r.es.length = y.2.s/2 ∧
-        Even l y.2.l ∧ Even r y.2.r ∧ calls = tot y.2.l + tot y.2.r ∧ cost ≤ 192*calls+509 ∧
+        Even l y.2.l ∧ Even r y.2.r ∧ calls = tot y.2.l + tot y.2.r ∧ cost ≤ 192*calls+512 ∧
         match y.2.q with
         | [] => t.pc = pc+576
         | p::_ => t.pc = pc+584 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
             t.getReg .x25 = BitVec.ofNat 64 (p.2+1) := by
-  intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 x20 tree _ _ a
+  intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp ra1 tree _ _ a
   let plan : WalkPlan := ⟨d,3,treeNo⟩
   have valid : plan.Valid := h
   have desc : WalkPlan.Descriptors plan s ends := hd
@@ -329,9 +370,9 @@ theorem walk_for_tree (hc : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im 
   have ini : Filling plan m n l r 1 [] s ⟨PSt.init l,PSt.init r,0,[]⟩ :=
     ⟨a,Z.even_init (.join m n l r),indexed_init (.join m n l r)⟩
   obtain ⟨_,_,left,right⟩ := loc.join
-  have run := fill_ok hc ht valid (next_ok hc ht valid (by decide) left)
-    (next_ok hc ht valid (by decide) right) s [] _ (l.cap+r.cap) le_rfl (fun _ => rfl)
-    desc rows hp ⟨x8,x9,x18⟩ x22 x23 x20 tree ini
+  have run := fill_okW hc loop valid (next_okW hc loop valid (by decide) left)
+    (next_okW hc loop valid (by decide) right) s [] _ (l.cap+r.cap) le_rfl (fun _ => rfl)
+    desc rows hp ⟨x8,x9,x18⟩ x22 x23 sp ra1 tree ini
   have bound := loc.failure
   rw [Z.fz] at bound
   have ml := Z.most_hard l
@@ -363,7 +404,7 @@ theorem walk_for_tree (hc : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im 
     | cons p q =>
       have ru := f.rows rows
       obtain ⟨t,z,hz,step',pt,lx,rx,reg,mem,cur,_⟩ :=
-        take_run hc u pu valid du ru at' ev' (idx.1 p List.mem_cons_self) (by decide)
+        take_runW hc u pu valid du ru at' ev' (idx.1 p List.mem_cons_self) (by decide)
           (by decide) here base zero head
       have out : MemEqOutside (joinRange 1) u t := by
         intro j hj
@@ -378,13 +419,17 @@ theorem walk_for_tree (hc : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im 
       exact ⟨back (fixed.descriptors desc),fixed.regs _ (by decide),(fixed.regs _ (by decide)).trans x18,
         (fixed.regs _ (by decide)).trans x22,(fixed.regs _ (by decide)).trans x23,fixed.mem,
         next,ll,lr,el,er,by simpa using num,by omega,by simpa using pt,lx,rx⟩
-theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im pc S)
+
+/-- Full-modulus T3 composition from the walk entry. Both fallback cases
+credit the entries already made by the walk against the subtree budget.
+The accepted path must complete the twin test and pick without a HASH. -/
+theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : WalkW im pc ra xp) (back : LoopBack im pc)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
     (descs : Descriptors d s ends) (enter : s.pc = pc)
     (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
     (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
-    (radix : s.getReg .x23 = 135) (link : s.getReg .x20 = pc+428)
+    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (ra1 : s.getReg .x1 = ra)
     (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeNo) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
     (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
     (room : 192*(l.hardAt+r.hardAt) ≤ K)
@@ -397,12 +442,12 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
       (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
       Amt im u (fallback (htCtx 3 treeNo ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
         done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
-    Amt im s (searchP (htCtx 3 treeNo ends) (htShape 3) (htHeight 3)) (K+509) fun t z _ calls =>
+    Amt im s (searchP (htCtx 3 treeNo ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
       done t z ∧ calls ≤ l.hardAt+r.hardAt := by
   let c := htCtx 3 treeNo ends
   have plain : Signer.Plain c := fun _ _ _ => rfl
-  have lazyRun := walk_for_tree walk ht treeNo d ends m n l r s shape valid descs enter root row
-    base hash radix link tree z6 z7 init
+  have lazyRun := walk_for_treeW walk back treeNo d ends m n l r s shape valid descs enter root row
+    base hash radix sp ra1 tree z6 z7 init
   have wf := fill_wf (b := m) (next_wf c plain l 8 0) (next_wf c plain r 8 1) (l.cap+r.cap)
     ⟨PSt.init l,PSt.init r,0,[]⟩ ⟨PSt.init l,PSt.init r,0,[]⟩
     ⟨wf_init l,wf_init r,le_rfl,le_rfl,by simp⟩
@@ -418,7 +463,7 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
   have cl := tot_hard el
   have cr := tot_hard er
   have recover (why : h.q = [] ∨ (h.l.twins || h.r.twins) = true) :
-      Amt im u (fallback c m l r h) (K+509-cost) fun t z _ extra =>
+      Amt im u (fallback c m l r h) (K+512-cost) fun t z _ extra =>
         done t z ∧ calls+extra ≤ l.hardAt+r.hardAt :=
     (batch u h ready why).mono (by omega) fun _ _ _ _ _ a => ⟨a.1,by have := a.2; omega⟩
   cases hq : h.q with
@@ -431,13 +476,39 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
       refine (Amt.steps (k1 := k) (K := 0) run (steps_bound run) le_rfl
         (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ result => result)
       exact ⟨res,by omega⟩
-theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : CodeAt im pc walkCode) {S : Word} (ht : WalkTail im pc S)
+
+/-- Yukon K18 L1: kept name; x1 is whatever it is. -/
+theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
     (descs : Descriptors d s ends) (enter : s.pc = pc)
     (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
     (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
-    (radix : s.getReg .x23 = 135) (link : s.getReg .x20 = pc+428)
+    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
+    (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeNo) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
+    (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
+    (room : 192*(l.hardAt+r.hardAt) ≤ K)
+    (done : MachineState → Option (VT × VT) → Prop)
+    (accept : ∀ u h p q, LazyReady pc d ends m n l r s u h → h.q = p::q →
+      (h.l.twins || h.r.twins) = false →
+      ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ K ∧
+        done t (some (h.l.pick p.1,h.r.pick p.2)))
+    (batch : ∀ u h, LazyReady pc d ends m n l r s u h →
+      (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
+      Amt im u (fallback (htCtx 3 treeNo ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
+        done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
+    Amt im s (searchP (htCtx 3 treeNo ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
+      done t z ∧ calls ≤ l.hardAt+r.hardAt :=
+  top_spec_treeW treeNo (walk_w walk (s.getReg .x1)) back shape valid descs enter root row base hash radix
+    sp rfl tree z6 z7 init room done accept batch
+
+theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : CodeAt im pc walkBody) (back : LoopBack im pc)
+    (shape : htShape 3 = .join m n l r) (valid : d.Valid)
+    (descs : Descriptors d s ends) (enter : s.pc = pc)
+    (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
+    (base : s.getReg .x18 = 0x40000) (hash : s.getReg .x22 = 0x1000)
+    (radix : s.getReg .x23 = 135) (sp : 0xf91000 ≤ (s.getReg .x2).toNat)
     (tree : s.getMem 0x1008 = 0) (z6 : s.getMem 0x1030 = 0) (z7 : s.getMem 0x1038 = 0)
     (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
     (room : 192*(l.hardAt+r.hardAt) ≤ K)
@@ -450,24 +521,30 @@ theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
       (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
       Amt im u (fallback (htCtx 3 0 ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
         done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
-    Amt im s (searchP (htCtx 3 0 ends) (htShape 3) (htHeight 3)) (K+509) fun t z _ calls =>
+    Amt im s (searchP (htCtx 3 0 ends) (htShape 3) (htHeight 3)) (K+512) fun t z _ calls =>
       done t z ∧ calls ≤ l.hardAt+r.hardAt :=
-  top_spec_tree 0 walk ht shape valid descs enter root row base hash radix link tree z6 z7 init
+  top_spec_tree 0 walk back shape valid descs enter root row base hash radix sp tree z6 z7 init
     room done accept batch
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2769.Scheme
 open Packed
+
 variable {im : Image} {pc : Word} {s : MachineState}
+
 theorem stored_values (tip : Bool) (es : List PEnt) :
     (es.mapIdx (record tip)).map PEnt.v = es.map PEnt.v := by
   apply List.ext_getElem
   · simp
   · intros; simp [record]
+
 theorem stored_lone (tip : Bool) (es : List PEnt) (L : List Nat) :
     loneP (es.mapIdx (record tip)) L = loneP es L := by
   have eq (j : Nat) : ((es.mapIdx (record tip)).getD j default).v = (es.getD j default).v := by
@@ -475,59 +552,7 @@ theorem stored_lone (tip : Bool) (es : List PEnt) (L : List Nat) :
     · simp [List.getD_eq_getElem?_getD,hj,record]
     · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (Nat.le_of_not_gt hj)]
   simp only [loneP,stored_values,eq]
-theorem stored_sort_run (tip : Bool) {scan : Word} (sortCode : CodeAt im pc CODE_sort)
-    (scanCode : CodeAt im scan batchUsableCode) {s : MachineState}
-    {a c src out eb : Nat} {es : List PEnt} (L : List Nat)
-    (sortLayout : Geo a c eb es.length) (scanLayout : UsableLayout src out eb L.length es.length)
-    (srcA : src+8*L.length ≤ a ∨ a+8*es.length ≤ src)
-    (srcC : src+8*L.length ≤ c ∨ c+8*es.length ≤ src)
-    (small : es.length < 65536) (distinct : L.Nodup) (valid : ∀ j ∈ L, j < es.length)
-    (hp : s.pc = pc) (returnPC : s.getReg .x1 &&& ~~~1#64 = scan)
-    (n : s.getReg .x25 = BitVec.ofNat 64 es.length)
-    (tmpA : s.getReg .x10 = BitVec.ofNat 64 a) (tmpC : s.getReg .x11 = BitVec.ofNat 64 c)
-    (sortSlab : s.getReg .x13 = BitVec.ofNat 64 eb) (flag : s.getReg .x17 = 0)
-    (ents : EntsAt s eb (es.mapIdx (record tip))) (marks : ∀ j < es.length, ¬ Twin es j → fld 48 s eb j = 0)
-    (last : s.getReg .x22 = BitVec.ofNat 64 (src+8*L.length))
-    (base : s.getReg .x23 = BitVec.ofNat 64 src) (slab : s.getReg .x21 = BitVec.ofNat 64 eb)
-    (dst : s.getReg .x20 = BitVec.ofNat 64 out) (empty : s.getReg .x24 = 0)
-    (indices : ∀ k (hk : k < L.length),
-      s.getMem (BitVec.ofNat 64 (src+8*k)) = BitVec.ofNat 64 L[k]) :
-    let U := loneP es L
-    ∃ t k, Steps im s k k t ∧
-      k ≤ Nat.clog 2 es.length * (16 * es.length + 21) + 36 * es.length + 4 +
-        10 * L.length + 5 * U.length ∧ t.pc = scan+60 ∧
-      t.getReg .x17 = (if (es.map PEnt.v).Nodup then 0#64 else 1#64) ∧
-      t.getReg .x24 = BitVec.ofNat 64 (hd1 U) ∧
-      t.getReg .x20 = BitVec.ofNat 64 (out+2*U.length) ∧
-      EntsAt t eb (es.mapIdx (record tip)) ∧ (∀ j ∈ U, fld 48 t eb j = 0) ∧ Chain 32 t eb U ∧
-      RegsPreserved (leafClob ++ [.x20,.x22,.x24]) s t ∧
-      MemEqOutside [(a,a+8*es.length),(c,c+8*es.length),(out,out+2*L.length+8),(eb,eb+24*es.length)] s t ∧
-      ∀ i < U.length, (t.getHalfword (BitVec.ofNat 64 (out+2*i))).toNat = U.reverse.getD i 0+1 := by
-  classical
-  let F := es.mapIdx (record tip)
-  have len : F.length = es.length := by simp [F]
-  have values : F.map PEnt.v = es.map PEnt.v := stored_values tip es
-  have free : ∀ j < F.length, ¬ Twin F j → fld 48 s eb j = 0 := by
-    intro j hj h
-    rw [len] at hj
-    apply marks j hj
-    simpa [Twin,values,F,List.getD_eq_getElem?_getD,hj,record,stored_values] using h
-  obtain ⟨t,k,run,price,exit,flag',head,last',data,zero,chain,regs,mem,ix⟩ :=
-    batch_sort_usable_run sortCode scanCode (es := F) L (by rwa [len]) (by rwa [len])
-      (by rwa [len]) (by rwa [len]) (by rwa [len]) distinct (by rwa [len])
-      hp returnPC (by rwa [len]) tmpA tmpC sortSlab flag ents free last base slab dst empty indices
-  have select : (if ∃ j < F.length, Twin F j then 1#64 else 0#64) =
-      (if (es.map PEnt.v).Nodup then 0#64 else 1#64) := by
-    rw [← values]
-    split
-    · next h =>
-      obtain ⟨j,hj,twin⟩ := h
-      rw [if_neg (fun f => (nodup_iff F).mp f j hj twin)]
-    · next h => rw [if_pos ((nodup_iff F).mpr fun j hj twin => h ⟨j,hj,twin⟩)]
-  rw [select] at flag'
-  have keep : loneP F L = loneP es L := stored_lone tip es L
-  simp only [keep,len] at price head last' zero chain mem ix
-  exact ⟨t,k,run,price,exit,flag',head,last',data,zero,chain,regs,mem,ix⟩
+
 theorem RootExit.data {d : Plan} {m start : Nat} {l r : PSt} {L R : List Nat} {t : MachineState}
     (input : RootInputAt pc d m start l r L R s) (out : RootExit pc d m l r L R s t) :
     EntsAt t (d.entry 2) (l.es.mapIdx (record false)) ∧
@@ -549,12 +574,15 @@ theorem RootExit.data {d : Plan} {m start : Nat} {l r : PSt} {L R : List Nat} {t
     obtain ⟨v0,v1,fields,_⟩ := out.2.2.1 j hj
     simp only [EntAt,Val,v0,v1,fields]
     exact h
+
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
+
 def Selected (s : MachineState) (heap : Word) (ranges : List (Nat × Nat))
     (t : MachineState) (r : Option (VT × VT)) : Prop :=
   Ret s t callerClob ranges ∧ match r with
     | none => t.getReg .x10 = 0#64
     | some p => t.getReg .x10 = 1#64 ∧ VTAt t heap p.1 2 ∧ VTAt t heap p.2 3
+
 theorem search_run {ctx : Ctx} {tr : Tr} {height : Nat} {heap : Word} {ranges : List (Nat × Nat)}
     {m n K cyc : Nat} {l r : Tr}
     (plain : Signer.Plain ctx) (shape : tr = .join m n l r) (room : K ≤ cyc)
@@ -575,4 +603,5 @@ theorem search_run {ctx : Ctx} {tr : Tr} {height : Nat} {heap : Word} {ranges : 
   cases z with
   | none => exact ok
   | some p => exact ⟨ok.1,fit p rfl,ok.2.1,ok.2.2⟩
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

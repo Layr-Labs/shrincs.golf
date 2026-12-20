@@ -19,10 +19,6 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 40000
 set_option linter.unusedSimpArgs false
 
-/-! ============================================================================
-    SECTION 1: BitVec, Shift, Mask, Division, and 128-Bit Arithmetic Helpers
-    ============================================================================ -/
-
 theorem bv_ult_eq (a b : Word) : a.ult b = decide (a.toNat < b.toNat) := by
   simp [BitVec.ult]
 
@@ -139,7 +135,6 @@ theorem accessValid_of_align8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY
     (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact hhi)
     (by rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hhi; omega)]; exact h8)
 
-/-- 128-bit addition `acc + x` where `acc + x < 2^128` (`sltu` carry propagation). -/
 theorem u128_add_eq {A B : Nat} (hAB : A + B < 2 ^ 128) :
     let a0 := BitVec.ofNat 64 (A % 2 ^ 64)
     let a1 := BitVec.ofNat 64 (A / 2 ^ 64)
@@ -192,7 +187,6 @@ theorem u128_add_eq {A B : Nat} (hAB : A + B < 2 ^ 128) :
     Nat.mod_eq_of_lt (by omega : A / 2 ^ 64 + B / 2 ^ 64 < 2 ^ 64),
     Nat.mod_eq_of_lt (by omega)]
 
-/-- 128-bit subtraction `A - B` for `B ≤ A < 2^128`. -/
 theorem u128_sub_eq {A B : Nat} (hBA : B ≤ A) (hA : A < 2 ^ 128) :
     let a0 := BitVec.ofNat 64 (A % 2 ^ 64)
     let a1 := BitVec.ofNat 64 (A / 2 ^ 64)
@@ -232,8 +226,6 @@ theorem u128_sub_eq {A B : Nat} (hBA : B ≤ A) (hA : A < 2 ^ 128) :
     rw [hbr]; simpa only [a1, b1, hBR] using hadd.2
   rw [← h2]; bv_omega
 
-/-- Unified 128-bit `rem * T + carry` Merkle-node reconstruction arithmetic
-    matching BOTH `vf_start` (`authTopReconstruct`) and `ht_verify` (`auth0Reconstruct`). -/
 theorem u128_mul_add_merkle {rem T carry : Nat}
     (hT : T < 2 ^ 64) (hcarry : carry < 2 ^ 64) (hfit : rem * T + carry < 2 ^ 128) :
     let r0 : Word := BitVec.ofNat 64 (rem % 2 ^ 64)

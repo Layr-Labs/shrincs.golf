@@ -1,6 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
@@ -8,13 +11,18 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine
+
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
+
 def htBarrettM (l : Nat) : Nat := 2 ^ 175 / N_HTX l
+
 theorem htBarrettM_lt (l : Nat) : htBarrettM l < 2 ^ 64 := by
   rcases l with _ | _ | _ | _ | k <;> (simp only [htBarrettM, N_HTX]; decide)
+
 theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX]
+
 theorem barrett144_bounds (ly X : Nat) (hX : X < 2 ^ 144) :
     let N := N_HTX ly
     let M := htBarrettM ly
@@ -92,26 +100,28 @@ theorem barrett144_bounds (ly X : Nat) (hX : X < 2 ^ 144) :
       linarith
     exact Nat.lt_of_mul_lt_mul_right hstep4
   exact ⟨hlo, hhi, hq_lt, h2N⟩
+
 private def dm144Pre  : List (BitVec 32) := CODE_divmod_144_nhtx.take 14
 private def dm144B1   : List (BitVec 32) := (CODE_divmod_144_nhtx.drop 14).take 1
 private def dm144B2   : List (BitVec 32) := (CODE_divmod_144_nhtx.drop 15).take 1
 private def dm144Sub  : List (BitVec 32) := (CODE_divmod_144_nhtx.drop 16).take 5
 private def dm144Done : List (BitVec 32) := (CODE_divmod_144_nhtx.drop 21).take 3
+
 shrincs_block dm144PreSym  := symRun {} dm144Pre  0x1000#64 20
 shrincs_block dm144B1Sym   := symRun {} dm144B1   0x1000#64 4
 shrincs_block dm144B2Sym   := symRun {} dm144B2   0x1000#64 4
 shrincs_block dm144SubSym  := symRun {} dm144Sub  0x1000#64 8
 shrincs_block dm144DoneSym := symRun {} dm144Done 0x1000#64 6
+
 private theorem dm144IndepPre  : allPcIndep dm144Pre  = true := rfl
 private theorem dm144IndepB1   : allPcIndep dm144B1   = true := rfl
 private theorem dm144IndepB2   : allPcIndep dm144B2   = true := rfl
 private theorem dm144IndepSub  : allPcIndep dm144Sub  = true := rfl
 private theorem dm144IndepDone : allPcIndep dm144Done = true := rfl
+
 def divmod144Clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31]
 private theorem dm144PresPre   : regFilePreserved divmod144Clob dm144PreSym.res.st.regs  = true := rfl
-private theorem dm144PresB1    : regFilePreserved divmod144Clob dm144B1Sym.res.st.regs   = true := rfl
 private theorem dm144PresB1All : regFilePreserved []            dm144B1Sym.res.st.regs   = true := rfl
-private theorem dm144PresB2    : regFilePreserved divmod144Clob dm144B2Sym.res.st.regs   = true := rfl
 private theorem dm144PresB2All : regFilePreserved []            dm144B2Sym.res.st.regs   = true := rfl
 private theorem dm144PresSub  : regFilePreserved divmod144Clob dm144SubSym.res.st.regs  = true := rfl
 private theorem dm144PresDone : regFilePreserved divmod144Clob dm144DoneSym.res.st.regs = true := rfl
@@ -120,6 +130,7 @@ private theorem dm144MemB1    : dm144B1Sym.res.st.mem   = [] := rfl
 private theorem dm144MemB2    : dm144B2Sym.res.st.mem   = [] := rfl
 private theorem dm144MemSub   : dm144SubSym.res.st.mem  = [] := rfl
 private theorem dm144MemDone  : dm144DoneSym.res.st.mem = [] := rfl
+
 private theorem mulhu_toNat (a b : Word) :
     (rv64_mulhu a b).toNat = (a.toNat * b.toNat) / 2 ^ 64 := by
   unfold rv64_mulhu
@@ -136,6 +147,7 @@ private theorem mulhu_toNat (a b : Word) :
   have h2 : a.toNat * b.toNat / 2 ^ 64 < 2 ^ 64 :=
     Nat.div_lt_of_lt_mul (by rwa [← pow_add])
   exact Nat.mod_eq_of_lt h2
+
 private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
     let w0 := BitVec.ofNat 64 (X % 2 ^ 64)
     let w1 := BitVec.ofNat 64 ((X / 2 ^ 64) % 2 ^ 64)
@@ -206,6 +218,7 @@ private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
   have hcancel : p1 + BitVec.ofNat 64 (R / 2 ^ 64) + b - p1 - b = BitVec.ofNat 64 (R / 2 ^ 64) := by
     bv_omega
   rw [hcancel, bv_ofNat_toNat_of_lt hRhi]
+
 theorem divmod144_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_divmod_144_nhtx) (s : MachineState) (hpc : s.pc = base)
     (ly : Nat) (w0 w1 w2 : Word)
@@ -528,4 +541,5 @@ theorem divmod144_spec {image : Image} {base : Word}
           Steps.of_eq (hstPre.trans (hstB1.trans (hstB2.trans htSt)))
             (by simp [dm144B1Sym.res, dm144B2Sym.res])
             (by simp [dm144B1Sym.res, dm144B2Sym.res]), htRest⟩
+
 end ShrincsGolfCandidate.S2769.Machine

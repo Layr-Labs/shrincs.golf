@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.RodInit
 
-/-! # Lane R: the data section and the initial states -/
-
 namespace ShrincsGolfCandidate.S2795.Machine.Specs
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -12,7 +10,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- Fields of a metadata row. -/
 def metaRow (l : Nat) : List Nat :=
   [htHeight l, htN l, htBitOffset l, htL l, htW l, htV l, htCarryT l, htMaxCtr l, K_HIT_144 * htCarryT l, N_HTX l % 2 ^ 64, N_HTX l / 2 ^ 64,
    2 ^ 175 / N_HTX l, dpA l, htDeep l, slotA (1 + htChainOff l), mnodeA (dblOff l)]

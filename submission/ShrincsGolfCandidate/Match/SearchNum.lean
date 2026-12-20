@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchNode
 
-/-! Integer evaluation of the node bound, checked by the kernel. Fixed point with scale `S = 2 ^ 160`. -/
 
 open Finset BigOperators
 
@@ -10,22 +9,17 @@ namespace ShrincsGolfCandidate.Match
 namespace Num
 
 def S : ℕ := 2 ^ 160
-/-- Denominator of the parameters `μ` and `z`. -/
 def D : ℕ := 2 ^ 24
 
-/-- Upper bound for an exponential series with argument `x / S`. -/
 def expU (x : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, t => 2 * t
   | f + 1, j, t => t + expU x f (j + 1) (t * x / (S * (j + 1)) + 1)
 
-/-- Upper bound for `phi`. -/
 def phiU (mn zn g : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, a, y => 2 * (a * expU y g 0 S / S + 1)
   | f + 1, k, a, y => (a * expU y g 0 S / S + 1) +
       phiU mn zn g f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
 
-/-- Exponentiation for any modulus, rounding up after every multiplication.
-Stop squaring as soon as the remaining exponent is zero. -/
 def powAcc : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, _, y => y
   | f+1, n, x, y => if n = 0 then y else
@@ -33,12 +27,10 @@ def powAcc : ℕ → ℕ → ℕ → ℕ → ℕ
 
 def powU (b x : ℕ) := powAcc 24 b x S
 
-/-- Lower bound for `ex`. -/
 def exL (ln : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, t => t
   | f + 1, j, t => t + exL ln f (j + 1) (t * ln / (D * (j + 1)))
 
-/-- `pT` at `b` residues, lists of `n`, `T + 1` pairs is at most `1023 / 2 ^ (e + 10)`. -/
 def check (b n T mn zn f e : ℕ) : Bool :=
   let L := exL (b * mn) n 0 S
   Nat.ble (powU b (phiU mn zn f f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
@@ -56,7 +48,6 @@ lemma le_div_succ (a b : ℕ) (hb : 0 < b) : (a : ℝ) / b ≤ ((a / b + 1 : ℕ
     nlinarith
   exact_mod_cast this
 
-/-- A series that at least halves from `J` on. -/
 lemma tail_le (a : ℕ → ℝ) (ha : ∀ i, 0 ≤ a i) (J : ℕ) (h : ∀ i, J ≤ i → 2 * a (i + 1) ≤ a i) (M : ℕ) :
     ∑ i ∈ Ico J M, a i ≤ 2 * a J := by
   rcases le_total M J with hM | hM
@@ -112,7 +103,6 @@ lemma ex_le_expU (x : ℕ) (X : ℝ) (hX : 0 ≤ X) (hx : X * S ≤ x) (m g : �
   have := expU_sound x X hX hx (m + 1) g 0 S (by simp) (by simpa using hg)
   rwa [← range_eq_Ico] at this
 
-/-- The outer sum can use any certified upper bound for the inner exponential. -/
 private def phiBy (E : ℕ → ℕ) (mn zn : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, a, y => 2 * (a * E y / S + 1)
   | f + 1, k, a, y => (a * E y / S + 1) +
@@ -309,7 +299,6 @@ theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
     rwa [← range_eq_Ico] at this
   exact tail_of_phi b n T mn zn e _ h1 hL hz hzD hb hB a1
 
-/-- Square at fixed precision, rounding each product upwards. -/
 private def squares (x : ℕ) : ℕ → ℕ
   | 0 => x
   | n+1 => Nat.succ (Nat.div (Nat.mul (squares x n) (squares x n)) S)
@@ -322,8 +311,6 @@ private lemma squares_ok (n : ℕ) {x : ℕ} {X : ℝ} (hx : 0 ≤ X) (hu : X * 
     rw [pow_succ, pow_mul, sq, squares]
     exact mulU (by positivity) (by positivity) ih ih
 
-/-- Split the argument into 4096 equal parts. Four Taylor steps and
-twelve upward-rounded squarings bound the original truncated sum. -/
 private def smallExp (y : ℕ) := squares (expU (y / 4096 + 1) 4 0 S) 12
 
 private lemma smallExp_ok (m y : ℕ) (X : ℝ) (hx : 0 ≤ X) (hu : X * S ≤ y)

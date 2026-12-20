@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparseCorrect
 
-/-! # Active traces and stride-one saves open the same chains. -/
 
 namespace ShrincsGolfCandidate.S2769.Corr
 
@@ -15,7 +14,6 @@ variable (h : Hash)
 def nodesL (seed : BitVec 128) (l tree : Nat) : List (List Node) :=
   (List.range (htN l)).map (leafEnds h seed l tree)
 
-/-- Exactly one leaf contributes a trace on an active run. -/
 theorem eval_leaves (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) (a : Option Nat)
     (ha : ∀ i, a = some i → i < htN l) :
     evalWithAnswerFn h (htLeavesM seed l tree a) =
@@ -69,8 +67,6 @@ private theorem run_congr (r : S54F.Row) (a : S54F.Address) (d : S54F.Digits)
   | succ n ih =>
     rw [S54F.Row.runM, S54F.Row.runM, ih (fun i hi => hx i (by omega)), hx n (by omega)]
 
-/-- Applying the fold to a cached opening yields the generated leaf, even
-when some digits are zero and the cache directly supplies the endpoints. -/
 theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
     (hn : n < mNonce l) {ds : List Nat} (hv : WotsOK l ds) (hs : skipOK l ds = true)
     {x : Nat → Node} (hx : ∀ i < htL l, x i = (opened h seed l tree ds lf).getD i 0) :

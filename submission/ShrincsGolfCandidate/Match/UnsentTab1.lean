@@ -1,27 +1,17 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostRoot
 
-/-!
-# Joint search cost in the kernel (`UnsentTab1.lean`)
-
-`rtU` is `Cost.rt` for a tree whose counter is not sent: the root pair must also have an accepted message answer. `uv` bounds the chance that no pair of the first `s` entries is
-accepted, from the closed formula `sv_le`. Only this file does arithmetic. The model enters through `P` in `rtU_ok`; `UnsentTab2.lean` puts in the real one.
--/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Cost
 
 open Shp Pair
 
-/-- The factor `1 + ...` of `svF`, over `σ`. -/
 def fa (σ K r m : ℕ) : ℕ := σ + (K - σ) * (r + m - 1) / (r * m) + 1
 
-/-- Chance, over `W`, of no accepted pair after `s` entries, with `r` residues. `E0` bounds `exp (-y / r)`, `E1` bounds `exp (y ^ 2 / (2 r))`, both over `S`. -/
 noncomputable def uv (r E0 E1 s : ℕ) : ℕ := fn ((s + 1) / 2) fun n => fn (s / 2) fun m => cond (Nat.blt 0 m && Nat.ble n 16383)
   (fn (pwU E1 42 (n * (m * m))) fun K => fn (fa S K r m) fun F => up (pwU E0 28 (n * m)) F / W + 1) W
 
-/-- The closed formula `sv_le`. -/
 noncomputable def svF (y r : ℝ) (n m : ℕ) : ℝ :=
   Real.exp (-(y * n * m / r)) * (1 + (Real.exp (y ^ 2 * n / (2 * r) * m ^ 2) - 1) / m ^ 2 * (m + m * (m - 1) / r))
 
@@ -50,7 +40,6 @@ lemma fa_ge {X σ : ℝ} {σn K r m : ℕ} (hσ : σ = σn) (hr : 0 < r) (m0 : 0
     have b : 0 ≤ (X - 1) / (m : ℝ) ^ 2 := div_nonneg (by linarith) (by positivity)
     positivity
 
-/-- Not by `rfl` for `simp`: the kernel would unfold `n`. -/
 lemma fn_eq' {β : Type} (n : ℕ) (k : ℕ → β) : fn n k = k n := by have h := fn_eq n k; exact h
 
 lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r)) * S ≤ E0) (h1 : Real.exp (y ^ 2 / (2 * r)) * S ≤ E1) (p1 : p ≤ 1)
@@ -91,17 +80,11 @@ lemma uv_ok {y p : ℝ} {r E0 E1 s : ℕ} (hr : 0 < r) (h0 : Real.exp (-(y / r))
     linarith
   exact le_of_mul_le_mul_right this w
 
-/-! ### Numbers of one tree -/
-
-/-- Numbers of one tree: bucket modulus `b` of the root pair, longest lists `C`, accepted share `B / 2 ^ 144` of the message answers, bounds `yn ≤ y ≤ yu` for
-`y = 1 - (1 - x) z`, `E0`, `E1` as in `uv`, bound `R0` for the lists, bound `R` for the whole search; all but `b`, `C`, `B` over `S`. -/
 structure Jn where
   (b C B yn yu E0 E1 R0 R : ℕ)
 
-/-- `1` over the scale of the accepted share. -/
 def Tt : ℕ := 2 ^ 144
 
-/-- The rate lies between `za` and `zn`. -/
 noncomputable def Jn.ok (J : Jn) (za zn : ℕ) : Bool :=
   Nat.ble J.B Tt && (Nat.blt 0 J.yn && (Nat.ble (J.yn * Tt + (Tt - J.B) * zn) (S * Tt) && (Nat.ble (S * Tt) (J.yu * Tt + (Tt - J.B) * za) &&
   (Nat.ble J.yu S && (Nat.ble (bins J.b * bins J.b * S * S + J.yn * J.yn) (bins J.b * bins J.b * J.E0 * S + bins J.b * S * J.yn) &&
@@ -130,7 +113,6 @@ theorem num_core {σ T r B yn yu E0 E1 R0 R za zn : ℕ} (σ0 : 0 < σ) (T0 : 0 
   have x0 : 0 ≤ x := by rw [hx]; positivity
   have eB : (B : ℝ) = x * T := by rw [hx, div_mul_cancel₀ _ T0.ne']
   rw [eB] at h3 h4 h8
-  -- `yn ≤ y ≤ yu` over `S`
   have l1 : (yn : ℝ) ≤ y * σ := by
     have a : (1 - x) * (z * σ) ≤ (1 - x) * zn := mul_le_mul_of_nonneg_left hn (by linarith)
     have b : T * (yn + (1 - x) * zn) ≤ T * σ := by linarith
@@ -201,9 +183,6 @@ theorem Jn.good {J : Jn} {za zn : ℕ} (h : J.ok za zn = true) {z x y : ℝ} (hz
     (Nat.le_of_ble_eq_true h4) (Nat.le_of_ble_eq_true h5) (Nat.le_of_ble_eq_true h6) (Nat.le_of_ble_eq_true h7) (Nat.le_of_ble_eq_true h8) (by linarith) ha hn hx hy
   exact ⟨a, b, c, d, e, f⟩
 
-/-! ### The sum -/
-
-/-- The sum of `MoU_tab` for the tables `A`, `D` of the two halves. -/
 noncomputable def rtU (za zn : ℕ) (J : Jn) (A D : List ℕ) : Bool :=
   J.ok za zn && (Nat.blt J.C A.length && Nat.blt J.C D.length && Nat.blt 0 J.C &&
     (fun G => Nat.ble (run (uv (bins J.b) J.E0 J.E1) (lastG G 0) (thin 400 G 2 2) W 0) (J.R0 * W)) (grid Nat.add zn J.C A D))

@@ -1,23 +1,34 @@
+-- Source: Sikloon-btc, public shrincs.golf PR 983, blob 7bea4d94b2ef2157892c88de7907c6189ccc59ad.
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.MemPreds
 import ShrincsGolfCandidate.Match.Machine.Defs
+-- Added 2026-12-16 (Yukon, packed data): data segments are stored packed and unpacked in place at startup; base hashsmasher420 PR 979, itself from matejbester PR 974.
+
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2769.Machine.Survive (DataAt)
+
 set_option maxRecDepth 8000
+
 def byteOf (M i : Nat) : Nat := (M >>> (8 * i)) % 256
+
 def setB (M i b : Nat) : Nat := M ^^^ ((byteOf M i ^^^ b) <<< (8 * i))
+
 theorem byteOf_lt (M i : Nat) : byteOf M i < 256 := Nat.mod_lt _ (by decide)
+
 theorem testBit_byteOf (M i k : Nat) :
     (byteOf M i).testBit k = (decide (k < 8) && M.testBit (8 * i + k)) := by
   unfold byteOf
   rw [show (256 : Nat) = 2 ^ 8 from rfl, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
+
 theorem testBit_small {x k : Nat} (hx : x < 256) (hk : 8 ≤ k) : x.testBit k = false :=
   Nat.testBit_lt_two_pow (lt_of_lt_of_le hx
     (by rw [show (256 : Nat) = 2 ^ 8 from rfl]; exact Nat.pow_le_pow_right (by decide) hk))
+
 theorem byteOf_setB_eq (M i b : Nat) (hb : b < 256) : byteOf (setB M i b) i = b := by
   apply Nat.eq_of_testBit_eq; intro k
   rw [testBit_byteOf, setB, Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_xor,
@@ -27,6 +38,7 @@ theorem byteOf_setB_eq (M i b : Nat) (hb : b < 256) : byteOf (setB M i b) i = b 
     rw [h1, decide_eq_true hk]
     cases M.testBit (8 * i + k) <;> cases b.testBit k <;> rfl
   · rw [decide_eq_false hk, testBit_small hb (by omega)]; rfl
+
 theorem byteOf_setB_ne (M i b j : Nat) (hb : b < 256) (hj : j ≠ i) :
     byteOf (setB M i b) j = byteOf M j := by
   apply Nat.eq_of_testBit_eq; intro k
@@ -39,6 +51,7 @@ theorem byteOf_setB_ne (M i b j : Nat) (hb : b < 256) (hj : j ≠ i) :
       · rw [testBit_small hx (by omega)]; exact Bool.and_false _
     rw [h0, Bool.xor_false]
   · rw [decide_eq_false hk]; rfl
+
 theorem byteOf_shiftLeft (N k i : Nat) :
     byteOf (N <<< (8 * k)) i = if i < k then 0 else byteOf N (i - k) := by
   apply Nat.eq_of_testBit_eq; intro j
@@ -55,15 +68,19 @@ theorem byteOf_shiftLeft (N k i : Nat) :
     split
     · rw [Nat.zero_testBit]; rfl
     · rw [testBit_byteOf, decide_eq_false hj]; rfl
+
 def natBytes : Nat → Nat → List Byte
   | 0, _ => []
   | k + 1, N => BitVec.ofNat 8 N :: natBytes k (N / 256)
+
 theorem natBytes_length : ∀ k N, (natBytes k N).length = k
   | 0, _ => rfl
   | k + 1, N => by rw [natBytes, List.length_cons, natBytes_length k]
+
 theorem ofNat8_mod (x : Nat) : BitVec.ofNat 8 (x % 256) = BitVec.ofNat 8 x := by
   apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_ofNat]
+
 theorem natBytes_getElem? : ∀ (k N i : Nat), i < k →
     (natBytes k N)[i]? = some (BitVec.ofNat 8 (byteOf N i))
   | 0, _, _, h => by omega
@@ -76,10 +93,12 @@ theorem natBytes_getElem? : ∀ (k N i : Nat), i < k →
       rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
         show 8 * (i + 1) = 8 + 8 * i by omega, Nat.pow_add]
     rw [this]
+
 def lzCopy (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, M, _, _ => some M
   | k + 1, M, src, w =>
     if src < n ∧ w < n then lzCopy n k (setB M w (byteOf M src)) (src + 1) (w + 1) else none
+
 def lzHead (n M r w : Nat) : Option (Nat × Nat × Nat) :=
   if r < n then
     if byteOf M r < 32 then some (byteOf M r + 1, r + 1, r + 1 + (byteOf M r + 1))
@@ -90,6 +109,7 @@ def lzHead (n M r w : Nat) : Option (Nat × Nat × Nat) :=
       if r + 2 < n ∧ byteOf M (r + 1) + 256 * byteOf M (r + 2) ≤ w then
         some (byteOf M r - 142, w - (byteOf M (r + 1) + 256 * byteOf M (r + 2)), r + 3) else none
   else none
+
 def lzRun (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
   | 0, _, _, _ => none
   | f + 1, M, r, w =>
@@ -99,15 +119,18 @@ def lzRun (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
       match lzCopy n L M src w with
       | none => none
       | some M' => if w + L = n then some M' else lzRun n f M' r' (w + L)
+
 def bytesMatch : List Byte → Nat → Nat → Bool
   | [], _, _ => true
   | b :: bs, M, i => (byteOf M i == b.toNat) && bytesMatch bs M (i + 1)
+
 theorem bytesMatch_append : ∀ (l₁ l₂ : List Byte) (M i : Nat),
     bytesMatch (l₁ ++ l₂) M i = (bytesMatch l₁ M i && bytesMatch l₂ M (i + l₁.length))
   | [], l₂, M, i => by simp [bytesMatch]
   | b :: l₁, l₂, M, i => by
     rw [List.cons_append, bytesMatch, bytesMatch, bytesMatch_append l₁ l₂ M (i + 1), Bool.and_assoc,
       List.length_cons, show i + 1 + l₁.length = i + (l₁.length + 1) by omega]
+
 theorem bytesMatch_get : ∀ (l : List Byte) (M i : Nat), bytesMatch l M i = true →
     ∀ j, j < l.length → l[j]? = some (BitVec.ofNat 8 (byteOf M (i + j)))
   | [], _, _, _, j, hj => by simp at hj
@@ -122,6 +145,7 @@ theorem bytesMatch_get : ∀ (l : List Byte) (M i : Nat), bytesMatch l M i = tru
     | succ j =>
       rw [List.getElem?_cons_succ, bytesMatch_get bs M (i + 1) h.2 j (by simpa using hj),
         show i + 1 + j = i + (j + 1) by omega]
+
 theorem lzCopy_bounds {n : Nat} : ∀ (cnt M src w M' : Nat), 1 ≤ cnt →
     lzCopy n cnt M src w = some M' → src + cnt ≤ n ∧ w + cnt ≤ n
   | 0, _, _, _, _, h, _ => by omega
@@ -135,6 +159,7 @@ theorem lzCopy_bounds {n : Nat} : ∀ (cnt M src w M' : Nat), 1 ≤ cnt →
         have := lzCopy_bounds (k + 1) _ _ _ _ (by omega) h
         omega
     · cases h
+
 def lzLoopCode : List (BitVec 32) := [
   0x00054283#32, 0x00150513#32, 0xfe028313#32, 0x00035a63#32,
   0x00128313#32, 0x00050393#32, 0x00650533#32, 0x0300006f#32,
@@ -143,7 +168,7 @@ def lzLoopCode : List (BitVec 32) := [
   0x00230313#32, 0x407583b3#32,
   0x0003ce03#32, 0x01c58023#32, 0x00138393#32, 0x00158593#32, 0xfff30313#32, 0xfe0316e3#32,
   0xf8c59ee3#32]
-theorem lzLoopCode_length : lzLoopCode.length = 26 := rfl
+
 abbrev lzD1Code : List (BitVec 32) := (lzLoopCode.drop 1).take 3
 abbrev lzLitCode : List (BitVec 32) := (lzLoopCode.drop 4).take 4
 abbrev lzM1Code : List (BitVec 32) := (lzLoopCode.drop 9).take 3
@@ -152,6 +177,7 @@ abbrev lzLongBCode : List (BitVec 32) := (lzLoopCode.drop 14).take 3
 abbrev lzM2Code : List (BitVec 32) := (lzLoopCode.drop 17).take 2
 abbrev lzCpTailCode : List (BitVec 32) := (lzLoopCode.drop 21).take 4
 abbrev lzEndCode : List (BitVec 32) := (lzLoopCode.drop 25).take 1
+
 shrincs_block lzD1Block := symRun {} lzD1Code 0x1000#64 3
 shrincs_block lzLitBlock := symRun {} lzLitCode 0x1000#64 4
 shrincs_block lzM1Block := symRun {} lzM1Code 0x1000#64 3
@@ -160,29 +186,36 @@ shrincs_block lzLongBBlock := symRun {} lzLongBCode 0x1000#64 3
 shrincs_block lzM2Block := symRun {} lzM2Code 0x1000#64 2
 shrincs_block lzCpTailBlock := symRun {} lzCpTailCode 0x1000#64 4
 shrincs_block lzEndBlock := symRun {} lzEndCode 0x1000#64 1
+
 abbrev W := BitVec.ofNat 64
+
 theorem W_inj {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : W a = W b) : a = b := by
   have := congrArg BitVec.toNat h
   rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this
+
 theorem zext8 {x : Nat} (hx : x < 256) : (BitVec.ofNat 8 x).zeroExtend 64 = W x := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
+
 theorem trunc8 (x : Nat) : (W x).truncate 8 = BitVec.ofNat 8 x := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
+
 theorem W_add_neg {c k : Nat} (hk : k ≤ c) (hc : c < 2 ^ 64) (hk1 : 1 ≤ k) :
     W c + W (2 ^ 64 - k) = W (c - k) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt hc, bv_ofNat_toNat_of_lt (by omega),
     bv_ofNat_toNat_of_lt (by omega)]
   omega
+
 theorem slt_add_neg {c k : Nat} (hc : c < 2 ^ 62) (hk : k < 2 ^ 62) (hk1 : 1 ≤ k) :
     BitVec.slt (W c + W (2 ^ 64 - k)) 0#64 = decide (c < k) := by
   rw [BitVec.slt_zero_eq_msb, BitVec.msb_eq_decide, BitVec.toNat_add,
     bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
   exact decide_eq_decide.mpr (by omega)
+
 theorem W_or_shl {a b : Nat} (ha : a < 256) (hb : b < 256) :
     W a ||| (W b <<< 8) = W (a + 256 * b) := by
   apply BitVec.eq_of_toNat_eq
@@ -191,16 +224,21 @@ theorem W_or_shl {a b : Nat} (ha : a < 256) (hb : b < 256) :
     Nat.mod_eq_of_lt (by omega), ← Nat.shiftLeft_eq,
     nat_lor_eq_add_of_shift (show a < 2 ^ 8 by omega)]
   omega
+
 theorem pc_add (base : Word) (i k : Nat) : base + W (4 * i) + W (4 * k) = base + W (4 * (i + k)) := by
   rw [BitVec.add_assoc, bv_ofNat_add, Nat.mul_add]
+
 def BytesAt (s : MachineState) (B n M : Nat) : Prop :=
   ∀ i < n, s.getByte (W (B + i)) = BitVec.ofNat 8 (byteOf M i)
+
 theorem getByte_congr {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) (a : Word) :
     t.getByte a = s.getByte a := by
   unfold MachineState.getByte; rw [h]
+
 theorem BytesAt.congr {s t : MachineState} {B n M : Nat} (hb : BytesAt s B n M)
     (h : ∀ a, t.getMem a = s.getMem a) : BytesAt t B n M :=
   fun i hi => (getByte_congr h _).trans (hb i hi)
+
 theorem BytesAt.store {s : MachineState} {B n M : Nat} (hb : BytesAt s B n M)
     (hBn : B + n < 2 ^ 64) {w : Nat} (hw : w < n) {x : Nat} (hx : x < 256) :
     BytesAt (s.setByte (W (B + w)) (BitVec.ofNat 8 x)) B n (setB M w x) := by
@@ -210,6 +248,7 @@ theorem BytesAt.store {s : MachineState} {B n M : Nat} (hb : BytesAt s B n M)
   · rw [getByte_setByte_ne _ _ _ _ (fun e => h (by
         have := W_inj (by omega) (by omega) e; omega)),
       byteOf_setB_ne _ _ _ _ hx h, hb i hi]
+
 theorem setByte_outside (s : MachineState) {B n w : Nat} (hB : B % 8 = 0) (hBn : B + n < 2 ^ 64)
     (hw : w < n) (b : BitVec 8) :
     MemEqOutside [(B, B + n)] s (s.setByte (W (B + w)) b) := by
@@ -221,6 +260,7 @@ theorem setByte_outside (s : MachineState) {B n w : Nat} (hB : B % 8 = 0) (hBn :
   rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at h2
   dsimp only at h1
   omega
+
 theorem lbu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt im pc code)
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w) {rd rs : Reg}
     (hd : decodeInstruction w = some (.base (.LBU rd rs 0#12)))
@@ -236,6 +276,7 @@ theorem lbu_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt
     exact accessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (Nat.mod_one _)
   have st := Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) hv
   rwa [ha, hb i hi, zext8 (byteOf_lt M i)] at st
+
 theorem sb_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt im pc code)
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w) {rs1 rs2 : Reg}
     (hd : decodeInstruction w = some (.base (.SB rs1 rs2 0#12)))
@@ -251,6 +292,7 @@ theorem sb_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt 
     exact accessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (Nat.mod_one _)
   have st := Steps.of_sb ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) hv
   rwa [ha, hrs2, trunc8] at st
+
 theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzD1Code) (s : MachineState)
     (hp : s.pc = pc) {c : Nat} (hc256 : c < 256) (h5 : s.getReg .x5 = W c) :
     ∃ u, Steps im s 3 3 u ∧
@@ -277,6 +319,7 @@ theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzD1Code) (s : Machin
   · simp only [SymState.toState_getReg, lzD1Block.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzD1Block.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem lit_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLitCode) (s : MachineState)
     (hp : s.pc = pc) {c a : Nat} (h5 : s.getReg .x5 = W c) (h10 : s.getReg .x10 = W a) :
     ∃ u, Steps im s 4 4 u ∧ u.pc = pc + W (4 * 15) ∧
@@ -297,6 +340,7 @@ theorem lit_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLitCode) (s : Mach
   · simp only [SymState.toState_getReg, lzLitBlock.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzLitBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem m1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM1Code) (s : MachineState)
     (hp : s.pc = pc) {x : Nat} (hx : x < 224) (h6 : s.getReg .x6 = W x) :
     ∃ u, Steps im s 3 3 u ∧
@@ -324,6 +368,7 @@ theorem m1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM1Code) (s : Machin
   · simp only [SymState.toState_getReg, lzM1Block.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzM1Block.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem longA_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLongACode) (s : MachineState)
     (hp : s.pc = pc) :
     ∃ u, Steps im s 1 1 u ∧ u.pc = pc + W (4 * 1) ∧
@@ -343,6 +388,7 @@ theorem longA_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLongACode) (s : 
   · simp only [SymState.toState_getReg, lzLongABlock.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzLongABlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem longB_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLongBCode) (s : MachineState)
     (hp : s.pc = pc) {d0 d1 : Nat} (hd0 : d0 < 256) (hd1 : d1 < 256)
     (h7 : s.getReg .x7 = W d0) (h28 : s.getReg .x28 = W d1) :
@@ -364,6 +410,7 @@ theorem longB_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLongBCode) (s : 
   · simp only [SymState.toState_getReg, lzLongBBlock.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzLongBBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem m2_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM2Code) (s : MachineState)
     (hp : s.pc = pc) {x a d : Nat} (hda : d ≤ a) (ha : a < 2 ^ 64)
     (h6 : s.getReg .x6 = W x) (h11 : s.getReg .x11 = W a) (h7 : s.getReg .x7 = W d) :
@@ -386,6 +433,7 @@ theorem m2_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM2Code) (s : Machin
   · simp only [SymState.toState_getReg, lzM2Block.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzM2Block.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem cpTail_run {im : Image} {cp : Word} (hc : CodeAt im (cp + W (4 * 2)) lzCpTailCode)
     (s : MachineState) (hp : s.pc = cp + W (4 * 2)) {cnt a b : Nat}
     (hc1 : 1 ≤ cnt) (hc2 : cnt < 2 ^ 62)
@@ -422,6 +470,7 @@ theorem cpTail_run {im : Image} {cp : Word} (hc : CodeAt im (cp + W (4 * 2)) lzC
   · simp only [SymState.toState_getReg, lzCpTailBlock.res, RegFile.get, E.eval]
   · simp only [SymState.toState_getReg, lzCpTailBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem end_run {im : Image} {base : Word} (hc : CodeAt im (base + W (4 * 25)) lzEndCode)
     (s : MachineState) (hp : s.pc = base + W (4 * 25)) {a b : Nat}
     (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
@@ -449,6 +498,7 @@ theorem end_run {im : Image} {base : Word} (hc : CodeAt im (base + W (4 * 25)) l
   · simp only [SymState.toState_getReg, lzEndBlock.res, RegFile.get, E.eval, h12]
   · simp only [SymState.toState_getReg, lzEndBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
+
 theorem step_frame (s : MachineState) {rd : Reg} (v : Word) (hrd : rd ≠ .x0) :
     ((s.setReg rd v).setPC (s.pc + 4#64)).pc = s.pc + 4#64 ∧
       ((s.setReg rd v).setPC (s.pc + 4#64)).getReg rd = v ∧
@@ -458,7 +508,9 @@ theorem step_frame (s : MachineState) {rd : Reg} (v : Word) (hrd : rd ≠ .x0) :
     fun q hq => by
       rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hq)],
     fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg]⟩
+
 abbrev lzCopyCode : List (BitVec 32) := (lzLoopCode.drop 19).take 6
+
 theorem copy_iter {im : Image} {cp : Word} (hc : CodeAt im cp lzCopyCode)
     {B n : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES)
     {M src w cnt : Nat} {s : MachineState} (hsrc : src < n) (hw : w < n)
@@ -508,6 +560,7 @@ theorem copy_iter {im : Image} {cp : Word} (hc : CodeAt im cp lzCopyCode)
   · rw [hu10, h2r, h1r _ (by decide)]
   · rw [hu12, h2r, h1r _ (by decide)]
   · rw [hu2, h2r, h1r _ (by decide)]
+
 theorem copy_run {im : Image} {cp : Word} (hc : CodeAt im cp lzCopyCode)
     {B n : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) :
     ∀ (cnt M src w M' : Nat) (s : MachineState), 1 ≤ cnt → cnt ≤ 256 →
@@ -543,6 +596,7 @@ theorem copy_run {im : Image} {cp : Word} (hc : CodeAt im cp lzCopyCode)
           fun a ha => (htout a ha).trans (hout a ha)⟩
         rw [ht11]; congr 2; omega
     · cases hcopy
+
 theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n : Nat} (hBn : B + n ≤ MEMORY_BYTES)
     {M r w L src r' : Nat} {s : MachineState} (hhead : lzHead n M r w = some (L, src, r'))
@@ -682,6 +736,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         exact congrArg W (by omega)
       · rw [hu8_12, hu7_12, h6r _ (by decide), hu5_12, hu3_12, h3r _ (by decide), hu1_12']
       · rw [hu8_2, hu7_2, h6r _ (by decide), hu5_2, hu3_2, h3r _ (by decide), hu1_2']
+
 theorem loop_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     {B n : Nat} (hB : B % 8 = 0) (hBn : B + n ≤ MEMORY_BYTES) :
     ∀ (f M r w Mf : Nat) (s : MachineState), w ≤ n → r ≤ n →
@@ -729,12 +784,14 @@ theorem loop_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
             ih M' r' (w + L) Mf x hwL hr'n hrun hxpc (hx10.trans (hv10.trans hu10)) hx11 hx12 hxb
           exact ⟨t, k1 + 6 * L + 1 + k2, by omega, ((st1.trans st2).trans st3).trans st4, htpc,
             ht2.trans hx2', htb, fun a ha => (htout a ha).trans (hxout a ha)⟩
+
 theorem word_ext {a b : Word} (h : ∀ j < 8, extractByte a j = extractByte b j) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   have h1 := congrArg (fun x : BitVec 8 => x.getLsbD (i % 8)) (h (i / 8) (by omega))
   simp only [extractByte_getLsbD, show i % 8 < 8 by omega, decide_true, Bool.true_and,
     show i / 8 * 8 + i % 8 = i by omega] at h1
   exact h1
+
 theorem getByte_of_word (s : MachineState) {B : Nat} (hB : B % 8 = 0) (i : Nat) (hi : B + i < 2 ^ 64) :
     s.getByte (W (B + i)) = extractByte (s.getMem (W (B + 8 * (i / 8)))) (i % 8) := by
   have e : (W B).toNat = B := bv_ofNat_toNat_of_lt (by omega)
@@ -742,18 +799,22 @@ theorem getByte_of_word (s : MachineState) {B : Nat} (hB : B % 8 = 0) (i : Nat) 
     (by rw [e]; omega)
   rw [e, show 8 * (i / 8) + i % 8 = i by omega] at h
   rw [h, bv_ofNat_add]
+
 theorem getByte_of_dataAt {s : MachineState} {data : List Byte} {D : Nat} (hD : D % 8 = 0)
     (h : DataAt data D s) (i : Nat) (hi : 8 * (i / 8) < data.length) (hb : D + i < 2 ^ 64) :
     s.getByte (W (D + i)) = data[i]?.getD 0 := by
   rw [getByte_of_word s hD i hb, h (i / 8) hi, extractByte_bytesToWordLE _ _ (by omega),
     List.getElem?_take_of_lt (by omega), List.getElem?_drop, show 8 * (i / 8) + i % 8 = i by omega]
+
 theorem extractByte_zero (j : Nat) : extractByte 0#64 j = 0#8 := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   rw [extractByte_getLsbD]; simp
+
 theorem byteOf_of_lt {N k : Nat} (h : N < 2 ^ (8 * k)) {i : Nat} (hi : k ≤ i) : byteOf N i = 0 := by
   unfold byteOf
   rw [Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (Nat.lt_of_lt_of_le h
     (Nat.pow_le_pow_right (by decide) (by omega)))]
+
 theorem BytesAt.init {s : MachineState} {B n k c N : Nat} (hB : B % 8 = 0) (hk : k % 8 = 0)
     (hBn : B + n < 2 ^ 64) (hN : N < 2 ^ (8 * c))
     (hdata : DataAt (natBytes c N) (B + k) s)
@@ -780,6 +841,7 @@ theorem BytesAt.init {s : MachineState} {B n k c N : Nat} (hB : B % 8 = 0) (hk :
         hzero _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
           (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
           (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)), extractByte_zero]
+
 theorem BytesAt.dataAt {s : MachineState} {B n M : Nat} {target : List Byte} (hb : BytesAt s B n M)
     (hB : B % 8 = 0) (hn : n % 8 = 0) (hBn : B + n < 2 ^ 64) (hlen : target.length = n)
     (hm : bytesMatch target M 0 = true) : DataAt target B s := by
@@ -791,34 +853,7 @@ theorem BytesAt.dataAt {s : MachineState} {B n M : Nat} {target : List Byte} (hb
     List.getElem?_take_of_lt hj, List.getElem?_drop,
     bytesMatch_get target M 0 hm (8 * i + j) (by omega), Nat.zero_add]
   rfl
-theorem bytesMatch_split (l : List Byte) (k M i : Nat) (hk : k ≤ l.length) :
-    bytesMatch l M i = (bytesMatch (l.take k) M i && bytesMatch (l.drop k) M (i + k)) := by
-  conv_lhs => rw [← List.take_append_drop k l]
-  rw [bytesMatch_append, List.length_take, Nat.min_eq_left hk]
-theorem bytesMatch_pieces (M k : Nat) : ∀ (m : Nat) (l : List Byte) (i : Nat),
-    l.length ≤ k * m →
-    (∀ j < m, bytesMatch ((l.drop (k * j)).take k) M (i + k * j) = true) →
-    bytesMatch l M i = true := by
-  intro m
-  induction m with
-  | zero =>
-    intro l i hl _
-    have hnil : l = [] := List.eq_nil_of_length_eq_zero (by omega)
-    subst hnil; rfl
-  | succ m ih =>
-    intro l i hl h
-    have h0 := h 0 (by omega)
-    rw [Nat.mul_zero, List.drop_zero, Nat.add_zero] at h0
-    by_cases hlk : k ≤ l.length
-    · rw [bytesMatch_split l k M i hlk, h0, Bool.true_and]
-      apply ih (l.drop k) (i + k) (by rw [List.length_drop, Nat.mul_succ] at *; omega)
-      intro j hj
-      have hj1 := h (j + 1) (by omega)
-      rw [Nat.mul_succ, Nat.add_comm (k * j) k, ← Nat.add_assoc] at hj1
-      rw [List.drop_drop]
-      exact hj1
-    · rw [List.take_of_length_le (by omega)] at h0
-      exact h0
+
 theorem unpack_run {im : Image} {base : Word} (hcode : CodeAt im base lzLoopCode)
     {B n k c pad N f Mf : Nat} {target : List Byte}
     (hB : B % 8 = 0) (hn : n % 8 = 0) (hk : k % 8 = 0)
@@ -839,4 +874,5 @@ theorem unpack_run {im : Image} {base : Word} (hcode : CodeAt im base lzLoopCode
       (by rw [h10, Nat.add_assoc]) (by rw [h11, Nat.add_zero]) h12
       (BytesAt.init hB hk (by omega) hN hdata hzero)
   exact ⟨t, j, by omega, st, htpc, ht2, htb.dataAt hB hn (by omega) hlen hm, htout⟩
+
 end ShrincsGolfCandidate.S2769.Machine.Lz

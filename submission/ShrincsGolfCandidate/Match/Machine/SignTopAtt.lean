@@ -1,6 +1,20 @@
+-- Modified 2026-12-19 (Yukon, T1: the signer's twins tail moves into the 3 pad words of the setup/carry slot at 0x6238; idea: Sikloon-btc, submission dc66725b): the rest offsets are 12 bytes earlier (mid 1712).
+-- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
+-- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
+-- Modified 2026-12-19 (Yukon, R-w1: the twins pick moves into the twins free words at 0x2680; idea: Yukon K5, hole: unit W): the decoder's rest offsets are 72 bytes earlier (mid 2074).
+-- Modified 2026-12-18 (Yukon, R-f2a: `Loop.Fields.run` and `attempt_of_fresh` take the placement `pc = 0x45cc`, passed from the Blocks-level callers (plan: unit K5); no image change): `Fields.run`, `attempt_of_fresh`.
+-- Modified 2026-12-19 (Yukon, R-s2: the signer's rank words 9..20 move into the top copy's spare words at 0x31dc; idea: Yukon K5, layout survey: unit W): `Fields.finish` ends with `ranksHead`; the fields take 273/357; attempt reserves 680 and 732; the rest is 40 bytes earlier.
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
+-- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Tighten the window after the twins routine and relink the out-of-line blocks. Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig
+
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -10,13 +24,18 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 open Ntt.Pass (w)
 open Survive.Starts (Parts)
 open StrideRun
+
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
+
 namespace Retry
+
 def Protected (s t : MachineState) : Prop :=
   ∀ a : Nat, (0x10000 ≤ a ∧ a < 0x19000) ∨ (0xb80000 ≤ a ∧ a < 0xeda000) →
     cell t a = cell s a
+
 variable {s t : MachineState} {j : Nat} {cache : PrefixCache}
+
 theorem WinList.keep_heap (mem : ∀ a, 0xb80000 ≤ a ∧ a < 0xeda000 → cell t a = cell s a) {l : Nat} (hl : l < 3)
     {xs : List (Nat × Selected)} (len : xs.length ≤ REJ_CAP+1)
     (h : WinList s l xs) : WinList t l xs := by
@@ -43,9 +62,11 @@ theorem WinList.keep_heap (mem : ∀ a, 0xb80000 ≤ a ∧ a < 0xeda000 → cell
       split_ifs at max ⊢ <;> omega
     · have max : htL (l+1) ≤ 22 := by interval_cases l <;> decide
       omega
+
 theorem WinList.keep (mem : Protected s t) {l : Nat} (hl : l < 3)
     {xs : List (Nat × Selected)} (len : xs.length ≤ REJ_CAP+1)
     (h : WinList s l xs) : WinList t l xs := WinList.keep_heap (fun a ha => mem a (.inr ha)) hl len h
+
 theorem PrefixAt.keep (mem : Protected s t) (h : PrefixAt s j cache) : PrefixAt t j cache := by
   have cap : j ≤ 26 := h.count
   have bad (a : Nat) (lo : 0x18100 ≤ a) (hi : a ≤ 0x18200)
@@ -65,13 +86,18 @@ theorem PrefixAt.keep (mem : Protected s t) (h : PrefixAt s j cache) : PrefixAt 
   · intro l hl
     obtain ⟨len,num,wins⟩ := h.win l hl
     exact ⟨len,(mem _ (by left; omega)).trans num,WinList.keep mem hl (len.trans h.count) wins⟩
+
 end Retry
+
 namespace Survive.Loop
 open ShrincsGolfCandidate.CodeW.Dig.M (checkHmsg_run)
+
 variable {im : Image} {p : Parts} {pc : Word} {s t u : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x ans : BitVec 256}
     {fuel i j : Nat} {cache : PrefixCache}
+
 def clob : List Reg := .x1 :: .x4 :: leafClob
+
 theorem Live.keep (h : p.Fits) (a : Live p s sk msg top x fuel i j cache)
     (reg : RegsPreserved clob s t)
     (mem : ∀ q : Word, q.toNat < 80 ∨ 0x10000 ≤ q.toNat → t.getMem q = s.getMem q)
@@ -95,10 +121,12 @@ theorem Live.keep (h : p.Fits) (a : Live p s sk msg top x fuel i j cache)
   · unfold Holds
     rw [reg .x8 (by decide),reg .x9 (by decide),reg .x18 (by decide),reg .x19 (by decide)]
     exact a.salt
+
 theorem ReadAt.after_hash (h : p.Fits) (r : ReadAt p pc sk msg top x fuel i j cache s t ans) :
     Live p t sk msg top x (fuel+1) i j cache := by
   apply r.live.keep h (r.regs.mono (by decide)) _ r.suffixAt
   exact fun q hq => r.mem q (by simp [trialWrites]; omega)
+
 theorem Answer.out (a : Answer s ans) : HoutAt s ans := by
   intro k hk
   interval_cases k
@@ -106,7 +134,9 @@ theorem Answer.out (a : Answer s ans) : HoutAt s ans := by
   · exact a.w1
   · exact a.w2
   · exact a.w3
+
 namespace Gate
+
 def call : List (BitVec 32) := [0x05c000ef]
 def ok : List (BitVec 32) := [0xf80504e3]
 def carry : List (BitVec 32) := [0x00361313,0x006d0333,0x00033303,0xf6659ce3]
@@ -117,6 +147,7 @@ def lower : List (BitVec 32) :=
    0x00435333,0x00137313,0xf2031ce3]
 def skip : List (BitVec 32) := [0x0d00006f]
 def code := call ++ (ok ++ (carry ++ (upper ++ (lower ++ (skip ++ CodeW.Dig.M.CODE_check_hmsg)))))
+
 structure At (im : Image) (pc : Word) : Prop where
   callAt : CodeAt im (pc+116) call
   okAt : CodeAt im (pc+120) ok
@@ -125,6 +156,7 @@ structure At (im : Image) (pc : Word) : Prop where
   lowerAt : CodeAt im (pc+168) lower
   skipAt : CodeAt im (pc+204) skip
   decoder : CodeAt im (pc+208) CodeW.Dig.M.CODE_check_hmsg
+
 theorem placed (hc : CodeAt im (pc+116) code) : At im pc := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+4) _ at b
@@ -143,10 +175,12 @@ theorem placed (hc : CodeAt im (pc+116) code) : At im pc := by
   rw [BitVec.add_assoc] at b
   obtain ⟨g,b⟩ := Fold91.split_code b
   exact ⟨a,c,d,e,f,g,by change CodeAt im (pc+204+4) _ at b; rw [BitVec.add_assoc] at b; exact b⟩
+
 shrincs_block flag := symRun {} ok 0x1000#64 1
 shrincs_block compareCarry := symRun {} carry 0x1000#64 4
 shrincs_block highBan := symRun {} upper 0x1000#64 7
 shrincs_block lowBan := symRun {} lower 0x1000#64 9
+
 theorem bit_test (w : Word) (i : Nat) : ((w >>> ((BitVec.ofNat 64 i).toNat % 64)) &&& 1#64 != 0#64) = w.getLsbD (i % 64) := by
   rw [show (BitVec.ofNat 64 i).toNat % 64 = i % 64 by rw [BitVec.toNat_ofNat]; omega, BitVec.getLsbD, Nat.testBit]
   generalize i % 64 = k
@@ -155,11 +189,15 @@ theorem bitA (i base : Nat) (hi : i < 2 ^ 30) : (BitVec.ofNat 64 i >>> 6) <<< 3 
   rw [bv_shr_ofNat_eq i 6 (by omega), bv_shl_ofNat_eq _ 3 (by decide) (by omega), bv_ofNat_add]; congr 1; omega
 theorem bitOK (i base : Nat) (hi : i < 2 ^ 18) (hb : base ≤ 0x100000) (h8 : base % 8 = 0) : accessValid ((BitVec.ofNat 64 i >>> 6) <<< 3 + BitVec.ofNat 64 base) 8 = true := by
   rw [bitA i base (by omega)]; exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
+
 theorem idx2 {a b : Nat} (ha : a < 512) (hb : b < 512) : BitVec.ofNat 64 a <<< 9 ||| BitVec.ofNat 64 b = BitVec.ofNat 64 (a * 512 + b) := by
   rw [BitVec.or_comm, bv_or_shift_eq_add (by omega) (by decide) (by omega)]; congr 1; omega
+
 def Alone (s t : MachineState) := RegsPreserved [.x4,.x6] s t ∧ ∀ q, t.getMem q = s.getMem q
+
 theorem Alone.trans (a : Alone s t) (b : Alone t u) : Alone s u :=
   ⟨a.1.trans b.1 (by decide) (by decide),fun q => (b.2 q).trans (a.2 q)⟩
+
 theorem flag_run (hc : At im pc) (hp : s.pc = pc+120) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = (if s.getReg .x10 = 0#64 then pc else pc+124) ∧ Alone s t := by
   refine ⟨_,symRun_reloc flag rfl hc.okAt s hp trivial,?_,SymState.regsPreserved rfl s _,fun _ => rfl⟩
@@ -167,6 +205,7 @@ theorem flag_run (hc : At im pc) (hp : s.pc = pc+120) :
   split
   · exact (bv_reloc_off pc 120 3976 0 rfl).trans (BitVec.add_zero _)
   · exact bv_reloc_off pc 120 4100 124 rfl
+
 theorem carry_run (hc : At im pc) (hp : s.pc = pc+124) {lf c : Nat} (hl : lf < 412)
     (bound : c < 2 ^ 64) (x11 : s.getReg .x11 = w c) (x12 : s.getReg .x12 = w lf)
     (x26 : s.getReg .x26 = 0x19000) (load : s.getMem (w (0x19000+8*lf)) = w (target top lf)) :
@@ -189,6 +228,7 @@ theorem carry_run (hc : At im pc) (hp : s.pc = pc+124) {lf c : Nat} (hl : lf < 4
     split
     · exact bv_reloc_off pc 124 4112 140 rfl
     · exact (bv_reloc_off pc 124 3972 0 rfl).trans (BitVec.add_zero _)
+
 theorem upper_run (hc : At im pc) (hp : s.pc = pc+140) {lf : Nat} (hl : lf < 512)
     (x12 : s.getReg .x12 = w lf) (x23 : s.getReg .x23 = 0x10000#64) :
     ∃ t, Steps im s 7 7 t ∧ t.pc = (if Retry.bit s 0x10000 lf then pc else pc+168) ∧ Alone s t := by
@@ -202,6 +242,7 @@ theorem upper_run (hc : At im pc) (hp : s.pc = pc+140) {lf : Nat} (hl : lf < 512
     split
     · exact (bv_reloc_off pc 140 3956 0 rfl).trans (BitVec.add_zero _)
     · exact bv_reloc_off pc 140 4124 168 rfl
+
 theorem lower_run (hc : At im pc) (hp : s.pc = pc+168) {a b : Nat} (ha : a < 512) (hb : b < 512)
     (x12 : s.getReg .x12 = w a) (x13 : s.getReg .x13 = w b) (x24 : s.getReg .x24 = 0x10040#64) :
     ∃ t, Steps im s 9 9 t ∧ t.pc = (if Retry.bit s 0x10040 (512*a+b) then pc else pc+204) ∧
@@ -219,11 +260,13 @@ theorem lower_run (hc : At im pc) (hp : s.pc = pc+168) {a b : Nat} (ha : a < 512
     split
     · exact (bv_reloc_off pc 168 3928 0 rfl).trans (BitVec.add_zero _)
     · exact bv_reloc_off pc 168 4132 204 rfl
+
 def Decoded (s : MachineState) (ans : BitVec 256) : Prop :=
   match decodeHMsg ans with
   | none => s.getReg .x10 = 0#64
   | some (gd,c) => s.getReg .x10 = 1#64 ∧ s.getReg .x11 = w c ∧
       s.getReg .x12 = w gd.pos.lf3.val ∧ s.getReg .x13 = w gd.pos.lf2.val
+
 theorem call_run (hc : At im pc) (hp : s.pc = pc+116) (ro : Survive.RodataAt s)
     (out : HoutAt s ans) :
     ∃ t k cyc, k ≤ 52 ∧ cyc ≤ 74 ∧ Steps im s k cyc t ∧ t.pc = pc+120 ∧
@@ -248,6 +291,7 @@ theorem call_run (hc : At im pc) (hp : s.pc = pc+116) (ro : Survive.RodataAt s)
     omega
   · rw [Decoded,decodeHMsg_eq]
     rcases hd : CodeW.Dig.dec CodeW.Dig.ok60 ans with _ | ⟨g,c⟩ <;> rw [hd] at post <;> exact post
+
 def Verdict (pc : Word) (top : Scheme.Top) (cache : PrefixCache) (ans : BitVec 256)
     (t : MachineState) : Prop :=
   match decodeHMsgTarget (target top) ans with
@@ -256,6 +300,7 @@ def Verdict (pc : Word) (top : Scheme.Top) (cache : PrefixCache) (ans : BitVec 2
       t.pc = pc+204 ∧ t.getReg .x4 = w (512*gd.pos.lf3.val+gd.pos.lf2.val) ∧
       t.getReg .x11 = w (target top gd.pos.lf3.val) ∧
       t.getReg .x12 = w gd.pos.lf3.val ∧ t.getReg .x13 = w gd.pos.lf2.val
+
 theorem verdict_run (hc : At im pc) (hp : s.pc = pc+120)
     (a : Live p s sk msg top x fuel i j cache) (hd : Decoded s ans) :
     ∃ t k, k ≤ 21 ∧ Steps im s k k t ∧ Alone s t ∧ Verdict pc top cache ans t := by
@@ -310,6 +355,7 @@ theorem verdict_run (hc : At im pc) (hp : s.pc = pc+120)
     rw [if_neg b] at pz
     exact ⟨pz,key,(sz.1 _ (by decide)).trans (carr.trans (congrArg w same)),
       (sz.1 _ (by decide)).trans high,(sz.1 _ (by decide)).trans low⟩
+
 theorem run (h : p.Fits) (hc : At p.image pc)
     (r : ReadAt p pc sk msg top x fuel i j cache s t ans) :
     ∃ k cyc u, k ≤ 73 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧
@@ -326,6 +372,7 @@ theorem run (h : p.Fits) (hc : At p.image pc)
   exact ⟨_,_,_,by omega,by omega,step.trans tail,
     keep u (reg.trans last.1 (fun _ a => a) (by decide)) same,
     fun k hk => (same _).trans (out k hk),post⟩
+
 theorem miss (h : p.Fits) (hc : At p.image pc) : Miss p pc := by
   intro sk msg top x fuel i j cache s t ans read bad
   obtain ⟨k,c,u,hk,b,step,live,_,post⟩ := run h hc read
@@ -336,6 +383,7 @@ theorem miss (h : p.Fits) (hc : At p.image pc) : Miss p pc := by
   | some gd =>
     rw [hd] at bad post
     exact (if_pos (show cache.banned gd.pos = true from bad)).mp post
+
 theorem admitted (h : p.Fits) (hc : At p.image pc)
     (r : ReadAt p pc sk msg top x fuel i j cache s t ans)
     {gd : GoodDigest} (ok : decodeHMsgTarget (target top) ans = some gd)
@@ -360,23 +408,28 @@ theorem admitted (h : p.Fits) (hc : At p.image pc)
     split at ok
     next eq => cases ok; rw [eq]
     next => contradiction
+
 end Gate
+
 namespace Fields
 open ShrincsGolfCandidate.CodeW.Dig.M (ranksCode)
 open ShrincsGolfCandidate.CodeW.Dig.M.Linked (finishCode decodeHmsgFields_run)
+
 def launch : List (BitVec 32) := [0x008000ef,0x14c0006f]
 def start := launch ++ CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-def finish := finishCode ++ ranksCode
+/-- Yukon R-s2: the signer's rank words 9..20 sit at 0x31dc (`ranksHead` jumps there). -/
+def finish := finishCode ++ CodeW.Dig.M.Linked.ranksHead
+
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0xffffffffffffe680#64) finishCode
-  ranks : CodeAt im (pc+420+0xffffffffffffe69c#64) ranksCode
-def Tail (im : Image) (pc : Word) : Prop :=
-  CodeAt im (pc+420+0xffffffffffffe680#64) finishCode ∧ CodeAt im (pc+420+0xffffffffffffe69c#64) ranksCode
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1792) (fin : Tail im pc)
-    (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+7916) rest := by
+  extra : CodeAt im (pc+420+0xffffffffffffdeb4#64) finishCode
+  ranks : CodeAt im (pc+420+0xffffffffffffded0#64) CodeW.Dig.M.Linked.ranksHead
+
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1740)
+    (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
+    (place : pc = 0x45cc#64) :
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+7708) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -385,12 +438,16 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1792) (fin : Ta
   obtain ⟨m,r⟩ := Fold91.split_code c
   unfold Fold91.next at r
   rw [len,BitVec.add_assoc] at r
-  exact ⟨⟨a,b,fin.1,fin.2⟩,m,r⟩
-theorem run (h : p.Fits) (hc : At p.image pc)
+  obtain ⟨d,e⟩ := Fold91.split_code hfin
+  refine ⟨⟨a,b,?_,?_⟩,m,r⟩
+  · rw [place]; exact d
+  · rw [place]; exact e
+
+theorem run (h : p.Fits) (hc : At p.image pc) (_place : pc = 0x45cc#64)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : GoodDigest} {c : Nat} (out : HoutAt s ans) (dec : decodeHMsg ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
-    ∃ k cyc u, k ≤ 271 ∧ cyc ≤ 355 ∧ Steps p.image s k cyc u ∧ u.pc = pc+748 ∧
+    ∃ k cyc u, k ≤ 273 ∧ cyc ≤ 357 ∧ Steps p.image s k cyc u ∧ u.pc = pc+748 ∧
       Live p u sk msg top x fuel i j cache ∧ DigMem u gd := by
   have fetchAt : fetch p.image s = some (.base (.JAL .x1 8)) :=
     (CodeAt.fetch_at hc.enter 0 0x008000ef#32 rfl s (hp.trans (BitVec.add_zero _).symm)).trans rfl
@@ -403,7 +460,7 @@ theorem run (h : p.Fits) (hc : At p.image pc)
     rw [show v = _ from rfl,MachineState.getReg_setPC,MachineState.getReg_setReg_ne _ _ _ _
       (by simpa [eq_comm] using hr)]
   obtain ⟨t,k,cyc,hk,cc,body,⟨ret,regs,mem⟩,data⟩ := decodeHmsgFields_run
-    (p := pc+420) hc.body hc.extra hc.ranks v rfl ans (goodEquiv60 gd) c out
+    (p := pc+420) hc.body hc.extra hc.ranks (p.link h).lower.ranksTail v rfl ans (goodEquiv60 gd) c out
     (decodeHMsg_some.mp dec) ((rv _ (by decide)).trans x12) ((rv _ (by decide)).trans x13)
   have last : t.pc = pc+412+4 := by
     change t.pc = (pc+416) &&& ~~~1#64 at ret
@@ -423,9 +480,12 @@ theorem run (h : p.Fits) (hc : At p.image pc)
   · exact lt.keep h (fun _ _ => rfl) (fun _ _ => rfl) lt.suffixAt
   · have d := digMem_of data
     exact ⟨d.pos,d.leaf,d.own0,d.uLog,d.leaves,d.owners,d.words⟩
+
 end Fields
+
 namespace Short
 open Retry
+
 def first : List (BitVec 32) := [0x0e0b3e03,0x009e5e93,0xf58cbf03,0x000c8f93]
 def second : List (BitVec 32) := [0x000e0e93,0xf60cbf03,0x100c8f93]
 def test : List (BitVec 32) := [0x000f0e63]
@@ -434,13 +494,16 @@ def scanCode := test ++ read
 def reject : List (BitVec 32) := [0x001a8a93,0xfe6a8313,0xca031ae3]
 def code := first ++ (scanCode ++ ([0x0300006f#32] ++ (second ++ (scanCode ++
   ([0x0080006f#32] ++ ([0x01c0006f#32] ++ (reject ++ Release.fail)))))))
+
 shrincs_block testBlock := symRun {} test 0x1000#64 1
 shrincs_block readBlock := symRun {} read 0x1000#64 5
 shrincs_block firstBlock := symRun {} first 0x1000#64 4
 shrincs_block secondBlock := symRun {} second 0x1000#64 3
 shrincs_block rejectBlock := symRun {} reject 0x1000#64 3
+
 def Preserved (s t : MachineState) : Prop :=
   RegsPreserved [.x6,.x30] s t ∧ ∀ q, t.getMem q = s.getMem q
+
 theorem test_run (hc : CodeAt im pc test) (hp : s.pc = pc) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = (if s.getReg .x30 = 0#64 then pc+28 else pc+4) ∧
       RegsPreserved [] s t ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -449,6 +512,7 @@ theorem test_run (hc : CodeAt im pc test) (hp : s.pc = pc) :
   split
   · exact bv_reloc_pc0 pc 28
   · exact bv_reloc_pc0 pc 4
+
 theorem read_run (hc : CodeAt im (pc+4) read) (hp : s.pc = pc+4)
     {start n : Nat} (base : start = 0x18100 ∨ start = 0x18200) (hn : n < 26)
     (len : s.getReg .x30 = w (n+1)) (ptr : s.getReg .x31 = w start) :
@@ -473,6 +537,7 @@ theorem read_run (hc : CodeAt im (pc+4) read) (hp : s.pc = pc+4)
     split
     · exact bv_reloc_off pc 4 4116 24 rfl
     · exact (bv_reloc_off pc 4 4092 0 rfl).trans (BitVec.add_zero _)
+
 theorem scan_run (hc : CodeAt im pc scanCode) (hp : s.pc = pc)
     {start n : Nat} (base : start = 0x18100 ∨ start = 0x18200) (hn : n ≤ 26)
     (len : s.getReg .x30 = w n) (ptr : s.getReg .x31 = w start) :
@@ -508,6 +573,7 @@ theorem scan_run (hc : CodeAt im pc scanCode) (hp : s.pc = pc)
         | succ n ih => simp only [scan,cell,su.2,ih]; rfl
       rw [su.1 _ (by decide),same] at pz
       exact pz
+
 structure At (im : Image) (pc : Word) : Prop where
   head : CodeAt im (pc+748) first
   one : CodeAt im (pc+764) scanCode
@@ -518,6 +584,7 @@ structure At (im : Image) (pc : Word) : Prop where
   fresh : CodeAt im (pc+832) [0x01c0006f#32]
   stale : CodeAt im (pc+836) reject
   fail : CodeAt im (pc+848) Release.fail
+
 theorem placed (hc : CodeAt im (pc+748) code) : At im pc := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+748+16) _ at b
@@ -544,6 +611,7 @@ theorem placed (hc : CodeAt im (pc+748) code) : At im pc := by
   change CodeAt im (pc+836+12) _ at b
   rw [BitVec.add_assoc] at b
   exact ⟨a,c,d,e,f,g,i,j,b⟩
+
 theorem scan_from (hc : CodeAt im pc scanCode) (hp : t.pc = pc)
     (same : ∀ q, t.getMem q = s.getMem q) {start addr key : Nat}
     (base : start = 0x18100 ∨ start = 0x18200) (hn : (cell s addr).toNat ≤ 26)
@@ -559,6 +627,7 @@ theorem scan_from (hc : CodeAt im pc scanCode) (hp : t.pc = pc)
     | succ n ih => simp only [scan,cell,same,ih]; rfl
   rw [x29,eq] at pos
   exact ⟨u,k,by omega,step,fr,pos⟩
+
 theorem pos_lt (p : HTPos) : p.nat < 2 ^ 64 := by
   have h0 : p.lf0.val < 512 := p.lf0.isLt
   have h1 : p.lf1.val < 992 := p.lf1.isLt
@@ -566,6 +635,7 @@ theorem pos_lt (p : HTPos) : p.nat < 2 ^ 64 := by
   have h3 : p.lf3.val < 412 := p.lf3.isLt
   unfold HTPos.nat
   omega
+
 theorem one_run (hc : At im pc) (hp : s.pc = pc+748)
     (a : Live p s sk msg top x fuel i j cache) {gd : GoodDigest} (d : DigMem s gd) :
     ∃ t k, k ≤ 161 ∧ Steps im s k k t ∧ RegsPreserved clob s t ∧
@@ -599,6 +669,7 @@ theorem one_run (hc : At im pc) (hp : s.pc = pc+748)
   rw [BitVec.add_assoc,BitVec.add_assoc] at last
   exact ⟨_,_,by omega,step.trans st,rv.trans fr.1 (fun _ z => z) (by decide),fr.2,
     (fr.1 _ (by decide)).trans p28,last⟩
+
 theorem zero_run (hc : At im pc) (hp : t.pc = pc+792)
     (a : Live p s sk msg top x fuel i j cache) {key : Nat} (x28 : t.getReg .x28 = w key)
     (reg : RegsPreserved clob s t) (same : ∀ q, t.getMem q = s.getMem q) :
@@ -629,6 +700,7 @@ theorem zero_run (hc : At im pc) (hp : t.pc = pc+792)
   exact ⟨_,_,by omega,step.trans st,
     reg.trans (rv.trans fr.1 (c := clob) (fun _ z => z) (by decide)) (fun _ z => z) (fun _ z => z),
     fun q => (fr.2 q).trans (same q),last⟩
+
 theorem route (hc : At im pc) (hp : s.pc = pc+748)
     (a : Live p s sk msg top x fuel i j cache) {gd : GoodDigest} (d : DigMem s gd) :
     ∃ t k, k ≤ 322 ∧ Steps im s k k t ∧ RegsPreserved clob s t ∧
@@ -652,6 +724,7 @@ theorem route (hc : At im pc) (hp : s.pc = pc+748)
       rw [if_neg f]
       have jump := Sr.UO.Retry.jump hc.fresh 28 rfl last
       exact ⟨_,_,by omega,(step.trans tail).trans jump,ru,mu,BitVec.add_assoc pc 832 28⟩
+
 theorem reject_run (hc : At im pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP)
     (x21 : s.getReg .x21 = w j) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if j+1 > REJ_CAP then pc+848 else pc) ∧
@@ -671,6 +744,7 @@ theorem reject_run (hc : At im pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP)
   split
   · exact bv_reloc_off pc 836 4108 848 rfl
   · exact (bv_reloc_off pc 836 3260 0 rfl).trans (BitVec.add_zero _)
+
 theorem stale_run (hc : At p.image pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP)
     (a : Live p s sk msg top x fuel i j cache) :
     ∃ t k, k ≤ 5 ∧ Steps p.image s k k t ∧
@@ -703,47 +777,54 @@ theorem stale_run (hc : At p.image pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP
     unfold Holds
     rw [reg .x8 (by decide),reg .x9 (by decide),reg .x18 (by decide),reg .x19 (by decide)]
     exact a.salt
+
 end Short
+
 def tail (mid rest : List (BitVec 32)) :=
   Gate.code ++ (Fields.start ++ ((Short.code ++ mid) ++ rest))
+
 structure At (im : Image) (pc : Word) : Prop where
   gate : Gate.At im pc
   fields : Fields.At im pc
   checks : Short.At im pc
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1764) (fin : Fields.Tail im pc)
-    (hc : CodeAt im (pc+116) (tail mid rest)) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+7916) rest := by
+
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1712)
+    (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
+    (place : pc = 0x45cc#64) :
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+7708) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
   obtain ⟨f,c,r⟩ := Fields.placed
-    (by rw [List.length_append,show Short.code.length = 28 from rfl,len]) fin b
+    (by rw [List.length_append,show Short.code.length = 28 from rfl,len]) b hfin place
   obtain ⟨d,m⟩ := Fold91.split_code c
   change CodeAt im (pc+748+112) _ at m
   rw [BitVec.add_assoc] at m
   exact ⟨⟨Gate.placed a,f,Short.placed d⟩,m,r⟩
+
 def Fresh (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache} {s : MachineState} {gd : GoodDigest},
     CacheRange top.cache → i+(fuel+1) = M_FTS → j ≤ REJ_CAP → s.pc = pc+860 →
     Live p s sk msg top x (fuel+1) i j cache → DigMem s gd →
     cache.banned gd.pos = false → cache.failed gd.pos = false →
     SimRun p.image s (signAttemptS searchP (againU fullUP) (skSeedOf sk) top
-      (saltAt (saltSeed x) i) gd cache) (SG_TRY-678) fun u y c =>
-        c.cycles ≤ SG_TRY-678 ∧ match y with
+      (saltAt (saltSeed x) i) gd cache) (SG_TRY-680) fun u y c =>
+        c.cycles ≤ SG_TRY-680 ∧ match y with
           | .inr sig => Done p.image u (some sig)
           | .inl cache' =>
             if j+1 > REJ_CAP then Done p.image u none
             else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
-theorem attempt_of_fresh (h : p.Fits) (hc : At p.image pc) (fresh : Fresh p pc) :
+
+theorem attempt_of_fresh (h : p.Fits) (hc : At p.image pc) (place : pc = 0x45cc#64) (fresh : Fresh p pc) :
     Attempt p pc := by
   intro sk msg top x fuel i j cache s t ans gd range r dec ban
   obtain ⟨k,c,u,hk,b,gate,pos,live,out,dig,_,_,high,low⟩ := Gate.admitted h hc.gate r dec ban
-  obtain ⟨l,d,v,hl,e,fields,pv,lv,dg⟩ := Fields.run h hc.fields pos live out dig high low
+  obtain ⟨l,d,v,hl,e,fields,pv,lv,dg⟩ := Fields.run h hc.fields place pos live out dig high low
   obtain ⟨z,n,hn,short,reg,mem,last⟩ := Short.route hc.checks pv lv dg
   have lz := lv.keep h reg (fun q _ => mem q) ⟨fun i hi =>
     (mem _).trans (lv.suffixAt.1 i hi),(mem _).trans lv.suffixAt.2⟩
   have pre := (gate.trans fields).trans short
-  have room : 683 ≤ SG_TRY := by decide
+  have room : 685 ≤ SG_TRY := by decide
   cases failed : cache.failed gd.pos with
   | true =>
     rw [failed,if_pos rfl] at last
@@ -762,8 +843,10 @@ theorem attempt_of_fresh (h : p.Fits) (hc : At p.image pc) (fresh : Fresh p pc) 
     refine (SimRun.steps_then pre (fresh range r.total r.cap last lz keep ban failed)).conseq (by omega) ?_
     rintro _ _ _ ⟨a,⟨cost,post⟩,_,rfl⟩ _
     exact ⟨by simp only [ExecCost.add]; omega,post⟩
+
 end Survive.Loop
 end ShrincsGolfCandidate.S2769.Machine
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Winner
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -773,21 +856,27 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 open Ntt.Pass (w)
 open Starts (Parts Matrix)
 open Retry
+
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
+
 def head (l : Fin 3) : List (BitVec 32) :=
   [0x00001237,0x0e023903,![0x00995913,0x01395913,0x01c95913] l,
    ![0x0e823983,0x0f023983,0x0f823983] l,0x00018f37,![0x040f3f03,0x048f3f03,0x050f3f03] l,
    0x000213b7,0x00ba0fb7,![0x000f8f93,0x100f8f93,0x200f8f93] l]
+
 def read : List (BitVec 32) := [0xffff0f13,0x027f0a33,0x01fa0a33,0x000a3303,0xff2316e3]
 def probe := Short.test ++ read
 def code (l : Fin 3) := head l ++ probe
+
 shrincs_block h0 := symRun {} (head 0) 0x1000#64 9
 shrincs_block h1 := symRun {} (head 1) 0x1000#64 9
 shrincs_block h2 := symRun {} (head 2) 0x1000#64 9
 shrincs_block rd := symRun {} read 0x1000#64 5
+
 variable {im : Image} {pc : Word} {s t : MachineState} {gd : GoodDigest}
     {cache : PrefixCache} {j : Nat} {l : Fin 3} {n tree : Nat}
+
 theorem head_run (hc : CodeAt im pc (head l)) (hp : s.pc = pc) (dg : DigMem s gd) :
     ∃ t, Steps im s 9 9 t ∧ t.pc = pc+36 ∧ t.getReg .x2 = s.getReg .x2 ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
@@ -808,8 +897,10 @@ theorem head_run (hc : CodeAt im pc (head l)) (hp : s.pc = pc) (dg : DigMem s gd
       bv_reloc_pc0 pc 36,rfl,fun _ => rfl,?_,leaf,rfl,rfl,rfl⟩
     change s.getMem 0x10e0 >>> 28 = _
     rw [pos,w,bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
+
 def changed := [Reg.x6,.x20,.x30]
 def Keep (s t : MachineState) := RegsPreserved changed s t ∧ ∀ q, t.getMem q = s.getMem q
+
 theorem read_run (hc : CodeAt im (pc+4) read) (hp : s.pc = pc+4)
     (hn : n < 26) (len : s.getReg .x30 = w (n+1)) (ptr : s.getReg .x31 = w (recordAt l 0))
     (stride : s.getReg .x7 = w 0x21000) :
@@ -838,9 +929,11 @@ theorem read_run (hc : CodeAt im (pc+4) read) (hp : s.pc = pc+4)
     split
     · exact bv_reloc_off pc 4 4116 24 rfl
     · exact (bv_reloc_off pc 4 4092 0 rfl).trans (BitVec.add_zero _)
+
 def ExitAt (pc : Word) (l : Fin 3) (t : MachineState) : Option Nat → Prop
   | none => t.pc = pc+28
   | some i => t.pc = pc+24 ∧ t.getReg .x20 = w (recordAt l i)
+
 theorem scan_run (hc : CodeAt im pc probe) (hp : t.pc = pc)
     (same : ∀ a, t.getMem a = s.getMem a) (hn : n ≤ 26)
     (key : t.getReg .x18 = w tree) (len : t.getReg .x30 = w n)
@@ -874,9 +967,11 @@ theorem scan_run (hc : CodeAt im pc probe) (hp : t.pc = pc)
         ((tu.1 _ (by decide)).trans stride)
       exact ⟨_,_,_,by omega,by omega,(st.trans vu).trans uz,
         ⟨tu.1.trans kz.1 (by decide) (by decide),fun q => (kz.2 q).trans (tu.2 q)⟩,pz⟩
+
 def Result (pc : Word) (s t : MachineState) (l : Fin 3) (tree : Nat) : Option Selected → Prop
   | none => t.pc = pc+64
   | some win => t.pc = pc+60 ∧ ∃ i < 26, t.getReg .x20 = w (recordAt l i) ∧ WinAt s l i tree win
+
 theorem index_lt (s : MachineState) (addr : Nat → Nat) (key : Word) (n i : Nat)
     (h : scan s addr key n = some i) : i < n := by
   induction n with
@@ -886,6 +981,7 @@ theorem index_lt (s : MachineState) (addr : Nat → Nat) (key : Word) (n i : Nat
     split at h
     · cases h; omega
     · exact Nat.lt_succ_of_lt (ih h)
+
 theorem lookup_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (dg : DigMem s gd) (a : PrefixAt s j cache) :
     ∃ t k c, k ≤ 166 ∧ c ≤ 244 ∧ Steps im s k c t ∧
@@ -917,40 +1013,53 @@ theorem lookup_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     · contradiction
     · exact ⟨out.1.trans (BitVec.add_assoc pc 36 24),i,
         lt_of_lt_of_le (index_lt _ _ _ _ _ hidx) hn,out.2,f⟩
+
 open Fold91
 open TreeT (leafSrc leafDst)
 abbrev layer (l : Fin 3) : Fin 4 := ⟨l.val,by omega⟩
+
 def initPrefix (l : Fin 3) : List (BitVec 32) :=
-  [![0x00003437,0x00003437,0x00003437] l,![0x9e840413,0x9f440413,0x9e840413] l,
+  [![0x00003437,0x00003437,0x00003437] l,![0x94840413,0x95440413,0x94840413] l,
    0x00ff4bb7,![0x2a0b8b93,0xc90b8b93,0x2a0b8b93] l,
    ![0x00028fb7,0x0002ffb7,0x00034fb7] l,![0x000f8f93,0xa38f8f93,0x2b8f8f93] l,
    ![0x1f800313,0x21000313,0x1f800313] l,![0x000003b7,0x000013b7,0x000023b7] l] ++
     (if l.val = 0 then [] else [if l.val = 1 then 0x0240006f else 0x0480006f])
+
 def initSuffix : List (BitVec 32) :=
   [0x02698ab3,0x00050337,0x006a8ab3,0x04800313,0x026984b3,0x000d4337,0x006484b3,
    0x01099c13,0x0183ec33]
+
 def init : List (BitVec 32) :=
   [0x00003b37,0x600b0b13,0x04000593,0x01b59c93,0x00001d37,0x040d0613,
    0x08700d93,0x00000293,0x012d3423,0x020d3023,0x020d3423,0x020d3823,
    0x020d3c23,0x012b3823,0x052b3c23,0x0b2b3023,0x0f2b3423,0x132b3823,
    0x172b3c23,0x1d2b3023,0x212b3423,0x252b3823,0x292b3c23,0x1e0b3423,0x1e0b3823]
+
 def helpers : List (BitVec 32) :=
   initPrefix 2 ++ initPrefix 1 ++ initPrefix 0 ++ initSuffix ++ init ++ [0x00008067#32]
+
 theorem helpers_length : helpers.length = 61 := rfl
+
 def helperPC (l : Fin 3) : Word := ![0x5068,0x5044,0x5020] l
+
 def callPC (l : Fin 3) (fresh : Bool) : Word :=
   if fresh then ![0x4f2c,0x4d44,0x4b5c] l else ![0x4f18,0x4d30,0x4b48] l
+
 def initCall (l : Fin 3) (fresh : Bool) : BitVec 32 :=
   if fresh then ![0x13c000ef,0x300000ef,0x4c4000ef] l else ![0x150000ef,0x314000ef,0x4d8000ef] l
+
 def initOff (l : Fin 3) (fresh : Bool) : BitVec 21 :=
   if fresh then ![316,768,1220] l else ![336,788,1240] l
+
 def active (l : Fin 3) := [initCall l false] ++ [0x000400e7#32]
 shrincs_block p0 := symRun {} (initPrefix 0) 0x1000#64 8
 shrincs_block p1 := symRun {} (initPrefix 1) 0x1000#64 9
 shrincs_block p2 := symRun {} (initPrefix 2) 0x1000#64 9
 shrincs_block initEnd := symRun {} initSuffix 0x1000#64 9
 shrincs_block buf := symRun {} init 0x1000#64 25
+
 variable {lf : Nat} {co : List Nat}
+
 structure Params (l : Fin 3) (lf : Nat) (s : MachineState) : Prop where
   entry : s.getReg .x8 = Link.savedEntry (layer l)
   out : s.getReg .x9 = w (leafDst lf)
@@ -958,6 +1067,7 @@ structure Params (l : Fin 3) (lf : Nat) (s : MachineState) : Prop where
   tab : s.getReg .x23 = w (tabBase (layer l))
   hdr : s.getReg .x24 = (w l <<< 12) ||| (w lf <<< 16)
   cursor : s.getReg .x31 = w (SFit.activeBase l)
+
 theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
     (leaf : s.getReg .x19 = w lf) :
     ∃ t k, k ≤ 18 ∧ Steps im s k (k+6) t ∧ t.pc = 0x50ac ∧ t.getReg .x1 = s.getReg .x1 ∧
@@ -991,6 +1101,7 @@ theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
     have post := symRun_reloc initEnd rfl last v rfl trivial
     exact ⟨_,18,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 2 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
+
 private theorem init_frame (pc : Word) (s : MachineState) :
     MemEqOutside chRng s (buf.res.st.toState s pc) := by
   apply SymState.memEqOutside
@@ -1005,8 +1116,10 @@ private theorem init_frame (pc : Word) (s : MachineState) :
   simp only [buf.res,List.mem_cons,List.not_mem_nil,or_false] at hk
   repeat' rcases hk with rfl | hk
   all_goals simp only [Addr.eval]; decide
+
 def Input (l : Fin 3) (lf : Nat) (co : List Nat) (s : MachineState) :=
   ∀ c < htL l, NodeAt s (w (leafSrc (layer l) lf + 24*c)) (startOf l co lf c)
+
 theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (a : Params l lf s)
     (hl : lf < htN l) (start : Input l lf co s)
@@ -1050,6 +1163,7 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
     simp only [Trace.Cursor,Trace.first,low,Bool.false_eq_true,if_false,Trace.wide,
       Nat.mul_zero,Nat.add_zero]
     exact a.cursor
+
 theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fresh)
     (hc : CodeAt im pc [initCall l fresh]) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
@@ -1095,6 +1209,7 @@ theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : p
   have low : Trace.isTop (layer l) = false := decide_eq_false (by unfold layer; simp; omega)
   simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
   exact cur
+
 theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
@@ -1134,8 +1249,10 @@ theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) 
   · have low : Trace.isTop (layer l) = false := decide_eq_false (by unfold layer; simp; omega)
     simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
     exact cur
+
 def savedCost (l : Fin 3) (lf : Nat) :=
   Trace.Compact.price (layer l) (Trace.first (layer l) lf) (row91 (layer l)).size
+
 theorem active_run (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
@@ -1149,28 +1266,34 @@ theorem active_run (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fa
       c.blocks = (savedCost l lf).blocks := by
   obtain ⟨v,k,hk,sv,pv,mode,ra,sp,idx,fr,g,cur⟩ := enter shared place hc hp tr leaf hl start ro
   have run := Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) (TreeT.leafSpace (l := layer l) ⟨lf,hl⟩) hl
-    (Trace.Compact.sites sites.bank sites.walks) rfl (sites.fold _) (sites.ret _) pv mode g cur
+    (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) pv mode g cur
   refine (SimRun.steps_then sv run).conseq (Nat.add_le_add_right hk _) ?_
   rintro t y c ⟨_,⟨pt,len,out,_,move,recAt,rfl⟩,_,rfl⟩ _
   refine ⟨pt.trans ra,(move.regs _ (by decide)).trans sp,(move.regs _ (by decide)).trans idx,
     fun q hq => (move.mem q hq).trans (fr q ?_),recAt,len,out,?_,?_,?_⟩
   · exact fun r hr => hq r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))
   all_goals simp only [ExecCost.add,savedCost]; omega
+
 def body (l : Fin 3) (miss : BitVec 32) :=
   code l ++ ([0x0080006f#32] ++ ([miss] ++ active l))
+
 theorem body_length (l : Fin 3) (miss : BitVec 32) : (body l miss).length = 19 := rfl
+
 theorem leaf_lt (p : HTPos) (l : Fin 3) : p.leafAt l < htN l := by
   fin_cases l
   · exact p.lf0.isLt
   · exact p.lf1.isLt
   · exact p.lf2.isLt
+
 variable {p : Parts} {sk : SecretKey} {msg : Message} {win : Selected} {miss : BitVec 32}
+
 theorem protect (h : MemEqOutside Starts.frame s t) : Protected s t := by
   intro i hi
   apply h
   simp only [Starts.frame,List.forall_mem_cons,List.not_mem_nil,false_implies,
     implies_true,and_true,bv_ofNat_toNat_of_lt (by omega : i < 2^64)]
   omega
+
 theorem digest_keep (d : DigMem s gd)
     (fr : ∀ q : Word, 0x10e0 ≤ q.toNat → q.toNat < 0x1578 → t.getMem q = s.getMem q) :
     DigMem t gd := by
@@ -1185,17 +1308,20 @@ theorem digest_keep (d : DigMem s gd)
       ShrincsGolfCandidate.S2795.Machine.Img.ADDR_OWNERS,
       ShrincsGolfCandidate.S2795.Machine.Img.ADDR_BGS_RK]
     omega
+
 def Hit (pc : Word) (s t : MachineState) (l : Fin 3) (tree lf : Nat) (win : Selected)
     (cache : PrefixCache) (y : Option (Selected × Active × PrefixCache)) (c : ExecCost) : Prop :=
   t.pc = pc+76 ∧ SFit.treePost l true s t c.cycles ∧
   (∃ i < 26, t.getReg .x20 = w (recordAt l i) ∧ WinAt t l i tree win) ∧
   (∃ a, y = some (win,a,cache) ∧ Trace.Recorded (layer l) lf a t) ∧
   c.calls = TreeField.prfCalls (layer l) + (savedCost l lf).calls ∧ c.calls = c.blocks
+
 theorem cost_bound (l : Fin 3) (lf : Nat) :
     Starts.steps (layer l) + (166+2+(46+((savedCost l lf).steps+1))) ≤ SFit.hit l ∧
     (savedCost l lf).calls = (savedCost l lf).blocks := by
   rw [savedCost,Trace.active_charge _ l.isLt]
   fin_cases l <;> decide +kernel
+
 theorem frame_keep (hl : lf < htN l) (m : MemEqOutside Starts.frame s t)
     {u : MachineState} (fr : MemEqOutside (Trace.frame (layer l) (leafDst lf)) t u) :
     MemEqOutside (SFit.treeFrame l true) s u := by
@@ -1209,6 +1335,7 @@ theorem frame_keep (hl : lf < htN l) (m : MemEqOutside Starts.frame s t)
   all_goals
     simp [Trace.frame,Trace.slab,low,genRange,chRng,SFit.treeFrame,ne,Starts.frame,layer] at hq ⊢
     omega
+
 theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
     (fr : MemEqOutside (Trace.frame (layer l) (leafDst lf)) s t)
     (a : WinAt s l i tree win) : WinAt t l i tree win := by
@@ -1234,6 +1361,7 @@ theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
     split_ifs at max ⊢ <;> omega
   · have max : htL (l.val+1) ≤ 22 := by fin_cases l <;> decide
     omega
+
 theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -1298,6 +1426,7 @@ theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = cal
   · simp only [ExecCost.add,ca,calls,Nat.zero_add,lf]
   · dsimp only [lf] at cost
     simp only [ExecCost.add,ca,bl,calls,blocks,Nat.zero_add,cost.2]
+
 theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d e : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
@@ -1340,7 +1469,9 @@ theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     simp only [NodeAt,same]
     exact mat i hi r hr
   all_goals simp only [ExecCost.add]; omega
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Winner
+
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Resume
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -1354,9 +1485,11 @@ open StrideRun
 open Retry
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
+
 variable {im : Image} {p : Parts} {pc : Word} {s t u : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x : BitVec 256}
     {fuel i j : Nat} {cache : PrefixCache} {gd : GoodDigest}
+
 def save : List (BitVec 32) := [0x0e0b3e03, 0x0001a1b7, 0x0081b023, 0x0091b423, 0x0121b823, 0x0131bc23, 0x0341b023, 0x0351b423, 0x03c1b823]
 def skip : List (BitVec 32) := [0x11c0006f]
 def key0 : List (BitVec 32) := [0x0001a1b7, 0x0301be03, 0x000e5e13, 0x00018eb7, 0x060e8f13, 0x200e8e93]
@@ -1373,8 +1506,10 @@ def set : List (BitVec 32) := [0x006e5313, 0x00331313, 0x01d30333, 0x00033383, 0
 def restore : List (BitVec 32) := [0x0001a1b7, 0x0001b403, 0x0081b483, 0x0101b903, 0x0181b983, 0x0201ba03, 0x0281ba83, 0x00001b37, 0x00010bb7, 0x040b8c13, 0x00018cb7, 0x100c8c93, 0x00019d37, 0x00fa0137, 0x03003303, 0x006b3c23, 0x03803303, 0x026b3023, 0x04003303, 0x026b3423, 0x04803303, 0x026b3823, 0x020b3c23]
 def reject : List (BitVec 32) := [0x001a8a93, 0xfe6a8313, 0xb6031ae3]
 def endFail := Release.fail
+
 def code := save ++ skip ++ key0 ++ go0 ++ key1 ++ go1 ++ key2 ++ go2 ++ key3 ++ go3 ++
   push ++ joinPush ++ set ++ restore ++ reject ++ endFail
+
 structure At (im : Image) (pc : Word) : Prop where
   saveAt : CodeAt im (pc+860) save
   skipAt : CodeAt im (pc+896) skip
@@ -1392,6 +1527,7 @@ structure At (im : Image) (pc : Word) : Prop where
   restoreAt : CodeAt im (pc+1064) restore
   rejectAt : CodeAt im (pc+1156) reject
   endFailAt : CodeAt im (pc+1168) endFail
+
 theorem placed (a : CodeAt im (pc+860) code) : At im pc := by
   constructor
   · have h := CodeAt.sub a 0 9 (by decide)
@@ -1435,13 +1571,16 @@ shrincs_block pushBlock := symRun {} push 0x1000#64 6
 shrincs_block setBlock := symRun {} set 0x1000#64 8
 shrincs_block restoreBlock := symRun { noAlias := true } restore 0x1000#64 23
 shrincs_block rejectBlock := symRun {} reject 0x1000#64 3
+
 structure Spill (s : MachineState) (x : BitVec 256) (fuel i j : Nat) (pos : HTPos) : Prop where
   salt : value (cell s 0x1a000) (cell s 0x1a008) = (lineG (seedOf x) i).val
   step : value (cell s 0x1a010) (cell s 0x1a018) = (seedOf x).2.val.val
   remaining : cell s 0x1a020 = w fuel
   rejected : cell s 0x1a028 = w j
   key : cell s 0x1a030 = w pos.nat
+
 variable {pos : HTPos}
+
 theorem save_run (hc : At im pc) (hp : s.pc = pc+860)
     (a : Live p s sk msg top x fuel i j cache) (d : DigMem s gd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pc+1180 ∧ Spill t x fuel i j gd.pos ∧
@@ -1460,6 +1599,7 @@ theorem save_run (hc : At im pc) (hp : s.pc = pc+860)
     simp only [saveBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       rintro rfl <;> simp [Addr.eval] at out
+
 theorem bit_run (hc : At im pc) (hp : s.pc = pc+1032) {k a : Nat} (hk : k < 2^18)
     (ha : a = 0x10000 ∨ a = 0x10040) (key : s.getReg .x28 = w k) (addr : s.getReg .x29 = w a) :
     ∃ t, Steps im s 8 8 t ∧ t.pc = pc+1064 ∧
@@ -1478,6 +1618,7 @@ theorem bit_run (hc : At im pc) (hp : s.pc = pc+1032) {k a : Nat} (hk : k < 2^18
     simp only [SymState.toState_getMem,setBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,BitVec.add_zero]
     erw [eq]
     rw [if_neg nq]
+
 theorem push_run (hc : At im pc) (hp : s.pc = pc+1004) {n a b : Nat} (hn : n < 26)
     (ha : a = 0x18100 ∨ a = 0x18200) (hb : b = 0x18058 ∨ b = 0x18060)
     (addr : s.getReg .x29 = w a) (len : s.getReg .x30 = w b) (cnt : cell s b = w n) :
@@ -1512,9 +1653,11 @@ theorem push_run (hc : At im pc) (hp : s.pc = pc+1004) {n a b : Nat} (hn : n < 2
     simp only [v,SymState.toState_getMem,pushBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,BitVec.add_zero]
     erw [eq,len]
     rw [if_neg nb,if_neg na]
+
 theorem distinct {a b : Nat} (ha : a < 2^64) (hb : b < 2^64) (ne : a ≠ b) : w a ≠ w b := by
   rw [Ne,← BitVec.toNat_inj,w,w,bv_ofNat_toNat_of_lt ha,bv_ofNat_toNat_of_lt hb]
   exact ne
+
 theorem bit_set {a k : Nat} (ha : a ≤ 0x10040) (hk : k < 2^18)
     (write : cell t (a+8*(k/64)) = cell s (a+8*(k/64)) ||| (1#64 <<< (k%64)))
     (fr : ∀ q : Word, q ≠ w (a+8*(k/64)) → t.getMem q = s.getMem q) (l : Nat) (hl : l < 2^18) :
@@ -1529,6 +1672,7 @@ theorem bit_set {a k : Nat} (ha : a ≤ 0x10040) (hk : k < 2^18)
   · have ne := distinct (a := a+8*(l/64)) (b := a+8*(k/64)) (by omega) (by omega) (by omega)
     rw [show cell t (a+8*(l/64)) = cell s (a+8*(l/64)) from fr _ ne,
       beq_eq_false_iff_ne.mpr (by omega : l ≠ k),Bool.false_or]
+
 theorem win_keep (hc : PrefixAt s j cache)
     (keep : ∀ a, 0x18040 ≤ a ∧ a < 0x18058 ∨ 0xb80000 ≤ a ∧ a < 0xeda000 → cell t a = cell s a) :
     ∀ l < 3, (wins l cache.wins).length ≤ j ∧
@@ -1538,6 +1682,7 @@ theorem win_keep (hc : PrefixAt s j cache)
   obtain ⟨len,num,data⟩ := hc.win _ hl
   exact ⟨len,(keep _ (by left; omega)).trans num,
     WinList.keep_heap (fun a h => keep a (.inr h)) hl (len.trans hc.count) data⟩
+
 theorem bad_keep {a : Nat} {xs : List Nat} (h : BadList s a xs)
     (keep : ∀ k < xs.length, cell t (a+8*k) = cell s (a+8*k)) : BadList t a xs := by
   induction xs with
@@ -1545,16 +1690,20 @@ theorem bad_keep {a : Nat} {xs : List Nat} (h : BadList s a xs)
   | cons x xs ih =>
     rw [List.length_cons] at keep
     exact ⟨h.1,(keep _ (by omega)).trans h.2.1,ih h.2.2 (fun k hk => keep k (by omega))⟩
+
 structure Pending (s : MachineState) (j : Nat) (cache : PrefixCache) : Prop where
   prefixAt : PrefixAt s (j+1) cache
   one : cache.bad1.length ≤ j
   zero : cache.bad0.length ≤ j
+
 theorem Pending.start (h : PrefixAt s j cache) (cap : j ≤ REJ_CAP) : Pending s j cache :=
   ⟨⟨by omega,h.b3,h.b2,⟨by have := h.b1.1; omega,h.b1.2⟩,
     ⟨by have := h.b0.1; omega,h.b0.2⟩,fun l hl =>
       ⟨(h.win l hl).1.trans (by omega),(h.win l hl).2⟩⟩,h.b1.1,h.b0.1⟩
+
 def Change (s t : MachineState) : Prop :=
   ∀ q : Word, q.toNat < 0x10000 ∨ 0x19000 ≤ q.toNat → t.getMem q = s.getMem q
+
 theorem apply_bit (hc : At im pc) (hp : s.pc = pc+1032) (h : PrefixAt s (j+1) cache)
     {l : Nat} (layer : l = 2 ∨ l = 3)
     (key : s.getReg .x28 = w (if l = 2 then 512*pos.lf3.val+pos.lf2.val else pos.lf3.val))
@@ -1606,6 +1755,7 @@ theorem apply_bit (hc : At im pc) (hp : s.pc = pc+1032) (h : PrefixAt s (j+1) ca
     refine Eq.trans (congrArg (fun v : Word => v.getLsbD (z%64)) (fr _ (distinct (a := 0x10040+8*(z/64)) (by omega) (by omega) ?_))) (h.b2 z hz)
     change 0x10040+8*(z/64) ≠ 0x10000+8*(pos.lf3.val/64)
     omega
+
 theorem push0 (hc : At im pc) (hp : s.pc = pc+1004) (h : Pending s j cache)
     (key : s.getReg .x28 = w (pos.nat))
     (addr : s.getReg .x29 = w (0x18200))
@@ -1633,6 +1783,7 @@ theorem push0 (hc : At im pc) (hp : s.pc = pc+1004) (h : Pending s j cache)
   · rintro rfl; change 0x18060 < 0x10000 ∨ 0x19000 ≤ 0x18060 at hq; omega
   · intro z hz; rw [bit,keep (0x10000+8*(z/64)) (by omega) (by omega) (by omega)]; exact h.prefixAt.b3 _ hz
   · intro z hz; rw [bit,keep (0x10040+8*(z/64)) (by omega) (by omega) (by omega)]; exact h.prefixAt.b2 _ hz
+
 theorem push1 (hc : At im pc) (hp : s.pc = pc+1004) (h : Pending s j cache)
     (key : s.getReg .x28 = w (htTree 0 pos.nat))
     (addr : s.getReg .x29 = w (0x18100))
@@ -1661,8 +1812,10 @@ theorem push1 (hc : At im pc) (hp : s.pc = pc+1004) (h : Pending s j cache)
   · rintro rfl; change 0x18058 < 0x10000 ∨ 0x19000 ≤ 0x18058 at hq; omega
   · intro z hz; rw [bit,keep (0x10000+8*(z/64)) (by omega) (by omega) (by omega)]; exact h.prefixAt.b3 _ hz
   · intro z hz; rw [bit,keep (0x10040+8*(z/64)) (by omega) (by omega) (by omega)]; exact h.prefixAt.b2 _ hz
+
 def exitPC (pc : Word) (l : Nat) : Word :=
   pc + match l with | 0 => 900 | 1 => 928 | 2 => 956 | _ => 980
+
 theorem mark_run (hc : At im pc) {l : Nat} (hl : l < 4) (hp : s.pc = exitPC pc l)
     (h : Pending s j cache) (key : cell s 0x1a030 = w pos.nat) :
     ∃ t, Steps im s 14 14 t ∧ t.pc = pc+1064 ∧ Change s t ∧
@@ -1720,6 +1873,7 @@ theorem mark_run (hc : At im pc) {l : Nat} (hl : l < 4) (hp : s.pc = exitPC pc l
       (BitVec.add_assoc pc 1000 32) (pos := pos) (l := 3)
       (same_bans (s := s) (fun _ => rfl) h.prefixAt) (by decide) eq rfl
     exact ⟨_,(step.trans jump).trans run,last,fr,out⟩
+
 structure Saved (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (pos : HTPos) : Prop where
   spill : Spill s x fuel i j pos
@@ -1727,10 +1881,12 @@ structure Saved (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
   heap : PairAt s 0x20000 (htShape 3) top.pair
   saves : Fold91.Trace.TopLoop.CacheAt s top.cache
   carries : ∀ lf < 412, s.getMem (w (0x19000+8*lf)) = w (target top lf)
+
 def Preserve (s t : MachineState) : Prop :=
   ∀ q : Word, q.toNat < 80 ∨ (0x19000 ≤ q.toNat ∧ q.toNat < 0x19ce0) ∨
     (0x1a000 ≤ q.toNat ∧ q.toNat < 0x1a038) ∨ (0x20000 ≤ q.toNat ∧ q.toNat < 0x28000) ∨
     (0x100000 ≤ q.toNat ∧ q.toNat < 0x6fe5d0) ∨ 0xfa0000 ≤ q.toNat → t.getMem q = s.getMem q
+
 theorem Saved.keep (fit : p.Fits) (a : Saved p s sk msg top x fuel i j pos)
     (mem : Preserve s t) : Saved p t sk msg top x fuel i j pos := by
   refine ⟨⟨?_,?_,(mem _ (by decide)).trans a.spill.remaining,
@@ -1747,6 +1903,7 @@ theorem Saved.keep (fit : p.Fits) (a : Saved p s sk msg top x fuel i j pos)
     apply mem
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   · rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+
 theorem begin_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+860)
     (a : Live p s sk msg top x fuel i j cache) (d : DigMem s gd) :
     ∃ t, Steps p.image s 10 10 t ∧ t.pc = pc+1180 ∧ Saved p t sk msg top x fuel i j gd.pos ∧
@@ -1765,6 +1922,7 @@ theorem begin_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+860)
   · intro k hk
     apply keep
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+
 theorem reject_run (hc : At im pc) (hp : s.pc = pc+1156) (cap : j ≤ REJ_CAP)
     (x21 : s.getReg .x21 = w j) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if j+1 > REJ_CAP then pc+1168 else pc) ∧
@@ -1784,6 +1942,7 @@ theorem reject_run (hc : At im pc) (hp : s.pc = pc+1156) (cap : j ≤ REJ_CAP)
   split
   · exact bv_reloc_off pc 1156 4108 1168 rfl
   · exact (bv_reloc_off pc 1156 2940 0 rfl).trans (BitVec.add_zero _)
+
 theorem restore_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+1064)
     (cap : j ≤ REJ_CAP) (a : Saved p s sk msg top x fuel i j pos)
     (h : PrefixAt s (j+1) cache) :
@@ -1830,6 +1989,7 @@ theorem restore_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+1064)
     unfold Holds
     rw [reg .x8 (by decide),reg .x9 (by decide),reg .x18 (by decide),reg .x19 (by decide)]
     exact ⟨a.spill.salt,a.spill.step⟩
+
 theorem failure_run (fit : p.Fits) (hc : At p.image pc) {l : Nat}
     (hl : l < 4) (hp : s.pc = exitPC pc l) (cap : j ≤ REJ_CAP)
     (a : Saved p s sk msg top x fuel i j pos) (h : Pending s j cache) :
@@ -1839,6 +1999,7 @@ theorem failure_run (fit : p.Fits) (hc : At p.image pc) {l : Nat}
   obtain ⟨u,r,pu,fr,bans⟩ := mark_run hc hl hp h a.spill.key
   obtain ⟨t,k,hk,re,out⟩ := restore_run fit hc pu cap (a.keep fit (fun q hq => fr q (by omega))) bans
   exact ⟨_,_,by omega,r.trans re,out⟩
+
 def Trees (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache} {s : MachineState} {gd : GoodDigest},
     CacheRange top.cache → i+(fuel+1) = M_FTS → j ≤ REJ_CAP → s.pc = pc+1180 →
@@ -1846,17 +2007,18 @@ def Trees (p : Parts) (pc : Word) : Prop :=
     DigMem s gd → s.getReg .x2 = 0xfa0000 →
     cache.banned gd.pos = false → cache.failed gd.pos = false →
     SimRun p.image s (signAttemptS searchP (againU fullUP) (skSeedOf sk) top
-      (saltAt (saltSeed x) i) gd cache) (SG_TRY-730) fun u y c =>
-        c.cycles ≤ SG_TRY-730 ∧ match y with
+      (saltAt (saltSeed x) i) gd cache) (SG_TRY-732) fun u y c =>
+        c.cycles ≤ SG_TRY-732 ∧ match y with
           | .inr sig => Done p.image u (some sig)
           | .inl cache' =>
             ∃ l < 4, ∃ prev, cache' = prev.mark gd.pos l ∧ u.pc = exitPC pc l ∧
               Saved p u sk msg top x (fuel+1) i j gd.pos ∧ Pending u j prev
+
 theorem fresh_of_trees (fit : p.Fits) (hc : At p.image pc) (trees : Trees p pc) :
     Fresh p pc := by
   intro sk msg top x fuel i j cache s gd range total cap hp a d ban fail
   obtain ⟨v,run,last,sv,old,dg,stack⟩ := begin_run fit hc hp a d
-  have room : 730 ≤ SG_TRY := by decide
+  have room : 732 ≤ SG_TRY := by decide
   have work := trees range total cap last sv old dg stack ban fail
   refine SimRun.then_steps_var (M := 42) (SimRun.steps_then run work) ?_
   rintro t y _ ⟨c,⟨bound,out⟩,_,rfl⟩ _
@@ -1867,39 +2029,24 @@ theorem fresh_of_trees (fit : p.Fits) (hc : At p.image pc) (trees : Trees p pc) 
     obtain ⟨l,hl,prev,rfl,exit,saved,ready⟩ := out
     obtain ⟨u,k,hk,st,res⟩ := failure_run fit hc hl exit cap saved ready
     exact ⟨k,k,u,hk,st,by simp only [ExecCost.add]; omega,res⟩
+
 theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+860) (code ++ body)) :
     At im pc ∧ CodeAt im (pc+1180) body := by
   obtain ⟨a,b⟩ := Fold91.split_code h
   change CodeAt im (pc+860+320) body at b
   rw [BitVec.add_assoc] at b
   exact ⟨placed a,b⟩
-theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
-    (fr : MemEqOutside (SFit.treeFrame l true) s t)
-    (sv : Saved p s sk msg top x fuel i j gd.pos) (dg : DigMem s gd)
-    (a : PrefixAt s n cache) :
-    Saved p t sk msg top x fuel i j gd.pos ∧ DigMem t gd ∧ PrefixAt t n cache := by
-  have ne : l.val ≠ 3 := by omega
-  have room : 0x28000 ≤ SFit.activeBase l ∧ SFit.activeBase (l.val+1) ≤ 0x3c000 :=
-    by fin_cases l <;> decide
-  refine ⟨sv.keep fit ?_,Winner.digest_keep dg ?_,a.keep ?_⟩
-  · intro q hq
-    apply fr
-    simp [SFit.treeFrame,ne]; omega
-  · intro q lo hi
-    apply fr
-    simp [SFit.treeFrame,ne]; omega
-  · intro k hk
-    apply fr
-    simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
+
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+8460) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+8252) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+8460) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+8252) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid
   rw [BitVec.add_assoc] at start
   intro sk msg top x fuel i j cache s gd range total cap hp a d ban fail
   exact fresh_of_trees fit hc (work start tail) range total cap hp a d ban fail
+
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Resume

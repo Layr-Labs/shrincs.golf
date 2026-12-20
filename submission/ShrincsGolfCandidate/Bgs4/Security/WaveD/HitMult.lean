@@ -54,6 +54,9 @@ theorem map_bvEmb_univ (n : ℕ) : (Finset.univ : Finset (BitVec n)).map (bvEmb 
 theorem card_bitVec (n : ℕ) : Fintype.card (BitVec n) = 2 ^ n := by
   rw [← Finset.card_univ, ← Finset.card_map (bvEmb n), map_bvEmb_univ, Finset.card_range]
 
+theorem card_pair (n m : ℕ) : Fintype.card (BitVec n × BitVec m) = 2 ^ (n + m) := by
+  rw [Fintype.card_prod, card_bitVec, card_bitVec, pow_add]
+
 /-! ## Probabilities under a uniform `H_wots` output -/
 
 /-! ## `S = 2,899 B` instance: hit `489 / 2^136` -/

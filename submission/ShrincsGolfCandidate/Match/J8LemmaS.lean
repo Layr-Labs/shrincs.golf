@@ -24,8 +24,6 @@ open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.SpikeJ (SAdv play J ev_play_node ev_play_stop ev_le_const key_step)
 open scoped ENNReal
 
-/-- Weighted step-condition invariant on `SpikeJ.SAdv`: carries a weight `M ≤ 1` along
-each path such that every step pays `g ≤ gs` and preserves the weighted survival bound. -/
 def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
   | M, .done => M ≤ 1
   | M, .node μ hit g k =>
@@ -36,7 +34,6 @@ def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
           g + s * (M * (1 - h)) ≤ gs + s * expectedValue μ (fun b => if hit b then 0 else M' b)) ∧
         ∀ b, GoodW gs h (M' b) (k b)
 
-/-- Won state: future prices in a `GoodW` player are at most `gs * n`. -/
 theorem price_leW (gs h : ℝ≥0∞) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
       expectedValue (play A n) (fun r => r.2) ≤ gs * n := by
@@ -56,7 +53,6 @@ theorem price_leW (gs h : ℝ≥0∞) :
           ≤ gs + gs * n := add_le_add hg (ih b (M' b) (hk b) n)
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
 
-/-- **Weighted Lemma S**: `E[1[win] + Σ g] + M * (1 - h)^n ≤ gs * n + 1`. -/
 theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
       expectedValue (play A n) J + M * (1 - h) ^ n ≤ gs * n + 1 := by
@@ -118,7 +114,6 @@ theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
         _ ≤ g + (gs * n + 1) + gs := add_le_add hA1 le_rfl
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) + 1 + g := by push_cast; ring
 
-/-- Survival form of `lemmaSW` at root weight `M = 1`. -/
 theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : GoodW gs h 1 A) (n : ℕ) :
     expectedValue (play A n) J ≤ gs * n + (1 - (1 - h) ^ n) := by
   have hbound := lemmaSW gs h hgs A 1 hG n
@@ -131,15 +126,11 @@ theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : Good
     _ = gs * n + ((1 - (1 - h) ^ n) + (1 - h) ^ n) := by rw [tsub_add_cancel_of_le h1]
     _ = gs * n + (1 - (1 - h) ^ n) + (1 - h) ^ n := by rw [add_assoc]
 
-/-! ### One-step arithmetic helpers for `GoodW` -/
-
-/-- Step helper when `M = 0` (already struck): any `g ≤ gs` suffices. -/
 theorem step_zero {g gs h E s : ℝ≥0∞} (hg : g ≤ gs) :
     g + s * (0 * (1 - h)) ≤ gs + s * E := by
   simp only [zero_mul, mul_zero, add_zero]
   exact hg.trans le_self_add
 
-/-- Step helper when `M` is tiny enough that `g + M ≤ gs` (used when `hitMid` is large). -/
 theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M ≤ gs) :
     g + s * (M * (1 - h)) ≤ gs + s * E := by
   have h1 : s * (M * (1 - h)) ≤ M := by
@@ -148,9 +139,6 @@ theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M 
       _ = M := by simp
   exact (add_le_add le_rfl h1).trans (hM.trans le_self_add)
 
-/-- Scaled `SpikeJ.key_step`: whenever `M ≤ E + o * M`, `g ≤ gs`, `g + o ≤ gs + h`, and `M, s ≤ 1`,
-we have `g + s * (M * (1 - h)) ≤ gs + s * E`. Covers ordinary queries, `hq` queries,
-non-pending doubled-leaf second calls, and low-`hitMid` doubled-leaf first calls. -/
 theorem step_scaled {g gs h o M E s : ℝ≥0∞} (hM : M ≤ 1) (hs : s ≤ 1) (hh : h ≠ ⊤)
     (hg : g ≤ gs) (hgo : g + o ≤ gs + h) (hE : M ≤ E + o * M) :
     g + s * (M * (1 - h)) ≤ gs + s * E := by

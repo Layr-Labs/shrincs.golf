@@ -2,14 +2,7 @@
 import ShrincsGolfCandidate.S2795.PairLastInv
 import ShrincsGolfCandidate.Match.CodeWTC
 import ShrincsGolfCandidate.Match.CodeWTB
-/-! # Weighted middle code: same owner, same group, the step of all relations (`CodeWTD.lean`). Only what depends on the code; the rest is used from `S2795`. -/
-/-! ### `S2795/PairM2Def.lean` -/
 section
-/-!
-# Step M2: two targets in one group with different owners, one middle round (definitions)
-
-State: `a`, `a'` signatures with the owner of `t`, `t'`; `c` more in the group; `H` more with the same last leaf. `s = a + a' + c`.
--/
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
@@ -18,14 +11,12 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-- Joint law of two owners of one group at the same leaf `l`, with `x` hits at `l`. -/
 def TJOK (q : ℕ) (TJ : ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M M' : Finset Z) (l : Leaf) (x : ℕ), Disjoint M M' → Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => if (univ.filter fun i => r i = l).card = x then
       (umean (M → Wd) fun v => frZ M l r v) * (umean (M' → Wd) fun v => frZ M' l r v) else 0) ≤
       TJ M.card M'.card (Fintype.card Z - M.card - M'.card) x
 
-/-- Second-moment law of one target: the coverage is averaged over the words, then squared. -/
 def KSOK (q : ℕ) (KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x y : ℕ), l ≠ m → Fintype.card Z ≤ q → x + y ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = y then
@@ -35,9 +26,7 @@ end
 end PWS
 end
 
-/-! ### `S2795/PairM2Step.lean` -/
 section
-/-! Step M2: proof. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -47,7 +36,6 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-- Leaf pair `l ≠ m`, with `x` and `u` hits of the group. -/
 noncomputable def gJ (p : I → Owner) (t t' : Owner) (l m : Leaf) (x u : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = x ∧ hc (clG p t) m r = u then pr p t l r * pr p t' m r else 0
 
@@ -64,7 +52,6 @@ theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → 
   rw [pr_eq, card_in (clG p t) fun i => r i = l, card_in (clG p t) fun i => r i = m]
   rfl
 
-/-- Sum over the other leaves, then Cauchy-Schwarz over leaf and signatures together. -/
 theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (hw : RootOK q KS w) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) {c : ℕ} (hG : (clG p t).card = sA p t + sA p t' + c) (l : Leaf) {x u : ℕ} (hx : x + u ≤ (clG p t).card) :
     ∑ m ∈ univ.erase l, umean (I → Leaf) (gJ p t t' l m x u) ≤ w (sA p t) (sA p t') c x u := by
@@ -140,7 +127,6 @@ theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → 
   rw [e]
   rfl
 
-/-- **Step M2.** Two targets with the same group and different owners, one middle round. -/
 theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (hS : KSOK q KS)
     (hw : RootOK q KS w) {VX Y : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) (hY : YOk q Y) {Φ : (I → Owner) → Owner → Owner → ℚ}
     (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h') (m : MOK Φ VX) : M2OK (pairRound Φ) (m2V TJ w VX Y q) := by
@@ -186,7 +172,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
   have prD : ∀ m, Dep G (pr p t' m) := fun m => eG ▸ pr_dep p t' m
   rw [← add_sum_erase _ _ (mem_univ l)]
   refine add_le_add ?_ ?_
-  · -- same leaf
+  ·
     let g : ℕ → (I → Leaf) → ℚ := fun x r => if hc G l r = x then pr p t l r * pr p t' l r else 0
     have gD : ∀ x, Dep G (g x) := fun x r r' h => by simp only [g]; rw [hc_dep G l r r' h, pr_dep p t l r r' h, prD l r r' h]
     calc V l l ≤ umean (I → Leaf) fun r => ∑ x ∈ range (G.card + 1), g x r * VX x (hc H l r) (hc O l r) := by
@@ -214,7 +200,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
           refine mul_le_mul_of_nonneg_right this ?_
           rw [barK_one]
           exact mb_nonneg fun j hj k hk => v0 _ _ _ (by omega)
-  · -- different leaves
+  ·
     let B : ℕ → ℚ := fun x => barK 1 Y x H.card O.card
     have B0 : ∀ x ≤ G.card, 0 ≤ B x := fun x hx => by
       simp only [B]; rw [barK_one]; exact mb_nonneg fun j hj k hk => hY.nn _ _ _ (by omega)
@@ -272,9 +258,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
 end PWS
 end
 
-/-! ### `S2795/PairM2Sound.lean` -/
 section
-/-! Soundness of the kernel program `m2R` of step M2. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace PWS
@@ -287,7 +271,6 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pa
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
 
-/-- **The kernel program of step M2 is sound.** Open: the laws of the local literals (`TJOK`, `KSOK`, `SQOK`) and the bounds after the round. -/
 theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (lJ : TJOK q (tjQ TJ)) (lS : KSOK q KS) (lR : SQOK q KS SQ)
     {R pe np : List ℕ} {E : List (List ℕ)} {t eY eV g eE e2 e1 : ℕ} (hc : m2C q R pe np Y V = true) (hf : fitC q g R pe E e2 e1 = true) (ht : t ≤ 60)
@@ -314,9 +297,7 @@ theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List �
 end PWS
 end
 
-/-! ### `S2795/PairM1Step.lean` -/
 section
-/-! Step M1: proof. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -333,7 +314,6 @@ theorem gU_sum (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : ℕ �
   · intro x _ h; simp [gU, h.symm]
   · intro h; exact absurd (mem_range.mpr (Nat.lt_succ_of_le (hc_le _ l r))) h
 
-/-- **Different next leaves**, one pair. -/
 theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {Y : Tab} (T : YClo q κ Y) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -341,7 +321,6 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
         Y (hc (clG p t') m r) (hc (clL p t' \ clG p t') m r) (hc (clL p t')ᶜ m r))) ≤
       alM KD κ Y q (dvl l m) (sA p t) (sB p t) (clH p t t').card * alM KD κ Y q (dvl l m) (sA p t') (sB p t') (clH p t t').card := by
   have k0 : 0 ≤ κ := zero_le_one.trans T.k1
-  -- one side
   let Z : Owner → Owner → ℕ → Leaf → (I → Leaf) → ℚ := fun t t' x l r =>
     ext2 Y x (clH p t t').card ((clL p t)ᶜ ∪ clG p t').card (hc (clH p t t') l r) (hc (clL p t)ᶜ l r)
   have dOG : ∀ t t' : Owner, t.2.2 = t'.2.2 → Disjoint (clL p t)ᶜ (clG p t') := fun t t' ht => by
@@ -435,7 +414,6 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
           simp only [Z, M, clH_comm p ht, eO] at N ⊢; exact N
         refine (mul_le_mul_of_nonneg_left N' g0).trans_eq (by ring)
 
-/-- **Same next leaf.** -/
 theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) (l : Leaf) {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (E0 (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -479,7 +457,6 @@ theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → 
     _ ≤ _ := mul_le_mul_of_nonneg_right kk (by positivity)
     _ = _ := by ring
 
-/-- **Step M1 before the fit.** Two targets with the same last leaf and different groups, one middle round. -/
 theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -539,7 +516,6 @@ theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ →
     obtain ⟨w0', w'⟩ := hN (sA p t') (sB p t') (clH p t t').card (by omega)
     exact cs3 w0 w0' w w'
 
-/-- **Step M1.** The value is at most the sum of the two families `f` (same next leaf) and `g` (different next leaves). -/
 theorem m1_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     (k0 : ∀ a b x, 0 ≤ K1 a b x) {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1)
@@ -597,9 +573,7 @@ theorem m1_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
 end PWS
 end
 
-/-! ### `S2795/PairM1Sound.lean` -/
 section
-/-! Soundness of the kernel program of step M1. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace PWS
@@ -612,14 +586,9 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
 
-/-! ### Same next leaf -/
 
-/-! ### Different next leaves -/
 
-/-! ### Tables -/
 
-/-- **The kernel program of step M1 is sound**, for loads up to 28. Open: the law of the local literal `KT` and the two bounds after the round
-(`Y Y'` from step D0, `m2E` from step M2). The result is the bound M1 that step D0 uses. -/
 theorem m1R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))
     {E : List (List ℕ)} {Y Yc : List (List (List ℕ))} {f g : FamL} {p v K t w ga tE t1 u e2 e1 eE eY eN gf gg : ℕ}
     (cS : shpC q Yc = true) (cM : monC q Yc = true) (cC : cloC q K Yc = true) (cY : domC q Y Yc = true) (cP : prdC q g = true) (cK : cstC K e2 e1 ga f g = true)
@@ -673,13 +642,7 @@ theorem m1R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (L
 end PWS
 end
 
-/-! ### `S2795/PairMDef.lean` -/
 section
-/-!
-# Step M: two targets with the same owner, one middle round (definitions)
-
-State: `a` signatures with the owner, `b` more in the group, `h` more with the same last leaf; `s = a + b`, `O = q - s - h`.
--/
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
@@ -688,21 +651,17 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-- Law of two targets with one owner at the same leaf `l` (two target words, the same signature words), `x` hits at `l`. -/
 def K2OKm (q : ℕ) (K2 : ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf) (x : ℕ), Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v => if (univ.filter fun i => r i = l).card = x then frZ M l r v * frZ M l r v else 0) ≤
       K2 M.card (Fintype.card Z - M.card) x
 
-/-- Law of two targets with one owner at different leaves `l`, `m`, with `x` hits at `l` and `z` hits at `m`. -/
 def TSOK (q : ℕ) (TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x z : ℕ), l ≠ m → Fintype.card Z ≤ q → x + z ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
       if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = z then frZ M l r v * frZ M m r v else 0) ≤
       TS (dvl l m) M.card (Fintype.card Z - M.card) x z
 
-/-- One middle round for two targets with the same owner `t`. `Φ` is the value of the later rounds after different leaves, `Ψ` after the same leaf.
-Whole value: `Ψ p t = Φ p t t`. Part with `t'` different from `t`: `Ψ` counts only the later paths of `t'` that differ from those of `t`. -/
 noncomputable def ownRound (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) (p : I → Owner) (t : Owner) : ℚ :=
   umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf, frc p t l r v * frc p t m r v *
     if m = l then Ψ (fun i => shift (p i) (r i)) (shift t l) else Φ (fun i => shift (p i) (r i)) (shift t l) (shift t m)
@@ -711,9 +670,7 @@ end
 end PWS
 end
 
-/-! ### `S2795/PairMStep.lean` -/
 section
-/-! Step M: proof. -/
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 set_option linter.unusedSectionVars false
@@ -723,10 +680,7 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-! ### Exact law of the hits at two leaves -/
 
-/-! ### Coverage of two targets with one owner -/
-/-- Mean over the signature words. -/
 noncomputable def pr2M (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v * frc p t m r v
 
 theorem pr2M_nonneg (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : 0 ≤ pr2M p t l m r :=
@@ -772,9 +726,7 @@ theorem pr2_TS {q : ℕ} (hI : Fintype.card I = q) {TS : ℕ → ℕ → ℕ →
   · rfl
   · rw [umean_const]
 
-/-! ### Value after different leaves -/
 
-/-- **Step M.** Two targets with the same owner, one middle round; `V` bounds the value `Ψ` after the same next leaf. -/
 theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {V : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ V a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ}
@@ -811,7 +763,7 @@ theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
   unfold mV
   rw [← cG, ← cO, ← cH, ← add_sum_erase _ _ (mem_univ l)]
   refine add_le_add ?_ ?_
-  · -- same leaf
+  ·
     let g : ℕ → (I → Leaf) → ℚ := fun x r => if hc G l r = x then pr2M p t l l r else 0
     have gD : ∀ x, Dep G (g x) := fun x r r' h => by simp only [g]; rw [hc_dep G l r r' h, pr2M_dep p t l l r r' h]
     calc U l l ≤ umean (I → Leaf) fun r => ∑ x ∈ range (G.card + 1), g x r * V x (hc H l r) (hc O l r) := by
@@ -836,7 +788,7 @@ theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
           refine mul_le_mul_of_nonneg_right (pr2_K2 hI h2 p t l (x := x) (by rw [← hGd]; omega)) ?_
           rw [barK_one]
           exact mb_nonneg fun j hj k hk => v0 _ _ _ (by omega)
-  · -- different leaves
+  ·
     let g : Leaf → ℕ → ℕ → (I → Leaf) → ℚ := fun m x z r => if hc G l r = x ∧ hc G m r = z then pr2M p t l m r else 0
     have gD : ∀ m x z, Dep G (g m x z) := fun m x z r r' h => by
       simp only [g]; rw [hc_dep G l r r' h, hc_dep G m r r' h, pr2M_dep p t l m r r' h]
@@ -893,7 +845,6 @@ theorem ownRound_self (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I �
   · subst h; rw [if_pos rfl]
   · rw [if_neg h]
 
-/-- **Step M, whole value `VX`**, in the form that step M2 uses. -/
 theorem m_step_whole {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {VX : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -903,9 +854,7 @@ theorem m_step_whole {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → �
 end PWS
 end
 
-/-! ### `S2795/PairMFin.lean` -/
 section
-/-! Soundness of the kernel program of step M: values, same leaf, one whole round. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace PWS
@@ -918,18 +867,12 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pa
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
 
-/-! ### Laws of the literals -/
-/-- `TS[s][x][z - x]` bounds the two-leaf law, summed over the seven other leaves, for `(x, z)` and `(z, x)` together (once if `x = z`). -/
 def TSlit (q : ℕ) (L : List (List (List ℕ))) : Prop := ∃ TS, TSOK q TS ∧ ∀ a b x z, a + b ≤ q → x ≤ z → x + z ≤ a + b →
   ks7 TS a b x z + (if x < z then ks7 TS a b z x else 0) ≤ (tss L (a + b) x (z - x) (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
 
-/-! ### Different leaves -/
 
-/-! ### Same leaf, next table -/
 
-/-! ### One whole round -/
 
-/-- **The kernel program of step M is sound** for every load `q ≤ 28`. Open: the laws of the local literals and the bounds after the round. -/
 theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List (List ℕ))} {K2 : List (List ℕ)} (hK : KTchk Q KT = true) (hC : mtC Q K2 TS = true)
     (l2 : K2OKm q (k2Q K2)) (lS : TSlit q TS) {z : MSc} {cV tV cO tO : ℕ} {f1 f2 : FamL} (p1 : 0 < f1.e0) (p2 : 0 < f2.e0) {W X V O : List (List (List ℕ))}
     {k : List (List (List ℕ)) → List (List (List ℕ)) → ℕ} {T eW eX g1 g2 eV eO eV' eO' : ℕ} (tA : T = 2 * eW + z.A) (tB : T = 2 * eX + z.B)
@@ -977,15 +920,7 @@ theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List 
 end PWS
 end
 
-/-! ### `S2795/PairChain.lean` -/
 section
-/-!
-# Chaining the four steps of one middle round (`Chain.lean`)
-
-`St` holds the integer tables after some round. `InvP` says that they bound all four relations at once. `Chk` lists the kernel checks of one round, and
-`inv_step` turns the bounds after the round into the bounds before it. Nothing about the closures of the new tables is assumed: each new table only has to be
-at least what the program computed, and the next round checks its own side conditions (increasing, closed, small) on the stored integers.
--/
 set_option exponentiation.threshold 4000
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -996,7 +931,6 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
 
-/-- The local literals, their static checks and their laws at load `q`. -/
 structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
   kt : KTchk Q KT = true
   sq : SQchk Q TJ SQ = true
@@ -1009,7 +943,6 @@ structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-- **One round of the whole certificate**: bounds after the round and the checks give the bounds before it, over the same integers. -/
 theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) {S' S : St} {P : Par}
     (c : Chk q KT TS SQ TJ K2 S' S P) (hI : Fintype.card I = q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ} (h : InvP q KT S' Φ Ψ) :
     InvP q KT S (pairRound Φ) (ownRound Φ Ψ) := by
@@ -1077,13 +1010,7 @@ theorem inv_r {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2
 end PWS
 end
 
-/-! ### `S2795/PairLastInv.lean` -/
 section
-/-!
-# Start integers of the pair table against the real last round (`LInv.lean`)
-
-`startC Q S` compares the start tables `S` with the moments `lu`, `lv`. If it holds, `S` bounds the last round at every load `q ≤ Q` (`start_ok`).
--/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option linter.unusedSectionVars false
@@ -1105,7 +1032,6 @@ noncomputable def startC (Q : ℕ) (S : St) : Bool :=
     (cond (Nat.ble 65536 S.e2) (cond (Nat.ble 65536 S.e1) (cond (Nat.ble 65536 S.n1.be) (cond (Nat.ble 65536 S.n1.e1) (Nat.ble 65536 S.n1.e0) false) false) false) false) false) false) false) false) false
 
 variable {I : Type} [Fintype I] [DecidableEq I]
-/-- **The start integers bound the real last round** at every load `q ≤ Q ≤ 28`, for any local table `KT`. -/
 theorem start_ok {Q q : ℕ} (hq : q ≤ Q) (hQ : Q ≤ 28) {S : St} (c : startC Q S = true) (KT : T3) (hI : Fintype.card I = q) : InvP q KT S (I := I) lastP lastO := by
   unfold startC at c
   obtain ⟨cW, c⟩ := cond_tt c

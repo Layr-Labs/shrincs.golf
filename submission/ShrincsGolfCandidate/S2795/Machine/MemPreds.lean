@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 
-/-!
-# 2,790 Shared Memory Predicates, Header Packing, & ABI Helpers (`MemPreds.lean`)
-
-Reusable across `HtLeafProof`, `L3HeapProof`, `VerifyProof`, and `SignProof`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -21,18 +15,13 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-! ### ABI Caller-Clobbered Registers & Memory Predicates -/
-
-/-- All caller-saved registers (RV64 ABI). Every callee-saved reg (`sp` = `.x2`, `s0..s11`) is outside this list. -/
 def callerClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
 
-/-- Secret seed `skSeed` stored in low-memory input slot `0x10..0x1f`. -/
 def SkSeedInMem (s : MachineState) (skSeed : BitVec 128) : Prop :=
   s.getMem 0x10#64 = skSeed.extractLsb' 0 64 ∧
   s.getMem 0x18#64 = skSeed.extractLsb' 64 64
 
-/-- A 129-bit `Node` stored as 3 consecutive u64 words (`lo0`, `lo1`, `hiBit`) in a 32-byte slot. -/
 def NodeAt (s : MachineState) (addr : Word) (nd : Node) : Prop :=
   s.getMem addr = nodeLo0 nd ∧
   s.getMem (addr + 8#64) = nodeLo1 nd ∧
@@ -53,13 +42,10 @@ theorem NodeAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     NodeAt t addr nd :=
   ⟨(hm addr h0).trans hn.1, (hm (addr + 8#64) h8).trans hn.2.1, (hm (addr + 16#64) h16).trans hn.2.2⟩
 
-/-- `rep_nodem` at `base`, and its last jump into the `hout_nodem` of the same image. -/
 structure RepAt (image : Image) (base : Word) : Prop where
   body : CodeAt image base CODE_rep_nodem
   red : ∃ hb, CodeAt image hb CODE_hout_nodem ∧ ∀ s : MachineState, s.pc = base + 80#64 →
     ∃ off, fetch image s = some (.base (.JAL .x0 off)) ∧ s.pc + signExtend21 off = hb + 4#64
-
-/-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 
 theorem hiMaskOf_lt_pow (nodes : List Node) : hiMaskOf nodes < 2 ^ nodes.length := by
   have aux : ∀ (l : List Node) (base acc : Nat),
@@ -100,7 +86,6 @@ theorem hiMaskOf_or_append (xs : List Node) (nd : Node) (hlen : xs.length < 24) 
     exact lt_of_lt_of_le h1 h2
   exact bv_or_shift_eq_add hlt1 (by omega) hlt2
 
-/-- General header OR-packing without reducing large powers of 2. -/
 private theorem add_zero_mod_mul' (a m b : Nat) : a + (0 % m) * b = a := by simp
 
 theorem packHdr0_or_fields (tag kind layer idx1 idx2 hiMask : Nat)
@@ -160,8 +145,6 @@ theorem packHdr0_wotsLeaf (layer lf hiMask : Nat) (hly : layer < 16) (hlf : lf <
       (BitVec.ofNat 64 hiMask <<< 40)) = packHdr0 0 KIND_WOTS_LEAF layer lf 0 0 hiMask := by
   have h := packHdr0_or_fields 0 KIND_WOTS_LEAF layer lf 0 hiMask (by decide) (by decide) hly hlf (by decide) hhi
   simpa [KIND_WOTS_LEAF, show (1#64 <<< 8 : Word) = 256#64 from rfl] using h
-
-/-! ### Reusable 3-insn 8-byte Zeroing Loop (`sd zero, 0(x5); addi x5, x5, 8; bltu x5, x6, -8`) -/
 
 def CODE_zeroLoop : List (BitVec 32) := [0x0002b023#32, 0x00828293#32, 0xfe62ece3#32]
 shrincs_block zeroLoopSym := symRun {} CODE_zeroLoop 0x1000#64 6
@@ -264,8 +247,6 @@ theorem zeroLoop_spec {image : Image} {base : Word}
       rw [hmemT a (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; omega)]
       exact hmem1 a ha
-
-/-! ### `SimRun.then_exists_steps` & `Steps.of_j` Combinators -/
 
 theorem Steps.of_j {image : Image} {s : MachineState} {off : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x0 off))) :

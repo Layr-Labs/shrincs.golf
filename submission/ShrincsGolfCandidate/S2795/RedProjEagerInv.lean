@@ -1,12 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedProjEager
 
-/-!
-# Digest game on tables, part 2 (`RedProjEagerInv.lean`, copied from `SecR97EagerInv.lean`)
-
-`otherBad` invariance (`erun_setOB`), `runO_eager`, and table invariants `TInv` / `Grow` /
-`etouch_props` / `ehqLookup_props` / `esignLookup_props`.
--/
 
 namespace ShrincsGolfCandidate.S2795.Eager
 
@@ -22,7 +16,6 @@ set_option linter.unusedSectionVars false
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 6. `otherBad` is never read -/
 
 theorem etouch_setOB (P : Prm G D) (m : Msg) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) (b : Bool) :
     etouch P m r0t V { c with otherBad := b } = { etouch P m r0t V c with otherBad := b } := by
@@ -80,11 +73,141 @@ theorem esignLookup_setOB (V : G × Msg → Option D) (m : Msg) (c : Core G Msg 
   | hidden x => dsimp only; cases V (x, m) <;> rfl
   | _ => rfl
 
-/-! ### 7. The lazy run is the eager run -/
+theorem erun_setOB (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
+    ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (b : Bool),
+      erun P r0t V A rem srem { c with otherBad := b } =
+        ({ (erun P r0t V A rem srem c).1 with otherBad := b }, (erun P r0t V A rem srem c).2) := by
+  intro A
+  induction A with
+  | done => intro rem srem c b; rfl
+  | hq r m k ih =>
+    intro rem srem c b
+    cases rem with
+    | zero => rfl
+    | succ rem => simp only [erun]; rw [etouch_setOB, ehqLookup_setOB, ih]
+  | sign m k ih =>
+    intro rem srem c b
+    cases rem with
+    | zero => rfl
+    | succ rem =>
+      cases srem with
+      | zero => rfl
+      | succ srem => simp only [erun]; rw [etouch_setOB, esignLookup_setOB, ih]
+  | other k ih =>
+    intro rem srem c b
+    cases rem with
+    | zero => rfl
+    | succ rem => simp only [erun]; rw [ih]
 
-/-! ### 8. Table invariants of the eager run (answers are table lookups) -/
 
-/-- Invariants of a core reached by the eager run on overlay `V` from the empty core. -/
+theorem congr_erun (P : Prm G D) {X β : Type} (core : X → Core G Msg D) (adv : X → Adv G Msg D) (rem srem : Nat)
+    (OUT : Core G Msg D × Nat → β) :
+    Congr core (fun x r0 V => (pure (OUT (erun P r0 V (adv x) rem srem (core x))) : ProbComp β)) := by
+  intro x r0 r0' V V' h0 hV
+  beta_reduce
+  rw [erun_congr P (adv x) rem srem (core x) h0 hV]
+
+theorem runO_eager {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) :
+    ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) {β : Type} (OUT : Core G Msg D × Nat → β),
+      (∀ c b n, OUT ({ c with otherBad := b }, n) = OUT (c, n)) →
+      𝒮[runO P A rem srem ⟨c, [], []⟩ >>= fun p => pure (OUT (p.1.core, p.2))] =
+        𝒮[S >>= fun t => pure (OUT (erun P t.r0 (ext c t) A rem srem c))] := by
+  intro A
+  induction A with
+  | done =>
+    intro rem srem c β OUT _
+    simp only [runO, erun, pure_bind]
+    exact (const_bind S _).symm
+  | hq r m k ih =>
+    intro rem srem c β OUT hOUT
+    cases rem with
+    | zero =>
+      simp only [runO, erun, pure_bind]
+      exact (const_bind S _).symm
+    | succ rem =>
+      simp only [runO, erun]
+      rw [hqStep_nil]
+      simp only [bind_assoc, pure_bind]
+      trans 𝒮[(hqPre P r m c >>= lfin P m) >>= fun p => S >>= fun t =>
+          (pure (OUT (erun P t.r0 (ext p.2 t) (k p.1) rem srem p.2)) : ProbComp β)]
+      · simp only [bind_assoc]
+        apply evalSPMF_bind_congr'; intro pre
+        apply evalSPMF_bind_congr'; intro p
+        exact ih p.1 rem srem p.2 OUT hOUT
+      · unfold hqPre
+        simp only [bind_assoc]
+        let Ψ : Option D × Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp β :=
+          fun p r0 V => pure (OUT (erun P r0 V (k p.1) rem srem p.2))
+        have hΨ : Congr Prod.snd Ψ := congr_erun P Prod.snd (fun p => k p.1) rem srem OUT
+        trans 𝒮[touch P m c >>= fun c1 => S >>= fun t => Ψ (ehqLookup (ext c1 t) r m c1) t.r0 (ext c1 t)]
+        · apply evalSPMF_bind_congr'; intro c1
+          have := lookup_step hS r m c1 Ψ hΨ
+          simp only [bind_assoc] at this
+          exact this
+        · refine touch_step hS m c (fun c1 r0 V => Ψ (ehqLookup V r m c1) r0 V) ?_
+          intro c1 r0 r0' V V' h0 hV
+          simp only [id] at h0 hV
+          beta_reduce
+          rw [ehqLookup_congr r m c1 hV]
+          have hmo := ehqLookup_mono V' r m c1
+          exact hΨ _ r0 r0' V V' (fun m' hu => h0 m' (hmo.1 m' hu)) (fun q hq => hV q (hmo.2 q hq))
+  | sign m k ih =>
+    intro rem srem c β OUT hOUT
+    cases rem with
+    | zero =>
+      simp only [runO, erun, pure_bind]
+      exact (const_bind S _).symm
+    | succ rem =>
+      cases srem with
+      | zero =>
+        simp only [runO, erun, pure_bind]
+        exact (const_bind S _).symm
+      | succ srem =>
+        simp only [runO, erun]
+        rw [signStep_nil]
+        simp only [bind_assoc, pure_bind]
+        trans 𝒮[(sgPre P m c >>= sfin P m) >>= fun p => S >>= fun t =>
+            (pure (OUT (erun P t.r0 (ext p.2 t) (k p.1) rem srem p.2)) : ProbComp β)]
+        · simp only [bind_assoc]
+          apply evalSPMF_bind_congr'; intro pre
+          apply evalSPMF_bind_congr'; intro p
+          exact ih p.1 rem srem p.2 OUT hOUT
+        · unfold sgPre
+          simp only [bind_assoc, pure_bind]
+          let Ψ : Option (G × D) × Core G Msg D → (Msg → G) → (G × Msg → Option D) → ProbComp β :=
+            fun p r0 V => pure (OUT (erun P r0 V (k p.1) rem srem p.2))
+          have hΨ : Congr Prod.snd Ψ := congr_erun P Prod.snd (fun p => k p.1) rem srem OUT
+          trans 𝒮[touch P m c >>= fun c1 => S >>= fun t => Ψ (esignLookup (ext c1 t) m c1) t.r0 (ext c1 t)]
+          · apply evalSPMF_bind_congr'; intro c1
+            exact sign_step hS m c1 Ψ hΨ
+          · refine touch_step hS m c (fun c1 r0 V => Ψ (esignLookup V m c1) r0 V) ?_
+            intro c1 r0 r0' V V' h0 hV
+            simp only [id] at h0 hV
+            beta_reduce
+            rw [esignLookup_congr m c1 hV]
+            have hmo := esignLookup_mono V' m c1
+            exact hΨ _ r0 r0' V V' (fun m' hu => h0 m' (hmo.1 m' hu)) (fun q hq => hV q (hmo.2 q hq))
+  | other k ih =>
+    intro rem srem c β OUT hOUT
+    cases rem with
+    | zero =>
+      simp only [runO, erun, pure_bind]
+      exact (const_bind S _).symm
+    | succ rem =>
+      simp only [runO, erun, otherStep, bind_assoc, pure_bind]
+      trans 𝒮[P.oth >>= fun b => S >>= fun t =>
+          (pure (OUT ((erun P t.r0 (ext c t) k rem srem c).1, (erun P t.r0 (ext c t) k rem srem c).2 + 1)) :
+            ProbComp β)]
+      · apply evalSPMF_bind_congr'; intro b
+        have := ih rem srem { c with otherBad := c.otherBad || b } (fun z => OUT (z.1, z.2 + 1))
+          (fun c' b' n => hOUT c' b' (n + 1))
+        rw [this]
+        apply evalSPMF_bind_congr'; intro t
+        have hx : ext { c with otherBad := c.otherBad || b } t = ext c t := rfl
+        rw [hx, erun_setOB, hOUT]
+      · exact const_bind P.oth _
+
+
 structure TInv (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) (c : Core G Msg D) : Prop where
   cache : ∀ p a, c.cache p = some a → a = V p
   dig : ∀ m x g, (c.mst m).hon = some x → (c.mst m).dig = some g → V (x, m) = some g
@@ -109,7 +232,6 @@ theorem ext_empty (t : Tabs G Msg D) : ext (emptyCore : Core G Msg D) t = t.T :=
   have h : ¬ IsHon (emptyCore : Core G Msg D) p := by unfold IsHon; simp [emptyCore, MState.hon]
   rw [ext_apply_nhon t h]; rfl
 
-/-- The walk ignores cache entries of other messages, and a cache with no `(·, m)` entry walks like the empty one. -/
 theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ κ' : G × Msg → Option (Option D)), (∀ r, κ (r, m) = κ' (r, m)) →
       (ewalk P m r0 V n i κ).1 = (ewalk P m r0 V n i κ').1 := by
@@ -131,7 +253,6 @@ theorem ewalk_fst_of_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Op
         · rw [e]; simp
         · rw [Function.update_of_ne e, Function.update_of_ne e, h r]
 
-/-- Walk caches hold only rejections. -/
 theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (p : G × Msg) (a : Option D),
       (ewalk P m r0 V n i κ).2 p = some a → κ p = some a ∨ (a = none ∧ V p = none ∧ p.2 = m) := by
@@ -155,7 +276,6 @@ theorem ewalk_cache_rej (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Optio
           · rw [Function.update_of_ne e] at h1; exact Or.inl h1
         · exact Or.inr h1
 
-/-- The accepted walk point has an accepted table entry. -/
 theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (κ : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i κ).1 = some x → (V (x, m)).isSome = true := by
@@ -176,8 +296,6 @@ theorem ewalk_some_acc (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option
 def IsSignedAt (c : Core G Msg D) (m : Msg) (x : G) : Prop :=
   ∃ g, c.mst m = .signedFresh x g ∨ ∃ k, c.mst m = .signedEarly x g k
 
-/-- `c'` extends `c` for the final comparison: seen answers, signed points and signed digests persist, and no new
-    point is signed. -/
 structure Grow (c c' : Core G Msg D) : Prop where
   seen : ∀ e ∈ advSeen c, e ∈ advSeen c'
   signed : ∀ m x, IsSignedAt c m x → IsSignedAt c' m x

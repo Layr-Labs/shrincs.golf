@@ -10,11 +10,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators ENNReal
 
-/-! ### What is still unknown after `rej` failed attempts -/
-
-/-- The signer skips position `p`. -/
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
-/-- An attempt failed on layer 0 or 1 below the same leaf of layer 1. -/
 abbrev Old (dl : List (Nat × Nat × Nat)) (p : HTPos) : Prop := (p.lf3.val, p.lf2.val, p.lf1.val) ∈ dl
 
 structure Inv (r0 : RVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (c : RCache) : Prop where
@@ -37,7 +33,6 @@ theorem cov_ne {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) (r : RVal) (m :
   have := tag_cov h
   rw [queryTag_wireHMsg] at this; exact absurd this (by decide)
 
-/-- After the digest call. -/
 theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u : BitVec 256) :
     Inv r0 msg (trial + 1) rej b3 b2 dl (c.cacheQuery (wireHMsg (rAt r0 trial) msg) u) := by
   refine ⟨fun s hs hb => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_, h.len, h.old⟩
@@ -47,7 +42,6 @@ theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u
   · rw [QueryCache.cacheQuery_of_ne _ _ (cov_ne hq _ _)]; exact h.up p hp l h2 h4 q hq
   · rw [QueryCache.cacheQuery_of_ne _ _ (cov_ne hq _ _)]; exact h.low p hp hd l hl q hq
 
-/-- After an attempt at `g` that failed on layer `l0`. -/
 theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTPos) {l0 : Nat} (hl0 : l0 < 4) (hs : Sub c0 g (l0 + 1) c) :
     ∃ dl', Inv r0 msg trial (rej + 1) (if l0 = 3 then g.lf3.val :: b3 else b3) (if l0 = 2 then (g.lf3.val, g.lf2.val) :: b2 else b2) dl' c := by
   have keep : ∀ q, c0 q = none → 2 ≤ queryTag q → (∀ l ≤ l0, ¬ cov l g q) → c q = none := fun q h0 h2 hn =>
@@ -92,8 +86,6 @@ theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTP
   · have := h.len; split_ifs <;> (try simp only [List.length_cons]) <;> omega
   · have := h.old; split_ifs <;> (try simp only [List.length_cons]) <;> omega
 
-/-! ### Weights of the skipped and the old positions -/
-
 theorem sum_filter_mono {α : Type} [Fintype α] (f : α → Nat) (S T : α → Prop) [DecidablePred S] [DecidablePred T] (h : ∀ a, S a → T a) :
     ∑ a ∈ Finset.univ.filter S, f a ≤ ∑ a ∈ Finset.univ.filter T, f a :=
   Finset.sum_le_sum_of_subset fun a ha => by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢; exact h a ha
@@ -103,7 +95,28 @@ theorem sum_filter_or {α : Type} [Fintype α] [DecidableEq α] (f : α → Nat)
   rw [← Finset.sum_union_inter, ← Finset.filter_or]
   exact (sum_filter_mono f U _ h).trans (Nat.le_add_right _ _)
 
-/-! ### The loop -/
+theorem wgt_list' {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h : ∀ x, wgt (Finset.univ.filter fun p => f p = x) * C ≤ D) (xs : List β)
+    (S : HTPos → Prop) [DecidablePred S] (hS : ∀ p, S p → f p ∈ xs) : wgt (Finset.univ.filter S) * C ≤ xs.length * D :=
+  (Nat.mul_le_mul_right C (sum_filter_mono HTPos.slot S _ hS)).trans (wgt_list f C D h xs)
+
+theorem skip_share (hl : b3.length + b2.length ≤ rej) (X : ℝ≥0∞) :
+    ∑ p, shr p * (if Skip b3 b2 p then X else 0) ≤ qE (rej * (6 / Sheet.Z3)) * X := by
+  have h3 := wgt_list' (fun p => p.lf3.val) Sheet.Z3 (6 * Sheet.Z) wgt_top b3 (fun p => p.lf3.val ∈ b3) fun _ h => h
+  have h2 := wgt_list' (fun p => (p.lf3.val, p.lf2.val)) Sheet.Z3 (6 * Sheet.Z) (fun x => (Nat.mul_le_mul_right _
+    (sum_filter_mono HTPos.slot _ (fun p => p.lf3.val = x.1) fun p hp => congrArg Prod.fst hp)).trans (wgt_top x.1)) b2
+    (fun p => (p.lf3.val, p.lf2.val) ∈ b2) fun _ h => h
+  have h : wgt (Finset.univ.filter (Skip b3 b2)) * Sheet.Z3 ≤ rej * (6 * Sheet.Z) := by
+    have e : wgt (Finset.univ.filter (Skip b3 b2)) ≤ wgt (Finset.univ.filter fun p => p.lf3.val ∈ b3) +
+        wgt (Finset.univ.filter fun p => (p.lf3.val, p.lf2.val) ∈ b2) := sum_filter_or HTPos.slot _ _ _ fun _ h => h
+    have := Nat.mul_le_mul_right Sheet.Z3 e
+    have := Nat.mul_le_mul_right (6 * Sheet.Z) hl
+    rw [Nat.add_mul] at *
+    omega
+  refine (shr_set (Skip b3 b2) (by decide) h X).trans (mul_le_mul' (qE_mono (le_of_eq ?_)) le_rfl)
+  have hZ : (Sheet.Z : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by decide +kernel)
+  have hZ3 : (Sheet.Z3 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by decide +kernel)
+  push_cast
+  field_simp
 
 attribute [local irreducible] signAttemptM
 

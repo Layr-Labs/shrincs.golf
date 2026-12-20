@@ -3,10 +3,6 @@ import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.Match.BudHard
 
-/-! # The 2,754 signing sheet
-The eight stopped-list numerators are inputs here. The rational inequalities are
-independent of how the stopped search and cache laws are discharged.
--/
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000
 
@@ -24,6 +20,7 @@ open Match2769 (signRate keyRate geom)
 open Match2769.Offers (listErr layer issue freshFail penalty skip)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
+def ER : Nat → Nat | 0 => 37 | 1 => 36 | _ => 37
 def X (i : Nat) := [36540,40605,36563,14319,25265,32099,46735].getD i 0
 def XK : Nat := 14351
 def HB (l : Nat) := Match2769.Offers.hard l
@@ -31,8 +28,9 @@ def FB (s : Nat) := HB (4+s)
 
 theorem room : ∀ l < 3, freshFail l ≤ 1 / 2^B (l+1) :=
   fun l hl => by simpa [layer, hl] using (Match2769.Offers.retry_room l (by omega) (by omega)).2
+
 theorem keygen_ok : keygen + XK + 55 = BUDGET_KEYGEN := by decide +kernel
-/-- Use the very shapes passed to the signer, including the guard levels. -/
+
 def tr (i : Nat) : Shp :=
   if i < 4 then Signer.shp (Scheme.htShape i) else Signer.shp (Scheme.ftsShape i)
 def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + hardAt r
@@ -55,12 +53,17 @@ theorem hard_values :
     · exact f
     · exact g
 
-/-- Fixed round costs, excluding the reread of the successful offer. -/
+theorem times : (∀ l < 3, mT l + HB l ≤ 2^21) ∧ ∀ s < 3, mF + FB s ≤ 2^21 := by decide +kernel
+
+theorem top_fail : ∀ i < 3, bound * errF (1/2^126) (tr (4+i)) ≤ 1/2^37 := by
+  intro i hi
+  interval_cases i
+  exacts [Signer.err_fts4.trans (by norm_num), Signer.err_fts5.trans (by norm_num), Signer.err_fts6]
+
 def FS (u : Nat) := if u = 16 then 781497 else if u = 32 then 816707 else 821315
 def opC : Nat := 0
 def sibC (l : Nat) := L l * (w l - 1) - Match2769.cut l + Match2769.nCalls l
 
-/-- Outward binary powering with exactly the significant bits of n. -/
 def powUp (x : Nat) : Nat → Nat → Nat
   | 0, _ => 2^64
   | f+1, n =>
@@ -71,8 +74,6 @@ def pw (x n : Nat) : ℚ := powUp x (n.log2+1) n / (2^64 : ℚ)
 def zpow (n : Nat) := pw 18446798701602677395 n
 def kpow (n : Nat) := pw 18447261662779191468 n
 
-/-- Root bounds before the residue correction, reserve for rare outcomes,
-and final direct factors, all scaled by 2^64. Index 7 prices keygen. -/
 def rootN (i : Nat) :=
   [20550574471547732263, 20799715580582559775, 20552179645961082208, 19243700799126430083,
    19879692527948682638, 20278645955841217985, 21166788281543371519, 27564778938841928609].getD i 0
@@ -97,8 +98,7 @@ theorem direct_ok : ∀ i < 7, i ≠ 3 →
   interval_cases i <;> decide +kernel
 theorem top_ok : ∀ i ∈ [3,7], penalty * (rootN i / (2^64 : ℚ)) + 1/2^64 ≤ direct i ∧
     direct i ≤ (if i = 3 then zpow (X 3) else kpow XK) := by decide +kernel
-/-- HT rows include a single accepted reread. The three F rows include it
-in FS+1 and charge another block on the failure path as in the cap. -/
+
 def rows : List Nat :=
   [tree 3, FS 16 + 1, FS 32 + 1, FS 64 + 1,
    tree 0 + 1, tree 1 + 1, tree 2 + 1, opC,
@@ -116,8 +116,6 @@ def success (g : ℚ) := stage 2 * stage 1 * stage 0 * g * zT 3
 def failure (f : ℚ) := failC 2 + stage 2 * (failC 1 + stage 1 * (failC 0 + stage 0 * f))
 def k (i : Nat) : ℚ := if i = 0 then 13501032898733703669354/10^18 else 18108037362269/10^18
 
-/-- Lower bounds on the charged affine expression for every owner count.
-Six more places keep the deduction at level 10 inside the rounded potential. -/
 def floorA : ℚ := 12968173340375013712509619253/10^24
 def floorB : ℚ := 17241128871037621004/10^24
 def floorAt (x : ℚ) := floorA + floorB*x

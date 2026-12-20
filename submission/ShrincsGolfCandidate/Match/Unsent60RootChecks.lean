@@ -2,10 +2,6 @@
 import ShrincsGolfCandidate.Match.PairTab
 import Mathlib.Data.Nat.ModEq
 
-/-! CDF checks for the upper joins of the top tree and the tilted searches.
-The first seven pairs of lengths use the exact labelled recurrence.
-The remaining blocks scale each bucket by a rational H/D and use
-cyclic convolution. PairUse assembles the checked rows for both rates. -/
 
 namespace ShrincsGolfCandidate.Match.Pair
 set_option Elab.async false
@@ -15,7 +11,6 @@ set_option maxRecDepth 8192
 
 namespace Cyclic
 
-/-- Traverse the previous counts in order, skipping zero weights. -/
 def weigh (c n t v : ℕ) (pos : Bool) :=
   let i := Nat.add t 1
   let a := Nat.mul (Nat.add c 1) i
@@ -87,10 +82,6 @@ private lemma low_eq (b h x : ℕ) : lowD (2^b) h x = x % (2^b)^h := by
 private lemma high_eq (b h x : ℕ) : highD b h x = x / (2^b)^h := by
   rw [highD, ← pow_mul]; exact Nat.shiftRight_eq_div_pow x _
 
-/- A uniform digit a represents a * units Y N. Modulo Y^N - 1
-its product with x uses only x mod (Y - 1). Subtract a uniform
-offset before multiplying. The upper digits of the residual often
-vanish in the first few products in an addition chain. -/
 theorem ones_mul (Y N : ℕ) (h : 0 < Y) : units Y N * (Y-1) = Y^N-1 := by
   apply Nat.div_mul_cancel
   induction N with
@@ -187,8 +178,6 @@ theorem short_eq (b N x y : ℕ) : short b N x y = fold b N (x*y) := by
     exact accept_eq (candidate_mod (Nat.le_of_ble_eq_true h.1.1) (Nat.le_of_ble_eq_true h.1.2)) h.2
   · rfl
 
-/-- Use shorter products only while the residual is concentrated near
-the origin. The cutoff counts the buckets in the left input. -/
 def slim (p : Grid) (limit : ℕ) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>
@@ -211,9 +200,6 @@ end Cyclic.Grid
 namespace Cyclic
 namespace PackedRow
 
-/- Spread a block of at most 512 consecutive 33-bit bounds into the
-grid radix. Each stage separates the two halves of every group by
-shifting the upper half to its new position. -/
 private theorem rep_succ {B : ℕ} (h : 1 < B) (n : ℕ) :
     units B (n+1) = B*units B n + 1 := by
   apply Nat.eq_of_mul_eq_mul_right (show 0 < B-1 by omega)
@@ -401,9 +387,6 @@ private theorem check_loop {b d : ℕ} (hb : 120 ≤ b) (hd : d < 2^64) (k p a r
       · rw [add_assoc, Nat.mod_add_div]
         exact ez'
 
-/-- The low k digits of z are all prefix sums, starting with a.
-After scaling, q contains the spare in each comparison. The masks
-certify that neither computation carries between slots. -/
 def scan (b d k p a r : ℕ) :=
   let B := 2^b
   let z := lowD B k (units B k * (p+a))
@@ -503,8 +486,6 @@ set_option exponentiation.threshold 5000000
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
 
-/-- For adjacent blocks at the same grid, project two certificates from
-one checked power. The shorter side list is a suffix of the longer. -/
 def both (p : Grid) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
   let v := p.power a
   let r := sides p.L c (n+h+t)
@@ -1596,9 +1577,6 @@ theorem ok256x219 : p256x219.block u256 256 173 219 23 g256x219 = true := by
   apply Grid.verify_ok 16
   decide +kernel
 
-/-! The 216, 54 and 60 bucket convolutions require nonbinary
-addition chains. The other three use the powers of two above and
-in Cert32. Each scale and each block is checked independently. -/
 def w2 := Grid.Tree.add .one .one
 def w3 := Grid.Tree.add w2 .one
 def w6 := Grid.Tree.add w3 w3

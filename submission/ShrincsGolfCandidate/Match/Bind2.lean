@@ -2,15 +2,19 @@
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
+
 namespace ShrincsGolfCandidate.S2769.Bind2
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs lvls sibOf leafAt_lt leafIdx_top)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery ftsEdgeOff)
 open ShrincsGolfCandidate.S2795.Red (asked Within within_bind within_hQuery getD_map_range)
+
 def Vals.sib (v : Vals) (p : HTPos) (l j : Nat) : Node :=
   v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1) ^^^ 1)
+
 def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : LayerOut where
   ctr := sc l (htTree l p.nat) (p.leafAt l)
   nonce := v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
@@ -18,6 +22,7 @@ def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : La
     v.cv l (htTree l p.nat) (p.leafAt l) c (htWidth l c - 1 - ((sw l (htTree l p.nat) (p.leafAt l)).getD []).getD c 0)
   path := v.auth0 p l :: (List.range (lvls l (p.leafAt l) + 1)).map (v.sib p l)
   top := if l = 3 then (0, 0) else v.msg p (l + 1)
+
 def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   top := v.msg g.pos 0
   guard := v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2)
@@ -25,20 +30,25 @@ def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
     v.ed g.pos.nat r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt g.pos.U (g.owner r) r d - g.ch.digitAt g.pos.U r d)
   path := (List.range g.pos.uLog).map fun j => v.tr g.pos.nat j (g.owner 0 / 2 ^ j ^^^ 1)
   nonce := v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 2)
+
 def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : MRVal) (g : GoodDigest) : ParsedSig :=
   mkSig r g.pos (honestFts v g) fun l => [honestLayer v sw sc g.pos 0, honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2,
     honestLayer v sw sc g.pos 3].getD l (honestLayer v sw sc g.pos 3)
+
 def Vals.topSib (v : Vals) (lf3 : Nat) : Node := v.nd 3 0 8 (leafIdx 3 lf3 / 2 ^ (lvls 3 lf3 + 1) ^^^ 1)
 def carryOf (v : Vals) (lf3 : Nat) : Nat := (authTopStrip (v.topSib lf3)).2
+
 theorem sib_top (v : Vals) (p : HTPos) : v.sib p 3 (lvls 3 (p.leafAt 3)) = v.topSib p.lf3.val := by
   unfold Vals.sib Vals.topSib
   rw [(leafIdx_top 3 (by decide) _ (leafAt_lt p 3 (by decide))).2, tree_three]; rfl
+
 theorem range_map_add {α : Type} (f : Nat → α) (a b : Nat) : (List.range a).map f ++ (List.range b).map (fun j => f (a + j)) = (List.range (a + b)).map f := by
   rw [List.range_add, List.map_append, List.map_map]; rfl
 theorem range_map_five {α : Type} (f : Nat → α) (a b c d e : Nat) : (List.range a).map f ++ (List.range b).map (fun j => f (a + j)) ++
     (List.range c).map (fun j => f (a + b + j)) ++ (List.range d).map (fun j => f (a + b + c + j)) ++ (List.range e).map (fun j => f (a + b + c + d + j)) =
       (List.range (a + b + c + d + e)).map f := by simp only [range_map_add]
 theorem edgeOff_list : (List.range 15).flatMap (fun r => (List.range (roundL r)).map fun d => ftsEdgeOff r + d) = List.range 46 := by decide +kernel
+
 def At (P : Nat → Node → Prop) (a n : Nat) (L : List Node) : Prop := L.length = n ∧ ∀ i < n, P (a + i) (L.getD i 0)
 theorem At.append {P : Nat → Node → Prop} {a n m : Nat} {A B : List Node} (h1 : At P a n A) (h2 : At P (a + n) m B) : At P a (n + m) (A ++ B) := by
   refine ⟨by rw [List.length_append, h1.1, h2.1], fun i hi => ?_⟩
@@ -49,11 +59,14 @@ theorem At.append {P : Nat → Node → Prop} {a n m : Nat} {A B : List Node} (h
     rwa [show a + n + (i - n) = a + i by omega] at this
 theorem At.range {P : Nat → Node → Prop} {a n : Nat} {f : Nat → Node} (h : ∀ i < n, P (a + i) (f i)) : At P a n ((List.range n).map f) :=
   ⟨by simp, fun i hi => by rw [getD_map_range f 0 hi]; exact h i hi⟩
+
 theorem top_strip {pkSum rem c t : Nat} {cur y : Node} (hc : c < HMSG_T)
     (hj : authTopJoin rem c = some t) (e : topJoin pkSum t cur = y) : authTopStrip y = (rem, c) :=
   top_strip_r5 hc hj e
+
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
+
 theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → Node × Node} (hf : FtsOk v sd g sg)
     (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     At (fun j x => ∃ cur, sibAt g.pos sg j cur = x) 0 N_MERKLE (sentNodes (honestFts v g) fun l => [honestLayer v sw sc g.pos 0,
@@ -79,6 +92,7 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → N
   rw [show g.pos.uLog + layLen g.pos 0 + layLen g.pos 1 + layLen g.pos 2 + layLen g.pos 3 = N_MERKLE from laySlot_four g.pos, ← low 0 (by decide),
     ← low 1 (by decide), ← low 2 (by decide), ← last] at key
   exact key
+
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
     (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
@@ -136,6 +150,7 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     dsimp only at *
     subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
   exact key _ _ rfl hctr hnon htop hrem hf.guard hchains hhi hstream
+
 def verifyBody (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
     (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
     (pad : HTPos → ParsedSig → Bool)
@@ -163,6 +178,7 @@ def verifyBody (decoded : Option ParsedSig) (query : RVal → Message → Query)
               | some (m3, _) => match ← lay gd.pos sg ps authTop 3 m3 with
                 | none => pure false
                 | some (_, pk') => pure (pk' == pk)
+
 theorem verifyBody_extract (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
     (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
     (pad : HTPos → ParsedSig → Bool)
@@ -231,6 +247,7 @@ theorem verifyBody_extract (decoded : Option ParsedSig) (query : RVal → Messag
   have hpk : pk' = pk := beq_iff_eq.1 hver
   exact ⟨sg, g, c, authTop, m0, m1, m2, m3, m4, r1, r2, r3, pk',
     rfl, hq, hm, hj, hpad, hm0, h0, h1, h2, h3, hpk, hwf, hw0, hw1, hw2, hw3⟩
+
 theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig =
     verifyBody (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
@@ -238,6 +255,7 @@ theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
   unfold verifyIdeal verifyBody
   generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join
   as_aux_lemma => rfl
+
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
@@ -272,17 +290,7 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
     exact if_pos hcar.symm
   · obtain ⟨ds, e, _⟩ := (ho l hl).word
     rw [e]; rfl
-theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × MRVal × GoodDigest)}
-    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) {msg : Message} {sig : Sig}
-    (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
-    Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
-    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
-      CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
-  refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
-  obtain ⟨e1, e2⟩ := wireHMsg_inj he
-  replace e1 := widen_inj e1
-  have e3 := hlog x hx
-  rw [e1, e2, hd] at e3
-  rw [e, e1, e2, Option.some.inj e3]
+
 end
+
 end ShrincsGolfCandidate.S2769.Bind2

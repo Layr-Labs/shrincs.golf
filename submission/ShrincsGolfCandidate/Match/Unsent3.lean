@@ -2,13 +2,11 @@
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.UnsentBudFail
 
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
 
 open Shp
-
 
 noncomputable def geo (x : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, F => F 0
@@ -60,30 +58,6 @@ theorem geo_tilt {x z y : ℝ} (hx : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - 
       _ ≤ x * z * F 1 + (1 - x) * z * (x * z / y * geo y C fun m => F (m + 1)) := by gcongr
       _ = _ := by rw [mul_add, e3, e2]; ring
 
-theorem geo_assoc {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) : ∀ (C : ℕ) {F G : ℕ → ℝ}, Monotone F → Monotone G →
-    geo x C F * geo x C G ≤ geo x C fun m => F m * G m
-  | 0, _, _, _, _ => le_rfl
-  | 1, F, G, _, _ => by simp only [geo]; nlinarith
-  | C + 2, F, G, hF, hG => by
-    have low : ∀ (C : ℕ) (a : ℝ) (H : ℕ → ℝ), (∀ m, a ≤ H m) → a ≤ geo x C H := fun C => by
-      induction C with
-      | zero => exact fun a H h => h 0
-      | succ C ih => intro a H h; simp only [geo]; nlinarith [h 1, ih a (fun m => H (m + 1)) fun m => h _]
-    have ih := geo_assoc h0 h1 (C + 1) (F := fun m => F (m + 1)) (G := fun m => G (m + 1)) (fun a b h => hF (by omega)) fun a b h => hG (by omega)
-    have f := low (C + 1) (F 1) (fun m => F (m + 1)) fun m => hF (by omega)
-    have g := low (C + 1) (G 1) (fun m => G (m + 1)) fun m => hG (by omega)
-    change (x * F 1 + (1 - x) * geo x (C + 1) fun m => F (m + 1)) * (x * G 1 + (1 - x) * geo x (C + 1) fun m => G (m + 1)) ≤
-      x * (F 1 * G 1) + (1 - x) * geo x (C + 1) fun m => F (m + 1) * G (m + 1)
-    generalize geo x (C + 1) (fun m => F (m + 1)) = a at *
-    generalize geo x (C + 1) (fun m => G (m + 1)) = b at *
-    have := mul_le_mul_of_nonneg_left ih (by linarith : 0 ≤ 1 - x)
-    have := mul_nonneg (mul_nonneg h0 (by linarith : 0 ≤ 1 - x)) (mul_nonneg (sub_nonneg.2 f) (sub_nonneg.2 g))
-    nlinarith
-
-theorem plain_false : ∃ (x z y : ℝ) (C : ℕ) (F : ℕ → ℝ), 0 < x ∧ x ≤ 1 ∧ 1 ≤ z ∧ y = 1 - (1 - x) * z ∧ 0 < y ∧ Monotone F ∧ (∀ m, 0 ≤ F m) ∧
-    x * z / y * geo x C F < geo x C fun m => z ^ m * F m :=
-  ⟨1 / 2, 3 / 2, 1 / 4, 6, fun m => m, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, fun _ _ h => Nat.cast_le.2 h, fun m => Nat.cast_nonneg m, by norm_num [geo]⟩
-
 def tries {ι V : Type*} (A : V → Bool) (f : ι → V) : List ι → ℕ
   | [] => 0
   | i :: I => if A (f i) then 1 else tries A f I + 1
@@ -91,10 +65,6 @@ def tries {ι V : Type*} (A : V → Bool) (f : ι → V) : List ι → ℕ
 theorem tries_congr {ι V : Type*} (A : V → Bool) {f g : ι → V} : ∀ {I : List ι}, (∀ i ∈ I, f i = g i) → tries A f I = tries A g I
   | [], _ => rfl
   | i :: I, h => by rw [tries, tries, h i (by simp), tries_congr A fun j hj => h j (by simp [hj])]
-
-theorem tries_le {ι V : Type*} (A : V → Bool) (f : ι → V) : ∀ I : List ι, tries A f I ≤ I.length
-  | [] => le_rfl
-  | i :: I => by have := tries_le A f I; rw [tries, List.length_cons]; split_ifs <;> omega
 
 section
 variable {V ι : Type} [Fintype V] [Nonempty V] [Fintype ι] [DecidableEq ι]
@@ -127,7 +97,6 @@ theorem ex_tries (A : V → Bool) {x : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ)
       ex_coord i (fun v => 1 - if A v then (1 : ℝ) else 0) _ hc, expect_sub_distrib, hx, Fintype.expect_const, Fintype.expect_const, ex_tries A hx I hI fun m => F (m + 1)]
     rfl
 end
-
 
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) (A : V → Bool)
@@ -260,23 +229,9 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
   refine (ex_le_ex fun g => (left g).trans (mul_le_mul_of_nonneg_left (chord g) (Real.exp_pos _).le)).trans (le_of_eq ?_)
   rw [← mul_expect, expect_add_distrib, ← mul_expect, mean, Fintype.expect_const]
 
-theorem MoU_le [Nonempty V] {x z y : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) else 0) = x) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z) (y0 : 0 < y) (b C : ℕ) (l r : Shp)
-    (hb : Bal fun v => res b (π v)) (hc : l.cap = r.cap) (Al Ar : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ Al j) (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ Ar j) (q : ℕ → ℝ)
-    (hq : ∀ s < l.cap + l.cap, sv (Fin (bins b)) y ((s + 1) / 2) (s / 2) ≤ q s)
-    (hG : ∀ s < l.cap + l.cap, z ^ s * (Al ((s + 1) / 2) * Ar (s / 2)) ≤ z ^ (s + 1) * (Al ((s + 1 + 1) / 2) * Ar ((s + 1) / 2))) :
-    MoU π res A z (join b C l r) ≤ x * z / y * (Al 0 * Ar 0 + ∑ s ∈ range (l.cap + l.cap), q s *
-      (z ^ (s + 1) * (Al ((s + 1 + 1) / 2) * Ar ((s + 1) / 2)) - z ^ s * (Al ((s + 1) / 2) * Ar (s / 2)))) := by
-  classical
-  have y1 : y ≤ 1 := by rw [hy]; nlinarith
-  rw [MoU_eq π res A hx]
-  refine (geo_tilt hx1 hz hy y0 _ _ fun m => expect_nonneg fun o _ => by split_ifs <;> positivity).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  refine (geo_mono y0.le y1 _ fun m _ => Mo_join π res z hz b C m l r hb hc Al Ar hA hB (fun s => pT (Fin (bins b)) ((s + 1) / 2) (s / 2) m) (fun _ _ => le_rfl) hG).trans ?_
-  rw [geo_lin y _ _ _ _ fun s m => pT (Fin (bins b)) ((s + 1) / 2) (s / 2) m]
-  refine add_le_add_right (sum_le_sum fun s hs => mul_le_mul_of_nonneg_right ((geo_pT y1 _ _ _).trans (hq s (mem_range.1 hs))) (sub_nonneg.2 (hG s (mem_range.1 hs)))) _
 end
 
 end ShrincsGolfCandidate.Match
-
 
 namespace ShrincsGolfCandidate.S2769.Signer
 
@@ -492,20 +447,6 @@ theorem V_unsent_of_tail (plain : Plain c) (A : Ans → Bool) (p : OracleComp Ha
     · rw [MoU]
     · rw [ShrincsGolfCandidate.Match.ex_prod, pr]
       exact Finset.expect_congr rfl fun o _ => by by_cases g : Goodn merkleNodeOf rsd (shp t) o <;> simp [g]
-
-theorem V_unsent_le (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
-    (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ lzyU merkleNodeOf rsd A (shp t) (orcT h c t k 0)) (hh : ∀ h : Hash, compBlocks h p ≤ C) {c0 : RCache}
-    (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp t) + errG (1 / 2 ^ 126) (shp t) * z ^ C) := by
-  simpa only [one_mul] using
-    V_unsent_of_tail c plain A p hc hf hw 1 le_rfl hb.bal.tail hg hh h0 h2 z hz
-
-theorem V_searchU_le (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k C : Nat} (hc : AskInjAt c (.join b n tl tr) k 0)
-    (hf : Fits (.join b n tl tr) k) (hw : WFt (.join b n tl tr)) (hb : Bits (.join b n tl tr)) (hh : ∀ h : Hash, compBlocks h (searchU c A rest (.join b n tl tr) k) ≤ C) {c0 : RCache}
-    (h0 : ∀ k' i n a b, c0 (c.ask k' i n a b) = none) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) (searchU c A rest (.join b n tl tr) k) c0 ≤
-      ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp (.join b n tl tr)) + errG (1 / 2 ^ 126) (shp (.join b n tl tr)) * z ^ C) :=
-  V_unsent_le c plain A _ hc hf hw hb (fun h hg => searchU_lazy h c plain h1 A rest hw hg) hh (BudU.fresh_at h0 _ k) (fun _ => h0 ..) z hz
 
 end
 

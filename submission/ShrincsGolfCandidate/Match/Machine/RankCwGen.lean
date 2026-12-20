@@ -38,12 +38,6 @@ private theorem getReg_setPC_setReg_eq (s : MachineState) (rd : Reg) (v p : Word
     ((s.setReg rd v).setPC p).getReg rd = v := by
   change (s.setReg rd v).getReg rd = v; exact MachineState.getReg_setReg_eq h
 
-private theorem rp_setPC_setReg (s : MachineState) (rd : Reg) (v p : Word) :
-    RegsPreserved [rd] s ((s.setReg rd v).setPC p) := by
-  intro r hr; change (s.setReg rd v).getReg r = s.getReg r
-  have hne : r ≠ rd := by simpa using hr
-  exact MachineState.getReg_setReg_ne s rd r v hne.symm
-
 private theorem code_sub {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     (i n : Nat) (h : i + n ≤ 84) (hlo : 13 ≤ i := by decide) :
     CodeAt im (pc + W (4 * i)) (sl i n) := by
@@ -134,8 +128,6 @@ private theorem packWord_init {d0 d1 d2 rem2 : Nat}
   simp only [packWord, BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, W]
   have hlt : d0 + d1 * 2 ^ 8 + d2 * 2 ^ 16 + (rem2 - d2) * 2 ^ 24 < 2 ^ 32 := by omega
   rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega : _ < 2 ^ 64)]
-
-/-! ### Helper lemmas for `Emitted`, `RegsPreserved`, and `BitSt` monotonicity -/
 
 private def Emitted (s t : MachineState) (dst : Nat) (xs : List Cell) : Prop :=
   Stream t dst xs ∧ Frame dst (dst + 4 * xs.length) s t
@@ -317,9 +309,6 @@ private theorem fetch_at {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
   rw [heq] at hsub
   exact (CodeAt.fetch_at hsub 0 _ rfl s (by simpa [BitVec.add_zero] using hpc))
 
-/-! ### Loop simulation lemmas -/
-
-/-- `emit_loop` (PC `67` -> `71`): writes `w` copies of `cell` (`w ≥ 1`) in `4 * w` steps. -/
 private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71)) :
     ∀ (w dst : Nat) (cell : Cell) (s : MachineState),
       1 ≤ w → w < 2 ^ 32 → dst % 4 = 0 → dst + 4 * w ≤ MEMORY_BYTES →
@@ -397,7 +386,6 @@ private theorem emit_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
         simpa [List.replicate_succ] using he
       · rw [htx9]; exact W_congr (by omega)
 
-/-- `d2_loop` (PC `58` -> `74`): executes `n ≥ 1` iterations from `d2` up to `d2 + n - 1`. -/
 private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -644,7 +632,6 @@ private theorem d2_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         rp_sub (rp_trans hu5_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append, List.length_replicate]; exact W_congr (by omega)
 
-/-- `d1_loop` (PC `43` -> `76`): executes `n ≥ 1` iterations from `d1` up to `d1 + n - 1`. -/
 private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -692,8 +679,6 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
     set d2hi := min td.c2 rem2
     set loCost := if td.c3 ≤ rem2 then 3 else 4
     set hiCost := if td.c2 < rem2 then 2 else 3
-    -- Step A: bD2A (43..45) -> bD2C (47..48) or bD2B (46..48) -> bD2E (50) or bD2D (49..50)
-    -- Total steps from 43 to AFTER 50 (PC = if d2hi < d2lo then 74 else 51): loCost + hiCost + 1!
     have hpre :
         ∃ u2, Steps im s (loCost + hiCost + 1) (loCost + hiCost + 1) u2 ∧
           u2.pc = (if d2hi < d2lo then pc + W (4 * 74) else pc + W (4 * 51)) ∧
@@ -814,7 +799,6 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
           by simp only [u2, SymState.toState_getReg, RegFile.get, BinOp.eval, bD2D.res, E.eval, hum_x29, BitVec.add_zero, hd2hi],
           rp_sub (rp_trans hum_rp hu2_rp) (by decide)⟩
     obtain ⟨u2, hsu2, hu2_pc, hu2_mem, hu2_x29, hu2_x25, hu2_x7, hu2_rp⟩ := hpre
-    -- Step B: reach PC 74 with (d2Out, d2Steps, bs1)
     set d2Res := if d2hi < d2lo then ([], 1, bs) else
       let r := runD2 td d0 d1 rem2 d2lo (d2hi + 1 - d2lo) bs; (r.1, 8 + r.2.1, r.2.2)
     set d2Out := d2Res.1
@@ -893,7 +877,6 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         exact ⟨he3.1, ⟨fun i ha hi ho => (he3.2.slot i ha hi ho).trans (by simp [read, MachineState.getWord32, huw_mem]),
           fun q hq => (he3.2.mem q hq).trans (huw_mem q)⟩⟩
     obtain ⟨u3, hsu3, hu3_pc, he3, hu3_x9, hu3_x11, hu3_x12, hu3_x13, hu3_rp⟩ := hbody
-    -- Step C: bD1Next (74..75, 2 steps)
     have hc1N := code_sub hc 74 2 (by decide)
     let p4 := bD1Next.res.pc.eval u3 + ((pc + W (4 * 74)) - 0x1000#64)
     let u4 := bD1Next.res.st.toState u3 p4
@@ -960,7 +943,6 @@ private theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
         rp_sub (rp_trans hu4_rps htrp) (by decide)⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
 
-/-- `d0_loop` (PC `38` -> `78`): executes `n ≥ 1` iterations from `d0` up to `d0 + n - 1`. -/
 private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {td : TabDesc} (hvd : ValidDesc td) :
@@ -1006,7 +988,6 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
     set rem1 := td.E - d0
     set d1max := min td.c1 rem1
     set initCost := if td.c1 < rem1 then 4 else 5
-    -- Step A: bD1A (38..40) + bD1C (42) or bD1B (41..42) -> PC 43 in initCost steps
     have hpre :
         ∃ u1, Steps im s initCost initCost u1 ∧ u1.pc = pc + W (4 * 43) ∧
           (∀ q, u1.getMem q = s.getMem q) ∧
@@ -1065,7 +1046,6 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
           by simp only [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bD1B.res, E.eval, W],
           rp_sub (rp_trans hua_rp hu1_rp) (by decide)⟩
     obtain ⟨u1, hsu1, hu1_pc, hu1_mem, hu1_x28, hu1_x27, hu1_x24, hu1_rp⟩ := hpre
-    -- Step B: d1_run
     set r1 := runD1 td d0 rem1 0 (d1max + 1) bs
     have hidx1 : r1.2.2.idx ≤ 38 := le_trans (runD0_idx_le td n (d0 + 1) r1.2.2) hidx
     have hdst1 : dst + 4 * r1.1.length ≤ 0xfff7b0 := by simp only [List.length_append] at hdst; omega
@@ -1091,7 +1071,6 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
     have he2s : Emitted s u2 dst r1.1 :=
       ⟨he2.1, ⟨fun i ha hi ho => (he2.2.slot i ha hi ho).trans (by simp [read, MachineState.getWord32, hu1_mem]),
         fun q hq => (he2.2.mem q hq).trans (hu1_mem q)⟩⟩
-    -- Step C: bD0Next (76..77, 2 steps)
     have hc0N := code_sub hc 76 2 (by decide)
     let p3 := bD0Next.res.pc.eval u2 + ((pc + W (4 * 76)) - 0x1000#64)
     let u3 := bD0Next.res.st.toState u2 p3
@@ -1159,7 +1138,6 @@ private theorem d0_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)
                W (dst + 4 * (r1.1.length + (runD0 td (d0 + 1) (n' + 1) r1.2.2).1.length))
         exact W_congr (by omega)
 
-/-- One table (PC `13` -> `82`). -/
 private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES)
     {ti dst : Nat} {bs : BitSt} {s : MachineState}
@@ -1192,7 +1170,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
   have hvd : ValidDesc td := descWords_valid ti hti
   have hvd' := hvd
   obtain ⟨hc0, hc1, hc2, hc3, hE, hbw, hbits1, hbits8, hfl⟩ := hvd
-  -- Phase 1: 8 x lbu (idx 13..20)
   have h8lbu :
       ∃ u1, Steps im s 8 8 u1 ∧ u1.pc = pc + W (4 * 21) ∧
         (∀ q, u1.getMem q = s.getMem q) ∧
@@ -1258,7 +1235,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
           s4.2.2.2.2 r hn.2.2.2.2.1, s3.2.2.2.2 r hn.2.2.2.1, s2.2.2.2.2 r hn.2.2.1,
           s1.2.2.2.2 r hn.2.1, s0.2.2.2.2 r hn.1]
   obtain ⟨u1, hsu1, hu1_pc, hu1_mem, hu1_14, hu1_15, hu1_16, hu1_17, hu1_18, hu1_19, hu1_20, hu1_22, hu1_rp⟩ := h8lbu
-  -- Phase 2: bMask (21..25, 5 steps) + optional cap header (26..33, 8 steps) -> PC 34
   set capOut := if td.flags % 2 = 1 then capCells td else []
   set capCost := if td.flags % 2 = 1 then 21 else 13
   have hcap :
@@ -1293,7 +1269,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
         (hum_rp .x9 (by decide)).trans ((hu1_rp .x9 (by decide)).trans hx9)
       have hdstc : dst + 16 ≤ MEMORY_BYTES := by
         simp only [runTab, if_pos hfl1, List.length_append, capCells] at hdst; omega
-      -- idx 26: lwu x5, 0(x8)
       have hf26 : fetch im um = some (.base (.LWU .x5 .x8 0#12)) := (fetch_at hc 26 (by decide) hum_pc).trans rfl
       have hs26 := step_lwu hf26 (a := src + 8 * ti) (by rw [hum_x8]; simp [signExtend12, W]) (by omega) (by omega)
       set c1 := (um.setReg .x5 ((read um (src + 8 * ti)).zeroExtend 64)).setPC (um.pc + 4)
@@ -1302,7 +1277,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
         have hr : read um (src + 8 * ti) = read s (src + 8 * ti) := by
           simp [read, MachineState.getWord32, hum_mem]
         rw [hr, dataAt_low32 hdesc hsrc_al (by rw [descWords_len]; exact hti) (by omega), decodeDesc_packWord w]
-      -- idx 27: sw x5, 0(x9)
       have hc1_pc : c1.pc = pc + W (4 * 27) := by simp only [c1, MachineState.setPC, hum_pc, W]; bv_omega
       have hf27 : fetch im c1 = some (.base (.SW .x9 .x5 0#12)) := (fetch_at hc 27 (by decide) hc1_pc).trans rfl
       have hs27 := step_sw hf27 (a := dst) (by rw [show c1.getReg .x9 = W dst from hum_x9]; simp [signExtend12, W]) hd (by omega)
@@ -1313,7 +1287,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
           rw [hc1_x5]; apply BitVec.eq_of_toNat_eq; simp [BitVec.zeroExtend, BitVec.truncate]
         have e := Emitted.one c1 (packWord td.c0 td.c1 td.c2 td.c3) hd (by omega)
         exact e.congr2 (fun q => (hum_mem q).symm) (fun q => by change (c1.setWord32 (W dst) ((c1.getReg .x5).truncate 32)).getMem q = _; rw [ht])
-      -- idx 28..29: bCapMid (2 steps)
       have hcCM := code_sub hc 28 2 (by decide)
       let pc3 := bCapMid.res.pc.eval c2 + ((pc + W (4 * 28)) - 0x1000#64)
       let c3 := bCapMid.res.st.toState c2 pc3
@@ -1327,25 +1300,21 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
         intro r hr
         have hne : r ≠ .x5 := by simp at hr; exact hr
         exact (h1 r hr).trans (MachineState.getReg_setReg_ne um .x5 r _ hne.symm)
-      -- idx 30: sw x5, 4(x9)
       have hf30 : fetch im c3 = some (.base (.SW .x9 .x5 4#12)) := (fetch_at hc 30 (by decide) hc3_pc).trans rfl
       have hs30 := step_sw hf30 (a := dst + 4) (by
         rw [(hc3_rp .x9 (by decide)).trans hum_x9]; simp [signExtend12, W, ← BitVec.ofNat_add]) (by omega) (by omega)
       set c4 := (c3.setWord32 (W (dst + 4)) ((c3.getReg .x5).truncate 32)).setPC (c3.pc + 4)
       have hc4_pc : c4.pc = pc + W (4 * 31) := by simp only [c4, MachineState.setPC, hc3_pc, W]; bv_omega
-      -- idx 31: sw x0, 8(x9)
       have hf31 : fetch im c4 = some (.base (.SW .x9 .x0 8#12)) := (fetch_at hc 31 (by decide) hc4_pc).trans rfl
       have hs31 := step_sw hf31 (a := dst + 8) (by
         rw [show c4.getReg .x9 = W dst from (hc3_rp .x9 (by decide)).trans hum_x9]; simp [signExtend12, W, ← BitVec.ofNat_add]) (by omega) (by omega)
       set c5 := (c4.setWord32 (W (dst + 8)) ((c4.getReg .x0).truncate 32)).setPC (c4.pc + 4)
       have hc5_pc : c5.pc = pc + W (4 * 32) := by simp only [c5, MachineState.setPC, hc4_pc, W]; bv_omega
-      -- idx 32: sw x0, 12(x9)
       have hf32 : fetch im c5 = some (.base (.SW .x9 .x0 12#12)) := (fetch_at hc 32 (by decide) hc5_pc).trans rfl
       have hs32 := step_sw hf32 (a := dst + 12) (by
         rw [show c5.getReg .x9 = W dst from (hc3_rp .x9 (by decide)).trans hum_x9]; simp [signExtend12, W, ← BitVec.ofNat_add]) (by omega) (by omega)
       set c6 := (c5.setWord32 (W (dst + 12)) ((c5.getReg .x0).truncate 32)).setPC (c5.pc + 4)
       have hc6_pc : c6.pc = pc + W (4 * 33) := by simp only [c6, MachineState.setPC, hc5_pc, W]; bv_omega
-      -- idx 33: bCapEnd (1 step)
       have hcCE := code_sub hc 33 1 (by decide)
       let p2 := bCapEnd.res.pc.eval c6 + ((pc + W (4 * 33)) - 0x1000#64)
       let u2 := bCapEnd.res.st.toState c6 p2
@@ -1395,7 +1364,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
         rp_sub hum_rp (by decide)⟩
       · simpa using (hum_rp .x9 (by decide)).trans ((hu1_rp .x9 (by decide)).trans hx9)
   obtain ⟨u2, hsu2, hu2_pc, he2, hu2_x9, hu2_x21, hu2_rp⟩ := hcap
-  -- Phase 3: d0 init (34..37) -> PC 38 in d0InitCost steps
   set d0max := min td.c0 td.E
   set d0InitCost := if td.c0 < td.E then 3 else 4
   have hd0i :
@@ -1447,7 +1415,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
         by simp only [u3, SymState.toState_getReg, RegFile.get, BinOp.eval, bD0B.res, E.eval, W],
         rp_sub (rp_trans hua_rp hu3_rp) (by decide)⟩
   obtain ⟨u3, hsu3, hu3_pc, hu3_mem, hu3_x26, hu3_x23, hu3_rp⟩ := hd0i
-  -- Phase 4: d0_run
   set r0 := runD0 td 0 (d0max + 1) bs
   have hdst0 : dst + 4 * capOut.length + 4 * r0.1.length ≤ 0xfff7b0 := by
     change dst + 4 * ((capOut ++ r0.1) ++ (if (td.flags / 2) % 2 = 1 then [0#32] else [])).length ≤ 0xfff7b0 at hdst
@@ -1483,7 +1450,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
     (hu4_rp .x10 (by decide)).trans ((hu3_s .x10 (by decide)).trans hx10)
   have hu4_x31 : u4.getReg .x31 = 0xffffffffff010000#64 :=
     (hu4_rp .x31 (by decide)).trans ((hu3_s .x31 (by decide)).trans hx31)
-  -- Phase 5: bPadChk (78..79) + optional sw + bPadAdv (80..81) -> PC 82
   set padOut := if (td.flags / 2) % 2 = 1 then [0#32] else []
   set padCost := if (td.flags / 2) % 2 = 1 then 4 else 2
   have hcPC := code_sub hc 78 2 (by decide)
@@ -1587,7 +1553,6 @@ private theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13
     (htrp .x13 (by decide)).trans hu4_x13,
     (htrp .x31 (by decide)).trans hu4_x31⟩
 
-/-- Loop over the remaining `k = 6 - ti` tables (`1 ≤ k`, PC `13` -> `84`). -/
 private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 13)) (sl 13 71))
     {src : Nat} (hsrc_al : src % 8 = 0) (hsrc_lo : 0xfff7b0 ≤ src) (hsrc_hi : src + 352 ≤ MEMORY_BYTES) :
     ∀ (k ti dst : Nat) (bs : BitSt) (s : MachineState),
@@ -1636,7 +1601,6 @@ private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
     change u1.getReg .x11 = W (src + 48 + 8 * rt.2.2.idx) at hu1_x11
     change (rt.2.2.avail ≠ 0 → u1.getReg .x12 = rt.2.2.buf) at hu1_x12
     change u1.getReg .x13 = W rt.2.2.avail at hu1_x13
-    -- bTabNext (82..83, 2 steps)
     have hcTN := code_sub hc 82 2 (by decide)
     let p2 := bTabNext.res.pc.eval u1 + ((pc + W (4 * 82)) - 0x1000#64)
     let u2 := bTabNext.res.st.toState u1 p2
@@ -1699,112 +1663,6 @@ private theorem tabs_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W (4 * 1
       refine ⟨t, hstep1.trans ht, htp, (he1.congr (mem_toState_nil rfl u1 p2)).append hte hd (by omega), ?_, htx11⟩
       · rw [htx9, List.length_append]; exact W_congr (by omega)
 
-/-! ### Top-level installation theorem -/
-
-theorem cw_install {im : Image} {pc : Word} {s : MachineState}
-    (hc : CodeAt im pc code) (hp : s.pc = pc)
-    (hm : DataAt (part 6) 0xfffb20 s)
-    (hpkt : DataAt packet 0xfffb30 s) :
-    ∃ t, Steps im s 23391 23391 t ∧ t.pc = pc + 340#64 ∧
-      DataAt (part 6) 0xffcf70 t ∧
-      DataAt (serial expectedCells) 0xffcf80 t ∧
-      MemEqOutside [(0xffcf70, 0xfff7b0)] s t ∧
-      t.getReg .x8 = W 0xfffc90 ∧ t.getReg .x9 = W 0xfff7b0 := by
-  have hm_len : (part 6).length = 16 := by decide +kernel
-  -- Step 1: bEntry (idx 0..12, 13 steps)
-  have hcE : CodeAt im pc (sl 0 13) := by
-    have h := CodeAt.sub hc 0 13 (by rw [code_len]; decide)
-    rwa [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h
-  have hcLoop : CodeAt im (pc + W (4 * 13)) (sl 13 71) :=
-    CodeAt.sub hc 13 71 (by rw [code_len]; decide)
-  have hob : bEntry.res.obligs s := by
-    simp only [bEntry.res, Result.obligs, Oblig.all]
-  let p1 := bEntry.res.pc.eval s + (pc - 0x1000#64)
-  let u1 := bEntry.res.st.toState s p1
-  have hs1 : Steps im s 13 13 u1 := symRun_reloc bEntry rfl hcE s hp hob
-  have hu1_pc : u1.pc = pc + W (4 * 13) := by
-    simp only [u1, p1, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bEntry.res, E.eval]
-    simpa [W] using bv_reloc_pc0 pc 52
-  have hu1_masks : DataAt (part 6) 0xffcf70 u1 := by
-    intro i hi
-    rw [hm_len] at hi
-    have i2 : i = 0 ∨ i = 1 := by omega
-    rcases i2 with rfl | rfl
-    · exact hm 0 (by rw [hm_len]; decide)
-    · exact hm 1 (by rw [hm_len]; decide)
-  have hu1_out : MemEqOutside [(0xffcf70, 0xffcf80)] s u1 := by
-    change MemEqOutside _ s (bEntry.res.st.toState s p1)
-    apply SymState.memEqOutside
-    intro kv hk b hb
-    simp only [bEntry.res, List.mem_cons, List.not_mem_nil, or_false] at hk
-    have out := hb _ (List.mem_cons_self ..)
-    rcases hk with rfl | rfl <;> rintro rfl
-    · exact (by decide : ¬((W 0xffcf78).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf78).toNat)) out
-    · exact (by decide : ¬((W 0xffcf70).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf70).toNat)) out
-  -- Split packet into descWords (48 B at 0xfffb30) and weightWords (304 B at 0xfffb60)
-  have hpkt_eq : packet = wordsLE descWords ++ wordsLE weightWords := by
-    simp only [packet, descWords, weightWords, wordsLE, ← List.flatMap_append, List.take_append_drop]
-  rw [hpkt_eq] at hpkt
-  obtain ⟨hd0, hw0⟩ := split_data (b := 0xfffb60) hpkt (by rw [wordsLE_length, descWords_len]) (by rw [wordsLE_length, descWords_len])
-  have hdesc1 : DataAt (wordsLE descWords) 0xfffb30 u1 :=
-    DpBoot.keep_data hd0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, descWords_len]; decide)
-  have hwt1 : DataAt (wordsLE weightWords) 0xfffb60 u1 :=
-    DpBoot.keep_data hw0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, weightWords_len]; decide)
-  -- Step 2: tabs_run (23377 steps)
-  have hstats := expected_stats
-  have hdrop0 : descWords.drop 0 = descWords := rfl
-  obtain ⟨u2, hsu2, hu2_pc, he2, hu2_x9, hu2_x11⟩ :=
-    tabs_run hcLoop (src := 0xfffb30) (by decide) (by decide) (by decide)
-      6 0 0xffcf80 ⟨0, 0#64, 0⟩ u1 (by decide) rfl (by decide) (by decide)
-      (by rw [hdrop0]; exact hstats.2.2.le)
-      (by rw [hdrop0]; change 0xffcf80 + 4 * expectedCells.length ≤ 0xfff7b0; rw [hstats.1])
-      hdesc1 hwt1 hu1_pc
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by intro h; exact absurd rfl h)
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
-      (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval])
-  -- Step 3: bFin (idx 84, 1 step)
-  have hcF : CodeAt im (pc + W (4 * 84)) (sl 84 1) :=
-    CodeAt.sub hc 84 1 (by rw [code_len])
-  let p3 := bFin.res.pc.eval u2 + ((pc + W (4 * 84)) - 0x1000#64)
-  let t := bFin.res.st.toState u2 p3
-  have hs3 : Steps im u2 1 1 t := symRun_reloc bFin rfl hcF u2 hu2_pc trivial
-  have ht_pc : t.pc = pc + 340#64 := by
-    simp only [t, p3, SymState.toState_pc, CmpOp.eval, BinOp.eval, bne, bFin.res, E.eval]
-    exact rel_pc pc 84 1
-  have ht_mem : ∀ q, t.getMem q = u2.getMem q := mem_toState_nil rfl u2 p3
-  have htot : Steps im s 23391 23391 t := by
-    have h := (hs1.trans hsu2).trans hs3
-    change Steps im s (13 + allResult.2.1 + 1) (13 + allResult.2.1 + 1) t at h
-    rw [hstats.2.1] at h
-    exact h
-  have he2t : Emitted u1 t 0xffcf80 expectedCells := he2.congr ht_mem
-  have ht_ranks : DataAt (serial expectedCells) 0xffcf80 t :=
-    (serial_iff expectedCells (by decide) (by rw [hstats.1]; decide) (by rw [hstats.1])).mpr he2t.1
-  have hf_ranks : MemEqOutside [(0xffcf80, 0xfff7b0)] u1 t := by
-    have h := he2t.2
-    rw [hstats.1] at h
-    exact h.outside (by decide)
-  have ht_masks : DataAt (part 6) 0xffcf70 t :=
-    DpBoot.keep_data hu1_masks (fun q hq _ => hf_ranks q (by simp; omega)) (by rw [hm_len]; decide)
-  have ht_out : MemEqOutside [(0xffcf70, 0xfff7b0)] s t := by
-    intro q hq
-    simp at hq
-    exact (hf_ranks q (by simp; omega)).trans (hu1_out q (by simp; omega))
-  have ht_x8 : t.getReg .x8 = W 0xfffc90 := by
-    simp only [t, SymState.toState_getReg, RegFile.get, BinOp.eval, bFin.res, E.eval, hu2_x11, hdrop0]
-    change W (0xfffb60 + 8 * allResult.2.2.idx) + 0#64 = W 0xfffc90
-    rw [hstats.2.2, BitVec.add_zero]
-  have ht_x9 : t.getReg .x9 = W 0xfff7b0 := by
-    have h : t.getReg .x9 = u2.getReg .x9 := (show RegsPreserved [.x8] u2 t from SymState.regsPreserved rfl u2 p3) .x9 (by decide)
-    rw [h, hu2_x9, hdrop0]
-    change W (0xffcf80 + 4 * expectedCells.length) = W 0xfff7b0
-    rw [hstats.1]
-  exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
-
 /-- (Yukon, the PR 1006 signer) `cw_install` with the code at three places: the 13 entry words at
 `pcA`, the 71 loop words at `pcB + 52` and the final word at `pcF`.  A jump after the entry words
 reaches the loop, a jump at the loop exit (`pcB + 336`) reaches the final word. -/
@@ -1823,7 +1681,6 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
       MemEqOutside [(0xffcf70, 0xfff7b0)] s t ∧
       t.getReg .x8 = W 0xfffc90 ∧ t.getReg .x9 = W 0xfff7b0 := by
   have hm_len : (part 6).length = 16 := by decide +kernel
-  -- Step 1: bEntry (idx 0..12 at pcA, 13 steps)
   have hob : bEntry.res.obligs s := by
     simp only [bEntry.res, Result.obligs, Oblig.all]
   let p1 := bEntry.res.pc.eval s + (pcA - 0x1000#64)
@@ -1848,7 +1705,6 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     rcases hk with rfl | rfl <;> rintro rfl
     · exact (by decide : ¬((W 0xffcf78).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf78).toNat)) out
     · exact (by decide : ¬((W 0xffcf70).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf70).toNat)) out
-  -- Split packet into descWords (48 B at 0xfffb30) and weightWords (304 B at 0xfffb60)
   have hpkt_eq : packet = wordsLE descWords ++ wordsLE weightWords := by
     simp only [packet, descWords, weightWords, wordsLE, ← List.flatMap_append, List.take_append_drop]
   rw [hpkt_eq] at hpkt
@@ -1857,13 +1713,11 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     DpBoot.keep_data hd0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, descWords_len]; decide)
   have hwt1 : DataAt (wordsLE weightWords) 0xfffb60 u1 :=
     DpBoot.keep_data hw0 (fun q hq _ => hu1_out q (by simp; omega)) (by rw [wordsLE_length, weightWords_len]; decide)
-  -- the jump to the loop (1 step)
   have hsJ : Steps im u1 1 1 (u1.setPC (pcB + W (4 * 13))) := jA u1 hu1_pc
   have hdesc1' : DataAt (wordsLE descWords) 0xfffb30 (u1.setPC (pcB + W (4 * 13))) :=
     fun i hi => MachineState.getMem_setPC.trans (hdesc1 i hi)
   have hwt1' : DataAt (wordsLE weightWords) 0xfffb60 (u1.setPC (pcB + W (4 * 13))) :=
     fun i hi => MachineState.getMem_setPC.trans (hwt1 i hi)
-  -- Step 2: tabs_run (23377 steps)
   have hstats := expected_stats
   have hdrop0 : descWords.drop 0 = descWords := rfl
   obtain ⟨u2, hsu2, hu2_pc, he2, hu2_x9, hu2_x11⟩ :=
@@ -1879,9 +1733,7 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
       (by intro h; exact absurd rfl h)
       (by simp [u1, MachineState.getReg_setPC, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval, W])
       (by simp [u1, MachineState.getReg_setPC, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntry.res, E.eval])
-  -- the jump to the final word (1 step)
   have hsJ2 : Steps im u2 1 1 (u2.setPC pcF) := jB u2 hu2_pc
-  -- Step 3: bFin (idx 84 at pcF, 1 step)
   let p3 := bFin.res.pc.eval (u2.setPC pcF) + (pcF - 0x1000#64)
   let t := bFin.res.st.toState (u2.setPC pcF) p3
   have hs3 : Steps im (u2.setPC pcF) 1 1 t := symRun_reloc bFin rfl hcF (u2.setPC pcF) rfl trivial
@@ -1925,7 +1777,6 @@ theorem cw_install_split {im : Image} {pcA pcB pcF : Word} {s : MachineState}
     rw [hstats.1]
   exact ⟨t, htot, ht_pc, ht_masks, ht_ranks, ht_out, ht_x8, ht_x9⟩
 
-/-- Relocatable 83-word core (`sl 2 83`) taking `x8 = W (src - 16)` where `part 6 ++ packet` sits at `src - 16`. -/
 def coreCode : List (BitVec 32) := sl 2 83
 theorem coreCode_len : coreCode.length = 83 := rfl
 
@@ -1945,7 +1796,6 @@ theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
   have hsub_eq (a n : Nat) (h : a + n ≤ 83) : ((coreCode.drop a).take n) = sl (2 + a) n := by
     simp only [coreCode, sl, List.drop_take, List.drop_drop, List.take_take]
     rw [min_eq_left (by omega)]
-  -- Step 1: bEntryCore (idx 2..12, 11 steps)
   have hcE : CodeAt im pc (sl 2 11) := by
     have h := CodeAt.sub hc 0 11 (by rw [coreCode_len]; decide)
     rw [hsub_eq 0 11 (by decide), Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h
@@ -2013,7 +1863,6 @@ theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
     simp only [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntryCore.res, E.eval, hx8]
     rw [show (64#64 : Word) = W 64 from rfl, add_small]
     exact W_congr (by omega)
-  -- Step 2: tabs_run (23377 steps)
   have hstats := expected_stats
   have hdrop0 : descWords.drop 0 = descWords := rfl
   obtain ⟨u2, hsu2, hu2_pc, he2, hu2_x9, hu2_x11⟩ :=
@@ -2027,7 +1876,6 @@ theorem cw_install_core {im : Image} {pc : Word} {s : MachineState} {src : Nat}
       (by intro h; exact absurd rfl h)
       (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntryCore.res, E.eval, W])
       (by simp [u1, SymState.toState_getReg, RegFile.get, BinOp.eval, bEntryCore.res, E.eval])
-  -- Step 3: bFin (idx 84, 1 step)
   have hcF : CodeAt im ((pc - 8#64) + W (4 * 84)) (sl 84 1) := by
     have h := CodeAt.sub hc 82 1 (by rw [coreCode_len])
     rw [hsub_eq 82 1 (by decide)] at h

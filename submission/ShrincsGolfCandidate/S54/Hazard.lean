@@ -235,7 +235,6 @@ theorem fresh_absorb {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absor
   show 𝒮[K t.r0 (ext c { t with T := Function.update t.T p a })] = _
   rw [ext_updT t a hh hc]
 
-
 def lfin (P : Prm G D R) (m : Msg) : HqPre G Msg D → ProbComp (Option D × Core G Msg D)
   | .fin a c => pure (a, c)
   | .early x c => P.dist >>= fun g => pure (some g, earlyUpd m x g c)
@@ -521,12 +520,10 @@ theorem sign_step {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs 
       intro V; unfold esignLookup; rw [hm]
     simp only [h1, h2, sfin, pure_bind]
 
-
 theorem etouch_setOB (P : Prm G D R) (m : Msg) (r0t : Msg → R) (V : G × Msg → Option D) (c : Core G Msg D) (b : Bool) :
     etouch P m r0t V { c with otherBad := b } = { etouch P m r0t V c with otherBad := b } := by
   unfold etouch walkCore
   cases c.mst m <;> rfl
-
 
 structure TInv (P : Prm G D R) (r0t : Msg → R) (V : G × Msg → Option D) (c : Core G Msg D) : Prop where
   cache : ∀ p a, c.cache p = some a → a = V p
@@ -1316,7 +1313,6 @@ noncomputable def tree (P : Prm G D R) (flag : St G Msg D → St G Msg D → Boo
 noncomputable abbrev lazyTree (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool) :=
   tree (Qry := Qry) P flag (fun _ => $ᵗ BitVec 256)
 
-
 section
 variable [DecidableEq Qry]
 variable (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool)
@@ -1416,7 +1412,6 @@ theorem eager_lazy (domain : Finset Qry) [SampleableType (domain → BitVec 256)
       simp only [forget, V]
       rw [ev_swap]; congr 1; funext s'
       exact ih y _ (hf.2 y) (hd.2 y) l s' n _
-
 
 end
 def erunY (P : Prm G D R) (r0 : Msg → R) (T : G × Msg → Option D) (t : Qry → BitVec 256) :
@@ -1780,7 +1775,6 @@ theorem runY_eager {P : Prm G D R} {S : ProbComp (Tabs G Msg D R)} (hS : Absorbs
         rw [hx, erunY_setOB, hOUT]
       · exact const_bind P.oth _
 
-
 theorem runY_price_eq_play (P : Prm G D R) (flag : St G Msg D → St G Msg D → Bool)
     (skip : ∀ s : St G Msg D, otherStep P s = pure s)
     (t : Qry → BitVec 256) (A : AdvY G Msg D Qry) :
@@ -1984,8 +1978,6 @@ def pack (x : Salt) : MRVal := BitVec.ofNat SALT_BITS x.val
 def unpack (r : MRVal) : Salt := (r.toNat : Salt)
 theorem pack_val (x : Salt) : (pack x).toNat = x.val :=
   Nat.mod_eq_of_lt ((salt_fits x).trans_le (by decide))
-theorem unpack_pack (x : Salt) : unpack (pack x) = x := by
-  rw [unpack, pack_val, ZMod.natCast_zmod_val]
 theorem pack_unpack {r : MRVal} (h : r.toNat < modulus) : pack (unpack r) = r := by
   apply BitVec.eq_of_toNat_eq
   rw [pack_val, unpack, ZMod.val_natCast, Nat.mod_eq_of_lt h]
@@ -2080,7 +2072,6 @@ theorem playerY_valid {α : Type} (p : OracleComp FSpec α) :
         exact ⟨ch,by simpa only [result, signDone_checks] using hc,e⟩)
         ((Finset.subset_biUnion_of_mem (fun x => points (k x)) (Finset.mem_univ _)).trans hD)
       exact ⟨fun o => (good o).1, fun o => (good o).2⟩
-
 
 end
 

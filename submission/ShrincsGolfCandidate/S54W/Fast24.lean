@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-20 (Yukon, M1: Stripe checkpoint v11 dropped; v6→v12 checked in one six-step kernel evaluation; proof-only; ours)
 import ShrincsGolfCandidate.S54W.R8Fast28
 set_option Elab.async false
 set_option maxHeartbeats 0
@@ -25,13 +26,16 @@ theorem m7 : same (Stripe.step 24 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 24 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 24 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 24 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := by
-  change same (Column.five (Stripe.step 24 7 79 law) v6) v11 = true
-  rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
-  decide +kernel
+theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 24 7 79 law v11) v12 = true := by
+  change same (Column.six (Stripe.step 24 7 79 law) v6) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
   decide +kernel
+theorem v11_ok : same v11 v11lit = true := by
+  change same (Column.five (Stripe.step 24 7 79 law) v6) v11lit = true
+  rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
+  decide +kernel
+theorem v11_eq : v11 = v11lit := eq_of_beq (show (v11 == v11lit) = true from v11_ok)
 end Fine2
 namespace Fine1
 noncomputable def law : Rows := Packed.Fine1law
@@ -52,11 +56,9 @@ theorem m7 : same (Stripe.step 24 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 24 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 24 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 24 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := by
-  change same (Column.five (Stripe.step 24 7 79 law) v6) v11 = true
-  rw [Column.applyRows_eq, law, Column.Fine1Law_eq]
-  decide +kernel
+theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 24 7 79 law v11) v12 = true := by
+  change same (Column.six (Stripe.step 24 7 79 law) v6) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine1Law_eq]
   decide +kernel
 end Fine1
@@ -79,13 +81,16 @@ theorem m7 : same (Stripe.step 24 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 24 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 24 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 24 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := by
-  change same (Column.five (Stripe.step 24 7 79 law) v6) v11 = true
-  rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
-  decide +kernel
+theorem m11 : same (Stripe.step 24 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 24 7 79 law v11) v12 = true := by
+  change same (Column.six (Stripe.step 24 7 79 law) v6) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
   decide +kernel
+theorem v11_ok : same v11 v11lit = true := by
+  change same (Column.five (Stripe.step 24 7 79 law) v6) v11lit = true
+  rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
+  decide +kernel
+theorem v11_eq : v11 = v11lit := eq_of_beq (show (v11 == v11lit) = true from v11_ok)
 end Fine0
 namespace Fork2
 noncomputable def law : Rows := Packed.Fork2law
@@ -304,7 +309,6 @@ end R3U16K0
 def R3U16part : Rows := [[61,62,0,0,1,2,2,3,4,4,5,6,7,7,8,9,10,10,11,12,12,13,14,15,15,16,17,18,19,19,20,21,22,22,23,24,25,25,26,27,28,29,29,30,31,32,32,33,34,35,36,36,37,38,39,40,40,41,42,43,44,44,45,46,47,48,48,49,50,51,51,52,53,54,55,55,56,57,58],[1,1,2,3,4,4,5,6,6,7,8,8,9,10,11,11,12,13,14,14,15,16,16,17,18,19,19,20,21,22,22,23,24,25,26,26,27,28,29,29,30,31,32,33,33,34,35,36,37,37,38,39,40,40,41,42,43,44,44,45,46,47,48,48,49,50,51,52,52,53,54,55,56,56,57,58,59,60,60],[1,1,2,3,3,4,5,5,6,7,8,8,9,10,10,11,12,13,13,14,15,16,16,17,18,19,19,20,21,22,22,23,24,25,25,26,27,28,29,29,30,31,32,33,33,34,35,36,36,37,38,39,40,40,41,42,43,44,44,45,46,47,48,48,49,50,51,52,52,53,54,55,56,56,57,58,59,60,60],[0,1,2,2,3,4,4,5,6,6,7,8,9,9,10,11,12,12,13,14,15,15,16,17,18,18,19,20,21,21,22,23,24,24,25,26,27,28,28,29,30,31,31,32,33,34,35,35,36,37,38,39,39,40,41,42,43,43,44,45,46,47,47,48,49,50,51,51,52,53,54,55,55,56,57,58,59,59,60],[0,1,2,2,3,4,4,5,6,7,7,8,9,9,10,11,12,12,13,14,15,15,16,17,18,18,19,20,21,21,22,23,24,24,25,26,27,28,28,29,30,31,32,32,33,34,35,36,36,37,38,39,40,40,41,42,43,44,44,45,46,47,48,48,49,50,51,52,52,53,54,55,56,56,57,58,59,60,60]]
 noncomputable def R3U16bill := fuse 24 5 R3U16K1.direct R3U16K0.direct Fine2.v11 Fine0.v11 1191622265415286327183544915695765676623154159428600406461823341822081704841202165987763535354701840600136232791383385144647833792742666527359380662818625706044791808095902489333480133061058232320000000 266672605775589567542071660940426711479112164192544498345379451119621701279952060031053362579912649904813215539927332517533371556732220147542519731306611315111288745715327277255884800000 1 R3U16part
 
--- Keep the expanded suffix rows common to all three routes at each depth.
 private theorem losses2 :
     (equalCells R2U64bill r2q24loss1 &&
      equalCells R2U32bill r1q24loss1 &&
@@ -332,7 +336,7 @@ private theorem losses3 :
     (equalCells R3U64bill r2q24loss2 &&
      equalCells R3U32bill r1q24loss2 &&
      equalCells R3U16bill r0q24loss2) = true := by
-  simp only [R3U64bill, R3U32bill, R3U16bill, Column.fuse_eq, Column.fuseK, Column.productK, Header.get,
+  simp only [R3U64bill, R3U32bill, R3U16bill, Fine2.v11_eq, Fine0.v11_eq, Column.fuse_eq, Column.fuseK, Column.productK, Header.get,
     Column.fetch_eq, Column.stored, Column.fold_indices,
     R3U64K0.direct, R3U64K1.direct, R3U32K0.direct, R3U32K1.direct, R3U16K0.direct, R3U16K1.direct,
     Column.layerR3U64K0, Column.layerR3U64K1, Column.layerR3U32K0,

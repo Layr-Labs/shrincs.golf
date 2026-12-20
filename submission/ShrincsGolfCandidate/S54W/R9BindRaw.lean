@@ -40,15 +40,6 @@ theorem stateWide2 : StOk 2 PDW.A91R2.S0 Pair54.Wide.Lcr Pair54.Wide.Test2.c := 
 theorem stateSplit2 : StOk 2 PDW.A91R2.S0 Pair54.Split.Lcr Pair54.Split.Test2.c := by
   refine ⟨Pair54.Split.Test2.hA, Pair54.Split.Test2.hbW, Pair54.Split.Test2.hbG, Pair54.Split.Test2.hbX, Pair54.Split.Test2.hbO, Pair54.Split.Test2.hbH, Pair54.Split.Test2.hbD, Pair54.Split.Test2.hF1, Pair54.Split.Test2.hF2, Pair54.Split.Test2.hS1, Pair54.Split.Test2.hS2, ?_, Pair54.Split.Test2.hT, Pair54.Split.Test2.hO, Pair54.Split.Test2.hM, Pair54.Split.Test2.hH, Pair54.Split.Test2.hD, Pair54.Split.Test2.hU⟩
   exact fun s hs => ⟨0, 3, by omega, by omega, Pair54.Split.Test2.hd0⟩
-open Pair54.Split Pair54.Split.Test2 in
-def Dominates2 : Prop :=
-  raises Pair54.Split.Kh0 Pair54.Split.Test2.raised0 = true ∧
-  raises Pair54.Split.Kh1 Pair54.Split.Test2.raised1 = true ∧
-  raises Pair54.Split.Kh2 Pair54.Split.Test2.raised2 = true ∧
-  raises Pair54.Split.Kh3 Pair54.Split.Test2.raised3 = true ∧
-  raises Pair54.Split.Kh4 Pair54.Split.Test2.raised4 = true
-theorem hDominates2 : Dominates2 :=
-  ⟨Pair54.Split.Test2.up0, Pair54.Split.Test2.up1, Pair54.Split.Test2.up2, Pair54.Split.Test2.up3, Pair54.Split.Test2.up4⟩
 def Raw2 : Prop :=
   P512K.StOk 2 PDW.A91R2.S0 Pair54.Wide.Lcr Pair54.Wide.Test2.c ∧
   P512K.StOk 2 PDW.A91R2.S0 Pair54.Split.Lcr Pair54.Split.Test2.c ∧
@@ -82,15 +73,6 @@ theorem stateWide14 : StOk 14 PDW.A91R14.S0 Pair54.Wide.Lcr Pair54.Wide.Test14.c
 theorem stateSplit14 : StOk 14 PDW.A91R14.S0 Pair54.Split.Lcr Pair54.Split.Test14.c := by
   refine ⟨Pair54.Split.Test14.hA, Pair54.Split.Test14.hbW, Pair54.Split.Test14.hbG, Pair54.Split.Test14.hbX, Pair54.Split.Test14.hbO, Pair54.Split.Test14.hbH, Pair54.Split.Test14.hbD, Pair54.Split.Test14.hF1, Pair54.Split.Test14.hF2, Pair54.Split.Test14.hS1, Pair54.Split.Test14.hS2, ?_, Pair54.Split.Test14.hT, Pair54.Split.Test14.hO, Pair54.Split.Test14.hM, Pair54.Split.Test14.hH, Pair54.Split.Test14.hD, Pair54.Split.Test14.hU⟩
   exact fun s hs => ⟨0, 15, by omega, by omega, Pair54.Split.Test14.hd0⟩
-open Pair54.Split Pair54.Split.Test14 in
-def Dominates14 : Prop :=
-  raises Pair54.Split.Kh0 Pair54.Split.Test14.raised0 = true ∧
-  raises Pair54.Split.Kh1 Pair54.Split.Test14.raised1 = true ∧
-  raises Pair54.Split.Kh2 Pair54.Split.Test14.raised2 = true ∧
-  raises Pair54.Split.Kh3 Pair54.Split.Test14.raised3 = true ∧
-  raises Pair54.Split.Kh4 Pair54.Split.Test14.raised4 = true
-theorem hDominates14 : Dominates14 :=
-  ⟨Pair54.Split.Test14.up0, Pair54.Split.Test14.up1, Pair54.Split.Test14.up2, Pair54.Split.Test14.up3, Pair54.Split.Test14.up4⟩
 def Raw14 : Prop :=
   P512K.StOk 14 PDW.A91R14.S0 Pair54.Wide.Lcr Pair54.Wide.Test14.c ∧
   P512K.StOk 14 PDW.A91R14.S0 Pair54.Split.Lcr Pair54.Split.Test14.c ∧
@@ -124,15 +106,6 @@ theorem stateWide28 : StOk 28 PDW.A91R28.S0 Pair54.Wide.Lcr Pair54.Wide.Test28.c
 theorem stateSplit28 : StOk 28 PDW.A91R28.S0 Pair54.Split.Lcr Pair54.Split.Test28.c := by
   refine ⟨Pair54.Split.Test28.hA, Pair54.Split.Test28.hbW, Pair54.Split.Test28.hbG, Pair54.Split.Test28.hbX, Pair54.Split.Test28.hbO, Pair54.Split.Test28.hbH, Pair54.Split.Test28.hbD, Pair54.Split.Test28.hF1, Pair54.Split.Test28.hF2, Pair54.Split.Test28.hS1, Pair54.Split.Test28.hS2, ?_, Pair54.Split.Test28.hT, Pair54.Split.Test28.hO, Pair54.Split.Test28.hM, Pair54.Split.Test28.hH, Pair54.Split.Test28.hD, Pair54.Split.Test28.hU⟩
   exact fun s hs => if h0 : s < 11 then ⟨0, 11, by omega, by omega, Pair54.Split.Test28.hd0⟩ else if h11 : s < 16 then ⟨11, 5, by omega, by omega, Pair54.Split.Test28.hd11⟩ else if h16 : s < 21 then ⟨16, 5, by omega, by omega, Pair54.Split.Test28.hd16⟩ else ⟨21, 8, by omega, by omega, Pair54.Split.Test28.hd21⟩
-open Pair54.Split in
-def Dominates28 : Prop :=
-  raises Pair54.Split.Kh0 Pair54.Split.raised0 = true ∧
-  raises Pair54.Split.Kh1 Pair54.Split.raised1 = true ∧
-  raises Pair54.Split.Kh2 Pair54.Split.raised2 = true ∧
-  raises Pair54.Split.Kh3 Pair54.Split.raised3 = true ∧
-  raises Pair54.Split.Kh4 Pair54.Split.raised4 = true
-theorem hDominates28 : Dominates28 :=
-  ⟨Pair54.Split.up0, Pair54.Split.up1, Pair54.Split.up2, Pair54.Split.up3, Pair54.Split.up4⟩
 def Raw28 : Prop :=
   P512K.StOk 28 PDW.A91R28.S0 Pair54.Wide.Lcr Pair54.Wide.Test28.c ∧
   P512K.StOk 28 PDW.A91R28.S0 Pair54.Split.Lcr Pair54.Split.Test28.c ∧

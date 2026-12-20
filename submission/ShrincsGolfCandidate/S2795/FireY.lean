@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.FireSt
 
-/-! # Firewall: rounds 2 to 12 (`FireY.lean`)
-
-Sibling `B` of round `m` is known but not opened. Signatures below its children have leaf `B` in round `m`, so they have no part in the
-rest of the coverage, and their last two owner symbols can be shifted. -/
 
 namespace ShrincsGolfCandidate.S2795.Fire
 
@@ -27,7 +23,6 @@ theorem owner_same {s c : Choice} {r : Nat} (hr : r ≤ 15) (h : owner (2 ^ j) s
   rw [owner_act s c r hr, h, Nat.zero_xor]
 theorem leaf_same {s c : Choice} {r : Nat} (h : s.leaf r = 0) : (act s c).leaf r = c.leaf r := by rw [leaf_act, h, Nat.zero_xor]
 
-/-- Relevant owners for sibling `B` of round `m`. -/
 def RelY (m B r o : Nat) : Prop :=
   (r = m → 0 < o ∧ o < 8) ∧ (r = m + 1 → o < 8 ∧ o ≠ B) ∧ (r = m + 2 → o < 64 ∧ o / 8 ≠ B) ∧ (r = m + 3 → o / 64 ≠ B)
 
@@ -86,7 +81,6 @@ theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < 
   have s2 : m + 2 < 14 → owner (2 ^ j) c (m + 3) / 8 = owner (2 ^ j) c (m + 2) % 64 ∧ _ := fun h => dig3 (2 ^ j) c (r := m + 2) (by omega) h
   have l1 := lt (m + 1) (by omega)
   have l0 := lt m (by omega)
-  -- round `m - 1`
   have key : owner (2 ^ j) c (m - 1) = 0 → 8 ≤ e → m = 2 ∧ c.leaf 1 = 8 := fun h h' => by
     have h3 := h3 h'
     rcases Nat.eq_or_lt_of_le hm with rfl | h4

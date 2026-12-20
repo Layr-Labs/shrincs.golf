@@ -2,7 +2,6 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 import ShrincsGolfCandidate.Match.Machine.DpMoves
 
-/-! # Scratch rows and reconstruction of stored prefixes -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -15,8 +14,6 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-/-- The space below the literal array is still empty on entry. The NTT
-initializer replaces every scratch byte once its last use is over. -/
 def scratch (k : Nat) := 0xfe0800 + 4096*k
 def Pad (s : MachineState) :=
   ∀ k ≤ 11, ∀ j, 1 ≤ j → j ≤ 54 → s.getMem (W (scratch k - 8*j)) = 0#64

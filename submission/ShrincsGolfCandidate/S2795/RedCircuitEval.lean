@@ -54,20 +54,6 @@ theorem circuitOf_agrees (h : Hash) (gs : GuardSeed → BitVec 128) (st : ChainS
     · rw [callAns_of_lt _ hi]; rfl
   exact ⟨fun s => (key s 0 (Nat.zero_le _)).symm, fun s i hi => by rw [key s (i + 1) hi, key s i hi.le]; rfl⟩
 
-/-- A hash fixes the circuit, once the starts are given. -/
-theorem SiteAgrees.av_eq {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) : v.av = siteAns h (seedVal v.gs v.st) := by
-  funext s
-  induction s using isInput_wf.induction with
-  | _ s ih =>
-  rw [← ha.siteVal s, siteAns, canonicalQuery, ← List.attach_map_val (l := parents s)]
-  congr 4
-  funext u
-  obtain ⟨u, hu⟩ := u
-  rcases u with (g | c) | t
-  · rfl
-  · rfl
-  · simp only [Function.comp, labelNode, ih t hu]
-
 /-! ### Starts from the PRF, as the scheme makes them today -/
 
 /-- Coefficients of group `g`. -/

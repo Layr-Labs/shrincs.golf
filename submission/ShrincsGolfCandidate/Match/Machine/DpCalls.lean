@@ -1,3 +1,8 @@
+-- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
@@ -11,7 +16,6 @@
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpRoutines
 
-/-! # One row of the initialization program -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -28,8 +32,6 @@ variable {im : Image} {a : Word} {code : List (BitVec 32)}
 
 def addr (a : Word) (i : Nat) := a + W (4*i)
 
-/-- The call at row position i sets the look-back distance and retained
-word count, and links to the fixed row routine. -/
 def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
   ∃ u v z e f g,
     code[3*i]? = some u ∧ code[3*i+1]? = some v ∧ code[3*i+2]? = some z ∧
@@ -37,7 +39,7 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     decodeInstruction v = some (.base (.ADDI .x10 .x0 f)) ∧
     decodeInstruction z = some (.base (.JAL .x1 g)) ∧
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
-    addr a (3*i+2) + signExtend21 g = 0x5170 ∧
+    addr a (3*i+2) + signExtend21 g = 0x4e94 ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
 
 theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
@@ -46,7 +48,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x5170 ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x4e94 ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧
@@ -187,8 +189,6 @@ private theorem older {u t : MachineState} {j r d z w p : Nat}
     simp only [List.forall_mem_cons,W,bv_ofNat_toNat_of_lt (n := scratch j + 8*i) (by unfold scratch;omega)]
     exact ⟨Or.inl (by unfold scratch;omega),Or.inl (by unfold scratch;omega),by simp⟩
 
-/-- All source rows remain in separate 4 KiB slots, so the last two
-short-width rows can resume at the common ninth row. -/
 theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
@@ -234,19 +234,15 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
       exact extend_frame um tm
 
 
-/-! ## Link P2: register frames and the counted row loop -/
 
-/-- Registers the row routine at 0x5170 may change before it reaches 0x518c. -/
 def rowUsed : List Reg := [.x3,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17]
-/-- Registers the emit routine at 0x518c may change. -/
 def emitUsed : List Reg := [.x3,.x8,.x9,.x12,.x13,.x14,.x15,.x16,.x17]
 
-/-- `evaluate` with the full register frame. -/
 theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x4e94) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x518c ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x4eb0 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       RegsPreserved rowUsed s t ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
@@ -256,10 +252,10 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
   have ur : ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 :=
     ⟨ha,hb,e,rfl,rfl⟩
   have upr : RegsPreserved rowUsed s u := SymState.regsPreserved rfl s _
-  have u3 : u.getReg .x3 = 0x518c := rfl
+  have u3 : u.getReg .x3 = 0x4eb0 := rfl
   have hu : CellRow u w p k := fun i hi => h i hi
   have pu : Pad u := fun k hk j h1 h2 => pad k hk j h1 h2
-  obtain ⟨v,uv,vp,vr,vw,vm⟩ := build_row hc.scan (rfl : u.pc = 0x5144) ur hu pu hw lim hk
+  obtain ⟨v,uv,vp,vr,vw,vm⟩ := build_row hc.scan (rfl : u.pc = 0x4e68) ur hu pu hw lim hk
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   have rpr : RegsPreserved rowUsed v (exitScanBlock.res.toState v) :=
     SymState.regsPreserved rfl v _
@@ -272,9 +268,8 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
   rw [vr .x3 (by decide),u3]
   rfl
 
-/-- `transfer` with the full register frame. -/
 theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x4eb4) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
     (aa : a%8=0) (ad : d%8=0)
     (na : a+8*n ≤ MEMORY_BYTES) (nd : d+8*n ≤ MEMORY_BYTES)
@@ -301,11 +296,11 @@ theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
     · change s.getMem (s.getReg .x8 + 0xfffffffffffffff8#64) = s.getMem (W (a-8))
       rw [ha,e]
   have upr : RegsPreserved emitUsed s u := SymState.regsPreserved rfl s _
-  have u3 : u.getReg .x3 = 0x51a4 := rfl
-  obtain ⟨v,uv,vp,vr,vd,va,vw,vm⟩ := copy_run hc.scan (rfl : u.pc = 0x5144) ur pos lo aa ad na nd sep
+  have u3 : u.getReg .x3 = 0x4ec8 := rfl
+  obtain ⟨v,uv,vp,vr,vd,va,vw,vm⟩ := copy_run hc.scan (rfl : u.pc = 0x4e68) ur pos lo aa ad na nd sep
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   have x3 := (vr .x3 (by decide)).trans u3
-  have p : (exitScanBlock.res.toState v).pc = 0x51a4 := by
+  have p : (exitScanBlock.res.toState v).pc = 0x4ec8 := by
     change v.getReg .x3 &&& ~~~1#64 = _
     rw [x3]
     rfl
@@ -324,9 +319,8 @@ theorem transfer_regs (hc : Engine im) {s : MachineState} {a d n : Nat}
   · exact fun i hi => vw i hi
   · exact fun q hq => vm q hq
 
-/-- `emit` with the full register frame. -/
 theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x518c) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x4eb0) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :
@@ -349,11 +343,6 @@ theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
     fun q hq => tm q hq⟩
   exact emit_segment hw (fun i hi => (tw i hi).trans (h i (by omega)))
 
-/-! ## Counted row loop
-
-`loop: addi x12,x11,E ; jal x1,0x5170 ; add x10,x10,x6 ; sub x6,x7,x6 ; bne x10,x5,loop`.
-x10 holds the retained word count of the next row, x6 the next increment, x7 the sum of the
-two alternating increments and x5 the count after the last looped row. -/
 
 def stepCode : List (BitVec 32) := [0x00650533#32, 0x40638333#32, 0xfe5518e3#32]
 shrincs_block stepBlock := symRun {} stepCode 0x1000#64 4
@@ -361,7 +350,6 @@ shrincs_block stepBlock := symRun {} stepCode 0x1000#64 4
 theorem step_indep : allPcIndep stepCode = true := by decide
 
 
-/-- The alternating increment: v, c-v, v, c-v, ... -/
 def tog (v c i : Nat) : Nat := if i % 2 = 0 then v else c - v
 
 theorem tog_succ {v c : Nat} (h : v ≤ c) (i : Nat) : tog v c (i+1) = c - tog v c i := by
@@ -387,7 +375,7 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
     (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {s : MachineState} {w p k d v c L : Nat}
     (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
@@ -405,17 +393,15 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
       MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
   obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
   have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
-  -- addi x12,x11,e
   let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
   have sb : Steps im s 1 1 b := by
     refine Steps.step ((CodeAt.fetch_at hc 0 u rfl s hp).trans du) ?_ (Steps.refl _)
     unfold b
     rw [← addr_succ,← hp]
     rfl
-  -- jal x1,0x5170
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
-  have lp : l.pc = 0x5170 := sg
+  have lp : l.pc = 0x4e94 := sg
   have l12 : l.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]
@@ -472,7 +458,6 @@ theorem loop_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec 
     exact (tm v (by simpa using hv.2)).trans (mm v (by simpa using hv.1))
 
 
-/-- The state after `n` rows from row `lo`, with output starting at `d`. -/
 def RowGrp (w p lo n d : Nat) (s t : MachineState) : Prop :=
   t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
   (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
@@ -485,7 +470,6 @@ theorem chunks_append (w p lo m : Nat) : ∀ n,
     rw [← Nat.add_assoc,chunks,chunks_append w p lo m n,chunks,List.append_assoc,
       show lo+(m+n)+1 = lo+m+n+1 by omega]
 
-/-- Byte length of a run of row segments. -/
 theorem chunks_len_eq (w p lo n : Nat) :
     (chunks w p lo n).length = 8*dpStart w p (lo+n+1) - 8*dpStart w p (lo+1) := by
   have h := chunks_size w p lo n
@@ -499,7 +483,6 @@ theorem scratch_mono {i j : Nat} (h : i ≤ j) : scratch i ≤ scratch j := by
   unfold scratch
   omega
 
-/-- Two consecutive row groups make one. -/
 theorem join_groups {w p lo m n d : Nat} {s u t : MachineState}
     (f : RowGrp w p lo m d s u) (g : RowGrp w p (lo+m) n (d+(chunks w p lo m).length) u t)
     (hk : lo+m+n ≤ 11) (dl : 0xff4a40 ≤ d)
@@ -551,7 +534,6 @@ theorem join_groups {w p lo m n d : Nat} {s u t : MachineState}
         · exact .inl h
         · exact .inr (by omega)
 
-/-- `rows` restated as a group. -/
 theorem rows_grp (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
@@ -566,11 +548,10 @@ theorem rows_grp (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
 section loop
 variable {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
 
-/-- `n` loop rows that all branch back to the loop head. -/
 theorem loop_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -626,11 +607,10 @@ theorem loop_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
     · rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
     · rw [t6,tog_succ vc]
 
-/-- `n` looped rows that branch back, then one that falls through. -/
 theorem loop_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -680,11 +660,6 @@ theorem loop_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepCode))
 
 end loop
 
-/-! ## Link P4: constant-step row loop
-
-`loop: addi x12,x11,E ; jal x1,0x5170 ; addi x10,x10,21 ; bne x10,x5,loop`.
-x10 holds the retained word count of the next row (it grows by 21 per row) and x5 the count after
-the last looped row. -/
 
 def stepKCode : List (BitVec 32) := [0x01550513#32, 0xfe551ae3#32]
 shrincs_block stepKBlock := symRun {} stepKCode 0x1000#64 3
@@ -697,7 +672,7 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
     (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {s : MachineState} {w p k d L : Nat}
     (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
@@ -713,17 +688,15 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
       MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
   obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
   have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
-  -- addi x12,x11,e
   let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
   have sb : Steps im s 1 1 b := by
     refine Steps.step ((CodeAt.fetch_at hc 0 u rfl s hp).trans du) ?_ (Steps.refl _)
     unfold b
     rw [← addr_succ,← hp]
     rfl
-  -- jal x1,0x5170
   have bl := Steps.of_jal_ra ((CodeAt.fetch_at hc 1 z rfl b rfl).trans dz)
   let l := (b.setReg .x1 (b.pc + 4#64)).setPC (b.pc + signExtend21 g)
-  have lp : l.pc = 0x5170 := sg
+  have lp : l.pc = 0x4e94 := sg
   have l12 : l.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]
@@ -777,11 +750,10 @@ theorem loopK_row (he : Engine im) {u z : BitVec 32} {e : BitVec 12} {g : BitVec
 section loopK
 variable {u z : BitVec 32} {e : BitVec 12} {g : BitVec 21} {wd : Nat}
 
-/-- `n` constant-step loop rows that all branch back to the loop head. -/
 theorem loopK_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {w p lo d L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -833,11 +805,10 @@ theorem loopK_cont (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
       (by rw [gc]; unfold loopKCost; omega),tp,tr,?_,t5,all⟩
     rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
 
-/-- `n` constant-step loop rows that branch back, then one that falls through. -/
 theorem loopK_all (he : Engine im) (hc : CodeAt im a (u :: z :: stepKCode))
     (du : decodeInstruction u = some (.base (.ADDI .x12 .x11 e)))
     (dz : decodeInstruction z = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x5170)
+    (se : signExtend12 e = -W (8*wd)) (sg : addr a 1 + signExtend21 g = 0x4e94)
     (back : ((addr a 1 + 4#64) &&& ~~~1#64) = addr a 2)
     {w p lo d L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧

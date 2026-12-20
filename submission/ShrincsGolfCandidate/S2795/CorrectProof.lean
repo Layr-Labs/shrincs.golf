@@ -1,7 +1,17 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.CorrectWire
+
+/-!
+# Signatures of the ideal signer verify (`CorrectProof.lean`)
+
+`verify_sign_proof`, for every hash, key and message.
+-/
+
 namespace ShrincsGolfCandidate.S2795.Correct
+
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Red
+
+
 theorem edges_getD (f : Nat → Nat → Node) : ∀ r < 15, ∀ d < roundL r,
     ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)).getD (ftsEdgeOff r + d) 0 = f r d := by
   have e : ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)) =
@@ -11,19 +21,24 @@ theorem edges_getD (f : Nat → Nat → Node) : ∀ r < 15, ∀ d < roundL r,
     decide +kernel
   intro r hr d hd
   rw [e, List.getD_eq_getElem?_getD, List.getElem?_map, key r hr d hd]; rfl
+
 theorem edges_length (f : Nat → Nat → Node) : ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)).length = 46 := by
   rw [List.length_flatMap]; simp only [List.length_map, List.length_range]; decide
+
 section
 variable {h : Hash} {v : CircuitVals} (hst : ∀ c, InChain (v.st c)) (gd : GoodDigest) (r : RVal) (o : Nat → LayerOut) (msg : Fin 4 → Node × Node)
   (ds : Fin 4 → List Nat) (hm : ∀ l, Made h v gd.pos l (msg l) (o l.val) (ds l))
+
 def outSig (v : CircuitVals) (gd : GoodDigest) (r : RVal) (o : Nat → LayerOut) : ParsedSig :=
   mkSig r (topSib (rows v 3 gd.pos) gd.pos.lf3.val) (guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0)) o
     ((List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r)))
     ((List.range gd.pos.uLog).map fun j => ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1))
+
 def sendS (v : CircuitVals) (gd : GoodDigest) (o : Nat → LayerOut) : List Node :=
   ((List.range gd.pos.uLog).map fun j => ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1)) ++ singles 0 (o 0).path ++ singles 1 (o 1).path ++
     singles 2 (o 2).path ++ singles 3 (o 3).path
 def sendD (o : Nat → LayerOut) (l : Nat) : List Node := if l = 3 then (doubles 3 (o 3).path).take 6 else doubles l (o l).path
+
 theorem topSib_eq (v : CircuitVals) (p : HTPos) :
     topSib (rows v 3 p) p.lf3.val = pathVal v 3 (treeAt 3 p) (p.leafAt 3) (1 + singleLen p 3 + 6) := by
   have hp := path_len p 3 (by decide)
@@ -34,6 +49,7 @@ theorem topSib_eq (v : CircuitVals) (p : HTPos) :
   rw [e, show htHeight (3 : Fin 4).val - shallow (3 : Fin 4).val (p.leafAt (3 : Fin 4).val) = 1 + singleLen p 3 + 6 + 1 by
     change htHeight 3 - shallow 3 (p.leafAt 3) = _; omega, List.range_succ, List.map_append, List.map_singleton, List.getLastD_concat]
   rfl
+
 theorem topSib_in (v : CircuitVals) (p : HTPos) : InMerkle 1 (topSib (rows v 3 p) p.lf3.val) := by
   have hp := path_len p 3 (by decide)
   have h9 : htHeight 3 = 9 := rfl
@@ -42,16 +58,20 @@ theorem topSib_in (v : CircuitVals) (p : HTPos) : InMerkle 1 (topSib (rows v 3 p
   refine htVal_in1 v 3 _ _ ?_ ?_
   · change shallow 3 (p.leafAt 3) + (1 + singleLen p 3 + 6) < htHeight 3; omega
   · change htHeight 3 ≤ shallow 3 (p.leafAt 3) + (1 + singleLen p 3 + 6) + htDbl 3; omega
+
 include hm
+
 theorem made_path (l : Fin 4) : (o l.val).path = (List.range (singleLen gd.pos l.val + htDbl l.val + 1)).map (pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val)) := by
   have hp := path_len gd.pos l.val l.isLt
   rw [(hm l).path, show htHeight l.val - shallow l.val (gd.pos.leafAt l.val) = singleLen gd.pos l.val + htDbl l.val + 1 by omega]
+
 theorem made_singles (l : Fin 4) : singles l.val (o l.val).path =
     (List.range (singleLen gd.pos l.val)).map fun j => pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) (1 + j) := by
   rw [made_path gd o msg ds hm l, singles_eq]
 theorem made_doubles (l : Fin 4) : doubles l.val (o l.val).path =
     (List.range (htDbl l.val)).map fun j => pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) (1 + singleLen gd.pos l.val + j) := by
   rw [made_path gd o msg ds hm l, doubles_eq]
+
 theorem sendD_eq (l : Fin 4) : sendD o l.val = (List.range (if l.val = 3 then 6 else htDbl l.val)).map fun j =>
     pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) (1 + singleLen gd.pos l.val + j) := by
   have e := made_doubles gd o msg ds hm l
@@ -61,6 +81,7 @@ theorem sendD_eq (l : Fin 4) : sendD o l.val = (List.range (if l.val = 3 then 6 
     change (doubles (3 : Fin 4).val (o (3 : Fin 4).val).path).take 6 = _
     rw [e, show htDbl (3 : Fin 4).val = 6 + 1 from rfl, List.range_add, List.map_append, List.take_left' (by rw [List.length_map, List.length_range])]
   · exact e
+
 theorem sendS_length : (sendS v gd o).length = 6 := by
   have hl : ∀ l : Fin 4, (singles l.val (o l.val).path).length = singleLen gd.pos l.val := fun l => by
     rw [made_singles gd o msg ds hm l, List.length_map, List.length_range]
@@ -74,6 +95,7 @@ theorem sendS_length : (sendS v gd o).length = 6 := by
   unfold sendS
   simp only [List.length_append, List.length_map, List.length_range, l0, l1, l2, l3]
   exact h4
+
 omit hm in
 theorem out_node {j : Nat} (hj : j < 36) : (outSig v gd r o).node j = (sendS v gd o ++ sendD o 0 ++ sendD o 1 ++ sendD o 2 ++ sendD o 3).getD j 0 := by
   have e0 : sendD o 0 = doubles 0 (o 0).path := if_neg (by decide)
@@ -83,6 +105,7 @@ theorem out_node {j : Nat} (hj : j < 36) : (outSig v gd r o).node j = (sendS v g
   unfold ParsedSig.node; rw [dif_pos hj, e0, e1, e2, e3]
   unfold outSig mkSig sendS
   dsimp only
+
 theorem out_single (l : Fin 4) {j : Nat} (hj : j < singleLen gd.pos l.val) :
     (outSig v gd r o).node (singleOff gd.pos l.val + j) = pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) (1 + j) := by
   have hl : ∀ l < 4, (singles l (o l).path).length = singleLen gd.pos l := fun l hl => by
@@ -101,6 +124,7 @@ theorem out_single (l : Fin 4) {j : Nat} (hj : j < singleLen gd.pos l.val) :
   rw [List.append_nil] at e
   refine e.trans ?_
   rw [made_singles gd o msg ds hm l, getD_map_range _ _ hj]
+
 theorem out_double (l : Fin 4) {j : Nat} (hj : j < if l.val = 3 then 6 else htDbl l.val) :
     (outSig v gd r o).node (dblOff l.val + j) = pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) (1 + singleLen gd.pos l.val + j) := by
   have hl : ∀ l < 4, (sendD o l).length = if l = 3 then 6 else htDbl l := fun l hl => by
@@ -113,6 +137,7 @@ theorem out_double (l : Fin 4) {j : Nat} (hj : j < if l.val = 3 then 6 else htDb
   rw [List.append_nil] at e
   rw [if_neg (by omega)] at e
   rw [e, sendD_eq gd o msg ds hm l, getD_map_range _ _ hj]
+
 theorem out_ftsOk : FtsOk v gd (outSig v gd r o) where
   guard := rfl
   edge := fun q hq d hd => by
@@ -131,6 +156,7 @@ theorem out_ftsOk : FtsOk v gd (outSig v gd r o) where
     rw [out_node gd r o (by omega), List.append_assoc, List.append_assoc, List.append_assoc, getD_left (by omega)]
     unfold sendS
     rw [List.append_assoc, List.append_assoc, List.append_assoc, getD_left (by rw [List.length_map, List.length_range]; exact hj), getD_map_range _ _ hj]
+
 theorem out_layerOk (l : Fin 4) : LayerOk h v gd.pos (outSig v gd r o) (topSib (rows v 3 gd.pos) gd.pos.lf3.val) l (msg l) (ds l)
     (auth0Strip l.val (pathVal v l (treeAt l gd.pos) (gd.pos.leafAt l.val) 0)).2 where
   dec := (hm l).dec
@@ -164,7 +190,9 @@ theorem out_layerOk (l : Fin 4) : LayerOk h v gd.pos (outSig v gd r o) (topSib (
       · have : htDbl l.val = 7 := by rw [h]; rfl
         omega
       · exact hj
+
 include hst
+
 theorem out_encodable : Encodable (outSig v gd r o) := by
   refine ⟨fun l => (hm l).ctr, authTop_rem (topSib_in v gd.pos), fun l => ?_, guardVal_in v _ _ _ _, fun i => ?_, fun j => ?_⟩
   · change (o l.val).a0Rem < _
@@ -221,13 +249,17 @@ theorem out_encodable : Encodable (outSig v gd r o) := by
       · exact hc 1 x hx
       · exact hc 2 x hx
       · exact hc 3 x hx
+
 end
+
+
 theorem eval_elimr {h : Hash} {β γ : Type} {n : Nat} {m : OracleComp HashSpec (Option β)} {f : β → OracleComp HashSpec (Nat ⊕ γ)} {o : γ}
     (e : evalWithAnswerFn h (m >>= fun r => r.elim (pure (.inl n)) f) = .inr o) : ∃ x, evalWithAnswerFn h m = some x ∧ evalWithAnswerFn h (f x) = .inr o := by
   rw [evalWithAnswerFn_bind] at e
   rcases hm : evalWithAnswerFn h m with _ | x
   · rw [hm] at e; cases e
   · rw [hm] at e; exact ⟨x, rfl, e⟩
+
 theorem signAttemptM_eq (sk : BitVec 128) (lv3 : List (List Node)) (r : RVal) (gd : GoodDigest) : signAttemptM sk lv3 r gd =
     ftsSignM sk gd >>= fun f => signLayerM sk lv3 gd.pos 0 f.1 >>= fun x => x.elim (pure (.inl 0)) fun o0 =>
       signLayerM sk lv3 gd.pos 1 o0.top >>= fun x => x.elim (pure (.inl 1)) fun o1 =>
@@ -244,14 +276,17 @@ theorem signAttemptM_eq (sk : BitVec 128) (lv3 : List (List Node)) (r : RVal) (g
   congr 1; funext x; rcases x with _ | o2; · rfl
   dsimp only
   congr 1; funext x; rcases x with _ | o3 <;> rfl
+
 def Signed (h : Hash) (v : CircuitVals) (gd : GoodDigest) (r : RVal) (sig : Sig) : Prop :=
   ∃ (o : Nat → LayerOut) (msg : Fin 4 → Node × Node) (ds : Fin 4 → List Nat), (∀ l, Made h v gd.pos l (msg l) (o l.val) (ds l)) ∧
     msg 0 = (ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 0, ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 1) ∧
     msg 1 = (o 0).top ∧ msg 2 = (o 1).top ∧ msg 3 = (o 2).top ∧ sig = encodeSig (outSig v gd r o)
+
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (sk : BitVec 128) (hst : ∀ l tree, TreeStarts h sk v l tree)
   (hg : ∀ pos, GuardStarts h sk v pos)
 include ha hst hg
+
 theorem signAttemptM_signed (r : RVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAnswerFn h (signAttemptM sk (rows v 3 gd.pos) r gd) = .inr sig) :
     Signed h v gd r sig := by
   rw [signAttemptM_eq, evalWithAnswerFn_bind, eval_ftsSignM ha sk gd (hg _)] at e
@@ -270,6 +305,7 @@ theorem signAttemptM_signed (r : RVal) (gd : GoodDigest) (sig : Sig) (e : evalWi
   | 1 => exact m1
   | 2 => exact m2
   | 3 => exact m3
+
 omit ha hst hg in
 theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : decodeHMsgTarget t a = some gd) : decodeHMsg a = some (gd, t gd.pos.lf3.val) := by
   unfold decodeHMsgTarget at e
@@ -280,6 +316,7 @@ theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : d
     split_ifs at e with hc
     rw [Option.some.injEq] at e
     subst e; rw [hc]
+
 theorem signLoopM_signed (msg : Message) (r0 : RVal) (lv3 : List (List Node)) (hlv : ∀ p, lv3 = rows v 3 p) (sig : Sig) : ∀ fuel trial rej bad3 bad2,
     evalWithAnswerFn h (signLoopM sk msg lv3 r0 fuel trial rej bad3 bad2) = some sig →
     ∃ r gd, decodeHMsg (h (wireHMsg r msg)) = some (gd, (authTopStrip (topSib (rows v 3 gd.pos) gd.pos.lf3.val)).2) ∧ Signed h v gd r sig := by
@@ -309,7 +346,10 @@ theorem signLoopM_signed (msg : Message) (r0 : RVal) (lv3 : List (List Node)) (h
           have hd := digestTarget hd
           rw [hlv gd.pos] at hs hd
           exact ⟨_, gd, hd, signAttemptM_signed ha sk hst hg _ gd s hs⟩
+
 end
+
+
 theorem verify_run {h : Hash} {pk : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : RVal} {gd : GoodDigest} {c : Nat} {t : Node}
     {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 raw : BitVec 256} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg r msg)) = some (gd, c))
     (h4 : authTopJoin sg.authTopRem c = some t) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
@@ -319,6 +359,7 @@ theorem verify_run {h : Hash} {pk : PublicKey} {msg : Message} {sig : Sig} {sg :
   subst h2
   unfold verifyIdeal
   simp only [h1, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, h3, h4, h5, l0, l1, l2, l3, evalWithAnswerFn_pure]
+
 theorem verify_signed {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (hst : ∀ c, InChain (v.st c)) (msg : Message) (r : RVal) (gd : GoodDigest) (sig : Sig)
     (hd : decodeHMsg (h (wireHMsg r msg)) = some (gd, (authTopStrip (topSib (rows v 3 gd.pos) gd.pos.lf3.val)).2)) (hs : Signed h v gd r sig) :
     evalWithAnswerFn h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) = true := by
@@ -342,6 +383,7 @@ theorem verify_signed {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (hst : 
   generalize encodeSig (outSig v gd r o) = sig at hdec ⊢
   generalize outSig v gd r o = sg at *
   exact (verify_run hdec hr hd hj hf l0 l1 l2 l3).trans (beq_self_eq_true _)
+
 theorem verify_fuel (fuel : Nat) (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig) (hs : evalWithAnswerFn h (signWithFuel fuel sk msg) = some sig) :
     evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   have ha : SiteAgrees h (honestVals h (skSeedOf sk)) := circuitOf_agrees h _ _
@@ -353,8 +395,10 @@ theorem verify_fuel (fuel : Nat) (h : Hash) (sk : SecretKey) (msg : Message) (si
     (fun p => by unfold rows; rw [tree3]) sig _ _ _ _ _ hs
   rw [keygenIdeal_eq_circuit]
   exact verify_signed ha (fun c => inChain_startOf _ _ _) msg r gd sig hd hsig
+
 theorem verify_sign_proof (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig) (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) :
     evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   unfold signIdeal at hs
   exact verify_fuel _ h sk msg sig hs
+
 end ShrincsGolfCandidate.S2795.Correct

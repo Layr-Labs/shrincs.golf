@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 
-/-! # Hash routines of `core.s` with radices 135 and 143: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
-
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -118,8 +116,6 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
 
-/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
-
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
 shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
@@ -162,9 +158,6 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmMemNil s _ a
 
-
-/-! ### `hash_merge_m` with a nonce in the step field -/
-
 theorem packHdr0_or_pair_hiN (kind layer idx1 idx2 step : Nat) (l r : Node) :
     packHdr0 0 kind layer idx1 idx2 step 0 |||
       (((BitVec.ofNat 64 (nodeHiBit r) <<< 1) ||| BitVec.ofNat 64 (nodeHiBit l)) <<< 40) =
@@ -183,13 +176,11 @@ shrincs_block hmmSym := symRun {} hmmBlk 0x1000#64 24
 private theorem hmmIndep : allPcIndep hmmBlk = true := rfl
 private theorem hmmPres : regFilePreserved hashMergeMClob hmmSym.res.st.regs = true := rfl
 
-
 def packet (kind layer word1 idx1 idx2 step : Nat) (l r : Node) (w : Nat) : Word :=
   if w = 0 then packHdr0 TAG_CIRCUIT kind layer idx1 idx2 step (hiMaskOf [l,r])
   else if w = 1 then BitVec.ofNat 64 word1
   else nodesPayloadWord [l,r] (w - 2)
 
-/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergePacket {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -297,7 +288,6 @@ theorem hashMergePacket {image : Image} {base : Word}
       omega
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
 
-/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergeN_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -328,7 +318,6 @@ def RootInput (t : MachineState) (p : Node × Node) : Prop :=
   t.getMem 0x1010#64 = nodeLo0 p.1 ∧ t.getMem 0x1018#64 = nodeLo1 p.1 ∧
   t.getMem 0x1020#64 = nodeLo0 p.2 ∧ t.getMem 0x1028#64 = nodeLo1 p.2
 
-/-- `hashMergeM_spec` with any step field. -/
 theorem hashMergeN_input {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
@@ -356,9 +345,6 @@ theorem hashMergeN_input {image : Image} {base : Word}
   rintro t ans c ⟨p, a, b, d, e, f, g, _, _, _, _, buf, h⟩ _
   exact ⟨p, a, b, d, e, f, g, ⟨buf 2 (by decide), buf 3 (by decide), buf 4 (by decide), buf 5 (by decide)⟩, h⟩
 
-/-! ### `run_chain` -/
-
-/-- Generic chain runner matching both `Scheme.htChainM` and `Scheme.ftsChainM`. -/
 def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd
@@ -422,9 +408,7 @@ def runChainClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x1
 private theorem rcPres0      : regFilePreserved runChainClob rcSym0.res.st.regs      = true := rfl
 private theorem rcPres0All   : regFilePreserved []           rcSym0.res.st.regs      = true := rfl
 private theorem rcPresSetup  : regFilePreserved runChainClob rcSymSetup.res.st.regs  = true := rfl
-private theorem rcPresChk7   : regFilePreserved runChainClob rcSymChk7.res.st.regs   = true := rfl
 private theorem rcPresChk7All : regFilePreserved []          rcSymChk7.res.st.regs   = true := rfl
-private theorem rcPresSet241 : regFilePreserved runChainClob rcSymSet241.res.st.regs = true := rfl
 private theorem rcPresSet241Only : regFilePreserved [.x14]   rcSymSet241.res.st.regs = true := rfl
 private theorem rcPresInitW0 : regFilePreserved runChainClob rcSymInitW0.res.st.regs = true := rfl
 private theorem rcPresPre    : regFilePreserved runChainClob rcSymPre.res.st.regs    = true := rfl
@@ -786,7 +770,6 @@ theorem runChain_spec {image : Image} {base : Word}
         (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
     have hu0_regs : ∀ r, u0.getReg r = s.getReg r := fun r =>
       SymState.regsPreserved rcPres0All s _ r (by simp)
-    -- Advance from u1 to pc = base + 4*18 (rc_init_w0), resolving the 2-way first-step radix check!
     have hreach18 : ∃ u2 : MachineState, ∃ k18 cyc18 : Nat,
         k18 ≤ 2 ∧ cyc18 ≤ 2 ∧
         Steps image u1 k18 cyc18 u2 ∧

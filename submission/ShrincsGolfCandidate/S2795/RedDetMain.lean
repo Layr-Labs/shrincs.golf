@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.S2795.RedDetStep
 import ShrincsGolfCandidate.S2795.RedDetWin
 
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
@@ -11,7 +10,6 @@ open ShrincsGolfCandidate.S2795.Budgets (Sizes95 idealProgram signsAll eval_sign
 open scoped ENNReal
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
-
 
 def gameEnd (pk : PublicKey) (x : Option (Forgery Sizes95) × Log) : OracleComp World Bool :=
   match x.1 with
@@ -152,7 +150,6 @@ theorem game_le (Q : Nat) (adv : Adversary Sizes95) (hall : ∀ m, (evalWithAnsw
     · dsimp only at hx; omega
 end
 
-
 theorem exists_cover {ι : Type} [Finite ι] (f : ι → Finset Query) : ∃ D, ∀ i, f i ⊆ D := by
   classical
   have := Fintype.ofFinite ι
@@ -194,9 +191,6 @@ theorem cap_in_game {ε : ℝ≥0∞} (hε : SignerCap ε) (adv : Adversary Size
     refine Eq.trans (congrArg _ (probEvent_eq_one_iff.2 ⟨by simp, fun _ _ => hb⟩)) (mul_one _)
   · rw [if_neg hb]
     exact Eq.trans (congrArg _ (probEvent_eq_zero_iff.2 fun _ _ => hb)) (mul_zero _)
-
-theorem detGame_key (w : Plant) (k : SecretKey) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes95) :
-    detGame { w with key := k } pm raw Q adv = detGame w pm raw Q adv := rfl
 
 theorem real_le_det {ε : ℝ≥0∞} (hε : SignerCap ε) : RealLeDet ε := by
   classical

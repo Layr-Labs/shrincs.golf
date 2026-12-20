@@ -30,8 +30,6 @@ def ex2 (k y : Nat) : Nat := (ex.getD (3*k+y) (0,0)).2
 theorem ex_ok : ∀ k < 3, ∀ y < 3, ex1 k y * Y y ≤ (LD-128)*slot k*2^80 ∧ 2^160 * (Nat.factorial 89 * 2^(80*89)) ≤ ex2 k y * expsum (ex1 k y) := by decide +kernel
 theorem ends : ∀ k < 3, LD*slot k/Z = LD*slot k/Zm ∧ (∀ y < 2, (LD-128)*slot k ≤ ((LD-128)*slot k/Z + 1) * Y y) ∧ ∀ y < 3, 36 < Y y ∧ Y y ≤ Z ∧
   (1 + 1/10^9 : ℚ) * (36/Y y) ≤ 1/10^9 := by decide +kernel
-theorem ends_weak : ∀ k < 3, ∀ y < 3, (LD-128)*slot k ≤ ((LD-128)*slot k/Z + 2) * Y y ∧
-  ((Z : ℚ)/Y y - 1) * ((((LD-128)*slot k/Z + 1 : Nat) : ℚ) - ((LD-128)*slot k : Nat)/(Z : ℚ)) ≤ 1/501 ∨ (LD-128)*slot k ≤ ((LD-128)*slot k/Z + 1) * Y y := by decide +kernel
 theorem peak_slack {m a b p : ℝ} (j : Nat) (ha : 0 < a) (h1 : a ≤ p) (h2 : p ≤ b) (h : m * a ≤ j) (hs : (b/a - 1) * (j - m*a) ≤ 1/501) :
     p^j * Real.exp (-(m*p)) ≤ 501/500 * (a^j * Real.exp (-(m*a))) := by
   have e1 : (p/a)^j ≤ Real.exp (j * (p/a - 1)) := by
@@ -66,8 +64,6 @@ def heavyM : ℚ := s3 fun k => sh 1 k * (sm 28 fun i => wy 1 k (i+1) * at2 Hc k
 def shift : ℚ := acc*(muLo - heavyM) - c + D
 def Bs : ℚ := c + (acc^2*(off + muLo^2/10^6) + shift^2)/(4*D) + acc*path + acc*muHi
 theorem price : ∀ k < 3, acc * (slot k/Zm) / (own k * 2^44) ≤ kap k/2^8 * (4*D) := by decide +kernel
-theorem security_main : 0 ≤ shift ∧ 0 < D ∧ acc * muLo < c := by decide +kernel
-theorem joint_main : heavyM ≤ muLo ∧ 2*shift + acc*heavyM ≤ 4*D := by decide +kernel
 
 def hb : ℚ := (npos 2 * 128 : Nat) * ((LD*36 : Nat)/(Zm*1024 : ℚ))^8 + 1/2^19
 def half : ℚ := c*(hb/2 + 1/2^40)
@@ -77,8 +73,6 @@ def wF (k j : Nat) : ℚ := 501/500 * max (wE 0 k j) (wE 2 k j)
 def fire : ℚ := 346 / 10^6 / 2^127
 def fireK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i+1) * gB k (i+1)) 0
 def xB (k q : Nat) : ℚ := gB k q * (2 * Cross.cT q) + Fire.f4b q * ((q : ℚ)/512)^2
-def xK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i+1) * xB k (i+1)) 0
-def xM : ℚ := XN/2^176
 
 namespace LoadSum
 
@@ -164,60 +158,15 @@ theorem fire_le (k b : Nat)
   bound (a := LD * slot k) (e := ex2 k 0) (f := ex2 k 2) (d := 2^300)
     (cost := gapNum k) (charge := gB k) (gap_eq k) test (by decide)
 
-theorem x_le (k b : Nat)
-    (test : total (LD * slot k) (ex2 k 0) (ex2 k 2) (crossNum k) * 2^220 ≤
-      b * (500 * 2^288 * 2^345)) :
-    xK k ≤ (b : ℚ) / 2^220 :=
-  bound (a := LD * slot k) (e := ex2 k 0) (f := ex2 k 2) (d := 2^345)
-    (cost := crossNum k) (charge := xB k) (cross_eq k) test (by decide)
-
 end LoadSum
-
-theorem fireK0 : fireK 0 ≤ 26495738743584714282832837341 / 2^220 :=
-  LoadSum.fire_le 0 26495738743584714282832837341 (by decide +kernel)
-
-theorem fireK1 : fireK 1 ≤ 153340157392506868254740671856 / 2^220 :=
-  LoadSum.fire_le 1 153340157392506868254740671856 (by decide +kernel)
-
-theorem fireK2 : fireK 2 ≤ 23101412641113165057540237458745 / 2^220 :=
-  LoadSum.fire_le 2 23101412641113165057540237458745 (by decide +kernel)
-
-theorem xK0 : xK 0 ≤ 2361775461047776928288486 / 2^220 :=
-  LoadSum.x_le 0 2361775461047776928288486 (by decide +kernel)
-
-theorem xK1 : xK 1 ≤ 26026533115189967536615009 / 2^220 :=
-  LoadSum.x_le 1 26026533115189967536615009 (by decide +kernel)
-
-theorem xK2 : xK 2 ≤ 69153672950804998536372974911 / 2^220 :=
-  LoadSum.x_le 2 69153672950804998536372974911 (by decide +kernel)
-
-
-theorem fire_num_O : acc * ((s3 fun k => sh 2 k * fireK k) + last 2) ≤ 337 / 10^6 / 2^127 := by
-  unfold s3
-  have f (i : ℕ) {b : ℚ} (h : fireK i ≤ b) (hh : 0 ≤ sh 2 i) := mul_le_mul_of_nonneg_left h hh
-  have t := add_le_add (add_le_add (f 0 fireK0 (by decide +kernel)) (f 1 fireK1 (by decide +kernel))) (f 2 fireK2 (by decide +kernel))
-  exact (mul_le_mul_of_nonneg_left (add_le_add t (le_refl (last 2))) (by decide +kernel : 0 ≤ acc)).trans (by decide +kernel)
-theorem x_num : (s3 fun k => sh 2 k * (slot k/Y 2 * xK k)) ≤ xM := by
-  unfold s3
-  have f (i : ℕ) {b : ℚ} (h : xK i ≤ b) (hh : 0 ≤ sh 2 i) (hs : 0 ≤ (slot i : ℚ)/Y 2) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h hs) hh
-  exact (add_le_add (add_le_add (f 0 xK0 (by decide +kernel) (by decide +kernel))
-    (f 1 xK1 (by decide +kernel) (by decide +kernel))) (f 2 xK2 (by decide +kernel) (by decide +kernel))).trans (by decide +kernel)
-
-theorem fire_num : acc * ((s3 fun k => sh 2 k * fireK k) + last 2) ≤ fire :=
-  fire_num_O.trans (by decide +kernel)
 
 def mt (y : Nat) : ℚ := s3 fun k => sh y k * ((((sm 64 fun i => wy y k (i+1) * at2 Mt k (i+1) * 1) + far (wy y) (fun _ => 1) k : Nat) : ℚ)/2^320)
 def dg (y : Nat) : ℚ := s3 fun k => sh y k * (slot k/Y y * ((((sm 64 fun i => wy y k (i+1) * at2 Mt k (i+1) * fr (i+1)) + far (wy y) fr k : Nat) : ℚ)/2^365))
 def m2X (y : Nat) (x : ℚ) : ℚ := (1 + 1/10^6) * (mt y + fire/acc)^2 + 2*last y + (dg y + x)
 def m2C : ℚ := MN/100/2^168
-theorem m2C_nums : m2X 1 xM ≤ m2C ∧ m2X 2 xM ≤ 5*m2C := by decide +kernel
-theorem weak_num : c + acc*(mt 2 + last 2 + fire/acc) ≤ 3*c := by decide +kernel
 
 def Btot : ℚ := Bs + fire + half
 def qMin : Nat := 380688
-def rateA : ℚ := Btot + 1/2^TH_A*(1/2^SALT_Q + 1/2^SALT_Q*(1/2^SALT_Q)*2^96) + (2^TH_A*m2C + 1/2^367)/qMin
-def rateB : ℚ := Btot + 1/2^TH_B*(1/2^SALT_Q + 1/2^SALT_Q*(1/2^SALT_Q)*2^127) + (2^TH_B*m2C + 1/2^367)/2^96
 def bill (r : ℚ) : ℚ := ((1 + 1/2^80) * ((1 + 5*(1/2^24))*r + 4*(1/2^160)/qMin) + 1/2^145/qMin) * 2^127
 theorem security : 0 ≤ Bs + fire ∧ 0 ≤ half ∧ 0 ≤ m2C ∧ 0 ≤ hb ∧ 9/2*c ≤ 5*Btot := by decide +kernel
 end Match2769

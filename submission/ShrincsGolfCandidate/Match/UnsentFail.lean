@@ -3,7 +3,9 @@ import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudFTab
+
 namespace ShrincsGolfCandidate.S2769.CapU
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Budgets (RCache roRun)
@@ -12,29 +14,39 @@ open ShrincsGolfCandidate.S2795.BudF (Good Skip pr pr_bits pr_add_not)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one)
 open ShrincsGolfCandidate.Match (errG)
 open scoped ENNReal
+
 attribute [local instance 10] Classical.propDecidable
+
 open Match2769.Offers (freshFail skip layer penalty listErr miss search)
 open ShrincsGolfCandidate.S2769.Signer (shp)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
+
 noncomputable def pF (l : Nat) : ℝ≥0∞ :=
   ENNReal.ofReal (((2 : ℝ) ^ Match2769.B l)⁻¹ + ((Match2769.q l : ℝ) / 10^7)^14)
+
 theorem pF_eq (l : Nat) : pF l = qE (Match2769.pL l) := by
   unfold pF qE Match2769.pL
   push_cast
   rw [one_div]
+
 def hit (l : Nat) : ℚ := (K_HIT_144 * N_SKIP l : Nat) / 2 ^ 144
+
 theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
+
 theorem hit_le {l : Nat} (hl : l < 4) : hit l ≤ 1 := by
   revert l; decide +kernel
+
 section
 variable {l t : Nat} (hl : l < 4) (ht : t < htCarryT l)
 include hl ht
+
 theorem pr_good : pr (Good (decodeHWotsTarget l t) (skipOK l)) = qE (hit l) := by
   have h := Bud.card_target hl ht fun v => skipOK l v = true
   rw [Bud.ranks_skip hl] at h
   generalize hm : 2 ^ 112 = m at h
   refine pr_bits _ hm.symm (Eq.trans (congrArg Finset.card ?_) h)
   ext u; simp only [Finset.mem_filter, Good]
+
 theorem pr_skip : pr (Skip (decodeHWotsTarget l t) (skipOK l)) = qE ((K_HIT_144 * (N_HTX l - N_SKIP l) : Nat) / 2 ^ 144) := by
   have h := Bud.card_target hl ht fun v => ¬ skipOK l v = true
   have hn := Finset.card_filter_add_card_filter_not (s := Finset.range (N_HTX l)) fun r => skipOK l (unrankWots l r) = true
@@ -43,14 +55,19 @@ theorem pr_skip : pr (Skip (decodeHWotsTarget l t) (skipOK l)) = qE ((K_HIT_144 
   generalize hm : 2 ^ 112 = m at h
   refine pr_bits _ hm.symm (Eq.trans (congrArg Finset.card ?_) h)
   ext u; simp only [Finset.mem_filter, Skip]
+
 theorem pr_not_good : pr (fun u => ¬ Good (decodeHWotsTarget l t) (skipOK l) u) = qE (1 - hit l) := by
   have h := pr_add_not (Good (decodeHWotsTarget l t) (skipOK l))
   rw [pr_good hl ht] at h
   have h1 : qE (hit l) + qE (1 - hit l) = 1 := by rw [← qE_add (hit_nn l) (sub_nonneg.2 (hit_le hl)), add_sub_cancel, qE_one]
   exact (ENNReal.add_right_inj ENNReal.ofReal_ne_top).1 (h.trans h1.symm)
+
 end
+
+
 noncomputable def refused (l cr n : Nat) : ℝ≥0∞ :=
   (1 + pr (Skip (decodeHWotsTarget l cr) (skipOK l)) * 48) ^ n / 48 ^ (SKIP_K + 1)
+
 theorem refused_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) :
     refused l cr (Match2769.CR l + 100) ≤ qE (1 / 2^76) := by
   have small : ∀ i < 4, ((K_HIT_144 * (N_HTX i - N_SKIP i) : Nat) : ℚ) / 2 ^ 144 ≤
@@ -77,13 +94,16 @@ theorem refused_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) :
   have h3 := (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 1 + 1 / 1400000) top).trans h2
   refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
   norm_num [SKIP_K]
+
 def OfferFresh (c : Ctx) (ch : RCache) : Prop :=
   (∀ k i n a b, ch (c.ask k i n a b) = none) ∧
   ∀ k i a h, ∀ q ∈ asked h (c.finish k i a), ch q = none
+
 def OfferLaw (l cr : Nat) (c : Ctx) (t : Tr) (k : Nat) (ch : RCache) : Prop :=
   Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK l) l cr) t k) ch] ≤
     ENNReal.ofReal (bound * errG (1 / 2 ^ 126) (shp t)) +
       (qE (1 - hit l) ^ t.cap + refused l cr t.cap)
+
 structure EmptyOffers : Prop where
   ht : ∀ l tree, l < 3 → tree < 2 ^ 64 → ∀ ends parent lf cr, cr < htCarryT (l+1) →
     OfferLaw (l+1) cr (upCtx (htCtx l tree ends) (htHeight l) (l+1) parent lf)
@@ -91,14 +111,17 @@ structure EmptyOffers : Prop where
   fts : ∀ pos u, 4 ≤ u → u < 7 → ∀ tops (ds : List Nat), (∀ d, ds.getD d 0 ≤ cap 0 d) →
     ∀ parent lf cr, cr < htCarryT 0 →
     OfferLaw 0 cr (upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf) (ftsShape u) (u+3) ∅
+
 private theorem room {i : Nat} (hi : i < 7) (h : i ≠ 3) :
     penalty * (listErr i + 1 / 2^86) + (miss (layer i) + 1 / 2^76) ≤
       freshFail i + skip (layer i) := by
   interval_cases i <;> first | contradiction | decide +kernel
+
 theorem penalty_cast : (penalty : ℝ) = bound := by
   unfold penalty bound
   push_cast
   rfl
+
 theorem law_le {i l cr : Nat} (hi : i < 7) (h : i ≠ 3) (el : layer i = l)
     (hc : cr < htCarryT l) :
     ENNReal.ofReal (bound * errG (1 / 2 ^ 126) (shp (search i))) +
@@ -129,8 +152,10 @@ theorem law_le {i l cr : Nat} (hi : i < 7) (h : i ≠ 3) (el : layer i = l)
   have h₂ : 0 ≤ miss (layer i) := by unfold miss; positivity
   rw [← qE_add h₂ (by positivity), ← qE_add (by positivity) (by positivity)]
   exact qE_mono (room hi h)
+
 section
 variable {c : Ctx} {ch : RCache} {cr : Nat}
+
 theorem unsent_row_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
     (hLaw : OfferLaw (l+1) cr c (htShape l) (htHeight l) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK (l+1)) (l+1) cr) (htShape l) (htHeight l)) ch] ≤
@@ -138,6 +163,7 @@ theorem unsent_row_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
   have h := law_le (i := l) (by omega) (by omega) (if_pos hl) hc
   rw [search, if_pos (show l < 4 by omega)] at h
   exact hLaw.trans h
+
 theorem unsent_fts_row_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
     (hLaw : OfferLaw 0 cr c (ftsShape u) (u+3) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK 0) 0 cr) (ftsShape u) (u+3)) ch] ≤
@@ -145,6 +171,7 @@ theorem unsent_fts_row_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCar
   have h := law_le h7 (by omega) (if_neg (by omega : ¬u < 3)) hc
   rw [search, if_neg (by omega : ¬u < 4)] at h
   exact hLaw.trans h
+
 theorem unsent_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
     (hLaw : OfferLaw (l+1) cr c (htShape l) (htHeight l) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK (l+1)) (l+1) cr) (htShape l) (htHeight l)) ch] ≤ pF (l+1) := by
@@ -152,6 +179,7 @@ theorem unsent_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
   have h := (Match2769.Offers.retry_room l (by omega) (by omega)).2
   rw [layer, if_pos hl] at h
   exact (unsent_row_le hl hc hLaw).trans (qE_mono (add_le_add h le_rfl))
+
 theorem unsent_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
     (hLaw : OfferLaw 0 cr c (ftsShape u) (u+3) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK 0) 0 cr) (ftsShape u) (u+3)) ch] ≤ pF 0 := by
@@ -159,5 +187,6 @@ theorem unsent_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 
   have h := (Match2769.Offers.retry_room u h7 (by omega)).2
   rw [layer, if_neg (by omega : ¬u < 3)] at h
   exact (unsent_fts_row_le h4 h7 hc hLaw).trans (qE_mono (add_le_add h le_rfl))
+
 end
 end ShrincsGolfCandidate.S2769.CapU

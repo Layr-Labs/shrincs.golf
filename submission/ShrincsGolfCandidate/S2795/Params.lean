@@ -230,12 +230,10 @@ abbrev REGION0_BYTES : Nat := 2535
 abbrev REGION1_BYTES : Nat := 65
 abbrev REGION2_BYTES : Nat := 27
 abbrev SMALL_BYTES : Nat := 163
-theorem wire_bytes_sum : (1 + N_CHAINS + N_MERKLE) * 15 = REGION0_BYTES ∧ REGION0_BYTES + REGION1_BYTES + REGION2_BYTES + SMALL_BYTES = S_BYTES := by decide
 
 abbrev KEYGEN_COMPS : Nat := 394595
 abbrev VERIFY_COMPS : Nat := 2288
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
-theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
 def skPrfOf (sk : SecretKey) : BitVec 128 := sk.extractLsb' 0 128
 def skSeedOf (sk : SecretKey) : BitVec 128 := sk.extractLsb' 128 128

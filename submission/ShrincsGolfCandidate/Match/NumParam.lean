@@ -98,5 +98,4 @@ def kap : Nat → Nat | 0 => 7360392091 | 1 => 4416235255 | _ => 2649741153
 /-- Second moment from coverage that is not direct, over 2^176; second moment, over 100 * 2^168; whole security sum, over 10^5 * 2^127. -/
 def XN : Nat := 890
 def MN : Nat := 589
-def SN : Nat := 99999
 end Match2769

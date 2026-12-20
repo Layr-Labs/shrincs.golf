@@ -2,13 +2,9 @@
 import ShrincsGolfCandidate.S2795.Codec
 import Mathlib.Data.List.GetD
 
-/-! # Signature bytes and parsed signatures correspond one to one (`CodecProof.lean`). Lane `codec`. -/
-
 namespace ShrincsGolfCandidate.S2795
 
 namespace CodecBits
-
-/-! ### Bits -/
 
 theorem getLsbD_ofBits : ∀ (n : Nat) (f : Nat → Bool) (k : Nat), (ofBits n f).getLsbD k = (decide (k < n) && f k)
   | 0, f, k => by simp [ofBits]
@@ -34,7 +30,6 @@ theorem testBit_extract {n : Nat} (v : BitVec n) (s : Nat) {w k : Nat} (h : k < 
 theorem testBit_low {w k lo x : Nat} (hk : k < w) (h : x % 2 ^ w = lo) : x.testBit k = lo.testBit k := by
   rw [← h, Nat.testBit_mod_two_pow]; simp [hk]
 
-/-- A 129-bit value from its low 120 bits, bit 120 and the rest. -/
 theorem split_chain (x : Node) : x.toNat % 2 ^ 120 + (if x.getLsbD 120 then 2 ^ 120 else 0) + x.toNat / 2 ^ 121 * 2 ^ 121 = x.toNat := by
   rw [← BitVec.testBit_toNat, Nat.testBit_eq_decide_div_mod_eq]
   simp only [decide_eq_true_eq]
@@ -54,7 +49,6 @@ theorem join_chain {lo hi : Nat} (b : Bool) (hl : lo < 2 ^ 120) (hh : hi < 2 ^ 8
   · simp only [Bool.false_eq_true, if_false, decide_eq_false_iff_not]; omega
   · simp only [if_true, decide_eq_true_eq]; omega
 
-/-- A value below `2 ^ n` from its low `w` bits and the rest. -/
 theorem join_low {n w lo hi R : Nat} (hl : lo < 2 ^ w) (hh : hi < R) (hR : R * 2 ^ w ≤ 2 ^ n) :
     lo + hi * 2 ^ w < R * 2 ^ w ∧ (BitVec.ofNat n (lo + hi * 2 ^ w)).toNat = lo + hi * 2 ^ w ∧
       (lo + hi * 2 ^ w) % 2 ^ w = lo ∧ (lo + hi * 2 ^ w) / 2 ^ w = hi := by
@@ -64,7 +58,6 @@ theorem join_low {n w lo hi R : Nat} (hl : lo < 2 ^ w) (hh : hi < R) (hR : R * 2
   exact ⟨h, by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)], by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hl],
     by rw [Nat.add_mul_div_right _ _ (Nat.two_pow_pos w), Nat.div_eq_of_lt hl, Nat.zero_add]⟩
 
-/-- Five bits as a number. -/
 def five (f : Nat → Bool) : Nat := ((List.range 5).map fun k => if f k then 2 ^ k else 0).sum
 theorem five_eq (f : Nat → Bool) : five f = (if f 0 then 1 else 0) + ((if f 1 then 2 else 0) + ((if f 2 then 4 else 0) + ((if f 3 then 8 else 0) +
     (if f 4 then 16 else 0)))) := rfl
@@ -78,8 +71,6 @@ theorem five_spec (f : Nat → Bool) : five f < 2 ^ 5 ∧ ∀ k < 5, (five f).te
 theorem five_testBit {x : Nat} (h : x < 2 ^ 5) : five (fun k => x.testBit k) = x := by
   have : ∀ x < 32, five (fun k => x.testBit k) = x := by decide +kernel
   exact this x h
-
-/-! ### Lists in three parts -/
 
 theorem getD_A {A B C : List Nat} {i : Nat} (h : i < A.length) : (A ++ B ++ C).getD i 0 = A.getD i 0 := by
   rw [List.append_assoc, List.getD_append _ _ _ _ h]
@@ -99,8 +90,6 @@ theorem ext_getD {u v : List Nat} {n : Nat} (hu : u.length = n) (hv : v.length =
   intro i h1 h2
   have := h i (by omega)
   rwa [List.getD_eq_getElem _ _ h1, List.getD_eq_getElem _ _ h2] at this
-
-/-! ### Digits of the mixed-radix part -/
 
 theorem offs : OFF_CARRY = 20280 ∧ OFF_SALT = 20800 ∧ OFF_MID = 20888 ∧ OFF_SMALL = 21016 ∧ 8 * S_BYTES = 22320 ∧ 8 * SMALL_BYTES = 1304 := by decide
 
@@ -133,7 +122,6 @@ theorem rad_chain {i : Nat} (h : i < N_CHAINS) : smallRad.getD (12 + i) 0 = HI_A
 theorem rad_node {j : Nat} (h : j < N_MERKLE) : smallRad.getD (12 + N_CHAINS + j) 0 = mHi (wireMerkleExtra j) := by
   rw [smallRad_eq, getD_C (a := 12) rfl h]
 
-/-- Index into the three parts. -/
 theorem idx_cases {i : Nat} (h : i < 180) : i < 12 ∨ (∃ k < N_CHAINS, i = 12 + k) ∨ ∃ j < N_MERKLE, i = 12 + N_CHAINS + j := by
   by_cases h1 : i < 12
   · exact .inl h1
@@ -172,9 +160,6 @@ theorem valid_smallDigits {p : ParsedSig} (h : Encodable p) : FracCodec.valid sm
   · rw [dig_node p hj, rad_node hj, node_val p ⟨j, hj⟩]
     exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h6 ⟨j, hj⟩)
 
-/-! ### Fields of an encoded signature -/
-
-/-- Slot `i` of the first region. -/
 def slotOf (p : ParsedSig) (i : Nat) : Node := if i < 1 + N_CHAINS then p.chainLike i else p.node (i - (1 + N_CHAINS))
 
 theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22320) : (encodeSig p).getLsbD k =
@@ -215,8 +200,6 @@ theorem enc_small {p : ParsedSig} (h : Encodable p) :
   rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
     show OFF_SMALL + k - OFF_SMALL = k by omega]
 
-/-! ### The decoder in named pieces -/
-
 def loN (raw : Sig) (i : Nat) : Nat := (raw.extractLsb' (120 * i) 120).toNat
 def carryN (raw : Sig) (ds : List Nat) (c : Nat) : Nat := (raw.extractLsb' (OFF_CARRY + 104 * c) 104).toNat + ds.getD (4 + c) 0 * 2 ^ 104
 def bitN (raw : Sig) (ds : List Nat) (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else (ds.getD 9 0).testBit (i - 128)
@@ -238,8 +221,6 @@ theorem decodeSig_eq (raw : Sig) :
     decodeSig raw = (FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat).map (asm raw) := by
   unfold decodeSig
   cases FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat <;> rfl
-
-/-! ### Decoding an encoded signature -/
 
 theorem dec_bit (p : ParsedSig) {i : Nat} (h : i ≤ N_CHAINS) : bitN (encodeSig p) (smallDigits p) i = (p.chainLike i).getLsbD 120 := by
   have h' : i ≤ 132 := h
@@ -278,8 +259,6 @@ theorem asm_encode (p : ParsedSig) : asm (encodeSig p) (smallDigits p) = p := by
   have e5 : (fun j : Fin N_MERKLE => nodeN (encodeSig p) (smallDigits p) j.val) = p.merkle := funext (dec_node p)
   rw [asm, e1, e2, e3, e4, e5, dec_carry p (by decide), dec_chain p (by decide)]
   rfl
-
-/-! ### Encoding a decoded signature -/
 
 section
 variable {raw : Sig} {ds : List Nat} (hv : FracCodec.valid smallRad ds = true)
@@ -429,14 +408,10 @@ open CodecBits
 theorem decode_encode {p : ParsedSig} (h : Encodable p) : decodeSig (encodeSig p) = some p := by
   rw [decodeSig_eq, enc_small h, FracCodec.decodeChecked_encode (valid_smallDigits h), Option.map_some, asm_encode]
 
-/-- Only one byte string decodes to `p`: needed for strong unforgeability. -/
 theorem encode_decode {raw : Sig} {p : ParsedSig} (h : decodeSig raw = some p) : Encodable p ∧ encodeSig p = raw := by
   rw [decodeSig_eq, Option.map_eq_some_iff] at h
   obtain ⟨ds, h1, rfl⟩ := h
   obtain ⟨he, hv⟩ := FracCodec.encode_of_decodeChecked h1
   exact ⟨encodable_asm hv, encode_asm hv he⟩
-
-theorem decodeSig_inj {raw raw' : Sig} {p : ParsedSig} (h : decodeSig raw = some p) (h' : decodeSig raw' = some p) : raw = raw' :=
-  (encode_decode h).2.symm.trans (encode_decode h').2
 
 end ShrincsGolfCandidate.S2795

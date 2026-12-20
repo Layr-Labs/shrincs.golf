@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentPlantUp
 
-/-! A folded leaf belongs to a single tree. The top tree keeps its
-original leaf table and stream. Every other tree uses the bank indexed
-by the unique leaf that signs it. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 

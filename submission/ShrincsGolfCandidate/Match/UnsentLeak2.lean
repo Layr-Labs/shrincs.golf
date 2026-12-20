@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentLeak1
+
 namespace ShrincsGolfCandidate.S2769.Red.Offer
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (RCache roRun footprint tableDraw extend)
@@ -11,33 +13,44 @@ open ShrincsGolfCandidate.Match (disc disc_nodup lt_tauH errG pT)
 open Match2769.Offers (valid)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open scoped ENNReal BigOperators
+
 attribute [local instance 10] Classical.propDecidable
 noncomputable section
+
 abbrev Table (Q : Finset Query) := Q → Ans
 def read {Q : Finset Query} (g : Table Q) : Hash := extend Q ∅ g
+
 variable {Q : Finset Query} {c : Ctx} {t : Tr} {k i : Nat} {R : Nat → Query → Prop}
+
 theorem read_key (g : Table Q) (q : Q) : read g q.val = g q := by
   simp [read, extend, q.property]
+
 def fresh (S : Query → Prop) (g g₀ : Table Q) : Table Q := ov (fun q => S q.val) g g₀
+
 theorem read_fresh {q : Query} {S : Query → Prop} (hq : S q) (g g₀ : Table Q) :
     read (fresh S g g₀) q = read g q := by
   by_cases e : q ∈ Q
   · simp [read, extend, e, fresh, ov, hq]
   · simp [read, extend, e]
+
 theorem read_old {q : Query} {S : Query → Prop} (hq : ¬ S q) (g g₀ : Table Q) :
     read (fresh S g g₀) q = read g₀ q := by
   by_cases e : q ∈ Q
   · simp [read, extend, e, fresh, ov, hq]
   · simp [read, extend, e]
+
 theorem pr_real {α : Type} [Fintype α] [Nonempty α] (P : α → Prop) :
     pr P = ENNReal.ofReal (Match.pr P) := by
   rw [Match.pr_card, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
     ENNReal.ofReal_natCast]; rfl
+
 theorem resample (S : Query → Prop) (P : Table Q → Prop) (x : ℝ)
     (h : ∀ g₀, Match.pr (fun g => P (fresh S g g₀)) ≤ x) : Match.pr P ≤ x := by
   rw [← Match.pr_fst (Ω' := Table Q) P, ← Match.pr_equiv (S2795.BudF.ovSwap (fun q : Q => S q.val))]
   exact Match.pr_prod_le _ x h
+
 def RawAt (c : Ctx) (k i : Nat) (q : Query) : Prop := ∃ n a b, q = c.ask k i n a b
+
 structure Stages (Q : Finset Query) (c : Ctx) (R : Nat → Query → Prop) : Prop where
   sep : ∀ {k j q}, R k q → R j q → k = j
   mem : ∀ {k q}, R k q → q ∈ Q
@@ -45,21 +58,26 @@ structure Stages (Q : Finset Query) (c : Ctx) (R : Nat → Query → Prop) : Pro
     (∀ x, R k x → h x = h' x) → value h c k i q = value h' c k i q
   twin : ∀ {k i q r}, RawAt c k i q → RawAt c k i r → R k q → R k r → q ≠ r →
     Match.pr (fun g : Table Q => value (read g) c k i q = value (read g) c k i r) ≤ 4 / 2^126
+
 def Hosts (c : Ctx) (R : Nat → Query → Prop) (t : Tr) (k i : Nat) : Prop :=
   ∀ {j x n}, At t k i j x n → ∀ a b, R j (c.ask j x n a b)
+
 def Widths (c : Ctx) : Tr → Nat → Prop
   | .tip _, _ => True
   | .join b _ l r, k => (b = 1 ∨ ∀ h i q, value h c (k-1) i q = merkleNodeOf (h q)) ∧
     Widths c l (k-1) ∧ Widths c r (k-1)
+
 variable {b n : Nat} {l r : Tr}
 theorem Hosts.left (hs : Hosts c R (.join b n l r) k i) : Hosts c R l (k-1) (2*i) :=
   fun a => hs (.inr (.inl a))
 theorem Hosts.right (hs : Hosts c R (.join b n l r) k i) : Hosts c R r (k-1) (2*i+1) :=
   fun a => hs (.inr (.inr a))
+
 theorem Hosts.mem (hs : Hosts c R t k i) {h : Hash} {q : Query} (hq : q ∈ keys h c t k i) :
     RawAt c k i q ∧ R k q := by
   obtain ⟨u,a,b,ha,rfl⟩ := keys_at hq
   exact ⟨⟨u,a,b,rfl⟩, hs ha a b⟩
+
 theorem below (s : Stages Q c R) {h h' : Hash} :
     ∀ {t k i}, Hosts c R t k i → Fits t k →
     (∀ j < k, ∀ q, R j q → h q = h' q) →
@@ -76,6 +94,7 @@ theorem below (s : Stages Q c R) {h h' : Hash} :
     obtain ⟨kl,gl⟩ := below s hs.left hf.2.1 low
     obtain ⟨kr,gr⟩ := below s hs.right hf.2.2 low
     simp only [keys, Gd, D, gl, gr, el hs.left kl, el hs.right kr, and_self]
+
 theorem slice (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k) (g g₀ : Table Q) :
     let h := read (fresh (R k) g g₀)
     (Gd h c t k i ↔ Gd (read g₀) c t k i) ∧
@@ -87,6 +106,7 @@ theorem slice (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k) (g g₀ 
   rw [entries, ek]
   exact ⟨eg, List.map_congr_left fun q hq => s.stable (hs.mem hq).1 (hs.mem hq).2
     (fun _ hx => read_fresh hx _ _), List.map_congr_left fun q hq => read_fresh (hs.mem hq).2 _ _⟩
+
 theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
     (he : xs.length = n) :
     ∃ f : Fin n → Q, Function.Injective f ∧ (∀ j, (f j).val ∈ xs) ∧
@@ -95,6 +115,7 @@ theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
   let f : Fin xs.length → Q := fun j => ⟨xs.get j, hq _ (List.get_mem ..)⟩
   refine ⟨f, fun i j e => hn.get_inj_iff.mp (congrArg Subtype.val e), fun j => List.get_mem .., fun F => ?_⟩
   exact (congrArg (List.map F) (List.ofFn_get xs)).symm.trans List.map_ofFn
+
 private theorem pairs_le (n : Nat) :
     2 * (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2).card ≤ n^2 := by
   let A := Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2
@@ -108,6 +129,7 @@ private theorem pairs_le (n : Nat) :
   have h := Finset.card_le_univ (A ∪ B)
   rw [Finset.card_union_of_disjoint hd, hb, ← two_mul, Fintype.card_prod, Fintype.card_fin] at h
   exact h.trans_eq (pow_two _).symm
+
 theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
     {h : Hash} (hg : Gd h c t k i) :
     Match.pr (fun g : Table Q => ¬ ((keys h c t k i).map (value (read g) c k i)).Nodup) ≤
@@ -132,6 +154,7 @@ theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
   · have h := Nat.cast_le (α := ℝ) |>.mpr (pairs_le t.cap)
     push_cast at h
     linarith
+
 theorem unit_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
     (disc (agree 1) (List.ofFn f) (List.ofFn g) u).length =
     (disc (fun _ _ : Fin m ⊕ Fin m => true) ((List.finRange m).map Sum.inl)
@@ -143,6 +166,7 @@ theorem unit_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
   rw [List.length_map, he, List.map_map, List.map_map] at H
   simpa only [F, Function.comp_def, Sum.elim_inl, Sum.elim_inr, List.finRange, List.map_ofFn,
     id_eq] using H
+
 theorem short {m : Nat} {xs ys : List Query} (a d : Nat)
     (hw : b = 1 ∨ ∀ h i q, value h c k i q = merkleNodeOf (h q)) (hb : 0 < b)
     (hdv : b ∣ MERKLE_RADIX) (hm : m+m ≤ 2^21)
@@ -174,6 +198,7 @@ theorem short {m : Nat} {xs ys : List Query} (a d : Nat)
     · rw [unit_length, unit_length]
     · simp only [hw, read_key]
   simp only [eq]; congr
+
 theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
     (hc : AskInjAt c (.join b n l r) k i) (hf : Fits (.join b n l r) k)
     (hw : WFt (.join b n l r)) (hb : valid (.join b n l r) = true) (hd : Widths c (.join b n l r) k) :
@@ -189,6 +214,7 @@ theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
   let Y := keys (read g₀) c r (k-1) (2*i+1)
   let L := fun g : Table Q => X.map (value (read g) c (k-1) (2*i))
   let U := fun g : Table Q => Y.map (value (read g) c (k-1) (2*i+1))
+
   have nn : 0 ≤ pT (Fin b) l.cap l.cap n := Match.pr_nonneg _
   have hbnd : (0 : ℝ) ≤ bound := by norm_num [bound]
   have sl := fun g => slice s hs.left hf.2.1 g g₀
@@ -227,6 +253,7 @@ theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
   refine ⟨e.1, ?_⟩
   rw [D, (sl g).2.1, (sr g).2.1, List.length_map, List.length_map, xl, yl]
   exact ⟨ht.2.1, ht.2.2, ht.1⟩
+
 theorem bad_lists (s : Stages Q c R) :
     ∀ {t k i}, Hosts c R t k i → AskInjAt c t k i → Fits t k → WFt t → valid t = true → Widths c t k →
       Match.pr (fun g : Table Q => ¬ Gd (read g) c t k i) ≤ bound * errG (1/2^126) (shp t)
@@ -243,8 +270,11 @@ theorem bad_lists (s : Stages Q c R) :
     by_cases h : Gd (read g) c l (k-1) (2*i) ∧ Gd (read g) c r (k-1) (2*i+1)
     · exact .inr ⟨h, he⟩
     · exact .inl (not_and_or.mp h)
+
+
 open ShrincsGolfCandidate.S2795.Budgets (hashEager tableSampler)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
+
 theorem table_event {α : Type} (p : OracleComp HashSpec α) (hq : footprint p ⊆ Q)
     (P : α → Prop) :
     Pr[fun x => P x.1 | roRun p ∅] = pr (fun g : Table Q => P (evalWithAnswerFn (read g) p)) := by
@@ -260,6 +290,7 @@ theorem table_event {α : Type} (p : OracleComp HashSpec α) (hq : footprint p �
   unfold tableDraw
   rw [probEvent_uniformSample]
   rfl
+
 theorem lost_keys {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
     (xs : List Query) (hx : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q) :
     pr (fun g : Table Q => Lost (accU (skipOK u) u cr) SKIP_K (xs.map (read g))) ≤
@@ -274,6 +305,7 @@ theorem lost_keys {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
   have h := lost_bound hu hcr _ (hx.attach.map hi)
   simp only [he, List.length_map, List.length_attach] at h
   exact h
+
 theorem table_law {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
     (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k 0)
     (hc : AskInjAt c (.join b n l r) k 0) (hf : Fits (.join b n l r) k)
@@ -306,5 +338,6 @@ theorem table_law {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
     · rw [pr_congr (Q := fun _ => False) fun g => iff_false_intro fun e => hp ((sl g).1.mp e.1),
         pr_false]
       exact bot_le
+
 end
 end ShrincsGolfCandidate.S2769.Red.Offer

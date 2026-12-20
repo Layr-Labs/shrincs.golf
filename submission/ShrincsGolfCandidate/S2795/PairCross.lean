@@ -70,43 +70,4 @@ theorem hits_neg {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l �
     nlinarith [mul_le_mul_of_nonneg_left i0 (mul_nonneg k0 k2), mul_le_mul_of_nonneg_left i1 k0,
       mul_le_mul_of_nonneg_left i2 k0, mul_nonneg (sub_nonneg.2 f1) (sub_nonneg.2 g1)]
 
-/-- One round, two targets in disjoint groups at different leaves `l`, `m`. `I`, `J` index the signatures in the classes of the first
-and second target, `n` signatures are in neither. A signature of one target's classes that hits the other target's leaf costs `κ`. -/
-theorem cross_step {α I J : Type*} [Fintype α] [DecidableEq α] [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
-    {l m : α} (h : l ≠ m) (n : ℕ) (κ : ℚ) (hκ : 0 ≤ κ)
-    (hI : (I → α) → ℕ) (hJ : (J → α) → ℕ) (P : (I → α) → ℚ) (Q : (J → α) → ℚ)
-    (f : (I → α) → ℕ → ℚ) (g : (J → α) → ℕ → ℚ) (hP : ∀ r, 0 ≤ P r) (hQ : ∀ r, 0 ≤ Q r)
-    (f0 : ∀ r k, 0 ≤ f r k) (g0 : ∀ r k, 0 ≤ g r k) (hf : ∀ r, Monotone (f r)) (hg : ∀ r, Monotone (g r))
-    (f1 : ∀ r k, f r (k + 1) ≤ κ * f r k) (g1 : ∀ r k, g r (k + 1) ≤ κ * g r k) :
-    (Fintype.card α : ℚ) ^ n * ∑ r : I → α, ∑ s : J → α, ∑ c : Fin n → α,
-        P r * f r (hits c l + hJ s) * (Q s * g s (hits c m + hI r)) ≤
-      (∑ r : I → α, P r * κ ^ hI r * ∑ c : Fin n → α, f r (hits c l)) *
-        ∑ s : J → α, Q s * κ ^ hJ s * ∑ c : Fin n → α, g s (hits c m) := by
-  have pw {u : ℕ → ℚ} (hu : ∀ k, u (k + 1) ≤ κ * u k) (a b : ℕ) : u (a + b) ≤ κ ^ b * u a := by
-    induction b with
-    | zero => simp
-    | succ b ih => calc u (a + (b + 1)) ≤ κ * u (a + b) := hu _
-        _ ≤ κ * (κ ^ b * u a) := mul_le_mul_of_nonneg_left ih hκ
-        _ = κ ^ (b + 1) * u a := by ring
-  rw [sum_mul_sum, mul_sum]
-  refine sum_le_sum fun r _ => ?_
-  rw [mul_sum]
-  refine sum_le_sum fun s _ => ?_
-  have hw : 0 ≤ P r * κ ^ hI r * (Q s * κ ^ hJ s) := by have := hP r; have := hQ s; positivity
-  calc _ ≤ (Fintype.card α : ℚ) ^ n * ∑ c : Fin n → α,
-        P r * κ ^ hI r * (Q s * κ ^ hJ s) * (f r (hits c l) * g s (hits c m)) := by
-        refine mul_le_mul_of_nonneg_left (sum_le_sum fun c _ => ?_) (by positivity)
-        have a1 := pw (f1 r) (hits c l) (hJ s)
-        have a2 := pw (g1 s) (hits c m) (hI r)
-        have a3 := mul_le_mul a1 a2 (g0 _ _) (mul_nonneg (by positivity) (f0 _ _))
-        calc _ = P r * Q s * (f r (hits c l + hJ s) * g s (hits c m + hI r)) := by ring
-          _ ≤ P r * Q s * (κ ^ hJ s * f r (hits c l) * (κ ^ hI r * g s (hits c m))) :=
-            mul_le_mul_of_nonneg_left a3 (mul_nonneg (hP r) (hQ s))
-          _ = _ := by ring
-    _ = P r * κ ^ hI r * (Q s * κ ^ hJ s) *
-        ((Fintype.card α : ℚ) ^ n * ∑ c : Fin n → α, f r (hits c l) * g s (hits c m)) := by rw [← mul_sum]; ring
-    _ ≤ P r * κ ^ hI r * (Q s * κ ^ hJ s) *
-        ((∑ c : Fin n → α, f r (hits c l)) * ∑ c : Fin n → α, g s (hits c m)) :=
-        mul_le_mul_of_nonneg_left (hits_neg h n _ _ (hf r) (hg s)) hw
-    _ = _ := by ring
 end P512X

@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.NttRun
 
-/-! # Shared address and write-frame lemmas for table generation -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.NttBoot
 

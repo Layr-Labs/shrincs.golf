@@ -7,8 +7,6 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 
 set_option maxRecDepth 8192
 
-/-- Each cell gives a four-byte row in bits 0 through 27, followed by
-a four-bit repeat count minus one. Runs longer than 16 are split. -/
 def mid : List (BitVec 32) := [
   0x30060300#32, 0x30050400#32, 0x30040500#32, 0x40030600#32, 0x50020700#32,
   0x70010800#32, 0x60060201#32, 0x40050301#32, 0x40040401#32, 0x40030501#32,
@@ -197,12 +195,5 @@ def entries := mid ++ last ++ wideCap ++ wide ++ synCap ++ syn ++ rawCap ++ raw 
 
 def encoded : List Byte := entries.flatMap fun c =>
   (List.range 4).map fun j => extractByte (c.zeroExtend 64) j
-
-theorem entries_len : entries.length = 808 := by decide +kernel
-
-theorem encoded_len : encoded.length = 3232 := by
-  simp only [encoded,List.length_flatMap,List.length_map,List.length_range,
-    List.map_const',List.sum_replicate,entries_len]
-  decide
 
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape

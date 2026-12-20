@@ -23,11 +23,6 @@ end ShrincsGolfCandidate.J9.Adjust.Bands.Tab
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer Adjust.Bands
 
-theorem ideal_secure_j9_of_triangles (lo : First.Triangle 2 (Tab.right 2))
-    (hi : First.Triangle 0 (Tab.right 0)) :
-    IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_signed (Tab.signed_of_triangles lo hi)
-
 end ShrincsGolfCandidate.J9
 
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Mask
@@ -156,11 +151,6 @@ end ShrincsGolfCandidate.J9.Adjust.Bands.Mask
 
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer Adjust.Bands
-
-theorem ideal_secure_j9_of_prices (lo : Mask.Valid 2 (Mask.rate 2))
-    (hi : Mask.Valid 0 (Mask.rate 0)) :
-    IdealSecure (sizes := Sizes69) idealProgram :=
-  ideal_secure_j9_of_triangles (Mask.ranks2 lo) (Mask.ranks0 hi)
 
 end ShrincsGolfCandidate.J9
 

@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.S2795.PairTSCnt
 import ShrincsGolfCandidate.S2795.PairTSProg
 
-/-!
-# The kernel program computes the two-leaf sum of one owner (`TSnd.lean`)
--/
 namespace P512S
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
@@ -46,7 +43,6 @@ theorem gl_sum (i S : ℕ) (f : List ℕ → ℕ) (hf : ∀ e, get 0 e i = 0 →
   rw [← sum800 fun a b c => if gq (a, b, c) = S then (f (gr (a, b, c)) : ℤ) else 0]
   exact sum_congr rfl fun k _ => by split_ifs <;> simp
 
-/-- Two lists. -/
 theorem sp_eq (d Y V a : ℕ) {i j : ℕ} (S T : ℕ) : ((sp d Y V a i j (gl i S) (gl j T) : ℕ) : ℤ) = ∑ t ∈ Gd, ∑ u ∈ Gd, if gq t = S ∧ gq u = T then
     ((get 0 (gr t) i : ℕ) : ℤ) * ((get 0 (gr u) j : ℕ) : ℤ) * (ug d Y V (gr t) (gr u) (mi (ka d (gr t)) (ka d (gr u))) (mi (kb d (gr t)) (kb d (gr u))) : ℤ) ^ a else 0 := by
   have tr : ∀ e f, P512T.trm d Y V a i j e f = get 0 e i * get 0 f j * ug d Y V e f (mi (ka d e) (ka d f)) (mi (kb d e) (kb d f)) ^ a := fun e f => rfl
@@ -60,7 +56,6 @@ theorem sp_eq (d Y V a : ℕ) {i j : ℕ} (S T : ℕ) : ((sp d Y V a i j (gl i S
     split_ifs <;> push_cast <;> rfl
   · exact (sum_eq_zero fun u _ => if_neg fun h' => h h'.1).symm
 
-/-! ### Weight of one own signature -/
 theorem mi_eq (a b : ℕ) : mi a b = min a b := by unfold mi; rw [cond_ble, Nat.min_def]
 
 theorem LW_ex (a b c x y z p q : ℕ) : LW ![a, b, c] ![x, y, z] p q =

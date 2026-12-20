@@ -2,7 +2,9 @@
 import ShrincsGolfCandidate.S54F.Bind
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.Bind
+
 namespace ShrincsGolfCandidate.S2769.Bind2
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
 open ShrincsGolfCandidate.S2769.Fold (row row_fin FoldOK)
@@ -11,6 +13,7 @@ open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs Kn lvls sibOf restM topM veri
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order eval_seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery within_seqM order_back eval_seqM_range getD_map_range EdgeK GuardK)
+
 structure Vals where
   cv : Nat → Nat → Nat → Nat → Nat → Node
   nd : Nat → Nat → Nat → Nat → Node
@@ -20,16 +23,20 @@ structure Vals where
   tr : Nat → Nat → Nat → Node
   rn : Nat → Nat → Nat → Nat
   pk : PublicKey
+
 def Vals.gv (v : Vals) (pos o x st : Nat) : Node := if st = 17 then v.ed pos 14 o 1 x 0 else v.gd pos o x st
 def Vals.msg (v : Vals) (p : HTPos) : Nat → Node × Node
   | 0 => (v.tr p.nat (p.uLog - 1) 0, v.tr p.nat (p.uLog - 1) 1)
   | l + 1 => (v.nd l (htTree l p.nat) (htHeight l - 1) 0, v.nd l (htTree l p.nat) (htHeight l - 1) 1)
 def Vals.auth0 (v : Vals) (p : HTPos) (l : Nat) : Node := v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l) ^^^ 1)
+
 def signedAt (sd : List GoodDigest) (p : HTPos) : Set Choice := {c | ⟨p, c⟩ ∈ sd}
+
 def EOk (v : Vals) (sd : List GoodDigest) (p : HTPos) (r o d i st : Nat) (x : Node) : Prop :=
   x = v.ed p.nat r o d i st ∧ EdgeK p.U (signedAt sd p) r o d i st
 def TopOk (v : Vals) (sd : List GoodDigest) (p : HTPos) (r o : Nat) (t : Node × Node) : Prop :=
   EOk v sd p r o 0 0 (CodeW.capAt p.U o r 0) t.1 ∧ EOk v sd p r o 0 1 (CodeW.capAt p.U o r 0) t.2
+
 abbrev htAddr (l : Fin 4) (p : HTPos) := address (htTree l p.nat) (p.leafAt l)
 abbrev htTable (v : Vals) (l : Fin 4) (p : HTPos) : S54F.Table :=
   v.cv l (htTree l p.nat) (p.leafAt l)
@@ -39,6 +46,7 @@ abbrev htNonce (v : Vals) (l : Fin 4) (p : HTPos) :=
   v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
 abbrev htWord (sw : SWords) (l : Fin 4) (p : HTPos) :=
   sw l (htTree l p.nat) (p.leafAt l)
+
 theorem posU_at (p : HTPos) : Red.posU p.nat = p.U := by
   have ht : ∀ l < 4, Red.htLeaf l p.nat = p.leafAt l := by
     have := Red.HTPos.lt p
@@ -47,12 +55,14 @@ theorem posU_at (p : HTPos) : Red.posU p.nat = p.U := by
   unfold Red.posU HTPos.U Red.posULog
   rw [ht 1 (by decide), ht 3 (by decide)]
   rfl
+
 def mergeSite (p : HTPos) {r o x : Nat} (hr : r < 14) (ho : o < nOwners p.U r)
     (hx : x < 2 ^ roundL r) : Red.Site :=
   .bgsMerge (Red.posFin p) ⟨r, hr⟩ ⟨o, by
     change o < nOwners (Red.posU p.nat) r
     rw [posU_at]
     exact ho⟩ ⟨x, hx⟩
+
 inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc : SCtrs) (Q : Query → Prop) : Prop
   | chain (l : Fin 4) (p : HTPos) (c st : Nat) (w : S54F.Table) (x : Node)
       (hc : c < (S54F.package91 l).size) (hs : st < (S54F.package91 l).top c)
@@ -106,27 +116,7 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
       (bad : ¬ TopOk v sd p 0 o t)
   | top (p : HTPos) (k i : Nat) (a b : Node) (hk : k + 1 < p.uLog) (hi : i < 2 ^ (p.uLog - 1 - k)) (hq : Q (wireBgsMerkle p.nat k i a b))
       (hit : merkleNodeOf (h (wireBgsMerkle p.nat k i a b)) = v.tr p.nat (k + 1) i) (bad : ¬ (a = v.tr p.nat k (2 * i) ∧ b = v.tr p.nat k (2 * i + 1)))
-theorem low_call {l l' n n' : Nat} {p p' : HTPos} {a b a' b' : Node} (hl : l < 4) (hl' : l' < 4) (hn : n < 128) (hn' : n' < 128)
-    (e : wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) n a b =
-      wireHN l' (htTree l' p'.nat) (leafIdx l' (p'.leafAt l') / 2) (shallow l' (p'.leafAt l')) n' a' b') :
-    l = l' ∧ htTree l p.nat = htTree l' p'.nat ∧ leafIdx l (p.leafAt l) / 2 = leafIdx l' (p'.leafAt l') / 2 ∧
-      shallow l (p.leafAt l) = shallow l' (p'.leafAt l') ∧ n = n' ∧ a = a' ∧ b = b' := by
-  have ht : ∀ l (p : HTPos), htTree l p.nat < 2 ^ 64 := fun l p => by
-    have h0 : p.lf0.val < 512 := p.lf0.isLt
-    have h1 : p.lf1.val < 1024 := lt_of_lt_of_le p.lf1.isLt (by decide)
-    have h2 : p.lf2.val < 512 := p.lf2.isLt
-    have h3 : p.lf3.val < 512 := lt_of_lt_of_le p.lf3.isLt (by decide)
-    refine (Nat.div_le_self _ _).trans_lt ?_
-    show p.lf0.val + p.lf1.val * 2 ^ 9 + p.lf2.val * 2 ^ 19 + p.lf3.val * 2 ^ 28 < 2 ^ 64
-    omega
-  have hi : ∀ l < 4, ∀ p : HTPos, leafIdx l (p.leafAt l) / 2 < 4096 := fun l hl p => by
-    have h1 := leafAt_lt p l hl
-    have h2 : htN l ≤ 1024 ∧ htDeep l ≤ 1024 := by interval_cases l <;> decide
-    unfold leafIdx; split_ifs <;> omega
-  have hs : ∀ l lf, shallow l lf < 32 := fun l lf => by unfold shallow; split_ifs <;> decide
-  obtain ⟨-, -, e1, e2, e3, e4, e5, e6⟩ := wireCircuit_inj (b1 := 1) (b2 := 1) (ns1 := [a, b]) (ns2 := [a', b']) (k1 := KIND_H_HT) (k2 := KIND_H_HT) (by decide) (by decide) (by omega) (by omega) (ht l p) (ht l' p') (hi l hl p) (hi l' hl' p')
-    (hs _ _) (hs _ _) hn hn' rfl (show 2 ≤ 24 by omega) (show 2 + 2 * 2 ≤ 8 * 1 by omega) e
-  exact ⟨e1, e2, e3, e4, e5, (List.cons.inj e6).1, (List.cons.inj (List.cons.inj e6).2).1⟩
+
 theorem climb_back2 {h : Hash} {Q : Query → Prop} {ask : Nat → Nat → Node → Node → Query} {f : Nat → Nat → Node} (sib : Nat → Node → Node) :
     ∀ n k idx cur, (∀ j < n, ∀ a b, Q (ask (k + j) (idx / 2 ^ (j + 1)) a b) → merkleNodeOf (h (ask (k + j) (idx / 2 ^ (j + 1)) a b)) =
       f (k + j + 1) (idx / 2 ^ (j + 1)) → a = f (k + j) (2 * (idx / 2 ^ (j + 1))) ∧ b = f (k + j) (2 * (idx / 2 ^ (j + 1)) + 1)) →
@@ -149,10 +139,13 @@ theorem climb_back2 {h : Hash} {Q : Query → Prop} {ask : Nat → Nat → Node 
     · rw [pow_zero, Nat.div_one, Nat.add_zero, ← c]; exact d
     · have := h2 j (by omega)
       rwa [show k + 1 + j = k + (j + 1) by omega, e2] at this
+
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
+
 open S54F (package91 Row)
 open S2795.Red (asked)
+
 theorem row_strike {l : Fin 4} {p : HTPos} {ds : List Nat} (hs : htWord sw l p = some ds)
     {R : Query → Prop} (hq : ∀ q, R q → Q q)
     (bad : (package91 l).Strike (htAddr l p) h R (htTable v l p) (htNonce v l p)
@@ -168,6 +161,7 @@ theorem row_strike {l : Fin 4} {p : HTPos} {ds : List Nat} (hs : htWord sw l p =
     rintro ⟨eq,er,_⟩
     apply bad
     rw [Row.finish,Row.finish,eq,er]
+
 theorem binding {l : Fin 4} {p : HTPos} {ds : List Nat} {n : Nat}
     {d : S54F.Digits} {send seed : S54F.Sends}
     (hs : htWord sw l p = some ds)
@@ -186,6 +180,7 @@ theorem binding {l : Fin 4} {p : HTPos} {ds : List Nat} {n : Nat}
   rw [hz] at hit
   rw [ht] at fresh
   exact Row.binding had hn hit fresh
+
 theorem leaf_back (hn : ¬ Strike h v sd sw sc Q)
     (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds)
     (l : Fin 4) (p : HTPos) {ds : List Nat} (hds : WotsOK l ds) (hr : FoldOK l ds)
@@ -229,6 +224,7 @@ theorem leaf_back (hn : ¬ Strike h v sd sw sc Q)
   have e := (allc c hcr).2
   rw [Row.reveal,Row.start,Bind.row_top] at e
   exact e
+
 structure LayerOk (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (msg : Node × Node) : Prop where
   pair : msg = v.msg p l
   ctr : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = sc l (htTree l p.nat) (p.leafAt l)
@@ -238,7 +234,9 @@ structure LayerOk (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (sg : Parsed
   nonce : sg.non l = v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
   path : ∀ j ≤ lvls l (p.leafAt l), sibOf p sg (pkUnpackSum v.pk) authTop l j (v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1))) =
     v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1) ^^^ 1)
+
 def EndGood (v : Vals) (p : HTPos) (l : Nat) (out : (Node × Node) × PublicKey) : Prop := if l = 3 then out.2 = v.pk else out.1 = v.msg p (l + 1)
+
 theorem tree_three (p : HTPos) : htTree 3 p.nat = 0 := by
   have h0 : p.lf0.val < 512 := p.lf0.isLt
   have h1 : p.lf1.val < 1024 := lt_of_lt_of_le p.lf1.isLt (by decide)
@@ -247,6 +245,7 @@ theorem tree_three (p : HTPos) : htTree 3 p.nat = 0 := by
   refine Nat.div_eq_of_lt ?_
   show p.lf0.val + p.lf1.val * 2 ^ 9 + p.lf2.val * 2 ^ 19 + p.lf3.val * 2 ^ 28 < 2 ^ 37
   omega
+
 theorem top_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) {nd : Node}
     {out : (Node × Node) × PublicKey} (hw : Within h Q (topM p sg (pkUnpackSum v.pk) authTop l nd)) (ho : evalWithAnswerFn h (topM p sg (pkUnpackSum v.pk) authTop l nd) = some out)
     (hg : EndGood v p l out) : nd = v.nd l (htTree l p.nat) (htHeight l - 1) (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) ∧
@@ -277,9 +276,11 @@ theorem top_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : ParsedSig) (a
       exact Prod.mk.inj hg
   have e0 : idx / 2 = 0 := Nat.div_eq_of_lt htop
   exact order_back (f := fun i x => x = v.nd l (htTree l p.nat) (htHeight l - 1) i) (by rw [e0]; exact key.1) (by rw [e0]; exact key.2)
+
 theorem non_lt {sg : ParsedSig} (he : Encodable sg) {t : Nat} (ht : t < 5) : sg.non t < mNonce t := by
   rw [ParsedSig.non, dif_pos ht]
   exact he.2.1 ⟨t, ht⟩
+
 theorem layer_back2 (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) (p : HTPos) {sg : ParsedSig}
     (he : Encodable sg) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) {out : (Node × Node) × PublicKey}
     (hw : Within h Q (verifyLayerM p sg (pkUnpackSum v.pk) authTop l msg)) (ho : evalWithAnswerFn h (verifyLayerM p sg (pkUnpackSum v.pk) authTop l msg) = some out)
@@ -333,17 +334,21 @@ theorem layer_back2 (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ l tree lf ds, sw l
     rw [sibOf, if_neg (by omega)]; exact this
   · obtain rfl : j = lvls l (p.leafAt l) := by omega
     rw [hH]; exact t2
+
 end
+
 end ShrincsGolfCandidate.S2769.Bind2
 namespace ShrincsGolfCandidate.S2769.Bind2
 open ShrincsGolf S2795.Wire S54F Scheme.Fold
 open S2769.Fold (row row_fin)
 open Red (wotsLeafAt)
 open Red.PkACD (siteAddr arity)
+
 theorem htAddr_spec (l : Fin 4) (p : HTPos) :
     (htAddr l p).tree.val = htTree l p.nat ∧ (htAddr l p).leaf.val = p.leafAt l :=
   ⟨Nat.mod_eq_of_lt (Red.PkACD.tree_lt l (wotsLeafAt l p).tree),
    Nat.mod_eq_of_lt ((Red.leafAt_lt p l.isLt).trans_le ((Red.PkACD.htN_le l).trans (by decide)))⟩
+
 theorem wire_pad (l t i c st : Nat) (x y : Node) :
     wireFold l t i c st x (y,0) =
       wireCircuit 1 (by decide) S2795.KIND_F_HT l t i c st [x,y] := by
@@ -360,18 +365,18 @@ theorem wire_pad (l t i c st : Nat) (x y : Node) :
   rcases n with _|_|_|n <;> try rfl
   change (if (j-2)%2 = 0 then S2795.nodeLo0 0 else S2795.nodeLo1 0) = 0
   split <;> rfl
+
 variable {l : Fin 4} {c st : Nat}
+
 def chainSite (p : HTPos) (hc : c < (package91 l).size) (hs : st < (package91 l).top c) :
     Red.Site := .htF l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf
       ⟨c,by rw [(package91 l).shape.2.1] at hc; exact hc⟩ ⟨st,by rw [Bind.row_top] at hs; exact hs⟩
-theorem chain_addr (p : HTPos) (hc : c < (package91 l).size) (hs : st < (package91 l).top c) :
-    (package91 l).site (htAddr l p) c st = siteAddr (chainSite p hc hs) := by
-  rw [Row.site,(htAddr_spec l p).1,(htAddr_spec l p).2]
-  rfl
+
 def chainInputs (r : Row) (w : Table) (c st : Nat) (x : Node) : List Node :=
   let i := r.ix c st
   if c < r.plain then [x]
   else if r.pad i then [x,(r.pair w i).1] else [x,(r.pair w i).1,(r.pair w i).2]
+
 theorem chain_query (p : HTPos) (hc : c < (package91 l).size) (hs : st < (package91 l).top c)
     (w : Table) (x : Node) :
     let xs := chainInputs (package91 l) w c st x
@@ -387,6 +392,7 @@ theorem chain_query (p : HTPos) (hc : c < (package91 l).size) (hs : st < (packag
     simp only [Row.pair,if_pos hp]
     exact wire_pad _ _ _ _ _ _ _
   · exact ⟨rfl,rfl⟩
+
 theorem leaf_query (l : Fin 4) (p : HTPos) (n : Fin (mNonce l)) (w : Table) :
     (package91 l).finish (htAddr l p) n w =
       Red.siteQuery (.htLeaf l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf n) ((package91 l).roots w) := by

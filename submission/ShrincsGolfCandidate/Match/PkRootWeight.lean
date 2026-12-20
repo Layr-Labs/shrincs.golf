@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.UnsentLeak4
 import ShrincsGolfCandidate.Match.SmWeight
 
-/-! The table-call factors are independent of the signer simulation. -/
 namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red
@@ -12,7 +11,6 @@ open Bgs4.Security.WaveD.Kernel (fr)
 open scoped ENNReal
 
 namespace J3
-/-- Single-answer output tests in the decoder order of queryBad. -/
 noncomputable def Output (w : Plant) (raw : CtrTab) (q : Query) (y : BitVec 256) : Prop :=
   match frame q with
   | some (s,_) => s.output y w
@@ -38,8 +36,6 @@ open Classical
 local notation "cE" => PkE.circuitCharge
 open Bgs4.Security.WaveD.Kernel (fr_add fr_le_fr)
 
-/-- Charge single-hidden quarters and halves here. Owner roots use the
-half surcharge. Unpublished F tops and two-hidden pairs are paid globally. -/
 noncomputable def nodeGuess (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
   | .fts _ => if c.k < 3 then PkE.nC else 0
@@ -49,7 +45,6 @@ noncomputable def wordGuess (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=
   if f.l.val = 0 then 0 else
     if ¬ (pairA w.vals (w.sr f.sub) f.sub).isSome then 2 ^ 60 * mG else 2 * mG
 
-/-- Step zero of a polynomial guard pays the excess over nS separately. -/
 noncomputable def baseGuess (w : Plant) (q : Query) : ℝ≥0∞ :=
   match frame q with
   | some (s, _) => match s with
@@ -218,8 +213,6 @@ open S2769.SaltCore
 open S2795.Red (Within within_bind within_hQuery)
 open S2795.Wire (queryTag_wireHRep)
 
-/- The only open root inputs are the planted pair and the two honest
-repetitions. This is the interface needed from the detached game. -/
 section
 variable (ans : Plant → CtrTab → List GoodDigest → Words → Query → Option (BitVec 256))
   (openRoot : ∀ w raw sd sw a b, (ans w raw sd sw (rootQuery a b)).isSome →

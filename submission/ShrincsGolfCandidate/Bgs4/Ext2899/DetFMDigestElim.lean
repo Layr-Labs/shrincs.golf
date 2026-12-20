@@ -131,9 +131,6 @@ theorem toG_sign (all : List Msg) (m : Msg) (k : Option (G × D) → Adv G Msg D
           | [] => signAll all) := by
   simp only [toG]
 
-theorem toG_other (all : List Msg) (k : Adv G Msg D) (rem srem : Nat) (mem : G × Msg → Option D)
-    (ρ : List D) : toG all (.other k) (rem + 1) srem mem ρ = toG all k rem srem mem ρ := rfl
-
 theorem toG_done (all : List Msg) (rem srem : Nat) (mem : G × Msg → Option D) (ρ : List D) :
     toG all (.done : Adv G Msg D) rem srem mem ρ = signAll all := rfl
 
@@ -175,9 +172,6 @@ def honOf (d : G) (T : ℕ) (ξ : Msg → Smp G (Ans 1)) (m : Msg) : Option G :=
 abbrev KC (d : G) (T : ℕ) (t : GTree Msg G (Ans 1)) (S : Msg → Finset G) (Dn : Finset Msg)
     (ξ : Msg → Smp G (Ans 1)) : ℕ :=
   Kc accA d T (hitL (Finset.univ : Finset (Fin 1))) t S Dn ξ
-
-theorem KC_leaf (d : G) (T : ℕ) (S : Msg → Finset G) (Dn : Finset Msg) (ξ : Msg → Smp G (Ans 1)) :
-    KC d T .leaf S Dn ξ = 0 := rfl
 
 theorem KC_query (d : G) (T : ℕ) (m : Msg) (x : G) (k : Ans 1 → GTree Msg G (Ans 1))
     (S : Msg → Finset G) (Dn : Finset Msg) (ξ : Msg → Smp G (Ans 1)) :

@@ -784,19 +784,9 @@ theorem evaluate_eq (hq : 14 ≤ q) (F : Quote) (a b h : ℕ) :
 def collected (q k a b h : ℕ) :=
   ∑ v : Bool × Bool, (multiplicity v : ℤ) * evaluate (books v.1 v.2 k) q a b h
 
-theorem collected_eq (hq : 14 ≤ q) (k a b h : ℕ) :
-    numerator q k a b h = collected q k a b h := by
-  simp only [collected,← evaluate_eq hq]
-  rfl
-
 def bounds (q : ℕ) (lo hi : Table) :=
   ∀ a < 8, ∀ b < 7-a, ∀ h < q+1-a-b,
     (lo a b h : ℤ) ≤ collected q 2 a b h ∧ collected q 0 a b h ≤ hi a b h
-
-theorem checks_iff (hq : 14 ≤ q) (lo hi : Table) : Checks q lo hi ↔ bounds q lo hi := by
-  simp only [Checks,bounds,collected_eq hq]
-
-
 
 def ways (n a b c d : ℕ) :=
   weight n a b * weight (n-a-b) c d
@@ -885,7 +875,6 @@ theorem shared_shapes (i j l : Bool) (f : Frame → ℤ) (x : Series)
   apply congrArg (applyPrice f)
   rw [choices_add,choices_add,Nat.cast_mul,Nat.cast_mul]
   ring
-
 
 theorem enumerate_right (n : ℕ) (g : Shape → Series) (x : Series) :
     enumerate n g * x = enumerate n (fun v => g v * x) := by

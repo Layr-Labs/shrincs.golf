@@ -11,7 +11,6 @@ open Finset P512S P512P P512K
 open P512G (rd P64 t3 get tab get_tab al al_ok)
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
-/-! ### Closed forms -/
 theorem mgR_sy {q : ℕ} {K : Tb3} {E : ℕ → ℕ → ℚ} (sy : ∀ x y, x + y ≤ q → E x y = E y x) (a b a' b' : ℕ) : mgR q K E a b a' b' = mgR q K E a' b' a b := by
   unfold mgR
   rw [sum_comm' (s' := fun y => range (q - y + 1)) (t' := range (q + 1)) fun x y => by simp only [mem_range]; omega]
@@ -65,7 +64,6 @@ theorem mgR_ge {q : ℕ} {K K' : Tb3} {E : ℕ → ℕ → ℚ} (hq : q ≤ 28) 
   obtain ⟨u, v⟩ := hK a b x (by omega) (by omega); obtain ⟨u', v'⟩ := hK a' b' z (by omega) (by omega)
   exact mul_le_mul_of_nonneg_right (mul_le_mul v v' u' (k0 _ _ _)) (e0 _ _)
 
-/-! ### The raised tables -/
 theorem rHz_s (k : ℕ) (T : T2) (n : ℕ) : rHz k T (n + 1) = (tab 29 fun y => mx (cond (Nat.ble y (27 -. n)) (rd 8 P64 T 0 (27 -. n) y) 0) (cl (get 0 (get [] (rHz k T n) 0) y *. 1024) k)) :: rHz k T n := by
   change P512G.fL (get [] (rHz k T n) 0) _ = _; rw [P512G.fL_eq]; rfl
 theorem rHz_ok {k : ℕ} (k0 : 0 < k) (T : T2) (n : ℕ) (hn : n ≤ 28) : ∀ i ≤ n, (∀ y ≤ 28 - n + i, rd 8 P64 T 0 (28 - n + i) y ≤ get 0 (get [] (rHz k T n) i) y) ∧
@@ -101,7 +99,6 @@ theorem rHz_ok {k : ℕ} (k0 : 0 < k) (T : T2) (n : ℕ) (hn : n ≤ 28) : ∀ i
           rw [div_le_iff₀ (by exact_mod_cast k0), mul_comm] at c
           exact_mod_cast c
         · rw [len y h]; simp
-/-- What `rH` gives. -/
 structure RH (k : ℕ) (T : T2) (K : P512K.T3) : Prop where
   ge : ∀ a b y, a + b ≤ 28 → y ≤ a + b → rd 8 P64 T a b y ≤ rd3 K a b y
   z : ∀ a b y, 1 ≤ a → a + b ≤ 28 → a + b < y → rd3 K a b y = 0
@@ -130,7 +127,6 @@ theorem rH_ok {k : ℕ} (k0 : 0 < k) {T : T2} {K : P512K.T3} (h : rH k T = K) : 
     · rw [r1 a b y ha h, if_pos ⟨hy, by omega⟩]
   · rw [r1 a b y ha h, if_neg fun h => by omega]
   · rw [r0, r0]; exact (rHz_ok k0 T 28 le_rfl b (by omega)).2 h y
-/-! ### The checks -/
 theorem a2 {a b : Bool} (h : cond a b false = true) : a = true ∧ b = true := by cases a <;> [exact absurd h Bool.false_ne_true; exact ⟨rfl, h⟩]
 theorem ckS_ok {q : ℕ} {E : T2} (h : ckS q E = true) (x y : ℕ) (hx : x + y ≤ q) : get 0 (get [] E x) y = get 0 (get [] E y) x :=
   Nat.eq_of_beq_eq_true (al_ok (al_ok h x (List.mem_range.mpr (by omega))) y (List.mem_range.mpr (by nrm; omega)))
@@ -145,7 +141,6 @@ theorem ckL_ok {q k : ℕ} {K : P512K.T3} {E : T2} (H : ckL q k K E = true) {a b
   simp only [rd3_eq, rw3]
   rw [show a + (b + 1) - min a 8 = Nat.succ (a + b - min a 8) by omega]
   exact H
-/-- One form from its checks. `e`: scale of the form. -/
 theorem fm_ok {q k : ℕ} {κ e t v : ℚ} {K : P512K.T3} {T E : T2} (hq : q ≤ 28) (hκ : κ = k / 1024) (e0 : 0 ≤ e) (t0 : 0 ≤ t) (v0 : 0 ≤ v) (hK : RH k T K) (hS : ckS q E = true) (hL : ckL q k K E = true)
     {F : ℕ → ℕ → ℚ} (hF : ∀ x y, F x y = get 0 (get [] E x) y * e) {Q : Tb3} (hQ : Q = fun a b y => (rd3 K a b y : ℚ) / 2 ^ 40) : Fm0.Ok q ⟨mgR q Q F, κ, t, v⟩ := by
   obtain ⟨-, hz, hc⟩ := hK

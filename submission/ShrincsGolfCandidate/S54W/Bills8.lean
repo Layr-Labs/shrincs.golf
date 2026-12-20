@@ -191,42 +191,4 @@ theorem link0New : linked 3110333757880712215973914390876313878528 2366372277864
    ⟨r0q26clip,r0q26pair⟩,
    ⟨r0q27clip,r0q27pair⟩,
    ⟨r0q28clip,r0q28pair⟩,trivial⟩
-def AllBills7 : Prop :=
-  linked 3110333757880712215973914390876313878528 85189402003117299541399733506074419403076171875 src2New (dataNew.getD 2 []) ∧
-  linked 3110333757880712215973914390876313878528 141982336671862165902332889176790699005126953125 src1New (dataNew.getD 1 []) ∧
-  linked 3110333757880712215973914390876313878528 236637227786436943170554815294651165008544921875 src0New (dataNew.getD 0 []) ∧
-  parts scaleONew rONew dONew dataNew weightsO hONew lONew pONew = true ∧
-  bill scaleONew rONew dONew cONew aONew bONew wONew fONew tONew hONew lONew pONew = true ∧
-  parts scaleNNew rNNew dNNew dataNew weightsN hNNew lNNew pNNew = true ∧
-  bill scaleNNew rNNew dNNew cNNew aNNew bNNew wNNew fNNew tNNew hNNew lNNew pNNew = true ∧
-  parts scaleMNew rMNew dMNew dataNew weightsM hMNew lMNew pMNew = true ∧
-  bill scaleMNew rMNew dMNew cMNew aMNew bMNew wMNew fMNew tMNew hMNew lMNew pMNew = true ∧
-  parts scaleLNew rLNew dLNew dataNew weightsL hLNew lLNew pLNew = true ∧
-  bill scaleLNew rLNew dLNew cLNew aLNew bLNew wLNew fLNew tLNew hLNew lLNew pLNew = true ∧
-  parts scaleKNew rKNew dKNew dataNew weightsK hKNew lKNew pKNew = true ∧
-  bill scaleKNew rKNew dKNew cKNew aKNew bKNew wKNew fKNew tKNew hKNew lKNew pKNew = true ∧
-  parts scaleJNew rJNew dJNew dataNew weightsJ hJNew lJNew pJNew = true ∧
-  bill scaleJNew rJNew dJNew cJNew aJNew bJNew wJNew fJNew tJNew hJNew lJNew pJNew = true ∧
-  parts scaleI rI dI dataNew weightsI hI lI pINew = true ∧
-  bill scaleI rI dI cI aI bI wI fI tI hI lI pINew = true ∧
-  parts scaleH rH dH dataNew weightsH hH lH pHNew = true ∧
-  bill scaleH rH dH cH aH bH wH fH tH hH lH pHNew = true ∧
-  parts scaleG rG dG dataNew weightsG hG lG pGNew = true ∧
-  bill scaleG rG dG cG aG bG wG fG tG hG lG pGNew = true
-theorem hAllBills7 : AllBills7 :=
-  ⟨link2New, link1New, link0New, sumsONew, billONew, sumsNNew, billNNew, sumsMNew, billMNew, sumsLNew, billLNew, sumsKNew, billKNew, sumsJNew, billJNew, sumsINew, billINew, sumsHNew, billHNew, sumsGNew, billGNew⟩
--- Rational bounds at the common retry cap, in the same order as AllBills7.
-def Prices7 : Prop :=
-  scalar (scaled scaleONew rONew) (scaled scaleONew dONew) (scaled scaleONew cONew) (scaled scaleONew aONew) (scaled scaleONew bONew) (scaled scaleONew wONew) (scaled scaleONew fONew) (scaled scaleONew tONew) (scaled scaleONew hONew) (scaled scaleONew lONew) (scaled scaleONew pONew) ∧
-  scalar (scaled scaleNNew rNNew) (scaled scaleNNew dNNew) (scaled scaleNNew cNNew) (scaled scaleNNew aNNew) (scaled scaleNNew bNNew) (scaled scaleNNew wNNew) (scaled scaleNNew fNNew) (scaled scaleNNew tNNew) (scaled scaleNNew hNNew) (scaled scaleNNew lNNew) (scaled scaleNNew pNNew) ∧
-  scalar (scaled scaleMNew rMNew) (scaled scaleMNew dMNew) (scaled scaleMNew cMNew) (scaled scaleMNew aMNew) (scaled scaleMNew bMNew) (scaled scaleMNew wMNew) (scaled scaleMNew fMNew) (scaled scaleMNew tMNew) (scaled scaleMNew hMNew) (scaled scaleMNew lMNew) (scaled scaleMNew pMNew) ∧
-  scalar (scaled scaleLNew rLNew) (scaled scaleLNew dLNew) (scaled scaleLNew cLNew) (scaled scaleLNew aLNew) (scaled scaleLNew bLNew) (scaled scaleLNew wLNew) (scaled scaleLNew fLNew) (scaled scaleLNew tLNew) (scaled scaleLNew hLNew) (scaled scaleLNew lLNew) (scaled scaleLNew pLNew) ∧
-  scalar (scaled scaleKNew rKNew) (scaled scaleKNew dKNew) (scaled scaleKNew cKNew) (scaled scaleKNew aKNew) (scaled scaleKNew bKNew) (scaled scaleKNew wKNew) (scaled scaleKNew fKNew) (scaled scaleKNew tKNew) (scaled scaleKNew hKNew) (scaled scaleKNew lKNew) (scaled scaleKNew pKNew) ∧
-  scalar (scaled scaleJNew rJNew) (scaled scaleJNew dJNew) (scaled scaleJNew cJNew) (scaled scaleJNew aJNew) (scaled scaleJNew bJNew) (scaled scaleJNew wJNew) (scaled scaleJNew fJNew) (scaled scaleJNew tJNew) (scaled scaleJNew hJNew) (scaled scaleJNew lJNew) (scaled scaleJNew pJNew) ∧
-  scalar (scaled scaleI rI) (scaled scaleI dI) (scaled scaleI cI) (scaled scaleI aI) (scaled scaleI bI) (scaled scaleI wI) (scaled scaleI fI) (scaled scaleI tI) (scaled scaleI hI) (scaled scaleI lI) (scaled scaleI pINew) ∧
-  scalar (scaled scaleH rH) (scaled scaleH dH) (scaled scaleH cH) (scaled scaleH aH) (scaled scaleH bH) (scaled scaleH wH) (scaled scaleH fH) (scaled scaleH tH) (scaled scaleH hH) (scaled scaleH lH) (scaled scaleH pHNew) ∧
-  scalar (scaled scaleG rG) (scaled scaleG dG) (scaled scaleG cG) (scaled scaleG aG) (scaled scaleG bG) (scaled scaleG wG) (scaled scaleG fG) (scaled scaleG tG) (scaled scaleG hG) (scaled scaleG lG) (scaled scaleG pGNew)
-theorem hPrices7 : Prices7 :=
-  ⟨scalar_of_bill billONew, scalar_of_bill billNNew, scalar_of_bill billMNew, scalar_of_bill billLNew, scalar_of_bill billKNew, scalar_of_bill billJNew, scalar_of_bill billINew, scalar_of_bill billHNew, scalar_of_bill billGNew⟩
-theorem priced8 : Prices7 ∧ AllBills7 ∧ Unchanged7 := ⟨hPrices7,hAllBills7,hUnchanged7⟩
 end Pair54.Window

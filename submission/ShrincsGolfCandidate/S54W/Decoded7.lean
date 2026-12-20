@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-20 (Yukon, M1: Stripe checkpoint v11 dropped; v6→v12 checked in one six-step kernel evaluation; proof-only; ours)
 import ShrincsGolfCandidate.S54W.Stripe7
 set_option Elab.async false
 set_option maxHeartbeats 0
@@ -70,8 +71,6 @@ def startFast (q l m w x y z : Nat) (v zero left right : Rows) (s : Nat) :=
       fun a h => force (q-s) fun d => extendFast q l m y z v left right a d 0 h))
   choose q s * ((List.range (min s 7 + 1)).map one).sum
 
-/-- Each packed coefficient uses 197 bits. At each split move the upper half
-of every block to its position in a grid of 384-bit coefficients. -/
 def separate (k x : Nat) : Nat :=
   let w := 197*k
   let repeatMask := (2^(384*128)-1)/(2^(768*k)-1)
@@ -82,8 +81,6 @@ def widen (x : Nat) : Nat :=
   separate 1 (separate 2 (separate 4 (separate 8 (separate 16 (separate 32 (separate 64 x))))))
 
 open Lean in
-/-- Keep only the occupied bits of each proposed value. The original kernel
-checks compare the expanded expressions with the row recurrence. -/
 def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM Unit := do
   let pack := fun x => (List.range n).foldr (fun i z =>
     Nat.add (Nat.shiftLeft z 197) (Nat.land (x >>> (384*i)) (2^197-1))) 0
@@ -97,16 +94,15 @@ def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM 
       name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty,
       value, hints := .abbrev, safety := .safe})
 
-/-- The nonterminal states are definitions of a single step. Keep checkpoints only
-at the middle boundary and the two depths used by the fork and loss proofs.
-The endpoint comparisons still check every transition in the kernel. -/
 def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) : Lean.Elab.Command.CommandElabM Unit := do
   let ns ← Lean.getCurrNamespace
   let mut v := cells q l fun a b _ => atH base a b 0
   for i in [1:t+1] do
     let name := Lean.Name.mkSimple s!"v{i}"
     v := propose q l (mask n) law v
-    if i == 6 || i >= 11 then
+    if i == 11 && t == 12 then
+      if compact then compactRows `v11lit n v else emit `v11lit (ShareCommon.shareCommon' v)
+    if i == 6 || i == t then
       if compact then compactRows name n v else emit name (ShareCommon.shareCommon' v)
     else
       let prev := Lean.mkConst (ns ++ Lean.Name.mkSimple s!"v{i-1}")

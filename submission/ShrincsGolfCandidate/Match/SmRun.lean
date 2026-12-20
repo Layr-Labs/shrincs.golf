@@ -35,8 +35,6 @@ theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = so
     · cases hf
   · cases hf
 
-/-- R1 price at the current digest history `sd` with exactly the earlier checks.
-The signing words can be omitted by `MergeKeyR1.disclosed_iff`. -/
 noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (q : Query) : ℝ≥0∞ :=
   match mergeFrameR1 q with
@@ -58,17 +56,10 @@ theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List G
     rw [(mergeFrameR1_spec hf w sd (fun _ => none) 0).1]
     exact k.charge_le earlier sd
 
-theorem baseGuessR1_add_outBound_le_cE (w : Plant) (earlier : List Check)
-    (sd : List GoodDigest) (q : Query) :
-    baseGuessR1 w earlier sd q + outBound w q ≤ cE :=
-  (add_le_add (baseGuessR1_le_baseGuess w earlier sd q) le_rfl).trans
-    (J4.baseGuess_add_outBound_le_cE w q)
-
 theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (q : Query) : baseGuessR1 w earlier sd q ≤ PkE.nS :=
   (baseGuessR1_le_baseGuess w earlier sd q).trans (J4.baseGuess_le_nS w q)
 
-/-- Sum of R1 prices in the reverse chronological order of `DetSt.checks`. -/
 noncomputable def guessSumR1 (w : Plant) : List Check → ℝ≥0∞
   | [] => 0
   | ch :: earlier => baseGuessR1 w earlier ch.1 ch.2.2.1 + guessSumR1 w earlier
@@ -96,7 +87,6 @@ open Shared (checkMemo)
 open J3 (checkFlag outputChecks)
 open Classical
 
-/-- Single-call leaves and the three-stage root use the same hazard. -/
 theorem outputPkWeight_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hd : hMsgFrameM q = none) (hm : checkMemo st q = none)
@@ -181,15 +171,6 @@ theorem record_fresh (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = 
   unfold DetSt.record
   rw [hd]; exact if_neg (checkMemo_none hm)
 
-theorem record_shared (st : DetSt) (W : CWords) (i : Key) (v : RawLane)
-    (hd : hMsgFrameM (addr i v) = none) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
-    let post := st.record W (addr i v) y
-    let old := states st.sd st.checks
-    (old i).ans v = none ∧ states post.sd post.checks =
-      Function.update old i ((old i).query v y) := by
-  rw [record_fresh st W hd hm]
-  exact ⟨hm, states_cons ..⟩
-
 theorem record_memo (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = none)
     {z : BitVec 256} (hm : checkMemo st q = some z) (y : BitVec 256) : st.record W q y = st := by
   obtain ⟨c,hc,e,-⟩ := checkMemo_some hm
@@ -214,14 +195,6 @@ theorem addSig_sd (st : DetSt) (x : Signed) : ∀ g ∈ st.sd, g ∈ (st.addSig 
 
 theorem addSig_checks (st : DetSt) (x : Signed) : (st.addSig x).checks = st.checks := by
   unfold DetSt.addSig; split <;> rfl
-
-theorem states_addSig (st : DetSt) (x : Signed) (i : Key) :
-    let a := states st.sd st.checks i
-    let b := states (st.addSig x).sd (st.addSig x).checks i
-    a.disc ⊆ b.disc ∧ b = a.disclose b.disc ∧ b.ans = a.ans ∧
-      b.seenH = a.seenH ∧ b.credit = a.credit := by
-  rw [addSig_checks]
-  exact ⟨disc_mono (addSig_sd st x) i,rfl,rfl,rfl,rfl⟩
 
 theorem Valid.addSig {st : DetSt} (hv : Valid st.sd st.checks) (x : Signed) :
     Valid (st.addSig x).sd (st.addSig x).checks := by
@@ -276,7 +249,6 @@ theorem smSyn_mass_snd (A : Nat → Nat) (a : BitVec 256) (x : Node) :
 def synIdx : SynLane → Fin 8
   | .y0 => 0 | .y1 => 1 | .y2 => 2
 
-/-- All candidates at one child compete with the same eight planted labels. -/
 def spec (w : Plant) (i : Key) : GroupSpec Node where
   rawOut _ := mergeNodeOf
   synOut s := smSyn (smA (synIdx s).val)
@@ -316,7 +288,6 @@ theorem plain_record_fresh (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrame
   · obtain ⟨i,v,rfl⟩ := hp; exact plain_shared ..
   · exact plain_cons _ _ _ hp _
 
-/-- Projecting the checks commutes with every record, including repeats and message calls. -/
 theorem plain_record (st : DetSt) (W : CWords) (q : Query) (y : BitVec 256) :
     plain (st.record W q y).checks =
       if Physical q then plain st.checks else ((project st).record W q y).checks := by
@@ -337,7 +308,6 @@ theorem plain_record (st : DetSt) (W : CWords) (q : Query) (y : BitVec 256) :
       unfold DetSt.record
       rw [hd]; dsimp only; rw [if_pos hx]; rfl
 
-/-- The current disclosure affects the next price, but never the accumulated weight. -/
 def weight (w : Plant) (raw : CtrTab) (xs : List Check) : ℝ≥0∞ :=
   outputPkWeight w raw (plain xs) * allMergeWeight (spec w) (states [] xs)
 
@@ -534,56 +504,10 @@ theorem flagged_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
       (of_decide_eq_true hflag).2).le
   · exact le_rfl
 
-/-- Only tests completed by this call can cause a first hit. -/
 def completed (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256) :=
   sp.rawOut v y = sp.rawTarget v ∨ ∃ s ∈ newSyns a.queried v, ∃ x z,
     (a.query v y).ans (synEndpoints s).1 = some x ∧
     (a.query v y).ans (synEndpoints s).2 = some z ∧ sp.synOut s x z = sp.synTarget s
-
-theorem completed_iff (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256)
-    (hf : a.ans v = none) (hn : ¬ GroupHit sp a.ans) :
-    GroupHit sp (a.query v y).ans ↔ completed sp a v y := by
-  constructor
-  · rintro (⟨u,z,hu,h⟩ | ⟨s,x,z,hx,hz,h⟩)
-    · by_cases e : u = v
-      · subst u; simp only [GroupState.query, Function.update_self, Option.some.injEq] at hu
-        subst z; exact .inl h
-      · simp only [GroupState.query, Function.update_of_ne e] at hu
-        exact (hn (.inl ⟨u,z,hu,h⟩)).elim
-    · have hready : s ∈ synReady (a.query v y).queried :=
-        mem_synReady.mpr ⟨by simp [GroupState.queried,hx], by simp [GroupState.queried,hz]⟩
-      have nv := GroupState.not_mem_queried_of_none hf
-      rw [GroupState.queried_query, synReady_insert nv, Finset.mem_union] at hready
-      refine .inr ⟨s,hready.resolve_left ?_,x,z,hx,hz,h⟩
-      intro hold
-      obtain ⟨h1,h2⟩ := mem_synReady.mp hold
-      have e1 : (synEndpoints s).1 ≠ v := fun e => nv (e ▸ h1)
-      have e2 : (synEndpoints s).2 ≠ v := fun e => nv (e ▸ h2)
-      simp only [GroupState.query, Function.update_of_ne e1] at hx
-      simp only [GroupState.query, Function.update_of_ne e2] at hz
-      exact hn (.inr ⟨s,x,z,hx,hz,h⟩)
-  · rintro (h | ⟨s,-,h⟩)
-    · exact .inl ⟨v,y,by simp [GroupState.query],h⟩
-    · exact .inr ⟨s,h⟩
-
-theorem shared_flag (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
-    (i : Key) (v : RawLane) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
-    checkFlag w raw (billed w raw) st (addr i v) y = true ↔
-      ¬ billed w raw st.checks ∧ completed (spec w i) (states st.sd st.checks i) v y := by
-  rw [checkFlag, decide_eq_true_eq]
-  refine and_congr_right fun hn => ?_
-  have h0 := mt (billed_iff w raw st.sd hv.consistent).mpr hn
-  rw [billed_iff w raw st.sd (hv.cons _ (checkMemo_none hm) y).consistent, plain_shared, states_cons,
-    or_iff_right (fun h => h0 (.inl h)),
-    ← completed_iff _ _ _ _ hm (fun h => h0 (.inr ⟨i,h⟩))]
-  constructor
-  · rintro ⟨j,hj⟩
-    by_cases he : j = i
-    · subst j; rw [Function.update_self] at hj; exact hj
-    · rw [Function.update_of_ne he] at hj
-      exact (h0 (.inr ⟨j,hj⟩)).elim
-  · intro h
-    exact ⟨i,by rw [Function.update_self]; exact h⟩
 
 end
 end ShrincsGolfCandidate.J8.Shared
@@ -611,7 +535,6 @@ theorem ev_avg {α : Type} (mx : ProbComp α) {f g p : α → ℝ≥0∞} {b : �
 theorem ev_same {α : Type} (mx : ProbComp α) {f g : α → ℝ≥0∞} (h : ∀ x ∈ support mx, f x = g x) : expectedValue mx f = expectedValue mx g :=
   le_antisymm (expectedValue_mono_of_support fun x hx => (h x hx).le) (expectedValue_mono_of_support fun x hx => (h x hx).ge)
 
-/-- Mean of `F` over the runs of `p` from the cache `c`. -/
 noncomputable def sh {α : Type} (p : OracleComp World α) (c : QueryCache HashSpec) (F : α × QueryCache HashSpec → ℝ≥0∞) : ℝ≥0∞ :=
   expectedValue ((simulateQ shared p).run c) F
 
@@ -639,8 +562,6 @@ theorem sh_coin (n : unifSpec.Domain) (c : QueryCache HashSpec) (F : unifSpec.Ra
 
 open Bgs4.Ext2899.R97 (ind)
 
-/-- Use the minimum hazard and scale one. This form applies to a random
-number of recorded checks and charges nothing for steps without a record. -/
 theorem additive_step (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
     (q : Query) (hd : hMsgFrameM q = none) (hm : checkMemo st q = none) :
     priceR1 w st q + weight w raw st.checks ≤
@@ -730,7 +651,6 @@ noncomputable section
 open S2795.Transfer (shared)
 open Bgs4.Ext2899.R97 (ind probEvent_eq_ev_ind)
 
-/-- The accounting is uniform in the rule used to answer disclosed calls. -/
 abbrev Opening := Plant → CtrTab → List GoodDigest → Words → Query → Option (BitVec 256)
 
 noncomputable def callWith (ans : Opening) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : OracleComp World (BitVec 256 × DetSt) :=
@@ -738,7 +658,6 @@ noncomputable def callWith (ans : Opening) (w : Plant) (raw : CtrTab) (st : DetS
   | some a => pure (a, st)
   | none => (liftM (World.query (.inr q)) : OracleComp World (BitVec 256)) >>= fun y => pure (y, st.record (wordsOf w.vals w.sr raw) q y)
 
-/-- The run of a forger with `rem` calls and `srem` signatures left. -/
 noncomputable def runWith (ans : Opening) (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type} : OracleComp (World + SigningSpec Sizes69) α →
     Nat → Nat → DetSt → OracleComp World (DetOut α) :=
   OracleComp.construct (fun a rem srem st => pure (some (a, rem, srem), st)) fun q _ next rem srem st =>
@@ -800,7 +719,6 @@ theorem signDone_checks (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
 structure Inv (W : CWords) (st : DetSt) (c : QueryCache HashSpec) : Prop where
   alive : ∀ x ∈ st.sigs, AliveAt W x.2.2.pos
   seen : ∀ q, (c q).isSome → (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
-  /-- A query is recorded once. -/
   nodup : (st.checks.map fun ch => ch.2.2.1).Nodup
 
 variable {raw : CtrTab} {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
@@ -809,7 +727,6 @@ theorem Inv.sd (h : Inv W st c) : ∀ g ∈ st.sd, AliveAt W g.pos := fun g hg =
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
   exact h.alive x hx
 
-/-- A call that needs no new record. -/
 theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q) {y : BitVec 256 × QueryCache HashSpec}
     (hy : y ∈ support ((HashSpec.randomOracle q).run c)) : Inv W st y.2 := by
   refine ⟨h.alive, fun q' hq' => ?_, h.nodup⟩
@@ -819,7 +736,6 @@ theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrameM q).isSome ∨ ∃ 
     · rw [hqq]; exact hq
     · rw [e, QueryCache.cacheQuery_of_ne _ _ hqq] at hq'; exact h.seen q' hq'
 
-/-- The search of the signer asks only the message hash, and finds digests on living routes. -/
 theorem find_inv (t3 : Nat → Nat) (r0 : SaltSeed) (m : Message) : ∀ (fuel i : Nat) (c : QueryCache HashSpec), Inv W st c →
     ∀ x ∈ support ((simulateQ shared (findM t3 W r0 m fuel i)).run c), Inv W st x.2 ∧ ∀ y, x.1 = some y → AliveAt W y.2.pos
   | 0, i, c, h, x, hx => by
@@ -837,7 +753,6 @@ theorem find_inv (t3 : Nat → Nat) (r0 : SaltSeed) (m : Message) : ∀ (fuel i 
       · rw [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hx
         subst hx; exact ⟨h', fun _ e => by cases e; exact ha⟩
       · exact find_inv t3 r0 m fuel (i + 1) y.2 h' x hx
-
 
 theorem inv_fresh {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
     (hi : Inv W st c) {q : Query} (hd : hMsgFrameM q = none) (hm : checkMemo st q = none) :
@@ -964,8 +879,6 @@ theorem recorded_le (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) (y : Bit
     · exact Nat.le_succ _
     · exact le_rfl
 
-/-- Only external hash requests can add one check. Even a failed
-signature attempt consumes budget without enlarging this list. -/
 theorem run_length (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type}
     (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ n s st c, sh (runWith ans w pm raw p n s st) c (fun x => x.1.2.checks.length) ≤
@@ -1035,8 +948,6 @@ theorem spent_half_le (xs : List Check) :
     rw [add_add_add_comm]
     exact add_le_add (add_le_add le_rfl (J4.halfBadCharge_le_surcharge c.1)) ih
 
-/-- Combine the additive account with any posterior guess bound. Extra costs,
-including global events, are paid once outside the per-record sum. -/
 theorem strikes_le (adv : Adversary Sizes69) (Q : ℕ) (extra : ℝ≥0∞)
     (posterior : Pr[fun x => guessChecks x.1 x.2.2.checks ∧ ¬ billed x.1 x.2.1 x.2.2.checks | expWith ans Q adv] ≤
       expectedValue (expWith ans Q adv) (fun x => guessSumR1 x.1 x.2.2.checks) +

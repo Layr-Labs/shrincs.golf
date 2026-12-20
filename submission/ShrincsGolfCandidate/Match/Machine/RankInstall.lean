@@ -27,14 +27,6 @@ def code := entryCode ++ loopCode ++ Tail.code
 
 theorem masks_len : masks.length = 16 := by decide +kernel
 
-theorem rest_len : rest.length = 2128 := by
-  have aux (xs : List (Nat × List Byte)) :
-      (xs.flatMap Prod.snd).length = ((xs.map fun (a,d) => (a,d.length)).map Prod.snd).sum := by
-    rw [List.length_flatMap,List.map_map]
-    rfl
-  rw [rest,aux,List.map_drop,dataSections_layout]
-  rfl
-
 theorem compact_len : compact.length = 2784 := by
   rw [compact,List.length_append,List.length_append,masks_len,Pairs.size,Tail.len]
 
@@ -72,8 +64,6 @@ theorem init (hc : CodeAt im pc entryCode) (hp : s.pc = pc)
     · exact (by decide : ¬((W 0xffcf78).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf78).toNat)) out
     · exact (by decide : ¬((W 0xffcf70).toNat < 0xffcf70 ∨ 0xffcf80 ≤ (W 0xffcf70).toNat)) out
 
-/- The short dictionary gives the same 2,572 words, including padding.
-There are eight more input tokens because runs longer than eight split. -/
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 6500000 in
 private theorem paired :
@@ -96,7 +86,6 @@ theorem unpack_loop (h : Loop im pc) (hp : s.pc = pc)
   exact ⟨t,ht,pt,(serial_iff (s:=t) (a:=0xffcf80) (flat Tape.entries) (by decide)
     (by rw [length_flat];decide) (by rw [length_flat])).mpr st,f.outside (by decide),tr⟩
 
-/-- Restore the original fixed tail without touching bytes below the masks. -/
 theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
     (d : DataAt compact 0xfff520 s) :
     ∃ t, Steps im s 22699 22699 t ∧ t.pc = pc+244 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧

@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZe
-/-! # Round 0 of the pair table, kernel program: main theorem (`PairKZf.lean`) -/
 namespace P512Z
 open P512S hiding cm gU
 open P512P
@@ -10,7 +9,6 @@ open scoped Nat
 set_option exponentiation.threshold 100000
 set_option linter.unusedSimpArgs false
 theorem wi_eq {α β : Type} (a : α) (k : α → β) : wi a k = k a := rfl
-/-! ### Cells -/
 structure Rel (go : ℕ) (a : Cel) (e : L16) (c : CeN) : Prop where
   b : (c.b : ℚ) = a.b
   cc : (c.cc : ℚ) = a.c e
@@ -27,7 +25,6 @@ theorem cells {go : ℕ} (hg : go = 8 ∨ go = 16) : (∀ c, c = mkC go 1 (go -.
     ∀ c, c = mkC go 1 (go -. 1) 0 (7 *. go -. 3) ∨ c = mkC go 2 (go -. 2) 0 (7 *. go -. 6) ∨ c = mkC go 2 (go -. 1) 0 (7 *. go -. 7) → (0 = 28 ∨ 0 = 0 ∧ c.cc = 0) ∧ 0 < cM c ∧ 2 ^ 69 * cM c ^ 28 < 2 ^ 320 := by
   rcases hg with rfl | rfl <;> refine ⟨?_, ?_⟩ <;> rintro c (rfl | rfl | rfl) <;> decide +kernel
 theorem eb : ∀ q ≤ 28, ∀ o ∈ [180, 168, 372, 360], bd (2 ^ 100) (eL q o 16) = true := by decide +kernel
-/-! ### Leaves -/
 theorem spl (f : L16 → ℚ) : ∑ e, f e = ∑ e ∈ cH, f e + ∑ e ∈ cD, f e := (sum_filter_add_sum_filter_not _ _ _).symm
 theorem spl0 (f : L16 → ℚ) : ∑ e ∈ univ.erase 0, f e = ∑ e ∈ cH.erase 0, f e + ∑ e ∈ cD.erase 0, f e := by
   have : ∀ p : L16 → Prop, ∀ [DecidablePred p], (univ.filter p).erase 0 = (univ.erase 0).filter p := fun p _ => by ext; simp
@@ -36,7 +33,6 @@ theorem mH {e : L16} (h : e ∈ cH) : e.val % 4 = 0 := (mem_filter.mp h).2
 theorem mD {e : L16} (h : e ∈ cD) : ¬ e.val % 4 = 0 := (mem_filter.mp h).2
 theorem fsH (D : Dt1) {e : L16} (h : e.val % 4 = 0) : D.X.fs e = [fo D 0, fo D 1, fo D 2] ∧ D.X.P e = D.PH := ⟨if_pos h, if_pos h⟩
 theorem fsD (D : Dt1) {e : L16} (h : ¬ e.val % 4 = 0) : D.X.fs e = [fo D 3, fo D 4] ∧ D.X.P e = D.PD := ⟨if_neg h, if_neg h⟩
-/-- The sums of `r0B` by forms. -/
 theorem sH_eq (q : ℕ) {go : ℕ} (D : Dt1) (L : R0T) (c : CeN) (hc : ∀ e : L16, e.val % 4 = 0 → Rel go (celS go) e c) : ∑ e ∈ cH.erase 0, selfE q go D.X L e = ∑ e ∈ (lv 0).erase 0, bin1 q (tB q (go * 2) (L.FS (fo D 0) e) (fV' (fo D 0) go c)) + ∑ e ∈ (lv 1).erase 0, bin1 q (tB q (go * 2) (L.FS (fo D 1) e) (fV' (fo D 1) go c)) +
     ∑ e ∈ (lv 2).erase 0, bin1 q (tB q (go * 2) (L.FS (fo D 2) e) (fV' (fo D 2) go c)) + ∑ e ∈ cH.erase 0, bin1 q (tB q (go * 2) (L.PS e) (pV' D.PH go c)) := by
   change _ = ∑ e ∈ cH.erase 0, _ + ∑ e ∈ cH.erase 0, _ + ∑ e ∈ cH.erase 0, _ + _
@@ -77,7 +73,6 @@ theorem up2 {U b : ℚ} {e e' n : ℕ} (hU : 0 < U) (h : b * 2 ^ e ≤ U * n) : 
   rw [← div_le_iff₀' hU, mul_div_right_comm]
   refine rs_ge ?_
   rwa [← mul_div_right_comm, div_le_iff₀' hU]
-/-- The last step, with all sums as numbers. -/
 theorem fin {q go T B : ℕ} {r : ℚ} (g0 : 0 < go) (h1 : r * 2 ^ XS ≤ Un q go * T) (h2 : T * q ! * 2 ^ 320 ≤ B * (2 * go) ^ q * 2 ^ XS) : r ≤ (B : ℚ) / 2 ^ 320 := by
   have h2 : (T : ℚ) * q ! * 2 ^ 320 ≤ B * (2 * go) ^ q * 2 ^ XS := by exact_mod_cast h2
   have X0 : (0 : ℚ) < 2 ^ XS := by positivity
@@ -89,7 +84,6 @@ theorem fin {q go T B : ℕ} {r : ℚ} (g0 : 0 < go) (h1 : r * 2 ^ XS ≤ Un q g
   refine le_of_mul_le_mul_right ?_ (mul_pos p X0)
   have := mul_le_mul_of_nonneg_right h1 (show (0 : ℚ) ≤ 2 ^ 320 by positivity)
   linarith
-/-- All sums of `r0B` together: `s` one group, `p` same parity, `q` other parity. -/
 theorem asm {U X B1 B2 B3 SS PP QQ : ℚ} {VS VG : ℚ} {go g r1 r2 r3 t : ℕ} (g1 : 1 ≤ g) (go1 : 1 ≤ go) (ht : (t : ℚ) = VS + VG) (h1 : B1 * X ≤ U * r1) (h2 : g ≠ 1 → B2 * X ≤ U * r2) (h3 : B3 * X ≤ U * r3) (hS : SS * X ≤ U * VS) (hP : (((go - 1 : ℕ) : ℚ) * PP + go * QQ) * X ≤ U * VG) :
     (B1 + ((g : ℚ) - 1) * B2 + g * SS + ((go : ℚ) - 1) * g * (B3 + PP) + go * g * QQ) * X ≤ U * (r1 +. (g -. 1) *. r2 +. g *. ((go -. 1) *. r3 +. t) : ℕ) := by
   have h2 : ((g : ℚ) - 1) * (B2 * X) ≤ (g - 1) * (U * r2) := by
@@ -103,8 +97,6 @@ theorem asm {U X B1 B2 B3 SS PP QQ : ℚ} {VS VG : ℚ} {go g r1 r2 r3 t : ℕ} 
   push_cast [Nat.cast_sub g1, Nat.cast_sub go1] at b ⊢
   rw [ht]
   linarith
-/-! ### Main theorem -/
-/-- **Round 0.** -/
 theorem run2_ok {q go : ℕ} {S : St} {L0 : Ls0} {o : Out} {Gs : List (ℕ × Lg0 × ℕ)} {L : R0T} {D : Dt1} (hq : q ≤ 28) (hg : go = 8 ∨ go = 16) (h : run2 q go S L0 o Gs = true) (hL : LcOK L D L0) (hO : OuOK q S L0 o D) :
     ∀ G ∈ Gs, 1 ≤ G.1 → LgOK L D L0.J G.1 G.2.1 → r0B q go G.1 D.X L ≤ (G.2.2 : ℚ) / 2 ^ 320 := by
   intro G hG g1 hLg
@@ -112,7 +104,6 @@ theorem run2_ok {q go : ℕ} {S : St} {L0 : Ls0} {o : Out} {Gs : List (ℕ × Lg
   obtain ⟨i, hi, rfl⟩ : ∃ i < Gs.length, get (0, ⟨[], [], [], [], [], [], [], []⟩, 0) Gs i = G := by
     obtain ⟨i, hi, e⟩ := List.getElem_of_mem hG
     exact ⟨i, hi, by rw [get_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact e⟩
-  -- `unfold wi` or `dsimp` here makes the kernel compare huge numbers.
   unfold run2 at h
   rw [fN_eq, wi_eq, wi_eq, fN_eq, fN_eq, fLL_eq, fLL_eq, fLL_eq, fLL_eq, fL3_eq] at h
   obtain ⟨bO, h⟩ := cnd h

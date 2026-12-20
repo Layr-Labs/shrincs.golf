@@ -36,7 +36,6 @@ theorem child0 (r x : Nat) (hx : x < 2 ^ roundL r) : child r 0 x = x := by
   have : 2 ^ roundL r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
   unfold child; rw [Nat.zero_mul, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
 
-theorem known_last (S : Set Choice) (o : Nat) : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_iff (S : Set Choice) {r : Nat} (hr : r < 14) (o : Nat) :
     known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
@@ -185,7 +184,6 @@ def no2 : Nat → Nat → Prop := fun _ _ => False
 def St (U : Nat) (t : Aim) (c e0 e1 : Nat) (H : ι → Choice) : Prop := Cv U t (pr c) (ao e0 e1) no2 no2 H
 
 end ShrincsGolfCandidate.CodeW.Fire
-
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 
@@ -430,7 +428,6 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice)
 noncomputable def pb {q : Nat} (P : (Fin q → Choice) → Prop) : ℚ := cnt P / (Fintype.card Choice : ℚ) ^ q
 
 theorem card_pos' : (0 : ℚ) < Fintype.card Choice := by exact_mod_cast Fintype.card_pos
-theorem pb_nonneg {q : Nat} (P : (Fin q → Choice) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
 theorem pb_of_cnt {q : Nat} {P P' : (Fin q → Choice) → Prop} {b : ℚ} (h : cnt P ≤ b * cnt P') : pb P ≤ b * pb P' := by
   unfold pb; rw [← mul_div_assoc]; exact div_le_div_of_nonneg_right h (by positivity)
 theorem pb_mono {q : Nat} {P P' : (Fin q → Choice) → Prop} (h : ∀ H, P H → P' H) : pb P ≤ pb P' :=
@@ -487,7 +484,6 @@ theorem tan_le {q k : Nat} (f : Fin k → Nat → ℚ) (a : Fin k → ℚ) (ρ :
 theorem price_nonneg (fd fi : Bool) (nd ni n : Nat) : 0 ≤ price fd fi nd ni n := by unfold price; split_ifs <;> positivity
 
 end ShrincsGolfCandidate.CodeW.Fire
-
 
 namespace ShrincsGolfCandidate.CodeW.Fire
 

@@ -1,20 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 
-/-!
-# Shared fold interfaces
-
-The active three-tier schedule is specified in `Survive.Fold91` below.
-The following statements are retained for the old image links: `run_fold`, `fold_go`, `fold_buf`, `fold_ok`
-
-Lane R proves them from `FoldAt` (and `CodeAt` for `fold_buf`, `fold_ok`), for any image. Lanes L and V use only the statements. `FOLD.md` describes the routines.
-
-* `RunFoldLow`: an ordinary chain (`c < foldA l`) is `htChainM`, as with `run_chain`.
-* `RunFoldHigh`: an absorbing chain is `foldChainM`. `es`: the `foldA l` ends of the ordinary chains. The first one (`c = foldA l`) takes them from 0x1610 and `s8` (`EndsIn`) and writes the
-  pair blocks (`PairBlk`), also if its count is 0. The others need `PairBlk`, and every call keeps it.
-* Own cycles: `foldC l c + 25 n`, and at most `foldC l c + 23 n` steps (`remu` and `mul` cost 4 cycles). The call itself is not counted.
--/
-
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -24,34 +10,23 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-! ### Code -/
-
-/-- `run_fold` at `b`, with `fold_go` behind it (word 79), which jumps to `run_chain` at `rc`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
   go : ∃ w off, CodeAt image (b + 0x13c#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x13c#64 + signExtend21 off = rc
   chain : CodeAt image rc CODE_run_chain
 
-/-! ### Memory -/
-
-/-- Pair block `p`. -/
 def pairA (p : Nat) : Nat := 0x3600 + 72 * p
 
-/-- Ends of the ordinary chains, as the first absorbing chain takes them. `es.getD 19 0 = 0` is the missing end of layers 1 and 3. -/
 structure EndsIn (s : MachineState) (l : Nat) (es : List Node) : Prop where
   mem : ∀ i < 2 * foldM l, s.getMem (BitVec.ofNat 64 (0x1610 + 16 * i)) = nodeLo0 (es.getD i 0) ∧ s.getMem (BitVec.ofNat 64 (0x1618 + 16 * i)) = nodeLo1 (es.getD i 0)
   hi : s.getReg .x24 = BitVec.ofNat 64 (hiMaskOf es)
 
-/-- The pair blocks, without the words that every step writes (`pairA p + 8`, `+ 24`, `+ 32`). -/
 def PairBlk (s : MachineState) (l tree : Nat) (es : List Node) : Prop := ∀ p < foldM l,
   s.getMem (BitVec.ofNat 64 (pairA p)) = BitVec.ofNat 64 ((nodeHiBit (pairOf es p).1 + 2 * nodeHiBit (pairOf es p).2) * 2 ^ 41) ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 16)) = BitVec.ofNat 64 tree ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 40)) = nodeLo0 (pairOf es p).1 ∧ s.getMem (BitVec.ofNat 64 (pairA p + 48)) = nodeLo1 (pairOf es p).1 ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 56)) = nodeLo0 (pairOf es p).2 ∧ s.getMem (BitVec.ofNat 64 (pairA p + 64)) = nodeLo1 (pairOf es p).2
 
-/-! ### Statements -/
-
-/-- Arguments of `run_chain` and `run_fold`. -/
 structure ChainArgs (s : MachineState) (l tree lf c st n : Nat) (x : Node) : Prop where
   node : NodeRegs s .x10 .x11 .x12 x
   hdr : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0
@@ -60,34 +35,27 @@ structure ChainArgs (s : MachineState) (l tree lf c st n : Nat) (x : Node) : Pro
   n : s.getReg .x16 = BitVec.ofNat 64 n
   z : s.getReg .x17 = 0#64
 
-/-- `fold_go`: one jump. -/
 def FoldGo (image : Image) (b rc : Word) : Prop :=
   ∀ s : MachineState, s.pc = b + 0x13c#64 → ∃ t, Steps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
 
-/-- `run_fold` at an ordinary chain. -/
 def RunFoldLow (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node), s.pc = b → l < 4 → c < foldA l → st + n < 128 → ChainArgs s l tree lf c st n x →
     SimRun image s (htChainM l tree lf c st n x) (32 + 19 * n) fun t y k =>
       NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (32 + 21 * n) n
 
-/-- Cycles of `run_fold` before and after the loop: the first absorbing chain copies 9 or 10 pairs. -/
 def foldC (l c : Nat) : Nat := if c = foldA l then 220 else 44
 
-/-- `run_fold` at an absorbing chain. -/
 def RunFoldHigh (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
     ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
     SimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 23 * n) fun t y k =>
       NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldC l c + 25 * n) n
 
-/-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
 def FoldBuf (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (L : Nat), s.pc = b → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
     ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
-/-- Coverage predicate for the old `fold_ok` instructions, which test the
-three circular intervals starting at offsets 0, 3 and 6. -/
 def legacyFoldCoverage (l : Nat) (ds : List Nat) : Prop :=
   let a := foldA l
   let m := foldM l
@@ -102,23 +70,14 @@ instance (l : Nat) (ds : List Nat) : Decidable (legacyFoldCoverage l ds) := by
   unfold legacyFoldCoverage
   infer_instance
 
-/-- `fold_ok`: the legacy rule for the digits at 0x1260. -/
-def FoldOk (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if legacyFoldCoverage l ds then 3#64 else 0#64) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a
-
 namespace Survive
 
-/-- Prefix of the absorbing schedule, stored as one bit per pair. -/
 def foldPrefixMask (r : S54F.Row) (c : Nat) : Nat → Nat
   | 0 => 0
   | d + 1 => foldPrefixMask r c d ||| (1 <<< r.schedule c d)
 
 private def halfword (x : Nat) : List Byte := [BitVec.ofNat 8 x, BitVec.ofNat 8 (x / 256)]
 
-/-- A row of the shared table, indexed by the digit read by the verifier.
-Address zero is the sentinel for a chain with no remaining steps. -/
 def foldTableRow (r : S54F.Row) (i : Nat) : List Byte :=
   let c := r.plain + i
   (List.range (htW r.layer)).flatMap fun d =>
@@ -131,11 +90,7 @@ def paddedFoldTable (r : S54F.Row) : List Byte :=
   let bs := foldTable r
   bs ++ List.replicate ((16 - bs.length % 16) % 16) 0
 
-
 namespace Fold91
-
-/-! The two loop bodies are position independent. The absorbing loop reads
-the low half of the same four-byte cells used by the coverage test. -/
 
 abbrev row91 (l : Fin 4) := S54F.package91 l
 def tabBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
@@ -145,8 +100,6 @@ def pointerBase (tab : Nat) (l : Fin 4) (c n : Nat) : Word :=
 
 abbrev pointer (l : Fin 4) := pointerBase (tabBase l) l
 
-/-- x23 supplies a table in read-only memory. Keygen puts the odd table
-at the very end of its image. The other programs share both sections. -/
 def Site (tab : Nat) (l : Fin 4) : Prop :=
   tab % 8 = 0 ∧ RO_FOLD_ODD ≤ tab ∧ tab + 9 * (4 * htW l) ≤ MEMORY_BYTES
 
@@ -221,12 +174,8 @@ structure BuffersBase (tab : Nat) (l : Fin 4) (tree c : Nat) (v : S54F.Table) (s
   zeros : c < (row91 l).plain → ∀ i < 4, s.getMem (BitVec.ofNat 64 (0x1020 + 8*i)) = 0#64
   pairs : ∀ i < (row91 l).m + 3, PairAt (row91 l) tree c v i s
 
-
 abbrev Buffers (l : Fin 4) := BuffersBase (tabBase l) l
 
-/-- Exact cost for a whole chain or a suffix, including the zero digit.
-The caller supplies the start node, step header and remaining count.
-Only the header and current node in each payload, and HOUT, may change. -/
 def RunChainBase (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat) : Prop :=
   ∀ {tree lf : Nat} {v : S54F.Table}, lf < 1024 → c < (row91 l).size →
     ∀ (n st : Nat), st + n = (row91 l).top c →
@@ -238,15 +187,8 @@ def RunChainBase (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat)
 
 abbrev RunChain (image : Image) (base : Word) (l : Fin 4) := RunChainBase (tabBase l) image base l
 
-/-- All users evaluate exactly the same topologically ordered chain program.
-Generation runs full walks. Verification supplies the sent suffix lengths. -/
 def runs (l : Fin 4) (tree lf : Nat) (d : S54F.Digits) (x : S54F.Sends) :=
   (row91 l).runM (address tree lf) d x (row91 l).size
-
-theorem verify_eq (l : Fin 4) (tree lf nonce : Nat) (ds : List Nat) (x : S54F.Sends) :
-    foldLeafM l tree lf nonce ds x =
-      (runs l tree lf (fun c => ds.getD c 0) x >>= (row91 l).leafM (address tree lf) nonce) := by
-  rw [foldLeafM, Fold.row_fin]; rfl
 
 theorem generate_eq (l : Fin 4) (tree lf : Nat) (co : List Nat) (save : Bool) :
     htLeafM l tree lf co save =

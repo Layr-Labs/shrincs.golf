@@ -3,8 +3,6 @@
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
 
-/-! # Radix-2 transform for the 2,754-byte tree starts -/
-
 namespace ShrincsGolfCandidate.S2769.Machine
 
 namespace TreeField
@@ -34,44 +32,28 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open TreeField
 open CosetNTT (dit dit_eq_transform)
 
-/-- SFIT's relocatable DIT core. x8 is the table base; x10, x11, x12 and x13
-hold the transform length, coefficient count, coset and twiddle base.
-The first coset loads canonical coefficients. Later cosets multiply each
-in-place coefficient by another power of two. x2 remains the caller's stack. -/
 def code : List (BitVec 32) := [
-  -- transform (word 0)
   0x00043183#32, 0x00843203#32, 0x01043283#32, 0x01843303#32, 0x00050b93#32, 0x00058c13#32,
   0x00060c93#32, 0x00068d13#32, 0x00044db7#32, 0x00048e37#32, 0x00000e93#32, 0x59840593#32,
   0x000d8513#32,
-  -- prep (word 13)
   0x003e9f13#32, 0x001f1493#32, 0x01e484b3#32, 0x01c484b3#32, 0x0a0c0063#32, 0x020c8263#32,
   0x02043603#32, 0x00c4b023#32, 0x02843603#32, 0x00c4b423#32, 0x03043603#32, 0x00c4b823#32,
   0x20400fef#32, 0x0540006f#32,
-  -- first (word 27)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0x003677b3#32, 0x02b65613#32, 0x01569813#32,
   0x00c86833#32, 0x00387833#32, 0x0166d693#32, 0x02a71713#32, 0x00e6e8b3#32, 0x02043603#32,
   0x00f60633#32, 0x00c4b023#32, 0x02843603#32, 0x01060633#32, 0x00c4b423#32, 0x03043603#32,
   0x01160633#32, 0x00c4b823#32,
-  -- copyback (word 47)
   0x0004b603#32, 0x00c53023#32, 0x0084b603#32, 0x00c53423#32, 0x0104b603#32, 0x00c53823#32,
   0x02058593#32, 0x01850513#32, 0xfffc0c13#32, 0x01c0006f#32,
-  -- pad (word 57)
   0x02043603#32, 0x00c4b023#32, 0x02843603#32, 0x00c4b423#32, 0x03043603#32, 0x00c4b823#32,
-  -- advance (word 63)
   0x000b8f13#32,
-  -- reverse (word 64)
   0x001f5f13#32, 0x01eeceb3#32, 0x01eef633#32, 0xffe66ae3#32, 0xf20e92e3#32, 0x01800c13#32,
   0x003b9c93#32, 0x001c9d93#32, 0x01bc8cb3#32, 0x01cc8cb3#32, 0x06000d93#32, 0x009d9d93#32,
-  -- stage (word 76)
   0x000e0493#32,
-  -- group (word 77)
   0x01848533#32, 0x00050e93#32, 0x000d0593#32, 0x0e800fef#32, 0x0080006f#32,
-  -- inner (word 82)
   0x12000fef#32,
-  -- next (word 83)
   0x01848493#32, 0x01850513#32, 0x01b585b3#32, 0xffd4e8e3#32, 0x00050493#32, 0xfd94eae3#32,
   0x001ddd93#32, 0x001c1c13#32, 0x018e0633#32, 0xfd9660e3#32, 0x00120213#32,
-  -- norm (word 94)
   0x000e3603#32, 0x008e3683#32, 0x010e3703#32, 0x02b65793#32, 0x00f686b3#32, 0x02b6d793#32,
   0x00f70733#32, 0x00367633#32, 0x0036f6b3#32, 0x02375793#32, 0x0247b7b3#32, 0x02578833#32,
   0x41070733#32, 0x02678833#32, 0x01060633#32, 0x00660833#32, 0x02b85813#32, 0x00d80833#32,
@@ -80,11 +62,9 @@ def code : List (BitVec 32) := [
   0x00367633#32, 0x0036f6b3#32, 0x02b69813#32, 0x01066633#32, 0x0156d693#32, 0x01671813#32,
   0x0106e6b3#32, 0x02a75713#32, 0x00ce3023#32, 0x00de3423#32, 0x00ee3823#32, 0x018e0e13#32,
   0xf59e6ce3#32, 0x00008067#32,
-  -- unity (word 138)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0x02b65793#32, 0x00f686b3#32, 0x02b6d793#32,
   0x00f70833#32, 0x00367ab3#32, 0x0036fb33#32, 0x02385913#32, 0x02493933#32, 0x025909b3#32,
   0x41380833#32, 0x026909b3#32, 0x013a8ab3#32, 0x1340006f#32,
-  -- bf (word 154)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0xaa05b783#32, 0x02c78833#32, 0x02c7b8b3#32,
   0x0005b783#32, 0x02d78933#32, 0x02d7b9b3#32, 0x01280833#32, 0x01283933#32, 0x013888b3#32,
   0x012888b3#32, 0x5605b783#32, 0x02e78933#32, 0x02e7b9b3#32, 0x01280833#32, 0x01283933#32,
@@ -98,11 +78,9 @@ def code : List (BitVec 32) := [
   0x02d7b8b3#32, 0x01190933#32, 0x5785b783#32, 0x02e7b8b3#32, 0x01190933#32, 0x025909b3#32,
   0x41380833#32, 0x01591993#32, 0x0039f9b3#32, 0x00397a33#32, 0x013a8ab3#32, 0x414a8ab3#32,
   0x01695993#32, 0x02b95913#32, 0x013b0b33#32, 0x412b0b33#32,
-  -- combine (word 230)
   0x0004b603#32, 0x015606b3#32, 0x00d4b023#32, 0x41560633#32, 0x00c53023#32, 0x0084b603#32,
   0x016606b3#32, 0x00d4b423#32, 0x41660633#32, 0x00c53423#32, 0x0104b603#32, 0x010606b3#32,
   0x00d4b823#32, 0x41060633#32, 0x00c53823#32,
-  -- bfend (word 245)
   0x000f8067#32
 ]
 
@@ -114,9 +92,6 @@ abbrev root1024 : Nat := 179604897271020696699131516475189915079
 abbrev root512 : Nat := 76816234983112706371170729221570324650
 abbrev twiddleOffset : Nat := 24152
 
-/-- The first four words load the radix mask, reciprocal of 135, high limb
-of the modulus before the correction, and the correction. The next three
-words together encode a bias of 64 times the modulus. -/
 def headerWords : List Nat :=
   [radix - 1, 2 ^ 64 / 135, high, correction,
     64 * radix - 64 * correction, 64 * radix - 64, 64 * high - 64]
@@ -125,8 +100,6 @@ theorem bias_value :
     radixValue (64 * radix - 64 * correction, 64 * radix - 64, 64 * high - 64) =
       64 * modulus := by decide
 
-/-- A row of a multiplication matrix is `weight * radix^i mod modulus`.
-The final three words are the corresponding 64-bit reciprocal approximations. -/
 def matrixWords (weight : Nat) : List Nat :=
   let a := weight % modulus
   let b := weight * radix % modulus
@@ -140,11 +113,6 @@ def matrixWords (weight : Nat) : List Nat :=
 private def wordBytes (w : Nat) : List Byte :=
   (List.range 8).map fun i => BitVec.ofNat 8 (w / 2 ^ (8 * i))
 
-/-- One residue, its radix limbs and its reciprocal. The three residues in
-a twist matrix have exponents i, i+43 and i+86, so consecutive matrices
-can reuse the same sequence of records. Twiddle i uses the three records
-3*i + 43*j with j = 0,1,2. Those indices have distinct residues modulo 3.
-Index zero uses the unity butterfly and the first three slots are omitted. -/
 private def recordWords (x : Nat) : List Nat :=
   let (a,b,c) := radixWords x
   [a,b,c,x * 2 ^ 64 / modulus]
@@ -232,7 +200,6 @@ private theorem twiddle_data_row (i : Nat) (pos : 0 < i) (hi : i < 512)
     ← List.drop_drop, ← pre, List.drop_append_length]
   exact ht
 
-/-- Map the original twelve-word matrix order to four-word records. -/
 private def lane (j : Nat) : Nat := if j < 9 then j/3 else j-9
 private def part (j : Nat) : Nat := if j < 9 then j%3 else 3
 def cellIndex (j : Nat) : Nat := 172 * lane j + part j
@@ -251,33 +218,8 @@ theorem centerAddr {a : Nat} (ha : 1376 ≤ a) (j : Nat) :
 
 theorem code_length : code.length = 246 := by rfl
 
-/-- Padded inputs after `coset` twists. The coefficient buffer advances one
-twist at a time, retaining cell `k` for the next coset. -/
 def twisted {F : Type} [CommRing F] (a : Nat → F) (n coset k : Nat) : F :=
   if k < n then 2 ^ (coset * k) * a k else 0
-
-theorem twisted_succ {F : Type} [CommRing F] (a : Nat → F) (n coset k : Nat) :
-    twisted a n (coset + 1) k = 2 ^ k * twisted a n coset k := by
-  unfold twisted
-  split
-  · rw [Nat.add_mul, one_mul, pow_add]
-    ring
-  · rw [mul_zero]
-
-/-- The machine-facing form of the transform bridge, with padding and the
-coset twist composed into the evaluation point. -/
-theorem dit_twisted {logN : Nat} {root : ZMod modulus} (hlog : 0 < logN)
-    (hroot : root ^ (2 ^ logN) = 1) (hhalf : root ^ (2 ^ (logN - 1)) = -1)
-    (a : Nat → ZMod modulus) (n coset : Nat) (i : Fin (2 ^ logN)) :
-    dit logN root (twisted a n coset) i =
-      ∑ k : Fin (2 ^ logN), if k.val < n then ((2 : ZMod modulus) ^ coset * root ^ i.val) ^ k.val * a k else 0 := by
-  rw [dit_eq_transform logN root hlog hroot hhalf]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  unfold twisted
-  split
-  · rw [mul_pow, ← pow_mul, ← pow_mul]
-    ring
-  · rw [mul_zero]
 
 theorem size_eq (l : Fin 4) : CosetNTT.size l = 2 ^ logLength l := by
   fin_cases l <;> decide
@@ -286,7 +228,6 @@ private theorem order_eq (l : Fin 4) :
     orderOf (CosetNTT.root l : ZMod CosetNTT.P) = 2 ^ logLength l :=
   (CosetNTT.root_order l).trans (size_eq l)
 
-/-- The iterative passes compute the field transform at either machine length. -/
 theorem dit_transform (l : Fin 4) (v : Fin (CosetNTT.size l) → ZMod CosetNTT.P)
     (i : Fin (CosetNTT.size l)) :
     dit (logLength l) (CosetNTT.root l : ZMod CosetNTT.P)
@@ -326,7 +267,6 @@ theorem dit_start {l : Fin 4} (a : CosetNTT.Coef l) (x : CosetNTT.Pos l) :
 
 shrincs_block setupBlock := symRun {} (code.take 4) 0x1000#64 4
 
-/-- Decode and execute the four table loads at any aligned code placement. -/
 theorem setup_run {image : Image} {entry : Word} (hcode : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry)
     (h₀ : accessValid (s.getReg .x8) 8 = true) (h₁ : accessValid (s.getReg .x8 + 8#64) 8 = true)
@@ -352,8 +292,6 @@ theorem setup_run {image : Image} {entry : Word} (hcode : CodeAt image entry cod
 
 shrincs_block cursorsBlock := symRun {} ((code.drop 4).take 9) 0x1000#64 9
 
-/-- Set up the coefficient and work cursors, saving the four transform
-arguments in their loop registers before reaching the preparation pass. -/
 theorem cursors_run {image : Image} {entry : Word} (hcode : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 16#64) :
     ∃ t, Steps image s 9 9 t ∧ t.pc = entry + 52#64 ∧
@@ -377,8 +315,6 @@ private def firstLoadCode := (code.drop 27).take 11
 
 shrincs_block firstLoadBlock := symRun {} firstLoadCode 0x1000#64 11
 
-/-- Load the canonical packed coefficient for coset zero and split it into
-the three registers consumed by the first-coset bias stores. -/
 theorem first_load {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 108#64)
     (h₀ : accessValid (s.getReg .x10) 8 = true)
@@ -403,12 +339,9 @@ theorem first_load {image : Image} {entry : Word} (hc : CodeAt image entry code)
     ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, rfl, rfl, rfl⟩
   exact bv_reloc_off entry 108#64 4140#64 152#64 rfl
 
-
-/-- Three consecutive words, used for both packed coefficients and radix limbs. -/
 def cell (s : MachineState) (a : Word) : Word × Word × Word :=
   (s.getMem a, s.getMem (a + 8#64), s.getMem (a + 16#64))
 
-/-- Interpret the memory words of a prepared cell as its loose limbs. -/
 def cellLimbs (s : MachineState) (a : Word) : Words :=
   let w := cell s a
   (w.1.toNat, w.2.1.toNat, w.2.2.toNat)
@@ -438,7 +371,6 @@ private theorem access_word {a off : Nat} (ha : a % 8 = 0) (ho : off % 8 = 0)
   · rw [bv_ofNat_toNat_of_lt (by simp only [MEMORY_BYTES] at hb; omega)]
     omega
 
-/-- Signed loads from a center pointer may wrap once in the 64-bit addition. -/
 private theorem access_center {a off : Nat} (ha : a % 8 = 0) (ho : off % 8 = 0)
     (hb : a + off + 8 ≤ MEMORY_BYTES ∨
       (2^64 ≤ a + off ∧ a + off + 8 ≤ 2^64 + MEMORY_BYTES)) :
@@ -482,8 +414,6 @@ private def firstBiasCode := (code.drop 38).take 9
 
 shrincs_block firstBiasBlock := symRun { noAlias := true } firstBiasCode 0x1000#64 9
 
-/-- Add the three bias limbs to the first coset's coefficient and store them
-at the current bit-reversed work address. -/
 theorem first_bias {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 152#64) {table dst : Nat}
     (ht : s.getReg .x8 = BitVec.ofNat 64 table) (hd : s.getReg .x9 = BitVec.ofNat 64 dst)
@@ -522,13 +452,10 @@ theorem first_bias {image : Image} {entry : Word} (hc : CodeAt image entry code)
     · exact ⟨8, by decide, rfl⟩
     · exact ⟨0, by decide, rfl⟩
 
-
 private def seedBiasCode := (code.drop 19).take 6
 
 shrincs_block seedBiasBlock := symRun { noAlias := true } seedBiasCode 0x1000#64 6
 
-/-- The padding path and the later-coset path initialize the same three
-limbs. The former represents zero and the latter seeds the twist butterfly. -/
 theorem seed_bias {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (word : Nat) (hw : word = 19 ∨ word = 57)
     (hpc : s.pc = entry + BitVec.ofNat 64 (4 * word)) {table dst : Nat}
@@ -578,8 +505,6 @@ private def copybackCode := (code.drop 47).take 10
 
 shrincs_block copybackBlock := symRun { noAlias := true } copybackCode 0x1000#64 10
 
-/-- Preserve the prepared cell for the next coset and advance the
-coefficient, twist-table and remaining-count cursors. -/
 theorem copyback {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 188#64) {src dst : Nat}
     (hs : s.getReg .x9 = BitVec.ofNat 64 src) (hd : s.getReg .x10 = BitVec.ofNat 64 dst)
@@ -622,14 +547,12 @@ theorem copyback {image : Image} {entry : Word} (hc : CodeAt image entry code)
   · rw [BitVec.sub_eq_add_neg]
     rfl
 
-
 private def prepAddressCode := (code.drop 13).take 5
 private def prepCosetCode := (code.drop 18).take 1
 
 shrincs_block prepAddressBlock := symRun {} prepAddressCode 0x1000#64 5
 shrincs_block prepCosetBlock := symRun {} prepCosetCode 0x1000#64 1
 
-/-- Select the work cell and test whether the coefficient list is exhausted. -/
 theorem prep_address {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 52#64) (i : Nat)
     (hi : s.getReg .x29 = BitVec.ofNat 64 i) (hbase : s.getReg .x28 = 0x48000#64) :
@@ -654,8 +577,6 @@ theorem prep_address {image : Image} {entry : Word} (hc : CodeAt image entry cod
       show (1 % (2 ^ 64) % 64 : Nat) = 1 by decide]
     omega
 
-/-- With a coefficient available, coset zero reads the packed input and all
-subsequent cosets enter the shared bias and twist path. -/
 theorem prep_coset {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 72#64) :
     ∃ t, Steps image s 1 1 t ∧
@@ -671,12 +592,9 @@ theorem prep_coset {image : Image} {entry : Word} (hc : CodeAt image entry code)
   · exact bv_reloc_off entry 72#64 4132#64 108#64 rfl
   · exact bv_reloc_off entry 72#64 4100#64 76#64 rfl
 
-/-- Bias limbs read by both coefficient initialization paths. -/
 def biasWords : Words :=
   (64 * radix - 64 * correction, 64 * radix - 64, 64 * high - 64)
 
-/-- The first coset stores a redundant representation of the canonical
-coefficient. Adding the bias neither wraps a limb nor changes the residue. -/
 theorem first_bias_value {x : Nat} (hx : x < modulus) :
     let a := radixWords x
     let w : Words := ((BitVec.ofNat 64 biasWords.1 + BitVec.ofNat 64 a.1).toNat,
@@ -716,9 +634,6 @@ theorem first_bias_value {x : Nat} (hx : x < modulus) :
   · exact (Nat.add_lt_add (show biasWords.2.1 < 64 * radix by decide) h1).trans (by decide)
   · exact (Nat.add_lt_add (show biasWords.2.2 < 64 * radix by decide) h2).trans (by decide)
 
-
-/-- Normalization uses the reciprocal rounded up by the instruction
-immediately before the loop. The carried high limb is in this range. -/
 theorem normalize_quotient {h : Nat} (hh : h < 129 * radix) :
     (h / 2 ^ 35 * (2 ^ 64 / 135 + 1)) / 2 ^ 64 = h / high := by
   change h < 1134695999864832 at hh
@@ -726,9 +641,6 @@ theorem normalize_quotient {h : Nat} (hh : h < 129 * radix) :
     h / 4638564679680
   omega
 
-/-- Once carries have been propagated, the first quotient leaves less than
-twice the modulus. The final carry test determines the one remaining
-subtraction and gives the canonical field element. -/
 theorem normalize_reduce {lo mid hi : Nat}
     (hl : lo < radix) (hm : mid < radix) (hh : hi < 129 * radix) :
     let q := hi / 2 ^ 35 * (2 ^ 64 / 135 + 1) / 2 ^ 64
@@ -793,9 +705,6 @@ theorem normalize_reduce {lo mid hi : Nat}
     rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   · exact (Nat.mod_eq_of_lt (by have hlt := mt test.mpr h; omega)).symm
 
-
-/-- Increment a bit-reversed index. The count includes the final
-zero-mask iteration when the carry runs past the last bit. -/
 def reverseAdvance : Nat → Nat → Nat × Nat
   | 0, r => (r, 1)
   | m + 1, r =>
@@ -811,8 +720,6 @@ theorem reverseIndex_lt (m i : Nat) : CosetNTT.reverseIndex m i < 2 ^ m := by
     have hbit : i % 2 = 0 ∨ i % 2 = 1 := by omega
     rcases hbit with he | he <;> rw [he] <;> omega
 
-/-- The cursor order used by the machine is the reverse permutation
-expected by the scalar DIT passes. -/
 theorem reverseAdvance_index (m i : Nat) (hi : i < 2 ^ m) :
     (reverseAdvance m (CosetNTT.reverseIndex m i)).1 =
       CosetNTT.reverseIndex m ((i + 1) % 2 ^ m) := by
@@ -877,7 +784,6 @@ private theorem reverse_toggle {m r : Nat} (hr : r < 2 ^ (m + 1)) :
     rw [if_neg h, if_neg h, ha, hzdiv]
     exact ⟨by omega, by simp⟩
 
-
 private def reverseCode := (code.drop 64).take 4
 
 shrincs_block reverseBlock := symRun {} reverseCode 0x1000#64 4
@@ -906,7 +812,6 @@ private theorem reverse_step {image : Image} {entry : Word} (hc : CodeAt image e
       show (1#64 : Word).toNat % 64 = 1 by rfl, BitVec.toNat_xor, shr]
   · exact shr
 
-/-- All passes of the reverse-carry loop, with the exact instruction count. -/
 theorem reverse_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (m r : Nat) (hr : r < 2 ^ m) (s : MachineState) (hpc : s.pc = entry + 256#64)
     (hi : (s.getReg .x29).toNat = r) (hk : (s.getReg .x30).toNat = 2 ^ m) :
@@ -947,8 +852,6 @@ private def reverseDoneCode := (code.drop 68).take 1
 shrincs_block advanceBlock := symRun {} advanceCode 0x1000#64 1
 shrincs_block reverseDoneBlock := symRun {} reverseDoneCode 0x1000#64 1
 
-/-- After a preparation cell, advance to the next bit-reversed index or
-fall through to the transform stage setup when the permutation wraps. -/
 theorem advance_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (m i : Nat) (hi : i < 2 ^ m) (s : MachineState) (hpc : s.pc = entry + 252#64)
     (hn : (s.getReg .x23).toNat = 2 ^ m)
@@ -991,8 +894,6 @@ theorem advance_run {image : Image} {entry : Word} (hc : CodeAt image entry code
   · exact bv_reloc_off entry 272#64 4100#64 276#64 rfl
   · exact bv_reloc_off entry 272#64 3876#64 52#64 rfl
 
-/-- Propagate the two radix carries before reduction, preserving the
-represented integer even when the incoming limbs are loose. -/
 def carryLimbs (w : Words) : Words :=
   let mid := w.2.1 + w.1 / radix
   (w.1 % radix, mid % radix, w.2.2 + mid / radix)
@@ -1045,9 +946,6 @@ private def normalizeCarryCode := (code.drop normalizeWord).take 11
 
 shrincs_block normalizeCarryBlock := symRun {} normalizeCarryCode 0x1000#64 11
 
-/-- Load a loose cell, execute both carries and compute its exact first
-reduction quotient with the rounded-up reciprocal. This ends before the
-two quotient products and the conditional subtraction. -/
 theorem normalize_carry_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 376#64) {addr : Nat}
     (haddr : s.getReg .x28 = BitVec.ofNat 64 addr) (ha : addr % 8 = 0)
@@ -1080,8 +978,6 @@ theorem normalize_carry_run {image : Image} {entry : Word} (hc : CodeAt image en
   rw [ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.rv64_mulhu_toNat, word_shr_nat, e₂, hr,
     bv_ofNat_toNat_of_lt (by decide), normalize_quotient hw]
 
-/-- The high limb of the tentative subtraction includes the carries from
-adding the low correction. -/
 def subtractTest (lo mid top : Nat) : Prop :=
   high ≤ top + (mid + (lo + correction) / radix) / radix
 
@@ -1143,8 +1039,6 @@ private theorem word_sub_nat (a b : Word) (h : b.toNat ≤ a.toNat) :
     have := b.isLt
     omega, Nat.add_mod_left, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le ..) a.isLt)]
 
-/-- Apply the first quotient and compute the all-ones mask for the
-conditional subtraction. All tested arithmetic fits in a machine word. -/
 theorem normalize_test_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 420#64)
     (hp : s.getReg .x5 = BitVec.ofNat 64 high) (hcorr : s.getReg .x6 = BitVec.ofNat 64 correction)
@@ -1235,9 +1129,6 @@ private theorem mask_select (p : Prop) [Decidable p] (x : Word) :
     rw [Nat.and_comm, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_eq_of_lt x.isLt]
   · simp [h]
 
-/-- Finish the masked subtraction and propagate the carries. The machine
-subtracts from the top limb before adding its carry, so that intermediate
-word can wrap even though the final limb is nonnegative. -/
 theorem normalize_finish_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 464#64)
     (hm : s.getReg .x3 = BitVec.ofNat 64 (radix - 1))
@@ -1313,8 +1204,6 @@ theorem word_join_nat (x y : Word) (k : Nat) (hk : k ≤ 64) (hy : y.toNat < 2 ^
     rw [e, Nat.mul_mod_mul_right]
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, hm, Nat.or_comm, ho, Nat.add_comm]
 
-/-- Convert the three carried radix limbs to consecutive little-endian
-64-bit memory words. -/
 theorem radix_pack (lo mid top : Word) (hl : lo.toNat < radix) (hm : mid.toNat < radix) :
     (((mid <<< 43) ||| lo).toNat, ((top <<< 22) ||| (mid >>> 21)).toNat, (top >>> 42).toNat) =
       packedWords (radixValue (lo.toNat, mid.toNat, top.toNat)) := by
@@ -1335,7 +1224,6 @@ private def normalizePackCode := (code.drop 126).take 10
 
 shrincs_block normalizePackBlock := symRun {} normalizePackCode 0x1000#64 10
 
-/-- Pack and store one output and advance the normalizer's cursor by 24 bytes. -/
 theorem normalize_pack_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 504#64) {addr : Nat}
     (haddr : s.getReg .x28 = BitVec.ofNat 64 addr) (ha : addr % 8 = 0)
@@ -1379,8 +1267,6 @@ theorem normalize_pack_run {image : Image} {entry : Word} (hc : CodeAt image ent
   · change s.getReg .x28 + 24#64 = _
     rw [haddr, bv_ofNat_add]
 
-/-- Normalize one loose work cell and store its canonical packed residue.
-The next instruction is the loop branch. -/
 theorem normalize_cell_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 376#64) {addr : Nat}
     (haddr : s.getReg .x28 = BitVec.ofNat 64 addr) (ha : addr % 8 = 0)
@@ -1463,8 +1349,6 @@ private theorem cellLimbs_preserved {ranges : List (Nat × Nat)} {s t : MachineS
     cellLimbs t (BitVec.ofNat 64 addr) = cellLimbs s (BitVec.ofNat 64 addr) := by
   simp only [cellLimbs, cell_preserved ha hf hout]
 
-/-- Normalize a nonempty interval of work cells. The loop performs 43
-instructions and charges 52 cycles per cell, through the final branch. -/
 theorem normalize_loop_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (n : Nat) (s : MachineState) (hpc : s.pc = entry + 376#64) {addr : Nat}
     (haddr : s.getReg .x28 = BitVec.ofNat 64 addr)
@@ -1553,8 +1437,6 @@ def unityLimbs (w : Words) : Words :=
   let q := unityQuotient v.2.2
   (v.1 + q * correction, v.2.1, v.2.2 - q * high)
 
-/-- In the unity butterfly the downward rounding can leave another copy
-of the modulus. The result remains in the loose limb range. -/
 theorem unityLimbs_spec (w : Words) (h : (carryLimbs w).2.2 < 129 * radix) :
     let u := unityLimbs w
     radixValue u + unityQuotient (carryLimbs w).2.2 * modulus = radixValue w ∧
@@ -1577,8 +1459,6 @@ private def unityCode := (code.drop unityWord).take 16
 
 shrincs_block unityBlock := symRun {} unityCode 0x1000#64 16
 
-/-- The unit-twiddle path supplies a reduced right operand to the shared
-butterfly stores. It reads only the right cell and preserves memory. -/
 theorem unity_reduce_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 552#64) {addr : Nat}
     (haddr : s.getReg .x10 = BitVec.ofNat 64 addr) (ha : addr % 8 = 0)
@@ -1643,8 +1523,6 @@ private def combineCode := (code.drop 230).take 15
 
 shrincs_block combineBlock := symRun { noAlias := true } combineCode 0x1000#64 15
 
-/-- Write the limbwise sum and difference to the butterfly's two cells.
-The reduced right operand is held in x21, x22 and x16. -/
 theorem butterfly_combine_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 920#64) {left right : Nat}
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
@@ -1723,8 +1601,6 @@ private theorem butterfly_return {image : Image} {entry : Word} (hc : CodeAt ima
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
 
-/-- Execute the unit-twiddle butterfly through the return, with the two
-work-cell stores and all register clobbers accounted for. -/
 theorem unity_butterfly_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 552#64) {left right : Nat}
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
@@ -1771,7 +1647,6 @@ theorem unity_butterfly_run {image : Image} {entry : Word} (hc : CodeAt image en
   · change cell v (s.getReg .x10) = _
     rwa [ax, ru .x10 (by decide), e₀, e₁, e₂] at diff
 
-/-- Downward fixed-point approximation to one product's share of the quotient. -/
 def matrixQuotient (x z : Nat) : Nat := x * (z * 2 ^ 64 / modulus) / 2 ^ 64
 
 private theorem matrixQuotient_bounds {x z : Nat} (hz : z < modulus) :
@@ -1818,8 +1693,6 @@ def matrixEstimate (x z : Words) : Nat :=
   matrixQuotient x.1 z.1 + matrixQuotient x.2.1 z.2.1 + matrixQuotient x.2.2 z.2.2
 
 set_option maxRecDepth 4096 in
-/-- All three reciprocal products round down. Together their error is
-less than four copies of the modulus on the loose input limbs. -/
 theorem matrixEstimate_bounds (x z : Words)
     (hx : x.1 < 128 * radix ∧ x.2.1 < 128 * radix ∧ x.2.2 < 128 * radix)
     (hz : z.1 < modulus ∧ z.2.1 < modulus ∧ z.2.2 < modulus) :
@@ -1850,7 +1723,6 @@ theorem matrixEstimate_bounds (x z : Words)
         Nat.add_le_add_left (Nat.mul_le_mul_right modulus hs) _
       _ = (q + 4) * modulus * 2 ^ 64 := by ring
 
-/-- Signed values of the three corrections, before encoding in machine words. -/
 def matrixRemainder (lo mid top q : Nat) : Int × Int × Int :=
   ((lo : Int) + Int.ofNat (q * 2 ^ 21 % radix) - Int.ofNat (q % radix),
    (mid : Int) + Int.ofNat (q / 2 ^ 22) - Int.ofNat (q / radix),
@@ -1870,8 +1742,6 @@ theorem matrixRemainder_value (lo mid top q : Nat) :
   norm_num [radix, high, modulus, correction] at d₀ d₁ ⊢
   omega
 
-/-- A negative top correction can only be −1. The low and middle
-corrections may also be negative before the biased butterfly stores. -/
 theorem matrixRemainder_bounds {lo mid top q w : Nat}
     (hl : lo < radix) (hm : mid < radix) (hv : radixValue (lo, mid, top) = w)
     (hq : q < 384 * radix) (h₀ : q * modulus ≤ w) (h₁ : w < (q + 4) * modulus) :
@@ -1886,7 +1756,6 @@ theorem matrixRemainder_bounds {lo mid top q w : Nat}
 
 abbrev BitWords := Word × Word × Word
 
-/-- Each column is strided by three words across the table's three rows. -/
 def tableColumn (s : MachineState) (a : Word) (j : Nat) : BitWords :=
   (s.getMem (a + BitVec.ofNat 64 (2^64 - 1376 + 8*j)),
    s.getMem (a + BitVec.ofNat 64 (8*j)),
@@ -1930,14 +1799,11 @@ private def matrixReduceWords (x c₀ c₁ c₂ rec : BitWords) (mask hi : Word)
   let r₁ := radixColumn p₁'.1 p₁'.2 mask
   finishMatrix x c₂ rec r₀.1 r₁.1 r₁.2 mask hi
 
-/-- The arithmetic registers at the general butterfly's store boundary.
-The top column and the final signed corrections use modular word arithmetic. -/
 def matrixReduction (s : MachineState) : BitWords :=
   let a := s.getReg .x11
   matrixReduceWords (cell s (s.getReg .x10))
     (tableColumn s a 0) (tableColumn s a 1) (tableColumn s a 2) (tableColumn s a 3)
     (s.getReg .x3) (s.getReg .x5)
-
 
 private def matrixLowCode := (code.drop butterflyWord).take 24
 private def matrixMidCode := (code.drop 178).take 24
@@ -2032,8 +1898,6 @@ private theorem matrix_top_run {image : Image} {entry : Word} (hc : CodeAt image
     show BitVec.ofNat 64 (1376 + 8*3) = 1400#64 by rfl,
     BitVec.add_assoc, BitVec.reduceToNat, Nat.reduceMod]
 
-/-- Execute the three product columns, reciprocal products and signed corrections
-for a general twiddle. The reads can overlap because the block writes no memory. -/
 theorem matrix_reduce_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 616#64) {right table : Nat}
     (hr : s.getReg .x10 = BitVec.ofNat 64 right)
@@ -2067,8 +1931,6 @@ theorem matrix_reduce_run {image : Image} {entry : Word} (hc : CodeAt image entr
     simp only [tableColumn, cell, mv, mu] at et
     exact et
 
-/-- Execute the general butterfly through the return, with only the two
-work cells changed. At a later-coset twist the left cell is seeded with the bias. -/
 theorem matrix_butterfly_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 616#64) {left right table : Nat}
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
@@ -2256,7 +2118,6 @@ private theorem matrixEstimate_word (x r : BitWords) (z : Words)
   · simp only [BitVec.toNat_add, h₀, h₁, h₂]
     exact (Nat.add_le_add_right (Nat.mod_le ..) _).trans_lt hq
 
-/-- A loaded multiplication matrix with its three field residues and fixed-point reciprocals. -/
 structure MatrixAt (s : MachineState) (a : Word) (z : Words) : Prop where
   low : wordNats (tableColumn s a 0) = ((radixWords z.1).1, (radixWords z.2.1).1, (radixWords z.2.2).1)
   mid : wordNats (tableColumn s a 1) = ((radixWords z.1).2.1, (radixWords z.2.1).2.1, (radixWords z.2.2).2.1)
@@ -2306,9 +2167,6 @@ private theorem matrixCorrection_word (lo mid q : Word) (top : Nat) :
   rw [← word_for_nat _ hs, ← word_for_nat _ (hm q), ← word_for_nat _ (word_shr_nat q 22),
     ← word_for_nat _ (word_shr_nat q 43)]
 
-/-- Interpret the overflowing register computations as three signed limbs.
-The three bounds include all possible loose inputs, even when a correction
-is negative and represented by a word near 2^64. -/
 theorem matrixReduction_spec (s : MachineState) (z : Words)
     (ht : MatrixAt s (s.getReg .x11) z)
     (hx : let x := cellLimbs s (s.getReg .x10)
@@ -2370,7 +2228,6 @@ theorem matrixReduction_spec (s : MachineState) (z : Words)
   · rw [matrixRemainder_value, ev]
     rfl
 
-/-- Read the matrix in the same row-major order as its embedded words. -/
 def matrixReadWords (s : MachineState) (a : Word) : List Nat :=
   let lo := wordNats (tableColumn s a 0)
   let mid := wordNats (tableColumn s a 1)
@@ -2455,8 +2312,6 @@ private theorem record_slot (w j : Nat) (hj : j < 12)
   have key := record_projection (fun d => radixWords (z d)) (fun d => z d * 2^64 / modulus) j hj
   simpa only [z, recordWords, matrixWords, pow_zero, pow_one, Nat.mul_one] using key
 
-/-- Reassemble the logical matrix in the same order used by the field
-proof, reading four words from each of three nonadjacent records. -/
 private theorem matrix_read_at (s : MachineState) (a : Word) (base weight : Nat)
     (row : ∀ d < 3, (data.drop (base + 1376*d)).take 32 =
       (recordWords (weight * radix ^ d % modulus)).flatMap wordBytes)
@@ -2490,7 +2345,6 @@ theorem twiddle_matrix_read (s : MachineState) (a : Word) {i : Nat} (pos : 0 < i
     matrixReadWords s a = matrixWords (root1024 ^ i % modulus) :=
   matrix_read_at s a (22776 + 96*i) _ (twiddle_data_row i pos hi) loaded
 
-/-- Lift the twelve loaded words of a generated row to the column view. -/
 theorem matrixAt_words (s : MachineState) (a : Word) (weight : Nat)
     (h : matrixReadWords s a = matrixWords weight) :
     MatrixAt s a (weight % modulus, weight * radix % modulus, weight * radix ^ 2 % modulus) := by
@@ -2499,7 +2353,6 @@ theorem matrixAt_words (s : MachineState) (a : Word) (weight : Nat)
   exact ⟨Prod.ext l₀ (Prod.ext l₁ l₂), Prod.ext m₀ (Prod.ext m₁ m₂),
     Prod.ext h₀ (Prod.ext h₁ h₂), Prod.ext r₀ (Prod.ext r₁ r₂)⟩
 
-/-- The signed limbs of a generated matrix represent multiplication by its weight. -/
 theorem matrixReduction_weight (s : MachineState) (weight : Nat)
     (ht : matrixReadWords s (s.getReg .x11) = matrixWords weight)
     (hx : let x := cellLimbs s (s.getReg .x10)
@@ -2573,8 +2426,6 @@ private theorem core_return_address {image : Image} {entry : Word} (hc : CodeAt 
       · exact (e (Nat.testBit_one_eq_true_iff_self_eq_zero.mp hbit)).elim
     simp only [ho, Bool.not_false, Bool.and_true]
 
-/-- At the later-coset call site, the work cell already holds the bias.
-This call, return and copyback leave both cells equal to bias plus the product. -/
 theorem twist_copyback_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 100#64) {left right table : Nat}
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
@@ -2647,8 +2498,6 @@ private theorem add_signed_limb (b : Nat) (z : Int) (lo : 0 ≤ (b : Int) + z)
   rw [← BitVec.ofInt_natCast, ← BitVec.ofInt_add, BitVec.toNat_ofInt,
     Int.emod_eq_of_lt lo hi, Int.toNat_of_nonneg lo]
 
-/-- The loose signed limbs from a twist fit in unsigned words after adding
-64 times the field modulus, including when a signed limb is negative. -/
 theorem twist_bias_value (z : Int × Int × Int)
     (a : -(radix : Int) < z.1 ∧ z.1 < 2 * radix)
     (b : -(radix : Int) < z.2.1 ∧ z.2.1 < 2 * radix)
@@ -2681,8 +2530,6 @@ theorem twist_bias_value (z : Int × Int × Int)
     norm_num [d, biasWords, radix, high] at c r ⊢
     omega
 
-/-- Each cell starts near the bias. One pass can change the low and middle
-limbs by less than two radix units and the top by less than four high units. -/
 def LimbBand (level : Nat) (w : Words) : Prop :=
   |(w.1 : Int) - biasWords.1| ≤ (level + 1) * (2 * radix) ∧
   |(w.2.1 : Int) - biasWords.2.1| ≤ (level + 1) * (2 * radix) ∧
@@ -2701,8 +2548,6 @@ private def signedWords (z : Int × Int × Int) : BitWords :=
 private def signedValue (z : Int × Int × Int) : Int :=
   z.1 + radix * z.2.1 + radix ^ 2 * z.2.2
 
-/-- The signed output of initial twisting can be biased into the range
-required by the first DIT pass. This also covers zero padding. -/
 theorem biased_limb_band (z : Int × Int × Int)
     (lo : |z.1| ≤ 2 * (radix : Int)) (mid : |z.2.1| ≤ 2 * (radix : Int))
     (top : |z.2.2| ≤ 4 * (high : Int)) :
@@ -2719,8 +2564,6 @@ theorem biased_limb_band (z : Int × Int × Int)
   · exact fit biasWords.2.1 _ _ mid (by decide) (by decide)
   · exact fit biasWords.2.2 _ _ top (by decide) (by decide)
 
-/-- Seed the bit-reversed work cell, apply the loaded twist matrix, then
-copy the resulting loose limbs back to the coefficient buffer for the next coset. -/
 theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 76#64) {left right ro table : Nat} (weight : Nat)
     (hro : s.getReg .x8 = BitVec.ofNat 64 ro) (hl : s.getReg .x9 = BitVec.ofNat 64 left)
@@ -2793,33 +2636,6 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
     exact biased_limb_band z (by rw [abs_le]; omega) (by rw [abs_le]; omega)
       (by rw [abs_le]; norm_num [high] at zc zc' ⊢; omega)
 
-theorem twist_seeded_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
-    (s : MachineState) (hp : s.pc = entry + 76#64) {left right ro table : Nat} (weight : Nat)
-    (hro : s.getReg .x8 = BitVec.ofNat 64 ro) (hl : s.getReg .x9 = BitVec.ofNat 64 left)
-    (hr : s.getReg .x10 = BitVec.ofNat 64 right) (ht : s.getReg .x11 = BitVec.ofNat 64 table)
-    (hal : left % 8 = 0) (har : right % 8 = 0) (hao : ro % 8 = 0) (hat : table % 8 = 0)
-    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
-    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro + 1376 ≤ table)
-    (seed : cell s (s.getReg .x8 + 32#64) = (BitVec.ofNat 64 biasWords.1,
-      BitVec.ofNat 64 biasWords.2.1, BitVec.ofNat 64 biasWords.2.2))
-    (loaded : matrixReadWords s (s.getReg .x11) = matrixWords weight)
-    (hm : s.getReg .x3 = BitVec.ofNat 64 (radix - 1)) (hh : s.getReg .x5 = BitVec.ofNat 64 high)
-    (hx : let x := cellLimbs s (s.getReg .x10)
-      x.1 < 128 * radix ∧ x.2.1 < 128 * radix ∧ x.2.2 < 128 * radix) :
-    let x := cellLimbs s (s.getReg .x10)
-    ∃ t, Steps image s 110 167 t ∧ t.pc = entry + 252#64 ∧
-      RegsPreserved [.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21,.x22,.x24,.x31] s t ∧
-      MemEqOutside [(left,left+24),(right,right+24)] s t ∧
-      cellLimbs t (s.getReg .x9) = cellLimbs t (s.getReg .x10) ∧
-      (let w := cellLimbs t (s.getReg .x9)
-       (radixValue w : ZMod modulus) = (radixValue x : ZMod modulus) * (weight : ZMod modulus) ∧
-       w.1 < 128 * radix ∧ w.2.1 < 128 * radix ∧ w.2.2 < 128 * radix) ∧
-      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 32#64 ∧
-      t.getReg .x24 = s.getReg .x24 - 1#64 := by
-  obtain ⟨t, run, pc, r, m, same, value, _, a, b, c⟩ :=
-    twist_band_run hc s hp weight hro hl hr ht hal har hao hat hbr hbo hbt hsep hnear hfar seed loaded hm hh hx
-  exact ⟨t, run, pc, r, m, same, value, a, b, c⟩
-
 private theorem reverseIndex_high (m i b : Nat) (hi : i < 2 ^ m) (hb : b < 2) :
     CosetNTT.reverseIndex (m + 1) (i + b * 2 ^ m) =
       2 * CosetNTT.reverseIndex m i + b := by
@@ -2836,8 +2652,6 @@ private theorem reverseIndex_high (m i b : Nat) (hi : i < 2 ^ m) (hb : b < 2) :
     rw [CosetNTT.reverseIndex, hm, hd, ih _ hdiv, CosetNTT.reverseIndex, pow_succ]
     ring
 
-/-- The preparer reads coefficients in increasing order and stores them
-at reversed indices. Scalar DIT reads the same permutation in reverse. -/
 theorem reverse_index_involutive (m i : Nat) (hi : i < 2 ^ m) :
     CosetNTT.reverseIndex m (CosetNTT.reverseIndex m i) = i := by
   induction m generalizing i with
@@ -2866,8 +2680,6 @@ shrincs_block groupAdvanceBlock := symRun {} groupAdvanceCode 0x1000#64 2
 shrincs_block stageAdvanceBlock := symRun {} stageAdvanceCode 0x1000#64 4
 shrincs_block normalizeSetupBlock := symRun {} normalizeSetupCode 0x1000#64 1
 
-/-- After bit reversal wraps, enter the first DIT group with one cell in each
-half and a matrix stride of 512 rows. -/
 theorem stage_setup_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 276) {n : Nat}
     (hn : s.getReg .x23 = BitVec.ofNat 64 n) :
@@ -2916,8 +2728,6 @@ theorem stage_reset_run {image : Image} {entry : Word} (hc : CodeAt image entry 
     bv_reloc_off entry 304 4100 308 rfl, SymState.regsPreserved rfl s _,
     SymState.memEq_of_nil rfl s _, rfl⟩
 
-/-- Set the right cursor, left-half limit and initial matrix pointer, then
-call the unity butterfly. x31 holds the address of the continuation. -/
 theorem group_start_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 308) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = entry + 552 ∧
@@ -2971,8 +2781,6 @@ theorem matrix_call_run {image : Image} {entry : Word} (hc : CodeAt image entry 
   · change ((s.setReg .x31 (entry + 332)).setPC (entry + 616)).getReg .x31 = entry + 332
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
 
-/-- Both cell cursors and the matrix pointer advance together. The
-matrix branch is taken exactly while the left half is unfinished. -/
 theorem pair_advance_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 332) :
     ∃ t, Steps image s 4 4 t ∧
@@ -3008,8 +2816,6 @@ theorem group_advance_run {image : Image} {entry : Word} (hc : CodeAt image entr
   · exact bv_reloc_off entry 348 4056 308 rfl
   · exact bv_reloc_off entry 348 4104 356 rfl
 
-/-- Double the half-width and halve the matrix stride. Compare the new
-half-width with the end of the slab before starting another pass. -/
 theorem stage_advance_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 356) :
     ∃ t, Steps image s 4 4 t ∧
@@ -3030,8 +2836,6 @@ theorem stage_advance_run {image : Image} {entry : Word} (hc : CodeAt image entr
   · exact bv_reloc_off entry 356 4044 304 rfl
   · exact bv_reloc_off entry 356 4112 372 rfl
 
-/-- Switch from the unity quotient approximation to the final normalization
-constant. The following loop starts at the same work slab base. -/
 theorem normalize_setup_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hp : s.pc = entry + 372)
     (hrec : s.getReg .x4 = BitVec.ofNat 64 (2 ^ 64 / 135)) :
@@ -3052,8 +2856,6 @@ theorem normalize_return_run {image : Image} {entry : Word} (hc : CodeAt image e
     Steps image s 1 1 (s.setPC (s.getReg .x1 &&& ~~~1#64)) :=
   Steps.of_ret hc 137 rfl s hp
 
-/-- The table-wide stride is expressed in powers of the 1024th root.
-At either FFT size its exponent is the stage exponent in CosetNTT. -/
 theorem twiddle_weight (l : Fin 4) {level j : Nat} (h : level < logLength l) :
     (root1024 : ZMod modulus) ^ (j * 2 ^ (9 - level)) =
       (CosetNTT.root l : ZMod modulus) ^ (j * (2 ^ logLength l / (2 * 2 ^ level))) := by
@@ -3104,8 +2906,6 @@ private theorem combine_limb (a : Word) (b center unit : Int) (level : Nat)
   · rw [minus, abs_le]
     omega
 
-/-- Interpret the RV64 combine stores without wraparound, even when a
-matrix reduction returns a negative signed limb. -/
 theorem butterfly_words (level : Nat) (hl : level < 10) (a : BitWords) (z : Int × Int × Int)
     (ha : LimbBand level (wordNats a))
     (hlo : |z.1| ≤ 2 * (radix : Int)) (hmid : |z.2.1| ≤ 2 * (radix : Int))
@@ -3143,8 +2943,6 @@ theorem butterfly_words (level : Nat) (hl : level < 10) (a : BitWords) (z : Int 
     have cast := congrArg (fun x : Int => (x : ZMod modulus)) eq
     simpa only [signedWords, Int.cast_add, Int.cast_sub, Int.cast_natCast] using cast
 
-/-- A loaded matrix row and the machine butterfly implement the weighted
-DIT pair, including the range needed by the next pass. -/
 theorem matrix_pair_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (level : Nat) (hlevel : level < 10) (s : MachineState) (hpc : s.pc = entry + 616)
     {left right table weight : Nat}
@@ -3249,8 +3047,6 @@ private theorem combine_unsigned (level : Nat) (hl : level < 10) (a : BitWords) 
   rw [sum, diff, ← zv]
   simpa only [signedWords, z, BitVec.ofInt_natCast] using result
 
-/-- The first pair of each group uses the unit twiddle and the same
-field and limb postconditions as the matrix path. -/
 theorem unity_pair_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (level : Nat) (hlevel : level < 10) (s : MachineState) (hpc : s.pc = entry + 552)
     {left right : Nat}
@@ -3282,16 +3078,12 @@ theorem unity_pair_run {image : Image} {entry : Word} (hc : CodeAt image entry c
     (unityLimbs (cellLimbs s (s.getReg .x10))) ha (unity_weight _ loose)
     (cell t (s.getReg .x9)) (cell t (s.getReg .x10)) sum diff
 
-/-- For either transform length, every matrix index selected by a DIT
-group lies within the single embedded twiddle table. -/
 theorem twiddle_index_lt {level j : Nat} (hl : level ≤ 9) (hj : j < 2 ^ level) :
     j * 2 ^ (9 - level) < 512 := by
   calc
     _ < 2 ^ level * 2 ^ (9 - level) := Nat.mul_lt_mul_of_pos_right hj (by positivity)
     _ = 512 := by rw [← pow_add, Nat.add_sub_of_le hl]; rfl
 
-/-- Connect the bytes reached by the stage's matrix cursor to the
-coefficient used by the scalar DIT stage at position j. -/
 theorem stage_matrix_read (l : Fin 4) {level j : Nat}
     (hl : level < logLength l) (hj : j < 2 ^ level) (pos : 0 < j * 2 ^ (9-level)) (s : MachineState) (a : Word)
     (loaded : ∀ k < 12, s.getMem (a + cellDelta k) =
@@ -3306,8 +3098,6 @@ theorem stage_matrix_read (l : Fin 4) {level j : Nat}
   simp only [ZMod.natCast_mod, Nat.cast_pow]
   exact twiddle_weight l hl
 
-/-- The two cursors in one DIT group write the corresponding positions of
-the scalar stage. All butterfly operands come from the previous pass. -/
 theorem stage_pair {F : Type} [CommRing F] (logN level group j : Nat)
     (hj : j < 2 ^ level) (root : F) (a : Nat → F) :
     let half := 2 ^ level
@@ -3472,7 +3262,6 @@ def At (s : MachineState) (d i : Nat) (v : ZMod modulus) : Prop :=
 abbrev next (l : Fin 4) (d : Nat) (a : Nat → ZMod modulus) :=
   CosetNTT.stage (logLength l) (CosetNTT.root l : ZMod modulus) d a
 
-/-- All earlier groups and the first j pairs of this group have advanced one level. -/
 def Work (l : Fin 4) (d start j : Nat) (a : Nat → ZMod modulus) (s : MachineState) : Prop :=
   ∀ i < CosetNTT.size l,
     if i < start + j ∨ start + 2^d ≤ i ∧ i < start + 2^d + j then
@@ -3654,7 +3443,6 @@ theorem advance (hc : CodeAt image entry code) (st : Stage l b d s)
   · rw [row, cur.row, st.stride]
     simp only [rows, w, bv_ofNat_add, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.add_assoc]
 
-/-- Run the remaining pairs of one group. Only the first pair uses the short path. -/
 theorem pairs (hc : CodeAt image entry code) (hd : d < logLength l)
     (hg : start = g * (2 * 2^d)) (endLe : start + 2 * 2^d ≤ CosetNTT.size l)
     (n : Nat) (hn : j + n + 1 = 2^d)
@@ -3871,8 +3659,6 @@ def Prepared {l : Fin 4} (a : CosetNTT.Coef l) (j : Nat) (s : MachineState) : Pr
   ∀ k : Fin (CosetNTT.size l), Pass.At s 0 (CosetNTT.reverseIndex (logLength l) k)
     (CosetNTT.twist a j k)
 
-/-- All nine or ten in-place DIT passes, normalization and return. The
-input is in the order written by the bit-reversed preparation loop. -/
 theorem dit_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (a : CosetNTT.Coef l) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {b : Nat} (pc : s.pc = entry + 276)

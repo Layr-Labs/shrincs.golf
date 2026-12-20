@@ -9,7 +9,6 @@ set_option maxRecDepth 20000
 namespace Pair54.Row.CDF
 open ShrincsGolfCandidate.CodeW (umean umean_prod umean_const)
 
--- Strict coordinate cutoffs give the zero border in the four head grids.
 abbrev Words := List (List Nat)
 def read (T : P512G.T4) (i j k l : Nat) :=
   ((((T.getD i []).getD j []).getD k []).getD l 0)

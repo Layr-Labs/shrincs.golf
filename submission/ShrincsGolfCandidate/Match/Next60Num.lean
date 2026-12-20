@@ -2,36 +2,40 @@
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.Match.BudHard
+
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000
+
 namespace Next60
 open ShrincsGolf
 open ShrincsGolfCandidate.S2795.Sheet (slot)
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.Match (Shp errF)
+
 export Match2769 (SZ N deep ht L w B CR NX NS KH Z1 Z3 Z npos acc pL tree keygen Sr SrN Sr_ok)
 def mT (l : Nat) : Nat := CR (l+1) + 100
 def mF : Nat := CR 0 + 100
+
 open Match2769 (signRate keyRate geom)
 open Match2769.Offers (listErr layer issue freshFail penalty skip)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
+
 def ER : Nat → Nat | 0 => 37 | 1 => 36 | _ => 37
 def X (i : Nat) := [36540,40605,36563,14319,25265,32099,46735].getD i 0
 def XK : Nat := 14351
 def HB (l : Nat) := Match2769.Offers.hard l
 def FB (s : Nat) := HB (4+s)
-theorem dead_room : ∀ l < 3, mT l * (KH * NS (l+1)) ≤ 24 * 2^144 := by decide +kernel
+
 theorem room : ∀ l < 3, freshFail l ≤ 1 / 2^B (l+1) :=
   fun l hl => by simpa [layer, hl] using (Match2769.Offers.retry_room l (by omega) (by omega)).2
-theorem room0 : ∀ s < 3, freshFail (4+s) ≤ 1 / 2^B 0 :=
-  fun s hs => by simpa [layer, show ¬4+s < 3 by omega] using (Match2769.Offers.retry_room (4+s) (by omega) (by omega)).2
+
 theorem keygen_ok : keygen + XK + 55 = BUDGET_KEYGEN := by decide +kernel
-theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
+
 def tr (i : Nat) : Shp :=
   if i < 4 then Signer.shp (Scheme.htShape i) else Signer.shp (Scheme.ftsShape i)
 def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + hardAt r
-def hard2 : Shp → Nat | .tip _ => 0 | .join _ _ l r => hardAt l + hardAt r
 def sqs : Shp → Nat | .tip _ => 0 | .join _ _ l r => sqs l + sqs r + (2 * l.cap)^2
+
 theorem hard_values :
     (∀ i < 3, (Scheme.htShape i).lazyHard (fun _ => 1) (ShrincsGolfCandidate.S2769.htHeight i) = HB i) ∧
     (Scheme.htShape 3).hard = 111744 ∧
@@ -48,23 +52,18 @@ theorem hard_values :
     · exact e
     · exact f
     · exact g
+
 theorem times : (∀ l < 3, mT l + HB l ≤ 2^21) ∧ ∀ s < 3, mF + FB s ≤ 2^21 := by decide +kernel
-theorem err_list (i : Nat) (hi : i < 7) : errF (1 / 2 ^ 126) (tr i) ≤ (listErr i : ℝ) := by
-  have h := Signer.list_error i hi
-  interval_cases i <;> exact h
-theorem fail_sum : bound * errF (1/2^126) (tr 3) ≤ 1/2^136 ∧
-    (1/2^136 + 1/2^146 : ℝ) ≤ 1/2^128 := ⟨Signer.err_ht3, by norm_num⟩
-theorem list_fail : ∀ l < 3, bound * errF (1/2^126) (tr l) ≤ 1/2^ER l := by
-  intro l hl
-  interval_cases l
-  exacts [Signer.err_ht0, Signer.err_ht1, Signer.err_ht2]
+
 theorem top_fail : ∀ i < 3, bound * errF (1/2^126) (tr (4+i)) ≤ 1/2^37 := by
   intro i hi
   interval_cases i
   exacts [Signer.err_fts4.trans (by norm_num), Signer.err_fts5.trans (by norm_num), Signer.err_fts6]
+
 def FS (u : Nat) := if u = 16 then 781497 else if u = 32 then 816707 else 821315
 def opC : Nat := 0
 def sibC (l : Nat) := L l * (w l - 1) - Match2769.cut l + Match2769.nCalls l
+
 def powUp (x : Nat) : Nat → Nat → Nat
   | 0, _ => 2^64
   | f+1, n =>
@@ -74,6 +73,7 @@ def powUp (x : Nat) : Nat → Nat → Nat
 def pw (x n : Nat) : ℚ := powUp x (n.log2+1) n / (2^64 : ℚ)
 def zpow (n : Nat) := pw 18446798701602677395 n
 def kpow (n : Nat) := pw 18447261662779191468 n
+
 def rootN (i : Nat) :=
   [20550574471547732263, 20799715580582559775, 20552179645961082208, 19243700799126430083,
    19879692527948682638, 20278645955841217985, 21166788281543371519, 27564778938841928609].getD i 0
@@ -83,6 +83,7 @@ def reserveN (i : Nat) :=
 def directN (i : Nat) :=
   [24702888558734027723, 24168902290978585586, 24563180603345430676, 19243700799421777076,
    23099851741143821284, 23563428581995503726, 24595434286887222163, 27564778939264985205].getD i 0
+
 def direct (i : Nat) : ℚ := directN i / (2^64 : ℚ)
 def costCap (i : Nat) := HB i + CR (layer i) + 100 + 1
 theorem reserve_ok : ∀ i < 7, i ≠ 3 →
@@ -97,7 +98,7 @@ theorem direct_ok : ∀ i < 7, i ≠ 3 →
   interval_cases i <;> decide +kernel
 theorem top_ok : ∀ i ∈ [3,7], penalty * (rootN i / (2^64 : ℚ)) + 1/2^64 ≤ direct i ∧
     direct i ≤ (if i = 3 then zpow (X 3) else kpow XK) := by decide +kernel
-theorem key_room : kpow (keygen + 50) * direct 7 ≤ 2^16 := by decide +kernel
+
 def rows : List Nat :=
   [tree 3, FS 16 + 1, FS 32 + 1, FS 64 + 1,
    tree 0 + 1, tree 1 + 1, tree 2 + 1, opC,
@@ -114,6 +115,7 @@ def avg (g : Nat → ℚ) := (325*g 0 + 138*g 1 + 5*g 2)/468
 def success (g : ℚ) := stage 2 * stage 1 * stage 0 * g * zT 3
 def failure (f : ℚ) := failC 2 + stage 2 * (failC 1 + stage 1 * (failC 0 + stage 0 * f))
 def k (i : Nat) : ℚ := if i = 0 then 13501032898733703669354/10^18 else 18108037362269/10^18
+
 def floorA : ℚ := 12968173340375013712509619253/10^24
 def floorB : ℚ := 17241128871037621004/10^24
 def floorAt (x : ℚ) := floorA + floorB*x
@@ -125,13 +127,14 @@ def U : List Nat :=
    2064585597581960269, 2068007388003485008, 2071459816344633577, 2074943295943160111,
    2078458247605554187, 2082005099776500119, 2085584288712971165, 2089196258663059658,
    2092841460368959041, 2096461052349861242, 100000000000000]
+
 def Uq (j : Nat) : ℚ := (U.getD j 0 : ℚ) / 10^14
-theorem masses : ∀ s < 3, npos s * slot s * 468 = [325,138,5].getD s 0 * Z := by decide +kernel
 theorem affine : success (avg fStage) ≤ k 0 ∧ failure (avg fFail) ≤ k 1 := by
   constructor <;> decide +kernel
 theorem floors : ∀ s < 3, floorA ≤ success (fStage s) ∧ floorB ≤ failure (fFail s) := by
   intro s hs
   interval_cases s <;> constructor <;> decide +kernel
+
 def banned (j : Nat) : ℚ := j * (6/Z3 : ℚ)
 def stale (j : Nat) : ℚ := banned j * 6 / (Z1 * 512 : ℚ)
 def atLevel (j : Nat) : ℚ :=

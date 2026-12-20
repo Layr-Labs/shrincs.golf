@@ -4,21 +4,27 @@ namespace P512E
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (cp : Fin 4 → ℕ)
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+
 def cov4 (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (w : Om) : Prop :=
   (∀ j : Fin 4, (∃ i : M, agr j l (r i) ∧ (¬ agr (j + 1) l (r i) ∨ dg w j ≤ dg (v i) j)) ∨
     ∀ x : L16, agr j l x → ¬ agr (j + 1) l x → ∃ i, r i = x) ∧ (M.Nonempty ∨ ∃ i, r i = l)
+
 noncomputable def tau (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (j : Fin 4) : ℕ :=
   if (∃ i : M, agr j l (r i) ∧ ¬ agr (j + 1) l (r i)) ∨ ∀ x : L16, agr j l x → ¬ agr (j + 1) l x → ∃ i, r i = x then
     cp j + 1 else univ.sup fun i : M => if agr (j + 1) l (r i) then dg (v i) j + 1 else 0
+
 def okS (t : Fin 4 → ℕ) (l x : L16) (w : Om) : Prop :=
   ∀ j : Fin 4, (t j ≤ cp j → ¬ (agr j l x ∧ ¬ agr (j + 1) l x)) ∧ (agr (j + 1) l x → dg w j < t j)
+
 noncomputable def ow (t : Fin 4 → ℕ) (d : Fin 4) : ℤ := ∑ w : Om, ind (cp d < t d ∧ ∀ j < d, dg w j < t j)
 noncomputable def Tc (t : Fin 4 → ℕ) : ℤ := ∑ w : Om, ind (∀ j, dg w j < t j)
 noncomputable def own (mo : ℕ) (t : Fin 4 → ℕ) (Y V : ℤ) : ℤ := Tc dg t * Y + ∑ d, ow dg cp t d * (eL mo d * V + rL mo d)
+
 variable {dg cp}
 theorem tau_cap (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (j : Fin 4) : tau dg cp M l r v j ≤ cp j + 1 := by
   unfold tau
@@ -28,6 +34,7 @@ theorem tau_cap (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z 
     split_ifs
     · exact Nat.succ_le_succ (hc _ _)
     · exact Nat.zero_le _
+
 theorem cov_tau (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (w : Om) (h : M.Nonempty ∨ ∃ i, r i = l) :
     cov4 dg M l r v w ↔ ∀ j, dg w j < tau dg cp M l r v j := by
   unfold cov4
@@ -54,6 +61,7 @@ theorem cov_tau (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z 
       split_ifs at h1 with h2
       · exact Or.inl ⟨i, agr_succ j _ _ h2, Or.inr (Nat.le_of_lt_succ h1)⟩
       · exact absurd h1 (Nat.not_lt_zero _)
+
 theorem tau_le (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (t : Fin 4 → ℕ) (ht : ∀ j, t j ≤ cp j + 1) :
     (∀ j, tau dg cp M l r v j ≤ t j) ↔ (∀ i ∈ (univ : Finset M), okS dg cp t l (r i) (v i)) ∧
       ∀ j ∈ (univ.filter fun j => t j ≤ cp j), ¬ ∀ x ∈ Dl l j, ∃ i : {i : Z // i ∉ M}, r i = x := by
@@ -90,7 +98,9 @@ theorem tau_le (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z �
   constructor
   · rintro ⟨⟨a, b⟩, c⟩; exact ⟨⟨fun i j => a j i, fun i j => b j i⟩, c⟩
   · rintro ⟨⟨a, b⟩, c⟩; exact ⟨⟨fun i j => a j i, fun i j => b j i⟩, c⟩
+
 theorem agr_refl (j : ℕ) (l : L16) : agr j l l := rfl
+
 theorem own_sum {mo : ℕ} (hm : Mo mo) (t : Fin 4 → ℕ) (l : L16) (Y V : ℤ) :
     ∑ p : L16 × Om, ind (okS dg cp t l p.1 p.2) * yw mo l Y V p.1 = own dg cp mo t Y V := by
   rw [Fintype.sum_prod_type]
@@ -111,6 +121,7 @@ theorem own_sum {mo : ℕ} (hm : Mo mo) (t : Fin 4 → ℕ) (l : L16) (Y V : ℤ
     · have := (lev l x d j hx).1.mp h2
       subst this
       omega
+
 theorem tele1 (f : ℕ → ℤ) : ∀ n s, s ≤ n → ∑ a ∈ range n, (f a - f (a + 1)) * ind (s ≤ a) = f s - f n
   | 0, s, h => by obtain rfl : s = 0 := by omega
                   simp
@@ -122,6 +133,7 @@ theorem tele1 (f : ℕ → ℤ) : ∀ n s, s ≤ n → ∑ a ∈ range n, (f a -
     · rw [tele1 f n s h1, ind_t h1]; ring
 theorem tele (f : ℕ → ℤ) {n s : ℕ} (h : s ≤ n) (h0 : f n = 0) : f s = ∑ a ∈ range n, ind (s ≤ a) * (f a - f (a + 1)) := by
   simp_rw [mul_comm (ind _)]; rw [tele1 f n s h, h0, sub_zero]
+
 theorem mob (g : ℕ → ℕ → ℕ → ℕ → ℤ) {n0 n1 n2 n3 : ℕ} (h0 : ∀ b c d, g n0 b c d = 0) (h1 : ∀ a c d, g a n1 c d = 0)
     (h2 : ∀ a b d, g a b n2 d = 0) (h3 : ∀ a b c, g a b c n3 = 0) {x y z u : ℕ} (hx : x ≤ n0) (hy : y ≤ n1) (hz : z ≤ n2) (hu : u ≤ n3) :
     g x y z u = ∑ a ∈ range n0, ∑ b ∈ range n1, ∑ c ∈ range n2, ∑ d ∈ range n3,
@@ -136,10 +148,12 @@ theorem mob (g : ℕ → ℕ → ℕ → ℕ → ℤ) {n0 n1 n2 n3 : ℕ} (h0 : 
     (g a b (c + 1) d - g (a + 1) b (c + 1) d - (g a (b + 1) (c + 1) d - g (a + 1) (b + 1) (c + 1) d))) hu (by simp [h3]), mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun d _ => ?_
   simp only [nu, dd]; ring
+
 theorem prod_split (M : Finset Z) (f : Z → ℤ) : ∏ i, f i = (∏ i : M, f i) * ∏ i : {i // i ∉ M}, f i := by
   rw [← Fintype.prod_subtype_mul_prod_subtype (fun i => i ∈ M) f]
   congr! 1
   congr 1; congr 1; exact Subsingleton.elim _ _
+
 theorem count (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (M : Finset Z) (l : L16) (Y V : ℤ) (g : ℕ → ℕ → ℕ → ℕ → ℤ)
     (h0 : ∀ b c d, g (cp 0 + 2) b c d = 0) (h1 : ∀ a c d, g a (cp 1 + 2) c d = 0) (h2 : ∀ a b d, g a b (cp 2 + 2) d = 0) (h3 : ∀ a b c, g a b c (cp 3 + 2) = 0) :
     ∑ r : Z → L16, ∑ v : M → Om, g (tau dg cp M l r v 0) (tau dg cp M l r v 1) (tau dg cp M l r v 2) (tau dg cp M l r v 3) *

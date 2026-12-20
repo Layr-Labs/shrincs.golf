@@ -3,9 +3,6 @@ import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Pairs
 
-/-- 816 halfwords encode runs, then 128 halfwords give the dictionary.
-Low six bits select the upper pair, next seven the lower pair. Bits 13..15
-give length minus one. Each word packs four little-endian halfwords. -/
 def cells : List Nat := [
   0x8e8364c26d016880, 0x87c1c8c0ed45ae04, 0xcd85ae448c438cc2, 0xa801c9000ec6eec6,
   0x8dc58bc48c838702, 0x8742a841c0c0cf06, 0x8f468b056c046643, 0x658466838782a081,

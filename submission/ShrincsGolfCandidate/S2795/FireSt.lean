@@ -29,7 +29,6 @@ theorem child0 (r x : Nat) (hx : x < 2 ^ roundL r) : child r 0 x = x := by
   have : 2 ^ roundL r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
   unfold child; rw [Nat.zero_mul, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
 
-theorem known_last (S : Set Choice) (o : Nat) : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_iff (S : Set Choice) {r : Nat} (hr : r < 14) (o : Nat) :
     known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known

@@ -61,7 +61,6 @@ structure Absorbs (P : Prm G D R) (S : ProbComp (Tabs G Msg D R)) : Prop where
   Gd : ∀ (p : G × Msg) (γ : Type) (k : Tabs G Msg D R → ProbComp γ),
     𝒮[P.dist >>= fun v => S >>= fun t => k { t with Gd := Function.update t.Gd p v }] = 𝒮[S >>= k]
 
-
 variable (dec : BitVec 256 → Option GoodDigest)
 
 noncomputable def decPrm : Params GoodDigest :=
@@ -170,7 +169,6 @@ theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT 
   obtain ⟨a, _, e⟩ := h'
   exact ⟨a, e⟩
 
-
 noncomputable def r0Of (pm : MsgTab) : Message → Seed := fun m => seedOf (pm m)
 
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest Seed) :=
@@ -205,8 +203,6 @@ theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
     rw [swap2]
     apply evalSPMF_bind_congr'; intro T
     exact tab_absorb (fun _ => decDist dec) p fun Gd => k ⟨r0Of pm, T, Gd⟩
-
-
 
 end ShrincsGolfCandidate.S54
 
@@ -250,8 +246,6 @@ theorem walk_first (P : Params GoodDigest) (m : Message) (r0 : Seed) (V : DigTab
         · subst e; exact hv
         · rw [Function.update_of_ne e] at hp; exact hκ p hp
 
-
-
 theorem decoded_first (dec : BitVec 256 → Option GoodDigest) (pm : MsgTab)
     (m : Message) (g : Hash) {fib : FibTab} {V : DigTab}
     (hf : fib ∈ support (SF dec)) (hV : V ∈ support (ST dec)) :
@@ -263,7 +257,6 @@ theorem decoded_first (dec : BitVec 256 → Option GoodDigest) (pm : MsgTab)
   rw [walk_first _ _ _ _ _ _ _ (by simp)]
   simp_rw [mergeH_hMsg, dec_fib dec hf hV]
   rfl
-
 
 end ShrincsGolfCandidate.S54
 
@@ -287,7 +280,6 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
 
 private theorem swap3 {α β γ δ : Type} (A : ProbComp α) (B : ProbComp β) (X : ProbComp γ)
     (f : α → β → γ → ProbComp δ) :
@@ -373,7 +365,6 @@ theorem detGame_eq_blind (P : Prm G D R) (adv : Adv G Msg D) (Q L N : Nat) :
       𝒮[sampleList P.dist L >>= fun b => sampleList P.dist N >>= fun e =>
           run P adv Q L (initSt b e) >>= fun s => pure s.core] :=
   (run_stream_law P adv Q L emptyCore L N).symm
-
 
 def lookupParams (P : Prm G D R) : R97.Prm G D :=
   ⟨fun x _ => x, P.T, (fun z => P.line z 0) <$> P.r0Dist, P.acc, P.dist, P.oth⟩
@@ -602,7 +593,6 @@ theorem run_early_take (P : Prm G D R) (k : Nat) :
       intro b _
       exact ih rem srem _ br er er' hag
 
-
 /-- `Pr[k < K]` from the tapes `(b, e)`. -/
 noncomputable def fK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (b e : List D) : ℝ≥0∞ :=
   Pr[fun s => k < s.core.early.length | run P adv Q L (initSt b e)]
@@ -806,7 +796,6 @@ theorem fK_eq_hK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (t : List D) 
     rw [List.drop_take, List.take_take]; congr 1; omega
   rw [h1, h2]
 
-
 /-- **The unsigned-early-hit charge, averaged.** For `k < N`, on the concatenated tape
     `t ← sampleList (L + N)`:
     `E_t[Pr[k < K | t]·[XkT L t k]] ≤ E_t[Pr[k < K | t]·cov t]`.
@@ -859,35 +848,6 @@ theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
           rw [take_eraseIdx_self, ← fK_eq_hK]
           exact mul_le_mul' le_rfl (R97.cov_mono (lookupParams P) covered hmono (fun y hy => (List.eraseIdx_sublist t j).subset hy))
   rw [hL]; exact hR
-
-/-- `Σ_{k<N} Pr[k < K] ≤ E[K]`. -/
-theorem sum_fK_le (P : Prm G D R) (adv : Adv G Msg D) (Q L N : Nat) (b e : List D) :
-    ∑ k ∈ Finset.range N, fK P adv Q L k b e ≤
-      expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞)) := by
-  unfold fK
-  simp_rw [probEvent_eq_ev_ind]
-  rw [← expectedValue_finset_sum']
-  apply expectedValue_mono; intro s
-  rw [sum_ind_lt_eq]
-  exact_mod_cast Nat.min_le_right _ _
-
-theorem mul_le_quarter (x y θ : ℝ≥0∞) (h0 : θ ≠ 0) (ht : θ ≠ ⊤) :
-    x * y ≤ θ * x ^ 2 + (4 * θ)⁻¹ * y ^ 2 := by
-  have hc : 4 * θ ≠ ⊤ := ENNReal.mul_ne_top (by norm_num) ht
-  have hi : (4 * θ)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (mul_ne_zero (by norm_num) h0)
-  rcases eq_or_ne x ⊤ with hx | hx
-  · simp [hx, ENNReal.mul_top h0]
-  rcases eq_or_ne y ⊤ with hy | hy
-  · simp [hy, ENNReal.mul_top (ENNReal.inv_ne_zero.mpr hc)]
-  apply (ENNReal.toReal_le_toReal (ENNReal.mul_ne_top hx hy)
-    (ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top ht (ENNReal.pow_ne_top hx),
-      ENNReal.mul_ne_top hi (ENNReal.pow_ne_top hy)⟩)).mp
-  rw [ENNReal.toReal_add (ENNReal.mul_ne_top ht (ENNReal.pow_ne_top hx))
-      (ENNReal.mul_ne_top hi (ENNReal.pow_ne_top hy))]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
-  have hp := ENNReal.toReal_pos h0 ht
-  field_simp
-  nlinarith only [sq_nonneg (2 * θ.toReal * x.toReal - y.toReal)]
 
 private theorem earlyException_run_le_sum (P : Prm G D R) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -975,7 +935,6 @@ private theorem earlyException_run_le_sum (P : Prm G D R) (covered : List D → 
         (fun t => fK P adv Q L k (t.take L) (t.drop L) * R97.cov (lookupParams P) covered t) :=
         Finset.sum_le_sum fun k hk => ev_fK_XkT_le P covered hmono adv Q L N k ((Finset.mem_range.mp hk).trans_le hm)
 
-
 theorem earlyException_run_le_first (P : Prm G D R) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N M : ℕ) (hm : M ≤ N)
@@ -993,84 +952,5 @@ theorem earlyException_run_le_first (P : Prm G D R) (covered : List D → D → 
   refine Finset.sum_le_sum fun k _ => expectedValue_mono _ fun t => mul_le_mul' ?_ le_rfl
   exact le_trans (probEvent_mono fun _ _ h => Nat.zero_lt_of_lt h)
     (first (t.take L) (t.drop L))
-
-theorem earlyException_run_le_mean (P : Prm G D R) (covered : List D → D → Prop)
-    (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
-    (adv : Adv G Msg D) (Q L N : ℕ) :
-    expectedValue (sampleList P.dist L) (fun b =>
-      expectedValue (sampleList P.dist N) (fun e =>
-        Pr[fun s => EarlyException covered b e s.core | run P adv Q L (initSt b e)])) ≤
-      Pr[fun c => N < c.early.length | detGame P adv Q L] +
-      N * expectedValue (sampleList P.dist (L + N)) (R97.cov (lookupParams P) covered) := by
-  simpa only [one_mul] using
-    earlyException_run_le_first P covered hmono adv Q L N N le_rfl
-      (p := 1) (fun _ _ => probEvent_le_one)
-
-theorem earlyException_run_le_quarter (P : Prm G D R) (covered : List D → D → Prop)
-    (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
-    (adv : Adv G Msg D) (Q L N : ℕ) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
-    expectedValue (sampleList P.dist L) (fun b =>
-      expectedValue (sampleList P.dist N) (fun e =>
-        Pr[fun s => EarlyException covered b e s.core | run P adv Q L (initSt b e)])) ≤
-      Pr[fun c => N < c.early.length | detGame P adv Q L] +
-      (θ * expectedValue (detGame P adv Q L) (fun c => (c.early.length : ℝ≥0∞) ^ 2) +
-        (4 * θ)⁻¹ * expectedValue (sampleList P.dist (L + N)) (fun t => R97.cov (lookupParams P) covered t ^ 2)) := by
-  have hJ := detGame_eq_blind P adv Q L N
-  have hEv : ∀ F : Core G Msg D → ℝ≥0∞, expectedValue (detGame P adv Q L) F =
-      expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
-        expectedValue (run P adv Q L (initSt b e)) (fun s => F s.core))) := fun F => by
-    rw [ev_congr_S hJ, expectedValue_bind]
-    apply congrArg; funext b; rw [expectedValue_bind]
-    apply congrArg; funext e; rw [expectedValue_bind]
-    apply congrArg; funext s; rw [expectedValue_pure]
-  rw [hEv]
-  refine (earlyException_run_le_sum P covered hmono adv Q L N N le_rfl).trans (add_le_add le_rfl ?_)
-  calc ∑ k ∈ Finset.range N, expectedValue (sampleList P.dist (L + N))
-        (fun t => fK P adv Q L k (t.take L) (t.drop L) * R97.cov (lookupParams P) covered t)
-      = expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
-          (∑ k ∈ Finset.range N, fK P adv Q L k b e) * R97.cov (lookupParams P) covered (b ++ e))) := by
-        erw [R97.ev_cat2 (lookupParams P) L N (fun b e => (∑ k ∈ Finset.range N, fK P adv Q L k b e) * R97.cov (lookupParams P) covered (b ++ e)),
-          ← expectedValue_finset_sum']
-        apply expectedValue_congr_of_support; intro t _
-        rw [Finset.sum_mul, List.take_append_drop]
-    _ ≤ expectedValue (sampleList P.dist L) (fun b => expectedValue (sampleList P.dist N) (fun e =>
-          θ * expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞) ^ 2) +
-            (4 * θ)⁻¹ * R97.cov (lookupParams P) covered (b ++ e) ^ 2)) := by
-        refine expectedValue_mono _ fun b => expectedValue_mono _ fun e => ?_
-        calc (∑ k ∈ Finset.range N, fK P adv Q L k b e) * R97.cov (lookupParams P) covered (b ++ e)
-            ≤ expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞)) *
-                R97.cov (lookupParams P) covered (b ++ e) := mul_le_mul' (sum_fK_le P adv Q L N b e) le_rfl
-          _ = expectedValue (run P adv Q L (initSt b e))
-                (fun s => (s.core.early.length : ℝ≥0∞) * R97.cov (lookupParams P) covered (b ++ e)) :=
-              (expectedValue_mul_const _ _ _).symm
-          _ ≤ expectedValue (run P adv Q L (initSt b e))
-                (fun s => θ * (s.core.early.length : ℝ≥0∞) ^ 2 + (4 * θ)⁻¹ * R97.cov (lookupParams P) covered (b ++ e) ^ 2) :=
-              expectedValue_mono _ fun x => mul_le_quarter _ _ θ hθ0 hθt
-          _ = _ := by rw [expectedValue_add, ev_const_mul, ev_const]
-    _ = _ := by
-        rw [show (fun b => expectedValue (sampleList P.dist N) (fun e =>
-              θ * expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞) ^ 2) +
-                (4 * θ)⁻¹ * R97.cov (lookupParams P) covered (b ++ e) ^ 2)) =
-            (fun b => θ * expectedValue (sampleList P.dist N) (fun e =>
-              expectedValue (run P adv Q L (initSt b e)) (fun s => (s.core.early.length : ℝ≥0∞) ^ 2)) +
-              (4 * θ)⁻¹ * expectedValue (sampleList P.dist N) (fun e => R97.cov (lookupParams P) covered (b ++ e) ^ 2)) by
-            funext b; rw [expectedValue_add, ev_const_mul, ev_const_mul]]
-        erw [expectedValue_add, ev_const_mul, ev_const_mul,
-          R97.ev_cat (lookupParams P) L N (fun t => R97.cov (lookupParams P) covered t ^ 2)]
-        rfl
-
-theorem earlyException_run_le_avg (P : Prm G D R) (covered : List D → D → Prop)
-    (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
-    (adv : Adv G Msg D) (Q L N : ℕ) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
-    expectedValue (sampleList P.dist L) (fun b =>
-      expectedValue (sampleList P.dist N) (fun e =>
-        Pr[fun s => EarlyException covered b e s.core | run P adv Q L (initSt b e)])) ≤
-      Pr[fun c => N < c.early.length | detGame P adv Q L] +
-      (θ * expectedValue (detGame P adv Q L) (fun c => (c.early.length : ℝ≥0∞) ^ 2) +
-        θ⁻¹ * expectedValue (sampleList P.dist (L + N)) (fun t => R97.cov (lookupParams P) covered t ^ 2)) := by
-  refine (earlyException_run_le_quarter P covered hmono adv Q L N θ hθ0 hθt).trans
-    (add_le_add le_rfl (add_le_add le_rfl (mul_le_mul' ?_ le_rfl)))
-  apply ENNReal.inv_le_inv.mpr
-  simpa only [one_mul] using mul_le_mul' (by norm_num : (1 : ℝ≥0∞) ≤ 4) (le_refl θ)
 
 end ShrincsGolfCandidate.S54

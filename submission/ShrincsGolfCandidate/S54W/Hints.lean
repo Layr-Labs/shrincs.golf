@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-20 (Yukon, M2: PDW state tables stored per row for q ≥ 8; proof-only; ours)
 import ShrincsGolfCandidate.S54W.Digits6
 import ShrincsGolfCandidate.S2795.PairCk
 namespace PairCk
@@ -34,8 +35,7 @@ elab "pair54" q:num KT:ident TS:ident SQ:ident TJ:ident K2:ident l:("[" num,* "]
           g := g.set! x a
     f := { f with g := g }
     S := { S' with n := S'.n.set! 0 f }
-    -- S0 feeds the next generator directly. Pack only the internal checkpoints.
-    if q ≥ 26 && r > 0 then
+    if q ≥ 8 && r > 0 then
       storeWith (fun V => Pair54.Digits6.rows64 (V.toList.map fun R => R.toList.map Array.toList)) r S
     else store r S
     let ns ← getCurrNamespace

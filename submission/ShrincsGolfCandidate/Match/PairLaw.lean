@@ -1,35 +1,46 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchNode
+
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
 def pgf (q : ℕ) (R : Type*) [Fintype R] [DecidableEq R] (n m : ℕ) : ℕ :=
   ∑ f : Fin n → R, ∑ g : Fin m → R, q ^ cnt f g
+
 def zz (q : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, n, m => q ^ (n * m)
   | b + 1, n, m => ∑ a ∈ range (n + 1), ∑ i ∈ range (m + 1),
       n.choose a * m.choose i * (zz q b a i * zz q b (n - a) (m - i))
+
 section
 variable {R : Type*} [Fintype R] [DecidableEq R]
+
 lemma pow_cnt (q : ℕ) {n m : ℕ} (f : Fin n → R) (g : Fin m → R) :
     q ^ cnt f g = ∏ i, ∏ j, if f i = g j then q else 1 := by
   unfold cnt
   rw [← Fintype.prod_prod_type' (f := fun i j => if f i = g j then q else 1), prod_ite]
   simp
+
 lemma sum_left (q : ℕ) {n m : ℕ} (g : Fin m → R) :
     ∑ f : Fin n → R, q ^ cnt f g = (∑ r, ∏ j, if r = g j then q else 1) ^ n := by
   simp only [pow_cnt]
   rw [Fintype.sum_pow (fun r => ∏ j, if r = g j then q else 1) n]
+
 lemma sum_right (q : ℕ) {n m : ℕ} (f : Fin n → R) :
     ∑ g : Fin m → R, q ^ cnt f g = (∑ r, ∏ i, if f i = r then q else 1) ^ m := by
   simp only [pow_cnt]
   rw [Fintype.sum_pow (fun r => ∏ i, if f i = r then q else 1) m]
   exact sum_congr rfl fun g _ => prod_comm
+
 lemma pgf_congr (q : ℕ) {S : Type*} [Fintype S] [DecidableEq S] (e : R ≃ S) (n m : ℕ) :
     pgf q R n m = pgf q S n m := by
   unfold pgf
   refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) e) _ _ fun f => ?_
   refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) e) _ _ fun g => ?_
   simp [cnt]
+
 theorem pgf_sum (q : ℕ) {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] (n m : ℕ) :
     pgf q (A ⊕ B) n m = ∑ a ∈ range (n + 1), ∑ i ∈ range (m + 1),
       n.choose a * m.choose i * (pgf q A a i * pgf q B (n - a) (m - i)) := by
@@ -75,6 +86,7 @@ theorem pgf_sum (q : ℕ) {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] 
   rw [sum_congr rfl fun u _ => h3 u, sum_comm, mul_sum]
   refine sum_congr rfl fun i _ => ?_
   rw [← mul_sum, ← sum_mul, mul_assoc]; rfl
+
 theorem pgf_eq (q : ℕ) : ∀ (b n m : ℕ), pgf q (Fin (2 ^ b)) n m = zz q b n m
   | 0, n, m => by
     have : ∀ (f : Fin n → Fin (2 ^ 0)) (g : Fin m → Fin (2 ^ 0)), cnt f g = n * m := by
@@ -88,13 +100,17 @@ theorem pgf_eq (q : ℕ) : ∀ (b n m : ℕ), pgf q (Fin (2 ^ b)) n m = zz q b n
       (finCongr (by rw [pow_succ]; omega)).trans finSumFinEquiv.symm
     rw [pgf_congr q e, pgf_sum]
     simp only [pgf_eq q b, zz]
+
 def num (R : Type*) [Fintype R] [DecidableEq R] (n m k : ℕ) : ℕ :=
   #{p : (Fin n → R) × (Fin m → R) | cnt p.1 p.2 = k}
+
 lemma num_le (n m k : ℕ) : num R n m k ≤ Fintype.card R ^ (n + m) := by
   refine (card_le_univ _).trans (le_of_eq ?_)
   simp [pow_add]
+
 lemma cnt_lt {n m : ℕ} (f : Fin n → R) (g : Fin m → R) : cnt f g < n * m + 1 :=
   Nat.lt_succ_of_le ((card_le_univ _).trans (by simp))
+
 lemma pgf_num (q n m : ℕ) : pgf q R n m = ∑ k ∈ range (n * m + 1), num R n m k * q ^ k := by
   unfold pgf num
   rw [← Fintype.sum_prod_type' (f := fun f g => q ^ cnt f g),
@@ -102,6 +118,7 @@ lemma pgf_num (q n m : ℕ) : pgf q R n m = ∑ k ∈ range (n * m + 1), num R n
       fun p _ => mem_range.2 (cnt_lt _ _)]
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl (g := fun _ => q ^ k) fun p hp => by rw [(mem_filter.1 hp).2], sum_const, smul_eq_mul]
+
 theorem pT_num (n m T : ℕ) :
     pT R n m T = (∑ k ∈ range T, num R n m k : ℕ) / (Fintype.card R : ℝ) ^ (n + m) := by
   unfold pT
@@ -117,16 +134,23 @@ theorem pT_num (n m T : ℕ) :
     simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
     intro h; rw [h]; exact mem_range.1 hk
   · simp [pow_add]
+
 end
 end ShrincsGolfCandidate.Match
+
 namespace ShrincsGolfCandidate.Match.Pair
+
+
 abbrev Law := ℕ → ℕ → (ℕ → ℕ) → ℕ
+
 def bucketStep (L : ℕ) (w : ℕ → ℕ → ℕ) (A : Law) : Law := fun n m f =>
   ∑ i ∈ range (L + 1), ∑ j ∈ range (L + 1),
     n.choose i * m.choose j * w i j * A (n-i) (m-j) (fun d => f (i*j + d))
+
 def mass (L : ℕ) : ℕ → Law
   | 0 => fun n m f => if n + m = 0 then f 0 else 0
   | c + 1 => bucketStep L (fun _ _ => 1) (mass L c)
+
 private lemma swap_choose (n i j : ℕ) :
     n.choose i * (n-i).choose j = n.choose j * (n-j).choose i := by
   have a := Nat.choose_mul (n := n) (show i ≤ i+j by omega)
@@ -134,6 +158,7 @@ private lemma swap_choose (n i j : ℕ) :
   rw [Nat.add_sub_cancel_left] at a
   rw [Nat.add_sub_cancel] at b
   rw [← a, ← b, ← Nat.choose_symm (show i ≤ i+j by omega), Nat.add_sub_cancel_left]
+
 lemma step_swap (L : ℕ) (u v : ℕ → ℕ → ℕ) (A : Law) :
     bucketStep L u (bucketStep L v A) = bucketStep L v (bucketStep L u A) := by
   funext n m f
@@ -153,7 +178,9 @@ lemma step_swap (L : ℕ) (u v : ℕ → ℕ → ℕ) (A : Law) :
   linear_combination
     m.choose j * (m-j).choose b * u i j * v a b * x * swap_choose n i a +
     n.choose a * (n-a).choose i * u i j * v a b * x * swap_choose m j b
+
 def mark (A : Law) : Law := fun n m f => (n+m) * A n m f
+
 lemma mark_step (L : ℕ) (A : Law) (n m : ℕ) (f : ℕ → ℕ) :
     mark (bucketStep L (fun _ _ => 1) A) n m f =
       bucketStep L Nat.add A n m f + bucketStep L (fun _ _ => 1) (mark A) n m f := by
@@ -166,7 +193,9 @@ lemma mark_step (L : ℕ) (A : Law) (n m : ℕ) (f : ℕ → ℕ) :
   have e : n + m = i + j + ((n-i)+(m-j)) := by omega
   conv_lhs => rw [e]
   ring1
+
 lemma mass_succ (L c : ℕ) : mass L (c+1) = bucketStep L (fun _ _ => 1) (mass L c) := rfl
+
 lemma mark_mass (L c : ℕ) (n m : ℕ) (f : ℕ → ℕ) :
     mark (mass L (c+1)) n m f = (c+1) * bucketStep L Nat.add (mass L c) n m f := by
   induction c generalizing n m f with
@@ -184,6 +213,7 @@ lemma mark_mass (L c : ℕ) (n m : ℕ) (f : ℕ → ℕ) :
       simp only [bucketStep, ih, mul_sum]
       simp only [mul_assoc, mul_comm, mul_left_comm]
     rw [h, step_swap, ← mass_succ]; ring1
+
 theorem mass_signed (L c n m : ℕ) (f : ℕ → ℕ) :
     ((n:ℤ)+m) * mass L c n m f =
       ∑ i ∈ range (L+1), ∑ j ∈ range (L+1),
@@ -209,6 +239,7 @@ theorem mass_signed (L c n m : ℕ) (f : ℕ → ℕ) :
   split_ifs with h0
   · rw [h0]; simp
   · simp only [t, Nat.cast_mul, Nat.cast_add]; ring1
+
 lemma mass_pgf (L c n m q a : ℕ) (hn : n ≤ L) (hm : m ≤ L) :
     mass L c n m (fun d => q^(a+d)) = q^a * pgf q (Fin c) n m := by
   induction c generalizing n m a with
@@ -231,6 +262,7 @@ lemma mass_pgf (L c n m q a : ℕ) (hn : n ≤ L) (hm : m ≤ L) :
     simp only [← add_assoc, h]
     rw [ih _ _ _ (by omega) (by omega), pow_add]
     ring1
+
 lemma mass_mono {L U : ℕ} (h : L ≤ U) (c n m : ℕ) {f g : ℕ → ℕ} (hf : ∀ d, f d ≤ g d) :
     mass L c n m f ≤ mass U c n m g := by
   induction c generalizing n m f g with
@@ -241,13 +273,16 @@ lemma mass_mono {L U : ℕ} (h : L ≤ U) (c n m : ℕ) {f g : ℕ → ℕ} (hf 
     refine (sum_le_sum_of_subset hs).trans (sum_le_sum fun i _ => ?_)
     refine (sum_le_sum_of_subset hs).trans (sum_le_sum fun j _ => ?_)
     exact Nat.mul_le_mul_left _ (ih _ _ fun d => hf _)
+
 lemma mass_total (L c n m : ℕ) (hn : n ≤ L) (hm : m ≤ L) :
     mass L c n m (fun _ => 1) = c^(n+m) := by
   simpa [pgf, pow_add] using mass_pgf L c n m 1 0 hn hm
+
 lemma mass_le (L c n m : ℕ) {f : ℕ → ℕ} (h : ∀ d, f d ≤ 1) :
     mass L c n m f ≤ c^(n+m) :=
   (mass_mono (show L ≤ L+n+m by omega) c n m h).trans_eq
     (mass_total _ _ _ _ (by omega) (by omega))
+
 lemma mass_add (L c n m : ℕ) (f g : ℕ → ℕ) :
     mass L c n m (fun d => f d + g d) = mass L c n m f + mass L c n m g := by
   induction c generalizing n m f g with
@@ -256,6 +291,7 @@ lemma mass_add (L c n m : ℕ) (f g : ℕ → ℕ) :
     simp only [mass_succ, bucketStep, ← sum_add_distrib, ← mul_add]
     refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     rw [← ih]
+
 lemma mass_linear (L c n m K : ℕ) (f : ℕ → ℕ → ℕ) (w : ℕ → ℕ) :
     mass L c n m (fun d => ∑ k ∈ range K, f k d * w k) =
       ∑ k ∈ range K, mass L c n m (f k) * w k := by
@@ -269,6 +305,7 @@ lemma mass_linear (L c n m K : ℕ) (f : ℕ → ℕ → ℕ) (w : ℕ → ℕ) 
     refine sum_congr rfl fun j _ => ?_
     rw [ih _ _ (fun k d => f k (i*j+d)), mul_sum]
     simp only [mul_assoc]
+
 lemma mass_mod {M : ℕ} (L c n m : ℕ) {f g : ℕ → ℕ} (h : ∀ d, f d ≡ g d [MOD M]) :
     mass L c n m f ≡ mass L c n m g [MOD M] := by
   induction c generalizing n m f g with
@@ -287,13 +324,16 @@ lemma mass_mod {M : ℕ} (L c n m : ℕ) {f g : ℕ → ℕ} (h : ∀ d, f d ≡
       | succ l ii => rw [sum_range_succ, sum_range_succ]; exact ii.add (u _)
     exact aux fun i => aux fun j =>
       Nat.ModEq.mul_left _ (ih _ _ fun d => h _)
+
 def countAt (L c n m k : ℕ) : ℕ := mass L c n m (fun d => if d = k then 1 else 0)
+
 lemma mass_cut (L c n m K : ℕ) (w : ℕ → ℕ) :
     mass L c n m (fun d => if d < K then w d else 0) =
       ∑ k ∈ range K, countAt L c n m k * w k := by
   unfold countAt
   rw [← mass_linear L c n m K (fun k d => if d = k then 1 else 0)]
   simp
+
 lemma mass_swap (L c n m : ℕ) (f : ℕ → ℕ) :
     mass L c n m f = mass L c m n f := by
   induction c generalizing n m f with
@@ -303,6 +343,7 @@ lemma mass_swap (L c n m : ℕ) (f : ℕ → ℕ) :
     rw [sum_comm]
     refine sum_congr rfl fun j _ => sum_congr rfl fun i _ => ?_
     rw [mul_comm (n.choose i), mul_comm i j, ih]
+
 lemma mass_origin (L c : ℕ) (f : ℕ → ℕ) : mass L c 0 0 f = f 0 := by
   induction c with
   | zero => simp [mass]
@@ -315,7 +356,9 @@ lemma mass_origin (L c : ℕ) (f : ℕ → ℕ) : mass L c 0 0 f = f 0 := by
         simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hj)]
     · intro i _ hi
       simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hi)]
+
 def side (L c n : ℕ) := mass L c n 0 (fun _ => 1)
+
 lemma side_succ (L c n : ℕ) :
     side L (c+1) n = ∑ i ∈ range (L+1), n.choose i * side L c (n-i) := by
   unfold side
@@ -325,6 +368,7 @@ lemma side_succ (L c n : ℕ) :
   · simp
   · intro j _ hj
     simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hj)]
+
 theorem mass_factor (L c n m : ℕ) :
     mass L c n m (fun _ => 1) = side L c n * side L c m := by
   induction c generalizing n m with
@@ -333,6 +377,7 @@ theorem mass_factor (L c n m : ℕ) :
     rw [mass_succ, bucketStep, side_succ, side_succ, sum_mul_sum]
     refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     rw [ih]; ring
+
 theorem side_signed (L c n : ℕ) :
     (n:ℤ) * side L c n =
       ∑ i ∈ range (L+1), if i = 0 then (0:ℤ) else
@@ -346,4 +391,5 @@ theorem side_signed (L c n : ℕ) :
   · simp
   · intro j _ hj
     simp [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero hj)]
+
 end ShrincsGolfCandidate.Match.Pair

@@ -1,3 +1,8 @@
+-- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
+-- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
+-- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
@@ -10,8 +15,6 @@
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpPrepare
 
-/-! # Assemble a full reflected table in its original location -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -21,7 +24,6 @@ open NttBoot Survive WDp
 
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
 
 variable {im : Image} {s u t : MachineState} {d e f w p : Nat}
 
@@ -61,43 +63,8 @@ theorem block0 (w p : Nat) :
   simp only [segment,last,widths,Nat.zero_sub,Nat.zero_min,List.replicate_zero,List.nil_append]
   rfl
 
-theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
-    (h : Engine im) (hc : CodeAt im a code) (calls : ∀ i < 11, Call code a i w p (0+i))
-    (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
-    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
-    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
-    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n) :
-    ∃ t, Steps im s (19+groupCost w p 0 11) (19+groupCost w p 0 11) t ∧
-      t.pc = addr a 33 ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
-      CellRow t w p 9 ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
-  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
-    b hw (by decide) ad dl (by rw [wp_zero];omega)
-  rw [wp_zero] at su u9 um
-  have ub : CellRow u w p 0 := by
-    intro i hi
-    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact b i hi
-  have uz : Pad u := by
-    intro j hj i hi hi'
-    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact pad j hj i hi hi'
-  obtain ⟨t,ut,tp,_,t9,tr,tz,td,tm⟩ :=
-    rows h hc 11 calls (up.trans ret) u11 u9 ub uz hw lim (by decide) (by omega) (by omega)
-      (by rw [len];exact du)
-  rw [len] at t9 tm
-  have work : Work (d+8) (d+8+n) u t := tm
-  have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
-  have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
-  refine ⟨t,su.trans ut,tp,t9,tz,tr 9 (by decide) (by decide),?_,work.initial um (by omega)⟩
-  rw [block0]
-  exact joinData old td (by rw [sz]) (by rw [sz])
-
-
-/-- `table_rows` with the eleven rows after the seed given as any row program `body`
-(link P2: a counted loop followed by straight-line rows). -/
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x4eb0) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)

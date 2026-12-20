@@ -10,18 +10,22 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 def TJOK (q : ℕ) (TJ : ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M M' : Finset Z) (l : Leaf) (x : ℕ), Disjoint M M' → Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => if (univ.filter fun i => r i = l).card = x then
       (umean (M → Wd) fun v => frZ M l r v) * (umean (M' → Wd) fun v => frZ M' l r v) else 0) ≤
       TJ M.card M'.card (Fintype.card Z - M.card - M'.card) x
+
 def KSOK (q : ℕ) (KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x y : ℕ), l ≠ m → Fintype.card Z ≤ q → x + y ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = y then
       (umean (M → Wd) fun v => frZ M l r v) ^ 2 else 0) ≤ KS (dvl l m) M.card (Fintype.card Z - M.card) x y
+
 end
 end PWS
 end
+
 section
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -31,8 +35,10 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 noncomputable def gJ (p : I → Owner) (t t' : Owner) (l m : Leaf) (x u : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = x ∧ hc (clG p t) m r = u then pr p t l r * pr p t' m r else 0
+
 theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {x y : ℕ} (hx : x + y ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x ∧ hc (clG p t) m r = y then pr p t l r ^ 2 else 0) ≤
@@ -45,6 +51,7 @@ theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → 
   refine umean_congr fun r => ?_
   rw [pr_eq, card_in (clG p t) fun i => r i = l, card_in (clG p t) fun i => r i = m]
   rfl
+
 theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (hw : RootOK q KS w) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) {c : ℕ} (hG : (clG p t).card = sA p t + sA p t' + c) (l : Leaf) {x u : ℕ} (hx : x + u ≤ (clG p t).card) :
     ∑ m ∈ univ.erase l, umean (I → Leaf) (gJ p t t' l m x u) ≤ w (sA p t) (sA p t') c x u := by
@@ -85,6 +92,7 @@ theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ
   refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun z _ => div_nonneg (mul_nonneg (i0 _ _) (sq_nonneg _)) N0)
     (fun z _ => div_nonneg (mul_nonneg (i0 _ _) (sq_nonneg _)) N0) fun z _ => le_of_eq ?_
   simp only [gJ, i]; split_ifs <;> ring
+
 theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) (hne : t ≠ t') (l : Leaf) {x : ℕ} (hx : x ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x then pr p t l r * pr p t' l r else 0) ≤
@@ -118,6 +126,7 @@ theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → 
     exact gen _ eG
   rw [e]
   rfl
+
 theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (hS : KSOK q KS)
     (hw : RootOK q KS w) {VX Y : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) (hY : YOk q Y) {Φ : (I → Owner) → Owner → Owner → ℚ}
     (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h') (m : MOK Φ VX) : M2OK (pairRound Φ) (m2V TJ w VX Y q) := by
@@ -245,8 +254,10 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
     have hu' := mem_range.mp hu
     rw [← sum_mul]
     exact mul_le_mul_of_nonneg_right (roots_le hI hS hw p ht hc' l (by rw [← hGd]; omega)) (mul_nonneg (B0 x (by omega)) (B0 u (by omega)))
+
 end PWS
 end
+
 section
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
@@ -259,6 +270,7 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
+
 theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (lJ : TJOK q (tjQ TJ)) (lS : KSOK q KS) (lR : SQOK q KS SQ)
     {R pe np : List ℕ} {E : List (List ℕ)} {t eY eV g eE e2 e1 : ℕ} (hc : m2C q R pe np Y V = true) (hf : fitC q g R pe E e2 e1 = true) (ht : t ≤ 60)
@@ -284,6 +296,7 @@ theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List �
     ((m2R_val hQ hq hC hc ht te run hw hl hs).trans (fitC_ok hf ee hs))
 end PWS
 end
+
 section
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -293,12 +306,14 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 theorem gU_sum (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : ℕ → ℚ) (r : I → Leaf) :
     pr p t l r * κ ^ hc (clG p t) m r * F (hc (clG p t) l r) = ∑ x ∈ range ((clG p t).card + 1), gU p t l m κ x r * F x := by
   rw [sum_eq_single (hc (clG p t) l r)]
   · simp [gU]
   · intro x _ h; simp [gU, h.symm]
   · intro h; exact absurd (mem_range.mpr (Nat.lt_succ_of_le (hc_le _ l r))) h
+
 theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {Y : Tab} (T : YClo q κ Y) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -398,6 +413,7 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
         have N' : umean (I → Leaf) (fun r => Z t t' x l r * Z t' t y m r) ≤ M t t' x * M t' t y := by
           simp only [Z, M, clH_comm p ht, eO] at N ⊢; exact N
         refine (mul_le_mul_of_nonneg_left N' g0).trans_eq (by ring)
+
 theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) (l : Leaf) {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (E0 (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -440,6 +456,7 @@ theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → 
   calc _ = umean (I → Leaf) (g t X) * umean (I → Leaf) (g t' Y) * (E0 X Y * ((7 + e2) / 8) ^ H.card * ((7 + e1) / 8) ^ O.card) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right kk (by positivity)
     _ = _ := by ring
+
 theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -498,6 +515,7 @@ theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ →
     obtain ⟨w0, w⟩ := hN (sA p t) (sB p t) (clH p t t').card (by omega)
     obtain ⟨w0', w'⟩ := hN (sA p t') (sB p t') (clH p t t').card (by omega)
     exact cs3 w0 w0' w w'
+
 theorem m1_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     (k0 : ∀ a b x, 0 ≤ K1 a b x) {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1)
@@ -554,6 +572,7 @@ theorem m1_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
           (mul_nonneg (mul_nonneg e0 b2) (y2.trans p1))
 end PWS
 end
+
 section
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
@@ -566,6 +585,10 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
+
+
+
+
 theorem m1R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))
     {E : List (List ℕ)} {Y Yc : List (List (List ℕ))} {f g : FamL} {p v K t w ga tE t1 u e2 e1 eE eY eN gf gg : ℕ}
     (cS : shpC q Yc = true) (cM : monC q Yc = true) (cC : cloC q K Yc = true) (cY : domC q Y Yc = true) (cP : prdC q g = true) (cK : cstC K e2 e1 ga f g = true)
@@ -618,6 +641,7 @@ theorem m1R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (L
   exact m1_step hI l1 l2 (k1N_nn KT) yc n1 E00 (by positivity) (by positivity) fS fD d' m
 end PWS
 end
+
 section
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -626,21 +650,26 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 def K2OKm (q : ℕ) (K2 : ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Leaf) (x : ℕ), Fintype.card Z ≤ q → x ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v => if (univ.filter fun i => r i = l).card = x then frZ M l r v * frZ M l r v else 0) ≤
       K2 M.card (Fintype.card Z - M.card) x
+
 def TSOK (q : ℕ) (TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ) : Prop :=
   ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : Leaf) (x z : ℕ), l ≠ m → Fintype.card Z ≤ q → x + z ≤ Fintype.card Z →
     (umean (Z → Leaf) fun r => umean (M → Wd) fun v =>
       if (univ.filter fun i => r i = l).card = x ∧ (univ.filter fun i => r i = m).card = z then frZ M l r v * frZ M m r v else 0) ≤
       TS (dvl l m) M.card (Fintype.card Z - M.card) x z
+
 noncomputable def ownRound (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) (p : I → Owner) (t : Owner) : ℚ :=
   umean (I → Leaf) fun r => umean (I → Wd) fun v => umean Leaf fun l => ∑ m : Leaf, frc p t l r v * frc p t m r v *
     if m = l then Ψ (fun i => shift (p i) (r i)) (shift t l) else Φ (fun i => shift (p i) (r i)) (shift t l) (shift t m)
+
 end
 end PWS
 end
+
 section
 namespace PWS
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mom mom_split mom_succ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -650,16 +679,22 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
+
 noncomputable def pr2M (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v * frc p t m r v
+
 theorem pr2M_nonneg (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : 0 ≤ pr2M p t l m r :=
   umean_nonneg fun _ => mul_nonneg (frZ_nonneg _ _ _ _) (frZ_nonneg _ _ _ _)
+
 theorem pr2M_eq (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : pr2M p t l m r =
     umean (ownM p t → Wd) fun v => frZ (ownM p t) l (fun i => r i.val) v * frZ (ownM p t) m (fun i => r i.val) v := by
   unfold pr2M frc
   rw [← umean_restrict_finset (ownM p t) (A := Wd), ← umean_restrict_finset (clG p t) (A := Wd)]
+
 theorem pr2M_dep (p : I → Owner) (t : Owner) (l m : Leaf) : Dep (clG p t) (pr2M p t l m) := fun r r' h => by
   have : (fun i : clG p t => r i.val) = fun i => r' i.val := funext fun i => h i.val i.2
   rw [pr2M_eq, pr2M_eq, this]
+
 theorem pr2_K2 {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2) (p : I → Owner) (t : Owner) (l : Leaf) {x : ℕ}
     (hx : x ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x then pr2M p t l l r else 0) ≤ K2 (sA p t) (sB p t) x := by
@@ -674,6 +709,7 @@ theorem pr2_K2 {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
   split_ifs
   · rfl
   · rw [umean_const]
+
 theorem pr2_TS {q : ℕ} (hI : Fintype.card I = q) {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : TSOK q TS) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {x z : ℕ} (hx : x + z ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x ∧ hc (clG p t) m r = z then pr2M p t l m r else 0) ≤
@@ -689,6 +725,8 @@ theorem pr2_TS {q : ℕ} (hI : Fintype.card I = q) {TS : ℕ → ℕ → ℕ →
   split_ifs
   · rfl
   · rw [umean_const]
+
+
 theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {V : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ V a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ}
@@ -798,6 +836,7 @@ theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
     refine sum_congr rfl fun z _ => ?_
     rw [← sum_mul, leaves l fun d => TS d (sA p t) (sB p t) x z]
     rfl
+
 theorem ownRound_self (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I → Owner) (t : Owner) :
     ownRound Φ (fun p t => Φ p t t) p t = pairRound Φ p t t := by
   unfold ownRound pairRound
@@ -805,6 +844,7 @@ theorem ownRound_self (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I �
   by_cases h : m = l
   · subst h; rw [if_pos rfl]
   · rw [if_neg h]
+
 theorem m_step_whole {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {VX : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -813,6 +853,7 @@ theorem m_step_whole {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → �
   exact m_step hI h2 hS k0 v0 hW hf d (Ψ := fun p t => Φ p t t) m p t
 end PWS
 end
+
 section
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
@@ -825,8 +866,13 @@ open PW
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add pack_succ pack_congr)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
+
 def TSlit (q : ℕ) (L : List (List (List ℕ))) : Prop := ∃ TS, TSOK q TS ∧ ∀ a b x z, a + b ≤ q → x ≤ z → x + z ≤ a + b →
   ks7 TS a b x z + (if x < z then ks7 TS a b z x else 0) ≤ (tss L (a + b) x (z - x) (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
+
+
+
+
 theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List (List ℕ))} {K2 : List (List ℕ)} (hK : KTchk Q KT = true) (hC : mtC Q K2 TS = true)
     (l2 : K2OKm q (k2Q K2)) (lS : TSlit q TS) {z : MSc} {cV tV cO tO : ℕ} {f1 f2 : FamL} (p1 : 0 < f1.e0) (p2 : 0 < f2.e0) {W X V O : List (List (List ℕ))}
     {k : List (List (List ℕ)) → List (List (List ℕ)) → ℕ} {T eW eX g1 g2 eV eO eV' eO' : ℕ} (tA : T = 2 * eW + z.A) (tB : T = 2 * eX + z.B)
@@ -873,6 +919,7 @@ theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List 
     fun Ψ m p t => (m_step hI l2 hS k0 (fun _ _ _ _ => tabN_nn _ _ _ _ _) hWs hfs d' m p t).trans (m_val rO rO' t4 t6 (lq p t) (val _ _ _ (lq p t)))⟩
 end PWS
 end
+
 section
 set_option exponentiation.threshold 4000
 namespace PWS
@@ -883,6 +930,7 @@ open P512
 open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+
 structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
   kt : KTchk Q KT = true
   sq : SQchk Q TJ SQ = true
@@ -892,7 +940,9 @@ structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
   lS : ∃ KS, KSOK q KS ∧ SQOK q KS SQ
   l2 : K2OKm q (k2Q K2)
   lT : TSlit q TS
+
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) {S' S : St} {P : Par}
     (c : Chk q KT TS SQ TJ K2 S' S P) (hI : Fintype.card I = q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ} (h : InvP q KT S' Φ Ψ) :
     InvP q KT S (pairRound Φ) (ownRound Φ Ψ) := by
@@ -949,6 +999,7 @@ theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ
   · exact fun p t => (M2 Ψ h.mO p t).trans (dom_le dO _ (lqI hI p t))
   · exact m2R_sound hQ hq L.sq L.lJ lS lR t2 fit d1 d2 d3 r2 hI h.dY h.mV
   · exact m1R_sound hQ hq L.kt L.lD sY mY cY oY cP cK cs (ne rD) u1 u2 u3 hI h.dY h.m2
+
 theorem inv_r {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) (hI : Fintype.card I = q)
     {S : ℕ → St} {P : ℕ → Par} {Φ : ℕ → (I → Owner) → Owner → Owner → ℚ} {Ψ : ℕ → (I → Owner) → Owner → ℚ} {r : ℕ}
     (eΦ : Φ r = pairRound (Φ (r + 1))) (eΨ : Ψ r = ownRound (Φ (r + 1)) (Ψ (r + 1))) (h : P512S.Inv q KT S Φ Ψ (r + 1)) (c : Chk q KT TS SQ TJ K2 (S (r + 1)) (S r) (P r)) :
@@ -958,6 +1009,7 @@ theorem inv_r {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2
   exact inv_step hQ h28 L c hI h
 end PWS
 end
+
 section
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
@@ -972,11 +1024,13 @@ open P512
 open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+
 theorem upu : upC lu = true := by decide +kernel
 theorem upv : upC lv = true := by decide +kernel
 noncomputable def startC (Q : ℕ) (S : St) : Bool :=
   cond (tabC Q S.eW lu S.W) (cond (tabC Q S.eY lu S.Y) (cond (tabC Q S.eV lv S.V) (cond (prC Q (Nat.add S.eE 20) 1048577 lu S.E) (cond (prC Q (Nat.mul 2 S.h1) 1 lu S.n1.E)
     (cond (Nat.ble 65536 S.e2) (cond (Nat.ble 65536 S.e1) (cond (Nat.ble 65536 S.n1.be) (cond (Nat.ble 65536 S.n1.e1) (Nat.ble 65536 S.n1.e0) false) false) false) false) false) false) false) false) false
+
 variable {I : Type} [Fintype I] [DecidableEq I]
 theorem start_ok {Q q : ℕ} (hq : q ≤ Q) (hQ : Q ≤ 28) {S : St} (c : startC Q S = true) (KT : T3) (hI : Fintype.card I = q) : InvP q KT S (I := I) lastP lastO := by
   unfold startC at c

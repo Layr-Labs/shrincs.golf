@@ -6,10 +6,12 @@ open P512S
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum)
 open ShrincsGolfCandidate.S2795 (agr digitsOf cap words words_spec words_length)
 open Finset
+
 abbrev SigL := Fin 4 × Fin 143
 def dg (k : Fin 143) (d : ℕ) : ℕ := (digitsOf 14 k.val).getD d 0
 def meetL (d : ℕ) (x y : SigL) : Prop :=
   (agr 2 d x.1.val y.1.val ∧ (¬ agr 2 (d + 1) x.1.val y.1.val ∨ dg x.2 d ≤ dg y.2 d)) ∨ d = 2 ∧ dg x.2 2 = 0 ∧ agr 2 1 x.1.val y.1.val ∧ dg y.2 1 = cap 14 1
+
 variable {I : Type} [Fintype I] [DecidableEq I]
 section
 attribute [local instance 10] Classical.propDecidable
@@ -17,12 +19,16 @@ noncomputable def cL (p : I → Owner) (t : Owner) (h : I → SigL) : ℚ := ume
 end
 noncomputable def lastP (p : I → Owner) (t t' : Owner) : ℚ := umean (I → SigL) fun h => cL p t h * cL p t' h
 def lastO (_ : I → Owner) (_ : Owner) : ℚ := 0
+
 theorem dg_spec (k : Fin 143) : dg k 0 ≤ 9 ∧ dg k 1 ≤ 14 ∧ dg k 2 ≤ 19 ∧ dg k 0 + dg k 1 + dg k 2 = 20 := by
   revert k; unfold dg; decide +kernel
+
 def nQ (a b c : ℕ) : ℕ := ∑ k : Fin 143, if dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c then 1 else 0
+
 def u0 (l : Fin 4) (y : SigL) : ℕ := if l.val / 2 = y.1.val / 2 then dg y.2 0 + 1 else 10
 def u1 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 1 + 1 else if l.val / 2 = y.1.val / 2 then 15 else 0
 def u2 (l : Fin 4) (y : SigL) : ℕ := if l = y.1 then dg y.2 2 + 1 else if l.val / 2 = y.1.val / 2 ∧ dg y.2 1 = 14 then 1 else 0
+
 theorem meet_iff (l : Fin 4) (k : Fin 143) (y : SigL) : (meetL 0 (l, k) y ↔ dg k 0 < u0 l y) ∧ (meetL 1 (l, k) y ↔ dg k 1 < u1 l y) ∧ (meetL 2 (l, k) y ↔ dg k 2 < u2 l y) := by
   obtain ⟨m, v⟩ := y
   obtain ⟨a1, a2, a3, a4⟩ := dg_spec k
@@ -34,10 +40,12 @@ theorem meet_iff (l : Fin 4) (k : Fin 143) (y : SigL) : (meetL 0 (l, k) y ↔ dg
   simp only [c, Fin.ext_iff]
   norm_num
   refine ⟨?_, ?_, ?_⟩ <;> split_ifs <;> omega
+
 def U0 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u0 l (h i)
 def U1 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u1 l (h i)
 def U2 (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := M.sup fun i => u2 l (h i)
 def nU (M : Finset I) (h : I → SigL) (l : Fin 4) : ℕ := nQ (U0 M h l) (U1 M h l) (U2 M h l)
+
 theorem cL_eq (p : I → Owner) (t : Owner) (h : I → SigL) : cL p t h = (∑ l, (nU (clA p t) h l : ℚ)) / 572 := by
   have e : ∀ l k, (∀ d < 3, ∃ i, p i = t ∧ meetL d (l, k) (h i)) ↔ dg k 0 < U0 (clA p t) h l ∧ dg k 1 < U1 (clA p t) h l ∧ dg k 2 < U2 (clA p t) h l := fun l k => by
     unfold U0 U1 U2

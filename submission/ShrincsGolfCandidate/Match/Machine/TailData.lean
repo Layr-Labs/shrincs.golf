@@ -28,8 +28,6 @@ theorem hwide : (part 17).length = 688 := by decide +kernel
 theorem len : packed.length = 880 := by
   simp only [packed,List.length_append,hlimit,hdivs,hmeta,hrnd]
 theorem output_eq : (dataSections.drop 16).flatMap Prod.snd = layout := by decide +kernel
-theorem output_len : layout.length = 2128 := by
-  simp only [layout,List.length_append,htop,hwide,hmeta,List.length_replicate,hrnd]
 
 theorem div_value : ∀ i < 86,
     bytesToWordLE (((part 17).drop (8*i)).take 8) =

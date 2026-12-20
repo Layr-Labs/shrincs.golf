@@ -80,35 +80,6 @@ theorem eval_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injectiv
 theorem interp_eval (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) :
     interp h x hx (fun i => eval pt a (x i)) = a := (Equiv.ofBijective _ (wise h x hx)).symm_apply_apply a
 
-/-- Every start is fixed by the starts at `n` different chains. -/
-theorem eval_eq_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) (c : ι) :
-    eval pt a c = eval pt (interp h x hx fun i => eval pt a (x i)) c := by rw [interp_eval]
-
-/-- With `n - 1` of the `n` starts fixed, the start of a further chain is a bijective function of the remaining one. -/
-theorem eval_interp_update_bijective (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (c : ι) (hc : ∀ i, x i ≠ c)
-    (i0 : Fin n) (vals : Fin n → Fin p) :
-    Function.Bijective fun u : Fin p => eval pt (interp h x hx (Function.update vals i0 u)) c := by
-  rw [← Finite.injective_iff_bijective]
-  intro u u' huu
-  have hy : Function.Injective (Function.update x i0 c) := by
-    intro i j hij
-    by_cases hi : i = i0 <;> by_cases hj : j = i0
-    · rw [hi, hj]
-    · rw [hi, Function.update_self, Function.update_of_ne hj] at hij; exact absurd hij.symm (hc j)
-    · rw [hj, Function.update_self, Function.update_of_ne hi] at hij; exact absurd hij (hc i)
-    · rw [Function.update_of_ne hi, Function.update_of_ne hj] at hij; exact hx hij
-  have haa := (wise h _ hy).injective (a₁ := interp h x hx (Function.update vals i0 u))
-    (a₂ := interp h x hx (Function.update vals i0 u')) (by
-      funext i
-      by_cases hi : i = i0
-      · subst hi; simp only [Function.update_self]; exact huu
-      · simp only [Function.update_of_ne hi]
-        rw [eval_interp, eval_interp, Function.update_of_ne hi, Function.update_of_ne hi])
-  have hu := eval_interp h x hx (Function.update vals i0 u) i0
-  have hu' := eval_interp h x hx (Function.update vals i0 u') i0
-  rw [Function.update_self] at hu hu'
-  rw [← hu, ← hu', haa]
-
 /-- **Uniform coefficients give independent uniform starts** at any `n` different chains. -/
 theorem starts_uniform [NeZero p] (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
     𝒮[(fun (a : Fin n → Fin p) i => eval pt a (x i)) <$> ($ᵗ (Fin n → Fin p))] = 𝒮[$ᵗ (Fin n → Fin p)] :=

@@ -2,8 +2,6 @@
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.S54W.Bills8
 
-/-! The three split tables use the same entries as the nine window sums.
-The window weights start at load one. Load zero has no visitors. -/
 namespace ShrincsGolfCandidate.CodeW.SheetSplit
 
 def column (j : Nat) : List (List Nat) :=

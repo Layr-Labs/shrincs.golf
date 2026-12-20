@@ -6,7 +6,6 @@ namespace P512K.Product9
 open P512G P512S
 set_option exponentiation.threshold 100000
 
--- Keep only one or two of the three product tables live in a single reduction.
 def tabulate (q C : ℕ) (P : P512K.T3) (e : CeN) (k : T2 → P512K.T3 → Bool) : Bool :=
   fN (2 *. e.b +. 2 *. e.h +. e.o) fun m =>
   fLL (w2 q m e.cc) fun w =>

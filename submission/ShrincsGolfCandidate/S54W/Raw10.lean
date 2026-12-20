@@ -9,7 +9,6 @@ namespace Pair54.Row
 open P512K P512P P512S P512G P512V Finset
 noncomputable section
 
--- The two routes can use different raised K at every load.
 structure Cut where
   S : St
   C : Ck
@@ -74,7 +73,6 @@ theorem paid {q n : Nat} {c : Cut} (hq : q ≤ 28) (hc : Checked q n c) {L : R0T
   P512Z.run2_ok hq hc.2.2.2.1 hc.2.2.2.2.2 hl (output hc)
     (c.mult,c.G,n) (List.mem_singleton.mpr rfl) hc.2.2.2.2.1 hg
 
--- Semantic premises refer to the route tables, never to the final scalar.
 def Laws (U q : Nat) (c : Cut) : Prop :=
   ∃ L : R0T, P512Z.LcOK L (hand q c) c.A ∧
     P512Z.LgOK L (hand q c) c.A.J c.mult c.G ∧

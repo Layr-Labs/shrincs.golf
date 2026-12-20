@@ -12,7 +12,6 @@ set_option maxHeartbeats 800000
 set_option linter.unusedSectionVars false
 variable {G D : Type} [DecidableEq G] [Fintype G] [Fintype D]
 
-/-- Row s lists the predecessors of the target in reverse order. -/
 def win (v : D → ℕ → G) (s : D) (i : ℕ) := (range i).image (v s)
 
 def miss (R : Finset G) (A : G → Bool) : ℝ :=
@@ -102,8 +101,6 @@ theorem join (R W : Finset G) (A : G → Bool) :
   simp only [miss, forall_mem_union]
   split_ifs <;> simp_all
 
-/-- Raw moment with R already required to reject. No independence assumption on
-    overlapping rows, including a row drawn more than once. -/
 theorem moment [Nonempty D] (ha : 0 ≤ a) (ha' : a ≤ 1)
     (fresh : ∀ s i, i < H → v s i ∉ win v s i)
     (inj : ∀ i < H, Function.Injective (fun s => v s i)) (k n : ℕ)
@@ -186,8 +183,6 @@ theorem horizontal (x : ZMod p) (h : H ≤ p) (s : (ZMod p)ˣ) (i : ℕ) (hi : i
   omega
 
 
-/-- The probability of even one exceptional target in a message.
-    The detached game can charge this once on the first query of that message. -/
 theorem rare (ha : 0 ≤ a) (ha' : a ≤ 1) (h : H < p) (k : ℕ)
     (u : ℝ) (hu : 0 < u) :
     (∑ A : ZMod p → Bool, law a A *
@@ -222,8 +217,6 @@ theorem rare (ha : 0 ≤ a) (ha' : a ≤ 1) (h : H < p) (k : ℕ)
       (single_le_sum (fun y _ => hn y) (mem_univ x))
   · exact sum_nonneg fun x _ => hn x
 
-/-- For fixed table and stride, all starts giving x are among the
-    reverse windows counted above. This direction suffices for the bound. -/
 theorem starts (x : ZMod p) (s : (ZMod p)ˣ) (A : ZMod p → Bool) (H : ℕ) :
     (↑(univ.filter fun r => ShortR.firstAccepted (ShortRAdaptive.off s.val) H A r =
       some x).card : ℝ) ≤
@@ -255,7 +248,6 @@ theorem starts (x : ZMod p) (s : (ZMod p)ˣ) (A : ZMod p → Bool) (H : ℕ) :
 
 end Prime
 
-/-- Arithmetic for all keys with acceptance at most 2^-16 and up to 2^26 trials. -/
 theorem constants {p d : ℕ} (hp : p ≤ 2^91) (hd : 2^90 ≤ d)
     (hH : H ≤ 2^26) (ha : 0 ≤ a) (ha' : a ≤ 1/2^16) :
     let C := 1 + a * H * (↑(2^30*H : ℕ) : ℝ) / d
@@ -304,7 +296,6 @@ def hit (S : Finset (ZMod p)) : Option (ZMod p × Bool) → Bool
   | none => false
   | some (r,_) => decide (r ∈ S)
 
-/-- Count unsigned hits at termination too, as in the bridge's signAll. -/
 def count (H : ℕ) (ξ : M → Sample p) :
     GTree M (ZMod p) Bool → (M → Finset (ZMod p)) → Finset M → ℕ
   | .leaf, S, B => ∑ m, hitN hit S B m (output H (ξ m))
@@ -313,8 +304,6 @@ def count (H : ℕ) (ξ : M → Sample p) :
   | .sign m next, S, B =>
     hitN hit S B m (output H (ξ m)) + count H ξ (next (output H (ξ m))) S (insert m B)
 
-/-- Target per fixed digest tape, proved by `strideFM` below.
-    σ is the distribution of the seed pair from a fresh 256-bit reply. -/
 def StrideFM (σ : Seed p → ℝ) (a : ℝ) (H : ℕ) (t : GTree M (ZMod p) Bool) (Q : ℕ) : Prop :=
   2^90 ≤ p-1 → p ≤ 2^91 → H ≤ 2^26 → 0 ≤ a → a ≤ 1/2^16 →
   (∀ z, 0 ≤ σ z) → (∑ z, σ z) = 1 →
@@ -325,33 +314,25 @@ def StrideFM (σ : Seed p → ℝ) (a : ℝ) (H : ℕ) (t : GTree M (ZMod p) Boo
       (Q.choose j : ℝ) * ((1+1/2^20)/p)^j
 
 
-/- Adapted from AdaptivePoissonDom §3. Samples now carry a weighted pair.
-   Leaf counts the remaining messages directly instead of appending signAll. -/
 open Polynomial
 variable {σ : Seed p → ℝ}
 def Kc (H : ℕ) (t : GTree M (ZMod p) Bool) (S : M → Finset (ZMod p))
     (D : Finset M) (ξ : M → Sample p) := count H ξ t S D
-/-- Weighted sum `Σ_ξ (∏_m ω m (ξ m)) • F ξ` (the expectation when `ω m` are probability laws). -/
 def Ex (ω : M → Sample p → ℝ) (F : (M → Sample p) → ℝ[X]) : ℝ[X] :=
   ∑ ξ, C (∏ m, ω m (ξ m)) * F ξ
 
 variable (Φ : Finset (ZMod p) → Sample p → ℝ)
 
-/-- Per-message multiplier of the potential: `1` once signed, `1 + Φ·X` before. -/
 def gf (S : M → Finset (ZMod p)) (D : Finset M) (m : M) (s : Sample p) : ℝ[X] :=
   if m ∈ D then 1 else 1 + C (Φ (S m) s) * X
 
-/-- `E_m[gf m]`. -/
 def fac (ω : M → Sample p → ℝ) (S : M → Finset (ZMod p)) (D : Finset M) (m : M) : ℝ[X] :=
   ∑ s, C (ω m s) * gf Φ S D m s
 
-/-- Admissible weights: nonnegative, and for every unsigned message a product weight that is `ν` off the queried
-    set (arbitrary on it: the adversary's information) times the law of the seed. -/
 def Adm (σ : Seed p → ℝ) (ν : Bool → ℝ) (ω : M → Sample p → ℝ) (S : M → Finset (ZMod p)) (D : Finset M) : Prop :=
   (∀ m s, 0 ≤ ω m s) ∧ ∀ m, m ∉ D → ∃ w : (ZMod p) → Bool → ℝ, (∀ y b, 0 ≤ w y b) ∧ (∀ y, y ∉ S m → w y = ν) ∧
     ∀ s, ω m s = mu w s.1 * σ s.2
 
-/-- Hypotheses on a potential `Φ` (per message, a function of the queried set and the full sample). -/
 structure PotHyp (H : ℕ) (σ : Seed p → ℝ) (ν : Bool → ℝ) (c : ℝ) : Prop where
   seed_nn : ∀ z, 0 ≤ σ z
   c_nonneg : 0 ≤ c
@@ -363,7 +344,6 @@ structure PotHyp (H : ℕ) (σ : Seed p → ℝ) (ν : Bool → ℝ) (c : ℝ) :
     ∑ s : Sample p, mu w s.1 * σ s.2 * Φ (insert x S) s ≤
       ∑ s : Sample p, mu w s.1 * σ s.2 * Φ S s + c * ∑ s : Sample p, mu w s.1 * σ s.2
 
-/-! ### Bookkeeping lemmas -/
 
 
 theorem ex_prod (ω : M → Sample p → ℝ) (g : M → Sample p → ℝ[X]) :
@@ -378,7 +358,6 @@ theorem ex_mul_left (ω : M → Sample p → ℝ) (P : ℝ[X]) (F : (M → Sampl
     Ex ω (fun ξ => P * F ξ) = P * Ex ω F := by
   unfold Ex; rw [mul_sum]; exact sum_congr rfl fun ξ _ => by ring
 
-/-- Split the weight of message `m` according to an observable `o` of its sample. -/
 def splitW {β : Type*} [DecidableEq β] (ω : M → Sample p → ℝ) (m : M) (o : Sample p → β) (b : β) :
     M → Sample p → ℝ :=
   fun m' s => if m' = m then ω m' s * (if o s = b then 1 else 0) else ω m' s
@@ -440,14 +419,12 @@ theorem pnn_prod_fac (hΦ : ∀ S s, 0 ≤ Φ S s) {ω : M → Sample p → ℝ}
     (S : M → Finset (ZMod p)) (D : Finset M) : PNN (∏ m, fac Φ ω S D m) :=
   PNN.prod _ fun m _ => pnn_fac Φ hΦ hω S D m
 
-/-- `Σ_s C(a s)·(1 + C(b s)·X) = C(Σ a) + C(Σ a·b)·X`. -/
 theorem sum_lin (a b : Sample p → ℝ) :
     ∑ s, C (a s) * (1 + C (b s) * X) = C (∑ s, a s) + C (∑ s, a s * b s) * X := by
   simp only [mul_add, mul_one, sum_add_distrib, map_sum, map_mul, sum_mul]
   congr 1
   exact sum_congr rfl fun s _ => by ring
 
-/-! ### The domination theorem -/
 
 variable {Φ}
 
@@ -480,14 +457,12 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
     intro S D ω hadm
     set S' := Function.update S m (insert x (S m)) with hS'
     set U := univ.sup fun b => qb (k b)
-    -- 1. split on the answer at `x`
     have hsplit : (Ex ω fun ξ => (1 + X) ^ Kc H (.query m x k) S D ξ) =
         ∑ b, Ex (splitW ω m (fun s => s.1 x) b) (fun ξ => (1 + X) ^ Kc H (k b) S' D ξ) := by
       rw [ex_split ω m (fun s => s.1 x)]
       refine sum_congr rfl fun b _ => ex_splitW_congr _ _ _ _ fun ξ hb => ?_
       simp only [Kc, count]; rw [hb]
     rw [hsplit]
-    -- 2. induction hypothesis on every branch
     have hadm' : ∀ b, Adm σ ν (splitW ω m (fun s => s.1 x) b) S' D := by
       intro b
       refine ⟨splitW_nonneg hadm.1 m _ b, fun m' hm' => ?_⟩
@@ -508,14 +483,12 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
         (pnn_prod_fac Φ hΦ (hadm' b).1 S' D))
       exact le_sup (f := fun b => qb (k b)) (mem_univ b)
     refine (PLe.sum _ fun b _ => hb b).trans ?_
-    -- 3. recombine the branches
     have hrec : ∑ b, (1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m (fun s => s.1 x) b) S' D m' =
         (1 + C c * X) ^ U * ∏ m', fac Φ ω S' D m' := by
       rw [← mul_sum]; congr 1
       simp_rw [fac_eq_ex]
       exact (ex_split ω m (fun s => s.1 x) _).symm
     rw [hrec]
-    -- 4. the potential step on message `m`
     have hother : ∀ m', m' ≠ m → fac Φ ω S' D m' = fac Φ ω S D m' := by
       intro m' hm'; simp [fac, gf, hS', hm']
     have hstepm : PLe (fac Φ ω S' D m) ((1 + C c * X) * fac Φ ω S D m) := by
@@ -574,7 +547,6 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
         (pnn_prod_fac Φ hΦ (hadm' v).1 S D'))) ((pnn_one.add pnn_X).pow _)
       exact le_sup (f := fun v => qb (k v)) (mem_univ v)
     refine (PLe.sum _ fun v _ => hv v).trans ?_
-    -- recombine: the `m`-factor becomes `E_m[(1 + X)^{hit}]`
     have hrec : ∑ v, (1 + X) ^ hitN hit S D m v * ((1 + C c * X) ^ U * ∏ m', fac Φ (splitW ω m o v) S D' m') =
         (1 + C c * X) ^ U * ∏ m', ∑ s, C (ω m' s) *
           (if m' = m then (1 + X) ^ hitN hit S D m (o s) else gf Φ S D m' s) := by
@@ -633,8 +605,6 @@ theorem domination {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (t :
       · simp only [if_pos hm]; exact (pnn_one.add pnn_X).pow _
       · simp only [if_neg hm]; exact pnn_gf Φ hΦ S D m' s
 
-/-! ### From the generating polynomial to factorial moments, tails and the MGF -/
-/-- **Generating-polynomial domination** from the honest initial state. -/
 theorem domination_init {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (hν : ∑ b, ν b = 1)
     (hσ : ∑ z, σ z = 1) (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M (ZMod p) Bool) :
     PLe (∑ ξ, C ((∏ m, mu (fun _ => ν) (ξ m).1 * σ (ξ m).2)) * (1 + X) ^ Kc H t (fun _ => ∅) ∅ ξ) ((1 + C c * X) ^ qb t) := by
@@ -653,7 +623,6 @@ theorem domination_init {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c)
   simp only [hfac, prod_const_one, mul_one] at h
   exact h
 
-/-- **Factorial moments**: `E[C(K, j)] ≤ C(Q, j)·c^j`. -/
 theorem factorial_moment_le {ν : Bool → ℝ} {c : ℝ} (hP : PotHyp Φ H σ ν c) (hν : ∑ b, ν b = 1)
     (hσ : ∑ z, σ z = 1) (hν0 : ∀ b, 0 ≤ ν b) (hΦ0 : ∀ s, Φ ∅ s = 0) (t : GTree M (ZMod p) Bool) {Q : ℕ} (hQ : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, (∏ m, mu (fun _ => ν) (ξ m).1 * σ (ξ m).2) * ((Kc H t (fun _ => ∅) ∅ ξ).choose j : ℝ) ≤ (Q.choose j : ℝ) * c ^ j := by
@@ -773,7 +742,6 @@ theorem new_point (ha : 0 ≤ a) (ha' : a ≤ 1) (h : H < p)
   rw [mul_right_comm a, ← add_mul]
   exact mul_le_mul_of_nonneg_right bound hmass
 
-/-- All factorial moments for the adaptive finite game. -/
 theorem strideFM (σ : Seed p → ℝ) (a : ℝ) (H : ℕ) (t : GTree M (ZMod p) Bool) (Q : ℕ) :
     StrideFM σ a H t Q := by
   intro hd hp hH ha hsmall hn hs hσ hq _ j

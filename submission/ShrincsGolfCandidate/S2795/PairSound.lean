@@ -1,11 +1,23 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairTable
+
+/-!
+# Soundness of the single-path table for the middle rounds (`Sound.lean`)
+
+`Kchk`, `Tchk` and `Mchk` are closed checks on the literals. The local law (`LawOK`) and the last round's values stay
+hypotheses: a later certificate has to supply them.
+-/
+
 namespace P512S
+
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_div pack_succ pack_append)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_congr umean_mono umean_sum)
 open P512
+
+/-- Slot `i` of `a`. -/
 def slot (W a i : ℕ) : ℕ := a / (2 ^ W) ^ i % 2 ^ W
+
 theorem pack_slot {W : ℕ} : ∀ (n a : ℕ), a < (2 ^ W) ^ n → pack W n (slot W a) = a
   | 0, a, h => by simp at h; subst h; rfl
   | n + 1, a, h => by
@@ -14,21 +26,33 @@ theorem pack_slot {W : ℕ} : ∀ (n a : ℕ), a < (2 ^ W) ^ n → pack W n (slo
       funext i; unfold slot; rw [pow_succ', Nat.div_div_eq_div_mul]
     rw [pack_succ, e, pack_slot n (a / 2 ^ W) (by rw [Nat.div_lt_iff_lt_mul h2, ← pow_succ]; exact h)]
     unfold slot; rw [pow_zero, Nat.div_one]; exact Nat.mod_add_div a _
+
 theorem slot_pack {W n i : ℕ} {f : ℕ → ℕ} (h : ∀ i < n, f i < 2 ^ W) (hi : i < n) : slot W (pack W n f) i = f i := by
   obtain ⟨d, rfl⟩ : ∃ d, n = i + (d + 1) := ⟨n - i - 1, by omega⟩
   unfold slot
   rw [pack_div (d + 1) fun j hj => h j (by omega), pack_succ, Nat.add_mul_mod_self_left, Nat.add_zero, Nat.mod_eq_of_lt (h i hi)]
+
+/-- Entry `[a][b][c]`. -/
 noncomputable def at3 (V : List (List (List ℕ))) (a b c : ℕ) : ℕ := nth 0 (nth [] (nth [] V a) b) c
+
+/-- Slots of the local table. -/
 noncomputable def kd (W : ℕ) (K : List (List (List ℕ))) (s c x e : ℕ) : ℕ := slot W (at3 K s c x) e
+
+/-! ### Closed checks -/
+
+/-- Sum of the lowest `n` slots. -/
 def dsum (B : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | n + 1, a => a % B + dsum B n (a / B)
+/-- All entries are below `Y`; sum of their lowest `n` slots. -/
 def rowS (B n : ℕ) : List ℕ → ℕ
   | [] => 0
   | a :: l => dsum B n a + rowS B n l
+/-- Row 8 from entry `x` on. -/
 def row8 (B s : ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | x, a :: l => Nat.ble (bw s x * 2 ^ 24) (a % B) && row8 B s (x + 1) l
+/-- Rows `c, c + 1, ...` at group load `s`. -/
 def rowsC (B Y n s : ℕ) : ℕ → List (List ℕ) → Bool
   | _, [] => true
   | c, r :: l => Nat.beq r.length (s + 1) && r.all (fun a => Nat.blt a Y) &&
@@ -36,11 +60,15 @@ def rowsC (B Y n s : ℕ) : ℕ → List (List ℕ) → Bool
 def tabC (B Y n : ℕ) : ℕ → List (List (List ℕ)) → Bool
   | _, [] => true
   | s, R :: l => Nat.beq R.length (min s 8 + 1) && rowsC B Y n s 0 R && tabC B Y n (s + 1) l
+/-- Shape, slot range, total mass and row 8 of the local table. -/
 def Kchk (q W D : ℕ) (K : List (List (List ℕ))) : Bool :=
   Nat.beq K.length (q + 1) && tabC (2 ^ W) ((2 ^ W) ^ (D + 1)) (D + 1) 0 K
+/-- Last-round literals: `n` slots with total at most `2 ^ E`. -/
 def Tchk (W n E : ℕ) (T : List ℕ) : Bool := T.all fun a => Nat.blt a ((2 ^ W) ^ n) && Nat.ble (dsum (2 ^ W) n a) (2 ^ E)
+/-- No slot overflows in `N` rounds. -/
 def Mchk (W n E q N : ℕ) : Bool :=
   Nat.ble (3 * q + 24) W && Nat.blt ((2 ^ 14 + 1) * 2 ^ (3 * q + 10) * mN n E N + 2 ^ (3 * q + 24)) (2 ^ W)
+
 theorem dsum_eq {W : ℕ} : ∀ (n a : ℕ), dsum (2 ^ W) n a = ∑ i ∈ Finset.range n, slot W a i
   | 0, _ => rfl
   | n + 1, a => by
@@ -48,10 +76,12 @@ theorem dsum_eq {W : ℕ} : ∀ (n a : ℕ), dsum (2 ^ W) n a = ∑ i ∈ Finset
     congr 1
     · exact Finset.sum_congr rfl fun i _ => by unfold slot; rw [pow_succ', Nat.div_div_eq_div_mul]
     · simp [slot]
+
 theorem rowS_eq {W n : ℕ} : ∀ r : List ℕ, rowS (2 ^ W) n r = ∑ x ∈ Finset.range r.length, ∑ i ∈ Finset.range n, slot W (nth 0 r x) i
   | [] => rfl
   | a :: r => by
     rw [List.length_cons, Finset.sum_range_succ', rowS, rowS_eq r, dsum_eq, add_comm]; rfl
+
 theorem row8_ok {B s : ℕ} : ∀ (r : List ℕ) (x0 : ℕ), row8 B s x0 r = true → ∀ x < r.length, bw s (x0 + x) * 2 ^ 24 ≤ nth 0 r x % B
   | [], _, _, _, h => absurd h (by simp)
   | a :: r, x0, h, x, hx => by
@@ -61,11 +91,14 @@ theorem row8_ok {B s : ℕ} : ∀ (r : List ℕ) (x0 : ℕ), row8 B s x0 r = tru
     | succ x =>
       have := row8_ok r (x0 + 1) h.2 x (by simpa using hx)
       rwa [show x0 + 1 + x = x0 + (x + 1) by omega] at this
+
+/-- What `rowsC` says about one row. -/
 structure RowOK (W Y n s c : ℕ) (r : List ℕ) : Prop where
   len : r.length = s + 1
   lt : ∀ a ∈ r, a < Y
   mass : ∑ x ∈ Finset.range (s + 1), ∑ i ∈ Finset.range n, slot W (nth 0 r x) i ≤ 2 ^ (3 * s + 24) + 2 ^ (3 * s + 10)
   r8 : 8 ≤ c → ∀ x ≤ s, bw s x * 2 ^ 24 ≤ nth 0 r x % 2 ^ W
+
 theorem rowsC_ok {W Y n s : ℕ} : ∀ (R : List (List ℕ)) (c0 : ℕ), rowsC (2 ^ W) Y n s c0 R = true →
     ∀ c < R.length, RowOK W Y n s (c0 + c) (nth [] R c)
   | [], _, _, _, h => absurd h (by simp)
@@ -85,6 +118,7 @@ theorem rowsC_ok {W Y n s : ℕ} : ∀ (R : List (List ℕ)) (c0 : ℕ), rowsC (
     | succ c =>
       have := rowsC_ok R (c0 + 1) h5 c (by simpa using hc)
       rwa [show c0 + 1 + c = c0 + (c + 1) by omega] at this
+
 theorem tabC_ok {W Y n : ℕ} : ∀ (K : List (List (List ℕ))) (s0 : ℕ), tabC (2 ^ W) Y n s0 K = true → ∀ s < K.length,
     (nth [] K s).length = min (s0 + s) 8 + 1 ∧ ∀ c ≤ min (s0 + s) 8, RowOK W Y n (s0 + s) c (nth [] (nth [] K s) c)
   | [], _, _, _, h => absurd h (by simp)
@@ -99,11 +133,14 @@ theorem tabC_ok {W Y n : ℕ} : ∀ (K : List (List (List ℕ))) (s0 : ℕ), tab
     | succ s =>
       have := tabC_ok K (s0 + 1) h3 s (by simpa using hs)
       rwa [show s0 + 1 + s = s0 + (s + 1) by omega] at this
+
 theorem nth_mem {α : Type} (d : α) {l : List α} {i : ℕ} (h : i < l.length) : nth d l i ∈ l := by
   rw [nth_eq]; simp [List.getD, h]
+
 theorem list_rl {α : Type} (d : α) (l : List α) : l = rl l.length fun i => nth d l i := by
   refine List.ext_getElem (by simp [rl]) fun i h1 h2 => ?_
   simp [rl, nth_eq, List.getD, h1]
+
 theorem kchk_ok {q W D : ℕ} {K : List (List (List ℕ))} (h : Kchk q W D K = true) :
     Shape q K (fun s c x => pack W (D + 1) (kd W K s c x)) ∧ MassK q D (kd W K) ∧ Row8 q (kd W K) ∧
       ∀ s c x e, s ≤ q → c ≤ s → c ≤ 8 → x ≤ s → D < e → kd W K s c x e = 0 := by
@@ -127,6 +164,7 @@ theorem kchk_ok {q W D : ℕ} {K : List (List (List ℕ))} (h : Kchk q W D K = t
     simpa [kd, slot, at3] using this
   · have := (hlt s c x hs (by omega) hx).trans_le (Nat.pow_le_pow_right (by positivity) (show D + 1 ≤ e from he))
     unfold kd slot; rw [Nat.div_eq_of_lt this, Nat.zero_mod]
+
 theorem tchk_ok {W n E : ℕ} {T : List ℕ} (h : Tchk W n E T = true) (c : ℕ) :
     nth 0 T c = pack W n (slot W (nth 0 T c)) ∧ ∑ i ∈ Finset.range n, slot W (nth 0 T c) i ≤ 2 ^ E := by
   simp only [Tchk, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true] at h
@@ -137,8 +175,16 @@ theorem tchk_ok {W n E : ℕ} {T : List ℕ} (h : Tchk W n E T = true) (c : ℕ)
     rw [h0]
     have : ∀ i, slot W 0 i = 0 := fun i => by simp [slot]
     simp [pack, this]
+
+/-! ### Soundness -/
+
+/-- Table entry of the target's state: owner load (at most 8), rest of the group, rest of the low-bit class. -/
 noncomputable def atS {I : Type} [Fintype I] (V : List (List (List ℕ))) (own : I → Owner) (t : Owner) : ℕ :=
   at3 V (min (clA own t).card 8) ((clG own t).card - min (clA own t).card 8) ((clL own t).card - (clG own t).card)
+
+/-- **Soundness of the kernel program.** After `n` middle rounds, slot `i` of the entry of any start state bounds
+    `2 ^ E` times the moment `p + 1` of the path's coverage over the signatures with total score `i` (slot `J`, only for
+    `p = 1`: score at least `J`). -/
 theorem run_sound {p W J D E q n : ℕ} (hp : p ≤ 1) {T : List ℕ} {K : List (List (List ℕ))} (hK : Kchk q W D K = true)
     (hT : Tchk W (J + p) E T = true) (hM : Mchk W (J + p) E q n = true) {sc : ℚ → ℕ} {ls : ℕ → ℕ} {L : ℕ → ℚ}
     (hL : ∀ a, 0 ≤ L a) (law : LawOK sc (p + 1) q (kd W K))
@@ -171,8 +217,11 @@ theorem run_sound {p W J D E q n : ℕ} (hp : p ≤ 1) {T : List ℕ} {K : List 
   refine lt_of_le_of_lt ((Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hj)).trans hm) ?_
   refine lt_of_le_of_lt ?_ hM2
   exact (Nat.le_mul_of_pos_left _ (by positivity)).trans (Nat.le_add_right _ _)
+
 section
 attribute [local instance 10] Classical.propDecidable
+
+/-- A class of scores that only depends on `min z J` is a sum of slots. -/
 theorem mom_split {I : Type} [Fintype I] [DecidableEq I] {sc : ℚ → ℕ} {ls : ℕ → ℕ} {L : ℕ → ℚ} {m n J N : ℕ}
     (hL : ∀ a, 0 ≤ L a) (own : I → Owner) (t : Owner) (l : Pth n) {P : ℕ → Prop} (hP : ∀ z, P z → P (min z J) ∧ min z J < N) :
     mom sc ls L m n own t l P ≤ ∑ i ∈ Finset.range N, if P i then mom sc ls L m n own t l (fun z => min z J = i) else 0 := by
@@ -191,6 +240,10 @@ theorem mom_split {I : Type} [Fintype I] [DecidableEq I] {sc : ℚ → ℕ} {ls 
       pre n own t l h ^ m * L (load n own t l h) else 0) (fun i _ => by split_ifs; exacts [hX, le_rfl]) (Finset.mem_range.mpr b))
     exact (if_pos ⟨a, rfl⟩).symm
   · exact Finset.sum_nonneg fun i _ => by split_ifs; exacts [hX, le_rfl]
+
+/-- **Both moments.** Table `VA` bounds the first moment of the heavy part, table `VB` the second moment of the light part,
+    for every path, every start state and every score `z0` of the earlier rounds. A path is heavy if its scores add up to
+    less than `J`. -/
 theorem two_moments {WA WB J D EA EB q n : ℕ} {TA TB : List ℕ} {KA KB : List (List (List ℕ))}
     (kA : Kchk q WA D KA = true) (kB : Kchk q WB D KB = true) (tA : Tchk WA J EA TA = true)
     (tB : Tchk WB (J + 1) EB TB = true) (mA : Mchk WA J EA q n = true) (mB : Mchk WB (J + 1) EB q n = true)
@@ -225,5 +278,6 @@ theorem two_moments {WA WB J D EA EB q n : ℕ} {TA TB : List ℕ} {KA KB : List
     split_ifs
     · exact b2 hI own t l i (Finset.mem_range.mp hi)
     · rw [zero_mul]
+
 end
 end P512S

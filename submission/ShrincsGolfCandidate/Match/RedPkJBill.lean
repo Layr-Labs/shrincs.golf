@@ -5,7 +5,6 @@ import ShrincsGolfCandidate.Match.J7Sec
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.HalfHit
 
-/-! Uniform coins and stopped execution for both budget ranges. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Realization
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -18,7 +17,6 @@ open S2795.Transfer
 open scoped ENNReal
 noncomputable section
 
-/-- Uniform probability on an arbitrary finite nonempty type. -/
 def draw (Ω : Type) [Finite Ω] [Nonempty Ω] : ProbComp Ω :=
   @uniformSample _ (S2795.Red.finSampler Ω)
 
@@ -63,8 +61,6 @@ structure Source {α : Type} (p : ProbComp α) where
   law : ∀ F, expectedValue p F = expectedValue (draw Ω) fun x => F (read x)
 attribute [instance] Source.fin Source.ne
 
-/-- Separate random draws for all continuations, retaining only the
-continuation indexed by the first die. No bound on denominators is needed. -/
 theorem source {α : Type} (p : ProbComp α) : Nonempty (Source p) := by
   induction p using OracleComp.inductionOn with
   | pure a =>
@@ -147,8 +143,6 @@ theorem base_law (F : Result → ℝ≥0∞) :
   congr 1; funext raw
   exact game b w pm raw F
 
-/-! Count external calls, including open calls and repeats. The number of
-recorded checks need not agree in two worlds with the same responses. -/
 abbrev Tick := Option Query × DetSt
 
 def log (x : Inputs) {α : Type} : OracleComp PkJ.FSpec α → ℕ → ℕ → ℕ → DetSt → List Tick :=
@@ -330,9 +324,6 @@ def Inputs.sign (x : Inputs) := PkJ.signV x.w x.pm x.raw x.H
 
 def Kept (s : DetSt) := ∃ n, J4.Kept n s
 
-/-- Only responses and the sequence of signatures synchronize.
-In particular, an evaluated loser can be answered from the search in one
-world and from the detached hash in the other. -/
 structure Concord (x y : Inputs) (a c : Check) (u v : Query → Prop) : Prop where
   pk : x.w.pk = y.w.pk
   coins : x.tp = y.tp
@@ -525,8 +516,6 @@ def HiddenQuarter (j : OwnerSlot) (k : Fin 4) (ch : Check) :=
 
 variable {A : Type}
 
-/-- Obligations on the change of variables, independent of the coins and
-control flow of the adversary. -/
 structure Physical (φ : Pool A → Inputs) : Prop where
   load : ∀ w p o, ∃ h, PkF.Menu.Reproduces (φ w).w p h ∧
     Stock h (φ w).w.vals p o.val (w.2 (slot p o))
@@ -549,9 +538,6 @@ theorem matches_trace (adv : Adversary Sizes69) (Q : ℕ)
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Realization
 
-/-! Change coordinates from a real first-read stream to a table of
-lower answers and a stream of upper answers. The positions of the
-swaps depend on the adaptive run, including failed attempts. -/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -684,9 +670,6 @@ theorem agree (g h : Hash) {α : Type} (p : OracleComp HashSpec α) :
     rw [he q List.mem_cons_self,ho,ht]
     exact ⟨rfl,rfl⟩
 
-/-- On every lower address, even one that was never read, this
-oracle agrees with the physical table. Other answers use the same
-time index into the residual stream. -/
 def oracle (v : CircuitVals) (t : STree) (x : Draw L) (q : Query) : Raw :=
   let y := placed f v t x
   ((pick f q).map y.2).getD (Memo.oracle (fixedLeaf v) (stream y.1) (callsOf v x.1 t) q)
@@ -735,9 +718,6 @@ theorem reproduces (w : Plant) (p : PosN) (z : L → Raw)
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 
-/-! Each disclosed Newton point requires a signature at its position.
-Count distinct points before passing to the signed digest tape. The
-125th factorial moment bounds the load of that tape at any position. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
@@ -794,7 +774,6 @@ theorem position_of_crowded (sd : List GoodDigest) (h : crowded sd) :
 def rate : ℚ := 36 / (Match2769.Zw : ℚ)
 def perPosition : ℚ := ((Match2769.LD : ℚ)^125 / (Nat.factorial 125 : ℚ)) * rate^125
 
-/-- Probability of position `p`. -/
 noncomputable def rr (S : Finset HTPos) (p : HTPos) : ℝ≥0∞ := if p ∈ S then ENNReal.ofReal ((p.slot : ℝ) / (wgt S : Nat)) else 0
 
 theorem rr_sum {S : Finset HTPos} (h : 0 < wgt S) : ∑ p, rr S p = 1 := by
@@ -804,7 +783,6 @@ theorem rr_sum {S : Finset HTPos} (h : 0 < wgt S) : ∑ p, rr S p = 1 := by
   change ENNReal.ofReal ((wgt S : ℝ) / (wgt S : ℝ)) = 1
   rw [div_self hW.ne', ENNReal.ofReal_one]
 
-/-- **A key in the form of `CenThin`.** -/
 theorem law {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P) (h : 0 < wgt S) :
     Law GoodDigest.pos GoodDigest.ch (rr S) P.dist (sampleList P.dist) where
   one := rr_sum h
@@ -858,7 +836,6 @@ theorem union_all {A I : Type} [Fintype I] (σ : ProbComp A) (E : I → A → Pr
   rintro t _ ⟨i,hi⟩
   exact ⟨i,Finset.mem_univ i,hi⟩
 
-/-- Count distinct starts globally on the actual 91-bit digest distribution. -/
 theorem on_tape {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
     (hS : Match2769.Zw ≤ wgt S) : Pr[crowded | tape P] ≤ ofQ disclosure := by
   have hc : Fintype.card HTPos ≤ 107139301376 := by

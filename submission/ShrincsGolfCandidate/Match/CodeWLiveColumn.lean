@@ -2,9 +2,6 @@
 import ShrincsGolfCandidate.Match.CodeWLivePacked
 import ShrincsGolfCandidate.Match.CodeWLiveTests
 
-/-! Check the initial fork rows and recover the U16 column before
-importing the window arguments. The terminal table is shared by every
-load. Both powers select exactly the same score interval. -/
 namespace Pair54.Row.Live.Pairs.Fork.Run
 open Finset Flow Stripe.Column
 noncomputable section
@@ -117,9 +114,6 @@ theorem fork26 (q : ℕ) (l : 14 ≤ q) (u : q ≤ 26) :
 end
 end Pair54.Row.Live.Pairs.Fork.Run
 
-/-! Early pairs use the ordinary twelve-step middle table. Keep the
-two leading draws shared. A selector may drop any set of events but
-must retain identical events for mass and product. -/
 namespace Pair54.Row.Live.Pairs.Early
 open ShrincsGolfCandidate.CodeW Finset
 noncomputable section

@@ -7,7 +7,6 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 
-/-! # The 2,754-byte signer. One offer, including its 144-bit division and fold coverage test. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
@@ -22,7 +21,6 @@ set_option maxRecDepth 8000
 open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.S2769.Machine.Survive ShrincsGolfCandidate.S2769.Machine.Survive.Link
 
-/-! ### Division of a 144-bit answer, as values -/
 
 private theorem mulhu_toNat (a b : Word) :
     (rv64_mulhu a b).toNat = (a.toNat * b.toNat) / 2 ^ 64 := by
@@ -112,7 +110,6 @@ private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
     bv_omega
   rw [hcancel, bv_ofNat_toNat_of_lt hRhi]
 
-/-- Quotient estimate and first remainder, as the code computes them. -/
 theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
     let X : Nat := w0.toNat + w1.toNat * 2 ^ 64 + (w2.toNat % 2 ^ 16) * 2 ^ 128
     let N : Nat := N_HTX ly
@@ -143,7 +140,6 @@ theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
     rw [hmul] at hqhi
     dsimp only [R]; omega
   have hR128 : R < 2 ^ 128 := lt_trans hRlt h2N
-  -- Evaluate t0 = X / 2^111
   have ht0_eq : (((w2 <<< 48) >>> 31) ||| (w1 >>> 47)).toNat = X / 2 ^ 111 := by
     have hpart1 : ((w2 <<< 48) >>> 31).toNat = (w2.toNat % 2 ^ 16) * 2 ^ 17 := by
       rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
@@ -171,7 +167,6 @@ theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
   have hq_bv : rv64_mulhu (((w2 <<< 48) >>> 31) ||| (w1 >>> 47)) (BitVec.ofNat 64 M) = BitVec.ofNat 64 q := by
     apply BitVec.eq_of_toNat_eq
     rw [mulhu_toNat, ht0_eq, bv_ofNat_toNat_of_lt hM_lt, bv_ofNat_toNat_of_lt (by omega : q < 2 ^ 64)]
-  -- Low 128 bits of q * N match (q * N_lo, mulhu(q, N_lo) + q * N_hi)
   have hN_lo : (BitVec.ofNat 64 (N % 2 ^ 64)).toNat = N % 2 ^ 64 :=
     bv_ofNat_toNat_of_lt (Nat.mod_lt _ (by positivity))
   have hN_hi : (BitVec.ofNat 64 (N / 2 ^ 64)).toNat = N / 2 ^ 64 :=
@@ -215,7 +210,6 @@ theorem div_est (ly : Nat) (w0 w1 w2 : Word) :
   simp only [b]
   rw [ep, eQ, hP_hi]; exact hR_hi
 
-/-- One more subtraction. -/
 theorem div_sub {N R : Nat} (h : N ≤ R) (hR : R < 2 ^ 128) :
     let r0 := BitVec.ofNat 64 (R % 2 ^ 64)
     let n0 := BitVec.ofNat 64 (N % 2 ^ 64)
@@ -225,14 +219,11 @@ theorem div_sub {N R : Nat} (h : N ≤ R) (hR : R < 2 ^ 128) :
   rwa [Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rwa [← pow_add]) : R / 2 ^ 64 < 2 ^ 64),
     Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rw [← pow_add]; omega) : N / 2 ^ 64 < 2 ^ 64)] at h1
 
-/-! ### Blocks -/
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 
-/-- After the entry jump, load constants, offer a pair and decode a successful rank.
-The two following instructions dispatch a covered word and an exhausted refusal budget. -/
 def wordCode : List (BitVec 32) := [
   0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x4cc000ef#32, 0x068db283#32,
   0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
@@ -287,7 +278,6 @@ shrincs_block wJ := symRun {} (uwC 38 2) (uwP 38) 60
 shrincs_block wK := symRun {} (uwC 40 2) (uwP 40) 60
 shrincs_block kA := symRun {} (CODE_u_const.take 12) constPC 60
 
-/-! ### Tools -/
 
 theorem av {n : Nat} (h8 : n % 8 = 0) (hn : n + 8 ≤ 2 ^ 24) : accessValid (BitVec.ofNat 64 n) 8 = true :=
   accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact hn) (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact h8)
@@ -304,7 +294,6 @@ theorem numU {l : Nat} (hl : l < 4) : 1 ≤ htL l ∧ htL l ≤ 22 ∧ 2 ≤ htW
   interval_cases l <;> decide +kernel
 
 
-/-- The signer keeps the shared metadata and both DP panels read-only. -/
 structure OfferFix (U : Up) (s : MachineState) : Prop where
   hd : ub s 0 = BitVec.ofNat 64 (TAG_H_WOTS + U.y * 2 ^ 8 + U.lf * 2 ^ 12)
   tree : ub s 8 = BitVec.ofNat 64 U.tree
@@ -329,7 +318,6 @@ theorem OfferFix.frame {U : Up} {F pt : Nat} {s t : MachineState} (_hU : UpOK U)
   unfold RO_FOLD_ODD at *
   omega
 
-/-- A hash call between steps. -/
 theorem Amt.hashS {image : Image} {s u : MachineState} {q : Query} {k cyc K : Nat} {Q : MachineState → BitVec 256 → Nat → Nat → Prop} (st : Steps image s k cyc u)
     (hf : fetch image u = some (.base .ECALL)) (h5 : u.getReg .x5 = 0#64) (hv : hashArgumentsValid u = true) (hq : hashInput u = q) (hb : q.blocks = 1)
     (h : ∀ a, ∃ t j c κ, Steps image (writeHash u a) j c t ∧ k + 1 + j ≤ κ ∧ cyc + c ≤ κ ∧ κ ≤ K ∧ Q t a κ 1) : Amt image s (hQuery q) K Q := by
@@ -344,7 +332,6 @@ theorem Amt.hashS {image : Image} {s u : MachineState} {q : Query} {k cyc K : Na
     · simpa only [ExecCost.add, Nat.zero_add] using h3
     · simpa only [ExecCost.add, Nat.zero_add, h4] using h5
 
-/-! ### The offer -/
 
 theorem oA_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 0) (pt e : Nat) (h16 : s.getReg .x16 = BitVec.ofNat 64 pt) (h21 : s.getReg .x21 = BitVec.ofNat 64 e)
     (hp : pt % 8 = 0 ∧ pt + 16 ≤ 2 ^ 24) (he : e % 8 = 0 ∧ e + 16 ≤ 2 ^ 24) : ∃ t, Steps im s 5 5 t ∧ t.pc = uoP 5 ∧
@@ -396,7 +383,6 @@ theorem div_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 6) (ly A 
   have fin : ∀ (qF RF : Nat), RF < N → qF * N + RF = X → X / N = qF ∧ X % N = RF := fun qF RF h h' => by
     have : X = N * qF + RF := by rw [← h', Nat.mul_comm]
     exact ⟨by rw [this, Nat.mul_add_div hNp, Nat.div_eq_of_lt h, Nat.add_zero], by rw [this, Nat.mul_add_mod, Nat.mod_eq_of_lt h]⟩
-  -- no subtraction
   have small : ∀ (v : MachineState) (k c : Nat), R < N → k ≤ 24 → c ≤ 36 → Steps im s k c v → v.pc = uoP 30 → (∀ r, v.getReg r = u.getReg r) → (∀ a, v.getMem a = u.getMem a) →
       ∃ t k c, k ≤ 24 ∧ c ≤ 36 ∧ Steps im s k c t ∧ t.pc = uoP 30 ∧ X / N < 2 ^ 64 ∧ t.getReg .x30 = BitVec.ofNat 64 (X / N) ∧
         t.getReg .x28 = BitVec.ofNat 64 (X % N % 2 ^ 64) ∧ t.getReg .x29 = BitVec.ofNat 64 (X % N / 2 ^ 64) ∧
@@ -456,7 +442,6 @@ theorem div_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 6) (ly A 
   · rw [if_neg c2] at pC
     exact big v 18 30 (by omega) (by decide) (by decide) (sB.trans sC) pC rC mC
 
-/-- The two tests of the quotient `Q`. -/
 theorem test_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 30) (Q lim T cr : Nat) (hQ : Q < 2 ^ 64) (hl : lim < 2 ^ 64) (hT : 0 < T ∧ T < 2 ^ 64) (hcr : cr < 2 ^ 64)
     (h30 : s.getReg .x30 = BitVec.ofNat 64 Q) (h9 : s.getReg .x9 = BitVec.ofNat 64 lim) (h23 : s.getReg .x23 = BitVec.ofNat 64 T) (h17 : s.getReg .x17 = BitVec.ofNat 64 cr) :
     ∃ t k c, k ≤ 3 ∧ c ≤ 6 ∧ Steps im s k c t ∧ t.pc = (if Q < lim ∧ Q % T = cr then uwP 0 else uoP 33) ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -486,7 +471,6 @@ theorem test_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uoP 30) (Q l
     exact ⟨u, 1, 1, by decide, by decide, sG, by rw [pG, if_neg fun h => c h.1], fun r _ => rG r, mG⟩
 
 
-/-! ### Reading the coverage halfwords from the shared image -/
 
 private theorem flat_at {α : Type} (f : α → List Byte) (w : Nat)
     (len : ∀ a, (f a).length = w) {i j : Nat} (hj : j < w)
@@ -637,10 +621,8 @@ theorem wK_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 40) (F : N
   · simp only [Result.obligs, wK.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h2, e, av (n := F + 136) (by omega) (by omega), and_true]
   · simp only [Result.toState_getReg, wK.res, RegFile.get, E.eval, BinOp.eval, h2, e]
 
-/-- Registers of `u_const`. -/
 def ucClob : List Reg := [.x5, .x6, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x23]
 
-/-- `u_const`. -/
 theorem const_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = constPC) (U : Up) (pt : Nat) (hU : UpOK U) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (fx : OfferFix U s) (hp : ub s 136 = BitVec.ofNat 64 pt) :
     ∃ t, Steps im s 13 13 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ RegsPreserved ucClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hmm := hU.m; have hy := hU.y
@@ -720,8 +702,6 @@ theorem mask_small (l : Fin 4) (ds : List Nat) (i : Nat) :
   | zero => change 0 < 2 ^ 16; decide
   | succ i ih => rw [mask_add]; exact Nat.or_lt_two_pow ih (mask_lt ..)
 
-/-- One digit load followed by its indexed LHU. The offset alternates
-between 2 and 6 modulo 8, including on the odd-width table. -/
 theorem mask_load (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
     {l : Fin 4} {ds : List Nat} {i : Nat} (hi : i < 9)
     (regs : MaskRegs s l ds i) (ro : Survive.RodataAt s) (dig : WDigs s ds (htL l))
@@ -808,7 +788,6 @@ theorem mask_loop (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 26)
     exact ⟨_,su.trans (sv.trans st),pt,gt,ru.trans (rv.trans (c := callerClob) rt (by decide) (by decide)) (by decide) (by decide),
       fun a => ((mt a).trans (mv a)).trans (mu a)⟩
 
-/-- Decide coverage on the returned digits without counting maximal digits. -/
 theorem mask_run (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 5)
     (l : Fin 4) (rk : Nat) (hrk : rk < N_HTX l)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hm : ub s 104 = wotsMetaAddress l)
@@ -834,7 +813,6 @@ theorem mask_run (hc : OfferAt im) (s : MachineState) (hp : s.pc = uwP 5)
   simp only [Result.toState_pc,wH.res,E.eval,CmpOp.eval,gv.acc,gv.target,beq_iff_eq,e]
   split <;> rfl
 
-/-- `u_word`: from an answer that decodes to the decision, and back through `u_const` if the word is refused. -/
 theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : OfferFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 48 ≤ F) (hF2 : F + 144 ≤ RO_FOLD_ODD) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
@@ -849,7 +827,6 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
   obtain ⟨hn1, hn2, hn3, hn4, -⟩ := numU hy.2
   have eF : (BitVec.ofNat 64 F).toNat = F := bv_ofNat_toNat_of_lt (by omega)
   have em : (BitVec.ofNat 64 U.m).toNat = U.m := bv_ofNat_toNat_of_lt (by omega)
-  -- save `ra`, call `unrank_wots`
   obtain ⟨a, sa, pa, ra, ma⟩ := wA_run hc s hpc F h2 h8 (by omega)
   have ma' : MemEqOutside (offR F pt) s a := fun x hx => by
     simp only [offR, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
@@ -889,7 +866,6 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
   simp only [if_neg ok]
   have k1 : ∀ n, n < 2 ^ 64 → (n < 0x1260 ∨ 0x1310 ≤ n) → (n < F - 48 ∨ F ≤ n) → n ≠ F + 136 → h.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n a1 a2 a3 a4 => by
     rw [mch, keep n a1 a2 a3, ma, if_neg (ofN_ne a1 (by omega) a4)]
-  -- one refused word more
   obtain ⟨i, si, pi, i5, ri, mi⟩ := wI_run hc h ph j (by omega) ((rsh _ (by decide)).trans h27) ((k1 _ (by omega) (by omega) (by omega) (by omega)).trans h120)
   have rsi : RegsPreserved callerClob s i := fun r hr => (ri.mono (c₂ := callerClob) (by decide) r hr).trans (rsh r hr)
   by_cases j0 : j = 0
@@ -921,7 +897,6 @@ theorem word_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 0) (U : 
   · rw [if_neg j0]
     exact ⟨by rw [pt', n1'], ot, by rw [ub, mt, mn, ml, if_pos rfl, Nat.add_sub_cancel]⟩
 
-/-! ### All together -/
 
 
 theorem xWords (ans : BitVec 256) : hWotsX ans =
@@ -938,7 +913,6 @@ theorem decodeU (l tgt : Nat) (ans : BitVec 256) : decodeHWotsTarget l tgt ans =
   · simp only [if_pos ((Nat.div_lt_iff_lt_mul hN).mp h), h, true_and]
   · simp only [if_neg (fun h' => h ((Nat.div_lt_iff_lt_mul hN).mpr h')), h, false_and, if_false]
 
-/-- The message block after the partner's value is written. -/
 theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK U) (fx : OfferFix U u) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h10 : u.getReg .x10 = BitVec.ofNat 64 UB) (h11 : u.getReg .x11 = 64#64) (hw : Val u pt w) (hv : Val u (fixA pt) v) : hashInput u = msgQ U pt v w := by
   have hy := hU.y; have hlf := hU.lf
@@ -956,7 +930,6 @@ theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK
   · exact key w v hw hv
   · exact key v w hv hw
 
-/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
 def OneSpec91 (image : Image) (uo hit fail : Word) : Prop :=
   ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → OfferFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
     s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ RO_FOLD_ODD → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
@@ -996,7 +969,6 @@ theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
   have hf : fetch im u = some (.base .ECALL) := by rw [CodeAt.fetch_at hc.offer 5 0x00000073#32 rfl u pu, decode_ecall]
   have hva : hashArgumentsValid u = true := hashArgumentsValid_of u _ _ 1 u10 u11 u12 le_rfl (by decide) (by decide) (by decide) (by decide)
   refine Amt.hashS su hf ((ru .x5 (by decide)).trans oc.t0) hva hq hbl fun a => ?_
-  -- the answer
   have hwo := writeHash_getMem_words u a
   rw [u12] at hwo
   have mz : ∀ x, x < 2 ^ 64 → (x < UB + 64 ∨ UB + 96 ≤ x) → (writeHash u a).getMem (BitVec.ofNat 64 x) = u.getMem (BitVec.ofNat 64 x) := fun x h0 h1 => by
@@ -1057,10 +1029,7 @@ theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
 
 
 
-/-! ### Link with the conversion driver and the WOTS routines -/
 
-/-- The postlude starts with the main entry and both offer continuations.
-The caller can use the 207-word WOTS gap for the T3 fallback. -/
 def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
   (wordCode ++ [0x5480006f#32,0x5480006f#32])))
 

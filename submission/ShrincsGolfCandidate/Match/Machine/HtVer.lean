@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): one chain loop: `LoopAt` (x14 chain, x20/x21 cursors, x15 open block `blockOf`, x22 slot `slotOf`, x23 row, x26 plain), x1 gathers high bits (`accOf`), pair bits are stored when a block closes (`Closed`), the roots use block 0xff8; `walkBudget` 48 + 25 per step.
 -- Modified 2026-12-19 (Yukon, verify V2): `packed_spec` uses `run_survive_loop`.
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
@@ -36,7 +37,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 
-def finalIndex (_l : Fin 4) : Nat := 123
+def finalIndex (_l : Fin 4) : Nat := 120
 
 structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : Prop where
   pc : s.pc = foldPC (finalIndex l)
@@ -44,7 +45,7 @@ structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : P
   words : ∀ i < 3, s.getMem (BitVec.ofNat 64 (0x1010 + 16*i)) = nodeLo0 (ts.getD i 0) ∧
     s.getMem (BitVec.ofNat 64 (0x1018 + 16*i)) = nodeLo1 (ts.getD i 0)
 
-shrincs_block lastStep := symRun {} (slice 123 3) (foldPC 123) 3
+shrincs_block lastStep := symRun {} (slice 120 3) (foldPC 120) 3
 
 theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
     (h : RootsAt l lf ts s) (hlo : lf < 1024) (hm : hiMaskOf ts < 8) :
@@ -231,7 +232,7 @@ def pairIndex (r : S54F.Row) (c : Nat) :=
 def memberIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c%2 else (c-r.plain)%2
 
-def chainIndex (l : Fin 4) (c : Nat) : Nat := if c < (row91 l).size then 52 else 123
+def chainIndex (l : Fin 4) (c : Nat) : Nat := if c < (row91 l).size then 52 else 120
 
 def blockOf (l : Fin 4) (c : Nat) : Nat :=
   if c < (row91 l).plain+6 then pairA (pairIndex (row91 l) c) else 0xff8
@@ -391,7 +392,7 @@ shrincs_block backStep := symRun {} (foldPiece 84 12) (foldPC 84) 12
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 126) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 123) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

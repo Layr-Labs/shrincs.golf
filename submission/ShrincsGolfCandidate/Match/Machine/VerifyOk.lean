@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): the layer loop chain by chain: `chain_head`, `chain_header`, one walk for plain and table chains (`walk_step` 23 steps, 25 cycles), the save paths (`ctl_run`; `CtlFacts` checked for every chain) and `advance`.
 -- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
 -- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.
@@ -659,8 +660,9 @@ theorem ctl_facts (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CtlFacts l c
 shrincs_block ctl1 := symRun {} (foldPiece 96 12) (foldPC 96) 12
 shrincs_block ctl2 := symRun {} (foldPiece 108 2) (foldPC 108) 2
 shrincs_block ctl3 := symRun {} (foldPiece 110 2) (foldPC 110) 2
-shrincs_block ctl4 := symRun {} (foldPiece 112 6) (foldPC 112) 6
-shrincs_block ctl5 := symRun {} (foldPiece 118 5) (foldPC 118) 5
+shrincs_block ctl4 := symRun {} (foldPiece 112 4) (foldPC 112) 4
+shrincs_block ctl5 := symRun {} (foldPiece 116 4) (foldPC 116) 4
+shrincs_block ctlInit := symRun {} (foldPiece 50 2) (foldPC 50) 2
 
 abbrev ctlRegs : List Reg := [.x1,.x6,.x7,.x14,.x15,.x20,.x21,.x22]
 
@@ -685,6 +687,7 @@ def CtlPost (l : Fin 4) (c : Nat) (u t : MachineState) : Prop :=
 
 set_option maxHeartbeats 1600000 in
 theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineState} (pc : u.pc = foldPC 96)
+    (x12 : u.getReg .x12 = ADDR_HOUT)
     (x14 : u.getReg .x14 = BitVec.ofNat 64 c) (x15 : u.getReg .x15 = BitVec.ofNat 64 (blockOf l c))
     (x22 : u.getReg .x22 = BitVec.ofNat 64 (slotOf l c)) (x26 : u.getReg .x26 = BitVec.ofNat 64 (row91 l).plain) :
     ∃ t k, k ≤ 27 ∧ Steps verifyImage u k k t ∧ CtlPost l c u t := by
@@ -765,7 +768,7 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
     let f3 := ctl3.res.toState f
     have r3 : RegsPreserved [.x7] f f3 := SymState.regsPreserved rfl _ _
     have f3r (r : Reg) (h : r ≠ .x7) : f3.getReg r = u1.getReg r := (r3 r (by simpa using h)).trans (ef r h)
-    have p3 : f3.pc = if c < (row91 l).plain+6 then foldPC 112 else foldPC 123 := by
+    have p3 : f3.pc = if c < (row91 l).plain+6 then foldPC 112 else foldPC 120 := by
       simp only [f3, Result.toState_pc, ctl3.res, E.eval, CmpOp.eval, BinOp.eval, RegFile.get, RegFile.set,
         (ef .x15 (by decide)).trans e15, BitVec.reduceToNat, Nat.reduceMod]
       have hb : (BitVec.ofNat 64 (blockOf l c) >>> 13) = BitVec.ofNat 64 (blockOf l c / 2^13) := by
@@ -789,7 +792,7 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
         simp only [Result.obligs, ctl4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, f15, BitVec.add_zero]
         exact ofNat_valid b8 (by omega))
       let f4 := ctl4.res.toState f3
-      have r4 : RegsPreserved [.x1,.x7,.x15,.x22] f3 f4 := SymState.regsPreserved rfl _ _
+      have r4 : RegsPreserved [.x7,.x15] f3 f4 := SymState.regsPreserved rfl _ _
       have m4 (a : Word) : f4.getMem a = if a = BitVec.ofNat 64 (blockOf l c) then acc else u1.getMem a := by
         simp only [f4, Result.toState_getMem, ctl4.res, memEval, Addr.eval, E.eval, BitVec.add_zero, f15]
         rw [f3r .x1 (by decide), e1]
@@ -801,7 +804,7 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
         by_cases ha : a = BitVec.ofNat 64 (blockOf l c)
         · rw [if_pos ha, if_pos ⟨cl, ha⟩]
         · rw [if_neg ha, if_neg (fun h => ha h.2)]
-      have p4 : f4.pc = if c + 1 = (row91 l).plain+6 then foldPC 118 else foldPC 52 := by
+      have p4 : f4.pc = if c + 1 = (row91 l).plain+6 then foldPC 116 else foldPC 50 := by
         simp only [f4, Result.toState_pc, ctl4.res, E.eval, CmpOp.eval, BinOp.eval, RegFile.get, RegFile.set,
           f3r .x14 (by decide), f3r .x26 (by decide), e14, e26, bv_ofNat_add]
         by_cases h : c + 1 = (row91 l).plain+6
@@ -809,7 +812,7 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
         · have : BitVec.ofNat 64 (c+1) ≠ BitVec.ofNat 64 ((row91 l).plain+6) :=
             fun e => h ((bv_eq_iff (by omega) (by omega)).mp e)
           rw [if_neg h]; split <;> first | rfl | (exfalso; simp_all <;> omega) | (exfalso; omega)
-      have sub4 : ([.x1,.x7,.x15,.x22] : List Reg) ⊆ [.x1,.x6,.x7,.x15,.x22] := by decide
+      have sub4 : ([.x7,.x15] : List Reg) ⊆ [.x1,.x6,.x7,.x15,.x22] := by decide
       have keep4 (r : Reg) (h : r ∉ [.x1,.x6,.x7,.x15,.x22]) : f4.getReg r = u1.getReg r :=
         (r4 r (fun hm => h (sub4 hm))).trans (f3r r (by rintro rfl; exact h (by decide)))
       have ci' : chainIndex l (c+1) = 52 := by rw [chainIndex, if_pos nx]
@@ -819,10 +822,13 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
         have run5 := piece_run ctl5 (by decide) f4 p4 trivial
         let t := ctl5.res.toState f4
         have r5 : RegsPreserved [.x1,.x7,.x15,.x22] f4 t := SymState.regsPreserved rfl _ _
-        refine ⟨t, k + 2 + 6 + 5, by omega, ((sf.trans run3).trans run4).trans run5, post_of t ?_ ?_ ?_ ?_ ?_ ?_⟩
+        have sub5 : ([.x1,.x7,.x15,.x22] : List Reg) ⊆ [.x1,.x6,.x7,.x15,.x22] := by decide
+        refine ⟨t, k + 2 + 4 + 4, by omega, ((sf.trans run3).trans run4).trans run5, post_of t ?_ ?_ ?_ ?_ ?_ ?_⟩
         · rw [ci']; rfl
-        · intro r h; exact (r5 r (fun hm => h (sub4 hm))).trans (keep4 r h)
-        · rw [b1]; rfl
+        · intro r h; exact (r5 r (fun hm => h (sub5 hm))).trans (keep4 r h)
+        · rw [b1]
+          simp only [t, Result.toState_getReg, ctl5.res, RegFile.get, RegFile.set, E.eval, BinOp.eval]
+          rw [keep4 .x12 (by decide), (r1 .x12 (by decide)), x12]; rfl
         · rw [s1]; rfl
         · rw [if_pos cl, if_pos T]
           simp only [t, Result.toState_getReg, ctl5.res, RegFile.get, RegFile.set, E.eval, BinOp.eval, BitVec.add_zero]
@@ -830,8 +836,14 @@ theorem ctl_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {u : MachineStat
         · intro a; exact (show t.getMem a = f4.getMem a from rfl).trans (mt4 a)
       · rw [if_neg T] at p4
         obtain ⟨b1, s1, _, _⟩ := ntr T
-        refine ⟨f4, k + 2 + 6, by omega, (sf.trans run3).trans run4, post_of f4 (by rw [ci', p4]) keep4 ?_ ?_ ?_ mt4⟩
-        · simp only [f4, Result.toState_getReg, ctl4.res, RegFile.get, RegFile.set, E.eval, BinOp.eval, f15]
+        have runI := piece_run ctlInit (by decide) f4 p4 trivial
+        let t := ctlInit.res.toState f4
+        have rI : RegsPreserved [.x1,.x22] f4 t := SymState.regsPreserved rfl _ _
+        have subI : ([.x1,.x22] : List Reg) ⊆ [.x1,.x6,.x7,.x15,.x22] := by decide
+        refine ⟨t, k + 2 + 4 + 2, by omega, ((sf.trans run3).trans run4).trans runI, post_of t (by rw [ci']; rfl)
+          (fun r h => (rI r (fun hm => h (subI hm))).trans (keep4 r h)) ?_ ?_ ?_ (fun a => (show t.getMem a = f4.getMem a from rfl).trans (mt4 a))⟩
+        · rw [rI .x15 (by decide)]
+          simp only [f4, Result.toState_getReg, ctl4.res, RegFile.get, RegFile.set, E.eval, BinOp.eval, f15]
           rw [b1, bv_ofNat_add]
         · rw [s1]; rfl
         · rw [if_pos cl, if_neg T]; rfl
@@ -1203,7 +1215,8 @@ theorem chain_spec : ChainSpec := by
   refine (reach.then_steps_var (M := 27) (Q := _) ?_).conseq (by unfold walkBudget; omega) (fun _ _ _ a _ => a)
   rintro u w k ⟨pu, nd, ru, u23, fu, ck⟩ _
   have keep (r : Reg) (hr : r ∉ (.x23 :: walkRegs : List Reg)) : u.getReg r = s.getReg r := ru r hr
-  obtain ⟨t, j, hj, run, post⟩ := ctl_run l hc pu ((keep .x14 (by decide)).trans h.loop.x14)
+  obtain ⟨t, j, hj, run, post⟩ := ctl_run l hc pu ((keep .x12 (by decide)).trans h.x12)
+    ((keep .x14 (by decide)).trans h.loop.x14)
     ((keep .x15 (by decide)).trans h.loop.x15) ((keep .x22 (by decide)).trans h.loop.x22)
     ((keep .x26 (by decide)).trans h.loop.x26)
   obtain ⟨at', regs, mem⟩ := advance V l hc h ru fu u23 nd post

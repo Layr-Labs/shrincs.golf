@@ -1,9 +1,10 @@
--- Modified 2026-12-19 (Yukon, signer 2B): the fold walk pair at 0x4130 (`folds_tail`, `Sites.walks`); dispatch words at 0x29d0..0x29f4; leaf charges of the walk pair.
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): Lower.linked takes the stub words (Parts.stub_tail).
--- Modified 2026-12-19 (Yukon, signer M1): leaf budgets 27690/27742 and `plain_charge` for the chain loop.
--- Modified 2026-12-18 (Yukon, signer S): `Lower.linked` takes `route_head`.
--- Modified 2026-12-18 (Yukon, signer B): `Lower.linked` takes the sorter words of the route (`route_sort`).
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `win_at` lifts through `lift_hi` (its word lies above both holes).
+-- Modified 2026-12-19 (Yukon, R-t1: shared twins check): the lower search gets `sel_at`.
+-- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): cycle reserves 3 lower (104548, 104403).
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: the lower search gets the dispatcher (`disp_at`) and sp 0xf9ff70 ≥ 0xf91000.
+-- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): signer 26188 bytes, total 43841 (92 words fewer).
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `win_at` lifts through `lift_hi` (its word lies above both holes). This file is the PR 1017 version, unchanged.
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `win_at` lifts through `lift_hi` (its word lies above the patched holes).
 -- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -11,12 +12,6 @@
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Select the relocated upper and lower book pointer words together. Relink three book pointers together.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 
-/-! # Fresh lower trees on a retry
-
-After a cache miss the transform has already scattered the starts.
-Keep the tree number, current row and selected row in x18–x20. The
-ordinary and saving calls share setup and return to the same increment.
-Only the selected row may touch the wide trace. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.FreshRows
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -37,7 +32,7 @@ set_option maxHeartbeats 800000
 def beginCode : List (BitVec 32) := [0x00098a13,0x00000993]
 def choose : List (BitVec 32) := [0x01498663]
 def plain (l : Fin 3) : List (BitVec 32) :=
-  if l.val = 1 then [0x00003437,0x9dc40413] else [0x00003437,0x9d040413]
+  if l.val = 1 then [0x00003437,0x93c40413] else [0x00003437,0x93040413]
 def call : List (BitVec 32) := [0x000400e7]
 def nextRow (l : Fin 3) : List (BitVec 32) :=
   [0x00198993,if l.val = 1 then 0x3e000313 else 0x20000313,0xfe6992e3]
@@ -233,11 +228,6 @@ def Roots (i : Nat) (s : MachineState) (xs : List Node) :=
 
 def plainCost (l : Fin 3) := Trace.Compact.plainPrice (layer l) (row91 (layer l)).size
 
-/-- Yukon, signer 2B: the recorded leaf's cycles above an ordinary leaf's. -/
-def savedExtra (l : Fin 3) : Nat := if l.val = 1 then 5664 else 6798
-
-/-- All folds write scratch and one destination triple. The selected
-fold can also change the trace, exactly once per complete pass. -/
 def Writes (l : Fin 3) (lf i : Nat) (s t : MachineState) :=
   ∀ q : Word, (q.toNat < 0x1000 ∨ 0x1060 ≤ q.toNat) →
     (q.toNat < 0x3600 ∨ 0x38d0 ≤ q.toNat) →
@@ -302,21 +292,21 @@ structure Folded (l : Fin 3) (lf i : Nat) (s t : MachineState) (y : Leaf) (c : E
   mem : Writes l lf i s t
   roots : Roots i t y.1
   saved : if lf = i then Trace.Recorded (layer l) lf y.2 t else y.2 = []
-  cycles : c.cycles = (plainCost l).cycles + 2 + (if lf = i then savedExtra l else 0)
+  cycles : c.cycles = (plainCost l).cycles + 2 + (if lf = i then 4*SFit.activeCount l else 0)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
 theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
     (hp : s.pc = target l lf i) (mode : s.getReg .x8 = target l lf i) (g : Ready l tree i co s)
     (cur : Trace.Cursor (layer l) (Trace.first (layer l) i) s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 34480 (Folded l lf i s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 26893 (Folded l lf i s) := by
   have sp := TreeT.leafSpace (l := layer l) ⟨i,hi⟩
   have up : leafDst i + 72 ≤ 0x100000 := sp.dstHi
   by_cases eq : lf = i
   · subst lf
     rw [target,if_pos rfl] at hp mode
     rw [beq_self_eq_true]
-    refine (Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) sp hi (Trace.Compact.sites sites.bank sites.walks) rfl (sites.fold _) (sites.ret _) hp mode g cur).conseq ?_ ?_
+    refine (Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) sp hi (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) hp mode g cur).conseq ?_ ?_
     · rw [Trace.active_charge _ l.isLt]; split <;> decide
     rintro t y c ⟨pos,len,roots,_,move,recAt,rfl⟩ _
     refine ⟨pos,move.regs,?_,⟨len,roots⟩,by rw [if_pos rfl]; exact recAt,?_,?_,?_⟩
@@ -326,14 +316,14 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [Trace.frame,Trace.slab,low,genRange,chRng]
       omega
     all_goals rw [Trace.active_charge _ l.isLt]
-    all_goals first | rw [plainCost,Trace.plain_charge] | skip
+    all_goals first | rw [plainCost,Trace.Compact.plainPrice,leaf_charge] | skip
     all_goals try rw [if_pos rfl]
     all_goals fin_cases l <;> rfl
   · rw [target,if_neg eq] at hp mode
     have test : (some lf == some i) = false := by simp [eq]
     rw [test]
     refine (sites.toLowerAt.leaf_return l.isLt sp hi hp mode g).conseq ?_ ?_
-    · rw [Trace.plain_charge]; fin_cases l <;> decide
+    · rw [Trace.Compact.plainPrice,leaf_charge]; fin_cases l <;> decide
     rintro t y c ⟨pos,len,empty,roots,_,regs,mem,rfl⟩ _
     refine ⟨pos,regs.mono (by decide),?_,⟨len,roots⟩,by rw [if_neg eq]; exact empty,?_,?_,?_⟩
     · intro q a b d _
@@ -341,7 +331,7 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [genRange,chRng]; omega
     · simp only [plainCost,ExecCost.add,if_neg eq,Nat.add_zero]
     · simp only [plainCost,ExecCost.add,Nat.add_zero]
-    · rw [Trace.plain_charge]; split_ifs <;> rfl
+    · rw [Trace.Compact.plainPrice,leaf_charge]; split_ifs <;> rfl
 
 structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : MachineState) : Prop where
   pos : s.pc = resume l pc i
@@ -358,13 +348,13 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
   mem : Writes l lf i s t
   roots : Roots i t y.1
   saved : if lf = i then Trace.Recorded (layer l) lf y.2 t else y.2 = []
-  cycles : c.cycles ≤ unitCycles l + (if lf = i then savedExtra l else 0)
+  cycles : c.cycles ≤ unitCycles l + (if lf = i then 4*SFit.activeCount l else 0)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
 theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 34532 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 26945 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
   obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
@@ -405,8 +395,6 @@ theorem Writes.roots {xs : List Node} (fr : Writes l lf (i+1) s t)
   unfold leafDst at hq hq'
   apply fr <;> (try unfold leafDst) <;> omega
 
-/-- After the selected row, the suffix has an empty trace and may
-no longer write the active slab. Before it, the full trace is returned. -/
 structure Finished (l : Fin 3) (pc : Word) (lf i n : Nat)
     (s t : MachineState) (ys : List Leaf) (c : ExecCost) : Prop where
   pos : t.pc = pc+32
@@ -415,7 +403,7 @@ structure Finished (l : Fin 3) (pc : Word) (lf i n : Nat)
   roots : ∀ j < n, Roots (i+j) t ((ys.map Prod.fst).getD j [])
   saved : if i ≤ lf then Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t
     else ys.flatMap Prod.snd = []
-  cycles : c.cycles ≤ n*unitCycles l + (if i ≤ lf then savedExtra l else 0)
+  cycles : c.cycles ≤ n*unitCycles l + (if i ≤ lf then 4*SFit.activeCount l else 0)
   calls : c.calls = n*(plainCost l).calls
   blocks : c.blocks = c.calls
 
@@ -454,7 +442,7 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
 theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*34532) (Finished l pc lf i n s) := by
+      (n*26945) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -481,11 +469,11 @@ theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*34532) fun t ys c =>
+      (2+htN l*26945) fun t ys c =>
         t.pc = pc+40 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
-        c.cycles ≤ 2+htN l*unitCycles l+savedExtra l ∧
+        c.cycles ≤ 2+htN l*unitCycles l+4*SFit.activeCount l ∧
         c.calls = htN l*(plainCost l).calls ∧ c.calls = c.blocks := by
   obtain ⟨first,body⟩ := split_code hc
   change CodeAt im (pc+8) (row l) at body
@@ -513,8 +501,6 @@ theorem run (sharedInit : CodeAt im 0x5020 Winner.helpers)
   · simp only [ExecCost.add,Nat.zero_add,f.calls]
   · simp only [ExecCost.add,f.blocks]
 
-/-- On a miss skip the active-only body and its hit continuation.
-The caller supplies that continuation at offset 76. -/
 def both (l : Fin 3) (hit : BitVec 32) :=
   Winner.body l 0x0100006f ++ ([hit] ++ code l)
 
@@ -532,16 +518,16 @@ theorem both_at {hit : BitVec 32} (hc : CodeAt im pc (both l hit)) :
   exact ⟨body,branch,rows⟩
 
 def freshCycles (l : Fin 3) :=
-  Starts.cycles (layer l) + 246 + (2+htN l*unitCycles l+savedExtra l)
+  Starts.cycles (layer l) + 246 + (2+htN l*unitCycles l+4*SFit.activeCount l)
 def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*34532) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*26945) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
-  unfold freshCycles freshCalls unitCycles plainCost
-  rw [Starts.prices,Trace.plain_charge]
+  unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
+  rw [Starts.prices,leaf_charge]
   fin_cases l <;> decide +kernel
 
 theorem frame {u : MachineState} (old : MemEqOutside Starts.frame s t)
@@ -573,7 +559,7 @@ theorem fresh_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   obtain ⟨body,_,rows⟩ := both_at hc
   have pre := Winner.miss_run fit body d 16 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*34532)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26945)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _
@@ -596,8 +582,6 @@ open ShrincsGolfCandidate.S2795 (TAG_H_WOTS)
 open Sr.UO.Retry
 variable {cr : Nat}
 
-/-- The next word after the retry checkpoint holds the carry from
-the parent sibling. Leave 144 bytes above sp for the search. -/
 def args (l : Fin 3) : List (BitVec 32) :=
   [![0x00ff31b7,0x00ff31b7,0x00ff31b7] l,![0x97018193,0xc1018193,0xfb018193] l,0x00fa0137,0xf7010113,
    0x01000eb7,![0xaf0e8e93,0xb70e8e93,0xbf0e8e93] l,0x0001a337,0x03833e03,
@@ -666,8 +650,6 @@ theorem search_entry (hc : CodeAt im pc (search l)) (hp : s.pc = pc)
   exact ⟨_,st.trans (Steps.step fetch step (Steps.refl _)),rfl,mem,
     r.book,r.stack,r.word,r.packet,r.parent,r.value,r.metadata⟩
 
-/-- Search may reuse all staged ends, the sort workspace and its own
-stack window. In particular it cannot write any retry heap. -/
 def searchFrame : List (Nat × Nat) :=
   [(0x1000,0x1060),(0x1260,0x1310),(0x4900,0x4990),(0x40000,0x100000),
    (0x700000,0xb80000),(0xeda000,0xf0a000),(0xf9ff40,0xfa0000)]
@@ -710,7 +692,7 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
         Sr.UO.OfferFix (parentAt l gd.pos cr) t ∧ MemEqOutside searchFrame s t ∧ t.getReg .x2 = w 0xf9ff70 ∧
         DataAt p.runtime.data (dataBase p.runtime) t ∧
         c.blocks ≤ (htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l ∧
-        c.cycles + 104551 ≤ Lower.price (layer l) ∧ Result l cr t y := by
+        c.cycles + 104548 ≤ Lower.price (layer l) ∧ Result l cr t y := by
   obtain ⟨v,st,pos,mem,r⟩ := search_entry hc hp dg carry
   have endsAt : StagedEnds (plan (layer l) (htTree l gd.pos.nat)) v ends := by
     refine ⟨roots.size,?_⟩
@@ -720,8 +702,8 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
   have dv : DataAt p.runtime.data (dataBase p.runtime) v := fun i hi => (mem _).trans (data i hi)
   obtain ⟨_,ro,book⟩ := p.data_at fit dv
   have par : Lower.Parent v (parentAt l gd.pos cr) := ⟨r.packet,r.parent,r.value,r.metadata,rfl,ro⟩
-  have run := Lower.msU_run_fixed (p.link fit).lower pos l.isLt (parent_lt l gd.pos) lt
-    r.book (book _) par endsAt r.stack (by decide) (by decide) (by decide) r.word
+  have run := Lower.msU_run_fixed (p.link fit).lower (p.disp_at fit) (p.sel_at fit) pos l.isLt (parent_lt l gd.pos) lt
+    r.book (book _) par endsAt r.stack (by decide) (by decide) (by decide) (by decide) (by decide) r.word
   have bound : 0xfa0000 ≤ dataBase p.runtime := by
     rw [p.image_eq]
     exact (by decide : 0xfa0000 ≤ 0xfa2660).trans
@@ -743,7 +725,6 @@ theorem driver_at (hc : CodeAt im pc (driver l hit)) :
   rw [Fold91.next,both_length] at b
   exact ⟨a,b⟩
 
-/-- Only the verifier's WOTS digit scratch lies between the digest arrays. -/
 theorem digest_search (fr : MemEqOutside searchFrame s t) (dg : DigMem s gd) : DigMem t gd := by
   refine ⟨(fr _ (by decide)).trans dg.pos,fun l hl => (fr _ ?_).trans (dg.leaf l hl),
     (fr _ (by decide)).trans dg.own0,(fr _ (by decide)).trans dg.uLog,
@@ -785,12 +766,10 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
   digest : DigMem t gd
   saved : Trace.Recorded (layer l) (gd.pos.leafAt l) y.active t
   blocks : c.blocks ≤ freshCalls l + ((htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l)
-  cycles : c.cycles + 104551 ≤ SFit.fresh l + Lower.price (layer l)
+  cycles : c.cycles + 104548 ≤ SFit.fresh l + Lower.price (layer l)
   offer : Sr.UO.OfferFix (parentAt l gd.pos cr) t
   out : Result l cr t y.top
 
-/-- Up to either search exit. A winning pair still needs the extra
-message query of againU before insertion into the retry cache. -/
 theorem tree_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
@@ -835,8 +814,6 @@ open ShrincsGolfCandidate.S2795.Wire (wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open OracleComp OracleSpec
 
-/-- Reload the two selected roots. Search can leave a different trial
-in the message buffer, so the four payload words must be replaced. -/
 def payload : List (BitVec 32) := [
   0x00005537,0x90050513,0x04000593,0x04050613,0x00000293,0x00060337,
   0x04033383,0x00753823,0x04833383,0x00753c23,0x06033383,0x02753023,
@@ -917,14 +894,13 @@ theorem tree_again (U : WordFn) (seed : BitVec 128) (l tree opn tr lf cr : Nat) 
   · simp only [pure_bind, bind_assoc, askTop, upCtx, if_true]
 
 theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
-  have bound : 1815+p.tail.length < 2^32 := by
+  have bound : 1816+p.tail.length < 2^32 := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
   refine p.lift_hi ?_ (by decide)
   exact (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
-    fit.space bound
-    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _) (p.stub_tail fit) (p.folds_tail fit)).2.2.2.2.2.2.1
+    fit.space bound).2.2.2.2.2.2.1
 
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop
@@ -981,11 +957,9 @@ structure Queried (l : Fin 3) (gd : GoodDigest) (cr : Nat) (next : Word)
   digest : DigMem t gd
   saved : Trace.Recorded (layer l) (gd.pos.leafAt l) y.active t
   blocks : c.blocks ≤ freshCalls l + ((htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l) + 1
-  cycles : c.cycles + 104406 ≤ SFit.fresh l + Lower.price (layer l)
+  cycles : c.cycles + 104403 ≤ SFit.fresh l + Lower.price (layer l)
   out : Exit l cr next t y.top
 
-/-- The extra HASH belongs to fresh winners only. All three lower
-drivers can use the same return code at the linker's win exit. -/
 theorem again_run (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
     (freshPC : pc+88 = Winner.callPC l true) {win : Word} (read : CodeAt p.image win reread)
     (off : BitVec 21) (jump : decodeInstruction p.win = some (.base (.JAL .x0 off)))

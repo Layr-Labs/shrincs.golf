@@ -2,13 +2,6 @@
 import ShrincsGolfCandidate.S2795.RedDetStep
 import ShrincsGolfCandidate.S2795.RedDetWin
 
-/-!
-# Lemma 10: from the real game to the detached game (`RedDetMain.lean`)
-
-`game_le`: for fixed secrets and a fixed hash outside the planted places, and if the signer signs every message, the real forger wins at most as
-often as the detached one. `real_le_det`: the average. Losses: the factor `BIAS`, and the chance `ε` that one random oracle leaves some message
-without a signature (lemma 9, `SignerCap`).
--/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
@@ -19,9 +12,7 @@ open scoped ENNReal
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
 
-/-! ### Fixed secrets, fixed hash -/
 
-/-- The real game after the forger. -/
 def gameEnd (pk : PublicKey) (x : Option (Forgery Sizes95) × Log) : OracleComp World Bool :=
   match x.1 with
   | none => pure false
@@ -34,7 +25,6 @@ theorem within_prob (Q : Nat) (m : ProbComp (Bool × Nat)) : Pr[= true | m >>= w
   refine tsum_congr fun x => ?_
   by_cases hx : x.1 = true ∧ x.2 ≤ Q <;> simp [within, hx]
 
-/-- What the real game does after the forger, in closed form. -/
 theorem end_eq (h : Hash) (pk : PublicKey) (Q : Nat) (f : Forgery Sizes95) (log : Log) (u : Nat) :
     runFixed h (gameEnd pk (some f, log)) u >>= within Q = pure (decide ((log.length ≤ LIFETIME ∧ evalWithAnswerFn h (verifyIdeal pk f.message f.signature) = true ∧
       ¬ log.Contains f.message f.signature) ∧ u + calls h (verifyIdeal pk f.message f.signature) ≤ Q)) := by
@@ -63,7 +53,6 @@ section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
 
-/-- The detached game after the forger. -/
 noncomputable def detEnd (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash) (pk : PublicKey) : DetOut (Option (Forgery Sizes95)) → ProbComp DetSt
   | (none, st) => pure st
   | (some (f, rem, srem), st) => Prod.snd <$> simulateQ (fixed base) (detRun w pm raw (verifyAfter pk f) rem srem st)
@@ -92,7 +81,6 @@ theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes95) × Nat
     obtain ⟨x, hx, rfl⟩ := hy
     exact hb.more (det_stays w pm raw base _ _ _ _ x hx)
 
-/-- **The verifier accepts something new**: then the detached game is won. -/
 theorem end_le (Q : Nat) (a : Option (Forgery Sizes95)) (log : Log) (u rem srem : Nat) (st : DetSt)
     (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (hu : Q ≤ u + rem) :
     Pr[= true | runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd (pkRootOf (w.av topRootSite)) (a, log)) u >>= within Q] ≤
@@ -136,7 +124,6 @@ theorem end_le (Q : Nat) (a : Option (Forgery Sizes95)) (log : Log) (u rem srem 
       · rw [hMsgFrame_wireHMsg] at a; cases a
   rw [e2]; simp [hwin]
 
-/-- **Fixed secrets, fixed hash.** -/
 theorem game_le (Q : Nat) (adv : Adversary Sizes95) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base)) (count (gameSk (sizes := Sizes95) idealProgram adv w.key) 0)] ≤
       Pr[DetWin w raw | simulateQ (fixed base) (detGame w pm raw Q adv)] := by
@@ -165,14 +152,12 @@ theorem game_le (Q : Nat) (adv : Adversary Sizes95) (hall : ∀ m, (evalWithAnsw
     · dsimp only at hx; omega
 end
 
-/-! ### The average -/
 
 theorem exists_cover {ι : Type} [Finite ι] (f : ι → Finset Query) : ∃ D, ∀ i, f i ⊆ D := by
   classical
   have := Fintype.ofFinite ι
   exact ⟨Finset.univ.biUnion f, fun i => Finset.subset_biUnion_of_mem f (Finset.mem_univ i)⟩
 
-/-- The real game, and then: does every message get a signature? -/
 noncomputable def gameAll (adv : Adversary Sizes95) (sk : SecretKey) : OracleComp World ((Bool × Nat) × Bool) :=
   count (gameSk (sizes := Sizes95) idealProgram adv sk) 0 >>= fun r => liftM (signsAll sk) >>= fun b => pure (r, b)
 
@@ -190,7 +175,6 @@ theorem sim_gameAll (h : Hash) (adv : Adversary Sizes95) (sk : SecretKey) : simu
   refine bind_congr fun r => ?_
   rw [simulateQ_bind, sim_liftM, pure_bind, simulateQ_pure]; rfl
 
-/-- Lemma 9 inside the game. -/
 theorem cap_in_game {ε : ℝ≥0∞} (hε : SignerCap ε) (adv : Adversary Sizes95) :
     Pr[fun x => x.2 = false | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= gameAll adv)).run' ∅] ≤ ε := by
   classical
@@ -211,11 +195,9 @@ theorem cap_in_game {ε : ℝ≥0∞} (hε : SignerCap ε) (adv : Adversary Size
   · rw [if_neg hb]
     exact Eq.trans (congrArg _ (probEvent_eq_zero_iff.2 fun _ _ => hb)) (mul_zero _)
 
-/-- The detached game never uses the secret key. -/
 theorem detGame_key (w : Plant) (k : SecretKey) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes95) :
     detGame { w with key := k } pm raw Q adv = detGame w pm raw Q adv := rfl
 
-/-- **Lemma 10.** -/
 theorem real_le_det {ε : ℝ≥0∞} (hε : SignerCap ε) : RealLeDet ε := by
   classical
   intro adv Q

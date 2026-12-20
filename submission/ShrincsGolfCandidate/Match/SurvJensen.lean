@@ -4,15 +4,10 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import ShrincsGolfCandidate.S2795.Cost
 
 section
--- (merged from ShrincsGolfCandidate/Match/SurvAnalysis.lean)
-/-! Real analysis of the survival bound (Slice H, step H3): the tangent line of `x ↦ x ^ Q` (Jensen for the concave per-tape
-value `1 - (1 - h) ^ Q`), the power-to-exponential bound, the decreasing ratio `(1 - e^{-kQ}) / Q`, a rational lower bound of
-`e^{-y}`, and their combination on one window `Q₁ ≤ Q`. -/
 namespace MatchSurv
 
 open Real
 
-/-- Tangent line of the convex `x ↦ x ^ (n+1)` at `y` (`x, y ≥ 0`). -/
 theorem pow_tangent {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     ∀ n : ℕ, y ^ (n + 1) + (n + 1) * y ^ n * (x - y) ≤ x ^ (n + 1) := by
   intro n
@@ -27,7 +22,6 @@ theorem pow_tangent {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     rw [e]; push_cast
     linarith [h1, h2, key]
 
-/-- Jensen form with nonnegative terms only: `(1-b)^Q + Q(1-b)^(Q-1) b ≤ (1-h)^Q + Q(1-b)^(Q-1) h` on `[0,1]`. -/
 theorem pow_tangent_one {h b : ℝ} (h0 : 0 ≤ h) (h1 : h ≤ 1) (b0 : 0 ≤ b) (b1 : b ≤ 1) (Q : ℕ) :
     (1 - b) ^ Q + Q * (1 - b) ^ (Q - 1) * b ≤ (1 - h) ^ Q + Q * (1 - b) ^ (Q - 1) * h := by
   cases Q with
@@ -37,7 +31,6 @@ theorem pow_tangent_one {h b : ℝ} (h0 : 0 ≤ h) (h1 : h ≤ 1) (b0 : 0 ≤ b)
     simp only [Nat.add_sub_cancel]; push_cast
     nlinarith [this]
 
-/-- `e^{-a(1+2a)} ≤ 1 - a` on `[0, 1/2]`. -/
 theorem exp_le_one_sub {a : ℝ} (a0 : 0 ≤ a) (a1 : a ≤ 1 / 2) : exp (-(a * (1 + 2 * a))) ≤ 1 - a := by
   have hpos : 0 < 1 - a := by linarith
   have hl := one_sub_inv_le_log_of_pos hpos
@@ -48,12 +41,10 @@ theorem exp_le_one_sub {a : ℝ} (a0 : 0 ≤ a) (a1 : a ≤ 1 / 2) : exp (-(a * 
   calc exp (-(a * (1 + 2 * a))) ≤ exp (log (1 - a)) := exp_le_exp.mpr (hk.trans hl)
     _ = 1 - a := exp_log hpos
 
-/-- Power to exponential (`pow_surv`): `e^{-Q a (1+2a)} ≤ (1-a)^Q` on `[0, 1/2]`. -/
 theorem pow_surv {a : ℝ} (a0 : 0 ≤ a) (a1 : a ≤ 1 / 2) (Q : ℕ) : exp (-((Q * a) * (1 + 2 * a))) ≤ (1 - a) ^ Q := by
   rw [show -((Q * a) * (1 + 2 * a)) = Q * (-(a * (1 + 2 * a))) by ring, exp_nat_mul]
   exact pow_le_pow_left₀ (exp_pos _).le (exp_le_one_sub a0 a1) Q
 
-/-- `(1 - e^{-kQ}) / Q` decreases: `Q₁ (1 - e^{-kQ}) ≤ Q (1 - e^{-kQ₁})` for `0 < Q₁ ≤ Q`. -/
 theorem one_sub_exp_ratio {k Q₁ Q : ℝ} (hQ1 : 0 < Q₁) (hQ : Q₁ ≤ Q) :
     Q₁ * (1 - exp (-(k * Q))) ≤ Q * (1 - exp (-(k * Q₁))) := by
   have hQp : 0 < Q := hQ1.trans_le hQ
@@ -70,13 +61,11 @@ theorem one_sub_exp_ratio {k Q₁ Q : ℝ} (hQ1 : 0 < Q₁) (hQ : Q₁ ≤ Q) :
     linear_combination (exp (-(k * Q)) - 1) * this
   linarith [this, e2]
 
-/-- Rational lower bound of `e^{-y}` on `[0,1]` from the Taylor bound of `e^y`. -/
 theorem exp_neg_ge {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) {n : ℕ} (hn : 0 < n) :
     ((∑ m ∈ Finset.range n, y ^ m / m.factorial) + y ^ n * (n + 1) / (n.factorial * n))⁻¹ ≤ exp (-y) := by
   rw [exp_neg]
   exact inv_anti₀ (exp_pos y) (exp_bound' h0 h1 hn)
 
-/-- **One window.** For `0 ≤ b ≤ 1/2`, `0 < Q₁ ≤ Q` and `Lw ≤ e^{-Q₁ b (1+2b)}`: `1 - (1-b)^Q ≤ Q (1 - Lw) / Q₁`. -/
 theorem surv_window {b : ℝ} (b0 : 0 ≤ b) (b1 : b ≤ 1 / 2) {Q₁ Q : ℕ} (hQ1 : 0 < Q₁) (hQ : Q₁ ≤ Q) {Lw : ℝ}
     (hL : Lw ≤ exp (-((Q₁ * b) * (1 + 2 * b)))) :
     1 - (1 - b) ^ Q ≤ Q * ((1 - Lw) / Q₁) := by
@@ -94,7 +83,6 @@ end MatchSurv
 end
 
 section
--- (merged from ShrincsGolfCandidate/Match/SurvCost.lean)
 /-!
 # Survival form of the digest-game cost (Slice H, steps H1 and H2)
 
@@ -122,7 +110,6 @@ section Surv
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### Restated private step lemmas of `S2795/Cost` -/
 
 theorem hqStep_otherBad (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D) :
     ∀ p ∈ support (hqStep P r m s), p.2.core.otherBad = s.core.otherBad := by
@@ -185,9 +172,7 @@ theorem signStep_phiH_le' (covered : List D → D → Prop) (C : List D) (P : Pr
   rw [expectedValue_congr_of_support hsupp, expectedValue_add, ev_const] at h
   exact (ENNReal.add_le_add_iff_left (ind_ne_top' _)).mp h
 
-/-! ### H1: the survival potential -/
 
-/-- Some `tag3` answer is covered by the tape `C`. -/
 def wonH (covered : List D → D → Prop) (C : List D) (c : Core G Msg D) : Prop :=
   ∃ e ∈ c.tag3, covered C e.2.2
 
@@ -239,7 +224,6 @@ theorem otherStep_tag3 (P : Prm G D) (s : St G Msg D) :
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hs1
   obtain ⟨b, -, rfl⟩ := hs1; rfl
 
-/-- `(1 - a) + (1 - s0) a = 1 - s0 a` for `a, s0 ≤ 1`. -/
 theorem surv_alg {a s0 : ℝ≥0∞} (ha : a ≤ 1) (hs : s0 ≤ 1) : (1 - a) + (1 - s0) * a = 1 - s0 * a := by
   have hsa : s0 * a ≤ a := mul_le_of_le_one_left' hs
   rw [ENNReal.sub_mul (fun _ _ => ne_top_of_le_ne_top ENNReal.one_ne_top ha), one_mul]
@@ -253,7 +237,6 @@ theorem runO_won_le (covered : List D → D → Prop) (C : List D) (P : Prm G D)
   refine (expectedValue_mono_of_support (h := fun _ => 1 + cc * (rem : ℝ≥0∞)) fun p hp => ?_).trans (le_of_eq (ev_const _ _))
   exact add_le_add (ind_le_one _) (mul_le_mul' le_rfl (by exact_mod_cast runO_snd_le P adv rem srem s p hp))
 
-/-- **H1.** Survival potential of one tape. -/
 theorem runO_surv (covered : List D → D → Prop) (C : List D) (P : Prm G D) (cc s0 : ℝ≥0∞) (hs0 : s0 ≤ 1)
     (hY : min 1 (Ycov P covered C) ≤ cc + (1 - s0)) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D), ¬ wonH covered C s.core →
@@ -261,7 +244,6 @@ theorem runO_surv (covered : List D → D → Prop) (C : List D) (P : Prm G D) (
         (fun p => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (wonH covered C p.1.core) + cc * (p.2 : ℝ≥0∞)) ≤
         (1 - s0 ^ rem) + cc * (rem : ℝ≥0∞) := by
   have hpow : ∀ n : Nat, s0 ^ n ≤ 1 := fun n => pow_le_one₀ (by positivity) hs0
-  -- value after one step, both cases of `won`
   have hcase : ∀ (k : Adv G Msg D) (rem srem : Nat) (t : St G Msg D),
       (¬ wonH covered C t.core → expectedValue (runO P k rem srem t)
         (fun p => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (wonH covered C p.1.core) + cc * (p.2 : ℝ≥0∞)) ≤
@@ -352,7 +334,6 @@ theorem runO_surv (covered : List D → D → Prop) (C : List D) (P : Prm G D) (
               rw [add_assoc, hcc]; exact add_le_add (hmono rem) le_rfl
       exact expectedValue_le_of_support hstep
 
-/-! ### H2: general per-tape term -/
 
 theorem detGame_badH_le_gen (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -551,7 +532,6 @@ theorem detGame_badH_le_gen (P : Prm G D) (covered : List D → D → Prop)
           rw [expectedValue_add, ev_const_mul, ev_const_mul, ev_cat P L N (fun t => cov P covered t ^ 2)]
   exact add_le_add le_rfl hC
 
-/-- Today's bound (`detGame_badH_le_avg`) re-derived from the general form (sanity check of H2). -/
 theorem detGame_badH_le_avg' (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
@@ -582,7 +562,6 @@ theorem detGame_badH_le_avg' (P : Prm G D) (covered : List D → D → Prop)
     simp [phiH, initSt, emptyCore]
   exact (add_le_add hA le_rfl).trans hpot
 
-/-- Survival ratio of one tape: `1 - min 1 (max cc Y - cc)`. -/
 noncomputable def sT (cc Y : ℝ≥0∞) : ℝ≥0∞ := 1 - min 1 (max cc Y - cc)
 
 theorem sT_le_one (cc Y : ℝ≥0∞) : sT cc Y ≤ 1 := tsub_le_self
@@ -596,7 +575,6 @@ theorem sT_hyp (cc Y : ℝ≥0∞) : min 1 Y ≤ cc + (1 - sT cc Y) := by
   · rw [min_eq_left (not_le.mp hm).le]
     exact (min_le_left _ _).trans le_add_self
 
-/-- **H2.** `detGame_badH_le_avg` with the per-tape survival term `(1 - sT^Q) + cc · Q` in place of `Q · max cc Ycov`. -/
 theorem detGame_badH_le_surv (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
@@ -630,16 +608,12 @@ end ShrincsGolfCandidate.MatchSurv.Cost
 end
 
 section
--- (merged from ShrincsGolfCandidate/Match/SurvJensen.lean)
-/-! Jensen over tapes for the survival term (Slice H): if `E_t[max cc (Y t)] ≤ cc + b` with `b ≤ 1`, then
-`E_t[1 - sT cc (Y t) ^ Q] ≤ 1 - (1 - b) ^ Q` (tangent line `MatchSurv.pow_tangent_one`, concavity of `h ↦ 1 - (1-h)^Q`). -/
 namespace ShrincsGolfCandidate.MatchSurv.Cost
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open scoped ENNReal
 
-/-- Tangent line in `ℝ≥0∞` on `[0,1]`: `(1-b)^Q + K b ≤ (1-h)^Q + K h`, `K = Q (1-b)^(Q-1)`. -/
 theorem tangent_ennreal {h b : ℝ≥0∞} (h1 : h ≤ 1) (b1 : b ≤ 1) (Q : ℕ) :
     (1 - b) ^ Q + (Q : ℝ≥0∞) * (1 - b) ^ (Q - 1) * b ≤ (1 - h) ^ Q + (Q : ℝ≥0∞) * (1 - b) ^ (Q - 1) * h := by
   have hh : h ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top h1
@@ -659,14 +633,12 @@ theorem tangent_ennreal {h b : ℝ≥0∞} (h1 : h ≤ 1) (b1 : b ≤ 1) (Q : �
     ← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal key
 
-/-- **Jensen over tapes.** -/
 theorem ev_surv_le {α : Type} (mx : ProbComp α) (Y : α → ℝ≥0∞) {cc b : ℝ≥0∞} (hcc : cc ≠ ⊤) (b1 : b ≤ 1)
     (hB : expectedValue mx (fun t => max cc (Y t)) ≤ cc + b) (Q : ℕ) :
     expectedValue mx (fun t => 1 - sT cc (Y t) ^ Q) ≤ 1 - (1 - b) ^ Q := by
   set hf : α → ℝ≥0∞ := fun t => min 1 (max cc (Y t) - cc) with hfd
   have hf1 : ∀ t, hf t ≤ 1 := fun t => min_le_left _ _
   have hsT : ∀ t, sT cc (Y t) = 1 - hf t := fun t => rfl
-  -- (1) the mean of `hf`
   have hE : expectedValue mx hf ≤ b := by
     have e : expectedValue mx (fun t => max cc (Y t) - cc) + cc = expectedValue mx (fun t => max cc (Y t)) := by
       rw [← ev_const mx cc, ← expectedValue_add]
@@ -676,7 +648,6 @@ theorem ev_surv_le {α : Type} (mx : ProbComp α) (Y : α → ℝ≥0∞) {cc b 
       rw [add_comm cc b] at this
       exact (ENNReal.add_le_add_iff_right hcc).mp this
     exact (expectedValue_mono _ fun t => min_le_right _ _).trans h2
-  -- (2), (3) tangent line and averaging
   set K : ℝ≥0∞ := (Q : ℝ≥0∞) * (1 - b) ^ (Q - 1) with hK
   have hKt : K ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top Q) (ENNReal.pow_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self))
   have hpt : ∀ t, (1 - b) ^ Q + K * b ≤ (1 - hf t) ^ Q + K * hf t := fun t => tangent_ennreal (hf1 t) b1 Q
@@ -688,7 +659,6 @@ theorem ev_surv_le {α : Type} (mx : ProbComp α) (Y : α → ℝ≥0∞) {cc b 
       _ ≤ _ := add_le_add le_rfl (mul_le_mul' le_rfl hE)
   have hg : (1 - b) ^ Q ≤ expectedValue mx (fun t => (1 - hf t) ^ Q) :=
     (ENNReal.add_le_add_iff_right (ENNReal.mul_ne_top hKt (ne_top_of_le_ne_top ENNReal.one_ne_top b1))).mp hav
-  -- (4) complement
   have hg1 : ∀ t, (1 - hf t) ^ Q ≤ 1 := fun t => pow_le_one₀ (by positivity) tsub_le_self
   have hgt : expectedValue mx (fun t => (1 - hf t) ^ Q) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.one_ne_top ((expectedValue_mono _ hg1).trans (le_of_eq (ev_const _ _)))
@@ -706,17 +676,6 @@ end ShrincsGolfCandidate.MatchSurv.Cost
 end
 
 section
--- (merged from ShrincsGolfCandidate/Match/SurvCost2.lean)
-/-! # Survival bound with the exact-DP potential "H5" (Slice H, builder o58)
-
-Per tape, with `m ≥ cc` an upper bound of the digest-step win probability (`min 1 Ycov ≤ m`), `a = 1 - m`, `e = m - cc`:
-`E[won + cc · #other] ≤ cc · rem + e · S_rem(a)`, `S_n(a) = ∑_{i<n} a^i`, i.e. `(1 - cc/m)(1 - (1-m)^rem) + cc · rem`.
-The parameters enter as `a + (cc + e) = 1` (no subtraction in the induction).
-* `runO_surv2`: the per-tape induction (potential `cc k + e S_k`, value of a won state `1 + cc k ≤ cc k + e S_k + (cc S_k + a^k)`);
-* `detGame_badH_le_surv2`: the game-level bound with the per-tape term `cc Q + (mT - cc) S_Q(1 - mT)`, `mT = min 1 (max cc Ycov)`;
-* `ev_surv2_le`: tape average without joint concavity: `(m - cc) S = (1 - (1-m)^Q) - cc S`, the first part concave (Jensen, tangent),
-  `S_Q(1-m)` convex decreasing in `m` (tangent of each power), so `E[mT] ≤ B` gives `E[(mT - cc) S_Q(1-mT)] ≤ (B - cc) S_Q(1 - B)`;
-* `surv2_real`: `(B - cc) S_Q(1-B) = (1 - cc/B)(1 - (1-B)^Q)` over `ℝ`. -/
 namespace ShrincsGolfCandidate.MatchSurv.Cost
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -729,7 +688,6 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000
 set_option linter.unusedSectionVars false
 
-/-- Geometric sum `∑_{i<n} a^i`. -/
 noncomputable def geomS (a : ℝ≥0∞) (n : ℕ) : ℝ≥0∞ := ∑ i ∈ Finset.range n, a ^ i
 
 theorem geomS_succ (a : ℝ≥0∞) (n : ℕ) : geomS a (n + 1) = geomS a n + a ^ n := by
@@ -751,7 +709,6 @@ section Surv2
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-- **H5 per tape.** `a + (cc + e) = 1` and `min 1 Ycov ≤ cc + e`. -/
 theorem runO_surv2 (covered : List D → D → Prop) (C : List D) (P : Prm G D) (cc e a : ℝ≥0∞)
     (hsum : a + (cc + e) = 1) (hY : min 1 (Ycov P covered C) ≤ cc + e) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D), ¬ wonH covered C s.core →
@@ -759,7 +716,6 @@ theorem runO_surv2 (covered : List D → D → Prop) (C : List D) (P : Prm G D) 
         (fun p => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (wonH covered C p.1.core) + cc * (p.2 : ℝ≥0∞)) ≤
         cc * (rem : ℝ≥0∞) + e * geomS a rem := by
   have hid : ∀ n, (cc + e) * geomS a n + a ^ n = 1 := geomS_id hsum
-  -- value of a state, both cases of `won`
   have hcase : ∀ (k : Adv G Msg D) (rem srem : Nat) (t : St G Msg D),
       (¬ wonH covered C t.core → expectedValue (runO P k rem srem t)
         (fun p => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (wonH covered C p.1.core) + cc * (p.2 : ℝ≥0∞)) ≤
@@ -779,7 +735,6 @@ theorem runO_surv2 (covered : List D → D → Prop) (C : List D) (P : Prm G D) 
     intro n
     have : cc * (n : ℝ≥0∞) + e * geomS a n + cc = cc * ((n + 1 : Nat) : ℝ≥0∞) + e * geomS a n := by push_cast; ring
     rw [this]; exact add_le_add le_rfl (mul_le_mul' le_rfl (geomS_le_mono a n))
-  -- the digest step: `(cc S + a^r) p ≤ (cc S + a^r)(cc + e) = cc + e a^r`
   have hdig : ∀ (n : Nat) (p : ℝ≥0∞), p ≤ cc + e →
       (cc * (n : ℝ≥0∞) + e * geomS a n) + (cc * geomS a n + a ^ n) * p ≤
         cc * ((n + 1 : Nat) : ℝ≥0∞) + e * geomS a (n + 1) := by
@@ -859,14 +814,12 @@ theorem runO_surv2 (covered : List D → D → Prop) (C : List D) (P : Prm G D) 
           _ ≤ _ := hmono rem
       exact expectedValue_le_of_support hstep
 
-/-- Win-probability bound of a tape: `mT cc Y = min 1 (max cc Y)`. -/
 noncomputable def mT (cc Y : ℝ≥0∞) : ℝ≥0∞ := min 1 (max cc Y)
 
 theorem mT_le_one (cc Y : ℝ≥0∞) : mT cc Y ≤ 1 := min_le_left _ _
 
 theorem cc_le_mT {cc : ℝ≥0∞} (hc : cc ≤ 1) (Y : ℝ≥0∞) : cc ≤ mT cc Y := le_min hc (le_max_left _ _)
 
-/-- **H5 game level.** `detGame_badH_le_avg` with the per-tape term `cc Q + (mT - cc) S_Q(1 - mT)`. -/
 theorem detGame_badH_le_surv2 (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞) (hc1 : cc ≤ 1) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
@@ -901,9 +854,7 @@ theorem detGame_badH_le_surv2 (P : Prm G D) (covered : List D → D → Prop)
 
 end Surv2
 
-/-! ### Tape average (no joint concavity) -/
 
-/-- Jensen for one power: `E[x] ≤ b`, `x ≤ 1`, `b ≤ 1` give `(1-b)^n ≤ E[(1-x)^n]` (tangent line, `tangent_ennreal`). -/
 theorem ev_pow_ge {α : Type} (mx : ProbComp α) (x : α → ℝ≥0∞) {b : ℝ≥0∞} (hx : ∀ t, x t ≤ 1) (b1 : b ≤ 1)
     (hE : expectedValue mx x ≤ b) (n : ℕ) : (1 - b) ^ n ≤ expectedValue mx (fun t => (1 - x t) ^ n) := by
   set K : ℝ≥0∞ := (n : ℝ≥0∞) * (1 - b) ^ (n - 1) with hK
@@ -923,18 +874,15 @@ theorem geomS_le_n {a : ℝ≥0∞} (ha : a ≤ 1) (n : ℕ) : geomS a n ≤ n :
         Finset.sum_le_sum fun i _ => pow_le_one₀ (by positivity) ha
     _ = n := by simp
 
-/-- **Tape average of H5.** `E[mT] ≤ B`, `cc ≤ B ≤ 1`, `cc ≤ 1`: `E[(mT - cc) S_Q(1-mT)] ≤ (B - cc) S_Q(1-B)`. -/
 theorem ev_surv2_le {α : Type} (mx : ProbComp α) (m : α → ℝ≥0∞) {cc B : ℝ≥0∞} (hm1 : ∀ t, m t ≤ 1) (hcm : ∀ t, cc ≤ m t)
     (hcB : cc ≤ B) (hB1 : B ≤ 1) (hE : expectedValue mx m ≤ B) (Q : ℕ) :
     expectedValue mx (fun t => (m t - cc) * geomS (1 - m t) Q) ≤ (B - cc) * geomS (1 - B) Q := by
   have hcc : cc ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (hcB.trans hB1)
-  -- the convex part: `S_Q(1-B) ≤ E[S_Q(1-m)]`
   have hS : geomS (1 - B) Q ≤ expectedValue mx (fun t => geomS (1 - m t) Q) := by
     unfold geomS
     have hs := expectedValue_finset_sum' mx (Finset.range Q) (fun i t => (1 - m t) ^ i)
     rw [hs]
     exact Finset.sum_le_sum fun i _ => ev_pow_ge mx m hm1 hB1 hE i
-  -- the concave part: `E[1 - (1-m)^Q] ≤ 1 - (1-B)^Q`
   have hg1 : ∀ t, (1 - m t) ^ Q ≤ 1 := fun t => pow_le_one₀ (by positivity) tsub_le_self
   have hgt : expectedValue mx (fun t => (1 - m t) ^ Q) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.one_ne_top ((expectedValue_mono _ hg1).trans (le_of_eq (ev_const _ _)))
@@ -946,7 +894,6 @@ theorem ev_surv2_le {α : Type} (mx : ProbComp α) (m : α → ℝ≥0∞) {cc B
     ENNReal.eq_sub_of_add_eq hgt hsum
   have hG : expectedValue mx (fun t => 1 - (1 - m t) ^ Q) ≤ 1 - (1 - B) ^ Q := by
     rw [hc]; exact tsub_le_tsub_left (ev_pow_ge mx m hm1 hB1 hE Q) 1
-  -- per tape: `(m - cc) S + cc S = m S = 1 - (1-m)^Q`
   have hsplit : ∀ y : ℝ≥0∞, cc ≤ y → y ≤ 1 → (y - cc) * geomS (1 - y) Q + cc * geomS (1 - y) Q = 1 - (1 - y) ^ Q := by
     intro y hcy hy1
     have h1 : (1 - y) + y = 1 := tsub_add_cancel_of_le hy1
@@ -965,8 +912,6 @@ theorem ev_surv2_le {α : Type} (mx : ProbComp α) (m : α → ℝ≥0∞) {cc B
   have hL' := (add_le_add le_rfl (mul_le_mul' le_rfl hS)).trans hL
   exact (ENNReal.add_le_add_iff_right hfin).mp hL'
 
-/-- Real form of the window term: `(B - cc) S_Q(1-B) = (1 - cc/B)(1 - (1-B)^Q)` for `0 < B ≤ 1`, so
-`(B - cc) S_Q(1-B) ≤ ((B - cc)/B) Q (1 - Lw)/Q₁` on a window `Q₁ ≤ Q` (`surv_window`). -/
 theorem surv2_window {cc B : ℝ} (hc0 : 0 ≤ cc) (hcB : cc ≤ B) (hB2 : B ≤ 1 / 2) (hB0 : 0 < B) {Q₁ Q : ℕ} (hQ1 : 0 < Q₁)
     (hQ : Q₁ ≤ Q) {Lw : ℝ} (hL : Lw ≤ Real.exp (-((Q₁ * B) * (1 + 2 * B)))) :
     (B - cc) * ∑ i ∈ Finset.range Q, (1 - B) ^ i ≤ Q * ((B - cc) / B * (1 - Lw) / Q₁) := by

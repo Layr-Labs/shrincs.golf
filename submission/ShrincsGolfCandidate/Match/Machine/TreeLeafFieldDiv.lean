@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): the ten-word `conversionStub` and its run are dropped (the signer uses ConvShare's entry); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: the ten-word `conversionStub` and its run are dropped (the signer uses ConvShare's entry); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.

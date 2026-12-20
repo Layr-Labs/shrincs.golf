@@ -1,5 +1,4 @@
--- Modified 2026-12-19 (Yukon, verify VS): the verifier code behind the unpacker moved down by 78 words; jump words follow.
--- Modified 2026-12-19 (Yukon, verify VT): the verifier code behind the unpacker moved down by 57 words; jump words follow.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify T2): the prepare words' jump (word 217 of ht_verify) reaches 0x21f8.
 -- Modified 2026-12-19 (Yukon, verify V2): the prepare jump (word 217) targets 0x21f0.
 -- Modified 2026-12-19 (Yukon, verify V1): the prepare jump back (word 217) targets 0x30dc.
@@ -35,7 +34,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
 def CODE_ht_verify :=
-  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5510006f#32).set 95 0x9edff0ef#32).set 96 0x7850006f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x38d0006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x33d0006f#32).set 177 0x00010413#32).set 178 0x00ff44b7#32).set 179 0xc9048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x4d80006f#32
+  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x6d10006f#32).set 95 0x9edff0ef#32).set 96 0x1040106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x50d0006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x4bd0006f#32).set 177 0x00010413#32).set 178 0x00ff44b7#32).set 179 0xc9048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x4d80006f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ h.drop 147
 

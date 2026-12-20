@@ -5,12 +5,6 @@ import ShrincsGolfCandidate.Match.UnsentProgCost
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SignerCaps
 
-/-!
-# Winning reads and call domination for the cached signer
-
-The extra read is made only on fresh successes. The length proof counts
-every guard visit, even visits to the same address with the same input.
--/
 
 namespace ShrincsGolfCandidate.S2769.BudU
 
@@ -187,7 +181,6 @@ namespace Top
 
 variable {layout : Layout} {image : Program → Riscv.Image}
 
-/-- Refinement of the indexed searches suffices for the completeness theorem. -/
 theorem outputRefinesP (ok : ∀ p, ProgOkP layout image p) : OutputRefines layout image :=
   fun h p i => (ok p h i).1.trans (BudU.Again.program h p i).1
 

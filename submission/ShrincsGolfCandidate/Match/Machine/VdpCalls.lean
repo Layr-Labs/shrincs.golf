@@ -1,7 +1,6 @@
--- Modified 2026-12-19 (Yukon, verify VS): the start-up code moved down by 78 words (0x2cb8); addresses follow.
--- Modified 2026-12-19 (Yukon, verify VT): the start-up code moved down by 57 words (0x2df0); addresses follow.
--- Modified 2026-12-19 (Yukon, verify L): the row routine is at 0x2ed4 (the start-up code moved 88 words up).
--- Modified 2026-12-19 (Yukon, verify V1): row calls target 0x3034 and cost 3 + `evalCost` + `emitCost` of the retained count; `Stale` (the cells a bounded row skips hold zero) is threaded through the row groups and loops (`stale_keep`, `stale_of`); `evaluate_regs`/`emit_regs` are `evaluate`/`emit`.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
+-- Modified 2026-12-19 (Yukon, verify L): the row routine is at 0x2ed8 (the start-up code moved 88 words up).
+-- Modified 2026-12-19 (Yukon, verify V1): row calls target 0x3038 and cost 3 + `evalCost` + `emitCost` of the retained count; `Stale` (the cells a bounded row skips hold zero) is threaded through the row groups and loops (`stale_keep`, `stale_of`); `evaluate_regs`/`emit_regs` are `evaluate`/`emit`.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): a row call costs 2,676 + the copy (was 2,786): the quad loop stops at an end pointer; `evaluate_regs` takes `QuadRegs`.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -49,7 +48,7 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     decodeInstruction v = some (.base (.ADDI .x10 .x0 f)) ∧
     decodeInstruction z = some (.base (.JAL .x1 g)) ∧
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
-    addr a (3*i+2) + signExtend21 g = 0x2cb8 ∧
+    addr a (3*i+2) + signExtend21 g = 0x2e2c ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
 
 /-- Row j's cells from `4 * turns` on, which a bounded row leaves alone, hold zero. -/
@@ -84,7 +83,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x2cb8 ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x2e2c ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧
@@ -261,7 +260,7 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
 
 /-! ## Counted row loop
 
-`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x2cb8 ; add x22,x22,x23 ; sub x23,x24,x23 ;
+`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x2e2c ; add x22,x22,x23 ; sub x23,x24,x23 ;
 bne x22,x25,loop`. The row routine clobbers x5..x10, so x22 holds the retained word count of the
 next row, x23 the next increment, x24 the sum of the two alternating increments and x25 the count
 after the last looped row. -/
@@ -299,7 +298,7 @@ theorem loop_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : 
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {s : MachineState} {w p k d v c L : Nat}
     (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
@@ -331,10 +330,10 @@ theorem loop_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : 
     unfold l
     rw [show addr a 2 = b.pc + 4#64 from (addr_succ a 1).symm]
     rfl
-  -- jal x1,0x3034
+  -- jal x1,0x3038
   have lj := Steps.of_jal_ra ((CodeAt.fetch_at hc 2 c2 rfl l rfl).trans d2)
   let j := (l.setReg .x1 (l.pc + 4#64)).setPC (l.pc + signExtend21 g)
-  have jp : j.pc = 0x2cb8 := sg
+  have jp : j.pc = 0x2e2c := sg
   have j12 : j.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]
@@ -496,7 +495,7 @@ theorem loop_cont (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepCode
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -560,7 +559,7 @@ theorem loop_all (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepCode)
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -614,7 +613,7 @@ end loop
 
 /-! ## Link P4: constant-step row loop
 
-`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x2cb8 ; addi x22,x22,21 ; bne x22,x25,loop`.
+`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x2e2c ; addi x22,x22,21 ; bne x22,x25,loop`.
 The row routine clobbers x5..x10, so x22 holds the retained word count of the next row (it grows
 by 21 per row) and x25 the count after the last looped row. -/
 
@@ -631,7 +630,7 @@ theorem loopK_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g :
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {s : MachineState} {w p k d L : Nat}
     (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
@@ -662,10 +661,10 @@ theorem loopK_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g :
     unfold l
     rw [show addr a 2 = b.pc + 4#64 from (addr_succ a 1).symm]
     rfl
-  -- jal x1,0x3034
+  -- jal x1,0x3038
   have lj := Steps.of_jal_ra ((CodeAt.fetch_at hc 2 c2 rfl l rfl).trans d2)
   let j := (l.setReg .x1 (l.pc + 4#64)).setPC (l.pc + signExtend21 g)
-  have jp : j.pc = 0x2cb8 := sg
+  have jp : j.pc = 0x2e2c := sg
   have j12 : j.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
     change s.getReg .x11 + signExtend12 e = _
     rw [r,se,hwd,← BitVec.sub_eq_add_neg]
@@ -731,7 +730,7 @@ theorem loopK_cont (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepKCo
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {w p lo d L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
@@ -791,7 +790,7 @@ theorem loopK_all (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepKCod
     (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
     (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
     (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x2cb8)
+    (sg : addr a 2 + signExtend21 g = 0x2e2c)
     (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
     {w p lo d L : Nat} (n : Nat) {s : MachineState}
     (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧

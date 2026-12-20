@@ -1,3 +1,4 @@
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version, for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-19 (Yukon, verify L): one parameter block for both parities (x26 = plain chains, x31 = row stride, x23 = table base) and one mask loop; `coverage_run` takes 89 (even) / 92 (odd) steps.
 -- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
 -- Modified 2026-12-16. Read the nine coverage masks in a loop with biased cursors.
@@ -229,7 +230,7 @@ def slice (i n : Nat) := (foldWords.drop i).take n
 
 theorem run_piece {i n : Nat} {r : Result}
     (sym : symRun {} (slice i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 126) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 123) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

@@ -1,4 +1,4 @@
--- Modified 2026-12-19 (Yukon, size trim 3): doc and block comments removed to keep the submission under the 32 MiB limit; no code change.
+-- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): this file is the PR 1042 version (the verifier's tail unpacker (`vcode`, `vinstall`) as RKursatV's verifier expects it (PR 1043's version has prasincs's VC/VC2 hops); the signer part (`sgCode`, `sg_install`) is the same in both), for RKursatV's verifier (2,224 code words + 736 data bytes = 9,632 bytes); it replaces the PR 1043 version together with its header lines.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `sg_install_split`: the generator loop and its exit jump sit in dead runtime words at 0x1f90/0x20ac (were 0x71cc/0x72e8); the jumps 0x529c -> 0x1f90 and 0x20ac -> 0x52d8 are re-encoded.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the rank loop is at 0x71cc, its exit jump at 0x72e8 (signer section only).
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier's tail unpacker (Y1..Y3 section) decodes the info rows from a header/byte stream: `rfetch`, `rmid`, `rbytes`, `rrow`, `vdec_run` (1,937 steps); `Tail.vinstall` 2,488 steps, `vsgCompact` at 0xfffd48 (696 bytes), `vsg_install` 25,879 steps; imports Lz for its byte reads; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
@@ -14,6 +14,14 @@ import ShrincsGolfCandidate.Match.Machine.RankInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwGen
 import ShrincsGolfCandidate.Match.Machine.Lz
 
+/-! # The signer's rank install (`RankCwInstall`)
+
+The signer no longer stores PiHiker's pair dictionary: its second unpack pass leaves
+`sgCompact` (the masks, the 352-byte generator packet of PR 996 and the packed tail, 1,248 bytes)
+at `0xfffb20`, and `sgCode` (the 85-word generator of PR 996 followed by the 32-word tail
+unpacker) restores the original fixed tail from it.  The verifier keeps `compact`, `code` and
+`install` of `RankInstall`.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
 
@@ -27,8 +35,10 @@ set_option maxHeartbeats 1800000
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
+/-- The signer's stored rank part: masks, generator packet and packed tail. -/
 def sgCompact := masks ++ (CwGen.packet ++ Tail.packed)
 
+/-- The signer's rank install: the generator, then the tail unpacker. -/
 def sgCode := CwGen.code ++ Tail.code
 
 theorem sgCompact_len : sgCompact.length = 1248 := by
@@ -37,10 +47,13 @@ theorem sgCompact_len : sgCompact.length = 1248 := by
 theorem sgCode_len : sgCode.length = 117 := by
   rw [sgCode,List.length_append,CwGen.code_len,Tail.code_len]
 
+/-- The generated cells are PiHiker's rank stream (both are the nine rank sections). -/
 theorem cw_ranks : serial CwGen.expectedCells = ranks := by
   rw [CwGen.expected_serial_eq,ranks_parts]
   rfl
 
+/-- Restore the original fixed tail from the signer's compact part, without touching bytes
+below the masks. -/
 theorem sg_install (hc : CodeAt im pc sgCode) (hp : s.pc = pc)
     (d : DataAt sgCompact 0xfffb20 s) :
     ∃ t, Steps im s 24367 24367 t ∧ t.pc = pc+468 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
@@ -74,6 +87,9 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
 
+/-- The signer's install with the generator split around the old pair install: its 13 entry words at
+0x5268 and a jump at 0x529c to its loop, placed in dead runtime words at 0x1f90; the jump at
+the loop exit (0x20ac) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
 theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0xcf5fc06f#32])
     (hL : CodeAt im 0x1f90 (CwGen.sl 13 71)) (hjB : CodeAt im 0x20ac [0x22c0306f#32])
     (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
@@ -105,6 +121,20 @@ theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt i
 
 end ShrincsGolfCandidate.S2769.Machine.RankBoot
 
+/-! ## Yukon Y1 (cut C2), Y2 (cut C4), Y3 (cut C3) and Y6 (cut C5): the verifier's own tail unpacker
+and rank install
+
+The verifier stores twelve divisor cells (divisors 0..9, 41 and 42: 48 bytes) instead of 44
+(176 bytes): divisors 9..40 are all equal.  `Tail.vcode` (41 words) spreads the ten first cells,
+fills cells 10..42 with the value of cell 9 that the spread loop leaves in x5, overwrites cells 41
+and 42, and then restores the info block, the gap, the rounds and the zeros as `Tail.code` does,
+except that (Yukon Y6, replacing Y2's row copies) the info block is a 240-byte stream: a header
+nibble per row (byte length 0..8, or 15 = the row equals row i-32) and the row values big-endian,
+decoded by one row loop (`vdec_run`); and (Yukon Y3) the rounds store rows
+0, 1, 2 and 14 only: rows 3..14 are row 2 plus multiples of 3 << 56, then row 14 is put in place.
+Its rank part `vsgCompact` sits at 0xfffd48 (the disk is 816 bytes shorter than X2's), so the generator is
+entered through two verifier-only words (`vsgEntry`) and PR 996's relocatable core
+(`CwGen.cw_install_core`).  The signer keeps `Tail.code`, `sgCode` and `sgCompact` unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
 
@@ -117,9 +147,11 @@ open DpBoot (read_away)
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
 
-def vheadCode : List (BitVec 32) := [0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x0a048513#32]
-def vfillArgsCode : List (BitVec 32) := [0x21048513#32]
-def vfillCode : List (BitVec 32) := [0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0xfea49ae3#32]
+def vheadCode : List (BitVec 32) := [0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32]
+def vdivsFillInit : List (BitVec 32) := [0x2b048513#32, 0x0a048593#32]
+def vdivsFillLoop : List (BitVec 32) :=
+  [0x00b4f663#32, 0x00846283#32, 0x00440413#32, 0x0054b023#32,
+   0x0004b423#32, 0x01048493#32, 0xfea494e3#32]
 def vpatchCode : List (BitVec 32) :=
   [0x00846283#32, 0x00c46303#32, 0xfe54b023#32, 0xfe64b823#32, 0x01040413#32, 0x24048513#32]
 def vdecArgsCode : List (BitVec 32) := [0x00040713#32, 0x02540413#32]
@@ -132,18 +164,21 @@ def vgenArgsCode : List (BitVec 32) := [0x00300593#32, 0x03859593#32, 0x06048513
 def vgenCode : List (BitVec 32) := [0x00b282b3#32, 0x0054b023#32, 0x00848493#32, 0xfea49ae3#32]
 def vfinCode : List (BitVec 32) := [0x00043283#32, 0xfe54bc23#32, 0x00840413#32, 0x25048513#32]
 
-def vcode := vheadCode ++ divsCode ++ vfillArgsCode ++ vfillCode ++ vpatchCode ++
+/-- The verifier's tail unpacker (66 words). -/
+def vcode := vheadCode ++ vdivsFillInit ++ vdivsFillLoop ++ vpatchCode ++
   vdecArgsCode ++ vdecCode ++
   toGapCode ++ clearCode ++ vtoRoundCode ++ copyCode ++ vgenArgsCode ++ vgenCode ++ vfinCode ++
   clearCode
 
-theorem vcode_len : vcode.length = 69 := rfl
+theorem vcode_len : vcode.length = 66 := rfl
 
+/-- The stored divisor cells: divisors 0..9, 41 and 42. -/
 def vdivCells : List (BitVec 32) := divCells.take 10 ++ (divCells.drop 41).take 2
 def vinfoS : List Byte := [0x21#8,0x10#8,0x21#8,0x12#8,0x85#8,0x86#8,0x23#8,0x82#8,0x21#8,0x11#8,0x21#8,0x12#8,0x85#8,0x86#8,0x26#8,0x82#8,0xff#8,0xf1#8,0xff#8,0xff#8,0xff#8,0xff#8,0xff#8,0xf2#8,0x21#8,0x11#8,0x21#8,0x02#8,0x85#8,0x86#8,0x23#8,0x82#8,0x75#8,0x63#8,0x53#8,0x83#8,0x00#8,0x09#8,0x02#8,0x00#8,0x15#8,0x36#8,0x01#8,0xbb#8,0xb7#8,0xe0#8,0x01#8,0x01#8,0x5c#8,0xad#8,0xf9#8,0xa0#8,0x05#8,0xa7#8,0xcf#8,0x98#8,0x0d#8,0x66#8,0x9c#8,0x3d#8,0xbb#8,0xf4#8,0x1b#8,0xdf#8,0x08#8,0x26#8,0xae#8,0x57#8,0x48#8,0x52#8,0x1a#8,0xbe#8,0x9a#8,0x96#8,0xff#8,0xc1#8,0x90#8,0x02#8,0x00#8,0x25#8,0xe0#8,0x35#8,0xff#8,0xb3#8,0xb0#8,0x00#8,0xff#8,0xc1#8,0x88#8,0x0a#8,0x03#8,0xe0#8,0x09#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xdd#8,0xb7#8,0x02#8,0x01#8,0xa4#8,0x6f#8,0x4c#8,0x35#8,0xb9#8,0x4b#8,0xac#8,0xf7#8,0xfd#8,0x0e#8,0x40#8,0x07#8,0x9b#8,0xe0#8,0x1d#8,0x11#8,0xe6#8,0x44#8,0xd2#8,0x38#8,0x18#8,0xd8#8,0xb3#8,0x9f#8,0xde#8,0xf4#8,0x13#8,0x10#8,0x00#8,0xff#8,0x81#8,0xb8#8,0x03#8,0xc0#8,0x28#8,0x80#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x13#8,0x2b#8,0x40#8,0x09#8,0x01#8,0x9c#8,0x1c#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xd7#8,0x63#8,0x01#8,0x98#8,0x6f#8,0x50#8,0x79#8,0xbb#8,0x4d#8,0x01#8,0x89#8,0x82#8,0x5d#8,0xf4#8,0x91#8,0xa0#8,0x74#8,0x60#8,0x84#8,0x30#8,0x4f#8,0xcc#8,0x38#8,0x42#8,0x6b#8,0xc4#8,0x56#8,0xc0#8,0x6c#8,0xff#8,0x6e#8,0xb0#8,0x01#8,0x38#8,0x2d#8,0xe0#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x3f#8,0xff#8,0xf9#8,0x39#8,0x8d#8,0x7f#8,0xf5#8,0xa2#8,0xcb#8,0xa9#8,0xee#8,0x83#8,0x14#8,0x7c#8,0x6f#8,0xfa#8,0x0e#8,0xec#8,0x0e#8,0xfa#8,0x01#8,0x01#8,0x06#8,0x15#8,0x03#8,0x32#8,0xc3#8,0x0e#8,0x65#8,0x01#8,0xb2#8,0x85#8,0xff#8,0xff#8,0xc8#8,0xd0#8,0xb1#8,0x17#8,0x88#8,0x15#8]
 
 theorem hvinfoS : vinfoS.length = 240 := by decide +kernel
 
+/-- The stored round rows: 0, 1, 2 and 14. -/
 def vrounds := rounds.take 24 ++ rounds.drop 112
 def vpacked := limit ++ (serial vdivCells ++ (vinfoS ++ vrounds))
 
@@ -153,62 +188,59 @@ theorem hvrnd : vrounds.length = 32 := by decide +kernel
 theorem vlen : vpacked.length = 328 := by
   simp only [vpacked,List.length_append,hlimit,hvdivs,hvinfoS,hvrnd]
 
+/-- Divisor `k` is stored cell `vix k`. -/
 def vix (k : Nat) : Nat := if k < 10 then k else if k < 41 then 9 else k - 31
 
 theorem vcell : ∀ k < 43, divCells.getD k 0 = vdivCells.getD (vix k) 0 := by decide +kernel
 
 structure VHere (im : Image) (pc : Word) : Prop where
   first : CodeAt im pc vheadCode
-  expand : CodeAt im (pc+20) divsCode
-  fillArgs : CodeAt im (pc+44) vfillArgsCode
-  fill : CodeAt im (pc+48) vfillCode
-  patch : CodeAt im (pc+64) vpatchCode
-  decArgs : CodeAt im (pc+88) vdecArgsCode
-  dec : CodeAt im (pc+96) vdecCode
-  gapArgs : CodeAt im (pc+180) toGapCode
-  gap : CodeAt im (pc+184) clearCode
-  roundArgs : CodeAt im (pc+196) vtoRoundCode
-  rows : CodeAt im (pc+200) copyCode
-  genArgs : CodeAt im (pc+220) vgenArgsCode
-  gen : CodeAt im (pc+232) vgenCode
-  fin : CodeAt im (pc+248) vfinCode
-  finalPad : CodeAt im (pc+264) clearCode
+  fillInit : CodeAt im (pc+16) vdivsFillInit
+  fillLoop : CodeAt im (pc+24) vdivsFillLoop
+  patch : CodeAt im (pc+52) vpatchCode
+  decArgs : CodeAt im (pc+76) vdecArgsCode
+  dec : CodeAt im (pc+84) vdecCode
+  gapArgs : CodeAt im (pc+168) toGapCode
+  gap : CodeAt im (pc+172) clearCode
+  roundArgs : CodeAt im (pc+184) vtoRoundCode
+  rows : CodeAt im (pc+188) copyCode
+  genArgs : CodeAt im (pc+208) vgenArgsCode
+  gen : CodeAt im (pc+220) vgenCode
+  fin : CodeAt im (pc+236) vfinCode
+  finalPad : CodeAt im (pc+252) clearCode
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
 theorem vplaced (h : CodeAt im pc vcode) : VHere im pc :=
-  ⟨by have t := CodeAt.sub h 0 5 (by decide)
+  ⟨by have t := CodeAt.sub h 0 4 (by decide)
       rw [show pc+BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at t
       exact t,
-   CodeAt.sub h 5 6 (by decide),CodeAt.sub h 11 1 (by decide),CodeAt.sub h 12 4 (by decide),
-   CodeAt.sub h 16 6 (by decide),CodeAt.sub h 22 2 (by decide),CodeAt.sub h 24 21 (by decide),
-   CodeAt.sub h 45 1 (by decide),
-   CodeAt.sub h 46 3 (by decide),CodeAt.sub h 49 1 (by decide),CodeAt.sub h 50 5 (by decide),
-   CodeAt.sub h 55 3 (by decide),CodeAt.sub h 58 4 (by decide),CodeAt.sub h 62 4 (by decide),
-   CodeAt.sub h 66 3 (by decide)⟩
+   CodeAt.sub h 4 2 (by decide),CodeAt.sub h 6 7 (by decide),
+   CodeAt.sub h 13 6 (by decide),CodeAt.sub h 19 2 (by decide),CodeAt.sub h 21 21 (by decide),
+   CodeAt.sub h 42 1 (by decide),
+   CodeAt.sub h 43 3 (by decide),CodeAt.sub h 46 1 (by decide),CodeAt.sub h 47 5 (by decide),
+   CodeAt.sub h 52 3 (by decide),CodeAt.sub h 55 4 (by decide),CodeAt.sub h 59 4 (by decide),
+   CodeAt.sub h 63 3 (by decide)⟩
 
 private theorem vstop_iff {d e : Nat} (h : d ≤ e) (h' : e ≤ MEMORY_BYTES) :
     W d = W e ↔ d = e := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   rw [← BitVec.toNat_inj,W,W,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
 
-shrincs_block vheadBlock := symRun {} vheadCode 0x1000#64 6
+shrincs_block vheadBlock := symRun {} vheadCode 0x1000#64 5
 
 theorem vfirst_run (h : CodeAt im pc vheadCode) (hp : s.pc = pc)
     (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (x : DataAt limit 0xfffeb8 s) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = pc+20 ∧ Args t 0xfffeb8 0xfff7c0 0xfff860 ∧
+    ∃ t, Steps im s 4 4 t ∧ t.pc = pc+16 ∧ t.getReg .x8 = W 0xfffeb8 ∧ t.getReg .x9 = W 0xfff7c0 ∧
       DataAt (part 16) 0xfff7b0 t ∧ MemEqOutside [(0xfff7b0,0xfff7c0)] s t := by
   have step := symRun_reloc vheadBlock rfl h s hp (by
     simp only [Result.obligs,vheadBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hx8,hx9]
     decide)
   let p := vheadBlock.res.pc.eval s + (pc-0x1000#64)
   let t := vheadBlock.res.st.toState s p
-  refine ⟨t,step,bv_reloc_pc0 _ 20,⟨hx8,?_,?_⟩,?_,?_⟩
+  refine ⟨t,step,bv_reloc_pc0 _ 16,hx8,?_,?_,?_⟩
   · change s.getReg .x9 + 16#64 = _
-    rw [hx9]
-    rfl
-  · change s.getReg .x9 + 176#64 = _
     rw [hx9]
     rfl
   · intro i hi
@@ -227,6 +259,7 @@ theorem vfirst_run (h : CodeAt im pc vheadCode) (hp : s.pc = pc)
     · exact ⟨8,by decide,rfl⟩
     · exact ⟨0,by decide,rfl⟩
 
+/-- One pass of the spread loop, also naming the value it leaves in x5. -/
 theorem one_spread5 {s : MachineState} {a d e : Nat} (hc : CodeAt im pc divsCode) (hp : s.pc = pc)
     (r : Args s a d e) (ha : Enough .spread a 1) (hd : d%8 = 0) (hb : d+16 ≤ e)
     (he : e ≤ MEMORY_BYTES) :
@@ -303,6 +336,7 @@ private theorem spread_enough {a n : Nat} (h1 : a%4 = 0) (h2 : a+4*n+8 ≤ MEMOR
   unfold Enough
   simpa [Op.inc] using And.intro h1 h2
 
+/-- The spread loop (`repeat_run .spread`), also naming the value of its last cell left in x5. -/
 theorem spread5 (hc : CodeAt im pc divsCode) : ∀ (n : Nat) {s : MachineState} {a d e : Nat},
     s.pc = pc → Args s a d e → Enough .spread a (n+1) → d%8=0 → d+16*(n+1)=e →
     e ≤ MEMORY_BYTES → e ≤ a →
@@ -353,106 +387,308 @@ theorem spread5 (hc : CodeAt im pc divsCode) : ∀ (n : Nat) {s : MachineState} 
       exact preserved uf (by omega)
         (spread_enough (by omega) (by omega))
 
-shrincs_block vfillArgsBlock := symRun {} vfillArgsCode 0x1000#64 2
+shrincs_block vdivsFillInitBlock := symRun {} vdivsFillInit 0x1000#64 3
 
-theorem vfillArgs_run {a : Nat} (h : CodeAt im pc vfillArgsCode) (hp : s.pc = pc)
-    (r : Args s a 0xfff860 0xfff860) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = pc+4 ∧ Args t a 0xfff860 0xfffa70 ∧
-      t.getReg .x5 = s.getReg .x5 ∧ ∀ q, t.getMem q = s.getMem q := by
-  have step := symRun_reloc vfillArgsBlock rfl h s hp trivial
-  let p := vfillArgsBlock.res.pc.eval s + (pc-0x1000#64)
-  let t := vfillArgsBlock.res.st.toState s p
-  refine ⟨t,step,bv_reloc_pc0 _ 4,⟨r.src,r.dst,?_⟩,rfl,fun _ => rfl⟩
-  · change s.getReg .x9 + 528#64 = _
-    rw [r.dst]
-    rfl
+theorem vdivsFillInit_run {a : Nat} (h : CodeAt im pc vdivsFillInit) (hp : s.pc = pc)
+    (hx8 : s.getReg .x8 = W a) (hx9 : s.getReg .x9 = W 0xfff7c0) :
+    ∃ t, Steps im s 2 2 t ∧ t.pc = pc+8 ∧ Args t a 0xfff7c0 0xfffa70 ∧
+      t.getReg .x11 = W 0xfff860 ∧ t.getReg .x5 = s.getReg .x5 ∧
+      ∀ q, t.getMem q = s.getMem q := by
+  have step := symRun_reloc vdivsFillInitBlock rfl h s hp trivial
+  let p := vdivsFillInitBlock.res.pc.eval s + (pc-0x1000#64)
+  let t := vdivsFillInitBlock.res.st.toState s p
+  refine ⟨t,step,bv_reloc_pc0 _ 8,⟨hx8,hx9,?_⟩,?_,rfl,fun _ => rfl⟩
+  · change s.getReg .x9 + 688#64 = _
+    rw [hx9]; rfl
+  · change s.getReg .x9 + 160#64 = _
+    rw [hx9]; rfl
 
-shrincs_block vfillBlock := symRun {} vfillCode 0x1000#64 5
-
-theorem vfill_one {s : MachineState} {d e : Nat} (hc : CodeAt im pc vfillCode) (hp : s.pc = pc)
-    (h9 : s.getReg .x9 = W d) (h10 : s.getReg .x10 = W e) (hd : d%8 = 0) (hb : d+16 ≤ e)
-    (he : e ≤ MEMORY_BYTES) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = (if d+16=e then pc + W 16 else pc) ∧
-      t.getReg .x9 = W (d+16) ∧ RegsPreserved [.x9] s t ∧
-      t.getMem (W d) = s.getReg .x5 ∧ t.getMem (W (d+8)) = 0 ∧ MemEqOutside [(d,d+16)] s t := by
+private theorem vdivsFill_step {s : MachineState} {a d m e : Nat}
+    (hc : CodeAt im pc vdivsFillLoop) (hp : s.pc = pc)
+    (r : Args s a d e) (h11 : s.getReg .x11 = W m)
+    (hd : d%8 = 0) (hb : d+16 ≤ e) (he : e ≤ MEMORY_BYTES)
+    (hm_le : m ≤ MEMORY_BYTES) (ha_valid : d < m → Enough .spread a 1) :
+    ∃ t, Steps im s (if d < m then 7 else 5) (if d < m then 7 else 5) t ∧
+      t.pc = (if d+16=e then pc + W 28 else pc) ∧
+      Args t (if d < m then a+4 else a) (d+16) e ∧
+      t.getReg .x11 = W m ∧
+      t.getReg .x5 = (if d < m then Op.value .spread s a else s.getReg .x5) ∧
+      t.getMem (W d) = (if d < m then Op.value .spread s a else s.getReg .x5) ∧
+      t.getMem (W (d+8)) = 0 ∧
+      MemEqOutside [(d,d+16)] s t := by
   have nd : d+16 ≤ MEMORY_BYTES := hb.trans he
   have hm : MEMORY_BYTES = 2^24 := rfl
-  have go := symRun_reloc vfillBlock rfl hc s hp (by
-    simp only [Result.obligs,vfillBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h9,W]
-    repeat' first | apply And.intro | apply safeWord <;> first | assumption | decide | omega)
-  let p := vfillBlock.res.pc.eval s + (pc-0x1000#64)
-  let t := vfillBlock.res.st.toState s p
-  have dn : s.getReg .x9 + 16#64 = W (d+16) := by rw [h9,W,W,BitVec.ofNat_add]
-  have ne : W d ≠ W d + 8#64 := by
-    rw [W,bv_ofNat_add]
-    intro z
-    have hi := congrArg BitVec.toNat z
-    rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)] at hi
-    omega
-  refine ⟨t,go,?_,dn,SymState.regsPreserved (st := vfillBlock.res.st) rfl s p,?_,?_,?_⟩
-  · change t.pc = if d+16=e then pc+16#64 else pc
-    dsimp only [t,SymState.toState_pc,p]
-    simp only [vfillBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,dn,h10,vstop_iff hb he]
-    split_ifs
-    · simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4112#64 16#64 rfl
-    · simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4096#64 0#64 rfl
-  · rw [show t = vfillBlock.res.st.toState s p from rfl,SymState.toState_getMem]
-    simp only [vfillBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,h9,BitVec.add_zero,
-      ne,Ne.symm ne,if_true,if_false]
-  · rw [show t = vfillBlock.res.st.toState s p from rfl,SymState.toState_getMem]
-    simp only [vfillBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,h9,BitVec.add_zero,
-      show W (d+8) = W d + 8#64 by rw [W,W,BitVec.ofNat_add],ne,Ne.symm ne,if_true,if_false]
-    rfl
-  · apply region s p .x9 h9 (len:=16) nd
-    intro kv hk
-    simp only [vfillBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
-    rcases hk with rfl | rfl
-    · exact ⟨8,by decide,rfl⟩
-    · exact ⟨0,by decide,rfl⟩
+  have hdd8 : accessValid (W d) 8 = true := by
+    apply accessValid_of_nat <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> omega
+  have hdd8' : accessValid (W (d+8)) 8 = true := by
+    apply accessValid_of_nat <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> omega
+  have ne : W d ≠ W (d+8) := by
+    intro z; have hi := congrArg BitVec.toNat z
+    rw [W,W,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)] at hi; omega
+  have bgeu_f : fetch im s = some (.base (.BGEU .x9 .x11 12#13)) :=
+    (CodeAt.fetch_at hc 0 0x00b4f663#32 rfl s (by simpa using hp)).trans rfl
+  by_cases lt : d < m
+  · simp only [if_pos lt]
+    have ha := ha_valid lt
+    have bound : a+4+8 ≤ MEMORY_BYTES := ha.2
+    have aa : a%4 = 0 := ha.1
+    have cmp_false : (s.getReg .x9).ult (s.getReg .x11) = true := by
+      simp only [BitVec.ult, decide_eq_true_eq]
+      rw [r.dst, h11, W, W, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]; omega
+    let s1 := s.setPC (pc + 4)
+    have st1 : Steps im s 1 1 s1 := by
+      refine Steps.step bgeu_f ?_ (Steps.refl _)
+      simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, cmp_false, hp, s1]
+    have lwu_f : fetch im s1 = some (.base (.LWU .x5 .x8 8#12)) :=
+      (CodeAt.fetch_at hc 1 0x00846283#32 rfl s1 (by change (pc + 4) = _; rfl)).trans rfl
+    have valid_a : accessValid (W (a+8)) 4 = true := by
+      apply accessValid_of_nat <;> rw [W,bv_ofNat_toNat_of_lt (by omega)] <;> omega
+    have add_a : s.getReg .x8 + 8#64 = W (a+8) := by
+      rw [r.src, W, W, BitVec.ofNat_add]
+    let s2 := (s1.setReg .x5 ((read s (a+8)).zeroExtend 64)).setPC (pc + 8)
+    have st2 : Steps im s1 1 1 s2 := by
+      refine Steps.step lwu_f ?_ (Steps.refl _)
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
+        show signExtend12 8#12 = 8#64 from rfl,
+        show s1.getReg .x8 = s.getReg .x8 from rfl,
+        show s1.getWord32 = s.getWord32 from rfl,
+        show s1.pc = pc + 4#64 from rfl,
+        add_a, valid_a, if_true, s2, read,
+        BitVec.add_assoc, show (4#64:Word)+4#64=8#64 from rfl]
+      rfl
+    have addi8_f : fetch im s2 = some (.base (.ADDI .x8 .x8 4#12)) :=
+      (CodeAt.fetch_at hc 2 0x00440413#32 rfl s2 (by change (pc + 8) = _; rfl)).trans rfl
+    let s3 := (s2.setReg .x8 (W (a+4))).setPC (pc + 12)
+    have st3 : Steps im s2 1 1 s3 := by
+      refine Steps.step addi8_f ?_ (Steps.refl _)
+      have : s2.getReg .x8 + 4#64 = W (a+4) := by
+        change s.getReg .x8 + 4#64 = _; rw [r.src, W, W, BitVec.ofNat_add]
+      simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, this,
+        show s2.pc = pc + 8#64 from rfl, s3, BitVec.add_assoc,
+        show signExtend12 4#12 = 4#64 from rfl, show (8#64:Word)+4#64=12#64 from rfl]
+    have sd0_f : fetch im s3 = some (.base (.SD .x9 .x5 0#12)) :=
+      (CodeAt.fetch_at hc 3 0x0054b023#32 rfl s3 (by change (pc + 12) = _; rfl)).trans rfl
+    let s4 := (s3.setMem (W d) (Op.value .spread s a)).setPC (pc + 16)
+    have st4 : Steps im s3 1 1 s4 := by
+      refine Steps.step sd0_f ?_ (Steps.refl _)
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
+        show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero,
+        show s3.getReg .x9 = s.getReg .x9 from rfl,
+        show s3.getReg .x5 = (read s (a+8)).zeroExtend 64 from rfl,
+        show s3.pc = pc + 12#64 from rfl,
+        r.dst, hdd8, if_true, s4, Op.value, BitVec.add_assoc,
+        show (12#64:Word)+4#64=16#64 from rfl]
+      rfl
+    have sd8_f : fetch im s4 = some (.base (.SD .x9 .x0 8#12)) :=
+      (CodeAt.fetch_at hc 4 0x0004b423#32 rfl s4 (by change (pc + 16) = _; rfl)).trans rfl
+    let s5 := (s4.setMem (W (d+8)) 0#64).setPC (pc + 20)
+    have st5 : Steps im s4 1 1 s5 := by
+      refine Steps.step sd8_f ?_ (Steps.refl _)
+      have ad8 : s4.getReg .x9 + 8#64 = W (d+8) := by
+        change s.getReg .x9 + 8#64 = _; rw [r.dst, W, W, BitVec.ofNat_add]
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
+        show signExtend12 8#12 = 8#64 from rfl,
+        show s4.getReg .x0 = 0#64 from rfl,
+        show s4.pc = pc + 16#64 from rfl,
+        ad8, hdd8', if_true, s5, BitVec.add_assoc,
+        show (16#64:Word)+4#64=20#64 from rfl]
+      rfl
+    have addi9_f : fetch im s5 = some (.base (.ADDI .x9 .x9 16#12)) :=
+      (CodeAt.fetch_at hc 5 0x01048493#32 rfl s5 (by change (pc + 20) = _; rfl)).trans rfl
+    let s6 := (s5.setReg .x9 (W (d+16))).setPC (pc + 24)
+    have st6 : Steps im s5 1 1 s6 := by
+      refine Steps.step addi9_f ?_ (Steps.refl _)
+      have ad16 : s5.getReg .x9 + 16#64 = W (d+16) := by
+        change s.getReg .x9 + 16#64 = _; rw [r.dst, W, W, BitVec.ofNat_add]
+      simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, ad16,
+        show s5.pc = pc + 20#64 from rfl, s6, BitVec.add_assoc,
+        show signExtend12 16#12 = 16#64 from rfl, show (20#64:Word)+4#64=24#64 from rfl]
+    have bne_f : fetch im s6 = some (.base (.BNE .x9 .x10 8168#13)) :=
+      (CodeAt.fetch_at hc 6 0xfea494e3#32 rfl s6 (by change (pc + 24) = _; rfl)).trans rfl
+    let t := s6.setPC (if d+16=e then pc + W 28 else pc)
+    have st7 : Steps im s6 1 1 t := by
+      refine Steps.step bne_f ?_ (Steps.refl _)
+      have : (s6.getReg .x9 != s6.getReg .x10) = !(decide (d+16=e)) := by
+        change (W (d+16) != s.getReg .x10) = _
+        rw [r.stop]; by_cases h : d+16=e <;> simp [h, vstop_iff hb he]
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, this, t]
+      by_cases h : d+16=e
+      · simp [h, show s6.pc = pc + 24#64 from rfl, BitVec.add_assoc, W]
+      · simp [h, show s6.pc = pc + 24#64 from rfl, BitVec.add_assoc,
+          show signExtend13 8168#13 = (-24 : Word) from rfl]
+    refine ⟨t, st1.trans (st2.trans (st3.trans (st4.trans (st5.trans (st6.trans st7))))), rfl,
+      ⟨by rfl, by rfl, r.stop⟩, h11, by rfl, ?_, by simp [t, s6, s5, s4, ne], ?_⟩
+    · simp [t, s6, s5, s4, ne]
+    · intro q hq
+      have hq' : ¬(d ≤ q.toNat ∧ q.toNat < d+16) := by
+        have := hq (d, d+16) List.mem_cons_self; omega
+      have hne0 : q ≠ W d := fun heq => hq' (by rw [heq, W, bv_ofNat_toNat_of_lt (by omega)]; omega)
+      have hne8 : q ≠ W (d+8) := fun heq => hq' (by rw [heq, W, bv_ofNat_toNat_of_lt (by omega)]; omega)
+      simp [t, s6, s5, s4, s3, s2, s1, hne0, hne8]
+  · simp only [if_neg lt]
+    have cmp_true : (s.getReg .x9).ult (s.getReg .x11) = false := by
+      simp only [BitVec.ult, decide_eq_false_iff_not]
+      rw [r.dst, h11, W, W, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]; omega
+    let s3 := s.setPC (pc + 12)
+    have st1 : Steps im s 1 1 s3 := by
+      refine Steps.step bgeu_f ?_ (Steps.refl _)
+      simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, cmp_true, hp, s3,
+        show signExtend13 12#13 = 12#64 from rfl]
+    have sd0_f : fetch im s3 = some (.base (.SD .x9 .x5 0#12)) :=
+      (CodeAt.fetch_at hc 3 0x0054b023#32 rfl s3 (by change (pc + 12) = _; rfl)).trans rfl
+    let s4 := (s3.setMem (W d) (s.getReg .x5)).setPC (pc + 16)
+    have st4 : Steps im s3 1 1 s4 := by
+      refine Steps.step sd0_f ?_ (Steps.refl _)
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
+        show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero,
+        show s3.getReg .x9 = s.getReg .x9 from rfl,
+        show s3.getReg .x5 = s.getReg .x5 from rfl,
+        show s3.pc = pc + 12#64 from rfl,
+        r.dst, hdd8, if_true, s4, BitVec.add_assoc,
+        show (12#64:Word)+4#64=16#64 from rfl]
+      rfl
+    have sd8_f : fetch im s4 = some (.base (.SD .x9 .x0 8#12)) :=
+      (CodeAt.fetch_at hc 4 0x0004b423#32 rfl s4 (by change (pc + 16) = _; rfl)).trans rfl
+    let s5 := (s4.setMem (W (d+8)) 0#64).setPC (pc + 20)
+    have st5 : Steps im s4 1 1 s5 := by
+      refine Steps.step sd8_f ?_ (Steps.refl _)
+      have ad8 : s4.getReg .x9 + 8#64 = W (d+8) := by
+        change s.getReg .x9 + 8#64 = _; rw [r.dst, W, W, BitVec.ofNat_add]
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr,
+        show signExtend12 8#12 = 8#64 from rfl,
+        show s4.getReg .x0 = 0#64 from rfl,
+        show s4.pc = pc + 16#64 from rfl,
+        ad8, hdd8', if_true, s5, BitVec.add_assoc,
+        show (16#64:Word)+4#64=20#64 from rfl]
+      rfl
+    have addi9_f : fetch im s5 = some (.base (.ADDI .x9 .x9 16#12)) :=
+      (CodeAt.fetch_at hc 5 0x01048493#32 rfl s5 (by change (pc + 20) = _; rfl)).trans rfl
+    let s6 := (s5.setReg .x9 (W (d+16))).setPC (pc + 24)
+    have st6 : Steps im s5 1 1 s6 := by
+      refine Steps.step addi9_f ?_ (Steps.refl _)
+      have ad16 : s5.getReg .x9 + 16#64 = W (d+16) := by
+        change s.getReg .x9 + 16#64 = _; rw [r.dst, W, W, BitVec.ofNat_add]
+      simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, ad16,
+        show s5.pc = pc + 20#64 from rfl, s6, BitVec.add_assoc,
+        show signExtend12 16#12 = 16#64 from rfl, show (20#64:Word)+4#64=24#64 from rfl]
+    have bne_f : fetch im s6 = some (.base (.BNE .x9 .x10 8168#13)) :=
+      (CodeAt.fetch_at hc 6 0xfea494e3#32 rfl s6 (by change (pc + 24) = _; rfl)).trans rfl
+    let t := s6.setPC (if d+16=e then pc + W 28 else pc)
+    have st7 : Steps im s6 1 1 t := by
+      refine Steps.step bne_f ?_ (Steps.refl _)
+      have : (s6.getReg .x9 != s6.getReg .x10) = !(decide (d+16=e)) := by
+        change (W (d+16) != s.getReg .x10) = _
+        rw [r.stop]; by_cases h : d+16=e <;> simp [h, vstop_iff hb he]
+      simp only [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, this, t]
+      by_cases h : d+16=e
+      · simp [h, show s6.pc = pc + 24#64 from rfl, BitVec.add_assoc, W]
+      · simp [h, show s6.pc = pc + 24#64 from rfl, BitVec.add_assoc,
+          show signExtend13 8168#13 = (-24 : Word) from rfl]
+    refine ⟨t, st1.trans (st4.trans (st5.trans (st6.trans st7))), rfl,
+      ⟨r.src, by rfl, r.stop⟩, h11, by rfl, ?_, by simp [t, s6, s5, s4, ne], ?_⟩
+    · simp [t, s6, s5, s4, ne]
+    · intro q hq
+      have hq' : ¬(d ≤ q.toNat ∧ q.toNat < d+16) := by
+        have := hq (d, d+16) List.mem_cons_self; omega
+      have hne0 : q ≠ W d := fun heq => hq' (by rw [heq, W, bv_ofNat_toNat_of_lt (by omega)]; omega)
+      have hne8 : q ≠ W (d+8) := fun heq => hq' (by rw [heq, W, bv_ofNat_toNat_of_lt (by omega)]; omega)
+      simp [t, s6, s5, s4, s3, hne0, hne8]
 
-theorem vfill_run (hc : CodeAt im pc vfillCode) : ∀ (n : Nat) {s : MachineState} {d : Nat},
-    s.pc = pc → s.getReg .x9 = W d → s.getReg .x10 = W (d+16*(n+1)) → d%8=0 →
-    d+16*(n+1) ≤ MEMORY_BYTES →
-    ∃ t, Steps im s (4*(n+1)) (4*(n+1)) t ∧ t.pc = pc + W 16 ∧ t.getReg .x9 = W (d+16*(n+1)) ∧
-      RegsPreserved [.x9] s t ∧
+theorem vdivsFill_spread (hc : CodeAt im pc vdivsFillLoop) : ∀ (n : Nat) {s : MachineState} {a d m e : Nat},
+    s.pc = pc → Args s a d e → s.getReg .x11 = W m → Enough .spread a (n+1) →
+    d%8 = 0 → d+16*(n+1) ≤ e → d+16*(n+1) ≤ m → m ≤ MEMORY_BYTES → e ≤ MEMORY_BYTES → e ≤ a →
+    ∃ t, Steps im s (7*(n+1)) (7*(n+1)) t ∧ t.pc = (if d+16*(n+1)=e then pc + W 28 else pc) ∧
+      Args t (a+4*(n+1)) (d+16*(n+1)) e ∧ t.getReg .x11 = W m ∧
+      Written .spread a d (n+1) s t ∧ MemEqOutside [(d,d+16*(n+1))] s t ∧
+      t.getReg .x5 = Op.value .spread s (a+4*n) := by
+  intro n
+  induction n with
+  | zero =>
+    intro s a d m e hp r h11 ha hd hb hm1 hm2 he below
+    have hm_le : m ≤ MEMORY_BYTES := hm2
+    have hdm : d < m := by omega
+    have ha1 : Enough .spread a 1 := spread_enough (by simp [Enough, Op.inc] at ha; omega) (by simp [Enough, Op.inc] at ha; omega)
+    obtain ⟨t,st,tp,tr,t11,t5,m0,m8,tf⟩ := vdivsFill_step hc hp r h11 hd (by omega) he hm_le (fun _ => ha1)
+    rw [if_pos hdm] at st tr t5 m0
+    refine ⟨t, by simpa using st, by simpa using tp, by simpa using tr, t11, ?_, by simpa using tf, by simpa using t5⟩
+    intro i hi j hj
+    obtain rfl : i = 0 := by omega
+    have : j = 0 ∨ j = 1 := by simp [Op.pitch] at hj; omega
+    rcases this with rfl | rfl
+    · simpa [Op.pitch, Op.inc] using m0
+    · simpa [Op.pitch, Op.inc] using m8
+  | succ n ih =>
+    intro s a d m e hp r h11 ha hd hb hm1 hm2 he below
+    have hdm : d < m := by omega
+    have ha1 : Enough .spread a 1 := spread_enough (by simp [Enough, Op.inc] at ha; omega) (by simp [Enough, Op.inc] at ha; omega)
+    obtain ⟨u,su,up,ur,u11,u5,um0,um8,uf⟩ := vdivsFill_step hc hp r h11 hd (by omega) he hm2 (fun _ => ha1)
+    rw [if_pos hdm] at su ur u5 um0
+    rw [if_neg (by omega)] at up
+    have ha_next : Enough .spread (a + 4) (n + 1) := by
+      simp only [Enough, Op.inc, if_true] at ha ⊢
+      exact ⟨by omega, by omega⟩
+    obtain ⟨t,ut,tp,tr,t11,tw,tf,t5⟩ := ih up ur u11 ha_next (by omega) (by omega) (by omega) hm2 he (by omega)
+    refine ⟨t, ?_, by simpa [show d+16+16*(n+1) = d+16*(n+1+1) by omega] using tp,
+      by simpa [show a+4+4*(n+1) = a+4*(n+1+1) by omega, show d+16+16*(n+1) = d+16*(n+1+1) by omega] using tr,
+      t11, ?_, ?_, ?_⟩
+    · rw [show 7*(n+1+1) = 7+7*(n+1) by omega]; exact su.trans ut
+    · rintro (_|i) hi j hj
+      · have : j = 0 ∨ j = 1 := by simp [Op.pitch] at hj; omega
+        have hm : MEMORY_BYTES = 2^24 := rfl
+        rcases this with rfl | rfl
+        · simpa [Op.pitch] using (read_away tf (by omega) (by omega)).trans um0
+        · simpa [Op.pitch] using (read_away tf (by omega) (by omega)).trans um8
+      · have v := tw i (by omega) j hj
+        simp only [Op.inc] at v ⊢
+        have ha_mod : (a + 4 + 4 * i) % 4 = 0 := by simp [Enough, Op.inc] at ha; omega
+        have he_mem : a + 4 + 4 * i + 12 ≤ MEMORY_BYTES := by simp [Enough, Op.inc] at ha; omega
+        have hp_val : Op.value .spread u (a + 4 + 4 * i) = Op.value .spread s (a + 4 + 4 * i) :=
+          preserved uf (by omega) (spread_enough ha_mod he_mem)
+        rw [hp_val] at v
+        simpa [Op.pitch, show d+16*(i+1) = d+16+16*i by omega, show a+4*(i+1) = a+4+4*i by omega] using v
+    · simpa [show d+16+16*(n+1) = d+16*(n+1+1) by omega] using merge uf tf (by omega) (by omega)
+    · rw [t5, show a+4+4*n = a+4*(n+1) by omega]
+      exact preserved uf (by omega) (spread_enough (by simp [Enough, Op.inc] at ha; omega) (by simp [Enough, Op.inc] at ha; omega))
+
+theorem vdivsFill_fill (hc : CodeAt im pc vdivsFillLoop) : ∀ (n : Nat) {s : MachineState} {a d m : Nat},
+    s.pc = pc → Args s a d (d+16*(n+1)) → s.getReg .x11 = W m → m ≤ d →
+    d%8 = 0 → d+16*(n+1) ≤ MEMORY_BYTES →
+    ∃ t, Steps im s (5*(n+1)) (5*(n+1)) t ∧ t.pc = pc + W 28 ∧
+      Args t a (d+16*(n+1)) (d+16*(n+1)) ∧ t.getReg .x11 = W m ∧
       (∀ i < n+1, t.getMem (W (d+16*i)) = s.getReg .x5 ∧ t.getMem (W (d+16*i+8)) = 0) ∧
       MemEqOutside [(d,d+16*(n+1))] s t := by
   intro n
   induction n with
   | zero =>
-    intro s d hp h9 h10 hd hb
-    obtain ⟨t,st,tp,t9,tr,m0,m8,tf⟩ := vfill_one hc hp h9 h10 hd (by omega) hb
+    intro s a d m hp r h11 hm_le hd hb
+    obtain ⟨t,st,tp,tr,t11,t5,m0,m8,tf⟩ := vdivsFill_step hc hp r h11 hd (by omega) hb (by omega) (fun h => absurd h (by omega))
+    rw [if_neg (by omega)] at st tr t5 m0
     rw [if_pos (by omega)] at tp
-    refine ⟨t,st,tp,t9,tr,?_,tf⟩
-    intro i hi
-    obtain rfl : i = 0 := by omega
-    simpa using And.intro m0 m8
+    refine ⟨t, by simpa using st, tp, by simpa using tr, t11, ?_, by simpa using tf⟩
+    intro i hi; obtain rfl : i = 0 := by omega
+    exact ⟨by simpa using m0, by simpa using m8⟩
   | succ n ih =>
-    intro s d hp h9 h10 hd hb
-    obtain ⟨u,su,up,u9,ur,m0,m8,uf⟩ := vfill_one hc hp h9 h10 hd (by omega) hb
+    intro s a d m hp r h11 hm_le hd hb
+    obtain ⟨u,su,up,ur,u11,u5,um0,um8,uf⟩ := vdivsFill_step hc hp r h11 hd (by omega) hb (by omega) (fun h => absurd h (by omega))
+    rw [if_neg (by omega)] at su ur u5 um0
     rw [if_neg (by omega)] at up
-    have u10 : u.getReg .x10 = W ((d+16)+16*(n+1)) := by
-      rw [ur .x10 (by decide),h10,show d+16*(n+1+1) = (d+16)+16*(n+1) by omega]
-    obtain ⟨t,ut,tp,t9,tr,tw,tf⟩ := ih up u9 u10 (by omega) (by omega)
+    have ur' : Args u a (d+16) ((d+16)+16*(n+1)) := by
+      refine ⟨ur.src, ur.dst, by rw [ur.stop]; congr 1; omega⟩
+    obtain ⟨t,ut,tp,tr,t11,tw,tf⟩ := ih up ur' u11 (by omega) (by omega) (by omega)
     have tf' := merge uf tf (by omega) (by omega)
     rw [show d+16+16*(n+1) = d+16*(n+1+1) by omega] at tf'
-    refine ⟨t,?_,tp,?_,?_,?_,tf'⟩
-    · rw [show 4*(n+1+1) = 4+4*(n+1) by omega]
-      exact su.trans ut
-    · rw [t9,show d+16*(n+1+1) = (d+16)+16*(n+1) by omega]
-    · intro r hr
-      rw [tr r hr,ur r hr]
-    · rintro (_|i) hi
-      · simp only [Nat.mul_zero,Nat.add_zero]
-        exact ⟨(read_away tf (by omega) (by omega)).trans m0,
-          (read_away tf (by omega) (by omega)).trans m8⟩
-      · obtain ⟨v0,v8⟩ := tw i (by omega)
-        rw [ur .x5 (by decide)] at v0
-        rw [show d+16*(i+1) = (d+16)+16*i by omega]
-        exact ⟨v0,v8⟩
+    refine ⟨t, by rw [show 5*(n+1+1) = 5+5*(n+1) by omega]; exact su.trans ut, tp,
+      by simpa [show d+16+16*(n+1) = d+16*(n+1+1) by omega] using tr, t11, ?_, tf'⟩
+    rintro (_|i) hi
+    · simpa using And.intro ((read_away tf (by omega) (by omega)).trans um0) ((read_away tf (by omega) (by omega)).trans um8)
+    · obtain ⟨v0,v8⟩ := tw i (by omega)
+      rw [u5] at v0
+      simpa [show d+16*(i+1) = d+16+16*i by omega] using And.intro v0 v8
 
 shrincs_block vpatchBlock := symRun {} (vpatchCode.drop 2) 0x1000#64 5
 
+/-- Cells 41 and 42: two loads from the stored cells, two stores below x9, then the info block
+arguments (`addi x8,x8,16 ; addi x10,x9,576`). -/
 theorem vpatch_run {s : MachineState} (hc : CodeAt im pc vpatchCode) (hp : s.pc = pc)
     (h8 : s.getReg .x8 = W 0xfffee0) (h9 : s.getReg .x9 = W 0xfffa70) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = pc+24 ∧ Args t 0xfffef0 0xfffa70 0xfffcb0 ∧
@@ -547,6 +783,7 @@ theorem vpatch_run {s : MachineState} (hc : CodeAt im pc vpatchCode) (hp : s.pc 
     rcases hk with rfl | rfl <;> rintro rfl <;>
       simp only [Addr.eval,E.eval,BinOp.eval,w9] at out <;> exact absurd out (by decide)
 
+/-- One pass of the copy loop, also naming the value it leaves in x5. -/
 theorem one_copy5 {s : MachineState} {a d e : Nat} (hc : CodeAt im pc copyCode) (hp : s.pc = pc)
     (r : Args s a d e) (ha : Enough .copy a 1) (hd : d%8 = 0) (hb : d+8 ≤ e)
     (he : e ≤ MEMORY_BYTES) :
@@ -591,6 +828,7 @@ private theorem copy_enough {a n : Nat} (h1 : a%8 = 0) (h2 : a+8*n ≤ MEMORY_BY
   unfold Enough
   simpa [Op.inc] using And.intro h1 h2
 
+/-- The copy loop (`repeat_run .copy`), also naming the value of its last row left in x5. -/
 theorem copy5 (hc : CodeAt im pc copyCode) : ∀ (n : Nat) {s : MachineState} {a d e : Nat},
     s.pc = pc → Args s a d e → Enough .copy a (n+1) → d%8=0 → d+8*(n+1)=e →
     e ≤ MEMORY_BYTES → e ≤ a →
@@ -667,6 +905,7 @@ theorem vtoRound_run {a : Nat} (h : CodeAt im pc vtoRoundCode) (hp : s.pc = pc)
     rw [r.dst]
     rfl
 
+/-- The step of the round rows 2..13: `3 << 56`. -/
 abbrev rstep : Nat := 216172782113783808
 
 shrincs_block vgenArgsBlock := symRun {} vgenArgsCode 0x1000#64 4
@@ -715,6 +954,7 @@ theorem vgen_one {s : MachineState} {d e : Nat} (hc : CodeAt im pc vgenCode) (hp
     simp only [vgenBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
 
+/-- The round generator: rows `d ..` get x5 + (i+1) * (3 << 56). -/
 theorem vgen_run (hc : CodeAt im pc vgenCode) : ∀ (n : Nat) {s : MachineState} {d : Nat},
     s.pc = pc → s.getReg .x9 = W d → s.getReg .x10 = W (d+8*(n+1)) → s.getReg .x11 = W rstep →
     d%8=0 → d+8*(n+1) ≤ MEMORY_BYTES →
@@ -761,6 +1001,7 @@ theorem vgen_run (hc : CodeAt im pc vgenCode) : ∀ (n : Nat) {s : MachineState}
 
 shrincs_block vfinBlock := symRun {} vfinCode 0x1000#64 5
 
+/-- Row 14 from the stored part, then the arguments of the final clear. -/
 theorem vfin_run {s : MachineState} (hc : CodeAt im pc vfinCode) (hp : s.pc = pc)
     (h8 : s.getReg .x8 = W 0xfffff8) (h9 : s.getReg .x9 = W 0xfffdb0) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc+16 ∧ Args t 0x1000000 0xfffdb0 0x1000000 ∧
@@ -796,9 +1037,12 @@ theorem round_gen : ∀ k < 11,
     row rounds (3+k) = row (rounds.take 24) 2 + W ((k+1)*rstep) := by decide +kernel
 theorem round_top : row (rounds.drop 112) 0 = row rounds 14 := by decide +kernel
 
+/-! ### Yukon Y6 (cut C5): the info rows as a header-nibble / big-endian byte stream -/
 
 variable {i : Nat}
 
+/-- The stored info stream: 36 header bytes (a nibble per row: byte length 0..8, or 15 = row i-32),
+a zero byte, then the row values big-endian. -/
 def sbyte (k : Nat) : Word := (vinfoS.getD k 0).zeroExtend 64
 def hdrW (i : Nat) : Word :=
   if i % 2 = 0 then sbyte (i/2) &&& 15#64 else (sbyte (i/2) >>> 4) &&& 15#64
@@ -850,6 +1094,7 @@ theorem vdecArgs_run (h : CodeAt im pc vdecArgsCode) (hp : s.pc = pc)
   · change s.getReg .x8 + 37#64 = _
     rw [r.src]; rfl
 
+/-- The registers at the top of the row loop, before row `i`. -/
 structure RowRegs (s : MachineState) (i : Nat) : Prop where
   dst : s.getReg .x9 = W (0xfffa70 + 8*i)
   stop : s.getReg .x10 = W 0xfffcb0
@@ -870,6 +1115,7 @@ shrincs_block rvarBlock := symRun {} ((vdecCode.drop 10).take 3) 0x1000#64 3
 shrincs_block rbyteBlock := symRun {} ((vdecCode.drop 14).take 4) 0x1000#64 4
 shrincs_block rstBlock := symRun {} ((vdecCode.drop 18).take 3) 0x1000#64 3
 
+/-- Fetch the header nibble of row `i` (7 steps on even rows, 5 on odd rows). -/
 theorem rfetch (hc : CodeAt im pc vdecCode) (hp : s.pc = pc) (hi : i < 72)
     (r : RowRegs s i) (d : RowData s i) :
     ∃ u, Steps im s (if i % 2 = 0 then 7 else 5) (if i % 2 = 0 then 7 else 5) u ∧ u.pc = pc + 28 ∧
@@ -937,6 +1183,7 @@ theorem rfetch (hc : CodeAt im pc vdecCode) (hp : s.pc = pc) (hi : i < 72)
     · change s.getReg .x14 = _
       rw [r.hp,show (i+1)/2 = (i+2)/2 by omega]
 
+/-- The byte loop: `n+1` bytes big-endian into x5. -/
 theorem rbytes (hc : CodeAt im pc vdecCode) :
     ∀ (n : Nat) {s : MachineState} {p : Nat} {acc : Word},
       DataAt vinfoS 0xfffef0 s → s.pc = pc + 52 → s.getReg .x8 = W (0xfffef0 + p) →
@@ -1026,6 +1273,7 @@ theorem rbytes (hc : CodeAt im pc vdecCode) :
     · intro r hr
       rw [tr r hr,ur r hr]
 
+/-- From the header test (pc+28) to the store (pc+72): the row value in x5. -/
 theorem rmid (hc : CodeAt im pc vdecCode) (hp : s.pc = pc + 28) (hi : i < 72)
     (u16 : s.getReg .x16 = hdrW i) (u6 : s.getReg .x6 = 15#64)
     (u8 : s.getReg .x8 = W (0xfffef0 + (37 + voff i))) (u9 : s.getReg .x9 = W (0xfffa70 + 8*i))
@@ -1238,10 +1486,11 @@ private theorem vspread_val {s : MachineState} (c : Stream s 0xfffec0 vdivCells)
   simp only [Op.value,show 0xfffeb8 + 4*k + 8 = 0xfffec0 + 4*k by omega,v]
   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by rw [hvdiv]; exact hk),Option.getD_some]
 
+/-- Restore the original tail from the verifier's 328-byte packed form (2,531 steps). -/
 theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
     (hx8 : s.getReg .x8 = W 0xfffeb8) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (ld : DataAt vpacked 0xfffeb8 s) :
-    ∃ t, Steps im s 2488 2488 t ∧ t.pc = pc+276 ∧ DataAt layout 0xfff7b0 t ∧
+    ∃ t, Steps im s 2531 2531 t ∧ t.pc = pc+264 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0,0x1000000)] s t := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   have hR3 : (rounds.take 24).length = 24 := by decide +kernel
@@ -1253,34 +1502,35 @@ theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
   unfold vrounds at z
   obtain ⟨zR,z14⟩ := DpBoot.split_data (b:=0xfffff8) z (by rw [hR3]) (by rw [hR3])
   have h := vplaced hc
-  obtain ⟨s1,t1,p1,r1,d1,f1⟩ := vfirst_run h.first hp hx8 hx9 l
+  obtain ⟨s1,t1,p1,hx81,hx91,d1,f1⟩ := vfirst_run h.first hp hx8 hx9 l
   have d' := keep d f1 (by rw [hvdivs];decide) (by right;decide)
-  obtain ⟨s2,t2,p2,r2,w2,f2,x2⟩ := spread5 h.expand 9 (s:=s1) (a:=0xfffeb8) (d:=0xfff7c0)
-    (e:=0xfff860) p1 r1 (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide)
-  rw [BitVec.add_assoc] at p2
-  obtain ⟨s3,t3,p3,r3,x3,m3⟩ := vfillArgs_run h.fillArgs p2 r2
-  rw [BitVec.add_assoc] at p3
-  obtain ⟨s4,t4,p4,r4,g4,w4,f4⟩ := vfill_run h.fill 32 (s:=s3) (d:=0xfff860) p3 r3.dst
-    (by rw [r3.stop]) (by decide) (by decide)
+  obtain ⟨s1b,t1b,p1b,r1b,h11b,_,m1b⟩ := vdivsFillInit_run h.fillInit p1 hx81 hx91
+  rw [BitVec.add_assoc] at p1b
+  obtain ⟨s2,t2,p2,r2,h112,w2,f2,x2⟩ := vdivsFill_spread h.fillLoop 9 (s:=s1b) (a:=0xfffeb8) (d:=0xfff7c0)
+    (m:=0xfff860) (e:=0xfffa70) p1b r1b h11b (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  rw [if_neg (by decide)] at p2
+  obtain ⟨s4,t4,p4,r4,h114,w4,f4⟩ := vdivsFill_fill h.fillLoop 32 (s:=s2) (a:=0xfffee0) (d:=0xfff860)
+    (m:=0xfff860) p2 r2 h112 (by decide) (by decide) (by decide)
   rw [BitVec.add_assoc] at p4
-  have x84 : s4.getReg .x8 = W 0xfffee0 := (g4 .x8 (by decide)).trans r3.src
-  obtain ⟨s5,t5,p5,r5,v50,v58,v60,v68,f5⟩ := vpatch_run h.patch p4 x84 r4
+  have x84 : s4.getReg .x8 = W 0xfffee0 := r4.src
+  have x94 : s4.getReg .x9 = W 0xfffa70 := r4.dst
+  obtain ⟨s5,t5,p5,r5,v50,v58,v60,v68,f5⟩ := vpatch_run h.patch p4 x84 x94
   rw [BitVec.add_assoc] at p5
   -- the stored cells, before the spread and before the patch
-  have c1 := (serial_iff vdivCells (a:=0xfffec0) (s:=s1) (by decide) (by rw [hvdiv];decide)
-    (by rw [hvdiv])).mp d'
+  have d1b : DataAt (serial vdivCells) 0xfffec0 s1b := fun i hi => (m1b _).trans (d' i hi)
+  have c1 := (serial_iff vdivCells (a:=0xfffec0) (s:=s1b) (by decide) (by rw [hvdiv];decide)
+    (by rw [hvdiv])).mp d1b
   have d4 : DataAt (serial vdivCells) 0xfffec0 s4 := by
-    have d2 := keep d' f2 (by rw [hvdivs];decide) (by right;decide)
-    have d3 : DataAt (serial vdivCells) 0xfffec0 s3 := fun i hi => (m3 _).trans (d2 i hi)
-    exact keep d3 f4 (by rw [hvdivs];decide) (by right;decide)
+    have d2 := keep d1b f2 (by rw [hvdivs];decide) (by right;decide)
+    exact keep d2 f4 (by rw [hvdivs];decide) (by right;decide)
   have c4 := (serial_iff vdivCells (a:=0xfffec0) (s:=s4) (by decide) (by rw [hvdiv];decide)
     (by rw [hvdiv])).mp d4
   have r41 : read s4 0xfffee8 = vdivCells.getD 10 0 := c4 10 (by rw [hvdiv]; decide)
   have r42 : read s4 0xfffeec = vdivCells.getD 11 0 := c4 11 (by rw [hvdiv]; decide)
-  have fillv : s3.getReg .x5 = (vdivCells.getD 9 0).zeroExtend 64 := by
-    rw [x3,x2]
+  have fillv : s2.getReg .x5 = (vdivCells.getD 9 0).zeroExtend 64 := by
+    rw [x2]
     exact vspread_val c1 9 (by decide)
-  have f45 : MemEqOutside [(0xfff860,0xfffa70)] s3 s5 := by
+  have f45 : MemEqOutside [(0xfff860,0xfffa70)] s2 s5 := by
     intro q hq
     exact (f5 q (by simp only [List.forall_mem_singleton] at hq ⊢; omega)).trans (f4 q hq)
   -- the 43 divisor rows
@@ -1290,7 +1540,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
     rw [div_value i (by omega),vcell (i/2) (by omega)]
     have ad : 0xfff7c0+8*i = 0xfff7c0 + 16*(i/2) + 8*(i%2) := by omega
     by_cases lo : i/2 < 10
-    · rw [read_away f45 (by omega) (by omega),m3,ad]
+    · rw [read_away f45 (by omega) (by omega),ad]
       have v := w2 (i/2) lo (i%2) (by simp only [Op.pitch]; omega)
       simp only [Op.pitch,Op.inc] at v
       rw [v,vspread_val c1 (i/2) (by omega),vix,if_pos lo]
@@ -1310,7 +1560,7 @@ theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
         · exact v60.trans (by rw [r42]; rfl)
         · exact v68.trans (w4 32 (by decide)).2
   have g2 : MemEqOutside [(0xfff7c0,0xfffa70)] s1 s5 :=
-    merge f2 (fun q hq => (f45 q hq).trans (m3 q)) (by decide) (by decide)
+    merge (fun q hq => (f2 q hq).trans (m1b q)) f45 (by decide) (by decide)
   have h2 := merge f1 g2 (by decide) (by decide)
   -- the info block (Yukon Y6): the row stream decoder
   have mS := keep m h2 (by rw [hvinfoS];decide) (by right;decide)
@@ -1362,9 +1612,9 @@ theorem vinstall (hc : CodeAt im pc vcode) (hp : s.pc = pc)
     (by unfold Enough;decide) (by decide) (by decide) (by decide) (by decide)
   rw [BitVec.add_assoc] at p9
   have d6 := clear_data w9
-  refine ⟨s9,Steps.trans t1 (Steps.trans t2 (Steps.trans t3 (Steps.trans t4 (Steps.trans t5
+  refine ⟨s9,Steps.trans t1 (Steps.trans t1b (Steps.trans t2 (Steps.trans t4 (Steps.trans t5
     (Steps.trans t6 (Steps.trans u4 (Steps.trans t7 (Steps.trans u5 (Steps.trans t8
-    (Steps.trans tg (Steps.trans th (Steps.trans u6 t9)))))))))))),p9,?_,
+    (Steps.trans tg (Steps.trans th (Steps.trans u6 t9)))))))))))),by rw [p9]; simp only [Op.cost, BitVec.add_assoc]; rfl,?_,
     merge h5 f9 (by decide) (by decide)⟩
   have d5' : DataAt rounds 0xfffd38 a6 := by
     intro i hi
@@ -1419,31 +1669,37 @@ set_option maxHeartbeats 1800000
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
+/-- Yukon Y1: the verifier's stored rank part (at 0xfffd48): masks, generator packet and its own
+packed tail (twelve divisor cells). -/
 def vsgCompact := masks ++ (CwGen.packet ++ Tail.vpacked)
 
+/-- `lui x8,0x1000 ; addi x8,x8,-696`: x8 points at the masks (0xfffd48). -/
 def vsgEntry : List (BitVec 32) := [0x01000437#32, 0xd4840413#32]
 
+/-- The verifier's rank install: two entry words, PR 996's relocatable generator core, then the
+verifier's tail unpacker. -/
 def vsgCode := vsgEntry ++ (CwGen.coreCode ++ Tail.vcode)
 
 theorem vsgCompact_len : vsgCompact.length = 696 := by
   rw [vsgCompact,List.length_append,List.length_append,masks_len,CwGen.packet_len,Tail.vlen]
 
-theorem vsgCode_len : vsgCode.length = 154 := by
+theorem vsgCode_len : vsgCode.length = 151 := by
   rw [vsgCode,List.length_append,List.length_append,CwGen.coreCode_len,Tail.vcode_len]
   rfl
 
 shrincs_block vsgEntryBlock := symRun {} vsgEntry 0x1000#64 3
 
+/-- Restore the original fixed tail from the verifier's compact part at 0xfffd48. -/
 theorem vsg_install (hc : CodeAt im pc vsgCode) (hp : s.pc = pc)
     (d : DataAt vsgCompact 0xfffd48 s) :
-    ∃ t, Steps im s 25879 25879 t ∧ t.pc = pc+616 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t, Steps im s 25922 25922 t ∧ t.pc = pc+604 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
   have he : CodeAt im pc vsgEntry := by
     have h := CodeAt.sub hc 0 2 (by rw [vsgCode_len]; decide)
     rw [show pc + BitVec.ofNat 64 (4*0) = pc from BitVec.add_zero pc] at h
     exact h
   have hcore : CodeAt im (pc+8) CwGen.coreCode := CodeAt.sub hc 2 83 (by rw [vsgCode_len]; decide)
-  have htail : CodeAt im (pc+340) Tail.vcode := CodeAt.sub hc 85 69 (by rw [vsgCode_len])
+  have htail : CodeAt im (pc+340) Tail.vcode := CodeAt.sub hc 85 66 (by rw [vsgCode_len])
   rw [vsgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffd58) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffeb8) z (by rw [CwGen.packet_len])

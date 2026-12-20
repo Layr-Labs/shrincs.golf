@@ -1,16 +1,10 @@
--- Modified 2026-12-19 (Yukon, keygen+signer K1L): the keygen tail moves by -324 (tree tail 954 words).
--- Modified 2026-12-19 (Yukon, keygen KD): the packed data segment is KD's 232 bytes at 0xffff10; the book is checked by `LzKg.kdOk`; boot image 2,840 bytes + 4 per tail word.
--- Modified 2026-12-19 (Yukon, keygen K3): the keygen fallback's left entry load, `addi x4,x15,0` and full-width reduction (row loop 0x250c, bucket build 0x230c on the K2 image) become calls (`jal x1`) of one 23-word body `leftBodyK` after the row loop's `rowBodyK`, in keygen-only copies (`batchBuildCodeK`, `batchHeadUseCodeK`, `rowsCodeK`); the signer keeps the shared definitions; keygen 7,217 -> 7,145 bytes (-72).
--- Modified 2026-12-19 (Yukon, keygen K2): the keygen schedule's two `rowMarks` copies (0x2498, 0x2594) become calls (mode word + `jal x1`) of one body after the row loop's exit jump, in keygen-only copies of the row loop (section RowsLoopK); the signer's copy of the schedule keeps the shared definitions; keygen PCs from 0x25fc on move down by 88 bytes; keygen 7,305 -> 7,217 bytes (-88).
--- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): the keygen tree image is 1,533 words (fold set-up 21 words at 0x15a8, schedule tail 1,075 words), the NTT driver at 0x27f4; with M7's 23-word stage and 41-word glue the boot tree is 3,005 + 4 * tail bytes. RKursatV's header lines of the five cuts follow M7's.
--- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
--- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
--- Modified 2026-12-18 (Yukon, keygen setup): the unpacking stage derives a1 and sp from a2 = 2^24; four setup words, keygen 7,377 bytes, total 47,913 bytes.
--- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
--- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
--- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
--- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
--- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
+-- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the packed segment is 370 bytes (the book's stream and the raw descriptors); `kg_boot_size` for the 34-word glue.
+-- Modified 2026-12-18 (Yukon, K5b: keygen schedule glue branches, ascent without x18 reloads or the defaults jump, order subroutine after the ascent; keygen schedule cuts: RKursatV, submission b9562a43): the keygen tail behind the tree is 6 words shorter (schedule 554 words).
+-- Modified 2026-12-18 (Yukon, K5a: keygen fold set-up from registers already set, keygen code from 0x15ac moves -8; keygen fold set-up: RKursatV, submission b9562a43): the keygen tree image is 2 words shorter (fold set-up 21 words).
+-- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): keygen boot tree 12 bytes shorter (41 generator words, 23 stage words).
+-- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): the unpacking stage is 24 words (`kg_boot_size`).
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
@@ -29,7 +23,6 @@
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.KgLoad
 
-/-! # Key generation from a compact book and fold table -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -59,21 +52,21 @@ theorem kg_code_words : (treeImage tail extra).code.length = 458+tail.length := 
   omega
 
 theorem kg_boot_data (he : extra.length = 864) :
-    (bootTree tail extra).data.length = 232 ∧ dataBase (bootTree tail extra) = 0xffff10 ∧
+    (bootTree tail extra).data.length = 370 ∧ dataBase (bootTree tail extra) = 0xfffe80 ∧
       dataBase (treeImage tail extra) = 0xfed310 := by
-  have len : (bootTree tail extra).data.length = 232 := LzKg.data_length
+  have len : (bootTree tail extra).data.length = 370 := LzKg.data_length
   have prev : (treeImage tail extra).data.length = 77040 := by
     simp only [treeImage,image,List.length_append,List.length_replicate,Ntt.data_length,table_size,he]
   refine ⟨len,?_,?_⟩
   · rw [dataBase,len]; rfl
   · rw [dataBase,prev]; rfl
 
-theorem kg_boot_size : (bootTree tail extra).byteSize = 2840 + 4*tail.length := by
-  have h : (bootTree tail extra).code.length = 458+tail.length+136+24+34 := by
+theorem kg_boot_size : (bootTree tail extra).byteSize = 2974 + 4*tail.length := by
+  have h : (bootTree tail extra).code.length = 458+tail.length+136+34+23 := by
     simp only [bootTree,KgLoad.program,List.length_cons,List.length_append,List.length_drop,
       kg_code_words,NttBoot.driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
     omega
-  have n : (bootTree tail extra).data.length = 232 := LzKg.data_length
+  have n : (bootTree tail extra).data.length = 370 := LzKg.data_length
   rw [Image.byteSize,h,n]
   omega
 
@@ -87,8 +80,8 @@ theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
     simp only [initialState,code,inputBuffers,hk,List.foldl_cons,List.foldl_nil]
     rfl
   obtain ⟨len,base,_⟩ := kg_boot_data tail extra he
-  have p : dataBase im = 0xffff10 := base
-  have l : im.data.length = 232 := len
+  have p : dataBase im = 0xfffe80 := base
+  have l : im.data.length = 370 := len
   rw [init]
   let q := w (0xfed310+74616)
   change b.getMem q = _
@@ -98,20 +91,18 @@ theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
 
 abbrev bootFrame : List (Nat × Nat) := (0xfed310,0x1000000)::allFrame
 
-/-- The initial state of the key generator with the packed data segment: the data words, zero
-words from address 32 up to the data segment and above its last byte, and the seed words. -/
 theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = im)
-    (hb : dataBase im = 0xffff10) (hl : im.data.length = 232) :
+    (hb : dataBase im = 0xfffe80) (hl : im.data.length = 370) :
     let s := initialState sub .keygen sk
-    s.pc = 0x1000 ∧ s.getReg .x2 = w 0xffff10 ∧ DataAt im.data 0xffff10 s ∧
-      (∀ q : Word, 32 ≤ q.toNat → (q.toNat < 0xffff10 ∨ 0xfffff8 ≤ q.toNat) →
+    s.pc = 0x1000 ∧ s.getReg .x2 = w 0xfffe80 ∧ DataAt im.data 0xfffe80 s ∧
+      (∀ q : Word, 32 ≤ q.toNat → (q.toNat < 0xfffe80 ∨ 0xfffff2 ≤ q.toNat) →
         s.getMem q = 0#64) ∧
       s.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
       s.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
-  let a := dataSt 0xffff10 im.data
+  let a := dataSt 0xfffe80 im.data
   let b := a.writeBytesAsWords (w 0) (bytes sk)
-  have init : initialState sub .keygen sk = b.setReg .x2 (w 0xffff10) := by
+  have init : initialState sub .keygen sk = b.setReg .x2 (w 0xfffe80) := by
     have h0 : initialState sub .keygen sk =
         ((initialMachine.writeBytesAsWords (w (dataBase im)) im.data).writeBytesAsWords
           (w 0) (bytes sk)).setReg .x2 (w (dataBase im)) := by
@@ -126,16 +117,16 @@ theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
     (load_bytes a 0 sk rfl (by decide) 3 (by decide)).trans (seed_hi sk)⟩
   · simp only [b,a,dataSt,MachineState.pc_setReg,MachineState.pc_writeBytesAsWords]; rfl
   · intro j hj
-    exact (keep (w (0xffff10+8*j)) (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega)).trans
-      (load_word im.data j 0xffff10 initialMachine (by omega) hj)
+    exact (keep (w (0xfffe80+8*j)) (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega)).trans
+      (load_word im.data j 0xfffe80 initialMachine (by omega) hj)
   · intro q lo hi
-    exact (keep q lo).trans ((load_ne initialMachine 0xffff10 232 im.data q hl (by decide)
+    exact (keep q lo).trans ((load_ne initialMachine 0xfffe80 370 im.data q hl (by decide)
       (hi.elim .inl (fun h => .inr (by omega)))).trans rfl)
 
 theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = bootTree tail extra)
-    (he : extra.length = 864) (ht : tail.length = 954)
-    (hm : LzKg.kdOk extra FoldGen.kgDesc = true) :
+    (he : extra.length = 864) (ht : tail.length = 1035)
+    (hm : Lz.bytesMatch (extra ++ (Lz.kgGap ++ FoldGen.kgDesc)) Lz.kgLzOut 0 = true) :
     let im := bootTree tail extra
     let s := initialState sub .keygen sk
     SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (KgLoad.steps+leafSteps) fun t lv c =>
@@ -147,7 +138,7 @@ theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secr
     intro n hn h
     have e : (w n).toNat = n := bv_ofNat_toNat_of_lt (by omega)
     exact zeros (w n) (by omega) (.inl (by omega))
-  have hc : (treeImage tail extra).code.length = 1412 := by rw [kg_code_words,ht]
+  have hc : (treeImage tail extra).code.length = 1493 := by rw [kg_code_words,ht]
   have al : extra.length%16 = 0 := by rw [he]
   have room : extra.length ≤ MAX_PROGRAM_BYTES := by rw [he]; decide
   obtain ⟨a,m,y,sa,hm,hy,ap,asp,da,abook,am⟩ :=

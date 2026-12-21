@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): twins words at prepare words 329 and 335 jump back to twins word 5 at 0x38e0.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): `body_run` and the site lemmas replace the copies; syndrome budgets +25 (231, 725, 760).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -76,7 +77,7 @@ def prepareCode : List (BitVec 32) := [
   0x0104b423#32, 0xe81fc06f#32, 0xfff30313#32, 0x920fd06f#32, 0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32,
   0x00339393#32, 0x015383b3#32, 0x0003b683#32, 0x0083b703#32, 0x0103e783#32, 0x0107d813#32, 0x03079793#32, 0x0307d793#32,
   0x00da3023#32, 0x00ea3423#32, 0x000a3823#32, 0x006a3c23#32, 0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32,
-  0x0303bc23#32, 0x7400006f#32, 0x00100293#32, 0x00540e63#32, 0x00147313#32, 0x00031663#32, 0x00140413#32, 0x7280006f#32,
+  0x0303bc23#32, 0x894fe06f#32, 0x00100293#32, 0x00540e63#32, 0x00147313#32, 0x00031663#32, 0x00140413#32, 0x87cfe06f#32,
   0x00145413#32, 0xfe5ff06f#32, 0xee8fd06f#32, 0xf8cfd06f#32, 0x001c9513#32, 0x01950533#32, 0x00351513#32, 0x01550533#32,
   0x000a8593#32, 0x00a40637#32, 0x00a41293#32, 0x00560633#32, 0x04a5f663#32, 0x0005b283#32, 0x0085b303#32, 0x01863383#32,
   0x01858693#32, 0x02060713#32, 0x02a6f463#32, 0x0006b783#32, 0x00579a63#32, 0x0086b783#32, 0x00679663#32, 0x01873783#32,

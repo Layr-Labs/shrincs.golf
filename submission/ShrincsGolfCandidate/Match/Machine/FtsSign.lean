@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): the walk's enter/return block sits at 0x3894/0x38bc (its jumps and the stored return address re-encoded).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the grid hash end (0x2f54) and the return block (0x61a0) jump to `C18.sgTr` at 0x26e0 (x1 = 0x3388, then the walk's put at 0x3350, a `PutG` with 2 extra steps); `Produced.pc`/`ResultAt.pc` are 0x26e0; a grid put costs at most 70 (reserve 83).
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -715,8 +716,8 @@ set_option maxHeartbeats 400000
 set_option maxRecDepth 8000
 
 def enterCode : List (BitVec 32) := [
-  0x00f90137#32,0x000062b7#32,0xf6828293#32,0x06513c23#32,0x00001b37#32,
-  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0xe19fc06f#32]
+  0x00f90137#32,0x000042b7#32,0x8bc28293#32,0x06513c23#32,0x00001b37#32,
+  0x08700b93#32,0x00040937#32,0x00100413#32,0x04090493#32,0xcc4ff06f#32]
 def returnCode : List (BitVec 32) := [
   0x00050693#32,0x00058713#32,0x000d0c93#32]
 /-- Yukon R-p1: the 47 words at [0x2b4c, 0x2c08) that no longer run: words 4..49 of the old grid copy of
@@ -751,22 +752,22 @@ def halfCode : List (BitVec 32) := [
   0x10000537#32,0x20050513#32,0x01350533#32,0x021e1e13#32,0x01c50533#32,
   0x00400a13#32,0x240b3a83#32,0x000020b7#32,0x4b008093#32,0xfb008067#32]
 
-def code := enterCode ++ returnCode ++ [0xf6cfc06f#32] ++ dispCode ++ freeCode ++ tipCode ++ eighthCode ++
+def code := enterCode ++ returnCode ++ [0xe19fe06f#32] ++ dispCode ++ freeCode ++ tipCode ++ eighthCode ++
   pairCode ++ branchCode ++ quarterCode ++ halfCode
 
 theorem length : code.length = 157 := rfl
 
-/-- Yukon S-Lb: words 0..13 (enter and return block) stay at 0x5f40; words 14.. (from the dispatcher on) are
+/-- Yukon S-Lb: words 0..13 (enter and return block) stay at 0x3894; words 14.. (from the dispatcher on) are
 cashed into the fold hole at 0x2b40. -/
-def stayCode := enterCode ++ returnCode ++ [0xf6cfc06f#32]
+def stayCode := enterCode ++ returnCode ++ [0xe19fe06f#32]
 def moveCode := dispCode ++ freeCode ++ tipCode ++ eighthCode ++ pairCode ++ branchCode ++ quarterCode ++ halfCode
 theorem stay_length : stayCode.length = 14 := rfl
 theorem move_length : moveCode.length = 143 := rfl
 
 structure At (im : Image) : Prop where
-  enter : CodeAt im 0x5f40 enterCode
-  /-- Yukon R-p1: the return block ends (Yukon C18) with `j 0x26e0` at 0x5f74 (`C18.sgTr`, then the walk's put). -/
-  ret : CodeAt im 0x5f68 (returnCode ++ [0xf6cfc06f#32])
+  enter : CodeAt im 0x3894 enterCode
+  /-- Yukon R-p1: the return block ends (Yukon C18) with `j 0x26e0` at 0x38c8 (`C18.sgTr`, then the walk's put). -/
+  ret : CodeAt im 0x38bc (returnCode ++ [0xe19fe06f#32])
   disp : CodeAt im 0x2b40 dispCode
   free : CodeAt im 0x2b4c freeCode
   tip : CodeAt im 0x2c08 tipCode
@@ -785,7 +786,7 @@ structure At (im : Image) : Prop where
 variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
 
-theorem linked (stay : CodeAt im 0x5f40 stayCode) (move : CodeAt im 0x2b40 moveCode)
+theorem linked (stay : CodeAt im 0x3894 stayCode) (move : CodeAt im 0x2b40 moveCode)
     (put : Packed.PutG im 0x3350 0x3388 2) (hop : CodeAt im 0x3414 hopCode)
     (tr : CodeAt im 0x26e0 Sr.C18.sgTr) : At im :=
   ⟨CodeAt.sub stay 0 10 (by decide),CodeAt.sub stay 10 4 (by decide),CodeAt.sub move 0 3 (by decide),
@@ -804,8 +805,8 @@ theorem pathBody_at (hc : At im) : CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.M
   rw [e] at h
   simpa using h
 
-shrincs_block enterB := symRun {} enterCode 0x5f40#64 10
-shrincs_block retB := symRun {} (returnCode ++ [0xf6cfc06f#32]) 0x5f68#64 4
+shrincs_block enterB := symRun {} enterCode 0x3894#64 10
+shrincs_block retB := symRun {} (returnCode ++ [0xe19fe06f#32]) 0x38bc#64 4
 shrincs_block tipB := symRun {} tipCode 0x2c08#64 13
 shrincs_block pairB := symRun {} pairCode 0x1000#64 17
 shrincs_block branchB := symRun {} branchCode 0x2cd0#64 3
@@ -817,15 +818,15 @@ structure Fixed (s : MachineState) : Prop where
   sp : s.getReg .x2 = 0xf90000
   buf : s.getReg .x22 = 0x1000
   radix : s.getReg .x23 = 135
-  ret : s.getMem 0xf90078 = 0x5f68
+  ret : s.getMem 0xf90078 = 0x38bc
 
-theorem enter_run (hc : At im) (pc : s.pc = 0x5f40) :
+theorem enter_run (hc : At im) (pc : s.pc = 0x3894) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = 0x2d7c ∧ Fixed t ∧ Here t 1 ∧
       MemEqOutside [(0xf90078,0xf90080)] s t := by
   refine ⟨_,symRun_sound enterB hc.enter s pc (by simp [Result.obligs,enterB.res,Oblig.all]),
     rfl,⟨rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl⟩,?_⟩
   intro q hq
-  change (if q = 0xf90078#64 then 0x5f68 else s.getMem q) = _
+  change (if q = 0xf90078#64 then 0x38bc else s.getMem q) = _
   rw [if_neg]
   intro h
   subst q
@@ -1093,7 +1094,7 @@ theorem generate (hc : At im) (blocks : Blocks im) (pc : s.pc = site d)
         m = 1+cap 0 d ∧ Produced s t i j tip e := by
   intro g
   obtain ⟨v,run,merge,gv,mv⟩ := call_run hc pc here hi hj inp args hd hz hn
-  have act := mergeRun blocks (F := 0xf90000) (ra := 0x5f68) (by unfold Stack; decide)
+  have act := mergeRun blocks (F := 0xf90000) (ra := 0x38bc) (by unfold Stack; decide)
     merge ((gv _ (by decide)).trans inp.sp) ((mv _).trans inp.ret) rfl hd inp.small
   refine Amt.steps (k1 := 20) (K := 58 + 37*cap 0 d + 4) run le_rfl le_rfl
     (Amt.bind act (Nat.le_add_right _ _) ?_)

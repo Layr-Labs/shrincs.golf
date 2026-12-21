@@ -1,3 +1,5 @@
+-- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): `Winner.callPC`/`initCall`/`initOff` for the packed rows; `Fields.placed`/`linked` mid 1563/1535, rest +6972/+7516.
+-- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): layer exits at `Starts.pc l 56`; `Fields.placed`/`linked` mid 1612/1584, rest at +7168/+7712.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): mid 1622 (1650 with the short checks); the rest offsets are 240 bytes earlier.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -434,10 +436,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+420+0xffffffffffffe14c#64) finishCode
   ranks : CodeAt im (pc+420+0xffffffffffffe168#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1650)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1563)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+7320) rest := by
+    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+6972) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -796,10 +798,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1622)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1535)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+7320) rest := by
+    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+6972) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -1048,13 +1050,13 @@ theorem helpers_length : helpers.length = 55 := rfl
 def helperPC (l : Fin 3) : Word := ![0x4da4,0x4d80,0x4d5c] l
 
 def callPC (l : Fin 3) (fresh : Bool) : Word :=
-  if fresh then ![0x4c68,0x4a80,0x4898] l else ![0x4c54,0x4a6c,0x4884] l
+  if fresh then ![0x4b54,0x49e0,0x486c] l else ![0x4b40,0x49cc,0x4858] l
 
 def initCall (l : Fin 3) (fresh : Bool) : BitVec 32 :=
-  if fresh then ![0x13c000ef,0x300000ef,0x4c4000ef] l else ![0x150000ef,0x314000ef,0x4d8000ef] l
+  if fresh then ![0x250000ef,0x3a0000ef,0x4f0000ef] l else ![0x264000ef,0x3b4000ef,0x504000ef] l
 
 def initOff (l : Fin 3) (fresh : Bool) : BitVec 21 :=
-  if fresh then ![316,768,1220] l else ![336,788,1240] l
+  if fresh then ![592,928,1264] l else ![612,948,1284] l
 
 def active (l : Fin 3) := [initCall l false] ++ [0x000400e7#32]
 shrincs_block p0 := symRun {} (initPrefix 0) 0x1000#64 8
@@ -1347,7 +1349,7 @@ theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
 
 theorem cached_run (shared : CodeAt p.image 0x4d5c helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
-    (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
+    (target : Starts.pc (layer l) 56 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
     (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : PrefixAt s j cache)
@@ -1412,7 +1414,7 @@ theorem cached_run (shared : CodeAt p.image 0x4d5c helpers) (place : pc+68 = cal
 
 theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d e : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
-    (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
+    (target : Starts.pc (layer l) 56 + signExtend21 d = pc)
     (branch : decodeInstruction miss = some (.base (.JAL .x0 e)))
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
     (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
@@ -2021,10 +2023,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+832) (code ++ body))
   exact ⟨placed a,b⟩
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+7864) rest →
+    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+7516) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1376) (code ++ trees))
-    (tail : CodeAt p.image (base+7864) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+7516) rest) : Fresh p (base+544) := by
   have addr : base+544+832 = base+1376 := BitVec.add_assoc _ 544 832
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

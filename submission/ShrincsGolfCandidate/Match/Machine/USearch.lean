@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): the pick's last jump (to the twins tail at 0x3888) and the cashed search exit (to 0x38cc) re-encoded.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the walk at 0x31dc is `C18.sgWalk` (a `WalkW`, x1 = 0x3388); both searches enter at its word 106 (0x3384, x1 = 0x3388, then the top's bucket clear at 0x31b0 and `Setup.topCode`); the lower search's old clear/setup words at 0x26d4 hold the stub and the trampolines (`c18Words`); `Shared.reenter` through 0x20f4 and `sgTr2`.
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -44,7 +45,7 @@ set_option maxHeartbeats 1000000
 /-- Yukon R-t1: the lower search runs the selector's twins check at 0x3428 (entry `j 0x342c`);
 the lower copy's old words hold the selector's two exit dispatchers (`dfailCode`, `d2Code`) and
 43 free words at 0x2624 (`freeCode`, the old dead words); Yukon R-w1: words 23..42 (0x2680) hold the twins'
-`Guard.pickCode` and its last jump (Yukon T1: `j 0x5f34`, the twins tail in the setup/carry slot's pad). -/
+`Guard.pickCode` and its last jump (Yukon T1: `j 0x3888`, the twins tail; Yukon S4a: moved there). -/
 def freeCode : List (BitVec 32) := [
   0x0117de93#32,0x1ffefe93#32,0x4dd2b023#32,0x0102be83#32,0x1ffefe93#32,
   0x4dd2b423#32,0x7690106f#32,0x0ff00393#32,0x01a7d313#32,0x00001e37#32,
@@ -54,7 +55,7 @@ def freeCode : List (BitVec 32) := [
   0x01d383b3#32,0x00531e93#32,0x01d383b3#32,0x00010eb7#32,0x01d50eb3#32,
   0x000e3603#32,0x008e3683#32,0x0003b283#32,0x0083bf03#32,0x0103bf83#32,
   0x0183b383#32,0x005eb023#32,0x01eeb423#32,0x01feb823#32,0x00c53023#32,
-  0x00d53423#32,0x00753823#32,0x0690306f#32]
+  0x00d53423#32,0x00753823#32,0x1bc0106f#32]
 
 def code : List (BitVec 32) := Sr.TopE.Select.dfailCode ++ (Sr.TopE.Select.d2Code ++ freeCode)
 
@@ -1028,7 +1029,7 @@ def cashWords : List (BitVec 32) := [
   0x04000593#32, 0x04050613#32, 0x00000073#32, 0x000022b7#32, 0xc4828067#32, 0x0440006f#32,
   0x0040006f#32, 0xf19fe1ef#32, 0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
   0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32, 0x00028393#32, 0x00030293#32,
-  0x00038313#32, 0x00128c93#32, 0x00130c13#32, 0x77d0206f#32, 0x00fa0137#32, 0x6980106f#32]
+  0x00038313#32, 0x00128c93#32, 0x00130c13#32, 0x0d10006f#32, 0x00fa0137#32, 0x6980106f#32]
 
 theorem cashWords_length : cashWords.length = 306 := rfl
 

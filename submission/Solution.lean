@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): signer 22,236 -> 21,996, total 34,356 -> 34,116 bytes.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -134,7 +135,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 34356 :=
+    (submission.image .verify).byteSize = 34116 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

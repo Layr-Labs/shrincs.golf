@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): signer 22236 -> 21996 bytes (code 5107 words).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -125,23 +126,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 22236 + 9024
+def SignerCode.bytes : Nat := 3096 + 21996 + 9024
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
-    (src.parts.image.code.length = 5167 ∧ src.parts.image.data.length = 1568) ∧
+    (src.parts.image.code.length = 5107 ∧ src.parts.image.data.length = 1568) ∧
     (Survive.verifyImage.code.length = 2056 ∧ Survive.verifyImage.data.length = 800) := by
   have data : src.parts.image.data.length = 1568 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 22236 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 21996 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5167 :=
+  have code : src.parts.image.code.length = 5107 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 5167 + 1568 from size))
+        4 * 5107 + 1568 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

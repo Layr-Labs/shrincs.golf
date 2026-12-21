@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): mid 1622 (1650 with the short checks); the rest offsets are 240 bytes earlier.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -433,10 +434,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+420+0xffffffffffffe14c#64) finishCode
   ranks : CodeAt im (pc+420+0xffffffffffffe168#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1710)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1650)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+7560) rest := by
+    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+7320) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -795,10 +796,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1682)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1622)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+7560) rest := by
+    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+7320) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -2020,10 +2021,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+832) (code ++ body))
   exact ⟨placed a,b⟩
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+8104) rest →
+    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+7864) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1376) (code ++ trees))
-    (tail : CodeAt p.image (base+8104) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+7864) rest) : Fresh p (base+544) := by
   have addr : base+544+832 = base+1376 := BitVec.add_assoc _ 544 832
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

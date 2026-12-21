@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): runtime 5020 words.
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): runtime 5069 words.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): runtime 5107 words.
@@ -457,54 +458,54 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
 theorem clear_of_ge {a : Nat} (n : Nat) (h : 0x260c ≤ a) : clear a n = true := by
   simp [clear,holes]; omega
 
-private theorem len0 (len : im.code.length = 5020) : (im.code.drop 1).length = 5019 := by
+private theorem len0 (len : im.code.length = 5000) : (im.code.drop 1).length = 4999 := by
   rw [List.length_drop,len]
 
-private theorem len1 (len : im.code.length = 5020) : (put (im.code.drop 1) 995 loopCode).length = 5019 := by
+private theorem len1 (len : im.code.length = 5000) : (put (im.code.drop 1) 995 loopCode).length = 4999 := by
   rw [put_length (by rw [len0 len,loopCode_len]; decide),len0 len]
 
-private theorem len2 (len : im.code.length = 5020) :
-    (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode).length = 5019 := by
+private theorem len2 (len : im.code.length = 5000) :
+    (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode).length = 4999 := by
   rw [put_length (by rw [len1 len,stubCode_len]; decide),len1 len]
 
-private theorem len3 (len : im.code.length = 5020) :
-    (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode).length = 5019 := by
+private theorem len3 (len : im.code.length = 5000) :
+    (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode).length = 4999 := by
   rw [put_length (by rw [len2 len,FoldGen.tabCode_length]; decide),len2 len]
 
-private theorem len4 (len : im.code.length = 5020) :
-    (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6).length = 5019 := by
+private theorem len4 (len : im.code.length = 5000) :
+    (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6).length = 4999 := by
   rw [put_length (by rw [len3 len,ShrincsGolfCandidate.S2769.Machine.hlpSeg6_length]; decide),len3 len]
 
-private theorem len5 (len : im.code.length = 5020) :
-    (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH).length = 5019 := by
+private theorem len5 (len : im.code.length = 5000) :
+    (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH).length = 4999 := by
   rw [put_length (by rw [len4 len,seg5aH_length]; decide),len4 len]
 
-private theorem len6 (len : im.code.length = 5020) :
-    (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b).length = 5019 := by
+private theorem len6 (len : im.code.length = 5000) :
+    (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b).length = 4999 := by
   rw [put_length (by rw [len5 len,ShrincsGolfCandidate.S2769.Machine.hlpSeg5b_length]; decide),len5 len]
 
-private theorem len7 (len : im.code.length = 5020) :
-    (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45).length = 5019 := by
+private theorem len7 (len : im.code.length = 5000) :
+    (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45).length = 4999 := by
   rw [put_length (by rw [len6 len,ShrincsGolfCandidate.S2769.Machine.hlpSeg45_length]; decide),len6 len]
 
-private theorem len8 (len : im.code.length = 5020) :
-    (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA).length = 5019 := by
+private theorem len8 (len : im.code.length = 5000) :
+    (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA).length = 4999 := by
   rw [put_length (by rw [len7 len,ShrincsGolfCandidate.S2769.Machine.hlpDispA_length]; decide),len7 len]
 
-private theorem len9 (len : im.code.length = 5020) :
-    (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB).length = 5019 := by
+private theorem len9 (len : im.code.length = 5000) :
+    (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB).length = 4999 := by
   rw [put_length (by rw [len8 len,ShrincsGolfCandidate.S2769.Machine.hlpDispB_length]; decide),len8 len]
 
-private theorem len10 (len : im.code.length = 5020) :
-    (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub).length = 5019 := by
+private theorem len10 (len : im.code.length = 5000) :
+    (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub).length = 4999 := by
   rw [put_length (by rw [len9 len,ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length]; decide),len9 len]
 
-theorem program_length (len : im.code.length = 5020) :
-    (program im pre).code.length = 5020 := by
-  show (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).length = 5020
+theorem program_length (len : im.code.length = 5000) :
+    (program im pre).code.length = 5000 := by
+  show (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).length = 5000
   rw [List.length_cons,put_length (by rw [len10 len,LzSg.genCode_length]; decide),len10 len]
 
-theorem loop_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x1f90 loopCode := by
+theorem loop_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x1f90 loopCode := by
   refine ⟨by decide,by decide,by rw [loopCode_len]; decide,?_⟩
   change loopCode <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (995+1)
   rw [List.drop_succ_cons]
@@ -517,7 +518,7 @@ theorem loop_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x1f90 l
     (.inr (by rw [ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length] <;> decide)))
     (.inl (by rw [loopCode_len] <;> decide))
 
-theorem tab_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x24e0 FoldGen.tabCode := by
+theorem tab_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x24e0 FoldGen.tabCode := by
   refine ⟨by decide,by decide,by rw [FoldGen.tabCode_length]; decide,?_⟩
   change FoldGen.tabCode <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1335+1)
   rw [List.drop_succ_cons]
@@ -530,7 +531,7 @@ theorem tab_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x24e0 Fo
     (.inr (by rw [ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length] <;> decide)))
     (.inr (by rw [LzSg.genCode_length] <;> decide))
 
-theorem stub_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x20b0 stubCode := by
+theorem stub_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x20b0 stubCode := by
   refine ⟨by decide,by decide,by rw [stubCode_len]; decide,?_⟩
   change stubCode <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1067+1)
   rw [List.drop_succ_cons]
@@ -544,7 +545,7 @@ theorem stub_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x20b0 s
     (.inl (by rw [stubCode_len] <;> decide))
 
 /-- Yukon X4a: the packer's `seg6` at 0x2550 (packer-tail move: Sikloon-btc, submission f21e2a3d). -/
-theorem seg6_at (len : im.code.length = 5020) :
+theorem seg6_at (len : im.code.length = 5000) :
     CodeAt (program im pre) 0x2550 ShrincsGolfCandidate.S2769.Machine.hlpSeg6 := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpSeg6_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpSeg6 <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1363+1)
@@ -558,7 +559,7 @@ theorem seg6_at (len : im.code.length = 5020) :
     (.inr (by rw [LzSg.genCode_length] <;> decide))
 
 /-- Yukon X4b: the first piece of the packer's last stage at 0x2414; Yukon RN: after `Lz.bH` at 0x23e4. -/
-theorem seg5aH_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x23e4 seg5aH := by
+theorem seg5aH_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x23e4 seg5aH := by
   refine ⟨by decide,by decide,by rw [seg5aH_length]; decide,?_⟩
   change seg5aH <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1272+1)
   rw [List.drop_succ_cons]
@@ -569,15 +570,15 @@ theorem seg5aH_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x23e4
     (.inr (by rw [ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length] <;> decide)))
     (.inr (by rw [LzSg.genCode_length] <;> decide))
 
-theorem seg5a_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x2414 ShrincsGolfCandidate.S2769.Machine.hlpSeg5a :=
+theorem seg5a_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x2414 ShrincsGolfCandidate.S2769.Machine.hlpSeg5a :=
   CodeAt.sub (seg5aH_at len) 12 18 (by decide)
 
 /-- Yukon RN: the books generator's start and layer head (first part) at 0x23e4. -/
-theorem bH_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x23e4 Lz.bH :=
+theorem bH_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x23e4 Lz.bH :=
   CodeAt.sub (seg5aH_at len) 0 12 (by decide)
 
 /-- Yukon X4b: the second piece at 0x25d8. -/
-theorem seg5b_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x25d8 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b := by
+theorem seg5b_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x25d8 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpSeg5b_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpSeg5b <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1397+1)
   rw [List.drop_succ_cons]
@@ -589,7 +590,7 @@ theorem seg5b_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x25d8 
     (.inr (by rw [LzSg.genCode_length] <;> decide))
 
 /-- Yukon X7: the packer's stage 4 at 0x1afc (packer pieces: iwantaname21, submission 733dc9e1). -/
-theorem seg45_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x1afc ShrincsGolfCandidate.S2769.Machine.hlpSeg45 := by
+theorem seg45_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x1afc ShrincsGolfCandidate.S2769.Machine.hlpSeg45 := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpSeg45_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpSeg45 <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (702+1)
   rw [List.drop_succ_cons]
@@ -600,7 +601,7 @@ theorem seg45_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x1afc 
     (.inl (by rw [ShrincsGolfCandidate.S2769.Machine.hlpSeg45_length] <;> decide))
 
 /-- Yukon X9: stage 3's dispatch pieces at 0x15ec and 0x25f8 (packer pieces: iwantaname21, submission 733dc9e1). -/
-theorem dispA_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x15ec ShrincsGolfCandidate.S2769.Machine.hlpDispA := by
+theorem dispA_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x15ec ShrincsGolfCandidate.S2769.Machine.hlpDispA := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpDispA_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpDispA <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (378+1)
   rw [List.drop_succ_cons]
@@ -608,7 +609,7 @@ theorem dispA_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x15ec 
     (.inl (by rw [ShrincsGolfCandidate.S2769.Machine.hlpDispA_length] <;> decide)))
     (.inl (by rw [ShrincsGolfCandidate.S2769.Machine.hlpDispA_length] <;> decide))
 
-theorem dispB_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x25f8 ShrincsGolfCandidate.S2769.Machine.hlpDispB := by
+theorem dispB_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x25f8 ShrincsGolfCandidate.S2769.Machine.hlpDispB := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpDispB_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpDispB <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1405+1)
   rw [List.drop_succ_cons]
@@ -617,7 +618,7 @@ theorem dispB_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x25f8 
     (.inr (by rw [LzSg.genCode_length] <;> decide))
 
 /-- Yukon R-b (idea: iwantaname21, submission b2b61243): the header's tail stub and the packer at 0x19dc. -/
-theorem packStub_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x19dc ShrincsGolfCandidate.S2769.Machine.hlpPackStub := by
+theorem packStub_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x19dc ShrincsGolfCandidate.S2769.Machine.hlpPackStub := by
   refine ⟨by decide,by decide,by rw [ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length]; decide,?_⟩
   change ShrincsGolfCandidate.S2769.Machine.hlpPackStub <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (630+1)
   rw [List.drop_succ_cons]
@@ -625,7 +626,7 @@ theorem packStub_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x19
     (.inl (by rw [ShrincsGolfCandidate.S2769.Machine.hlpPackStub_length] <;> decide))
 
 /-- Yukon R-f (idea: RKursatV, submission 9f8877ef): the F-row generator at 0x2288. -/
-theorem gen_at (len : im.code.length = 5020) : CodeAt (program im pre) 0x2288 LzSg.genCode := by
+theorem gen_at (len : im.code.length = 5000) : CodeAt (program im pre) 0x2288 LzSg.genCode := by
   refine ⟨by decide,by decide,by rw [LzSg.genCode_length]; decide,?_⟩
   change LzSg.genCode <+: (entry :: put (put (put (put (put (put (put (put (put (put (put (im.code.drop 1) 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1272 seg5aH) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 ShrincsGolfCandidate.S2769.Machine.hlpSeg45) 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode).drop (1185+1)
   rw [List.drop_succ_cons]
@@ -640,7 +641,7 @@ theorem entry_at : CodeAt (program im pre) 0x1000 [entry] := by
   rw [List.drop_zero, program_code]
   exact List.cons_prefix_cons.mpr ⟨rfl, List.nil_prefix⟩
 
-theorem program_at (len : im.code.length = 5020)
+theorem program_at (len : im.code.length = 5000)
     (boot : CodeAt (program im pre) 0x4e68 embedded) :
     CodeAt (program im pre) 0x1000 [entry] ∧
     Schedule (program im pre) ∧
@@ -670,7 +671,7 @@ abbrev copySteps : Nat := 1 + 2 + 3 + 5 * 148 + 1
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169 + copySteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299 + copySteps
 
-theorem startup {s : MachineState} (len : im.code.length = 5020)
+theorem startup {s : MachineState} (len : im.code.length = 5000)
     (boot : CodeAt (program im pre) 0x4e68 embedded)
     (bR1 : CodeAt (program im pre) 0x5698 Lz.bR1) (bP : CodeAt (program im pre) 0x40ec Lz.bP)
     (bR2 : CodeAt (program im pre) 0x57b8 Lz.bR2) (bgen : CodeAt (program im pre) 0x266c Lz.bEnd)

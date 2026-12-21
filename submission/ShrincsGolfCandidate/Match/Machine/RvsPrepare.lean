@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): twins words at prepare words 329 and 335 jump back to twins word 5 at 0x38e0.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): `body_run` and the site lemmas replace the copies; syndrome budgets +25 (231, 725, 760).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
@@ -86,7 +87,7 @@ def prepareCode : List (BitVec 32) := [
   0x00759593#32, 0x0075d593#32, 0x03931393#32, 0x0075e5b3#32, 0x00735613#32, 0x00afb023#32, 0x00bfb423#32, 0x00cfb823#32,
   0x01ee8eb3#32, 0x020f8f93#32, 0x0ffff293#32, 0xfa029ce3#32, 0x001a0a13#32, 0xb83a6ae3#32, 0x00000a13#32, 0xb31ff06f#32,
   0x1ffa7293#32, 0x00629293#32, 0x005402b3#32, 0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32,
-  0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0x47c0006f#32, 0x00673333#32, 0x00c787b3#32, 0x007787b3#32, 0x006787b3#32,
+  0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0xaedfc06f#32, 0x00673333#32, 0x00c787b3#32, 0x007787b3#32, 0x006787b3#32,
   0x03975313#32, 0x00779793#32, 0x0067e7b3#32, 0x08700393#32, 0x0277f7b3#32, 0x00771713#32, 0x00775713#32, 0x03979313#32,
   0x00676733#32, 0x0077d793#32, 0x00d8b023#32, 0x00e8b423#32, 0x00f8b823#32, 0x00008067#32, 0x00000013#32]
 
@@ -97,8 +98,8 @@ namespace RvsPrep
 
 variable {im : Image}
 
-/-- Yukon R-h: the prepare block and ownerCode's `CODE_hash_merge_m` at 0x5df0 (word 404 jumps there). -/
-abbrev Pa (im : Image) := CodeAt im 0x5328 prepareCode ∧ CodeAt im 0x5df0 CODE_hash_merge_m
+/-- Yukon R-h: the prepare block and the guard blocks' `CODE_hash_merge_m` (Yukon OD: at 0x2460; word 404 jumps there). -/
+abbrev Pa (im : Image) := CodeAt im 0x5328 prepareCode ∧ CodeAt im 0x2460 CODE_hash_merge_m
 abbrev pcP (i : Nat) : Word := 0x5328 + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 
@@ -1399,7 +1400,7 @@ theorem lcall_run (hc : Pa im) {s : MachineState} {R : Word} {src g r lf pos ow 
   have r2 : RegsPreserved [] (bLCall.res.toState s) u := SymState.regsPreserved rfl _ _
   have ru : RegsPreserved lcallClob s u := fun r hr => (r2 r (by simp)).trans (r1 r hr)
   have mu : ∀ a, u.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl _ _ a).trans (SymState.memEq_of_nil rfl s _ a)
-  have hcode : CodeAt im 0x5df0 CODE_hash_merge_m := hc.2
+  have hcode : CodeAt im 0x2460 CODE_hash_merge_m := hc.2
   have hhm := ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs.hashMergeM_spec hcode u rfl KIND_BGS_LEAF r (bgsWord1 pos 0 ow) lf 0 tp.1 tp.2
     (by pev [u, bLHop.res, bLCall.res, h28]) (by pev [u, bLHop.res, bLCall.res, h29])
     (by pev [u, bLHop.res, bLCall.res, h8, h20, hptr]; exact ht1.1)
@@ -2630,7 +2631,7 @@ end Entry
 end RvsPrep
 
 theorem prepare_run {im : Image} (h : CodeAt im 0x5328 prepareCode)
-    (ho : CodeAt im 0x5df0 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m) : RowRun im :=
+    (ho : CodeAt im 0x2460 ShrincsGolfCandidate.S2795.Machine.Img.CODE_hash_merge_m) : RowRun im :=
   RvsPrep.prepare_main ⟨h, ho⟩
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

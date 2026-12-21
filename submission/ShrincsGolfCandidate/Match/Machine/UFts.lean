@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -77,13 +78,13 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
 -- Yukon RN (idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the chain calls ownerCode's copy of `CODE_hout_node_c1` at 0x5e40.
-def chainCode := [0x08700693#32,0x2c5030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+def chainCode := [0x08700693#32,0x275030ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
-  reduce : CodeAt im 0x5e40 CODE_hout_node_c1
+  reduce : CodeAt im 0x5df0 CODE_hout_node_c1
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
@@ -421,13 +422,13 @@ structure Blocks (im : Image) : Prop extends At im where
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x5e40). -/
+/-- Yukon RN: the guard blocks without the node routine (the image takes it from ownerCode at 0x5df0, Yukon OD). -/
 structure PreBlocks (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x5e40 CODE_hout_node_c1) : Blocks im :=
+theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x5df0 CODE_hout_node_c1) : Blocks im :=
   ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
 
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by

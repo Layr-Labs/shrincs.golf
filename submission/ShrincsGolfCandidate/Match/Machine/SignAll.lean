@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, kg3080: VM keygen re-encoded with header relayout + operand swaps, keygen 3,224 -> 3,080): total 34,632 bytes.
 -- Modified 2026-12-20: graft RKursatV 9,156 B verifier from accepted submission 979dcf0d (commit 21b6e26) onto graft-pr1048-kg.
 import ShrincsGolfCandidate.Match.Machine.RvsTwins
 import ShrincsGolfCandidate.Match.Machine.RvsPaths
@@ -159,11 +160,11 @@ def submission69:Submission:=Top.sub69 layout69 images69
 theorem images69_keygen:images69 .keygen=S54Kg.emuKeygenImage:=rfl
 theorem images69_sign:images69 .sign=signImage:=rfl
 theorem images69_verify:images69 .verify=V21.verifyImage:=rfl
-theorem keygen_byteSize:(images69 .keygen).byteSize=3224:=S54Kg.emuKeygen_byteSize
+theorem keygen_byteSize:(images69 .keygen).byteSize=3080:=S54Kg.emuKeygen_byteSize
 theorem sign_byteSize:(images69 .sign).byteSize=22396:=signer.sign_byteSize
 theorem algorithm_bytes :
   (images69 .keygen).byteSize+(images69 .sign).byteSize+(images69 .verify).byteSize=
-   34776:=
+   34632:=
  by rw [keygen_byteSize,sign_byteSize,images69_verify,V21.verify_byteSize]
 theorem admission69:submission69.Admission:=signer.admission
 theorem sign_ok:Signer.Simulation images69:=signer.simulation signer_proofs rfl

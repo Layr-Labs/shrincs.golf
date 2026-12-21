@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, kg3080: VM keygen re-encoded with header relayout + operand swaps, keygen 3,224 -> 3,080): keygen data 2,480 bytes, total 34,632.
 -- Modified 2026-12-20: graft RKursatV 9,156 B verifier from accepted submission 979dcf0d (commit 21b6e26) onto graft-pr1048-kg.
 -- Grafted PR 1048 VM keygen (bd94f7743153312816bc04e2306ae97dc3fce24d): keygen 3,224 + signer 22,396 + verifier 9,632 = 35,252 bytes.
 -- Modified 2026-12-19 (Yukon, merge M10: RKursatV's verifier from PR 1042 (0ba8e4cd) on prasincs's PR 1043 (858159ac)): keygen and signer of PR 1043, verifier 2,224 code words + 736 data bytes (PR 1042); total 7,114 + 24,800 + 9,632 = 41,546 bytes.
@@ -7,11 +8,11 @@ import ShrincsGolfCandidate.Match.Machine.SignAll
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes : Nat := 3224 + 22396 + 9156
+def SignerCode.bytes : Nat := 3080 + 22396 + 9156
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2624) ∧
+      S54Kg.emuKeygenImage.data.length = 2480) ∧
     (src.parts.image.code.length = 5131 ∧ src.parts.image.data.length = 1872) ∧
     (V21.Survive.verifyImage.code.length = 2089 ∧ V21.Survive.verifyImage.data.length = 800) := by
   have data : src.parts.image.data.length = 1872 :=

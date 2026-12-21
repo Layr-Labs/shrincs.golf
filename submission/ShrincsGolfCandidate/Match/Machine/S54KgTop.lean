@@ -1,3 +1,4 @@
+-- Modified 2026-12-20 (Yukon, kg3080: VM keygen re-encoded with header relayout + operand swaps, keygen 3,224 -> 3,080): keygen_byteSize' 3,080, keygen_extent' data 2,480 at 0xfff650.
 import ShrincsGolfCandidate.Match.Machine.S54KgBase
 import ShrincsGolfCandidate.Match.CosetNTT
 import ShrincsGolfCandidate.Match.Machine.FoldRun
@@ -5284,10 +5285,10 @@ def images69' (sg : Image) : Program→Image
  | .verify => Survive.verifyImage
 theorem installed' (sg : Image) : images69' sg .keygen=emuKeygenImage:=rfl
 theorem images69'_sign (sg : Image) : images69' sg .sign=sg:=rfl
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize=3224:=emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize=3080:=emuKeygen_byteSize
 theorem keygen_extent' :
-  emuKeygenImage.code.length=150∧emuKeygenImage.data.length=2624 ∧
-  dataBase emuKeygenImage=0xfff5c0 :=
+  emuKeygenImage.code.length=150∧emuKeygenImage.data.length=2480 ∧
+  dataBase emuKeygenImage=0xfff650 :=
  ⟨emuKeygen_codeLen,emuKeygen_dataLen,emuKeygen_dataBase⟩
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=
  ⟨emuKeygen_byteSize.trans_lt (by decide),by unfold LayoutValid;rw [emuKeygen_dataBase];decide⟩

@@ -173,7 +173,24 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-def entry:=0x0b00106f#32
+-- The word at offset 1088 is 6. Store the last word there until startup.
+-- Offsets 1088 and 1864 are both aligned, and fit signed 12-bit immediates.
+def entry:=0x7f10106f#32
+def restoreCode : List (BitVec 32) :=
+ [0x44013283#32,0x74513423#32,0x00600293#32,
+  0x44513023#32,0x00000293#32,0x8acff06f#32]
+def diskFront := Lz.natBytes 1088 Lz.sgNatAll
+def diskMid := Lz.natBytes 768 (Lz.sgNatAll >>> (8*1096))
+def diskTail := Lz.natBytes 8 (Lz.sgNatAll >>> (8*1864))
+def diskData := diskFront ++ (diskTail ++ diskMid)
+theorem disk_length : diskData.length=1864:=by
+ rw [diskData,List.length_append,List.length_append,diskFront,diskTail,diskMid,
+   Lz.natBytes_length,Lz.natBytes_length,Lz.natBytes_length]
+theorem disk_decode :
+ LzSg.dataC ++ LzSg.data =
+ diskFront ++ (Lz.natBytes 8 6 ++ (diskMid ++ diskTail)):=by
+ rw [← LzSg.dataAll_eq]
+ decide +kernel
 def rear:=0xcf1ff06f#32
 def embedded:=synthCode ++ LzSg.stage
 theorem embedded_length : embedded.length=173:=by
@@ -349,7 +366,7 @@ theorem qR : stubCode.length=17:=rfl
 private def qX (ws : List (BitVec 32)) : List (BitVec 32) :=
  put (put (put (put (put (put (put (put (put (put (put (put (put (put ws 995 loopCode) 1067 stubCode) 1335 FoldGen.tabCode) 1363 ShrincsGolfCandidate.S2769.Machine.hlpSeg6) 1284 ShrincsGolfCandidate.S2769.Machine.hlpSeg5a) 1397 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b) 702 hlpSeg45') 378 ShrincsGolfCandidate.S2769.Machine.hlpDispA) 1405 ShrincsGolfCandidate.S2769.Machine.hlpDispB) 630 ShrincsGolfCandidate.S2769.Machine.hlpPackStub) 1185 LzSg.genCode) 377 hlpPackTailPatch) 1148 chainsPatch) 1219 pathMidPatch
 def program (im : Image) (_pre : List Byte) : Image :=
- ⟨entry :: qX (im.code.drop 1),LzSg.dataC ++ LzSg.data⟩
+ ⟨entry :: qX (im.code.drop 1),diskData⟩
 variable {im : Image} {pre : List Byte}
 theorem code_at {p : Word} {ws : List (BitVec 32)}
    (hc : HJ im p ws) (lo : clear p.toNat ws.length=true) : HJ (program im pre) p ws:=by
@@ -653,22 +670,76 @@ theorem xO : Lz.natBytes 1184 Lz.sgTabNat=Survive.wordsLE routeTab:=by decide +k
 abbrev jP : Nat:=1+2+3+5*148+1
 abbrev setupSteps:=NttBoot.bootSteps+synthSteps+LzSg.stageSteps+12169+jP
 abbrev setupCycles:=NttBoot.bootCycles+synthSteps+LzSg.stageSteps+17299+jP
-theorem startup {s : F7} (len : im.code.length=5131)
+shrincs_block restoreBlock:=symRun {} restoreCode 0x2ff0#64 6
+
+-- Restore the exact original data and transfer control to the original stub.
+-- Only x5 is used as scratch and it is reset to its entry value, zero.
+theorem restore_run {s : F7} (hc : HJ im 0x2ff0 restoreCode)
+   (hp : s.pc=0x2ff0) (sp : s.getReg .x2=W 0xfff8b0)
+   (hd : DataAt diskData 0xfff8b0 s) :
+   ∃ t,Steps im s 6 6 t ∧ t.pc=0x20b0 ∧ t.getReg .x2=W 0xfff8b0 ∧
+    t.getReg .x5=0 ∧ (∀ r,r ≠ .x5 → t.getReg r=s.getReg r) ∧
+    DataAt (LzSg.dataC ++ LzSg.data) 0xfff8b0 t ∧
+    (∀ q : Word,q.toNat ≠ 0xfffcf0 → q.toNat ≠ 0xfffff8 → t.getMem q=s.getMem q):=by
+ have st:=symRun_sound restoreBlock hc s hp (by
+   simp only [restoreBlock.res,Result.obligs,Oblig.all,Oblig.holds,Addr.eval,E.eval,sp]
+   all_goals decide)
+ let t:=restoreBlock.res.toState s
+ have mem (q : Word) : t.getMem q =
+   if q=W 0xfffcf0 then 6#64 else
+    if q=W 0xfffff8 then s.getMem (W 0xfffcf0) else s.getMem q:=by
+   simp only [t,Result.toState_getMem,restoreBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
+   all_goals rfl
+ have keep (q : Word) (h1:q.toNat ≠ 0xfffcf0) (h2:q.toNat ≠ 0xfffff8) :
+    t.getMem q=s.getMem q:=by
+   rw [mem,if_neg (show q ≠ W 0xfffcf0 from fun e => h1 (congrArg BitVec.toNat e)),
+     if_neg (show q ≠ W 0xfffff8 from fun e => h2 (congrArg BitVec.toNat e))]
+ refine ⟨t,st,rfl,sp,rfl,?_,?_,keep⟩
+ · intro r hr
+   have pres : RegsPreserved [.x5] s t:=SymState.regsPreserved rfl s _
+   exact pres r (by simpa using hr)
+ · have lf : diskFront.length=1088:=Lz.natBytes_length _ _
+   have lm : diskMid.length=768:=Lz.natBytes_length _ _
+   have lt : diskTail.length=8:=Lz.natBytes_length _ _
+   obtain ⟨front,rest⟩:=split_data (x:=diskFront) (y:=diskTail ++ diskMid) (b:=0xfffcf0)
+     hd (by rw [lf]) (by rw [lf])
+   obtain ⟨last,mid⟩:=split_data (b:=0xfffcf8) rest (by rw [lt]) (by rw [lt])
+   have six : DataAt (Lz.natBytes 8 6) 0xfffcf0 t:=by
+     intro i hi
+     rw [Lz.natBytes_length] at hi
+     obtain rfl : i=0:=by omega
+     rw [mem]
+     rfl
+   have finalWord : DataAt diskTail 0xfffff8 t:=by
+     intro i hi
+     rw [lt] at hi
+     obtain rfl : i=0:=by omega
+     rw [mem]
+     exact last 0 (by rw [lt];decide)
+   have pf : DataAt diskFront 0xfff8b0 t:=keep_data front
+     (fun q _ hi => keep q (by omega) (by omega)) (by rw [lf];decide)
+   have pm : DataAt diskMid 0xfffcf8 t:=keep_data mid
+     (fun q lo hi => keep q (by omega) (by omega)) (by rw [lm];decide)
+   rw [disk_decode]
+   exact joinData pf (joinData six (joinData pm finalWord (by rw [lm]) (by rw [lm]))
+     rfl rfl) (by rw [lf]) (by rw [lf])
+theorem startup {raw : F7} (len : im.code.length=5131)
    (boot : HJ (program im pre) 0x5144 embedded)
    (bR1 : HJ (program im pre) 0x576c Lz.bR1) (bR2 : HJ (program im pre) 0x588c Lz.bR2)
    (bgen : HJ (program im pre) 0x266c Lz.bEnd)
    (driverAt : HJ (program im pre) 0x1604 (NttBoot.driver rear))
    (np : pre.length=4896) (full : pre ++ FoldStream.dst=SigWindow.dst)
-   (hp : s.pc=0x1000) (hr0 : s.getReg .x2=W 0xfff8b0)
-   (empty0 : Blank s) (ld0 : DataAt (LzSg.dataC ++ LzSg.data) 0xfff8b0 s)
-   (hz : ∀ a : Word,0xff2970≤a.toNat→(a.toNat < 0xfff8b0∨0x1000000≤a.toNat) →
-    s.getMem a=0#64) :
-   ∃ t steps cost,Steps (program im pre) s steps cost t ∧
+   (restoreAt : HJ (program im pre) 0x2ff0 restoreCode)
+   (hp : raw.pc=0x1000) (sp : raw.getReg .x2=W 0xfff8b0)
+   (blank : Blank raw) (disk : DataAt diskData 0xfff8b0 raw)
+   (zero : ∀ a : Word,0xff2970≤a.toNat→(a.toNat < 0xfff8b0∨0x1000000≤a.toNat) →
+    raw.getMem a=0#64) :
+   ∃ t steps cost,Steps (program im pre) raw steps cost t ∧
     steps≤setupSteps∧cost≤setupCycles ∧
     t.pc=0x13dc∧t.getReg .x2=W 0xfe05f0 ∧
     DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
     RouteTabAt t ∧
-    MemEqOutside [(0xfdf000,0x1000000)] s t:=by
+    MemEqOutside [(0xfdf000,0x1000000)] raw t:=by
  have hm : JG=2 ^ 24:=rfl
  obtain ⟨hf,h,hs⟩:=program_at (pre:=pre) len boot
  have hst:=yR (pre:=pre) len
@@ -678,18 +749,26 @@ theorem startup {s : F7} (len : im.code.length=5131)
  have hcH : HJ (program im pre) 0x20d0#64 j5:=CodeAt.sub hst 8 3 (by decide)
  have hcM : HJ (program im pre) 0x20dc#64 jx:=CodeAt.sub hst 11 5 (by decide)
  have hcB : HJ (program im pre) 0x20f0#64 backCode:=CodeAt.sub hst 16 1 (by decide)
+ have dec : decodeInstruction entry=some (.base (.JAL .x0 8176#21)):=rfl
+ have enter : Steps (program im pre) raw 1 1 (raw.setPC 0x2ff0) :=
+   jump ((CodeAt.fetch_at hf 0 entry rfl raw hp).trans dec) (by rw [hp];rfl)
+ obtain ⟨s,unpacked,atStub,hr0,_,_,ld0,frame⟩:=restore_run restoreAt
+   (s:=raw.setPC 0x2ff0) rfl sp disk
+ have su00 : Steps (program im pre) raw 7 7 s:=enter.trans unpacked
+ have empty0 : Blank s:=by
+   intro q lo hi
+   have eq : (W q).toNat=q:=HM (by omega)
+   exact (frame _ (by omega) (by omega)).trans (blank q lo hi)
+ have hz (a : Word) (lo : 0xff2970≤a.toNat) (out : a.toNat < 0xfff8b0∨0x1000000≤a.toNat) :
+     s.getMem a=0#64:=(frame a (by omega) (by omega)).trans (zero a lo out)
  obtain ⟨dC,dD⟩:=split_data (b:=0xfff9f0) ld0 (by rw [LzSg.dataC_length]) (by rw [LzSg.dataC_length])
- let u00:=s.setPC 0x20b0
- have dec : decodeInstruction entry=some (.base (.JAL .x0 4272#21)):=rfl
- have su00 : Steps (program im pre) s 1 1 u00 :=
-   jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
- have st0:=symRun_sound stub0Block hs0 u00 rfl (by simp only [stub0Block.res,Result.obligs,Oblig.all])
- let u0:=stub0Block.res.toState u00
+ have st0:=symRun_sound stub0Block hs0 s atStub (by simp only [stub0Block.res,Result.obligs,Oblig.all])
+ let u0:=stub0Block.res.toState s
  have u0pc : u0.pc=0x52a0#64:=rfl
  have u0_2 : u0.getReg .x2=W 0xfff9f0:=by
    rw [show u0.getReg .x2=s.getReg .x2+BitVec.ofNat 64 320 from rfl,hr0];rfl
  have u0mem : ∀ q,u0.getMem q=s.getMem q:=fun q =>
-   (SymState.memEq_of_nil (st:=stub0Block.res.st) rfl u00 _ q).trans MachineState.getMem_setPC
+   SymState.memEq_of_nil (st:=stub0Block.res.st) rfl s _ q
  have tabAt : HJ (program im pre) 0x24e0 FoldGen.tabCode:=qak len
  obtain ⟨f,sf,fp,f2,fd,fm⟩:=FoldGen.sg_fold_run h.foldGlue tabAt u0 u0pc u0_2
    (fun i hi => (u0mem _).trans (dD i hi))
@@ -736,7 +815,7 @@ theorem startup {s : F7} (len : im.code.length=5131)
    simp only [u3,MachineState.getMem_setPC]
    rw [hc,u1mem]
    exact RankBoot.CwGen.dataAt_word lt (by rw [routeTab_length];exact hi)
- have su : Steps (program im pre) s (1+2+12169+k+3+5*148+1) (1+2+17299+cg+3+5*148+1) u3 :=
+ have su : Steps (program im pre) raw (7+2+12169+k+3+5*148+1) (7+2+17299+cg+3+5*148+1) u3 :=
    (((((su00.trans st0).trans sf).trans uk).trans st1).trans su2).trans su3
  have um' (q : Word) (hq : q.toNat < 0xfdf000∨0x1000000≤q.toNat) :
     u3.getMem q=s.getMem q :=
@@ -765,5 +844,6 @@ theorem startup {s : F7} (len : im.code.length=5131)
    exact (xm q (by simp;omega)).trans (vm q (by simp;omega))
  · intro q hq
    have out : q.toNat < 0xfdf000∨0x1000000≤q.toNat:=hq _ (List.mem_cons_self ..)
-   exact (xm q (by simp at hq ⊢;omega)).trans ((vm q (by simp at hq ⊢;omega)).trans (um' q out))
+   exact (xm q (by simp at hq ⊢;omega)).trans ((vm q (by simp at hq ⊢;omega)).trans
+     ((um' q out).trans (frame q (by omega) (by omega))))
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

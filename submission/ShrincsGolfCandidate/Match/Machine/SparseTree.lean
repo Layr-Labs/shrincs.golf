@@ -1220,6 +1220,7 @@ structure Fits : Prop where
  limit : 142308+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
  words : p.rest.length=1942
  empty : p.extra.length=0
+ unpack : (p.hole2.drop 255).take 6=DpBoot.restoreCode
  disp : (p.hole2.drop 14).take 3=Lower.dispCode'
  r1 : (p.rest.drop 1382).take 30=Lz.bR1
  r2 : (p.rest.drop 1454).take 16=Lz.bR2
@@ -1403,15 +1404,13 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst=SigWindow.dst:
  exact qI8
 theorem base_addrs (h : p.Fits) :
    dataBase p.runtime=0xfe05f0∧dataBase p.image=0xfff8b0 ∧
-   p.image.data.length=1872:=by
- have d : p.image.data.length=1872:=by
-   show (LzSg.dataC ++ LzSg.data).length=1872
-   rw [List.length_append,LzSg.dataC_length,LzSg.data_length]
+   p.image.data.length=1864:=by
+ have d : p.image.data.length=1864:=DpBoot.disk_length
  refine ⟨?_,?_,d⟩
  · rw [dataBase,(p.lengths h).2.1];rfl
  · rw [dataBase,d];rfl
 theorem byteSize (h : p.Fits) :
-  p.image.byteSize=14628+4*p.rest.length+p.extra.length:=by
+  p.image.byteSize=14620+4*p.rest.length+p.extra.length:=by
  have k : p.image.code.length=5131 :=
   DpBoot.program_length (p.lengths h).1
  rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
@@ -1547,7 +1546,7 @@ theorem data_at (h : p.Fits) (d : DataAt p.runtime.data (dataBase p.runtime) s) 
   Lower.loaded (extra:=p.extra) h.small h.align (body:=p.body) d⟩
 open ShrincsGolfCandidate.S2795.Machine.RodInit (dataSt load_ne load_word load_bytes seed_lo seed_hi len_bytes)
 theorem qJc (above : 0x100000≤dataBase im)
-   (sz : dataBase im+im.data.length=JG) (sub : Submission) (sk : SecretKey) (msg : Message)
+   (sz : dataBase im+im.data.length≤JG) (sub : Submission) (sk : SecretKey) (msg : Message)
    (lay : sub.layout=layout69) (code : sub.image .sign=im) :
    let s:=initialState sub .sign (sk,msg)
    s.pc=0x1000∧s.getReg .x2=w (dataBase im) ∧
@@ -1563,7 +1562,7 @@ theorem qJc (above : 0x100000≤dataBase im)
  have init : initialState sub .sign (sk,msg)=c.setReg .x2 (w base):=by
    simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
    rfl
- have bound : base+im.data.length=2^24:=sz
+ have bound : base+im.data.length≤2^24:=sz
  change 0x100000≤base at above
  have keep (q : Word) (hq : q.toNat < 48∨80≤q.toNat) : c.getMem q=b.getMem q :=
    load_ne b 48 32 _ q (len_bytes msg) (by decide) hq
@@ -1750,14 +1749,18 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : HJ p.image 0x5144 DpBoot.embe
     a.getReg .x2=0xfa0000∧p.Inputs a sk msg ∧
     GR [generated] s a∧Lower.Scatter p.image a (S2795.skSeedOf sk) (steps 3+2):=by
  obtain ⟨old,base,len⟩:=p.base_addrs h
- have bound : dataBase p.image+p.image.data.length=JG:=by
-  rw [base,len];rfl
+ have bound : dataBase p.image+p.image.data.length≤JG:=by
+  rw [base,len];decide
+ have restoreAt : HJ p.image 0x2ff0 DpBoot.restoreCode:=by
+   have atHole:=CodeAt.sub (p.hole2_at h) 255 6 (by rw [h.h2] <;> decide)
+   rw [h.unpack] at atHole
+   exact atHole
  obtain ⟨hp,sp,d,lo,hi,key,message⟩ :=
   qJc (im:=p.image) (by rw [base];decide) bound sub sk msg lay code
  rw [base] at sp d
  obtain ⟨u,m,y,su,hm,hy,up,ur,ud,uroute,um⟩ :=
   DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt (p.bR1_at h) (p.bR2_at h) (p.bgen_at h) p.convert_driver_at
-    (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
+    (p.leading_length h) (p.leading_decode h) restoreAt hp sp (p.boot_pad h sub sk msg lay code) d
     (p.boot_gap h sub sk msg lay code)
  rw [← p.leading_suffix] at ud
  obtain ⟨a,ua,ap,ar,stack,x18,am⟩:=p.boot_tail h up

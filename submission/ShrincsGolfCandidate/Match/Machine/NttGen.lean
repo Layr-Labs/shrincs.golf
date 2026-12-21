@@ -1635,9 +1635,9 @@ theorem data_at {t : MachineState} {b : Nat} (hH : HdrAt t b) (hR : RecsAt t b (
 
 shrincs_block twSetBlock := symRun {} ((genPre.drop 34).take 6) 0x1000#64 6
 
-/-- Upper bound on instructions executed by the generator, final jump included
-(measured: 12,381,336). Every instruction costs one cycle except one `divu` (4). -/
-def genSteps : Nat := 13300000
+/-- Upper bound including the final jump. The two loop bounds give
+30 + 1829*713 + 6 + 3*(12 + 7407*539) + 1. Only the divu costs four cycles. -/
+def genSteps : Nat := 13281269
 
 /-- Run the generator from any 4-aligned placement: it writes exactly `Ntt.data`
 at `b`, lowers `x2` by 74,624 to `b`, keeps `x3` and `x18`, leaves all memory

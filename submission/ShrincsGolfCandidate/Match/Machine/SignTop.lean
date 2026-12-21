@@ -60,7 +60,7 @@ theorem linked {p:Parts} (h:p.Fits) (children tail:List (BitVec 32))
    At p.image base∧HJ p.image 0x41d4 children∧
    HJ p.image (base+72) Begin.code∧HJ p.image (base+340) Strip.code∧
    HJ p.image (base+544) Loop.code∧HJ p.image (base+660) tail∧
-   p.image.byteSize=15288+4*(children.length+tail.length)+p.extra.length:=by
+   p.image.byteSize=15280+4*(children.length+tail.length)+p.extra.length:=by
  obtain ⟨rel,child,init,b,size⟩:=
    Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
  obtain ⟨strip,loop⟩:=Fold91.split_code b
@@ -179,7 +179,7 @@ theorem linked_attempt {p:Parts} (h:p.Fits) (children mid rest:List (BitVec 32))
   HJ p.image (base+72) Begin.code∧HJ p.image (base+340) Strip.code∧
   HJ p.image (base+544) Loop.code∧Loop.At p.image (base+544)∧
   HJ p.image (base+1404) mid∧HJ p.image (base+7296) rest∧
-  p.image.byteSize=21924+4*(children.length+rest.length)+p.extra.length:=by
+  p.image.byteSize=21916+4*(children.length+rest.length)+p.extra.length:=by
  obtain ⟨entry,child,init,strip,loop,tail,size⟩:=
   linked h children (Loop.tail mid rest) bodyEq d dec target
  have pos:Release.entry children+544+116=Release.entry children+660:=
@@ -309,24 +309,26 @@ theorem qGT (hp:pref.length=118) (len:gap.length=781) (h:(gap.drop 293).take 16=
  exact h
 theorem parts_fit (hh1:hole1.length=190) (hh2:hole2.length=261)
   (hp:pref.length=118) (len:gap.length=781) (limit:tail.length=0)
+  (unpack : (hole2.drop 255).take 6=DpBoot.restoreCode)
   (disp : (hole2.drop 14).take 3=Sr.UO.Retry.Lower.dispCode')
   (bgp:BGapE gap) :
   (parts hole1 hole2 pref gap tail fOpen).Fits:=by
  refine ⟨by simp only [parts,List.length_cons,List.length_nil,List.length_take,
   List.length_append,List.length_replicate];omega,
   hh1,hh2,Nat.zero_le _,rfl,?_,
-  by rw [qGq hp len,limit],rfl,disp,qGS hp len bgp.1,qGT hp len bgp.2⟩
+  by rw [qGq hp len,limit],rfl,unpack,disp,qGS hp len bgp.1,qGT hp len bgp.2⟩
  rw [qGq hp len]
  change 142308+4*(1942+tail.length)+0 < MAX_PROGRAM_BYTES
  unfold MAX_PROGRAM_BYTES
  omega
 theorem parts_size (hh1:hole1.length=190) (hh2:hole2.length=261)
   (hp:pref.length=118) (len:gap.length=781) (limit:tail.length=0)
+  (unpack : (hole2.drop 255).take 6=DpBoot.restoreCode)
   (disp : (hole2.drop 14).take 3=Sr.UO.Retry.Lower.dispCode')
   (bgp:BGapE gap) :
-  (parts hole1 hole2 pref gap tail fOpen).image.byteSize=22396+4*tail.length:=by
- rw [Parts.byteSize _ (parts_fit hh1 hh2 hp len limit disp bgp),qGq hp len]
- change 14628+4*(1942+tail.length)+0=_
+  (parts hole1 hole2 pref gap tail fOpen).image.byteSize=22388+4*tail.length:=by
+ rw [Parts.byteSize _ (parts_fit hh1 hh2 hp len limit unpack disp bgp),qGq hp len]
+ change 14620+4*(1942+tail.length)+0=_
  omega
 theorem parts_batch_at (fit:(parts hole1 hole2 pref gap tail fOpen).Fits) (hf:fOpen.length≤52) :
   HJ (parts hole1 hole2 pref gap tail fOpen).image 0x1c48 fOpen:=by
@@ -364,6 +366,7 @@ theorem parts_batch_at (fit:(parts hole1 hole2 pref gap tail fOpen).Fits) (hf:fO
 section
 variable (hh1:hole1.length=190) (hh2:hole2.length=261)
  (hp:pref.length=118) (len:gap.length=781) (limit:tail.length=0)
+ (unpack : (hole2.drop 255).take 6=DpBoot.restoreCode)
  (disp : (hole2.drop 14).take 3=Sr.UO.Retry.Lower.dispCode')
  (bgp:BGapE gap)
  {imgs:Program→Image} (image:imgs .sign=(parts hole1 hole2 pref gap tail fOpen).image)
@@ -374,9 +377,9 @@ variable (hh1:hole1.length=190) (hh2:hole2.length=261)
   HJ p.image 0x4f28 Loop.Row.hlpHeader' →
   HJ p.image 0x5114 Loop.Row.scanRankCode→
   HJ p.image 0x53f8 gap→HJ p.image 0x602c tail→Loop.Resume.Trees p 0x45cc)
-include hh1 hh2 hp len limit disp bgp image work
+include hh1 hh2 hp len limit unpack disp bgp image work
 theorem qGB:Simulation imgs:=by
- have fit:(parts hole1 hole2 pref gap tail fOpen).Fits:=parts_fit hh1 hh2 hp len limit disp bgp
+ have fit:(parts hole1 hole2 pref gap tail fOpen).Fits:=parts_fit hh1 hh2 hp len limit unpack disp bgp
  refine qGt fit pref (Loop.Row.body ++ gap) tail hp ?_ rfl rfl image ?_
  · rw [List.length_append,Loop.Row.body_length,len]
  intro rows post
@@ -390,6 +393,7 @@ end
 section
 variable (hh1:hole1.length=190) (hh2:hole2.length=261)
  (hp:pref.length=118) (len:gap.length=781) (limit:tail.length=0)
+ (unpack : (hole2.drop 255).take 6=DpBoot.restoreCode)
  (disp : (hole2.drop 14).take 3=Sr.UO.Retry.Lower.dispCode')
  (bgp:BGapE gap)
  {imgs:Program→Image} (image:imgs .sign=(parts hole1 hole2 pref gap tail fOpen).image)
@@ -397,11 +401,11 @@ variable (hh1:hole1.length=190) (hh2:hole2.length=261)
   HJ p.image 0x4f28 Loop.Row.hlpHeader' →
   HJ p.image 0x5114 Loop.Row.scanRankCode→
   HJ p.image 0x53f8 gap→HJ p.image 0x602c tail→Loop.Row.Suffix p)
-include hh1 hh2 hp len limit disp bgp image work
+include hh1 hh2 hp len limit unpack disp bgp image work
 theorem simulate_of_suffix:Simulation imgs:=by
- refine qGB hh1 hh2 hp len limit disp bgp image ?_
+ refine qGB hh1 hh2 hp len limit unpack disp bgp image ?_
  intro p hc cs0 cc tf hdr scan front back
- have fit:(parts hole1 hole2 pref gap tail fOpen).Fits:=parts_fit hh1 hh2 hp len limit disp bgp
+ have fit:(parts hole1 hole2 pref gap tail fOpen).Fits:=parts_fit hh1 hh2 hp len limit unpack disp bgp
  exact @Loop.Row.trees (parts hole1 hole2 pref gap tail fOpen) fit (qGz hole1 hole2 pref gap tail fOpen) hc cs0 cc tf
   (Loop.Row.finish_of_suffix fit (work hdr scan front back))
 end
@@ -1372,7 +1376,7 @@ variable (b:Blocks)
 def hole1:List (BitVec 32):=
  Route.code.take 119 ++ (pad 25 b.reread ++ (pad 17 b.search ++ (carryCode ++ (pad 2 retryCode ++ [0x13#32,0x13#32]))))
 def hole2 (_:Blocks):List (BitVec 32):=
- Walk.code ++ (FtsSignP.controller ++ List.replicate 18 0x13#32)
+ Walk.code ++ (FtsSignP.controller ++ (List.replicate 12 0x13#32 ++ DpBoot.restoreCode))
 def pref:List (BitVec 32):=
  pad 94 b.twins ++ setup
 def gap (_:Blocks):List (BitVec 32):=
@@ -1397,7 +1401,9 @@ theorem hole1_length:b.hole1.length=190:=by
  have hC:carryCode.length=25:=by decide
  omega
 theorem hole2_length (b:Blocks):b.hole2.length=261:=by
- simp only [hole2,List.length_append,Walk.length,FtsSignP.controller_length,List.length_replicate]
+ simp only [hole2,List.length_append,Walk.length,FtsSignP.controller_length,List.length_replicate,
+   show DpBoot.restoreCode.length=6 from rfl]
+theorem hole2_unpack (b : Blocks) : (b.hole2.drop 255).take 6=DpBoot.restoreCode:=rfl
 theorem hole2_disp (b : Blocks) : (b.hole2.drop 14).take 3=Sr.UO.Retry.Lower.dispCode':=rfl
 theorem pref_length:b.pref.length=118:=by
  simp only [pref,List.length_append,qGl b.ht]
@@ -1409,9 +1415,9 @@ theorem gap_bgp (b:Blocks):Signer.BGapE b.gap:=⟨rfl,rfl⟩
 theorem tail_length (b:Blocks):b.tail.length=0:=rfl
 theorem limit (b:Blocks):b.tail.length=0:=b.tail_length
 theorem fits:b.parts.Fits:=
- Signer.parts_fit b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_disp b.gap_bgp
-theorem size:b.parts.image.byteSize=22396:=by
- rw [parts,Signer.parts_size b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_disp b.gap_bgp,b.tail_length]
+ Signer.parts_fit b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_unpack b.hole2_disp b.gap_bgp
+theorem size:b.parts.image.byteSize=22388:=by
+ rw [parts,Signer.parts_size b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_unpack b.hole2_disp b.gap_bgp,b.tail_length]
 structure Proofs:Prop where
  search:∀ {im:Image},HJ im 0x293c b.search→SearchSpec im
  twins:∀ {im:Image},HJ im 0x41d4 b.twins→
@@ -1596,7 +1602,7 @@ theorem suffix (proof:b.Proofs)
     ((b.parts.link fit).lower.pathHead),proof.range⟩
 theorem simulation (proof:b.Proofs) {imgs:Program→Image} (image:imgs .sign=b.parts.image) :
   Signer.Simulation imgs:=
- Signer.simulate_of_suffix b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_disp b.gap_bgp image (b.suffix proof)
+ Signer.simulate_of_suffix b.hole1_length b.hole2_length b.pref_length b.length b.limit b.hole2_unpack b.hole2_disp b.gap_bgp image (b.suffix proof)
 theorem sign_ok (proof:b.Proofs) {imgs:Program→Image} (image:imgs .sign=b.parts.image) :
   Top.ProgOkP layout69 imgs .sign:=
  (b.simulation proof image).ok

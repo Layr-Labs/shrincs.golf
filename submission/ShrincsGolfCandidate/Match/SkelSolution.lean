@@ -7,21 +7,21 @@ import ShrincsGolfCandidate.Match.Machine.SignAll
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-def SignerCode.bytes : Nat := 3224 + 22396 + 9156
+def SignerCode.bytes : Nat := 3224 + 22388 + 9156
 open Survive Sr.UO.Retry in
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2624) ∧
-    (src.parts.image.code.length = 5131 ∧ src.parts.image.data.length = 1872) ∧
+    (src.parts.image.code.length = 5131 ∧ src.parts.image.data.length = 1864) ∧
     (V21.Survive.verifyImage.code.length = 2089 ∧ V21.Survive.verifyImage.data.length = 800) := by
-  have data : src.parts.image.data.length = 1872 :=
+  have data : src.parts.image.data.length = 1864 :=
     (src.parts.base_addrs src.fits).2.2
-  have size : src.parts.image.byteSize = 22396 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 22388 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
   have code : src.parts.image.code.length = 5131 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1872 =
-        4 * 5131 + 1872 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1864 =
+        4 * 5131 + 1864 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     V21.Survive.verifyCode_length, V21.Survive.verifyDisk_length⟩

@@ -37,15 +37,15 @@ theorem install {image : Image} {pc : Word} {exit : BitVec 32}
     (hp : s.pc = pc)
     (hr : s.getReg .x2 = W (a+74624)) (ha : a%8 = 0) (hb : a+74624+suffix.length ≤ MEMORY_BYTES)
     (pad : s.getMem (W (a+74616)) = 0#64) (ss : DataAt suffix (a+74624) s) :
-    ∃ t steps cost, Steps image s steps cost t ∧ steps ≤ 13300000 ∧ cost ≤ 13300003 ∧
+    ∃ t steps cost, Steps image s steps cost t ∧ steps ≤ 13281269 ∧ cost ≤ 13281272 ∧
       t.pc = 0x13dc ∧ t.getReg .x2 = W a ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ suffix) a t ∧
       MemEqOutside [(a,a+74616)] s t := by
   obtain ⟨off,dec,ret⟩ := jump
   obtain ⟨t,j,st,jb,pt,rt,_,_,gen,mt⟩ :=
     NttGen.gen_run hc dec ret a ha (by omega) s hp hr
-  change j ≤ 13300000 at jb
-  have cb : j+3 ≤ 13300003 := by omega
+  change j ≤ 13281269 at jb
+  have cb : j+3 ≤ 13281272 := by omega
   have read (i : Nat) (hi : a+74616 ≤ i) (hi' : i < MEMORY_BYTES) :
       t.getMem (W i) = s.getMem (W i) := by
     apply mt

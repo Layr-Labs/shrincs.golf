@@ -55,26 +55,29 @@ theorem call_run {image : Image} {b : Word} {code : List (BitVec 32)} (hc : Code
   rw [jal_getReg_x1, hpc, BitVec.add_assoc, Nat.mul_succ]
   exact congrArg (b + ·) (ofNat_add _ 4)
 
-private theorem core_sub {image : Image} {b : Word} {callDiv : BitVec 32}
-    (hc : CodeAt image b (Survive.unrankCore.set 34 callDiv))
-    (i n : Nat) (h : i + n ≤ 34 ∨ (35 ≤ i ∧ i + n ≤ 53)) :
+private theorem core_sub {image : Image} {b : Word} {callDiv callL callR : BitVec 32}
+    (hc : CodeAt image b (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv))
+    (i n : Nat) (h : i + n ≤ 34 ∨ (35 ≤ i ∧ i + n ≤ 40) ∨ (41 ≤ i ∧ i+n ≤ 45) ∨ (46 ≤ i ∧ i+n ≤ 53)) :
     CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((Survive.unrankCore.drop i).take n) := by
-  have hlen : i + n ≤ (Survive.unrankCore.set 34 callDiv).length := by
-    rw [List.length_set]
+  have hlen : i + n ≤ (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv).length := by
+    simp only [List.length_set]
     have : Survive.unrankCore.length = 53 := by decide
     omega
   have hs := CodeAt.sub hc i n hlen
-  have heq : ((Survive.unrankCore.set 34 callDiv).drop i).take n = (Survive.unrankCore.drop i).take n := by
+  have heq : ((((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv).drop i).take n = (Survive.unrankCore.drop i).take n := by
     apply List.ext_getElem
     · simp [List.length_set]
     · intro k hk1 hk2
       simp only [List.length_take, List.length_drop, List.length_set] at hk1
       have hne : 34 ≠ i + k := by omega
-      simp only [List.getElem_take, List.getElem_drop, List.getElem_set_ne hne]
+      have hl : 40 ≠ i + k := by omega
+      have hr : 45 ≠ i + k := by omega
+      simp only [List.getElem_take, List.getElem_drop, List.getElem_set_ne hne,
+        List.getElem_set_ne hr, List.getElem_set_ne hl]
   rwa [heq] at hs
 
 section
-variable {image : Image} {b : Word} {callDiv : BitVec 32} (hc : CodeAt image b (Survive.unrankCore.set 34 callDiv)) (s : MachineState)
+variable {image : Image} {b : Word} {callDiv callL callR : BitVec 32} (hc : CodeAt image b (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv)) (s : MachineState)
 include hc
 
 theorem uwP_run (hpc : s.pc = b) (hsp : StackOK s 48) : ∃ t S, (s.getReg .x2).toNat = S + 48 ∧ Steps image s 6 6 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 6) ∧
@@ -248,8 +251,8 @@ theorem uwR_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 46)) {S : Nat} (hS : S % 
     simp only [Result.obligs, uwRs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
     exact ⟨by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega),
       by rw [e]; exact valid8 (by omega) (by omega), by rw [e]; exact valid8 (by omega) (by omega)⟩)
-  have hret : (Survive.unrankCore.set 34 callDiv)[52]? = some 0x00008067#32 := by
-    rw [List.getElem?_set_ne (by decide)]; rfl
+  have hret : (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv)[52]? = some 0x00008067#32 := by
+    rw [List.getElem?_set_ne (by decide), List.getElem?_set_ne (by decide), List.getElem?_set_ne (by decide)]; rfl
   have h' := Steps.of_ret hc 52 hret (uwRs.res.st.toState s (uwRs.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 46) - 0x1000#64)))
     (bv_reloc_off b _ _ _ (by simp [uwRs.res, E.eval]))
   refine ⟨_, h.trans h', ?_, (MachineState.getReg_setPC).trans (e 48), (MachineState.getReg_setPC).trans (congrArg s.getMem (e 8)),
@@ -261,7 +264,7 @@ end
 
 def sc (w plain g V j : Nat) : Nat := count w plain 11 j * count w g g (V - j)
 
-theorem split_run {image : Image} {b : Word} {callDiv : BitVec 32} (hc : CodeAt image b (Survive.unrankCore.set 34 callDiv)) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg0 : 10 ≤ g) (hg : g ≤ 11)
+theorem split_run {image : Image} {b : Word} {callDiv callL callR : BitVec 32} (hc : CodeAt image b (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv)) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg0 : 10 ≤ g) (hg : g ≤ 11)
     (hV : V ≤ 443) (ht : Fits tbl 11) (htR : Fits right g) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 17) →
     Table s tbl w plain 11 V → Table s right w g g V → r < ∑ j ∈ Finset.range fuel, sc w plain g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →
     s.getReg .x11 = BitVec.ofNat 64 r → s.getReg .x12 = BitVec.ofNat 64 (r / 2 ^ 64) →

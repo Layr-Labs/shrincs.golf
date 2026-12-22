@@ -11,10 +11,7 @@
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): `orderTail`'s 10 pad words hold `Lz.bP`.
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
--- Modified 2026-12-19 (Yukon, R-t1: shared twins check): `Select.codeW`, `Exit`, `Installed.leave`/`batch` as exits (sp ≥ 0xfa0000), `installW`/`linkW`; the signer's dispatchers `dfailCode`/`d2Code` (`fail_hi`, `ret_hi`, `fail_lo`, `ret_lo`); `lazy_run`/`finish`/`continuation`/`signer` take `0xfa0000 ≤ sp`.
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): `Continuation` reserves 10 steps; `handlersB` gives `HandlersB (topBudget-4)`; `child_room` +12.
--- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: the keygen walk keeps its loop word; `ms_core` gets `body_of`/`loop_back` and sp 0xfed310.
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the key generator is 1726 words + 370 data bytes, 7274 bytes.
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): `Routed` may change x3; `Continuation` reserves 6 route steps (`handlersR`); `child_room` +8.
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): `orderTail` is the header block `hlpHeader` and 10 pad words.
@@ -24,23 +21,9 @@
 -- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): keygen 1,741 words, 7,337 bytes.
 -- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): the key generator is 1744 words, 7349 bytes.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
--- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
--- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
--- Modified 2026-12-17 (Yukon, keygen v5): the keygen leaf runs its plain and absorbing pairs in one loop; calls go through x8 and the loops stop at an end pointer in x15.
--- Modified 2026-12-17 (Yukon, keygen v4): keygen chain calls run in three counted loops; x14, x15 and x9 walk the pairs, the passes and the roots.
--- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
--- Modified 2026-12-17 (Yukon, keygen d72): the keygen schedule calls the selector's sorter; its duplicate copy is gone.
--- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
--- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); the restored header lines are those of the replaced PR 1006 version.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Start from the book and descriptors of @prasincs PR 982, then regenerate the NTT table.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Compute the original table at runtime. Charge both relocation jumps, every table
--- record and all front-end costs in the key generation simulation.
--- Modified 2026-12-16 (Yukon, packed data): sizes and data base for the packed key-generator data segment; the installed book and descriptors are compared with the unpacked region by a kernel evaluation.
 import ShrincsGolfCandidate.Match.Machine.NttLink
 import ShrincsGolfCandidate.Match.Machine.Lz
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
@@ -387,8 +370,11 @@ def batchBuildCodeP5 : List (BitVec 32) := [
   0x0303d393#32,0x0077aa23#32,0x01035313#32,0x0013be93#32,0x40660f33#32,0x03df0f33#32,
   0x01e30333#32,0x01031313#32,0x00c36333#32,0x006e2223#32,0x00258593#32,0xfbdff06f#32]
 
-def buildRootArgsCodeP5 : List (BitVec 32) := [
-  0x000a8513#32,0x000c0613#32,0x00000893#32]
+/-- The signer returns to the schedule after building a bucket list. Compare
+the row address with stateAddr 1 to distinguish a root from an interior node. -/
+def buildDispatch : List (BitVec 32) := [0x00040337#32, 0x04030313#32, 0x04649263#32, 0x000a8513#32, 0xab9ff06f#32]
+
+def buildRootArgsCodeP5 : List (BitVec 32) := [0x53c0006f#32, 0x000c0613#32, 0x00000893#32]
 
 def batchRootCodeP5 : List (BitVec 32) := [
   0x00060c63#32,0x12500eef#32,0x00035383#32,0x00039a63#32,0x0147e603#32,0xfedff06f#32]
@@ -399,7 +385,7 @@ def leftBodyP5 := batchLeftPrepareCode ++ indexCode ++ [0x000e8067#32]
 
 def body : List (BitVec 32) := [
   0x0c0c0a63#32,0x00100d13#32,0x00040937#32,0x000609b7#32,0x0589bc23#32,0x0799bc23#32,
-  0x00200413#32,0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x0084ea83#32,
+  0x00200413#32,0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x4940006f#32,
   0x020d0063#32,0x0184ec83#32,0x000a8693#32,0x00eda537#32,0x00ef25b7#32,0x00000893#32,
   0x090000ef#32,0x08089463#32,0x22c000ef#32,0x00080e63#32,0x00141413#32,0x00541393#32,
   0x013383b3#32,0x00f3bc23#32,0x0303bc23#32,0xfb1ff06f#32,0x00100293#32,0x04540c63#32,
@@ -408,7 +394,10 @@ def body : List (BitVec 32) := [
   0x01000a93#32,0x00100b13#32,0x2000ebb7#32,0x300b8b93#32,0x00068c13#32,0x00002cb7#32,
   0x00400a13#32,0x00000993#32,0x2440006f#32,0x00100513#32]
 
+def visitLoad : List (BitVec 32) := [0x0084ea83#32, 0xb60d56e3#32]
+
 structure Link (im : Image) (base : Word) : Prop where
+  loadSite : CodeAt im (base+1216) visitLoad
   code : CodeAt im base body
   sort : CodeAt im (base+216) CODE_sort
   unpack : CodeAt im (base+636) twinsUnpack
@@ -417,7 +406,9 @@ shrincs_block bgate := symRun ⟨true⟩ ((body.drop 0).take 1) 0x1000#64 1
 shrincs_block bmode := symRun ⟨true⟩ ((body.drop 1).take 1) 0x1000#64 1
 shrincs_block binit := symRun ⟨true⟩ ((body.drop 2).take 5) 0x1000#64 5
 shrincs_block bvisit := symRun ⟨true⟩ ((body.drop 7).take 4) 0x1000#64 4
-shrincs_block bbase := symRun ⟨true⟩ ((body.drop 11).take 2) 0x1000#64 2
+shrincs_block btoLoad := symRun ⟨true⟩ ((body.drop 11).take 1) 0x1000#64 1
+shrincs_block bbase := symRun ⟨true⟩ visitLoad 0x1000#64 2
+shrincs_block bsplit := symRun ⟨true⟩ ((body.drop 12).take 1) 0x1000#64 1
 shrincs_block bargs := symRun ⟨true⟩ ((body.drop 13).take 5) 0x1000#64 5
 shrincs_block btest := symRun ⟨true⟩ ((body.drop 19).take 1) 0x1000#64 1
 shrincs_block bindex := symRun ⟨true⟩ ((twinsUnpack.drop 0).take 6) 0x1000#64 6
@@ -653,22 +644,43 @@ theorem back (hc : Link im base) (pc : s.pc = base+112) {b : Nat} (hb : b < 2)
     simp [W,Nat.shiftRight_eq_div_pow]; omega
 
 theorem load (hc : Link im base) (pc : s.pc = base+44)
+    (flag : s.getReg .x26 = 0 ∨ s.getReg .x26 = 1)
     (row : s.getReg .x9 = W (stateAddr i)) (hi : i < 2048)
     (addr : (extractWord32 (s.getMem (W (stateAddr i+8))) 0).toNat = eb) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = (if s.getReg .x26 = 0 then base+80 else base+52) ∧
+    ∃ t, Steps im s 4 4 t ∧ t.pc = (if s.getReg .x26 = 0 then base+80 else base+52) ∧
       RegsPreserved [.x21] s t ∧ (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x21 = W eb := by
-  have run := symRun_reloc bbase rfl (CodeAt.sub hc.code 11 2 (by decide)) s pc (by
-    simp only [Result.obligs,bbase.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,row,W,stateAddr,
+  have jump := symRun_reloc btoLoad rfl (CodeAt.sub hc.code 11 1 (by decide)) s pc trivial
+  let u := btoLoad.res.st.toState s (btoLoad.res.pc.eval s + ((base+44)-4096#64))
+  have pu : u.pc = base+1216 := bv_reloc_off base 44 5268 1216 rfl
+  have run := symRun_reloc bbase rfl hc.loadSite u pu (by
+    have r : u.getReg .x9 = W (stateAddr i) := row
+    simp only [Result.obligs,bbase.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,r,W,stateAddr,
       accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
       BitVec.toNat_ofNat]
     omega)
-  refine ⟨_,run,?_,SymState.regsPreserved rfl s _,fun _ => rfl,?_⟩
+  let v := bbase.res.st.toState u (bbase.res.pc.eval u + ((base+1216)-4096#64))
+  have pv : v.pc = base+48 := by
+    have eq : bbase.res.pc.eval u = 2928#64 := by
+      have f : u.getReg .x26 = 0 ∨ u.getReg .x26 = 1 := flag
+      rcases f with h | h <;> simp only [bbase.res,E.eval,h] <;> decide
+    change bbase.res.pc.eval u + _ = _
+    rw [eq]; exact bv_reloc_off base 1216 2928 48 rfl
+  have last := symRun_reloc bsplit rfl (CodeAt.sub hc.code 12 1 (by decide)) v pv trivial
+  refine ⟨_,(jump.trans run).trans last,?_,?_,fun _ => rfl,?_⟩
   · rw [SymState.toState_pc]
-    change (if s.getReg .x26 == 0#64 then 4132#64 else 4104#64) + _ = _
+    change (if s.getReg .x26 == 0#64 then 4128#64 else 4100#64) + _ = _
     by_cases h : s.getReg .x26 = 0
-    · simpa [h] using bv_reloc_off base 44 4132 80 rfl
-    · simpa [show s.getReg .x26 ≠ 0#64 from h] using bv_reloc_off base 44 4104 52 rfl
-  · simp only [SymState.toState_getReg,bbase.res,RegFile.get,E.eval,BinOp.eval,row,W,bv_ofNat_add (stateAddr i) 8]
+    · simpa [h] using bv_reloc_off base 48 4128 80 rfl
+    · simpa [show s.getReg .x26 ≠ 0#64 from h] using bv_reloc_off base 48 4100 52 rfl
+  · have g1 : RegsPreserved [] s u := SymState.regsPreserved rfl s _
+    have g2 : RegsPreserved [.x21] u v := SymState.regsPreserved rfl u _
+    have g : RegsPreserved [.x21] s v := g1.trans g2 (by decide) (by decide)
+    exact g.trans
+      (SymState.regsPreserved (clob := []) rfl v _) (by decide) (by decide)
+  · change v.getReg .x21 = _
+    have r : u.getReg .x9 = W (stateAddr i) := row
+    have m : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
+    simp only [v,SymState.toState_getReg,bbase.res,RegFile.get,E.eval,BinOp.eval,r,m,W,bv_ofNat_add (stateAddr i) 8]
     rw [← addr,W]
     apply BitVec.eq_of_toNat_eq
     simp [UnOp.eval,LoadKind.fromWord]
@@ -899,14 +911,14 @@ variable {im : Image} {base : Word} {s t u orig : MachineState} {i j eb n : Nat}
 theorem gate (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.width)
     (room : d.capacity i ≤ 10260) (a : ListAt d active s i es)
     (pc : s.pc = base+28) (atRow : At s i) (flag : s.getReg .x26 = mode active) :
-    ∃ t k, k ≤ charge active (d.capacity i)+6 ∧ Steps im s k k t ∧
+    ∃ t k, k ≤ charge active (d.capacity i)+8 ∧ Steps im s k k t ∧
       t.pc = (if bad active es then base+212 else base+80) ∧
       At t i ∧ t.getReg .x26 = mode active ∧ t.getReg .x20 = W (cell i) ∧ t.getReg .x21 = W (d.entry i) ∧
       t.getReg .x2 = s.getReg .x2 ∧ Keep d active s t ∧
       MemEqOutside [(d.entry i,d.entry i+24*d.capacity i),(0xeda000,0xf0a000)] s t := by
   have b := d.bounds
   obtain ⟨v,rv,pv,gv,mv,addr,slot⟩ := visit hc pc atRow
-  obtain ⟨w,rw',pw,gw,mw,ptr⟩ := load hc pv addr (by omega) (eb := d.entry i) (by rw [mv]; exact a.ptr)
+  obtain ⟨w,rw',pw,gw,mw,ptr⟩ := load hc pv (by rw [gv _ (by decide),flag]; cases active <;> simp [mode]) addr (by omega) (eb := d.entry i) (by rw [mv]; exact a.ptr)
   have g : RegsPreserved [.x9,.x20,.x21] s w := gv.trans gw (by decide) (by decide)
   have m (p : Word) := (mw p).trans (mv p)
   have atW : At w i := ⟨(g _ (by decide)).trans atRow.id,(g _ (by decide)).trans atRow.table,
@@ -915,7 +927,7 @@ theorem gate (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.widt
   have x20 := (gw _ (by decide)).trans slot
   rw [gv _ (by decide),flag] at pw
   cases active
-  · exact ⟨w,6,le_rfl,rv.trans rw',by simpa [mode,bad] using pw,atW,f,x20,ptr,
+  · exact ⟨w,8,le_rfl,rv.trans rw',by simpa [mode,bad] using pw,atW,f,x20,ptr,
       g _ (by decide),Keep.same m,fun p _ => m p⟩
   · obtain ⟨t,k,bill,run,pt,gt,keep,mem⟩ := sort hc h il ih room (a.move h il ih (Keep.same m))
       (by simpa [mode] using pw) ((gw _ (by decide)).trans addr) ptr
@@ -932,7 +944,7 @@ theorem row (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.width
     (room : d.capacity i ≤ 10260) {tip : Bool}
     (a : ListAt d active s i (es.mapIdx (record tip))) (sel : j < es.length)
     (pc : s.pc = base+28) (atRow : At s i) (flag : s.getReg .x26 = mode active) (ix : Index s i j) :
-    ∃ t k, k ≤ charge active (d.capacity i)+25 ∧ Steps im s k k t ∧
+    ∃ t k, k ≤ charge active (d.capacity i)+27 ∧ Steps im s k k t ∧
       Frame d i s t ∧ Keep d active s t ∧ t.getReg .x26 = mode active ∧
       (if bad active es then t.pc = base+212 else RowEnd base t i j (record tip j (es.getD j default))) := by
   have b := d.bounds
@@ -1141,26 +1153,26 @@ structure Installed (im : Image) (base stop : Word) : Prop extends Link im base 
   lb : CodeAt im (base+2932) leftBodyP5
 
 theorem installW {r b : BitVec 32} {tail : List (BitVec 32)}
-    (hc : CodeAt im base (codeW r b tail)) (lb : CodeAt im (base+2932) leftBodyP5)
+    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) (lb : CodeAt im (base+2932) leftBodyP5)
     (leave : CodeAt im (base+208) [r] → Exit im (base+208) stop)
     (batch : CodeAt im (base+212) [b] → Exit im (base+212) (base+792)) :
     Installed im base stop ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨⟨main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     leave (CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide)),
     batch (CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide)),
     CodeAt.sub prefixCode 126 27 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 153 6 (by change _ ≤ 198; decide),lb⟩,rest⟩
 
-theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (hc : CodeAt im base (codeW r b tail)) :
+theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) :
     Link im base ∧ CodeAt im (base+208) [r] ∧ CodeAt im (base+212) [b] ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide),CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide),rest⟩
 
@@ -1183,9 +1195,9 @@ theorem batch_of_jump (c : CodeAt im (base+212) [0x2440006f#32]) : Exit im (base
     fun r _ => SymState.regsPreserved (clob := []) rfl s _ r (by simp),fun _ => rfl⟩
 
 theorem install {w : BitVec 32} {tail : List (BitVec 32)}
-    (hc : CodeAt im base (code w tail)) (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
+    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (code w tail)) (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
     Installed im base stop ∧ CodeAt im (base+792) tail :=
-  installW hc lb (fun c => exit_of_jump c ret) batch_of_jump
+  installW site hc lb (fun c => exit_of_jump c ret) batch_of_jump
 
 theorem leave (hc : Installed im base stop) (pc : s.pc = base+208) (hi : 0xfa0000 ≤ (s.getReg .x2).toNat) :
     ∃ t n, n ≤ 4 ∧ Steps im s n n t ∧ t.pc = stop ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a :=
@@ -1487,7 +1499,7 @@ theorem before (entered : Setup.Entered s v 0 ys) (ready : Top.LazyReady fill d3
   have old := entered.mem.trans ready.mem
   exact (route.mem p).trans (old p (by simp [writes,Setup.ranges] at out ⊢; omega))
 
-def rootCostP5 (l r : Tr) := 55*r.cap+40*l.cap+5
+def rootCostP5 (l r : Tr) := 55*r.cap+40*l.cap+10
 
 def RootExitP5 (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
     (s t : MachineState) : Prop :=
@@ -11174,7 +11186,33 @@ set_option maxRecDepth 8000
 shrincs_block rootGateP5B := symRun {} (batchRootCodeP5.take 1) 0x1000#64 1
 shrincs_block rootChooseP5B := symRun {} ((batchRootCodeP5.drop 3).take 1) 0x1000#64 1
 shrincs_block rootNextP5B := symRun {} (batchRootCodeP5.drop 4) 0x1000#64 2
-shrincs_block buildRootArgsP5B := symRun {} buildRootArgsCodeP5 0x1000#64 3
+shrincs_block buildOut := symRun {} (buildRootArgsCodeP5.take 1) 0x1000#64 1
+shrincs_block buildTest := symRun {} (buildDispatch.take 3) 0x1000#64 3
+shrincs_block rootMove := symRun {} (buildDispatch.drop 3) 0x1000#64 2
+shrincs_block rootFinish := symRun {} (buildRootArgsCodeP5.drop 1) 0x1000#64 2
+
+theorem build_out {im : Image} {pc : Word} {u : MachineState}
+    (ca : CodeAt im (pc+72) buildRootArgsCodeP5) (cd : CodeAt im (pc+1412) buildDispatch)
+    (pu : u.pc = pc+72) :
+    ∃ v, Steps im u 4 4 v ∧ v.pc = (if u.getReg .x9 = 0x40040#64 then pc+1424 else pc+1488) ∧
+      RegsPreserved [.x6] u v ∧ (∀ p, v.getMem p = u.getMem p) := by
+  have co : CodeAt im (pc+72) (buildRootArgsCodeP5.take 1) := by
+    rw [← BitVec.add_zero (pc+72)]
+    exact CodeAt.sub ca 0 1 (by decide)
+  have ct : CodeAt im (pc+1412) (buildDispatch.take 3) := by
+    rw [← BitVec.add_zero (pc+1412)]
+    exact CodeAt.sub cd 0 3 (by decide)
+  have first := symRun_reloc buildOut rfl co u pu trivial
+  let y := buildOut.res.st.toState u (buildOut.res.pc.eval u + (pc+72-4096#64))
+  have py : y.pc = pc+1412 := bv_reloc_off pc 72 5436 1412 rfl
+  have test := symRun_reloc buildTest rfl ct y py trivial
+  have gy : RegsPreserved [] u y := SymState.regsPreserved rfl u _
+  refine ⟨_, first.trans test, ?_, gy.trans (SymState.regsPreserved (clob := [.x6]) rfl y _)
+    (by decide) (by decide),fun _ => rfl⟩
+  change (if u.getReg .x9 != 0x40040#64 then 4172#64 else 4108#64) + (pc+1412-4096#64) = _
+  by_cases eq : u.getReg .x9 = 0x40040#64
+  · simpa [eq] using bv_reloc_off pc 1412 4108 1424 rfl
+  · simpa [eq,bne_iff_ne] using bv_reloc_off pc 1412 4172 1488 rfl
 
 private theorem batch_root_runP5 {im : Image} {pc : Word}
     (hc : CodeAt im pc batchRootCodeP5) (hb : CodeAt im (pc+2344) leftBodyP5)
@@ -11322,6 +11360,7 @@ private theorem batch_root_runP5 {im : Image} {pc : Word}
 
 private theorem batch_match_runP5 {im : Image} {pc : Word}
     (hc : CodeAt im pc batchMatchCodeP5) (hb : CodeAt im (pc+2428) leftBodyP5)
+    (cd : CodeAt im (pc+1412) buildDispatch)
     {a m b left right : Nat} (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0)
     (be : b+8*m ≤ MEMORY_BYTES) (la : left%8 = 0) (ra : right%8 = 0) (l r : PSt) (L R : List Nat)
     (leftRoom : left+24*l.es.length ≤ right) (rightRoom : right+24*r.es.length ≤ b)
@@ -11333,14 +11372,14 @@ private theorem batch_match_runP5 {im : Image} {pc : Word}
     (bound : stop ≤ MEMORY_BYTES) (sep : stop ≤ right ∨ b+8*m ≤ start)
     (scan : s.getReg .x11 = BitVec.ofNat 64 start) (last : s.getReg .x20 = BitVec.ofNat 64 stop)
     (indices : ∀ j < R.length, (s.getHalfword (BitVec.ofNat 64 (start+2*j))).toNat = R.reverse.getD j 0+1)
-    (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
+    (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a) (root : a = stateAddr 1)
     (leftBase : s.getReg .x21 = BitVec.ofNat 64 left)
     (leftHead : s.getReg .x24 = BitVec.ofNat 64 (hd1 L))
     (rightBase : s.getReg .x10 = BitVec.ofNat 64 right) (side : s.getReg .x17 = 1)
     (entsL : EntsAt s left l.es) (entsR : EntsAt s right r.es)
     (links : Chain 32 s left L) (upper : ∀ j ∈ L, fld 48 s left j = 0)
     (clear : ∀ k < m, s.getMem (BitVec.ofNat 64 (b+8*k)) = 0) :
-    ∃ t n c, Steps im s n c t ∧ c ≤ 55*R.length+40*L.length+5 ∧
+    ∃ t n c, Steps im s n c t ∧ c ≤ 55*R.length+40*L.length+10 ∧
       RegsPreserved [.x4,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s t ∧
       MemEqOutside [(right,right+24*r.es.length),(b,b+8*m)] s t ∧ Payload s t right r.es.length ∧
       match (pairsP m l r L R).head? with
@@ -11357,13 +11396,30 @@ private theorem batch_match_runP5 {im : Image} {pc : Word}
     small rowRoom R.reverse [] (by simpa) (fun j hj => vr j (List.mem_reverse.mp hj))
     (by simp) s hp start stop al (by simpa) bound sep scan last
     (by simpa only [List.length_reverse] using indices) row base rightBase side entsR (batch_buckets_clear ba be clear)
-  let v := buildRootArgsP5B.res.st.toState u (buildRootArgsP5B.res.pc.eval u + ((pc+72)-4096#64))
-  have setup : Steps im u 3 3 v := symRun_reloc buildRootArgsP5B rfl ca u pu trivial
-  have pv : v.pc = pc+84 := (bv_reloc_pc0 (pc+72) 12).trans (BitVec.add_assoc pc 72 12)
-  have gv : RegsPreserved [.x10,.x12,.x17] u v := SymState.regsPreserved rfl u _
+  obtain ⟨y,out,py,gy,my⟩ := build_out ca cd pu
+  rw [gu _ (by decide),base,root,if_pos (by rfl)] at py
+  have cm : CodeAt im (pc+1424) (buildDispatch.drop 3) := by
+    have h := CodeAt.sub cd 3 2 (by decide)
+    rw [BitVec.add_assoc] at h
+    exact h
+  have cf : CodeAt im (pc+76) (buildRootArgsCodeP5.drop 1) := by
+    have h := CodeAt.sub ca 1 2 (by decide)
+    rw [BitVec.add_assoc] at h
+    exact h
+  have move := symRun_reloc rootMove rfl cm y py trivial
+  let z := rootMove.res.st.toState y (rootMove.res.pc.eval y + (pc+1424-4096#64))
+  have pz : z.pc = pc+76 := bv_reloc_off pc 1424 2748 76 rfl
+  have finish := symRun_reloc rootFinish rfl cf z pz trivial
+  let v := rootFinish.res.st.toState z (rootFinish.res.pc.eval z + (pc+76-4096#64))
+  have setup : Steps im u 8 8 v := (out.trans move).trans finish
+  have pv : v.pc = pc+84 := bv_reloc_off pc 76 4104 84 rfl
+  have gz : RegsPreserved [.x10] y z := SymState.regsPreserved rfl y _
+  have gv : RegsPreserved [.x6,.x10,.x12,.x17] u v :=
+    (gy.trans gz (by decide) (by decide) : RegsPreserved [.x6,.x10] u z).trans
+      (SymState.regsPreserved (clob := [.x12,.x17]) rfl z _) (by decide) (by decide)
   have g : RegsPreserved [.x4,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s v :=
     gu.trans gv (by decide) (by decide)
-  have mem (p : Word) : v.getMem p = u.getMem p := rfl
+  have mem (p : Word) : v.getMem p = u.getMem p := my p
   have hb' : MEMORY_BYTES = 2^24 := rfl
   have keep (d : Nat) (hd : d < right) : v.getMem (BitVec.ofNat 64 d) = s.getMem (BitVec.ofNat 64 d) := by
     rw [mem]; apply mu; intro rng hrng; rw [bv_ofNat_toNat_of_lt (by omega)]
@@ -11389,12 +11445,12 @@ private theorem batch_match_runP5 {im : Image} {pc : Word}
       Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) c⟩
   have hb2 : CodeAt im (pc+84+2344) leftBodyP5 := by rwa [show pc+84+2344 = pc+2428 by bv_omega]
   obtain ⟨t,n,c,scanRun,bill,gt,mt,result⟩ := batch_root_runP5 cr hb2 hm hu ba be la l r L R v pv rowv
-    ((g _ (by decide)).trans base) ((gu _ (by decide)).trans leftBase) rfl ((gu _ (by decide)).trans leftHead)
+    ((g _ (by decide)).trans base) ((gy _ (by decide)).trans ((gu _ (by decide)).trans leftBase)) rfl ((gy _ (by decide)).trans ((gu _ (by decide)).trans leftHead))
     (by omega) entv (Chain.congr (fun j hj => fldv 32 j (vl j hj).1) links)
     (fun j hj => ⟨(vl j hj).1,(vl j hj).2,(fldv 48 j (vl j hj).1).trans (upper j hj)⟩) buckets
   refine ⟨t,_,_,(build.trans setup).trans scanRun,by simp only [List.length_reverse]; omega,
-    g.trans gt (by decide) (by decide),fun p hp => (mt p).trans (mu p hp),
-    eu.trans (payload_of_mem fun _ _ _ => mt _),?_⟩
+    g.trans gt (by decide) (by decide),fun p hp => (mt p).trans ((mem p).trans (mu p hp)),
+    eu.trans (payload_of_mem fun p _ _ => (mt p).trans (mem p)),?_⟩
   cases eq : (pairsP m l r L R).head? <;> rw [eq] at result
   · exact result.trans (by bv_omega)
   · exact ⟨result.1.trans (by bv_omega),result.2⟩
@@ -11417,6 +11473,7 @@ private theorem wf_valueP5 {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < 
 
 theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
     (hc : CodeAt im pc batchMatchCodeP5) (hb : CodeAt im (pc+2428) leftBodyP5)
+    (cd : CodeAt im (pc+1412) buildDispatch)
     {d : Plan} {start wl wr pick m : Nat} {l r : Tr} {h : HalfP}
     (c : Ctx) (plain : Signer.Plain c) (wfL : Wf l h.l) (wfR : Wf r h.r)
     (left : MachineState → Top.Child → Prop)
@@ -11450,7 +11507,7 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
       ((PSt.tip (st'.es.mapIdx (record false))).at' j) = st'.at' j := by
     change ((st'.es.mapIdx (record false)).getD j default).v = (st'.es.getD j default).v
     simp [List.getD_eq_getElem?_getD,hj,record]
-  obtain ⟨v,n,f,run,bound,regs,mem,data,res⟩ := batch_match_runP5 hc hb
+  obtain ⟨v,n,f,run,bound,regs,mem,data,res⟩ := batch_match_runP5 hc hb cd
     args.positive args.bound args.bucketAlign args.bucketEnd args.leftAlign args.rightAlign
     (.tip (a.es.mapIdx (record false))) (.tip (b.es.mapIdx (record false))) L R
     (by simpa [PSt.es] using args.leftEnd) (by simpa [PSt.es] using args.rightEnd)
@@ -11460,7 +11517,7 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
     (fun j hj => by rw [show (PSt.tip (b.es.mapIdx (record false))).es.length = b.es.length by simp [PSt.es],
       hval r b wb j (vr _ hj)]; exact ⟨vr _ hj,.inl (wf_valueP5 wb (vr _ hj))⟩)
     u args.enter start _ args.arrayAlign rfl args.arrayEnd args.separate args.scan args.last args.indices
-    args.row args.base args.leftBase args.head args.rightBase args.side args.leftData args.rightData
+    args.row args.base rfl args.leftBase args.head args.rightBase args.side args.leftData args.rightData
     args.links args.upper args.clear
   simp only [PSt.es,List.length_mapIdx] at data mem
   rw [Top.stored_pairs] at res
@@ -11472,7 +11529,7 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
 
 theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
     {ys : List (List Node)} {m n : Nat} {l r : Tr}
-    (hc : Installed im base stop) (hsp : 0xfa0000 ≤ sp.toNat) (children : Children im base sp)
+    (hc : Installed im base stop) (dispatch : CodeAt im (base+1916) buildDispatch) (hsp : 0xfa0000 ≤ sp.toNat) (children : Children im base sp)
     (shape : htShape 3 = .join m n l r) (stack : s.getReg .x2 = sp) :
     Continuation im fill base s 0 ys m n l r
       (fun t z => Picked stop sp t z ∧ MemEqOutside writes s t) := by
@@ -11492,7 +11549,7 @@ theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
     obtain ⟨wl,wr,start,left,cost,lrun,rrun⟩ := children shape entered ready why restart
     have hlb : CodeAt im (base+504+2428) leftBodyP5 := by
       have := hc.lb; rwa [show base+504+2428 = base+2932 by bv_omega]
-    have go := batchRunP5 hc.root hlb (d := d3) (start := start) (m := m) (pick := 50004)
+    have go := batchRunP5 hc.root hlb (by rw [BitVec.add_assoc]; exact dispatch) (d := d3) (start := start) (m := m) (pick := 50004)
       (wl := wl) (wr := wr) (h := h) (htCtx 3 0 ys) (fun _ _ _ => rfl) ready.goodL ready.goodR
       left (fun z a b => PairData sp s z l r a.1 b.1)
       (fun t z => Picked stop sp t z ∧ MemEqOutside writes s t)
@@ -11500,17 +11557,18 @@ theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
     exact (Amt.steps (k1 := k) run le_rfl le_rfl go).mono (by clear hsp; omega) (fun _ _ _ _ _ res => res)
 
 theorem signer {im : Image} {sp : Word} {tail : List (BitVec 32)}
+    (site : CodeAt im 0x38e8 visitLoad)
     (link : CodeAt im 0x3428 (codeW 0x920ff06f#32 0x910ff06f#32 tail))
-    (lb : CodeAt im 0x3f9c leftBodyP5)
+    (lb : CodeAt im 0x3f9c leftBodyP5) (dispatch : CodeAt im 0x3ba4 buildDispatch)
     (df : CodeAt im 0x260c dfailCode) (d2 : CodeAt im 0x2618 d2Code) (hsp : 0xfa0000 ≤ sp.toNat)
     (children : Children im 0x3428 sp) :
     ∀ (u : MachineState) (ys : List (List Node)) (m n : Nat) (l r : Tr),
       htShape 3 = .join m n l r → u.getReg .x2 = sp →
       Continuation im 0x31dc 0x3428 u 0 ys m n l r
         (fun t z => Picked 0x3424 sp t z ∧ MemEqOutside writes u t) := by
-  have hc := (installW link (stop := 0x3424) (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
+  have hc := (installW (base := 0x3428) site link (stop := 0x3424) (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
     (fun c => ret_hi c d2) (fun c => fail_hi c df)).1
-  exact fun _ _ _ _ _ _ => continuation hc hsp children
+  exact fun _ _ _ _ _ _ => continuation hc dispatch hsp children
 
 end Sr.TopE.Select
 

@@ -6,13 +6,11 @@
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
 -- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
--- Modified 2026-12-20 (Yukon, R-w2+: image-end block moved into code holes as jal hops): `wbWords`' 7 nops (0x2914) hold twins words 81..86 and `j 0x1ec0`.
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
--- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 
 /-! # Shared chain headers for ordinary and recorded leaves
@@ -138,7 +136,7 @@ def wbWords : List (BitVec 32) :=
    0x00e4b423,0x00f4b823,0x0004bc23,0x0204b023,0x0304b423,0x0314b823,0x04048493,0x01270733,
    0x005787b3,0x01380833,0xfffa0a13,0xfc0a18e3,0x04018193,0xfff20213,0xf80210e3,0x009e0337,
    0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x7e90006f,0x0002b683,0x02069693,0x0206d693,
-   0xfed2b823,0x5d90206f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
+   0xfed2b823,0x5cd0206f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
    0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
    0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00131e13,0x006e0e33,
    0x003e1e13,0x015e0e33,0x010e6783,0x0107d813,0xd94ff06f]

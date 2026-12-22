@@ -1,4 +1,3 @@
--- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 
@@ -17,7 +16,37 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
 def count : List (BitVec 32) := [0xfffa0a13#32,0x000a1863#32]
-def code := advanceCode ++ (count ++ (Release.fail ++ trialCode))
+def addAndCall : List (BitVec 32) :=
+  [0x01240433#32,0x01243333#32,0x013484b3#32,0xf9dff3ef#32]
+shrincs_block addBlock := symRun {} addAndCall 0x4358#64 4
+
+open ShrincsGolfCandidate.S54 in
+theorem advance_call {im : Image} {pc : Word} (shared : CodeAt im 0x4300 Begin.reduce45)
+    (fixed : pc = 0x432c) (code : CodeAt im (pc+44) addAndCall)
+    (s : MachineState) (hp : s.pc = pc+44) (seed : Seed) (i : Nat) (hs : Holds s seed i) :
+    ∃ t, Steps im s 17 17 t ∧ t.pc = pc + 44 + 16 ∧ Holds t seed (i+1) ∧
+      RegsPreserved [.x6,.x7,.x8,.x9] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  subst pc
+  let u := addBlock.res.toState s
+  let t := Begin.reduceBlock.res.toState u
+  have su := symRun_sound addBlock code s hp trivial
+  have ut := symRun_sound Begin.reduceBlock shared u rfl trivial
+  have ret : t.pc = 0x4368#64 := by
+    change 0x4368#64 &&& 18446744073709551614#64 = 0x4368#64
+    decide
+  refine ⟨_, su.trans ut, ret, ⟨?_, hs.2⟩, ?_, fun _ => rfl⟩
+  · have he : lineG seed (i+1) = lineG seed i + seed.2.val := by
+      simp [lineG, add_mul, add_assoc]
+    have h := advance_eq (s.getReg .x8) (s.getReg .x9) (s.getReg .x18) (s.getReg .x19)
+      (hs.1.trans_lt (ZMod.val_lt _)) (hs.2.trans_lt (ZMod.val_lt _))
+    rw [hs.1, hs.2, ← ZMod.val_add, ← he] at h
+    exact h
+  · intro q hq
+    exact (SymState.regsPreserved (st := Begin.reduceBlock.res.st)
+      (clob := [.x6,.x7,.x8,.x9]) rfl u _ q hq).trans
+      (SymState.regsPreserved (st := addBlock.res.st) (clob := [.x6,.x7,.x8,.x9]) rfl s _ q hq)
+
+def code := addAndCall ++ (count ++ (Release.fail ++ trialCode))
 shrincs_block counter := symRun {} count 0x1000#64 2
 
 def Done (im : Image) (t : MachineState) (o : Option Sig) : Prop :=
@@ -100,27 +129,28 @@ def Head (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.
   if fuel = 0 then Done p.image s none
   else s.pc = pc+80 ∧ Live p s sk msg top x fuel i j cache
 
-def back (fuel : Nat) := if fuel = 0 then 19 else 17
+def back (fuel : Nat) := if fuel = 0 then 21 else 19
 
-theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_FTS)
+theorem next_run (shared : CodeAt p.image 0x4300 Begin.reduce45) (fixed : pc = 0x432c)
+    (hc : CodeAt p.image (pc+44) code) (hp : s.pc = pc+44) (hf : fuel < M_FTS)
     (a : Live p s sk msg top x (fuel+1) i j cache) :
     ∃ k t, k ≤ back fuel ∧ Steps p.image s k k t ∧ Head p pc sk msg top x fuel (i+1) j cache t := by
   obtain ⟨adv,q⟩ := Fold91.split_code hc
   obtain ⟨counter,q⟩ := Fold91.split_code q
   obtain ⟨fail,_⟩ := Fold91.split_code q
-  obtain ⟨u,su,pos,salt,reg,mem⟩ := advance_run adv _ hp _ i a.salt
+  obtain ⟨u,su,pos,salt,reg,mem⟩ := advance_call shared fixed adv _ hp _ i a.salt
   obtain ⟨v,uv,last,rem,rv,mv⟩ := count_run counter pos fuel hf ((reg _ (by decide)).trans a.remaining)
   unfold Head
   split
   next e =>
     rw [if_pos e] at last
     obtain ⟨t,vt,exit,service,status⟩ := Release.failure fail last
-    exact ⟨19,_,by rw [back,if_pos e],(su.trans uv).trans vt,exit,service,status,fun _ h => nomatch h⟩
+    exact ⟨21,_,by rw [back,if_pos e],(su.trans uv).trans vt,exit,service,status,fun _ h => nomatch h⟩
   next e =>
     rw [if_neg e] at last
     have same (q) := (mv q).trans (mem q)
-    have keep : RegsPreserved [.x6,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
-    refine ⟨17,_,by rw [back,if_neg e],su.trans uv,last.trans (BitVec.add_assoc pc 60 20),
+    have keep : RegsPreserved [.x6,.x7,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
+    refine ⟨19,_,by rw [back,if_neg e],su.trans uv,last.trans (by change pc+44+16+20 = pc+80; rw [BitVec.add_assoc,BitVec.add_assoc]; rfl),
       ⟨⟨fun i hi => (same _).trans (a.inp.1 i hi),fun i hi => (same _).trans (a.inp.2.1 i hi),
         fun i hi => (same _).trans (a.inp.2.2.1 i hi),fun i hi => (same _).trans (a.inp.2.2.2 i hi)⟩,
       Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => same _) a.heap,
@@ -153,7 +183,7 @@ def Miss (p : Parts) (pc : Word) : Prop :=
     (match decodeHMsgTarget (target top) ans with
       | none => True
       | some gd => cache.banned gd.pos = true) →
-    ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc ∧
+    ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc+44 ∧
       Live p u sk msg top x (fuel+1) i j cache
 
 def CacheRange (cache : Sparse.Cache) : Prop :=
@@ -349,10 +379,10 @@ def Attempt (p : Parts) (pc : Word) : Prop :=
           | .inr sig => Done p.image u (some sig)
           | .inl cache' =>
             if j+1 > REJ_CAP then Done p.image u none
-            else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
+            else u.pc = pc+44 ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
 
 def budget (fuel j : Nat) :=
-  fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
+  fuel * (SFit.trial + 2) + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
 
 theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
     138 + 95 + back fuel + budget fuel j = budget (fuel+1) j ∧
@@ -370,17 +400,18 @@ abbrev loop (sk : SecretKey) (msg : Message) (top : Scheme.Top) (x : BitVec 256)
   signLoopS searchP (againU fullUP) (skSeedOf sk) msg top (saltSeed x)
 
 section
-variable (hc : CodeAt p.image pc code)
-include hc
+variable (shared : CodeAt p.image 0x4300 Begin.reduce45) (fixed : pc = 0x432c)
+    (hc : CodeAt p.image (pc+44) code)
+include shared fixed hc
 
-theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
+theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc+44)
     (live : Live p s sk msg top x (fuel+1) i j cache)
     (ih : ∀ t, Head p pc sk msg top x fuel (i+1) j cache t →
       SimRun p.image t (loop sk msg top x fuel (i+1) j cache)
         (budget fuel j) (Post p.image (budget fuel j))) :
     SimRun p.image s (loop sk msg top x fuel (i+1) j cache)
       (back fuel+budget fuel j) (Post p.image (back fuel+budget fuel j)) := by
-  obtain ⟨k,t,hk,step,head⟩ := next_run hc pos hf live
+  obtain ⟨k,t,hk,step,head⟩ := next_run shared fixed hc pos hf live
   refine (SimRun.steps_then step (ih t head)).conseq (Nat.add_le_add_right hk _) ?_
   rintro u o c ⟨c',⟨done,cap⟩,_,rfl⟩ _
   exact ⟨done,Nat.add_le_add hk cap⟩
@@ -403,8 +434,8 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
     obtain ⟨_,q⟩ := Fold91.split_code hc
     obtain ⟨_,q⟩ := Fold91.split_code q
     obtain ⟨_,dig⟩ := Fold91.split_code q
-    change CodeAt p.image (pc+60+8+12) trialCode at dig
-    rw [BitVec.add_assoc,BitVec.add_assoc] at dig
+    change CodeAt p.image (pc+44+16+8+12) trialCode at dig
+    rw [BitVec.add_assoc,BitVec.add_assoc,BitVec.add_assoc] at dig
     have run := trial_run dig s pos live.base x i live.salt msg live.suffixAt
     unfold loop
     rw [signLoopS]
@@ -418,7 +449,7 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
         SimRun p.image t (loop sk msg top x fuel (i+1) j cache) (95+(back fuel+budget fuel j))
           (fun v o k => Post p.image (budget (fuel+1) j) v o ((ExecCost.mk 9 138 1 1).add k)) := by
       obtain ⟨n,k,u,ns,ks,step,up,next⟩ := miss read bad
-      have tail := resume hc ft up next (fun _ => ih (by omega) hj)
+      have tail := resume shared fixed hc ft up next (fun _ => ih (by omega) hj)
       refine (SimRun.steps_then step tail).conseq (by omega) ?_
       rintro _ _ _ ⟨c',⟨done,cap⟩,_,rfl⟩ _
       refine ⟨done,?_⟩
@@ -451,7 +482,7 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
           exact ⟨post,by simp only [ExecCost.add]; omega⟩
         next more =>
           rw [if_neg more] at post
-          have tail := resume hc ft post.1 post.2 (fun _ => ih (by omega) (by omega))
+          have tail := resume shared fixed hc ft post.1 post.2 (fun _ => ih (by omega) (by omega))
           refine tail.conseq le_rfl ?_
           rintro _ _ _ ⟨done,limit⟩ _
           exact ⟨done,by simp only [ExecCost.add]; omega⟩

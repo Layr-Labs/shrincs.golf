@@ -7,11 +7,7 @@
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Close the unused search, retry and grid reservations. Share the exhaustion jump and link the refill exit directly to the route entry.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
 
@@ -32,36 +28,13 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
 def searchCode : List (BitVec 32) :=
-  [0x0440006f#32, 0x0040006f#32, 0xf19fe1ef#32] ++
-  [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
-   0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32,
-   0x00028393#32, 0x00030293#32, 0x00038313#32, 0x00128c93#32,
-   0x00130c13#32, 0x0d10006f#32]
+  [0x0440006f#32, 0x0040006f#32, 0xf19fe1ef#32, 0xb78ff06f#32, 0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32,
+  0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32, 0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x55d0106f#32,
+  0x0d10006f#32]
 
 theorem search_fits : searchCode.length ≤ 17 := by decide
 
 namespace RvsSearch
-
-private abbrev hitIdxCode : List (BitVec 32) :=
-  [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
-   0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32]
-
-private abbrev hitSwapCode : List (BitVec 32) :=
-  [0x00028393#32, 0x00030293#32, 0x00038313#32]
-
-private abbrev hitIncCode : List (BitVec 32) :=
-  [0x00128c93#32, 0x00130c13#32]
-
-shrincs_block hitIdxBlk := symRun {} hitIdxCode 0x2fc8#64 8
-shrincs_block hitSwapBlk := symRun {} hitSwapCode 0x2fe8#64 3
-shrincs_block hitIncBlk := symRun {} hitIncCode 0x2ff4#64 2
-
-private theorem searchCode_idx_eq :
-    (searchCode.drop 3).take 8 = hitIdxCode := by decide
-private theorem searchCode_swap_eq :
-    (searchCode.drop 11).take 3 = hitSwapCode := by decide
-private theorem searchCode_inc_eq :
-    (searchCode.drop 14).take 2 = hitIncCode := by decide
 
 private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
     {s : MachineState} (pc : s.pc = 0x2fbc) :
@@ -100,21 +73,7 @@ private theorem offer_enter {im : Image} (hc : CodeAt im 0x2fbc searchCode)
     rfl
   exact st1.trans (Steps.step hf2 hs2 (Steps.refl _))
 
-private theorem index_eq {p b : Word} {B y : Nat}
-    (base : b + 24#64 = BitVec.ofNat 64 B)
-    (ptr : p = BitVec.ofNat 64 (B + 24 * y)) (hy : y < 65536) :
-    (p - b) / 24#64 + 18446744073709551615#64 = BitVec.ofNat 64 y := by
-  have h : p - b = BitVec.ofNat 64 (24 * (y + 1)) := by
-    rw [ptr, BitVec.ofNat_add, ← base, Nat.mul_add, Nat.mul_one, BitVec.ofNat_add]
-    rw [BitVec.add_assoc, BitVec.add_comm (24#64), BitVec.add_comm b, BitVec.add_sub_cancel]
-  have div : (p - b) / 24#64 = BitVec.ofNat 64 (y + 1) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [h, BitVec.toNat_udiv, bv_ofNat_toNat_of_lt (by omega),
-      bv_ofNat_toNat_of_lt (by omega : y + 1 < 2 ^ 64)]
-    exact Nat.mul_div_cancel_left _ (by decide : 0 < 24)
-  rw [div, ofN_dec]
-
-private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Reader im)
+private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
     {s : MachineState} (pc : s.pc = hitPC) (link : s.getReg .x3 = 0x2fc8) {B st e y : Nat}
     (base : s.getReg .x25 + 24#64 = BitVec.ofNat 64 B)
     (ptr : s.getReg .x21 = BitVec.ofNat 64 (B + 24 * y)) (hy : y < 65536)
@@ -124,67 +83,12 @@ private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : R
       t.getReg .x24 = w ((prU st e y).1 + 1) ∧ t.getReg .x25 = w ((prU st e y).2 + 1) ∧
       RegsPreserved Retry.hitClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have pre : Steps im s 2 2 (s.setPC 0x2fc8) := rd.hit s pc link
-  have cIdx : CodeAt im 0x2fc8 hitIdxCode := by
-    have h := CodeAt.sub hc 3 8 (by decide)
-    rw [searchCode_idx_eq] at h
-    exact h
-  have cSwap : CodeAt im 0x2fe8 hitSwapCode := by
-    have h := CodeAt.sub hc 11 3 (by decide)
-    rw [searchCode_swap_eq] at h
-    exact h
-  have cInc : CodeAt im 0x2ff4 hitIncCode := by
-    have h := CodeAt.sub hc 14 2 (by decide)
-    rw [searchCode_inc_eq] at h
-    exact h
-  have ubase' : (s.setPC 0x2fc8).getReg .x27 = BitVec.ofNat 64 UB := ubase
-  have run : Steps im s 10 13 (hitIdxBlk.res.toState (s.setPC 0x2fc8)) :=
-    pre.trans (symRun_sound hitIdxBlk cIdx (s.setPC 0x2fc8) rfl (by
-      simp only [Result.obligs, hitIdxBlk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, ubase']
-      decide))
-  let u := hitIdxBlk.res.toState (s.setPC 0x2fc8)
-  have ys : u.getReg .x5 = BitVec.ofNat 64 y := index_eq base ptr hy
-  have es : u.getReg .x6 = BitVec.ofNat 64 e := by
-    change s.getMem (s.getReg .x27 + 128#64) = _
-    rw [ubase]; exact fixed
-  have side : u.pc = if st % 2 = 1 then 0x2ff4 else 0x2fe8 := by
-    simp only [u, Result.toState_pc, hitIdxBlk.res, E.eval, CmpOp.eval, beq_iff_eq]
-    change (if s.getMem (s.getReg .x27 + 136#64) = s.getReg .x27 + 32#64 then _ else _) = _
-    rw [ubase]
-    change (if ub s 136 = _ then _ else _) = _
-    rw [dest]
-    unfold ptU
-    split <;> decide
-  have g : RegsPreserved Retry.hitClob s u := SymState.regsPreserved rfl (s.setPC 0x2fc8) _
-  have mem : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl (s.setPC 0x2fc8) _
-  change Steps im s 10 13 u at run
-  generalize u = v at ys es side g mem run
-  by_cases odd : st % 2 = 1
-  · rw [if_pos odd] at side
-    have finish := symRun_sound hitIncBlk cInc v side trivial
-    have jmp := win_jump hc (s := hitIncBlk.res.toState v) rfl
-    refine ⟨_, 13, by decide, (run.trans finish).trans jmp, rfl, ?_, ?_,
-      g.trans (SymState.regsPreserved (clob := Retry.hitClob) rfl v _) (by decide) (by decide),
-      fun a => mem a⟩
-    · change v.getReg .x6 + 1#64 = _
-      rw [es, prU, if_pos odd, w, BitVec.ofNat_add]
-    · change v.getReg .x5 + 1#64 = _
-      rw [ys, prU, if_pos odd, w, BitVec.ofNat_add]
-  · rw [if_neg odd] at side
-    have swap := symRun_sound hitSwapBlk cSwap v side trivial
-    have finish := symRun_sound hitIncBlk cInc _
-      (show (hitSwapBlk.res.toState v).pc = 0x2ff4 from rfl) trivial
-    have jmp := win_jump hc (s := hitIncBlk.res.toState (hitSwapBlk.res.toState v)) rfl
-    have g' : RegsPreserved Retry.hitClob v (hitSwapBlk.res.toState v) :=
-      SymState.regsPreserved rfl v _
-    refine ⟨_, 16, le_rfl, ((run.trans swap).trans finish).trans jmp, rfl, ?_, ?_,
-      (g.trans (c := Retry.hitClob) g' (by decide) (by decide)).trans
-        (SymState.regsPreserved (clob := Retry.hitClob) rfl _ _) (by decide) (by decide),
-      fun a => mem a⟩
-    · change v.getReg .x5 + 1#64 = _
-      rw [ys, prU, if_neg odd, w, BitVec.ofNat_add]
-    · change v.getReg .x6 + 1#64 = _
-      rw [es, prU, if_neg odd, w, BitVec.ofNat_add]
-
+  have call : CodeAt im 0x2fc8 [0xb78ff06f#32] := CodeAt.sub hc 3 1 (by decide)
+  have step := Retry.jump call 0x1ff378#21 rfl (s := s.setPC 0x2fc8) rfl
+  have enter : Steps im s 3 3 (s.setPC Retry.pickPC) := pre.trans step
+  obtain ⟨t,run,last,xl,xr,g,m⟩ := Retry.hit_shared (ret := 0x2ffc) shared enter
+    (by rw [link]; decide) base ptr hy ubase fixed dest
+  exact ⟨_,14,by decide,run.trans (win_jump hc last),rfl,xl,xr,g,m⟩
 
 private theorem frame_writes {s t : MachineState} (h : Route.Frame s t) :
     MemEqOutside searchWrites s t := by
@@ -285,9 +189,9 @@ private theorem even_step_le {m n₀ : Nat} {l r : Tr} {h : HalfP}
 private theorem rem_step {u m n₀ : Nat} {l r : Tr} {h b : HalfP} {fee : Nat}
     (evh : Even (.join m n₀ l r) (.join [] h.l h.r h.s h.q))
     (evb : Even (.join m n₀ l r) (.join [] b.l b.r b.s b.q))
-    (hfee : fee + Route.amount Route.price (u + 3) h ≤ Route.amount Route.price (u + 3) b + 32) :
+    (hfee : fee + Route.amount Route.price (u + 3) h ≤ Route.amount Route.price (u + 3) b + 35) :
     fee + (Route.remaining (u + 2) l b.l + Route.remaining (u + 2) r b.r) ≤
-      Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r + 32 := by
+      Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r + 35 := by
   have hlh := Route.paid_le (w := Route.price) (k := u + 2) evh.2.2.2.1
   have hrh := Route.paid_le (w := Route.price) (k := u + 2) evh.2.2.2.2
   have hlb := Route.paid_le (w := Route.price) (k := u + 2) evb.2.2.2.1
@@ -298,7 +202,7 @@ private theorem rem_step {u m n₀ : Nat} {l r : Tr} {h b : HalfP} {fee : Nat}
 
 private def tryBudget (u : Nat) (l r : Tr) (f n j : Nat) (h : HalfP) : Nat :=
   Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r +
-  80 * f + 58 * n + 13800 * (j + 1) + 58 * max l.cap r.cap + 300
+  83 * f + 58 * n + 13800 * (j + 1) + 58 * max l.cap r.cap + 300
 
 private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n : Nat) (h : HalfP)
     (t : MachineState) (z : Answer) (_cost blocks : Nat) : Prop :=
@@ -308,7 +212,7 @@ private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n
     Candidate u t a b x y ∧ z = chosen a b x y ans ∧
     WDigs t ((decodeHWotsTarget 0 cr ans).getD []) (htL 0))
 
-private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Reader im)
+private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
     (hw : Walk.At im) (hr : Route.At im) (hb : Guard.Blocks im)
     {gd : GoodDigest} {o : FtsSignP.OwnerOut} {cr m n₀ : Nat} {l r : Tr}
     (eq : ftsShape gd.pos.uLog = .join m n₀ l r)
@@ -381,7 +285,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Re
         (RootPost (parentF gd cr) 0xf90000 ((plan u).entry (2 + b.s % 2)) n j b
           ((u₁.setReg .x3 0x2fc8).setPC rootPC)) at offRun
       have qshort := wait.short
-      have hrem_bound : fee₁ ≤ Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r + 32 :=
+      have hrem_bound : fee₁ ≤ Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r + 35 :=
         by omega
       refine (Amt.steps (k1 := 2) (K := tryBudget u l r (f + 1) n j h - fee₁ - 2)
         step_enter le_rfl le_rfl ?_).mono
@@ -409,7 +313,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Re
           rw [eqp, prU] at valid
           split at valid <;> simp only at valid <;> omega
         obtain ⟨t₂, n₂, hn₂, stHit, pc₂, xl, xr, gr, mr⟩ :=
-          hit_exit hc rd pc₁ link base ptr hy ubase fixed dest
+          hit_exit hc shared rd pc₁ link base ptr hy ubase fixed dest
         have mem_u1' : MemEqOutside (rootRange 0xf90000) u₁ t₂ :=
           fun a ha => (mr a).trans (mem_u1 a ha)
         have w3 : MemEqOutside searchWrites s t₂ := fun a ha => (mr a).trans (w2 a ha)
@@ -464,7 +368,7 @@ private theorem fts_shape_spec {u : Nat} (hu : 4 ≤ u) (hv : u ≤ 6) :
 
 end RvsSearch
 
-theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) : SearchSpec im := by
+theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) : SearchSpec im := by
   intro rd hw hr hb gd o s cr ready hcr fix hcnt hskip
   have env := ready.env
   obtain ⟨m, l, r, eq, lcap, rcap, hbud⟩ := RvsSearch.fts_shape_spec env.lo env.hi
@@ -475,7 +379,7 @@ theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) : SearchSpec 
     rw [eq] at tree
     exact ⟨Route.StateAt.initial tree, Z.even_init (.join m (mTop 4) l r),
       indexed_init (.join m (mTop 4) l r)⟩
-  have run := RvsSearch.try_run hc rd hw hr hb eq shape hcr (l.cap + r.cap + 1)
+  have run := RvsSearch.try_run hc shared rd hw hr hb eq shape hcr (l.cap + r.cap + 1)
     env ready.pc ready.here live₀ rfl fix hcnt hskip (by decide) (by decide) (by decide)
     (by simp [Route.initial])
   dsimp only at run

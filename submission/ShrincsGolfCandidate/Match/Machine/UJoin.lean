@@ -8,12 +8,8 @@
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
--- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: `Shared` holds the walk body and its `LoopBack`; `Job.Valid.grid` (sp ≥ 0xf91000).
--- Modified 2026-12-19 (Yukon, R-g2: paths words 66..75 in the last 11 spare walk words at 0x2308): `pathMidWords` (paths words 66..75 and a jump to 0x1ac8) end the spare walk words at 0x2308 (`Retry.Linked.mid`).
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): the lower search runs the shared walk at 0x3238 (`Retry.Shared`); its old walk words hold the entry jump, the chains block (`chainsWords`), the dispatchers D0/D8 and 43 spare words; `Job.Valid.below`; price 89 per round.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
@@ -101,7 +97,10 @@ open ShrincsGolfCandidate.S2769.Scheme Survive.Link Packed
 open ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
 
-def hitCode := CODE_u_hit.take 11 ++ [0x00128c93#32,0x00130c13#32]
+/-- The quotient already contains the one-based moving index. Choose the
+destination registers directly and use x3 + 52 for both exit jumps. -/
+def hitCode : List (BitVec 32) := [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32, 0x00028c13#32,
+  0x00130c93#32, 0x03418067#32, 0x00028c93#32, 0x00130c13#32, 0x03418067#32]
 
 def exits (main scan : BitVec 32) : Exits :=
   ⟨main,0x00018067,0xff418067,0xdb418067,scan⟩
@@ -373,13 +372,13 @@ theorem fail_run (hc : Linked im) (pc : s.pc = failPC) (link : s.getReg .x3 = pi
   exact ⟨_,a.trans c,p,z,g,m⟩
 
 abbrev hitClob := [Reg.x5,.x6,.x7,.x24,.x25,.x28]
-shrincs_block indices := symRun {} (hitCode.take 8) pickPC 8
-shrincs_block exchange := symRun {} ((hitCode.drop 8).take 3) (pickPC+32) 3
-shrincs_block oneBased := symRun {} (hitCode.drop 11) (pickPC+44) 2
+shrincs_block indices := symRun {} (hitCode.take 7) pickPC 7
+shrincs_block evenEnd := symRun {} ((hitCode.drop 7).take 3) (pickPC+28) 3
+shrincs_block oddEnd := symRun {} ((hitCode.drop 10).take 3) (pickPC+40) 3
 
 private theorem index_eq {p b : Word} {B y : Nat} (base : b + 24#64 = BitVec.ofNat 64 B)
     (ptr : p = BitVec.ofNat 64 (B+24*y)) (hy : y < 65536) :
-    (p-b) / 24#64 + 18446744073709551615#64 = BitVec.ofNat 64 y := by
+    (p-b) / 24#64 = BitVec.ofNat 64 (y+1) := by
   have h : p-b = BitVec.ofNat 64 (24*(y+1)) := by
     rw [ptr,BitVec.ofNat_add,← base,Nat.mul_add,Nat.mul_one,BitVec.ofNat_add]
     rw [BitVec.add_assoc,BitVec.add_comm (24#64),BitVec.add_comm b,BitVec.add_sub_cancel]
@@ -387,7 +386,62 @@ private theorem index_eq {p b : Word} {B y : Nat} (base : b + 24#64 = BitVec.ofN
     apply BitVec.eq_of_toNat_eq
     rw [h,BitVec.toNat_udiv,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega : y+1 < 2^64)]
     exact Nat.mul_div_cancel_left _ (by decide : 0 < 24)
-  rw [div,ofN_dec]
+  exact div
+
+theorem hit_shared {k : Nat} {ret : Word} (hc : CodeAt im pickPC hitCode)
+    (pre : Steps im s k k (s.setPC pickPC)) (link : (s.getReg .x3 + 52#64) &&& ~~~1#64 = ret) {B st e y : Nat}
+    (base : s.getReg .x25 + 24#64 = BitVec.ofNat 64 B)
+    (ptr : s.getReg .x21 = BitVec.ofNat 64 (B+24*y)) (hy : y < 65536)
+    (ubase : s.getReg .x27 = BitVec.ofNat 64 UB)
+    (fixed : ub s 128 = BitVec.ofNat 64 e) (dest : ub s 136 = BitVec.ofNat 64 (ptU st)) :
+    ∃ t, Steps im s (k+10) (k+13) t ∧ t.pc = ret ∧
+      t.getReg .x24 = BitVec.ofNat 64 ((prU st e y).1+1) ∧
+      t.getReg .x25 = BitVec.ofNat 64 ((prU st e y).2+1) ∧
+      RegsPreserved hitClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have c := CodeAt.sub hc 0 7 (by decide)
+  rw [List.drop_zero] at c
+  have ubase' : (s.setPC pickPC).getReg .x27 = BitVec.ofNat 64 UB := ubase
+  have run : Steps im s (k+7) (k+10) (indices.res.toState (s.setPC pickPC)) :=
+    pre.trans (symRun_sound indices c (s.setPC pickPC) rfl (by
+      simp only [Result.obligs,indices.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ubase']
+      decide))
+  let u := indices.res.toState (s.setPC pickPC)
+  have ys : u.getReg .x5 = BitVec.ofNat 64 (y+1) := index_eq base ptr hy
+  have es : u.getReg .x6 = BitVec.ofNat 64 e := by
+    change s.getMem (s.getReg .x27+128#64) = _
+    rw [ubase]; exact fixed
+  have side : u.pc = if st%2 = 1 then pickPC+40 else pickPC+28 := by
+    simp only [u,Result.toState_pc,indices.res,E.eval,CmpOp.eval,beq_iff_eq]
+    change (if s.getMem (s.getReg .x27+136#64) = s.getReg .x27+32#64 then _ else _) = _
+    rw [ubase]
+    change (if ub s 136 = _ then _ else _) = _
+    rw [dest]
+    unfold ptU
+    split <;> decide
+  have g : RegsPreserved hitClob s u := SymState.regsPreserved rfl (s.setPC pickPC) _
+  have mem : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl (s.setPC pickPC) _
+  change Steps im s (k+7) (k+10) u at run
+  generalize u = v at ys es side g mem run
+  have addr := g .x3 (by decide)
+  by_cases odd : st%2 = 1
+  · rw [if_pos odd] at side
+    have finish := symRun_sound oddEnd (CodeAt.sub hc 10 3 (by decide)) v side trivial
+    refine ⟨_,run.trans finish,?_,?_,?_,g.trans
+      (SymState.regsPreserved (clob := hitClob) rfl v _) (by decide) (by decide),fun a => mem a⟩
+    · change (v.getReg .x3 + 52#64) &&& ~~~1#64 = _
+      rw [addr]; exact link
+    · change v.getReg .x6 + 1#64 = _
+      rw [es,prU,if_pos odd,BitVec.ofNat_add]
+    · rw [prU,if_pos odd]; exact ys
+  · rw [if_neg odd] at side
+    have finish := symRun_sound evenEnd (CodeAt.sub hc 7 3 (by decide)) v side trivial
+    refine ⟨_,run.trans finish,?_,?_,?_,g.trans
+      (SymState.regsPreserved (clob := hitClob) rfl v _) (by decide) (by decide),fun a => mem a⟩
+    · change (v.getReg .x3 + 52#64) &&& ~~~1#64 = _
+      rw [addr]; exact link
+    · rw [prU,if_neg odd]; exact ys
+    · change v.getReg .x6 + 1#64 = _
+      rw [es,prU,if_neg odd,BitVec.ofNat_add]
 
 theorem hit_run (hc : Linked im) (pc : s.pc = hitPC) (link : s.getReg .x3 = pickPC) {B st e y : Nat}
     (base : s.getReg .x25 + 24#64 = BitVec.ofNat 64 B)
@@ -402,50 +456,9 @@ theorem hit_run (hc : Linked im) (pc : s.pc = hitPC) (link : s.getReg .x3 = pick
     have run := win_exit hc pc
     rw [link] at run
     exact run
-  have c := CodeAt.sub hc.hit 0 8 (by decide)
-  rw [List.drop_zero] at c
-  have ubase' : (s.setPC pickPC).getReg .x27 = BitVec.ofNat 64 UB := ubase
-  have run : Steps im s 10 13 (indices.res.toState (s.setPC pickPC)) :=
-    pre.trans (symRun_sound indices c (s.setPC pickPC) rfl (by
-      simp only [Result.obligs,indices.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,ubase']
-      decide))
-  let u := indices.res.toState (s.setPC pickPC)
-  have ys : u.getReg .x5 = BitVec.ofNat 64 y := index_eq base ptr hy
-  have es : u.getReg .x6 = BitVec.ofNat 64 e := by
-    change s.getMem (s.getReg .x27+128#64) = _
-    rw [ubase]; exact fixed
-  have side : u.pc = if st%2 = 1 then pickPC+44 else pickPC+32 := by
-    simp only [u,Result.toState_pc,indices.res,E.eval,CmpOp.eval,beq_iff_eq]
-    change (if s.getMem (s.getReg .x27+136#64) = s.getReg .x27+32#64 then _ else _) = _
-    rw [ubase]
-    change (if ub s 136 = _ then _ else _) = _
-    rw [dest]
-    unfold ptU
-    split <;> decide
-  have g : RegsPreserved hitClob s u := SymState.regsPreserved rfl (s.setPC pickPC) _
-  have mem : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl (s.setPC pickPC) _
-  have endCode : CodeAt im (pickPC+44) (hitCode.drop 11) := CodeAt.sub hc.hit 11 2 (by decide)
-  change Steps im s 10 13 u at run
-  generalize u = v at ys es side g mem run
-  by_cases odd : st%2 = 1
-  · rw [if_pos odd] at side
-    have finish := symRun_sound oneBased endCode v side trivial
-    refine ⟨_,12,by decide,run.trans finish,rfl,?_,?_,g.trans
-      (SymState.regsPreserved (clob := hitClob) rfl v _) (by decide) (by decide),fun a => mem a⟩
-    · change v.getReg .x6 + 1#64 = _
-      rw [es,prU,if_pos odd,BitVec.ofNat_add]
-    · change v.getReg .x5 + 1#64 = _
-      rw [ys,prU,if_pos odd,BitVec.ofNat_add]
-  · rw [if_neg odd] at side
-    have swap := symRun_sound exchange (CodeAt.sub hc.hit 8 3 (by decide)) v side trivial
-    have finish := symRun_sound oneBased endCode _ (show (exchange.res.toState v).pc = pickPC+44 from rfl) trivial
-    have g' : RegsPreserved hitClob v (exchange.res.toState v) := SymState.regsPreserved rfl v _
-    refine ⟨_,15,le_rfl,(run.trans swap).trans finish,rfl,?_,?_,(g.trans (c := hitClob) g' (by decide) (by decide)).trans
-      (SymState.regsPreserved (clob := hitClob) rfl _ _) (by decide) (by decide),fun a => mem a⟩
-    · change v.getReg .x5 + 1#64 = _
-      rw [ys,prU,if_neg odd,BitVec.ofNat_add]
-    · change v.getReg .x6 + 1#64 = _
-      rw [es,prU,if_neg odd,BitVec.ofNat_add]
+  obtain ⟨t,run,last,a,b,g,m⟩ := hit_shared (ret := twinPC) hc.hit pre (by rw [link]; decide)
+    base ptr hy ubase fixed dest
+  exact ⟨t,12,by decide,run,last,a,b,g,m⟩
 
 abbrev ResultP := Option ((Nat × Nat) × BitVec 256) ⊕ (Nat × Nat)
 def changed := Reg.x3 :: Reg.x24 :: rootClob
@@ -724,7 +737,7 @@ theorem Valid.slab (v : J.Valid) {i k x : Nat} {b : PSt} {l : Tr}
 theorem dequeue (hc : Linked im) (sh : Shared im) (v : J.Valid) (a : J.State s n j) (live : J.Live s h)
     (hp : s.pc = sharedPC+160) (here : Here s 1) (head : (s.getReg .x6).toNat = headAt s 1)
     (ne : h.q ≠ []) :
-    ∃ t z, z ≤ 41 ∧ Steps im s z z t ∧ Fixed J.d s t ∧
+    ∃ t z, z ≤ 44 ∧ Steps im s z z t ∧ Fixed J.d s t ∧
       J.Live t {h with q := h.q.tail} ∧ Popped J.d J.U J.F n j h t := by
   obtain ⟨l,r,st,qs⟩ := h
   cases qs with
@@ -735,7 +748,6 @@ theorem dequeue (hc : Linked im) (sh : Shared im) (v : J.Valid) (a : J.State s n
       take_runW sh.walk s hp v.plan a.desc rows live.tree live.even
         (live.refs.1 p List.mem_cons_self) v.loc.1 (by decide) here a.packet a.tree head
     rw [if_pos rfl] at pt0
-    -- Yukon R-e: the accepted exit dispatches back to the lower search (x3 changes, memory does not)
     have below := v.below
     obtain ⟨t,run8,pt,g8,m8⟩ := accept_lower hc sh pt0 (lower_ult ((reg0 _ (by decide)).trans a.sp) (by omega))
     have out0 : MemEqOutside (joinRange 1) s t0 := by
@@ -824,10 +836,10 @@ theorem wrQueue (mem : MemEqOutside (rootRange J.F) s t) : MemEqOutside J.writes
   fun p hp => mem p (fun r hr => hp r (List.mem_append_right _ hr))
 
 /-- The extra queue allowance is needed only for a terminal scan. Every
-restart pays 38 for popping, 2 for dispatch and 45 for the offer wrapper; Yukon R-e: plus 3 for the
+restart pays 41 for popping, 2 for dispatch and 45 for the offer wrapper; Yukon R-e: plus 3 for the
 exit dispatcher; Yukon C18: plus 4 for the re-entry (the entry jump and the trampoline, x1 = 0x3388). -/
 def price (J : Job) (f n j : Nat) (h : HalfP) :=
-  192*(J.space-used h) + 92*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
+  192*(J.space-used h) + 95*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
 
 def Post (J : Job) (s : MachineState) (n : Nat) (h : HalfP)
     (t : MachineState) (y : Answer) (_cost calls : Nat) :=
@@ -905,7 +917,6 @@ theorem try_shared (hc : Linked im) (sh : Shared im) (v : J.Valid) (f : Nat)
       · obtain ⟨pt,x8,x9,x23,zero,rn,rj,n1,n2,n3,j2,spent⟩ := result
         have restart := sw.again v reg mem x23 rn rj
         have refill : J.Live t {b with q := []} := Live.again (h := {b with q := b.q.tail}) tail v sw.desc mem zero
-        -- Yukon C18: the restart re-enters the walk through the trampoline (x1 = 0x3388)
         obtain ⟨t',go,pt',r1,g1,m1⟩ := sh.reenter t pt
         have restart' := restart.x1 m1 g1
         have refill' : J.Live t' {b with q := []} :=

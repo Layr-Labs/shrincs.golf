@@ -4,8 +4,6 @@
 -- Modified 2026-12-19 (Yukon, K18 L2: `SaveG`/`stage_runG`/`put_runG` (the save as a property); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
--- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
--- R-p1: the walk is `walkBody` (143 words) and returns through `LoopBack` (keygen: its loop word; signer: `j 0x2b40` and the sp dispatcher `dispCode`); `put_back` and the fills take `back` and sp ≥ 0xf91000 (`FillOK`/`NextOK`/`LazyTop`); a put with its way back costs at most 65 (reserve 77).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -1112,29 +1110,44 @@ theorem disp_grid {s : MachineState} (hop : CodeAt im 0x3414 hopCode) (disp : Co
   rw [if_pos lt] at pv
   exact ⟨v,ru.trans rv,pv,fun r hr => (gv r hr).trans (gu r (by simp)),fun a => (mv a).trans (mu a)⟩
 
-/-- Yukon K18 L1: the queue blocks with the pop as any `P` (`QueueBlocks`: the `lwu` pop's code). -/
-structure QueueBlocksP (im : Image) (pc : Word) (G : List (BitVec 32)) (P : Prop) : Prop where
-  look : CodeAt im pc lookCode
-  down : CodeAt im (pc+8) downCode
-  gate : CodeAt im (pc+28) G
+/-- Contract for the walk's pointer selection. The shared signer entry also
+includes the linking jump, return and continuation jump. -/
+def PairAt (im : Image) (pc : Word) :=
+  ∀ (s : MachineState), s.pc = pc+160 →
+    ∀ {d : Plan} {i st : Nat} {p : Nat × Nat} {q : List (Nat × Nat)},
+    i < 1024 → Here s i → Cursor d s i st (p::q) →
+    (s.getReg .x6).toNat = headAt s i →
+    countAt s (stateAddr (2*i)) = (st+1)/2 →
+    countAt s (stateAddr (2*i+1)) = st/2 →
+    (p.1 < (st+1)/2 ∧ p.2 < st/2) →
+    (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr (2*i)+8))) 0).toNat = d.entry (2*i) →
+    (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr (2*i+1)+8))) 0).toNat = d.entry (2*i+1) →
+    let l := BitVec.ofNat 64 (d.entry (2*i)+24*p.1)
+    let r := BitVec.ofNat 64 (d.entry (2*i+1)+24*p.2)
+    ∃ t k, k ≤ 25 ∧ Steps im s k k t ∧ t.pc = pc+256 ∧
+      t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
+      t.getReg .x13 = l ∧ t.getReg .x14 = r ∧ t.getReg .x29 = (if st%2 = 1 then r else l) ∧
+      RegsPreserved [.x7,.x13,.x14,.x24,.x25,.x28,.x29,.x30,.x31] s t ∧
+      ∀ a, t.getMem a = s.getMem a
+
+structure InlinePair (im : Image) (pc : Word) : Prop where
   select : CodeAt im (pc+160) selectCode
   left : CodeAt im (pc+176) leftCode
   right : CodeAt im (pc+188) rightCode
   ptr : CodeAt im (pc+196) ptrCode
   flip : CodeAt im (pc+252) flipCode
+
+/-- Yukon K18 L1: the queue blocks with the pop as any `P` (`QueueBlocks`: the `lwu` pop's code). -/
+structure QueueBlocksP (im : Image) (pc : Word) (G : List (BitVec 32)) (P : Prop) : Prop where
+  look : CodeAt im pc lookCode
+  down : CodeAt im (pc+8) downCode
+  gate : CodeAt im (pc+28) G
+  pair : PairAt im pc
   pop : P
 
 abbrev QueueBlocks (im : Image) (pc : Word) := QueueBlocksP im pc gateCode (CodeAt im (pc+256) popCode)
 
 variable {P : Prop} {G : List (BitVec 32)}
-
-theorem walk_queue (hc : CodeAt im pc walkBody) : QueueBlocksP im pc gateCodeW (CodeAt im (pc+256) popCode) := by
-  refine ⟨?_, CodeAt.sub hc 2 5 (by decide), CodeAt.sub hc 7 3 (by decide),
-    CodeAt.sub hc 40 4 (by decide), CodeAt.sub hc 44 3 (by decide),
-    CodeAt.sub hc 47 2 (by decide), CodeAt.sub hc 49 14 (by decide),
-    CodeAt.sub hc 63 1 (by decide), CodeAt.sub hc 64 2 (by decide)⟩
-  have z := CodeAt.sub hc 0 2 (by decide)
-  rwa [show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at z
 
 /-- Yukon K18 L1: the walk's blocks with the pop (word 64) and the put (words 93-142) as properties.
 The signer's copy gives `walk_w` (`xp = 0`, any `ra`); the K18 keygen's (`lhu` pop, save through a stub)
@@ -1365,7 +1378,7 @@ shrincs_block selectBlock := symRun {} selectCode 0x1000#64 4
 shrincs_block leftBlock := symRun {} leftCode 0x1000#64 3
 shrincs_block rightBlock := symRun {} rightCode 0x1000#64 2
 
-theorem select_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc = pc+160)
+theorem select_core (hc : InlinePair im pc) (s : MachineState) (hp : s.pc = pc+160)
     {i st : Nat} (hi : i < 1024) (node : Here s i)
     (sel : (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr i+24))) 1).toNat = st%2) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = (if st%2 = 0 then pc+188 else pc+176) ∧
@@ -1394,7 +1407,7 @@ theorem select_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc 
     apply BitVec.eq_of_toNat_eq
     simp [stateAddr,Nat.shiftLeft_eq]; omega
 
-theorem refs_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc = pc+160)
+theorem refs_core (hc : InlinePair im pc) (s : MachineState) (hp : s.pc = pc+160)
     {d : Plan} {i st : Nat} {p : Nat × Nat} {q : List (Nat × Nat)}
     (hi : i < 1024) (node : Here s i) (cur : Cursor d s i st (p::q))
     (head : (s.getReg .x6).toNat = headAt s i)
@@ -1445,19 +1458,6 @@ theorem refs_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc = 
     apply BitVec.eq_of_toNat_eq
     simp
 
-theorem refs_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160)
-    {d : Plan} {i st : Nat} {p : Nat × Nat} {q : List (Nat × Nat)}
-    (hi : i < 1024) (node : Here s i) (cur : Cursor d s i st (p::q))
-    (head : (s.getReg .x6).toNat = headAt s i)
-    (cl : countAt s (stateAddr (2*i)) = (st+1)/2)
-    (cr : countAt s (stateAddr (2*i+1)) = st/2)
-    (lt : p.1 < (st+1)/2 ∧ p.2 < st/2) :
-    ∃ t k, (k = 6 ∨ k = 7) ∧ Steps im s k k t ∧ t.pc = pc+196 ∧
-      t.getReg .x7 = BitVec.ofNat 64 (stateAddr (2*i)) ∧ (t.getReg .x28).toNat = st%2 ∧
-      t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
-      RegsPreserved [.x7,.x28,.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  refs_core hc.queue s hp hi node cur head cl cr lt
-
 shrincs_block ptrBlock := symRun {} ptrCode 0x1000#64 14
 shrincs_block flipBlock := symRun {} flipCode 0x1000#64 1
 
@@ -1468,7 +1468,7 @@ private theorem ref_addr (base : Word) (eb j : Nat) (h : base.toNat = eb) :
     show eb+24*(j+1) = eb+24*j+24 by omega,← bv_ofNat_add,BitVec.add_assoc]
   exact BitVec.add_zero _
 
-theorem ptr_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc = pc+196)
+theorem ptr_core (hc : InlinePair im pc) (s : MachineState) (hp : s.pc = pc+196)
     {d : Plan} {i st : Nat} {p : Nat × Nat} (hi : i < 1024)
     (base : s.getReg .x7 = BitVec.ofNat 64 (stateAddr (2*i))) (side : (s.getReg .x28).toNat = st%2)
     (left : s.getReg .x24 = BitVec.ofNat 64 (p.1+1)) (right : s.getReg .x25 = BitVec.ofNat 64 (p.2+1))
@@ -1516,18 +1516,22 @@ theorem ptr_core (hc : QueueBlocksP im pc G P) (s : MachineState) (hp : s.pc = p
     exact ⟨_,15,Or.inr rfl,step.trans z,bv_reloc_off pc 252 4100 256 rfl,ul,ur,
       by rw [if_pos e]; exact ur,g.trans gt (by decide) (by decide),fun _ => rfl⟩
 
-theorem ptr_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+196)
-    {d : Plan} {i st : Nat} {p : Nat × Nat} (hi : i < 1024)
-    (base : s.getReg .x7 = BitVec.ofNat 64 (stateAddr (2*i))) (side : (s.getReg .x28).toNat = st%2)
-    (left : s.getReg .x24 = BitVec.ofNat 64 (p.1+1)) (right : s.getReg .x25 = BitVec.ofNat 64 (p.2+1))
-    (bl : (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr (2*i)+8))) 0).toNat = d.entry (2*i))
-    (br : (extractWord32 (s.getMem (BitVec.ofNat 64 (stateAddr (2*i+1)+8))) 0).toNat = d.entry (2*i+1)) :
-    let l := BitVec.ofNat 64 (d.entry (2*i)+24*p.1)
-    let r := BitVec.ofNat 64 (d.entry (2*i+1)+24*p.2)
-    ∃ t k, (k = 14 ∨ k = 15) ∧ Steps im s k k t ∧ t.pc = pc+256 ∧
-      t.getReg .x13 = l ∧ t.getReg .x14 = r ∧ t.getReg .x29 = (if st%2 = 1 then r else l) ∧
-      RegsPreserved [.x13,.x14,.x29,.x30,.x31] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ptr_core hc.queue s hp hi base side left right bl br
+theorem inline_pair (hc : InlinePair im pc) : PairAt im pc := by
+  intro s hp d i st p q hi node cur head cl cr lt bl br l r
+  obtain ⟨u,a,ha,ru,pu,base,v,x,y,gu,mu⟩ := refs_core hc s hp hi node cur head cl cr lt
+  obtain ⟨w,b,hb,rw',pw,z,w',ptr,gw,mw⟩ := ptr_core hc u pu (d := d) (p := p) hi base v x y
+    (by rw [mu]; exact bl) (by rw [mu]; exact br)
+  exact ⟨w,_,by show a+b ≤ 25; omega,ru.trans rw',pw,(gw _ (by decide)).trans x,
+    (gw _ (by decide)).trans y,z,w',ptr,gu.trans gw (by decide) (by decide),
+    fun j => (mw j).trans (mu j)⟩
+
+theorem walk_queue (hc : CodeAt im pc walkBody) : QueueBlocksP im pc gateCodeW (CodeAt im (pc+256) popCode) := by
+  refine ⟨?_, CodeAt.sub hc 2 5 (by decide), CodeAt.sub hc 7 3 (by decide),
+    inline_pair ⟨CodeAt.sub hc 40 4 (by decide), CodeAt.sub hc 44 3 (by decide),
+    CodeAt.sub hc 47 2 (by decide), CodeAt.sub hc 49 14 (by decide),
+    CodeAt.sub hc 63 1 (by decide)⟩, CodeAt.sub hc 64 2 (by decide)⟩
+  have z := CodeAt.sub hc 0 2 (by decide)
+  rwa [show pc + BitVec.ofNat 64 (4 * 0) = pc from BitVec.add_zero pc] at z
 
 theorem Saved.val {s : MachineState} {eb : Nat} {tip : Bool} {st : PSt} {j : Nat}
     (saved : Saved s eb tip st.es) (lt : j < st.es.length) :
@@ -1556,19 +1560,16 @@ theorem pair_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
     (sl : Saved s (d.entry (2*i)) tl l.es) (sr : Saved s (d.entry (2*i+1)) tr r.es)
     (bl : l.es.length ≤ d.capacity (2*i)) (br : r.es.length ≤ d.capacity (2*i+1))
     (lt : p.1 < l.es.length ∧ p.2 < r.es.length) :
-    ∃ t k, k ≤ 24 ∧ Steps im s k k t ∧ t.pc = pc+264 ∧
+    ∃ t k, k ≤ 27 ∧ Steps im s k k t ∧ t.pc = pc+264 ∧
       t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
       t.getReg .x13 = BitVec.ofNat 64 (d.entry (2*i)+24*p.1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (d.entry (2*i+1)+24*p.2) ∧
       RegsPreserved [.x7,.x13,.x14,.x24,.x25,.x28,.x29,.x30,.x31] s t ∧
       MemEqOutside [(stateAddr i+32,stateAddr i+40)] s t ∧ Cursor d t i st q := by
   have bounds := d.bounds
-  obtain ⟨u,a,ha,ru,pu,base,v,x,y,gu,mu⟩ := refs_run hc s hp (by omega) node cur head cl cr (by omega)
-  obtain ⟨w,b,hb,rw',pw,z,w',ptr,gw,mw⟩ := ptr_run hc u pu (d := d) (p := p) (by omega) base v x y
-    (by rw [mu]; exact (hd.2 _ (by omega) (by omega)).2)
-    (by rw [mu]; exact (hd.2 _ (by omega) (by omega)).2)
-  have mem (a : Word) : w.getMem a = s.getMem a := (mw a).trans (mu a)
-  have hw := (node.keep gu (by decide)).keep gw (by decide)
+  obtain ⟨w,b,hb,rw',pw,x,y,z,w',ptr,gw,mem⟩ := hc.queue.pair s hp (by omega) node cur head cl cr (by omega)
+    (hd.2 _ (by omega) (by omega)).2 (hd.2 _ (by omega) (by omega)).2
+  have hw := node.keep gw (by decide)
   have pop : ∃ t, Steps im w 2 2 t ∧ t.pc = pc+256+8 ∧ RegsPreserved [.x29] w t ∧
       MemEqOutside [(stateAddr i+32,stateAddr i+40)] w t ∧ Cursor d t i st q := by
     rcases Nat.mod_two_eq_zero_or_one st with e|e
@@ -1579,14 +1580,10 @@ theorem pair_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
       all_goals simp only [e,ite_true] at ptr ⊢
       exacts [sr.same mem,br,lt.2,ptr]
   obtain ⟨t,rt,pt,gt,mt,ct⟩ := pop
-  refine ⟨t,_,by show a+b+2 ≤ 24; omega,(ru.trans rw').trans rt,
-    by rw [pt,BitVec.add_assoc]; rfl,?_,?_,(gt _ (by decide)).trans z,
-    (gt _ (by decide)).trans w',?_,fun a ha => (mt a ha).trans (mem a),ct⟩
-  · rw [gt _ (by decide),gw _ (by decide),x]
-  · rw [gt _ (by decide),gw _ (by decide),y]
-  · exact (gu.trans gw (by decide) (by decide) :
-      RegsPreserved [.x7,.x13,.x14,.x24,.x25,.x28,.x29,.x30,.x31] s w).trans gt
-      (by decide) (by decide)
+  exact ⟨t,_,by show b+2 ≤ 27; omega,rw'.trans rt,
+    by rw [pt,BitVec.add_assoc]; rfl,(gt _ (by decide)).trans x,(gt _ (by decide)).trans y,
+    (gt _ (by decide)).trans z,(gt _ (by decide)).trans w',gw.trans gt (by decide) (by decide),
+    fun a ha => (mt a ha).trans (mem a),ct⟩
 
 shrincs_block askBlock := symRun {} askCode 0x1000#64 4
 shrincs_block reduceBlock := symRun {} reduceCode 0x1000#64 8
@@ -1605,7 +1602,7 @@ structure JoinBlocks (image : Image) (b : Word) : Prop where
 /-- Yukon K18 L1: the signer's (and U2 keygen's) walk as a `WalkW`, for any `ra`. -/
 theorem walk_w (hc : CodeAt im pc walkBody) (ra : Word) : WalkW im pc ra 0 :=
   have q := walk_queue hc
-  ⟨⟨q.look,q.down,q.gate,q.select,q.left,q.right,q.ptr,q.flip,pop_w q.pop⟩,
+  ⟨⟨q.look,q.down,q.gate,q.pair,pop_w q.pop⟩,
     CodeAt.sub hc 10 2 (by decide),CodeAt.sub hc 12 28 (by decide),CodeAt.sub hc 66 14 (by decide),
     CodeAt.sub hc 80 4 (by decide),CodeAt.sub hc 84 1 (by decide),CodeAt.sub hc 85 8 (by decide),
     (walk_at hc).put.gen ra,Nat.zero_le _⟩
@@ -2098,7 +2095,7 @@ theorem take_runW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+16
     (hk : k ≤ 10) (hx : x < 4096) (node : Here s i)
     (base : s.getReg .x22 = 0x1000) (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree)
     (head : (s.getReg .x6).toNat = headAt s i) :
-    ∃ t n, n ≤ 38 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
+    ∃ t n, n ≤ 41 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
       t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
       RegsPreserved askClob s t ∧ MemEqOutside (takeRange i) s t ∧ Cursor d t i st q ∧
       (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2))) := by
@@ -2156,7 +2153,7 @@ theorem take_run (hc : CodeAt im pc walkBody) (s : MachineState) (hp : s.pc = pc
     (hk : k ≤ 10) (hx : x < 4096) (node : Here s i)
     (base : s.getReg .x22 = 0x1000) (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree)
     (head : (s.getReg .x6).toNat = headAt s i) :
-    ∃ t n, n ≤ 38 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
+    ∃ t n, n ≤ 41 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
       t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
       RegsPreserved askClob s t ∧ MemEqOutside (takeRange i) s t ∧ Cursor d t i st q ∧
       (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2))) :=
@@ -2176,7 +2173,7 @@ theorem join_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
     (ht : ¬ (k = 0 ∨ k = 1 ∧ htDeep d.layer ≤ 2*x))
     (node : Here s i) (base : s.getReg .x22 = 0x1000) (m135 : s.getReg .x23 = 135)
     (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree) (head : (s.getReg .x6).toNat = headAt s i) :
-    Amt im s (askP (htCtx d.layer d.tree ends) k x l r p) 53 fun t e _ calls =>
+    Amt im s (askP (htCtx d.layer d.tree ends) k x l r p) 56 fun t e _ calls =>
       calls = 1 ∧ t.pc = pc+372 ∧ Ready t false es.length e ∧ e.li = p.1 ∧ e.ri = p.2 ∧
       RegsPreserved askClob s t ∧ MemEqOutside (joinRange i) s t ∧ Cursor d t i st q := by
   obtain ⟨u,n,hn,ru,pu,a,b,gu,mu,cq,pkt⟩ :=
@@ -2189,7 +2186,7 @@ theorem join_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
   have tagL := (al.saved rl el).2.1.trans_lt (h.1 _ (by omega) (by omega)).2.2.2.1
   have tagR := (ar.saved rr er).2.1.trans_lt (h.1 _ (by omega) (by omega)).2.2.2.1
   simp only [askP,htCtx,if_neg ht,pure_bind]
-  refine Amt.steps (k1 := 38) (K := 15) ru hn hn (Amt.bind z le_rfl ?_)
+  refine Amt.steps (k1 := 41) (K := 15) ru hn hn (Amt.bind z le_rfl ?_)
   rintro t ans cost calls _ ⟨rfl,pt,lo,high,gt,mt⟩
   have valid := inMerkle_merkleNodeOf ans
   refine Amt.pure ⟨rfl,pt,⟨valid,merkle_hiBit_zero valid,lo,high,(gt _ (by decide)).trans a,

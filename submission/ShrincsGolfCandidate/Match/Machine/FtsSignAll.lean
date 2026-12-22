@@ -5,9 +5,6 @@
 -- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
 
@@ -61,7 +58,7 @@ def prepareM (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node 
 
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat} {tops : List (Node × Node)},
-    r < 15 → buffers r src dst → s.pc = 0x5328 → s.getReg .x1 = pc 51 →
+    r < 15 → buffers r src dst → s.pc = 0x52e0 → s.getReg .x1 = pc 51 →
     s.getReg .x20 = 0 → Args s gd r src dst → Survive.RodataAt s → Survive.DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
@@ -293,7 +290,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
 
 structure Ready (s t : MachineState) (gd : GoodDigest) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x4c58
+  pos : t.pc = 0x37f8
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)
@@ -310,7 +307,7 @@ theorem charges : 4 + rK 15 + 1 = 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
 
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
-    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} (hp : s.pc = 0x51d0)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} (hp : s.pc = 0x5188)
     (ro : Survive.RodataAt s) (dig : Survive.DigMem s gd) (sd : SkSeedInMem s seed) :
     SimRun im s (ftsRoundsM seed gd ROUNDS []) 96771332 fun t o c =>
       Ready s t gd o ∧ c.blocks ≤ 858175 ∧ c.cycles ≤ 208334082 := by

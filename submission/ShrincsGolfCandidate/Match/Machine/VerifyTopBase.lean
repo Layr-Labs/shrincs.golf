@@ -188,22 +188,22 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
 
 abbrev PV (k : Nat) : Word := entryPC k
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 62)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 55)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
 
 shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
-shrincs_block v2 := symRun {} ((entryWords.drop 2).take 23) (PV 2) 40
-shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
-shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
-shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 46).take 1) (PV 46) 40
-shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 56).take 3) (PV 56) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 59).take 3) (PV 59) 40
+shrincs_block v2 := follow {} (PV 2) ((entryWords.drop 2).take 18) SymState.init [(hashPC,hashBody)]
+shrincs_block v59 := symRun {} ((entryWords.drop 26).take 1) (PV 26) 4
+shrincs_block v60 := symRun {} ((entryWords.drop 27).take 1) (PV 27) 40
+shrincs_block v61 := symRun {} ((entryWords.drop 28).take 1) (PV 28) 40
+shrincs_block v62 := symRun {} ((entryWords.drop 29).take 4) (PV 29) 9
+shrincs_block v78 := symRun {} ((entryWords.drop 39).take 1) (PV 39) 40
+shrincs_block v85 := symRun {} ((entryWords.drop 40).take 1) (PV 40) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 41).take 5) (PV 41) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 49).take 3) (PV 49) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 52).take 3) (PV 52) 40
 
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

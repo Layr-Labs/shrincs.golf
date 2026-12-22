@@ -6,23 +6,15 @@
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
--- Modified 2026-12-19 (Yukon, RT: the route table decoded from a byte-per-entry stream (176 bytes) by a 20-word decoder at the signer image end instead of the LZ third pass): stream C is 176 bytes (was 320); the data segment is 1568 bytes at 0xfff9e0; `route_run` replaces `sgC_run`
 -- Modified 2026-12-19 (Yukon, RN: the books generator's start moves to 0x23e4 (the guard words' freed node routine); idea: RKursatV, submission 0ba8e4cd (#12); routine survey: unit P1): the F-row generator exits to 0x23e4; `run` takes `bH` and `bT`.
--- Modified 2026-12-19 (Yukon, SL2: `sgDstRNat` and `sgDstSNat` are derived from `sgDstNat`, `booksSparseNat` and a column mask instead of stored as literals; tree size only, the values are unchanged): LzSg 105816 -> 72619 bytes
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): the F-row generator exits to 0x6990; `run` takes `bP` and `bL`.
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): stream A stores R-b1's sparse books (566 bytes); the data segment is 1712 bytes at 0xfff9e0 (old part 1392 at 0xfffa90); stageSteps +2216.
--- Modified 2026-12-19 (Yukon, R-f2: the decoder tail and the books generator's end check move into the twins free words at 0x2624 (plan: unit K5; hole: unit W)): `run` takes `bEnd` at 0x266c.
 -- Modified 2026-12-19 (Yukon, R-h2: the books generator in prepare's free words; idea: Yukon K5, holes: unit P1): the F-row generator exits to 0x5ac4; `run` takes the three pieces.
--- Modified 2026-12-18 (Yukon, R-b0: the signer's books generated at start-up (generator: unit P1); data side: stream A stores the sparse books (733 bytes, was 1302); the data segment is 1872 bytes at 0xfff8b0; R-f's generator exits to the books generator at 0x6a20 (`Lz.bgen_run` in `run`); stageSteps +7012.
 -- Modified 2026-12-18 (Yukon, R-f: the F rows generated at start-up; idea: RKursatV, submission 9f8877ef): stream A stores two of the eight columns of the 27 F rows; the generator `genCode` (32 words at 0x2288, entered from the second pass's header jump) writes the other six (`gen_run`); the stored segment is 2432 bytes at 0xfff8b0; `run` bounds steps and cycles separately.
 -- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): the slot word, the pass B call and the pass C loop call are re-encoded for R1's start-up words at 0x20b8 / 0x20bc; idea: hashsmasher420, submission dff842df (PR 1017).
--- Modified 2026-12-18 (Yukon, R1: packer route table): a third pass writes the packer's route table (1184 bytes) to 0xff5000 from a 320-byte stream stored before the old segment (`sgCNat`, `dataC`); the loop call of the second pass and the third pass are appended at 0x71d4 (`passBCode`, `passCCode`); stageSteps 90853.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the stored segment is 2,400 bytes at 0xfff6a0: the 18 descriptor halfwords of the two fold tables, the first-pass stream of the 4,896 table bytes before the tables (1,589 bytes), a pad byte and the rank stream (774 bytes, re-encoded); the tables (`sgFoldNat`, 3,504 bytes at 0xff3c90) are written before the first pass by RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), so `run` takes them as a hypothesis and the buffer model starts from both lists (`BytesAt.init2`); stageSteps 88,286 -> 61,982.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the stored segment is our level-l data (3,024 bytes at 0xfff430: stream A unchanged, twelve zero bytes, a 774-byte stream B); the second pass runs on the whole buffer and leaves the 1,248-byte rank part of PR 996's generator at 0xfffb20 (`sgEnd`, `sgEnd_comp`); header constants a0 = 0xfffcfa, a1 = 0xfffb20; stageSteps 119,310 -> 88,286.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
 -- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
 import ShrincsGolfCandidate.Match.Machine.LzE
 -- Added 2026-12-16 (Yukon, packed data): the signer's data segment is stored packed and unpacked in place at startup; base PiHiker PR 984.
@@ -1085,8 +1077,9 @@ at `sp` = `0xfffab4`) and the fold tables at `0xff3c90` to the list `dst` at `0x
 at `0xfffb20` and the route table at `0xff5000`, ending at `0x20d0`. -/
 theorem run {im : Image} (hc : CodeAt im 0x5080#64 stage) (hslot : CodeAt im 0x4ed0#64 slotCode)
     (hpB : CodeAt im 0x20b8#64 passBCode) (hpC : CodeAt im 0x20bc#64 passCCode)
-    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5698#64 Lz.bR1) (hP : CodeAt im 0x40ec#64 Lz.bP)
-    (hR2 : CodeAt im 0x57b8#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
+    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5648#64 Lz.bR1)
+    (hM : CodeAt im 0x2e38#64 Lz.bR1Mid) (hE : CodeAt im 0x3bb8#64 Lz.bR1End) (hP : CodeAt im 0x40ec#64 Lz.bP)
+    (hR2 : CodeAt im 0x4c58#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
     (hT : CodeAt im 0x28b0#64 Lz.bT)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd2 0 = true)
@@ -1123,7 +1116,6 @@ theorem run {im : Image} (hc : CodeAt im 0x5080#64 stage) (hslot : CodeAt im 0x4
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 4896) (by decide) (by decide)
       (by decide) 4896 _ 53572 0 _ u1 (by decide) (by decide) Lz.sgA_run u1pc u1_10 u1_11 u1_12 hbA
   obtain ⟨v1, sR1, v1pc, v1mem⟩ := ret_run hcRet t1 t1pc (t1_2.trans u1_2) (by decide)
-  -- second pass, first half, then (Yukon R-f) the F-row generator
   have st2 := symRun_sound s2Block hcS2 v1 v1pc (by simp only [s2Block.res, Result.obligs, Oblig.all])
   let u2 := s2Block.res.toState v1
   have u2pc : u2.pc = 0x2288#64 := rfl
@@ -1131,8 +1123,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5080#64 stage) (hslot : CodeAt im 0x4
   have u2mem : ∀ a, u2.getMem a = v1.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl v1 _
   obtain ⟨g, kg, cg, sg, hkg, hcg, gpc, g11, gb, gout⟩ :=
     gen_run hgen u2 u2pc (t1b.congr (fun a => (u2mem a).trans (v1mem a)))
-  -- Yukon R-b0: the books generator, from the sparse books to `Lz.books`
-  obtain ⟨h, kh, ch, sh, hkh, hch, hpc', h11, hb', hout⟩ := Lz.bgen_run hR1 hP hR2 hbgen hH hT g gpc gb midR_lo
+  obtain ⟨h, kh, ch, sh, hkh, hch, hpc', h11, hb', hout⟩ := Lz.bgen_run hR1 hM hE hP hR2 hbgen hH hT g gpc gb midR_lo
   rw [midR_books] at hb'
   have st3 := symRun_sound slotBlock hslot h hpc' (by simp only [slotBlock.res, Result.obligs, Oblig.all])
   let u3 := slotBlock.res.toState h
@@ -1157,7 +1148,6 @@ theorem run {im : Image} (hc : CodeAt im 0x5080#64 stage) (hslot : CodeAt im 0x4
     Lz.loop_run hcLoop (B := 0xff2970) (n := 54928) (by decide) (by decide)
       54928 _ 54154 53680 _ u4 (by decide) (by decide) Lz.sgB_run u4pc u4_10 u4_11 u4_12 hbB
   obtain ⟨v2, sR2, v2pc, v2mem⟩ := ret_run hcRet t2 t2pc (t2_2.trans u4_2) (by decide)
-  -- third pass (Yukon RT): the route-table decoder
   have st4 := symRun_sound passCBlock hpC v2 v2pc (by simp only [passCBlock.res, Result.obligs, Oblig.all])
   let u5 := passCBlock.res.toState v2
   have u5pc : u5.pc = 0x28c4#64 := rfl

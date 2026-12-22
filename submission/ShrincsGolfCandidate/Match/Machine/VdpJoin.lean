@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -44,29 +45,34 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2ccc)
+
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2b1c)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
+    (hs : Stream s) (h2 : s.getReg .x2 = ptr 0) (h7 : s.getReg .x7 = 1)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
-    ∃ t, Steps im s 69075 69075 t ∧ t.pc = 0x2d6c ∧
+    ∃ t, Steps im s 62407 62407 t ∧ t.pc = 0x2bd8 ∧
+      t.getReg .x2 = 0xfffd24 ∧ t.getReg .x9 = 0xffcf70 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
-  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad zall
-  obtain ⟨v,uv,vp,v9,vz,vd,vm,va⟩ := middle_run h up u9 ur uz
-  have x := um.link vm (by decide) (by decide)
-  have key : ∀ j < 8, dpDegree 43 11 (j+1) < 4*quads 54 10 j := by decide
-  have top : ∀ j < 11, 8 ≤ j → 444 ≤ 4*quads 54 10 j := by decide
-  have zc : ∀ j < 11, Zero v (j+1) (4*quads 54 10 j) := by
+  obtain ⟨u,su,up,u9,u2,u7,uz,ur,ud,um⟩ := plain_run h hp ha hd hs h2 h7 (z 43 11) pad zall
+  have us := stream_keep hs (t:=u) (fun x hx => um x (by simp [scratch];omega))
+  obtain ⟨v,uv,vp,v9,v2,v7,vz,vd,vm,va⟩ := middle_run h up u9 ur uz us u2 u7
+  have x := um.link vm (by decide)
+  have vs := stream_keep hs (t:=v) (fun a ha => x a (by simp [scratch];omega))
+  have key : ∀ j < 8, dpDegree 43 11 (j+1) < 2*Row2.pairs 54 10 (j+1) := by decide
+  have top : ∀ j < 11, 8 ≤ j → 444 ≤ 2*Row2.pairs 54 10 (j+1) := by decide
+  have zc : ∀ j < 11, Zero v (j+1) (2*Row2.pairs 54 10 (j+1)) := by
     intro j hj
     by_cases a : j < 8
     · exact zero_of_row (va (j+1) (by omega)) (by decide) (key j a)
     · exact zero_top (top j hj (by omega))
-  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz zc
-  have y := vm.link tm (by decide) (by decide)
+  obtain ⟨t,vt,tp,t9,t2,_,_,_,td,tm⟩ := broad_run h vp v9 vs v2 v7 (x.base (z 54 10) (by decide)) vz zc
+  have y := vm.link tm (by decide)
   have dl := y.keep ud (by decide) (by rw [plain_bytes]) (by decide)
   have dm := tm.keep vd (by decide) (by rw [middle_bytes]) (by decide)
   have both := joinData dl dm (by rw [plain_bytes]) (by rw [plain_bytes])
-  refine ⟨t,(su.trans uv).trans vt,tp,?_,x.link tm (by decide) (by decide)⟩
+  have exit := symRun_sound toRankBlock h.toRank t tp trivial
+  refine ⟨t |> toRankBlock.res.toState,((su.trans uv).trans vt).trans exit,rfl,t2,t9,?_,x.link tm (by decide)⟩
   exact joinData both td (by rw [List.length_append,plain_bytes,DpBoot.middle_bytes])
     (by rw [List.length_append,plain_bytes,DpBoot.middle_bytes])
-
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

@@ -414,8 +414,8 @@ private theorem path_return (f : Fin 4) (s : MachineState) (hp : s.pc = slotPC f
   exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
 
 theorem pathSlots_spec : PathSpec := by
-  intro s raw sg p hp hs hd h1 h3 hg
-  obtain ⟨u, k, hk, st, pu, u8, u9, u18, u5, u19, u28, u17, u29, u15, ra, hm, ru⟩ := path_dispatch_frame s p hp h1 h3
+  intro s raw sg p hp h5 hs hd h1 h3 hg
+  obtain ⟨u, k, hk, st, pu, u8, u9, u18, u5, u19, u28, u17, u29, u15, ra, hm, ru⟩ := path_dispatch_frame s p hp h5 h1 h3
   have mu : MemEqOutside [(0x30a0, 0x3520)] s u := by
     intro a _
     exact congrFun hm a

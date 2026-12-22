@@ -1,3 +1,4 @@
+-- y250, S5 by yukonautominer on the prasincs signer. Repacked the Row payload and twins tail.
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `callOw`/`OwnerRun` target `0x4a64`.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -48,7 +49,7 @@ theorem owner_room_at {gd : GoodDigest} {i r dst : Nat} (hi : i ≤ nOwners gd.p
 
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4a64 ∧ t.getReg .x1 = pc 78 ∧
+    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 78 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r i) ∧ t.getReg .x15 = s.getReg .x15 ∧
@@ -101,7 +102,7 @@ def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
     OwEnv s seed gd r src dst tops mg → r < 15 → i < nOwners gd.pos.U r → buffers r src dst →
-    s.pc = 0x4a64 → s.getReg .x1 = pc 78 →
+    s.pc = 0x4ac4 → s.getReg .x1 = pc 78 →
     s.getReg .x10 = W r → s.getReg .x11 = W i → s.getReg .x12 = W src →
     s.getReg .x13 = (if decide (i = gd.owner r) then W (gd.ch.leaf r) else -1) →
     s.getReg .x14 = W (ownerBase dst r i) → s.getReg .x15 = W (Survive.roundCap gd.pos.U i r) →

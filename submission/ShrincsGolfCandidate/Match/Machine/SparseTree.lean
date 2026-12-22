@@ -1,4 +1,6 @@
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
+-- Modified 2026-12-22 (Yukon, P422: prepareCode's last word, a NOP after its `ret` at 0x59c0 that nothing reaches, dropped; the owner's main code moves from 0x59c4 to 0x59c0 and the controller's call follows; ours): signer 20,868 -> 20,864 B
+-- Modified 2026-12-22 (Yukon, T69H: the owner's trampoline to hole 3 (ownerCode word 69, `j 0x392c`, reached only by a branch) moves into hole 2's spare NOP word at 0x51cc; the owner's tail piece closes up from 0x5adc to 0x5ad8; ours): signer 20,872 -> 20,868 B
+-- Modified 2026-12-22 (Yukon, T105: the owner's exit trampoline (ownerCode word 105, `j 0x4d8c` at 0x5b68, the image's last code word) dropped; ownerCode words 73/74 branch straight to 0x4d8c; ours): signer 20,876 -> 20,872 B
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): rest 2371 words, runtime 5020.
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): Starts: `pc l` stride 60, exit word at `pc l 56`; `args`/`cursors`/`advance` per layer call the shared `front` (0x3834, tail-calls the NTT core) and `scatHead`/`Scatter.code`/`scatTail` (0x3848); +3 cycles per coset (`elapsed`, `prices`); `drivers` take `moved` (41 words) and `filler`; `Parts.moved`, `Fits.mlen`, `LinkAt.moved`; rest 2420 words, runtime 5069.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): rest 2458 words, runtime 5107.
@@ -672,7 +674,7 @@ theorem top_scatter (hc : Placed im 3) (jump : CodeAt im (pc 3 56) [finishTop])
     decide
 
 /-- Yukon S4a: never-executed words between the moved block and the boot words. -/
-def filler : List (BitVec 32) := List.replicate 10 0x00000013#32
+def filler : List (BitVec 32) := List.replicate 1 0x00000013#32
 
 /-- Yukon S4a: the four layer drivers, the code they share (0x3834), the 41 words moved here from the image end
 (`moved`, 0x3888) and 10 filler words. -/
@@ -723,9 +725,9 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140148+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 2351
-  /-- Yukon S4a: the block moved from the image end into the drivers' freed words. -/
-  mlen : p.moved.length = 41
+  words : p.rest.length = 2175
+  /-- Yukon S4a + Sub1: the block moved from the image end into the drivers' freed words. -/
+  mlen : p.moved.length = 50
   empty : p.extra.length = 0
   /-- Yukon R-h2: its other pieces are rest words 1961.. (0x5698) and 2033.. (0x57b8). -/
   r1 : (p.rest.drop 1869).take 30 = Lz.bR1
@@ -736,10 +738,10 @@ structure Fits : Prop where
   /-- Yukon R3B (ours): the shared buffer init (with its `ret`) is rest words 1313.. (0x4de8). -/
   r4 : (p.rest.drop 1313).take 20 = ShrincsGolfCandidate.S2769.Machine.Survive.Fold91.Trace.SharedInit.whole
 
-theorem length (hm : p.moved.length = 41) : p.tail.length = 336+p.rest.length := by
+theorem length (hm : p.moved.length = 50) : p.tail.length = 336+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 14 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.codeW_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl,
-    show shared.length = 21 from rfl,show filler.length = 10 from rfl,hm]
+    show shared.length = 21 from rfl,show filler.length = 1 from rfl,hm]
   omega
 
 theorem runtime_size (h : p.Fits) :
@@ -820,7 +822,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e2
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 5000 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 4824 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -835,7 +837,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140148+4*2351+0 → k = 5000 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140148+4*2175+0 → k = 4824 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -932,7 +934,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 12164+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 5000 :=
+  have k : p.image.code.length = 4824 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 

@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -57,9 +58,10 @@ def Blank (s : MachineState) :=
 /-- The fold tables are already in place (Yukon V-t). Initialize the constant row and point x9 at the
 end of the tables. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c70) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2dcc ∧
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2d2c ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
+      u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x7 = 1 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
   have sa := symRun_sound prepABlock h.prepA s hp (by simp only [prepABlock.res,Result.obligs,Oblig.all])
   let a := prepABlock.res.toState s
@@ -72,7 +74,7 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1c70) :
     simp only [prepareBlock.res,Result.obligs,Oblig.all,Oblig.holds,Addr.eval,E.eval,b11,BitVec.add_zero]
     decide)
   let u := prepareBlock.res.toState b
-  refine ⟨u,(sa.trans sb).trans st,rfl,rfl,b11,?_,?_⟩
+  refine ⟨u,(sa.trans sb).trans st,rfl,rfl,b11,?_,rfl,rfl,?_⟩
   · rw [show u = prepareBlock.res.st.toState b (prepareBlock.res.pc.eval b) from rfl,
         SymState.toState_getMem]
     rfl
@@ -95,11 +97,12 @@ def Work (d e : Nat) (s t : MachineState) :=
 
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1c70) (empty : Blank s)
     (ld : DataAt FoldStream.dst 0xff3c90 s) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2dcc ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2d2c ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ (∀ m, 1 ≤ m → m ≤ 11 → Zero t m 0) ∧ DataAt FoldStream.dst 0xff3c90 t ∧
+      t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x7 = 1 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s t := by
-  obtain ⟨t,st,tp,t9,t11,t0,tm⟩ := init_prefix h hp
+  obtain ⟨t,st,tp,t9,t11,t0,t2,t7,tm⟩ := init_prefix h hp
   have zero : ∀ q, 0xfe05f0 ≤ q → q < 0xff3c90 →
       (q < scratch 0 ∨ scratch 0+8 ≤ q) → t.getMem (W q) = 0#64 := by
     intro q l v e
@@ -108,7 +111,7 @@ theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1c70) (empty : Blank s)
     apply DpBoot.keep_data ld _ (by rw [FoldStream.dst_len];decide)
     intro x hx _
     exact tm x (by simp [scratch];omega)
-  refine ⟨t,st,tp,t11,t9,?_,?_,?_,dst,tm⟩
+  refine ⟨t,st,tp,t11,t9,?_,?_,?_,dst,t2,t7,tm⟩
   · intro w p
     change CellRow t w p 0
     intro i hi

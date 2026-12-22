@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P422: prepareCode's last word, a NOP after its `ret` at 0x59c0 that nothing reaches, dropped; the owner's main code moves from 0x59c4 to 0x59c0 and the controller's call follows; ours): signer 20,868 -> 20,864 B
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): the controller's last jump goes to the setup at 0x4c98.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -86,21 +87,17 @@ def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
 
 def controller : List (BitVec 32) := [
-  0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32,
-  0x006282b3#32, 0x4002b983#32, 0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32,
-  0x00600b93#32, 0x00000d93#32, 0x01000cb7#32, 0xd38c8c93#32, 0x006c8cb3#32, 0x00100293#32,
-  0x0762e263#32, 0x000012b7#32, 0x1182b283#32, 0x020b1063#32, 0x00100a93#32, 0x005a9ab3#32,
-  0x00900b93#32, 0x000c04b7#32, 0x00fffd37#32, 0xfb0d0d13#32, 0x0580006f#32, 0x00400313#32,
-  0x02629063#32, 0x10000a93#32, 0x06000d93#32, 0x00ffed37#32, 0x7b0d0d13#32, 0x00ffecb7#32,
-  0x7a0c8c93#32, 0x0340006f#32, 0x00ffdd37#32, 0x790d0d13#32, 0x00ffdcb7#32, 0x780c8c93#32,
-  0x0200006f#32, 0x00e00293#32, 0x01629863#32, 0x00ffdd37#32, 0x380d0d13#32, 0x00c0006f#32,
-  0x00ffdd37#32, 0xf80d0d13#32, 0x090000ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32,
-  0x00ffe2b7#32, 0xfa028293#32, 0x00ffe7b7#32, 0xf9078793#32, 0x002c1313#32, 0x006282b3#32,
-  0x0002c303#32, 0x0012c383#32, 0x0022ce03#32, 0x0032ce83#32, 0x000012b7#32, 0x2462b023#32,
-  0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
-  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c0000ef#32,
-  0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0x975ff06f#32]
+  0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32, 0x006282b3#32, 0x4002b983#32,
+  0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32, 0x00600b93#32, 0x00000d93#32, 0x01000cb7#32, 0xd38c8c93#32,
+  0x006c8cb3#32, 0x00100293#32, 0x0762e263#32, 0x000012b7#32, 0x1182b283#32, 0x020b1063#32, 0x00100a93#32, 0x005a9ab3#32,
+  0x00900b93#32, 0x000c04b7#32, 0x00fffd37#32, 0xfb0d0d13#32, 0x0580006f#32, 0x00400313#32, 0x02629063#32, 0x10000a93#32,
+  0x06000d93#32, 0x00ffed37#32, 0x7b0d0d13#32, 0x00ffecb7#32, 0x7a0c8c93#32, 0x0340006f#32, 0x00ffdd37#32, 0x790d0d13#32,
+  0x00ffdcb7#32, 0x780c8c93#32, 0x0200006f#32, 0x00e00293#32, 0x01629863#32, 0x00ffdd37#32, 0x380d0d13#32, 0x00c0006f#32,
+  0x00ffdd37#32, 0xf80d0d13#32, 0x090000ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32, 0x00ffe2b7#32, 0xfa028293#32,
+  0x00ffe7b7#32, 0xf9078793#32, 0x002c1313#32, 0x006282b3#32, 0x0002c303#32, 0x0012c383#32, 0x0022ce03#32, 0x0032ce83#32,
+  0x000012b7#32, 0x2462b023#32, 0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
+  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6bc000ef#32, 0x001a0a13#32, 0xf95a68e3#32,
+  0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32, 0xec0b50e3#32, 0xfa0ff06f#32]
 
 theorem controller_length : controller.length = 86 := rfl
 abbrev At (im : Image) := CodeAt im 0x51d0 controller

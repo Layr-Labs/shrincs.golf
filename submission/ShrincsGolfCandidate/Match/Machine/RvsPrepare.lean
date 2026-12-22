@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
+-- Modified 2026-12-22 (Yukon, P422: prepareCode's last word, a NOP after its `ret` at 0x59c0 that nothing reaches, dropped; the owner's main code moves from 0x59c4 to 0x59c0 and the controller's call follows; ours): signer 20,868 -> 20,864 B
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): twins words at prepare words 329 and 335 jump back to twins word 5 at 0x38e0.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): `body_run` and the site lemmas replace the copies; syndrome budgets +25 (231, 725, 760).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
@@ -89,28 +89,28 @@ def prepareCode : List (BitVec 32) := [
   0x1ffa7293#32, 0x00629293#32, 0x005402b3#32, 0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32,
   0x0302b883#32, 0x000e0513#32, 0x000e8593#32, 0xaedfc06f#32, 0x00673333#32, 0x00c787b3#32, 0x007787b3#32, 0x006787b3#32,
   0x03975313#32, 0x00779793#32, 0x0067e7b3#32, 0x08700393#32, 0x0277f7b3#32, 0x00771713#32, 0x00775713#32, 0x03979313#32,
-  0x00676733#32, 0x0077d793#32, 0x00d8b023#32, 0x00e8b423#32, 0x00f8b823#32, 0x00008067#32, 0x00000013#32]
+  0x00676733#32, 0x0077d793#32, 0x00d8b023#32, 0x00e8b423#32, 0x00f8b823#32, 0x00008067#32]
 
-theorem prepare_length : prepareCode.length = 423 := rfl
-theorem prepare_fits : prepareCode.length ≤ 423 := prepare_length.le
+theorem prepare_length : prepareCode.length = 422 := rfl
+theorem prepare_fits : prepareCode.length ≤ 422 := prepare_length.le
 
 namespace RvsPrep
 
 variable {im : Image}
 
-/-- Yukon R-h: the prepare block and the guard blocks' `CODE_hash_merge_m` (Yukon OD: at 0x2460; word 404 jumps there). -/
+/-- Yukon R-h: the prepare block and ownerCode's `CODE_hash_merge_m` at 0x5df0 (word 404 jumps there). -/
 abbrev Pa (im : Image) := CodeAt im 0x5328 prepareCode ∧ CodeAt im 0x2460 CODE_hash_merge_m
 abbrev pcP (i : Nat) : Word := 0x5328 + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 
-theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 423 := by decide) : CodeAt im (pcP i) (cutP i n) :=
+theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 422 := by decide) : CodeAt im (pcP i) (cutP i n) :=
   CodeAt.sub h.1 i n (by rw [prepare_length]; exact hn)
 
 macro "pblock " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cutP $i $k) (pcP $i) $k)
 
 theorem pblk {cfg : Config} {i k f : Nat} {r : Result} (hr : symRun cfg (cutP i k) (pcP i) f = some r)
-    (hc : Pa im) (hk : i + k ≤ 423 := by decide) {s : MachineState} (hpc : s.pc = pcP i) (ho : r.obligs s) :
+    (hc : Pa im) (hk : i + k ≤ 422 := by decide) {s : MachineState} (hpc : s.pc = pcP i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (hc.sub i k hk) s hpc ho
 

@@ -1,5 +1,10 @@
+-- Modified 2026-12-22 (Yukon, P422: prepareCode's last word, a NOP after its `ret` at 0x59c0 that nothing reaches, dropped; the owner's main code moves from 0x59c4 to 0x59c0 and the controller's call follows; ours): signer 20,868 -> 20,864 B
+-- Modified 2026-12-22 (Yukon, T69H: the owner's trampoline to hole 3 (ownerCode word 69, `j 0x392c`, reached only by a branch) moves into hole 2's spare NOP word at 0x51cc; the owner's tail piece closes up from 0x5adc to 0x5ad8; ours): signer 20,872 -> 20,868 B
+-- Modified 2026-12-22 (Yukon, T105: the owner's exit trampoline (ownerCode word 105, `j 0x4d8c` at 0x5b68, the image's last code word) dropped; ownerCode words 73/74 branch straight to 0x4d8c; ours): signer 20,876 -> 20,872 B
+-- Modified 2026-12-22 (Yukon, merge M19: my signer cuts T105, T69H and P422 (the three lines above) on jackylee0424's PR 1081 (43b83921), whose signer and key generator are yukonautominer's PR 1079 (c3f66ee8)): A 3,096 + 20,864 + 8,841 = 32,801
+-- Modified 2026-12-21 (g238, FOLD: this candidate's signer and keygen are yukonautominer's submission c3f66ee8 (PR 1079, A = 32,996) unchanged at 20,876 + 3,096 bytes; its verifier is ours, Rodec + row2 below, 9,024 -> 8,841; idea: yukonautominer, submission c3f66ee8): A 32,996 -> 32,813
+-- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, Rodec: 357-byte verifier tail and moved rank epilogue; codec idea: yukonautominer, submission ec8429a8; rank epilogue idea: yukonautominer, submission d3e68eb1, verify 9,024 -> 8,941 B, VF_OWN +275, total 33,605)
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): total 33768.
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): total 33964.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): signer 22,236 -> 21,996, total 34,356 -> 34,116 bytes.
@@ -139,7 +144,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 33605 :=
+    (submission.image .verify).byteSize = 32801 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

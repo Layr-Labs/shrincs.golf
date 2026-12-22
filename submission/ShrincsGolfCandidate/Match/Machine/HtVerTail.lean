@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (v234, copy: retarget the verifier rank decoder after the fold mask cut, following EV, idea: ty-perbole, submission e4c66d28).
 -- Modified 2026-12-21 (Yukon, Rodec: link the embedded verifier installer words at 0x21e0; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21e0 behind `j 0x21e0`; idea: RKursatV, submission 0ba8e4cd): `packedCode` words 75..82 hold the moved block
@@ -56,7 +57,7 @@ theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
 
 /-- Yukon #8 (idea: RKursatV, submission 0ba8e4cd): the 2-turn hash loop (`Pk.loopCode`). -/
 def packedWords := Pk.loopCode
-def packedCode := packedWords ++ ([0xb89ff06f#32] ++ [0x01c4b023#32, 0x00848493#32, 0x31f4e8e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0xed4ff06f#32])
+def packedCode := packedWords ++ ([0xb89ff06f#32] ++ [0x01c4b023#32, 0x00848493#32, 0x31f4e6e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0xed4ff06f#32])
 
 theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed packedCode := by
   have link := CodeAt.sub codeAt_routines 1007 83 (by rw [routineWords_length] <;> decide)

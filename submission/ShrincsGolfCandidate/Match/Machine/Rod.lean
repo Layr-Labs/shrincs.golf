@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, Rodec: load 829 bytes; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): the verifier disk is 736 bytes.
@@ -82,7 +83,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 829)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 877)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
@@ -114,7 +115,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 829)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 829 := hlen ▸ hi
+    have hindex : 8 * i < 877 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
@@ -122,7 +123,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 829)
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 829 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 877 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 

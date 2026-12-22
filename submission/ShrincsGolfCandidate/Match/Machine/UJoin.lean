@@ -133,7 +133,7 @@ def d8Code : List (BitVec 32) := [0x00fa01b7#32,0x0a316e63#32,0x1a40106f#32]
 /-- Yukon R-g2: the paths block's words 66..75 (the sibling's last loads, the carry call, the remainder stores
 and the loop set-up) and a jump to its copy loop at 0x1ac8, in the last 11 spare words at 0x2308. -/
 def pathMidWords : List (BitVec 32) := [
-  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0xcf828293#32, 0x000280e7#32, 0x00a43023#32,
+  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0x15028293#32, 0x000280e7#32, 0x00a43023#32,
   0x00b43423#32, 0x01040413#32, 0x00195913#32, 0x00100393#32, 0xf98ff06f#32]
 
 def spareCode : List (BitVec 32) := List.replicate 32 0x00000013#32 ++ pathMidWords

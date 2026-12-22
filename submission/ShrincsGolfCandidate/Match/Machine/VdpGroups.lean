@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -52,7 +53,7 @@ theorem Work.base (a : Work d e s t) (h : CellRow s w p 0)
   exact (a _ (by simp only [List.forall_mem_cons,x];exact
       ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)).trans (h i hi)
 
-theorem Work.link (a : Work d e s u) (b : Work e f u t) (de : d ≤ e) (ef : e ≤ f) : Work d f s t := by
+theorem Work.link (a : Work d e s u) (b : Work f e u t) (de : d ≤ f) : Work d e s t := by
   intro x hx
   simp at hx
   exact (b x (by simp;omega)).trans (a x (by simp;omega))
@@ -86,39 +87,76 @@ theorem block0 (w p : Nat) :
   simp only [DpBoot.segment,DpBoot.last,widths,Nat.zero_sub,Nat.zero_min,List.replicate_zero,List.nil_append]
   rfl
 
-theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x2da8) (ret : s.getReg .x1 &&& ~~~1#64 = a)
-    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
-    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
-    (zz : ∀ j < 11, Zero s (j+1) (4*quads w p j))
-    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n)
-    (body : ∀ u : MachineState, u.pc = a → u.getReg .x11 = W (scratch 0) →
-      u.getReg .x9 = W (d+8) → CellRow u w p 0 → Pad u → (∀ j < 11, Zero u (j+1) (4*quads w p j)) →
-      ∃ t, Steps im u G G t ∧ t.pc = P ∧ RowGrp w p 0 11 (d+8) u t) :
-    ∃ t, Steps im s (8+G) (8+G) t ∧
-      t.pc = P ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
-      (∀ j ≤ 11, CellRow t w p j) ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
-  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
-    b hw (by decide) ad dl (by rw [wp_zero];omega)
-  rw [wp_zero] at su u9 um
+
+/-- The packed rows use a pointer comparison for their last branch.
+The link register is preserved throughout the row group. -/
+theorem group {lo b n : Nat} {pc : Word} (he : Engine im)
+    (calls : ∀ i < n, Encoded (b+i) w p (lo+i))
+    (room : ∀ i < n, d+(8*dpStart w p (lo+i+1) - 8*dpStart w p (lo+1))+3552 ≤ 0xffcf70)
+    (hp : s.pc = 0x2d68) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
+    (hs : Stream s) (h2 : s.getReg .x2 = ptr b) (h22 : s.getReg .x22 = ptr (b+n))
+    (ra : s.getReg .x1 &&& ~~~1#64 = pc) (n0 : 0 < n) (ee : b+n ≤ 24)
+    (h : CellRow s w p lo) (pad : Pad s)
+    (zs : ∀ j < n, Zero s (lo+j+1) (2*Row2.pairs w p (lo+j+1))) (hw : 1 < w) (lim : w ≤ 54)
+    (hk : lo+n ≤ 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d) :
+    ∃ t, Steps im s (groupCost w p lo n + 1) (groupCost w p lo n + 1) t ∧
+      t.pc = pc ∧ t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
+      t.getReg .x2 = ptr (b+n) ∧ t.getReg .x7 = s.getReg .x7 ∧
+      (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
+      MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,0xffcf70)] s t := by
+  have fit : ∀ i < n, d+(chunks w p lo i).length+3552 ≤ 0xffcf70 := by
+    intro i hi
+    have eq := chunks_size w p lo i
+    have l := room i hi
+    omega
+  obtain ⟨u,su,up,_,u9,u1,u2,u7,_,ur,uz,ud,um⟩ := rows he n calls fit hp r q hs h2 h22
+    (by omega) ee le_rfl h pad zs hw lim hk ad dl
+  rw [if_pos rfl] at up
+  have ut := symRun_sound retBlock he.ret u up trivial
+  refine ⟨_,su.trans ut,?_,u9,u2,u7,ur,uz,ud,um⟩
+  change u.getReg .x1 &&& ~~~1#64 = _
+  rw [u1,ra]
+
+theorem seeded {b : Nat} {pc : Word} (he : Engine im)
+    (calls : ∀ i < 11, Encoded (b+i) w p (0+i))
+    (room : ∀ i < 11, d+8+(8*dpStart w p (0+i+1) - 8*dpStart w p (0+1))+3552 ≤ 0xffcf70)
+    (hp : u.pc = 0x2d68) (r : u.getReg .x11 = W (scratch 0)) (q : u.getReg .x9 = W (d+8))
+    (hs : Stream s) (h2 : u.getReg .x2 = ptr b) (h22 : u.getReg .x22 = ptr (b+11))
+    (ra : u.getReg .x1 &&& ~~~1#64 = pc) (ee : b+11 ≤ 24)
+    (h : CellRow s w p 0) (pad : Pad s)
+    (zs : ∀ j < 11, Zero s (j+1) (2*Row2.pairs w p (j+1))) (hw : 1 < w) (lim : w ≤ 54)
+    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8 ≤ 0xffcf70)
+    (um : MemEqOutside [(d,d+8)] s u) (seed : u.getMem (W d) = 1) :
+    ∃ t, Steps im u (groupCost w p 0 11 + 1) (groupCost w p 0 11 + 1) t ∧
+      t.pc = pc ∧ t.getReg .x9 = W (d+8+(chunks w p 0 11).length) ∧
+      t.getReg .x2 = ptr (b+11) ∧ t.getReg .x7 = u.getReg .x7 ∧
+      (∀ j ≤ 11, CellRow t w p j) ∧ Pad t ∧ DataAt (dpPack w p (widths w p 11)) d t ∧
+      Work d 0xffcf70 s t := by
+  have us := stream_keep hs (t:=u) (fun x hx => um x (by simp;omega))
   have ub : CellRow u w p 0 := by
     intro i hi
     rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact b i hi
+    exact h i hi
   have uz : Pad u := by
     intro j hj i hi hi'
     rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
     exact pad j hj i hi hi'
-  obtain ⟨t,ut,tp,t9,tr,tz,td,tm⟩ := body u (up.trans ret) u11 (by rw [u9]) ub uz
-    (fun j hj i h1 h2 => by
+  have ud : DataAt (segment w p 0) d u := by
+    apply emit_segment hw
+    intro i hi
+    rw [wp_zero] at hi
+    rw [show i = 0 by omega]
+    rw [WDp.count,Nat.zero_sub]
+    exact seed
+  obtain ⟨t,ut,tp,t9,t2,t7,tr,tz,td,tm⟩ := group he calls room hp r q us h2 h22 ra
+    (by decide) ee ub uz (fun j hj i h1 h2 => by
       rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-      exact zz j hj i h1 h2)
-  rw [len] at t9 tm
-  have work : Work (d+8) (d+8+n) u t := tm
+      simp only [Nat.zero_add] at *
+      exact zs j hj i h1 h2) hw lim (by decide) (by omega) (by omega)
+  have work : Work (d+8) 0xffcf70 u t := tm
   have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
   have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
-  refine ⟨t,su.trans ut,tp,t9,tz,fun j hj => tr j (by omega) hj,?_,work.initial um (by omega)⟩
+  refine ⟨t,ut,tp,t9,t2,t7,fun j hj => tr j (by omega) hj,tz,?_,work.initial um du⟩
   rw [block0]
   exact joinData old td (by rw [sz]) (by rw [sz])
 

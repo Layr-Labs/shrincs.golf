@@ -1,5 +1,7 @@
--- Modified 2026-12-21 (Yukon, Rodec: verify 9,024 -> 8,941 B; idea: yukonautominer, submission ec8429a8)
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
+-- Modified 2026-12-22 (Yukon, P422: prepareCode's last word, a NOP after its `ret` at 0x59c0 that nothing reaches, dropped; the owner's main code moves from 0x59c4 to 0x59c0 and the controller's call follows; ours): signer 20,868 -> 20,864 B
+-- Modified 2026-12-22 (Yukon, T69H: the owner's trampoline to hole 3 (ownerCode word 69, `j 0x392c`, reached only by a branch) moves into hole 2's spare NOP word at 0x51cc; the owner's tail piece closes up from 0x5adc to 0x5ad8; ours): signer 20,872 -> 20,868 B
+-- Modified 2026-12-22 (Yukon, T105: the owner's exit trampoline (ownerCode word 105, `j 0x4d8c` at 0x5b68, the image's last code word) dropped; ownerCode words 73/74 branch straight to 0x4d8c; ours): signer 20,876 -> 20,872 B
+-- Modified 2026-12-22 (Yukon, merge M19: my signer cuts T105, T69H and P422 (the three lines above) on jackylee0424's PR 1081 (43b83921), whose signer and key generator are yukonautominer's PR 1079 (c3f66ee8)): A 3,096 + 20,864 + 8,841 = 32,801
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): signer 21648 bytes, total 33768; cycle bound 62904082604.
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): twins proof takes the tail at 0x3888 and the jumps at 0x3920; signer 21844 bytes, total 33964.
 -- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): twins ≤ 21 words; the twins proof takes the moved words at 0x57f8; signer 21996 bytes, A 34116.
@@ -143,7 +145,7 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 21568 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 20864 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -233,10 +235,10 @@ def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 21568 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 20864 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      33605 :=
+      32801 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

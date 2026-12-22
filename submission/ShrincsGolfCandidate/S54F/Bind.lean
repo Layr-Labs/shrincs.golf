@@ -64,8 +64,6 @@ theorem finish_inj (hn : n < mNonce r.layer) (hn' : nonce < mNonce r.layer)
     (show 3 ≤ 24 by decide) (show 2 + 2 * 3 ≤ 8 * 1 by decide) e
   exact hh.2.2.2.2.2.2
 
-/-- Same-address second preimage, or a call before the signed disclosure.
-The witness table only supplies the two scheduled ends. Padding is canonical. -/
 inductive Strike (r : Row) (a : Address) (h : Hash) (Q : Query → Prop)
     (v : Table) (nonce : Nat) (ds : Digits) (z : Node) : Prop
   | step (c st : Nat) (w : Table) (x : Node) (hc : c < r.size) (hs : st < r.top c)
@@ -161,8 +159,6 @@ decreasing_by
   have hmax : r.tier k ≤ 3 := by unfold tier; split_ifs <;> decide
   omega
 
-/-- Bind a fixed-sum word and every sent value against an arbitrary
-honest table, as in the planted-values argument. -/
 theorem leaf_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
     (hs : r.Valid ds) (hn' : nonce < mNonce r.layer)
     (hw : Within h Q (r.verifyM a n d send))
@@ -201,7 +197,6 @@ theorem leaf_back {send : Sends} (safe : ¬ r.Strike a h Q v nonce ds z)
   refine ⟨ed, ?_⟩
   rw [← (run c hc).1, (allc c hc).1, reveal, start, start, ed]
 
-/-- Every distinct accepted opening strikes an actual verifier query. -/
 theorem binding {send seed : Sends} (hs : r.Admissible ds)
     (hn' : nonce < mNonce r.layer)
     (hit : evalWithAnswerFn h (r.verifyM a n d send) =
@@ -217,8 +212,6 @@ theorem binding {send seed : Sends} (hs : r.Admissible ds)
 open OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel ShrincsGolfCandidate.Bgs4.Security.WaveD
 
-/-- State the physical price here so the binding interface can be imported
-before the adaptive game. This expression unfolds to PkE.nC. -/
 private theorem mass_chain (g : Node) :
     Pr[fun x : BitVec 256 => chainNodeOf x = g | $ᵗ BitVec 256] ≤
       fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by

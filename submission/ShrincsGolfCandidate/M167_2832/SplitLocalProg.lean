@@ -1,20 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Nat.Notation
 
-/-!
-# Heavy-path split: the bucket law as a program (`SplitLocalProg.lean`)
-
-`KtabF is0` lists the bucket law of one round; `SplitLocalRun.lean` proves that. This file has few imports, so that the
-kernel runs on it need little memory. Only `Nat` arithmetic is fast in the kernel, so positive and negative parts are kept
-apart until the end.
--/
-
 namespace ShrincsGolfCandidate.M167_2832.SplitLocal
 
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 100000
-
-/-! ### Literals -/
 
 /-- Words by first digit: the other digits and the weight. -/
 def Q0 : List (List (List ℕ)) := [[[0,2,9,4],[0,3,8,3],[0,4,7,2],[0,5,6,2],[0,6,5,2],[0,7,4,3],[0,8,3,3],[0,9,2,4],[1,1,9,5],[1,2,8,3],[1,3,7,1],[1,4,6,1],[1,5,5,0],[1,6,4,1],[1,7,3,1],[1,8,2,2],[1,9,1,4],[2,0,9,7],[2,1,8,3],[2,2,7,2],[2,3,6,1],[2,4,5,0],[2,5,4,0],[2,6,3,1],[2,7,2,2],[2,8,1,3],[2,9,0,6],[3,0,8,5],[3,1,7,3],[3,2,6,2],[3,3,5,1],[3,4,4,1],[3,5,3,1],[3,6,2,2],[3,7,1,3],[3,8,0,5],[4,0,7,3],[4,1,6,2],[4,2,5,2],[4,3,4,1],[4,4,3,1],[4,5,2,2],[4,6,1,3],[4,7,0,4],[5,0,6,3],[5,1,5,2],[5,2,4,2],[5,3,3,2],[5,4,2,2],[5,5,1,3],[5,6,0,4],[6,0,5,2],[6,1,4,3],[6,2,3,2],[6,3,2,3],[6,4,1,3],[6,5,0,4],[7,0,4,3],[7,1,3,3],[7,2,2,3],[7,3,1,3],[7,4,0,4],[8,0,3,3],[8,1,2,4],[8,2,1,4],[8,3,0,4]],
@@ -34,16 +24,12 @@ def QM : List (List (List ℕ)) := [[[0,5,4,8],[0,6,3,14],[0,7,2,20],[1,4,4,7],[
  [[0,0,4,12],[0,1,3,12],[0,2,2,12],[0,3,1,12],[0,4,0,12],[1,0,3,13],[1,1,2,12],[1,2,1,11],[1,3,0,10],[2,0,2,11],[2,1,1,10],[2,2,0,9],[3,0,1,10],[3,1,0,8],[4,0,0,9]],
  [[0,0,3,13],[0,1,2,13],[0,2,1,15],[0,3,0,12],[1,0,2,15],[1,1,1,15],[1,2,0,12],[2,0,1,13],[2,1,0,11],[3,0,0,10]]]
 
-/-- `15 ^ u * miss15` `[u][flags]`. -/
 def M15 : List (List ℕ) := [[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[14,15,14,15,14,15,14,15,14,15,14,15,14,15,14,15],[194,223,196,225,194,223,196,225,194,223,196,225,194,223,196,225],[2666,3291,2744,3375,2666,3291,2744,3375,2666,3291,2744,3375,2666,3291,2744,3375],[36362,48247,38392,50601,36386,48271,38416,50625,36362,48247,38392,50601,36386,48271,38416,50625],[492314,702795,536384,757815,493754,704355,537824,759375,492314,702795,536384,757815,493754,704355,537824,759375],[6616394,10172023,7477576,11329665,6667634,10232263,7529536,11390625,6616394,10172023,7477576,11329665,6667634,10232263,7529536,11390625],[88259066,146282571,103951904,169002975,89665226,148078491,105413504,170859375,88259066,146282571,103951904,169002975,89665226,148078491,105413504,170859375],[1168568042,2090169367,1440427912,2514299481,1201439426,2135807071,1475748736,2562850305,1168608362,2090209687,1440468232,2514339801,1201479746,2135847391,1475789056,2562890625],[15357145754,29674205835,19887477344,37294372935,16045589594,30713602515,20657417984,38439367695,15360774554,29678197515,19891106144,37298364615,16049218394,30717594195,20661046784,38443359375],[200314134794,418583712823,273496830856,551378949105,213620598674,440433694903,289072005376,576429638625,200493155594,418800836023,273679480456,551599701105,213799619474,440650818103,289254654976,576650390625],[2592957207866,5866291599051,3745052178464,8123018888175,2834885812586,6298367874891,4042779313664,8640754620975,2599383812666,5874893669451,3751838034464,8132020126575,2841312417386,6306969945291,4049565169664,8649755859375],[33300577326122,81670233203287,51042337668232,119211695103561,37492076304866,89811993211471,56486319734656,129444441809985,33488091816362,81947500618327,51249451307272,119513112182601,37680069796706,90089739628111,56693912375296,129746337890625],[424172144011994,1129267926974475,692143442753504,1742293304573655,493998526077434,1276796921187075,788176357170944,1937373766910415,428880809573594,1136969402516235,697632042670304,1751058562835415,498757007805434,1284554439916035,793714773254144,1946195068359375],[5357124979806794,15504816418018423,9334407813216136,25350758726267745,6482725499643314,18092276436354343,10978587254473216,28960417429070625,5462487670840394,15695690115432823,9464994089836936,25579693012648545,6590834306849714,18286637265416743,11112006825558016,29192926025390625],[67068953530163066,211341580808710731,125157847436395424,367116110967390975,84706013328564746,255475408911562491,152598688797492224,432237372102248175,69220039465561466,215662164423257931,128010435286507424,372607862275634175,86964764453595146,259950298101533691,155568095557812224,437893890380859375],[832278528845130602,2859502177064250007,1668023950950537352,5289971683106582841,1101802438826536706,3594194025961969471,2115909370326914176,6439333054613185665,873041747186736362,2950333969423718167,1726159802816789512,5412901001854979001,1145948959471323266,3690490066435562431,2177953337809371136,6568408355712890625],[10237515109117963034,38402456130380600715,22093050490356224864,75833661931211919975,14264950380082597274,50371240597781578035,29259965860129512704,95730878754890843535,10963925107550481434,40198485227893490955,23211785151079904864,78431888799499210215,15082220732022238874,52332277539281053875,30491346729331195904,98526125335693359375],[124847882307098560394,511927420901360880823,290803803970745921416,1081388487309054981585,183820744678049241554,703151854548005586583,403459115473630349056,1419931727801566358625,137145435817933734794,545658860145683482423,311321297376487035016,1133716390940851355985,198287480623029542354,741302301469316092183,426878854210636742656,1477891880035400390625],[1509946410041198900666,6774803650364453425611,3804165964269486634784,15338978825057401839375,2357710173905148481706,9776486937481538277291,5546534458462648093184,21009724848959267436975,1709333552672388577466,7381260451069078696011,4165437527071705066784,16350455000577058085775,2604360581380269294506,10490687627522382683691,5976303958948914397184,22168378200531005859375],[18117861325854951501482,89026075035783077069527,49464524556554467163272,216431236953452288577321,30102312671910274918946,135390822470545304609071,76017612272290589735296,310073846584312397553345,21234286949409106104362,99530207914401690613207,55608295124568587058952,235305529026711750089001,34176167557314123755426,148331547075688803682351,83668255425284801560576,332525673007965087890625]]
 
-/-- Binomial coefficients. -/
 def pas : List (List ℕ) := [[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1],[1,5,10,10,5,1],[1,6,15,20,15,6,1],[1,7,21,35,35,21,7,1],[1,8,28,56,70,56,28,8,1],[1,9,36,84,126,126,84,36,9,1],[1,10,45,120,210,252,210,120,45,10,1],[1,11,55,165,330,462,462,330,165,55,11,1],[1,12,66,220,495,792,924,792,495,220,66,12,1],[1,13,78,286,715,1287,1716,1716,1287,715,286,78,13,1],[1,14,91,364,1001,2002,3003,3432,3003,2002,1001,364,91,14,1],[1,15,105,455,1365,3003,5005,6435,6435,5005,3003,1365,455,105,15,1],[1,16,120,560,1820,4368,8008,11440,12870,11440,8008,4368,1820,560,120,16,1],[1,17,136,680,2380,6188,12376,19448,24310,24310,19448,12376,6188,2380,680,136,17,1],[1,18,153,816,3060,8568,18564,31824,43758,48620,43758,31824,18564,8568,3060,816,153,18,1],[1,19,171,969,3876,11628,27132,50388,75582,92378,92378,75582,50388,27132,11628,3876,969,171,19,1],[1,20,190,1140,4845,15504,38760,77520,125970,167960,184756,167960,125970,77520,38760,15504,4845,1140,190,20,1]]
-/-! ### Kernel-friendly combinators -/
 
-/-- `k n`, with `n` evaluated first. -/
 noncomputable def fN {β : Type} (n : ℕ) (k : ℕ → β) : β := Bool.rec (motive := fun _ => β) (k n) (k n) (Nat.ble n 0)
-/-- `k l`, with all entries evaluated first by `F`. -/
+
 noncomputable def fL {α β : Type} (F : α → (α → β) → β) (l : List α) : (List α → β) → β :=
   List.rec (motive := fun _ => (List α → β) → β) (fun k => k [])
     (fun a _ ih k => F a fun a' => ih fun l' => k (a' :: l')) l
@@ -51,76 +37,74 @@ noncomputable def f1 {β : Type} : List ℕ → (List ℕ → β) → β := fL f
 noncomputable def f2 {β : Type} : List (List ℕ) → (List (List ℕ) → β) → β := fL f1
 noncomputable def f3 {β : Type} : List (List (List ℕ)) → (List (List (List ℕ)) → β) → β := fL f2
 noncomputable def f4 {β : Type} : List (List (List (List ℕ))) → (List (List (List (List ℕ))) → β) → β := fL f3
-/-- Entry `n`, or `d`. -/
+
 noncomputable def get {α : Type} (d : α) (l : List α) : ℕ → α :=
   List.rec (motive := fun _ => ℕ → α) (fun _ => d)
     (fun a _ ih n => Nat.rec (motive := fun _ => α) a (fun m _ => ih m) n) l
-/-- Right fold. -/
+
 noncomputable def fo {α β : Type} (f : α → β → β) (r : β) (l : List α) : β := List.rec (motive := fun _ => β) r (fun a _ ih => f a ih) l
 noncomputable def mp {α β : Type} (f : α → β) (l : List α) : List β := fo (fun a r => f a :: r) [] l
-/-- `[f 0, .., f (n - 1)]`. -/
+
 noncomputable def tab {α : Type} (n : ℕ) (f : ℕ → α) : List α := mp f (List.range n)
-/-- `s + ∑ f a`, with evaluated partial sums. -/
+
 noncomputable def ac {α : Type} (f : α → ℕ) (l : List α) : ℕ → ℕ :=
   List.rec (motive := fun _ => ℕ → ℕ) (fun s => s) (fun a _ ih s => fN (Nat.add s (f a)) ih) l
 
-/-! ### The table as a program -/
-
 abbrev A4 := List (List (List (List ℕ)))
 noncomputable def g4 (A : A4) (a b c d : ℕ) : ℕ := get 0 (get [] (get [] (get [] A a) b) c) d
-/-- `tX`. -/
+
 noncomputable def gv (N T : ℕ) : ℕ := Nat.rec (motive := fun _ => ℕ) 0 (fun _ _ => Nat.mul T (Nat.pow 2 (Nat.mul 320
   (Nat.sub 220 (Nat.log2 (Nat.div (Nat.pow N 20) (Nat.pow T 20))))))) T
-/-- `pbn`. -/
+
 noncomputable def pdv (TT : A4) (n0 n1 n2 n3 a b c d : ℕ) : ℕ :=
   Nat.add (Nat.add (Nat.add (cond (Nat.beq a n0) (Nat.mul 8 (g4 TT n0 n1 n2 n3)) 0)
     (cond (Nat.beq b n1) (Nat.mul 4 (g4 TT a n1 n2 n3)) 0)) (cond (Nat.beq c n2) (Nat.mul 2 (g4 TT a b n2 n3)) 0))
     (cond (Nat.beq d n3) (g4 TT a b c n3) 0)
-/-- `k n` with `n` replaced by a literal. Equal subterms of neighbouring grid points are then evaluated once. -/
+
 noncomputable def lt {β : Type} (n : ℕ) (k : ℕ → β) : β := Nat.rec (motive := fun _ => β) (k n) (fun m _ => k m) (Nat.succ n)
-/-- Corner sums over two, then three coordinates; `c'`, `d'`, `b'` are the next coordinates. -/
+
 noncomputable def c2 (G : A4) (c c' d d' a b : ℕ) : ℕ := Nat.add (g4 G a b c d) (g4 G a b c' d')
 noncomputable def c3 (G : A4) (b b' c c' d d' a : ℕ) : ℕ := Nat.add (c2 G c c' d d' a b) (c2 G c c' d' d a b')
-/-- Put the grid point in front of `r`, unless its difference is zero. -/
+
 noncomputable def pt (TT G : A4) (n0 n1 n2 n3 a b c d : ℕ) (r : List (List ℕ)) : List (List ℕ) :=
   lt a fun a => lt b fun b => lt c fun c => lt d fun d =>
   lt (Nat.succ a) fun a' => lt (Nat.succ b) fun b' => lt (Nat.succ c) fun c' => lt (Nat.succ d) fun d' =>
   fN (Nat.add (c3 G b b' c c' d d' a) (c3 G b b' c c' d' d a')) fun p =>
   fN (Nat.add (c3 G b b' c c' d' d a) (c3 G b b' c c' d d' a')) fun n =>
     cond (Nat.beq p n) r ([p, n, g4 TT a b c d, pdv TT n0 n1 n2 n3 a b c d] :: r)
-/-- Coordinates below `n`, or `n` itself. -/
+
 noncomputable def rg (s : Bool) (n : ℕ) : List ℕ := cond s (List.range n) [n]
-/-- Grid points with the given flags. -/
+
 noncomputable def pts (TT G : A4) (n0 n1 n2 n3 : ℕ) (s : Bool × Bool × Bool × Bool) : List (List ℕ) :=
   fo (fun a r => fo (fun b r => fo (fun c r => fo (fun d r => pt TT G n0 n1 n2 n3 a b c d r) r (rg s.2.2.2 n3)) r
     (rg s.2.2.1 n2)) r (rg s.2.1 n1)) [] (rg s.1 n0)
-/-- All flags. -/
+
 def FL : List (Bool × Bool × Bool × Bool) :=
   [(true, true, true, true), (true, true, true, false), (true, true, false, true), (true, true, false, false),
    (true, false, true, true), (true, false, true, false), (true, false, false, true), (true, false, false, false),
    (false, true, true, true), (false, true, true, false), (false, true, false, true), (false, true, false, false),
    (false, false, true, true), (false, false, true, false), (false, false, false, true), (false, false, false, false)]
-/-- Points where entry `i` exceeds entry `k`, with the excess. -/
+
 noncomputable def spl (i k : ℕ) (l : List (List ℕ)) : List (List ℕ) :=
   fo (fun e r => cond (Nat.ble (get 0 e i) (get 0 e k)) r
     ([Nat.sub (get 0 e i) (get 0 e k), get 0 e 2, get 0 e 3] :: r)) [] l
-/-- Points whose last entry is not zero. -/
+
 noncomputable def nz (l : List (List ℕ)) : List (List ℕ) := fo (fun e r => cond (Nat.beq (get 0 e 2) 0) r (e :: r)) [] l
-/-- Sums against the monomials `[v][o]`. -/
+
 noncomputable def t28 (l : List (List ℕ)) : List (List ℕ) :=
   f2 (nz l) fun l' => tab 7 fun v => tab (Nat.sub 7 v) fun o =>
     ac (fun e => Nat.mul (get 0 e 0) (Nat.mul (Nat.pow (get 0 e 1) v) (Nat.pow (get 0 e 2) o)))
       (cond (Nat.beq o 0) l l') 0
-/-- Cells `[u][v][o]`. -/
+
 noncomputable def cells (A : List (List (List ℕ))) : List (List (List ℕ)) :=
   tab 21 fun u => tab 7 fun v => tab (Nat.sub 7 v) fun o =>
     ac (fun i => Nat.mul (get 0 (get [] M15 u) i) (get 0 (get [] (get [] A i) v) o)) (List.range 16) 0
-/-- One entry before scaling, one sign. -/
+
 noncomputable def ke (C : List (List (List ℕ))) (z m j : ℕ) : ℕ :=
   ac (fun v => Nat.mul (Nat.mul (get 0 (get [] pas m) v) (get 0 (get [] pas (Nat.sub z m)) (Nat.sub j v)))
     (get 0 (get [] (get [] C (Nat.sub (Nat.sub z m) (Nat.sub j v))) v) (Nat.sub m v)))
     (List.range (Nat.succ (cond (Nat.ble j m) j m))) 0
-/-- All entries `[z][m][j]`. -/
+
 noncomputable def ktab (CP CN : List (List (List ℕ))) (lg : ℕ) : List (List (List ℕ)) :=
   tab 21 fun z => tab (Nat.succ (cond (Nat.ble z 6) z 6)) fun m => tab (Nat.succ z) fun j =>
     Nat.mul (Nat.sub (ke CP z m j) (ke CN z m j)) (Nat.pow 2 (Nat.sub 77 (Nat.mul lg (Nat.succ m))))
@@ -128,8 +112,6 @@ noncomputable def run (TT : A4) (n0 n1 n2 n3 lg : ℕ) : List (List (List ℕ)) 
   f4 (mp (mp (mp (mp (gv (Nat.pow 2 lg))))) TT) fun G => f3 (mp (pts TT G n0 n1 n2 n3) FL) fun L =>
   f3 (mp (spl 0 1) L) fun LP => f3 (mp (spl 1 0) L) fun LN => f3 (mp t28 LP) fun AP => f3 (mp t28 LN) fun AN =>
   f3 (cells AP) fun CP => f3 (cells AN) fun CN => ktab CP CN lg
-
-/-! ### `f1` to `f4` change nothing -/
 
 theorem fN_eq {β : Type} (n : ℕ) (k : ℕ → β) : fN n k = k n := by
   unfold fN; cases Nat.ble n 0 <;> rfl

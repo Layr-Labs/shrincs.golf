@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairM2Def
-/-! Step M2: proof. -/
+
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -9,7 +9,6 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-- Mean over the hits of `h` and of `o` signatures. -/
 def mb (F : ℕ → ℕ → ℚ) (h o : ℕ) : ℚ := ∑ j ∈ range (h + 1), (bw h j : ℚ) / 8 ^ h * ∑ k ∈ range (o + 1), (bw o k : ℚ) / 8 ^ o * F j k
 
 theorem barK_one (F : Tab) (x h o : ℕ) : barK 1 F x h o = mb (F x) h o := by
@@ -39,7 +38,6 @@ theorem mean_hc2 {S T : Finset I} (d : Disjoint S T) (l : Leaf) (F : ℕ → ℕ
   rw [indep (S := S) (T := T) (f := fun r => if hc S l r = j then (1 : ℚ) else 0) (g := fun r => F j (hc T l r))
     ((hc_dep S l).comp fun n => if n = j then (1 : ℚ) else 0) ((hc_dep T l).comp (F j)) d, mean_hc, umean_mul_right]
 
-/-- Hits of two disjoint sets at two different leaves: negative association for increasing functions. -/
 theorem neg2 {S T : Finset I} (d : Disjoint S T) {l m : Leaf} (h : l ≠ m) {F G : ℕ → ℕ → ℚ}
     (Fj : ∀ k, Monotone fun j => F j k) (Fk : ∀ j, Monotone (F j)) (Gj : ∀ k, Monotone fun j => G j k) (Gk : ∀ j, Monotone (G j)) :
     umean (I → Leaf) (fun r => F (hc S l r) (hc T l r) * G (hc S m r) (hc T m r)) ≤ mb F S.card T.card * mb G S.card T.card := by
@@ -74,7 +72,6 @@ theorem neg2 {S T : Finset I} (d : Disjoint S T) {l m : Leaf} (h : l ≠ m) {F G
         have := mean_neg S h (avm F Fj) (avm G Gj)
         rw [mean_hc, mean_hc] at this; exact this
 
-/-- Table row extended to a function that increases everywhere. -/
 def ext2 (Y : Tab) (x H O : ℕ) (j k : ℕ) : ℚ := Y x (min j H) (min k O)
 
 theorem ext2_mono {q : ℕ} {Y : Tab} (hY : YOk q Y) {x H O : ℕ} (hq : x + H + O ≤ q) :
@@ -100,7 +97,6 @@ theorem mb_nonneg {F : ℕ → ℕ → ℚ} {h o : ℕ} (F0 : ∀ j ≤ h, ∀ k
   sum_nonneg fun j hj => mul_nonneg (bw_nn _ _) (sum_nonneg fun k hk => mul_nonneg (bw_nn _ _)
     (F0 j (Nat.lt_succ_iff.mp (mem_range.mp hj)) k (Nat.lt_succ_iff.mp (mem_range.mp hk))))
 
-/-- Leaf pair `l ≠ m`, with `x` and `u` hits of the group. -/
 noncomputable def gJ (p : I → Owner) (t t' : Owner) (l m : Leaf) (x u : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = x ∧ hc (clG p t) m r = u then pr p t l r * pr p t' m r else 0
 
@@ -117,7 +113,6 @@ theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → 
   rw [pr_eq, card_in (clG p t) fun i => r i = l, card_in (clG p t) fun i => r i = m]
   rfl
 
-/-- Sum over the other leaves, then Cauchy-Schwarz over leaf and signatures together. -/
 theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (hw : RootOK q KS w) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) {c : ℕ} (hG : (clG p t).card = sA p t + sA p t' + c) (l : Leaf) {x u : ℕ} (hx : x + u ≤ (clG p t).card) :
     ∑ m ∈ univ.erase l, umean (I → Leaf) (gJ p t t' l m x u) ≤ w (sA p t) (sA p t') c x u := by
@@ -193,7 +188,6 @@ theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → 
   rw [e]
   rfl
 
-/-- **Step M2.** Two targets with the same group and different owners, one middle round. -/
 theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (hS : KSOK q KS)
     (hw : RootOK q KS w) {VX Y : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) (hY : YOk q Y) {Φ : (I → Owner) → Owner → Owner → ℚ}
     (d : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h') (m : MOK Φ VX) : M2OK (pairRound Φ) (m2V TJ w VX Y q) := by
@@ -239,7 +233,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
   have prD : ∀ m, Dep G (pr p t' m) := fun m => eG ▸ pr_dep p t' m
   rw [← add_sum_erase _ _ (mem_univ l)]
   refine add_le_add ?_ ?_
-  · -- same leaf
+  ·
     let g : ℕ → (I → Leaf) → ℚ := fun x r => if hc G l r = x then pr p t l r * pr p t' l r else 0
     have gD : ∀ x, Dep G (g x) := fun x r r' h => by simp only [g]; rw [hc_dep G l r r' h, pr_dep p t l r r' h, prD l r r' h]
     calc V l l ≤ umean (I → Leaf) fun r => ∑ x ∈ range (G.card + 1), g x r * VX x (hc H l r) (hc O l r) := by
@@ -267,7 +261,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
           refine mul_le_mul_of_nonneg_right this ?_
           rw [barK_one]
           exact mb_nonneg fun j hj k hk => v0 _ _ _ (by omega)
-  · -- different leaves
+  ·
     let B : ℕ → ℚ := fun x => barK 1 Y x H.card O.card
     have B0 : ∀ x ≤ G.card, 0 ≤ B x := fun x hx => by
       simp only [B]; rw [barK_one]; exact mb_nonneg fun j hj k hk => hY.nn _ _ _ (by omega)

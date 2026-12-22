@@ -1,7 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Algebra.Polynomial.Roots
 import ShrincsGolfCandidate.S2795.PairMDef
-/-! Step M: proof. -/
+
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -10,8 +10,6 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
 
-/-! ### Exact law of the hits at two leaves -/
-/-- Probability of `J` hits at `l` and `K` hits at `m` among `n` signatures. -/
 def triM (n J K : ℕ) : ℚ := (n.choose J * (n - J).choose K : ℕ) * 6 ^ (n - J - K) / 8 ^ n
 
 theorem mean_triM (S : Finset I) {l m : Leaf} (h : l ≠ m) (J : ℕ) {K : ℕ} (hK : K ≤ S.card) :
@@ -44,7 +42,6 @@ theorem mean_triM (S : Finset I) {l m : Leaf} (h : l ≠ m) (J : ℕ) {K : ℕ} 
   rw [sum_ite_eq, sum_ite_eq, if_pos (mem_range.mpr (by omega)), if_pos (mem_range.mpr (by omega))] at c
   exact c
 
-/-- Mean over the hits at two leaves. -/
 theorem mean_hc_two (S : Finset I) {l m : Leaf} (h : l ≠ m) (Q : ℕ → ℕ → ℚ) :
     umean (I → Leaf) (fun r => Q (hc S l r) (hc S m r)) = ∑ j ∈ range (S.card + 1), ∑ k ∈ range (S.card - j + 1), triM S.card j k * Q j k := by
   have e : ∀ r : I → Leaf, Q (hc S l r) (hc S m r) =
@@ -63,7 +60,6 @@ theorem mean_hc_two (S : Finset I) {l m : Leaf} (h : l ≠ m) (Q : ℕ → ℕ �
   rw [mem_range] at hj hk
   rw [umean_mul_right, mean_triM S h j (by omega)]
 
-/-- Weight `v` per hit at `l` or `m`, weight `u` per other signature. -/
 theorem mean_pow2 (S : Finset I) {l m : Leaf} (h : l ≠ m) (v u : ℚ) :
     umean (I → Leaf) (fun r => v ^ (hc S l r + hc S m r) * u ^ (S.card - hc S l r - hc S m r)) = ((6 * u + 2 * v) / 8) ^ S.card := by
   have e : ∀ r : I → Leaf, v ^ (hc S l r + hc S m r) * u ^ (S.card - hc S l r - hc S m r) = ∏ i ∈ S, if r i = l ∨ r i = m then v else u := fun r => by
@@ -81,8 +77,6 @@ theorem mean_pow2 (S : Finset I) {l m : Leaf} (h : l ≠ m) (v u : ℚ) :
   rw [sum_ite, sum_const, sum_const, (c l m h).1, (c l m h).2]
   simp; ring
 
-/-! ### Coverage of two targets with one owner -/
-/-- Mean over the signature words. -/
 noncomputable def pr2M (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : ℚ := umean (I → Wd) fun v => frc p t l r v * frc p t m r v
 
 theorem pr2M_nonneg (p : I → Owner) (t : Owner) (l m : Leaf) (r : I → Leaf) : 0 ≤ pr2M p t l m r :=
@@ -128,7 +122,6 @@ theorem pr2_TS {q : ℕ} (hI : Fintype.card I = q) {TS : ℕ → ℕ → ℕ →
   · rfl
   · rw [umean_const]
 
-/-! ### Value after different leaves -/
 theorem Fam.Ok.v0 {q : ℕ} {f : Fam} (ok : f.Ok q) : 0 ≤ f.v := by have := ok.be0; have := ok.e00; unfold Fam.v; positivity
 theorem Fam.Ok.u0 {q : ℕ} {f : Fam} (ok : f.Ok q) : 0 ≤ f.u := by have := ok.e10; have := ok.e00; unfold Fam.u; positivity
 
@@ -161,7 +154,6 @@ theorem mD_nonneg {q : ℕ} {K1 : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 
     have := cMg_nonneg k0 ok (x := x) (z := z) (H := H) (by omega)
     positivity
 
-/-- The merge term of one family: exact mean. -/
 theorem merge_mean (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) {H O : Finset I} (d : Disjoint H O) {l m : Leaf} (h : l ≠ m) (x z n : ℕ) :
     umean (I → Leaf) (fun r => mrg K1 f x (hc H l r) z (hc H m r) * f.v ^ (hc O l r + hc O m r) *
       f.u ^ (n + (H.card - hc H l r - hc H m r) + (O.card - hc O l r - hc O m r))) =
@@ -180,7 +172,6 @@ theorem merge_mean (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) {H O : Finset I}
   refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   rw [mul_pow]; ring
 
-/-- The whole value after different leaves, given the hits of the group. -/
 theorem diff_mean {q : ℕ} (K1 : ℕ → ℕ → ℕ → ℚ) {Ws : List Tab} {fs : List Fam} (hW : ∀ W ∈ Ws, YOk q W)
     {H O : Finset I} (d : Disjoint H O) {l m : Leaf} (h : l ≠ m) {s x z : ℕ} (hs : s + H.card + O.card ≤ q) (hx : x + z ≤ s) :
     umean (I → Leaf) (fun r => d0B K1 Ws fs x (hc H l r) (hc O l r) z (hc H m r) (hc O m r)
@@ -203,7 +194,6 @@ theorem diff_mean {q : ℕ} (K1 : ℕ → ℕ → ℕ → ℚ) {Ws : List Tab} {
   simp only [ext2]
   rw [min_eq_left (hc_le H l r), min_eq_left (hc_le O l r), min_eq_left (hc_le H m r), min_eq_left (hc_le O m r)]
 
-/-- **Step M.** Two targets with the same owner, one middle round; `V` bounds the value `Ψ` after the same next leaf. -/
 theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {V : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ V a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ}
@@ -240,7 +230,7 @@ theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
   unfold mV
   rw [← cG, ← cO, ← cH, ← add_sum_erase _ _ (mem_univ l)]
   refine add_le_add ?_ ?_
-  · -- same leaf
+  ·
     let g : ℕ → (I → Leaf) → ℚ := fun x r => if hc G l r = x then pr2M p t l l r else 0
     have gD : ∀ x, Dep G (g x) := fun x r r' h => by simp only [g]; rw [hc_dep G l r r' h, pr2M_dep p t l l r r' h]
     calc U l l ≤ umean (I → Leaf) fun r => ∑ x ∈ range (G.card + 1), g x r * V x (hc H l r) (hc O l r) := by
@@ -265,7 +255,7 @@ theorem m_step {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ →
           refine mul_le_mul_of_nonneg_right (pr2_K2 hI h2 p t l (x := x) (by rw [← hGd]; omega)) ?_
           rw [barK_one]
           exact mb_nonneg fun j hj k hk => v0 _ _ _ (by omega)
-  · -- different leaves
+  ·
     let g : Leaf → ℕ → ℕ → (I → Leaf) → ℚ := fun m x z r => if hc G l r = x ∧ hc G m r = z then pr2M p t l m r else 0
     have gD : ∀ m x z, Dep G (g m x z) := fun m x z r r' h => by
       simp only [g]; rw [hc_dep G l r r' h, hc_dep G m r r' h, pr2M_dep p t l m r r' h]
@@ -322,7 +312,6 @@ theorem ownRound_self (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I �
   · subst h; rw [if_pos rfl]
   · rw [if_neg h]
 
-/-- **Step M, whole value `VX`**, in the form that step M2 uses. -/
 theorem m_step_whole {q : ℕ} (hI : Fintype.card I = q) {K2 : ℕ → ℕ → ℕ → ℚ} {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} (h2 : K2OKm q K2)
     (hS : TSOK q TS) (k0 : ∀ a b x, 0 ≤ K1 a b x) {VX : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) {Ws : List Tab} {fs : List Fam}
     (hW : ∀ W ∈ Ws, YOk q W) (hf : ∀ f ∈ fs, f.Ok q) {Φ : (I → Owner) → Owner → Owner → ℚ}

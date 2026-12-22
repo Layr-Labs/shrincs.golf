@@ -2,7 +2,7 @@
 import Mathlib.Data.Nat.Choose.Bounds
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
-/-! Soundness of the contraction `ctr` of the merge terms. -/
+
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -29,8 +29,6 @@ theorem cdiv_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ (cdiv a b : 
     rw [mul_comm]; omega
   rw [div_le_iff₀ (by exact_mod_cast h)]; exact_mod_cast e
 
-/-! ### The one-target law with its weight -/
-/-- Entry of `ktS`. -/
 noncomputable def kS (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (s c x : ℕ) : ℕ :=
   cdiv (nth 0 (nth [] (cntr q 65536 KT) s) x / (2 ^ 384) ^ (min s 8 - c) % 2 ^ 128 * pw f.e0 (2 ^ 24) (s - x)) (2 ^ 38)
 
@@ -71,7 +69,6 @@ theorem kS_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List 
   refine le_trans (le_of_eq ?_) this
   simp only [famN]; ring
 
-/-- Entry of `rowK`, 0 outside the table. -/
 noncomputable def kv (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (z k x : ℕ) : ℕ := if z + k ≤ q ∧ x ≤ z + k then kS q KT f (z + k) (min z 8) x else 0
 
 theorem rowK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (z k : ℕ) : rowK (ktS q (cntr q 65536 KT) f) z k =
@@ -105,7 +102,6 @@ theorem axp_eq (p : ℕ) (k : List ℕ → ℕ) : ∀ (r : List ℕ) (m : ℕ) (
     · rw [nth_eq]; rfl
     · rw [nth_eq, nth_eq]; rfl
 
-/-- Slots of `PK[b][x]`. -/
 noncomputable def pv (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (b x i : ℕ) : ℕ := if i = 0 then ∑ z ∈ range (q + 1), kv q KT f z b x else kv q KT f (i - 1) b x
 
 theorem pack_salt (W : ℕ) (f : ℕ → ℕ) (n : ℕ) : ∑ z ∈ range n, f z * ((2 ^ W) ^ (z + 1) + 1) =
@@ -146,7 +142,6 @@ theorem pkK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (b : ℕ) (k :
   rw [pack_salt 448 (fun z => kv q KT f z b x) (q + 1)]
   rfl
 
-/-! ### Slots of the contraction -/
 noncomputable def eN (f : FamL) (x y : ℕ) : ℕ := max (nth 0 (nth [] f.E x) y) (nth 0 (nth [] f.E y) x)
 theorem syE_eq (q : ℕ) (f : FamL) : syE q f.E = rl (q + 1) fun x => rl (q - x + 1) (eN f x) := by
   unfold syE; rw [mp_eq]; refine rl_congr rfl fun x _ => ?_
@@ -159,7 +154,6 @@ theorem wTs_eq (q : ℕ) (f : FamL) : wTs q f = rl (q + 1) fun h => rl (h + 1) (
 theorem chT_eq (q : ℕ) : chT q = rl (q + 1) fun h => rl (h + 1) fun j => h.choose j := by
   unfold chT; rw [mp_eq]; exact rl_congr rfl fun h hh => mp_eq _ _
 
-/-- Slot `i` of the contraction at `h`, `x`. -/
 noncomputable def ctS (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (h x i : ℕ) : ℕ := ∑ j ∈ range (h + 1), h.choose j * ∑ α ∈ range (x + j + 1), kS q KT f (x + j) (min x 8) α *
   ∑ k ∈ range (h - j + 1), wN2 f (h - j) k * ∑ β ∈ range (q - α + 1), eN f α β * pv q KT f k β i
 noncomputable def ctE (q d : ℕ) (KT : List (List (List ℕ))) (f : FamL) (h x i : ℕ) : ℕ := ctS q KT f h x (x + i + 1) / 2 ^ (130 + d + 3 * h) + 1

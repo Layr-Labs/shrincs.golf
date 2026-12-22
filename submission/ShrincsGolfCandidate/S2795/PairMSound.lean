@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairMLoc
-/-! Soundness of the kernel program of step M: different leaves. -/
+
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -9,11 +9,9 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pa
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
 
-/-! ### Integers -/
-/-- Product part of one slot. -/
 noncomputable def prVM (q : ℕ) (TS : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) (s h i : ℕ) : ℕ :=
   ∑ x ∈ range (s + 1), (∑ j ∈ range (s + 1 - x - x), tss TS s x j i * vv q X s h (x + j)) * vv q X s h x
-/-- Merge part of one slot. -/
+
 noncomputable def mgV (q d : ℕ) (KT TS : List (List (List ℕ))) (f : FamL) (s h i : ℕ) : ℕ :=
   ∑ x ∈ range (s / 2 + 1), ∑ j ∈ range (s + 1 - x - x), tss TS s x j i * pw (kU f) (2 ^ 24) (s - x - x - j) * ctE q d KT f h x j
 noncomputable def ddV (q : ℕ) (z : MSc) (KT TS : List (List (List ℕ))) (f1 f2 : FamL) (W X : ℕ → ℕ → ℕ → ℕ) (s h i : ℕ) : ℕ :=
@@ -63,7 +61,6 @@ theorem mgV_lt {Q q d : ℕ} (hq : q ≤ 28) {K2 : List (List ℕ)} {KT TS : Lis
   exact sum29 (by omega) fun x hx => sum29 (by omega) fun j hj => Nat.mul_le_mul (Nat.mul_le_mul (t x (by omega) j hj i).le (hu _ (by omega)).le)
     (he _ _ _ (by omega) (by omega) (by omega)).le
 
-/-- **Different leaves: the program computes `ddV` and no slot overflows.** -/
 theorem mDD_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {K2 : List (List ℕ)} {KT TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {z : MSc} {f1 f2 : FamL}
     {W X : List (List (List ℕ))} {w x : ℕ → ℕ → ℕ → ℕ} (hW : Rep q W w) (hX : Rep q X x) (bW : ∀ c b h, c ≤ 8 → c + b + h ≤ q → w c b h < 2 ^ 64)
     (bX : ∀ c b h, c ≤ 8 → c + b + h ≤ q → x c b h < 2 ^ 64) {k : List (List ℕ) → ℕ}

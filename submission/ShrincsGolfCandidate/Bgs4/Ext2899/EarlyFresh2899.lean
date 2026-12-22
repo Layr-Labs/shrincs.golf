@@ -32,8 +32,6 @@ set_option linter.unusedSectionVars false
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 0. Small `ProbComp` plumbing -/
-
 theorem probEvent_bind_congr_supp {α β : Type} (mx : ProbComp α) (f g : α → ProbComp β)
     (q : β → Prop) (h : ∀ x ∈ support mx, Pr[q | f x] = Pr[q | g x]) :
     Pr[q | mx >>= f] = Pr[q | mx >>= g] := by
@@ -69,8 +67,6 @@ theorem ev_const_mul {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) (F : α →
 theorem ev_map_pure {α β : Type} (mx : ProbComp α) (f : α → β) (F : β → ℝ≥0∞) :
     expectedValue (mx >>= fun x => pure (f x)) F = expectedValue mx (fun x => F (f x)) := by
   rw [expectedValue_bind]; simp only [expectedValue_pure]
-
-/-! ### 1. The early log only grows -/
 
 theorem hqStep_early_mono (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D) :
     ∀ p ∈ support (hqStep P r m s), s.core.early.length ≤ p.2.core.early.length := by
@@ -171,7 +167,6 @@ theorem run_early_mono (P : Prm G D) :
       have h := ih rem srem _ s' hs'
       exact h
 
-/-- Once more than `k` early hits happened, the event `k < K` holds surely. -/
 theorem bind_run_event_one (P : Prm G D) {α : Type} (mx : ProbComp α) (a : α → Adv G Msg D)
     (f : α → St G Msg D) (rem srem k : Nat) (h : ∀ x ∈ support mx, k < (f x).core.early.length) :
     Pr[fun s => k < s.core.early.length | mx >>= fun x => run P (a x) rem srem (f x)] = 1 := by
@@ -181,8 +176,6 @@ theorem bind_run_event_one (P : Prm G D) {α : Type} (mx : ProbComp α) (a : α 
   obtain ⟨x, hx, hs⟩ := hs
   exact lt_of_lt_of_le (h x hx) (run_early_mono P (a x) rem srem (f x) s hs)
 
-/-! ### 2. Freshness: `Pr[k < K]` reads only the first `k` early digests -/
-
 private theorem take_pos_nil {l : List D} {n : Nat} (hn : 0 < n) (h : ([] : List D).take n = l.take n) :
     l = [] := by
   cases l with
@@ -191,8 +184,6 @@ private theorem take_pos_nil {l : List D} {n : Nat} (hn : 0 < n) (h : ([] : List
     obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
     simp at h
 
-/-- **Freshness of the early stream.** From a state whose early log has length `j`, the probability of
-    `k < K` is the same for two early streams that agree on their first `k − j` entries. -/
 theorem run_early_take (P : Prm G D) (k : Nat) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (br er er' : List D),
       er.take (k - c.early.length) = er'.take (k - c.early.length) →
@@ -294,13 +285,9 @@ theorem run_early_take (P : Prm G D) (k : Nat) :
       intro b _
       exact ih rem srem _ br er er' hag
 
-/-! ### 3. Replacing the unsigned-early-hit indicator by the coverage density -/
-
-/-- `Pr[k < K]` from the tapes `(b, e)`. -/
 noncomputable def fK (P : Prm G D) (adv : Adv G Msg D) (Q L k : Nat) (b e : List D) : ℝ≥0∞ :=
   Pr[fun s => k < s.core.early.length | run P adv Q L (initSt b e)]
 
-/-- Coverage density of one fresh digest against the list `t`. -/
 noncomputable def cov (P : Prm G D) (covered : List D → D → Prop) (t : List D) : ℝ≥0∞ :=
   expectedValue P.dist (fun g => ind (covered t g))
 
@@ -310,7 +297,6 @@ theorem fK_take (P : Prm G D) (adv : Adv G Msg D) (Q L k : Nat) (b e : List D) :
   apply run_early_take P k adv Q L emptyCore b e (e.take k)
   simp [emptyCore, List.take_take]
 
-/-- `fK` on the concatenated tape is a function of its first `L + k` entries. -/
 noncomputable def hK (P : Prm G D) (adv : Adv G Msg D) (Q L k : Nat) (w : List D) : ℝ≥0∞ :=
   fK P adv Q L k (w.take L) (w.drop L)
 
@@ -340,11 +326,6 @@ theorem cov_mono (P : Prm G D) (covered : List D → D → Prop)
   · rw [ind_of h1, ind_of (hmono l1 l2 g h h1)]
   · rw [ind_of_not h1]; exact bot_le
 
-/-- **The unsigned-early-hit charge, averaged.** For `k < N`, on the concatenated tape
-    `t ← sampleList (L + N)`:
-    `E_t[Pr[k < K | t]·[XkT L t k]] ≤ E_t[Pr[k < K | t]·cov t]`.
-    The early digest `t[L + k]` is fresh when the `(k+1)`-th early hit happens (`run_early_take`), so
-    it is covered by the rest of the tape with probability `cov` of that rest. -/
 theorem ev_fK_XkT_le (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N k : Nat) (hk : k < N) :
@@ -355,7 +336,7 @@ theorem ev_fK_XkT_le (P : Prm G D) (covered : List D → D → Prop)
   classical
   set j := L + k with hj
   have hjn : j < L + N := by omega
-  -- the pick law, read as an equality of expectations
+
   have hpick : ∀ F : Option D × List D → ℝ≥0∞,
       expectedValue (sampleList P.dist (L + N)) (fun t => F (t[j]?, t.eraseIdx j)) =
         expectedValue P.dist (fun g => expectedValue (sampleList P.dist (L + N - 1))
@@ -365,7 +346,7 @@ theorem ev_fK_XkT_le (P : Prm G D) (covered : List D → D → Prop)
       ev_congr_S (sampleList_pick_law P.dist j (L + N) hjn) F, expectedValue_bind]
     apply congrArg; funext g
     rw [ev_map_pure]
-  -- the common value
+
   set V := expectedValue (sampleList P.dist (L + N - 1))
       (fun u => hK P adv Q L k (u.take j) * cov P covered u) with hV
   have hL : expectedValue (sampleList P.dist (L + N))

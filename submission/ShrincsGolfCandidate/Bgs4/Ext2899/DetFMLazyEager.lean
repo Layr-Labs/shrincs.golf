@@ -2,33 +2,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMDigestElim
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
 
-/-!
-# EXT-14 · Lazy to eager: `R97.run` as the eager `GTree` game (`DetFMLazyEager.lean`)
-
-EXT-10 §3.4, step 2. The detached R97 game samples lazily: `touch` draws `R₀(m)` and walks the honest
-prefix of `m` at its first touch, `hqFresh` draws one acceptance bit at a never-drawn point, and every
-digest is a fresh `dist` draw. EXT-2's game is eager: `ξ : Msg → (G → Ans 1) × G` drawn from the
-product law `P0` up front. This file proves, for every adversary, that the law of the early-hit count
-of `R97.run` (both streams empty) is the `P0`-average of EXT-2's `Kc` on the per-stream tree `toG`,
-averaged over an iid digest stream `ρ` (`main_rep`).
-
-**Proof.** One induction over the adversary. The lazy state `c` (plus a ghost `g m = R₀(m)` for every
-touched message, which the lazy core forgets) determines the conditional law of `ξ`:
-
-`wAll c g ξ = ∏_m wMsg c g m (ξ m)`,
-* untouched `m`: the prior `|G|⁻¹ · ∏_y ν(a y)`;
-* touched `m`: `[R = g m] · ∏_y wCell`, where `wCell` is the indicator of the cached acceptance bit,
-  the indicator "accepted" at the honest point, and `ν` elsewhere.
-
-Every lazy draw is at a never-drawn key, so the conditional weight is a **martingale, pointwise in
-`ξ`**: `wAll c = p·wAll c_acc + (1−p)·wAll c_rej` for a fresh acceptance bit (`wAll_fresh`), and
-`wAll c = E_{R₀, walk}[wAll (touchCore c w)]` for a first touch (`touch_ev`, via `walk_ev`). On the
-support of the post-step weight, the eager `Kc` of the projected tree unfolds exactly as the lazy step
-(`LzInv`: the ghost `R₀` and the cached prefix pin down `fA`, so `honOf ξ m` is the lazy honest point).
-Digests are popped from `ρ` in the order the lazy game draws them, so the digest draws match the
-stream average `sampleList`.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97.DetFM
 
 open OracleComp OracleSpec OracleComp.EvalDist
@@ -43,8 +16,6 @@ set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
-/-! ### 0. Probability plumbing -/
 
 theorem ev_bool (mx : ProbComp Bool) (f : Bool → ℝ≥0∞) :
     expectedValue mx f = Pr[= true | mx] * f true + (1 - Pr[= true | mx]) * f false := by
@@ -72,20 +43,14 @@ theorem ev_sampleList_succ (dist : ProbComp D) (n : ℕ) (H : List D → ℝ≥0
 
 theorem accProb_le_one {G : Type} (P : Prm G D) : P.accProb ≤ 1 := probOutput_le_one
 
-/-! ### 1. The conditional weight -/
-
-/-- One `H_msg` answer under the honest law: accepted with probability `p` (one label, `n = 1`). -/
 noncomputable def wNu (p : ℝ≥0∞) (ω : Ans 1) : ℝ≥0∞ := if ω.1 = true then p else 1 - p
 
-/-- A known acceptance bit. -/
 noncomputable def wInd (b : Bool) (ω : Ans 1) : ℝ≥0∞ := if ω.1 = b then 1 else 0
 
 theorem wNu_split (p : ℝ≥0∞) (ω : Ans 1) : wNu p ω = p * wInd true ω + (1 - p) * wInd false ω := by
   obtain ⟨b, i⟩ := ω
   cases b <;> simp [wNu, wInd]
 
-/-- Conditional weight of the answer at point `y` of message `m`: known from the cache, known
-    accepted at the honest point `h`, fresh (`ν`) otherwise. -/
 noncomputable def wCell (p : ℝ≥0∞) (cache : G × Msg → Option (Option D)) (h : Option G) (m : Msg)
     (y : G) (ω : Ans 1) : ℝ≥0∞ :=
   match cache (y, m) with
@@ -119,8 +84,6 @@ section Weights
 
 variable [Fintype G]
 
-/-- Conditional weight of message `m`'s sample: the prior if untouched; otherwise the ghost start
-    `g m` and the per-point cells. -/
 noncomputable def wMsg (p : ℝ≥0∞) (c : Core G Msg D) (g : Msg → G) (m : Msg) (s : Smp G (Ans 1)) :
     ℝ≥0∞ :=
   if (c.mst m).isU = true then (Fintype.card G : ℝ≥0∞)⁻¹ * ∏ y, wNu p (s.1 y)
@@ -158,7 +121,6 @@ theorem sum_wMsg [Nonempty G] (p : ℝ≥0∞) (hp : p ≤ 1) (c : Core G Msg D)
 
 variable [Fintype Msg]
 
-/-- The conditional law of the eager sample given the lazy core `c` and the ghost starts `g`. -/
 noncomputable def wAll (p : ℝ≥0∞) (c : Core G Msg D) (g : Msg → G) (ξ : Msg → Smp G (Ans 1)) : ℝ≥0∞ :=
   ∏ m, wMsg p c g m (ξ m)
 
@@ -170,8 +132,6 @@ theorem sum_wAll [Nonempty G] (p : ℝ≥0∞) (hp : p ≤ 1) (c : Core G Msg D)
   simp [sum_wMsg p hp]
 
 end Weights
-
-/-! ### 2. Pointwise martingale identities -/
 
 theorem prod_split_at {ι : Type} [Fintype ι] [DecidableEq ι] (i0 : ι) (f g h : ι → ℝ≥0∞) (p : ℝ≥0∞)
     (hoff : ∀ i, i ≠ i0 → g i = f i ∧ h i = f i) (h0 : f i0 = p * g i0 + (1 - p) * h i0) :
@@ -191,7 +151,6 @@ theorem prod_congr_at {ι : Type} [Fintype ι] [DecidableEq ι] (i0 : ι) (f g :
   congr 1
   exact Finset.prod_congr rfl fun i hi => hoff i (Finset.ne_of_mem_erase hi)
 
-/-- One walk step: the fresh point `y` is accepted (it becomes the honest point) or rejected (cached). -/
 theorem cells_walk_split [Fintype G] (p : ℝ≥0∞) (cache : G × Msg → Option (Option D)) (m : Msg) (y : G)
     (hc : cache (y, m) = none) (a : G → Ans 1) :
     ∏ y', wCell p cache none m y' (a y') =
@@ -212,7 +171,6 @@ theorem cells_walk_split [Fintype G] (p : ℝ≥0∞) (cache : G × Msg → Opti
     simp only [reduceCtorEq, ↓reduceIte, Option.isSome_none]
     exact wNu_split p (a y)
 
-/-- **Walk martingale.** Sampling the honest prefix lazily preserves the conditional weight. -/
 theorem walk_ev [Fintype G] (P : Prm G D) (m : Msg) (r0 : G) (a : G → Ans 1) :
     ∀ (n i : ℕ) (cache : G × Msg → Option (Option D)),
       expectedValue (walk P m r0 n i cache) (fun w => ∏ y, wCell P.accProb w.2 w.1 m y (a y)) =
@@ -231,7 +189,6 @@ theorem walk_ev [Fintype G] (P : Prm G D) (m : Msg) (r0 : G) (a : G → Ans 1) :
       rw [ih, cells_walk_split P.accProb cache m (P.line r0 i) hc a]
       rfl
 
-/-- Facts about the support of the walk. -/
 theorem walk_support (P : Prm G D) (m : Msg) (r0 : G) :
     ∀ (n i : ℕ) (cache : G × Msg → Option (Option D)),
       (∀ y v, cache (y, m) = some v → v = none) →
@@ -297,18 +254,14 @@ theorem walk_support (P : Prm G D) (m : Msg) (r0 : G) :
           rw [List.range'_succ, List.find?_cons, hai]
           rfl
 
-/-! ### 3. The lazy invariant (with ghost starts) -/
-
 section Inv
 
 variable [AddCommGroup G]
 
-/-- `a` agrees with what the lazy core knows about message `m`. -/
 def Agree (c : Core G Msg D) (m : Msg) (a : G → Ans 1) : Prop :=
   (∀ y v, c.cache (y, m) = some v → (a y).1 = v.isSome) ∧
   (∀ x, (c.mst m).hon = some x → (a x).1 = true)
 
-/-- The lazy invariant. `g m` is the ghost start `R₀(m)` of a touched message. -/
 structure LzInv (d : G) (T : ℕ) (c : Core G Msg D) (g : Msg → G) : Prop where
   ucache : ∀ m, (c.mst m).isU = true → ∀ y, c.cache (y, m) = none
   honc : ∀ m x, (c.mst m).hon = some x → c.cache (x, m) = none
@@ -367,9 +320,6 @@ theorem acc_of_supp (p : ℝ≥0∞) (d : G) (T : ℕ) (c : Core G Msg D) (g : M
 
 end Inv
 
-/-! ### 4. The first touch -/
-
-/-- The core after the first touch of `m` with walk outcome `w`. -/
 def touchCore (c : Core G Msg D) (m : Msg) (w : Option G × (G × Msg → Option (Option D))) :
     Core G Msg D :=
   { c with cache := w.2,
@@ -457,8 +407,6 @@ theorem touch_inv (P : Prm G D) (d : G) (hline : ∀ r i, P.line r i = r + i •
 
 variable [Fintype G] [Fintype Msg]
 
-/-- **Touch martingale** (pointwise in `ξ`): drawing `R₀(m)` uniformly and walking the honest prefix
-    lazily, with the ghost start recorded, averages the conditional weight back to its prior. -/
 theorem touch_ev (P : Prm G D) (hr0 : ∀ r, Pr[= r | P.r0Dist] = (Fintype.card G : ℝ≥0∞)⁻¹)
     (m : Msg) (c : Core G Msg D) (g : Msg → G) (hU : (c.mst m).isU = true)
     (hc : ∀ y, c.cache (y, m) = none) (ξ : Msg → Smp G (Ans 1)) :
@@ -503,14 +451,10 @@ theorem touch_ev (P : Prm G D) (hr0 : ∀ r, Pr[= r | P.r0Dist] = (Fintype.card 
 
 end TouchInv
 
-/-! ### 5. The representation -/
-
 section Rep
 
 variable [AddCommGroup G] [Fintype G] [Fintype Msg]
 
-/-- The eager value of a lazy state: average over the digest stream of `F` of the early hits so far
-    plus EXT-2's count on the projected tree. -/
 noncomputable def Psi (F : ℕ → ℝ≥0∞) (P : Prm G D) (d : G) (all : List Msg) (adv : Adv G Msg D)
     (rem srem : ℕ) (c : Core G Msg D) (n : ℕ) (ξ : Msg → Smp G (Ans 1)) : ℝ≥0∞ :=
   expectedValue (sampleList P.dist n) fun ρ =>
@@ -522,7 +466,6 @@ theorem Psi_congr (F : ℕ → ℝ≥0∞) (P : Prm G D) (d : G) (all : List Msg
     Psi F P d all adv rem srem c' n ξ = Psi F P d all adv rem srem c n ξ := by
   unfold Psi; rw [he, hd, hm]
 
-/-- The statement proved by induction on the adversary. -/
 def RepAt (F : ℕ → ℝ≥0∞) (P : Prm G D) (d : G) (all : List Msg) (adv : Adv G Msg D) (rem srem : ℕ) :
     Prop :=
   ∀ (c : Core G Msg D) (g : Msg → G) (n : ℕ), LzInv d P.T c g → rem ≤ n →
@@ -548,16 +491,12 @@ theorem rep_terminal (F : ℕ → ℝ≥0∞) (P : Prm G D) (d : G) (all : List 
   simp only [hPsi]
   rw [← Finset.sum_mul, sum_wAll _ (accProb_le_one P) c g, one_mul]
 
-/-! #### Unfolding one step of `run` -/
-
-/-- What follows the stream-free part of an `H_msg` query. -/
 noncomputable def hqCont (P : Prm G D) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (F : ℕ → ℝ≥0∞) : HqPre G Msg D → ℝ≥0∞
   | .fin a c => expectedValue (run P (k a) rem srem ⟨c, [], []⟩) (fun s => F s.core.early.length)
   | .early x c => expectedValue P.dist (fun g =>
       expectedValue (run P (k (some g)) rem srem ⟨earlyUpd m x g c, [], []⟩) (fun s => F s.core.early.length))
 
-/-- What follows the stream-free part of a signing query. -/
 noncomputable def sgCont (P : Prm G D) (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : ℕ)
     (F : ℕ → ℝ≥0∞) : SgPre G Msg D → ℝ≥0∞
   | .fin a c => expectedValue (run P (k a) rem srem ⟨c, [], []⟩) (fun s => F s.core.early.length)
@@ -591,8 +530,6 @@ theorem ev_run_other (P : Prm G D) (k : Adv G Msg D) (rem srem : ℕ) (c : Core 
         expectedValue (run P k rem srem ⟨{ c with otherBad := c.otherBad || b }, [], []⟩)
           (fun s => F s.core.early.length)) := by
   simp only [run, otherStep, expectedValue_bind, expectedValue_pure]
-
-/-! #### Views after each lazy step -/
 
 theorem memOf_fresh (c : Core G Msg D) (r : G) (m : Msg) (v : Option D) (hr : (c.mst m).hon ≠ some r) :
     memOf { c with cache := Function.update c.cache (r, m) (some v) } =
@@ -631,12 +568,10 @@ theorem memOf_honUpd (c : Core G Msg D) (m : Msg) (x : G) (g : D) (st : MState G
   · rw [Function.update_of_ne (by intro h; exact hm (Prod.mk.inj h).2)]
     simp [memOf, Function.update_of_ne hm]
 
-/-! #### The `H_msg` step -/
-
 variable (F : ℕ → ℝ≥0∞) (P : Prm G D) (d : G) (all : List Msg) (hall : ∀ m, m ∈ all)
 
 include hall in
-/-- Early hit: the query hits the hidden honest point of an unsigned message. -/
+
 theorem hq_early (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → G) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hm : c1.mst m = .hidden r) (hn : rem + 1 ≤ n) :
@@ -693,7 +628,6 @@ theorem hq_early (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
     memOf_honUpd c1 m r g _ (by rw [hm]; rfl) rfl rfl _ _ _
   rw [he, hd, hmo, Nat.add_assoc, Nat.add_comm 1]
 
-/-- The query hits the honest point of a message whose digest is already revealed. -/
 theorem hq_known (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → G) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (g : D) (hhon : (c1.mst m).hon = some r) (hdig : (c1.mst m).dig = some g)
@@ -712,11 +646,9 @@ theorem hq_known (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
   rw [KC_toG_hq_mem d P.T all r m k rem srem (memOf c1) ρ _ _ ξ g hacc hmem,
     KC_ins_irrel d P.T ξ _ _ _ m r (Or.inr hd)]
 
-/-- The core after a fresh accepted answer `g` at `(r, m)`. -/
 def freshT (c : Core G Msg D) (r : G) (m : Msg) (g : D) : Core G Msg D :=
   { c with cache := Function.update c.cache (r, m) (some (some g)), tag3 := (r, m, g) :: c.tag3 }
 
-/-- The core after a fresh rejected answer at `(r, m)`. -/
 def freshF (c : Core G Msg D) (r : G) (m : Msg) : Core G Msg D :=
   { c with cache := Function.update c.cache (r, m) (some none) }
 
@@ -764,7 +696,6 @@ theorem lzInv_cache (c c' : Core G Msg D) (g1 : Msg → G) (r : G) (m : Msg) (v 
       intro h; obtain ⟨rfl, rfl⟩ := Prod.mk.inj h; rw [hc] at hv'; cases hv'
     rw [hcache, Function.update_of_ne hne]; exact hv'
 
-/-- **Fresh-bit martingale** (pointwise in `ξ`). -/
 theorem wAll_fresh (c c1 c2 : Core G Msg D) (g1 : Msg → G) (r : G) (m : Msg) (vT : D)
     (hT : (c.mst m).isU = false) (hr : (c.mst m).hon ≠ some r) (hc : c.cache (r, m) = none)
     (h1c : c1.cache = Function.update c.cache (r, m) (some (some vT))) (h1m : c1.mst = c.mst)
@@ -809,7 +740,6 @@ theorem wAll_freshT (c : Core G Msg D) (g1 : Msg → G) (r : G) (m : Msg) (g g' 
   · rw [h, Function.update_self, Function.update_self]; rfl
   · rw [Function.update_of_ne h, Function.update_of_ne h]
 
-/-- A query that is not at the honest point: cached, or one fresh acceptance bit. -/
 theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → G) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hT : (c1.mst m).isU = false) (hr : (c1.mst m).hon ≠ some r)
@@ -841,12 +771,12 @@ theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
     have hinvT : ∀ g, LzInv d P.T (freshT c1 r m g) g1 := fun g =>
       lzInv_cache P d c1 _ g1 r m (some g) hI hT hr hc rfl rfl
     have hinvF : LzInv d P.T (freshF c1 r m) g1 := lzInv_cache P d c1 _ g1 r m none hI hT hr hc rfl rfl
-    -- the lazy side
+
     rw [hqFresh_none P c1 r m hc, expectedValue_bind, ev_bool]
     simp only [↓reduceIte, Bool.false_eq_true, expectedValue_bind, expectedValue_pure, hqCont]
     simp_rw [fun g => IH (some g) (freshT c1 r m g) g1 n' (hinvT g) (by omega)]
     rw [IH none (freshF c1 r m) g1 (n' + 1) hinvF (by omega)]
-    -- the eager side
+
     have hPT : ∀ g ξ, wAll P.accProb (freshT c1 r m g) g1 ξ ≠ 0 →
         Psi F P d all (.hq r m k) (rem + 1) srem c1 (n' + 1) ξ =
           expectedValue P.dist (fun g' => Psi F P d all (k (some g')) rem srem (freshT c1 r m g') n' ξ) := by
@@ -888,7 +818,7 @@ theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
       rw [KC_toG_hq_rej d P.T all r m k rem srem (memOf c1) ρ _ _ ξ hacc,
         KC_ins_irrel d P.T ξ _ _ _ m r (Or.inl hhon), hmo, doneSet_mst c1 (freshF c1 r m) rfl]
       rfl
-    -- combine: the conditional weight splits on the fresh bit
+
     have hL : ∀ ξ, wAll P.accProb c1 g1 ξ =
         P.accProb * expectedValue P.dist (fun g => wAll P.accProb (freshT c1 r m g) g1 ξ) +
           (1 - P.accProb) * wAll P.accProb (freshF c1 r m) g1 ξ := by
@@ -914,10 +844,6 @@ theorem hq_fresh (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : �
         simp only [hW0, zero_mul, ev_const]
     · exact (sum_congr_supp _ _ _ hPF).symm
 
-/-! #### Steps that only relabel a message state -/
-
-/-- `c'` has the same lazy view as `c`: same cache, and per message the same untouched/honest/digest/
-    done status. -/
 def SameView (c c' : Core G Msg D) : Prop :=
   c'.cache = c.cache ∧ c'.early = c.early ∧ ∀ m', (c'.mst m').isU = (c.mst m').isU ∧
     (c'.mst m').hon = (c.mst m').hon ∧ (c'.mst m').dig = (c.mst m').dig ∧
@@ -957,8 +883,6 @@ theorem doneSet_of_view {c c' : Core G Msg D} (h : SameView c c') : doneSet c' =
 theorem Psi_of_view {c c' : Core G Msg D} (h : SameView c c') (adv : Adv G Msg D) (rem srem n : ℕ)
     (ξ : Msg → Smp G (Ans 1)) : Psi F P d all adv rem srem c' n ξ = Psi F P d all adv rem srem c n ξ :=
   Psi_congr F P d all adv rem srem c c' n ξ (by rw [h.2.1]) (doneSet_of_view h) (memOf_of_view h)
-
-/-! #### Dispatch of an `H_msg` query after the first touch -/
 
 omit [AddCommGroup G] [Fintype G] [Fintype Msg] in
 theorem hqLookup_eq_fresh (r : G) (m : Msg) (c : Core G Msg D) (h : (c.mst m).hon ≠ some r) :
@@ -1020,15 +944,13 @@ theorem hq_post (r : G) (m : Msg) (k : Option D → Adv G Msg D) (rem srem : ℕ
   · rw [hqLookup_eq_fresh P r m c1 hr]
     exact hq_fresh F P d all r m k rem srem IH c1 g1 n hI hT hr hn
 
-/-! #### The signing step -/
-
 include hall in
 theorem sign_post (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : ℕ)
     (IH : ∀ a, RepAt F P d all (k a) rem srem) (c1 : Core G Msg D) (g1 : Msg → G) (n : ℕ)
     (hI : LzInv d P.T c1 g1) (hT : (c1.mst m).isU = false) (hn : rem + 1 ≤ n) :
     sgCont P m k rem srem F (signLookup m c1) =
       ∑ ξ, wAll P.accProb c1 g1 ξ * Psi F P d all (.sign m k) (rem + 1) (srem + 1) c1 n ξ := by
-  -- the closed cases: the signature is already determined, no digest is drawn
+
   have hclosed : ∀ (x : G) (g : D) (c2 : Core G Msg D), SameView c1 c2 →
       (c1.mst m).hon = some x → (c1.mst m).dig = some g → (c1.mst m).isDone = true →
       sgCont P m k rem srem F (.fin (some (x, g)) c2) =
@@ -1135,8 +1057,6 @@ theorem sign_post (m : Msg) (k : Option (G × D) → Adv G Msg D) (rem srem : �
     rw [hsl]
     exact hclosed x g c1 hview_refl (by rw [hm]; rfl) (by rw [hm]; rfl) (by rw [hm]; rfl)
 
-/-! #### The touch step and the main induction -/
-
 theorem touch_view (m : Msg) (c : Core G Msg D) (g : Msg → G) (hI : LzInv d P.T c g)
     (c1 : Core G Msg D) (hc1 : c1 ∈ support (touch P m c)) :
     c1.early = c.early ∧ doneSet c1 = doneSet c ∧ memOf c1 = memOf c ∧ (c1.mst m).isU = false := by
@@ -1223,9 +1143,7 @@ theorem rep_other (k : Adv G Msg D) (rem srem : ℕ) (IH : RepAt F P d all k rem
   rfl
 
 include hall in
-/-- **Lazy = eager** (EXT-10 §3.4 steps 1–3): for every adversary and every lazy state with a ghost
-    start map satisfying `LzInv`, the law of the early-hit count of `R97.run` (both streams empty) is
-    the stream average of the conditional-weight average of `c.early.length + Kc(toG …)`. -/
+
 theorem main_rep (hline : ∀ r i, P.line r i = r + i • d)
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = (Fintype.card G : ℝ≥0∞)⁻¹) :
     ∀ (adv : Adv G Msg D) (rem srem : ℕ), RepAt F P d all adv rem srem := by

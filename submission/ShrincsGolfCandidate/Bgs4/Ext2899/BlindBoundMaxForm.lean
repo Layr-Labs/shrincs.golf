@@ -42,8 +42,6 @@ set_option maxHeartbeats 1000000
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 1. Generic stream laws for `sampleList` -/
-
 theorem sampleList_length_of_mem (dist : ProbComp D) :
     ∀ (n : Nat) (l : List D), l ∈ support (sampleList dist n) → l.length = n := by
   intro n
@@ -69,8 +67,6 @@ theorem sampleList_append (dist : ProbComp D) : ∀ (L N : Nat),
     simpa only [bind_assoc, pure_bind] using
       evalSPMF_bind_left (ih N) (fun t => pure (x :: t))
 
-/-- Exchangeable pick: entry `j < n` of an iid list, and the list without it, are an independent
-    fresh draw and an iid list of length `n - 1`. -/
 theorem sampleList_pick_law (dist : ProbComp D) : ∀ (j n : Nat), j < n →
     𝒮[sampleList dist n >>= fun t => pure (t[j]?, t.eraseIdx j)] =
       𝒮[dist >>= fun g => sampleList dist (n - 1) >>= fun t => pure (some g, t)] := by
@@ -98,11 +94,6 @@ theorem sampleList_pick_law (dist : ProbComp D) : ∀ (j n : Nat), j < n →
     rw [evalSPMF_bind_congr' _ hstep]
     rw [evalSPMF_bind_bind_swap]
 
-/-! ### 2. Probability plumbing -/
-
-/-! ### 3. The main bound -/
-
-/-- Unsigned-early-hit event read on the concatenated tape `t = base0 ++ early0` (`|base0| = L`). -/
 def XkT (covered : List D → D → Prop) (L : Nat) (t : List D) (k : Nat) : Prop :=
   ∃ g, t[L + k]? = some g ∧ covered (t.eraseIdx (L + k)) g
 
@@ -113,13 +104,10 @@ theorem Xk_iff_XkT (covered : List D → D → Prop) {base0 early0 : List D} (k 
 
 /-! ### 4. Hypothesis interfaces and `ideal_secure_maxform_r97` -/
 
-/-- EXT-1 interface (`MaxFormBound` at the capped load `L + N`). -/
 def MaxFormHyp (P : Prm G D) (covered : List D → D → Prop) (L N : Nat) (cc B : ℝ≥0∞) : Prop :=
   expectedValue (sampleList P.dist (L + N)) (fun t => max cc (Ycov P covered t)) ≤ B
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97
-
-/-! ### 5. `S = 2,899 B` per-tag table (`M_c = 134·2^121`, `M_a = 134·2^120`, hit `489/2^136`) -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97.Table2899
 

@@ -3,12 +3,6 @@ import ShrincsGolf.Statements
 import ShrincsGolfCandidate.S2795.Scheme
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
-/-!
-# Contracts, block counting, moment and eager tables (`Infra.lean`)
-
-Generic parts of `BudgetsInfra.lean` of the 2,803 entry. `OutputRefines` and `CompRefines` are what the RISC-V images must satisfy.
--/
-
 namespace ShrincsGolfCandidate.S2795.Budgets
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -70,11 +64,8 @@ theorem compBlocks_map (h : Hash) {α β : Type} (f : α → β) (oa : OracleCom
   rw [map_eq_bind_pure_comp, compBlocks_bind]
   simp
 
-/-! ### 2. `OnlyQueries`, Block-Counting, `roRun`, and Exponential Moment `V` -/
-
 abbrev RCache := QueryCache HashSpec
 
-/-- Every query on every branch of `oa` satisfies predicate `P`. -/
 def OnlyQueries (P : Query → Prop) {α : Type} (oa : OracleComp HashSpec α) : Prop :=
   OracleComp.construct (fun _ => True) (fun q _ next => P q ∧ ∀ u, next u) oa
 
@@ -113,7 +104,6 @@ theorem evalWithAnswerFn_congr_of_onlyQueries {P : Query → Prop} {α : Type}
     rw [heq q hoa.1]
     exact ih (h2 q) (hoa.2 (h2 q))
 
-/-- Query-weight accumulator on `OracleComp HashSpec`. -/
 def countImpl (wt : Query → Nat) : QueryImpl HashSpec (StateT Nat (OracleComp HashSpec)) :=
   fun q => do
     modify (· + wt q)
@@ -265,7 +255,6 @@ theorem ev_const_mul {γ : Type} (mx : ProbComp γ) (g : γ → ENNReal) (a : EN
   simp only [mul_comm a]
   exact expectedValue_mul_const mx g a
 
-/-- Exponential moment `E[z^(blocks spent)]` of `oa` under `randomOracle` starting at cache `c`. -/
 noncomputable def V (z : ENNReal) {α : Type} (oa : OracleComp HashSpec α) (c : RCache) : ENNReal :=
   expectedValue (roRun (countBlocks oa) c) (fun x => z ^ x.1.2)
 
@@ -322,8 +311,6 @@ theorem V_of_compBlocks_le (z : ENNReal) (hz : 1 ≤ z) {α : Type}
     exact hB h
   exact pow_le_pow_right₀ hz hle
 
-/-! ### 3. Uniform answers -/
-
 theorem card_bitVec_any (w : Nat) : Fintype.card (BitVec w) = 2 ^ w := Fintype.card_bitVec w
 
 theorem probEvent_not_uniform (P : BitVec 256 → Prop) [DecidablePred P] :
@@ -333,8 +320,6 @@ theorem probEvent_not_uniform (P : BitVec 256 → Prop) [DecidablePred P] :
   have hfail : Pr[⊥ | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = 0 := by simp
   rw [hfail, tsub_zero] at hc
   exact ENNReal.eq_sub_of_add_eq probEvent_ne_top ((add_comm _ _).trans hc)
-
-/-! ### 4. Finite-Table Eager Sampling & Exact Function Counts -/
 
 noncomputable def footprint {α : Type} (oa : OracleComp HashSpec α) : Finset Query := by
   classical
@@ -445,14 +430,13 @@ theorem expectedValue_withRandomOracle_congr {α : Type} (p q : OracleComp HashS
     expectedValue (withRandomOracle p) g = expectedValue (withRandomOracle q) g := by
   apply ev_congr; intro x
   rw [probOutput_def, probOutput_def, withRandomOracle_ext p q heq]
-/-- A random-oracle run is a run on a uniform table over any finite query set `D` that holds its queries. -/
+
 theorem probEvent_eager {α : Type} (p : OracleComp HashSpec α) (P : α → Prop) (D : Finset Query) (hD : footprint p ⊆ D) :
     Pr[P | withRandomOracle p] = Pr[fun g => P (evalWithAnswerFn (extend D ∅ g) p) | tableDraw D] := by
   have h1 : Pr[P | withRandomOracle p] = Pr[P | (fun g => evalWithAnswerFn (extend D ∅ g) p) <$> tableDraw D] :=
     probEvent_congr' (fun _ _ => Iff.rfl) ((hashEager p D hD ∅).trans (by rw [map_eq_bind_pure_comp]; rfl))
   rw [h1, probEvent_map]; rfl
 
-/-- Compare events of two programs oracle by oracle. -/
 theorem withRandomOracle_event_le {α β : Type} (p : OracleComp HashSpec α) (q : OracleComp HashSpec β)
     (P : α → Prop) (Q : β → Prop) (hPQ : ∀ h : Hash, P (evalWithAnswerFn h p) → Q (evalWithAnswerFn h q)) :
     Pr[P | withRandomOracle p] ≤ Pr[Q | withRandomOracle q] := by
@@ -460,8 +444,6 @@ theorem withRandomOracle_event_le {α β : Type} (p : OracleComp HashSpec α) (q
   rw [probEvent_eager p P (footprint p ∪ footprint q) Finset.subset_union_left,
     probEvent_eager q Q (footprint p ∪ footprint q) Finset.subset_union_right]
   exact probEvent_mono fun g _ => hPQ _
-
-/-! ### 5. Sign Moment Base `zSign = 2^(16 / BUDGET_SIGN)` & Rational Power Bounds -/
 
 noncomputable def zSign : ENNReal :=
   (2 : ENNReal) ^ ((COMPRESSION_TAIL_PARAMETER : ℝ) / BUDGET_SIGN)

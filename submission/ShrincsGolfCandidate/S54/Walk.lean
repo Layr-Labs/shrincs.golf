@@ -482,8 +482,6 @@ theorem bind_run_event_one (P : Prm G D R) {α : Type} (mx : ProbComp α) (a : �
   obtain ⟨x, hx, hs⟩ := hs
   exact lt_of_lt_of_le (h x hx) (run_early_mono P (a x) rem srem (f x) s hs)
 
-/-! ### 2. Freshness: `Pr[k < K]` reads only the first `k` early digests -/
-
 private theorem take_pos_nil {l : List D} {n : Nat} (hn : 0 < n) (h : ([] : List D).take n = l.take n) :
     l = [] := by
   cases l with
@@ -796,11 +794,6 @@ theorem fK_eq_hK (P : Prm G D R) (adv : Adv G Msg D) (Q L k : Nat) (t : List D) 
     rw [List.drop_take, List.take_take]; congr 1; omega
   rw [h1, h2]
 
-/-- **The unsigned-early-hit charge, averaged.** For `k < N`, on the concatenated tape
-    `t ← sampleList (L + N)`:
-    `E_t[Pr[k < K | t]·[XkT L t k]] ≤ E_t[Pr[k < K | t]·cov t]`.
-    The early digest `t[L + k]` is fresh when the `(k+1)`-th early hit happens (`run_early_take`), so
-    it is covered by the rest of the tape with probability `cov` of that rest. -/
 theorem ev_fK_XkT_le (P : Prm G D R) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N k : Nat) (hk : k < N) :

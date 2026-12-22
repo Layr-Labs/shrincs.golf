@@ -23,7 +23,6 @@ def CompRefinesS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program 
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal signIdealS keygenIdealS
 
-
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
   rw [withRandomOracle, StateT.run'_eq, simulateQ_map, StateT.run_map, Functor.map_map, ev_map]
@@ -151,7 +150,6 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   refine le_trans (Nat.mul_le_mul_left _ (compBlocks_idealProgram_verify_le h msg pk sig)) ?_
   exact Bud.verify_compression_allowance
 
-/-- Transfer the ideal security guarantee and the indexed search budgets. -/
 theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) idealProgram)
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
     (H : ∀ sk msg, V zSign (signIdealS searchP (againU fullUP) sk msg) ∅ ≤ 2 ^ 16)

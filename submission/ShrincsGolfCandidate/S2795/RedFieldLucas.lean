@@ -2,15 +2,8 @@
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
 
-/-!
-# Lucas primality test for the kernel (`RedFieldLucas.lean`)
-
-Every modular power is one closed `Nat` fact.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
-/-- `acc * b ^ e` modulo `m`, for `e < 2 ^ fuel`. -/
 def powModGo (m : Nat) : Nat → Nat → Nat → Nat → Nat
   | 0, _, _, acc => acc
   | f + 1, b, e, acc => powModGo m f (b * b % m) (e / 2) (if e % 2 = 1 then acc * b % m else acc)
@@ -28,7 +21,6 @@ theorem powModGo_cast (m : Nat) : ∀ f b e acc : Nat, e < 2 ^ f → (powModGo m
     · rw [h0]; simp
     · rw [h1]; simp
 
-/-- Lucas test of `p` with witness `a`; `qs` are the prime factors of `p - 1`, with multiplicity. -/
 def lucasOk (p a : Nat) (qs : List Nat) : Bool :=
   decide (1 < p) && decide (qs.prod = p - 1) && decide (p - 1 < 2 ^ 130) && decide (powModGo p 130 a (p - 1) 1 % p = 1) &&
     qs.all fun q => decide (powModGo p 130 a ((p - 1) / q) 1 % p ≠ 1)

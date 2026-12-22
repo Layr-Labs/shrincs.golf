@@ -2618,7 +2618,6 @@ theorem step_alu_op {k cyc : Nat} {op : BinOp} {h : MachineState}
     simp only [PV, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   exact st1.trans (step_j_at hwj hdj h1_pc htgt)
 
-/-- Load dispatch fetches the second operand from guest x0. -/
 private theorem kg_load_rhs_zero {h g : MachineState} {u : Word}
     (hnu : uopUseImm u = false)
     (ha : h.getReg .x11 = (if uopUseImm u then uopImm u else g.getReg .x0)) :
@@ -3294,7 +3293,6 @@ theorem emu_ordinary_step {h g g' : MachineState} {i : Instruction}
           step_vm_wb (rd := .x0) (h := hj) hm rfl hd_s0 hd_s1 hj_s2 hd_s4 rfl hd_t3 hd_mem
         exact ⟨hf', kd + 3 + kw, kd + 6 + kw, by omega, by omega, (std.trans stj).trans stw, hmf⟩
 
-/-- Reaching the host `ecall` instruction from `PC_VM_FETCH` when the cold guest is at `ECALL`. -/
 theorem emu_ecall_pre {h g : MachineState}
     (hm : HostMatches s54KgUops64 h g)
     (hf : fetch s54KgImage g = some (.base .ECALL)) :
@@ -3508,13 +3506,6 @@ section
 set_option Elab.async false
 
 section
-/-!
-# RV64IM Bytecode VM v2.5 Boot Unpacker Verification (`VmBoot.lean`)
-
-Proves that `emuKeygenImage`'s 150-word keygen image startup (`PV 0 .. PV 89`) starting from `emuKgInit sk`
-reaches `PC_VM_FETCH` (`PV 90`) in at most `1,900,000` steps (and equal cycles), producing a
-machine state satisfying `HostMatches s54KgUops64 h_boot (natKgInit sk)`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -5906,8 +5897,6 @@ private theorem blobAt_emuKgInit (sk : SecretKey) : BlobAt (emuKgInit sk) := by
   rw [heq] at hb
   exact hb
 
-/-- Full boot unpack theorem: `emuKeygenImage` starting from `emuKgInit sk` reaches `PC_VM_FETCH`
-in at most `1,900,000` steps (with `cycles = steps`) satisfying `HostMatches s54KgUops64 h' (natKgInit sk)`. -/
 theorem boot_unpack (sk : SecretKey) :
     ∃ h' k, k ≤ 2500000 ∧ Steps emuKeygenImage (emuKgInit sk) k k h' ∧
       HostMatches s54KgUops64 h' (natKgInit sk) := by
@@ -6200,9 +6189,6 @@ private theorem readBuffer_of_mem_eq {s1 s2 : MachineState} (hm : ∀ a, s1.getM
 
 def emuKgCycles (KS KB : Nat) : Nat := 2500000 + 30 * KS + ORACLE_QUERY_RISCV_CYCLES * KB + 100
 
-/-- The guest whole-run contract: from the native initial state the guest refines the ideal keygen
-within `KS` steps and `KB` compression blocks, stopping at the halting `ECALL` with the public key
-at bytes `32..48`. -/
 def GuestKgRun (KS KB : Nat) : Prop :=
   ∀ sk : SecretKey, SafeSimRun s54KgImage (natKgInit sk) (keygenIdealS searchP sk) KS (fun t pk c =>
     fetch s54KgImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
@@ -6212,7 +6198,6 @@ theorem initialState_emuKg (imgs : Program → Image) (code : imgs .keygen = emu
     (sk : SecretKey) : initialState (sub69 layout69 imgs) .keygen sk = emuKgInit sk := by
   simp only [initialState, emuKgInit, sub69, code, inputBuffers, layout69, List.foldl]
 
-/-- Host simulation of the emulated keygen from any guest whole-run proof. -/
 theorem emu_keygen_sim_of_guest {KS KB : Nat} (hlim : emuKgCycles KS KB < CYCLE_LIMIT)
     (hrun : GuestKgRun KS KB)
     (imgs : Program → Image) (code : imgs .keygen = emuKeygenImage) (sk : SecretKey) :
@@ -6251,7 +6236,6 @@ theorem emu_keygen_sim_of_guest {KS KB : Nat} (hlim : emuKgCycles KS KB < CYCLE_
     have hs := Nat.mul_le_mul_left 30 hst
     omega
 
-/-- `ProgOkP` for any image map installing `emuKeygenImage`, from a guest whole-run proof. -/
 theorem emu_keygen_ok_of_guest {KS KB : Nat} (hlim : emuKgCycles KS KB < CYCLE_LIMIT)
     (hrun : GuestKgRun KS KB) (imgs : Program → Image) (code : imgs .keygen = emuKeygenImage) :
     ProgOkP layout69 imgs .keygen := by
@@ -7072,14 +7056,6 @@ end
 section
 set_option Elab.async false
 
-/-!
-# VM-Safe Sort & Twin Scanner for `s54KgImage` (`S54KgSrTwins.lean`)
-
-Direct `SafeSteps` port of `3e1b5f06` `SrTwins.lean` (reusing pure sort math and
-`Sr.CODE_sort` from `HEAD` `SrTwins.lean`), plus `codeAt_s54Kg_sort` linking
-`CODE_ms_twins[6..78]` in `s54KgImage` to `Sr.CODE_sort`.
--/
-
 section S54KgSrSortBlk
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
@@ -7098,8 +7074,7 @@ set_option maxRecDepth 8000
 abbrev ss (i n : Nat) : List (BitVec 32) := (CODE_sort.drop i).take n
 
 namespace Compact
-/-- `ms_twins` from `slli a2,s9,3` to its return. Labels: `so_fill` 4, `so_pass` 9, `so_run` 11, `so_mid` 14, `so_end` 17, `so_step` 24, `so_left` 35, `so_right` 38,
-`so_put` 40, `so_sorted` 48, `so_twin` 51, `so_ret` 65. -/
+
 def CODE_sort : List (BitVec 32) := [
   0x003c9613#32, 0x10060063#32, 0x00050293#32, 0x00c50333#32, 0x00d2b023#32, 0x01868693#32, 0x00828293#32, 0xfe62eae3#32, 0x00800713#32, 0x08c77e63#32, 0x00000293#32, 0x00e287b3#32,
   0x00c7e463#32, 0x00060793#32, 0x00e78833#32, 0x00c86463#32, 0x00060813#32, 0x00550333#32, 0x00558e33#32, 0x00080293#32, 0x010586b3#32, 0x00f503b3#32, 0x00038793#32, 0x01050833#32,
@@ -7447,7 +7422,7 @@ theorem arr_append {s : MachineState} : ∀ {l r : List Nat} {a : Nat}, Arr s a 
       rw [List.cons_append, arr_cons, arr_cons, arr_append, and_assoc, List.length_cons, show a + 8 + 8 * l.length = a + 8 * (l.length + 1) by ring]
 
 theorem Arr.same {s t : MachineState} {a : Nat} {l : List Nat} (h : Arr s a l) (hm : ∀ a, t.getMem a = s.getMem a) : Arr t a l := fun i hi => (hm _).trans (h i hi)
-/-- An array apart from the one changed range. -/
+
 theorem Arr.out {s t : MachineState} {a x y : Nat} {l : List Nat} (h : Arr s a l) (hm : MemEqOutside [(x, y)] s t) (hb : a + 8 * l.length ≤ MEMORY_BYTES)
     (hd : a + 8 * l.length ≤ x ∨ y ≤ a) : Arr t a l := fun i hi => by
   rw [hm _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega)]; exact h i hi
@@ -7516,7 +7491,6 @@ theorem cmpS (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 27) {
 
 abbrev clS : List Reg := [.x6, .x7, .x17, .x28, .x29, .x30, .x31]
 
-/-- One entry from the left run to the output. -/
 theorem putL (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 35) {p r z : Nat} (r6 : s.getReg .x6 = BitVec.ofNat 64 p) (r28 : s.getReg .x28 = BitVec.ofNat 64 r)
     (r13 : s.getReg .x13 = BitVec.ofNat 64 z) (h8 : r % 8 = 0) (hr : r + 8 ≤ z) (hz : z ≤ 0xf80000) :
     ∃ t, Stp image b 5 (if r + 8 < z then 24 else 42) [.x6, .x28] s t ∧ t.getReg .x6 = BitVec.ofNat 64 (p + 8) ∧ t.getReg .x28 = BitVec.ofNat 64 (r + 8) ∧
@@ -7527,7 +7501,6 @@ theorem putL (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 35) {
   rw [h1.keep .x28, h1.keep .x13, r28, r13, ad8, tn (by omega), tn (leM hz)] at h2
   exact ⟨s2, h1.trans h2 _, by rw [h2.keep .x6, a6, r6, ad8], by rw [a28, h1.keep .x28, r28, ad8], fun a => by rw [m2, m1, r28]⟩
 
-/-- One entry from the right run to the output. -/
 theorem putR (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 38) {q r z : Nat} (r7 : s.getReg .x7 = BitVec.ofNat 64 q) (r28 : s.getReg .x28 = BitVec.ofNat 64 r)
     (r13 : s.getReg .x13 = BitVec.ofNat 64 z) (h8 : r % 8 = 0) (hr : r + 8 ≤ z) (hz : z ≤ 0xf80000) :
     ∃ t, Stp image b 4 (if r + 8 < z then 24 else 42) [.x7, .x28] s t ∧ t.getReg .x7 = BitVec.ofNat 64 (q + 8) ∧ t.getReg .x28 = BitVec.ofNat 64 (r + 8) ∧
@@ -7596,7 +7569,7 @@ theorem stepS (hc : SortBody image b) {s : MachineState} {eb n p q r : Nat} {K :
   rw [h6, h15, tn (by omega), tn (by omega)] at hu
   rw [h6] at a29
   rw [h7] at a30
-  -- the two ways out, from a state `v` that has made its choice
+
   have goL : ∀ x L₁ v k, L = x :: L₁ → Stp image b k 35 [.x17, .x29, .x30, .x31] s v → k ≤ 11 → (∀ a, v.getMem a = s.getMem a) → v.getReg .x29 = BitVec.ofNat 64 (eb + 24 * x) →
       mrg K L R = x :: mrg K L₁ R → ∃ t k m L' R' p' q', k ≤ 16 ∧ Stp image b k (if 0 < L'.length + R'.length then 24 else 42) clS s t ∧ mrg K L R = m :: mrg K L' R' ∧
         L.length + R.length = L'.length + R'.length + 1 ∧ StI t eb n K L' R' p' q' (r + 8) ∧ t.getMem (BitVec.ofNat 64 r) = BitVec.ofNat 64 (eb + 24 * m) ∧ MemEqOutside [(r, r + 8)] s t := by
@@ -7693,7 +7666,6 @@ set_option maxRecDepth 8000
 
 variable {image : Image} {b : Word}
 
-/-- Two arrays for `m` pointers (one word more must be memory) and `m` entries, apart from each other. -/
 structure Geo (a c eb m : Nat) : Prop where
   a8 : a % 8 = 0
   c8 : c % 8 = 0
@@ -8061,8 +8033,7 @@ theorem fillS (hc : SortBody image b) {a eb m : Nat} (a8 : a % 8 = 0) (ab : a + 
     · rw [outMono ou (by omega) le_rfl x hx, memOut mt (v := a + 8 * m) (by omega) (by omega) x hx]
 
 open Classical in
-/-- **The sort of `ms_twins`**, from its first instruction after the array addresses are set: `m` entries at `eb`, arrays at `a` and `c`. The entries keep their values; the twin bit
-is set exactly where a value occurs twice, and a7 tells if there is such an entry. -/
+
 theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m : Nat} (g : Geo a c eb m) (hpc : s.pc = b) (r25 : s.getReg .x25 = BitVec.ofNat 64 m)
     (r10 : s.getReg .x10 = BitVec.ofNat 64 a) (r11 : s.getReg .x11 = BitVec.ofNat 64 c) (r13 : s.getReg .x13 = BitVec.ofNat 64 eb) (r17 : s.getReg .x17 = 0#64) :
     ∃ t k, k ≤ Nat.clog 2 m * (16 * m + 21) + 36 * m + 3 ∧ SafeSteps image s k k t ∧

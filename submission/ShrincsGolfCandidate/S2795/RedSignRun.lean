@@ -1,13 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedSign
 
-/-!
-# The signer's run as a function of digests and words (`RedSignRun.lean`)
-
-`signRun D W` is the signer's loop with everything secret taken out: from the digest of each trial and the word of each leaf it gives the
-trial, digest and words that are signed, caps and remembered leaves included. `eval_signIdeal_run` is exact: the signature is `sigVals` of that.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme

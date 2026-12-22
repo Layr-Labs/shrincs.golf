@@ -40,9 +40,6 @@ open scoped ENNReal
 
 set_option maxRecDepth 8192
 
-/-! ### 1. Parameters, adversaries, state -/
-
-/-- Model parameters. -/
 structure Prm (G D : Type) where
   line : G → Nat → G
   T : Nat
@@ -51,15 +48,12 @@ structure Prm (G D : Type) where
   dist : ProbComp D
   oth : ProbComp Bool
 
-/-- Adaptive adversaries: `H_msg` queries (seeing the decoded answer), signing queries (seeing
-    `(R_acc, digest)` or failure), and abstract `other` queries. Randomized adversaries are mixtures. -/
 inductive Adv (G Msg D : Type) where
   | done : Adv G Msg D
   | hq (r : G) (m : Msg) (k : Option D → Adv G Msg D) : Adv G Msg D
   | sign (m : Msg) (k : Option (G × D) → Adv G Msg D) : Adv G Msg D
   | other (k : Adv G Msg D) : Adv G Msg D
 
-/-- Per-message state. `k` in `earlyHit`/`signedEarly` is the index in the early log/stream. -/
 inductive MState (G D : Type) where
   | untouched : MState G D
   | noHon : MState G D
@@ -68,7 +62,6 @@ inductive MState (G D : Type) where
   | signedFresh (x : G) (g : D) : MState G D
   | signedEarly (x : G) (g : D) (k : Nat) : MState G D
 
-/-- The honest point of a message state, if any. -/
 def MState.hon {G D : Type} : MState G D → Option G
   | .hidden x => some x
   | .earlyHit x _ _ => some x
@@ -76,14 +69,12 @@ def MState.hon {G D : Type} : MState G D → Option G
   | .signedEarly x _ _ => some x
   | _ => none
 
-/-- The digest already attached to the honest point, if any. -/
 def MState.dig {G D : Type} : MState G D → Option D
   | .earlyHit _ g _ => some g
   | .signedFresh _ g => some g
   | .signedEarly _ g _ => some g
   | _ => none
 
-/-- Everything except the two streams (the observable part of a run). -/
 structure Core (G Msg D : Type) where
   cache : G × Msg → Option (Option D)
   mst : Msg → MState G D
@@ -93,7 +84,6 @@ structure Core (G Msg D : Type) where
   early : List (G × Msg × D)
   otherBad : Bool
 
-/-- Full state: the core and the unconsumed rests of the base and early streams. -/
 structure St (G Msg D : Type) where
   core : Core G Msg D
   bRest : List D
@@ -107,8 +97,6 @@ def emptyCore : Core G Msg D :=
 
 def initSt (base0 early0 : List D) : St G Msg D := ⟨emptyCore, base0, early0⟩
 
-/-! ### 2. Streams -/
-
 /-- An iid list of `n` draws from `dist` (the generic `sampleTape`). -/
 def sampleList (dist : ProbComp D) : Nat → ProbComp (List D)
   | 0 => pure []
@@ -117,12 +105,9 @@ def sampleList (dist : ProbComp D) : Nat → ProbComp (List D)
       let xs ← sampleList dist n
       pure (x :: xs)
 
-/-- Pop the head of a stream, or draw fresh when the stream is exhausted. -/
 def popOr (dist : ProbComp D) : List D → ProbComp (D × List D)
   | g :: r => pure (g, r)
   | [] => dist >>= fun g => pure (g, [])
-
-/-! ### 3. Steps -/
 
 /-- Sample the honest search prefix of `m` from `R₀`: walk the line, cache rejected points,
     stop at the first accepted point (returned, not cached: its status lives in `mst`). -/
@@ -136,7 +121,6 @@ def walk (P : Prm G D) (m : Msg) (r0 : G) :
           if b then pure (some (P.line r0 i), cache)
           else walk P m r0 n (i + 1) (Function.update cache (P.line r0 i, m) (some none))
 
-/-- First touch of `m`: draw `R₀(m)` and sample its honest prefix. -/
 def touch (P : Prm G D) (m : Msg) (c : Core G Msg D) : ProbComp (Core G Msg D) :=
   match c.mst m with
   | .untouched => P.r0Dist >>= fun r0 => walk P m r0 P.T 0 c.cache >>= fun w =>
@@ -144,7 +128,6 @@ def touch (P : Prm G D) (m : Msg) (c : Core G Msg D) : ProbComp (Core G Msg D) :
                     mst := Function.update c.mst m (match w.1 with | none => .noHon | some x => .hidden x) }
   | _ => pure c
 
-/-- Stream-free part of an `H_msg` query: either finished, or an early hit awaiting its digest. -/
 inductive HqPre (G Msg D : Type) where
   | fin (a : Option D) (c : Core G Msg D) : HqPre G Msg D
   | early (x : G) (c : Core G Msg D) : HqPre G Msg D
@@ -170,12 +153,10 @@ where
 def hqPre (P : Prm G D) (r : G) (m : Msg) (c : Core G Msg D) : ProbComp (HqPre G Msg D) :=
   touch P m c >>= hqLookup P r m
 
-/-- Record an early hit with digest `g` at the honest point `x` of `m`. -/
 def earlyUpd (m : Msg) (x : G) (g : D) (c : Core G Msg D) : Core G Msg D :=
   { c with mst := Function.update c.mst m (.earlyHit x g c.early.length),
            early := c.early ++ [(x, m, g)] }
 
-/-- An `H_msg` query. Only the early-hit branch touches a stream (one early pop). -/
 def hqStep (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D) : ProbComp (Option D × St G Msg D) :=
   hqPre P r m s.core >>= fun pre =>
     match pre with
@@ -183,7 +164,6 @@ def hqStep (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D) : ProbComp (Option D
     | .early x c => popOr P.dist s.eRest >>= fun p =>
         pure (some p.1, ⟨earlyUpd m x p.1 c, s.bRest, p.2⟩)
 
-/-- Stream-free part of a signing query. -/
 inductive SgPre (G Msg D : Type) where
   | fin (a : Option (G × D)) (c : Core G Msg D) : SgPre G Msg D
   | fresh (x : G) (c : Core G Msg D) : SgPre G Msg D
@@ -200,12 +180,10 @@ def signLookup (m : Msg) (c : Core G Msg D) : SgPre G Msg D :=
 def sgPre (P : Prm G D) (m : Msg) (c : Core G Msg D) : ProbComp (SgPre G Msg D) :=
   touch P m c >>= fun c1 => pure (signLookup m c1)
 
-/-- Sign at a hidden (fresh) honest point with base digest `g`. -/
 def freshUpd (m : Msg) (x : G) (g : D) (c : Core G Msg D) : Core G Msg D :=
   { c with mst := Function.update c.mst m (.signedFresh x g), sd := g :: c.sd,
            basePops := g :: c.basePops }
 
-/-- A signing query. Only the fresh branch touches a stream (one base pop). -/
 def signStep (P : Prm G D) (m : Msg) (s : St G Msg D) : ProbComp (Option (G × D) × St G Msg D) :=
   sgPre P m s.core >>= fun pre =>
     match pre with
@@ -213,11 +191,9 @@ def signStep (P : Prm G D) (m : Msg) (s : St G Msg D) : ProbComp (Option (G × D
     | .fresh x c => popOr P.dist s.bRest >>= fun p =>
         pure (some (x, p.1), ⟨freshUpd m x p.1 c, p.2, s.eRest⟩)
 
-/-- A non-`H_msg` query: raises `otherBad` with probability `Pr[= true | oth]`. -/
 def otherStep (P : Prm G D) (s : St G Msg D) : ProbComp (St G Msg D) :=
   P.oth >>= fun b => pure ⟨{ s.core with otherBad := s.core.otherBad || b }, s.bRest, s.eRest⟩
 
-/-- Run an adversary with total budget `rem` (every query costs 1) and signing budget `srem`. -/
 def run (P : Prm G D) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp (St G Msg D)
   | .done, _, _, s => pure s
   | .hq r m k, rem, srem, s =>
@@ -233,27 +209,17 @@ def run (P : Prm G D) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp 
       | 0 => pure s
       | rem' + 1 => otherStep P s >>= fun s' => run P k rem' srem s'
 
-/-! ### 4. The detached game and its bad event -/
-
-/-- All adversary-seen accepted `H_msg` answers: fresh (`tag3`) and early hits. -/
 def advSeen (c : Core G Msg D) : List (G × Msg × D) := c.tag3 ++ c.early
 
-/-- Whether `(r, m, g)` is the honest signature point of a signed message (an allowed answer). -/
 def isHonestSig (c : Core G Msg D) (r : G) (m : Msg) (g : D) : Prop :=
   ∃ k, c.mst m = .signedEarly r g k ∨ c.mst m = .signedFresh r g
 
-/-- The detached bad event: an `other` hit, or an adversary-seen accepted answer that is not an
-    honest signature point and is covered by the signed digests. -/
 def detBad (covered : List D → D → Prop) (c : Core G Msg D) : Prop :=
   c.otherBad = true ∨ ∃ e ∈ advSeen c, ¬ isHonestSig c e.1 e.2.1 e.2.2 ∧ covered c.sd e.2.2
 
-/-- The detached game: both streams empty, so every digest is a fresh `dist` draw. -/
 def detGame (P : Prm G D) (adv : Adv G Msg D) (Q L : Nat) : ProbComp (Core G Msg D) :=
   run P adv Q L (initSt [] []) >>= fun s => pure s.core
 
-/-! ### 5. Basic structural lemmas -/
-
-/-- `touch` changes only `cache` and `mst`. -/
 theorem touch_support (P : Prm G D) (m : Msg) (c : Core G Msg D) :
     ∀ c1 ∈ support (touch P m c),
       c1.sd = c.sd ∧ c1.basePops = c.basePops ∧ c1.tag3 = c.tag3 ∧ c1.early = c.early ∧

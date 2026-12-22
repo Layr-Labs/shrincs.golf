@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6b / V-CLEAN + V-ECALL-64 + V-RODEC: verifier rank/div56/shift/ecall-tail tightening (ours) and placed Rodec startup suffix decoder (idea: jackylee0424, submission 01563469))
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -66,8 +67,8 @@ theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : F
       (wotsLeftBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ 11 - htCut l.val = 9) := by fin_cases l <;> decide
   have HR : (htRight l.val = 11 ∨ htRight l.val = 10 ∧ htW l.val = 54) ∧ (htW l.val = 43 → htV l.val ≤ 398) ∧
       (wotsRightBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ htRight l.val - 0 = 9) := by fin_cases l <;> decide
-  exact WDp.unrank_run_core (vf := true) (callL := 0xec5ff0ef#32) (callR := 0xeb1ff0ef#32) (halfOff := 0x390#64) (divOff := 52#64) (callDiv := 0xb81ff0ef#32)
-    wotsAt_VF.divmod_128_64 wotsAt_VF.unrank_wots wotsAt_VF.unrank_half rfl rfl (by decide) (by decide) rfl (by decide)
+  exact WDp.unrank_run_core (divOff := 28#64) (callDiv := 0xb69ff0ef#32)
+    wotsAt_VF.divmod_128_64 wotsAt_VF.unrank_wots wotsAt_VF.unrank_half rfl (by decide)
     s (hpc.trans (by decide)) l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo
     (WDp.table_of_bytes (hro.wotsTables l).1 H2.1 H2.2.1 H2.2.2 HL)
     (WDp.table_of_bytes (hro.wotsTables l).2 H2.1 (Nat.zero_le _) H2.2.2 HR) hsp ha0 ha1 ha2

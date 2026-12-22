@@ -16,7 +16,6 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
 open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
 
-/-- The machine code returns what `idealProgram` returns, spends the same blocks, and makes at least as many calls. -/
 def OutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (idealProgram p input)
 def CompRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),

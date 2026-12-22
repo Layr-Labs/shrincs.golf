@@ -2,19 +2,10 @@
 import Mathlib.Data.Nat.Choose.Basic
 import ShrincsGolfCandidate.M167_2832.SplitData
 
-/-!
-# Heavy-path split: the path DP as a program (`SplitProg.lean`)
-
-`dpq` evaluates the packed DP on lists; `SplitFast.lean` and `SplitRun.lean` prove that it bounds the mean split cost.
-`force`, `force1`, `force2` make the kernel evaluate a value before it is used; they return their argument unchanged.
-This file has few imports, so that the kernel runs on it need little memory.
--/
-
 set_option exponentiation.threshold 3000
 
 namespace ShrincsGolfCandidate.M167_2832.SplitDP
 
-/-- Division rounded up. -/
 def cd (a k : ℕ) : ℕ := (a + (2 ^ k - 1)) / 2 ^ k
 
 end ShrincsGolfCandidate.M167_2832.SplitDP
@@ -39,7 +30,6 @@ noncomputable def nth {α : Type} (d : α) (l : List α) : ℕ → α :=
 
 noncomputable def mp {α β : Type} (f : α → β) (l : List α) : List β := List.rec [] (fun a _ ih => f a :: ih) l
 
-/-- `acc + ∑ l i * m i`. -/
 noncomputable def dot (l : List ℕ) : List ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => List ℕ → ℕ → ℕ) (fun _ s => s)
     (fun a _ ih m s => List.rec (motive := fun _ => ℕ) s
@@ -49,23 +39,18 @@ noncomputable def zip15 (l : List ℕ) : List ℕ → List ℕ :=
   List.rec (motive := fun _ => List ℕ → List ℕ) (fun _ => [])
     (fun a _ ih m => List.rec (motive := fun _ => List ℕ) [] (fun b m' _ => Nat.add a (Nat.mul 15 b) :: ih m') m) l
 
-/-- Next layer of the binomial sums. -/
 noncomputable def layer (l : List (List ℕ)) : List (List ℕ) :=
   List.rec (motive := fun _ => List (List ℕ)) [] (fun a t ih =>
     List.rec (motive := fun _ => List (List ℕ)) [] (fun b _ _ => zip15 b a :: ih) t) l
 
-/-- Entry `min j 7` of row `j`. -/
 noncomputable def pick (l : List (List ℕ)) : List ℕ := List.rec (motive := fun _ => ℕ → List ℕ) (fun _ => [])
   (fun a _ ih j => nth 0 a (cond (Nat.ble j 7) j 7) :: ih (Nat.succ j)) l 0
 
-/-- Packed list. -/
 noncomputable def packL (l : List ℕ) : ℕ := List.rec 0 (fun a _ ih => Nat.add a (Nat.mul (Nat.pow 2 320) ih)) l
 
-/-- Constants of the rounding step. -/
 structure Cst where
   (sh rn ms lw lo ex rx mx : ℕ)
 
-/-- `rdS` with the constants computed once. -/
 noncomputable def rdF (c : Cst) (s d : ℕ) : ℕ :=
   Nat.add (Nat.land (Nat.div (Nat.add (Nat.mod (Nat.div s c.lo) c.lw) c.rn) c.sh) c.ms)
     (Nat.mul c.lw (Nat.land (Nat.div (Nat.add (Nat.mul c.ex d) c.rx) (Nat.pow 2 32)) c.mx))
@@ -76,7 +61,6 @@ noncomputable def rowD (q : ℕ) (K2 : List (List (List ℕ))) (z : ℕ) (pd : L
 noncomputable def rowX (c : Cst) (K : List (List (List ℕ))) (z : ℕ) (px rdd : List ℕ) : List ℕ :=
   mp (fun m => cond (Nat.ble m z) (rdF c (dot (nth [] (nth [] K z) m) px 0) (nth 0 rdd m)) 0) (List.range 8)
 
-/-- Rows `n - 1` down to 0 of the next state. -/
 noncomputable def loop (c : Cst) (q : ℕ) (K K2 : List (List (List ℕ))) (k : List (List ℕ) → List (List ℕ) → ℕ) (n : ℕ) :
     List (List ℕ) → List (List ℕ) → List (List ℕ) → List (List ℕ) → ℕ :=
   Nat.rec (motive := fun _ => List (List ℕ) → List (List ℕ) → List (List ℕ) → List (List ℕ) → ℕ)
@@ -85,7 +69,6 @@ noncomputable def loop (c : Cst) (q : ℕ) (K K2 : List (List (List ℕ))) (k : 
       force1 (rowD q K2 z pd) fun rdd => force1 (rowX c K z px rdd) fun rx =>
       force2 (layer L) fun L' => force2 (layer M) fun M' => ih L' M' (rx :: ox) (rdd :: od)) n
 
-/-- `n` rounds with the same tables. -/
 noncomputable def iter (c : Cst) (q : ℕ) (K K2 : List (List (List ℕ))) (k : List (List ℕ) → List (List ℕ) → ℕ) (n : ℕ) :
     List (List ℕ) → List (List ℕ) → ℕ :=
   Nat.rec (motive := fun _ => List (List ℕ) → List (List ℕ) → ℕ) k
@@ -94,7 +77,6 @@ noncomputable def iter (c : Cst) (q : ℕ) (K K2 : List (List (List ℕ))) (k : 
 noncomputable def fin (q : ℕ) (bin : List ℕ) (X : List (List ℕ)) : ℕ :=
   cd (dot bin (mp (fun x => Nat.mod x (Nat.pow 2 320)) (pick X)) 0) (4 * q)
 
-/-- Ten middle rounds, then round 0, then the start nibble. -/
 noncomputable def runF (c : Cst) (q : ℕ) (KM K0 K2M K20 : List (List (List ℕ))) (bin : List ℕ) (X D : List (List ℕ)) : ℕ :=
   iter c q KM K2M (iter c q K0 K20 (fun X _ => fin q bin X) 1) 10 X D
 
@@ -104,7 +86,6 @@ namespace ShrincsGolfCandidate.M167_2832.SplitRunBase
 
 open SplitFast SplitDP SplitData
 
-/-- Constants of the rounding step at load `q`. -/
 noncomputable def cst (q : ℕ) : Cst where
   sh := Nat.pow 2 (77 + 4 * q)
   rn := packL (mp (fun _ => Nat.sub (Nat.pow 2 (77 + 4 * q)) 1) (List.range 480))
@@ -125,7 +106,6 @@ open SplitFast SplitDP SplitData SplitRunBase
 
 noncomputable def force3 {β : Type} : List (List (List ℕ)) → (List (List (List ℕ)) → β) → β := forceL force2
 
-/-- The bucket law up to load `q` with the row `m = 7`. -/
 noncomputable def ful (q : ℕ) (T : List (List (List ℕ))) : List (List (List ℕ)) :=
   mp (fun z => mp (fun m => cond (Nat.beq m 7)
       (mp (fun j => Nat.mul (Nat.mul (Nat.choose z j) (Nat.pow 15 (Nat.sub z j)))
@@ -133,12 +113,11 @@ noncomputable def ful (q : ℕ) (T : List (List (List ℕ))) : List (List (List 
       (mp (fun j => nth 0 (nth [] (nth [] T z) m) j) (List.range (Nat.succ z))))
     (List.range (cond (Nat.ble z 7) (Nat.succ z) 8))) (List.range (Nat.succ q))
 
-/-- `cd (tvL1_256 m) 96` for `m < 8`. -/
 def t1 : List ℕ := [0, 3250333612685838322878830938238498689496645632, 113197876201547715198185155986278054653549608960,
   294617245982979347366530223936833778467672686592, 454409527105590796159563224778357605137442144256,
   586661510747577807895177194986499619412594655232, 694962771564248998605051244767933067799958650880,
   1461501637330902918203684832716283019655932542976]
-/-- `tvL2_256 m` for `m < 8`. -/
+
 def t2 : List ℕ := [0, 627088359477923881623954770924076609468799979268293715910469974396764160,
   1107885720124282028120697640091701191146166770493599666542376488034642165760,
   6160610670781453267178492540050905503242007646619478130211044195380532084736,

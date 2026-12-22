@@ -13,8 +13,6 @@ namespace Row
 
 open Finset
 
-/-! Pack the generating function in base B. At most 54^22 words
-contribute to any slot, including under arbitrary coverage filters. -/
 def B : Nat := 2^144
 def slot (k x : Nat) := x / B^k % B
 
@@ -98,8 +96,6 @@ theorem box_series (b : Digits) :
 def Hit (w : r.Vec) (p : Nat) := ∃ i < r.size, r.cap i p ≤ r.vec w i
 instance (w : r.Vec) (p : Nat) : Decidable (r.Hit w p) := by unfold Hit; infer_instance
 
-/-- Count the last k constraints. Missing a pair intersects the current
-box with one more box, because every digit has its own first hit. -/
 def keep (k : Nat) (b : Digits) : Finset r.Vec :=
   (r.box b).filter (fun w => ∀ j < k, r.Hit w (r.m+3-1-j))
 def trim (b : Digits) (p : Nat) : Digits := fun i => min (b i) (r.cap i p)
@@ -163,8 +159,6 @@ theorem good_eq : r.goodWords.card = slot r.target (r.low * r.count (r.m+3) r.wi
     have hx := hp (r.m+3-1-p) (by omega)
     rwa [show r.m+3-1-(r.m+3-1-p) = p by omega] at hx
 
-/-- Plain-width cuts and the target sum have no effect on the packed
-nine-chain factor. The two leaf sizes therefore need just two checks. -/
 theorem reuse (s : Row) (hp : r.plain = s.plain)
     (hw : htW r.layer = htW s.layer) (hr : r.cuts ≤ r.plain) (hs : s.cuts ≤ s.plain) :
     r.count (r.m+3) r.width = s.count (s.m+3) s.width := by
@@ -195,9 +189,6 @@ theorem reuse (s : Row) (hp : r.plain = s.plain)
 
 theorem mem_total (w : r.Vec) : w ∈ r.totalWords ↔ r.Valid (r.vec w) := by
   rw [totalWords, mem_filter, mem_box]; rfl
-
-
-
 
 end Row
 end ShrincsGolfCandidate.S54F

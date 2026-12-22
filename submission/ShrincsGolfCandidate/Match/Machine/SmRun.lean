@@ -47,13 +47,13 @@ def Readable (ptr : Word) : Prop :=
   accessValid ptr 8 = true ∧ accessValid (ptr + 8#64) 8 = true ∧
   accessValid (ptr + 16#64) 8 = true ∧ accessValid (ptr + 24#64) 8 = true
 
-shrincs_block sr := symRun {} (scut 17 36) 0x1d68#64 40
+shrincs_block sr := symRun {} (scut 22 36) 0x1dec#64 40
 
-theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1d68#64)
+theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1dec#64)
     (h10 : s.getReg .x10 = ptr) (ok : Readable ptr) (mem : Raw s ptr a) :
     ∃ t, Steps Survive.verifyImage s 36 54 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ b, t.getMem b = s.getMem b) ∧ abc t = rx a ∧ xyz t = rq a := by
-  have st := sblk 17 36 sr rfl (by decide) s pc (by
+  have st := sblk 22 36 sr rfl (by decide) s pc (by
     simp only [Result.obligs, sr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h10, BitVec.add_zero, and_true]
     exact ok)
   refine ⟨_, st, ?_, resRegs rfl s, resMem rfl s, ?_, ?_⟩
@@ -63,17 +63,17 @@ theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1
       BitVec.reduceToNat, Nat.reduceMod, h10, BitVec.add_zero, mem.w0, mem.w1, mem.w2, mem.w3]
     rfl
 
-/-! Yukon #8 + P3v: the three 192-bit adds call `addBlk` at 0x1ea0, the two grid multiply-shift
-branches share `sgJoin` at 0x1e60, and the final reduction tail jumps to `redTail` at 0x1ddc. -/
-shrincs_block redTail := symRun {} (scut 46 7) 0x1ddc#64 40
-shrincs_block addBlk := symRun {} (scut 95 9) 0x1ea0#64 40
-shrincs_block sa1 := symRun {} (scut 64 1) 0x1e24#64 40
-shrincs_block sa2 := symRun {} (scut 65 5) 0x1e28#64 40
-shrincs_block sa3 := symRun {} (scut 70 6) 0x1e3c#64 40
-shrincs_block sg1 := symRun {} (scut 76 3) 0x1e54#64 40
-shrincs_block sgJoin := symRun {} (scut 79 8) 0x1e60#64 40
-shrincs_block sf1 := symRun {} (scut 87 2) 0x1e80#64 40
-shrincs_block sf2 := symRun {} (scut 89 6) 0x1e88#64 40
+/-! Yukon #8 + P3v: the three 192-bit adds call `addBlk` at 0x1f24, the two grid multiply-shift
+branches share `sgJoin` at 0x1ee4, and the final reduction tail jumps to `redTail` at 0x1e60. -/
+shrincs_block redTail := symRun {} (scut 51 7) 0x1e60#64 40
+shrincs_block addBlk := symRun {} (scut 100 9) 0x1f24#64 40
+shrincs_block sa1 := symRun {} (scut 69 1) 0x1ea8#64 40
+shrincs_block sa2 := symRun {} (scut 70 5) 0x1eac#64 40
+shrincs_block sa3 := symRun {} (scut 75 6) 0x1ec0#64 40
+shrincs_block sg1 := symRun {} (scut 81 3) 0x1ed8#64 40
+shrincs_block sgJoin := symRun {} (scut 84 8) 0x1ee4#64 40
+shrincs_block sf1 := symRun {} (scut 92 2) 0x1f04#64 40
+shrincs_block sf2 := symRun {} (scut 94 6) 0x1f0c#64 40
 
 def addC (x y : Trio) : Trio :=
   ⟨x.l + y.l, x.m + y.m + carry x.l y.l, x.h + carry x.m y.m + carry (x.m + y.m) (carry x.l y.l)⟩
@@ -106,36 +106,36 @@ theorem sf2RedEff (u : MachineState) : abc (redTail.res.toState (sf2.res.toState
   simp only [abc, Result.toState_getReg, redTail.res, sf2.res, RegFile.get, E.eval, BinOp.eval, BitVec.reduceToNat,
     Nat.reduceMod] <;> rfl
 
-theorem addRun {s : MachineState} (pc : s.pc = 0x1ea0#64) :
+theorem addRun {s : MachineState} (pc : s.pc = 0x1f24#64) :
     Steps Survive.verifyImage s 9 9 (addBlk.res.toState s) :=
-  sblk 95 9 addBlk rfl (by decide) s pc (by simp [Result.obligs, addBlk.res, Oblig.all])
+  sblk 100 9 addBlk rfl (by decide) s pc (by simp [Result.obligs, addBlk.res, Oblig.all])
 
-theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x1e80#64)
+theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x1f04#64)
     (sp : s.getReg .x2 = e.sp) (hx : abc s = accum a b) (hy : xyz s = offset j (rq a)) :
     ∃ t, Steps Survive.verifyImage s 24 27 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
-  have st1 := sblk 87 2 sf1 rfl (by decide) s pc (by simp [Result.obligs, sf1.res, Oblig.all])
+  have st1 := sblk 92 2 sf1 rfl (by decide) s pc (by simp [Result.obligs, sf1.res, Oblig.all])
   set u := sf1.res.toState s with hu
   have ur : RegsPreserved work s u := resRegs rfl s
   have um : ∀ z, u.getMem z = s.getMem z := resMem rfl s
-  have up : u.pc = 0x1ea0#64 := by simp only [hu, Result.toState_pc, sf1.res, E.eval] <;> rfl
+  have up : u.pc = 0x1f24#64 := by simp only [hu, Result.toState_pc, sf1.res, E.eval] <;> rfl
   have st2 := addRun up
   set v := addBlk.res.toState u with hv
   have vr : RegsPreserved work u v := resRegs rfl u
   have vm : ∀ z, v.getMem z = u.getMem z := resMem rfl u
-  have vp : v.pc = 0x1e88#64 := by
+  have vp : v.pc = 0x1f0c#64 := by
     simp only [hv, hu, Result.toState_pc, Result.toState_getReg, addBlk.res, sf1.res, E.eval, BinOp.eval,
       RegFile.get] <;> rfl
   have v2 : v.getReg .x2 = e.sp := (vr _ (by decide)).trans ((ur _ (by decide)).trans sp)
-  have st3 := sblk 89 6 sf2 rfl (by decide) v vp (by
+  have st3 := sblk 94 6 sf2 rfl (by decide) v vp (by
     simp only [Result.obligs, sf2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v2, and_true]
     exact e.slotOk (k := 8) (by decide) (by decide))
   set w := sf2.res.toState v with hw
   have wr : RegsPreserved work v w := resRegs rfl v
   have wm : ∀ z, w.getMem z = v.getMem z := resMem rfl v
-  have wp : w.pc = 0x1ddc#64 := rfl
-  have st4 := sblk 46 7 redTail rfl (by decide) w wp (by simp [Result.obligs, redTail.res, Oblig.all])
+  have wp : w.pc = 0x1e60#64 := rfl
+  have st4 := sblk 51 7 redTail rfl (by decide) w wp (by simp [Result.obligs, redTail.res, Oblig.all])
   have join : ∀ {i k l}, RegsPreserved work i k → RegsPreserved work k l → RegsPreserved work i l :=
     fun a b => a.trans b (by decide) (by decide)
   refine ⟨_, ((st1.trans st2).trans st3).trans st4, ?_,
@@ -146,29 +146,29 @@ theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x
   rw [← sm_syn, ← hx, ← hy, hw, sf2RedEff, hv, (addEff u).1, (sf1Eff s).2, hu, (sf1Eff s).1, plus_addC]
 
 theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
-    (pc : s.pc = if j = 1 then 0x1e54#64 else 0x1e60#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = if j = 1 then 0x1ed8#64 else 0x1ee4#64) (sp : s.getReg .x2 = e.sp)
     (x1 : s.getReg .x1 = 7#64) (x6 : s.getReg .x6 = (rq a).l) (x7 : s.getReg .x7 = 135#64)
     (hi : s.getMem (e.sp + 64#64) = (rq a).m) :
-    ∃ t k c, k ≤ 11 ∧ c ≤ 20 ∧ Steps Survive.verifyImage s k c t ∧ t.pc = 0x1e80#64 ∧
+    ∃ t k c, k ≤ 11 ∧ c ≤ 20 ∧ Steps Survive.verifyImage s k c t ∧ t.pc = 0x1f04#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧ abc t = abc s ∧ xyz t = offset j (rq a) := by
   unfold offset
   split at pc
   · rename_i h
     rw [if_pos h]
-    have st1 := sblk 76 3 sg1 rfl (by decide) s pc (by
+    have st1 := sblk 81 3 sg1 rfl (by decide) s pc (by
       simp only [Result.obligs, sg1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp, and_true]
       exact e.slotOk (k := 64) (by decide) (by decide))
     set u := sg1.res.toState s with hu
     have ur : RegsPreserved work s u := resRegs rfl s
     have um : ∀ z, u.getMem z = s.getMem z := resMem rfl s
-    have st2 := sblk 79 8 sgJoin rfl (by decide) u rfl (by simp [Result.obligs, sgJoin.res, Oblig.all])
+    have st2 := sblk 84 8 sgJoin rfl (by decide) u rfl (by simp [Result.obligs, sgJoin.res, Oblig.all])
     refine ⟨_, 11, 20, le_rfl, le_rfl, st1.trans st2, rfl, ur.trans (resRegs (clob := work) rfl u) (by decide) (by decide),
       fun z => (resMem rfl u z).trans (um z), rfl, ?_⟩
     simp only [xyz, Result.toState_getReg, sgJoin.res, hu, sg1.res, RegFile.get, E.eval, BinOp.eval, sp,
       hi, x1, x7, BitVec.reduceToNat, Nat.reduceMod]; rfl
   · rename_i h
     rw [if_neg h]
-    have st := sblk 79 8 sgJoin rfl (by decide) s pc (by simp [Result.obligs, sgJoin.res, Oblig.all])
+    have st := sblk 84 8 sgJoin rfl (by decide) s pc (by simp [Result.obligs, sgJoin.res, Oblig.all])
     refine ⟨_, 8, 14, by decide, by decide, st, rfl, resRegs rfl s, resMem rfl s, rfl, ?_⟩
     simp only [xyz, Result.toState_getReg, sgJoin.res, RegFile.get, E.eval, BinOp.eval, x1, x6, x7,
       BitVec.reduceToNat, Nat.reduceMod]; rfl
@@ -182,17 +182,17 @@ structure Saved (e : Env gd p) (s : MachineState) (a : BitVec 256) (j : Nat) : P
   qm : s.getMem (e.sp + 64#64) = (rq a).m
 
 theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x1e24#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x1ea8#64) (sp : s.getReg .x2 = e.sp)
     (mem : Saved e s a j) (hx : abc s = rx b) (hy : xyz s = rq b) :
     ∃ t k c, k ≤ 65 ∧ c ≤ 77 ∧ Steps Survive.verifyImage s k c t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
-  have st1 := sblk 64 1 sa1 rfl (by decide) s pc (by simp [Result.obligs, sa1.res, Oblig.all])
+  have st1 := sblk 69 1 sa1 rfl (by decide) s pc (by simp [Result.obligs, sa1.res, Oblig.all])
   set u1 := sa1.res.toState s with hu1
-  have u1p : u1.pc = 0x1ea0#64 := by simp only [hu1, Result.toState_pc, sa1.res, E.eval] <;> rfl
+  have u1p : u1.pc = 0x1f24#64 := by simp only [hu1, Result.toState_pc, sa1.res, E.eval] <;> rfl
   have st2 := addRun u1p
   set u2 := addBlk.res.toState u1 with hu2
-  have u2p : u2.pc = 0x1e28#64 := by
+  have u2p : u2.pc = 0x1eac#64 := by
     simp only [hu2, hu1, Result.toState_pc, Result.toState_getReg, addBlk.res, sa1.res, E.eval, BinOp.eval,
       RegFile.get] <;> rfl
   have r1 : RegsPreserved work s u1 := resRegs rfl s
@@ -200,15 +200,15 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
   have m1 : ∀ z, u1.getMem z = s.getMem z := resMem rfl s
   have m2 : ∀ z, u2.getMem z = u1.getMem z := resMem rfl u1
   have sp2 : u2.getReg .x2 = e.sp := (r2 _ (by decide)).trans ((r1 _ (by decide)).trans sp)
-  have st3 := sblk 65 5 sa2 rfl (by decide) u2 u2p (by
+  have st3 := sblk 70 5 sa2 rfl (by decide) u2 u2p (by
     simp only [Result.obligs, sa2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp2, and_true]
     exact ⟨e.slotOk (k := 48) (by decide) (by decide), e.slotOk (k := 40) (by decide) (by decide),
       e.slotOk (k := 32) (by decide) (by decide)⟩)
   set u3 := sa2.res.toState u2 with hu3
-  have u3p : u3.pc = 0x1ea0#64 := by simp only [hu3, Result.toState_pc, sa2.res, E.eval] <;> rfl
+  have u3p : u3.pc = 0x1f24#64 := by simp only [hu3, Result.toState_pc, sa2.res, E.eval] <;> rfl
   have st4 := addRun u3p
   set u4 := addBlk.res.toState u3 with hu4
-  have u4p : u4.pc = 0x1e3c#64 := by
+  have u4p : u4.pc = 0x1ec0#64 := by
     simp only [hu4, hu3, Result.toState_pc, Result.toState_getReg, addBlk.res, sa2.res, E.eval, BinOp.eval,
       RegFile.get] <;> rfl
   have r3 : RegsPreserved work u2 u3 := resRegs rfl u2
@@ -217,7 +217,7 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
   have m4 : ∀ z, u4.getMem z = u3.getMem z := resMem rfl u3
   have sp4 : u4.getReg .x2 = e.sp := (r4 _ (by decide)).trans ((r3 _ (by decide)).trans sp2)
   have mm : ∀ z, u4.getMem z = s.getMem z := fun z => (m4 z).trans ((m3 z).trans ((m2 z).trans (m1 z)))
-  have st5 := sblk 70 6 sa3 rfl (by decide) u4 u4p (by
+  have st5 := sblk 75 6 sa3 rfl (by decide) u4 u4p (by
     simp only [Result.obligs, sa3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp4, and_true]
     exact ⟨e.slotOk (k := 24) (by decide) (by decide), e.slotOk (k := 56) (by decide) (by decide)⟩)
   set u := sa3.res.toState u4 with hu
@@ -227,7 +227,7 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
     fun a b => a.trans b (by decide) (by decide)
   have ur : RegsPreserved work s u := join (join (join (join r1 r2) r3) r4) r5
   have um : ∀ z, u.getMem z = s.getMem z := fun z => (um5 z).trans (mm z)
-  have up : u.pc = if j = 1 then 0x1e54#64 else 0x1e60#64 := by
+  have up : u.pc = if j = 1 then 0x1ed8#64 else 0x1ee4#64 := by
     simp only [hu, Result.toState_pc, sa3.res, E.eval, BinOp.eval, CmpOp.eval, sp4, mm, mem.lane]
     clear * - hj; revert j; decide
   have u1r : u.getReg .x1 = 7#64 := rfl

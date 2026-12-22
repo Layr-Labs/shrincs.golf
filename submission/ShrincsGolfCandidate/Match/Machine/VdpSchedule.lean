@@ -1,5 +1,4 @@
--- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
--- Modified 2026-12-21 (Yukon, Rodec: 81 rank words at image end; idea: yukonautominer, submission ec8429a8)
+-- Modified 2026-12-22 (Yukon, P6b / V-CLEAN + V-ECALL-64 + V-RODEC: verifier rank/div56/shift/ecall-tail tightening (ours) and placed Rodec startup suffix decoder (idea: jackylee0424, submission 01563469))
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -9,7 +8,7 @@
 -- Modified 2026-12-19 (Yukon, CL-b: the fold's 26 freed words are cashed, the code behind them moves up 0x68 bytes; idea: RKursatV, submission 0ba8e4cd): fold-tail and boot addresses -0x68, moved jumps re-encoded
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): boot words behind the runtime block move up 2 words; jumps re-encoded; `synthCode` loses the bulk copy; pass totals +4,542 / +1,800 / +6,102
 -- Modified 2026-12-19 (Yukon, F10h: the tail unpacker's last 17 words fill the verifier fold's two dead holes; idea: RKursatV, submission 0ba8e4cd): `synthCode` 209 words; `Schedule.early`/`late`
--- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2cf0; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, F10 cash: the fold-table generator moves into the fold's free words at 0x2cf4; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, #8 cash 2: the tail unpacker's last block and the handoff jump move into the packed root's free words at 0x21e0 behind `j 0x21e0`; idea: RKursatV, submission 0ba8e4cd): `handoffJCode` at 0x21fc, `synthCode` 226 words, `Schedule.fin`
 -- Modified 2026-12-19 (Yukon, #8 cash: the tail unpacker's 12-word spread/fill block moves into the merge routine's free words at 0x1fc4 and the boot block behind it moves up 12 words; idea: RKursatV, submission 0ba8e4cd): `handoffJCode` at 0x3394, `synthCode` 233 words, `Schedule.mid`
 -- Modified 2026-12-18 (Yukon, V-t: the verifier's fold tables from 36 descriptor bytes (idea: kasimir47, submission 6439128f; RKursatV's table generator, PR 998, submission 61aa268a)): prepare sets x9 = 0xff4a40 and falls through to 0x2e3c (no fold stream); `glueACode`, `glueBCode` (new) replace the fold stream body in `Schedule`.
@@ -62,36 +61,53 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
 
-/-- Yukon V14 (RKursatV, submission b9562a43): the first six prepare words sit in `ht_verify`'s dead words at 0x1bb8 and
-0x1c4c, chained by jumps; 0x2b18 holds the marker store before the row seeds. -/
+/-- Yukon V14 (RKursatV, submission b9562a43): the first six prepare words sit in `ht_verify`'s dead words at 0x1c24 and
+0x1cb8, chained by jumps; 0x2c48 keeps the marker store, the fold argument and the fold call. -/
 def prepACode : List (BitVec 32) := [0x00010413#32, 0x00ff54b7#32, 0xa4048493#32, 0x0880006f#32]
-shrincs_block prepABlock := symRun {} prepACode 0x1bb8#64 4
-def prepBCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x6c10006f#32]
-shrincs_block prepBBlock := symRun {} prepBCode 0x1c4c#64 4
+shrincs_block prepABlock := symRun {} prepACode 0x1c24#64 4
+def prepBCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x7850006f#32]
+shrincs_block prepBBlock := symRun {} prepBCode 0x1cb8#64 4
 def prepareCode : List (BitVec 32) := [0x0075b023#32]
 
-/-- Yukon V-t: the generator glue.  At 0x18e0 (`bgs_verify`'s dead words): x30 = 32768, x31 = 72, x10 = 0xff4000
-and the jump to 0x1fd0 (the packed-key routine's dead words): x10 = 0xff3c90, the odd table (modulus 7, 43 cells),
-x10 += 4 past the odd table's pad cell (Yukon EV), the even table (modulus 6, 54 cells), both by `jal ra,0x2a7c`, then the jump to the prepare words at 0x1bb8. -/
-def glueACode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x6e40006f#32]
-def glueBCode : List (BitVec 32) := [0xc9050513#32, 0x02a00613#32, 0x00700693#32, 0x2a1000ef#32, 0x00450513#32,
-  0x03500613#32, 0x00600693#32, 0x291000ef#32, 0xbc9ff06f#32]
-shrincs_block prepareBlock := symRun {} prepareCode 0x2b18#64 3
+/-- Yukon V-t: the generator glue.  At 0x1934 (`bgs_verify`'s dead words): x30 = 32768, x31 = 72, x10 = 0xff4000
+and the jump to 0x2054 (the packed-key routine's dead words): x10 = 0xff3c90, the odd table (modulus 7, 43 cells),
+x10 += 4 past the odd table's pad cell (Yukon EV), the even table (modulus 6, 54 cells), both by `jal ra,0x3408`, then the jump to the prepare words at 0x1c24. -/
+def glueACode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x7140006f#32]
+def glueBCode : List (BitVec 32) := [0xc9050513#32, 0x02a00613#32, 0x00700693#32, 0x2ad000ef#32, 0x00450513#32,
+  0x03500613#32, 0x00600693#32, 0x29d000ef#32, 0xbb1ff06f#32]
+shrincs_block prepareBlock := symRun {} prepareCode 0x2c48#64 3
 
-def commonSeed : List (BitVec 32) := [0x0074b023#32, 0x00848493#32, 0x01610b13#32]
-shrincs_block seedBlock := symRun {} commonSeed 0x2b40#64 3
+def seedACode : List (BitVec 32) := [0x00100513#32, 0xfd9ff0ef#32]
+shrincs_block seedABlock := symRun {} seedACode 0x2c4c#64 3
 
-def seedACode : List (BitVec 32) := [0x024000ef#32]
-shrincs_block seedABlock := symRun {} seedACode 0x2b1c#64 4
+def setACode : List (BitVec 32) := [0x01600b13#32, 0x0e800c93#32]
+shrincs_block setABlock := symRun {} setACode 0x2c54#64 3
 
-def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32, 0x00410b13#32, 0x020000ef#32]
-shrincs_block resumeBBlock := symRun {} resumeBCode 0x2b20#64 4
+def loopACode : List (BitVec 32) := 0xea858613#32 :: 0x000b0513#32 :: 0xf49ff0ef#32 :: stepKCode
 
-def seedCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x008000ef#32]
-shrincs_block seedCBlock := symRun {} seedCCode 0x2b30#64 6
+theorem loopA_head :
+    decodeInstruction 0xea858613#32 = some (.base (.ADDI .x12 .x11 3752#12)) ∧
+    decodeInstruction 0x000b0513#32 = some (.base (.ADDI .x10 .x22 0#12)) ∧
+    decodeInstruction 0xf49ff0ef#32 = some (.base (.JAL .x1 2096968#21)) ∧
+    signExtend12 3752#12 = -W (8*43) ∧ signExtend12 0#12 = 0#64 ∧
+    addr 0x2c5c 2 + signExtend21 2096968#21 = 0x2bac ∧
+    ((addr 0x2c5c 2 + 4#64) &&& ~~~1#64) = addr 0x2c5c 3 :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-def toRankCode : List (BitVec 32) := [0x09c0006f#32]
-shrincs_block toRankBlock := symRun {} toRankCode 0x2b3c#64 1
+theorem loopA_spans : ∀ i < 9, widthAt 43 11 (0+i) = 43 ∧
+    dpSpan 43 11 (0+i+1) + 21 = dpSpan 43 11 (0+i+2) ∧ dpSpan 43 11 (0+i+2) ≠ 232 := by
+  decide
+
+theorem loopA_last : widthAt 43 11 (0+9) = 43 ∧ dpSpan 43 11 (0+9+1) + 21 = 232 := by
+  decide
+
+def lastACode : List (BitVec 32) := [0xea858613#32, 0x18f00513#32, 0xf35ff0ef#32]
+
+theorem lastA_calls : ∀ i < 1, Call lastACode 0x2c70 i 43 11 (10+i) := by
+  intro i hi
+  rw [show i = 0 by omega]
+  exact ⟨0xea858613#32, 0x18f00513#32, 0xf35ff0ef#32, 3752#12, 399#12, 2096948#21,
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem size_sub (w p lo n : Nat) :
     (chunks w p lo n).length = 8*dpStart w p (lo+n+1) - 8*dpStart w p (lo+1) := by
@@ -102,66 +118,158 @@ theorem plain_length : (chunks 43 11 0 11).length = 12512 := by
   rw [size_sub]
   rfl
 
+theorem plain_cycles : 2 + (groupCost 43 11 0 (9+1) + 2*(9+1)) + groupCost 43 11 10 1 = 26887 := by
+  rfl
+
+def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32]
+shrincs_block resumeBBlock := symRun {} resumeBCode 0x2c7c#64 3
+
+def tailBCode : List (BitVec 32) :=
+  [0xeb058613#32, 0x0d200513#32, 0xf21ff0ef#32,
+   0xeb058613#32, 0x18f00513#32, 0xf15ff0ef#32]
+
+theorem tailB_calls : ∀ i < 2, Call tailBCode 0x2c84 i 43 9 (9+i) := by
+  intro i hi
+  have h : i=0 ∨ i=1 := by omega
+  rcases h with rfl | rfl
+  · exact ⟨0xeb058613#32, 0x0d200513#32, 0xf21ff0ef#32, 3760#12, 210#12, 2096928#21,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨0xeb058613#32, 0x18f00513#32, 0xf15ff0ef#32, 3760#12, 399#12, 2096916#21,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 theorem tailB_length : (chunks 43 9 9 2).length = 4872 := by
   rw [size_sub]
   rfl
+
+theorem tailB_cycles : groupCost 43 9 9 2 = 9097 := by rfl
+
+def resumeCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32]
+shrincs_block resumeCBlock := symRun {} resumeCCode 0x2c9c#64 3
+
+def seedCCode : List (BitVec 32) := [0x00100513#32, 0xf81ff0ef#32]
+shrincs_block seedCBlock := symRun {} seedCCode 0x2ca4#64 3
+
+def setCCode : List (BitVec 32) := [0x01b00b13#32, 0x01b00b93#32, 0x03500c13#32, 0x10a00c93#32]
+shrincs_block setCBlock := symRun {} setCCode 0x2cac#64 5
+
+def loopCCode : List (BitVec 32) := 0xe5058613#32 :: 0x000b0513#32 :: 0xee9ff0ef#32 :: stepCode
+
+theorem loopC_head :
+    decodeInstruction 0xe5058613#32 = some (.base (.ADDI .x12 .x11 3664#12)) ∧
+    decodeInstruction 0x000b0513#32 = some (.base (.ADDI .x10 .x22 0#12)) ∧
+    decodeInstruction 0xee9ff0ef#32 = some (.base (.JAL .x1 2096872#21)) ∧
+    signExtend12 3664#12 = -W (8*54) ∧ signExtend12 0#12 = 0#64 ∧
+    addr 0x2cbc 2 + signExtend21 2096872#21 = 0x2bac ∧
+    ((addr 0x2cbc 2 + 4#64) &&& ~~~1#64) = addr 0x2cbc 3 :=
+  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+theorem loopC_spans : ∀ i < 8, widthAt 54 10 (0+i) = 54 ∧
+    dpSpan 54 10 (0+i+1) + tog 27 53 i = dpSpan 54 10 (0+i+2) ∧ dpSpan 54 10 (0+i+2) ≠ 266 := by
+  decide
+
+theorem loopC_last : widthAt 54 10 (0+8) = 54 ∧ dpSpan 54 10 (0+8+1) + tog 27 53 8 = 266 := by
+  decide
+
+def lastCCode : List (BitVec 32) :=
+  [0xe5058613#32, 0x1bc00513#32, 0xed1ff0ef#32,
+   0xe5858613#32, 0x1bc00513#32, 0xec5ff0ef#32]
+
+theorem lastC_calls : ∀ i < 2, Call lastCCode 0x2cd4 i 54 10 (9+i) := by
+  intro i hi
+  have h : i=0 ∨ i=1 := by omega
+  rcases h with rfl | rfl
+  · exact ⟨0xe5058613#32, 0x1bc00513#32, 0xed1ff0ef#32, 3664#12, 444#12, 2096848#21,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨0xe5858613#32, 0x1bc00513#32, 0xec5ff0ef#32, 3672#12, 444#12, 2096836#21,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
   rw [size_sub]
   rfl
 
-/-- At 0x185c, in `bgs_verify`'s dead words (Yukon V13; RKursatV, submission b9562a43). -/
-def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0x0910006f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x185c#64 5
+theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 3*(8+1)) + groupCost 54 10 9 2 = 33067 := by
+  rfl
 
-def handoffJCode : List (BitVec 32) := [0xf68ff06f#32]
-shrincs_block handoffJBlock := symRun {} handoffJCode 0x20f4#64 1
+/-- At 0x18a4, in `bgs_verify`'s dead words (Yukon V13; RKursatV, submission b9562a43). -/
+def handoffCode : List (BitVec 32) := [
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0x0cd0006f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x18a4#64 5
+
+def handoffJCode : List (BitVec 32) := [0xf2cff06f#32]
+shrincs_block handoffJBlock := symRun {} handoffJCode 0x2178#64 1
 
 def foldExit : List (BitVec 32) := [0x7e10006f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x1ff0#64 2
+shrincs_block foldExitBlock := symRun {} foldExit 0x2074#64 2
 
+def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
+  resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
+  RankBoot.vsgCode
 
-def synthCode := prepareCode ++ seedACode ++ resumeBCode ++ seedCCode ++ toRankCode ++ commonSeed ++
-  preCode ++ Row2.loop ++ testCode ++ returnCode ++ RankBoot.vsgCode
-
-theorem synth_length : synthCode.length = 122 := by rfl
+theorem synth_length : synthCode.length = 161 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
-  prepA : CodeAt im 0x1bb8 prepACode
-  prepB : CodeAt im 0x1c4c prepBCode
-  prepare : CodeAt im 0x2b18 prepareCode
-  seedA : CodeAt im 0x2b1c seedACode
-  resumeB : CodeAt im 0x2b20 resumeBCode
-  seedC : CodeAt im 0x2b30 seedCCode
-  seed : CodeAt im 0x2b40 commonSeed
-  toRank : CodeAt im 0x2b3c toRankCode
-  ranks : CodeAt im 0x2bd8 RankBoot.vsgCode
-  mid : CodeAt im 0x1ec4 RankBoot.Tail.vmidCode
-  fin : CodeAt im 0x20d8 RankBoot.Tail.vendCode
-  early : CodeAt im 0x2870 RankBoot.Tail.vearlyCode
-  late : CodeAt im 0x2ae0 RankBoot.Tail.vlateCode
-  handoffJ : CodeAt im 0x20f4 handoffJCode
-  headH : CodeAt im 0x1084 RankBoot.Tail.headH
-  patchA : CodeAt im 0x13c0 RankBoot.Tail.patchA
-  patchB : CodeAt im 0x1430 RankBoot.Tail.patchB
-  handoff : CodeAt im 0x185c handoffCode
-  glueA : CodeAt im 0x18e0 glueACode
-  glueB : CodeAt im 0x1fd0 glueBCode
+  prepA : CodeAt im 0x1c24 prepACode
+  prepB : CodeAt im 0x1cb8 prepBCode
+  prepare : CodeAt im 0x2c48 prepareCode
+  seedA : CodeAt im 0x2c4c seedACode
+  setA : CodeAt im 0x2c54 setACode
+  loopA : CodeAt im 0x2c5c loopACode
+  lastA : CodeAt im 0x2c70 lastACode
+  resumeB : CodeAt im 0x2c7c resumeBCode
+  tailB : CodeAt im 0x2c84 tailBCode
+  resumeC : CodeAt im 0x2c9c resumeCCode
+  seedC : CodeAt im 0x2ca4 seedCCode
+  setC : CodeAt im 0x2cac setCCode
+  loopC : CodeAt im 0x2cbc loopCCode
+  lastC : CodeAt im 0x2cd4 lastCCode
+  ranks : CodeAt im 0x2cec RankBoot.vsgCode
+  mid : CodeAt im 0x1f48 RankBoot.Tail.vmidCode
+  fin : CodeAt im 0x215c RankBoot.Tail.vendCode
+  early : CodeAt im 0x2900 RankBoot.Tail.vearlyCode
+  late : CodeAt im 0x2b74 RankBoot.Tail.vlateCode
+  handoffJ : CodeAt im 0x2178 handoffJCode
+  headH : CodeAt im 0x1090 RankBoot.Tail.headH
+  patchA : CodeAt im 0x13cc RankBoot.Tail.patchA
+  patchB : CodeAt im 0x1448 RankBoot.Tail.patchB
+  handoff : CodeAt im 0x18a4 handoffCode
+  glueA : CodeAt im 0x1934 glueACode
+  glueB : CodeAt im 0x2054 glueBCode
 
-theorem schedule {im : Image} (hc : CodeAt im 0x2b18 synthCode)
-    (hga : CodeAt im 0x18e0 glueACode) (hgb : CodeAt im 0x1fd0 glueBCode) (hh : CodeAt im 0x185c handoffCode)
-    (hpa : CodeAt im 0x1bb8 prepACode) (hpb : CodeAt im 0x1c4c prepBCode)
-    (hqh : CodeAt im 0x1084 RankBoot.Tail.headH) (hqa : CodeAt im 0x13c0 RankBoot.Tail.patchA) (hqb : CodeAt im 0x1430 RankBoot.Tail.patchB)
-    (hmid : CodeAt im 0x1ec4 RankBoot.Tail.vmidCode) (hfin : CodeAt im 0x20d8 RankBoot.Tail.vendCode)
-    (hea : CodeAt im 0x2870 RankBoot.Tail.vearlyCode) (hla : CodeAt im 0x2ae0 RankBoot.Tail.vlateCode)
-    (hhj : CodeAt im 0x20f4 handoffJCode) : Schedule im :=
-  ⟨⟨CodeAt.sub hc 13 15 (by decide),CodeAt.sub hc 28 18 (by decide),
-     CodeAt.sub hc 46 1 (by decide),CodeAt.sub hc 47 1 (by decide)⟩,
-   hpa,hpb,CodeAt.sub hc 0 1 (by decide),CodeAt.sub hc 1 1 (by decide),
-   CodeAt.sub hc 2 4 (by decide),CodeAt.sub hc 6 3 (by decide),
-   CodeAt.sub hc 10 3 (by decide),CodeAt.sub hc 9 1 (by decide),CodeAt.sub hc 48 74 (by decide),
-   hmid,hfin,hea,hla,hhj,hqh,hqa,hqb,hh,hga,hgb⟩
+theorem schedule {im : Image} (hc : CodeAt im 0x2bac synthCode)
+    (hga : CodeAt im 0x1934 glueACode) (hgb : CodeAt im 0x2054 glueBCode) (hh : CodeAt im 0x18a4 handoffCode)
+    (hpa : CodeAt im 0x1c24 prepACode) (hpb : CodeAt im 0x1cb8 prepBCode)
+    (hqh : CodeAt im 0x1090 RankBoot.Tail.headH) (hqa : CodeAt im 0x13cc RankBoot.Tail.patchA) (hqb : CodeAt im 0x1448 RankBoot.Tail.patchB)
+    (hmid : CodeAt im 0x1f48 RankBoot.Tail.vmidCode) (hfin : CodeAt im 0x215c RankBoot.Tail.vendCode)
+    (hea : CodeAt im 0x2900 RankBoot.Tail.vearlyCode) (hla : CodeAt im 0x2b74 RankBoot.Tail.vlateCode)
+    (hhj : CodeAt im 0x2178 handoffJCode) : Schedule im :=
+  ⟨engine (CodeAt.sub hc 0 39 (by decide)),
+   hpa,
+   hpb,
+   CodeAt.sub hc 39 1 (by decide),
+   CodeAt.sub hc 40 2 (by decide),
+   CodeAt.sub hc 42 2 (by decide),
+   CodeAt.sub hc 44 5 (by decide),
+   CodeAt.sub hc 49 3 (by decide),
+   CodeAt.sub hc 52 2 (by decide),
+   CodeAt.sub hc 54 6 (by decide),
+   CodeAt.sub hc 60 2 (by decide),
+   CodeAt.sub hc 62 2 (by decide),
+   CodeAt.sub hc 64 4 (by decide),
+   CodeAt.sub hc 68 6 (by decide),
+   CodeAt.sub hc 74 6 (by decide),
+   CodeAt.sub hc 80 81 (by decide),
+   hmid,
+   hfin,
+   hea,
+   hla,
+   hhj,
+   hqh,
+   hqa,
+   hqb,
+   hh,
+   hga,
+   hgb⟩
+
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

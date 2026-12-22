@@ -4,23 +4,12 @@ import ShrincsGolfCandidate.Match.CodeWPlain
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.DigestProof
 
-/-!
-# Digest decoder for weighted middle words (`CodeWDig.lean`)
-
-`SkelCodec` (digest) and `BudDig` with middle ranks below 255, for any widths: `Par` holds the numbers, `Par.OK` what the proofs need.
-Word 0 of the answer is raw. Word `i` has `R i` raw bits below a field of `64 - R i` bits.
-Raw bits: `lf0` (9), `lf2` (9), low part of `v1` (`T1`), low part of `v3` (`T3`), `u` (6), few-time leaves (46), initial ranks (9+9).
--/
-
 namespace ShrincsGolfCandidate.CodeW.Dig
 
 open ShrincsGolfCandidate.S2795 (FracCodec.encode_decode FracCodec.decode_encode FracCodec.encode_lt FracCodec.valid_cons)
 open ShrincsGolfCandidate.S2795.FracCodec (decode encode valid)
 open ShrincsGolfCandidate.S2795.DigestCode (decode_add_mul encode_decode_mod field_spec carry_parts forall_fin15)
 
-/-! ### Numbers -/
-
-/-- Raw bits of words 1 to 3; leaves and deep leaves of layers 1 and 3; `5 D + 6 (N - D) = 2^T * O`; carry range. -/
 structure Par where
   (R1 R2 R3 N1 D1 N3 D3 T1 O1 T3 O3 T : Nat)
 
@@ -35,12 +24,12 @@ def Q1 : Nat := 2 ^ p.W1 / p.BASE
 def Q2 : Nat := 2 ^ p.W2 / MID
 def Q3 : Nat := 2 ^ p.W3 / MID
 def K : Nat := p.Q1 * p.Q3 / p.T
-/-- Answers per digest, carry and unit of weight. -/
+
 abbrev MULT : Nat := p.Q2 * p.K
 abbrev Z1 : Nat := 5 * p.D1 + 6 * (p.N1 - p.D1)
 abbrev Z3 : Nat := 5 * p.D3 + 6 * (p.N3 - p.D3)
 abbrev Z : Nat := 2 ^ 18 * p.Z1 * p.Z3
-/-- What the proofs need. -/
+
 def OK : Prop := p.R1 ≤ 64 ∧ p.R2 ≤ 64 ∧ p.R3 ≤ 64 ∧ 64 + p.R1 + p.R2 + p.R3 = 18 + p.T1 + p.T3 + 70 ∧ p.Z1 = 2 ^ p.T1 * p.O1 ∧ p.Z3 = 2 ^ p.T3 * p.O3 ∧
   p.D1 < p.N1 ∧ p.D3 < p.N3 ∧ 0 < p.O1 ∧ 0 < p.O3 ∧ 0 < p.T ∧ 0 < p.Q3
 instance : Decidable p.OK := by unfold OK; infer_instance
@@ -48,9 +37,6 @@ end Par
 
 variable {p : Par}
 
-/-! ### Positions -/
-
-/-- Leaf chosen by `v`: deep leaves (below `D`) weigh 5, shallow ones 6. -/
 def pick (D v : Nat) : Nat := if v < 5 * D then v / 5 else D + (v - 5 * D) / 6
 def lw (D lf : Nat) : Nat := if D ≤ lf then 6 else 5
 theorem pick_lt {D N v : Nat} (hv : v < 5 * D + 6 * (N - D)) (h : D < N) : pick D v < N := by unfold pick; split_ifs <;> omega
@@ -71,13 +57,10 @@ instance : Fintype (Pos p) := Fintype.ofEquiv _ posEquiv.symm
 
 def Pos.slot (x : Pos p) : Nat := lw p.D1 x.lf1.val * lw p.D3 x.lf3.val
 
-/-- A decoded digest (`GoodDigest`). -/
 structure Good (p : Par) where
   pos : Pos p
   ch : Choice
   deriving DecidableEq
-
-/-! ### The decoder -/
 
 def raw (p : Par) (a : BitVec 256) : Nat :=
   (a.extractLsb' 0 64).toNat + 2 ^ 64 * ((a.extractLsb' 64 p.R1).toNat + 2 ^ p.R1 * ((a.extractLsb' 128 p.R2).toNat + 2 ^ p.R2 * (a.extractLsb' 192 p.R3).toNat))
@@ -90,11 +73,10 @@ instance (a : BitVec 256) : Decidable (ok p a) := by unfold ok; infer_instance
 
 def v1 (p : Par) (a : BitVec 256) : Nat := raw p a / 2 ^ 18 % 2 ^ p.T1 + 2 ^ p.T1 * (f1 p a % p.O1)
 def v3 (p : Par) (a : BitVec 256) : Nat := raw p a / 2 ^ (18 + p.T1) % 2 ^ p.T3 + 2 ^ p.T3 * (f1 p a / p.O1 % p.O3)
-/-- The 70 raw bits of the few-time layer. -/
+
 def fts (p : Par) (a : BitVec 256) : Nat := raw p a / 2 ^ (18 + p.T1 + p.T3)
 def leafBit (r : Nat) : Nat := if r < 2 then 6 + 4 * r else 14 + 3 * (r - 2)
 
-/-- Word number, not yet reduced below `roundN r`. -/
 def word (p : Par) (a : BitVec 256) (r : Nat) : Nat :=
   if r = 0 then fts p a / 2 ^ 52
   else if r = 1 then fts p a / 2 ^ 61
@@ -123,15 +105,12 @@ def pos (h : p.OK) (a : BitVec 256) : Pos p where
   lf2 := ⟨raw p a / 2 ^ 9 % 512, Nat.mod_lt _ (by decide)⟩
   lf3 := ⟨pick p.D3 (v3 p a), pick_lt (v3_lt h a) h.2.2.2.2.2.2.2.1⟩
 
-/-- **The decoder**: digest and carry (`decodeHMsg`). -/
 def dec (h : p.OK) (a : BitVec 256) : Option (Good p × Nat) := if ok p a then some (⟨pos h a, choice p a⟩, gate p a % p.T) else none
-/-- With the carry that the path must have (`decodeHMsgTarget`). -/
+
 def decT (h : p.OK) (tgt : Nat → Nat) (a : BitVec 256) : Option (Good p) :=
   match dec h a with
   | some (g, c) => if c = tgt g.pos.lf3.val then some g else none
   | none => none
-
-/-! ### The pieces of a hash answer -/
 
 def ansRad (p : Par) : List Nat := [2 ^ 64, 2 ^ p.R1, 2 ^ p.W1, 2 ^ p.R2, 2 ^ p.W2, 2 ^ p.R3, 2 ^ p.W3]
 def rRad (p : Par) : List Nat := [2 ^ 64, 2 ^ p.R1, 2 ^ p.R2, 2 ^ p.R3]
@@ -157,7 +136,6 @@ theorem decode_ans (h : p.OK) (a : BitVec 256) : decode (ansRad p) a.toNat = [(a
   simp only [ansRad, f1, f2, f3, decode, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add, e1, e2,
     Nat.pow_zero, Nat.div_one]
 
-/-- Hash answer with the given raw bits and fields. -/
 def mk (p : Par) (R F1 F2 F3 : Nat) : BitVec 256 := BitVec.ofNat 256 (encode (ansRad p)
   [R % 2 ^ 64, R / 2 ^ 64 % 2 ^ p.R1, F1, R / 2 ^ 64 / 2 ^ p.R1 % 2 ^ p.R2, F2, R / 2 ^ 64 / 2 ^ p.R1 / 2 ^ p.R2 % 2 ^ p.R3, F3])
 
@@ -197,13 +175,10 @@ theorem fields_mk (h : p.OK) {R F1 F2 F3 : Nat} (hR : R < 2 ^ (18 + p.T1 + p.T3 
   rw [raw_enc, ← d0, ← d1, ← d3, ← d5]
   exact FracCodec.encode_decode (rs := rRad p) (by rw [rRad_prod h]; exact hR)
 
-/-! ### Digits -/
-
 def rawRad (p : Par) : List Nat := [2 ^ 9, 2 ^ 9, 2 ^ p.T1, 2 ^ p.T3, 2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2, 2 ^ 9, 2 ^ 9]
 def f1Rad (p : Par) : List Nat := [p.O1, p.O3, 255]
 def midRad : List Nat := [255, 255, 255, 255, 255, 255]
 
-/-- With variables: the kernel must not multiply by literals here. -/
 theorem prod4 (a b c d : Nat) (l : List Nat) : (a :: b :: c :: d :: l).prod = a * (b * (c * (d * l.prod))) := by simp only [List.prod_cons]
 theorem pow5 (a b c d e n : Nat) (h : a + (b + (c + (d + e))) = n) : 2 ^ a * (2 ^ b * (2 ^ c * (2 ^ d * 2 ^ e))) = 2 ^ n := by rw [← h, pow_add, pow_add, pow_add, pow_add]
 theorem ftsRad_prod : [2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2, 2 ^ 9, 2 ^ 9].prod = 2 ^ 70 := by decide +kernel
@@ -288,7 +263,6 @@ theorem v1_parts (a : BitVec 256) : raw p a / 2 ^ 18 % 2 ^ p.T1 = v1 p a % 2 ^ p
 theorem v3_parts (a : BitVec 256) : raw p a / 2 ^ (18 + p.T1) % 2 ^ p.T3 = v3 p a % 2 ^ p.T3 ∧ f1 p a / p.O1 % p.O3 = v3 p a / 2 ^ p.T3 :=
   ⟨(parts (Nat.two_pow_pos _)).1.symm, (parts (Nat.two_pow_pos _)).2.symm⟩
 
-/-- What it means that an answer decodes to `g` with carry `t`. -/
 theorem dec_iff (h : p.OK) (a : BitVec 256) (g : Good p) (t : Nat) : dec h a = some (g, t) ↔
     ok p a ∧ gate p a % p.T = t ∧ pick p.D1 (v1 p a) = g.pos.lf1.val ∧ pick p.D3 (v3 p a) = g.pos.lf3.val ∧
       decode (rawRad p) (raw p a) = rawDig g (v1 p a) (v3 p a) ∧ decode (f1Rad p) (f1 p a) = f1Dig g (v1 p a) (v3 p a) ∧
@@ -314,7 +288,6 @@ theorem dec_iff (h : p.OK) (a : BitVec 256) (g : Good p) (t : Nat) : dec h a = s
     tauto
   · rw [if_neg hk]; simp only [hk, false_and, reduceCtorEq]
 
-/-- A leaf of weight `lw D lf` is selected by that many numbers. -/
 theorem card_pick {D N lf : Nat} (h : lf < N) : ((Finset.range (5 * D + 6 * (N - D))).filter fun v => pick D v = lf).card = lw D lf := by
   unfold lw pick
   by_cases hd : D ≤ lf
@@ -327,16 +300,12 @@ theorem card_pick {D N lf : Nat} (h : lf < N) : ((Finset.range (5 * D + 6 * (N -
     · omega
     · ext v; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; split_ifs <;> omega
 
-/-! ### The answers of a digest, listed -/
-
-/-- Number of an answer: `v1`, `v3`, quotient of `f2`, quotient of the gate value. -/
 def idxOf (p : Par) (a : BitVec 256) : Nat × Nat × Nat × Nat := (v1 p a, v3 p a, f2 p a / Par.MID, gate p a / p.T)
 
 def ansOf (g : Good p) (t : Nat) (x : Nat × Nat × Nat × Nat) : BitVec 256 :=
   mk p (encode (rawRad p) (rawDig g x.1 x.2.1)) (encode (f1Rad p) (f1Dig g x.1 x.2.1) + (f1Rad p).prod * ((x.2.2.2 * p.T + t) / p.Q3))
     (encode midRad (f2Dig g) + midRad.prod * x.2.2.1) (encode midRad (f3Dig g) + midRad.prod * ((x.2.2.2 * p.T + t) % p.Q3))
 
-/-- Irreducible: Lean must not try to list it. -/
 @[irreducible] def idxSet (g : Good p) : Finset (Nat × Nat × Nat × Nat) :=
   ((Finset.range p.Z1).filter fun v => pick p.D1 v = g.pos.lf1.val) ×ˢ ((Finset.range p.Z3).filter fun v => pick p.D3 v = g.pos.lf3.val) ×ˢ
     Finset.range p.Q2 ×ˢ Finset.range p.K
@@ -351,7 +320,6 @@ theorem mem_idxSet (g : Good p) (x1 x3 q k : Nat) : (x1, x3, q, k) ∈ idxSet g 
 
 theorem KT_le : p.K * p.T ≤ p.Q1 * p.Q3 := Nat.div_mul_le_self _ _
 
-/-- Digits and quotients of answer `x`. -/
 theorem ansOf_spec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) {x : Nat × Nat × Nat × Nat} (hx : x ∈ idxSet g) :
     dec h (ansOf g t x) = some (g, t) ∧ idxOf p (ansOf g t x) = x := by
   obtain ⟨x1, x3, q2, k⟩ := x
@@ -389,7 +357,6 @@ theorem ansOf_spec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) {x : Nat × 
   rw [dec_iff, idxOf, v1e, v3e, b3, g1, hT.1, hT.2]
   exact ⟨⟨⟨a1, b1, c1, by rw [g1]; exact hG⟩, rfl, p1, p3, r2, a2, b2, c2⟩, rfl⟩
 
-/-- Every answer that decodes to `(g, t)` is in the list. -/
 theorem ansOf_idx (h : p.OK) {g : Good p} {t : Nat} {a : BitVec 256} (hd : dec h a = some (g, t)) : idxOf p a ∈ idxSet g ∧ ansOf g t (idxOf p a) = a := by
   unfold idxOf
   obtain ⟨⟨o1, o2, o3, o4⟩, rfl, p1, p3, d0, d1, d2, d3⟩ := (dec_iff h a g t).1 hd
@@ -415,7 +382,6 @@ theorem card_of_mem (h : p.OK) {g : Good p} {t : Nat} (ht : t < p.T) {s : Finset
     (fun a ha => (ansOf_idx h ((hs a).1 ha)).1) (fun _ hx => (hs _).2 (ansOf_spec h g ht hx).1)
     (fun a ha => (ansOf_idx h ((hs a).1 ha)).2) (fun _ hx => (ansOf_spec h g ht hx).2)
 
-/-- **Every digest and carry has `slot * MULT` answers.** -/
 theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ.filter fun a : BitVec 256 => dec h a = some (g, t)).card = g.pos.slot * p.MULT := by
   rw [card_of_mem h ht fun a => ?_, card_idxSet]
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -423,21 +389,18 @@ theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ
 /-! ### From a rank to a word -/
 
 def plain : List (List Nat) := cwList [8, 8, 6] 9
-/-- **The lookup tables of the program**: plain word indices for rounds 0, 1, 2..13, 14. -/
+
 def r0Tab : List Nat := (List.range 141).flatMap fun i => List.replicate (wt0.getD i 0) i
 def r1Tab : List Nat := (List.range 176).flatMap fun i => List.replicate (wt1.getD i 0) i
 def midTab : List Nat := (List.range 47).flatMap fun i => List.replicate (wtM.getD i 0) i
 def r14Tab : List Nat := (List.range (plainN 14)).flatMap fun i => List.replicate (wt14.getD i 0) i
-/-- Word number that `unrank_cw` gets. -/
+
 def plainNo (r k : Nat) : Nat :=
   if r = 0 then r0Tab.getD k 0
   else if r = 1 then r1Tab.getD k 0
   else if r < 14 then midTab.getD k 0
   else r14Tab.getD k 0
 
-/-! ### The numbers -/
-
-/-- 2,754 bytes, with fields of 38, 55 and 64 bits. -/
 def p60 : Par := ⟨26, 9, 0, 992, 960, 412, 312, 7, 39, 4, 135, ShrincsGolfCandidate.S2769.HMSG_T⟩
 theorem ok60 : p60.OK := by decide +kernel
 end ShrincsGolfCandidate.CodeW.Dig

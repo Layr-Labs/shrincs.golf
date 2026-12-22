@@ -1,15 +1,12 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchShape
 
-/-! Whole trees of any shape: failure of the second phase, chance that it is needed, cost of the lazy phase. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
 
 open Shp
 
-/-- A join stores its modulus. Remainder modulo zero returns the whole node. -/
 def bins (b : ℕ) := if b = 0 then 2 ^ 129 else b
 
 instance (b : ℕ) : NeZero (bins b) where
@@ -18,9 +15,6 @@ instance (b : ℕ) : NeZero (bins b) where
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
 
-/-! ### Lazy phase -/
-
-/-- Inputs of a node in order of discovery, at most `cap`. -/
 def lst : ∀ s : Shp, Orc N V s → List (Inp N s)
   | tip r, _ => List.finRange r
   | join b n l r, o =>
@@ -28,17 +22,14 @@ def lst : ∀ s : Shp, Orc N V s → List (Inp N s)
     let ys := (lst r o.2.1).map fun i => π (o.2.2 i)
     (disc (eqr (res b)) xs ys (xs.length + ys.length)).take n
 
-/-- Node values in order of discovery. -/
 def vls (s : Shp) (p : Orc N V s × (Inp N s → V)) : List N := (lst π res s p.1).map fun i => π (p.2 i)
 
-/-- All lists are long enough, and no list below the node has two equal values. -/
 def Goodn : ∀ s : Shp, Orc N V s → Prop
   | tip _, _ => True
   | join b n l r, o => (Goodn l o.1.1 ∧ Goodn r o.2.1) ∧ (vls π res l o.1).Nodup ∧ (vls π res r o.2).Nodup ∧
     n ≤ (disc (eqr (res b)) (vls π res l o.1) (vls π res r o.2)
       ((vls π res l o.1).length + (vls π res r o.2).length)).length
 
-/-- Hash calls below a node that must deliver `T` inputs. -/
 def lzy : ∀ s : Shp, ℕ → Orc N V s → ℕ
   | tip _, _, _ => 0
   | join b _ l r, T, o =>
@@ -57,16 +48,11 @@ lemma lst_le : ∀ (s : Shp) (o : Orc N V s), (lst π res s o).length ≤ s.cap
   | tip _, _ => List.length_finRange.le
   | join _ _ _ _, _ => List.length_take_le _ _
 
-/-! ### Second phase -/
-
-/-- Matched pairs of child values; both children are free of twins among the examined inputs `U`. -/
 def cndP (b : ℕ) (l r : Shp) (I U : Finset (Inp N l)) (I' U' : Finset (Inp N r)) (h : Inp N l → V)
     (h' : Inp N r → V) : Finset (N × N) :=
   ((I ×ˢ I').filter fun p : Inp N l × Inp N r => Uniq U (fun x => π (h x)) p.1 ∧ Uniq U' (fun x => π (h' x)) p.2 ∧
     res b (π (h p.1)) = res b (π (h' p.2))).image fun p : Inp N l × Inp N r => (π (h p.1), π (h' p.2))
 
-/-- A second phase: `I` are the used and `U` the examined inputs of a node. Both depend only on the functions
-below the node; values with a twin in `U` are dropped. -/
 structure Scan where
   I : ∀ s, Orc N V s → Finset (Inp N s)
   U : ∀ s, Orc N V s → Finset (Inp N s)
@@ -80,11 +66,9 @@ structure Scan where
 
 variable {π res} (A : Scan π res)
 
-/-- Matched twin-free pairs of a node. -/
 def cnd (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) : Finset (N × N) :=
   cndP π res b l r (A.I l o.1.1) (A.U l o.1.1) (A.I r o.2.1) (A.U r o.2.1) o.1.2 o.2.2
 
-/-- The second phase succeeds at and below the node. -/
 def Fulln : ∀ s : Shp, Orc N V s → Prop
   | .tip _, _ => True
   | .join b n l r, o => Fulln l o.1.1 ∧ Fulln r o.2.1 ∧ n ≤ #(cnd A b n l r o)
@@ -93,7 +77,6 @@ lemma Fulln.card : ∀ {s : Shp} {o : Orc N V s}, Fulln A s o → s.cap ≤ #(A.
   | .tip r, o, _ => A.tip r o
   | .join b n l r, o, h => A.enough b n l r o h.2.2
 
-/-- A complete tree below input `x`: matched children, and none has a twin among all examined inputs. -/
 def Tree : ∀ s : Shp, Orc N V s → Inp N s → Prop
   | .tip _, _, _ => True
   | .join b _ l r, o, x => ∃ i ∈ A.I l o.1.1, ∃ j ∈ A.I r o.2.1,
@@ -112,18 +95,13 @@ theorem Fulln.tree {s : Shp} {o : Orc N V s} (h : Fulln A s o) (hs : 0 < s.cap) 
   obtain ⟨x, hx⟩ := card_pos.1 (hs.trans_le (Fulln.card A h))
   exact ⟨x, tree_of_mem A s o x hx⟩
 
-/-- Each join has exactly uniform residues. -/
 def BalAt (π : V → N) (res : ∀ b, N → Fin (bins b)) : Shp → Prop
   | .tip _ => True
   | .join b _ l r => Bal (fun v => res b (π v)) ∧ BalAt π res l ∧ BalAt π res r
 
-/-! ### Failure -/
-
-/-- Worst tail after one coincidence among two lists of `m`. -/
 noncomputable def pE (b m n : ℕ) : ℝ :=
   max (pT (Fin (bins b)) (m - 2) m n) (max (pT (Fin (bins b)) (m - 1) (m - 1) n) (pT (Fin (bins b)) m (m - 2) n))
 
-/-- Failure bound: a sum over all joins. No value has more than a share `κ` of the answers. -/
 noncomputable def errF (κ : ℝ) : Shp → ℝ
   | tip _ => 0
   | join b n l r => errF κ l + errF κ r + (pT (Fin (bins b)) l.cap l.cap n
@@ -152,7 +130,6 @@ lemma cnd_ge (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) :
     · by_contra hne; exact hq.2.1 a (A.sub _ _ hp.1.1) hne he.1
     · by_contra hne; exact hq.2.2.1 b (A.sub _ _ hp.1.2) hne he.2
 
-/-- Union bound over the joins of a tree, for any event per join that is rare given the functions below. -/
 lemma pr_join [Nonempty V] (b n : ℕ) (l r : Shp) (Gl : Orc N V l → Prop) (Gr : Orc N V r → Prop)
     (Q : Orc N V (join b n l r) → Prop) (x y e : ℝ) (hl : pr (fun o => ¬ Gl o) ≤ x)
     (hr : pr (fun o => ¬ Gr o) ≤ y) (he0 : 0 ≤ e)
@@ -177,8 +154,6 @@ lemma pr_join [Nonempty V] (b n : ℕ) (l r : Shp) (Gl : Orc N V l → Prop) (Gr
     (¬ Gl o.1.1 ∨ ¬ Gr o.2.1) ∨ ((Gl o.1.1 ∧ Gr o.2.1) ∧ ¬ Q o)) fun o ho => by tauto).trans ?_
   exact (pr_or _ _).trans (add_le_add ((pr_or _ _).trans (add_le_add h1 h2)) h3)
 
-/-- The probability of a short list after fixing earlier answers, for any
-two disjoint sets of inputs. The same factor works after losing twins. -/
 def TailAt (π : V → N) (res : ∀ b, N → Fin (bins b)) (ρ : ℝ) : Shp → Prop
   | tip _ => True
   | join b n l r =>
@@ -196,7 +171,6 @@ theorem BalAt.tail [Nonempty V] : ∀ {s}, BalAt π res s → TailAt π res 1 s
     rw [one_mul]
     exact pr_cntS_le _ h.1 X Y hd hi hj
 
-/-- **Failure of the whole search.** -/
 theorem full_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
     (ρ : ℝ) (hρ : 1 ≤ ρ) : ∀ s : Shp, s.WF → TailAt π res ρ s →
     pr (fun o : Orc N V s => ¬ Fulln A s o) ≤ ρ * errF κ s
@@ -250,12 +224,9 @@ theorem full_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) 
     pr (fun o : Orc N V s => ¬ Fulln A s o) ≤ errF κ s := by
   simpa only [one_mul] using full_fail_of_tail A κ hκ 1 le_rfl s hw hb.tail
 
-/-! ### Lazy phase: law of the entries, chance of a repeat, cost -/
-
 variable (π res)
 omit A
 
-/-- Over good subtrees the entries of both lists are independent and uniform. -/
 lemma ex_vals [Nonempty V] (b n : ℕ) (l r : Shp) (hc : l.cap = r.cap) (s : Orc N V l × Orc N V r)
     (h1 : Goodn π res l s.1) (h2 : Goodn π res r s.2) (F : List N → List N → ℝ) :
     𝔼 h : Inp N l ⊕ Inp N r → V, F (vls π res l (spl N V b n l r (s, h)).1)
@@ -287,7 +258,6 @@ lemma ex_vals [Nonempty V] (b n : ℕ) (l r : Shp) (hc : l.cap = r.cap) (s : Orc
     exact List.ext_getElem (by simp [l2]) fun i hi hi' => by simp [e2]
   rw [a1, a2]; rfl
 
-/-- Bound for the chance that the lazy phase meets a twin or a short list. -/
 noncomputable def errG (κ : ℝ) : Shp → ℝ
   | tip _ => 0
   | join b n l r => errG κ l + errG κ r + (pT (Fin (bins b)) l.cap l.cap n + ((2 * l.cap : ℕ) : ℝ) ^ 2 * κ)
@@ -355,7 +325,7 @@ theorem good_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) 
   simpa only [one_mul] using good_fail_of_tail π res κ hκ 1 le_rfl s hw hb.tail
 
 open Classical in
-/-- Moment of the calls of the lazy phase below a node that must deliver `T` inputs, on good trees. -/
+
 noncomputable def Mo (z : ℝ) (s : Shp) (T : ℕ) : ℝ :=
   𝔼 o : Orc N V s, if Goodn π res s o then z ^ lzy π res s T o else 0
 
@@ -370,8 +340,6 @@ lemma Mo_tip (z : ℝ) (r T : ℕ) : Mo π res z (tip r) T = 1 := by
   rw [← Fintype.expect_const (ι := Orc N V (tip r)) (1 : ℝ)]
   exact expect_congr rfl fun o _ => by rw [← h o]
 
-/-- **Cost recursion.** `A`, `B` bound the moments of the children, `q s` the chance of fewer than `T` pairs
-after `s` half-steps. -/
 private theorem Mo_join_using [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
     (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
     (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j) (q : ℕ → ℝ)
@@ -448,7 +416,6 @@ private theorem Mo_join_using [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ
         exact pr_mono fun h hh => ((lt_tauH _ _ _ _ _).1 hh).2
     _ = _ := by simp [G]
 
-/-- A stopped cost can use a separate residue comparison for each demand. -/
 theorem Mo_join_of_tail [Nonempty V]
     (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp) (ρ : ℝ)
     (hb : ∀ s < l.cap + l.cap, pr (fun h : Fin l.cap ⊕ Fin l.cap → V =>
@@ -465,7 +432,6 @@ theorem Mo_join_of_tail [Nonempty V]
   exact Mo_join_using π res z hz b n T l r hc A B hA hB
     (fun s => ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T) hb hG
 
-/-- Calls of both phases: the lazy ones on a good tree, else at most the hard cap `C`. -/
 theorem total_moment [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (s : Shp) (C : ℕ) (Q : Orc N V s → ℕ)
     (hgood : ∀ o, Goodn π res s o → Q o ≤ lzy π res s 1 o) (hC : ∀ o, Q o ≤ C) :
     𝔼 o, z ^ Q o ≤ Mo π res z s 1 + pr (fun o : Orc N V s => ¬ Goodn π res s o) * z ^ C := by
@@ -480,9 +446,6 @@ theorem total_moment [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (s : Shp) (C : ℕ) (
 
 end
 
-/-! ### One-sided Chebyshev bound for the pair count -/
-
-/-- Second moment of a sum of independent centred terms. -/
 lemma iid_sq {R : Type*} [Fintype R] [Nonempty R] (h : R → ℝ) (h0 : 𝔼 r, h r = 0) : ∀ n : ℕ,
     𝔼 f : Fin n → R, ∑ i, h (f i) = 0 ∧ 𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 2 = n * 𝔼 r, h r ^ 2
   | 0 => by simp
@@ -513,7 +476,6 @@ lemma ex_hit {R : Type*} [Fintype R] [DecidableEq R] (r : R) :
     𝔼 x : R, (if x = r then (1 : ℝ) else 0) = 1 / Fintype.card R := by
   rw [Fintype.expect_eq_sum_div_card]; simp
 
-/-- Variance of the number of pairs. -/
 lemma cnt_var {R : Type*} [Fintype R] [DecidableEq R] [Nonempty R] (n m : ℕ) :
     𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) = 0 ∧
     𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 2

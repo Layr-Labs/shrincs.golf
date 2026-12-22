@@ -2946,7 +2946,6 @@ private theorem getHalfword_mem_shift (s : MachineState) (p d : Word)
   dsimp only
   rw [hbo, hal]
 
-/-- `lhu` from our unpacked fold table at `0x3900` equals `sourceAt (row91 3) c st`. -/
 private theorem s54_fold_lhu {s : MachineState}
     (ro : DataAt (paddedFoldTable (Survive.Fold91.row91 3)) 0x3900 s) {c st n : Nat}
     (hc : c < 22) (lo : 13 ≤ c) (height : st + (n + 1) = 42) :
@@ -3004,8 +3003,6 @@ private theorem s54_fold_lhu {s : MachineState}
     rw [bv_ofNat_add]; exact congrArg (BitVec.ofNat 64) (by omega)
   rw [hadd, BitVec.add_assoc, show (4#64 : Word) + 18446744073709551612#64 = 0#64 by decide, BitVec.add_zero]
 
-/-- Loop `25..40` of `CODE_run_fold_chain`: copies `cnt` pair blocks starting at pair `p0`
-from chain-end slots `k0, k0+1, ...` (`1552 + 16*k` off `x3 = 0x1000`) to `pairA p0, ...`. -/
 private theorem s54_rfc_stage_pairs (v : S54F.Table) (c : Nat) (hc : c ≤ 22) (cnt : Nat) :
     ∀ (p0 k0 : Nat) (s : MachineState),
       p0 + cnt ≤ 10 → cnt > 0 → k0 + 2 * cnt ≤ 20 →
@@ -3831,7 +3828,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
           show (28#64 : Word).toNat % 64 = 28 from rfl, packHdr0_shr28 lf c hlf hc, hlt13_iff,
           decide_eq_false hc13]
         decide
-      -- Helper to finish `rfcPtrHi` from `RFC 41`
+
       have finish41 : ∀ (w : MachineState), w.pc = RFC 41 → w.getReg .x5 = BitVec.ofNat 64 c →
           ∃ u1, SafeSteps s54KgImage w 7 10 u1 ∧ u1.pc = RFC 49 ∧
             u1.getReg .x17 = BitVec.ofNat 64 (0x3900 + (c - 13) * 172 + 42 * 4) ∧
@@ -4972,7 +4969,7 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
     exact go 329 _
   obtain ⟨u3, st3, cy3, hst3, hcy3, hsteps3, hu3_pc, hu3_x2, hu3_x3, hstarts3, hm3⟩ :=
     s54_ht_ntt_safe u2 (coefsOf 329 (joinAns as)) hco_len hu2_pc hu2_x2 hu2_x3 hu2_r0 hu2_r1 hco2
-  -- Helper: memory preservation from `s` to `u3`
+
   have hkeep_u3 : ∀ a : Word,
       (a.toNat < 0x1000 ∨ (0x1020 ≤ a.toNat ∧ a.toNat < 0x4000) ∨ (0x451c0 ≤ a.toNat ∧ a.toNat < 0xfffcb8) ∨ 0xfffd30 ≤ a.toNat) →
       u3.getMem a = s.getMem a := fun a ha =>
@@ -5023,18 +5020,6 @@ end
 
 section
 set_option Elab.async false
-
-/-!
-# VM-Safe `CODE_kg_finish` for `s54KgImage` (`S54KgFinish.lean`)
-
-`CODE_kg_finish` (`s54KgCode` idx `851..929`, 79 words at `S54_PC_kg_finish = 0x1d4c`):
-1. loads the top pair from `64/72(s3)` and `96/104(s3)` and calls `CODE_hash_merge_m` with header
-   `packHdr0 0 KIND_H_HT 3 0 8 0 0` (root `wireHN 3 0 0 8 0 p.1 p.2`);
-2. computes the residue `s4 = pkSumOf p.1 p.2` (divisor `s5 = 5`);
-3. performs the two repetition hashes `wireHRep 3 0 0 8 {0,1}`;
-4. folds the last answer modulo `2^128 - 1` with the residue added (`pkRootOf p a2`),
-   stores it to bytes `32..47` and stops at the `HALT` `ecall` (`t0 = 1`, `a0 = 0`).
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -5389,12 +5374,6 @@ def KG_STEPS : Nat := (5390 + S54Dec.msTrace.res.steps) + 67000000 + KG_SR_STEPS
 
 def KG_BL : Nat := 380854 + KG_SR_BL + 3
 
-/-- **A3 — search contract.** From the state `s54_ht_tree_safe` leaves at `0x18f0` (with the
-leaves `lv` of any run of `htLeavesM seed 3 0 none`), the guest search refines
-`searchP (htCtx 3 0 lv.1) (htShape 3) (htHeight 3)` and arrives at `kg_finish` with what
-`CODE_kg_finish` reads. Corrected version of the former `S54MsSpec`: also assumes the entry
-facts `[0x1030] = [0x1038] = 0` (part of the 64-byte hashed block at `gp`), which `s54_ht_tree_safe`
-now exports. -/
 def S54MsSpec2 : Prop :=
   ∀ (seed : BitVec 128) (lv : List (List Node) × Active) (s : MachineState),
     Out (htLeavesM seed 3 0 none) lv →

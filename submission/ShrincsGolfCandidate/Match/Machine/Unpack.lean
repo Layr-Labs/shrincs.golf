@@ -539,7 +539,7 @@ private theorem fld_enter (s : MachineState) (hp : s.pc = suffixPC 117) :
 
 private theorem fld_ret (s : MachineState) (hp : s.pc = suffixPC 145) (dst : Word)
     (h : s.getReg .x30 &&& ~~~1#64 = dst) : Steps verifyImage s 1 1 (s.setPC dst) := by
-  have hf := (CodeAt.fetch_at codeAt_fieldRet 0 _ rfl s (by simpa using (show s.pc = VF_PC_unpack_sig + 576#64 from hp))).trans
+  have hf := (CodeAt.fetch_at codeAt_fieldRet 0 _ rfl s (by simpa using hp)).trans
     (rfl : decodeInstruction 0x000f0067#32 = some (.base (.JALR .x0 .x30 0)))
   have hs : ordinaryStep s (.base (.JALR .x0 .x30 0)) = some (s.setPC dst) := by
     have z : signExtend12 (0#12) = 0#64 := rfl

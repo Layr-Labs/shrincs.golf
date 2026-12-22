@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6a / S-MERKLE-HASH + S-ROUTE-WALK-CHILD + S-C18-WALK-POST + S-MOD91: shared Merkle hash, child-pair calc, C18/Select batchBuild hoist, caller prep, and mod91; prepareCode tail relocated into freed holes; ours): `searchCode` shares `hitSub` at `0x3318` (`win_jump` at `0x2fc8`); freed 12 words `0x2fcc..0x2ffc` hold `prepLCall`; `rem_step` 32 -> 35, `tryBudget` 80*f -> 84*f.
 -- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): search exit jump at 0x2ffc re-encoded to 0x38cc.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -7,7 +8,11 @@
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Lc: the signer's freed leaf words are cashed whole, 306 words move into the 306-word hole and the image end moves down 1,224 bytes; ours)
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Close the unused search, retry and grid reservations. Share the exhaustion jump and link the refill exit directly to the route entry.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
 
@@ -28,9 +33,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
 def searchCode : List (BitVec 32) :=
-  [0x0440006f#32, 0x0040006f#32, 0xf19fe1ef#32, 0xb78ff06f#32, 0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32,
-  0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32, 0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x55d0106f#32,
-  0x0d10006f#32]
+  [0x0440006f#32, 0x0040006f#32, 0xf19fe1ef#32, 0x1050006f#32] ++
+  FtsSignP.prepLCall ++ [0x00000013#32]
 
 theorem search_fits : searchCode.length ≤ 17 := by decide
 
@@ -46,10 +50,10 @@ private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
   exact run
 
 private theorem win_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
-    {s : MachineState} (pc : s.pc = 0x2ffc) :
+    {s : MachineState} (pc : s.pc = 0x2fc8) :
     Steps im s 1 1 (s.setPC 0x38cc) := by
-  have hf : fetch im s = some (.base (.JAL .x0 0x0008d0#21)) :=
-    (CodeAt.fetch_at hc 16 0x0d10006f#32 rfl s (by rw [pc]; rfl)).trans rfl
+  have hf : fetch im s = some (.base (.JAL .x0 0x000904#21)) :=
+    (CodeAt.fetch_at hc 3 0x1050006f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have run := Steps.of_j hf
   rw [pc] at run
   exact run
@@ -73,22 +77,26 @@ private theorem offer_enter {im : Image} (hc : CodeAt im 0x2fbc searchCode)
     rfl
   exact st1.trans (Steps.step hf2 hs2 (Steps.refl _))
 
-private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
+private theorem hit_exit {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Reader im)
     {s : MachineState} (pc : s.pc = hitPC) (link : s.getReg .x3 = 0x2fc8) {B st e y : Nat}
     (base : s.getReg .x25 + 24#64 = BitVec.ofNat 64 B)
     (ptr : s.getReg .x21 = BitVec.ofNat 64 (B + 24 * y)) (hy : y < 65536)
     (ubase : s.getReg .x27 = BitVec.ofNat 64 UB)
     (fixed : ub s 128 = BitVec.ofNat 64 e) (dest : ub s 136 = BitVec.ofNat 64 (ptU st)) :
-    ∃ t n, n ≤ 16 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x38cc ∧
+    ∃ t n, n ≤ 17 ∧ Steps im s n (n + 3) t ∧ t.pc = 0x38cc ∧
       t.getReg .x24 = w ((prU st e y).1 + 1) ∧ t.getReg .x25 = w ((prU st e y).2 + 1) ∧
       RegsPreserved Retry.hitClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have pre : Steps im s 2 2 (s.setPC 0x2fc8) := rd.hit s pc link
-  have call : CodeAt im 0x2fc8 [0xb78ff06f#32] := CodeAt.sub hc 3 1 (by decide)
-  have step := Retry.jump call 0x1ff378#21 rfl (s := s.setPC 0x2fc8) rfl
-  have enter : Steps im s 3 3 (s.setPC Retry.pickPC) := pre.trans step
-  obtain ⟨t,run,last,xl,xr,g,m⟩ := Retry.hit_shared (ret := 0x2ffc) shared enter
-    (by rw [link]; decide) base ptr hy ubase fixed dest
-  exact ⟨_,14,by decide,run.trans (win_jump hc last),rfl,xl,xr,g,m⟩
+  have pre : Steps im s 2 2 (s.setPC 0x3318) := rd.hit s pc
+  obtain ⟨u, k, hk, run, pu, r24, r25, gu, mu⟩ :=
+    Retry.hitSub_run rd.hitSub (s := s.setPC 0x3318) rfl (ret := 0x2fc8)
+      (by change (s.getReg .x3 + signExtend12 0) &&& ~~~1#64 = 0x2fc8; rw [link]; rfl)
+      base ptr hy ubase fixed dest
+  have jmp := win_jump hc pu
+  refine ⟨u.setPC 0x38cc, 2 + k + 1, by omega, ?_, rfl, r24, r25, gu, mu⟩
+  have hst := (pre.trans run).trans jmp
+  rw [show 2 + (k + 3) + 1 = 2 + k + 1 + 3 by omega] at hst
+  exact hst
+
 
 private theorem frame_writes {s t : MachineState} (h : Route.Frame s t) :
     MemEqOutside searchWrites s t := by
@@ -202,7 +210,7 @@ private theorem rem_step {u m n₀ : Nat} {l r : Tr} {h b : HalfP} {fee : Nat}
 
 private def tryBudget (u : Nat) (l r : Tr) (f n j : Nat) (h : HalfP) : Nat :=
   Route.remaining (u + 2) l h.l + Route.remaining (u + 2) r h.r +
-  83 * f + 58 * n + 13800 * (j + 1) + 58 * max l.cap r.cap + 300
+  84 * f + 58 * n + 13800 * (j + 1) + 58 * max l.cap r.cap + 300
 
 private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n : Nat) (h : HalfP)
     (t : MachineState) (z : Answer) (_cost blocks : Nat) : Prop :=
@@ -212,7 +220,7 @@ private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n
     Candidate u t a b x y ∧ z = chosen a b x y ans ∧
     WDigs t ((decodeHWotsTarget 0 cr ans).getD []) (htL 0))
 
-private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) (rd : Reader im)
+private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (rd : Reader im)
     (hw : Walk.At im) (hr : Route.At im) (hb : Guard.Blocks im)
     {gd : GoodDigest} {o : FtsSignP.OwnerOut} {cr m n₀ : Nat} {l r : Tr}
     (eq : ftsShape gd.pos.uLog = .join m n₀ l r)
@@ -313,7 +321,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
           rw [eqp, prU] at valid
           split at valid <;> simp only at valid <;> omega
         obtain ⟨t₂, n₂, hn₂, stHit, pc₂, xl, xr, gr, mr⟩ :=
-          hit_exit hc shared rd pc₁ link base ptr hy ubase fixed dest
+          hit_exit hc rd pc₁ link base ptr hy ubase fixed dest
         have mem_u1' : MemEqOutside (rootRange 0xf90000) u₁ t₂ :=
           fun a ha => (mr a).trans (mem_u1 a ha)
         have w3 : MemEqOutside searchWrites s t₂ := fun a ha => (mr a).trans (w2 a ha)
@@ -368,7 +376,7 @@ private theorem fts_shape_spec {u : Nat} (hu : 4 ≤ u) (hv : u ≤ 6) :
 
 end RvsSearch
 
-theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : CodeAt im Retry.pickPC Retry.hitCode) : SearchSpec im := by
+theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) : SearchSpec im := by
   intro rd hw hr hb gd o s cr ready hcr fix hcnt hskip
   have env := ready.env
   obtain ⟨m, l, r, eq, lcap, rcap, hbud⟩ := RvsSearch.fts_shape_spec env.lo env.hi
@@ -379,7 +387,7 @@ theorem search_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared : Cod
     rw [eq] at tree
     exact ⟨Route.StateAt.initial tree, Z.even_init (.join m (mTop 4) l r),
       indexed_init (.join m (mTop 4) l r)⟩
-  have run := RvsSearch.try_run hc shared rd hw hr hb eq shape hcr (l.cap + r.cap + 1)
+  have run := RvsSearch.try_run hc rd hw hr hb eq shape hcr (l.cap + r.cap + 1)
     env ready.pc ready.here live₀ rfl fix hcnt hskip (by decide) (by decide) (by decide)
     (by simp [Route.initial])
   dsimp only at run

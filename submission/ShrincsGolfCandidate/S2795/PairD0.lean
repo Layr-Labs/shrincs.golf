@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairTwo
-/-! The step D0: `d0_step` and `absorb`. -/
+
 namespace P512S
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
@@ -41,7 +41,6 @@ theorem cs3 {x y z x' y' z' n n' : ℚ} (h0 : 0 ≤ n) (h0' : 0 ≤ n') (h : 4 *
   have := mul_le_mul h h' (by positivity) (by positivity)
   nlinarith [sq_nonneg (x * y' - y * x'), sq_nonneg (x * z' - z * x'), sq_nonneg (y * z' - z * y')]
 
-/-- **Step D0.** Two targets with different last leaves, one middle round. -/
 theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ κ' : ℚ} {W X NW NX : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (tW : TabOk q κ W) (tX : TabOk q κ' X)
     (nW : NextOk KD q κ W NW) (nX : NextOk KD q κ' X NX) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -68,7 +67,7 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   rw [e]
   refine (umean_mono fun l => ?_).trans_eq (umean_const Leaf _)
   have pp : ∀ l m r, 0 ≤ pr p t l r * pr p t' m r := fun l m r => mul_nonneg (pr_nonneg _ _ _ _) (pr_nonneg _ _ _ _)
-  -- same leaf
+
   have S : V l l ≤ (fs.map fun f => mrg K1 f (sA p t) (sB p t) (sA p t') (sB p t') * f.v ^ (sH p t + sH p t') *
       f.u ^ (clC p t t').card).sum := by
     have step : V l l ≤ umean (I → Leaf) fun r => (fs.map fun f => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -97,7 +96,7 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
       simp only [List.map_cons, List.sum_cons]
       rw [umean_add]
       exact add_le_add (same hI h1 p ht l (hf f (by simp))) (ih fun f hm => hf f (by simp [hm]))
-  -- different leaves
+
   have Dm : ∀ m ∈ univ.erase l, V l m ≤
       alK KD κ W q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ W q (dvl l m) (sA p t') (sB p t') (sH p t') +
       alK KD κ' X q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ' X q (dvl l m) (sA p t') (sB p t') (sH p t') := fun m hm => by
@@ -152,7 +151,6 @@ theorem cs_list {α : Type*} (fs : List α) (s s' : α → ℚ) {x y g g' : ℚ}
   refine mul_le_mul h h' (add_nonneg (sq_nonneg _) (List.sum_nonneg ?_)) (sq_nonneg _)
   simp only [List.mem_map]; rintro _ ⟨a, _, rfl⟩; positivity
 
-/-- **Absorbing the merge terms** into the second table. -/
 theorem absorb {q : ℕ} {K1 : ℕ → ℕ → ℕ → ℚ} {W X G : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (k0 : ∀ a b x, 0 ≤ K1 a b x)
     (X0 : ∀ a b h, a + b + h ≤ q → 0 ≤ X a b h) (G0 : ∀ a b h, a + b + h ≤ q → 0 ≤ G a b h)
     (S : Fam → Tab) (hS : ∀ f ∈ fs, ∀ a b h, a + b + h ≤ q → 0 ≤ S f a b h)

@@ -155,7 +155,6 @@ open ShrincsGolfCandidate.S2795.Transfer (calls_map)
 
 namespace BudU.Again
 
-/-- All three programs return the ideal answer and cover its query count. -/
 theorem program (h : Hash) (p : Program) (i : Input Sizes69 p) :
     Dom h (idealProgramS searchP (againU fullUP) p i) (idealProgram p i) := by
   cases p with

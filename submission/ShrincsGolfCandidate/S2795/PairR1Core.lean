@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1Def
-/-! Round 1: class moves, local laws on the full signature space, means of the round-2 tables. -/
+
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -19,7 +19,6 @@ theorem card1G (p : I → Own1 n) (t : Own1 n) : (c1G p t).card = s1A p t + s1B 
 theorem card1L (p : I → Own1 n) (t : Own1 n) : (c1L p t).card = s1A p t + s1B p t + s1H p t := by
   rw [← card1G]; unfold s1H; have := card_le_card (c1G_sub p t); omega
 
-/-- The second and third octal digits agree: same `x mod 4`, same leaf. -/
 theorem nx_low (o t : Own1 n) (a l : L16) : (nx1 o a).2 = (nx1 t l).2 ↔ o.2.val % 4 = t.2.val % 4 ∧ a = l := by
   simp only [nx1, Prod.ext_iff, Fin.ext_iff]
   constructor
@@ -31,7 +30,7 @@ theorem nx_eq (o t : Own1 n) (a l : L16) : nx1 o a = nx1 t l ↔ (o.1.val % 2 = 
   constructor
   · rintro ⟨h1, h2, h3⟩; omega
   · rintro ⟨⟨h1, h2⟩, h3⟩; rw [h1, h2, h3]; exact ⟨rfl, rfl, rfl⟩
-/-- The last digit agrees: leaf `l` or `l + 8`. -/
+
 theorem nx_last (o t : Own1 n) (a l : L16) : (nx1 o a).2.2 = (nx1 t l).2.2 ↔ a ∈ ({l, l + 8} : Finset L16) := by
   simp only [nx1, mem_insert, mem_singleton, Fin.ext_iff, Fin.val_add]
   have : (8 : L16).val = 8 := rfl
@@ -45,7 +44,6 @@ theorem pair8 (l : L16) : ({l, l + 8} : Finset L16) = {l} ∪ {l + 8} := insert_
 theorem compl_hs {S T : Finset I} (h : S ⊆ T) (P : Finset L16) (r : I → L16) : hs T P r = hs S P r + hs (T \ S) P r := by
   rw [← hs_union disjoint_sdiff, union_sdiff_of_subset h]
 
-/-- **Move to round 2.** -/
 theorem state1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) :
     sA (fun i => nx1 (p i) (r i)) (nx1 t l) = hs (c1G p t) {l} r ∧
     sB (fun i => nx1 (p i) (r i)) (nx1 t l) = hs (c1L p t \ c1G p t) {l} r ∧
@@ -64,7 +62,6 @@ theorem state1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) :
   unfold sA sB sH
   refine ⟨e1, ?_, ?_, e3⟩ <;> omega
 
-/-! ### Coverage averaged over the words -/
 noncomputable def pr1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) : ℚ := umean (I → Wd1) fun v => frc1 p t l r v
 noncomputable def pr2 (p : I → Own1 n) (t : Own1 n) (l m : L16) (r : I → L16) : ℚ := umean (I → Wd1) fun v => frc1 p t l r v * frc1 p t m r v
 
@@ -75,7 +72,6 @@ theorem card_own1 (p : I → Own1 n) (t : Own1 n) : (own1 p t).card = s1A p t :=
   · intro i hi; exact ⟨⟨i, c1A_sub p t hi⟩, by simpa [own1, c1A] using hi, rfl⟩
 theorem hs_in (G : Finset I) (P : Finset L16) (r : I → L16) : hs univ P (fun i : G => r i.val) = hs G P r := card_in G fun i => r i ∈ P
 
-/-! ### Independence and conditioning -/
 theorem indep2 {A B C : Type} [Fintype A] [Nonempty A] {S T : Finset I} {f : (I → A) → B} {g : (I → A) → C} (hf : Dep S f) (hg : Dep T g)
     (h : Disjoint S T) (Ψ : B → C → ℚ) : umean (I → A) (fun r => Ψ (f r) (g r)) = umean (I → A) fun r => umean (I → A) fun r' => Ψ (f r) (g r') := by
   obtain ⟨a⟩ := ‹Nonempty A›
@@ -112,7 +108,6 @@ theorem sum_w3 {P Q : Finset L16} (h : Disjoint P Q) (x y z : ℚ) : ∑ a, w3 P
   simp only [e, sum_add_distrib, sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, card_univ, Fintype.card_fin]
   push_cast; ring
 
-/-- Mean of the weight product over a class. -/
 theorem mean_w3 {P Q : Finset L16} (h : Disjoint P Q) (x y z : ℚ) (S : Finset I) :
     umean (I → L16) (fun r => x ^ hs S P r * y ^ hs S Q r * z ^ (S.card - hs S P r - hs S Q r)) =
       ((P.card * x + Q.card * y + (16 - P.card - Q.card) * z) / 16) ^ S.card := by
@@ -127,7 +122,6 @@ theorem mean_tri1 {l m : L16} (h : l ≠ m) (φ : L16 → ℚ) (hl : φ l = 1) (
   have : ∑ a, φ a = φ l + φ m + ∑ a ∈ ({l} ∪ {m})ᶜ, φ a := by rw [← sum_add_sum_compl ({l} ∪ {m}), sum_union d]; simp
   rw [this, hl, hm]; simp only [sum_singleton, hl, hm, Fintype.card_fin]; push_cast; congr 1; ring
 
-/-- Value of a round-2 table for `x` hits of the group; `H` and `O` are the other classes. -/
 def Zt (U : Tab) (H O : Finset I) (l : L16) (x : ℕ) (r : I → L16) : ℚ := U x (hs H {l} r) (hs H {l + 8} r + hs O {l, l + 8} r)
 
 theorem Zt_dep (U : Tab) (H O : Finset I) (l : L16) (x : ℕ) : Dep (H ∪ O) (Zt U H O l x) := fun r r' h => by
@@ -159,7 +153,6 @@ theorem mean_Z0 (U : Tab) {H O : Finset I} (d : Disjoint H O) (l : L16) (x : ℕ
   simp only [one_pow, one_mul] at this
   rw [this]; norm_num
 
-/-- Table steps. -/
 theorem y_mono {q : ℕ} {Y : Tab} (h : YOk q Y) (x : ℕ) {j j' k k' : ℕ} (hj : j ≤ j') (hk : k ≤ k') (hq : x + j' + k' ≤ q) : Y x j k ≤ Y x j' k' := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le hj
   obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hk
@@ -192,13 +185,11 @@ theorem Zt_up {q : ℕ} {Y : Tab} (hY : YOk q Y) {H O : Finset I} {l : L16} {x :
   rw [hs_pair] at c1
   exact y_mono hY x (hs_up H _ r i a b h1) (add_le_add (hs_up H _ r i a b h2) (hs_up O _ r i a b h0)) (by omega)
 
-/-- Two leaf pairs: negative association. -/
 theorem Zt_neg {q : ℕ} {Y : Tab} (hY : YOk q Y) {H O : Finset I} {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8) {x z : ℕ}
     (hx : x + H.card + O.card ≤ q) (hz : z + H.card + O.card ≤ q) :
     umean (I → L16) (fun r => Zt Y H O l x r * Zt Y H O m z r) ≤ umean (I → L16) (Zt Y H O l x) * umean (I → L16) (Zt Y H O m z) :=
   na {l, l + 8} (H ∪ O) (Zt_dep _ _ _ _ _) (Zt_dep _ _ _ _ _) (Zt_up hY hx subset_rfl) (Zt_up hY hz (by revert h1 h2; revert l m; decide))
 
-/-! ### Splitting over the hits of the group -/
 theorem split1 {G T : Finset I} (d : Disjoint G T) (l : L16) {c : (I → L16) → ℚ} (hc : Dep G c) {R : ℕ → (I → L16) → ℚ} (hR : ∀ x, Dep T (R x)) :
     umean (I → L16) (fun r => c r * R (hs G {l} r) r) =
       ∑ x ∈ range (G.card + 1), umean (I → L16) (fun r => if hs G {l} r = x then c r else 0) * umean (I → L16) (R x) := by
@@ -226,7 +217,6 @@ theorem split2 {G T : Finset I} (d : Disjoint G T) {l m : L16} (hlm : l ≠ m) {
   rw [umean_sum]
   exact sum_congr rfl fun z _ => indep (fun r r' h => by rw [hs_dep G _ r r' h, hs_dep G _ r r' h, hc r r' h]) (hR x z) d
 
-/-- Two groups. -/
 theorem splitG {G G' T : Finset I} (dG : Disjoint G G') (d : Disjoint (G ∪ G') T) (l m : L16) {c c' : (I → L16) → ℚ} (hc : Dep G c) (hc' : Dep G' c')
     {R : ℕ → ℕ → (I → L16) → ℚ} (hR : ∀ x z, Dep T (R x z)) :
     umean (I → L16) (fun r => c r * c' r * R (hs G {l} r) (hs G' {m} r) r) = ∑ x ∈ range (G.card + 1), ∑ z ∈ range (G'.card + 1),

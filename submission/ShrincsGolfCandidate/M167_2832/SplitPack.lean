@@ -7,13 +7,10 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.IntervalCases
 
-/-! # Packed lists of naturals: slots of `W` bits (`SplitPack.lean`) -/
-
 namespace ShrincsGolfCandidate.M167_2832.SplitPack
 
 open Finset
 
-/-- Slot `i` of width `W` holds `f i`. -/
 def pack (W n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ i ∈ range n, f i * (2 ^ W) ^ i
 
 variable {W : ℕ}
@@ -60,7 +57,6 @@ theorem pack_add (n : ℕ) (f g : ℕ → ℕ) : pack W n f + pack W n g = pack 
 theorem pack_mul (n c : ℕ) (f : ℕ → ℕ) : pack W n f * c = pack W n fun i => f i * c := by
   unfold pack; rw [sum_mul]; exact sum_congr rfl fun i _ => by ring
 
-/-- `n` slots equal to 1. -/
 def ones (W n : ℕ) : ℕ := (2 ^ (W * n) - 1) / (2 ^ W - 1)
 
 theorem ones_eq (hW : 0 < W) (n : ℕ) : ones W n = pack W n fun _ => 1 := by
@@ -92,7 +88,6 @@ private theorem div_land {s : ℕ} (hs : s ≤ W) {a : ℕ} (b d : ℕ) (ha : a 
   · simp only [h1, if_false, show ¬ i + s < W by omega]
     rw [show i + s - W = i - W + s by omega]
 
-/-- Slotwise division by `2 ^ s`, rounded up. -/
 theorem pack_ceil {s : ℕ} (hs : s ≤ W) : ∀ (n : ℕ) {f : ℕ → ℕ}, (∀ i < n, f i + (2 ^ s - 1) < 2 ^ W) →
     ((pack W n f + pack W n fun _ => 2 ^ s - 1) / 2 ^ s) &&& (pack W n fun _ => 2 ^ (W - s) - 1) =
       pack W n fun i => (f i + (2 ^ s - 1)) / 2 ^ s
@@ -106,11 +101,9 @@ theorem pack_sum {J : Type*} (S : Finset J) (n : ℕ) (f : J → ℕ → ℕ) :
     ∑ j ∈ S, pack W n (f j) = pack W n fun i => ∑ j ∈ S, f j i := by
   unfold pack; simp_rw [sum_mul]; exact sum_comm
 
-/-- Slot `i` of the product of a reversed kernel and a list of `n` values. -/
 def cv (D n : ℕ) (w v : ℕ → ℕ) (i : ℕ) : ℕ :=
   ∑ b ∈ range (D + 1), w b * if D ≤ i + b ∧ i + b < D + n then v (i + b - D) else 0
 
-/-- Product of a reversed kernel and a packed list. -/
 theorem conv (D n : ℕ) (w v : ℕ → ℕ) :
     (∑ b ∈ range (D + 1), w b * (2 ^ W) ^ (D - b)) * pack W n v = pack W (D + n) (cv D n w v) := by
   unfold pack cv

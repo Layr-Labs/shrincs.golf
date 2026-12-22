@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6a / S-MERKLE-HASH + S-ROUTE-WALK-CHILD + S-C18-WALK-POST + S-MOD91: shared Merkle hash, child-pair calc, C18/Select batchBuild hoist, caller prep, and mod91; prepareCode tail relocated into freed holes; ours): `batchMatchCodeP6` replaces hoisted `batchBuildCodeP5` with `twinsSetupP6 ++ twinsUpP6`; `Installed`/`batch_match_runP5`/`batchRunP5`/`signer` run hoisted `batchBuildCodeK6` + branch at `base+1912`; `orderTail[9]` retargeted to `0x4b78`; `batchFreshCodeP6`/`rowsCodeP6`/`useCodeP6`/`use_run_countedP6` share `packSub`/`hashRedSub` and house `ownerBLV0`.
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -11,7 +12,10 @@
 -- Modified 2026-12-19 (Yukon, R-b1: the books generator derives each record's head and Hd from the layer header; idea: RKursatV, submission 0ba8e4cd): `orderTail`'s 10 pad words hold `Lz.bP`.
 -- Modified 2026-12-19 (Yukon, K13R: one shared keygen left-entry load/reduce body; idea: RKursatV, submission 0ba8e4cd)
 -- Modified 2026-12-19 (Yukon, K6R: one shared keygen row-mark body; idea: RKursatV, submission 0ba8e4cd)
+-- Modified 2026-12-19 (Yukon, R-t1: shared twins check): `Select.codeW`, `Exit`, `Installed.leave`/`batch` as exits (sp ≥ 0xfa0000), `installW`/`linkW`; the signer's dispatchers `dfailCode`/`d2Code` (`fail_hi`, `ret_hi`, `fail_lo`, `ret_lo`); `lazy_run`/`finish`/`continuation`/`signer` take `0xfa0000 ≤ sp`.
 -- Modified 2026-12-19 (Yukon, R-s: the top search's program copy jumps to the shared one; the paths head moves into its words; idea: Yukon K5): `Continuation` reserves 10 steps; `handlersB` gives `HandlersB (topBudget-4)`; `child_room` +12.
+-- Modified 2026-12-18 (Yukon, R-p1: the grid put shares the walk's copy via an sp dispatcher)
+-- R-p1: the keygen walk keeps its loop word; `ms_core` gets `body_of`/`loop_back` and sp 0xfed310.
 -- Modified 2026-12-18 (Yukon, K6: the keygen book is unpacked straight to 0xfff690 from a stream above it, no book move; idea: kasimir47, submission 6439128f): the key generator is 1726 words + 370 data bytes, 7274 bytes.
 -- Modified 2026-12-18 (Yukon, R-e: one walk copy, chains block in the lower search's old walk words; idea: RKursatV, submission 9f8877ef): `Routed` may change x3; `Continuation` reserves 6 route steps (`handlersR`); `child_room` +8.
 -- Modified 2026-12-18 (Yukon, R-d header part: the header block moves into the freed third `CODE_sort` copy at 0x3dc4; idea: iwantaname21, submission b2b61243; extended by Yukon): `orderTail` is the header block `hlpHeader` and 10 pad words.
@@ -21,9 +25,23 @@
 -- Modified 2026-12-18 (Yukon, X8: keygen stage falls through into the glue, table body inline; keygen fall-through: iwantaname21, submission 733dc9e1): keygen 1,741 words, 7,337 bytes.
 -- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): the key generator is 1744 words, 7349 bytes.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
+-- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
+-- Modified 2026-12-17 (Yukon, keygen v5): the keygen leaf runs its plain and absorbing pairs in one loop; calls go through x8 and the loops stop at an end pointer in x15.
+-- Modified 2026-12-17 (Yukon, keygen v4): keygen chain calls run in three counted loops; x14, x15 and x9 walk the pairs, the passes and the roots.
+-- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
+-- Modified 2026-12-17 (Yukon, keygen d72): the keygen schedule calls the selector's sorter; its duplicate copy is gone.
+-- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
+-- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); the restored header lines are those of the replaced PR 1006 version.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Start from the book and descriptors of @prasincs PR 982, then regenerate the NTT table.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Compute the original table at runtime. Charge both relocation jumps, every table
+-- record and all front-end costs in the key generation simulation.
+-- Modified 2026-12-16 (Yukon, packed data): sizes and data base for the packed key-generator data segment; the installed book and descriptors are compared with the unpacked region by a kernel evaluation.
 import ShrincsGolfCandidate.Match.Machine.NttLink
 import ShrincsGolfCandidate.Match.Machine.Lz
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
@@ -370,22 +388,34 @@ def batchBuildCodeP5 : List (BitVec 32) := [
   0x0303d393#32,0x0077aa23#32,0x01035313#32,0x0013be93#32,0x40660f33#32,0x03df0f33#32,
   0x01e30333#32,0x01031313#32,0x00c36333#32,0x006e2223#32,0x00258593#32,0xfbdff06f#32]
 
-/-- The signer returns to the schedule after building a bucket list. Compare
-the row address with stateAddr 1 to distinguish a root from an interior node. -/
-def buildDispatch : List (BitVec 32) := [0x00040337#32, 0x04030313#32, 0x04649263#32, 0x000a8513#32, 0xab9ff06f#32]
-
-def buildRootArgsCodeP5 : List (BitVec 32) := [0x53c0006f#32, 0x000c0613#32, 0x00000893#32]
+def buildRootArgsCodeP5 : List (BitVec 32) := [
+  0x000a8513#32,0x000c0613#32,0x00000893#32]
 
 def batchRootCodeP5 : List (BitVec 32) := [
   0x00060c63#32,0x12500eef#32,0x00035383#32,0x00039a63#32,0x0147e603#32,0xfedff06f#32]
 
+def twinsSetupP6 : List (BitVec 32) := [
+  0x001c9513#32,0x01950533#32,0x00351513#32,0x01550533#32,0x000a8593#32,0x00a40637#32,
+  0x00a41293#32,0x00560633#32,0xc61ff06f#32]
+
+def twinsUpP6 : List (BitVec 32) := [
+  0x00100293#32,0x00540e63#32,0x00147313#32,0x00031663#32,0x00140413#32,0x2880006f#32,
+  0x00145413#32,0xfe5ff06f#32,0x8f5ff06f#32]
+
+def batchBuildCodeK6 : List (BitVec 32) := [
+  0x05458463#32,0x0005d603#32,0x3f400eef#32,0x00030e13#32,0x004e6303#32,0x03031393#32,
+  0x0303d393#32,0x0077aa23#32,0x01035313#32,0x0013be93#32,0x40660f33#32,0x03df0f33#32,
+  0x01e30333#32,0x01031313#32,0x00c36333#32,0x006e2223#32,0x00258593#32,0xfbdff06f#32]
+
 def batchMatchCodeP5 := batchBuildCodeP5 ++ buildRootArgsCodeP5 ++ batchRootCodeP5
+
+def batchMatchCodeP6 := twinsSetupP6 ++ twinsUpP6 ++ buildRootArgsCodeP5 ++ batchRootCodeP5
 
 def leftBodyP5 := batchLeftPrepareCode ++ indexCode ++ [0x000e8067#32]
 
 def body : List (BitVec 32) := [
   0x0c0c0a63#32,0x00100d13#32,0x00040937#32,0x000609b7#32,0x0589bc23#32,0x0799bc23#32,
-  0x00200413#32,0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x4940006f#32,
+  0x00200413#32,0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x0084ea83#32,
   0x020d0063#32,0x0184ec83#32,0x000a8693#32,0x00eda537#32,0x00ef25b7#32,0x00000893#32,
   0x090000ef#32,0x08089463#32,0x22c000ef#32,0x00080e63#32,0x00141413#32,0x00541393#32,
   0x013383b3#32,0x00f3bc23#32,0x0303bc23#32,0xfb1ff06f#32,0x00100293#32,0x04540c63#32,
@@ -394,10 +424,7 @@ def body : List (BitVec 32) := [
   0x01000a93#32,0x00100b13#32,0x2000ebb7#32,0x300b8b93#32,0x00068c13#32,0x00002cb7#32,
   0x00400a13#32,0x00000993#32,0x2440006f#32,0x00100513#32]
 
-def visitLoad : List (BitVec 32) := [0x0084ea83#32, 0xb60d56e3#32]
-
 structure Link (im : Image) (base : Word) : Prop where
-  loadSite : CodeAt im (base+1216) visitLoad
   code : CodeAt im base body
   sort : CodeAt im (base+216) CODE_sort
   unpack : CodeAt im (base+636) twinsUnpack
@@ -406,9 +433,7 @@ shrincs_block bgate := symRun ⟨true⟩ ((body.drop 0).take 1) 0x1000#64 1
 shrincs_block bmode := symRun ⟨true⟩ ((body.drop 1).take 1) 0x1000#64 1
 shrincs_block binit := symRun ⟨true⟩ ((body.drop 2).take 5) 0x1000#64 5
 shrincs_block bvisit := symRun ⟨true⟩ ((body.drop 7).take 4) 0x1000#64 4
-shrincs_block btoLoad := symRun ⟨true⟩ ((body.drop 11).take 1) 0x1000#64 1
-shrincs_block bbase := symRun ⟨true⟩ visitLoad 0x1000#64 2
-shrincs_block bsplit := symRun ⟨true⟩ ((body.drop 12).take 1) 0x1000#64 1
+shrincs_block bbase := symRun ⟨true⟩ ((body.drop 11).take 2) 0x1000#64 2
 shrincs_block bargs := symRun ⟨true⟩ ((body.drop 13).take 5) 0x1000#64 5
 shrincs_block btest := symRun ⟨true⟩ ((body.drop 19).take 1) 0x1000#64 1
 shrincs_block bindex := symRun ⟨true⟩ ((twinsUnpack.drop 0).take 6) 0x1000#64 6
@@ -644,43 +669,22 @@ theorem back (hc : Link im base) (pc : s.pc = base+112) {b : Nat} (hb : b < 2)
     simp [W,Nat.shiftRight_eq_div_pow]; omega
 
 theorem load (hc : Link im base) (pc : s.pc = base+44)
-    (flag : s.getReg .x26 = 0 ∨ s.getReg .x26 = 1)
     (row : s.getReg .x9 = W (stateAddr i)) (hi : i < 2048)
     (addr : (extractWord32 (s.getMem (W (stateAddr i+8))) 0).toNat = eb) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = (if s.getReg .x26 = 0 then base+80 else base+52) ∧
+    ∃ t, Steps im s 2 2 t ∧ t.pc = (if s.getReg .x26 = 0 then base+80 else base+52) ∧
       RegsPreserved [.x21] s t ∧ (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x21 = W eb := by
-  have jump := symRun_reloc btoLoad rfl (CodeAt.sub hc.code 11 1 (by decide)) s pc trivial
-  let u := btoLoad.res.st.toState s (btoLoad.res.pc.eval s + ((base+44)-4096#64))
-  have pu : u.pc = base+1216 := bv_reloc_off base 44 5268 1216 rfl
-  have run := symRun_reloc bbase rfl hc.loadSite u pu (by
-    have r : u.getReg .x9 = W (stateAddr i) := row
-    simp only [Result.obligs,bbase.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,r,W,stateAddr,
+  have run := symRun_reloc bbase rfl (CodeAt.sub hc.code 11 2 (by decide)) s pc (by
+    simp only [Result.obligs,bbase.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,row,W,stateAddr,
       accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
       BitVec.toNat_ofNat]
     omega)
-  let v := bbase.res.st.toState u (bbase.res.pc.eval u + ((base+1216)-4096#64))
-  have pv : v.pc = base+48 := by
-    have eq : bbase.res.pc.eval u = 2928#64 := by
-      have f : u.getReg .x26 = 0 ∨ u.getReg .x26 = 1 := flag
-      rcases f with h | h <;> simp only [bbase.res,E.eval,h] <;> decide
-    change bbase.res.pc.eval u + _ = _
-    rw [eq]; exact bv_reloc_off base 1216 2928 48 rfl
-  have last := symRun_reloc bsplit rfl (CodeAt.sub hc.code 12 1 (by decide)) v pv trivial
-  refine ⟨_,(jump.trans run).trans last,?_,?_,fun _ => rfl,?_⟩
+  refine ⟨_,run,?_,SymState.regsPreserved rfl s _,fun _ => rfl,?_⟩
   · rw [SymState.toState_pc]
-    change (if s.getReg .x26 == 0#64 then 4128#64 else 4100#64) + _ = _
+    change (if s.getReg .x26 == 0#64 then 4132#64 else 4104#64) + _ = _
     by_cases h : s.getReg .x26 = 0
-    · simpa [h] using bv_reloc_off base 48 4128 80 rfl
-    · simpa [show s.getReg .x26 ≠ 0#64 from h] using bv_reloc_off base 48 4100 52 rfl
-  · have g1 : RegsPreserved [] s u := SymState.regsPreserved rfl s _
-    have g2 : RegsPreserved [.x21] u v := SymState.regsPreserved rfl u _
-    have g : RegsPreserved [.x21] s v := g1.trans g2 (by decide) (by decide)
-    exact g.trans
-      (SymState.regsPreserved (clob := []) rfl v _) (by decide) (by decide)
-  · change v.getReg .x21 = _
-    have r : u.getReg .x9 = W (stateAddr i) := row
-    have m : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
-    simp only [v,SymState.toState_getReg,bbase.res,RegFile.get,E.eval,BinOp.eval,r,m,W,bv_ofNat_add (stateAddr i) 8]
+    · simpa [h] using bv_reloc_off base 44 4132 80 rfl
+    · simpa [show s.getReg .x26 ≠ 0#64 from h] using bv_reloc_off base 44 4104 52 rfl
+  · simp only [SymState.toState_getReg,bbase.res,RegFile.get,E.eval,BinOp.eval,row,W,bv_ofNat_add (stateAddr i) 8]
     rw [← addr,W]
     apply BitVec.eq_of_toNat_eq
     simp [UnOp.eval,LoadKind.fromWord]
@@ -911,14 +915,14 @@ variable {im : Image} {base : Word} {s t u orig : MachineState} {i j eb n : Nat}
 theorem gate (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.width)
     (room : d.capacity i ≤ 10260) (a : ListAt d active s i es)
     (pc : s.pc = base+28) (atRow : At s i) (flag : s.getReg .x26 = mode active) :
-    ∃ t k, k ≤ charge active (d.capacity i)+8 ∧ Steps im s k k t ∧
+    ∃ t k, k ≤ charge active (d.capacity i)+6 ∧ Steps im s k k t ∧
       t.pc = (if bad active es then base+212 else base+80) ∧
       At t i ∧ t.getReg .x26 = mode active ∧ t.getReg .x20 = W (cell i) ∧ t.getReg .x21 = W (d.entry i) ∧
       t.getReg .x2 = s.getReg .x2 ∧ Keep d active s t ∧
       MemEqOutside [(d.entry i,d.entry i+24*d.capacity i),(0xeda000,0xf0a000)] s t := by
   have b := d.bounds
   obtain ⟨v,rv,pv,gv,mv,addr,slot⟩ := visit hc pc atRow
-  obtain ⟨w,rw',pw,gw,mw,ptr⟩ := load hc pv (by rw [gv _ (by decide),flag]; cases active <;> simp [mode]) addr (by omega) (eb := d.entry i) (by rw [mv]; exact a.ptr)
+  obtain ⟨w,rw',pw,gw,mw,ptr⟩ := load hc pv addr (by omega) (eb := d.entry i) (by rw [mv]; exact a.ptr)
   have g : RegsPreserved [.x9,.x20,.x21] s w := gv.trans gw (by decide) (by decide)
   have m (p : Word) := (mw p).trans (mv p)
   have atW : At w i := ⟨(g _ (by decide)).trans atRow.id,(g _ (by decide)).trans atRow.table,
@@ -927,7 +931,7 @@ theorem gate (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.widt
   have x20 := (gw _ (by decide)).trans slot
   rw [gv _ (by decide),flag] at pw
   cases active
-  · exact ⟨w,8,le_rfl,rv.trans rw',by simpa [mode,bad] using pw,atW,f,x20,ptr,
+  · exact ⟨w,6,le_rfl,rv.trans rw',by simpa [mode,bad] using pw,atW,f,x20,ptr,
       g _ (by decide),Keep.same m,fun p _ => m p⟩
   · obtain ⟨t,k,bill,run,pt,gt,keep,mem⟩ := sort hc h il ih room (a.move h il ih (Keep.same m))
       (by simpa [mode] using pw) ((gw _ (by decide)).trans addr) ptr
@@ -944,7 +948,7 @@ theorem row (hc : Link im base) (h : d.Valid) (il : 2 ≤ i) (ih : i < 2*d.width
     (room : d.capacity i ≤ 10260) {tip : Bool}
     (a : ListAt d active s i (es.mapIdx (record tip))) (sel : j < es.length)
     (pc : s.pc = base+28) (atRow : At s i) (flag : s.getReg .x26 = mode active) (ix : Index s i j) :
-    ∃ t k, k ≤ charge active (d.capacity i)+27 ∧ Steps im s k k t ∧
+    ∃ t k, k ≤ charge active (d.capacity i)+25 ∧ Steps im s k k t ∧
       Frame d i s t ∧ Keep d active s t ∧ t.getReg .x26 = mode active ∧
       (if bad active es then t.pc = base+212 else RowEnd base t i j (record tip j (es.getD j default))) := by
   have b := d.bounds
@@ -1125,7 +1129,7 @@ def rootTail : List (BitVec 32) := [
   0x00000513#32,0xe69ff06f#32,0x00060c13#32,0x00038c93#32,0x00000d13#32,0xd91ff06f#32]
 
 def code (ret : BitVec 32) (tail : List (BitVec 32)) :=
-  (body ++ ([ret,0x2440006f#32] ++ (CODE_sort ++ (batchMatchCodeP5 ++ (rootTail ++ (twinsUnpack ++ (pubSub ++ ownerHoleS2))))))) ++ tail
+  (body ++ ([ret,0x2440006f#32] ++ (CODE_sort ++ (batchMatchCodeP6 ++ (rootTail ++ (twinsUnpack ++ (pubSub ++ ownerHoleS2))))))) ++ tail
 
 theorem code_length (ret : BitVec 32) (tail : List (BitVec 32)) :
     (code ret tail).length = 198 + tail.length := List.length_append
@@ -1133,9 +1137,9 @@ theorem code_length (ret : BitVec 32) (tail : List (BitVec 32)) :
 def Return (base stop : Word) (w : BitVec 32) :=
   ∃ off, decodeInstruction w = some (.base (.JAL .x0 off)) ∧ base+208+signExtend21 off = stop
 
-/-- Yukon R-t1 + P5a: the selector with both exit words as parameters (`S-MOD-SELECT` + `S-TWINS-16W` + `pubSub` + `ownerHoleS2`). -/
+/-- Yukon R-t1 + P5a + P6a: the selector with both exit words as parameters (`batchMatchCodeP6` houses `twinsSetupP6 ++ twinsUpP6`). -/
 def codeW (ret bat : BitVec 32) (tail : List (BitVec 32)) :=
-  (body ++ ([ret,bat] ++ (CODE_sort ++ (batchMatchCodeP5 ++ (rootTail ++ (twinsUnpack ++ (pubSub ++ ownerHoleS2))))))) ++ tail
+  (body ++ ([ret,bat] ++ (CODE_sort ++ (batchMatchCodeP6 ++ (rootTail ++ (twinsUnpack ++ (pubSub ++ ownerHoleS2))))))) ++ tail
 
 theorem codeW_length (ret bat : BitVec 32) (tail : List (BitVec 32)) :
     (codeW ret bat tail).length = 198 + tail.length := List.length_append
@@ -1148,31 +1152,35 @@ def Exit (im : Image) (p q : Word) : Prop :=
 structure Installed (im : Image) (base stop : Word) : Prop extends Link im base where
   leave : Exit im (base+208) stop
   batch : Exit im (base+212) (base+792)
-  root : CodeAt im (base+504) batchMatchCodeP5
+  bb : CodeAt im (base+1912) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32])
+  root : CodeAt im (base+576) (buildRootArgsCodeP5 ++ batchRootCodeP5)
   last : CodeAt im (base+612) rootTail
   lb : CodeAt im (base+2932) leftBodyP5
 
 theorem installW {r b : BitVec 32} {tail : List (BitVec 32)}
-    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) (lb : CodeAt im (base+2932) leftBodyP5)
+    (hc : CodeAt im base (codeW r b tail))
+    (hbb : CodeAt im (base+1912) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]))
+    (lb : CodeAt im (base+2932) leftBodyP5)
     (leave : CodeAt im (base+208) [r] → Exit im (base+208) stop)
     (batch : CodeAt im (base+212) [b] → Exit im (base+212) (base+792)) :
     Installed im base stop ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨⟨main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     leave (CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide)),
     batch (CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide)),
-    CodeAt.sub prefixCode 126 27 (by change _ ≤ 198; decide),
+    hbb,
+    CodeAt.sub prefixCode 144 9 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 153 6 (by change _ ≤ 198; decide),lb⟩,rest⟩
 
-theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (codeW r b tail)) :
+theorem linkW {r b : BitVec 32} {tail : List (BitVec 32)} (hc : CodeAt im base (codeW r b tail)) :
     Link im base ∧ CodeAt im (base+208) [r] ∧ CodeAt im (base+212) [b] ∧ CodeAt im (base+792) tail := by
   obtain ⟨prefixCode,rest⟩ := Survive.Fold91.split_code hc
   have main := CodeAt.sub prefixCode 0 52 (by change _ ≤ 198; decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at main
-  exact ⟨⟨site,main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
+  exact ⟨⟨main,CodeAt.sub prefixCode 54 72 (by change _ ≤ 198; decide),
     CodeAt.sub prefixCode 159 17 (by change _ ≤ 198; decide)⟩,
     CodeAt.sub prefixCode 52 1 (by change _ ≤ 198; decide),CodeAt.sub prefixCode 53 1 (by change _ ≤ 198; decide),rest⟩
 
@@ -1195,9 +1203,11 @@ theorem batch_of_jump (c : CodeAt im (base+212) [0x2440006f#32]) : Exit im (base
     fun r _ => SymState.regsPreserved (clob := []) rfl s _ r (by simp),fun _ => rfl⟩
 
 theorem install {w : BitVec 32} {tail : List (BitVec 32)}
-    (site : CodeAt im (base+1216) visitLoad) (hc : CodeAt im base (code w tail)) (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
+    (hc : CodeAt im base (code w tail))
+    (hbb : CodeAt im (base+1912) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]))
+    (lb : CodeAt im (base+2932) leftBodyP5) (ret : Return base stop w) :
     Installed im base stop ∧ CodeAt im (base+792) tail :=
-  installW site hc lb (fun c => exit_of_jump c ret) batch_of_jump
+  installW hc hbb lb (fun c => exit_of_jump c ret) batch_of_jump
 
 theorem leave (hc : Installed im base stop) (pc : s.pc = base+208) (hi : 0xfa0000 ≤ (s.getReg .x2).toNat) :
     ∃ t n, n ≤ 4 ∧ Steps im s n n t ∧ t.pc = stop ∧ RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a :=
@@ -1499,7 +1509,7 @@ theorem before (entered : Setup.Entered s v 0 ys) (ready : Top.LazyReady fill d3
   have old := entered.mem.trans ready.mem
   exact (route.mem p).trans (old p (by simp [writes,Setup.ranges] at out ⊢; omega))
 
-def rootCostP5 (l r : Tr) := 55*r.cap+40*l.cap+10
+def rootCostP5 (l r : Tr) := 55*r.cap+40*l.cap+7
 
 def RootExitP5 (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
     (s t : MachineState) : Prop :=
@@ -1679,7 +1689,7 @@ theorem after_root {tr : Tr} {st : PSt} (data : Batch u tr i st)
 theorem finish (hc : Installed im base stop) (hsp : 0xfa0000 ≤ sp.toNat) (shape : htShape 3 = .join m n l r)
     (data : PairData sp s u l r A B) (wl : Wf l A) (wr : Wf r B)
     (vl : ∀ j ∈ L, j < A.es.length) (vr : ∀ j ∈ R, j < B.es.length)
-    (args : Top.RootInputAt (base+504) d3 m start A B L R u)
+    (args : Top.RootInputAt (base+1912) d3 m start A B L R u)
     (out : RootExitP5 (base+504) d3 m A B L R u v) :
     ∃ t n k, Steps im v n k t ∧ k ≤ 50004 ∧
       Picked stop sp t ((pairsP m A B L R).head?.map fun p => (A.pick p.1,B.pick p.2)) ∧
@@ -1848,7 +1858,8 @@ def Children (im : Image) (base sp : Word) : Prop :=
       ∀ t a, left t a → Wf l a.1 → (∀ j ∈ a.2.2, j < a.1.es.length) → a.2.2.length ≤ l.cap →
         Amt im t (batchP (htCtx 3 0 ys) r 8 1 h.r) wr fun z b _ calls =>
           PairData sp s z l r a.1 b.1 ∧
-          Top.RootInputAt (base+504) d3 m start a.1 b.1 a.2.2 b.2.2 z ∧
+          Top.RootInputAt (base+1912) d3 m start a.1 b.1 a.2.2 b.2.2 z ∧
+          z.getReg .x8 = 1 ∧
           calls + tot h.r ≤ r.hardAt
 
 def Runs (im : Image) (base entry sp : Word) : Prop :=
@@ -1862,7 +1873,8 @@ def Runs (im : Image) (base entry sp : Word) : Prop :=
       ∀ t A, left t A → Wf l A.1 → (∀ j ∈ A.2.2, j < A.1.es.length) → A.2.2.length ≤ l.cap →
         Amt im t (batchP (htCtx 3 0 ys) r 8 1 b) (allowance r b) fun z B _ calls =>
           PairData sp w z l r A.1 B.1 ∧
-          Top.RootInputAt (base+504) d3 m start A.1 B.1 A.2.2 B.2.2 z ∧
+          Top.RootInputAt (base+1912) d3 m start A.1 B.1 A.2.2 B.2.2 z ∧
+          z.getReg .x8 = 1 ∧
           calls + tot b ≤ r.hardAt
 
 theorem Runs.children {entry : Word} (runs : Runs im base entry sp)
@@ -1883,8 +1895,8 @@ theorem Runs.children {entry : Word} (runs : Runs im base entry sp)
       (fun _ _ _ _ _ res => res)
   · intro t A ls wf valid size
     refine (second t A ls wf valid size).mono le_rfl ?_
-    rintro z B _ _ _ ⟨saved,args,bill⟩
-    exact ⟨⟨saved.stack,moved.mem.trans saved.mem,saved.left,saved.right,saved.next⟩,args,bill⟩
+    rintro z B _ _ _ ⟨saved,args,hx8,bill⟩
+    exact ⟨⟨saved.stack,moved.mem.trans saved.mem,saved.left,saved.right,saved.next⟩,args,hx8,bill⟩
 
 theorem signer_children (jump : CodeAt im 0x3740 [0x2240006f#32])
     (runs : Runs im 0x3428 0x3964 sp) : Children im 0x3428 sp := by
@@ -4572,7 +4584,7 @@ selector's `CODE_sort` at 0x3500, `sortSiteS`). -/
 -- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the 10 pad words hold the books generator's piece `Lz.bP` (P, Hd and the head value; not run from here).
 -- Yukon R-d header part (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block and 10 pad words after the order
 def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++
-  [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32, 0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x6a80106f#32]
+  [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32, 0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x2690006f#32]
 
 /-- Yukon R-d (idea: iwantaname21, submission b2b61243): the sorter reached by the signer's `jal x1,-2080`
 at `p+52`. -/
@@ -5823,13 +5835,13 @@ theorem root_frame (h : Bounds 1 m a b) (next : d3.entry 3+24*b.1.es.length ≤ 
 variable {base sp : Word} {A B : PSt}
 
 theorem root_from_children (hc : CodeAt im pc (queueCode w)) (sa : CodeAt im (sortSiteS (pc+32)) CODE_sort) (hp : s.pc = pc)
-    (jump : MatchJump pc (base+504) w) (shape : htShape 3 = .join m n l r)
+    (jump : MatchJump pc (base+1912) w) (shape : htShape 3 = .join m n l r)
     (id : s.getReg .x8 = 1) (tbl : s.getReg .x18 = 0x40000)
     (desc : d3.top.Descriptors s ys) (data : PairData sp orig s l r a.1 b.1)
     (ca : Completed s 2 A a) (cb : Completed s 3 B b) :
     ∃ t k, Steps im s k k t ∧ k ≤ arrangeBill 1 m+3 ∧
       PairData sp orig t l r a.1 b.1 ∧
-      Top.RootInputAt (base+504) d3 m 0xf52000 a.1 b.1 a.2.2 b.2.2 t := by
+      Top.RootInputAt (base+1912) d3 m 0xf52000 a.1 b.1 a.2.2 b.2.2 t ∧ t.getReg .x8 = 1 := by
   obtain ⟨tl,wl⟩ := ca.waiting
   obtain ⟨tr,wr⟩ := cb.waiting
   have left := wl.retag (root_data data.left (by decide))
@@ -5850,7 +5862,8 @@ theorem root_from_children (hc : CodeAt im pc (queueCode w)) (sa : CodeAt im (so
     (t := t) (fun p out => (mt p).trans (mu p out))
   exact ⟨_,_,run.trans go,by omega,⟨(gt _ (by decide)).trans ((gu _ (by decide)).trans data.stack),
     data.mem.trans mem,root_batch data.left (by decide) rows below (fun _ => ready.leftData),
-    root_batch data.right (by decide) rows below (fun _ => ready.rightData),data.next⟩,ready⟩
+    root_batch data.right (by decide) rows below (fun _ => ready.rightData),data.next⟩,ready,
+    (gt _ (by decide)).trans ((gu _ (by decide)).trans id)⟩
 
 section Heads
 
@@ -6021,16 +6034,22 @@ theorem heads_loop (hc : CodeAt im pc headsCode)
 
 def markPad : Nat := 0xf3e000
 
+def prepH8 : List (BitVec 32) := [0x00bfb423#32,0x00efb823#32,0xfd1fd06f#32]
+
 def tablesCode : List (BitVec 32) := [
-  0x00741993#32,0x012989b3#32,0x0189e383#32,0x00f00337#32,
+  0x00741993#32,0x012989b3#32,
+  0x0189e383#32,0x00f00337#32,0x00f3e2b7#32,
   0x00339393#32,0x006383b3#32,0x00838393#32] ++ clearCode ++ [
-  0x0589e383#32,0x00f3e337#32,0x00339393#32,0x006383b3#32,0x00838393#32] ++ clearCode ++ [
+  0x00537e63#32,0x0589e383#32,0x00028313#32,0xfddff06f#32] ++ prepH8 ++ [
   0x0184e283#32,0x0084e303#32,0x00329393#32,0x00f29f37#32,0x007f0f33#32,
   0x00730333#32,0x00139393#32,0x00730333#32,0x00f00fb7#32] ++ headsCode
 
 shrincs_block tableCursor := symRun {} (tablesCode.take 2) 0x1000#64 2
-shrincs_block headSpan := symRun {} ((tablesCode.drop 2).take 5) 0x1000#64 5
-shrincs_block markSpan := symRun {} ((tablesCode.drop 10).take 5) 0x1000#64 5
+shrincs_block headSpan := symRun {} ((tablesCode.drop 2).take 6) 0x1000#64 6
+shrincs_block spanTail := symRun {} ((tablesCode.drop 5).take 3) 0x1000#64 3
+shrincs_block markGate := symRun {} ((tablesCode.drop 11).take 1) 0x1000#64 1
+shrincs_block markSpan := symRun {} ((tablesCode.drop 12).take 2) 0x1000#64 2
+shrincs_block markBack := symRun {} ((tablesCode.drop 14).take 1) 0x1000#64 1
 shrincs_block linkSpan := symRun {} ((tablesCode.drop 18).take 9) 0x1000#64 9
 
 theorem table_cursor (hc : CodeAt im pc tablesCode) (hp : s.pc = pc)
@@ -6058,39 +6077,57 @@ theorem table_stop (v : Word) (pad : Nat) (hv : v = W n) :
 theorem head_span (hc : CodeAt im pc tablesCode) (hp : s.pc = pc+8)
     (hi : i < 412) (row : s.getReg .x19 = W (stateAddr (2*i)))
     (cnt : countAt s (stateAddr (2*i)) = n) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = pc+28 ∧ RegsPreserved [.x6,.x7] s t ∧
-      (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x6 = W headPad ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = pc+32 ∧ RegsPreserved [.x5,.x6,.x7] s t ∧
+      (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x5 = W markPad ∧ t.getReg .x6 = W headPad ∧
       t.getReg .x7 = W (headPad+8*(n+1)) := by
-  have run := symRun_reloc headSpan rfl (CodeAt.sub hc 2 5 (by decide)) s hp (by
+  have run := symRun_reloc headSpan rfl (CodeAt.sub hc 2 6 (by decide)) s hp (by
     simp only [Result.obligs,headSpan.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,row,W,stateAddr,
       accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
       BitVec.toNat_ofNat]
     omega)
-  refine ⟨_,run,bv_reloc_off pc 8 4116 28 rfl,SymState.regsPreserved rfl s _,fun _ => rfl,rfl,?_⟩
+  refine ⟨_,run,bv_reloc_off pc 8 4120 32 rfl,SymState.regsPreserved rfl s _,fun _ => rfl,rfl,rfl,?_⟩
   simp only [SymState.toState_getReg,headSpan.res,RegFile.get,E.eval,evA,evL _ 3 (by decide)]
   refine table_stop ((extractWord32 (s.getMem (s.getReg .x19+24#64)) 0).zeroExtend 64) headPad (n := n) ?_
   rw [row,W,bv_ofNat_add (stateAddr (2*i)) 24,← cnt,countAt]
   apply BitVec.eq_of_toNat_eq
   simp
 
-theorem mark_span (hc : CodeAt im pc tablesCode) (hp : s.pc = pc+40)
+theorem mark_span (hc : CodeAt im pc tablesCode) (hp : s.pc = pc+48)
     (hi : i < 412) (row : s.getReg .x19 = W (stateAddr (2*i)))
+    (x5 : s.getReg .x5 = W markPad)
     (cnt : countAt s (stateAddr (2*i+1)) = n) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = pc+60 ∧ RegsPreserved [.x6,.x7] s t ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = pc+32 ∧ RegsPreserved [.x6,.x7] s t ∧
       (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x6 = W markPad ∧
       t.getReg .x7 = W (markPad+8*(n+1)) := by
-  have run := symRun_reloc markSpan rfl (CodeAt.sub hc 10 5 (by decide)) s hp (by
+  have run := symRun_reloc markSpan rfl (CodeAt.sub hc 12 2 (by decide)) s hp (by
     simp only [Result.obligs,markSpan.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,row,W,stateAddr,
       accessValid,rangeValid,MEMORY_BYTES,Bool.and_eq_true,decide_eq_true_eq,BitVec.toNat_add,
       BitVec.toNat_ofNat]
     omega)
-  refine ⟨_,run,bv_reloc_off pc 40 4116 60 rfl,SymState.regsPreserved rfl s _,fun _ => rfl,rfl,?_⟩
-  simp only [SymState.toState_getReg,markSpan.res,RegFile.get,E.eval,evA,evL _ 3 (by decide)]
-  refine table_stop ((extractWord32 (s.getMem (s.getReg .x19+88#64)) 0).zeroExtend 64) markPad (n := n) ?_
-  rw [row,W,bv_ofNat_add (stateAddr (2*i)) 88,← cnt,countAt,
-    show stateAddr (2*i)+88 = stateAddr (2*i+1)+24 by unfold stateAddr; omega]
-  apply BitVec.eq_of_toNat_eq
-  simp
+  let u1 := markSpan.res.st.toState s (markSpan.res.pc.eval s + (pc+48-0x1000#64))
+  have u1pc : u1.pc = pc+56 := bv_reloc_off pc 48 4104 56 rfl
+  have back := symRun_reloc markBack rfl (CodeAt.sub hc 14 1 (by decide)) u1 u1pc trivial
+  let u2 := markBack.res.st.toState u1 (markBack.res.pc.eval u1 + (pc+56-0x1000#64))
+  have u2pc : u2.pc = pc+20 := bv_reloc_off pc 56 4060 20 rfl
+  have s3 := symRun_reloc spanTail rfl (CodeAt.sub hc 5 3 (by decide)) u2 u2pc trivial
+  have r1 : RegsPreserved [.x6,.x7] s u1 := SymState.regsPreserved rfl s _
+  have r2 : RegsPreserved [] u1 u2 := SymState.regsPreserved rfl u1 _
+  have r3 : RegsPreserved [.x7] u2 (spanTail.res.st.toState u2 (spanTail.res.pc.eval u2 + (pc+20-0x1000#64))) := by
+    intro r hr; cases r <;> first | exact absurd (by decide : Reg.x7 ∈ [Reg.x7]) hr | rfl
+  have u1_6 : u1.getReg .x6 = W markPad := by
+    simp only [u1,SymState.toState_getReg,markSpan.res,RegFile.get,E.eval,BinOp.eval,x5,BitVec.add_zero]
+  have u1_7 : u1.getReg .x7 = W n := by
+    simp only [u1,SymState.toState_getReg,markSpan.res,RegFile.get,E.eval,BinOp.eval]
+    rw [row,W,bv_ofNat_add (stateAddr (2*i)) 88,← cnt,countAt,
+      show stateAddr (2*i)+88 = stateAddr (2*i+1)+24 by unfold stateAddr; omega]
+    apply BitVec.eq_of_toNat_eq; simp [UnOp.eval, LoadKind.fromWord]
+  refine ⟨_,(run.trans back).trans s3,bv_reloc_off pc 20 4108 32 rfl,
+    (r1.trans r2 (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide),
+    fun _ => rfl,(r3 .x6 (by decide)).trans ((r2 .x6 (by decide)).trans u1_6),?_⟩
+  simp only [SymState.toState_getReg,spanTail.res,RegFile.get,E.eval,evA,evL _ 3 (by decide),
+    (r2 .x6 (by decide)).trans u1_6,(r2 .x7 (by decide)).trans u1_7]
+  rw [show W n <<< 3 = W (8*n) by apply BitVec.eq_of_toNat_eq; simp [W,Nat.shiftLeft_eq]; omega]
+  rw [bv_ofNat_add,bv_ofNat_add]; congr 1; omega
 
 def tableRegs := [Reg.x19,.x31] ++ headRegs
 
@@ -6135,45 +6172,69 @@ def tableWrites (nx ny : Nat) :=
 theorem clear_tables (hc : CodeAt im pc tablesCode) (hp : s.pc = pc)
     (hi : i < 412) (h : Here s i) (cl : countAt s (stateAddr (2*i)) = nl)
     (cr : countAt s (stateAddr (2*i+1)) = nr) (ll : nl ≤ 20520) (lr : nr ≤ 20520) :
-    ∃ t, Steps im s (18+3*(nl+nr)) (18+3*(nl+nr)) t ∧ t.pc = pc+72 ∧
+    ∃ t, Steps im s (22+3*(nl+nr)) (22+3*(nl+nr)) t ∧ t.pc = pc+72 ∧
       RegsPreserved tableRegs s t ∧ MemEqOutside (tableWrites nl nr) s t ∧
       Wds t headPad (nl+1) (fun _ => 0) ∧ Wds t markPad (nr+1) (fun _ => 0) := by
   have ha : headPad = 0xf00000 := rfl
   have ma : markPad = 0xf3e000 := rfl
   have hm : MEMORY_BYTES = 2^24 := rfl
   obtain ⟨u,prep,pu,gu,mu,ptr⟩ := table_cursor hc hp h
-  obtain ⟨v,left,pv,gv,mv,va,vb⟩ := head_span hc pu hi ptr
+  obtain ⟨v,left,pv,gv,mv,v5,va,vb⟩ := head_span hc pu hi ptr
     (n := nl) (by unfold countAt; rw [mu]; exact cl)
-  have ch : CodeAt im (pc+28) clearCode := CodeAt.sub hc 7 3 (by decide)
-  obtain ⟨w,lh,pw,_,gw,zero,mw⟩ := clear_run ch (nl+1) (by omega) headPad _ (by decide)
+  have ch : CodeAt im (pc+32) clearCode := CodeAt.sub hc 8 3 (by decide)
+  obtain ⟨w,lh,pw,w6,gw,zero,mw⟩ := clear_run ch (nl+1) (by omega) headPad _ (by decide)
     (by omega) rfl v pv va vb
   rw [BitVec.add_assoc] at pw
-  have size : countAt w (stateAddr (2*i+1)) = nr := by
+  have g1 := symRun_reloc markGate rfl (CodeAt.sub hc 11 1 (by decide)) w pw trivial
+  let w1 := markGate.res.st.toState w (markGate.res.pc.eval w + (pc+44-0x1000#64))
+  have w5 : w.getReg .x5 = W markPad := (gw _ (by decide)).trans v5
+  have w1pc : w1.pc = pc+48 := by
+    have hlt : (w.getReg .x6).ult (w.getReg .x5) = true := by
+      rw [w6,w5,BitVec.ult,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
+      simp; omega
+    simp only [w1,markGate.res,SymState.toState_pc,E.eval,CmpOp.eval,hlt,Bool.not_true,Bool.false_eq_true,ite_false]
+    exact bv_reloc_off pc 44 4100 48 rfl
+  have w1m : ∀ q, w1.getMem q = w.getMem q := fun _ => rfl
+  have size : countAt w1 (stateAddr (2*i+1)) = nr := by
     unfold countAt
-    rw [mw,mv,mu]; exact cr
+    rw [w1m,mw,mv,mu]; exact cr
     simp only [List.mem_singleton,forall_eq]
     rw [tn (by unfold stateAddr; omega)]
     unfold stateAddr; omega
-  obtain ⟨z,right,pz,gz,mz,za,zb⟩ := mark_span hc pw hi
-    ((gw _ (by decide)).trans ((gv _ (by decide)).trans ptr)) size
-  have cm : CodeAt im (pc+60) clearCode := CodeAt.sub hc 15 3 (by decide)
-  obtain ⟨t,rh,pt,_,gt,marks,mt⟩ := clear_run cm (nr+1) (by omega) markPad _ (by decide)
+  obtain ⟨z,right,pz,gz,mz,za,zb⟩ := mark_span hc w1pc hi
+    ((show w1.getReg .x19 = w.getReg .x19 from rfl).trans ((gw _ (by decide)).trans ((gv _ (by decide)).trans ptr)))
+    ((show w1.getReg .x5 = w.getReg .x5 from rfl).trans w5) size
+  obtain ⟨w2,rh,pw2,w26,gw2,marks,mt⟩ := clear_run ch (nr+1) (by omega) markPad _ (by decide)
     (by omega) rfl z pz za zb
-  rw [BitVec.add_assoc] at pt
+  rw [BitVec.add_assoc] at pw2
+  have g2 := symRun_reloc markGate rfl (CodeAt.sub hc 11 1 (by decide)) w2 pw2 trivial
+  let t := markGate.res.st.toState w2 (markGate.res.pc.eval w2 + (pc+44-0x1000#64))
+  have tpc : t.pc = pc+72 := by
+    have hge : (w2.getReg .x6).ult (w2.getReg .x5) = false := by
+      rw [w26,(gw2 .x5 (by decide)).trans ((gz .x5 (by decide)).trans w5),
+        BitVec.ult,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
+      simp
+    simp only [t,markGate.res,SymState.toState_pc,E.eval,CmpOp.eval,hge,Bool.not_false,ite_true]
+    exact bv_reloc_off pc 44 4124 72 rfl
   have g : RegsPreserved tableRegs s w :=
     (gu.trans gv (by decide) (by decide) : RegsPreserved tableRegs s v).trans gw
       (fun _ h => h) (by decide)
-  have g' : RegsPreserved tableRegs w t := gz.trans gt (by decide) (by decide)
-  rw [show 18+3*(nl+nr) = 2+5+3*(nl+1)+5+3*(nr+1) by omega]
-  refine ⟨t,(((prep.trans left).trans lh).trans right).trans rh,pt,
+  have g' : RegsPreserved tableRegs w t := fun r hr => by
+    have h1 : r ≠ .x6 := fun e => by subst e; exact hr (by decide)
+    have h2 : r ≠ .x7 := fun e => by subst e; exact hr (by decide)
+    have hw1r : w1.getReg r = w.getReg r := by cases r <;> rfl
+    exact (show t.getReg r = w2.getReg r by cases r <;> rfl).trans
+      ((gw2 r (by simp [h1])).trans ((gz r (by simp [h1,h2])).trans hw1r))
+  rw [show 22+3*(nl+nr) = 2+6+3*(nl+1)+1+6+3*(nr+1)+1 by omega]
+  refine ⟨t,((((((prep.trans left).trans lh).trans g1).trans right).trans rh).trans g2),tpc,
     g.trans g' (fun _ h => h) (fun _ h => h),?_,?_,marks⟩
   · intro p out
-    rw [mt,mz,mw,mv,mu]
+    rw [show t.getMem p = w2.getMem p from rfl,mt,mz,w1m,mw,mv,mu]
     all_goals simp only [tableWrites,List.forall_mem_cons,List.not_mem_nil,false_implies,
       implies_true,and_true] at out ⊢
     all_goals tauto
   · intro j hj
-    rw [mt,mz]; exact zero j hj
+    rw [show t.getMem _ = w2.getMem _ from rfl,mt,mz]; exact zero j hj
     simp only [List.mem_singleton,forall_eq]
     rw [tn (by omega)]; omega
 
@@ -6195,7 +6256,7 @@ theorem tables_run (hc : CodeAt im pc tablesCode) (hp : s.pc = pc)
     (slab : Slab s i eb cap false F) (bound : F.length ≤ 10260)
     (room : eb+24*F.length ≤ headPad)
     (valid : ∀ k < F.length, (F.getD k default).li < nl) :
-    let cost := 28+3*(nl+nr)+12*F.length
+    let cost := 32+3*(nl+nr)+12*F.length
     ∃ t, Steps im s cost cost t ∧ t.pc = pc+156 ∧ RegsPreserved tableRegs s t ∧
       MemEqOutside [(headPad,markPad+8*(nr+1))] s t ∧
       Heads t F nl 0 ∧ Wds t markPad (nr+1) (fun _ => 0) := by
@@ -6221,7 +6282,7 @@ theorem tables_run (hc : CodeAt im pc tablesCode) (hp : s.pc = pc)
   rw [BitVec.add_assoc] at pt
   have gs : RegsPreserved tableRegs s v := gu.trans gv (fun _ h => h) (fun _ h => h)
   dsimp only
-  rw [show 28+3*(nl+nr)+12*F.length = 18+3*(nl+nr)+9+(12*F.length+1) by omega]
+  rw [show 32+3*(nl+nr)+12*F.length = 22+3*(nl+nr)+9+(12*F.length+1) by omega]
   refine ⟨t,(prep.trans setup).trans run,pt,gs.trans gt (fun _ h => h) (by decide),?_,done,?_⟩
   · intro p out
     rw [mt,mv,mu]
@@ -6266,7 +6327,7 @@ theorem Queued.after_tables (h : Queued s i m tl tr a b) (g : RegsPreserved tabl
   exact fld_congr (n := b.1.es.length) (fun p _ h => same p (by omega) (by omega))
     (h.valid j (List.mem_filter.mp hj).1)
 
-def tableBill (a b : Top.Child) (F : List PEnt) := 28+3*(a.1.es.length+b.1.es.length)+12*F.length
+def tableBill (a b : Top.Child) (F : List PEnt) := 32+3*(a.1.es.length+b.1.es.length)+12*F.length
 
 def tableArea (b : Top.Child) := [(headPad,markPad+8*(b.1.es.length+1))]
 
@@ -7489,7 +7550,7 @@ theorem RowDone.batch {pairs : List (Nat × Nat)}
 
 def joinBill (i m cap start st : Nat) (a b : Top.Child) :=
   77*(cap-start)+167*(a.2.1+b.2.1-st)+16 +
-  (arrangeBill i m+53*b.2.2.length+7+28+3*(a.1.es.length+b.1.es.length)+12*cap) +
+  (arrangeBill i m+53*b.2.2.length+7+32+3*(a.1.es.length+b.1.es.length)+12*cap) +
   (20+(3+67*a.2.2.length+36*cap+74*cap+5))
 
 noncomputable def joinBody (c : Ctx) (m cap k x : Nat) (a b : Top.Child) (es : List PEnt)
@@ -8634,7 +8695,7 @@ theorem visit (hc : CodeAt im pc (schedule w)) (sa : CodeAt im (sortSiteS (pc+60
   | join _ _ _ _ vl vr => exact join_visit hc sa vl vr
 
 theorem schedule_runs (hc : CodeAt im pc (schedule w)) (sort : CodeAt im (sortSiteS (pc+892)) CODE_sort)
-    (jump : MatchJump (pc+860) (base+504) w) :
+    (jump : MatchJump (pc+860) (base+1912) w) :
     Runs im base pc sp := by
   have sa : CodeAt im (sortSiteS (pc+60+800+32)) CODE_sort := by
     rw [BitVec.add_assoc,BitVec.add_assoc]; exact sort
@@ -8680,14 +8741,12 @@ theorem schedule_runs (hc : CodeAt im pc (schedule w)) (sort : CodeAt im (sortSi
       (slot_before (by decide : 2 ≤ 3) (by decide : 3 < 4) (by decide))
   have queue := (child_queue_link (indexed_link (joined_link code).1).1).2
   rw [BitVec.add_assoc] at queue
-  obtain ⟨z,k,run,price,res,input⟩ := root_from_children queue (by rw [← BitVec.add_assoc]; exact sa) pv jump shape iv tbl dv data ca.done cb.done
+  obtain ⟨z,k,run,price,res,input,zx8⟩ := root_from_children queue (by rw [← BitVec.add_assoc]; exact sa) pv jump shape iv tbl dv data ca.done cb.done
   refine (Amt.steps (k1 := 5) (K := arrangeBill 1 m+3) ret le_rfl le_rfl ?_).mono
     (by omega) (fun _ _ _ _ _ p => p)
-  exact Amt.steps (K := 0) run price price (Amt.pure ⟨res,input,paid⟩)
-
+  exact Amt.steps (K := 0) run price price (Amt.pure ⟨res,input,zx8,paid⟩)
 
 end Traversal
-
 
 -- Yukon F1 (signer fallback cut 1; ours): the K schedule proofs restored from U2 (our K5b/K6R/K13R keygen schedule, written for the native keygen and removed with it by KGP); the signer fallback runs a copy of `scheduleK` (`signer_runs`).
 section F1RowsK
@@ -8748,7 +8807,6 @@ def prependLinkCodeK : List (BitVec 32) :=
 def prependSlotCodeK : List (BitVec 32) :=
   [0x01035313#32, 0x0013be93#32, 0x40660f33#32, 0x03df0f33#32,
     0x01e30333#32, 0x01031313#32, 0x00c36333#32, 0x006e2223#32]
-
 
 set_option maxHeartbeats 800000 in
 theorem prepend_linkK (hc : CodeAt image pc prependLinkCodeK)
@@ -8859,7 +8917,6 @@ theorem prepend_slotK (hc : CodeAt image pc prependSlotCodeK)
       simp
     · rfl
 
-
 theorem left_entry_addressK (s : MachineState)
     {eb x : Nat} (hb : eb + 24 * (x+1) ≤ MEMORY_BYTES)
     (base : s.getReg .x10 = BitVec.ofNat 64 eb) (idx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) :
@@ -8899,9 +8956,6 @@ theorem root_loadK (hc : CodeAt image pc batchLeftLoadCode) (s : MachineState) (
     simp only [t, SymState.toState_getReg, rootLoadBlock.res, RegFile.get, E.eval, BinOp.eval]
     rw [addr'] <;> rfl
 
-
-/-- K13R + P5a: one left-entry load/reduce body (`batchLeftPrepareCode ++ indexCode ++ jalr x0,0(x29)`), shared by
-bucket build, rows, Select root scan, and (via inner entry +32) Walk/C18. -/
 def leftBodyK := batchLeftPrepareCode ++ indexCode ++ [0x000e8067#32]
 
 theorem left_callK {site body : Word} {cw : BitVec 32} {off : BitVec 21}
@@ -9143,7 +9197,6 @@ theorem batch_prepend_runG {cw : BitVec 32} {off : BitVec 21} {dist : Word}
     change (t.getMem (BitVec.ofNat 64 e)).toNat / 2^48 % 2^16 = 0
     rw [atE]
     omega
-
 
 def batchBuildCodeG (cw : BitVec 32) := buildGateCodeK ++ [0x0005d603#32] ++ batchPrependCodeG cw ++ buildAdvanceCodeK
 def batchBuildCodeK := batchBuildCodeG 0x3ec00eef#32
@@ -9913,6 +9966,487 @@ theorem use_run_countedK (hc : CodeAt im pc useCodeK) (lb : CodeAt im (pc+784) l
   rw [show rowsBillK a cap F+5-c = 5+(rowsBillK a cap F-c) by omega]
   exact Amt.steps save le_rfl le_rfl (Amt.pure ⟨paid,pt.trans (bvK1 pc rfl),done⟩)
 
+/-! Yukon P6a: `batchFreshCodeP6` shares `packSub` (inline at +60) and `hashRedSub` (at fresh-2820 = 0x32e0),
+and houses `ownerBLV0` (9w at +116). Same 52-word length as `batchFreshCode`. -/
+
+def ownerBLV0 : List (BitVec 32) := [
+  0x00300313#32,0x5262b823#32,0x5262bc23#32,0x00060493#32,0x00459913#32,0x00000993#32,
+  0x0005ca37#32,0x400a0a13#32,0xd2cff06f#32]
+
+def batchFreshCodeP6 : List (BitVec 32) :=
+  freshSetup ++ [0x010002ef#32,0x12640e63#32,0xcc8ff3ef#32,0x0600006f#32] ++
+  packSub ++ ownerBLV0 ++ freshAddr ++ saveCode ++ freshExit ++ [0x00008067#32]
+
+def rowsPrefixK := batchLeftGateCode ++ [0x0700006f#32,0x1cc0006f#32] ++ rowBodyK ++
+  [0xfff00d93#32,0xf95ff0ef#32,0x008c8c93#32,0x23c00eef#32] ++ batchLookupUseCodeK ++
+  [0x00000d93#32,0xf4dff0ef#32] ++ batchLeftReloadCode ++ batchLeftAdvanceCode ++ [0xf1dff06f#32] ++
+  batchUseMarkCode
+
+def rowsCodeP6 := rowsPrefixK ++ batchFreshCodeP6
+
+def useCodeP6 := rowsSetupK ++ rowsCodeP6 ++ publishCode
+
+theorem fresh_runP6 {fresh : Word} (hc : CodeAt im fresh batchFreshCodeP6)
+    (hhash : CodeAt im (fresh-2820) hashRedSub)
+    (s : MachineState) (hp : s.pc = fresh)
+    {node k i x y L R P j : Nat} {l r : PSt} {ends : List (List Node)}
+    (hn : node < 412) (ne : node ≠ 1) (here : Here s node) (tree : s.getMem 0x1008 = 0)
+    (ht : ¬ (k = 0 ∨ k = 1 ∧ htDeep 3 ≤ 2*i))
+    (hdr : s.getMem (BitVec.ofNat 64 (stateAddr node+16)) = packHdr0 0 KIND_H_HT 3 i (k-1) 0 0)
+    (base : s.getReg .x4 = BitVec.ofNat 64 L) (eb : s.getReg .x19 = BitVec.ofNat 64 R)
+    (lx : s.getReg .x12 = BitVec.ofNat 64 (x+1)) (ry : s.getReg .x7 = BitVec.ofNat 64 (y+1))
+    (ptr : s.getReg .x21 = BitVec.ofNat 64 (P+24*j)) (mod : s.getReg .x23 = 135)
+    (la : L%8 = 0) (ll : 0x700000 ≤ L) (le : L+16 ≤ MEMORY_BYTES)
+    (ra : R%8 = 0) (rl : 0x700000 ≤ R) (re : R+24*y+16 ≤ MEMORY_BYTES)
+    (pa : P%8 = 0) (pe : P+24*(j+1) ≤ MEMORY_BYTES)
+    (vl : Val s L (l.at' x)) (vr : Val s (R+24*y) (r.at' y))
+    (hx : x < 65535) (hy : y < 65535) :
+    Amt im s (askP (htCtx 3 0 ends) k i l r (x,y)) 59 fun t e _ calls =>
+      calls = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved freshClob s t ∧
+      MemEqOutside (freshRange P j) s t ∧ EntAt t P j (record false j e) ∧ fld 48 t P j = 0 ∧
+      t.getReg .x6 = s.getReg .x20 ∧ t.getReg .x20 = s.getReg .x20+1 ∧
+      t.getReg .x21 = s.getReg .x21+24 := by
+  have cSet : CodeAt im fresh freshSetup := by
+    have h := CodeAt.sub hc 0 11 (by decide); rwa [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h
+  have cPk : CodeAt im (fresh+44) [0x010002ef#32,0x12640e63#32] := CodeAt.sub hc 11 2 (by decide)
+  have cHs : CodeAt im (fresh+52) [0xcc8ff3ef#32,0x0600006f#32] := CodeAt.sub hc 13 2 (by decide)
+  have cSub : CodeAt im (fresh+60) packSub := CodeAt.sub hc 15 14 (by decide)
+  have cAd : CodeAt im (fresh+152) freshAddr := CodeAt.sub hc 38 1 (by decide)
+  have cSv : CodeAt im (fresh+156) saveCode := CodeAt.sub hc 39 5 (by decide)
+  have cEx : CodeAt im (fresh+176) freshExit := CodeAt.sub hc 44 7 (by decide)
+  have cRt : CodeAt im (fresh+204) [0x00008067#32] := CodeAt.sub hc 51 1 (by decide)
+  have a := symRun_reloc setupFresh rfl cSet s hp trivial
+  let u := setupFresh.res.st.toState s (setupFresh.res.pc.eval s + (fresh-4096#64))
+  have pu : u.pc = fresh+44 := bv_reloc_pc0 fresh 44
+  have gu : RegsPreserved preFreshClob s u := SymState.regsPreserved rfl s _
+  have mu : ∀ p, u.getMem p = s.getMem p := fun _ => rfl
+  have u14 : u.getReg .x14 = BitVec.ofNat 64 (R+24*y) := by
+    have sub : s.getReg .x7 + (-1 : Word) = BitVec.ofNat 64 y := by
+      rw [ry,← bv_ofNat_add y 1,BitVec.add_assoc]; exact BitVec.add_zero _
+    change (((s.getReg .x7 + (-1 : Word)) + ((s.getReg .x7 + (-1 : Word)) <<< 1)) <<< 3)
+      + s.getReg .x19 = _
+    rw [sub,eb]; apply BitVec.eq_of_toNat_eq; simp [Nat.shiftLeft_eq]; omega
+  have hu : Here u node := ⟨(gu _ (by decide)).trans here.id,(gu _ (by decide)).trans here.row,
+    (gu _ (by decide)).trans here.base⟩
+  have ev48 : (fresh+44+4) &&& ~~~1#64 = fresh+44+4 := by
+    rw [bvK1 fresh (show (44:Word)+4 = 48 from rfl)]; exact even_offK hc 48 rfl (by decide)
+  have ev56 : (fresh+52+4) &&& ~~~1#64 = fresh+52+4 := by
+    rw [bvK1 fresh (show (52:Word)+4 = 56 from rfl)]; exact even_offK hc 56 rfl (by decide)
+  obtain ⟨v,b,pv,gv,mv,pkt⟩ := packSub_call (exitPC := fresh+44+4+signExtend13 316#13)
+    (off := 16#21) (boff := 316#13) cPk rfl (by rw [show signExtend21 16#21 = 16#64 from rfl]; bv_omega)
+    ev48 rfl rfl cSub u pu (by omega)
+    hu rfl base u14 la ll le (by omega) (by omega) re ((mu _).trans tree)
+    (v := l.at' x) (w := r.at' y)
+    ⟨(mu _).trans vl.1,(mu _).trans vl.2.1,vl.2.2⟩
+    ⟨(mu _).trans vr.1,(mu _).trans vr.2.1,vr.2.2⟩ (k := k) (j := i) (fun _ => (mu _).trans hdr)
+  rw [if_neg ne] at pv
+  have pv' : v.pc = fresh+52 := pv.trans (by bv_omega)
+  have z := hashRedSub_call (sub := fresh-2820) (exitPC := fresh+152) (off := BitVec.ofInt 21 (-2872))
+    (joff := 96#21) cHs rfl (by rw [show signExtend21 (BitVec.ofInt 21 (-2872)) = -2872#64 from rfl]; bv_omega)
+    ev56 rfl (by rw [show signExtend21 96#21 = 96#64 from rfl]; bv_omega) hhash v pv'
+    ((gv _ (by decide)).trans rfl) (by rw [gv _ (by decide),gu _ (by decide),mod]) (pkt ne)
+  simp only [askP,htCtx,if_neg ht,pure_bind]
+  refine Amt.steps (k1 := 27) (K := 32) (a.trans b) le_rfl le_rfl (Amt.bind z (by decide) ?_)
+  rintro w ans cost calls hcost ⟨rfl,pw,lo,hi,gw,mw⟩
+  have right (r : Reg) (hr : r ∉ [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29]) :
+      w.getReg r = u.getReg r := (gv.trans gw (by decide) (by decide) r hr)
+  let e : PEnt := ⟨merkleNodeOf ans,x,y,default⟩
+  have ra' := symRun_reloc addrFresh rfl cAd w pw trivial
+  let f0 := addrFresh.res.st.toState w (addrFresh.res.pc.eval w + (fresh+152-4096#64))
+  have gf0 : RegsPreserved [.x6] w f0 := SymState.regsPreserved rfl w _
+  obtain ⟨f,rs,pf,gs,ms,ent,_,zero⟩ := save_run cSv f0 (bv_reloc_off fresh 152 4100 156 rfl)
+    P j pa pe (record false j e) (by change w.getReg .x21 = _; rw [right _ (by decide),gu _ (by decide),ptr]) lo hi
+    (merkle_hiBit_zero (inMerkle_merkleNodeOf ans))
+    ((right .x24 (by decide)).trans lx)
+    ((right .x25 (by decide)).trans ry)
+    (by simp [e,record]; omega) (by simp [e,record]; omega)
+  have gf : RegsPreserved [.x6,.x7] w f := gf0.trans gs (by decide) (by decide)
+  have pf' : f.pc = fresh+176 := pf.trans (by bv_omega)
+  have re' := symRun_reloc exitFresh rfl cEx f pf' trivial
+  let t0 := exitFresh.res.st.toState f (exitFresh.res.pc.eval f + (fresh+176-4096#64))
+  have pt0 : t0.pc = fresh+204 := bv_reloc_off fresh 176 4124 204 rfl
+  have hf_ret : fetch im t0 = some (.base (.JALR .x0 .x1 0)) :=
+    (CodeAt.fetch_at cRt 0 0x00008067#32 rfl t0 (by simpa using pt0)).trans rfl
+  have hs_ret : ordinaryStep t0 (.base (.JALR .x0 .x1 0)) =
+      some (t0.setPC (t0.getReg .x1 &&& ~~~1#64)) := by
+    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12]
+  have rt : Steps im f 8 8 (t0.setPC (t0.getReg .x1 &&& ~~~1#64)) := re'.trans (Steps.step hf_ret hs_ret (Steps.refl _))
+  have gt : RegsPreserved [.x6,.x7,.x12,.x20,.x21,.x22,.x25] f (t0.setPC (t0.getReg .x1 &&& ~~~1#64)) :=
+    SymState.regsPreserved rfl f _
+  have g : RegsPreserved workClob s f :=
+    (gu.trans (show RegsPreserved [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29] u w from right)
+      (by decide) (by decide) : RegsPreserved workClob s w).trans gf (by decide) (by decide)
+  refine (Amt.steps (k1 := 14) (K := 0) ((ra'.trans rs).trans rt) le_rfl le_rfl (Amt.pure ?_)).mono
+    (by omega) (fun _ _ _ _ _ h => h)
+  refine ⟨rfl,by change f.getReg .x1 &&& ~~~1#64 = _; rw [g _ (by decide)],?_,?_,ent,zero,
+    by change f.getReg .x20 = _; rw [g _ (by decide)],
+    by change f.getReg .x20+1 = _; rw [g _ (by decide)],
+    by change f.getReg .x21+24 = _; rw [g _ (by decide)]⟩
+  · intro r hr
+    by_cases hr7 : r = .x7
+    · subst r; change f.getReg .x25 = _; rw [gf _ (by decide),right _ (by decide)]; rfl
+    by_cases hr12 : r = .x12
+    · subst r; change f.getReg .x24 = _; rw [gf _ (by decide),right _ (by decide)]; rfl
+    by_cases hr22 : r = .x22
+    · subst r; change f.getReg .x27 = _; rw [gf _ (by decide),right _ (by decide)]; rfl
+    by_cases hr25 : r = .x25
+    · subst r; change f.getReg .x16 = _; rw [gf _ (by decide),right _ (by decide)]; rfl
+    rw [gt,g] <;> simp_all only [freshClob,workClob,List.mem_cons,List.not_mem_nil,or_false,not_or]
+    all_goals tauto
+  · intro p hp
+    change f.getMem p = s.getMem p
+    rw [ms]; change w.getMem p = s.getMem p; rw [mw,mv,mu]
+    all_goals
+      simp only [freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at hp ⊢
+      omega
+
+theorem fresh_pair_countedP6 {d : FreshPlan} {fresh entry ret : Word}
+    (hc : CodeAt im fresh batchFreshCodeP6) (hhash : CodeAt im (fresh-2820) hashRedSub)
+    (even : ret &&& ~~~1#64 = ret)
+    (hd : d.Valid) (src : d.Source orig fresh) (ends : List (List Node)) :
+    ∀ (s : MachineState) (y q : Nat) (Y out : List Nat) (es : List PEnt),
+      (∀ z ∈ Y, z < d.r.es.length) → out.length+q ≤ d.limit → es.length ≤ d.F.length+out.length →
+      y < d.r.es.length → 0 < q → mark d.F d.x y = 0 → s.pc = fresh → s.getReg .x1 = ret →
+      BatchUseAt entry d.dst d.R d.x q out (y::Y) s → Growing d orig s es →
+      Amt im s (useP (htCtx 3 0 ends) d.k d.i d.l d.r d.F [(d.x,y)] es out) 59 fun t z _ calls =>
+        calls ≤ 1 ∧ t.pc = ret ∧ Growing d orig t z.1 ∧ BatchUseAt entry d.dst d.R d.x q out (y::Y) t ∧
+          ∃ j, z.2 = out++[j] ∧ t.getReg .x6 = W j := by
+  intro s y q Y out es valid within' len hy nz zero hp retAddr cur h
+  have hm : MEMORY_BYTES = 2^24 := rfl
+  have a := h.source hd src
+  have parent := hd.parent
+  have endP := parent.2.2
+  have endR := hd.right.2.2.2.1
+  have side := hd.right.2.2.2.2.1
+  have bound := hd.output
+  have start := parent.2.1
+  have limit := hd.hy
+  unfold FreshPlan.stop at endP side
+  have enough : es.length+1 ≤ d.F.length+d.limit := by omega
+  have z := fresh_runP6 (ends := ends) hc hhash s hp hd.hn hd.ne a.here a.tree hd.ht
+    a.hdr a.base cur.slab cur.left cur.right h.next a.mod hd.left.1 hd.left.2.1 hd.left.2.2.2.1
+    hd.right.1 hd.right.2.1 (by omega) parent.1 (by omega) a.vl (a.vr y hy) hd.hx (by omega)
+  rw [useP_cons,if_pos zero]
+  refine Amt.bind z le_rfl ?_
+  rintro t e cost calls _ ⟨one,pt,g,m,ent,high,t6,t20,t21⟩
+  have read (j : Nat) (lo : 0x1060 ≤ j) (hi : j < MEMORY_BYTES)
+      (sep : j < d.P+24*es.length ∨ d.P+24*(es.length+1) ≤ j) :
+      t.getMem (BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 j) := by
+    apply m; rw [bv_ofNat_toNat_of_lt (by omega)]
+    simp only [freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]; omega
+  have pay : Payload s t d.P es.length := by
+    intro i hi; have eq := read (d.P+24*i+16) (by omega) (by omega) (by omega)
+    exact ⟨read _ (by omega) (by omega) (by omega),read _ (by omega) (by omega) (by omega),
+      by unfold lw; rw [eq],by unfold fld lw; rw [eq]; exact id⟩
+  simp only [useP]
+  have pre := h.prefixList; have lower := pre.length_le
+  refine Amt.pure ⟨by omega,by rw [pt,retAddr,even],⟨pre.trans (List.prefix_append _ _),
+    by simpa using enough,?_,?_,h.data.extend pay ent high,
+    h.regs.trans g (fun _ x => x) (by decide),?_⟩,⟨?_,(g _ (by decide)).trans cur.left,
+    (g _ (by decide)).trans cur.right,(g _ (by decide)).trans cur.slab,
+    (g _ (by decide)).trans cur.count,(g _ (by decide)).trans cur.cursor,?_,?_⟩,
+    es.length,rfl,t6.trans h.count⟩
+  · rw [t20,h.count,W,List.length_append,← bv_ofNat_add]; rfl
+  · simp only [t21,h.next,W,List.length_append,List.length_singleton]
+    rw [show d.P+24*(es.length+1) = d.P+24*es.length+24 by omega,← bv_ofNat_add (d.P+24*es.length) 24]; rfl
+  · intro j hj; rw [m,h.mem]
+    all_goals
+      simp only [useArea,freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,
+        implies_true,and_true,List.length_append,List.length_singleton] at hj ⊢; omega
+  · rw [g _ (by decide),cur.target]
+  · have := hd.right.2.1
+    exact Chain.frameZ (n := d.r.es.length) (fun j hj => read _ (by omega) (by omega) (by omega))
+      _ (List.forall_mem_cons.mpr ⟨hy,valid⟩) cur.chain
+  · intro i hi; unfold FreshPlan.destEnd FreshPlan.stop at bound
+    exact (read _ (by omega) (by omega) (by omega)).trans (cur.array i hi)
+
+theorem reuse_pair_countedP6 {d : FreshPlan} {fresh entry ret : Word}
+    (markCode : CodeAt im entry batchUseMarkCode)
+    (hc : CodeAt im fresh batchFreshCodeP6) (hhash : CodeAt im (fresh-2820) hashRedSub)
+    (even : ret &&& ~~~1#64 = ret)
+    (hd : d.Valid) (src : d.Source orig fresh) (ends : List (List Node)) (ma : d.marks%8 = 0) :
+    BatchUsePairWithin true im entry ret d.dst d.R d.x d.limit d.F.length 66
+      (htCtx 3 0 ends) d.k d.i d.l d.r d.F (Growing d orig) := by
+  have bound := hd.parent.2.2; unfold FreshPlan.stop MEMORY_BYTES at bound
+  intro s y q Y out es valid room len hy nz hp ra cur h
+  refine batchUseMarkWith true markCode (K := 59) (fresh := fresh) _ _ _ _ _ _ (Growing d orig)
+    ?_ ?_ ma hd.markTable.2.1 (by omega) even s y q Y out es hy hp ra cur h
+    (fun t => fresh_pair_countedP6 hc hhash even hd src ends t y q Y out es valid room len hy nz)
+  · exact fun _ _ _ g m h => h.frame (by decide) (by decide) g (fun p _ => m p) hd
+  · intro s es h; have a := h.source hd src; exact ⟨a.table,a.branch,a.words⟩
+
+theorem scan_run_countedP6 {d : FreshPlan} {fresh entry : Word} (hc : CodeAt im pc batchLookupUseCodeK)
+    (markCode : CodeAt im entry batchUseMarkCode)
+    (joinCode : CodeAt im fresh batchFreshCodeP6) (hhash : CodeAt im (fresh-2820) hashRedSub)
+    (even : (pc+16) &&& ~~~1#64 = pc+16)
+    (hd : d.Valid) (src : d.Source s fresh)
+    (ends : List (List Node)) (ma : d.marks%8 = 0) (da : d.dst%8 = 0)
+    {m b : Nat} (hm : 0 < m) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)
+    (R : List Nat) (valid : ∀ y ∈ R, y < d.r.es.length)
+    (q : Nat) (out : List Nat) (es : List PEnt) (hp : s.pc = pc)
+    (room : out.length+q ≤ d.limit) (size : es.length ≤ d.F.length+out.length)
+    (buckets : BatchBuckets s b m d.R d.r R)
+    (addr : s.getReg .x6 = BitVec.ofNat 64 (Packed.slot b ((d.l.at' d.x).toNat % m) 1))
+    (dstReg : s.getReg .x22 = BitVec.ofNat 64 (d.dst+8*out.length))
+    (slab : s.getReg .x19 = BitVec.ofNat 64 d.R) (left : s.getReg .x12 = BitVec.ofNat 64 (d.x+1))
+    (quota : s.getReg .x26 = BitVec.ofNat 64 q) (target : s.getReg .x31 &&& ~~~1#64 = entry)
+    (array : Arr s d.dst out) (parent : Growing d s s es) :
+    let Y := inResidue m d.r.es R ((d.l.at' d.x).toNat % m)
+    Amt im s
+      (useP (htCtx 3 0 ends) d.k d.i d.l d.r d.F ((Y.take q).map fun y => (d.x,y)) es out)
+      (1+(79*min q Y.length+2)) fun t z _ calls => calls ≤ min q Y.length ∧
+        t.pc = pc+56 ∧ z.1.length ≤ d.F.length+z.2.length ∧ Growing d s t z.1 ∧
+          z.2.length = out.length+min q Y.length ∧
+          BatchUseAt entry d.dst d.R d.x (q-min q Y.length) z.2 (Y.drop q) t := by
+  have bound := hd.output.2.1; have sep := hd.right.2.2.2.2.2
+  unfold FreshPlan.destEnd at bound sep
+  have run := batchLookupUseWithinK true hc
+    _ _ _ _ _ _ _ (reuse_pair_countedP6 markCode joinCode hhash even hd src ends ma)
+    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g mem hd)
+    (fun _ _ _ g mem h => h.frame (by decide) (by decide) g (fun p _ => mem p) hd)
+    hm ba be da hd.right.1 hd.right.2.2.2.1 R valid q out es s hp (by omega) room size
+    (by omega) buckets addr dstReg slab left quota target array parent
+  exact (Wk.Amt.inv run (use_size _ _ _ _ _ _ _ _ _ size)).mono le_rfl
+    fun _ _ _ _ _ ⟨⟨paid,pt,res⟩,le⟩ => ⟨paid,pt,le,res⟩
+
+theorem rows_prefix_p6 (hc : CodeAt im pc rowsCodeP6) : CodeAt im pc rowsPrefixK := by
+  have h := CodeAt.sub hc 0 66 (by decide); rwa [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h
+
+theorem RowGate.prepareP6 (hc : CodeAt im pc rowsCodeP6) (lb : CodeAt im (pc+704) leftBodyK) (hp : s.pc = pc+8)
+    (d : RowInputs orig i m cap k x n F a b)
+    (h : RowGate orig pq i cap F a b s (y::U) remaining es J)
+    (idx : s.getReg .x12 = W (y+1)) (quota : s.getReg .x26 = W remaining) :
+    ∃ t, Steps im s (36+18*(withL F y).length) (48+18*(withL F y).length) t ∧ t.pc = pc+136 ∧
+      RowLive orig pq i cap F b t remaining es J ∧
+      t.getReg .x12 = W (y+1) ∧ t.getReg .x26 = W remaining ∧ t.getReg .x4 = W (d3.entry (2*i)+24*y) ∧
+      t.getReg .x6 = W (Packed.slot (d3.bucket i) ((a.1.at' y).toNat % m) 1) ∧
+      t.getReg .x25 = W (markPad+8) ∧ enabled t F b y := by
+  have go := symRun_reloc skipExitK rfl (CodeAt.sub hc 2 1 (by decide)) s hp trivial
+  let u := skipExitK.res.st.toState s (skipExitK.res.pc.eval s + ((pc+8)-4096#64))
+  have pu : u.pc = pc+120 := bv_reloc_off pc 8 4208 120 rfl
+  have gu : RegsPreserved [] s u := SymState.regsPreserved rfl s _
+  have mu : ∀ p, u.getMem p = s.getMem p := fun _ => rfl
+  have hu := RowGate.same d gu mu h
+  have hidx := (gu _ (by decide : Reg.x12 ∉ ([] : List Reg))).trans idx
+  have read := d.read hu.mem
+  obtain ⟨tl,left⟩ := read.left
+  have valid := left.valid y (hu.tail.subset List.mem_cons_self)
+  have size := d.leftSize; have g := d.geometry.1
+  obtain ⟨hd,chain⟩ := read.heads y valid
+  have body : CodeAt im (pc+16) rowBodyK := CodeAt.sub hc 4 26 (by decide)
+  have site : CodeAt im (pc+120) [(if true then 0xfff00d93#32 else 0x00000d93#32),0xf95ff0ef#32] :=
+    CodeAt.sub hc 30 2 (by decide)
+  obtain ⟨v,set,pv,gv,mv,addr,words⟩ := row_marks_callK true body site (off := 2097044#21) rfl
+    (by rw [bvK1 pc (show (120:Word)+4 = 124 from rfl)]; exact bvK1 pc rfl)
+    (by rw [bvK1 pc (show (120:Word)+8 = 128 from rfl)]; exact even_offK hc 128 rfl (by decide)) pu
+    g.high (by omega) hu.here.row hidx read.ptr d.space d.valid d.distinct hd chain read.data hu.zero
+  have hv := hu.toRowLive.moveK d gv (by decide) mv
+  have rv := d.read hv.mem; obtain ⟨tl',left'⟩ := rv.left
+  have bound : d3.entry (2*i)+24*a.1.es.length ≤ MEMORY_BYTES := by
+    have := g.sep; have := g.last; have := Setup.top_bounds.1; unfold MEMORY_BYTES; omega
+  have vi := (gv _ (by decide)).trans hidx
+  obtain ⟨_,_,uq⟩ := d.queued
+  have inc := symRun_reloc markInc rfl (CodeAt.sub hc 32 1 (by decide)) v (pv.trans (bvK1 pc rfl)) trivial
+  let v1 := markInc.res.st.toState v (markInc.res.pc.eval v + ((pc+128)-4096#64))
+  have gv1 : RegsPreserved [.x25] v v1 := SymState.regsPreserved rfl v _
+  have pv1 : v1.pc = pc+132 := bv_reloc_off pc 128 4100 132 rfl
+  have mv1 : ∀ p, v1.getMem p = v.getMem p := SymState.memEq_of_nil rfl v _
+  let stored := PSt.tip (a.1.es.mapIdx (record tl'))
+  have lenS : stored.es.length = a.1.es.length := by simp [stored,PSt.es]
+  have valS : stored.at' y = a.1.at' y := by
+    change ((a.1.es.mapIdx (record tl')).getD y default).v = (a.1.es.getD y default).v
+    simp [List.getD_eq_getElem?_getD,valid,record]
+  have siteL : CodeAt im (pc+132) [0x23c00eef#32] := CodeAt.sub hc 33 1 (by decide)
+  have rowv1 : Packed.RowAt v1 (stateAddr i) m (d3.bucket i) :=
+    ⟨rv.row.align,rv.row.bound,by rw [mv1]; exact rv.row.modulus,by rw [mv1]; exact rv.row.buckets,by rw [mv1]; exact rv.row.radix⟩
+  have entsv1 : EntsAt v1 (d3.entry (2*i)) (a.1.es.mapIdx (record tl')) := fun k hk => by
+    simpa only [EntAt,Val,lw,mv1] using left'.data k hk
+  obtain ⟨t,runL,ptL,_,base,slot6,_,gtL,mtL⟩ := left_callK siteL (off := 572#21) rfl (bvK1 pc rfl)
+    (by rw [bvK1 pc (show (132:Word)+4 = 136 from rfl)]; exact even_offK hc 136 rfl (by decide))
+    lb v1 pv1 stored g.left (by rw [lenS]; exact bound) (by rw [lenS]; exact valid)
+    ((gv1 _ (by decide)).trans ((gv _ (by decide)).trans hu.base)) ((gv1 _ (by decide)).trans vi)
+    entsv1 uq.bounds.positive uq.bounds.le (by decide) uq.bounds.align rowv1
+    ((gv1 _ (by decide)).trans hv.here.row) ((gv1 _ (by decide)).trans hv.side) (by rw [valS]; exact .inl (d.merkle y valid))
+  rw [valS] at slot6
+  have gt : RegsPreserved [.x4,.x6,.x7,.x13,.x14,.x15,.x16,.x25,.x28,.x29] v t := gv1.trans gtL (by decide) (by decide)
+  have mt : ∀ p, t.getMem p = v.getMem p := fun p => (mtL p).trans (mv1 p)
+  have all := (go.trans set).trans (inc.trans runL)
+  change Steps im s (1+(11+18*(withL F y).length)+(1+23)) (1+(11+18*(withL F y).length)+(1+35)) t at all
+  rw [show 1+(11+18*(withL F y).length)+(1+23) = 36+18*(withL F y).length by omega,
+    show 1+(11+18*(withL F y).length)+(1+35) = 48+18*(withL F y).length by omega] at all
+  exact ⟨t,all,ptL.trans (bvK1 pc rfl),hv.moveK d gt (by decide) (fun p _ => mt p),(gt _ (by decide)).trans vi,
+    (gt _ (by decide)).trans ((gv _ (by decide)).trans ((gu _ (by decide)).trans quota)),
+    base,slot6,by rw [gtL _ (by decide)]; change v.getReg .x25+8#64 = _; rw [addr]; rfl,
+    fun j hj => (mt _).trans (words j hj)⟩
+
+theorem RowLive.resumeP6 (hc : CodeAt im pc rowsCodeP6) (hp : s.pc = pc+192)
+    (d : RowInputs orig i m cap k x n F a b)
+    (h : RowLive orig pq i cap F b s remaining es J) (tail : y::U <:+ a.2.2)
+    (idx : s.getReg .x12 = W (y+1)) (quota : s.getReg .x26 = W remaining) (old : enabled s F b y) :
+    let c := 19+18*(withL F y).length
+    ∃ t, Steps im s c c t ∧ t.pc = pc ∧ BatchLeftAt (RowGate orig pq i cap F a b) t U remaining es J := by
+  have read := d.read h.mem; obtain ⟨tl,left⟩ := read.left
+  have valid := left.valid y (tail.subset List.mem_cons_self)
+  have size := d.leftSize; have g := d.geometry.1
+  obtain ⟨hd,chain⟩ := read.heads y valid
+  have body : CodeAt im (pc+16) rowBodyK := CodeAt.sub hc 4 26 (by decide)
+  have site : CodeAt im (pc+192) [(if false then 0xfff00d93#32 else 0x00000d93#32),0xf4dff0ef#32] :=
+    CodeAt.sub hc 48 2 (by decide)
+  obtain ⟨u,set,pu,gu,mu,_,words⟩ := row_marks_callK false body site (off := 2096972#21) rfl
+    (by rw [bvK1 pc (show (192:Word)+4 = 196 from rfl)]; exact bvK1 pc rfl)
+    (by rw [bvK1 pc (show (192:Word)+8 = 200 from rfl)]; exact even_offK hc 200 rfl (by decide)) hp
+    g.high (by omega) h.here.row idx read.ptr d.space d.valid d.distinct hd chain read.data old
+  have hu := h.moveK d gu (by decide) mu
+  obtain ⟨tl',left'⟩ := (d.read hu.mem).left
+  have bound : d3.entry (2*i)+24*(y+1) ≤ MEMORY_BYTES := by
+    have := g.sep; have := g.last; have := Setup.top_bounds.1; unfold MEMORY_BYTES; omega
+  obtain ⟨t,go,pt,base,head,_,gt,mt⟩ := batch_left_resume_run (entry := pc+200) (gate := pc) (w := 0xf1dff06f)
+    (off := BitVec.ofInt 21 (-228)) (CodeAt.sub hc 50 1 (by decide))
+    (by rw [BitVec.add_assoc]; exact CodeAt.sub hc 51 6 (by decide))
+    (by rw [BitVec.add_assoc]; exact CodeAt.sub hc 57 1 (by decide))
+    rfl (by rw [BitVec.add_assoc,BitVec.add_assoc,
+      show (200:Word)+(28+signExtend21 (BitVec.ofInt 21 (-228))) = 0#64 from rfl,BitVec.add_zero])
+    u (pu.trans (bvK1 pc rfl)) U g.left bound hu.left ((gu _ (by decide)).trans idx) (suffix_chain left'.chain tail)
+  have all := set.trans go
+  rw [show 11+18*(withL F y).length+8 = 19+18*(withL F y).length by omega] at all
+  exact ⟨t,all,pt,head,(gt _ (by decide)).trans ((gu _ (by decide)).trans quota),
+    hu.moveK d gt (by decide) (fun p _ => mt p),(List.suffix_cons _ _).trans tail,base,
+    fun j hj => (mt _).trans (words j hj)⟩
+
+theorem RowLive.scan_countedP6 (hc : CodeAt im pc rowsCodeP6) (hhash : CodeAt im (pc+264-2820) hashRedSub)
+    (hq : pq+168 = pc) (hp : s.pc = pc+136)
+    (d : RowInputs orig i m cap k x n F a b) (ends : List (List Node))
+    (h : RowLive orig pq i cap F b s remaining es J) (tail : y::U <:+ a.2.2)
+    (idx : s.getReg .x12 = W (y+1)) (quota : s.getReg .x26 = W remaining)
+    (base : s.getReg .x4 = W (d3.entry (2*i)+24*y))
+    (addr : s.getReg .x6 = W (Packed.slot (d3.bucket i) ((a.1.at' y).toNat % m) 1))
+    (pad : s.getReg .x25 = W (markPad+8)) (old : enabled s F b y) :
+    let Y := inResidue m b.1.es b.2.2 ((a.1.at' y).toNat % m)
+    Amt im s (useP (htCtx 3 0 ends) k x a.1 b.1 F ((Y.take remaining).map fun z => (y,z)) es J)
+      (3+79*min remaining Y.length) fun t z _ calls => calls ≤ min remaining Y.length ∧
+        t.pc = pc+192 ∧ z.2.length = J.length+min remaining Y.length ∧
+        RowLive orig pq i cap F b t (remaining-Y.length) z.1 z.2 ∧
+        t.getReg .x12 = W (y+1) ∧ t.getReg .x26 = W (remaining-Y.length) ∧ enabled t F b y := by
+  obtain ⟨_,_,u⟩ := d.queued; have read := d.read h.mem
+  obtain ⟨tl,left⟩ := read.left; have valid := left.valid y (tail.subset List.mem_cons_self)
+  let D := plan i k x cap a b F y
+  have source : D.Source s (pq+432) := by
+    refine ⟨h.here,read.tree,read.hdr,base,h.radix,stored_value left.data valid,
+      read.right,pad,h.branch,?_⟩
+    intro j hj; change s.getMem (W (markPad+8+8*j)) = W (mark F y j)
+    rw [show markPad+8+8*j = markPad+8*(j+1) by omega,← stored_mark F y j]
+    exact old (j+1) (Nat.succ_lt_succ hj)
+  have init : Growing D s s es :=
+    ⟨h.pre,show es.length ≤ F.length+cap by have := h.room; have := h.size; omega,
+      h.count,h.next,h.data,fun _ _ => rfl,fun _ _ => rfl⟩
+  have lookup : CodeAt im (pc+136) batchLookupUseCodeK := CodeAt.sub hc 34 14 (by decide)
+  have em : pc+232 = pq+400 := by rw [← hq]; exact bvK1 pq rfl
+  have ef : pc+264 = pq+432 := by rw [← hq]; exact bvK1 pq rfl
+  have marks : CodeAt im (pq+400) batchUseMarkCode := by rw [← em]; exact CodeAt.sub hc 58 8 (by decide)
+  have fresh : CodeAt im (pq+432) batchFreshCodeP6 := by rw [← ef]; exact CodeAt.sub hc 66 52 (by decide)
+  have hhash' : CodeAt im (pq+432-2820) hashRedSub := by rwa [← ef]
+  have even : (pc+136+16) &&& ~~~1#64 = pc+136+16 := by
+    rw [bvK1 pc (show (136:Word)+16 = 152 from rfl)]; exact even_offK hc 152 rfl (by decide)
+  have g := u.bounds; have bound : d3.bucket i+8*m ≤ MEMORY_BYTES := by have := g.stop; unfold MEMORY_BYTES; omega
+  have run := scan_run_countedP6 lookup marks fresh hhash' even (d.safe valid) source ends
+    (by change (markPad+8)%8 = 0; decide) d.geometry.2.2.1 g.positive g.align bound b.2.2 u.valid
+    remaining J es hp h.room h.size read.buckets addr h.dst h.right idx quota h.target h.arr init
+  let Y := inResidue m b.1.es b.2.2 ((a.1.at' y).toNat % m)
+  dsimp only [plan] at run
+  refine run.mono (by omega) ?_
+  rintro t z c calls _ ⟨paid,pt,size,grow,len,cur⟩
+  change z.2.length = J.length+min remaining Y.length at len
+  rw [show remaining-min remaining Y.length = remaining-Y.length by omega] at cur
+  obtain ⟨live,keep⟩ := h.advance d old (by have := h.room; omega) size grow cur
+  exact ⟨paid,pt.trans (bvK1 pc rfl),len,live,cur.left,cur.count,keep⟩
+
+theorem RowGate.step_countedP6 (hc : CodeAt im pc rowsCodeP6) (lb : CodeAt im (pc+704) leftBodyK)
+    (hhash : CodeAt im (pc+264-2820) hashRedSub) (hq : pq+168 = pc)
+    (d : RowInputs orig i m cap k x n F a b) (ends : List (List Node))
+    (hp : s.pc = pc+8) (h : BatchLeftAt (RowGate orig pq i cap F a b) s (y::U) remaining es J) :
+    let Y := inResidue m b.1.es b.2.2 ((a.1.at' y).toNat % m)
+    Amt im s (useP (htCtx 3 0 ends) k x a.1 b.1 F ((Y.take remaining).map fun z => (y,z)) es J)
+      (71+36*(withL F y).length+79*min remaining Y.length) fun t z _ calls => calls ≤ min remaining Y.length ∧
+        t.pc = pc ∧ z.2.length = J.length+min remaining Y.length ∧
+        BatchLeftAt (RowGate orig pq i cap F a b) t U (remaining-Y.length) z.1 z.2 := by
+  obtain ⟨u,pre,pu,live,idx,quota,base,slot6,pad,old⟩ := h.state.prepareP6 hc lb hp d h.head h.quota
+  have run := live.scan_countedP6 hc hhash hq pu d ends h.state.tail idx quota base slot6 pad old
+  let Y := inResidue m b.1.es b.2.2 ((a.1.at' y).toNat % m)
+  dsimp only
+  rw [show 71+36*(withL F y).length+79*min remaining Y.length =
+    (49+18*(withL F y).length)+(3+79*min remaining Y.length+(19+18*(withL F y).length)) by omega]
+  apply Amt.steps pre (by omega) (by omega)
+  rw [← bind_pure (useP _ _ _ _ _ _ _ _ _)]
+  refine Amt.bind run (Nat.le_add_right ..) ?_
+  rintro v z c calls cost ⟨paid,pv,len,done,vx,vq,words⟩
+  obtain ⟨t,post,pt,next⟩ := done.resumeP6 hc pv d h.state.tail vx vq words
+  change c ≤ 3+79*min remaining Y.length at cost
+  rw [show 3+79*min remaining Y.length+(19+18*(withL F y).length)-c =
+    (19+18*(withL F y).length)+(3+79*min remaining Y.length-c) by omega]
+  exact Amt.steps post le_rfl le_rfl (Amt.pure ⟨paid,pt,len,next⟩)
+
+def rowsBillP6 (a : Top.Child) (cap : Nat) (F : List PEnt) :=
+  3+73*a.2.2.length+36*F.length+79*cap
+
+theorem rows_run_countedP6 (hc : CodeAt im pc rowsCodeP6) (lb : CodeAt im (pc+704) leftBodyK)
+    (hhash : CodeAt im (pc+264-2820) hashRedSub) (hq : pq+168 = pc) (hp : s.pc = pc)
+    (d : RowInputs orig i m cap k x n F a b) (ends : List (List Node))
+    (h : BatchLeftAt (RowGate orig pq i cap F a b) s a.2.2 cap F [])
+    (nd : b.2.2.Nodup) :
+    Amt im s (useP (htCtx 3 0 ends) k x a.1 b.1 F
+      ((pairsP m a.1 b.1 a.2.2 b.2.2).take cap) F []) (rowsBillP6 a cap F)
+      fun t z _ calls => calls ≤ cap ∧ t.pc = pc+472 ∧ z.2.Nodup ∧ (∀ j ∈ z.2, j < z.1.length) ∧
+        ∃ quota, RowLive orig pq i cap F b t quota z.1 z.2 := by
+  obtain ⟨_,_,u⟩ := d.queued
+  have gate : CodeAt im pc batchLeftGateCode := by
+    rw [← BitVec.add_zero pc]; exact CodeAt.sub hc 0 2 (by decide)
+  have run := batchLeftMeter (htCtx 3 0 ends) k x m a.1 b.1 F b.2.2
+    (fun y => 71+36*(withL F y).length) 79 (RowGate orig pq i cap F a b)
+    (fun _ _ _ _ _ _ => RowGate.same d)
+    true (fun _ _ _ _ _ _ _ => RowGate.step_countedP6 hc lb hhash hq d ends) gate a.2.2
+    (fun y hy => by have := u.left.valid y hy; have := d.leftSize; omega)
+    cap (by have := d.small; omega) F [] s hp h
+  have budget := batch_left_budget (F := F) u.left.distinct 71 36 79 cap
+    (pairsP m a.1 b.1 a.2.2 b.2.2).length
+  simp only [← Nat.add_assoc] at run
+  have inv := batch_use_indices (htCtx 3 0 ends) k x m cap a.1 b.1 a.2.2 b.2.2 F
+    d.distinct u.left.distinct nd
+  rw [← bind_pure (useP _ _ _ _ _ _ _ _ _)]
+  unfold rowsBillP6
+  refine Amt.bind (Wk.Amt.inv run inv) (by omega) ?_
+  rintro v z c calls cost ⟨⟨paid,pv,_,tail,_,gate⟩,distinct,valid,_⟩
+  have exit := symRun_reloc leaveRowsK rfl (CodeAt.sub hc 3 1 (by decide)) v pv trivial
+  let pc1 := leaveRowsK.res.pc.eval v + (pc + BitVec.ofNat 64 (4 * 3) - 0x1000#64)
+  have done := RowGate.same d (SymState.regsPreserved (st := leaveRowsK.res.st) rfl v pc1) (SymState.memEq_of_nil (st := leaveRowsK.res.st) rfl v pc1) gate.state
+  have le : 1 ≤ 3+73*a.2.2.length+36*F.length+79*cap-c := by omega
+  rw [show 3+73*a.2.2.length+36*F.length+79*cap-c =
+    1+(3+73*a.2.2.length+36*F.length+79*cap-c-1) by omega]
+  exact Amt.steps (t := leaveRowsK.res.st.toState v pc1) exit le_rfl le_rfl (Amt.pure ⟨paid.trans (min_le_left ..),bv_reloc_off pc 12 4556 472 rfl,
+    distinct,valid,_,done.toRowLive⟩)
+
+theorem use_run_countedP6 (hc : CodeAt im pc useCodeP6) (lb : CodeAt im (pc+784) leftBodyK)
+    (hhash : CodeAt im (pc+344-2820) hashRedSub) (hp : s.pc = pc)
+    (d : RowInputs s i m cap k x n F a b) (ends : List (List Node)) (nd : b.2.2.Nodup) :
+    Amt im s (useP (htCtx 3 0 ends) k x a.1 b.1 F
+      ((pairsP m a.1 b.1 a.2.2 b.2.2).take cap) F []) (20+(rowsBillP6 a cap F+5))
+      fun t z _ calls => calls ≤ cap ∧ t.pc = pc+572 ∧ RowDone s t i cap n F b z.1 z.2 := by
+  have setup : CodeAt im pc rowsSetupK := by
+    rw [← BitVec.add_zero pc]; exact CodeAt.sub hc 0 20 (by decide)
+  have body : CodeAt im (pc+80) rowsCodeP6 := CodeAt.sub hc 20 118 (by decide)
+  have stores : CodeAt im (pc+552) publishCode := CodeAt.sub hc 138 5 (by decide)
+  have lb' : CodeAt im (pc+80+704) leftBodyK := by
+    rw [bvK1 pc (show (80:Word)+704 = 784 from rfl)]; exact lb
+  have hhash' : CodeAt im (pc+80+264-2820) hashRedSub := by
+    rwa [show pc+80+264-2820 = pc+344-2820 by bv_omega]
+  obtain ⟨u,go,pu,gate⟩ := d.setupK setup hp
+  apply Amt.steps go le_rfl le_rfl
+  rw [← bind_pure (useP _ _ _ _ _ _ _ _ _)]
+  refine Amt.bind (rows_run_countedP6 body lb' hhash' (row_baseK pc) pu d ends gate nd) (Nat.le_add_right ..) ?_
+  rintro v z c calls cost ⟨paid,pv,distinct,valid,quota,h⟩
+  obtain ⟨t,save,pt,done⟩ := h.finish stores (pv.trans (bvK1 pc rfl)) d distinct valid
+  rw [show rowsBillP6 a cap F+5-c = 5+(rowsBillP6 a cap F-c) by omega]
+  exact Amt.steps save le_rfl le_rfl (Amt.pure ⟨paid,pt.trans (bvK1 pc rfl),done⟩)
+
 end F1RowsK
 
 /-- Yukon F1 (ours): the two words of a `scheduleK` copy that reach outside it, as parameters with their decodings:
@@ -9937,7 +10471,7 @@ def sortSiteK (w : KWords) (p : Word) : Word := p + 52 + signExtend21 w.soff
 
 def joinBillK (i m cap start st : Nat) (a b : Top.Child) :=
   77*(cap-start)+167*(a.2.1+b.2.1-st)+16 +
-  (arrangeBill i m+56*b.2.2.length+7+28+3*(a.1.es.length+b.1.es.length)+12*cap) +
+  (arrangeBill i m+56*b.2.2.length+7+32+3*(a.1.es.length+b.1.es.length)+12*cap) +
   (20+(3+73*a.2.2.length+36*cap+74*cap+5))
 
 theorem join_priceK {pairs : List (Nat × Nat)} (il : 2 ≤ i) (hi : i < 412) (md : d3.modulus i = m)
@@ -10582,13 +11116,13 @@ theorem Filled.queue_taggedK (hc : CodeAt im pc (childQueueCodeK leave w)) (sa :
   exact (same 0x1008 (by decide) (by omega)).trans post.ctx.tree
 
 theorem root_from_childrenK (hc : CodeAt im pc (queueCodeK w)) (sa : OrderAtK im w (pc+984)) (hp : s.pc = pc)
-    (jump : MatchJumpK pc (base+504) w) (shape : htShape 3 = .join m n l r)
+    (jump : MatchJumpK pc (base+1912) w) (shape : htShape 3 = .join m n l r)
     (id : s.getReg .x8 = 1) (tbl : s.getReg .x18 = 0x40000)
     (desc : d3.top.Descriptors s ys) (data : PairData sp orig s l r a.1 b.1)
     (ca : Completed s 2 A a) (cb : Completed s 3 B b) :
     ∃ t k, Steps im s k k t ∧ k ≤ arrangeBill 1 m+3 ∧
       PairData sp orig t l r a.1 b.1 ∧
-      Top.RootInputAt (base+504) d3 m 0xf52000 a.1 b.1 a.2.2 b.2.2 t := by
+      Top.RootInputAt (base+1912) d3 m 0xf52000 a.1 b.1 a.2.2 b.2.2 t ∧ t.getReg .x8 = 1 := by
   obtain ⟨tl,wl⟩ := ca.waiting
   obtain ⟨tr,wr⟩ := cb.waiting
   have left := wl.retag (root_data data.left (by decide))
@@ -10609,7 +11143,8 @@ theorem root_from_childrenK (hc : CodeAt im pc (queueCodeK w)) (sa : OrderAtK im
     (t := t) (fun p out => (mt p).trans (mu p out))
   exact ⟨_,_,run.trans go,by omega,⟨(gt _ (by decide)).trans ((gu _ (by decide)).trans data.stack),
     data.mem.trans mem,root_batch data.left (by decide) rows below (fun _ => ready.leftData),
-    root_batch data.right (by decide) rows below (fun _ => ready.rightData),data.next⟩,ready⟩
+    root_batch data.right (by decide) rows below (fun _ => ready.rightData),data.next⟩,ready,
+    (gt _ (by decide)).trans ((gu _ (by decide)).trans id)⟩
 
 def indexedCodeK (leave : BitVec 32) (root : KWords) := childQueueCodeK leave root ++ tablesCode
 
@@ -10922,7 +11457,6 @@ theorem ascend_runK (hc : CodeAt im (pc+1748) upCodeK) (hp : s.pc = pc+1748)
     rw [addr]
     exact (mu _).trans ((mv _).trans saved)
 
-
 /-- Yukon K5b (keygen schedule cuts: RKursatV, submission b9562a43): the tip glue's `bgeu` goes straight to the ascent. -/
 theorem tip_leaveK (hc : CodeAt im pc (joinedCodeK 0x4fc0006f w))
     (hp : s.pc = pc+788) (id : s.getReg .x8 = W i) (il : 412 ≤ i) (hi : i < 824) :
@@ -11096,7 +11630,7 @@ theorem visitK (hc : CodeAt im pc (scheduleK w)) (sa : OrderAtK im w (pc+60+796+
   | join _ _ _ _ vl vr => exact join_visitK hc sa vl vr
 
 theorem schedule_runsK (hc : CodeAt im pc (scheduleK w)) (sort : CodeAt im (sortSiteK w (pc+1840)) CODE_sort)
-    (jump : MatchJumpK (pc+856) (base+504) w) :
+    (jump : MatchJumpK (pc+856) (base+1912) w) :
     Runs im base pc sp := by
   intro s ys m n l r L R shape hp stack hd el er wl wr pl pr dl dr
   have loc : Located 3 (.join m n l r) 1 9 0 := shape ▸ located_top
@@ -11144,10 +11678,10 @@ theorem schedule_runsK (hc : CodeAt im pc (scheduleK w)) (sort : CodeAt im (sort
       (slot_before (by decide : 2 ≤ 3) (by decide : 3 < 4) (by decide))
   have queue := (child_queue_linkK (indexed_linkK (joined_linkK code).1).1).2
   rw [BitVec.add_assoc] at queue
-  obtain ⟨z,k,run,price,res,input⟩ := root_from_childrenK queue (by rw [← BitVec.add_assoc]; exact sa) pv jump shape iv tbl dv data ca.done cb.done
+  obtain ⟨z,k,run,price,res,input,zx8⟩ := root_from_childrenK queue (by rw [← BitVec.add_assoc]; exact sa) pv jump shape iv tbl dv data ca.done cb.done
   refine (Amt.steps (k1 := 4) (K := arrangeBill 1 m+3) ret le_rfl le_rfl ?_).mono
     (by omega) (fun _ _ _ _ _ p => p)
-  exact Amt.steps (K := 0) run price price (Amt.pure ⟨res,input,paid⟩)
+  exact Amt.steps (K := 0) run price price (Amt.pure ⟨res,input,zx8,paid⟩)
 
 end F1ScheduleK
 
@@ -11156,7 +11690,7 @@ section F1Signer
 /-- Yukon F1 (signer fallback cut 1; ours): the signer's schedule is a copy of the keygen's `scheduleK`; its two
 outside words are the queue exit `beq x8,x6` to the selector's root scan (0x3428+504) and the order subroutine's call
 of the selector's `CODE_sort` (0x3500).  The R-d header and R-b1 pad (`orderTail`) follow the copy. -/
-def kwSign : KWords := ⟨0x906406e3#32, 6412#13, rfl, 0xc38ff0ef#32, 2094136#21, rfl⟩
+def kwSign : KWords := ⟨0xe86406e3#32, 7820#13, rfl, 0xc38ff0ef#32, 2094136#21, rfl⟩
 
 def signerTail := scheduleK kwSign ++ orderTail
 
@@ -11171,7 +11705,7 @@ theorem signer_runs {im : Image} {sp : Nat} (hc : CodeAt im 0x3964 signerTail)
     (sort : CodeAt im 0x3500 CODE_sort) : Runs im 0x3428 0x3964 sp :=
   schedule_runsK (w := kwSign) (Survive.Fold91.split_code hc).1
     (by rw [show sortSiteK kwSign (0x3964+1840) = 0x3500 from by decide]; exact sort)
-    (show (0x3964+856:Word)+88+signExtend13 kwSign.qoff = 0x3428+504 by decide)
+    (show (0x3964+856:Word)+88+signExtend13 kwSign.qoff = 0x3428+1912 by decide)
 
 end F1Signer
 
@@ -11186,33 +11720,7 @@ set_option maxRecDepth 8000
 shrincs_block rootGateP5B := symRun {} (batchRootCodeP5.take 1) 0x1000#64 1
 shrincs_block rootChooseP5B := symRun {} ((batchRootCodeP5.drop 3).take 1) 0x1000#64 1
 shrincs_block rootNextP5B := symRun {} (batchRootCodeP5.drop 4) 0x1000#64 2
-shrincs_block buildOut := symRun {} (buildRootArgsCodeP5.take 1) 0x1000#64 1
-shrincs_block buildTest := symRun {} (buildDispatch.take 3) 0x1000#64 3
-shrincs_block rootMove := symRun {} (buildDispatch.drop 3) 0x1000#64 2
-shrincs_block rootFinish := symRun {} (buildRootArgsCodeP5.drop 1) 0x1000#64 2
-
-theorem build_out {im : Image} {pc : Word} {u : MachineState}
-    (ca : CodeAt im (pc+72) buildRootArgsCodeP5) (cd : CodeAt im (pc+1412) buildDispatch)
-    (pu : u.pc = pc+72) :
-    ∃ v, Steps im u 4 4 v ∧ v.pc = (if u.getReg .x9 = 0x40040#64 then pc+1424 else pc+1488) ∧
-      RegsPreserved [.x6] u v ∧ (∀ p, v.getMem p = u.getMem p) := by
-  have co : CodeAt im (pc+72) (buildRootArgsCodeP5.take 1) := by
-    rw [← BitVec.add_zero (pc+72)]
-    exact CodeAt.sub ca 0 1 (by decide)
-  have ct : CodeAt im (pc+1412) (buildDispatch.take 3) := by
-    rw [← BitVec.add_zero (pc+1412)]
-    exact CodeAt.sub cd 0 3 (by decide)
-  have first := symRun_reloc buildOut rfl co u pu trivial
-  let y := buildOut.res.st.toState u (buildOut.res.pc.eval u + (pc+72-4096#64))
-  have py : y.pc = pc+1412 := bv_reloc_off pc 72 5436 1412 rfl
-  have test := symRun_reloc buildTest rfl ct y py trivial
-  have gy : RegsPreserved [] u y := SymState.regsPreserved rfl u _
-  refine ⟨_, first.trans test, ?_, gy.trans (SymState.regsPreserved (clob := [.x6]) rfl y _)
-    (by decide) (by decide),fun _ => rfl⟩
-  change (if u.getReg .x9 != 0x40040#64 then 4172#64 else 4108#64) + (pc+1412-4096#64) = _
-  by_cases eq : u.getReg .x9 = 0x40040#64
-  · simpa [eq] using bv_reloc_off pc 1412 4108 1424 rfl
-  · simpa [eq,bne_iff_ne] using bv_reloc_off pc 1412 4172 1488 rfl
+shrincs_block buildRootArgsP5B := symRun {} buildRootArgsCodeP5 0x1000#64 3
 
 private theorem batch_root_runP5 {im : Image} {pc : Word}
     (hc : CodeAt im pc batchRootCodeP5) (hb : CodeAt im (pc+2344) leftBodyP5)
@@ -11358,68 +11866,68 @@ private theorem batch_root_runP5 {im : Image} {pc : Word}
         exact ⟨t,_,_,run,by simp only [List.length_cons,rootGateP5B.res,rootChooseP5B.res]; omega,g1.mono (by decide),mt,
           pt,(g1 _ (by decide)).trans idx,by rw [gt _ (by decide),head,eqR]; simp⟩
 
+shrincs_block rootBranchP6B := symRun {} [0x00100313#32,0xa6640ee3#32] 0x1000#64 2
+
 private theorem batch_match_runP5 {im : Image} {pc : Word}
-    (hc : CodeAt im pc batchMatchCodeP5) (hb : CodeAt im (pc+2428) leftBodyP5)
-    (cd : CodeAt im (pc+1412) buildDispatch)
+    (hbb : CodeAt im (pc+1408) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]))
+    (hroot : CodeAt im (pc+72) (buildRootArgsCodeP5 ++ batchRootCodeP5))
+    (hb : CodeAt im (pc+2428) leftBodyP5)
     {a m b left right : Nat} (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0)
     (be : b+8*m ≤ MEMORY_BYTES) (la : left%8 = 0) (ra : right%8 = 0) (l r : PSt) (L R : List Nat)
     (leftRoom : left+24*l.es.length ≤ right) (rightRoom : right+24*r.es.length ≤ b)
     (small : r.es.length < 65536) (rowRoom : a+56 ≤ right) (distinct : R.Nodup)
     (vl : ∀ j ∈ L, j < l.es.length ∧ (InMerkle (l.at' j) ∨ m=1))
     (vr : ∀ j ∈ R, j < r.es.length ∧ (InMerkle (r.at' j) ∨ m=1))
-    (s : MachineState) (hp : s.pc = pc) (start stop : Nat)
+    (s : MachineState) (hp : s.pc = pc+1408) (hx8 : s.getReg .x8 = 1) (start stop : Nat)
     (al : start%2 = 0) (sz : start+2*R.length = stop)
     (bound : stop ≤ MEMORY_BYTES) (sep : stop ≤ right ∨ b+8*m ≤ start)
     (scan : s.getReg .x11 = BitVec.ofNat 64 start) (last : s.getReg .x20 = BitVec.ofNat 64 stop)
     (indices : ∀ j < R.length, (s.getHalfword (BitVec.ofNat 64 (start+2*j))).toNat = R.reverse.getD j 0+1)
-    (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a) (root : a = stateAddr 1)
+    (row : Packed.RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
     (leftBase : s.getReg .x21 = BitVec.ofNat 64 left)
     (leftHead : s.getReg .x24 = BitVec.ofNat 64 (hd1 L))
     (rightBase : s.getReg .x10 = BitVec.ofNat 64 right) (side : s.getReg .x17 = 1)
     (entsL : EntsAt s left l.es) (entsR : EntsAt s right r.es)
     (links : Chain 32 s left L) (upper : ∀ j ∈ L, fld 48 s left j = 0)
     (clear : ∀ k < m, s.getMem (BitVec.ofNat 64 (b+8*k)) = 0) :
-    ∃ t n c, Steps im s n c t ∧ c ≤ 55*R.length+40*L.length+10 ∧
+    ∃ t n c, Steps im s n c t ∧ c ≤ 55*R.length+40*L.length+7 ∧
       RegsPreserved [.x4,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s t ∧
       MemEqOutside [(right,right+24*r.es.length),(b,b+8*m)] s t ∧ Payload s t right r.es.length ∧
       match (pairsP m l r L R).head? with
       | none => t.pc = pc+108
       | some pair => t.pc = pc+116 ∧ t.getReg .x12 = BitVec.ofNat 64 (pair.1+1) ∧
           (t.getReg .x7).toNat = pair.2+1 := by
-  have cb : CodeAt im pc (Fallback.batchBuildCodeG 0x17500eef#32) := by
-    have h := CodeAt.sub hc 0 18 (by decide)
+  have cb : CodeAt im (pc+1408) (Fallback.batchBuildCodeG 0x3f400eef#32) := by
+    have h := CodeAt.sub hbb 0 18 (by decide)
     rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h; exact h
-  have ca : CodeAt im (pc+72) buildRootArgsCodeP5 := CodeAt.sub hc 18 3 (by decide)
-  have cr : CodeAt im (pc+84) batchRootCodeP5 := CodeAt.sub hc 21 6 (by decide)
-  obtain ⟨u,build,pu,gu,mu,eu,_,bucket⟩ := Fallback.batch_build_runG (cw := 0x17500eef#32)
-    (off := 2420#21) (dist := 2428) rfl (by rw [BitVec.add_assoc]; rfl) cb hb hm hu ba be ra r rightRoom
+  have cbr : CodeAt im (pc+1408+72) [0x00100313#32,0xa6640ee3#32] := CodeAt.sub hbb 18 2 (by decide)
+  have ca : CodeAt im (pc+72) buildRootArgsCodeP5 := by
+    have h := CodeAt.sub hroot 0 3 (by decide)
+    rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h; exact h
+  have cr : CodeAt im (pc+84) batchRootCodeP5 := by
+    have h := CodeAt.sub hroot 3 6 (by decide); rwa [show pc+72+BitVec.ofNat 64 (4*3) = pc+84 by bv_omega] at h
+  have hb1 : CodeAt im (pc+1408+1020) leftBodyP5 := by rwa [show pc+1408+1020 = pc+2428 by bv_omega]
+  obtain ⟨u0,build,pu0,gu0,mu,eu,_,bucket⟩ := Fallback.batch_build_runG (cw := 0x3f400eef#32)
+    (off := 1012#21) (dist := 1020) rfl (by rw [show signExtend21 1012#21 = 1012#64 from rfl]; bv_omega) cb hb1 hm hu ba be ra r rightRoom
     small rowRoom R.reverse [] (by simpa) (fun j hj => vr j (List.mem_reverse.mp hj))
     (by simp) s hp start stop al (by simpa) bound sep scan last
     (by simpa only [List.length_reverse] using indices) row base rightBase side entsR (batch_buckets_clear ba be clear)
-  obtain ⟨y,out,py,gy,my⟩ := build_out ca cd pu
-  rw [gu _ (by decide),base,root,if_pos (by rfl)] at py
-  have cm : CodeAt im (pc+1424) (buildDispatch.drop 3) := by
-    have h := CodeAt.sub cd 3 2 (by decide)
-    rw [BitVec.add_assoc] at h
-    exact h
-  have cf : CodeAt im (pc+76) (buildRootArgsCodeP5.drop 1) := by
-    have h := CodeAt.sub ca 1 2 (by decide)
-    rw [BitVec.add_assoc] at h
-    exact h
-  have move := symRun_reloc rootMove rfl cm y py trivial
-  let z := rootMove.res.st.toState y (rootMove.res.pc.eval y + (pc+1424-4096#64))
-  have pz : z.pc = pc+76 := bv_reloc_off pc 1424 2748 76 rfl
-  have finish := symRun_reloc rootFinish rfl cf z pz trivial
-  let v := rootFinish.res.st.toState z (rootFinish.res.pc.eval z + (pc+76-4096#64))
-  have setup : Steps im u 8 8 v := (out.trans move).trans finish
-  have pv : v.pc = pc+84 := bv_reloc_off pc 76 4104 84 rfl
-  have gz : RegsPreserved [.x10] y z := SymState.regsPreserved rfl y _
-  have gv : RegsPreserved [.x6,.x10,.x12,.x17] u v :=
-    (gy.trans gz (by decide) (by decide) : RegsPreserved [.x6,.x10] u z).trans
-      (SymState.regsPreserved (clob := [.x12,.x17]) rfl z _) (by decide) (by decide)
+  have brRun := symRun_reloc rootBranchP6B rfl cbr u0 pu0 trivial
+  let u := rootBranchP6B.res.st.toState u0 (rootBranchP6B.res.pc.eval u0 + ((pc+1408+72)-4096#64))
+  have gbr : RegsPreserved [.x6] u0 u := SymState.regsPreserved rfl u0 _
+  have gu : RegsPreserved [.x4,.x6,.x7,.x11,.x12,.x13,.x14,.x15,.x16,.x28,.x29,.x30] s u :=
+    gu0.trans gbr (by decide) (by decide)
+  have pu : u.pc = pc+72 := by
+    have u08 : u0.getReg .x8 = 1#64 := (gu0 _ (by decide)).trans hx8
+    change (if u0.getReg .x8 == 1#64 then 2688#64 else 4104#64) + ((pc+1408+72)-4096#64) = _
+    rw [u08]; simp; bv_omega
+  let v := buildRootArgsP5B.res.st.toState u (buildRootArgsP5B.res.pc.eval u + ((pc+72)-4096#64))
+  have setup : Steps im u 3 3 v := symRun_reloc buildRootArgsP5B rfl ca u pu trivial
+  have pv : v.pc = pc+84 := (bv_reloc_pc0 (pc+72) 12).trans (BitVec.add_assoc pc 72 12)
+  have gv : RegsPreserved [.x10,.x12,.x17] u v := SymState.regsPreserved rfl u _
   have g : RegsPreserved [.x4,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s v :=
     gu.trans gv (by decide) (by decide)
-  have mem (p : Word) : v.getMem p = u.getMem p := my p
+  have mem (p : Word) : v.getMem p = u0.getMem p := rfl
   have hb' : MEMORY_BYTES = 2^24 := rfl
   have keep (d : Nat) (hd : d < right) : v.getMem (BitVec.ofNat 64 d) = s.getMem (BitVec.ofNat 64 d) := by
     rw [mem]; apply mu; intro rng hrng; rw [bv_ofNat_toNat_of_lt (by omega)]
@@ -11445,12 +11953,12 @@ private theorem batch_match_runP5 {im : Image} {pc : Word}
       Chain.congr (fun _ _ => by unfold fld lw; rw [mem]) c⟩
   have hb2 : CodeAt im (pc+84+2344) leftBodyP5 := by rwa [show pc+84+2344 = pc+2428 by bv_omega]
   obtain ⟨t,n,c,scanRun,bill,gt,mt,result⟩ := batch_root_runP5 cr hb2 hm hu ba be la l r L R v pv rowv
-    ((g _ (by decide)).trans base) ((gy _ (by decide)).trans ((gu _ (by decide)).trans leftBase)) rfl ((gy _ (by decide)).trans ((gu _ (by decide)).trans leftHead))
+    ((g _ (by decide)).trans base) ((gu _ (by decide)).trans leftBase) rfl ((gu _ (by decide)).trans leftHead)
     (by omega) entv (Chain.congr (fun j hj => fldv 32 j (vl j hj).1) links)
     (fun j hj => ⟨(vl j hj).1,(vl j hj).2,(fldv 48 j (vl j hj).1).trans (upper j hj)⟩) buckets
-  refine ⟨t,_,_,(build.trans setup).trans scanRun,by simp only [List.length_reverse]; omega,
-    g.trans gt (by decide) (by decide),fun p hp => (mt p).trans ((mem p).trans (mu p hp)),
-    eu.trans (payload_of_mem fun p _ _ => (mt p).trans (mem p)),?_⟩
+  refine ⟨t,_,_,((build.trans brRun).trans setup).trans scanRun,by simp only [List.length_reverse,rootBranchP6B.res]; omega,
+    g.trans gt (by decide) (by decide),fun p hp => (mt p).trans (mu p hp),
+    eu.trans (payload_of_mem fun _ _ _ => mt _),?_⟩
   cases eq : (pairsP m l r L R).head? <;> rw [eq] at result
   · exact result.trans (by bv_omega)
   · exact ⟨result.1.trans (by bv_omega),result.2⟩
@@ -11472,8 +11980,9 @@ private theorem wf_valueP5 {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < 
   · exact (wf.1 _ (getD_mem hj)).1
 
 theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
-    (hc : CodeAt im pc batchMatchCodeP5) (hb : CodeAt im (pc+2428) leftBodyP5)
-    (cd : CodeAt im (pc+1412) buildDispatch)
+    (hbb : CodeAt im (pc+1408) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]))
+    (hroot : CodeAt im (pc+72) (buildRootArgsCodeP5 ++ batchRootCodeP5))
+    (hb : CodeAt im (pc+2428) leftBodyP5)
     {d : Plan} {start wl wr pick m : Nat} {l r : Tr} {h : HalfP}
     (c : Ctx) (plain : Signer.Plain c) (wfL : Wf l h.l) (wfR : Wf r h.r)
     (left : MachineState → Top.Child → Prop)
@@ -11484,11 +11993,11 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
     (rightRun : ∀ t a, left t a → Wf l a.1 → (∀ j ∈ a.2.2, j < a.1.es.length) →
       a.2.2.length ≤ l.cap →
       Amt im t (batchP c r 8 1 h.r) wr fun u b _ calls =>
-        keep u a b ∧ Top.RootInputAt pc d m start a.1 b.1 a.2.2 b.2.2 u ∧
-        calls + tot h.r ≤ r.hardAt)
+        keep u a b ∧ Top.RootInputAt (pc+1408) d m start a.1 b.1 a.2.2 b.2.2 u ∧
+        u.getReg .x8 = 1 ∧ calls + tot h.r ≤ r.hardAt)
     (finish : ∀ u v a b, keep u a b → Wf l a.1 → Wf r b.1 →
       (∀ j ∈ a.2.2, j < a.1.es.length) → (∀ j ∈ b.2.2, j < b.1.es.length) →
-      Top.RootInputAt pc d m start a.1 b.1 a.2.2 b.2.2 u →
+      Top.RootInputAt (pc+1408) d m start a.1 b.1 a.2.2 b.2.2 u →
       RootExitP5 pc d m a.1 b.1 a.2.2 b.2.2 u v →
       ∃ t n k, Steps im v n k t ∧ k ≤ pick ∧
         done t ((pairsP m a.1 b.1 a.2.2 b.2.2).head?.map fun p => (a.1.pick p.1,b.1.pick p.2))) :
@@ -11501,13 +12010,13 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
   have right := rightRun t (a,na,L) post wa vl sl
   refine Amt.bind (Wk.Amt.inv (Wk.Amt.inv right (batch_wf c plain r _ _ _ wfR))
     (Top.batch_len c plain r _ _ _ wfR)) (by omega) ?_
-  rintro u ⟨b,nb,R⟩ k' cb hk' ⟨⟨⟨saved,args,cr⟩,wb,_,vr⟩,sr⟩
-  dsimp only at wa vl sl wb vr sr args
+  rintro u ⟨b,nb,R⟩ k' cb hk' ⟨⟨⟨saved,args,hx8,cr⟩,wb,_,vr⟩,sr⟩
+  dsimp only at wa vl sl wb vr sr args hx8
   have hval (tr' : Tr) (st' : PSt) (wf' : Wf tr' st') (j : Nat) (hj : j < st'.es.length) :
       ((PSt.tip (st'.es.mapIdx (record false))).at' j) = st'.at' j := by
     change ((st'.es.mapIdx (record false)).getD j default).v = (st'.es.getD j default).v
     simp [List.getD_eq_getElem?_getD,hj,record]
-  obtain ⟨v,n,f,run,bound,regs,mem,data,res⟩ := batch_match_runP5 hc hb cd
+  obtain ⟨v,n,f,run,bound,regs,mem,data,res⟩ := batch_match_runP5 hbb hroot hb
     args.positive args.bound args.bucketAlign args.bucketEnd args.leftAlign args.rightAlign
     (.tip (a.es.mapIdx (record false))) (.tip (b.es.mapIdx (record false))) L R
     (by simpa [PSt.es] using args.leftEnd) (by simpa [PSt.es] using args.rightEnd)
@@ -11516,8 +12025,8 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
       hval l a wa j (vl _ hj)]; exact ⟨vl _ hj,.inl (wf_valueP5 wa (vl _ hj))⟩)
     (fun j hj => by rw [show (PSt.tip (b.es.mapIdx (record false))).es.length = b.es.length by simp [PSt.es],
       hval r b wb j (vr _ hj)]; exact ⟨vr _ hj,.inl (wf_valueP5 wb (vr _ hj))⟩)
-    u args.enter start _ args.arrayAlign rfl args.arrayEnd args.separate args.scan args.last args.indices
-    args.row args.base rfl args.leftBase args.head args.rightBase args.side args.leftData args.rightData
+    u args.enter hx8 start _ args.arrayAlign rfl args.arrayEnd args.separate args.scan args.last args.indices
+    args.row args.base args.leftBase args.head args.rightBase args.side args.leftData args.rightData
     args.links args.upper args.clear
   simp only [PSt.es,List.length_mapIdx] at data mem
   rw [Top.stored_pairs] at res
@@ -11529,7 +12038,7 @@ theorem batchRunP5 {im : Image} {pc : Word} {s : MachineState}
 
 theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
     {ys : List (List Node)} {m n : Nat} {l r : Tr}
-    (hc : Installed im base stop) (dispatch : CodeAt im (base+1916) buildDispatch) (hsp : 0xfa0000 ≤ sp.toNat) (children : Children im base sp)
+    (hc : Installed im base stop) (hsp : 0xfa0000 ≤ sp.toNat) (children : Children im base sp)
     (shape : htShape 3 = .join m n l r) (stack : s.getReg .x2 = sp) :
     Continuation im fill base s 0 ys m n l r
       (fun t z => Picked stop sp t z ∧ MemEqOutside writes s t) := by
@@ -11547,28 +12056,37 @@ theorem continuation {im : Image} {base stop sp fill : Word} {s : MachineState}
       · unfold result at res
         cases eq : h.q <;> simp only [eq,twins,if_true] at res <;> exact res
     obtain ⟨wl,wr,start,left,cost,lrun,rrun⟩ := children shape entered ready why restart
+    have hbb : CodeAt im (base+504+1408) (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]) := by
+      have := hc.bb; rwa [show base+504+1408 = base+1912 by bv_omega]
+    have hrt : CodeAt im (base+504+72) (buildRootArgsCodeP5 ++ batchRootCodeP5) := by
+      have := hc.root; rwa [show base+504+72 = base+576 by bv_omega]
     have hlb : CodeAt im (base+504+2428) leftBodyP5 := by
       have := hc.lb; rwa [show base+504+2428 = base+2932 by bv_omega]
-    have go := batchRunP5 hc.root hlb (by rw [BitVec.add_assoc]; exact dispatch) (d := d3) (start := start) (m := m) (pick := 50004)
+    have go := batchRunP5 hbb hrt hlb (d := d3) (start := start) (m := m) (pick := 50004)
       (wl := wl) (wr := wr) (h := h) (htCtx 3 0 ys) (fun _ _ _ => rfl) ready.goodL ready.goodR
       left (fun z a b => PairData sp s z l r a.1 b.1)
       (fun t z => Picked stop sp t z ∧ MemEqOutside writes s t)
-      lrun rrun (fun _ _ _ _ => finish hc hsp shape)
+      lrun (by intro t a ha hw hv hl; exact (rrun t a ha hw hv hl).mono le_rfl (fun _ _ _ _ _ ⟨p1,p2,p3,p4⟩ =>
+        ⟨p1,by rwa [show base+504+1408 = base+1912 by bv_omega],p3,p4⟩))
+      (fun u v a b h1 h2 h3 h4 h5 h6 h7 => finish hc hsp shape h1 h2 h3 h4 h5
+        (by rwa [show base+504+1408 = base+1912 by bv_omega] at h6) h7)
     exact (Amt.steps (k1 := k) run le_rfl le_rfl go).mono (by clear hsp; omega) (fun _ _ _ _ _ res => res)
 
 theorem signer {im : Image} {sp : Word} {tail : List (BitVec 32)}
-    (site : CodeAt im 0x38e8 visitLoad)
     (link : CodeAt im 0x3428 (codeW 0x920ff06f#32 0x910ff06f#32 tail))
-    (lb : CodeAt im 0x3f9c leftBodyP5) (dispatch : CodeAt im 0x3ba4 buildDispatch)
+    (hbb : CodeAt im 0x3ba0 (batchBuildCodeK6 ++ [0x00100313#32,0xa6640ee3#32]))
+    (lb : CodeAt im 0x3f9c leftBodyP5)
     (df : CodeAt im 0x260c dfailCode) (d2 : CodeAt im 0x2618 d2Code) (hsp : 0xfa0000 ≤ sp.toNat)
     (children : Children im 0x3428 sp) :
     ∀ (u : MachineState) (ys : List (List Node)) (m n : Nat) (l r : Tr),
       htShape 3 = .join m n l r → u.getReg .x2 = sp →
       Continuation im 0x31dc 0x3428 u 0 ys m n l r
         (fun t z => Picked 0x3424 sp t z ∧ MemEqOutside writes u t) := by
-  have hc := (installW (base := 0x3428) site link (stop := 0x3424) (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
+  have hc := (installW link (stop := 0x3424)
+    (by simpa [show (0x3428:Word)+1912 = 0x3ba0 by decide] using hbb)
+    (by simpa [show (0x3428:Word)+2932 = 0x3f9c by decide] using lb)
     (fun c => ret_hi c d2) (fun c => fail_hi c df)).1
-  exact fun _ _ _ _ _ _ => continuation hc dispatch hsp children
+  exact fun _ _ _ _ _ _ => continuation hc hsp children
 
 end Sr.TopE.Select
 

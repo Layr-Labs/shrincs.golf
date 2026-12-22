@@ -473,8 +473,6 @@ theorem s54T_sep (nds : List (List Node)) :
       rw [← heq] at h2
       omega
 
-/-! ### 2. `Fits` Transport from `Sr.TopE.searchTab` to `s54T` -/
-
 private theorem s54_cap_eq :
     ∀ i < 412, 2 ≤ i → s54Cap i = (Sr.TopE.searchTab 3 S54_SP_F KG_SP69 0x50000 0#64 {}).cap i := by
   decide +kernel
@@ -1462,8 +1460,6 @@ def S54MsSpec2 : Prop :=
 theorem node_zero : nodeLo0 (0 : Node) = 0#64 ∧ nodeLo1 (0 : Node) = 0#64 ∧ nodeHiBit (0 : Node) = 0 := by
   refine ⟨?_, ?_, ?_⟩ <;> decide
 
-/-- **Lazy phase** at the root: from `m1_look` (ms 17) to `m2_start` (ms 79, no pair) or `m1_found`
-(ms 36, the pair in a0/a1). -/
 def S54LazyTop (cL c0 : Nat) : Prop :=
   ∀ (nds : List (List Node)) (c : Ctx) (β n : Nat) (tl tr : Tr) (k : Nat) (s : MachineState),
     Fits (s54T nds) c (.join β n tl tr) 1 k 0 → SEnv nds s → s.pc = ad MB 17 →
@@ -1502,7 +1498,6 @@ def S54LazyTop' (cL c0 : Nat) : Prop :=
         | p :: _ => u.pc = ad MB 36 ∧ u.getReg .x9 = BitVec.ofNat 64 KG_SP69 ∧
             u.getReg .x10 = BitVec.ofNat 64 p.1 ∧ u.getReg .x11 = BitVec.ofNat 64 p.2
 
-/-- The budget the top theorem needs from the two phases (concrete shape of tree 3). -/
 def S54BudgetOK (cL c0 : Nat) (W : Tr → Nat → Nat) : Prop :=
   ∀ β n tl tr, htShape 3 = .join β n tl tr →
     cL * (tl.hardAt + tr.hardAt) + c0 + W tl 2 + W tr 3 ≤ 900000000 ∧ tl.hardAt + tr.hardAt ≤ 1000000
@@ -1751,8 +1746,6 @@ def S54JoinStmt : Prop :=
         EntsAt u ((s54T nds).eb (2 * i)) l.es ∧ EntsAt u ((s54T nds).eb (2 * i + 1)) r.es ∧
         es.length ≤ y.2.1 ∧ y.2.1 ≤ (s54T nds).cap i ∧ y.2.2.length ≤ (s54T nds).cap i ∧
         y.1.length = es.length + m ∧ y.1.length ≤ 2 * (s54T nds).cap i
-
-/-! ### The walk over the subtree (`BatchTop` from the two node statements) -/
 
 def cr54 (st : PSt) : Nat := cE54 * tot st + cH54 * Wk.hs st
 
@@ -2343,7 +2336,6 @@ theorem rowB (nds : List (List Node)) {i : Nat} (h1 : 1 ≤ i) (hi : i < 824) :
   have hl : i.log2 < 10 := (Nat.log2_lt (by omega)).mpr (by omega)
   unfold Tab.row; simp only [s54T, KG_SP69, S54_TAB_HI, MEMORY_BYTES]; omega
 
-/-- The bucket-clearing loop (ms 233–235) on `n` words from `a`. -/
 theorem zloop : ∀ (n : Nat) (s : MachineState) (a : Nat), s.pc = ad MB 233 → s.getReg .x5 = BitVec.ofNat 64 a →
     s.getReg .x6 = BitVec.ofNat 64 (a + 8 * n - 8) → a % 8 = 0 → 1 ≤ n → a + 8 * n ≤ VM_LO →
     ∃ t, SafeSteps s54KgImage s (3 * n) (3 * n) t ∧ t.pc = ad MB 236 ∧ RegsPreserved [.x5] s t ∧
@@ -3299,8 +3291,6 @@ theorem tip_spec54 : S54TipStmt := by
 theorem s54_batch_top_of_join (hJ : S54JoinStmt) : S54BatchTop' s54W_B s54cB := s54_batch_top_of tip_spec54 hJ
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
-
-/-! # Lazy phase of `ms_search` (ms 11–36): `S54LazyTop' 200 200`. Generated from srch/L/ol/LzL1..LzL11. -/
 
 set_option Elab.async false
 
@@ -4920,8 +4910,6 @@ set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-/-! # Lazy phase from the root: `S54LazyTop'` -/
-
 theorem lz_have_tot : ∀ st : PSt, Z.have' st = tot st
   | .tip _ => rfl
   | .join _ l r _ _ => by simp only [Z.have', tot, lz_have_tot l, lz_have_tot r]
@@ -6081,7 +6069,7 @@ theorem rootL {nds : List (List Node)} {l r : PSt} {ul ur : List Nat} {s : Machi
     have hx : x < l.es.length := hL x (List.mem_cons_self ..)
     have l2 := I.l2
     have r3 := I.l3
-    -- memory of `v` away from the two written words
+
     have mv : ∀ a, a < 2 ^ 64 → ¬ RtW a → gw v a = gw s a := fr
     have rw0 : ∀ k, k < 8 → v.getMem (BitVec.ofNat 64 (KG_SP69 + 64 + 8 * k)) = s54W 1 k := fun k hk => by
       refine (mv _ (by unfold KG_SP69; omega) (by unfold RtW KG_SP69; omega)).trans ?_
@@ -6399,7 +6387,6 @@ theorem Z4.fr {A : Nat → Prop} {s u : MachineState} (z : Z4 s) (fr : Fr A s u)
   ⟨(fr _ (by decide) fun h => (hA _ h).1 rfl).trans z.1, (fr _ (by decide) fun h => (hA _ h).2.1 rfl).trans z.2.1,
    (fr _ (by decide) fun h => (hA _ h).2.2.1 rfl).trans z.2.2.1, (fr _ (by decide) fun h => (hA _ h).2.2.2 rfl).trans z.2.2.2⟩
 
-/-- From the pick (ms 51) to the finish. -/
 theorem pickP {nds : List (List Node)} {l r : PSt} {x1 x2 : Nat} {s : MachineState} (E : SEnv nds s) (hpc : s.pc = ad MB 51)
     (e2 : EntsAt s ((s54T nds).eb 2) l.es) (e3 : EntsAt s ((s54T nds).eb 3) r.es)
     (h1 : x1 < l.es.length) (h2 : x2 < r.es.length) (l2 : l.es.length ≤ (s54T nds).room 2) (l3 : r.es.length ≤ (s54T nds).room 3)
@@ -6747,7 +6734,6 @@ theorem s54_budget_of {cL c0 : Nat}
   have := hL β n tl tr h
   exact ⟨by omega, b2⟩
 
-/-- The search contract from the lazy interface, B's batch theorem and a lazy bound. -/
 theorem s54_ms_search_B {cL c0 : Nat} (hL : S54LazyTop' cL c0) (hJ : S54JoinStmt)
     (hb : ∀ β n tl tr, htShape 3 = .join β n tl tr → cL * (tl.hardAt + tr.hardAt) + c0 ≤ 300000000) : S54MsSpec2 :=
   s54_ms_search_of' hL (s54_batch_top_of_join hJ) (s54_budget_of hb)
@@ -7547,7 +7533,6 @@ theorem jm_mid {nds : List (List Node)} {s : MachineState} (hpc : s.pc = ad MB 1
         fun a => (m4 a).trans ((m3 a).trans ((m2 a).trans (m1 a)))⟩
       rw [if_neg c1, if_neg c2]; exact pc4
 
-/-- Addresses that the join at `i` may change (apart from scratch and nonce words). -/
 def JA (nds : List (List Node)) (i a : Nat) : Prop :=
   S54Own (s54T nds) i a ∨ S54Own (s54T nds) (2 * i) a ∨ S54Own (s54T nds) (2 * i + 1) a
 
@@ -7726,7 +7711,7 @@ theorem jm_ask {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd
       · dsimp only; omega
       · dsimp only; rw [hs]; omega
   have E4 := E3.keepC rg4 (by decide) m4
-  -- what changed from `s` to `s4`: node `i` only
+
   have S : LzSame nds (S54Own (s54T nds) i) s s4 := fun a ha h3 h4 h5 => by
     refine (m4 _).trans ((bOut mo3 ha fun r hr => ?_).trans ((m2 _).trans ((St a ha h3 h4 fun h6 => h5 ?_).trans (m1 _))))
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -7917,7 +7902,7 @@ theorem jm_rdr {nds : List (List Node)} {i rd nl nr st : Nat} {l r : PSt}
   have hcN : (s54T nds).Nd (2 * i + st % 2) := ⟨by omega, by change _ < 2 * 412; omega⟩
   have hF : (s54T nds).F = 0xfffca0 := rfl
   have hdN : (s54T nds).Nd (2 * i + (st + 1) % 2) := ⟨by omega, by have := Nat.mod_lt (st + 1) (show 2 > 0 by omega); change _ < 2 * 412; omega⟩
-  -- memory: what changed from `s` to `s6`
+
   have F : ∀ a, a < MEMORY_BYTES → ¬ (0xfffca0 + 112 ≤ a ∧ a < 0xfffca0 + 144) →
       ¬ (S54Own (s54T nds) (2 * i + st % 2) a ∧ ¬ (Tab.sa (2 * i + st % 2) ≤ a ∧ a < Tab.sa (2 * i + st % 2) + 32)) →
       ¬ (Tab.sa i + 8 ≤ a ∧ a < Tab.sa i + 32) → s6.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) :=
@@ -8541,8 +8526,6 @@ theorem ju_hl {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤
     · intro r hr
       rw [rg3 r hr, rg2 r hr, h1.regs r (by simp)]
 
-/-! # Join, use phase: addresses from the row of node `i` -/
-
 theorem ju_rowk (nds : List (List Node)) {i e : Nat} (h1 : 1 ≤ i) (he : e < 2) :
     (s54T nds).row (2 * i + e) = (s54T nds).row i + 64 := by
   show 0xfffd30 + 64 * (2 * i + e).log2 = 0xfffd30 + 64 * i.log2 + 64
@@ -8969,7 +8952,6 @@ theorem ju_mark {nds : List (List Node)} {k : Nat} (hk : k < 279) {w : BitVec 32
       rw [hkeep y hy (fun e he => by rw [rdv e (hwl e he).1]; exact ex e he), m1, hW y hy, hg y hy mz]
       dsimp only; rw [mz]; split_ifs <;> rfl
 
-/-- What the use phase reads from the children (in the state `sR` at ms 131) and knows of the full list `F`. -/
 structure UK (nds : List (List Node)) (i : Nat) (l r : PSt) (F : List PEnt) (ur : List Nat) (sR : MachineState) : Prop where
   i2 : 2 ≤ i
   i4 : i < 412
@@ -9738,8 +9720,6 @@ theorem ju_x {nds : List (List Node)} {c : Ctx} (plain : Signer.Plain c) {i rd n
     · rintro t' z k' m' hk' ⟨w1, w2, w3, w4, w5⟩
       exact ⟨w1, w2, w3, by rw [List.append_assoc] at w4; exact w4, by omega⟩
     · rw [Al']; simp only [cE54]; omega
-
-/-! # Join: the use phase from ms 131 to ms 217 -/
 
 theorem ju_chainF {s t : MachineState} {eb n : Nat} (h : SameF 48 s t eb n) :
     ∀ {L : List Nat}, (∀ j ∈ L, j < n) → Chain 48 s eb L → Chain 48 t eb L

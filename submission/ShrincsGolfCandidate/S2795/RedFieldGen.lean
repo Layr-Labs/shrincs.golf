@@ -4,20 +4,10 @@ import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import VCVio.OracleComp.Constructions.SampleableType
 
-/-!
-# Polynomial starts over any prime field (`RedFieldGen.lean`)
-
-`p` is any prime, `n` any number of coefficients, and `pt` gives every chain `c : ι` its point, all different and below `p`.
-The starts of any `n` different chains are a bijective function of the coefficients (`wise`); every further start is fixed by them
-(`eval_eq_interp`); with `n - 1` of them fixed it is a bijective function of the last one (`eval_interp_update_bijective`).
-Same shape as `M167_2832.Pis2.PisFamily`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red.Gen
 
 open OracleComp OracleSpec OracleComp.EvalDist
 
-/-- Horner value of a coefficient list at `x`, modulo `p`. -/
 def polyP (p x : Nat) : List Nat → Nat
   | [] => 0
   | c :: cs => (c + x * polyP p x cs) % p
@@ -38,21 +28,17 @@ theorem cast_inj_of_lt {p a b : Nat} (ha : a < p) (hb : b < p) (h : (a : ZMod p)
 
 variable {p : Nat} [hp : Fact p.Prime] {ι : Type} {n : Nat}
 
-/-- Start of chain `c` for the coefficients `a`. -/
 def eval (pt : ι → Nat) (a : Fin n → Fin p) (c : ι) : Fin p :=
   ⟨polyP p (pt c) (List.ofFn fun j => (a j).val), polyP_lt hp.out.pos _ _⟩
 
-/-- The `n` lowest base-`p` digits of `X`. -/
 def digits (p n : Nat) [hp : Fact p.Prime] (X : Nat) : Fin n → Fin p := fun j => ⟨X / p ^ j.val % p, Nat.mod_lt _ hp.out.pos⟩
 
-/-- Different points below `p`. -/
 structure Points (p : Nat) (pt : ι → Nat) : Prop where
   lt : ∀ c, pt c < p
   inj : Function.Injective pt
 
 variable {pt : ι → Nat}
 
-/-- **Interpolation**: at any `n` different chains, coefficients to starts is a bijection. -/
 theorem wise (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
     Function.Bijective (fun (a : Fin n → Fin p) i => eval pt a (x i)) := by
   rw [← Finite.injective_iff_bijective]
@@ -70,7 +56,6 @@ theorem wise (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
   funext j
   exact Fin.ext (cast_inj_of_lt (a j).isLt (b j).isLt (congrFun key j))
 
-/-- Coefficients with given starts at the chains `x`. -/
 noncomputable def interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) : (Fin n → Fin p) ≃ (Fin n → Fin p) :=
   (Equiv.ofBijective _ (wise h x hx)).symm
 
@@ -80,7 +65,6 @@ theorem eval_interp (h : Points p pt) (x : Fin n → ι) (hx : Function.Injectiv
 theorem interp_eval (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (a : Fin n → Fin p) :
     interp h x hx (fun i => eval pt a (x i)) = a := (Equiv.ofBijective _ (wise h x hx)).symm_apply_apply a
 
-/-- **Uniform coefficients give independent uniform starts** at any `n` different chains. -/
 theorem starts_uniform [NeZero p] (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) :
     𝒮[(fun (a : Fin n → Fin p) i => eval pt a (x i)) <$> ($ᵗ (Fin n → Fin p))] = 𝒮[$ᵗ (Fin n → Fin p)] :=
   evalSPMF_ext fun y => probOutput_map_bijective_uniformSample (Fin n → Fin p) (wise h x hx) y

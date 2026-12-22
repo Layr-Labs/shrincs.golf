@@ -3,24 +3,20 @@ import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairD0e
 
-/-!
-# Soundness of the kernel program for step D0
--/
 namespace P512S
 open PD0
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
 
-/-- Entry `[a][b][c]`. -/
 noncomputable def at3' (V : List (List (List ℕ))) (a b c : ℕ) : ℕ := nth 0 (nth [] (nth [] V a) b) c
-/-- The one-target table stored in `V` at scale `2 ^ e`. Owner loads of 8 or more share row 8. -/
+
 noncomputable def tabQ (V : List (List (List ℕ))) (e : ℕ) : Tab := fun a b h => ((at3' V (min a 8) (a + b - min a 8) h : ℕ) : ℚ) / 2 ^ e
-/-- The local table stored in `KT` (slots of 128 bits, highest owner load first, three levels each) at scale `2 ^ 40`. -/
+
 noncomputable def kdQ (KT : List (List (List ℕ))) (d a b x y : ℕ) : ℚ :=
   (at3' KT (a + b) x y / (2 ^ 128) ^ (3 * (min (a + b) 8 - min a 8) + d) % 2 ^ 128 : ℕ) / 2 ^ 40
-/-- Without the hits at the other leaf. -/
+
 noncomputable def k1Q (KT : List (List (List ℕ))) (a b x : ℕ) : ℚ := ∑ y ∈ range (a + b - x + 1), kdQ KT 0 a b x y
-/-- A family literal at scale `2 ^ (2 * g)`. -/
+
 noncomputable def famQ (f : FamL) (g : ℕ) : Fam :=
   ⟨fun x y => ((nth 0 (nth [] f.E x) y : ℕ) : ℚ) / 2 ^ (2 * g), (f.be : ℚ) / 2 ^ 16, (f.e1 : ℚ) / 2 ^ 16, (f.e0 : ℚ) / 2 ^ 16⟩
 
@@ -28,7 +24,6 @@ theorem tabQ_eq (V : List (List (List ℕ))) (e : ℕ) : tabQ V e = tabN V e := 
 theorem k1Q_eq (KT : List (List (List ℕ))) : k1Q KT = k1N KT := rfl
 theorem famQ_eq (f : FamL) (g : ℕ) : famQ f g = famN f g := rfl
 
-/-- The bound D0 for larger tables. -/
 theorem d0_up {I : Type} [Fintype I] [DecidableEq I] {q : ℕ} (hI : Fintype.card I = q) {Φ : (I → Owner) → Owner → Owner → ℚ}
     {K1 : ℕ → ℕ → ℕ → ℚ} {W X W' X' : Tab} {fs : List Fam} (w0 : ∀ a b h, 0 ≤ W a b h) (x0 : ∀ a b h, 0 ≤ X a b h)
     (w : ∀ a b h, a + b + h ≤ q → W a b h ≤ W' a b h) (x : ∀ a b h, a + b + h ≤ q → X a b h ≤ X' a b h)
@@ -48,12 +43,9 @@ theorem next_up {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {q : ℕ} {κ
 
 theorem tabN_nn (V : List (List (List ℕ))) (e a b h : ℕ) : 0 ≤ tabN V e a b h := by unfold tabN; positivity
 
-/-- The law with two leaves gives the law with one. -/
 theorem k1_of_kd {q : ℕ} {KT : List (List (List ℕ))} (h : KDOK q (kdQ KT)) : K1OK q (k1Q KT) := by
   exact k1_sum h
 
-/-- **Soundness of one round.** If the program does not fail, it hands tables `W'`, `X'`, `G'` to its continuation, and they bound the pair
-value one round earlier: `W W + X X + merge terms`, and also `W W + G G`. -/
 theorem sliceR_sound {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (law : KDOK q (kdQ KT))
     {kW tW kX tX kW' kG' eW eG eW' eG' g1 g2 : ℕ} (sW : eW' + tW = eW + 57) (sG : eG' + tX = eG + 57) {f1 f2 : FamL}
     (s1 : eG' + f1.t = g1 + 104) (s2 : eG' + f2.t = g2 + 104) (p1 : 0 < f1.e0) (p2 : 0 < f2.e0)

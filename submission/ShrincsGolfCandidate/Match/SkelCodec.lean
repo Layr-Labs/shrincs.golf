@@ -5,22 +5,13 @@ import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.Codec
 import ShrincsGolfCandidate.Match.CodeWDig
 
-/-!
-# Positions, digest, one-time words, signature bytes (`SkelCodec.lean`)
-
-The path stream uses one of four permutations of a common suffix.
-A modulus d·2^b saves b low bits and shrinks the high radix by d. -/
-
 namespace ShrincsGolfCandidate.S2769
 
 open ShrincsGolf
 open ShrincsGolfCandidate.S2795 (cntW digFind unrankHalf splitFind FracCodec.encode FracCodec.decodeChecked ofBits)
 
-/-! ### Positions -/
-
 theorem tree_full : ∀ l < 4, htDeep l % 4 = 0 ∧ htN l % 4 = 0 ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) := by decide
 
-/-- 1 for a shallow leaf, else 0: the height at which the leaf hangs. -/
 def shallow (l lf : Nat) : Nat := if htDeep l ≤ lf then 1 else 0
 def leafIdx (l lf : Nat) : Nat := if htDeep l ≤ lf then htDeep l / 2 + (lf - htDeep l) else lf
 
@@ -43,11 +34,10 @@ def HTPos.leafAt (p : HTPos) : Nat → Nat | 0 => p.lf0.val | 1 => p.lf1.val | 2
 def HTPos.nat (p : HTPos) : Nat := p.lf0.val + p.lf1.val * 2 ^ 9 + p.lf2.val * 2 ^ 19 + p.lf3.val * 2 ^ 28
 def htTree (l pos : Nat) : Nat := pos / 2 ^ (htBitOffset l + htHeight l)
 def HTPos.sh (p : HTPos) : Nat := shallow 1 p.lf1.val + shallow 3 p.lf3.val
-/-- log2 of the number of round-0 owners, and that number: 16, 32 or 64. -/
+
 def HTPos.uLog (p : HTPos) : Nat := 4 + p.sh
 def HTPos.U (p : HTPos) : Nat := 2 ^ p.uLog
 
-/-- Deep leaves of layers 1 and 3 weigh 5, shallow ones 6. -/
 def lw (l lf : Nat) : Nat := if htDeep l ≤ lf then 6 else 5
 def lwTot (l : Nat) : Nat := 5 * htDeep l + 6 * (htN l - htDeep l)
 def pickLeaf (l v : Nat) : Nat := if v < 5 * htDeep l then v / 5 else htDeep l + (v - 5 * htDeep l) / 6
@@ -65,25 +55,17 @@ structure GoodDigest where
 instance : Inhabited GoodDigest := ⟨⟨default, default⟩⟩
 def GoodDigest.owner (g : GoodDigest) (r : Nat) : Nat := CodeW.owner g.pos.U g.ch r
 
-/-! ### Message digest: `CodeW.Dig.dec` with the numbers `p60`
-
-Raw bits (99) include both nine-bit head ranks. The 38-bit field holds
-the two position high digits and rank 14, the other fields six ranks each. -/
-
 section
 open ShrincsGolfCandidate.CodeW.Dig (p60 ok60)
 
-/-- The numbers of the decoder are those of this file. -/
 theorem p60_nums : p60.N1 = htN 1 ∧ p60.D1 = htDeep 1 ∧ p60.N3 = htN 3 ∧ p60.D3 = htDeep 3 ∧ p60.T = HMSG_T ∧ p60.R1 = HMSG_R1 ∧ p60.R2 = HMSG_R2 ∧
     p60.R3 = HMSG_R3 ∧ p60.BASE = HMSG_BASE ∧ p60.Q1 = HMSG_Q1 ∧ p60.Q2 = HMSG_Q2 ∧ p60.Q3 = HMSG_Q3 ∧ p60.K = HMSG_K ∧ p60.MULT = HMSG_MULT ∧
     p60.Z = Z_POS ∧ p60.Z1 = lwTot 1 ∧ p60.Z3 = lwTot 3 := by
   decide +kernel
 
-/-- Positions of the decoder and of the scheme. -/
 def posOf (x : CodeW.Dig.Pos p60) : HTPos := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 def posTo (x : HTPos) : CodeW.Dig.Pos p60 := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
 
-/-- Decoded digests of the decoder and of the scheme. -/
 def goodOf (g : CodeW.Dig.Good p60) : GoodDigest := ⟨posOf g.pos, g.ch⟩
 def goodEquiv60 : GoodDigest ≃ CodeW.Dig.Good p60 where
   toFun g := ⟨posTo g.pos, g.ch⟩
@@ -104,7 +86,6 @@ def decodeHMsgTarget (target : Nat → Nat) (a : BitVec 256) : Option GoodDigest
   | some (gd, c) => if c = target gd.pos.lf3.val then some gd else none
   | none => none
 
-/-- **The digest is that of the weighted decoder.** -/
 theorem decodeHMsg_eq (a : BitVec 256) : decodeHMsg a = (CodeW.Dig.dec ok60 a).map fun x => (goodOf x.1, x.2) := by
   unfold decodeHMsg CodeW.Dig.dec
   by_cases h : dgOK a
@@ -121,16 +102,12 @@ theorem decodeHMsg_some {a : BitVec 256} {gd : GoodDigest} {t : Nat} : decodeHMs
     rw [h1]; rfl
   · intro h; rw [h]; rfl
 
-/-- **Every digest and carry has `slot * HMSG_MULT` answers** (`CodeW.Dig.card_dec`). -/
 theorem card_decodeHMsg (gd : GoodDigest) {t : Nat} (ht : t < HMSG_T) :
     (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some (gd, t)).card = gd.pos.slot * HMSG_MULT := by
   rw [Finset.filter_congr fun a _ => decodeHMsg_some, CodeW.Dig.card_dec ok60 (goodEquiv60 gd) ht]
   exact congrArg (gd.pos.slot * ·) p60_nums.2.2.2.2.2.2.2.2.2.2.2.2.2.1
 end
 
-/-! ### One-time words -/
-
-/-- Count a suffix of the left half, whose first cut digits are shortened. -/
 def cntCut (w : Nat) : Nat → Nat → Nat → Nat
   | 0, k, s => cntW w k s
   | _+1, 0, s => cntW w 0 s
@@ -164,7 +141,7 @@ def startsOf (l : Nat) (v : List Nat) : Nat :=
 
 namespace Fold
 def row (l : Nat) := S54F.package91 (Fin.ofNat 4 l)
--- Legacy machine parameters. The ideal scheme uses row directly.
+
 def foldA (l : Nat) : Nat := htL l - 3
 def foldM (l : Nat) : Nat := (foldA l + 1) / 2
 def FoldOK (l : Nat) (ds : List Nat) : Prop := (row l).Covers (fun c => ds.getD c 0)
@@ -198,20 +175,18 @@ def decodeHWotsTarget (l target : Nat) (ans : BitVec 256) : Option (List Nat) :=
   | some (v, c) => if c = target then some v else none
   | none => none
 
-/-! ### Parsed signatures -/
-
 abbrev Sig := Bytes S_BYTES
 
 structure ParsedSig where
   r : MRVal
   ctr : Fin 4 → Nat
-  /-- One nonce per active HT leaf and one for the active round-0 eighth. -/
+
   nonce : Fin 5 → Nat
   authTopRem : Nat
   auth0Rem : Fin 4 → Nat
   guard : Node
   chains : Fin N_CHAINS → Node
-  /-- Top digits of the path nodes, and the stream of their sent lower bits. -/
+
   hi : Fin N_MERKLE → Nat
   stream : BitVec STREAM_BITS
   deriving DecidableEq
@@ -225,26 +200,22 @@ def Encodable (p : ParsedSig) : Prop :=
   (∀ l : Fin 4, p.ctr l < htMaxCtr l.val) ∧ (∀ t : Fin 5, p.nonce t < mNonce t.val) ∧ p.authTopRem < AUTH_TOP_HI * 2 ^ 80 ∧
   (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ AUTH0_LO) ∧ InStep1 p.guard ∧ (∀ i, InChain (p.chains i)) ∧ (∀ j, p.hi j < pathRad.getD j.val 0) ∧ p.r.toNat < SALT_P
 
-/-! ### Path nodes on the wire -/
-
-/-- Nodes on the path of leaf `lf` of layer `l`, its sibling leaf included. -/
 def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
-/-- Leaf siblings use a carry. The leaf-pair sibling uses the last match width even on a shallow path. -/
+
 def layBits (l lf j : Nat) : Nat :=
   if j = 0 then 0 else mBit l (if j = 1 then htHeight l - 1 else pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 3` bits). -/
+
 def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
-/-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
+
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
 def laySlot (p : HTPos) : Nat → Nat
   | 0 => p.uLog
   | l + 1 => laySlot p l + layLen p l
 def slotBits (p : HTPos) : List Nat :=
   (List.range p.uLog).map (ftsBits p.uLog) ++ (List.range 4).flatMap fun l => (List.range (layLen p l)).map fun j => layBits l (p.leafAt l) (j + 1)
-/-- First bit of slot `j`. -/
+
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- The suffix of the route affects only the two shallow flags. -/
 theorem stream_route (p : HTPos) :
     (slotBits p).length = N_MERKLE ∧ slotOff p N_MERKLE = STREAM_BITS := by
   have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
@@ -266,7 +237,6 @@ def slotMods (p : HTPos) :=
 def slotMod (p : HTPos) (j : Nat) := (slotMods p).getD j 1
 def HTPos.flags (p : HTPos) := shallow 1 p.lf1.val + 2 * shallow 3 p.lf3.val
 
-/-- Slot to path suffix index. Within each radix, consume indices in order. -/
 def slotOrder : Nat → List Nat
   | 1 => [0,4,1,2,3,5,6,7,8,9,10,12,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
   | 2 => [0,4,1,2,3,5,6,7,8,9,10,12,11,13,14,15,17,16,18,19,21,20,22,23,25,24,26,27,29,28,30,31,32,33,34,35]
@@ -294,7 +264,6 @@ theorem slot_mod_spec (p : HTPos) : p.flags < 4 ∧ (slotMods p).length = N_MERK
   rcases flags 1 p.lf1.val with h1 | h1 <;> rcases flags 3 p.lf3.val with h3 | h3 <;>
     rw [h1,h3] <;> decide +kernel
 
-/-- Representatives of the four routes, with shallow bits in layer order. -/
 def routePos (f : Nat) : HTPos :=
   ⟨⟨0, by decide⟩, if f % 2 = 1 then ⟨960, by decide⟩ else ⟨0, by decide⟩,
     ⟨0, by decide⟩, if 2 ≤ f then ⟨312, by decide⟩ else ⟨0, by decide⟩⟩
@@ -330,19 +299,14 @@ def streamOf (p : HTPos) (nodes : List Node) : BitVec STREAM_BITS :=
   BitVec.ofNat _ ((List.range N_MERKLE).map fun j =>
     (nodes.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ slotOff p j).sum
 
-/-- Strip the top sibling of layer 3: discard `mBit 3 1 = 19` matched bits and the mod-5 residue
-recovered from `pk`, then split by `HMSG_T` into `(wire remainder, digest carry)`. -/
 def authTopStrip (nd : Node) : Nat × Nat :=
   let u := nd.toNat / 2 ^ mBit 3 1 / PK_R
   (u / HMSG_T, u % HMSG_T)
 
-/-- Reassemble the quotient `u = nd / 2^19 / 5` from wire remainder and digest carry,
-range-checking `u < MERKLE_RADIX / (5 * 2^19) = 27 * 2^101`. -/
 def authTopJoin (rem carry : Nat) : Option Nat :=
   let u := rem * HMSG_T + carry
   if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then some u else none
 
-/-- Reconstruct the top sibling from `pk_sum`, `u`, and the computed sibling `cur`. -/
 def topJoin (pkSum u : Nat) (cur : Node) : Node :=
   let r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
   BitVec.ofNat 129 ((u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
@@ -415,8 +379,6 @@ theorem topJoinR5_toNat {pkSum u : Nat} {cur : Node}
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt129]
   exact ⟨htoNat, by unfold InMerkle; rw [htoNat]; exact hlt_merkle⟩
 
-/-- Exact analogue of `Bind2.top_strip`: `topJoin` uniquely determines `(rem, carry)` for
-every `pkSum`. -/
 theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < HMSG_T)
     (hj : authTopJoin rem c = some u) (e : topJoin pkSum u cur = y) :
     authTopStrip y = (rem, c) := by
@@ -439,8 +401,6 @@ theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < HMSG_T)
   rw [e2, Nat.mul_comm rem HMSG_T, Nat.mul_add_div (by decide), Nat.mul_add_mod,
     Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
 
-/-- Reconstructing the top sibling with `topJoin pkSum` always produces a pair whose
-`pkSumOf` equals `pkSum % 5`. -/
 theorem pkSumOf_topJoinR5 {pkSum u : Nat} {cur : Node}
     (hu : u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) :
     pkSumOf cur (topJoin pkSum u cur) = pkSum % PK_R := by
@@ -459,8 +419,6 @@ def auth0Strip (l : Nat) (nd : Node) : Nat × Nat := (nd.toNat / htCarryT l, nd.
 def auth0Join (l rem carry : Nat) : Option Node :=
   let v := rem * htCarryT l + carry
   if v < LEAF_RADIX l then some (BitVec.ofNat 129 v) else none
-
-/-! ### Bytes -/
 
 def smallDigits (p : ParsedSig) : List Nat :=
   [p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
@@ -500,7 +458,6 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
         stream := raw.extractLsb' OFF_STREAM STREAM_BITS }
   else none
 
-/-- Fields in the verifier buffer before digest-dependent reconstruction. -/
 structure RawFields where
   salt : Nat
   digits : List Nat

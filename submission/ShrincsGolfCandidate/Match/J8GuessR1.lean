@@ -512,7 +512,6 @@ theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (
       unfold potS; rw [hck]
       exact reveal_pot view raw hsd hi2.sd _
 
-/-- Averaged over `expWith ans Q adv`, `Pr[regularChecks]` is at most the expected R1 bill. -/
 theorem regularChecks_le_bill (view : ViewLaws ans) (guesses : GuessLaws) (adv : Adversary Sizes69) (Q : ℕ) :
     Pr[fun x => regularChecks x.1 x.2.2.checks | expWith ans Q adv] ≤
       expectedValue (expWith ans Q adv) (fun x => bill x.1 x.2.2.checks) := by

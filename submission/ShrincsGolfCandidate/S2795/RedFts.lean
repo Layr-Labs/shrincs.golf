@@ -1,24 +1,11 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedDiscUse
 
-/-!
-# Few-time extraction (`RedFts.lean`)
-
-A strike (`IsStrike`) is a call of the verifier that gives the honest value of a site although its inputs are not the honest ones, or are
-honest but not all disclosed. `ftsVerify_extract`: if the few-time verifier ends in the honest top pair, then its run contains a strike at a
-few-time site of this position, or the digest is covered and every sent few-time value is the honest one.
-
-The verifier is read backwards, from the top pair down to the guard. Nothing here depends on how the hypertree signs.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.S2795.Security (covL)
 
-/-! ### Calls of a run -/
-
-/-- Hash calls of `p` under `h`, in order. -/
 def asked {α : Type} (h : Hash) (p : OracleComp HashSpec α) : List Query :=
   OracleComp.construct (fun _ => []) (fun q _ next => q :: next (h q)) p
 
@@ -32,7 +19,6 @@ theorem asked_bind (h : Hash) {α β : Type} (p : OracleComp HashSpec α) (f : �
     change q :: asked h (k (h q) >>= f) = q :: (asked h (k (h q)) ++ asked h (f (evalWithAnswerFn h (k (h q)))))
     rw [ih (h q)]
 
-/-- Every call of `p` is in `Q`. -/
 def Within (h : Hash) (Q : Query → Prop) {α : Type} (p : OracleComp HashSpec α) : Prop := ∀ q ∈ asked h p, Q q
 
 theorem within_bind {h : Hash} {Q : Query → Prop} {α β : Type} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β} :
@@ -40,19 +26,13 @@ theorem within_bind {h : Hash} {Q : Query → Prop} {α β : Type} {p : OracleCo
   unfold Within; rw [asked_bind]; simp only [List.mem_append, or_imp, forall_and]
 theorem within_hQuery {h : Hash} {Q : Query → Prop} {q : Query} : Within h Q (hQuery q) ↔ Q q := by simp [Within]
 
-/-! ### Strikes -/
-
-/-- Position of a few-time site. -/
 def ftsPos : Site → Option PosN
   | .bgsGuard pos .. | .bgsMerge pos .. | .bgsEdge pos .. | .bgsNode pos .. | .bgsMerkle pos .. => some pos
   | _ => none
 
-/-- Few-time nodes are hashed once. -/
 theorem siteExtra_fts {s : Site} {pos : PosN} (hs : ftsPos s = some pos) : siteExtra s = 0 := by cases s <;> first | rfl | cases hs
 theorem ne_topRoot_fts {s : Site} {pos : PosN} (hs : ftsPos s = some pos) : s ≠ topRootSite := by rintro rfl; cases hs
 
-/-- The calls `Q` strike site `s` with the inputs `xs`: all calls of the site are in `Q` and end in its honest value, but `xs` are not the
-honest inputs or not all disclosed. -/
 structure IsStrike (h : Hash) (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (Q : Query → Prop) (s : Site) (xs : List Node) : Prop where
   len : xs.length = (parents s).length
   first : Q (siteQuery s xs)
@@ -60,7 +40,6 @@ structure IsStrike (h : Hash) (v : CircuitVals) (sd : List GoodDigest) (sw : Wor
   hit : matchesSite v s (repVal h (siteRepQuery s) (siteExtra s) (h (siteQuery s xs)))
   bad : ¬ (xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u)
 
-/-- A strike at a few-time site of position `pos`. -/
 def FtsStrike (h : Hash) (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (Q : Query → Prop) (pos : PosN) : Prop :=
   ∃ s xs, ftsPos s = some pos ∧ IsStrike h v sd sw Q s xs
 
@@ -71,13 +50,11 @@ theorem FtsStrike.mono {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw :
     (a : FtsStrike h v sd sw Q pos) : FtsStrike h v sd sw Q' pos := by
   obtain ⟨s, xs, hs, a⟩ := a; exact ⟨s, xs, hs, a.mono hQ⟩
 
-/-- `x` is the honest value of `u`, and `u` is disclosed. -/
 def Ok (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (x : Node) (u : Label) : Prop := x = labelNode v u ∧ Disclosed sd sw u
 
 section
 variable {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {Q : Query → Prop} {pos : PosN}
 
-/-- Without a strike, a call that gives the honest value has honest, disclosed inputs. -/
 theorem inputs_ok (hn : ¬ FtsStrike h v sd sw Q pos) {s : Site} (hs : ftsPos s = some pos) {xs : List Node} (hl : xs.length = (parents s).length)
     (hq : Q (siteQuery s xs)) (hit : siteRed s (h (siteQuery s xs)) = labelNode v (.inr s)) :
     xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u := by
@@ -97,9 +74,6 @@ theorem pair_ok (hn : ¬ FtsStrike h v sd sw Q pos) {s : Site} (hs : ftsPos s = 
   rw [hp] at e hd
   exact ⟨⟨(List.cons.inj e).1, hd u List.mem_cons_self⟩, (List.cons.inj (List.cons.inj e).2).1, hd w (List.mem_cons_of_mem _ List.mem_cons_self)⟩
 
-/-! ### Chains -/
-
-/-- A chain read backwards. `sites k` is step `k`, `lab k` the value after `k` steps. -/
 theorem chain_back (hn : ¬ FtsStrike h v sd sw Q pos) {r ow d i N : Nat} (sites : (k : Nat) → k < N → Site) (lab : (k : Nat) → k ≤ N → Label)
     (h1 : ∀ k hk, lab (k + 1) hk = .inr (sites k hk)) (h2 : ∀ k hk, parents (sites k hk) = [lab k (Nat.le_of_lt hk)])
     (h3 : ∀ k hk x, siteQuery (sites k hk) [x] = wireBgsGuard pos.val r ow d i k x) (h4 : ∀ k hk a, siteRed (sites k hk) a = ftsRed r d k a)
@@ -131,9 +105,6 @@ theorem guard_back (hn : ¬ FtsStrike h v sd sw Q pos) (ow : Fin 512) (x : Fin 4
   chain_back hn (N := 19) (fun k hk => .bgsGuard pos ow x ⟨k, hk⟩) (guardLabel pos ow x) (fun _ _ => rfl) (fun _ _ => rfl)
     (fun _ _ _ => rfl) (fun _ _ _ => siteRed_guard ..) (fun _ _ => rfl) n st y _ le_rfl e hw ho _
 
-/-! ### One owner -/
-
-/-- The children of `idx / 2` in their order are `idx` and its neighbour. -/
 theorem order_back {f : Nat → Node → Prop} {idx : Nat} {a b : Node} (h0 : f (2 * (idx / 2)) (order idx a b).1)
     (h1 : f (2 * (idx / 2) + 1) (order idx a b).2) : f idx a ∧ f (idx ^^^ 1) b := by
   unfold order at h0 h1
@@ -142,13 +113,11 @@ theorem order_back {f : Nat → Node → Prop} {idx : Nat} {a b : Node} (h0 : f 
   · rw [show 2 * (idx / 2) = idx by omega] at h0 h1; exact ⟨h0, h1⟩
   · rw [show 2 * (idx / 2) + 1 = idx by omega] at h1; rw [show 2 * (idx / 2) = idx - 1 by omega] at h0; exact ⟨h1, h0⟩
 
-/-- Result of one owner: its root in round 0, else the two chain ends on top. -/
 def TopOk (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (t : Node × Node) : Prop :=
   (∀ hr : r.val = 0, Ok v sd sw t.1 (.inr (.bgsNode pos r ow ⟨0, roundL_pos _⟩ ⟨0, Nat.one_pos⟩ (.inl hr)))) ∧
   (r.val ≠ 0 → Ok v sd sw t.1 (edgeEnd pos r ow ⟨0, roundL_pos _⟩ ⟨0, Nat.two_pos⟩) ∧
     Ok v sd sw t.2 (edgeEnd pos r ow ⟨0, roundL_pos _⟩ ⟨1, Nat.one_lt_two⟩))
 
-/-- Chain end `i` of level `d`. -/
 def EndOk (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val))
     (i : Nat) (x : Node) : Prop := ∃ hi : i < 2 ^ (d.val + 1), Ok v sd sw x (edgeEnd pos r ow d ⟨i, hi⟩)
 
@@ -164,7 +133,6 @@ theorem node_back (hn : ¬ FtsStrike h v sd sw Q pos) (r : Fin 15) (ow : OwnerN 
   obtain ⟨a, b⟩ := pair_ok hn (s := .bgsNode pos r ow d i hr) rfl rfl hw.1 e
   exact ⟨⟨_, a⟩, ⟨_, b⟩⟩
 
-/-- **One owner read backwards**, from level 0 to level `d`. -/
 theorem climb_back (hn : ¬ FtsStrike h v sd sw Q pos) (r : Fin 15) (ow : OwnerN pos.val r.val) (ds : List Nat) (eds : Nat → Node)
     (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) : ∀ d (hd : d < roundL r.val) idx (hi : idx < 2 ^ (d + 1)) cur,
       Within h Q (ftsVerifyClimbM pos.val r.val ow.val ds eds (d + 1) idx cur) →
@@ -225,7 +193,6 @@ theorem climb_back (hn : ¬ FtsStrike h v sd sw Q pos) (r : Fin 15) (ow : OwnerN
     · refine hrest d' hd' (by omega) j hj ?_
       rw [← e, show d + 1 - d' = d - d' + 1 by omega, pow_succ', Nat.div_div_eq_div_mul]
 
-/-- **One whole owner read backwards**: its leaf `lf` and the sent value of every level. -/
 theorem owner_back (hn : ¬ FtsStrike h v sd sw Q pos) (r : Fin 15) (ow : OwnerN pos.val r.val) (ds : List Nat) (eds : Nat → Node)
     (hds : ∀ d, ds.getD d 0 ≤ cap r.val d) {lf : Nat} (hlf : lf < 2 ^ roundL r.val) {cur : Node}
     (hw : Within h Q (ftsVerifyClimbM pos.val r.val ow.val ds eds (roundL r.val) lf cur))
@@ -238,14 +205,10 @@ theorem owner_back (hn : ¬ FtsStrike h v sd sw Q pos) (r : Fin 15) (ow : OwnerN
   obtain ⟨a, b⟩ := climb_back hn r ow ds eds hds (roundL r.val - 1) (by omega) lf (by rwa [e]) cur (by rwa [e]) (by rwa [e])
   exact ⟨fun _ => a, fun d => b d.val d.isLt (by have := d.isLt; omega) _ _ rfl⟩
 
-/-! ### The tree over the round-0 owners -/
-
-/-- Node `i` at height `k` is `x`, with or without being disclosed. -/
 def OwnEq (v : CircuitVals) (pos : PosN) (k i : Nat) (x : Node) : Prop := ∃ hk hi, x = labelNode v (.inr (ownerNode pos k i hk hi))
 def OwnOk (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (pos : PosN) (k i : Nat) (x : Node) : Prop :=
   ∃ hk hi, Ok v sd sw x (.inr (ownerNode pos k i hk hi))
 
-/-- **The owner tree read backwards.** The top value need not be disclosed: the call that makes it shows it. -/
 theorem tree_back (hn : ¬ FtsStrike h v sd sw Q pos) (sib : Nat → Node) : ∀ n k idx cur, Within h Q (ftsVerifyTreeM pos.val sib n k idx cur) →
     OwnEq v pos (k + n) (idx / 2 ^ n) (evalWithAnswerFn h (ftsVerifyTreeM pos.val sib n k idx cur)) →
     OwnEq v pos k idx cur ∧ (0 < n → OwnOk v sd sw pos k idx cur) ∧ ∀ j < n, OwnOk v sd sw pos (k + j) (idx / 2 ^ j ^^^ 1) (sib (k + j)) := by
@@ -275,12 +238,9 @@ theorem tree_back (hn : ¬ FtsStrike h v sd sw Q pos) (sib : Nat → Node) : ∀
 
 end
 
-/-! ### Rounds -/
-
 section
 variable {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {Q : Query → Prop}
 
-/-- Leaf node of round `r`, from the guard (last round) or the top pair `t` of the next round. -/
 def ftsLeafNodeM (g : GoodDigest) (p : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM g.pos.nat 14 (g.owner 14) 2 (g.ch.leaf r) (cap 14 2 - (g.ch.digits r).getD 2 0) ((g.ch.digits r).getD 2 0) p.guard
   else hQuery (wireBgsMerge g.pos.nat r (g.owner r) (g.ch.leaf r) t.1 t.2) >>= fun ans => pure (chainNodeOf ans)
@@ -290,7 +250,6 @@ theorem ftsVerifyRoundsM_succ (g : GoodDigest) (p : ParsedSig) (r : Nat) (t : No
       (roundL r) (g.ch.leaf r) nd >>= fun t' => ftsVerifyRoundsM g p r t') := by
   rw [ftsVerifyRoundsM, ftsLeafNodeM]; dsimp only; split_ifs <;> rfl
 
-/-- **The rounds read backwards**, from the root of round 0 to the guard. -/
 theorem rounds_back (g : GoodDigest) (p : ParsedSig) (hn : ¬ FtsStrike h v sd sw Q (posFin g.pos)) : ∀ n ≤ 15, ∀ t,
     Within h Q (ftsVerifyRoundsM g p n t) →
     TopOk v sd sw (posFin g.pos) 0 ⟨g.owner 0, gd_owner_lt g (by decide)⟩ (evalWithAnswerFn h (ftsVerifyRoundsM g p n t)) →
@@ -340,7 +299,6 @@ theorem ftsVerifyM_eq (g : GoodDigest) (p : ParsedSig) : ftsVerifyM g p = (ftsVe
     ftsVerifyTreeM g.pos.nat p.node (g.pos.uLog - 1) 0 (g.owner 0) t.1 >>= fun nd =>
       pure (order (g.owner 0 / 2 ^ (g.pos.uLog - 1)) nd (p.node (g.pos.uLog - 1)))) := rfl
 
-/-- The root of a round-0 owner, as a result of the rounds. -/
 theorem topOk_zero {pos : PosN} {o : Nat} (ho : o < nOwners (posU pos.val) (0 : Fin 15).val) {t : Node × Node} (h : OwnOk v sd sw pos 0 o t.1) :
     TopOk v sd sw pos 0 ⟨o, ho⟩ t := by
   obtain ⟨_, _, h⟩ := h
@@ -350,7 +308,6 @@ theorem ownEq_iff {pos : PosN} {k i : Nat} {x : Node} (hk : k ≤ posULog pos.va
     OwnEq v pos k i x ↔ x = ownerVal v pos k i := by
   unfold ownerVal; rw [dif_pos ⟨hk, hi⟩]; exact ⟨fun ⟨_, _, e⟩ => e, fun e => ⟨hk, hi, e⟩⟩
 
-/-- The whole few-time verifier read backwards. -/
 theorem fts_back (g : GoodDigest) (p : ParsedSig) (hn : ¬ FtsStrike h v sd sw Q (posFin g.pos)) (hw : Within h Q (ftsVerifyM g p))
     (ho : evalWithAnswerFn h (ftsVerifyM g p) = msgPair v (wotsLeafAt 0 g.pos)) :
     Ok v sd sw p.guard (needGuard g) ∧ (∀ r d, Ok v sd sw (p.chainLike (1 + ftsEdgeOff r.val + d.val)) (needEdge g r d)) ∧

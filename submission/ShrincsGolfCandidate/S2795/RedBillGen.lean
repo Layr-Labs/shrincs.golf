@@ -2,26 +2,10 @@
 import ShrincsGolfCandidate.S2795.RedFieldGen
 import VCVio.EvalDist.Expectation
 
-/-!
-# Uniform law on a class, and hidden coordinates (`RedBillGen.lean`)
-
-What a forger has seen leaves a class `S` of possible secrets, and the secrets are uniform on it (`unif`). A coordinate that can be reset freely
-inside the class (`Free`) is exactly uniform given everything seen (`Free.prob`); two of them together are independent (`Free.pair_le`).
-`unif_tower`: showing more of the secrets and drawing again inside the smaller class changes nothing.
-
-`start_free`: in a group with `n` coefficients, as long as at most `n - 1` starts are known, every other start can be reset freely.
-This is the case "the forger already knows many starts of a group".
-
-`price_second`, `price_hidden`: one hash call against a site without hidden inputs, and with some.
-Nothing here has numbers.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red.Gen
 
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped BigOperators ENNReal
-
-/-! ### Uniform laws as ratios -/
 
 theorem prob_uniform {U : Type} [SampleableType U] (P : U → Prop) : Pr[P | $ᵗ U] = (Nat.card {u // P u} : ℝ≥0∞) / Nat.card U := by
   classical
@@ -41,7 +25,6 @@ variable {Ω : Type} [Finite Ω]
   have := Fintype.ofFinite {ω // S ω}
   SampleableType.ofFintype _
 
-/-- Uniform law on the elements of `S`. -/
 noncomputable def unif (S : Ω → Prop) (h : ∃ ω, S ω) : ProbComp Ω :=
   let _ := subSampler S h
   Subtype.val <$> ($ᵗ {ω // S ω})
@@ -68,7 +51,6 @@ theorem prob_unif_eq (S : Ω → Prop) (h : ∃ ω, S ω) (x : Ω) [Decidable (S
   · have : IsEmpty {ω // S ω ∧ ω = x} := ⟨fun a => hx (a.2.2 ▸ a.2.1)⟩
     rw [Nat.card_of_isEmpty, Nat.cast_zero, ENNReal.zero_div]
 
-/-- **Drawing again after more was shown.** `R ω` is the smaller class of `ω`. -/
 theorem unif_tower (S : Ω → Prop) (h : ∃ ω, S ω) (R : Ω → Ω → Prop) (hr : ∀ ω, R ω ω) (hs : ∀ ω ω', R ω ω' → R ω' = R ω)
     (hS : ∀ ω ω', S ω → R ω ω' → S ω') (f : Ω → Ω → ℝ≥0∞) (hf : ∀ ω ω', R ω ω' → f ω = f ω') :
     expectedValue (unif S h) (fun ω => expectedValue (unif (R ω) ⟨ω, hr ω⟩) (f ω)) = expectedValue (unif S h) fun ω => f ω ω := by
@@ -93,9 +75,6 @@ theorem unif_tower (S : Ω → Prop) (h : ∃ ω, S ω) (R : Ω → Ω → Prop)
   have : Nonempty {ω' // R x ω'} := ⟨⟨x, hr x⟩⟩
   rw [hc, mul_left_comm, ← mul_assoc (Nat.card {ω' // R x ω'} : ℝ≥0∞), ENNReal.mul_inv_cancel (card_ne_zero' _) (ENNReal.natCast_ne_top _), one_mul]
 
-/-! ### Hidden coordinates -/
-
-/-- `get` reads a coordinate, `put` resets it, and resetting stays inside `S`. -/
 structure Free {U : Type} (S : Ω → Prop) (get : Ω → U) (put : Ω → U → Ω) : Prop where
   get_put : ∀ ω u, get (put ω u) = u
   put_put : ∀ ω u u', put (put ω u) u' = put ω u'
@@ -104,7 +83,6 @@ structure Free {U : Type} (S : Ω → Prop) (get : Ω → U) (put : Ω → U →
 
 variable {U : Type} {S : Ω → Prop} {get : Ω → U} {put : Ω → U → Ω}
 
-/-- **A free coordinate is uniform.** -/
 theorem Free.prob [SampleableType U] (F : Free S get put) (h : ∃ ω, S ω) (A : U → Prop) :
     Pr[fun ω => A (get ω) | unif S h] = Pr[A | $ᵗ U] := by
   obtain ⟨u0⟩ : Nonempty U := inferInstance
@@ -132,7 +110,6 @@ theorem prob_prod {U V : Type} [SampleableType U] [SampleableType V] [Sampleable
   rw [prob_uniform, prob_uniform, prob_uniform, Nat.card_congr e, Nat.card_prod, Nat.card_prod, Nat.cast_mul, Nat.cast_mul,
     ENNReal.mul_div_mul_comm (.inl (card_ne_zero' _)) (.inl (ENNReal.natCast_ne_top _))]
 
-/-- **Two free coordinates are independent**: guessing both costs the product. -/
 theorem Free.pair_le {V : Type} [SampleableType U] [SampleableType V] [SampleableType (U × V)] {get : Ω → U × V} {put : Ω → U × V → Ω}
     (F : Free S get put) (h : ∃ ω, S ω) {A : U → Prop} {B : V → Prop} {a b : ℝ≥0∞} (hA : Pr[A | $ᵗ U] ≤ a) (hB : Pr[B | $ᵗ V] ≤ b) :
     Pr[fun ω => A (get ω).1 ∧ B (get ω).2 | unif S h] ≤ a * b := by
@@ -140,11 +117,8 @@ theorem Free.pair_le {V : Type} [SampleableType U] [SampleableType V] [Sampleabl
   exact mul_le_mul' hA hB
 end
 
-/-! ### Starts of a group -/
-
 variable {p : Nat} [hp : Fact p.Prime] {ι : Type} {n : Nat} {pt : ι → Nat}
 
-/-- `n` different chains that contain `c` and all of `K`, if `K` has at most `n - 1` chains. -/
 theorem exists_frame [DecidableEq ι] [Fintype ι] (K : Finset ι) (c : ι) (hc : c ∉ K) (hK : K.card < n) (hn : n ≤ Fintype.card ι) :
     ∃ x : Fin n → ι, Function.Injective x ∧ ∃ i0, x i0 = c ∧ ∀ k ∈ K, ∃ i, i ≠ i0 ∧ x i = k := by
   obtain ⟨T, hT, hTn⟩ := Finset.exists_superset_card_eq (s := insert c K) (n := n) (by rw [Finset.card_insert_of_notMem hc]; omega) hn
@@ -157,15 +131,12 @@ theorem exists_frame [DecidableEq ι] [Fintype ι] (K : Finset ι) (c : ι) (hc 
   have := congrArg Subtype.val (e.symm.injective h)
   exact (show k = c from this) ▸ hk
 
-/-- Coefficients `a` with the start of chain `x i0` reset to `u`; the starts of the other chains in `x` stay. -/
 noncomputable def resetAt (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (i0 : Fin n) (a : Fin n → Fin p) (u : Fin p) : Fin n → Fin p :=
   interp h x hx (Function.update (fun i => eval pt a (x i)) i0 u)
 
 theorem eval_resetAt (h : Points p pt) (x : Fin n → ι) (hx : Function.Injective x) (i0 : Fin n) (a : Fin n → Fin p) (u : Fin p) (i : Fin n) :
     eval pt (resetAt h x hx i0 a u) (x i) = Function.update (fun i => eval pt a (x i)) i0 u i := eval_interp h x hx _ i
 
-/-- **A start stays hidden while at most `n - 1` starts of its group are known.** There is a way to reset it to any value that keeps all known
-starts. With `Free.prob`: given the known starts it is exactly uniform below `p`. -/
 theorem start_free [DecidableEq ι] [Fintype ι] (h : Points p pt) (K : Finset ι) (c : ι) (hc : c ∉ K) (hK : K.card < n) (hn : n ≤ Fintype.card ι) :
     ∃ put : (Fin n → Fin p) → Fin p → Fin n → Fin p, (∀ a u, eval pt (put a u) c = u) ∧ (∀ a u u', put (put a u) u' = put a u') ∧
       (∀ a, put a (eval pt a c) = a) ∧ ∀ a u, ∀ k ∈ K, eval pt (put a u) k = eval pt a k := by
@@ -182,12 +153,9 @@ theorem start_free [DecidableEq ι] [Fintype ι] (h : Points p pt) (K : Finset �
   · obtain ⟨i, hi, rfl⟩ := hk k hkK
     rw [eval_resetAt, Function.update_of_ne hi]
 
-/-! ### One hash call -/
-
 section
 variable {Ω Y : Type} [SampleableType Y] (m : ProbComp Ω)
 
-/-- A fresh answer next to the hidden secrets. -/
 noncomputable def call (Y : Type) [SampleableType Y] (m : ProbComp Ω) : ProbComp (Y × Ω) := ($ᵗ Y) >>= fun y => m >>= fun ω => pure (y, ω)
 
 end

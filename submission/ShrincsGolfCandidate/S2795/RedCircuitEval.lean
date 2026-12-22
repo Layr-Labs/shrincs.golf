@@ -1,20 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedFrame
 
-/-!
-# The circuit is the scheme: hypertree (`RedCircuitEval.lean`)
-
-`circuitOf h gs st` runs the circuit under the hash `h` from any guard starts `gs` and chain starts `st`; it is the only assignment with
-these starts that `h` agrees with. `eval_htTreeM` and `eval_keygenIdeal` show that the scheme computes exactly its nodes.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-! ### Running the circuit -/
-
-/-- Last answer of site `s` under `h`, from the starts `sd`. -/
 def siteAns (h : Hash) (sd : Seed → Node) (s : Site) : BitVec 256 :=
   repVal h (siteRepQuery s) (siteExtra s) (h (siteQuery s ((parents s).attach.map fun u => match hu : u.1 with
     | .inl x => sd x
@@ -23,12 +13,10 @@ def siteAns (h : Hash) (sd : Seed → Node) (s : Site) : BitVec 256 :=
       siteRed t (siteAns h sd t))))
 termination_by labelDepth (.inr s)
 
-/-- Values of the seeds. -/
 def seedVal (gs : GuardSeed → BitVec 128) (st : ChainSeed → Node) : Seed → Node
   | .inl g => seedNode (gs g)
   | .inr c => st c
 
-/-- **Value of the whole circuit** under `h`, from the starts `gs` and `st`. -/
 def circuitOf (h : Hash) (gs : GuardSeed → BitVec 128) (st : ChainSeed → Node) : CircuitVals where
   gs := gs
   st := st
@@ -54,20 +42,14 @@ theorem circuitOf_agrees (h : Hash) (gs : GuardSeed → BitVec 128) (st : ChainS
     · rw [callAns_of_lt _ hi]; rfl
   exact ⟨fun s => (key s 0 (Nat.zero_le _)).symm, fun s i hi => by rw [key s (i + 1) hi, key s i hi.le]; rfl⟩
 
-/-! ### Starts from the PRF, as the scheme makes them today -/
-
-/-- Coefficients of group `g`. -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree g : Nat) : List Nat :=
   coefsOf (grpCoefs l g) (joinAns ((List.range (grpCalls l g)).map fun c => h (wirePrfHt l tree g c sk)))
 def prfStarts (h : Hash) (sk : BitVec 128) (c : ChainSeed) : Node := startOf (coefsAt h sk c.l.val c.tree.val (c.leaf.val / 4)) c.leaf.val c.ci.val
-/-- Half `leaf % 2` of answer `leaf / 2`. -/
+
 def prfGuards (h : Hash) (sk : BitVec 128) (g : GuardSeed) : BitVec 128 :=
   (h (wireBgsPrf g.pos.val 14 g.owner.val (g.leaf.val / 2) sk)).extractLsb' (128 * (g.leaf.val % 2)) 128
 
-/-- Circuit of the honest signer with seed `sk`. -/
 def honestVals (h : Hash) (sk : BitVec 128) : CircuitVals := circuitOf h (prfGuards h sk) (prfStarts h sk)
-
-/-! ### Lists -/
 
 theorem eval_seqM_range (h : Hash) {α : Type} (f : Nat → OracleComp HashSpec α) (n : Nat) :
     evalWithAnswerFn h (seqM f n 0) = (List.range n).map fun j => evalWithAnswerFn h (f j) := by
@@ -78,8 +60,6 @@ theorem getD_map_range {α : Type} (f : Nat → α) (d : α) {n i : Nat} (hi : i
 
 theorem map_finRange {α : Type} (n : Nat) (f : Nat → α) : (List.finRange n).map (fun c => f c.val) = (List.range n).map f := by
   rw [← List.map_coe_finRange_eq_range, List.map_map]; rfl
-
-/-! ### One WOTS+C leaf -/
 
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
@@ -99,7 +79,6 @@ theorem eval_htChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c
     simp only [show st + (n + 1) = st + 1 + n by omega]
     exact ih
 
-/-- Chain values that the word `ds` opens. -/
 def openedAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ds : List Nat) : List Node :=
   (List.finRange (htL l.val)).map fun c => labelNode v (chainLabel l tree lf c (htW l.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _))
 
@@ -129,15 +108,12 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
   rw [q] at e
   exact Prod.ext (congrArg (merkleNodeOf 0) e) rfl
 
-/-! ### A whole tree -/
-
-/-- Node `i` at height `k`. -/
 def htVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (k i : Nat) : Node :=
   if hk : k ≤ htHeight l.val ∧ i < htWidth l.val k then labelNode v (.inr (htNode l tree k i hk.1 hk.2)) else 0
-/-- Node of leaf `lf`, deep or shallow. -/
+
 def leafVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : Node :=
   if hf : lf < htN l.val then labelNode v (.inr (.htLeaf l tree ⟨lf, hf⟩)) else 0
-/-- All nodes at height `k`. -/
+
 def htRow (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (k : Nat) : List Node := (List.range (htWidth l.val k)).map (htVal v l tree k)
 
 omit ha in
@@ -162,7 +138,6 @@ theorem eval_htNodeHashM (l : Fin 4) (tree : TreeN l.val) (k : Fin (htHeight l.v
   unfold htVal
   rw [dif_pos ⟨k.isLt.le, by omega⟩, dif_pos ⟨k.isLt.le, by omega⟩]; rfl
 
-/-- One level of hashing gives the next row; the shallow leaves complete row 1. -/
 theorem htRow_succ (l : Fin 4) (tree : TreeN l.val) (k : Nat) (hk : k < htHeight l.val) :
     htRow v l tree (k + 1) = ((List.range (htCalls l.val k)).map fun i => merkleNodeOf (htNodeExtra l.val k)
       (evalWithAnswerFn h (htNodeHashM l.val tree.val i k (htVal v l tree k (2 * i)) (htVal v l tree k (2 * i + 1))))) ++
@@ -224,23 +199,20 @@ omit ha in
 theorem eval_coefsM (sk : BitVec 128) (l tree g : Nat) : evalWithAnswerFn h (coefsM sk l tree g) = coefsAt h sk l tree g := by
   rw [coefsM, evalWithAnswerFn_bind, eval_seqM_range]; rfl
 
-/-- Chain starts of one tree are the ones that the scheme derives from the PRF. -/
 def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : Prop :=
   ∀ lf ci, v.st ⟨l, tree, lf, ci⟩ = prfStarts h sk ⟨l, tree, lf, ci⟩
 
 omit ha in
-/-- The groups of a tree hold its leaves in order. -/
+
 theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 4 * g + j).flatten = List.range (htN l) := by
   decide +kernel
 
-/-- Chain values that `ds` opens at leaf `lf`. -/
 def openedVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (ds : List Nat) (lf : Nat) : List Node :=
   if hf : lf < htN l.val then openedAt v l tree ⟨lf, hf⟩ ds else []
-/-- What `htLeavesM` returns for leaf `lf`; nothing is opened at the leaf that was computed before. -/
+
 def leafOut (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (lf : Nat) : Node × List Node :=
   (leafVal v l tree lf, if pre.map Pre.lf = some lf then [] else openedVal v l tree ds lf)
 
-/-- A leaf that was computed before is right. -/
 def PreOk (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) : Prop :=
   ∀ p, pre = some p → p.coefs = coefsAt h sk l.val tree.val (p.lf / 4) ∧ p.nd = leafVal v l tree p.lf
 
@@ -287,7 +259,6 @@ theorem eval_htLeavesM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre :
     · rw [evalWithAnswerFn_pure, h2, hlf]
     · exact e
 
-/-- **The scheme builds the circuit's tree**: all rows below the root, and the opened chain values of every leaf. -/
 theorem eval_htTreeM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (hst : TreeStarts h sk v l tree)
     (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) (hp : PreOk h sk v l tree pre) :
     evalWithAnswerFn h (htTreeM sk l.val tree.val pre ds) =
@@ -317,7 +288,7 @@ theorem eval_htTreeM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre : O
   rw [hr]; rfl
 
 omit ha in
-/-- Reading a node of a finished tree. -/
+
 theorem getD_rows (l : Fin 4) (tree : TreeN l.val) {k i : Nat} (hk : k < htHeight l.val) (hi : i < htWidth l.val k) :
     (((List.range (htHeight l.val)).map (htRow v l tree)).getD k []).getD i 0 = htVal v l tree k i := by
   rw [getD_map_range _ _ hk]; exact getD_map_range _ _ hi
@@ -334,7 +305,6 @@ theorem topPair_rows (l : Fin 4) (tree : TreeN l.val) : topPair ((List.range (ht
   have hw := htWidth_top l.val
   exact Prod.ext (getD_rows l tree (by omega) (by omega)) (getD_rows l tree (by omega) (by omega))
 
-/-- **The public key is the circuit's top root.** -/
 theorem eval_keygenIdeal (sk : SecretKey) (hst : TreeStarts h (skSeedOf sk) v 3 ⟨0, by decide⟩) :
     evalWithAnswerFn h (keygenIdeal sk) = pkRootOf (v.av topRootSite) := by
   have ht := eval_htTreeM ha (skSeedOf sk) 3 ⟨0, by decide⟩ none [] hst (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
@@ -348,7 +318,6 @@ theorem eval_keygenIdeal (sk : SecretKey) (hst : TreeStarts h (skSeedOf sk) v 3 
 
 end
 
-/-- **For every hash and key, `keygenIdeal` returns the top root of the honest circuit.** -/
 theorem keygenIdeal_eq_circuit (h : Hash) (sk : SecretKey) :
     evalWithAnswerFn h (keygenIdeal sk) = pkRootOf ((honestVals h (skSeedOf sk)).av topRootSite) :=
   eval_keygenIdeal (circuitOf_agrees h _ _) sk fun _ _ => rfl

@@ -1,19 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97
 
-/-!
-# EXT-3 · Blind-game invariants and the bad-event inclusion (`BlindGameR97Inv.lean`)
-
-`Inv base0 early0 srem s` says: base pops are a prefix of `base0` and the base rest still covers the
-signing budget `srem`; the early rest is `early0.drop K`; early-log digests are `early0` entries;
-every signed digest is a base pop or the early digest of a signed message; message states and the
-early log agree.
-
-`run_inv` propagates `Inv` along every run; `detBad_imp` turns a detached bad event into a
-tape-level event when there is no early overflow (`K ≤ N`):
-`otherBad ∨ (∃ tag3 answer covered by base0 ++ early0) ∨ (∃ k < K, Xk k)`.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
 
 open OracleComp OracleSpec OracleComp.EvalDist
@@ -23,8 +10,6 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1000000
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
-/-! ### 1. Invariants -/
 
 structure CoreInv (c : Core G Msg D) : Prop where
   hsd : ∀ g ∈ c.sd, g ∈ c.basePops ∨
@@ -54,8 +39,6 @@ theorem inv_init (base0 early0 : List D) (srem : Nat) (h : srem ≤ base0.length
   · simp [initSt, emptyCore]
   · intro k x m g hk; simp [initSt, emptyCore] at hk
 
-/-- Changes that only move untouched messages to `noHon`/`hidden` (and leave `sd`, `basePops`,
-    `early` alone) preserve `CoreInv`. -/
 theorem coreInv_of_agree {c c1 : Core G Msg D} (h : CoreInv c) (hsd : c1.sd = c.sd)
     (hbp : c1.basePops = c.basePops) (hearly : c1.early = c.early)
     (hagree : ∀ m', c.mst m' ≠ .untouched → c1.mst m' = c.mst m')
@@ -164,8 +147,6 @@ theorem hqLookup_support (P : Prm G D) (r : G) (m : Msg) (c : Core G Msg D) :
     · simp only [support_pure, Set.mem_singleton_iff] at hpre
       exact Or.inl ⟨some g, c, hpre, rfl, rfl, rfl, rfl, rfl⟩
     · exact Or.inl (hfresh pre hpre)
-
-/-! ### 2. Preservation by each step -/
 
 private theorem getElem?_append_singleton_lt {α : Type} {l : List α} {a : α} {k : Nat}
     (hk : k < l.length) : (l ++ [a])[k]? = l[k]? := List.getElem?_append_left hk
@@ -293,7 +274,6 @@ theorem coreInv_signLookup {c : Core G Msg D} (h : CoreInv c) (m : Msg) :
       · simp only [Function.update_of_ne hmm] at hm'
         exact h.hrev m' x' g' j hm'
 
-/-- `hqStep` preserves `Inv` (for any signing budget). -/
 theorem inv_hqStep (P : Prm G D) (r : G) (m : Msg) {base0 early0 : List D} {srem : Nat}
     {s : St G Msg D} (h : Inv base0 early0 srem s) :
     ∀ p ∈ support (hqStep P r m s), Inv base0 early0 srem p.2 := by
@@ -318,7 +298,7 @@ theorem inv_hqStep (P : Prm G D) (r : G) (m : Msg) {base0 early0 : List D} {srem
     obtain ⟨q, hq, rfl⟩ := hfin
     refine ⟨coreInv_earlyUpd hI1 hmx q.1, ?_, h.hsrem, ?_, ?_⟩
     · simp only [earlyUpd]; rw [hbp1]; exact h.hbase
-    · -- the early rest advances by one
+    ·
       simp only [earlyUpd, List.length_append, List.length_singleton]
       rw [hearly1]
       have hr := h.hrest
@@ -366,7 +346,6 @@ theorem inv_hqStep (P : Prm G D) (r : G) (m : Msg) {base0 early0 : List D} {srem
           rw [hlen1]
           exact this.symm
 
-/-- `signStep` preserves `Inv`, spending one unit of the signing budget. -/
 theorem inv_signStep (P : Prm G D) (m : Msg) {base0 early0 : List D} {srem : Nat}
     {s : St G Msg D} (h : Inv base0 early0 (srem + 1) s) :
     ∀ p ∈ support (signStep P m s), Inv base0 early0 srem p.2 := by
@@ -382,7 +361,7 @@ theorem inv_signStep (P : Prm G D) (m : Msg) {base0 early0 : List D} {srem : Nat
     rw [hsl] at hfin hIs
     simp only [support_pure, Set.mem_singleton_iff] at hfin
     subst hfin
-    -- `fin` results only change `mst`/`sd`
+
     have hpart : c2.basePops = c1.basePops ∧ c2.early = c1.early := by
       unfold signLookup at hsl
       cases hm : c1.mst m <;> rw [hm] at hsl <;> cases hsl <;> exact ⟨rfl, rfl⟩
@@ -417,7 +396,6 @@ theorem inv_otherStep (P : Prm G D) {base0 early0 : List D} {srem : Nat} {s : St
   obtain ⟨b, _, rfl⟩ := hs'
   exact ⟨⟨h.core.hsd, h.core.hmst, h.core.hrev⟩, h.hbase, h.hsrem, h.hrest, h.hval⟩
 
-/-- `Inv` holds (for some remaining signing budget) at every reachable end state. -/
 theorem run_inv (P : Prm G D) (base0 early0 : List D) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D), Inv base0 early0 srem s →
       ∀ s' ∈ support (run P adv rem srem s), ∃ srem', Inv base0 early0 srem' s' := by
@@ -463,10 +441,6 @@ theorem run_inv (P : Prm G D) (base0 early0 : List D) :
       obtain ⟨s1, hs1, hs'⟩ := hs'
       exact ih rem srem s1 (inv_otherStep P h s1 hs1) s' hs'
 
-/-! ### 3. The bad-event inclusion -/
-
-/-- The tape-level price of an early hit of a message that is never signed: its digest
-    `early0[k]` is covered by the rest of the cap set. Depends on the tapes only. -/
 def Xk (covered : List D → D → Prop) (base0 early0 : List D) (k : Nat) : Prop :=
   ∃ g, early0[k]? = some g ∧ covered ((base0 ++ early0).eraseIdx (base0.length + k)) g
 
@@ -474,8 +448,6 @@ private theorem mem_eraseIdx_of_getElem? {α : Type} {l : List α} {i j : Nat} {
     (hi : l[i]? = some a) (hne : i ≠ j) : a ∈ l.eraseIdx j :=
   List.mem_eraseIdx_iff_getElem?.mpr ⟨i, hne, hi⟩
 
-/-- **Inclusion.** Without early overflow, a detached bad event is an `other` hit, a tag3 answer
-    covered by the cap set `base0 ++ early0`, or an unsigned early hit with `Xk`. -/
 theorem detBad_imp (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {base0 early0 : List D} {srem : Nat} {s : St G Msg D} (hI : Inv base0 early0 srem s)

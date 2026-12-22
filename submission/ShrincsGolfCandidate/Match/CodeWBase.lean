@@ -12,43 +12,28 @@ import Mathlib.Data.Set.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
-/-! # Few-time layer with weighted middle words (`CodeWBase.lean`): Code9Shape, Umean, Cover, MeanChain, MeanRound, merged by a script -/
+
 section
-
-/-!
-# Few-time layer with the middle code `(8,8,6)/9`: rounds, codes, owners (`CodeWShape.lean`, copy of `S2795/Shape.lean`)
-
-Heavy tables import this file and `Cover.lean` only. Nothing here may mention positions, load, hashing or the wire format.
-
-15 rounds. Round `r` has owner trees of depth `roundL r`; a word gives one digit per tree level (the last round has a third
-digit, the guard on the leaf). `U` is the number of round-0 owners: 16, 32 or 64, depending on the hypertree route.
--/
 
 namespace ShrincsGolfCandidate.CodeW
 
 abbrev ROUNDS : Nat := 15
 
-/-- Depth of the owner trees of round `r`: 16, 16, 8 (12 times), 4 leaves. -/
 def roundL (r : Nat) : Nat := if r < 2 then 4 else if r < 14 then 3 else 2
 
-/-- Digit caps from the root down; the last round ends with the guard. -/
 def caps (r : Nat) : List Nat :=
   if r = 0 then [4, 6, 8, 8] else if r = 1 then [6, 6, 7, 5] else if r < 14 then [8, 8, 6] else [9, 12, 17]
 
 def cap (r d : Nat) : Nat := (caps r).getD d 0
 
-/-- Digit sum. -/
 def roundE (r : Nat) : Nat := if r = 0 then 8 else if r < 2 then 9 else if r < 14 then 9 else 17
 
-/-- Number of words: the first two ranks occupy nine bits each. -/
 def roundN (r : Nat) : Nat := if r < 2 then 512 else 255
 
-/-- Words with the given caps and digit sum, in lexicographic order. -/
 def cwList : List Nat → Nat → List (List Nat)
   | [], E => if E = 0 then [[]] else []
   | c :: cs, E => (List.range (min c E + 1)).flatMap fun d => (cwList cs (E - d)).map (d :: ·)
 
-/-- Word multiplicities in lexicographic order for rounds 0, 1, 2..13, and 14. -/
 def wt0 : List Nat := [24,10,6,3,3,3,5,10,20,10,5,3,2,3,4,5,9,7,5,4,4,3,5,6,5,4,4,4,4,4,5,4,4,4,5,5,5,4,5,6,5,7,9,5,4,3,3,4,6,8,6,3,2,2,2,1,4,4,2,1,1,1,3,3,1,1,1,3,2,1,1,2,2,2,3,5,4,4,4,5,4,4,5,4,4,3,2,1,2,2,3,1,1,1,2,2,1,0,2,2,1,2,3,3,4,1,3,4,4,3,3,2,2,1,2,3,2,1,1,2,3,2,2,3,3,4,0,3,3,3,1,2,3,3,3,3,3,3,3,4,4]
 def wt1 : List Nat := [3,3,4,5,2,2,3,3,5,2,2,2,3,4,5,3,2,2,2,3,5,4,3,2,3,3,4,4,3,3,3,4,4,4,4,5,3,3,3,4,5,3,3,3,3,3,5,4,3,2,2,3,4,4,3,2,2,3,3,4,3,2,2,3,4,3,3,3,4,4,4,3,3,3,3,4,5,4,3,2,2,3,4,4,3,2,2,2,3,3,2,2,2,3,3,2,2,3,3,3,3,3,3,3,3,3,3,3,4,4,3,2,2,2,3,3,2,2,2,3,3,2,2,2,3,2,2,3,2,3,4,3,3,3,3,3,3,3,3,2,2,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,3,3,3,2,3,3,2,2,2,2,3,3,3,2,3,3,2,3,2,2]
 def wtM : List Nat := [4,4,4,5,6,8,7,5,5,5,6,7,9,7,6,5,5,5,5,7,7,6,5,4,4,5,5,6,5,4,4,4,5,5,5,5,4,5,5,5,5,5,6,6,6,7,7]
@@ -60,15 +45,11 @@ def wt1Wide : List Nat := [4,3,4,2,3,4,2,2,3,5,2,2,3,5,3,3,4,5,4,4,4,5,5,5,5,4,5
 def roundWt (r : Nat) : List Nat :=
   if r = 0 then wt0 else if r = 1 then wt1 else if r < 14 then wtM else wt14
 
-/-- Ranks of round `r`: each word stands `wt` times in a row. -/
 def words (r : Nat) : List (List Nat) :=
   ((cwList (caps r) (roundE r)).zip (roundWt r)).flatMap fun p => List.replicate p.2 p.1
 
-/-- Word number `k` of round `r`. -/
 def digitsOf (r k : Nat) : List Nat := (words r).getD k []
 
-/-- The default book for round 1 is the raw U16 book. Both wide octets
-use a common book. Only the U16 book depends on the lane. -/
 def lane1 (ow : Nat) := ow / 32 % 8
 def capsAt (U ow r : Nat) : List Nat :=
   if r = 1 then
@@ -119,15 +100,12 @@ theorem words_length : ∀ r < 15, (words r).length = roundN r := fun r hr => (w
 theorem words_spec : ∀ r < 15, ∀ w ∈ words r, w.length = (caps r).length ∧ w.sum = roundE r ∧
     ∀ d < w.length, w.getD d 0 ≤ cap r d := fun r hr => (words_ok r hr).2
 
-/-- Number of owners in round `r`. -/
 def nOwners (U r : Nat) : Nat := if r = 0 then U else if r = 1 then min (16 * U) 512 else 512
 
-/-- Round-`(r+1)` owner below leaf `x` of owner `o`. -/
 def child (r o x : Nat) : Nat := (o * 2 ^ roundL r + x) % 512
 
 instance (r : Nat) : NeZero (roundN r) := ⟨by unfold roundN; split <;> decide⟩
 
-/-- What a digest chooses in the few-time layer. A route with `U < 64` owners ignores the top bits of `u`. -/
 structure Choice where
   u : Fin 64
   lf : (r : Fin 15) → Fin (2 ^ roundL r)
@@ -148,7 +126,6 @@ theorem card_choice : Fintype.card Choice = 2 ^ 70 * 255 ^ 13 := by
   simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]
   decide +kernel
 
-/-- Owner of round `r` on the path of `c`. -/
 def owner (U : Nat) (c : Choice) : Nat → Nat
   | 0 => c.u.val % U
   | r + 1 => if h : r < 15 then child r (owner U c r) (c.lf ⟨r, h⟩).val else 0
@@ -165,8 +142,6 @@ end ShrincsGolfCandidate.CodeW
 end
 
 section
-
-/-! # Mean of a rational function on a finite type (`CodeWUmean.lean`, copy of `S2795/Umean.lean`), from `OccFirewall.lean` of the 2,803 entry -/
 
 namespace ShrincsGolfCandidate.CodeW
 
@@ -244,51 +219,34 @@ end
 
 section
 
-/-!
-# When do signatures cover a digest? (`CodeWCover.lean`, copy of `S2795/Cover.lean`)
-
-`S` is the set of few-time choices that were signed at one position. `covered` is the true condition (what the reduction gives),
-`coveredD` the direct one (what the mean, path and pair tables count); the firewall bounds the difference.
--/
-
 namespace ShrincsGolfCandidate.CodeW
 
-/-- `a` and `b` have the same ancestor at depth `j` of a tree of depth `L`. -/
 def agr (L j a b : Nat) : Prop := a / 2 ^ (L - j) = b / 2 ^ (L - j)
 instance (L j a b : Nat) : Decidable (agr L j a b) := inferInstanceAs (Decidable (_ = _))
 
-/-- Signature `h`, in the same owner as target `t`, discloses what `t` needs at level `d` of round `r`: the sibling node itself
-(its leaf lies below that node), or a chain value at or before the one `t` needs. At `r = 14`, `d = 2` this is the guard. -/
 def meets (r d : Nat) (t h : Choice) : Prop :=
   agr (roundL r) d (t.leaf r) (h.leaf r) ∧ (¬ agr (roundL r) (d + 1) (t.leaf r) (h.leaf r) ∨ t.digit r d ≤ h.digit r d)
 
-/-- Some signature used owner `o` in round `r`. -/
 def opened (U : Nat) (S : Set Choice) (r o : Nat) : Prop := ∃ h ∈ S, owner U h r = o
 
-/-- The whole owner is known `k` rounds before the last: opened, or all its children are known. -/
 def knownRev (U : Nat) (S : Set Choice) : Nat → Nat → Prop
   | 0, o => opened U S 14 o
   | k + 1, o => opened U S (13 - k) o ∨ ∀ x < 2 ^ roundL (13 - k), knownRev U S k (child (13 - k) o x)
 
 def known (U : Nat) (S : Set Choice) (r o : Nat) : Prop := knownRev U S (14 - r) o
 
-/-- Rounds 0 to 13: at every level a signature of the same owner helps, or all children `K` below the sibling node are known. -/
 def coveredAt (U : Nat) (S : Set Choice) (K : Nat → Nat → Prop) (t : Choice) (r : Nat) : Prop :=
   ∀ d < roundL r, (∃ h ∈ S, owner U h r = owner U t r ∧ meets r d t h) ∨
     ∀ x < 2 ^ roundL r, agr (roundL r) d (t.leaf r) x → ¬ agr (roundL r) (d + 1) (t.leaf r) x → K (r + 1) (child r (owner U t r) x)
 
-/-- A target with guard digit 0 needs only the leaf node, and a signature at the sibling leaf with a full level-1 digit sends it. -/
 def leafSent (t h : Choice) : Prop := t.digit 14 2 = 0 ∧ agr 2 1 (t.leaf 14) (h.leaf 14) ∧ h.digit 14 1 = cap 14 1
 
-/-- Last round: two edges and the guard. -/
 def coveredLast (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
   ∀ d < 3, ∃ h ∈ S, owner U h 14 = owner U t 14 ∧ (meets 14 d t h ∨ d = 2 ∧ leafSent t h)
 
-/-- **True coverage.** -/
 def covered (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
   (∀ r < 14, coveredAt U S (known U S) t r) ∧ coveredLast U S t
 
-/-- **Direct coverage**: children count only if a signature opened them, and the target's own owner or its child is opened. -/
 def coveredD (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
   (∀ r < 14, coveredAt U S (opened U S) t r ∧ (opened U S r (owner U t r) ∨ opened U S (r + 1) (owner U t (r + 1)))) ∧
     coveredLast U S t
@@ -319,21 +277,14 @@ theorem covered_of_direct {U : Nat} {S : Set Choice} {t : Choice} (c : coveredD 
 theorem not_covered_empty {U : Nat} {t : Choice} : ¬ covered U ∅ t := fun c => by
   obtain ⟨_, h, _⟩ := c.2 0 (by decide); exact h
 
-/-- Half `b` (8 of the 16 children) of round-0 owner `o` is known from signatures of other round-0 owners. -/
 def halfKnown (U : Nat) (S : Set Choice) (o b : Nat) : Prop :=
   ∀ x < 8, known U {h ∈ S | owner U h 0 ≠ o} 1 (child 0 o (8 * b + x))
 
-/-- Some half, or both halves, of a round-0 owner are known without a signature of that owner. Both only grow with `S`. -/
 def someHalf (U : Nat) (S : Set Choice) : Prop := ∃ o < U, ∃ b < 2, halfKnown U S o b
 def someRoot (U : Nat) (S : Set Choice) : Prop := ∃ o < U, ∀ b < 2, halfKnown U S o b
 
-/-! ### Owner paths and table targets
-
-A path fixes the round-0 owner and the leaves of rounds 0 to 13; `pathCov` averages over the words and the last leaf. -/
-
 abbrev Pth (U : Nat) : Type := Fin U × ((r : Fin 14) → Fin (2 ^ roundL r))
 
-/-- The choice with path `p`, last leaf `l` and words `w`. -/
 def ofPath {U : Nat} [NeZero U] (p : Pth U) (l : Fin 4) (w : (r : Fin 15) → Fin (roundN r)) : Choice where
   u := Fin.ofNat 64 p.1.val
   lf r := if h : r.val < 14 then p.2 ⟨r.val, h⟩ else Fin.ofNat _ l.val
@@ -342,32 +293,23 @@ def ofPath {U : Nat} [NeZero U] (p : Pth U) (l : Fin 4) (w : (r : Fin 15) → Fi
 section
 attribute [local instance 10] Classical.propDecidable
 
-/-- Share of the targets on path `p` that `S` covers directly. -/
 noncomputable def pathCov (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) : ℚ :=
   umean (Fin 4 × ((r : Fin 15) → Fin (roundN r))) fun x => if coveredD U S (ofPath p x.1 x.2) then 1 else 0
 
-/-- Mean over `q` signatures at one position. -/
 noncomputable def avgSig (q : Nat) (f : Set Choice → ℚ) : ℚ := umean (Fin q → Choice) fun H => f (Set.range H)
 
-/-- Direct and true coverage of a random target. -/
 noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
 
-/-- **Mean table**: `avg covDir ≤ m`. -/
 def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m
 
-/-- **Pair table**: off-diagonal pairs of paths, mean over the first path and sum over the second. -/
 def PairLe (U q : Nat) [NeZero U] (b : ℚ) : Prop :=
   avgSig q (fun S => umean (Pth U) fun p => ∑ p' : Pth U, if p' = p then 0 else pathCov U S p * pathCov U S p') ≤ b
 
-/-- **Path table**: for some rule that calls a path heavy, first moment `a` of the heavy and second moment `b` of the light paths. -/
 def PathLe (U q : Nat) [NeZero U] (a b : ℚ) : Prop :=
   ∃ heavy : (Fin q → Choice) → Pth U → Prop,
     umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then pathCov U (Set.range H) p else 0) ≤ a ∧
     umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then 0 else pathCov U (Set.range H) p ^ 2) ≤ b
 
-/-! Coverage for the 91-bit row. Round 1 uses the book of the actual
-owner in each comparison. The unqualified mean-chain API above is the
-single-book reference used while the coverage tables migrate. -/
 namespace Route
 
 def meets (U r d : Nat) (t h : Choice) : Prop :=
@@ -380,7 +322,6 @@ def coveredAt (U : Nat) (S : Set Choice) (K : Nat → Nat → Prop) (t : Choice)
 def covered (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
   (∀ r < 14, coveredAt U S (known U S) t r) ∧ coveredLast U S t
 
-/-- **Direct coverage**: children count only if a signature opened them, and the target's own owner or its child is opened. -/
 def coveredD (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
   (∀ r < 14, coveredAt U S (opened U S) t r ∧ (opened U S r (owner U t r) ∨ opened U S (r + 1) (owner U t (r + 1)))) ∧
     coveredLast U S t
@@ -435,23 +376,18 @@ namespace ShrincsGolfCandidate.CodeW.Mean
 
 open Finset
 
-/-! ### Chains -/
-
 section
 attribute [local instance 10] Classical.propDecidable
 
 variable {T : Type}
 
-/-- One round: covered, then the value `F` of the next state. -/
 noncomputable def Stp {A : Type} [Fintype A] (C : T → A → Prop) (nx : T → A → T) (F : T → ℚ) (τ : T) : ℚ :=
   umean A fun d => if C τ d then F (nx τ d) else 0
 
-/-- Probability that all `n` rounds are covered. -/
 noncomputable def Fg : (n : ℕ) → (A : Fin n → Type) → [∀ i, Fintype (A i)] → (∀ i, T → A i → Prop) → (∀ i, T → A i → T) → T → ℚ
   | 0, _, _, _, _ => fun _ => 1
   | n + 1, A, _, C, nx => Stp (C 0) (nx 0) (Fg n (fun i => A i.succ) (fun i => C i.succ) fun i => nx i.succ)
 
-/-- Good value functions: between 0 and 1, and antitone in the classes. -/
 structure Good [Preorder T] (F : T → ℚ) : Prop where
   nn : ∀ τ, 0 ≤ F τ
   one : ∀ τ, F τ ≤ 1
@@ -466,16 +402,13 @@ theorem Good.stp [Preorder T] {A : Type} [Fintype A] [Nonempty A] {C : T → A �
     · rw [if_pos h', if_pos (hC _ _ d h h')]; exact hF.anti _ _ (hn _ _ d h)
     · rw [if_neg h']; split_ifs; exacts [hF.nn _, le_rfl]
 
-/-! ### Classes -/
-
-/-- Group and low-bit moduli of round `r`. -/
 def mg (r : ℕ) : ℕ := if r < 2 then 32 else 64
 def ml (r : ℕ) : ℕ := if r = 0 then 2 else if r = 1 then 4 else 8
 
 def clsN (r a b : ℕ) : Fin 4 := if a = b then 0 else if a % mg r = b % mg r then 1 else if a % ml r = b % ml r then 2 else 3
-/-- Class of signature `h` for target `t` in round `r`. -/
+
 def cls (U r : ℕ) (t h : Choice) : Fin 4 := clsN r (owner U h r) (owner U t r)
-/-- Next class of a signature at leaf `x`, target leaf `l`. -/
+
 def nt (r : ℕ) (κ : Fin 4) (l x : ℕ) : Fin 4 := if x = l then ![0, 0, 1, 2] κ else if x % ml (r + 1) = l % ml (r + 1) then 2 else 3
 
 theorem owner_lt {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (c : Choice) :
@@ -535,41 +468,29 @@ end
 
 section
 
-/-!
-# From `covDir` to the chain (`CodeWMeanRound.lean`, copy of `S2795/MeanRound.lean`)
-
-`Cov r κ d`: round `r` covers the target, given the classes `κ` and the leaves and words `d` of that round. `mean_le_chain` is the link between
-`coveredD` and the recursions: the mean over signatures and target is at most the mean over first owners of the chain value.
--/
-
 namespace ShrincsGolfCandidate.CodeW.Mean
 
 open Finset
 
 variable {I : Type}
 
-/-- Leaves and words of one round: target, signatures. -/
 abbrev Rd (I : Type) (r : ℕ) : Type := (Fin (2 ^ roundL r) × Fin (roundN r)) × (I → Fin (2 ^ roundL r) × Fin (roundN r))
 
 instance (I : Type) (r : ℕ) : Nonempty (Rd I r) := ⟨⟨0, 0⟩, fun _ => ⟨0, 0⟩⟩
 
-/-- Digit `d` of word `k` of round `r`. -/
 def dgt (r k d : ℕ) : ℕ := (digitsOf r k).getD d 0
 
-/-- `meets` for leaves `l`, `x` and words `w`, `v` of round `r`. -/
 def mt (r j l w x v : ℕ) : Prop := agr (roundL r) j l x ∧ (¬ agr (roundL r) (j + 1) l x ∨ dgt r w j ≤ dgt r v j)
 instance (r j l w x v : ℕ) : Decidable (mt r j l w x v) := inferInstanceAs (Decidable (_ ∧ _))
-/-- The same with `leafSent` (last round). -/
+
 def mtL (r j l w x v : ℕ) : Prop := mt r j l w x v ∨ j = 2 ∧ dgt r w 2 = 0 ∧ agr 2 1 l x ∧ dgt r v 1 = cap 14 1
 instance (r j l w x v : ℕ) : Decidable (mtL r j l w x v) := inferInstanceAs (Decidable (_ ∨ _))
 
-/-- Rounds 0 to 13. -/
 def CovM (r : ℕ) (κ : I → Fin 4) (d : Rd I r) : Prop :=
   (∀ j < roundL r, (∃ i, κ i = 0 ∧ mt r j d.1.1 d.1.2 (d.2 i).1 (d.2 i).2) ∨
     ∀ y < 2 ^ roundL r, agr (roundL r) j d.1.1 y → ¬ agr (roundL r) (j + 1) d.1.1 y → ∃ i, κ i ≤ 1 ∧ (d.2 i).1.val = y) ∧
   ((∃ i, κ i = 0) ∨ ∃ i, κ i ≤ 1 ∧ (d.2 i).1.val = d.1.1.val)
 
-/-- Last round. -/
 def CovL (r : ℕ) (κ : I → Fin 4) (d : Rd I r) : Prop := ∀ j < 3, ∃ i, κ i = 0 ∧ mtL r j d.1.1 d.1.2 (d.2 i).1 (d.2 i).2
 
 def Cov (r : Fin 15) (κ : I → Fin 4) (d : Rd I r) : Prop := (r.val < 14 → CovM r κ d) ∧ (r.val = 14 → CovL r κ d)
@@ -581,13 +502,11 @@ theorem le0 {a b : Fin 4} (h : a ≤ b) (hb : b = 0) : a = 0 := by subst hb; exa
 theorem digit_eq (c : Choice) (r : Fin 15) (d : ℕ) : c.digit r d = dgt r (c.wd r) d := by
   unfold Choice.digit Choice.digits dgt; rw [dif_pos r.isLt]
 
-/-- What round `r` sees of target `t` and signatures `H`. -/
 def obs (t : Choice) (H : I → Choice) (r : Fin 15) : Rd I r := ((t.lf r, t.wd r), fun i => ((H i).lf r, (H i).wd r))
 
 section
 attribute [local instance 10] Classical.propDecidable
 
-/-- Value of the whole chain from the classes of round 0. -/
 noncomputable def Val (I : Type) [Fintype I] [DecidableEq I] : (I → Fin 4) → ℚ := Fg 15 (fun r => Rd I r) (fun r => Cov r) fun r => Nx r
 
 end

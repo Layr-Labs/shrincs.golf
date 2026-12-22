@@ -530,8 +530,6 @@ theorem V_second {U : WordFn} {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
 
-/-- Before any reread, the implementation pays at most the ideal search
-on good hashes and the guard-aware hard bound otherwise. -/
 structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U : WordFn) : Prop where
   good : ∀ h c A t k, WFt t → Gd h c t k 0 →
     compBlocks h (P c A t k) ≤ compBlocks h (fullU c A t k)

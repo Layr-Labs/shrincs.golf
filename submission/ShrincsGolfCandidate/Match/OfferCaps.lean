@@ -3,21 +3,16 @@ import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.S54F.Checks
 
-/- The three-tier fold uses the accepted word counts NS. Each root list
-   allows 100 offers beyond CR for short lists and twins. -/
 namespace Match2769
 
-/-- `Sheet.caps` and `htMaxCtr_lt` -/
 theorem caps : ∀ l < 4, 2 * B l * 6931471808 * (2^144)^2 ≤ (2 * (KH * NS l) * 2^144 + (KH * NS l)^2) * CR l * 10000000000 ∧ CR l < 2^24 := by decide +kernel
 
-/-- The extra offers fit the common dead-path charge. -/
 theorem offer_room : ∀ l < 4, (CR l + 100) * (KH * NS l) ≤ 24 * 2^144 ∧
     2^144 ≤ KH * NS l * 57000 ∧ CR l + 100 ≤ 1400000 ∧
     48 * 1400000 * (KH * (NX l - NS l)) ≤ 2^144 := by decide +kernel
 
 namespace Offers
 
-/-- Multiply two upper numerators, rounding strictly upwards. -/
 def up (x y : Nat) := x*y / 2^64 + 1
 def power : Nat → Nat → Nat → Nat → Nat
   | 0, _, _, a => a
@@ -68,7 +63,6 @@ theorem miss_le {l : Nat} (hl : l < 4) : (1 - hitRate l)^(CR l + 100) ≤ miss l
   simpa only [one_mul, miss] using power_le 21 (CR l + 100) (missNum l) (2^64) (by omega)
     (sub_nonneg.mpr (geom_ok l hl).2.1) (by decide : (0 : ℚ) ≤ 1) (h l hl) (by decide +kernel)
 
-/-- List parameters in search order. The three F routes receive layer zero. -/
 def layer (i : Nat) := if i < 3 then i+1 else 0
 def tips (i : Nat) := if i < 4 then N i else 128 * 2^(i-4)
 def matched (i : Nat) := [255,247,255,102,15,31,63].getD i 0
@@ -98,7 +92,6 @@ theorem fail_le {i : Nat} (hi : i < 7) (h : i ≠ 3) :
 
 open ShrincsGolfCandidate.S2769
 
-/-- Connect all four receiving layers to the constants used by the program. -/
 theorem parameters : ∀ l < 4, KH = K_HIT_144 ∧ NX l = N_HTX l ∧ NS l = N_SKIP l ∧
     CT l = htCarryT l ∧ B l = htB l ∧ cut l = htCut l ∧ V l = htV l ∧
     nCoef l = htCoefs l ∧ nCalls l = htCalls l ∧
@@ -119,7 +112,6 @@ def valid : Tr → Bool
   | .join c n l r => decide (0 < c ∧ c ∣ MERKLE_RADIX ∧ 0 < n ∧
       l.cap = r.cap ∧ l.cap ≤ LMAX ∧ n ≤ l.cap*r.cap) && valid l && valid r
 
-/-- Budgeted tree visits include both phases at the top and the guard hashes at F. -/
 def visits (i : Nat) : Nat :=
   if i = 3 then (search i).hard else if i < 3 then
     (search i).lazyHard (fun _ => 1) (htHeight i)
@@ -152,7 +144,6 @@ end Match2769
 namespace Next60
 open Match2769
 
-/-- `Sheet.caps` and `htMaxCtr_lt` -/
 theorem caps : ∀ l < 4, 2 * B l * 6931471808 * (2^144)^2 ≤ (2 * (KH * NS l) * 2^144 + (KH * NS l)^2) * CR l * 10000000000 ∧ CR l < 2^24 := Match2769.caps
 
 end Next60

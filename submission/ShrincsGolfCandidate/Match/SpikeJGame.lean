@@ -1,17 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
 
-/-!
-# Step-J spike, part 1: the joint hazard game and Lemma S (`SpikeJGame.lean`)
-
-A game in which every step draws an answer `b` from its own law `μ` (a lazily sampled non-digest answer, a fresh
-digest draw, or a pure guess), wins when `hit b`, and pays a guess price `g` into a linear account. The player picks
-every step from the whole past and may go on after a win. `J = 1[win] + Σ g`.
-
-* `lemmaS`: with `g ≤ g*`, `Pr[hit] ≤ o`, `g + o ≤ g* + h` at every step, `E[J] + (1 - h)^n ≤ g*·n + 1`.
-* `unionS`: with `g + Pr[hit] ≤ M` at every step, `E[J] ≤ M·n`.
--/
-
 namespace ShrincsGolfCandidate.SpikeJ
 
 open OracleComp OracleSpec OracleComp.EvalDist

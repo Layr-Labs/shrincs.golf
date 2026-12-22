@@ -3,17 +3,6 @@ import ShrincsGolf
 import Mathlib.Data.BitVec
 import Lean
 
-/-!
-# Symbolic execution for the current contest interpreter
-
-The expression, memory and block executor below adapts the existing checked
-`Rv_Expr`, `Rv_Micro`, `Rv_Exec` and `Rv_Sound` sections of `Merge028.lean`.
-It imports no legacy contract. Its soundness theorems are checked against
-`ShrincsGolf.Riscv.ordinaryStep`, including the current memory-access checks.
-`Steps.execute` connects every proved block to the current interpreter;
-HASH uses the contract's `ORACLE_QUERY_RISCV_CYCLES` charge.
--/
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 
@@ -387,7 +376,7 @@ theorem Oblig.all_iff (s : MachineState) (os : List Oblig) :
     | cons o' os' => simp only [Oblig.all] at ih ⊢; simp [ih]
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Micro ====
+
 section
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -543,7 +532,7 @@ theorem classify_sound {i : Instruction} {m : Micro} (h : classify i = some m) (
     simp only [ordinaryStep, Micro.exec, Src.eval, BinOp.eval, wordResult, toNat_trunc_zext5]
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Exec ====
+
 section
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -800,7 +789,7 @@ def CodeAt (image : Image) (pc : Word) (code : List (BitVec 32)) : Prop :=
     code <+: image.code.drop ((pc.toNat - 0x1000) / 4)
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Sound ====
+
 section
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv

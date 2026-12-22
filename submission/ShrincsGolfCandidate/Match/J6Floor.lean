@@ -28,19 +28,16 @@ theorem calls_signWithFuel_ge (h : Hash) (fuel : Nat) (sk : SecretKey) (msg : Me
   exact floor_num.trans
     ((calls_htLeavesM_ge h _ 0).trans ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)))
 
-/-- `signIdeal` makes at least `Q_KEYGEN = 380,688` raw hash calls, for every hash oracle `h`. -/
 theorem calls_signIdeal_ge (h : Hash) (sk : SecretKey) (msg : Message) :
     Q_KEYGEN ≤ calls h (signIdeal sk msg) :=
   calls_signWithFuel_ge h M_FTS sk msg
 
-/-- Keygen in `idealProgram` makes at least `Q_KEYGEN` raw hash calls. -/
 theorem calls_idealProgram_keygen_ge (h : Hash) (sk : SecretKey) :
     Q_KEYGEN ≤ calls h (idealProgram .keygen sk) := by
   change Q_KEYGEN ≤ calls h (some <$> keygenIdeal sk)
   rw [calls_map]
   exact calls_keygenIdeal_ge h sk
 
-/-- Signing in `idealProgram` makes at least `Q_KEYGEN` raw hash calls. -/
 theorem calls_idealProgram_sign_ge (h : Hash) (sk : SecretKey) (msg : Message) :
     Q_KEYGEN ≤ calls h (idealProgram .sign (sk, msg)) :=
   calls_signIdeal_ge h sk msg

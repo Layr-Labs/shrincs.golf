@@ -1,8 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignerSearch
 
-/-! # The lazy phase reads its lists in the order of the model, for every hash (`SignerLazy.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Signer
 
 open ShrincsGolf OracleComp OracleSpec
@@ -12,8 +10,6 @@ open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_disc)
 
 attribute [local irreducible] merkleNodeOf
-
-/-! ### Stopping time -/
 
 section
 variable {α : Type} (r : α → α → Bool) (X Y : List α)
@@ -44,7 +40,6 @@ theorem take_disc {T s : Nat} (hs : s ≤ X.length + Y.length) (h : T ≤ (disc 
   obtain ⟨z, hz⟩ := disc_prefix r X Y hs
   rw [← hz, List.take_append_of_le_length h]
 
-/-- `s` half-steps look at the first entries only. -/
 theorem disc_trunc (u v : Nat) : ∀ s, (s + 1) / 2 ≤ u → s / 2 ≤ v → disc r (X.take u) (Y.take v) s = disc r X Y s
   | 0, _, _ => rfl
   | s + 1, hu, hv => by
@@ -63,12 +58,9 @@ theorem disc_right {s : Nat} (hs : s % 2 = 1) {y : α} (hy : Y[s / 2]? = some y)
   simp [disc, newp, hs, hy, show (s + 1) / 2 = s / 2 + 1 by omega]
 end
 
-/-! ### Invariants -/
-
 section
 variable (h : Hash) (c : Ctx)
 
-/-- Node `v` is made of the first `m` entries. -/
 def Mk : Tr → Nat → Nat → Nat → VT → Prop
   | .tip _, k, i, m, .low v n mid => n < m ∧ (v, mid) = tipOut h c k i n
   | .join b _ tl tr, k, i, m, .up v x y mid => (v, mid) = joinOut h c k i (x.val, y.val) ∧ (x.val, y.val) ∈ (D h c b tl tr k i).take m ∧
@@ -83,7 +75,6 @@ theorem Mk.mono : ∀ {t : Tr} {k i m m' : Nat} {v : VT}, m ≤ m' → Mk h c t 
   | .tip _, _, _, _, _, .up .., _, e => e.elim
   | .join .., _, _, _, _, .low .., _, e => e.elim
 
-/-- The part of a state that the search for pairs changes, after `s` half-steps; `m` pairs are already hashed. -/
 structure Fl (PL PR : Nat → St → Prop) (ML MR : Nat → VT → Prop) (X Y : List Node) (b m s : Nat) (H : Half) : Prop where
   l : PL ((s + 1) / 2) H.l
   r : PR (s / 2) H.r
@@ -97,7 +88,6 @@ structure Fl (PL PR : Nat → St → Prop) (ML MR : Nat → VT → Prop) (X Y : 
   ly : s / 2 ≤ Y.length
   lm : m ≤ (disc (agree b) X Y s).length
 
-/-- The lazy phase has read `m` entries of the node and met no twin. -/
 def Inv : Tr → Nat → Nat → Nat → St → Prop
   | .tip r, k, i, m, .tip seen => m ≤ r ∧ seen = (List.range m).map (tv h c k i) ∧ seen.Nodup
   | .join b n tl tr, k, i, m, .join seen l r xs ys q => m ≤ n ∧ m ≤ (D h c b tl tr k i).length ∧
@@ -106,7 +96,6 @@ def Inv : Tr → Nat → Nat → Nat → St → Prop
         (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) b m (ta h c b tl tr k i m) ⟨l, r, xs, ys, q⟩
   | _, _, _, _, _ => False
 
-/-- What the second phase needs: every node has examined a first part of its complete list, without repeats. -/
 def Pre : Tr → Nat → Nat → St → Prop
   | .tip r, k, i, .tip seen => seen.length ≤ r ∧ seen = (List.range seen.length).map (tv h c k i)
   | .join b n tl tr, k, i, .join seen l r _ _ _ => (∃ m ≤ n, seen = ((D h c b tl tr k i).take m).map (fun p => (p, jv h c k i p)) ∧
@@ -135,7 +124,6 @@ theorem Inv.lt : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → lt s
 
 theorem D_agree {b : Nat} {l r : Tr} {k i : Nat} {p : Node × Node} (hp : p ∈ D h c b l r k i) : agree b p.1 p.2 = true := (mem_disc _ _ _ _ _ hp).1
 
-/-- Entries of a lazy phase without twins are alone. -/
 theorem Inv.alone : ∀ {t : Tr} {k i m : Nat} {s : St} {v : VT}, Inv h c t k i m s → Mk h c t k i m v → Alone h c t k i (Lz h c t k i m) v
   | .tip _, _, _, _, .tip _, .low _ n _, e, g => by
     obtain ⟨h1, rfl, h2⟩ := e
@@ -169,13 +157,10 @@ theorem inv_init : ∀ (t : Tr) (k i : Nat), Inv h c t k i 0 (St.init t)
     rw [e]
     exact ⟨inv_init tl _ _, inv_init tr _ _, rfl, rfl, rfl, by simp, by simp, by simp, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
 
-/-! ### Good hashes -/
-
 def WFt : Tr → Prop
   | .tip _ => True
   | .join _ n l r => 0 < n ∧ 0 < l.cap ∧ l.cap = r.cap ∧ WFt l ∧ WFt r
 
-/-- All lists below are long enough and free of twins. -/
 def Gd : Tr → Nat → Nat → Prop
   | .tip _, _, _ => True
   | .join b n l r, k, i => (Gd l (k - 1) (2 * i) ∧ Gd r (k - 1) (2 * i + 1)) ∧ (E h c l (k - 1) (2 * i)).Nodup ∧ (E h c r (k - 1) (2 * i + 1)).Nodup ∧
@@ -188,16 +173,13 @@ theorem Gd.len : ∀ {t : Tr} {k i : Nat}, Gd h c t k i → (E h c t k i).length
   | .tip _, _, _, _ => by simp [E, Tr.cap]
   | .join .., _, _, e => by rw [E, List.length_map]; exact List.length_take.trans (min_eq_left e.2.2.2)
 
-/-- What a full stop at node `(k, i)` means after `m` entries. -/
 def Bad (t : Tr) (k i m : Nat) : Prop := WFt t → Gd h c t k i → (E h c t k i).Nodup → t.cap ≤ m
 
-/-- `nx` delivers entry `m` of the model, or stops for a reason. -/
 def Nx (t : Tr) (k i : Nat) (nx : St → OracleComp HashSpec (Option VT × St)) : Prop := ∀ m s, Inv h c t k i m s →
   (asked h (nx s) ++ (lt s).log h c k i).Perm ((lt (evalWithAnswerFn h (nx s)).2).log h c k i) ∧
   ((∃ v, (evalWithAnswerFn h (nx s)).1 = some v ∧ (E h c t k i)[m]? = some v.val ∧ Mk h c t k i (m + 1) v ∧ Inv h c t k i (m + 1) (evalWithAnswerFn h (nx s)).2) ∨
     ((evalWithAnswerFn h (nx s)).1 = none ∧ Pre h c t k i (evalWithAnswerFn h (nx s)).2 ∧ Bad h c t k i m))
 
-/-- `Fl` for the children of node `(k, i)`. -/
 abbrev Flt (b : Nat) (tl tr : Tr) (k i m s : Nat) (H : Half) : Prop :=
   Fl (fun m s => Inv h c tl (k - 1) (2 * i) m s) (fun m s => Inv h c tr (k - 1) (2 * i + 1) m s) (Mk h c tl (k - 1) (2 * i)) (Mk h c tr (k - 1) (2 * i + 1))
     (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) b m s H
@@ -230,7 +212,7 @@ theorem fill_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp 
   | fuel, H, s, e, hs, hf => by
     by_cases hq : H.q = []
     swap
-    · -- a pair is waiting
+    ·
       have : fillM b nl nr fuel H = pure (true, H) := by
         have : (!H.q.isEmpty) = true := by simpa [List.isEmpty_iff] using hq
         cases fuel <;> simp [fillM, this]
@@ -336,7 +318,6 @@ theorem fill_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp 
             exact (mv _ _ _).trans (p1.append_left _)
           · have := g2 w2 d2 n2; have := d1.len; have := d2.len; have := e.lx; omega
 
-/-- After a fill that found a pair, `s` is the stopping time for one more pair. -/
 theorem fl_ta {b : Nat} {tl tr : Tr} {k i m s : Nat} {H : Half} (e : Flt h c b tl tr k i m s H) (hq : H.q ≠ [])
     (hs : ∀ s' < s, (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) s').length ≤ m) :
     s ≤ (E h c tl (k - 1) (2 * i)).length + (E h c tr (k - 1) (2 * i + 1)).length ∧

@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6b / V-CLEAN + V-ECALL-64 + V-RODEC: verifier rank/div56/shift/ecall-tail tightening (ours) and placed Rodec startup suffix decoder (idea: jackylee0424, submission 01563469))
 -- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the `ht_verify` call block is the single call at entry word 46 (the moves before it are skipped).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -188,22 +189,153 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
 
 abbrev PV (k : Nat) : Word := entryPC k
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 55)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 58)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
 
 shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
-shrincs_block v2 := follow {} (PV 2) ((entryWords.drop 2).take 18) SymState.init [(hashPC,hashBody)]
+shrincs_block v2 := symRun {} ((entryWords.drop 2).take 19) (PV 2) 40
 shrincs_block v59 := symRun {} ((entryWords.drop 26).take 1) (PV 26) 4
 shrincs_block v60 := symRun {} ((entryWords.drop 27).take 1) (PV 27) 40
 shrincs_block v61 := symRun {} ((entryWords.drop 28).take 1) (PV 28) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 29).take 4) (PV 29) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 39).take 1) (PV 39) 40
-shrincs_block v85 := symRun {} ((entryWords.drop 40).take 1) (PV 40) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 41).take 5) (PV 41) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 49).take 3) (PV 49) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 52).take 3) (PV 52) 40
+shrincs_block v62 := symRun {} ((entryWords.drop 29).take 7) (PV 29) 9
+shrincs_block v78 := symRun {} ((entryWords.drop 42).take 1) (PV 42) 40
+shrincs_block v85 := symRun {} ((entryWords.drop 43).take 1) (PV 43) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 44).take 5) (PV 44) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 49).take 3) (PV 49) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 52).take 3) (PV 52) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 55).take 3) (PV 55) 40
 
 end VerifyTopP
+
+section HashTail
+
+private def hmSlice (i n : Nat) : List (BitVec 32) := (CODE_hash_merge_m.drop i).take n
+private abbrev hmPC (i : Nat) : Word := VF_PC_hash_merge_m + BitVec.ofNat 64 (4 * i)
+
+private theorem codeAt_hm : CodeAt verifyImage VF_PC_hash_merge_m CODE_hash_merge_m := by
+  have link := CodeAt.sub codeAt_routines 18 20 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 18).take 20 = CODE_hash_merge_m by decide +kernel] at link
+  exact link
+
+shrincs_block hmTail11 := symRun {} (hmSlice 11 7) (hmPC 11) 10
+shrincs_block hmTail12 := symRun {} (hmSlice 12 6) (hmPC 12) 10
+shrincs_block hmTail15 := symRun {} (hmSlice 15 3) (hmPC 15) 10
+
+private theorem hmEcall (s : MachineState) (hpc : s.pc = hmPC 18) :
+    fetch verifyImage s = some (.base .ECALL) := by
+  rw [CodeAt.fetch_at codeAt_hm 18 0x00000073#32 rfl s hpc, decode_ecall]
+
+private theorem hmFinish {s : MachineState} {q : Query} (hpc : s.pc = hmPC 18)
+    (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64) (h11 : s.getReg .x11 = 64#64)
+    (h12 : s.getReg .x12 = ADDR_HOUT) (hq : hashInput s = q) (hqb : q.blocks = 1) :
+    SimRun verifyImage s (hQuery q) 2 (fun t a c =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ HoutAt t a ∧ (∀ r, t.getReg r = s.getReg r) ∧
+      MemEqOutside [(0x1000, 0x1060)] s t ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 1 ∧ c.blocks = 1) := by
+  have hv := hashArgumentsValid_of s 0x1000#64 ADDR_HOUT 1 h10 h11 h12 le_rfl (by decide) (by decide) (by decide) (by decide)
+  have hh := SimRun.of_hash (hmEcall s hpc) h5 hv hq
+  refine (SimRun.then_steps_var (M := 1) hh (Q := _) ?_).conseq (by decide) (fun _ _ _ h _ => h)
+  rintro u a c ⟨rfl, rfl⟩ _
+  have upc : (writeHash s a).pc = hmPC 19 := by rw [writeHash_pc, hpc]; rfl
+  have sret := Steps.of_ret codeAt_hm 19 rfl (writeHash s a) upc
+  have hw4 := writeHash_getMem_words s a
+  rw [h12] at hw4
+  refine ⟨1, 1, _, le_rfl, sret, ?_, fun j hj => ?_, fun r => MachineState.getReg_setPC.trans (writeHash_getReg _ _ _),
+    fun x hx => ?_, ?_, ?_⟩
+  · change (writeHash s a).getReg .x1 &&& ~~~1#64 = _; rw [writeHash_getReg]
+  · rw [MachineState.getMem_setPC]
+    interval_cases j
+    · simpa using hw4.1
+    · exact hw4.2.1
+    · exact hw4.2.2.1
+    · exact hw4.2.2.2
+  · rw [MachineState.getMem_setPC]
+    have h0 := hx (0x1000, 0x1060) (by simp)
+    apply writeHash_getMem_ne <;> rw [h12] <;> rintro rfl <;> revert h0 <;> decide
+  · simp only [ExecCost.add, hqb, Nat.add_zero]; omega
+  · simp only [ExecCost.add, hqb, Nat.add_zero]
+
+theorem hashTail11_spec {s : MachineState} {q : Query} (hpc : s.pc = hmPC 11)
+    (h6 : s.getReg .x6 = 0x1000#64)
+    (hq : ∀ u : MachineState, u.getReg .x10 = 0x1000#64 → u.getReg .x11 = 64#64 →
+      (∀ a, a ≠ 0x1030#64 → a ≠ 0x1038#64 → u.getMem a = s.getMem a) →
+      u.getMem 0x1030#64 = 0#64 → u.getMem 0x1038#64 = 0#64 → hashInput u = q)
+    (hqb : q.blocks = 1) :
+    SimRun verifyImage s (hQuery q) 9 (fun t a c =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ HoutAt t a ∧ t.getReg .x12 = ADDR_HOUT ∧
+      RegsPreserved [.x5, .x10, .x11, .x12] s t ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 8 ∧ c.blocks = 1) := by
+  have s1 := symRun_sound hmTail11 (CodeAt.sub codeAt_hm 11 7 (by decide)) s hpc (by
+    simp only [Result.obligs, hmTail11.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h6]; decide)
+  let u := hmTail11.res.toState s
+  have ru : RegsPreserved [.x5, .x10, .x11, .x12] s u := SymState.regsPreserved rfl s _
+  have u10 : u.getReg .x10 = 0x1000#64 := h6
+  have um : ∀ a, a ≠ 0x1030#64 → a ≠ 0x1038#64 → u.getMem a = s.getMem a := fun a h1 h2 => by
+    simp [u, Result.toState, SymState.toState_getMem, hmTail11.res, memEval, Addr.eval, E.eval, h6, h1, h2]
+  have u48 : u.getMem 0x1030#64 = 0#64 := by
+    simp [u, Result.toState, SymState.toState_getMem, hmTail11.res, memEval, Addr.eval, E.eval, h6]
+  have u56 : u.getMem 0x1038#64 = 0#64 := by
+    simp [u, Result.toState, SymState.toState_getMem, hmTail11.res, memEval, Addr.eval, E.eval, h6]
+  have fm : MemEqOutside [(0x1000, 0x1060)] s u := fun a ha => by
+    have h := ha (0x1000, 0x1060) (by simp)
+    exact um a (by rintro rfl; revert h; decide) (by rintro rfl; revert h; decide)
+  refine (SimRun.steps_then s1 (hmFinish (s := u) rfl rfl u10 rfl rfl (hq u u10 rfl um u48 u56) hqb)).conseq (by decide) ?_
+  rintro t a c ⟨c', ⟨h1, h2, h3, h4, h5, h6'⟩, _, rfl⟩ _
+  exact ⟨h1.trans (congrArg (· &&& ~~~1#64) (ru .x1 (by decide))), h2, (h3 .x12).trans rfl,
+    fun r hr => (h3 r).trans (ru r hr), fm.trans h4,
+    by simp only [ExecCost.add, Nat.zero_add]; have : hmTail11.res.cycles = 7 := rfl; omega,
+    by simp only [ExecCost.add, Nat.zero_add]; exact h6'⟩
+
+theorem hashTail12_spec {s : MachineState} {q : Query} (hpc : s.pc = hmPC 12)
+    (h6 : s.getReg .x6 = 0x1000#64)
+    (hq : ∀ u : MachineState, u.getReg .x10 = 0x1000#64 → u.getReg .x11 = 64#64 →
+      (∀ a, a ≠ 0x1038#64 → u.getMem a = s.getMem a) → u.getMem 0x1038#64 = 0#64 → hashInput u = q)
+    (hqb : q.blocks = 1) :
+    SimRun verifyImage s (hQuery q) 8 (fun t a c =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ HoutAt t a ∧
+      RegsPreserved [.x5, .x10, .x11, .x12] s t ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 7 ∧ c.blocks = 1) := by
+  have s1 := symRun_sound hmTail12 (CodeAt.sub codeAt_hm 12 6 (by decide)) s hpc (by
+    simp only [Result.obligs, hmTail12.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h6]; decide)
+  let u := hmTail12.res.toState s
+  have ru : RegsPreserved [.x5, .x10, .x11, .x12] s u := SymState.regsPreserved rfl s _
+  have u10 : u.getReg .x10 = 0x1000#64 := h6
+  have um : ∀ a, a ≠ 0x1038#64 → u.getMem a = s.getMem a := fun a h1 => by
+    simp [u, Result.toState, SymState.toState_getMem, hmTail12.res, memEval, Addr.eval, E.eval, h6, h1]
+  have u56 : u.getMem 0x1038#64 = 0#64 := by
+    simp [u, Result.toState, SymState.toState_getMem, hmTail12.res, memEval, Addr.eval, E.eval, h6]
+  have fm : MemEqOutside [(0x1000, 0x1060)] s u := fun a ha => by
+    have h := ha (0x1000, 0x1060) (by simp)
+    exact um a (by rintro rfl; revert h; decide)
+  refine (SimRun.steps_then s1 (hmFinish (s := u) rfl rfl u10 rfl rfl (hq u u10 rfl um u56) hqb)).conseq (by decide) ?_
+  rintro t a c ⟨c', ⟨h1, h2, h3, h4, h5, h6'⟩, _, rfl⟩ _
+  exact ⟨h1.trans (congrArg (· &&& ~~~1#64) (ru .x1 (by decide))), h2,
+    fun r hr => (h3 r).trans (ru r hr), fm.trans h4,
+    by simp only [ExecCost.add, Nat.zero_add]; have : hmTail12.res.cycles = 6 := rfl; omega,
+    by simp only [ExecCost.add, Nat.zero_add]; exact h6'⟩
+
+theorem hashTail15_spec {s : MachineState} {q : Query} (hpc : s.pc = hmPC 15)
+    (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64)
+    (hq : ∀ u : MachineState, u.getReg .x10 = 0x1000#64 → u.getReg .x11 = 64#64 →
+      (∀ a, u.getMem a = s.getMem a) → hashInput u = q)
+    (hqb : q.blocks = 1) :
+    SimRun verifyImage s (hQuery q) 5 (fun t a c =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ HoutAt t a ∧
+      RegsPreserved [.x11, .x12] s t ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 4 ∧ c.blocks = 1) := by
+  have s1 := symRun_sound hmTail15 (CodeAt.sub codeAt_hm 15 3 (by decide)) s hpc trivial
+  let u := hmTail15.res.toState s
+  have ru : RegsPreserved [.x11, .x12] s u := SymState.regsPreserved rfl s _
+  have u5 : u.getReg .x5 = 0#64 := h5
+  have u10 : u.getReg .x10 = 0x1000#64 := h10
+  have um : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
+  refine (SimRun.steps_then s1 (hmFinish (s := u) rfl u5 u10 rfl rfl (hq u u10 rfl um) hqb)).conseq (by decide) ?_
+  rintro t a c ⟨c', ⟨h1, h2, h3, h4, h5, h6'⟩, _, rfl⟩ _
+  exact ⟨h1.trans (congrArg (· &&& ~~~1#64) (ru .x1 (by decide))), h2,
+    fun r hr => (h3 r).trans (ru r hr), h4,
+    by simp only [ExecCost.add, Nat.zero_add]; have : hmTail15.res.cycles = 3 := rfl; omega,
+    by simp only [ExecCost.add, Nat.zero_add]; exact h6'⟩
+
+end HashTail
+
 end ShrincsGolfCandidate.S2769.Machine.Survive

@@ -133,23 +133,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 20216 + 8768
+def SignerCode.bytes : Nat := 3096 + 20200 + 8768
 
 open Survive Sr.UO.Retry in
 
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
-    (src.parts.image.code.length = 4662 ∧ src.parts.image.data.length = 1568) ∧
+    (src.parts.image.code.length = 4662 ∧ src.parts.image.data.length = 1552) ∧
     (Survive.verifyImage.code.length = 1992 ∧ Survive.verifyImage.data.length = 800) := by
-  have data : src.parts.image.data.length = 1568 :=
+  have data : src.parts.image.data.length = 1552 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.moved_fits src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 20216 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 20200 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
   have code : src.parts.image.code.length = 4662 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 4662 + 1568 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1552 =
+        4 * 4662 + 1552 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

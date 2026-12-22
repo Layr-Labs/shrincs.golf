@@ -234,7 +234,7 @@ theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byt
 theorem sign_byteSize : (images69 .sign).byteSize = 20876 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      32996 :=
+      32813 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

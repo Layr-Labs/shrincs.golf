@@ -128,7 +128,7 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 20876 + 9024
+def SignerCode.bytes : Nat := 3096 + 20876 + 8841
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -136,7 +136,7 @@ theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
     (src.parts.image.code.length = 4827 ∧ src.parts.image.data.length = 1568) ∧
-    (Survive.verifyImage.code.length = 2056 ∧ Survive.verifyImage.data.length = 800) := by
+    (Survive.verifyImage.code.length = 1991 ∧ Survive.verifyImage.data.length = 877) := by
   have data : src.parts.image.data.length = 1568 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp src.mlen)).2.2
   have size : src.parts.image.byteSize = 20876 := src.sign_byteSize

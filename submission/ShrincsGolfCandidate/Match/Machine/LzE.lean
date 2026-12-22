@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, H2R: the books pieces in prepare at 0x5678/0x5798/0x57c4; the jumps into and out of them re-encoded; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, M3: heavy kernel checks split into ranges; proof-only; ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -149,20 +150,20 @@ the clearEnd store and `j 0x266c`;
 `bT` (5 words at 0x28b0, the image end): the rest of the layer header. -/
 abbrev bLayerACode : List (BitVec 32) := [0x0002b383#32, 0x0182be03#32, 0x00700337#32, 0x00100613#32,
   0x0082bf83#32, 0x00100f13#32, 0x00028493#32, 0x02028293#32, 0x0282be83#32, 0x4a00006f#32]
-abbrev bLayerBCode : List (BitVec 32) := [0x0002b683#32, 0x02069693#32, 0x0206d693#32, 0xfed2b823#32, 0x5d90206f#32]
-abbrev bRecACode : List (BitVec 32) := (bgenCode.drop 8).take 29 ++ [0x9e1fe06f#32]
+abbrev bLayerBCode : List (BitVec 32) := [0x0002b683#32, 0x02069693#32, 0x0206d693#32, 0xfed2b823#32, 0x5b90206f#32]
+abbrev bRecACode : List (BitVec 32) := (bgenCode.drop 8).take 29 ++ [0xa01fe06f#32]
 abbrev bPCode : List (BitVec 32) := [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32,
-  0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x6a80106f#32]
+  0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x6880106f#32]
 abbrev bRecBCode : List (BitVec 32) := [0x0102b803#32, 0x00183413#32, 0x028686b3#32, 0x010686b3#32, 0x00d2b823#32] ++
   ((bgenCode.drop 37).take 5 ++ [0xea0e1ce3#32])
-abbrev bTailCode : List (BitVec 32) := [0xfe838813#32, 0x0104b423#32, 0xe81fc06f#32]
+abbrev bTailCode : List (BitVec 32) := [0xfe838813#32, 0x0104b423#32, 0xea1fc06f#32]
 abbrev bChkCode : List (BitVec 32) := (bgenCode.drop 43).take 2 ++ [0x01028463#32]
 abbrev bBackCode : List (BitVec 32) := [0xd75ff06f#32]
 def bExit : BitVec 32 := 0x0550206f#32
 
 def bR1 : List (BitVec 32) := bRecACode
 def bP : List (BitVec 32) := bPCode
-def bR2 : List (BitVec 32) := bRecBCode ++ (bTailCode ++ [0xfff30313#32, 0x920fd06f#32])
+def bR2 : List (BitVec 32) := bRecBCode ++ (bTailCode ++ [0xfff30313#32, 0x940fd06f#32])
 def bEnd : List (BitVec 32) := bChkCode ++ (bBackCode ++ [bExit])
 def bH : List (BitVec 32) := bInitCode ++ bLayerACode
 def bT : List (BitVec 32) := bLayerBCode
@@ -179,10 +180,10 @@ def BGap (g : List (BitVec 32)) : Prop := (g.drop 306).take 30 = bR1 ∧ (g.drop
 shrincs_block bInitBlock := symRun {} bInitCode 0x23e4#64 2
 shrincs_block bLayerABlock := symRun {} bLayerACode 0x23ec#64 10
 shrincs_block bLayerBBlock := symRun {} bLayerBCode 0x28b0#64 5
-shrincs_block bRecABlock := symRun {} bRecACode 0x5698#64 30
+shrincs_block bRecABlock := symRun {} bRecACode 0x5678#64 30
 shrincs_block bPBlock := symRun {} bPCode 0x40ec#64 10
-shrincs_block bRecBBlock := symRun {} bRecBCode 0x57b8#64 11
-shrincs_block bTailBlock := symRun {} bTailCode 0x57e4#64 3
+shrincs_block bRecBBlock := symRun {} bRecBCode 0x5798#64 11
+shrincs_block bTailBlock := symRun {} bTailCode 0x57c4#64 3
 shrincs_block bChkBlock := symRun {} bChkCode 0x266c#64 3
 shrincs_block bBackBlock := symRun {} bBackCode 0x2678#64 1
 
@@ -259,12 +260,12 @@ theorem bW_ne_off {a k₁ k₂ : Nat} (ha : a + 64 < 2 ^ 64) (h1 : k₁ < 64) (h
 set_option maxRecDepth 100000 in
 /-- Yukon R-b1: the record body runs as `bRecACode` at 0x5698 (words 1, 4, 5), `bPCode` at 0x40ec (P, Hd and the
 head value) and `bRecBCode` at 0x57b8 (the head store, the rest of the record and the loop branch). -/
-theorem brec_run {im : Image} (hcA : CodeAt im 0x5698#64 bRecACode) (hcP : CodeAt im 0x40ec#64 bPCode)
-    (hcB : CodeAt im 0x57b8#64 bRecBCode) (s : MachineState) (hpc : s.pc = 0x5698#64)
+theorem brec_run {im : Image} (hcA : CodeAt im 0x5678#64 bRecACode) (hcP : CodeAt im 0x40ec#64 bPCode)
+    (hcB : CodeAt im 0x5798#64 bRecBCode) (s : MachineState) (hpc : s.pc = 0x5678#64)
     {a : Nat} (ha2 : a + 64 ≤ 2 ^ 24) (ha8 : a % 8 = 0) (h5 : s.getReg .x5 = W a) :
     ∃ t cy, Steps im s 51 cy t ∧ cy ≤ 170 ∧
       t.pc = (if (bStep (regsBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56)))).cnt = 0#64
-        then 0x57e4#64 else 0x5698#64) ∧
+        then 0x57c4#64 else 0x5678#64) ∧
       t.getReg .x5 = W (a + 64) ∧
       regsBS t = bStep (regsBS s) (s.getMem (W a)) (s.getMem (W (a + 48))) (s.getMem (W (a + 56))) ∧
       RegsPreserved [.x5, .x6, .x7, .x8, .x12, .x13, .x14, .x15, .x16, .x28, .x30, .x31] s t ∧
@@ -428,7 +429,7 @@ set_option maxRecDepth 100000 in
 theorem blayer_run {im : Image} (hcA : CodeAt im 0x23ec#64 bLayerACode) (hcB : CodeAt im 0x28b0#64 bLayerBCode)
     (s : MachineState) (hpc : s.pc = 0x23ec#64)
     {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h5 : s.getReg .x5 = W h) :
-    ∃ t, Steps im s 15 15 t ∧ t.pc = 0x5698#64 ∧ t.getReg .x5 = W (h + 32) ∧ t.getReg .x9 = W h ∧
+    ∃ t, Steps im s 15 15 t ∧ t.pc = 0x5678#64 ∧ t.getReg .x5 = W (h + 32) ∧ t.getReg .x9 = W h ∧
       regsBS t = ⟨0x700000#64, s.getMem (W h), 1#64, s.getMem (W (h + 24)), s.getMem (W (h + 72)), 1#64,
         s.getMem (W (h + 8))⟩ ∧
       RegsPreserved [.x5, .x6, .x7, .x9, .x12, .x13, .x28, .x29, .x30, .x31] s t ∧
@@ -479,7 +480,7 @@ theorem blayer_run {im : Image} (hcA : CodeAt im 0x23ec#64 bLayerACode) (hcB : C
     all_goals first | rfl | (split_ifs <;> rfl) | skip
 
 /-- Yukon R-b1: after a layer's last record, `clearEnd = b - 24` into header word 1 (header in x9), then `j E`. -/
-theorem btail_run {im : Image} (hc : CodeAt im 0x57e4#64 bTailCode) (s : MachineState) (hpc : s.pc = 0x57e4#64)
+theorem btail_run {im : Image} (hc : CodeAt im 0x57c4#64 bTailCode) (s : MachineState) (hpc : s.pc = 0x57c4#64)
     {h : Nat} (hh : h + 80 ≤ 2 ^ 24) (h8 : h % 8 = 0) (h9 : s.getReg .x9 = W h) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = 0x266c#64 ∧ RegsPreserved [.x16] s t ∧
       ∀ q, t.getMem q = if q = W (h + 8) then BinOp.eval .add (s.getReg .x7) 18446744073709551592#64
@@ -554,10 +555,10 @@ theorem bcell_ne {j j' c c' : Nat} (hj : j < 47) (hj' : j' < 47) (hc : c < 4) (h
   unfold bCellOff; interval_cases c <;> interval_cases c' <;> simp <;> omega
 
 set_option maxHeartbeats 4000000 in
-theorem bgen_loop {im : Image} (h1 : CodeAt im 0x5698#64 bR1) (hP : CodeAt im 0x40ec#64 bP)
-    (h2 : CodeAt im 0x57b8#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
+theorem bgen_loop {im : Image} (h1 : CodeAt im 0x5678#64 bR1) (hP : CodeAt im 0x40ec#64 bP)
+    (h2 : CodeAt im 0x5798#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
     (hT : CodeAt im 0x28b0#64 bT) :
-    ∀ n i (s : MachineState), i + n = 47 → 0 < n → s.pc = 0x5698#64 →
+    ∀ n i (s : MachineState), i + n = 47 → 0 < n → s.pc = 0x5678#64 →
       s.getReg .x5 = W (bRecA i) → regsBS s = bSt i → s.getReg .x9 = W (bHdrA (bLay i)) →
       (∀ j, i ≤ j → j < 47 → s.getMem (W (bRecA j)) = bW0 j ∧ s.getMem (W (bRecA j + 48)) = bDs j ∧
         s.getMem (W (bRecA j + 56)) = bN j ∧ s.getMem (W (bRecA j + 16)) = bW2 j) →
@@ -581,7 +582,7 @@ theorem bgen_loop {im : Image} (h1 : CodeAt im 0x5698#64 bR1) (hP : CodeAt im 0x
     have hi : i < 47 := by omega
     obtain ⟨ra1, ra2, ra8⟩ := brec_range i hi
     obtain ⟨li4, lstart, lhdr⟩ := blay_lt i hi
-    have hcB : CodeAt im 0x57b8#64 bRecBCode := CodeAt.sub h2 0 11 (by decide)
+    have hcB : CodeAt im 0x5798#64 bRecBCode := CodeAt.sub h2 0 11 (by decide)
     obtain ⟨u, cu, su, hcu, upc, u5, ug, upres, ucell, uframe⟩ :=
       brec_run h1 hP hcB s hpc (a := bRecA i) (by omega) ra8 h5
     obtain ⟨r0, r48, r56, r16⟩ := hrows i (le_refl _) hi
@@ -599,7 +600,7 @@ theorem bgen_loop {im : Image} (h1 : CodeAt im 0x5698#64 bR1) (hP : CodeAt im 0x
       apply W_ne (by omega) (by unfold bCellOff; interval_cases c <;> simp <;> omega)
       unfold bCellOff; interval_cases c <;> simp <;> omega
     have finish : ∀ (v : MachineState) (kv cv : Nat), Steps im s kv cv v → kv ≤ 73 → cv ≤ 199 →
-        i + 1 < 47 → v.pc = 0x5698#64 → v.getReg .x5 = W (bRecA (i + 1)) → regsBS v = bSt (i + 1) →
+        i + 1 < 47 → v.pc = 0x5678#64 → v.getReg .x5 = W (bRecA (i + 1)) → regsBS v = bSt (i + 1) →
         v.getReg .x9 = W (bHdrA (bLay (i + 1))) → v.getReg .x11 = s.getReg .x11 →
         bLay i ≤ bLay (i + 1) → (bLast i = false → bLay (i + 1) = bLay i) →
         (∀ q : Word, q ≠ W (bHdrA (bLay i) + 8) → (∀ l < 4, bLay i < l → q ≠ W (bHdrA l + 16)) →
@@ -917,8 +918,8 @@ private theorem bJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21}
   exact Steps.step hf hs (Steps.refl _)
 
 set_option maxHeartbeats 4000000 in
-theorem bgen_run {im : Image} (h1 : CodeAt im 0x5698#64 bR1) (hP : CodeAt im 0x40ec#64 bP)
-    (h2 : CodeAt im 0x57b8#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
+theorem bgen_run {im : Image} (h1 : CodeAt im 0x5678#64 bR1) (hP : CodeAt im 0x40ec#64 bP)
+    (h2 : CodeAt im 0x5798#64 bR2) (h3 : CodeAt im 0x266c#64 bEnd) (hH : CodeAt im 0x23e4#64 bH)
     (hT : CodeAt im 0x28b0#64 bT)
     (s : MachineState) (hpc : s.pc = 0x23e4#64)
     {M : Nat} (hb : BytesAt s 0xff2970 54928 M) (hlo : M % 2 ^ (8 * 3136) = booksSparseNat) :

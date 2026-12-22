@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, H2R: books pieces at 0x5678/0x5798; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -1085,8 +1086,8 @@ at `sp` = `0xfffab4`) and the fold tables at `0xff3c90` to the list `dst` at `0x
 at `0xfffb20` and the route table at `0xff5000`, ending at `0x20d0`. -/
 theorem run {im : Image} (hc : CodeAt im 0x5080#64 stage) (hslot : CodeAt im 0x4ed0#64 slotCode)
     (hpB : CodeAt im 0x20b8#64 passBCode) (hpC : CodeAt im 0x20bc#64 passCCode)
-    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5698#64 Lz.bR1) (hP : CodeAt im 0x40ec#64 Lz.bP)
-    (hR2 : CodeAt im 0x57b8#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
+    (hgen : CodeAt im 0x2288#64 genCode) (hrt : CodeAt im 0x28c4#64 Lz.rtCode) (hR1 : CodeAt im 0x5678#64 Lz.bR1) (hP : CodeAt im 0x40ec#64 Lz.bP)
+    (hR2 : CodeAt im 0x5798#64 Lz.bR2) (hbgen : CodeAt im 0x266c#64 Lz.bEnd) (hH : CodeAt im 0x23e4#64 Lz.bH)
     (hT : CodeAt im 0x28b0#64 Lz.bT)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd2 0 = true)

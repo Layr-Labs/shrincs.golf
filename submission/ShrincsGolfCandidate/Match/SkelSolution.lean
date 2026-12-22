@@ -1,7 +1,11 @@
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): signer 5020 words + 1568 data bytes = 21648 bytes.
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): signer 5069 words + 1568 data bytes = 21844 bytes.
--- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): signer 22236 -> 21996 bytes (code 5107 words).
+-- Modified 2026-12-21 (Yukon, O208: signer 21,436 -> 21,432 B (4,966 code words), A 33,473 -> 33,469; ours)
+-- Modified 2026-12-21 (Yukon, H2R: signer 21,468 -> 21,436 B (4,967 code words), A 33,505 -> 33,473; ours)
+-- Modified 2026-12-21 (Yukon, merge M15: jackylee0424's verifier link Rodec from PR 1077 (01563469) on prasincs's PR 1078 (6039b7fc)): A 3,096 + 21,468 + 8,941 = 33,505
+-- Modified 2026-12-21 (Yukon, Rodec: verify 9,024 -> 8,941 B; idea: yukonautominer, submission ec8429a8)
+-- Modified 2026-12-21 (Yukon, P2: S4a + S4b + F+ Carry.index + OD + NODE-IN-HOLE @ 0x3924 + bEX-IN-HOLE1 @ 0x4d1c; idea S4a/S4b: RKursatV submission 89350212, OD: RKursatV submission 9801fd29, F+/NODE-IN-HOLE/bEX-IN-HOLE1: ours): signer 21,468 B (code 4,975 words), A = 33,588.
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): signer 21,844 B (code 5,069 words), A = 33,964.
+-- Modified 2026-12-21 (Yukon, Z1: move twins word 19 (`bne`) + jump into `prepareCode[421..422]` at `0x59bc..0x59c0`, zero relink; ours): signer 21,992 B (code 5,106 words), A = 34,112.
+-- Modified 2026-12-21 (Yukon, P1a: shared 3-copy mul-add-reduce body in prepareCode and twins[20..80] relocated to 0x57f8; idea: RKursatV, submission 304c8fa6): signer 21,996 B (code 5,107 words), A = 34,116.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -129,23 +133,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 21568 + 9024
+def SignerCode.bytes : Nat := 3096 + 21432 + 8941
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
-    (src.parts.image.code.length = 5000 ∧ src.parts.image.data.length = 1568) ∧
-    (Survive.verifyImage.code.length = 2056 ∧ Survive.verifyImage.data.length = 800) := by
+    (src.parts.image.code.length = 4966 ∧ src.parts.image.data.length = 1568) ∧
+    (Survive.verifyImage.code.length = 2028 ∧ Survive.verifyImage.data.length = 829) := by
   have data : src.parts.image.data.length = 1568 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp src.mlen)).2.2
-  have size : src.parts.image.byteSize = 21568 := src.sign_byteSize
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.moved_fits src.gap_bgp)).2.2
+  have size : src.parts.image.byteSize = 21432 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 5000 :=
+  have code : src.parts.image.code.length = 4966 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
-        4 * 5000 + 1568 from size))
+        4 * 4966 + 1568 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

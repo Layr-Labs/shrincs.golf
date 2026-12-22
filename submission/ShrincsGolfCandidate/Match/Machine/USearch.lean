@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): the pick's last jump (to the twins tail at 0x3888) and the cashed search exit (to 0x38cc) re-encoded.
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): jumps at 0x26cc (-> 0x3888) and 0x2ffc (-> 0x38cc) re-encoded.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the walk at 0x31dc is `C18.sgWalk` (a `WalkW`, x1 = 0x3388); both searches enter at its word 106 (0x3384, x1 = 0x3388, then the top's bucket clear at 0x31b0 and `Setup.topCode`); the lower search's old clear/setup words at 0x26d4 hold the stub and the trampolines (`c18Words`); `Shared.reenter` through 0x20f4 and `sgTr2`.
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -45,7 +45,7 @@ set_option maxHeartbeats 1000000
 /-- Yukon R-t1: the lower search runs the selector's twins check at 0x3428 (entry `j 0x342c`);
 the lower copy's old words hold the selector's two exit dispatchers (`dfailCode`, `d2Code`) and
 43 free words at 0x2624 (`freeCode`, the old dead words); Yukon R-w1: words 23..42 (0x2680) hold the twins'
-`Guard.pickCode` and its last jump (Yukon T1: `j 0x3888`, the twins tail; Yukon S4a: moved there). -/
+`Guard.pickCode` and its last jump (Yukon T1: `j 0x5f34`, the twins tail in the setup/carry slot's pad). -/
 def freeCode : List (BitVec 32) := [
   0x0117de93#32,0x1ffefe93#32,0x4dd2b023#32,0x0102be83#32,0x1ffefe93#32,
   0x4dd2b423#32,0x7690106f#32,0x0ff00393#32,0x01a7d313#32,0x00001e37#32,

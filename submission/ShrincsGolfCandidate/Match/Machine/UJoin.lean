@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): the paths code calls carryCode at its new address 0x4cf8 (`lui/addi x5`).
+-- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the lower search's old walk entry jumps to the re-entry trampoline (`Shared.reenter`: x1 = 0x3388 and the shared walk); the shared walk is a `WalkW` (`Shared.walk`, xp 2, x1 = 0x3388); a round starts at the walk with x1 set (`try_shared`), a restart re-enters through `restPC` (price 92 per round).
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -133,7 +133,7 @@ def d8Code : List (BitVec 32) := [0x00fa01b7#32,0x0a316e63#32,0x1a40106f#32]
 /-- Yukon R-g2: the paths block's words 66..75 (the sibling's last loads, the carry call, the remainder stores
 and the loop set-up) and a jump to its copy loop at 0x1ac8, in the last 11 spare words at 0x2308. -/
 def pathMidWords : List (BitVec 32) := [
-  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0xcf828293#32, 0x000280e7#32, 0x00a43023#32,
+  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0xcb828293#32, 0x000280e7#32, 0x00a43023#32,
   0x00b43423#32, 0x01040413#32, 0x00195913#32, 0x00100393#32, 0xf98ff06f#32]
 
 def spareCode : List (BitVec 32) := List.replicate 32 0x00000013#32 ++ pathMidWords

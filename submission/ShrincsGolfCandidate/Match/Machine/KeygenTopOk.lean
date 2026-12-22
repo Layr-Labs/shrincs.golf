@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, H2R: `orderTail`'s last word (books piece `bP`, signer 0x4110) re-encoded for 0x5798; ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
 -- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer runs a copy of the keygen `scheduleK`; the K schedule proofs restored from our U2 tree, parameterised by the copy's outside words (`KWords`); ours. xori fold ported into the restored K proofs (13-word `indexCode`); xori idea: gunjoh001, submission 9261ebb4)
@@ -4487,7 +4488,7 @@ selector's `CODE_sort` at 0x3500, `sortSiteS`). -/
 -- Yukon R-b1 (idea: RKursatV, submission 0ba8e4cd): the 10 pad words hold the books generator's piece `Lz.bP` (P, Hd and the head value; not run from here).
 -- Yukon R-d header part (idea: iwantaname21, submission b2b61243; extended by Yukon): the signer's header block and 10 pad words after the order
 def orderTail : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.hlpHeader ++
-  [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32, 0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x6a80106f#32]
+  [0x001f1693#32, 0x00d636b3#32, 0x0016c693#32, 0x00df1f33#32, 0x01c69693#32, 0x40df8fb3#32, 0x41e606b3#32, 0x01069693#32, 0x01f686b3#32, 0x6880106f#32]
 
 /-- Yukon R-d (idea: iwantaname21, submission b2b61243): the sorter reached by the signer's `jal x1,-2080`
 at `p+52`. -/

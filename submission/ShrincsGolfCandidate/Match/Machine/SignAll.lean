@@ -1,7 +1,11 @@
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): signer 21648 bytes, total 33768; cycle bound 62904082604.
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): twins proof takes the tail at 0x3888 and the jumps at 0x3920; signer 21844 bytes, total 33964.
--- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): twins ≤ 21 words; the twins proof takes the moved words at 0x57f8; signer 21996 bytes, A 34116.
+-- Modified 2026-12-21 (Yukon, O208: signer 21,436 -> 21,432 B, A 33,473 -> 33,469; ours)
+-- Modified 2026-12-21 (Yukon, H2R: signer 21,468 -> 21,436 B, A 33,505 -> 33,473; twins words in prepare at 0x57d0/0x57d8/0x599c; ours)
+-- Modified 2026-12-21 (Yukon, merge M15: jackylee0424's verifier link Rodec from PR 1077 (01563469) on prasincs's PR 1078 (6039b7fc)): A 3,096 + 21,468 + 8,941 = 33,505
+-- Modified 2026-12-21 (Yukon, Rodec: verify 9,024 -> 8,941 B; idea: yukonautominer, submission ec8429a8)
+-- Modified 2026-12-21 (Yukon, P2: S4a + S4b + F+ Carry.index + OD + NODE-IN-HOLE @ 0x3924 + bEX-IN-HOLE1 @ 0x4d1c; idea S4a/S4b: RKursatV submission 89350212, OD: RKursatV submission 9801fd29, F+/NODE-IN-HOLE/bEX-IN-HOLE1: ours): signer 21,468 B (4,975 words), A = 33,588.
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): twins at 0x38cc, tail at 0x3888, trampolines at 0x391c; signer 21,844 B, A = 33,964.
+-- Modified 2026-12-21 (Yukon, Z1: move twins word 19 (`bne`) + jump into `prepareCode[421..422]` at `0x59bc..0x59c0`, zero relink; ours): twins <= 20 words; twins proof takes `twinsTest` at `0x59bc`; signer 21,992 B, A = 34,112.
+-- Modified 2026-12-21 (Yukon, P1a: shared 3-copy mul-add-reduce body in prepareCode and twins[20..80] relocated to 0x57f8; idea: RKursatV, submission 304c8fa6): twins <= 21 words; twins proof takes moved words at 0x57f8; signer 21,996 B, A = 34,116.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -142,12 +146,12 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 21568 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 21432 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 62904082604 :=
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 62904082084 :=
   (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
@@ -155,7 +159,7 @@ theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact S54Kg.keygen_valid'
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.gap_bgp b.mlen)
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.moved_fits b.gap_bgp)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) .sign :=
@@ -182,7 +186,7 @@ open ShrincsGolfCandidate.S2795.Machine.RodInit (seed_lo seed_hi)
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 21})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 20})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 62})
@@ -200,9 +204,9 @@ def assemble : Blocks :=
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x38cc twins.val →
       CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x3888 twinsEnd →
-      CodeAt im 0x3920 twinsTramps →
-      CodeAt im 0x57f0 twinsHoleA → CodeAt im 0x2914 twinsHoleB → CodeAt im 0x1ec0 twinsHoleC →
-      CodeAt im 0x57f8 ((FtsSignP.prepareCode.drop 308).take 61) → TwinsSpec im)
+      CodeAt im 0x391c twinsTr →
+      CodeAt im 0x57d0 twinsHoleA → CodeAt im 0x57d8 twinsMoved → CodeAt im 0x599c twinsTest →
+      CodeAt im 0x2914 twinsHoleB → CodeAt im 0x1ec0 twinsHoleC → TwinsSpec im)
     (path : ∀ {im : Image}, CodeAt im 0x3140 Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
       CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
@@ -232,10 +236,10 @@ def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 21568 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 21432 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      33688 :=
+      33469 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -246,7 +250,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62904082604 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62904082084 :=
   signer.sign_cycles signer_proofs h input
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

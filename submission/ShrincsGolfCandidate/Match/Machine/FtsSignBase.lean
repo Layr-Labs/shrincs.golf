@@ -1,4 +1,5 @@
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): the controller's last jump goes to the setup at 0x4c98.
+-- Modified 2026-12-21 (Yukon, H2R: the controller at 0x51b0, its last word re-encoded; the prepare entry at 0x5308; ours)
+-- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -100,11 +101,11 @@ def controller : List (BitVec 32) := [
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
   0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c0000ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0x975ff06f#32]
+  0xec0b50e3#32, 0x955ff06f#32]
 
 theorem controller_length : controller.length = 86 := rfl
-abbrev At (im : Image) := CodeAt im 0x51d0 controller
-abbrev pc (i : Nat) : Word := 0x51d0 + W (4*i)
+abbrev At (im : Image) := CodeAt im 0x51b0 controller
+abbrev pc (i : Nat) : Word := 0x51b0 + W (4*i)
 abbrev cut (i n : Nat) := (controller.drop i).take n
 
 variable {im : Image} {s t : MachineState} {gd : GoodDigest} {r i src dst : Nat}
@@ -154,7 +155,7 @@ theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerCl
   all_goals intros; rw [h _ (by decide)]
   exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24 _,a.h25,a.h26,a.h27]
 
-theorem start_run (hc : At im) (hp : s.pc = 0x51d0) :
+theorem start_run (hc : At im) (hp : s.pc = 0x51b0) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
@@ -189,7 +190,7 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
 theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
-    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5328 ∧ t.getReg .x1 = pc 51 ∧
+    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5308 ∧ t.getReg .x1 = pc 51 ∧
       t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem := by
   obtain ⟨v,run,pos,own,leaf,rank,zero,num,shift,cap,limit,regs,mem⟩ := read_run hc hp hr h22 dg
   have v2 := (regs _ (by decide)).trans sp
@@ -198,7 +199,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   have vr := (regs _ (by decide)).trans h22
   have finish : ∀ u k, k ≤ 27 → Steps im s k k u → u.pc = pc 50 →
       u.getReg .x20 = 0 → Args u gd r src (roundDst r dst) → u.mem = s.mem →
-      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5328 ∧ t.getReg .x1 = pc 51 ∧
+      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5308 ∧ t.getReg .x1 = pc 51 ∧
         t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem :=
     fun u k hk st pp z env m => ⟨_,k+1,by omega,st.trans (symRun_sound prepare
       (hc.sub 50 1 (by decide)) u pp trivial),rfl,rfl,z,env.keep (SymState.regsPreserved rfl u _),m⟩

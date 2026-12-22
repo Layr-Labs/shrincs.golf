@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): the walk's enter/return block sits at 0x3894/0x38bc (its jumps and the stored return address re-encoded).
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): `Walk.stayCode` moves to 0x3894 (return block and stored return address at 0x38bc).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the grid hash end (0x2f54) and the return block (0x61a0) jump to `C18.sgTr` at 0x26e0 (x1 = 0x3388, then the walk's put at 0x3350, a `PutG` with 2 extra steps); `Produced.pc`/`ResultAt.pc` are 0x26e0; a grid put costs at most 70 (reserve 83).
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -757,7 +757,7 @@ def code := enterCode ++ returnCode ++ [0xe19fe06f#32] ++ dispCode ++ freeCode +
 
 theorem length : code.length = 157 := rfl
 
-/-- Yukon S-Lb: words 0..13 (enter and return block) stay at 0x3894; words 14.. (from the dispatcher on) are
+/-- Yukon S-Lb: words 0..13 (enter and return block) move to 0x3894 (P2a); words 14.. (from the dispatcher on) are
 cashed into the fold hole at 0x2b40. -/
 def stayCode := enterCode ++ returnCode ++ [0xe19fe06f#32]
 def moveCode := dispCode ++ freeCode ++ tipCode ++ eighthCode ++ pairCode ++ branchCode ++ quarterCode ++ halfCode

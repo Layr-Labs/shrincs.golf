@@ -1,7 +1,9 @@
--- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): `Winner.callPC`/`initCall`/`initOff` for the packed rows; `Fields.placed`/`linked` mid 1563/1535, rest +6972/+7516.
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): layer exits at `Starts.pc l 56`; `Fields.placed`/`linked` mid 1612/1584, rest at +7168/+7712.
--- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): mid 1622 (1650 with the short checks); the rest offsets are 240 bytes earlier.
+-- Modified 2026-12-21 (Yukon, O208: mid 1,509/1,481 words, rest at +6756/+7300; ours)
+-- Modified 2026-12-21 (Yukon, H2R: mid 1,510/1,482 words, rest at +6760/+7304; ours)
+-- Modified 2026-12-21 (Yukon, P2: S4a + S4b + F+ Carry.index + OD + NODE-IN-HOLE @ 0x3924 + bEX-IN-HOLE1 @ 0x4d1c; idea S4a/S4b: RKursatV submission 89350212, OD: RKursatV submission 9801fd29, F+/NODE-IN-HOLE/bEX-IN-HOLE1: ours): `Starts.pc (layer l) 56`; mid 1490/1518, rest +6792/+7336.
+-- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
+-- Modified 2026-12-21 (Yukon, Z1: move twins word 19 (`bne`) + jump into `prepareCode[421..422]` at `0x59bc..0x59c0`, zero relink; ours): rest offsets 4 bytes earlier (mid 1621/1649, rest +7316/+7860).
+-- Modified 2026-12-21 (Yukon, P1a: shared 3-copy mul-add-reduce body in prepareCode and twins[20..80] relocated to 0x57f8; idea: RKursatV, submission 304c8fa6): rest offsets 240 bytes earlier (mid 1622/1650, rest +7320/+7864).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -437,10 +439,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+420+0xffffffffffffe14c#64) finishCode
   ranks : CodeAt im (pc+420+0xffffffffffffe168#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1543)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1509)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+6892) rest := by
+    At im pc ∧ CodeAt im (pc+720) mid ∧ CodeAt im (pc+6756) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -799,10 +801,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1515)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1481)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x4334#64) :
-    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+6892) rest := by
+    At im pc ∧ CodeAt im (pc+832) mid ∧ CodeAt im (pc+6756) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -1051,13 +1053,13 @@ theorem helpers_length : helpers.length = 55 := rfl
 def helperPC (l : Fin 3) : Word := ![0x4da4,0x4d80,0x4d5c] l
 
 def callPC (l : Fin 3) (fresh : Bool) : Word :=
-  if fresh then ![0x4b54,0x49e0,0x486c] l else ![0x4b40,0x49cc,0x4858] l
+  if fresh then ![0x4b18,0x49bc,0x4868] l else ![0x4b04,0x49a8,0x4854] l
 
 def initCall (l : Fin 3) (fresh : Bool) : BitVec 32 :=
-  if fresh then ![0x250000ef,0x3a0000ef,0x4f0000ef] l else ![0x264000ef,0x3b4000ef,0x504000ef] l
+  if fresh then ![0x28c000ef,0x3c4000ef,0x4f4000ef] l else ![0x2a0000ef,0x3d8000ef,0x508000ef] l
 
 def initOff (l : Fin 3) (fresh : Bool) : BitVec 21 :=
-  if fresh then ![592,928,1264] l else ![612,948,1284] l
+  if fresh then ![652,964,1268] l else ![672,984,1288] l
 
 def active (l : Fin 3) := [initCall l false] ++ [0x000400e7#32]
 shrincs_block p0 := symRun {} (initPrefix 0) 0x1000#64 8
@@ -2024,10 +2026,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+832) (code ++ body))
   exact ⟨placed a,b⟩
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+7436) rest →
+    (work : CodeAt p.image (base+1688) trees → CodeAt p.image (base+7300) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1376) (code ++ trees))
-    (tail : CodeAt p.image (base+7436) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+7300) rest) : Fresh p (base+544) := by
   have addr : base+544+832 = base+1376 := BitVec.add_assoc _ 544 832
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

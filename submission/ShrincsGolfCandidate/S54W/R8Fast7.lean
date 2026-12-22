@@ -1,5 +1,4 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Modified 2026-12-21 (Yukon, M4: Stripe Fine checkpoints v0..v11 of this level no longer stored as literals; v0→v12 checked in one twelve-step kernel evaluation; proof-only; ours)
 import ShrincsGolfCandidate.S54W.R8Fast8
 set_option Elab.async false
 set_option maxHeartbeats 0
@@ -10,68 +9,218 @@ open Flow Fold Clip Header
 namespace Fine2
 noncomputable def law : Rows := Packed.Fine2law
 noncomputable def base : Rows := Packed.Fine2base
-noncomputable def v0 : Rows := cells 7 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine2lawinput) (Packed.expand 0 384 8 Packed.Fine2baseinput)
-theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
-theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := identicalRows _
-theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := identicalRows _
-theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := identicalRows _
-theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := identicalRows _
-theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := identicalRows _
-theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := identicalRows _
-theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := identicalRows _
-theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := identicalRows _
-theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := identicalRows _
-theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 7 7 79 law) (Column.six (Stripe.step 7 7 79 law) v0)) v12 = true
+run_cmd stages 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine2lawinput) (Packed.expand 0 384 8 Packed.Fine2baseinput)
+theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := by decide +kernel
+private theorem through6 :
+    (same (Stripe.step 7 7 79 law v0) v1 &&
+     same (Stripe.step 7 7 79 law v1) v2 &&
+     same (Stripe.step 7 7 79 law v2) v3 &&
+     same (Stripe.step 7 7 79 law v3) v4 &&
+     same (Stripe.step 7 7 79 law v4) v5 &&
+     same (Stripe.step 7 7 79 law v5) v6) = true := by
   simp only [Column.applyRows_eq, law, Column.Fine2Law_eq]
   decide +kernel
+theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.2
+private theorem through12 :
+    (same (Stripe.step 7 7 79 law v6) v7 &&
+     same (Stripe.step 7 7 79 law v7) v8 &&
+     same (Stripe.step 7 7 79 law v8) v9 &&
+     same (Stripe.step 7 7 79 law v9) v10 &&
+     same (Stripe.step 7 7 79 law v10) v11 &&
+     same (Stripe.step 7 7 79 law v11) v12) = true := by
+  simp only [Column.applyRows_eq, law, Column.Fine2Law_eq]
+  decide +kernel
+theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.2
 end Fine2
 namespace Fine1
 noncomputable def law : Rows := Packed.Fine1law
 noncomputable def base : Rows := Packed.Fine1base
-noncomputable def v0 : Rows := cells 7 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine1lawinput) (Packed.expand 0 384 8 Packed.Fine1baseinput)
-theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
-theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := identicalRows _
-theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := identicalRows _
-theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := identicalRows _
-theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := identicalRows _
-theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := identicalRows _
-theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := identicalRows _
-theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := identicalRows _
-theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := identicalRows _
-theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := identicalRows _
-theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 7 7 79 law) (Column.six (Stripe.step 7 7 79 law) v0)) v12 = true
+run_cmd stages 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine1lawinput) (Packed.expand 0 384 8 Packed.Fine1baseinput)
+theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := by decide +kernel
+private theorem through6 :
+    (same (Stripe.step 7 7 79 law v0) v1 &&
+     same (Stripe.step 7 7 79 law v1) v2 &&
+     same (Stripe.step 7 7 79 law v2) v3 &&
+     same (Stripe.step 7 7 79 law v3) v4 &&
+     same (Stripe.step 7 7 79 law v4) v5 &&
+     same (Stripe.step 7 7 79 law v5) v6) = true := by
   simp only [Column.applyRows_eq, law, Column.Fine1Law_eq]
   decide +kernel
+theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.2
+private theorem through12 :
+    (same (Stripe.step 7 7 79 law v6) v7 &&
+     same (Stripe.step 7 7 79 law v7) v8 &&
+     same (Stripe.step 7 7 79 law v8) v9 &&
+     same (Stripe.step 7 7 79 law v9) v10 &&
+     same (Stripe.step 7 7 79 law v10) v11 &&
+     same (Stripe.step 7 7 79 law v11) v12) = true := by
+  simp only [Column.applyRows_eq, law, Column.Fine1Law_eq]
+  decide +kernel
+theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.2
 end Fine1
 namespace Fine0
 noncomputable def law : Rows := Packed.Fine0law
 noncomputable def base : Rows := Packed.Fine0base
-noncomputable def v0 : Rows := cells 7 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine0lawinput) (Packed.expand 0 384 8 Packed.Fine0baseinput)
-theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
-theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := identicalRows _
-theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := identicalRows _
-theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := identicalRows _
-theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := identicalRows _
-theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := identicalRows _
-theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := identicalRows _
-theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := identicalRows _
-theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := identicalRows _
-theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := identicalRows _
-theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := identicalRows _
-theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 7 7 79 law) (Column.six (Stripe.step 7 7 79 law) v0)) v12 = true
+run_cmd stages 7 7 79 12 (Packed.expand 0 384 8 Packed.Fine0lawinput) (Packed.expand 0 384 8 Packed.Fine0baseinput)
+theorem initOK : same (cells 7 7 fun a b _ => atH base a b 0) v0 = true := by decide +kernel
+private theorem through6 :
+    (same (Stripe.step 7 7 79 law v0) v1 &&
+     same (Stripe.step 7 7 79 law v1) v2 &&
+     same (Stripe.step 7 7 79 law v2) v3 &&
+     same (Stripe.step 7 7 79 law v3) v4 &&
+     same (Stripe.step 7 7 79 law v4) v5 &&
+     same (Stripe.step 7 7 79 law v5) v6) = true := by
   simp only [Column.applyRows_eq, law, Column.Fine0Law_eq]
   decide +kernel
+theorem m1 : same (Stripe.step 7 7 79 law v0) v1 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m2 : same (Stripe.step 7 7 79 law v1) v2 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m3 : same (Stripe.step 7 7 79 law v2) v3 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m4 : same (Stripe.step 7 7 79 law v3) v4 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m5 : same (Stripe.step 7 7 79 law v4) v5 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m6 : same (Stripe.step 7 7 79 law v5) v6 = true := by
+  have h := through6
+  simp only [Bool.and_eq_true] at h
+  exact h.2
+private theorem through12 :
+    (same (Stripe.step 7 7 79 law v6) v7 &&
+     same (Stripe.step 7 7 79 law v7) v8 &&
+     same (Stripe.step 7 7 79 law v8) v9 &&
+     same (Stripe.step 7 7 79 law v9) v10 &&
+     same (Stripe.step 7 7 79 law v10) v11 &&
+     same (Stripe.step 7 7 79 law v11) v12) = true := by
+  simp only [Column.applyRows_eq, law, Column.Fine0Law_eq]
+  decide +kernel
+theorem m7 : same (Stripe.step 7 7 79 law v6) v7 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.1
+theorem m8 : same (Stripe.step 7 7 79 law v7) v8 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.1.2
+theorem m9 : same (Stripe.step 7 7 79 law v8) v9 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.1.2
+theorem m10 : same (Stripe.step 7 7 79 law v9) v10 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.1.2
+theorem m11 : same (Stripe.step 7 7 79 law v10) v11 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.1.2
+theorem m12 : same (Stripe.step 7 7 79 law v11) v12 = true := by
+  have h := through12
+  simp only [Bool.and_eq_true] at h
+  exact h.2
 end Fine0
 namespace Fork2
 noncomputable def law : Rows := Packed.Fork2law

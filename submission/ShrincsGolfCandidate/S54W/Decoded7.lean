@@ -1,6 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Modified 2026-12-20 (Yukon, M1: Stripe checkpoint v11 dropped; v6→v12 checked in one six-step kernel evaluation; proof-only; ours)
--- Modified 2026-12-20 (Yukon, M4: Stripe Fine checkpoint tables of Q8..Q20 emitted in the packed row form; step-6 checkpoint literal dropped, v0→v12 checked in one twelve-step kernel evaluation; proof-only; ours)
 import ShrincsGolfCandidate.S54W.Stripe7
 set_option Elab.async false
 set_option maxHeartbeats 0
@@ -103,7 +102,7 @@ def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) :
     v := propose q l (mask n) law v
     if i == 11 && t == 12 then
       if compact then compactRows `v11lit n v else emit `v11lit (ShareCommon.shareCommon' v)
-    if (i == 6 && t != 12) || i == t then
+    if i == 6 || i == t then
       if compact then compactRows name n v else emit name (ShareCommon.shareCommon' v)
     else
       let prev := Lean.mkConst (ns ++ Lean.Name.mkSimple s!"v{i-1}")

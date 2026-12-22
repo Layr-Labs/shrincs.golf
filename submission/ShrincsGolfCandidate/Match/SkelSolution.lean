@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, Rodec: verify 9,024 -> 8,941 B; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-21 (Yukon, OD: ownerCode's copy of `CODE_hash_merge_m` (owner words 267..286, 0x5df0) is dropped; its three callers (prepare word 404 and the owner's two merge calls) use the identical copy the guard blocks hold at 0x2460, and `CODE_hout_node_c1` slides from 0x5e40 to 0x5df0; signer 21,648 -> 21,568 B; ours)
 -- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): signer 5020 words + 1568 data bytes = 21648 bytes.
 -- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): signer 5069 words + 1568 data bytes = 21844 bytes.
@@ -129,7 +130,7 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 21568 + 9024
+def SignerCode.bytes : Nat := 3096 + 21568 + 8941
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -137,7 +138,7 @@ theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
     (src.parts.image.code.length = 5000 ∧ src.parts.image.data.length = 1568) ∧
-    (Survive.verifyImage.code.length = 2056 ∧ Survive.verifyImage.data.length = 800) := by
+    (Survive.verifyImage.code.length = 2028 ∧ Survive.verifyImage.data.length = 829) := by
   have data : src.parts.image.data.length = 1568 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.gap_bgp src.mlen)).2.2
   have size : src.parts.image.byteSize = 21568 := src.sign_byteSize

@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, Rodec: 81 rank words at image end; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -203,7 +204,7 @@ def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACod
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
   RankBoot.vsgCode
 
-theorem synth_length : synthCode.length = 189 := by rfl
+theorem synth_length : synthCode.length = 161 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -256,7 +257,7 @@ theorem schedule {im : Image} (hc : CodeAt im 0x2d2c synthCode)
    CodeAt.sub hc 64 4 (by decide),
    CodeAt.sub hc 68 6 (by decide),
    CodeAt.sub hc 74 6 (by decide),
-   CodeAt.sub hc 80 109 (by decide),
+   CodeAt.sub hc 80 81 (by decide),
    hmid,
    hfin,
    hea,

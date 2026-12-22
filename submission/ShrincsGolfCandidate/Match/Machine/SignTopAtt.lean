@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): mid 994/1021, rest +4800/+5336.
+-- Modified 2026-12-22 (Yukon, ASK: the route's ask copy (0x2d30) jumps to the walk's (0x331c), whose put entry it shares; prepareCode words 207..217 moved into the freed words; ours): mid 1008/1035, rest +4856/+5392.
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): mid 1177/1205, rest +5540/+6084.
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): mid 1285/1313, rest +5972/+6516.
 -- Modified 2026-12-21 (Yukon, P5b / S-ROW-STAGE: shared Store.stage lookup/fresh and Carry code inside Row.body; ours)
@@ -434,10 +436,10 @@ structure At (im : Image) (pc : Word) : Prop where
   extra : CodeAt im (pc+416+0xffffffffffffe158#64) finishCode
   ranks : CodeAt im (pc+416+0xffffffffffffe174#64) CodeW.Dig.M.Linked.ranksHead
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1045)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 1021)
     (hc : CodeAt im (pc+408) (start ++ (mid ++ rest))) (hfin : CodeAt im 0x2624#64 finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+716) mid ∧ CodeAt im (pc+4896) rest := by
+    At im pc ∧ CodeAt im (pc+716) mid ∧ CodeAt im (pc+4800) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+408+8) _ at b
@@ -801,10 +803,10 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 1018)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 994)
     (hc : CodeAt im (pc+116) (tail mid rest)) (hfin : CodeAt im 0x2624#64 Fields.finish)
     (place : pc = 0x432c#64) :
-    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+4896) rest := by
+    At im pc ∧ CodeAt im (pc+824) mid ∧ CodeAt im (pc+4800) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+292) _ at b
   rw [BitVec.add_assoc] at b
@@ -2166,10 +2168,10 @@ theorem linked {body : List (BitVec 32)} (h : CodeAt im (pc+824) (code ++ body))
   exact ⟨placed a,b⟩
 
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+5432) rest →
+    (work : CodeAt p.image (base+1672) trees → CodeAt p.image (base+5336) rest →
       Trees p (base+536))
     (mid : CodeAt p.image (base+1360) (code ++ trees))
-    (tail : CodeAt p.image (base+5432) rest) : Fresh p (base+536) := by
+    (tail : CodeAt p.image (base+5336) rest) : Fresh p (base+536) := by
   have addr : base+536+824 = base+1360 := BitVec.add_assoc _ 536 824
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

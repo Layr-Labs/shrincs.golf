@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-21 (v234, copy: retarget the verifier rank decoder after the fold mask cut, following EV, idea: ty-perbole, submission e4c66d28).
 -- Modified 2026-12-21 (Yukon, Rodec: link the embedded verifier installer words at 0x1fc4; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
@@ -37,13 +39,13 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 theorem codeAt_VF_hout_node_c1 : CodeAt verifyImage VF_PC_hout_node_c1 c1Code := by
-  have link := CodeAt.sub codeAt_routines 630 8 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 630).take 8 = c1Code by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 628 8 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 628).take 8 = c1Code by decide +kernel] at link
   exact link
 
 theorem codeAt_VF_hout_nodem : CodeAt verifyImage VF_PC_hout_nodem mdCode := by
-  have link := CodeAt.sub codeAt_routines 638 9 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 638).take 9 = mdCode by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 636 9 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 636).take 9 = mdCode by decide +kernel] at link
   exact link
 
 namespace Short
@@ -234,70 +236,70 @@ def CODE_bgs_verify : List (BitVec 32) := [
   0xf7010113#32, 0x00113023#32, 0x000012b7#32, 0x0e028293#32, 0x0002b403#32, 0x00e00493#32, 0x00000913#32,
   0x00000993#32, 0x00000a13#32, 0x00048513#32, 0x010002b7#32, 0xd3828293#32, 0x00349313#32, 0x006282b3#32,
   0x06513423#32, 0x0042ca83#32, 0x000012b7#32, 0x40028293#32, 0x006282b3#32, 0x0002bb83#32, 0x0802bb03#32,
-  0x1002b583#32, 0x00001637#32, 0x24060613#32, 0x140010ef#32, 0x030b1393#32, 0x00746c33#32, 0x00e00293#32,
+  0x1002b583#32, 0x00001637#32, 0x24060613#32, 0x128010ef#32, 0x030b1393#32, 0x00746c33#32, 0x00e00293#32,
   0x04549c63#32, 0x00200a93#32, 0x000022b7#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x2000e6b7#32,
   0x30068693#32, 0x010b9293#32, 0x0056e6b3#32, 0x000c0713#32, 0x000012b7#32, 0x24028293#32, 0x0102b803#32,
-  0x01100313#32, 0x410307b3#32, 0x00100893#32, 0xb15ff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32,
+  0x01100313#32, 0x410307b3#32, 0x00100893#32, 0xb1dff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32,
   0x04c0006f#32, 0x40000513#32, 0x00c49293#32, 0x00556533#32, 0x010b9293#32, 0x00556533#32, 0x000c0593#32,
-  0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000c8793#32, 0x000d0813#32, 0x000d8893#32, 0x0550006f#32,
+  0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000c8793#32, 0x000d0813#32, 0x000d8893#32, 0x0450006f#32,
   0x08700693#32, 0x40c000ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x00000c93#32, 0x419a8d33#32,
   0xfffd0d13#32, 0x06813283#32, 0x01a282b3#32, 0x0002cd83#32, 0x00090513#32, 0x00098593#32, 0x000a0613#32,
-  0x30000693#32, 0x00c49293#32, 0x0056e6b3#32, 0x010b9293#32, 0x65401eef#32, 0x00000793#32, 0x000d8813#32,
-  0x00000893#32, 0xa75ff0ef#32, 0x06a13823#32, 0x06b13c23#32, 0x08c13023#32, 0x06813283#32, 0x0072c283#32,
+  0x30000693#32, 0x00c49293#32, 0x0056e6b3#32, 0x010b9293#32, 0x63801eef#32, 0x00000793#32, 0x000d8813#32,
+  0x00000893#32, 0xa7dff0ef#32, 0x06a13823#32, 0x06b13c23#32, 0x08c13023#32, 0x06813283#32, 0x0072c283#32,
   0x01a282b3#32, 0x00529293#32, 0x00002337#32, 0x005302b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
-  0x001bc393#32, 0x30000693#32, 0x00c49293#32, 0x0056e6b3#32, 0x01039293#32, 0x5fc01eef#32, 0x000012b7#32,
-  0x24028293#32, 0x003d1313#32, 0x006282b3#32, 0x0002b803#32, 0x410d87b3#32, 0x00000893#32, 0xa0dff0ef#32,
+  0x001bc393#32, 0x30000693#32, 0x00c49293#32, 0x0056e6b3#32, 0x01039293#32, 0x5e001eef#32, 0x000012b7#32,
+  0x24028293#32, 0x003d1313#32, 0x006282b3#32, 0x0002b803#32, 0x410d87b3#32, 0x00000893#32, 0xa15ff0ef#32,
   0x001bf293#32, 0x02029063#32, 0x00050793#32, 0x00058813#32, 0x00060893#32, 0x07013603#32, 0x07813683#32,
   0x08013703#32, 0x01c0006f#32, 0x00060713#32, 0x00058693#32, 0x00050613#32, 0x07013783#32, 0x07813803#32,
   0x08013883#32, 0x001bdb93#32, 0x020d1263#32, 0x02048063#32, 0x00060913#32, 0x00068993#32, 0x00070a13#32,
   0x00078c93#32, 0x00080d13#32, 0x00088d93#32, 0x0600006f#32, 0x00c49513#32, 0x50050513#32, 0x010b9293#32,
   0x00556533#32, 0x01cd1293#32, 0x00556533#32, 0x000c0593#32, 0x003d4293#32, 0x0054e2b3#32, 0x00029a63#32,
-  0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0x921ff0ef#32, 0x01a4e2b3#32, 0x00029663#32,
-  0x2c4000ef#32, 0x00c0006f#32, 0x08700693#32, 0x298000ef#32, 0x53401eef#32, 0xe95cece3#32, 0xfff48493#32,
+  0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0x929ff0ef#32, 0x01a4e2b3#32, 0x00029663#32,
+  0x2c4000ef#32, 0x00c0006f#32, 0x08700693#32, 0x298000ef#32, 0x51801eef#32, 0xe95cece3#32, 0xfff48493#32,
   0xda04d0e3#32, 0x000012b7#32, 0x11028293#32, 0x0002bb83#32, 0x00000c93#32, 0x0082ba83#32, 0xfffa8a93#32,
-  0x00003b37#32, 0x0a0b0b13#32, 0x005c9293#32, 0x005b02b3#32, 0x5d9000ef#32, 0x000010b7#32, 0x00408093#32,
-  0x00fa0137#32, 0x0910006f#32, 0x001bfe13#32, 0x020e1063#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32,
+  0x00003b37#32, 0x0a0b0b13#32, 0x005c9293#32, 0x005b02b3#32, 0x5c1000ef#32, 0x000010b7#32, 0x00408093#32,
+  0x00fa0137#32, 0x0810006f#32, 0x001bfe13#32, 0x020e1063#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32,
   0x00030793#32, 0x00038813#32, 0x00000893#32, 0x01c0006f#32, 0x00030613#32, 0x00038693#32, 0x00000713#32,
   0x00090793#32, 0x00098813#32, 0x000a0893#32, 0x001bdb93#32, 0x60000513#32, 0x010b9293#32, 0x00556533#32,
-  0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0x861ff0ef#32, 0x20c000ef#32, 0x48801eef#32, 0xf95ce0e3#32,
-  0x005a9293#32, 0x005b02b3#32, 0x555000ef#32, 0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x6e40006f#32,
+  0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0x869ff0ef#32, 0x20c000ef#32, 0x46c01eef#32, 0xf95ce0e3#32,
+  0x005a9293#32, 0x005b02b3#32, 0x53d000ef#32, 0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x6d40006f#32,
   0x00000293#32, 0x001bfe13#32, 0x020e1063#32, 0x00090513#32, 0x00098593#32, 0x000a0613#32, 0x00030693#32,
   0x00038713#32, 0x00028793#32, 0x01c0006f#32, 0x00030513#32, 0x00038593#32, 0x00028613#32, 0x00090693#32,
   0x00098713#32, 0x000a0793#32, 0x00013083#32, 0x09010113#32, 0x00008067#32]
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
-  have link := CodeAt.sub codeAt_routines 307 229 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 307).take 229 = CODE_bgs_verify by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 305 229 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 305).take 229 = CODE_bgs_verify by decide +kernel] at link
   exact link
 
 def CODE_sm : List (BitVec 32) := [
-  0xffe30313#32, 0x00c33393#32, 0xfa038ce3#32, 0x00337313#32, 0x00233393#32, 0x02038263#32, 0x7ed00eef#32,
+  0xffe30313#32, 0x00c33393#32, 0xfa038ce3#32, 0x00337313#32, 0x00233393#32, 0x02038263#32, 0x7dd00eef#32,
   0x01c383b3#32, 0x00031863#32, 0x0072fe13#32, 0x003e3e13#32, 0x01c383b3#32, 0x0023b293#32, 0x00008067#32,
-  0x00100293#32, 0x00008067#32, 0x00008067#32, 0x01853283#32, 0x01053303#32, 0x00853583#32, 0x00053503#32,
-  0x08700393#32, 0x0192d613#32, 0x02765733#32, 0x02767633#32, 0x03061613#32, 0x02729293#32, 0x0102d293#32,
-  0x00566633#32, 0x02935293#32, 0x00566633#32, 0x027656b3#32, 0x02767633#32, 0x02071713#32, 0x0106d293#32,
-  0x00576733#32, 0x03069693#32, 0x03061613#32, 0x01731313#32, 0x01035313#32, 0x00666633#32, 0x0395d293#32,
-  0x00566633#32, 0x027652b3#32, 0x0056e6b3#32, 0x00000793#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32,
-  0x03961293#32, 0x0055e5b3#32, 0x00765613#32, 0x00008067#32, 0x00113423#32, 0x00b13823#32, 0x00c13c23#32,
-  0xf65ff0ef#32, 0x02a13023#32, 0x02b13423#32, 0x02c13823#32, 0x02d13c23#32, 0x04e13023#32, 0x01013503#32,
-  0xf49ff0ef#32, 0x07c003ef#32, 0x02013683#32, 0x02813703#32, 0x03013783#32, 0x00f60633#32, 0x068003ef#32,
-  0x08700393#32, 0x00700093#32, 0x03813303#32, 0x01813283#32, 0xfff28293#32, 0x00029863#32, 0x04013303#32,
-  0x027383b3#32, 0x001080b3#32, 0x401007b3#32, 0x027302b3#32, 0x02733333#32, 0x00f296b3#32, 0x0012d733#32,
-  0x00f313b3#32, 0x00776733#32, 0x001357b3#32, 0x00f60633#32, 0x01c003ef#32, 0x0395d293#32, 0x00761613#32,
-  0x00566633#32, 0x08700393#32, 0x00813083#32, 0xf41ff06f#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32,
-  0x00e5b333#32, 0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32, 0x00038067#32, 0x00846283#32,
-  0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x00b4e463#32, 0xfec4e6e3#32, 0x00440413#32, 0xfea492e3#32,
-  0x00300e93#32, 0x038e9e93#32, 0xfa300f13#32, 0x3f10006f#32, 0x003b1293#32, 0x0172e2b3#32, 0x1ff2f293#32,
-  0x00048313#32, 0x101000ef#32, 0x02028063#32, 0x006b5c93#32, 0x003cb293#32, 0x00029e63#32, 0xa0cff0ef#32,
-  0x00060513#32, 0xe49ff0ef#32, 0xf88ff06f#32, 0x9fcff0ef#32, 0xf78ff06f#32, 0x03fb7293#32, 0x00200313#32,
-  0x006c8c63#32, 0x0c028393#32, 0x006c9313#32, 0x10028d13#32, 0x006d0d33#32, 0x00c0006f#32, 0x18028393#32,
-  0x1c028d13#32, 0x03039393#32, 0x007465b3#32, 0x9c4ff0ef#32, 0x00063303#32, 0x00863383#32, 0x04613423#32,
-  0x04713823#32, 0x01063303#32, 0x01863383#32, 0x04613c23#32, 0x06713023#32, 0x030d1d13#32, 0x01a46d33#32,
-  0x01a53423#32, 0x00000073#32, 0x04810513#32, 0x00060593#32, 0x000c8613#32, 0xe59ff0ef#32, 0xf08ff06f#32]
+  0x00100293#32, 0x00008067#32, 0x01853283#32, 0x01053303#32, 0x00853583#32, 0x00053503#32, 0x08700393#32,
+  0x0192d613#32, 0x02765733#32, 0x02767633#32, 0x03061613#32, 0x02729293#32, 0x0102d293#32, 0x00566633#32,
+  0x02935293#32, 0x00566633#32, 0x027656b3#32, 0x02767633#32, 0x02071713#32, 0x0106d293#32, 0x00576733#32,
+  0x03069693#32, 0x03061613#32, 0x01731313#32, 0x01035313#32, 0x00666633#32, 0x0395d293#32, 0x00566633#32,
+  0x027652b3#32, 0x0056e6b3#32, 0x00000793#32, 0x02767633#32, 0x00759593#32, 0x0075d593#32, 0x03961293#32,
+  0x0055e5b3#32, 0x00765613#32, 0x00008067#32, 0x00113423#32, 0x00b13823#32, 0x00c13c23#32, 0xf65ff0ef#32,
+  0x02a13023#32, 0x02b13423#32, 0x02c13823#32, 0x02d13c23#32, 0x04e13023#32, 0x01013503#32, 0xf49ff0ef#32,
+  0x07c003ef#32, 0x02013683#32, 0x02813703#32, 0x03013783#32, 0x00f60633#32, 0x068003ef#32, 0x08700393#32,
+  0x00700093#32, 0x03813303#32, 0x01813283#32, 0xfff28293#32, 0x00029863#32, 0x04013303#32, 0x027383b3#32,
+  0x001080b3#32, 0x401007b3#32, 0x027302b3#32, 0x02733333#32, 0x00f296b3#32, 0x0012d733#32, 0x00f313b3#32,
+  0x00776733#32, 0x001357b3#32, 0x00f60633#32, 0x01c003ef#32, 0x0395d293#32, 0x00761613#32, 0x00566633#32,
+  0x08700393#32, 0x00813083#32, 0xf41ff06f#32, 0x00d50533#32, 0x00d532b3#32, 0x00e585b3#32, 0x00e5b333#32,
+  0x00660633#32, 0x005585b3#32, 0x0055b333#32, 0x00660633#32, 0x00038067#32, 0x00846283#32, 0x0054b023#32,
+  0x0004b423#32, 0x01048493#32, 0x00b4e463#32, 0xfec4e6e3#32, 0x00440413#32, 0xfea492e3#32, 0x00300e93#32,
+  0x038e9e93#32, 0xfa300f13#32, 0x3e90006f#32, 0x003b1293#32, 0x0172e2b3#32, 0x1ff2f293#32, 0x00048313#32,
+  0x0f9000ef#32, 0x02028063#32, 0x006b5c93#32, 0x003cb293#32, 0x00029e63#32, 0xa24ff0ef#32, 0x00060513#32,
+  0xe49ff0ef#32, 0xf98ff06f#32, 0xa14ff0ef#32, 0xf88ff06f#32, 0x03fb7293#32, 0x00200313#32, 0x006c8c63#32,
+  0x0c028393#32, 0x006c9313#32, 0x10028d13#32, 0x006d0d33#32, 0x00c0006f#32, 0x18028393#32, 0x1c028d13#32,
+  0x03039393#32, 0x007465b3#32, 0x9dcff0ef#32, 0x00063303#32, 0x00863383#32, 0x04613423#32, 0x04713823#32,
+  0x01063303#32, 0x01863383#32, 0x04613c23#32, 0x06713023#32, 0x030d1d13#32, 0x01a46d33#32, 0x01a53423#32,
+  0x00000073#32, 0x04810513#32, 0x00060593#32, 0x000c8613#32, 0xe59ff0ef#32, 0xf18ff06f#32]
 
 theorem codeAt_VF_sm : CodeAt verifyImage VF_PC_sm CODE_sm := by
-  have link := CodeAt.sub codeAt_routines 786 161 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 786).take 161 = CODE_sm by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 781 160 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 781).take 160 = CODE_sm by decide +kernel] at link
   exact link
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
@@ -425,14 +427,14 @@ structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s w
 
 def MergeSpec : Prop :=
   ∀ {gd : GoodDigest} {p : ParsedSig} (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState),
-    r < 14 → s.pc = 0x1ef4#64 → Lv e r s → s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) →
+    r < 14 → s.pc = 0x1ec4#64 → Lv e r s → s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) →
     s.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0 →
     NodeRegs s .x12 .x13 .x14 q.1 → NodeRegs s .x15 .x16 .x17 q.2 →
     s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) →
     s.getReg .x22 = BitVec.ofNat 64 (gd.owner r) →
     Sim s (ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) (gd.ch.leaf r) q) 288 2
       (fun t nd => Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r) ∧
-        t.pc = 0x16ac#64 ∧ NodeRegs t .x10 .x11 .x12 nd)
+        t.pc = 0x168c#64 ∧ NodeRegs t .x10 .x11 .x12 nd)
 
 theorem caps_le (r : Nat) : (S2795.caps r).length ≤ 4 := by unfold S2795.caps; split_ifs <;> decide
 
@@ -589,28 +591,28 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 abbrev cut (off n : Nat) : List (BitVec 32) := (Survive.CODE_bgs_verify.drop off).take n
-shrincs_block c1 := symRun {} (cut 69 4) 0x16bc#64 40
-shrincs_block c2 := Survive.follow {} 0x16d0#64 (cut 74 8) SymState.init [(Survive.roundPC,Survive.roundBody),(0x16f0#64,cut 82 4)]
-shrincs_block c3 := symRun {} (cut 86 3) 0x1700#64 40
-shrincs_block c4 := Survive.follow {} 0x170c#64 (cut 89 15) SymState.init [(Survive.roundPC,Survive.roundBody),(0x1748#64,cut 104 8)]
-shrincs_block c5 := symRun {} (cut 112 2) 0x1768#64 40
-shrincs_block c6e := symRun {} (cut 114 7) 0x1770#64 40
-shrincs_block c6o := symRun {} (cut 121 6) 0x178c#64 40
-shrincs_block c7 := symRun {} (cut 127 2) 0x17a4#64 40
-shrincs_block c8 := symRun {} (cut 129 1) 0x17ac#64 40
-shrincs_block c9 := symRun {} (cut 130 7) 0x17b0#64 40
-shrincs_block c10 := symRun {} (cut 137 10) 0x17cc#64 40
-shrincs_block c10n := symRun {} (cut 147 4) 0x17f4#64 40
-shrincs_block c10j := symRun {} (cut 151 1) 0x1804#64 40
-shrincs_block c11 := symRun {} (cut 152 2) 0x1808#64 40
-shrincs_block c12 := symRun {} (cut 154 1) 0x1810#64 40
-shrincs_block c13 := symRun {} (cut 155 1) 0x1814#64 40
-shrincs_block c14 := symRun {} (cut 156 2) 0x1818#64 40
-shrincs_block c15 := Survive.follow {} 0x1820#64 (cut 158 1) SymState.init [(Survive.incPC,Survive.incBody),(0x1824#64,cut 159 1)]
+shrincs_block c1 := symRun {} (cut 69 4) 0x169c#64 40
+shrincs_block c2 := Survive.follow {} 0x16b0#64 (cut 74 8) SymState.init [(Survive.roundPC,Survive.roundBody),(0x16d0#64,cut 82 4)]
+shrincs_block c3 := symRun {} (cut 86 3) 0x16e0#64 40
+shrincs_block c4 := Survive.follow {} 0x16ec#64 (cut 89 15) SymState.init [(Survive.roundPC,Survive.roundBody),(0x1728#64,cut 104 8)]
+shrincs_block c5 := symRun {} (cut 112 2) 0x1748#64 40
+shrincs_block c6e := symRun {} (cut 114 7) 0x1750#64 40
+shrincs_block c6o := symRun {} (cut 121 6) 0x176c#64 40
+shrincs_block c7 := symRun {} (cut 127 2) 0x1784#64 40
+shrincs_block c8 := symRun {} (cut 129 1) 0x178c#64 40
+shrincs_block c9 := symRun {} (cut 130 7) 0x1790#64 40
+shrincs_block c10 := symRun {} (cut 137 10) 0x17ac#64 40
+shrincs_block c10n := symRun {} (cut 147 4) 0x17d4#64 40
+shrincs_block c10j := symRun {} (cut 151 1) 0x17e4#64 40
+shrincs_block c11 := symRun {} (cut 152 2) 0x17e8#64 40
+shrincs_block c12 := symRun {} (cut 154 1) 0x17f0#64 40
+shrincs_block c13 := symRun {} (cut 155 1) 0x17f4#64 40
+shrincs_block c14 := symRun {} (cut 156 2) 0x17f8#64 40
+shrincs_block c15 := Survive.follow {} 0x1800#64 (cut 158 1) SymState.init [(Survive.incPC,Survive.incBody),(0x1804#64,cut 159 1)]
 
 structure Hd (e : Env gd p) (r d idx : Nat) (cur : Node) (s : MachineState) : Prop where
   lv : Lv e r s
-  pc : s.pc = 0x16bc#64
+  pc : s.pc = 0x169c#64
   x25 : s.getReg .x25 = BitVec.ofNat 64 (roundL r - 1 - d)
   x23 : s.getReg .x23 = BitVec.ofNat 64 idx
   nd : NodeRegs s .x18 .x19 .x20 cur
@@ -650,7 +652,7 @@ theorem Fr.rndByte {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr 
 theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
     (hi : idx < 4096) :
     Sim s (ftsChainM gd.pos.nat r (gd.owner r) d idx 0 (CodeW.capAt gd.pos.U (gd.owner r) r d) cur) (22 + (28 + 21 * CodeW.capAt gd.pos.U (gd.owner r) r d)) (CodeW.capAt gd.pos.U (gd.owner r) r d) (fun t a =>
-      Mid e r d idx t ∧ t.pc = 0x1700#64 ∧ NodeRegs t .x10 .x11 .x12 a) := by
+      Mid e r d idx t ∧ t.pc = 0x16e0#64 ∧ NodeRegs t .x10 .x11 .x12 a) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have hcap := cap_le gd r hr d (by omega)
   obtain ⟨al,lo,hiAddr⟩ := roundAddr gd.pos.U (gd.owner r) r hr
@@ -694,14 +696,14 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   have hnv : NodeRegs v .x18 .x19 .x20 cur :=
     ⟨((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.1, ((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.2.1,
       ((vr _ (by decide)).trans (ur _ (by decide))).trans h.nd.2.2⟩
-  have vpc : v.pc = 0x16d0#64 := rfl
+  have vpc : v.pc = 0x16b0#64 := rfl
   clear_value v
   have st3 := Survive.follow_run c2 (CodeAt.sub Survive.codeAt_VF_bgs_verify 74 8 (by decide)) ⟨Survive.roundAt,CodeAt.sub Survive.codeAt_VF_bgs_verify 82 4 (by decide),trivial⟩ v vpc (by simp [Result.obligs, c2.res, Oblig.all])
   set w := c2.res.toState v with hw
   have wr : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] v w := resRegs rfl v
   have wm : ∀ a, w.getMem a = v.getMem a := resMem rfl v
   have wpc : w.pc = Survive.VF_PC_run_chain := rfl
-  have w1 : w.getReg .x1 = 0x1700#64 := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval]
+  have w1 : w.getReg .x1 = 0x16e0#64 := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval]
   have w10 : w.getReg .x10 = nodeLo0 cur := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval, hnv.1]
   have w11 : w.getReg .x11 = nodeLo1 cur := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval, hnv.2.1]
   have w12 : w.getReg .x12 = BitVec.ofNat 64 (nodeHiBit cur) := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval, hnv.2.2]
@@ -719,11 +721,11 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   · rintro t a ⟨h1, h2, h3, h4⟩
     exact ⟨hMw.step h3 h4 (by decide), by rw [h1, w1]; rfl, h2⟩
 
-theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1700#64)
+theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x16e0#64)
     (hn : NodeRegs s .x10 .x11 .x12 a) (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) :
     Sim s (ftsChainM gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (CodeW.capAt gd.pos.U (gd.owner r) r d - (gd.ch.digitsAt gd.pos.U r).getD d 0) ((gd.ch.digitsAt gd.pos.U r).getD d 0)
         (p.chainLike (1 + ftsEdgeOff r + d))) (3 + (28 + (28 + 21 * (gd.ch.digitsAt gd.pos.U r).getD d 0))) ((gd.ch.digitsAt gd.pos.U r).getD d 0) (fun t b =>
-      Mid e r d idx t ∧ t.pc = 0x1768#64 ∧ NodeRegs t .x10 .x11 .x12 b ∧ NodeAt t (e.sp + 112#64) a) := by
+      Mid e r d idx t ∧ t.pc = 0x1748#64 ∧ NodeRegs t .x10 .x11 .x12 b ∧ NodeAt t (e.sp + 112#64) a) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have hcap := cap_le gd r hr d (by omega)
   have hdc : d < (S2795.caps r).length := lt_of_lt_of_le hd (roundL_caps r hr)
@@ -761,7 +763,7 @@ theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : M
     · rw [uo _ (by left; rw [show (104#64 : Word) = BitVec.ofNat 64 104 from rfl, s104]; omega)]; exact h.lv.rnd
     · intro k hk
       rw [uo _ (by left; rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)]; omega)]; exact h.lv.digs k hk
-  have upc : u.pc = 0x170c#64 := rfl
+  have upc : u.pc = 0x16ec#64 := rfl
   clear_value u
   have m1 : u.getMem (e.sp + 104#64) = BitVec.ofNat 64 (Survive.roundCap gd.pos.U (gd.owner r) r) := hMu.lv.rnd
   obtain ⟨al,lo,hiAddr⟩ := roundAddr gd.pos.U (gd.owner r) r hr
@@ -796,7 +798,7 @@ theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : M
   have wr : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] u w := resRegs rfl u
   have wm : ∀ a, w.getMem a = u.getMem a := resMem rfl u
   have wpc : w.pc = Survive.VF_PC_run_chain := rfl
-  have w1 : w.getReg .x1 = 0x1768#64 := by simp only [hw, Result.toState_getReg, c4.res, RegFile.get, E.eval]
+  have w1 : w.getReg .x1 = 0x1748#64 := by simp only [hw, Result.toState_getReg, c4.res, RegFile.get, E.eval]
   have w14 := (show w.getReg .x14 = u.getReg .x24 by simp only [hw, Result.toState_getReg, c4.res, RegFile.get, E.eval]).trans hMu.lv.x24
   have w17 : w.getReg .x17 = 0#64 := by simp only [hw, Result.toState_getReg, c4.res, RegFile.get, E.eval]
   have hMw : Mid e r d idx w := hMu.step wr (memAll wm) (by decide)
@@ -851,9 +853,9 @@ set_option maxRecDepth 8000
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
-theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1768#64)
+theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1748#64)
     (hb : NodeRegs s .x10 .x11 .x12 b) (ha : NodeAt s (e.sp + 112#64) a) (hi : idx < 4096) :
-    ∃ t k, k ≤ 9 ∧ Steps Survive.verifyImage s k k t ∧ Mid e r d idx t ∧ t.pc = 0x17a4#64 ∧ NodeRegs t .x12 .x13 .x14 (order idx a b).1 ∧
+    ∃ t k, k ≤ 9 ∧ Steps Survive.verifyImage s k k t ∧ Mid e r d idx t ∧ t.pc = 0x1784#64 ∧ NodeRegs t .x12 .x13 .x14 (order idx a b).1 ∧
       NodeRegs t .x15 .x16 .x17 (order idx a b).2 := by
   have a1 := ha.1
   have a2 : s.getMem (e.sp + 120#64) = nodeLo1 a := by have := ha.2.1; rwa [BitVec.add_assoc] at this
@@ -863,7 +865,7 @@ theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h :
   have ur : RegsPreserved [.x5] s u := resRegs rfl s
   have um : ∀ a, u.getMem a = s.getMem a := resMem rfl s
   have hMu : Mid e r d idx u := h.step ur (memAll um) (by decide)
-  have upc : u.pc = if idx % 2 = 0 then 0x1770#64 else 0x178c#64 := by
+  have upc : u.pc = if idx % 2 = 0 then 0x1750#64 else 0x176c#64 := by
     simp only [hu, Result.toState_pc, c5.res, E.eval, BinOp.eval, CmpOp.eval, h.x23]
     rw [and1 idx (by omega)]
     rcases Nat.mod_two_eq_zero_or_one idx with h0 | h0 <;> rw [h0] <;> rfl
@@ -895,23 +897,23 @@ theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h :
 
 structure Top (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
-  pc : s.pc = 0x1828#64
+  pc : s.pc = 0x1808#64
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
   fst : NodeRegs s .x18 .x19 .x20 q.1
   snd : NodeRegs s .x25 .x26 .x27 q.2
 
 structure Root (e : Env gd p) (q : Node × Node) (s : MachineState) : Prop where
   md : Mid e 0 0 0 s
-  pc : s.pc = 0x17cc#64
+  pc : s.pc = 0x17ac#64
   fst : NodeRegs s .x12 .x13 .x14 q.1
   snd : NodeRegs s .x15 .x16 .x17 q.2
 def TopQ (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop := if r = 0 then Root e q s else Top e r q s
 
-theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17a4#64)
+theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1784#64)
     (h1 : NodeRegs s .x12 .x13 .x14 q.1) (h2 : NodeRegs s .x15 .x16 .x17 q.2) (hr : r < 15) (hd : d < 4) (hi : idx < 4096) :
     ∃ t k, k ≤ 10 ∧ Steps Survive.verifyImage s k k t ∧
       if r ≠ 0 ∧ d = 0 then Top e r q t
-      else Mid e r d (idx / 2) t ∧ t.pc = 0x17cc#64 ∧ NodeRegs t .x12 .x13 .x14 q.1 ∧ NodeRegs t .x15 .x16 .x17 q.2 := by
+      else Mid e r d (idx / 2) t ∧ t.pc = 0x17ac#64 ∧ NodeRegs t .x12 .x13 .x14 q.1 ∧ NodeRegs t .x15 .x16 .x17 q.2 := by
   have st1 := blk 127 2 c7 rfl (by decide) s hpc (by simp [Result.obligs, c7.res, Oblig.all])
   set u := c7.res.toState s with hu
   have ur : RegsPreserved [.x23] s u := resRegs rfl s
@@ -921,7 +923,7 @@ theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState
     exact shr1 idx (by omega)
   have hMu : Mid e r d (idx / 2) u :=
     ⟨h.lv.step ur (memAll um) (by decide), (ur _ (by decide)).trans h.x25, u23, (ur _ (by decide)).trans h.x26, (ur _ (by decide)).trans h.x27⟩
-  have upc : u.pc = if d = 0 then 0x17ac#64 else 0x17cc#64 := by
+  have upc : u.pc = if d = 0 then 0x178c#64 else 0x17ac#64 := by
     simp only [hu, Result.toState_pc, c7.res, E.eval, CmpOp.eval, h.x26]
     clear * - hd; revert d; decide
   have u1 : NodeRegs u .x12 .x13 .x14 q.1 := ⟨(ur _ (by decide)).trans h1.1, (ur _ (by decide)).trans h1.2.1, (ur _ (by decide)).trans h1.2.2⟩
@@ -936,7 +938,7 @@ theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState
   set v := c8.res.toState u with hv
   have vr : RegsPreserved [] u v := resRegs rfl u
   have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-  have vpc : v.pc = if r = 0 then 0x17cc#64 else 0x17b0#64 := by
+  have vpc : v.pc = if r = 0 then 0x17ac#64 else 0x1790#64 := by
     simp only [hv, Result.toState_pc, c8.res, E.eval, CmpOp.eval, hMu.lv.x9]
     clear * - hr; revert r; decide
   have hMv : Mid e r d (idx / 2) v := hMu.step vr (memAll vm) (by decide)
@@ -956,20 +958,20 @@ theorem lvlD {e : Env gd p} {r d idx : Nat} {q : Node × Node} {s : MachineState
   · refine ⟨?_, ?_, ?_⟩ <;> simp only [hw, Result.toState_getReg, c9.res, RegFile.get, E.eval, v1.1, v1.2.1, v1.2.2]
   · refine ⟨?_, ?_, ?_⟩ <;> simp only [hw, Result.toState_getReg, c9.res, RegFile.get, E.eval, v2.1, v2.2.1, v2.2.2]
 
-theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1808#64) (hr : r < 15) (hd : d < 4)
+theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17e8#64) (hr : r < 15) (hd : d < 4)
     (ans : BitVec 256) (hm : s.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
       s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
-    ∃ t k c, k ≤ 22 ∧ c ≤ 22 ∧ Steps Survive.verifyImage s k c t ∧ Mid e r d idx t ∧ t.pc = 0x1820#64 ∧
+    ∃ t k c, k ≤ 22 ∧ c ≤ 22 ∧ Steps Survive.verifyImage s k c t ∧ Mid e r d idx t ∧ t.pc = 0x1800#64 ∧
       NodeRegs t .x10 .x11 .x12 (if r = 0 ∧ d = 0 then merkleNodeOf ans else chainNodeOf ans) := by
   have st1 := blk 152 2 c11 rfl (by decide) s hpc (by simp [Result.obligs, c11.res, Oblig.all])
   set u := c11.res.toState s with hu
   have ur : RegsPreserved [.x5] s u := resRegs rfl s
   have um : ∀ a, u.getMem a = s.getMem a := resMem rfl s
   have hMu : Mid e r d idx u := h.step ur (memAll um) (by decide)
-  have upc : u.pc = if r = 0 ∧ d = 0 then 0x1810#64 else 0x1818#64 := by
+  have upc : u.pc = if r = 0 ∧ d = 0 then 0x17f0#64 else 0x17f8#64 := by
     simp only [hu, Result.toState_pc, c11.res, E.eval, BinOp.eval, CmpOp.eval, h.lv.x9, h.x26]
-    exact (by decide : ∀ r < 15, ∀ d < 4, (if (BitVec.ofNat 64 r ||| BitVec.ofNat 64 d != 0#64) = true then 0x1818#64 else 0x1810#64) =
-      if r = 0 ∧ d = 0 then 0x1810#64 else 0x1818#64) r hr d hd
+    exact (by decide : ∀ r < 15, ∀ d < 4, (if (BitVec.ofNat 64 r ||| BitVec.ofNat 64 d != 0#64) = true then 0x17f8#64 else 0x17f0#64) =
+      if r = 0 ∧ d = 0 then 0x17f0#64 else 0x17f8#64) r hr d hd
   simp only [← um] at hm
   clear_value u
   split_ifs at upc ⊢ with h0
@@ -977,7 +979,7 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     set v := c12.res.toState u with hv
     have vr : RegsPreserved [.x1] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have v1 : v.getReg .x1 = 0x1814#64 := by simp only [hv, Result.toState_getReg, c12.res, RegFile.get, E.eval]
+    have v1 : v.getReg .x1 = 0x17f4#64 := by simp only [hv, Result.toState_getReg, c12.res, RegFile.get, E.eval]
     have vpc : v.pc = Survive.VF_PC_hout_nodem := rfl
     have hMv : Mid e r d idx v := hMu.step vr (memAll vm) (by decide)
     simp only [← vm] at hm
@@ -992,7 +994,7 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     set v := c14.res.toState u with hv
     have vr : RegsPreserved [.x1, .x13] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have v1 : v.getReg .x1 = 0x1820#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
+    have v1 : v.getReg .x1 = 0x1800#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
     have v13 : v.getReg .x13 = 135#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
     have vpc : v.pc = Survive.VF_PC_hout_node_c1 := rfl
     have hMv : Mid e r d idx v := hMu.step vr (memAll vm) (by decide)
@@ -1001,35 +1003,35 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     obtain ⟨t, st3, tpc, t1, t2, t3, tr, tm⟩ := Survive.houtNodeChain_specVf Survive.loadAt Survive.codeAt_VF_hout_node_c1 v vpc ans v13 hm.1 hm.2.1 hm.2.2
     exact ⟨t, _, _, by decide, by decide, (st1.trans st2).trans st3, hMv.step tr (memAll tm) (by decide), by rw [tpc, v1]; rfl, t1, t2, t3⟩
 
-theorem nodeH {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17cc#64) (hr : r < 15) (hd : d < 4) (hi : idx < 4096) :
-    ∃ t, Steps Survive.verifyImage s 10 10 t ∧ RegsPreserved [.x5, .x10, .x11] s t ∧ Mid e r d idx t ∧ t.pc = (if r = 0 ∧ d = 3 then 0x17f4#64 else 0x1804#64) ∧
+theorem nodeH {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17ac#64) (hr : r < 15) (hd : d < 4) (hi : idx < 4096) :
+    ∃ t, Steps Survive.verifyImage s 10 10 t ∧ RegsPreserved [.x5, .x10, .x11] s t ∧ Mid e r d idx t ∧ t.pc = (if r = 0 ∧ d = 3 then 0x17d4#64 else 0x17e4#64) ∧
       t.getReg .x10 = packHdr0 0 KIND_BGS_NODE r idx d 0 0 ∧ t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) := by
   have st1 := blk 137 10 c10 rfl (by decide) s hpc (by simp [Result.obligs, c10.res, Oblig.all])
   have ur : RegsPreserved [.x5, .x10, .x11] s (c10.res.toState s) := resRegs rfl s
   refine ⟨_, st1, ur, h.step ur (memAll (resMem rfl s)) (by decide), ?_, ?_, ?_⟩
   · simp only [Result.toState_pc, c10.res, E.eval, BinOp.eval, CmpOp.eval, h.lv.x9, h.x26]
-    exact (by decide : ∀ r < 15, ∀ d < 4, (if (BitVec.ofNat 64 r ||| (BitVec.ofNat 64 d ^^^ 3#64) != 0#64) = true then 0x1804#64 else 0x17f4#64) =
-      if r = 0 ∧ d = 3 then 0x17f4#64 else 0x1804#64) r hr d hd
+    exact (by decide : ∀ r < 15, ∀ d < 4, (if (BitVec.ofNat 64 r ||| (BitVec.ofNat 64 d ^^^ 3#64) != 0#64) = true then 0x17e4#64 else 0x17d4#64) =
+      if r = 0 ∧ d = 3 then 0x17d4#64 else 0x17e4#64) r hr d hd
   · simp only [Result.toState_getReg, c10.res, RegFile.get, E.eval, BinOp.eval, h.lv.x9, h.x23, h.x26, BitVec.reduceToNat, Nat.reduceMod]
     rw [show (BitVec.ofNat 64 r <<< 12) + 1280#64 = 1280#64 ||| (BitVec.ofNat 64 r <<< 12) by
       clear * - hr; revert r; decide +kernel]
     exact hdrNode r idx d (by omega) hi (by omega)
   · exact (show (c10.res.toState s).getReg .x11 = s.getReg .x24 by simp only [Result.toState_getReg, c10.res, RegFile.get, E.eval]).trans h.lv.x24
 
-theorem nodeT {e : Env gd p} {r d idx i1 n : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1804#64)
+theorem nodeT {e : Env gd p} {r d idx i1 n : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17e4#64)
     (h10 : s.getReg .x10 = packHdr0 0 KIND_BGS_NODE r i1 d n 0) (h11 : s.getReg .x11 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)))
     (h1 : NodeRegs s .x12 .x13 .x14 l) (h2 : NodeRegs s .x15 .x16 .x17 r') (hr : r < 15) (hd : d < roundL r) :
     Sim s (do let ans ← hQuery (wireCircuit 1 le_rfl KIND_BGS_NODE r (bgsWord1 gd.pos.nat 0 (gd.owner r)) i1 d n [l, r'])
               pure (if r = 0 ∧ d = 0 then merkleNodeOf ans else chainNodeOf ans)) (1 + (20 + (22 + (7 + 0)))) (1 + 0) (fun t nd =>
       Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 idx ∧ t.getReg .x25 = BitVec.ofNat 64 (roundL r - d) ∧ NodeRegs t .x18 .x19 .x20 nd ∧
-        (r = 0 ∧ d = 0 → InMerkle nd) ∧ t.pc = if d = 0 then 0x1828#64 else 0x16bc#64) := by
+        (r = 0 ∧ d = 0 → InMerkle nd) ∧ t.pc = if d = 0 then 0x1808#64 else 0x169c#64) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have st1 := blk 151 1 c10j rfl (by decide) s hpc (by simp [Result.obligs, c10j.res, Oblig.all])
   set u := c10j.res.toState s with hu
   have ur : RegsPreserved [.x1] s u := resRegs rfl s
   have hMu : Mid e r d idx u := h.step ur (memAll (resMem rfl s)) (by decide)
   have upc : u.pc = Survive.VF_PC_hash_merge_m := rfl
-  have u1 : u.getReg .x1 = 0x1808#64 := by simp only [hu, Result.toState_getReg, c10j.res, RegFile.get, E.eval]
+  have u1 : u.getReg .x1 = 0x17e8#64 := by simp only [hu, Result.toState_getReg, c10j.res, RegFile.get, E.eval]
   have u10 := (ur .x10 (by decide)).trans h10
   have u11 := (ur .x11 (by decide)).trans h11
   have ul : NodeRegs u .x12 .x13 .x14 l := ⟨(ur _ (by decide)).trans h1.1, (ur _ (by decide)).trans h1.2.1, (ur _ (by decide)).trans h1.2.2⟩
@@ -1055,10 +1057,10 @@ theorem nodeT {e : Env gd p} {r d idx i1 n : Nat} {l r' : Node} {s : MachineStat
     · rw [if_pos hd0, decide_eq_false (by omega)]; rfl
     · rw [if_neg hd0, decide_eq_true (by omega)]; rfl
 
-theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17cc#64)
+theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x17ac#64)
     (h1 : NodeRegs s .x12 .x13 .x14 l) (h2 : NodeRegs s .x15 .x16 .x17 r') (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) (hd0 : d ≠ 0) :
     Sim s (ftsNodeM gd.pos.nat r (gd.owner r) d idx (p.non 4) l r') (10 + (4 + (1 + (20 + (22 + (7 + 0)))))) (1 + 0) (fun t nd =>
-      Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 idx ∧ t.getReg .x25 = BitVec.ofNat 64 (roundL r - d) ∧ NodeRegs t .x18 .x19 .x20 nd ∧ t.pc = 0x16bc#64) := by
+      Lv e r t ∧ t.getReg .x23 = BitVec.ofNat 64 idx ∧ t.getReg .x25 = BitVec.ofNat 64 (roundL r - d) ∧ NodeRegs t .x18 .x19 .x20 nd ∧ t.pc = 0x169c#64) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   obtain ⟨t, st, tr, hM, tpc, t10, t11⟩ := nodeH h hpc hr (by omega) hi
   have hl : NodeRegs t .x12 .x13 .x14 l := ⟨(tr _ (by decide)).trans h1.1, (tr _ (by decide)).trans h1.2.1, (tr _ (by decide)).trans h1.2.2⟩
@@ -1087,7 +1089,7 @@ theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h 
 
 theorem rootN {e : Env gd p} {q : Node × Node} {s : MachineState} (h : Root e q s) :
     Sim s (do let ans ← hQuery (wireRootN gd.pos.nat (gd.owner 0) 0 q.1 q.2); pure (merkleNodeOf ans)) (10 + (4 + (1 + (20 + (22 + (7 + 0)))))) (1 + 0)
-      (fun t nd => Lv e 0 t ∧ NodeRegs t .x18 .x19 .x20 nd ∧ InMerkle nd ∧ t.pc = 0x1828#64) := by
+      (fun t nd => Lv e 0 t ∧ NodeRegs t .x18 .x19 .x20 nd ∧ InMerkle nd ∧ t.pc = 0x1808#64) := by
   obtain ⟨t, st, tr, hM, tpc, t10, t11⟩ := nodeH h.md h.pc (by decide) (by decide) (by decide)
   rw [if_neg (by decide)] at tpc
   have g := nodeT hM tpc t10 t11
@@ -1102,7 +1104,7 @@ def wk (gd : GoodDigest) (r : Nat) (ds : List Nat) : Nat → Nat
 theorem level {e : Env gd p} {r d idx K B : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
     (hi : idx < 2 ^ (d + 1))
     (hrec : ∀ nd t, d ≠ 0 → Lv e r t → t.getReg .x23 = BitVec.ofNat 64 (idx / 2) → t.getReg .x25 = BitVec.ofNat 64 (roundL r - d) →
-      NodeRegs t .x18 .x19 .x20 nd → t.pc = 0x16bc#64 →
+      NodeRegs t .x18 .x19 .x20 nd → t.pc = 0x169c#64 →
       Sim t (ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (p.non 4) (gd.ch.digitsAt gd.pos.U r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) d (idx / 2) nd) K B (fun t q => TopQ e r q t)) :
     Sim s (ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (p.non 4) (gd.ch.digitsAt gd.pos.U r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (d + 1) idx cur)
       (128 + 21 * (CodeW.capAt gd.pos.U (gd.owner r) r d + (gd.ch.digitsAt gd.pos.U r).getD d 0) + ((if d = 0 then 0 else 64) + K)) ((if d = 0 then 0 else 1) + (CodeW.capAt gd.pos.U (gd.owner r) r d + (gd.ch.digitsAt gd.pos.U r).getD d 0) + B) (fun t q => TopQ e r q t) := by

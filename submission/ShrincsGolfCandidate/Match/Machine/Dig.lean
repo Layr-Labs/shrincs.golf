@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -61,18 +63,18 @@ theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestIn
 
 theorem codeAt_decodeHmsgFields :
     CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fields := by
-  have eq : (routineWords.drop 134).take 79 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
+  have eq : (routineWords.drop 132).take 79 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
   rw [← eq]
-  exact CodeAt.sub codeAt_routines 134 79 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 132 79 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x13e4#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x13cc#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 42).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 42 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1400#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x13e8#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 49).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 49 21 (by rw [helperWords_length]; decide)
@@ -101,18 +103,17 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x1e0000ef#32, 0x06050c63#32, 0x00058413#32, 0x294000ef#32, 0x32c0106f#32]
-private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 21) digestCalls := by
-  have eq : (entryWords.drop 21).take 5 = digestCalls := by decide +kernel
+  [0x1cc000ef#32, 0x00058413#32, 0x27c000ef#32, 0x3000106f#32]
+private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 20) digestCalls := by
+  have eq : (entryWords.drop 20).take 4 = digestCalls := by decide +kernel
   rw [← eq]
-  exact CodeAt.sub codeAt_entryWords 21 5 (by decide)
+  exact CodeAt.sub codeAt_entryWords 20 4 (by decide)
 
-shrincs_block callGate := symRun {} (digestCalls.take 1) (entryPC 21) 1
-shrincs_block gateResult := symRun {} ((digestCalls.drop 1).take 1) (entryPC 22) 1
-shrincs_block callFields := symRun {} ((digestCalls.drop 2).take 2) (entryPC 23) 2
-shrincs_block jumpTop := symRun {} (digestCalls.drop 4) (entryPC 25) 1
+shrincs_block callGate := symRun {} (digestCalls.take 1) (entryPC 20) 1
+shrincs_block callFields := symRun {} ((digestCalls.drop 1).take 2) (entryPC 21) 2
+shrincs_block jumpTop := symRun {} (digestCalls.drop 3) (entryPC 23) 1
 
-theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 21)
+theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 20)
     (hro : RodataAt s) (hout : HoutAt s a) (ha : s.getReg .x10 = 0x1000#64) :
     ∃ t k cyc, k ≤ 324 ∧ cyc ≤ 430 ∧ Steps verifyImage s k cyc t ∧
       RegsPreserved allClob s t ∧ MemEqOutside digestRange s t ∧
@@ -122,30 +123,25 @@ theorem digest_spec (s : MachineState) (a : BitVec 256) (hp : s.pc = entryPC 21)
           t.getReg .x8 = BitVec.ofNat 64 carry := by
   have st := symRun_sound callGate (CodeAt.sub codeAt_digestCalls 0 1 (by decide)) s hp trivial
   have rs : RegsPreserved allClob s (callGate.res.toState s) := SymState.regsPreserved rfl s _
-  obtain ⟨x, i, c, hi, hc, sx, ⟨px, rx, mx⟩, gate⟩ :=
+  obtain ⟨x, i, c, hi, hc, sx, gate⟩ :=
     checkHmsg_spec (callGate.res.toState s) rfl a hro hout ha
-  have pc : x.pc = entryPC 22 := px.trans (by change entryPC 22 &&& ~~~1#64 = _; decide)
-  have sb := symRun_sound gateResult (CodeAt.sub codeAt_digestCalls 1 1 (by decide)) x pc trivial
-  have pb : (gateResult.res.toState x).pc = if x.getReg .x10 == 0#64 then VF_PC_vf_fail else entryPC 23 := rfl
-  have rb : RegsPreserved allClob s (gateResult.res.toState x) := by
-    exact (rs.trans rx (c := allClob) (fun _ h => h) (by decide)).trans
-      (show RegsPreserved [] x (gateResult.res.toState x) from SymState.regsPreserved rfl x _) (fun _ h => h) (by decide)
-  have mb : ∀ m, (gateResult.res.toState x).getMem m = s.getMem m := fun m => mx m (by simp)
-  have pre : Steps verifyImage s (1+i+1) (1+c+1) (gateResult.res.toState x) := (st.trans sx).trans sb
+  have pre : Steps verifyImage s (1+i) (1+c) x := st.trans sx
   rcases hd : decodeHMsg a with _ | ⟨gd,carry⟩ <;> rw [hd] at gate
-  · rw [show x.getReg .x10 = 0#64 from gate, if_pos (by decide)] at pb
-    exact ⟨_, _, _, by omega, by omega, pre, rb, fun m _ => mb m, pb⟩
-  obtain ⟨ok, hcarry, h3, h2⟩ := gate
-  rw [ok, if_neg (by decide)] at pb
-  let y := callFields.res.toState (gateResult.res.toState x)
-  have sy : Steps verifyImage (gateResult.res.toState x) 2 2 y :=
-    symRun_sound callFields (CodeAt.sub codeAt_digestCalls 2 2 (by decide)) _ pb trivial
-  have ry : RegsPreserved allClob (gateResult.res.toState x) y := SymState.regsPreserved rfl _ _
+  · obtain ⟨px, rx, mx⟩ := gate
+    exact ⟨_, _, _, by omega, by omega, pre, rs.trans rx (c := allClob) (fun _ h => h) (by decide), fun m _ => mx m, px⟩
+  obtain ⟨⟨px, rx, mx⟩, hcarry, h3, h2⟩ := gate
+  have pb : x.pc = entryPC 21 := px.trans (by change entryPC 21 &&& ~~~1#64 = _; decide)
+  have rb : RegsPreserved allClob s x := rs.trans rx (c := allClob) (fun _ h => h) (by decide)
+  have mb : ∀ m, x.getMem m = s.getMem m := fun m => mx m (by simp)
+  let y := callFields.res.toState x
+  have sy : Steps verifyImage x 2 2 y :=
+    symRun_sound callFields (CodeAt.sub codeAt_digestCalls 1 2 (by decide)) _ pb trivial
+  have ry : RegsPreserved allClob x y := SymState.regsPreserved rfl _ _
   have hy : HoutAt y a := fun j hj => (mb _).trans (hout j hj)
   obtain ⟨z, j, d, hj, hd', sz, ⟨pz, rz, mz⟩, dg⟩ := decodeHmsgFields_spec y rfl a gd carry hy hd h3 h2
-  have pz' : z.pc = entryPC 25 := pz.trans (by change entryPC 25 &&& ~~~1#64 = _; decide)
+  have pz' : z.pc = entryPC 23 := pz.trans (by change entryPC 23 &&& ~~~1#64 = _; decide)
   have sj : Steps verifyImage z 1 1 (jumpTop.res.toState z) :=
-    symRun_sound jumpTop (CodeAt.sub codeAt_digestCalls 4 1 (by decide)) _ pz' trivial
+    symRun_sound jumpTop (CodeAt.sub codeAt_digestCalls 3 1 (by decide)) _ pz' trivial
   have rj : RegsPreserved [] z (jumpTop.res.toState z) := SymState.regsPreserved rfl _ _
   have rsy := rb.trans ry (c := allClob) (fun _ h => h) (fun _ h => h)
   refine ⟨_, _, _, ?_, ?_, ((pre.trans sy).trans sz).trans sj,
@@ -173,7 +169,7 @@ private theorem top_code (i n : Nat) (h : i+n ≤ 27) :
     CodeAt verifyImage (topPC i) (topCut i n) := CodeAt.sub codeAt_top i n h
 
 shrincs_block topCheck := follow {} (topPC 0) (topCut 0 6) SymState.init [(mulPC,mulBody),(topPC 6,topCut 6 7)]
-shrincs_block topBad := symRun {} [0xeddfe06f#32] 0x21f4#64 1
+shrincs_block topBad := symRun {} [0xef5fe06f#32] 0x21c4#64 1
 shrincs_block topWrite := follow {} (topPC 13) (topCut 13 2) SymState.init [(mulPC,mulBody),(topPC 15,topCut 15 12)]
 
 theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
@@ -183,7 +179,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     ∃ t, Steps verifyImage s 18 27 t ∧ RegsPreserved leafClob s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x5 = 0x1000#64 ∧ t.getReg .x6 = BitVec.ofNat 64 u ∧
       t.getReg .x7 = BitVec.ofNat 64 (u / 2^64) ∧
-      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x21f4#64 := by
+      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x21c4#64 := by
   intro u
   let t := topCheck.res.toState s
   have st := follow_run topCheck (top_code 0 6 (by decide)) ⟨mulAt,top_code 6 7 (by decide),trivial⟩ s hp (by
@@ -206,7 +202,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     rw [BitVec.add_comm (b*f), ea, eb, h8]
     exact mul.2.1
   refine ⟨t, st, SymState.regsPreserved rfl _ _, fun _ => rfl, rfl, lo, hi, ?_⟩
-  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x21f4#64 else topPC 13 := rfl
+  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x21c4#64 else topPC 13 := rfl
   have range : u / 2^64 < topLimitHigh ↔ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
     rw [topSlot_range]; unfold topLimitHigh; omega
   rw [pc, hi, hro.topLimit, Dig.bv_ult_nat (by omega) (by decide)]
@@ -225,7 +221,7 @@ private theorem pkResidue (s : MachineState) (pk : PublicKey) (hk : PkInMem s pk
 theorem top_write (s : MachineState) (pk : PublicKey) (u : Nat)
     (hp : s.pc = topPC 13) (h5 : s.getReg .x5 = 0x1000#64) (hk : PkInMem s pk) (hl : s.getReg .x6 = BitVec.ofNat 64 u)
     (hh : s.getReg .x7 = BitVec.ofNat 64 (u / 2^64)) :
-    ∃ t, Steps verifyImage s 19 37 t ∧ t.pc = entryPC 26 ∧ RegsPreserved leafClob s t ∧
+    ∃ t, Steps verifyImage s 19 37 t ∧ t.pc = entryPC 24 ∧ RegsPreserved leafClob s t ∧
       MemEqOutside [(0x3520,0x3538)] s t ∧ TopSlot t pk u ∧ t.getReg .x5 = 0x1000#64 := by
   let t := topWrite.res.toState s
   have st := follow_run topWrite (top_code 13 2 (by decide)) ⟨mulAt,top_code 15 12 (by decide),trivial⟩ s hp (by
@@ -252,7 +248,7 @@ theorem top_spec (s : MachineState) (pk : PublicKey) (r c : Nat)
       RegsPreserved leafClob s t ∧ MemEqOutside [(0x3520,0x3538)] s t ∧
       match authTopJoin r c with
       | none => t.pc = VF_PC_vf_fail
-      | some u => t.pc = entryPC 26 ∧ TopSlot t pk u ∧ t.getReg .x5 = 0x1000#64 ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
+      | some u => t.pc = entryPC 24 ∧ TopSlot t pk u ∧ t.getReg .x5 = 0x1000#64 ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
   obtain ⟨x, st, rx, mx, x5, lo, hi, pc⟩ := top_check s r c hr hc hp hro hw h8
   by_cases h : (r * HMSG_T + c) * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX
   · rw [if_pos h] at pc

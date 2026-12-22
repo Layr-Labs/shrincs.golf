@@ -1,3 +1,7 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): signer 19,468 B (4,475 words).
+-- Modified 2026-12-22 (Yukon, HTV: verify -16 B; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and stub peepholes on 14bfdedf (jackylee0424); addresses relinked; ours): verify 8,429 -> 8,385 B (1,877 words + 877 data bytes)
+-- Modified 2026-12-22 (Yukon, ASK: the route's ask copy (0x2d30) jumps to the walk's (0x331c), whose put entry it shares; prepareCode words 207..217 moved into the freed words; ours): signer -40 B (code -10 words).
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): signer 20,216 B (code 4,662 words), A = 32,080.
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): signer 20,648 B (code 4,770 words), A = 32,512.
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): signer 20,984 B (code 4,854 words), A = 32,848.
@@ -92,23 +96,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The header ends the signer image (Yukon R-b: the packer sits at 0x19f8); its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 3096 + 19548 + 8429
+def SignerCode.bytes : Nat := 3096 + 19468 + 8369
 
 open Survive Sr.UO.Retry in
 
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
       S54Kg.emuKeygenImage.data.length = 2496) ∧
-    (src.parts.image.code.length = 4499 ∧ src.parts.image.data.length = 1552) ∧
-    (Survive.verifyImage.code.length = 1888 ∧ Survive.verifyImage.data.length = 877) := by
-  have data : src.parts.image.data.length = 1552 :=
-    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.moved_fits src.gap_bgp)).2.2
-  have size : src.parts.image.byteSize = 19548 := src.sign_byteSize
+    (src.parts.image.code.length = 4475 ∧ src.parts.image.data.length = 1568) ∧
+    (Survive.verifyImage.code.length = 1873 ∧ Survive.verifyImage.data.length = 877) := by
+  have data : src.parts.image.data.length = 1568 :=
+    (src.parts.base_addrs (Signer.parts_fit src.length src.limit src.moved_fits)).2.2
+  have size : src.parts.image.byteSize = 19468 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 4499 :=
+  have code : src.parts.image.code.length = 4475 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1552 =
-        4 * 4499 + 1552 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 1568 =
+        4 * 4475 + 1568 from size))
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

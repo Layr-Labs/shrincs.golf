@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: relinked; ours)
 -- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, Rodec: 81 rank words at image end; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
@@ -65,33 +67,33 @@ set_option maxHeartbeats 1800000
 /-- Yukon V14 (RKursatV, submission b9562a43): the first six prepare words sit in `ht_verify`'s dead words at 0x1bb8 and
 0x1c4c, chained by jumps; 0x2b18 holds the marker store before the row seeds. -/
 def prepACode : List (BitVec 32) := [0x00010413#32, 0x00ff54b7#32, 0xa4048493#32, 0x0880006f#32]
-shrincs_block prepABlock := symRun {} prepACode 0x1bb8#64 4
-def prepBCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x6c10006f#32]
-shrincs_block prepBBlock := symRun {} prepBCode 0x1c4c#64 4
+shrincs_block prepABlock := symRun {} prepACode 0x1b98#64 4
+def prepBCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x6a90006f#32]
+shrincs_block prepBBlock := symRun {} prepBCode 0x1c2c#64 4
 def prepareCode : List (BitVec 32) := [0x0075b023#32]
 
 /-- Yukon V-t: the generator glue.  At 0x18e0 (`bgs_verify`'s dead words): x30 = 32768, x31 = 72, x10 = 0xff4000
 and the jump to 0x1fd0 (the packed-key routine's dead words): x10 = 0xff3c90, the odd table (modulus 7, 43 cells),
 x10 += 4 past the odd table's pad cell (Yukon EV), the even table (modulus 6, 54 cells), both by `jal ra,0x2a7c`, then the jump to the prepare words at 0x1bb8. -/
-def glueACode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x6e40006f#32]
-def glueBCode : List (BitVec 32) := [0xc9050513#32, 0x02a00613#32, 0x00700693#32, 0x2a1000ef#32, 0x00450513#32,
-  0x03500613#32, 0x00600693#32, 0x291000ef#32, 0xbc9ff06f#32]
-shrincs_block prepareBlock := symRun {} prepareCode 0x2b18#64 3
+def glueACode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x00ff4537#32, 0x6d40006f#32]
+def glueBCode : List (BitVec 32) := [0xc9050513#32, 0x02a00613#32, 0x00700693#32, 0x299000ef#32, 0x00450513#32,
+  0x03500613#32, 0x00600693#32, 0x289000ef#32, 0xbd9ff06f#32]
+shrincs_block prepareBlock := symRun {} prepareCode 0x2ae0#64 3
 
 def commonSeed : List (BitVec 32) := [0x0074b023#32, 0x00848493#32, 0x01610b13#32]
-shrincs_block seedBlock := symRun {} commonSeed 0x2b40#64 3
+shrincs_block seedBlock := symRun {} commonSeed 0x2b08#64 3
 
 def seedACode : List (BitVec 32) := [0x024000ef#32]
-shrincs_block seedABlock := symRun {} seedACode 0x2b1c#64 4
+shrincs_block seedABlock := symRun {} seedACode 0x2ae4#64 4
 
 def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32, 0x00410b13#32, 0x020000ef#32]
-shrincs_block resumeBBlock := symRun {} resumeBCode 0x2b20#64 4
+shrincs_block resumeBBlock := symRun {} resumeBCode 0x2ae8#64 4
 
 def seedCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32, 0x008000ef#32]
-shrincs_block seedCBlock := symRun {} seedCCode 0x2b30#64 6
+shrincs_block seedCBlock := symRun {} seedCCode 0x2af8#64 6
 
 def toRankCode : List (BitVec 32) := [0x09c0006f#32]
-shrincs_block toRankBlock := symRun {} toRankCode 0x2b3c#64 1
+shrincs_block toRankBlock := symRun {} toRankCode 0x2b04#64 1
 
 private theorem size_sub (w p lo n : Nat) :
     (chunks w p lo n).length = 8*dpStart w p (lo+n+1) - 8*dpStart w p (lo+1) := by
@@ -112,14 +114,14 @@ theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
 
 /-- At 0x185c, in `bgs_verify`'s dead words (Yukon V13; RKursatV, submission b9562a43). -/
 def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0x0910006f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x185c#64 5
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0x0810006f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x183c#64 5
 
-def handoffJCode : List (BitVec 32) := [0xf68ff06f#32]
-shrincs_block handoffJBlock := symRun {} handoffJCode 0x20f4#64 1
+def handoffJCode : List (BitVec 32) := [0xf78ff06f#32]
+shrincs_block handoffJBlock := symRun {} handoffJCode 0x20c4#64 1
 
 def foldExit : List (BitVec 32) := [0x7e10006f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x1ff0#64 2
+shrincs_block foldExitBlock := symRun {} foldExit 0x1fc0#64 2
 
 
 def synthCode := prepareCode ++ seedACode ++ resumeBCode ++ seedCCode ++ toRankCode ++ commonSeed ++
@@ -129,34 +131,34 @@ theorem synth_length : synthCode.length = 122 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
-  prepA : CodeAt im 0x1bb8 prepACode
-  prepB : CodeAt im 0x1c4c prepBCode
-  prepare : CodeAt im 0x2b18 prepareCode
-  seedA : CodeAt im 0x2b1c seedACode
-  resumeB : CodeAt im 0x2b20 resumeBCode
-  seedC : CodeAt im 0x2b30 seedCCode
-  seed : CodeAt im 0x2b40 commonSeed
-  toRank : CodeAt im 0x2b3c toRankCode
-  ranks : CodeAt im 0x2bd8 RankBoot.vsgCode
-  mid : CodeAt im 0x1ec4 RankBoot.Tail.vmidCode
-  fin : CodeAt im 0x20d8 RankBoot.Tail.vendCode
-  early : CodeAt im 0x2870 RankBoot.Tail.vearlyCode
-  late : CodeAt im 0x2ae0 RankBoot.Tail.vlateCode
-  handoffJ : CodeAt im 0x20f4 handoffJCode
-  headH : CodeAt im 0x1084 RankBoot.Tail.headH
-  patchA : CodeAt im 0x13c0 RankBoot.Tail.patchA
-  patchB : CodeAt im 0x1430 RankBoot.Tail.patchB
-  handoff : CodeAt im 0x185c handoffCode
-  glueA : CodeAt im 0x18e0 glueACode
-  glueB : CodeAt im 0x1fd0 glueBCode
+  prepA : CodeAt im 0x1b98 prepACode
+  prepB : CodeAt im 0x1c2c prepBCode
+  prepare : CodeAt im 0x2ae0 prepareCode
+  seedA : CodeAt im 0x2ae4 seedACode
+  resumeB : CodeAt im 0x2ae8 resumeBCode
+  seedC : CodeAt im 0x2af8 seedCCode
+  seed : CodeAt im 0x2b08 commonSeed
+  toRank : CodeAt im 0x2b04 toRankCode
+  ranks : CodeAt im 0x2ba0 RankBoot.vsgCode
+  mid : CodeAt im 0x1e94 RankBoot.Tail.vmidCode
+  fin : CodeAt im 0x20a8 RankBoot.Tail.vendCode
+  early : CodeAt im 0x2838 RankBoot.Tail.vearlyCode
+  late : CodeAt im 0x2aa8 RankBoot.Tail.vlateCode
+  handoffJ : CodeAt im 0x20c4 handoffJCode
+  headH : CodeAt im 0x1078 RankBoot.Tail.headH
+  patchA : CodeAt im 0x13a0 RankBoot.Tail.patchA
+  patchB : CodeAt im 0x1410 RankBoot.Tail.patchB
+  handoff : CodeAt im 0x183c handoffCode
+  glueA : CodeAt im 0x18c0 glueACode
+  glueB : CodeAt im 0x1fa0 glueBCode
 
-theorem schedule {im : Image} (hc : CodeAt im 0x2b18 synthCode)
-    (hga : CodeAt im 0x18e0 glueACode) (hgb : CodeAt im 0x1fd0 glueBCode) (hh : CodeAt im 0x185c handoffCode)
-    (hpa : CodeAt im 0x1bb8 prepACode) (hpb : CodeAt im 0x1c4c prepBCode)
-    (hqh : CodeAt im 0x1084 RankBoot.Tail.headH) (hqa : CodeAt im 0x13c0 RankBoot.Tail.patchA) (hqb : CodeAt im 0x1430 RankBoot.Tail.patchB)
-    (hmid : CodeAt im 0x1ec4 RankBoot.Tail.vmidCode) (hfin : CodeAt im 0x20d8 RankBoot.Tail.vendCode)
-    (hea : CodeAt im 0x2870 RankBoot.Tail.vearlyCode) (hla : CodeAt im 0x2ae0 RankBoot.Tail.vlateCode)
-    (hhj : CodeAt im 0x20f4 handoffJCode) : Schedule im :=
+theorem schedule {im : Image} (hc : CodeAt im 0x2ae0 synthCode)
+    (hga : CodeAt im 0x18c0 glueACode) (hgb : CodeAt im 0x1fa0 glueBCode) (hh : CodeAt im 0x183c handoffCode)
+    (hpa : CodeAt im 0x1b98 prepACode) (hpb : CodeAt im 0x1c2c prepBCode)
+    (hqh : CodeAt im 0x1078 RankBoot.Tail.headH) (hqa : CodeAt im 0x13a0 RankBoot.Tail.patchA) (hqb : CodeAt im 0x1410 RankBoot.Tail.patchB)
+    (hmid : CodeAt im 0x1e94 RankBoot.Tail.vmidCode) (hfin : CodeAt im 0x20a8 RankBoot.Tail.vendCode)
+    (hea : CodeAt im 0x2838 RankBoot.Tail.vearlyCode) (hla : CodeAt im 0x2aa8 RankBoot.Tail.vlateCode)
+    (hhj : CodeAt im 0x20c4 handoffJCode) : Schedule im :=
   ⟨⟨CodeAt.sub hc 13 15 (by decide),CodeAt.sub hc 28 18 (by decide),
      CodeAt.sub hc 46 1 (by decide),CodeAt.sub hc 47 1 (by decide)⟩,
    hpa,hpb,CodeAt.sub hc 0 1 (by decide),CodeAt.sub hc 1 1 (by decide),

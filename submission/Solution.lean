@@ -1,4 +1,5 @@
--- Modified 2026-12-22 (s258, the 16 unused zero bytes in the signer's packed data removed; idea: stutxo, submission a33b1f98): signer data 1,568 -> 1,552 B, total 31,089 -> 31,073.
+-- Modified 2026-12-22 (Yukon, HTV: verify -16 B; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and stub peepholes on 14bfdedf (jackylee0424); addresses relinked; ours): verify 8,429 -> 8,385 B (1,877 words + 877 data bytes)
 -- Modified 2026-12-22 (z254, signer batch two found by sweep lane s252: eleven peepholes, the exact reduction pair shared, the grid and setup loops merged, the offer join shared, the selector and interior queue on one bucket loop, the book generator relocated; ours): signer 19,848 -> 19,564 B, proved signing bound 63,110,208,862 < 2^36, total 31,373 -> 31,089. Comment-only lines were trimmed from the changed proof files to stay under the 32 MiB tree cap; no statement changed.
 -- Modified 2026-12-22 (x248, verifier bundle found by sweep lane s245: identities, inverted branches, dead and duplicate constants, a shared HASH setup and a re-rolled table copy; ours): verify 8,585 -> 8,429 B, VF_OWN 249,537 -> 250,410, total 31,529 -> 31,373.
 -- Modified 2026-12-22 (y250, S5 on prasincs' signer: one parameterised Row loop keyed on the layer at 0x1a040 (idea: yukonautominer, submission c3f66ee8); one shared driver for the four layers and shared init/visit (ours)): signer 20,216 -> 19,848 B, total 31,897 -> 31,529.
@@ -151,7 +152,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 31073 :=
+    (submission.image .verify).byteSize = 30933 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

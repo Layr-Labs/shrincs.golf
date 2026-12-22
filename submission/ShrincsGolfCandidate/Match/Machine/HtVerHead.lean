@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
+-- Modified 2026-12-22 (Yukon, B44: relinked; ours)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -44,10 +46,10 @@ shrincs_block b89 := symRun { noAlias := true } (sl 86 2) (pcv 86) 60
 
 theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc = pcv 86)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (V / 2 ^ 64) >>> 56) :
-    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 88 else pcv 222) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 88 else 0x10b8#64) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have st := stp b89 (by decide) s hpc (by simp [Result.obligs, b89.res, Oblig.all])
   refine ⟨_, st, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then pcv 222 else pcv 88) = _
+  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then 0x10b8#64 else pcv 88) = _
   rw [h28, hi_ltk 56 hV, show 135 * 2 ^ (64 + 56) = LEAF_RADIX l from rfl]
   by_cases h : V < LEAF_RADIX l
   · rw [if_pos h, decide_eq_true h]; rfl
@@ -55,7 +57,7 @@ theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc 
 
 shrincs_block b74 := symRun { noAlias := true } (sl 71 15) (pcv 71) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 88 3) (pcv 88) 60
-shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 38).take 4) 0x26c8#64 60
+shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 38).take 4) 0x2690#64 60
 shrincs_block b94 := symRun { noAlias := true } (sl 91 2) (pcv 91) 60
 
 
@@ -256,7 +258,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
     ∃ t n cyc, n ≤ 10861 ∧ cyc ≤ (798 + 37 * htL l + 27 * htV l) ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
-      | none => t.pc = pcv 222
+      | none => BadPC t
       | some (ds, nd) => t.pc = pcv 93 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
   have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
   have hsp := V.spn_spec
@@ -303,7 +305,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have v9 := (rv .x9 (by decide)).trans hR.x9
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
-  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 71 else pcv 222 := by
+  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 71 else 0x10b8#64 := by
     simp only [Result.toState, SymState.toState_pc, b72.res, E.eval, BinOp.eval, CmpOp.eval, v9, v10, mv]
     rw [show s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l) + 64#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT l) from hrow 8 (by decide), bv_uge_eq,
       bv_ofNat_toNat_of_lt c1, bv_ofNat_toNat_of_lt hQ]
@@ -324,7 +326,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   swap
   · rw [if_neg h1] at p3
     simp only [if_neg h1]
-    exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
+    exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, Or.inl p3⟩
   rw [if_pos h1] at p3
   simp only [if_pos h1]
   have hcl : Q % htCarryT l < htCarryT l := Nat.mod_lt _ c3
@@ -376,7 +378,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   swap
   · rw [if_neg h2] at p5r
     simp only [if_neg (show ¬ p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l from h2)]
-    exact ⟨z, _, _, by change 7 + k2 + 2 + 15 + 2 ≤ _; omega, by change 7 + y2 + 2 + b74.res.cycles + 2 ≤ _; omega, s1234, r4', fun a _ => m4' a, p5r⟩
+    exact ⟨z, _, _, by change 7 + k2 + 2 + 15 + 2 ≤ _; omega, by change 7 + y2 + 2 + b74.res.cycles + 2 ≤ _; omega, s1234, r4', fun a _ => m4' a, Or.inl p5r⟩
   rw [if_pos h2] at p5r
   simp only [if_pos (show p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l from h2)]
   obtain ⟨d0, d1, d2⟩ := node_words hfit

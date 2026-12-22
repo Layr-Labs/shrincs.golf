@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified by ty-perbole. Prove the single shared path with two shallow flags and a running adjustment.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): a slot enters a chain of additions that falls into the core; the proof runs chain and core as one block and carries the chain base in x28.
@@ -145,7 +146,7 @@ private def BlockOK (f : Fin 4) (i : Nat) : Prop :=
     rf.get .x15 = .c (adj15 f (i+1))
 
 private theorem slot_bounds : ∀ (f : Fin 4) (i : Fin 36),
-    pathSlotAt f i.val + pathPreLen f i.val ≤ 69 ∧ pathMainAt f i.val + pathItemLen f i.val ≤ 69 := by
+    pathSlotAt f i.val + pathPreLen f i.val ≤ 68 ∧ pathMainAt f i.val + pathItemLen f i.val ≤ 68 := by
   decide +kernel
 
 private theorem pre_code (f : Fin 4) {i : Nat} (hi : i < 36) :
@@ -398,20 +399,20 @@ private theorem path_prefix {s : MachineState} {raw : Sig} {sg : ParsedSig} (p :
       exact keep_slot (old j (by omega)) (by omega) (fun a h => keep a (.inl (by unfold mnodeA at *; omega)))
 
 private theorem path_return (f : Fin 4) (s : MachineState) (hp : s.pc = slotPC f 36) :
-    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
-      RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps verifyImage s 1 1 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      RegsPreserved [] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hc : CodeAt verifyImage (slotPC f 36) pathRet := by
     have e : pathSlotAt f 36 = 67 := by fin_cases f <;> rfl
-    have h : (pathRoutes.drop 67).take 2 = pathRet := by decide +kernel
-    have g := CodeAt.sub codeAt_pathRoutes 67 2 (by rw [pathRoutes_length])
+    have h : (pathRoutes.drop 67).take 1 = pathRet := by decide +kernel
+    have g := CodeAt.sub codeAt_pathRoutes 67 1 (by rw [pathRoutes_length])
     rw [h] at g
     rw [slotPC, e]
     exact g
-  let r : Result := ⟨⟨RegFile.init.set .x10 (.c 1#64), [], []⟩,
-    .bin .and (.reg .x1) (.c (~~~1#64)), .jump, 2, 2⟩
-  have h : symRun {} pathRet (slotPC f 36) 2 = some r := rfl
+  let r : Result := ⟨⟨RegFile.init, [], []⟩,
+    .bin .and (.reg .x1) (.c (~~~1#64)), .jump, 1, 1⟩
+  have h : symRun {} pathRet (slotPC f 36) 1 = some r := rfl
   have st := symRun_sound h hc s hp (by simp [Result.obligs, r, Oblig.all])
-  exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
+  exact ⟨_, st, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
 
 theorem pathSlots_spec : PathSpec := by
   intro s raw sg p hp h5 hs hd h1 h3 hg
@@ -423,9 +424,9 @@ theorem pathSlots_spec : PathSpec := by
   obtain ⟨v, stv, pv, rv, _, _, _, _, _, _, _, mv, slots⟩ := path_prefix p pu
     ((keep_sig mu (by decide) (by decide)).trans hs) hd u8 u9 u18 gu u5 u19 u28 u17 u29
       (by rw [adj15_init]; exact u15) 36 le_rfl
-  obtain ⟨t, stt, pt, ok, rt, mt⟩ := path_return (route p) v pv
+  obtain ⟨t, stt, pt, rt, mt⟩ := path_return (route p) v pv
   have hle := stepsTo_le (route p)
-  refine ⟨t, _, _, ?_, ?_, (st.trans stv).trans stt, ⟨?_, ?_, ?_⟩, ok, ?_⟩
+  refine ⟨t, _, _, ?_, ?_, (st.trans stv).trans stt, ⟨?_, ?_, ?_⟩, ?_⟩
   · omega
   · omega
   · rw [pt, rv .x1 (by decide), ra]

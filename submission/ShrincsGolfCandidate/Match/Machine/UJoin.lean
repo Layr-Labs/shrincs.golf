@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): dequeue 45, price 96 per fresh pair.
 -- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18): the lower search's old walk entry jumps to the re-entry trampoline (`Shared.reenter`: x1 = 0x3388 and the shared walk); the shared walk is a `WalkW` (`Shared.walk`, xp 2, x1 = 0x3388); a round starts at the walk with x1 set (`try_shared`), a restart re-enters through `restPC` (price 92 per round).
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `Shared.walk` `xp = 7`.
@@ -737,7 +738,7 @@ theorem Valid.slab (v : J.Valid) {i k x : Nat} {b : PSt} {l : Tr}
 theorem dequeue (hc : Linked im) (sh : Shared im) (v : J.Valid) (a : J.State s n j) (live : J.Live s h)
     (hp : s.pc = sharedPC+160) (here : Here s 1) (head : (s.getReg .x6).toNat = headAt s 1)
     (ne : h.q ≠ []) :
-    ∃ t z, z ≤ 44 ∧ Steps im s z z t ∧ Fixed J.d s t ∧
+    ∃ t z, z ≤ 45 ∧ Steps im s z z t ∧ Fixed J.d s t ∧
       J.Live t {h with q := h.q.tail} ∧ Popped J.d J.U J.F n j h t := by
   obtain ⟨l,r,st,qs⟩ := h
   cases qs with
@@ -747,7 +748,7 @@ theorem dequeue (hc : Linked im) (sh : Shared im) (v : J.Valid) (a : J.State s n
     obtain ⟨t0,z0,hz0,run0,pt0,xl0,xr0,reg0,mem0,cur0,_⟩ :=
       take_runW sh.walk s hp v.plan a.desc rows live.tree live.even
         (live.refs.1 p List.mem_cons_self) v.loc.1 (by decide) here a.packet a.tree head
-    rw [if_pos rfl] at pt0
+    replace pt0 := pt0 rfl
     have below := v.below
     obtain ⟨t,run8,pt,g8,m8⟩ := accept_lower hc sh pt0 (lower_ult ((reg0 _ (by decide)).trans a.sp) (by omega))
     have out0 : MemEqOutside (joinRange 1) s t0 := by
@@ -839,7 +840,7 @@ theorem wrQueue (mem : MemEqOutside (rootRange J.F) s t) : MemEqOutside J.writes
 restart pays 41 for popping, 2 for dispatch and 45 for the offer wrapper; Yukon R-e: plus 3 for the
 exit dispatcher; Yukon C18: plus 4 for the re-entry (the entry jump and the trampoline, x1 = 0x3388). -/
 def price (J : Job) (f n j : Nat) (h : HalfP) :=
-  192*(J.space-used h) + 95*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
+  192*(J.space-used h) + 96*f + 58*n + 13800*(j+1) + 58*max J.l.cap J.r.cap + 300
 
 def Post (J : Job) (s : MachineState) (n : Nat) (h : HalfP)
     (t : MachineState) (y : Answer) (_cost calls : Nat) :=

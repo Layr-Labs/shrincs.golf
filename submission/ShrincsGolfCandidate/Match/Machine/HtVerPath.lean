@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
 -- Modified 2026-12-21 (v234, copy: end pointer for row copies and one final nibble mask in the verifier fold, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 B unchanged, VF_OWN -5,065
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -522,7 +523,7 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 93)
     {ds : List Nat} (ok : WotsOK l ds) (dig : WDigs s ds (htL l)) :
     ∃ t, Steps verifyImage s (covLen l) (covLen l) t ∧
-      t.pc = (if Fold.FoldOK l ds then coveredPC l else pcv 222) ∧
+      t.pc = (if Fold.FoldOK l ds then coveredPC l else 0x21c4#64) ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
       t.getReg .x23 = BitVec.ofNat 64 (tabBase l) ∧ t.getReg .x31 = BitVec.ofNat 64 (htW l * 4) := by
@@ -532,7 +533,7 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
     (fun i hi => (mu _).trans (dig i hi)) 9 le_rfl
   have sd := run_piece decision (by decide) v pv trivial
   let w := decision.res.toState v
-  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else pcv 222 := by
+  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else 0x21c4#64 := by
     change (if (v.getReg .x22 != v.getReg .x7) = true then _ else _) = _
     rw [show v.getReg .x7 = u.getReg .x7 from rv .x7 (by decide), su0.x7, v22]
     by_cases ok' : Fold.FoldOK l ds

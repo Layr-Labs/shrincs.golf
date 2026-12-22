@@ -1,3 +1,7 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): signer -56 B (-14 words).
+-- Modified 2026-12-22 (Yukon, HTV: verify -16 B; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and stub peepholes on 14bfdedf (jackylee0424); addresses relinked; ours): verify 8,429 -> 8,385 B (1,877 words + 877 data bytes)
+-- Modified 2026-12-22 (Yukon, ASK: the route's ask copy (0x2d30) jumps to the walk's (0x331c), whose put entry it shares; prepareCode words 207..217 moved into the freed words; ours): signer -40 B (-10 words).
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): signer 20,216 B (4,662 words), A = 32,080, cycleBound 63,017,082,084.
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer, shared Walk/C18 publishCode, and shared 16w twins unpack; ownerCode tail relocated into freed holes; ours): signer 20,648 B (4,770 words), A = 32,512, cycleBound 63,017,082,084.
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): signer 20,984 B (4,854 words), A = 32,848, cycleBound 63,017,082,084.
@@ -107,7 +111,7 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19548 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19468 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -120,7 +124,7 @@ theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact S54Kg.keygen_valid'
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.moved_fits b.gap_bgp)
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.moved_fits)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) .sign :=
@@ -197,10 +201,10 @@ def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 19548 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 19468 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      31073 :=
+      30933 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

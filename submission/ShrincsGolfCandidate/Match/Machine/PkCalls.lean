@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -525,7 +527,7 @@ theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × 
 recomputation. The two HASH calls and packing are shared with key generation.  Words 8..16, which the
 verifier jumps over, hold the start-up fold-stream body and its exit (Yukon V12; RKursatV, submission b9562a43). -/
 def surviveCode :=
-  (((((((((((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x0280006f#32).set 8 0xc9050513#32).set 9 0x02a00613#32).set 10 0x00700693#32).set 11 0x2a1000ef#32).set 12 0x00450513#32).set 13 0x03500613#32).set 14 0x00600693#32).set 15 0x291000ef#32).set 16 0xbc9ff06f#32
+  (((((((((((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x0280006f#32).set 8 0xc9050513#32).set 9 0x02a00613#32).set 10 0x00700693#32).set 11 0x299000ef#32).set 12 0x00450513#32).set 13 0x03500613#32).set 14 0x00600693#32).set 15 0x289000ef#32).set 16 0xbd9ff06f#32
 
 shrincs_block pSurvive := symRun ⟨true⟩ (surviveCode.take 8) 0x1000#64 60
 shrincs_block p18 := symRun ⟨true⟩ (part 18 15) 0x1000#64 60

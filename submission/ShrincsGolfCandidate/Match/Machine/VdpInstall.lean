@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: relinked; ours)
 -- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, Rodec: rank prefix at 0xfffd28 and +275 steps; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
@@ -60,11 +62,11 @@ variable {im : Image} {s t : MachineState}
 
 abbrev synthSteps := 88568
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x1bb8)
+theorem restore (h : Schedule im) (hp : s.pc = 0x1b98)
     (hs : Stream s) (h2 : s.getReg .x2 = ptr 0) (blank : RankBoot.CwGen.Clean s 0xffcf80)
     (empty : Blank s) (pre0 : DataAt FoldStream.dst 0xff3c90 s)
     (end0 : DataAt RankBoot.vsgCompact 0xfffd28 s) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x20f8 ∧
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x20c8 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by

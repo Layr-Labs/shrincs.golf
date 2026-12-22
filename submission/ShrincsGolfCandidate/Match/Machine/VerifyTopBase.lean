@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the `ht_verify` call block is the single call at entry word 46 (the moves before it are skipped).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -188,22 +190,19 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
 
 abbrev PV (k : Nat) : Word := entryPC k
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 55)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 49)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
 
-shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
-shrincs_block v2 := follow {} (PV 2) ((entryWords.drop 2).take 18) SymState.init [(hashPC,hashBody)]
-shrincs_block v59 := symRun {} ((entryWords.drop 26).take 1) (PV 26) 4
-shrincs_block v60 := symRun {} ((entryWords.drop 27).take 1) (PV 27) 40
-shrincs_block v61 := symRun {} ((entryWords.drop 28).take 1) (PV 28) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 29).take 4) (PV 29) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 39).take 1) (PV 39) 40
-shrincs_block v85 := symRun {} ((entryWords.drop 40).take 1) (PV 40) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 41).take 5) (PV 41) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 49).take 3) (PV 49) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 52).take 3) (PV 52) 40
+shrincs_block v2 := follow {} (PV 1) ((entryWords.drop 1).take 18) SymState.init [(hashPC,hashBody)]
+shrincs_block v59 := symRun {} ((entryWords.drop 24).take 1) (PV 24) 4
+shrincs_block v61 := symRun {} ((entryWords.drop 25).take 1) (PV 25) 40
+shrincs_block v62 := symRun {} ((entryWords.drop 26).take 4) (PV 26) 9
+shrincs_block v78 := symRun {} ((entryWords.drop 36).take 1) (PV 36) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 37).take 5) (PV 37) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 42).take 4) (PV 42) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 47).take 2) (PV 47) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
 
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

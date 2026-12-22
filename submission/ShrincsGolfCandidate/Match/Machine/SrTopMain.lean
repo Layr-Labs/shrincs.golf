@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): the take run's budget 42.
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -413,7 +414,7 @@ theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : L
         omega
       have fixed := f.trans (ask_fixed (d := plan) (by change 1 < 824; decide) reg out)
       have next := (at'.take valid ru ev' idx (fun _ => rfl) out cur).2
-      refine (Amt.steps (k1 := 41) (K := 0) step' hz hz (Amt.pure ?_)).mono
+      refine (Amt.steps (k1 := 42) (K := 0) step' hz hz (Amt.pure ?_)).mono
         (by omega) (fun _ _ _ _ _ g => g)
       exact ⟨back (fixed.descriptors desc),fixed.regs _ (by decide),(fixed.regs _ (by decide)).trans x18,
         (fixed.regs _ (by decide)).trans x22,(fixed.regs _ (by decide)).trans x23,fixed.mem,

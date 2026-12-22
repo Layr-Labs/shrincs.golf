@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: relinked; ours)
 -- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
@@ -89,12 +91,10 @@ theorem block0 (w p : Nat) :
   rfl
 
 
-/-- The packed rows use a pointer comparison for their last branch.
-The link register is preserved throughout the row group. -/
 theorem group {lo b n : Nat} {pc : Word} (he : Engine im)
     (calls : ∀ i < n, Encoded (b+i) w p (lo+i))
     (room : ∀ i < n, d+(8*dpStart w p (lo+i+1) - 8*dpStart w p (lo+1))+3552 ≤ 0xffcf70)
-    (hp : s.pc = 0x2b4c) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
+    (hp : s.pc = 0x2b14) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
     (hs : Stream s) (h2 : s.getReg .x2 = ptr b) (h22 : s.getReg .x22 = ptr (b+n))
     (ra : s.getReg .x1 &&& ~~~1#64 = pc) (n0 : 0 < n) (ee : b+n ≤ 24)
     (h : CellRow s w p lo) (pad : Pad s)
@@ -121,7 +121,7 @@ theorem group {lo b n : Nat} {pc : Word} (he : Engine im)
 theorem seeded {b : Nat} {pc : Word} (he : Engine im)
     (calls : ∀ i < 11, Encoded (b+i) w p (0+i))
     (room : ∀ i < 11, d+8+(8*dpStart w p (0+i+1) - 8*dpStart w p (0+1))+3552 ≤ 0xffcf70)
-    (hp : u.pc = 0x2b4c) (r : u.getReg .x11 = W (scratch 0)) (q : u.getReg .x9 = W (d+8))
+    (hp : u.pc = 0x2b14) (r : u.getReg .x11 = W (scratch 0)) (q : u.getReg .x9 = W (d+8))
     (hs : Stream s) (h2 : u.getReg .x2 = ptr b) (h22 : u.getReg .x22 = ptr (b+11))
     (ra : u.getReg .x1 &&& ~~~1#64 = pc) (ee : b+11 ≤ 24)
     (h : CellRow s w p 0) (pad : Pad s)

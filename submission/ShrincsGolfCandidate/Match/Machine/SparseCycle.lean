@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `msU_run_fixed` takes `sgS`.
 -- Modified 2026-12-21 (Yukon, S5: unified Row/Winner/FreshRows/Store/Carry loop at 0x47ac..0x4ac4; signer 21648 -> 20876 bytes; ours)
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 
@@ -792,7 +793,7 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
   have dv : DataAt p.runtime.data (dataBase p.runtime) v := fun i hi => (mem _).trans (data i hi)
   obtain ⟨_,ro,book⟩ := p.data_at fit dv
   have par : Lower.Parent v (parentAt l gd.pos cr) := ⟨r.packet,r.parent,r.value,r.metadata,rfl,ro⟩
-  have run := Lower.msU_run_fixed (p.link fit).lower (p.disp_at fit) (p.indexSub_at fit) (p.pubSub_at fit) (p.sel_at fit) pos l.isLt (parent_lt l gd.pos) lt
+  have run := Lower.msU_run_fixed (p.link fit).lower (p.disp_at fit) (p.indexSub_at fit) (p.pubSub_at fit) (Fold91.split_code (p.sgS_at fit)).1 (p.sel_at fit) pos l.isLt (parent_lt l gd.pos) lt
     r.book (book _) par endsAt r.stack (by decide) (by decide) (by decide) (by decide) (by decide) r.word
   have bound : 0xfa0000 ≤ dataBase p.runtime := by
     rw [p.image_eq]

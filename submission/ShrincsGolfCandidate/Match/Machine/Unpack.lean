@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-16 (Yukon, digit calls): follow the digit calls; the field code sits 122 words lower and the unpacker takes 223 more cycles.
@@ -265,8 +266,8 @@ private def fldSeed (f : Nat) : SymState :=
   let r := r.set .x29 (.c (fldMask f))
   ⟨r.set .x31 (.c (BitVec.ofNat 64 (fldStride f))), [], []⟩
 
-private theorem fldSeed_eq {f : Nat} {s : MachineState} (hp : s.pc = suffixPC 118)
-    (h : FieldRegs s f) : (fldSeed f).toState s (suffixPC 118) = s := by
+private theorem fldSeed_eq {f : Nat} {s : MachineState} (hp : s.pc = suffixPC 117)
+    (h : FieldRegs s f) : (fldSeed f).toState s (suffixPC 117) = s := by
   obtain ⟨a,b,c,d,e,g,k⟩ := h
   refine MachineState.ext' ?_ rfl rfl hp.symm rfl rfl rfl rfl
   funext x
@@ -289,10 +290,10 @@ private def fldResult (f : Nat) (rf : RegFile) : Result :=
     (⟨none, BitVec.ofNat 64 (a+16)⟩, .bin .srl d (.c (fldMask f))),
     (⟨none, BitVec.ofNat 64 (a+8)⟩, h),
     (⟨none, BitVec.ofNat 64 a⟩, chainPiece (fldOff f) 0)]
-  ⟨⟨rf, out, []⟩, .c (if fldLast f then suffixPC 145 else suffixPC 118), .branch, 27, 27⟩
+  ⟨⟨rf, out, []⟩, .c (if fldLast f then suffixPC 144 else suffixPC 117), .branch, 27, 27⟩
 
 private def FieldOK (f : Nat) : Prop :=
-  ∃ rf, symRunAux {} wireFieldBody (suffixPC 118) 27 (fldSeed f) = some (fldResult f rf) ∧
+  ∃ rf, symRunAux {} wireFieldBody (suffixPC 117) 27 (fldSeed f) = some (fldResult f rf) ∧
     regFilePreserved fldClob rf = true ∧
     rf.get .x12 = .c (BitVec.ofNat 64 (fldOff f + fldW f)) ∧
     rf.get .x13 = .c (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f) + 8)) ∧
@@ -344,12 +345,12 @@ private theorem fld_pair {s : MachineState} {raw : Sig} (hr : readBuffer s 80 27
     show (1:Nat)+1 = 2 from rfl] using he
 
 private theorem fld_step {s : MachineState} {f : Nat} {raw : Sig} {d : Nat}
-    (hf : f < 138) (hp : s.pc = suffixPC 118) (hs : FieldRegs s f) (hraw : readBuffer s 80 2754 = raw)
+    (hf : f < 138) (hp : s.pc = suffixPC 117) (hs : FieldRegs s f) (hraw : readBuffer s 80 2754 = raw)
     (hd : s.getMem (BitVec.ofNat 64 (suffixDigitAddr (fldIdx f))) = BitVec.ofNat 64 d) :
     let v := (raw.extractLsb' (fldOff f) (fldW f)).toNat
     let a := fldSlot f
     ∃ t, Steps verifyImage s 27 27 t ∧
-      t.pc = (if fldLast f then suffixPC 145 else suffixPC 118) ∧
+      t.pc = (if fldLast f then suffixPC 144 else suffixPC 117) ∧
       t.getReg .x12 = BitVec.ofNat 64 (fldOff f + fldW f) ∧
       t.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx f) + 8) ∧
       t.getReg .x20 = BitVec.ofNat 64 (fldSlot f + fldStride f) ∧
@@ -450,11 +451,11 @@ private theorem fld_run (a b : Nat) (hb : b ≤ 138) (lo hi : Nat)
     (hsep : ∀ g f, a ≤ g → g < f → f < b → ∀ j < fldWords g, fldSlot g + 8*j + 8 ≤ fldSlot f)
     (hlo : 2834 ≤ lo) (hal : lo % 8 = 0 ∧ hi % 8 = 0) (hhi : hi ≤ 0x4000)
     (s : MachineState) (raw : Sig) (ds : List Nat)
-    (hp : s.pc = suffixPC 118) (hs : FieldRegs s a) (hr : readBuffer s 80 2754 = raw)
+    (hp : s.pc = suffixPC 117) (hs : FieldRegs s a) (hr : readBuffer s 80 2754 = raw)
     (hd : DigitsAt s ds) (bd : ∀ j < 179, ds.getD j 0 < 512)
     (bc : ∀ j, 10 ≤ j → j < 179 → ds.getD j 0 < 256) :
     ∀ k, a + k ≤ b → 0 < k → ∃ t, Steps verifyImage s (27*k) (27*k) t ∧
-      t.pc = (if fldLast (a+k-1) then suffixPC 145 else suffixPC 118) ∧
+      t.pc = (if fldLast (a+k-1) then suffixPC 144 else suffixPC 117) ∧
       t.getReg .x12 = BitVec.ofNat 64 (fldOff (a+k-1) + fldW (a+k-1)) ∧
       t.getReg .x13 = BitVec.ofNat 64 (suffixDigitAddr (fldIdx (a+k-1)) + 8) ∧
       t.getReg .x20 = BitVec.ofNat 64 (fldSlot (a+k-1) + fldStride (a+k-1)) ∧
@@ -467,7 +468,7 @@ private theorem fld_run (a b : Nat) (hb : b ≤ 138) (lo hi : Nat)
   | zero => intro _ h; omega
   | succ k ih =>
     intro hk _
-    obtain ⟨u, su, pu, ru, mu, old, hsu⟩ : ∃ u, Steps verifyImage s (27*k) (27*k) u ∧ u.pc = suffixPC 118 ∧
+    obtain ⟨u, su, pu, ru, mu, old, hsu⟩ : ∃ u, Steps verifyImage s (27*k) (27*k) u ∧ u.pc = suffixPC 117 ∧
         RegsPreserved fldClob s u ∧ MemEqOutside [(lo, hi)] s u ∧
         (∀ f, a ≤ f → f < a+k → FStored u f (fldValue raw ds f)) ∧ FieldRegs u (a+k) := by
       by_cases hk0 : k = 0
@@ -526,20 +527,20 @@ private def fldEntryCode : List (BitVec 32) := [0x40e00eb3#32]
 private def fldRetCode : List (BitVec 32) := [0x000f0067#32]
 shrincs_block call1Block := symRun {} wireCall1 (suffixPC 101) 6
 shrincs_block call2Block := symRun {} wireCall2 (suffixPC 107) 6
-shrincs_block call3Block := symRun {} wireCall3 (suffixPC 113) 4
-shrincs_block fldEntryBlock := symRun {} fldEntryCode (suffixPC 117) 1
-shrincs_block fldRetBlock := symRun {} fldRetCode (suffixPC 145) 1
+shrincs_block call3Block := symRun {} wireCall3 (suffixPC 113) 3
+shrincs_block fldEntryBlock := symRun {} fldEntryCode (suffixPC 116) 1
+shrincs_block fldRetBlock := symRun {} fldRetCode (suffixPC 144) 1
 
-private theorem fld_enter (s : MachineState) (hp : s.pc = suffixPC 117) :
-    ∃ t, Steps verifyImage s 1 1 t ∧ t.pc = suffixPC 118 ∧
+private theorem fld_enter (s : MachineState) (hp : s.pc = suffixPC 116) :
+    ∃ t, Steps verifyImage s 1 1 t ∧ t.pc = suffixPC 117 ∧
       t.getReg .x29 = 0#64 - s.getReg .x14 ∧ RegsPreserved [.x29] s t ∧ ∀ x, t.getMem x = s.getMem x := by
   have st := symRun_sound fldEntryBlock codeAt_fieldEntry s hp
     (by simp [Result.obligs, fldEntryBlock.res, Oblig.all])
   exact ⟨_, st, rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
 
-private theorem fld_ret (s : MachineState) (hp : s.pc = suffixPC 145) (dst : Word)
+private theorem fld_ret (s : MachineState) (hp : s.pc = suffixPC 144) (dst : Word)
     (h : s.getReg .x30 &&& ~~~1#64 = dst) : Steps verifyImage s 1 1 (s.setPC dst) := by
-  have hf := (CodeAt.fetch_at codeAt_fieldRet 0 _ rfl s (by simpa using (show s.pc = VF_PC_unpack_sig + 576#64 from hp))).trans
+  have hf := (CodeAt.fetch_at codeAt_fieldRet 0 _ rfl s (by simpa using (show s.pc = VF_PC_unpack_sig + 572#64 from hp))).trans
     (rfl : decodeInstruction 0x000f0067#32 = some (.base (.JALR .x0 .x30 0)))
   have hs : ordinaryStep s (.base (.JALR .x0 .x30 0)) = some (s.setPC dst) := by
     have z : signExtend12 (0#12) = 0#64 := rfl
@@ -592,8 +593,8 @@ private theorem fstored_w2 {s : MachineState} {f v : Nat} (hf : 133 ≤ f) (h : 
 private theorem unpack_good (s : MachineState) (raw : Sig) (p : ParsedSig)
     (hpc : s.pc = VF_PC_unpack_sig) (hro : RodataAt s) (htab : TableAt s) (hraw : readBuffer s 80 2754 = raw)
     (hp : decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 11440 17386 t ∧ RegsPreserved allClob s t ∧
-      MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
+    ∃ t, Steps verifyImage s 11439 17385 t ∧ RegsPreserved allClob s t ∧
+      MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds) := by
   obtain ⟨u, ds, st, pu, ru, ra, _, h9, h18, h20, mu, hr, dec, salt, digs, nonce⟩ :=
@@ -726,7 +727,7 @@ private theorem unpack_good (s : MachineState) (raw : Sig) (p : ParsedSig)
       rfl
     rw [this]; exact R3 .x1 (by decide)
   have e6 := fld_ret w5 (by rw [p5]; rfl) (u.getReg .x1 &&& ~~~1#64) (by rw [x30])
-  have ST : Steps verifyImage s 11440 17386 (w5.setPC (u.getReg .x1 &&& ~~~1#64)) :=
+  have ST : Steps verifyImage s 11439 17385 (w5.setPC (u.getReg .x1 &&& ~~~1#64)) :=
     ((((((((((((st.trans c1).trans e1).trans sv).trans e2).trans c2).trans e3).trans s3).trans e4).trans
       c3).trans e5).trans s5).trans e6).of_eq rfl rfl
   have mT5 : ∀ a : Word, (a.toNat < 0x10a0 ∨ 0x10e8 ≤ a.toNat) →
@@ -745,7 +746,7 @@ private theorem unpack_good (s : MachineState) (raw : Sig) (p : ParsedSig)
   refine ⟨w5.setPC (u.getReg .x1 &&& ~~~1#64), ST,
     ru.trans (R5.trans (sp w5 _) hin sub3) (fun _ h => h) (by decide),
     (unpack_frame mu (by decide)).trans FR, by show u.getReg .x1 &&& ~~~1#64 = _; rw [ra],
-    (rw5 .x10 (by decide)).trans ((r6 .x10 (by decide)).trans rfl), ds, dec, ?_⟩
+    ds, dec, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [W2At, mTU _ (by decide) (by decide), mTU _ (by decide) (by decide)]
     exact salt
@@ -808,8 +809,8 @@ theorem unpack_spec : UnpackSpec := by
     · obtain ⟨_, t, st, pt, rt, mt⟩ := unpack_salt_reject s raw hpc hraw (Nat.le_of_not_gt hs)
       exact ⟨t, 16, 16, by decide, by decide, st, rt, unpack_frame mt (by decide), pt⟩
   | some p =>
-    obtain ⟨t, st, rt, mt, pt, ok, post⟩ :=
+    obtain ⟨t, st, rt, mt, pt, post⟩ :=
       unpack_good s raw p hpc hro htab hraw e
-    exact ⟨t, 11440, 17386, by decide, by decide, st, rt, mt, pt, ok, post⟩
+    exact ⟨t, 11439, 17385, by decide, by decide, st, rt, mt, pt, post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

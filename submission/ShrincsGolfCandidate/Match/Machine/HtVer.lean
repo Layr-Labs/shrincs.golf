@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-21 (v234, copy: end pointer for row copies and one final nibble mask in the verifier fold, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 B unchanged, VF_OWN -5,065
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
@@ -102,8 +104,8 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
   have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
   have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
   have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 762 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 762).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+    have link := CodeAt.sub codeAt_routines 757 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 757).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -203,7 +205,8 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
     rw [hl]
     exact leaf_input (a := 0x1000) len (by decide) y10 rfl (by decide)
       ((my _ (by decide)).trans w0) (y1.trans ht.symm) ys
-  have hh := hash_step 138 0x1000 1 _ (by decide) rfl yp rfl y10 rfl rfl
+  have hh := hash_step 138 0x1000 1 _ (by decide) rfl yp rfl y10 rfl
+    (by rw [show y.getReg .x12 = y.getReg .x10 + 64#64 from rfl, y10]; rfl)
     (by decide) (by decide) (by decide) hq rfl
   have post := SimRun.then_steps_var (M := 16) hh
     (Q := fun t a c => t.pc = pcv 140 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧
@@ -641,13 +644,17 @@ theorem htVerify_iface_of (X : HtVer.CoveredSpec) (PK : HtVer.PackedSpec) : Veri
     rw [HtVer.keyResidue, hat.residue, bv_ofNat_toNat_of_lt (by omega)]
   rw [← key]
   refine (HtVer.run_spec X PK v hpc hL hR).conseq le_rfl ?_
-  rintro t r c ⟨hr, hc, post⟩ _
-  refine ⟨⟨hr.1, hr.2.1, hr.2.2.mono ?_⟩, hc.1, ?_⟩
-  · intro a ha
+  rintro t r c ⟨hc, post⟩ _
+  refine ⟨hc.1, ?_⟩
+  cases r with
+  | none => exact post
+  | some k =>
+    obtain ⟨hr, hk⟩ := post
+    refine ⟨⟨hr.1, hr.2.1, hr.2.2.mono ?_⟩, hk.1, hk.2⟩
+    intro a ha
     simp only [HtVer.rng, stk, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq] at ha ⊢
     omega
-  · cases r <;> exact post
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
 

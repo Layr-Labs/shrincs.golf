@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: relinked; ours)
 -- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
@@ -58,8 +60,8 @@ def Blank (s : MachineState) :=
 
 /-- The fold tables are already in place (Yukon V-t). Initialize the constant row and point x9 at the
 end of the tables. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1bb8) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2b1c ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1b98) :
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2ae4 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x7 = 1 ∧
@@ -96,9 +98,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1bb8) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1bb8) (empty : Blank s)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1b98) (empty : Blank s)
     (ld : DataAt FoldStream.dst 0xff3c90 s) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2b1c ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2ae4 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ (∀ m, 1 ≤ m → m ≤ 11 → Zero t m 0) ∧ DataAt FoldStream.dst 0xff3c90 t ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x7 = 1 ∧

@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `WalkW` takes the walk's packet and hash as properties (`PacketG`, `HashFrom`); `askClob` has x15; tip 46, join 60.
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `WalkW.small` `xp ≤ 7` (`NextPost` +5, `Filling.left`/`right` `c ≤ 72`, still within `192*calls`).
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
@@ -1152,14 +1153,39 @@ variable {P : Prop} {G : List (BitVec 32)}
 /-- Yukon K18 L1: the walk's blocks with the pop (word 64) and the put (words 93-142) as properties.
 The signer's copy gives `walk_w` (`xp = 0`, any `ra`); the K18 keygen's (`lhu` pop, save through a stub)
 has `xp = 2` and `ra = pc+428`. -/
+def Packet (s : MachineState) (q : Query) : Prop :=
+  ∃ w, q = mkQuery 1 le_rfl w ∧
+    ∀ j < 8, s.getMem (0x1000#64 + BitVec.ofNat 64 (8*j)) = w j
+
+/-- Yukon MG: the hash from `s` as a property (one ask, `pc+372` within 18 cycles; x15 clobbered). -/
+def HashFrom (im : Image) (pc : Word) (s : MachineState) : Prop :=
+  s.getReg .x22 = 0x1000 → s.getReg .x23 = 135 → ∀ {q : Query}, Packet s q →
+    Amt im s (hQuery q) 18 fun t a _ calls =>
+      calls = 1 ∧ t.pc = pc+372 ∧ t.getReg .x13 = nodeLo0 (merkleNodeOf a) ∧
+      t.getReg .x14 = nodeLo1 (merkleNodeOf a) ∧
+      RegsPreserved [.x5,.x6,.x10,.x11,.x12,.x13,.x14,.x15] s t ∧
+      MemEqOutside [(0x1040,0x1060)] s t
+
+/-- Yukon MG: the walk's packet at `pc+264` as a property: at most 15 steps to `pc+580` (node 1) or to a state
+holding the packet from which the hash runs. -/
+def PacketG (im : Image) (pc : Word) : Prop :=
+  ∀ (s : MachineState) {i x y layer treeId : Nat}, s.pc = pc+264 → i < 1024 → Here s i →
+    s.getReg .x22 = 0x1000#64 → s.getReg .x13 = BitVec.ofNat 64 x → s.getReg .x14 = BitVec.ofNat 64 y →
+    x%8 = 0 → 0x700000 ≤ x → x+16 ≤ MEMORY_BYTES → y%8 = 0 → 0x700000 ≤ y → y+16 ≤ MEMORY_BYTES →
+    s.getMem 0x1008 = BitVec.ofNat 64 treeId → ∀ {v w : Node}, Val s x v → Val s y w →
+    ∀ {k j : Nat}, (i ≠ 1 → s.getMem (BitVec.ofNat 64 (stateAddr i+16)) =
+      packHdr0 0 KIND_H_HT layer j (k-1) 0 0) →
+    ∃ t n, n ≤ 15 ∧ Steps im s n n t ∧ (i = 1 → t.pc = pc+580) ∧
+      RegsPreserved [.x6,.x7,.x15,.x28,.x29] s t ∧
+      MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧
+      (i ≠ 1 → Packet t (wireHN layer treeId j (k-1) 0 v w) ∧ HashFrom im pc t)
+
 structure WalkW (im : Image) (pc ra : Word) (xp : Nat) : Prop where
   queue : QueueBlocksP im pc gateCodeW (PopW im (pc+256))
   kind : CodeAt im (pc+40) kindCode
   leaf : CodeAt im (pc+48) leafCode
-  pkt : CodeAt im (pc+264) packetCodeW
-  ask : CodeAt im (pc+320) askCode
-  ec : CodeAt im (pc+336) ecallCode
-  red : CodeAt im (pc+340) reduceCode
+  pkt : PacketG im pc
+  hash : ∀ s : MachineState, s.pc = pc+320 → HashFrom im pc s
   put : PutG im (pc+372) ra xp
   small : xp ≤ 7
 
@@ -1588,10 +1614,6 @@ theorem pair_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
 shrincs_block askBlock := symRun {} askCode 0x1000#64 4
 shrincs_block reduceBlock := symRun {} reduceCode 0x1000#64 8
 
-def Packet (s : MachineState) (q : Query) : Prop :=
-  ∃ w, q = mkQuery 1 le_rfl w ∧
-    ∀ j < 8, s.getMem (0x1000#64 + BitVec.ofNat 64 (8*j)) = w j
-
 structure JoinBlocks (image : Image) (b : Word) : Prop where
   pkt : CodeAt image (b+264) packetCode
   ask : CodeAt image (b+320) askCode
@@ -1599,22 +1621,12 @@ structure JoinBlocks (image : Image) (b : Word) : Prop where
   red : CodeAt image (b+340) reduceCode
 
 
-/-- Yukon K18 L1: the signer's (and U2 keygen's) walk as a `WalkW`, for any `ra`. -/
-theorem walk_w (hc : CodeAt im pc walkBody) (ra : Word) : WalkW im pc ra 0 :=
-  have q := walk_queue hc
-  ⟨⟨q.look,q.down,q.gate,q.pair,pop_w q.pop⟩,
-    CodeAt.sub hc 10 2 (by decide),CodeAt.sub hc 12 28 (by decide),CodeAt.sub hc 66 14 (by decide),
-    CodeAt.sub hc 80 4 (by decide),CodeAt.sub hc 84 1 (by decide),CodeAt.sub hc 85 8 (by decide),
-    (walk_at hc).put.gen ra,Nat.zero_le _⟩
-
 structure HashBlocks (im : Image) (pc : Word) : Prop where
   ask : CodeAt im (pc+320) askCode
   ec : CodeAt im (pc+336) ecallCode
   red : CodeAt im (pc+340) reduceCode
 
 theorem JoinBlocks.hash (hc : JoinBlocks im pc) : HashBlocks im pc := ⟨hc.ask,hc.ec,hc.red⟩
-
-theorem WalkW.hashB (hc : WalkW im pc ra xp) : HashBlocks im pc := ⟨hc.ask,hc.ec,hc.red⟩
 
 theorem reduce_at (hc : HashBlocks im pc) (s : MachineState) (hp : s.pc = pc+340)
     (a : BitVec 256) (addr : s.getReg .x12 = 0x1040) (m : s.getReg .x23 = 135)
@@ -1689,14 +1701,11 @@ theorem hash_core (hc : JoinBlocks im pc) (s : MachineState) (hp : s.pc = pc+320
       MemEqOutside [(0x1040,0x1060)] s t :=
   hash_at hc.hash s hp base m pkt
 
-theorem hash_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+320)
-    (base : s.getReg .x22 = 0x1000) (m : s.getReg .x23 = 135) {q : Query} (pkt : Packet s q) :
-    Amt im s (hQuery q) 15 fun t a _ calls =>
-      calls = 1 ∧ t.pc = pc+372 ∧ t.getReg .x13 = nodeLo0 (merkleNodeOf a) ∧
-      t.getReg .x14 = nodeLo1 (merkleNodeOf a) ∧
-      RegsPreserved [.x5,.x6,.x10,.x11,.x12,.x13,.x14] s t ∧
-      MemEqOutside [(0x1040,0x1060)] s t :=
-  hash_at hc.hashB s hp base m pkt
+/-- Yukon MG: `hash_at` as a `HashFrom`. -/
+theorem hash_from (hc : HashBlocks im pc) (s : MachineState) (hp : s.pc = pc+320) : HashFrom im pc s :=
+  fun base m _ pkt => (hash_at hc s hp base m pkt).mono (by decide) fun _ _ _ _ _ ⟨a,b,c,d,e,f⟩ =>
+    ⟨a,b,c,d,fun r hr => e r fun h => hr ((by decide : ∀ i ∈ [Reg.x5,.x6,.x10,.x11,.x12,.x13,.x14],
+      i ∈ [Reg.x5,.x6,.x10,.x11,.x12,.x13,.x14,.x15]) r h),f⟩
 
 shrincs_block packetBlock := symRun { noAlias := true } packetCode 0x1000#64 14
 
@@ -1835,7 +1844,7 @@ private theorem packet_wordsW (s : MachineState) (z : Word)
     t.getMem 4144#64 = 0 ∧ t.getMem 4152#64 = 0 := by
   simp [packetStateW,SymState.toState_getMem,packetBlockW.res,memEval,Addr.eval,E.eval,BinOp.eval,base]
 
-theorem packet_atW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+264)
+theorem packet_atW (c : CodeAt im (pc+264) packetCodeW) (s : MachineState) (hp : s.pc = pc+264)
     {i x y layer treeId : Nat} (hi : i < 1024) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
     (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
     (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
@@ -1848,7 +1857,6 @@ theorem packet_atW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+2
       RegsPreserved [.x6,.x7,.x28,.x29] s t ∧
       MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧
       (i ≠ 1 → Packet t (wireHN layer treeId j (k-1) 0 v w)) := by
-  have c : CodeAt im (pc+264) packetCodeW := hc.pkt
   have a := symRun_reloc packetBlockW rfl c s hp (packet_obligW s i x y hi node base l r ax lx bx ay ly by')
   let z := packetBlockW.res.pc.eval s + (pc+264-4096#64)
   have mem := packet_memW s z base
@@ -1876,20 +1884,22 @@ theorem packet_atW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+2
     · exact (mem 4104#64 (by decide)).trans tree
     exacts [w2,w3,w4,w5,w6,w7]
 
-theorem packet_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+264)
-    {i x y layer treeId : Nat} (hi : i < 1024) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
-    (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
-    (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
-    (ay : y%8 = 0) (ly : 0x700000 ≤ y) (by' : y+16 ≤ MEMORY_BYTES)
-    (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeId)
-    {v w : Node} (vl : Val s x v) (vr : Val s y w)
-    {k j : Nat} (header : i ≠ 1 → s.getMem (BitVec.ofNat 64 (stateAddr i+16)) =
-      packHdr0 0 KIND_H_HT layer j (k-1) 0 0) :
-    ∃ t, Steps im s 14 14 t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
-      RegsPreserved [.x6,.x7,.x28,.x29] s t ∧
-      MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧
-      (i ≠ 1 → Packet t (wireHN layer treeId j (k-1) 0 v w)) :=
-  packet_atW hc s hp hi node base l r ax lx bx ay ly by' tree vl vr header
+/-- Yukon MG: the walk's own packet and hash blocks give `PacketG`. -/
+theorem packet_g (c : CodeAt im (pc+264) packetCodeW) (hb : HashBlocks im pc) : PacketG im pc :=
+  fun s _ _ _ _ _ hp hi node base l r ax lx bx ay ly by' tree _ _ vl vr _ _ header => by
+    obtain ⟨t,st,pt,gt,mt,pkt⟩ := packet_atW c s hp hi node base l r ax lx bx ay ly by' tree vl vr header
+    refine ⟨t,14,by decide,st,fun h => by rw [pt,if_pos h],fun r hr => gt r fun h => hr
+      ((by decide : ∀ i ∈ [Reg.x6,.x7,.x28,.x29], i ∈ [Reg.x6,.x7,.x15,.x28,.x29]) r h),mt,
+      fun h => ⟨pkt h,hash_from hb t (by rw [pt,if_neg h])⟩⟩
+
+/-- Yukon K18 L1: the signer's (and U2 keygen's) walk as a `WalkW`, for any `ra`. -/
+theorem walk_w (hc : CodeAt im pc walkBody) (ra : Word) : WalkW im pc ra 0 :=
+  have q := walk_queue hc
+  have hb : HashBlocks im pc := ⟨CodeAt.sub hc 80 4 (by decide),CodeAt.sub hc 84 1 (by decide),
+    CodeAt.sub hc 85 8 (by decide)⟩
+  ⟨⟨q.look,q.down,q.gate,q.pair,pop_w q.pop⟩,
+    CodeAt.sub hc 10 2 (by decide),CodeAt.sub hc 12 28 (by decide),packet_g (CodeAt.sub hc 66 14 (by decide)) hb,
+    fun s hp => hash_from hb s hp,(walk_at hc).put.gen ra,Nat.zero_le _⟩
 
 shrincs_block leafBlock := symRun { noAlias := true } leafCode 0x1000#64 28
 
@@ -1986,7 +1996,7 @@ structure Ready (s : MachineState) (tip : Bool) (n : Nat) (e : PEnt) : Prop wher
   right : s.getReg .x25 = BitVec.ofNat 64 (record tip n e).ri
   tags : (record tip n e).li < 65536 ∧ (record tip n e).ri < 65536
 
-def askClob : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x24,.x25,.x28,.x29,.x30,.x31]
+def askClob : List Reg := [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x24,.x25,.x28,.x29,.x30,.x31]
 
 def askRange : List (Nat × Nat) := [(0x1000,0x1008),(0x1010,0x1060)]
 
@@ -1998,7 +2008,7 @@ theorem tip_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+48)
     (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree)
     (nonce : s.getReg .x6 = BitVec.ofNat 64 n)
     (ptr : s.getReg .x7 = s.getMem (BitVec.ofNat 64 (stateAddr i+40))) :
-    Amt im s (tipP (htCtx d.layer d.tree ends) k x n) 43 fun t e _ calls =>
+    Amt im s (tipP (htCtx d.layer d.tree ends) k x n) 46 fun t e _ calls =>
       calls = 1 ∧ t.pc = pc+372 ∧ Ready t true n e ∧
       RegsPreserved askClob s t ∧ MemEqOutside askRange s t := by
   have bounds := d.bounds
@@ -2020,9 +2030,9 @@ theorem tip_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+48)
     a b c (by rw [ptr]; exact nds 0 (by decide))
     (by rw [ptr,bv_ofNat_add _ 24]; exact nds 1 (by decide))
     (by rw [ptr,bv_ofNat_add _ 48]; exact nds 2 (by decide))
-  have p := hash_run hc u pu ((gu _ (by decide)).trans base) ((gu _ (by decide)).trans m) pkt
+  have p := hc.hash u pu ((gu _ (by decide)).trans base) ((gu _ (by decide)).trans m) pkt
   simp only [tipP,htCtx,if_pos ht,h3,pure_bind]
-  refine Amt.steps (k1 := 28) (K := 15) ru le_rfl le_rfl (Amt.bind p le_rfl ?_)
+  refine Amt.steps (k1 := 28) (K := 18) ru le_rfl le_rfl (Amt.bind p le_rfl ?_)
   rintro t ans cost calls _ ⟨rfl,pt,lo,high,gt,mt⟩
   have valid := inMerkle_merkleNodeOf ans
   refine Amt.pure ⟨rfl,pt,⟨valid,merkle_hiBit_zero valid,lo,high,(gt _ (by decide)).trans lu,
@@ -2095,10 +2105,10 @@ theorem take_runW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+16
     (hk : k ≤ 10) (hx : x < 4096) (node : Here s i)
     (base : s.getReg .x22 = 0x1000) (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree)
     (head : (s.getReg .x6).toNat = headAt s i) :
-    ∃ t n, n ≤ 41 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
+    ∃ t n, n ≤ 42 ∧ Steps im s n n t ∧ (i = 1 → t.pc = pc+580) ∧
       t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
       RegsPreserved askClob s t ∧ MemEqOutside (takeRange i) s t ∧ Cursor d t i st q ∧
-      (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2))) := by
+      (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2)) ∧ HashFrom im pc t) := by
   have bounds := d.bounds
   obtain ⟨il,ih,_,_,_,_,hdr,rl,rr⟩ := rows
   obtain ⟨_,_,cur,_,al,ar⟩ := at'
@@ -2124,10 +2134,10 @@ theorem take_runW (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+16
     simp [packHdr0,KIND_H_HT,Nat.mod_eq_of_lt (show d.layer.val < 16 by omega),Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt (show k-1 < 32 by omega)]
   have tree' : u.getMem 0x1008 = BitVec.ofNat 64 d.tree :=
     (read 0x1008 (by decide) (by unfold stateAddr; omega)).trans tree
-  obtain ⟨t,rt,pt,gt,mt,pkt⟩ := packet_run hc u pu (by omega) (node.keep gu (by decide))
+  obtain ⟨t,n',hn',rt,pt,gt,mt,pkt⟩ := hc.pkt u pu (by omega) (node.keep gu (by decide))
     ((gu _ (by decide)).trans base) pl pr ax lx bx ay ly by' tree'
     (val lx bx (sl.val lt.1)) (val ly by' (sr.val lt.2)) word
-  refine ⟨t,n+14,by omega,ru.trans rt,pt,(gt _ (by decide)).trans a,(gt _ (by decide)).trans b,
+  refine ⟨t,n+n',by omega,ru.trans rt,pt,(gt _ (by decide)).trans a,(gt _ (by decide)).trans b,
     gu.trans gt (by decide) (by decide),?_,?_,pkt⟩
   · intro j hj
     rw [mt,mu]
@@ -2153,10 +2163,10 @@ theorem take_run (hc : CodeAt im pc walkBody) (s : MachineState) (hp : s.pc = pc
     (hk : k ≤ 10) (hx : x < 4096) (node : Here s i)
     (base : s.getReg .x22 = 0x1000) (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree)
     (head : (s.getReg .x6).toNat = headAt s i) :
-    ∃ t n, n ≤ 41 ∧ Steps im s n n t ∧ t.pc = (if i = 1 then pc+580 else pc+320) ∧
+    ∃ t n, n ≤ 42 ∧ Steps im s n n t ∧ (i = 1 → t.pc = pc+580) ∧
       t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧ t.getReg .x25 = BitVec.ofNat 64 (p.2+1) ∧
       RegsPreserved askClob s t ∧ MemEqOutside (takeRange i) s t ∧ Cursor d t i st q ∧
-      (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2))) :=
+      (i ≠ 1 → Packet t (wireHN d.layer d.tree x (k-1) 0 (l.at' p.1) (r.at' p.2)) ∧ HashFrom im pc t) :=
   take_runW (walk_w hc 0) s hp h hd rows at' ev lt hk hx node base tree head
 
 def joinRange (i : Nat) := (stateAddr i+32,stateAddr i+40) :: askRange
@@ -2173,20 +2183,19 @@ theorem join_run (hc : WalkW im pc ra xp) (s : MachineState) (hp : s.pc = pc+160
     (ht : ¬ (k = 0 ∨ k = 1 ∧ htDeep d.layer ≤ 2*x))
     (node : Here s i) (base : s.getReg .x22 = 0x1000) (m135 : s.getReg .x23 = 135)
     (tree : s.getMem 0x1008 = BitVec.ofNat 64 d.tree) (head : (s.getReg .x6).toNat = headAt s i) :
-    Amt im s (askP (htCtx d.layer d.tree ends) k x l r p) 56 fun t e _ calls =>
+    Amt im s (askP (htCtx d.layer d.tree ends) k x l r p) 60 fun t e _ calls =>
       calls = 1 ∧ t.pc = pc+372 ∧ Ready t false es.length e ∧ e.li = p.1 ∧ e.ri = p.2 ∧
       RegsPreserved askClob s t ∧ MemEqOutside (joinRange i) s t ∧ Cursor d t i st q := by
   obtain ⟨u,n,hn,ru,pu,a,b,gu,mu,cq,pkt⟩ :=
     take_runW hc s hp h hd rows at' ev lt hk hx node base tree head
-  rw [if_neg ne] at pu
-  have z := hash_run hc u pu ((gu _ (by decide)).trans base) ((gu _ (by decide)).trans m135) (pkt ne)
+  have z := (pkt ne).2 ((gu _ (by decide)).trans base) ((gu _ (by decide)).trans m135) (pkt ne).1
   obtain ⟨il,ih,_,_,_,_,_,rl,rr⟩ := rows
   obtain ⟨_,_,_,_,al,ar⟩ := at'
   obtain ⟨_,_,_,el,er⟩ := ev
   have tagL := (al.saved rl el).2.1.trans_lt (h.1 _ (by omega) (by omega)).2.2.2.1
   have tagR := (ar.saved rr er).2.1.trans_lt (h.1 _ (by omega) (by omega)).2.2.2.1
   simp only [askP,htCtx,if_neg ht,pure_bind]
-  refine Amt.steps (k1 := 41) (K := 15) ru hn hn (Amt.bind z le_rfl ?_)
+  refine Amt.steps (k1 := 42) (K := 18) ru hn hn (Amt.bind z le_rfl ?_)
   rintro t ans cost calls _ ⟨rfl,pt,lo,high,gt,mt⟩
   have valid := inMerkle_merkleNodeOf ans
   refine Amt.pure ⟨rfl,pt,⟨valid,merkle_hiBit_zero valid,lo,high,(gt _ (by decide)).trans a,

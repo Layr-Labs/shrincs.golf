@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, HTV relink; ours)
+-- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
 
@@ -945,7 +947,7 @@ namespace Survive
 
 def runCode : List (BitVec 32) := [
   0x0a080263#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00001537#32, 0x00e53423#32, 0x02053023#32,
-  0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x369013ef#32, 0x08700713#32, 0x00079663#32, 0x00088463#32,
+  0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x349013ef#32, 0x08700713#32, 0x00079663#32, 0x00088463#32,
   0x08f00713#32, 0x02179313#32, 0x0066e6b3#32, 0x00100893#32, 0x02189893#32, 0x028f1393#32, 0x0076e333#32,
   0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32, 0x01063f83#32,
   0x02efffb3#32, 0x08700713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32,
@@ -993,9 +995,12 @@ theorem runChainVf {image : Image} (hh : CodeAt image hashPC hashBody)
   let a := front.res.toState s
   have st := symRun_sound front (CodeAt.sub hcode 0 1 (by decide)) s hpc trivial
   let u := s.setReg .x7 (VF_PC_run_chain + 44#64)
-  refine chainCore sites s u 2 (setReg_regsPreserved (rd := .x7) (by decide) s _)
+  refine SimRun.conseq (chainCore sites s u 1 (setReg_regsPreserved (rd := .x7) (by decide) s _)
     (fun _ => rfl) (fun r h => by cases r <;> first | rfl | exact (h rfl).elim) ?_ ?_
-    kind layer idx1 idx2 word1 start steps useStep1 nd hbound ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7
+    kind layer idx1 idx2 word1 start steps useStep1 nd hbound ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7) (by omega) ?_
+  rotate_left 2
+  · rintro t res c ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ _
+    exact ⟨h1, h2, h3, h4, h5, h6, by omega, by omega, h9, h10⟩
   · intro h
     have eq : a.pc = base + BitVec.ofNat 64 (4 * 44) := by
       simp only [a, Result.toState_pc, front.res, E.eval, CmpOp.eval, h, ↓reduceIte]; rfl
@@ -1018,7 +1023,7 @@ theorem runChainVf {image : Image} (hh : CodeAt image hashPC hashBody)
 
 
 def c1Code : List (BitVec 32) := [
-  0x2b401eef#32, 0x02d37333#32, 0x00759593#32, 0x0075d593#32, 0x03931393#32, 0x0075e5b3#32, 0x00735613#32,
+  0x29801eef#32, 0x02d37333#32, 0x00759593#32, 0x0075d593#32, 0x03931393#32, 0x0075e5b3#32, 0x00735613#32,
   0x00008067#32]
 shrincs_block c1Start := follow {} VF_PC_hout_node_c1 (c1Code.take 1)
   SymState.init [(loadPC,loadBody),(VF_PC_hout_node_c1 + 4#64,(c1Code.drop 1).take 6)]
@@ -1052,7 +1057,7 @@ theorem houtNodeChain_specVf {image : Image} (hh : CodeAt image loadPC loadBody)
   · exact (show RegsPreserved (.x29 :: houtNodeC1Clob) s u from SymState.regsPreserved rfl s _)
 
 def mdCode : List (BitVec 32) := [
-  0x08700393#32, 0x29001eef#32, 0x02737333#32, 0x00859593#32, 0x0085d593#32, 0x03831313#32, 0x0065e5b3#32,
+  0x08700393#32, 0x27401eef#32, 0x02737333#32, 0x00859593#32, 0x0085d593#32, 0x03831313#32, 0x0065e5b3#32,
   0x00000613#32, 0x00008067#32]
 shrincs_block mdStart := follow {} VF_PC_hout_nodem (mdCode.take 2)
   SymState.init [(loadPC,loadBody),(VF_PC_hout_nodem + 8#64,(mdCode.drop 2).take 6)]

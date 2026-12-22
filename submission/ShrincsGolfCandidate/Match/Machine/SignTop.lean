@@ -201,7 +201,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x3964 children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+292) Strip.code ∧
     CodeAt p.image (base+492) (island ++ Loop.code) ∧ CodeAt p.image (base+652) tail ∧
-    p.image.byteSize = 12816 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 12800 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ ((island ++ Loop.code) ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -340,7 +340,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+292) Strip.code ∧
     CodeAt p.image (base+492) (island ++ Loop.code) ∧ Loop.At p.image (base+536) ∧
     CodeAt p.image (base+1360) mid ∧ CodeAt p.image (base+5432) rest ∧
-    p.image.byteSize = 17596 + 4*(children.length+rest.length) + p.extra.length := by
+    p.image.byteSize = 17580 + 4*(children.length+rest.length) + p.extra.length := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 536 + 116 = Release.entry children + 652 :=
@@ -522,9 +522,9 @@ theorem parts_fit (len : gap.length = 305) (limit : tail = []) (hm : Parts.Moved
 
 theorem parts_size (len : gap.length = 305) (limit : tail = []) (hm : Parts.MovedFits moved)
     (bgp : Lz.BGap (gap)) :
-    (parts gap tail fOpen moved).image.byteSize = 19564 + 4*tail.length := by
+    (parts gap tail fOpen moved).image.byteSize = 19548 + 4*tail.length := by
   rw [Parts.byteSize _ (parts_fit len limit hm bgp),parts_length len]
-  change 12164+4*(1850+tail.length)+0 = _
+  change 12148+4*(1850+tail.length)+0 = _
   omega
 
 /-- Yukon R-d (idea: iwantaname21, submission b2b61243; extended by Yukon): the header block at 0x3ff4, words 30.. of the signer's `orderCode`
@@ -1790,7 +1790,7 @@ theorem tail_length : b.tail.length = 0 := by
 
 theorem limit : b.tail = [] := rfl
 
-theorem size : b.parts.image.byteSize = 19564 := by
+theorem size : b.parts.image.byteSize = 19548 := by
   rw [parts,Signer.parts_size b.length b.limit b.moved_fits b.gap_bgp,b.tail_length]
 
 structure Proofs : Prop where

@@ -28,7 +28,7 @@ Performs:
 2. Top-sibling stripping from slot 36 (`mnodeA 36 = 0x3520`) by `2^19 * 5 * 111237`
    into `ADDR_CARRY` (`0x1090..0x1098`).
 3. In-place rank-to-plainNo conversion of `ADDR_BGS_RK` (`0x1500..0x1578`, 15 words) by calling
-   `Loop.Row.scanRankCode` at `0x4e38` on the existing rodata tables `RO_F_R0`, `RO_F_R1_RAW`,
+   `Loop.Row.scanRankCode` at `0x4dc4` on the existing rodata tables `RO_F_R0`, `RO_F_R1_RAW`,
    `RO_F_MID`, `RO_F_R14`.
 4. (Yukon R-b) a jump to the stub at `0x19dc`: the r = 14 store, stack setup (`sp = 0xfa0000`),
    the call of `pack` at `0x19f8`, and a success `HALT` continuation (`x5 = 1`, `x10 = 0`, `ecall`).
@@ -113,7 +113,7 @@ theorem plainNo_eq_mid {r k : Nat} (hlo : 2 ≤ r) (hhi : r < 14) (hk : k < 255)
   rfl
 
 abbrev HDR_BASE : Word := 0x3ff4#64
-abbrev SCAN_PC  : Word := 0x4e38#64
+abbrev SCAN_PC  : Word := 0x4dc4#64
 abbrev pcH (i : Nat) : Word := HDR_BASE + BitVec.ofNat 64 (4 * i)
 abbrev pcS (i : Nat) : Word := SCAN_PC + BitVec.ofNat 64 (4 * i)
 
@@ -155,11 +155,10 @@ def stripCode : List (BitVec 32) := [
 ]
 
 def r0Code : List (BitVec 32) := [
-  0x00001937#32,
-  0x50090913#32,
+  0x50028913#32,
   0x00fff637#32,
   0xfb060613#32,
-  0x5b900fef#32,
+  0x54900fef#32,
   0x0615b313#32,
   0x00134313#32,
   0x006585b3#32,
@@ -173,7 +172,7 @@ def r1Code : List (BitVec 32) := [
   0x00890913#32,
   0x00ffe637#32,
   0x7b060613#32,
-  0x58d00fef#32,
+  0x51d00fef#32,
   0x00b93023#32
 ]
 
@@ -185,7 +184,7 @@ def midInit : List (BitVec 32) := [
 def midLoop : List (BitVec 32) := [
   0x00ffd637#32,
   0xf8060613#32,
-  0x57500fef#32,
+  0x50500fef#32,
   0x00b93023#32,
   0x00890913#32,
   0xff3916e3#32
@@ -196,7 +195,7 @@ final `add x11, x11, x6` is the first word of the stub at 0x19dc). -/
 def r14Code : List (BitVec 32) := [
   0x00ffd637#32,
   0x38060613#32,
-  0x55d00fef#32,
+  0x4ed00fef#32,
   0x06f5b313#32,
   0x00134313#32
 ]
@@ -204,13 +203,13 @@ def r14Code : List (BitVec 32) := [
 /-- 1 word [61..62) (Yukon R-b, idea: iwantaname21, submission b2b61243): jump to the stub at 0x19dc, which adds, stores
 r = 14 at `0x1570`, sets `sp = 0xfa0000`, calls pack at `0x19f8` and halts. -/
 def finishCode : List (BitVec 32) := [
-  0x8f5fd06f#32
+  0x8f9fd06f#32
 ]
 
 def headerCodeImpl : List (BitVec 32) :=
   saltCode ++ stripCode ++ r0Code ++ r1Code ++ midInit ++ midLoop ++ r14Code ++ finishCode
 
-theorem headerCodeImpl_len : headerCodeImpl.length = 62 := rfl
+theorem headerCodeImpl_len : headerCodeImpl.length = 61 := rfl
 
 def strip0 : List (BitVec 32) := stripCode.take 11
 def strip1 : List (BitVec 32) := (stripCode.drop 11).take 5
@@ -227,13 +226,13 @@ shrincs_block scanPreBrBlk    := symRun {} ((Loop.Row.scanRankCode.drop 5).take 
 shrincs_block scanTailEqBlk   := symRun {} ((Loop.Row.scanRankCode.drop 8).take 3) (pcS 8) 3
 shrincs_block scanTailNeBlk   := symRun {} ((Loop.Row.scanRankCode.drop 7).take 4) (pcS 7) 4
 
-shrincs_block r0PreBlk        := symRun {} (r0Code.take 5) (pcH 31) 5
-shrincs_block r0PostR1PreBlk  := symRun {} (r0Code.drop 5 ++ r1Code.take 4) (pcH 36) 11
-shrincs_block r1PostMidPreBlk := symRun {} (r1Code.drop 4 ++ midInit ++ midLoop.take 3) (pcH 47) 6
-shrincs_block midPreBlk       := symRun {} (midLoop.take 3) (pcH 50) 3
-shrincs_block midLoopEndBlk   := symRun {} (midLoop.drop 3) (pcH 53) 3
-shrincs_block r14PreBlk       := symRun {} (r14Code.take 3) (pcH 56) 3
-shrincs_block r14PostFinBlk   := symRun {} (r14Code.drop 3 ++ finishCode) (pcH 59) 3
+shrincs_block r0PreBlk        := symRun {} (r0Code.take 4) (pcH 31) 4
+shrincs_block r0PostR1PreBlk  := symRun {} (r0Code.drop 4 ++ r1Code.take 4) (pcH 35) 11
+shrincs_block r1PostMidPreBlk := symRun {} (r1Code.drop 4 ++ midInit ++ midLoop.take 3) (pcH 46) 6
+shrincs_block midPreBlk       := symRun {} (midLoop.take 3) (pcH 49) 3
+shrincs_block midLoopEndBlk   := symRun {} (midLoop.drop 3) (pcH 52) 3
+shrincs_block r14PreBlk       := symRun {} (r14Code.take 3) (pcH 55) 3
+shrincs_block r14PostFinBlk   := symRun {} (r14Code.drop 3 ++ finishCode) (pcH 58) 3
 shrincs_block stubBlk         := symRun {} (ShrincsGolfCandidate.S2769.Machine.hlpTailStub.take 4) 0x19dc#64 4
 shrincs_block haltPrepBlk     := symRun {} ((ShrincsGolfCandidate.S2769.Machine.hlpTailStub.drop 4).take 2) 0x19ec#64 2
 
@@ -976,7 +975,7 @@ private theorem bv_shr_toNat' (x : Word) (k : Nat) :
 theorem strip_run {im : Image} {pc : Word} (hc : CodeAt im pc stripCode)
     {s : MachineState} (hpc : s.pc = pc) (hx5 : s.getReg .x5 = 0x1000#64)
     {nd : Node} (hnd : InMerkle nd) (hnode : NodeAt s 0x3520#64 nd) :
-    ∃ t, Steps im s 25 40 t ∧ t.pc = pc + 100#64 ∧
+    ∃ t, Steps im s 25 40 t ∧ t.pc = pc + 100#64 ∧ t.getReg .x5 = 0x1000#64 ∧
       W2At t ADDR_CARRY (authTopStrip nd).1 ∧
       MemEqOutside [(0x1090, 0x10a0)] s t := by
   set lo := (nodeLo0 nd).toNat
@@ -1131,7 +1130,7 @@ theorem strip_run {im : Image} {pc : Word} (hc : CodeAt im pc stripCode)
         (simp only [Addr.eval, E.eval, hu2_x5] at heq; subst a; revert hout; decide)
   exact ⟨u3, Steps.of_eq ((hs0.trans hs1).trans hs2)
     (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res])
-    (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res]), hu3_pc, hW2, hm⟩
+    (by simp [strip0Blk.res, strip1Blk.res, strip2Blk.res]), hu3_pc, hu2_x5, hW2, hm⟩
 
 private theorem wd_lt_512 (gd : GoodDigest) (r : Fin 15) (hr : r.val = 0 ∨ r.val = 1) :
     (gd.ch.wd r).val < 512 := by
@@ -1147,8 +1146,8 @@ private theorem wd_lt_255 (gd : GoodDigest) (r : Fin 15) (hr : 2 ≤ r.val) :
   omega
 
 private theorem mid_loop_run {im : Image}
-    (hcMidPre : CodeAt im (pcH 50) (midLoop.take 3))
-    (hcMidEnd : CodeAt im (pcH 53) (midLoop.drop 3))
+    (hcMidPre : CodeAt im (pcH 49) (midLoop.take 3))
+    (hcMidEnd : CodeAt im (pcH 52) (midLoop.drop 3))
     (hcScan : CodeAt im SCAN_PC Loop.Row.scanRankCode)
     {gd : GoodDigest} :
     ∀ (m r0 : Nat) (s : MachineState),
@@ -1158,11 +1157,11 @@ private theorem mid_loop_run {im : Image}
       s.getReg .x12 = BitVec.ofNat 64 RO_F_MID →
       s.getReg .x18 = BitVec.ofNat 64 (0x1500 + 8 * r0) →
       s.getReg .x19 = 0x1570#64 →
-      s.getReg .x31 = pcH 53 →
+      s.getReg .x31 = pcH 52 →
       (∀ r : Fin 15, r0 ≤ r.val → r.val < 14 →
         s.getMem (BitVec.ofNat 64 (0x1500 + 8 * r.val)) = w (gd.ch.wd r).val) →
       ∃ t k, k ≤ 1800 * (m + 1) ∧ Steps im s k k t ∧
-        t.pc = pcH 56 ∧
+        t.pc = pcH 55 ∧
         t.getReg .x18 = 0x1570#64 ∧
         t.getReg .x19 = 0x1570#64 ∧
         (∀ r : Fin 15, r0 ≤ r.val → r.val < 14 →
@@ -1193,7 +1192,7 @@ private theorem mid_loop_run {im : Image}
         hu18']
       decide)
     set t := midLoopEndBlk.res.toState u
-    have ht_pc : t.pc = pcH 56 := by
+    have ht_pc : t.pc = pcH 55 := by
       simp only [t, Result.toState, SymState.toState_pc, midLoopEndBlk.res, E.eval, BinOp.eval,
         CmpOp.eval, hu18', hu19']
       decide
@@ -1258,7 +1257,7 @@ private theorem mid_loop_run {im : Image}
       intro eq; have := congrArg BitVec.toNat eq
       rw [bv_ofNat_toNat_of_lt (by omega)] at this
       change 0x1500 + 8 * (r0 + 1) = 0x1570 at this; omega
-    have hv_pc : v.pc = pcH 50 := by
+    have hv_pc : v.pc = pcH 49 := by
       simp only [v, Result.toState, SymState.toState_pc, midLoopEndBlk.res, E.eval, BinOp.eval,
         CmpOp.eval, hu18', hu19']
       have heq8 : BitVec.ofNat 64 (0x1500 + 8 * r0) + 8#64 = BitVec.ofNat 64 (0x1500 + 8 * (r0 + 1)) := by
@@ -1274,8 +1273,8 @@ private theorem mid_loop_run {im : Image}
       decide
     have hz18 : z.getReg .x18 = BitVec.ofNat 64 (0x1500 + 8 * (r0 + 1)) := hv18
     have hz19 : z.getReg .x19 = 0x1570#64 := hv19
-    have hz31 : z.getReg .x31 = pcH 53 := by
-      change pcH 50 + 12#64 = pcH 53
+    have hz31 : z.getReg .x31 = pcH 52 := by
+      change pcH 49 + 12#64 = pcH 52
       rw [pcH, bv_ofNat_add]; rfl
     have hmem_ne (a : Word) (ha : a ≠ BitVec.ofNat 64 (0x1500 + 8 * r0)) :
         z.getMem a = s.getMem a := by
@@ -1334,7 +1333,7 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     (hscan : CodeAt im SCAN_PC Loop.Row.scanRankCode)
     (hstub : CodeAt im 0x19dc ShrincsGolfCandidate.S2769.Machine.hlpTailStub)
     {s : MachineState} {gd : GoodDigest}
-    (hpc : s.pc = pcH 31) (hro : Survive.RodataAt s)
+    (hpc : s.pc = pcH 31) (hx5 : s.getReg .x5 = 0x1000#64) (hro : Survive.RodataAt s)
     (hwords : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = w (gd.ch.wd r).val) :
     ∃ t k, k ≤ 50000 ∧ Steps im s k k t ∧
       t.pc = 0x19f8#64 ∧
@@ -1343,31 +1342,31 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
       (∀ r : Fin 15, t.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) =
         w (CodeW.Dig.plainNo r.val (gd.ch.wd r).val)) ∧
       MemEqOutside [(0x1500, 0x1578)] s t := by
-  have hc_r0Pre : CodeAt im (pcH 31) (r0Code.take 5) :=
-    CodeAt.sub hc 31 5 (by rw [headerCodeImpl_len]; decide)
-  have hc_r0PostR1Pre : CodeAt im (pcH 36) (r0Code.drop 5 ++ r1Code.take 4) := by
-    have h := CodeAt.sub hc 36 11 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 36).take 11 = r0Code.drop 5 ++ r1Code.take 4 := rfl
+  have hc_r0Pre : CodeAt im (pcH 31) (r0Code.take 4) :=
+    CodeAt.sub hc 31 4 (by rw [headerCodeImpl_len]; decide)
+  have hc_r0PostR1Pre : CodeAt im (pcH 35) (r0Code.drop 4 ++ r1Code.take 4) := by
+    have h := CodeAt.sub hc 35 11 (by rw [headerCodeImpl_len]; decide)
+    have heq : (headerCodeImpl.drop 35).take 11 = r0Code.drop 4 ++ r1Code.take 4 := rfl
     rwa [heq] at h
-  have hc_r1PostMidPre : CodeAt im (pcH 47) (r1Code.drop 4 ++ midInit ++ midLoop.take 3) := by
-    have h := CodeAt.sub hc 47 6 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 47).take 6 = r1Code.drop 4 ++ midInit ++ midLoop.take 3 := rfl
+  have hc_r1PostMidPre : CodeAt im (pcH 46) (r1Code.drop 4 ++ midInit ++ midLoop.take 3) := by
+    have h := CodeAt.sub hc 46 6 (by rw [headerCodeImpl_len]; decide)
+    have heq : (headerCodeImpl.drop 46).take 6 = r1Code.drop 4 ++ midInit ++ midLoop.take 3 := rfl
     rwa [heq] at h
-  have hc_midPre : CodeAt im (pcH 50) (midLoop.take 3) := by
-    have h := CodeAt.sub hc 50 3 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 50).take 3 = midLoop.take 3 := rfl
+  have hc_midPre : CodeAt im (pcH 49) (midLoop.take 3) := by
+    have h := CodeAt.sub hc 49 3 (by rw [headerCodeImpl_len]; decide)
+    have heq : (headerCodeImpl.drop 49).take 3 = midLoop.take 3 := rfl
     rwa [heq] at h
-  have hc_midEnd : CodeAt im (pcH 53) (midLoop.drop 3) := by
-    have h := CodeAt.sub hc 53 3 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 53).take 3 = midLoop.drop 3 := rfl
+  have hc_midEnd : CodeAt im (pcH 52) (midLoop.drop 3) := by
+    have h := CodeAt.sub hc 52 3 (by rw [headerCodeImpl_len]; decide)
+    have heq : (headerCodeImpl.drop 52).take 3 = midLoop.drop 3 := rfl
     rwa [heq] at h
-  have hc_r14Pre : CodeAt im (pcH 56) (r14Code.take 3) := by
-    have h := CodeAt.sub hc 56 3 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 56).take 3 = r14Code.take 3 := rfl
+  have hc_r14Pre : CodeAt im (pcH 55) (r14Code.take 3) := by
+    have h := CodeAt.sub hc 55 3 (by rw [headerCodeImpl_len]; decide)
+    have heq : (headerCodeImpl.drop 55).take 3 = r14Code.take 3 := rfl
     rwa [heq] at h
-  have hc_r14PostFin : CodeAt im (pcH 59) (r14Code.drop 3 ++ finishCode) := by
-    have h := CodeAt.sub hc 59 3 (by rw [headerCodeImpl_len] <;> decide)
-    have heq : (headerCodeImpl.drop 59).take 3 = r14Code.drop 3 ++ finishCode := rfl
+  have hc_r14PostFin : CodeAt im (pcH 58) (r14Code.drop 3 ++ finishCode) := by
+    have h := CodeAt.sub hc 58 3 (by rw [headerCodeImpl_len] <;> decide)
+    have heq : (headerCodeImpl.drop 58).take 3 = r14Code.drop 3 ++ finishCode := rfl
     rwa [heq] at h
   have hc_stub : CodeAt im 0x19dc#64 (ShrincsGolfCandidate.S2769.Machine.hlpTailStub.take 4) := CodeAt.sub hstub 0 4 (by decide)
   have haddr_eq (r : Nat) : ADDR_BGS_RK + BitVec.ofNat 64 (8 * r) = BitVec.ofNat 64 (0x1500 + 8 * r) :=
@@ -1376,12 +1375,12 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     simp only [Result.obligs, r0PreBlk.res, Oblig.all])
   set s0 := r0PreBlk.res.toState s
   have hs0_pc : s0.pc = SCAN_PC := rfl
-  have hs0_18 : s0.getReg .x18 = 0x1500#64 := rfl
+  have hs0_18 : s0.getReg .x18 = 0x1500#64 := by change s.getReg .x5 + 1280#64 = _; rw [hx5]; rfl
   have hs0_12 : s0.getReg .x12 = BitVec.ofNat 64 (Survive.rankBase 16 96 0) := by
     change (0xfff000#64 : Word) + 0xffffffffffffffb0#64 = _
     decide
-  have hs0_31 : s0.getReg .x31 = pcH 36 := by
-    change pcH 31 + 20#64 = pcH 36
+  have hs0_31 : s0.getReg .x31 = pcH 35 := by
+    change pcH 31 + 16#64 = pcH 35
     rw [pcH, bv_ofNat_add]; rfl
   have hs0_mem : ∀ a, s0.getMem a = s.getMem a := fun a => SymState.memEq_of_nil rfl s _ a
   have hs0_ro : Survive.RodataAt s0 := fun idx hidx => (hs0_mem _).trans (hro idx hidx)
@@ -1409,8 +1408,8 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hs2_12 : s2.getReg .x12 = BitVec.ofNat 64 (Survive.rankBase 16 96 1) := by
     change (0xffe000#64 : Word) + 0x7b0#64 = _
     decide
-  have hs2_31 : s2.getReg .x31 = pcH 47 := by
-    change pcH 36 + 44#64 = pcH 47
+  have hs2_31 : s2.getReg .x31 = pcH 46 := by
+    change pcH 35 + 44#64 = pcH 46
     rw [pcH, bv_ofNat_add]; rfl
   let c0 := countTrans 16 96 0 k0
   have hc0_le : c0 ≤ 511 := by have := countTrans_le 16 96 0 k0; omega
@@ -1499,8 +1498,8 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hs4_12 : s4.getReg .x12 = BitVec.ofNat 64 RO_F_MID := by
     change (0xffd000#64 : Word) + 0xffffffffffffff80#64 = _
     decide
-  have hs4_31 : s4.getReg .x31 = pcH 53 := by
-    change pcH 47 + 24#64 = pcH 53
+  have hs4_31 : s4.getReg .x31 = pcH 52 := by
+    change pcH 46 + 24#64 = pcH 52
     rw [pcH, bv_ofNat_add]; rfl
   have hs4_w1 : s4.getMem 0x1508#64 = w (CodeW.Dig.plainNo 1 k1) := by
     have hs3_11' : s3.getReg .x11 = w (countTrans 16 96 1 k1) := hs3_11
@@ -1543,8 +1542,8 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hs6_12 : s6.getReg .x12 = BitVec.ofNat 64 (Survive.rankBase 16 96 14) := by
     change (0xffd000#64 : Word) + 0x380#64 = _
     decide
-  have hs6_31 : s6.getReg .x31 = pcH 59 := by
-    change pcH 56 + 12#64 = pcH 59
+  have hs6_31 : s6.getReg .x31 = pcH 58 := by
+    change pcH 55 + 12#64 = pcH 58
     rw [pcH, bv_ofNat_add]; rfl
   have hs6_mem : ∀ a, s6.getMem a = s5.getMem a := fun a => SymState.memEq_of_nil rfl s5 _ a
   have hs6_ro : Survive.RodataAt s6 := fun idx hidx => by
@@ -1645,7 +1644,7 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hsteps_all :=
     ((((((((hst0.trans hs1_st).trans hst2).trans hs3_st).trans hst4).trans hs5_st).trans
       hst6).trans hs7_st).trans hst8a).trans hst8
-  refine ⟨t, 5 + ks0 + 11 + ks1 + 6 + k_mid + 3 + ks14 + 3 + 4,
+  refine ⟨t, 4 + ks0 + 11 + ks1 + 6 + k_mid + 3 + ks14 + 3 + 4,
     by omega, hsteps_all, ht_pc, ht_x1, ht_x2, ht_words, ht_frame⟩
 
 theorem halt_tail_run {im : Image} (hs : CodeAt im 0x19dc ShrincsGolfCandidate.S2769.Machine.hlpTailStub)
@@ -1669,13 +1668,13 @@ end RvsHeaderP
 
 def headerCode : List (BitVec 32) := RvsHeaderP.headerCodeImpl
 
-theorem header_fits : headerCode.length ≤ 62 := by
+theorem header_fits : headerCode.length ≤ 61 := by
   rw [headerCode, RvsHeaderP.headerCodeImpl_len]
 
 /-- Yukon R-d: the header block is the moved block `hlpHeader`. -/
-theorem headerCode_eq : headerCode = ShrincsGolfCandidate.S2769.Machine.hlpHeader := by decide
+theorem headerCode_eq : headerCode = ShrincsGolfCandidate.S2769.Machine.shortHeader := by decide
 
-theorem header_run {im : Image} (hc0 : CodeAt im 0x3ff4 ShrincsGolfCandidate.S2769.Machine.hlpHeader) : HeaderSpec im := by
+theorem header_run {im : Image} (hc0 : CodeAt im 0x3ff4 ShrincsGolfCandidate.S2769.Machine.shortHeader) : HeaderSpec im := by
   have hc : CodeAt im 0x3ff4 headerCode := by rw [headerCode_eq]; exact hc0
   intro hfields hpack hstub hscan s gd f os x fuel i j hpc hro hroute hspill hdig hlim hfts hlayers
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
@@ -1696,7 +1695,7 @@ theorem header_run {im : Image} (hc0 : CodeAt im 0x3ff4 ShrincsGolfCandidate.S27
     ⟨(hs1_fr _ (by simp)).trans htop_node.1,
      (hs1_fr _ (by simp)).trans htop_node.2.1,
      (hs1_fr _ (by simp)).trans htop_node.2.2⟩
-  obtain ⟨s2, hs2, hs2_pc, hs2_carry, hs2_fr⟩ :=
+  obtain ⟨s2, hs2, hs2_pc, hs2_x5, hs2_carry, hs2_fr⟩ :=
     RvsHeaderP.strip_run hcStrip hs1_pc hs1_x5 htop_merkle htop_node1
   have hs2_pc' : s2.pc = RvsHeaderP.pcH 31 := by
     rw [hs2_pc]; rfl
@@ -1716,7 +1715,7 @@ theorem header_run {im : Image} (hc0 : CodeAt im 0x3ff4 ShrincsGolfCandidate.S27
     rw [hs2_fr _ (by simp [ha]; omega), hs1_fr _ (by simp [ha]; omega)]
     exact hdig.words r
   obtain ⟨s3, k_conv, hk_conv, hs3, hs3_pc, hs3_x1, hs3_x2, hs3_words, hs3_fr⟩ :=
-    RvsHeaderP.plain_and_call_run hc' hscan hstub hs2_pc' hs2_ro hs2_words
+    RvsHeaderP.plain_and_call_run hc' hscan hstub hs2_pc' hs2_x5 hs2_ro hs2_words
   have hfr_all : MemEqOutside [(0x1060, 0x1070), (0x1090, 0x10a0), (0x1500, 0x1578)] s s3 :=
     across (across hs1_fr hs2_fr) hs3_fr
   have hkeep_ge (a : Word) (ha : 0x1578 ≤ a.toNat) : s3.getMem a = s.getMem a :=

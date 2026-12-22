@@ -3084,7 +3084,7 @@ variable (overhead : Nat → Nat) (perPair : Nat)
 variable (State : MachineState → List Nat → Nat → List PEnt → List Nat → Prop)
 variable (frame : ∀ s t L q es out, RegsPreserved [] s t → (∀ p, t.getMem p = s.getMem p) →
   State s L q es out → State t L q es out)
-variable (track : Bool) (scanLeft : ∀ s x L q es out, 0 < q → s.pc = gate+8 →
+variable {go done : Word} (track : Bool) (scanLeft : ∀ s x L q es out, 0 < q → s.pc = go →
   BatchLeftAt State s (x::L) q es out →
   let Y := inResidue m r.es R ((l.at' x).toNat % m)
   Amt image s (useP c k i l r F ((Y.take q).map fun y => (x,y)) es out)
@@ -3103,20 +3103,23 @@ private theorem BatchLeftAt.preserve (s t : MachineState) (L : List Nat) (q : Na
 
 include scanLeft
 
-theorem batchLeftMeter (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
+theorem batchLeftMeter (branch : ∀ s : MachineState, s.pc = gate →
+    ∃ t n, Steps image s n n t ∧ n = (if s.getReg .x26 = 0#64 then 1 else 2) ∧
+    t.pc = (if s.getReg .x26 = 0#64 ∨ s.getReg .x12 = 0#64 then done else go) ∧
+    RegsPreserved [] s t ∧ ∀ p, t.getMem p = s.getMem p) (L : List Nat)
     (valid : ∀ x ∈ L, x+1 < 2^64) (q : Nat) (hq : q < 2^64)
     (es : List PEnt) (out : List Nat) (s : MachineState) (hp : s.pc = gate)
     (init : BatchLeftAt State s L q es out) :
     Amt image s (useP c k i l r F ((pairsP m l r L R).take q) es out)
       (2 + (L.map (fun x => 2+overhead x)).sum + perPair * min q (pairsP m l r L R).length)
-      fun t z _ calls => Meter track calls (min q (pairsP m l r L R).length) <| t.pc = gate+12 ∧
+      fun t z _ calls => Meter track calls (min q (pairsP m l r L R).length) <| t.pc = done ∧
         z.2.length = out.length+min q (pairsP m l r L R).length ∧
         ∃ tail, tail <:+ L ∧
           BatchLeftAt State t tail (q-(pairsP m l r L R).length) z.1 z.2 := by
   induction L generalizing q es out s with
   | nil =>
-    obtain ⟨t,n,run,nn,pt,regs,mem⟩ := batch_left_gate_run hc s hp
-    have stopped : t.pc = gate+12 := by simpa [init.head,hd1] using pt
+    obtain ⟨t,n,run,nn,pt,regs,mem⟩ := branch s hp
+    have stopped : t.pc = done := by simpa [init.head,hd1] using pt
     have hcost : n ≤ 2 := by split at nn <;> omega
     have atExit := BatchLeftAt.preserve State frame s t [] q es out init regs mem
     simp only [pairsP,List.flatMap_nil,List.take_nil,useP,List.map_nil,List.sum_nil,
@@ -3124,14 +3127,14 @@ theorem batchLeftMeter (hc : CodeAt image gate batchLeftGateCode) (L : List Nat)
     apply Amt.steps (k1 := 2) (K := 0) run hcost hcost
     exact Amt.pure (Meter.pack (by simp) ⟨stopped,rfl,[],List.suffix_rfl,atExit⟩)
   | cons x L ih =>
-    obtain ⟨u,n,run,nn,pu,regs,mem⟩ := batch_left_gate_run hc s hp
+    obtain ⟨u,n,run,nn,pu,regs,mem⟩ := branch s hp
     have atBody := BatchLeftAt.preserve State frame s u (x::L) q es out init regs mem
     by_cases zero : q = 0
     · subst q
       simp only [init.quota,show BitVec.ofNat 64 0 = 0 from rfl,true_or,if_true] at nn pu
       simp only [List.take_zero,useP,Nat.zero_min,Nat.mul_zero,Nat.add_zero,Nat.zero_sub]
       have stop : Amt image u (pure (es,out)) 0 fun t z _ calls => Meter track calls 0 <|
-          t.pc = gate+12 ∧ z.2.length = out.length ∧
+          t.pc = done ∧ z.2.length = out.length ∧
             ∃ tail, tail <:+ x::L ∧ BatchLeftAt State t tail 0 z.1 z.2 :=
         Amt.pure (Meter.pack (by simp) ⟨pu,rfl,x::L,List.suffix_rfl,atBody⟩)
       exact (Amt.steps (k1 := n) run le_rfl le_rfl stop).mono

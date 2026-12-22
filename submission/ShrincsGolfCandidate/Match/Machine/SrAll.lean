@@ -919,17 +919,19 @@ structure Handlers (im : Image) (fill : Word) (s : MachineState) (tree : Nat)
       fun t z _ calls => done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt
 
 /-- Yukon R-s: the handlers with their budget `B` as a parameter (the signer runs with `topBudget-4`). -/
-structure HandlersB (B : Nat) (im : Image) (fill : Word) (s : MachineState) (tree : Nat)
+structure HandlersBW (direct : Bool) (B : Nat) (im : Image) (fill : Word) (s : MachineState) (tree : Nat)
     (ends : List (List Node)) (m n : Nat) (l r : Tr)
     (done : MachineState → Option (VT × VT) → Prop) : Prop where
-  accept : ∀ v u h p q, Entered s v tree ends → Top.LazyReady fill d3 ends m n l r v u h →
+  accept : ∀ v u h p q, Entered s v tree ends → Top.LazyReadyW direct fill d3 ends m n l r v u h →
     h.q = p::q → (h.l.twins || h.r.twins) = false →
     ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ B ∧
       done t (some (h.l.pick p.1,h.r.pick p.2))
-  batch : ∀ v u h, Entered s v tree ends → Top.LazyReady fill d3 ends m n l r v u h →
+  batch : ∀ v u h, Entered s v tree ends → Top.LazyReadyW direct fill d3 ends m n l r v u h →
     (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
     Amt im u (Top.fallback (htCtx 3 tree ends) m l r h) (B-192*(tot h.l+tot h.r))
       fun t z _ calls => done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt
+
+abbrev HandlersB := HandlersBW false
 
 /-- Yukon R-s: `ms_core` from any prefix run of `P` steps that reaches the walk entered. -/
 theorem ms_core_gen {im : Image} {fill : Word} {s : MachineState} {tree m n P B : Nat}

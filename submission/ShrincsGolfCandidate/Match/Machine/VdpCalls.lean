@@ -47,22 +47,22 @@ open Row2
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-def preCode : List (BitVec 32) := [0xf9c15503#32, 0x00210113#32, 0x00955613#32, 0x00361613#32, 0x40c58633#32, 0x1ff57513#32, 0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0xde068713#32, 0x00000793#32, 0x00351813#32, 0x00048513#32, 0x010484b3#32]
+def preCode : List (BitVec 32) := [0xfac15503#32, 0x00210113#32, 0x00955613#32, 0x00361613#32, 0x40c58633#32, 0x1ff57513#32, 0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0xde068713#32, 0x00000793#32, 0x00351813#32, 0x00048513#32, 0x010484b3#32]
 def testCode : List (BitVec 32) := [0xf7611ee3#32]
 def returnCode : List (BitVec 32) := [0x00008067#32]
-shrincs_block preBlock := symRun {} (preCode.drop 1) 0x2b50#64 14
-shrincs_block testBlock := symRun {} testCode 0x2bd0#64 1
-shrincs_block retBlock := symRun {} returnCode 0x2bd4#64 1
+shrincs_block preBlock := symRun {} (preCode.drop 1) 0x2b04#64 14
+shrincs_block testBlock := symRun {} testCode 0x2b84#64 1
+shrincs_block retBlock := symRun {} returnCode 0x2b88#64 1
 
 structure Engine (im : Image) : Prop where
-  pre : CodeAt im 0x2b4c preCode
-  scan : CodeAt im 0x2b88 Row2.loop
-  test : CodeAt im 0x2bd0 testCode
-  ret : CodeAt im 0x2bd4 returnCode
+  pre : CodeAt im 0x2b00 preCode
+  scan : CodeAt im 0x2b3c Row2.loop
+  test : CodeAt im 0x2b84 testCode
+  ret : CodeAt im 0x2b88 returnCode
 
 def ptr (j : Nat) := W (0xfffcf4+2*j)
 def half (j : Nat) := extractHalfword (bytesToWordLE ((rowDisk.drop (8*(j/4))).take 8)) (j%4)
-def Stream (s : MachineState) := ∀ j < 24, s.getHalfword (W (0xfffc90+2*j)) = half j
+def Stream (s : MachineState) := ∀ j < 24, s.getHalfword (W (0xfffca0+2*j)) = half j
 
 theorem stream_keep {s t : MachineState} (h : Stream s)
     (m : ∀ x : Word, 0xffcf70 ≤ x.toNat → t.getMem x = s.getMem x) : Stream t := by
@@ -93,28 +93,28 @@ def Encoded (j w p k : Nat) : Prop :=
   (x &&& 511#64) <<< ((3#64).toNat % 64) = W (8*dpSpan w p (k+1)) ∧
   dpSpan w p (k+1) ≤ 2*Row2.pairs w p (k+1)
 
-theorem launch (hc : Engine im) (hp : s.pc = 0x2b4c) (enc : Encoded j w p k)
+theorem launch (hc : Engine im) (hp : s.pc = 0x2b00) (enc : Encoded j w p k)
     (hj : j < 24) (hs : Stream s) (h2 : s.getReg .x2 = ptr j)
     (ha : s.getReg .x11 = W (scratch k)) (hd : s.getReg .x9 = W d) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 15 15 t ∧ t.pc = 0x2b88 ∧
+    ∃ t, Steps im s 15 15 t ∧ t.pc = 0x2b3c ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = ptr (j+1) ∧
       t.getReg .x7 = s.getReg .x7 ∧ t.getReg .x22 = s.getReg .x22 ∧
       t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       Regs t (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) d (scratch k+3552) 0 ∧
       ∀ x, t.getMem x = s.getMem x := by
-  have hf : fetch im s = some (.base (.LHU .x10 .x2 0xf9c#12)) := by
-    rw [CodeAt.fetch_at hc.pre 0 0xf9c15503#32 rfl s (by rw [hp];rfl)];rfl
-  have su := step_lhu hf (a:=0xfffc90+2*j) (by
+  have hf : fetch im s = some (.base (.LHU .x10 .x2 0xfac#12)) := by
+    rw [CodeAt.fetch_at hc.pre 0 0xfac15503#32 rfl s (by rw [hp];rfl)];rfl
+  have su := step_lhu hf (a:=0xfffca0+2*j) (by
     rw [h2,ptr,W,BitVec.ofNat_add,BitVec.add_assoc,BitVec.add_comm _ (signExtend12 _),← BitVec.add_assoc,BitVec.ofNat_add]
     rfl) (by omega) (by unfold MEMORY_BYTES;omega)
-  let u := (s.setReg .x10 ((s.getHalfword (W (0xfffc90+2*j))).zeroExtend 64)).setPC (s.pc+4)
+  let u := (s.setReg .x10 ((s.getHalfword (W (0xfffca0+2*j))).zeroExtend 64)).setPC (s.pc+4)
   have u10 : u.getReg .x10 = (half j).zeroExtend 64 := by
     simp only [u,MachineState.getReg_setPC,MachineState.getReg_setReg_eq (by decide : Reg.x10 ≠ .x0),hs j hj]
-  have up : u.pc = 0x2b50 := by change s.pc+4 = _;rw [hp];rfl
+  have up : u.pc = 0x2b04 := by change s.pc+4 = _;rw [hp];rfl
   have u11 : u.getReg .x11 = W (scratch k) := ha
   have u9 : u.getReg .x9 = W d := hd
   have u2 : u.getReg .x2 = ptr j := h2
-  have hc' : CodeAt im 0x2b50 (preCode.drop 1) := CodeAt.sub hc.pre 1 14 (by decide)
+  have hc' : CodeAt im 0x2b04 (preCode.drop 1) := CodeAt.sub hc.pre 1 14 (by decide)
   let t := preBlock.res.toState u
   have ut : Steps im u 14 14 t := symRun_sound preBlock hc' u up trivial
   have dst : u.getReg .x11 + 4096#64 = W (scratch (k+1)) := by
@@ -176,14 +176,14 @@ theorem ptr_eq {a b : Nat} (ha : a ≤ 24) (hb : b ≤ 24) : ptr a = ptr b ↔ a
     omega
   · exact congrArg ptr
 
-theorem one_row {e : Nat} (hc : Engine im) (hp : s.pc = 0x2b4c) (enc : Encoded j w p k)
+theorem one_row {e : Nat} (hc : Engine im) (hp : s.pc = 0x2b00) (enc : Encoded j w p k)
     (hj : j < 24) (hs : Stream s) (h2 : s.getReg .x2 = ptr j)
     (he : e ≤ 24) (h22 : s.getReg .x22 = ptr e)
     (ha : s.getReg .x11 = W (scratch k)) (hd : s.getReg .x9 = W d)
     (h : CellRow s w p k) (pad : Pad s) (zr : Zero s (k+1) (2*Row2.pairs w p (k+1)))
     (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
     (du : d+3552 ≤ 0xffcf70) :
-    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧ t.pc = (if j+1=e then 0x2bd4 else 0x2b4c) ∧
+    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧ t.pc = (if j+1=e then 0x2b88 else 0x2b00) ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = ptr (j+1) ∧
       t.getReg .x7 = s.getReg .x7 ∧ t.getReg .x22 = ptr e ∧
       t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
@@ -249,14 +249,14 @@ write may use the *whole* suffix, even when overwriting an earlier overrun. -/
 theorem rows (he : Engine im) {w p lo d b e : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Encoded (b+i) w p (lo+i))
     (room : ∀ i < n, d+(chunks w p lo i).length+3552 ≤ 0xffcf70)
-    (hp : s.pc = 0x2b4c) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
+    (hp : s.pc = 0x2b00) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
     (hs : Stream s) (h2 : s.getReg .x2 = ptr b) (h22 : s.getReg .x22 = ptr e)
     (be : b < e) (ee : e ≤ 24) (ne : b+n ≤ e)
     (h : CellRow s w p lo) (pad : Pad s)
     (zs : ∀ j < n, Zero s (lo+j+1) (2*Row2.pairs w p (lo+j+1))) (hw : 1 < w) (lim : w ≤ 54)
     (hk : lo+n ≤ 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d) :
     ∃ t, Steps im s (groupCost w p lo n) (groupCost w p lo n) t ∧
-      t.pc = (if b+n=e then 0x2bd4 else 0x2b4c) ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
+      t.pc = (if b+n=e then 0x2b88 else 0x2b00) ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
       t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = ptr (b+n) ∧
       t.getReg .x7 = s.getReg .x7 ∧ t.getReg .x22 = ptr e ∧

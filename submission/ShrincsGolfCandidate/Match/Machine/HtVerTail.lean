@@ -51,17 +51,17 @@ theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos CODE_leaf_pos := 
   exact link
 
 theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
-  have link := CodeAt.sub codeAt_routines 947 2 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 947).take 2 = CODE_vf_root by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 946 2 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 946).take 2 = CODE_vf_root by decide +kernel] at link
   exact link
 
 /-- Yukon #8 (idea: RKursatV, submission 0ba8e4cd): the 2-turn hash loop (`Pk.loopCode`). -/
 def packedWords := Pk.loopCode
-def packedCode := packedWords ++ ([0xbd9ff06f#32] ++ [0x01c4b023#32, 0x00848493#32, 0x21f4e2e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0xf68ff06f#32])
+def packedCode := packedWords ++ ([0xbddff06f#32] ++ [0x01c4b023#32, 0x00848493#32, 0x1bf4eee3#32, 0xf7cff06f#32])
 
 theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed packedCode := by
-  have link := CodeAt.sub codeAt_routines 949 82 (by rw [routineWords_length] <;> decide)
-  rw [show (routineWords.drop 949).take 82 = packedCode by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 948 78 (by rw [routineWords_length] <;> decide)
+  rw [show (routineWords.drop 948).take 78 = packedCode by decide +kernel] at link
   exact link
 
 def PackedSpec : Prop :=

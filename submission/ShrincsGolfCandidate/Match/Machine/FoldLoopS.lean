@@ -433,26 +433,26 @@ variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Na
 
 def blk (i n : Nat) := (loopWords.drop i).take n
 
-shrincs_block bEnt := symRun {} (blk 0 1) 0x2a20#64 1
-shrincs_block bHead := symRun {} (blk 1 10) 0x2a24#64 10
-shrincs_block bOdd := symRun {} (blk 11 4) 0x2a4c#64 4
-shrincs_block bShort := symRun {} (blk 15 3) 0x2a5c#64 3
-shrincs_block bLong := symRun {} (blk 16 2) 0x2a60#64 2
-shrincs_block bEven := symRun {} (blk 18 11) 0x2a68#64 11
-shrincs_block bKind := symRun {} (blk 23 6) 0x2a7c#64 6
-shrincs_block bFlag := symRun {} (blk 29 1) 0x2a94#64 1
-shrincs_block bCall := symRun {} (blk 30 1) 0x2a98#64 1
-shrincs_block bRec := symRun {} (blk 31 7) 0x2a9c#64 7
-shrincs_block bSlot := symRun {} (blk 38 9) 0x2ab8#64 9
-shrincs_block bH0 := symRun {} (blk 47 5) 0x2adc#64 5
-shrincs_block bNext := symRun {} (blk 58 2) 0x2b08#64 2
-shrincs_block bH1 := symRun {} (blk 52 8) 0x2af0#64 8
-shrincs_block bRoot := symRun {} (blk 61 10) 0x2b14#64 10
+shrincs_block bEnt := symRun {} (blk 0 1) 0x2a1c#64 1
+shrincs_block bHead := symRun {} (blk 1 10) 0x2a20#64 10
+shrincs_block bOdd := symRun {} (blk 11 4) 0x2a48#64 4
+shrincs_block bShort := symRun {} (blk 15 3) 0x2a58#64 3
+shrincs_block bLong := symRun {} (blk 16 2) 0x2a5c#64 2
+shrincs_block bEven := symRun {} (blk 18 11) 0x2a64#64 11
+shrincs_block bKind := symRun {} (blk 23 6) 0x2a78#64 6
+shrincs_block bFlag := symRun {} (blk 29 1) 0x2a90#64 1
+shrincs_block bCall := symRun {} (blk 30 1) 0x2a94#64 1
+shrincs_block bRec := symRun {} (blk 31 7) 0x2a98#64 7
+shrincs_block bSlot := symRun {} (blk 38 9) 0x2ab4#64 9
+shrincs_block bH0 := symRun {} (blk 47 5) 0x2ad8#64 5
+shrincs_block bNext := symRun {} (blk 58 2) 0x2b04#64 2
+shrincs_block bH1 := symRun {} (blk 52 8) 0x2aec#64 8
+shrincs_block bRoot := symRun {} (blk 60 10) 0x2b0c#64 10
 
 
 
-/-- Yukon S-Wa: every walk returns to the tail at 0x2a9c. -/
-def retPC (_ : Bool) : Word := 0x2a9c#64
+/-- Yukon S-Wa: every walk returns to the tail at 0x2a98. -/
+def retPC (_ : Bool) : Word := 0x2a98#64
 
 def HeadOK (l : Fin 4) (c : Nat) (tr : Bool) : Prop :=
   (anchor l tr &&& 4#64 == 0#64) = decide (l.val % 2 = 0) ∧
@@ -509,8 +509,8 @@ theorem tail_ok (l : Fin 4) (c : Nat) (tr : Bool) (md : GoodMode l tr) (hc : c <
 
 
 
-theorem blk_at (h : CodeAt image 0x2a20 loopWords) (i n : Nat) {pc : Word}
-    (e : 0x2a20#64 + BitVec.ofNat 64 (4*i) = pc ∧ i + n ≤ loopWords.length) :
+theorem blk_at (h : CodeAt image 0x2a1c loopWords) (i n : Nat) {pc : Word}
+    (e : 0x2a1c#64 + BitVec.ofNat 64 (4*i) = pc ∧ i + n ≤ loopWords.length) :
     CodeAt image pc (blk i n) := by
   obtain ⟨e1,e2⟩ := e
   have := CodeAt.sub h i n e2
@@ -533,7 +533,7 @@ theorem link_regs {s u t : MachineState} {a : Word} (ru : RegsPreserved walkRegs
     rw [rt r n17,ru r hr,MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm e)]
 
 structure PreCall (tab : Nat) (l : Fin 4) (lf c : Nat) (tr : Bool) (z : Node) (s : MachineState) : Prop where
-  pc : s.pc = if plainAt l c then 0x2a94#64 else 0x2a98#64
+  pc : s.pc = if plainAt l c then 0x2a90#64 else 0x2a94#64
   x8 : s.getReg .x8 = anchor l tr
   node : NodeRegs s .x28 .x29 .x30 z
   x10 : s.getReg .x10 = 0x1000#64
@@ -545,7 +545,7 @@ structure PreCall (tab : Nat) (l : Fin 4) (lf c : Nat) (tr : Bool) (z : Node) (s
 def callStepsW (l : Fin 4) (c : Nat) : Nat := if plainAt l c then 3 else 2
 
 theorem call_run (md : GoodMode l tr) (hc : c < (row91 l).size) (links : Sites image)
-    (code : CodeAt image 0x2a20 loopWords) {z : Node} (h : PreCall tab l lf c tr z s) :
+    (code : CodeAt image 0x2a1c loopWords) {z : Node} (h : PreCall tab l lf c tr z s) :
     ∃ t, Steps image s (callStepsW l c) (callStepsW l c) t ∧ t.pc = walkPC l tr ∧ t.getReg .x4 = retPC (plainAt l c) ∧
       RegsPreserved [.x4,.x17] s t ∧
       (c < (row91 l).plain → t.getReg .x17 = 0#64) ∧ ((row91 l).plain ≤ c → t.getReg .x17 = s.getReg .x17) ∧
@@ -554,8 +554,8 @@ theorem call_run (md : GoodMode l tr) (hc : c < (row91 l).size) (links : Sites i
   have s0 := links.entry l tr md
   have link : jumpAt image (north (anchor l tr) true) (walkPC l tr) :=
     CodeAt.sub s0 1 1 (by simp [headerBlock])
-  have call (y : MachineState) (py : y.pc = 0x2a98#64) (y8 : y.getReg .x8 = anchor l tr) :
-      ∃ t, Steps image y 2 2 t ∧ t.pc = walkPC l tr ∧ t.getReg .x4 = 0x2a9c#64 ∧
+  have call (y : MachineState) (py : y.pc = 0x2a94#64) (y8 : y.getReg .x8 = anchor l tr) :
+      ∃ t, Steps image y 2 2 t ∧ t.pc = walkPC l tr ∧ t.getReg .x4 = 0x2a98#64 ∧
         RegsPreserved [.x4] y t ∧ ∀ a, t.getMem a = y.getMem a := by
     have st := symRun_sound bCall (blk_at code 30 1 (by decide)) y py trivial
     generalize e : bCall.res.toState y = u at st
@@ -576,7 +576,7 @@ theorem call_run (md : GoodMode l tr) (hc : c < (row91 l).size) (links : Sites i
     simp only [if_true] at pc ⊢
     have st := symRun_sound bFlag (blk_at code 29 1 (by decide)) s pc trivial
     generalize e : bFlag.res.toState s = u at st
-    have pu : u.pc = 0x2a98#64 := by rewrite [← e]; rfl
+    have pu : u.pc = 0x2a94#64 := by rewrite [← e]; rfl
     have u8 : u.getReg .x8 = anchor l tr := by rewrite [← e]; exact h.x8
     have u17 : u.getReg .x17 = 0#64 := by rewrite [← e]; rfl
     have ru : RegsPreserved [.x17] s u := by rewrite [← e]; exact SymState.regsPreserved rfl s _
@@ -603,8 +603,8 @@ theorem ptr_word {m k : Word} {off : Nat} (h : m + k = W off) :
   rw [BitVec.add_assoc,BitVec.add_comm (W tab),← BitVec.add_assoc,h,BitVec.add_comm,W,W,W,bv_ofNat_add]
 
 theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size) (md : GoodMode l tr)
-    (code : CodeAt image 0x2a20 loopWords)
-    (pc : s.pc = 0x2a24#64) (x13 : s.getReg .x13 = W c) (mode : s.getReg .x8 = anchor l tr)
+    (code : CodeAt image 0x2a1c loopWords)
+    (pc : s.pc = 0x2a20#64) (x13 : s.getReg .x13 = W c) (mode : s.getReg .x8 = anchor l tr)
     (g : GenAtBase tab l tree lf src dst x c v s) :
     ∃ u, Steps image s (headS l c - 2) (headS l c + 1) u ∧ PreCall tab l lf c tr (x c) u ∧
       RegsPreserved walkRegs s u ∧ ∀ a, u.getMem a = s.getMem a := by
@@ -624,7 +624,7 @@ theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
       rw [W,W,bv_ofNat_add]; exact ofNat_valid (by omega) (by omega)
     exact ⟨v 16 le_rfl rfl,v 8 (by decide) rfl,v 0 (by decide) rfl⟩)
   generalize e1 : bHead.res.toState s = t1 at s1
-  have p1 : t1.pc = if (s.getReg .x8 &&& 4#64 == 0#64) = true then 0x2a68#64 else 0x2a4c#64 := by
+  have p1 : t1.pc = if (s.getReg .x8 &&& 4#64 == 0#64) = true then 0x2a64#64 else 0x2a48#64 := by
     rewrite [← e1]; rfl
   rw [mode,hpar] at p1
   have r1 : RegsPreserved [.x6,.x7,.x10,.x16,.x28,.x29,.x30] s t1 := by
@@ -652,7 +652,7 @@ theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
     refine ⟨t2,(s1.trans s2).of_eq hs.symm hk.symm,⟨?_,?_,?_,?_,?_,?_,?_⟩,?_,?_⟩
     · have q : t2.pc = E.eval t1 bEven.res.pc := by rewrite [← e2]; exact res_pc _ _
       rw [show bEven.res.pc = E.ite .lt (.c 0#64) (.bin .mul (.bin .add (.reg .x13)
-        (.c 18446744073709551605#64)) (.c 216#64)) (.c 10904#64) (.c 10900#64) from rfl] at q
+        (.c 18446744073709551605#64)) (.c 216#64)) (.c 10900#64) (.c 10896#64) from rfl] at q
       simp only [E.eval,CmpOp.eval,BinOp.eval,k1] at q
       rw [q,knd]; cases plainAt l c <;> rfl
     · exact (r2 _ (by decide)).trans a1
@@ -679,16 +679,16 @@ theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
     generalize e2 : bOdd.res.toState t1 = t2 at s2
     have r2 : RegsPreserved [.x6,.x16,.x17] t1 t2 := by
       rewrite [← e2]; exact SymState.regsPreserved rfl t1 _
-    have p2 : t2.pc = if 2 ≤ c then 0x2a60#64 else 0x2a5c#64 := by
+    have p2 : t2.pc = if 2 ≤ c then 0x2a5c#64 else 0x2a58#64 := by
       rewrite [← e2]
       change (if ((if BitVec.ult (t1.getReg .x13) 2#64 then 1#64 else 0#64) == 0#64) = true
-        then 0x2a60#64 else 0x2a5c#64) = _
+        then 0x2a5c#64 else 0x2a58#64) = _
       rw [k1,sh]; by_cases h2 : 2 ≤ c <;> simp [h2]
     have m2 : ∀ a, t2.getMem a = t1.getMem a := by rewrite [← e2]; exact SymState.memEq_of_nil rfl t1 _
     have x17 : t2.getReg .x17 = W c + 18446744073709551604#64 := by
       rewrite [← e2]; change t1.getReg .x13 + 18446744073709551604#64 = _; rw [k1]
     have mid : ∃ t3, Steps image t2 (if c < 2 then 3 else 2) (if c < 2 then 3 else 2) t3 ∧
-        t3.pc = 0x2a7c#64 ∧ t3.getReg .x6 = 172#64 ∧ t3.getReg .x16 = W ((row91 l).top c) ∧
+        t3.pc = 0x2a78#64 ∧ t3.getReg .x6 = 172#64 ∧ t3.getReg .x16 = W ((row91 l).top c) ∧
         RegsPreserved [.x6,.x16] t2 t3 ∧ ∀ a, t3.getMem a = t2.getMem a := by
       by_cases h2 : 2 ≤ c
       · rw [if_pos h2] at p2; rw [if_neg (show ¬ c < 2 by omega)]
@@ -714,7 +714,7 @@ theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
       unfold headS; rw [if_neg ev]; split_ifs <;> omega
     refine ⟨t4,(s1.trans ((s2.trans s3).trans s4)).of_eq hs.symm hk.symm,⟨?_,?_,?_,?_,?_,?_,?_⟩,?_,?_⟩
     · rewrite [← e4]
-      change (if BitVec.slt 0#64 (t3.getReg .x17 * t3.getReg .x6) = true then 0x2a98#64 else 0x2a94#64) = _
+      change (if BitVec.slt 0#64 (t3.getReg .x17 * t3.getReg .x6) = true then 0x2a94#64 else 0x2a90#64) = _
       rw [x17',x6',knd]; cases plainAt l c <;> rfl
     · exact (r4 _ (by decide)).trans ((r23 _ (by decide)).trans a1)
     · exact nrKeep n1 (RegsPreserved.trans (c := [.x6,.x13,.x16,.x17]) r23 r4 (by decide) (by decide)) (by decide)
@@ -733,8 +733,8 @@ theorem pre_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
       exact (SymState.memEq_of_nil rfl t3 _ a).trans ((m3 a).trans ((m2 a).trans (m1 a)))
 
 theorem head_run {ex : Word} (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size) (md : GoodMode l tr)
-    (links : Sites image) (code : CodeAt image 0x2a20 loopWords)
-    (pc : s.pc = 0x2a24#64) (x13 : s.getReg .x13 = W c) (mode : s.getReg .x8 = anchor l tr)
+    (links : Sites image) (code : CodeAt image 0x2a1c loopWords)
+    (pc : s.pc = 0x2a20#64) (x13 : s.getReg .x13 = W c) (mode : s.getReg .x8 = anchor l tr)
     (g : GenAtBase tab l tree lf src dst x c v s) :
     ∃ t, Steps image s (headS l c + (if plainAt l c then 1 else 0)) (headS l c + 3 + (if plainAt l c then 1 else 0)) t ∧
       WalkAtW tab (walkPC l tr) ex l lf c 0 ((row91 l).top c) (x c) t ∧
@@ -778,9 +778,9 @@ theorem back36 (a : Nat) (h : a + 36 < 2^64) : W (a+36) + 18446744073709551580#6
   change (a + 36 + 18446744073709551580) % 2^64 = a
   omega
 
-theorem h0_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2adc#64 (blk 47 5))
-    (pc : u.pc = 0x2adc#64) (x6 : u.getReg .x6 = W (pairA i)) (nd : NodeRegs u .x28 .x29 .x30 z) :
-    ∃ t, Steps image u 5 5 t ∧ t.pc = 0x2b08#64 ∧ RegsPreserved [.x30] u t ∧
+theorem h0_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2ad8#64 (blk 47 5))
+    (pc : u.pc = 0x2ad8#64) (x6 : u.getReg .x6 = W (pairA i)) (nd : NodeRegs u .x28 .x29 .x30 z) :
+    ∃ t, Steps image u 5 5 t ∧ t.pc = 0x2b04#64 ∧ RegsPreserved [.x30] u t ∧
       PairWrite u t i 0 z := by
   replace x6 : u.getReg .x6 = BitVec.ofNat 64 (pairA i) := x6
   have a40 : BitVec.ofNat 64 (pairA i) + 40#64 = BitVec.ofNat 64 (pairA i+40) := bv_ofNat_add _ _
@@ -809,9 +809,9 @@ theorem h0_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2adc#64
       BitVec.add_zero,if_true,BinOp.eval,nd.2.2,↓reduceIte]
     rfl
 
-theorem h1_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2af0#64 (blk 52 8))
-    (pc : u.pc = 0x2af0#64) (x6 : u.getReg .x6 = W (pairA i+36)) (nd : NodeRegs u .x28 .x29 .x30 z) :
-    ∃ t, Steps image u 8 8 t ∧ t.pc = 0x2a24#64 ∧ RegsPreserved [.x7,.x13,.x30] u t ∧
+theorem h1_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2aec#64 (blk 52 8))
+    (pc : u.pc = 0x2aec#64) (x6 : u.getReg .x6 = W (pairA i+36)) (nd : NodeRegs u .x28 .x29 .x30 z) :
+    ∃ t, Steps image u 8 8 t ∧ t.pc = 0x2a20#64 ∧ RegsPreserved [.x7,.x13,.x30] u t ∧
       t.getReg .x13 = u.getReg .x13 + 1#64 ∧ PairWrite u t i 1 z := by
   replace x6 : u.getReg .x6 = BitVec.ofNat 64 (pairA i+36) := x6
   have a20 : BitVec.ofNat 64 (pairA i+36) + 20#64 = BitVec.ofNat 64 (pairA i+56) := by
@@ -844,13 +844,13 @@ theorem h1_run {z : Node} {i : Nat} (hi : i < 10) (code : CodeAt image 0x2af0#64
     rfl
 
 theorem root_run (sp : Space src dst) {z : Node} {k : Nat} (hk : k < 3)
-    (code : CodeAt image 0x2b14#64 (blk 61 10)) (pc : u.pc = 0x2b14#64)
+    (code : CodeAt image 0x2b0c#64 (blk 60 10)) (pc : u.pc = 0x2b0c#64)
     (x9 : u.getReg .x9 = W dst) {q : Word}
     (a0 : (q <<< 3) + (q <<< 4) + 18446744073709551184#64 = W (24*k))
     (a8 : (q <<< 3) + (q <<< 4) + 18446744073709551192#64 = W (24*k+8))
     (a16 : (q <<< 3) + (q <<< 4) + 18446744073709551200#64 = W (24*k+16))
     (x16 : u.getReg .x16 = q) (nd : NodeRegs u .x28 .x29 .x30 z) :
-    ∃ t, Steps image u 10 10 t ∧ t.pc = (if (q != 20#64) = true then 0x2a24#64 else 0x2b3c#64) ∧
+    ∃ t, Steps image u 10 10 t ∧ t.pc = (if (q != 20#64) = true then 0x2a20#64 else 0x2b34#64) ∧
       RegsPreserved [.x6,.x7,.x13] u t ∧ t.getReg .x13 = u.getReg .x13 + 1#64 ∧
       RootWrite dst u t k z := by
   have := sp.dst8
@@ -869,7 +869,7 @@ theorem root_run (sp : Space src dst) {z : Node} {k : Nat} (hk : k < 3)
     rw [b0,b8,b16]; unfold W
     repeat' first | constructor | exact ofNat_valid (by omega) (by omega))
   refine ⟨_,run,?_,SymState.regsPreserved rfl u _,rfl,?_,?_⟩
-  · rw [res_pc,show bRoot.res.pc = E.ite .ne (.reg .x16) (.c 20#64) (.c 10788#64) (.c 11068#64) from rfl]
+  · rw [res_pc,show bRoot.res.pc = E.ite .ne (.reg .x16) (.c 20#64) (.c 10784#64) (.c 11060#64) from rfl]
     simp only [E.eval,CmpOp.eval,x16]
   · intro a ha
     rw [Result.toState,SymState.toState_getMem]
@@ -911,12 +911,12 @@ theorem PairWrite.post {t' : MachineState} {z : Node} {i h : Nat} (p : PairWrite
 theorem one_step (c : Nat) : W c + 1#64 = W (c+1) := bv_ofNat_add _ _
 
 theorem tail_run (sp : Space src dst) (hc : c < (row91 l).size) (md : GoodMode l tr)
-    (code : CodeAt image 0x2a20 loopWords) {z : Node} {st : Nat}
-    (pc : u.pc = 0x2a9c#64) (x13 : u.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0)
+    (code : CodeAt image 0x2a1c loopWords) {z : Node} {st : Nat}
+    (pc : u.pc = 0x2a98#64) (x13 : u.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0)
     (mode : u.getReg .x8 = anchor l tr) (x9 : u.getReg .x9 = W dst) (x22 : u.getReg .x22 = 0x3600#64)
     (nd : NodeRegs u .x28 .x29 .x30 z) :
     ∃ t, Steps image u (tailS l c) (tailS l c + (if c < (row91 l).plain+6 then 3 else 0)) t ∧
-      t.pc = (if c+1 < (row91 l).size then 0x2a24#64 else 0x2b3c#64) ∧
+      t.pc = (if c+1 < (row91 l).size then 0x2a20#64 else 0x2b34#64) ∧
       (c+1 < (row91 l).size → t.getReg .x13 = W (c+1)) ∧
       RegsPreserved walkRegs u t ∧ Saved dst (row91 l) c u t z := by
   have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
@@ -936,11 +936,11 @@ theorem tail_run (sp : Space src dst) (hc : c < (row91 l).size) (md : GoodMode l
     rewrite [← e1]
     change ((u.getReg .x13 >>> 28) &&& 31#64) - ((u.getReg .x8 &&& 4#64) >>> 2) = _
     rw [x13,mode,hc',hp7]
-  have p1 : u1.pc = if c < (row91 l).plain+6 then 0x2ab8#64 else 0x2b14#64 := by
+  have p1 : u1.pc = if c < (row91 l).plain+6 then 0x2ab4#64 else 0x2b0c#64 := by
     rewrite [← e1]
     rw [res_pc,show bRec.res.pc = E.ite .ge (.bin .sub (.bin .and (.bin .srl (.reg .x13) (.c 28#64))
-      (.c 31#64)) (.bin .srl (.bin .and (.reg .x8) (.c 4#64)) (.c 2#64))) (.c 18#64) (.c 11028#64)
-      (.c 10936#64) from rfl]
+      (.c 31#64)) (.bin .srl (.bin .and (.reg .x8) (.c 4#64)) (.c 2#64))) (.c 18#64) (.c 11020#64)
+      (.c 10932#64) from rfl]
     simp only [E.eval,CmpOp.eval,BinOp.eval,x13,mode,show (28#64 : Word).toNat % 64 = 28 from rfl,
       show (2#64 : Word).toNat % 64 = 2 from rfl]
     rw [hc',hp7,hbr]
@@ -966,11 +966,11 @@ theorem tail_run (sp : Space src dst) (hc : c < (row91 l).size) (md : GoodMode l
         u1.getReg .x7)) * 36#64 + u1.getReg .x22 = _
       rw [k1,p7,hx6,w22,W,W,show (0x3600#64 : Word) = BitVec.ofNat 64 0x3600 from rfl,bv_ofNat_add]
       unfold pairA; congr 1; omega
-    have p2 : u2.pc = if memberIndex (row91 l) c = 0 then 0x2adc#64 else 0x2af0#64 := by
+    have p2 : u2.pc = if memberIndex (row91 l) c = 0 then 0x2ad8#64 else 0x2aec#64 := by
       rewrite [← e2]
       rw [res_pc,show bSlot.res.pc = E.ite .ne (.bin .and (.bin .add (.reg .x13) (.bin .and (.bin .xor
-        (.bin .sltu (.reg .x13) (.c 13#64)) (.c 1#64)) (.reg .x7))) (.c 1#64)) (.c 0#64) (.c 10992#64)
-        (.c 10972#64) from rfl]
+        (.bin .sltu (.reg .x13) (.c 13#64)) (.c 1#64)) (.reg .x7))) (.c 1#64)) (.c 0#64) (.c 10988#64)
+        (.c 10968#64) from rfl]
       simp only [E.eval,CmpOp.eval,BinOp.eval,k1,p7]
       have hx16' : (W c + (((if (W c).ult 13#64 = true then 1 else 0) ^^^ 1#64) &&& W (l.val % 2))) &&& 1#64 =
         W (memberIndex (row91 l) c) := hx16
@@ -1009,7 +1009,7 @@ theorem tail_run (sp : Space src dst) (hc : c < (row91 l).size) (md : GoodMode l
   · rw [if_neg hcp] at p1
     obtain ⟨a0,a8,a16,last⟩ := hroot (by omega)
     have hk : c-((row91 l).plain+6) < 3 := by omega
-    obtain ⟨u2,s2,p2,r2,k2,rw2⟩ := root_run sp hk (blk_at code 61 10 (by decide)) p1
+    obtain ⟨u2,s2,p2,r2,k2,rw2⟩ := root_run sp hk (blk_at code 60 10 (by decide)) p1
       ((r1 _ (by decide)).trans x9) a0 a8 a16 q16 n1
     have ts : tailS l c = 7 + 10 := by unfold tailS; rw [if_neg hcp]
     refine ⟨u2,(s1.trans s2).of_eq ts.symm (by rw [ts,if_neg hcp]; rfl),?_,fun _ => by rw [k2,k1,one_step],
@@ -1241,13 +1241,13 @@ theorem weaken' (h : Trace.Move l dst i j s t) : Move l dst i j s t :=
   ⟨h.regs.mono (by decide),h.mem,h.cursor,h.keep,h.le⟩
 
 theorem chain_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
-    (bankAt : Sites image) (code : CodeAt image 0x2a20 loopWords)
-    (mode : s.getReg .x8 = saved l) (pc : s.pc = 0x2a24#64) (x13 : s.getReg .x13 = W c)
+    (bankAt : Sites image) (code : CodeAt image 0x2a1c loopWords)
+    (mode : s.getReg .x8 = saved l) (pc : s.pc = 0x2a20#64) (x13 : s.getReg .x13 = W c)
     (hi : i+(row91 l).top c < limit l)
     (g : GenAt l tree lf src dst x c v s) (cur : Cursor l i s) :
     SimRun image s ((row91 l).walkM (address tree lf) v c ((row91 l).top c)
       ((row91 l).start (row91 l).top c) (x c)) (fee l i c).steps fun t w k =>
-      t.pc = (if c+1 < (row91 l).size then 0x2a24#64 else 0x2b3c#64) ∧
+      t.pc = (if c+1 < (row91 l).size then 0x2a20#64 else 0x2b34#64) ∧
       (c+1 < (row91 l).size → t.getReg .x13 = W (c+1)) ∧
       GenAt l tree lf src dst x (c+1) (Function.update v c w) t ∧
       Move l dst i (i+(row91 l).top c+1) s t ∧
@@ -1268,21 +1268,21 @@ theorem chain_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
     (M := 1 + tailS l c) ?_)
     (by simp only [fee,loopS,costW,ExecCost.add]; split_ifs <;> omega) (fun _ _ _ h _ => h)
   rintro y w k ⟨_,⟨py,y13,node,gy,my,pts,rfl⟩,_,rfl⟩ _
-  have r4 : y.getReg .x4 = 0x2a9c#64 := by
+  have r4 : y.getReg .x4 = 0x2a98#64 := by
     rw [my.regs .x4 (by decide),ru .x4 (by decide)]
     exact MachineState.getReg_setReg_eq (by decide)
-  let y2 := y.setPC 0x2a9c#64
+  let y2 := y.setPC 0x2a98#64
   have rb : Steps image y 1 1 y2 := by
     have r := return_step back py
-    rwa [r4,show (0x2a9c#64 &&& ~~~1#64 : Word) = 0x2a9c#64 by decide] at r
+    rwa [r4,show (0x2a98#64 &&& ~~~1#64 : Word) = 0x2a98#64 by decide] at r
   have x8 : y2.getReg .x8 = anchor l true := by
     change y.getReg .x8 = _
     rw [my.regs .x8 (by decide),ru .x8 (by decide)]
     exact mode
   have nd : NodeRegs y2 .x28 .x29 .x30 (w ((row91 l).top c)) := by simpa [NodeRegs,y2] using node
-  have gy2 := leave_gen 0x2a9c#64 gy
+  have gy2 := leave_gen 0x2a98#64 gy
   obtain ⟨t,st,pt,t13,rt,out⟩ := tail_run (tr := true) (lf := lf) sp hc (Or.inl rfl) code
-    (show y2.pc = 0x2a9c#64 from rfl) (by change y.getReg .x13 = _; exact y13) x8 gy2.x9 gy2.x22 nd
+    (show y2.pc = 0x2a98#64 from rfl) (by change y.getReg .x13 = _; exact y13) x8 gy2.x9 gy2.x22 nd
   have mr : Trace.Move l dst (i+0+(row91 l).top c+1) (i+0+(row91 l).top c+1) y y2 :=
     move_same sp my.cursor (by omega) (by intro r _; rfl) (fun _ _ => rfl)
   have mt := move_same sp mr.cursor (by omega) rt (Saved.frame sp out hc).1
@@ -1297,12 +1297,12 @@ theorem chain_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
 
 theorem ordinary_chain (valid : Site tab l) (space : Space src dst)
     (hlo : lf < 1024) (hc : c < (row91 l).size)
-    (bankAt : Sites image) (code : CodeAt image 0x2a20 loopWords)
-    (low : l.val < 3) (mode : s.getReg .x8 = ordinary l) (pc : s.pc = 0x2a24#64) (x13 : s.getReg .x13 = W c)
+    (bankAt : Sites image) (code : CodeAt image 0x2a1c loopWords)
+    (low : l.val < 3) (mode : s.getReg .x8 = ordinary l) (pc : s.pc = 0x2a20#64) (x13 : s.getReg .x13 = W c)
     (h : GenAtBase tab l tree lf src dst x c v s) :
     SimRun image s ((row91 l).walkM (address tree lf) v c ((row91 l).top c)
       ((row91 l).start (row91 l).top c) (x c)) (plainFee l c).steps fun t w k =>
-      t.pc = (if c+1 < (row91 l).size then 0x2a24#64 else 0x2b3c#64) ∧
+      t.pc = (if c+1 < (row91 l).size then 0x2a20#64 else 0x2b34#64) ∧
       (c+1 < (row91 l).size → t.getReg .x13 = W (c+1)) ∧
       GenAtBase tab l tree lf src dst x (c+1) (Function.update v c w) t ∧
       RegsPreserved clob s t ∧ MemEqOutside (genRange dst) s t ∧ k = plainFee l c := by
@@ -1322,20 +1322,20 @@ theorem ordinary_chain (valid : Site tab l) (space : Space src dst)
     (by simp only [plainFee,charge,loopS,ExecCost.add] at g1 ⊢; split_ifs at g1 ⊢ <;> omega) (fun _ _ _ h _ => h)
   rintro y w _ ⟨_,⟨py,y13,node,fy,rfl⟩,_,rfl⟩ _
   have f := fr.trans fy
-  have r4 : y.getReg .x4 = 0x2a9c#64 := by
+  have r4 : y.getReg .x4 = 0x2a98#64 := by
     rw [f.1 .x4 (by decide)]
     exact MachineState.getReg_setReg_eq (by decide)
-  let y2 := y.setPC 0x2a9c#64
+  let y2 := y.setPC 0x2a98#64
   have rb : Steps image y 1 1 y2 := by
     have r := return_step back py
-    rwa [r4,show (0x2a9c#64 &&& ~~~1#64 : Word) = 0x2a9c#64 by decide] at r
+    rwa [r4,show (0x2a98#64 &&& ~~~1#64 : Word) = 0x2a98#64 by decide] at r
   have x8 : y2.getReg .x8 = anchor l false := by
     change y.getReg .x8 = _
     rw [f.1 .x8 (by decide)]
     exact mode
   have nd : NodeRegs y2 .x28 .x29 .x30 (w ((row91 l).top c)) := by simpa [NodeRegs,y2] using node
   obtain ⟨t,st,pt,t13,rg,out⟩ := tail_run (tr := false) (lf := lf) space hc (Or.inr low) code
-    (show y2.pc = 0x2a9c#64 from rfl) (by change y.getReg .x13 = _; exact y13) x8
+    (show y2.pc = 0x2a98#64 from rfl) (by change y.getReg .x13 = _; exact y13) x8
     ((f.1 .x9 (by decide)).trans ga.x9) ((f.1 .x22 (by decide)).trans ga.x22) nd
   have f' : WalkFrame l c a y2 := ⟨f.1,fun i h => f.2 i h⟩
   refine ⟨_,_,_,le_rfl,rb.trans st,⟨pt,t13,ga.advance valid space hc f' rg out,?_,?_,?_⟩⟩
@@ -1347,21 +1347,21 @@ theorem ordinary_chain (valid : Site tab l) (space : Space src dst)
     split_ifs at g1 g2 ⊢ <;> omega
 
 
-theorem ent_run (code : CodeAt image 0x2a20 loopWords) (pc : s.pc = 0x2a20#64) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = 0x2a24#64 ∧ t.getReg .x13 = W 0 ∧
+theorem ent_run (code : CodeAt image 0x2a1c loopWords) (pc : s.pc = 0x2a1c#64) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = 0x2a20#64 ∧ t.getReg .x13 = W 0 ∧
       RegsPreserved walkRegs s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_,symRun_sound bEnt (blk_at code 0 1 (by decide)) s pc trivial,rfl,rfl,
     SymState.regsPreserved rfl s _,SymState.memEq_of_nil rfl s _⟩
 
-theorem loop_end : next 0x2a20#64 loopWords = 0x2b3c#64 := by decide
+theorem loop_end : next 0x2a1c#64 loopWords = 0x2b34#64 := by decide
 
 theorem prefix_run (sp : Space src dst) (hlo : lf < 1024)
-    (sites : Sites image) (code : CodeAt image 0x2a20 loopWords) (mode : s.getReg .x8 = saved l)
-    (pc : s.pc = 0x2a20#64) (g : GenAt l tree lf src dst x 0 (fun _ _ => 0) s)
+    (sites : Sites image) (code : CodeAt image 0x2a1c loopWords) (mode : s.getReg .x8 = saved l)
+    (pc : s.pc = 0x2a1c#64) (g : GenAt l tree lf src dst x 0 (fun _ _ => 0) s)
     (cur : Cursor l i s) (hc : c ≤ (row91 l).size) (hi : i+offset l c ≤ limit l) :
     SimRun image s ((row91 l).runM (address tree lf) (row91 l).top x c) (bodyPrice l i c).steps
-      fun t v k => (c < (row91 l).size → t.pc = 0x2a24#64 ∧ t.getReg .x13 = W c) ∧
-        (c = (row91 l).size → t.pc = 0x2b3c#64) ∧
+      fun t v k => (c < (row91 l).size → t.pc = 0x2a20#64 ∧ t.getReg .x13 = W c) ∧
+        (c = (row91 l).size → t.pc = 0x2b34#64) ∧
         t.getReg .x8 = saved l ∧ GenAt l tree lf src dst x c v t ∧
         Move l dst i (i+offset l c) s t ∧
         (∀ a < c, ∀ j < htWidth l a, Point l (i+offset l c) (i+offset l a+j) t (v a j)) ∧
@@ -1442,13 +1442,13 @@ theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
     exact p c (by omega) j hj
 
 theorem ordinary_prefix (valid : Site tab l) (space : Space src dst) (hlo : lf < 1024)
-    (sites : Sites image) (code : CodeAt image 0x2a20 loopWords) (low : l.val < 3)
+    (sites : Sites image) (code : CodeAt image 0x2a1c loopWords) (low : l.val < 3)
     (mode : s.getReg .x8 = ordinary l)
-    (pc : s.pc = 0x2a20#64) (h : GenAtBase tab l tree lf src dst x 0 (fun _ _ => 0) s)
+    (pc : s.pc = 0x2a1c#64) (h : GenAtBase tab l tree lf src dst x 0 (fun _ _ => 0) s)
     (c : Nat) (hc : c ≤ (row91 l).size) :
     SimRun image s ((row91 l).runM (address tree lf) (row91 l).top x c) (plainPrice l c).steps
-      fun t v k => (c < (row91 l).size → t.pc = 0x2a24#64 ∧ t.getReg .x13 = W c) ∧
-        (c = (row91 l).size → t.pc = 0x2b3c#64) ∧ t.getReg .x8 = ordinary l ∧
+      fun t v k => (c < (row91 l).size → t.pc = 0x2a20#64 ∧ t.getReg .x13 = W c) ∧
+        (c = (row91 l).size → t.pc = 0x2b34#64) ∧ t.getReg .x8 = ordinary l ∧
         GenAtBase tab l tree lf src dst x c v t ∧
         RegsPreserved clob s t ∧ MemEqOutside (genRange dst) s t ∧ k = plainPrice l c := by
   induction c with

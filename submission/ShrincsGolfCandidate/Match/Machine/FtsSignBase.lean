@@ -94,11 +94,11 @@ def controller : List (BitVec 32) := [
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
   0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x809ff0ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0xd1cfe06f#32]
+  0xec0b50e3#32, 0xd90fe06f#32]
 
 theorem controller_length : controller.length = 86 := rfl
-abbrev At (im : Image) := CodeAt im 0x5188 controller
-abbrev pc (i : Nat) : Word := 0x5188 + W (4*i)
+abbrev At (im : Image) := CodeAt im 0x5114 controller
+abbrev pc (i : Nat) : Word := 0x5114 + W (4*i)
 abbrev cut (i n : Nat) := (controller.drop i).take n
 
 variable {im : Image} {s t : MachineState} {gd : GoodDigest} {r i src dst : Nat}
@@ -148,7 +148,7 @@ theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerCl
   all_goals intros; rw [h _ (by decide)]
   exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24 _,a.h25,a.h26,a.h27]
 
-theorem start_run (hc : At im) (hp : s.pc = 0x5188) :
+theorem start_run (hc : At im) (hp : s.pc = 0x5114) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
@@ -183,7 +183,7 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
 theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
-    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x52e0 ∧ t.getReg .x1 = pc 51 ∧
+    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x526c ∧ t.getReg .x1 = pc 51 ∧
       t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem := by
   obtain ⟨v,run,pos,own,leaf,rank,zero,num,shift,cap,limit,regs,mem⟩ := read_run hc hp hr h22 dg
   have v2 := (regs _ (by decide)).trans sp
@@ -192,7 +192,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   have vr := (regs _ (by decide)).trans h22
   have finish : ∀ u k, k ≤ 27 → Steps im s k k u → u.pc = pc 50 →
       u.getReg .x20 = 0 → Args u gd r src (roundDst r dst) → u.mem = s.mem →
-      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x52e0 ∧ t.getReg .x1 = pc 51 ∧
+      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x526c ∧ t.getReg .x1 = pc 51 ∧
         t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem :=
     fun u k hk st pp z env m => ⟨_,k+1,by omega,st.trans (symRun_sound prepare
       (hc.sub 50 1 (by decide)) u pp trivial),rfl,rfl,z,env.keep (SymState.regsPreserved rfl u _),m⟩

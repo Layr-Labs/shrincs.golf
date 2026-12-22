@@ -46,7 +46,7 @@ def CODE_check_hmsg_vf : List (BitVec 32) := [
   0x02833383#32, 0x067e7063#32, 0x03033383#32, 0x027e75b3#32, 0x0002bf03#32, 0x009f5693#32, 0x1ff6f693#32,
   0x02700393#32, 0x02775e33#32, 0x08700393#32, 0x027e7e33#32, 0x004e1e13#32, 0x019f5e93#32, 0x00fefe93#32,
   0x01de0e33#32, 0x61800e93#32, 0x00500393#32, 0x00000613#32, 0x01de6863#32, 0x41de0e33#32, 0x00600393#32,
-  0x13800613#32, 0x027e5e33#32, 0x01c60633#32, 0x25c0106f#32, 0x00000513#32, 0x00008067#32]
+  0x13800613#32, 0x027e5e33#32, 0x01c60633#32, 0x2100106f#32, 0x00000513#32, 0x00008067#32]
 /-- Yukon VC (the patched-constant approach follows RKursatV, submission b9562a43): Rodec uses words 51..54 for the divisor cursors and jump to 0x1f90.
 The digest path skips words 51..54. -/
 def CODE_decode_hmsg_fields : List (BitVec 32) := [
@@ -55,13 +55,13 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x027e5e33#32, 0x01c80833#32, 0x1ff77393#32, 0x007fb423#32, 0x010fb823#32, 0x00dfbc23#32, 0x02cfb023#32, 0x00981e13#32, 0x01c3e3b3#32, 0x01369e13#32,
   0x01c3e3b3#32, 0x01c61e13#32, 0x01c3e3b3#32, 0x007fb023#32, 0x3c083393#32, 0x13863e13#32, 0x01c383b3#32, 0x00600e13#32, 0x407e03b3#32, 0x027fbc23#32,
   0x01d75e13#32, 0xfff00e93#32, 0x007e9eb3#32, 0xfffece93#32, 0x01de7e33#32, 0x03cfb823#32, 0x02375313#32, 0x02f79e93#32, 0x012ede93#32, 0x01d36333#32,
-  0x31c0106f#32, 0x00058413#32, 0x0a048593#32, 0x29048613#32, 0x2f90006f#32, 0x3c028813#32, 0x07080893#32,
+  0x2d00106f#32, 0xe7058413#32, 0x0a048593#32, 0x29048613#32, 0x2f50006f#32, 0x3c028813#32, 0x07080893#32,
   0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32, 0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32,
   0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32,
-  0x09c83023#32, 0x2c80106f#32]
+  0x09c83023#32, 0x27c0106f#32]
 
 def finishCode : List (BitVec 32) := [
-  0x0117de93#32, 0x1ffefe93#32, 0x4dd2b023#32, 0x0102be83#32, 0x1ffefe93#32, 0x4dd2b423#32, 0xce1fe06f#32]
+  0x0117de93#32, 0x1ffefe93#32, 0x4dd2b023#32, 0x0102be83#32, 0x1ffefe93#32, 0x4dd2b423#32, 0xd2dfe06f#32]
 def ranksCode : List (BitVec 32) := [
   0x0ff00393#32, 0x01a7d313#32, 0x00001e37#32, 0x491e0e13#32, 0x03c35333#32, 0x02737333#32, 0x10683023#32,
   0x0a080813#32, 0x0102b303#32, 0x00935313#32, 0x03080f13#32, 0x06080f93#32, 0x02737e33#32, 0x02735333#32,
@@ -398,10 +398,10 @@ private def ckVfD := (CODE_check_hmsg_vf.drop 14).take 9
 private theorem ckVfIndD : allPcIndep ckVfD = true := rfl
 shrincs_block ckVfSymD := symRun {} ckVfD 0x1000#64 30
 shrincs_block ckVfSymG := follow {} 0x12e0#64 ((CODE_check_hmsg_vf.drop 43).take 3)
-    SymState.init [(0x2544#64,pathRet.take 1)]
+    SymState.init [(0x24f8#64,pathRet.take 1)]
 
 theorem checkHmsg_run_vf {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg_vf)
-    (hep : p = 0x1234#64) (hret : CodeAt image 0x2544#64 pathRet) (s : MachineState) (hpc : s.pc = p)
+    (hep : p = 0x1234#64) (hret : CodeAt image 0x24f8#64 pathRet) (s : MachineState) (hpc : s.pc = p)
     (a : BitVec 256) (hro : ConstAt s) (hout : HoutAt s a) (ha : s.getReg .x10 = 0x1000#64) :
     ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 72 ∧ Steps image s k cyc t ∧ Ret s t leafClob [] ∧
       match dec ok60 a with
@@ -584,7 +584,7 @@ theorem checkHmsg_run_vf {image : Image} {p : Word} (hc : CodeAt image p CODE_ch
     ⟨CodeAt.sub hret 0 1 (by decide),trivial⟩ t6 (by rw [p6,hep]; rfl)
     (by simp [Result.obligs,ckVfSymG.res,Oblig.all])
   have r7 : RegsPreserved [.x10, .x12, .x28] t6 t7 := SymState.regsPreserved rfl t6 _
-  have p7 : t7.pc = 0x2544#64 + BitVec.ofNat 64 (4 * 1) := rfl
+  have p7 : t7.pc = 0x24f8#64 + BitVec.ofNat 64 (4 * 1) := rfl
   have r07 : RegsPreserved leafClob s t7 := (r05.trans r6 (fun _ h => h) (by decide)).trans r7 (fun _ h => h) (by decide)
   have fin11 : (t7.setPC (t7.getReg .x1 &&& ~~~1#64)).getReg .x11 = BitVec.ofNat 64 (dgGate a % HMSG_T) := by
     rw [MachineState.getReg_setPC, r7 _ (by decide), r6 _ (by decide), e11]

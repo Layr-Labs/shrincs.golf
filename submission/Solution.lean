@@ -1,3 +1,13 @@
+-- Modified 2026-12-22 (t273 filing, ours on a65cd7bf: scheme lineage root matejbester 1b4e4930 (PR 974), the first S = 2,754; M1-M8 implemented from prasincs eee7361c public note; s263 found by f261; v264 priced by s260)
+-- Modified 2026-12-22 (x273, f270) M8, prasincs eee7361c P6a S-MOD91. Share both reductions.
+-- Modified 2026-12-22 (x273, f270) M7, prasincs eee7361c P6c. Pass the PRF end pointer straight to conversion.
+-- Modified 2026-12-22 (x273, f270) M5, prasincs eee7361c P6d H2. Share the ascending sibling loop.
+-- Modified 2026-12-22 (x273, f270) M6, prasincs eee7361c P6c S-PACK-SEG45. Share quad loads and roll the last seven mixed-radix digits.
+-- Modified 2026-12-22 (x273, f270 M2, prasincs eee7361c H6/H7): both message copies call one stub.
+-- Modified 2026-12-22 (x273, f270 M1, S-MEMCPY-5W): share the signer copy loop.
+-- Modified 2026-12-22 (p267, a262's signer cuts ported onto m265: s252 family A and the 14 remaining s252 peepholes, left unproved by z254; ours): signer 19,484 -> 19,352 B, total 30,955 -> 30,823.
+-- Modified 2026-12-22 (s263, the signer's raw route stream folded into LZ stream B, found by our exploration lane f261; ours): signer data 1,552 -> 1,488 B, total 31,019 -> 30,955 (merged onto v264 in m265).
+-- Modified 2026-12-22 (v264, keygen and verifier cuts priced by our survey lane s260: return merge, HASH setup, copy loop, limit, descriptors, suffix helper, keygen tail, in-place ops, deferred clear and count overlap; ours): keygen 3,096 -> 3,088 B, verify 8,429 -> 8,383 B, total 31,073 -> 31,019.
 -- Modified 2026-12-22 (s258, the 16 unused zero bytes in the signer's packed data removed; idea: stutxo, submission a33b1f98): signer data 1,568 -> 1,552 B, total 31,089 -> 31,073.
 -- Modified 2026-12-22 (z254, signer batch two found by sweep lane s252: eleven peepholes, the exact reduction pair shared, the grid and setup loops merged, the offer join shared, the selector and interior queue on one bucket loop, the book generator relocated; ours): signer 19,848 -> 19,564 B, proved signing bound 63,110,208,862 < 2^36, total 31,373 -> 31,089. Comment-only lines were trimmed from the changed proof files to stay under the 32 MiB tree cap; no statement changed.
 -- Modified 2026-12-22 (x248, verifier bundle found by sweep lane s245: identities, inverted branches, dead and duplicate constants, a shared HASH setup and a re-rolled table copy; ours): verify 8,585 -> 8,429 B, VF_OWN 249,537 -> 250,410, total 31,529 -> 31,373.
@@ -151,7 +161,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 31073 :=
+    (submission.image .verify).byteSize = 30591 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

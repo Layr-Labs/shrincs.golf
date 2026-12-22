@@ -28,8 +28,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 
 def searchCode : List (BitVec 32) :=
-  [0x0440006f#32, 0x0040006f#32, 0xf19fe1ef#32, 0xb78ff06f#32, 0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32,
-  0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32, 0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x55d0106f#32,
+  [0x6680106f#32, 0x0040006f#32, 0xf19fe1ef#32, 0xb78ff06f#32, 0x10833583#32, 0x06500f6f#32, 0x011f8333#32, 0x00033503#32,
+  0x00833583#32, 0x01033603#32, 0x04d00f6f#32, 0x000eb503#32, 0x008eb583#32, 0x010eb603#32, 0x03d00f6f#32, 0x4e90106f#32,
   0x0d10006f#32]
 
 theorem search_fits : searchCode.length ≤ 17 := by decide
@@ -38,9 +38,9 @@ namespace RvsSearch
 
 private theorem exhaust_jump {im : Image} (hc : CodeAt im 0x2fbc searchCode)
     {s : MachineState} (pc : s.pc = 0x2fbc) :
-    Steps im s 1 1 (s.setPC 0x3000) := by
-  have hf : fetch im s = some (.base (.JAL .x0 0x000044#21)) :=
-    (CodeAt.fetch_at hc 0 0x0440006f#32 rfl s (by rw [pc]; rfl)).trans rfl
+    Steps im s 1 1 (s.setPC 0x4624) := by
+  have hf : fetch im s = some (.base (.JAL .x0 0x1668#21)) :=
+    (CodeAt.fetch_at hc 0 0x6680106f#32 rfl s (by rw [pc]; rfl)).trans rfl
   have run := Steps.of_j hf
   rw [pc] at run
   exact run
@@ -208,7 +208,7 @@ private def TryPost (u m n₀ : Nat) (l r : Tr) (cr : Nat) (s : MachineState) (n
     (t : MachineState) (z : Answer) (_cost blocks : Nat) : Prop :=
   MemEqOutside searchWrites s t ∧
   blocks + Route.amount ftsWeight (u + 3) h ≤ (Tr.join m n₀ l r).lazyHard ftsWeight (u + 3) + n ∧
-  ((t.pc = 0x3000 ∧ z = none) ∨ ∃ a b x y ans,
+  ((t.pc = 0x4624 ∧ z = none) ∨ ∃ a b x y ans,
     Candidate u t a b x y ∧ z = chosen a b x y ans ∧
     WDigs t ((decodeHWotsTarget 0 cr ans).getD []) (htL 0))
 
@@ -300,7 +300,7 @@ private theorem try_run {im : Image} (hc : CodeAt im 0x2fbc searchCode) (shared 
         simpa using Route.RootResult.blocks post₁
       rcases y with (_ | ⟨p, ans⟩) | ⟨n', j'⟩
       · obtain ⟨pc₁, bill⟩ := H
-        have stLost : Steps im t₁ 3 3 (t₁.setPC 0x3000) :=
+        have stLost : Steps im t₁ 3 3 (t₁.setPC 0x4624) :=
           (rd.lost t₁ pc₁ link).trans (exhaust_jump hc (s := t₁.setPC 0x2fbc) rfl)
         refine (Amt.steps (k1 := 3) (K := 0) stLost le_rfl le_rfl (Amt.pure ?_)).mono
           (by unfold tryBudget; omega) (fun _ _ _ _ _ g => g)

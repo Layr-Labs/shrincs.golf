@@ -55,7 +55,7 @@ theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc 
 
 shrincs_block b74 := symRun { noAlias := true } (sl 71 15) (pcv 71) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 88 3) (pcv 88) 60
-shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 38).take 4) 0x26c8#64 60
+shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 38).take 4) 0x267c#64 60
 shrincs_block b94 := symRun { noAlias := true } (sl 91 2) (pcv 91) 60
 
 

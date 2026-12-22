@@ -129,8 +129,8 @@ def loop : List (BitVec 32) := [
   0x00043803#32,0x00063883#32,0x010787b3#32,0x411787b3#32,0x00f6b023#32,0x00f53023#32,
   0x00843803#32,0x00863883#32,0x010787b3#32,0x411787b3#32,0x00f6b423#32,0x00f53423#32,
   0x00078c63#32,0x01040413#32,0x01060613#32,0x01068693#32,0x01050513#32,0xfae41ee3#32]
-shrincs_block body := symRun { noAlias := true } (loop.take 13) 0x2b88#64 13
-shrincs_block advance := symRun {} (loop.drop 13) 0x2bbc#64 5
+shrincs_block body := symRun { noAlias := true } (loop.take 13) 0x2b3c#64 13
+shrincs_block advance := symRun {} (loop.drop 13) 0x2b70#64 5
 def used := [Reg.x8,.x10,.x12,.x13,.x15,.x16,.x17]
 structure Regs (s : MachineState) (a b d q e : Nat) (v : Word) : Prop where
   src : s.getReg .x8 = W a
@@ -150,27 +150,27 @@ private theorem ne {m n : Nat} (hm : m < 2^64) (hn : n < 2^64) (h : m ≠ n) : W
 variable {im : Image} {s : MachineState}
 
 theorem pair_step {a b d q e : Nat} {v : Word}
-    (hc : CodeAt im 0x2b88 loop) (hp : s.pc = 0x2b88) (h : Regs s a b d q e v)
+    (hc : CodeAt im 0x2b3c loop) (hp : s.pc = 0x2b3c) (h : Regs s a b d q e v)
     (aa : a%8=0) (ab : b%8=0) (ad : d%8=0) (aq : q%8=0)
     (na : a+16 ≤ d) (nb : b+16 ≤ d) (nd : d+16 ≤ q) (nq : q+16 ≤ MEMORY_BYTES) (he : e < 2^64) :
     let x := saved s a b v
     let y := saved s (a+8) (b+8) x
     ∃ t, Steps im s (if y = 0#64 then 13 else 18) (if y = 0#64 then 13 else 18) t ∧
-      t.pc = (if y = 0#64 then 0x2bd0 else if a+16 = e then 0x2bd0 else 0x2b88) ∧
+      t.pc = (if y = 0#64 then 0x2b84 else if a+16 = e then 0x2b84 else 0x2b3c) ∧
       (y ≠ 0#64 → Regs t (a+16) (b+16) (d+16) (q+16) e y) ∧ RegsPreserved used s t ∧
       t.getMem (W d) = x ∧ t.getMem (W (d+8)) = y ∧
       t.getMem (W q) = x ∧ t.getMem (W (q+8)) = y ∧
       MemEqOutside [(d,d+16),(q,q+16)] s t := by
   intro x y
   have mem : MEMORY_BYTES = 2^24 := rfl
-  have hb : CodeAt im 0x2b88 (loop.take 13) := CodeAt.sub hc 0 13 (by decide)
+  have hb : CodeAt im 0x2b3c (loop.take 13) := CodeAt.sub hc 0 13 (by decide)
   have run := symRun_sound body hb s hp (by
     simp only [Result.obligs,body.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
       h.src,h.lag,h.dst,h.packed,W]
     repeat' first | apply And.intro | apply safeWord <;> first | assumption | decide | omega
                   | rw [bv_ofNat_add,bv_ofNat_add]; apply ne <;> omega)
   let u := body.res.toState s
-  have up : u.pc = if y = 0#64 then 0x2bd0 else 0x2bbc := by
+  have up : u.pc = if y = 0#64 then 0x2b84 else 0x2b70 := by
     simp only [u,Result.toState,SymState.toState_pc,body.res,CmpOp.eval,E.eval,BinOp.eval,
       h.acc,h.src,h.lag,beq_iff_eq,x,y,saved,W,bv_ofNat_add]
     rfl
@@ -199,7 +199,7 @@ theorem pair_step {a b d q e : Nat} {v : Word}
   · simp only [if_pos hy] at up ⊢
     exact ⟨u,run,up,fun hn => absurd hy hn,ur,um.1,um.2.1,um.2.2.1,um.2.2.2,uf⟩
   simp only [if_neg hy] at up ⊢
-  have ha : CodeAt im 0x2bbc (loop.drop 13) := CodeAt.sub hc 13 5 (by decide)
+  have ha : CodeAt im 0x2b70 (loop.drop 13) := CodeAt.sub hc 13 5 (by decide)
   let t := advance.res.toState u
   have st : Steps im u 5 5 t := symRun_sound advance ha u up trivial
   have u8 : u.getReg .x8 = W a := h.src
@@ -227,9 +227,9 @@ private theorem away {t : MachineState} {k a b c d : Nat}
   apply h
   simp [W,bv_ofNat_toNat_of_lt (show k < 2^64 by unfold MEMORY_BYTES at hk;omega),ho]
 
-theorem pair_run (hc : CodeAt im 0x2b88 loop) (n : Nat) (hn : 0 < n)
+theorem pair_run (hc : CodeAt im 0x2b3c loop) (n : Nat) (hn : 0 < n)
     {a b d q e : Nat} {v : Nat → Word}
-    (hp : s.pc = 0x2b88) (h : Regs s a b d q e (v 0))
+    (hp : s.pc = 0x2b3c) (h : Regs s a b d q e (v 0))
     (aa : a%8=0) (ab : b%8=0) (ad : d%8=0) (aq : q%8=0)
     (na : a+16*n ≤ d) (nb : b+16*n ≤ d) (nd : d+16*n ≤ q) (nq : q+16*n ≤ MEMORY_BYTES)
     (he : e < 2^64)
@@ -237,7 +237,7 @@ theorem pair_run (hc : CodeAt im 0x2b88 loop) (n : Nat) (hn : 0 < n)
     (mid : ∀ j, j+1 < n → v (2*j+2) ≠ 0#64 ∧ a+16*(j+1) ≠ e)
     (fin : v (2*n) = 0#64 ∨ a+16*n = e) :
     ∃ t, Steps im s (if v (2*n) = 0#64 then 18*n-5 else 18*n)
-        (if v (2*n) = 0#64 then 18*n-5 else 18*n) t ∧ t.pc = 0x2bd0 ∧
+        (if v (2*n) = 0#64 then 18*n-5 else 18*n) t ∧ t.pc = 0x2b84 ∧
       RegsPreserved used s t ∧
       (∀ i < 2*n, t.getMem (W (d+8*i)) = v (i+1) ∧ t.getMem (W (q+8*i)) = v (i+1)) ∧
       MemEqOutside [(d,d+16*n),(q,q+16*n)] s t := by
@@ -303,12 +303,12 @@ def pairCost (w p k : Nat) := if dpDegree w p (k+1) ≤ 442 then 18*pairs w p (k
 /-- The sources are below both destinations. Commit only the required prefix
 of the packed stores and frame the entire remaining packed reservation. -/
 theorem build {w p k d : Nat}
-    (hc : CodeAt im 0x2b88 loop) (hp : s.pc = 0x2b88)
+    (hc : CodeAt im 0x2b3c loop) (hp : s.pc = 0x2b3c)
     (start : Regs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) d (scratch k+3552) 0)
     (h : CellRow s w p k) (pad : Pad s) (zr : Zero s (k+1) (2*pairs w p (k+1)))
     (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
     (du : d+3552 ≤ 0xffcf70) (span : dpSpan w p (k+1) ≤ 2*pairs w p (k+1)) :
-    ∃ t, Steps im s (pairCost w p k) (pairCost w p k) t ∧ t.pc = 0x2bd0 ∧
+    ∃ t, Steps im s (pairCost w p k) (pairCost w p k) t ∧ t.pc = 0x2b84 ∧
       RegsPreserved used s t ∧ CellRow t w p (k+1) ∧ Pad t ∧
       DataAt (segment w p (k+1)) d t ∧
       MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,0xffcf70)] s t := by

@@ -36,8 +36,8 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 shrincs_block e1 := symRun {} (cut 162 8) 0x1830#64 40
-shrincs_block hFts := symRun {} ((Survive.helperWords.drop 0).take 3) 0x2630#64 3
-shrincs_block hSlotCarry := symRun {} ((Survive.helperWords.drop 8).take 13) 0x2650#64 13
+shrincs_block hFts := symRun {} ((Survive.helperWords.drop 0).take 3) 0x25e4#64 3
+shrincs_block hSlotCarry := symRun {} ((Survive.helperWords.drop 8).take 13) 0x2604#64 13
 shrincs_block eTest := symRun {} (cut 177 2) 0x186c#64 40
 shrincs_block fTest := symRun {} (cut 210 3) 0x18f0#64 40
 shrincs_block e2 := symRun {} (cut 170 3) 0x1850#64 40
@@ -119,7 +119,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 k <<< 5 := by
     simp only [hy, Result.toState_getReg, e2.res, RegFile.get, E.eval, BinOp.eval, H.x25, H.x22, BitVec.reduceToNat, Nat.reduceMod]
   have y1 : y.getReg .x1 = 0x185c#64 := rfl
-  have ypc : y.pc = 0x2630#64 := rfl
+  have ypc : y.pc = 0x25e4#64 := rfl
   clear_value y
   have stF := symRun_sound hFts (CodeAt.sub Survive.codeAt_helpers 0 3 (by rw [Survive.helperWords_length]; decide)) y ypc trivial
   set y' := hFts.res.toState y with hy'
@@ -131,7 +131,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
     simp only [hy', Result.toState_getReg, hFts.res, RegFile.get, E.eval, Y.nd.1]
   have y'7 : y'.getReg .x7 = nodeLo1 cur := by
     simp only [hy', Result.toState_getReg, hFts.res, RegFile.get, E.eval, Y.nd.2.1]
-  have y'pc : y'.pc = 0x2650#64 := rfl
+  have y'pc : y'.pc = 0x2604#64 := rfl
   clear_value y'
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y'.fr hk H.bound
   have ob : hSlotCarry.res.obligs y' := by
@@ -277,7 +277,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 h <<< 5 := by
     simp only [hy, Result.toState_getReg, f1.res, RegFile.get, E.eval, BinOp.eval, H.x21, H.x22, BitVec.reduceToNat, Nat.reduceMod]
   have y1 : y.getReg .x1 = 0x18e0#64 := rfl
-  have ypc : y.pc = 0x2630#64 := rfl
+  have ypc : y.pc = 0x25e4#64 := rfl
   clear_value y
   have stF := symRun_sound hFts (CodeAt.sub Survive.codeAt_helpers 0 3 (by rw [Survive.helperWords_length]; decide)) y ypc trivial
   set y' := hFts.res.toState y with hy'
@@ -289,7 +289,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
     simp only [hy', Result.toState_getReg, hFts.res, RegFile.get, E.eval, Y.nd.1]
   have y'7 : y'.getReg .x7 = nodeLo1 cur := by
     simp only [hy', Result.toState_getReg, hFts.res, RegFile.get, E.eval, Y.nd.2.1]
-  have y'pc : y'.pc = 0x2650#64 := rfl
+  have y'pc : y'.pc = 0x2604#64 := rfl
   clear_value y'
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y'.fr hh H.bound
   have ob : hSlotCarry.res.obligs y' := by

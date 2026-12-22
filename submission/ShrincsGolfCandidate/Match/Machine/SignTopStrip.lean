@@ -144,7 +144,7 @@ def right := args ++ [0x00019337,0x0001a3b7,0x80038393,0x06053283,0x06853e03] ++
 def left := args ++ [0x0001a337,0x80030313,0x0001a3b7,0xce038393,0x04053283,0x04853e03] ++ reduction
 def enter : List (BitVec 32) := [
   0x02c68a37,0x03da0a13,0x00000a93,0x00010bb7,0x040b8c13,
-  0x00018cb7,0x100c8c93,0x00019d37,0x0800006f]
+  0x00018cb7,0x100c8c93,0x00019d37,0x0a00006f]
 shrincs_block rightBlock := symRun {} right 0x1000#64 17
 shrincs_block leftBlock := symRun {} left 0x1000#64 18
 shrincs_block enterBlock := symRun {} enter 0x1000#64 9
@@ -215,16 +215,16 @@ theorem table_run (hc : CodeAt im pc table) (hp : s.pc = pc)
       exact (arrL (lf-256) (by omega)).trans valL
 
 theorem launch (hc : CodeAt im pc enter) (hp : s.pc = pc) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = pc+160 ∧
+    ∃ t, Steps im s 9 9 t ∧ t.pc = pc+192 ∧
       RegsPreserved [.x20,.x21,.x23,.x24,.x25,.x26] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x20 = w M_FTS ∧ t.getReg .x21 = 0 ∧ t.getReg .x23 = 0x10000 ∧
       t.getReg .x24 = 0x10040 ∧ t.getReg .x25 = 0x18100 ∧ t.getReg .x26 = 0x19000 := by
-  exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 160,
+  exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 192,
     SymState.regsPreserved rfl s _,fun _ => rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
     (r : Begin.First p s sk msg top x) :
-    ∃ t, Steps p.image s 1280 1304 t ∧ Loop.Head p (pc+244) sk msg top x M_FTS 0 0 {} t := by
+    ∃ t, Steps p.image s 1280 1304 t ∧ Loop.Head p (pc+276) sk msg top x M_FTS 0 0 {} t := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   obtain ⟨u,su,pos,ru,mem,arr⟩ := table_run a hp r.heap
   obtain ⟨t,ut,last,rt,mt,n,j,hi,lo,short,ptr⟩ := launch b pos
@@ -238,8 +238,8 @@ theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
   refine ⟨?_,ready.inp,ready.heap,ready.cache,ready.empty,fun i hi => (mt _).trans (arr i hi),
     ⟨fun i hi => (fr _ ?_).trans (r.suffixAt.1 i hi),(fr _ (by decide)).trans r.suffixAt.2⟩,?_,
     ready.stack,n,j,(regs _ (by decide)).trans r.base,hi,lo,short,ptr⟩
-  · change t.pc = pc+164+160 at last
-    rw [last,BitVec.add_assoc,BitVec.add_assoc pc 244]; rfl
+  · change t.pc = pc+164+192 at last
+    rw [last,BitVec.add_assoc,BitVec.add_assoc pc 276]; rfl
   · rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   · unfold StrideRun.Holds
     rw [regs .x8 (by decide),regs .x9 (by decide),regs .x18 (by decide),regs .x19 (by decide)]

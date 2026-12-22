@@ -246,12 +246,17 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     generalize padOK = pad, ftsVerifyM = fts, layersM = layers, pkUnpackSum pk = pkSum
     as_aux_lemma => rfl
 
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 250410 250409 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 252078 252077 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, tab, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 105054 (by decide) le_rfl (n := 145356) (K := 145355) ?_
-  have hf : Fr pk s := ⟨sp, ro, hpk⟩
-  obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro tab hsig
-  refine Sim.steps hst 17387 hk hc (n := 127969) (K := 127968) ?_
+  refine Sim.steps st 104790 (by decide) le_rfl (n := 147288) (K := 147287) ?_
+  have hf : Fr pk (cleared s) := ⟨sp, ro,
+    (cleared_low _ _ (by decide)).trans hpk.1, (cleared_low _ _ (by decide)).trans hpk.2⟩
+  have cm : MsgInMem (cleared s) msg := by
+    intro i hi
+    rw [cleared_low _ _ (by rw [bv_ofNat_toNat_of_lt (by omega)];omega)]
+    exact hmsg i hi
+  obtain ⟨t, k, c, hk, hc, hst, g2, g4⟩ := unpack_spec s sig pc ro tab hsig
+  refine Sim.steps hst 19319 hk hc (n := 127969) (K := 127968) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -259,13 +264,13 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
     exact (fail_run _ g4).mono (by decide) (by decide)
   | some p =>
     rw [hd] at g4
-    obtain ⟨g1, ok, ds, hs, raw⟩ := g4
+    obtain ⟨g3, g1, ok, ds, hs, raw⟩ := g4
     have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 52 else PV 2 := rfl
     refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 127968) (K := 127967) ?_
     rw [ok, if_neg (by decide)] at p1
     simp only
     rw [parsed_eq]
-    have hr : Raw s p := ⟨sig, hsig, hd⟩
+    have hr : Raw (cleared s) p := ⟨sig, (cleared_sig s).trans hsig, hd⟩
     have ctr (l : Nat) (hl : l < 4) : t.getMem (BitVec.ofNat 64 (0x1070 + 8*l)) = 0 := by
       have ha := bv_ofNat_toNat_of_lt (n := 0x1070 + 8*l) (by omega)
       rw [g3 _ (by
@@ -273,9 +278,10 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
         simp at hr
         rw [ha]
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)]
+      rw [cleared_low _ _ (by omega)]
       exact zero _ (by omega) (by omega) (by omega)
     exact hash_run_of_bgs BG HT PS _ p1 p msg ((hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
-      (msg_keep (s := s) hmsg (eqOn g3 (by decide)))
+      (msg_keep (s := cleared s) cm (eqOn g3 (by decide)))
       ((hr.keep g3 (by decide) (by decide)).keep (ws := []) (fun _ _ => rfl) (by decide) (by decide))
       (Bind2.encode_decode hd).1 (sig_keep (sigInMem_of_raw hd hs raw ctr) fun _ _ => rfl)
 
@@ -293,8 +299,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-abbrev VF_OWN : Nat := 250410
-theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN = 544080 := by decide
+abbrev VF_OWN : Nat := 252078
+theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN = 545748 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
@@ -330,7 +336,7 @@ theorem verify_eval (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (hv
     r.output = evalWithAnswerFn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       r.compressions = compBlocks h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       calls h ((sub69 layout69 image).run .verify (msg, pk, sig)) = calls h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
-      r.cycles ≤ 544080 := by
+      r.cycles ≤ 545748 := by
   have ho := eval_run_output (sub69 layout69 image) .verify (msg, pk, sig) h
   have hb := eval_run_compressions (sub69 layout69 image) .verify (msg, pk, sig) h
   have hy := eval_run_cycles (sub69 layout69 image) .verify (msg, pk, sig) h
@@ -360,6 +366,6 @@ theorem progOkP_of (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec)
 
 theorem verify_cycles_of (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 550800 :=
   fun h (msg, pk, sig) =>
-    (verify_eval BG HT hv h msg pk sig).2.2.2.trans (by decide : 544080 ≤ 550800)
+    (verify_eval BG HT hv h msg pk sig).2.2.2.trans (by decide : 545748 ≤ 550800)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

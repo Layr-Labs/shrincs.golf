@@ -55,25 +55,10 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32,
   0xfe0b0b13#32,
   0xfd5b1ae3#32,
-  0x00003b37#32,
-  0x0a0b0b13#32,
-  0x00100b93#32,
-  0x00194293#32,
-  0x00529293#32,
-  0x005982b3#32,
-  0x0002b503#32,
-  0x0082b583#32,
-  0x0102b603#32,
-  0x00ab3023#32,
-  0x00bb3423#32,
-  0x00cb3823#32,
-  0x00195913#32,
-  0x020b0b13#32,
-  0xfd791ae3#32,
-  0x4440106f#32  -- 45 (0x1cfc): jal  x0, +0x14a0    (jump to 0x3140; Yukon R-s)
+  0x000604b7#32,0x000039b7#32,0x0a098993#32,0x00100393#32,0xdf9ffaef#32,0x46c0106f#32  -- replaces 45 (0x1cfc): jal  x0, +0x14a0    (jump to 0x3140; Yukon R-s)
 ]
 
-theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
+theorem fOpen_fits : fOpenCode.length ≤ 36 := by decide
 
 namespace RvsFOpenP
 
@@ -268,14 +253,15 @@ private theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p
 private abbrev pcAt (i : Nat) : Word := 0x1c48#64 + w (4 * i)
 private abbrev seg (i n : Nat) : List (BitVec 32) := (fOpenCode.drop i).take n
 
-private theorem fOpenCode_len : fOpenCode.length = 46 := rfl
+private theorem fOpenCode_len : fOpenCode.length = 36 := rfl
 
 shrincs_block bIdx      := symRun {} (seg 0 10)  (pcAt 0)  10
 shrincs_block bNonce    := symRun {} (seg 10 8)  (pcAt 10) 8
 shrincs_block bMid      := symRun {} (seg 18 12) (pcAt 18) 12
-shrincs_block bPathInit := symRun {} (seg 30 3)  (pcAt 30) 3
-shrincs_block bPath     := symRun {} (seg 33 12) (pcAt 33) 12
-shrincs_block bExit     := symRun {} (seg 45 1)  (pcAt 45) 1
+shrincs_block bPathInit := symRun {} (seg 30 5) (pcAt 30) 5
+shrincs_block bPath := symRun {} (hlpPathLoop.take 12) 0x1ac8#64 12
+shrincs_block bRet := symRun {} (hlpPathLoop.drop 12) 0x1af8#64 1
+shrincs_block bExit := symRun {} (seg 35 1) (pcAt 35) 1
 
 private theorem valid8 {n : Nat} (h8 : n % 8 = 0) (hle : n + 8 ≤ MEMORY_BYTES) :
     accessValid (BitVec.ofNat 64 n) 8 = true := by
@@ -492,46 +478,46 @@ private theorem runMid3 {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
 
 private theorem runPathInit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 30) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = pcAt 33 ∧
-      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
-      t.getReg .x22 = w (mnodeA 0) ∧ t.getReg .x23 = 1#64 ∧
-      ∀ a, t.getMem a = s.getMem a := by
-  have sub := CodeAt.sub hc 30 3 (by rw [fOpenCode_len]; decide)
-  exact ⟨_, symRun_sound bPathInit sub s hpc trivial, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x1ac8#64 ∧
+      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x9 = 0x60000#64 ∧
+      t.getReg .x19 = w (mnodeA 0) ∧ t.getReg .x7 = 1#64 ∧
+      t.getReg .x21 = pcAt 35 ∧ ∀ a, t.getMem a = s.getMem a := by
+  have sub := CodeAt.sub hc 30 5 (by rw [fOpenCode_len]; decide)
+  exact ⟨_,symRun_sound bPathInit sub s hpc trivial,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl⟩
 
-private theorem runPathStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runPathStep {im : Image} (hc : CodeAt im 0x1ac8 hlpPathLoop)
     {s : MachineState} {i k : Nat} {nd : Node}
-    (hi : i < 128) (hk : k < 6) (hpc : s.pc = pcAt 33)
-    (h18 : s.getReg .x18 = w i) (h19 : s.getReg .x19 = 0x60000#64)
-    (h22 : s.getReg .x22 = w (mnodeA k)) (h23 : s.getReg .x23 = 1#64)
+    (hi : i < 128) (hk : k < 6) (hpc : s.pc = 0x1ac8#64)
+    (h18 : s.getReg .x18 = w i) (h19 : s.getReg .x9 = 0x60000#64)
+    (h22 : s.getReg .x19 = w (mnodeA k)) (h23 : s.getReg .x7 = 1#64)
     (hnd : NodeAt s (0x60000#64 + w (32 * (i ^^^ 1))) nd) :
     ∃ t, Steps im s 12 12 t ∧
-      t.pc = (if i / 2 ≠ 1 then pcAt 33 else pcAt 45) ∧
-      t.getReg .x18 = w (i / 2) ∧ t.getReg .x22 = w (mnodeA (k + 1)) ∧
-      RegsPreserved [.x5, .x10, .x11, .x12, .x18, .x22] s t ∧
+      t.pc = (if i / 2 ≠ 1 then 0x1ac8#64 else 0x1af8#64) ∧
+      t.getReg .x18 = w (i / 2) ∧ t.getReg .x19 = w (mnodeA (k + 1)) ∧
+      RegsPreserved [.x5, .x10, .x11, .x12, .x18, .x19] s t ∧
       MemEqOutside [(mnodeA k, mnodeA (k + 1))] s t ∧
       NodeAt t (w (mnodeA k)) nd := by
-  have sub := CodeAt.sub hc 33 12 (by rw [fOpenCode_len]; decide)
+  have sub : CodeAt im 0x1ac8 (hlpPathLoop.take 12) := CodeAt.sub hc 0 12 (by decide)
   obtain ⟨e1, e2, hb⟩ := idx_arith i (by omega)
-  have hsrc : s.getReg .x19 + (s.getReg .x18 ^^^ 1#64) <<< 5 = 0x60000#64 + w (32 * (i ^^^ 1)) := by
+  have hsrc : s.getReg .x9 + (s.getReg .x18 ^^^ 1#64) <<< 5 = 0x60000#64 + w (32 * (i ^^^ 1)) := by
     rw [h19, h18, e1]
   have hM : mnodeA k + 32 = mnodeA (k + 1) ∧ mnodeA k + 32 ≤ 0x3160 ∧ mnodeA k % 8 = 0 := by
     unfold mnodeA; omega
   have hok : bPath.res.obligs s := by
     simp only [Result.obligs, bPath.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
-    change accessValid (s.getReg .x22 + 16#64) 8 = true ∧
-      accessValid (s.getReg .x22 + 8#64) 8 = true ∧
-      accessValid (s.getReg .x22 + 0#64) 8 = true ∧
-      accessValid (s.getReg .x19 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 16#64) 8 = true ∧
-      accessValid (s.getReg .x19 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 8#64) 8 = true ∧
-      accessValid (s.getReg .x19 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 0#64) 8 = true
+    change accessValid (s.getReg .x19 + 16#64) 8 = true ∧
+      accessValid (s.getReg .x19 + 8#64) 8 = true ∧
+      accessValid (s.getReg .x19 + 0#64) 8 = true ∧
+      accessValid (s.getReg .x9 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 16#64) 8 = true ∧
+      accessValid (s.getReg .x9 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 8#64) 8 = true ∧
+      accessValid (s.getReg .x9 + (s.getReg .x18 ^^^ 1#64) <<< 5 + 0#64) 8 = true
     rw [hsrc, h22, bv_ofNat_add 0x60000]
     simp only [bv_ofNat_add _ 16, bv_ofNat_add _ 8, BitVec.add_zero]
     refine ⟨valid8 ?_ ?_, valid8 ?_ ?_, valid8 ?_ ?_,
       valid8 ?_ ?_, valid8 ?_ ?_, valid8 ?_ ?_⟩ <;> (try unfold MEMORY_BYTES) <;> omega
   have hst := sto3 (s := s) (t := bPath.res.toState s) (a := mnodeA k)
     (x := nodeLo0 nd) (y := nodeLo1 nd) (z := BitVec.ofNat 64 (nodeHiBit nd)) (by omega) (fun b => by
-      have z : s.getReg .x22 + 0#64 = w (mnodeA k) := (BitVec.add_zero _).trans h22
+      have z : s.getReg .x19 + 0#64 = w (mnodeA k) := (BitVec.add_zero _).trans h22
       refine Eq.trans ?_ (congrArg (fun q =>
         if b = w (mnodeA k) + 16#64 then BitVec.ofNat 64 (nodeHiBit nd)
         else if b = w (mnodeA k) + 8#64 then nodeLo1 nd
@@ -549,22 +535,22 @@ private theorem runPathStep {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       exact h this
   refine ⟨_, symRun_sound bPath sub s hpc hok, ?_, ?_, ?_,
     SymState.regsPreserved rfl s _, ?_, hst.1, hst.2.1, hst.2.2.1⟩
-  · change (if s.getReg .x18 >>> 1 != s.getReg .x23 then pcAt 33 else pcAt 45) = _
+  · change (if s.getReg .x18 >>> 1 != s.getReg .x7 then 0x1ac8#64 else 0x1af8#64) = _
     rw [h18, h23, e2, hne]
     simp only [decide_eq_true_eq]
   · change s.getReg .x18 >>> 1 = _
     rw [h18, e2]
-  · change s.getReg .x22 + 32#64 = _
+  · change s.getReg .x19 + 32#64 = _
     rw [h22, bv_ofNat_add _ 32, hM.1]
   · rw [← hM.1]; exact hst.2.2.2
 
-private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
+private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1ac8 hlpPathLoop)
     {j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (P : Nat → Node) :
     ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u →
-      s.pc = pcAt 33 → s.getReg .x18 = w (j / 2 ^ k) →
-      s.getReg .x19 = 0x60000#64 → s.getReg .x22 = w (mnodeA k) → s.getReg .x23 = 1#64 →
+      s.pc = 0x1ac8#64 → s.getReg .x18 = w (j / 2 ^ k) →
+      s.getReg .x9 = 0x60000#64 → s.getReg .x19 = w (mnodeA k) → s.getReg .x7 = 1#64 →
       (∀ i < u, NodeAt s (0x60000#64 + w (32 * (j / 2 ^ i ^^^ 1))) (P i)) →
-      ∃ t, Steps im s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = pcAt 45 ∧
+      ∃ t, Steps im s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = 0x1af8#64 ∧ t.getReg .x21 = s.getReg .x21 ∧
         MemEqOutside [(mnodeA k, mnodeA u)] s t ∧
         ∀ i, k ≤ i → i < u → NodeAt t (w (mnodeA i)) (P i) := by
   have hj2 : j < 128 := by
@@ -579,11 +565,11 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
   induction m with
   | zero =>
     intro k s hk hpc h18 h19 h22 h23 hnd
-    obtain ⟨t, s1, p1, _, _, _, m1, n1⟩ :=
+    obtain ⟨t, s1, p1, _, _, r1, m1, n1⟩ :=
       runPathStep hc (hlt k) (by omega) hpc h18 h19 h22 h23 (hnd k (by omega))
     obtain rfl : u = k + 1 := by omega
     rw [hdiv, hj, if_neg (by simp)] at p1
-    refine ⟨t, s1, p1, m1, fun i h1 h2 => ?_⟩
+    refine ⟨t, s1, p1, r1 .x21 (by decide), m1, fun i h1 h2 => ?_⟩
     obtain rfl : i = k := by omega
     exact n1
   | succ m ih =>
@@ -604,10 +590,10 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       have h0 := hnd i hi
       rw [bv_ofNat_add 0x60000] at h0 ⊢
       exact FtsSignP.node_frame m1 (by omega) (by simp [mnodeA]; omega) h0
-    obtain ⟨v, s2, p2, m2, n2⟩ := ih (k + 1) t (by omega) p1 a18
-      ((r1 .x19 (by decide)).trans h19) a22 ((r1 .x23 (by decide)).trans h23) keep
+    obtain ⟨v, s2, p2, link, m2, n2⟩ := ih (k + 1) t (by omega) p1 a18
+      ((r1 .x9 (by decide)).trans h19) a22 ((r1 .x7 (by decide)).trans h23) keep
     refine ⟨v, by rw [show 12 * (m + 1 + 1) = 12 + 12 * (m + 1) by omega]; exact s1.trans s2,
-      p2, ?_, fun i h1 h2 => ?_⟩
+      p2, link.trans (r1 .x21 (by decide)), ?_, fun i h1 h2 => ?_⟩
     · refine (FtsSignP.frame_sub m1 fun n hn => ?_).trans
         (FtsSignP.frame_sub m2 fun n hn => ?_) <;>
       · simp only [List.forall_mem_singleton] at hn ⊢
@@ -619,14 +605,20 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       · exact n2 i (by omega) h2
 
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
-    {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3140#64 ∧ ∀ a, t.getMem a = s.getMem a := by
-  have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
-  exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
+    (hl : CodeAt im 0x1ac8 hlpPathLoop)
+    {s : MachineState} (hpc : s.pc = 0x1af8#64) (link : s.getReg .x21 = pcAt 35) :
+    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x3140#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+  have sub := CodeAt.sub hc 35 1 (by rw [fOpenCode_len])
+  have ret : CodeAt im 0x1af8 (hlpPathLoop.drop 12) := CodeAt.sub hl 12 1 (by decide)
+  have a := symRun_sound bRet ret s hpc trivial
+  have pc : (bRet.res.toState s).pc = pcAt 35 := by
+    simp only [Result.toState_pc,bRet.res,E.eval,BinOp.eval]
+    rw [link]; decide
+  exact ⟨_,a.trans (symRun_sound bExit sub _ pc trivial),rfl,fun _ => rfl⟩
 
 end RvsFOpenP
 
-theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im := by
+theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) (hl : CodeAt im 0x1ac8 hlpPathLoop) : FOpenSpec im := by
   intro s gd q g es hpc hdig hpair hguard hedges
   let j := RvsFOpenP.eighthIdx gd
   let f := openFts gd q g es
@@ -647,7 +639,7 @@ theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im 
   obtain ⟨s3, st3, pc3, s3_18, s3_19, f3, e0_3, e1_3, e2_3⟩ :=
     RvsFOpenP.runMid3 hc hj pc2 s2_18 s2_19 s2_20 s2_21 s2_22
       (liftMid b2 hm2) (liftMid b1 hm1) (liftMid b0 hm0)
-  obtain ⟨s4, st4, pc4, s4_18, s4_19, s4_22, s4_23, mem4⟩ := RvsFOpenP.runPathInit hc pc3
+  obtain ⟨s4, st4, pc4, s4_18, s4_19, s4_22, s4_23, link4, mem4⟩ := RvsFOpenP.runPathInit hc pc3
   have hj8 : j / 8 / 2 ^ gd.pos.uLog = 1 := by
     rw [Nat.div_div_eq_div_mul, Nat.mul_comm, ← show (2 : Nat) ^ 3 = 8 from rfl, ← pow_add]
     exact hjdiv
@@ -664,15 +656,15 @@ theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im 
       (FtsSignP.node_frame f3 (by omega) (by simp [slotA]; omega)
         (FtsSignP.node_frame f2 (by omega) (by simp; omega) (RvsFOpenP.nodeAt_same mem1 h0)))
   obtain ⟨m, hm⟩ : ∃ m, m + 1 = gd.pos.uLog := ⟨gd.pos.uLog - 1, by omega⟩
-  obtain ⟨s5, st5, pc5, f5, hpath5⟩ := RvsFOpenP.runPathLoop hc hj8 (by omega)
+  obtain ⟨s5, st5, pc5, link5, f5, hpath5⟩ := RvsFOpenP.runPathLoop hl hj8 (by omega)
     (fun k => f.path.getD k 0) m 0 s4 (by omega) pc4
     (by rw [pow_zero, Nat.div_one]; exact s4_18.trans s3_18)
-    (s4_19.trans s3_19) s4_22 s4_23 hpaths4
+    s4_19 s4_22 s4_23 hpaths4
   rw [hm] at st5
-  obtain ⟨t, st6, pct, mem6⟩ := RvsFOpenP.runExit hc pc5
-  have hsteps : Steps im s (58 + 12 * gd.pos.uLog) (58 + 12 * gd.pos.uLog) t := by
+  obtain ⟨t, st6, pct, mem6⟩ := RvsFOpenP.runExit hc hl pc5 (link5.trans link4)
+  have hsteps : Steps im s (61 + 12 * gd.pos.uLog) (61 + 12 * gd.pos.uLog) t := by
     have h := ((((st1.trans st2).trans st3).trans st4).trans st5).trans st6
-    simpa only [show 10 + 8 + 36 + 3 + 12 * gd.pos.uLog + 1 = 58 + 12 * gd.pos.uLog by omega]
+    simpa only [show 10 + 8 + 36 + 5 + 12 * gd.pos.uLog + 2 = 61 + 12 * gd.pos.uLog by omega]
       using h
   have hframe : MemEqOutside fWrites s t := by
     intro a ha
@@ -710,7 +702,7 @@ theorem fOpen_run {im : Image} (hc : CodeAt im 0x1c48 fOpenCode) : FOpenSpec im 
         ((FtsSignP.getMem_frame (n := 0x1a40) f5 (by decide) (by simp [mnodeA])).trans
           ((mem4 _).trans
             ((FtsSignP.getMem_frame (n := 0x1a40) f3 (by decide) (by simp [slotA])).trans nc2)))
-  exact ⟨t, 58 + 12 * gd.pos.uLog, 58 + 12 * gd.pos.uLog, by omega, by omega,
+  exact ⟨t, 61 + 12 * gd.pos.uLog, 61 + 12 * gd.pos.uLog, by omega, by omega,
     hsteps, pct, hframe, hfts⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

@@ -635,7 +635,7 @@ theorem siblings (u d z : Nat) :
   rw [Nat.succ_mul (2*z)]
   omega
 
-theorem guard_put (hc : Sr.C18.PutT im pc 10) (hp : s.pc = pc)
+theorem guard_put (hc : Sr.C18.PutT im pc 14) (hp : s.pc = pc)
     (hu : 4 ≤ u) (hv : u ≤ 6) (hd : u ≤ d) (high : d < u+3) (hz : z < 2^d)
     (desc : Descriptors u s)
     (len : es.length = st/2) (dl : ds.length = (st+1)/2)
@@ -654,7 +654,7 @@ theorem guard_put (hc : Sr.C18.PutT im pc 10) (hp : s.pc = pc)
     s.getReg .x8 = W j → s.getReg .x9 = W (stateAddr j) →
     countAt s (stateAddr j) = es.length → Bank s eb j tip es → Extra s j es.length e →
     Queues s b 1 (st%2) eb es es.length → Queues s b 1 (1-st%2) other ds ds.length →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+10+k) (47+10+k) t ∧ t.pc = 0x3414 ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+14+k) (47+14+k) t ∧ t.pc = 0x3414 ∧
       RegsPreserved [.x1,.x6,.x7,.x8,.x9,.x13,.x14,.x15,.x16,.x17,.x28,.x29] s t ∧
       Here t a ∧ countAt t (stateAddr j) = es.length+1 ∧
       extractWord32 (t.getMem (W (stateAddr j+24))) 1 =
@@ -776,7 +776,9 @@ def ownerNl4Code : List (BitVec 32) := [
   0x000042b7#32, 0x5302b303#32, 0xfff30313#32, 0x5262b823#32, 0x6880006f#32]
 
 def stayCode := enterCode ++ returnCode ++ [0xe19fe06f#32]
-def moveCode := dispCode ++ freeCode ++ tipCode ++ eighthEntry ++ sharedCode ++ joinEntry ++
+def laneMore : List (BitVec 32) := [0x01ee8eb3#32,0x020f8f93#32,0x4b80006f#32]
+
+def moveCode := laneMore ++ freeCode ++ tipCode ++ eighthEntry ++ sharedCode ++ joinEntry ++
   pairSub ++ routeOwnerCode ++ routeStoreCode ++ askCode ++ ecallCode ++ reduceCode ++
   routeBackCode ++ ownerNl4Code
 theorem stay_length : stayCode.length = 14 := rfl
@@ -786,7 +788,6 @@ structure At (im : Image) : Prop where
   enter : CodeAt im 0x3894 enterCode
   /-- Yukon R-p1: the return block ends (Yukon C18) with `j 0x26e0` at 0x38c8 (`C18.sgTr`, then the walk's put). -/
   ret : CodeAt im 0x38bc (returnCode ++ [0xe19fe06f#32])
-  disp : CodeAt im 0x2b40 dispCode
   free : CodeAt im 0x2b4c freeCode
   tip : CodeAt im 0x2c08 tipCode
   eighth : CodeAt im 0x2c3c eighthEntry
@@ -795,8 +796,8 @@ structure At (im : Image) : Prop where
   pair : CodeAt im 0x2cac pairSub
   /-- Yukon R-p1: the put is the walk's copy at 0x3350; its last word jumps to the dispatcher.
   Yukon C18: in K18's form (`C18.put_sg`): x1 = 0x3388, 2 more steps. -/
-  put : Packed.PutG im 0x3350 0x3388 7
-  hop : CodeAt im 0x3414 hopCode
+  put : Packed.PutG im 0x3350 0x3388 11
+  disp : CodeAt im 0x3414 dispCode
   /-- Yukon C18: x1 = 0x3388, then `j 0x3350`. -/
   tr : CodeAt im 0x26e0 Sr.C18.sgTr
 
@@ -804,16 +805,16 @@ variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
 
 theorem linked (stay : CodeAt im 0x3894 stayCode) (move : CodeAt im 0x2b40 moveCode)
-    (put : Packed.PutG im 0x3350 0x3388 7) (hop : CodeAt im 0x3414 hopCode)
+    (put : Packed.PutG im 0x3350 0x3388 11) (hop : CodeAt im 0x3414 dispCode)
     (tr : CodeAt im 0x26e0 Sr.C18.sgTr) : At im :=
-  ⟨CodeAt.sub stay 0 10 (by decide),CodeAt.sub stay 10 4 (by decide),CodeAt.sub move 0 3 (by decide),
+  ⟨CodeAt.sub stay 0 10 (by decide),CodeAt.sub stay 10 4 (by decide),
    CodeAt.sub move 3 47 (by decide),
    CodeAt.sub move 50 13 (by decide),CodeAt.sub move 63 1 (by decide),
    CodeAt.sub move 64 24 (by decide),CodeAt.sub move 88 3 (by decide),
    CodeAt.sub move 91 18 (by decide),put,hop,tr⟩
 
 /-- Yukon C18 + P5a: the grid's put from 0x26e0: `sgTr`, then the walk's put (`C18.put_tr`). -/
-theorem At.putT (hc : At im) : Sr.C18.PutT im 0x26e0 10 := Sr.C18.put_tr hc.tr hc.put
+theorem At.putT (hc : At im) : Sr.C18.PutT im 0x26e0 14 := Sr.C18.put_tr hc.tr hc.put
 
 /-- Yukon R-p2: the paths block's moved words at 0x2b4c. -/
 theorem pathBody_at (hc : At im) : CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.Machine.hlpPathBody := by
@@ -1286,7 +1287,7 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Bank s eb j tip es → Queues s b 1 (st%2) eb es es.length →
     Queues s b 1 (1-st%2) ob other other.length → Produced s t j es.length tip e →
-    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (35+k+13) (47+k+13) v ∧
+    ∃ v k, (k = 7 ∨ k = 13) ∧ Steps im t (35+k+16) (47+k+16) v ∧
       v.pc = 0x2d7c ∧ Here v p ∧ RegsPreserved (.x8 :: .x9 :: .x29 :: clob) s v ∧
       countAt v (stateAddr j) = es.length+1 ∧
       extractWord32 (v.getMem (W (stateAddr j+24))) 1 =
@@ -1330,9 +1331,9 @@ theorem publish (hc : At im) (hu : 4 ≤ u) (hv : u ≤ 6)
       (fun a h => keep a (by omega) (by omega)))
   have spw : (w.getReg .x2).toNat < 0xf91000 := by
     rw [gw _ (by decide),out.regs _ (by decide),sp]; decide
-  obtain ⟨v,back,pc,gv,mv⟩ := disp_grid hc.hop hc.disp pw spw
+  obtain ⟨v,back,pc,gv,mv⟩ := disp_grid hc.disp pw spw
   have st3 := step.trans back
-  rw [show 35+10+k+3 = 35+k+13 by omega,show 47+10+k+3 = 47+k+13 by omega] at st3
+  rw [show 35+14+k+2 = 35+k+16 by omega,show 47+14+k+2 = 47+k+16 by omega] at st3
   refine ⟨v,k,hk,st3,pc,
     ⟨(gv _ (by decide)).trans hw.id,(gv _ (by decide)).trans hw.row,(gv _ (by decide)).trans hw.base⟩,
     ?_,?_,?_,⟨bw.data.same mv,?_⟩,qw.same mv,ow.same mv,?_,cur.same mv,?_⟩
@@ -1978,7 +1979,7 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
     Here s j → countAt s (stateAddr j) = es.length →
     Saved s eb false es → Queues s b m (st%2) eb es es.length →
     Queues s b m (1-st%2) ob other other.length →
-    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+k+13) (47+k+13) t ∧
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (35+k+16) (47+k+16) t ∧
       t.pc = 0x2d7c ∧ Here t a ∧
       RegsPreserved [.x1,.x6,.x7,.x8,.x9,.x13,.x14,.x15,.x16,.x17,.x28,.x29] s t ∧
       countAt t (stateAddr j) = es.length+1 ∧
@@ -2034,10 +2035,10 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
   obtain ⟨v,k,hk,step,pv,g,v8,v9,ct,sel,mem,data,oq,dq,ca,wait⟩ :=
     hc.putT s a st m b eb ob false es other e pc inp
   have spv : (v.getReg .x2).toNat < 0xf91000 := by rw [g _ (by decide),sp]; decide
-  obtain ⟨t,back,pt,gt,mt⟩ := disp_grid hc.hop hc.disp pv spv
+  obtain ⟨t,back,pt,gt,mt⟩ := disp_grid hc.disp pv spv
   rw [len] at wait
   have st3 := step.trans back
-  rw [show 35+10+k+3 = 35+k+13 by omega,show 47+10+k+3 = 47+k+13 by omega] at st3
+  rw [show 35+14+k+2 = 35+k+16 by omega,show 47+14+k+2 = 47+k+16 by omega] at st3
   exact ⟨t,k,hk,st3,pt,⟨(gt _ (by decide)).trans v8,(gt _ (by decide)).trans v9,
     (gt _ (by decide)).trans ((g _ (by decide)).trans here.base)⟩,
     fun r hr => (gt r (fun h => hr (by simp only [List.mem_singleton] at h; simp [h]))).trans (g r hr),
@@ -2047,7 +2048,7 @@ theorem publish (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6)
 
 theorem cost (k : Nat) (hk : k < 10) :
     13 + 29 + 6 + (if k = 0 then 396 else if k ≤ 2 then 107+37*CodeW.cap 0 (2-k) else 51)
-      + 75 ≤ 192 + 64 * ftsWeight k := by
+      + 79 ≤ 192 + 64 * ftsWeight k := by
   interval_cases k <;> decide
 
 def StateAt (u : Nat) (s : MachineState) : Tr → Nat → PSt → Prop
@@ -2612,7 +2613,7 @@ def Put (im : Image) (s t : MachineState) (u i st : Nat) (tip : Bool) (es other 
   ListAt s u j tip es → Queues s b m (st%2) eb es es.length →
   Queues s b m (1-st%2) ob other other.length → Staged u s t j tip es.length e →
   s.getReg .x2 = 0xf90000 →
-  ∃ v c, c ≤ 75 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
+  ∃ v c, c ≤ 79 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
     Published u s v i j ∧ countAt v (stateAddr j) = es.length+1 ∧
     ListAt v u j tip (es++[e]) ∧ Queues v b m (st%2) eb (es++[e]) (es.length+1) ∧
     Queues v b m (1-st%2) ob other other.length ∧
@@ -2657,7 +2658,7 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     have b1 : m = 1 := gm
     rw [b1] at bbnd ⊢
     change (plan u).modulus i = 1 at b1
-    refine ⟨v,47+k+13,by omega,by rw [show 47+k+13-12 = 35+k+13 by omega]; exact step,
+    refine ⟨v,47+k+16,by omega,by rw [show 47+k+16-12 = 35+k+16 by omega]; exact step,
       pc,node,⟨put_frame g (by decide) ij (by omega) ebnd bbnd
         (guard_area (i := j) (j := es.length) (by omega) (by omega)) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha
@@ -2674,7 +2675,7 @@ theorem commit (hc : Walk.At im) (hu : 4 ≤ u) (hv : u ≤ 6) (desc : Descripto
     have run := publish hc hu hv (by omega : i.log2 < u) hz desc len dl le ld pc ready sp
     rw [eq] at run
     obtain ⟨v,k,fee,step,pv,node,g,c,sel,sv,oq,rq,ct,cur,mem⟩ := run here cnt saved own opp
-    refine ⟨v,47+k+13,by omega,by rw [show 47+k+13-12 = 35+k+13 by omega]; exact step,
+    refine ⟨v,47+k+16,by omega,by rw [show 47+k+16-12 = 35+k+16 by omega]; exact step,
       pv,node,⟨put_frame (extra := []) g (by decide) ij (by omega) ebnd bbnd
         (by simp) mem,ct,sel,?_⟩,c,?_,oq,rq,cur⟩
     · intro a ha
@@ -2758,7 +2759,7 @@ theorem Live.left (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (side : st%2 = 0) (here : Here s (2*i)) (sp : s.getReg .x2 = 0xf90000)
     (stage : Staged u s t (2*i) (isLeaf l) A.es.length e)
     (ev : Even l (Z.push e A)) (idx : Indexed (Z.push e A)) :
-    ∃ v c, c ≤ 75 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
+    ∃ v c, c ≤ 79 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
       Travel u s v i ∧ Live u m n l r i es v (Packed.advance m (Z.push e A) B st) := by
   have ih : i < 2^(u+3) := (Nat.log2_lt (by omega)).mp (depth shape.2.2.1)
   have sl : Describes u (2*i).log2 l := by
@@ -2806,7 +2807,7 @@ theorem Live.right (f : Live u m n l r i es s ⟨A,B,st,[]⟩) (hc : Walk.At im)
     (side : st%2 = 1) (here : Here s (2*i+1)) (sp : s.getReg .x2 = 0xf90000)
     (stage : Staged u s t (2*i+1) (isLeaf r) B.es.length e)
     (ev : Even r (Z.push e B)) (idx : Indexed (Z.push e B)) :
-    ∃ v c, c ≤ 75 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
+    ∃ v c, c ≤ 79 ∧ Steps im t (c-12) c v ∧ v.pc = 0x2d7c ∧ Here v i ∧
       Travel u s v i ∧ Live u m n l r i es v (Packed.advance m A (Z.push e B) st) := by
   have ih : i < 2^(u+3) := (Nat.log2_lt (by omega)).mp (depth shape.2.2.1)
   have sl : Describes u (2*i).log2 l := by
@@ -3057,7 +3058,7 @@ theorem Site.small (site : Site u i k z tr) (hv : u ≤ 6) : k < 10 := by
 def NextResult (u i k : Nat) (tr : Tr) (A : PSt) (s t : MachineState) (y : Bool × PSt)
     (fee blocks : Nat) :=
   Even tr y.2 ∧ Indexed y.2 ∧ blocks + paid ftsWeight k A = paid ftsWeight k y.2 ∧
-  if y.1 then fee+88+paid price k A ≤ paid price k y.2 ∧
+  if y.1 then fee+92+paid price k A ≤ paid price k y.2 ∧
     ∃ B e, y.2 = Z.push e B ∧ B.es = A.es ∧ Even tr B ∧ Indexed B ∧ Arrived u i tr B s t e
   else fee+paid price k A ≤ paid price k y.2+Z.fz tr ∧
     t.pc = 0x2fbc ∧ y.2.es = A.es ∧ Travel u s t i ∧ StateAt u t tr i y.2
@@ -3144,7 +3145,7 @@ theorem next_join (hc : At im) (hw : Walk.At im) (blocks : Blocks im)
       (by omega) (by omega) env pc here ⟨at',ev,idx⟩
     have space := remaining_join (m := m) (st := st) (q := q) (k := k)
       lt ev.2.2.2.1 ev.2.2.2.2
-    have bridge : 35+feeAt k+88 ≤ price k := by
+    have bridge : 35+feeAt k+92 ≤ price k := by
       have := cost k (site.small env.hi)
       unfold feeAt price; omega
     rw [nextP,if_pos lt]
@@ -3243,9 +3244,9 @@ theorem fill_stop (hc : At im) (site : Site u i k z (.join m n l r)) (env : Walk
   exact ⟨by omega,exit,empty⟩
 
 theorem resume {c calls : Nat} {b : HalfP}
-    (bill : fee+88+amount price k h ≤ amount price k b)
+    (bill : fee+92+amount price k h ≤ amount price k b)
     (num : calls+amount ftsWeight k h = amount ftsWeight k b)
-    (trip : Travel u s v i) (limit : c ≤ 75) (step : Steps im t (c-12) c v)
+    (trip : Travel u s v i) (limit : c ≤ 79) (step : Steps im t (c-12) c v)
     (live : Live u m n l r i es v b)
     (run : FillRunF im u pos tops ds tree lf m n l r i k z es fuel v b) :
     Amt im t (fillP m (nextP (context u pos tops ds tree lf) l (k-1) (2*z))
@@ -3255,7 +3256,7 @@ theorem resume {c calls : Nat} {b : HalfP}
   have ml := paid_le (k := k-1) (w := price) live.even.2.2.2.1
   have mr := paid_le (k := k-1) (w := price) live.even.2.2.2.2
   unfold FillRunF at run
-  refine (Amt.steps (k1 := 75) (K := allowance k l r b) step (by omega) limit
+  refine (Amt.steps (k1 := 79) (K := allowance k l r b) step (by omega) limit
     (run.mono le_rfl ?_)).mono ?_ (fun _ _ _ _ _ g => g)
   · rintro w y d q _ ⟨move,st,ct,budget⟩
     refine ⟨trip.trans move,st,by omega,?_⟩

@@ -133,7 +133,7 @@ def d8Code : List (BitVec 32) := [0x00fa01b7#32,0x0a316e63#32,0x1a40106f#32]
 /-- Yukon R-g2: the paths block's words 66..75 (the sibling's last loads, the carry call, the remainder stores
 and the loop set-up) and a jump to its copy loop at 0x1ac8, in the last 11 spare words at 0x2308. -/
 def pathMidWords : List (BitVec 32) := [
-  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0xcb828293#32, 0x000280e7#32, 0x00a43023#32,
+  0x0082b583#32, 0x0102b603#32, 0x000052b7#32, 0xc4428293#32, 0x000280e7#32, 0x00a43023#32,
   0x00b43423#32, 0x01040413#32, 0x00195913#32, 0x00100393#32, 0xf98ff06f#32]
 
 def spareCode : List (BitVec 32) := List.replicate 32 0x00000013#32 ++ pathMidWords
@@ -143,7 +143,7 @@ def holeCode : List (BitVec 32) :=
 
 theorem hole_length : holeCode.length = 144 := rfl
 
-def slotCode : List (BitVec 32) := [0xe51fe06f#32,0x00000c93#32,0xe5dfe06f#32]
+def slotCode : List (BitVec 32) := [0xe5dfe06f#32]
 
 abbrev sharedPC : Word := 0x31dc#64
 abbrev d0PC : Word := 0x2268#64
@@ -151,10 +151,10 @@ abbrev d8PC : Word := 0x227c#64
 
 structure Shared (im : Image) : Prop where
   /-- Yukon C18 + P5a: the shared walk in K18's form (its puts return through x1 = 0x3388, 7 more steps). -/
-  walk : WalkW im sharedPC 0x3388 7
+  walk : WalkW im sharedPC 0x3388 11 true
   /-- Yukon R-p1: word 143 jumps to the sp dispatcher at 0x2b40, which sends every walk back here. -/
   back : LoopBack im sharedPC
-  slots : CodeAt im (sharedPC+572) slotCode
+  slots : CodeAt im (sharedPC+580) slotCode
   /-- Yukon C18: the old walk entry at `restPC` reaches the walk in four steps with x1 = 0x3388. -/
   reenter : ∀ s : MachineState, s.pc = restPC → ∃ t, Steps im s 4 4 t ∧ t.pc = sharedPC ∧
     t.getReg .x1 = 0x3388 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a
@@ -279,12 +279,8 @@ theorem exhausted (hc : Linked im) (pc : s.pc = restPC+576) :
 
 /-! ### Yukon R-e: the entry jump and the two dispatchers (idea: RKursatV, submission 9f8877ef) -/
 
-theorem slot0 (sh : Shared im) (pc : s.pc = sharedPC+572) : Steps im s 1 1 (s.setPC d0PC) := by
-  have c : CodeAt im (sharedPC+572) [0xe51fe06f#32] := by simpa [slotCode] using CodeAt.sub sh.slots 0 1 (by decide)
-  exact jump c 2092624#21 rfl pc
-
 theorem slot8 (sh : Shared im) (pc : s.pc = sharedPC+580) : Steps im s 1 1 (s.setPC d8PC) := by
-  have c : CodeAt im (sharedPC+580) [0xe5dfe06f#32] := CodeAt.sub sh.slots 2 1 (by decide)
+  have c : CodeAt im (sharedPC+580) [0xe5dfe06f#32] := sh.slots
   exact jump c 2092636#21 rfl pc
 
 shrincs_block d0Test := symRun {} (d0Code.take 2) 0x2268#64 2
@@ -322,14 +318,13 @@ theorem lower_ult {s : MachineState} {F : Nat} (sp : s.getReg .x2 = BitVec.ofNat
     (lt : F < 0xfa0000) : (s.getReg .x2).ult 0xfa0000#64 = true := by
   rw [sp]; simp [BitVec.ult]; omega
 
-theorem miss_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+572)
+theorem miss_lower (hc : Linked im) (pc : s.pc = d0PC)
     (ult : (s.getReg .x2).ult 0xfa0000#64 = true) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = restPC+576 ∧ RegsPreserved [.x25] s t ∧
+    ∃ t, Steps im s 2 2 t ∧ t.pc = restPC+576 ∧ RegsPreserved [.x25] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t,run,pt,g,m⟩ := d0_test hc (s := s.setPC d0PC) rfl
-  rw [if_pos (by rw [MachineState.getReg_setPC]; exact ult)] at pt
-  exact ⟨t,(slot0 sh pc).trans run,pt,fun r hr => (g r hr).trans MachineState.getReg_setPC,
-    fun a => (m a).trans MachineState.getMem_setPC⟩
+  obtain ⟨t,run,pt,g,m⟩ := d0_test hc pc
+  rw [if_pos ult] at pt
+  exact ⟨t,run,pt,g,m⟩
 
 theorem accept_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+580)
     (ult : (s.getReg .x2).ult 0xfa0000#64 = true) :
@@ -340,17 +335,17 @@ theorem accept_lower (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+580
   exact ⟨t,(slot8 sh pc).trans run,pt,fun r hr => (g r hr).trans MachineState.getReg_setPC,
     fun a => (m a).trans MachineState.getMem_setPC⟩
 
-theorem miss_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+572)
+theorem miss_top (hc : Linked im) (pc : s.pc = d0PC)
     (sp : s.getReg .x2 = 0xfa0000#64) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x3428 ∧ t.getReg .x24 = 0 ∧ t.getReg .x25 = 0 ∧
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x3428 ∧ t.getReg .x24 = 0 ∧ t.getReg .x25 = 0 ∧
       RegsPreserved [.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨u,run,pu,g,m⟩ := d0_test hc (s := s.setPC d0PC) rfl
-  rw [if_neg (by rw [MachineState.getReg_setPC,sp]; decide)] at pu
+  obtain ⟨u,run,pu,g,m⟩ := d0_test hc pc
+  rw [if_neg (by rw [sp]; decide)] at pu
   have c : CodeAt im (d0PC+8) (d0Code.drop 2) := CodeAt.sub hc.d0 2 3 (by decide)
-  refine ⟨_,((slot0 sh pc).trans run).trans (symRun_sound d0Top c u pu trivial),rfl,rfl,rfl,?_,?_⟩
+  refine ⟨_,run.trans (symRun_sound d0Top c u pu trivial),rfl,rfl,rfl,?_,?_⟩
   · have gt : RegsPreserved [.x24,.x25] u (d0Top.res.toState u) := SymState.regsPreserved rfl u _
-    exact fun r hr => (gt r hr).trans ((g r (fun h => hr (by simp_all))).trans MachineState.getReg_setPC)
-  · exact fun a => ((SymState.memEq_of_nil rfl u _) a).trans ((m a).trans MachineState.getMem_setPC)
+    exact fun r hr => (gt r hr).trans (g r (fun h => hr (by simp_all)))
+  · exact fun a => ((SymState.memEq_of_nil rfl u _) a).trans (m a)
 
 theorem accept_top (hc : Linked im) (sh : Shared im) (pc : s.pc = sharedPC+580)
     (sp : s.getReg .x2 = 0xfa0000#64) :
@@ -794,7 +789,7 @@ theorem fill (sh : Shared im) (v : J.Valid) (a : J.State s n j) (live : J.Live s
     (hp : s.pc = sharedPC) (ra1 : s.getReg .x1 = 0x3388) (here : Here s 1) (empty : h.q = []) :
     Amt im s (fillP J.m (nextP J.ctx J.l (J.k-1) 0) (nextP J.ctx J.r (J.k-1) 1)
       (J.l.cap+J.r.cap) h) (192*(J.space-used h)+300) fun t y cost calls =>
-      FillPost sharedPC J.d J.m J.n J.l J.r 1 [] s h t y cost calls ∧
+      FillPost true sharedPC J.d J.m J.n J.l J.r 1 [] s h t y cost calls ∧
       (y.2.q ≠ [] → h.s < y.2.s) := by
   obtain ⟨pos,_,ll,rr⟩ := v.loc.join
   have fl := fill_okW (i := 1) sh.walk sh.back v.plan (next_okW sh.walk sh.back v.plan (by decide) ll)
@@ -883,9 +878,9 @@ theorem try_shared (hc : Linked im) (sh : Shared im) (v : J.Valid) (f : Nat)
       simp only [Bool.false_eq_true,if_false,restUP] at res ⊢
       obtain ⟨_,pu,_⟩ := res
       have below := v.below
-      obtain ⟨w,go,pw,gw,mw⟩ := miss_lower hc sh pu (lower_ult next.sp (by omega))
+      obtain ⟨w,go,pw,gw,mw⟩ := miss_lower hc pu (lower_ult next.sp (by omega))
       obtain ⟨t,run,pt,fail,reg,mem⟩ := exhausted hc pw
-      refine (Amt.steps (k1 := 4) (K := 0) (go.trans run) le_rfl le_rfl (Amt.pure ?_)).mono
+      refine (Amt.steps (k1 := 3) (K := 0) (go.trans run) le_rfl le_rfl (Amt.pure ?_)).mono
         (by unfold price space at *; omega) (fun _ _ _ _ _ g => g)
       exact ⟨fun p h => (mem p).trans ((mw p).trans (wr p h)),⟨(reg _ (by decide)).trans
         ((gw _ (by decide)).trans next.sp),Or.inl ⟨pt,fail,rfl⟩⟩,by omega⟩

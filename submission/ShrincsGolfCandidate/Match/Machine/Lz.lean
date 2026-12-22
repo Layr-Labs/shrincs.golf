@@ -101,13 +101,13 @@ def lzCopy (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
 
 def lzHead (n M r w : Nat) : Option (Nat × Nat × Nat) :=
   if r < n then
-    if byteOf M r < 32 then some (byteOf M r + 1, r + 1, r + 1 + (byteOf M r + 1))
-    else if byteOf M r < 144 then
+    if byteOf M r < 40 then some (byteOf M r + 1, r + 1, r + 1 + (byteOf M r + 1))
+    else if byteOf M r < 104 then
       if r + 1 < n ∧ byteOf M (r + 1) ≤ w then
-        some (byteOf M r - 30, w - byteOf M (r + 1), r + 2) else none
+        some (byteOf M r - 38, w - byteOf M (r + 1), r + 2) else none
     else
       if r + 2 < n ∧ byteOf M (r + 1) + 256 * byteOf M (r + 2) ≤ w then
-        some (byteOf M r - 142, w - (byteOf M (r + 1) + 256 * byteOf M (r + 2)), r + 3) else none
+        some (byteOf M r - 102, w - (byteOf M (r + 1) + 256 * byteOf M (r + 2)), r + 3) else none
   else none
 
 def lzRun (n : Nat) : Nat → Nat → Nat → Nat → Option Nat
@@ -161,9 +161,9 @@ theorem lzCopy_bounds {n : Nat} : ∀ (cnt M src w M' : Nat), 1 ≤ cnt →
     · cases h
 
 def lzLoopCode : List (BitVec 32) := [
-  0x00054283#32, 0x00150513#32, 0xfe028313#32, 0x00035a63#32,
+  0x00054283#32, 0x00150513#32, 0xfd828313#32, 0x00035a63#32,
   0x00128313#32, 0x00050393#32, 0x00650533#32, 0x0300006f#32,
-  0x00054383#32, 0x00150513#32, 0xf9030e13#32, 0x000e4c63#32,
+  0x00054383#32, 0x00150513#32, 0xfc030e13#32, 0x000e4c63#32,
   0x000e0313#32, 0x00054e03#32, 0x00150513#32, 0x008e1e13#32, 0x01c3e3b3#32,
   0x00230313#32, 0x407583b3#32,
   0x0003ce03#32, 0x01c58023#32, 0x00138393#32, 0x00158593#32, 0xfff30313#32, 0xfe0316e3#32,
@@ -296,9 +296,9 @@ theorem sb_step {im : Image} {pc : Word} {code : List (BitVec 32)} (hc : CodeAt 
 theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzD1Code) (s : MachineState)
     (hp : s.pc = pc) {c : Nat} (hc256 : c < 256) (h5 : s.getReg .x5 = W c) :
     ∃ u, Steps im s 3 3 u ∧
-      u.pc = (if 32 ≤ c then pc + W (4 * 7) else pc + W (4 * 3)) ∧
+      u.pc = (if 40 ≤ c then pc + W (4 * 7) else pc + W (4 * 3)) ∧
       u.getReg .x10 = s.getReg .x10 + 1#64 ∧
-      u.getReg .x6 = W c + W (2 ^ 64 - 32) ∧
+      u.getReg .x6 = W c + W (2 ^ 64 - 40) ∧
       u.getReg .x5 = W c ∧ u.getReg .x11 = s.getReg .x11 ∧
       u.getReg .x12 = s.getReg .x12 ∧ u.getReg .x2 = s.getReg .x2 ∧
       (∀ a, u.getMem a = s.getMem a) := by
@@ -306,10 +306,10 @@ theorem d1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzD1Code) (s : Machin
     (by simp [Result.obligs, lzD1Block.res, Oblig.all]), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [SymState.toState_pc]
     have hev : lzD1Block.res.pc.eval s =
-        if (!BitVec.slt (W c + W (2 ^ 64 - 32)) 0#64) = true then 4124#64 else 4108#64 := by
+        if (!BitVec.slt (W c + W (2 ^ 64 - 40)) 0#64) = true then 4124#64 else 4108#64 := by
       simp only [lzD1Block.res, E.eval, CmpOp.eval, BinOp.eval, h5]; rfl
     rw [hev, slt_add_neg (by omega) (by decide) (by decide)]
-    by_cases h : 32 ≤ c
+    by_cases h : 40 ≤ c
     · rw [if_pos h, if_pos (by simpa using h)]; exact bv_reloc_eq pc _ _ rfl
     · rw [if_neg h, if_neg (by simpa using h)]; exact bv_reloc_eq pc _ _ rfl
   · simp only [SymState.toState_getReg, lzD1Block.res, RegFile.get, E.eval, BinOp.eval]
@@ -342,11 +342,11 @@ theorem lit_run {im : Image} {pc : Word} (hc : CodeAt im pc lzLitCode) (s : Mach
   · exact SymState.memEq_of_nil rfl s _
 
 theorem m1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM1Code) (s : MachineState)
-    (hp : s.pc = pc) {x : Nat} (hx : x < 224) (h6 : s.getReg .x6 = W x) :
+    (hp : s.pc = pc) {x : Nat} (hx : x < 216) (h6 : s.getReg .x6 = W x) :
     ∃ u, Steps im s 3 3 u ∧
-      u.pc = (if x < 112 then pc + W (4 * 8) else pc + W (4 * 3)) ∧
+      u.pc = (if x < 64 then pc + W (4 * 8) else pc + W (4 * 3)) ∧
       u.getReg .x10 = s.getReg .x10 + 1#64 ∧
-      u.getReg .x28 = W x + W (2 ^ 64 - 112) ∧
+      u.getReg .x28 = W x + W (2 ^ 64 - 64) ∧
       u.getReg .x6 = W x ∧ u.getReg .x7 = s.getReg .x7 ∧ u.getReg .x11 = s.getReg .x11 ∧
       u.getReg .x12 = s.getReg .x12 ∧ u.getReg .x2 = s.getReg .x2 ∧
       (∀ a, u.getMem a = s.getMem a) := by
@@ -354,10 +354,10 @@ theorem m1_run {im : Image} {pc : Word} (hc : CodeAt im pc lzM1Code) (s : Machin
     (by simp [Result.obligs, lzM1Block.res, Oblig.all]), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [SymState.toState_pc]
     have hev : lzM1Block.res.pc.eval s =
-        if (BitVec.slt (W x + W (2 ^ 64 - 112)) 0#64) = true then 4128#64 else 4108#64 := by
+        if (BitVec.slt (W x + W (2 ^ 64 - 64)) 0#64) = true then 4128#64 else 4108#64 := by
       simp only [lzM1Block.res, E.eval, CmpOp.eval, BinOp.eval, h6]; rfl
     rw [hev, slt_add_neg (by omega) (by decide) (by decide)]
-    by_cases h : x < 112
+    by_cases h : x < 64
     · rw [if_pos h, if_pos (by simpa using h)]; exact bv_reloc_eq pc _ _ rfl
     · rw [if_neg h, if_neg (by simpa using h)]; exact bv_reloc_eq pc _ _ rfl
   · simp only [SymState.toState_getReg, lzM1Block.res, RegFile.get, E.eval, BinOp.eval]
@@ -642,7 +642,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
     rw [hu2_10]; congr 1; omega
   · rename_i hge
     rw [if_pos (by omega), pc_add] at hu1pc
-    have hu1_6' : u1.getReg .x6 = W (byteOf M r - 32) := by
+    have hu1_6' : u1.getReg .x6 = W (byteOf M r - 40) := by
       rw [hu1_6]; exact W_add_neg (by omega) (by omega) (by decide)
     split at hhead
     ·
@@ -660,11 +660,11 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         at st3 h3pc h3_7 h3r h3mem
       have h3pc' : s3.pc = base + W (4 * 9) := by rw [h3pc, hu1pc]; exact pc_add base 8 1
       obtain ⟨u3, st4, hu3pc, hu3_10, hu3_28, hu3_6, hu3_7, hu3_11, hu3_12, hu3_2, hu3mem⟩ :=
-        m1_run (CodeAt.sub hc 9 3 (by decide)) s3 h3pc' (x := byteOf M r - 32) (by omega)
+        m1_run (CodeAt.sub hc 9 3 (by decide)) s3 h3pc' (x := byteOf M r - 40) (by omega)
           ((h3r _ (by decide)).trans hu1_6')
       rw [if_pos (by omega), pc_add] at hu3pc
       obtain ⟨u4, st5, hu4pc, hu4_6, hu4_7, hu4_10, hu4_11, hu4_12, hu4_2, hu4mem⟩ :=
-        m2_run (CodeAt.sub hc 17 2 (by decide)) u3 hu3pc (x := byteOf M r - 32) (a := B + w)
+        m2_run (CodeAt.sub hc 17 2 (by decide)) u3 hu3pc (x := byteOf M r - 40) (a := B + w)
           (d := byteOf M (r + 1)) (by omega) (by omega) hu3_6
           (hu3_11.trans ((h3r _ (by decide)).trans hu1_11')) (hu3_7.trans h3_7)
       refine ⟨u4, 10, by omega, by omega, Or.inl (by omega), by omega, by omega,
@@ -678,7 +678,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
       · rw [hu4_12, hu3_12, h3r _ (by decide), hu1_12']
       · rw [hu4_2, hu3_2, h3r _ (by decide), hu1_2']
     ·
-      rename_i hge144
+      rename_i hge104
       split at hhead
       swap
       · cases hhead
@@ -692,10 +692,10 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
         at st3 h3pc h3_7 h3r h3mem
       have h3pc' : s3.pc = base + W (4 * 9) := by rw [h3pc, hu1pc]; exact pc_add base 8 1
       obtain ⟨u3, st4, hu3pc, hu3_10, hu3_28, hu3_6, hu3_7, hu3_11, hu3_12, hu3_2, hu3mem⟩ :=
-        m1_run (CodeAt.sub hc 9 3 (by decide)) s3 h3pc' (x := byteOf M r - 32) (by omega)
+        m1_run (CodeAt.sub hc 9 3 (by decide)) s3 h3pc' (x := byteOf M r - 40) (by omega)
           ((h3r _ (by decide)).trans hu1_6')
       rw [if_neg (by omega), pc_add] at hu3pc
-      have hu3_28' : u3.getReg .x28 = W (byteOf M r - 144) := by
+      have hu3_28' : u3.getReg .x28 = W (byteOf M r - 104) := by
         rw [hu3_28, W_add_neg (by omega) (by omega) (by decide)]
         exact congrArg W (by omega)
       have hu3_10' : u3.getReg .x10 = W (B + (r + 2)) := by
@@ -719,7 +719,7 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
           (byteOf_lt M (r + 2)) ((h6r _ (by decide)).trans (hu5_7.trans (hu3_7.trans h3_7))) h6_28
       rw [pc_add] at hu7pc
       obtain ⟨u8, st8, hu8pc, hu8_6, hu8_7, hu8_10, hu8_11, hu8_12, hu8_2, hu8mem⟩ :=
-        m2_run (CodeAt.sub hc 17 2 (by decide)) u7 hu7pc (x := byteOf M r - 144) (a := B + w)
+        m2_run (CodeAt.sub hc 17 2 (by decide)) u7 hu7pc (x := byteOf M r - 104) (a := B + w)
           (d := byteOf M (r + 1) + 256 * byteOf M (r + 2)) (by omega) (by omega)
           (hu7_6.trans ((h6r _ (by decide)).trans (hu5_6.trans hu3_28')))
           (hu7_11.trans ((h6r _ (by decide)).trans (hu5_11.trans

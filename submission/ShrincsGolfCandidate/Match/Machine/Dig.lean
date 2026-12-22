@@ -66,13 +66,13 @@ theorem codeAt_decodeHmsgFields :
   exact CodeAt.sub codeAt_routines 134 79 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x13e4#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1398#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 42).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 42 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1400#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x13b4#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 49).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 49 21 (by rw [helperWords_length]; decide)
@@ -101,7 +101,7 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x1e0000ef#32, 0x06050c63#32, 0x00058413#32, 0x294000ef#32, 0x32c0106f#32]
+  [0x1e0000ef#32, 0x06050c63#32, 0x00058413#32, 0x294000ef#32, 0x2e00106f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 21) digestCalls := by
   have eq : (entryWords.drop 21).take 5 = digestCalls := by decide +kernel
   rw [← eq]
@@ -173,7 +173,7 @@ private theorem top_code (i n : Nat) (h : i+n ≤ 27) :
     CodeAt verifyImage (topPC i) (topCut i n) := CodeAt.sub codeAt_top i n h
 
 shrincs_block topCheck := follow {} (topPC 0) (topCut 0 6) SymState.init [(mulPC,mulBody),(topPC 6,topCut 6 7)]
-shrincs_block topBad := symRun {} [0xeddfe06f#32] 0x21f4#64 1
+shrincs_block topBad := symRun {} [0xef1fe06f#32] 0x21e0#64 1
 shrincs_block topWrite := follow {} (topPC 13) (topCut 13 2) SymState.init [(mulPC,mulBody),(topPC 15,topCut 15 12)]
 
 theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
@@ -183,7 +183,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     ∃ t, Steps verifyImage s 18 27 t ∧ RegsPreserved leafClob s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x5 = 0x1000#64 ∧ t.getReg .x6 = BitVec.ofNat 64 u ∧
       t.getReg .x7 = BitVec.ofNat 64 (u / 2^64) ∧
-      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x21f4#64 := by
+      t.pc = if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then topPC 13 else 0x21e0#64 := by
   intro u
   let t := topCheck.res.toState s
   have st := follow_run topCheck (top_code 0 6 (by decide)) ⟨mulAt,top_code 6 7 (by decide),trivial⟩ s hp (by
@@ -206,7 +206,7 @@ theorem top_check (s : MachineState) (r c : Nat) (hr : r < AUTH_TOP_HI * 2^80)
     rw [BitVec.add_comm (b*f), ea, eb, h8]
     exact mul.2.1
   refine ⟨t, st, SymState.regsPreserved rfl _ _, fun _ => rfl, rfl, lo, hi, ?_⟩
-  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x21f4#64 else topPC 13 := rfl
+  have pc : t.pc = if (!(t.getReg .x7).ult (s.getMem 0xfff7b0#64)) then 0x21e0#64 else topPC 13 := rfl
   have range : u / 2^64 < topLimitHigh ↔ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
     rw [topSlot_range]; unfold topLimitHigh; omega
   rw [pc, hi, hro.topLimit, Dig.bv_ult_nat (by omega) (by decide)]

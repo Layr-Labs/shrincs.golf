@@ -123,8 +123,24 @@ def DataAt (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
 abbrev RodataAt := DataAt verifyData RO_FOLD_ODD
 
 /-- Yukon C16: the op table the entry stub copied to 0xfc0 (idea: RKursatV, submission 979dcf0d (change 16)). -/
-def TableAt (s : MachineState) : Prop :=
-  ∀ i < 8, s.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = opWords.getD i 0
+-- In v264 this aligned view includes seven bytes before the first op.
+def TableAt := DataAt (diskStream.drop 680) 0xffffb8
+
+-- The memory after the 74 aligned stores between the last op and the wire check.
+def cleared (s : MachineState) : MachineState :=
+  {s with mem := fun a =>
+    if 0xfffdb0 ≤ a.toNat ∧ a.toNat < 0x1000000 ∧ a.toNat % 8 = 0 then 0 else s.mem a}
+
+theorem cleared_low (s : MachineState) (a : Word) (ha : a.toNat < 0xfffdb0) :
+    (cleared s).getMem a = s.getMem a := by
+  simp [cleared, MachineState.getMem, Nat.not_le.mpr ha]
+
+theorem cleared_keep {s : MachineState} {d : List Byte} {b : Nat} (h : DataAt d b s)
+    (hb : b + d.length ≤ 0xfffdb0) : DataAt d b (cleared s) := by
+  intro i hi
+  rw [cleared_low, h i hi]
+  simp only [BitVec.toNat_ofNat]
+  omega
 
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=
   let k := slotIndex p j

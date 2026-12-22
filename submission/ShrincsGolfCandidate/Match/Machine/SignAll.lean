@@ -107,12 +107,12 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19548 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19120 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63110208862 :=
+      ((Top.sub69 layout69 (S54Kg.images69' b.parts.image)).run .sign input)).cycles ≤ 63203338512 :=
   (b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admission := by
@@ -120,7 +120,7 @@ theorem admission : (Top.sub69 layout69 (S54Kg.images69' b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact S54Kg.keygen_valid'
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.moved_fits b.gap_bgp)
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit b.moved_fits)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (S54Kg.images69' b.parts.image) .sign :=
@@ -154,7 +154,7 @@ variable (paths : {xs : List (BitVec 32) // xs.length ≤ 16})
 /-- Yukon S-Lb: the cashed words are the walk from word 14, the route head, the reread and the search head. -/
 theorem cash_eq : Survive.Link.cashWords = Sr.UO.Guard.Grid.Walk.moveCode ++
     ((Sr.UO.Guard.Grid.Route.code.take 119 ++ Survive.Signer.pad 25 rereadCode) ++
-      (Survive.Signer.pad 17 searchCode ++ Survive.Signer.pad 2 retryCode)) := by decide
+      (Survive.Signer.pad 17 searchCode ++ Survive.Signer.pad 2 FtsSignP.laneEnd)) := by decide
 
 def assemble : Blocks :=
   ⟨searchCode, twinsCode, rereadCode, fOpenCode, paths.val, chains.val, header.val,
@@ -162,16 +162,16 @@ def assemble : Blocks :=
     header.property, cash_eq⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x38cc twinsCode → Sr.TopE.Select.Link im 0x3428 →
+    (sort : ∀ {im : Image}, CodeAt im 0x38cc twinsCode → Sr.TopE.Select.Link im 0x3428 true →
       CodeAt im 0x2680 ((Sr.UO.Retry.Twins.code.drop 29).take 20) → CodeAt im 0x3888 twinsEnd →
-      CodeAt im 0x391c twinsTr →
-      CodeAt im 0x4db4 twinsHoleA → Loop.Row.HolesAt im →
+      TwinsTrAt im →
+      CodeAt im 0x4d40 twinsHoleA → Loop.Row.HolesAt im →
       CodeAt im 0x2914 twinsHoleB → CodeAt im 0x1ec0 twinsHoleC →
       CodeAt im 0x36a4 Sr.TopE.Select.twinsUnpack → TwinsSpec im)
     (path : ∀ {im : Image}, CodeAt im 0x3140 Sr.UO.Retry.Lower.pathHeadWords → CodeAt im 0x2b4c ShrincsGolfCandidate.S2769.Machine.hlpPathBody → CodeAt im 0x1ac8 ShrincsGolfCandidate.S2769.Machine.hlpPathLoop →
       CodeAt im 0x2308 Sr.UO.Retry.pathMidWords → CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead → PathsSpec im)
     (chain : ∀ {im : Image}, CodeAt im 0x20f8 Sr.UO.Retry.chainsWords → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x3ff4 ShrincsGolfCandidate.S2769.Machine.hlpHeader → HeaderSpec im) :
+    (head : ∀ {im : Image}, CodeAt im 0x3ff4 ShrincsGolfCandidate.S2769.Machine.shortHeader → HeaderSpec im) :
     (assemble paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -184,11 +184,11 @@ set_option maxRecDepth 8000
 
 def signer : Blocks :=
   assemble ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits.trans (by decide)⟩
 
 theorem signer_proofs : signer.Proofs :=
   assemble_proofs ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits.trans (by decide)⟩
     @twins_run @paths_run @chains_run_at @header_run
 
 def signImage : Image := signer.parts.image
@@ -196,11 +196,11 @@ def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 19548 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3088 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 19120 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      31073 :=
+      30591 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -211,7 +211,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63110208862 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63203338512 :=
   signer.sign_cycles signer_proofs h input
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

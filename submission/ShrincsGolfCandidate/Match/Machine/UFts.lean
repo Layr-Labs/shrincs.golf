@@ -78,13 +78,13 @@ structure Answer (s : MachineState) (a : BitVec 256) : Prop where
 open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 
 -- Yukon P2 / NODE-IN-HOLE (ours): the chain calls `CODE_hout_node_c1` relocated to 0x3924 inside `Starts`.
-def chainCode := [0x08700693#32,0x5a8010ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+def chainCode := [0x08700693#32,0x5ac010ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
 def guards (rest : List (BitVec 32)) :=
   chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
-  reduce : CodeAt im 0x3924 CODE_hout_node_c1
+  reduce : CodeAt im 0x3928 CODE_hout_node_c1
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
@@ -428,7 +428,7 @@ structure PreBlocks (im : Image) : Prop where
   merge : CodeAt im 0x2460 CODE_hash_merge_m
   setup : CodeAt im 0x24b0 setupCode
 
-theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x3924 CODE_hout_node_c1) : Blocks im :=
+theorem PreBlocks.blocks {im : Image} (b : PreBlocks im) (node : CodeAt im 0x3928 CODE_hout_node_c1) : Blocks im :=
   ⟨⟨b.loop,node⟩,b.merge,b.setup⟩
 
 theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest.length := by

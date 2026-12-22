@@ -500,7 +500,7 @@ private def subWrites (l slot0 len : Nat) : List (Nat × Nat) :=
 
 private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hpb : CodeAt im 0x2b4c hlpPathBody)
     (hloop : CodeAt im 0x1ac8 hlpPathLoop) (hmid : CodeAt im 0x2308 Sr.UO.Retry.pathMidWords)
-    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x4cb8 carryCode)
+    (hhead : CodeAt im 0x1d00 ShrincsGolfCandidate.S2769.Machine.hlpPathHead) (hcarry : CodeAt im 0x4c44 carryCode)
     {s : MachineState} {p : HTPos} {l heap slot0 : Nat} {q : VT × VT} {o : LayerOut}
     {retPC : Word}
     (hl : l < 4) (hroom : HeapRoom heap l)
@@ -607,7 +607,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x3140 pathsCode) (hp
   have st2b := symRun_sound blkSib0b (mid_code hmid) s2a s2a_pc hob2b
   have st2 := st2a.trans st2b
   set s2 := blkSib0b.res.toState s2a
-  have s2_pc : s2.pc = 0x4cb8#64 := rfl
+  have s2_pc : s2.pc = 0x4c44#64 := rfl
   have s2b_reg : RegsPreserved [.x1, .x5, .x11, .x12] s2a s2 := SymState.regsPreserved rfl s2a _
   have s2_reg : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x20] s1 s2 :=
     s2a_reg.trans s2b_reg (by decide) (by decide)

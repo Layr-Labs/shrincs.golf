@@ -32,27 +32,46 @@ def freshExit : List (BitVec 32) := [
 def batchFreshCode := freshSetup ++ packetCode ++ askCode ++ ecallCode ++ reduceCode ++
   freshAddr ++ saveCode ++ freshExit ++ [0x00008067#32]
 
-structure FreshBlocks (image : Image) (b : Word) : Prop extends JoinBlocks image b where
+structure FreshBlocks (image : Image) (b : Word) : Prop where
   setup : CodeAt image (b+220) freshSetup
-  addr : CodeAt image (b+372) freshAddr
-  save : CodeAt image (b+376) saveCode
   finish : CodeAt image (b+396) freshExit
   ret : CodeAt image (b+424) [0x00008067#32]
 
-theorem fresh_blocks (hc : CodeAt im (pc+220) batchFreshCode) : FreshBlocks im pc := by
-  refine ⟨⟨?_,?_,?_,?_⟩,?_,?_,?_,?_,?_⟩
+structure FreshPath (im : Image) (b link p : Word) (front back : Nat)  : Prop extends FreshBlocks im b where
+  enter : ∀ s : MachineState, s.pc = b+264 → Steps im s front front (s.setPC (p+264))
+  pkt : CodeAt im (p+264) packetCode ∨ CodeAt im (p+264) packetCodeW
+  hash : HashBlocks im p
+  leave : ∀ s : MachineState, s.pc = p+372 → s.getReg .x1 = link →
+    ∃ t n d, n ≤ back+1 ∧ Steps im s n n t ∧ t.pc = b+376 ∧
+      CodeAt im (b+376) (saveAt d) ∧ t.getReg (saveBase d) = s.getReg .x21 ∧ RegsPreserved [.x6] s t ∧
+      ∀ j, t.getMem j = s.getMem j
+
+shrincs_block addrFresh := symRun {} freshAddr 0x1000#64 1
+
+theorem fresh_blocks (hc : CodeAt im (pc+220) batchFreshCode) (ret : Word) :
+    FreshPath im pc ret pc 0 0 := by
+  refine ⟨⟨?_,?_,?_⟩,?_,.inl ?_,⟨?_,?_,?_⟩,?_⟩
+  · rw [show pc+220 = pc+220+0 from (BitVec.add_zero _).symm]; exact CodeAt.sub hc 0 11 (by decide)
+  · rw [show pc+396 = pc+220+176 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 44 7 (by decide)
+  · rw [show pc+424 = pc+220+204 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 51 1 (by decide)
+
+  · intro s h
+    rw [← h]; exact Steps.refl _
   · rw [show pc+264 = pc+220+44 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 11 14 (by decide)
   · rw [show pc+320 = pc+220+100 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 25 4 (by decide)
   · rw [show pc+336 = pc+220+116 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 29 1 (by decide)
   · rw [show pc+340 = pc+220+120 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 30 8 (by decide)
-  · rw [show pc+220 = pc+220+0 from (BitVec.add_zero _).symm]; exact CodeAt.sub hc 0 11 (by decide)
-  · rw [show pc+372 = pc+220+152 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 38 1 (by decide)
-  · rw [show pc+376 = pc+220+156 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 39 5 (by decide)
-  · rw [show pc+396 = pc+220+176 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 44 7 (by decide)
-  · rw [show pc+424 = pc+220+204 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 51 1 (by decide)
+  · intro s hp _
+    have a : CodeAt im (pc+372) freshAddr := by
+      rw [show pc+372 = pc+220+152 by rw [BitVec.add_assoc]; rfl]
+      exact CodeAt.sub hc 38 1 (by decide)
+    have z := symRun_reloc addrFresh rfl a s hp trivial
+    refine ⟨_,1,false,le_rfl,z,bv_reloc_off pc 372 4100 376 rfl,?_,rfl,
+      SymState.regsPreserved rfl s _,fun _ => rfl⟩
+    rw [show pc+376 = pc+220+156 by rw [BitVec.add_assoc]; rfl]
+    exact CodeAt.sub hc 39 5 (by decide)
 
 shrincs_block setupFresh := symRun {} freshSetup 0x1000#64 11
-shrincs_block addrFresh := symRun {} freshAddr 0x1000#64 1
 shrincs_block exitFresh := symRun {} freshExit 0x1000#64 7
 
 def preFreshClob : List Reg := [.x6,.x13,.x14,.x16,.x22,.x24,.x25,.x27]
@@ -101,24 +120,26 @@ def freshRange (P j : Nat) := [(0x1000,0x1008),(0x1010,0x1060),(P+24*j,P+24*(j+1
 def workClob : List Reg :=
   [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x16,.x22,.x24,.x25,.x27,.x28,.x29]
 
-theorem fresh_store (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+372)
-    {P j : Nat} (pa : P%8 = 0) (pe : P+24*(j+1) ≤ MEMORY_BYTES)
-    (e : PEnt) (ptr : s.getReg .x21 = BitVec.ofNat 64 (P+24*j))
-    (lo : s.getReg .x13 = nodeLo0 e.v) (hi : s.getReg .x14 = nodeLo1 e.v)
-    (top : nodeHiBit e.v = 0)
-    (l : s.getReg .x24 = BitVec.ofNat 64 e.li) (r : s.getReg .x25 = BitVec.ofNat 64 e.ri)
-    (hl : e.li < 65536) (hr : e.ri < 65536) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = pc+396 ∧ RegsPreserved [.x6,.x7] s t ∧
-      MemEqOutside [(P+24*j,P+24*(j+1))] s t ∧ EntAt t P j e ∧ fld 48 t P j = 0 := by
-  have a := symRun_reloc addrFresh rfl hc.addr s hp trivial
-  let u := addrFresh.res.st.toState s (addrFresh.res.pc.eval s + (pc+372-4096#64))
-  have g : RegsPreserved [.x6] s u := SymState.regsPreserved rfl s _
-  obtain ⟨t,z,pt,gt,mt,ent,_,zero⟩ := save_run hc.save u (bv_reloc_off pc 372 4100 376 rfl)
-    P j pa pe e ptr lo hi top l r hl hr
-  exact ⟨t,a.trans z,by rw [pt,BitVec.add_assoc]; rfl,g.trans gt (by decide) (by decide),
-    mt,ent,zero⟩
+theorem packet_fresh (hc : CodeAt im (pc+264) packetCode ∨ CodeAt im (pc+264) packetCodeW)
+    (hh : HashBlocks im pc) (s : MachineState) (hp : s.pc = pc+264)
+    {i x y : Nat} (hi : i < 412) (ne : i ≠ 1) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
+    (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
+    (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
+    (ay : y%8 = 0) (ly : 0x700000 ≤ y) (by' : y+16 ≤ MEMORY_BYTES)
+    (tree : s.getMem 0x1008 = 0)
+    {v w : Node} (vl : Val s x v) (vr : Val s y w)
+    {k j : Nat} (header : i ≠ 1 → s.getMem (BitVec.ofNat 64 (stateAddr i+16)) =
+      packHdr0 0 KIND_H_HT 3 j (k-1) 0 0) :
+    ∃ t, Steps im s 14 14 t ∧ t.pc = pc+320 ∧
+      RegsPreserved [.x6,.x7,.x28,.x29] s t ∧
+      MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧
+      (i ≠ 1 → Packet t (wireHN 3 0 j (k-1) 0 v w)) := by
+  rcases hc with a|a
+  · simpa only [if_neg ne] using packet_core ⟨a,hh.ask,hh.ec,hh.red⟩ s hp hi node base l r ax lx bx ay ly by' tree vl vr header
+  · simpa only [if_neg ne] using packet_atW (layer := 3) (treeId := 0) a s hp (by omega) node base l r ax lx bx ay ly by' tree vl vr header
 
-theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+220)
+theorem fresh_run {ret p : Word} {f r0 : Nat} (path : FreshPath im pc ret p f r0)
+    (s : MachineState) (hp : s.pc = pc+220) (ra1 : s.getReg .x1 = ret)
     {node k i x y L R P j : Nat} {l r : PSt} {ends : List (List Node)}
     (hn : node < 412) (ne : node ≠ 1) (here : Here s node) (tree : s.getMem 0x1008 = 0)
     (ht : ¬ (k = 0 ∨ k = 1 ∧ htDeep 3 ≤ 2*i))
@@ -131,53 +152,64 @@ theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+22
     (pa : P%8 = 0) (pe : P+24*(j+1) ≤ MEMORY_BYTES)
     (vl : Val s L (l.at' x)) (vr : Val s (R+24*y) (r.at' y))
     (hx : x < 65535) (hy : y < 65535) :
-    Amt im s (askP (htCtx 3 0 ends) k i l r (x,y)) 54 fun t e _ calls =>
+    Amt im s (askP (htCtx 3 0 ends) k i l r (x,y)) (f+r0+54) fun t e _ calls =>
       calls = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved freshClob s t ∧
       MemEqOutside (freshRange P j) s t ∧ EntAt t P j (record false j e) ∧ fld 48 t P j = 0 ∧
       t.getReg .x6 = s.getReg .x20 ∧ t.getReg .x20 = s.getReg .x20+1 ∧
       t.getReg .x21 = s.getReg .x21+24 := by
-  obtain ⟨u,a,pu,gu,mu,u13,u14,u22,u24,u25,u16,u27⟩ := fresh_start hc s hp eb ry
+  have hc := path.toFreshBlocks
+  obtain ⟨u0,a0,pu0,gu,mu,u13,u14,u22,u24,u25,u16,u27⟩ := fresh_start hc s hp eb ry
+  let u := u0.setPC (p+264)
+  have a : Steps im s (11+f) (11+f) u := a0.trans (path.enter u0 pu0)
+  have gu0 : RegsPreserved preFreshClob s u := gu
+  have mu0 : ∀ x, u.getMem x = s.getMem x := mu
   have hu : Here u node := ⟨(gu _ (by decide)).trans here.id,(gu _ (by decide)).trans here.row,
     (gu _ (by decide)).trans here.base⟩
-  obtain ⟨v,b,pv,gv,mv,pkt⟩ := packet_core hc.toJoinBlocks u pu hn hu u22 (u13.trans base)
+  obtain ⟨v,b,pv,gv,mv,pkt⟩ := packet_fresh path.pkt path.hash u rfl hn ne hu u22 (u13.trans base)
     u14 la ll le (by omega) (by omega) re ((mu _).trans tree)
     (v := l.at' x) (w := r.at' y)
     ⟨(mu _).trans vl.1,(mu _).trans vl.2.1,vl.2.2⟩
     ⟨(mu _).trans vr.1,(mu _).trans vr.2.1,vr.2.2⟩ (k := k) (j := i) (fun _ => (mu _).trans hdr)
-  rw [if_neg ne] at pv
-  have z := hash_core hc.toJoinBlocks v pv ((gv _ (by decide)).trans u22)
-    (by rw [gv _ (by decide),gu _ (by decide),mod]) (pkt ne)
+  have z := hash_at path.hash v pv ((gv _ (by decide)).trans u22)
+    (by rw [gv _ (by decide),gu0 _ (by decide),mod]) (pkt ne)
   simp only [askP,htCtx,if_neg ht,pure_bind]
-  refine Amt.steps (k1 := 25) (K := 29) (a.trans b) le_rfl le_rfl (Amt.bind z (by decide) ?_)
-  rintro w ans cost calls hcost ⟨rfl,pw,lo,hi,gw,mw⟩
+  rw [show f+r0+54 = 11+f+14+(29+r0) by omega]
+  refine Amt.steps (a.trans b) le_rfl le_rfl (Amt.bind z (by omega) ?_)
+  rintro w0 ans cost calls hcost ⟨rfl,pw0,lo,hi,gw0,mw0⟩
+  obtain ⟨w,n,d,hnn,go,pw,save,addr,g,m⟩ := path.leave w0 pw0
+    ((gw0 _ (by decide)).trans ((gv _ (by decide)).trans ((gu0 _ (by decide)).trans ra1)))
+  have gw : RegsPreserved [.x5,.x6,.x10,.x11,.x12,.x13,.x14] v w :=
+    gw0.trans g (by decide) (by decide)
+  have mw : MemEqOutside [(0x1040,0x1060)] v w := fun j hj => (m j).trans (mw0 j hj)
   have right (r : Reg) (hr : r ∉ [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29]) :
       w.getReg r = u.getReg r := (gv.trans gw (by decide) (by decide) r hr)
   let e : PEnt := ⟨merkleNodeOf ans,x,y,default⟩
-  obtain ⟨f,c,pf,gf,mf,ent,zero⟩ := fresh_store hc w pw pa pe (record false j e)
-    (by rw [right _ (by decide),gu _ (by decide),ptr]) lo hi (merkle_hiBit_zero (inMerkle_merkleNodeOf ans))
+  obtain ⟨f,c,pf,gf,mf,ent,_,zero⟩ := save_run d save w pw P j pa pe (record false j e)
+    (by rw [addr,← g .x21 (by decide),right _ (by decide),gu0 _ (by decide),ptr]) ((g _ (by decide)).trans lo) ((g _ (by decide)).trans hi) (merkle_hiBit_zero (inMerkle_merkleNodeOf ans))
     ((right _ (by decide)).trans (u24.trans lx)) ((right _ (by decide)).trans (u25.trans ry))
     (by simp [e,record]; omega) (by simp [e,record]; omega)
+  rw [BitVec.add_assoc] at pf
   obtain ⟨t,d,pt,gt,mt,t6,t7,t12,t20,t21,t22,t25⟩ := fresh_return hc f pf
   have g : RegsPreserved workClob s f :=
-    (gu.trans (show RegsPreserved [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29] u w from right)
+    (gu0.trans (show RegsPreserved [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29] u w from right)
       (by decide) (by decide) : RegsPreserved workClob s w).trans gf (by decide) (by decide)
-  refine (Amt.steps (k1 := 14) (K := 0) (c.trans d) le_rfl le_rfl (Amt.pure ?_)).mono
+  refine (Amt.steps (k1 := r0+6+8) (K := 0) ((go.trans c).trans d) (by omega) (by omega) (Amt.pure ?_)).mono
     (by omega) (fun _ _ _ _ _ h => h)
   refine ⟨rfl,by rw [pt,g _ (by decide)],?_,?_,?_,?_,t6.trans (g _ (by decide)),
     by rw [t20,g _ (by decide)],by rw [t21,g _ (by decide)]⟩
   · intro r hr
     by_cases hr7 : r = .x7
-    · subst r; rw [t7,gf _ (by decide),right _ (by decide),u25]
+    · subst r; rw [t7,gf _ (by decide),right _ (by decide)]; exact u25
     by_cases hr12 : r = .x12
-    · subst r; rw [t12,gf _ (by decide),right _ (by decide),u24]
+    · subst r; rw [t12,gf _ (by decide),right _ (by decide)]; exact u24
     by_cases hr22 : r = .x22
-    · subst r; rw [t22,gf _ (by decide),right _ (by decide),u27]
+    · subst r; rw [t22,gf _ (by decide),right _ (by decide)]; exact u27
     by_cases hr25 : r = .x25
-    · subst r; rw [t25,gf _ (by decide),right _ (by decide),u16]
+    · subst r; rw [t25,gf _ (by decide),right _ (by decide)]; exact u16
     rw [gt,g] <;> simp_all only [freshClob,workClob,List.mem_cons,List.not_mem_nil,or_false,not_or]
     all_goals tauto
   · intro a ha
-    rw [mt,mf,mw,mv,mu]
+    rw [mt,mf,mw,mv,mu0]
     all_goals
       simp only [freshRange,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at ha ⊢
       omega

@@ -858,7 +858,7 @@ def CODE_ht_tree : List (BitVec 32) := [
   0x00539393#32, 0x007983b3#32, 0x00a3b023#32, 0x00b3b423#32, 0x00c3b823#32, 0x000b8713#32, 0x000c0793#32, 0x000c8813#32,
   0xd19ff0ef#32, 0x005a9293#32, 0x005902b3#32, 0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32, 0x000b8513#32, 0x000c0593#32,
   0x000c8613#32, 0x000b8713#32, 0x000c0793#32, 0x000c8813#32, 0xdb9ff0ef#32, 0x00050b93#32, 0x00058c13#32, 0x00060c93#32,
-  0x001a8a93#32, 0xf76ae2e3#32, 0x00100a93#32, 0x00800b13#32, 0x010002b7#32, 0xff028293#32, 0x0002b503#32, 0x0082b583#32,
+  0x001a8a93#32, 0xf76ae2e3#32, 0x00100a93#32, 0x00800b13#32, 0x010002b7#32, 0xfe828293#32, 0x0002b503#32, 0x0082b583#32,
   0x00000613#32, 0x000b0b93#32, 0x000b8e63#32, 0x00050713#32, 0x00058793#32, 0x00060813#32, 0xca1ff0ef#32, 0xfffb8b93#32,
   0xfe0b96e3#32, 0xfb810113#32, 0x00a13023#32, 0x00b13423#32, 0x00c13823#32, 0x00100293#32, 0x00513c23#32, 0x02013023#32,
   0x02013423#32, 0x00000b93#32, 0x000b8c13#32, 0x20000c93#32, 0x005c1293#32, 0x00598d33#32, 0x005a9293#32, 0x005d0db3#32,
@@ -1039,14 +1039,14 @@ def s54KgData : List Byte := [
   0#8, 0#8, 2#8, 0#8, 4#8, 0#8, 5#8, 0#8, 119#8, 15#8, 88#8, 2#8, 73#8, 231#8, 89#8, 37#8,
   73#8, 71#8, 92#8, 28#8, 221#8, 5#8, 34#8, 2#8, 218#8, 0#8, 160#8, 0#8, 121#8, 0#8, 140#8, 0#8,
   13#8, 0#8, 5#8, 0#8, 19#8, 0#8, 8#8, 0#8, 7#8, 0#8, 38#8, 0#8, 5#8, 0#8, 4#8, 0#8,
-  5#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
+  5#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
   170#8, 104#8, 166#8, 223#8, 241#8, 129#8, 245#8, 210#8, 96#8, 123#8, 148#8, 161#8, 202#8, 68#8, 202#8, 57#8
 ]
 
 def s54KgImage : Image := ⟨s54KgCode, s54KgData⟩
 
 theorem s54Kg_codeLen : s54KgCode.length = 1210 := by decide +kernel
-theorem s54Kg_dataLen : s54KgData.length = 80 := by decide +kernel
+theorem s54Kg_dataLen : s54KgData.length = 72 := by decide +kernel
 theorem dataBase_s54Kg : dataBase s54KgImage = 0xffffb0 := by decide +kernel
 
 def natKgInit (sk : SecretKey) : MachineState :=
@@ -1223,8 +1223,8 @@ section
 /-!
 # Compressed-Code RV64IM VM Specification for `S = 2,754` Keygen (`S54KgVmSpec.lean`)
 
-Total `emuKeygenImage` size: `3096` B (`150` words = `600` B `vmKgCode` + `2496` B `vmKgData`
-= `2416` B compressed bytecode blob + `80` B `s54KgData`).
+Total `emuKeygenImage` size: `3088` B (`150` words = `600` B `vmKgCode` + `2488` B `vmKgData`
+= `2416` B compressed bytecode blob + `72` B `s54KgData`).
 - `MAX_HLEN = 8`, `jumpOrigin = 0x1740`, `VM_DATA_BASE = 0xfff640`, `N_UOPS = 1210`.
 -/
 
@@ -1306,7 +1306,7 @@ def vmKgData : List Byte := [
   16#8, 210#8, 62#8, 40#8, 87#8, 198#8, 182#8, 34#8, 126#8, 40#8, 1#8, 150#8, 229#8, 100#8, 69#8, 121#8,
   101#8, 148#8, 224#8, 121#8, 50#8, 63#8, 178#8, 12#8, 89#8, 215#8, 234#8, 173#8, 79#8, 1#8, 59#8, 34#8,
   120#8, 158#8, 12#8, 143#8, 140#8, 67#8, 166#8, 117#8, 209#8, 171#8, 183#8, 39#8, 249#8, 4#8, 57#8, 162#8,
-  92#8, 137#8, 182#8, 164#8, 237#8, 239#8, 27#8, 176#8, 5#8, 254#8, 71#8, 224#8, 21#8, 0#8, 8#8, 12#8,
+  92#8, 137#8, 182#8, 164#8, 237#8, 239#8, 27#8, 176#8, 5#8, 254#8, 71#8, 224#8, 21#8, 0#8, 8#8, 20#8,
   10#8, 2#8, 157#8, 228#8, 243#8, 159#8, 31#8, 176#8, 3#8, 213#8, 200#8, 165#8, 167#8, 15#8, 15#8, 87#8,
   115#8, 176#8, 31#8, 216#8, 4#8, 164#8, 101#8, 195#8, 28#8, 247#8, 124#8, 128#8, 126#8, 228#8, 120#8, 96#8,
   93#8, 1#8, 100#8, 140#8, 21#8, 63#8, 47#8, 80#8, 19#8, 247#8, 15#8, 74#8, 216#8, 45#8, 171#8, 230#8,
@@ -1410,15 +1410,15 @@ def vmKgData : List Byte := [
   0#8, 0#8, 2#8, 0#8, 4#8, 0#8, 5#8, 0#8, 119#8, 15#8, 88#8, 2#8, 73#8, 231#8, 89#8, 37#8,
   73#8, 71#8, 92#8, 28#8, 221#8, 5#8, 34#8, 2#8, 218#8, 0#8, 160#8, 0#8, 121#8, 0#8, 140#8, 0#8,
   13#8, 0#8, 5#8, 0#8, 19#8, 0#8, 8#8, 0#8, 7#8, 0#8, 38#8, 0#8, 5#8, 0#8, 4#8, 0#8,
-  5#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
+  5#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
   170#8, 104#8, 166#8, 223#8, 241#8, 129#8, 245#8, 210#8, 96#8, 123#8, 148#8, 161#8, 202#8, 68#8, 202#8, 57#8
 ]
 
 def emuKeygenImage : Image := ⟨vmKgCode, vmKgData⟩
 
-theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 3096 := by decide +kernel
+theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 3088 := by decide +kernel
 theorem emuKeygen_codeLen : vmKgCode.length = 150 := by decide +kernel
-theorem emuKeygen_dataLen : vmKgData.length = 2496 := by decide +kernel
+theorem emuKeygen_dataLen : vmKgData.length = 2488 := by decide +kernel
 theorem emuKeygen_dataBase : dataBase emuKeygenImage = 0xfff640 := by decide +kernel
 
 theorem vmKgData_tail (s : MachineState) :
@@ -1554,7 +1554,7 @@ def s54KgUops64 : List (BitVec 64) := [
   0x0000000000d0901d#64, 0x000000000008981d#64, 0x0000000000c0a01d#64, 0x0000000000d0a81d#64,
   0xfffffbc800007800#64, 0x000000000080081d#64, 0x000000000088c01d#64, 0x000000000090d01d#64,
   0x0000000100d8d81d#64, 0xffffff6030d80028#64, 0x000000010000d81d#64, 0x000000080000301d#64,
-  0x010000000000401d#64, 0xfffffff00040401d#64, 0x0000000000408034#64, 0x0000000800408834#64,
+  0x010000000000401d#64, 0xffffffe80040401d#64, 0x0000000000408034#64, 0x0000000800408834#64,
   0x000000000000901d#64, 0x000000000030081d#64, 0x000000180008005c#64, 0x000000000080981d#64,
   0x000000000088a01d#64, 0x000000000090a81d#64, 0xfffffaf800007800#64, 0xffffffff0008081d#64,
   0xffffffe800080024#64, 0xffffffb800e8e81d#64, 0x0000000080e8008c#64, 0x0000000888e8008c#64,
@@ -3526,7 +3526,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2496 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2488 := emuKeygen_dataLen
 
 def emuKgInit (sk : SecretKey) : MachineState :=
   ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
@@ -3840,7 +3840,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2496 := vmKgData_len
+  have hlen : vmKgData.length = 2488 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -5803,9 +5803,9 @@ private theorem writeBytesAsWords_mem_only :
     exact setMem_getMem_ne s _ (by simpa using hne 0 (by omega))
 
 private theorem writeBytesAsWords_s54KgData_mem_only (s : MachineState) (a : Word)
-    (hne : ∀ j < 10, a ≠ 0xffffb0#64 + BitVec.ofNat 64 (8 * j)) :
+    (hne : ∀ j < 9, a ≠ 0xffffb0#64 + BitVec.ofNat 64 (8 * j)) :
     (s.writeBytesAsWords 0xffffb0#64 s54KgData).getMem a = s.getMem a :=
-  writeBytesAsWords_mem_only 10 s 0xffffb0#64 s54KgData a (by simp [s54Kg_dataLen]) hne
+  writeBytesAsWords_mem_only 9 s 0xffffb0#64 s54KgData a (by simp [s54Kg_dataLen]) hne
 
 private theorem writeBytesAsWords_congr_mem (s1 s2 : MachineState) (base : Word) (bs : List Byte) (a : Word)
     (heq : s1.getMem a = s2.getMem a) :
@@ -6971,11 +6971,11 @@ theorem boot_ms_row (s : MachineState) (hpc : s.pc = S54_PC_boot_ms_row)
 
 end S54Dec
 
-theorem s54KgData_words : ∀ i < 10,
+theorem s54KgData_words : ∀ i < 9,
     bytesToWordLE ((s54KgData.drop (8 * i)).take 8) =
       ([0x0005000400020000#64, 0x2559e74902580f77#64, 0x022205dd1c5c4749#64,
         0x008c007900a000da#64, 0x000800130005000d#64, 0x0004000500260007#64,
-        0x0000000000000005#64, 0x0000000000000000#64,
+        0x0000000000000005#64,
         0xd2f581f1dfa668aa#64, 0x39ca44caa1947b60#64] : List Word).getD i 0 := by decide +kernel
 
 theorem s54Kg_desc_halves : ∀ i < 9,
@@ -6993,8 +6993,8 @@ theorem s54Kg_init (sk : SecretKey) : let s := natKgInit sk
     s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xffffb0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
     (∀ i < 9, (s.getHalfword (W (0xffffb0 + 2 * i))).toNat = descOdd.getD i 0) ∧
     S54Dec.DataRegion s ∧
-    s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
-    s.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) ∧
+    s.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
+    s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) ∧
     (∀ a : Word, 32 ≤ a.toNat → a.toNat < 0xffffb0 → s.getMem a = 0#64) := by
   rw [natKgInit_fold]
   set d := RodInit.dataSt 0xffffb0 s54KgData with hd
@@ -7002,7 +7002,7 @@ theorem s54Kg_init (sk : SecretKey) : let s := natKgInit sk
       (d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a := fun _ => rfl
   have hne : ∀ a : Word, 32 ≤ a.toNat → (d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a = d.getMem a :=
     fun a ha => RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr ha)
-  have hdata : ∀ i < 10, d.getMem (BitVec.ofNat 64 (0xffffb0 + 8 * i)) =
+  have hdata : ∀ i < 9, d.getMem (BitVec.ofNat 64 (0xffffb0 + 8 * i)) =
       bytesToWordLE ((s54KgData.drop (8 * i)).take 8) := fun i hi =>
     RodInit.load_word s54KgData i 0xffffb0 initialMachine (by rw [s54Kg_dataLen]; decide) (by rw [s54Kg_dataLen]; omega)
   refine ⟨by simp only [hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl,
@@ -7020,16 +7020,16 @@ theorem s54Kg_init (sk : SecretKey) : let s := natKgInit sk
       rw [e, m, hne _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega), hdata (2 + k) (by omega), s54KgData_words (2 + k) (by omega)]
       rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;> rfl
     · rw [m, hne a (by omega)]
-      exact RodInit.load_ne initialMachine 0xffffb0 80 s54KgData a s54Kg_dataLen (by decide) (.inl h2)
+      exact RodInit.load_ne initialMachine 0xffffb0 72 s54KgData a s54Kg_dataLen (by decide) (.inl h2)
+  · rw [show (0xffffe8#64 : Word) = BitVec.ofNat 64 (0xffffb0 + 8 * 7) by decide,
+      m, hne _ (by decide), hdata 7 (by decide), s54KgData_words 7 (by decide)]
+    decide
   · rw [show (0xfffff0#64 : Word) = BitVec.ofNat 64 (0xffffb0 + 8 * 8) by decide,
       m, hne _ (by decide), hdata 8 (by decide), s54KgData_words 8 (by decide)]
     decide
-  · rw [show (0xfffff8#64 : Word) = BitVec.ofNat 64 (0xffffb0 + 8 * 9) by decide,
-      m, hne _ (by decide), hdata 9 (by decide), s54KgData_words 9 (by decide)]
-    decide
   · intro a h1 h2
     rw [m, hne a h1]
-    exact RodInit.load_ne initialMachine 0xffffb0 80 s54KgData a s54Kg_dataLen (by decide) (.inl h2)
+    exact RodInit.load_ne initialMachine 0xffffb0 72 s54KgData a s54Kg_dataLen (by decide) (.inl h2)
 
 theorem s54Kg_start (sk : SecretKey) :
     ∃ u, SafeSteps s54KgImage (natKgInit sk) (5390 + S54Dec.msTrace.res.steps) (7658 + S54Dec.msTrace.res.cycles) u ∧
@@ -7037,8 +7037,8 @@ theorem s54Kg_start (sk : SecretKey) :
       u.getReg .x3 = 0x1000#64 ∧ u.getReg .x8 = 24#64 ∧
       SkSeedInMem u (skSeedOf sk) ∧ S54MsTabAt u 0xfffd30#64 ∧
       DataAt (paddedFoldTable (row91 3)) 0x3900 u ∧
-      u.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
-      u.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) ∧
+      u.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
+      u.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) ∧
       (∀ a : Word, 32 ≤ a.toNat → a.toNat < 0x3900 → u.getMem a = 0#64) ∧
       (∀ a : Word, 0x3f10 ≤ a.toNat → a.toNat < 0xfffd30 → u.getMem a = 0#64) := by
   obtain ⟨hpc, hx2, hsk, hdesc, hreg, hr0, hr1, hzero⟩ := s54Kg_init sk

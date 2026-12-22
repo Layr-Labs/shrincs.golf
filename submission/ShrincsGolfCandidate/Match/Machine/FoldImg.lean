@@ -139,7 +139,7 @@ theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} 
   (split_code (split_code link).2).1
 
 theorem leaf_length (l : Fin 4) :
-    (Compact.leafCode l).length = 71 := by
+    (Compact.leafCode l).length = 70 := by
   fin_cases l <;> decide +kernel
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
@@ -202,7 +202,7 @@ def body : List (BitVec 32) := [0xfb830313#32,0x01233823#32,0xff631ce3#32]
 def tail : List (BitVec 32) := [0x1e0b3423#32,0x1e0b3823#32]
 def code := head ++ (body ++ tail)
 def whole := code ++ [0x00008067#32]
-def initPC : Word := 0x4de8#64
+def initPC : Word := 0x4d74#64
 
 theorem code_length : code.length = 19 := rfl
 
@@ -405,8 +405,8 @@ def setupA : List (BitVec 32) :=
    0x00ff4bb7#32,0xc90b8b93#32,0x00100fb7#32,0x006f2737#32,0x78070713#32,0x00000793#32,
    0x00000913#32]
 def setupB : List (BitVec 32) := [0x00003937#32,0x00890913#32]
-def callWord : BitVec 32 := 0x4f5010ef#32
-def callOff : BitVec 21 := 7412#21
+def callWord : BitVec 32 := 0x481010ef#32
+def callOff : BitVec 21 := 7296#21
 def setup : List (BitVec 32) := setupA ++ ([callWord] ++ setupB)
 def header := [0x01099c13#32,0x00003337#32,0x01836c33#32]
 def advance := [0x04848493#32,0x210a8a93#32,0x00198993#32,0xff4992e3#32]
@@ -414,8 +414,8 @@ def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])
 
 structure Sites (im : Image) : Prop where
   bank : Compact.Sites im
-  body : CodeAt im 0x2a20 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2a20 (Compact.leafCode 3)) [0x00008067#32]
+  body : CodeAt im 0x2a1c (Compact.leafCode 3)
+  back : CodeAt im (next 0x2a1c (Compact.leafCode 3)) [0x00008067#32]
   flush : CodeAt im 0x3008 flushCode
   done : CodeAt im 0x300c [0x00008067#32]
 

@@ -58,16 +58,16 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 88568
+abbrev synthSteps := 88345
 
 theorem restore (h : Schedule im) (hp : s.pc = 0x1bb8)
     (hs : Stream s) (h2 : s.getReg .x2 = ptr 0) (blank : RankBoot.CwGen.Clean s 0xffcf80)
     (empty : Blank s) (pre0 : DataAt FoldStream.dst 0xff3c90 s)
-    (end0 : DataAt RankBoot.vsgCompact 0xfffd28 s) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x20f8 ∧
+    (zero : s.getMem 0xfff7b8 = 0) (end0 : DataAt RankBoot.vsgCompact 0xfffcd0 s) :
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x20e4 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
-      DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
-      MemEqOutside [(0xfe05f0,0x1000000)] s t := by
+      DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 (cleared t) ∧
+      MemEqOutside [(0xfe05f0,0xfffdb0)] s t := by
   have len := FoldStream.dst_len
   obtain ⟨u,su,up,ur,ud,uz,pad,zr,pref,u2,u7,um⟩ := copy_prefix h hp empty pre0
   have us := stream_keep hs (t:=u) (fun x hx => um x (by simp [scratch];omega))
@@ -78,7 +78,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x1bb8)
     exact (vm x (by simp [scratch];omega)).trans (um x (by simp [scratch];omega))
   have d := vm.keep pref (by decide) (by rw [len]) (by decide)
   have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt RankBoot.vsgCompact 0xfffd28 v := by
+  have packed : DataAt RankBoot.vsgCompact 0xfffcd0 v := by
     apply keep_data end0 _ (by rw [RankBoot.vsgCompact_len];decide)
     intro x hx _
     exact together x (by simp;omega)
@@ -88,7 +88,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x1bb8)
     unfold RankBoot.read MachineState.getWord32 at h ⊢
     rw [together _ (by simp only [List.forall_mem_singleton,alignToDword_toNat];rw [bv_ofNat_toNat_of_lt (by omega)];omega)]
     exact h
-  obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.vsg_install h.ranks h.mid h.fin h.early h.late h.headH h.patchA h.patchB rfl vp v2 v9 clean packed
+  obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.vsg_install h.ranks h.mid h.fin h.early h.late h.headH h.patchA h.patchB rfl vp v2 v9 clean ((together _ (by decide)).trans zero) packed
   have wj := symRun_sound handoffJBlock h.handoffJ w wp trivial
   have wt := symRun_sound handoffBlock h.handoff (handoffJBlock.res.toState w) rfl trivial
   have saved : DataAt (FoldStream.dst ++ tables) 0xff3c90 w := by
@@ -96,11 +96,11 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x1bb8)
     intro x _ hi
     rw [List.length_append,len,table_bytes] at hi
     exact wf x (by simp;omega)
-  have frame : MemEqOutside [(0xfe05f0,0x1000000)] s w := by
+  have frame : MemEqOutside [(0xfe05f0,0xfffdb0)] s w := by
     intro x hx
     simp at hx
     exact (wf x (by simp;omega)).trans (together x (by simp;omega))
-  have a := joinData saved fin (by rw [List.length_append,len,table_bytes])
+  have a := joinData (cleared_keep saved (by rw [List.length_append,len,table_bytes];decide)) fin (by rw [List.length_append,len,table_bytes])
     (by rw [List.length_append,len,table_bytes])
   exact ⟨_,(((su.trans uv).trans vw).trans wj).trans wt,rfl,rfl,rfl,a,frame⟩
 
@@ -820,7 +820,7 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
 nibble, including when the descriptor still has higher nibbles. -/
 namespace Late
 structure RowRegs (s : MachineState) (m w dp ptr k : Nat) : Prop where
-  x2 : s.getReg .x2 + 48#64 = W dp
+  x2 : s.getReg .x2 + 414#64 = W dp
   x10 : s.getReg .x10 = W ptr
   x12 : s.getReg .x12 = W (w - 1)
   x13 : s.getReg .x13 = W m
@@ -984,8 +984,8 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
       RowRegs t m w (dp + 2) (ptr + 4 * w) (k - 1) ∧
       RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
   have hmem := mem24
-  have hfL : fetch im s = some (.base (.LHU .x5 .x2 48#12)) := by
-    rw [CodeAt.fetch_at hc 1 0x03015283#32 rfl s (by rw [hpc])]; rfl
+  have hfL : fetch im s = some (.base (.LHU .x5 .x2 414#12)) := by
+    rw [CodeAt.fetch_at hc 1 0x19e15283#32 rfl s (by rw [hpc])]; rfl
   have hrL := step_lhu hfL (a := dp) r.x2 hd2 hdz
   let u1 := (s.setReg .x5 ((s.getHalfword (BitVec.ofNat 64 dp)).zeroExtend 64)).setPC (s.pc + 4)
   have hu1_pc : u1.pc = pc + W 8 := by show s.pc + 4 = _; rw [hpc, BitVec.add_assoc]; rfl
@@ -1007,10 +1007,10 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabBody) {m w : Nat}
     simp only [u2, SymState.toState_pc, spBlock.res, E.eval]; exact bv_reloc_off pc _ _ _ rfl
   have hu2_pres : RegsPreserved [.x2] u1 u2 := SymState.regsPreserved rfl u1 _
   have hu2_mem : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil rfl u1 _
-  have hu2_x2 : u2.getReg .x2 + 48#64 = W (dp + 2) := by
+  have hu2_x2 : u2.getReg .x2 + 414#64 = W (dp + 2) := by
     simp only [u2, SymState.toState_getReg, spBlock.res, RegFile.get, E.eval, BinOp.eval,
       hu1_reg .x2 (by decide)]
-    rw [BitVec.add_assoc, BitVec.add_comm _ 48#64, ← BitVec.add_assoc, r.x2]
+    rw [BitVec.add_assoc, BitVec.add_comm _ 414#64, ← BitVec.add_assoc, r.x2]
     exact bv_ofNat_add _ _
   have hu2_x10 : u2.getReg .x10 = W ptr :=
     (hu2_pres .x10 (by decide)).trans ((hu1_reg .x10 (by decide)).trans r.x10)
@@ -1192,12 +1192,12 @@ theorem tab_runV {im : Image} {pc : Word} (hc : CodeAt im pc tabCodeV) {m w base
     (hb : base % 4 = 0) (hz : base + 4 * (9 * w) ≤ MEMORY_BYTES) (hdp : dp % 2 = 0)
     (hdz : dp + 18 ≤ MEMORY_BYTES) (hsep : base + 32 * w ≤ dp - dp % 4)
     (s : MachineState) (hpc : s.pc = pc)
-    (hx2 : s.getReg .x2 + 48#64 = W dp) (hx10 : s.getReg .x10 = W base) (hx12 : s.getReg .x12 = W (w - 1))
+    (hx2 : s.getReg .x2 + 414#64 = W dp) (hx10 : s.getReg .x10 = W base) (hx12 : s.getReg .x12 = W (w - 1))
     (hx13 : s.getReg .x13 = W m) (hx30 : s.getReg .x30 = W 32768) (hx31 : s.getReg .x31 = W 72)
     (hdesc : ∀ i < 9, (s.getHalfword (W (dp + 2 * i))).toNat = ds.getD i 0) :
     ∃ t, Steps im s (tabStepsV w) (tabCyclesV w) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       Wrote s t base (ds.flatMap (rowCells m w)) ∧ t.getReg .x10 = W (base + 4 * (9 * w)) ∧
-      t.getReg .x2 + 48#64 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
+      t.getReg .x2 + 414#64 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
   have hmem := mem24
   have hcB := tabCodeV_body hc
   have hcP : CodeAt im (pc + W 0) proCode := CodeAt.sub hcB 0 1 (by decide)

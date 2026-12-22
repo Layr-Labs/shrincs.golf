@@ -40,10 +40,10 @@ variable {im : Image} {s t : MachineState} {pre : List Byte}
 
 abbrev synthSteps := 174098
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x4edc)
+theorem restore (h : Schedule im) (hp : s.pc = 0x4e68)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
     (end0 : DataAt RankBoot.sgCompact 0xfffb20 s) (size : pre.length = 4896)
-    (hloop : CodeAt im 0x1f90 (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x20ac [0x7450206f#32])
+    (hloop : CodeAt im 0x1f90 (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x20ac [0x6d10206f#32])
     (full : pre ++ FoldStream.dst = SigWindow.dst) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x1604 ∧
       t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧

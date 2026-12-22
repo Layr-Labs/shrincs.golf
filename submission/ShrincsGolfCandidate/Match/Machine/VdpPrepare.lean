@@ -59,7 +59,7 @@ def Blank (s : MachineState) :=
 /-- The fold tables are already in place (Yukon V-t). Initialize the constant row and point x9 at the
 end of the tables. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x1bb8) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2b1c ∧
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x2ad0 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x7 = 1 ∧
@@ -98,7 +98,7 @@ def Work (d e : Nat) (s t : MachineState) :=
 
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x1bb8) (empty : Blank s)
     (ld : DataAt FoldStream.dst 0xff3c90 s) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2b1c ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 9 9 t ∧ t.pc = 0x2ad0 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ (∀ m, 1 ≤ m → m ≤ 11 → Zero t m 0) ∧ DataAt FoldStream.dst 0xff3c90 t ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x7 = 1 ∧

@@ -315,7 +315,7 @@ theorem batchRun (hc : CodeAt im pc batchMatchCode)
     (Amt.pure ?_)).mono (by unfold rootCost; omega) (fun _ _ _ _ _ h => h)
   exact ⟨result,by omega⟩
 
-structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
+structure LazyReadyW (direct : Bool) (fill : Word) (d : Plan) (ends : List (List Node))
     (m n : Nat) (l r : Tr) (s u : MachineState) (h : HalfP) : Prop where
   rows : Descriptors d u ends
   stack : u.getReg .x2 = s.getReg .x2
@@ -334,12 +334,14 @@ structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
   pdL : Pd l h.l
   pdR : Pd r h.r
   exit : match h.q with
-    | [] => u.pc = fill+572
+    | [] => u.pc = missAt fill direct
     | p::_ => u.pc = fill+580 ∧ u.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
         u.getReg .x25 = BitVec.ofNat 64 (p.2+1)
 
+abbrev LazyReady := LazyReadyW false
+
 set_option maxHeartbeats 450000 in
-theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : LoopBack im pc) (treeNo : Nat) :
+theorem walk_for_treeW {ra : Word} {xp : Nat} {direct : Bool} (hc : WalkW im pc ra xp direct) (loop : LoopBack im pc) (treeNo : Nat) :
     ∀ (d : Plan) (ends : List (List Node)) (m n : Nat) (l r : Tr) (s : MachineState),
     htShape 3 = .join m n l r → d.Valid → Descriptors d s ends →
     s.pc = pc → s.getReg .x8 = 1 → s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1) →
@@ -356,7 +358,7 @@ theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : L
         y.2.l.es.length = (y.2.s+1)/2 ∧ y.2.r.es.length = y.2.s/2 ∧
         Even l y.2.l ∧ Even r y.2.r ∧ calls = tot y.2.l + tot y.2.r ∧ cost ≤ 192*calls+512 ∧
         match y.2.q with
-        | [] => t.pc = pc+572
+        | [] => t.pc = missAt pc direct
         | p::_ => t.pc = pc+580 ∧ t.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
             t.getReg .x25 = BitVec.ofNat 64 (p.2+1) := by
   intro d ends m n l r s eq h hd hp x8 x9 x18 x22 x23 sp ra1 tree _ _ a
@@ -422,8 +424,8 @@ theorem walk_for_treeW {ra : Word} {xp : Nat} (hc : WalkW im pc ra xp) (loop : L
 /-- Full-modulus T3 composition from the walk entry. Both fallback cases
 credit the entries already made by the walk against the subtree budget.
 The accepted path must complete the twin test and pick without a HASH. -/
-theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
-    (walk : WalkW im pc ra xp) (back : LoopBack im pc)
+theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {direct : Bool} {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
+    (walk : WalkW im pc ra xp direct) (back : LoopBack im pc)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
     (descs : Descriptors d s ends) (enter : s.pc = pc)
     (root : s.getReg .x8 = 1) (row : s.getReg .x9 = BitVec.ofNat 64 (stateAddr 1))
@@ -433,11 +435,11 @@ theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : 
     (init : Packed.TreeAt d s (.join m n l r) 1 (.join [] (PSt.init l) (PSt.init r) 0 []))
     (room : 192*(l.hardAt+r.hardAt) ≤ K)
     (done : MachineState → Option (VT × VT) → Prop)
-    (accept : ∀ u h p q, LazyReady pc d ends m n l r s u h → h.q = p::q →
+    (accept : ∀ u h p q, LazyReadyW direct pc d ends m n l r s u h → h.q = p::q →
       (h.l.twins || h.r.twins) = false →
       ∃ t j k, Steps im u j k t ∧ k+192*(tot h.l+tot h.r) ≤ K ∧
         done t (some (h.l.pick p.1,h.r.pick p.2)))
-    (batch : ∀ u h, LazyReady pc d ends m n l r s u h →
+    (batch : ∀ u h, LazyReadyW direct pc d ends m n l r s u h →
       (h.q = [] ∨ (h.l.twins || h.r.twins) = true) →
       Amt im u (fallback (htCtx 3 treeNo ends) m l r h) (K-192*(tot h.l+tot h.r)) fun t z _ calls =>
         done t z ∧ calls + tot h.l + tot h.r ≤ l.hardAt+r.hardAt) :
@@ -456,7 +458,7 @@ theorem top_spec_treeW (treeNo : Nat) {ra : Word} {xp : Nat} {d : Plan} {ends : 
   rintro u ⟨_,h⟩ cost calls _ ⟨⟨⟨rows,stack,tab,hbuf,rad,mem,atTree,lc,rc,el,er,eq,fee,exit⟩,
     good⟩,distinct⟩
   dsimp only at *
-  have ready : LazyReady pc d ends m n l r s u h :=
+  have ready : LazyReadyW direct pc d ends m n l r s u h :=
     ⟨rows,stack,tab,hbuf,rad,mem,atTree,lc,rc,el,er,good.l,good.r,good.q,
       distinct.2.1,distinct.2.2,exit⟩
   have cl := tot_hard el

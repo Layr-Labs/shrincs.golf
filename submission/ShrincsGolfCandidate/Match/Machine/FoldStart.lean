@@ -16,7 +16,7 @@ import ShrincsGolfCandidate.Match.Machine.FoldRun
 /-! # Shared chain headers for ordinary and recorded leaves
 
 The caller's x8 points at one of five three-instruction dispatch blocks.
-The first jump enters the one chain loop at 0x2a20 (Yukon S-La). The next two
+The first jump enters the one chain loop at 0x2a1c (Yukon S-La). The next two
 select the plain and absorbing walk routines. The loop preserves the
 outer return in x1. Each walk's link in x4 points back into the loop.
 -/
@@ -50,7 +50,7 @@ def saved (l : Fin 4) : Word :=
 def ordinary (l : Fin 4) : Word :=
   if l.val = 1 then 0x293c else 0x2930
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
-def core (_ : Fin 4) : Word := 0x2a20
+def core (_ : Fin 4) : Word := 0x2a1c
 
 /-- Yukon P4b / S-FOLD-BANK (ours): all three fold walks share one 23-word step subroutine at 0x26fc;
 ordinary loop at 0x2758 (ret at 0x2760), traced loop0 at 0x2764, top loop3 at 0x2780. -/
@@ -81,21 +81,21 @@ def ownerHoleA2 : List (BitVec 32) := [
   0x00b93423#32, 0x00c93823#32, 0x015484b3#32, 0x02090913#32, 0x00198993#32, 0xf94996e3#32,
   0x2000e2b7#32, 0x30028293#32, 0x005b9463#32, 0x2210006f#32, 0x000042b7#32, 0x5302b303#32,
   0x5002b383#32, 0x02030063#32, 0x00038e63#32, 0x0005c4b7#32, 0x20048493#32, 0x20048913#32,
-  0x00000993#32, 0x001a5a13#32, 0x1700206f#32, 0x30c0206f#32]
+  0x00000993#32, 0x001a5a13#32, 0x0fc0206f#32, 0x2980206f#32]
 def nopWord : BitVec 32 := 0x00000013#32
 
-/-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
-Word 0 sets `x13 = 0`; the loop head is word 1 (0x2a24). -/
+/-- Yukon S-La: the 70 words of the rolled chain loop at 0x2a1c (the `jalr x0,0(x1)` after them is the leaf return).
+Word 0 sets `x13 = 0`; the loop head is word 1 (0x2a20). -/
 def loopWords : List (BitVec 32) :=
   [0x00000693,0x00447393,0x00369313,0x00469813,0x01030333,0x006a8333,0x00033e03,0x00833e83,
    0x01033f03,0x000d0513,0x02038063,0x02a00813,0xff468893,0x0026b313,0x00030463,0x00845813,
    0x0ac00313,0x0180006f,0x03500813,0xff568893,0x0016b313,0x40680833,0x0d800313,0x02688333,
    0x017308b3,0xffc88893,0x01c69693,0x0186e6b3,0x00604463,0x00000893,0x00440267,0x01c6d693,
-   0x01f6f693,0x00447393,0x0023d393,0x40768833,0x01200313,0x06685063,0x00d6b313,0x00134313,
+   0x01f6f693,0x00447393,0x0023d393,0x40768833,0x01200313,0x04685e63,0x00d6b313,0x00134313,
    0x00737333,0x00668833,0x02400313,0x02680333,0x01630333,0x00187813,0x00081c63,0x03c33423,
    0x03d33823,0x029f1f13,0x01e33023,0x01c0006f,0x01c33a23,0x01d33e23,0x02af1f13,0xfdc33383,
-   0x007f6f33,0xfde33e23,0x00168693,0xf19ff06f,0x00000013,0x00381313,0x00481393,0x00730333,
-   0x00930333,0xe5c33823,0xe5d33c23,0xe7e33023,0x00168693,0x01400313,0xee6816e3]
+   0x007f6f33,0xfde33e23,0x00168693,0xf19ff06f,0x00381313,0x00481393,0x00730333,
+   0x00930333,0xe5c33823,0xe5d33c23,0xe7e33023,0x00168693,0x01400313,0xee6818e3]
 
 def leafCode (_ : Fin 4) : List (BitVec 32) := loopWords
 

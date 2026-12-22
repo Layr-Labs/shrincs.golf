@@ -46,11 +46,11 @@ open DpBoot (tables plain_bytes)
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2b1c)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x2ad0)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (hs : Stream s) (h2 : s.getReg .x2 = ptr 0) (h7 : s.getReg .x7 = 1)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (zall : ∀ m, 1 ≤ m → m ≤ 11 → Zero s m 0) :
-    ∃ t, Steps im s 62407 62407 t ∧ t.pc = 0x2bd8 ∧
+    ∃ t, Steps im s 62407 62407 t ∧ t.pc = 0x2b8c ∧
       t.getReg .x2 = 0xfffd24 ∧ t.getReg .x9 = 0xffcf70 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,u2,u7,uz,ur,ud,um⟩ := plain_run h hp ha hd hs h2 h7 (z 43 11) pad zall

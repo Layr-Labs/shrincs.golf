@@ -203,7 +203,7 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
     rw [hl]
     exact leaf_input (a := 0x1000) len (by decide) y10 rfl (by decide)
       ((my _ (by decide)).trans w0) (y1.trans ht.symm) ys
-  have hh := hash_step 138 0x1000 1 _ (by decide) rfl yp rfl y10 rfl rfl
+  have hh := hash_step 138 0x1000 1 _ (by decide) rfl yp rfl y10 rfl (by change w.getReg .x10 + 64#64 = _; rw [w10]; rfl)
     (by decide) (by decide) (by decide) hq rfl
   have post := SimRun.then_steps_var (M := 16) hh
     (Q := fun t a c => t.pc = pcv 140 ∧ NodeRegs t .x10 .x11 .x12 (leafNodeOf l a) ∧

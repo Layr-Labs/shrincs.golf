@@ -1,4 +1,3 @@
--- Modified 2026-12-21 (Yukon, Rodec: verifier 9,024 -> 8,941 B, 357-byte packet and relocated rank epilogue; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-20 (Yukon, R-w2+: image-end block moved into code holes as jal hops): `unrankCode`'s 4 pad words (0x1ec0) hold twins words 87..89 and `j 0x2680`.
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -596,7 +595,7 @@ private def entryHex : List (Nat × String) := [
   (12, "348010ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c5382303003383"),
   (12, "00753c2303803383027530230400338302753423048033830275382302053c2300000293040005930000163704060613"),
   (12, "000000731fc000ef08050263000584132bc000ef4280106f4b0010ef06050863578000ef000504930005891300060993"),
-  (12, "00068a1300070a9300078b1301c0006f0005b2830054b0230004b423010484932b0485133440006f105000ef02050863"),
+  (12, "00068a1300070a9300078b1301c0006f000432830054b0230004b423010484930a0485137110006f105000ef02050863"),
   (12, "000012b7040282930002b3030200338300731e630082b303028033830073186300100293000005130000007300100293"),
   (2, "0010051300000073")]
 
@@ -617,9 +616,9 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "0000081301de686341de0e33006003933c000813027e5e3301c808331ff77393007fb423010fb82300dfbc2302cfb023"),
   (12, "00981e1301c3e3b301369e1301c3e3b301c61e1301c3e3b3007fb0233c08339313863e1301c383b300600e13407e03b3"),
   (12, "027fbc2301d75e13fff00e93007e9eb3fffece9301de7e3303cfb8230237531302f79e93012ede9301d363334c40106f"),
-  (12, "000584130a048593290486133c10006f01040413240485130640006f3c0288130708089301080f1300f37e9300435313"),
+  (12, "0084628300c46303fe54b023fe64b82301040413240485130640006f3c0288130708089301080f1300f37e9300435313"),
   (12, "01d8302309c83023004e1e1301de6e331ffe7e1300880813ffe860e300737e930033531301d8302309c83023003e1e13"),
-  (12, "01de6e331ffe7e1300880813ff1860e30068302309c830234640106f01de0e335690006ffff7029303f282b301e03333"),
+  (12, "01de6e331ffe7e1300880813ff1860e30068302309c830234640106f0004071334d0106ffff7029303f282b301e03333"),
   (12, "406282b30092d31359000393026383330012d3930013839300339393006383b340780833407585b300058e1300329293"),
   (12, "00580633010607b300b67663ff858593ff9ff06f40b782b300b2fc630002b2830255626340550533ff858593fe9ff06f"),
   (12, "0005b2830055686340550533ff858593fd5ff06f40be0333003353130066b02300868693fff7071341e585b341e80833"),
@@ -680,8 +679,8 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "039296930072d71303931393007767330073579302c0006f04013303000043b773138393027302b30273333303229693"),
   (12, "00e2d713032313930077673300e3579300f60633034003ef0395d2930076161300566633087003930276763300759593"),
   (12, "0075d593039612930055e5b300765613008130830000806700d5053300d532b300e585b300e5b33300660633005585b3"),
-  (12, "0055b3330066063300038067008462830054b0230004b4230104849300b4e463fec4e6e300440413fea492e300300e93"),
-  (12, "038e9e93fa300f135050006f003b12930172e2b31ff2f293000483131f5000ef02028063006b5c93003cb29300029e63"),
+  (12, "0055b3330066063300038067008462830054b0230004b4230044041301048493fea496e3210485130054b0230004b423"),
+  (12, "01048493fea49ae3c08ff06f003b12930172e2b31ff2f293000483131f5000ef02028063006b5c93003cb29300029e63"),
   (12, "928ff0ef00060513e19ff0efed8ff06f918ff0efec8ff06f03fb729300200313006c8c630c028393006c931310028d13"),
   (12, "006d0d3300c0006f180283931c028d1303039393007465b38e0ff0ef0006330300863383046134230471382301063303"),
   (12, "0186338304613c2306713023030d1d1301a46d3301a53423000000730481051300060593000c8613e29ff0efe58ff06f"),
@@ -691,7 +690,7 @@ private def oldRoutinesHex : List (Nat × String) := [
   (12, "0000007300100393021393930073033301e31393fc03c4e300063683008637030106380301863883010686b30106b333"),
   (12, "01170733011737b30067073300673333006787b3035787b30356b333035686b3035733b303570733007787b300670733"),
   (12, "00673333006787b300f686b300f6b3330067073300673333006686b300e6f33300130313000316630000069300000713"),
-  (12, "014686b30146b3330067073300d6302300e63423b89ff06f01c4b0230084849331f4e8e3250485130004b02300848493"),
+  (12, "014686b30146b3330067073300d6302300e63423b89ff06f00043283fe54bc2300840413250485130004b02300848493"),
   (2, "fea49ce3ed4ff06f")]
 
 private def unpackPrologue : List (BitVec 32) := [
@@ -726,7 +725,7 @@ private def helpersHex : List (Nat × String) := [
 
 -- Keep x24 as the unmodified chain header base. The last three stores
 private def foldHex : List (Nat × String) := [
-  (5, "0004a023004484930084041340a41a63e10fe06f"),
+  (5, "088485130004b02300848493fea49ce32640006f"),
   (11, "0014729300001a37260a0a130704ba8300000b1300ff4bb72a2b8b930d800f9379a00f13000a0c131ff00393"),
   (12, "00028c639f0b8b93fd4f8f93e74f0f13008c0c1320038393fb8c02930a82b303002313130173033300035303006b6b33"),
   (12, "0082829301fb8bb3ff8292e341eb8bb3a67b166300003b37600b0b1300c41c1301099313006c6c330400059301b59c93"),
@@ -740,8 +739,8 @@ private def foldHex : List (Nat × String) := [
   (12, "f36b94e3010787930010d09300c78e63fa17bc2301200313f06764e3fe8d079300400093f01ff06f0180e7b31007e313"),
   (12, "000d05138f4ff06f0090071300015283002101130005202300450513000033375c0303130006039300000e1302de7e33"),
   (12, "001e0e1300f2fe9301de0e3300fe7e130042d29301cf1eb301d3633303fe0eb3006e8eb301d5202300450513fff38393"),
-  (10, "fc0396e3fff70713fa0712e30000806734048f9300000293008403830014041300729293007282b3"),
-  (8, "fe03d8e305c28e13cc7e6663003e1e13009e0e33000e3e03cbe39e63f4cfe06f")]
+  (10, "fc0396e3fff70713fa0712e30000806701848513000432830054b0230084041300848493fea498e3"),
+  (8, "00300593038595930604851300b282b30054b02300848493fea49ae3cb8ff06f")]
 
 private def bootHex : List (Nat × String) := [
   (12, "00058413000016b700d586b300068593de06871300000793000438030006388300843283008633030104390301063983"),
@@ -750,14 +749,16 @@ private def bootHex : List (Nat × String) := [
   (10, "fff50513fe0516e3000080670075b02300100513fd9ff0ef01600b130e800c93ea858613000b0513"),
   (12, "f49ff0ef015b0b13ff9b18e3ea85861318f00513f35ff0ef00fea5b780058593eb0586130d200513f21ff0efeb058613"),
   (12, "18f00513f15ff0ef00fe15b78005859300100513f81ff0ef01b00b1301b00b9303500c1310a00c93e5058613000b0513"),
-  (12, "ee9ff0ef017b0b33417c0bb3ff9b16e3e50586131bc00513ed1ff0efe58586131bc00513ec5ff0ef01000437d2840413"),
+  (12, "ee9ff0ef017b0b33417c0bb3ff9b16e3e50586131bc00513ed1ff0efe58586131bc00513ec5ff0ef01000437d4840413"),
   (12, "00ffd4b7f80484930004328300843303fe54b823fe64bc2301040413030405130304059300000693ff010fb700044703"),
   (12, "001447830024480300344883004449030054498300644a0300744b030010029301429ab3fffa8a93001b729302028263"),
   (12, "000462830054a023050012b7904282930054a2230004a4230004a6230104849300070d130127446300090d1300000b93"),
   (12, "41790e3300078d9301c7c463000e0d9300000c13418e0eb3411e8cb3000cd46300000c930008039301d84463000e8393"),
   (12, "0793c063008c1293005bef33010c9293005f6f33419e82b301829293005f6f330146d8630005b6030085859304000693"),
   (12, "015672b3013282b301465633414686b300028a6301e4a02300448493fff28293fe029ae301ff0f33001c8c93fd93d2e3"),
-  (7, "001c0c13f98dd0e3001b8b93f77d52e3002b7293ae0280e3ad5ff06f")]
+  (12, "001c0c13f98dd0e3001b8b93f77d52e3002b7293000286630004a0230044849300840413eea414e3000584138e0fe06f"),
+  (12, "025404130084f31300031663000747830017071300f7f8130047d79300f0031300681663f004b2830240006f01040633"),
+  (11, "0000029300c40c6300044303008292930062e2b300140413fec418e30054b02300848493faa498e3a65ff06f")]
 
 def suffixDivisors : List Nat := [138067200, 84926556, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 1660753125, 1793613375, 332150625, 36905625, 1660753125, 66430125, 66430125, 332150625, 273375]
 
@@ -1028,7 +1029,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8)
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2028 := by
+theorem verifyCode_length : verifyCode.length = 2056 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, pathEngine_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1274,35 +1275,19 @@ theorem verifyData_length : verifyData.length = 50032 := by
 
 def diskMasks := (dataSections[6]?.getD (0,[])).2
 
-def rodec : List Byte := [
-  0xad#8, 0x04#8, 0xa4#8, 0xa4#8, 0xb9#8, 0xda#8, 0x03#8, 0xdf#8, 0x02#8, 0x70#8, 0x84#8, 0xa5#8, 0x15#8, 0x65#8, 0x37#8, 0x73#8,
-  0xc4#8, 0x05#8, 0x53#8, 0x73#8, 0x73#8, 0x00#8, 0x6b#8, 0x1a#8, 0x38#8, 0xe1#8, 0x2e#8, 0x7e#8, 0x41#8, 0x5e#8, 0x7c#8, 0x10#8,
-  0xca#8, 0x01#8, 0x2e#8, 0x2b#8, 0x52#8, 0x0a#8, 0x21#8, 0x55#8, 0x7a#8, 0x35#8, 0xba#8, 0x07#8, 0x7f#8, 0x03#8, 0xb4#8, 0x98#8,
-  0x4c#8, 0x84#8, 0x35#8, 0x7f#8, 0x6c#8, 0x76#8, 0x00#8, 0x07#8, 0x7f#8, 0x03#8, 0xac#8, 0xae#8, 0x08#8, 0x84#8, 0xad#8, 0xba#8,
-  0xcf#8, 0x03#8, 0xb2#8, 0x03#8, 0x3b#8, 0xdb#8, 0xa6#8, 0x1a#8, 0x23#8, 0x3d#8, 0x18#8, 0xd9#8, 0x01#8, 0x39#8, 0x25#8, 0x6b#8,
-  0x1e#8, 0x7f#8, 0x68#8, 0x39#8, 0x00#8, 0xab#8, 0x26#8, 0x7c#8, 0x01#8, 0x68#8, 0x47#8, 0x4c#8, 0xe8#8, 0x01#8, 0x52#8, 0x1c#8,
-  0x06#8, 0x1b#8, 0x0b#8, 0x1c#8, 0x7f#8, 0x3e#8, 0x98#8, 0x04#8, 0x62#8, 0x00#8, 0x07#8, 0x7e#8, 0x03#8, 0xdc#8, 0x07#8, 0xe4#8,
-  0x51#8, 0xa4#8, 0x2a#8, 0x7f#8, 0x5b#8, 0x56#8, 0x00#8, 0x07#8, 0x7d#8, 0x76#8, 0xc4#8, 0xad#8, 0x90#8, 0xb7#8, 0xb9#8, 0xda#8,
-  0x84#8, 0x84#8, 0xa5#8, 0x84#8, 0x84#8, 0x84#8, 0x84#8, 0x84#8, 0x98#8, 0x56#8, 0xe4#8, 0x84#8, 0xad#8, 0x03#8, 0xc0#8, 0xc0#8,
-  0xba#8, 0xcf#8, 0x84#8, 0x03#8, 0x2f#8, 0x87#8, 0xa4#8, 0x19#8, 0x43#8, 0x3d#8, 0x21#8, 0x9d#8, 0x01#8, 0x3b#8, 0x26#8, 0x40#8,
-  0x31#8, 0x18#8, 0x12#8, 0x77#8, 0x69#8, 0xb5#8, 0x28#8, 0x0e#8, 0x46#8, 0x04#8, 0x10#8, 0x60#8, 0xf3#8, 0x01#8, 0x4c#8, 0x1c#8,
-  0x10#8, 0x4d#8, 0x3c#8, 0x22#8, 0x5b#8, 0x01#8, 0x90#8, 0x07#8, 0x7d#8, 0x5d#8, 0xd4#8, 0x02#8, 0xdc#8, 0x5c#8, 0x84#8, 0x84#8,
-  0x07#8, 0x7f#8, 0x7f#8, 0x64#8, 0x73#8, 0xb1#8, 0x3f#8, 0x7d#8, 0x34#8, 0x2c#8, 0x5d#8, 0x27#8, 0x5d#8, 0xa7#8, 0x51#8, 0x79#8,
-  0x93#8, 0x3e#8, 0x41#8, 0x6e#8, 0x60#8, 0x3b#8, 0x74#8, 0xa5#8, 0x04#8, 0x0c#8, 0xb9#8, 0x33#8, 0x16#8, 0x0c#8, 0x1d#8, 0x89#8,
-  0x06#8, 0x65#8, 0xa9#8, 0x01#8, 0x7f#8, 0x7f#8, 0x72#8, 0x1a#8, 0x0b#8, 0x08#8, 0x5e#8, 0x10#8, 0xb9#8, 0xa4#8, 0xa4#8, 0xa4#8,
-  0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0xa4#8, 0x01#8, 0x00#8,
-  0x00#8, 0x00#8, 0x40#8, 0x40#8, 0x20#8, 0x0c#8, 0xa8#8, 0x05#8, 0x00#8, 0x00#8, 0x00#8, 0x40#8, 0x28#8, 0x1c#8, 0x0c#8, 0xaa#8,
-  0x09#8, 0x00#8, 0x00#8, 0x00#8, 0x30#8, 0x00#8, 0x18#8, 0x10#8, 0xac#8, 0xa3#8, 0xa3#8, 0xa3#8, 0xa3#8, 0xa3#8, 0xa3#8, 0xa3#8,
-  0xa3#8, 0xa3#8, 0xa3#8, 0xa3#8, 0x2d#8, 0x00#8, 0x00#8, 0x00#8, 0x30#8, 0x00#8, 0x44#8, 0x18#8, 0xad#8]
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 in
 def diskRest : List Byte :=
   let top := (dataSections[16]?.getD (0,[])).2
+  let info := (dataSections[18]?.getD (0,[])).2
   let ds0 := suffixDivisors.reverse.map (BitVec.ofNat 32) ++ [0#32]
   -- Yukon Y1: divisors 9..40 are equal; only divisors 0..9, 41 and 42 are stored
   let ds := ds0.take 10 ++ (ds0.drop 41).take 2
   let packed := ds.flatMap fun c => (List.range 4).map fun j => extractByte (c.zeroExtend 64) j
-  top.take 8 ++ (packed ++ rodec)
+  -- Yukon Y2: info rows 32..47 are rows 0..15 except rows 34 and 46; rows 0..31 and 48..71 are stored
+  -- Yukon Y3: round rows 3..13 are row 2 plus multiples of 3 << 56; rows 0, 1, 2 and 14 are stored
+  -- Yukon Y6: the 72 info rows as a stream (header nibbles, a zero byte, big-endian values)
+  top.take 8 ++ (packed ++ ([0x21#8,0x10#8,0x21#8,0x12#8,0x85#8,0x86#8,0x23#8,0x82#8,0x21#8,0x11#8,0x21#8,0x12#8,0x85#8,0x86#8,0x26#8,0x82#8,0xff#8,0xf1#8,0xff#8,0xff#8,0xff#8,0xff#8,0xff#8,0xf2#8,0x21#8,0x11#8,0x21#8,0x02#8,0x85#8,0x86#8,0x23#8,0x82#8,0x75#8,0x63#8,0x53#8,0x83#8,0x00#8,0x09#8,0x02#8,0x00#8,0x15#8,0x36#8,0x01#8,0xbb#8,0xb7#8,0xe0#8,0x01#8,0x01#8,0x5c#8,0xad#8,0xf9#8,0xa0#8,0x05#8,0xa7#8,0xcf#8,0x98#8,0x0d#8,0x66#8,0x9c#8,0x3d#8,0xbb#8,0xf4#8,0x1b#8,0xdf#8,0x08#8,0x26#8,0xae#8,0x57#8,0x48#8,0x52#8,0x1a#8,0xbe#8,0x9a#8,0x96#8,0xff#8,0xc1#8,0x90#8,0x02#8,0x00#8,0x25#8,0xe0#8,0x35#8,0xff#8,0xb3#8,0xb0#8,0x00#8,0xff#8,0xc1#8,0x88#8,0x0a#8,0x03#8,0xe0#8,0x09#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xdd#8,0xb7#8,0x02#8,0x01#8,0xa4#8,0x6f#8,0x4c#8,0x35#8,0xb9#8,0x4b#8,0xac#8,0xf7#8,0xfd#8,0x0e#8,0x40#8,0x07#8,0x9b#8,0xe0#8,0x1d#8,0x11#8,0xe6#8,0x44#8,0xd2#8,0x38#8,0x18#8,0xd8#8,0xb3#8,0x9f#8,0xde#8,0xf4#8,0x13#8,0x10#8,0x00#8,0xff#8,0x81#8,0xb8#8,0x03#8,0xc0#8,0x28#8,0x80#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x13#8,0x2b#8,0x40#8,0x09#8,0x01#8,0x9c#8,0x1c#8,0x16#8,0x2b#8,0x01#8,0x8e#8,0xd7#8,0x63#8,0x01#8,0x98#8,0x6f#8,0x50#8,0x79#8,0xbb#8,0x4d#8,0x01#8,0x89#8,0x82#8,0x5d#8,0xf4#8,0x91#8,0xa0#8,0x74#8,0x60#8,0x84#8,0x30#8,0x4f#8,0xcc#8,0x38#8,0x42#8,0x6b#8,0xc4#8,0x56#8,0xc0#8,0x6c#8,0xff#8,0x6e#8,0xb0#8,0x01#8,0x38#8,0x2d#8,0xe0#8,0x2a#8,0xff#8,0x6e#8,0xb0#8,0x00#8,0xff#8,0x7b#8,0x20#8,0x3f#8,0xff#8,0xf9#8,0x39#8,0x8d#8,0x7f#8,0xf5#8,0xa2#8,0xcb#8,0xa9#8,0xee#8,0x83#8,0x14#8,0x7c#8,0x6f#8,0xfa#8,0x0e#8,0xec#8,0x0e#8,0xfa#8,0x01#8,0x01#8,0x06#8,0x15#8,0x03#8,0x32#8,0xc3#8,0x0e#8,0x65#8,0x01#8,0xb2#8,0x85#8,0xff#8,0xff#8,0xc8#8,0xd0#8,0xb1#8,0x17#8,0x88#8,0x15#8] ++
+    (((info.drop 712).take 120).take 24 ++ ((info.drop 712).take 120).drop 112)))
 
 /-- Yukon C16: the 64 op-table bytes lead the disk; the stub copies them to 0xfc0. -/
 def tableDisk : List Byte := opTable.map (BitVec.ofNat 8)
@@ -1314,16 +1299,16 @@ def oldDisk := VTape.descDisk ++
 
 def verifyDisk := tableDisk ++ oldDisk
 
-theorem oldDisk_length : oldDisk.length = 765 := by
+theorem oldDisk_length : oldDisk.length = 736 := by
   have hm : diskMasks.length = 16 := by decide +kernel
-  have hr : diskRest.length = 357 := by decide +kernel
+  have hr : diskRest.length = 328 := by decide +kernel
   rw [oldDisk,List.length_append,List.length_append,List.length_append,
     hm,wordsLE_length,RankBoot.CwGen.cwCells_len,VTape.descDisk_length,hr]
 
-theorem verifyDisk_length : verifyDisk.length = 829 := by
+theorem verifyDisk_length : verifyDisk.length = 800 := by
   rw [verifyDisk, List.length_append, tableDisk_length, oldDisk_length]
 
-abbrev diskBase : Nat := 0xfffcc0
+abbrev diskBase : Nat := 0xfffce0
 def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
 
 /-- The verifier-only submission uses the frozen 2,754-byte wire. -/
@@ -1340,11 +1325,11 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 8941 :=
-  imageSize verifyCode verifyDisk 2028 829 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 9024 :=
+  imageSize verifyCode verifyDisk 2056 800 verifyCode_length verifyDisk_length
 
 theorem dataBase_verify : dataBase verifyImage = diskBase :=
-  imageBase verifyCode verifyDisk 829 verifyDisk_length
+  imageBase verifyCode verifyDisk 800 verifyDisk_length
 
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = diskBase) :
     LayoutValid layout69 ⟨2754⟩ image := by
@@ -1659,7 +1644,7 @@ end Survive
 
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 8941 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 9024 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.diskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

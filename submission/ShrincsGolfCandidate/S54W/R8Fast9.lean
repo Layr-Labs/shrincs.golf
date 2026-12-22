@@ -1,5 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Modified 2026-12-20 (Yukon, M1: Stripe checkpoint v11 dropped; v6→v12 checked in one six-step kernel evaluation; proof-only; ours)
+-- Modified 2026-12-20 (Yukon, M4: Stripe Fine checkpoint tables of Q8..Q20 emitted in the packed row form; step-6 checkpoint literal dropped, v0→v12 checked in one twelve-step kernel evaluation; proof-only; ours)
 import ShrincsGolfCandidate.S54W.R8Fast8
 set_option Elab.async false
 set_option maxHeartbeats 0
@@ -11,28 +12,25 @@ namespace Fine2
 noncomputable def law : Rows := Packed.Fine2law
 noncomputable def base : Rows := Packed.Fine2base
 noncomputable def v0 : Rows := cells 9 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine2lawinput) (Packed.expand 0 384 8 Packed.Fine2baseinput)
+run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine2lawinput) (Packed.expand 0 384 8 Packed.Fine2baseinput) true
 theorem initOK : same (cells 9 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
 theorem m1 : same (Stripe.step 9 7 79 law v0) v1 = true := identicalRows _
 theorem m2 : same (Stripe.step 9 7 79 law v1) v2 = true := identicalRows _
 theorem m3 : same (Stripe.step 9 7 79 law v2) v3 = true := identicalRows _
 theorem m4 : same (Stripe.step 9 7 79 law v3) v4 = true := identicalRows _
 theorem m5 : same (Stripe.step 9 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v0) v6 = true
-  rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
-  decide +kernel
+theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := identicalRows _
 theorem m7 : same (Stripe.step 9 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 9 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 9 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 9 7 79 law v9) v10 = true := identicalRows _
 theorem m11 : same (Stripe.step 9 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 9 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v6) v12 = true
+  change same (Column.six (Stripe.step 9 7 79 law) (Column.six (Stripe.step 9 7 79 law) v0)) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
   decide +kernel
 theorem v11_ok : same v11 v11lit = true := by
-  change same (Column.five (Stripe.step 9 7 79 law) v6) v11lit = true
+  change same (Column.five (Stripe.step 9 7 79 law) (Column.six (Stripe.step 9 7 79 law) v0)) v11lit = true
   rw [Column.applyRows_eq, law, Column.Fine2Law_eq]
   decide +kernel
 theorem v11_eq : v11 = v11lit := eq_of_beq (show (v11 == v11lit) = true from v11_ok)
@@ -41,24 +39,21 @@ namespace Fine1
 noncomputable def law : Rows := Packed.Fine1law
 noncomputable def base : Rows := Packed.Fine1base
 noncomputable def v0 : Rows := cells 9 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine1lawinput) (Packed.expand 0 384 8 Packed.Fine1baseinput)
+run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine1lawinput) (Packed.expand 0 384 8 Packed.Fine1baseinput) true
 theorem initOK : same (cells 9 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
 theorem m1 : same (Stripe.step 9 7 79 law v0) v1 = true := identicalRows _
 theorem m2 : same (Stripe.step 9 7 79 law v1) v2 = true := identicalRows _
 theorem m3 : same (Stripe.step 9 7 79 law v2) v3 = true := identicalRows _
 theorem m4 : same (Stripe.step 9 7 79 law v3) v4 = true := identicalRows _
 theorem m5 : same (Stripe.step 9 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v0) v6 = true
-  rw [Column.applyRows_eq, law, Column.Fine1Law_eq]
-  decide +kernel
+theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := identicalRows _
 theorem m7 : same (Stripe.step 9 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 9 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 9 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 9 7 79 law v9) v10 = true := identicalRows _
 theorem m11 : same (Stripe.step 9 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 9 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v6) v12 = true
+  change same (Column.six (Stripe.step 9 7 79 law) (Column.six (Stripe.step 9 7 79 law) v0)) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine1Law_eq]
   decide +kernel
 end Fine1
@@ -66,28 +61,25 @@ namespace Fine0
 noncomputable def law : Rows := Packed.Fine0law
 noncomputable def base : Rows := Packed.Fine0base
 noncomputable def v0 : Rows := cells 9 7 fun a b _ => atH base a b 0
-run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine0lawinput) (Packed.expand 0 384 8 Packed.Fine0baseinput)
+run_cmd checkpointRows 9 7 79 12 (Packed.expand 0 384 8 Packed.Fine0lawinput) (Packed.expand 0 384 8 Packed.Fine0baseinput) true
 theorem initOK : same (cells 9 7 fun a b _ => atH base a b 0) v0 = true := identicalRows _
 theorem m1 : same (Stripe.step 9 7 79 law v0) v1 = true := identicalRows _
 theorem m2 : same (Stripe.step 9 7 79 law v1) v2 = true := identicalRows _
 theorem m3 : same (Stripe.step 9 7 79 law v2) v3 = true := identicalRows _
 theorem m4 : same (Stripe.step 9 7 79 law v3) v4 = true := identicalRows _
 theorem m5 : same (Stripe.step 9 7 79 law v4) v5 = true := identicalRows _
-theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v0) v6 = true
-  rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
-  decide +kernel
+theorem m6 : same (Stripe.step 9 7 79 law v5) v6 = true := identicalRows _
 theorem m7 : same (Stripe.step 9 7 79 law v6) v7 = true := identicalRows _
 theorem m8 : same (Stripe.step 9 7 79 law v7) v8 = true := identicalRows _
 theorem m9 : same (Stripe.step 9 7 79 law v8) v9 = true := identicalRows _
 theorem m10 : same (Stripe.step 9 7 79 law v9) v10 = true := identicalRows _
 theorem m11 : same (Stripe.step 9 7 79 law v10) v11 = true := identicalRows _
 theorem m12 : same (Stripe.step 9 7 79 law v11) v12 = true := by
-  change same (Column.six (Stripe.step 9 7 79 law) v6) v12 = true
+  change same (Column.six (Stripe.step 9 7 79 law) (Column.six (Stripe.step 9 7 79 law) v0)) v12 = true
   rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
   decide +kernel
 theorem v11_ok : same v11 v11lit = true := by
-  change same (Column.five (Stripe.step 9 7 79 law) v6) v11lit = true
+  change same (Column.five (Stripe.step 9 7 79 law) (Column.six (Stripe.step 9 7 79 law) v0)) v11lit = true
   rw [Column.applyRows_eq, law, Column.Fine0Law_eq]
   decide +kernel
 theorem v11_eq : v11 = v11lit := eq_of_beq (show (v11 == v11lit) = true from v11_ok)

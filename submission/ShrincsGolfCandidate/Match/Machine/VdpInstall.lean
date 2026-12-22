@@ -1,4 +1,3 @@
--- Modified 2026-12-21 (Yukon, Rodec: rank prefix at 0xfffd28 and +275 steps; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
 -- Modified 2026-12-19 (Yukon, #7b: the row routine falls into the quad loop and the plain copy loop; the bulk copy and the `jal x3`/`jalr x3` pair go; idea: RKursatV, submission 0ba8e4cd): synthSteps 82542 -> 94978
@@ -56,11 +55,11 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 95251
+abbrev synthSteps := 94976
 
 theorem restore (h : Schedule im) (hp : s.pc = 0x1c70)
     (empty : Blank s) (pre0 : DataAt FoldStream.dst 0xff3c90 s)
-    (end0 : DataAt RankBoot.vsgCompact 0xfffd28 s) :
+    (end0 : DataAt RankBoot.vsgCompact 0xfffd48 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2200 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
@@ -74,7 +73,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x1c70)
     exact (vm x (by simp [scratch];omega)).trans (um x (by simp [scratch];omega))
   have d := vm.keep pref (by decide) (by rw [len]) (by decide)
   have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt RankBoot.vsgCompact 0xfffd28 v := by
+  have packed : DataAt RankBoot.vsgCompact 0xfffd48 v := by
     apply keep_data end0 _ (by rw [RankBoot.vsgCompact_len];decide)
     intro x hx _
     exact together x (by simp;omega)

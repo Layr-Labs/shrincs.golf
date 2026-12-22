@@ -1,4 +1,3 @@
--- Modified 2026-12-21 (Yukon, Rodec: move disk and descriptors, link installer, +275 steps and cycles; idea: yukonautominer, submission ec8429a8)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-20 (Yukon, M3: heavy kernel checks split into ranges; proof-only; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -150,8 +149,8 @@ private theorem prepB_at : CodeAt verifyImage 0x1d04 Vdp.prepBCode := by
 51..57 of `CODE_decode_hmsg_fields` (routine words 192..198), its first decoder argument and jump back in the two NOPs
 at routine words 223..224. -/
 private theorem patchA_at : CodeAt verifyImage 0x13f8 RankBoot.Tail.patchA := by
-  have link := CodeAt.sub codeAt_routines 192 4 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 192).take 4 = RankBoot.Tail.patchA by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 192 7 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 192).take 7 = RankBoot.Tail.patchA by decide +kernel] at link
   exact link
 
 private theorem patchB_at : CodeAt verifyImage 0x1474 RankBoot.Tail.patchB := by
@@ -185,7 +184,7 @@ private theorem vdp_keep_sig {s t : MachineState} {ranges : List (Nat × Nat)}
 Idea: kasimir47, submission 6439128f; the generator is RKursatV's (`FoldGen.tabCode`, public PR 998, submission
 61aa268a), proved in `FoldGen`.  The glue at 0x1960 and 0x20d4 sets the generator's constants and calls it twice: the
 odd table (43 cells a row, modulus 7) at 0xff3c90 and the even table (54 cells, modulus 6) right after it, from the
-18 descriptor halfwords at the start of the disk (0xfffd00, read through `sp`). -/
+18 descriptor halfwords at the start of the disk (0xfffd20, read through `sp`). -/
 
 shrincs_block vgABlock := symRun {} Vdp.glueACode 0x1960#64 4
 shrincs_block vgB1Block := symRun {} (Vdp.glueBCode.take 3) 0x20d4#64 3
@@ -261,8 +260,8 @@ private theorem vgJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21
 set_option maxRecDepth 40000 in
 theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb : CodeAt im 0x20d4#64 Vdp.glueBCode)
     (hT : CodeAt im 0x2c8c#64 FoldGen.tabCodeV)
-    (s : MachineState) (hpc : s.pc = 0x1960#64) (hx2 : s.getReg .x2 = W 0xfffd00)
-    (hD : DataAt VTape.descDisk 0xfffd00 s)
+    (s : MachineState) (hpc : s.pc = 0x1960#64) (hx2 : s.getReg .x2 = W 0xfffd20)
+    (hD : DataAt VTape.descDisk 0xfffd20 s)
     (hz : ∀ k : Word, 0xff3c90 ≤ k.toNat → k.toNat < 0xff4a40 → s.getMem k = 0#64) :
     ∃ t, Steps im s 12167 17297 t ∧ t.pc = 0x1c70#64 ∧
       DataAt (paddedFoldTable (Fold91.row91 1) ++ paddedFoldTable (Fold91.row91 0)) 0xff3c90 t ∧
@@ -281,14 +280,14 @@ theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb 
   let ua := vgABlock.res.toState s
   have hua_pc : ua.pc = 0x20d4#64 := rfl
   have hua_mem : ∀ a, ua.getMem a = s.getMem a := SymState.memEq_of_nil (st := vgABlock.res.st) rfl s _
-  have hua_2 : ua.getReg .x2 = W 0xfffd00 := hx2
+  have hua_2 : ua.getReg .x2 = W 0xfffd20 := hx2
   have hc1 : CodeAt im 0x20d4#64 (Vdp.glueBCode.take 3) := CodeAt.sub hgb 0 3 (by decide)
   have st1 := symRun_sound vgB1Block hc1 ua hua_pc (by simp only [vgB1Block.res, Result.obligs, Oblig.all])
   let u1 := vgB1Block.res.toState ua
   have hu1_pc : u1.pc = 0x20e0#64 := rfl
   have hu1_mem : ∀ a, u1.getMem a = s.getMem a := fun a =>
     (SymState.memEq_of_nil (st := vgB1Block.res.st) rfl ua _ a).trans (hua_mem a)
-  have hu1_2 : u1.getReg .x2 = W 0xfffd00 := hua_2
+  have hu1_2 : u1.getReg .x2 = W 0xfffd20 := hua_2
   have hua_10 : ua.getReg .x10 = W 0xff4000 := rfl
   have hu1_10 : u1.getReg .x10 = W 0xff3c90 := by
     simp only [u1, Result.toState, SymState.toState_getReg, vgB1Block.res, RegFile.get, E.eval, BinOp.eval]
@@ -307,13 +306,13 @@ theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb 
   have hu2_ra : u2.getReg .x1 = 0x20e4#64 := by
     simp only [u2, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu1_pc]; rfl
   have hu2_mem : ∀ a, u2.getMem a = s.getMem a := fun a => hu1_mem a
-  have hdescO : ∀ i < 9, (u2.getHalfword (W (0xfffd00 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := by
+  have hdescO : ∀ i < 9, (u2.getHalfword (W (0xfffd20 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := by
     intro i hi
-    have e0 : u2.getHalfword (W (0xfffd00 + 2 * i)) = s.getHalfword (W (0xfffd00 + 2 * i)) := by
+    have e0 : u2.getHalfword (W (0xfffd20 + 2 * i)) = s.getHalfword (W (0xfffd20 + 2 * i)) := by
       unfold MachineState.getHalfword; rw [hu2_mem]
     rw [e0, FoldGen.half_of_dataAt hD (by decide) (by rw [hlen]; decide) i (by rw [hlen]; omega), vf_desc_odd i hi]
   obtain ⟨u3, hr3, hu3_pc, hw3, hu3_10, hu3_2, hu3_pres⟩ :=
-    FoldGen.tab_runV hT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffd00) (ds := FoldGen.descOdd) (by decide)
+    FoldGen.tab_runV hT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffd20) (ds := FoldGen.descOdd) (by decide)
       (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u2 hu2_pc
       ((hu2_reg .x2 (by decide)).trans hu1_2) ((hu2_reg .x10 (by decide)).trans hu1_10)
       ((hu2_reg .x12 (by decide)).trans hu1_12) ((hu2_reg .x13 (by decide)).trans hu1_13)
@@ -324,7 +323,7 @@ theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb 
   let u4 := vgB2Block.res.toState u3
   have hu4_pc : u4.pc = 0x20f0#64 := rfl
   have hu4_mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil (st := vgB2Block.res.st) rfl u3 _
-  have hu4_2 : u4.getReg .x2 = W 0xfffd12 := hu3_2
+  have hu4_2 : u4.getReg .x2 = W 0xfffd32 := hu3_2
   have hu4_10 : u4.getReg .x10 = W 0xff42a0 := by
     simp only [u4, Result.toState, SymState.toState_getReg, vgB2Block.res, RegFile.get, E.eval, BinOp.eval]
     rw [hu3_10]; rfl
@@ -344,18 +343,18 @@ theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb 
   have hu5_ra : u5.getReg .x1 = 0x20f4#64 := by
     simp only [u5, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu4_pc]; rfl
   have hu5_mem : ∀ a, u5.getMem a = u3.getMem a := fun a => hu4_mem a
-  have hdescE : ∀ i < 9, (u5.getHalfword (W (0xfffd12 + 2 * i))).toNat = FoldGen.descEven.getD i 0 := by
+  have hdescE : ∀ i < 9, (u5.getHalfword (W (0xfffd32 + 2 * i))).toNat = FoldGen.descEven.getD i 0 := by
     intro i hi
-    have e0 : u5.getHalfword (W (0xfffd12 + 2 * i)) = s.getHalfword (W (0xfffd00 + 2 * (9 + i))) := by
-      rw [show 0xfffd12 + 2 * i = 0xfffd00 + 2 * (9 + i) by omega]
-      have e1 : u5.getHalfword (W (0xfffd00 + 2 * (9 + i))) = u3.getHalfword (W (0xfffd00 + 2 * (9 + i))) := by
+    have e0 : u5.getHalfword (W (0xfffd32 + 2 * i)) = s.getHalfword (W (0xfffd20 + 2 * (9 + i))) := by
+      rw [show 0xfffd32 + 2 * i = 0xfffd20 + 2 * (9 + i) by omega]
+      have e1 : u5.getHalfword (W (0xfffd20 + 2 * (9 + i))) = u3.getHalfword (W (0xfffd20 + 2 * (9 + i))) := by
         unfold MachineState.getHalfword; rw [hu5_mem]
       rw [e1, hw3.half (by omega) (by omega) (Or.inr (by rw [lenRO] <;> omega))]
       unfold MachineState.getHalfword; rw [hu2_mem]
     rw [e0, FoldGen.half_of_dataAt hD (by decide) (by rw [hlen]; decide) (9 + i) (by rw [hlen]; omega),
       vf_desc_even i hi]
   obtain ⟨u6, hr6, hu6_pc, hw6, -, -, -⟩ :=
-    FoldGen.tab_runV hT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffd12) (ds := FoldGen.descEven) (by decide)
+    FoldGen.tab_runV hT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffd32) (ds := FoldGen.descEven) (by decide)
       (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u5 hu5_pc
       ((hu5_reg .x2 (by decide)).trans hu4_2) ((hu5_reg .x10 (by decide)).trans hu4_10)
       ((hu5_reg .x12 (by decide)).trans hu4_12) ((hu5_reg .x13 (by decide)).trans hu4_13)
@@ -433,7 +432,7 @@ theorem vf_fold_run {im : Image} (hga : CodeAt im 0x1960#64 Vdp.glueACode) (hgb 
   rw [hm6, hw6.keys k (by rw [lenRE]; omega), hu5_mem, hw3.keys k (by rw [lenRO]; omega), hu2_mem]
 
 /-! Yukon C16 (idea: RKursatV, submission 979dcf0d (change 16)): the entry stub at 0x2348 copies the op table from
-the head of the disk (through sp) to 0xfc0..0x1000 before the start-up rewrites the data; sp ends at 0xfffd00. -/
+the head of the disk (through sp) to 0xfc0..0x1000 before the start-up rewrites the data; sp ends at 0xfffd20. -/
 
 private def stubCut (k n : Nat) : List (BitVec 32) := (stubCode.drop k).take n
 
@@ -447,15 +446,15 @@ shrincs_block stubBody := symRun {} (stubCut 2 5) 0x2350#64 5
 shrincs_block stubJump := symRun {} (stubCut 7 1) 0x2364#64 1
 
 private theorem stub_body (s : MachineState) (k : Nat) (hk : k < 8)
-    (hpc : s.pc = 0x2350#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffcc0 + 8 * k))
+    (hpc : s.pc = 0x2350#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffce0 + 8 * k))
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * k)) (h6 : s.getReg .x6 = 0x1000#64) :
     ∃ t, Steps verifyImage s 5 5 t ∧ t.pc = (if k = 7 then 0x2364#64 else 0x2350#64) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (0xfffcc0 + 8 * (k + 1)) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (0xfffce0 + 8 * (k + 1)) ∧
       t.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * (k + 1)) ∧
       RegsPreserved [.x2, .x7, .x28] s t ∧
       ∀ a, t.getMem a = if a = BitVec.ofNat 64 (0xfc0 + 8 * k) then
-        s.getMem (BitVec.ofNat 64 (0xfffcc0 + 8 * k)) else s.getMem a := by
-  have a2 : s.getReg .x2 + 0#64 = BitVec.ofNat 64 (0xfffcc0 + 8 * k) := by rw [BitVec.add_zero, h2]
+        s.getMem (BitVec.ofNat 64 (0xfffce0 + 8 * k)) else s.getMem a := by
+  have a2 : s.getReg .x2 + 0#64 = BitVec.ofNat 64 (0xfffce0 + 8 * k) := by rw [BitVec.add_zero, h2]
   have a28 : s.getReg .x28 + 0#64 = BitVec.ofNat 64 (0xfc0 + 8 * k) := by rw [BitVec.add_zero, h28]
   have hobl : stubBody.res.obligs s := by
     simp only [Result.obligs, stubBody.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, a2, a28]
@@ -463,7 +462,7 @@ private theorem stub_body (s : MachineState) (k : Nat) (hk : k < 8)
       ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)⟩
   let t := stubBody.res.toState s
   have ht : Steps verifyImage s 5 5 t := symRun_sound stubBody (codeAt_stubCut 2 5 (by decide) _ (by decide)) s hpc hobl
-  have b2 : t.getReg .x2 = BitVec.ofNat 64 (0xfffcc0 + 8 * (k + 1)) := by
+  have b2 : t.getReg .x2 = BitVec.ofNat 64 (0xfffce0 + 8 * (k + 1)) := by
     change s.getReg .x2 + 8#64 = _
     rw [h2, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
     exact congrArg _ (by omega)
@@ -487,13 +486,13 @@ private theorem stub_body (s : MachineState) (k : Nat) (hk : k < 8)
     simp only [t, Result.toState_getMem, stubBody.res, memEval, Addr.eval, E.eval, a28, h2]
 
 private theorem stub_loop (s : MachineState) (hpc : s.pc = 0x2350#64)
-    (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffcc0 + 8 * 0))
+    (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xfffce0 + 8 * 0))
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * 0)) (h6 : s.getReg .x6 = 0x1000#64) :
     ∀ k ≤ 8, ∃ t, Steps verifyImage s (5 * k) (5 * k) t ∧
       t.pc = (if k = 8 then 0x2364#64 else 0x2350#64) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (0xfffcc0 + 8 * k) ∧ t.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * k) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (0xfffce0 + 8 * k) ∧ t.getReg .x28 = BitVec.ofNat 64 (0xfc0 + 8 * k) ∧
       RegsPreserved [.x2, .x7, .x28] s t ∧ MemEqOutside [(0xfc0, 0x1000)] s t ∧
-      ∀ i < k, t.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = s.getMem (BitVec.ofNat 64 (0xfffcc0 + 8 * i)) := by
+      ∀ i < k, t.getMem (BitVec.ofNat 64 (0xfc0 + 8 * i)) = s.getMem (BitVec.ofNat 64 (0xfffce0 + 8 * i)) := by
   intro k
   induction k with
   | zero =>
@@ -506,14 +505,14 @@ private theorem stub_loop (s : MachineState) (hpc : s.pc = 0x2350#64)
     rw [if_neg (by omega)] at hp
     obtain ⟨t, hst', hp', h2t, h28t, hreg', hmem⟩ :=
       stub_body u k (by omega) hp h2u h28u ((hreg .x6 (by decide)).trans h6)
-    have hsrc (j : Nat) (hj : j < 8) : u.getMem (BitVec.ofNat 64 (0xfffcc0 + 8 * j)) =
-        s.getMem (BitVec.ofNat 64 (0xfffcc0 + 8 * j)) := by
+    have hsrc (j : Nat) (hj : j < 8) : u.getMem (BitVec.ofNat 64 (0xfffce0 + 8 * j)) =
+        s.getMem (BitVec.ofNat 64 (0xfffce0 + 8 * j)) := by
       apply hm
       intro r hr
       simp only [List.mem_singleton] at hr
       subst r
       refine .inr ?_
-      show 0x1000 ≤ (BitVec.ofNat 64 (0xfffcc0 + 8 * j)).toNat
+      show 0x1000 ≤ (BitVec.ofNat 64 (0xfffce0 + 8 * j)).toNat
       rw [bv_ofNat_toNat_of_lt (by omega)]
       omega
     have hm' : MemEqOutside [(0xfc0, 0x1000)] u t := by
@@ -545,9 +544,9 @@ private theorem tableDisk_words : ∀ i : Fin 8,
     bytesToWordLE ((tableDisk.drop (8 * i.val)).take 8) = opWords.getD i.val 0 := by
   decide +kernel
 
-theorem stub_run (s : MachineState) (hpc : s.pc = 0x2348#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 0xfffcc0)
-    (hd : DataAt tableDisk 0xfffcc0 s) :
-    ∃ t, Steps verifyImage s 43 43 t ∧ t.pc = 0x1960#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd00 ∧
+theorem stub_run (s : MachineState) (hpc : s.pc = 0x2348#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 0xfffce0)
+    (hd : DataAt tableDisk 0xfffce0 s) :
+    ∃ t, Steps verifyImage s 43 43 t ∧ t.pc = 0x1960#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd20 ∧
       RegsPreserved [.x2, .x6, .x7, .x28] s t ∧ MemEqOutside [(0xfc0, 0x1000)] s t ∧ TableAt t := by
   let u := stubHead.res.toState s
   have hu : Steps verifyImage s 2 2 u := symRun_sound stubHead (codeAt_stubCut 0 2 (by decide) _ (by decide)) s hpc trivial
@@ -569,7 +568,7 @@ theorem stub_run (s : MachineState) (hpc : s.pc = 0x2348#64) (h2 : s.getReg .x2 
 
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 107462 112592 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 107187 112317 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧ TableAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → (a.toNat < 0xfc0 ∨ 0x1000 ≤ a.toNat) →
@@ -579,7 +578,7 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   let u0 := surviveEntry.res.toState s
   have he := symRun_sound surviveEntry codeAt_entry s hpc
     (by simp [Result.obligs, surviveEntry.res, Oblig.all])
-  obtain ⟨dtab, dold⟩ := DpBoot.split_data hro (b := 0xfffd00) (by rw [tableDisk_length])
+  obtain ⟨dtab, dold⟩ := DpBoot.split_data hro (b := 0xfffd20) (by rw [tableDisk_length])
     (by rw [tableDisk_length])
   obtain ⟨u, hsu, hpu, hr, hru, hmu, htab⟩ := stub_run u0 rfl hr0 dtab
   have hmem (a : Word) (h : a.toNat < 0xfc0 ∨ 0x1000 ≤ a.toNat) : u.getMem a = s.getMem a :=
@@ -592,12 +591,12 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
-  have packet : DataAt (VTape.descDisk ++ RankBoot.vsgCompact) 0xfffd00 u := by
+  have packet : DataAt (VTape.descDisk ++ RankBoot.vsgCompact) 0xfffd20 u := by
     intro i hi
-    have hl : (VTape.descDisk ++ RankBoot.vsgCompact).length = 765 := oldDisk_length
+    have hl : (VTape.descDisk ++ RankBoot.vsgCompact).length = 736 := oldDisk_length
     rw [hmem _ (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))]
     exact dold i hi
-  obtain ⟨desc,ranks⟩ := DpBoot.split_data (b := 0xfffd28) packet
+  obtain ⟨desc,ranks⟩ := DpBoot.split_data (b := 0xfffd48) packet
     (by rw [VTape.descDisk_length]) (by rw [VTape.descDisk_length])
   have zf : ∀ k : Word, 0xff3c90 ≤ k.toNat → k.toNat < 0xff4a40 → u.getMem k = 0#64 := by
     intro k l h
@@ -605,7 +604,7 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   obtain ⟨w,uw,wp,load,wf⟩ := vf_fold_run glueA_at glueB_at tab_at u hpu hr desc zf
   have fresh : Vdp.Blank w := fun q hq hlt =>
     (wf (W q) (.inl (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))).trans (blank q hq hlt)
-  have packed : DataAt RankBoot.vsgCompact 0xfffd28 w := by
+  have packed : DataAt RankBoot.vsgCompact 0xfffd48 w := by
     apply Vdp.keep_data ranks _ (by rw [RankBoot.vsgCompact_len]; decide)
     intro x lo _
     exact wf x (.inr (by omega))

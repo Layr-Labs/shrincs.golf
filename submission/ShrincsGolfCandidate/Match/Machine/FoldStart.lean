@@ -1,4 +1,7 @@
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): `wbWords`: the grid's `back` jump (to the walk entry at 0x3894) re-encoded.
+-- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `ownerHoleA2[44]` (0x2a0c) retargeted to `ownerHoleB1` at `0x4b7c` (`0x1700206f#32`).
+-- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `ownerHoleA2[33]` (0x29e0) retargeted to `bCLIMB` at `0x3400` (`0x2210006f#32`).
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): `wStepCode` (23w at 0x26fc using x30 in `ptrCode30` and returning via `jalr x0, 0(x7)`), `ordLoop` (3w at 0x2758 with shared `ret` at 0x2760), `loop0` (7w at 0x2764), and `loop3` (14w at 0x2780) free 9w at 0x27b8 (`ownerHoleA1`) and 46w at 0x295c (`ownerHoleA2`) inside `Compact.bank` (201w unchanged).
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): `wbWords` jump at 0x28ac re-encoded to 0x3894.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -51,21 +54,36 @@ def ordinary (l : Fin 4) : Word :=
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
 def core (_ : Fin 4) : Word := 0x2a20
 
-/-- Yukon S-Wa: one merged walk per mode (ordinary 0x26fc, traced 0x275c, top 0x295c). -/
-def target (l : Fin 4) : Word := if isTop l then 0x295c else 0x275c
-def walkPC (l : Fin 4) (trace : Bool) : Word := if trace then target l else 0x26fc
+/-- Yukon P4b / S-FOLD-BANK (ours): all three fold walks share one 23-word step subroutine at 0x26fc;
+ordinary loop at 0x2758 (ret at 0x2760), traced loop0 at 0x2764, top loop3 at 0x2780. -/
+def target (l : Fin 4) : Word := if isTop l then 0x2780 else 0x2764
+def walkPC (l : Fin 4) (trace : Bool) : Word := if trace then target l else 0x2758
 
-/-- Yukon S-Wa (after the key generator's v7): the merged walk body is the absorbing body with the gate
-`beq x17,x0,+20` after the two `hi` words; a plain walk runs with `x17 = 0` and skips the four absorbing words. -/
+/-- Yukon S-Wa + P4b / S-FOLD-BANK (ours): `ptrCode30` uses dead `x30` instead of `x7` so `x7` serves as the
+subroutine link register for `wStepCode`. -/
 def wGateWord : BitVec 32 := 0x00088a63#32
-def wBranchCode (mode : Option Bool) : List (BitVec 32) :=
-  (backCode true).take 11 ++ [match mode with
-    | none => 0xfa0814e3#32
-    | some false => 0xf8081ce3#32
-    | some true => 0xf6081ee3#32]
-def wBodyCode (mode : Option Bool) : List (BitVec 32) :=
-  hiCode ++ [wGateWord] ++ (0x0008d503#32 :: ptrCode) ++ storeCode ++ [0x00000073#32] ++ wBranchCode mode
-def wLoop (l : Fin 4) := putCode l ++ (wBodyCode (some (isTop l)) ++ putCode l)
+def ptrCode30 : List (BitVec 32) := [0xffc88893#32, 0xff853f03#32, 0x01e36333#32]
+def wStepBack : List (BitVec 32) := (backCode true).take 11 ++ [0x00038067#32]
+def wStepCode : List (BitVec 32) :=
+  hiCode ++ [wGateWord] ++ (0x0008d503#32 :: ptrCode30) ++ storeCode ++ [0x00000073#32] ++ wStepBack
+def ordLoop : List (BitVec 32) := [0xfa5ff3ef#32, 0xfe081ee3#32, 0x00020067#32]
+def loop0Tail : List (BitVec 32) := [0xfe0806e3#32, 0xf85ff3ef#32, 0xfe9ff06f#32]
+def loop3Tail : List (BitVec 32) := [0xfa080ae3#32, 0xf4dff3ef#32, 0xfcdff06f#32]
+def loop0 : List (BitVec 32) := wideCode ++ loop0Tail
+def loop3 : List (BitVec 32) := (packCode ++ emitCode) ++ loop3Tail
+def traceLoop (l : Fin 4) : List (BitVec 32) := if isTop l then loop3 else loop0
+def ownerHoleA1 : List (BitVec 32) := [
+  0x000d0813#32, 0x6e8000ef#32, 0x1f80006f#32, 0x5182b903#32, 0x18030a63#32, 0x18038863#32,
+  0x0005c937#32, 0x20090913#32, 0x1840006f#32]
+def ownerHoleA2 : List (BitVec 32) := [
+  0x0004b503#32, 0x0084b583#32, 0x0104b603#32, 0xfffb0293#32, 0x00567633#32, 0x01099313#32,
+  0x006b86b3#32, 0x00040713#32, 0x00000793#32, 0x000b0893#32, 0xe3899ae3#32, 0x41bd0833#32,
+  0x518000ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x01099313#32, 0x006b86b3#32,
+  0x00040713#32, 0x41bd07b3#32, 0x000d8813#32, 0x000b0893#32, 0x4f0000ef#32, 0x00a93023#32,
+  0x00b93423#32, 0x00c93823#32, 0x015484b3#32, 0x02090913#32, 0x00198993#32, 0xf94996e3#32,
+  0x2000e2b7#32, 0x30028293#32, 0x005b9463#32, 0x2210006f#32, 0x000042b7#32, 0x5302b303#32,
+  0x5002b383#32, 0x02030063#32, 0x00038e63#32, 0x0005c4b7#32, 0x20048493#32, 0x20048913#32,
+  0x00000993#32, 0x001a5a13#32, 0x1700206f#32, 0x30c0206f#32]
 def nopWord : BitVec 32 := 0x00000013#32
 
 /-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
@@ -126,21 +144,25 @@ def wbWords : List (BitVec 32) :=
    0x003e1e13,0x015e0e33,0x010e6783,0x0107d813,0xd94ff06f]
 
 def bank :=
-  (wBodyCode none ++ ret) ++ ((wLoop 0 ++ ret) ++ (wbWords ++
+  wStepCode ++ (ordLoop ++ (loop0 ++ (loop3 ++ (ownerHoleA1 ++ (wbWords ++
   (headerBlock 0 false ++ ([nopWord] ++ (headerBlock 1 false ++ ([nopWord] ++
   (headerBlock 0 true ++ ([nopWord] ++ (headerBlock 1 true ++
-  ((wLoop 3 ++ ret) ++ (headerBlock 3 true ++ [nopWord])))))))))))
+  (ownerHoleA2 ++ (headerBlock 3 true ++ [nopWord]))))))))))))))
 
 theorem bank_len : bank.length = 201 := by decide +kernel
 
 structure Sites (im : Image) : Prop where
-  ordinaryBody : CodeAt im 0x26fc (wBodyCode none ++ ret)
-  traceBody : ∀ l : Fin 4, CodeAt im (target l) (wLoop l ++ ret)
+  stepBody : CodeAt im 0x26fc wStepCode
+  ordBody : CodeAt im 0x2758 ordLoop
+  traceBody : ∀ l : Fin 4, CodeAt im (target l) (traceLoop l)
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
 
 theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
-  obtain ⟨op,q⟩ := split_code code
-  obtain ⟨ta,q⟩ := split_code q
+  obtain ⟨st,q⟩ := split_code code
+  obtain ⟨ol,q⟩ := split_code q
+  obtain ⟨l0,q⟩ := split_code q
+  obtain ⟨l3,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨o0,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
@@ -149,15 +171,16 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨s0,q⟩ := split_code q
   obtain ⟨_,q⟩ := split_code q
   obtain ⟨s1,q⟩ := split_code q
-  obtain ⟨ua,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨s3,_⟩ := split_code q
 
   constructor
-  · exact op
+  · exact st
+  · exact ol
   · intro l
-    unfold target wLoop putCode
+    unfold target traceLoop
     cases isTop l
-    exacts [ta,ua]
+    exacts [l0,l3]
   · intro l tr mode
     cases tr
     · fin_cases l
@@ -171,8 +194,38 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
 theorem wb_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27dc wbWords := by
   obtain ⟨_,q⟩ := split_code code
   obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
   obtain ⟨wb,_⟩ := split_code q
   exact wb
+
+/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A1 at 0x27b8..0x27dc (9w). -/
+theorem ownerA1_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x27b8 ownerHoleA1 := by
+  obtain ⟨_,q⟩ := split_code code
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨a1,_⟩ := split_code q
+  exact a1
+
+/-- Yukon P4b / S-FOLD-BANK (ours): relocated ownerCode slice A2 at 0x295c..0x2a14 (46w). -/
+theorem ownerA2_at (code : CodeAt image 0x26fc bank) : CodeAt image 0x295c ownerHoleA2 := by
+  obtain ⟨_,q⟩ := split_code code
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨_,q⟩ := split_code q
+  obtain ⟨a2,_⟩ := split_code q
+  exact a2
 
 variable {tr : Bool} {tab : Nat}
 

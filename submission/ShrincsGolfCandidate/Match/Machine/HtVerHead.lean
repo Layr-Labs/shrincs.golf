@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
@@ -54,7 +55,7 @@ theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc 
 
 shrincs_block b74 := symRun { noAlias := true } (sl 74 15) (pcv 74) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 91 3) (pcv 91) 60
-shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 56).take 4) 0x2840#64 60
+shrincs_block bAuth := symRun { noAlias := true } ((helperWords.drop 38).take 4) 0x27b8#64 60
 shrincs_block b94 := symRun { noAlias := true } (sl 94 2) (pcv 94) 60
 
 
@@ -218,7 +219,7 @@ theorem auth_store {z : MachineState} {nd : Node} (hp : z.pc = pcv 91)
     decide)
   let u := b91.res.toState z
   have hu : u.getReg .x5 = 0x1000#64 := hz
-  have su := symRun_sound bAuth (CodeAt.sub codeAt_helpers 56 4 (by rw [helperWords_length]; decide)) u rfl (by
+  have su := symRun_sound bAuth (CodeAt.sub codeAt_helpers 38 4 (by rw [helperWords_length]; decide)) u rfl (by
     simp only [Result.obligs, bAuth.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu]
     decide)
   let v := bAuth.res.toState u

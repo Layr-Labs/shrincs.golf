@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `publishCode7` (uses x7 instead of x29 in `tailPtr`), `indexSubCode`, `pubSubCode`, `read_publish_split`.
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -1808,5 +1809,364 @@ theorem read_publish (hc : CodeAt im pc readPublishCode) (s : MachineState) (hp 
     ba hi ea lo lo' row base X Y st nl nr hl hr he par ptr idx small fresh
     be be' sep own opp hv low high
   exact ⟨t,k,hk,r,u,g,f,o,q,l,c,w⟩
+
+/-! Yukon P5a: `publishCode7` uses `x7` instead of `x29` in `tailPtr` so `pubSubCode` preserves `x29`
+and returns via `jalr x0, 0(x29)`; `read_publish_split` runs `[jal x29, idx; jal x29, pub; jal x0, dst]`. -/
+
+def publishCode7 : List (BitVec 32) := [
+  0x002e5303#32, 0x02030063#32, 0x00131393#32, 0x006383b3#32, 0x00339393#32,
+  0x007803b3#32, 0xfe838393#32, 0x00f3aa23#32, 0x000e5303#32,
+  0x01079393#32, 0x0063e3b3#32, 0x00031463#32, 0x00f3e3b3#32, 0x007e2023#32]
+
+def indexSubCode : List (BitVec 32) := indexCode ++ [0x000e8067#32]
+def pubSubCode : List (BitVec 32) := headCode ++ stateCode ++ publishCode7 ++ [0x000e8067#32]
+
+shrincs_block tailPtr7 := symRun {} ((publishCode7.drop 2).take 5) 0x1000#64 5
+
+private theorem tail_ptr7 (hc : CodeAt im pc publishCode7) (s : MachineState)
+    (hp : s.pc = pc+8) (eb k : Nat) (base : s.getReg .x16 = BitVec.ofNat 64 eb)
+    (tail : s.getReg .x6 = BitVec.ofNat 64 (k+1)) :
+    ∃ t, Steps im s 5 5 t ∧ t.pc = pc+28 ∧ t.getReg .x7 = BitVec.ofNat 64 (eb+24*k) ∧
+      RegsPreserved [.x7] s t ∧ ∀ q, t.getMem q = s.getMem q := by
+  refine ⟨_,symRun_reloc tailPtr7 rfl (CodeAt.sub hc 2 5 (by decide)) s hp trivial,
+    (bv_reloc_pc0 _ 20).trans (BitVec.add_assoc ..),?_,SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  change s.getReg .x16 + (((s.getReg .x6 <<< 1) + s.getReg .x6) <<< 3) + 18446744073709551592#64 = _
+  rw [tail,base,t24,bv_ofNat_add]
+  rw [show eb + 24*(k+1) = eb+24*k+24 by omega, ← bv_ofNat_add, BitVec.add_assoc]
+  exact BitVec.add_zero _
+
+private theorem slot_pack7 (hc : CodeAt im pc publishCode7) (s : MachineState)
+    (hp : s.pc = pc+36) (j h : Nat) (hj : j < 65536) (hh : h < 65536)
+    (idx : s.getReg .x15 = BitVec.ofNat 64 j) (head : s.getReg .x6 = BitVec.ofNat 64 h) :
+    ∃ t, Steps im s (if h = 0 then 4 else 3) (if h = 0 then 4 else 3) t ∧
+      t.pc = pc+52 ∧ t.getReg .x7 = BitVec.ofNat 64 (65536*j + if h = 0 then j else h) ∧
+      RegsPreserved [.x7] s t ∧ ∀ q, t.getMem q = s.getMem q := by
+  have step := symRun_reloc packSlot rfl (CodeAt.sub hc 9 3 (by decide)) s hp trivial
+  let u := packSlot.res.st.toState s (packSlot.res.pc.eval s + (pc+36-4096#64))
+  have g : RegsPreserved [.x7] s u := SymState.regsPreserved rfl s _
+  have mem : ∀ q, u.getMem q = s.getMem q := fun _ => rfl
+  have x7 : u.getReg .x7 = BitVec.ofNat 64 (65536*j+h) := by
+    change (s.getReg .x15 <<< 16 ||| s.getReg .x6) = _; rw [idx,head,combine j h hj hh]
+  have next : u.pc = if h = 0 then pc+48 else pc+52 := by
+    simp only [u,SymState.toState_pc,packSlot.res,E.eval,CmpOp.eval,head,bne_iff_ne,ne_eq]
+    have eq : BitVec.ofNat 64 h = 0#64 ↔ h = 0 := by
+      rw [← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
+    by_cases h0 : h = 0
+    · rw [if_neg (by simp [h0]),if_pos h0]; exact (bv_reloc_pc0 _ 12).trans (BitVec.add_assoc ..)
+    · rw [if_pos (mt eq.mp h0),if_neg h0]; exact (bv_reloc_pc0 _ 16).trans (BitVec.add_assoc ..)
+  by_cases h0 : h = 0
+  · subst h; rw [if_pos rfl] at next
+    have st := symRun_reloc setHead rfl (CodeAt.sub hc 12 1 (by decide)) u next trivial
+    refine ⟨_,step.trans st,(bv_reloc_pc0 _ 4).trans (BitVec.add_assoc ..),?_,
+      g.trans (SymState.regsPreserved (clob := [.x7]) rfl u _) (by decide) (by decide),mem⟩
+    change (u.getReg .x7 ||| u.getReg .x15) = BitVec.ofNat 64 (65536*j+j)
+    rw [x7,g _ (by decide),idx,← combine j 0 hj (by decide)]; simpa using combine j j hj hj
+  · simp only [if_neg h0] at next ⊢; exact ⟨u,step,next,x7,g,mem⟩
+
+private theorem link_run7 (hc : CodeAt im pc publishCode7) (s : MachineState)
+    (hp : s.pc = pc) (p eb j h k : Nat)
+    (pa : p % 4 = 0) (ea : eb % 8 = 0) (sep : eb+24*(j+1) ≤ p) (hz : p+4 ≤ MEMORY_BYTES)
+    (ptr : s.getReg .x28 = BitVec.ofNat 64 p) (base : s.getReg .x16 = BitVec.ofNat 64 eb)
+    (idx : s.getReg .x15 = BitVec.ofNat 64 (j+1))
+    (head : (s.getHalfword (BitVec.ofNat 64 p)).toNat = h)
+    (tail : (s.getHalfword (BitVec.ofNat 64 (p+2))).toNat = k)
+    (hk : k ≤ j) (empty : k = 0 ↔ h = 0) :
+    ∃ t, Steps im s (if k = 0 then 2 else 9) (if k = 0 then 2 else 9) t ∧
+      t.pc = pc+36 ∧ t.getReg .x6 = BitVec.ofNat 64 h ∧ RegsPreserved [.x6,.x7] s t ∧
+      (if k = 0 then ∀ q, t.getMem q = s.getMem q else Store s t (linkAddr eb k) (j+1)) := by
+  have hm : MEMORY_BYTES = 2^24 := rfl
+  have hf : fetch im s = some (.base (.LHU .x6 .x28 2)) :=
+    (CodeAt.fetch_at hc 0 0x002e5303#32 rfl s (by simpa using hp)).trans rfl
+  obtain ⟨u,run,pu,ru,gu,mu⟩ := loadHalf s hf (a := p+2)
+    (by rw [ptr]; exact bv_ofNat_add _ 2) (by omega) (by omega)
+  rw [tail] at ru; rw [hp] at pu
+  have hf' : fetch im u = some (.base (.BEQ .x6 .x0 32)) :=
+    (CodeAt.fetch_at hc 1 0x02030063#32 rfl u pu).trans rfl
+  let w := u.setPC (if k = 0 then pc+36 else pc+8)
+  have br : Steps im u 1 1 w := by
+    have eq : BitVec.ofNat 64 k = 0#64 ↔ k = 0 := by
+      rw [← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
+    refine Steps.step hf' ?_ (Steps.refl _)
+    change some (if (u.getReg .x6 == 0#64) = true then u.setPC (u.pc+32) else u.setPC (u.pc+4)) = some w
+    simp only [ru,beq_iff_eq,eq,pu,w,BitVec.add_assoc]; split <;> rfl
+  have gw : RegsPreserved [.x6] s w := gu
+  have mw : ∀ q, w.getMem q = s.getMem q := mu
+  have pw : w.pc = if k = 0 then pc+36 else pc+8 := rfl
+  by_cases hk0 : k = 0
+  · simp only [if_pos hk0] at pw ⊢
+    exact ⟨w,run.trans br,pw,by rw [← (show k = h by omega)]; exact ru,
+      fun r hr => gw r (fun e => hr (by simp_all)),mw⟩
+  simp only [if_neg hk0] at pw ⊢
+  obtain ⟨x,rx,px,x7,gx,mx⟩ := tail_ptr7 hc w pw eb (k-1) ((gw _ (by decide)).trans base)
+    (by rw [Nat.sub_add_cancel (by omega)]; exact ru)
+  have hf2 : fetch im x = some (.base (.SW .x7 .x15 20)) :=
+    (CodeAt.fetch_at hc 7 0x00f3aa23#32 rfl x px).trans rfl
+  have gx' : RegsPreserved [.x6,.x7] s x := gw.trans gx (by decide) (by decide)
+  obtain ⟨y,ry,py,gy,sy⟩ := storeWord x hf2 (p := linkAddr eb k) (by rw [x7]; exact bv_ofNat_add _ 20)
+    ((gx' _ (by decide)).trans idx) (by unfold linkAddr; omega) (by unfold linkAddr; omega)
+  rw [px,BitVec.add_assoc] at py
+  have hf3 : fetch im y = some (.base (.LHU .x6 .x28 0)) :=
+    (CodeAt.fetch_at hc 8 0x000e5303#32 rfl y py).trans rfl
+  obtain ⟨t,rt,pt,ht,gt,mt⟩ := loadHalf y hf3 (a := p)
+    (by rw [gy,gx' _ (by decide),ptr]; exact BitVec.add_zero _) (by omega) (by omega)
+  refine ⟨t,(((run.trans br).trans rx).trans ry).trans rt,by rw [pt,py,BitVec.add_assoc]; rfl,
+    ?_, (show RegsPreserved [.x6,.x7] s y from fun r hr => (gy r).trans (gx' r hr)).trans gt
+      (by decide) (by decide),sy.frame (fun q => (mx q).trans (mw q)) mt⟩
+  rw [ht,sy.1 _ (by omega) (by omega),if_neg (by unfold linkAddr; omega),
+    if_neg (by unfold linkAddr; omega),← head]
+  simp only [MachineState.getHalfword,mx,mw]
+
+theorem publish7_data (hc : CodeAt im pc publishCode7) (s : MachineState)
+    (hp : s.pc = pc) (p eb j : Nat) (xs : List Nat)
+    (pa : p % 4 = 0) (ea : eb % 8 = 0) (sep : eb+24*(j+1) ≤ p) (hz : p+4 ≤ MEMORY_BYTES)
+    (ptr : s.getReg .x28 = BitVec.ofNat 64 p) (base : s.getReg .x16 = BitVec.ofNat 64 eb)
+    (idx : s.getReg .x15 = BitVec.ofNat 64 (j+1)) (hj : j < 65535)
+    (q : Queue s p eb xs) (le : ∀ k ∈ xs, k < j) :
+    ∃ t, Steps im s (if xs = [] then 7 else 13) (if xs = [] then 7 else 13) t ∧
+      t.pc = pc+56 ∧ RegsPreserved [.x6,.x7] s t ∧
+      MemEqOutside [(eb,eb+24*j),(p-p%8,p-p%8+8)] s t ∧ Publish s t p eb j ∧ Payload s t eb (j+1) := by
+  let k := hd1 xs.reverse
+  let h := hd1 xs
+  have hk : k ≤ j := hd1_lt fun i hi => le i (List.mem_reverse.mp hi)
+  have hh : h ≤ j := hd1_lt le
+  have z (l : List Nat) : hd1 l = 0 ↔ l = [] := by cases l <;> simp [hd1]
+  have z1 : k = 0 ↔ xs = [] := by simp [k,z]
+  have z2 : h = 0 ↔ xs = [] := z xs
+  obtain ⟨u,ru,pu,head,gu,mu⟩ := link_run7 hc s hp p eb j h k pa ea sep hz ptr base idx
+    q.1 q.2.1 hk (z1.trans z2.symm)
+  obtain ⟨v,rv,pv,v7,gv,mv⟩ := slot_pack7 hc u pu (j+1) h (by omega) (by omega)
+    ((gu _ (by decide)).trans idx) head
+  have gv' : RegsPreserved [.x6,.x7] s v := gu.trans gv (by decide) (by decide)
+  have hf : fetch im v = some (.base (.SW .x28 .x7 0)) :=
+    (CodeAt.fetch_at hc 13 0x007e2023#32 rfl v pv).trans rfl
+  obtain ⟨t,rt,pt,gt,mt⟩ := storeWord v hf (p := p)
+    (by rw [gv' _ (by decide),ptr]; exact BitVec.add_zero _) v7 pa hz
+  have st := mt.frame (s := u) (t := t) mv (fun _ => rfl)
+  have f (a : Nat) (ha : a%2 = 0) (az : a < MEMORY_BYTES) (lo : eb+24*j ≤ a) :
+      (u.getHalfword (BitVec.ofNat 64 a)).toNat = (s.getHalfword (BitVec.ofNat 64 a)).toNat := by
+    split at mu
+    · rw [MachineState.getHalfword,mu]; rfl
+    · rw [mu.1 a ha az,if_neg (by unfold linkAddr; omega),if_neg (by unfold linkAddr; omega)]
+  refine ⟨t,?_,by rw [pt,pv,BitVec.add_assoc]; rfl,
+    fun r hr => (gt r).trans (gv' r hr),?_,⟨?_,?_,?_,?_⟩,?_⟩
+  · have step := (ru.trans rv).trans rt; simp only [z1,z2] at step
+    split <;> rename_i hl <;> simpa [hl] using step
+  · intro a ha; rw [st.2 a (ha (p-p%8,p-p%8+8) (by simp))]
+    split at mu
+    · exact mu a
+    · have h' : a.toNat < eb ∨ eb+24*j ≤ a.toNat := ha (eb,eb+24*j) (by simp)
+      apply mu.2; unfold linkAddr; omega
+  · rw [st.1 p (by omega) (by omega),if_pos rfl,q.1]
+    change _ = if h = 0 then j+1 else h; split <;> omega
+  · rw [st.1 _ (by omega) (by omega),if_neg (by omega),if_pos rfl]
+    rw [Nat.add_comm, Nat.add_mul_div_left _ _ (by decide),Nat.div_eq_of_lt (by split <;> omega)]; omega
+  · intro a ha az lo far; apply BitVec.eq_of_toNat_eq
+    rw [st.1 a ha az,if_neg (by omega),if_neg (by omega),f a ha az (by omega)]
+  · intro i hi
+    rw [fld_half _ _ _ ea (by omega),fld_half s _ _ ea (by omega),q.2.1,
+      st.1 _ (by omega) (by omega),if_neg (by omega),if_neg (by omega)]
+    change _ = if k = i+1 then _ else _
+    split at mu
+    · rw [if_neg (by omega),MachineState.getHalfword,mu]; rfl
+    · rw [mu.1 _ (by omega) (by omega)]; unfold linkAddr; split_ifs <;> omega
+  · refine Payload.trans (t := u) ?_ (payload_of_mem ?_)
+    · split at mu
+      · exact payload_of_mem fun a _ _ => mu _
+      · exact patch_payload ea (by omega) hj mu
+    · intro a _ _; have hm : MEMORY_BYTES = 2^24 := rfl
+      apply st.2; rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+
+theorem read_publish_split {idxSub pubSub dst : Word} {w1 w2 w3 : BitVec 32}
+    {o1 o2 o3 : BitVec 21}
+    (hc : CodeAt im pc [w1, w2, w3])
+    (d1 : decodeInstruction w1 = some (.base (.JAL .x29 o1))) (t1 : pc+signExtend21 o1 = idxSub)
+    (d2 : decodeInstruction w2 = some (.base (.JAL .x29 o2))) (t2 : (pc+4)+signExtend21 o2 = pubSub)
+    (d3' : decodeInstruction w3 = some (.base (.JAL .x0 o3))) (t3 : (pc+8)+signExtend21 o3 = dst)
+    (hidx : CodeAt im idxSub indexSubCode) (hpub : CodeAt im pubSub pubSubCode)
+    (s : MachineState) (hp : s.pc = pc)
+    (a m b eb other : Nat) (hm : 0 < m) (hu : m ≤ 2^20)
+    (ba : b%8 = 0) (hi : b+8*m ≤ MEMORY_BYTES)
+    (ea : eb%8 = 0) (lo : 0x700000 ≤ eb) (lo' : 0x700000 ≤ other)
+    (row : RowAt s a m b) (base : s.getReg .x9 = BitVec.ofNat 64 a)
+    (X Y : List PEnt) (st nl nr : Nat)
+    (hl : nl ≤ X.length) (hr : nr ≤ Y.length)
+    (he : st / 2 < if st % 2 = 0 then nl else nr)
+    (par : s.getReg .x17 = BitVec.ofNat 64 (st%2))
+    (ptr : s.getReg .x16 = BitVec.ofNat 64 eb) (idx : s.getReg .x15 = BitVec.ofNat 64 (st/2+1))
+    (small : st/2 < 65535) (fresh : fld 32 s eb (st/2) = 0) :
+    let es := if st%2 = 0 then X else Y
+    let ds := if st%2 = 0 then Y else X
+    let n := if st%2 = 0 then min (st/2) nr else min (st/2+1) nl
+    let v := (es.getD (st/2) default).v
+    let x := v.toNat % m
+    let p := slot b x (st%2)
+    eb+24*(st/2+1) ≤ b → other+24*(if st%2 = 0 then nr else nl) ≤ b →
+    (eb+24*(st/2+1) ≤ other ∨ other+24*(if st%2 = 0 then nr else nl) ≤ eb) →
+    Queues s b m (st%2) eb es (st/2) → Queues s b m (1-st%2) other ds n →
+    InMerkle v ∨ m = 1 → s.getReg .x13 = nodeLo0 v → s.getReg .x14 = nodeLo1 v →
+    ∃ t k, (k = 7 ∨ k = 13) ∧ Steps im s (22+k) (34+k) t ∧ t.pc = dst ∧
+      RegsPreserved [.x6,.x7,.x13,.x14,.x17,.x28,.x29] s t ∧
+      MemEqOutside [(a+24,a+40),(eb,eb+24*(st/2)),(p-p%8,p-p%8+8)] s t ∧
+      Queues t b m (st%2) eb es (st/2+1) ∧ Queues t b m (1-st%2) other ds n ∧
+      (extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 1).toNat = (st+1)%2 ∧
+      extractWord32 (t.getMem (BitVec.ofNat 64 (a+24))) 0 =
+        extractWord32 (s.getMem (BitVec.ofNat 64 (a+24))) 0 ∧
+      Payload s t eb (st/2+1) ∧
+      ∃ xs, (extractWord32 (t.getMem (BitVec.ofNat 64 (a+32))) 0).toNat = hd1 xs ∧
+        Chain 32 t other xs ∧ newP m (X.take nl) (Y.take nr) st = xs.map
+          (fun k => if st%2 = 0 then (st/2,k) else (k,st/2)) := by
+  intro es ds n v x p be be' sep own opp hv low high
+  have mem : MEMORY_BYTES = 2^24 := rfl
+  have ha := row.bound
+  have hn : n ≤ if st%2 = 0 then nr else nl := by unfold n; split <;> omega
+  have lt : x < m := Nat.mod_lt _ hm
+  have bp : b ≤ p ∧ p+4 ≤ b+8*m ∧ p%4 = 0 := by unfold p slot; omega
+  have ev_mask (w : Word) (hw : w.toNat % 2 = 0) : w &&& ~~~1#64 = w := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, hi, decide_true, Bool.true_and]
+    cases i with
+    | zero =>
+      simp [BitVec.getLsbD_eq_getElem, BitVec.getElem_eq_testBit_toNat, Nat.testBit_zero, hw]
+    | succ k => simp [BitVec.getLsbD_ofNat, Nat.testBit_succ]
+  have ev4 : (pc+4) &&& ~~~1#64 = pc+4 :=
+    ev_mask _ (by have := hc.2.1; rw [BitVec.toNat_add]; simp; omega)
+  have ev8 : (pc+8) &&& ~~~1#64 = pc+8 :=
+    ev_mask _ (by have := hc.2.1; rw [BitVec.toNat_add]; simp; omega)
+  have jal29 {u : MachineState} {w : BitVec 32} {off : BitVec 21} (h : fetch im u = some (.base (.JAL .x29 off))) :
+      Steps im u 1 1 ((u.setReg .x29 (u.pc+4#64)).setPC (u.pc+signExtend21 off)) := by
+    have hs : ordinaryStep u (.base (.JAL .x29 off)) =
+        some ((u.setReg .x29 (u.pc+4#64)).setPC (u.pc+signExtend21 off)) := by
+      simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr]
+    exact Steps.step h hs (Steps.refl _)
+  have ret29 {b' : Word} {cd : List (BitVec 32)} (hcd : CodeAt im b' cd) (ix : Nat)
+      (hw : cd[ix]? = some 0x000e8067#32) (u : MachineState) (hpu : u.pc = b'+BitVec.ofNat 64 (4*ix)) :
+      Steps im u 1 1 (u.setPC (u.getReg .x29 &&& ~~~1#64)) := by
+    have hf : fetch im u = some (.base (.JALR .x0 .x29 0#12)) := by
+      rw [CodeAt.fetch_at hcd ix _ hw u hpu]; rfl
+    have hs : ordinaryStep u (.base (.JALR .x0 .x29 0#12)) =
+        some (u.setPC (u.getReg .x29 &&& ~~~1#64)) := by
+      simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12]
+    exact Steps.step hf hs (Steps.refl _)
+  -- 1. jal x29, idxSub -> indexCode -> jalr x0, 0(x29)
+  have f1 : fetch im s = some (.base (.JAL .x29 o1)) :=
+    (CodeAt.fetch_at hc 0 w1 rfl s (by simpa using hp)).trans d1
+  let s1 := (s.setReg .x29 (s.pc+4#64)).setPC (s.pc+signExtend21 o1)
+  have r1 : Steps im s 1 1 s1 := jal29 (w := w1) f1
+  have ps1 : s1.pc = idxSub := by change s.pc+signExtend21 o1 = _; rw [hp]; exact t1
+  have g1 : RegsPreserved [.x29] s s1 := setReg_regsPreserved (clob := [.x29]) (rd := .x29) (by decide) s _
+  have ra1 : s1.getReg .x29 = pc+4 := by
+    change (s.setReg .x29 (s.pc+4#64)).getReg .x29 = _; rw [MachineState.getReg_setReg_eq (by decide),hp]; rfl
+  have ci : CodeAt im idxSub indexCode := by
+    have h := CodeAt.sub hidx 0 13 (by decide)
+    rwa [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h
+  have row1 : RowAt s1 a m b := ⟨row.1, row.2, row.3, row.4, row.5⟩
+  obtain ⟨s2,r2,ps2,oppS,ownS,g2,m2⟩ := index_run ci s1 ps1 a m b (st%2) hm hu (by omega) ba row1
+    ((g1 _ (by decide)).trans base) ((g1 _ (by decide)).trans par) v hv
+    ((g1 _ (by decide)).trans low) ((g1 _ (by decide)).trans high)
+  have r3 := ret29 hidx 13 rfl s2 ps2
+  let s3 := s2.setPC (s2.getReg .x29 &&& ~~~1#64)
+  have ps3 : s3.pc = pc+4 := by change s2.getReg .x29 &&& ~~~1#64 = _; rw [g2 _ (by decide),ra1]; exact ev4
+  have g13 : RegsPreserved [.x6,.x7,.x13,.x14,.x28,.x29] s s3 :=
+    g1.trans g2 (by decide) (by decide)
+  have m3 : ∀ q, s3.getMem q = s.getMem q := m2
+  -- 2. jal x29, pubSub -> headCode ++ stateCode ++ publishCode7 -> jalr x0, 0(x29)
+  have f4 : fetch im s3 = some (.base (.JAL .x29 o2)) :=
+    (CodeAt.fetch_at hc 1 w2 rfl s3 ps3).trans d2
+  let s4 := (s3.setReg .x29 (s3.pc+4#64)).setPC (s3.pc+signExtend21 o2)
+  have r4 : Steps im s3 1 1 s4 := jal29 (w := w2) f4
+  have ps4 : s4.pc = pubSub := by change s3.pc+signExtend21 o2 = _; rw [ps3]; exact t2
+  have g4 : RegsPreserved [.x29] s3 s4 := setReg_regsPreserved (clob := [.x29]) (rd := .x29) (by decide) s3 _
+  have ra2 : s4.getReg .x29 = pc+8 := by
+    change (s3.setReg .x29 (s3.pc+4#64)).getReg .x29 = _
+    rw [MachineState.getReg_setReg_eq (by decide),ps3,BitVec.add_assoc]; rfl
+  have ch : CodeAt im pubSub headCode := by
+    have h := CodeAt.sub hpub 0 1 (by decide)
+    rwa [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at h
+  have cs : CodeAt im (pubSub+4) stateCode := CodeAt.sub hpub 1 3 (by decide)
+  have cp : CodeAt im (pubSub+16) publishCode7 := CodeAt.sub hpub 4 14 (by decide)
+  obtain ⟨s5,r5,ps5,head,g5,m5⟩ := head_run ch s4 ps4 _ ((g4 _ (by decide)).trans oppS)
+    (by unfold slot; omega) (by unfold slot; omega)
+  have m4 : ∀ q, s4.getMem q = s.getMem q := m3
+  have eq5 : ∀ q, s5.getMem q = s.getMem q := fun q => (m5 q).trans (m4 q)
+  have h16 : (s5.getReg .x7).toNat < 2^16 := by rw [head]; exact BitVec.isLt _
+  have head : (s5.getReg .x7).toNat = (s.getHalfword (BitVec.ofNat 64 (slot b x (1-st%2)))).toNat := by
+    simpa only [MachineState.getHalfword,m4] using head
+  have g14 : RegsPreserved [.x6,.x7,.x13,.x14,.x28,.x29] s s4 :=
+    g13.trans g4 (by decide) (by decide)
+  have g15 : RegsPreserved [.x6,.x7,.x13,.x14,.x28,.x29] s s5 :=
+    g14.trans g5 (by decide) (by decide)
+  obtain ⟨u,r6,pu,first,next,cnt,g6,m6⟩ := state_run cs s5 ps5 a (st%2) row.align row.bound
+    (by omega) ((g15 _ (by decide)).trans base) ((g15 _ (by decide)).trans par) h16
+  have keep (q : Word) (hq : 0x700000 ≤ q.toNat) : u.getMem q = s.getMem q :=
+    (m6 q (by simp; omega)).trans (eq5 q)
+  have own' := own.low lo (by omega) hi (by omega) keep
+  have opp' := opp.low lo' (by omega) hi (by omega) keep
+  have g4u : RegsPreserved [.x7,.x17] s4 u := g5.trans g6 (by decide) (by decide)
+  have gu : RegsPreserved [.x6,.x7,.x13,.x14,.x17,.x28,.x29] s u :=
+    g15.trans g6 (by decide) (by decide)
+  have u28 : u.getReg .x28 = BitVec.ofNat 64 p :=
+    (g6 _ (by decide)).trans ((g5 _ (by decide)).trans ((g4 _ (by decide)).trans ownS))
+  rw [BitVec.add_assoc] at pu
+  obtain ⟨s7,r7,ps7,g7,m7,write,data⟩ := publish7_data cp u pu p eb (st/2) _ bp.2.2 ea (by omega)
+    (by omega) u28 ((gu _ (by decide)).trans ptr) ((gu _ (by decide)).trans idx)
+    small (own' x lt) (fun _ h => List.mem_range.mp (List.mem_filter.mp h).1)
+  have r8 := ret29 hpub 18 rfl s7 (by rw [ps7,BitVec.add_assoc]; rfl)
+  let s8 := s7.setPC (s7.getReg .x29 &&& ~~~1#64)
+  have ps8 : s8.pc = pc+8 := by
+    change s7.getReg .x29 &&& ~~~1#64 = _
+    rw [g7 _ (by decide),g4u _ (by decide),ra2]; exact ev8
+  -- 3. jal x0, dst
+  have f9 : fetch im s8 = some (.base (.JAL .x0 o3)) :=
+    (CodeAt.fetch_at hc 2 w3 rfl s8 ps8).trans d3'
+  have step9 : ordinaryStep s8 (.base (.JAL .x0 o3)) = some (s8.setPC dst) := by
+    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,ps8]
+    exact congrArg s8.setPC t3
+  have r9 : Steps im s8 1 1 (s8.setPC dst) := Steps.step f9 step9 (Steps.refl _)
+  let t := s8.setPC dst
+  have mt : ∀ q, t.getMem q = s7.getMem q := fun _ => rfl
+  have mu : MemEqOutside [(a+24,a+40)] s u := fun q hq => (m6 q hq).trans (eq5 q)
+  have far (i : Nat) (hi' : i < if st%2 = 0 then nr else nl) :
+      fld 32 t other i = fld 32 u other i := by
+    unfold fld lw; rw [mt,m7]
+    simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+    rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+  have below (d : Nat) (hd : d ≤ 32) :
+      t.getMem (BitVec.ofNat 64 (a+d)) = u.getMem (BitVec.ofNat 64 (a+d)) := by
+    rw [mt]; apply m7
+    simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
+    rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+  have hq := opp _ lt
+  have links : Chain 32 u other (inResidue m ds (List.range n) x) := by
+    refine Chain.congr ?_ hq.2.2
+    intro i hi'
+    have il := List.mem_range.mp (List.mem_filter.mp hi').1
+    have : i < 65536 := by unfold n at il; split at il <;> omega
+    unfold fld lw; rw [m6,eq5]
+    simp only [List.mem_singleton,forall_eq]
+    rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+  have eqP := newP_read_mod (m := m) hl hr he
+  have all := (((((((r1.trans r2).trans r3).trans r4).trans r5).trans r6).trans r7).trans r8).trans r9
+  have write' : Publish u t p eb (st/2) := ⟨write.1, write.2, write.3, write.4⟩
+  refine ⟨t,if inResidue m es (List.range (st/2)) x = [] then 7 else 13,by split <;> simp,?_,rfl,
+    gu.trans g7 (by decide) (by decide),?_,
+    publish_queues ba (by omega) be hi hm own' ?_ write',
+    write'.sibling opp' ba hi (by omega) be (fun i h => far i (by omega)),
+    by rw [below _ (by decide),next]; omega,by rw [below _ (by decide),cnt,eq5],?_,
+    inResidue m ds (List.range n) x,by rw [below _ (by decide),first,head,hq.1],
+    Chain.congr ?_ links,eqP⟩
+  · convert all using 1 <;> split <;> omega
+  · intro q h
+    rw [mt]
+    exact (m7 q (fun r hr => h r (List.mem_cons_of_mem _ hr))).trans
+      (mu q (fun r hr => h r (by simp only [List.mem_singleton] at hr; subst r; simp)))
+  · unfold fld lw at fresh ⊢
+    rw [keep _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega),fresh]
+  · refine Payload.trans (payload_of_mem ?_) data
+    intro a' h' z'; apply keep; rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+  · intro i h
+    apply far
+    have hh := mem_newP (b := m) (X := X.take nl) (Y := Y.take nr) (s := st)
+      (p := if st%2 = 0 then (st/2,i) else (i,st/2)) (by rw [eqP]; exact List.mem_map_of_mem h)
+    split <;> rename_i h0 <;> simp [h0] at hh <;> omega
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Packed

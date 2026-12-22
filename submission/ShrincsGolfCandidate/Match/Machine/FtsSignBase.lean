@@ -1,4 +1,5 @@
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): the controller's last jump goes to the setup at 0x4c98.
+-- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `controller[77]` (0x5304) calls `ownerMain` at `0x4a64` (`0xf60ff0ef#32`).
+-- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -13,7 +14,6 @@ import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.DigCw
 
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -25,7 +25,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
-
 
 theorem getMem_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {n : Nat} (hn : n < 2 ^ 64)
     (hd : ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) : t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=
@@ -51,7 +50,6 @@ theorem cost_steps {k y K : Nat} (h : y ≤ K) : Cost ⟨k, y, 0, 0⟩ K 0 := by
 theorem cost_mono {c : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h : Cost c K₁ B₁) (hK : K₁ ≤ K₂) (hB : B₁ ≤ B₂) : Cost c K₂ B₂ := by
   simp only [Cost] at *; omega
 
-
 def gSlot (r : Nat) : Nat := if r = 14 then 1 else 0
 def eEnd : Nat → Nat
   | 0 => 0
@@ -76,7 +74,6 @@ theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwne
   · rw [if_neg (by omega), if_pos rfl]; exact lt_min h1 (h2 1)
   · rw [if_neg (by omega), if_neg (by omega)]; exact h2 _
 
-
 open Survive (rankBase roundCap RO_F_ROUNDS RO_F_R1_SYN RO_F_R1_SYN_CAP)
 
 set_option maxHeartbeats 1000000
@@ -98,9 +95,9 @@ def controller : List (BitVec 32) := [
   0x00ffe2b7#32, 0xfa028293#32, 0x00ffe7b7#32, 0xf9078793#32, 0x002c1313#32, 0x006282b3#32,
   0x0002c303#32, 0x0012c383#32, 0x0022ce03#32, 0x0032ce83#32, 0x000012b7#32, 0x2462b023#32,
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
-  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c0000ef#32,
+  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0xf60ff0ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0xfa0ff06f#32]
+  0xec0b50e3#32, 0x935ff06f#32]
 
 theorem controller_length : controller.length = 86 := rfl
 abbrev At (im : Image) := CodeAt im 0x51d0 controller

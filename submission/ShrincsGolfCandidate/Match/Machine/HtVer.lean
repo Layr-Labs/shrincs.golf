@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (v234, copy: end pointer for row copies and one final nibble mask in the verifier fold, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 B unchanged, VF_OWN -5,065
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, CL-c: exact per-role chain budgets in the merged chain loop, proof only; ours): walkBudget/prefixBudget per role (22 + save cost + 25 d)
 -- Modified 2026-12-19 (Yukon, TL: the verifier fold's ten unrolled tree-word stores become a 3-word loop and the fold tail and boot code shift up 7 words; idea: RKursatV, submission 0ba8e4cd): verify 9,584 -> 9,556 B, VF_OWN +80
@@ -100,8 +100,8 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
   have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
   have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
   have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 801 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 801).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+    have link := CodeAt.sub codeAt_routines 800 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 800).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -504,7 +504,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 170 ∧
+  k+16 ≤ 171 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (foldWords[j+3]? = some 0x0008d503#32 ∧
     symRun {} (foldPiece (j+4) 3) (foldPC (j+4)) 3 = some (seqResult ptrStep.res k)) ∧
@@ -519,7 +519,7 @@ theorem checkedStep (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) : stepCheck
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 170) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 171) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

@@ -18,15 +18,7 @@ import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgVmSafe` -/
 section
-/-!
-# Scoped VM-safe execution (`S54KgVmSafe.lean`)
-
-Provides `SafeSteps` (memory accesses stay outside `[VM_LO, VM_HI)`) and inductive `SafeSimRun0` /
-`SafeSimRun` (with `SafeHash` on oracle queries) **without modifying `Rv.lean` or `S2795/Machine/Base.lean`**,
-so `Verify*` and `Sign*` proofs remain completely untouched.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 
@@ -39,7 +31,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 abbrev VM_LO : Nat := 0xf80000
 abbrev VM_HI : Nat := 0xfc0000
 
-/-- A memory address outside the VM's private `[0xf80000, 0xfc0000)` window. -/
 def SafeWord (a : Word) : Prop := a.toNat < VM_LO ∨ VM_HI ≤ a.toNat
 
 def safeWordBool (a : Word) : Bool := decide (a.toNat < VM_LO) || decide (VM_HI ≤ a.toNat)
@@ -73,7 +64,6 @@ theorem safeAccessValid_of_align8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ ME
   have hn : (BitVec.ofNat 64 a).toNat = a := bv_ofNat_toNat_of_lt (by omega)
   exact safeAccessValid_of_nat _ 8 (by omega) (by omega) (by unfold SafeWord; omega)
 
-/-- A guest instruction whose data memory access (if any) stays outside `[0xf80000, 0xfc0000)`. -/
 def SafeInstr (s : MachineState) : Instruction → Prop
   | .base i =>
     match memAccess s i with
@@ -82,7 +72,6 @@ def SafeInstr (s : MachineState) : Instruction → Prop
   | .word _ _ _ _ => True
   | .sraiw _ _ _ => True
 
-/-- A guest `HASH` ecall whose input and output buffers stay outside `[0xf80000, 0xfc0000)`. -/
 def SafeHash (s : MachineState) : Prop :=
   ((s.getReg .x10).toNat + (s.getReg .x11).toNat ≤ VM_LO ∨ VM_HI ≤ (s.getReg .x10).toNat) ∧
   ((s.getReg .x12).toNat + 32 ≤ VM_LO ∨ VM_HI ≤ (s.getReg .x12).toNat)
@@ -94,7 +83,6 @@ theorem SafeInstr_setPC {s : MachineState} {pc : Word} {i : Instruction} (h : Sa
   | word _ _ _ _ => trivial
   | sraiw _ _ _ => trivial
 
-/-- Multi-step execution where every instruction's memory access stays outside `[VM_LO, VM_HI)`. -/
 inductive SafeSteps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where
   | refl (s : MachineState) : SafeSteps image s 0 0 s
   | step {s t u : MachineState} {i : Instruction} {k c : Nat}
@@ -143,8 +131,6 @@ theorem SafeSteps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
       some ((s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
-
-/-! ### Safe symbolic execution (`Oblig.holdsSafe`, `symRun_safe_sound`, `symRun_safe_reloc`) -/
 
 end ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 
@@ -212,7 +198,6 @@ theorem classify_safe {i : Instruction} {m : Micro} (h : classify i = some m)
   | word _ _ _ _ => trivial
   | sraiw _ _ _ => trivial
 
-/-- Compile-time check that any constant (`a.base = none`) memory access in `symMicro` is safe. -/
 def symMicroConstSafe (σ : SymState) : Micro → Bool
   | .load _ _ rs off =>
     let a := norm (mkAdd (σ.regs.get rs) (.c off))
@@ -454,8 +439,6 @@ theorem symRun_safe_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)
       SymState.toState_setPC_base]
   rw [hstart, hend] at hrel
   exact hrel
-
-/-! ### Inductive `SafeSimRun0` and `SafeSimRun` -/
 
 def headQBase {β : Type} : OracleComp HashSpec β → Option (Query × (BitVec 256 → OracleComp HashSpec β))
   | .pure _ => none
@@ -701,8 +684,6 @@ theorem SafeSimRun.steps_run {image : Image} {s t : MachineState} {k cyc m M : N
     (hM : k + m ≤ M) : SafeSimRun image s ideal M P :=
   (hr.steps_then hs).conseq hM fun _ _ _ ⟨_, hp, _, hc⟩ _ => hc ▸ hp
 
-/-! ### PC-guarded safe multi-step execution (`PSteps`) -/
-
 inductive PSteps (image : Image) (P : Word → Prop) : MachineState → Nat → Nat → MachineState → Prop where
   | refl (s : MachineState) : PSteps image P s 0 0 s
   | step {s t u : MachineState} {i : Instruction} {k c : Nat}
@@ -757,8 +738,6 @@ theorem PSteps.of_jr {image : Image} {P : Word → Prop} {s : MachineState} {rs1
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact PSteps.step hf hs trivial hp (PSteps.refl _)
 
-/-! ### Symbolic execution soundness into `PSteps` -/
-
 theorem PSteps.relocate {image : Image} {P : Word → Prop} {sub : List (BitVec 32)} {pc : Word}
     (hcode : CodeAt image pc sub) (hindep : allPcIndep sub = true)
     (hP : ∀ j < sub.length, P (pc + BitVec.ofNat 64 (4 * j)))
@@ -805,14 +784,8 @@ theorem PSteps.relocate {image : Image} {P : Word → Prop} {sub : List (BitVec 
 end ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgImg` -/
 section
 set_option Elab.async false
-
-/-!
-# Native `S = 2,754` Keygen Guest Image (`S54KgImg.lean`)
-Native code: 1210 words (4840 B) + 80 B data = 4920 B.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -1239,7 +1212,6 @@ theorem codeAt_ms_read : CodeAt s54KgImage S54_PC_ms_read CODE_ms_read := by
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgVmSpec` -/
 section
 set_option compiler.extract_closed false
 set_option Elab.async false
@@ -1247,7 +1219,7 @@ set_option Elab.async false
 set_option maxRecDepth 16000
 set_option maxHeartbeats 1600000
 
-section -- S54KgVmSpec
+section
 /-!
 # Compressed-Code RV64IM VM Specification for `S = 2,754` Keygen (`S54KgVmSpec.lean`)
 
@@ -1449,7 +1421,6 @@ theorem emuKeygen_codeLen : vmKgCode.length = 150 := by decide +kernel
 theorem emuKeygen_dataLen : vmKgData.length = 2496 := by decide +kernel
 theorem emuKeygen_dataBase : dataBase emuKeygenImage = 0xfff640 := by decide +kernel
 
-/-- The tail of `vmKgData` starting at `0xffffb0` is identically `s54KgData`. -/
 theorem vmKgData_tail (s : MachineState) :
     s.writeBytesAsWords 0xffffb0#64 (vmKgData.drop 2416) =
       s.writeBytesAsWords 0xffffb0#64 s54KgData := by
@@ -1478,8 +1449,7 @@ abbrev PC_HD_HIT : Word := PV 80
 abbrev PC_BOOT_DONE : Word := PV 84
 abbrev PC_ZERO_BLOB : Word := PV 86
 abbrev PC_VM_FETCH : Word := PV 90
-/-- Both decoder paths return through the JAL at word 55. Its link in `x21`
-    anchors the interpreter's dispatch and guest jump calculations. -/
+
 abbrev PC_DECODE_LINK : Word := PV 56
 abbrev PC_HANDLERS_BASE : Word := PV 108
 abbrev PC_VM_BR_TAKEN : Word := PV 110
@@ -1874,7 +1844,6 @@ def vmImmediate (tImm : List Byte) (st : BitSt) : Option (Word × BitSt) := do
   else
     some ((BitVec.ofNat 8 sym).signExtend 64, st')
 
-/-- The address of each tag also encodes the mask selecting the copy length. -/
 def lzLen (op tag : Nat) : Nat :=
   (BitVec.ofNat 64 op &&& BitVec.ofNat 64 (VM_DATA_BASE + tag)).toNat
 
@@ -1996,8 +1965,6 @@ theorem vmDecodeKg_eq : vmDecodeKg = some s54KgUops64 :=
   (kgDecodePart6 230).trans <|
   kgDecodeLast
 
-/-! ### Micro-op decoding & kernel-checked equivalence to `kgOptCode` -/
-
 def uopOp (u : BitVec 64) : Nat := (u.extractLsb' 0 8).toNat
 def uopBase (u : BitVec 64) : Nat := uopOp u - uopOp u % 2
 def uopUseImm (u : BitVec 64) : Bool := decide (uopOp u % 2 = 1)
@@ -2028,8 +1995,6 @@ def uopCommutative : BinOp → Bool
 /-- JAL targets use the handler base as a common origin. -/
 def guestPC (idx : Nat) : Word := BitVec.ofNat 64 (4096 + 4 * idx)
 abbrev jumpOrigin : Word := 0x1740#64
-
-/-- Canonical positions for guest registers, with adjacent slots for biased copies. -/
 
 def vmSlot : Reg → Nat
   | .x0 => 0
@@ -2141,23 +2106,13 @@ theorem kgUops_ok_get (idx : Nat) (h : idx < s54KgCode.length) :
   exact hall _ hmem
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
-end -- S54KgVmSpec
+end
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgVmExec` -/
 section
 set_option Elab.async false
 
-section -- VmExec
-/-!
-# RV64IM Bytecode VM v2.4 Execution Verification (`VmExec.lean`)
-
-Verifies `emuKeygenImage`'s 150-word VM interpreter loop (`PV 90 .. PV 149`):
-- 7-bit direct handler word offsets (no JTAB table or `x19` register);
-- `emu_ordinary_step`: any cold guest instruction in `s54KgImage` is simulated
-  in `≤ 30` host steps and `≤ 30` host cycles;
-- `emu_ecall_pre`, `emu_hash_post`, `emu_hash_input_eq`: cold guest `ECALL` (`HASH`/`HALT`).
--/
+section
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -2168,8 +2123,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 set_option linter.unusedSimpArgs false
-
-/-! ### VM memory layout & `HostMatches s54KgUops64` invariant -/
 
 private theorem uopCommutative_sound {op : BinOp} (h : uopCommutative op = true)
     (a b : Word) : op.eval a b = op.eval b a := by
@@ -2187,7 +2140,6 @@ private theorem uopCommutative_sound {op : BinOp} (h : uopCommutative op = true)
 abbrev VM_UOPS : Word := 0xf80000#64
 abbrev VM_REGS : Word := 0xf825d0#64
 
-/-- Guest / VM-host correspondence invariant at `PC_VM_FETCH`. -/
 structure HostMatches (uops : List (BitVec 64))
     (h g : MachineState) : Prop where
   pcH   : h.pc = PC_VM_FETCH
@@ -2251,8 +2203,6 @@ theorem HostMatches.readBuffer_eq {uops h g} (hm : HostMatches uops h g)
     rcases hs with h1 | ⟨h1, _⟩ <;> (simp only [VM_LO, VM_HI] at *; omega)
   rw [hm.getByte_eq hsa]
 
-/-! ### Code slice & `shrincs_block` witnesses -/
-
 theorem codeAt_vmKg : CodeAt emuKeygenImage 0x1000#64 vmKgCode :=
   ⟨by decide, by decide, by decide, List.prefix_rfl⟩
 
@@ -2294,8 +2244,6 @@ private theorem setReg_x10_setPC_getReg_ne (s : MachineState) (v p : Word) {r : 
 private theorem setReg_setPC_getMem (s : MachineState) (r : Reg) (v p a : Word) :
     ((s.setReg r v).setPC p).getMem a = s.getMem a := by
   cases r <;> rfl
-
-/-! ### Pointer arithmetic & disjointness lemmas -/
 
 private theorem extractByte_eq_extractLsb (u : BitVec 64) (bo : Nat) :
     extractByte u bo = u.extractLsb' (8 * bo) 8 := by
@@ -2415,8 +2363,6 @@ private theorem zext_extractByte_eq (u : BitVec 64) (bo : Nat) :
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.zeroExtend_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
 
-/-! ### Fetch-Decode-Dispatch (`PV 90 .. PV 107` -> handler) -/
-
 theorem step_fetch_disp {h g : MachineState} {idx : Nat} {u : Word} {rd rs1 rs2 : Reg}
     (hm : HostMatches s54KgUops64 h g)
     (hpc_idx : 0x1000 ≤ g.pc.toNat ∧ g.pc.toNat % 4 = 0 ∧ (g.pc.toNat - 0x1000) / 4 = idx)
@@ -2535,8 +2481,6 @@ theorem step_fetch_disp {h g : MachineState} {idx : Nat} {u : Word} {rd rs1 rs2 
     h3_pc, h2_s0, h2_s1, ?_, h2_s4, h3_t2, h2_a0, h2_a1, h2_t3, h2_t6, fun a => h2_mem a⟩
   change h2.getReg .x18 + 4#64 = g.pc + 4#64; rw [h2_s2]
 
-/-! ### Writeback (`PC_VM_WB`) & Branch-Taken (`PC_VM_BR_TAKEN`) -/
-
 theorem step_vm_wb {h h0 g : MachineState} {rd : Reg} {val newpc : Word}
     (hm0 : HostMatches s54KgUops64 h0 g)
     (hpc : h.pc = PC_VM_WB)
@@ -2630,8 +2574,6 @@ theorem step_vm_br_taken {h h0 g : MachineState} {imm : Word}
     regsH := fun r => (h1_mem _).trans (hm0.regsH r)
     memH := fun a ha => (h1_mem a).trans (hm0.memH a ha) }
 
-/-! ### Handler dispatchers with shared load, ALU, store and branch paths -/
-
 private theorem step_j_at {k : Nat} {w : BitVec 32} {tgt : Word} {off : BitVec 21} {h : MachineState}
     (hw : vmKgCode[k]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x0 off)))
     (hpc : h.pc = PV k) (htgt : PV k + signExtend21 off = tgt) :
@@ -2683,7 +2625,6 @@ private theorem kg_load_rhs_zero {h g : MachineState} {u : Word}
     h.getReg .x11 = 0#64 := by
   simpa only [hnu, Bool.false_eq_true, ↓reduceIte, getReg_x0_eq_zero] using ha
 
-/-- Each load falls through a one-cycle ALU operation and its jump to writeback. -/
 private def kgLoadTail : LoadKind → BinOp
   | .d => .sll
   | .wu => .srl
@@ -2696,7 +2637,6 @@ private theorem kgLoadTail_zero (lk : LoadKind) (v : Word) :
   | wu => exact BitVec.ushiftRight_zero v
   | _ => exact BitVec.or_zero (x := v)
 
-/-- The ALU writes the value that the load has just installed. -/
 private theorem kg_load_double_write (s : MachineState) (v : Word) :
     (s.setReg .x10 v).setReg .x10 v = s.setReg .x10 v := by
   cases s
@@ -2881,8 +2821,6 @@ private theorem kg_prepend_store {k cyc : Nat} {sk sk' : StoreKind}
   rw [h2mem, hreg, hreg]
   exact Eq.trans (by unfold h1; cases sk' <;> rfl) (collapse' a)
 
-/-- A store that falls into an ALU handler: the handler overwrites `x10` and jumps to the writeback
-test, which returns to fetch because the destination byte in `x28` is zero. -/
 private theorem kg_wb_store {k : Nat} {sk : StoreKind} {op : BinOp}
     (hok : kgHasStore k sk = true) (halu : aluHandlerOk (k + 1) op 1 = true) :
     KgStoreRun k sk 4 := by
@@ -2946,7 +2884,6 @@ private def firstTest (k : Nat) (op : CmpOp) : Bool :=
     | _ => false
   | _ => false
 
-/-- Misses fall through one ALU handler. The zero destination discards the result. -/
 def BranchRun (k : Nat) (op : CmpOp) : Prop :=
   ∀ h : MachineState, h.pc = PV k →
     ∃ n v, n ≤ 4 ∧ Steps emuKeygenImage h n n
@@ -3417,7 +3354,6 @@ theorem emu_ecall_pre {h g : MachineState}
     · exact hd_a1
     · change hd.getMem (hd.getReg .x9 + 144#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x12
 
-/-- Complete `HASH` ecall simulation across `writeHash` + fallthrough `MULHU; j VM_WB; beq t3, zero, VM_FETCH`. -/
 theorem emu_hash_post {h h0 g : MachineState} (ans : BitVec 256)
     (hm : HostMatches s54KgUops64 h0 g)
     (hpc : h.pc = PV 136)
@@ -3565,14 +3501,13 @@ theorem emu_hash_input_eq {h h0 g : MachineState}
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 
-end -- VmExec
+end
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgVmBoot` -/
 section
 set_option Elab.async false
 
-section -- VmBoot
+section
 /-!
 # RV64IM Bytecode VM v2.5 Boot Unpacker Verification (`VmBoot.lean`)
 
@@ -3593,13 +3528,9 @@ set_option linter.unusedSimpArgs false
 
 private theorem vmKgData_len : vmKgData.length = 2496 := emuKeygen_dataLen
 
-/-! ### Initial states -/
-
 def emuKgInit (sk : SecretKey) : MachineState :=
   ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase emuKeygenImage))
-
-/-! ### Symbolic block witnesses for `CODE_vm_boot` (`PV 0 .. PV 89`) -/
 
 shrincs_block b_boot_init    := symRun {} ((vmKgCode.drop 0).take 3)    (PV 0)   15
 shrincs_block b_bl_chk       := symRun {} ((vmKgCode.drop 3).take 1)    (PV 3)   10
@@ -3644,8 +3575,6 @@ shrincs_block b_hd_ret       := symRun {} ((vmKgCode.drop 82).take 2)   (PV 82) 
 shrincs_block b_boot_done    := symRun {} ((vmKgCode.drop 84).take 2)   (PV 84)  15
 shrincs_block b_zero_blob    := symRun {} ((vmKgCode.drop 86).take 3)   (PV 86)  10
 shrincs_block b_boot_fin     := symRun {} ((vmKgCode.drop 89).take 1)  (PV 89) 10
-
-/-! ### Helper lemmas for `LBU`, `LB`, byte flags, bias, shift, and packing -/
 
 theorem Steps_of_lbu {image : Image} {s : MachineState} {rd rs1 : Reg} {off : BitVec 12}
     (hf : fetch image s = some (.base (.LBU rd rs1 off)))
@@ -3931,8 +3860,6 @@ theorem uops_slot_ne_later (idx i : Nat) (hi : idx < i) (hlt : i < N_UOPS) :
   simp only [VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto hlt
   omega
 
-/-! ### Boot unpacker invariants -/
-
 def BlobAt (h : MachineState) : Prop :=
   ∀ k (hk : k < vmKgData.length), h.getByte (BitVec.ofNat 64 (VM_DATA_BASE + k)) = vmKgData[k]'hk
 
@@ -3985,8 +3912,6 @@ structure BootInv (h h0 : MachineState) (acc : List Word) (st : BitSt) : Prop wh
   zeroTail : ∀ i, acc.length ≤ i → i < N_UOPS →
     h.getMem (VM_UOPS + BitVec.ofNat 64 (8 * i)) = 0#64
   outM     : ∀ a : Word, (a.toNat < VM_LO ∨ 0xf825d0 ≤ a.toNat) → h.getMem a = h0.getMem a
-
-/-! ### 1. `read_bit` (`PV 60 .. PV 69`): shifts next bit into `x11`, returns via `x28` -/
 
 theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : Word}
     (hblob : BlobAt h) (hbs : BitStAt h st)
@@ -4136,8 +4061,6 @@ theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : W
     · change ((h.getReg .x11 <<< ((1#64 : Word).toNat % 64)) ||| (h.getReg .x19 &&& 1#64)) = _
       rw [hbs.s3, hand1]; rfl
 
-/-! ### 2. `read_bits` (`PV 70 .. PV 75`): count in `x10` (`k ≥ 1`), result in `x10` -/
-
 theorem step_read_bits_aux :
     ∀ k (_hk : 0 < k) (_hklt : k < 64) (acc : Nat) (_hacc : acc < 2 ^ (64 - k))
       {h : MachineState} {st st' : BitSt} {val : Nat},
@@ -4274,8 +4197,6 @@ theorem step_read_bits {h : MachineState} {k val : Nat} {st st' : BitSt} {retpc 
     rw [h2_ra, h1_ra]; exact hret
   · change h2.getReg .x11 = _; exact h2_a1
 
-/-! ### 3. `huff_dec` (`PV 72 .. PV 83`) & `huff_reg` (`PV 71`) -/
-
 private def sumBytes : List Byte → Nat
   | [] => 0
   | b :: bs => b.toNat + sumBytes bs
@@ -4396,7 +4317,7 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
         rw [Bool.eq_iff_iff, decide_eq_true_eq, decide_eq_true_eq]
         omega
       by_cases hhit : code * 2 + bit < cb.toNat
-      · -- HIT branch
+      ·
         simp only [hhit, ↓reduceIte] at hcall
         have hord_lt : idx + (code * 2 + bit) < 256 := by
           simp only [sumBytes] at hsum; omega
@@ -4509,7 +4430,7 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
               rw [h6_ra]; exact hret
             · simp only [Bool.false_eq_true, ↓reduceIte]
               exact h6_a0
-      · -- MISS branch
+      ·
         simp only [hhit, ↓reduceIte] at hcall
         have h4_pc : h4.pc = PV 74 := by
           simp only [h4, Result.toState_pc, b_hd_cmp.res, E.eval, BinOp.eval, CmpOp.eval]
@@ -4652,8 +4573,6 @@ theorem step_huff_reg {h : MachineState} {st st' : BitSt} {sym : Nat} {retpc : W
     revert v
     decide +kernel
 
-/-! ### 4. Biased LZ77 copy loop (`PV 18 .. PV 25` → `PV 3`) -/
-
 private theorem uops_dword_valid (idx : Nat) (hi : idx < N_UOPS) :
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx)) 8 = true := by
   apply accessValid_of_nat _ 8
@@ -4758,8 +4677,6 @@ private theorem step_lz_cp {h0 : MachineState} (bias : Word) (dist : Nat) (hd_po
       exact ⟨h2, Steps.of_eq (st1.trans st2) (by dsimp only [b_lz_cp.res]; ring) (by dsimp only [b_lz_cp.res]; ring),
         h2_pc, h2_inv, by simp only [List.length_cons] at h2_len; omega⟩
 
-/-! ### 5. Literal branch (`PV 26 .. PV 59` → `PV 3`) -/
-
 private theorem boot_slot_valid (idx : Nat) (hi : idx < N_UOPS) :
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx)) 1 = true ∧
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx) + 1#64) 1 = true ∧
@@ -4769,7 +4686,6 @@ private theorem boot_slot_valid (idx : Nat) (hi : idx < N_UOPS) :
     (VM_UOPS + BitVec.ofNat 64 (8 * idx)).toNat % 8 = 0 :=
   uop_ptr_valid idx hi
 
-/-- Immediate post-fixup (`PV 48 .. PV 57` → `PV 58`). -/
 private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4 st5 : BitSt} {imm0 : Word}
     (hl6_pc : hl6.pc = PV 42) (hl6_blob : BlobAt hl6) (hl6_bs : BitStAt hl6 st4)
     (hl6_s8 : hl6.getReg .x24 = BitVec.ofNat 64 (flB.toNat &&& 28))
@@ -4951,7 +4867,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
     · rw [if_neg he, if_neg he]
   have hl0_blob : BlobAt hl0 :=
     h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl0_mem, if_neg hne])
-  -- Step L2: rd8 and rs1_8 → reach `PC_L_RS2` (`PV 36`)
+
   have hreach_rs2_entry :
       ∃ hl3 k12, k12 ≤ 350 ∧ Steps emuKeygenImage hl0 k12 k12 hl3 ∧
       hl3.pc = PC_L_RS2 ∧ rd8 < 256 ∧ rs1_8 < 256 ∧
@@ -5178,7 +5094,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
           fun a => by rw [show hr4.getMem a = hl0.getMem a from rfl, hl0_mem, hnoop2]⟩
   obtain ⟨hl3, k12, hk12, st_l12, hl3_pc, hrd_lt, hrs1_lt, hl3_s8, hl3_sp, hl3_s0, hl3_s1, hl3_bs, hl3_mem⟩ := hreach_rs2_entry
   set w12 := replaceByte (replaceByte w0 1 ((BitVec.ofNat 64 rd8).truncate 8)) 2 ((BitVec.ofNat 64 rs1_8).truncate 8)
-  -- Step L3: rs2_8 → reach `PC_L_IMM` (`PV 40`)
+
   have st_rs2chk := vmBlk b_lit_rs2_chk (by decide) hl3 hl3_pc trivial
   set hl4 := b_lit_rs2_chk.res.toState hl3
   have hl4_blob : BlobAt hl4 := h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [show hl4.getMem a = hl3.getMem a from rfl, hl3_mem, if_neg hne])
@@ -5249,7 +5165,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
   set w123 := replaceByte w12 3 ((BitVec.ofNat 64 rs2_8).truncate 8)
   have hw_pack : replaceWord32 w123 1 (imm.truncate 32) = uop :=
     replace_bytes_word_eq_packUop 0#64 opB.toNat rd8 rs1_8 rs2_8 opB.isLt hrd_lt hrs1_lt hrs2_lt imm
-  -- Step L4: immediate → reach `PC_L_NEXT` (`PV 58`)
+
   have st_immchk0 := vmBlk b_lit_imm_chk0 (by decide) hl5 hl5_pc trivial
   set hl6 := b_lit_imm_chk0.res.toState hl5
   have hl6_blob : BlobAt hl6 := h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [show hl6.getMem a = hl5.getMem a from rfl, hl5_mem, if_neg hne])
@@ -5317,7 +5233,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
         · subst he; simp only [↓reduceIte, hi1_mem, show hl6.getMem _ = hl5.getMem _ from rfl, hl5_mem]; exact hw_pack
         · rw [if_neg he, if_neg he, hi1_mem, show hl6.getMem a = hl5.getMem a from rfl, hl5_mem, if_neg he]
   obtain ⟨hl7, k4, hk4, st_l4, hl7_pc, hl7_sp, hl7_s0, hl7_s1, hl7_bs, hl7_mem⟩ := hreach_next
-  -- Step L5: `addi s0, s0, 8; jal x21, boot_loop`
+
   have st_end := vmBlk b_lit_next (by decide) hl7 hl7_pc trivial
   set hl8 := b_lit_next.res.toState hl7
   have hl8_mem : ∀ a, hl8.getMem a = hl7.getMem a := fun _ => rfl
@@ -5355,8 +5271,6 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
     outM := fun a ha => by
       rw [hl8_mem, hl7_mem, if_neg (uops_slot_ne_outside acc.length hacc_lt ha)]
       exact h7_inv.outM a ha }
-
-/-! ### 6. Main boot loop (`PV 3 .. PV 55` → `PV 83`) & `zero_blob` (`PV 86 .. PV 88`) -/
 
 private theorem lzCopyAux_dist_le : ∀ bias dist len acc acc',
     0 < len → lzCopyAux bias dist len acc = some acc' → dist ≤ acc.length ∧ acc'.length = acc.length + len
@@ -5609,7 +5523,7 @@ private theorem step_boot_loop {h0 : MachineState} :
                         step_lz_cp (lzBias opB.toNat flB.toNat) (d0 + 1) (by omega) (lzLen opB.toNat tid) hln_pos
                           hd_le (by omega) hlzc hp_inv rfl hp_t0 hp_t2 hp_s9
                       have st_end := vmBlk b_lz_end (by decide) hcp hcp_pc trivial
-                      -- Route copies through the literal path's JAL, even for the final token.
+
                       set hback := b_lz_end.res.toState hcp
                       have st_link := vmBlk b_link (by decide) hback rfl trivial
                       set h8 := b_link.res.toState hback
@@ -5830,8 +5744,6 @@ theorem step_zero_blob :
           | zero => exact heq (by simp)
           | succ j' => exact hex ⟨j', by omega, by congr 2; omega⟩
 
-/-! ### 7. End-to-end boot theorem `boot_unpack` -/
-
 private theorem writeBytesAsWords_nil (s : MachineState) (base : Word) :
     s.writeBytesAsWords base [] = s := by
   unfold MachineState.writeBytesAsWords; rfl
@@ -6019,8 +5931,7 @@ theorem boot_unpack (sk : SecretKey) :
           rfl
     simp only [h0, emuKgInit, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr), hwb]
     cases r <;> rfl
-  -- Step 1: `b_boot_init` (`PV 0 .. PV 2`)
-  -- The first count of the immediate table supplies the high zero byte of the end address.
+
   have hobl0 : b_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
@@ -6050,11 +5961,10 @@ theorem boot_unpack (sk : SecretKey) :
       zeroTail := fun i _ hilt => getMem_emuKgInit_vm_zero sk _ (by
         simp only [VM_UOPS, VM_LO, VM_HI, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hilt ⊢; omega),
       outM := fun _ _ => rfl }
-  -- Step 2: `step_boot_loop`
+
   obtain ⟨h2, klp, stf, hklp, st_lp, h2_pc, h2_link, h2_inv, _, hpos⟩ :=
     step_boot_loop N_UOPS N_UOPS (by simp) vmDecodeKg_eq h1_inv rfl (fun h => absurd h (by decide))
-  -- Step 3: `b_boot_done` (`PV 84 .. PV 85`)
-  -- The unpacker end pointer already addresses the first free register slot.
+
   have h2_regs : h2.getReg .x9 = 0xf825d0#64 := h2_inv.s1
   have hobl_done : b_boot_done.res.obligs h2 := by
     simp only [Result.obligs, b_boot_done.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h2_regs] <;> decide
@@ -6070,14 +5980,14 @@ theorem boot_unpack (sk : SecretKey) :
     simp only [h3, Result.toState_getMem, b_boot_done.res, memEval, Addr.eval, E.eval, BinOp.eval,
       h2_regs, h2_inv.bs.s2, hpos]
     rfl
-  -- Step 4: `step_zero_blob` (`PV 86 .. PV 88`)
+
   obtain ⟨h4, st_zb, h4_pc, h4_reg, h4_mem⟩ :=
     step_zero_blob KG_BLOB_DWORDS 0 (by decide) (by decide) rfl h3_sp h3_t0
-  -- Step 5: `b_boot_fin` (`PV 89`)
+
   have st_fin := vmBlk b_boot_fin (by decide) h4 h4_pc trivial
   set h5 := b_boot_fin.res.toState h4
   have h5_mem : ∀ a, h5.getMem a = h4.getMem a := fun _ => rfl
-  -- Verify `HostMatches s54KgUops64 h5 (natKgInit sk)`
+
   have hnat_pc : (natKgInit sk).pc = 0x1000#64 := by
     simp only [natKgInit, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
   have hnat_reg : ∀ r : Reg, (natKgInit sk).getReg r = if r = .x2 then 0xffffb0#64 else 0#64 := by
@@ -6152,19 +6062,10 @@ theorem boot_unpack (sk : SecretKey) :
           exact getMem_emuKgInit_vs_natKgInit sk a (fun j hj heq => hz ⟨j, hj, by simpa using heq⟩) }⟩
 
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
-end -- VmBoot
+end
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgLift` -/
 section
-/-! # Guest-to-host lift for the S54 keygen VM
-
-Any `SafeSimRun0 s54KgImage` run of the guest lifts to the host interpreter image
-`emuKeygenImage` with at most `30` host steps and `30` non-oracle host cycles per guest
-step, identical oracle queries and identical compression counts (`emu_steps`,
-`SafeSimRun0.emulate`). Composed with `boot_unpack`, a guest run of the whole keygen ending at
-the halting `ECALL` yields the host `ExecSim` statement (`emu_keygen_sim_of_guest`) and
-`ProgOkP` for any image map installing `emuKeygenImage` (`emu_keygen_ok_of_guest`). -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -6176,7 +6077,6 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGol
 
 set_option maxRecDepth 8000
 
-/-- Multi-step lift of `SafeSteps s54KgImage` into `Steps emuKeygenImage`. -/
 theorem emu_steps {g g' : MachineState} {k c : Nat}
     (hst : SafeSteps s54KgImage g k c g') :
     ∀ {h : MachineState}, HostMatches s54KgUops64 h g →
@@ -6193,7 +6093,6 @@ theorem emu_steps {g g' : MachineState} {k c : Nat}
     obtain ⟨h2, hk2, hc2, hle2, hce2, st2, hm2⟩ := ih hm1
     exact ⟨h2, hk1 + hk2, hc1 + hc2, by omega, by omega, st1.trans st2, hm2⟩
 
-/-- Black-box emulation: any `SafeSimRun0 s54KgImage` proof lifts to `emuKeygenImage`. -/
 theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
@@ -6299,7 +6198,6 @@ private theorem readBuffer_of_mem_eq {s1 s2 : MachineState} (hm : ∀ a, s1.getM
   unfold readBuffer; congr 1; apply Finset.sum_congr rfl
   intro i _; simp only [MachineState.getByte, hm]
 
-/-- The host cycle bound of the lifted keygen, for guest step budget `KS` and block budget `KB`. -/
 def emuKgCycles (KS KB : Nat) : Nat := 2500000 + 30 * KS + ORACLE_QUERY_RISCV_CYCLES * KB + 100
 
 /-- The guest whole-run contract: from the native initial state the guest refines the ideal keygen
@@ -6375,21 +6273,8 @@ theorem emu_keygen_ok_of_guest {KS KB : Nat} (hlim : emuKgCycles KS KB < CYCLE_L
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgRodInit` -/
 section
 set_option Elab.async false
-
-/-!
-# Start-Up Table Expansion for `s54KgImage` (`S54KgRodInit.lean`)
-
-Proves `s54Kg_start` (`SafeSteps s54KgImage (natKgInit sk) ...`):
-1. `CODE_boot_fg` (`0x1000..0x1080`) runs `FoldGen` (width `43`, modulus `7`) over `DESC_ODD`
-   at `0xffffb0`, writing `paddedFoldTable (row91 3)` to `[0x3900, 0x3f10)`.
-2. `CODE_boot_ms_row` (`0x1080..0x117c`) unpacks `s54MsWords` (`80` words) into
-   `[0xfffd30, 0xffffb0)`, restores `sp = 0xfffd30`, and jumps to `S54_PC_ht_tree` (`0x13e0`),
-   preserving `SkSeedInMem`, `paddedFoldTable (row91 3)`, `htRoot 3` at `0xfffff0`,
-   and zero-initialized RAM in `[0x20, 0x3900)` and `[0x3f10, 0xfffd30)`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -6406,28 +6291,26 @@ open ShrincsGolfCandidate.S2769.Machine.FoldGen
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
 
-/-! ### 1. Exact 80-word Search Table `s54MsWords` -/
-
 def s54MsWords : List Word := [
-  -- row 0
+
   0x19c#64, 0x5#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64,
-  -- row 1
+
   0xe5d80#64, 0x55140#64, 0x1c5c#64, 0x80000#64, 0xffffffffffdb8000#64, 0x16#64, 0x6ffe3200#64, 0xffffffffffdb8000#64,
-  -- row 2
+
   0x1f3cc0#64, 0x11970#64, 0x5dd#64, 0x100#64, 0xdb6000#64, 0xb#64, 0x5ffc3200#64, 0xdb8000#64,
-  -- row 3
+
   0x24d540#64, 0x6660#64, 0x222#64, 0x80#64, 0xdba000#64, 0xa#64, 0x4ff83200#64, 0xdbc000#64,
-  -- row 4
+
   0x28ad40#64, 0x28e0#64, 0xda#64, 0x1000000024#64, 0xdbe000#64, 0x9#64, 0x3ff03200#64, 0xdc0000#64,
-  -- row 5
+
   0x2a0940#64, 0x1e00#64, 0xa0#64, 0x20#64, 0xdc2000#64, 0x8#64, 0x2fe03200#64, 0xdc4000#64,
-  -- row 6
+
   0x2bdd40#64, 0x16b0#64, 0x79#64, 0x10#64, 0xdc6000#64, 0x7#64, 0x1fc03200#64, 0xdc8000#64,
-  -- row 7
+
   0x2a1540#64, 0x1a40#64, 0x8c#64, 0x20#64, 0xdc4000#64, 0x8#64, 0xf803200#64, 0xdcc000#64,
-  -- row 8
+
   0x41e540#64, 0x270#64, 0xd#64, 0x1#64, 0xddb800#64, 0x3#64, 0xffffffffff003200#64, 0xddc000#64,
-  -- row 9
+
   0x44e540#64, 0xf0#64, 0x5#64, 0x1#64, 0xddc000#64, 0x3#64, 0xffffffffee003200#64, 0xddd000#64
 ]
 
@@ -6439,8 +6322,6 @@ theorem S54MsTabAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSt
     (hdisj : ∀ i < 80, ∀ r ∈ ranges, (tb + BitVec.ofNat 64 (8 * i)).toNat < r.1 ∨ r.2 ≤ (tb + BitVec.ofNat 64 (8 * i)).toNat) :
     S54MsTabAt t tb := fun i hi =>
   (hm _ (hdisj i hi)).trans (h i hi)
-
-/-! ### 2. VM-Safe `FoldGen` Execution for `CODE_boot_fg` -/
 
 private theorem mem24 : MEMORY_BYTES = 2 ^ 24 := rfl
 
@@ -6909,8 +6790,6 @@ theorem fg_boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hx2 : s.getReg 
     rw [tabCells_length _ _ _ (by decide)]
     exact hk
 
-/-! ### 3. VM-Safe `CODE_boot_ms_row` Expansion via `walkSafe` -/
-
 namespace S54Dec
 
 def stepPC (p : Word) (i : Nat) : Word := p + BitVec.ofNat 64 (4 * i)
@@ -7092,8 +6971,6 @@ theorem boot_ms_row (s : MachineState) (hpc : s.pc = S54_PC_boot_ms_row)
 
 end S54Dec
 
-/-! ### 4. Initial Memory Invariant & Combined Boot Theorem `s54Kg_start` -/
-
 theorem s54KgData_words : ∀ i < 10,
     bytesToWordLE ((s54KgData.drop (8 * i)).take 8) =
       ([0x0005000400020000#64, 0x2559e74902580f77#64, 0x022205dd1c5c4749#64,
@@ -7192,7 +7069,6 @@ theorem s54Kg_start (sk : SecretKey) :
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgSrTwins` -/
 section
 set_option Elab.async false
 
@@ -7205,8 +7081,6 @@ Direct `SafeSteps` port of `3e1b5f06` `SrTwins.lean` (reusing pure sort math and
 -/
 
 section S54KgSrSortBlk
-
-/-! # Tree search: straight-line blocks of the sort in `ms_twins` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
 
@@ -7236,7 +7110,6 @@ def CODE_sort : List (BitVec 32) := [
 
 end Compact
 
-/-- Both versions have the same merge pass. -/
 def SortBody (image : Image) (b : Word) : Prop :=
   CodeAt image b CODE_sort ∨ CodeAt image b Compact.CODE_sort
 
@@ -7277,13 +7150,11 @@ shrincs_block bT4 := symRun { noAlias := true } (ss 63 8) 0x1000#64 8
 
 variable {image : Image} {b : Word}
 
-/-- `t` follows `s` after `n` cycles at instruction `p`; only the registers `cl` changed. -/
 structure Stp (image : Image) (b : Word) (n p : Nat) (cl : List Reg) (s t : MachineState) : Prop where
   run : SafeSteps image s n n t
   pc : t.pc = ad b p
   regs : RegsPreserved cl s t
 
-/-- The address is a word of memory. -/
 abbrev Ok (a : Word) : Prop := safeAccessValid a 8 = true
 
 theorem pcT {b off x y : Word} {c : Bool} {P : Prop} [Decidable P] {p q : Nat} (h : c = true ↔ P) (hx : off + (x - 0x1000#64) = BitVec.ofNat 64 (4 * p))
@@ -7529,8 +7400,6 @@ end S54KgSrSortBlk
 
 section KgOptSrSortRun
 
-/-! # Tree search: the merge loops of the sort in `ms_twins` -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
 
 open ShrincsGolfCandidate.S2769.Machine.Sr
@@ -7546,8 +7415,6 @@ set_option maxRecDepth 8000
 
 variable {image : Image} {b : Word}
 
-/-! ### Words, steps, arrays -/
-
 theorem tn {x : Nat} (h : x ≤ MEMORY_BYTES) : (BitVec.ofNat 64 x).toNat = x := bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at h; omega)
 theorem ok {x : Nat} (h8 : x % 8 = 0) (h : x + 8 ≤ MEMORY_BYTES)
     (hs : x < 0xf80000 ∨ 0xfc0000 ≤ x := by (try dsimp only [MEMORY_BYTES] at *); omega) : Ok (BitVec.ofNat 64 x) :=
@@ -7561,7 +7428,6 @@ theorem Stp.trans {n m p q : Nat} {c₁ c₂ : List Reg} {s t u : MachineState} 
     (k₁ : ∀ r ∈ c₁, r ∈ c := by decide) (k₂ : ∀ r ∈ c₂, r ∈ c := by decide) : Stp image b (n + m) q c s u :=
   ⟨h₁.run.trans h₂.run, h₂.pc, h₁.regs.trans h₂.regs k₁ k₂⟩
 
-/-- The register `r` is not among those that changed. -/
 theorem Stp.keep {n p : Nat} {cl : List Reg} {s t : MachineState} (h : Stp image b n p cl s t) (r : Reg) (hr : r ∉ cl := by decide) : t.getReg r = s.getReg r := h.regs r hr
 
 theorem Arr.nil (s : MachineState) (a : Nat) : Arr s a [] := fun i h => absurd h (Nat.not_lt_zero i)
@@ -7586,7 +7452,6 @@ theorem Arr.out {s t : MachineState} {a x y : Nat} {l : List Nat} (h : Arr s a l
     (hd : a + 8 * l.length ≤ x ∨ y ≤ a) : Arr t a l := fun i hi => by
   rw [hm _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega)]; exact h i hi
 
-/-- The `n` entries at `eb` have the keys `K`. -/
 def Ks (s : MachineState) (eb n : Nat) (K : Nat → Nat) : Prop := ∀ j < n, keyAt s eb j = K j
 theorem Ks.same {s t : MachineState} {eb n : Nat} {K : Nat → Nat} (h : Ks s eb n K) (hm : ∀ a, t.getMem a = s.getMem a) : Ks t eb n K := fun j hj => by
   rw [← h j hj]; unfold keyAt; rw [hm, hm]
@@ -7595,7 +7460,6 @@ theorem Ks.out {s t : MachineState} {eb n x y : Nat} {K : Nat → Nat} (h : Ks s
   rw [← h j hj]; unfold keyAt
   rw [hm _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega), hm _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega)]
 
-/-- Pointers to the entries `l`. -/
 abbrev ptr (eb : Nat) (l : List Nat) : List Nat := l.map fun j => eb + 24 * j
 
 theorem memOut {s t : MachineState} {r v : Nat} {w : Word} (hm : ∀ a, t.getMem a = if a = BitVec.ofNat 64 r then w else s.getMem a) (hr : r + 8 ≤ MEMORY_BYTES) (hv : r + 8 ≤ v) :
@@ -7605,9 +7469,6 @@ theorem memOut {s t : MachineState} {r v : Nat} {w : Word} (hm : ∀ a, t.getMem
   have := ha (r, v) (by simp)
   rw [tn (by omega)] at this; dsimp only at this; omega
 
-/-! ### `so_step` -/
-
-/-- The comparison of two heads. -/
 theorem cmpS (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 27) {eb n x y q e₂ : Nat} {K : Nat → Nat} (hK : Ks s eb n K) (hx : x < n) (hy : y < n)
     (h8 : eb % 8 = 0) (hb : eb + 24 * n ≤ 0xf80000) (r7 : s.getReg .x7 = BitVec.ofNat 64 q) (r16 : s.getReg .x16 = BitVec.ofNat 64 e₂) (hq : q < e₂) (he : e₂ ≤ MEMORY_BYTES)
     (r29 : s.getReg .x29 = BitVec.ofNat 64 (eb + 24 * x)) (r30 : s.getReg .x30 = BitVec.ofNat 64 (eb + 24 * y)) :
@@ -7653,7 +7514,6 @@ theorem cmpS (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 27) {
     rw [if_neg (by omega)]
     exact (h1.trans h2 [.x17, .x31]).trans h3 [.x17, .x31]
 
-/-- Registers of `so_step`. -/
 abbrev clS : List Reg := [.x6, .x7, .x17, .x28, .x29, .x30, .x31]
 
 /-- One entry from the left run to the output. -/
@@ -7677,7 +7537,6 @@ theorem putR (hc : SortBody image b) {s : MachineState} (hpc : s.pc = ad b 38) {
   rw [r28, r13, ad8, tn (by omega), tn (leM hz)] at h1
   exact ⟨s1, h1, by rw [a7, r7, ad8], by rw [a28, r28, ad8], fun a => by rw [m1, r28]⟩
 
-/-- What `so_step` needs: the rests `L`, `R` of two runs at `p`, `q`, and the output place `r`. -/
 structure StI (s : MachineState) (eb n : Nat) (K : Nat → Nat) (L R : List Nat) (p q r : Nat) : Prop where
   r6 : s.getReg .x6 = BitVec.ofNat 64 p
   r15 : s.getReg .x15 = BitVec.ofNat 64 (p + 8 * L.length)
@@ -7702,7 +7561,6 @@ structure StI (s : MachineState) (eb n : Nat) (K : Nat → Nat) (L R : List Nat)
   dq : q + 8 * R.length ≤ r ∨ r + 8 * (L.length + R.length) ≤ q
   de : eb + 24 * n ≤ r ∨ r + 8 * (L.length + R.length) ≤ eb
 
-/-- The left head `x` is the next output. -/
 theorem StI.left {s u t : MachineState} {eb n p q r x : Nat} {K : Nat → Nat} {L R : List Nat} (h : StI s eb n K (x :: L) R p q r) {c₁ c₂ : List Reg}
     (g₁ : RegsPreserved c₁ s u) (g₂ : RegsPreserved c₂ u t) (d₁ : ∀ r ∈ [Reg.x15, .x7, .x16, .x13], r ∉ c₁ ∧ r ∉ c₂) (t6 : t.getReg .x6 = BitVec.ofNat 64 (p + 8))
     (t28 : t.getReg .x28 = BitVec.ofNat 64 (r + 8)) (hm : MemEqOutside [(r, r + 8)] s t) : StI t eb n K L R (p + 8) q (r + 8) := by
@@ -7715,7 +7573,6 @@ theorem StI.left {s u t : MachineState} {eb n p q r x : Nat} {K : Nat → Nat} {
     ((arr_cons.mp aL).2).out hm (by simp; omega) (by simp; omega), aR.out hm (by simp; omega) (by simp; omega), fun y hy => nL y (List.mem_cons_of_mem _ hy), nR,
     ks.out hm (leM eB) (by omega), by omega, q8, by omega, e8, by omega, qb, by omega, eB, by omega, by omega, by omega⟩
 
-/-- The right head `y` is the next output. -/
 theorem StI.right {s u t : MachineState} {eb n p q r y : Nat} {K : Nat → Nat} {L R : List Nat} (h : StI s eb n K L (y :: R) p q r) {c₁ c₂ : List Reg}
     (g₁ : RegsPreserved c₁ s u) (g₂ : RegsPreserved c₂ u t) (d₁ : ∀ r ∈ [Reg.x15, .x6, .x16, .x13], r ∉ c₁ ∧ r ∉ c₂) (t7 : t.getReg .x7 = BitVec.ofNat 64 (q + 8))
     (t28 : t.getReg .x28 = BitVec.ofNat 64 (r + 8)) (hm : MemEqOutside [(r, r + 8)] s t) : StI t eb n K L R p (q + 8) (r + 8) := by
@@ -7728,7 +7585,6 @@ theorem StI.right {s u t : MachineState} {eb n p q r y : Nat} {K : Nat → Nat} 
     aL.out hm (by simp; omega) (by simp; omega), ((arr_cons.mp aR).2).out hm (by simp; omega) (by simp; omega), nL, fun y hy => nR y (List.mem_cons_of_mem _ hy),
     ks.out hm (leM eB) (by omega), p8, by omega, by omega, e8, pb, by omega, by omega, eB, by omega, by omega, by omega⟩
 
-/-- One round of `so_step`: the head `m` of the merge goes to `r`, the rests are `L'`, `R'`. -/
 theorem stepS (hc : SortBody image b) {s : MachineState} {eb n p q r : Nat} {K : Nat → Nat} {L R : List Nat} (hpc : s.pc = ad b 24) (h : StI s eb n K L R p q r)
     (hne : 0 < L.length + R.length) :
     ∃ t k m L' R' p' q', k ≤ 16 ∧ Stp image b k (if 0 < L'.length + R'.length then 24 else 42) clS s t ∧ mrg K L R = m :: mrg K L' R' ∧ L.length + R.length = L'.length + R'.length + 1 ∧
@@ -7790,7 +7646,6 @@ theorem stepS (hc : SortBody image b) {s : MachineState} {eb n p q r : Nat} {K :
       · rw [if_neg c] at hv hmr
         exact goR y R₁ v (3 + k) hR (hu.trans hv _) (by omega) mv' ((hv.keep .x30).trans (a30.trans y0)) hmr
 
-/-- **`so_step`.** The merge of the two runs goes to `r`. -/
 theorem mergeS (hc : SortBody image b) {eb n : Nat} {K : Nat → Nat} : ∀ (N : Nat) {s : MachineState} {p q r : Nat} {L R : List Nat}, L.length + R.length = N + 1 → s.pc = ad b 24 →
     StI s eb n K L R p q r → ∃ t k, k ≤ 16 * (N + 1) ∧ Stp image b k 42 clS s t ∧ Arr t r (ptr eb (mrg K L R)) ∧ MemEqOutside [(r, r + 8 * (N + 1))] s t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -7822,8 +7677,6 @@ end ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
 end KgOptSrSortRun
 
 section KgOptSrSortLoop
-
-/-! # Tree search: the passes of the sort in `ms_twins` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
 
@@ -7857,7 +7710,6 @@ theorem Geo.swap {a c eb m : Nat} (h : Geo a c eb m) : Geo c a eb m := ⟨h.c8, 
 theorem outMono {s t : MachineState} {x y x' y' : Nat} (h : MemEqOutside [(x, y)] s t) (h1 : x' ≤ x) (h2 : y ≤ y') : MemEqOutside [(x', y')] s t := fun a ha =>
   h a fun r hr => by have := ha _ (List.mem_singleton.mpr rfl); rw [List.mem_singleton.mp hr]; dsimp only at this ⊢; omega
 
-/-- `so_run` to `so_step`: the bounds of the two runs. -/
 theorem headS (hc : SortBody image b) {s : MachineState} {a c lo w m : Nat} (hpc : s.pc = ad b 11) (r5 : s.getReg .x5 = BitVec.ofNat 64 (8 * lo)) (r14 : s.getReg .x14 = BitVec.ofNat 64 (8 * w))
     (r12 : s.getReg .x12 = BitVec.ofNat 64 (8 * m)) (r10 : s.getReg .x10 = BitVec.ofNat 64 a) (r11 : s.getReg .x11 = BitVec.ofNat 64 c) (hw : w < m) (hlo : lo < m)
     (hm : 32 * m ≤ 4 * MEMORY_BYTES) :
@@ -7897,10 +7749,8 @@ theorem headS (hc : SortBody image b) {s : MachineState} {a c lo w m : Nat} (hpc
   exact ⟨v, k + k' + 7, by omega, j.trans hv _, by rw [v5, u16], by rw [v6, u10, u5, ad8], by rw [v7, u10, u15, ad8], by rw [v13, u11, u16, ad8], by rw [v15, u10, u15, ad8],
     by rw [v16, u10, u16, ad8], by rw [v28, u11, u5, ad8], fun x => (mv x).trans ((mu x).trans (mt x))⟩
 
-/-- Registers of `so_run`. -/
 abbrev clR : List Reg := [.x5, .x6, .x7, .x13, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
 
-/-- **`so_run`.** The runs of length `w` in the rest `l` are merged in pairs. -/
 theorem runS (hc : SortBody image b) {a c eb m w : Nat} {K : Nat → Nat} (g : Geo a c eb m) (hw : 0 < w) (hwm : w < m) : ∀ (C : Nat) {s : MachineState} {lo : Nat} {l : List Nat},
     l.length ≤ 2 * w * C → 0 < l.length → lo + l.length = m → s.pc = ad b 11 → s.getReg .x5 = BitVec.ofNat 64 (8 * lo) → s.getReg .x14 = BitVec.ofNat 64 (8 * w) →
     s.getReg .x12 = BitVec.ofNat 64 (8 * m) → s.getReg .x10 = BitVec.ofNat 64 a → s.getReg .x11 = BitVec.ofNat 64 c → Arr s (a + 8 * lo) (ptr eb l) → (∀ x ∈ l, x < m) → Ks s eb m K →
@@ -7966,10 +7816,8 @@ theorem runS (hc : SortBody image b) {a c eb m w : Nat} {K : Nat → Nat} (g : G
       · have := Runs.cons (w := 2 * w) (r := []) hMs (fun k => by simp [Srt]) (Or.inr ⟨by omega, rfl⟩)
         rwa [List.append_nil] at this
 
-/-- Registers of `so_pass`. -/
 abbrev clP : List Reg := [.x5, .x6, .x7, .x10, .x11, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
 
-/-- **`so_pass`.** After at most `p` passes the pointers are sorted, in one of the two arrays. `R` bounds the number of runs. -/
 theorem passS (hc : SortBody image b) {eb m : Nat} {K : Nat → Nat} : ∀ (p : Nat) {s : MachineState} {a c w R : Nat} {l : List Nat}, Geo a c eb m → 0 < w → w ≤ 2 * m → m ≤ w * 2 ^ p →
     m ≤ w * R → l.length = m → s.pc = ad b 9 → s.getReg .x14 = BitVec.ofNat 64 (8 * w) → s.getReg .x12 = BitVec.ofNat 64 (8 * m) → s.getReg .x10 = BitVec.ofNat 64 a →
     s.getReg .x11 = BitVec.ofNat 64 c → Arr s a (ptr eb l) → (∀ x ∈ l, x < m) → Ks s eb m K → Runs K w l →
@@ -8023,8 +7871,6 @@ end KgOptSrSortLoop
 
 section S54KgSrTwins
 
-/-! # Tree search: `ms_twins` marks the entries whose value occurs twice (`sort_spec`) -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg.Tw
 
 open ShrincsGolfCandidate.S2769.Machine.Sr
@@ -8040,13 +7886,10 @@ set_option maxRecDepth 8000
 
 variable {image : Image} {b : Word}
 
-/-! ### Marks -/
-
-/-- The twin bit of the last word of an entry. -/
 abbrev tbit : Word := 1#64 <<< 48
 
 open Classical in
-/-- The only change: the entries `j < m` with `P j` get the twin bit. -/
+
 def Mk (eb m : Nat) (P : Nat → Prop) (s t : MachineState) : Prop :=
   ∀ w : Word, t.getMem w = if ∃ j < m, P j ∧ w = BitVec.ofNat 64 (eb + 24 * j + 16) then s.getMem w ||| tbit else s.getMem w
 
@@ -8073,7 +7916,6 @@ theorem Mk.trans {eb m : Nat} {P Q O : Nat → Prop} {s t u : MachineState} (h�
     · rw [if_pos q, if_neg p, if_pos (e.mpr (Or.inr q))]
     · rw [if_neg q, if_neg p, if_neg (fun h => (e.mp h).elim p q)]
 
-/-- A word that is not the last word of an entry keeps its value. -/
 theorem Mk.other {eb m x : Nat} {P : Nat → Prop} {s t : MachineState} (h : Mk eb m P s t) (hb : eb + 24 * m ≤ MEMORY_BYTES) (hx : x ≤ MEMORY_BYTES)
     (hn : ∀ j < m, x ≠ eb + 24 * j + 16) : t.getMem (BitVec.ofNat 64 x) = s.getMem (BitVec.ofNat 64 x) := by
   rw [h, if_neg]
@@ -8101,11 +7943,10 @@ theorem Mk.arr {eb m a : Nat} {P : Nat → Prop} {l : List Nat} {s t : MachineSt
     (hd : a + 8 * l.length ≤ eb ∨ eb + 24 * m ≤ a) (hA : Arr s a l) : Arr t a l := fun i hi => by
   rw [h.other hb (by omega) (fun j hj => by omega)]; exact hA i hi
 
-/-- Registers of `so_twin`. -/
 abbrev clT : List Reg := [.x5, .x6, .x10, .x17, .x29, .x30]
 
 open Classical in
-/-- **`so_twin`.** Equal neighbours of the rest `x :: l` get the mark. -/
+
 theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8 : eb % 8 = 0) (eB : eb + 24 * m ≤ 0xf80000) : ∀ (l : List Nat) {s : MachineState} {x a : Nat},
     s.pc = ad b 53 → s.getReg .x10 = BitVec.ofNat 64 a → s.getReg .x12 = BitVec.ofNat 64 (a + 8 * l.length) → s.getReg .x31 = tbit → a % 8 = 0 → a + 8 * l.length + 8 ≤ 0xf80000 →
     (a + 8 * l.length + 8 ≤ eb ∨ eb + 24 * m ≤ a) → Arr s a (ptr eb (x :: l)) → (∀ j ∈ x :: l, j < m) → (x :: l).Nodup → Ks s eb m K →
@@ -8143,7 +7984,7 @@ theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8
     unfold keyAt at kx ky
     have bx := (s.getMem (BitVec.ofNat 64 (eb + 24 * x + 8))).isLt
     have bY := (s.getMem (BitVec.ofNat 64 (eb + 24 * y + 8))).isLt
-    -- no mark for this pair: go on
+
     have goN : ∀ v k, Stp image b k 53 clT s v → k ≤ 10 → K x ≠ K y → v.getReg .x10 = BitVec.ofNat 64 (a + 8) → v.getReg .x17 = s.getReg .x17 → (∀ a, v.getMem a = s.getMem a) →
         ∃ t k, k ≤ 18 * (y :: l).length + 1 ∧ Stp image b k 71 clT s t ∧ t.getReg .x17 = (if ∃ j, tw K (x :: y :: l) j then 1#64 else s.getReg .x17) ∧ Mk eb m (tw K (x :: y :: l)) s t := by
       intro v k hv hk hne v10 v17 mv
@@ -8193,7 +8034,6 @@ theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8
 
 theorem subL : ∀ r ∈ Reg.x12 :: clP, r ∈ leafClob := by decide
 
-/-- **`so_fill`.** -/
 theorem fillS (hc : SortBody image b) {a eb m : Nat} (a8 : a % 8 = 0) (ab : a + 8 * m + 8 ≤ 0xf80000) : ∀ (N : Nat) {s : MachineState} {i : Nat}, i + N + 1 = m → s.pc = ad b 4 →
     s.getReg .x5 = BitVec.ofNat 64 (a + 8 * i) → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) → s.getReg .x13 = BitVec.ofNat 64 (eb + 24 * i) →
     ∃ t, Stp image b (4 * (N + 1)) 8 [.x5, .x13] s t ∧ Arr t (a + 8 * i) (ptr eb (List.range' i (N + 1))) ∧ MemEqOutside [(a + 8 * i, a + 8 * m)] s t := by
@@ -8237,7 +8077,7 @@ theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m :
   have eB := g.eB
   obtain ⟨s1, h1, e12, m1⟩ := sA hc s (by rw [hpc]; exact (BitVec.add_zero b).symm)
   rw [r25, bv_shl_ofNat_eq _ 3 (by omega) (by omega)] at h1 e12
-  -- the return
+
   have fin : ∀ (t : MachineState) (k : Nat), Stp image b k 71 (.x12 :: clP) s t →
       ∃ u, SafeSteps image s (k + 1) (k + 1) u ∧ (∀ r, u.getReg r = t.getReg r) ∧ (∀ w, u.getMem w = t.getMem w) ∧ u.pc = s.getReg .x1 &&& ~~~1#64 := fun t k h =>
     ⟨_, h.run.trans (SafeSteps.of_ret hc 71 rfl t h.pc), fun r => MachineState.getReg_setPC .., fun w => MachineState.getMem_setPC .., by rw [← h.keep .x1]; rfl⟩
@@ -8326,23 +8166,8 @@ theorem codeAt_s54Kg_sort :
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgSrHelpers` -/
 section
 set_option Elab.async false
-
-/-!
-# VM-Safe Search & Hash Helper Proofs for `s54KgImage` (`S54KgSrHelpers.lean`)
-
-Proves `SafeSteps` and `SafeSimRun` contracts for all 14 search/hash/fix helper routines
-in `s54KgImage` (`0x1e88..0x22e8`):
-- Shared `SafeSteps` micro-lemmas (`s54_call_safe`, `s54_call_t2_safe`, `s54_jmp_safe`,
-  `s54_ret_t2_safe`, `s54_ret_t4_safe`, `SafeSteps.of_lwu`, `SafeSteps.of_sw`, subword lemmas)
-- `TipStaged128` + `s54_hout_nodem_safe` + `s54_hash_merge_m_safe` + `s54_ms_htip_safe`
-- `s54_ms_fix_cap_safe`, `s54_ms_res_safe`, `s54_ms_ub_head_safe`
-- `s54_ms_base_safe`, `s54_ms_kids_safe`, `s54_ms_hjoin_safe`, `s54_ms_append_safe`
-- `s54_ms_link_safe`, `s54_ms_mark_safe`, `s54_ms_twins_safe`
-- `s54_ms_pair_safe`, `s54_ms_next_pair_safe`, `s54_ms_read_safe`
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -8362,8 +8187,6 @@ open ShrincsGolfCandidate.S2769.Machine.Sr (Tab TabOK AtN AtS Val lw fld EntAt E
 
 set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
-
-/-! ### 0. Shared `SafeSteps` Micro-Lemmas & Subword Bit Arithmetic -/
 
 theorem s54_call_safe {p tgt : Word} {w : BitVec 32} {off : BitVec 21}
     (hc : CodeAt s54KgImage p [w]) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
@@ -8594,9 +8417,6 @@ theorem packHdr0_wotsLeaf_or_nonce (lf n hiMask : Nat) (hlf : lf < 4096) (hn : n
     packHdr0_or_step KIND_WOTS_LEAF 3 lf 0 n hn,
     packHdr0_or_hiMask KIND_WOTS_LEAF 3 lf 0 n hiMask hhi]
 
-/-! ### 1. Pre-Headered 128-Byte Tip Staging (`TipStaged128`) -/
-
-/-- Pre-headered 128-byte tip staging for all `412` layer-3 leaves at `[0x70000, 0x7ce00)`. -/
 def TipStaged128 (s : MachineState) (nds : List (List Node)) : Prop :=
   ∀ lf < 412,
     let xs := nds.getD lf []
@@ -8620,8 +8440,6 @@ theorem TipStaged128.frame {s t : MachineState} {nds : List (List Node)}
   obtain ⟨h0, h1⟩ := hnds j hj
   exact ⟨(keep _ (by omega) (by omega) (by omega)).trans h0,
     (keep _ (by omega) (by omega) (by omega)).trans h1⟩
-
-/-! ### 2. `CODE_hout_nodem` (11w @ `S54_PC_hout_nodem`) -/
 
 shrincs_block s54HnmSym := symRun {} (CODE_hout_nodem.take 10) S54_PC_hout_nodem 16
 
@@ -8661,8 +8479,6 @@ theorem s54_hout_nodem_safe (s : MachineState) (hpc : s.pc = S54_PC_hout_nodem)
   · rfl
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a
-
-/-! ### 3. `CODE_hash_merge_m` (11w @ `S54_PC_hash_merge_m`, `gp = 0x1000`, `8/48/56(gp) = 0`) -/
 
 shrincs_block s54HmmSym := symRun { noAlias := true } (CODE_hash_merge_m.take 9) S54_PC_hash_merge_m 12
 
@@ -8797,8 +8613,6 @@ theorem s54_hash_merge_m_safe (s : MachineState) (hpc : s.pc = S54_PC_hash_merge
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ?_⟩
   simp [ExecCost.add, s54HmmSym.res]
   omega
-
-/-! ### 4. `CODE_ms_htip` (15w @ `S54_PC_ms_htip`, falling straight into `CODE_hout_nodem`) -/
 
 shrincs_block s54HtipA := symRun {} (CODE_ms_htip.take 3) S54_PC_ms_htip 6
 shrincs_block s54HtipB := symRun {} ((CODE_ms_htip.drop 3).take 1) (S54_PC_ms_htip + 12#64) 4
@@ -9023,8 +8837,6 @@ theorem s54_ms_htip_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_htip)
   refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, ?_, ?_, ?_⟩ <;>
     (simp [ExecCost.add, s54HtipC.res] at *; try omega)
 
-/-! ### 5. `CODE_ms_fix_cap` (4w), `CODE_ms_res` (14w), `CODE_ms_ub_head` (5w) -/
-
 shrincs_block s54FixCapA := symRun {} (CODE_ms_fix_cap.take 2) S54_PC_ms_fix_cap 4
 shrincs_block s54FixCapB := symRun {} ((CODE_ms_fix_cap.drop 2).take 1) (S54_PC_ms_fix_cap + 8#64) 4
 
@@ -9227,8 +9039,6 @@ theorem s54_ms_ub_head_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_ub_head)
     fun r hr => (MachineState.getReg_setPC ..).trans (r1 r hr),
     fun a => (MachineState.getMem_setPC ..).trans (SymState.memEq_of_nil rfl s _ a)⟩
 
-/-! ### 6. `CODE_ms_base` (5w @ `S54_PC_ms_base`) & `CODE_ms_kids` (11w @ `S54_PC_ms_kids`) -/
-
 shrincs_block s54BaseSym := symRun {} (CODE_ms_base.take 4) S54_PC_ms_base 6
 
 theorem s54_ms_base_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_base)
@@ -9282,8 +9092,6 @@ theorem s54_ms_kids_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_kids)
          s54KidsSym.res, RegFile.get, E.eval, BinOp.eval, hs2, show (1#64 : Word).toNat % 64 = 1 from rfl],
     fun r hr => (MachineState.getReg_setPC ..).trans (r1 r hr),
     fun a => (MachineState.getMem_setPC ..).trans (SymState.memEq_of_nil rfl s _ a)⟩
-
-/-! ### 7. `CODE_ms_hjoin` (11w @ `S54_PC_ms_hjoin`) -/
 
 shrincs_block s54HjPre := symRun { noAlias := true } (CODE_ms_hjoin.take 8) S54_PC_ms_hjoin 12
 shrincs_block s54HjPost := symRun {} ((CODE_ms_hjoin.drop 9).take 1) (S54_PC_ms_hjoin + 36#64) 4
@@ -9403,8 +9211,6 @@ theorem s54_ms_hjoin_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_hjoin)
     simp [ExecCost.add, s54HjPre.res, h10]
     omega
 
-/-! ### 8. `CODE_ms_append` (12w @ `S54_PC_ms_append`) -/
-
 shrincs_block s54AppSym := symRun { noAlias := true } (CODE_ms_append.take 11) S54_PC_ms_append 16
 
 theorem s54_ms_append_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_append)
@@ -9489,8 +9295,6 @@ theorem s54_ms_append_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_append)
     · rintro rfl; rw [← BitVec.ofNat_add, bv_ofNat_toNat_of_lt (by omega)] at ha1; omega
     · rintro rfl; rw [← BitVec.ofNat_add, bv_ofNat_toNat_of_lt (by omega)] at ha1; omega
     · rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at ha1; omega
-
-/-! ### 9. `CODE_ms_link` (22w @ `S54_PC_ms_link`) -/
 
 shrincs_block s54Lk0 := symRun {} (CODE_ms_link.take 2) S54_PC_ms_link 4
 shrincs_block s54Lk1 := symRun { noAlias := true } ((CODE_ms_link.drop 3).take 9) (S54_PC_ms_link + 12#64) 14
@@ -9739,15 +9543,11 @@ theorem s54_ms_link_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_link)
       rw [if_neg (by rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at haE; omega), u3_mem,
         if_neg (by rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at haB; omega)]
 
-/-! ### 10. `CODE_ms_mark` (24w @ `S54_PC_ms_mark`, `lhu`/`s2 = 24`) -/
-
 shrincs_block s54MkPre0 := symRun {} (CODE_ms_mark.take 1) S54_PC_ms_mark 4
 shrincs_block s54MkPre1 := symRun {} ((CODE_ms_mark.drop 2).take 7) (S54_PC_ms_mark + 8#64) 12
 shrincs_block s54MkChk := symRun {} ((CODE_ms_mark.drop 9).take 1) (S54_PC_ms_mark + 36#64) 4
 shrincs_block s54MkBody := symRun { noAlias := true } ((CODE_ms_mark.drop 10).take 13) (S54_PC_ms_mark + 40#64) 20
 
-/-- Loop invariant for `CODE_ms_mark`: walks chain `l` in `0x172000`, setting
-`0x124000 + 8 * ri(e)` to `if flag = 0 then 0 else e + 1`. -/
 def MarkChain (s : MachineState) (eb : Nat) : List Nat → Prop
   | [] => True
   | e :: rest =>
@@ -10054,8 +9854,6 @@ theorem s54_ms_mark_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_mark)
       exact hne e he (by omega)),
       m2, m1, if_neg (hne_sp_lo _ (by omega))]
 
-/-! ### 11. `CODE_ms_twins` (78w @ `S54_PC_ms_twins`) -/
-
 shrincs_block s54Tw0 := symRun {} (CODE_ms_twins.take 1) S54_PC_ms_twins 4
 shrincs_block s54Tw1 := symRun {} ((CODE_ms_twins.drop 2).take 4) (S54_PC_ms_twins + 8#64) 8
 
@@ -10169,8 +9967,6 @@ theorem s54_ms_twins_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_twins)
     have hsp0 := ha ((s.getReg .x2 + 120#64).toNat, (s.getReg .x2 + 120#64).toNat + 8) (by simp)
     dsimp only at hsp0; omega
 
-/-! ### 12. `CODE_ms_pair` (10w @ `S54_PC_ms_pair`) -/
-
 shrincs_block s54PrA := symRun {} (CODE_ms_pair.take 6) S54_PC_ms_pair 10
 shrincs_block s54PrB := symRun {} ((CODE_ms_pair.drop 6).take 3) (S54_PC_ms_pair + 24#64) 6
 
@@ -10218,8 +10014,6 @@ theorem s54_ms_pair_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_pair)
       ⟨by rw [if_neg hodd]; rfl, by rw [if_neg hodd]; rfl⟩,
       fun r hr => (MachineState.getReg_setPC ..).trans ((r2 r (by simp at hr ⊢; tauto)).trans (r1 r (by simp at hr ⊢; tauto))),
       fun a => (MachineState.getMem_setPC ..).trans ((SymState.memEq_of_nil rfl u _ a).trans (m1 a))⟩
-
-/-! ### 13. `CODE_ms_next_pair` (16w @ `S54_PC_ms_next_pair`, `lhu` next-link) -/
 
 shrincs_block s54Np0 := symRun { noAlias := true } (CODE_ms_next_pair.take 4) S54_PC_ms_next_pair 6
 shrincs_block s54Np1 := symRun {} ((CODE_ms_next_pair.drop 5).take 4) (S54_PC_ms_next_pair + 20#64) 6
@@ -10563,8 +10357,6 @@ theorem s54_ms_next_pair_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_next_pa
     refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ?_, ?_, ?_, ?_⟩ <;>
       simp [ExecCost.add, s54Np0.res, s54Np3.res] <;> try omega
 
-/-! ### 14. `CODE_ms_read` (31w @ `S54_PC_ms_read`, `ms_link` + branch-based `s0 ^^^ 1`) -/
-
 shrincs_block s54Rd0 := symRun { noAlias := true } (CODE_ms_read.take 2) S54_PC_ms_read 4
 shrincs_block s54Rd1 := symRun {} ((CODE_ms_read.drop 3).take 2) (S54_PC_ms_read + 12#64) 4
 shrincs_block s54Rd2 := symRun {} ((CODE_ms_read.drop 5).take 1) (S54_PC_ms_read + 20#64) 4
@@ -10574,7 +10366,6 @@ shrincs_block s54Rd5 := symRun {} ((CODE_ms_read.drop 12).take 1) (S54_PC_ms_rea
 shrincs_block s54Rd6a := symRun {} ((CODE_ms_read.drop 13).take 5) (S54_PC_ms_read + 52#64) 8
 shrincs_block s54Rd6b := symRun { noAlias := true } ((CODE_ms_read.drop 18).take 12) (S54_PC_ms_read + 72#64) 16
 
-/-- Branch-based sibling computation (`ms_read` words 9..12): avoids `XORI`! -/
 theorem sib_no_xor (c : Nat) :
     (if c % 2 = 0 then c + 1 else c - 1) = c ^^^ 1 := by
   apply Nat.eq_of_testBit_eq; intro k
@@ -10677,7 +10468,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
       rw [BitVec.toNat_add]; simp only [BitVec.toNat_ofNat]; omega
     exact ⟨fun he => by have := congrArg BitVec.toNat he; rw [bv_ofNat_toNat_of_lt (by omega), h112] at this; omega,
            fun he => by have := congrArg BitVec.toNat he; rw [bv_ofNat_toNat_of_lt (by omega), h136] at this; omega⟩
-  -- 0..1: save ra and a0
+
   have h0 := symRun_safe_sound s54Rd0
     (by have h := CodeAt.sub codeAt_ms_read 0 2 (by decide +kernel); rwa [BitVec.add_zero] at h)
     s hpc (by
@@ -10689,7 +10480,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
       if a = s.getReg .x2 + 112#64 then BitVec.ofNat 64 j
       else if a = s.getReg .x2 + 136#64 then s.getReg .x1 else s.getMem a := by
     intro a; simp only [hu0, Result.toState, SymState.toState_getMem, s54Rd0.res, memEval, Addr.eval, E.eval, ha0]; rfl
-  -- 2: call ms_base
+
   obtain ⟨u1, st_c1, pu1, ra1, ra1_a, rc1, mc1⟩ :=
     s54_call_safe (tgt := S54_PC_ms_base) (CodeAt.sub codeAt_ms_read 2 1 (by decide +kernel)) rfl (by decide) u0 rfl
   obtain ⟨u2, st_b, pu2, u2_a3, rb, mb⟩ :=
@@ -10706,7 +10497,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
     have h0' := hrow_sep 0 (by decide)
     simp only [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h0'
     rw [if_neg h0'.1, if_neg h0'.2]; exact heb
-  -- 3..5: set t6 = if c < 206 then mem[s1+24] else 0
+
   have h1 := symRun_safe_sound s54Rd1 (CodeAt.sub codeAt_ms_read 3 2 (by decide +kernel)) u2 pu2' trivial
   set u3 := s54Rd1.res.toState u2 with hu3
   have r1 : RegsPreserved [.x31] u2 u3 := SymState.regsPreserved rfl u2 _
@@ -10746,7 +10537,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
         simp only [hu3, Result.toState, SymState.toState_pc, s54Rd1.res, E.eval, CmpOp.eval, hult]; rfl
       have hge : 206 ≤ c := by omega
       refine ⟨u3, 2, by omega, h1, pu3, Or.inl rfl, fun _ => hm_ge hge, fun h => absurd rfl h, r1, m1⟩
-  -- 6..7: addi a4, zero, 32; ld a5, s1, 32; 8: call ms_link
+
   have h3 := symRun_safe_sound s54Rd3 (CodeAt.sub codeAt_ms_read 6 2 (by decide +kernel)) u4 pu4 (by
     simp only [Result.obligsSafe, s54Rd3.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval,
       r4 .x9 (by decide), r02 .x9 (by decide)]
@@ -10794,7 +10585,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
     rw [u8_bC, bv_ofNat_toNat_of_lt (by omega)]; omega
   have htl_eq_s : (s.getMem (BitVec.ofNat 64 (bktC + 8 * x))).toNat / 2 ^ 32 = tl := by
     rw [hmemB, bv_ofNat_toNat_of_lt (by omega)]; omega
-  -- 9..12: branch-based c ^^^ 1
+
   have h4 := symRun_safe_sound s54Rd4 (CodeAt.sub codeAt_ms_read 9 3 (by decide +kernel)) u9 pu9' trivial
   set u10 := s54Rd4.res.toState u9 with hu10
   have r10 : RegsPreserved [.x5, .x6] u9 u10 := SymState.regsPreserved rfl u9 _
@@ -10832,7 +10623,7 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
       simp only [BitVec.toNat_ofNat]; omega
-  -- 13..29: read sibling bucket head, move to parent, update parent state, reload s9 & ra
+
   have h11_out : ∀ a : Nat, a < VM_LO →
       (a < bktC + 8 * x ∨ bktC + 8 * x + 8 ≤ a) →
       (0 < tl → a < eb + 24 * (tl - 1) + 16 ∨ eb + 24 * (tl - 1) + 24 ≤ a) →
@@ -11073,22 +10864,8 @@ theorem s54_ms_read_safe (s : MachineState) (hpc : s.pc = S54_PC_ms_read)
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgArith` -/
 section
 set_option Elab.async false
-
-/-!
-# VM-Safe Arithmetic, PRF, Coefficient Extraction & Coset NTT (`S54KgArith.lean`)
-
-Proves `SafeSteps` / `SafeSimRun` correctness for the `P_F = 135 * 2^121 - 2^21 + 1`
-64-bit `NatRegs` arithmetic routines and the first three phases of `CODE_ht_tree`
-(`0x13e0..0x16f0`):
-1. `CODE_mulmod43` (`47w @ 0x117c`), `CODE_mulmod129` (`52w @ 0x1238`),
-   `CODE_addmod129` (`28w @ 0x1308`), `CODE_submod129` (`26w @ 0x1378`).
-2. `CODE_ht_tree` PRF (`0..19`, `166` `wireHtCall 3 0` queries -> `[0x4000, 0x54c0)`).
-3. `CODE_ht_tree` conversion (`20..40`, `329` `coefsOf` limbs -> `[0x6000, 0x8920)`).
-4. `CODE_ht_tree` 18-coset 512-pt DIT NTT (`41..193`, `9,064` `startOf` nodes -> `[0x10000, 0x451c0)`).
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -11106,8 +10883,6 @@ open ShrincsGolfCandidate.S2769.Machine.TreeField (PrfAnswers prfHeader prfHeade
 set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
-
-/-! ### 0. Shared Field-Modulus & BitVec Helpers -/
 
 private theorem P_F_pos : 0 < P_F := by decide
 private theorem P_F_lt_2_129 : P_F < 2 ^ 129 := by decide
@@ -11170,8 +10945,6 @@ private theorem mm_mid_recomb (t1 r : Word) (hr : r.toNat < 135) :
       omega
     rw [ha]
   rw [h3]; omega
-
-/-! ### 1. `CODE_mulmod43` (`47w @ 0x117c`) -/
 
 def s54Mm43Clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x17, .x28, .x30]
 
@@ -11388,8 +11161,6 @@ private theorem mm43_divmod_facts (acc x c : Nat) (hacc : acc < P_F) (hx : x ≤
     exact Nat.lt_of_le_of_lt (Nat.add_le_add h1 h2) h3
   exact ⟨hq_le, hV_S, hS_bd⟩
 
-/-- **`CODE_mulmod43` (`47w @ 0x117c`, VM-safe)**: computes `V = acc * x + c` mod/div `P_F`,
-valid for all `acc < P_F`, `x ≤ 2^43`, `c < P_F`! Preserves `.x29`, `.x31`, `sp`, `ra`, and all memory. -/
 theorem s54_mulmod43_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod43)
     (acc x c : Nat) (hacc : acc < P_F) (hx : x ≤ 2 ^ 43) (hc : c < P_F)
     (hA : NatRegs s .x10 .x11 .x12 acc) (hxR : s.getReg .x13 = BitVec.ofNat 64 x)
@@ -11555,8 +11326,6 @@ theorem s54_mulmod43_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod43)
           BitVec.eq_of_toNat_eq (by rw [MachineState.getReg_setPC, rC .x12 (by decide), ha2_1, show S / 2 ^ 128 = 1 by omega]; rfl)⟩
       · rw [MachineState.getReg_setPC, rC .x17 (by decide), hq_eq, hdiv]
 
-/-! ### 2. `CODE_mulmod129` (`52w @ 0x1238`), `CODE_addmod129` (`28w @ 0x1308`), `CODE_submod129` (`26w @ 0x1378`) -/
-
 def s54Mm129Clob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x30]
 
@@ -11626,8 +11395,6 @@ private theorem mm129_b2_eq (b : Nat) (hb : b < 2 ^ 129) :
     Nat.mod_eq_of_lt (by omega : b / 2 ^ 128 * 2 ^ 42 < 2 ^ 64), h1]
   omega
 
-/-- **`CODE_mulmod129` (`52w @ 0x1238`, VM-safe)**: computes `(a * b) % P_F` in 64-bit `NatRegs`,
-using `48 B` of stack below `sp` (`sp % 8 = 0`, `VM_HI + 48 ≤ sp ≤ MEMORY_BYTES`). -/
 theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
     (spVal a b : Nat) (hsp : s.getReg .x2 = BitVec.ofNat 64 spVal)
     (hsp8 : spVal % 8 = 0) (hsplo : VM_HI + 48 ≤ spVal) (hsphi : spVal ≤ MEMORY_BYTES)
@@ -11748,7 +11515,7 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
     simp only [hu1, Result.toState, SymState.toState_getReg, s54Mm129A.res, RegFile.get, E.eval, BinOp.eval]
     rw [hB.2.1, hB.2.2, mod64_22, mod64_42]
     exact mm129_b2_eq b hb_lt
-  -- Call 1: r1 = (a * b2) % P_F
+
   obtain ⟨c1, st_c1, pc1, ra1, ra1_a, rc1, mc1⟩ :=
     s54_call_safe (tgt := S54_PC_mulmod43) (CodeAt.sub codeAt_mulmod129 20 1 (by decide +kernel)) rfl (by decide) u1 pu1
   obtain ⟨u2, k1, cy1, hk1, hcy1, st_m1, pu2, hA2, _, rm1, mm1⟩ :=
@@ -11760,7 +11527,7 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
       ⟨(rc1 .x14 (by decide)).trans rfl, (rc1 .x15 (by decide)).trans rfl, (rc1 .x16 (by decide)).trans rfl⟩
   rw [Nat.add_zero] at hA2
   have pu2' : u2.pc = KMM129 21 := by rw [pu2, ra1_a]; decide
-  -- Block B + Call 2: r2 = (r1 * 2^43) % P_F
+
   have hB_run := symRun_safe_sound s54Mm129B (CodeAt.sub codeAt_mulmod129 21 5 (by decide +kernel)) u2 pu2' trivial
   set u3 := s54Mm129B.res.toState u2 with hu3
   have rB : RegsPreserved [.x13, .x14, .x15, .x16] u2 u3 := SymState.regsPreserved rfl u2 _
@@ -11776,7 +11543,7 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
       ⟨(rc2 .x14 (by decide)).trans rfl, (rc2 .x15 (by decide)).trans rfl, (rc2 .x16 (by decide)).trans rfl⟩
   rw [Nat.add_zero] at hA4
   have pu4' : u4.pc = KMM129 27 := by rw [pu4, ra2_a]; decide
-  -- Block C + Call 3: r3 = (a * b1 + r2) % P_F
+
   have hsp_mem : ∀ o, u4.getMem (BitVec.ofNat 64 (spVal - 48 + o)) = u1.getMem (BitVec.ofNat 64 (spVal - 48 + o)) := by
     intro o; rw [mm2, mc2, mB, mm1, mc1]
   have u4_sp : u4.getReg .x2 = BitVec.ofNat 64 (spVal - 48) :=
@@ -11812,7 +11579,7 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
       ((rc3 .x13 (by decide)).trans u5_13)
       ⟨(rc3 .x14 (by decide)).trans u5_C.1, (rc3 .x15 (by decide)).trans u5_C.2.1, (rc3 .x16 (by decide)).trans u5_C.2.2⟩
   have pu6' : u6.pc = KMM129 35 := by rw [pu6, ra3_a]; decide
-  -- Block D + Call 4: r4 = (r3 * 2^43) % P_F
+
   have hD_run := symRun_safe_sound s54Mm129D (CodeAt.sub codeAt_mulmod129 35 5 (by decide +kernel)) u6 pu6' trivial
   set u7 := s54Mm129D.res.toState u6 with hu7
   have rD : RegsPreserved [.x13, .x14, .x15, .x16] u6 u7 := SymState.regsPreserved rfl u6 _
@@ -11828,7 +11595,7 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
       ⟨(rc4 .x14 (by decide)).trans rfl, (rc4 .x15 (by decide)).trans rfl, (rc4 .x16 (by decide)).trans rfl⟩
   rw [Nat.add_zero] at hA8
   have pu8' : u8.pc = KMM129 41 := by rw [pu8, ra4_a]; decide
-  -- Block E + Call 5: r5 = (a * b0 + r4) % P_F
+
   have hsp_mem2 : ∀ o, u8.getMem (BitVec.ofNat 64 (spVal - 48 + o)) = u1.getMem (BitVec.ofNat 64 (spVal - 48 + o)) := by
     intro o; rw [mm4, mc4, mD, mm3, mc3, mC, hsp_mem]
   have u8_sp : u8.getReg .x2 = BitVec.ofNat 64 (spVal - 48) :=
@@ -11924,8 +11691,6 @@ theorem s54_mulmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_mulmod129)
           r1 r (by intro hm; rcases (by simpa using hm : r = .x2 ∨ r ∈ [.x5, .x6, .x13, .x14, .x15, .x16]) with rfl | hm'; exact hr2 rfl; exact not_mem_sub (by decide) hr hm')
   · intro addr ha
     rw [MachineState.getMem_setPC, mF, mm5, mc5, mE, mm4, mc4, mD, mm3, mc3, mC, mm2, mc2, mB, mm1, mc1, hm1_out addr ha]
-
-/-! ### `CODE_addmod129` (`28w @ 0x1308`) and `CODE_submod129` (`26w @ 0x1378`) -/
 
 def s54AmClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x14, .x15, .x28, .x30]
 shrincs_block s54AmA := symRun {} (CODE_addmod129.take 24) S54_PC_addmod129 28
@@ -12065,7 +11830,6 @@ private theorem s54_amA_val (a0W a1W a2W b0W b1W b2W : Word) (a b : Nat)
       have : bor14.toNat ≤ s2.toNat := Nat.le_of_not_lt hge
       linarith
 
-/-- **`CODE_addmod129` (`28w @ 0x1308`, stack-free, VM-safe)**: computes `(a + b) % P_F`. -/
 theorem s54_addmod129_safe (s : MachineState) (hpc : s.pc = S54_PC_addmod129)
     (a b : Nat) (ha : a < P_F) (hb : b < P_F)
     (hA : NatRegs s .x10 .x11 .x12 a) (hB : NatRegs s .x14 .x15 .x16 b) :
@@ -12323,7 +12087,6 @@ private theorem s54_smB_val (u0 u1 u2 : Word) (a b : Nat) (ha : a < P_F) (hb : b
     rw [h1', h2']; exact hsum_int
   exact_mod_cast hI
 
-/-- **`CODE_submod129` (`26w @ 0x1378`, stack-free, VM-safe)**: computes `(a + P_F - b) % P_F`. -/
 theorem s54_submod129_safe (s : MachineState) (hpc : s.pc = S54_PC_submod129)
     (a b : Nat) (ha : a < P_F) (hb : b < P_F)
     (hA : NatRegs s .x10 .x11 .x12 a) (hB : NatRegs s .x14 .x15 .x16 b) :

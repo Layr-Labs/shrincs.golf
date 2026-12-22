@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
 -- Modified 2026-12-19 (Yukon, RL: verifier relink, 14 nop words dropped and every jump across them re-encoded; ours): verify 9,640 -> 9,584 B, VF_OWN -18
@@ -134,15 +135,15 @@ set_option maxRecDepth 8192
 private def saltCode : List (BitVec 32) := CODE_unpack.take 15
 private def saltRejectCode : List (BitVec 32) := (CODE_unpack.drop 15).take 1
 
-abbrev VF_PC_suffix : Word := 0x2240#64
+abbrev VF_PC_suffix : Word := 0x2204#64
 
 shrincs_block unpackSaltBlock := symRun {} saltCode VF_PC_unpack_sig 15
-shrincs_block unpackSaltRejectBlock := symRun {} saltRejectCode 0x223c#64 1
+shrincs_block unpackSaltRejectBlock := symRun {} saltRejectCode 0x2200#64 1
 
 private theorem codeAt_salt : CodeAt verifyImage VF_PC_unpack_sig saltCode :=
   CodeAt.sub codeAt_unpack 0 15 (by rw [code_unpack_length]; decide)
 
-private theorem codeAt_saltReject : CodeAt verifyImage 0x223c#64 saltRejectCode :=
+private theorem codeAt_saltReject : CodeAt verifyImage 0x2200#64 saltRejectCode :=
   CodeAt.sub codeAt_unpack 15 1 (by rw [code_unpack_length]; decide)
 
 private theorem saltHigh (raw : Sig) :
@@ -188,7 +189,7 @@ theorem unpack_salt_prefix (s : MachineState) (raw : Sig)
     (hpc : s.pc = VF_PC_unpack_sig) (hraw : readBuffer s 80 2754 = raw) :
     let x := (raw.extractLsb' OFF_SALT SALT_BITS).toNat
     ∃ t, Steps verifyImage s 15 15 t ∧
-      t.pc = (if x < SALT_P then VF_PC_suffix else 0x223c#64) ∧
+      t.pc = (if x < SALT_P then VF_PC_suffix else 0x2200#64) ∧
       W2At t 0x1060#64 x ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x1070)] s t ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x8 = 0x450#64 ∧ t.getReg .x9 = 0x4000#64 ∧
       t.getReg .x18 = 0x1000#64 ∧ t.getReg .x19 = 0x5000#64 := by
@@ -200,11 +201,11 @@ theorem unpack_salt_prefix (s : MachineState) (raw : Sig)
   have hhi : (s.getMem 88#64 <<< 37) >>> 37 = BitVec.ofNat 64 (x / 2 ^ 64) := by
     rw [show s.getMem 88#64 = raw.extractLsb' 64 64 from sig_word hraw 1 (by decide)]
     exact saltHigh raw
-  have hbranch : t.pc = (if x < SALT_P then VF_PC_suffix else 0x223c#64) := by
+  have hbranch : t.pc = (if x < SALT_P then VF_PC_suffix else 0x2200#64) := by
     simp only [t, Result.toState_pc, unpackSaltBlock.res, E.eval, CmpOp.eval, BinOp.eval]
     change (if (((s.getMem 88#64 <<< 37 >>> 37) +
         ((if (s.getMem 80#64).ult 18446744073709551571#64 then 1#64 else 0#64) ^^^ 1#64)) >>> 27) == 0#64
-      then VF_PC_suffix else 0x223c#64) = if x < SALT_P then VF_PC_suffix else 0x223c#64
+      then VF_PC_suffix else 0x2200#64) = if x < SALT_P then VF_PC_suffix else 0x2200#64
     rw [hlo, hhi, saltBranch x (BitVec.isLt _)]
     simp only [decide_eq_true_eq]
   refine ⟨t, hsteps, hbranch, ⟨?_, ?_⟩, SymState.regsPreserved rfl s _, ?_, rfl, rfl, rfl, rfl, rfl⟩
@@ -2170,7 +2171,7 @@ theorem suffix_groups_run (s : MachineState) (N : Nat)
     Nat.mod_eq_of_lt (show N / smallRad.prod < 2 ^ 32 by omega)]
 
 private def suffixCheckCode : List (BitVec 32) := [0x0009e283#32, 0x06028663#32]
-private def suffixRejectCode : List (BitVec 32) := [0xdedfe06f#32]
+private def suffixRejectCode : List (BitVec 32) := [0xe29fe06f#32]
 
 shrincs_block suffixCheckBlock := symRun {} suffixCheckCode (suffixPC 62) 2
 shrincs_block suffixRejectBlock := symRun {} suffixRejectCode (suffixPC 64) 1
@@ -2425,7 +2426,7 @@ shrincs_block pathHeadBlock := symRun {} (pathCut 0 11) (pathPC 0) 11
 theorem path_classify_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
     (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
     (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0x2554#64 ∧
+    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0x2514#64 ∧
       t.getReg .x6 = (if decide (p.lf1.val < 960) then 1#64 else 0#64) ∧
       t.getReg .x7 = (if decide (p.lf3.val < 312) then 1#64 else 0#64) ∧
       t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧

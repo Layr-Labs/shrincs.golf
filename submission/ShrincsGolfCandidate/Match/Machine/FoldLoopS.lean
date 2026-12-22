@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): single shared 23w `wStepCode` at 0x26fc (using x30 in `ptrCode30`, returning via `jalr x0, 0(x7)`) called by `ordLoop`, `loop0`, and `loop3`, sharing `ret` at 0x2760.
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 import ShrincsGolfCandidate.Match.Machine.FoldCalls
@@ -30,25 +31,24 @@ variable {image : Image} {base : Word} {tab : Nat}
 def wStepsPer (p : Bool) := stepsPer p + 1
 def wCyclesPer (p : Bool) := cyclesPer p + 1
 
-structure WBodyAt (image : Image) (base : Word) (mode : Option Bool) : Prop where
+structure WStepAt (image : Image) (base : Word) : Prop where
   hi : CodeAt image base hiCode
   gate : CodeAt image (base+8#64) [Trace.Compact.wGateWord]
   load : CodeAt image (base+12#64) [0x0008d503#32]
-  ptr : CodeAt image (base+16#64) ptrCode
+  ptr : CodeAt image (base+16#64) Trace.Compact.ptrCode30
   store : CodeAt image (base+28#64) storeCode
   hash : CodeAt image (base+40#64) [0x00000073#32]
-  back : CodeAt image (base+44#64) (Trace.Compact.wBranchCode mode)
+  back : CodeAt image (base+44#64) Trace.Compact.wStepBack
 
-theorem wBodyCode_length (mode : Option Bool) : (Trace.Compact.wBodyCode mode).length = 23 := by
-  cases mode <;> rfl
+theorem wStepCode_length : Trace.Compact.wStepCode.length = 23 := rfl
 
-theorem wBodyAt {mode : Option Bool} (hc : CodeAt image base (Trace.Compact.wBodyCode mode)) :
-    WBodyAt image base mode := by
-  have h := CodeAt.sub hc 0 2 (by simp [wBodyCode_length])
+theorem wStepAt (hc : CodeAt image base Trace.Compact.wStepCode) :
+    WStepAt image base := by
+  have h := CodeAt.sub hc 0 2 (by simp [wStepCode_length])
   rw [show BitVec.ofNat 64 (4*0) = 0#64 by rfl,BitVec.add_zero] at h
-  exact ⟨h,CodeAt.sub hc 2 1 (by simp [wBodyCode_length]),CodeAt.sub hc 3 1 (by simp [wBodyCode_length]),
-    CodeAt.sub hc 4 3 (by simp [wBodyCode_length]),CodeAt.sub hc 7 3 (by simp [wBodyCode_length]),
-    CodeAt.sub hc 10 1 (by simp [wBodyCode_length]),CodeAt.sub hc 11 12 (by simp [wBodyCode_length])⟩
+  exact ⟨h,CodeAt.sub hc 2 1 (by simp [wStepCode_length]),CodeAt.sub hc 3 1 (by simp [wStepCode_length]),
+    CodeAt.sub hc 4 3 (by simp [wStepCode_length]),CodeAt.sub hc 7 3 (by simp [wStepCode_length]),
+    CodeAt.sub hc 10 1 (by simp [wStepCode_length]),CodeAt.sub hc 11 12 (by simp [wStepCode_length])⟩
 
 structure WalkAtW (tab : Nat) (base ex : Word) (l : Fin 4) (lf c st n : Nat) (x : Node) (s : MachineState) : Prop where
   pc : s.pc = if n = 0 then ex else base
@@ -64,13 +64,10 @@ structure WalkAtW (tab : Nat) (base ex : Word) (l : Fin 4) (lf c st n : Nat) (x 
     else s.getReg .x17 = pointerBase tab l c n
 
 shrincs_block gateStepW := symRun {} [Trace.Compact.wGateWord] 0x1000#64 1
+shrincs_block ptrStep30 := symRun {} Trace.Compact.ptrCode30 0x1000#64 3
+shrincs_block stepBackS := symRun {} Trace.Compact.wStepBack 0x2728#64 12
 
-def wBranchResult (mode : Option Bool) : Result :=
-  {backStep.res with pc := .ite .ne (backStep.res.st.regs.get .x16) (.c 0#64) (.c (0xfd4#64 - rewind mode)) (.c 0x1030#64)}
-
-theorem wbranch_checked (mode : Option Bool) :
-    symRun {} (Trace.Compact.wBranchCode mode) 0x1000#64 12 = some (wBranchResult mode) := by
-  cases mode <;> first | rfl | rename_i b; cases b <;> rfl
+abbrev ptrRegs30 : List Reg := [.x6,.x10,.x17,.x30]
 
 theorem pointer_ne_zero (l : Fin 4) (valid : Site tab l) {c st n : Nat} (hc : c < (row91 l).size)
     (height : st + (n+1) = (row91 l).top c) : pointerBase tab l c (n+1) ≠ 0#64 := by
@@ -93,11 +90,11 @@ theorem pointer_ne_zero (l : Fin 4) (valid : Site tab l) {c st n : Nat} (hc : c 
   simp at e'
 
 theorem walk_prepareW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : MachineState}
-    {v : S54F.Table} {x : Node} {mode : Option Bool} {ex : Word} (code : WBodyAt image base mode)
+    {v : S54F.Table} {x : Node} {ex : Word} (code : WStepAt image base)
     (hc : c < (row91 l).size) (height : st + (n+1) = (row91 l).top c)
     (b : BuffersBase tab l tree c v s) (h : WalkAtW tab base ex l lf c st (n+1) x s) :
     ∃ t k, k = (if plainAt l c then 3 else 7) ∧ Steps image s k k t ∧ t.pc = base + 28#64 ∧
-      RegsPreserved ptrRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      RegsPreserved ptrRegs30 s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = BitVec.ofNat 64 (sourceAt (row91 l) c st) ∧
       t.getReg .x6 = packHdr0 0 KIND_F_HT l lf c st (hiMaskOf (x :: siblings (row91 l) v c st)) ∧
       (c < (row91 l).plain → t.getReg .x17 = 0#64) ∧
@@ -106,14 +103,14 @@ theorem walk_prepareW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have run := symRun_reloc hiStep rfl code.hi s pc trivial
   let u := hiStep.res.st.toState s (hiStep.res.pc.eval s + (base - 0x1000#64))
   have pu : u.pc = base + 8#64 := bv_reloc_eq base _ _ rfl
-  have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
+  have ru : RegsPreserved ptrRegs30 s u := SymState.regsPreserved rfl s _
   have u6 : u.getReg .x6 = (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| packHdr0 0 KIND_F_HT l lf c st 0 := by
     rw [← h.regs.2.2,← h.x13]; rfl
   have u17 : u.getReg .x17 = s.getReg .x17 := rfl
   have rung := symRun_reloc gateStepW rfl code.gate u pu trivial
   let g := gateStepW.res.st.toState u (gateStepW.res.pc.eval u + ((base+8#64) - 0x1000#64))
   have rg : ∀ r, g.getReg r = u.getReg r := fun r => by cases r <;> rfl
-  have rgp : RegsPreserved ptrRegs u g := fun r _ => rg r
+  have rgp : RegsPreserved ptrRegs30 u g := fun r _ => rg r
   have pg : g.pc = if u.getReg .x17 = 0#64 then base + 28#64 else base + 12#64 := by
     by_cases hz : u.getReg .x17 = 0#64
     · rw [if_pos hz]
@@ -155,8 +152,8 @@ theorem walk_prepareW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have pz : z.pc = base + 16#64 := by
     change g.pc + 4#64 = _
     rw [pg',BitVec.add_assoc]; rfl
-  have rz : RegsPreserved ptrRegs g z :=
-    setReg_regsPreserved (clob := ptrRegs) (rd := .x10) (by decide) g (BitVec.ofNat 64 a)
+  have rz : RegsPreserved ptrRegs30 g z :=
+    setReg_regsPreserved (clob := ptrRegs30) (rd := .x10) (by decide) g (BitVec.ofNat 64 a)
   let i := (row91 l).ix c st
   have early := (row91 l).earlier lo ((row91 l).top c-1-st)
   change i < (row91 l).m+3 ∧ (row91 l).left i < c ∧ (¬ (row91 l).pad i → (row91 l).left i+1 < c) at early
@@ -164,14 +161,14 @@ theorem walk_prepareW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have addr : z.getReg .x10 + 18446744073709551608#64 = BitVec.ofNat 64 (pairA i) := by
     change BitVec.ofNat 64 (sourceAt (row91 l) c st) + _ = _
     rw [sourceAt,if_neg plain,BitVec.ofNat_add,BitVec.add_assoc]; exact BitVec.add_zero _
-  have sz := symRun_reloc ptrStep rfl code.ptr z pz (by
-    simp only [Result.obligs,ptrStep.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,addr,and_true]
+  have sz := symRun_reloc ptrStep30 rfl code.ptr z pz (by
+    simp only [Result.obligs,ptrStep30.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,addr,and_true]
     exact ofNat_valid (by unfold pairA; omega) (by unfold pairA; omega))
-  let t := ptrStep.res.st.toState z (ptrStep.res.pc.eval z + ((base+16#64)-0x1000#64))
+  let t := ptrStep30.res.st.toState z (ptrStep30.res.pc.eval z + ((base+16#64)-0x1000#64))
   have pt : t.pc = base + 28#64 :=
-    bv_reloc_off base _ _ _ (by simp only [ptrStep.res,E.eval]; decide)
-  have rt : RegsPreserved ptrRegs z t := SymState.regsPreserved rfl z _
-  have sub : ∀ r ∈ ptrRegs, r ∈ ptrRegs := fun _ g => g
+    bv_reloc_off base _ _ _ (by simp only [ptrStep30.res,E.eval]; decide)
+  have rt : RegsPreserved ptrRegs30 z t := SymState.regsPreserved rfl z _
+  have sub : ∀ r ∈ ptrRegs30, r ∈ ptrRegs30 := fun _ g => g
   refine ⟨t,7,by rw [flag]; rfl,((run.trans rung).trans su).trans sz,pt,
     ((ru.trans rgp sub sub).trans rz sub sub).trans rt sub sub,fun _ => rfl,rfl,?_,fun h => absurd h plain,fun _ => ?_⟩
   · have bits := (b.pairs i early.1).bits early.2.1
@@ -189,62 +186,80 @@ theorem walk_prepareW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   · have z17 : z.getReg .x17 = pointerBase tab l c (n+1) := gs
     rw [← dec,← z17]; rfl
 
-theorem walk_postW (l : Fin 4) {c st n lf : Nat} {mode : Option Bool} (code : WBodyAt image base mode)
+theorem walk_store2 (code : CodeAt image base storeCode)
+    {s : MachineState} {a : Nat} {x : Node} {header : Word}
+    (pc : s.pc = base) (ha : a+64 ≤ 0x1000000) (h8 : a%8 = 0)
+    (x10 : s.getReg .x10 = BitVec.ofNat 64 a) (x6 : s.getReg .x6 = header)
+    (x28 : s.getReg .x28 = nodeLo0 x) (x29 : s.getReg .x29 = nodeLo1 x) :
+    ∃ t, Steps image s 3 3 t ∧ t.pc = base+12#64 ∧
+      (∀ r, t.getReg r = s.getReg r) ∧
+      (∀ p, p ≠ BitVec.ofNat 64 a → p ≠ BitVec.ofNat 64 (a+16) → p ≠ BitVec.ofNat 64 (a+24) →
+        t.getMem p = s.getMem p) ∧ t.getMem (BitVec.ofNat 64 a) = header ∧
+      t.getMem (BitVec.ofNat 64 (a+16)) = nodeLo0 x ∧ t.getMem (BitVec.ofNat 64 (a+24)) = nodeLo1 x := by
+  have a16 : BitVec.ofNat 64 a + 16#64 = BitVec.ofNat 64 (a+16) := bv_ofNat_add _ _
+  have a24 : BitVec.ofNat 64 a + 24#64 = BitVec.ofNat 64 (a+24) := bv_ofNat_add _ _
+  have st := symRun_reloc storeStep rfl code s pc (by
+    simp only [Result.obligs,storeStep.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,a16,a24,BitVec.add_zero,x10]
+    repeat' first | constructor | exact ofNat_valid (by omega) (by omega))
+  refine ⟨_,st,bv_reloc_eq base _ _ rfl,fun r => by cases r <;> rfl,?_,?_,?_,?_⟩
+  · intro p h0 h16 h24
+    simp only [Result.toState, SymState.toState_getMem, storeStep.res, memEval, Addr.eval,
+      E.eval, a16,a24,BitVec.add_zero,x10,if_neg h0,if_neg h16,if_neg h24]
+  all_goals
+    simp only [Result.toState, SymState.toState_getMem, storeStep.res, memEval, Addr.eval,
+      E.eval, a16,a24,BitVec.add_zero,x10,x6,x28,x29,if_true]
+    repeat' rw [if_neg (ofNat_ne (by omega) (by omega) (by omega))]
+
+theorem walk_postW (l : Fin 4) {c st n lf : Nat} {R : Word} (code : WStepAt image 0x26fc#64)
     (hst : st+n+1 ≤ (row91 l).top c) {s : MachineState} {ans : BitVec 256}
-    (pc : s.pc = base + 44#64)
+    (pc : s.pc = 0x26fc#64 + 44#64)
+    (x7 : s.getReg .x7 &&& ~~~1#64 = R)
     (x12 : s.getReg .x12 = ADDR_HOUT)
     (x13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0)
     (x16 : s.getReg .x16 = BitVec.ofNat 64 (n+1))
     (x25 : s.getReg .x25 = 1#64 <<< 33)
     (x27 : s.getReg .x27 = 135#64) (out : HoutAt s ans) :
-    ∃ t, Steps image s 12 15 t ∧ t.pc = (if n = 0 then base + 92#64 else base - rewind mode) ∧
+    ∃ t, Steps image s 12 15 t ∧ t.pc = R ∧
       NodeRegs t .x28 .x29 .x30 (chainNodeOf ans) ∧
       t.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+1) 0 ∧
       t.getReg .x16 = BitVec.ofNat 64 n ∧
       RegsPreserved [.x6,.x13,.x16,.x28,.x29,.x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have b := (row91 l).shape.2.2.1
   unfold S54F.Row.top S54F.Row.width at hst
-  have run := symRun_reloc (wbranch_checked mode) (by cases mode with
-    | none => rfl
-    | some b => cases b <;> rfl) code.back s pc (by
-    simp only [Result.obligs,wBranchResult,backStep.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,x12,ADDR_HOUT]
+  have run := symRun_sound stepBackS code.back s pc (by
+    simp only [Result.obligs,stepBackS.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,x12,ADDR_HOUT]
     decide)
-  let r := wBranchResult mode
-  let t := r.st.toState s (r.pc.eval s + ((base + 44#64)-0x1000#64))
+  let r := stepBackS.res
+  let t := r.toState s
   have t16 : t.getReg .x16 = BitVec.ofNat 64 n := by
-    simp only [t,r,SymState.toState_getReg,wBranchResult,backStep.res,RegFile.get,E.eval,BinOp.eval,x16]
+    simp only [t,r,Result.toState_getReg,stepBackS.res,RegFile.get,E.eval,BinOp.eval,x16]
     exact bv_add_neg_one (by omega)
-  refine ⟨_,run,?_,?_,?_,t16,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · have h16 : (s.getReg .x16 + 18446744073709551615#64) = BitVec.ofNat 64 n := t16
-    simp only [Result.toState, SymState.toState_pc, wBranchResult, backStep.res, RegFile.get,
-      E.eval, BinOp.eval, CmpOp.eval, h16, bne_iff_ne]
-    by_cases hn : n = 0
-    · rw [hn,if_pos rfl, if_neg (by simp)]
-      bv_omega
-    · rw [if_pos (ofNat_ne (b := 0) (by omega) (by decide) hn),if_neg hn]
-      cases mode with
-      | none => simp only [rewind]; bv_omega
-      | some b => cases b <;> simp only [rewind,Bool.false_eq_true,if_false,if_true] <;> bv_omega
+  have run' : Steps image s 12 15 t := by
+    simpa only [t,r,stepBackS.res] using run
+  refine ⟨t,run',?_,?_,?_,t16,SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  · exact x7
   · have a : s.getMem ADDR_HOUT = ans.extractLsb' 0 64 := out 0 (by decide)
     have b : s.getMem (ADDR_HOUT+8#64) = ans.extractLsb' 64 64 := out 1 (by decide)
     have d : s.getMem (ADDR_HOUT+16#64) = ans.extractLsb' 128 64 := out 2 (by decide)
     obtain ⟨e0,e1,e2⟩ := chainNodeOf_parts ans
-    refine ⟨?_,?_,?_⟩ <;> simp only [SymState.toState_getReg,wBranchResult,backStep.res,RegFile.get,E.eval,BinOp.eval,x12,x27,a,b,d]
+    refine ⟨?_,?_,?_⟩ <;> simp only [t,r,Result.toState_getReg,stepBackS.res,RegFile.get,E.eval,BinOp.eval,x12,x27,a,b,d]
     exacts [e0.symm,e1.symm,e2.symm]
-  · simp only [SymState.toState_getReg,wBranchResult,backStep.res,RegFile.get,E.eval,BinOp.eval,x13,x25]
+  · simp only [t,r,Result.toState_getReg,stepBackS.res,RegFile.get,E.eval,BinOp.eval,x13,x25]
     exact packHdr0_add_step _ _ _ _ _ (by omega)
 
 theorem body_stepW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : MachineState}
-    {v : S54F.Table} {x : Node} {mode : Option Bool} {ex : Word} (code : WBodyAt image base mode)
+    {v : S54F.Table} {x : Node} {ex R : Word} (code : WStepAt image 0x26fc#64)
     (hlo : lf < 1024) (hc : c < (row91 l).size)
     (height : st + (n+1) = (row91 l).top c)
-    (b : BuffersBase tab l tree c v s) (h : WalkAtW tab base ex l lf c st (n+1) x s) :
+    (b : BuffersBase tab l tree c v s) (h7 : s.getReg .x7 &&& ~~~1#64 = R)
+    (h : WalkAtW tab 0x26fc#64 ex l lf c st (n+1) x s) :
     SimRun image s (hQuery ((row91 l).query (address tree lf) v c st x)) (wStepsPer (plainAt l c))
-      (fun t ans k => WalkAtW tab (base - rewind mode) (base + 92#64) l lf c (st+1) n (chainNodeOf ans) t ∧
+      (fun t ans k => WalkAtW tab R R l lf c (st+1) n (chainNodeOf ans) t ∧
         WalkFrame l c s t ∧ k = ⟨wStepsPer (plainAt l c),wCyclesPer (plainAt l c),1,1⟩) := by
   obtain ⟨u,j,hj,su,pu,ru,mu,u10,u6,u17p,u17⟩ := walk_prepareW l valid code hc height b h
   have bd := sourceBounds (row91 l) c st
-  obtain ⟨w,sw,pw,rw,mw,w0,w2,w3⟩ := walk_store code.store pu (by omega) bd.1 u10 u6 (nrKeep h.regs ru (by decide))
+  obtain ⟨w,sw,pw,rw,mw,w0,w2,w3⟩ := walk_store2 code.store pu (by omega) bd.1 u10 u6
+    ((ru .x28 (by decide)).trans h.regs.1) ((ru .x29 (by decide)).trans h.regs.2.1)
   let a := sourceAt (row91 l) c st
   have unchanged (d : Nat) (hd : d = 8 ∨ 32 ≤ d ∧ d < 64) :
       w.getMem (BitVec.ofNat 64 (a+d)) = s.getMem (BitVec.ofNat 64 (a+d)) := by
@@ -269,7 +284,7 @@ theorem body_stepW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
     (by rw [hj]; cases plainAt l c <;> decide) (fun _ _ _ e _ => e)
   rintro _ ans _ ⟨_,⟨rfl,rfl⟩,_,rfl⟩ _
   let z := writeHash w ans
-  have pz : z.pc = base + 44#64 := by
+  have pz : z.pc = 0x26fc#64 + 44#64 := by
     rw [show z = writeHash w ans by rfl,writeHash_pc,pw,BitVec.add_assoc,BitVec.add_assoc]; rfl
   have out : HoutAt z ans := by
     have hw := writeHash_getMem_words w ans
@@ -278,13 +293,14 @@ theorem body_stepW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
     interval_cases i
     exacts [hw.1,hw.2.1,hw.2.2.1,hw.2.2.2]
   have rz (r : Reg) : z.getReg r = u.getReg r := (writeHash_getReg _ _ _).trans (rw r)
-  have rs : RegsPreserved ptrRegs s z := fun r hr => (rz r).trans (ru r hr)
-  obtain ⟨t,run,pt,node,t13,t16,rt,mt⟩ := walk_postW l code (by omega) pz
+  have rs : RegsPreserved ptrRegs30 s z := fun r hr => (rz r).trans (ru r hr)
+  obtain ⟨t,run,pt,node,t13,t16,rt,mt⟩ := walk_postW l (R := R) code (by omega) pz
+    (by rw [rs .x7 (by decide)]; exact h7)
     ((rs _ (by decide)).trans h.x12) ((rs _ (by decide)).trans h.x13)
     ((rs _ (by decide)).trans h.x16) ((rs _ (by decide)).trans h.x25)
     ((rs _ (by decide)).trans h.x27) out
   have regs : RegsPreserved walkRegs s t := rs.trans rt (by decide) (by decide)
-  refine ⟨_,_,_,le_rfl,run,⟨pt,node,(regs _ (by decide)).trans h.x5,
+  refine ⟨_,_,_,le_rfl,run,⟨by simp [pt],node,(regs _ (by decide)).trans h.x5,
     (regs _ (by decide)).trans h.x11,
     (regs _ (by decide)).trans h.x12,t13,t16,(regs _ (by decide)).trans h.x25,
     (regs _ (by decide)).trans h.x27,?_⟩,⟨regs,?_⟩,?_⟩
@@ -309,35 +325,102 @@ theorem body_stepW (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
     rw [hj,one]
     cases plainAt l c <;> rfl
 
-theorem WalkAtW.rebase {b b' ex : Word} {l : Fin 4} {lf c st n : Nat} {x : Node} {s : MachineState}
-    (e : b = b') (h : WalkAtW tab b ex l lf c st n x s) : WalkAtW tab b' ex l lf c st n x s := e ▸ h
+theorem WalkAtW.rebase {b b' ex ex' : Word} {l : Fin 4} {lf c st n : Nat} {x : Node} {s : MachineState}
+    (eb : b = b') (ee : ex = ex') (h : WalkAtW tab b ex l lf c st n x s) :
+    WalkAtW tab b' ex' l lf c st n x s := eb ▸ ee ▸ h
+
+shrincs_block ordCallS := symRun {} (Trace.Compact.ordLoop.take 1) 0x2758#64 1
+shrincs_block ordBneS := symRun {} ((Trace.Compact.ordLoop.drop 1).take 1) 0x275c#64 1
+shrincs_block l0BeqS := symRun {} (Trace.Compact.loop0Tail.take 1) 0x2774#64 1
+shrincs_block l0CallS := symRun {} ((Trace.Compact.loop0Tail.drop 1).take 1) 0x2778#64 1
+shrincs_block l0JmpS := symRun {} ((Trace.Compact.loop0Tail.drop 2).take 1) 0x277c#64 1
+shrincs_block l3BeqS := symRun {} (Trace.Compact.loop3Tail.take 1) 0x27ac#64 1
+shrincs_block l3CallS := symRun {} ((Trace.Compact.loop3Tail.drop 1).take 1) 0x27b0#64 1
+shrincs_block l3JmpS := symRun {} ((Trace.Compact.loop3Tail.drop 2).take 1) 0x27b4#64 1
 
 theorem run13W (l : Fin 4) (c : Nat)
-    (valid : Site tab l) (link : CodeAt image base (Trace.Compact.wBodyCode none)) {tree lf : Nat} {v : S54F.Table}
+    (valid : Site tab l) (step : CodeAt image 0x26fc Trace.Compact.wStepCode)
+    (ord : CodeAt image 0x2758 Trace.Compact.ordLoop) {tree lf : Nat} {v : S54F.Table}
     (hlo : lf < 1024) (hc : c < (row91 l).size) (n st : Nat) (height : st + n = (row91 l).top c)
-    {s : MachineState} {x : Node} (b : BuffersBase tab l tree c v s) (h : WalkAtW tab base (base + 92#64) l lf c st n x s) :
-    SimRun image s ((row91 l).walkM (address tree lf) v c n st x) (stepsPer (plainAt l c)*n + n)
-      fun t w k => t.pc = base + 92#64 ∧ t.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+n) 0 ∧
+    {s : MachineState} {x : Node} (b : BuffersBase tab l tree c v s)
+    (h : WalkAtW tab 0x2758#64 0x2760#64 l lf c st n x s) :
+    SimRun image s ((row91 l).walkM (address tree lf) v c n st x) (stepsPer (plainAt l c)*n + 3*n)
+      fun t w k => t.pc = 0x2760#64 ∧ t.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+n) 0 ∧
         NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧
-        k = ⟨stepsPer (plainAt l c)*n + n,cyclesPer (plainAt l c)*n + n,n,n⟩ := by
-  have code := wBodyAt link
+        k = ⟨stepsPer (plainAt l c)*n + 3*n,cyclesPer (plainAt l c)*n + 3*n,n,n⟩ := by
+  have code := wStepAt step
+  have cCall : CodeAt image 0x2758#64 (Trace.Compact.ordLoop.take 1) := CodeAt.sub ord 0 1 (by decide)
+  have cBne : CodeAt image 0x275c#64 ((Trace.Compact.ordLoop.drop 1).take 1) := CodeAt.sub ord 1 1 (by decide)
   induction n generalizing st s x with
   | zero =>
-    rw [S54F.Row.walkM,Nat.mul_zero]
+    rw [S54F.Row.walkM,Nat.mul_zero,Nat.mul_zero]
     refine (SimRun.of_steps_val (fun _ : Nat => x) (Steps.refl s)).conseq le_rfl ?_
     rintro u a k ⟨rfl,rfl,rfl⟩ _
     exact ⟨by simpa using h.pc,h.x13,h.regs,⟨RegsPreserved.refl _ _,fun _ _ => rfl⟩,by simp⟩
   | succ n ih =>
     rw [S54F.Row.walkM]
-    have e : base - rewind none = base := by simp [rewind]
-    refine ((body_stepW l valid code hlo hc height b h).bind (fun t a _ ht _ =>
-      simMapBind (ih (st+1) (by omega) (b.keep valid ht.2.1) (ht.1.rebase e))
-        (fun w i => if i = st then x else w i))).conseq (by simp only [wStepsPer]; rw [Nat.mul_succ]; omega) ?_
-    rintro u _ k ⟨t,a,k1,k2,⟨_,f1,rfl⟩,_,⟨w,⟨pu,u13,nu,f2,rfl⟩,rfl⟩,_,rfl⟩ _
+    have hpc : s.pc = 0x2758#64 := by simpa using h.pc
+    have st1 := symRun_sound ordCallS cCall s hpc trivial
+    let s1 := ordCallS.res.toState s
+    have r1 : RegsPreserved [.x7] s s1 := SymState.regsPreserved rfl s _
+    have m1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+    have b1 : BuffersBase tab l tree c v s1 := b.keep valid ⟨r1.mono (by decide), fun _ _ => m1 _⟩
+    have h1 : WalkAtW tab 0x26fc#64 0x26fc#64 l lf c st (n+1) x s1 :=
+      ⟨by simp [s1,ordCallS.res]; rfl, nrKeep h.regs r1 (by decide),
+       (r1 _ (by decide)).trans h.x5, (r1 _ (by decide)).trans h.x11,
+       (r1 _ (by decide)).trans h.x12, (r1 _ (by decide)).trans h.x13,
+       (r1 _ (by decide)).trans h.x16, (r1 _ (by decide)).trans h.x25,
+       (r1 _ (by decide)).trans h.x27,
+       by rw [r1 .x10 (by decide), r1 .x17 (by decide)]; exact h.src⟩
+    have one := body_stepW l valid (R := 0x275c#64) code hlo hc height b1
+      (by simp only [s1,ordCallS.res,Result.toState_getReg,RegFile.get,E.eval]; decide) h1
+    have bneStep : ∀ (t : MachineState) (ans : BitVec 256),
+        WalkAtW tab 0x275c#64 0x275c#64 l lf c (st+1) n (chainNodeOf ans) t →
+        Steps image t 1 1 (ordBneS.res.toState t) ∧
+          WalkAtW tab 0x2758#64 0x2760#64 l lf c (st+1) n (chainNodeOf ans) (ordBneS.res.toState t) ∧
+          WalkFrame l c t (ordBneS.res.toState t) := by
+      intro t ans ht
+      have tpc : t.pc = 0x275c#64 := by rw [ht.pc]; split_ifs <;> rfl
+      have st2 := symRun_sound ordBneS cBne t tpc trivial
+      let t2 := ordBneS.res.toState t
+      have r2 : RegsPreserved [] t t2 := SymState.regsPreserved rfl t _
+      have m2 : ∀ a, t2.getMem a = t.getMem a := SymState.memEq_of_nil rfl t _
+      have hpc2 : t2.pc = if n = 0 then 0x2760#64 else 0x2758#64 := by
+        simp only [t2, Result.toState_pc, ordBneS.res, E.eval, CmpOp.eval, RegFile.get, ht.x16, bne_iff_ne]
+        by_cases hn : n = 0
+        · subst hn; simp
+        · have : BitVec.ofNat 64 n ≠ 0#64 := ofNat_ne (by
+            have := (row91 l).shape.2.2.1; unfold S54F.Row.top S54F.Row.width at height; omega) (by decide) hn
+          simp [hn, this]
+      refine ⟨st2, ⟨hpc2, nrKeep ht.regs r2 (by decide),
+        (r2 _ (by decide)).trans ht.x5, (r2 _ (by decide)).trans ht.x11,
+        (r2 _ (by decide)).trans ht.x12, (r2 _ (by decide)).trans ht.x13,
+        (r2 _ (by decide)).trans ht.x16, (r2 _ (by decide)).trans ht.x25,
+        (r2 _ (by decide)).trans ht.x27,
+        by rw [r2 .x10 (by decide), r2 .x17 (by decide)]; exact ht.src⟩,
+        ⟨r2.mono (by decide), fun _ _ => m2 _⟩⟩
+    have stepFull := (SimRun.steps_then st1 one).bind
+      (m₂ := 1 + (stepsPer (plainAt l c) * n + 3 * n))
+      (P₂ := fun t _ _ u y k => ∃ c1, (∃ w : Nat → Node, (u.pc = 0x2760#64 ∧
+          u.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+1+n) 0 ∧
+          NodeRegs u .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c (ordBneS.res.toState t) u ∧
+          c1 = ⟨stepsPer (plainAt l c)*n + 3*n,cyclesPer (plainAt l c)*n + 3*n,n,n⟩) ∧
+          y = fun i => if i = st then x else w i) ∧
+        c1.steps ≤ stepsPer (plainAt l c)*n + 3*n ∧ k = (⟨1,1,0,0⟩ : ExecCost).add c1)
+      fun t ans _ ht _ => by
+        obtain ⟨_, ⟨ht1, f1, _⟩, _, _⟩ := ht
+        obtain ⟨st2, ht2, f2⟩ := bneStep t ans ht1
+        exact SimRun.steps_then st2 (simMapBind (ih (st+1) (by omega)
+          ((b1.keep valid f1).keep valid f2) ht2) (fun w i => if i = st then x else w i))
+    refine stepFull.conseq (by simp only [wStepsPer, ordCallS.res]; rw [Nat.mul_succ,Nat.mul_succ]; omega) ?_
+    rintro u _ k ⟨t,a,k1,k2,⟨k1',⟨ht1,f1,rfl⟩,_,rfl⟩,_,⟨k2',⟨w,⟨pu,u13,nu,f3,rfl⟩,rfl⟩,_,rfl⟩,_,rfl⟩ _
     simp only [if_neg (show (row91 l).top c ≠ st by omega)]
-    refine ⟨pu,by rw [show st+(n+1) = st+1+n by omega]; exact u13,nu,f1.trans f2,?_⟩
-    simp only [ExecCost.add,wStepsPer,wCyclesPer,Nat.mul_succ,ExecCost.mk.injEq]
-    omega
+    have f1' : WalkFrame l c s t := WalkFrame.trans ⟨r1.mono (by decide), fun _ _ => m1 _⟩ f1
+    obtain ⟨_, _, f2⟩ := bneStep t a ht1
+    refine ⟨pu, by rw [show st+(n+1) = st+1+n by omega]; exact u13, nu, ?_, ?_⟩
+    · exact WalkFrame.trans f1' (WalkFrame.trans f2 f3)
+    · simp only [ExecCost.add,wStepsPer,wCyclesPer,ordCallS.res,Nat.mul_succ,ExecCost.mk.injEq]
+      omega
 
 
 end SWa
@@ -935,19 +1018,15 @@ theorem tail_run (sp : Space src dst) (hc : c < (row91 l).size) (md : GoodMode l
     · rw [Saved,if_neg hcp]
       exact RootWrite.pre rw2 m1
 
-/-! Yukon S-Wa: the merged traced/top walk. -/
+/-! Yukon P4b / S-FOLD-BANK: the shared traced/top walk calling `wStepCode` at 0x26fc. -/
 
-def costW (l : Fin 4) (c i n : Nat) : ExecCost := (cost l c i n).add ⟨n,n,0,0⟩
+def costW (l : Fin 4) (c i n : Nat) : ExecCost := (cost l c i n).add ⟨3*n+(n+1),3*n+(n+1),0,0⟩
 
-theorem head_rewind (b : Word) (l : Fin 4) : headPC b l - rewind (some (isTop l)) = b := by
-  simp only [headPC,next,putCode,rewind]
-  cases isTop l <;> exact BitVec.add_sub_cancel _ _
-
-theorem advance_walkW {b ex : Word} {z : Node} {st : Nat} (q : Put l i z s t)
-    (pc : t.pc = headPC base l) (h : WalkAtW (tabBase l) b ex l lf c st (n+1) z s) :
-    WalkAtW (tabBase l) (headPC base l) ex l lf c st (n+1) z t := by
+theorem advance_walkW {b ex : Word} {z : Node} {st n : Nat} (q : Put l i z s t)
+    (pc : t.pc = headPC base l) (h : WalkAtW (tabBase l) b ex l lf c st n z s) :
+    WalkAtW (tabBase l) (headPC base l) (headPC base l) l lf c st n z t := by
   have r := q.regs
-  refine ⟨by simpa using pc,nrKeep h.regs r (by decide),(r _ (by decide)).trans h.x5,
+  refine ⟨by rw [pc]; split_ifs <;> rfl,nrKeep h.regs r (by decide),(r _ (by decide)).trans h.x5,
     (r _ (by decide)).trans h.x11,(r _ (by decide)).trans h.x12,
     (r _ (by decide)).trans h.x13,(r _ (by decide)).trans h.x16,
     (r _ (by decide)).trans h.x25,(r _ (by decide)).trans h.x27,?_⟩
@@ -955,36 +1034,136 @@ theorem advance_walkW {b ex : Word} {z : Node} {st : Nat} (q : Put l i z s t)
   exact h.src
 
 theorem walk13W {st : Nat} {z : Node} (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
-    (link : CodeAt image base (wLoop l))
+    (step : CodeAt image 0x26fc wStepCode) (link : CodeAt image (target l) (traceLoop l))
     (height : st + n = (row91 l).top c) (hi : i+n < limit l)
     (g : GenAt l tree lf src dst x c v s) (cur : Cursor l i s)
-    (h : WalkAtW (tabBase l) base (headPC base l + 92#64) l lf c st n z s) :
+    (h : WalkAtW (tabBase l) (target l) (target l) l lf c st n z s) :
     SimRun image s ((row91 l).walkM (address tree lf) v c n st z) (costW l c i n).steps
-      fun t a k => t.pc = next base (wLoop l) ∧ t.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+n) 0 ∧
+      fun t a k => t.pc = 0x2760#64 ∧ t.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+n) 0 ∧
         NodeRegs t .x28 .x29 .x30 (a ((row91 l).top c)) ∧ GenAt l tree lf src dst x c v t ∧
         Trace.Move l dst i (i+n+1) s t ∧ (∀ j ≤ n, Point l (i+n+1) (i+j) t (a (st+j))) ∧
         k = costW l c i n := by
-  obtain ⟨first,tail⟩ := split_code link
-  obtain ⟨body,last⟩ := split_code tail
+  have wstep := wStepAt step
+  have putAt : CodeAt image (target l) (putCode l) := by
+    unfold target traceLoop loop3 loop0 at link
+    unfold target putCode
+    cases ht : isTop l <;> simp only [ht, Bool.false_eq_true, if_false, if_true] at link ⊢
+    · exact (split_code link).1
+    · exact (split_code link).1
+  have beqStep : ∀ (t : MachineState) (m : Nat), t.pc = headPC (target l) l →
+      t.getReg .x16 = BitVec.ofNat 64 m → m ≤ (row91 l).top c →
+      ∃ t1, Steps image t 1 1 t1 ∧
+        t1.pc = (if m = 0 then 0x2760#64 else headPC (target l) l + 4#64) ∧
+        RegsPreserved [] t t1 ∧ ∀ a, t1.getMem a = t.getMem a := by
+    intro t m tpc t16 hm
+    have hm64 : m < 2^64 := by
+      have := (row91 l).shape.2.2.1; unfold S54F.Row.top S54F.Row.width at hm; omega
+    unfold target traceLoop loop3 loop0 at link
+    unfold target headPC putCode at tpc ⊢
+    cases ht : isTop l
+    · rw [ht] at link tpc; simp only [Bool.false_eq_true,if_false] at link tpc ⊢
+      have cTail : CodeAt image 0x2774#64 loop0Tail := (split_code link).2
+      have cBeq : CodeAt image 0x2774#64 (loop0Tail.take 1) := CodeAt.sub cTail 0 1 (by decide)
+      have st1 := symRun_sound l0BeqS cBeq t tpc trivial
+      refine ⟨_, st1, ?_, SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
+      simp only [Result.toState_pc, l0BeqS.res, E.eval, CmpOp.eval, RegFile.get, t16, beq_iff_eq]
+      by_cases h0 : m = 0
+      · subst h0; decide
+      · rw [if_neg (ofNat_ne hm64 (by decide) h0), if_neg h0]; decide
+    · rw [ht] at link tpc; simp only [if_true] at link tpc ⊢
+      have cTail : CodeAt image 0x27ac#64 loop3Tail := (split_code link).2
+      have cBeq : CodeAt image 0x27ac#64 (loop3Tail.take 1) := CodeAt.sub cTail 0 1 (by decide)
+      have st1 := symRun_sound l3BeqS cBeq t tpc trivial
+      refine ⟨_, st1, ?_, SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
+      simp only [Result.toState_pc, l3BeqS.res, E.eval, CmpOp.eval, RegFile.get, t16, beq_iff_eq]
+      by_cases h0 : m = 0
+      · subst h0; decide
+      · rw [if_neg (ofNat_ne hm64 (by decide) h0), if_neg h0]; decide
+  have callStep : ∀ (t : MachineState), t.pc = headPC (target l) l + 4#64 →
+      ∃ t1, Steps image t 1 1 t1 ∧ t1.pc = 0x26fc#64 ∧
+        t1.getReg .x7 &&& ~~~1#64 = headPC (target l) l + 8#64 ∧
+        RegsPreserved [.x7] t t1 ∧ ∀ a, t1.getMem a = t.getMem a := by
+    intro t tpc
+    unfold target traceLoop loop3 loop0 at link
+    unfold target headPC putCode at tpc ⊢
+    cases ht : isTop l
+    · rw [ht] at link tpc; simp only [Bool.false_eq_true,if_false] at link tpc ⊢
+      have cTail : CodeAt image 0x2774#64 loop0Tail := (split_code link).2
+      have cCall : CodeAt image 0x2778#64 ((loop0Tail.drop 1).take 1) := CodeAt.sub cTail 1 1 (by decide)
+      have st1 := symRun_sound l0CallS cCall t tpc trivial
+      exact ⟨_, st1, rfl, by simp only [Result.toState_getReg,l0CallS.res,RegFile.get,E.eval]; decide,
+        SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
+    · rw [ht] at link tpc; simp only [if_true] at link tpc ⊢
+      have cTail : CodeAt image 0x27ac#64 loop3Tail := (split_code link).2
+      have cCall : CodeAt image 0x27b0#64 ((loop3Tail.drop 1).take 1) := CodeAt.sub cTail 1 1 (by decide)
+      have st1 := symRun_sound l3CallS cCall t tpc trivial
+      exact ⟨_, st1, rfl, by simp only [Result.toState_getReg,l3CallS.res,RegFile.get,E.eval]; decide,
+        SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
+  let jmpSt : MachineState → MachineState := fun t =>
+    if isTop l then l3JmpS.res.toState t else l0JmpS.res.toState t
+  have jmpStep : ∀ (t : MachineState), t.pc = headPC (target l) l + 8#64 →
+      Steps image t 1 1 (jmpSt t) ∧ (jmpSt t).pc = target l ∧
+        RegsPreserved [] t (jmpSt t) ∧ ∀ a, (jmpSt t).getMem a = t.getMem a := by
+    intro t tpc
+    unfold target traceLoop loop3 loop0 at link
+    unfold target headPC putCode at tpc
+    unfold target
+    dsimp only [jmpSt]
+    cases ht : isTop l
+    · rw [ht] at link tpc; simp only [Bool.false_eq_true,if_false] at link tpc ⊢
+      have cTail : CodeAt image 0x2774#64 loop0Tail := (split_code link).2
+      have cJmp : CodeAt image 0x277c#64 ((loop0Tail.drop 2).take 1) := CodeAt.sub cTail 2 1 (by decide)
+      have st1 := symRun_sound l0JmpS cJmp t tpc trivial
+      exact ⟨st1, rfl, SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
+    · rw [ht] at link tpc; simp only [if_true] at link tpc ⊢
+      have cTail : CodeAt image 0x27ac#64 loop3Tail := (split_code link).2
+      have cJmp : CodeAt image 0x27b4#64 ((loop3Tail.drop 2).take 1) := CodeAt.sub cTail 2 1 (by decide)
+      have st1 := symRun_sound l3JmpS cJmp t tpc trivial
+      exact ⟨st1, rfl, SymState.regsPreserved rfl t _, SymState.memEq_of_nil rfl t _⟩
   induction n generalizing st s z i with
   | zero =>
-    have pc : s.pc = next (headPC base l) (wBodyCode (some (isTop l))) := by
-      rw [h.pc,if_pos rfl]; simp only [next]; cases isTop l <;> rfl
-    obtain ⟨t,k,run,pt,hk,q⟩ := put_run (i := i) hi last pc h.regs cur
+    have hp : s.pc = target l := by simpa using h.pc
+    obtain ⟨t,k,run,pt,hk,q⟩ := put_run (i := i) hi putAt hp h.regs cur
+    have pt' : t.pc = headPC (target l) l := pt
+    obtain ⟨t1,st1,pt1,r1,m1⟩ := beqStep t 0 pt' ((q.regs .x16 (by decide)).trans h.x16) (by omega)
+    rw [if_pos rfl] at pt1
+    have gt := q.retain sp hc.le g
+    have f1 : WalkFrame l c t t1 := ⟨r1.mono (by decide), fun _ _ => m1 _⟩
+    have gt1 : GenAt l tree lf src dst x c v t1 :=
+      retain sp hc.le gt (r1.mono (by decide)) (fun _ _ => m1 _) (BuffersBase.keep (tabBounds l) gt.bufs f1) f1.padding
+    have m_t1 : Trace.Move l dst (i+1) (i+1) t t1 :=
+      move_same sp q.cursor (by omega) (r1.mono (by decide)) (fun _ _ => m1 _)
     rw [S54F.Row.walkM]
-    refine (SimRun.of_steps_val (fun _ : Nat => z) run).conseq (by simp [costW,cost,ExecCost.add]; omega) ?_
+    refine (SimRun.of_steps_val (fun _ : Nat => z) (run.trans st1)).conseq (by simp [costW,cost,ExecCost.add]; omega) ?_
     rintro u a k' ⟨rfl,rfl,rfl⟩ _
-    refine ⟨?_,(q.regs .x13 (by decide)).trans h.x13,nrKeep h.regs q.regs (by decide),q.retain sp hc.le g,q.move,?_,?_⟩
-    · rw [wLoop,next_append,next_append]; exact pt
+    refine ⟨pt1,(r1 .x13 (by decide)).trans ((q.regs .x13 (by decide)).trans h.x13),
+      nrKeep (nrKeep h.regs q.regs (by decide)) r1 (by decide),gt1,q.move.trans m_t1,?_,?_⟩
     · intro j hj
       obtain rfl : j = 0 := by omega
-      exact q.point
+      exact m_t1.keep i (by omega) z q.point
     · simp [costW,cost,ExecCost.add]; omega
   | succ n ih =>
-    have hp : s.pc = base := by simpa using h.pc
-    obtain ⟨t,k,run,pt,hk,q⟩ := put_run (by omega : i < limit l) first hp h.regs cur
+    have hp : s.pc = target l := by simpa using h.pc
+    obtain ⟨t,k,run,pt,hk,q⟩ := put_run (by omega : i < limit l) putAt hp h.regs cur
+    have pt' : t.pc = headPC (target l) l := pt
+    obtain ⟨t1,st1,pt1,r1,m1⟩ := beqStep t (n+1) pt' ((q.regs .x16 (by decide)).trans h.x16) (by omega)
+    rw [if_neg (by omega)] at pt1
+    obtain ⟨t2,st2,pt2,r2_7,r2,m2⟩ := callStep t1 pt1
+    have r12 : RegsPreserved [.x7] t t2 := r1.trans r2 (by decide) (by decide)
+    have m12 : ∀ a, t2.getMem a = t.getMem a := fun a => (m2 a).trans (m1 a)
     have gt := q.retain sp hc.le g
-    have one := body_stepW l (tabBounds l) (wBodyAt body) hlo hc height gt.bufs (advance_walkW q pt h)
+    have f12 : WalkFrame l c t t2 := ⟨r12.mono (by decide), fun _ _ => m12 _⟩
+    have gt2 : GenAt l tree lf src dst x c v t2 :=
+      retain sp hc.le gt (r12.mono (by decide)) (fun _ _ => m12 _) (BuffersBase.keep (tabBounds l) gt.bufs f12) f12.padding
+    have h2 : WalkAtW (tabBase l) 0x26fc#64 0x26fc#64 l lf c st (n+1) z t2 := by
+      have ht := advance_walkW q pt' h
+      exact ⟨by simp [pt2], nrKeep ht.regs r12 (by decide),
+        (r12 _ (by decide)).trans ht.x5, (r12 _ (by decide)).trans ht.x11,
+        (r12 _ (by decide)).trans ht.x12, (r12 _ (by decide)).trans ht.x13,
+        (r12 _ (by decide)).trans ht.x16, (r12 _ (by decide)).trans ht.x25,
+        (r12 _ (by decide)).trans ht.x27,
+        by rw [r12 .x10 (by decide), r12 .x17 (by decide)]; exact ht.src⟩
+    have one := body_stepW l (tabBounds l) wstep hlo hc height gt2.bufs r2_7 h2
     have mid {u : MachineState} (f : WalkFrame l c t u) :
         GenAt l tree lf src dst x c v u ∧ Trace.Move l dst (i+1) (i+1) t u :=
       ⟨retain sp hc.le gt (f.1.mono (by decide))
@@ -994,14 +1173,34 @@ theorem walk13W {st : Nat} {z : Node} (sp : Space src dst) (hlo : lf < 1024) (hc
     have endEq : i+1+n+1 = i+(n+1)+1 := by omega
     have mono := put_mono l (show i+1 ≤ i+1+n+1 by omega)
     rw [S54F.Row.walkM]
-    refine ((SimRun.steps_then run one).bind (fun u ans _ hu _ =>
-      simMapBind (ih (st := st+1) (i := i+1) (by omega) (by omega)
-        (mid hu.choose_spec.1.2.1).1 (mid hu.choose_spec.1.2.1).2.cursor
-        (hu.choose_spec.1.1.rebase (head_rewind base l)))
-        (fun a j => if j = st then z else a j))).conseq
+    refine ((SimRun.steps_then ((run.trans st1).trans st2) one).bind
+      (m₂ := 1 + (costW l c (i+1) n).steps)
+      (P₂ := fun u _ _ y b k' => ∃ c1, (∃ a : Nat → Node, (y.pc = 0x2760#64 ∧
+          y.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st+1+n) 0 ∧
+          NodeRegs y .x28 .x29 .x30 (a ((row91 l).top c)) ∧ GenAt l tree lf src dst x c v y ∧
+          Trace.Move l dst (i+1) (i+1+n+1) (jmpSt u) y ∧
+          (∀ j ≤ n, Point l (i+1+n+1) (i+1+j) y (a (st+1+j))) ∧ c1 = costW l c (i+1) n) ∧
+          b = fun j => if j = st then z else a j) ∧
+        c1.steps ≤ (costW l c (i+1) n).steps ∧ k' = (⟨1,1,0,0⟩ : ExecCost).add c1)
+      (fun u ans _ hu _ => by
+        obtain ⟨_, ⟨hu1, f1, _⟩, _, _⟩ := hu
+        obtain ⟨st3, pu2, r3, m3⟩ := jmpStep u (by rw [hu1.pc]; split_ifs <;> rfl)
+        have f3 : WalkFrame l c u (jmpSt u) := ⟨r3.mono (by decide), fun _ _ => m3 _⟩
+        have ft : WalkFrame l c t (jmpSt u) := (f12.trans f1).trans f3
+        have hu2 : WalkAtW (tabBase l) (target l) (target l) l lf c (st+1) n (chainNodeOf ans) (jmpSt u) :=
+          ⟨by rw [pu2]; split_ifs <;> rfl, nrKeep hu1.regs r3 (by decide),
+           (r3 _ (by decide)).trans hu1.x5, (r3 _ (by decide)).trans hu1.x11,
+           (r3 _ (by decide)).trans hu1.x12, (r3 _ (by decide)).trans hu1.x13,
+           (r3 _ (by decide)).trans hu1.x16, (r3 _ (by decide)).trans hu1.x25,
+           (r3 _ (by decide)).trans hu1.x27,
+           by rw [r3 .x10 (by decide), r3 .x17 (by decide)]; exact hu1.src⟩
+        exact SimRun.steps_then st3 (simMapBind (ih (st := st+1) (i := i+1) (by omega) (by omega)
+          (mid ft).1 (mid ft).2.cursor hu2) (fun a j => if j = st then z else a j)))).conseq
         (by simp only [costW,cost,wStepsPer,ExecCost.add,Nat.mul_succ,endEq] at mono ⊢; omega) ?_
-    rintro y _ k' ⟨u,ans,_,_,⟨_,⟨_,f,rfl⟩,_,rfl⟩,_,⟨a,⟨py,y13,ny,gy,m,pts,rfl⟩,rfl⟩,_,rfl⟩ _
-    have mu := (mid f).2
+    rintro y _ k' ⟨u,ans,_,_,⟨_,⟨hw,f,rfl⟩,_,rfl⟩,_,⟨_,⟨a,⟨py,y13,ny,gy,m,pts,rfl⟩,rfl⟩,_,rfl⟩,_,rfl⟩ _
+    obtain ⟨_, _, r3, m3⟩ := jmpStep u (by rw [hw.pc]; split_ifs <;> rfl)
+    have f3 : WalkFrame l c u (jmpSt u) := ⟨r3.mono (by decide), fun _ _ => m3 _⟩
+    have mu := (mid ((f12.trans f).trans f3)).2
     rw [← endEq]
     refine ⟨py,by rw [show st+(n+1) = st+1+n by omega]; exact y13,
       by simpa only [if_neg (show (row91 l).top c ≠ st by omega)] using ny,gy,(q.move.trans mu).trans m,?_,?_⟩
@@ -1053,8 +1252,8 @@ theorem chain_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
       GenAt l tree lf src dst x (c+1) (Function.update v c w) t ∧
       Move l dst i (i+(row91 l).top c+1) s t ∧
       (∀ j < htWidth l c, Point l (i+(row91 l).top c+1) (i+j) t (w j)) ∧ k = fee l i c := by
-  obtain ⟨body,back⟩ := split_code (bankAt.traceBody l)
-  obtain ⟨u,run,wu,ru,mu⟩ := head_run (tr := true) (ex := headPC (target l) l + 92#64) sp hlo hc (Or.inl rfl)
+  have back : CodeAt image 0x2760#64 ret := CodeAt.sub bankAt.ordBody 2 1 (by decide)
+  obtain ⟨u,run,wu,ru,mu⟩ := head_run (tr := true) (ex := target l) sp hlo hc (Or.inl rfl)
     bankAt code pc x13 mode g
   let a := s.setReg .x4 (retPC (plainAt l c))
   have fr : WalkFrame l c a u := ⟨ru,fun j _ => mu j⟩
@@ -1063,7 +1262,7 @@ theorem chain_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
     (ga.bufs.keep (tabBounds l) fr) fr.padding
   have mv := linkedMove (dst := dst) (retPC (plainAt l c)) cur
   have m := move_same sp mv.cursor (by omega) ru (fun j _ => mu j)
-  have walk := walk13W sp hlo hc body (st := 0) (Nat.zero_add _) hi gu m.cursor wu
+  have walk := walk13W sp hlo hc bankAt.stepBody (bankAt.traceBody l) (st := 0) (Nat.zero_add _) hi gu m.cursor wu
   rw [S54F.Row.start,Nat.sub_self]
   refine SimRun.conseq ((SimRun.steps_then run walk).then_steps_var
     (M := 1 + tailS l c) ?_)
@@ -1107,13 +1306,13 @@ theorem ordinary_chain (valid : Site tab l) (space : Space src dst)
       (c+1 < (row91 l).size → t.getReg .x13 = W (c+1)) ∧
       GenAtBase tab l tree lf src dst x (c+1) (Function.update v c w) t ∧
       RegsPreserved clob s t ∧ MemEqOutside (genRange dst) s t ∧ k = plainFee l c := by
-  obtain ⟨body,back⟩ := split_code bankAt.ordinaryBody
-  obtain ⟨u,run,wu,ru,mu⟩ := head_run (tr := false) (ex := 0x26fc#64 + 92#64) space hlo hc (Or.inr low)
+  have back : CodeAt image 0x2760#64 ret := CodeAt.sub bankAt.ordBody 2 1 (by decide)
+  obtain ⟨u,run,wu,ru,mu⟩ := head_run (tr := false) (ex := 0x2760#64) space hlo hc (Or.inr low)
     bankAt code pc x13 mode h
   let a := s.setReg .x4 (retPC (plainAt l c))
   have fr : WalkFrame l c a u := ⟨ru,fun j _ => mu j⟩
   have ga := linkedGen (retPC (plainAt l c)) h
-  have walk := run13W l c valid body (tree := tree) hlo hc ((row91 l).top c) 0 (Nat.zero_add _)
+  have walk := run13W l c valid bankAt.stepBody bankAt.ordBody (tree := tree) hlo hc ((row91 l).top c) 0 (Nat.zero_add _)
     (ga.bufs.keep valid fr) wu
   rw [S54F.Row.start,Nat.sub_self]
   have g1 := loopS_ge l c
@@ -1126,10 +1325,9 @@ theorem ordinary_chain (valid : Site tab l) (space : Space src dst)
   have r4 : y.getReg .x4 = 0x2a9c#64 := by
     rw [f.1 .x4 (by decide)]
     exact MachineState.getReg_setReg_eq (by decide)
-  have py' : y.pc = next 0x26fc#64 (wBodyCode none) := by rw [py]; rfl
   let y2 := y.setPC 0x2a9c#64
   have rb : Steps image y 1 1 y2 := by
-    have r := return_step back py'
+    have r := return_step back py
     rwa [r4,show (0x2a9c#64 &&& ~~~1#64 : Word) = 0x2a9c#64 by decide] at r
   have x8 : y2.getReg .x8 = anchor l false := by
     change y.getReg .x8 = _

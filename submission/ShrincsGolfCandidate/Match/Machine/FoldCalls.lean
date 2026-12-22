@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): `loopS` adds +2 cyc/step (`3 * top c`) and `putCostW` adds +1 cyc/put (`putCost l i + i`).
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-16 by PiHiker. Use the same list of chain calls with or without recording.
@@ -91,11 +92,16 @@ branch back. Each `mul` costs three more cycles than steps. Yukon S-Wa: a plain 
 `jalr x4` (one step) and its walk returns straight to the tail (one `jal` fewer), so a pass still costs
 `headS + 1 + [plain] + tailS` outside the walk; the merged walk's gate adds one step per walk step, counted here
 as `top c`. -/
+def putCostW (l : Fin 4) (i : Nat) := putCost l i + i
+
+theorem putW_mono (l : Fin 4) (h : i ≤ j) : putCostW l i ≤ putCostW l j := by
+  have := put_mono l h; unfold putCostW; omega
+
 def headS (l : Fin 4) (c : Nat) : Nat := 12 + (if l.val % 2 = 0 then 11 else if c < 2 then 13 else 12)
 def tailS (l : Fin 4) (c : Nat) : Nat :=
   7 + (if c < (row91 l).plain+6 then 9 + (if memberIndex (row91 l) c = 0 then 7 else 8) else 10)
 def loopS (l : Fin 4) (c : Nat) : Nat :=
-  headS l c + 1 + (if plainAt l c then 1 else 0) + tailS l c + (row91 l).top c
+  headS l c + 1 + (if plainAt l c then 1 else 0) + tailS l c + 3 * (row91 l).top c
 def loopC (l : Fin 4) (c : Nat) : Nat := loopS l c + 3 + (if c < (row91 l).plain+6 then 3 else 0)
 
 def extraS (l : Fin 4) : Nat → Nat
@@ -119,14 +125,15 @@ theorem loopC_ge (l : Fin 4) (c : Nat) : loopS l c ≤ loopC l c := by
   unfold loopC; omega
 
 def bodyPrice (l : Fin 4) (i c : Nat) : ExecCost :=
-  let d := putCost l (i+offset l c) - putCost l i
+  let d := putCostW l (i+offset l c) - putCostW l i
   (total l c).add ⟨d+extraS l c,d+extraC l c,0,0⟩
 
 def price (l : Fin 4) (i c : Nat) : ExecCost :=
   (ExecCost.mk 1 1 0 0).add (bodyPrice l i c)
 
 def fee (l : Fin 4) (i c : Nat) : ExecCost :=
-  (ExecCost.mk (loopS l c) (loopC l c) 0 0).add (cost l c i ((row91 l).top c))
+  (ExecCost.mk (loopS l c) (loopC l c) 0 0).add
+    ((cost l c i ((row91 l).top c)).add ⟨(row91 l).top c + 1, (row91 l).top c + 1, 0, 0⟩)
 
 theorem price_succ (l : Fin 4) (i c : Nat) :
     bodyPrice l i (c+1) = (bodyPrice l i c).add (fee l (i+offset l c) c) := by
@@ -134,7 +141,7 @@ theorem price_succ (l : Fin 4) (i c : Nat) :
   have k := put_mono l (show i+offset l c ≤ i+offset l c+(row91 l).top c+1 by omega)
   have g1 := loopS_ge l c
   have g2 := loopC_ge l c
-  simp only [bodyPrice,fee,total,charge,cost,ExecCost.add,offset,extraS,extraC,← Nat.add_assoc,
+  simp only [bodyPrice,putCostW,fee,total,charge,cost,ExecCost.add,offset,extraS,extraC,← Nat.add_assoc,
     ExecCost.mk.injEq]
   omega
 

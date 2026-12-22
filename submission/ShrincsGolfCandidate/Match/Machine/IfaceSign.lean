@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): SG_TRY 1960765698; envelope 5828020513.
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): the conversion pad holds the packer's moved callees (`hlpPackTail`) and 6 NOPs (`convert_tail`).
@@ -256,14 +256,14 @@ def SG_OFFERS : Nat := mTop 2 + mTop 1 + mTop 0 + mTop 4
 def SG_ONCE : Nat := SFit.once
 def SG_TRY : Nat := SFit.attempt
 
-theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 270700825 ∧
-    SG_TRY = 1960765698 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
+theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 271900825 ∧
+    SG_TRY = 1965065678 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
   repeat' constructor <;> decide
 
 namespace SFit
 
 theorem sg_room :
-    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5828020513 = CYCLE_LIMIT ∧
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5715021033 = CYCLE_LIMIT ∧
     once + (REJ_CAP + 1) * attempt + M_FTS * trial < CYCLE_LIMIT :=
   ⟨envelope, sg_sum (n := REJ_CAP + 1) (m := M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -274,9 +274,9 @@ theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial < CYCLE_L
   SFit.sg_room.2
 
 theorem sg_room :
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5828020513 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 46 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 47 * SG_OFFERS) + M_FTS * SFit.trial :=
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5715021033 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 45 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 46 * SG_OFFERS) + M_FTS * SFit.trial :=
   ⟨SFit.sg_room.1, by decide, by decide⟩
 
 end ShrincsGolfCandidate.S2769.Machine

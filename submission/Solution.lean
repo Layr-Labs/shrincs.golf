@@ -1,9 +1,12 @@
--- Modified 2026-12-21 (g238, FOLD: this candidate's signer and keygen are yukonautominer's submission c3f66ee8 (PR 1079, A = 32,996) unchanged at 20,876 + 3,096 bytes; its verifier is ours, Rodec + row2 below, 9,024 -> 8,841; idea: yukonautominer, submission c3f66ee8): A 32,996 -> 32,813
--- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
--- Modified 2026-12-21 (Yukon, Rodec: 357-byte verifier tail and moved rank epilogue; codec idea: yukonautominer, submission ec8429a8; rank epilogue idea: yukonautominer, submission d3e68eb1, verify 9,024 -> 8,941 B, VF_OWN +275, total 33,605)
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): total 33768.
--- Modified 2026-12-21 (Yukon, S4a: the four layer drivers share one NTT front and one scatter routine (132 -> 81 words); the image's last 38 words (twins tail, walk enter/return block, twins words 0..20) move into the freed words at 0x3888, the twins check's three far branches through jumps at 0x3920; signer 21996 -> 21844 bytes; ours): total 33964.
--- Modified 2026-12-21 (Yukon, MA: the prepare's three syndrome mul-add-reduce copies become one 59-word body (prepare words 250..291, 404..421) called from three sites (196..219); the twins check's words 20.. move into the freed words at 0x57f8 (prepare words 308..368); idea: Yukon signer R&D idea 3, extends P-r3; ported onto prasincs' submission 4c6cac16): signer 22,236 -> 21,996, total 34,356 -> 34,116 bytes.
+-- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): signer 20,648 -> 20,216 B (4,662 words), A 32,512 -> 32,080.
+-- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer, shared Walk/C18 publishCode, and shared 16w twins unpack; ownerCode tail relocated into freed holes; ours): signer 20,984 -> 20,648 B (4,770 words), A 32,848 -> 32,512.
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): signer 21,268 -> 20,984 B (4,854 words), A 33,132 -> 32,848.
+-- Modified 2026-12-21 (Yukon, P4a / S-CASH-WALK: shared Walk pairCode and eighth/quarter/halfCode inside cashWords; CODE_run_chain and ownerNl4 moved into freed cashWords hole and bEXJ dropped; ours): signer 21,468 -> 21,268 B (4,925 words), A 33,332 -> 33,132.
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
+-- Modified 2026-12-21 (Yukon, P2: S4a + S4b + F+ Carry.index + OD + NODE-IN-HOLE @ 0x3924 + bEX-IN-HOLE1 @ 0x4d1c; idea S4a/S4b: RKursatV submission 89350212, OD: RKursatV submission 9801fd29, F+/NODE-IN-HOLE/bEX-IN-HOLE1: ours): signer 21,844 -> 21,468 B (4,975 words), A 33,964 -> 33,588.
+-- Modified 2026-12-21 (Yukon, P2a / S4a: shared sparse-tree layer driver front and scatter; twins tail, walk block and twins[0..19] moved to 0x3888; idea: RKursatV, submission 89350212): signer 21,992 -> 21,844 B, A 34,112 -> 33,964.
+-- Modified 2026-12-21 (Yukon, Z1: move twins word 19 (`bne`) + jump into unused `prepareCode[421..422]` at `0x59bc..0x59c0`, zero relink; ours): signer 21,996 -> 21,992 B, A 34,116 -> 34,112.
+-- Modified 2026-12-21 (Yukon, P1a: shared 3-copy mul-add-reduce body in prepareCode and twins[20..80] relocated to 0x57f8; idea: RKursatV, submission 304c8fa6): signer 22,236 -> 21,996 B, A 34,356 -> 34,116.
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -140,7 +143,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 32813 :=
+    (submission.image .verify).byteSize = 32080 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

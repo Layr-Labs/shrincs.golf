@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the shared table predicate. Check the storage shape of the four layers.
@@ -60,8 +61,16 @@ theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : F
       Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
   have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
       (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
-  exact unrankWots_sharp wotsAt_VF s hpc l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1
-    (hlo.trans H.2.1) H.2.2 hlo (hro.wotsTables l) hsp ha0 ha1 ha2
+  have H2 : 1 < htW l.val ∧ htCut l.val ≤ 11 ∧ htV l.val < 444 := by fin_cases l <;> decide
+  have HL : (11 = 11 ∨ 11 = 10 ∧ htW l.val = 54) ∧ (htW l.val = 43 → htV l.val ≤ 398) ∧
+      (wotsLeftBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ 11 - htCut l.val = 9) := by fin_cases l <;> decide
+  have HR : (htRight l.val = 11 ∨ htRight l.val = 10 ∧ htW l.val = 54) ∧ (htW l.val = 43 → htV l.val ≤ 398) ∧
+      (wotsRightBase l = RO_DP_43_CUT2 → htW l.val = 43 ∧ htRight l.val - 0 = 9) := by fin_cases l <;> decide
+  exact WDp.unrank_run_core (divOff := 4#64) (callDiv := 0xb51ff0ef#32)
+    wotsAt_VF.divmod_128_64 wotsAt_VF.unrank_wots wotsAt_VF.unrank_half rfl (by decide)
+    s (hpc.trans (by decide)) l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1 (hlo.trans H.2.1) H.2.2 hlo
+    (WDp.table_of_bytes (hro.wotsTables l).1 H2.1 H2.2.1 H2.2.2 HL)
+    (WDp.table_of_bytes (hro.wotsTables l).2 H2.1 (Nat.zero_le _) H2.2.2 HR) hsp ha0 ha1 ha2
 
 end Survive
 end ShrincsGolfCandidate.S2769.Machine

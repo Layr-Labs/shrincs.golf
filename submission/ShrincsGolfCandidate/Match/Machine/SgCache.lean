@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -639,7 +640,7 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(11434441+3)+SFit.lists 3)+32815
+def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(12585569+3)+SFit.lists 3)+32815
 
 theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)

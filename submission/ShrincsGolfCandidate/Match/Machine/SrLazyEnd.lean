@@ -1,4 +1,5 @@
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
+-- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `WalkW.small` `xp ≤ 7` (`NextPost` +5, `Filling.left`/`right` `c ≤ 72`, still within `192*calls`).
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, K18 L2: `SaveG`/`stage_runG`/`put_runG` (the save as a property); idea: RKursatV, submission 979dcf0d (change 18))
 -- Modified 2026-12-19 (Yukon, K18 L1: the walk lemmas take `WalkW` (pop and put as properties; x1 = ra threaded where sp is; a put may take `xp` <= 2 more steps); idea: RKursatV, submission 979dcf0d (change 18))
@@ -1147,7 +1148,7 @@ structure WalkW (im : Image) (pc ra : Word) (xp : Nat) : Prop where
   ec : CodeAt im (pc+336) ecallCode
   red : CodeAt im (pc+340) reduceCode
   put : PutG im (pc+372) ra xp
-  small : xp ≤ 2
+  small : xp ≤ 7
 
 variable {ra : Word} {xp : Nat}
 
@@ -2864,7 +2865,7 @@ def NextPost (pc : Word) (d : WalkPlan) (l : Tr) (i : Nat) (a : PSt)
     (s t : MachineState) (y : Bool × PSt) (cost calls : Nat) : Prop :=
   Fixed d s t ∧ Outside d s t i ∧ Even l y.2 ∧ Indexed y.2 ∧
   calls + Z.have' a = Z.have' y.2 ∧
-  if y.1 then cost + 79 ≤ 192*calls ∧ t.pc = pc+372 ∧ Here t i ∧
+  if y.1 then cost + 84 ≤ 192*calls ∧ t.pc = pc+372 ∧ Here t i ∧
     ∃ b e, y.2 = Z.push e b ∧ b.es = a.es ∧ Ready t (isLeaf l) b.es.length e ∧
       TreeAt d t l i b ∧ Even l b ∧ Indexed b
   else cost ≤ 192*calls+Z.fz l ∧ t.pc = pc+572 ∧ y.2.es = a.es ∧
@@ -3116,7 +3117,7 @@ theorem Filling.left (hc : WalkW im pc ra xp) (back : LoopBack im pc)
     (root : i = 1 → es = []) (side : st%2 = 0)
     (hp : s.pc = pc+372) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (ra1 : s.getReg .x1 = ra) (here : Here s (2*i)) (ready : Ready s (isLeaf l) a.es.length e)
     (ev : Even l (Z.push e a)) (idx : Indexed (Z.push e a)) :
-    ∃ t c, c ≤ 67 ∧ Steps im s (c-12) c t ∧ t.pc = pc ∧ Here t i ∧
+    ∃ t c, c ≤ 72 ∧ Steps im s (c-12) c t ∧ t.pc = pc ∧ Here t i ∧
       Fixed d s t ∧ Outside d s t i ∧ Filling d m n l r i es t (advance m (Z.push e a) b st) := by
   have le := (f.tree.saved rows f.even).2.1
   obtain ⟨il,ih,_,mod,row,_,_,rl,rr⟩ := rows
@@ -3161,7 +3162,7 @@ theorem Filling.right (hc : WalkW im pc ra xp) (back : LoopBack im pc)
     (root : i = 1 → es = []) (side : st%2 = 1)
     (hp : s.pc = pc+372) (sp : 0xf91000 ≤ (s.getReg .x2).toNat) (ra1 : s.getReg .x1 = ra) (here : Here s (2*i+1)) (ready : Ready s (isLeaf r) b.es.length e)
     (ev : Even r (Z.push e b)) (idx : Indexed (Z.push e b)) :
-    ∃ t c, c ≤ 67 ∧ Steps im s (c-12) c t ∧ t.pc = pc ∧ Here t i ∧
+    ∃ t c, c ≤ 72 ∧ Steps im s (c-12) c t ∧ t.pc = pc ∧ Here t i ∧
       Fixed d s t ∧ Outside d s t i ∧ Filling d m n l r i es t (advance m a (Z.push e b) st) := by
   have le := (f.tree.saved rows f.even).2.1
   obtain ⟨il,ih,_,mod,row,_,_,rl,rr⟩ := rows
@@ -3208,9 +3209,9 @@ def FillRun (im : Image) (pc : Word) (d : WalkPlan) (ends : List (List Node))
 
 theorem fill_resume {ends : List (List Node)} {m n k x fuel fee calls z : Nat}
     {l r : Tr} {es : List PEnt} {a b : HalfP}
-    (bill : fee+79 ≤ 192*calls) (count : calls+Z.have' a.l+Z.have' a.r = Z.have' b.l+Z.have' b.r)
+    (bill : fee+84 ≤ 192*calls) (count : calls+Z.have' a.l+Z.have' a.r = Z.have' b.l+Z.have' b.r)
     (fixed : Fixed d s u) (far : Outside d s u i)
-    (lim : z ≤ 67) (step : Steps im t (z-12) z u)
+    (lim : z ≤ 72) (step : Steps im t (z-12) z u)
     (bnd : Filling d m n l r i es u b)
     (rec' : FillRun im pc d ends m n l r i k x es fuel u b) :
     Amt im t (fillP m (nextP (htCtx d.layer d.tree ends) l (k-1) (2*x))
@@ -3220,7 +3221,7 @@ theorem fill_resume {ends : List (List Node)} {m n k x fuel fee calls z : Nat}
   have ml := Z.Even.mostZ bnd.even.2.2.2.1
   have mr := Z.Even.mostZ bnd.even.2.2.2.2
   unfold FillRun at rec'
-  refine (Amt.steps (k1 := 67) (K := 192*(Z.most l+Z.most r-(Z.have' b.l+Z.have' b.r))+12+
+  refine (Amt.steps (k1 := 72) (K := 192*(Z.most l+Z.most r-(Z.have' b.l+Z.have' b.r))+12+
     max (Z.fz l) (Z.fz r)) step (by omega) lim (rec'.mono le_rfl ?_)).mono
     (by omega) (fun _ _ _ _ _ g => g)
   rintro w y c q _ ⟨ft,ot,st,ct,budget⟩

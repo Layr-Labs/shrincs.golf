@@ -1,3 +1,4 @@
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
@@ -143,14 +144,14 @@ theorem leaf_length (l : Fin 4) :
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
     Compact.price l (first l lf) (row91 l).size =
-      if l.val = 1 then ⟨23870,145697,922,922⟩ else ⟨28560,175461,1112,1112⟩ := by
+      if l.val = 1 then ⟨26658,148485,922,922⟩ else ⟨31917,178818,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
-  simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
+  simp only [Compact.price,Compact.bodyPrice,Compact.putCostW,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
   fin_cases l <;> first | decide | contradiction
 
 def topCharge (n : Nat) : ExecCost :=
-  let d := putCost 3 (946*n)
-  ⟨20132*n+d,142223*n+d,924*n,924*n⟩
+  let d := Compact.putCostW 3 (946*n)
+  ⟨21980*n+d,144071*n+d,924*n,924*n⟩
 
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -767,15 +768,15 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
       exact tail.get j (by omega)
 
 def costToEnd (i n : Nat) : ExecCost :=
-  let d := putCost 3 points - putCost 3 (i*946)
-  ⟨20141*n+d+3,142232*n+d+3,924*n,924*n⟩
+  let d := Compact.putCostW 3 points - Compact.putCostW 3 (i*946)
+  ⟨21989*n+d+3,144080*n+d+3,924*n,924*n⟩
 
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
-  have a := put_mono 3 (show i*946 ≤ (i+1)*946 by omega)
-  have b := put_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
+  have a := Compact.putW_mono 3 (show i*946 ≤ (i+1)*946 by omega)
+  have b := Compact.putW_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
   rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl,
-    show Compact.extraS 3 22 = 1708 by decide,show Compact.extraC 3 22 = 1831 by decide]
+    show Compact.extraS 3 22 = 3556 by decide,show Compact.extraC 3 22 = 3679 by decide]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
   simp only [costToEnd,show 3%2 = 1 from rfl,
@@ -824,11 +825,11 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
 theorem run (sites : Sites image) (init : CodeAt image SharedInit.initPC SharedInit.whole)
     (hc : CodeAt image base code) (place : base = 0x30c0#64) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
-    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 11434441 fun t ys k =>
+    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 12585569 fun t ys k =>
       t.pc = base+100 ∧ t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (rows 0) s t ∧
       EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨11434441,61735933,380688,380688⟩ := by
+      k = ⟨12585569,62887061,380688,380688⟩ := by
   obtain ⟨a,sa,ha,sp,m⟩ := init_run (split_code hc).1 init place pc start ro
   refine (SimRun.steps_then sa (loop sites hc 412 rfl ha)).conseq (by decide) ?_
   rintro t ys k ⟨c,⟨h,rfl⟩,_,rfl⟩ _

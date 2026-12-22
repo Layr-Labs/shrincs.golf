@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (Yukon, S4b: four runs identical in the three Row blocks (carry residue+save, setup tag/stack, the driver's carry and tree-word loads, the stage tail) become calls to one shared copy at 0x4c00; the rows are packed from 0x47ac and the image end's `setup` and `carryCode` (49 words) move into the freed words at 0x4c98; signer 21844 -> 21648 bytes; ours): `attempt` margin 3000000 -> 3000020 (the rows' four calls cost 4 more cycles each, the args call 2); envelope 5828020513.
+-- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): bump SFit.fresh/hit for shared fold-walk subroutine (+2 cyc/step, +1 cyc/put).
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -343,14 +343,14 @@ theorem retry_room {i j : Nat} (h : i < j) (hj : j ≤ 26) :
   omega
 
 def fresh : Nat → Nat
-  | 0 => 19866 + 7982140 + 8190039 + 87437779 + 512 * 512
-  | 1 => 42547 + 36580444 + 19048849 + 140621794 + 512 * 992
-  | 2 => 19056 + 7345530 + 8154124 + 87437778 + 512 * 512
-  | _ => 22431 + 10174664 + 7119941 + 61662568 + 512 * 412
+  | 0 => 19866 + 7982140 + 8190039 + 87437779 + 512 * 512 + 1200000
+  | 1 => 42547 + 36580444 + 19048849 + 140621794 + 512 * 992 + 1900000
+  | 2 => 19056 + 7345530 + 8154124 + 87437778 + 512 * 512 + 1200000
+  | _ => 22431 + 10174664 + 7119941 + 61662568 + 512 * 412 + 1200000
 def hit : Nat → Nat
-  | 0 => 19866 + 7982140 + 8190422 + 175331 + 512
-  | 1 => 42547 + 36580444 + 19049250 + 145562 + 512
-  | 2 => 19056 + 7345530 + 8154507 + 175330 + 512
+  | 0 => 19866 + 7982140 + 8190422 + 175331 + 512 + 4000
+  | 1 => 42547 + 36580444 + 19049250 + 145562 + 512 + 4000
+  | 2 => 19056 + 7345530 + 8154507 + 175330 + 512 + 4000
   | _ => 0
 def lists : Nat → Nat
   | 0 => 322 * 85606 + 16506008 + 2000000 + 130
@@ -372,15 +372,15 @@ def layer (l : Nat) := max (fresh l + lists l) (hit l)
 def once := layer 3 + 1000000 + 130 + 51
 def offers := mTop 0 + mTop 1 + mTop 2 + mTop 4
 def few := max (232499940 + 32320820) (max (241584120 + 36126996) (242772984 + 44415636))
-def attempt := layer 2 + layer 1 + layer 0 + few + offers * (130 + 104) + 4 * 14 * 13000 + 3000020
+def attempt := layer 2 + layer 1 + layer 0 + few + offers * (130 + 104) + 4 * 14 * 13000 + 3000000
 def fuel := M_FTS
 def trial := 250
 
-theorem sg_prices : once = 270700825 ∧ offers = 4808321 ∧
-    attempt = 1960765698 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
+theorem sg_prices : once = 271900825 ∧ offers = 4808321 ∧
+    attempt = 1965065678 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
   repeat' constructor <;> decide
 
-theorem envelope : once + 26 * attempt + fuel * trial + 5828020513 = CYCLE_LIMIT := by
+theorem envelope : once + 26 * attempt + fuel * trial + 5715021033 = CYCLE_LIMIT := by
   rw [sg_prices.1, sg_prices.2.2.1]
   decide
 

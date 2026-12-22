@@ -1,4 +1,4 @@
--- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
+-- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
 -- Modified 2026-12-19 (Yukon, C15: one field loop serves the unpacker's 133 chain fields, top quotient and four carried quotients, and the code behind it moves down 61 words; idea: RKursatV, submission 979dcf0d (change 15)): verify 9,556 -> 9,312 B, VF_OWN +78
@@ -39,20 +39,20 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings; Yukon V14 (RKursatV, submission b9562a43): the never-executed words 177..180 and 214..217 hold six start-up prepare words, chained by jumps. -/
 def CODE_ht_verify :=
-  let h := (((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5110006f#32).set 95 0x9edff0ef#32).set 96 0x7590006f#32).set 153 0xf51ff0ef#32).set 167 0xdfcff0ef#32).set 176 0x35d0006f#32).set 205 0xc60ff0ef#32).set 206 0xe8dff0ef#32).set 211 0x3b00006f#32).set 213 0x30d0006f#32).set 177 0x00010413#32).set 178 0x00ff54b7#32).set 179 0xa4048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x0180106f#32
+  let h := ((((((((((((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x48d0006f#32).set 95 0x9edff0ef#32).set 96 0x65d0006f#32).set 153 0xf51ff0ef#32).set 167 0xe00ff0ef#32).set 176 0x2c5000ef#32).set 205 0xc64ff0ef#32).set 206 0xe8dff0ef#32).set 211 0x3800006f#32).set 212 0x000c0293#32).set 213 0x23d000ef#32).set 177 0x00010413#32).set 178 0x00ff54b7#32).set 179 0xa4048493#32).set 180 0x0880006f#32).set 214 0x00fe15b7#32).set 215 0x80058593#32).set 216 0x00100393#32).set 217 0x7bd0006f#32
   let h := (((h).set 73 0x28557663#32).set 90 0x25de7463#32).set 237 0xc9dff06f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ (h.drop 147).take 10 ++ h.drop 161
 
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
-  have link := CodeAt.sub codeAt_routines 561 240 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 561).take 240 = CODE_ht_verify by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 560 240 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 560).take 240 = CODE_ht_verify by decide +kernel] at link
   exact link
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
-  have h : (routineWords.drop 683).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
+  have h : (routineWords.drop 682).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
   rw [← h]
-  exact CodeAt.sub codeAt_routines 683 25 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 682 25 (by rw [routineWords_length]; decide)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -94,12 +94,12 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x19bc + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x19b8 + 4 * i)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 240) : CodeAt verifyImage (pcv i) (sl i n) := by
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 240 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x19bc from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x19b8 from rfl, bv_ofNat_add] at h1
 
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 240) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
@@ -267,7 +267,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (_hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x19bc from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x19b8 from rfl, bv_ofNat_add]), decode_ecall]
 
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
     (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = BitVec.ofNat 64 src) (h11 : s.getReg .x11 = BitVec.ofNat 64 (64 * b)) (h12 : s.getReg .x12 = ADDR_HOUT)

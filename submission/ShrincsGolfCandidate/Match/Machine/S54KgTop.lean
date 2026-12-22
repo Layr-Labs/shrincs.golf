@@ -7,26 +7,8 @@ import ShrincsGolfCandidate.Match.Machine.FoldRun
 import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.S54KgSearch
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgHtTree` -/
 section
 set_option Elab.async false
-
-/-!
-# VM-Safe HT Tree Generation for `s54KgImage` (`S54KgHtTree.lean`)
-
-Proves `s54_ht_tree_safe` (`SafeSimRun s54KgImage ... (htLeavesM (skSeedOf sk) 3 0 none)`):
-1. `s54_ht_prf_safe` (`CODE_ht_tree` `0..19`, `0x13e0..0x1430`): `166` `wireHtCall 3 0 i seed`
-   PRF `ecall`s writing `1,328` 32-bit words (`joinAns as`) into `[0x4000, 0x54c0)`.
-2. `s54_ht_coefs_safe` (`CODE_ht_tree` `20..40`, `0x1430..0x1484`): `329 × 1,328` base-`P_F`
-   conversion via `s54_mulmod43_safe`, writing `coefsOf 329 (joinAns as)` into `[0x6000, 0x8920)`.
-3. `s54_ht_ntt_safe` (`CODE_ht_tree` `41..193`, `0x1484..0x16e8`): `18`-coset 512-point DIT NTT
-   over `ZMod P_F` via `s54_mulmod129_safe`, `s54_submod129_safe`, `s54_addmod129_safe`, writing
-   all `9,064` `startOf 3 co lf c` nodes into `[0x10000, 0x451c0)`.
-4. `s54_run_fold_chain_safe` (`CODE_run_fold_chain`, `86w @ 0x1798`): 3-tier fold pair staging
-   (`c ∈ {13, 17, 19}`) and 42-step hash chain walk matching `(row91 3).walkM`.
-5. `s54_ht_leaves_safe` (`CODE_ht_tree` `194..237`, `0x16e8 -> S54_PC_ms_search`): `412` leaves ×
-   `22` chains matching `htLeavesM (skSeedOf sk) 3 0 none`, producing `TipStaged128 u lv.1`.
--/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -47,8 +29,6 @@ open ShrincsGolfCandidate.S2769.CosetNTT (P reverseIndex stage passes dit dit_eq
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
 set_option linter.unusedSimpArgs false
-
-/-! ### 0. Shared Helpers & `SafeSimRun` Loop Combinator -/
 
 abbrev HT (i : Nat) : Word := S54_PC_ht_tree + BitVec.ofNat 64 (4 * i)
 abbrev RFC (i : Nat) : Word := S54_PC_run_fold_chain + BitVec.ofNat 64 (4 * i)
@@ -113,7 +93,6 @@ private theorem bv_sub4_step (k : Nat) :
     rw [show 0x4000 + 4 * (k + 1) = (0x4000 + 4 * k) + 4 by omega, ← bv_ofNat_add]
   rw [h1, BitVec.add_assoc, show (4#64 : Word) + 18446744073709551612#64 = 0#64 from rfl, BitVec.add_zero]
 
-/-- 3-word canonical `Nat` (`< P_F`) stored at `a, a+8, a+16`. -/
 def NatAt (s : MachineState) (a v : Nat) : Prop :=
   v < P_F ∧
   s.getMem (BitVec.ofNat 64 a) = BitVec.ofNat 64 v ∧
@@ -145,12 +124,10 @@ theorem NatAt.toNodeAt {s : MachineState} {a v : Nat} (h : NatAt s a v) :
     have hdiv : v / 2 ^ 128 = 0 ∨ v / 2 ^ 128 = 1 := by omega
     rcases hdiv with hd | hd <;> rw [hd] <;> decide
 
-/-- Little-endian 32-bit word array at `base`. -/
 def Words32At (s : MachineState) (base : Nat) (ws : List Nat) : Prop :=
   (∀ w ∈ ws, w < 2 ^ 32) ∧
   ∀ j < ws.length, (s.getWord32 (BitVec.ofNat 64 (base + 4 * j))).toNat = ws.getD j 0
 
-/-- Little-endian 32-bit word polynomial value: `w_0 + 2^32 * w_1 + ...`. -/
 def wordValue32 : List Nat → Nat
   | [] => 0
   | w :: ws => w + 2 ^ 32 * wordValue32 ws
@@ -229,8 +206,6 @@ private theorem wordValue32_flatMap_ansWords32 (as : List (BitVec 256)) :
   | cons a as ih =>
     rw [List.flatMap_cons, wordValue32_append, wordValue32_ansWords32, ansWords32_len, ih,
       joinAns, show (2 ^ 32 : Nat) ^ 8 = 2 ^ 256 by decide]
-
-/-! ### 1. `s54_ht_prf_safe` (`CODE_ht_tree` `0..19`, `0x13e0 -> 0x1430`) -/
 
 shrincs_block htPrfInit := symRun { noAlias := true } (CODE_ht_tree.take 15) (HT 0) 20
 shrincs_block htPrfPre  := symRun {} ((CODE_ht_tree.drop 15).take 1) (HT 15) 4
@@ -457,8 +432,6 @@ theorem s54_ht_prf_safe (s : MachineState) (seed : BitVec 128)
   refine ⟨hpc', hx2', hx3', hx18', hx9', hlen', hws', hm8', hz', hout', ?_⟩
   simp only [Cost, ExecCost.add, show htPrfInit.res.cycles = 15 from rfl, Nat.zero_add] at hcost' ⊢
   omega
-
-/-! ### 2. `s54_ht_coefs_safe` (`CODE_ht_tree` `20..40`, `0x1430 -> 0x1484`) -/
 
 shrincs_block htCoefInit := symRun {} ((CODE_ht_tree.drop 20).take 3) (HT 20) 6
 shrincs_block htCoefPre  := symRun {} ((CODE_ht_tree.drop 23).take 8) (HT 23) 12
@@ -857,7 +830,7 @@ private theorem s54_ht_coefs_loop (n : Nat) (hn_pos : n > 0) (hn : n ≤ 329) :
   induction n with
   | zero =>
     intro idx s ws hsum hpc _ _ _ _ _ _
-    -- note: zero case is unreachable when called with n = 329; we handle n = 1 as base or check below
+
     exfalso; omega
   | succ n ih =>
     intro idx s ws hsum hpc hx18 hx9 hx19 hx20 hlen hws
@@ -1006,8 +979,6 @@ theorem s54_ht_coefs_safe (s : MachineState) (ws : List Nat)
     (hrt .x3 (by decide)).trans ((ru0 .x3 (by decide)).trans hx3),
     fun i hi => by simpa using hnat i hi,
     fun a ha => (hmt a ha).trans (mu0 a)⟩
-
-/-! ### 3. `s54_ht_ntt_safe` (`CODE_ht_tree` `41..193`, `0x1484 -> 0x16e8`) -/
 
 private theorem reverseIndex_lt : ∀ k n, reverseIndex k n < 2 ^ k
   | 0, _ => by simp [reverseIndex]
@@ -1300,7 +1271,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
   | zero => intro _ _ _ h; omega
   | succ n ih =>
     intro idx s hsum _ hpc hx2 hx18 hx19 hx21 hx22 hpow hco hA
-    -- 58..60
+
     have hbr0 := symRun_safe_sound nttBrInit (CodeAt.sub codeAt_ht_tree 58 3 (by decide)) s hpc trivial
     have hu1_pc : (nttBrInit.res.toState s).pc = HT 61 := rfl
     have hu1_x5 : (nttBrInit.res.toState s).getReg .x5 = BitVec.ofNat 64 idx := by
@@ -1310,7 +1281,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
     have ru1 : RegsPreserved [.x5, .x7, .x28] s (nttBrInit.res.toState s) := SymState.regsPreserved rfl s _
     have mu1 : ∀ a, (nttBrInit.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
     generalize nttBrInit.res.toState s = u1 at hbr0 hu1_pc hu1_x5 hu1_x7 hu1_x28 ru1 mu1
-    -- 61..66
+
     obtain ⟨u2, hbr, hu2_pc, hu2_x7, ru2, mu2⟩ :=
       s54_ntt_br_loop 9 le_rfl idx 0 u1 (by decide) (by omega) (by decide) hu1_pc hu1_x5 hu1_x7 hu1_x28
     simp only [Nat.zero_mul, Nat.zero_add] at hu2_x7
@@ -1333,7 +1304,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
       rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (show rev < 2 ^ 64 by omega),
         bv_ofNat_toNat_of_lt (show 0x9000 + 32 * rev < 2 ^ 64 by omega),
         show (0x9000#64 : Word).toNat = 0x9000 from rfl, Nat.shiftLeft_eq]; omega
-    -- 67..79
+
     have hcp := symRun_safe_sound nttRevCopy (CodeAt.sub codeAt_ht_tree 67 13 (by decide)) u2 hu2_pc (by
       simp only [Result.obligsSafe, nttRevCopy.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval,
         hu2_x18, hu2_x19, hu2_x21, hu2_x7, show (5#64 : Word).toNat % 64 = 5 from rfl,
@@ -1383,7 +1354,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
         if_neg (by intro h; rw [h, bv_ofNat_toNat_of_lt (by omega)] at ha'; omega)]
     have ru3 : RegsPreserved [.x5, .x7, .x10, .x11, .x12, .x14, .x15, .x16] u2 (nttRevCopy.res.toState u2) := SymState.regsPreserved rfl u2 _
     generalize nttRevCopy.res.toState u2 = u3 at hcp hu3_pc hu3_A hu3_B hu3_rev hu3_mem ru3
-    -- 80: call mulmod129
+
     obtain ⟨u4, hcall1, hu4_pc, _, hu4_ra, ru4, mu4⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 80 1 (by decide))
       (tgt := S54_PC_mulmod129) (off := BitVec.ofInt 21 (-744)) rfl (by decide) u3 hu3_pc
     have hu4_x2 : u4.getReg .x2 = 0xfffd30#64 :=
@@ -1400,7 +1371,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
     rw [hmul_eq] at hu5_A
     have hu5_x18 : u5.getReg .x18 = 0x6000#64 := (ru5 .x18 (by decide)).trans ((ru4 .x18 (by decide)).trans ((ru3 .x18 (by decide)).trans hu2_x18))
     have hu5_x21 : u5.getReg .x21 = BitVec.ofNat 64 idx := (ru5 .x21 (by decide)).trans ((ru4 .x21 (by decide)).trans ((ru3 .x21 (by decide)).trans hu2_x21))
-    -- 81..91
+
     have hmid := symRun_safe_sound nttRevMid (CodeAt.sub codeAt_ht_tree 81 11 (by decide)) u5 hu5_pc' (by
       simp only [Result.obligsSafe, nttRevMid.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval,
         hu5_x18, hu5_x21, show (5#64 : Word).toNat % 64 = 5 from rfl, hsh_idx, bv_add16, bv_add8, BitVec.add_zero]
@@ -1441,7 +1412,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
         if_neg (by intro h; rw [h, bv_ofNat_toNat_of_lt (by omega)] at ha'; omega)]
     have ru6 : RegsPreserved [.x5, .x10, .x11, .x12, .x14, .x15, .x16] u5 (nttRevMid.res.toState u5) := SymState.regsPreserved rfl u5 _
     generalize nttRevMid.res.toState u5 = u6 at hmid hu6_pc hu6_A hu6_B hu6_co hu6_mem ru6
-    -- 92: call addmod129
+
     obtain ⟨u7, hcall2, hu7_pc, _, hu7_ra, ru7, mu7⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 92 1 (by decide))
       (tgt := S54_PC_addmod129) (off := BitVec.ofInt 21 (-584)) rfl (by decide) u6 hu6_pc
     obtain ⟨u8, ka, cya, hka, hcya, hadd, hu8_pc, hu8_A, ru8, mu8⟩ :=
@@ -1458,7 +1429,7 @@ private theorem s54_ntt_rev_loop (co : List Nat) (c : Nat) (n : Nat) :
       (ru8 .x22 (by decide)).trans ((ru7 .x22 (by decide)).trans ((ru6 .x22 (by decide)).trans
         ((ru5 .x22 (by decide)).trans ((ru4 .x22 (by decide)).trans ((ru3 .x22 (by decide)).trans
           ((ru2 .x22 (by decide)).trans ((ru1 .x22 (by decide)).trans hx22)))))))
-    -- 93..97
+
     have hend := symRun_safe_sound nttRevEnd (CodeAt.sub codeAt_ht_tree 93 5 (by decide)) u8 hu8_pc' trivial
     have hidx1 : BitVec.ofNat 64 idx + 1#64 = BitVec.ofNat 64 (idx + 1) := bv_add1 idx
     have hu9_pc : (nttRevEnd.res.toState u8).pc = if n = 0 then HT 98 else HT 58 := by
@@ -1664,7 +1635,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega),
         bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.shiftLeft_eq]; omega
-    -- 124..133
+
     have hpre := symRun_safe_sound nttKPre (CodeAt.sub codeAt_ht_tree 124 10 (by decide)) s hpc (by
       simp only [Result.obligsSafe, nttKPre.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval,
         hx2, hx19, hx21, hx24, show (5#64 : Word).toNat % 64 = 5 from rfl, hsh_k, hsh_kh,
@@ -1697,7 +1668,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
     have ru1 : RegsPreserved [.x5, .x10, .x11, .x12, .x14, .x15, .x16, .x26, .x27] s (nttKPre.res.toState s) := SymState.regsPreserved rfl s _
     have mu1 : ∀ a, (nttKPre.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
     generalize nttKPre.res.toState s = u1 at hpre hu1_pc hu1_x26 hu1_x27 hu1_A hu1_B ru1 mu1
-    -- 134: mulmod129
+
     obtain ⟨u2, hcall1, hu2_pc, _, hu2_ra, ru2, mu2⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 134 1 (by decide))
       (tgt := S54_PC_mulmod129) (off := BitVec.ofInt 21 (-960)) rfl (by decide) u1 hu1_pc
     have hu2_x2 : u2.getReg .x2 = 0xfffce8#64 := (ru2 .x2 (by decide)).trans ((ru1 .x2 (by decide)).trans hx2)
@@ -1720,7 +1691,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
     have hAk3 : NatAt u3 (0x9000 + 32 * k) (A k).val :=
       (hA k (by omega)).of_memEq (fun idx hidx => by
         rw [hmu3' _ (by intro r hr; simp at hr; subst hr; left; rw [bv_ofNat_toNat_of_lt (by omega)]; omega), mu2, mu1])
-    -- 135..137 + 138..143
+
     have hmid1a := symRun_safe_sound nttKMid1a (CodeAt.sub codeAt_ht_tree 135 3 (by decide)) u3 hu3_pc' (by
       simp only [Result.obligsSafe, nttKMid1a.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hu3_x2]
       exact ⟨by decide, by decide, by decide⟩)
@@ -1767,7 +1738,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
     have hu4_tmem : NatAt u4 0xfffd18 tval.val := hu4a_tmem.of_memEq (fun _ _ => mu4b _)
     have hu4_mem : MemEqOutside [(0xfffd18, 0xfffd30)] u3 u4 := fun a ha => (mu4b a).trans (hu4a_mem a ha)
     have ru4 : RegsPreserved [.x10, .x11, .x12, .x14, .x15, .x16] u3 u4 := fun r hr => (ru4b r hr).trans (ru4a r (by simp))
-    -- 144: submod129
+
     obtain ⟨u5, hcall2, hu5_pc, _, hu5_ra, ru5, mu5⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 144 1 (by decide))
       (tgt := S54_PC_submod129) (off := BitVec.ofInt 21 (-680)) rfl (by decide) u4 hu4_pc
     obtain ⟨u6, ks, cys, hks, hcys, hsub, hu6_pc, hu6_S, ru6, mu6⟩ :=
@@ -1789,7 +1760,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
         rw [mu6, mu5, hu4_mem _ (by intro r hr; simp at hr; subst hr; left; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)])
     have hT6 : NatAt u6 0xfffd18 tval.val :=
       hu4_tmem.of_memEq (fun _ _ => (mu6 _).trans (mu5 _))
-    -- 145..147 + 148..153
+
     have hmid2a := symRun_safe_sound nttKMid2a (CodeAt.sub codeAt_ht_tree 145 3 (by decide)) u6 hu6_pc' (by
       simp only [Result.obligsSafe, nttKMid2a.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hu6_x27,
         bv_add16, bv_add8, BitVec.add_zero]
@@ -1843,7 +1814,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
     have hu7_kh : NatAt u7 (0x9000 + 32 * (k + h)) (A k - tval).val := hu7a_kh.of_memEq (fun _ _ => mu7b _)
     have hu7_mem : MemEqOutside [(0x9000 + 32 * (k + h), 0x9000 + 32 * (k + h + 1))] u6 u7 := fun a ha => (mu7b a).trans (hu7a_mem a ha)
     have ru7 : RegsPreserved [.x10, .x11, .x12, .x14, .x15, .x16] u6 u7 := fun r hr => (ru7b r hr).trans (ru7a r (by simp))
-    -- 154: addmod129
+
     obtain ⟨u8, hcall3, hu8_pc, _, hu8_ra, ru8, mu8⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 154 1 (by decide))
       (tgt := S54_PC_addmod129) (off := BitVec.ofInt 21 (-832)) rfl (by decide) u7 hu7_pc
     obtain ⟨u9, ka, cya, hka, hcya, hadd, hu9_pc, hu9_A, ru9, mu9⟩ :=
@@ -1870,7 +1841,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
       (ru9 .x25 (by decide)).trans ((ru8 .x25 (by decide)).trans ((ru7 .x25 (by decide)).trans
         ((ru6 .x25 (by decide)).trans ((ru5 .x25 (by decide)).trans ((ru4 .x25 (by decide)).trans
           ((ru3 .x25 (by decide)).trans ((ru2 .x25 (by decide)).trans ((ru1 .x25 (by decide)).trans hx25))))))))
-    -- 155..160
+
     have hpost := symRun_safe_sound nttKPost (CodeAt.sub codeAt_ht_tree 155 6 (by decide)) u9 hu9_pc' (by
       simp only [Result.obligsSafe, nttKPost.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hu9_x26,
         bv_add16, bv_add8, BitVec.add_zero]
@@ -1941,7 +1912,7 @@ private theorem s54_ntt_k_loop (st j : Nat) (hst : st < 9) (hj : j < 2 ^ st)
         hu7_mem a (by intro r hr; simp at hr; subst hr; omega), mu6, mu5,
         hu4_mem a (by intro r hr; simp at hr; subst hr; exact ha3),
         hmu3' a (by intro r hr; simp at hr; subst hr; exact ha2), mu2, mu1]
-    -- Updated array A'
+
     let A' : Nat → ZMod P := fun idx =>
       if idx = k then A k + tval else if idx = k + h then A k - tval else A idx
     have hA10 : ∀ idx < 512, NatAt u10 (0x9000 + 32 * idx) (A' idx).val := fun idx hidx => by
@@ -2104,7 +2075,7 @@ private theorem s54_ntt_j_loop (st : Nat) (hst : st < 9) (A : Nat → ZMod P) (n
   | zero => intro _ _ _ h; omega
   | succ n ih =>
     intro j s hsum _ hpc hx2 hx19 hx21 hx23 hwst htw hA
-    -- 122..123
+
     have hj0 := symRun_safe_sound nttJInit (CodeAt.sub codeAt_ht_tree 122 2 (by decide)) s hpc trivial
     have hu1_pc : (nttJInit.res.toState s).pc = HT 124 := rfl
     have hu1_x24 : (nttJInit.res.toState s).getReg .x24 = BitVec.ofNat 64 (j + 0 * (2 * 2 ^ st)) := by
@@ -2114,7 +2085,7 @@ private theorem s54_ntt_j_loop (st : Nat) (hst : st < 9) (A : Nat → ZMod P) (n
     have ru1 : RegsPreserved [.x24, .x25] s (nttJInit.res.toState s) := SymState.regsPreserved rfl s _
     have mu1 : ∀ a, (nttJInit.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
     generalize nttJInit.res.toState s = u1 at hj0 hu1_pc hu1_x24 hu1_x25 ru1 mu1
-    -- k-loop
+
     let Acur : Nat → ZMod P := fun idx => if idx % (2 ^ st) < j then stage 9 (htRoot 3 : ZMod P) st A idx else A idx
     obtain ⟨u2, stk, cyk, hstk, hcyk, hsteps_k, hu2_pc, hu2_A, ru2, mu2⟩ :=
       s54_ntt_k_loop st j hst (by omega) ((htRoot 3 : ZMod P) ^ (j * 2 ^ (8 - st)))
@@ -2135,7 +2106,7 @@ private theorem s54_ntt_j_loop (st : Nat) (hst : st < 9) (A : Nat → ZMod P) (n
         intro r hr
         rcases (by simpa using hr : r = (0x9000, 0xd000) ∨ r = (0xfffcb8, 0xfffce8) ∨ r = (0xfffd18, 0xfffd30)) with rfl | rfl | rfl <;>
           (rw [bv_ofNat_toNat_of_lt (by omega)]; omega))).trans (mu1 _))
-    -- 161..166
+
     have htwpre := symRun_safe_sound nttTwPre (CodeAt.sub codeAt_ht_tree 161 6 (by decide)) u2 hu2_pc (by
       simp only [Result.obligsSafe, nttTwPre.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hu2_x2]
       exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩)
@@ -2151,7 +2122,7 @@ private theorem s54_ntt_j_loop (st : Nat) (hst : st < 9) (A : Nat → ZMod P) (n
     have ru3 : RegsPreserved [.x10, .x11, .x12, .x14, .x15, .x16] u2 (nttTwPre.res.toState u2) := SymState.regsPreserved rfl u2 _
     have mu3 : ∀ a, (nttTwPre.res.toState u2).getMem a = u2.getMem a := SymState.memEq_of_nil rfl u2 _
     generalize nttTwPre.res.toState u2 = u3 at htwpre hu3_pc hu3_A hu3_B ru3 mu3
-    -- 167: mulmod129
+
     obtain ⟨u4, hcall, hu4_pc, _, hu4_ra, ru4, mu4⟩ := s54_call_safe (CodeAt.sub codeAt_ht_tree 167 1 (by decide))
       (tgt := S54_PC_mulmod129) (off := BitVec.ofInt 21 (-1092)) rfl (by decide) u3 hu3_pc
     have hu4_x2 : u4.getReg .x2 = 0xfffce8#64 := (ru4 .x2 (by decide)).trans ((ru3 .x2 (by decide)).trans hu2_x2)
@@ -2175,7 +2146,7 @@ private theorem s54_ntt_j_loop (st : Nat) (hst : st < 9) (A : Nat → ZMod P) (n
       (ru5 .x21 (by decide)).trans ((ru4 .x21 (by decide)).trans ((ru3 .x21 (by decide)).trans ((ru2 .x21 (by decide)).trans ((ru1 .x21 (by decide)).trans hx21))))
     have hu5_x23 : u5.getReg .x23 = BitVec.ofNat 64 j :=
       (ru5 .x23 (by decide)).trans ((ru4 .x23 (by decide)).trans ((ru3 .x23 (by decide)).trans ((ru2 .x23 (by decide)).trans ((ru1 .x23 (by decide)).trans hx23))))
-    -- 168..172
+
     have htwpost := symRun_safe_sound nttTwPost (CodeAt.sub codeAt_ht_tree 168 5 (by decide)) u5 hu5_pc' (by
       simp only [Result.obligsSafe, nttTwPost.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hu5_x2]
       exact ⟨by decide, by decide, by decide⟩)
@@ -2292,7 +2263,7 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
     have hst : st < 9 := by omega
     have hh_pos : 0 < 2 ^ st := Nat.pow_pos (by decide)
     have hh_le : 2 ^ st ≤ 256 := by change 2 ^ st ≤ 2 ^ 8; exact Nat.pow_le_pow_right (by decide) (by omega)
-    -- 100..106
+
     have hld := symRun_safe_sound nttRootLd (CodeAt.sub codeAt_ht_tree 100 7 (by decide)) s hpc (by
       simp only [Result.obligsSafe, nttRootLd.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval])
     have hu1_pc : (nttRootLd.res.toState s).pc = if 8 - st = 0 then HT 113 else HT 107 := by
@@ -2318,7 +2289,7 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
     have ru1 : RegsPreserved [.x5, .x10, .x11, .x12, .x23] s (nttRootLd.res.toState s) := SymState.regsPreserved rfl s _
     have mu1 : ∀ a, (nttRootLd.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
     generalize nttRootLd.res.toState s = u1 at hld hu1_pc hu1_x23 hu1_W ru1 mu1
-    -- 107..112: square 8 - st times
+
     obtain ⟨u2, stsq, cysq, hstsq, hcysq, hsteps_sq, hu2_pc, hu2_W, ru2, mu2⟩ :=
       s54_ntt_sq_loop (8 - st) (by omega) (htRoot 3) u1 htRoot3_lt_P hu1_pc
         ((ru1 .x2 (by decide)).trans hx2) hu1_x23 hu1_W
@@ -2329,7 +2300,7 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
       rw [← hc, ZMod.val_natCast, Nat.mod_eq_of_lt (show (htRoot 3 ^ 2 ^ (8 - st)) % P_F < P from Nat.mod_lt _ (by decide))]
     rw [hw_val] at hu2_W
     have hu2_x2 : u2.getReg .x2 = 0xfffd30#64 := (ru2 .x2 (by decide)).trans ((ru1 .x2 (by decide)).trans hx2)
-    -- 113..121
+
     have hsub72 : (0xfffd30#64 : Word) + 18446744073709551544#64 = 0xfffce8#64 := rfl
     have hsub64 : (0xfffd30#64 : Word) + 18446744073709551552#64 = 0xfffcf0#64 := rfl
     have hsub56 : (0xfffd30#64 : Word) + 18446744073709551560#64 = 0xfffcf8#64 := rfl
@@ -2375,7 +2346,7 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
         if_neg (by intro h; rw [h] at ha'; exact absurd ha' (by decide))]
     have ru3 : RegsPreserved [.x2, .x5, .x23] u2 (nttStPre.res.toState u2) := SymState.regsPreserved rfl u2 _
     generalize nttStPre.res.toState u2 = u3 at hstpre hu3_pc hu3_x2 hu3_x23 hu3_wst hu3_tw hu3_mem ru3
-    -- j-loop
+
     have hA3 : ∀ idx < 512, NatAt u3 (0x9000 + 32 * idx)
         (if idx % (2 ^ st) < 0 then stage 9 (htRoot 3 : ZMod P) st (passes 9 (htRoot 3 : ZMod P) a st) idx
           else passes 9 (htRoot 3 : ZMod P) a st idx).val := fun idx hidx => by
@@ -2393,7 +2364,7 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
       (ru4 .x21 (by decide)).trans ((ru3 .x21 (by decide)).trans ((ru2 .x21 (by decide)).trans ((ru1 .x21 (by decide)).trans hx21)))
     have hu4_x22 : u4.getReg .x22 = BitVec.ofNat 64 (8 - st) :=
       (ru4 .x22 (by decide)).trans ((ru3 .x22 (by decide)).trans ((ru2 .x22 (by decide)).trans ((ru1 .x22 (by decide)).trans hx22)))
-    -- 173..177
+
     have hstpost := symRun_safe_sound nttStPost (CodeAt.sub codeAt_ht_tree 173 5 (by decide)) u4 hu4_pc trivial
     have hh2 : BitVec.ofNat 64 (2 ^ st) <<< 1 = BitVec.ofNat 64 (2 ^ (st + 1)) := by
       apply BitVec.eq_of_toNat_eq
@@ -2483,7 +2454,7 @@ private theorem s54_ntt_out_loop (f : Nat → Nat) (n : Nat) :
     omega
   | succ n ih =>
     intro idx outIdx s hsum _ hout hpc hx5 hx6 hx7 hx20 hf
-    -- 182: bgeu x20, x7, HT 192
+
     have hchk := symRun_safe_sound nttOutChk (CodeAt.sub codeAt_ht_tree 182 1 (by decide)) s hpc trivial
     have hu1_pc : (nttOutChk.res.toState s).pc = if outIdx = 9064 then HT 192 else HT 183 := by
       simp only [Result.toState, SymState.toState_pc, nttOutChk.res, E.eval, CmpOp.eval, hx20, hx7,
@@ -2599,7 +2570,7 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
   | zero => intro _ _ _ h; omega
   | succ n ih =>
     intro c s hsum _ hpc hx2 hx8 hx9 hx18 hx19 hx20 hr0 hr1 hco
-    -- 46..47 + 48..52: zero [0x9000, 0xd000)
+
     have hz0 := symRun_safe_sound nttZInit (CodeAt.sub codeAt_ht_tree 46 2 (by decide)) s hpc trivial
     have hu1_pc : (nttZInit.res.toState s).pc = HT 48 := rfl
     have hu1_x5 : (nttZInit.res.toState s).getReg .x5 = BitVec.ofNat 64 (0x9000 + 32 * 0) := by
@@ -2610,7 +2581,7 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
     generalize nttZInit.res.toState s = u1 at hz0 hu1_pc hu1_x5 hu1_x6 ru1 mu1
     obtain ⟨u2, hzl, hu2_pc, hu2_zero, ru2, mu2⟩ :=
       s54_ntt_zero_loop 512 0 u1 rfl (by decide) hu1_pc hu1_x5 hu1_x6
-    -- 53..57 + 58..97: bit-reverse & twist
+
     have hr0' := symRun_safe_sound nttRevInit (CodeAt.sub codeAt_ht_tree 53 5 (by decide)) u2 hu2_pc trivial
     have hu3_pc : (nttRevInit.res.toState u2).pc = HT 58 := rfl
     have hu3_x21 : (nttRevInit.res.toState u2).getReg .x21 = BitVec.ofNat 64 0 := rfl
@@ -2634,7 +2605,7 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
         ((ru3 .x18 (by decide)).trans ((ru2 .x18 (by decide)).trans ((ru1 .x18 (by decide)).trans hx18)))
         ((ru3 .x19 (by decide)).trans ((ru2 .x19 (by decide)).trans ((ru1 .x19 (by decide)).trans hx19)))
         hu3_x21 hu3_x22 hu3_pow hco3 hA3
-    -- 98..99 + 100..177: 9 DIT stages
+
     have hdit0 := symRun_safe_sound nttDitInit (CodeAt.sub codeAt_ht_tree 98 2 (by decide)) u4 hu4_pc trivial
     have hu5_pc : (nttDitInit.res.toState u4).pc = HT 100 := rfl
     have hu5_x21 : (nttDitInit.res.toState u4).getReg .x21 = BitVec.ofNat 64 (2 ^ 0) := rfl
@@ -2667,7 +2638,7 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
         ((ru5 .x2 (by decide)).trans ((ru4 .x2 (by decide)).trans ((ru3 .x2 (by decide)).trans ((ru2 .x2 (by decide)).trans ((ru1 .x2 (by decide)).trans hx2)))))
         ((ru5 .x19 (by decide)).trans ((ru4 .x19 (by decide)).trans ((ru3 .x19 (by decide)).trans ((ru2 .x19 (by decide)).trans ((ru1 .x19 (by decide)).trans hx19)))))
         hu5_x21 hu5_x22 hro5.1 hro5.2 hA5
-    -- 178..181 + 182..191: copy to 0x10000
+
     have hout0 := symRun_safe_sound nttOutInit (CodeAt.sub codeAt_ht_tree 178 4 (by decide)) u6 hu6_pc trivial
     have hu7_pc : (nttOutInit.res.toState u6).pc = HT 182 := rfl
     have hu7_x5 : (nttOutInit.res.toState u6).getReg .x5 = BitVec.ofNat 64 (0x9000 + 32 * 0) := by
@@ -2689,7 +2660,7 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
           rwa [dit_eq_polyAt co hlen c j hj] at h)
     have hmin_eq : min (min (512 * c) 9064 + 512) 9064 = min (512 * (c + 1)) 9064 := by omega
     rw [hmin_eq] at hu8_x20
-    -- 192..193: next coset
+
     have hu8_x8 : u8.getReg .x8 = BitVec.ofNat 64 c :=
       (ru8 .x8 (by decide)).trans ((ru7 .x8 (by decide)).trans ((ru6 .x8 (by decide)).trans ((ru5 .x8 (by decide)).trans
         ((ru4 .x8 (by decide)).trans ((ru3 .x8 (by decide)).trans ((ru2 .x8 (by decide)).trans ((ru1 .x8 (by decide)).trans hx8)))))))
@@ -2814,8 +2785,6 @@ theorem s54_ht_ntt_safe (s : MachineState) (co : List Nat) (hlen : co.length = 3
     unfold htPoint htL htSize; simp only [Nat.mul_comm lf 22]; rfl
   rw [hpt] at h1
   exact h1.toNodeAt
-
-/-! ### 4. `CODE_run_fold_chain` (`86w @ 0x1798`) — 3-Tier Pair Staging & 42-Step Chain Walk -/
 
 shrincs_block rfcDisp0     := symRun {} ((CODE_run_fold_chain.drop  0).take  3) (RFC  0)  6
 shrincs_block rfcDisp13    := symRun {} ((CODE_run_fold_chain.drop  3).take  1) (RFC  3)  4
@@ -3065,7 +3034,7 @@ private theorem s54_rfc_stage_pairs (v : S54F.Table) (c : Nat) (hc : c ≤ 22) (
     intro p0 k0 s hp0 _ hk0 hpc hx28 hx7 hx30 hx29 hslots
     have hlo : ∀ {a : Nat}, a % 8 = 0 → a + 8 ≤ 0x4000 → safeAccessValid (BitVec.ofNat 64 a) 8 = true :=
       fun h8 hhi => safeAccessValid_of_align8 h8 (by omega) (.inl (by omega))
-    -- 25..27: store hi word at 0(x7)
+
     have hhi := symRun_safe_sound rfcPairHi (CodeAt.sub codeAt_run_fold_chain 25 3 (by decide)) s hpc (by
       simp only [Result.obligsSafe, rfcPairHi.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hx7, BitVec.add_zero]
       exact hlo (by unfold pairA; omega) (by unfold pairA; omega))
@@ -3080,7 +3049,7 @@ private theorem s54_rfc_stage_pairs (v : S54F.Table) (c : Nat) (hc : c ≤ 22) (
       rw [hu1_eq]
       simp only [Result.toState, SymState.toState_getMem, rfcPairHi.res, memEval_cons, memEval_nil,
         Addr.eval, E.eval, BinOp.eval, hx7, hx30, BitVec.add_zero]; rfl
-    -- 28..35: four 2-insn copy steps (1552..1576 off x28 -> 40..64 off x7)
+
     have ha28_0 : BitVec.ofNat 64 (0x1000 + 16 * k0) + 1552#64 = BitVec.ofNat 64 (0x1610 + 16 * k0) := by
       rw [bv_ofNat_add]; exact congrArg (BitVec.ofNat 64) (by omega)
     have ha28_1 : BitVec.ofNat 64 (0x1000 + 16 * k0) + 1560#64 = BitVec.ofNat 64 (0x1610 + 16 * k0 + 8) := by
@@ -3133,7 +3102,7 @@ private theorem s54_rfc_stage_pairs (v : S54F.Table) (c : Nat) (hc : c ≤ 22) (
     have hu5_x7 : u5.getReg .x7 = BitVec.ofNat 64 (pairA p0) := (hu5_all_rp .x7 (by decide)).trans hx7
     have hu5_x30 : u5.getReg .x30 = BitVec.ofNat 64 (hiBitsOf v c >>> k0) := (hu5_all_rp .x30 (by decide)).trans hx30
     have hu5_x29 : u5.getReg .x29 = BitVec.ofNat 64 (cnt + 1) := (hu5_all_rp .x29 (by decide)).trans hx29
-    -- 36..40: update loop vars & branch
+
     have hnxt := symRun_safe_sound rfcPairNxt (CodeAt.sub codeAt_run_fold_chain 36 5 (by decide)) u5 hu5_pc trivial
     obtain ⟨u6, hu6_eq⟩ : ∃ u, u = rfcPairNxt.res.toState u5 := ⟨_, rfl⟩
     rw [← hu6_eq] at hnxt
@@ -3337,7 +3306,6 @@ private theorem s54_rfc_stage_pairs (v : S54F.Table) (c : Nat) (hc : c ≤ 22) (
         rw [hm2 a (by intro r hr; rcases (by simpa using hr : r = (pairA (p0 + 1), pairA (p0 + 1 + (m + 1)))) with rfl; exact ha2),
             hm1 a (by intro r hr; rcases (by simpa using hr : r = (pairA p0, pairA (p0 + 1))) with rfl; exact ha1)]
 
-/-- Number of pair blocks staged prior to executing chain `c` (`0..21`). -/
 private def stagedPairs (c : Nat) : Nat :=
   if c < 13 then 0 else if c < 17 then 7 else if c < 19 then 9 else 10
 
@@ -3354,7 +3322,6 @@ private theorem row91_3_pair_bounds :
        (i = 9 → (row91 3).left i = 17 ∧ ¬ (row91 3).pad i)) := by
   decide +kernel
 
-/-- Fold-buffer invariant for `s54KgImage` at chain `c` (`0..22`). -/
 private structure S54FoldBufs (c : Nat) (v : S54F.Table) (s : MachineState) : Prop where
   ro : DataAt (paddedFoldTable (row91 3)) 0x3900 s
   z0ff8 : s.getMem 0x0ff8#64 = 0#64
@@ -3462,7 +3429,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
     intro st x s hsum _ hpc hbuf hx3 hx5 hx7 hx11 hx12 hx13 hx14 hx16 hx17 hnode
     have hlo : ∀ {a : Nat}, a % 8 = 0 → a + 8 ≤ 0x4000 → safeAccessValid (BitVec.ofNat 64 a) 8 = true :=
       fun h8 hhi => safeAccessValid_of_align8 h8 (by omega) (.inl (by omega))
-    -- 58..61: compute `x10 = sourceAt (row91 3) c st` and update `x17`
+
     have hpre_step : ∃ u2 k0, k0 ≤ 4 ∧ SafeSteps s54KgImage s k0 k0 u2 ∧
         u2.pc = RFC 62 ∧
         u2.getReg .x10 = BitVec.ofNat 64 (sourceAt (row91 3) c st) ∧
@@ -3492,7 +3459,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
         have hu1_x17 : u1.getReg .x17 = BitVec.ofNat 64 (0x3900 + (c - 13) * 172 + (m + 1) * 4) :=
           (hr1 .x17 (by decide)).trans hx17
         obtain ⟨hacc, hlhu, hdec⟩ := s54_fold_lhu hbuf.ro hc (by omega) hsum
-        -- Instruction 60: `lhu x10, 0(x17)`
+
         have hcode60 : CodeAt s54KgImage (RFC 60) [0x0008d503#32] :=
           CodeAt.sub codeAt_run_fold_chain 60 1 (by decide)
         have hf60 : fetch s54KgImage u1 = some (.base (.LHU .x10 .x17 0#12)) := by
@@ -3550,7 +3517,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
       rw [this, BitVec.add_assoc, show (8#64 : Word) + 18446744073709551608#64 = 0#64 from rfl, BitVec.add_zero]
     have hadd16 : BitVec.ofNat 64 src + 16#64 = BitVec.ofNat 64 (src + 16) := bv_ofNat_add _ 16
     have hadd24 : BitVec.ofNat 64 src + 24#64 = BitVec.ofNat 64 (src + 24) := bv_ofNat_add _ 24
-    -- 62..68: `rfcStepStore`
+
     have hst_run := symRun_safe_sound rfcStepStore (CodeAt.sub codeAt_run_fold_chain 62 7 (by decide)) u2 hu2_pc (by
       simp only [Result.obligsSafe, rfcStepStore.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval,
         hu2_x10, hsub8, hadd16, hadd24, BitVec.add_zero]
@@ -3597,7 +3564,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
         (hr0 .x29 (by decide)).trans hnode.2.1,
         (hr0 .x30 (by decide)).trans hnode.2.2,
         show (40#64 : Word).toNat % 64 = 40 from rfl, hmem0, hu3_hdr]
-    -- Verify `hashInput u3 = (row91 3).query (address 0 lf) v c st x`
+
     have hq_eq : hashInput u3 = (row91 3).query (address 0 lf) v c st x := by
       have htail : s.getMem (BitVec.ofNat 64 (src + 8)) = 0#64 ∧
           ∀ j < 4, s.getMem (BitVec.ofNat 64 (src + 32 + 8 * j)) =
@@ -3637,7 +3604,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
           if_neg (Survive.Fold91.ofNat_ne (by omega) (by omega) (by omega)),
           if_neg (Survive.Fold91.ofNat_ne (by omega) (by omega) (by omega))]
         exact htail.2 j hj
-    -- 69: `ecall`
+
     have hu3_x5 : u3.getReg .x5 = 0#64 := (hr_st .x5 (by decide)).trans ((hr0 .x5 (by decide)).trans hx5)
     have hu3_x10 : u3.getReg .x10 = BitVec.ofNat 64 src := (hr_st .x10 (by decide)).trans hu2_x10
     have hu3_x11 : u3.getReg .x11 = 64#64 := (hr_st .x11 (by decide)).trans ((hr0 .x11 (by decide)).trans hx11)
@@ -3654,7 +3621,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
       · rw [hu3_x10, hu3_x11, bv_ofNat_toNat_of_lt (by omega)]; exact .inl (by simp [VM_LO]; omega)
       · rw [hu3_x12]; exact .inl (by decide)
     have hhash := SafeSimRun.of_hash hf69 hu3_x5 hv69 hsafe69 hq_eq
-    -- Combine pre + store + hash, then post (`70..81`) + recurse
+
     have hstep_run : SafeSimRun s54KgImage s (hQuery ((row91 3).query (address 0 lf) v c st x)) 24
         (fun u5 ans k1 =>
           u5.pc = (if m = 0 then RFC 82 else RFC 58) ∧
@@ -3745,7 +3712,7 @@ private theorem s54_rfc_walk_loop (lf c : Nat) (hlf : lf < 412) (hc : c < 22) (v
       simp only [Cost, ExecCost.add, hq_blk, show rfcStepStore.res.cycles = 7 from rfl,
         show rfcStepPost.res.cycles = 15 from rfl]
       omega
-    -- Unfold `walkM` for `m + 1`
+
     rw [S54F.Row.walkM]
     cases m with
     | zero =>
@@ -3795,8 +3762,6 @@ private theorem packHdr0_shr28 (lf c : Nat) (hlf : lf < 412) (hc : c < 22) :
       have : 2 ^ 36 ≤ 2 ^ b := Nat.pow_le_pow_right (by decide) (by omega); omega)
     by_cases hb : b < 64 <;> simp [h28, hc', hb]
 
-/-- Full specification of `CODE_run_fold_chain` (`86w @ 0x1798`): stages pair tier if `c ∈ {13,17,19}`,
-runs the 42-step hash chain matching `(row91 3).walkM`, and returns via `x1`. -/
 private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 22)
     (v : S54F.Table) (x : Node) (s : MachineState)
     (hpc : s.pc = RFC 0)
@@ -3821,7 +3786,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
         MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0)] s t ∧
         Cost k 1330 42) := by
   have hmb := mem_bytes_val_ht
-  -- 0..48: dispatch + optional pair tier staging + `x17` pointer setup -> `RFC 49`
+
   have hdisp : ∃ u1 k0 cy0, k0 ≤ 130 ∧ cy0 ≤ 135 ∧ SafeSteps s54KgImage s k0 cy0 u1 ∧
       u1.pc = RFC 49 ∧
       S54FoldBufs c v u1 ∧
@@ -3859,7 +3824,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
          fun i hi => by simp [stagedPairs, hc13] at hi⟩,
         by rw [if_pos hc13]; rfl,
         hrd0.trans hr1 (by decide) (by decide), fun a _ => hm_d0 a⟩
-    · -- `13 ≤ c`
+    ·
       have hd0_pc : d0.pc = RFC 3 := by
         rw [hd0_eq]
         simp only [Result.toState, SymState.toState_pc, rfcDisp0.res, E.eval, CmpOp.eval, BinOp.eval, hx13,
@@ -3967,7 +3932,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
             (hrs13 r (not_mem_sub (by decide) hr)).trans <|
             (hd1_eq r).trans (hrd0 r (not_mem_sub (by decide) hr)),
           hmw⟩
-      · -- `c ≠ 13`, branch to `RFC 10`
+      ·
         have hd1_pc : d1.pc = RFC 10 := by
           rw [hd1_def]
           simp only [Result.toState, SymState.toState_pc, rfcDisp13.res, E.eval, CmpOp.eval, hd0_x5, hd0_x7,
@@ -4042,7 +4007,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
               (hrd17 r (not_mem_sub (by decide) hr)).trans <|
               (hd1_eq r).trans (hrd0 r (not_mem_sub (by decide) hr)),
             hmw⟩
-        · -- `c ≠ 17`, branch to `RFC 18`
+        ·
           have hd2_pc : d2.pc = RFC 18 := by
             rw [hd2_def]
             simp only [Result.toState, SymState.toState_pc, rfcDisp17.res, E.eval, CmpOp.eval, hd1_eq, hd0_x5,
@@ -4118,7 +4083,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
                 (hrd17 r (not_mem_sub (by decide) hr)).trans <|
                 (hd1_eq r).trans (hrd0 r (not_mem_sub (by decide) hr)),
               hmw⟩
-          · -- `c ∉ {13, 17, 19}` -> jumps straight to `RFC 41`
+          ·
             have hd3_pc : d3.pc = RFC 41 := by
               rw [hd3_def]
               simp only [Result.toState, SymState.toState_pc, rfcDisp19.res, E.eval, CmpOp.eval,
@@ -4148,7 +4113,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
                 (hd1_eq r).trans (hrd0 r (not_mem_sub (by decide) hr)),
               fun a _ => hmw_u1 a⟩
   obtain ⟨u1, k0, cy0, hk0, hcy0, hsteps0, hu1_pc, hbuf1, hu1_x17, hr0, hm0⟩ := hdisp
-  -- 49..57: `rfcLoopInit`
+
   have hli := symRun_safe_sound rfcLoopInit (CodeAt.sub codeAt_run_fold_chain 49 9 (by decide)) u1 hu1_pc trivial
   set u2 := rfcLoopInit.res.toState u1
   have hr_li : RegsPreserved [.x5, .x7, .x11, .x12, .x14, .x16, .x28, .x29, .x30] u1 u2 := SymState.regsPreserved rfl u1 _
@@ -4166,7 +4131,7 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
     hu2_x3 rfl (by simp only [u2, Result.toState, SymState.toState_getReg, rfcLoopInit.res, RegFile.get, E.eval, BinOp.eval]; decide)
     rfl hu2_x12 ((hr_li .x13 (by decide)).trans ((hr0 .x13 (by decide)).trans hx13))
     rfl rfl ((hr_li .x17 (by decide)).trans hu1_x17) hu2_node
-  -- Combine pre + loop + `rfcRet` (`82..84`) + `jalr x0, x1, 0` (`85`)
+
   refine ((SafeSimRun.steps_then (hsteps0.trans hli) hwalk).then_steps_var (M := 4) ?_).conseq
     (by simp only [rfcLoopInit.res]; omega) (fun _ _ _ h _ => h)
   rintro u3 w k1 ⟨c', ⟨hu3_pc, hu3_node, hbuf3, hr3, hm3, hcost3⟩, _, rfl⟩ _
@@ -4191,8 +4156,6 @@ private theorem s54_run_fold_chain_safe (lf c : Nat) (hlf : lf < 412) (hc : c < 
   simp only [Cost, ExecCost.add, Nat.zero_add, Nat.add_zero, show rfcLoopInit.res.cycles = 9 from rfl] at hcost3 ⊢
   omega
 
-/-! ### 5. `CODE_ht_tree` (`194..237`, `0x16e8 -> S54_PC_ms_search`) & Full `s54_ht_tree_safe` -/
-
 shrincs_block htLfInit := symRun {} ((CODE_ht_tree.drop 194).take  2) (HT 194)  6
 shrincs_block htLfPre  := symRun {} ((CODE_ht_tree.drop 196).take  7) (HT 196) 10
 shrincs_block htChPre  := symRun {} ((CODE_ht_tree.drop 203).take  6) (HT 203) 10
@@ -4215,7 +4178,7 @@ private theorem s54_ht_copy6 (src0 dst0 : Nat) (hsrc8 : src0 % 8 = 0) (hdst8 : d
         MemEqOutside [(dst0 + 16 + 8 * k, dst0 + 64)] s t := by
   have hmb := mem_bytes_val_ht; have hvl := vm_lo_val_ht
   intro k
-  -- Induct on `m = 6 - k`
+
   suffices h : ∀ (m k : Nat) (s : MachineState), k + m = 6 → m > 0 →
       s.pc = HT 229 →
       s.getReg .x10 = BitVec.ofNat 64 (src0 + 8 * k) →
@@ -4344,8 +4307,6 @@ private theorem s54_pairAt_update {c : Nat} {v : S54F.Table} {w : Nat → Node} 
       · have h1 := hbd.2 hpad
         rw [if_pos h1] at h0; rw [if_pos (by omega)]; exact h0⟩
 
-/-- Inner loop `203..218` of `CODE_ht_tree`: runs `c` chains (`0..21`) for leaf `lf`,
-matching `(row91 3).runM (address 0 lf) (row91 3).top (startOf 3 co lf) c`. -/
 private theorem s54_ht_leaf_chains_safe (co : List Nat) (lf : Nat) (hlf : lf < 412) :
     ∀ (c : Nat) (s : MachineState), c ≤ 22 →
       s.pc = HT 203 →
@@ -4400,7 +4361,7 @@ private theorem s54_ht_leaf_chains_safe (co : List Nat) (lf : Nat) (hlf : lf < 4
     have hu0_x3 : u0.getReg .x3 = 0x1000#64 := (hr0 .x3 (by decide)).trans hx3
     have hu0_x21 : u0.getReg .x21 = (BitVec.ofNat 64 3 <<< 12) ||| (BitVec.ofNat 64 lf <<< 16) :=
       (hr0 .x21 (by decide)).trans hx21
-    -- 203..208: `htChPre`
+
     have ha25_8 : BitVec.ofNat 64 (0x10000 + 528 * lf + 24 * c) + 8#64 = BitVec.ofNat 64 (0x10000 + 528 * lf + 24 * c + 8) := bv_add8 _
     have ha25_16 : BitVec.ofNat 64 (0x10000 + 528 * lf + 24 * c) + 16#64 = BitVec.ofNat 64 (0x10000 + 528 * lf + 24 * c + 16) := bv_add16 _
     have hpre := symRun_safe_sound htChPre (CodeAt.sub codeAt_ht_tree 203 6 (by decide)) u0 hu0_pc (by
@@ -4411,7 +4372,7 @@ private theorem s54_ht_leaf_chains_safe (co : List Nat) (lf : Nat) (hlf : lf < 4
              safeAccessValid_of_align8 (by omega) (by omega) (.inl (by omega))⟩)
     set u1 := htChPre.res.toState u0
     have hr1 : RegsPreserved [.x10, .x11, .x12, .x13, .x25] u0 u1 := SymState.regsPreserved rfl u0 _
-    -- 209: `jal x1, 0x1798` (`RFC 0`)
+
     have hcode209 : CodeAt s54KgImage (HT 209) [0x074000ef#32] := CodeAt.sub codeAt_ht_tree 209 1 (by decide)
     obtain ⟨u2, hcall, hu2_pc, hu2_x1, hu2_x1a, hr2, hm2⟩ :=
       s54_call_safe hcode209 rfl (by decide : HT 209 + signExtend21 116#21 = RFC 0) u1 rfl
@@ -4649,8 +4610,6 @@ private theorem packHdr0_wotsLeaf_add (lf hiMask : Nat) (hlf : lf < 412) (hhi : 
   rw [hbase]
   exact packHdr0_or_hiMask KIND_WOTS_LEAF 3 lf 0 0 hiMask (by omega)
 
-/-- Section 5: `CODE_ht_tree` `194..237` (`0x16e8 -> S54_PC_ms_search`), matching
-`seqM (fun lf => htLeafM 3 0 lf co false) 412 0` and producing `TipStaged128 u (ls.map Prod.fst)`. -/
 private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
     (hpc : s.pc = HT 194)
     (hx2 : s.getReg .x2 = 0xfffd30#64)
@@ -4703,7 +4662,7 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
     (I := I) (n := 412) (m := 25750) (K := 29670) (B := 924) (fun lf acc t hlf hI => by
       obtain ⟨ht_pc, hlen, ht_x2, ht_x3, ht_x23, ht_x25, hro_t, hz0_t, htw_t, hzs_t, htr_t, hztip_t, htips_t, hm_t⟩ := hI
       rw [if_neg (by omega)] at ht_pc
-      -- 196..202: `htLfPre`
+
       have hpre := symRun_safe_sound htLfPre (CodeAt.sub codeAt_ht_tree 196 7 (by decide)) t ht_pc (by
         simp only [Result.obligsSafe, htLfPre.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, ht_x3]
         exact ⟨by decide, by decide⟩)
@@ -4768,7 +4727,7 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
         have htip_64 : BitVec.ofNat 64 (0x70000 + 128 * lf) + 64#64 = BitVec.ofNat 64 (0x70000 + 128 * lf + 64) := bv_ofNat_add _ 64
         have htip_40 : BitVec.ofNat 64 (128 * lf) + 0x70040#64 = BitVec.ofNat 64 (0x70000 + 128 * lf + 64) := by
           rw [bv_ofNat_add]; exact congrArg (BitVec.ofNat 64) (by omega)
-        -- 219..228: `htLfHdr`
+
         have hhdr := symRun_safe_sound htLfHdr (CodeAt.sub codeAt_ht_tree 219 10 (by decide)) t2 ht2_pc (by
           simp only [Result.obligsSafe, htLfHdr.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval,
             ht2_x23, show (7#64 : Word).toNat % 64 = 7 from rfl, hshl7, htip_base, htip_64, htip_40]
@@ -4796,7 +4755,7 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
             show (7#64 : Word).toNat % 64 = 7 from rfl, show (19#64 : Word).toNat % 64 = 19 from rfl,
             show (40#64 : Word).toNat % 64 = 40 from rfl, hshl7, htip_base, htip_64, htip_40, hshr19]
           rw [packHdr0_wotsLeaf_add lf _ hlf hhi_lt8]
-        -- 229..233: `s54_ht_copy6`
+
         have ht3_x10 : t3.getReg .x10 = BitVec.ofNat 64 0x1730 := by
           simp only [t3, Result.toState, SymState.toState_getReg, htLfHdr.res, RegFile.get, E.eval, BinOp.eval, ht2_x3]; decide
         have ht3_x11 : t3.getReg .x11 = BitVec.ofNat 64 (0x70000 + 128 * lf) := by
@@ -4809,7 +4768,7 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
         obtain ⟨t4, hcp, ht4_pc, ht4_cp, hr4, hm4⟩ :=
           s54_ht_copy6 0x1730 (0x70000 + 128 * lf) (by decide) (by omega) (by decide) (by omega) (by omega)
             0 t3 (by decide) rfl (by simpa using ht3_x10) (by simpa using ht3_x11) ht3_x12
-        -- 234..236: `htLfNxt`
+
         have hnxt := symRun_safe_sound htLfNxt (CodeAt.sub codeAt_ht_tree 234 3 (by decide)) t4 ht4_pc trivial
         set t5 := htLfNxt.res.toState t4
         have hr5 : RegsPreserved [.x5, .x23] t4 t5 := SymState.regsPreserved rfl t4 _
@@ -4940,7 +4899,7 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
     412 0 [] u0 rfl
     ⟨rfl, rfl, (hru0 .x2 (by decide)).trans hx2, (hru0 .x3 (by decide)).trans hx3, rfl, rfl,
      hro, hz0, htw, hzs, htr, hztip, fun j hj => by omega, fun _ _ => rfl⟩
-  -- 237: `jal x0, 0x18f0` (`S54_PC_ms_search`)
+
   refine ((SafeSimRun.steps_then hinit hloop).then_steps_var (M := 1) ?_).conseq
     le_rfl (fun _ _ _ h _ => h)
   rintro u ls c ⟨c', ⟨⟨hu_pc, _, hu_x2, hu_x3, _, _, _, _, htw', hzs', _, _, htips, hmu⟩, hcost'⟩, _, rfl⟩ _
@@ -4956,10 +4915,6 @@ private theorem s54_ht_leaves_safe (co : List Nat) (s : MachineState)
   simp only [Cost, ExecCost.add, Nat.zero_add, Nat.add_zero, show htLfInit.res.cycles = 2 from rfl] at hcost' ⊢
   omega
 
-/-- Top-level HT tree generation theorem for `s54KgImage`: executes `CODE_ht_tree` from
-`S54_PC_ht_tree` (`0x13e0`) to `S54_PC_ms_search` (`0x18f0`), matching `htLeavesM (skSeedOf sk) 3 0 none`,
-establishing `TipStaged128 u lv.1`, and preserving `x2 = 0xfffd30`, `x3 = 0x1000`, `S54MsTabAt`,
-and zeroed search workspace `[0x50000, 0x70000)` and `[0x7ce00, 0xfffce8)`. -/
 theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
     (hpc : s.pc = S54_PC_ht_tree)
     (hx2 : s.getReg .x2 = 0xfffd30#64)
@@ -4986,20 +4941,20 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
   have hmb := mem_bytes_val_ht
   unfold htLeavesM coefsM
   simp only [htCalls, htCoefs, htN, bind_assoc, pure_bind]
-  -- Stage 1: PRF (`166` ecalls)
+
   have h1 := s54_ht_prf_safe s (skSeedOf sk) hpc hx2 hx3 hseed (fun k hk =>
     hzlo (BitVec.ofNat 64 (0x1020 + 8 * k)) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
       (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
   refine (SafeSimRun.bind_flat (m₂ := 66999000) h1 fun u1 as c1
       ⟨hu1_pc, hu1_x2, hu1_x3, hu1_x18, hu1_x9, hlen1, hws1, hm8_1, hz1020_1, hm1, hcost1⟩ _ => ?_).conseq
     (by decide) (fun _ _ _ h _ => h)
-  -- Stage 2: Base-P_F conversion (`329` coefficients)
+
   obtain ⟨u2, st2, cy2, hst2, hcy2, hsteps2, hu2_pc, hu2_x2, hu2_x3, hco2, hm2⟩ :=
     s54_ht_coefs_safe u1 (as.flatMap ansWords32) hu1_pc hu1_x2 hu1_x3 hu1_x18 hu1_x9
       (by rw [List.length_flatMap, show (as.map fun x => (ansWords32 x).length) = List.replicate as.length 8 by
             simp [ansWords32_len], List.sum_replicate, smul_eq_mul, hlen1])
       hws1
-  -- Stage 3: 18-coset 512-point DIT NTT
+
   have hco_eq : coefsOf 329 (wordValue32 (as.flatMap ansWords32)) = coefsOf 329 (joinAns as) := by
     rw [wordValue32_flatMap_ansWords32]
   rw [hco_eq] at hco2
@@ -5024,7 +4979,7 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
     (hm3 a (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0x10000, 0x451c0) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl | rfl | rfl <;> omega)).trans <|
     (hm2 a (by intro r hr; rcases (by simpa using hr : r = (0x4000, 0x54c0) ∨ r = (0x6000, 0x8920)) with rfl | rfl <;> omega)).trans <|
     hm1 a (by intro r hr; rcases (by simpa using hr : r = (0x1000, 0x1020) ∨ r = (0x4000, 0x54c0)) with rfl | rfl <;> omega)
-  -- Stage 4: 412 leaves
+
   have hleaves := s54_ht_leaves_safe (coefsOf 329 (joinAns as)) u3 hu3_pc hu3_x2 hu3_x3
     (dataAt_row91_3_keep hro fun i hi => hkeep_u3 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
     ((hkeep_u3 0x0ff8#64 (by decide)).trans (hzlo 0x0ff8#64 (by decide) (by decide)))
@@ -5066,7 +5021,6 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgFinish` -/
 section
 set_option Elab.async false
 
@@ -5107,7 +5061,6 @@ shrincs_block s54FnFold := symRun {} ((CODE_kg_finish.drop 43).take 29) (KFN 43)
 shrincs_block s54FnZero := symRun {} ((CODE_kg_finish.drop 72).take 2) (KFN 72) 4
 shrincs_block s54FnOut := symRun { noAlias := true } ((CODE_kg_finish.drop 74).take 4) (KFN 74) 8
 
-/-- Arithmetic identity for the fused `pk_chain` fold (`add a5, a5, s4` before the end carry). -/
 private theorem s54_fused_pk_math (p : Node × Node) (z : BitVec 256)
     (l h k : Word) (hs : l.toNat + 2 ^ 64 * h.toNat + 2 ^ 128 * k.toNat = 5 * (z.toNat % 2 ^ 128 + z.toNat / 2 ^ 128)) :
     let s4 := BitVec.ofNat 64 (pkSumOf p.1 p.2)
@@ -5133,13 +5086,13 @@ private theorem s54_fused_pk_math (p : Node × Node) (z : BitVec 256)
   have hkey : l'.toNat + 2 ^ 64 * h'.toNat = (pkRootOf p z).toNat ∨
       (l'.toNat + 2 ^ 64 * h'.toNat = 2 ^ 128 - 1 ∧ (pkRootOf p z).toNat = 0) := by
     have hh' : h'.toNat = (h + carry l k').toNat := rfl
-    -- `R + M * c = N` where `N = l + 2^64 h + k'` and `c = N / 2^128 ≤ 1`
+
     obtain ⟨c, hc1, hRN⟩ : ∃ c, c ≤ 1 ∧ l'.toNat + 2 ^ 64 * h'.toNat + (2 ^ 128 - 1) * c =
         l.toNat + 2 ^ 64 * h.toNat + k'.toNat := ⟨(carry h (carry l k')).toNat, cB.2, by omega⟩
-    -- `N + M * k = 5 * S + s4`
+
     have hN : l.toNat + 2 ^ 64 * h.toNat + k'.toNat + (2 ^ 128 - 1) * k.toNat =
         5 * (z.toNat % 2 ^ 128 + z.toNat / 2 ^ 128) + s4.toNat := by omega
-    -- `5 * z = 5 * S + 5 * M * A`
+
     have hS : 5 * z.toNat = 5 * (z.toNat % 2 ^ 128 + z.toNat / 2 ^ 128) + 5 * (2 ^ 128 - 1) * (z.toNat / 2 ^ 128) := by
       have := Nat.div_add_mod z.toNat (2 ^ 128); omega
     have hQ : 5 * z.toNat = (2 ^ 128 - 1) * (z.toNat / 68056473384187692692674921486353642291) +
@@ -5173,9 +5126,7 @@ private theorem s54_fused_pk_math (p : Node × Node) (z : BitVec 256)
 private theorem carry_fold (x y : Word) : (if (x + y).ult y then (1 : Word) else 0) = carry x y := rfl
 
 set_option maxHeartbeats 4000000 in
-/-- **`CODE_kg_finish` (`79w @ 0x1d4c`, VM-safe)**: hashes root `wireHN 3 0 0 8 0 p.1 p.2`,
-runs the 2 repetition hashes (`wireHRep`), computes `pkRootOf p a2` via the `-2w` fused fold,
-stores to `32/40(zero)`, and stops at `HALT` (`t0 = 1, a0 = 0`)! -/
+
 theorem s54_kg_finish_safe (s : MachineState) (hpc : s.pc = S54_PC_kg_finish) (p : Node × Node)
     (hgp : s.getReg .x3 = 0x1000#64) (hs3 : s.getReg .x19 = 0x50000#64) (hs5 : s.getReg .x21 = 5#64)
     (hz8 : s.getMem 0x1008#64 = 0#64) (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
@@ -5227,7 +5178,7 @@ theorem s54_kg_finish_safe (s : MachineState) (hpc : s.pc = S54_PC_kg_finish) (p
   have w0_a3 : w0.getReg .x13 = nodeLo1 p.1 := (rw0 .x13 (by decide)).trans ((rc .x13 (by decide)).trans u1_13)
   have w0_a5 : w0.getReg .x15 = nodeLo0 p.2 := (rw0 .x15 (by decide)).trans ((rc .x15 (by decide)).trans u1_15)
   have w0_a6 : w0.getReg .x16 = nodeLo1 p.2 := (rw0 .x16 (by decide)).trans ((rc .x16 (by decide)).trans u1_16)
-  -- Rep 1 (`KFN 8..29` + `ECALL` at `KFN 30`)
+
   have hR1 := symRun_safe_sound s54FnRep1 (CodeAt.sub codeAt_kg_finish 8 22 (by decide +kernel)) w0 pw0' (by
     simp only [Result.obligsSafe, s54FnRep1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, w0_10, w0_12, BitVec.add_zero]
     decide)
@@ -5276,7 +5227,7 @@ theorem s54_kg_finish_safe (s : MachineState) (hpc : s.pc = S54_PC_kg_finish) (p
   refine SafeSimRun.steps_run (m := 1 + 58) hR1 (SafeSimRun.bind_flat
     (SafeSimRun.of_hash hf1 w1_5 hva1 hsh1 hq1) ?_) (by simp [s54FnRep1.res] <;> omega)
   rintro _ a1 _ ⟨rfl, rfl⟩ _
-  -- Rep 2 (`KFN 31..41` + `ECALL` at `KFN 42`)
+
   set v1 := writeHash w1 a1 with hv1
   have hwp1 : v1.pc = KFN 31 := by
     change w1.pc + 4#64 = _; rw [show w1.pc = KFN 30 from rfl]; decide
@@ -5331,7 +5282,7 @@ theorem s54_kg_finish_safe (s : MachineState) (hpc : s.pc = S54_PC_kg_finish) (p
   refine SafeSimRun.steps_run (m := 1 + 46) hR2 (SafeSimRun.bind_flat
     (SafeSimRun.of_hash hf2 w2_5 hva2 hsh2 hq2) ?_) (by simp [s54FnRep2.res] <;> omega)
   rintro _ a2 _ ⟨rfl, rfl⟩ _
-  -- Fold + fused `add a5, a5, s4` + canonical check + store `32/40(zero)` + `HALT`
+
   set v2 := writeHash w2 a2 with hv2
   have hwp2 : v2.pc = KFN 43 := by
     change w2.pc + 4#64 = _; rw [show w2.pc = KFN 42 from rfl]; decide
@@ -5400,8 +5351,6 @@ theorem s54_kg_finish_safe (s : MachineState) (hpc : s.pc = S54_PC_kg_finish) (p
     simp only [Cost, ExecCost.add, hb, e1.1, e1.2, e2.1, e2.2, e3.1, e3.2, e4.1, e4.2, e5.1, e5.2]
     omega
 
-/-- Contract of `CODE_kg_finish` for the composition proof (verbatim copy of the definition in
-`S54KgTop.lean`). -/
 def S54FinishSpec : Prop :=
   ∀ (s : MachineState) (p : Node × Node),
     s.pc = S54_PC_kg_finish → s.getReg .x3 = 0x1000#64 →
@@ -5421,22 +5370,7 @@ theorem s54_finish_spec : S54FinishSpec :=
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
 
-/-! ## Formerly module `ShrincsGolfCandidate.Match.Machine.S54KgTop` -/
 section
-/-! # S54 keygen: whole-guest composition and `ProgOkP`
-
-The two unproved guest segments are taken as hypotheses:
-
-* `S54MsSpec2`    — `CODE_ms_search` (idx 572–850, `0x18f0..0x1d4c`), both exits (idx 78 `j`,
-  idx 260 `beqz s11`) landing on `S54_PC_kg_finish = 0x1d4c`;
-* `S54FinishSpec` — `CODE_kg_finish` (idx 851–929, `0x1d4c..0x1e88`): root merge, two
-  repetition hashes, fused pk fold, pk store and HALT.
-
-The finish code reads exactly: `x19` (`s3`, node base; loads `64/72/96/104(s3)`), `x21`
-(`s5 = 5`, `remu`/`mul` modulus), `x3` (`gp = 0x1000`, hash buffer; `srli t2, gp, 1`), and via
-`hash_merge_m` the zero words `[0x1008]`, `[0x1030]`, `[0x1038]`. It never reads the
-high-bit words of the nodes (`+16`), so only `nodeLo0/nodeLo1` at `0x50040/48` and
-`0x50060/68` are required, together with the ghost facts `nodeHiBit = 0`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 
@@ -5447,19 +5381,13 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.Top
 
-/-! ### Budgets -/
-
-/-- Guest step budget granted to `CODE_ms_search` (generous; the real count is ~7·10^7). -/
 abbrev KG_SR_STEPS : Nat := 1000000000
-/-- Compression-block budget granted to `CODE_ms_search` (generous; the real count is ~1.1·10^5). -/
+
 abbrev KG_SR_BL : Nat := 2000000
 
-/-- Whole-guest step budget: boot (`s54Kg_start`) + `ht_tree` + search + finish. -/
 def KG_STEPS : Nat := (5390 + S54Dec.msTrace.res.steps) + 67000000 + KG_SR_STEPS + 100
-/-- Whole-guest block budget: `ht_tree` + search + finish. -/
-def KG_BL : Nat := 380854 + KG_SR_BL + 3
 
-/-! ### Hypotheses (proved separately) -/
+def KG_BL : Nat := 380854 + KG_SR_BL + 3
 
 /-- **A3 — search contract.** From the state `s54_ht_tree_safe` leaves at `0x18f0` (with the
 leaves `lv` of any run of `htLeavesM seed 3 0 none`), the guest search refines
@@ -5487,10 +5415,6 @@ def S54MsSpec2 : Prop :=
         nodeHiBit ((top.map nodesOf).getD (0, 0)).1 = 0 ∧
         nodeHiBit ((top.map nodesOf).getD (0, 0)).2 = 0 ∧
         c.blocks ≤ KG_SR_BL)
-
--- A2 — finish contract: `S54FinishSpec` and its proof `s54_finish_spec` are in `S54KgFinish`.
-
-/-! ### A4 — whole guest -/
 
 theorem s54_all_run_safe_of_search (hMS : S54MsSpec2) (hF : S54FinishSpec) (sk : SecretKey) :
     SafeSimRun s54KgImage (natKgInit sk) (keygenIdealS searchP sk) KG_STEPS (fun t pk c =>
@@ -5523,16 +5447,10 @@ theorem s54_all_run_safe_of_search (hMS : S54MsSpec2) (hF : S54FinishSpec) (sk :
   have := hc1.2; have := hc3.2
   omega
 
-/-! ### B2 — cycle budget -/
-
 theorem emu_kg_limit : emuKgCycles KG_STEPS KG_BL < CYCLE_LIMIT := by
   unfold emuKgCycles KG_STEPS KG_BL CYCLE_LIMIT ORACLE_QUERY_RISCV_CYCLES
   decide
 
-/-! ### B3 — images and static facts -/
-
-/-- `Keygen.images69` with the keygen slot replaced by the compressed VM image. The `.sign` and
-`.verify` cases agree definitionally with `Survive.Keygen.images69`. -/
 def images69' (sg : Image) : Program → Image
   | .keygen => emuKeygenImage
   | .sign => sg
@@ -5548,8 +5466,6 @@ theorem keygen_extent' :
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=
   ⟨emuKeygen_byteSize.trans_lt (by decide), by unfold LayoutValid; rw [emuKeygen_dataBase]; decide⟩
 
-/-! ### B4 — host simulation and `ProgOkP` -/
-
 theorem keygen_ok_of' (hMS : S54MsSpec2) (hF : S54FinishSpec)
     (imgs : Program → Image) (code : imgs .keygen = emuKeygenImage) :
     ProgOkP layout69 imgs .keygen :=
@@ -5559,15 +5475,12 @@ theorem keygen_ok_of (hMS : S54MsSpec2) (hF : S54FinishSpec) (sg : Image) :
     Top.ProgOkP layout69 (images69' sg) .keygen :=
   keygen_ok_of' hMS hF (images69' sg) rfl
 
-/-- `keygen_ok` with the finish routine discharged; only the search contract remains. -/
 theorem keygen_ok_of_search (hMS : S54MsSpec2) (sg : Image) :
     Top.ProgOkP layout69 (images69' sg) .keygen :=
   keygen_ok_of hMS s54_finish_spec sg
 
-/-- The search contract, proved in `S54KgSearchC` (its `Srch.S54MsSpec2` is a textual copy). -/
 theorem s54_ms_spec2 : S54MsSpec2 := Srch.s54_ms_search_safe
 
-/-- Keygen correctness for the VM-hosted keygen image, with no remaining hypotheses. -/
 theorem keygen_ok (sg : Image) : Top.ProgOkP layout69 (images69' sg) .keygen :=
   keygen_ok_of_search s54_ms_spec2 sg
 

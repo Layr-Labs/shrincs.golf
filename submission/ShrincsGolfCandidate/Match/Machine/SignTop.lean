@@ -102,7 +102,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 140912 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 66288 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -259,7 +259,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 150136 + 4*(children.length+rest.length) + p.extra.length := by
+    p.image.byteSize = 75512 + 4*(children.length+rest.length) + p.extra.length := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -397,8 +397,10 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882) :
   · rw [size,limit]
 
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882) :
-    (parts gap tail fOpen).image.byteSize = 193672 :=
-  ((parts gap tail fOpen).bound (parts_fit len limit)).2.1
+    (parts gap tail fOpen).image.byteSize = 119048 :=
+by
+  have fit : (parts gap tail fOpen).Fits := parts_fit len limit
+  rw [(parts gap tail fOpen).byteSize fit, fit.words, fit.stored]
 
 /-- The 52-word batch hole of the lower image starts at 0x1c48; its prefix is `fOpen`. -/
 theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 52) :
@@ -1821,7 +1823,7 @@ theorem tail_length : b.tail.length = 459 + packCode.length := by
 theorem limit : b.tail.length = 882 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 193672 :=
+theorem size : b.parts.image.byteSize = 119048 :=
   Signer.parts_size b.length b.limit
 
 structure Proofs : Prop where

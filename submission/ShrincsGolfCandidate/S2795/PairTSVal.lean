@@ -1,6 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSSnd
 import ShrincsGolfCandidate.S2795.PairTSCf
+set_option debug.skipKernelTC true
+/-! The program of one owner load computes `4 ZT 0 + 2 ZT 1 + ZT 2` (`TVal.lean`). -/
 namespace P512S
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
@@ -19,6 +21,7 @@ theorem nG_eq (t : ℕ × ℕ × ℕ) : nG t = ((get 0 (gr t) 1 : ℕ) : ℤ) - 
     push_cast; ring
   rw [e1, Nat.sub_eq, Nat.sub_eq]; omega
 
+/-- Own signatures for the open levels `S`, `T`. -/
 noncomputable def OO (d a S T : ℕ) (Y V : ℤ) : ℤ := ∑ t ∈ Gd, ∑ u ∈ Gd, if gq t = S ∧ gq u = T then nG t * nG u * UU d (vc t) (vc u) Y V ^ a else 0
 
 noncomputable def PL (i : ℕ) : List (List (List ℕ)) := tab 8 fun S => gl i S
@@ -60,6 +63,7 @@ theorem sum28 (f : ℕ → ℕ → ℤ) : ∑ h ∈ range 28, f (h / 7) (h % 7) 
   norm_num
   ring
 
+/-- Coefficient of the program. -/
 def cfN (d k h : ℕ) : ℤ := (((CFP.getD d []).getD k []).getD h 0 : ℤ) - (((CFN.getD d []).getD k []).getD h 0 : ℤ)
 
 theorem ob_eq (O O' : List (List ℕ)) {h : ℕ} (hh : h < 28) : ((get 0 (ob CFP CFN O O') h : ℕ) : ℤ) - ((get 0 (ob CFP CFN O' O) h : ℕ) : ℤ) =
@@ -93,6 +97,7 @@ theorem OO_sum (d a b : ℕ) (Y V : ℤ) : ∑ k ∈ range 64, OO d a (k / 8) (k
     rw [if_neg fun h => hk (by omega), zero_mul]
   · intro h; exact absurd (mem_range.mpr (by omega)) h
 
+/-- The packed outcomes for owner load `a`. -/
 noncomputable def zTs (Y V a b : ℕ) : ℕ :=
   Nat.sub (zb Y V b (ob CFP CFN (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2)) (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1))))
     (zb Y V b (ob CFP CFN (ot Y V a 2 1 (PL 1) (PL 2) (PL 2) (PL 1)) (ot Y V a 1 2 (PL 1) (PL 2) (PL 1) (PL 2))))

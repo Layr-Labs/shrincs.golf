@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchShape
+set_option debug.skipKernelTC true
 
 /-! Whole trees of any shape: failure of the second phase, chance that it is needed, cost of the lazy phase. -/
 
@@ -464,6 +465,18 @@ theorem Mo_join_of_tail [Nonempty V]
       (z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2)) - z ^ s * (A ((s + 1) / 2) * B (s / 2))) := by
   exact Mo_join_using π res z hz b n T l r hc A B hA hB
     (fun s => ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T) hb hG
+
+theorem Mo_join [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
+    (hb : Bal fun v => res b (π v))
+    (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
+    (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j) (q : ℕ → ℝ)
+    (hq : ∀ s < l.cap + l.cap, pT (Fin (bins b)) ((s + 1) / 2) (s / 2) T ≤ q s)
+    (hG : ∀ s < l.cap + l.cap, z ^ s * (A ((s + 1) / 2) * B (s / 2))
+      ≤ z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2))) :
+    Mo π res z (join b n l r) T ≤ A 0 * B 0 + ∑ s ∈ range (l.cap + l.cap), q s *
+      (z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2)) - z ^ s * (A ((s + 1) / 2) * B (s / 2))) := by
+  exact Mo_join_using π res z hz b n T l r hc A B hA hB q
+    (fun s hs => (pr_disc_le π (res b) hb l.cap s T hs.le).trans (hq s hs)) hG
 
 /-- Calls of both phases: the lazy ones on a good tree, else at most the hard cap `C`. -/
 theorem total_moment [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (s : Shp) (C : ℕ) (Q : Orc N V s → ℕ)

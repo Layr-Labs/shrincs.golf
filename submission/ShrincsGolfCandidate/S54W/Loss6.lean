@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWSplitDef
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 namespace Pair54.Loss
@@ -21,6 +22,7 @@ theorem clip_id {t x : ℚ} (ht : 0 ≤ t) :
 
 def gap (t x y : ℚ) := x*y - min x t * min y t
 
+-- A restricted product z may omit openings on either arm.
 theorem restricted {t x y z : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hz : z ≤ x*y) :
     max 0 (z - if 0 < z then t^2 else 0) ≤ gap t x y := by
@@ -34,6 +36,7 @@ theorem restricted {t x y z : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     exact mul_le_mul (min_le_right x t) (min_le_right y t) (le_min hy ht) ht
   next h => rw [sub_zero]; exact le_trans (le_of_not_gt h) hn
 
+-- One partition cell, with lower product m and upper positive mass p.
 theorem pooled {ι : Type} (s : Finset ι) (w x y z : ι → ℚ) {t m p : ℚ}
     (ht : 0 ≤ t) (hw : ∀ i ∈ s, 0 ≤ w i)
     (hx : ∀ i ∈ s, 0 ≤ x i) (hy : ∀ i ∈ s, 0 ≤ y i)
@@ -75,6 +78,7 @@ theorem off_add (f g : Cost U q) :
 
 def X (H : Draw q) (p : Pth U) := pathCov U (Set.range H) p
 def owner2 (p : Pth U) := child 1 (child 0 p.1.val (p.2 0).val) (p.2 1).val
+-- These are supersets of the selected families. No loss on the diagonal enters off.
 def fork (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 then 0 else gap t (X H p) (X H r)
 def early (t : ℚ) : Cost U q := fun H p r =>

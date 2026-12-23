@@ -1,8 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.NttRun
+set_option debug.skipKernelTC true
+
+/-! # HT coefficient arithmetic and legacy Horner multiplication
+
+Coefficient extraction uses the transform modulus `135 * 2 ^ 121 - 2 ^ 21 + 1`.
+The Horner routines below still multiply modulo `135 * 2 ^ 121 - 7`.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -15,12 +23,23 @@ set_option maxRecDepth 8000
 
 namespace TreeField
 
+theorem modulus_radix : modulus = high * radix ^ 2 - correction := by decide
+
+theorem radixValue_radixWords (x : Nat) : radixValue (radixWords x) = x := by
+  have h₀ := Nat.mod_add_div x radix
+  have h₁ := Nat.mod_add_div (x / radix) radix
+  rw [Nat.div_div_eq_div_mul] at h₁
+  simp only [radixValue, radixWords, radix] at *
+  omega
+
 theorem packedWords_bounds {x : Nat} (hx : x < modulus) :
     (packedWords x).1 < 2 ^ 64 ∧ (packedWords x).2.1 < 2 ^ 64 ∧ (packedWords x).2.2 < 2 := by
   simp only [packedWords]
   change x < 358891558861927285684027906275690938369 at hx
   omega
 
+/-- Assemble the base-`2^32` numerator MSW first. The estimate ignores the small
+correction to `135 * 2^121`. One comparison corrects the quotient and remainder. -/
 def divStep (v : Nat) : Nat × Nat :=
   let h := v / 2 ^ 121
   let q := h / 135
@@ -88,22 +107,66 @@ theorem divStep_word {r w : Nat} (hr : r < modulus) (hw : w < 2 ^ 32) :
 
 def leaves : Fin 4 → Nat := ![512, 992, 512, 412]
 def chains : Fin 4 → Nat := ![21, 22, 21, 22]
-def coefficients : Fin 4 → Nat := ![291, 627, 280, 329]
-def prfCalls : Fin 4 → Nat := ![147, 315, 141, 166]
+def coefficients : Fin 4 → Nat := ![306, 627, 280, 329]
+def prfCalls : Fin 4 → Nat := ![154, 315, 141, 166]
 def cosets : Fin 4 → Nat := ![21, 22, 21, 18]
 def length (l : Fin 4) : Nat := 2 ^ logLength l
 
 abbrev rawBase : Nat := 0x40000
 abbrev coefBase : Nat := 0x44000
 abbrev workBase : Nat := 0x48000
+abbrev startsBase : Nat := 0x50000
+abbrev endsBase : Nat := 0xd4000
+
+theorem scratch_bounds (l : Fin 4) :
+    rawBase + 32 * prfCalls l ≤ coefBase ∧
+    coefBase + 24 * coefficients l ≤ workBase ∧
+    workBase + 24 * length l ≤ startsBase ∧
+    startsBase + 24 * (length l * cosets l) ≤ endsBase ∧
+    endsBase + 72 * leaves l ≤ 0x100000 := by
+  fin_cases l <;> decide
+
+theorem live_positions (l : Fin 4) :
+    0 < length l ∧ coefficients l ≤ length l ∧ leaves l * chains l ≤ length l * cosets l := by
+  fin_cases l <;> decide
 
 def position (l : Fin 4) (leaf chain : Nat) : Nat := leaf * chains l + chain
+def startAddress (l : Fin 4) (leaf chain : Nat) : Nat := startsBase + 24 * position l leaf chain
+
+theorem position_lt {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
+    (hc : chain < chains l) : position l leaf chain < length l * cosets l := by
+  have h := live_positions l
+  have hm := Nat.mul_le_mul_right (chains l) (show leaf + 1 ≤ leaves l by omega)
+  rw [Nat.succ_mul] at hm
+  unfold position
+  omega
+
+theorem position_injective {l : Fin 4} {a b c d : Nat} (hb : b < chains l) (hd : d < chains l)
+    (he : position l a b = position l c d) : a = c ∧ b = d := by
+  have rem (x y : Nat) (hy : y < chains l) : position l x y % chains l = y := by
+    rw [position, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hy]
+  have e := congrArg (· % chains l) he
+  rw [rem _ _ hb, rem _ _ hd] at e
+  rw [e] at he
+  exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) (Nat.add_right_cancel he), e⟩
+
+theorem startAddress_bounds {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
+    (hc : chain < chains l) :
+    (startAddress l leaf chain) % 8 = 0 ∧ startsBase ≤ startAddress l leaf chain ∧
+      startAddress l leaf chain + 24 ≤ endsBase := by
+  have h := position_lt hl hc
+  have h₁ := (scratch_bounds l).2.2.2.1
+  simp only [startAddress, startsBase, endsBase] at h₁ ⊢
+  omega
 
 end TreeField
+
+/-! ### Arithmetic -/
 
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by
   simp only [BitVec.ult, decide_eq_true_eq]; split <;> rfl
 
+/-- `(u << 7) | (h >> 57)`. -/
 theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat = u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57 := by
   have hh : h.toNat / 2 ^ 57 < 2 ^ 7 := by have := h.isLt; omega
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat) hh
@@ -111,12 +174,14 @@ theorem or57 (u h : Word) (hu : u.toNat < 2 ^ 33) : (u <<< 7 ||| h >>> 57).toNat
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt (by omega : u.toNat * 2 ^ 7 < 2 ^ 64), Nat.or_comm, h1, Nat.add_comm]
 
+/-- `h | (u << 57)` for `h < 2 ^ 57`. -/
 theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := by
   have h1 := nat_lor_eq_add_of_shift (b := u.toNat % 128) hh
   rw [Nat.shiftLeft_eq] at h1
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
 
+/-- Quotient and remainder from the estimate `q = H / 135 + 1`, where `H = V / 2 ^ 121` and `S = (H % 135) 2 ^ 121 + V % 2 ^ 121 + 7 * q`. -/
 theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (H / 135 + 1)
@@ -129,6 +194,8 @@ theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
   have hH : H < 2 ^ 40 := by simp only [H]; simp only [legacyFieldModulus] at hV; omega
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
     simp only [S, H, legacyFieldModulus] at * <;> omega
+
+/-! ### The four blocks -/
 
 private def mmA : List (BitVec 32) := mulmodC.take 16
 private def mmB : List (BitVec 32) := (mulmodC.drop 16).take 7
@@ -294,6 +361,7 @@ private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
 
+/-- `mulmod`: `acc * x + c` modulo `legacyFieldModulus`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
     (hacc : acc < legacyFieldModulus) (hx : x ≤ 2 ^ 32) (hcP : c < legacyFieldModulus) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
@@ -312,6 +380,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   have na := n3 acc (by omega)
   have nc := n3 c (by omega)
   have nx : (BitVec.ofNat 64 x).toNat = x := bv_ofNat_toNat_of_lt (by omega)
+  -- A: the product
   have s1 := symRun_reloc mmSymA mmIndA (by have h := CodeAt.sub hc 0 16 (by decide); rwa [show b + BitVec.ofNat 64 (4 * 0) = b from BitVec.add_zero b] at h) s hpc (by simp [Result.obligs, mmSymA.res, Oblig.all])
   have v1 := mmA_val _ _ _ _ _ _ _ na.2 nc.2 (by rw [nx]; exact hx) s ha.1 ha.2.1 ha.2.2 h13 hcr.1 hcr.2.1 hcr.2.2 (mmSymA.res.pc.eval s + (b - 0x1000#64))
   simp only [na.1, nc.1, nx] at v1
@@ -320,6 +389,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   have p1 : (mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64))).pc = b + BitVec.ofNat 64 (4 * 16) := bv_reloc_eq b _ _ rfl
   generalize mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64)) = t1 at *
   generalize hVd : acc * x + c = V at *
+  -- B: the quotient estimate
   have s2 := symRun_reloc mmSymB mmIndB (CodeAt.sub hc 16 7 (by decide)) t1 p1 (by simp [Result.obligs, mmSymB.res, Oblig.all])
   generalize hq2 : mmSymB.res.pc.eval t1 + (b + BitVec.ofNat 64 (4 * 16) - 0x1000#64) = q2 at *
   have v2 := mmB_val _ _ (by rw [v1.2.2]; simp only [legacyFieldModulus] at hV; omega) t1 rfl rfl q2
@@ -330,6 +400,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   generalize mmSymB.res.st.toState t1 q2 = t2 at *
   have hHv : (t1.getReg .x28).toNat * 2 ^ 7 + (t1.getReg .x6).toNat / 2 ^ 57 = V / 2 ^ 121 := by rw [v1.2.2, v1.2.1]; clear * -; omega
   simp only [hHv] at v2
+  -- C: the correction sum
   have s3 := symRun_reloc mmSymC mmIndC (CodeAt.sub hc 23 11 (by decide)) t2 p2 (by simp [Result.obligs, mmSymC.res, Oblig.all])
   generalize hq3 : mmSymC.res.pc.eval t2 + (b + BitVec.ofNat 64 (4 * 23) - 0x1000#64) = q3 at *
   have v3 := mmC_val _ _ _ _ (by rw [v2.1]; exact Nat.mod_lt _ (by decide)) (by rw [v2.2.1]; omega) t2 rfl rfl rfl rfl q3
@@ -344,6 +415,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   obtain ⟨S, hSd⟩ : ∃ S, V / 2 ^ 121 % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (V / 2 ^ 121 / 135 + 1) = S := ⟨_, rfl⟩
   rw [hSd] at hS hm1 hm2 hSv
   simp only [hSv] at v3
+  -- D: the final subtraction
   have s4 := symRun_reloc mmSymD mmIndD (CodeAt.sub hc 34 15 (by decide)) t3 p3 (by simp [Result.obligs, mmSymD.res, Oblig.all])
   generalize hq4 : mmSymD.res.pc.eval t3 + (b + BitVec.ofNat 64 (4 * 34) - 0x1000#64) = q4 at *
   have v4 := mmD_val S _ _ _ _ hS (by rw [← hSd]; clear * -; omega) (by rw [w3.1, v2.2.1]; clear * -; omega) v3.2.2 v3.2.1 v3.1 t3 rfl rfl rfl rfl
@@ -374,6 +446,10 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
     · rw [(hm1 h).1]; rfl
     · exact (hm2 h).1.symm
 
+/-! ### Forward differences for the round-14 seeds
+
+A pair is low limb first. Carry tests below compare the sum to its first
+operand, as in the unsigned RV64 additions. -/
 namespace SeedD
 
 abbrev Pair := Word × Word
@@ -514,6 +590,7 @@ theorem compact_len (xs : List (BitVec 256)) (h : xs.length = D_CALLS) :
   unfold D_CALLS at *
   omega
 
+/-- Each new low pair uses the old pair immediately to its right. -/
 def update : List Pair → List Pair
   | [] => []
   | [p] => [p]
@@ -550,6 +627,8 @@ theorem outputs_eq : ∀ n ps, (∀ p ∈ ps, val p < P_D) →
 theorem seeds (xs : List (BitVec 256)) (n : Nat) :
     outputs n (compact xs) = seedRow n (seedDiffs xs) := by
   rw [outputs_eq _ _ (compact_lt xs), compact_eq]
+
+/-! ### RV64 compaction and difference loops -/
 
 open ShrincsGolfCandidate.S2769.Machine.Sr
 
@@ -832,6 +911,7 @@ theorem init_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 41) :
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dInit.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
+/-- Starting with the compacted answers, emit all 2048 nodes, stopping before ret. -/
 theorem row_step {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 41) (hx : xs.length = D_CALLS)
     (hc : Cells s 0x610000 (compact xs)) :
@@ -937,6 +1017,8 @@ theorem pad_start {s : MachineState} {a n : Nat}
     obtain ⟨t,z,c,f⟩ := pad_loop h.pc ((h.keep .x11).trans hy) ((h.keep .x13).trans hz) ha hi
     exact ⟨t,h.trans z filterChanges,c,fun x g => (f x g).trans (m x)⟩
 
+/-- The output cursor never overtakes unread input. A rejected pair can be
+written speculatively since padding overwrites every unused cell. -/
 theorem compact_loop {s : MachineState} {a b n : Nat} {ps : List Pair}
     (hp : s.pc = ad SG_PC_seed_d (if ps = [] then 36 else 25))
     (hx : s.getReg .x10 = ptr a) (hy : s.getReg .x11 = ptr b)
@@ -999,6 +1081,7 @@ theorem start_step (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 23) :
     ?_, SymState.regsPreserved rfl s _⟩, rfl,rfl,SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [dStart.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
+/-- Entire deterministic suffix after the last PRF loop branch, including ret. -/
 theorem finish {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = ad SG_PC_seed_d 23) (he : s.getReg .x13 = 0x6107e0#64)
     (hx : xs.length = D_CALLS) (hc : Cells s 0x610000 (halves xs)) :

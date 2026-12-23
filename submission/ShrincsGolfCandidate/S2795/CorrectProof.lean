@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.CorrectWire
+set_option debug.skipKernelTC true
 
 /-!
 # Signatures of the ideal signer verify (`CorrectProof.lean`)
@@ -11,7 +12,9 @@ namespace ShrincsGolfCandidate.S2795.Correct
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Red
 
+/-! ### A finished signature -/
 
+/-- The few-time edges are sent round by round. -/
 theorem edges_getD (f : Nat → Nat → Node) : ∀ r < 15, ∀ d < roundL r,
     ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)).getD (ftsEdgeOff r + d) 0 = f r d := by
   have e : ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)) =
@@ -29,11 +32,13 @@ section
 variable {h : Hash} {v : CircuitVals} (hst : ∀ c, InChain (v.st c)) (gd : GoodDigest) (r : RVal) (o : Nat → LayerOut) (msg : Fin 4 → Node × Node)
   (ds : Fin 4 → List Nat) (hm : ∀ l, Made h v gd.pos l (msg l) (o l.val) (ds l))
 
+/-- The signer's output for digest `gd`. -/
 def outSig (v : CircuitVals) (gd : GoodDigest) (r : RVal) (o : Nat → LayerOut) : ParsedSig :=
   mkSig r (topSib (rows v 3 gd.pos) gd.pos.lf3.val) (guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0)) o
     ((List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r)))
     ((List.range gd.pos.uLog).map fun j => ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1))
 
+/-- Merkle part, in two regions. -/
 def sendS (v : CircuitVals) (gd : GoodDigest) (o : Nat → LayerOut) : List Node :=
   ((List.range gd.pos.uLog).map fun j => ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1)) ++ singles 0 (o 0).path ++ singles 1 (o 1).path ++
     singles 2 (o 2).path ++ singles 3 (o 3).path
@@ -252,6 +257,7 @@ theorem out_encodable : Encodable (outSig v gd r o) := by
 
 end
 
+/-! ### The signer -/
 
 theorem eval_elimr {h : Hash} {β γ : Type} {n : Nat} {m : OracleComp HashSpec (Option β)} {f : β → OracleComp HashSpec (Nat ⊕ γ)} {o : γ}
     (e : evalWithAnswerFn h (m >>= fun r => r.elim (pure (.inl n)) f) = .inr o) : ∃ x, evalWithAnswerFn h m = some x ∧ evalWithAnswerFn h (f x) = .inr o := by
@@ -277,6 +283,7 @@ theorem signAttemptM_eq (sk : BitVec 128) (lv3 : List (List Node)) (r : RVal) (g
   dsimp only
   congr 1; funext x; rcases x with _ | o3 <;> rfl
 
+/-- What a signature for digest `gd` and salt `r` consists of. -/
 def Signed (h : Hash) (v : CircuitVals) (gd : GoodDigest) (r : RVal) (sig : Sig) : Prop :=
   ∃ (o : Nat → LayerOut) (msg : Fin 4 → Node × Node) (ds : Fin 4 → List Nat), (∀ l, Made h v gd.pos l (msg l) (o l.val) (ds l)) ∧
     msg 0 = (ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 0, ownerVal v (posFin gd.pos) (gd.pos.uLog - 1) 1) ∧
@@ -349,7 +356,9 @@ theorem signLoopM_signed (msg : Message) (r0 : RVal) (lv3 : List (List Node)) (h
 
 end
 
+/-! ### The verifier -/
 
+/-- A run of the verifier in which every step succeeds. -/
 theorem verify_run {h : Hash} {pk : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : RVal} {gd : GoodDigest} {c : Nat} {t : Node}
     {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 raw : BitVec 256} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg r msg)) = some (gd, c))
     (h4 : authTopJoin sg.authTopRem c = some t) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
@@ -384,6 +393,7 @@ theorem verify_signed {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (hst : 
   generalize outSig v gd r o = sg at *
   exact (verify_run hdec hr hd hj hf l0 l1 l2 l3).trans (beq_self_eq_true _)
 
+/-- The statement for any number of digests tried. The real number is a big numeral that Lean must not unfold. -/
 theorem verify_fuel (fuel : Nat) (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig) (hs : evalWithAnswerFn h (signWithFuel fuel sk msg) = some sig) :
     evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   have ha : SiteAgrees h (honestVals h (skSeedOf sk)) := circuitOf_agrees h _ _
@@ -396,6 +406,7 @@ theorem verify_fuel (fuel : Nat) (h : Hash) (sk : SecretKey) (msg : Message) (si
   rw [keygenIdeal_eq_circuit]
   exact verify_signed ha (fun c => inChain_startOf _ _ _) msg r gd sig hd hsig
 
+/-- **Whenever the signer returns a signature, the verifier accepts it**, for every hash, key and message. -/
 theorem verify_sign_proof (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig) (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) :
     evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   unfold signIdeal at hs

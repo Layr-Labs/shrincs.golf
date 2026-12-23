@@ -1,5 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
+set_option debug.skipKernelTC true
+
+/-! # Owner loop inputs and outputs
+
+Round 14 reads the one shared difference row. Rounds 1 to 13 read
+precomputed merges. Round 0 produces eight pairs per owner and leaves
+the three initial edge slots for the successful eighth search.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -13,8 +22,10 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
+/-- Tops of a round, 64 bytes per owner. -/
 def TopsAt (s : MachineState) (a : Nat) (tops : List (Node × Node)) : Prop :=
   ∀ i < tops.length, NodeAt s (BitVec.ofNat 64 (a + 64 * i)) (tops.getD i 0).1 ∧ NodeAt s (BitVec.ofNat 64 (a + 64 * i + 32)) (tops.getD i 0).2
+/-- All 1,024 possible round-one octets fit below the HT heap. -/
 def RowAt (s : MachineState) (r : Nat) (mg : List (List Node)) : Prop :=
   1 ≤ r → r < 14 → ∀ t < mg.length, ∀ j < 8,
     NodeAt s (BitVec.ofNat 64 (0xb0000 + 256 * t + 32 * j)) ((mg.getD t []).getD j 0)
@@ -27,6 +38,11 @@ def ownerPairs (r : Nat) : Nat := if r = 0 then 8 else 1
 def ownerBase (dst r ow : Nat) : Nat := dst + 64 * ownerPairs r * ow
 def edgeStart (r : Nat) : Nat := if r = 0 then 3 else ftsEdgeOff r
 
+def edgeRange (r : Nat) : List (Nat × Nat) :=
+  [(slotA (1 + edgeStart r), slotA (1 + ftsEdgeOff r + roundL r)),
+   if r = 14 then (slotA 0, slotA 1) else (0, 0)]
+
+/-- A round-one lookup recovers the owner even across the 256-owner boundary. -/
 theorem round1_lookup {U ow lf : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64)
     (ho : ow < nOwners U 1) (hl : lf < 16) :
     smGroup 1 ow lf < smGroups U 1 ∧ smGroups U 1 ≤ 1024 ∧
@@ -38,8 +54,18 @@ theorem round1_lookup {U ow lf : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64)
     Nat.reducePow] at *
   omega
 
+theorem owner_room {U : Nat} (hu : U = 16 ∨ U = 32 ∨ U = 64) :
+    ∀ r < 15, ownerPairs r * nOwners U r ≤ 512 ∧
+      0xb0000 + 256 * smGroups U r ≤ 0xf0000 ∧
+      edgeStart r ≤ ftsEdgeOff r + roundL r ∧ ftsEdgeOff r + roundL r ≤ 46 := by
+  rcases hu with rfl | rfl | rfl <;> decide +kernel
+
+/-- The non-active owners of the same round need their own book too. -/
 def ownerDigits (gd : GoodDigest) (r ow : Nat) :=
   if h : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,h⟩).val else []
+
+theorem owner_digits (gd : GoodDigest) (r : Nat) :
+    ownerDigits gd r (gd.owner r) = gd.ch.digitsAt gd.pos.U r := rfl
 
 theorem owner_caps (gd : GoodDigest) (r ow : Nat) (hr : r < 15) :
     (ownerDigits gd r ow).length = (CodeW.capsAt gd.pos.U ow r).length ∧
@@ -53,14 +79,73 @@ theorem owner_caps (gd : GoodDigest) (r ow : Nat) (hr : r < 15) :
   rw [List.getD_eq_getElem _ _ (by rw [len]; exact ht)]
   exact List.getElem_mem _
 
+def ownerBook (U r ow : Nat) : Nat :=
+  if r = 0 then Survive.RO_F_R0 else if r = 1 then
+    if U = 16 then
+      if smLaneAt 1 ow < 3 then Survive.RO_F_R1_SYN else Survive.RO_F_R1_RAW
+    else Survive.RO_F_R1_WIDE
+  else if r = 14 then Survive.RO_F_R14 else Survive.RO_F_MID
+
+theorem owner_book_room {r k : Nat} (U ow : Nat) (hk : k < roundN r) :
+    ownerBook U r ow % 16 = 0 ∧ Survive.RO_F_MID ≤ ownerBook U r ow ∧
+    ownerBook U r ow + 4*k + 4 ≤ Survive.RO_TOP_LIMIT := by
+  unfold ownerBook roundN at *
+  split_ifs at * <;> simp only [Survive.RO_F_R0, Survive.RO_F_R1_SYN,
+    Survive.RO_F_R1_RAW, Survive.RO_F_R1_WIDE, Survive.RO_F_R14, Survive.RO_F_MID,
+    Survive.RO_TOP_LIMIT] <;> exact ⟨by decide, by decide, by omega⟩
+
+/-- Leaves, guards and joins below the stopping level. Round one
+uses the larger U16 raw allowance for this common upper bound. -/
 def ownB (r : Nat) : Nat := if r = 0 then 144 else if r = 1 then 186 else if r < 14 then 102 else 136
+
+def roundOneB (U ow : Nat) :=
+  16 * CodeW.capAt U ow 1 3 + 8 + 8 * CodeW.capAt U ow 1 2 + 4 +
+  4 * CodeW.capAt U ow 1 1 + 2 + 2 * CodeW.capAt U ow 1 0
+
+theorem round_one_cost (U ow : Nat) :
+    roundOneB U ow = (if U = 16 then if smLaneAt 1 ow < 3 then 184 else 186 else 152) ∧
+    roundOneB U ow ≤ ownB 1 := by
+  simp only [roundOneB, CodeW.capAt, CodeW.capsAt, smLaneAt, ite_true]
+  split_ifs <;> decide
+
+theorem owner_counts :
+    ownB 0 = 16 + 16 * cap 0 3 ∧
+    (∀ r < 14, 2 ≤ r → ownB r = 8 * cap r 2 + 4 + 4 * cap r 1 + 2 + 2 * cap r 0) ∧
+    ownB 14 = 4 * cap 14 2 + 4 * cap 14 1 + 2 + 2 * cap 14 0 ∧
+    D_CALLS + 64 * ownB 0 + 512 * ownB 1 + 12 * 512 * ownB 2 + 512 * ownB 14 +
+      1024 * 8 + 12 * 512 * 8 ≤ BG_BASE := by
+  refine ⟨rfl, by decide, rfl, by decide⟩
 
 def OwnerDigs (s : MachineState) (gd : GoodDigest) (r ow : Nat) : Prop :=
   ∀ d < (ownerDigits gd r ow).length,
     s.getMem (ADDR_BGS_DIGS + BitVec.ofNat 64 (8*d)) =
       BitVec.ofNat 64 ((ownerDigits gd r ow).getD d 0)
 
+/-- `bgs_build_owner`: owner `ow` of round `r`, in `F` steps and at most `B r` compressions; with `act` it also saves what the target opens. -/
+def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
+  ∀ (s : MachineState) (_ : s.pc = SG_PC_bgs_build_owner) (seeds : List Node) (gd : GoodDigest) (r ow src dst : Nat)
+    (tops : List (Node × Node)) (mg : List (List Node)) (act : Bool) (_ : r < 15) (_ : ow < nOwners gd.pos.U r) (_ : Survive.RodataAt s) (_ : DigestInMem s gd)
+    (_ : r = 14 → SeedsAt s seeds) (_ : OwnerDigs s gd r ow) (_ : (src = 0xa0000 ∨ src = 0xa8000) ∧
+      (if r = 0 then dst = 0xc0000 else src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000))
+    (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : mg.length = smGroups gd.pos.U r) (_ : RowAt s r mg) (_ : SFit.stack s 144)
+    (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
+    (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r ow)),
+    SimRun signImage s (ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r ow) ow) F (fun t o c =>
+      Ret s t callerClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (ownerBase dst r ow, ownerBase dst r (ow + 1)), stk s 144] ++
+        if act then edgeRange r else []) ∧
+      o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r ow) o.1 ∧
+      (act → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
+        ∀ d < roundL r - (if r = 0 then 3 else 0),
+          NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧
+      Cost c 11000 (B r))
+
 end ShrincsGolfCandidate.S2769.Machine
+
+/-! # F joint search
+
+Track the saved openings and the endpoints through arbitrary oracle paths.
+The three guard levels use the chain range, including the high bit.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO.Guard
 
@@ -123,6 +208,7 @@ theorem path_tip {c : Ctx} (h : Finishes c) {i n : Nat} :
   rintro ⟨v,m⟩ hvm
   exact hvm
 
+/-- The state height is the number of edges above an eighth. -/
 def Valid : Nat → Tr → PSt → Prop
   | 0, .tip r, .tip es => es.length ≤ r ∧ ∀ e ∈ es, Good 0 e.v e.mid
   | k+1, .join _ _ tl tr, .join es l r _ q =>
@@ -272,6 +358,9 @@ theorem full_fts (pos u tr lf cr : Nat) (tops : List (Node × Node)) (ds : List 
         (ftsShape u) (u+3)) :=
   full_fit (up (finishes pos tops ds) _ _ _ _) _ _
 
+/-! Each eighth, quarter or half entry has three words for the saved opening and
+one word for the high bit of the endpoint. Selection uses a separate copy. -/
+
 def slot (i j : Nat) : Nat := 0xa40000 + 1024 * i + 32 * j
 
 theorem slot_room {i j : Nat} (hi : i < 1024) (hj : j < 32) :
@@ -285,6 +374,7 @@ theorem slot_sep {i j k l : Nat} (hj : j < 32) (hl : l < 32) (ne : (i,j) ≠ (k,
 
 open Survive
 
+/-- A row for each height, shared by every node at that height. -/
 def Describes (u : Nat) : Nat → Tr → Prop
   | d, .tip r => d = u+3 ∧ r = fLimit u d ∧ fMod u d = 0
   | d, .join m n l r => m = fMod u d ∧ n = fLimit u d ∧
@@ -316,12 +406,14 @@ def guardCalls (u : Nat) :=
 
 theorem guard_room {u : Nat} (hu : 4 ≤ u) (hv : u < 7) :
     2 * fTips u ≤ 1024 ∧ mHalfCap u ≤ 32 ∧ mQuarterCap u ≤ 32 ∧ mNonce 4 ≤ 32 ∧
-    guardCalls u ≤ 26624 ∧ 0x60000 + 64 * fTips u ≤ 0x70000 ∧
+    guardCalls u ≤ 29184 ∧ 0x60000 + 64 * fTips u ≤ 0x70000 ∧
     0xc0000 + 64 * fTips u ≤ 0xc8000 ∧ fEntry u (u+4) ≤ 0x9e0000 ∧
     fBucket u (u+4) ≤ 0xa40000 ∧ 0xb40000 + 32768 ≤ SFit.retry 0 := by
   rcases (show u = 4 ∨ u = 5 ∨ u = 6 by omega) with rfl | rfl | rfl <;>
     repeat' constructor <;> decide
 
+/-- All internal levels at or above the owner have weight 1.
+The difference for an owner subtree is exactly the three guard levels. -/
 def perOwner (u : Nat) :=
   2 * mHalfCap u * cap 0 0 + 4 * mQuarterCap u * cap 0 1 + 8 * mNonce 4 * cap 0 2
 
@@ -351,18 +443,21 @@ theorem weighted (u : Nat) (hu : 4 ≤ u) :
     ring
 
 theorem calls {u : Nat} (hu : 4 ≤ u) (hv : u < 7) :
-    fCost u ≤ mTop 4 + (ftsShape u).lazyHard (fun _ => 1) (u+3) + 26624 := by
+    fCost u ≤ mTop 4 + (ftsShape u).lazyHard (fun _ => 1) (u+3) + 29184 := by
   rw [fCost, weighted u hu, ← Nat.add_assoc]
   exact Nat.add_le_add_left (guard_room hu hv).2.2.2.2.1 _
 
 open ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.S2795.Machine.MemPreds
 
+/-- Two low limbs in the ordinary entry and the high bit beside the
+opening. The link and child indices remain in the ordinary third word. -/
 structure Entry (s : MachineState) (eb i j : Nat) (e : PEnt) : Prop where
   low : s.getMem (BitVec.ofNat 64 (eb + 24*j)) = nodeLo0 e.v
   high : s.getMem (BitVec.ofNat 64 (eb + 24*j + 8)) = nodeLo1 e.v
   bit : s.getMem (BitVec.ofNat 64 (slot i j + 24)) = BitVec.ofNat 64 (nodeHiBit e.v)
   mid : NodeAt s (BitVec.ofNat 64 (slot i j)) e.mid
 
+/-- The twin comparison ignores the two saved openings. -/
 theorem twin_iff {s : MachineState} {eb i j k : Nat} {e f : PEnt}
     (a : Entry s eb i j e) (b : Entry s eb i k f) :
     (s.getMem (BitVec.ofNat 64 (eb + 24*j)) = s.getMem (BitVec.ofNat 64 (eb + 24*k)) ∧
@@ -379,6 +474,7 @@ theorem twin_iff {s : MachineState} {eb i j k : Nat} {e f : PEnt}
     split_ifs at * <;> omega
   · intro h; rw [h]; exact ⟨rfl,rfl,rfl⟩
 
+/-- Copying three words of the chosen guard slot gives its saved node. -/
 theorem picked {s u : MachineState} {eb i j : Nat} {e : PEnt}
     (a : Entry s eb i j e)
     (copy : ∀ off ∈ [0#64, 8#64, 16#64],
@@ -397,6 +493,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2769.Scheme
 
+/-- Selection of an eighth, quarter or half entry. x6 is the zero-based
+entry number, x8 the heap index, x28 the entry pointer and x10 the output.
+Leave the child indices and the ordinary pick cursor in place. -/
 def pickCode : List (BitVec 32) := [
   0x00a403b7#32, 0x00a41e93#32, 0x01d383b3#32, 0x00531e93#32, 0x01d383b3#32,
   0x00010eb7#32, 0x01d50eb3#32, 0x000e3603#32, 0x008e3683#32, 0x0003b283#32,

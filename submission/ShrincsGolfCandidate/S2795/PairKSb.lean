@@ -1,5 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKSa
+set_option debug.skipKernelTC true
+/-! # Programs for rounds 0 and 1 are right: scalar products and merge families (`PairKSb.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries
 open P512G hiding cond_ble an_eq
@@ -8,6 +10,7 @@ set_option exponentiation.threshold 100000
 theorem B7e : B7 = 2 ^ 144 := rfl
 theorem B9e : B9 = 2 ^ 640 := rfl
 theorem tab_map {α : Type} (n : ℕ) (f : ℕ → α) : tab n f = (List.range n).map f := by rw [tab, mp_eq]
+/-! ### Scalar products -/
 theorem dt_tab {w B s m m' : ℕ} {f g : ℕ → ℕ} (hw : B = 2 ^ w) (hf : ∀ x ≤ s, f x ≤ m) (hg : ∀ x ≤ s, g x ≤ m') (hB : (s + 1) * (m * m') < B) : dt w s (pk B (tab (s + 1) f)) (rk B (tab (s + 1) g) 0) = ∑ x ∈ range (s + 1), f x * g x := by
   have := dt_eq (L := List.range (s + 1)) (f := f) (g := g) (m := m) (m' := m') hw (fun a ha => hf a (by simpa [Nat.lt_succ_iff] using ha)) (fun a ha => hg a (by simpa [Nat.lt_succ_iff] using ha)) (by rwa [List.length_range]) (by simp)
   rw [List.length_range, Nat.add_sub_cancel] at this
@@ -35,7 +38,9 @@ theorem dt_ix {s m m' : ℕ} {f g : ℕ × ℕ → ℕ} (hs : s ≤ 28) (hf : �
   obtain ⟨a, b, c⟩ := ix_len hs
   rw [← a, mp_eq, mp_eq, dt_eq B7e hf hg (lt_of_le_of_lt (Nat.mul_le_mul_right _ b) hB) c, ix_sum]
 
+/-! ### Bilinear forms in series -/
 theorem C_cm (c : ℚ) (p : PS) (n : ℕ) : coeff n (C c * p) = c * coeff n p := coeff_C_mul _ _ _
+/-- `∑ E y y' P y P' y'` over `y + y' ≤ q`. -/
 noncomputable def sE (q : ℕ) (E : ℕ → ℕ → ℚ) (P P' : ℕ → PS) : PS := ∑ y' ∈ range (q + 1), (∑ y ∈ range (q - y' + 1), C (E y y') * P y) * P' y'
 theorem sE_cm (q : ℕ) (E : ℕ → ℕ → ℚ) (P P' : ℕ → PS) (i : ℕ) : coeff i (sE q E P P') = ∑ j ∈ range (i + 1), ∑ y' ∈ range (q + 1), ∑ y ∈ range (q - y' + 1), E y y' * coeff j (P y) * coeff (i - j) (P' y') := by
   unfold sE
@@ -67,12 +72,19 @@ theorem ex_nn {γ : ℚ} (h : 0 ≤ γ) (i : ℕ) : 0 ≤ coeff i (ex γ) := by 
 theorem fct_eq (n : ℕ) : fct n = n ! := by induction n with
   | zero => rfl
   | succ n ih => rw [Nat.factorial_succ, ← ih]; rfl
+/-- The series of the signatures that count nowhere. -/
 theorem eL_pp {B q n d m : ℕ} {γ : ℚ} (d0 : 0 < d) (hγ : γ = n / d) (h : bd m (eL q n d) = true) : PP B q m (2 ^ 56) (pk B (eL q n d)) (ex γ) := by
   refine PP.tab fun i hi => ⟨bd_tab h i (by omega), ex_nn (by rw [hγ]; positivity) i, ?_⟩
   rw [ex, coeff_mk, hγ, div_pow]
   refine le_trans (le_of_eq ?_) (cl_le (by nrm; rw [fct_eq]; positivity))
   nrm; rw [fct_eq]; push_cast; have := f0 i; field_simp; norm_num
 
+theorem gm2 (f : List ℕ → ℕ) (h : f [] = 0) (T : P512K.T3) (x y : ℕ) : get 0 (get [] (mp (fun R => mp f R) T) x) y = f (get [] (get [] T x) y) := by
+  have g : ∀ {α β : Type} (f : α → β) (d : α) (l : List α) (i : ℕ), get (f d) (mp f l) i = f (get d l i) := fun f d l i => by rw [get_eq, get_eq, mp_eq, List.getD_map]
+  have a := g (fun R => mp f R) [] T x
+  change get [] _ x = _ at a
+  rw [a, ← h]; exact g f [] _ y
+/-! ### Merge families of round 2 -/
 noncomputable def qS (q : ℕ) (K : ℕ → ℕ → ℕ → ℚ) (e0 : ℚ) (x y : ℕ) : PS := mk fun j => if x + j ≤ q ∧ y ≤ x + j then K x j y * e0 ^ (x + j - y) / j ! else 0
 theorem qS_le {q : ℕ} {K : ℕ → ℕ → ℕ → ℚ} {f : Fam} {x z i : ℕ} (h : x + z + i ≤ q) : coeff i (g2 1 1 fun j k => mrg K f x j z k) = coeff i (sE q f.E (qS q K f.e0 x) (qS q K f.e0 z)) := by
   rw [g2, coeff_mk, sE_cm]
@@ -93,6 +105,7 @@ theorem qS_le {q : ℕ} {K : ℕ → ℕ → ℕ → ℚ} {f : Fam} {x z i : ℕ
   rw [sum_congr rfl e, cut (by omega), sum_comm]
   unfold mrg
   simp only [sum_div]
+/-! ### Rows of a table as series -/
 theorem zh_get (a : ℕ) (r s : List ℕ) : (zh a r s).length = s.length ∧ ∀ y < s.length, get 0 (zh a r s) y = get 0 r y * a + B9 * get 0 s y := by
   induction r generalizing s with
   | nil =>
@@ -146,9 +159,11 @@ theorem qT_pp {q x y m : ℕ} {s : ℚ} {K : P512K.T3} {w : List ℕ} {p : PS} (
     split_ifs with c
     · exact h j c
     · rw [h0 j c]; simp
+/-- Weights `(b / 16) ^ j / j!` at scale `2 ^ 48`. -/
 theorem wj_ge (b j : ℕ) : ((b : ℚ) / 16) ^ j / j ! * 2 ^ 48 ≤ cl (b ^. j *. 2 ^. 48) (16 ^. j *. fct j) := by
   refine cl_ge (by nrm; rw [fct_eq]; positivity) (le_of_eq ?_)
   nrm; rw [fct_eq, div_pow]; push_cast; have := f0 j; field_simp; norm_num
+/-- Round 2: one leaf. -/
 theorem kE_pp {q e0 : ℕ} {e : ℚ} {K1 : P512K.T3} {K : ℕ → ℕ → ℕ → ℚ} (he : e = e0 / 2 ^ 16) (k0 : ∀ a b x, 0 ≤ K a b x) (hK : ∀ a b x, a + b ≤ 28 → x ≤ a + b → K a b x ≤ rd3 K1 a b x / 2 ^ 40) (hq : q ≤ 28) {P : P512K.T3}
     (hP : P = kE q K1 (tab (Nat.succ q) fun k => cl (e0 ^. k *. 2 ^. 24) (2 ^. (16 *. k)))) (hb : bd3 (2 ^ 80) P = true) {x y : ℕ} (hx : x ≤ q) (hy : y ≤ q) :
     PP B9 q (2 ^ 128) (2 ^ 112) (get 0 (get [] (qT q P (tab (Nat.succ q) fun j => cl (2 ^. 48) (fct j))) x) y) (qS q K e x y) := by

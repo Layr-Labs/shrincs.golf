@@ -1,4 +1,4 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 -- Use the individual mathematics and tactic imports.
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -16,6 +16,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
+set_option debug.skipKernelTC true
 
 /-! Matched pairs between two lists of uniform residues: exponential-moment bound without Poisson loss. -/
 

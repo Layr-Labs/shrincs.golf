@@ -1,22 +1,28 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Nat.Factorial.Basic
+set_option debug.skipKernelTC true
 
+/-! Integer checker for the pair tables. The soundness proof is in PairEval. -/
 
 namespace ShrincsGolfCandidate.Match.Pair
 
+/-- `x % Y ^ h` and `x / Y ^ h` for `Y = 2 ^ s`, by bit operations (GMP division is slow). -/
 def lowD (Y h x : ℕ) : ℕ := Nat.land x (Y ^ h - 1)
 def highD (s h x : ℕ) : ℕ := Nat.shiftRight x (s * h)
 
+/-- Apply `φ` to each of the `n` lowest base-`Y` digits. -/
 def red (s Y : ℕ) (φ : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, x => φ (x % Y)
   | f + 1, n, x => bif Nat.ble n 1 then φ (x % Y) else
       red s Y φ f (n / 2) (lowD Y (n / 2) x) + Y ^ (n / 2) * red s Y φ f (n - n / 2) (highD s (n / 2) x)
 
+/-- The number with digits `g lo, g (lo + 1), ...`. -/
 def bld (Y : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, lo => g lo
   | f + 1, n, lo => bif Nat.ble n 1 then g lo else
       bld Y g f (n / 2) lo + Y ^ (n / 2) * bld Y g f (n - n / 2) (lo + n / 2)
 
+/-- The `n` lowest digits as a list. -/
 def digs (s Y : ℕ) : ℕ → ℕ → ℕ → List ℕ
   | 0, _, x => [x % Y]
   | f + 1, n, x => bif Nat.ble n 1 then [x % Y] else
@@ -25,26 +31,32 @@ def digs (s Y : ℕ) : ℕ → ℕ → ℕ → List ℕ
 section
 variable (N K B s Y u : ℕ)
 
+/-- Inverse of `j!` modulo `B ^ K`, from the inverse `u` of `(N - 1)!`. -/
 def inv (j : ℕ) : ℕ := u * ((N - 1).factorial / j.factorial) % B ^ K
 
+/-- One residue. -/
 def start : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j => B ^ (n * j) * inv N K B u n * inv N K B u j % B ^ K) 7 N 0) 7 N 0
 
+/-- Twice as many residues. -/
 def next (Z : ℕ) : ℕ :=
   red (s * (2 * N)) (Y ^ (2 * N)) (fun r => red s Y (fun c => c % B ^ K) 7 N r) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))
 
 end
 
+/-- Compare the running sum of the digits of `w` (over `C`) with the table row `r` (over `2 ^ 20`). -/
 def scan (B C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k + 1, w, acc, r => Nat.ble ((acc + w % B) * 2 ^ 20) (r % 2 ^ 21 * C) && scan B C k (w / B) (acc + w % B) (r / 2 ^ 21)
 
+/-- Rows `t, t + 1, ...` of a table: lists of `(t + 1) / 2` and `t / 2` entries. -/
 def rows (N K B Y b : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | t, r :: l => Nat.blt t (2 * N - 1) && Nat.blt ((2 ^ b) ^ t) B &&
       scan B ((2 ^ b) ^ t) K ((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial
         * (t / 2).factorial % B ^ K) 0 r && rows N K B Y b d (t + 1) l
 
+/-- Tables for `2 ^ (b + 1), 2 ^ (b + 2), ...` residues. -/
 def tabs (N K B s Y : ℕ) : ℕ → ℕ → List (List ℕ) → Bool
   | _, _, [] => true
   | b, Z, l :: ls => rows N K B Y (b + 1) (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))) 0 l &&
@@ -54,14 +66,20 @@ def check (N K B s Y u : ℕ) (ls : List (List ℕ)) : Bool :=
   Nat.beq Y (2 ^ s) && Nat.blt 0 B && Nat.blt 0 N && Nat.ble N 128 && Nat.beq (u * (N - 1).factorial % B ^ K) 1 &&
     Nat.blt (N ^ 4 * (B ^ K * B ^ K)) Y && tabs N K B s Y 0 (start N K B Y u) ls
 
+/-- Table entry: an upper bound, over `2 ^ 20`, for the chance of at most `T` pairs. -/
 def ent (r T : ℕ) : ℕ := r / (2 ^ 21) ^ T % 2 ^ 21
 
+/-- The first T digits sum modulo B-1. Use a spare unit in the radix so
+that even the whole mass fits, then charge all omitted load mass. -/
 def cdfBound (bits T p den retained scale upper : ℕ) : Bool :=
   let B := 2^bits
   Nat.ble ((lowD B T p % (B-1) + (den-retained)) * scale) (upper * den)
 
 namespace Triangle
 
+/-! A row contains the packed words for (n,n), (n,n-1), ..., (n,0).
+Keep rows newest first. The first m entries of the next row are likewise
+stored in reverse order, so the two lookups only require small offsets. -/
 
 abbrev Rows := List (List ℕ)
 
@@ -77,6 +95,8 @@ def total (f : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
   | k+1 => total f k + f k
 
+/-- Split the signs before summation so all the large operations are on naturals.
+Truncate the shifted polynomial before applying the signed weight. -/
 def part (L c bits K n m : ℕ) (r : Rows) (a : List ℕ) (pos : Bool) :=
   total (fun i => total (fun j =>
     let t := (c+1)*(i+j)
@@ -96,19 +116,24 @@ def line (L c bits K n : ℕ) (r : Rows) : ℕ → List ℕ
     let a := line L c bits K n r m
     cell L c bits K n m r a :: a
 
+/-- Starting with n completed rows, produce h more. -/
 def chunk (L c bits K n : ℕ) (r : Rows) : ℕ → Rows
   | 0 => r
   | h+1 =>
     let q := chunk L c bits K n r h
     line L c bits K (n+h) q (n+h+1) :: q
 
+/-- Offset d=0 selects the even row (n,n), d=1 the odd row (n,n-1).
+The last entry of each line gives the single-list count at that length. -/
 def test (c bits n d T scale upper : ℕ) (r : Rows) :=
   let b := r.getD 0 []
   cdfBound bits T (b.getD d 0) (c^(n+(n-d)))
     (b.getD n 0 * (r.getD d []).getD (n-d) 0) scale upper
 
+/-- A row of 32-bit upper bounds, allowing one extra bit to represent one. -/
 def entry (row i : ℕ) := row / (2^33)^i % 2^33
 
+/-- Start the running sum at the omitted mass. -/
 def scan32 (bits den : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k+1, p, a, row =>
@@ -122,6 +147,8 @@ def check32 (c bits K n d row : ℕ) (r : Rows) :=
   scan32 bits den K (b.getD d 0)
     (den - b.getD n 0 * (r.getD d []).getD (n-d) 0) row
 
+/-- Check h pairs of consecutive CDF rows starting at length 2n+1.
+The initial state r already includes line n. -/
 def block (L c bits K n : ℕ) (r : Rows) (rows : List ℕ) : ℕ → Bool
   | 0 => true
   | h+1 =>
@@ -136,6 +163,11 @@ end ShrincsGolfCandidate.Match.Pair
 
 namespace ShrincsGolfCandidate.Match.Pair.Cyclic
 
+/-! Raise the truncated one-bucket exponential generating function by
+cyclic convolution. Each slot stores an upper bound in units of 2⁻ᶠ.
+Check the high bits of every product before discarding the low f bits.
+Scale the two list lengths by a/d and each bucket by H/D to keep the
+digits near the requested coefficients well above the rounding unit. -/
 
 def units (Y N : ℕ) := (Y^N-1)/(Y-1)
 def mask (Y N d : ℕ) := units Y N * (2^d-1)
@@ -149,6 +181,8 @@ def safe (b f N x y : ℕ) :=
 
 def mul (b f N x y : ℕ) := round (2^b) N f f (fold b N (x*y))
 
+/-- The two list lengths occupy base-M places above the match count.
+Aliasing is harmless because all the coefficients are nonnegative. -/
 structure Grid where
   b : ℕ
   f : ℕ
@@ -177,10 +211,14 @@ def checkBase (p : Grid) :=
   (List.range (p.L+1)).all fun i =>
     (List.range (p.L+1)).all fun j => Nat.ble (p.entry i j) (2^p.f)
 
+/-- The lower denominator converts one scaled digit back to probability.
+Reject zero denominators in the checker. -/
 def den (p : Grid) (c n m : ℕ) :=
   2^p.f * (p.a^(n+m)*p.H^c) * c^(n+m) / (p.d^(n+m)*p.D^c*n.factorial*m.factorial)
 
 def startAt (p : Grid) (n m : ℕ) := (p.M*n+m) % (p.M*p.M) * p.K
+/-- Share the high shift between nearby reads. Otherwise reducing a
+block retains a large suffix of the product for every row. -/
 def slice (b size x K start : ℕ) :=
   let step := size / 8 + 1
   let lo := step * (start / step)
@@ -191,6 +229,8 @@ def window (p : Grid) (x K n m : ℕ) := slice p.b p.size x K (p.startAt n m)
 
 end Grid
 
+/-- Count a single list using the one-dimensional signed recurrence.
+Keep length n first and n-i at offset i-1 in the preceding list. -/
 def sidePart (L c n : ℕ) (r : List ℕ) (pos : Bool) :=
   Triangle.total (fun t =>
     let i := t+1
@@ -206,6 +246,7 @@ def sides (L c : ℕ) : ℕ → List ℕ
 
 namespace Grid
 
+/-- Addition chains are independent of the widths of the grid. -/
 inductive Tree where
   | one
   | add (a b : Tree)

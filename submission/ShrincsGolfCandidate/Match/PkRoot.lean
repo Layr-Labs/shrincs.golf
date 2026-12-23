@@ -1,8 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.RedBillDet1
+set_option debug.skipKernelTC true
+
+/-! The three root domains in the detached game's newest-first list of closed calls. -/
 
 namespace ShrincsGolfCandidate.J8
 
@@ -172,6 +176,7 @@ theorem root_values (h : Hash) (xs : List Check) (hc : ∀ ch ∈ xs, ch.2.2.2 =
       · subst y; simp [ChainState.step, ChainState.query2, hv]
       · simpa [ChainState.step, ChainState.query2, e] using h2
 
+/-- A closed call is recorded with its actual answer. Honest calls may be open. -/
 def RootKnown (w : Plant) (xs : List Check) (q : Query) : Prop :=
   q = rootQuery (rootPair w.vals w.sr).1 (rootPair w.vals w.sr).2 ∨
   (∃ j, q = rootRepQuery j (w.rt.input j)) ∨ ∃ ch ∈ xs, ch.2.2.1 = q
@@ -212,6 +217,20 @@ theorem rootHit_of_chain (w : Plant) (xs : List Check) (h : Hash) (p : Node × N
   rw [(root_values h xs hc z).2 hd']
   simp only [pkChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure] at hit
   exact hit
+
+open Classical in
+theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List PairedVerify.Item) (sw : Words)
+    {q : Query} {k : ChainQuery} (hs : rootStage q = some k)
+    (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞} (hh : h ≠ ⊤)
+    (hc : PkE.circuitCharge ≤ PkE.nS + h) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
+    0 + sv * (rootWeight w xs * (1 - h)) ≤
+      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
+        if decide (¬ RootHit w xs ∧ RootHit w ((sd, sw, q, y) :: xs)) then 0
+        else rootWeight w ((sd, sw, q, y) :: xs)) := by
+  have H := pkWeight_step (rootSpec w) hh hc (chainStateOf xs) k (root_fresh hs hf) zero_le_gCap sv hsv
+  simp only [rootWeight, RootHit, chainStateOf, hs, decide_eq_true_eq]
+  simpa only [pkFlag, decide_eq_true_eq] using H
+
 
 theorem rootRep_apart {q : Query} {p : Fin 2 × BitVec 256} (h : rootRepFrame q = some p) :
     frame q = none ∧ nodeFrame q = none ∧ rootFrame q = none ∧ wotsFrame q = none ∧

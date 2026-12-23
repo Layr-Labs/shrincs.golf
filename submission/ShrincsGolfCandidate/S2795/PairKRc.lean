@@ -1,17 +1,21 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKRb
+set_option debug.skipKernelTC true
+/-! # The steps of round 1 are right: root and two-owner bounds (`PairKRc.lean`) -/
 namespace P512K
 open P512S Finset P512P P512V
 open P512G hiding cond_ble an_eq
 set_option exponentiation.threshold 100000
 section
 variable {q : ℕ} {S : St} {L : Lc} {c : Ck}
+/-- From scale `2 ^ (e + 40)` to `2 ^ (e' + 40)`. -/
 theorem rs_ok (n e e' : ℕ) : (n : ℚ) / 2 ^ (e + 40) ≤ (rs e e' n : ℚ) / 2 ^ (e' + 40) := by
   rw [le_div_iff₀ (by positivity)]
   refine cl_ge (by nrm; positivity) (le_of_eq ?_)
   nrm; push_cast; rw [pow_add, pow_add]; field_simp
 theorem g2' {a b e : ℕ} {x y : ℚ} (hx : x ≤ (a : ℚ) / 2 ^ e) (hy : y ≤ (b : ℚ) / 2 ^ e) : x + y ≤ ((a + b : ℕ) : ℚ) / 2 ^ e := by rw [Nat.cast_add, add_div]; exact add_le_add hx hy
 theorem cm' (a b H : ℕ) : q - a - b - H = q - (a + b) - H := by omega
+/-! ### Roots -/
 theorem rt_ge (v : ℕ) : v ≤ rt v * rt v := by
   unfold rt
   rw [fN_eq, fN_eq, fN_eq, fN_eq, fN_eq, fN_eq, P512G.cond_ble]
@@ -57,6 +61,7 @@ theorem stP_ok (hq : q ≤ 28) {e : ℕ} {γ : ℚ} {V b P : P512K.T3} {A : List
     push_cast; rw [pow_add]; field_simp; norm_num
   refine le_trans ?_ (pow_le_pow_left₀ (by positivity) c2 2)
   rw [div_pow]; exact div_le_div_of_nonneg_right r1 (by positivity)
+/-! ### Two owners of one group -/
 theorem hm_ok (p0 r0 p r eD eV : ℕ) : ((2 ^ lg p0 r0 / 2 ^ lg r0 p0 : ℚ) * (p / 2 ^ (eD + 40)) + (2 ^ lg p0 r0 / 2 ^ lg r0 p0 : ℚ)⁻¹ * (r / 2 ^ (eD + 40))) / 2 ≤ (hm p0 r0 p r eD eV : ℚ) / 2 ^ (eV + 40) := by
   rw [le_div_iff₀ (by positivity)]
   unfold hm

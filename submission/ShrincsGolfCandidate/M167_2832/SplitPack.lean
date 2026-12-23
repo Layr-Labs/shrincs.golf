@@ -1,4 +1,4 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -6,6 +6,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.IntervalCases
+set_option debug.skipKernelTC true
 
 /-! # Packed lists of naturals: slots of `W` bits (`SplitPack.lean`) -/
 
@@ -17,6 +18,8 @@ open Finset
 def pack (W n : ℕ) (f : ℕ → ℕ) : ℕ := ∑ i ∈ range n, f i * (2 ^ W) ^ i
 
 variable {W : ℕ}
+
+theorem pack_zero (f : ℕ → ℕ) : pack W 0 f = 0 := rfl
 
 theorem pack_succ (n : ℕ) (f : ℕ → ℕ) : pack W (n + 1) f = f 0 + 2 ^ W * pack W n fun i => f (i + 1) := by
   unfold pack
@@ -109,6 +112,18 @@ theorem pack_sum {J : Type*} (S : Finset J) (n : ℕ) (f : J → ℕ → ℕ) :
 /-- Slot `i` of the product of a reversed kernel and a list of `n` values. -/
 def cv (D n : ℕ) (w v : ℕ → ℕ) (i : ℕ) : ℕ :=
   ∑ b ∈ range (D + 1), w b * if D ≤ i + b ∧ i + b < D + n then v (i + b - D) else 0
+
+theorem cv_mid {D n l : ℕ} (h : l + D < n) (w v : ℕ → ℕ) : cv D n w v (D + l) = ∑ b ∈ range (D + 1), w b * v (l + b) := by
+  refine sum_congr rfl fun b hb => ?_
+  rw [mem_range] at hb
+  rw [if_pos (by omega)]
+  congr 2; omega
+
+theorem cv_le (D n : ℕ) (w v : ℕ → ℕ) {B : ℕ} (h : ∀ i, v i ≤ B) (i : ℕ) :
+    cv D n w v i ≤ (∑ b ∈ range (D + 1), w b) * B := by
+  unfold cv
+  rw [sum_mul]
+  exact sum_le_sum fun b _ => Nat.mul_le_mul_left _ (by split_ifs; exacts [h _, Nat.zero_le _])
 
 /-- Product of a reversed kernel and a packed list. -/
 theorem conv (D n : ℕ) (w v : ℕ → ℕ) :

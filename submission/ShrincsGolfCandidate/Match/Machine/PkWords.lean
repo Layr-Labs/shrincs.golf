@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.Slot
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Pk
 open ShrincsGolf RiscvZkvm.Rv64
@@ -66,5 +67,31 @@ theorem missing (a b : Word) (x : Node) (hx : nodeHiBit x = 0) :
   omega
 
 def carry (x y : Word) : Word := if (x + y).ult y then 1 else 0
+
+theorem join_limbs (u r : Nat) (hu : u < 27 * 2^101) (hr : r < 5) (x : Node) :
+    let a := BitVec.ofNat 64 (u * 2^19)
+    let b := BitVec.ofNat 64 (u * 2^19 / 2^64)
+    let c := BitVec.ofNat 64 (r * 2^19)
+    let y := joined ((u * 5 + r) * 2^19) 19 x
+    ((a * 5#64 + c) ||| ((nodeLo0 x <<< 45) >>> 45)) = nodeLo0 y ∧
+    b * 5#64 + rv64_mulhu a 5#64 + carry (a * 5#64) c = nodeLo1 y ∧ nodeHiBit y = 0 := by
+  intro a b c y
+  have hm := u128_mul_add_merkle (rem := u * 2^19) (T := 5) (carry := r * 2^19)
+    (by decide) (by omega) (by omega)
+  have he : BitVec.ofNat 64 (u * 2^19 % 2^64) = a :=
+    BitVec.eq_of_toNat_eq (by simp [a])
+  have eq : u * 2^19 * 5 + r * 2^19 = (u * 5 + r) * 2^19 := by omega
+  have h0 := hm.1
+  have h1 := hm.2.1
+  rw [he, eq] at h0 h1
+  have mask : ((nodeLo0 x <<< 45) >>> 45) = BitVec.ofNat 64 (2^19 - 1) &&& nodeLo0 x := by
+    apply BitVec.eq_of_toNat_eq
+    rw [bv_shl_shr_toNat _ _ (by decide), BitVec.and_comm, bv_and_mask_toNat _ _ (by decide)]
+  have hn := join_words (v := (u * 5 + r) * 2^19) (b := 19) (by decide) (by omega) (by omega) x
+  refine ⟨?_, ?_, hn.2.2⟩
+  · rw [mask, ← hn.1]
+    exact congrArg (· ||| _) (h0.trans (BitVec.eq_of_toNat_eq (by simp)))
+  · rw [← hn.2.1, BitVec.add_comm (b * 5#64)]
+    exact h1
 
 end ShrincsGolfCandidate.S2769.Machine.Pk

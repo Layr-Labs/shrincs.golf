@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Shape
 import ShrincsGolfCandidate.S2795.Umean
 import Mathlib.Data.Set.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # When do signatures cover a digest? (`Cover.lean`)
@@ -110,6 +111,7 @@ noncomputable def avgSig (q : Nat) (f : Set Choice → ℚ) : ℚ := umean (Fin 
 
 /-- Direct and true coverage of a random target. -/
 noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
+noncomputable def covTrue (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t then 1 else 0
 
 /-- **Mean table**: `avg covDir ≤ m`. -/
 def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m

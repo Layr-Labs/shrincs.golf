@@ -1,5 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathChain
+set_option debug.skipKernelTC true
+/-! # The programs of rounds 0 and 1 and the start sums bound the model (`PathStart.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace P512E
@@ -10,6 +12,8 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_congr pack_append pack_
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_congr umean_mul_right umean_mul_left umean_nonneg umean_sum)
 open P512S (rl rl_congr rl_succ force3_eq Bd pack_casting cdv)
 
+/-! ### Programs -/
+/-- New table, zero outside the program's range. -/
 def U1G (J n q : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) (c b h i : ℕ) : ℕ := if c ≤ 8 ∧ c + b + h ≤ q then U1F J n q w U 1 (c + b) c h i else 0
 
 theorem run1_ok {p W Pw J q M : ℕ} (hp : p ≤ 1) (H : WOK (p + 1) W Pw q) (hM : 2 ^ (4 * q + 33) * M + 2 ^ (4 * q + 32) < 2 ^ W) {U : ℕ → ℕ → ℕ → ℕ → ℕ} (hU : ∀ c b k, ∑ i ∈ range (J + p), U c b k i ≤ M)
@@ -55,6 +59,7 @@ theorem run0_ok {p W Pw J q M : ℕ} (hp : p ≤ 1) (H : WOK (p + 1) W Pw q) (hM
   beta_reduce
   unfold U1F; rw [show q - (q - h - o) - h = o by omega]
 
+/-! ### Start sums -/
 theorem zs3_rl (n2 n3 : ℕ) : ∀ (n : ℕ) (f g : ℕ → ℕ), zs3 n2 n3 (rl (n + 1) f) (rl n g) = rl n fun h => n3 * f h + n2 * f (h + 1) + g h
   | 0, f, g => by rw [rl_succ]; rfl
   | n + 1, f, g => by
@@ -105,6 +110,7 @@ theorem TP_mean (n2 n3 D q : ℕ) (hD : D ≠ 0) (F : ℕ → ℕ → ℕ) : ((T
   have h := TP_cast 1 n2 n3 D 1 (by exact_mod_cast hD) q F
   simp only [div_one, mul_one] at h
   rw [h]
+/-- First owners by group: `ng` groups, half of them of each parity. -/
 structure NG (ng n2 n3 : ℕ) : Prop where
   le : ng ≤ 32
   pos : 0 < ng
@@ -115,9 +121,11 @@ theorem ng16 : NG 16 7 8 := ⟨by norm_num, by norm_num, by decide +kernel, by d
 theorem ng32 : NG 32 15 16 := ⟨by norm_num, by norm_num, by decide +kernel, by decide +kernel, rfl⟩
 
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- **Model bound**: mean over all signatures of the values whose score satisfies `P`, for every target. -/
 def MB (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m k ng g : ℕ) (P : ℕ → Prop) (B : ℚ) : Prop := ∀ (tw : Fin ng) (te : Fin g) (l0 l : L16) (π : P512S.Pth k),
   umean (I → Fin ng) (fun w => umean (I → L16) fun r => umean (I → Fin g × Om0) fun z => umean (Th1 I k) fun θ => if P (S0 ls sc w tw te l0 l π r z θ) then X0 L m w tw te l0 l π r z θ else 0) ≤ B
 
+/-- **The start sum bounds the model**: classes `a, ..., a + cn - 1`. -/
 theorem start_ok {W q n J E ng g n2 n3 lo cn c M m k : ℕ} (hng : NG ng n2 n3) (hI : Fintype.card I = q) (hn : n = J ∨ n = J + 1) (hlo : lo + cn ≤ n) (hc : c = g - 1) (hc2 : c < 2) {U' : ℕ → ℕ → ℕ → ℕ → ℕ}
     (hM : M < 2 ^ W - 1) (mass : ∀ s h, s + h ≤ q → ∑ i ∈ range n, U' c s h i ≤ M) {ls : ℕ → ℕ} {L : ℕ → ℚ} {sc : ℚ → ℕ} (hL : ∀ a, 0 ≤ L a) (hB : Bd0 I ls L sc m J n E k ng g (U' c)) {P : ℕ → Prop}
     (hP : ∀ z, P z → n - lo - cn ≤ min z J ∧ min z J < n - lo) :

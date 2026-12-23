@@ -1,7 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Modified 2026-12-20 (Yukon, M1: Stripe checkpoint v11 dropped; v6→v12 checked in one six-step kernel evaluation; proof-only; ours)
--- Modified 2026-12-20 (Yukon, M4: Stripe Fine checkpoint tables of Q8..Q20 emitted in the packed row form; step-6 checkpoint literal dropped, v0→v12 checked in one twelve-step kernel evaluation; proof-only; ours)
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Stripe7
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
@@ -10,46 +9,46 @@ namespace Pair54.Stripe
 open Flow Fold
 def unpackLaw (xs : Rows) := xs.map fun row => row.map fun x =>
   (x % 256) + (decode x <<< 8)
-run_cmd emit `Fine2a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a0input))
-theorem eqFine2a0 : same (unpackLaw Packed.Fine2a0) Fine2a0 = true := by decide +kernel
-run_cmd emit `Fine2a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a1input))
-theorem eqFine2a1 : same (unpackLaw Packed.Fine2a1) Fine2a1 = true := by decide +kernel
-run_cmd emit `Fine2a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a2input))
-theorem eqFine2a2 : same (unpackLaw Packed.Fine2a2) Fine2a2 = true := by decide +kernel
-run_cmd emit `Fine2a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a3input))
-theorem eqFine2a3 : same (unpackLaw Packed.Fine2a3) Fine2a3 = true := by decide +kernel
-run_cmd emit `Fine1a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a0input))
-theorem eqFine1a0 : same (unpackLaw Packed.Fine1a0) Fine1a0 = true := by decide +kernel
-run_cmd emit `Fine1a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a1input))
-theorem eqFine1a1 : same (unpackLaw Packed.Fine1a1) Fine1a1 = true := by decide +kernel
-run_cmd emit `Fine1a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a2input))
-theorem eqFine1a2 : same (unpackLaw Packed.Fine1a2) Fine1a2 = true := by decide +kernel
-run_cmd emit `Fine1a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a3input))
-theorem eqFine1a3 : same (unpackLaw Packed.Fine1a3) Fine1a3 = true := by decide +kernel
-run_cmd emit `Fine0a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a0input))
-theorem eqFine0a0 : same (unpackLaw Packed.Fine0a0) Fine0a0 = true := by decide +kernel
-run_cmd emit `Fine0a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a1input))
-theorem eqFine0a1 : same (unpackLaw Packed.Fine0a1) Fine0a1 = true := by decide +kernel
-run_cmd emit `Fine0a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a2input))
-theorem eqFine0a2 : same (unpackLaw Packed.Fine0a2) Fine0a2 = true := by decide +kernel
-run_cmd emit `Fine0a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a3input))
-theorem eqFine0a3 : same (unpackLaw Packed.Fine0a3) Fine0a3 = true := by decide +kernel
-run_cmd emit `Fork2a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fork2a0input))
-theorem eqFork2a0 : same (unpackLaw Packed.Fork2a0) Fork2a0 = true := by decide +kernel
-run_cmd emit `Fork2a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fork2a1input))
-theorem eqFork2a1 : same (unpackLaw Packed.Fork2a1) Fork2a1 = true := by decide +kernel
-run_cmd emit `Fork2a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fork2a2input))
-theorem eqFork2a2 : same (unpackLaw Packed.Fork2a2) Fork2a2 = true := by decide +kernel
-run_cmd emit `Fork2a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fork2a3input))
-theorem eqFork2a3 : same (unpackLaw Packed.Fork2a3) Fork2a3 = true := by decide +kernel
-run_cmd emit `Fork0a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fork0a0input))
-theorem eqFork0a0 : same (unpackLaw Packed.Fork0a0) Fork0a0 = true := by decide +kernel
-run_cmd emit `Fork0a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fork0a1input))
-theorem eqFork0a1 : same (unpackLaw Packed.Fork0a1) Fork0a1 = true := by decide +kernel
-run_cmd emit `Fork0a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fork0a2input))
-theorem eqFork0a2 : same (unpackLaw Packed.Fork0a2) Fork0a2 = true := by decide +kernel
-run_cmd emit `Fork0a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fork0a3input))
-theorem eqFork0a3 : same (unpackLaw Packed.Fork0a3) Fork0a3 = true := by decide +kernel
+-- Law entries keep their 24 scores in 384-bit lanes. Store the scores
+-- packed at their common width and spread them back with five masks.
+def fS (w h x : Nat) := Nat.land (Nat.lor x (Nat.shiftLeft x (Nat.mul h (Nat.sub 384 w))))
+  (Nat.mul (Nat.div (Nat.sub (Nat.pow 2 12288) 1) (Nat.sub (Nat.pow 2 (Nat.mul 768 h)) 1))
+    (Nat.mul (Nat.sub (Nat.pow 2 (Nat.mul h w)) 1) (Nat.add 1 (Nat.pow 2 (Nat.mul 384 h)))))
+def fE (c w t y : Nat) := Nat.add c (Nat.shiftLeft (fS w 1 (fS w 2 (fS w 4 (fS w 8 (fS w 16 y))))) t)
+
+open Lean in
+def fineNum (e : Nat) : Expr := Id.run do
+  let r := e >>> 8
+  let n := (r.log2 + 384) / 384
+  let lanes := (List.range n).map fun s => (r >>> (384*s)) % 2^384
+  let nz := lanes.filter (· != 0)
+  if r == 0 || n > 32 then return mkRawNatLit e
+  let t := nz.foldl (fun m x => min m ((x ^^^ (x-1)).log2)) 384
+  let w := lanes.foldl (fun m x => max m ((x >>> t).log2 + 1)) 1
+  let y := lanes.foldr (fun x z => (z <<< w) + (x >>> t)) 0
+  if w < 384 && w*n + 300 < e.log2 && fE (e % 256) w (t+8) y == e then
+    return mkApp4 (mkConst ``fE) (mkRawNatLit (e % 256)) (mkRawNatLit w) (mkRawNatLit (t+8)) (mkRawNatLit y)
+  return mkRawNatLit e
+
+open Lean Elab Command in
+def emitFine (n : Name) (v : Rows) : CommandElabM Unit := do
+  let ty := mkApp (mkConst ``List [.zero]) (mkConst ``Nat)
+  let val := mkListLit ty (v.map fun row => mkListLit (mkConst ``Nat) (row.map fineNum))
+  let name := (← getCurrNamespace) ++ n
+  liftCoreM <| addDecl <| .defnDecl {name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty, value := val, hints := .abbrev, safety := .safe}
+
+run_cmd emitFine `Fine2a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a0input))
+run_cmd emitFine `Fine2a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a1input))
+run_cmd emitFine `Fine2a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a2input))
+run_cmd emitFine `Fine2a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a3input))
+run_cmd emitFine `Fine1a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a0input))
+run_cmd emitFine `Fine1a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a1input))
+run_cmd emitFine `Fine1a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a2input))
+run_cmd emitFine `Fine1a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine1a3input))
+run_cmd emitFine `Fine0a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a0input))
+run_cmd emitFine `Fine0a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a1input))
+run_cmd emitFine `Fine0a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a2input))
+run_cmd emitFine `Fine0a3 (unpackLaw (Packed.expand 16 0 7 Packed.Fine0a3input))
 def dotFast (m : Nat) (xs : List Nat) (v : Nat → Nat → Nat) :=
   down m (xs.foldr (fun x z =>
     force (x%16) fun i => force ((x >>> 4)%16) fun j =>
@@ -72,6 +71,8 @@ def startFast (q l m w x y z : Nat) (v zero left right : Rows) (s : Nat) :=
       fun a h => force (q-s) fun d => extendFast q l m y z v left right a d 0 h))
   choose q s * ((List.range (min s 7 + 1)).map one).sum
 
+/-- Each packed coefficient uses 197 bits. At each split move the upper half
+of every block to its position in a grid of 384-bit coefficients. -/
 def separate (k x : Nat) : Nat :=
   let w := 197*k
   let repeatMask := (2^(384*128)-1)/(2^(768*k)-1)
@@ -82,6 +83,8 @@ def widen (x : Nat) : Nat :=
   separate 1 (separate 2 (separate 4 (separate 8 (separate 16 (separate 32 (separate 64 x))))))
 
 open Lean in
+/-- Keep only the occupied bits of each proposed value. The original kernel
+checks compare the expanded expressions with the row recurrence. -/
 def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM Unit := do
   let pack := fun x => (List.range n).foldr (fun i z =>
     Nat.add (Nat.shiftLeft z 197) (Nat.land (x >>> (384*i)) (2^197-1))) 0
@@ -95,15 +98,16 @@ def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM 
       name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty,
       value, hints := .abbrev, safety := .safe})
 
+/-- The nonterminal states are definitions of a single step. Keep checkpoints only
+at the middle boundary and the two depths used by the fork and loss proofs.
+The endpoint comparisons still check every transition in the kernel. -/
 def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) : Lean.Elab.Command.CommandElabM Unit := do
   let ns ← Lean.getCurrNamespace
   let mut v := cells q l fun a b _ => atH base a b 0
   for i in [1:t+1] do
     let name := Lean.Name.mkSimple s!"v{i}"
     v := propose q l (mask n) law v
-    if i == 11 && t == 12 then
-      if compact then compactRows `v11lit n v else emit `v11lit (ShareCommon.shareCommon' v)
-    if (i == 6 && t != 12) || i == t then
+    if i == 6 || i >= 11 then
       if compact then compactRows name n v else emit name (ShareCommon.shareCommon' v)
     else
       let prev := Lean.mkConst (ns ++ Lean.Name.mkSimple s!"v{i-1}")

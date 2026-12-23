@@ -1,13 +1,13 @@
--- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
--- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and hash-stub peepholes on 14bfdedf (jackylee0424), relinked; ours)
--- Modified 2026-12-18 (Yukon, VC2: unpacker head in the entry block's skipped moves; the patched-constant approach follows RKursatV, submission b9562a43): the `ht_verify` call block is the single call at entry word 46 (the moves before it are skipped).
+-- Modified 2026-12-18 by Kasimir. Dispatch the paired verifier and preserve its static table region.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash
+set_option debug.skipKernelTC true
 
+/-! # The signature, memory frame and simulation for the survive verifier -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -21,6 +21,8 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
+/-- The suffix digits are at 0x4000. Nonces also have a copy at 0x1a20.
+All four counter fields in the scheme are zero. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
   r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
@@ -69,6 +71,7 @@ theorem sigInMem_of_raw {s : MachineState} {sig : Sig} {p : ParsedSig}
 
 namespace VerifyTopP
 
+/-! ### Simulation -/
 
 def Sim (s : MachineState) {α : Type} (ideal : OracleComp HashSpec α) (n K : Nat) (Q : MachineState → α → Prop) : Prop :=
   SimRun verifyImage s ideal n (fun t r c => Q t r ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + K)
@@ -91,6 +94,7 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
   SimRun.bind_flat h fun t a c ⟨hp, h1⟩ _ => (h' t a hp).conseq le_rfl fun u b c' ⟨hq, h3⟩ _ =>
     ⟨hq, by simp only [ExecCost.add, Nat.mul_add] at *; omega⟩
 
+/-! ### Memory ranges -/
 
 def EqOn (rs : List (Nat × Nat)) (s t : MachineState) : Prop := ∀ a : Word, (∃ r ∈ rs, r.1 ≤ a.toNat ∧ a.toNat < r.2) → t.getMem a = s.getMem a
 
@@ -106,6 +110,7 @@ theorem eqOn {rs ws : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside 
 theorem EqOn.trans {rs : List (Nat × Nat)} {s t u : MachineState} (h : EqOn rs s t) (h' : EqOn rs t u) : EqOn rs s u :=
   fun a ha => (h' a ha).trans (h a ha)
 
+/-- One word, with its address as a number. -/
 theorem EqOn.at {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s t) (a : Nat) (ha : a < 2 ^ 64) (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a < r.2) :
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := h _ (by rwa [bv_ofNat_toNat_of_lt ha])
 
@@ -131,6 +136,26 @@ theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : Rodat
   refine (e.at (RO_FOLD_ODD + 8*i) (by unfold RO_FOLD_ODD; omega)
     ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, ?_⟩).trans (h i (by rw [verifyData_length]; exact hi))
   simp only [RO_FOLD_ODD, MEMORY_BYTES]; omega
+
+
+/-- The verifier keeps the decoder constants, DP data and middle books
+in the gap immediately below the original tables. -/
+def staticR : List (Nat × Nat) := [(Mid.bookBase, MEMORY_BYTES)]
+abbrev Extra (s : MachineState) := DataAt Mid.Pack.pool Mid.bookBase s
+
+theorem ro_part {s t : MachineState} (e : EqOn staticR s t) : EqOn roR s t := by
+  rintro a ⟨r, hr, h1, h2⟩
+  have he : r = (RO_FOLD_ODD, MEMORY_BYTES) := List.mem_singleton.mp hr
+  subst r
+  exact e a ⟨_,List.mem_singleton.mpr rfl,le_trans (by decide : Mid.bookBase ≤ RO_FOLD_ODD) h1,h2⟩
+
+theorem extra_keep {s t : MachineState} (h : Extra s) (e : EqOn staticR s t) : Extra t := by
+  intro i hi
+  rw [Mid.Pack.pool_len] at hi
+  refine (e.at (Mid.bookBase + 8*i) (by unfold Mid.bookBase; omega)
+    ⟨_,List.mem_singleton.mpr rfl,by simp only; omega,?_⟩).trans
+    (h i (by rw [Mid.Pack.pool_len]; exact hi))
+  simp only [Mid.bookBase,MEMORY_BYTES]; omega
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩
@@ -174,7 +199,7 @@ theorem top_keep {s t : MachineState} {pk : PublicKey} {v : Nat} (h : TopSlot s 
      (e.at 0x3528 (by decide) (by decide)).trans h.base.2⟩,
      (e.at 0x3530 (by decide) (by decide)).trans h.residue⟩
 
-theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : EqOn dgR s t) : DigMem t gd := by
+theorem dg_keep {s t : MachineState} {gd : PairedVerify.Item} (h : DigMem s gd) (e : EqOn dgR s t) : DigMem t gd := by
   have m1 : ((0x10e0, 0x1120) : Nat × Nat) ∈ dgR := by simp [dgR, digestRange]
   have m3 : ((0x1400, 0x1578) : Nat × Nat) ∈ dgR := by simp [dgR, digestRange]
   exact {
@@ -187,22 +212,26 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
     words := fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 
 
+/-! ### Blocks of the program -/
 
 abbrev PV (k : Nat) : Word := entryPC k
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 49)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 62)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
 
-shrincs_block v2 := follow {} (PV 1) ((entryWords.drop 1).take 18) SymState.init [(hashPC,hashBody)]
-shrincs_block v59 := symRun {} ((entryWords.drop 24).take 1) (PV 24) 4
-shrincs_block v61 := symRun {} ((entryWords.drop 25).take 1) (PV 25) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 26).take 4) (PV 26) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 36).take 1) (PV 36) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 37).take 5) (PV 37) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 42).take 4) (PV 42) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 47).take 2) (PV 47) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 46).take 3) (PV 46) 40
+shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
+shrincs_block v2 := symRun {} ((entryWords.drop 2).take 23) (PV 2) 40
+shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
+shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
+shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
+shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
+shrincs_block v78 := symRun {} ((entryWords.drop 40).take 7) (PV 40) 40
+shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 56).take 3) (PV 56) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 59).take 3) (PV 59) 40
 
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

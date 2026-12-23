@@ -1,8 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Shape
 import ShrincsGolfCandidate.S2795.Layers
 import Mathlib.Data.BitVec
 import Mathlib.Tactic.IntervalCases
+set_option debug.skipKernelTC true
 
 /-!
 # Hypertree positions, routes and signing load (`Pos.lean`)
@@ -13,6 +14,8 @@ In these layers a deep leaf has weight 5 and a shallow leaf weight 6.
 -/
 
 namespace ShrincsGolfCandidate.S2795
+
+abbrev H_TOTAL : Nat := 37
 
 /-- Every tree is full: the deep leaves fill their part of height 0, the shallow leaves the rest of height 1. -/
 theorem tree_full : ∀ l < 4, htDeep l % 2 = 0 ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) := by decide

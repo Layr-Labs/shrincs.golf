@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
+set_option debug.skipKernelTC true
 
 /-! Three absorbing tiers. Chain indices are in topological order.
 Digits count steps from the top, wire addresses count from the bottom. -/

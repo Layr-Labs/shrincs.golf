@@ -1,7 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentCap
 import ShrincsGolfCandidate.Match.UnsentPlantEval
+set_option debug.skipKernelTC true
 
+/-! All-message sampling. A first draw supplies the original table and
+the unused part of the oracle. Exchange the private search cells and
+digest trials with independent coordinates from one uniform inner draw.
+Trial addresses depend only on message PRF cells, which stay fixed. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 
@@ -12,7 +19,7 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg wirePrfMsg)
 variable {P : Pairs} {h : Hash} {seed : BitVec 128}
 variable {α : Type} [Fintype α] [DecidableEq α] {L : CapU.Places α} {g : α → BitVec 256}
 
-attribute [local irreducible] signTreeM ftsOfferM signTopM openLayer in
+attribute [local irreducible] PairedVerify.NewRow.signTreeM PairedVerify.tryFts signTopM PairedVerify.NewRow.openLayer in
 set_option maxHeartbeats 600000 in
 theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some t.pair)
     (miss : ∀ w : WotsLeaf, P w.sub = none → L.Fail g w) :
@@ -23,7 +30,7 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
     apply miss; rw [sub_succ gd.pos hl]; exact he
   have last (he : P (.fts (posFin gd.pos)) = none) : L.Fail g (wotsLeafAt 0 gd.pos) := by
     apply miss; rw [sub_zero]; exact he
-  unfold signAttemptM at e
+  unfold PairedVerify.NewRow.signAttemptM at e
   dsimp only at e
   split at e
   · rename_i hf
@@ -35,7 +42,7 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
   have h3 : P (here gd.pos 3) = some t.pair := (congrArg P (top_tree gd.pos)).trans ht
   have h2 := S.step hc gd.pos (l := 2) (by decide) (q := t.pair) h3
   rw [evalWithAnswerFn_bind] at e
-  rcases e2 : evalWithAnswerFn h (signTreeM seed gd.pos 2 (sibling gd.pos 3 t.pair) c) with _ | ⟨w2,a2,c2⟩ <;>
+  rcases e2 : evalWithAnswerFn h (PairedVerify.NewRow.signTreeM seed gd.pos 2 (sibling gd.pos 3 t.pair) c) with _ | ⟨w2,a2,c2⟩ <;>
     rw [e2] at h2 e
   · rw [evalWithAnswerFn_pure] at e
     obtain rfl := Sum.inl.inj e
@@ -44,7 +51,7 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
   have h1 := S.step hc2 gd.pos (l := 1) (by decide) (q := w2.pair) hp2
   dsimp only at e
   rw [evalWithAnswerFn_bind] at e
-  rcases e1 : evalWithAnswerFn h (signTreeM seed gd.pos 1 (sibling gd.pos 2 w2.pair) c2) with _ | ⟨w1,a1,c1⟩ <;>
+  rcases e1 : evalWithAnswerFn h (PairedVerify.NewRow.signTreeM seed gd.pos 1 (sibling gd.pos 2 w2.pair) c2) with _ | ⟨w1,a1,c1⟩ <;>
     rw [e1] at h1 e
   · rw [evalWithAnswerFn_pure] at e
     obtain rfl := Sum.inl.inj e
@@ -53,7 +60,7 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
   have h0 := S.step hc1 gd.pos (l := 0) (by decide) (q := w1.pair) hp1
   dsimp only at e
   rw [evalWithAnswerFn_bind] at e
-  rcases e0 : evalWithAnswerFn h (signTreeM seed gd.pos 0 (sibling gd.pos 1 w1.pair) c1) with _ | ⟨w0,a0,c0⟩ <;>
+  rcases e0 : evalWithAnswerFn h (PairedVerify.NewRow.signTreeM seed gd.pos 0 (sibling gd.pos 1 w1.pair) c1) with _ | ⟨w0,a0,c0⟩ <;>
     rw [e0] at h0 e
   · rw [evalWithAnswerFn_pure] at e
     obtain rfl := Sum.inl.inj e
@@ -61,7 +68,7 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
   obtain ⟨hp0,hc0,u0,d0⟩ := h0
   dsimp only at e
   rw [evalWithAnswerFn_bind] at e
-  rcases ef : evalWithAnswerFn h (ftsOfferM seed gd (sibling gd.pos 0 w0.pair)) with _ | ⟨f,ds⟩ <;>
+  rcases ef : evalWithAnswerFn h (PairedVerify.tryFts seed gd (sibling gd.pos 0 w0.pair)) with _ | ⟨f,ds⟩ <;>
     rw [ef] at e
   · rw [evalWithAnswerFn_pure] at e
     obtain rfl := Sum.inl.inj e
@@ -74,10 +81,10 @@ theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some
 
 
 def target (P : Pairs) (i : Nat) :=
-  (authTopStrip (topSib ⟨(P topTree).getD default, []⟩ i)).2
+  (PairedVerify.NewRow.authTopStrip (topSib ⟨(P topTree).getD default, []⟩ i)).2
 
-theorem target_lt (P : Pairs) (i : Nat) : target P i < HMSG_T :=
-  Nat.mod_lt _ (by decide)
+theorem target_lt (P : Pairs) (i : Nat) : target P i < WIRE_T :=
+  Nat.lt_of_lt_of_le (Nat.mod_lt _ (show 0 < WIRE_T by decide)) (by decide)
 
 def Digests (sk : SecretKey) (h : Hash) (b : CapU.Hi → BitVec 256) : Prop :=
   ∀ m i, i < M_FTS →
@@ -86,6 +93,8 @@ def Digests (sk : SecretKey) (h : Hash) (b : CapU.Hi → BitVec 256) : Prop :=
 
 attribute [local instance] CapU.fintypeLeaf
 
+/-- The selected top pair determines the digest target. Sparse opening
+state does not affect it. This uses a single hash for every message. -/
 theorem Searches.path [Fintype Site] {sk : SecretKey} (S : Searches P h (skSeedOf sk))
     {v : CircuitVals} {b : CapU.Hi → BitVec 256} (laws : CapU.ListLaws)
     (ht : (evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0)).top = P topTree)

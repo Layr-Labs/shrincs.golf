@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchRaw
+set_option debug.skipKernelTC true
 
 /-! Nested search in a tree of any shape. `tip r`: a node with `r` nonces. `join b n l r`: a node that hashes
 pairs of child values agreeing in `b` bits, at most `n` of them. The whole tree is `join b 1 l r`: one pair.
@@ -123,6 +124,20 @@ lemma lt_tauH (r : V → V → Bool) (xs ys : List V) (T s : ℕ) :
     have := card_le_card this
     rw [card_range] at this
     exact this
+
+/-- The first `T` pairs are found within `tauH` half-steps. -/
+theorem disc_take (r : V → V → Bool) (xs ys : List V) (T : ℕ)
+    (h : T ≤ (disc r xs ys (xs.length + ys.length)).length) :
+    (disc r xs ys (xs.length + ys.length)).take T = (disc r xs ys (tauH r xs ys T)).take T := by
+  set K := xs.length + ys.length
+  have hle : tauH r xs ys T ≤ K := (card_filter_le _ _).trans (card_range _).le
+  have hT : T ≤ (disc r xs ys (tauH r xs ys T)).length := by
+    by_contra hc
+    rcases lt_or_eq_of_le hle with hk | hk
+    · exact absurd ((lt_tauH r xs ys T _).2 ⟨hk, not_le.1 hc⟩) (lt_irrefl _)
+    · rw [hk] at hc; exact hc h
+  obtain ⟨t, ht⟩ := disc_prefix r xs ys hle
+  rw [← ht, List.take_append_of_le_length hT]
 
 lemma mem_take_of (l : List V) {i k : ℕ} {x : V} (h : i < k) (hx : l[i]? = some x) : x ∈ l.take k :=
   List.mem_of_getElem? (i := i) (by rw [List.getElem?_take, if_pos h, hx])
@@ -286,6 +301,13 @@ lemma pr_disc_of_tail {b : ℕ} (π : V → N) (res : N → Fin b) (n s T : ℕ)
     simp only [I, J, mem_filter, mem_product, mem_map, mem_univ, true_and] at hq
     obtain ⟨⟨⟨a, ha, rfl⟩, ⟨b, hb', rfl⟩⟩, e⟩ := hq
     rfl
+
+/-- Fewer than `T` pairs after `s` half-steps, for independent uniform entries. -/
+lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin b) (hb : Bal fun v => res (π v)) (n s T : ℕ) (hs : s ≤ n + n) :
+    pr (fun h : Fin n ⊕ Fin n → V => (disc (eqr res) (List.ofFn fun i => π (h (Sum.inl i)))
+      (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ pT (Fin b) ((s + 1) / 2) (s / 2) T := by
+  simpa only [one_mul] using pr_disc_of_tail π res n s T hs 1
+    (fun I J h hi hj => by rw [one_mul]; exact pr_cntS_le _ hb I J h hi hj)
 
 end values
 

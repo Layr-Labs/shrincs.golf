@@ -1,0 +1,238 @@
+-- 2026-12-19, Kasimir. Round up the final endpoint price once.
+-- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Adapted from UnsentBudMain, UnsentSignChecks and UnsentHtChecks of PR 1008.
+import ShrincsGolfCandidate.Match.UnsentBudMain
+set_option debug.skipKernelTC true
+
+namespace Next60.Cost.Fraction.Stopped.Price5
+open ShrincsGolfCandidate.Match.Pair
+open ShrincsGolfCandidate.Match.Cost
+noncomputable section
+set_option maxRecDepth 150000
+set_option Elab.async false
+set_option maxHeartbeats 3000000
+
+open ShrincsGolfCandidate.Match (Shp)
+open ShrincsGolfCandidate.Match.Weighted (tip_bound)
+open ShrincsGolfCandidate.S2769.Scheme (ftsWeight)
+open ShrincsGolfCandidate.S2769.BudU (zr_one)
+open ShrincsGolfCandidate.S2769.Signer (zS_rate)
+
+def ownShape : Shp := double 1 403 (double 1 21 (double 1 5 (.tip 3)))
+def quarterRow := zeroRow (pwU rate 4 9) 3 (5) t0 t0
+def halfRow := zeroRow (pwU rate 4 7) (5) (21)
+  (quarterRow) (quarterRow)
+def ownerRow := zeroRow (pwU rate 4 5) (21) (403)
+  (halfRow) (halfRow)
+
+theorem owner_bd {z : ℝ} (hz : 1 ≤ z) (hu : z * S ≤ rate) :
+    Tb (ownerRow) ∧ 403 < (ownerRow).length ∧
+      FBound z ownShape 3 (ownerRow) := by
+  have t : 3 < t0.length := by rw [t0,List.length_replicate]; decide
+  have qp : 0 < 5 := by decide
+  have hp : 0 < 21 := by decide
+  have e : FBound z (.tip 3) 0 t0 := by
+    unfold FBound
+    rw [draws, pow_zero]
+    exact tip_bound _ _ _ _ _ _ (by decide)
+  have q : Bounds 1 3 (5) (z ^ ftsWeight 0) t0 t0 (quarterRow) :=
+    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 9 (by decide))
+      t0_tb t0_tb (by decide) t t
+  have quarter : FBound z (double 1 (5) (.tip 3)) 1 (quarterRow) :=
+    q.weighted hz t0_tb t0_tb t t rfl rfl (by decide) (one_dvd _) e e
+  have h : Bounds 1 (5) (21) (z ^ ftsWeight 1) (quarterRow) (quarterRow) (halfRow) :=
+    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 7 (by decide))
+      q.1 q.1 qp q.2.1 q.2.1
+  have half : FBound z (double 1 (21) (double 1 (5) (.tip 3))) 2 (halfRow) :=
+    h.weighted hz q.1 q.1 q.2.1 q.2.1 rfl rfl (by decide) (one_dvd _) quarter quarter
+  have own : Bounds 1 (21) (403) (z ^ ftsWeight 2)
+      (halfRow) (halfRow) (ownerRow) :=
+    zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 5 (by decide))
+      h.1 h.1 hp h.2.1 h.2.1
+  exact ⟨own.1, own.2.1, own.weighted hz h.1 h.1 h.2.1 h.2.1 rfl rfl (by decide) (one_dvd _) half half⟩
+
+def x0 : Input := ⟨ownShape, ownerRow⟩
+theorem bound0 : F x0 3 := by
+  obtain ⟨t,h,b⟩ := owner_bd zr_one zS_rate.1
+  exact ⟨⟨t,h⟩,b⟩
+
+def t1 : Envelope := ⟨432, 0, 0x0, 32, 0x206cf1624ef90034779c0141038afdf8abc4625c0de022b0b9012895003717309aeb037c0a1e531ae8740d801d957c8a397b0039d8596f77036ddbda537d2c140c50143dca771e64003cbcc44ea403605688332a2eec0b404f3e2f2aca7e0042f683f2dd034294caae2803480b004bbf7d4b6d0100464fa425690333706bed0e94180ad047c7524f2a8d0059bc9c356a02db960f5ecdce540ac014d76ec80dc2005e393d9e7d02c9c75cd344488809e012aea4f44bc30062ef4d800402bf806d4a395a5c05401173caf63eec0067e1aaf99e02b6b4bb27f06cb40440610f8f2ad11000728784d1ed02a3249ad55c913804204c1308d71a270078417ea939029aadc347de3f8803b0410c6bd8cd99008b360ef22c027ea93eb3caf29c0390498538e5326300997af59914026991ef373f2ffc0380756c8b4712e200a12781e0bc025e3a28aea5225c03509b571b1a4faa00ba8e681c22024942c8d185df0c01f0961d44a262cd00c3e253b7240243b2fb2a8d61c4017079c6be93870800cdada4b380023e9cb7745afd3001604f8985f9a56f00e2c2a44d9602348334312dcb18014041dbdceba2f10113a0eafdcf021d19f81be9bc9401306c1de12dc519013f131526e8020849bae1517e900120c17f6035cef6014f073c9c0e0200a527aa36563800f0f49852889587015fc7993d7601fad58b88ae895400c0b5e78e82891801715e60e6f001f7cf5adc6eeb6c0090a2424117264b0183d64c25b001f4a2748df8f06c0080a366302a97e801973a9cc12d01f14ce921fd067800708bbaa21064ff01c0f84cd26c01ebfa380b7d0f94006085c030c20d2101d76b1d768c01e9349cdc5ba8d00050a22f9fd06f4604a74038a44501aaf3128e9b54cc0040e147df9772d205215aa4d8f401a063a18adce2300030deae12b6a083056305937d67019e1e6d1d27251800207d03a93d916309369860ee72019d94ac78433f8c001⟩
+def x1 : Input := x0.join x0 222 t1
+
+theorem early1 : Prefix (x0.gridAt x0) t1 := by
+  intro j hp hu
+  change j ≤ 0 at hu
+  omega
+
+theorem late1 : t1.tree.validM t1.b (x0.gridAt x0) = true := by
+  apply Bundle.sound <;> decide +kernel
+theorem ok1 : Check x0 x0 222 t1 := ⟨early1, fun _ => late1⟩
+
+theorem bound1 : F x1 4 :=
+  bound0.join ok1 (by decide) (by decide) (by decide)
+
+def t2 : Envelope := ⟨32, 360, 0x2146352021424b50213e6030213a73a0213685a021329640212ea570212ab3302126bf902122ca70211ed3e0211adbe02116e2702112e780210eeaf0210aeb602106eaa02102e8a020fee54020fae0a020f6daa020f2d33020eeca5020eac01020e6b45020e2a71020de986020da882020d6765020d2630020ce4e2020ca37c020c61fc020c2062020bdeaf020b9ce3020b5afd020b18fd020ad6e2020a94ae020a525f020a0ff60209cd7202098ad30209481a020905450208c25602087f4b02083c250207f8e30207b5850207720c02072e770206eac60206a6f80206630e02061f080205dae5020596a50205524802050dcf0204c9380204848302043fb10203fac20203b5b40203708902032b400202e5d80202a05202025aad020214ea0201cf0702018906020142e50200fca50200b64602006fc70200292701ffe26801ff9b8901ff548901ff0d6801fec62701fe7ec401fe374101fdef9c01fda7d601fd5fee01fd17e401fccfb801fc876a01fc3ef901fbf66501fbadaf01fb64d501fb1bd801fad2b701fa897201fa400a01f9f67c01f9acca01f962f301f918f601f8ced401f8848c01f83a1d01f7ef8801f7a4cb01f759e601f70eda01f6c3a401f6784601f62cbd01f5e10a01f5952c01f5492201f4fceb01f4b08601f463f301f4173101f3ca3f01f37d1b01f32fc501f2e23b01f2947c01f2468801f1f85c01f1a9f901f15b5c01f10c8401f0bd7001f06e1f01f01e8f01efcec001ef7eb101ef2e6001eeddcd01ee8cf601ee3bdb01edea7c01ed98d701ed46ec01ecf4bc01eca24501ec4f8801ebfc8401eba93b01eb55ab01eb01d501eaadb901ea595901ea04b301e9afca01e95a9d01e9052c01e8af7901e8598301e8034c01e7acd301e7561a01e6ff2101e6a7e701e6506e01e5f8b501e5a0bd01e5488601e4f01101e4975c01e43e6801e3e53601e38bc501e3321401e2d82401e27df401e2238501e1c8d501e16de501e112b301e0b74001e05b8a01dfff9201dfa35601df46d601deea1101de8d0601de2fb401ddd21b01dd743801dd160b01dcb79201dc58cc01dbf9b701db9a5201db3a9901dada8b01da7a2601da196601d9b84901d956cc01d8f4ea01d892a101d82feb01d7ccc601d7692b01d7051701d6a08301d63b6b01d5d5c901d56f9701d508cf01d4a16c01d4396701d3d0ba01d3675f01d2fd5201d2928c01d2270801d1bac201d14db501d0dfde01d0713901d001c301cf917b01cf205e01ceae6c01ce3ba501cdc80701cd539301ccde4a01cc682c01cbf13a01cb797301cb00d701ca876701ca0d2001c991ff01c9160201c8992401c81b5e01c79ca801c71cf901c69c4601c61a8001c5979a01c5138101c48e2401c4076e01c37f4801c2f59c01c26a5301c1dd5301c14e8401c0bdd001c02b1d01bf965701beff6901be664201bdcad301bd2d0d01bc8ce901bbea6001bb456e01ba9e1301b9f45301b9483201b899b801b7e8f001b735e501b680a501b5c93c01b50fbb01b4543001b396aa01b2d73801b215e701b152c601b08de101afc74401aefef701ae350501ad697501ac9c4c01abcd9001aafd4301aa2b6801a957ff01a8830701a7ac7f01a6d46201a5faad01a51f5b01a4426501a363c501a2837301a1a16601a0bd96019fd7f8019ef083019e072b019d1be5019c2ea5019b3f5d019a4e0101995a82019864d201976ce00196729d019575f8019476dd0193753a019270f901916a0401906042018f5397018e43e3018d3104018c1ad0018b01160189e39c0188c21e01879c4b018671c20185421701840ccb0182d15501818f220180459c017ef42d017d9a48017c376f017acb37017955430177d54701764afc0174b6130173162801716aab016fb2cb016ded5f016c18c4016a32c001683849016625570163f49701619f40015f1cf1015c63f5015969ab0156236f015286f8014e8b25014a263101454d2d013fed350139ec220133074e012ada52011f9a37010b4096, 20, 0xe9f543fb33700c95df514970894d3f58d5ae84445e0138ad59f9d7000d36f7488d2087fcaf276af82d042a02083641a1c2b00de01d3f610086acbcf6670fd543f001b56497d769600e91b84f5910855c8176c27ff803ce0165afdf5e66300f4c34b9b720840367953bff5a03b70200f9f270b7901010042966b082991fdefd11e1c3ad01efb5424652e010dd9df845708124c2fb4fadeec3a0029475cbc256b011b57f77e2907f9dff57288160839901b95c345d0ed012982c3de1207e117a731de23ac3880319cdd05dde7013862e742c707c736a789c8d29836f01edc78e7770501480172d2eb07ae7da243e5ac1c33501f29afd84191015867ebc3de0795d54d2e662b3430201c98be0e509f0169a0512743077dc2ec23c041502cd038c52b465441017bb52202d40766206d11c1258429102b95470bd1e1018eb163b62c075052301583f17425202124fea0e60701a2a0a8b27c073b9720f83ec0b821901920bb3767b101b78f1788360727e1104a5c24601e60376541ec414301cd89724f0607143e930a6efa281bf02b755eb6616e01e49d1e6c940702640f15d77774191021bdeb71242801fcd82cbecf06f16d63338399bc16a⟩
+def x2 : Input := x1.join x1 1118 t2
+
+theorem early2 : Prefix (x1.gridAt x1) t2 :=
+  Quick.certify (Quick.source (k:=360) (K:=360) (rs:=gf32) (by decide)
+    col32_ok) (by decide +kernel)
+
+theorem late2 : t2.tree.validM t2.b (x1.gridAt x1) = true := by
+  apply Bundle.sound <;> decide +kernel
+theorem ok2 : Check x1 x1 1118 t2 := ⟨early2, fun _ => late2⟩
+
+theorem bound2 : F x2 5 :=
+  bound1.join ok2 (by decide) (by decide) (by decide)
+
+def t3 : Envelope := ⟨320, 0, 0x0, 92, 0xd43f05b8c0c001327f9a26515faa940bb66f8e8d1d01945da09ae5200141d2c841e15bdce1978eb72fccac013d304b7b14200151ea1f120158255c399ce25c4bd80112ab22c0cb500162cf6d6c9154759fdf74fecf8b2e00d95b5570926001748cffb20150c0b5e6566684cab60118006bafc7e001872da614914cfd2605c3099c0a5601062c9f27d4c0019abcbb2f414938f34bb3807b89dd011bdf64f9566001af462af1a1457b772937203fc953021275a9da2e7001c4d679e42141d734a23a60db889d00c2266b6b0a6001db7accc9313e5114153cc03588040182f3c835852001f340f0a0113ad9807fda793e077201f59f497fec90020c37630e8137753a418b6a9986f2012f097ad6ef1002266d5b35b13432a24c87325bc665016b6aa28425b00241f2d2f86130faeeedc31b0b05fb00c24c457e0fc0025ed890b8012de9c38081497e057401028cdc3908b0027d30318e112adf73fb3f268d05200314b3c2937de0029d0c34086127ea9d30bf207504b3027833300eb8e002be80036f412518815afac861445502822a7523b3b002e1a0039b41225534908b9d63c407017d76f22a12300306819d63111fb3d9cd1688ff83ad01d99213e50cc0032d3b4ba8111d187be1d8523e4371017a03c1d20fd00355e4a90a211a98653ff0cef78328010ef1725023d00380967e4ab1182e701f9c039142e80126b488e2565003ad6ad1681115ccdf8cbc2f6002b80375f7c0e29b3003dc7cf57a211372539536b128428604509852e79810040de99b59e1112d8bad8cd79442570371c3b70116c00441cee31e610f03d22083d81a422602ab18054a45a004784c6e79810cec2cc0237e3d01fb02ee1fd57c982004b18373ffa10adb9add54b65381d9019730d44e736004ed96d3661108e4d7cf971e4781b203547b667db7c0052cab2ac4d106d7513295b897c1a502005d3bf0ff50056ee6ece85104cc5dd713e5a9c1990240d1e2f15c9005b47278c0c102a744b6ff13fc019401714ef743ff5005fd7831fda100d2129e43ffd4414c01456ffc9f0980064a249ae3f0ff1800f8d66c86412806c28a912f5570069aa66f6f60fd4939ff8e35528119062cf5803a71d006ef2ec1ce90fba5c61e0243d4010005a4a1fe4f28700747f1184c20fa0dce53d6584380ed0525ad4d96476007a5238cb660f881018b322171c0dc04adff6765af400806feed5920f6fef6e8d1a341c0cb043ddd2bd1b680086dbedf9da0f58711dd112aff80bd03d757bed1564008d9a2046590f41877090dd02000af037f5c2e317e60094aea1e3780f2b211d18adc9480a30338220e7ff6e009c1dc3953f0f153035b170d60009802fee3e19eddf00a3ec0d5cb60effae5395cb21f008e02cb7fb4f855a00ac1e413af30eeaa0768cc722d80840298ac9a74c1200b4b95e17800ed60efd069307b007b0265444d24fde00bdc2a2cbe10ec2006d84f86f1c07202326b84d141f00c73f9156130eae771987adb2c806a0200e7a839b2400d135f233fb0e9b72f4b25c4cac0620df4ab2ed822000e6a7a2b5790e72611e46211ab405b0d03064eaf66b00f2300471c00e6088e2e432218c0510c268ad10797100fe4c04aaa40e4f0a5566bf8f1404b0b6a8169664b5010b0304e6600e3dd50760bc10a00470ad14cc90f5a101185cc525190e2cdbad46dc5b3c0420a5b4ca9429b9012661689a280e1c136ae2208f7003e09feae82f7cd50135197aa1de0e0b7911a13b87dc03b09b06169ba8ae01448df3f6c30dfb0d5494cca978037096368ab328cf0154c84029800dead46252937fc8034090cdfd80afac0165d2435ec70ddad2f475aa6d9c03108a6fe51a6fee0177b66056b80dcb0b9152813de402e08363138d354e018a7f7ec1750dbb7a102e33960802b07c7b7828036a019e3911e4bb0dac129b1bde4e540290762fb4723c2001b2ef1f96920d9cc9659ee2e79402707100ed1eddc701c8ae47914d0d8d90e98fec01ac02506ce4c1ee1e5201df83cb255e0d7e60fdeb27b718023069d4561f8d9601f77d954da30d6f31d3e5df8b800210679c5da9aee30210aa432b1f0d600243bc06379c01f066250d6c1189022b192ced470d50d106e196890401e065253a62de8b0246da6f2c580d41a20255d2ca6801d06474bc160f4b0263fef4bb5d0d327baff17376b801b063e6521d883a02829880f7ef0d236510f5704f5001a0633e4edc89f802a2b9ba9def0d146a45325c10b001806241332d0e7b02c4763725d50d0597f1af1481ec017060dab5f4238d02e7e286b4870cf6f7a812ba29f801605ef8873185af030d1440a3f50ce897fe71a26ba801405c758b0df10403342210ac280cda83ce53d489340130599581df7230035d23c4b4c40cccc0184f091c8c0120563a50433e170388325b57680cbf5930d9d35548010052b21afca02503b568131bc70cb24bfd8d8a7f0800f434bab8e40b7b04bbb5c6c6950c5f1c57fbe06d9c00e42020acadf9cd04f84baa50830c532b2767b9360c00b40bb735c62e7b0537e90c6e240c478c0745af756c00a3e456fd5fc97405c0d756063c0c313f0cc41125c80093bce930e4f8d80657ceb01f330c1c37cfebd79468008396f6e35bfd4106fe3f64bc000c08671990a2b6d4007371848a33f3d007b5bf7dc7980bf5cc988791c47000633d42dfea91b608ecdc2bd04f0bdc0aafa7320a5c005311c61cc2e7870a5502d7f7c60bc4a84858b160bc0042e421962b2fbb0d2fc7669f220ba25bc93efcc5740032bf75094cdb12128e0f579b930b7d00f1e3216d580022934ab7b071bf1fbc36e65dc90b63f3b25597dad0001⟩
+def x3 : Input := x2.join x2 3357 t3
+
+theorem early3 : Prefix (x2.gridAt x2) t3 := by
+  intro j hp hu
+  change j ≤ 0 at hu
+  omega
+
+private theorem piece3_2 : (first t3.tree).validM t3.b (x2.gridAt x2) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece3_3 : (second t3.tree).validM t3.b (x2.gridAt x2) = true := by
+  apply Bundle.sound <;> decide +kernel
+theorem late3 : t3.tree.validM t3.b (x2.gridAt x2) = true :=
+  (fork_ok (h:=t3.tree) piece3_2 piece3_3)
+theorem ok3 : Check x2 x2 3357 t3 := ⟨early3, fun _ => late3⟩
+
+theorem bound3 : F x3 6 :=
+  bound2.join ok3 (by decide) (by decide) (by decide)
+
+def t4 : Envelope := ⟨1080, 0, 0x0, 104, 0xd7580fae66e000675f09c373ade03fd3809c43a557012eef3c2855d0006c8a30a6d3a22dec2542bef6e25101db0166c4e5c00071f77fe26396c0516c355eeb5feb019b48c4bff4600077aa4647538bacaa38d7ac6bdd8001439884fcd440007da5fcfe2380db2a5f782e9e9b7200f410511970300083ee49a473763a47015bedf099ae01cd22eba9dcb0008a870086536bcebeab753f4f17ef00c3b4cd2f1ad000917426f37361a20f4f520e0e565200a2f1712f84800098b9f5b2d357bc1061ed7b6b14a70213201bb1c28000a05cdb95634e14c68b14d4fc932301c6312eb1bd5000a8618029b344c64581d39160d19e015279a20fd51000b0ccc692333bbbfc0595d57b104e0147fe9dbc39e000b9a3d07ff332ec5486e83c24cf2000d0e01fe2643000c2ec0153332a69457672c8bfcded00e4e23691634000ccab01643322140568e748fa8cf90203a15790b76000d6e6c1760319fe8a02ddf006cbf602f9460283bb5000e1a57e55931212b422c9ee6acb2a01bfc5561cc6f000ecedc4a6b30a7e655f4534958a3802325e1ea5ca3000f8c674e243030a7415a8c024c9890112f721fbbe20010536c78732fbdd174268173b48c701a303c66e12f0011246518132f4c269ec37f57a483e011db0e7bc5ac0011ffd08c7b2edfa14850c272c0784012963bb440c70012e63493822e756783b81341886ff0364ef0d2c1690013d81d9ae32e0d285c8fe351e068100e504d92084a0014d61f15d52da8813a789575dc60d036a95c95bd7a0015e0d3d6ed2d457300a91c320459a03b65f5b0fa390016f8de6e792ce59937901b7d4053102fc30414067600181ee98d992c88c52d79623f2c4cd02a8e5e93eaa6001953a86e482c2e51d98b5876dc4730257fe1a58a05001a97d740992bd5fe5a49b99a6842402162eb59976b001bec3b9d6e2b7fe09e11de68bc3d80210297b7a091001d51a4fee72b2bbb7f452a069439301380be6a0dd3001ec8ed3ed92adb30c4517abcf03440195c8c4e4b87002052f91b982a8b12c047170154315010b212fa072f0021f0b8c3602a3dda709eff3c7c2d7014d403d031750023a32866bf29f13b6a8b703a842ad0597a59747b6400256b50d24929a5bfbb3916593c27a076d1af2f01e300274a481000295cdbd658d033ec24c05656164214dc0029413210cd29170e00df423d0c21f05bc246cfb229002b51415e7128d23083b8c012241fa046356f9f5f5b002d7bb7d65e288f5c166dffb1b81d704fe3a010f092002fc1e76de3284d0fd71334f3701ba03f95e27fd91800322533002f280d03d30a94bd18199040990333dcda0034a70f269827cddd7d41077b2417e0392c719f5726003749031bba27906a1b7a12f1bc1630338c78c7275d003a0ca9a9ea2754531f0ae8845414b034798eecf49c003cf3b2259d27194db86b3a5d58135026a7538bccd5003fffe1744c26e09c467dc56d7811c02cc0d38f2def00433313208426a7fa70d753c19010d020fd4b57359700468f3a7bbe2671f38dc0a4daf40f50238b8696e039004a1663cebb263c001699aff5f80e801c8a3135bf27004dcab5991226080f17f7c6ad540d601e73de7789110051ae71e0ba25d43ec006b130a40ca113f569e2c4450055c3f7925d259c98e14ffead4c0c10ddf982477da5005a0dc3f349256ba3aa050898fc0b10ca9232a9510b005e8e7425da253a9dda63ed7c980a70bf3f1bc8e475006348c6c15925095c2c9011a7e009f0c3749293af1d00683f9d7e3824d7b4ee47420e680980fc296613b1af006d75fef7bb24a538582b499a58091108002280a64b0072ef18841e2474c4544453dad40860ef7f242a4e940078ae4024532446b760cf9dac4407b0c88086904ccb007eb6f68c8b241af48d5d046d400700ab6146c7c1ea00850ce946c623f0b288144101840670b69f77460872008bb3f4f0b723c66364bd6560bc0610a59a0176612b0092b027965a239e26b9cd402e1805808b8bc6a63aac009a05c32aac23774f6bb889f898052087d151b9842100a1b940200223506d29fe5977b004d0850cf6b83e8d00a9cf50219c232a53afc219fd0c048086b8884f631300b24ce0f018230492a784217b1404407804cbd0c5d300bb371f628022e0aabf6603877803e074e005d3c78700c4937a8dd422bcb115fbe27dd003b06d0dddb5d68600ce67a714ec2299f7dabe2ff8b4036067de5c94c30200d8b9a2a2c52277c7962cf4f3c00330643c17d4c30500e38fb7914f22561e3991b62eb403005c4b87eb53ee00eef080befa2235ab8619ff4a7c02c05b587bf10dfa00fae2ed955422151624ae3bdde402a0538ce7cc3f8c01076e46433221f60a2b76353b640260526a7cb9c3f901149a302cf521d6c4b3a2b9226002504cdf7180d44401226eb2959b21b8c8bbe2b96e88021049df74f73f580130f43b837d219b0e8586cb82ec0200469d0f924c10014033a4e3aa217e00596b832e1401d0425074f32b3801503639ef0d2161c5e9239e9ffc01b0405beafca33d016105bcd49b2145a6b0d1271c7001a4b11e7891e8a10198aae5e41420dac9db05f7e8bc0194b19ae1af7da001ad19d7c91620bf76509f3cf3900154933daa78fabd01c28e55c65820a5203c274d6cc401348db3b7d1307501d91573a9dd208ad7f1dbe5453001247b38b1423c2501f0bceca58f20713a9681b3480801146af7eda97ea10209932badd720581240ceb0453801046428df9f4b6d0223a7544355203f27eee346384c00f44b6e87f2e884023f094bad1a20271a182f628be000e4494d908c1331025bc9c2a8f5200efaa611752cec00d4278e400e8a570299ad292c331fe0c1f463264e8000c4112c904f468502baf5d1a19c1fca78d54af7864800b3f1b4263643ca03029a8909dc1f9edbc343d5b34400a3d7b43ee3991d0329224317281f8a20df036f3d300093b57adb03aefd037c11ef16561f616db6fa531bf40083bea42995e37f0408aebea9521f24ee7540a83ae40073a3701c6bc26f047288560b521f00399e3f6d07c00063804100250f640525fe66ef591ecc37ffc1c0e4540053552cf22ddd45064207972cfc1e8d0900ec60bfb8004330cff98ed75707fca41262651e47f39f8ec8f2b00033125070b3c2ba0b3d03dc6fb91dfb6acfafc4ebc00023052e2fdbabff15310a8072e31dbec0e947e9bb7c001⟩
+def x4 : Input := x3.join x3 9559 t4
+
+theorem early4 : Prefix (x3.gridAt x3) t4 := by
+  intro j hp hu
+  change j ≤ 0 at hu
+  omega
+
+private theorem piece4_8 : (first (first (first t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_9 : (second (first (first t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_10 : (first (second (first t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_11 : (second (second (first t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_12 : (first (first (second t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_13 : (second (first (second t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_14 : (first (second (second t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+private theorem piece4_15 : (second (second (second t4.tree))).validM t4.b (x3.gridAt x3) = true := by
+  apply Bundle.sound <;> decide +kernel
+theorem late4 : t4.tree.validM t4.b (x3.gridAt x3) = true :=
+  (fork_ok (h:=t4.tree) (fork_ok (h:=(first t4.tree)) (fork_ok (h:=(first (first t4.tree))) piece4_8 piece4_9) (fork_ok (h:=(second (first t4.tree))) piece4_10 piece4_11)) (fork_ok (h:=(second t4.tree)) (fork_ok (h:=(first (second t4.tree))) piece4_12 piece4_13) (fork_ok (h:=(second (second t4.tree))) piece4_14 piece4_15)))
+theorem ok4 : Check x3 x3 9559 t4 := ⟨early4, fun _ => late4⟩
+
+theorem bound4 : F x4 7 :=
+  bound3.join ok4 (by decide) (by decide) (by decide)
+
+
+open ShrincsGolfCandidate.S2769.BudU (zr)
+
+def price : ℕ := 20694430931004049900
+
+theorem major4 : Major 9559 (row t4.eval 9559) t4.eval :=
+  Envelope.of_cuts (by decide +kernel) (part (by decide +kernel)) (by decide +kernel)
+private theorem cost_15362 : Credit 0 19118 (halfPrice t4 t4) price 15362 26593257482605 381744273423715509142747502113742864754 :=
+  Credit.finish (by decide +kernel) (by decide +kernel)
+private theorem cost_14978 : Credit 0 19118 (halfPrice t4 t4) price 14978 50910985185813 381743736635597516455353804653840884325 :=
+  Credit.extend (k:=384) cost_15362 (by decide) (by decide) (by decide +kernel)
+private theorem cost_14594 : Credit 0 19118 (halfPrice t4 t4) price 14594 96652589990201 381742728757720830331015426764943786641 :=
+  Credit.extend (k:=384) cost_14978 (by decide) (by decide) (by decide +kernel)
+private theorem cost_14210 : Credit 0 19118 (halfPrice t4 t4) price 14210 181148303945675 381740870332374972647149796306771349359 :=
+  Credit.extend (k:=384) cost_14594 (by decide) (by decide) (by decide +kernel)
+private theorem cost_13826 : Credit 0 19118 (halfPrice t4 t4) price 13826 334473089375925 381737504181463218350306417127465524174 :=
+  Credit.extend (k:=384) cost_14210 (by decide) (by decide) (by decide +kernel)
+private theorem cost_13442 : Credit 0 19118 (halfPrice t4 t4) price 13442 607805994737364 381731514369878628378587160352091955313 :=
+  Credit.extend (k:=384) cost_13826 (by decide) (by decide) (by decide +kernel)
+private theorem cost_13058 : Credit 0 19118 (halfPrice t4 t4) price 13058 1086532687550351 381721042908504466364306996504767280945 :=
+  Credit.extend (k:=384) cost_13442 (by decide) (by decide) (by decide +kernel)
+private theorem cost_12674 : Credit 0 19118 (halfPrice t4 t4) price 12674 1910280953414016 381703058279034046418854213149262740867 :=
+  Credit.extend (k:=384) cost_13058 (by decide) (by decide) (by decide +kernel)
+private theorem cost_12290 : Credit 0 19118 (halfPrice t4 t4) price 12290 3302791212159581 381672713169796764275039670375555829644 :=
+  Credit.extend (k:=384) cost_12674 (by decide) (by decide) (by decide +kernel)
+private theorem cost_11906 : Credit 0 19118 (halfPrice t4 t4) price 11906 5615277651659112 381622415796497285538568361509238289905 :=
+  Credit.extend (k:=384) cost_12290 (by decide) (by decide) (by decide +kernel)
+private theorem cost_11522 : Credit 0 19118 (halfPrice t4 t4) price 11522 9387632614353539 381540523018157531079557461356037437519 :=
+  Credit.extend (k:=384) cost_11906 (by decide) (by decide) (by decide +kernel)
+private theorem cost_11138 : Credit 0 19118 (halfPrice t4 t4) price 11138 15432270756632870 381409555189675693166193338651187858035 :=
+  Credit.extend (k:=384) cost_11522 (by decide) (by decide) (by decide +kernel)
+private theorem cost_10754 : Credit 0 19118 (halfPrice t4 t4) price 10754 24945345439471510 381203840528741396150741427180757343192 :=
+  Credit.extend (k:=384) cost_11138 (by decide) (by decide) (by decide +kernel)
+private theorem cost_10370 : Credit 0 19118 (halfPrice t4 t4) price 10370 39649124994085290 380886504146516070591469023171913597383 :=
+  Credit.extend (k:=384) cost_10754 (by decide) (by decide) (by decide +kernel)
+private theorem cost_9986 : Credit 0 19118 (halfPrice t4 t4) price 9986 61967115879968357 380405798649873425664254729234654022155 :=
+  Credit.extend (k:=384) cost_10370 (by decide) (by decide) (by decide +kernel)
+private theorem cost_9602 : Credit 0 19118 (halfPrice t4 t4) price 9602 95229635875353980 379690795980191947263375727231683337052 :=
+  Credit.extend (k:=384) cost_9986 (by decide) (by decide) (by decide +kernel)
+private theorem cost_9218 : Credit 0 19118 (halfPrice t4 t4) price 9218 143901691142409615 378646685345966040170820171045865230284 :=
+  Credit.extend (k:=384) cost_9602 (by decide) (by decide) (by decide +kernel)
+private theorem cost_8834 : Credit 0 19118 (halfPrice t4 t4) price 8834 213817122319648651 377149934876725661748313836426320932427 :=
+  Credit.extend (k:=384) cost_9218 (by decide) (by decide) (by decide +kernel)
+private theorem cost_8450 : Credit 0 19118 (halfPrice t4 t4) price 8450 312393365686679259 375044008526331066936553549917190484439 :=
+  Credit.extend (k:=384) cost_8834 (by decide) (by decide) (by decide +kernel)
+private theorem cost_8066 : Credit 0 19118 (halfPrice t4 t4) price 8066 448790675448608171 372136220728890370467026300442286827565 :=
+  Credit.extend (k:=384) cost_8450 (by decide) (by decide) (by decide +kernel)
+private theorem cost_7682 : Credit 0 19118 (halfPrice t4 t4) price 7682 633969737042241856 368196910051385514822521941744755490201 :=
+  Credit.extend (k:=384) cost_8066 (by decide) (by decide) (by decide +kernel)
+private theorem cost_7298 : Credit 0 19118 (halfPrice t4 t4) price 7298 880594352560005496 362961857259665841865851078125697970700 :=
+  Credit.extend (k:=384) cost_7682 (by decide) (by decide) (by decide +kernel)
+private theorem cost_6914 : Credit 0 19118 (halfPrice t4 t4) price 6914 1202723853696909624 356139097038415509926266378931214577689 :=
+  Credit.extend (k:=384) cost_7298 (by decide) (by decide) (by decide +kernel)
+private theorem cost_6530 : Credit 0 19118 (halfPrice t4 t4) price 6530 1615245755422244747 347421370290382589365897137035850856113 :=
+  Credit.extend (k:=384) cost_6914 (by decide) (by decide) (by decide +kernel)
+private theorem cost_6146 : Credit 0 19118 (halfPrice t4 t4) price 6146 2133015176642153553 336504459048371042753416137457394322179 :=
+  Credit.extend (k:=384) cost_6530 (by decide) (by decide) (by decide +kernel)
+private theorem cost_5762 : Credit 0 19118 (halfPrice t4 t4) price 5762 2769694917723588944 323111580768009360510038049423750145146 :=
+  Credit.extend (k:=384) cost_6146 (by decide) (by decide) (by decide +kernel)
+private theorem cost_5378 : Credit 0 19118 (halfPrice t4 t4) price 5378 3536328274022019714 307023452334082539463163924125138759338 :=
+  Credit.extend (k:=384) cost_5762 (by decide) (by decide) (by decide +kernel)
+private theorem cost_4994 : Credit 0 19118 (halfPrice t4 t4) price 4994 4439722877005944774 288111403141716440991161321438955715238 :=
+  Credit.extend (k:=384) cost_5378 (by decide) (by decide) (by decide +kernel)
+private theorem cost_4610 : Credit 0 19118 (halfPrice t4 t4) price 4610 5480772834324476033 266372013169152686930602939030889791632 :=
+  Credit.extend (k:=384) cost_4994 (by decide) (by decide) (by decide +kernel)
+private theorem cost_4226 : Credit 0 19118 (halfPrice t4 t4) price 4226 6652890733421416610 241958440628368532402970754018097125592 :=
+  Credit.extend (k:=384) cost_4610 (by decide) (by decide) (by decide +kernel)
+private theorem cost_3842 : Credit 0 19118 (halfPrice t4 t4) price 3842 7940751931628756709 215205344001939585967721786570066577358 :=
+  Credit.extend (k:=384) cost_4226 (by decide) (by decide) (by decide +kernel)
+private theorem cost_3458 : Credit 0 19118 (halfPrice t4 t4) price 3458 9319562313805117350 186641487131543890794296419705394268898 :=
+  Credit.extend (k:=384) cost_3842 (by decide) (by decide) (by decide +kernel)
+private theorem cost_3074 : Credit 0 19118 (halfPrice t4 t4) price 3074 10755040582215339935 156988719040547798330388211192349411920 :=
+  Credit.extend (k:=384) cost_3458 (by decide) (by decide) (by decide +kernel)
+private theorem cost_2690 : Credit 0 19118 (halfPrice t4 t4) price 2690 12204254053693319254 127142090281964498030205506157723241649 :=
+  Credit.extend (k:=384) cost_3074 (by decide) (by decide) (by decide +kernel)
+private theorem cost_2306 : Credit 0 19118 (halfPrice t4 t4) price 2306 13617364898025549513 98131192521708642739317966738391712358 :=
+  Credit.extend (k:=384) cost_2690 (by decide) (by decide) (by decide +kernel)
+private theorem cost_1922 : Credit 0 19118 (halfPrice t4 t4) price 1922 14940239515899784486 71064617539330224001502015316667635446 :=
+  Credit.extend (k:=384) cost_2306 (by decide) (by decide) (by decide +kernel)
+private theorem cost_1538 : Credit 0 19118 (halfPrice t4 t4) price 1538 16117760346158389318 47060343772272705359175884075885539987 :=
+  Credit.extend (k:=384) cost_1922 (by decide) (by decide) (by decide +kernel)
+private theorem cost_1154 : Credit 0 19118 (halfPrice t4 t4) price 1154 17097573416468904876 27167571592930778149058924556251676301 :=
+  Credit.extend (k:=384) cost_1538 (by decide) (by decide) (by decide +kernel)
+private theorem cost_770 : Credit 0 19118 (halfPrice t4 t4) price 770 17833923926851084362 12287663932670625214232272602101848839 :=
+  Credit.extend (k:=384) cost_1154 (by decide) (by decide) (by decide +kernel)
+private theorem cost_386 : Credit 0 19118 (halfPrice t4 t4) price 386 18291191284832995947 3100553539711749791907197966514651534 :=
+  Credit.extend (k:=384) cost_770 (by decide) (by decide) (by decide +kernel)
+private theorem cost_2 : Credit 0 19118 (halfPrice t4 t4) price 2 18446744073709551616 0 :=
+  Credit.extend (k:=384) cost_386 (by decide) (by decide) (by decide +kernel)
+
+theorem paid : Paid 0 19118 (point rate t4.eval t4.eval) price 2 S 0 :=
+  Credit.root cost_2
+
+theorem tilted_price : ShrincsGolfCandidate.Match.tilted (expRow 0).b 19118 (tiltedRate 0)
+    (cost zr x4.table x4.table) ≤ (price : ℝ) / S :=
+  Paid.root (C:=9559) (by decide) (by decide) (by decide)
+    bound4.tb.1 bound4.tb.1 bound4.len bound4.len major4 major4 paid
+
+end
+end Next60.Cost.Fraction.Stopped.Price5

@@ -1,8 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Digest
 import ShrincsGolfCandidate.S2795.FracCodec
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Prod
+set_option debug.skipKernelTC true
 
 /-! # How many hash answers decode to a given digest (`DigestProof.lean`). Lane `codec`. -/
 

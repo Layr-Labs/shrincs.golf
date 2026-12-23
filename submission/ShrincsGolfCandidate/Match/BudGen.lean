@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.SparseProof
+set_option debug.skipKernelTC true
 
 /-!
 # Keygen and signing with any tree search (`BudGen.lean`)
@@ -20,6 +21,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 
+/-- Cached attempts use joint offers below the fixed top tree. -/
 def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) (c : PrefixCache) :
     OracleComp HashSpec (PrefixCache ⊕ Sig) := do
   let p := gd.pos

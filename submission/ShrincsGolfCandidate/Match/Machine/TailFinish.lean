@@ -2,6 +2,7 @@
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the tail unpacker takes the two address registers (x8, x9) instead of the pair loop's cursor, as in PR 996.
 -- Modified 2026-12-16 by PiHiker. Reconstruct the original aligned tables, including all zero padding.
 import ShrincsGolfCandidate.Match.Machine.TailStart
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
 

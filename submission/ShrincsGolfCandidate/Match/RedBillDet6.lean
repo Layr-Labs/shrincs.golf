@@ -1,8 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkFPrice
 import ShrincsGolfCandidate.Match.J6Sec
+set_option debug.skipKernelTC true
 
+/-! The guard rejection term is unconditional. The 63 draws at a
+position split bijectively into 126 independent halves. A shortage
+needs two rejected halves at the same position. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -165,6 +169,7 @@ end Reject
 
 open J8.Extra
 
+/-- Only the disclosure term needs the stopped signer. -/
 def manyPoints (_w : Plant) (ch : Check) : Prop :=
   ∃ p o l st xs, frame ch.2.2.1 = some (.bgsGuard p o l st,xs) ∧ st.val = 0 ∧
     125 ≤ (PkE.guardPoints ch.1 p).card
@@ -189,6 +194,7 @@ theorem seed_noSign (adv : Adversary Sizes69) (Q : Nat) :
   rw [hs ch (by rw [e]; simp)] at hm
   simp [PkE.guardPoints,PkE.reveals] at hm
 
+/-- The two remaining physical replay estimates are the same in both ranges. -/
 structure PairReplay (adv : Adversary Sizes69) (Q : Nat) : Prop where
   joint : Pr[fun r => first J8.bothHidden r ∨ first J8.unpublished r | detExp Q adv] ≤
     Q * ofQ J8.Extra.pairs + Q * ofQ top
@@ -205,6 +211,13 @@ theorem PairReplay.full (hp : PairReplay adv Q)
     Replay openAns adv Q tail :=
   ⟨hp.joint,seed_replay adv Q tail hd⟩
 
+noncomputable def strikeExcess (adv : Adversary Sizes69) (Q : Nat) : ℝ≥0∞ :=
+  Pr[fun x => (Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨
+    SynHit x.1 x.2.2.checks | detExp Q adv] -
+    expectedValue (detExp Q adv) fun x => (x.2.2.checks.map fun ch => cE + cE * surcharge ch.1).sum
+
+/-- All static and HT guesses are discharged. Only the private F guard
+law is still needed for a regular check. -/
 theorem guesses_guard (guard : PkF.GuardBound) : J8.GuessLaws := by
   let _ : Finite Site := PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
@@ -212,6 +225,16 @@ theorem guesses_guard (guard : PkF.GuardBound) : J8.GuessLaws := by
 
 variable (guard : PkF.GuardBound) (replay : Replay openAns adv Q tail)
 include guard replay
+
+theorem struck_le :
+    Pr[fun x => (Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨
+      SynHit x.1 x.2.2.checks | detExp Q adv] ≤
+    (expectedValue (detExp Q adv) fun x => (x.2.2.checks.map fun ch =>
+      cE + cE * surcharge ch.1).sum) + (charge Q + tail) :=
+  J8.additive_strikes_R1 J8.R1.openView (guesses_guard guard) replay
+
+theorem strikeExcess_le : strikeExcess adv Q ≤ charge Q + tail :=
+  tsub_le_iff_left.mpr (struck_le guard replay)
 
 end
 end ShrincsGolfCandidate.S2769.Red

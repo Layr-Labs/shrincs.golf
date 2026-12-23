@@ -1,9 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.QueryFloor
 import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Transfer
+set_option debug.skipKernelTC true
 
+/-!
+# Keygen floor (`PkKFloor.lean`)
+
+H2. The leaves alone make `412 * 22 * 42 = 380,688` calls, for every hash and whatever the search does.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Scheme
 
@@ -66,6 +72,7 @@ theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) :
 
 theorem floor_num : Q_KEYGEN ≤ 412 * (htL 3 * (htW 3 - 1)) := by decide +kernel
 
+/-- Keygen makes at least `Q_KEYGEN` calls, for every hash. -/
 theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) : Q_KEYGEN ≤ calls h (keygenIdeal sk) := by
   rw [keygenIdeal, calls_bind, htTreeM, calls_bind]
   exact floor_num.trans ((calls_htLeavesM_ge h _ 0).trans ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)))

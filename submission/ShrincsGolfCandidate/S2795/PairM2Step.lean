@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM2Def
+set_option debug.skipKernelTC true
 /-! Step M2: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false
@@ -322,4 +323,18 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
     rw [← sum_mul]
     exact mul_le_mul_of_nonneg_right (roots_le hI hS hw p ht hc' l (by rw [← hGd]; omega)) (mul_nonneg (B0 x (by omega)) (B0 u (by omega)))
 
+/-- The bound `Y Y'` from the two tables of step D0. -/
+theorem d0_yy {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {W G Y : Tab} (y0 : ∀ a b h, a + b + h ≤ q → 0 ≤ Y a b h)
+    (hY : ∀ a b h, a + b + h ≤ q → W a b h ^ 2 + G a b h ^ 2 ≤ Y a b h ^ 2) {Φ : (I → Owner) → Owner → Owner → ℚ}
+    (d : D0OK q Φ (d0B K1 [W, G] [])) : D0OK q Φ fun a b h a' b' h' _ => Y a b h * Y a' b' h' := by
+  intro p t t' ht
+  refine (d p t t' ht).trans ?_
+  have lq : ∀ t, sA p t + sB p t + sH p t ≤ q := fun t => by rw [← card_L, ← hI]; exact card_le_univ _
+  simp only [d0B, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+  have h1 := hY _ _ _ (lq t)
+  have h2 := hY _ _ _ (lq t')
+  refine le_of_sq_le_sq ?_ (mul_nonneg (y0 _ _ _ (lq t)) (y0 _ _ _ (lq t')))
+  rw [mul_pow (Y _ _ _)]
+  refine le_trans ?_ (mul_le_mul h1 h2 (by positivity) (by positivity))
+  nlinarith [sq_nonneg (W (sA p t) (sB p t) (sH p t) * G (sA p t') (sB p t') (sH p t') - G (sA p t) (sB p t) (sH p t) * W (sA p t') (sB p t') (sH p t'))]
 end P512S

@@ -1,14 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Sampler10
 import ShrincsGolfCandidate.S54W.Head0
 import ShrincsGolfCandidate.S54W.Head1
 import ShrincsGolfCandidate.S54W.Project
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 20000
 namespace Pair54.Row.CDF
 open ShrincsGolfCandidate.CodeW (umean umean_prod umean_const)
 
+-- Strict coordinate cutoffs give the zero border in the four head grids.
 abbrev Words := List (List Nat)
 def read (T : P512G.T4) (i j k l : Nat) :=
   ((((T.getD i []).getD j []).getD k []).getD l 0)

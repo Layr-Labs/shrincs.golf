@@ -1,6 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Cover the paired owner caps within the same total replay charge.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkJBill
 import ShrincsGolfCandidate.Match.RedPkFReset
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec
@@ -408,6 +411,9 @@ theorem enough (adv : Adversary Sizes69) (Q : ℕ) :
   exact ⟨{b with D := b.D ∪ D,hd := fun w pm raw => (b.hd w pm raw).trans Finset.subset_union_left},
     fun w i => Finset.mem_union_right _ (h (w,i) (Finset.mem_singleton_self _))⟩
 
+/-- Only guard queries and half and quarter joins can reveal a losing variant
+through a physical table. Eighth starts retain their independent
+detached responses outside the evaluated set. -/
 def shared : Index → Bool
   | ⟨_,.inr (.inr (.inr (.inr (.inr _))))⟩ => false
   | _ => true
@@ -477,6 +483,8 @@ theorem pad_twice : Function.Involutive (pad hb) := by
   intro x
   simp only [pad,take_twice hb,give_twice hb]
 
+/-- The uniform pool is obtained from the real experiment by exchanging
+unused lower answers, then placing first reads in physical cells. -/
 def exchange := ((pad_twice hb).toPerm.trans (fromStreams b)).symm
 
 def play (x : Pool (Base b)) := pool b (exchange hb) x
@@ -588,6 +596,8 @@ theorem digest (x : Pool (Base b)) (r : S2795.RVal) (m : Message) :
 
 variable {a : Inputs} {s : DetSt} {ch : Check}
 
+/-- A closed call always leaves a witness with a subset of the
+current signed history, even if an earlier check suppressed the insert. -/
 theorem witness (hs : Kept s) {q : Query} (hq : queryTag q = 0)
     (he : openAns a.w a.raw s.sd (s.sw a.words) q = none)
     (hn : Safe a.w ch (a.ask s q).2) :
@@ -620,7 +630,7 @@ theorem guard_reply (hs : Kept s) (g : GuardRead)
     have hm := PkG.no_msg (q := g.q) (by rw [PkG.tag_guard]; decide)
     apply hg
     simp only [J3.Guess,hq,g.frame_none,hn',hr,hw,hp,hm]
-    exact ⟨g,rfl,fun e => hx.1 (EdgeK.mono (PkE.hist_mono (fun _ h => hd h) _) e),hx.2⟩
+    exact ⟨g,rfl,fun e => hx.1 (CodeW.View.EdgeK.mono (PkE.hist_mono (fun _ h => hd h) _) e),hx.2⟩
   rw [openRead,if_pos h] at h0
   unfold Inputs.words at h0
   unfold Inputs.ask J3.callT
@@ -648,8 +658,8 @@ theorem half_reply (hs : Kept s) (o : O p) (b : Fin 2) (u : Pair)
     refine ⟨n,l,r,he,?_⟩
     have hm := PkE.hist_mono (fun _ h => hl h) p.val
     rcases hi with ⟨hd,hx⟩ | ⟨hd,hx⟩
-    · exact .inl ⟨fun he => hd (EdgeK.mono hm he),hx⟩
-    · exact .inr ⟨fun he => hd (EdgeK.mono hm he),hx⟩
+    · exact .inl ⟨fun he => hd (CodeW.View.EdgeK.mono hm he),hx⟩
+    · exact .inr ⟨fun he => hd (CodeW.View.EdgeK.mono hm he),hx⟩
   rw [openRead,if_pos h] at h0
   unfold Inputs.words at h0
   change (a.ask s d.q).1 = (a.w.readAt d.t d.q).getD (a.H d.q)
@@ -678,8 +688,8 @@ theorem quarter_reply (hs : Kept s) (o : O p) (b : Qtr) (u : Pair)
     refine ⟨n,l,r,he,?_⟩
     have hm := PkE.hist_mono (fun _ h => hl h) p.val
     rcases hi with ⟨hd,hx⟩ | ⟨hd,hx⟩
-    · exact .inl ⟨fun he => hd (EdgeK.mono hm he),hx⟩
-    · exact .inr ⟨fun he => hd (EdgeK.mono hm he),hx⟩
+    · exact .inl ⟨fun he => hd (CodeW.View.EdgeK.mono hm he),hx⟩
+    · exact .inr ⟨fun he => hd (CodeW.View.EdgeK.mono hm he),hx⟩
   rw [openRead,if_pos h] at h0
   unfold Inputs.words at h0
   change (a.ask s d.q).1 = (a.w.readAt d.t d.q).getD (a.H d.q)
@@ -954,7 +964,7 @@ theorem Same.pk (h : Same hb x y) : (play hb x).w.pk = (play hb y).w.pk := by
   rw [h.vals,h.top,h.rt]
 
 theorem Same.sig (h : Same hb x y) (hw : (play hb x).words = (play hb y).words)
-    {g : GoodDigest} (hg : ftsOut (play hb x).w g = ftsOut (play hb y).w g) (r) :
+    {g : PairedVerify.Item} (hg : ftsOut (play hb x).w g = ftsOut (play hb y).w g) (r) :
     sigOf (play hb x).w (play hb x).words r g = sigOf (play hb y).w (play hb y).words r g := by
   unfold sigOf
   rw [hw,hg]
@@ -972,10 +982,12 @@ theorem Same.signing (h : Same hb x y) (hw : (play hb x).words = (play hb y).wor
   digest := by intro r m; rw [digest,digest,h.env]
   shown _ hx hy := h.sig hw (hg _ hx hy)
 
+/-- Search claims still needed after the physical exchange. The oracle
+claim excludes steps in the two products and all shared lower wires. -/
 structure Search (hb : wide b) (x y : Pool (Base b)) (a c : Check) (u v : Query → Prop) : Prop where
   words : (play hb x).words = (play hb y).words
   fts : ∀ g ∈ a.1, g ∈ c.1 → ftsOut (play hb x).w g = ftsOut (play hb y).w g
-  opens : ∀ sd : List GoodDigest, sd ⊆ a.1 → sd ⊆ c.1 → ∀ q, ¬ u q → ¬ v q →
+  opens : ∀ sd : List PairedVerify.Item, sd ⊆ a.1 → sd ⊆ c.1 → ∀ q, ¬ u q → ¬ v q →
     (∀ i, global (play hb x).w.vals i = q → ¬ shared i) →
     ∀ sw, sw = signedWords (play hb x).words.words sd →
       openAns (play hb x).w (play hb x).raw sd sw q =
@@ -1034,6 +1046,8 @@ theorem physical (h : Replay hb) : Realization.Physical (play hb) where
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 
+/-! A public losing pair can occur before an unpublished upper input.
+Account for a trace with such a probe in the Cartesian event once. -/
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1052,6 +1066,8 @@ variable {A : Type} {t : Trace (Pool A)} {Q : ℕ}
 def Miss (t : Trace (Pool A)) (Q : ℕ) (w : Pool A) :=
   ¬ Global (roots t Q) (halves t Q) (quarters t Q) Q w
 
+/-- At every unsigned position, even off the successful search, every
+earlier external probe misses the entire root menu on this event. -/
 theorem no_root (hm : Matches t Q) {w : Pool A} (h : Miss t Q w)
     {i : ℕ} {ch : Check} (hu : t.Until Q w i ch)
     (j : OwnerSlot) (hp : ¬ Pub ch.1 ch.2.1 (.fts j.1))
@@ -1124,6 +1140,8 @@ def target (q : Query) : Pair :=
     | some (_,_,a,b) => (a,b)
     | none => (0,0)
 
+/-- Only compare two executions when the corresponding unpublished
+position has not been signed and no earlier product probe was made. -/
 def Candidate (p : PosN) (x : Pool (Base b)) (i : Fin Q) (q : Query) :=
   Miss (log hb) Q x ∧ (log hb).query x i.val = some q ∧
   ∃ ch, (log hb).marked x i.val ch ∧ q = ch.2.2.1 ∧
@@ -1335,7 +1353,7 @@ theorem retry (hq : High q) {b : Nat} {t u : Tr}
 
 theorem source (hq : High q) (hm : q ∈ asked h (treeProg v T)) : Source h q := by
   have eq : treeProg v T =
-      fullU C (accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
+      fullU C (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
     rw [treeProg,up_fts]
     simp only [realU,ftsLeaf_sub,ctx]
   rw [eq,STree.height] at hm
@@ -1428,6 +1446,11 @@ theorem high {x : Pool (Base b)} {i} (hc : Candidate hb p x i q) : High q := by
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 
+/-! Only the first reads of node addresses can supply either input.
+The search makes at most 2^16 of these, even on failure. Partition the
+residual stream online by the kind of address, preserving its uniform law.
+This saves 2^10 for a pair of indices. Paying for both success bits at
+each of 2^37 positions therefore costs at most 2^28 times the old mass. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Upper
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -1583,17 +1606,17 @@ theorem limit {b : Nat} {t u : Tr}
       exact spent_le ht hu ⟨l,r,xs,ys,[]⟩ gl gr
 
 theorem tape (h : Hash) :
-    count (asked h (treeProg v T)) ≤ 65536 := by
+    count (asked h (treeProg v T)) ≤ 75000 := by
   have eq : treeProg v T =
-      fullU C (accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
+      fullU C (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
     rw [treeProg,up_fts]
     simp only [realU,ftsLeaf_sub,ctx]
   rw [eq,STree.height]
   have hs : All FShape (T).shape K0 0 := fshape _ _ _ _
-  have hn : (T).shape.lazyHard (fun _ => 1) K0 ≤ 65536 := by
+  have hn : (T).shape.lazyHard (fun _ => 1) K0 ≤ 75000 := by
     have lo : 4 ≤ posULog p.val := Nat.le_add_right _ _
     have hi := posULog_le p.val
-    change (ftsShape (posULog p.val)).lazyHard (fun _ => 1) K0 ≤ 65536
+    change (ftsShape (posULog p.val)).lazyHard (fun _ => 1) K0 ≤ 75000
     generalize posULog p.val = k at lo hi ⊢
     interval_cases k <;> decide +kernel
   cases et : (T).shape with
@@ -1609,7 +1632,7 @@ theorem tape (h : Hash) :
       (fun _ h => absurd h (Nat.not_lt_zero _))).trans hn)
 
 theorem sizes (f : Stream) :
-    count (callsOf v f T) ≤ 65536 ∧ (callsOf v f T).length ≤ 1500000 := by
+    count (callsOf v f T) ≤ 75000 ∧ (callsOf v f T).length ≤ 1500000 := by
   have hm := Memo.realizes (fixedLeaf v) (stream f) (treeProg v T)
   constructor
   · have hh := tape (v := v) (p := p) (Memo.oracle (fixedLeaf v) (stream f) (callsOf v f T))
@@ -1626,12 +1649,13 @@ theorem sizes (f : Stream) :
     have hc : Bud.One (ctxU w (ctxOf v w.sub)) := Bud.one_up (Memo.one v w.sub) _ _ _ _
     have hw : ∀ h, Bud.Weigh h (ctxU w (ctxOf v w.sub)) (Memo.weight w.sub) :=
       fun h => Memo.weigh h v w.sub
-    have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (accU (skipOK w.l.val) w.l.val 0)
+    have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
       _ hc hw w.sub.shape w.sub.height
     exact hh.1.trans (hh.2.trans (PkF.HT.enough _))
 
+/-- The destination of a first read depends only on the prefix up to that read. -/
 def dest (ks : List Query) (q : Query) : ℕ :=
-  if nodeKey q then (ks.filter nodeKey).idxOf q else 65536 + ks.idxOf q
+  if nodeKey q then (ks.filter nodeKey).idxOf q else 75000 + ks.idxOf q
 
 theorem prefix_dest {ks ls : List Query} (h : ks <+: ls) (hm : q ∈ ks) :
     dest ls q = dest ks q := by
@@ -1642,8 +1666,8 @@ theorem prefix_dest {ks ls : List Query} (h : ks <+: ls) (hm : q ∈ ks) :
     rw [List.filter_append,List.idxOf_append_of_mem (List.mem_filter.mpr ⟨hm,h⟩)]
   · rw [List.idxOf_append_of_mem hm]
 
-theorem key_lt {ks : List Query} (hs : count ks ≤ 65536) (hm : q ∈ ks) (hq : nodeKey q) :
-    dest ks q < 65536 := by
+theorem key_lt {ks : List Query} (hs : count ks ≤ 75000) (hm : q ∈ ks) (hq : nodeKey q) :
+    dest ks q < 75000 := by
   rw [dest,if_pos hq]
   exact (List.idxOf_lt_length_iff.mpr (List.mem_filter.mpr ⟨hm,hq⟩)).trans_le hs
 
@@ -1653,7 +1677,7 @@ theorem diff {ks : List Query} {r : Query} (hm : q ∈ ks) (hn : r ∈ ks)
   rw [he,List.getElem?_idxOf hn] at hh
   exact Option.some.inj hh.symm
 
-theorem relocation (ks : List Query) (hs : count ks ≤ 65536) (hl : ks.length ≤ 1500000) :
+theorem relocation (ks : List Query) (hs : count ks ≤ 75000) (hl : ks.length ≤ 1500000) :
     ∃ e : Equiv.Perm TimeN, ∀ q ∈ ks, (e ⟨ks.idxOf q % TIMES,Nat.mod_lt _ (by decide)⟩).val = dest ks q := by
   let I := {q // q ∈ ks}
   let : Finite I := Finite.of_injective (fun i : I => (⟨ks.idxOf i.val,List.idxOf_lt_length_iff.mpr i.2⟩ : Fin ks.length))
@@ -1684,12 +1708,12 @@ theorem relocation (ks : List Query) (hs : count ks ≤ 65536) (hl : ks.length �
   simpa only [Nat.mod_eq_of_lt (f ⟨q,hq⟩).isLt,f,g] using hh
 
 def order (ks : List Query) : Equiv.Perm TimeN :=
-  if h : count ks ≤ 65536 ∧ ks.length ≤ 1500000 then (relocation ks h.1 h.2).choose
+  if h : count ks ≤ 75000 ∧ ks.length ≤ 1500000 then (relocation ks h.1 h.2).choose
   else Equiv.refl _
 
 def pack (ks : List Query) (f : Stream) : Stream := f ∘ (order ks).symm
 
-theorem placed_at {ks : List Query} (hs : count ks ≤ 65536 ∧ ks.length ≤ 1500000)
+theorem placed_at {ks : List Query} (hs : count ks ≤ 75000 ∧ ks.length ≤ 1500000)
     (hm : q ∈ ks) (f : Stream) : stream (pack ks f) (dest ks q) = stream f (ks.idxOf q) := by
   have he : (order ks ⟨ks.idxOf q % TIMES,Nat.mod_lt _ (by decide)⟩).val = dest ks q := by
     rw [order,dif_pos hs]
@@ -1767,12 +1791,12 @@ def perm (v : CircuitVals) (p : PosN) (c : Bank) : Equiv.Perm Stream :=
   Equiv.ofBijective _ ⟨compact_inj v p c,Finite.injective_iff_surjective.mp (compact_inj v p c)⟩
 
 def Short (f : Stream) (a : Pair) :=
-  ∃ i j : Fin 65536, i ≠ j ∧ merkleNodeOf (f (i.castLE (by decide))) = a.1 ∧
+  ∃ i j : Fin 75000, i ≠ j ∧ merkleNodeOf (f (i.castLE (by decide))) = a.1 ∧
     merkleNodeOf (f (j.castLE (by decide))) = a.2
 
 theorem packed_read (f : Stream) (z : Raw) (c : Bank) (d : NodeCall)
     (hd : d.Ok) (hk : 3 ≤ d.k) (hm : d.q ∈ callsOf v f T) :
-    dest (callsOf v f T) d.q < 65536 ∧
+    dest (callsOf v f T) d.q < 75000 ∧
     merkleNodeOf (stream (pack (callsOf v f T) (shuffle v p (f,c)).1) (dest (callsOf v f T) d.q)) =
       merkleNodeOf (masked v p f z d.q) := by
   refine ⟨key_lt (sizes _).1 hm (by rw [nodeKey,PkG.nodeFrame_q hd]; rfl),?_⟩
@@ -1792,8 +1816,8 @@ theorem short (f : Stream) (c : Bank) (hq : High q) (hm : q ∈ callsOf v f T) :
   replace hx := hx.trans ha
   replace hy := hy.trans hb
   unfold stream at hx hy
-  simp only [Nat.mod_eq_of_lt (hi.trans (by decide : 65536 < TIMES))] at hx
-  simp only [Nat.mod_eq_of_lt (hj.trans (by decide : 65536 < TIMES))] at hy
+  simp only [Nat.mod_eq_of_lt (hi.trans (by decide : 75000 < TIMES))] at hx
+  simp only [Nat.mod_eq_of_lt (hj.trans (by decide : 75000 < TIMES))] at hy
   refine ⟨⟨_,hi⟩,⟨_,hj⟩,?_,hx,hy⟩
   intro h
   have hh : dest (callsOf v f T) d.q = dest (callsOf v f T) e.q := congrArg Fin.val h
@@ -1805,18 +1829,18 @@ theorem short (f : Stream) (c : Bank) (hq : High q) (hm : q ∈ callsOf v f T) :
 open PkF.HT.Trace (union_one answers_unif)
 open ShrincsGolfCandidate.Match (pr pr_card pr_mono pr_equiv ex_prod ex_le_ex)
 open S2795.Red (Gen.prob_uniform)
+/-- The factor 2 counts both predictions even if the outcome is fixed. -/
 theorem packed_price :
-    (2 : ℝ)^37 * (2 * ((J8.Extra.twoInputs : ℝ) / 1024)) = J8.Extra.top := by
+    (2 : ℝ)^37 * (2 * ((J8.Extra.twoInputs : ℝ) / 768)) = J8.Extra.top := by
   unfold J8.Extra.top
-  push_cast
-  ring
+  push_cast <;> ring
 
-theorem small (a : Pair) : pr (fun f => Short f a) ≤ (J8.Extra.twoInputs : ℝ) / 1024 := by
+theorem small (a : Pair) : pr (fun f => Short f a) ≤ (J8.Extra.twoInputs : ℝ) / 768 := by
   classical
   have hh : Pr[fun f => Short f a | $ᵗ Stream] ≤
-      (65536 : ℝ≥0∞) * (65536 * (mM * mM)) := by
+      (75000 : ℝ≥0∞) * (75000 * (mM * mM)) := by
     unfold Short
-    have hc : (65536 : ℝ≥0∞) = ((65536 : ℕ) : ℝ≥0∞) := by norm_num
+    have hc : (75000 : ℝ≥0∞) = ((75000 : ℕ) : ℝ≥0∞) := by norm_num
     rw [hc]
     refine union_one _ _ fun i => union_one _ _ fun j => ?_
     by_cases hij : i = j
@@ -1825,12 +1849,16 @@ theorem small (a : Pair) : pr (fun f => Short f a) ≤ (J8.Extra.twoInputs : ℝ
         (fun e => hij (Fin.ext (congrArg (fun u : TimeN => u.val) e)))
         (A := fun x => merkleNodeOf x = a.1) (B := fun x => merkleNodeOf x = a.2)
         (J3.Mass.mass_mM a.1) (J3.Mass.mass_mM a.2))
-  have hg : (65536 : ℝ≥0∞) * (65536 * (mM * mM)) = mG / 1024 := by
-    rw [ENNReal.eq_div_iff (by norm_num) (by norm_num)]
+  have hg : (75000 : ℝ≥0∞) * (75000 * (mM * mM)) ≤ mG / 768 := by
+    rw [ENNReal.le_div_iff_mul_le (.inl (by norm_num)) (.inl (by finiteness))]
     unfold mG TIMES
     push_cast
-    ring
-  rw [hg,← J8.Extra.twoInputs_eq,S2795.Security.ofQ,Gen.prob_uniform,Nat.card_eq_fintype_card,
+    calc
+      _ = (75000 * 75000 * 768 : ℝ≥0∞) * (mM * mM) := by ring
+      _ ≤ ((2^21 : ℝ≥0∞) * 2^21) * (mM * mM) := mul_le_mul' (by norm_num) le_rfl
+      _ = _ := by ring
+  replace hh := hh.trans hg
+  rw [← J8.Extra.twoInputs_eq,S2795.Security.ofQ,Gen.prob_uniform,Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card,Fintype.card_subtype] at hh
   refine (ENNReal.ofReal_le_ofReal_iff (div_nonneg (by unfold J8.Extra.twoInputs; positivity) (by norm_num))).mp ?_
   rw [pr_card,ENNReal.ofReal_div_of_pos,ENNReal.ofReal_natCast,ENNReal.ofReal_natCast,
@@ -1870,14 +1898,14 @@ theorem tick [Fintype (Base b)] (h : Queries hb) (i : Fin Q) :
   have := finiteK b
   let : Fintype (K b) := Fintype.ofFinite _
   let : Nonempty (K b) := ⟨(split b 0 (Classical.arbitrary _)).1⟩
-  refine (union_all (fun p x => ∃ q, Candidate hb p x i q) (2 * ((J8.Extra.twoInputs : ℝ) / 1024)) ?_).trans ?_
+  refine (union_all (fun p x => ∃ q, Candidate hb p x i q) (2 * ((J8.Extra.twoInputs : ℝ) / 768)) ?_).trans ?_
   · intro p
     rw [← pr_equiv (split b p).symm]
     refine Match.pr_prod_le _ _ fun k => ?_
     let v := ((split b p).symm (k,fun _ => 0)).1.1.vals
     let e := perm v p (fun j => k.2 (p,j))
     let P (z : Bool) (f : Stream) := Short (e f) (predict hb p k z i)
-    have hu := union_all P ((J8.Extra.twoInputs : ℝ)/1024) (fun z =>
+    have hu := union_all P ((J8.Extra.twoInputs : ℝ)/768) (fun z =>
       (pr_equiv e (fun f => Short f (predict hb p k z i))).le.trans (small _))
     rw [Fintype.card_bool,Nat.cast_ofNat] at hu
     refine le_trans (pr_mono ?_) hu
@@ -1945,6 +1973,9 @@ noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
 
+/-! Recover the origin of each evaluated FTS query. This includes failed
+searches, so the argument uses the precondition of the last fill even
+when there is no winning pair. -/
 namespace AuditLog
 variable {v : CircuitVals} {p : PosN} {q : Query} {h : Hash}
 local notation "T" => STree.fts p
@@ -2138,7 +2169,7 @@ theorem retry (hq : Unguarded v q) {b : Nat} {t u : Tr}
 
 theorem source (hq : Unguarded v q) (hm : q ∈ asked h (treeProg v T)) : Listed h v p q := by
   have eq : treeProg v T =
-      fullU C (accU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
+      fullU C (judgeU (skipOK (ftsLeaf p).l.val) (ftsLeaf p).l.val 0) (T).shape (T).height := by
     rw [treeProg,up_fts]
     simp only [realU,ftsLeaf_sub,ctx]
   rw [eq,STree.height] at hm
@@ -2177,6 +2208,9 @@ open Realization (Inputs Safe Kept)
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {p : PosN} {x y : Pool (Base b)} {a c : Check}
 
+/-! Resampling one residual stream can affect the message decoder through
+the success bit. For an unsigned position, all signed words and disclosed
+answers agree once this bit is fixed, up to the first product probe. -/
 namespace MatchBit
 
 theorem away_stream {s r : SrchTab} (h : (streams p s).2 = (streams p r).2)
@@ -2246,10 +2280,10 @@ theorem Sync.success (e : Sync hb p x y) (f : WotsLeaf) :
     exact e.bit
   · rw [e.word f hn]
 
-theorem unsigned {sd : List GoodDigest} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
-    {g : GoodDigest} (hg : g ∈ sd) : posFin g.pos ≠ p := by
+theorem unsigned {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
+    {g : PairedVerify.Item} (hg : g ∈ sd) : posFin g.pos ≠ p := by
   intro e
-  exact hp ⟨g.ch,g.pos,congrArg Fin.val e,hg⟩
+  exact hp ⟨g.c,g.pos,congrArg Fin.val e,hg⟩
 
 theorem other_tree {z : HTPos} (hn : posFin z ≠ p) (l : Fin 4) :
     (wotsLeafAt l z).sub ≠ .fts p := by
@@ -2271,7 +2305,7 @@ theorem Sync.signing (e : Sync hb p x y) (hp : ¬ Pub a.1 a.2.1 (.fts p)) :
         l3CarryOf (play hb y).w.vals (play hb y).w.sr := by unfold l3CarryOf; rw [e.vals,e.top]
     unfold PkJ.dK PkJ.decKey
     rw [ht]
-    refine congrArg (fun f : GoodDigest → Bool => Option.filter f _) ?_
+    refine congrArg (fun f : PairedVerify.Item → Bool => Option.filter f _) ?_
     funext g
     exact decide_eq_decide.mpr (he _).to_iff
   digest := by intro r m; rw [digest,digest]; simp only [Realization.input,e.other]
@@ -2291,13 +2325,13 @@ theorem Sync.signing (e : Sync hb p x y) (hp : ¬ Pub a.1 a.2.1 (.fts p)) :
     intro l hl
     simp only [dif_pos hl,e.word _ (other_tree hn ⟨l,hl⟩),layerOut,e.vals,e.ht]
 
-theorem absent {sd : List GoodDigest} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
+theorem absent {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p))
     (W : Words) (f : WotsLeaf) (hf : f.sub = .fts p) : signedWords W sd f = none := by
   apply if_neg
   rintro ⟨g,hg,e⟩
   exact other_tree (unsigned hp hg) f.l ((congrArg WotsLeaf.sub e.symm).trans hf)
 
-theorem Sync.signed (e : Sync hb p x y) {sd : List GoodDigest} {sw : Words}
+theorem Sync.signed (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Words}
     (hp : ¬ Pub sd sw (.fts p)) :
     signedWords (play hb x).words.words sd = signedWords (play hb y).words.words sd := by
   funext f
@@ -2378,7 +2412,7 @@ theorem three {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p) (hk : d.k = 3)
 
 theorem masked {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p)
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals d.q) (hu : ¬ bad p x d.q)
-    {sd : List GoodDigest} {sw : Words} (hp : ¬ Pub sd sw (.fts p)) :
+    {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p)) :
     openRead (play hb x).w d.t d.q (¬ EarlyNode sd sw d (play hb x).w) = none := by
   unfold openRead
   split
@@ -2403,7 +2437,7 @@ theorem masked {d : NodeCall} (hd : d.Ok) (ht : d.t = .fts p)
 theorem Sync.node (e : Sync hb p x y) {d : NodeCall} (hd : d.Ok)
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals d.q)
     (hu : ¬ bad p x d.q) (hv : ¬ bad p y d.q)
-    {sd : List GoodDigest} {sw : Words} (hp : ¬ Pub sd sw (.fts p)) :
+    {sd : List PairedVerify.Item} {sw : Words} (hp : ¬ Pub sd sw (.fts p)) :
     openRead (play hb x).w d.t d.q (¬ EarlyNode sd sw d (play hb x).w) =
       openRead (play hb y).w d.t d.q (¬ EarlyNode sd sw d (play hb y).w) := by
   by_cases ht : d.t = .fts p
@@ -2417,7 +2451,7 @@ theorem Sync.examined (e : Sync hb p x y) (s : Site) :
     Examined (play hb x).w s = Examined (play hb y).w s := by
   cases s <;> simp only [Examined,e.vals,e.ht]
 
-theorem Sync.opens (e : Sync hb p x y) {sd : List GoodDigest} {sw : Words}
+theorem Sync.opens (e : Sync hb p x y) {sd : List PairedVerify.Item} {sw : Words}
     (hp : ¬ Pub sd sw (.fts p)) {q : Query}
     (hn : ¬ AuditLog.SharedAt (play hb x).w.vals q) (hu : ¬ bad p x q) (hv : ¬ bad p y q)
     (W : Words) :

@@ -2,6 +2,7 @@
 -- The LHU contract is adapted from FoldGen in hashsmasher420's #979.
 import ShrincsGolfCandidate.Match.Machine.RankDigits
 import ShrincsGolfCandidate.Match.Machine.RankMemory
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Pairs
 

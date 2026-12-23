@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelParams
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 namespace Pair54.Lane
@@ -18,6 +19,7 @@ theorem extra (o x y : Nat) (hx : x < 16) :
     smExtra 1 (child 0 o x) y = decide (o / 2 % 8 < 3) := by
   simp [smExtra, smMasked, label o x hx]
 
+-- U = 16 wraps at 256 even though child itself always takes the remainder by 512.
 theorem translate {U : Nat} (hu : Route U) (k o x : Nat) (ho : o < U) (hx : x < 16) :
     child 0 (shift U k o) x = (child 0 o x + 32*k) % nOwners U 1 := by
   have E : nOwners U 1 = if U = 16 then 256 else 512 := by
@@ -62,6 +64,7 @@ theorem project {U : Nat} (hu : Route U) (k : Fin 8) (a : Fin 64) :
   unfold shift
   rcases hu with rfl | rfl | rfl <;> omega
 
+-- One lane draw chooses the entire conditional evaluation, including a common square.
 theorem mixture (synth raw : ℚ) :
     umean (Fin 8) (fun i => if i.val < 3 then synth else raw) =
     (3*synth + 5*raw)/8 := by

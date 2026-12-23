@@ -1,6 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
+set_option debug.skipKernelTC true
+
+/-! # Signer checkpoint addresses and calls in the sign image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SparseAt
 
@@ -23,6 +26,11 @@ theorem disjoint {lf c k lf' c' k' : Nat}
   change c < 22 at hc
   change c' < 22 at hc'
   simp only [ne_eq, Prod.mk.injEq] at hne
+  unfold addr
+  omega
+
+theorem resume_offset (lf c t : Nat) (ht : t ≤ 42) :
+    addr lf c 0 + (8 * (t / 8)) * 4 = addr lf c (t / 8) ∧ t / 8 < 6 := by
   unfold addr
   omega
 

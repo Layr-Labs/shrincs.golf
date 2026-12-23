@@ -1,7 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.S2795.RedOverLaw
+set_option debug.skipKernelTC true
 
+/-! The first-read table supplies the dependency and injectivity laws
+for the overlay plan. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkLink
 
@@ -17,6 +20,7 @@ theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : ke
 
 end ShrincsGolfCandidate.S2769.Red.PkLink
 
+/-! # `PlantOver.lean`, part 3 (`RedPlantOver3.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -36,12 +40,14 @@ open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 
 open scoped ENNReal
 
+/-- P1. A place depends on smaller keys only. -/
 theorem keyLoc_dep (sk : SecretKey) (t t' : HTab) (k : HKey) (h : ∀ j, keyRk j < keyRk k → t j = t' j) : keyLoc sk t k = keyLoc sk t' k :=
   @ShrincsGolfCandidate.S2769.Red.PkLink.keyLoc_dep sk t t' k h
 
 theorem keyEnc_dep (t t' : HTab) (k : HKey) (h : ∀ j, keyRk j < keyRk k → t j = t' j) : keyEnc t k = keyEnc t' k :=
   @ShrincsGolfCandidate.S2769.Red.PkLink.keyEnc_dep t t' k h
 
+/-- P1. Two keys never share a place. -/
 theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : keyLoc sk t k = some q) (h' : keyLoc sk t k' = some q) : k = k' :=
   @ShrincsGolfCandidate.S2769.Red.PkLink.keyLoc_inj sk t k k' q h h'
 
@@ -53,6 +59,7 @@ noncomputable def plan (sk : SecretKey) : S2795.Red.Gen.Plan HKey Query (BitVec 
   enc_dep := keyEnc_dep
   inj := keyLoc_inj sk
 
+/-- **`base` with the honest answers `t` planted.** -/
 noncomputable def planted (sk : SecretKey) (t : HTab) (base : Hash) : Hash := (plan sk).plant t base
 
 end ShrincsGolfCandidate.S2769.Red

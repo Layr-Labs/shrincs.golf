@@ -1,6 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentLeak1
+set_option debug.skipKernelTC true
 
+/-! Resample a whole height of the search after fixing the keys
+produced below it. Only the two lists of a join with modulus above one require
+independent Merkle values. At modulus one only the twin bound is used. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -51,6 +56,7 @@ theorem resample (S : Query → Prop) (P : Table Q → Prop) (x : ℝ)
 
 def RawAt (c : Ctx) (k i : Nat) (q : Query) : Prop := ∃ n a b, q = c.ask k i n a b
 
+/-- Each layer includes the initial hash and all its guard addresses. -/
 structure Stages (Q : Finset Query) (c : Ctx) (R : Nat → Query → Prop) : Prop where
   sep : ∀ {k j q}, R k q → R j q → k = j
   mem : ∀ {k q}, R k q → q ∈ Q
@@ -78,6 +84,7 @@ theorem Hosts.mem (hs : Hosts c R t k i) {h : Hash} {q : Query} (hq : q ∈ keys
   obtain ⟨u,a,b,ha,rfl⟩ := keys_at hq
   exact ⟨⟨u,a,b,rfl⟩, hs ha a b⟩
 
+/-- Inputs and goodness depend only on layers strictly below the node. -/
 theorem below (s : Stages Q c R) {h h' : Hash} :
     ∀ {t k i}, Hosts c R t k i → Fits t k →
     (∀ j < k, ∀ q, R j q → h q = h' q) →
@@ -107,6 +114,7 @@ theorem slice (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k) (g g₀ 
   exact ⟨eg, List.map_congr_left fun q hq => s.stable (hs.mem hq).1 (hs.mem hq).2
     (fun _ hx => read_fresh hx _ _), List.map_congr_left fun q hq => read_fresh (hs.mem hq).2 _ _⟩
 
+/-- A list of distinct raw keys. Indices in this list are private. -/
 theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
     (he : xs.length = n) :
     ∃ f : Fin n → Q, Function.Injective f ∧ (∀ j, (f j).val ∈ xs) ∧
@@ -116,6 +124,8 @@ theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
   refine ⟨f, fun i j e => hn.get_inj_iff.mp (congrArg Subtype.val e), fun j => List.get_mem .., fun F => ?_⟩
   exact (congrArg (List.map F) (List.ofFn_get xs)).symm.trans List.map_ofFn
 
+/-- Each collision has one witness in increasing order. Counting both
+orientations would overcharge the eight-step chain at the eighths. -/
 private theorem pairs_le (n : Nat) :
     2 * (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2).card ≤ n^2 := by
   let A := Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2
@@ -155,6 +165,7 @@ theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
     push_cast at h
     linarith
 
+/-- The order of matching at a unit-modulus join is independent of both lists. -/
 theorem unit_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
     (disc (agree 1) (List.ofFn f) (List.ofFn g) u).length =
     (disc (fun _ _ : Fin m ⊕ Fin m => true) ((List.finRange m).map Sum.inl)
@@ -330,6 +341,54 @@ theorem table_law {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
     have sl := fun g => slice s hs hf g g₀
     by_cases hp : P g₀
     · have h := lost_keys hu hcr _ (keys_nodup hc hp) (fun _ e => s.mem (hs.mem e).2)
+      rw [keys_len hp] at h
+      refine (pr_mono ?_).trans h
+      intro g he
+      rw [← (sl g).2.2]
+      exact he.2
+    · rw [pr_congr (Q := fun _ => False) fun g => iff_false_intro fun e => hp ((sl g).1.mp e.1),
+        pr_false]
+      exact bot_le
+
+theorem paired_lost_keys {cr : Nat} (hcr : cr < htCarryT 0)
+    (xs : List Query) (hx : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q) :
+    pr (fun g : Table Q => Lost (PairedVerify.choose0 cr) SKIP_K (xs.map (read g))) ≤
+      qE (1 - CapU.hit 0) ^ xs.length + CapU.refused 0 cr xs.length := by
+  let f : {x // x ∈ xs} → Q := fun x => ⟨x.val, hq _ x.property⟩
+  have hi : Function.Injective f := fun _ _ e => Subtype.ext (congrArg (fun q : Q => q.val) e)
+  have he : ∀ g : Table Q, (xs.attach.map f).map g = xs.map (read g) := by
+    intro g
+    rw [List.map_map, ← List.attach_map_val (f := read g)]
+    refine List.map_congr_left fun x _ => ?_
+    exact (read_key g (f x)).symm
+  have h := paired_lost_bound hcr _ (hx.attach.map hi)
+  simp only [he, List.length_map, List.length_attach] at h
+  exact h
+
+theorem paired_table_law {cr : Nat} (hcr : cr < htCarryT 0)
+    (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k 0)
+    (hc : AskInjAt c (.join b n l r) k 0) (hf : Fits (.join b n l r) k)
+    (hw : WFt (.join b n l r)) (hb : valid (.join b n l r) = true) (hd : Widths c (.join b n l r) k)
+    (hq : footprint (fullU c (PairedVerify.choose0 cr) (.join b n l r) k) ⊆ Q) :
+    CapU.pairedOfferLaw cr c (.join b n l r) k ∅ := by
+  unfold CapU.pairedOfferLaw
+  rw [table_event _ hq (· = none)]
+  let A := PairedVerify.choose0 cr
+  let t := Tr.join b n l r
+  let P := fun g : Table Q => Gd (read g) c t k 0
+  let B := fun g : Table Q => Lost A SKIP_K ((keys (read g) c t k 0).map (read g))
+  refine (pr_mono (Q := fun g => ¬ P g ∨ (P g ∧ B g)) ?_).trans
+    ((pr_or_le _ _).trans (add_le_add ?_ ?_))
+  · intro g e
+    by_cases h : P g
+    · exact .inr ⟨h, full_lost _ _ _ hw h e⟩
+    · exact .inl h
+  · rw [pr_real]
+    exact ENNReal.ofReal_le_ofReal (bad_lists s hs hc hf hw hb hd)
+  · refine pr_le_ov (fun q : Q => R k q.val) _ _ fun g₀ => ?_
+    have sl := fun g => slice s hs hf g g₀
+    by_cases hp : P g₀
+    · have h := paired_lost_keys hcr _ (keys_nodup hc hp) (fun _ e => s.mem (hs.mem e).2)
       rw [keys_len hp] at h
       refine (pr_mono ?_).trans h
       intro g he

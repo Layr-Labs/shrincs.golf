@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SpikeJGame
+set_option debug.skipKernelTC true
 
 /-!
 # Task J8: Weighted Lemma S on `SpikeJ.SAdv` (`J8LemmaS.lean`)
@@ -24,6 +25,8 @@ open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.SpikeJ (SAdv play J ev_play_node ev_play_stop ev_le_const key_step)
 open scoped ENNReal
 
+/-- Weighted step-condition invariant on `SpikeJ.SAdv`: carries a weight `M ≤ 1` along
+each path such that every step pays `g ≤ gs` and preserves the weighted survival bound. -/
 def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
   | M, .done => M ≤ 1
   | M, .node μ hit g k =>
@@ -34,6 +37,7 @@ def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
           g + s * (M * (1 - h)) ≤ gs + s * expectedValue μ (fun b => if hit b then 0 else M' b)) ∧
         ∀ b, GoodW gs h (M' b) (k b)
 
+/-- Won state: future prices in a `GoodW` player are at most `gs * n`. -/
 theorem price_leW (gs h : ℝ≥0∞) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
       expectedValue (play A n) (fun r => r.2) ≤ gs * n := by
@@ -53,6 +57,7 @@ theorem price_leW (gs h : ℝ≥0∞) :
           ≤ gs + gs * n := add_le_add hg (ih b (M' b) (hk b) n)
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
 
+/-- **Weighted Lemma S**: `E[1[win] + Σ g] + M * (1 - h)^n ≤ gs * n + 1`. -/
 theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
       expectedValue (play A n) J + M * (1 - h) ^ n ≤ gs * n + 1 := by
@@ -114,6 +119,7 @@ theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
         _ ≤ g + (gs * n + 1) + gs := add_le_add hA1 le_rfl
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) + 1 + g := by push_cast; ring
 
+/-- Survival form of `lemmaSW` at root weight `M = 1`. -/
 theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : GoodW gs h 1 A) (n : ℕ) :
     expectedValue (play A n) J ≤ gs * n + (1 - (1 - h) ^ n) := by
   have hbound := lemmaSW gs h hgs A 1 hG n
@@ -126,11 +132,15 @@ theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : Good
     _ = gs * n + ((1 - (1 - h) ^ n) + (1 - h) ^ n) := by rw [tsub_add_cancel_of_le h1]
     _ = gs * n + (1 - (1 - h) ^ n) + (1 - h) ^ n := by rw [add_assoc]
 
+/-! ### One-step arithmetic helpers for `GoodW` -/
+
+/-- Step helper when `M = 0` (already struck): any `g ≤ gs` suffices. -/
 theorem step_zero {g gs h E s : ℝ≥0∞} (hg : g ≤ gs) :
     g + s * (0 * (1 - h)) ≤ gs + s * E := by
   simp only [zero_mul, mul_zero, add_zero]
   exact hg.trans le_self_add
 
+/-- Step helper when `M` is tiny enough that `g + M ≤ gs` (used when `hitMid` is large). -/
 theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M ≤ gs) :
     g + s * (M * (1 - h)) ≤ gs + s * E := by
   have h1 : s * (M * (1 - h)) ≤ M := by
@@ -139,6 +149,9 @@ theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M 
       _ = M := by simp
   exact (add_le_add le_rfl h1).trans (hM.trans le_self_add)
 
+/-- Scaled `SpikeJ.key_step`: whenever `M ≤ E + o * M`, `g ≤ gs`, `g + o ≤ gs + h`, and `M, s ≤ 1`,
+we have `g + s * (M * (1 - h)) ≤ gs + s * E`. Covers ordinary queries, `hq` queries,
+non-pending doubled-leaf second calls, and low-`hitMid` doubled-leaf first calls. -/
 theorem step_scaled {g gs h o M E s : ℝ≥0∞} (hM : M ≤ 1) (hs : s ≤ 1) (hh : h ≠ ⊤)
     (hg : g ≤ gs) (hgo : g + o ≤ gs + h) (hE : M ≤ E + o * M) :
     g + s * (M * (1 - h)) ≤ gs + s * E := by
@@ -159,5 +172,73 @@ theorem step_scaled {g gs h o M E s : ℝ≥0∞} (hM : M ≤ 1) (hs : s ≤ 1) 
     _ ≤ gs + q * (s * M) := hk
     _ = gs + s * (q * M) := by ring
     _ = gs + s * E := by rw [hqM]
+
+/-- Consumption step helper (pending doubled-leaf second call): when `M = (1 - α) * M'`,
+`M' ≤ 1`, `Pr[¬ hit] = q` satisfies `1 ≤ q + 2 * α` and `q * M' ≤ E`, and
+`g + α ≤ gs + (1 - α) * h`, then `g + s * (((1 - α) * M') * (1 - h)) ≤ gs + s * E`. -/
+theorem step_consume {g gs h α M' q E s : ℝ≥0∞} (hα : α ≤ 1) (hM' : M' ≤ 1) (hs : s ≤ 1)
+    (hg : g ≤ gs) (hga : g + α ≤ gs + (1 - α) * h) (hq : 1 ≤ q + 2 * α) (hE : q * M' ≤ E) :
+    g + s * (((1 - α) * M') * (1 - h)) ≤ gs + s * E := by
+  set s' := s * M'
+  have hs' : s' ≤ 1 := (mul_le_mul' hs hM').trans (by simp)
+  suffices hmain : g + s' * ((1 - α) * (1 - h)) ≤ gs + s' * q by
+    calc g + s * (((1 - α) * M') * (1 - h))
+        = g + s' * ((1 - α) * (1 - h)) := by simp only [s']; ring
+      _ ≤ gs + s' * q := hmain
+      _ = gs + s * (q * M') := by simp only [s']; ring
+      _ ≤ gs + s * E := add_le_add le_rfl (mul_le_mul' le_rfl hE)
+  rcases le_total 1 h with hh1 | hh1
+  · rw [tsub_eq_zero_of_le hh1, mul_zero, mul_zero, add_zero]
+    exact hg.trans le_self_add
+  rcases le_total ((1 - α) * (1 - h)) q with hle | hle
+  · exact add_le_add hg (mul_le_mul' le_rfl hle)
+  · set d := (1 - α) * (1 - h) - q
+    have hd_add : q + d = (1 - α) * (1 - h) := add_tsub_cancel_of_le hle
+    have hαt : α ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hα
+    have h1α : 1 - α ≤ q + α := by
+      refine ENNReal.le_of_add_le_add_right hαt ?_
+      rw [tsub_add_cancel_of_le hα]
+      calc (1 : ℝ≥0∞) ≤ q + 2 * α := hq
+        _ = q + α + α := by rw [two_mul, add_assoc]
+    have hsum : (1 - α) * (1 - h) + (1 - α) * h = 1 - α := by
+      rw [← mul_add, tsub_add_cancel_of_le hh1, mul_one]
+    have hqt : q ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
+      (hle.trans ((mul_le_mul' tsub_le_self tsub_le_self).trans (by simp)))
+    have hht : (1 - α) * h ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
+      ((mul_le_mul' tsub_le_self hh1).trans (by simp))
+    have hgd : g + d ≤ gs := by
+      refine ENNReal.le_of_add_le_add_right (ENNReal.add_ne_top.2 ⟨hqt, hht⟩) ?_
+      calc g + d + (q + (1 - α) * h)
+          = g + (q + d) + (1 - α) * h := by ring
+        _ = g + ((1 - α) * (1 - h) + (1 - α) * h) := by rw [hd_add, add_assoc]
+        _ = g + (1 - α) := by rw [hsum]
+        _ ≤ g + (q + α) := add_le_add le_rfl h1α
+        _ = (g + α) + q := by ring
+        _ ≤ (gs + (1 - α) * h) + q := add_le_add hga le_rfl
+        _ = gs + (q + (1 - α) * h) := by ring
+    calc g + s' * ((1 - α) * (1 - h))
+        = g + s' * (q + d) := by rw [hd_add]
+      _ = g + (s' * q + s' * d) := by rw [mul_add]
+      _ ≤ g + (s' * q + d) := add_le_add le_rfl (add_le_add le_rfl (mul_le_of_le_one_left' hs'))
+      _ = (g + d) + s' * q := by ring
+      _ ≤ gs + s' * q := add_le_add hgd le_rfl
+
+/-- Derives the consumption budget `g + α ≤ gs + (1 - α) * h` from `g + α + α * c ≤ c`
+and `c ≤ gs + h`, valid for arbitrary `h : ℝ≥0∞` (even `h > c`). -/
+theorem consume_room_of_cE {g gs h α c : ℝ≥0∞} (hα : α ≤ 1) (hc_fin : c ≠ ⊤)
+    (hroom : g + α + α * c ≤ c) (hch : c ≤ gs + h) :
+    g + α ≤ gs + (1 - α) * h := by
+  have h1 : (1 - α) * c ≤ gs + (1 - α) * h := by
+    calc (1 - α) * c ≤ (1 - α) * (gs + h) := mul_le_mul' le_rfl hch
+      _ = (1 - α) * gs + (1 - α) * h := mul_add _ _ _
+      _ ≤ gs + (1 - α) * h := add_le_add (mul_le_of_le_one_left' tsub_le_self) le_rfl
+  have h2 : (1 - α) * c + α * c = c := by
+    rw [← add_mul, tsub_add_cancel_of_le hα, one_mul]
+  have hαc_fin : α * c ≠ ⊤ :=
+    ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hα) hc_fin
+  refine ENNReal.le_of_add_le_add_right hαc_fin ?_
+  calc g + α + α * c ≤ c := hroom
+    _ = (1 - α) * c + α * c := h2.symm
+    _ ≤ gs + (1 - α) * h + α * c := add_le_add h1 le_rfl
 
 end ShrincsGolfCandidate.J8

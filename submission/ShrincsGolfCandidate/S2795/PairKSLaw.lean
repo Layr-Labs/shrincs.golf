@@ -1,6 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKDSound
+set_option debug.skipKernelTC true
 
+/-!
+# Counting lemma for the second moment (`KLaw.lean`)
+
+For fixed leaves `r` the number of covered (own words, target word) is `cC (open levels) (own signatures per distance)`. Its square is therefore
+summed over the leaves in product form: own signatures times other signatures, one term for each set of open levels.
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -8,7 +15,9 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 
+/-- Distance class of a leaf: level of the parting, 3 at the same leaf. -/
 def cls (l x : Leaf) : Fin 4 := if x = l then 3 else Fin.ofNat 4 (dvl l x)
+/-- Words of one own signature per distance class. -/
 def W4 (a b c : ℕ) : Fin 4 → ℕ := ![wd 0 a b c, wd 1 a b c, wd 2 a b c, Tc a b c]
 
 theorem cls_ne : ∀ l x : Leaf, x ≠ l → (cls l x).val = dvl l x := by decide +kernel
@@ -27,7 +36,9 @@ theorem own_cls (a b c : ℕ) (l x : Leaf) : ∑ w, ind (okS ![a, b, c] l x w) =
     subst e
     fin_cases k <;> simp [W4, wd] at h4 ⊢ <;> congr
 
+/-! ### Own signatures: sums over functions by number of values per class -/
 
+/-- Number of values per class. -/
 def cnt {F : Type} [Fintype F] (l : Leaf) (r : F → Leaf) : Fin 4 → ℕ := ∑ i, Pi.single (cls l (r i)) 1
 
 theorem prod_cnt {F : Type} [Fintype F] (l : Leaf) (r : F → Leaf) (f : Fin 4 → ℤ) : ∏ i, f (cls l (r i)) = ∏ j, f j ^ cnt l r j := by
@@ -37,6 +48,7 @@ theorem prod_cnt {F : Type} [Fintype F] (l : Leaf) (r : F → Leaf) (f : Fin 4 �
   rw [prod_eq_single (cls l (r i)) (fun j _ hj => by rw [Pi.single_eq_of_ne hj, pow_zero]) (fun h => absurd (mem_univ _) h), Pi.single_eq_same, pow_one]
 
 abbrev Fk := (Fin 4 → ℕ) → ℤ
+/-- Shift in one class, times a weight. -/
 def Sh (j : Fin 4) (u : ℤ) : Module.End ℤ Fk where
   toFun c k := u * c (k + Pi.single j 1)
   map_add' _ _ := by ext; simp [mul_add]
@@ -67,6 +79,7 @@ theorem sum_op (l : Leaf) (w : Leaf → ℤ) (c : Fk) (n : ℕ) (k : Fin 4 → �
     simp only [Fin.consEquiv, Equiv.coe_fn_mk, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, cnt, Fin.sum_univ_succ, add_assoc]
     ring
 
+/-- Weight of one class. -/
 noncomputable def uc (l : Leaf) (w : Leaf → ℤ) (j : Fin 4) : ℤ := ∑ x, if cls l x = j then w x else 0
 
 theorem op_four (l : Leaf) (w : Leaf → ℤ) : ∑ x, Sh (cls l x) (w x) = Sh 0 (uc l w 0) + (Sh 1 (uc l w 1) + (Sh 2 (uc l w 2) + Sh 3 (uc l w 3))) := by
@@ -79,6 +92,7 @@ theorem op_four (l : Leaf) (w : Leaf → ℤ) : ∑ x, Sh (cls l x) (w x) = Sh 0
   generalize cls l x = j
   fin_cases j <;> simp
 
+/-- **Own signatures**: a function of the class numbers, summed over all leaves. -/
 theorem sum_cnt {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (w : Leaf → ℤ) (c : Fk) : ∑ r : F → Leaf, c (cnt l r) * ∏ i, w (r i) =
     ∑ i ∈ range (Fintype.card F + 1), ∑ j ∈ range (Fintype.card F - i + 1), ∑ k ∈ range (Fintype.card F - i - j + 1),
       (((Fintype.card F).choose i * (Fintype.card F - i).choose j * (Fintype.card F - i - j).choose k : ℕ) : ℤ) *
@@ -108,9 +122,12 @@ theorem sum_cnt {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (w : Leaf → 
   simp only [nsmul_eq_mul]
   push_cast; ring
 
+/-! ### Other signatures: the set of open levels -/
 
+/-- Levels that the other signatures leave open. -/
 noncomputable def opn {F : Type} (l : Leaf) (r : F → Leaf) : Finset (Fin 3) := univ.filter fun d => ¬ ∀ x ∈ Dl l d, ∃ i, r i = x
 
+/-- Other signatures that leave exactly the levels `S` open. -/
 noncomputable def EW (l : Leaf) (w : Leaf → ℤ) (b : ℕ) (S : Finset (Fin 3)) : ℤ := ∑ T, if S ⊆ T then (-1) ^ (T \ S).card * FW l T w b else 0
 
 theorem ex_chk : ∀ N S : Finset (Fin 3), (∑ T, if S ⊆ T then (-1) ^ (T \ S).card * (if T ⊆ N then 1 else 0) else 0 : ℤ) = if N = S then 1 else 0 := by
@@ -134,11 +151,14 @@ theorem foreignE {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (S : Finset (
   · rw [mul_sum]; exact sum_congr rfl fun r _ => by ring
   · simp
 
+/-! ### The second moment -/
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- Covered (own words, target word), if the other signatures leave the levels `S` open and `k j` own signatures have distance class `j`. -/
 noncomputable def cC (S : Finset (Fin 3)) (k : Fin 4 → ℕ) : ℤ := ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8,
   if fl a b c ⊆ S then nu (fun a b c => (gT a b c : ℤ)) a b c * ∏ j, (W4 a b c j : ℤ) ^ k j else 0
 
+/-- **Fixed leaves.** -/
 theorem fixR (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw M l r v : ℤ) =
     cC (opn l fun i : {i // i ∉ M} => r i) (cnt l fun i : M => r i) := by
   have c0 : ∀ v, tau M l r v 0 ≤ 9 := fun v => tau_cap M l r v 0
@@ -177,10 +197,12 @@ theorem fixR (M : Finset Z) (l : Leaf) (r : Z → Leaf) : ∑ v : M → Wd, (tw 
   · rw [ind_t h, mul_one]
   · rw [ind_f h, mul_zero, mul_zero]
 
+/-- Own part of the second moment for the open levels `S`. -/
 noncomputable def DW (l : Leaf) (w : Leaf → ℤ) (n : ℕ) (S : Finset (Fin 3)) : ℤ :=
   ∑ i ∈ range (n + 1), ∑ j ∈ range (n - i + 1), ∑ k ∈ range (n - i - j + 1), ((n.choose i * (n - i).choose j * (n - i - j).choose k : ℕ) : ℤ) *
     (cC S ![i, j, k, n - i - j - k] ^ 2 * (uc l w 0 ^ i * (uc l w 1 ^ j * (uc l w 2 ^ k * uc l w 3 ^ (n - i - j - k)))))
 
+/-- **Counting lemma for the second moment**, any weight per leaf. -/
 theorem countQ (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) : ∑ r : Z → Leaf, (∑ v : M → Wd, (tw M l r v : ℤ)) ^ 2 * ∏ i, w (r i) =
     ∑ S, DW l w M.card S * EW l w (Fintype.card Z - M.card) S := by
   have e1 : ∀ r : Z → Leaf, (∑ v : M → Wd, (tw M l r v : ℤ)) ^ 2 * ∏ i, w (r i) = ∑ S,

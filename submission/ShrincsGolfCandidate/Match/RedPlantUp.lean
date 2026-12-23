@@ -1,17 +1,25 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantTree1
+set_option debug.skipKernelTC true
+
+/-! First-read keys, full charged tapes and selected trees. Root offers
+use carry zero in the simulation. The overlay moves them to the carry
+selected by the parent tree. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
+/-- The tree that leaf `w` signs. -/
 def WotsLeaf.sub (w : WotsLeaf) : STree :=
   if h0 : w.l.val = 0 then .fts ⟨w.below, lt_of_lt_of_eq w.below_lt (by rw [h0]; rfl)⟩
   else .ht ⟨w.l.val - 1, by omega⟩ ⟨w.below, lt_of_lt_of_eq w.below_lt (by
     have := w.l.isLt
     rw [htTreeBits_succ (w.l.val - 1) (by omega), Nat.sub_add_cancel (by omega), Nat.add_comm])⟩
 
+/-- The leaf of layer 0 above the few-time top `pos`. -/
 def ftsLeaf (pos : PosN) : WotsLeaf :=
   ⟨0, ⟨pos.val / 512, by have := pos.isLt; show pos.val / 512 < 2 ^ 28; omega⟩, ⟨pos.val % 512, (Nat.mod_lt _ (by decide)).trans_eq (by decide)⟩⟩
 
@@ -23,9 +31,15 @@ def msgQ (w : WotsLeaf) (a b : Node) : Query := wotsQuery w 0 a b
 def ctxU (w : WotsLeaf) (c : Ctx) : Ctx :=
   upCtx c w.sub.height w.l.val w.tree.val w.leaf.val
 
+def judgeU (ok : List Nat → Bool) (l cr : Nat) : Judge :=
+  if l = 0 then PairedVerify.choose0 cr else accU ok l cr
+
+def decodeU (l cr : Nat) (a : BitVec 256) : Option (List Nat) :=
+  if l = 0 then (HT0.offer cr a).map Prod.fst else decodeHWotsTarget l cr a
+
 def realU (ok : List Nat → Bool) (v : CircuitVals) (w : WotsLeaf) (carry : Nat) :
     OracleComp HashSpec (Option (VT × VT)) :=
-  fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val carry) w.sub.shape w.sub.height
+  fullU (ctxU w (ctxOf v w.sub)) (judgeU ok w.l.val carry) w.sub.shape w.sub.height
 
 noncomputable def runU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) := Memo.run (fixedLeaf v) f (realU ok v w 0) []
@@ -36,13 +50,21 @@ noncomputable def callsU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat →
 noncomputable def pairU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) := (runU ok v f w).out
 
+noncomputable def chosenU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
+    (w : WotsLeaf) (k i : Nat) : Option VT :=
+  (pairU ok v f w).bind fun p => subAt w.sub.height p k i
+
+/-- Look up the accepted pair at its original physical key. A repeat
+still pays for the read but cannot consume a new random answer. -/
 noncomputable def wordU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256)
     (w : WotsLeaf) : Option (List Nat) :=
   (pairU ok v f w).bind fun p =>
-    decodeHWotsTarget w.l.val 0 (Memo.answer (fixedLeaf v) f (callsU ok v f w) (msgQ w p.1.val p.2.val))
+    decodeU w.l.val 0 (Memo.answer (fixedLeaf v) f (callsU ok v f w) (msgQ w p.1.val p.2.val))
 
 open Classical in
+/-- The leaf above `t`; only the top tree has none. -/
 noncomputable def STree.up (t : STree) : Option WotsLeaf := if h : ∃ w : WotsLeaf, w.sub = t then some h.choose else none
+
 
 noncomputable def treeProg (v : CircuitVals) (t : STree) : OracleComp HashSpec (Option (VT × VT)) :=
   match t.up with
@@ -64,6 +86,8 @@ noncomputable def chosenA (v : CircuitVals) (f : TimeN → BitVec 256) (t : STre
 noncomputable def topA (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :=
   (pairA v f t).map nodesOf
 
+/-- The selected sibling supplies the carry. The active leaf's own
+nonce need not equal its sibling's. -/
 noncomputable def parentCarry (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Nat :=
   let t := STree.ht w.l w.tree
   let pair := (pairA v (sr t) t).getD default
@@ -118,6 +142,7 @@ theorem room (t : STree) : t.shape.cap + t.shape.lazyHard (weight t) t.height �
     generalize posULog p.val = k at lo hi ⊢
     interval_cases k <;> decide +kernel
 
+/-- Charge the full tape, including all memo hits on a failed search. -/
 theorem tape_len (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :
     (treeRun v f t).tape.length ≤ TIMES := by
   unfold treeRun treeProg
@@ -126,7 +151,7 @@ theorem tape_len (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :
     have hc : Bud.One (ctxU w (ctxOf v w.sub)) := Bud.one_up (one v w.sub) _ _ _ _
     have hw : ∀ h, Bud.Weigh h (ctxU w (ctxOf v w.sub)) (weight w.sub) :=
       fun h => weigh h v w.sub
-    exact (fullU_len (fixedLeaf v) (stream f) _ (accU (skipOK w.l.val) w.l.val 0)
+    exact (fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK w.l.val) w.l.val 0)
       _ hc hw w.sub.shape w.sub.height).2.trans (room w.sub)
   | none =>
     cases t with

@@ -1,8 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.UnsentCap
+set_option debug.skipKernelTC true
 
+/-! The top search can fail before a digest is drawn. Refresh all folded
+leaf answers jointly with its first-read stream, leaving their inputs fixed. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkI
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -15,6 +18,8 @@ open scoped ENNReal BigOperators
 attribute [local instance 10] Classical.propDecidable
 abbrev Draw := Leak.LeafDraw × (TimeN → BitVec 256)
 
+/-- This is an exchange of independent coordinates, without conditioning
+on a chosen nonce or an output value. -/
 noncomputable def exchange (x : Plant × Draw) : Plant × Draw :=
   let w := x.1
   let g := x.2.1

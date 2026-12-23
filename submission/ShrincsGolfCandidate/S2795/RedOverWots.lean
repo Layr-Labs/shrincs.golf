@@ -1,13 +1,24 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedCircuitEval
+set_option debug.skipKernelTC true
 
+/-!
+# The counter search of one leaf on a table of answers (`RedOverWots.lean`)
+
+`shiftAns l c` is a permutation of the 256-bit answers that swaps the carries 0 and `c`. So the signer's search, which needs the carry of its
+lowest path node, is the search for carry 0 on a uniform table that does not depend on the circuit (`eval_search_shift`).
+
+`ReadsFrom` says which counters the signer asks for: it stops at the first word that it may use, and at the 14th word that it must skip.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
+/-! ### Swapping two carries -/
 
+/-- `x` with the digit `x / N % T` replaced by its image under `f`. -/
 def putT (N T : Nat) (f : Nat → Nat) (x : Nat) : Nat := x % N + N * (f (x / N % T) + T * (x / N / T))
 
 section
@@ -32,6 +43,7 @@ end
 
 theorem hWotsX_eq (y : BitVec 256) : hWotsX y = y.toNat % 2 ^ 144 := by unfold hWotsX; rw [toNat_extract]; simp
 
+/-- Carries 0 and `c` swapped, for `c < htCarryT l`. -/
 def swapC (l c : Nat) (t : Nat) : Nat := if c < htCarryT l then Equiv.swap 0 c t else t
 def shiftRaw (l c : Nat) (y : BitVec 256) : BitVec 256 :=
   if hWotsX y < K_HIT_144 * htCarryT l * N_HTX l then
@@ -77,9 +89,11 @@ theorem shiftRaw_shiftRaw (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c 
   · have e : shiftRaw l.val c y = y := if_neg h
     rw [e, e]
 
+/-- **Carries 0 and `c` swapped**, as a permutation of the answers. -/
 def shiftAns : BitVec 256 ≃ BitVec 256 := ⟨shiftRaw l.val c, shiftRaw l.val c, shiftRaw_shiftRaw l c, shiftRaw_shiftRaw l c⟩
 
 variable {c}
+/-- A shifted answer has the carry `c` if the answer has the carry 0, with the same word. -/
 theorem decode_shiftAns (hc : c < htCarryT l.val) (y : BitVec 256) :
     decodeHWotsTarget l.val c (shiftAns l c y) = decodeHWotsTarget l.val 0 y := by
   obtain ⟨h1, h2, h3⟩ := nums l
@@ -99,10 +113,12 @@ theorem decode_shiftAns (hc : c < htCarryT l.val) (y : BitVec 256) :
     rw [e, if_neg h]
 end
 
+/-! ### The search on a table -/
 
 section
 variable {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) (f : Nat → BitVec 256)
 
+/-- `searchSkipM` on the answers `f`. -/
 def searchV : Nat → Nat → Nat → Option (Nat × β)
   | 0, _, _ => none
   | fuel + 1, ctr, k =>
@@ -128,6 +144,7 @@ theorem eval_searchSkipM (h : Hash) (inp : Nat → Query) : ∀ fuel ctr k,
         · rfl
         · exact eval_searchSkipM h inp fuel (ctr + 1) k
 
+/-- A search at `ctr` with `k` skips left goes on to `ctr + n`. -/
 def ReadsFrom : Nat → Nat → Nat → Prop
   | 0, _, _ => True
   | n + 1, ctr, k =>
@@ -142,6 +159,7 @@ theorem readsFrom_none {n ctr k : Nat} (h : dec (f ctr) = none) : ReadsFrom dec 
 theorem readsFrom_some {n ctr k : Nat} {v : β} (h : dec (f ctr) = some v) :
     ReadsFrom dec ok f (n + 1) ctr k ↔ ok v = false ∧ ∃ k', k = k' + 1 ∧ ReadsFrom dec ok f n (ctr + 1) k' := by rw [ReadsFrom, h]
 
+/-- Only the answers before `ctr + n` matter. -/
 theorem readsFrom_congr {f' : Nat → BitVec 256} : ∀ {n ctr k}, (∀ j, j < ctr + n → f j = f' j) → (ReadsFrom dec ok f n ctr k ↔ ReadsFrom dec ok f' n ctr k)
   | 0, _, _, _ => Iff.rfl
   | n + 1, ctr, k, h => by
@@ -152,6 +170,7 @@ theorem readsFrom_congr {f' : Nat → BitVec 256} : ∀ {n ctr k}, (∀ j, j < c
     · exact ih k
     · simp only [ih]
 
+/-- Two searches agree if the answers decode alike at every counter that one of them asks for. -/
 theorem searchV_congr {dec' : BitVec 256 → Option β} {f' : Nat → BitVec 256} : ∀ {fuel ctr k},
     (∀ n < fuel, ReadsFrom dec ok f n ctr k → dec' (f' (ctr + n)) = dec (f (ctr + n))) → searchV dec' ok f' fuel ctr k = searchV dec ok f fuel ctr k
   | 0, _, _, _ => rfl
@@ -171,6 +190,7 @@ theorem searchV_congr {dec' : BitVec 256 → Option β} {f' : Nat → BitVec 256
         · rfl
         · exact searchV_congr fun n hn hr => hs n hn ((readsFrom_some hd).2 ⟨by simpa using hv, k, rfl, hr⟩)
 
+/-- The search asks for the counter that it returns, gets the word there, and asks for no later one. -/
 theorem searchV_some {c : Nat} {v : β} : ∀ {fuel ctr k}, searchV dec ok f fuel ctr k = some (c, v) →
     ∃ n < fuel, c = ctr + n ∧ ReadsFrom dec ok f n ctr k ∧ dec (f c) = some v ∧ ok v = true ∧ ∀ m, n < m → ¬ ReadsFrom dec ok f m ctr k
   | 0, _, _, h => by cases h

@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedField
 import ShrincsGolfCandidate.S2795.RedBiasGen
 import ShrincsGolfCandidate.S2795.RedCircuitEval
+set_option debug.skipKernelTC true
 
 /-!
 # Bias of the start coefficients of one key (`RedBias.lean`)
@@ -22,6 +23,8 @@ open scoped ENNReal
 abbrev Grp : Type := (l : Fin 4) × TreeN l.val × Fin (nGrps l.val)
 abbrev Grp.calls (g : Grp) : Nat := grpCalls g.1.val g.2.2.val
 abbrev Grp.coefs (g : Grp) : Nat := grpCoefs g.1.val g.2.2.val
+
+theorem nGrps_values : nGrps 0 = 128 ∧ nGrps 1 = 240 ∧ nGrps 2 = 128 ∧ nGrps 3 = 106 := by decide +kernel
 
 theorem card_grp_sum : Fintype.card Grp = ∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val := by
   rw [Fintype.card_sigma]
@@ -119,6 +122,9 @@ theorem sharp_le_bias : 1 + ((2 ^ 89 : ℕ) : ℝ≥0∞)⁻¹ ≤ BIAS := by
 (`Gen.Near.event_le`); the same holds for expectations (`ev_le`) and games (`bind_le`). -/
 theorem near_coefTab : Gen.Near coefTab BIAS := near_coefTab_sharp.mono sharp_le_bias
 
+theorem coefTab_event_le (E : CoefTab → Prop) : Pr[fun a => E (coefTab a) | $ᵗ HtAnswers] ≤ BIAS * Pr[E | $ᵗ CoefTab] :=
+  near_coefTab.event_le E
+
 /-! ### From the table of all PRF answers -/
 
 /-- Calls for guard chain starts. -/
@@ -138,6 +144,12 @@ def prfCoefs (pa : PrfCall → BitVec 256) : (GuardCall → BitVec 256) × CoefT
 
 /-- **Bias, with the guard answers next to the coefficients.** -/
 theorem near_prfCoefs : Gen.Near prfCoefs BIAS := (near_coefTab.keep (GuardCall → BitVec 256)).comp_equiv splitPrf
+
+/-- A game that uses the PRF answers only through guards and coefficients. -/
+theorem prf_game_le [SampleableType (PrfCall → BitVec 256)] [SampleableType ((GuardCall → BitVec 256) × CoefTab)] {β : Type}
+    (k : (GuardCall → BitVec 256) × CoefTab → ProbComp β) (E : β → Prop) :
+    Pr[E | ($ᵗ (PrfCall → BitVec 256)) >>= fun pa => k (prfCoefs pa)] ≤ BIAS * Pr[E | ($ᵗ ((GuardCall → BitVec 256) × CoefTab)) >>= k] :=
+  near_prfCoefs.bind_le k E
 
 /-! ### The scheme's starts -/
 

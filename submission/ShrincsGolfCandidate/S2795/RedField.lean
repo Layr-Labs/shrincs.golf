@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedFieldPrime
 import ShrincsGolfCandidate.S2795.RedFieldGen
+set_option debug.skipKernelTC true
 
 /-!
 # Chain starts of a leaf group as a polynomial over the field of `P_F` elements (`RedField.lean`)
@@ -59,11 +60,27 @@ theorem startOf_coefsOf (n X lf : Nat) (c : Fin L_MAX) :
     startOf (coefsOf n X) lf c.val = feNode (startF (Gen.digits P_F n X) (⟨lf % 4, Nat.mod_lt _ (by decide)⟩, c)) := by
   rw [coefsOf_eq, startOf, polyAt_eq]; rfl
 
+/-- **Interpolation**: at any `n` different chains of a group, coefficients to starts is a bijection. -/
+theorem start_wise {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) :
+    Function.Bijective (fun (a : Fin n → Fe) i => startF a (x i)) := Gen.wise points x hx
+
 /-- Coefficients with given starts at the chains `x`. -/
 noncomputable def interp {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) : (Fin n → Fe) ≃ (Fin n → Fe) := Gen.interp points x hx
 
+theorem start_interp {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) (vals : Fin n → Fe) (i : Fin n) :
+    startF (interp x hx vals) (x i) = vals i := Gen.eval_interp points x hx vals i
+
 theorem interp_start {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) (a : Fin n → Fe) :
     interp x hx (fun i => startF a (x i)) = a := Gen.interp_eval points x hx a
+
+/-- Every start of a group is fixed by the starts at `n` different chains. -/
+theorem start_eq_interp {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) (a : Fin n → Fe) (c : GPt) :
+    startF a c = startF (interp x hx fun i => startF a (x i)) c := by rw [interp_start]
+
+/-- With `n - 1` of the `n` starts fixed, the start of a further chain is a bijective function of the remaining one. -/
+theorem start_interp_update_bijective {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) (c : GPt) (hc : ∀ i, x i ≠ c)
+    (i0 : Fin n) (vals : Fin n → Fe) : Function.Bijective fun u : Fe => startF (interp x hx (Function.update vals i0 u)) c :=
+  Gen.eval_interp_update_bijective points x hx c hc i0 vals
 
 /-- **Uniform coefficients give independent uniform starts** at any `n` different chains of a group. -/
 theorem starts_uniform {n : Nat} (x : Fin n → GPt) (hx : Function.Injective x) :

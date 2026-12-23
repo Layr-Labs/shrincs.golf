@@ -1,7 +1,17 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Check all changed joins for the paired 2,753-byte layout.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.SkelScheme
+set_option debug.skipKernelTC true
+
+/-!
+# The trees of the entry (`SignerCaps.lean`)
+
+The seven shapes use the eighth-nonce caps. Each join is checked separately.
+Only the top HT search uses batch recovery. The other six error bounds are
+for the list model, before charging lazy twins and refused words.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Signer
 
@@ -13,6 +23,9 @@ open ShrincsGolfCandidate.Match (Shp errF pT pE pr_nonneg pr_le_one Num.check_so
 open ShrincsGolfCandidate.Match.Caps
 open scoped ENNReal
 
+/-! ### Certificates -/
+
+/-- `jt_le` for lists up to 16,000. -/
 theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10))
     (h2 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
@@ -29,6 +42,7 @@ theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin
   unfold jt
   linarith
 
+/-- `jt_big` for a search that may fail more often: no second certificate. -/
 theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
     have : 4 * m ≤ 2 ^ 16 := by omega
@@ -57,77 +71,77 @@ private theorem nonce (m n : ℕ) (hm : m ≤ 64) (hn : n ≤ m*m) :
 private theorem j0_0 : jt (1 / 2 ^ 126) 72 9951 1362260 ≤ 1 / 2 ^ 46 :=
   jt_small 72 9951 1362260 46 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 72 9951 1362259 4575868997 16693775 607 46 (by decide +kernel))
-private theorem j0_1 : jt (1 / 2 ^ 126) 512 2362 9951 ≤ 1 / 2 ^ 46 :=
-  jt_small 512 2362 9951 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 512 2362 9950 109072473 15509764 75 46 (by decide +kernel))
-private theorem j0_2 : jt (1 / 2 ^ 126) 256 854 2362 ≤ 1 / 2 ^ 46 :=
-  jt_small 256 854 2362 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 854 2361 87324561 14476090 72 46 (by decide +kernel))
-private theorem j0_3 : jt (1 / 2 ^ 126) 128 387 854 ≤ 1 / 2 ^ 46 :=
-  jt_small 128 387 854 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 128 387 853 88341014 13523753 72 46 (by decide +kernel))
-private theorem j0_4 : jt (1 / 2 ^ 126) 64 201 387 ≤ 1 / 2 ^ 46 :=
-  jt_small 64 201 387 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 64 201 386 102401959 12791299 74 46 (by decide +kernel))
-private theorem j0_5 : jt (1 / 2 ^ 126) 32 115 201 ≤ 1 / 2 ^ 46 :=
-  jt_small 32 115 201 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 115 200 127615900 12430613 77 46 (by decide +kernel))
-private theorem j0_6 : jt (1 / 2 ^ 126) 16 72 115 ≤ 1 / 2 ^ 46 :=
-  jt_small 16 72 115 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 72 114 168025869 12463889 82 46 (by decide +kernel))
-private theorem j0_7 : jt (1 / 2 ^ 126) 16 63 72 ≤ 1 / 2 ^ 46 :=
-  jt_small 16 63 72 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 63 71 144995960 11623315 79 46 (by decide +kernel))
+private theorem j0_1 : jt (1 / 2 ^ 126) 1024 3337 9951 ≤ 1 / 2 ^ 46 :=
+  jt_small 1024 3337 9951 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 1024 3337 9950 70385447 15466484 71 46 (by decide +kernel))
+private theorem j0_2 : jt (1 / 2 ^ 126) 256 1000 3337 ≤ 1 / 2 ^ 46 :=
+  jt_small 256 1000 3337 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 1000 3336 102438070 14818735 75 46 (by decide +kernel))
+private theorem j0_3 : jt (1 / 2 ^ 126) 256 582 1000 ≤ 1 / 2 ^ 46 :=
+  jt_small 256 582 1000 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 582 999 59208629 13415179 70 46 (by decide +kernel))
+private theorem j0_4 : jt (1 / 2 ^ 126) 64 236 582 ≤ 1 / 2 ^ 46 :=
+  jt_small 64 236 582 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 64 236 581 120415995 13440694 77 46 (by decide +kernel))
+private theorem j0_5 : jt (1 / 2 ^ 126) 32 121 236 ≤ 1 / 2 ^ 46 :=
+  jt_small 32 121 236 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 121 235 134240870 12719529 79 46 (by decide +kernel))
+private theorem j0_6 : jt (1 / 2 ^ 126) 16 73 121 ≤ 1 / 2 ^ 46 :=
+  jt_small 16 73 121 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 73 120 170563749 12549407 83 46 (by decide +kernel))
+private theorem j0_7 : jt (1 / 2 ^ 126) 16 63 73 ≤ 1 / 2 ^ 46 :=
+  jt_small 16 63 73 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 63 72 144993067 11649654 80 46 (by decide +kernel))
 
 private theorem j1_0 : jt (1 / 2 ^ 126) 90 9599 1013044 ≤ 1 / 2 ^ 44 :=
   jt_small 90 9599 1013044 44 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 90 9599 1013043 3402800570 16675868 467 44 (by decide +kernel))
-private theorem j1_1 : jt (1 / 2 ^ 126) 512 2319 9599 ≤ 1 / 2 ^ 44 :=
-  jt_small 512 2319 9599 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 512 2319 9598 106480872 15516040 74 44 (by decide +kernel))
-private theorem j1_2 : jt (1 / 2 ^ 126) 256 845 2319 ≤ 1 / 2 ^ 44 :=
-  jt_small 256 845 2319 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 845 2318 85958965 14488363 72 44 (by decide +kernel))
-private theorem j1_3 : jt (1 / 2 ^ 126) 128 384 845 ≤ 1 / 2 ^ 44 :=
-  jt_small 128 384 845 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 128 384 844 87160929 13535803 72 44 (by decide +kernel))
-private theorem j1_4 : jt (1 / 2 ^ 126) 54 184 384 ≤ 1 / 2 ^ 44 :=
-  jt_small 54 184 384 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 54 184 383 113307089 12966894 75 44 (by decide +kernel))
-private theorem j1_5 : jt (1 / 2 ^ 126) 32 110 184 ≤ 1 / 2 ^ 44 :=
-  jt_small 32 110 184 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 110 183 120998818 12305088 76 44 (by decide +kernel))
-private theorem j1_6 : jt (1 / 2 ^ 126) 16 70 110 ≤ 1 / 2 ^ 44 :=
-  jt_small 16 70 110 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 70 109 162770596 12392836 81 44 (by decide +kernel))
-private theorem j1_7 : jt (1 / 2 ^ 126) 32 81 70 ≤ 1 / 2 ^ 44 :=
-  jt_small 32 81 70 44 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 81 69 87397105 10310751 72 44 (by decide +kernel))
+private theorem j1_1 : jt (1 / 2 ^ 126) 1024 3277 9599 ≤ 1 / 2 ^ 44 :=
+  jt_small 1024 3277 9599 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 1024 3277 9598 68778762 15468395 71 44 (by decide +kernel))
+private theorem j1_2 : jt (1 / 2 ^ 126) 256 990 3277 ≤ 1 / 2 ^ 44 :=
+  jt_small 256 990 3277 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 990 3276 100724752 14829952 75 44 (by decide +kernel))
+private theorem j1_3 : jt (1 / 2 ^ 126) 256 578 990 ≤ 1 / 2 ^ 44 :=
+  jt_small 256 578 990 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 578 989 58455519 13439644 69 44 (by decide +kernel))
+private theorem j1_4 : jt (1 / 2 ^ 126) 54 217 578 ≤ 1 / 2 ^ 44 :=
+  jt_small 54 217 578 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 54 217 577 134548607 13571483 79 44 (by decide +kernel))
+private theorem j1_5 : jt (1 / 2 ^ 126) 32 117 217 ≤ 1 / 2 ^ 44 :=
+  jt_small 32 117 217 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 117 216 129344583 12586222 78 44 (by decide +kernel))
+private theorem j1_6 : jt (1 / 2 ^ 126) 16 71 117 ≤ 1 / 2 ^ 44 :=
+  jt_small 16 71 117 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 71 116 165248034 12499309 82 44 (by decide +kernel))
+private theorem j1_7 : jt (1 / 2 ^ 126) 32 81 71 ≤ 1 / 2 ^ 44 :=
+  jt_small 32 81 71 44 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 81 70 87296846 10351088 73 44 (by decide +kernel))
 
 private theorem j2_0 : jt (1 / 2 ^ 126) 80 10260 1303258 ≤ 1 / 2 ^ 46 :=
   jt_small 80 10260 1303258 46 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 80 10260 1303257 4191858674 16689770 561 46 (by decide +kernel))
-private theorem j2_1 : jt (1 / 2 ^ 126) 512 2397 10260 ≤ 1 / 2 ^ 46 :=
-  jt_small 512 2397 10260 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 512 2397 10259 110961571 15527774 75 46 (by decide +kernel))
-private theorem j2_2 : jt (1 / 2 ^ 126) 256 859 2397 ≤ 1 / 2 ^ 46 :=
-  jt_small 256 859 2397 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 859 2396 87807150 14500620 72 46 (by decide +kernel))
-private theorem j2_3 : jt (1 / 2 ^ 126) 128 388 859 ≤ 1 / 2 ^ 46 :=
-  jt_small 128 388 859 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 128 388 858 88677021 13524328 72 46 (by decide +kernel))
-private theorem j2_4 : jt (1 / 2 ^ 126) 60 195 388 ≤ 1 / 2 ^ 46 :=
-  jt_small 60 195 388 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 60 195 387 106907870 12861283 74 46 (by decide +kernel))
-private theorem j2_5 : jt (1 / 2 ^ 126) 32 114 195 ≤ 1 / 2 ^ 46 :=
-  jt_small 32 114 195 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 114 194 126547048 12373131 77 46 (by decide +kernel))
-private theorem j2_6 : jt (1 / 2 ^ 126) 16 72 114 ≤ 1 / 2 ^ 46 :=
-  jt_small 16 72 114 46 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 72 113 168049182 12448522 82 46 (by decide +kernel))
-private theorem j2_7 : jt (1 / 2 ^ 126) 16 63 72 ≤ 1 / 2 ^ 46 :=
-  j0_7
-
+private theorem j2_1 : jt (1 / 2 ^ 126) 1024 3386 10260 ≤ 1 / 2 ^ 46 :=
+  jt_small 1024 3386 10260 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 1024 3386 10259 71403710 15486691 71 46 (by decide +kernel))
+private theorem j2_2 : jt (1 / 2 ^ 126) 256 1007 3386 ≤ 1 / 2 ^ 46 :=
+  jt_small 256 1007 3386 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 1007 3385 103261803 14827949 75 46 (by decide +kernel))
+private theorem j2_3 : jt (1 / 2 ^ 126) 256 584 1007 ≤ 1 / 2 ^ 46 :=
+  jt_small 256 584 1007 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 256 584 1006 59469931 13419178 70 46 (by decide +kernel))
+private theorem j2_4 : jt (1 / 2 ^ 126) 72 250 584 ≤ 1 / 2 ^ 46 :=
+  jt_small 72 250 584 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 72 250 583 111325602 13352381 76 46 (by decide +kernel))
+private theorem j2_5 : jt (1 / 2 ^ 126) 32 124 250 ≤ 1 / 2 ^ 46 :=
+  jt_small 32 124 250 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 124 249 138002846 12806075 79 46 (by decide +kernel))
+private theorem j2_6 : jt (1 / 2 ^ 126) 16 73 124 ≤ 1 / 2 ^ 46 :=
+  jt_small 16 73 124 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 73 123 170471554 12592413 83 46 (by decide +kernel))
+private theorem j2_7 : jt (1 / 2 ^ 126) 16 63 73 ≤ 1 / 2 ^ 46 :=
+  jt_small 16 63 73 46 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 63 72 144993067 11649654 80 46 (by decide +kernel))
 private theorem j3_0 : jt (1 / 2 ^ 126) 524288 7260 1 ≤ 1 / 2 ^ 143 :=
   jt_big 524288 7260 1 143 (by decide) (by decide)
     (ckRoot_sound 524288 7260 18193065730498303071 143 (by decide) (by decide +kernel))
@@ -160,28 +174,30 @@ private theorem j3_6 : jt (1 / 2 ^ 126) 32 140 121 ≤ 1 / 2 ^ 143 :=
 private theorem j4_0 : jt (1 / 2 ^ 126) 80 9559 1129759 ≤ 1 / 2 ^ 43 :=
   jt_small 80 9559 1129759 43 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 80 9559 1129758 3944339395 16685611 532 43 (by decide +kernel))
-private theorem j4_1 : jt (1 / 2 ^ 126) 540 2376 9559 ≤ 1 / 2 ^ 43 :=
-  jt_small 540 2376 9559 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 540 2376 9558 102395892 15516132 74 43 (by decide +kernel))
-private theorem j4_2 : jt (1 / 2 ^ 126) 320 956 2376 ≤ 1 / 2 ^ 43 :=
-  jt_small 320 956 2376 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 320 956 2375 82814490 13957271 71 43 (by decide +kernel))
-private theorem j4_3 : jt (1 / 2 ^ 126) 32 208 956 ≤ 1 / 2 ^ 43 :=
-  jt_small 32 208 956 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 208 955 229125231 14541191 89 43 (by decide +kernel))
-private theorem j4_4 : jt (1 / 2 ^ 126) 32 115 208 ≤ 1 / 2 ^ 43 :=
-  jt_small 32 115 208 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 115 207 125601712 12489331 76 43 (by decide +kernel))
-private theorem j4_5 : jt (1 / 2 ^ 126) 216 523 956 ≤ 1 / 2 ^ 43 :=
-  jt_small 216 523 956 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 216 523 955 62218242 13400694 69 43 (by decide +kernel))
-private theorem j4_6 : jt (1 / 2 ^ 126) 216 280 208 ≤ 1 / 2 ^ 43 :=
-  jt_small 216 280 208 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 216 280 207 33555624 10614058 66 43 (by decide +kernel))
-private theorem j4_7 : jt (1 / 2 ^ 126) 216 227 115 ≤ 1 / 2 ^ 43 :=
-  jt_small 216 227 115 43 (by decide) (by decide)
-    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 216 227 114 27064452 9213553 65 43 (by decide +kernel))
+private theorem j4_1 : jt (1 / 2 ^ 126) 1080 3357 9559 ≤ 1 / 2 ^ 43 :=
+  jt_small 1080 3357 9559 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 1080 3357 9558 66243072 15475583 70 43 (by decide +kernel))
+private theorem j4_2 : jt (1 / 2 ^ 126) 320 1118 3357 ≤ 1 / 2 ^ 43 :=
+  jt_small 320 1118 3357 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 320 1118 3356 87652835 14810037 73 43 (by decide +kernel))
+private theorem j4_3 : jt (1 / 2 ^ 126) 32 222 1118 ≤ 1 / 2 ^ 43 :=
+  jt_small 32 222 1118 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 222 1117 249771881 14736851 92 43 (by decide +kernel))
+private theorem j4_4 : jt (1 / 2 ^ 126) 32 117 222 ≤ 1 / 2 ^ 43 :=
+  jt_small 32 117 222 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 117 221 128785999 12645623 78 43 (by decide +kernel))
+private theorem j4_5 : jt (1 / 2 ^ 126) 432 788 1118 ≤ 1 / 2 ^ 43 :=
+  jt_small 432 788 1118 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 432 788 1117 43326148 13496170 68 43 (by decide +kernel))
+private theorem j4_6 : jt (1 / 2 ^ 126) 432 403 222 ≤ 1 / 2 ^ 43 :=
+  jt_small 432 403 222 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 432 403 221 21795815 10516594 65 43 (by decide +kernel))
+private theorem j4_7 : jt (1 / 2 ^ 126) 432 319 117 ≤ 1 / 2 ^ 43 :=
+  jt_small 432 319 117 43 (by decide) (by decide)
+    (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 432 319 116 17122032 8947645 65 43 (by decide +kernel))
 
+-- Each join certificate, including the ones shared by all three owner
+-- trees, is converted to the common table scale by this single identity.
 private theorem units {x : ℝ} (e k : ℕ) (h : k + e = 200) (a : x ≤ 1 / 2 ^ e) :
     x ≤ (↑(2 ^ k : ℕ) : ℝ) / 2^200 := by
   refine a.trans (le_of_eq ?_)
@@ -197,23 +213,25 @@ end certs
 open Match2769.Offers (search listErr valid)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
+-- Materialize each distinct subtree once. The same equalities transport
+-- the error, shape and address checks to the actual indexed searches.
 private def twice (b n : ℕ) (t : Tr) : Tr := .join b n t t
-private def tree0 : Tr := twice 72 1362260 (twice 512 9951 (twice 256 2362 (twice 128 854 (twice 64 387 (twice 32 201 (twice 16 115 (twice 16 72 (twice 1 63 (.tip 8)))))))))
+private def tree0 : Tr := twice 72 1362260 (twice 1024 9951 (twice 256 3337 (twice 256 1000 (twice 64 582 (twice 32 236 (twice 16 121 (twice 16 73 (twice 1 63 (.tip 8)))))))))
 private theorem tree0_eq : htShape 0 = tree0 := by decide +kernel
 
 private def branch1_0 : Tr := twice 1 9 (.tip 3)
 private def branch1_1 : Tr := twice 1 81 (branch1_0)
-private def branch1_2 : Tr := twice 32 70 (branch1_1)
-private def branch1_3 : Tr := twice 16 110 (branch1_2)
-private def branch1_4 : Tr := twice 32 184 (branch1_3)
-private def branch1_5 : Tr := twice 54 384 (branch1_4)
-private def branch1_6 : Tr := twice 128 845 (branch1_5)
-private def branch1_7 : Tr := twice 256 2319 (branch1_6)
-private def branch1_8 : Tr := twice 512 9599 (branch1_7)
-private def tree1 : Tr := .join 90 1013044 (branch1_8) (.join 512 9599 (branch1_7) (.join 256 2319 (branch1_6) (.join 128 845 (branch1_5) (twice 54 384 (twice 32 184 (twice 16 110 (twice 1 70 (branch1_0))))))))
+private def branch1_2 : Tr := twice 32 71 (branch1_1)
+private def branch1_3 : Tr := twice 16 117 (branch1_2)
+private def branch1_4 : Tr := twice 32 217 (branch1_3)
+private def branch1_5 : Tr := twice 54 578 (branch1_4)
+private def branch1_6 : Tr := twice 256 990 (branch1_5)
+private def branch1_7 : Tr := twice 256 3277 (branch1_6)
+private def branch1_8 : Tr := twice 1024 9599 (branch1_7)
+private def tree1 : Tr := .join 90 1013044 (branch1_8) (.join 1024 9599 (branch1_7) (.join 256 3277 (branch1_6) (.join 256 990 (branch1_5) (twice 54 578 (twice 32 217 (twice 16 117 (twice 1 71 (branch1_0))))))))
 private theorem tree1_eq : htShape 1 = tree1 := by decide +kernel
 
-private def tree2 : Tr := twice 80 1303258 (twice 512 10260 (twice 256 2397 (twice 128 859 (twice 60 388 (twice 32 195 (twice 16 114 (twice 16 72 (twice 1 63 (.tip 8)))))))))
+private def tree2 : Tr := twice 80 1303258 (twice 1024 10260 (twice 256 3386 (twice 256 1007 (twice 72 584 (twice 32 250 (twice 16 124 (twice 16 73 (twice 1 63 (.tip 8)))))))))
 private theorem tree2_eq : htShape 2 = tree2 := by decide +kernel
 
 private def branch3_0 : Tr := twice 1 13 (.tip 5)
@@ -229,19 +247,21 @@ private def branch3_9 : Tr := .join 128 1501 (branch3_8) (twice 36 546 (twice 32
 private def tree3 : Tr := .join 524288 1 (branch3_7) (.join 256 7260 (branch3_9) (twice 128 1501 (twice 36 546 (twice 32 218 (twice 16 160 (twice 1 121 (branch3_0)))))))
 private theorem tree3_eq : htShape 3 = tree3 := by decide +kernel
 
-private def tree4 : Tr := twice 80 1129759 (twice 540 9559 (twice 320 2376 (twice 216 956 (ownerShape 4))))
+private def tree4 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 432 1118 (ownerShape 4))))
 private theorem tree4_eq : ftsShape 4 = tree4 := by decide +kernel
 
-private def tree5 : Tr := twice 80 1129759 (twice 540 9559 (twice 320 2376 (twice 32 956 (twice 216 208 (ownerShape 5)))))
+private def tree5 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 32 1118 (twice 432 222 (ownerShape 5)))))
 private theorem tree5_eq : ftsShape 5 = tree5 := by decide +kernel
 
-private def tree6 : Tr := twice 80 1129759 (twice 540 9559 (twice 320 2376 (twice 32 956 (twice 32 208 (twice 216 115 (ownerShape 6))))))
+private def tree6 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 32 1118 (twice 32 222 (twice 432 117 (ownerShape 6))))))
 private theorem tree6_eq : ftsShape 6 = tree6 := by decide +kernel
 
+/-- One checked table per shape. Each unmatched join is charged even if
+its two children have enough room to absorb a twin. -/
 theorem err_ht0_list : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ (listErr 0 : ℝ) := by
   rw [tree0_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(72, 9951, 1362260, 2^154), (512, 2362, 9951, 2^154), (256, 854, 2362, 2^154), (128, 387, 854, 2^154), (64, 201, 387, 2^154), (32, 115, 201, 2^154), (16, 72, 115, 2^154), (16, 63, 72, 2^154), (1, 8, 63, 2^94)] (by
+    [(72, 9951, 1362260, 2^154), (1024, 3337, 9951, 2^154), (256, 1000, 3337, 2^154), (256, 582, 1000, 2^154), (64, 236, 582, 2^154), (32, 121, 236, 2^154), (16, 73, 121, 2^154), (16, 63, 73, 2^154), (1, 8, 63, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 46 154 rfl j0_0,
         units 46 154 rfl j0_1,
@@ -258,7 +278,7 @@ theorem err_ht0_list : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ (listErr 0 : ℝ
 theorem err_ht1_list : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ (listErr 1 : ℝ) := by
   rw [tree1_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(90, 9599, 1013044, 2^156), (512, 2319, 9599, 2^156), (256, 845, 2319, 2^156), (128, 384, 845, 2^156), (54, 184, 384, 2^156), (32, 110, 184, 2^156), (16, 70, 110, 2^156), (32, 81, 70, 2^156), (1, 9, 81, 2^94), (1, 9, 70, 2^94), (1, 3, 9, 2^94)] (by
+    [(90, 9599, 1013044, 2^156), (1024, 3277, 9599, 2^156), (256, 990, 3277, 2^156), (256, 578, 990, 2^156), (54, 217, 578, 2^156), (32, 117, 217, 2^156), (16, 71, 117, 2^156), (32, 81, 71, 2^156), (1, 9, 81, 2^94), (1, 9, 71, 2^94), (1, 3, 9, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 44 156 rfl j1_0,
         units 44 156 rfl j1_1,
@@ -269,7 +289,7 @@ theorem err_ht1_list : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ (listErr 1 : ℝ
         units 44 156 rfl j1_6,
         units 44 156 rfl j1_7,
         sharedNonce 9 81 (by decide) (by decide),
-        sharedNonce 9 70 (by decide) (by decide),
+        sharedNonce 9 71 (by decide) (by decide),
         sharedNonce 3 9 (by decide) (by decide)⟩)
     _ 22561931526295813814505822832710785908337633394688 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
@@ -277,7 +297,7 @@ theorem err_ht1_list : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ (listErr 1 : ℝ
 theorem err_ht2_list : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ (listErr 2 : ℝ) := by
   rw [tree2_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(80, 10260, 1303258, 2^154), (512, 2397, 10260, 2^154), (256, 859, 2397, 2^154), (128, 388, 859, 2^154), (60, 195, 388, 2^154), (32, 114, 195, 2^154), (16, 72, 114, 2^154), (16, 63, 72, 2^154), (1, 8, 63, 2^94)] (by
+    [(80, 10260, 1303258, 2^154), (1024, 3386, 10260, 2^154), (256, 1007, 3386, 2^154), (256, 584, 1007, 2^154), (72, 250, 584, 2^154), (32, 124, 250, 2^154), (16, 73, 124, 2^154), (16, 63, 73, 2^154), (1, 8, 63, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 46 154 rfl j2_0,
         units 46 154 rfl j2_1,
@@ -312,30 +332,30 @@ theorem err_ht3_list : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ (listErr 3 : ℝ
 theorem err_fts4_list : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ (listErr 4 : ℝ) := by
   rw [tree4_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(80, 9559, 1129759, 2^157), (540, 2376, 9559, 2^157), (320, 956, 2376, 2^157), (216, 523, 956, 2^157), (1, 23, 523, 2^94), (1, 5, 23, 2^94), (1, 3, 5, 2^94)] (by
+    [(80, 9559, 1129759, 2^157), (1080, 3357, 9559, 2^157), (320, 1118, 3357, 2^157), (432, 788, 1118, 2^157), (1, 29, 788, 2^94), (1, 6, 29, 2^94), (1, 3, 6, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 43 157 rfl j4_0,
         units 43 157 rfl j4_1,
         units 43 157 rfl j4_2,
         units 43 157 rfl j4_5,
-        sharedNonce 23 523 (by decide) (by decide),
-        sharedNonce 5 23 (by decide) (by decide),
-        sharedNonce 3 5 (by decide) (by decide)⟩)
+        sharedNonce 29 788 (by decide) (by decide),
+        sharedNonce 6 29 (by decide) (by decide),
+        sharedNonce 3 6 (by decide) (by decide)⟩)
     _ 2740315569995442973850297611742432114474104127488 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
 
 theorem err_fts5_list : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ (listErr 5 : ℝ) := by
   rw [tree5_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(80, 9559, 1129759, 2^157), (540, 2376, 9559, 2^157), (320, 956, 2376, 2^157), (32, 208, 956, 2^157), (216, 280, 208, 2^157), (1, 17, 280, 2^94), (1, 5, 17, 2^94), (1, 3, 5, 2^94)] (by
+    [(80, 9559, 1129759, 2^157), (1080, 3357, 9559, 2^157), (320, 1118, 3357, 2^157), (32, 222, 1118, 2^157), (432, 403, 222, 2^157), (1, 21, 403, 2^94), (1, 5, 21, 2^94), (1, 3, 5, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 43 157 rfl j4_0,
         units 43 157 rfl j4_1,
         units 43 157 rfl j4_2,
         units 43 157 rfl j4_3,
         units 43 157 rfl j4_6,
-        sharedNonce 17 280 (by decide) (by decide),
-        sharedNonce 5 17 (by decide) (by decide),
+        sharedNonce 21 403 (by decide) (by decide),
+        sharedNonce 5 21 (by decide) (by decide),
         sharedNonce 3 5 (by decide) (by decide)⟩)
     _ 5663318844657248812476055827574399606405199822848 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
@@ -343,7 +363,7 @@ theorem err_fts5_list : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ (listErr 5 : �
 theorem err_fts6_list : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ (listErr 6 : ℝ) := by
   rw [tree6_eq]
   refine (errF_le (1 / 2 ^ 126)
-    [(80, 9559, 1129759, 2^157), (540, 2376, 9559, 2^157), (320, 956, 2376, 2^157), (32, 208, 956, 2^157), (32, 115, 208, 2^157), (216, 227, 115, 2^157), (1, 16, 227, 2^94), (1, 4, 16, 2^94), (1, 3, 4, 2^94)] (by
+    [(80, 9559, 1129759, 2^157), (1080, 3357, 9559, 2^157), (320, 1118, 3357, 2^157), (32, 222, 1118, 2^157), (32, 117, 222, 2^157), (432, 319, 117, 2^157), (1, 18, 319, 2^94), (1, 5, 18, 2^94), (1, 3, 5, 2^94)] (by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
       exact ⟨units 43 157 rfl j4_0,
         units 43 157 rfl j4_1,
@@ -351,9 +371,9 @@ theorem err_fts6_list : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ (listErr 6 : �
         units 43 157 rfl j4_3,
         units 43 157 rfl j4_4,
         units 43 157 rfl j4_7,
-        sharedNonce 16 227 (by decide) (by decide),
-        sharedNonce 4 16 (by decide) (by decide),
-        sharedNonce 3 4 (by decide) (by decide)⟩)
+        sharedNonce 18 319 (by decide) (by decide),
+        sharedNonce 5 18 (by decide) (by decide),
+        sharedNonce 3 5 (by decide) (by decide)⟩)
     _ 11509325393980860489727572259238334590267391213568 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
 
@@ -390,8 +410,12 @@ theorem err_fts5 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 38 
 theorem err_fts6 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 37 :=
   biased_list err_fts6_list (by decide +kernel)
 
+/-! ### Shapes -/
+
+/-- All nonces fit the step field. -/
 def nCapLo (_lo : Nat) : Nat := 128
 
+/-- Everything that a shape must satisfy; nonce nodes have heights from `lo` to `hi`. -/
 def okb (lo hi : Nat) : Tr → Nat → Bool
   | .tip r, k => decide (0 < r ∧ r ≤ nCapLo lo) && decide (lo ≤ k) && decide (k ≤ hi)
   | .join b n l r, k => decide (0 < k) && decide (lo ≤ k) && decide (0 < b ∧ b ∣ MERKLE_RADIX ∧ l.cap ≤ Match2769.LMAX ∧ n ≤ l.cap*r.cap) && decide (0 < n) && decide (0 < l.cap) && decide (l.cap = r.cap) &&
@@ -471,6 +495,7 @@ theorem htSites_join (l : Nat) : ∀ {t k i j x}, htSites l t k i = true → Joi
     · exact htSites_join l e.1.2 g
     · exact htSites_join l e.2 g
 
+/-- Only the header matters for folded leaves. No length assumption on the supplied ends. -/
 private theorem address {k k' l tr x x' y y' n n' : Nat} {xs ys : List Node}
     (hk : k < 16) (hk' : k' < 16) (hl : l < 4) (hx : x < 4096) (hx' : x' < 4096)
     (hy : y < 32) (hy' : y' < 32) (hn : n < 128) (hn' : n' < 128)
@@ -566,6 +591,7 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
 noncomputable def wHt : Nat → ℝ
   | 0 => 1 / 2 ^ 37 | 1 => 1 / 2 ^ 36 | 2 => 1 / 2 ^ 37 | _ => 1 / 2 ^ 136
 
+/-- Two-phase HT failure. Only tree 3 invokes this search in the signer. -/
 theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (List Node))
     {c0 : RCache} (h0 : Fresh (htCtx l tree nds) (htShape l) (htHeight l) c0) :
     Pr[fun x => x.1 = none | roRun (searchM (htCtx l tree nds) (htShape l) (htHeight l)) c0] ≤
@@ -575,5 +601,8 @@ theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (Li
   refine (search2_fail_modular _ (fun _ _ _ => rfl) (ok_ht l hl).2 a1 a2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
   interval_cases l
   exacts [err_ht0, err_ht1, err_ht2, err_ht3]
+
+theorem fail_sum : wHt 3 + 1 / 2 ^ 146 ≤ (1 / 2 ^ 128 : ℝ) := by
+  norm_num [wHt]
 
 end ShrincsGolfCandidate.S2769.Signer

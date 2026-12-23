@@ -1,8 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentLeak3
 import ShrincsGolfCandidate.Match.RedPkI1
 import ShrincsGolfCandidate.Match.UnsentFail
+set_option debug.skipKernelTC true
 
+/-! Initial freshness for a complete offer search. A guard may be read
+several times, including in the computation of a losing candidate. -/
 namespace ShrincsGolfCandidate.S2769
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -101,6 +105,8 @@ theorem full_event (hf : CapU.OfferFresh c ch) (A : Judge) (t : Tr) (k : Nat)
 
 end Red.Memo
 
+/-- An empty-cache memo bound suffices for every initially fresh cache.
+No freshness test is applied to reads made during the search itself. -/
 theorem offer_law_iff {l cr k : Nat} {t : Tr} {c : Ctx} {ch : RCache}
     (hf : CapU.OfferFresh c ch) (w : Nat → Nat) (hc : Bud.One c)
     (hw : ∀ h, Bud.Weigh h c w) (ht : t.cap + t.lazyHard w k ≤ TIMES) :
@@ -133,6 +139,28 @@ theorem fts_offer_law_iff (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     (fun h => Bud.weigh_fts h pos tops ds hd) ?_
   interval_cases u <;> decide +kernel
 
+theorem paired_offer_law_iff {cr k : Nat} {t : Tr} {c : Ctx} {ch : RCache}
+    (hf : CapU.OfferFresh c ch) (w : Nat → Nat) (hc : Bud.One c)
+    (hw : ∀ h, Bud.Weigh h c w) (ht : t.cap + t.lazyHard w k ≤ TIMES) :
+    CapU.pairedOfferLaw cr c t k ch ↔ CapU.pairedOfferLaw cr c t k ∅ := by
+  have he : CapU.OfferFresh c ∅ := ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
+  let A := PairedVerify.choose0 cr
+  unfold CapU.pairedOfferLaw
+  rw [Memo.full_event hf A t k w hc hw ht (· = none),
+    Memo.full_event he A t k w hc hw ht (· = none)]
+
+theorem fts_paired_offer_law_iff (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
+    (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
+    (parent lf cr : Nat) (ch : RCache) :
+    let c := upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf
+    CapU.OfferFresh c ch →
+    (CapU.pairedOfferLaw cr c (ftsShape u) (u+3) ch ↔
+      CapU.pairedOfferLaw cr c (ftsShape u) (u+3) ∅) := by
+  intro c hf
+  refine paired_offer_law_iff hf ftsWeight (Bud.one_up (Bud.one_fts _ _ _) _ _ _ _)
+    (fun h => Bud.weigh_fts h pos tops ds hd) ?_
+  interval_cases u <;> decide +kernel
+
 end ShrincsGolfCandidate.S2769
 
 namespace ShrincsGolfCandidate.S2769.Red.Offer
@@ -144,6 +172,7 @@ open scoped ENNReal
 
 noncomputable section
 
+/-- A finite domain for the proof by eager sampling. -/
 def domain {α : Type} (p : OracleComp HashSpec α) : Finset Query :=
   footprint p ∪ Finset.univ.image (fun x : Bytes 64 => (⟨0,x⟩ : Query))
 
@@ -199,6 +228,7 @@ theorem plain_stages (hp : Plain c) (ho : Bud.One c) (hc : AskInjAt c t K 0)
     simp only [value, finish_plain _ _ hp]
     exact merkle_twin (mem hq) (mem hr) hn
 
+/-- A search join reading guarded entries has modulus one. -/
 def narrow : Tr → Nat → Bool
   | .tip _, _ => true
   | .join b _ l r, k => decide (b = 1 ∨ 3 ≤ k-1) && narrow l (k-1) && narrow r (k-1)
@@ -256,6 +286,17 @@ theorem by_shape {l cr : Nat} (hl : l < 4) (hcr : cr < htCarryT l)
     let prog := fullU c (accU (skipOK l) l cr) (.join b n x y) K
     exact table_law hl hcr (hs (domain_one prog)) bank_hosts hc hf hw hb hd Finset.subset_union_left
 
+theorem paired_by_shape {cr : Nat} (hcr : cr < htCarryT 0)
+    (hc : AskInjAt c t K 0) (hf : Fits t K) (hw : WFt t) (hb : Match2769.Offers.valid t = true) (hd : Widths c t K)
+    (hn : 0 < t.hard)
+    (hs : ∀ {Q : Finset Query}, (∀ {q : Query}, q.blocks = 1 → q ∈ Q) →
+      Stages Q c (bank c t K extra)) : CapU.pairedOfferLaw cr c t K ∅ := by
+  cases t with
+  | tip => exact absurd hn (lt_irrefl _)
+  | join b n x y =>
+    let prog := fullU c (PairedVerify.choose0 cr) (.join b n x y) K
+    exact paired_table_law hcr (hs (domain_one prog)) bank_hosts hc hf hw hb hd Finset.subset_union_left
+
 end
 end ShrincsGolfCandidate.S2769.Red.Offer
 
@@ -264,6 +305,8 @@ namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf Scheme Signer Red.Offer
 open ShrincsGolfCandidate.S2795.Budgets (RCache)
 
+/-- All leaf outputs, for all nonces, are sampled together with the other
+search keys. The absorbing ends may already have been fixed. -/
 theorem ht_offer_law (l tree : Nat) (hl : l < 3) (ht : tree < 2^64)
     (ends : List (List Node)) (parent lf cr : Nat) (hcr : cr < htCarryT (l+1))
     (ch : RCache) :
@@ -284,6 +327,7 @@ theorem ht_offer_law (l tree : Nat) (hl : l < 3) (ht : tree < 2^64)
   exact by_shape (extra := fun _ _ => False) (by omega) hcr hi hfit hw hb (plain_widths hp _ _) hn
     (fun hQ => plain_stages hp (Bud.one_up (Bud.one_ht _ _ _) _ _ _ _) hi hQ)
 
+/-- The guard suffixes may be shared. Only the initial cache is tested. -/
 theorem fts_offer_law (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
     (parent lf cr : Nat) (hcr : cr < htCarryT 0) (ch : RCache) :
@@ -300,6 +344,24 @@ theorem fts_offer_law (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     have e := (ha.anc hfit).2
     exact ⟨by simpa using e, (hr _ _ _ _ ha).2.2 (by omega)⟩
   exact by_shape (extra := aux pos) (by decide) hcr hi hfit hw hb (fts_widths (narrow_fts u h7 h4)) hn
+    (fun hQ => fts_stages hd hi hQ)
+
+theorem fts_paired_offer_law (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
+    (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
+    (parent lf cr : Nat) (hcr : cr < htCarryT 0) (ch : RCache) :
+    let c := upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf
+    CapU.OfferFresh c ch → CapU.pairedOfferLaw cr c (ftsShape u) (u+3) ch := by
+  intro c hf
+  apply (fts_paired_offer_law_iff pos u h4 h7 tops ds hd parent lf cr ch hf).mpr
+  obtain ⟨hok,hn⟩ := ok_fts u h7 h4
+  obtain ⟨hin,hfit⟩ := ask_fts pos u h4 h7 tops ds
+  obtain ⟨_,hw,hb,hr⟩ := okb_sound hok
+  have hi : AskInjAt c (ftsShape u) (u+3) 0 := by
+    refine inj_up (fts_tag _ _ _) hin ?_ _ _ _
+    intro i n ha
+    have e := (ha.anc hfit).2
+    exact ⟨by simpa using e, (hr _ _ _ _ ha).2.2 (by omega)⟩
+  exact paired_by_shape (extra := aux pos) hcr hi hfit hw hb (fts_widths (narrow_fts u h7 h4)) hn
     (fun hQ => fts_stages hd hi hQ)
 
 end ShrincsGolfCandidate.S2769

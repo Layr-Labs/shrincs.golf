@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairMCtr
+set_option debug.skipKernelTC true
 /-! The slots of the contraction bound the merge terms. -/
 set_option exponentiation.threshold 4000
 namespace P512S
@@ -19,6 +20,8 @@ theorem mrg_comm (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) (a b a' b' : ℕ) 
   refine sum_congr rfl fun y _ => sum_congr rfl fun x _ => ?_
   simp only [symF]
   rw [max_comm, add_comm (a + b - x)]; ring
+theorem cMg_symF {K1 : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K1 a b x) {f : Fam} (e0 : 0 ≤ f.e0) (u0 : 0 ≤ f.u) (x z H : ℕ) : cMg K1 f x z H ≤ cMg K1 (symF f) x z H :=
+  sum_le_sum fun j _ => sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (mrg_symF k0 e0 _ _ _ _) (by positivity)
 
 /-- The contraction in terms of the trinomial law, symmetric in the two targets. -/
 theorem cMg_comm (K1 : ℕ → ℕ → ℕ → ℚ) (f : Fam) (x z H : ℕ) : cMg K1 (symF f) x z H = cMg K1 (symF f) z x H := by

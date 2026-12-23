@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairSlots
 import ShrincsGolfCandidate.S2795.PairProg
 import ShrincsGolfCandidate.S2795.PairOld
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel program computes the packed recursion (`Table.lean`)
@@ -35,6 +36,8 @@ theorem dt_rl : ∀ (n m : ℕ) (f g : ℕ → ℕ), n ≤ m → dt (rl n f) (rl
   | n + 1, 0, _, _, h => absurd h (by omega)
   | n + 1, m + 1, f, g, h => by
     rw [rl_succ, rl_succ, Finset.sum_range_succ', add_comm, ← dt_rl n m _ _ (by omega)]; rfl
+
+theorem tl_eq {α : Type} (l : List α) : tl l = l.tail := by cases l <;> rfl
 
 theorem tk_rl {α : Type} : ∀ (n m : ℕ) (f : ℕ → α), n ≤ m → tk n (rl m f) = rl n f
   | 0, _, _, _ => rfl

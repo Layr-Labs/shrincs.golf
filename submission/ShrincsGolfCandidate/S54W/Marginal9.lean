@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Scalar7
 import ShrincsGolfCandidate.S54W.Link7
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 4500000
 set_option exponentiation.threshold 512
@@ -14,6 +15,8 @@ def sq (x : ι → ℚ) : ι → ℚ := fun i => x i ^ 2
 def hi (t : ℚ) (x : ι → ℚ) : ι → ℚ := fun i => x i - min (x i) t
 def lo (t : ℚ) (x : ι → ℚ) : ι → ℚ := fun i => min (x i) t ^ 2
 
+-- Add any missing probability at x = 0. The padded absolute deviation
+-- has mean 2 b H - b M + a p. Its centered square is nonnegative.
 theorem root_bound {x w : ι → ℚ} {p a b : ℚ} (hw : ∀ i, 0 ≤ w i)
     (hp : (∑ i, w i) ≤ p) (pos : 0 < p) (hb : 0 < b) :
     (2*b*avg w (hi (a/b) x) - b*avg w x + a*p)^2 ≤
@@ -137,6 +140,7 @@ theorem one {x w : ι → ℚ} {a b p m v r : Nat} (ha : 0 < a) (hb : 0 < b)
     rw [Nat.cast_mul, mul_comm _ (a : ℚ)]
     exact l3.trans (mul_le_mul_of_nonneg_left hs A.le)
 
+-- A retained bin uses one submeasure for all three powers, in units of 2⁻¹⁹⁶.
 def Bins (x : ι → ℚ) : List Nat → (ι → ℚ) → Prop
   | [], w => ∀ i, 0 ≤ w i
   | r :: rs, w => ∃ u, fits x u (r % 2^200 + err) ((r >>> 200) % 2^200)

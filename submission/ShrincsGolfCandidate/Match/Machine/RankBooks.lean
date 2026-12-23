@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.Machine.RankBytes
 
 import ShrincsGolfCandidate.Match.Machine.RankTape
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
 

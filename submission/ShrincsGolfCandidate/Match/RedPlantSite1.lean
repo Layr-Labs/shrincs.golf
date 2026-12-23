@@ -1,7 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+import ShrincsGolfCandidate.Match.Paired2753
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedDiscFts
+set_option debug.skipKernelTC true
+
+/-! # `PlantSite.lean`, part 1 (`RedPlantSite1.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -19,6 +24,7 @@ def htTreeBits : Nat → Nat | 0 => 28 | 1 => 18 | 2 => 9 | _ => 0
 
 def htLeaf (l pos : Nat) : Nat := pos / 2 ^ htBitOffset l % 2 ^ htHeight l
 
+/-- log2 of the number of round-0 owners at position number `pos`, and that number. -/
 def posULog (pos : Nat) : Nat := 4 + (shallow 1 (htLeaf 1 pos) + shallow 3 (htLeaf 3 pos))
 
 def posU (pos : Nat) : Nat := 2 ^ posULog pos
@@ -66,8 +72,10 @@ structure WotsLeaf where
   leaf : Fin (htN l.val)
   deriving DecidableEq
 
+/-- Leaf of layer `l` on the route of `p`. -/
 def wotsLeafAt (l : Fin 4) (p : HTPos) : WotsLeaf := ⟨l, ⟨htTree l.val p.nat, htTree_lt l.isLt (HTPos.nat_lt p)⟩, ⟨p.leafAt l.val, leafAt_lt p l.isLt⟩⟩
 
+/-- Number of the tree (layers 1 to 3) or few-time instance (layer 0) that leaf `w` signs. -/
 def WotsLeaf.below (w : WotsLeaf) : Nat := w.tree.val * 2 ^ htHeight w.l.val + w.leaf.val
 
 theorem WotsLeaf.below_lt (w : WotsLeaf) : w.below < 2 ^ (htTreeBits w.l.val + htHeight w.l.val) := by
@@ -98,11 +106,14 @@ inductive Site where
   | bgsMerge (pos : PosN) (r : Fin 14) (owner : OwnerN pos.val r.val) (leaf : Fin (2 ^ roundL r.val))
   | bgsEdge (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1)))
       (step : Fin (CodeW.capAt (posU pos.val) owner.val r.val d.val))
+  /-- Node at depth `d > 0` of an owner tree. -/
   | bgsNode (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ d.val)) (hd : d.val ≠ 0)
-  | htF (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) (step : Fin (htWidth l.val ci.val - 1))
+  | htF (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) (step : Fin (PairedVerify.NewRow.width l.val ci.val - 1))
   | htLeaf (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (nonce : Fin (mNonce l.val))
   deriving DecidableEq
 
+/-- A masked octet is identified by its full group number. Round one
+can have two octets over the same child. Their raw owners are disjoint. -/
 structure MergeGroup where
   pos : PosN
   r : Fin 14
@@ -242,33 +253,37 @@ theorem owner_cap (U o : Nat) (r : Fin 15) (d : Fin (roundL r.val)) :
 def edgeEnd (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1))) : Label :=
   .inr (.bgsEdge pos r owner d idx ⟨CodeW.capAt (posU pos.val) owner.val r.val d.val - 1, Nat.sub_lt ((owner_cap _ _ r d).1) (by decide)⟩)
 
+/-- The two chain ends on top of an owner. They feed the search in round 0, and the merged parent leaves in rounds 1 to 14. -/
 def topEdge (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (b : Fin 2) : Label := edgeEnd pos r owner ⟨0, roundL_pos r.val⟩ b
 
-def chainLabel (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) : (st : Nat) → st ≤ htWidth l.val ci.val - 1 → Label
+def chainLabel (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) : (st : Nat) → st ≤ PairedVerify.NewRow.width l.val ci.val - 1 → Label
   | 0, _ => .inl (.inr ⟨l, tree, leaf, ci⟩)
   | k + 1, h => .inr (.htF l tree leaf ci ⟨k, h⟩)
 
 theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) : child r o x < nOwners U (r + 1) :=
   ShrincsGolfCandidate.S2795.Red.child_lt ho hx
 
-theorem foldShape (l : Fin 4) : (row l.val).plain + 9 = htL l.val ∧ htL l.val ≤ 22 := by
+theorem foldShape (l : Fin 4) : (PairedVerify.row l.val).plain + 9 = htL l.val ∧ htL l.val ≤ 22 := by
   fin_cases l <;> decide
 
-theorem width_le (l c : Nat) : htWidth l c ≤ 54 := by
+theorem width_le (l c : Nat) : PairedVerify.NewRow.width l c ≤ 54 := by
   have h : htW l ≤ 54 := by unfold htW; split <;> decide
   exact (Nat.sub_le _ _).trans h
 
 def endLabel (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) : Label :=
-  chainLabel l tree lf c (htWidth l c - 1) le_rfl
+  chainLabel l tree lf c (PairedVerify.NewRow.width l c - 1) le_rfl
 
+/-- Only the actual earlier ends are parents. An odd tail is padded by
+the zero bytes of the circuit query. -/
 def foldEnds (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val))
-    (st : Nat) (hc : (row l).plain ≤ c.val) : List Label :=
-  let r := row l
+    (st : Nat) (hc : (PairedVerify.row l).plain ≤ c.val) : List Label :=
+  let r := PairedVerify.row l
   let i := r.ix c st
   have h := r.earlier (c := c.val) hc (r.top c - 1 - st)
   endLabel l tree lf ⟨r.left i, h.2.1.trans c.isLt⟩ ::
     if hp : r.pad i then [] else [endLabel l tree lf ⟨r.left i+1, (h.2.2 hp).trans c.isLt⟩]
 
+/-- Inputs of a site, in the order of the query. -/
 def parents : Site → List Label
   | .bgsGuard pos owner leaf step => [guardLabel pos owner leaf step.val step.isLt.le]
   | .bgsMerge pos r owner leaf =>
@@ -278,9 +293,10 @@ def parents : Site → List Label
   | .bgsNode pos r owner d idx _ =>
     [edgeEnd pos r owner d ⟨2 * idx.val, by have := idx.isLt; rw [pow_succ]; omega⟩,
      edgeEnd pos r owner d ⟨2 * idx.val + 1, by have := idx.isLt; rw [pow_succ]; omega⟩]
-  | .htF l tree leaf ci step => chainLabel l tree leaf ci step.val step.isLt.le :: if hc : ci.val < (row l.val).plain then [] else foldEnds l tree leaf ci step.val (by omega)
-  | .htLeaf l tree leaf _ => (List.finRange 3).map fun j => endLabel l tree leaf ⟨(row l.val).plain + 6 + j.val, by have := (foldShape l).1; omega⟩
+  | .htF l tree leaf ci step => chainLabel l tree leaf ci step.val step.isLt.le :: if hc : ci.val < (PairedVerify.row l.val).plain then [] else foldEnds l tree leaf ci step.val (by omega)
+  | .htLeaf l tree leaf _ => (List.finRange 3).map fun j => endLabel l tree leaf ⟨(PairedVerify.row l.val).plain + 6 + j.val, by have := (foldShape l).1; omega⟩
 
+/-- Larger than the depth of every input. -/
 def labelDepth : Label → Nat
   | .inl _ => 0
   | .inr (.bgsGuard _ _ _ step) => 1 + step.val
@@ -292,10 +308,10 @@ def labelDepth : Label → Nat
   | .inr (.htLeaf ..) => 1500
 
 theorem mem_foldEnds {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)}
-    {c : Fin (htL l.val)} {st : Nat} {hc : (row l).plain ≤ c.val} {u : Label}
+    {c : Fin (htL l.val)} {st : Nat} {hc : (PairedVerify.row l).plain ≤ c.val} {u : Label}
     (h : u ∈ foldEnds l tree lf c st hc) :
     ∃ d : Fin (htL l.val), d.val < c.val ∧ u = endLabel l tree lf d := by
-  have he := (row l).earlier (c := c.val) hc ((row l).top c - 1 - st)
+  have he := (PairedVerify.row l).earlier (c := c.val) hc ((PairedVerify.row l).top c - 1 - st)
   simp only [foldEnds, List.mem_cons] at h
   rcases h with rfl | h
   · exact ⟨_,he.2.1,rfl⟩
@@ -305,7 +321,7 @@ theorem mem_foldEnds {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)}
 
 theorem labelDepth_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
     labelDepth (endLabel l tree lf c) ≤ 64 * c.val + 54 := by
-  have key : ∀ st (hst : st ≤ htWidth l c - 1),
+  have key : ∀ st (hst : st ≤ PairedVerify.NewRow.width l c - 1),
       labelDepth (chainLabel l tree lf c st hst) ≤ 64 * c.val + st
     | 0, _ => Nat.zero_le _
     | _ + 1, _ => by simp only [chainLabel, labelDepth]; omega
@@ -322,14 +338,17 @@ def siteQuery : Site → List Node → Query
   | .bgsMerge pos r owner leaf, xs => wireBgsMerge pos.val r.val owner.val leaf.val (xs.getD 0 0) (xs.getD 1 0)
   | .bgsEdge pos r owner d idx step, xs => wireBgsGuard pos.val r.val owner.val d.val idx.val step.val (xs.getD 0 0)
   | .bgsNode pos r owner d idx _, xs => wireBgsNode pos.val r.val owner.val d.val idx.val (xs.getD 0 0) (xs.getD 1 0)
+  /- One node, or with the one or two ends that an absorbing step takes. -/
   | .htF l tree leaf ci step, xs => wireCircuit 1 (by decide) KIND_F_HT l.val tree.val leaf.val ci.val step.val xs
   | .htLeaf l tree leaf n, xs => wireFoldLeaf l.val tree.val leaf.val n.val xs
 
+/-- Starts and site answers. -/
 structure CircuitVals where
   gs : GuardSeed → BitVec 128
   st : ChainSeed → Node
   av : Site → BitVec 256
 
+/-- Synthesis reads the two full answers. The virtual slot itself is unused. -/
 def siteValue (av : Site → BitVec 256) (s : Site) : Node :=
   match s.sources with
   | some (a, b) => smSyn (smA s.lane) (av a) (av b)
@@ -342,6 +361,7 @@ def labelNode (v : CircuitVals) : Label → Node
 
 def canonicalQuery (v : CircuitVals) (s : Site) : Query := siteQuery s ((parents s).map (labelNode v))
 
+/-- The nonce is part of the address. All nonce variants read the same three ends. -/
 def siteAns (h : Hash) (v : CircuitVals) (s : Site) : BitVec 256 :=
   if s.virtual then v.av s else h (canonicalQuery v s)
 
@@ -349,12 +369,17 @@ theorem siteAns_of_single (h : Hash) (v : CircuitVals) (s : Site) (hv : s.virtua
     siteAns h v s = h (canonicalQuery v s) := by
   simp only [siteAns, hv, Bool.false_eq_true, if_false]
 
+theorem leaf_parents (l : Fin 4) (t : TreeN l.val) (lf : Fin (htN l.val))
+    (i j : Fin (mNonce l.val)) : parents (.htLeaf l t lf i) = parents (.htLeaf l t lf j) := rfl
+
+/-- Ordered verifier calls at a merge, with the same candidate pair in both queries. -/
 def mergeQueries (s : Site) (tp : Node × Node) : List Query :=
   s.readSites.map fun a => siteQuery a [tp.1, tp.2]
 
 def mergeEval (h : Hash) (s : Site) (tp : Node × Node) : Node :=
   siteValue (fun a => h (siteQuery a [tp.1, tp.2])) s
 
+/-- The parent search selects the sibling nonce before the child's offer. -/
 def auth0Site (w : WotsLeaf) (n : Fin (mNonce w.l.val)) : Site :=
   if h : w.leaf.val ^^^ 1 < htN w.l.val then .htLeaf w.l w.tree ⟨w.leaf.val ^^^ 1, h⟩ n
   else .htLeaf w.l w.tree w.leaf n

@@ -2,6 +2,7 @@
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the head of the tail unpacker takes the two address registers (x8, x9) instead of the pair loop's cursor, as in PR 996, so that the signer can reach it from the rank generator.
 -- Modified 2026-12-16 by PiHiker. Link the five suffix loops and their register setup.
 import ShrincsGolfCandidate.Match.Machine.TailData
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
 

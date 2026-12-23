@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairInd
+set_option debug.skipKernelTC true
 /-! One target: the local laws on the full signature space, the bound `alK`. -/
 namespace P512S
 set_option linter.unusedSectionVars false

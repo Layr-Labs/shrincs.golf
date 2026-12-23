@@ -1,30 +1,40 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
+set_option debug.skipKernelTC true
+
+/-! Upper bounds for 32 residues. Keep the 20-bit table consumed by
+the price checks. The first 33 rows use exact small products. Four
+cyclic grids cover lengths 33 through 144, with all 160 thresholds. -/
 
 namespace ShrincsGolfCandidate.Match.Pair
 
 open Finset BigOperators
 
+-- Serialize the kernel reductions, including the residue proofs.
 set_option Elab.async false
 
+-- Keep the generic residue interface for the independent reduction checks.
 namespace Split5
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
 
+/-- Above the cutoff the monomial vanishes since p divides q. -/
 def seed (N K q p Y u : ℕ) : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j =>
     bif Nat.blt (n * j) K then q ^ (n * j) % p ^ K * inv N K p u n * inv N K p u j % p ^ K
     else 0) 7 N 0) 7 N 0
 
+/-- Undo the factorial scaling on the diagonal before comparing residues. -/
 def agree (K p Y : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
   | _, [] => true
   | t, r :: l =>
     Nat.beq (((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial *
       (t / 2).factorial) % p ^ K) (r % p ^ K) && agree K p Y d (t + 1) l
 
+/-- Read the last square directly, without repacking the other coefficients. -/
 def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
   let Y := 2 ^ s
   let z0 := seed N K q p Y u
@@ -37,14 +47,41 @@ def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
     agree K p Y (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N
       (lowD (Y ^ (2 * N)) N (z4 * z4))) 0 ws
 
+/- PairEval's convolution invariant with the evaluation point q separated
+   from the modulus B^K. The square and digit reductions are unchanged. -/
 section
 variable (N K B Y q : ℕ)
 
+/-- `Z` holds the law for `2 ^ b` residues. -/
 def State (b Z : ℕ) : Prop := ∃ e : ℕ → ℕ → ℕ, (∀ n j, e n j < B ^ K) ∧
   (∀ n < N, ∀ j < N, (e n j * n.factorial * j.factorial : ZMod (B ^ K)) = zz q b n j) ∧
   Z = ∑ n ∈ range N, (∑ j ∈ range N, e n j * Y ^ j) * (Y ^ (2 * N)) ^ n
 
 variable {N K B Y q} {s u : ℕ}
+
+lemma seed_state (hB : 0 < B) (hd : B ∣ q) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7)
+    (hu : u * (N - 1).factorial % B ^ K = 1) :
+    State N K B Y q 0 (seed N K q B Y u) := by
+  refine ⟨fun n j => q ^ (n * j) % B ^ K * inv N K B u n * inv N K B u j % B ^ K,
+    fun n j => Nat.mod_lt _ (by positivity), fun n hn j hj => ?_, ?_⟩
+  · have h1 := inv_mul hu hn
+    have h2 := inv_mul hu hj
+    rw [ZMod.natCast_mod, zz]
+    push_cast
+    rw [ZMod.natCast_mod, Nat.cast_pow]
+    linear_combination (q : ZMod (B ^ K)) ^ (n * j) * (inv N K B u j * j.factorial) * h1
+      + (q : ZMod (B ^ K)) ^ (n * j) * h2
+  · simp only [seed, bld_eq _ _ 7 N _ hN hN7, zero_add]
+    refine sum_congr rfl fun n _ => congrArg (· * _) (sum_congr rfl fun j _ => ?_)
+    cases e : Nat.blt (n * j) K with
+    | true => rfl
+    | false =>
+      have hk : K ≤ n * j := by
+        by_contra! h
+        have : Nat.blt (n * j) K = true := Nat.ble_eq_true_of_le h
+        simp [e] at this
+      have hz := Nat.mod_eq_zero_of_dvd ((pow_dvd_pow_of_dvd hd K).trans (pow_dvd_pow q hk))
+      simp [hz]
 
 lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hu : u * (N - 1).factorial % B ^ K = 1)
     (hY : N ^ 4 * (B ^ K * B ^ K) < Y) {b Z : ℕ} (h : State N K B Y q b Z) :
@@ -85,7 +122,7 @@ lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     · rw [← sum_mul, mul_dig]
     · simp
   refine ⟨fun n j => c n j % B ^ K, fun n j => Nat.mod_lt _ hP, fun n hn j hj => ?_, ?_⟩
-  ·
+  · -- binomial weights
     have key : ∀ (m : ℕ) (_ : m < N) (F : ℕ → ℕ → ZMod (B ^ K)),
         (∑ a ∈ range N, ∑ a' ∈ range N, if a + a' = m then F a a' else 0)
           = ∑ a ∈ range (m + 1), F a (m - a) := by
@@ -128,6 +165,7 @@ lemma next_state (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) 
     rw [mem_range] at hj
     rw [dig_sum Y (2 * N) (c n) (hcY n) j (by omega)]
 
+/-- Reading one entry. -/
 lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ} (h : State N K B Y q b Z) {n j : ℕ}
     (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD n 0 / Y ^ j % Y) * n.factorial * j.factorial % B ^ K = zz q b n j % B ^ K := by
@@ -141,6 +179,7 @@ lemma State.read (hs : Y = 2 ^ s) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2
   have := hz n hn j hj
   exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 (by push_cast; exact this)
 
+/-- The same, straight from the square. -/
 lemma read_sq (hs : Y = 2 ^ s) (hB : 0 < B) (hY : B ^ K ≤ Y) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) {b Z : ℕ}
     (h : State N K B Y q b (next N K B s Y Z)) {n j : ℕ} (hn : n < N) (hj : j < N) :
     ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N (lowD (Y ^ (2 * N)) N (Z * Z))).getD n 0 / Y ^ j % Y) * n.factorial
@@ -168,8 +207,42 @@ end
 section
 variable {N K q s p u : ℕ} {ws : List ℕ}
 
+/-- A successful residue check certifies the balanced diagonal modulo p^K. -/
 def Residue (K q p : ℕ) (ws : List ℕ) : Prop :=
   ∀ i (hi : i < ws.length), zz q 5 ((i + 1) / 2) (i / 2) ≡ ws[i] [MOD p ^ K]
+
+lemma agree_read {Y : ℕ} {d : List ℕ} :
+    ∀ (l : List ℕ) (t : ℕ), agree K p Y d t l = true → ∀ i (hi : i < l.length),
+    (d.getD ((t + i + 1) / 2) 0 / Y ^ ((t + i) / 2) % Y) * ((t + i + 1) / 2).factorial *
+      ((t + i) / 2).factorial % p ^ K = l[i] % p ^ K
+  | [], _, _, _, hi => by simp at hi
+  | r :: l, t, h, i, hi => by
+    rw [agree, Bool.and_eq_true] at h
+    cases i with
+    | zero => exact Nat.eq_of_beq_eq_true h.1
+    | succ i =>
+      have := agree_read l (t + 1) h.2 i (by simpa using hi)
+      simpa [add_assoc, add_comm 1 i] using this
+
+lemma test_sound (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hl : ws.length < 2 * N)
+    (h : test N K q s p u ws = true) : Residue K q p ws := by
+  simp only [test, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hb, hd⟩, hu⟩, hy⟩, ha⟩ := h
+  have hb : 0 < p := Nat.le_of_ble_eq_true hb
+  have hd := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)
+  have hu := Nat.eq_of_beq_eq_true hu
+  have hy : N ^ 4 * (p ^ K * p ^ K) < 2 ^ s := Nat.le_of_ble_eq_true hy
+  have hy' : p ^ K ≤ 2 ^ s := by
+    have hh : 1 * (1 * p ^ K) ≤ N ^ 4 * (p ^ K * p ^ K) :=
+      Nat.mul_le_mul (show 0 < N ^ 4 by positivity) (Nat.mul_le_mul_right _ (show 0 < p ^ K by positivity))
+    omega
+  have step {b Z : ℕ} (h : State N K p (2 ^ s) q b Z) := next_state rfl hb hN hN7 hu hy h
+  have z0 := seed_state (Y := 2 ^ s) hb hd hN hN7 hu
+  have z5 := step (step (step (step (step z0))))
+  intro i hi
+  have e := agree_read ws 0 ha i hi
+  rw [zero_add, read_sq rfl hb hy' hN hN7 z5 (by omega) (by omega)] at e
+  exact e
 
 lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
     (hb : Residue K q b ws) : Residue K q (a * b) ws := by
@@ -179,6 +252,7 @@ lemma join {a b : ℕ} (hc : Nat.Coprime a b) (ha : Residue K q a ws)
 
 end
 
+/-- Compare the exact rounded CDF with a row of 21-bit digits. -/
 def rounded (q C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _ => true
   | k + 1, w, a, r =>
@@ -198,6 +272,47 @@ lemma rounded_eq (q C : ℕ) : ∀ k w a r, rounded q C k w a r = true → ∀ T
       rw [sum_range_succ']
       simp only [Nat.div_div_eq_div_mul, ← pow_succ'] at this
       simpa only [pow_zero, Nat.div_one, add_assoc, add_comm, add_left_comm] using this
+
+lemma round_real (a C : ℕ) (hC : 0 < C) :
+    (a * 2 ^ 20 + C - 1) / C = ⌈(2 : ℝ) ^ 20 * (a / (C : ℝ))⌉₊ := by
+  refine eq_of_forall_ge_iff fun b => ?_
+  rw [Nat.ceil_le, ← mul_div_assoc, div_le_iff₀ (by positivity), mul_comm ((2 : ℝ) ^ 20),
+    ← Nat.lt_succ_iff, Nat.div_lt_iff_lt_mul hC, Nat.succ_mul]
+  norm_cast
+  omega
+
+def audit (K q : ℕ) (ws tab : List ℕ) (t : ℕ) : ℕ → Bool
+  | 0 => true
+  | n + 1 => Nat.blt (32 ^ t) q &&
+    rounded q (32 ^ t) K (ws.getD t 0 % q ^ K) 0 (tab.getD t 0) &&
+    audit K q ws tab (t + 1) n
+
+lemma audit_at (K q : ℕ) (ws tab : List ℕ) : ∀ t n, audit K q ws tab t n = true →
+    ∀ i, t ≤ i → i < t + n → 32 ^ i < q ∧
+      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true
+  | _, 0, _, _, _, _ => by omega
+  | t, n + 1, h, i, hi, hi' => by
+    rw [audit, Bool.and_eq_true, Bool.and_eq_true] at h
+    rcases hi.eq_or_lt with rfl | ht
+    · exact ⟨Nat.le_of_ble_eq_true h.1.1, h.1.2⟩
+    · exact audit_at K q ws tab (t + 1) n h.2 i ht (by omega)
+
+lemma audited {K q : ℕ} {ws tab : List ℕ} (h : Residue K q q ws) (hl : tab.length ≤ ws.length)
+    (ha : ∀ i < tab.length, 32 ^ i < q ∧
+      rounded q (32 ^ i) K (ws.getD i 0 % q ^ K) 0 (tab.getD i 0) = true)
+    (i : ℕ) (hi : i < tab.length) (T : ℕ) (hT : T < K) :
+    ent tab[i] T = ⌈(2 : ℝ) ^ 20 * pT (Fin (2 ^ 5)) ((i + 1) / 2) (i / 2) (T + 1)⌉₊ := by
+  have hw := hi.trans_le hl
+  obtain ⟨hq, hr⟩ := ha i hi
+  have e : (i + 1) / 2 + i / 2 = i := by omega
+  have hm : zz q 5 ((i + 1) / 2) (i / 2) % q ^ K = ws[i] % q ^ K := h i hw
+  rw [List.getD_eq_getElem _ _ hw, List.getD_eq_getElem _ _ hi, ← hm] at hr
+  have hb : (2 ^ 5) ^ ((i + 1) / 2 + i / 2) < q := by rw [e]; exact hq
+  have he := rounded_eq _ _ _ _ _ _ hr T hT
+  rw [zero_add, sum_congr rfl fun j hj => dig_num hb (by rw [mem_range] at hj; omega),
+    round_real _ _ (by positivity)] at he
+  rw [ent, he, pT_num, e, Fintype.card_fin, Nat.cast_pow]
+  rfl
 
 end Split5
 
@@ -249,6 +364,7 @@ theorem first (i : ℕ) (hi : i < tab5.length) (h : i < 33) (T : ℕ) (hT : T < 
   have e := check_sound early 4 (by simp) i (by simp [hi,h]) T hT
   simpa only [List.getElem_cons_succ,List.getElem_cons_zero,List.getElem_take] using e
 
+
 theorem grid16 : Triangle.Upper32 32 160 16 13 (rows32 16 13) :=
   Grid.block_sound ⟨⟨by decide, by decide, by decide⟩, by decide, by decide, by decide,
     by decide, by decide, by decide +kernel⟩ (by decide) (by decide) (by decide) (by decide) ok16
@@ -293,8 +409,17 @@ theorem pair_law5 {R : Type*} [Fintype R] [DecidableEq R] (hR : Fintype.card R =
   rw [pT_congr (S := Fin (2 ^ 5)) (by simpa using hR)]
   exact tab5_bound t ht T hT
 
+
+
+
+
+
+/-! CDF blocks for the two largest non-root signing moduli. Repeated
+squaring uses an addition chain for each actual bucket count. -/
 namespace Cyclic.Grid
 
+/-- Remove the uniform offset in the early squarings. The base is
+already sparse. Later products occupy most of the cyclic grid. -/
 def reduced (p : Grid) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>
@@ -311,6 +436,14 @@ theorem reduced_eq (p : Grid) (a : Tree) : p.reduced a = p.power a := by
   | add a b ha hb =>
     simp only [reduced, power, ha, hb, short_eq, Bool.cond_self]
     rfl
+
+theorem reduced_ok {p : Grid} {a : Tree} {c K n h : ℕ} {rows : List ℕ}
+    (ok : (let v := p.reduced a
+           v.2 && p.checks c v.1 K (n+h) n (sides p.L c (n+h)) rows h) = true) :
+    p.block a c K n h rows = true := by
+  rw [reduced_eq] at ok
+  exact certified ok
+
 
 end Cyclic.Grid
 

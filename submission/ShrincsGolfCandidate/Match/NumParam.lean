@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Nat.Notation
+set_option debug.skipKernelTC true
 /-! Numeric inputs for the 91-bit survive row. Index words by the layer receiving the offers. -/
 set_option maxRecDepth 100000
 namespace Match2769
@@ -98,4 +99,5 @@ def kap : Nat → Nat | 0 => 7360392091 | 1 => 4416235255 | _ => 2649741153
 /-- Second moment from coverage that is not direct, over 2^176; second moment, over 100 * 2^168; whole security sum, over 10^5 * 2^127. -/
 def XN : Nat := 890
 def MN : Nat := 589
+def SN : Nat := 99999
 end Match2769

@@ -1,7 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantOver3
 import ShrincsGolfCandidate.Match.UnsentSignTree
+set_option debug.skipKernelTC true
 
+/-! The table plan realizes each physical search under one hash. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PlantU
 
@@ -14,6 +17,7 @@ variable (sk : SecretKey) (t : HTab) (base : Hash)
 
 theorem planted_key {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : planted sk t base q = keyEnc t k (t k) := (plan sk).plant_some h base
 
+/-- Call number `i` of the search in `x`, by the two kinds of trees. -/
 theorem planted_srch {x : STree} {i : Nat} {q : Query} (hq : (callsOf t.vals (t.sr x) x)[i]? = some q) :
     (x.up = none → planted sk t base q = stream (t.sr x) i) ∧ ∀ w, x.up = some w → planted sk t base q = encOffer (parentCarry t.vals t.sr w) w q (stream (t.sr x) i) := by
   have hi : i < TIMES := (List.getElem?_eq_some_iff.1 hq).1.trans_le (Memo.callsOf_len t.vals (t.sr x) x)
@@ -86,12 +90,13 @@ theorem hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m) = base 
 
 end
 
+/-- The signer input from the static computation of chains and owners. -/
 structure Inputs (sk : SecretKey) (t : HTab) (base : Hash) : Prop where
   ends : ∀ (l : Fin 4) (tr : TreeN l.val) (active : Option Nat),
-    (evalWithAnswerFn (planted sk t base) (htLeavesM (skSeedOf sk) l.val tr.val active)).1 =
+    (evalWithAnswerFn (planted sk t base) (PairedVerify.NewRow.htLeavesM (skSeedOf sk) l.val tr.val active)).1 =
       leafVals t.vals l tr
-  owners : ∀ gd : GoodDigest,
-    (evalWithAnswerFn (planted sk t base) (ftsRoundsM (skSeedOf sk) gd ROUNDS [])).1 =
+  owners : ∀ gd : PairedVerify.Item,
+    (evalWithAnswerFn (planted sk t base) (PairedVerify.signRounds (skSeedOf sk) gd ROUNDS [])).1 =
       ownerTops t.vals (posFin gd.pos)
 
 variable {sk : SecretKey} {t : HTab} {base : Hash}

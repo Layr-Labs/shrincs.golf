@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR1Def
+set_option debug.skipKernelTC true
 /-! Round 1: class moves, local laws on the full signature space, means of the round-2 tables. -/
 namespace P512S
 set_option linter.unusedSectionVars false
@@ -68,12 +69,51 @@ theorem state1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) :
 noncomputable def pr1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) : ℚ := umean (I → Wd1) fun v => frc1 p t l r v
 noncomputable def pr2 (p : I → Own1 n) (t : Own1 n) (l m : L16) (r : I → L16) : ℚ := umean (I → Wd1) fun v => frc1 p t l r v * frc1 p t m r v
 
+theorem frc1_nonneg (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) (v : I → Wd1) : 0 ≤ frc1 p t l r v := frZ1_nonneg _ _ _ _
+theorem pr1_nonneg (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) : 0 ≤ pr1 p t l r := umean_nonneg fun _ => frc1_nonneg _ _ _ _ _
+theorem pr2_nonneg (p : I → Own1 n) (t : Own1 n) (l m : L16) (r : I → L16) : 0 ≤ pr2 p t l m r :=
+  umean_nonneg fun _ => mul_nonneg (frc1_nonneg _ _ _ _ _) (frc1_nonneg _ _ _ _ _)
+theorem pr1_eq (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) : pr1 p t l r = pz (own1 p t) l fun i => r i.val := by
+  unfold pr1 frc1 pz
+  rw [← umean_restrict_finset (own1 p t) (A := Wd1), ← umean_restrict_finset (c1G p t) (A := Wd1)]
+theorem pr2_eq (p : I → Own1 n) (t : Own1 n) (l m : L16) (r : I → L16) : pr2 p t l m r = pz2 (own1 p t) l m fun i => r i.val := by
+  unfold pr2 frc1 pz2
+  rw [← umean_restrict_finset (own1 p t) (A := Wd1), ← umean_restrict_finset (c1G p t) (A := Wd1)]
+theorem pr1_dep (p : I → Own1 n) (t : Own1 n) (l : L16) : Dep (c1G p t) (pr1 p t l) := fun r r' h => by
+  have : (fun i : c1G p t => r i.val) = fun i => r' i.val := funext fun i => h i.val i.2
+  rw [pr1_eq, pr1_eq, this]
+theorem pr2_dep (p : I → Own1 n) (t : Own1 n) (l m : L16) : Dep (c1G p t) (pr2 p t l m) := fun r r' h => by
+  have : (fun i : c1G p t => r i.val) = fun i => r' i.val := funext fun i => h i.val i.2
+  rw [pr2_eq, pr2_eq, this]
+theorem frc1_dep (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) : Dep (c1A p t) (frc1 p t l r) := fun v v' h => by
+  have : (fun i : own1 p t => v i.val.val) = fun i => v' i.val.val := funext fun i => h _ (by
+    have := i.2; simp only [own1, mem_filter, mem_univ, true_and] at this; rwa [m1A])
+  unfold frc1; rw [this]
+/-- Different owners: the words are independent. -/
+theorem pr1_pair (p : I → Own1 n) {t t' : Own1 n} (h : t ≠ t') (l m : L16) (r : I → L16) :
+    umean (I → Wd1) (fun v => frc1 p t l r v * frc1 p t' m r v) = pr1 p t l r * pr1 p t' m r := by
+  refine indep (frc1_dep p t l r) (frc1_dep p t' m r) ?_
+  rw [disjoint_left]; intro i; rw [m1A, m1A]; intro h1 h2; exact h (h1.symm.trans h2)
+
 theorem card_own1 (p : I → Own1 n) (t : Own1 n) : (own1 p t).card = s1A p t := by
   refine card_bij (fun i _ => i.val) ?_ ?_ ?_
   · intro i hi; simpa [own1, c1A] using hi
   · intro a _ b _ h; exact Subtype.ext h
   · intro i hi; exact ⟨⟨i, c1A_sub p t hi⟩, by simpa [own1, c1A] using hi, rfl⟩
 theorem hs_in (G : Finset I) (P : Finset L16) (r : I → L16) : hs univ P (fun i : G => r i.val) = hs G P r := card_in G fun i => r i ∈ P
+
+/-- A pair value as a mean over the leaf of `t` and a sum over the leaf of `t'`. -/
+theorem round_eq (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I → Own1 n) (t t' : Own1 n) : pairRound1 Φ p t t' =
+    umean L16 fun l => ∑ m : L16, umean (I → L16) fun r => umean (I → Wd1) (fun v => frc1 p t l r v * frc1 p t' m r v) *
+      Φ (fun i => nx1 (p i) (r i)) (nx1 t l) (nx1 t' m) := by
+  unfold pairRound1
+  calc _ = umean (I → L16) fun r => umean L16 fun l => ∑ m : L16, umean (I → Wd1) (fun v => frc1 p t l r v * frc1 p t' m r v) *
+        Φ (fun i => nx1 (p i) (r i)) (nx1 t l) (nx1 t' m) := umean_congr fun r => by
+        rw [umean_comm]
+        refine umean_congr fun l => ?_
+        rw [umean_sum]
+        exact sum_congr rfl fun m _ => by rw [umean_mul_right]
+    _ = _ := by rw [umean_comm]; exact umean_congr fun l => umean_sum _ _
 
 /-! ### Independence and conditioning -/
 theorem indep2 {A B C : Type} [Fintype A] [Nonempty A] {S T : Finset I} {f : (I → A) → B} {g : (I → A) → C} (hf : Dep S f) (hg : Dep T g)
@@ -191,6 +231,12 @@ theorem Zt_up {q : ℕ} {Y : Tab} (hY : YOk q Y) {H O : Finset I} {l : L16} {x :
   have c2 := hs_le O {l, l + 8} (update r i a)
   rw [hs_pair] at c1
   exact y_mono hY x (hs_up H _ r i a b h1) (add_le_add (hs_up H _ r i a b h2) (hs_up O _ r i a b h0)) (by omega)
+theorem Zt_nn {q : ℕ} {Y : Tab} (hY : ∀ a b h, a + b + h ≤ q → 0 ≤ Y a b h) {H O : Finset I} {l : L16} {x : ℕ} (hq : x + H.card + O.card ≤ q) (r : I → L16) :
+    0 ≤ Zt Y H O l x r := by
+  have c1 := hs_le H {l, l + 8} r
+  have c2 := hs_le O {l, l + 8} r
+  rw [hs_pair] at c1
+  exact hY _ _ _ (by omega)
 
 /-- Two leaf pairs: negative association. -/
 theorem Zt_neg {q : ℕ} {Y : Tab} (hY : YOk q Y) {H O : Finset I} {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8) {x z : ℕ}

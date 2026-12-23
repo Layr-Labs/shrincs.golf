@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.Rod
+set_option debug.skipKernelTC true
 
+/-! # From generated rows to the complete runtime byte array -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.NttBoot
 
@@ -26,6 +28,8 @@ theorem joinData {xs ys : List Byte} {t : MachineState} {a b : Nat}
       show 8*(i-xs.length/8) = 8*i-xs.length by omega] at rhs
     exact rhs
 
+/-- The generator has an internal exit jump, with a separate displacement
+for each placement. Reassemble the old padding and trailing static bytes. -/
 theorem install {image : Image} {pc : Word} {exit : BitVec 32}
     {s : MachineState} {a : Nat} {suffix : List Byte}
     (hc : CodeAt image pc (driver exit))

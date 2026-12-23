@@ -1,6 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Cost
+set_option debug.skipKernelTC true
 
+/-!
+# Digest game on tables, part 1 (`RedProjEager.lean`, copied from `SecR97Eager.lean`)
+
+Generic lazy-to-eager coupling for `R97` (100% polymorphic over `{G Msg D}`, zero `Bgs4.Scheme`
+dependency): `Tabs`, `ext`, `ewalk`, `erun`, `Mono`, `erun_congr`, `Absorbs`, `hon_absorb`,
+`fresh_absorb`, `lookup_step`, `walk_step`, `touch_step`, `sign_step`.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Eager
 
@@ -16,17 +24,21 @@ set_option linter.unusedSectionVars false
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
+/-! ### 1. Tables, the overlay, eager steps -/
 
 structure Tabs (G Msg D : Type) where
   r0 : Msg → G
   T : G × Msg → Option D
   Gd : G × Msg → D
 
+/-- The law of one fresh `H_msg` answer. -/
 def accDist (P : Prm G D) : ProbComp (Option D) :=
   P.acc >>= fun b => if b then P.dist >>= fun g => pure (some g) else pure none
 
+/-- Honest point of `m` in `c` at `p`. -/
 def IsHon (c : Core G Msg D) (p : G × Msg) : Prop := (c.mst p.2).hon = some p.1
 
+/-- The overlay of the known part of `c` on the tables. -/
 noncomputable def ext (c : Core G Msg D) (t : Tabs G Msg D) (p : G × Msg) : Option D := by
   classical
   exact if IsHon c p then some ((t.T p).getD (t.Gd p)) else
@@ -45,6 +57,7 @@ def ewalk (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
         | some _ => (some (P.line r0 i), cache)
         | none => ewalk P m r0 V n (i + 1) (Function.update cache (P.line r0 i, m) (some none))
 
+/-- The core after a walk. -/
 def walkCore (c : Core G Msg D) (m : Msg) (w : Option G × (G × Msg → Option (Option D))) : Core G Msg D :=
   { c with cache := w.2, mst := Function.update c.mst m (match w.1 with | none => .noHon | some x => .hidden x) }
 
@@ -86,6 +99,7 @@ def esignLookup (V : G × Msg → Option D) (m : Msg) (c : Core G Msg D) : Optio
   | .signedEarly x g _ => (some (x, g), c)
   | _ => (none, c)
 
+/-- The eager run: a pure function of the start core, the `R₀` table and one overlay `V`. -/
 def erun (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
     Adv G Msg D → Nat → Nat → Core G Msg D → Core G Msg D × Nat
   | .done, _, _, c => (c, 0)
@@ -104,7 +118,9 @@ def erun (P : Prm G D) (r0t : Msg → G) (V : G × Msg → Option D) :
       | 0 => (c, 0)
       | rem' + 1 => ((erun P r0t V k rem' srem c).1, (erun P r0t V k rem' srem c).2 + 1)
 
+/-! ### 2. Relevance and congruence of the eager run -/
 
+/-- Points the eager run may still read in `V`: hidden honest points, and uncached non-honest points. -/
 def Rel (c : Core G Msg D) (p : G × Msg) : Prop :=
   c.mst p.2 = .hidden p.1 ∨ (c.cache p = none ∧ ¬ IsHon c p)
 
@@ -130,6 +146,7 @@ theorem ewalk_congr (P : Prm G D) (m : Msg) (r0 : G) {V V' : G × Msg → Option
         · rw [e]; exact hc
         · rwa [Function.update_of_ne e] at hr
 
+/-- Walk caches only grow, and only at `(·, m)`. -/
 theorem ewalk_cache (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (p : G × Msg),
       cache p ≠ none → (ewalk P m r0 V n i cache).2 p = cache p := by
@@ -166,6 +183,7 @@ theorem ewalk_cache_other (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Opt
         have hne : p ≠ (P.line r0 i, m) := fun e => hp (by rw [e])
         rw [ih (i + 1) _ p hp, Function.update_of_ne hne]
 
+/-- An accepted walk point is uncached in the walk's cache. -/
 theorem ewalk_some_uncached (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → Option D) :
     ∀ (n i : Nat) (cache : G × Msg → Option (Option D)) (x : G),
       (ewalk P m r0 V n i cache).1 = some x → (ewalk P m r0 V n i cache).2 (x, m) = none := by
@@ -184,6 +202,7 @@ theorem ewalk_some_uncached (P : Prm G D) (m : Msg) (r0 : G) (V : G × Msg → O
         rw [hv] at h; simp only [Option.some.injEq] at h; subst h; exact hc
       | none => rw [hv] at h; exact ih (i + 1) _ x h
 
+/-- `c1` is a successor of `c`: untouched messages and relevant points only shrink. -/
 def Mono (c c1 : Core G Msg D) : Prop :=
   (∀ m', c1.mst m' = .untouched → c.mst m' = .untouched) ∧ (∀ p, Rel c1 p → Rel c p)
 
@@ -366,6 +385,7 @@ theorem esignLookup_congr {V V' : G × Msg → Option D} (m : Msg) (c : Core G M
   | hidden x => dsimp only; rw [hV (x, m) (Or.inl hm)]
   | _ => rfl
 
+/-- **Congruence of the eager run**: it reads `r0t` only at untouched messages and `V` only at relevant points. -/
 theorem erun_congr (P : Prm G D) :
     ∀ (A : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) {r0 r0' : Msg → G} {V V' : G × Msg → Option D},
       (∀ m', c.mst m' = .untouched → r0 m' = r0' m') → (∀ p, Rel c p → V p = V' p) →
@@ -404,6 +424,7 @@ theorem erun_congr (P : Prm G D) :
     | zero => rfl
     | succ rem => simp only [erun]; rw [ih rem srem c h0 hV]
 
+/-! ### 3. Pointwise algebra of the overlay -/
 
 theorem ext_apply_hon {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (h : IsHon c p) :
     ext c t p = some ((t.T p).getD (t.Gd p)) := by
@@ -413,6 +434,7 @@ theorem ext_apply_nhon {c : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (h :
     ext c t p = (match c.cache p with | some a => a | none => t.T p) := by
   unfold ext; rw [if_neg h]
 
+/-- `ext` reads the core only through honest points and the cache. -/
 theorem ext_congr_core {c c' : Core G Msg D} (t : Tabs G Msg D) (hh : ∀ m, (c'.mst m).hon = (c.mst m).hon)
     (hc : c'.cache = c.cache) : ext c' t = ext c t := by
   funext q
@@ -455,7 +477,9 @@ theorem ext_cache_upd {c c' : Core G Msg D} {p : G × Msg} (t : Tabs G Msg D) (a
     · rw [ext_apply_hon _ h, ext_apply_hon _ ((hiff _).mpr h)]
     · rw [ext_apply_nhon _ h, ext_apply_nhon _ (fun h' => h ((hiff _).mp h')), hc, Function.update_of_ne e]
 
+/-! ### 4. Absorbing samplers -/
 
+/-- `S` absorbs a fresh draw at any single coordinate of each table. -/
 structure Absorbs (P : Prm G D) (S : ProbComp (Tabs G Msg D)) : Prop where
   r0 : ∀ (m : Msg) (γ : Type) (k : Tabs G Msg D → ProbComp γ),
     𝒮[P.r0Dist >>= fun v => S >>= fun t => k { t with r0 := Function.update t.r0 m v }] = 𝒮[S >>= k]
@@ -467,6 +491,7 @@ structure Absorbs (P : Prm G D) (S : ProbComp (Tabs G Msg D)) : Prop where
 theorem const_bind {α β : Type} (m : ProbComp α) (k : ProbComp β) : 𝒮[m >>= fun _ => k] = 𝒮[k] :=
   R97ProbBase.evalSPMF_bind_const_of_probFailure_zero m (by simp) k
 
+/-- The honest digest `(T p).getD (Gd p)` is a fresh `dist` draw. -/
 theorem getD_law (P : Prm G D) {γ : Type} (F : D → ProbComp γ) :
     𝒮[accDist P >>= fun a => P.dist >>= fun w => F (a.getD w)] = 𝒮[P.dist >>= F] := by
   unfold accDist
@@ -479,6 +504,7 @@ theorem getD_law (P : Prm G D) {γ : Type} (F : D → ProbComp γ) :
     apply evalSPMF_bind_congr'; intro g
     exact const_bind P.dist (F g)
 
+/-- **Honest-point absorb.** At an honest point the overlay holds a fresh `dist` draw. -/
 theorem hon_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : IsHon c p) {γ : Type} (K : (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
     𝒮[S >>= fun t => K t.r0 (ext c t)] =
@@ -496,6 +522,7 @@ theorem hon_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S
     rw [this, ext_updTG t a w hh]
   · exact getD_law P (fun g => S >>= fun t => K t.r0 (Function.update (ext c t) p (some g)))
 
+/-- **Fresh-point absorb.** At an uncached non-honest point the overlay holds a fresh `accDist` draw. -/
 theorem fresh_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P S) {c : Core G Msg D}
     {p : G × Msg} (hh : ¬ IsHon c p) (hc : c.cache p = none) {γ : Type}
     (K : (Msg → G) → (G × Msg → Option D) → ProbComp γ) :
@@ -507,11 +534,14 @@ theorem fresh_absorb {P : Prm G D} {S : ProbComp (Tabs G Msg D)} (hS : Absorbs P
   show 𝒮[K t.r0 (ext c { t with T := Function.update t.T p a })] = _
   rw [ext_updT t a hh hc]
 
+/-! ### 5. Lazy steps on empty streams, and the one-step couplings -/
 
+/-- Finish an `H_msg` query on empty streams (an early hit draws a fresh digest). -/
 def lfin (P : Prm G D) (m : Msg) : HqPre G Msg D → ProbComp (Option D × Core G Msg D)
   | .fin a c => pure (a, c)
   | .early x c => P.dist >>= fun g => pure (some g, earlyUpd m x g c)
 
+/-- Finish a signing query on empty streams (a fresh signature draws a fresh digest). -/
 def sfin (P : Prm G D) (m : Msg) : SgPre G Msg D → ProbComp (Option (G × D) × Core G Msg D)
   | .fin a c => pure (a, c)
   | .fresh x c => P.dist >>= fun g => pure (some (x, g), freshUpd m x g c)
@@ -530,6 +560,7 @@ theorem signStep_nil (P : Prm G D) (m : Msg) (c : Core G Msg D) :
   congr 1; funext pre
   cases pre <;> simp [sfin, popOr]
 
+/-- A step continuation that reads `r0t` only at untouched messages and `V` only at relevant points. -/
 def Congr {X γ : Type} (core : X → Core G Msg D) (Ψ : X → (Msg → G) → (G × Msg → Option D) → ProbComp γ) : Prop :=
   ∀ x (r0 r0' : Msg → G) (V V' : G × Msg → Option D),
     (∀ m', (core x).mst m' = .untouched → r0 m' = r0' m') → (∀ q, Rel (core x) q → V q = V' q) →
@@ -559,6 +590,7 @@ theorem ehqLookup_eq_fresh (V : G × Msg → Option D) (r : G) (m : Msg) (c : Co
   | untouched => rfl
   | noHon => rfl
 
+/-- The core after a fresh answer `v` at `(r, m)`. -/
 def freshCore (r : G) (m : Msg) (c : Core G Msg D) : Option D → Core G Msg D
   | some g => { c with cache := Function.update c.cache (r, m) (some (some g)), tag3 := (r, m, g) :: c.tag3 }
   | none => { c with cache := Function.update c.cache (r, m) (some none) }

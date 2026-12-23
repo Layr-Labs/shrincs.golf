@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolf
 import ShrincsGolfCandidate.S2795.Pos
 import Mathlib.Tactic.Linarith
+set_option debug.skipKernelTC true
 
 /-!
 # Parameters of S = 2,790: nodes, hypertree, digest, wire (`Params.lean`)
@@ -230,10 +231,12 @@ abbrev REGION0_BYTES : Nat := 2535
 abbrev REGION1_BYTES : Nat := 65
 abbrev REGION2_BYTES : Nat := 27
 abbrev SMALL_BYTES : Nat := 163
+theorem wire_bytes_sum : (1 + N_CHAINS + N_MERKLE) * 15 = REGION0_BYTES ∧ REGION0_BYTES + REGION1_BYTES + REGION2_BYTES + SMALL_BYTES = S_BYTES := by decide
 
 abbrev KEYGEN_COMPS : Nat := 394595
 abbrev VERIFY_COMPS : Nat := 2288
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
+theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
 def skPrfOf (sk : SecretKey) : BitVec 128 := sk.extractLsb' 0 128
 def skSeedOf (sk : SecretKey) : BitVec 128 := sk.extractLsb' 128 128

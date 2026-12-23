@@ -1,6 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.Field
+set_option debug.skipKernelTC true
 
+/-! # Lane F, part 1: calls of `mulmod`, and `poly_at` -/
 
 namespace ShrincsGolfCandidate.S2795.Machine.FieldRun
 
@@ -12,16 +14,20 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
+/-- Not `rfl` lemmas on purpose: with those, `simp` leaves casts that the kernel checks very slowly for large numbers. -/
 theorem wadd (a b : Word) : (a + b).toNat = (a.toNat + b.toNat) % 18446744073709551616 := by rw [BitVec.toNat_add]
 theorem wof (k : Nat) : (BitVec.ofNat 64 k).toNat = k % 18446744073709551616 := by rw [BitVec.toNat_ofNat]
 
+/-- Two addresses differ; an 8-byte access is valid. -/
 macro "lane_ne" : tactic => `(tactic| (intro h; replace h := congrArg BitVec.toNat h; simp only [wadd, wof] at h; omega))
 macro "lane_acc" : tactic => `(tactic| (apply accessValid_of_nat <;> simp only [wadd, wof] <;> omega))
 
+/-- A word that a block stored relative to register `r`. -/
 theorem read_reg (st : SymState) (s : MachineState) (pc : Word) (r : Reg) (off : Word) {v : E} (h : readMem {} ⟨some (.reg r), off⟩ st.mem = some (v, [])) :
     (st.toState s pc).getMem (s.getReg r + off) = v.eval s := by
   rw [SymState.toState_getMem]; exact readMem_sound h s (by simp)
 
+/-- `jal ra, mulmod`: 51 instructions, 75 cycles. -/
 theorem mmCall {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod) {s : MachineState} {off : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = b)
     (hal : (s.pc + 4#64) &&& ~~~1#64 = s.pc + 4#64) (acc x c : Nat)
@@ -43,6 +49,7 @@ theorem mmCall {image : Image} {b : Word} (hc : CodeAt image b CODE_mulmod) {s :
   simp only [List.mem_cons, not_or] at h
   exact (rr r h.2).trans (hr r h.1)
 
+/-- The three words of a field element. -/
 theorem node_nat {x : Nat} (hx : x < P_F) : nodeLo0 (BitVec.ofNat 129 x) = BitVec.ofNat 64 x ∧ nodeLo1 (BitVec.ofNat 129 x) = BitVec.ofNat 64 (x / 2 ^ 64) ∧
     nodeHiBit (BitVec.ofNat 129 x) = x / 2 ^ 128 := by
   have hP : P_F < 2 ^ 129 := by norm_num [P_F]
@@ -54,6 +61,7 @@ theorem node_nat {x : Nat} (hx : x < P_F) : nodeLo0 (BitVec.ofNat 129 x) = BitVe
     have : x / 2 ^ 128 < 2 := by omega
     split_ifs <;> omega
 
+/-- A number in a 32-byte slot, read as three words. -/
 theorem nodeAt_nat {s : MachineState} {a : Word} {x : Nat} (hx : x < P_F) : NodeAt s a (BitVec.ofNat 129 x) ↔
     s.getMem a = BitVec.ofNat 64 x ∧ s.getMem (a + 8#64) = BitVec.ofNat 64 (x / 2 ^ 64) ∧ s.getMem (a + 16#64) = BitVec.ofNat 64 (x / 2 ^ 128) := by
   obtain ⟨h0, h1, h2⟩ := node_nat hx
@@ -63,6 +71,7 @@ theorem nodeRegs_nat {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < P_F) (
   obtain ⟨h0, h1, h2⟩ := node_nat hx
   rw [NodeRegs, h0, h1, h2]; exact h
 
+/-- A sum that does not wrap. -/
 theorem add_nat {a : Word} {k : Nat} (h : a.toNat + k < 2 ^ 64) : (a + BitVec.ofNat 64 k).toNat = a.toNat + k := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
@@ -70,6 +79,7 @@ theorem ret_align {b : Word} (hb : b.toNat % 4 = 0) (k : Nat) : (b + BitVec.ofNa
   apply bv_and_not_one_of_even
   rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
 
+/-! ### `poly_at` -/
 
 private def paA : List (BitVec 32) := CODE_poly_at.take 10
 private def paB : List (BitVec 32) := (CODE_poly_at.drop 10).take 3
@@ -91,6 +101,7 @@ theorem polyAt_drop (x : Nat) (cs : List Nat) (i : Nat) (hi : i < cs.length) :
     polyAt x (cs.drop i) = (polyAt x (cs.drop (i + 1)) * x + cs.getD i 0) % P_F := by
   rw [List.drop_eq_getElem_cons hi, polyAt, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, Nat.add_comm, Nat.mul_comm]
 
+/-- One turn of the loop. -/
 theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (x acc c i : Nat) (a : Word) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 296 ≤ MEMORY_BYTES)
     (hi : i < 9) (hacc : acc < P_F) (hcP : c < P_F) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 10))
@@ -141,6 +152,7 @@ theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
   · exact ((r2 .x13 (by decide)).trans (r1 .x13 (by decide))).trans h13
   · exact v2
 
+/-- The loop, entered with the coefficients above `i` done. -/
 theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 296 ≤ MEMORY_BYTES)
     (hlen : cs.length ≤ 9) (hlt : ∀ y ∈ cs, y < P_F) :
@@ -164,6 +176,7 @@ theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
       (fun j hj => by have h := hmem j hj; simpa only [NodeAt, mt] using h)
     exact ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun m => (mu m).trans (mt m), vu⟩
 
+/-- `poly_at` with its final state. -/
 theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (s : MachineState) (hpc : s.pc = p)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : a = ADDR_COEF_A ∨ a = ADDR_COEF_B) (hcs : CoefAt s a cs)

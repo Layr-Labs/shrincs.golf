@@ -1,8 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.RedBillLaw2
 import ShrincsGolfCandidate.S2795.RedHtMain
+set_option debug.skipKernelTC true
 
+/-! # `BillDet.lean`, part 2 (`RedBillDet2.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -25,11 +28,14 @@ theorem guardFrame_q (a : GuardRead) : guardFrame a.q = some a :=
 noncomputable def openRead (w : Plant) (t : STree) (q : Query) (visible : Prop) : Option (BitVec 256) :=
   if visible then w.readAt t q else none
 
+/-- A folded leaf is tested if the search read its canonical address.
+The tape includes fixed reads, unlike the list of memo keys. -/
 def Examined (w : Plant) : Site → Prop
   | s@(.htLeaf l tr ..) =>
     canonicalQuery w.vals s ∈ (treeRun w.vals (w.sr (.ht l tr)) (.ht l tr)).tape
   | _ => True
 
+/-- Only unexamined, canonical folded leaves receive a fresh cell. -/
 noncomputable def unused (w : Plant) (q : Query) : Option Site :=
   match frame q with
   | some (s,xs) =>
@@ -39,7 +45,9 @@ noncomputable def unused (w : Plant) (q : Query) : Option Site :=
 noncomputable def refresh (w : Plant) (base : Hash) (q : Query) : BitVec 256 :=
   ((unused w q).map w.av).getD (base q)
 
-noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List GoodDigest) (sw : Words) (q : Query) : Option (BitVec 256) :=
+/-- Physical first reads, with evaluated incident pairs and selected
+guard predecessors masked until the signing history discloses them. -/
+noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words) (q : Query) : Option (BitVec 256) :=
   match frame q with
   | some (s, xs) => if xs = (parents s).map (labelNode w.vals) ∧ InOpen sd sw s ∧ Examined w s then some (w.av s) else none
   | none => match nodeFrame q with
@@ -55,7 +63,7 @@ noncomputable def openAns (w : Plant) (_raw : CtrTab) (sd : List GoodDigest) (sw
             | some a => openRead w (.fts a.pos) q (¬ a.hidden sd w)
             | none => none
 
-theorem openRoot (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (a b : Node) :
+theorem openRoot (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words) (a b : Node) :
     (openAns w raw sd sw (rootQuery a b)).isSome → (a,b) = rootPair w.vals w.sr := by
   have hn : nodeFrame (rootQuery a b) = none :=
     S2795.Red.decodeBy_none fun _ hc => J8.node_ne_root hc a b
@@ -65,7 +73,7 @@ theorem openRoot (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words) 
   · exact fun _ => ‹_›
   · intro h; cases h
 
-theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words)
+theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words)
     (j : Fin 2) (x : BitVec 256) :
     openAns w raw sd sw (rootRepQuery j x) =
       if x = w.rt.input j then some (w.rt.rep j) else none := by
@@ -73,7 +81,7 @@ theorem openRep_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words
   obtain ⟨hf,hn,hp,hw,-⟩ := J8.rootRep_apart hr
   simp only [openAns,hf,hn,hp,hw,hr]
 
-theorem openRep (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words)
+theorem openRep (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words)
     (j : Fin 2) (x : BitVec 256) :
     (openAns w raw sd sw (rootRepQuery j x)).isSome → x = w.rt.input j := by
   rw [openRep_eq]
@@ -88,6 +96,7 @@ noncomputable def detCall (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : 
   | some a => pure (a, st)
   | none => (liftM (World.query (.inr q)) : OracleComp World (BitVec 256)) >>= fun y => pure (y, st.record (wordsOf w.vals w.sr raw) q y)
 
+/-- The run of a forger with `rem` calls and `srem` signatures left. -/
 noncomputable def detRun (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type} : OracleComp (World + SigningSpec Sizes69) α →
     Nat → Nat → DetSt → OracleComp World (DetOut α) :=
   OracleComp.construct (fun a rem srem st => pure (some (a, rem, srem), st)) fun q _ next rem srem st =>

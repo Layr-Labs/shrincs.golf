@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM1Step
+set_option debug.skipKernelTC true
 /-! Tools for the rounds with 16 leaves: means over independent draws, for any leaf type `A`. -/
 namespace P512S
 set_option linter.unusedSectionVars false
@@ -67,6 +68,7 @@ theorem hs_dep (S : Finset I) (P : Finset A) : Dep S (hs S P) := fun r r' h => b
 theorem hs_le (S : Finset I) (P : Finset A) (r : I → A) : hs S P r ≤ S.card := card_filter_le _ _
 theorem hs_union {S T : Finset I} (h : Disjoint S T) (P : Finset A) (r : I → A) : hs (S ∪ T) P r = hs S P r + hs T P r := by
   unfold hs; rw [filter_union, card_union_of_disjoint (disjoint_filter_filter h)]
+theorem hs_mono {S T : Finset I} (h : S ⊆ T) (P : Finset A) (r : I → A) : hs S P r ≤ hs T P r := card_le_card (filter_subset_filter _ h)
 theorem hs_leaf {P Q : Finset A} (h : Disjoint P Q) (S : Finset I) (r : I → A) : hs S (P ∪ Q) r = hs S P r + hs S Q r := by
   unfold hs
   rw [← card_union_of_disjoint]

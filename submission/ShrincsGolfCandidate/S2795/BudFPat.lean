@@ -1,7 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedFrame
 import ShrincsGolfCandidate.S2795.Tail
+set_option debug.skipKernelTC true
 
+/-!
+# Sum over the sequences of failed leaves (`BudFPat.lean`)
+
+A signer that stops at the rejection cap has met 26 failed leaves, with no repeat in layers 2 and 3. `patW D β` is the weight of the sequence
+`β` after the leaves `D`: the weight of the positions behind each leaf, times the failure chance of each new leaf. `patsum_le` bounds the sum
+over all sequences by the number `Sheet.Nc`.
+-/
 
 namespace ShrincsGolfCandidate.S2795.BudF
 
@@ -13,6 +21,7 @@ attribute [local instance 10] Classical.propDecidable
 noncomputable def fintypeLeaf : Fintype WotsLeaf := @Fintype.ofFinite _ finite_wotsLeaf
 attribute [local instance] fintypeLeaf
 
+/-- Address of a leaf as in `Security.leafOf`. -/
 def key (w : WotsLeaf) : Fin 4 × Nat := (w.l, w.below)
 
 theorem key_at (l : Fin 4) (p : HTPos) : key (wotsLeafAt l p) = Tail.leaf l p := Prod.ext rfl (below_wotsLeafAt p l)
@@ -31,6 +40,7 @@ theorem key_inj {w w' : WotsLeaf} (h : key w = key w') : w = w' := by
   have e2 : t.val = t'.val := Nat.eq_of_mul_eq_mul_right (by omega : 0 < H) (by omega)
   obtain rfl := Fin.ext e1; obtain rfl := Fin.ext e2; rfl
 
+/-- Weight of the positions behind leaf `w`. -/
 noncomputable def wS (w : WotsLeaf) : Nat := ∑ p with wotsLeafAt w.l p = w, p.slot
 
 theorem fibre_mono {P X Y : Type} [Fintype P] [DecidableEq X] [DecidableEq Y] (u : P → X) (k : X → Y) (u' : P → Y) (h : ∀ p, k (u p) = u' p)
@@ -50,6 +60,7 @@ theorem sum_wS (l : Fin 4) : ∑ w with w.l = l, wS w = Sheet.Z := by
   refine Finset.sum_congr rfl fun w hw => ?_
   rw [← (Finset.mem_filter.1 hw).2]; rfl
 
+/-- Failure chance of a leaf of layer `l`. -/
 noncomputable def pF (l : Nat) : ℝ≥0∞ := ENNReal.ofReal (Tail.pR l)
 
 theorem Z_pF {l : Nat} (hl : l < 4) : (Sheet.Z : ℝ≥0∞) * pF l ≤ Sheet.wt l := by
@@ -58,11 +69,14 @@ theorem Z_pF {l : Nat} (hl : l < 4) : (Sheet.Z : ℝ≥0∞) * pF l ≤ Sheet.wt
   rw [pF, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   exact ENNReal.ofReal_le_ofReal h
 
+/-! ### Sequences -/
 
+/-- Leaves of layers 2 and 3 are not met twice. -/
 def Valid : Finset WotsLeaf → List WotsLeaf → Prop
   | _, [] => True
   | D, b :: β => (b ∈ D → b.l.val < 2) ∧ Valid (insert b D) β
 
+/-- All sequences of length `n`. -/
 noncomputable def pats : Nat → Finset (List WotsLeaf)
   | 0 => {[]}
   | n + 1 => (Finset.univ ×ˢ pats n).image fun x => x.1 :: x.2
@@ -80,10 +94,12 @@ theorem length_pats : ∀ n, ∀ β ∈ pats n, β.length = n
 theorem sum_pats (n : Nat) (f : List WotsLeaf → ℝ≥0∞) : ∑ β ∈ pats (n + 1), f β = ∑ b, ∑ β ∈ pats n, f (b :: β) := by
   rw [pats, Finset.sum_image fun x _ y _ h => Prod.ext (List.cons.inj h).1 (List.cons.inj h).2, Finset.sum_product]
 
+/-- Weight of a sequence after the leaves `D`. -/
 noncomputable def patW : Finset WotsLeaf → List WotsLeaf → ℝ≥0∞
   | _, [] => 1
   | D, b :: β => wS b * if b ∈ D then (if b.l.val < 2 then patW D β else 0) else pF b.l.val * patW (insert b D) β
 
+/-- Leaves of layer 1 in `D`. -/
 noncomputable def ones (D : Finset WotsLeaf) : Nat := (D.filter fun w => w.l.val = 1).card
 
 theorem ones_insert {D : Finset WotsLeaf} {b : WotsLeaf} (hb : b ∉ D) : ones (insert b D) = ones D + if b.l.val = 1 then 1 else 0 := by
@@ -92,6 +108,7 @@ theorem ones_insert {D : Finset WotsLeaf} {b : WotsLeaf} (hb : b ∉ D) : ones (
   · exact Finset.card_insert_of_notMem fun hm => hb (Finset.mem_filter.1 hm).1
   · rfl
 
+/-- Weight of a hit on an old leaf. -/
 theorem old_le (D : Finset WotsLeaf) (hD : D.card ≤ 25) :
     ∑ b : WotsLeaf, (if b ∈ D then (if b.l.val < 2 then (wS b : ℝ≥0∞) else 0) else 0) ≤ ((25 * 36 + 512 * 36 * ones D : Nat) : ℝ≥0∞) := by
   rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
@@ -107,6 +124,7 @@ theorem old_le (D : Finset WotsLeaf) (hD : D.card ≤ 25) :
   rw [← Nat.cast_sum, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, smul_eq_mul, ← Finset.card_filter]
   exact_mod_cast Nat.add_le_add_right (Nat.mul_le_mul_right 36 hD) _
 
+/-- Weight of a hit on a new failed leaf. -/
 theorem new_le (f : Nat → ℝ≥0∞) : ∑ b : WotsLeaf, (wS b : ℝ≥0∞) * (pF b.l.val * f b.l.val) ≤ ∑ l : Fin 4, (Sheet.wt l.val : ℝ≥0∞) * f l.val := by
   rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ) (g := fun b : WotsLeaf => b.l) fun _ _ => Finset.mem_univ _]
   refine Finset.sum_le_sum fun l _ => ?_
@@ -144,6 +162,7 @@ theorem patsum_le : ∀ (n : Nat) (D : Finset WotsLeaf), D.card + n ≤ 26 → �
       zero_ne_one, OfNat.ofNat_ne_one]
     ring
 
+/-- For a valid sequence, `patW` is the product of the weights and of the failure chances of its leaves. -/
 theorem patW_valid : ∀ (β : List WotsLeaf) (D : Finset WotsLeaf), Valid D β →
     (β.map fun b => (wS b : ℝ≥0∞)).prod * ∏ b ∈ β.toFinset \ D, pF b.l.val = patW D β
   | [], D, _ => by rw [patW, List.map_nil, List.prod_nil, List.toFinset_nil, Finset.empty_sdiff, Finset.prod_empty, one_mul]

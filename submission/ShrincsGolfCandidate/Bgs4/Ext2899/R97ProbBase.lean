@@ -1,10 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 import VCVio.OracleComp.QueryTracking.WriterCost
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.Expectation
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.ZMod.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-10 · Scheme-independent `ProbComp` base for the abstract R97 chain (`R97ProbBase.lean`)

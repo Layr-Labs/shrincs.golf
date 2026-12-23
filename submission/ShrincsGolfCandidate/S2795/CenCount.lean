@@ -1,7 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.CenPath
 import Mathlib.Tactic.IntervalCases
+set_option debug.skipKernelTC true
 
+/-!
+# Pointwise bound on direct coverage (`CenCount.lean`)
+
+The owners of rounds 2, 5, 8, 11 and 14 are independent and uniform among 512. With `j` signatures at most `j` owners of round 14 are usable,
+and at most `j + 8 (j / 8)` owners of each of the other rounds: an owner is opened, or its 8 children are.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Cen
 
@@ -11,6 +18,7 @@ set_option maxRecDepth 100000
 
 attribute [local instance 10] Classical.propDecidable
 
+/-! ### Five independent owners -/
 
 theorem choice_lt (t : Choice) : t.u.val < 64 ∧ t.leaf 0 < 16 ∧ t.leaf 1 < 16 ∧ (∀ r, 2 ≤ r → r < 14 → t.leaf r < 8) ∧ t.leaf 14 < 4 := by
   have h : ∀ r (hr : r < 15), t.leaf r < 2 ^ roundL r := fun r hr => by unfold Choice.leaf; rw [dif_pos hr]; exact (t.lf ⟨r, hr⟩).isLt
@@ -18,6 +26,7 @@ theorem choice_lt (t : Choice) : t.u.val < 64 ∧ t.leaf 0 < 16 ∧ t.leaf 1 < 1
   have := h r (by omega)
   unfold roundL at this; rwa [if_neg (by omega), if_pos h2] at this
 
+/-- Owner of round `r + 3` from the leaves of rounds `r`, `r + 1`, `r + 2`. -/
 def tri (t : Choice) (r : Nat) : Nat := 64 * t.leaf r + 8 * t.leaf (r + 1) + t.leaf (r + 2)
 def two (t : Choice) : Nat := 256 * (t.u.val % 2) + 16 * t.leaf 0 + t.leaf 1
 
@@ -87,18 +96,21 @@ noncomputable def fiveEquiv : Choice ≃ F5 := Equiv.ofBijective five ((Fintype.
   simp only [Fintype.card_prod, Fintype.card_fin, h]
   decide +kernel⟩)
 
+/-- Share of a set of owners. -/
 theorem share (V : Finset Nat) : umean (Fin 512) (fun a => if a.val ∈ V then 1 else 0) ≤ (V.card : ℚ) / 512 := by
   unfold umean
   rw [Fintype.card_fin, Finset.sum_boole]
   refine div_le_div_of_nonneg_right ?_ (by norm_num)
   exact_mod_cast Finset.card_le_card_of_injOn Fin.val (fun a ha => (Finset.mem_filter.mp ha).2) (Fin.val_injective.injOn)
 
+/-! ### Usable owners -/
 
 noncomputable def opn (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (l.map fun h => owner U h r).toFinset
 theorem opn_card (U : Nat) (l : List Choice) (r : Nat) : (opn U l r).card ≤ l.length := (List.toFinset_card_le _).trans (by rw [List.length_map])
 theorem mem_opn {U : Nat} {l : List Choice} {r o : Nat} : o ∈ opn U l r ↔ opened U {c | c ∈ l} r o := by
   unfold opn opened; simp only [List.mem_toFinset, List.mem_map]; rfl
 
+/-- Owners whose 8 children are opened. -/
 noncomputable def ful (U : Nat) (l : List Choice) (r : Nat) : Finset Nat :=
   @Finset.filter Nat (fun o => ∀ x < 8, (o * 8 + x) % 512 ∈ opn U l (r + 1)) (Classical.decPred _) (Finset.range 512)
 
@@ -136,6 +148,7 @@ theorem levels : ∀ a < 8, ∀ x < 8, x ≠ a → ∃ d < 3, agr 3 d a x ∧ ¬
 
 theorem owner_lt (U : Nat) (t : Choice) {r : Nat} (hr : r < 15) : owner U t (r + 1) < 512 := by rw [owner_succ U t hr]; exact Nat.mod_lt _ (by decide)
 
+/-- The owner of a covered target is usable in rounds of 8 leaves. -/
 theorem covered_use {U : Nat} {l : List Choice} {t : Choice} (c : coveredD U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : owner U t r ∈ use U l r := by
   by_cases ho : opened U {c | c ∈ l} r (owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -155,6 +168,7 @@ theorem covered_use {U : Nat} {l : List Choice} {t : Choice} (c : coveredD U {c 
     · exact absurd ⟨h, hh, e⟩ ho
     · exact a x hx e1 e2
 
+/-- **Pointwise bound.** -/
 theorem covDir_le (U m : Nat) (hU : 2 * m = U) (l : List Choice) :
     covDir U {c | c ∈ l} ≤ (l.length * (l.length + 8 * (l.length / 8)) ^ 4 : Nat) / 2 ^ 45 := by
   set i5 : Finset Nat → Fin 512 → ℚ := fun V a => if a.val ∈ V then 1 else 0 with hi

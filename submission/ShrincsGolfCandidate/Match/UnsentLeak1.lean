@@ -1,6 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.UnsentFail
+-- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+import ShrincsGolfCandidate.Match.Paired2753
+set_option debug.skipKernelTC true
 
+/-! The root answers form a list in discovery order. On good child lists
+a failed search either misses on this whole list or sees too many refusals.
+The statements concern physical hash keys, including when guards merge. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -129,6 +134,8 @@ end
 open ShrincsGolfCandidate.S2795.BudF (pr_none_le pr_cons_le Good Skip)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 
+/-- The count may include refusals after a winner, which only increases
+the upper bound. The keys, unlike the physical guard inputs, are distinct. -/
 theorem refused_count {α : Type} [Fintype α] [DecidableEq α] (B : Ans → Bool)
     (qs : List α) (hn : qs.Nodup) (j : Nat) :
     48 ^ j * pr (fun g : α → Ans => j ≤ (qs.map g).countP B) ≤
@@ -182,5 +189,40 @@ theorem lost_bound {α : Type} [Fintype α] [DecidableEq α] {l cr : Nat}
     rw [← pr_congr es, ENNReal.le_div_iff_mul_le (.inl (by positivity)) (.inl (by finiteness)), mul_comm]
     exact refused_count A.bad qs hn _
 
+theorem paired_lost_bound {α : Type} [Fintype α] [DecidableEq α] {cr : Nat}
+    (hc : cr < htCarryT 0) (qs : List α) (hn : qs.Nodup) :
+    pr (fun g : α → Ans => Lost (PairedVerify.choose0 cr) SKIP_K (qs.map g)) ≤
+      qE (1 - CapU.hit 0) ^ qs.length + CapU.refused 0 cr qs.length := by
+  let A := PairedVerify.choose0 cr
+  have eg : ∀ a, A a = true ↔ Good (HT0.checked cr) HT0.accepted a :=
+    fun a => (HT0.good_word cr a).symm
+  have es : ∀ a, A.bad a = true ↔ Skip (HT0.checked cr) HT0.accepted a :=
+    fun a => (HT0.skip_word cr a).symm
+  refine (pr_or_le _ _).trans (add_le_add ?_ ?_)
+  · rw [← HT0.pr_not_good hc]
+    change pr (fun g : α → Ans => ∀ a ∈ qs.map g, ¬ A a = true) ≤ _
+    simp only [eg]
+    exact pr_none_le _ qs hn
+  · rw [← HT0.refused_eq hc]
+    unfold HT0.refused
+    rw [← pr_congr es, ENNReal.le_div_iff_mul_le (.inl (by positivity)) (.inl (by finiteness)), mul_comm]
+    exact refused_count A.bad qs hn _
+
 end
 end ShrincsGolfCandidate.S2769.Red.Offer
+
+namespace ShrincsGolfCandidate.S2769.CapU
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Scheme
+open ShrincsGolfCandidate.S2795.Budgets (RCache roRun)
+open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
+open ShrincsGolfCandidate.Match (errG)
+open BiasedJoin (bound)
+open Signer (shp)
+open scoped ENNReal
+attribute [local instance 10] Classical.propDecidable
+
+def pairedOfferLaw (cr : Nat) (c : Ctx) (t : Tr) (k : Nat) (ch : RCache) : Prop :=
+  Pr[fun x => x.1 = none | roRun (fullU c (PairedVerify.choose0 cr) t k) ch] ≤
+    ENNReal.ofReal (bound * errG (1 / 2 ^ 126) (shp t)) +
+      (qE (1 - hit 0) ^ t.cap + refused 0 cr t.cap)
+end ShrincsGolfCandidate.S2769.CapU

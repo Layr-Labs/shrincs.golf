@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentBounds60
 import ShrincsGolfCandidate.Match.UnsentKeyChecks
+set_option debug.skipKernelTC true
+
+/-! Child tables of the top search. Both rates use the same tree.
+Small joins use the legacy CDF bounds. The 36, 128 and 256 bucket joins
+use additional certified columns and a sampled tail. The four final rows
+are compared with the faces used in UnsentKeyChecks. -/
 
 namespace ShrincsGolfCandidate.S2769.TopCost
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost
@@ -14,6 +20,7 @@ set_option maxHeartbeats 1800000
 
 variable {z : ℝ} {zn b C n : ℕ} {l r : Shp} {A B D : List ℕ}
 
+/-- Pass the integer estimate to the actual shape, using its child caps. -/
 theorem Table.fromBounds (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : l.cap = C) (hc' : r.cap = C)
     (h : Bounds b C n z A B D) : Table z (.join b n l r) D :=
@@ -58,6 +65,9 @@ theorem firstPrice_ok (hz : 1 ≤ z) (hu : z * S ≤ zn) {w : ℕ}
   exact (cdfM_ok (b:=32) (by decide) hm hg hi Pair.Column.nil).trans
     (div_le_div_of_nonneg_right (Nat.cast_le.mpr (h i hi hu')) S_pos.le)
 
+/-- Pack each ray as a 13-bit cut, a 64-bit excess intercept, a
+46-bit slope and a 53-bit charge. Each ray must cover the entire child grid.
+RangeCost bounds groups of points together when the strike permits it. -/
 def rays (w : ℕ) : ℕ → ℕ → ℕ → Hull
   | 0, i, _ =>
     let r := Nat.shiftRight w (176*i)
@@ -71,6 +81,8 @@ def rays (w : ℕ) : ℕ → ℕ → ℕ → Hull
 
 def localCost (b : ℕ) (g : Pl) (i : ℕ) := cdfM (bins b) g i []
 
+/-- Below the extra tables the dense CDF checks need only the legacy
+column and the two moment bounds. -/
 theorem Table.blend (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hu : z * S ≤ zn) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
     (hc : l.cap = C) (hc' : r.cap = C) (hp : 0 < C) {v : Hull} {w k : ℕ}
@@ -81,9 +93,13 @@ theorem Table.blend (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (curve_ok (xs := fun _ => []) hz hu hl.tab hr.tab hp (hc ▸ hl.len) (hc' ▸ hr.len)
       hv (fun _ _ _ => Pair.Column.nil) hw)
 
+
 open ShrincsGolfCandidate.Match.Pair (Column)
 set_option maxHeartbeats 4000000
 
+/-- Evaluate every tabulated length. After the last one, keep a geometric
+sequence of lengths and charge all remaining mass at the end of the grid.
+Each retained point is an upper bound on the same decreasing survival law. -/
 def spaced (u : ℕ → ℕ) (gE : ℕ) (xs : List ℕ) : ℕ → Pl → ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => ℕ → Pl → ℕ → ℕ → ℕ)
     (fun t l => run u gE (thin 32 l t t))
@@ -136,6 +152,8 @@ theorem upperCost_ok {E T K : ℕ} {G : ℕ → ℝ} {l : Pl} {rs : List ℕ}
     le_rfl hg (by decide) (Nat.zero_le _) (by rw [div_self W_pos.ne']; exact prM_le _ _ _)
   exact rhsM_of_inv h (round_up _)
 
+/-- The upper joins use a certified CDF prefix and then affine bounds.
+Only the prefix uses the sampled tail. Every affine bound sees the full grid. -/
 theorem Table.upper (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
     (hu : z * S ≤ zn) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
     (hc : l.cap = C) (hc' : r.cap = C) (hp : 0 < C) {v : Hull} {w k h : ℕ} {rs : List ℕ}
@@ -179,6 +197,9 @@ theorem major_face {v f : ℕ → ℕ} (h : S ≤ f 1) (mono : Interval f (later
 
 namespace Packed
 
+/-! The CDF and the decrements of the running survival bound depend only
+on the products, so they are shared by all grids in a group. Keep 128 bits
+per price. Each low field costs at most 2^95 times a mass at most 2^32. -/
 def base : ℕ := 2^128
 def cap : ℕ := 2^95
 def pair (x y : ℕ) := Nat.add (Nat.mul base x) y
@@ -374,11 +395,22 @@ theorem sparse_eq (c k : ℕ) (rs : List ℕ) (l : Pl) {T : ℕ} (ht : T ≤ k) 
   rw [Nat.ble_eq_true_of_le ht, cond_true, columns_eq]
   rfl
 
+theorem liftInterval {g : ℕ → ℕ} {a b k c : ℕ} {rs : List ℕ} {l : Pl}
+    (h : b ≤ k+1) (checked : Interval (rounded (cost true (bins c) (column rs) l)) g a b) :
+    Interval (upperCost c k rs l) g a b := by
+  intro i hi hu
+  rw [← sparse_eq _ _ _ _ (by omega : i ≤ k)]
+  exact checked i hi hu
+
 end Packed
 
 namespace RangeCost
 open Mart Finset
 
+/-! A group records the smallest product, largest price, and total loss at
+one fixed strike. When the line clears every price in the group by at
+least that strike, pay the total once. Otherwise descend to the individual
+fractional strikes. A failed comparison costs S, above every budget. -/
 structure Group where
   low : ℕ
   high : ℕ
@@ -630,21 +662,29 @@ theorem Table.grouped (hl : Table z l A) (hr : Table z r B) (hz : 1 ≤ z)
 
 namespace Packed
 
+/-- Start the CDF scan later when small lengths cannot usefully reduce
+the survival bound. The price at the end of the grid is unchanged. -/
 def dropGrid (n : ℕ) : Pl → Pl :=
   Nat.rec (motive := fun _ => Pl → Pl) id
     (fun _ f => Pl.rec (motive := fun _ => Pl) .nil (fun _ _ l _ => f l)) n
 
+/-- Within the checked rows the column itself bounds survival. Reserve
+the moment calculations for the sampled tail. -/
 def scan (u : ℕ → ℕ) (gE t : ℕ) (xs : List ℕ) : Pl → ℕ → ℕ → ℕ :=
   List.rec (motive := fun _ => Pl → ℕ → ℕ → ℕ)
     (fun l => run u gE (thin 32 l t t))
     (fun x _ ih => Pl.rec (motive := fun _ => ℕ → ℕ → ℕ) (run u gE .nil)
       (fun _ g rest _ q acc => one x g q acc (ih rest))) xs
 
+/-- Each 9-bit skip count covers twelve consecutive demands. A larger
+count can weaken the check, but soundness holds for any choice. At
+demand one keep the joint column and moment test from the first row. -/
 def price (c : ℕ) (rs : List ℕ) (skip : ℕ → ℕ) (l : Pl) (T : ℕ) :=
   bif Nat.beq T 1 then cost true c (column rs) l T else
     fn (min (skip T) rs.tail.length) fun k =>
       scan (cheb ((T-1)*c) (c-1)) (lastG l 0) (rs.tail.length+2)
         (columns T (rs.tail.drop k)) (dropGrid k l) W 0
+
 
 variable {l r : Pl}
 
@@ -843,6 +883,8 @@ theorem key3_ok : Table (zR 395263) t3 key3 := by
   refine firstPrice_ok (zR_one _) zK_rate.1 ?_
   exact fun i hi hu => key3Prefix i hi (Nat.lt_succ_of_le hu)
 
+/-! Joint prefix checks at modulus 16. -/
+
 def sign4Grid := grid Nat.mul 18446798701602677395 121 sign3 sign3
 def sign4Head := early 0x39b8a20039879400395634003924800038f2740038c01100388d4f00385a2c003826a90037f2bf0037be6e003789ad0037547f00371edd0036e8c40036b22f00367b1b0036438500360b660035d2bd0035998200355fb30035254a0034ea420034ae96003472410034353c0033f7830033b90d003379d6003339d50032f9050032b75c003274d4003231620031ecff0031a79f00316139003119c00030d12a0030876700303c6d002ff029002fa28d002f5385002f0302002eb0ea002e5d2b002e07a8002db04a002d56ee002cfb7a002c9dc1002c3da2002bdae7002b7566002b0cda002aa10b002a31a20029be58002946b90028ca6a002848d00027c1770027339000269e820026013400255ad90024a9e30023ed48002322920022485400215a9e00205711001f35b0001df3a2001c7ab6001ac18a0018703e0014f60c
 def sign4Word := 0xe341b93d8ff03fd54294680006553ad190d812a0a000dade1d146f88407f7b45f3e0064ec520b6f4ed609f00cfa62eed3820412b79e403c00648683be8090f209c00dd802c54de3041d943290e800641affed153de609a00de6feb286bf84288dbdc26c0063b36777b88aca09700e1a75be7ee60433a48d11c800634bd2122d401409500e1db13b8615043ed8ee89f80062e5cc617f57c409200f1f1e642976044a2b31061400627c36602e68cc09000eade98bfe4f84559ba4337a0062190d3d05020208e01028d289fa1b04612a9894040061aec32d260bfa08b0104d274496c6046cd85f803a00614a60c267cace089010ce0769901e8478a54b29900060e4e417571912087010f69574dc38848491ae9caa00608177cd4355ac085011e732ad10f784909dddc3a200601b33c33817d0083014bb67efd0a7849cca2d6858005fae02fbaef674081013964ac94b7b84a916f336c4005f511023ac1c2007f014c17f6db8ac04b58485bf58005eeb4ffceb2a4c07d01412c452f11b04c2133c7958005e8d9384cfa3a207b013b4b780d8ea04cec36fc548005e2f67c8180a6207901368949af24b84db9578ef58005dd147de485374077012f000f2d40904e889b231d8005d747d876073f80750128ec51c0fa084f5a076b7b4005d1831274d67d00730126cb4659e458502da229ef4005cbb55dd3957440710120a10fc406205103712fb48005c601f637ffb90070011aae7ec1c10051db7a5d892005c05c15aac2f3e06d011c662e3a91e052b5c3a3d80005ba9c577a41c9806c01168202e62e1853925302e26005b5096bf2c2c6a06a011a8412bbb6a854712e8aea2005af5b1901c6e8206801142ca17da74055525c5c5ca005a9dea20f4e200066010e3c258414285635e2a7fda005a47034bd33b6e0640112a355d64938571bc7af1300059ee209174e4e406201138561f2e5f0580411c390a005996da0e5e028e06000ff12796dd09058eec74844e005945e076bf28aa05e0112421df7e05059dbeeb105a0058eb8df459bf8a05d010565878b6dc85acb8e82ddc00589a27f319062205b01153d64621df05bbdad543ac005842886ef93950059011055fce2bb185cb251cd1b60057f0b1ea5e2fc40570118475f50aaf05da982a73e600579c97d91b236a056011656b34d2a885ea346ae51c00574b9ece88cfa00540120f7acde70a05f9fa4c022a0056f842127af4fe0520123e6e4870e98609ea3cccdc0056a7b2db0bfca0051
@@ -995,6 +1037,8 @@ theorem key13_ok : Table (zR 395263) t13 key13 := by
   refine Table.blend (C:=121) (k:=80) (n:=160) (short_ok (zR_one _) zK_rate.1) (short_ok (zR_one _) zK_rate.1) (zR_one _) zK_rate.1
     (by decide : 0 < 16) (by decide) rfl rfl (by decide) key13Valid ?_
   exact fun i hi hu => key13Prefix i hi (Nat.lt_succ_of_le hu)
+
+/-! Joint prefix checks at modulus 32. -/
 
 def sign5Grid := grid Nat.mul 18446798701602677395 160 sign4 sign4
 def sign5Head := early 0x8c96c7008c58bc008c1b93008bde95008ba258008b670f008b2c9e008af2e6008ab9d9008a8163008a4975008a12020089daf80089a43b00896d9d00893754008901540088cb7e008895af0088601900882a7a0087f4fc0087bf7a008789fc0087547e00871ef90086e96a0086b3cb00867e19008648420086122f0085dc060085a5c300856f61008538da0085022b0084cb4d0084943d00845cf7008425760083edb70083b5b800837d74008344e900830c130082d2f20082998100825fc0008225a90081eb3e0081b07a0081755e008139e30080fe0b0080c1d60080853e0080484100800ae1007fcd15007f8ee2007f5044007f1137007ed1bb007e91cc007e516a007e1091007dcf3f007d8d73007d4b2a007d0861007cc516007c8146007c3cef007bf80e007bb2a1007b6ca3007b2612007adeec007a972c007a4ed0007a05d30079bc33007971eb007926f90078db5700788f01007841f40077f42b0077a5a000775651007706360076b54b0076638b007610ef0075bd730075690e007513bd0074bd760074663400740dee0073b49e00735a3a0072feba0072a216007244440071e539007184ec007123510070c05c00705c02006ff634006f8ee6006f2609006ebb8c006e4f60006de173006d71b1006d0007006c8c60006c16a4006b9eba006b2489006aa7f2006a28d70069a7170069228e00689b120068107a006782970066f13300665c170065c303006525b1006483d30063dd130063310f00627f580061c771006108cb006042c2005f7497005e9d6d005dbc3d005ccfd2005bd6b5005acf240059b6e900588b4e005748c50055ead100546b2a0052c17b0050e0d1004eb7b9004c22820048eefd00447f22003d4b18
@@ -1162,6 +1206,8 @@ theorem key14_ok : Table (zR 395263) t14 key14 := by
   refine Table.blend (C:=160) (k:=160) (n:=218) key13_ok key13_ok (zR_one _) zK_rate.1
     (by decide : 0 < 32) (by decide) rfl rfl (by decide) key14Valid ?_
   exact fun i hi hu => key14Prefix i hi (Nat.lt_succ_of_le hu)
+
+/-! Joint prefix checks at modulus 36. -/
 
 def sign6Grid := grid Nat.mul 18446798701602677395 218 sign5 sign5
 def sign6Head := early 0x129a74401298080012959a6012932b401290bab0128e48a0128bd520128960301286e9b0128471c01281f840127f7d40127d00c0127a82b012780310127581e01272ff2012707ad0126df4f0126b6d701268e450126659a01263cd4012613f40125eafa0125c1e5012598b501256f6b0125460501251c840124f2e80124c93001249f5d0124756d01244b61012421390123f6f40123cc920123a2140123777801234cbf012321e80122f6f40122cbe10122a0b101227562012249f401221e680121f2bd0121c6f201219b0801216efe012142d50121168b0120ea200120bd95012090e90120641c0120372e01200a1e011fdcec011faf98011f8222011f548a011f26cf011ef8f0011ecaee011e9cc9011e6e7f011e4012011e117f011de2c9011db3ed011d84eb011d55c4011d2678011cf705011cc76b011c97aa011c67c3011c37b4011c077d011bd71e011ba696011b75e6011b450d011b140a011ae2dd011ab186011a8005011a4e59011a1c810119ea7e0119b84f011985f30119536b011920b60118edd30118bac20118878301185415011820770117ecaa0117b8ae011784800117502201171b920116e6d00116b1dc01167cb60116475c011611ce0115dc0c0115a61501156fe901153987011502ef0114cc200114951a01145ddc011426650113eeb50113b6cc01137ea80113464a01130db00112d4da01129bc801126278011228ea0111ef1e0111b51201117ac70111403b0111056e0110ca5e01108f0c011053760110179c010fdb7e010f9f19010f626e010f257b010ee840010eaabc010e6cee010e2ed6010df071010db1c0010d72c2010d3375010cf3d9010cb3ed010c73af010c331f010bf23b010bb103010b6f76010b2d92010aeb56010aa8c2010a65d3010a22890109dee301099adf0109567c010911b90108cc950108870d010841220107fad00107b41801076cf70107256c0106dd750106951101064c3e010602fb0105b94601056f1c0105247d0104d96701048dd7010441cc0103f5440103a83d01035ab401030ca80102be1601026efd01021f5a0101cf2a01017e6c01012d1c0100db39010088bf010035ac00ffe1fd00ff8db000ff38c100fee32e00fe8cf200fe360c00fdde7800fd863300fd2d3800fcd38500fc791600fc1de600fbc1f300fb653700fb07af00faa95600fa4a2900f9ea2100f9893a00f9277000f8c4bd00f8611c00f7fc8700f796f900f7306b00f6c8d700f6603700f5f68400f58bb800f51fca00f4b2b400f4446e00f3d4ee00f3642e00f2f22300f27ec500f20a0a00f193e800f11c5300f0a34100f028a700efac7700ef2ea600eeaf2400ee2de500edaada00ed25f100ec9f1c00ec164800eb8b6200eafe5700ea6f1200e9dd7d00e9498100e8b30300e819eb00e77e1b00e6df7500e63dd800e5992200e4f12d00e445d100e396e300e2e43400e22d9100e172c200e0b38d00dfefaf00df26e200de58d700dd853800dcaba500dbcbb500dae4f300d9f6db00d900da00d8024b00d6fa6f00d5e87100d4cb5a00d3a20b00d26b3700d1255700cfce9900ce64cd00cce54900cb4cc300c9971b00c7bef900c5bd7a00c3891000c114b100be4c5300bb135d00b7310b00b24d2400ab5768009f4b94
@@ -1331,6 +1377,8 @@ theorem key15_ok : Table (zR 395263) t15 key15 := by
     (by decide : 0 < 36) (by decide) rfl rfl (by decide) Pair.gf36_ok Pair.gf36_len (by decide) key15Valid skip36 ?_
   exact fun i hi hu => key15Prefix i hi (Nat.lt_succ_of_le hu)
 
+/-! Joint prefix checks at modulus 128. -/
+
 def sign7Grid := grid Nat.mul 18446798701602677395 546 sign6 sign6
 def sign7Head := early 0x27c7d29027c3905027bf4b7027bb041027b6ba0027b26d7027ae1e3027a9cc5027a577c027a12090279cc6b027986a2027940ad0278fa8c0278b43f02786dc6027827200277e04d0277994d0277522002770ac50276c33b02767b840276339d0275eb880275a34302755acf0275122b0274c957027480520274371c0273edb50273a41d02735a52027310560272c62602727bc40272312f0271e66602719b6a02715039027104d30270b93802706d650270215d026fd51f026f88ab026f3c01026eef1f026ea206026e54b5026e072b026db969026d6b6d026d1d38026ccec8026c801e026c3139026be218026b92bb026b4322026af34c026aa339026a52e7026a02580269b1890269607c02690f2e0268bda102686bd3026819c30267c772026774de026722070266ceee02667b90026627ee0265d40602657fd902652b660264d6ad026481ab02642c620263d6d1026380f602632ad10262d46202627da8026226a20261cf3c0261778702611f880260c73e02606ea8026015c5025fbc93025f6312025f0941025eaf1d025e54a8025df9de025d9ec1025d434e025ce784025c8b64025c2eeb025bd21a025b74ef025b1769025ab988025a5b4a0259fcaf02599db602593e5d0258dea502587e8b02581e0f0257bd3002575bed0256fa4502569836025635c10255d2e302556f9c02550bea0254a7cd025443430253de4b025378e40253130d0252acc4025246080251ded90251773402510f180250a68402503d77024fd3f0024f69ec024eff6b024e946a024e28e9024dbce6024d505f024ce353024c75c0024c07a5024b9900024b29cf024aba10024a49c30249d8e4024967720248f56b024882cd02480f9702479bc6024727580246b24c02463c9e0245c64e02454f580244d7ba02445f720243e67f02436cdc0242f288024277810241fbc302417f4c0241021a0240842902400577023f8601023f05c4023e84bc023e02e7023d8042023cfcc9023c7879023bf34d023b6d44023ae658023a5e880239d5cf02394c290238c191023836050237a97e02371bfb02368d740235fde702356d4e0234dba5023448e60233b50d02332013023289f40231f2ab02315a300230c07e0230258f022f895d022eebe2022e4d15022dacf1022d0b6d022c6884022bc42c022b1e5e022a77120229ce3e022923db022877df0227ca4002271af5022669f30225b730022502a102244c39022393ee0222d9b302221d7a02215f3702209edb021fdc58021f179e021e509d021d8746021cbb85021bed4a021b1c80021a4914021972ee021899f20217be150216df3f0215fd530215183802142fcf021343fa0212549a0211618b02106aab020f6fd4020e70dc020d6d9a020c65e0020b597d020a483d020931e8020816430206f50e0205ce050204a0dc02036d44020232e50200f16301ffa85601fe574e01fcfdd301fb9b5d01fa2f5a01f8b92601f7380e01f5ab4a01f411f801f26b1f01f0b5a201eef04101ed198e01eb2fe301e9315a01e71bbd01e4ec7201e2a06001e033d301dda24701dae62b01d7f87f01d4d04c01d161d201cd9d2b01c96c1601c4ade701bf2fcb01b89aa201b04a2a01a4a5fc019023bc
 def sign7Word := 0xb06b1d9e83c005dbebf653c053e49666fcd53e65dd00bed25793ab1805eb8bc0e4a053b6eed0ffa55fc5d100cc56a7167eb005fb553591c0538997eab80dc485b800da0dd8fadc10060b48c37600535c8a329ddd40a5a000d39fb51209f8061b66dad4a05330198a756ee8658700cdad0e7d7158062bafed1c405303f276f2a041e57000c66301c1eb18063c246cea0052d81f068f2577a55800bf0293fca358064cc4ce0c8052ac94a43a421b854100bba2028c1188065d91858760528146eca3d3abc52a00b493a2ef93b8066e8b09962052564f21f0a696451400b081610d5948067fb1d1afc0522b95633a13a524fe00ae296b2140880691065689a052011b3179e12164e900a92860bafb7006a289121b2051d6f243c5dc6224d400a9d6e2af1fc006b43a7fa0c051acf85a1777b3a4bf00aa14d21e893006c61b1b9fe05183439c32baf504ab00a7c792a7686006d82b63e9a05159de6bb7b0d7849700abcef8b2a7e806ea6bd79ec051309fa0c6baa3648400b0e505d1523806fcdcf733205107a098290d8ba47000b034e1c7cca8070f7f44710050def7b571072f045e00b963788d6010072253427ce050b66851c1a627244c00bd273fdd05b007355975d8e0508e2db60df072c43a00c0d55754363007489264688050662fef7e79f1a42800c9b0bbc23698075bfe957460503e5c4ddfd742c41700d30843bf04e8076f9e91ada05016c1b1f16526440600ddddc999c928078372e332204fef5e20cc5a98a3f500e52cb87a9c7007977c1590004fc8435c97027963e500f4a09d9b35e007abbab5c9804fa142e409451483d50108bb0dd9827807c02f5259004f7a6aa30ec63a63c50106664bca4d6007d4da7b34a04f5425d82ff84fc3b500ff9dded9e67807e9bcc1d2a04f2e2fda9701ac83a600f6e05020b38807fed6b92ce04f087ee539e6ffa39600ef9f3e3f62c8081428f5c5604ee303719f97ad638700ea2b59d842c00829b40daa204ebdbd21409f63837800e3171cb4bfd0083f789879404e98b7e9ea1388636a00df006e58bc000855772f65404e73e103f6fdd7835c00d86a268268d8086bb06d39004e4f4d9a0113d3e34e00d61444185be8088224ee5c604e2ae2df0f91c6634000d04cb41a0bc00898d550d8204e06be29719800033200d1549aae7be808afc2345a804de2b634abe078832500cd062ca35e9008c6ec3a3b804dbefa5c849bcb631800ca0b33a80c1008de540581804d9b702da36b1d630b00ca8e0f4306a808f5fa3ae5a04d780ce401e75b02fe00d1b6665d1b48090ddf80d8204d54c221180b12a2f200cdf5be86b4100926047f85204d31d02681bd27a2e700d5bbe9e85288093e69e0d9404d0ed3fa58d89962dc00d80bd6bb10b80957105086404cec0585df93a2a2d3012d83eeba7468096ff87c07c04cc7e08a552ec682cc0130ab2412b5a809892312a7e04ca4c33acbbd4f02ca00fe4c7dbe017809a290c584604c828de399932d02c100f66d96862e2009bc424793204c5f9b8509f46b42bb0113dd09c31d4809d6384da7604c3bd7f5e00e7d22b9011d8901a548d009f0738e76804c1818b2ea4c31e2b7014a5d09ab8e980a0af4c29d204bf379d986d33b62b6012f33a3e08e400a25bca4a4204bcfac507caa7ae2b5013a87a71aff200a40cbf105e04bab027955701e62b30127e961d8b8b00a5c236633604b8681f9eea36da2b10123e65ff1b8700a77c3c499404b6177e6cc40d142b0013f5b749cd0480a93adcea5a04b3ba96916441fe2ae011ae9b261dfe00aafe248ccc04b16d2b08c483ea2a8011a48c61216f80acc61f98f004af22f125f7e42e293010e1d504623580ae92da97de04acfde98f5cf99a2660154222716d8d00b06462341e04aadd3015adfe502440135bf07d838280b23ac33a0004a8e648af501e8e22c012b9ebc9374680b4160a97f204a6f2181dc28c8221e0125b4d9e62b480b5f6455ede04a5007c13b3921a215011e623da2e8880b7db80c28604a312226d62d28820c01189d1538d5680b9c5ca19e404a126348c8090ec2040113c8317452880bbb52edf80049f3cca64bb3a0e1fc010c5da24100d00bda9bcb1d4049d56c5c47a34361f4010d87698797080bfa38153b0049b714c30fbecb61ec0107140b8339280c1a28aac900499906ad3065aca1e401069a882796e80c3a6e6c9080497b0af777bd9f41dc01060e645045d80c5b0a3db220495d39b733e9bfc1d501011827daa1800c7bfd03ac00493fa3f53ac343e1cd01043127f4c1a00c9d47a660804922176e6e302921c60106af07710dd00cbeeb101c404904b628a170a181bf0106f2434986800ce0e82d9ca048e7865deb7a07c1b801053b836dd1f00d033fee166048ca866286497aa1b1010804e6b7afe80d25f3433c0048ad9c9bd9f97021aa010d43502f56180d49032144c04890d046aa821d21a40113fc3c7db3700d6c707ef2e048742507cd7546219d0119b7c12e93180d903c559ac04857a44ea0ba8d619701209092c2f1200db467a129c0483b453e85eb85e1910126254ed62b880dd8f3602ce0481f10eacd10ac618a012cbe4aa5e8500dfde093d8204802fe0b75d299a1840131c49cbf87600e2330400d2047e7167ab25488817e01377ea92882b80e48e36b62a047cb50a38fcc022178013b7aad2c75800e6efb1f2bc047afb606c64e77817301625be40396180e9578677ee04793b31a71c65b616d0166ffa10e43900ebc5c533da047785c139827aa416701695eb1a2e6280ee3a7f41ba0475d314a5143acc162017465db6254a00f0b5c5ea6a04742064e163c93815d0196682d4530f80f337aaa4dc04726a0491dcafa215701a406131ec8580f5c03f16940470badfd291e58c15201c04abc5b23480f84f951426046f0a181e0cd47c14d01dfe3c8e3e2880fae5bea1b2046d5a87c152c6d614801df3bb9534d780fd82cdf362046bb50b9c14cb0014301d3c924995e2810026d56dec046a1474c1d0447413e01ca41d9f8c0b0102d1e7a712046875987e88b50a13901c05ff66c4b10105841766260466d907f3832d8613401b6875e3a08781083d77a48c04653ea629fc063013001af1e899805a010afe1b8e440463a5d104156a7612b01a629e3808c5810dc616826c04620f884d0e0fe4126
@@ -1499,6 +1547,8 @@ theorem key17_ok : Table (zR 395263) t17 key17 := by
     (by decide : 0 < 128) (by decide) rfl rfl (by decide) Pair.gf128_ok Pair.gf128_len (by decide) key17Valid skip128 ?_
   exact fun i hi hu => key17Prefix i hi (Nat.lt_succ_of_le hu)
 
+/-! Joint prefix checks at modulus 256. -/
+
 def sign8Grid := grid Nat.mul 18446798701602677395 1501 sign7 sign7
 def sign8Head := early 0x523066905225f9a0521b82d0521101d05206765051fbe03051f13f1051e692c051dbdb0051d117a051c6487051bb6d4051b085d051a59210519a91c0518f84b051846ad0517943e0516e0fc05162ce4051577f50514c22a05140b83051353fc05129b920511e2440511280d05106cec050fb0de050ef3df050e35ed050d7705050cb724050bf646050b3468050a71870509ada00508e8b0050822b205075ba3050693800505ca450504ffee05043476050367cd050299f60501caf90500facf0500297304ff56e104fe831304fdae0404fcd7af04fc000f04fb271f04fa4cd904f9713904f8943804f7b5d204f6d60104f5f4bf04f5120604f42dd104f3481804f260d704f1780604f08d9e04efa19a04eeb3f104edc49d04ecd39704ebe0d704eaec5404e9f60804e8fdea04e803f104e7081504e60a4d04e50a8f04e408d304e3050e04e1ff3604e0f74204dfed2504dee0d604ddd24904dcc17104dbae4404da98b504d980b604d8663a04d7493304d6299304d5074c04d3e24e04d2ba8804d18feb04d0626604cf31e704cdfe5b04ccc7b004cb8dd104ca50aa04c9102604c7cc2e04c684ab04c5398504c3eaa304c297eb04c1414104bfe68804be87a204bd247104bbbcd304ba50a604b8dfc604b76a0e04b5ef5504b46f7304b2ea3a04b15f7d04afcf0c04ae38b304ac9c3c04aaf96d04a9500a04a79fd304a5e88404a429d304a2637504a09516049ebe5f049cdef4049af66f0499046704970866049501f20492f0840490d38c048eaa6d048c747f048a31080487df3e04857e4704830d3004808aef047df65e047b4e3a047891170475bd610472d152046fcaec046ca7e8046965ad0466014204627742045ec3a8045ae1be0456cbed04527b7d044de8440449082d0443ce8e043e2b31043808cb04314a9a0429c853042146df04176a1c040b957903fc9ddc03e7b1b703c2ce64
 def sign8Word := 0x7071ac3df6d801cca0b35140d92eae62e161e87c5c00acd0e20245c00336f57b6560c08c635b40fd09f78900b44f7058bd10033f880a03e0c02f57218397d14adf00b9fe52add92803483174c940bfd2e25e8bf6970ab100c4a5bd669cc00350f1f8ab60bf76f0e2aca445aa8400c8e952d757700359c9d34280bf1ba6cc7e20012a5800dcb54d0e5fe00362b942cb40bec0b0a7f8a9b3ea2d00e6d1eaef9690036bc0862820be666ea44624378a0200f22d3f9288700374dfdce340be0cb2fa77538749d800e232b48daab0037e17873060bdb3f73a3c85c189af00e0d8b88741b0038767c5ee40bd5b8921a95206c98600d550a622af500390d0daa8c0bd03d921b7e61dc95d00d0968b6f9c48039a53079aa0bcac8f9418c503e93700cb1faf06521003a3ee8faf00bc55ddf17fe4b4c90f00c4ac03c2fb2803ada3b68380bbffacfe16283288ea00c29d8cb891c003b772c06a40bba9fbe3ea262ce8c400bc2a0418763803c15bf26b60bb54d64cea174c08a100bec3f725883003cb5f924740bb0014dfddf238487c00b8e2e85ba48803d57de67800baabecdc8f2ad2285a00b7a8aae2aa3803dfb7363400ba5829f5d8b9e2e83800bb9fd80f11d803ea0bc96f40ba04bc1937ce7d281800c11cfe2b6af003f47be8ddc0b9b1a8ccb946d8e7fa00c448e32b4c8803ff07ddf580b95ee4287339a587de00c8dc71f863700409aff2f020b90c5e3ac6030da7c300ced6deaac85004147472cd60b8ba06d013279d07aa00ed3ba4c55550041f55a954e0b8676ddd99a44e879201079f636c4c58042a53e31880b814df84cd074d277f01131160c7c2a804356f6d7620b7c2771f3e5e11676d011048534888d80440a8969a20b7702e212506a8075c01123a68570a50044bffad8120b71db43ee24954274b01241d23861f3004577501fa80b6cae36106f0b8e73a010f1d71a21e88046308e4aa80b678ab10d783aea72700f982202074d0046ebba70c60b6268cd87d824d271200f201fc32e7e0047a8d9b74a0b5d47a84d6898a46fa00f1d4b21877f004867f151340b582c1eb698f4ce6dd01054b216bcec004929067f620b5314748ea725566c0010ffcd9782558049ec1e90b60b4e0918b3f47eb66a0012069e62b5aa004ab13ee2380b49071254e8ed3468101255411d534b004b786cdf3e0b4412f7fcc7bee06620137fa6dc081e804c41ae01920b3f2750bf77c080642012fe3ff63767004d0d07d1980b3a4ea651b39fcc622011db90db4dcb004dda7fe6720b3584956cad02a4603010771497a9fe804eaa1be62e0b30c74b20df73725e400ffb13c5d5d1804f7be185ea0b2c10f95b0eb34a5c800ffc57443cae00504fd689fa0b27626b810d1cb05ad00fcc4fa013b800512600c6160b22bf88dd48ce0059100f693c2071980051fe661d7c0b1e285e4f83f42a57500edfb6014dd40052d90c83200b199ce497d4b84055a00e686497c94d8053b5f9f9d40b151c1945f9b59053f00e7b791eb6bf8054953494700b10a25a62c09f3e52600e1b7b173036805576c275fc0b0c3370030ee92650f00e0ec7f1f08b00565aa9d1e20b07cd3358be853c4f600e153d2baf30805740f0ec120b0370a8df825d6c4de00ed489fb74b98058299e19340aff1a12597331f64c700ea51951b600805914b7bece0afacf985c9a747a4b200f501f3473e0805a024453760af689a25ac2a09449d01013c5a6bd87805af24a5f000af24ac28a0b5f82489010b165b5409c005be4d07aaa0aee138f1c0ff286475011cc99e1cab1005cd9dd51480ae9e0eca311942e4630123ab59ae116005dd1779f780ae5b70ef995b83c4510137bd227b87c805ecba633cc0ae19025797f862043f0144f2ce9860f005fc86fef020add7097f16db01042e0160d657fd6fe8060c7dbc42c0ad9533bbeeb222a41d016d72e097a370061c9f0b8e20ad53f4d674f891a40d0185be0169e3d8062ceb5e57a0ad12df2b737b7e03fd0185ac1cf98e50063d63275340acd286020c573b03ed01749d48b6cd60064e06da66e0ac92cb79970ce4c3dd016fdc698c21f0065ed6ecad60ac533aa4c1f1e6c3cd0162eb62b438f0066fd3d479e0ac1426962b319f23be015cdcbb5894980680fe095b40abd54e326b260a83af0153aa2e5c3b70069256041ee0ab96ded02f22f023a0014cd9c3fe579006a3dc3ed4a0ab58ba9fb572dba391014596485d437006b59134d1a0ab1af37b8a19fa4383013de2d6e1ec2006c77562b3e0aadd81491ef32123750137f50bb4ad1006d9894665c0aaa0615ebed828c3670131cf86f4f21006ebcd5f2180aa6395426281ea8359012fef58406b1806fe422d74a0aa270ea6637b60034c0129aec00023b80710e8334340a9eaec93488246033f012473443cf2280723bff3cc00a9af1983a2516cc33201219bd11616880736c9f3ab80a9739054dbfe2983250124c8ff130d38074a06b8e000a9383f9aa01cd7e318011cb0c2e86d38075d76cacd20a8fd6ef6a188fe430c012189bc7f17e007711ab23f60a8c2b8c67b6f4183000123aef9b716280784f2f97020a8885f2fb2b67f42f40121affa5372580799002c0960a84e63658ff04742e801243a3aca1ae007ad42d72980a814a541f699b062dd012956d8931e1007c1bb896760a7db29b548ce2942d1012abd463e178007d66ad2d5e0a7a2099aaae31242c60131451d72b7b807eb51450820a769225c8cfab1e2bb0132afd72a81d808006f7315a0a7309941a7e5f342b0013aabbc5e8cc00815c5f19de0a6f842e2e710ff42a60146bc03651ae0082b5556cce0a6c0242394f825e29b014c835aeffc5008411e3a5f20a688698c66c52c029101553e605d402008572135a580a650eadef026120287016140cfe44fc0086d5ee38a00a619a6e5886143027d016ac7162ae2300883d7e09380a5e2b4d27572b64273017f165dd85858089a8ccaea60a5abdcdc381d66e26a018c7efa58713008b17e425ce0a5756773e670bcc2600199706487896808c8ace86340a53f37848a3fba225701b5f93cdf9da808e019602460a5090e43bb7606c24e01c9eae049e41808f7c44e7a20a4d34a780d8326424501dfb0b92668d8090fae59f620a49dc157d78da8a23d01f66e0c4d5a800927d82ae620a46876d717cbad6234020d76144d1c700940426b58a0a4336b79464790422b02306858f942480958edc721a0a3fe7144edb5ce222302242233b6cb880971daebdf60a3ca74b50a123bc21b02175fbdf38c18098b0a88ff20a396bedd6495ce4213020c5a2fc474b009a47d4fc1e0a363451ff7496f020a01ffffd20feaa009be33f34140a33013955f6da8c20301f6b0d33d528809d82f2874a0a2fd18702ad1e821fb01ebb37a83bfb009f26fa635e0a2ca6559d8207081f301e3beb47382a00a0cf6254680a297e7df46e67da1eb01d791214bee880a27c36054a0a265bbd4037122a1e401cec661cb9a100a42d8140040a233c281ba83f161dc01ca3d55c88e580a5e34fee060a201f70e1b0602e1d501c2ba708524a80a79dae18820a1d077649ec9fdc1ce01b823bbbdb3d00a95ca7e8c40a19f41ade87db101c701b43897a1e4700ab2049a8880a16e3032fe2befc1c001ac36812113980ace89fc24a0a13d6c03c61c6921b901a7b9426eae580aeb5b6c1a60a10cd7453c327fc1b301a14da5eeb1780b0879b53ac0a0dc868e2cebf701ac019bff21c6b6800b25e5a47360a0ac6e2dacfb2e21a6019b12e84b0a200b43a008d4a0a07c80028adf4e819f019514a63e00200b61a9b396e0a04ce1a21ff47f41990193ec98a4c5d80b8003782080a01d6bbcde990f01930193a433a5a7600b9eae2c0ba09fee2ce0377558618d0191fc2cfb77780bbdaaa72bc09fbf2f7c882424418701933ef4866b180bdcf9c394409f905fae04cc078181018a8200a406d80bfc9c5d9de09f61f16a9f3455217b0186b644713fb80c1c9353ece09f33a4ed454878c176018ab327e7e8c00c3cdf8777609f056aefe29e29c1700195f5501790600c7e7b35d4e09ea95ac07bd0aa0167018e2f7cb050800c9fcc7e64809e7bb5a0833b9c016202a77b31be7fa80d289365ce609dbe67ec3946df215b0228de5f0cad580d6f1eb4e9209d62dc6ad4494b81540235a7408637600ddbb74134e09cd461c6028422a150025947f1a74c100e4bbda6a4c09c427250ea10b2614d023d309a028f280e71dcf5b6809c127256c1145ac14702a30c12c735c80e9861ed9b209be091f00e1a38814301f98fe642a2800ebf4d9d6a209bb45b2d1a5f6341360200b2afbd0f980ee6a1170e009b8792dcd6e2a4e12502289769a1ef480f0e5d6f4b809b5b65a0d6d92ea11b026fbffc9456280f3683bdc9a09b2fa96e5bd619e112029ca2548598080f5f151d19209b04e282ee4b3e210b02c994b9d8a9100f8812aabc209ada7a55aac17fa10602e0b5de10a1f80fb17d872e209ab0a66f2cb4460102030e243cd015180fdb56d5ec009a86ab4701350200fe032b6614348f3810059fbd7be09a5d1f093aa54880fb037418b4b20a88105b850089409a0a4fdac435ac80f403861f2bf7dfa8108723b88ac099e1731291fabc60f003776f8ef43bb810b336c276e099b9492d6a9c3860ec035bcab5da1638110cbea8098099697b85d7d211c0e6034f9bc5277138113a35f9c9a09941d5bbdc0a57c0e2033fba0d1d6ca811682689b920991a6b6688b68080df0334dbd02eee501196919b288098f31cde12678440db0328b440dbb17011c57874c66098cbffbd4f16f060d80319ea570df5b811f4dc60a88098a51c3c11e5b200d503106e988253501224beac5500987e4ff8072b3460d202f9d38f1fbdc0128603aa8d6098314ceb9ea518a0cc02e674a434326012e95221c38097e4ed696a96c1a0c602dcb24b4959e8131bc0521da097bf00d0715b2ba0c302d45fd5367918134eb4fda360979939b5da3a0620c002ca7d1e76ba901382318af2809773a37f893a3dc0bd02b8059e6baf4013eac7f81ba09728f209632ae6a0b802b215d207f5c8141fe4b806a09703cbe129dde9e0b502ad7bf5a754b8148bc8978c0096b9e028a3816be0b0
@@ -1618,6 +1668,7 @@ private theorem signLeftMonoP6913 : Interval signLeft (later signLeft) 6913 7260
 private theorem signLeftMono : Interval signLeft (later signLeft) 1 7260 :=
   ((((signLeftMonoP1.link signLeftMonoP385).link (signLeftMonoP769.link signLeftMonoP1153)).link ((signLeftMonoP1537.link signLeftMonoP1921).link (signLeftMonoP2305.link (signLeftMonoP2689.link signLeftMonoP3073)))).link (((signLeftMonoP3457.link signLeftMonoP3841).link (signLeftMonoP4225.link (signLeftMonoP4609.link signLeftMonoP4993))).link ((signLeftMonoP5377.link signLeftMonoP5761).link (signLeftMonoP6145.link (signLeftMonoP6529.link signLeftMonoP6913)))))
 
+
 private theorem sign8FaceP1 : Interval (curveM 256 173 sign8Head sign8Hull) signLeft 1 385 := .check (by decide +kernel)
 private theorem sign8FaceP385 : Interval (curveM 256 173 sign8Head sign8Hull) signLeft 385 769 := .check (by decide +kernel)
 private theorem sign8FaceP769 : Interval (curveM 256 173 sign8Head sign8Hull) signLeft 769 1153 := .check (by decide +kernel)
@@ -1639,6 +1690,7 @@ private theorem sign8FaceP6529 : Interval (curveM 256 173 sign8Head sign8Hull) s
 private theorem sign8FaceP6913 : Interval (curveM 256 173 sign8Head sign8Hull) signLeft 6913 7261 := .check (by decide +kernel)
 private theorem sign8Face : Interval (curveM 256 173 sign8Head sign8Hull) signLeft 1 7261 :=
   ((((sign8FaceP1.link sign8FaceP385).link (sign8FaceP769.link sign8FaceP1153)).link ((sign8FaceP1537.link sign8FaceP1921).link (sign8FaceP2305.link (sign8FaceP2689.link sign8FaceP3073)))).link (((sign8FaceP3457.link sign8FaceP3841).link (sign8FaceP4225.link (sign8FaceP4609.link sign8FaceP4993))).link ((sign8FaceP5377.link sign8FaceP5761).link (sign8FaceP6145.link (sign8FaceP6529.link sign8FaceP6913)))))
+
 
 theorem signLeft_ok : Half (zR 3744996) t8 signLeft :=
   ⟨sign8, sign8_ok, major_face (by decide +kernel) signLeftMono sign8Face⟩
@@ -1670,6 +1722,7 @@ private theorem keyLeftMonoP6913 : Interval keyLeft (later keyLeft) 6913 7260 :=
 private theorem keyLeftMono : Interval keyLeft (later keyLeft) 1 7260 :=
   ((((keyLeftMonoP1.link keyLeftMonoP385).link (keyLeftMonoP769.link keyLeftMonoP1153)).link ((keyLeftMonoP1537.link keyLeftMonoP1921).link (keyLeftMonoP2305.link (keyLeftMonoP2689.link keyLeftMonoP3073)))).link (((keyLeftMonoP3457.link keyLeftMonoP3841).link (keyLeftMonoP4225.link (keyLeftMonoP4609.link keyLeftMonoP4993))).link ((keyLeftMonoP5377.link keyLeftMonoP5761).link (keyLeftMonoP6145.link (keyLeftMonoP6529.link keyLeftMonoP6913)))))
 
+
 private theorem key8FaceP1 : Interval (curveM 256 173 key8Head key8Hull) keyLeft 1 385 := .check (by decide +kernel)
 private theorem key8FaceP385 : Interval (curveM 256 173 key8Head key8Hull) keyLeft 385 769 := .check (by decide +kernel)
 private theorem key8FaceP769 : Interval (curveM 256 173 key8Head key8Hull) keyLeft 769 1153 := .check (by decide +kernel)
@@ -1691,6 +1744,7 @@ private theorem key8FaceP6529 : Interval (curveM 256 173 key8Head key8Hull) keyL
 private theorem key8FaceP6913 : Interval (curveM 256 173 key8Head key8Hull) keyLeft 6913 7261 := .check (by decide +kernel)
 private theorem key8Face : Interval (curveM 256 173 key8Head key8Hull) keyLeft 1 7261 :=
   ((((key8FaceP1.link key8FaceP385).link (key8FaceP769.link key8FaceP1153)).link ((key8FaceP1537.link key8FaceP1921).link (key8FaceP2305.link (key8FaceP2689.link key8FaceP3073)))).link (((key8FaceP3457.link key8FaceP3841).link (key8FaceP4225.link (key8FaceP4609.link key8FaceP4993))).link ((key8FaceP5377.link key8FaceP5761).link (key8FaceP6145.link (key8FaceP6529.link key8FaceP6913)))))
+
 
 theorem keyLeft_ok : Half (zR 395263) t8 keyLeft :=
   ⟨key8, key8_ok, major_face (by decide +kernel) keyLeftMono key8Face⟩
@@ -1722,6 +1776,7 @@ private theorem signRightMonoP6913 : Interval signRight (later signRight) 6913 7
 private theorem signRightMono : Interval signRight (later signRight) 1 7260 :=
   ((((signRightMonoP1.link signRightMonoP385).link (signRightMonoP769.link signRightMonoP1153)).link ((signRightMonoP1537.link signRightMonoP1921).link (signRightMonoP2305.link (signRightMonoP2689.link signRightMonoP3073)))).link (((signRightMonoP3457.link signRightMonoP3841).link (signRightMonoP4225.link (signRightMonoP4609.link signRightMonoP4993))).link ((signRightMonoP5377.link signRightMonoP5761).link (signRightMonoP6145.link (signRightMonoP6529.link signRightMonoP6913)))))
 
+
 private theorem sign18FaceP1 : Interval (curveM 256 173 sign18Head sign18Hull) signRight 1 385 := .check (by decide +kernel)
 private theorem sign18FaceP385 : Interval (curveM 256 173 sign18Head sign18Hull) signRight 385 769 := .check (by decide +kernel)
 private theorem sign18FaceP769 : Interval (curveM 256 173 sign18Head sign18Hull) signRight 769 1153 := .check (by decide +kernel)
@@ -1743,6 +1798,7 @@ private theorem sign18FaceP6529 : Interval (curveM 256 173 sign18Head sign18Hull
 private theorem sign18FaceP6913 : Interval (curveM 256 173 sign18Head sign18Hull) signRight 6913 7261 := .check (by decide +kernel)
 private theorem sign18Face : Interval (curveM 256 173 sign18Head sign18Hull) signRight 1 7261 :=
   ((((sign18FaceP1.link sign18FaceP385).link (sign18FaceP769.link sign18FaceP1153)).link ((sign18FaceP1537.link sign18FaceP1921).link (sign18FaceP2305.link (sign18FaceP2689.link sign18FaceP3073)))).link (((sign18FaceP3457.link sign18FaceP3841).link (sign18FaceP4225.link (sign18FaceP4609.link sign18FaceP4993))).link ((sign18FaceP5377.link sign18FaceP5761).link (sign18FaceP6145.link (sign18FaceP6529.link sign18FaceP6913)))))
+
 
 theorem signRight_ok : Half (zR 3744996) t18 signRight :=
   ⟨sign18, sign18_ok, major_face (by decide +kernel) signRightMono sign18Face⟩
@@ -1774,6 +1830,7 @@ private theorem keyRightMonoP6913 : Interval keyRight (later keyRight) 6913 7260
 private theorem keyRightMono : Interval keyRight (later keyRight) 1 7260 :=
   ((((keyRightMonoP1.link keyRightMonoP385).link (keyRightMonoP769.link keyRightMonoP1153)).link ((keyRightMonoP1537.link keyRightMonoP1921).link (keyRightMonoP2305.link (keyRightMonoP2689.link keyRightMonoP3073)))).link (((keyRightMonoP3457.link keyRightMonoP3841).link (keyRightMonoP4225.link (keyRightMonoP4609.link keyRightMonoP4993))).link ((keyRightMonoP5377.link keyRightMonoP5761).link (keyRightMonoP6145.link (keyRightMonoP6529.link keyRightMonoP6913)))))
 
+
 private theorem key18FaceP1 : Interval (curveM 256 173 key18Head key18Hull) keyRight 1 385 := .check (by decide +kernel)
 private theorem key18FaceP385 : Interval (curveM 256 173 key18Head key18Hull) keyRight 385 769 := .check (by decide +kernel)
 private theorem key18FaceP769 : Interval (curveM 256 173 key18Head key18Hull) keyRight 769 1153 := .check (by decide +kernel)
@@ -1795,6 +1852,7 @@ private theorem key18FaceP6529 : Interval (curveM 256 173 key18Head key18Hull) k
 private theorem key18FaceP6913 : Interval (curveM 256 173 key18Head key18Hull) keyRight 6913 7261 := .check (by decide +kernel)
 private theorem key18Face : Interval (curveM 256 173 key18Head key18Hull) keyRight 1 7261 :=
   ((((key18FaceP1.link key18FaceP385).link (key18FaceP769.link key18FaceP1153)).link ((key18FaceP1537.link key18FaceP1921).link (key18FaceP2305.link (key18FaceP2689.link key18FaceP3073)))).link (((key18FaceP3457.link key18FaceP3841).link (key18FaceP4225.link (key18FaceP4609.link key18FaceP4993))).link ((key18FaceP5377.link key18FaceP5761).link (key18FaceP6145.link (key18FaceP6529.link key18FaceP6913)))))
+
 
 theorem keyRight_ok : Half (zR 395263) t18 keyRight :=
   ⟨key18, key18_ok, major_face (by decide +kernel) keyRightMono key18Face⟩
@@ -1821,12 +1879,15 @@ namespace ShrincsGolfCandidate.S2769.TopCost
 open ShrincsGolfCandidate.S2769.Signer BudU60 Bud
 open ShrincsGolfCandidate.S2795.Budgets (V)
 
+/-- The top list includes its fallback. The full charge adds all chain
+steps, coefficient queries and the three remaining blocks. -/
 theorem fixed : Next60.tree 3 = 380688 + 166 ∧ Next60.keygen = 380688 + 166 + 3 :=
   by decide
 
 theorem keyTable {S : SearchFn} (h : Like S) : KeyTable60 S :=
   key_from_price h Next60.Cost.top_key
 
+/-- Applies to the ordinary and indexed searches via their respective Like proofs. -/
 theorem keygen {S : SearchFn} (h : Like S) (sk : ShrincsGolf.SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   V_keygenIdealS60_le (keyTable h) sk

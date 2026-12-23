@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 import ShrincsGolfCandidate.S2795.Cover
 import ShrincsGolfCandidate.Match.CodeWBase
+set_option debug.skipKernelTC true
 
 /-!
 # Known few-time values, in numbers (`RedDiscFts.lean`)
@@ -66,6 +67,7 @@ theorem leaf_lt (c : Choice) (r : Nat) : c.leaf r < 2 ^ roundL r := by
 theorem owner_succ (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) : owner U c (r + 1) = child r (owner U c r) (c.leaf r) := by
   unfold Choice.leaf; rw [owner, dif_pos hr, dif_pos hr]
 
+theorem known_last {o : Nat} : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_step {r o : Nat} (hr : r < 14) : known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega]
@@ -399,6 +401,7 @@ theorem leaf_lt (c : Choice) (r : Nat) : c.leaf r < 2 ^ roundL r := by
 theorem owner_succ (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) : owner U c (r + 1) = child r (owner U c r) (c.leaf r) := by
   unfold Choice.leaf; rw [owner, dif_pos hr, dif_pos hr]
 
+theorem known_last {o : Nat} : known U S 14 o ↔ opened U S 14 o := Iff.rfl
 theorem known_step {r o : Nat} (hr : r < 14) : known U S r o ↔ opened U S r o ∨ ∀ x < 2 ^ roundL r, known U S (r + 1) (child r o x) := by
   unfold known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega]

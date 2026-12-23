@@ -1,8 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.S2795.BudVNum
+set_option debug.skipKernelTC true
+
+/-!
+# Signing with unsent counters: compressions and calls of the parts (`UnsentBudCost.lean`)
+
+`BudCost.lean` without the sheet of 2,766, and the calls of the joint search (`only_full`). `TQ` and `FQ` are the calls of the searches, `Plain` the other circuit and
+key-derivation calls.
+-/
 
 namespace ShrincsGolfCandidate.S2769.BudU
 
@@ -29,10 +37,14 @@ theorem cost_leaves (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 4)
     (tr : Nat) (active : Option Nat) : compBlocks h (htLeavesM seed l tr active) = tree l :=
   (cost_htLeaves _ _ _ _ _).trans (tree_nums l hl)
 
+/-- Recompute one polynomial and the one selected leaf on a hit. -/
 theorem cost_sib (h : Hash) (seed : BitVec 128) (l tr lf : Nat) (co : List Nat) :
     compBlocks h (coefsM seed l tr) + compBlocks h (htLeafM l tr lf co true) ≤ sibC l := by
   rw [coef_blocks, cost_htLeaf, Nat.add_comm]
   exact le_rfl
+
+theorem cost_open (h : Hash) (lf : Nat) (s : Sparse.Slots) (ds : List Nat) :
+    compBlocks h (Sparse.openM lf s ds) ≤ opC := (Sparse.cost_openM h lf s ds).le
 
 theorem dig_at (U ow : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
     (digitsAt U ow r (c.wd ⟨r,hr⟩).val).getD d 0 ≤ capAt U ow r d := by
@@ -68,6 +80,7 @@ theorem cost_save (h : Hash) (U pos r ow d idx e : Nat) (nd : Node) (he : e ≤ 
     compBlocks h (ftsChainSaveM U pos r ow d idx e nd) = capAt U ow r d := by
   rw [ftsChainSaveM]; simp only [compBlocks_bind, compBlocks_pure, cost_ftsChain]; omega
 
+/-- Only masked octets use five reads. -/
 theorem cost_ftsGroup (h : Hash) (U pos r t : Nat) (tp : Node × Node) :
     compBlocks h (ftsGroupM U pos r t tp) = if smMaskedAt U r (t % 512) then 5 else 8 := by
   unfold ftsGroupM
@@ -125,6 +138,7 @@ theorem cost_owner (h : Hash) (U : Nat) (seed : List Node) (pos r : Nat) (tops :
   rw [ftsOwnerM, compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_ftsLeaves _ _ _ _ _ _ _ _ _ (fun e => by subst e; exact hd 2),
     cost_climb _ _ _ _ _ _ _ hd, owC, Nat.add_zero]
 
+
 theorem cost_seeds (h : Hash) (seed : BitVec 128) (pos r : Nat) :
     compBlocks h (if r = 14 then ftsSeedsM seed pos else pure []) = if r = 14 then D_CALLS else 0 := by
   split_ifs <;> simp only [ftsSeedsM, compBlocks_bind, compBlocks_pure, compBlocks_seqM,
@@ -173,6 +187,7 @@ def rdC (s : Nat) : Nat := ∑ r ∈ Finset.range 15, roundC (2 ^ (4 + s)) r
 
 theorem cost_allRounds (h : Hash) (seed : BitVec 128) (gd : GoodDigest) :
     compBlocks h (ftsRoundsM seed gd ROUNDS []) = rdC gd.pos.sh := cost_rounds h seed gd 15 le_rfl []
+/-- Check the actual merge masks and owner books one round at a time. -/
 private def charges (s : Nat) : List Nat :=
   [144*2^(4+s), if s = 0 then 49984 else 83106,
    52224 + (if s = 0 then 3046 else 2830), 55000, 54784, 54784,
@@ -190,7 +205,10 @@ theorem fts_nums : ∀ s < 3, rdC s = Next60.FS (2 ^ (4 + s)) := by
 
 theorem sh_lt (p : HTPos) : p.sh < 3 := by unfold HTPos.sh shallow; split_ifs <;> omega
 
+/-! ### Address of a call -/
+
 def hd (q : Query) : Nat := (unpackWord q.2 0).toNat
+/-- Tag, kind and layer; the height field; the second address word. -/
 def tkl (q : Query) : Nat := hd q % 2 ^ 16
 def dep (q : Query) : Nat := hd q / 2 ^ 28 % 32
 def wd1 (q : Query) : Nat := (unpackWord q.2 1).toNat
@@ -212,6 +230,7 @@ theorem tag_hd (q : Query) : queryTag q = tkl q % 256 := by
   simp only [BitVec.extractLsb'_toNat, Nat.mul_zero, Nat.shiftRight_zero]
   omega
 
+/-- Calls of the searches: in the tree `tr` of layer `l`, and in the few-time top of position `pos`. -/
 def TQ (l tr : Nat) (q : Query) : Prop :=
   (tkl q = 2 * 2 ^ 8 + l * 2 ^ 12 ∨ tkl q = 2 ^ 8 + l * 2 ^ 12) ∧ wd1 q = tr
 def FQ (pos : Nat) (q : Query) : Prop :=
@@ -264,6 +283,8 @@ theorem not_TQ_FQ {l tr pos : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) (h'
 theorem tag_TQ {l tr : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) : queryTag q = 0 := by rw [tag_hd]; rcases h.1 with a|a <;> omega
 theorem tag_FQ {pos : Nat} {q : Query} (h : FQ pos q) : queryTag q = 0 := by rw [tag_hd]; rcases h.1 with ⟨e, -⟩ | e <;> omega
 
+/-! ### Calls of the parts -/
+
 theorem pl_seq {α : Type} {P : Query → Prop} {f : Nat → OracleComp HashSpec α} (hf : ∀ i, OnlyQueries P (f i)) : ∀ n i, OnlyQueries P (seqM f n i)
   | 0, _ => trivial
   | n + 1, i => onlyQueries_bind (hf i) fun _ => onlyQueries_bind (pl_seq hf n (i + 1)) fun _ => onlyQueries_pure _ _
@@ -315,6 +336,8 @@ theorem pl_ftsChain (pos r ow d idx : Nat) (hd : (2 < d ∨ 0 < r ∧ r < 16) �
 theorem pl_save (U pos r ow d idx e : Nat) (nd : Node) (hd : (2 < d ∨ 0 < r ∧ r < 16) ∧ d < 32) : OnlyQueries Plain (ftsChainSaveM U pos r ow d idx e nd) :=
   onlyQueries_bind (pl_ftsChain _ _ _ _ _ hd _ _ _) fun _ => onlyQueries_bind (pl_ftsChain _ _ _ _ _ hd _ _ _) fun _ => onlyQueries_pure _ _
 
+/-- The guarded reads inside a half, quarter or eighth belong to that position.
+Round zero stops at depth three before these queries start. -/
 theorem fq_chain {pos : Nat} (hp : pos < 2 ^ 40) (ow d idx : Nat) (hd : d ≤ 2) :
     ∀ n st nd, OnlyQueries (FQ pos) (ftsChainM pos 0 ow d idx st n nd)
   | 0, _, _ => trivial
@@ -351,6 +374,7 @@ theorem pl_climb (U pos r ow lf : Nat) (ds : List Nat) (hr : r < 15) :
       rw [ftsNodeM, if_neg (by omega)]
       exact onlyQueries_bind (pl_circ (.inr (.inr (.inr ⟨rfl, by omega, by omega⟩)))) fun _ => onlyQueries_pure _ _
 theorem roundL_le (r : Nat) : roundL r ≤ 32 := by unfold roundL; split_ifs <;> omega
+/-- Every merge, including each raw lane used for synthesis, is a kind-4 circuit call. -/
 theorem pl_merge {pos r ow lf : Nat} {a b : Node} :
     OnlyQueries Plain (hQuery (wireBgsMerge pos r ow lf a b)) :=
   pl_circ (.inr (.inr (.inl rfl)))
@@ -361,6 +385,7 @@ theorem pl_ftsGroup (U pos r t : Nat) (tp : Node × Node) : OnlyQueries Plain (f
   · exact onlyQueries_bind (pl_seq (fun _ => pl_merge) _ _) fun _ => onlyQueries_pure _ _
   · simp only [map_eq_bind_pure_comp]
     exact pl_seq (fun _ => onlyQueries_bind pl_merge fun _ => onlyQueries_pure _ _) _ _
+
 
 theorem pl_ftsMergeRow (pos U r : Nat) (tops : List (Node × Node)) :
     OnlyQueries Plain (ftsMergeRowM pos U r tops) :=
@@ -389,6 +414,19 @@ theorem pl_rounds (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops
     split
     · exact onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
     · exact onlyQueries_pure _ _
+
+/-- The few-time search addresses stay fresh throughout the round computations. -/
+theorem not_fq_merge (p pos r ow lf : Nat) (a b : Node) : ¬ FQ p (wireBgsMerge pos r ow lf a b) :=
+  fun h => not_plain_FQ h ((onlyQueries_hQuery _ _).mp pl_merge)
+
+theorem pl_not_fq {α : Type} {oa : OracleComp HashSpec α} (p : Nat) (h : OnlyQueries Plain oa) :
+    OnlyQueries (fun q => ¬ FQ p q) oa :=
+  onlyQueries_mono (fun _ hq hf => not_plain_FQ hf hq) h
+
+
+theorem not_fq_rounds (p : Nat) (seed : BitVec 128) (gd : GoodDigest) (n : Nat) (hn : n ≤ 15) (tops : List (Node × Node)) :
+    OnlyQueries (fun q => ¬ FQ p q) (ftsRoundsM seed gd n tops) :=
+  pl_not_fq p (pl_rounds _ _ _ hn _)
 
 theorem only_fill {P : Query → Prop} {b : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : ∀ s, OnlyQueries P (nl s))
     (hr : ∀ s, OnlyQueries P (nr s)) : ∀ fuel H, OnlyQueries P (fillM b nl nr fuel H)
@@ -485,6 +523,8 @@ theorem only_try {P : Query → Prop} {c : Ctx} (hc : ∀ k i n a b, P (c.ask k 
       · exact onlyQueries_pure _ _
       · exact only_try hc hf A hr b tl tr k n _ _
 
+
+/-- Context calls and their guard chains account for the complete lazy search. -/
 theorem only_full {P : Query → Prop} {c : Ctx} (hc : ∀ k i n a b, P (c.ask k i n a b))
     (hf : ∀ k i a, OnlyQueries P (c.finish k i a)) (A : Judge) (t : Tr) (k : Nat) : OnlyQueries P (fullU c A t k) := by
   cases t with

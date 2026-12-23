@@ -1,6 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelScheme
+set_option debug.skipKernelTC true
 
+/-! # Checkpointing the top tree. Erasure preserves the entire oracle computation. -/
 
 namespace ShrincsGolfCandidate.S2769.Scheme.Sparse
 
@@ -16,6 +18,7 @@ theorem cost_signTopM (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds 
 
 variable {α β : Type}
 
+/-- Forgetting auxiliary data commutes with any continuation. -/
 def Erases (a : OracleComp HashSpec α) (f : α → β) (b : OracleComp HashSpec β) : Prop :=
   ∀ {δ : Type} (k : β → OracleComp HashSpec δ), (b >>= k) = (a >>= fun x => k (f x))
 

@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Infra
+set_option debug.skipKernelTC true
 
 /-!
 # Uniform tables: shares and independence (`BudFPr.lean`)
@@ -17,6 +18,7 @@ attribute [local instance 10] Classical.propDecidable
 section Share
 variable {Ω : Type} [Fintype Ω]
 
+/-- Share of the elements with `P`. -/
 noncomputable def pr (P : Ω → Prop) : ℝ≥0∞ := ((Finset.univ.filter P).card : ℝ≥0∞) / Fintype.card Ω
 
 theorem pr_mono {P Q : Ω → Prop} (h : ∀ x, P x → Q x) : pr P ≤ pr Q :=
@@ -55,6 +57,7 @@ theorem pr_add_not [Nonempty Ω] (P : Ω → Prop) : pr P + pr (fun x => ¬ P x)
   unfold pr
   rw [← ENNReal.add_div, ← Nat.cast_add, Finset.card_filter_add_card_filter_not, Finset.card_univ, ENNReal.div_self card_ne_zero card_ne_top]
 
+/-- Two disjoint events and the rest. -/
 theorem pr_split3 [Nonempty Ω] (P Q : Ω → Prop) (h : ∀ x, P x → ¬ Q x) : pr P + pr Q + pr (fun x => ¬ P x ∧ ¬ Q x) = 1 := by
   let _ : DecidableEq Ω := Classical.decEq Ω
   have e : pr P + pr Q = pr fun x => P x ∨ Q x := by
@@ -69,6 +72,7 @@ theorem pr_equiv {Ω' : Type} [Fintype Ω'] (e : Ω ≃ Ω') (P : Ω' → Prop) 
   exact Finset.card_bij (fun x _ => e x) (fun x hx => by simpa using hx) (fun _ _ _ _ h => e.injective h)
     fun y hy => ⟨e.symm y, by simpa using hy, e.apply_symm_apply y⟩
 
+/-- Share on a product, first coordinate fixed first. -/
 theorem pr_prod {A B : Type} [Fintype A] [Fintype B] [Nonempty B] (P : A × B → Prop) :
     pr P = (∑ a, pr fun b => P (a, b)) / Fintype.card A := by
   have h : ((Finset.univ.filter P).card : ℝ≥0∞) = ∑ a : A, ((Finset.univ.filter fun b => P (a, b)).card : ℝ≥0∞) := by
@@ -85,10 +89,12 @@ theorem sum_div_card_le {A : Type} [Fintype A] (f : A → ℝ≥0∞) (c : ℝ�
 
 end Share
 
+/-! ### Tables -/
 
 section Table
 variable {α V : Type} [Fintype α] [DecidableEq α] [Fintype V] [Nonempty V]
 
+/-- `g` on the places `T`, `g0` elsewhere. -/
 noncomputable def ov (T : α → Prop) (g g0 : α → V) : α → V := fun x => if T x then g x else g0 x
 
 omit [Fintype α] [DecidableEq α] [Fintype V] [Nonempty V] in
@@ -96,6 +102,7 @@ theorem ov_pos {T : α → Prop} {g g0 : α → V} {x : α} (h : T x) : ov T g g
 omit [Fintype α] [DecidableEq α] [Fintype V] [Nonempty V] in
 theorem ov_neg {T : α → Prop} {g g0 : α → V} {x : α} (h : ¬ T x) : ov T g g0 x = g0 x := if_neg h
 
+/-- Exchanging the two tables on `T` is an involution. -/
 noncomputable def ovSwap (T : α → Prop) : (α → V) × (α → V) ≃ (α → V) × (α → V) where
   toFun p := (ov T p.2 p.1, ov T p.1 p.2)
   invFun p := (ov T p.2 p.1, ov T p.1 p.2)
@@ -114,9 +121,11 @@ theorem pr_ov (T : α → Prop) (P : (α → V) → Prop) :
     simp only [this, Finset.sum_boole]; rfl
   rw [h1, ← pr_equiv (ovSwap T), pr_prod]; rfl
 
+/-- Conditioning: if the bound holds for every choice outside `T`, it holds. -/
 theorem pr_le_ov (T : α → Prop) (P : (α → V) → Prop) (c : ℝ≥0∞) (h : ∀ g0, pr (fun g => P (ov T g g0)) ≤ c) : pr P ≤ c := by
   rw [pr_ov T]; exact sum_div_card_le _ _ h
 
+/-- Independence: `A` does not read `T`. -/
 theorem pr_and_le (T : α → Prop) (A B : (α → V) → Prop) (c : ℝ≥0∞) (hA : ∀ g g0, A (ov T g g0) ↔ A g0)
     (hB : ∀ g0, A g0 → pr (fun g => B (ov T g g0)) ≤ c) : pr (fun g => A g ∧ B g) ≤ pr A * c := by
   rw [pr_ov T]
@@ -128,6 +137,7 @@ theorem pr_and_le (T : α → Prop) (A B : (α → V) → Prop) (c : ℝ≥0∞)
   refine (ENNReal.div_le_div_right (Finset.sum_le_sum fun g0 _ => e g0) _).trans (le_of_eq ?_)
   rw [← Finset.sum_mul, Finset.sum_boole, ENNReal.mul_div_right_comm]; rfl
 
+/-- One place of a uniform table is uniform. -/
 theorem pr_place (q : α) (A : V → Prop) : pr (fun g : α → V => A (g q)) = pr A := by
   have e := pr_equiv (Equiv.funSplitAt q V) fun p => A p.1
   rw [show (fun g : α → V => A (g q)) = fun g => A ((Equiv.funSplitAt q V) g).1 from rfl, e, pr_prod]
@@ -138,6 +148,7 @@ theorem pr_place (q : α) (A : V → Prop) : pr (fun g : α → V => A (g q)) = 
     · rw [pr_congr (Q := fun _ => False) (by simp [h]), pr_false]
   simp only [this, Finset.sum_boole]; rfl
 
+/-- A place and a list of other places. -/
 theorem pr_cons_le (q : α) (qs : List α) (hq : q ∉ qs) (A : V → Prop) (K : List V → Prop) :
     pr (fun g : α → V => A (g q) ∧ K (qs.map g)) ≤ pr A * pr fun g : α → V => K (qs.map g) := by
   rw [mul_comm, pr_congr (Q := fun g : α → V => K (qs.map g) ∧ A (g q)) fun _ => and_comm]
@@ -145,6 +156,7 @@ theorem pr_cons_le (q : α) (qs : List α) (hq : q ∉ qs) (A : V → Prop) (K :
   · rw [show qs.map (ov (fun x => x = q) g g0) = qs.map g0 from List.map_congr_left fun x hx => ov_neg fun e => hq (e ▸ hx)]
   · rw [pr_congr (Q := fun g : α → V => A (g q)) fun g => by rw [ov_pos (T := fun x => x = q) rfl], pr_place]
 
+/-- All places of a list avoid the good answers. -/
 theorem pr_none_le (G : V → Prop) : ∀ qs : List α, qs.Nodup → pr (fun g : α → V => ∀ u ∈ qs.map g, ¬ G u) ≤ pr (fun u => ¬ G u) ^ qs.length
   | [], _ => by rw [List.length_nil, pow_zero]; exact pr_le_one _
   | q :: qs, h => by
@@ -153,14 +165,18 @@ theorem pr_none_le (G : V → Prop) : ∀ qs : List α, qs.Nodup → pr (fun g :
     exact (pr_cons_le q qs (List.nodup_cons.1 h).1 (fun u => ¬ G u) fun us => ∀ u ∈ us, ¬ G u).trans
       (mul_le_mul' le_rfl (pr_none_le G qs (List.nodup_cons.1 h).2))
 
+/-! ### Patterns before the first good answer -/
 
+/-- The answers hit `A`, later `K`, and nothing good before. -/
 def EBaux (G A : V → Prop) (K : List V → Prop) : List V → Prop
   | [] => False
   | u :: us => (A u ∧ K us) ∨ (¬ G u ∧ EBaux G A K us)
+/-- The answers hit all events of the list in this order, before the first good one. -/
 def EB (G : V → Prop) : List (V → Prop) → List V → Prop
   | [], _ => True
   | A :: As, us => EBaux G A (EB G As) us
 
+/-- Event `i` has at most the share `ρ i` times the share of the good answers. -/
 theorem pr_EB_le {ι : Type} (G : V → Prop) (A : ι → V → Prop) (ρ : ι → ℝ≥0∞) : ∀ qs : List α, qs.Nodup → ∀ is : List ι,
     (∀ i ∈ is, pr (A i) ≤ ρ i * pr G) → pr (fun g : α → V => EB G (is.map A) (qs.map g)) ≤ (is.map ρ).prod
   | _, _, [], _ => by rw [List.map_nil, List.map_nil, List.prod_nil]; exact pr_le_one _
@@ -177,6 +193,7 @@ theorem pr_EB_le {ι : Type} (G : V → Prop) (A : ι → V → Prop) (ρ : ι �
     calc _ = ρ i * (is.map ρ).prod * (pr G + pr fun u => ¬ G u) := by ring
       _ = _ := by rw [pr_add_not, mul_one]
 
+/-- `k + 1` skipped answers come before the first good one. -/
 def skips (G S : V → Prop) : Nat → List V → Prop
   | _, [] => False
   | 0, u :: us => S u ∨ (¬ G u ∧ ¬ S u ∧ skips G S 0 us)

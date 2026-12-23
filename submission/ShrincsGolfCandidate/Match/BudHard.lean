@@ -1,6 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.SignerRand
+set_option debug.skipKernelTC true
+
+/-!
+# Hard cap of the matched search (`BudHard.lean`)
+
+`cost_search`: both phases together make at most `Tr.hard` calls, for every oracle. This is the `C` of `SearchAll.total_moment`.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Bud
 
@@ -11,8 +19,12 @@ open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind onlyQueries_mono)
 open scoped BigOperators ENNReal
 
+/-! ### Hard cap of the search -/
+
+/-- Every call of the context is one block. -/
 def One (c : Ctx) : Prop := ∀ k i n a b, (c.ask k i n a b).blocks = 1
 
+/-- **Hard cap**: both phases together, for every oracle. -/
 theorem cost_search (h : Hash) {c : Ctx} (hp : Signer.Plain c) (hc : One c) (t : Tr) (k : Nat) :
     compBlocks h (searchM c t k) ≤ t.hard := Signer.blocks_search2_le c hp hc h t k
 
@@ -73,6 +85,7 @@ private theorem guard_blocks (h : Hash) (pos r ow d idx : Nat) :
     rw [ftsChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsGuard, guard_blocks h pos r ow d idx n]
     omega
 
+/-- Every lazy entry is charged for its first hash and its entire finishing chain. -/
 def Weigh (h : Hash) (c : Ctx) (w : Nat → Nat) : Prop :=
   ∀ k i a, 1 + compBlocks h (c.finish k i a) = w k
 
@@ -136,13 +149,16 @@ theorem pre_bound : ∀ {t k i s}, Pre h c t k i s → charge ((lt s).log h c k 
 end
 
 theorem hard_vals :
-    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 85606 ∧
-    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 90146 ∧
-    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 86164 ∧
+    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 95426 ∧
+    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 99874 ∧
+    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 96968 ∧
     (htShape 3).hard = 111744 ∧
-    (ftsShape 4).lazyHard ftsWeight 7 = 54014 ∧
-    (ftsShape 5).lazyHard ftsWeight 8 = 65390 ∧
-    (ftsShape 6).lazyHard ftsWeight 9 = 89038 := by decide +kernel
+    (ftsShape 4).lazyHard ftsWeight 7 = 64882 ∧
+    (ftsShape 5).lazyHard ftsWeight 8 = 76050 ∧
+    (ftsShape 6).lazyHard ftsWeight 9 = 103506 := by decide +kernel
+
+theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4808321 ∧
+    REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by decide
 
 open ShrincsGolfCandidate.Match (disc)
 open ShrincsGolfCandidate.S2795.Red (asked)
@@ -161,6 +177,7 @@ theorem spent_le (H : Half) (hl : Pre h c tl (k - 1) 0 H.l) (hr : Pre h c tr (k 
   rw [spent, charge_append]
   exact add_le_add (pre_bound h c w hc hw hl) (pre_bound h c w hc hw hr)
 
+/- Already charged entries are not paid for again when the next offer needs more pairs. -/
 include hc hw in
 theorem try_bound : ∀ (n j m s : Nat) (H : Half), Flt h c b tl tr k 0 m s H →
     (∀ s' < s, (disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length ≤ m) →

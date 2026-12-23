@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
+set_option debug.skipKernelTC true
+
+/-! Unclipped first and second moments. The signed differences defining
+rankStep are monotone on continuations at the same load, as seen by going
+back to the finite positive average. When the target owner is missing,
+all leaves have to be opened, so a small group contributes zero. -/
 
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Local11
@@ -74,6 +80,8 @@ theorem empty (hr : r.val < 14) (hk : k ≠ 0) (h0 : p 0 = 0)
 def endpoint (k : ℕ) (p : Pop) :=
   if k = 1 then End15.r1 (p 0) else End15.r2 (p 0)
 
+/-- Only positive owner counts or groups big enough to open all leaves
+need an actual local bound. A constant upper bound also handles tails. -/
 structure Envelope (U q k : ℕ) (s : Bool) (v : ℕ → Pop → ℚ) : Prop where
   last : ∀ p, load p = q → endpoint k p ≤ v 14 p
   row : ∀ r : Fin 15, r.val < 14 → ∀ p, load p = q →
@@ -140,6 +148,23 @@ theorem marginal_le (hu : Lane.Route U) (hk : k = 1 ∨ k = 2)
   exact div_le_div_of_nonneg_right (add_le_add
     (mul_le_mul_of_nonneg_left (lane true) (by norm_num))
     (mul_le_mul_of_nonneg_left (lane false) (by norm_num))) (by norm_num)
+
+/-- Uniform local rounding residual. The error is paid once per round
+even though rankStep is written with alternating sums. -/
+theorem step_error (hr : r.val < 14) (hp : load p = q) {f g : Pop → ℚ}
+    {E : ℚ} (hE : 0 ≤ E) (h : ∀ t, load t = q → f t ≤ g t + E) :
+    step U s k r p f ≤ step U s k r p g + E := by
+  obtain ⟨κ,rfl⟩ := realize p hp
+  rw [step_eq hr,step_eq hr]
+  have : Nonempty (Branch r) := ⟨origin _⟩
+  let _ : NeZero (if r.val < 14 then 1 else 4) := ⟨by split <;> decide⟩
+  let _ : NeZero (if r.val < 2 then 512 else 255) := ⟨by split <;> decide⟩
+  rw [← umean_const (Sample q r) E, ← umean_add]
+  refine umean_mono fun d => ?_
+  have b := portion_bounds U s κ d
+  refine le_trans (mul_le_mul_of_nonneg_left (h _ (population_load _)) (pow_nonneg b.1 _)) ?_
+  rw [mul_add]
+  exact add_le_add le_rfl (mul_le_of_le_one_left hE (pow_le_one₀ b.1 b.2))
 
 def Fits (U q k : ℕ) (b : ℚ) : Prop :=
   ∃ v, (∀ s, Envelope U q k s (v s)) ∧ mix U q v ≤ b

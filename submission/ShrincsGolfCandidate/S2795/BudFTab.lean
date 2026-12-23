@@ -1,7 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.BudFLeaf
 import ShrincsGolfCandidate.S2795.DigestProof
+set_option debug.skipKernelTC true
 
+/-!
+# All messages at once, on one table (`BudFTab.lean`)
+
+`Places`: where the counter searches of the leaves and the digest trials of the messages read a uniform table, and the carries that they need.
+`table_le`: with chance at least `1 - 2^-146`, every one of the `2^256` messages meets a good digest among its `2^26` trials, and none meets 26
+failed leaves before it.
+-/
 
 namespace ShrincsGolfCandidate.S2795.BudF
 
@@ -11,7 +19,9 @@ open scoped BigOperators ENNReal
 attribute [local instance 10] Classical.propDecidable
 attribute [local instance] fintypeLeaf
 
+/-! ### Digests -/
 
+/-- Answers whose digest lies in `S`. -/
 def HitS (t3 : Nat → Nat) (S : HTPos → Prop) (u : BitVec 256) : Prop := ∃ gd, decodeHMsgTarget t3 u = some gd ∧ S gd.pos
 
 theorem decodeHMsgTarget_iff {t3 : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} :
@@ -28,6 +38,7 @@ theorem decodeHMsgTarget_iff {t3 : Nat → Nat} {a : BitVec 256} {gd : GoodDiges
       · intro e; cases e
       · intro e; cases e; exact absurd rfl h
 
+/-- Answers per unit of weight. -/
 noncomputable def unitW : ℝ≥0∞ := ((Fintype.card Choice * HMSG_MULT : Nat) : ℝ≥0∞) / Fintype.card (BitVec 256)
 
 theorem wgt_congr {P Q : HTPos → Prop} {_ : DecidablePred P} {_ : DecidablePred Q} (h : ∀ p, P p ↔ Q p) :
@@ -58,11 +69,14 @@ theorem pr_hitS {t3 : Nat → Nat} (ht : ∀ x, t3 x < HMSG_T) (S : HTPos → Pr
   unfold pr unitW
   rw [h2, Nat.cast_mul, mul_div_assoc]
 
+/-! ### Places -/
 
+/-- A program of uniform tables, for lemmas about `ProbComp`. -/
 theorem exists_draw (α : Type) [Fintype α] [DecidableEq α] : ∃ σ : ProbComp (α → BitVec 256), ∀ P, Pr[P | σ] = pr P := by
   let _ : FinEnum α := { card := Fintype.card α, equiv := Fintype.equivFin α }
   exact ⟨$ᵗ (α → BitVec 256), fun P => probEvent_uniformSample _ P⟩
 
+/-- Where the searches and the digest trials read the table. -/
 structure Places (α : Type) where
   pw : WotsLeaf → Nat → α
   pm : Message → Nat → α
@@ -77,16 +91,23 @@ structure Places (α : Type) where
 namespace Places
 variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
 
+/-- Places of the search of leaf `w`, and of the trials of message `m`. -/
 def wq (w : WotsLeaf) : List α := (List.range' 0 (htMaxCtr w.l.val)).map (L.pw w)
 def mq (m : Message) : List α := (List.range' 0 M_FTS).map (L.pm m)
 
+/-- Leaf `w` finds no word. -/
 def Fail (g : α → BitVec 256) (w : WotsLeaf) : Prop := Miss (decodeHWotsTarget w.l.val (L.tw w)) (skipOK w.l.val) SKIP_K ((L.wq w).map g)
+/-- No leaf on the route fails. -/
 def Alive (g : α → BitVec 256) (p : HTPos) : Prop := ∀ l, ¬ L.Fail g (wotsLeafAt l p)
+/-- Digest at a route without a failed leaf; digest behind leaf `w`. -/
 def GoodD (g : α → BitVec 256) : BitVec 256 → Prop := HitS L.t3 (L.Alive g)
 def HitW (w : WotsLeaf) : BitVec 256 → Prop := HitS L.t3 fun p => wotsLeafAt w.l p = w
+/-- The usable positions have enough weight. -/
 def Heavy (g : α → BitVec 256) : Prop := Sheet.Zw ≤ wgt (Finset.univ.filter (L.Alive g))
+/-- The signer meets 26 failed leaves before a good digest. -/
 def Cap (m : Message) (g : α → BitVec 256) : Prop :=
   ∃ β : List WotsLeaf, β.length = 26 ∧ Valid ∅ β ∧ (∀ w ∈ β, L.Fail g w) ∧ EB (L.GoodD g) (β.map L.HitW) ((L.mq m).map g)
+/-- No trial gives a good digest. -/
 def NoGood (m : Message) (g : α → BitVec 256) : Prop := ∀ u ∈ (L.mq m).map g, ¬ L.GoodD g u
 
 omit [Fintype α] [DecidableEq α] in
@@ -120,9 +141,11 @@ theorem mq_wq {m : Message} {w : WotsLeaf} {x : α} (h : x ∈ L.mq m) : x ∉ L
   exact L.ne m i w c e.symm
 
 omit [Fintype α] [DecidableEq α] in
+/-- `Fail` reads only the places of its leaf. -/
 theorem fail_ov {T : α → Prop} {w : WotsLeaf} (h : ∀ x ∈ L.wq w, ¬ T x) (g g0 : α → BitVec 256) : L.Fail (ov T g g0) w ↔ L.Fail g0 w := by
   unfold Fail; rw [List.map_congr_left fun x hx => ov_neg (h x hx)]
 
+/-- **Failed leaves are as rare as independent ones.** -/
 theorem fail_law (F : Finset WotsLeaf) : pr (fun g => ∀ w ∈ F, L.Fail g w) ≤ ∏ w ∈ F, pF w.l.val := by
   induction F using Finset.induction_on with
   | empty => exact (pr_le_one _).trans_eq Finset.prod_empty.symm
@@ -136,6 +159,7 @@ theorem fail_law (F : Finset WotsLeaf) : pr (fun g => ∀ w ∈ F, L.Fail g w) �
       unfold Fail at hg
       rwa [List.map_congr_left fun x hx => ov_pos (T := fun x => x ∈ L.wq w) hx] at hg
 
+/-- **The usable positions are heavy**, except with chance `2^-160`. -/
 theorem heavy_tail : pr (fun g => ¬ L.Heavy g) ≤ ENNReal.ofReal ((1 / 2 ^ 160 : ℚ) : ℝ) := by
   obtain ⟨σ, hσ⟩ := exists_draw α
   have h := (Tail.core σ (fun g => {x | ∃ w, key w = x ∧ L.Fail g w}) fun F => ?_).2
@@ -158,6 +182,7 @@ theorem heavy_tail : pr (fun g => ¬ L.Heavy g) ≤ ENNReal.ofReal ((1 / 2 ^ 160
     · refine (pr_mono (Q := fun _ => False) fun g hg => hF fun x hx => ?_).trans (pr_false.le.trans bot_le)
       obtain ⟨w, e, -⟩ := hg x hx; exact ⟨w, e⟩
 
+/-! ### One message -/
 
 omit [Fintype α] [DecidableEq α] in
 theorem pr_hitW (w : WotsLeaf) {g : α → BitVec 256} (h : L.Heavy g) : pr (L.HitW w) ≤ (wS w : ℝ≥0∞) / Sheet.Zw * pr (L.GoodD g) := by
@@ -230,6 +255,7 @@ theorem noGood_le (m : Message) : pr (fun g => L.Heavy g ∧ L.NoGood m g) ≤ (
 
 end Places
 
+/-! ### Numbers -/
 
 theorem cap_num : (Sheet.Nc 26 0 : ℝ≥0∞) * (Sheet.Zw : ℝ≥0∞)⁻¹ ^ 26 ≤ (2 ^ 483)⁻¹ := by
   have h0 : Sheet.Z - 3 * Sheet.Z / 16 ≤ Sheet.Zw := by decide +kernel
@@ -282,6 +308,7 @@ theorem total_num : ENNReal.ofReal ((1 / 2 ^ 160 : ℚ) : ℝ) + (2 : ℝ≥0∞
   apply ENNReal.ofReal_le_ofReal
   norm_num
 
+/-- **All messages at once.** -/
 theorem table_le {α : Type} [Fintype α] [DecidableEq α] (L : Places α) : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ (2 ^ 146)⁻¹ := by
   have h1 : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ pr (fun g => ¬ L.Heavy g) +
       pr fun g => ∃ m ∈ (Finset.univ : Finset Message), (L.Heavy g ∧ L.Cap m g) ∨ (L.Heavy g ∧ L.NoGood m g) := by

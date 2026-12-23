@@ -5456,11 +5456,11 @@ def images69' (sg : Image) : Program → Image
   | .sign => sg
   | .verify => Survive.verifyImage
 
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3096 := emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3064 := emuKeygen_byteSize
 
 theorem keygen_extent' :
-    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2496 ∧
-    dataBase emuKeygenImage = 0xfff640 :=
+    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2464 ∧
+    dataBase emuKeygenImage = 0xfff660 :=
   ⟨emuKeygen_codeLen, emuKeygen_dataLen, emuKeygen_dataBase⟩
 
 theorem keygen_valid' : emuKeygenImage.Valid Red.Sizes69 layout69 :=

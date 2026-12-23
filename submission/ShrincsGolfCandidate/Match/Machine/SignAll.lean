@@ -111,7 +111,7 @@ variable (b : Blocks)
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure)
 
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19468 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 19452 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -200,11 +200,11 @@ def images69 : Program → Image := S54Kg.images69' signImage
 def submission69 : Submission := Top.sub69 layout69 images69
 
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 19468 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3064 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 19452 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      30933 :=
+      30885 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

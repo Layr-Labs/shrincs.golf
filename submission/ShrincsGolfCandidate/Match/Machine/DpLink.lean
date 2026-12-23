@@ -100,14 +100,14 @@ private theorem sgJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21
 
 theorem sg_fold_run {im : Image} (hg : CodeAt im 0x4fc4#64 DpBoot.glueCode)
     (hT : CodeAt im 0x24e0#64 tabCode)
-    (s : MachineState) (hpc : s.pc = 0x4fc4#64) (hx2 : s.getReg .x2 = W 0xfffa90)
-    (hD : DataAt LzSg.data 0xfffa90 s)
+    (s : MachineState) (hpc : s.pc = 0x4fc4#64) (hx2 : s.getReg .x2 = W 0xfffaa0)
+    (hD : DataAt LzSg.data 0xfffaa0 s)
     (hz : ∀ k : Word, 0xff3c90 ≤ k.toNat → k.toNat < 0xff4a40 → s.getMem k = 0#64) :
-    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x5080#64 ∧ t.getReg .x2 = W 0xfffab4 ∧
+    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x5080#64 ∧ t.getReg .x2 = W 0xfffac4 ∧
       DataAt (paddedFoldTable (row91 1) ++ paddedFoldTable (row91 0)) 0xff3c90 t ∧
       (∀ k : Word, (k.toNat < 0xff3c90 ∨ 0xff4a40 ≤ k.toNat) → t.getMem k = s.getMem k) := by
   have hmem : MEMORY_BYTES = 2 ^ 24 := rfl
-  have hlen : LzSg.data.length = 1392 := LzSg.data_length
+  have hlen : LzSg.data.length = 1376 := LzSg.data_length
   have lenO : (tabCells 7 43 descOdd).length = 388 := by rw [tabCells_length _ _ _ (by decide)]; rfl
   have lenE : (tabCells 6 54 descEven).length = 487 := by rw [tabCells_length _ _ _ (by decide)]; rfl
   have hc1 : CodeAt im 0x4fc4#64 sgG1Code := CodeAt.sub hg 0 6 (by decide)
@@ -115,7 +115,7 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x4fc4#64 DpBoot.glueCode)
   let u1 := sgG1Block.res.toState s
   have hu1_pc : u1.pc = 0x4fdc#64 := rfl
   have hu1_mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil (st := sgG1Block.res.st) rfl s _
-  have hu1_2 : u1.getReg .x2 = W 0xfffa90 := hx2
+  have hu1_2 : u1.getReg .x2 = W 0xfffaa0 := hx2
   have hu1_10 : u1.getReg .x10 = W 0xff3c90 := rfl
   have hu1_12 : u1.getReg .x12 = W 42 := rfl
   have hu1_13 : u1.getReg .x13 = W 7 := rfl
@@ -131,13 +131,13 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x4fc4#64 DpBoot.glueCode)
   have hu2_ra : u2.getReg .x1 = 0x4fe0#64 := by
     simp only [u2, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu1_pc]; rfl
   have hu2_mem : ∀ a, u2.getMem a = s.getMem a := fun a => hu1_mem a
-  have hdescO : ∀ i < 9, (u2.getHalfword (W (0xfffa90 + 2 * i))).toNat = descOdd.getD i 0 := by
+  have hdescO : ∀ i < 9, (u2.getHalfword (W (0xfffaa0 + 2 * i))).toNat = descOdd.getD i 0 := by
     intro i hi
-    have e0 : u2.getHalfword (W (0xfffa90 + 2 * i)) = s.getHalfword (W (0xfffa90 + 2 * i)) := by
+    have e0 : u2.getHalfword (W (0xfffaa0 + 2 * i)) = s.getHalfword (W (0xfffaa0 + 2 * i)) := by
       unfold MachineState.getHalfword; rw [hu2_mem]
     rw [e0, half_of_dataAt hD (by decide) (by rw [hlen]; decide) i (by rw [hlen]; omega), sg_desc_odd i hi]
   obtain ⟨u3, hr3, hu3_pc, hw3, hu3_10, hu3_2, hu3_pres⟩ :=
-    tab_run hT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffa90) (ds := descOdd) (by decide) (by decide)
+    tab_run hT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffaa0) (ds := descOdd) (by decide) (by decide)
       (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u2 hu2_pc
       ((hu2_reg .x2 (by decide)).trans hu1_2) ((hu2_reg .x10 (by decide)).trans hu1_10)
       ((hu2_reg .x12 (by decide)).trans hu1_12) ((hu2_reg .x13 (by decide)).trans hu1_13)
@@ -148,7 +148,7 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x4fc4#64 DpBoot.glueCode)
   let u4 := sgG2Block.res.toState u3
   have hu4_pc : u4.pc = 0x4fe8#64 := rfl
   have hu4_mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil (st := sgG2Block.res.st) rfl u3 _
-  have hu4_2 : u4.getReg .x2 = W 0xfffaa2 := hu3_2
+  have hu4_2 : u4.getReg .x2 = W 0xfffab2 := hu3_2
   have hu4_10 : u4.getReg .x10 = W 0xff42a0 := hu3_10
   have hu4_12 : u4.getReg .x12 = W 53 := rfl
   have hu4_13 : u4.getReg .x13 = W 6 := rfl
@@ -166,17 +166,17 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x4fc4#64 DpBoot.glueCode)
   have hu5_ra : u5.getReg .x1 = 0x4fec#64 := by
     simp only [u5, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu4_pc]; rfl
   have hu5_mem : ∀ a, u5.getMem a = u3.getMem a := fun a => hu4_mem a
-  have hdescE : ∀ i < 9, (u5.getHalfword (W (0xfffaa2 + 2 * i))).toNat = descEven.getD i 0 := by
+  have hdescE : ∀ i < 9, (u5.getHalfword (W (0xfffab2 + 2 * i))).toNat = descEven.getD i 0 := by
     intro i hi
-    have e0 : u5.getHalfword (W (0xfffaa2 + 2 * i)) = s.getHalfword (W (0xfffa90 + 2 * (9 + i))) := by
-      rw [show 0xfffaa2 + 2 * i = 0xfffa90 + 2 * (9 + i) by omega]
-      have e1 : u5.getHalfword (W (0xfffa90 + 2 * (9 + i))) = u3.getHalfword (W (0xfffa90 + 2 * (9 + i))) := by
+    have e0 : u5.getHalfword (W (0xfffab2 + 2 * i)) = s.getHalfword (W (0xfffaa0 + 2 * (9 + i))) := by
+      rw [show 0xfffab2 + 2 * i = 0xfffaa0 + 2 * (9 + i) by omega]
+      have e1 : u5.getHalfword (W (0xfffaa0 + 2 * (9 + i))) = u3.getHalfword (W (0xfffaa0 + 2 * (9 + i))) := by
         unfold MachineState.getHalfword; rw [hu5_mem]
       rw [e1, hw3.half (by omega) (by omega) (Or.inr (by rw [lenO] <;> omega))]
       unfold MachineState.getHalfword; rw [hu2_mem]
     rw [e0, half_of_dataAt hD (by decide) (by rw [hlen]; decide) (9 + i) (by rw [hlen]; omega), sg_desc_even i hi]
   obtain ⟨u6, hr6, hu6_pc, hw6, -, hu6_2, -⟩ :=
-    tab_run hT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffaa2) (ds := descEven) (by decide) (by decide)
+    tab_run hT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffab2) (ds := descEven) (by decide) (by decide)
       (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u5 hu5_pc
       ((hu5_reg .x2 (by decide)).trans hu4_2) ((hu5_reg .x10 (by decide)).trans hu4_10)
       ((hu5_reg .x12 (by decide)).trans hu4_12) ((hu5_reg .x13 (by decide)).trans hu4_13)
@@ -675,9 +675,9 @@ theorem startup {s : MachineState} (len : im.code.length = 4475)
     (bT : CodeAt (program im pre) 0x28b0 Lz.bT) (rt : CodeAt (program im pre) 0x28c4 Lz.rtCode)
     (driverAt : CodeAt (program im pre) 0x1604 (NttBoot.driver rear))
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
-    (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfff9e0)
-    (empty0 : Blank s) (ld0 : DataAt (LzSg.dataC ++ LzSg.data) 0xfff9e0 s)
-    (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xfff9e0 ∨ 0x1000000 ≤ a.toNat) →
+    (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfff9f0)
+    (empty0 : Blank s) (ld0 : DataAt (LzSg.dataC ++ LzSg.data) 0xfff9f0 s)
+    (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xfff9f0 ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
     ∃ t steps cost, Steps (program im pre) s steps cost t ∧
       steps ≤ setupSteps ∧ cost ≤ setupCycles ∧
@@ -694,7 +694,7 @@ theorem startup {s : MachineState} (len : im.code.length = 4475)
   have hcH : CodeAt (program im pre) 0x20d0#64 copyHead := CodeAt.sub hst 8 3 (by decide)
   have hcM : CodeAt (program im pre) 0x20dc#64 routeCopyCode := CodeAt.sub hst 11 5 (by decide)
   have hcB : CodeAt (program im pre) 0x20f0#64 backCode := CodeAt.sub hst 16 1 (by decide)
-  obtain ⟨dC, dD⟩ := split_data (b := 0xfffa90) ld0 (by rw [LzSg.dataC_length]) (by rw [LzSg.dataC_length])
+  obtain ⟨dC, dD⟩ := split_data (b := 0xfffaa0) ld0 (by rw [LzSg.dataC_length]) (by rw [LzSg.dataC_length])
   let u00 := s.setPC 0x20b0
   have dec : decodeInstruction entry = some (.base (.JAL .x0 4272#21)) := rfl
   have su00 : Steps (program im pre) s 1 1 u00 :=
@@ -702,7 +702,7 @@ theorem startup {s : MachineState} (len : im.code.length = 4475)
   have st0 := symRun_sound stub0Block hs0 u00 rfl (by simp only [stub0Block.res, Result.obligs, Oblig.all])
   let u0 := stub0Block.res.toState u00
   have u0pc : u0.pc = 0x4fc4#64 := rfl
-  have u0_2 : u0.getReg .x2 = W 0xfffa90 := by
+  have u0_2 : u0.getReg .x2 = W 0xfffaa0 := by
     rw [show u0.getReg .x2 = s.getReg .x2 + BitVec.ofNat 64 176 from rfl, hr0]; rfl
   have u0mem : ∀ q, u0.getMem q = s.getMem q := fun q =>
     (SymState.memEq_of_nil (st := stub0Block.res.st) rfl u00 _ q).trans MachineState.getMem_setPC
@@ -713,7 +713,7 @@ theorem startup {s : MachineState} (len : im.code.length = 4475)
   rw [← FoldGen.sg_fold_bytes] at fd
   have fm' (q : Word) (hq : q.toNat < 0xff3c90 ∨ 0xff4a40 ≤ q.toNat) : f.getMem q = s.getMem q :=
     (fm q hq).trans (u0mem q)
-  have hall : DataAt (Lz.natBytes (176 + 1392) Lz.sgNatAll) 0xfff9e0 f := by
+  have hall : DataAt (Lz.natBytes (176 + 1376) Lz.sgNatAll) 0xfff9f0 f := by
     rw [LzSg.dataAll_eq]
     intro i hi
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length] at hi

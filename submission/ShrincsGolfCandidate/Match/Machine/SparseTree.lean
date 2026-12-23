@@ -917,17 +917,17 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff9e0 ∧
-    p.image.data.length = 1568 := by
-  have d : p.image.data.length = 1568 := by
-    show (LzSg.dataC ++ LzSg.data).length = 1568
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff9f0 ∧
+    p.image.data.length = 1552 := by
+  have d : p.image.data.length = 1552 := by
+    show (LzSg.dataC ++ LzSg.data).length = 1552
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 12164+4*p.rest.length+p.extra.length := by
+    p.image.byteSize = 12148+4*p.rest.length+p.extra.length := by
   have k : p.image.code.length = 4475 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
@@ -1261,7 +1261,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff9e0 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff9f0 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data

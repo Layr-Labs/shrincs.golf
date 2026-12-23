@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours)
 -- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: PiHiker's shared entry (`sharedEntry`, `shortHead`, `shortInit`, `convert_shared`) appended; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldDiv
@@ -667,6 +668,85 @@ theorem prf_run {image : Image} {entry : Word} (hc : CodeAt image entry prfCode)
       · exact hd
   · rw [post.cost_eq]
 
+def prfSetupCodeS : List (BitVec 32) :=
+  [0x00001537#32, 0x00040637#32, 0x000104b7#32, 0x04000593#32, 0x01253423#32, 0x01003303#32,
+    0x01803383#32, 0x00653823#32, 0x00753c23#32, 0x02053023#32, 0x02053423#32, 0x02053823#32,
+    0x02053c23#32, 0x00000293#32]
+
+shrincs_block prfSetupBlockS := symRun {} prfSetupCodeS 0x1000#64 14
+
+theorem prf_setupS {image : Image} {entry : Word} (hc : CodeAt image entry prfSetupCodeS)
+    {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} (s : MachineState) (hpc : s.pc = entry)
+    (hh : s.getReg .x8 = prfHeader l 0) (ht : s.getReg .x18 = BitVec.ofNat 64 tree)
+    (hn : s.getReg .x19 = BitVec.ofNat 64 (prfCalls l))
+    (hlo : s.getMem 16#64 = seed.extractLsb' 0 64)
+    (hhi : s.getMem 24#64 = seed.extractLsb' 64 64) :
+    ∃ t, Steps image s 14 14 t ∧ t.pc = entry + 56#64 ∧ RegsPreserved prfSetupClob s t ∧
+      PrfLoopRegs t l 0 (prfCalls l) ∧ FieldRun.PrfBuf t seed tree ∧
+      MemEqOutside [(0x1008, 0x1040)] s t := by
+  have h := symRun_reloc prfSetupBlockS rfl hc s hpc (by
+    simp only [Result.obligs, prfSetupBlockS.res, Oblig.all])
+  let pc := prfSetupBlockS.res.pc.eval s + (entry - 0x1000#64)
+  let t := prfSetupBlockS.res.st.toState s pc
+  have read (off : Word) (v : E) (hv : readMem {} ⟨none, off⟩ prfSetupBlockS.res.st.mem = some (v, [])) :
+      t.getMem off = v.eval s := by
+    rw [SymState.toState_getMem]
+    exact readMem_sound hv s (by simp)
+  refine ⟨t, h, bv_reloc_eq _ _ _ rfl, SymState.regsPreserved rfl s pc,
+    ⟨rfl, rfl, rfl, rfl, hh, rfl, hn⟩, ?_, ?_⟩
+  · exact ⟨(read _ (.reg .x18) rfl).trans ht, (read _ (.ld (.c 16#64)) rfl).trans hlo,
+      (read _ (.ld (.c 24#64)) rfl).trans hhi, read _ (.c 0#64) rfl, read _ (.c 0#64) rfl,
+      read _ (.c 0#64) rfl, read _ (.c 0#64) rfl⟩
+  · apply SymState.memEqOutside s pc
+    intro kv hk a ha
+    have bound := ha _ (List.mem_cons_self ..)
+    simp only [prfSetupBlockS.res, List.mem_cons, List.not_mem_nil, or_false] at hk
+    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rintro rfl <;> simp only [Addr.eval] at bound <;> exact absurd bound (by decide)
+
+def prfCodeS : List (BitVec 32) := prfSetupCodeS ++ prfLoopCode
+
+theorem prf_runS {image : Image} {entry : Word} (hc : CodeAt image entry prfCodeS)
+    (l : Fin 4) (tree : Fin (2 ^ 64)) (seed : BitVec 128)
+    (s : MachineState) (hpc : s.pc = entry)
+    (hh : s.getReg .x8 = prfHeader l 0) (ht : s.getReg .x18 = BitVec.ofNat 64 tree)
+    (hn : s.getReg .x19 = BitVec.ofNat 64 (prfCalls l))
+    (hlo : s.getMem 16#64 = seed.extractLsb' 0 64)
+    (hhi : s.getMem 24#64 = seed.extractLsb' 64 64) :
+    SimRun image s (htCoefM seed l tree) (14 + 6 * prfCalls l) fun t cs cost =>
+      t.pc = entry + 80#64 ∧ t.getReg .x12 = BitVec.ofNat 64 (rawBase + 32 * prfCalls l) ∧
+      RegsPreserved (prfSetupClob ++ prfLoopClob) s t ∧
+      (∃ as, as.length = prfCalls l ∧ PrfAnswers t 0 as ∧
+        cs = coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as)) ∧
+      MemEqOutside [(0x1000, 0x1040), (rawBase, rawBase + 32 * prfCalls l)] s t ∧
+      cost = (ExecCost.mk 14 14 0 0).add (prfCost (prfCalls l)) := by
+  have hs : CodeAt image entry prfSetupCodeS := by
+    have h := CodeAt.sub hc 0 14 (by decide)
+    change CodeAt image (entry + 0#64) prfSetupCodeS at h
+    simpa only [BitVec.add_zero] using h
+  have hl : CodeAt image (entry + 56#64) prfLoopCode := CodeAt.sub hc 14 6 (by decide)
+  obtain ⟨mid, step, pc, reg, r, buf, mem⟩ := prf_setupS hs s hpc hh ht hn hlo hhi
+  refine (SimRun.steps_then step (prf_ideal hl l tree seed mid pc r buf)).conseq le_rfl ?_
+  rintro t cs cost ⟨c, ⟨as, post, hcs⟩, -, rfl⟩ -
+  refine ⟨?_, by simpa only [Nat.zero_add] using post.cursors.dest,
+    reg.trans post.regs (fun _ h => List.mem_append_left _ h)
+      (fun _ h => List.mem_append_right _ h), ⟨as, post.count_eq, post.answers, hcs⟩, ?_, ?_⟩
+  · rw [post.pc, BitVec.add_assoc]; rfl
+  · intro a ha
+    have hb := ha _ (List.mem_cons_self ..)
+    have hd := ha _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+    rw [post.frame, mem]
+    · intro r hr
+      rcases List.mem_singleton.mp hr with rfl
+      simp only at hb ⊢
+      omega
+    · simp only [prfLoopFrame, List.mem_cons, List.not_mem_nil, or_false, Nat.add_zero, Nat.zero_add, Nat.mul_zero]
+      rintro r (rfl | rfl)
+      · simp only at hb ⊢
+        omega
+      · exact hd
+  · rw [post.cost_eq]
+
 def conversionSteps (l : Fin 4) : Nat :=
   10 + 14 * coefficients l + 37 * conversionVisits (coefficients l) (8 * prfCalls l)
 
@@ -723,54 +803,29 @@ set_option maxRecDepth 8000
 
 set_option maxHeartbeats 1200000
 
-abbrev sharedEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 16*l.val)
+def conversionStepsS (l : Fin 4) : Nat :=
+  6 + 14 * coefficients l + 37 * conversionVisits (coefficients l) (8 * prfCalls l)
 
-def shortHead (l : Fin 4) : List (BitVec 32) :=
-  [![0x00041ab7#32, 0x00042ab7#32, 0x00041ab7#32, 0x00041ab7#32] l,
-   ![0x260a8a93#32, 0x760a8a93#32, 0x1a0a8a93#32, 0x4c0a8a93#32] l,
-   ![0x12300b93#32, 0x27300b93#32, 0x11800b93#32, 0x14900b93#32] l,
-   ![0x0340006f#32, 0x0240006f#32, 0x0140006f#32, 0x0040006f#32] l]
+def conversionCyclesS (l : Fin 4) : Nat :=
+  6 + 14 * coefficients l + 46 * conversionVisits (coefficients l) (8 * prfCalls l)
 
 def shortInit : List (BitVec 32) :=
-  [0x00040a37#32,0x000a0a13#32,0x00044b37#32,0x00200c37#32,0xfffc0c13#32,0x08700c93#32]
+  [0x00040a37#32,0x00060a93#32,0x00044b37#32,0x00200c37#32,0xfffc0c13#32,0x08700c93#32]
 
 shrincs_block fixedInit := symRun {} shortInit 0x1484#64 6
-shrincs_block cfgHead0 := symRun {} (shortHead 0) 0x1444#64 4
-shrincs_block cfgHead1 := symRun {} (shortHead 1) 0x1454#64 4
-shrincs_block cfgHead2 := symRun {} (shortHead 2) 0x1464#64 4
-shrincs_block cfgHead3 := symRun {} (shortHead 3) 0x1474#64 4
 
 private theorem short_setup {image : Image} (l : Fin 4)
-    (hc : CodeAt image (sharedEntry l) (shortHead l)) (hm : CodeAt image 0x1484 shortInit)
-    (s : MachineState) (hs : s.pc = sharedEntry l) :
-    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x149c ∧
+    (hm : CodeAt image 0x1484 shortInit)
+    (s : MachineState) (hs : s.pc = 0x1484)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 (rawBase + 32 * prfCalls l))
+    (h23 : s.getReg .x23 = BitVec.ofNat 64 (coefficients l)) :
+    ∃ t, Steps image s 6 6 t ∧ t.pc = 0x149c ∧
       ConversionRegs t (8 * prfCalls l) 0 (coefficients l) ∧
-      RegsPreserved [.x20,.x21,.x22,.x23,.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  fin_cases l
-  · let t := cfgHead0.res.toState s
-    have a : Steps image s 4 4 t := symRun_sound cfgHead0 hc s hs trivial
-    have b := symRun_sound fixedInit hm t rfl trivial
-    refine ⟨_,a.trans b,rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,?_,fun _ => rfl⟩
-    intro r hr
-    cases r <;> first | rfl | simp at hr
-  · let t := cfgHead1.res.toState s
-    have a : Steps image s 4 4 t := symRun_sound cfgHead1 hc s hs trivial
-    have b := symRun_sound fixedInit hm t rfl trivial
-    refine ⟨_,a.trans b,rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,?_,fun _ => rfl⟩
-    intro r hr
-    cases r <;> first | rfl | simp at hr
-  · let t := cfgHead2.res.toState s
-    have a : Steps image s 4 4 t := symRun_sound cfgHead2 hc s hs trivial
-    have b := symRun_sound fixedInit hm t rfl trivial
-    refine ⟨_,a.trans b,rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,?_,fun _ => rfl⟩
-    intro r hr
-    cases r <;> first | rfl | simp at hr
-  · let t := cfgHead3.res.toState s
-    have a : Steps image s 4 4 t := symRun_sound cfgHead3 hc s hs trivial
-    have b := symRun_sound fixedInit hm t rfl trivial
-    refine ⟨_,a.trans b,rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,?_,fun _ => rfl⟩
-    intro r hr
-    cases r <;> first | rfl | simp at hr
+      RegsPreserved [.x20,.x21,.x22,.x24,.x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have b := symRun_sound fixedInit hm s hs trivial
+  refine ⟨_,b,rfl,⟨rfl,?_,rfl,h23,rfl,rfl⟩,SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  simp only [Result.toState_getReg, fixedInit.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, h12]
+  rw [show 4 * (8 * prfCalls l) = 32 * prfCalls l by omega]
 
 private theorem shortWordLt {s : MachineState} {i : Nat} {ws : List Nat}
     (h : ConversionWords s i ws) : ∀ w ∈ ws, w < 2 ^ 32 := by
@@ -780,18 +835,19 @@ private theorem shortWordLt {s : MachineState} {i : Nat} {ws : List Nat}
   exact (s.getWord32 _).isLt
 
 private theorem short_run {image : Image} (l : Fin 4)
-    (hc : CodeAt image (sharedEntry l) (shortHead l))
     (hm : CodeAt image 0x1484 shortInit) (digits : CodeAt image 0x149c conversionDigitCode)
-    (s : MachineState) (hp : s.pc = sharedEntry l)
+    (s : MachineState) (hp : s.pc = 0x1484)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 (rawBase + 32 * prfCalls l))
+    (h23 : s.getReg .x23 = BitVec.ofNat 64 (coefficients l))
     (ws : List Nat) (hlen : ws.length = 8 * prfCalls l) (hw : ConversionWords s 0 ws) :
     let visits := conversionVisits (coefficients l) ws.length
-    ∃ t, Steps image s (10 + 14 * coefficients l + 37 * visits)
-        (10 + 14 * coefficients l + 46 * visits) t ∧
+    ∃ t, Steps image s (6 + 14 * coefficients l + 37 * visits)
+        (6 + 14 * coefficients l + 46 * visits) t ∧
       t.pc = 0x1568 ∧ RegsPreserved conversionClob s t ∧
       CoefficientsAt t 0 (ShrincsGolfCandidate.S2769.coefsOf (coefficients l) (wordValue ws)) ∧
       MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
   intro visits
-  obtain ⟨u,su,up,ur,urg,um⟩ := short_setup l hc hm s hp
+  obtain ⟨u,su,up,ur,urg,um⟩ := short_setup l hm s hp h12 h23
   have hpos : 0 < coefficients l := by fin_cases l <;> decide
   obtain ⟨n, hn⟩ : ∃ n, coefficients l = n + 1 := ⟨coefficients l - 1, by omega⟩
   have hraw : ws.length ≤ (coefBase - rawBase) / 4 := by rw [hlen]; fin_cases l <;> decide
@@ -812,10 +868,13 @@ private theorem short_run {image : Image} (l : Fin 4)
     simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
 
 theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
-    {as : List (BitVec 256)} (l : Fin 4) (hc : CodeAt image (sharedEntry l) (shortHead l))
+    {as : List (BitVec 256)} (l : Fin 4)
     (hm : CodeAt image 0x1484 shortInit) (digits : CodeAt image 0x149c conversionDigitCode)
-    (hpc : s.pc = sharedEntry l) (ha : PrfAnswers s 0 as) (hlen : as.length = prfCalls l) :
-    ∃ t, Steps image s (conversionSteps l) (conversionCycles l) t ∧
+    (hpc : s.pc = 0x1484)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 (rawBase + 32 * prfCalls l))
+    (h23 : s.getReg .x23 = BitVec.ofNat 64 (coefficients l))
+    (ha : PrfAnswers s 0 as) (hlen : as.length = prfCalls l) :
+    ∃ t, Steps image s (conversionStepsS l) (conversionCyclesS l) t ∧
       t.pc = 0x1568 ∧ RegsPreserved conversionClob s t ∧
       CoefficientsAt t 0 (coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as)) ∧
       MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
@@ -825,12 +884,12 @@ theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
     have him : i < 8 * as.length := by simpa [ws] using hi
     simp only [Nat.zero_add, ws, List.getD_eq_getElem _ _ hi, List.getElem_ofFn]
   have hwlen : ws.length = 8 * prfCalls l := by simp [ws, hlen]
-  obtain ⟨t, st, tp, tr, tc, tf⟩ := short_run l hc hm digits s hpc ws hwlen hw
+  obtain ⟨t, st, tp, tr, tc, tf⟩ := short_run l hm digits s hpc h12 h23 ws hwlen hw
   have hnum : wordValue ws = ShrincsGolfCandidate.S2795.joinAns as :=
     ha.conversion_input (hlen ▸ (by fin_cases l <;> decide : prfCalls l ≤ 315))
   have hcoef : coefficients l = htCoefs l := by fin_cases l <;> decide
   rw [hnum, hcoef] at tc
-  exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
+  exact ⟨t, st.of_eq (by simp only [conversionStepsS, hwlen]) (by simp only [conversionCyclesS, hwlen]),
     tp, tr, tc, tf⟩
 
 end ShrincsGolfCandidate.S2769.Machine.TreeField

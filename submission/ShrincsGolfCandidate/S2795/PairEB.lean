@@ -1,10 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairEA
-/-! # Kernel tools and one target (`PairEB.lean`) -/
-/-!
-# Kernel programs: tools
-Lists are read with `get`. `fN`, `fL` go on with evaluated numbers.
--/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -38,7 +34,7 @@ theorem mp_eq {α β : Type} (f : α → β) (l : List α) : mp f l = l.map f :=
 def tab {α : Type} (n : ℕ) (f : ℕ → α) : List α := mp f (List.range n)
 theorem get_tab {α : Type} (d : α) {n i : ℕ} (f : ℕ → α) (hi : i < n) : get d (tab n f) i = f i := by
   rw [tab, mp_eq, get_eq]; simp [hi]
-/-- `s + ∑ f a`, with evaluated partial sums. -/
+
 def an {α : Type} (f : α → ℕ) (l : List α) : ℕ → ℕ :=
   List.rec (motive := fun _ => ℕ → ℕ) (fun s => s) (fun a _ ih s => fN (Nat.add s (f a)) ih) l
 theorem an_eq {α : Type} (f : α → ℕ) (l : List α) (s : ℕ) : an f l s = s + (l.map f).sum := by
@@ -78,7 +74,7 @@ theorem memb_iff (l : List ℕ) (k : ℕ) : memb l k = true ↔ k ∈ l := by
     rw [this]; split_ifs with h
     · simp [h]
     · rw [ih]; simp [Ne.symm h]
-/-- All sublists. -/
+
 def sbs (l : List ℕ) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) [[]] (fun a _ ih => app ih (mp (fun s => a :: s) ih)) l
 theorem sbs_sum {M : Type*} [AddCommMonoid M] (l : List ℕ) (hl : l.Nodup) (f : Finset ℕ → M) : ((sbs l).map fun s => f s.toFinset).sum = ∑ A ∈ l.toFinset.powerset, f A := by
   induction l generalizing f with
@@ -104,7 +100,6 @@ theorem sbs_sub (l : List ℕ) : ∀ s ∈ sbs l, (∀ k ∈ s, k ∈ l) ∧ (l.
         · exact List.mem_cons_of_mem _ ((ih s' h).1 k hk)
       · exact List.nodup_cons.mpr ⟨fun h' => (List.nodup_cons.mp hn).1 ((ih s' h).1 a h'), (ih s' h).2 (List.nodup_cons.mp hn).2⟩
 
-/-- **Slots of a packed sum.** -/
 theorem dig {R : Type*} [Fintype R] (f k : R → ℕ) {B : ℕ} (hB : ∑ r, f r < B) (n : ℕ) : (∑ r, f r * B ^ k r) / B ^ n % B = ∑ r, if k r = n then f r else 0 := by
   have B0 : 0 < B := by omega
   have e : ∑ r, f r * B ^ k r = (∑ r, if k r < n then f r * B ^ k r else 0) + B ^ n * ((∑ r, if k r = n then f r else 0) + B * ∑ r, if n < k r then f r * B ^ (k r - n - 1) else 0) := by
@@ -129,7 +124,6 @@ theorem dig {R : Type*} [Fintype R] (f k : R → ℕ) {B : ℕ} (hB : ∑ r, f r
   have u : ∑ r, (if k r = n then f r else 0) < B := lt_of_le_of_lt (sum_le_sum fun r _ => by split_ifs; exacts [le_rfl, Nat.zero_le _]) hB
   rw [e, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt l, zero_add, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt u]
 
-/-! ### Binomial convolution -/
 open Nat (factorial)
 open scoped Nat
 def BT : List (List ℕ) := [[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1],[1,5,10,10,5,1],[1,6,15,20,15,6,1],[1,7,21,35,35,21,7,1],[1,8,28,56,70,56,28,8,1],[1,9,36,84,126,126,84,36,9,1],[1,10,45,120,210,252,210,120,45,10,1],[1,11,55,165,330,462,462,330,165,55,11,1],[1,12,66,220,495,792,924,792,495,220,66,12,1],[1,13,78,286,715,1287,1716,1716,1287,715,286,78,13,1],[1,14,91,364,1001,2002,3003,3432,3003,2002,1001,364,91,14,1],[1,15,105,455,1365,3003,5005,6435,6435,5005,3003,1365,455,105,15,1],[1,16,120,560,1820,4368,8008,11440,12870,11440,8008,4368,1820,560,120,16,1],[1,17,136,680,2380,6188,12376,19448,24310,24310,19448,12376,6188,2380,680,136,17,1],[1,18,153,816,3060,8568,18564,31824,43758,48620,43758,31824,18564,8568,3060,816,153,18,1],[1,19,171,969,3876,11628,27132,50388,75582,92378,92378,75582,50388,27132,11628,3876,969,171,19,1],[1,20,190,1140,4845,15504,38760,77520,125970,167960,184756,167960,125970,77520,38760,15504,4845,1140,190,20,1],[1,21,210,1330,5985,20349,54264,116280,203490,293930,352716,352716,293930,203490,116280,54264,20349,5985,1330,210,21,1],[1,22,231,1540,7315,26334,74613,170544,319770,497420,646646,705432,646646,497420,319770,170544,74613,26334,7315,1540,231,22,1],[1,23,253,1771,8855,33649,100947,245157,490314,817190,1144066,1352078,1352078,1144066,817190,490314,245157,100947,33649,8855,1771,253,23,1],[1,24,276,2024,10626,42504,134596,346104,735471,1307504,1961256,2496144,2704156,2496144,1961256,1307504,735471,346104,134596,42504,10626,2024,276,24,1],[1,25,300,2300,12650,53130,177100,480700,1081575,2042975,3268760,4457400,5200300,5200300,4457400,3268760,2042975,1081575,480700,177100,53130,12650,2300,300,25,1],[1,26,325,2600,14950,65780,230230,657800,1562275,3124550,5311735,7726160,9657700,10400600,9657700,7726160,5311735,3124550,1562275,657800,230230,65780,14950,2600,325,26,1],[1,27,351,2925,17550,80730,296010,888030,2220075,4686825,8436285,13037895,17383860,20058300,20058300,17383860,13037895,8436285,4686825,2220075,888030,296010,80730,17550,2925,351,27,1],[1,28,378,3276,20475,98280,376740,1184040,3108105,6906900,13123110,21474180,30421755,37442160,40116600,37442160,30421755,21474180,13123110,6906900,3108105,1184040,376740,98280,20475,3276,378,28,1],[1,29,406,3654,23751,118755,475020,1560780,4292145,10015005,20030010,34597290,51895935,67863915,77558760,77558760,67863915,51895935,34597290,20030010,10015005,4292145,1560780,475020,118755,23751,3654,406,29,1]]
@@ -138,7 +132,7 @@ theorem ch_eq : ∀ n < 30, ∀ k < n + 1, ch n k = n.choose k := by
   have : ∀ n < 30, ∀ k < n + 1, (BT.getD n []).getD k 0 = n.choose k := by decide +kernel
   intro n hn k hk; unfold ch; rw [get_eq, get_eq, this n hn k hk]
 def bcO (n : ℕ) (g h : List ℕ) : List ℕ := tab n fun m => an (fun k => Nat.mul (ch m k) (Nat.mul (get 0 g k) (get 0 h (Nat.sub m k)))) (List.range (Nat.succ m)) 0
-/-- The list `l` holds the first `n` values of `g`. -/
+
 def Hd (n : ℕ) (l : List ℕ) (g : ℕ → ℤ) : Prop := ∀ m < n, ((get 0 l m : ℕ) : ℤ) = g m
 def bcZ (g h : ℕ → ℤ) (m : ℕ) : ℤ := ∑ k ∈ range (m + 1), (m.choose k : ℤ) * (g k * h (m - k))
 theorem Hd_tab {n : ℕ} {f : ℕ → ℕ} {g : ℕ → ℤ} (h : ∀ m < n, (f m : ℤ) = g m) : Hd n (tab n f) g := fun m hm => by rw [get_tab 0 f hm, h m hm]
@@ -224,21 +218,21 @@ theorem bcZ_mul (c : ℤ) (f g : ℕ → ℤ) : bcZ (fun k => c * f k) g = fun k
 theorem bcZ_mul' (c : ℤ) (f g : ℕ → ℤ) : bcZ g (fun k => c * f k) = fun k => c * bcZ g f k := funext fun m => by
   unfold bcZ; rw [mul_sum]; exact sum_congr rfl fun k _ => by ring
 end P512G
-/-! # Kernel programs: other signatures. `W` is the list of the 16 leaf weights. -/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
 set_option linter.unusedSectionVars false
 open Finset Polynomial
-/-- Leaves with `k` common levels with `l`. -/
+
 def dkL (l k : ℕ) : List ℕ := cond (Nat.ble 4 k) [l] (fN (Nat.pow 2 (Nat.sub 3 k)) fun p =>
   fN (Nat.mul (Nat.xor (Nat.div l p) 1) p) fun s => tab p fun i => Nat.add s i)
-/-- The same list, for `decide`. -/
+
 def dkD (l k : ℕ) : List ℕ := if 4 ≤ k then [l] else (List.range (2 ^ (3 - k))).map fun i => Nat.xor (l / 2 ^ (3 - k)) 1 * 2 ^ (3 - k) + i
 theorem dkL_eq (l k : ℕ) : dkL l k = dkD l k := by
   unfold dkL dkD; rw [cond_ble, fN_eq, fN_eq, tab, mp_eq]; rfl
 theorem dkD_ok : ∀ l : Lf, ∀ k < 5, ((dkD l.val k).map (Fin.ofNat 16)).Nodup ∧ ((dkD l.val k).map (Fin.ofNat 16)).toFinset = Dk l k ∧ ∀ x ∈ dkD l.val k, x < 16 := by decide +kernel
-/-- Weight function of a list. -/
+
 def wf (W : List ℕ) (x : Lf) : ℕ := get 0 W x.val
 theorem dk_fold {M : Type*} [CommMonoid M] (W : List ℕ) (l : Lf) {k : ℕ} (hk : k < 5) (f : ℕ → M) : ((dkL l.val k).map fun x => f (get 0 W x)).prod = ∏ x ∈ Dk l k, f (wf W x) := by
   obtain ⟨h1, h2, h3⟩ := dkD_ok l k hk
@@ -253,18 +247,18 @@ theorem dk_sum (W : List ℕ) (l : Lf) {k : ℕ} (hk : k < 5) (f : ℕ → ℕ) 
 def sumW (W : List ℕ) (l k : ℕ) : ℕ := an (fun x => get 0 W x) (dkL l k) 0
 theorem sumW_eq (W : List ℕ) (l : Lf) {k : ℕ} (hk : k < 5) : sumW W l.val k = ∑ x ∈ Dk l k, wf W x := by
   unfold sumW; rw [an_eq, zero_add]; exact dk_sum W l hk fun x => x
-/-- One leaf, drawn at least once. -/
+
 def u1 (n w : ℕ) : List ℕ := tab n fun k => cond (Nat.beq k 0) 0 (Nat.pow w k)
 def onL (n : ℕ) : List ℕ := tab n fun k => cond (Nat.beq k 0) 1 0
 /-- Product of polynomials given by value lists. -/
 def prL (n : ℕ) (fs : List (List ℕ)) : List ℕ := List.rec (motive := fun _ => List ℕ) (onL n) (fun f _ ih => fL f fun f => fL ih fun h => bcP n f h) fs
-/-- All leaves of a level allowed; all drawn; not all drawn. -/
+
 def aL (n : ℕ) (W : List ℕ) (l k : ℕ) : List ℕ := fN (sumW W l k) fun s => tab n fun m => Nat.pow s m
 def uL (n : ℕ) (W : List ℕ) (l k : ℕ) : List ℕ := prL n (mp (fun x => u1 n (get 0 W x)) (dkL l k))
 def sbL (n : ℕ) (g h : List ℕ) : List ℕ := fL g fun g => fL h fun h => tab n fun m => Nat.sub (get 0 g m) (get 0 h m)
 def cL (n : ℕ) (W : List ℕ) (A : List ℕ) (l k : ℕ) : List ℕ := cond (memb A k) (sbL n (aL n W l k) (uL n W l k)) (aL n W l k)
 def shL (n : ℕ) (W : List ℕ) (d : ℕ) (A : List ℕ) : List ℕ := prL n (tab d fun k => cL n W A 0 k)
-/-- Levels between `d` and 4. -/
+
 def lvs (d : ℕ) : List ℕ := tab (Nat.sub 3 d) fun i => Nat.add (Nat.succ d) i
 def sdL (n : ℕ) (W : List ℕ) (d l : ℕ) (A : List ℕ) : List ℕ := prL n (aL n W l 4 :: mp (fun k => cL n W A l k) (lvs d))
 def sxL (n : ℕ) (W : List ℕ) (d l : ℕ) : List ℕ := prL n (mp (fun k => uL n W l k) (lvs d))
@@ -349,10 +343,7 @@ theorem HP_sx (d : ℕ) (l : Lf) : HP n (sxL n W d l.val) (sxP (wf W) d l) := by
   exact HP_pr hn _ _ _ fun k hk => HP_u hn W l (h3 k hk)
 end
 end P512G
-/-!
-# Kernel programs: own signatures
-`cp`: caps of the code, `NT[i][j][k][l]`: number of words with digits below `i, j, k, l`. Vectors of thresholds are lists of length 4.
--/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -367,29 +358,29 @@ def cutL (cp t : List ℕ) (p : ℕ) : List ℕ := tab 4 fun k => cond (Nat.ble 
 def nvP (NT : T4) (cp t : List ℕ) (p : ℕ) : ℕ := cond (Nat.ble p 3) (cond (Nat.ble (get 0 t p) (get 0 cp p)) 0 (fL (cutL cp t p) (nlk NT))) (nlk NT t)
 def phP (NT : T4) (cp : List ℕ) (d : ℕ) (S t : List ℕ) : ℕ := an (fun p => Nat.mul (nvP NT cp t p) (get 0 S p)) (4 :: lvs d) 0
 def ccP (NT : T4) (cp : List ℕ) (d : ℕ) (S t : List ℕ) : ℕ := an (fun p => Nat.mul (nvP NT cp t p) (get 0 S p)) (List.range d) 0
-/-- Number of words with `lo ≤ digits < hi`. -/
+
 def dif (lo hi : ℕ) (f : ℕ → ℕ) : ℕ := cond (Nat.beq lo 0) (f hi) (Nat.sub (f hi) (f lo))
 def cntP (NT : T4) (lo hi : List ℕ) : ℕ := dif (get 0 lo 0) (get 0 hi 0) fun i => dif (get 0 lo 1) (get 0 hi 1) fun j => dif (get 0 lo 2) (get 0 hi 2) fun k =>
   dif (get 0 lo 3) (get 0 hi 3) fun l => g4 NT i j k l
-/-- All digits at the levels `K`: thresholds, lower and upper bounds of the digits. -/
+
 def bxs (cp : List ℕ) (b : List (List ℕ)) (K : List ℕ) : List (List (List ℕ)) := List.rec (motive := fun _ => List (List (List ℕ))) [b]
   (fun k _ ih => fm (fun r => tab (Nat.succ (get 0 cp k)) fun z => [st (get [] r 0) k z, st (get [] r 1) k z, st (get [] r 2) k (Nat.succ z)]) ih) K
-/-- Accumulate `N r * Φ r ^ a`, `a < A`. -/
+
 def xG {α : Type} (A : ℕ) (N Φ : α → ℕ) (l : List α) : List ℕ → List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
   (fun r _ ih acc => fN (N r) fun n => cond (Nat.beq n 0) (ih acc) (fN (Φ r) fun p => fL (tab A fun a => Nat.add (get 0 acc a) (Nat.mul n (Nat.pow p a))) ih)) l
 def z12 : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 def xL (A : ℕ) (NT : T4) (cp : List ℕ) (Φ : List ℕ → ℕ) (K t u : List ℕ) : List ℕ := xG A (fun r => fL (get [] r 1) fun lo => fL (get [] r 2) fun hi => cntP NT lo hi) (fun r => fL (get [] r 0) Φ) (bxs cp [t, [0, 0, 0, 0], u] K) z12
-/-- Thresholds of the levels `As`; corners of one threshold vector (sign `s`). -/
+
 def grd (cp As : List ℕ) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) [topL cp] (fun k _ ih => fm (fun t => tab (Nat.succ (get 0 cp k)) fun z => st t k z) ih) As
 def crn (cp t As : List ℕ) : ℕ → List (List ℕ) := List.rec (motive := fun _ => ℕ → List (List ℕ)) (fun s => cond (Nat.beq s 0) [topL cp] [])
   (fun k _ ih s => app (mp (fun u => st u k (Nat.succ (get 0 t k))) (ih s)) (mp (fun u => st u k (get 0 t k)) (ih (Nat.sub 1 s)))) As
 def hiD (d : ℕ) (u hi : List ℕ) : List ℕ := tab 4 fun k => cond (Nat.ble (Nat.succ k) d) (get 0 u k) (get 0 hi k)
-/-- Pairs of words with maximum `t` at the levels `As`, first word in the box `r`. -/
+
 def prs (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) (r : List (List ℕ)) (s : ℕ) : ℕ := fL (get [] r 1) fun lo => fL (get [] r 2) fun h2 => fL (get [] r 3) fun t =>
   an (fun u => fL u fun u => Nat.mul (nlk NT u) (fL (hiD d u h2) fun hi => cntP NT lo hi)) (crn cp t As s) 0
 def oB (A : ℕ) (NT : T4) (cp : List ℕ) (d : ℕ) (As K : List ℕ) (Φ : List ℕ → ℕ) : List ℕ := xG A (fun r => Nat.sub (prs NT cp d As r 0) (prs NT cp d As r 1)) (fun r => fL (get [] r 0) Φ)
   (fm (fun t => mp (fun r => [get [] r 0, get [] r 1, get [] r 2, t]) (bxs cp [t, [0, 0, 0, 0], topL cp] K)) (grd cp As)) z12
-/-- Cells of the shared levels `As`: thresholds of the larger digit, bounds of both words; sign `s`. -/
+
 def cls (cp : List ℕ) (As : List ℕ) : ℕ → List (List (List ℕ)) := List.rec (motive := fun _ => ℕ → List (List (List ℕ)))
   (fun s => cond (Nat.beq s 0) [[topL cp, topL cp]] [])
   (fun k _ ih s => app (fm (fun r => tab (Nat.succ (get 0 cp k)) fun z => [st (get [] r 0) k z, st (get [] r 1) k (Nat.succ z)]) (ih s))
@@ -398,7 +389,7 @@ def cls (cp : List ℕ) (As : List ℕ) : ℕ → List (List (List ℕ)) := List
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V]
-/-- The numbers of the code. -/
+
 structure CdOk (dg : V → ℕ → ℕ) (cp : List ℕ) (NT : T4) : Prop where
   le : ∀ v, ∀ k < 4, dg v k ≤ get 0 cp k
   N : ∀ t : ℕ → ℕ, (∀ k < 4, t k ≤ get 0 cp k + 1) → ((g4 NT (t 0) (t 1) (t 2) (t 3) : ℕ) : ℤ) = NN dg t
@@ -443,7 +434,6 @@ theorem ccP_eq {d : ℕ} (hd : d < 5) {t : List ℕ} (ht : Bd cp t) (S : List �
   push_cast
   exact sum_congr rfl fun k hk => by rw [Nat.mul_eq, Nat.cast_mul, nvP_eq h ht (by have := mem_range.mp hk; omega)]
 
-/-- One level of the difference. -/
 theorem dif_eq {lo hi : ℕ} (hl : lo ≤ hi) (f : ℕ → ℕ) (P : V → Prop) (g : V → ℕ) (hf : ∀ i ≤ hi, (f i : ℤ) = ∑ v, ind (P v ∧ g v < i)) :
     (dif lo hi f : ℤ) = ∑ v, ind (P v ∧ lo ≤ g v ∧ g v < hi) := by
   unfold dif
@@ -496,7 +486,7 @@ omit h
 
 /-- Thresholds `t`, replaced by the digits `z` at the levels `K`. -/
 def ovr (t : ℕ → ℕ) (K : List ℕ) (z : ℕ → ℕ) (k : ℕ) : ℕ := if k ∈ K then z k else t k
-/-- `f` only reads the first four thresholds. -/
+
 def Rd {β : Type} (f : (ℕ → ℕ) → β) : Prop := ∀ t t', (∀ k < 4, t k = t' k) → f t = f t'
 
 theorem zr4 : ∀ k < 4, vf [0, 0, 0, 0] k = 0 := fun k hk => by
@@ -535,7 +525,7 @@ theorem bxs_inv {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u) (K : List ℕ) (h
       exact i4 j hj hn.2
 
 include h
-/-- **Sum over all digits at the levels `K`.** -/
+
 theorem bxs_sum {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u) (K : List ℕ) (hK : ∀ k ∈ K, k < 4) (hd : K.Nodup) (hf : ∀ k ∈ K, vf u k = vf cp k + 1) (f : (ℕ → ℕ) → V → ℤ) (rf : ∀ v, Rd fun t => f t v) :
     ((bxs cp [t, [0, 0, 0, 0], u] K).map fun r => ∑ v, ind (∀ k < 4, vf (get [] r 1) k ≤ dg v k ∧ dg v k < vf (get [] r 2) k) * f (vf (get [] r 0)) v).sum =
       ∑ v, ind (∀ k < 4, dg v k < vf u k) * f (ovr (vf t) K (dg v)) v := by
@@ -590,18 +580,18 @@ theorem bxs_sum {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u) (K : List ℕ) (h
       · simp [e]
 end
 end P512G
-/-! # Kernel programs: own signatures, values -/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 set_option maxRecDepth 100000
 open Finset Polynomial
-/-- Accumulate lists over the cells with at least one word. -/
+
 def cS (A : ℕ) (NT : T4) (f : List ℕ → List ℕ → List ℕ) (l : List (List (List ℕ))) : List ℕ → List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
   (fun r _ ih acc => fL (get [] r 1) fun u => cond (Nat.beq (nlk NT u) 0) (ih acc)
     (fL (get [] r 0) fun t => fL (f t u) fun v => fL (tab A fun a => Nat.add (get 0 acc a) (get 0 v a)) ih)) l
 def cD (A : ℕ) (NT : T4) (cp As : List ℕ) (f : List ℕ → List ℕ → List ℕ) : List ℕ := sbL A (cS A NT f (cls cp As 0) z12) (cS A NT f (cls cp As 1) z12)
-/-- Both sides open. -/
+
 def oA (A : ℕ) (NT : T4) (cp As K L : List ℕ) (Φ Ψ : List ℕ → ℕ) : List ℕ := cD A NT cp As fun t u => fL (xL A NT cp Φ K t u) fun x => fL (xL A NT cp Ψ L t u) fun y => bcP A x y
 
 section
@@ -630,7 +620,7 @@ theorem xG_eq {α : Type} {A : ℕ} (N Φ : α → ℕ) (l : List α) (acc : Lis
     · rw [ih, get_tab 0 _ ha]; simp only [Nat.add_eq, Nat.mul_eq, Nat.pow_eq]; ring
 theorem PH_rd (c : ℕ → ℕ) (d : ℕ) (S : ℕ → ℤ) : Rd (PH dg c d S) := fun t t' e => sum_congr rfl fun k _ => by rw [nv_congr e]
 theorem CC_rd (c : ℕ → ℕ) (d : ℕ) (S : ℕ → ℤ) : Rd (CC dg c d S) := fun t t' e => sum_congr rfl fun k _ => by rw [nv_congr e]
-/-- `Φ` computes `F`. -/
+
 def Cm (cp : List ℕ) (Φ : List ℕ → ℕ) (F : (ℕ → ℕ) → ℤ) : Prop := Rd F ∧ ∀ t, Bd cp t → (Φ t : ℤ) = F (vf t)
 include h
 theorem xL_eq {A : ℕ} {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ F) {K : List ℕ} (hK : ∀ k ∈ K, k < 4) (nK : K.Nodup) {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u)
@@ -676,7 +666,6 @@ theorem cls_inv (As : List ℕ) (s : ℕ) : ∀ r ∈ cls cp As s, Bd cp (get []
     · exact key s 1 le_rfl hr
     · exact key (1 - s) 0 (by norm_num) hr
 
-/-- **Cells of the shared levels.** -/
 theorem cls_sum (As : List ℕ) (hA : ∀ k ∈ As, k < 4) (nA : As.Nodup) (z : ℕ → ℕ) (hz : ∀ k < 4, z k ≤ vf cp k) (G : (ℕ → ℕ) → ℤ) (rG : Rd G) :
     ((cls cp As 0).map fun r => ind (∀ k < 4, z k < vf (get [] r 1) k) * G (vf (get [] r 0))).sum -
       ((cls cp As 1).map fun r => ind (∀ k < 4, z k < vf (get [] r 1) k) * G (vf (get [] r 0))).sum = G (thr (vf cp) As.toFinset z) := by
@@ -734,7 +723,6 @@ theorem cls_sum (As : List ℕ) (hA : ∀ k ∈ As, k < 4) (nA : As.Nodup) (z : 
       · subst e; simp
       · simp [e]
 
-/-! ### Both words together -/
 theorem grd_cons (k : ℕ) (As : List ℕ) : grd cp (k :: As) = (grd cp As).flatMap fun t => (List.range (get 0 cp k + 1)).map fun z => st t k z :=
   (fm_eq _ _).trans (congrArg (fun f => (grd cp As).flatMap f) (funext fun r => mp_eq _ _))
 theorem grd_inv (As : List ℕ) : ∀ t ∈ grd cp As, Bd cp t ∧ ∀ k < 4, k ∉ As → vf t k = vf cp k + 1 := by
@@ -851,7 +839,7 @@ theorem crn_sum {t : List ℕ} (As : List ℕ) (hA : ∀ k ∈ As, k < 4 ∧ vf 
     ring
 end
 end P512G
-/-! # Kernel programs: two target leaves, the whole sum -/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -859,7 +847,7 @@ set_option maxRecDepth 100000
 open Finset Polynomial
 def lnL (l : List ℕ) : ℕ := List.rec (motive := fun _ => ℕ) 0 (fun _ _ ih => Nat.succ ih) l
 def swL (W : List ℕ) (l : ℕ) : List ℕ := tab 5 fun k => sumW W l k
-/-- One term: sign, own signatures, other signatures. -/
+
 def kyE (s : ℕ) (o F : List ℕ) : List (List ℕ) := [[Nat.mod s 2], o, F]
 /-- Weight of one own signature (`S`, `R`: leaf weights by common levels with 0 and with `e`): shared levels and side `R`; both sides, one of them open. -/
 def f1 (NT : T4) (cp : List ℕ) (d : ℕ) (S R t : List ℕ) : ℕ := Nat.add (ccP NT cp d S t) (phP NT cp d R t)
@@ -872,7 +860,7 @@ def kyA (A n : ℕ) (NT : T4) (cp W : List ℕ) (e d : ℕ) (S R As : List ℕ) 
   (kyE (lnL As) (oB A NT cp d As [] (ccP NT cp d S)) (bcP n (bcP n (shL n W d As) (sxL n W d 0)) (sxL n W d e)) ::
   app (mp (fun K => kyE (Nat.succ (Nat.add (lnL As) (lnL K))) (oB A NT cp d As (d :: K) (f1 NT cp d S S)) (bcP n (bcP n (shL n W d As) (sdL n W d 0 K)) (sxL n W d e))) (sbs (lvs d)))
     (mp (fun K => kyE (Nat.succ (Nat.add (lnL As) (lnL K))) (oB A NT cp d As (d :: K) (f1 NT cp d S R)) (bcP n (bcP n (shL n W d As) (sxL n W d 0)) (sdL n W d e K))) (sbs (lvs d))))
-/-- All terms for the leaves 0 and `e`, which part at level `d`. -/
+
 def kyT (A n : ℕ) (NT : T4) (cp W : List ℕ) (e d : ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S => fL (swL W e) fun R => fm (kyA A n NT cp W e d S R) (sbs (List.range d))
 def tsg (K : List (List (List ℕ))) (a b s : ℕ) : ℕ := an (fun r => cond (Nat.beq (get 0 (get [] r 0) 0) s) (Nat.mul (get 0 (get [] r 1) a) (get 0 (get [] r 2) b)) 0) K 0
 def tot (K : List (List (List ℕ))) (a b : ℕ) : ℕ := Nat.sub (tsg K a b 0) (tsg K a b 1)
@@ -881,7 +869,7 @@ theorem lnL_eq (l : List ℕ) : lnL l = l.length := by
   induction l with
   | nil => rfl
   | cons a l ih => exact congrArg Nat.succ ih
-/-- Signed value of one term. -/
+
 noncomputable def kv (a b : ℕ) (r : List (List ℕ)) : ℤ := (-1) ^ get 0 (get [] r 0) 0 * (get 0 (get [] r 1) a * get 0 (get [] r 2) b)
 theorem kv_E (a b s : ℕ) (o F : List ℕ) : kv a b (kyE s o F) = (-1) ^ s * (get 0 o a * get 0 F b) := by
   change (-1 : ℤ) ^ (s % 2) * _ = _
@@ -891,7 +879,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 local notation "vf" => get (0 : ℕ)
-/-- Both words below `u`. -/
+
 noncomputable def bl (dg : V → ℕ → ℕ) (u : ℕ → ℕ) (v : V) : ℤ := ind (∀ k < 4, dg v k < u k)
 include h
 theorem cS_eq {A : ℕ} (f : List ℕ → List ℕ → List ℕ) (g : (ℕ → ℕ) → (ℕ → ℕ) → ℕ → ℤ) (l : List (List (List ℕ)))
@@ -964,7 +952,7 @@ omit h in
 theorem ovr_rd {t t' : ℕ → ℕ} (K : List ℕ) (z : ℕ → ℕ) (e : ∀ k < 4, t k = t' k) : ∀ k < 4, ovr t K z k = ovr t' K z k := fun k hk => by unfold ovr; rw [e k hk]
 
 variable {A d : ℕ} {As K L : List ℕ}
-/-- **Both words together.** -/
+
 theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ F) (As1 : ∀ k ∈ As, k < d) (hd : d ≤ 4) (As2 : As.Nodup) (hK : ∀ k ∈ K, d ≤ k ∧ k < 4) (nK : K.Nodup) :
     Hd A (oB A NT cp d As K Φ) fun a => ∑ w, ∑ y, F (ovr (thr (vf cp) As.toFinset (mxd dg w y)) K (dg w)) ^ a := fun a ha => by
   have hK' := fun k hk => (hK k hk).2
@@ -985,7 +973,7 @@ theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ
       split_ifs with e
       · rw [e]; omega
       · exact ih (List.nodup_cons.mp As2).2 (fun k hk => As4 k (List.mem_cons_of_mem _ hk)) t' ht' k ((List.mem_cons.mp hk).resolve_left e)
-  -- one box: the pairs with maximum `t`
+
   have box : ∀ t ∈ grd cp As, ∀ r ∈ bxs cp [t, [0, 0, 0, 0], topL cp] K, ((Nat.sub (prs NT cp d As [get [] r 0, get [] r 1, get [] r 2, t] 0) (prs NT cp d As [get [] r 0, get [] r 1, get [] r 2, t] 1) : ℕ) : ℤ) =
       ∑ y, ∑ w, ind (∀ k < 4, vf (get [] r 1) k ≤ dg w k ∧ dg w k < vf (get [] r 2) k) * ind (∀ k ∈ As, mxd dg w y k = vf t k) := fun t ht r hr => by
     obtain ⟨t1, t2⟩ := grd_inv As t ht
@@ -1061,7 +1049,6 @@ theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ
     exact sum_congr rfl fun w _ => by ring
   · rw [ind_t fun k hk => by rw [top_eq hk]; have := h.le w k hk; omega, one_mul]
 
-/-- Both sides open. -/
 theorem oA_eq (hA : A ≤ 30) {Φ Ψ : List ℕ → ℕ} {F G : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ F) (hG : Cm cp Ψ G) (F0 : ∀ t, 0 ≤ F t) (G0 : ∀ t, 0 ≤ G t) (As1 : ∀ k ∈ As, k < d) (hd : d ≤ 4) (As2 : As.Nodup)
     (hK : ∀ k ∈ K, d ≤ k ∧ k < 4) (nK : K.Nodup) (hL : ∀ k ∈ L, d ≤ k ∧ k < 4) (nL : L.Nodup) :
     Hd A (oA A NT cp As K L Φ Ψ) fun a => ∑ w, ∑ y, (F (ovr (thr (vf cp) As.toFinset (mxd dg w y)) K (dg w)) + G (ovr (thr (vf cp) As.toFinset (mxd dg w y)) L (dg y))) ^ a := by
@@ -1080,7 +1067,7 @@ theorem oA_eq (hA : A ≤ 30) {Φ Ψ : List ℕ → ℕ} {F G : (ℕ → ℕ) �
     exact sum_congr rfl fun w _ => by unfold bl; ring
 end
 end P512G
-/-! # Two target leaves: the program is right -/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -1182,7 +1169,7 @@ theorem o2_eq {A d : ℕ} (hd : d < 4) (S : List ℕ) {As : List ℕ} (As1 : ∀
   refine fun a ha => (oB_eq (K := []) h (Cm_c h (by omega) S) As1 hd.le As2 (by simp) List.nodup_nil a ha).trans ?_
   refine sum_congr rfl fun w _ => sum_congr rfl fun y _ => ?_
   rw [CC_ovr (by simp)]
-/-- One set of shared levels. -/
+
 theorem kyA_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : Lf} (he : e ≠ 0) {As : List ℕ} (As1 : ∀ k ∈ As, k < lv 0 e) (As2 : As.Nodup) {a b : ℕ} (ha : a < A) (hb : b < n) :
     ((kyA A n NT cp W e.val (lv 0 e) (swL W 0) (swL W e.val) As).map (kv a b)).sum = (-1) ^ As.toFinset.card *
       ((∑ A ∈ (Ioo (lv 0 e) 4).powerset, ∑ B ∈ (Ioo (lv 0 e) 4).powerset, (-1) ^ (A.card + B.card) * (O0 dg (vf cp) e (fun x => (wf W x : ℤ)) As.toFinset A B a *
@@ -1253,7 +1240,6 @@ theorem kyA_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : 
   simp_rw [← mul_sum]
   ring
 
-/-- **The program computes the sum over all outcomes.** -/
 theorem kyT_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : Lf} (he : e ≠ 0) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) :
     ((kyT A n NT cp W e.val (lv 0 e)).map (kv M.card (Fintype.card Z - M.card))).sum = ∑ r : Z → Lf, cn2 dg M 0 e r * ∏ i, (wf W (r i) : ℤ) := by
   rw [two_sem (c := vf cp) h.le M he (wf W)]
@@ -1274,17 +1260,17 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedTactic false
 set_option maxRecDepth 100000
 open Finset Polynomial
-/-- Words (`m = 1`) or pairs (`m = 2`) with largest digits in a box. -/
+
 def cnD (NT : T4) (m : ℕ) (lo hi : List ℕ) : ℕ := dif (get 0 lo 0) (get 0 hi 0) fun i => dif (get 0 lo 1) (get 0 hi 1) fun j => dif (get 0 lo 2) (get 0 hi 2) fun k =>
   dif (get 0 lo 3) (get 0 hi 3) fun l => Nat.pow (g4 NT i j k l) m
-/-- The box of the digits `t` at the levels `K`. -/
+
 def cnG (NT : T4) (cp : List ℕ) (m : ℕ) (K t : List ℕ) : ℕ := fL (tab 4 fun k => cond (memb K k) (get 0 t k) 0) fun lo => fL (tab 4 fun k => cond (memb K k) (Nat.succ (get 0 t k)) (Nat.succ (get 0 cp k))) fun hi => cnD NT m lo hi
 /-- Grid of one set of open levels: number, words of an own signature by common levels. -/
 def grG (NT : T4) (cp : List ℕ) (m : ℕ) (K : List ℕ) : List (List ℕ) := fm (fun t => fL t fun t => fN (cnG NT cp m K t) fun n => cond (Nat.beq n 0) [] [n :: tab 5 fun p => nvP NT cp t p]) (grd cp K)
 def grT (NT : T4) (cp : List ℕ) (m : ℕ) : List (List (List ℕ)) := mp (grG NT cp m) (sbs (List.range 4))
 def dot (S g : List ℕ) : ℕ := an (fun p => Nat.mul (get 0 g (Nat.succ p)) (get 0 S p)) (List.range 5) 0
 def owG (A : ℕ) (S : List ℕ) (g : List (List ℕ)) : List ℕ := xG A (fun g => get 0 g 0) (dot S) g z12
-/-- All terms. -/
+
 def kyO (A n : ℕ) (G : List (List (List ℕ))) (W : List ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S =>
   tab 16 fun i => kyE (lnL (get [] (sbs (List.range 4)) i)) (owG A S (get [] G i)) (bcP n (shL n W 4 (get [] (sbs (List.range 4)) i)) (aL n W 0 4))
 
@@ -1293,7 +1279,7 @@ attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ}
 theorem sum_lv (f : Lf → ℤ) : ∑ x, f x = ∑ k ∈ range 5, ∑ x ∈ Dk 0 k, f x := by
   rw [← sum_fiberwise_of_maps_to (t := range 5) (g := lv 0) fun x _ => mem_range.mpr (by have := lv_le 0 x; omega)]; rfl
-/-- **One target.** -/
+
 theorem one_fix {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) {z : ℕ → ℕ} (hz : ∀ k < 4, z k ≤ c k) (wt : Lf → ℕ) :
     ∑ r : Z → Lf, (∑ v : M → V, ind (cov dg M z 0 r v)) * ∏ i, (wt (r i) : ℤ) = ∑ K ∈ (range 4).powerset, (-1) ^ K.card *
       (CC dg c 5 (SW (fun x => (wt x : ℤ)) 0) (thr c K z) ^ M.card * ev (Fintype.card Z - M.card) (shP wt 4 K * aP wt (Dk 0 4))) := by
@@ -1317,7 +1303,7 @@ theorem one_fix {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : 
 
 variable {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 local notation "vf" => get (0 : ℕ)
-/-- Targets `τ` with digits `z τ`, counted by `N ^ m`. -/
+
 structure Tg {T : Type} [Fintype T] (cp : List ℕ) (NT : T4) (m : ℕ) (z : T → ℕ → ℕ) : Prop where
   le : ∀ τ, ∀ k < 4, z τ k ≤ get 0 cp k
   N : ∀ u, Bd cp u → ((nlk NT u ^ m : ℕ) : ℤ) = ∑ τ, ind (∀ k < 4, z τ k < get 0 u k)
@@ -1424,7 +1410,7 @@ theorem grd_le {K : List ℕ} (hK : ∀ k ∈ K, k < 4) (nK : K.Nodup) : ∀ t �
     split_ifs with e
     · rw [e]; omega
     · exact ih (fun k hk => hK k (List.mem_cons_of_mem _ hk)) (List.nodup_cons.mp nK).2 t' ht' k ((List.mem_cons.mp hk).resolve_left e)
-/-- A sum over the grid is a sum over the targets. -/
+
 theorem grG_sum {K : List ℕ} (hK : ∀ k ∈ K, k < 4) (nK : K.Nodup) (f : List ℕ → ℤ) (F : (ℕ → ℕ) → ℤ) (rF : Rd F) (hf : ∀ n t, Bd cp t → f (n :: tab 5 fun p => nvP NT cp t p) = n * F (vf t)) :
     ((grG NT cp m K).map f).sum = ∑ τ, F (thr (vf cp) K.toFinset (z τ)) := by
   unfold grG
@@ -1470,7 +1456,7 @@ theorem kyO_sum {A n : ℕ} (hn : n ≤ 30) (W : List ℕ) {Z : Type} [Fintype Z
   rw [show (fun k => (vf (swL W 0) k : ℤ)) = SW (fun x => (wf W x : ℤ)) 0 from swL_eq W 0, len_card nK, ← mul_sum, ← sum_mul]
 end
 end P512G
-/-! # Two target leaves: the weight-free part as tables -/
+
 namespace P512G
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
@@ -1483,7 +1469,7 @@ def itB (cp : List ℕ) (As K : List ℕ) : List (List (List ℕ)) := fm (fun t 
 def flt {α : Type} (N : α → ℕ) (f : α → ℕ → List ℕ) (l : List α) : List (List ℕ) := List.rec (motive := fun _ => List (List ℕ)) [] (fun r _ ih => fN (N r) fun n => cond (Nat.beq n 0) ih (f r n :: ih)) l
 def gB (NT : T4) (cp : List ℕ) (d : ℕ) (As K : List ℕ) : List (List ℕ) := flt (fun r => Nat.sub (prs NT cp d As r 0) (prs NT cp d As r 1)) (fun r n => fL (get [] r 0) fun t => enc NT cp d n t) (itB cp As K)
 def gX (NT : T4) (cp : List ℕ) (d : ℕ) (K t u : List ℕ) : List (List ℕ) := flt (fun r => fL (get [] r 1) fun lo => fL (get [] r 2) fun hi => cntP NT lo hi) (fun r n => fL (get [] r 0) fun t => enc NT cp d n t) (bxs cp [t, [0, 0, 0, 0], u] K)
-/-- Weights from a table row. -/
+
 def gc (d : ℕ) (S g : List ℕ) : ℕ := an (fun p => Nat.mul (get 0 g (Nat.succ p)) (get 0 S p)) (List.range d) 0
 def gp (d i : ℕ) (S g : List ℕ) : ℕ := an (fun p => Nat.mul (get 0 g (Nat.add i p)) (get 0 S p)) (4 :: lvs d) 0
 def g1 (d : ℕ) (S R g : List ℕ) : ℕ := Nat.add (gc d S g) (gp d 1 R g)
@@ -1523,7 +1509,7 @@ theorem lvs4 {p : ℕ} (hp : p ∈ 4 :: lvs d) : p < 5 := by
 theorem gp1 (S t : List ℕ) : gp d 1 S (enc NT cp d n t) = phP NT cp d S t := an_congr (fun p hp => by rw [show Nat.add 1 p = Nat.succ p from Nat.add_comm 1 p, enc1 _ _ _ _ _ (lvs4 d hp)]) 0
 theorem gp6 (S t : List ℕ) : gp d 6 S (enc NT cp d n t) = phP NT cp d S (cutL cp t d) := an_congr (fun p hp => by rw [enc2 _ _ _ _ _ (lvs4 d hp)]) 0
 end
-/-- `Ψ` reads from a row what `Φ` computes. -/
+
 def Rw (NT : T4) (cp : List ℕ) (d : ℕ) (Φ Ψ : List ℕ → ℕ) : Prop := ∀ n t, Ψ (enc NT cp d n t) = Φ t
 theorem Rw_c (NT : T4) (cp : List ℕ) {d : ℕ} (hd : d < 5) (S : List ℕ) : Rw NT cp d (ccP NT cp d S) (gc d S) := fun n t => gc_eq NT cp d n hd S t
 theorem Rw_p (NT : T4) (cp : List ℕ) (d : ℕ) (S : List ℕ) : Rw NT cp d (phP NT cp d S) (gp d 1 S) := fun n t => gp1 NT cp d n S t
@@ -1534,15 +1520,13 @@ theorem gB_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (As K : List ℕ) {�
 theorem gX_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (K t u : List ℕ) {Φ Ψ : List ℕ → ℕ} (h : Rw NT cp d Φ Ψ) (a : ℕ) (ha : a < A) : get 0 (xT A Ψ (gX NT cp d K t u)) a = get 0 (xL A NT cp Φ K t u) a :=
   xT_eq _ (fun r => fL (get [] r 0) Φ) _ _ _ (fun r _ n => by rw [fL_eq, enc0]) (fun r _ => by simp only [fL_eq]; exact h _ _) a ha
 
-/-! ### Cells with both sides open -/
-/-- Tables of all cells of sign `s`: one for each set of open levels. -/
 def gCl (NT : T4) (cp : List ℕ) (d : ℕ) (l : List (List (List ℕ))) : T4 := List.rec (motive := fun _ => T4) []
   (fun r _ ih => fL (get [] r 1) fun u => cond (Nat.beq (nlk NT u) 0) ih ((fL (get [] r 0) fun t => mp (fun K => cond (emp K) [] (gX NT cp d K t u)) (sbs (lvs d))) :: ih)) l
 def gC (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) (s : ℕ) : T4 := gCl NT cp d (cls cp As s)
 theorem gCl_cons (NT : T4) (cp : List ℕ) (d : ℕ) (r : List (List ℕ)) (l : List (List (List ℕ))) : gCl NT cp d (r :: l) = if nlk NT (get [] r 1) = 0 then gCl NT cp d l else
     mp (fun K => cond (emp K) [] (gX NT cp d K (get [] r 0) (get [] r 1))) (sbs (lvs d)) :: gCl NT cp d l :=
   (fL_eq _ _).trans ((cond_beq _ _ _ _).trans (if_congr Iff.rfl rfl (congrArg (fun x => x :: gCl NT cp d l) (fL_eq _ _))))
-/-- Accumulate over the cells; `i`, `j`: numbers of the two sets of open levels. -/
+
 def cT (A i j : ℕ) (Φ Ψ : List ℕ → ℕ) (l : T4) : List ℕ → List ℕ := List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
   (fun r _ ih acc => fL (xT A Φ (get [] r i)) fun x => fL (xT A Ψ (get [] r j)) fun y => fL (bcP A x y) fun v => fL (tab A fun a => Nat.add (get 0 acc a) (get 0 v a)) ih) l
 def oT (A i j : ℕ) (Φ Ψ : List ℕ → ℕ) (C : List T4) : List ℕ := sbL A (cT A i j Φ Ψ (get [] C 0) z12) (cT A i j Φ Ψ (get [] C 1) z12)
@@ -1583,8 +1567,6 @@ theorem oT_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) {Φ 
   unfold oT oA cD
   rw [← cT_eq NT cp d As h h' hi hj i1 j1, ← cT_eq NT cp d As h h' hi hj i1 j1]; rfl
 
-/-! ### The whole program with tables -/
-/-- Tables for one set of shared levels: `K`, `d :: K`, cells. -/
 def gAs (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) : T4 := [mp (gB NT cp d As) (sbs (lvs d)), mp (fun K => gB NT cp d As (d :: K)) (sbs (lvs d))]
 def gCs (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) : List T4 := [gC NT cp d As 0, gC NT cp d As 1]
 def nsb (d : ℕ) : List ℕ := List.range (Nat.pow 2 (Nat.sub 3 d))

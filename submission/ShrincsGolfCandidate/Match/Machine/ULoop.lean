@@ -1,4 +1,3 @@
--- Modified 2026-12-22 (Yukon, MG: one `sgS` for the walk's packet+hash and F2's; ours): `batchFreshCode` is `jal x15,S; j`, `sgS`, `prepH3`, the save, `j` to the exit (`fExit`, in the walk's words at pc-2532) and `Lz.bR1`; `fresh_run` 58; x15 in `freshClob`/`workClob`.
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
@@ -30,124 +29,27 @@ def freshExit : List (BitVec 32) := [
   0x000c0613#32, 0x000c8393#32, 0x00080c93#32, 0x000d8b13#32, 0x000a0313#32, 0x001a0a13#32,
   0x018a8a93#32]
 
-/-- Yukon MG (ours): the walk's packet + hash and F2's batch-fresh copy merged into `sgS` (S's exit beq is the
-walk's, to 0x3420; F2's is never taken, `node ≠ 1`), `jalr x0,0(x15)` returning to the caller. -/
-def packetCodeS : List (BitVec 32) := packetCodeW.take 13 ++ [0xdc640a63#32]
-def sgS : List (BitVec 32) := packetCodeS ++ askCode ++ ecallCode ++ reduceCode ++ [0x00078067#32]
+def batchFreshCode := freshSetup ++ packetCode ++ askCode ++ ecallCode ++ reduceCode ++
+  freshAddr ++ saveCode ++ freshExit ++ [0x00008067#32]
 
-/-- MG: F2 at pc+220: setup, `jal x15,S; j pc+396`, S (pc+272), 3 prepare words, the save (pc+396), `j` to F2's
-exit (pc-2532), `Lz.bR1`; the exit (`freshExit`, `jalr x0,0(x1)`) is in the walk's freed words. -/
-def batchFreshCode := freshSetup ++ [0x008007ef#32,0x0800006f#32] ++ sgS ++
-  [0xfe000893#32,0x9d1fe0ef#32,0x2e80106f#32] ++ freshAddr ++ saveCode ++ [0xc78ff06f#32,0xf89fe06f#32]
-
-abbrev fExit := freshExit ++ [0x00008067#32]
-
-structure FreshBlocks (image : Image) (b : Word) : Prop where
+structure FreshBlocks (image : Image) (b : Word) : Prop extends JoinBlocks image b where
   setup : CodeAt image (b+220) freshSetup
-  call : CodeAt image (b+264) [0x008007ef#32,0x0800006f#32]
-  shared : CodeAt image (b+8+264) sgS
-  addr : CodeAt image (b+396) freshAddr
-  save : CodeAt image (b+400) saveCode
-  link : CodeAt image (b+420) [0xc78ff06f#32]
-  finish : CodeAt image (b+220+0xfffffffffffff540#64) fExit
+  addr : CodeAt image (b+372) freshAddr
+  save : CodeAt image (b+376) saveCode
+  finish : CodeAt image (b+396) freshExit
+  ret : CodeAt image (b+424) [0x00008067#32]
 
-theorem fresh_blocks (hc : CodeAt im (pc+220) batchFreshCode)
-    (ex : CodeAt im (pc+220+0xfffffffffffff540#64) fExit) : FreshBlocks im pc := by
-  refine ⟨?_,?_,?_,?_,?_,?_,ex⟩
+theorem fresh_blocks (hc : CodeAt im (pc+220) batchFreshCode) : FreshBlocks im pc := by
+  refine ⟨⟨?_,?_,?_,?_⟩,?_,?_,?_,?_,?_⟩
+  · rw [show pc+264 = pc+220+44 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 11 14 (by decide)
+  · rw [show pc+320 = pc+220+100 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 25 4 (by decide)
+  · rw [show pc+336 = pc+220+116 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 29 1 (by decide)
+  · rw [show pc+340 = pc+220+120 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 30 8 (by decide)
   · rw [show pc+220 = pc+220+0 from (BitVec.add_zero _).symm]; exact CodeAt.sub hc 0 11 (by decide)
-  · rw [show pc+264 = pc+220+44 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 11 2 (by decide)
-  · rw [show pc+8+264 = pc+220+52 by rw [BitVec.add_assoc,BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 13 28 (by decide)
-  · rw [show pc+396 = pc+220+176 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 44 1 (by decide)
-  · rw [show pc+400 = pc+220+180 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 45 5 (by decide)
-  · rw [show pc+420 = pc+220+200 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 50 1 (by decide)
-
-/-! C18: the walk packet's symbolic facts (copies of SrLazyEnd's private `packet_*W` lemmas). -/
-
-theorem packet_obligS (s : MachineState) (i x y : Nat)
-    (hi : i < 1024) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
-    (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
-    (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
-    (ay : y%8 = 0) (ly : 0x700000 ≤ y) (by' : y+16 ≤ MEMORY_BYTES) :
-    packetBlockW.res.obligs s := by
-  have hm : MEMORY_BYTES = 2^24 := rfl
-  simp only [Result.obligs,packetBlockW.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,node.row,
-    base,l,r,stateAddr,accessValid,rangeValid,Bool.and_eq_true,decide_eq_true_eq,
-    BitVec.toNat_add,BitVec.toNat_ofNat]
-  repeat' apply And.intro
-  all_goals first | exact True.intro | omega | (intro h; have := congrArg BitVec.toNat h; simp at this; omega)
-
-theorem packet_memS (s : MachineState) (z : Word)
-    (base : s.getReg .x22 = 0x1000#64) :
-    MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s (packetStateW s z) := by
-  apply SymState.memEqOutside s _
-  intro kv hkv a ha
-  have h0 := ha (0x1000,0x1008) (by simp)
-  have h1 := ha (0x1010,0x1040) (by simp)
-  simp only [packetBlockW.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
-  rcases hkv with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-    (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval,E.eval,base] at this; omega)
-
-theorem packet_wordsS (s : MachineState) (z : Word)
-    (base : s.getReg .x22 = 0x1000#64) :
-    let t := packetStateW s z
-    t.getMem 4096#64 = s.getMem (s.getReg .x9 + 16#64) ∧
-    t.getMem 4112#64 = s.getMem (s.getReg .x13) ∧
-    t.getMem 4120#64 = s.getMem (s.getReg .x13+8#64) ∧
-    t.getMem 4128#64 = s.getMem (s.getReg .x14) ∧
-    t.getMem 4136#64 = s.getMem (s.getReg .x14+8#64) ∧
-    t.getMem 4144#64 = 0 ∧ t.getMem 4152#64 = 0 := by
-  simp [packetStateW,SymState.toState_getMem,packetBlockW.res,memEval,Addr.eval,E.eval,BinOp.eval,base]
-
-shrincs_block packetBlockS := symRun { noAlias := true } packetCodeS 0x1000#64 14
-
-/-- MG: S's packet (`packet_atW`'s run, exit beq to pc-2288). -/
-theorem packet_atS (c : CodeAt im (pc+264) sgS) (s : MachineState) (hp : s.pc = pc+264)
-    {i x y layer treeId : Nat} (hi : i < 1024) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
-    (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
-    (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
-    (ay : y%8 = 0) (ly : 0x700000 ≤ y) (by' : y+16 ≤ MEMORY_BYTES)
-    (tree : s.getMem 0x1008 = BitVec.ofNat 64 treeId)
-    {v w : Node} (vl : Val s x v) (vr : Val s y w)
-    {k j : Nat} (header : i ≠ 1 → s.getMem (BitVec.ofNat 64 (stateAddr i+16)) =
-      packHdr0 0 KIND_H_HT layer j (k-1) 0 0) :
-    ∃ t, Steps im s 14 14 t ∧ t.pc = (if i = 1 then pc+0xfffffffffffff710#64 else pc+320) ∧
-      RegsPreserved [.x6,.x7,.x28,.x29] s t ∧
-      MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧
-      (i ≠ 1 → Packet t (wireHN layer treeId j (k-1) 0 v w)) := by
-  have a := symRun_reloc packetBlockS rfl (CodeAt.sub c 0 14 (by decide)) s (by rw [hp]; simp)
-    (packet_obligS s i x y hi node base l r ax lx bx ay ly by')
-  let z := packetBlockS.res.pc.eval s + (pc+264+BitVec.ofNat 64 (4*0)-4096#64)
-  have mem := packet_memS s z base
-  refine ⟨packetStateW s z,a,?_,SymState.regsPreserved rfl s _,mem,?_⟩
-  · change (if s.getReg .x8 == 1#64 then 1544#64 else 4152#64) + (pc+264+BitVec.ofNat 64 (4*0)-4096#64) = _
-    have eq : s.getReg .x8 = 1#64 ↔ i = 1 := by
-      rw [node.id,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
-    rw [show pc+264+BitVec.ofNat 64 (4*0) = pc+264 from BitVec.add_zero _]
-    by_cases h : s.getReg .x8 = 1#64
-    · simpa [h,eq.mp h] using bv_reloc_off pc 264 1544 0xfffffffffffff710#64 rfl
-    · simpa [h,mt eq.mpr h] using bv_reloc_off pc 264 4152 320 rfl
-  · intro hn
-    obtain ⟨w0,w2,w3,w4,w5,w6,w7⟩ := packet_wordsS s z base
-    rw [node.row,bv_ofNat_add (stateAddr i) 16,header hn] at w0
-    rw [l,vl.1] at w2
-    rw [l,bv_ofNat_add x 8,vl.2.1] at w3
-    rw [r,vr.1] at w4
-    rw [r,bv_ofNat_add y 8,vr.2.1] at w5
-    have mask : hiMaskOf [v,w] = 0 := by rw [hiMaskOf_pair,vl.2.2,vr.2.2]
-    unfold wireHN wireCircuit
-    rw [mask]
-    refine ⟨_,rfl,?_⟩
-    intro n h
-    interval_cases n
-    · exact w0
-    · exact (mem 4104#64 (by decide)).trans tree
-    exacts [w2,w3,w4,w5,w6,w7]
-
-theorem hash_blocksS (hS : CodeAt im (pc+264) sgS) : HashBlocks im pc := by
-  refine ⟨?_,?_,?_⟩
-  · rw [show pc+320 = pc+264+56 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hS 14 4 (by decide)
-  · rw [show pc+336 = pc+264+72 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hS 18 1 (by decide)
-  · rw [show pc+340 = pc+264+76 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hS 19 8 (by decide)
+  · rw [show pc+372 = pc+220+152 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 38 1 (by decide)
+  · rw [show pc+376 = pc+220+156 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 39 5 (by decide)
+  · rw [show pc+396 = pc+220+176 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 44 7 (by decide)
+  · rw [show pc+424 = pc+220+204 by rw [BitVec.add_assoc]; rfl]; exact CodeAt.sub hc 51 1 (by decide)
 
 shrincs_block setupFresh := symRun {} freshSetup 0x1000#64 11
 shrincs_block addrFresh := symRun {} freshAddr 0x1000#64 1
@@ -174,151 +76,47 @@ theorem fresh_start (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+
   apply BitVec.eq_of_toNat_eq
   simp [Nat.shiftLeft_eq]
   omega
-shrincs_block linkFresh := symRun {} [0xc78ff06f#32] 0x1000#64 1
-
-theorem fresh_return (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+420) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+theorem fresh_return (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+396) :
+    ∃ t, Steps im s 8 8 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x6,.x7,.x12,.x20,.x21,.x22,.x25] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = s.getReg .x20 ∧
       t.getReg .x7 = s.getReg .x25 ∧ t.getReg .x12 = s.getReg .x24 ∧
       t.getReg .x20 = s.getReg .x20+1 ∧ t.getReg .x21 = s.getReg .x21+24 ∧
       t.getReg .x22 = s.getReg .x27 ∧ t.getReg .x25 = s.getReg .x16 := by
-  have fin : CodeAt im (pc+0xfffffffffffff61c#64) fExit := by
-    rw [show pc+0xfffffffffffff61c#64 = pc+220+0xfffffffffffff540#64 by bv_omega]; exact hc.finish
-  have l := symRun_reloc linkFresh rfl hc.link s hp trivial
-  let s' := linkFresh.res.st.toState s (linkFresh.res.pc.eval s + (pc+420-4096#64))
-  have ps : s'.pc = pc+0xfffffffffffff61c#64 := bv_reloc_off pc 420 1144 0xfffffffffffff61c#64 rfl
-  have a := symRun_reloc exitFresh rfl (CodeAt.sub fin 0 7 (by decide)) s' (by rw [ps]; simp) trivial
-  let u := exitFresh.res.st.toState s' (exitFresh.res.pc.eval s' + (pc+0xfffffffffffff61c#64+BitVec.ofNat 64 (4*0)-4096#64))
-  have pu : u.pc = pc+0xfffffffffffff61c#64+BitVec.ofNat 64 (4*7) := by
-    change (4124#64 : Word) + (pc+0xfffffffffffff61c#64+BitVec.ofNat 64 (4*0)-4096#64) = _
-    bv_omega
+  have a := symRun_reloc exitFresh rfl hc.finish s hp trivial
+  let u := exitFresh.res.st.toState s (exitFresh.res.pc.eval s + (pc+396-4096#64))
+  have pu : u.pc = pc+424 := bv_reloc_off pc 396 4124 424 rfl
   have hf : fetch im u = some (.base (.JALR .x0 .x1 0)) :=
-    (CodeAt.fetch_at fin 7 0x00008067#32 rfl u pu).trans rfl
+    (CodeAt.fetch_at hc.ret 0 0x00008067#32 rfl u (by simpa using pu)).trans rfl
   have hs : ordinaryStep u (.base (.JALR .x0 .x1 0)) =
       some (u.setPC (u.getReg .x1 &&& ~~~1#64)) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12]
-  have g1 : RegsPreserved [] s s' := SymState.regsPreserved rfl s _
-  have m1 : ∀ a, s'.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have e (r : Reg) : s'.getReg r = s.getReg r := g1 r (by simp)
-  have g2 : RegsPreserved [.x6,.x7,.x12,.x20,.x21,.x22,.x25] s' u := SymState.regsPreserved rfl s' _
-  have st : Steps im s 9 9 (u.setPC (u.getReg .x1 &&& ~~~1#64)) := l.trans (a.trans (Steps.step hf hs (Steps.refl _)))
-  have m2 : ∀ a, u.getMem a = s'.getMem a := SymState.memEq_of_nil rfl s' _
-  refine ⟨_,st,by
-      show u.getReg .x1 &&& ~~~1#64 = _; rw [g2 _ (by decide),e],
-    fun r hr => by rw [MachineState.getReg_setPC]; exact (g2 r hr).trans (e r),
-    fun a => by rw [MachineState.getMem_setPC]; exact (m2 a).trans (m1 a),?_,?_,?_,?_,?_,?_,?_⟩
-  all_goals rw [MachineState.getReg_setPC]
-  all_goals first
-    | exact (show _ = s'.getReg .x20 from rfl).trans (e _)
-    | exact (show _ = s'.getReg .x25 from rfl).trans (e _)
-    | exact (show _ = s'.getReg .x24 from rfl).trans (e _)
-    | exact (show _ = s'.getReg .x20+1 from rfl).trans (by rw [e])
-    | exact (show _ = s'.getReg .x21+24 from rfl).trans (by rw [e])
-    | exact (show _ = s'.getReg .x27 from rfl).trans (e _)
-    | exact (show _ = s'.getReg .x16 from rfl).trans (e _)
+  exact ⟨_,a.trans (Steps.step hf hs (Steps.refl _)),rfl,SymState.regsPreserved rfl s _,
+    fun _ => rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-def freshClob : List Reg := [.x5,.x6,.x10,.x11,.x13,.x14,.x15,.x16,.x20,.x21,.x24,.x27,.x28,.x29]
+def freshClob : List Reg := [.x5,.x6,.x10,.x11,.x13,.x14,.x16,.x20,.x21,.x24,.x27,.x28,.x29]
 
 def freshRange (P j : Nat) := [(0x1000,0x1008),(0x1010,0x1060),(P+24*j,P+24*(j+1))]
 
 def workClob : List Reg :=
-  [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x22,.x24,.x25,.x27,.x28,.x29]
+  [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x16,.x22,.x24,.x25,.x27,.x28,.x29]
 
-theorem fresh_store (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+396)
+theorem fresh_store (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+372)
     {P j : Nat} (pa : P%8 = 0) (pe : P+24*(j+1) ≤ MEMORY_BYTES)
     (e : PEnt) (ptr : s.getReg .x21 = BitVec.ofNat 64 (P+24*j))
     (lo : s.getReg .x13 = nodeLo0 e.v) (hi : s.getReg .x14 = nodeLo1 e.v)
     (top : nodeHiBit e.v = 0)
     (l : s.getReg .x24 = BitVec.ofNat 64 e.li) (r : s.getReg .x25 = BitVec.ofNat 64 e.ri)
     (hl : e.li < 65536) (hr : e.ri < 65536) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = pc+420 ∧ RegsPreserved [.x6,.x7] s t ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = pc+396 ∧ RegsPreserved [.x6,.x7] s t ∧
       MemEqOutside [(P+24*j,P+24*(j+1))] s t ∧ EntAt t P j e ∧ fld 48 t P j = 0 := by
   have a := symRun_reloc addrFresh rfl hc.addr s hp trivial
-  let u := addrFresh.res.st.toState s (addrFresh.res.pc.eval s + (pc+396-4096#64))
+  let u := addrFresh.res.st.toState s (addrFresh.res.pc.eval s + (pc+372-4096#64))
   have g : RegsPreserved [.x6] s u := SymState.regsPreserved rfl s _
-  obtain ⟨t,z,pt,gt,mt,ent,_,zero⟩ := save_run hc.save u (bv_reloc_off pc 396 4100 400 rfl)
+  obtain ⟨t,z,pt,gt,mt,ent,_,zero⟩ := save_run hc.save u (bv_reloc_off pc 372 4100 376 rfl)
     P j pa pe e ptr lo hi top l r hl hr
   exact ⟨t,a.trans z,by rw [pt,BitVec.add_assoc]; rfl,g.trans gt (by decide) (by decide),
     mt,ent,zero⟩
-
-theorem jal15 {s : MachineState} {off : BitVec 21} (hf : fetch im s = some (.base (.JAL .x15 off))) :
-    Steps im s 1 1 ((s.setReg .x15 (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) :=
-  Steps.step hf (by simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr]) (Steps.refl _)
-
-/-- MG: F2's `jal x15,S` and S's packet (node ≠ 1: on to S's hash at pc+328, x15 = pc+268). -/
-theorem fresh_packet (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+264)
-    {i x y : Nat} (hi : i < 1024) (node : Here s i) (base : s.getReg .x22 = 0x1000#64)
-    (l : s.getReg .x13 = BitVec.ofNat 64 x) (r : s.getReg .x14 = BitVec.ofNat 64 y)
-    (ax : x%8 = 0) (lx : 0x700000 ≤ x) (bx : x+16 ≤ MEMORY_BYTES)
-    (ay : y%8 = 0) (ly : 0x700000 ≤ y) (by' : y+16 ≤ MEMORY_BYTES)
-    (tree : s.getMem 0x1008 = 0) {v w : Node} (vl : Val s x v) (vr : Val s y w)
-    {k j : Nat} (header : i ≠ 1 → s.getMem (BitVec.ofNat 64 (stateAddr i+16)) =
-      packHdr0 0 KIND_H_HT 3 j (k-1) 0 0) (ne : i ≠ 1) :
-    ∃ t, Steps im s 15 15 t ∧ t.pc = pc+8+320 ∧ t.getReg .x15 = pc+268 ∧
-      RegsPreserved [.x6,.x7,.x15,.x28,.x29] s t ∧
-      MemEqOutside [(0x1000,0x1008),(0x1010,0x1040)] s t ∧ Packet t (wireHN 3 0 j (k-1) 0 v w) := by
-  have hf : fetch im s = some (.base (.JAL .x15 8#21)) :=
-    (CodeAt.fetch_at hc.call 0 0x008007ef#32 rfl s (by rw [hp]; simp)).trans rfl
-  have st := jal15 hf
-  let u := (s.setReg .x15 (s.pc + 4#64)).setPC (s.pc + signExtend21 8#21)
-  have pu : u.pc = pc+8+264 := by
-    change s.pc + signExtend21 8#21 = _; rw [hp,BitVec.add_assoc,BitVec.add_assoc]; rfl
-  have gu : RegsPreserved [.x15] s u := fun r hr => by
-    change ((s.setReg .x15 _).setPC _).getReg r = _
-    rw [MachineState.getReg_setPC,MachineState.getReg_setReg_ne s .x15 r _ (fun e => hr (by simp [e]))]
-  have mu : ∀ a, u.getMem a = s.getMem a := fun a => by
-    change ((s.setReg .x15 _).setPC _).getMem a = _; rw [MachineState.getMem_setPC]; rfl
-  have u15 : u.getReg .x15 = pc+268 := by
-    change ((s.setReg .x15 _).setPC _).getReg .x15 = _
-    rw [MachineState.getReg_setPC,hp,BitVec.add_assoc]; rfl
-  obtain ⟨t,st2,pt,gt,mt,pkt⟩ := packet_atS hc.shared u pu hi
-    (node.keep gu (by decide)) ((gu _ (by decide)).trans base) ((gu _ (by decide)).trans l)
-    ((gu _ (by decide)).trans r) ax lx bx ay ly by' ((mu _).trans tree)
-    ⟨(mu _).trans vl.1,(mu _).trans vl.2.1,vl.2.2⟩ ⟨(mu _).trans vr.1,(mu _).trans vr.2.1,vr.2.2⟩
-    (fun h => (mu _).trans (header h))
-  rw [if_neg ne] at pt
-  exact ⟨t,st.trans st2,pt,(gt _ (by decide)).trans u15,gu.trans gt (by decide) (by decide),
-    fun a ha => (mt a ha).trans (mu a),pkt ne⟩
-
-shrincs_block backFresh := symRun {} [0x0800006f#32] 0x1000#64 1
-
-/-- MG: S's hash from pc+328, `jalr x0,0(x15)` to pc+268, `j pc+396`. -/
-theorem fresh_hash (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+8+320)
-    (x15 : s.getReg .x15 = pc+268)
-    (base : s.getReg .x22 = 0x1000) (m : s.getReg .x23 = 135) {q : Query} (pkt : Packet s q) :
-    Amt im s (hQuery q) 17 fun t a _ calls =>
-      calls = 1 ∧ t.pc = pc+396 ∧ t.getReg .x13 = nodeLo0 (merkleNodeOf a) ∧
-      t.getReg .x14 = nodeLo1 (merkleNodeOf a) ∧
-      RegsPreserved [.x5,.x6,.x10,.x11,.x12,.x13,.x14] s t ∧
-      MemEqOutside [(0x1040,0x1060)] s t := by
-  have z := hash_at (hash_blocksS hc.shared) s hp base m pkt
-  rw [← bind_pure (hQuery q)]
-  refine Amt.bind z (by decide) ?_
-  rintro t a k c hk ⟨rfl,pt,lo,hi,gt,mt⟩
-  have hf : fetch im t = some (.base (.JALR .x0 .x15 0)) :=
-    (CodeAt.fetch_at hc.shared 27 0x00078067#32 rfl t (by rw [pt]; bv_omega)).trans rfl
-  have hs : ordinaryStep t (.base (.JALR .x0 .x15 0)) =
-      some (t.setPC (t.getReg .x15 &&& ~~~1#64)) := by
-    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12]
-  have ev : (pc+268) &&& ~~~1#64 = pc+268 := by
-    apply bv_and_not_one_of_even
-    have h4 := hc.call.2.1
-    rw [show pc+268 = pc+264+4#64 by rw [BitVec.add_assoc]; rfl,BitVec.toNat_add]
-    simp only [BitVec.toNat_ofNat]; omega
-  rw [(gt _ (by decide)).trans x15,ev] at hs
-  have b := symRun_reloc backFresh rfl (CodeAt.sub hc.call 1 1 (by decide)) (t.setPC (pc+268))
-    (by show pc+268 = _; bv_omega) trivial
-  let v := backFresh.res.st.toState (t.setPC (pc+268)) (backFresh.res.pc.eval (t.setPC (pc+268)) +
-    (pc+264+BitVec.ofNat 64 (4*1)-4096#64))
-  have pv : v.pc = pc+396 := by
-    change 4224#64 + (pc+264+BitVec.ofNat 64 (4*1)-4096#64) = _
-    bv_omega
-  refine (Amt.steps (k1 := 2) (K := 0) ((Steps.step hf hs (Steps.refl _)).trans b) le_rfl le_rfl
-    (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
-  have gv : RegsPreserved [] (t.setPC (pc+268)) v := SymState.regsPreserved rfl _ _
-  exact ⟨rfl,pv,(gv _ (by simp)).trans lo,(gv _ (by simp)).trans hi,
-    fun x hx => (gv x (by simp)).trans (gt x hx),fun a ha => (mt a ha)⟩
 
 theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+220)
     {node k i x y L R P j : Nat} {l r : PSt} {ends : List (List Node)}
@@ -333,7 +131,7 @@ theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+22
     (pa : P%8 = 0) (pe : P+24*(j+1) ≤ MEMORY_BYTES)
     (vl : Val s L (l.at' x)) (vr : Val s (R+24*y) (r.at' y))
     (hx : x < 65535) (hy : y < 65535) :
-    Amt im s (askP (htCtx 3 0 ends) k i l r (x,y)) 58 fun t e _ calls =>
+    Amt im s (askP (htCtx 3 0 ends) k i l r (x,y)) 54 fun t e _ calls =>
       calls = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved freshClob s t ∧
       MemEqOutside (freshRange P j) s t ∧ EntAt t P j (record false j e) ∧ fld 48 t P j = 0 ∧
       t.getReg .x6 = s.getReg .x20 ∧ t.getReg .x20 = s.getReg .x20+1 ∧
@@ -341,17 +139,18 @@ theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+22
   obtain ⟨u,a,pu,gu,mu,u13,u14,u22,u24,u25,u16,u27⟩ := fresh_start hc s hp eb ry
   have hu : Here u node := ⟨(gu _ (by decide)).trans here.id,(gu _ (by decide)).trans here.row,
     (gu _ (by decide)).trans here.base⟩
-  obtain ⟨v,b,pv,v15,gv,mv,pkt⟩ := fresh_packet hc u pu (by omega) hu u22 (u13.trans base)
+  obtain ⟨v,b,pv,gv,mv,pkt⟩ := packet_core hc.toJoinBlocks u pu hn hu u22 (u13.trans base)
     u14 la ll le (by omega) (by omega) re ((mu _).trans tree)
     (v := l.at' x) (w := r.at' y)
     ⟨(mu _).trans vl.1,(mu _).trans vl.2.1,vl.2.2⟩
-    ⟨(mu _).trans vr.1,(mu _).trans vr.2.1,vr.2.2⟩ (k := k) (j := i) (fun _ => (mu _).trans hdr) ne
-  have z := fresh_hash hc v pv v15 ((gv _ (by decide)).trans u22)
-    (by rw [gv _ (by decide),gu _ (by decide),mod]) pkt
+    ⟨(mu _).trans vr.1,(mu _).trans vr.2.1,vr.2.2⟩ (k := k) (j := i) (fun _ => (mu _).trans hdr)
+  rw [if_neg ne] at pv
+  have z := hash_core hc.toJoinBlocks v pv ((gv _ (by decide)).trans u22)
+    (by rw [gv _ (by decide),gu _ (by decide),mod]) (pkt ne)
   simp only [askP,htCtx,if_neg ht,pure_bind]
-  refine Amt.steps (k1 := 26) (K := 32) (a.trans b) le_rfl le_rfl (Amt.bind z (by decide) ?_)
+  refine Amt.steps (k1 := 25) (K := 29) (a.trans b) le_rfl le_rfl (Amt.bind z (by decide) ?_)
   rintro w ans cost calls hcost ⟨rfl,pw,lo,hi,gw,mw⟩
-  have right (r : Reg) (hr : r ∉ [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x28,.x29]) :
+  have right (r : Reg) (hr : r ∉ [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29]) :
       w.getReg r = u.getReg r := (gv.trans gw (by decide) (by decide) r hr)
   let e : PEnt := ⟨merkleNodeOf ans,x,y,default⟩
   obtain ⟨f,c,pf,gf,mf,ent,zero⟩ := fresh_store hc w pw pa pe (record false j e)
@@ -360,9 +159,9 @@ theorem fresh_run (hc : FreshBlocks im pc) (s : MachineState) (hp : s.pc = pc+22
     (by simp [e,record]; omega) (by simp [e,record]; omega)
   obtain ⟨t,d,pt,gt,mt,t6,t7,t12,t20,t21,t22,t25⟩ := fresh_return hc f pf
   have g : RegsPreserved workClob s f :=
-    (gu.trans (show RegsPreserved [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x28,.x29] u w from right)
+    (gu.trans (show RegsPreserved [Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x28,.x29] u w from right)
       (by decide) (by decide) : RegsPreserved workClob s w).trans gf (by decide) (by decide)
-  refine (Amt.steps (k1 := 15) (K := 0) (c.trans d) le_rfl le_rfl (Amt.pure ?_)).mono
+  refine (Amt.steps (k1 := 14) (K := 0) (c.trans d) le_rfl le_rfl (Amt.pure ?_)).mono
     (by omega) (fun _ _ _ _ _ h => h)
   refine ⟨rfl,by rw [pt,g _ (by decide)],?_,?_,?_,?_,t6.trans (g _ (by decide)),
     by rw [t20,g _ (by decide)],by rw [t21,g _ (by decide)]⟩

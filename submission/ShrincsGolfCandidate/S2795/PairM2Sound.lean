@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairM2Prog
-/-! Soundness of the kernel program `m2R` of step M2. -/
+
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -9,18 +9,17 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pa
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
 
-/-- All entries below `2 ^ 64`. -/
 noncomputable def bigC (V : List (List (List ℕ))) : Bool := allL (allL (allL fun a => Nat.ble (Nat.succ a) (Nat.pow 2 64))) V
-/-- `V[c][b][h]` increases in `h` and in `b`. -/
+
 noncomputable def monC (q : ℕ) (V : List (List (List ℕ))) : Bool := allL (fun c => allL (fun b => allL (fun h =>
     cond (Nat.ble (nth 0 (nth [] (nth [] V c) b) h) (nth 0 (nth [] (nth [] V c) b) (Nat.succ h)))
       (Nat.ble (nth 0 (nth [] (nth [] V c) b) h) (nth 0 (nth [] (nth [] V c) (Nat.succ b)) h)) false)
   (List.range (Nat.sub (Nat.sub q c) b))) (List.range (Nat.sub q c))) (List.range 9)
 noncomputable def mxL (l : List ℕ) : ℕ := List.rec 0 (fun a _ ih => mx2 a ih) l
-/-- Right sides: `np[s]` slots, and no slot of `R[s] * pe[h]` overflows. -/
+
 noncomputable def rhsC (q : ℕ) (R pe np : List ℕ) : Bool := allL (fun s => cond (Nat.beq (nth 0 np s) (topP s 9))
   (fn (Nat.div (Nat.pow 2 192) (Nat.succ (mxL (tk (Nat.succ (Nat.sub q s)) pe)))) fun L => cond (Nat.ble 1 L) (slotG L (topP s 9) (nth 0 R s)) false) false) (List.range (Nat.succ q))
-/-- All checks of one round. -/
+
 noncomputable def m2C (q : ℕ) (R pe np : List ℕ) (Y V : List (List (List ℕ))) : Bool :=
   cond (shpC q Y) (cond (shpC q V) (cond (bigC Y) (cond (bigC V) (cond (monC q Y) (rhsC q R pe np) false) false) false) false) false
 
@@ -65,7 +64,6 @@ theorem nth_tk : ∀ (n i : ℕ) (l : List ℕ), i < n → nth 0 (tk n l) i = nt
   | n + 1, 0, a :: l, _ => rfl
   | n + 1, i + 1, a :: l, h => nth_tk n i l (by omega)
 
-/-- Slots of the right side. -/
 theorem rhs_ok {q : ℕ} {R pe np : List ℕ} (h : rhsC q R pe np = true) {s : ℕ} {x : ℕ} (hs : s + x ≤ q) : nth 0 np s = topP s 9 ∧
     ∀ i < topP s 9, slot 192 (nth 0 R s * nth 0 pe x) i = slot 192 (nth 0 R s) i * nth 0 pe x := by
   obtain ⟨h1, h2⟩ := cond_tt (allL_ok h s (List.mem_range.mpr (by omega)))
@@ -95,7 +93,6 @@ theorem ubar_eq {q s h : ℕ} (hs : s + h ≤ q) {V : List (List (List ℕ))} {X
   change dt (rl (h + 1) (whN 65536 h)) (rl (q - (q - s - h) - x + 1) fun j => LL X (q - s - h) (min x 8) (x + j - min x 8)) / _ + 1 = _
   rw [dt_rl _ _ _ _ (by omega)]; rfl
 
-/-- **No slot overflows**: slot `i` of the left side is the integer sum. -/
 theorem lhs_slot {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true) {s t : ℕ} (hs : s ≤ q)
     (ht : t ≤ 60) {U W : ℕ → ℕ} (hU : ∀ x ≤ s, U x ≤ 2 ^ 70) (hW : ∀ x ≤ s, W x ≤ 2 ^ 70) {i : ℕ} (hi : i < topP s 9) :
     slot 192 (2 ^ t * dt (nth [] TJ s) (rl (s + 1) W) + dt2 (nth [] SQ s) (rl (s + 1) U)) i =
@@ -136,7 +133,6 @@ theorem lhs_slot {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ
   calc _ ≤ 29 * (2 ^ 42 * 2 ^ 70) * 2 ^ 60 + 29 * (29 * (2 ^ 42 * 2 ^ 70) * 2 ^ 70) := add_le_add (Nat.mul_le_mul b1 b3) b2
     _ < _ := by norm_num
 
-/-- The value of step M2 is at most the right side of the program. -/
 theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {R pe np : List ℕ} (hc : m2C q R pe np Y V = true) {t eY eV : ℕ} (ht : t ≤ 60) (te : 2 * eY = t + eV)
     (run : m2R q (binL q) TJ SQ R pe np (Nat.pow 2 t) Y V = true) {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hw : RootOK q KS w)
@@ -167,7 +163,7 @@ theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)
   have gW : ∀ x ≤ s, 2 ^ eV * barK 1 (tabQ V eV) x H (q - s - H) ≤ W x := fun x hx => vv_ge rV eV hs hx
   have g0 : ∀ x ≤ s, 0 ≤ barK 1 (tabQ Y eY) x H (q - s - H) := fun x _ => by
     rw [barK_one]; exact mb_nonneg fun _ _ _ _ => tabN_nn _ _ _ _ _
-  -- the check at `s`, `H`
+
   have key : 2 ^ t * ∑ x ∈ range (s + 1), slot 192 (nth 0 (nth [] TJ s) x) i * W x +
       ∑ x ∈ range (s + 1), (∑ j ∈ range (s + 1 - x - x), slot 192 (at3 SQ s x j) i * U (x + j)) * U x ≤ slot 192 (nth 0 R s) i * nth 0 pe H := by
     unfold m2R at run
@@ -210,7 +206,6 @@ theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)
       _ ≤ (slot 192 (at3 SQ s x j) i : ℚ) * ((U x : ℚ) * (U (x + j) : ℚ)) := mul_le_mul l uu (by positivity) (by positivity)
       _ = _ := by ring
 
-/-- The right side fits under `E a a' * e2 ^ c * e1 ^ H` (with `E` raised by `2 ^ -20`). -/
 noncomputable def fitC (q g : ℕ) (R pe : List ℕ) (E : List (List ℕ)) (e2 e1 : ℕ) : Bool :=
   cond (allL (fun h => Nat.ble (Nat.mul (nth 0 pe h) (Nat.pow 2 (Nat.mul 16 h))) (Nat.mul (Nat.pow 2 30) (Nat.pow e1 h))) (List.range (Nat.succ q)))
   (allL (fun s => allL (fun a => allL (fun a' => Nat.ble
@@ -218,7 +213,6 @@ noncomputable def fitC (q g : ℕ) (R pe : List ℕ) (E : List (List ℕ)) (e2 e
       (Nat.mul (Nat.mul (nth 0 (nth [] E a) a') 1048577) (Nat.mul (Nat.pow 2 g) (Nat.pow e2 (Nat.sub (Nat.sub s a) a')))))
     (List.range (Nat.succ (Nat.sub s a)))) (List.range (Nat.succ s))) (List.range (Nat.succ q))) false
 
-/-- Bound M2 in the form of the next steps. -/
 noncomputable def m2E (E : List (List ℕ)) (eE e2 e1 : ℕ) (a a' c H : ℕ) : ℚ :=
   ((nth 0 (nth [] E a) a' : ℕ) : ℚ) * 1048577 / 2 ^ (eE + 20) * ((e2 : ℚ) / 2 ^ 16) ^ c * ((e1 : ℚ) / 2 ^ 16) ^ H
 
@@ -244,7 +238,6 @@ theorem fitC_ok {q g : ℕ} {R pe : List ℕ} {E : List (List ℕ)} {e2 e1 : ℕ
   · ring
   · rw [pow_add _ (eE + 20 + g) 30, pow_add _ (eE + 20) g]; ring
 
-/-- **The kernel program of step M2 is sound.** Open: the laws of the local literals (`TJOK`, `KSOK`, `SQOK`) and the bounds after the round. -/
 theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (lJ : TJOK q (tjQ TJ)) (lS : KSOK q KS) (lR : SQOK q KS SQ)
     {R pe np : List ℕ} {E : List (List ℕ)} {t eY eV g eE e2 e1 : ℕ} (hc : m2C q R pe np Y V = true) (hf : fitC q g R pe E e2 e1 = true) (ht : t ≤ 60)

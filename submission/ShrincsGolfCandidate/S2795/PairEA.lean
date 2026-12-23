@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Data.List.GetD
-/-! # Counting, polynomials, levels (`PairEA.lean`) -/
+
 /-!
 # Counting lemma for obligations
 
@@ -28,7 +28,6 @@ open Finset
 section
 attribute [local instance 10] Classical.propDecidable
 
-/-- Indicator. -/
 noncomputable def ind (p : Prop) : ℤ := @ite _ p (Classical.propDecidable p) 1 0
 theorem ind_t {p : Prop} (h : p) : ind p = 1 := if_pos h
 theorem ind_f {p : Prop} (h : ¬ p) : ind p = 0 := if_neg h
@@ -43,7 +42,7 @@ theorem ind_all {α : Type} (S : Finset α) (p : α → Prop) : ind (∀ d ∈ S
     push Not at h
     obtain ⟨d, hd, h⟩ := h
     exact (prod_eq_zero hd (ind_f h)).symm
-/-- Inclusion and exclusion. -/
+
 theorem ie {α : Type} (S : Finset α) (p : α → Prop) :
     ind (∀ d ∈ S, ¬ p d) = ∑ Q ∈ S.powerset, (-1) ^ Q.card * ind (∀ d ∈ Q, p d) := by
   have h : ∀ d, ind (¬ p d) = 1 + (-1) * ind (p d) := fun d => by by_cases hp : p d <;> simp [ind, hp]
@@ -60,10 +59,9 @@ theorem sum_prod {F A : Type} [Fintype F] [DecidableEq F] [Fintype A] (f : F →
 
 variable {X V J Z : Type} [Fintype X] [DecidableEq X] [Fintype V] [DecidableEq J] [Fintype Z] [DecidableEq Z]
 
-/-- The other signatures leave every `D j`, `j ∈ U`, incomplete. -/
 noncomputable def FG (D : J → Finset X) (w : X → ℤ) (U : Finset J) (b : ℕ) : ℤ :=
   ∑ r : Fin b → X, ind (∀ j ∈ U, ¬ ∀ x ∈ D j, ∃ i, r i = x) * ∏ i, w (r i)
-/-- Words of an own signature at leaf `x` that meet no obligation in `U`. -/
+
 noncomputable def nn (h : J → X → V → Prop) (U : Finset J) (x : X) : ℤ := ∑ v, ind (∀ j ∈ U, ¬ h j x v)
 
 theorem FG_card {F : Type} [Fintype F] [DecidableEq F] (D : J → Finset X) (w : X → ℤ) (U : Finset J) :
@@ -76,7 +74,6 @@ theorem FG_card {F : Type} [Fintype F] [DecidableEq F] (D : J → Finset X) (w :
     exact ⟨fun ⟨i, hi⟩ => ⟨e i, by simpa using hi⟩, fun ⟨i, hi⟩ => ⟨e.symm i, by simpa using hi⟩⟩
   · exact Fintype.prod_equiv e _ _ fun i => by simp
 
-/-- **Counting lemma for fixed leaves.** -/
 theorem fixL (M : Finset Z) (J0 : Finset J) (h : J → X → V → Prop) (D : J → Finset X) (r : Z → X) :
     ∑ v : M → V, ind (∀ j ∈ J0, (∃ i : M, h j (r i) (v i)) ∨ ∀ x ∈ D j, ∃ i, r i = x) =
       ∑ U ∈ J0.powerset, (-1) ^ U.card * (ind (∀ j ∈ U, ¬ ∀ x ∈ D j, ∃ i, r i = x) * ∏ i : M, nn h U (r i)) := by
@@ -103,7 +100,6 @@ theorem prod_spl (M : Finset Z) (f : Z → ℤ) : ∏ i, f i = (∏ i : M, f i) 
   congr! 1
   congr 1; congr 1; exact Subsingleton.elim _ _
 
-/-- A sum over the leaves of all signatures, if the own ones cannot complete a set `D j`, `j ∈ U`. -/
 theorem own_split (M : Finset Z) (D : J → Finset X) (U : Finset J) (w : X → ℤ) (g : X → ℤ) (hg : ∀ j ∈ U, ∀ x ∈ D j, g x = 0) :
     ∑ r : Z → X, ind (∀ j ∈ U, ¬ ∀ x ∈ D j, ∃ i, r i = x) * (∏ i : M, g (r i)) * ∏ i, w (r i) =
       (∑ x, g x * w x) ^ M.card * FG D w U (Fintype.card Z - M.card) := by
@@ -131,7 +127,6 @@ theorem own_split (M : Finset Z) (D : J → Finset X) (U : Finset J) (w : X → 
 theorem nn_zero {h : J → X → V → Prop} {D : J → Finset X} (hD : ∀ j, ∀ x ∈ D j, ∀ v, h j x v) {U : Finset J} {j : J} (hj : j ∈ U) {x : X} (hx : x ∈ D j) :
     nn h U x = 0 := sum_eq_zero fun v _ => ind_f fun H => H j hj (hD j x hx v)
 
-/-- **Counting lemma.** -/
 theorem cntO (M : Finset Z) (J0 : Finset J) (h : J → X → V → Prop) (D : J → Finset X) (hD : ∀ j, ∀ x ∈ D j, ∀ v, h j x v) (w : X → ℤ) :
     ∑ r : Z → X, (∑ v : M → V, ind (∀ j ∈ J0, (∃ i : M, h j (r i) (v i)) ∨ ∀ x ∈ D j, ∃ i, r i = x)) * ∏ i, w (r i) =
       ∑ U ∈ J0.powerset, (-1) ^ U.card * ((∑ x, nn h U x * w x) ^ M.card * FG D w U (Fintype.card Z - M.card)) := by
@@ -142,11 +137,7 @@ theorem cntO (M : Finset Z) (J0 : Finset J) (h : J → X → V → Prop) (D : J 
   exact sum_congr rfl fun r _ => by ring
 end
 end P512G
-/-!
-# The other signatures as a product of polynomials
 
-`ev b` reads a polynomial `∑ c * T ^ β` as `∑ c * β ^ b`. A product of polynomials becomes a binomial convolution (`ev_mul`).
--/
 namespace P512G
 set_option linter.unusedSectionVars false
 open Finset Polynomial
@@ -170,7 +161,7 @@ theorem ev_mul (b : ℕ) (P Q : ℤ[X]) : ev b (P * Q) = ∑ k ∈ range (b + 1)
 section
 attribute [local instance 10] Classical.propDecidable
 variable {L J : Type} [Fintype L] [DecidableEq L] [DecidableEq J]
-/-- All leaves of `S` allowed; all leaves of `S` drawn. -/
+
 noncomputable def aP (w : L → ℕ) (S : Finset L) : ℤ[X] := ∏ x ∈ S, X ^ w x
 noncomputable def uP (w : L → ℕ) (S : Finset L) : ℤ[X] := ∏ x ∈ S, (X ^ w x - 1)
 
@@ -200,7 +191,6 @@ theorem miss_fn (w : L → ℕ) (A : Finset L) (b : ℕ) : ∑ r : Fin b → L, 
   · exact sum_congr (by ext; simp) fun x hx => by rw [ind_t (by simpa using hx), one_mul]
   · intro x hx; rw [ind_f (by simpa using hx), zero_mul]
 
-/-- **Other signatures**: the sets `D j`, `j ∈ U`, are disjoint and stay incomplete. -/
 theorem FG_pol (D : J → Finset L) (w : L → ℕ) (U : Finset J) (b : ℕ) (hU : (U : Set J).PairwiseDisjoint D) :
     FG D (fun x => (w x : ℤ)) U b = ev b ((∏ j ∈ U, (aP w (D j) - uP w (D j))) * aP w (U.biUnion D)ᶜ) := by
   have e1 : ∀ r : Fin b → L, ind (∀ j ∈ U, ¬ ∀ x ∈ D j, ∃ i, r i = x) =
@@ -260,25 +250,20 @@ theorem FG_pol (D : J → Finset L) (w : L → ℕ) (U : Finset J) (b : ℕ) (hU
     · exact h k (hQ hk) hx'
 end
 end P512G
-/-!
-# Sixteen leaves, four levels, any code
 
-`lv l x` is the number of common levels of two leaves. `dg v k` is the digit of the word `v` at level `k`, `c k` the cap. A vector of thresholds `t` has
-`t k = c k + 1` at the levels without a condition. `nv t p`: words of an own signature with `p` common levels that miss all levels with a condition.
--/
 namespace P512G
 set_option linter.unusedSectionVars false
 open Finset Polynomial
 abbrev Lf := Fin 16
 def lv (l x : Lf) : ℕ := if l.val = x.val then 4 else if l.val / 2 = x.val / 2 then 3 else if l.val / 4 = x.val / 4 then 2 else if l.val / 8 = x.val / 8 then 1 else 0
-/-- Leaves with `k` common levels. -/
+
 def Dk (l : Lf) (k : ℕ) : Finset Lf := univ.filter fun x => lv l x = k
 theorem mem_Dk {l : Lf} {k : ℕ} {x : Lf} : x ∈ Dk l k ↔ lv l x = k := by simp [Dk]
 theorem lv_le : ∀ l x, lv l x ≤ 4 := by decide
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] (dg : V → ℕ → ℕ) (c : ℕ → ℕ)
-/-- An own signature with `p` common levels and the word `v` meets level `k` of the target word `z`. -/
+
 def hv (z : ℕ → ℕ) (k p : ℕ) (v : V) : Prop := k ≤ p ∧ (p = k ∨ z k ≤ dg v k)
 noncomputable def NN (t : ℕ → ℕ) : ℤ := ∑ v, ind (∀ k < 4, dg v k < t k)
 def thr (U : Finset ℕ) (z : ℕ → ℕ) (k : ℕ) : ℕ := if k ∈ U then z k else c k + 1
@@ -293,7 +278,6 @@ theorem thr_le {U : Finset ℕ} {z : ℕ → ℕ} (hz : ∀ k < 4, z k ≤ c k) 
   · exact ⟨fun _ => h, fun _ => hz p hp⟩
   · exact ⟨fun h' => absurd h' (by omega), fun h' => absurd h' h⟩
 
-/-- Two targets: levels `A` of the first (`p` common levels), `B` of the second (`q` common levels). -/
 theorem nn2 (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) (A B : Finset ℕ) (hA : A ⊆ range 4) (hB : B ⊆ range 4) (z y : ℕ → ℕ) (p q : ℕ) :
     ∑ v, ind ((∀ k ∈ A, ¬ hv dg z k p v) ∧ ∀ k ∈ B, ¬ hv dg y k q v) = if p ∈ A ∨ q ∈ B then 0 else
       NN dg fun k => min (if k ∈ A ∧ k < p then z k else c k + 1) (if k ∈ B ∧ k < q then y k else c k + 1) := by
@@ -343,7 +327,6 @@ theorem nn1 (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) (A : Finset ℕ) (hA : A �
   unfold cut thr
   by_cases h1 : k ∈ A <;> by_cases h2 : k < p <;> simp [h1, h2]; omega
 
-/-- A permutation of the leaves that keeps all common levels. -/
 def Aut (σ : Equiv.Perm Lf) : Prop := ∀ x y, lv (σ x) (σ y) = lv x y
 
 variable {Z : Type}
@@ -372,7 +355,7 @@ set_option linter.unusedSectionVars false
 open Finset Polynomial
 abbrev Jb := ℕ ⊕ ℕ
 def DD (e : Lf) : Jb → Finset Lf := Sum.elim (Dk 0) (Dk e)
-/-- `I` cuts the leaves into disjoint sets. -/
+
 def Part (e : Lf) (I : Finset Jb) : Prop := ∀ x, (I.filter fun j => x ∈ DD e j).card = 1
 instance (e : Lf) (I : Finset Jb) : Decidable (Part e I) := inferInstanceAs (Decidable (∀ x, _))
 /-- Pieces: shared levels, then each side by levels or (`true`) as a whole. -/
@@ -404,7 +387,6 @@ theorem part_un {e : Lf} {I : Finset Jb} (h : Part e I) : I.biUnion (DD e) = uni
   have : k ∈ I.filter fun j => x ∈ DD e j := by rw [hk]; exact mem_singleton_self k
   exact mem_biUnion.mpr ⟨k, mem_filter.mp this⟩
 
-/-- Other signatures for a partition of the leaves. -/
 theorem FG_part {J : Type} [DecidableEq J] {D : J → Finset Lf} {I U : Finset J} (dj : (I : Set J).PairwiseDisjoint D) (un : I.biUnion D = univ) (hU : U ⊆ I) (w : Lf → ℕ) (b : ℕ) :
     FG D (fun x => (w x : ℤ)) U b = ev b (∏ j ∈ I, if j ∈ U then aP w (D j) - uP w (D j) else aP w (D j)) := by
   rw [FG_pol D w U b (dj.subset (by exact_mod_cast hU))]
@@ -446,15 +428,14 @@ theorem pw_sum {α β : Type} [DecidableEq α] [DecidableEq β] (S : Finset α) 
   · simp
   · beta_reduce; rw [toLeft_disjSum_toRight]
 
-/-! ### Polynomials of the blocks -/
 variable (w : Lf → ℕ) (e : Lf) (d : ℕ)
-/-- Shared levels: the levels in `A` stay incomplete. -/
+
 noncomputable def shP (A : Finset ℕ) : ℤ[X] := ∏ k ∈ range d, if k ∈ A then aP w (Dk 0 k) - uP w (Dk 0 k) else aP w (Dk 0 k)
-/-- One side: the levels in `A` stay incomplete. -/
+
 noncomputable def sdP (l : Lf) (A : Finset ℕ) : ℤ[X] := (∏ k ∈ Ioo d 4, if k ∈ A then aP w (Dk l k) - uP w (Dk l k) else aP w (Dk l k)) * aP w (Dk l 4)
-/-- One side: all levels complete, target leaf not drawn. -/
+
 noncomputable def sxP (l : Lf) : ℤ[X] := ∏ k ∈ Ioo d 4, uP w (Dk l k)
-/-- One side, also incomplete as a whole. -/
+
 noncomputable def swP (l : Lf) (S : Finset Lf) (A : Finset ℕ) : ℤ[X] := if A = ∅ then aP w S - uP w S else sdP w d l A
 
 theorem sg_sum (S : Finset ℕ) (f g : ℕ → ℤ[X]) : ∑ A ∈ S.powerset, (-1) ^ A.card * ∏ k ∈ S, (if k ∈ A then f k - g k else f k) = ∏ k ∈ S, g k := by
@@ -483,7 +464,7 @@ theorem sx_sum (l : Lf) (S : Finset Lf) (ha : aP w S = (∏ k ∈ Ioo d 4, aP w 
   ring
 end
 end P512G
-/-! # Other signatures for two target leaves -/
+
 namespace P512G
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -501,7 +482,7 @@ theorem side_prod {d : ℕ} (hd : d < 4) (l : Lf) {S : Finset Lf} (hS : (Ioc d 4
   rw [← hS, prod_biUnion (Dk_dj l _), Ioc_ins hd, prod_insert (by simp), mul_comm]
 
 variable (w : Lf → ℕ) {e : Lf}
-/-- **Other signatures, two leaves.** `u`: the side of `e` counts as a level of 0; `v`: the side of 0 as a level of `e`. -/
+
 theorem FG_blk (he : e ≠ 0) {As A B : Finset ℕ} (hs : As ⊆ range (lv 0 e)) (hA : A ⊆ Ioo (lv 0 e) 4) (hB : B ⊆ Ioo (lv 0 e) 4) (u v : Bool) (b : ℕ) :
     FG (DD e) (fun x => (w x : ℤ)) ((As ∪ ((if u then {lv 0 e} else ∅) ∪ A)).disjSum ((if v then {lv 0 e} else ∅) ∪ B)) b =
       ev b (shP w (lv 0 e) As * (if v then swP w (lv 0 e) 0 (Dk e (lv 0 e)) A else sdP w (lv 0 e) 0 A) *
@@ -576,7 +557,7 @@ theorem FG_blk (he : e ≠ 0) {As A B : Finset ℕ} (hs : As ⊆ range (lv 0 e))
   have nA : ∀ k ∈ A, d < k ∧ k < 4 := fun k hk => mem_Ioo.mp (hA hk)
   have nB : ∀ k ∈ B, d < k ∧ k < 4 := fun k hk => mem_Ioo.mp (hB hk)
   have nS : ∀ k ∈ As, k < d := fun k hk => mem_range.mp (hs hk)
-  -- the three kinds of pieces
+
   have pS : ∏ k ∈ range d, (if (Sum.inl k : Jb) ∈ U then aP w (DD e (.inl k)) - uP w (DD e (.inl k)) else aP w (DD e (.inl k))) = shP w d As := by
     refine prod_congr rfl fun k hk => ?_
     have hk := mem_range.mp hk
@@ -636,7 +617,7 @@ theorem FG_blk (he : e ≠ 0) {As A B : Finset ℕ} (hs : As ⊆ range (lv 0 e))
     rw [prod_union dS, pS, pL, pM]
 end
 end P512G
-/-! # Own signatures for two target leaves -/
+
 namespace P512G
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -644,16 +625,16 @@ open Finset Polynomial
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {c : ℕ → ℕ}
-/-- Larger digit of two words. -/
+
 def mxd (dg : V → ℕ → ℕ) (w y : V) (k : ℕ) : ℕ := max (dg w k) (dg y k)
-/-- Shared thresholds `τ`, then the levels `K` of the word `w`. -/
+
 def tt (c : ℕ → ℕ) (d : ℕ) (τ : ℕ → ℕ) (K : Finset ℕ) (z : ℕ → ℕ) (k : ℕ) : ℕ := if k < d then τ k else thr c K z k
-/-- Weight of one own signature at the shared levels; on one side (`S k`: weight of the leaves with `k` common levels). -/
+
 noncomputable def CC (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (d : ℕ) (S : ℕ → ℤ) (t : ℕ → ℕ) : ℤ := ∑ k ∈ range d, nv dg c t k * S k
 noncomputable def PH (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (d : ℕ) (S : ℕ → ℤ) (t : ℕ → ℕ) : ℤ := ∑ k ∈ Ioc d 4, nv dg c t k * S k
-/-- Weight of the leaves with `k` common levels. -/
+
 def SW (w : Lf → ℤ) (l : Lf) (k : ℕ) : ℤ := ∑ x ∈ Dk l k, w x
-/-- The obligations of two targets. -/
+
 def h2 (dg : V → ℕ → ℕ) (d : ℕ) (e : Lf) (w y : V) : Jb → Lf → V → Prop :=
   Sum.elim (fun k x v => hv dg (fun k => if k < d then mxd dg w y k else dg w k) k (lv 0 x) v) fun k x v => hv dg (dg y) k (lv e x) v
 
@@ -662,7 +643,7 @@ theorem cov_two {Z : Type} (M : Finset Z) {e : Lf} (he : e ≠ 0) (w y : V) (r :
   have T := lv_three e he
   have hd := d_lt e he
   generalize lv 0 e = d at *
-  -- a shared level looks the same from both leaves
+
   have sh : ∀ (z : ℕ → ℕ) k, k < d → ∀ x (u : V), hv dg z k (lv 0 x) u ↔ hv dg z k (lv e x) u := fun z k hk x u => by
     unfold hv; have := T x; constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨by omega, ?_⟩ <;> rcases h2 with h2 | h2 <;> first | exact Or.inr h2 | (left; omega)
   have sD : ∀ k < d, ∀ x, x ∈ Dk 0 k ↔ x ∈ Dk e k := fun k hk x => by rw [mem_Dk, mem_Dk]; have := T x; omega
@@ -705,7 +686,6 @@ theorem cov_two {Z : Type} (M : Finset Z) {e : Lf} (he : e ≠ 0) (w y : V) (r :
       · exact Or.inr fun x hx => h x ((sD k hkd x).mpr hx)
     · exact H (.inr k) (by simp at hk ⊢; omega)
 
-/-- **Weight of one own signature** for the open obligations `As ∪ u ∪ A` (leaf 0) and `v ∪ B` (leaf `e`). -/
 theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0) (w y : V) (wt : Lf → ℤ) {As A B : Finset ℕ} (hs : As ⊆ range (lv 0 e)) (hA : A ⊆ Ico (lv 0 e) 4)
     (hB : B ⊆ Ico (lv 0 e) 4) : ∑ x, nn (h2 dg (lv 0 e) e w y) ((As ∪ A).disjSum B) x * wt x =
       CC dg c (lv 0 e) (SW wt 0) (thr c As (mxd dg w y)) +
@@ -737,7 +717,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
   have cz : ∀ k < 4, z k ≤ c k := hz
   have cy : ∀ k < 4, dg y k ≤ c k := fun k hk => hdg y k hk
   have cw : ∀ k < 4, dg w k ≤ c k := fun k hk => hdg w k hk
-  -- shared leaves
+
   have k1 : ∀ k < d, ∀ x ∈ Dk 0 k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = nv dg c (thr c As (mxd dg w y)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hq : lv e x = k := by have := T x; omega
@@ -761,7 +741,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
       simp only [z, h2, if_true] at this
       by_cases h3 : i ∈ As <;> simp [h1, h2, h3, n1, n2, z]; omega
     · simp [h1]
-  -- side of 0
+
   have k2 : ∀ k ∈ Ioc d 4, ∀ x ∈ Dk 0 k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = if d ∈ B then 0 else nv dg c (tt c d (thr c As (mxd dg w y)) A (dg w)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hk := mem_Ioc.mp hk
@@ -792,7 +772,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
       · have n1 : i ∉ As := fun h => by have := mS i h; omega
         by_cases h3 : i ∈ A <;> simp [h1, h2, h3, n1, z]; omega
     · simp [h1, n2]
-  -- side of `e`
+
   have k3 : ∀ k ∈ Ioc d 4, ∀ x ∈ Dk e k, nn (h2 dg d e w y) ((As ∪ A).disjSum B) x = if d ∈ A then 0 else nv dg c (tt c d (thr c As (mxd dg w y)) B (dg y)) k := fun k hk x hx => by
     have hx := mem_Dk.mp hx
     have hk := mem_Ioc.mp hk
@@ -844,7 +824,7 @@ theorem own_two (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {e : Lf} (he : e ≠ 0)
   rw [f1, f2, f3, add_assoc]
 end
 end P512G
-/-! # Two target leaves: the whole sum -/
+
 namespace P512G
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -858,10 +838,8 @@ theorem ev_sg (b n : ℕ) (P : ℤ[X]) : ev b ((-1) ^ n * P) = (-1) ^ n * ev b P
   | zero => simp
   | succ n ih => rw [pow_succ, pow_succ, show (-1 : ℤ[X]) ^ n * -1 * P = -((-1) ^ n * P) by ring, map_neg, ih]; ring
 
-/-- Covered (words of the own signatures, two target words). -/
 noncomputable def cn2 {Z : Type} [DecidableEq Z] (dg : V → ℕ → ℕ) (M : Finset Z) (l m : Lf) (r : Z → Lf) : ℤ := ∑ v : M → V, ∑ w, ∑ y, ind (cov dg M (dg w) l r v) * ind (cov dg M (dg y) m r v)
 
-/-- Own signatures with both sides free; only side `l` (the other one is an open level of `l`). -/
 noncomputable def O0 (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (e : Lf) (wt : Lf → ℤ) (As A B : Finset ℕ) (a : ℕ) : ℤ := ∑ w, ∑ y, (CC dg c (lv 0 e) (SW wt 0) (thr c As (mxd dg w y)) +
   (PH dg c (lv 0 e) (SW wt 0) (tt c (lv 0 e) (thr c As (mxd dg w y)) A (dg w)) + PH dg c (lv 0 e) (SW wt e) (tt c (lv 0 e) (thr c As (mxd dg w y)) B (dg y)))) ^ a
 noncomputable def O1 (dg : V → ℕ → ℕ) (c : ℕ → ℕ) (e l : Lf) (wt : Lf → ℤ) (As A : Finset ℕ) (a : ℕ) : ℤ := ∑ w, ∑ y, (CC dg c (lv 0 e) (SW wt 0) (thr c As (mxd dg w y)) +
@@ -874,7 +852,6 @@ theorem FG_blk' (w : Lf → ℕ) {e : Lf} (he : e ≠ 0) {As A B : Finset ℕ} (
       ev b (shP w (lv 0 e) As * (if v then swP w (lv 0 e) 0 (Dk e (lv 0 e)) A else sdP w (lv 0 e) 0 A) *
         if u then swP w (lv 0 e) e (Dk 0 (lv 0 e)) B else sdP w (lv 0 e) e B) := FG_blk w he hs hA hB u v b
 
-/-- **Two target leaves**: the sum over all outcomes. -/
 theorem two_sem (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) {e : Lf} (he : e ≠ 0) (wt : Lf → ℕ) :
     ∑ r : Z → Lf, cn2 dg M 0 e r * ∏ i, (wt (r i) : ℤ) = ∑ As ∈ (range (lv 0 e)).powerset, (-1) ^ As.card *
       ((∑ A ∈ (Ioo (lv 0 e) 4).powerset, ∑ B ∈ (Ioo (lv 0 e) 4).powerset, (-1) ^ (A.card + B.card) * (O0 dg c e (fun x => (wt x : ℤ)) As A B M.card *
@@ -912,7 +889,7 @@ theorem two_sem (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] 
   rw [sw, pw_sum, show range 4 = range (lv 0 e) ∪ Ico (lv 0 e) 4 by ext; simp; omega, pw_union (disjoint_left.mpr fun k h h' => by simp at h h'; omega)]
   refine sum_congr rfl fun As hAs => ?_
   have hAs := mem_powerset.mp hAs
-  -- one term for each set of open levels
+
   have tm : ∀ A ⊆ Ioo (lv 0 e) 4, ∀ B ⊆ Ioo (lv 0 e) 4, ∀ u v : Bool, ∑ w, ∑ y, (-1 : ℤ) ^ ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)).card *
       ((∑ x, nn (h2 dg (lv 0 e) e w y) ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)) x * (wt x : ℤ)) ^ M.card *
         FG (DD e) (fun x => (wt x : ℤ)) ((As ∪ (sb (lv 0 e) u ∪ A)).disjSum (sb (lv 0 e) v ∪ B)) (Fintype.card Z - M.card)) =
@@ -950,7 +927,7 @@ theorem two_sem (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : Type} [Fintype Z] 
   simp_rw [sum_add_distrib]
   rw [tm' false false, tm' false true, tm' true false, tm' true true]
   simp only [sb, Bool.false_eq_true, if_false, if_true, empty_union, add_zero, zero_add]
-  -- sums over the levels of a side that counts as a whole
+
   have c10 : ∀ P : ℤ[X], ∑ B ∈ (Ioo (lv 0 e) 4).powerset, (-1) ^ B.card * ev (Fintype.card Z - M.card) (P * swP wt (lv 0 e) e (Dk 0 (lv 0 e)) B) =
       ev (Fintype.card Z - M.card) (P * sxP wt (lv 0 e) e) := fun P => by
     rw [← sXe, mul_sum, map_sum]

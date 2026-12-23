@@ -1,24 +1,10 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedCircuit
 
-/-!
-# Framing: a query names its site (`RedFrame.lean`)
-
-Different sites make different queries, and every kind of query names its address and inputs: `frame` (first call of a site), `repFrame`
-(second call of a doubled node), `prfFrame`, `prfMsgFrame`, `hMsgFrame`, `wotsFrame`. Each decoder is "the only preimage, if there is
-one", so it needs an injectivity lemma and nothing else.
-
-`circuitOverlay` is a hash function with planted circuit values and planted PRF answers; `SiteAgrees` and `PrfAgrees` say that a hash has
-them. How PRF answers give the chain starts `v.st` is not part of either.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-! ### Address of a site -/
-
-/-- Header fields of a circuit query: kind, layer, second word, two indices, step. -/
 structure Addr where
   kind : Nat
   layer : Nat
@@ -55,7 +41,6 @@ theorem arity_le (s : Site) : arity s ≤ 22 := by
 theorem arity_fits (s : Site) : 2 + 2 * arity s ≤ 8 * siteBlocks s := by
   cases s <;> first | (have := htL_le ‹Fin 4›.val; change 2 + 2 * htL _ ≤ 48; omega) | exact (by decide : 4 ≤ 8) | exact (by decide : 6 ≤ 8)
 
-/-- The query of a site is the circuit query at its address. -/
 theorem siteQuery_eq (s : Site) (xs : List Node) (hx : xs.length = arity s) : siteQuery s xs =
     wireCircuit (siteBlocks s) (siteBlocks_pos s) (siteAddr s).kind (siteAddr s).layer (siteAddr s).w1 (siteAddr s).i1 (siteAddr s).i2
       (siteAddr s).step xs := by
@@ -98,7 +83,6 @@ private theorem w1_inj {p q : PosN} {a b : Nat} (ha : a < 2 ^ 16) (hb : b < 2 ^ 
   have e := bgsWord1_inj (p.isLt.trans (by decide)) (q.isLt.trans (by decide)) (by decide) (by decide) ha hb h
   exact ⟨Fin.ext e.1, e.2.2⟩
 
-/-- **Different sites have different addresses.** -/
 theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
   cases s <;> cases t <;> simp only [siteAddr, Addr.mk.injEq] at h <;> first | exact absurd h.1 (by decide) | skip
   case bgsGuard.bgsGuard p o x s p' o' x' s' =>
@@ -145,16 +129,12 @@ theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
     obtain rfl := Fin.ext hl
     obtain rfl := Fin.ext ht; obtain rfl := Fin.ext hk; obtain rfl := Fin.ext hi; rfl
 
-/-! ### Different sites make different queries -/
-
-/-- The header gives its fields back, whatever the node bits are. -/
 theorem packHdr0_mod {t k l i j s h t' k' l' i' j' s' h' : Nat} (e : packHdr0 t k l i j s h = packHdr0 t' k' l' i' j' s' h') :
     k % 16 = k' % 16 ∧ l % 16 = l' % 16 ∧ i % 4096 = i' % 4096 ∧ j % 32 = j' % 32 ∧ s % 128 = s' % 128 := by
   have e := congrArg BitVec.toNat e
   simp only [packHdr0, BitVec.toNat_ofNat] at e
   omega
 
-/-- A circuit query determines its address, also against a query with another number of inputs. -/
 theorem wireCircuit_addr {b b' : Nat} {hb : 1 ≤ b} {hb' : 1 ≤ b'} {a a' : Addr} {xs ys : List Node} (ha : a.Ok) (ha' : a'.Ok)
     (h : wireCircuit b hb a.kind a.layer a.w1 a.i1 a.i2 a.step xs = wireCircuit b' hb' a'.kind a'.layer a'.w1 a'.i1 a'.i2 a'.step ys) :
     a = a' := by
@@ -170,7 +150,6 @@ theorem wireCircuit_addr {b b' : Nat} {hb : 1 ≤ b} {hb' : 1 ≤ b'} {a a' : Ad
   simp only [Addr.mk.injEq] at *
   refine ⟨?_, ?_, h1, ?_, ?_, ?_⟩ <;> omega
 
-/-- **Different sites make different queries, and a site's query determines its inputs.** -/
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = arity s) (hy : ys.length = arity t)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys := by
   rw [siteQuery_eq s xs hx, siteQuery_eq t ys hy] at h
@@ -180,7 +159,6 @@ theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = arity s
   exact ⟨rfl, (wireCircuit_inj (hs.kind.trans (by decide)) (hs.kind.trans (by decide)) hs.layer hs.layer hs.w1 hs.w1 hs.i1 hs.i1 hs.i2 hs.i2
     hs.step hs.step (hx.trans hy.symm) (by omega) (by rw [hx]; exact arity_fits s) h).2.2.2.2.2.2.2⟩
 
-/-- A second call names its site, its number and the first answer. -/
 theorem siteRepQuery_inj {s t : Site} {i j : Nat} {x y : BitVec 256} (hi : i < siteExtra s) (hj : j < siteExtra t)
     (h : siteRepQuery s i x = siteRepQuery t j y) : s = t ∧ i = j ∧ x = y := by
   have h1 := siteExtra_le s; have h2 := siteExtra_le t
@@ -191,16 +169,12 @@ theorem siteRepQuery_inj {s t : Site} {i j : Nat} {x y : BitVec 256} (hi : i < s
     obtain ⟨e1, e2, e3, e4, e5, e6⟩ := wireHRep_inj o.layer o'.layer o.w1 o'.w1 o.i1 o'.i1 o.i2 o'.i2 (by omega) (by omega) h
     exact ⟨siteAddr_inj (Addr.mk.injEq .. ▸ ⟨rfl, e1, e2, e3, e4, rfl⟩), e5, e6⟩
 
-/-- A first call is never a second call. -/
 theorem siteQuery_ne_siteRepQuery (s t : Site) (xs : List Node) (i : Nat) (x : BitVec 256) : siteQuery s xs ≠ siteRepQuery t i x := by
   cases s <;> cases t <;> exact wireCircuit_ne_wireRep (hb := by decide) (by decide) (by decide)
-
-/-! ### Decoders -/
 
 section
 attribute [local instance 10] Classical.propDecidable
 
-/-- The preimage of `q` under `f` among the arguments with `P`, if there is one. -/
 noncomputable def decodeBy {α : Type} (P : α → Prop) (f : α → Query) (q : Query) : Option α :=
   if h : ∃ a, P a ∧ f a = q then some h.choose else none
 
@@ -219,7 +193,6 @@ theorem decodeBy_none {α : Type} {P : α → Prop} {f : α → Query} {q : Quer
 
 end
 
-/-- Site and inputs of a first call. -/
 noncomputable def frame : Query → Option (Site × List Node) := decodeBy (fun a => a.2.length = (parents a.1).length) fun a => siteQuery a.1 a.2
 
 theorem frame_siteQuery (s : Site) (xs : List Node) (h : xs.length = (parents s).length) : frame (siteQuery s xs) = some (s, xs) :=
@@ -236,7 +209,6 @@ theorem frame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : frame q
   | none => rfl
   | some r => exact absurd (queryTag_of_frame hf) h
 
-/-- Site, call number and previous answer of a later call. -/
 noncomputable def repFrame : Query → Option (Site × Nat × BitVec 256) := decodeBy (fun a => a.2.1 < siteExtra a.1) fun a => siteRepQuery a.1 a.2.1 a.2.2
 
 theorem repFrame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) (h : i < siteExtra s) : repFrame (siteRepQuery s i x) = some (s, i, x) :=
@@ -253,9 +225,6 @@ theorem repFrame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : repF
 theorem frame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : frame (siteRepQuery s i x) = none :=
   decodeBy_none fun a _ => siteQuery_ne_siteRepQuery a.1 s a.2 i x
 
-/-! ### PRF calls -/
-
-/-- PRF calls: two guard chain starts each, or call `c` of the starts of leaf group `g`. -/
 inductive PrfCall where
   | guard (pos : PosN) (owner : Fin 512) (pair : Fin 2)
   | ht (l : Fin 4) (tree : TreeN l.val) (g : Fin (nGrps l.val)) (c : Fin (grpCalls l.val g.val))
@@ -268,7 +237,6 @@ def prfQuery (sk : BitVec 128) : PrfCall → Query
 theorem grpCalls_le (l g : Nat) : grpCalls l g ≤ 5 := by unfold grpCalls grpLeaves; omega
 theorem nGrps_le (l : Nat) : nGrps l ≤ 240 := by have := (htN_bounds l).2; unfold nGrps; omega
 
-/-- A PRF query names its key and its call. -/
 theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' ∧ a = b := by
   have e1 := fun (l : Fin 4) (g : Fin (nGrps l.val)) => (lt_of_lt_of_le g.isLt (nGrps_le l.val)).trans (by decide : 240 < 4096)
   have e2 := fun (l g : Nat) (c : Fin (grpCalls l g)) => (lt_of_lt_of_le c.isLt (grpCalls_le l g)).trans (by decide : 5 < 32)
@@ -295,22 +263,17 @@ theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = 
 theorem queryTag_prfQuery (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by
   cases a <;> exact queryTag_wirePrf _ _ _ _ _ _
 
-/-- PRF call that `q` makes with key `sk`. -/
 noncomputable def prfFrame (sk : BitVec 128) : Query → Option PrfCall := decodeBy (fun _ => True) (prfQuery sk)
 theorem prfFrame_prfQuery (sk : BitVec 128) (a : PrfCall) : prfFrame sk (prfQuery sk a) = some a :=
   decodeBy_eq (fun _ _ _ _ e => (prfQuery_inj e).2) trivial
 theorem prfQuery_of_prfFrame {sk : BitVec 128} {q : Query} {a : PrfCall} (h : prfFrame sk q = some a) : q = prfQuery sk a := (decodeBy_spec h).2.symm
 
-/-- Key and call of a PRF query, without knowing the key. -/
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
 theorem prfAny_prfQuery (sk : BitVec 128) (a : PrfCall) : prfAny (prfQuery sk a) = some (sk, a) :=
   decodeBy_eq (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2) (a := (sk, a)) (fun _ _ _ _ e => Prod.ext_iff.2 (prfQuery_inj e)) trivial
 theorem prfAny_of_prfFrame {sk : BitVec 128} {q : Query} {a : PrfCall} (h : prfFrame sk q = some a) : prfAny q = some (sk, a) := by
   rw [prfQuery_of_prfFrame h]; exact prfAny_prfQuery sk a
 
-/-! ### Salt PRF, message digest, counter search -/
-
-/-- Key and message of a salt PRF query. -/
 noncomputable def prfMsgFrame : Query → Option (BitVec 128 × Message) := decodeBy (fun _ => True) fun a => wirePrfMsg a.1 a.2
 theorem prfMsgFrame_wirePrfMsg (sk : BitVec 128) (m : Message) : prfMsgFrame (wirePrfMsg sk m) = some (sk, m) :=
   decodeBy_eq (f := fun a : BitVec 128 × Message => wirePrfMsg a.1 a.2) (a := (sk, m)) (fun _ _ _ _ e => Prod.ext_iff.2 (wirePrfMsg_inj e)) trivial
@@ -326,7 +289,6 @@ theorem wireHMsg_of_hMsgFrame {q : Query} {r : RVal} {m : Message} (h : hMsgFram
 theorem queryTag_of_hMsgFrame {q : Query} {a : RVal × Message} (h : hMsgFrame q = some a) : queryTag q = TAG_H_MSG := by
   rw [wireHMsg_of_hMsgFrame h]; exact queryTag_wireHMsg _ _
 
-/-- Counter query of leaf `w` for the pair `lt, rt`. -/
 def wotsQuery (w : WotsLeaf) (ctr : Nat) (lt rt : Node) : Query := wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
 theorem wotsQuery_mod (w : WotsLeaf) (ctr : Nat) (lt rt : Node) : wotsQuery w (ctr % 2 ^ 24) lt rt = wotsQuery w ctr lt rt := by
   unfold wotsQuery wireHWots; rw [Nat.mod_mod]
@@ -350,9 +312,6 @@ theorem wotsQuery_of_wotsFrame {q : Query} {w : WotsLeaf} {c : Nat} {lt rt : Nod
 theorem queryTag_of_wotsFrame {q : Query} {a : WotsLeaf × Nat × Node × Node} (h : wotsFrame q = some a) : queryTag q = TAG_H_WOTS := by
   rw [(wotsQuery_of_wotsFrame h).1]; exact queryTag_wireHWots _ _ _ _ _ _
 
-/-! ### Planted circuit -/
-
-/-- Hash `h` gives the circuit values `v` on the honest inputs. -/
 structure SiteAgrees (h : Hash) (v : CircuitVals) : Prop where
   site : ∀ s, h (canonicalQuery v s) = callAns v s 0
   rep : ∀ s i, i < siteExtra s → h (siteRepQuery s i (callAns v s i)) = callAns v s (i + 1)
@@ -361,13 +320,11 @@ theorem SiteAgrees.repVal_eq {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) 
     ∀ i, i ≤ siteExtra s → repVal h (siteRepQuery s) i (h (canonicalQuery v s)) = callAns v s i
   | 0, _ => ha.site s
   | i + 1, hi => by rw [repVal_succ, ha.repVal_eq s i (by omega), ha.rep s i hi]
-/-- The calls of site `s` end in `v.av s`. -/
+
 theorem SiteAgrees.siteVal {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) (s : Site) :
     repVal h (siteRepQuery s) (siteExtra s) (h (canonicalQuery v s)) = v.av s := by rw [ha.repVal_eq s _ le_rfl, callAns_last]
 theorem SiteAgrees.single {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v) {s : Site} (hs : siteExtra s = 0) :
     h (canonicalQuery v s) = v.av s := (ha.site s).trans (callAns_zero_of_single v hs)
-
-/-! ### Finite types -/
 
 theorem finite_site : Finite Site := by
   refine Finite.of_injective (β := Fin 8 × Fin 16 × Fin (2 ^ 64) × Fin 4096 × Fin 32 × Fin 128) (fun s => have o := siteAddr_ok s

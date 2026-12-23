@@ -2,18 +2,6 @@
 import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 import ShrincsGolfCandidate.S2795.Machine.Lay
 
-/-!
-# 2,790 RV64IM Verification Framework (`Base.lean`)
-
-Provides:
-1. `hashCalls`, `AllQueriesBounded`, `ExecCost`, `ExecSim`, and `SimRun` lockstep bisimulation.
-2. PC-independent code relocation (`CodeAt`, `pcIndep`, `symRun_reloc`, `pathRun_reloc`,
-   `Steps.of_ret`, `Steps.of_jal_ra`, `Steps.of_lbu`, `Steps.of_sb`).
-3. BitVec, byte, and `Node` (`chainNodeOf`, `step1NodeOf`, `merkleNodeOf`) arithmetic helpers.
-4. Frame predicates (`RegsPreserved`, `MemEqOutside`) and `writeHash` / `readBuffer` /
-   `hashInput` ↔ `Wire.mkQuery` / `initialState` loading bridges.
--/
-
 namespace ShrincsGolfCandidate.S2795.Machine.Base
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -27,11 +15,6 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-/-! ============================================================================
-    SECTION 1: Hash Counting, `AllQueriesBounded`, `ExecCost`, `ExecSim`, `SimRun`
-    ============================================================================ -/
-
-/-- Number of oracle queries (calls, regardless of block length) made under deterministic `h`. -/
 def hashCalls (h : Hash) : {α : Type} → OracleComp HashSpec α → Nat
   | _, oa => OracleComp.construct (fun _ => 0) (fun q _ k => 1 + k (h q)) oa
 
@@ -329,8 +312,6 @@ theorem SimRun0.halt {image : Image} {s : MachineState} {α : Type}
   apply ExecSim.pure
   simpa [Execution.charge, Nat.add_zero] using hr
 
---NEW
-/-- Every leaf of `oa`, under all answers, satisfies `Q`. -/
 def PathInv {α : Type} (Q : α → Prop) (oa : OracleComp HashSpec α) : Prop := OracleComp.construct Q (fun _ _ next => ∀ v, next v) oa
 
 theorem PathInv.bind_split {α β : Type} {Q : β → Prop} {f : α → OracleComp HashSpec β} {oa : OracleComp HashSpec α}
@@ -354,13 +335,11 @@ theorem PathInv.congr {α β : Type} {f g : α → OracleComp HashSpec β} {oa :
   | pure a => rw [pure_bind, pure_bind]; exact h
   | query_bind q k ih => rw [bind_assoc, bind_assoc]; exact bind_congr fun v => ih v (h v)
 
-/-- `a` is a possible result of `oa`. -/
 def Out {α : Type} (oa : OracleComp HashSpec α) (a : α) : Prop := ∀ Q, PathInv Q oa → Q a
 theorem Out.bind {α β : Type} {oa : OracleComp HashSpec α} {f : α → OracleComp HashSpec β} {a : α} {b : β} (ha : Out oa a) (hb : Out (f a) b) :
     Out (oa >>= f) b := fun Q h => hb Q (ha _ h.bind_split)
 theorem Out.pure {α : Type} (a : α) : Out (pure a : OracleComp HashSpec α) a := fun _ h => h
 
-/-- All results are possible results. -/
 theorem Out.all {α : Type} (oa : OracleComp HashSpec α) : PathInv (Out oa) oa := by
   induction oa using OracleComp.inductionOn with
   | pure a => exact Out.pure a
@@ -455,10 +434,6 @@ theorem SimRun.halt {image : Image} {s : MachineState} {α : Type}
           cycles := c.cycles + 1,
           compressions := c.blocks } a c.blocks c.calls) :
     ExecSim R (Riscv.execute image fuel s) ideal := SimRun0.halt hrun hfuel fun t a c hp hs => hhalt t a c hp.1 hs
-
-/-! ============================================================================
-    SECTION 2: PC-Independent Relocation and Single-Instruction Steppers
-    ============================================================================ -/
 
 theorem CodeAt.self (code : List (BitVec 32)) (h : 0x1000 + 4 * code.length < 2 ^ 64) :
     CodeAt ⟨code, []⟩ 0x1000#64 code :=
@@ -727,10 +702,6 @@ theorem Steps.of_sb {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : Bi
     simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
 
-/-! ============================================================================
-    SECTION 3: BitVec, Byte, and `Node` Arithmetic Helpers
-    ============================================================================ -/
-
 theorem nat_lor_eq_add_of_shift {a b k : Nat} (ha : a < 2 ^ k) :
     (a ||| (b <<< k)) = a + b * 2 ^ k := by
   rw [Nat.shiftLeft_eq]
@@ -839,12 +810,10 @@ theorem rv64_divu_toNat (w d : Word) (hd : d ≠ 0#64) :
   have hne : (d == 0#64) = false := beq_false_of_ne hd
   rw [hne]; simp only [Bool.false_eq_true, ↓reduceIte, BitVec.toNat_udiv]
 
-/-- Helper: split `n % (2^a * 2^b) = n % 2^a + (n / 2^a % 2^b) * 2^a`. -/
 private theorem nat_mod_pow_add (n a b : Nat) :
     n % 2 ^ (a + b) = n % 2 ^ a + (n / 2 ^ a % 2 ^ b) * 2 ^ a := by
   rw [pow_add, Nat.mod_mul, Nat.mul_comm]
 
-/-- Generic 121-bit + top-radix (`H ∈ {132, 134}`) node decomposition matching `hout_node_c1`. -/
 theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256) :
     let nd : Node := BitVec.ofNat 129
       ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
@@ -1005,8 +974,6 @@ theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
     linarith
   · rw [merkle_hiBit_zero (inMerkle_merkleNodeOf e ans)]
 
-/-! ### Byte extraction and update helpers -/
-
 theorem extractByte_getLsbD (w : Word) (pos i : Nat) :
     (extractByte w pos).getLsbD i = (decide (i < 8) && w.getLsbD (pos * 8 + i)) := by
   unfold extractByte
@@ -1075,10 +1042,6 @@ theorem getByte_setByte_ne (s : MachineState) (a a' : Word) (b : BitVec 8) (hne 
 theorem getMem_setByte_ne (s : MachineState) (a : Word) (b : BitVec 8) (wa : Word)
     (hne : wa ≠ alignToDword a) : (s.setByte a b).getMem wa = s.getMem wa := by
   simp [MachineState.setByte, MachineState.getMem_setMem_ne hne]
-
-/-! ============================================================================
-    SECTION 4: `RegsPreserved`, `MemEqOutside`, `writeHash`, `readBuffer`, `initialState`
-    ============================================================================ -/
 
 def RegsPreserved (clobbered : List Reg) (s t : MachineState) : Prop :=
   ∀ r : Reg, r ∉ clobbered → t.getReg r = s.getReg r

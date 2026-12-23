@@ -1,20 +1,11 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedFieldGen
 
-/-!
-# Almost uniform maps (`RedBiasGen.lean`)
-
-`Near φ K`: no value of `φ a`, `a` uniform, is more than `K` times as likely as under the uniform law. Then every event and every
-expectation grows by at most the factor `K` (`Near.ev_le`, `Near.event_le`, `Near.bind_le`). Factors multiply over independent
-parts (`Near.pi`). Base-`p` digits of a uniform number below `N` are `Near` with factor `1 + p ^ n / N` (`near_digits`).
--/
-
 namespace ShrincsGolfCandidate.S2795.Red.Gen
 
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped BigOperators ENNReal
 
-/-- The uniform law on `A`, mapped by `φ`, is at most `K` times the uniform law on `C`. -/
 def Near {A C : Type} (φ : A → C) (K : ℝ≥0∞) : Prop := ∀ c, (Nat.card {a // φ a = c} : ℝ≥0∞) * Nat.card C ≤ K * Nat.card A
 
 section
@@ -22,7 +13,6 @@ variable {A C : Type} {φ : A → C} {K : ℝ≥0∞}
 
 theorem Near.mono {K' : ℝ≥0∞} (h : Near φ K) (hK : K ≤ K') : Near φ K' := fun c => (h c).trans (mul_le_mul_left hK _)
 
-/-- **Expectations** grow by at most `K`. -/
 theorem Near.ev_le [SampleableType A] [SampleableType C] (h : Near φ K) (f : C → ℝ≥0∞) :
     expectedValue ($ᵗ A) (fun a => f (φ a)) ≤ K * expectedValue ($ᵗ C) f := by
   have := Fintype.ofFinite A; have := Fintype.ofFinite C
@@ -49,7 +39,6 @@ theorem Near.ev_le [SampleableType A] [SampleableType C] (h : Near φ K) (f : C 
 theorem Near.comp_equiv {B : Type} (h : Near φ K) (e : B ≃ A) : Near (fun b => φ (e b)) K := fun c => by
   rw [Nat.card_congr (e.subtypeEquiv (q := fun a => φ a = c) fun _ => Iff.rfl), Nat.card_congr e]; exact h c
 
-/-- An independent part that is kept as it is costs nothing. -/
 theorem Near.keep (h : Near φ K) (B : Type) : Near (fun x : B × A => (x.1, φ x.2)) K := fun c => by
   have e : {x : B × A // (x.1, φ x.2) = c} ≃ {a // φ a = c.2} :=
     { toFun := fun x => ⟨x.1.2, congrArg Prod.snd x.2⟩
@@ -59,7 +48,6 @@ theorem Near.keep (h : Near φ K) (B : Type) : Near (fun x : B × A => (x.1, φ 
   rw [Nat.card_congr e, Nat.card_prod, Nat.card_prod, Nat.cast_mul, Nat.cast_mul, mul_left_comm, mul_left_comm K]
   exact mul_le_mul_right (h c.2) _
 
-/-- **Independent parts**: the factors multiply. -/
 theorem Near.pi {G : Type} [Fintype G] {A C : G → Type} {φ : (g : G) → A g → C g} {K : ℝ≥0∞} (h : ∀ g, Near (φ g) K) :
     Near (fun (a : (g : G) → A g) g => φ g (a g)) (K ^ Fintype.card G) := fun c => by
   have e : {a : (g : G) → A g // (fun g => φ g (a g)) = c} ≃ ((g : G) → {a : A g // φ g a = c g}) :=
@@ -69,8 +57,6 @@ theorem Near.pi {G : Type} [Fintype G] {A C : G → Type} {φ : (g : G) → A g 
   exact Finset.prod_le_prod' fun g _ => h g (c g)
 end
 
-/-! ### Digits of a uniform number -/
-
 theorem mod_pow_eq_of_digits {p : Nat} [Fact p.Prime] {X Y : Nat} : ∀ {n : Nat}, digits p n X = digits p n Y → X % p ^ n = Y % p ^ n
   | 0, _ => by simp only [pow_zero, Nat.mod_one]
   | n + 1, h => by
@@ -79,7 +65,6 @@ theorem mod_pow_eq_of_digits {p : Nat} [Fact p.Prime] {X Y : Nat} : ∀ {n : Nat
     simp only [digits, Fin.val_last] at h2
     rw [Nat.mod_pow_succ, Nat.mod_pow_succ, mod_pow_eq_of_digits h1, h2]
 
-/-- `n` digits of a uniform number below `N` (given by `j`), if `p ^ n * R ≤ N`: factor `1 + 1 / R`. -/
 theorem near_digits {A : Type} [Finite A] (p n R : Nat) [hp : Fact p.Prime] (j : A → Nat) (hj : Function.Injective j)
     (hN : ∀ a, j a < Nat.card A) (hR : 0 < R) (hb : p ^ n * R ≤ Nat.card A) : Near (fun a => digits p n (j a)) (1 + (R : ℝ≥0∞)⁻¹) := fun c => by
   have hM : 0 < p ^ n := pow_pos hp.out.pos n
@@ -100,7 +85,6 @@ theorem near_digits {A : Type} [Finite A] (p n R : Nat) [hp : Fact p.Prime] (j :
   calc (Nat.card {a // digits p n (j a) = c} : ℝ≥0∞) * (p ^ n : ℕ) ≤ (Nat.card A : ℝ≥0∞) + (p ^ n : ℕ) := by exact_mod_cast h2
     _ ≤ _ := by gcongr
 
-/-- `(1 + 1 / R) ^ m ≤ 1 + 1 / T` if `2 m T ≤ R`. -/
 theorem one_add_inv_pow_le {R T : Nat} (hT : 0 < T) (m : Nat) (h : 2 * m * T ≤ R) (hR : 0 < R) :
     (1 + (R : ℝ≥0∞)⁻¹) ^ m ≤ 1 + (T : ℝ≥0∞)⁻¹ := by
   have hR' : (0 : ℝ) < R := by exact_mod_cast hR

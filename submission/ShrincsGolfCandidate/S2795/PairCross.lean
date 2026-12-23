@@ -5,7 +5,6 @@ import Mathlib.Algebra.BigOperators.Fin
 namespace P512X
 open Finset
 
-/-- Number of signatures at leaf `l`. -/
 def hits {α : Type*} [DecidableEq α] {n : ℕ} (r : Fin n → α) (l : α) : ℕ := ∑ i, if r i = l then 1 else 0
 
 theorem hits_cons {α : Type*} [DecidableEq α] {n : ℕ} (a : α) (r : Fin n → α) (l : α) :
@@ -26,7 +25,6 @@ theorem sum_two {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l ≠
     have := Finset.card_le_univ ({l, m} : Finset α); rwa [card_pair h] at this
   rw [Nat.sub_sub, Nat.cast_sub this]; push_cast; ring
 
-/-- Hit counts at two different leaves are negatively associated. -/
 theorem hits_neg {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l ≠ m) (n : ℕ) :
     ∀ F G : ℕ → ℚ, Monotone F → Monotone G →
       (Fintype.card α : ℚ) ^ n * ∑ r : Fin n → α, F (hits r l) * G (hits r m) ≤

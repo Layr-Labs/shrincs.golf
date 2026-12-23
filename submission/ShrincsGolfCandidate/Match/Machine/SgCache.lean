@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours): `Release.code` calls shared `memcpySub` @ `0x1410` (`moveCallCode`), `saved`/`release_run` +3 steps, `preCycles` 13,592,238.
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours)
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
@@ -430,11 +431,14 @@ theorem save_retry {i : Nat} {q : VT × VT} (hi : i ≤ REJ_CAP) (hl : l < 3)
     (by decide) al (Or.inl (by omega)) (by unfold MEMORY_BYTES; omega) up
   exact ⟨_,run,pos,regs,fr,pair (by omega) cp h⟩
 
+def prepH5 : List (BitVec 32) := [0x00759593#32,0x0075d593#32,0x0500006f#32]
+def moveCallCode : List (BitVec 32) :=
+  [0xae0fd0ef#32,0x0100006f#32] ++ prepH5
 def gate : List (BitVec 32) := [0x00051863#32]
 def fail : List (BitVec 32) := [0x00100513#32,0x00100293#32,0x00000073#32]
 def args : List (BitVec 32) := [0x00060537#32,0x000205b7#32,0x00068637#32]
 def setup : List (BitVec 32) := [0x00010337#32,0x000183b7#32,0x06838393#32]
-def code := gate ++ (fail ++ (args ++ (moveCode ++ (setup ++ Sr.Packed.clearCode))))
+def code := gate ++ (fail ++ (args ++ (moveCallCode ++ (setup ++ Sr.Packed.clearCode))))
 shrincs_block gateBlock := symRun {} gate 0x1000#64 1
 shrincs_block failBlock := symRun {} (fail.take 2) 0x1000#64 2
 shrincs_block argsBlock := symRun {} args 0x1000#64 3
@@ -483,22 +487,48 @@ theorem cleared (hc : CodeAt im pc (setup ++ Sr.Packed.clearCode)) (hp : s.pc = 
     rw [show 0x18040+8*i = 0x10000+8*(4104+i) by omega]
     exact zero _ (by omega)
 
-theorem saved (hc : CodeAt im pc (args ++ (moveCode ++ (setup ++ Sr.Packed.clearCode))))
-    (hp : s.pc = pc) {q : VT × VT} (h : PairAt s 0x60000 (htShape 3) q) :
-    ∃ t, Steps im s 32813 32813 t ∧ t.pc = pc+56 ∧ t.getReg .x2 = s.getReg .x2 ∧
+theorem saved (hcpy : CodeAt im 0x1410 (moveCode ++ [0x00008067#32]))
+    (hc : CodeAt im 0x4124 (args ++ (moveCallCode ++ (setup ++ Sr.Packed.clearCode))))
+    (hp : s.pc = 0x4124) {q : VT × VT} (h : PairAt s 0x60000 (htShape 3) q) :
+    ∃ t, Steps im s 32816 32816 t ∧ t.pc = 0x415c ∧ t.getReg .x2 = s.getReg .x2 ∧
       MemEqOutside frame s t ∧ PrefixAt t 0 {} ∧ PairAt t 0x20000 (htShape 3) q := by
   obtain ⟨a,c⟩ := Fold91.split_code hc
   obtain ⟨m,b⟩ := Fold91.split_code c
-  let v := argsBlock.res.st.toState s (argsBlock.res.pc.eval s + (pc - 0x1000#64))
+  change CodeAt im 0x4130 moveCallCode at m
+  change CodeAt im 0x4144 (setup ++ Sr.Packed.clearCode) at b
+  let v := argsBlock.res.st.toState s (argsBlock.res.pc.eval s + (0x4124#64 - 0x1000#64))
   have init : Steps im s 3 3 v := symRun_reloc argsBlock rfl a s hp trivial
-  obtain ⟨u,run,pos,reg,mem,cp⟩ := move_run (s := v) (a := 0x60000) (b := 0x20000) (n := 4096)
-    m (bv_reloc_pc0 pc 12) (by decide) rfl rfl rfl (by decide) (by decide)
+  obtain ⟨hmc,hmr⟩ := Fold91.split_code hcpy
+  change CodeAt im 0x1424 [0x00008067#32] at hmr
+  have hfJal : fetch im v = some (.base (.JAL .x1 (BitVec.ofInt 21 (-0x2d20)))) :=
+    (CodeAt.fetch_at m 0 0xae0fd0ef#32 rfl v rfl).trans rfl
+  have sJal := Steps.of_jal_ra hfJal
+  let v1 := (v.setReg .x1 0x4134#64).setPC 0x1410#64
+  have hv1 : Steps im v 1 1 v1 := by
+    simpa only [show v.pc = 0x4130#64 from rfl,
+      show (0x4130#64 : Word) + 4#64 = 0x4134#64 from rfl,
+      show (0x4130#64 : Word) + signExtend21 (BitVec.ofInt 21 (-0x2d20)) = 0x1410#64 from rfl] using sJal
+  have hv1r : RegsPreserved [.x1] v v1 := fun r hr => by
+    have hne : r ≠ .x1 := fun e => hr (by simp [e])
+    exact MachineState.getReg_setPC.trans (MachineState.getReg_setReg_ne _ _ _ _ hne.symm)
+  obtain ⟨u0,run,pos0,reg,mem,cp⟩ := move_run (s := v1) (a := 0x60000) (b := 0x20000) (n := 4096)
+    hmc rfl (by decide) ((hv1r .x10 (by decide)).trans rfl) ((hv1r .x11 (by decide)).trans rfl)
+    ((hv1r .x12 (by decide)).trans rfl) (by decide) (by decide)
     (by decide) (by decide) (by decide)
-  obtain ⟨t,ut,last,sp,fr,empty⟩ := cleared b pos
-  refine ⟨_,(init.trans run).trans ut,last.trans ?_,sp.trans (reg _ (by decide)),?_,empty,
+  have sRet := Steps.of_ret hmr 0 rfl u0 (pos0.trans (by decide))
+  have hu0x1 : u0.getReg .x1 &&& ~~~1#64 = 0x4134#64 := by
+    rw [reg .x1 (by decide)]
+    have h1 : v1.getReg .x1 = 0x4134#64 :=
+      MachineState.getReg_setPC.trans (MachineState.getReg_setReg_eq (by decide))
+    rw [h1]; decide
+  rw [hu0x1] at sRet
+  let u1 := u0.setPC 0x4134#64
+  have sJmp := Sr.UO.Retry.jump (CodeAt.sub m 1 1 (by decide)) 0x10#21 rfl (show u1.pc = 0x4134#64 from rfl)
+  let u := u1.setPC 0x4144#64
+  obtain ⟨t,ut,last,sp,fr,empty⟩ := cleared b (show u.pc = 0x4144#64 from rfl)
+  refine ⟨_,((((init.trans hv1).trans run).trans sRet).trans sJmp).trans ut,last.trans rfl,
+    sp.trans ((reg .x2 (by decide)).trans (hv1r .x2 (by decide))),?_,empty,
     pair (a := 0x60000) (b := 0x20000) (by decide) ?_ h⟩
-  · change pc+12+20+24 = pc+56
-    rw [BitVec.add_assoc,BitVec.add_assoc]; rfl
   · intro a ha
     exact (fr a fun r hr => ha r (by rw [List.mem_singleton] at hr; exact List.mem_cons.mpr (.inl hr))).trans
       (mem a fun r hr => ha r (List.mem_cons_of_mem _ hr))
@@ -536,7 +566,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 12236+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 12220+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -604,17 +634,17 @@ def ResultAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message)
   | none => fetch p.image t = some (.base .ECALL) ∧ t.getReg .x5 = 1 ∧ t.getReg .x10 = 1
   | some q => t.pc = pc+72 ∧ Ready p t sk msg ⟨q,z.2⟩
 
-theorem release_run (h : p.Fits) (hc : At p.image pc)
+theorem release_run (h : p.Fits) (hc : At p.image 0x4114)
     {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x3424 0xfa0000 s z.1.top)
     (fit : ∀ q, z.1.top = some q → FitPair (htShape 3) q)
     (cache : Fold91.Trace.TopLoop.CacheAt s z.2) (inp : p.Inputs s sk msg) :
-    ∃ k t, k ≤ 32815 ∧ Steps p.image s k k t ∧ ResultAt p pc sk msg t z := by
+    ∃ k t, k ≤ 32818 ∧ Steps p.image s k k t ∧ ResultAt p 0x4114 sk msg t z := by
   obtain ⟨g,c⟩ := Fold91.split_code hc.body
   obtain ⟨f,m⟩ := Fold91.split_code c
   obtain ⟨pos,stack,flag⟩ := picked
   have start := hc.enter _ pos
-  obtain ⟨u,run,up,sp,mem⟩ := dispatch (s := s.setPC pc) g rfl
-  change u.pc = (if s.getReg .x10 = 0 then pc+4 else pc+16) at up
+  obtain ⟨u,run,up,sp,mem⟩ := dispatch (s := s.setPC 0x4114) g rfl
+  change u.pc = (if s.getReg .x10 = 0 then 0x4114+4 else 0x4114+16) at up
   unfold ResultAt
   cases eq : z.1.top with
   | none =>
@@ -630,26 +660,26 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     have old : PairAt s 0x60000 (htShape 3) q := ⟨fit q eq,left,right⟩
     have kept : PairAt u 0x60000 (htShape 3) q :=
       pair (s := s) (a := 0x60000) (b := 0x60000) (by decide) (fun _ _ => mem _) old
-    have addr : Fold91.next (Fold91.next pc gate) fail = pc+16 := BitVec.add_assoc pc 4 12
-    rw [addr] at m
-    obtain ⟨t,ut,last,stack',fr,empty,heap⟩ := saved m up kept
-    refine ⟨_,_,le_rfl,(start.trans run).trans ut,last.trans (BitVec.add_assoc pc 16 56),
+    change CodeAt p.image 0x4124 _ at m
+    have hcpy : CodeAt p.image 0x1410 (moveCode ++ [0x00008067#32]) := p.memcpySub_at
+    obtain ⟨t,ut,last,stack',fr,empty,heap⟩ := saved hcpy m up kept
+    refine ⟨_,_,le_rfl,(start.trans run).trans ut,last,
       stack'.trans (sp.trans stack),inputs h inp ?_,heap,cache.keep ?_,empty⟩
     · intro a ha
       exact (fr a (by simp [frame]; omega)).trans (mem a)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(12585569+3)+SFit.lists 3)+32815
+def budget := Starts.Parts.preSteps+(Starts.steps 3+(12585569+3)+SFit.lists 3)+32818
 
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x4e68 DpBoot.embedded) (hc : At p.image 0x4114) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3428 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13625052 := by
+      fun t z c => ResultAt p 0x4114 sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13625056 := by
   refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles = 13592237 := by decide
+  have bootCap : Starts.Parts.preCycles = 13592238 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

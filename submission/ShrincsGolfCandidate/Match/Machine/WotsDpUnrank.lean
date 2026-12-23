@@ -52,14 +52,10 @@ theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c :
 
 def midClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19]
 
-theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR : BitVec 32} {divJ leftJ rightJ : BitVec 21} {vf : Bool} {halfOff : Word}
+theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv : BitVec 32} {divJ : BitVec 21}
     (hdiv : CodeAt image (b + divOff) CODE_divmod_128_64)
-    (hc : CodeAt image (b + WOTS_unrank_wots) (((Survive.unrankCore.set 40 callL).set 45 callR).set 34 callDiv))
-    (hh : CodeAt image (b + halfOff) (halfProgram vf))
-    (ldec : decodeInstruction callL = some (.base (.JAL .x1 leftJ)))
-    (rdec : decodeInstruction callR = some (.base (.JAL .x1 rightJ)))
-    (loff : WOTS_unrank_wots + BitVec.ofNat 64 (4 * 40) + signExtend21 leftJ = halfOff)
-    (roff : WOTS_unrank_wots + BitVec.ofNat 64 (4 * 45) + signExtend21 rightJ = halfOff)
+    (hc : CodeAt image (b + WOTS_unrank_wots) (Survive.unrankCore.set 34 callDiv))
+    (hh : CodeAt image (b + 0x384#64) Survive.halfCode)
     (hdec : decodeInstruction callDiv = some (.base (.JAL .x1 divJ)))
     (hoff : WOTS_unrank_wots + BitVec.ofNat 64 (4 * 34) + signExtend21 divJ = divOff)
     (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
@@ -120,7 +116,7 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
   simp only [count, Nat.sub_self, cntCut] at c15
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
   obtain ⟨t3, s3, p3, e10, e11, e12, r3, m3⟩ := uwF_run hc t2 p2
-  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 34 (w := callDiv) (by rw [List.getElem?_set_self (by rw [List.length_set,List.length_set]; decide)]) hdec t3 p3
+  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 34 (w := callDiv) (by rw [List.getElem?_set_self (by decide)]) hdec t3 p3
   obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := divmod128_64_spec hdiv t4
     (p4.trans (addr_eq _ _ _ _ divOff hoff)) (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
     ((r4 _ (by decide)).trans (e10.trans c11)) ((r4 _ (by decide)).trans (e11.trans c12)) ((r4 _ (by decide)).trans (e12.trans c15))
@@ -130,7 +126,7 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
   rw [Nat.mod_eq_of_lt (mq.trans (count_lt64 fw (by omega) _ _))] at i10
   rw [g1, bv_ret_align hc] at p5
   obtain ⟨t6, s6, p6, j19, j11, j13, j14, r6, m6⟩ := uwG_run hc t5 p5
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hc 40 (w := callL) (by rw [List.getElem?_set_ne (by decide), List.getElem?_set_ne (by decide), List.getElem?_set_self (by decide)]) ldec t6 p6
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hc 40 (w := 0xeb9ff0ef#32) (by rw [List.getElem?_set_ne (by decide)]; rfl) rfl t6 p6
   have M7 : ∀ a, t7.getMem a = t0.getMem a := fun a => by rw [m7, m6, m5, m4, m3, m2, m1]
   have b30' : t7.getReg .x30 = BitVec.ofNat 64 (slide (Survive.wotsLeftBase ⟨l,hl⟩) (11-1)) := by
     rw [r7 .x30 (by decide), r6 .x30 (by decide), r5 .x30 (by decide), r4 .x30 (by decide),
@@ -151,14 +147,14 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
       (Survive.wotsLeftBase ⟨l,hl⟩) 11 0) := by
     rw [r7 .x16 (by decide), r6 .x16 (by decide), r5 .x16 (by decide), r4 .x16 (by decide),
       r3 .x16 (by decide), r2 .x16 (by decide), b16]
-  obtain ⟨t8, j8, hj8, s8, p8, o13, o30, r8, m8, dg8⟩ := half_run (n := 11) hh fw shapeL (by decide) fV f8 fb (Nat.le_trans (by decide) flo) 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (by rw [BitVec.add_assoc, BitVec.add_assoc, ← BitVec.add_assoc WOTS_unrank_wots, loff])) (by omega) (by omega)
+  obtain ⟨t8, j8, hj8, s8, p8, o13, o30, r8, m8, dg8⟩ := half_run (n := 11) hh fw shapeL (by decide) fV f8 fb (Nat.le_trans (by decide) flo) 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) (by omega)
     (by omega) mx (fun k hk y hy => by rw [M7]; exact d0 k hk y hy) mq (by decide) (by decide) ((r7 _ (by decide)).trans ((r6 _ (by decide)).trans i10))
     ((r7 _ (by decide)).trans (j11.trans ((r5 _ (by decide)).trans ((r4 _ (by decide)).trans ((r3 _ (by decide)).trans c8)))))
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14)
     b16' (page_high _ (by decide)) b30' b31'
   rw [n1, bv_ret_align hc] at p8
   obtain ⟨t9, s9, p9, u10, u11, u14, u16, r9, m9⟩ := uwH_run hc t8 p8
-  obtain ⟨t10, s10, p10, v1, r10, m10⟩ := call_run hc 45 (w := callR) (by rw [List.getElem?_set_ne (by decide), List.getElem?_set_self (by rw [List.length_set]; decide)]) rdec t9 p9
+  obtain ⟨t10, s10, p10, v1, r10, m10⟩ := call_run hc 45 (w := 0xea5ff0ef#32) (by rw [List.getElem?_set_ne (by decide)]; rfl) rfl t9 p9
   have M10 : ∀ a : Word, a.toNat < 0x1260 ∨ 0x1260 + 88 ≤ a.toNat → t10.getMem a = t0.getMem a := fun a ha => by
     rw [m10, m9, m8 a (fun q hq => by rw [List.mem_singleton.1 hq]; exact ha), M7]
   have R68 : RegsPreserved midClob t2 t8 :=
@@ -185,7 +181,7 @@ theorem unrank_run_core {image : Image} {b divOff : Word} {callDiv callL callR :
       r6 .x17 (by decide), r5 .x17 (by decide), r4 .x17 (by decide), r3 .x17 (by decide),
       r2 .x17 (by decide), b17]
   obtain ⟨t11, j11b, hj11b, s11, p11, -, -, r11, m11, dg11⟩ := half_run hh fw shapeR fg' fV r8' rb (Nat.le_trans (by decide) rlo) (htRight l) (htV l - x.1) (x.2 % R) (0x1260 + 8 * 11) t10
-    (p10.trans (by rw [BitVec.add_assoc, BitVec.add_assoc, ← BitVec.add_assoc WOTS_unrank_wots, roff])) (by omega) fg' le_rfl (by omega)
+    (p10.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) fg' le_rfl (by omega)
     (fun k hk y hy => by
       have hsk := start_bound fw (htRight l) (show k ≤ 11 by omega)
       rw [M10 _ (by rw [page_plain nr, bv_ofNat_toNat_of_lt (by unfold ent; omega)]; unfold ent; omega)]
@@ -241,10 +237,10 @@ theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s :
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 37 * htL l + 27 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) :=
-  unrank_run_core (vf := false) (callL := 0xeb9ff0ef#32) (callR := 0xea5ff0ef#32) (halfOff := 0x384#64) (divOff := 0#64) (callDiv := 0xb4dff0ef#32)
+  unrank_run_core (divOff := 0#64) (callDiv := 0xb4dff0ef#32)
     (by simpa [BitVec.add_zero] using hW.divmod_128_64)
-    (by rw [show ((Survive.unrankCore.set 40 0xeb9ff0ef#32).set 45 0xea5ff0ef#32).set 34 0xb4dff0ef#32 = Survive.unrankCore by decide]; exact hW.unrank_wots)
-    hW.unrank_half rfl rfl (by decide) (by decide) rfl (by decide)
+    (by rw [show Survive.unrankCore.set 34 0xb4dff0ef#32 = Survive.unrankCore by decide]; exact hW.unrank_wots)
+    hW.unrank_half rfl (by decide)
     s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hdr hsp ha0 ha1 ha2
 
 end ShrincsGolfCandidate.S2769.Machine.WDp

@@ -3,13 +3,10 @@ import ShrincsGolfCandidate.S2795.Counts
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Set.Function
 
-/-! # The WOTS code (`WotsProof.lean`). Lane `codec`. -/
-
 namespace ShrincsGolfCandidate.S2795
 
 namespace WotsCode
 
-/-- Common form of `digFind` and `splitFind`: first index whose block of `c j` ranks holds `r`. -/
 def find (c : Nat → Nat) : Nat → Nat → Nat → Nat × Nat
   | 0, d, r => (d, r)
   | fuel + 1, d, r => if r < c d then (d, r) else find c fuel (d + 1) (r - c d)
@@ -47,7 +44,6 @@ theorem find_eq (c : Nat → Nat) : ∀ fuel d d' r', d ≤ d' → d' < d + fuel
     · rw [Finset.sum_eq_sum_Ico_succ_bot h1, if_neg (by omega), ← find_eq c fuel (d + 1) d' r' h1 (by omega) hr]
       congr 1; omega
 
-/-- The last block needs no test. -/
 theorem find_succ (c : Nat → Nat) : ∀ fuel d r, r < ∑ j ∈ Finset.range (fuel + 1), c (d + j) → find c fuel d r = find c (fuel + 1) d r
   | 0, d, r, h => by
     rw [Finset.sum_range_one, Nat.add_zero] at h
@@ -75,10 +71,8 @@ theorem find_bij (c : Nat → Nat) (n : Nat) :
   · rw [(key r h).2.2.2, (key r' h').2.2.2, e]
   · exact ⟨_, sum_prefix_lt c hx.1 hx.2, find_eq c n 0 x.1 x.2 (Nat.zero_le _) (by have := hx.1; omega) hx.2⟩
 
-/-- Words of `k` digits below `w` with digit sum `s`. -/
 def HalfOK (w k s : Nat) (v : List Nat) : Prop := v.length = k ∧ (∀ d ∈ v, d < w) ∧ v.sum = s
 
-/-- `unrankHalf` numbers the words of one half. -/
 theorem unrankHalf_bij (w : Nat) : ∀ k s, Set.BijOn (unrankHalf w k s) (Set.Iio (cntW w k s)) {v | HalfOK w k s v}
   | 0, s => by
     refine ⟨fun r h => ?_, fun r h r' h' _ => ?_, fun v hv => ?_⟩
@@ -127,7 +121,6 @@ theorem unrankHalf_bij (w : Nat) : ∀ k s, Set.BijOn (unrankHalf w k s) (Set.Ii
       obtain ⟨r, hr, e'⟩ := F.2.2 (show (d, r') ∈ _ from ⟨h2 d List.mem_cons_self, (hc (d, r')).2 ⟨by simp only; omega, hr'⟩⟩)
       exact ⟨r, hr, by rw [hu, e', e]⟩
 
-/-- The two halves together, for any shape. -/
 theorem split_bij (w h g V : Nat) : Set.BijOn
     (fun r => let x := splitFind w h g V V 0 r
       unrankHalf w h x.1 (x.2 / cntW w g (V - x.1)) ++ unrankHalf w g (V - x.1) (x.2 % cntW w g (V - x.1)))
@@ -182,7 +175,6 @@ theorem N_HTX_eq {l : Nat} (hl : l < 4) :
 
 end WotsCode
 
-/-- `unrankWots` numbers the words: each rank below `N_HTX l` gives a word, each word has one rank. -/
 theorem unrankWots_bij {l : Nat} (hl : l < 4) : Set.BijOn (unrankWots l) (Set.Iio (N_HTX l)) {v | WotsOK l v} := by
   have h := WotsCode.split_bij (htW l) (htLeft l) (htRight l) (htV l)
   rw [← WotsCode.N_HTX_eq hl, show htLeft l + htRight l = htL l by unfold htLeft htRight; omega] at h
@@ -193,7 +185,6 @@ theorem unrankWots_ok {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) : WotsOK l (un
 theorem unrankWots_inj {l r r' : Nat} (hl : l < 4) (hr : r < N_HTX l) (hr' : r' < N_HTX l) (h : unrankWots l r = unrankWots l r') : r = r' :=
   (unrankWots_bij hl).2.1 hr hr' h
 
-/-- Two words of one layer where `v` is at least `u` everywhere are equal, so a forger has to find an earlier chain value. -/
 theorem wots_antichain {l : Nat} {u v : List Nat} (hu : WotsOK l u) (hv : WotsOK l v) (h : List.Forall₂ (· ≤ ·) u v) : u = v := by
   have hs : u.sum = v.sum := hu.2.2.trans hv.2.2.symm
   clear hu hv

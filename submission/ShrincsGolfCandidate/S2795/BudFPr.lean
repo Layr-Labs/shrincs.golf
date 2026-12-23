@@ -1,13 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Infra
 
-/-!
-# Uniform tables: shares and independence (`BudFPr.lean`)
-
-`pr P` is the share of the tables `g : α → V` (or of any finite type) with `P`. Two tables `g`, `g0` mixed along a set of places are again a
-uniform table (`pr_ov`); this gives conditioning (`pr_le_ov`) and independence (`pr_and_le`) without splitting the table into parts.
--/
-
 namespace ShrincsGolfCandidate.S2795.BudF
 
 open scoped BigOperators ENNReal
@@ -85,7 +78,6 @@ theorem sum_div_card_le {A : Type} [Fintype A] (f : A → ℝ≥0∞) (c : ℝ�
 
 end Share
 
-
 section Table
 variable {α V : Type} [Fintype α] [DecidableEq α] [Fintype V] [Nonempty V]
 
@@ -152,7 +144,6 @@ theorem pr_none_le (G : V → Prop) : ∀ qs : List α, qs.Nodup → pr (fun g :
       List.length_cons, pow_succ']
     exact (pr_cons_le q qs (List.nodup_cons.1 h).1 (fun u => ¬ G u) fun us => ∀ u ∈ us, ¬ G u).trans
       (mul_le_mul' le_rfl (pr_none_le G qs (List.nodup_cons.1 h).2))
-
 
 def EBaux (G A : V → Prop) (K : List V → Prop) : List V → Prop
   | [] => False

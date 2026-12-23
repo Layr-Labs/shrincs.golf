@@ -6,43 +6,6 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.Interval.Finset.Nat
 
-/-!
-# Wave D: the ADAPTIVE counter-mode hit bound (`ShortRAdaptive.lean`)
-
-`ShortR.adaptive_counterexample` shows that the per-query `1/|G|` bound of `ShortR.iid_hit_prob_le`
-fails for adversaries that choose their next `H_msg(·, msg)` query after seeing earlier answers on the
-same message. This file proves the matching adaptive UPPER bound, for any finite additive group `G`,
-any step `d` (`R_i = R₀ + i•d`, counter mode is `d = 1` in `ZMod |G|`) and any trial cap `T`:
-
-* the adversary is an arbitrary adaptive decision tree `t : DTree G` over the acceptance bits
-  `A : G → Bool` (`A x` = "`H_msg(x, msg)` decodes to a good digest"), with `A` IID `Bernoulli(p)`;
-* `qset t A` is the set of DISTINCT points it queries (repeats are free);
-* `R₀` is uniform on `G`, independent of `A` and of the tree.
-
-**`adaptive_hit_le_expected`**: `E_A[#{R₀ : firstAccepted A R₀ ∈ qset t A}] ≤ (2 − p)·E_A[|qset t A|]`.
-
-**`adaptive_hit_prob_le`**: `Pr_{A,R₀}[firstAccepted A R₀ ∈ qset t A] ≤ 2·Q/|G|` when every path
-queries at most `Q` distinct points.
-
-Proof (no conditioning machinery; everything is a finite sum over `A : G → Bool`):
-
-1. `hits_le_pointwise` (deterministic): an `R₀` whose output `r` lies in the queried set `S` is either
-   in `S` itself (at most `|S|` of them) or is `r − j•d` for an accepted `r ∈ S` and a `j ≥ 1` such that
-   `r − j•d ∉ S` and `r − d, …, r − j•d` are all rejected (`Uset`).
-2. `leaf_bound` (fixed `S`, product weight `w` that is `Bernoulli(p)` off `S`, ARBITRARY on `S`):
-   `E_w[hits_S] ≤ E_w[|S| + (1−p)/p·|S ∩ A|]`. Each `j ∈ Uset` costs `(1−p)^{|W_j \ S|}`
-   (`sum_mu_window_le`, a product-weight computation) and `j ↦ |W_j \ S|` is strictly increasing on the
-   relevant `j` (`card_window_strictMonoOn`), so the sum is at most `Σ_{m≥1} (1−p)^m = (1−p)/p`.
-3. `tree_bound` (induction on the tree, the optional-stopping step): querying a FRESH point `x` splits
-   the weight into `w|x=true + w|x=false` (`mu_split`) and raises the potential
-   `|S| + (1−p)/p·|S ∩ A|` by `1 + (1−p)/p·[A x]`, whose `w`-mean is exactly `(2 − p)` times the mass
-   (`sum_mu_ind`, because `w x` is still `Bernoulli(p)`). A repeated query changes nothing.
-
-The adversary sees the whole 256-bit `H_msg` answer, not only `A x`: the remaining answer bits are
-independent of `A` off `x` and of `R₀`, so such an adversary is a mixture of `DTree`s and the bound
-holds by linearity. Interleaved queries to other messages / oracles are likewise independent mixtures.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive
 
 set_option linter.unusedSectionVars false
@@ -50,24 +13,16 @@ set_option linter.unusedSectionVars false
 open Finset
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortR (firstAccepted bern bern_nonneg bern_sum)
 
-/-! ## Adaptive decision trees -/
-
-/-- An adaptive adversary on one message: query a point, branch on its acceptance bit. -/
 inductive DTree (G : Type*) where
   | leaf : DTree G
   | query (x : G) (k : Bool → DTree G) : DTree G
 
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
 
-/-! ## Product weights -/
-
-/-- Product weight `∏ₓ w x (A x)`. -/
 def mu (w : G → Bool → ℝ) (A : G → Bool) : ℝ := ∏ x, w x (A x)
 
-/-- `Bernoulli(p)` weight of one bit. -/
 def bw (p : ℝ) : Bool → ℝ := fun b => if b then p else 1 - p
 
-/-- Restrict the weight at `x` to the bit `b`. -/
 def restrictW (w : G → Bool → ℝ) (x : G) (b : Bool) : G → Bool → ℝ :=
   fun y c => if y = x then (if c = b then w y c else 0) else w y c
 
@@ -81,7 +36,7 @@ theorem restrictW_nonneg {w : G → Bool → ℝ} (hw : ∀ y b, 0 ≤ w y b) (x
   intro y c; unfold restrictW; split_ifs <;> first | exact hw y c | exact le_rfl
 
 omit [AddCommGroup G] in
-/-- Sum over patterns of a product weight times a product multiplier. -/
+
 theorem sum_mu_mul (w c : G → Bool → ℝ) :
     ∑ A, mu w A * ∏ x, c x (A x) = ∏ x, ∑ b, w x b * c x b := by
   unfold mu
@@ -94,7 +49,7 @@ theorem prod_ind_eq (A : G → Bool) (r : G) :
   rw [prod_ite_eq' univ r (fun x => if A x then (1 : ℝ) else 0), if_pos (mem_univ r)]
 
 omit [AddCommGroup G] in
-/-- `E_w[[A x]] = p·E_w[1]` when the bit at `x` is still `Bernoulli(p)`. -/
+
 theorem sum_mu_ind {p : ℝ} {w : G → Bool → ℝ} {x : G} (hx : w x = bw p) :
     ∑ A, mu w A * (if A x then (1 : ℝ) else 0) = p * ∑ A, mu w A := by
   have h1 : ∑ A, mu w A * (if A x then (1 : ℝ) else 0) =
@@ -110,27 +65,21 @@ theorem sum_mu_ind {p : ℝ} {w : G → Bool → ℝ} {x : G} (hx : w x = bw p) 
   simp only [hx, bw, Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true, mul_one, mul_zero, add_zero]
   ring
 
-/-! ## Hits of the counter-mode signer -/
-
 variable (d : G) (T : ℕ)
 
-/-- The counter-mode offsets `i ↦ i • d`. -/
 def off : ℕ → G := fun i => i • d
 
-/-- Does `R₀` produce an honest output inside `S`? -/
 def hitB (S : Finset G) (A : G → Bool) (R₀ : G) : Bool :=
   match firstAccepted (off d) T A R₀ with
   | some r => decide (r ∈ S)
   | none => false
 
-/-- `#{R₀ : firstAccepted A R₀ ∈ S}`. -/
 def hits (S : Finset G) (A : G → Bool) : ℕ := (univ.filter fun R₀ => hitB d T S A R₀ = true).card
 
-/-- Backward window `{r − d, …, r − j•d}`. -/
 def window (r : G) (j : ℕ) : Finset G := (Icc 1 j).image fun i => r - i • d
 
 open Classical in
-/-- Unqueried backward steps of an accepted `r` that still land on `r` (all rejected in between). -/
+
 noncomputable def Uset (S : Finset G) (A : G → Bool) (r : G) : Finset ℕ :=
   (Ico 1 T).filter fun j => r - j • d ∉ S ∧ ∀ i ∈ Icc 1 j, A (r - i • d) = false
 
@@ -146,7 +95,6 @@ theorem firstAccepted_spec {A : G → Bool} {R₀ r : G}
   have := hlt j hj
   simpa [off] using this
 
-/-- **Pointwise decomposition**: `hits_S ≤ |S| + Σ_{r ∈ S, A r} |Uset r|`. -/
 theorem hits_le_pointwise (S : Finset G) (A : G → Bool) :
     (hits d T S A : ℝ) ≤ S.card + ∑ r ∈ S, (if A r then ((Uset d T S A r).card : ℝ) else 0) := by
   have hsub : univ.filter (fun R₀ => hitB d T S A R₀ = true) ⊆
@@ -187,13 +135,10 @@ theorem hits_le_pointwise (S : Finset G) (A : G → Bool) :
   refine this.trans (le_of_eq ?_)
   congr 1
 
-/-! ## The geometric window bound -/
-
 omit [Fintype G] in
 theorem window_mono (r : G) {j j' : ℕ} (h : j ≤ j') : window d r j ⊆ window d r j' :=
   image_subset_image (Icc_subset_Icc le_rfl h)
 
-/-- `j ↦ |window j \ S|` is strictly increasing on the steps that are unqueried and do not wrap. -/
 theorem card_window_strictMonoOn (S : Finset G) (r : G) :
     StrictMonoOn (fun j => (window d r j \ S).card)
       ↑((Ico 1 T).filter fun j => r - j • d ∉ S ∧ r ∉ window d r j) := by
@@ -217,7 +162,6 @@ theorem card_window_strictMonoOn (S : Finset G) (r : G) :
     exact this.symm
   rw [h3, sub_zero]
 
-/-- The per-step weight: `E_w[[A r]·[W_j all rejected]] ≤ [r ∉ W_j]·(1−p)^{|W_j \ S|}·E_w[[A r]]`. -/
 theorem sum_mu_window_le {p : ℝ} {S : Finset G} {w : G → Bool → ℝ}
     (hw : ∀ y b, 0 ≤ w y b) (hbern : ∀ y ∉ S, w y = bw p) (r : G) (W : Finset G) :
     ∑ A, mu w A * ((if A r then (1 : ℝ) else 0) * (if ∀ y ∈ W, A y = false then 1 else 0)) ≤
@@ -263,7 +207,6 @@ theorem sum_mu_window_le {p : ℝ} {S : Finset G} {w : G → Bool → ℝ}
         simp [hxr, hxW, hxS, hb, bw]
     · simp [hxr, hxW]
 
-/-- Geometric bound: `Σ_j [r−j•d ∉ S]·[r ∉ W_j]·(1−p)^{|W_j \ S|} ≤ (1−p)/p`. -/
 theorem sum_window_geom_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G) (r : G) :
     ∑ j ∈ Ico 1 T, (if r - j • d ∉ S then (1 : ℝ) else 0) *
         (if r ∈ window d r j then 0 else (1 - p) ^ (window d r j \ S).card) ≤ (1 - p) / p := by
@@ -291,19 +234,14 @@ theorem sum_window_geom_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G
     _ ≤ (1 - p) ^ 1 / (1 - (1 - p)) := geom_sum_Ico_le_of_lt_one hq0 hq1
     _ = (1 - p) / p := by rw [pow_one, sub_sub_cancel]
 
-/-! ## Fixed queried set: the leaf bound -/
-
-/-- Potential `|S| + (1−p)/p·|S ∩ A|`. -/
 noncomputable def pot (p : ℝ) (S : Finset G) (A : G → Bool) : ℝ :=
   S.card + (1 - p) / p * ((S.filter fun x => A x = true).card : ℝ)
 
-/-- **Leaf bound**: for a FIXED set `S` and a product weight that is `Bernoulli(p)` off `S`
-    (arbitrary on `S`), `E_w[hits_S] ≤ E_w[|S| + (1−p)/p·|S ∩ A|]`. -/
 theorem leaf_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G) (w : G → Bool → ℝ)
     (hw : ∀ y b, 0 ≤ w y b) (hbern : ∀ y ∉ S, w y = bw p) :
     ∑ A, mu w A * (hits d T S A : ℝ) ≤ ∑ A, mu w A * pot p S A := by
   set κ := (1 - p) / p
-  -- per accepted queried point, the expected unqueried run is at most `κ`
+
   have hU : ∀ r, ∑ A, mu w A * (if A r then ((Uset d T S A r).card : ℝ) else 0) ≤
       κ * ∑ A, mu w A * (if A r then (1 : ℝ) else 0) := by
     intro r
@@ -362,9 +300,5 @@ theorem leaf_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G) (w : G
           rw [← mul_sum]
           ring
         rw [sum_congr rfl fun A _ => hA A, sum_add_distrib, ← mul_sum, ← mul_sum, sum_comm (s := S)]
-
-/-! ## Adaptive trees: optional stopping by induction -/
-
-/-! ## Main theorems -/
 
 end ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive

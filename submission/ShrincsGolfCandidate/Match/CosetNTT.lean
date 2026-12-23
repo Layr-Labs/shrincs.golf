@@ -8,7 +8,6 @@ import ShrincsGolfCandidate.S2795.RedFieldLucas
 import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedBias
 
-/-! Prime certificate, evaluation grid and D-coordinate interpolation for package91. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2795.Red OracleComp OracleSpec OracleComp.EvalDist
 set_option maxRecDepth 8192
@@ -151,7 +150,6 @@ theorem twisted (a : Coef l) (x : Pos l) :
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Exact total variation and multiplicative bounds for one concatenated call vector. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2795 S2795.Red Finset
 open scoped ENNReal
@@ -199,7 +197,6 @@ private theorem index (a : Answers l) :
   rw [Nat.mod_eq_of_lt ((coeff l).symm (reduce a)).isLt] at e
   exact e
 
-/-- Count a residue class by its quotient, including the last partial block. -/
 private theorem residue {n m : Nat} (j : Fin m) :
     Nat.card {i : Fin n // i.val % m = j.val} = n / m + if j.val < n % m then 1 else 0 := by
   let k := n / m + if j.val < n % m then 1 else 0
@@ -238,13 +235,10 @@ theorem multiplicity (v : Coef l) :
   obtain ⟨j,rfl⟩ := (coeff l).surjective v
   rw [fibre]; split <;> omega
 
-/-- Total variation as the sum of positive mass excesses with a common denominator.
-Natural subtraction takes the positive part before division. -/
 noncomputable def tv {A B : Type} [Fintype B] (f : A → B) : ℚ :=
   (↑(∑ y : B, (Nat.card {a // f a = y} * Nat.card B - Nat.card A)) : ℚ) /
   (↑(Nat.card A * Nat.card B) : ℚ)
 
-/-- Every read in a fresh build or an active-leaf recomputation, in call order. -/
 def build (l : Fin 4) (tree : Nat) (H : Fin 4 → Nat → Nat → BitVec 256) :=
   let ids := List.ofFn (fun i : Fin (calls l) => (l,tree,i.val))
   (ids, reduce (l := l) (fun i => H l tree i.val))
@@ -263,7 +257,6 @@ open ShrincsGolf S2795.Wire
 set_option maxRecDepth 8192
 variable {l : Fin 4}
 
-/-- Padded input on coset j. Incrementing j multiplies cell k by 2^k. -/
 def twist (a : Coef l) (j : Nat) (k : Fin (size l)) : ZMod P :=
   if h : k.val < D l then 2^(j * k.val) * (a ⟨k.val,h⟩).val else 0
 
@@ -274,7 +267,6 @@ theorem twist_succ (a : Coef l) (j : Nat) (k : Fin (size l)) :
   · rw [Nat.succ_mul, pow_add, mul_comm _ (2^k.val), mul_assoc]
   · rw [mul_zero]
 
-/-- Forward transform in natural output order, with no inverse scaling. -/
 def transform (l : Fin 4) (v : Fin (size l) → ZMod P) (i : Fin (size l)) : ZMod P :=
   ∑ k, ((root l : ZMod P)^i.val)^k.val * v k
 
@@ -295,7 +287,6 @@ theorem transform_val (a : Coef l) (x : Pos l) :
     (transform l (twist a (place x).1) (place x).2).val = (start a x).val := by
   rw [transform_start, ZMod.val_natCast, Nat.mod_eq_of_lt (start a x).isLt]
 
-/-- Put the call number in the former group field, leaving the five-bit field zero. -/
 def prf (l : Fin 4) (tree : Fin (2^64)) (i : Fin (calls l)) (seed : BitVec 128) :=
   wireHtCall l tree i seed
 
@@ -305,7 +296,6 @@ def generate (l : Fin 4) (t : Fin (2^64)) (s : BitVec 128) (h : Hash) :=
 
 open S2795.Red.Gen (polyP digits)
 
-/-- The evaluator and grid use the same leaf-major numbering. -/
 theorem point_eq (x : Pos l) : pt x = htPoint l x.1 x.2 := by
   change _ = (2^((place x).1.val) * (root l)^((place x).2.val)) % P
   rw [← ZMod.val_natCast]
@@ -331,7 +321,6 @@ theorem startOf_eq (x : Pos l) (X : Nat) :
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! An upper bound on the marked sum over admissible words using every fixed-sum word. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F Finset
 set_option maxHeartbeats 1500000
@@ -443,7 +432,6 @@ theorem certificate (l : Fin 4) :
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! From a single marked sum to a uniform sheet of words, with a union over trees. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F Finset
 set_option maxHeartbeats 1000000
@@ -509,7 +497,6 @@ theorem costly (w : Sheet l) (h : D l ≤ (exposed w).card) : lower l ≤ ∏ i,
 
 def crowded (l : Fin 4) := univ.filter fun w : Sheet l => D l ≤ (exposed w).card
 
-/-- Cross-multiplied uniform-sheet bound, already including the union over trees. -/
 theorem tail (l : Fin 4) :
     trees l * 2^168 * (crowded l).card ≤ Fintype.card (Sheet l) := by
   have pos : 0 < lower l := by
@@ -526,7 +513,6 @@ theorem tail (l : Fin 4) :
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! First acceptance, refusal, and permutations of successful ranks in fullU. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F S2769 ShrincsGolf OracleComp OracleSpec Finset
 open S2795.Scheme (evalWithAnswerFn_hQuery)
@@ -542,8 +528,6 @@ theorem total_eq (l : Fin 4) : (package91 l).totalWords.card = total l := by
   · exact Row.row2.1
   · exact Row.row3.1
 
-/-- Partition the low 144 bits by overflow, multiplicity, carry, then rank.
-Refused ranks retain their identity. Any bijection within these classes works. -/
 abbrev Code (l : Fin 4) := Fin (2^112) ×
   (Fin (2^144 - 124275 * carry l * total l) ⊕
     Fin 124275 × Fin (carry l) × (Fin (total l - good l) ⊕ HTWord l))
@@ -572,7 +556,6 @@ structure Engine (l : Fin 4) where
 abbrev Pair := VT × VT
 def key (p : Pair) : Node × Node := (p.1.val,p.2.val)
 
-/-- First accepted pair. The bank is indexed by the pair, even on a repeated read. -/
 def pick (e : Engine l) (a : Bank l) : Nat → Nat → Half → Option Pair
   | 0, _, _ => none
   | n+1, j, H =>
@@ -611,8 +594,6 @@ def machine (cr : Fin (carry l)) (h : Hash) (c : Ctx) (b n : Nat) (tl tr : Tr) (
 def answers (d : Decode l) (h : Hash) (c : Ctx) (k : Nat) : Bank l :=
   fun p => d (h (c.ask k 0 0 p.1 p.2))
 
-/-- Exact execution identity for the repository's retryable search, at every hash.
-No assumption on clean lists, success or independence is needed for this identity. -/
 theorem full_eq (d : Decode l) (cr : Fin (carry l)) (h : Hash) (c : Ctx)
     (b n : Nat) (tl tr : Tr) (k : Nat) :
     evalWithAnswerFn h (fullU c (judge d cr) (.join b n tl tr) k) =
@@ -682,7 +663,6 @@ theorem selected_moves (π : Equiv.Perm (HTWord l)) (e : Engine l) (a : Bank l) 
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! The joint law of successful words under conditioning on the winning pairs. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F S2769 Finset
 set_option maxHeartbeats 1000000
@@ -691,8 +671,6 @@ abbrev Draw (l : Fin 4) := (Leaf l → Bank l) × Sheet l
 abbrev Action (l : Fin 4) := Leaf l → Equiv.Perm (HTWord l)
 variable {l : Fin 4}
 
-/-- The extra independent word is used only to complete a failed search for the tail test.
-It is never returned. -/
 def padded (e : Engines l) (a : Draw l) : Sheet l :=
   fun i => (selected (e i) (a.1 i)).getD (a.2 i)
 def wins (e : Engines l) (a : Draw l) := fun i => winner (e i) (a.1 i)
@@ -709,8 +687,6 @@ theorem padded_moves (π : Action l) (e : Engines l) (a : Draw l) (i : Leaf l) :
   rw [selected_moves, padded]
   cases selected (e i) (a.1 i) <;> rfl
 
-/-- Fixing which pair won at *every* leaf, including all failures, leaves equal
-numbers of tables for any two prescribed vectors of padded words. -/
 theorem equal_fibres (e : Engines l) (S : Finset (Draw l))
     (hs : ∀ a b, wins e a = wins e b → a ∈ S → b ∈ S) (x y : Sheet l) :
     (S.filter fun a => padded e a = x).card = (S.filter fun a => padded e a = y).card := by
@@ -741,14 +717,12 @@ theorem selected_tail (e : Engines l) (S : Finset (Draw l))
   rw [count, full, ← mul_assoc]
   exact Nat.mul_le_mul_right m (tail l)
 
-/-- Uniform 256-bit tables are equivalent to the coded tables plus the same padding. -/
 def codeTables (d : Decode l) :
     ((Leaf l → (Node × Node) → BitVec 256) × Sheet l) ≃ Draw l :=
   Equiv.prodCongr (Equiv.piCongrRight fun _ => Equiv.piCongrRight fun _ => d) (Equiv.refl _)
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Adaptive disclosure histories and consistency of cached outcomes. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F S2769 ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Finset
 open S2795.Red S2795.Wire
@@ -772,8 +746,6 @@ theorem node_inj : Function.Injective node := by
     rw [node,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (u.isLt.trans (by decide : P < 2^129))]
   exact fun a b h => Fin.ext (by rw [← he a,h,he])
 
-/-- Positive-depth values are site outputs in the planted game. Depth zero
-reads the field polynomial. The second argument of post counts from step one. -/
 abbrev Post (l : Fin 4) := Pos l → Nat → Node
 def value (post : Post l) (a : Coef l) (p : Pos l) : Nat → Node
   | 0 => node (start a p)
@@ -784,8 +756,6 @@ def opening (post : Post l) (a : Coef l) (i : Leaf l) (w : HTWord l) :=
 def seeds (a : Coef l) (i : Leaf l) : Sends := fun c =>
   if h : c < chains l then node (start a (i,⟨c,h⟩)) else 0
 
-/-- The state for a fixed tree. Each index refers to the child search whose
-winner supplies the word at that leaf. Cache entries are successful words. -/
 abbrev Cache (l : Fin 4) := Leaf l → Option (HTWord l)
 abbrev Response (l : Fin 4) := Option (HTWord l × (Fin (chains l) → Node))
 structure Request (l : Fin 4) where
@@ -950,7 +920,6 @@ theorem bounded (e : Engines l) (z : Draw l) (post : Post l) (a : Coef l)
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Free resets and the hidden-start price for uniform coefficient vectors. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F S2769 ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Finset
 open S2795.Red
@@ -958,9 +927,6 @@ open scoped ENNReal
 set_option maxHeartbeats 800000
 variable {l : Fin 4} {Ω : Type}
 
-/-- Other planted coordinates and observations are arbitrary. They can fix
-the whole positive-depth tape, public reads, pair outcomes and search log.
-The adaptive continuation gets exactly the words and values actually opened. -/
 structure Context (l : Fin 4) (Ω : Type) where
   engines : Ω → Engines l
   bank : Ω → Draw l
@@ -973,8 +939,6 @@ def Context.log (g : Context l Ω) (z : Ω × Coef l) :=
 def Seen (g : Context l Ω) (t : List (Event l)) (z : Ω × Coef l) :=
   g.side z.1 ∧ g.log z = t
 
-/-- This is the replacement for PkE.start_resets. Only the tree-wide count
-matters, and the frame may include points from any signed leaves. -/
 theorem start_resets (g : Context l Ω) (t : List (Event l)) (hk : (known t).card < D l)
     (p : Pos l) (hp : p ∉ known t) :
     ∃ put, Gen.Free (Seen g t) (fun z => start z.2 p) put := by
@@ -998,9 +962,6 @@ theorem start_hidden [Finite Ω] (g : Context l Ω) (t : List (Event l))
     ⟨fun a b => Subtype.ext (node_inj (a.2.trans b.2.symm))⟩
   exact_mod_cast Finite.card_le_one_iff_subsingleton.2 this
 
-/-- Failure of the required frame size is paid once, before an adaptive strategy
-can choose which leaves to request. Even the strategy and all other coordinates
-can be chosen after seeing the entire word bank. -/
 theorem overflow (e : Engines l) (S : Finset (Draw l))
     (hs : ∀ a b, wins e a = wins e b → a ∈ S → b ∈ S)
     (post : Draw l → Post l) (coef : Draw l → Coef l) (s : Draw l → Strategy l) :
@@ -1014,7 +975,6 @@ theorem overflow (e : Engines l) (S : Finset (Draw l))
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Physical call IDs and independence of lower fills from the word-answer table. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2769 ShrincsGolf OracleComp OracleSpec S2795.Wire
 open S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind
@@ -1028,8 +988,6 @@ structure Lower (c : Ctx) : Prop where
   ask : ∀ k i n a b, low (c.ask k i n a b)
   finish : ∀ k i a, OnlyQueries low (c.finish k i a)
 
-/-- The up-search changes only the last question. The definition is below
-the scheme so the disclosure law does not import the codec. -/
 def upCtx (c : Ctx) (K l tree lf : Nat) : Ctx :=
   { c with ask := fun k i n a b => if k = K then wireHWots l tree lf 0 a b else c.ask k i n a b }
 
@@ -1109,7 +1067,6 @@ theorem Search.fixed (s : Search l) (tree : Fin (2^64)) (i : Leaf l) (h g : Hash
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! The 144-bit partition and the selected-word bound on physical answer tables. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2769 ShrincsGolf OracleComp OracleSpec S2795.Wire Finset
 set_option maxHeartbeats 1000000
@@ -1117,8 +1074,6 @@ variable {l : Fin 4}
 
 abbrev Rank (l : Fin 4) := Fin (total l) ≃ (Fin (total l - good l) ⊕ HTWord l)
 
-/-- Split at 144 bits. The initial interval is read in radix total, then carry,
-then 124275. Only the order of the fixed-sum words is a parameter. -/
 def decode (r : Rank l) : Decode l :=
   let bits : BitVec 256 ≃ Fin (2^112 * 2^144) :=
     (show BitVec 256 ≃ Fin (2^256) from ⟨BitVec.toFin,BitVec.ofFin,fun _ => rfl,fun _ => rfl⟩).trans
@@ -1154,7 +1109,6 @@ def engines (t : Fin (2^64)) (h : Hash) (s : Leaf l → Search l) : Engines l :=
   (s i).engine t i h
 def coded (d : Decode l) (a : Raw l) (i : Leaf l) : Bank l := fun p => d (a i p)
 
-/-- The winning pair and the word from the accepted reread in the physical search. -/
 def actual (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Search l) (i : Leaf l) :=
   let c := s.ctx t i
   let p := evalWithAnswerFn h (fullU c (judge (decode r) s.cr) (.join s.b s.n s.left s.right) s.k)
@@ -1180,7 +1134,6 @@ theorem actual_eq (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Search l) (i : L
   funext p
   exact congrArg (payload s.cr) (congrFun he (key p))
 
-/-- Each tree's actual search table, with a dummy coordinate for failed leaves. -/
 noncomputable def complete (t : Fin (2^64)) (h : Hash) (r : Rank l)
     (s : Leaf l → Search l) (z : Raw l × Sheet l) : Sheet l :=
   fun i => (actual t (install t h z.1) r (s i) i).2.getD (z.2 i)
@@ -1199,7 +1152,6 @@ theorem physical_tail (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → S
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! A direct conditional count for reduced coefficients, without a uniformity assumption. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2769 S2795.Red Finset OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal
@@ -1241,8 +1193,6 @@ private theorem counting (g : Context l Ω) (t : List (Event l)) (hk : (known t)
     _ = f (f b v) (start b.2 p) := by rw [he',hs]
     _ = b := by rw [h.put_put,h.put_get]
 
-/-- Posterior with the actual reduction of independent 256-bit answers.
-The multiplicity ratio applies even for a very rare transcript. -/
 theorem reduced_hidden (g : Context l Ω) (t : List (Event l))
     (ht : ∃ z, Seen g t (project z)) (hk : (known t).card < D l)
     (p : Pos l) (hp : p ∉ known t) (x : Node) :
@@ -1271,7 +1221,6 @@ theorem reduced_hidden (g : Context l Ω) (t : List (Event l))
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Planted step outputs, actual fold openings and the limit of interpolation. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S54F S2769 ShrincsGolf OracleComp OracleSpec
 set_option maxHeartbeats 800000
@@ -1311,15 +1260,12 @@ theorem unique_run (r : Row) (addr : Address) (h : Hash) (seed : Sends)
 
 end ShrincsGolfCandidate.S2769.CosetNTT
 
-/-! Per-tree bounds and the interface to the whole-signer transcript. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2769 ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Finset S2795.Red
 open scoped ENNReal
 set_option maxHeartbeats 1000000
 variable {l : Fin 4}
 
-/-- A returned word belongs to the accepted pair of its own child search.
-No restriction on visits, publish decisions or chronology. -/
 def Committed (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
     (a : Raw l) (log : List (Event l)) : Prop :=
   ∀ q w v, (q,some (w,v)) ∈ log →
@@ -1341,8 +1287,6 @@ private theorem covers (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → 
       have hw := hc q w v (List.mem_cons_self ..)
       exact mem_filter.mpr ⟨mem_univ _,by rw [hi,complete,hw]; exact hd⟩
 
-/-- Eliminate padding entirely. Only the true per-leaf 256-bit answer tables
-are sampled. The log may depend on the whole table, even on failed paths. -/
 theorem physical_overflow (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l → Search l)
     (logs : Raw l → List (Event l)) (hc : ∀ a, Committed t h r s a (logs a)) :
     trees l * 2^168 * (univ.filter fun a => D l ≤ (known (logs a)).card).card ≤
@@ -1359,9 +1303,6 @@ theorem physical_overflow (t : Fin (2^64)) (h : Hash) (r : Rank l) (s : Leaf l �
   have hg : 0 < good l := by fin_cases l <;> decide
   exact Nat.le_of_mul_le_mul_right b (by simp [Sheet,Leaf,HTWord,good_eq]; positivity)
 
-/-- Interface for the future whole-signer reduction. The outside coordinates
-include independently sampled positive-step labels and the raw offer table.
-The observer can use the outside coordinates and its adaptive history. -/
 structure RowLink (l : Fin 4) (Ω : Type) where
   tree : Fin (2^64)
   rank : Rank l
@@ -1380,8 +1321,6 @@ def RowLink.context {Ω : Type} (b : RowLink l Ω) : Context l Ω where
   strategy := b.visits
   side := b.side
 
-/-- The outstanding whole-game obligation is a correspondence of transcript
-classes. It does not assume a hit probability or an overflow estimate. -/
 def TranscriptLink {Ω : Type} (b : RowLink l Ω) (log : List (Event l))
     (classOf : Ω × Answers l → Prop) : Prop :=
   ∀ z, classOf z ↔ Seen b.context log (project z)
@@ -1401,13 +1340,11 @@ end ShrincsGolfCandidate.S2769.CosetNTT
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open Finset
 set_option maxHeartbeats 900000
-/-- Input index written to position `i` by the bit-reversed preparation pass. -/
+
 def reverseIndex : Nat → Nat → Nat
   | 0, _ => 0
   | k + 1, i => (i % 2) * 2 ^ k + reverseIndex k (i / 2)
 
-/-- One DIT pass. An odd half-group reads the same two operands as the even
-half-group and subtracts the weighted right operand. -/
 def stage {F : Type} [CommRing F] (logN : Nat) (root : F) (level : Nat) (a : Nat → F)
     (i : Nat) : F :=
   let half := 2 ^ level
@@ -1443,8 +1380,6 @@ private theorem index_odd (m b : Nat) :
     reverseIndex (m+1) (2*b+1) = 2^m + reverseIndex m b := by
   rw [reverseIndex, show (2*b+1)%2 = 1 by omega, one_mul, show (2*b+1)/2 = b by omega]
 
-/-- At stage k each block is a transform of a strided subsequence.
-The remaining m reversed bits specify the residue of its input indices. -/
 theorem passes_eq (n : Nat) (w : F) (a : Nat → F) (hw : w ^ (2^(n-1)) = -1)
     (k m : Nat) (hn : n = k + m) (b j : Nat) (hj : j < 2^k) :
     passes n w a k (b * 2^k + j) =
@@ -1516,8 +1451,6 @@ open ShrincsGolf Finset
 set_option maxHeartbeats 1000000
 variable {l : Fin 4}
 
-/-- Fix one tree. Coordinates outside its word answers determine the lower
-jobs and target carries. The visit log may still depend on the entire sample. -/
 structure TreeRead (l : Fin 4) (Ω Δ : Type) where
   split : Ω ≃ Δ × Raw l
   tree : Fin (2^64)
@@ -1541,8 +1474,6 @@ theorem TreeRead.bound (g : TreeRead l Ω Δ) :
   simpa only [card_filter] using physical_overflow g.tree (g.lower d) g.rank (g.jobs d)
     (fun a => g.log (g.split.symm (d,a))) (g.commit d)
 
-/-- One union over trees, with no factor for the number of signatures, retries
-or guesses. The splittings for separate trees need no mutual independence. -/
 theorem layer_overflow [DecidableEq Ω] (g : Fin (trees l) → TreeRead l Ω Δ) :
     2^168 * (univ.biUnion fun i => (g i).bad).card ≤ Fintype.card Ω := by
   have ht : 0 < trees l := by fin_cases l <;> decide

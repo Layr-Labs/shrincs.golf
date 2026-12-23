@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours)
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Preserve the aggregate length of the two shared routines. Reassemble the fold-table addresses. Use the shortened NTT section size. Relocate the fold table addresses. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.UOffer
@@ -1074,7 +1075,7 @@ private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
 theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
     (s : MachineState) :
     let image := offerImage mid post extra
-    (s.pc = 0x1000#64 → Steps image s 4 4 (s.setPC startPC)) ∧
+    (s.pc = 0x1000#64 → Steps image s 3 3 (s.setPC startPC)) ∧
     (s.pc = hitPC → Steps image s 1 1 (s.setPC (startPC+4))) ∧
     (s.pc = failPC → Steps image s 1 1 (s.setPC (startPC+8))) := by
   let image := offerImage mid post extra

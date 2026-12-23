@@ -1,27 +1,12 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Scheme
 
-/-!
-# Hash circuit: sites, parents, depth, queries (`RedCircuit.lean`)
-
-A `Site` is one hash node that the scheme computes; a `Seed` is a value that no site produces: the start of a hypertree chain or of a
-guard chain. `parents s` lists the inputs of `s` in the order of the query, `siteQuery` is the query, `siteRepQuery` the second call of a
-doubled node. `CircuitVals` assigns values. The chain starts `st` are a free part of it: nothing here says where they come from.
-
-Positions are 37-bit numbers and trees are numbers below `2 ^ htTreeBits l`. Numbers that no `HTPos` gives are allowed; nothing signs there.
-Leaves are real leaves (`< htN l`); there are no pads. Rounds 1 to 14 have no root call: their top pair goes into the merged parent leaf.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-! ### Numbers -/
-
-/-- Bits of a tree number of layer `l`. -/
 def htTreeBits : Nat → Nat | 0 => 28 | 1 => 18 | 2 => 9 | _ => 0
 
-/-- log2 of the number of round-0 owners at position number `pos`, and that number. -/
 def posULog (pos : Nat) : Nat := 4 + (shallow 1 (htLeaf 1 pos) + shallow 3 (htLeaf 3 pos))
 def posU (pos : Nat) : Nat := 2 ^ posULog pos
 
@@ -39,7 +24,6 @@ theorem nOwners_posU_le (pos r : Nat) : nOwners (posU pos) r ≤ 512 := nOwners_
 theorem nOwners_last (U : Nat) : nOwners U 14 = 512 := rfl
 theorem nOwners_zero (U : Nat) : nOwners U 0 = U := rfl
 
-/-- The child of an owner is an owner. -/
 theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) : child r o x < nOwners U (r + 1) := by
   have h512 : child r o x < 512 := Nat.mod_lt _ (by decide)
   rcases Nat.eq_zero_or_pos r with rfl | hr
@@ -55,7 +39,7 @@ theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> 
 theorem cap_bounds : ∀ r < 15, ∀ d < roundL r, 0 < cap r d ∧ cap r d ≤ 14 := by decide
 theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (cap_bounds r hr d hd).1
 theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
-/-- Length of a guard chain. -/
+
 theorem cap_guard : cap 14 2 = 19 := by decide
 
 theorem htHeight_cases (l : Nat) : htHeight l = 9 ∨ htHeight l = 10 := by unfold htHeight; split <;> simp
@@ -71,7 +55,7 @@ theorem htDeep_le (l : Nat) : htDeep l ≤ htN l := by
 theorem htDeep_even (l : Nat) : 2 * (htDeep l / 2) = htDeep l := by
   unfold htDeep
   split <;> decide
-/-- `tree_full` for every `l`. -/
+
 theorem htDeep_full (l : Nat) : htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) := by
   rcases l with _ | _ | _ | l
   · decide
@@ -91,21 +75,17 @@ theorem htTree_lt {l pos : Nat} (hl : l < 4) (hp : pos < 2 ^ 37) : htTree l pos 
 theorem htTree_zero_leaf (pos : Nat) : htTree 0 pos * 2 ^ htHeight 0 + htLeaf 0 pos = pos := by
   change pos / 2 ^ 9 * 2 ^ 9 + pos / 1 % 2 ^ 9 = pos; omega
 
-/-- Leaf `htLeaf (l + 1) pos` of tree `htTree (l + 1) pos` signs tree `htTree l pos`. -/
 theorem htTree_succ_leaf {l : Nat} (hl : l < 3) (pos : Nat) :
     htTree (l + 1) pos * 2 ^ htHeight (l + 1) + htLeaf (l + 1) pos = htTree l pos := by
   simp only [htTree, htLeaf, htBitOffset_succ l hl]
   rw [pow_add, ← Nat.div_div_eq_div_mul, Nat.mul_comm]; exact Nat.div_add_mod _ _
 
-/-! ### Nodes of a hypertree by height -/
-
-/-- Hash calls whose children are at height `k`. At `k = 0` only the deep leaves have a parent. -/
 def htCalls (l k : Nat) : Nat := if k = 0 then htDeep l / 2 else 2 ^ (htHeight l - 1 - k)
-/-- Nodes at height `k`, shallow leaves included. -/
+
 def htWidth (l k : Nat) : Nat := if k = 0 then htDeep l else 2 ^ (htHeight l - k)
 
 theorem htWidth_one (l : Nat) : htWidth l 1 = htDeep l / 2 + (htN l - htDeep l) := by rw [htDeep_full]; rfl
-/-- Every call takes two nodes, and every node is used. -/
+
 theorem htWidth_eq {l k : Nat} (hk : k < htHeight l) : htWidth l k = 2 * htCalls l k := by
   unfold htWidth htCalls
   split_ifs with h
@@ -118,7 +98,7 @@ theorem htWidth_le (l k : Nat) : htWidth l k ≤ 1024 := by
   · omega
   · exact (Nat.pow_le_pow_right (n := 2) (by decide) (by omega : htHeight l - k ≤ 10)).trans (by decide)
 theorem htCalls_le {l k : Nat} (hk : k < htHeight l) : htCalls l k ≤ 512 := by have := htWidth_eq hk; have := htWidth_le l k; omega
-/-- Above height 0 the calls fill the next height; at height 1 the shallow leaves come after them. -/
+
 theorem htWidth_succ {l k : Nat} (hk : k ≠ 0) : htWidth l (k + 1) = htCalls l k := by
   unfold htWidth htCalls; rw [if_neg (Nat.succ_ne_zero k), if_neg hk]; congr 1; omega
 
@@ -128,7 +108,6 @@ theorem leafIdx_lt {l lf : Nat} (h : lf < htN l) : leafIdx l lf < htWidth l (sha
   · rw [htWidth_one]; omega
   · exact Nat.lt_of_not_le hd
 
-/-- Neighbour `i xor 1`. -/
 theorem xor_one_eq (i : Nat) : i ^^^ 1 = if i % 2 = 0 then i + 1 else i - 1 := by
   have hm : (i ^^^ 1) % 2 = (i % 2) ^^^ 1 := Nat.xor_mod_two_pow (a := i) (b := 1) (n := 1)
   have hd : (i ^^^ 1) / 2 = i / 2 := by have := Nat.xor_div_two (a := i) (b := 1); simpa using this
@@ -139,15 +118,12 @@ theorem xor_one_lt {i n : Nat} (h : i < 2 * n) : i ^^^ 1 < 2 * n := by rw [xor_o
 theorem xor_one_div (i : Nat) : (i ^^^ 1) / 2 = i / 2 := by rw [xor_one_eq]; split_ifs <;> omega
 theorem xor_one_ne (i : Nat) : i ^^^ 1 ≠ i := by rw [xor_one_eq]; split_ifs <;> omega
 
-/-! ### Addresses -/
-
 abbrev PosN : Type := Fin (2 ^ 37)
 abbrev TreeN (l : Nat) : Type := Fin (2 ^ htTreeBits l)
 abbrev OwnerN (pos r : Nat) : Type := Fin (nOwners (posU pos) r)
 
 def posFin (p : HTPos) : PosN := ⟨p.nat, p.nat_lt⟩
 
-/-- A WOTS+C leaf. -/
 structure WotsLeaf where
   l : Fin 4
   tree : TreeN l.val
@@ -161,11 +137,9 @@ theorem HTPos.leafAt_lt (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < htN l 
   · exact p.lf2.isLt
   · exact p.lf3.isLt
 
-/-- Leaf of layer `l` on the route of `p`. -/
 def wotsLeafAt (l : Fin 4) (p : HTPos) : WotsLeaf :=
   ⟨l, ⟨htTree l.val p.nat, htTree_lt l.isLt p.nat_lt⟩, ⟨p.leafAt l.val, HTPos.leafAt_lt p l.isLt⟩⟩
 
-/-- Number of the tree (layers 1 to 3) or few-time instance (layer 0) that leaf `w` signs. -/
 def WotsLeaf.below (w : WotsLeaf) : Nat := w.tree.val * 2 ^ htHeight w.l.val + w.leaf.val
 
 theorem WotsLeaf.below_lt (w : WotsLeaf) : w.below < 2 ^ (htTreeBits w.l.val + htHeight w.l.val) := by
@@ -183,23 +157,18 @@ theorem below_wotsLeafAt_succ (p : HTPos) {l : Nat} (hl : l < 3) : (wotsLeafAt �
   have h := htTree_succ_leaf hl p.nat
   rw [htLeaf_nat p (l + 1) (by omega)] at h; exact h
 
-/-- This is also the leaf address in `Security.leafOf`. -/
 theorem below_wotsLeafAt (p : HTPos) (l : Fin 4) : (wotsLeafAt l p).below = p.nat / 2 ^ htBitOffset l.val := by
   obtain ⟨l, hl⟩ := l
   rcases l with _ | l
   · exact (below_wotsLeafAt_zero p).trans (Nat.div_one _).symm
   · rw [below_wotsLeafAt_succ p (by omega), htBitOffset_succ l (by omega)]; rfl
 
-/-! ### Seeds and sites -/
-
-/-- Start of the guard chain of leaf `leaf` of a last-round owner. -/
 structure GuardSeed where
   pos : PosN
   owner : Fin 512
   leaf : Fin 4
   deriving DecidableEq
 
-/-- Start of chain `ci` of a WOTS+C leaf. -/
 structure ChainSeed where
   l : Fin 4
   tree : TreeN l.val
@@ -209,19 +178,18 @@ structure ChainSeed where
 
 abbrev Seed : Type := GuardSeed ⊕ ChainSeed
 
-/-- All hash nodes of the scheme. `h` of `bgsMerkle` and `htH` is the height of the children. -/
 inductive Site where
-  /-- Step of a guard chain (round 14, level 2). -/
+
   | bgsGuard (pos : PosN) (owner : Fin 512) (leaf : Fin 4) (step : Fin 19)
-  /-- Leaf of rounds 0 to 13: hashes the top pair of the child owner. -/
+
   | bgsMerge (pos : PosN) (r : Fin 14) (owner : OwnerN pos.val r.val) (leaf : Fin (2 ^ roundL r.val))
-  /-- Step of the chain on node `idx` of depth `d + 1`. -/
+
   | bgsEdge (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1)))
       (step : Fin (cap r.val d.val))
-  /-- Node at depth `d` of an owner tree; a root (depth 0) only in round 0. -/
+
   | bgsNode (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ d.val))
       (hr : r.val = 0 ∨ d.val ≠ 0)
-  /-- Tree over the round-0 owners, up to its two top nodes. -/
+
   | bgsMerkle (pos : PosN) (h : Fin (posULog pos.val - 1)) (idx : Fin (2 ^ (posULog pos.val - 1 - h.val)))
   | htF (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) (step : Fin (htW l.val - 1))
   | htLeaf (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val))
@@ -230,14 +198,10 @@ inductive Site where
 
 abbrev Label : Type := Seed ⊕ Site
 
-/-! ### Parents -/
-
-/-- Value of a guard chain after `st` steps. -/
 def guardLabel (pos : PosN) (owner : Fin 512) (leaf : Fin 4) : (st : Nat) → st ≤ 19 → Label
   | 0, _ => .inl (.inl ⟨pos, owner, leaf⟩)
   | k + 1, h => .inr (.bgsGuard pos owner leaf ⟨k, h⟩)
 
-/-- Value of an edge chain after `st` steps. At the bottom it starts at the leaf, else at the node of depth `d + 1`. -/
 def edgeLabel (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1))) :
     (st : Nat) → st ≤ cap r.val d.val → Label
   | 0, _ =>
@@ -249,29 +213,23 @@ def edgeLabel (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin 
     else .inr (.bgsNode pos r owner ⟨d.val + 1, by omega⟩ idx (.inr (Nat.succ_ne_zero _)))
   | k + 1, h => .inr (.bgsEdge pos r owner d idx ⟨k, h⟩)
 
-/-- End of an edge chain. -/
 def edgeEnd (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1))) : Label :=
   .inr (.bgsEdge pos r owner d idx ⟨cap r.val d.val - 1, Nat.sub_lt (cap_pos r.isLt d.isLt) (by decide)⟩)
 
-/-- The two chain ends on top of an owner. They feed the root in round 0, and the merged parent leaves in rounds 1 to 14. -/
 def topEdges (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) : List Label :=
   [edgeEnd pos r owner ⟨0, roundL_pos r.val⟩ ⟨0, Nat.two_pos⟩, edgeEnd pos r owner ⟨0, roundL_pos r.val⟩ ⟨1, Nat.one_lt_two⟩]
 
-/-- Root of a round-0 owner. -/
 def ownerRoot (pos : PosN) (o : Fin (posU pos.val)) : Site := .bgsNode pos 0 o ⟨0, by decide⟩ ⟨0, by decide⟩ (.inl rfl)
 
-/-- Node `idx` at height `k` of the tree over the round-0 owners. -/
 def ownerNode (pos : PosN) : (k idx : Nat) → k ≤ posULog pos.val - 1 → idx < 2 ^ (posULog pos.val - k) → Site
   | 0, idx, _, hi => ownerRoot pos ⟨idx, hi⟩
   | k + 1, idx, hk, hi => .bgsMerkle pos ⟨k, hk⟩ ⟨idx, lt_of_lt_of_eq hi (by change _ = 2 ^ (posULog pos.val - 1 - k); congr 1; omega)⟩
 
-/-- Value of a WOTS+C chain after `st` steps. -/
 def chainLabel (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : Fin (htL l.val)) :
     (st : Nat) → st ≤ htW l.val - 1 → Label
   | 0, _ => .inl (.inr ⟨l, tree, leaf, ci⟩)
   | k + 1, h => .inr (.htF l tree leaf ci ⟨k, h⟩)
 
-/-- Node `idx` at height `k` of a hypertree tree: a deep leaf, a call, or (at height 1, after the calls) a shallow leaf. -/
 def htNode (l : Fin 4) (tree : TreeN l.val) : (k idx : Nat) → k ≤ htHeight l.val → idx < htWidth l.val k → Site
   | 0, idx, _, hi => .htLeaf l tree ⟨idx, lt_of_lt_of_le hi (htDeep_le l.val)⟩
   | k + 1, idx, hk, hi =>
@@ -283,7 +241,6 @@ def htNode (l : Fin 4) (tree : TreeN l.val) : (k idx : Nat) → k ≤ htHeight l
         omega
       · rw [htWidth_succ (by omega)] at hi; exact absurd hi hc⟩
 
-/-- Inputs of site `s`, in the order of its query. -/
 def parents : Site → List Label
   | .bgsGuard pos owner leaf step => [guardLabel pos owner leaf step.val step.isLt.le]
   | .bgsMerge pos r owner leaf =>
@@ -302,7 +259,6 @@ def parents : Site → List Label
     [.inr (htNode l tree h.val (2 * idx.val) h.isLt.le (by have := idx.isLt; rw [htWidth_eq h.isLt]; omega)),
      .inr (htNode l tree h.val (2 * idx.val + 1) h.isLt.le (by have := idx.isLt; rw [htWidth_eq h.isLt]; omega))]
 
-/-- Number of inputs. -/
 def arity : Site → Nat
   | .bgsGuard .. | .bgsEdge .. | .htF .. => 1
   | .bgsMerge .. | .bgsNode .. | .bgsMerkle .. | .htH .. => 2
@@ -311,9 +267,6 @@ def arity : Site → Nat
 @[simp] theorem parents_length (s : Site) : (parents s).length = arity s := by
   cases s <;> first | rfl | simp [parents, arity]
 
-/-! ### The circuit has no cycle -/
-
-/-- Depth: larger than that of every input. -/
 def labelDepth : Label → Nat
   | .inl _ => 0
   | .inr (.bgsGuard _ _ _ step) => 1 + step.val
@@ -330,7 +283,6 @@ theorem labelDepth_edgeEnd (pos r owner d idx) :
   have := cap_le r.isLt d.isLt
   simp only [edgeEnd, labelDepth]; omega
 
-/-- **The circuit is acyclic.** -/
 theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : labelDepth u < labelDepth (.inr s) := by
   cases s with
   | bgsGuard pos ow lf st =>
@@ -377,8 +329,6 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> exact key _ _ _ _
 
-/-! ### Queries -/
-
 /-- Node that site `s` makes from its last hash answer. -/
 def siteRed : Site → BitVec 256 → Node
   | .bgsGuard _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
@@ -387,7 +337,6 @@ def siteRed : Site → BitVec 256 → Node
   | .bgsMerkle .. | .htLeaf .. => merkleNodeOf 0
   | .htH l _ h _ => merkleNodeOf (htNodeExtra l.val h.val)
 
-/-- First query of site `s` with inputs `xs`. -/
 def siteQuery : Site → List Node → Query
   | .bgsGuard pos owner leaf step, xs => wireBgsGuard pos.val 14 owner.val 2 leaf.val step.val (xs.getD 0 0)
   | .bgsMerge pos r owner leaf, xs => wireBgsMerge pos.val r.val owner.val leaf.val (xs.getD 0 0) (xs.getD 1 0)
@@ -398,12 +347,10 @@ def siteQuery : Site → List Node → Query
   | .htLeaf l tree leaf, xs => wireWotsLeaf l.val tree.val leaf.val xs
   | .htH l tree h idx, xs => wireH l.val tree.val idx.val h.val (xs.getD 0 0) (xs.getD 1 0)
 
-/-- Extra calls: 1 for a doubled hypertree node, else 0. -/
 def siteExtra : Site → Nat
   | .htH l _ h _ => htNodeExtra l.val h.val
   | _ => 0
 
-/-- Extra call `i < siteExtra s` on the previous answer `x`. Not used at other sites. -/
 def siteRepQuery : Site → Nat → BitVec 256 → Query
   | .htH l tree h idx, i, x => wireHRep l.val tree.val idx.val h.val i x
   | _, i, x => wireRep 0 0 0 0 0 i x
@@ -429,18 +376,14 @@ theorem siteRed_edge (pos r ow d idx st a) : siteRed (.bgsEdge pos r ow d idx st
   have h14 : roundL r.val = 2 := by rw [h1]; rfl
   omega
 
-/-! ### Values -/
-
-/-- Values of all seeds and answers: `av s` is the last answer of site `s`, `mv (s, i)` the answer of its call `i < siteExtra s`. -/
 structure CircuitVals where
-  /-- Guard chain starts. -/
+
   gs : GuardSeed → BitVec 128
-  /-- Hypertree chain starts, any values. -/
+
   st : ChainSeed → Node
   av : Site → BitVec 256
   mv : Site × Nat → BitVec 256
 
-/-- Answer of call `i` of site `s`. -/
 def callAns (v : CircuitVals) (s : Site) (i : Nat) : BitVec 256 := if i = siteExtra s then v.av s else v.mv (s, i)
 
 @[simp] theorem callAns_last (v : CircuitVals) (s : Site) : callAns v s (siteExtra s) = v.av s := if_pos rfl
@@ -456,20 +399,15 @@ def labelNode (v : CircuitVals) : Label → Node
 @[simp] theorem labelNode_start (v : CircuitVals) (c : ChainSeed) : labelNode v (.inl (.inr c)) = v.st c := rfl
 @[simp] theorem labelNode_site (v : CircuitVals) (s : Site) : labelNode v (.inr s) = siteRed s (v.av s) := rfl
 
-/-- First query of site `s` on the honest inputs. -/
 def canonicalQuery (v : CircuitVals) (s : Site) : Query := siteQuery s ((parents s).map (labelNode v))
 
-/-! ### Roots, signed pairs and carried nodes -/
-
-/-- Root of the top tree. -/
 def topRootSite : Site := .htH 3 ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by decide⟩
-/-- Its children `b = 0, 1`. -/
+
 def topChild (b : Fin 2) : Site := htNode 3 ⟨0, by decide⟩ 8 b.val (by decide) (lt_of_lt_of_eq b.isLt (by decide))
 
 @[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
 theorem ne_topRootSite_of_extra {s : Site} (h : 0 < siteExtra s) : s ≠ topRootSite := by rintro rfl; simp at h
 
-/-- Child `b` of the pair that leaf `w` signs: the top pair of a few-time instance (layer 0) or of a tree one layer below. -/
 def msgChild (w : WotsLeaf) (b : Fin 2) : Site :=
   if h0 : w.l.val = 0 then
     have hp : w.below < 2 ^ 37 := lt_of_lt_of_eq w.below_lt (by rw [h0]; rfl)
@@ -489,7 +427,6 @@ def msgPair (v : CircuitVals) (w : WotsLeaf) : Node × Node := (labelNode v (.in
 
 theorem shallow_lt (l lf : Nat) : shallow l lf < htHeight l := by have := shallow_le l lf; have := htHeight_cases l; omega
 
-/-- Lowest path node of leaf `w`, partly carried by the counter search. In layer 3 it is a hash node, not a leaf, for leaf 334. -/
 def auth0Site (w : WotsLeaf) : Site :=
   htNode w.l w.tree (shallow w.l.val w.leaf.val) (leafIdx w.l.val w.leaf.val ^^^ 1) (shallow_lt _ _).le (by
     have h := leafIdx_lt w.leaf.isLt
@@ -497,9 +434,8 @@ def auth0Site (w : WotsLeaf) : Site :=
 
 def auth0CarryOf (v : CircuitVals) (w : WotsLeaf) : Nat := (auth0Strip w.l.val (labelNode v (.inr (auth0Site w)))).2
 
-/-- Half of the top tree that holds leaf `lf3`. -/
 def topHalf (lf3 : Nat) : Nat := leafIdx 3 lf3 / 2 ^ (8 - shallow 3 lf3)
-/-- Part of the top sibling that the message digest carries. -/
+
 def l3CarryOf (v : CircuitVals) (lf3 : Nat) : Nat :=
   (authTopStrip (labelNode v (.inr (topChild (if topHalf lf3 = 0 then 1 else 0))))).2
 
@@ -507,9 +443,6 @@ theorem auth0CarryOf_lt (v : CircuitVals) (w : WotsLeaf) : auth0CarryOf v w < ht
   Nat.mod_lt _ (by unfold htCarryT; split <;> decide)
 theorem l3CarryOf_lt (v : CircuitVals) (lf3 : Nat) : l3CarryOf v lf3 < HMSG_T := Nat.mod_lt _ (by decide)
 
-/-! ### Hits -/
-
-/-- Answer `x` gives the same node as the planted answer of `s` (at the top root: the same public key). -/
 def matchesSite (v : CircuitVals) (s : Site) (x : BitVec 256) : Prop :=
   if s = topRootSite then pkRootOf x = pkRootOf (v.av topRootSite) else siteRed s x = siteRed s (v.av s)
 

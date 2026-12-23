@@ -3,12 +3,6 @@ import ShrincsGolfCandidate.S2795.PairSlots
 import ShrincsGolfCandidate.S2795.PairProg
 import ShrincsGolfCandidate.S2795.PairOld
 
-/-!
-# The kernel program computes the packed recursion (`Table.lean`)
-
-`runK` is `run` from `Prog.lean` with a free continuation in place of the checksum `sum3`.
--/
-
 namespace P512S
 
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr pack_append pack_succ)
@@ -17,11 +11,8 @@ open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq f
 open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 open P512
 
-/-! ### Lists -/
-
 theorem force3_eq (l : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : force3 l k = k l := forceL_eq force2_eq l k
 
-/-- `f 0, ..., f (n - 1)`. -/
 abbrev rl {α : Type} (n : ℕ) (f : ℕ → α) : List α := (List.range n).map f
 
 theorem rl_succ {α : Type} (n : ℕ) (f : ℕ → α) : rl (n + 1) f = f 0 :: rl n fun i => f (i + 1) := by
@@ -86,20 +77,14 @@ theorem mapF_eq {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ)
 theorem cond8 (c : ℕ) (h : c ≤ 8) : cond (Nat.ble c 7) c 8 = c := by
   rw [cond_ble]; split_ifs <;> omega
 
-/-! ### One round of the program -/
-
-/-- The table `V` holds `X c b h` for all states with `c ≤ 8` and `c + b + h ≤ q`. -/
 def Rep (q : ℕ) (V : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ c ≤ 8, c ≤ q → nth [] V c = rl (q - c + 1) fun b => rl (q - c - b + 1) (X c b)
 
-/-- `K` has the shape of a local table. -/
 def Shape (q : ℕ) (K : List (List (List ℕ))) (k : ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ s ≤ q, nth [] K s = rl (min s 8 + 1) fun c => rl (s + 1) (k s c)
 
-/-- Inner binomial sum. -/
 def LL (X : ℕ → ℕ → ℕ → ℕ) (o x j : ℕ) : ℕ := ∑ k ∈ Finset.range (o + 1), bw o k * X x j k
 
-/-- One entry of the next table. -/
 def nx (q : ℕ) (rd : ℕ → ℕ) (k X : ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) : ℕ :=
   rd (∑ x ∈ Finset.range (c + b + 1), k (c + b) c x * ∑ j ∈ Finset.range (h + 1), bw h j *
     LL X (q - (c + b) - h) (min x 8) (x + j - min x 8))
@@ -162,7 +147,6 @@ theorem cell_eq {q s h : ℕ} (hs : s + h ≤ q) (rd : ℕ → ℕ) {K : List (L
   rw [Finset.mem_range] at hx
   rw [dt_rl _ _ _ _ (by omega)]
 
-/-- **One round of the program.** -/
 theorem rnd_eq {q : ℕ} (rd : ℕ → ℕ) {K V : List (List (List ℕ))} {k X : ℕ → ℕ → ℕ → ℕ} (hK : Shape q K k)
     (hV : Rep q V X) : ∃ V', Rep q V' (nx q rd k X) ∧ ∀ k1, rnd q (binL q) rd K V k1 = k1 V' := by
   let R : ℕ → ℕ → List ℕ := fun s h => rl (min s 8 + 1) fun c => rd (∑ x ∈ Finset.range (s + 1), k s c x *
@@ -192,14 +176,10 @@ theorem rnd_eq {q : ℕ} (rd : ℕ → ℕ) {K V : List (List (List ℕ))} {k X 
       exact cell_eq (by omega) rd hK X _
     rw [h1, force3_eq]
 
-/-! ### All rounds -/
-
-/-- `iter` with a free continuation. -/
 noncomputable def iterK (k : List (List (List ℕ)) → ℕ) (q : ℕ) (bins : List (List ℕ)) (rd : ℕ → ℕ) (K : List (List (List ℕ)))
     (n : ℕ) : List (List (List ℕ)) → ℕ :=
   Nat.rec (motive := fun _ => List (List (List ℕ)) → ℕ) k (fun _ ih V => rnd q bins rd K V ih) n
 
-/-- `run` with a free continuation. -/
 noncomputable def runK (k : List (List (List ℕ)) → ℕ) (p W J q n : ℕ) (T : List ℕ) (K : List (List (List ℕ))) : ℕ :=
   force (Nat.pow 2 (Nat.mul W J)) fun X => force (Nat.pow 2 (Nat.add (Nat.mul 3 q) 24)) fun sh =>
   force (Nat.mul (ones W (Nat.add J p)) (Nat.sub sh 1)) fun rn =>
@@ -209,7 +189,6 @@ noncomputable def runK (k : List (List (List ℕ)) → ℕ) (p W J q n : ℕ) (T
 
 theorem run_eq (p W J q n : ℕ) (T : List ℕ) (K : List (List (List ℕ))) : run p W J q n T K = runK sum3 p W J q n T K := rfl
 
-/-- The rounding function of `run`. -/
 noncomputable def rdP (p W J q : ℕ) : ℕ → ℕ :=
   Nat.rec (rdA (2 ^ (W * J)) (ones W (J + p) * (2 ^ (3 * q + 24) - 1)) (2 ^ (3 * q + 24)) (ones W (J + p) * (2 ^ (W - (3 * q + 24)) - 1)))
     (fun _ _ => rdB (2 ^ (W * J)) (2 ^ W - 1) (ones W (J + p) * (2 ^ (3 * q + 24) - 1)) (2 ^ (3 * q + 24))
@@ -227,7 +206,6 @@ theorem init_rep (q : ℕ) (T : List ℕ) : Rep q (init q T) fun c _ _ => nth 0 
   rw [mp_eq, nth_map [] _ (by omega), mp_eq, cond8 c hc]
   exact rl_congr rfl fun b _ => by simp [rl]
 
-/-- The rounding of one entry is the slotwise `cdv` of the recursion. -/
 theorem rdP_eq {p W J D q M : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w U : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : MassK q D w)
     (hU : Mass q (J + p) U M) (hM : (2 ^ 14 + 1) * 2 ^ (3 * q + 10) * M + 2 ^ (3 * q + 24) < 2 ^ W) {c b h : ℕ} (hc : c ≤ 8)
     (hq : c + b + h ≤ q) : rdP p W J q (ent W (J + p) D q w U c b h) =
@@ -253,7 +231,6 @@ theorem rdP_eq {p W J D q M : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w U :
     change Nat.land (Nat.div (Nat.add (Nat.add (Nat.mod _ _) (Nat.mul _ (Nat.mod (Nat.div _ _) _))) _) _) _ = _
     rw [on, on, pow_mul]; rfl
 
-/-- **All rounds**: the program's table after `n` rounds packs the recursion `itU`. -/
 theorem iterK_eq {p W J D q E : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w : ℕ → ℕ → ℕ → ℕ → ℕ} {K : List (List (List ℕ))}
     (hK : Shape q K fun s c x => pack W (D + 1) (w s c x)) (hw : MassK q D w) {T : ℕ → ℕ → ℕ}
     (hT : ∀ c ≤ 8, ∑ i ∈ Finset.range (J + p), T c i ≤ 2 ^ E) {N : ℕ}

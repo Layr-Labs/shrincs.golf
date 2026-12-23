@@ -3,16 +3,6 @@ import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.RedOverWots
 import Mathlib.Data.List.GetD
 
-/-!
-# The honest signer outputs circuit values (`RedSign.lean`)
-
-`leafWord h v w` is the counter and word that leaf `w` finds for the pair of
-the circuit. It depends on the leaf only, so a leaf opens one word, whatever the order of the messages.
-
-`eval_signLayerM`, `eval_signAttemptM`, `eval_signLoopM`, `signIdeal_circuit`: for every hash, key and message, a signature is the encoding
-of `sigVals`, which holds circuit values only, for the first digest whose four leaves all find a word.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme

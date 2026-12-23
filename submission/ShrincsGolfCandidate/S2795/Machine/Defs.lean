@@ -1,13 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-/-!
-# Memory predicates and ideal pieces for the routine specs
-
-Conventions of every spec: it starts at the entry of the routine and ends after its return (`Ret`). `SimRun` gives lockstep with the ideal
-computation: same output, same hash calls in the same order. Costs are counted as "130 per compression plus a constant" (`Cost`).
--/
-
 namespace ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
@@ -16,7 +9,6 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
-
 
 def Ret (s t : MachineState) (clob : List Reg) (rs : List (Nat × Nat)) : Prop :=
   t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved clob s t ∧ MemEqOutside rs s t
@@ -34,7 +26,6 @@ def NodeRegs (s : MachineState) (a b c : Reg) (nd : Node) : Prop :=
   s.getReg a = nodeLo0 nd ∧ s.getReg b = nodeLo1 nd ∧ s.getReg c = BitVec.ofNat 64 (nodeHiBit nd)
 def NatRegs (s : MachineState) (a b c : Reg) (x : Nat) : Prop :=
   s.getReg a = BitVec.ofNat 64 x ∧ s.getReg b = BitVec.ofNat 64 (x / 2 ^ 64) ∧ s.getReg c = BitVec.ofNat 64 (x / 2 ^ 128)
-
 
 def W2At (s : MachineState) (a : Word) (x : Nat) : Prop := s.getMem a = BitVec.ofNat 64 x ∧ s.getMem (a + 8#64) = BitVec.ofNat 64 (x / 2 ^ 64)
 def MsgInMem (s : MachineState) (msg : Message) : Prop := ∀ i < 4, s.getMem (BitVec.ofNat 64 (48 + 8 * i)) = msg.extractLsb' (64 * i) 64
@@ -85,8 +76,6 @@ structure DigestInMem (s : MachineState) (gd : GoodDigest) : Prop where
   words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (gd.ch.wd r).val
 
 def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x13c8, 0x13e0), (0x1400, 0x1578)]
-
-/-! ### Ideal pieces that single routines compute -/
 
 def layersM (p : HTPos) (sg : ParsedSig) (authTop : Node) : Nat → Nat → Node × Node → OracleComp HashSpec (Option (BitVec 256))
   | n, l, msg => do

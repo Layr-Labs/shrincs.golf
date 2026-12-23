@@ -1,16 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.CorrectWire
 
-/-!
-# Signatures of the ideal signer verify (`CorrectProof.lean`)
-
-`verify_sign_proof`, for every hash, key and message.
--/
-
 namespace ShrincsGolfCandidate.S2795.Correct
 
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Red
-
 
 theorem edges_getD (f : Nat → Nat → Node) : ∀ r < 15, ∀ d < roundL r,
     ((List.range 15).flatMap fun r => (List.range (roundL r)).map (f r)).getD (ftsEdgeOff r + d) 0 = f r d := by
@@ -252,7 +245,6 @@ theorem out_encodable : Encodable (outSig v gd r o) := by
 
 end
 
-
 theorem eval_elimr {h : Hash} {β γ : Type} {n : Nat} {m : OracleComp HashSpec (Option β)} {f : β → OracleComp HashSpec (Nat ⊕ γ)} {o : γ}
     (e : evalWithAnswerFn h (m >>= fun r => r.elim (pure (.inl n)) f) = .inr o) : ∃ x, evalWithAnswerFn h m = some x ∧ evalWithAnswerFn h (f x) = .inr o := by
   rw [evalWithAnswerFn_bind] at e
@@ -348,7 +340,6 @@ theorem signLoopM_signed (msg : Message) (r0 : RVal) (lv3 : List (List Node)) (h
           exact ⟨_, gd, hd, signAttemptM_signed ha sk hst hg _ gd s hs⟩
 
 end
-
 
 theorem verify_run {h : Hash} {pk : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : RVal} {gd : GoodDigest} {c : Nat} {t : Node}
     {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 raw : BitVec 256} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg r msg)) = some (gd, c))

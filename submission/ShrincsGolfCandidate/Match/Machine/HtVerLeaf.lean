@@ -1,6 +1,4 @@
--- Modified 2026-12-22 (Yukon, HTV: ht_verify rejects go to the fail exit; ours)
--- Modified 2026-12-22 (Yukon, B44: relinked; ours)
--- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
+-- Modified 2026-12-22 (Yukon, P6b / V-CLEAN + V-ECALL-64 + V-RODEC: verifier rank/div56/shift/ecall-tail tightening (ours) and placed Rodec startup suffix decoder (idea: jackylee0424, submission 01563469))
 -- Modified 2026-12-21 (Yukon, P3v: verifier peepholes, SmMerge sharing, and modular residue/carry-add helper sharing; ours)
 -- Modified 2026-12-20 (Yukon, EV: the verifier's fold-table generator drops its final zero store and pointer step, the pointer step moving into the packed-key routine's spare word before the second call; idea: ty-perbole, submission e4c66d28): verify 9,032 -> 9,024 B, VF_OWN -3
 -- Modified 2026-12-19 (Yukon, C16: the suffix decoder's unrolled digit scripts become a 64-byte op table read by a 17-word interpreter, with an 8-word entry stub copying the table to 0xfc0; idea: RKursatV, submission 979dcf0d (change 16)): verify 9,312 -> 9,032 B, VF_OWN +355
@@ -40,50 +38,46 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
-/-- The relocated jumps select the fold schedule and restore both kinds of siblings; Yukon V14 (RKursatV, submission b9562a43): the never-executed words 177..180 and 214..217 hold six start-up prepare words, chained by jumps. -/
+/-- P6e `CODE_ht_verify` (223w at 0x195c..0x1cd8) with parameterized `hout_node_c1`/`hout_nodem` and branchless pair store. -/
 def CODE_ht_verify : List (BitVec 32) := [
-  0xf6010113#32, 0x00113023#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32,
-  0x08f13823#32, 0x000012b7#32, 0x1182b283#32, 0x00529293#32, 0x00003337#32, 0x0a030313#32, 0x006282b3#32,
-  0x08513c23#32, 0x00000413#32, 0x010002b7#32, 0xa7028293#32, 0x00741313#32, 0x006284b3#32, 0x000012b7#32,
-  0x0e028293#32, 0x0002b303#32, 0x0004b383#32, 0x0104be03#32, 0x01c383b3#32, 0x00735933#32, 0x00341393#32,
-  0x007282b3#32, 0x0082b983#32, 0x000012b7#32, 0x07028293#32, 0x007282b3#32, 0x0002b303#32, 0x07813383#32,
-  0x09013e03#32, 0x00400e93#32, 0x00841f13#32, 0x01eeeeb3#32, 0x00c99f13#32, 0x01eeeeb3#32, 0x01831f13#32,
-  0x01eeeeb3#32, 0x03039f13#32, 0x01eeeeb3#32, 0x031e1f13#32, 0x01eeeeb3#32, 0x00001537#32, 0x01d53023#32,
-  0x01253423#32, 0x06813303#32, 0x07013383#32, 0x08013e03#32, 0x08813e83#32, 0x00653823#32, 0x00753c23#32,
-  0x03c53023#32, 0x03d53423#32, 0x02053823#32, 0x02053c23#32, 0x2bc013ef#32, 0x00000073#32, 0x00063503#32,
-  0x00863583#32, 0x01063603#32, 0x0484b683#32, 0x0504b703#32, 0x0584b783#32, 0x0ac000ef#32, 0x0404b283#32,
-  0xe8557263#32, 0x0304b303#32, 0x026573b3#32, 0x000012b7#32, 0x00441e13#32, 0x01c28e33#32, 0x0a8e3e83#32,
-  0x0a0e3e03#32, 0x026e0f33#32, 0x026e3fb3#32, 0x026e8e33#32, 0x01cf8fb3#32, 0x007f0f33#32, 0x007f3e33#32,
-  0x01cf8fb3#32, 0x038fde13#32, 0x08700e93#32, 0xe5de7063#32, 0x37e2b023#32, 0x37f2b423#32, 0x40d0006f#32,
-  0x00048513#32, 0xa29ff0ef#32, 0x5bd0006f#32, 0x29801eef#32, 0x02d37333#32, 0x00759593#32, 0x0075d593#32,
-  0x03931393#32, 0x0075e5b3#32, 0x00735613#32, 0x00008067#32, 0x08700393#32, 0x27401eef#32, 0x02737333#32,
-  0x00859593#32, 0x0085d593#32, 0x03831313#32, 0x0065e5b3#32, 0x00000613#32, 0x00008067#32, 0x03061293#32,
-  0x01f2d293#32, 0x02f5d313#32, 0x0062e2b3#32, 0x02f2b3b3#32, 0x02d38e33#32, 0x02d3beb3#32, 0x02e38f33#32,
-  0x01ee8eb3#32, 0x41c50f33#32, 0x01c53fb3#32, 0x41d58eb3#32, 0x41fe8eb3#32, 0x02eee063#32, 0x00ee9463#32,
-  0x00df6c63#32, 0x00df3fb3#32, 0x40df0f33#32, 0x40ee8eb3#32, 0x41fe8eb3#32, 0x00138393#32, 0x00038513#32,
-  0x000f0593#32, 0x000e8613#32, 0x00008067#32, 0x01253423#32, 0x188013ef#32, 0x00000073#32, 0xf6dff0ef#32,
-  0x00050a13#32, 0x00058a93#32, 0x00000b13#32, 0x0004bb83#32, 0x00300293#32, 0x00540463#32, 0xfffb8b93#32,
-  0x00098513#32, 0x0684b583#32, 0xe90ff0ef#32, 0x00050c93#32, 0x00058d13#32, 0x09813c03#32, 0x000012b7#32,
-  0x36028293#32, 0x00c0006f#32, 0x000c0293#32, 0x020c0c13#32, 0x271000ef#32, 0x00010413#32, 0x00ff54b7#32,
-  0xa4048493#32, 0x0880006f#32, 0x00000713#32, 0x00000893#32, 0x001cfe13#32, 0x000e1c63#32, 0x000a0613#32,
-  0x000a8693#32, 0x00030793#32, 0x00038813#32, 0x0140006f#32, 0x00030613#32, 0x00038693#32, 0x000a0793#32,
-  0x000a8813#32, 0x001cdc93#32, 0x20000513#32, 0x00c41293#32, 0x00556533#32, 0x010c9293#32, 0x00556533#32,
-  0x01cd1293#32, 0x00556533#32, 0x01656533#32, 0x00000b13#32, 0x00090593#32, 0xd04ff0ef#32, 0xea9ff0ef#32,
-  0x00050a13#32, 0x00058a93#32, 0x001d0d13#32, 0xf77d68e3#32, 0x3580006f#32, 0x000c0293#32, 0x1e9000ef#32,
-  0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x6a90006f#32, 0x00000e13#32, 0x020c0c13#32, 0x09813c23#32,
-  0x001cfe93#32, 0x020e9063#32, 0x07413423#32, 0x07513823#32, 0x07613c23#32, 0x08613023#32, 0x08713423#32,
-  0x09c13823#32, 0x01c0006f#32, 0x06613423#32, 0x06713823#32, 0x07c13c23#32, 0x09413023#32, 0x09513423#32,
-  0x09613823#32, 0x00140413#32, 0xcd5ff06f#32, 0x00013083#32, 0x0a010113#32, 0x00008067#32]
+  0xf6010113#32, 0x00113023#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32,
+  0x000012b7#32, 0x1182b283#32, 0x00529293#32, 0x00003337#32, 0x0a030313#32, 0x006282b3#32, 0x08513c23#32, 0x00000413#32,
+  0x010002b7#32, 0xa7028293#32, 0x00741313#32, 0x006284b3#32, 0x000012b7#32, 0x0e028293#32, 0x0002b303#32, 0x0004b383#32,
+  0x0104be03#32, 0x01c383b3#32, 0x00735933#32, 0x00341393#32, 0x007282b3#32, 0x0082b983#32, 0x000012b7#32, 0x07028293#32,
+  0x007282b3#32, 0x0002b303#32, 0x07813383#32, 0x09013e03#32, 0x00400e93#32, 0x00841f13#32, 0x01eeeeb3#32, 0x00c99f13#32,
+  0x01eeeeb3#32, 0x01831f13#32, 0x01eeeeb3#32, 0x03039f13#32, 0x01eeeeb3#32, 0x031e1f13#32, 0x01eeeeb3#32, 0x00001537#32,
+  0x01d53023#32, 0x01253423#32, 0x06813303#32, 0x07013383#32, 0x08013e03#32, 0x08813e83#32, 0x00653823#32, 0x00753c23#32,
+  0x03c53023#32, 0x03d53423#32, 0x00050313#32, 0xf1cff0ef#32, 0x00063503#32, 0x00863583#32, 0x01063603#32, 0x0484b683#32,
+  0x0504b703#32, 0x0584b783#32, 0x0b0000ef#32, 0x0404b283#32, 0x24557e63#32, 0x0304b303#32, 0x026573b3#32, 0x000012b7#32,
+  0x00441e13#32, 0x01c28e33#32, 0x0a8e3e83#32, 0x0a0e3e03#32, 0x026e0f33#32, 0x026e3fb3#32, 0x026e8e33#32, 0x01cf8fb3#32,
+  0x007f0f33#32, 0x007f3e33#32, 0x01cf8fb3#32, 0x038fde13#32, 0x08700e93#32, 0x21de7c63#32, 0x37e2b023#32, 0x37f2b423#32,
+  0x3e90006f#32, 0x00048513#32, 0xa35ff0ef#32, 0x5650006f#32, 0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32,
+  0x0102b303#32, 0x08700393#32, 0x02737333#32, 0x0016b613#32, 0x00760713#32, 0x00e595b3#32, 0x00e5d5b3#32, 0x40e003b3#32,
+  0x007313b3#32, 0x0075e5b3#32, 0x00e35633#32, 0x00008067#32, 0x00000693#32, 0xfbdff06f#32, 0x03061293#32, 0x01f2d293#32,
+  0x02f5d313#32, 0x0062e2b3#32, 0x02f2b3b3#32, 0x02d38e33#32, 0x02d3beb3#32, 0x02e38f33#32, 0x01ee8eb3#32, 0x41c50f33#32,
+  0x01c53fb3#32, 0x41d58eb3#32, 0x41fe8eb3#32, 0x02eee063#32, 0x00ee9463#32, 0x00df6c63#32, 0x00df3fb3#32, 0x40df0f33#32,
+  0x40ee8eb3#32, 0x41fe8eb3#32, 0x00138393#32, 0x00038513#32, 0x000f0593#32, 0x000e8613#32, 0x00008067#32, 0x01253423#32,
+  0x00000293#32, 0xdf4ff0ef#32, 0xf89ff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x00000b13#32, 0x0004bb83#32, 0x00300293#32,
+  0x00540463#32, 0xfffb8b93#32, 0x00098513#32, 0x0684b583#32, 0xe90ff0ef#32, 0x00050c93#32, 0x00058d13#32, 0x09813c03#32,
+  0x000012b7#32, 0x36028293#32, 0x00c0006f#32, 0x000c0293#32, 0x020c0c13#32, 0x24d000ef#32, 0x00010413#32, 0x00ff54b7#32,
+  0xa4048493#32, 0x0880006f#32, 0x00000713#32, 0x00000893#32, 0x001cfe13#32, 0x000e1c63#32, 0x000a0613#32, 0x000a8693#32,
+  0x00030793#32, 0x00038813#32, 0x0140006f#32, 0x00030613#32, 0x00038693#32, 0x000a0793#32, 0x000a8813#32, 0x001cdc93#32,
+  0x20000513#32, 0x00c41293#32, 0x00556533#32, 0x010c9293#32, 0x00556533#32, 0x01cd1293#32, 0x00556533#32, 0x01656533#32,
+  0x00000b13#32, 0x00090593#32, 0xcf4ff0ef#32, 0xec5ff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x001d0d13#32, 0xf77d68e3#32,
+  0x3780006f#32, 0x000c0293#32, 0x1c5000ef#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x6b10006f#32, 0x00000e13#32,
+  0x020c0c13#32, 0x09813c23#32, 0x001cfe93#32, 0x004e9f13#32, 0x003e9e93#32, 0x01df0eb3#32, 0x01d10f33#32, 0x08010f93#32,
+  0x41df8fb3#32, 0x074f3423#32, 0x075f3823#32, 0x076f3c23#32, 0x006fb023#32, 0x007fb423#32, 0x01cfb823#32, 0x00140413#32,
+  0xce1ff06f#32, 0x00100513#32, 0x0080006f#32, 0x00000513#32, 0x00013083#32, 0x0a010113#32, 0x00008067#32]
 
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
-  have link := CodeAt.sub codeAt_routines 534 223 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 534).take 223 = CODE_ht_verify by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 545 223 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 545).take 223 = CODE_ht_verify by decide +kernel] at link
   exact link
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
-  have h : (routineWords.drop 645).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
+  have h : (routineWords.drop 655).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
   rw [← h]
-  exact CodeAt.sub codeAt_routines 645 25 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 655 25 (by rw [routineWords_length]; decide)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -125,15 +119,12 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x191c + 4 * i)
-
-/-- HTV: reject exits (fail block, fail jump). -/
-def BadPC (t : MachineState) : Prop := t.pc = 0x10b8#64 ∨ t.pc = 0x21c4#64
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x195c + 4 * i)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 223) : CodeAt verifyImage (pcv i) (sl i n) := by
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 223 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x191c from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x195c from rfl, bv_ofNat_add] at h1
 
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 223) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
@@ -301,7 +292,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (_hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x191c from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x195c from rfl, bv_ofNat_add]), decode_ecall]
 
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
     (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = BitVec.ofNat 64 src) (h11 : s.getReg .x11 = BitVec.ofNat 64 (64 * b)) (h12 : s.getReg .x12 = ADDR_HOUT)

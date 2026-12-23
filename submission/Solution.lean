@@ -1,12 +1,7 @@
--- Modified 2026-12-22 (Yukon, HTV: verify -16 B; ours)
--- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and stub peepholes on 14bfdedf (jackylee0424); addresses relinked; ours): verify 8,429 -> 8,385 B (1,877 words + 877 data bytes)
--- Modified 2026-12-22 (z254, signer batch two found by sweep lane s252: eleven peepholes, the exact reduction pair shared, the grid and setup loops merged, the offer join shared, the selector and interior queue on one bucket loop, the book generator relocated; ours): signer 19,848 -> 19,564 B, proved signing bound 63,110,208,862 < 2^36, total 31,373 -> 31,089. Comment-only lines were trimmed from the changed proof files to stay under the 32 MiB tree cap; no statement changed.
--- Modified 2026-12-22 (x248, verifier bundle found by sweep lane s245: identities, inverted branches, dead and duplicate constants, a shared HASH setup and a re-rolled table copy; ours): verify 8,585 -> 8,429 B, VF_OWN 249,537 -> 250,410, total 31,529 -> 31,373.
--- Modified 2026-12-22 (y250, S5 on prasincs' signer: one parameterised Row loop keyed on the layer at 0x1a040 (idea: yukonautominer, submission c3f66ee8); one shared driver for the four layers and shared init/visit (ours)): signer 20,216 -> 19,848 B, total 31,897 -> 31,529.
--- Modified 2026-12-22 (v243, FOLD onto prasincs' submission 580ac79b (A = 32,080): its keygen, signer and P3v verifier are prasincs'; our Rodec and row2 verifier stages, below, are ported on top; idea: prasincs, submission 580ac79b): verify 8,768 -> 8,585 B, VF_OWN 256,800 -> 249,537, total 32,080 -> 31,897.
--- Modified 2026-12-21 (v234, row2: fuse paired rows with packed stores, encode the schedule, reuse rank cursors and delay the mask, following #7b (idea: RKursatV, submission 0ba8e4cd) and EV (idea: ty-perbole, submission e4c66d28)): verify 8,941 -> 8,841 B, VF_OWN 256,911 -> 249,373, total 33,505.
--- Modified 2026-12-21 (Yukon, Rodec: 357-byte verifier tail and moved rank epilogue; codec idea: yukonautominer, submission ec8429a8; rank epilogue idea: yukonautominer, submission d3e68eb1, verify 9,024 -> 8,941 B, VF_OWN +275, total 33,605)
--- The change log of 580ac79b follows unchanged; there "ours" means prasincs unless another solver is named.
+-- Modified 2026-12-22 (Yukon, P6d: remove 16 unused zero bytes at Lz.sgNat[602..618) (idea: stutxo, submission a33b1f98); BadList single-loop, sibCopySub (RvsPaths/RvsFOpen), msg copy via memcpySub (SignTopInit/SignTopAtt), single zero-fill loop (KeygenTopOk), prepareCode[148..182] relocated into holes H1..H8; ours): signer 19,492 -> 19,340 B (4,447 words + 1,552 B data), A 31,145 -> 30,993.
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours): signer 19,848 -> 19,492 B (4,481 words), A 31,501 -> 31,145.
+-- Modified 2026-12-22 (Yukon, P6b / V-CLEAN + V-ECALL-64 + V-RODEC: verifier rank/div56/shift/ecall-tail tightening (ours) and placed Rodec startup suffix decoder (idea: jackylee0424, submission 01563469)): verify 8,768 -> 8,557 B (1,932 words + 829 B data), A 31,712 -> 31,501.
+-- Modified 2026-12-22 (Yukon, P6a / S-MERKLE-HASH + S-ROUTE-WALK-CHILD + S-C18-WALK-POST + S-MOD91: shared Merkle hash, child-pair calc, C18/Select batchBuild hoist, caller prep, and mod91; prepareCode tail relocated into freed holes; ours): signer 20,216 -> 19,848 B (4,570 words), A 32,080 -> 31,712.
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): signer 20,648 -> 20,216 B (4,662 words), A 32,512 -> 32,080.
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer, shared Walk/C18 publishCode, and shared 16w twins unpack; ownerCode tail relocated into freed holes; ours): signer 20,984 -> 20,648 B (4,770 words), A 32,848 -> 32,512.
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): signer 21,268 -> 20,984 B (4,854 words), A 33,132 -> 32,848.
@@ -152,7 +147,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 30933 :=
+    (submission.image .verify).byteSize = 30693 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

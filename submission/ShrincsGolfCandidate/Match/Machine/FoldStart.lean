@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours)
+-- Modified 2026-12-22 (Yukon, P6a / S-MERKLE-HASH + S-ROUTE-WALK-CHILD + S-C18-WALK-POST + S-MOD91: shared Merkle hash, child-pair calc, C18/Select batchBuild hoist, caller prep, and mod91; prepareCode tail relocated into freed holes; ours): `ownerHoleA2[44]` retargeted to `ownerHoleB1` at `0x2344`.
 -- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `ownerHoleA2[44]` (0x2a0c) retargeted to `ownerHoleB1` at `0x4b7c` (`0x1700206f#32`).
 -- Modified 2026-12-21 (Yukon, P5a / S-MOD-SELECT + S-TWINS-16W: shared 20w/13w modular slot indexer and 16w twins unpack; ownerCode tail relocated into freed holes; ours): `ownerHoleA2[33]` (0x29e0) retargeted to `bCLIMB` at `0x3400` (`0x2210006f#32`).
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): `wStepCode` (23w at 0x26fc using x30 in `ptrCode30` and returning via `jalr x0, 0(x7)`), `ordLoop` (3w at 0x2758 with shared `ret` at 0x2760), `loop0` (7w at 0x2764), and `loop3` (14w at 0x2780) free 9w at 0x27b8 (`ownerHoleA1`) and 46w at 0x295c (`ownerHoleA2`) inside `Compact.bank` (201w unchanged).
@@ -6,11 +8,13 @@
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
 -- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
+-- Modified 2026-12-20 (Yukon, R-w2+: image-end block moved into code holes as jal hops): `wbWords`' 7 nops (0x2914) hold twins words 81..86 and `j 0x1ec0`.
 -- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
 -- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
 -- Modified 2026-12-19 (Yukon, S-Wb: the signer's walk words freed by S-Wa are cashed: the grid block, Lz.bT and Lz.rtCode move into the hole at 0x27dc, the twins slide down, the image end moves down 312 bytes; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
+-- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 
 /-! # Shared chain headers for ordinary and recorded leaves
@@ -81,7 +85,7 @@ def ownerHoleA2 : List (BitVec 32) := [
   0x00b93423#32, 0x00c93823#32, 0x015484b3#32, 0x02090913#32, 0x00198993#32, 0xf94996e3#32,
   0x2000e2b7#32, 0x30028293#32, 0x005b9463#32, 0x2210006f#32, 0x000042b7#32, 0x5302b303#32,
   0x5002b383#32, 0x02030063#32, 0x00038e63#32, 0x0005c4b7#32, 0x20048493#32, 0x20048913#32,
-  0x00000993#32, 0x001a5a13#32, 0x1700206f#32, 0x30c0206f#32]
+  0x00000993#32, 0x001a5a13#32, 0x939ff06f#32, 0x30c0206f#32]
 def nopWord : BitVec 32 := 0x00000013#32
 
 /-- Yukon S-La: the 71 words of the rolled chain loop at 0x2a20 (the `jalr x0,0(x1)` after them is the leaf return).
@@ -125,18 +129,23 @@ def headerBlock (l : Fin 4) (tr : Bool) :=
 
 def ret : List (BitVec 32) := [0x00020067#32]
 
-/-- Yukon S-Wb: the 85 words at 0x27dc that S-Wa freed hold the grid block (53 words, from 0x5f78), `Lz.bT`
-(5) and `Lz.rtCode` (20, both from the image end), then 7 nops.  Generated from the expected image by
-mk_swb.py. -/
+/-- Yukon S-Wb + P6c: the 85 words at 0x27dc hold the shortened grid block (39w: 0x27dc..0x2878),
+`stripFillSub` (13w @ 0x2878..0x28ac) + 1 NOP, `Lz.bT` (5w @ 0x28b0..0x28c4, word 4 -> 0x42bc),
+`Lz.rtCode` (20w), and twins tail (7w). -/
+def stripFillSub : List (BitVec 32) :=
+  [0x00053283#32,0x00853e03#32,0xfe050513#32,0x0132d293#32,0x02ce7e33#32,0x02de0e33#32,
+   0x01c282b3#32,0x02c2f2b3#32,0x02e2d2b3#32,0x00533023#32,0x00830313#32,0xfe731ce3#32,
+   0x00008067#32]
+
 def wbWords : List (BitVec 32) :=
   [0x000012b7,0x1182b203,0xffc20313,0x00135393,0x00639393,0x00931313,0x00ff31b7,0x5b018193,
    0x006181b3,0x007181b3,0x00420213,0x00100293,0x000404b7,0x04048493,0x0001b683,0x0081b983,
    0x02099993,0x013686b3,0x0101b703,0x0181b983,0x02099993,0x01370733,0x0201b903,0x0281b983,
-   0x02099993,0x01390933,0x0301b883,0x0381ba03,0x00000793,0xfff20813,0x00000993,0x00d4b023,
-   0x00e4b423,0x00f4b823,0x0004bc23,0x0204b023,0x0304b423,0x0314b823,0x04048493,0x01270733,
-   0x005787b3,0x01380833,0xfffa0a13,0xfc0a18e3,0x04018193,0xfff20213,0xf80210e3,0x009e0337,
-   0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x7e90006f,0x0002b683,0x02069693,0x0206d693,
-   0xfed2b823,0x5cd0206f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
+   0x02099993,0x01390933,0x0301b883,0x0381ba03,0x00000793,0xfff20813,0x00000993,0x7d5000ef,
+   0xfa021ce3,0x009e0337,0x00a403b7,0x00033023,0x00830313,0xfe731ce3,0x0200106f,0x00053283,
+   0x00853e03,0xfe050513,0x0132d293,0x02ce7e33,0x02de0e33,0x01c282b3,0x02c2f2b3,0x02e2d2b3,
+   0x00533023,0x00830313,0xfe731ce3,0x00008067,0x00000013,0x0002b683,0x02069693,0x0206d693,
+   0xfed2b823,0x1fd0106f,0x09050693,0x02200e93,0xffe00293,0x00054303,0x00150513,0x01e37393,
    0x00d383b3,0x0003d383,0x00c39393,0x00535313,0x00530333,0x01a3131b,0x00736333,0x0065b023,
    0x00858593,0x00128293,0xfdd296e3,0x00858593,0xfcc590e3,0x00010067,0x00131e13,0x006e0e33,
    0x003e1e13,0x015e0e33,0x010e6783,0x0107d813,0xd94ff06f]

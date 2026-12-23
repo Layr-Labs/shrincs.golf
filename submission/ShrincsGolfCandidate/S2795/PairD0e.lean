@@ -1,7 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairD0c
 import ShrincsGolfCandidate.S2795.PairD0
-/-! Merge terms. -/
+
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -10,10 +10,9 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
 
-/-- `famQ`. -/
 noncomputable def famN (f : FamL) (g : ℕ) : Fam :=
   ⟨fun x y => ((nth 0 (nth [] f.E x) y : ℕ) : ℚ) / 2 ^ (2 * g), (f.be : ℚ) / 2 ^ 16, (f.e1 : ℚ) / 2 ^ 16, (f.e0 : ℚ) / 2 ^ 16⟩
-/-- `k1Q` with `at3`. -/
+
 noncomputable def k1N (KT : List (List (List ℕ))) (a b x : ℕ) : ℚ := ∑ y ∈ range (a + b - x + 1), kdN KT 0 a b x y
 theorem k1N_nn (KT : List (List (List ℕ))) (a b x : ℕ) : 0 ≤ k1N KT a b x := sum_nonneg fun y _ => kdN_nn _ _ _ _ _ _
 noncomputable def gN (f : FamL) (g x : ℕ) : ℚ := (nth 0 f.g x : ℕ) / 2 ^ g
@@ -23,7 +22,6 @@ theorem famN_ok (q : ℕ) {f : FamL} (g : ℕ) (h : 0 < f.e0) : (famN f g).Ok q 
   have : (0 : ℚ) < f.e0 := by exact_mod_cast h
   constructor <;> intros <;> simp only [famN] <;> positivity
 
-/-! ### Checks of the hints -/
 theorem gchk_ok {q : ℕ} {f : FamL} (h : gchk q f = true) (g : ℕ) {x y : ℕ} (hq : x + y ≤ q) : (famN f g).E x y ≤ gN f g x * gN f g y := by
   have h1 := allL_ok (allL_ok h x (List.mem_range.mpr (Nat.lt_succ_of_le (by omega)))) y (List.mem_range.mpr (Nat.lt_succ_of_le (show y ≤ q - x by omega)))
   have h2 : nth 0 (nth [] f.E x) y ≤ nth 0 f.g x * nth 0 f.g y := Nat.le_of_ble_eq_true h1
@@ -51,7 +49,6 @@ theorem wchk_ok {q : ℕ} {f : FamL} (h : wchk q f = true) (g : ℕ) {n : ℕ} (
   rw [e, div_pow, ← pow_mul, div_le_div_iff₀ (by positivity) (by positivity)]
   linarith
 
-/-! ### Sums over the hits -/
 theorem p384 (j : ℕ) : ((2 : ℕ) ^ 384) ^ j = (2 ^ 128) ^ (3 * j + 0) := by
   rw [← pow_mul, ← pow_mul]; congr 1; omega
 theorem ztab_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true)
@@ -127,7 +124,6 @@ theorem ctab_ok (q : ℕ) (f : FamL) (k : List (List ℕ) → ℕ) : ∃ c : ℕ
     push_cast at this ⊢
     exact div_le_div_of_nonneg_right this (by positivity)
 
-/-! ### Root along a row -/
 noncomputable def xgv (T1 T2 z1 z2 x c d : ℕ) : ℕ :=
   let a := z1 * c / T1 + 1
   let b := z2 * d / T2 + 1
@@ -149,7 +145,6 @@ theorem xgL_rl (T1 T2 z1 z2 : ℕ) : ∀ (n : ℕ) (X C E : ℕ → ℕ), xgL T1
   | n + 1, X, C, E => by
     rw [rl_succ, rl_succ n C, rl_succ n E, rl_succ, ← xgL_rl T1 T2 z1 z2 n]; rfl
 
-/-- What `xg3` proves about one family: hints and the table `S`. -/
 def FamS (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (S : ℕ → ℕ → ℕ → ℕ) : Prop := gchk q f = true ∧ wchk q f = true ∧
   ∀ g e', e' + f.t = g + 104 → ∀ a b h, a + b + h ≤ q →
     (∑ x ∈ range (a + b + 1), k1N KT a b x * (famN f g).e0 ^ (a + b - x) * gN f g x) * (famN f g).v ^ h * wN f (a + b + h) ≤
@@ -210,7 +205,6 @@ theorem xg3_ok {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List
   simp only [nth_map [] _ (show c + b < q + 1 by omega)]
   rw [nth_map 0 _ (by omega), nth_map 0 _ (by omega), hV c hc hcq, nth_map [] _ (by omega), ← Nat.sub_sub q c b, xgL_rl]
 
-/-- Merge term of one family. -/
 theorem fam_mrg {q : ℕ} {KT : List (List (List ℕ))} {f : FamL} {S : ℕ → ℕ → ℕ → ℕ} (hf : FamS q KT f S) (p : 0 < f.e0) {g e' : ℕ}
     (he : e' + f.t = g + 104) {a b h a' b' h' C : ℕ} (hC : a + b + h + (a' + b' + h') + C = q) :
     mrg (k1N KT) (famN f g) a b a' b' * (famN f g).v ^ (h + h') * (famN f g).u ^ C ≤

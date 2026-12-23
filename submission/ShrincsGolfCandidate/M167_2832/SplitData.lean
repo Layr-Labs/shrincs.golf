@@ -1,11 +1,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Nat.Notation
 
-/-! # Heavy-path split: literal tables, checked in `SplitRunBase.lean` (`SplitData.lean`) -/
-
 namespace ShrincsGolfCandidate.M167_2832.SplitData
 
-/-- `⌈2 ^ 32 * 2 ^ (24 - s / 20)⌉` for `s < 700`. -/
 def eL : List ℕ := [
   72057594037927936, 69603047856152949, 67232112528152721, 64941939961305956, 62729779079481602, 60592972518301035,
   58528953432971756, 56535242414857974, 54609444513084132, 52749246357593536, 50952413380206181, 49216787130337539,
@@ -99,7 +96,6 @@ def eL : List ℕ := [
   4495344, 4342216, 4194304, 4051431, 3913425, 3780119, 3651354, 3526976, 3406834, 3290785, 3178689, 3070411,
   2965821, 2864795, 2767209, 2672948, 2581897, 2493949, 2408996, 2326936, 2247672, 2171108]
 
-/-- `k2Entry true z m j`. -/
 def k20 : List (List (List ℕ)) := [
   [[0]],
   [[0, 0],

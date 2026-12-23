@@ -33,8 +33,6 @@ set_option maxHeartbeats 1000000
 
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
 
-/-! ### 1. Stream substitution (the coupling) -/
-
 private theorem swap3 {α β γ δ : Type} (A : ProbComp α) (B : ProbComp β) (X : ProbComp γ)
     (f : α → β → γ → ProbComp δ) :
     𝒮[A >>= fun a => B >>= fun b => X >>= fun x => f a b x] =
@@ -47,8 +45,6 @@ private theorem const2 {α β δ : Type} (A : ProbComp α) (B : ProbComp β) (Y 
   rw [evalSPMF_bind_congr' A (fun _ => evalSPMF_bind_const_of_probFailure_zero B (by simp) Y)]
   exact evalSPMF_bind_const_of_probFailure_zero A (by simp) Y
 
-/-- Popping a pre-sampled iid stream is a fresh draw followed by a shorter iid stream; for an empty
-    stream (`n = 0`) `popOr` itself draws fresh. -/
 theorem sampleList_pop_law (dist : ProbComp D) {β : Type} (n : Nat) (h : D × List D → ProbComp β) :
     𝒮[sampleList dist n >>= fun l => popOr dist l >>= h] =
       𝒮[dist >>= fun g => sampleList dist (n - 1) >>= fun l => h (g, l)] := by
@@ -125,16 +121,12 @@ theorem run_stream_law (P : Prm G D) :
       apply evalSPMF_bind_congr'; intro b
       exact ih rem srem _ nb ne
 
-/-- Corollary: the detached game is the blind game read through its core. -/
 theorem detGame_eq_blind (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) :
     𝒮[detGame P adv Q L] =
       𝒮[sampleList P.dist L >>= fun b => sampleList P.dist N >>= fun e =>
           run P adv Q L (initSt b e) >>= fun s => pure s.core] :=
   (run_stream_law P adv Q L emptyCore L N).symm
 
-/-! ### 2. Per-tape max-form potential -/
-
-/-- `0/1` indicator in `ℝ≥0∞`. -/
 noncomputable def ind (p : Prop) : ℝ≥0∞ := by classical exact if p then 1 else 0
 
 theorem ind_le_one (p : Prop) : ind p ≤ 1 := by
@@ -149,15 +141,12 @@ theorem ind_of_not {p : Prop} (h : ¬ p) : ind p = 0 := by
   classical
   unfold ind; rw [if_neg h]
 
-/-- Potential for a fixed cap set `C`: `[otherBad] + #{tag3 answers covered by C}`. -/
 noncomputable def phi (covered : List D → D → Prop) (C : List D) (c : Core G Msg D) : ℝ≥0∞ :=
   ind (c.otherBad = true) + (c.tag3.map fun e => ind (covered C e.2.2)).sum
 
-/-- Coverage density of one fresh `H_msg` answer against `C`: `Pr[accepted ∧ digest covered]`. -/
 noncomputable def Ycov (P : Prm G D) (covered : List D → D → Prop) (C : List D) : ℝ≥0∞ :=
   expectedValue P.acc (fun b => if b then expectedValue P.dist (fun g => ind (covered C g)) else 0)
 
-/-- The core carried by a stream-free `H_msg` pre-result. -/
 def HqPre.core : HqPre G Msg D → Core G Msg D
   | .fin _ c => c
   | .early _ c => c
@@ -240,7 +229,6 @@ theorem hqLookup_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm 
     · simp only [expectedValue_pure, HqPre.core]; exact hp
     · exact hqFresh_phi_le covered C P r m c
 
-/-- An `H_msg` query raises the potential by at most `Ycov C` in expectation. -/
 theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (r : G) (m : Msg)
     (s : St G Msg D) :
     expectedValue (hqStep P r m s) (fun p => phi covered C p.2.core) ≤
@@ -273,7 +261,6 @@ theorem hqStep_phi_le (covered : List D → D → Prop) (C : List D) (P : Prm G 
         intro c1 hc1
         rw [phi_touch covered C P m s.core c1 hc1]
 
-/-- The core carried by a stream-free signing pre-result. -/
 def SgPre.core : SgPre G Msg D → Core G Msg D
   | .fin _ c => c
   | .fresh _ c => c

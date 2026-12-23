@@ -1,3 +1,4 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours): `hlpSeg45` compacted to 66w (`quad61` + nibble-packed mixed-radix loop) + 16w relocated `hlpBMLQuot` at `0x1c04` + 1w NOP at `0x1c44` (83w total).
 -- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
 -- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
 -- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
@@ -79,25 +80,34 @@ def hlpSeg5b : List (BitVec 32) := [
 
 theorem hlpSeg5b_length : hlpSeg5b.length = 8 := rfl
 
-/-- Yukon X7/X7b (packer pieces: iwantaname21, submission 733dc9e1): the packer's stage 3 setup and slot
-loop, stage 4 and the jump to stage 5's first piece, written at 0x1afc. -/
-def hlpSeg45 : List (BitVec 32) := [
+/-- Yukon P6c: relocated `bMLQuot` (16 words, `0x1c04..0x1c44`) placed in the freed `hlpSeg45` tail. -/
+def hlpBMLQuot : List (BitVec 32) := [
+  0x03881313#32, 0x0068e8b3#32, 0x00885813#32, 0x03079793#32, 0x00f86833#32, 0x0ffff293#32,
+  0x00040337#32, 0x006282b3#32, 0x0112b023#32, 0x0102b423#32, 0x01ee8eb3#32, 0x020f8f93#32,
+  0x0ffff293#32, 0x00028463#32, 0x13d0306f#32, 0x0500306f#32]
+
+theorem hlpBMLQuot_length : hlpBMLQuot.length = 16 := rfl
+
+/-- Yukon X7/X7b + P6c: stage 3 setup/loop, compacted stage 4 (`quad61` + nibble-packed horner5),
+jump to stage 5, `quad61` helper, relocated `hlpBMLQuot` (16w at `0x1c04`), and 1w NOP at `0x1c44` (83w). -/
+def hlpSeg45Core : List (BitVec 32) := [
   0x12800293#32, 0x025302b3#32, 0x00fdff37#32, 0x005f0f33#32, 0x000f3503#32, 0x008f0f13#32,
   0x00050663#32, 0x23900fef#32, 0xff1ff06f#32, 0x000022b7#32, 0x80028293#32, 0x00002337#32,
   0x93030313#32, 0x0002b023#32, 0x00828293#32, 0xfe62ece3#32, 0x57870613#32, 0x21e1c537#32,
-  0x3c350513#32, 0xa45fffef#32, 0x21c70537#32, 0xfc350513#32, 0xa39fffef#32, 0x21c28537#32,
-  0xfc350513#32, 0xa2dfffef#32, 0x21c10537#32, 0xfc350513#32, 0xa21fffef#32, 0x21c18537#32,
-  0xfc350513#32, 0xa15fffef#32, 0x21e20537#32, 0xfc350513#32, 0xa09fffef#32, 0x03e20537#32,
-  0xfc350513#32, 0x9fdfffef#32, 0x21e20537#32, 0xfc350513#32, 0x9f1fffef#32, 0x06c15537#32,
-  0x98050513#32, 0x9e5fffef#32, 0x02100f13#32, 0x21e20537#32, 0xfc350513#32, 0x9d5fffef#32,
-  0xffff0f13#32, 0xfe0f18e3#32, 0x23d3b537#32, 0xb2850513#32, 0x9c1fffef#32, 0x03073583#32,
-  0x1fe00293#32, 0x025585b3#32, 0x02873283#32, 0x005585b3#32, 0x00300293#32, 0x025585b3#32,
-  0x02073283#32, 0x005585b3#32, 0x00500293#32, 0x025585b3#32, 0x01873283#32, 0x005585b3#32,
-  0x00800293#32, 0x025585b3#32, 0x01073283#32, 0x005585b3#32, 0x00300293#32, 0x025585b3#32,
-  0x00873283#32, 0x005585b3#32, 0x00800293#32, 0x025585b3#32, 0x00073283#32, 0x005585b3#32,
-  0x083ac537#32, 0xd0050513#32, 0x1a401fef#32, 0x7d40006f#32]
+  0x3c350513#32, 0xa45fffef#32, 0x21c70537#32, 0x0ac00fef#32, 0x21c28537#32, 0x0a400fef#32,
+  0x21c10537#32, 0x09c00fef#32, 0x21c18537#32, 0x09400fef#32, 0x21e20537#32, 0x08c00fef#32,
+  0x03e20537#32, 0x08400fef#32, 0x21e20537#32, 0x07c00fef#32, 0x06c15537#32, 0x98050513#32,
+  0xa01fffef#32, 0x02100f13#32, 0x21e20537#32, 0x06400fef#32, 0xffff0f13#32, 0xfe0f1ae3#32,
+  0x23d3b537#32, 0xb2850513#32, 0x9e1fffef#32, 0x03073583#32, 0x1fe00293#32, 0x025585b3#32,
+  0x02873283#32, 0x005585b3#32, 0x83853337#32, 0x02070393#32, 0x00c35293#32, 0x00f2f293#32,
+  0x025585b3#32, 0x0003b283#32, 0x005585b3#32, 0x00435313#32, 0xff838393#32, 0xfee3f2e3#32,
+  0x083ac537#32, 0xd0050513#32, 0x1ec01fef#32, 0x01d0006f#32, 0xfc350513#32, 0x98dff06f#32]
 
-theorem hlpSeg45_length : hlpSeg45.length = 82 := rfl
+theorem hlpSeg45Core_length : hlpSeg45Core.length = 66 := rfl
+
+def hlpSeg45 : List (BitVec 32) := hlpSeg45Core ++ hlpBMLQuot ++ [0x00000013#32]
+
+theorem hlpSeg45_length : hlpSeg45.length = 83 := rfl
 
 /-- Yukon X9 (packer pieces: iwantaname21, submission 733dc9e1): stage 3's dispatch, words 0..4 and the jump
 to its second piece, written at 0x15ec. -/
@@ -133,9 +143,9 @@ def hlpPackMain : List (BitVec 32) := [
 /-- Yukon R-g: the paths block's copy loop (`pathsCode` words 76..88, unchanged words: the loop branch is
 relative and stays inside), written at 0x1ac8 in the last 13 words of the freed sort copy. -/
 def hlpPathLoop : List (BitVec 32) := [
-  0x00194293#32, 0x00529293#32, 0x005482b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
-  0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x02098993#32, 0x00195913#32, 0xfc791ae3#32,
-  0x000a8067#32]
+  0x00194293#32, 0x00529293#32, 0x005682b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
+  0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x00f989b3#32, 0x00195913#32, 0xfd091ae3#32,
+  0x00008067#32]
 
 /-- Yukon R-g3: the paths block's words 61..65 (the nonce pointer step and the sibling's address and first
 load) and a jump to 0x2308, at 0x1d00 behind `fOpen` in the 52-word batch slot. -/

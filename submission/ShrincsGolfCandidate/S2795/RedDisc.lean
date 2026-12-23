@@ -2,70 +2,51 @@
 import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.RedDiscFts
 
-/-!
-# Disclosed sites (`RedDisc.lean`)
-
-`sd` are the signed digests and `sw w` is the word that hypertree leaf `w` opened, if it signed. `Sent` lists the values that the signatures
-send, `Disclosed` closes them under hashing. Both speak about sites only, never about values. `disclosed_iff` is the exact description.
-The two children of the top root are disclosed from the start: the message digest carries a part of them.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
 
 open ShrincsGolf ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 
-/-- Choices signed at position number `pos`. -/
 def hist (sd : List GoodDigest) (pos : Nat) : Set Choice := {c | ∃ p : HTPos, p.nat = pos ∧ ⟨p, c⟩ ∈ sd}
 
 theorem hist_nat (sd : List GoodDigest) (p : HTPos) : hist sd p.nat = {c | ⟨p, c⟩ ∈ sd} :=
   Set.ext fun _ => ⟨fun ⟨_, e, h⟩ => HTPos.nat_inj e ▸ h, fun h => ⟨p, rfl, h⟩⟩
 theorem hist_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) (pos : Nat) : hist a pos ⊆ hist b pos := fun _ ⟨p, e, hp⟩ => ⟨p, e, h _ hp⟩
 
-/-- The word that each signed hypertree leaf opened. -/
 abbrev Words : Type := WotsLeaf → Option (List Nat)
 
-/-! ### Definition -/
-
-/-- Values that the signatures send. -/
 inductive Sent (sd : List GoodDigest) (sw : Words) : Label → Prop
-  /-- Children of the public root. -/
+
   | top (b : Fin 2) : Sent sd sw (.inr (topChild b))
-  /-- Level `d` of round `r`: the chain on the sibling node, `digit` steps before its end. -/
+
   | edge (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) (st : Nat)
       (hst : st ≤ cap r.val d.val) (h : EdgeSent (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st) :
       Sent sd sw (edgeLabel pos r ow d i st hst)
-  /-- Guard chain of the opened leaf. -/
+
   | guard (pos : PosN) (ow : Fin 512) (x : Fin 4) (st : Nat) (hst : st ≤ 19)
       (h : ∃ c ∈ hist sd pos.val, owner (posU pos.val) c 14 = ow.val ∧ c.leaf 14 = x.val ∧ 19 - c.digit 14 2 = st) :
       Sent sd sw (guardLabel pos ow x st hst)
-  /-- Path in the tree over the round-0 owners. -/
+
   | tree (pos : PosN) (k i : Nat) (hk : k ≤ posULog pos.val - 1) (hi : i < 2 ^ (posULog pos.val - k))
       (h : ∃ c ∈ hist sd pos.val, owner (posU pos.val) c 0 / 2 ^ k ^^^ 1 = i) : Sent sd sw (.inr (ownerNode pos k i hk hi))
-  /-- Chain of a signed hypertree leaf, `digit` steps before its end. -/
+
   | chain (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (st : Nat) (hst : st ≤ htW l.val - 1)
       (h : ∃ ds, sw ⟨l, tree, lf⟩ = some ds ∧ htW l.val - 1 - ds.getD ci.val 0 = st) : Sent sd sw (chainLabel l tree lf ci st hst)
-  /-- Path of a signed hypertree leaf; its lowest node is partly carried by the counter hash. -/
+
   | path (l : Fin 4) (tree : TreeN l.val) (k i : Nat) (hk : k < htHeight l.val) (hi : i < htWidth l.val k)
       (h : ∃ lf : Fin (htN l.val), (sw ⟨l, tree, lf⟩).isSome ∧ shallow l.val lf.val ≤ k ∧
         leafIdx l.val lf.val / 2 ^ (k - shallow l.val lf.val) ^^^ 1 = i) : Sent sd sw (.inr (htNode l tree k i hk.le hi))
 
-/-- **Disclosed sites and starts**: sent, or all inputs disclosed. -/
 inductive Disclosed (sd : List GoodDigest) (sw : Words) : Label → Prop
   | sent {u : Label} (h : Sent sd sw u) : Disclosed sd sw u
   | step (s : Site) (h : ∀ u ∈ parents s, Disclosed sd sw u) : Disclosed sd sw (.inr s)
 
-/-! ### Description -/
-
-/-- Value after `st` steps of chain `ci` of leaf `w`. -/
 def ChainK (sw : Words) (w : WotsLeaf) (ci st : Nat) : Prop := ∃ ds, sw w = some ds ∧ htW w.l.val - 1 - ds.getD ci 0 ≤ st
 
-/-- Node `i` at height `k` of a hypertree tree: on the path of a signed leaf or next to it. -/
 def NodeK (sw : Words) (l : Fin 4) (tree : TreeN l.val) (k i : Nat) : Prop :=
   (l.val = 3 ∧ 8 ≤ k) ∨ ∃ lf : Fin (htN l.val), (sw ⟨l, tree, lf⟩).isSome ∧ shallow l.val lf.val ≤ k ∧
     (leafIdx l.val lf.val / 2 ^ (k - shallow l.val lf.val) = i ∨
       k < htHeight l.val ∧ leafIdx l.val lf.val / 2 ^ (k - shallow l.val lf.val) ^^^ 1 = i)
 
-/-- Closed form of `Disclosed`. -/
 def DiscK (sd : List GoodDigest) (sw : Words) : Label → Prop
   | .inl (.inl g) => GuardK (posU g.pos.val) (hist sd g.pos.val) g.owner.val g.leaf.val 0
   | .inl (.inr c) => ChainK sw ⟨c.l, c.tree, c.leaf⟩ c.ci.val 0
@@ -133,8 +114,6 @@ theorem discK_node (l : Fin 4) (tree : TreeN l.val) : ∀ k i hk hi, DiscK sd sw
         rw [if_pos (by omega), if_pos (by omega), show htDeep l.val / 2 + (htDeep l.val + (i - htDeep l.val / 2) - htDeep l.val) = i by omega]
       · rw [htWidth_succ (by omega)] at hi; exact absurd hi hc
 
-/-! ### The description holds -/
-
 theorem nodeK_up {l : Fin 4} {tree : TreeN l.val} {k i b : Nat} (hb : b / 2 = i) (h : NodeK sw l tree k b) : NodeK sw l tree (k + 1) i := by
   rcases h with h | ⟨lf, hs, hk, h⟩
   · exact .inl ⟨h.1, by omega⟩
@@ -148,7 +127,6 @@ theorem nodeK_leaf {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} (h : 
     NodeK sw l tree (shallow l.val lf.val) (leafIdx l.val lf.val) :=
   .inr ⟨lf, h, le_rfl, .inl (by rw [Nat.sub_self, pow_zero, Nat.div_one])⟩
 
-/-- Every sent value is in the description. -/
 theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
   cases h with
   | top b => exact (discK_node _ _ _ _ _ _).2 (.inl ⟨rfl, le_rfl⟩)
@@ -168,7 +146,6 @@ theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
     obtain ⟨lf, hs, hl, e⟩ := h
     exact (discK_node ..).2 (.inr ⟨lf, hs, hl, .inr ⟨hk, e⟩⟩)
 
-/-- The description is closed under hashing. -/
 theorem discK_step (s : Site) (h : ∀ u ∈ parents s, DiscK sd sw u) : DiscK sd sw (.inr s) := by
   cases s with
   | bgsGuard pos ow x st => exact ((discK_guard ..).1 (h _ (List.mem_singleton_self _))).next st.isLt
@@ -207,7 +184,6 @@ theorem edgeK_tops {pos : PosN} {r : Fin 15} {ow : OwnerN pos.val r.val} (k : kn
     ∀ u ∈ topEdges pos r ow, DiscK sd sw u :=
   forall_pair ((discK_edgeEnd ..).2 (edgeK_of_known r.isLt Nat.two_pos k)) ((discK_edgeEnd ..).2 (edgeK_of_known r.isLt Nat.one_lt_two k))
 
-/-- A leaf as a node of its tree. -/
 theorem htNode_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (hk : shallow l.val lf.val ≤ htHeight l.val) :
     htNode l tree (shallow l.val lf.val) (leafIdx l.val lf.val) hk (leafIdx_lt lf.isLt) = .htLeaf l tree lf := by
   have key : ∀ k i hk hi, k = shallow l.val lf.val → i = leafIdx l.val lf.val → htNode l tree k i hk hi = .htLeaf l tree lf := by
@@ -228,7 +204,6 @@ theorem chainK_ends {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} (h :
   obtain ⟨c, _, rfl⟩ := List.mem_map.1 hu
   exact (discK_chain ..).2 ⟨ds, e, Nat.sub_le _ _⟩
 
-/-- A node on or next to a path, with its neighbour. -/
 theorem nodeK_down {l : Fin 4} {tree : TreeN l.val} {k i b : Nat} (hk : k < htHeight l.val) (hb : b / 2 = i) {lf : Fin (htN l.val)}
     (hs : (sw ⟨l, tree, lf⟩).isSome) (hl : shallow l.val lf.val ≤ k) (e : leafIdx l.val lf.val / 2 ^ (k + 1 - shallow l.val lf.val) = i) :
     NodeK sw l tree k b := by
@@ -366,7 +341,6 @@ theorem disclosed_of_discK (u : Label) (h : DiscK sd sw u) : Disclosed sd sw u :
     · exact .sent h
     · exact .step s fun p hp => ih _ (hn ▸ labelDepth_parent_lt s hp) p (hs p hp) rfl
 
-/-- **Exact description of the disclosed sites.** -/
 theorem disclosed_iff (u : Label) : Disclosed sd sw u ↔ DiscK sd sw u := by
   refine ⟨fun h => ?_, disclosed_of_discK u⟩
   induction h with

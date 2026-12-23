@@ -2,8 +2,6 @@
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
 
-/-! Three absorbing tiers. Chain indices are in topological order.
-Digits count steps from the top, wire addresses count from the bottom. -/
 namespace ShrincsGolfCandidate.S54F
 
 open ShrincsGolf OracleComp OracleSpec
@@ -48,7 +46,6 @@ theorem shape : (r.plain = 12 ∧ r.m = 6 ∨ r.plain = 13 ∧ r.m = 7) ∧
 def offset (i : Nat) : Nat :=
   (if r.m = 6 then [0,2,3,5,1,4,0,2,4] else [0,2,4,5,1,3,0,3,6]).getD i 0
 
-/-- Pair index at depth j from the top. The two R pairs are swapped on v and b. -/
 def schedule (c j : Nat) : Nat :=
   let i := c - r.plain
   let delay := if i < 4 then 0 else if i < 6 then 2 else 3
@@ -87,7 +84,6 @@ theorem earlier {c : Nat} (hc : r.plain ≤ c) (j : Nat) :
     rw [if_pos h]
     omega
 
-/-- The first prefix length hitting p, or the digit radix if no prefix hits. -/
 def first (c p : Nat) : Nat → Nat → Nat
   | 0, j => j+1
   | n+1, j => if r.schedule c j = p then j+1 else first c p n (j+1)
@@ -111,7 +107,6 @@ def query (v : Table) (c st : Nat) (x : Node) : Query :=
 def finish (nonce : Nat) (v : Table) : Query :=
   wireFoldLeaf r.layer a.tree a.leaf nonce (r.roots v)
 
-/-- Retain all visited states, including the zero-step opening. -/
 def walkM (v : Table) (c : Nat) : Nat → Nat → Node → OracleComp HashSpec (Nat → Node)
   | 0, _, x => pure (fun _ => x)
   | n+1, st, x => do
@@ -119,7 +114,6 @@ def walkM (v : Table) (c : Nat) : Nat → Nat → Node → OracleComp HashSpec (
     let rest ← walkM v c n (st+1) (chainNodeOf ans)
     pure (fun i => if i = st then x else rest i)
 
-/-- Bottom-up table. Full walks for generation, suffixes for verification. -/
 def runM (d : Digits) (x : Sends) : Nat → OracleComp HashSpec Table
   | 0 => pure (fun _ _ => 0)
   | c+1 => do
@@ -140,7 +134,6 @@ def keygenM (nonce : Nat) (seed : Sends) : OracleComp HashSpec Node := do
   let g ← r.generateM a nonce seed
   pure g.1
 
-/-- At the stand-alone boundary enforce the nonce range normally guaranteed by the codec. -/
 def signM (nonce : Nat) (seed : Sends) (d : Digits) : OracleComp HashSpec (Option (Node × Sends)) :=
   if nonce < mNonce r.layer ∧ r.Admissible d then do
     let g ← r.generateM a nonce seed

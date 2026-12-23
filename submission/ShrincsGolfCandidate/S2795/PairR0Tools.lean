@@ -9,7 +9,6 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {A : Type} [Fintype A] [DecidableEq A] [Nonempty A]
 
-/-- All draws of `T` fall into `E`. -/
 def inC (E : Finset A) (T : Finset I) (p : I → A) : ℚ := ∏ i ∈ T, if p i ∈ E then 1 else 0
 theorem inC_dep (E : Finset A) (T : Finset I) : Dep T (inC E T) := w_dep (fun a => if a ∈ E then 1 else 0) T
 theorem inC_eq (E : Finset A) (T : Finset I) (p : I → A) : inC E T p = if ∀ i ∈ T, p i ∈ E then 1 else 0 := by
@@ -18,7 +17,7 @@ theorem inC_eq (E : Finset A) (T : Finset I) (p : I → A) : inC E T p = if ∀ 
   · exact prod_eq_one fun i hi => if_pos (h i hi)
   · push Not at h; obtain ⟨i, hi, h⟩ := h; exact prod_eq_zero hi (if_neg h)
 theorem inC_nn (E : Finset A) (T : Finset I) (p : I → A) : 0 ≤ inC E T p := by rw [inC_eq]; split_ifs <;> norm_num
-/-- Compare under the condition only. -/
+
 theorem inC_le {E : Finset A} {T : Finset I} {p : I → A} {x y : ℚ} (h : (∀ i ∈ T, p i ∈ E) → x ≤ y) : inC E T p * x ≤ inC E T p * y := by
   rw [inC_eq]; split_ifs with c
   · simpa using h c
@@ -41,7 +40,6 @@ theorem hs_all {P E : Finset A} {T : Finset I} {p : I → A} (h : ∀ i ∈ T, p
 theorem hs_none {P E : Finset A} {T : Finset I} {p : I → A} (h : ∀ i ∈ T, p i ∈ E) (hd : Disjoint E P) : hs T P p = 0 := by
   unfold hs; rw [card_eq_zero, filter_false_of_mem fun i hi => disjoint_left.mp hd (h i hi)]
 
-/-- Draws conditioned on `E`: uniform on `E`. -/
 theorem mean_sub (E : Finset A) [Nonempty E] (T : Finset I) : ∀ {f : (I → A) → ℚ}, Dep T f →
     umean (I → A) (fun p => inC E T p * f p) = ((E.card : ℚ) / Fintype.card A) ^ T.card * umean (I → E) fun p => f fun i => (p i).val := by
   induction T using Finset.induction_on with
@@ -79,7 +77,6 @@ theorem tri_scale (n : ℕ) (s α β γ : ℚ) (F : ℕ → ℕ → ℚ) : tri n
   | zero => simp [tri, bin]
   | succ n ih => rw [tri_succ, tri_succ, ih, ih, ih, pow_succ]; ring
 
-/-- Counts of two disjoint cell sets under draws that stay in `E`. -/
 theorem mean_E {E B H : Finset A} (hB : B ⊆ E) (hH : H ⊆ E) (d : Disjoint B H) (T : Finset I) (F : ℕ → ℕ → ℚ) :
     umean (I → A) (fun p => inC E T p * F (hs T B p) (hs T H p)) =
       tri T.card (B.card / Fintype.card A) (H.card / Fintype.card A) (((E.card : ℚ) - B.card - H.card) / Fintype.card A) F := by
@@ -94,14 +91,12 @@ theorem mean_E {E B H : Finset A} (hB : B ⊆ E) (hH : H ⊆ E) (d : Disjoint B 
     push_cast at this; linarith
   rw [e B hB, e H hH, e3]
 
-/-- One target table, increasing in both counts up to `R` draws. -/
 structure Inc (R : ℕ) (P : ℕ → ℕ → ℚ) : Prop where
   nn : ∀ b h, b + h ≤ R → 0 ≤ P b h
   up : ∀ b h b' h', b ≤ b' → h ≤ h' → b' + h' ≤ R → P b h ≤ P b' h'
 
-/-- Mean of `P` over `R` draws in a set of `e` cells, `b` and `h` of them counted. -/
 def avP (P : ℕ → ℕ → ℚ) (e b h : ℚ) (R c : ℕ) : ℚ := tri R (b / e) (h / e) ((e - b - h) / e) fun j k => P j (k + c)
-/-- Product of two tables: `cc` of `D` cells count for both targets, `e` cells count for at most one. -/
+
 def prV (P P' : ℕ → ℕ → ℚ) (D e b h cc : ℚ) (R : ℕ) : ℚ := ∑ c ∈ range (R + 1), (R.choose c : ℚ) * ((cc / D) ^ c * (e / D) ^ (R - c) * (avP P e b h (R - c) c * avP P' e b h (R - c) c))
 
 theorem hs_pairU {B H : Finset A} {R : ℕ} {P : ℕ → ℕ → ℚ} (h : Inc R P) (d : Disjoint B H) {T : Finset I} (c : ℕ) (hT : T.card + c ≤ R) {S : Finset A} (hB : B ⊆ S) (hH : H ⊆ S) :
@@ -110,7 +105,6 @@ theorem hs_pairU {B H : Finset A} {R : ℕ} {P : ℕ → ℕ → ℚ} (h : Inc R
   rw [hs_leaf d] at this
   exact h.up _ _ _ _ (hs_up T B p i a b fun x => hb (hB x)) (Nat.add_le_add_right (hs_up T H p i a b fun x => hb (hH x)) _) (by omega)
 
-/-- **Tool T2 for the signatures outside the own groups.** The common cells `C` are counted exactly. -/
 theorem restP {E B H B' H' C : Finset A} (hC : C ⊆ E) (hB : B ⊆ E \ C) (hH : H ⊆ E \ C) (hB' : B' ⊆ E \ C) (hH' : H' ⊆ E \ C) (d : Disjoint B H) (d' : Disjoint B' H')
     (dd : Disjoint (B ∪ H) (B' ∪ H')) (ne : (E \ C).Nonempty) (T : Finset I) {P P' : ℕ → ℕ → ℚ} (hP : Inc T.card P) (hP' : Inc T.card P') (cB : B'.card = B.card) (cH : H'.card = H.card) :
     umean (I → A) (fun p => inC E T p * (P (hs T B p) (hs T H p + hs T C p) * P' (hs T B' p) (hs T H' p + hs T C p))) ≤
@@ -131,7 +125,7 @@ theorem restP {E B H B' H' C : Finset A} (hC : C ⊆ E) (hB : B ⊆ E \ C) (hH :
   have hc' := mem_powerset.mp hc
   have cT : (T \ c).card = T.card - c.card := card_sdiff_of_subset hc'
   have le := card_le_card hc'
-  -- on the event, the counts split
+
   have av : ∀ (P : ℕ → ℕ → ℚ) (B₁ H₁ : Finset A), Disjoint B₁ H₁ → B₁ ⊆ E \ C → H₁ ⊆ E \ C → B₁.card = B.card → H₁.card = H.card →
       umean (I → (E \ C : Finset A)) (fun p => P (hs (T \ c) B₁ fun i => (p i).val) (hs (T \ c) H₁ (fun i => (p i).val) + c.card)) =
         avP P (E \ C).card B.card H.card (T.card - c.card) c.card := fun P B₁ H₁ d₁ b1 h1 cb ch => by

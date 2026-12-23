@@ -2,14 +2,6 @@
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.S2795.TailNum
 
-/-!
-# Failed leaves and the weight of the usable positions (`Tail.lean`)
-
-If the usable weight is below the limit, then in some layer `l` at least `t l` leaves failed. The union bound over the sets of
-`t l` leaves needs only a bound on joint failures, not independence. The definitions of `Security.lean` (`leafOf`, `alive`,
-`pLeaf`, `FailLaw`, `ofQ`) are written out in `core`, so `Security.lean` can import this file.
--/
-
 namespace ShrincsGolfCandidate.S2795.Tail
 
 open ShrincsGolf OracleComp OracleSpec
@@ -17,13 +9,11 @@ open scoped BigOperators ENNReal
 
 set_option exponentiation.threshold 1000
 
-/-! ### General part -/
-
 section General
 variable {P X : Type} [Fintype P] [DecidableEq X]
 
 open Classical in
-/-- Lost weight: below `M`, some layer has at least `t l` failed leaves. -/
+
 theorem exists_layer (w : P → Nat) (leaf : Fin 4 → P → X) (F : Set X) (bw t : Fin 4 → Nat) {M : Nat}
     (hb : ∀ l x, ∑ p with leaf l p = x, w p ≤ bw l) (h : M + ∑ l, bw l * (t l - 1) ≤ ∑ p, w p)
     (hlt : ∑ p with ∀ l, leaf l p ∉ F, w p < M) :
@@ -53,7 +43,7 @@ theorem exists_layer (w : P → Nat) (leaf : Fin 4 → P → X) (F : Set X) (bw 
   omega
 
 open Classical in
-/-- Union bound over the layers and the sets of `t l` leaves. -/
+
 theorem prob_le {Env : Type} (σ : ProbComp Env) (fails : Env → Set X) (w : P → Nat) (leaf : Fin 4 → P → X)
     (bw t n : Fin 4 → Nat) (c : X → ℝ≥0∞) (pr : Fin 4 → ℝ≥0∞) {M : Nat}
     (hF : ∀ F : Finset X, Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤ ∏ x ∈ F, c x) (hc : ∀ l p, c (leaf l p) = pr l)
@@ -79,7 +69,6 @@ theorem prob_le {Env : Type} (σ : ProbComp Env) (fails : Env → Set X) (w : P 
   · rw [Finset.card_powersetCard, nsmul_eq_mul]
     exact mul_le_mul' (by exact_mod_cast Nat.choose_le_choose (t l) (hn l)) le_rfl
 
-/-- Weight behind leaf `x`, if the leaf and `f p` determine `p`. -/
 theorem fibre_le {β : Type} [Fintype β] [DecidableEq β] (u : P → X) (x : X) (w : P → Nat) (f : P → β) (g : β → Nat)
     (hf : ∀ p q, u p = u q → f p = f q → p = q) (hw : ∀ p, w p ≤ g (f p)) : ∑ p with u p = x, w p ≤ ∑ b, g b :=
   (Finset.sum_le_sum fun p _ => hw p).trans ((Finset.sum_image (f := g) (g := f) fun p hp q hq h =>
@@ -93,8 +82,6 @@ theorem card_le {β : Type} [Fintype β] [DecidableEq β] (u : P → X) (f : P �
   exact Finset.mem_image.mpr ⟨f p, Finset.mem_univ _, (h p).symm⟩
 
 end General
-
-/-! ### The hypertree -/
 
 def leaf (l : Fin 4) (p : HTPos) : Fin 4 × Nat := (l, p.nat / 2 ^ htBitOffset l.val)
 
@@ -113,7 +100,6 @@ theorem sum_slot : ∑ p : HTPos, p.slot = Sheet.Z := by
   rw [← Finset.sum_mul, sum_lw1]
   decide +kernel
 
-/-- Largest weight behind one leaf. -/
 def bw : Nat → Nat | 0 => 36 | 1 => 512 * 36 | 2 => 512 * Sheet.Z1 * 6 | _ => 2 ^ 18 * Sheet.Z1 * 6
 
 theorem upper {l : Fin 4} {p q : HTPos} (h : leaf l p = leaf l q) :
@@ -203,7 +189,7 @@ theorem tail_le {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × 
   exact this
 
 open Classical in
-/-- **Failed-leaf tail**, strong and weak tier. -/
+
 theorem core {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat))
     (hF : ∀ F : Finset (Fin 4 × Nat), Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤
       ∏ x ∈ F, ENNReal.ofReal ((1 / 2 ^ Sheet.B x.1.val + (Sheet.q x.1.val / 10 ^ 7) ^ 14 : ℚ) : ℝ)) :

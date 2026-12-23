@@ -1,16 +1,12 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchAll
 
-/-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
-takes the first `n` matched pairs of twin-free child values (`sel`); `exl` are all inputs that it has examined. -/
-
 open Finset
 
 namespace ShrincsGolfCandidate.Match
 
 open Shp
 
-/-- All related pairs of two lists. -/
 def prs {α : Type*} (r : α → α → Bool) (L R : List α) : List (α × α) :=
   L.flatMap fun x => (R.filter fun y => r x y).map fun y => (x, y)
 
@@ -36,7 +32,6 @@ lemma prs_map {α β : Type*} (f : α → β) (r : β → β → Bool) (L R : Li
   simp only [prs, List.flatMap_map, List.map_flatMap, List.filter_map, List.map_map]
   rfl
 
-/-- Values that occur once among the examined values. -/
 def lon {N : Type*} [DecidableEq N] (ex l : List N) : List N := l.filter fun v => ex.count v == 1
 
 lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α → N) (l : List α) (hl : l.Nodup) (x : α)
@@ -65,7 +60,6 @@ lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α �
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
 
-/-- Used and examined inputs of a node. -/
 def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)
   | tip r, _ => (List.finRange r, List.finRange r)
   | join b n l r, o =>
@@ -79,7 +73,6 @@ def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)
 def sel (s : Shp) (o : Orc N V s) : List (Inp N s) := (scn π res s o).1
 def exl (s : Shp) (o : Orc N V s) : List (Inp N s) := (scn π res s o).2
 
-/-- Usable values of a node: used, and without a twin among the examined ones. -/
 def luv (s : Shp) (p : Orc N V s × (Inp N s → V)) : List N :=
   lon ((exl π res s p.1).map fun i => π (p.2 i)) ((sel π res s p.1).map fun i => π (p.2 i))
 
@@ -159,7 +152,6 @@ lemma prs_cnd (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) :
   · rintro ⟨i, j, ⟨⟨hi, hj⟩, ui, uj, e⟩, rfl, rfl⟩
     exact ⟨⟨i, hi, rfl, ui⟩, ⟨j, hj, rfl, uj⟩, e⟩
 
-/-- **The signer's second phase obeys the rules of `full_fail`.** -/
 def scan : Scan π res where
   I s o := (sel π res s o).toFinset
   U s o := (exl π res s o).toFinset
@@ -178,7 +170,6 @@ def scan : Scan π res where
     rw [List.toFinset_card_of_nodup (sel_luv_nodup π res (join b n l r) o).1, sel_join]
     exact (le_min le_rfl h).trans (List.length_take).symm.le
 
-/-- At the top pair: success gives a usable matched pair. -/
 lemma full_top (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) (hn : 0 < n) (h : Fulln (scan π res) (join b n l r) o) :
     prs (eqr (res b)) (luv π res l o.1) (luv π res r o.2) ≠ [] := by
   intro e
@@ -189,7 +180,6 @@ lemma full_top (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) (hn : 0 < n)
 
 end
 
-/-- Discovery commutes with a map of the entries. -/
 lemma disc_map {α β : Type} (f : α → β) (r : β → β → Bool) (xs ys : List α) : ∀ s,
     disc r (xs.map f) (ys.map f) s = (disc (fun x y => r (f x) (f y)) xs ys s).map (Prod.map f f)
   | 0 => rfl

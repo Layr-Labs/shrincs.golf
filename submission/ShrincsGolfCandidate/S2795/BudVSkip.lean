@@ -3,15 +3,12 @@ import ShrincsGolfCandidate.S2795.WotsProof
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Prod
 
-/-! # How many counter answers the signer takes or skips (`BudVSkip.lean`) -/
-
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
 
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode
 open ShrincsGolfCandidate.S2795.Scheme.Counts (cntRow cntRow_eq)
 open scoped BigOperators
 
-/-- The words of `k` digits below `w` with sum `s`. -/
 def wF (w : Nat) : Nat → Nat → Finset (List Nat)
   | 0, s => if s = 0 then {[]} else ∅
   | k + 1, s => (Finset.range w).biUnion fun d => if d ≤ s then (wF w k (s - d)).image (d :: ·) else ∅
@@ -47,7 +44,6 @@ theorem mem_wF (w : Nat) : ∀ k s v, v ∈ wF w k s ↔ HalfOK w k s v
         rw [if_pos (by omega)]
         refine Finset.mem_image_of_mem _ ((mem_wF w k _ t).mpr ⟨by simpa using h1, fun x hx => h2 x (by simp [hx]), by omega⟩)
 
-/-- Words with exactly `j` digits `u`, the largest one. -/
 def wG (u j k s : Nat) : Nat := ((wF (u + 1) k s).filter fun v => v.count u = j).card
 
 theorem wG_succ (u j k s : Nat) : wG u j (k + 1) s =
@@ -140,7 +136,6 @@ theorem words_skip {l : Nat} (hl : l < 4) : ((wF (htW l) (htL l) (htV l)).filter
   have : j * (htW l - 1) ≤ 2 * (htW l - 1) := Nat.mul_le_mul_right _ (by omega)
   rw [wG_eq, if_pos (by omega), row_getD (by omega) _ _ _ (by omega)]
 
-/-- Word numbers that the signer takes. -/
 theorem ranks_skip {l : Nat} (hl : l < 4) : ((Finset.range (N_HTX l)).filter fun r => skipOK l (unrankWots l r) = true).card = N_SKIP l := by
   rw [← words_skip hl]
   have hb := unrankWots_bij hl
@@ -152,11 +147,8 @@ theorem ranks_skip {l : Nat} (hl : l < 4) : ((Finset.range (N_HTX l)).filter fun
     obtain ⟨r, hr, rfl⟩ := hb.2.2 ((mem_wF _ _ _ _).mp h1)
     exact ⟨r, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr, h2⟩, rfl⟩
 
-/-! ### Counter answers -/
-
 theorem hWotsX_eq (u : BitVec 256) : hWotsX u = u.toNat % 2 ^ 144 := by rw [hWotsX, BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
 
-/-- An event that reads only the low 144 bits. -/
 theorem card_low (P : Nat → Prop) [DecidablePred P] (N : Nat) (hN : N ≤ 2 ^ 144) (hP : ∀ x, P x → x < N) :
     (Finset.univ.filter fun u : BitVec 256 => P (hWotsX u)).card = ((Finset.range N).filter P).card * 2 ^ 112 := by
   rw [← Finset.card_range (2 ^ 112), ← Finset.card_product]
@@ -185,7 +177,6 @@ theorem card_low (P : Nat → Prop) [DecidablePred P] (N : Nat) (hN : N ≤ 2 ^ 
     simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, Prod.mk.injEq]
     omega
 
-/-- Values below `K * T * N` with carry `t` whose word number satisfies `p`. -/
 theorem card_carry {K T N t : Nat} (ht : t < T) (p : Nat → Prop) [DecidablePred p] :
     ((Finset.range (K * T * N)).filter fun x => x / N % T = t ∧ p (x % N)).card = K * ((Finset.range N).filter p).card := by
   conv_rhs => rw [← Finset.card_range K, ← Finset.card_product]
@@ -243,7 +234,6 @@ theorem target_ok {l t : Nat} (hl : l < 4) {u : BitVec 256} {v : List Nat} (h : 
   obtain ⟨h1, -, rfl⟩ := (target_iff l t u v).mp h
   exact unrankWots_ok hl (Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by simp [h0] at h1))
 
-/-- Answers that decode, for the signer's carry, to a word with property `p`. -/
 theorem card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat → Prop) [DecidablePred p]
     [DecidablePred fun u : BitVec 256 => ∃ v, decodeHWotsTarget l t u = some v ∧ p v] :
     (Finset.univ.filter fun u : BitVec 256 => ∃ v, decodeHWotsTarget l t u = some v ∧ p v).card =

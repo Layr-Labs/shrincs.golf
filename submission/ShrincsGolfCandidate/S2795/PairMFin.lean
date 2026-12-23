@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairMSound
-/-! Soundness of the kernel program of step M: values, same leaf, one whole round. -/
+
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
 namespace P512S
@@ -9,14 +9,11 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pa
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
 
-/-! ### Laws of the literals -/
-/-- Same-leaf law stored in `K2`; owner loads above 8 use slot 8. -/
 noncomputable def k2Q (K2 : List (List ℕ)) (a b x : ℕ) : ℚ := (k2s K2 (a + b) x (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
-/-- `TS[s][x][z - x]` bounds the two-leaf law, summed over the seven other leaves, for `(x, z)` and `(z, x)` together (once if `x = z`). -/
+
 def TSlit (q : ℕ) (L : List (List (List ℕ))) : Prop := ∃ TS, TSOK q TS ∧ ∀ a b x z, a + b ≤ q → x ≤ z → x + z ≤ a + b →
   ks7 TS a b x z + (if x < z then ks7 TS a b z x else 0) ≤ (tss L (a + b) x (z - x) (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
 
-/-! ### Different leaves -/
 noncomputable def vN (q : ℕ) (z : MSc) (KT : List (List (List ℕ))) (f1 f2 : FamL) (W X : ℕ → ℕ → ℕ → ℕ) (s h x j : ℕ) : ℕ :=
   vv q W s h (x + j) * vv q W s h x * 2 ^ z.A + vv q X s h (x + j) * vv q X s h x * 2 ^ z.B +
     (pw (kU f1) (2 ^ 24) (s - x - x - j) * ctE q z.d1 KT f1 h x j * (pw (kO f1) (2 ^ 24) (q - s - h) * 2 ^ z.c1) +
@@ -44,7 +41,6 @@ theorem cMg_nn (KT : List (List (List ℕ))) (f : FamL) (g x u h : ℕ) : 0 ≤ 
   · simp only [symF, famN]; positivity
   · simp only [symF, famN]; positivity
 
-/-- One family. -/
 theorem fam_val {Q q d : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (hl : lowR q 65536 (cntr q 65536 KT) = true)
     (f : FamL) {g c T : ℕ} (hT : T + d = 48 + 2 * g + c) {h x j : ℕ} (hs : x + (x + j) + h ≤ q) (n o : ℕ) :
     cMg (k1N KT) (symF (famN f g)) x (x + j) h * (symF (famN f g)).u ^ n * ((6 * (symF (famN f g)).u + 2 * (symF (famN f g)).v) / 8) ^ o * 2 ^ T ≤
@@ -146,8 +142,6 @@ theorem diff_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT L : List (List (
   refine le_trans (le_of_eq ?_) m
   rw [pow_add]; ring
 
-/-! ### Same leaf, next table -/
-/-- Entry of the next table. -/
 noncomputable def nV (q c t : ℕ) (K2 : List (List ℕ)) (D : ℕ → ℕ → ℕ → ℕ) (X : ℕ → ℕ → ℕ → ℕ) (o b h : ℕ) : ℕ :=
   (D (o + b) h (min (o + b) 8 - o) + (∑ x ∈ range (o + b + 1), k2s K2 (o + b) x (min (o + b) 8 - o) * vv q X (o + b) h x) * 2 ^ c) / 2 ^ t + 1
 
@@ -199,7 +193,6 @@ theorem mVV_ok {Q q c t : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {K2 : List (List �
     refine (nth_map 0 _ (by omega)).trans ?_
     rw [Nat.add_sub_cancel_left]
 
-/-- The whole value of step M is below the next table. -/
 theorem m_val {q c t : ℕ} {K2 : List (List ℕ)} {D : ℕ → ℕ → ℕ → ℕ} {V V' : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (hV' : Rep q V' (nV q c t K2 D X))
     {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} {Ws : List Tab} {fs : List Fam} {T eV e' : ℕ} (hT : T = eV + c) (he : 40 + T = e' + t) {a b h : ℕ} (hs : a + b + h ≤ q)
     (hD : (∑ x ∈ range (a + b + 1), ∑ u ∈ range (a + b - x + 1), ks7 TS a b x u * mD K1 Ws fs (a + b) x u h (q - a - b - h)) * 2 ^ (40 + T) ≤
@@ -230,11 +223,9 @@ theorem m_val {q c t : ℕ} {K2 : List (List ℕ)} {D : ℕ → ℕ → ℕ → 
   have : (2 : ℚ) ^ 40 ≠ 0 := by positivity
   field_simp
 
-/-! ### One whole round -/
-/-- Checks of the input tables: shape, 64 bits, and `W`, `X` increasing in both directions. -/
 noncomputable def mIn (q : ℕ) (W X V O : List (List (List ℕ))) : Bool :=
   cond (allL (shpC q) [W, X, V, O]) (cond (allL bigC [W, X, V, O]) (cond (monC q W) (monC q X) false) false) false
-/-- **One round of step M** from literal tables: next `V` (whole value) and next `O` (part with `t'` different from `t`). -/
+
 noncomputable def mR (q : ℕ) (z : MSc) (cV tV cO tO : ℕ) (KT TS : List (List (List ℕ))) (K2 : List (List ℕ)) (f1 f2 : FamL) (W X V O : List (List (List ℕ)))
     (k : List (List (List ℕ)) → List (List (List ℕ)) → ℕ) : ℕ :=
   fn3 W fun W => fn3 X fun X => fn3 V fun V => fn3 O fun O => cond (mIn q W X V O) (
@@ -253,7 +244,6 @@ theorem d0_sym {q : ℕ} {I : Type} [Fintype I] [DecidableEq I] {K1 : ℕ → �
 
 theorem symF_ok {q : ℕ} {f : Fam} (ok : f.Ok q) : (symF f).Ok q := ⟨fun x y h => le_max_of_le_left (ok.E0 x y h), ok.be0, ok.e10, ok.e00⟩
 
-/-- **The kernel program of step M is sound** for every load `q ≤ 28`. Open: the laws of the local literals and the bounds after the round. -/
 theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List (List ℕ))} {K2 : List (List ℕ)} (hK : KTchk Q KT = true) (hC : mtC Q K2 TS = true)
     (l2 : K2OKm q (k2Q K2)) (lS : TSlit q TS) {z : MSc} {cV tV cO tO : ℕ} {f1 f2 : FamL} (p1 : 0 < f1.e0) (p2 : 0 < f2.e0) {W X V O : List (List (List ℕ))}
     {k : List (List (List ℕ)) → List (List (List ℕ)) → ℕ} {T eW eX g1 g2 eV eO eV' eO' : ℕ} (tA : T = 2 * eW + z.A) (tB : T = 2 * eX + z.B)

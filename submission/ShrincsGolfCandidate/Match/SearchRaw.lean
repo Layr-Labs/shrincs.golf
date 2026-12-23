@@ -1,9 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchNode
 
-/-! One node of the search when hash answers are uniform and node values are a projection `π` of them. A value
-has at most a share `κ` of the answers. Residue tails may include a bias factor. -/
-
 open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match
@@ -19,7 +16,7 @@ lemma pr_coord_le [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : 
     pr (fun h => π (h a) = φ h ∧ G h) ≤ κ * pr G := by
   classical
   have hV : (0 : ℝ) < Fintype.card V := by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V)
-  -- sum over the answers at `a`
+
   have e : ∀ h, (π (h a) = φ h ∧ G h) ↔ ∃ v ∈ (univ : Finset V), h a = v ∧ (π v = φ h ∧ G h) :=
     fun h => ⟨fun H => ⟨h a, mem_univ _, rfl, H⟩, fun ⟨v, _, e, H⟩ => by rw [e]; exact H⟩
   have step : ∀ v, pr (fun h : γ → V => h a = v ∧ (π v = φ h ∧ G h))
@@ -47,8 +44,6 @@ lemma pr_coord_le [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : 
         · simp [hg]
     _ = κ * pr G := by rw [← mul_expect]; rfl
 
-/-- One node: too few matched twin-free pairs. `δ` is for lists that lose two entries to one coincidence;
-two coincidences cost `M ^ 4 / |V| ^ 2`. -/
 theorem node_raw_of_tail [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
     (res : N → R) (U I J : Finset γ) (hd : Disjoint I J)
     (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (ρ δ : ℝ)

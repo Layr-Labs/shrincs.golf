@@ -3124,9 +3124,6 @@ theorem stage_pair {F : Type} [CommRing F] (logN level group j : Nat)
   simp only [Nat.add_assoc]
   exact ⟨trivial, rfl⟩
 
-/-- Normalize the result of a DIT pass sequence and return to the caller.
-The entry cells satisfy the scalar DIT invariant for this coset, and each
-position in the coset is returned in the ideal tree-start representation. -/
 theorem normalize_start_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (a : CosetNTT.Coef l) (coset : Fin (CosetNTT.cosets l))
     (s : MachineState) (hpc : s.pc = entry + 372) {addr : Nat}

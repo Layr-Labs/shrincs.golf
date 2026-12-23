@@ -1,6 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1Same
-/-! Round 1, relations M (same owner) and P2 (same group, other owner). -/
+
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -9,7 +9,6 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finse
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
 
-/-- The 14 leaves outside `{l, l + 8}`. -/
 def M14 (l : L16) : Finset L16 := univ.filter fun m => m ≠ l ∧ m ≠ l + 8
 theorem mem14 {l m : L16} (h : m ∈ M14 l) : m ≠ l ∧ m ≠ l + 8 := (mem_filter.mp h).2
 theorem sum15 (l : L16) (g : L16 → ℚ) : ∑ m ∈ univ.erase l, g m = g (l + 8) + ∑ m ∈ M14 l, g m := by
@@ -58,7 +57,6 @@ theorem mean_list {α Ω : Type} [Fintype Ω] (L : List α) {F : α → Ω → �
     rw [umean_add]
     exact add_le_add (h a (by simp)) (ih fun b hb => h b (by simp [hb]))
 
-/-- **Two targets of one group, different next leaves.** `f m` is the joint coverage for the leaves `l`, `m`. -/
 theorem sameG {q : ℕ} (hI : Fintype.card I = q) {κ : ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} {W X : Tab} {fs gs : List Fam} {u : Fam → ℚ} {Φ : (I → Owner) → Owner → Owner → ℚ}
     (h : In2 q κ K1 W X fs u gs Φ) (p : I → Own1 n) (t : Own1 n) (l : L16) {f : L16 → (I → L16) → ℚ} (f0 : ∀ m r, 0 ≤ f m r) (fD : ∀ m, Dep (c1G p t) (f m))
     {Td : ℕ → ℕ → ℚ} {T8 : Fam → ℕ → ℕ → ℚ}
@@ -77,7 +75,7 @@ theorem sameG {q : ℕ} (hI : Fintype.card I = q) {κ : ℚ} {K1 : ℕ → ℕ �
   unfold dmV
   simp only [sum_add_distrib]
   refine add_le_add ?_ ?_
-  · -- 14 leaves
+  ·
     have one : ∀ m ∈ M14 l, umean (I → L16) (fun r => f m r * Φ (fun i => nx1 (p i) (r i)) (nx1 t l) (nx1 t m)) ≤
         ∑ x ∈ range (G.card + 1), ∑ z ∈ range (G.card - x + 1), umean (I → L16) (fun r => if hs G {l} r = x ∧ hs G {m} r = z then
           f m r * κ ^ (hs G {l + 8} r + hs G {m + 8} r) else 0) * d1V K1 W X fs u G.card x z H.card O.card := fun m hm => by
@@ -118,7 +116,7 @@ theorem sameG {q : ℕ} (hI : Fintype.card I = q) {κ : ℚ} {K1 : ℕ → ℕ �
     have hz' := mem_range.mp hz
     rw [← sum_mul]
     exact mul_le_mul_of_nonneg_right (hd x z (by omega)) (d1V_nn h (by omega) (by omega))
-  · -- the leaf `l + 8`
+  ·
     have wE := mean_list gs (F := fun g r => f (l + 8) r * (g.E (hs G {l} r) (hs G {l + 8} r) * g.be ^ (hs H {l} r + hs H {l + 8} r) * g.e1 ^ (hs O {l} r + hs O {l + 8} r) *
         g.e0 ^ (q - (hs univ {l} r + hs univ {l + 8} r)))) (B := fun g => ∑ x ∈ range (G.card + 1), ∑ z ∈ range (G.card - x + 1), T8 g x z * m81 g x z H.card O.card)
       fun g hg => by
@@ -147,13 +145,11 @@ theorem sameG {q : ℕ} (hI : Fintype.card I = q) {κ : ℚ} {K1 : ℕ → ℕ �
       | nil => simp
       | cons g R ih => simp only [List.map_cons, List.sum_cons, ih, sum_add_distrib]
 
-/-- Local laws on the full signature space. -/
 theorem toG (p : I → Own1 n) (t : Own1 n) (F : (c1G p t → L16) → ℚ) : umean (I → L16) (fun r => F fun i => r i.val) = umean (c1G p t → L16) F :=
   umean_restrict_finset (c1G p t) F
 theorem cG (p : I → Own1 n) (t : Own1 n) : Fintype.card (c1G p t) = (c1G p t).card := Fintype.card_coe _
 theorem cGB (p : I → Own1 n) (t : Own1 n) : (c1G p t).card - s1A p t = s1B p t := rfl
 
-/-- **Tool T3**, for a set of leaves at once. -/
 theorem roots {Ω : Type} [Fintype Ω] (M : Finset L16) {c F F' : L16 → Ω → ℚ} (c0 : ∀ m r, 0 ≤ c m r) {P P' w : ℚ} (w0 : 0 ≤ w)
     (h1 : ∑ m ∈ M, umean Ω (fun r => c m r * F m r ^ 2) ≤ P) (h2 : ∑ m ∈ M, umean Ω (fun r => c m r * F' m r ^ 2) ≤ P') (h : P * P' ≤ w ^ 2) :
     ∑ m ∈ M, umean Ω (fun r => c m r * (F m r * F' m r)) ≤ w := by

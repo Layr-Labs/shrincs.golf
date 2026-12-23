@@ -1,3 +1,5 @@
+-- Modified 2026-12-22 (Yukon, P6c: shared Starts/PRF/desc/packet/strip/pack/memcpy routines; prepareCode[182..271] relocated into freed holes; ours)
+-- Modified 2026-12-22 (Yukon, P6a / S-MERKLE-HASH + S-ROUTE-WALK-CHILD + S-C18-WALK-POST + S-MOD91: shared Merkle hash, child-pair calc, C18/Select batchBuild hoist, caller prep, and mod91; prepareCode tail relocated into freed holes; ours): update SG_ONCE and sg_room for shared mod91 subroutine.
 -- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours)
 -- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
 -- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
@@ -256,14 +258,14 @@ def SG_OFFERS : Nat := mTop 2 + mTop 1 + mTop 0 + mTop 4
 def SG_ONCE : Nat := SFit.once
 def SG_TRY : Nat := SFit.attempt
 
-theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 271900825 ∧
+theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 271900834 ∧
     SG_TRY = 1965065678 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
   repeat' constructor <;> decide
 
 namespace SFit
 
 theorem sg_room :
-    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5715021033 = CYCLE_LIMIT ∧
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5482204079 = CYCLE_LIMIT ∧
     once + (REJ_CAP + 1) * attempt + M_FTS * trial < CYCLE_LIMIT :=
   ⟨envelope, sg_sum (n := REJ_CAP + 1) (m := M_FTS) le_rfl (by decide)
     le_rfl le_rfl le_rfl⟩
@@ -274,9 +276,9 @@ theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial < CYCLE_L
   SFit.sg_room.2
 
 theorem sg_room :
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5715021033 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 45 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 46 * SG_OFFERS) + M_FTS * SFit.trial :=
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5482204079 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 43 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 44 * SG_OFFERS) + M_FTS * SFit.trial :=
   ⟨SFit.sg_room.1, by decide, by decide⟩
 
 end ShrincsGolfCandidate.S2769.Machine
@@ -286,25 +288,46 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
-abbrev coefPrfEntry : Word := 0x13e0#64
-abbrev bodyEntry : Word := 0x1440#64
+abbrev ubStoreEntry : Word := 0x13e0#64
+abbrev memcpyEntry : Word := 0x1410#64
+abbrev coefPrfEntry : Word := 0x1434#64
+abbrev bodyEntry : Word := 0x1484#64
+
+/-- Yukon P6c: shared 12-word UB packet store subroutine at `0x13e0`. -/
+def ubStoreSub : List (BitVec 32) :=
+  [0x00005db7#32, 0x900d8d93#32, 0x00d00f93#32, 0x00adb023#32, 0x00bdb423#32, 0x020db823#32,
+   0x020dbc23#32, 0x07cdb023#32, 0x07ddb423#32, 0x07edb823#32, 0x07fdbc23#32, 0x00008067#32]
+
+/-- Yukon P6c: shared 6-word qword memcpy subroutine at `0x1410`. -/
+def memcpySub : List (BitVec 32) :=
+  [0x00053283#32, 0x0055b023#32, 0x00850513#32, 0x00858593#32, 0xfec518e3#32, 0x00008067#32]
+
+def prepH4 : List (BitVec 32) := [0x027758b3#32, 0x02777733#32, 0x5090206f#32]
 
 def driver (body : List (BitVec 32)) :=
-  0x0640006f#32 :: (TreeField.prfCode ++ (0x00008067#32 :: body))
+  0x4480006f#32 :: (ubStoreSub ++ memcpySub ++
+    prepH4 ++ TreeField.prfCodeS ++ body)
 
 def signImage (body : List (BitVec 32)) (extra : List Byte) : Image :=
   signWithNTT Ntt.code (driver body) Ntt.data (extra ++ fTables)
 
 variable (body : List (BitVec 32)) (extra : List Byte)
 
-theorem coefPrf_code : CodeAt (signImage body extra) coefPrfEntry TreeField.prfCode := by
-  refine ⟨by decide, by decide, ?_, ⟨0x00008067#32 :: body, rfl⟩⟩
-  rw [show TreeField.prfCode.length = 23 by rfl]
-  decide
+theorem ubStoreSub_code : CodeAt (signImage body extra) ubStoreEntry ubStoreSub :=
+  ⟨by decide, by decide, by decide,
+    ⟨memcpySub ++ prepH4 ++ TreeField.prfCodeS ++ body, rfl⟩⟩
 
-theorem coefPrf_ret :
-    CodeAt (signImage body extra) (coefPrfEntry + 92#64) [0x00008067#32] :=
-  ⟨by decide, by decide, by decide, ⟨body, rfl⟩⟩
+theorem memcpySub_code : CodeAt (signImage body extra) memcpyEntry memcpySub :=
+  ⟨by decide, by decide, by decide,
+    ⟨prepH4 ++ TreeField.prfCodeS ++ body, rfl⟩⟩
+
+theorem prepH4_code : CodeAt (signImage body extra) 0x1428 prepH4 :=
+  ⟨by decide, by decide, by decide, ⟨TreeField.prfCodeS ++ body, rfl⟩⟩
+
+theorem coefPrf_code : CodeAt (signImage body extra) coefPrfEntry TreeField.prfCodeS := by
+  refine ⟨by decide, by decide, ?_, ⟨body, rfl⟩⟩
+  rw [show TreeField.prfCodeS.length = 20 by rfl]
+  decide
 
 theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
     let im := signImage body extra
@@ -319,18 +342,19 @@ theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
   exact ⟨a.1, b.2.1, a.2⟩
 
 theorem sign_byteSize :
-    (signImage body extra).byteSize = 127504 + 4 * body.length + extra.length := by
+    (signImage body extra).byteSize = 127572 + 4 * body.length + extra.length := by
   have hw : offerBytes.length = 32 := by rfl
   change 4 * (0x3dc0006f#32 :: (Ntt.code ++ driver body)).length +
     (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ (extra ++ fTables)) ++
       (offerBytes ++ verifyData)).length = _
-  simp only [driver, List.length_cons, List.length_append, List.length_replicate,
-    Ntt.code_length, Ntt.data_length, show TreeField.prfCode.length = 23 by rfl,
+  simp only [driver, List.length_cons, List.length_nil, List.length_append, List.length_replicate,
+    Ntt.code_length, Ntt.data_length, show ubStoreSub.length = 12 by rfl,
+    show memcpySub.length = 6 by rfl, show prepH4.length = 3 by rfl, show TreeField.prfCodeS.length = 20 by rfl,
     fTables_length, hw, verifyData_length]
   omega
 
 theorem sign_valid (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 127504 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 127572 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
     (signImage body extra).Valid ⟨2754⟩ layout69 := by
   refine ⟨by rw [sign_byteSize]; exact hb, ?_, by decide⟩
   have h := (linked body extra he ha).2.2.1
@@ -347,7 +371,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 /-- Four four-word entry heads jump to one six-word setup, the shared digit loop and its return
 (PiHiker's ConvShare; Yukon X1a). After the return come the packer's moved callees (`hlpPackTail`,
 Yukon X3) and six never-executed NOPs, then the relocated NTT startup driver. -/
-abbrev coefConvertEntry (l : Fin 4) : Word := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
 def conversionPost (body : List (BitVec 32)) :=
@@ -356,37 +379,20 @@ def conversionPost (body : List (BitVec 32)) :=
 def conversionShared (body : List (BitVec 32)) :=
   TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
 
-def conversionBlock (l : Fin 4) (tail : List (BitVec 32)) :=
-  TreeField.shortHead l ++ tail
-
 def conversions (body : List (BitVec 32)) :=
-  0x3e40006f#32 :: conversionBlock 0 (conversionBlock 1 (conversionBlock 2
-    (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))))
+  TreeField.shortInit ++ conversionShared body
 
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
   signImage (conversions body) extra
 
 variable (body : List (BitVec 32)) (extra : List Byte)
 
-theorem conversions_length : (conversions body).length = 249 + body.length := by
-  have headLen (l : Fin 4) : (TreeField.shortHead l).length = 4 := rfl
+theorem conversions_length : (conversions body).length = 232 + body.length := by
   have initLen : TreeField.shortInit.length = 6 := rfl
-  simp only [conversions, conversionBlock, conversionShared, conversionPost,
+  simp only [conversions, conversionShared, conversionPost,
     List.length_cons, List.length_append, List.length_replicate,
-    headLen, initLen, TreeField.conversion_digit_length, hlpPackTail_length, NttBoot.driver_length]
+    initLen, TreeField.conversion_digit_length, hlpPackTail_length, NttBoot.driver_length]
   omega
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-theorem coefConvert_code (l : Fin 4) :
-    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l) := by
-  fin_cases l
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 1 (conversionBlock 2
-      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 2
-      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body)), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (TreeField.shortInit ++ conversionShared body), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨TreeField.shortInit ++ conversionShared body, rfl⟩⟩
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
@@ -447,16 +453,15 @@ private theorem skip {im : Image} {pc : Word} {w : BitVec 32}
   rwa [hp] at hs
 
 theorem main_run (s : MachineState) (hp : s.pc = 0x1000#64) :
-    Steps (convertImage body extra) s 3 3 (s.setPC mainEntry) := by
+    Steps (convertImage body extra) s 2 2 (s.setPC mainEntry) := by
   have h0 : CodeAt (convertImage body extra) 0x1000#64 [0x3dc0006f#32] :=
     ⟨by decide, by decide, by decide, ⟨Ntt.code ++ driver (conversions body), rfl⟩⟩
-  have h1 : CodeAt (convertImage body extra) 0x13dc#64 [0x0640006f#32] :=
-    ⟨by decide, by decide, by decide, ⟨TreeField.prfCode ++ (0x00008067#32 :: conversions body), rfl⟩⟩
-  have h2 : CodeAt (convertImage body extra) bodyEntry [0x3e40006f#32] :=
-    ⟨by decide, by decide, by decide, ⟨(conversions body).tail, rfl⟩⟩
+  have h1 : CodeAt (convertImage body extra) 0x13dc#64 [0x4480006f#32] :=
+    ⟨by decide, by decide, by decide,
+      ⟨ubStoreSub ++ memcpySub ++ prepH4 ++
+        TreeField.prfCodeS ++ conversions body, rfl⟩⟩
   have a := skip h0 0x3dc#21 rfl s hp
-  have b := skip h1 100#21 rfl (s.setPC 0x13dc#64) rfl
-  have c := skip h2 996#21 rfl (s.setPC bodyEntry) rfl
-  exact (a.trans b).trans c
+  have b := skip h1 0x448#21 rfl (s.setPC 0x13dc#64) rfl
+  exact a.trans b
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Link

@@ -1,19 +1,9 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Params
 
-/-!
-# `S2795` Wire Framing & Domain Separation (`Wire.lean`)
-
-Framing of the 2,803 entry, with raw 97-bit `RVal`,
-6-block `wireWotsLeaf`, guardless `wireBgsMerge`, and merged `wireHWots`.
-Proves exact block counts, domain-tag separation, and full injectivity for every constructor.
--/
-
 namespace ShrincsGolfCandidate.S2795.Wire
 
 open ShrincsGolf ShrincsGolfCandidate.S2795
-
-/-! ### Word packing and extraction -/
 
 def packWords (k : Nat) (w : Nat → BitVec 64) : BitVec (64 * k) :=
   BitVec.ofNat (64 * k) (∑ i ∈ Finset.range k, (w i).toNat * 2 ^ (64 * i))
@@ -95,8 +85,6 @@ theorem queryTag_mkQuery (b : Nat) (hb : 1 ≤ b) (w : Nat → BitVec 64) :
     simp [unpackWord, hi]
   rw [queryTag, h8]
   simp [BitVec.extractLsb'_toNat]
-
-/-! ### Uniform header word 0 and BGS address word 1 -/
 
 def packHdr0 (tag kind layer idx1 idx2 step hiMask : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (
@@ -189,8 +177,6 @@ def nodesPayloadWord (nodes : List Node) (j : Nat) : BitVec 64 :=
   | none => 0
   | some nd => if j % 2 = 0 then nodeLo0 nd else nodeLo1 nd
 
-/-! ### `S2795` Query Constructors (framing of the 2,803 entry) -/
-
 def wireCircuit (blocks : Nat) (hb : 1 ≤ blocks)
     (kind layer word1 idx1 idx2 step : Nat) (nodes : List Node) : Query :=
   mkQuery blocks hb fun w =>
@@ -210,8 +196,6 @@ def wireWotsLeaf (layer tree leaf : Nat) (endpoints : List Node) : Query :=
 def wireBgsGuard (pos layer owner depth nodeIdx step : Nat) (nd : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_GUARD layer (bgsWord1 pos 0 owner) nodeIdx depth step [nd]
 
-/-- Guardless BGS leaf (`r = 0..10`), parent-indexed merge: `l, r` are the two depth-0 chain ends of the child owner
-    `child layer owner leaf` in round `layer + 1`. That child has no root call of its own. -/
 def wireBgsMerge (pos layer owner leaf : Nat) (l r : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_LEAF layer (bgsWord1 pos 0 owner) leaf 0 0 [l, r]
 
@@ -221,8 +205,6 @@ def wireBgsNode (pos layer owner depth nodeIdx : Nat) (left right : Node) : Quer
 def wireBgsMerkle (pos height nodeIdx : Nat) (left right : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) nodeIdx height 0 [left, right]
 
-/-- Second and later calls of a repeated node: one block holding the first call's address and the previous
-    256-bit answer `x`. Kind `kind + KIND_REP`; `j = 0` for the second call, `1` for a third call, and so on. -/
 def wireRep (kind layer word1 idx1 idx2 j : Nat) (x : BitVec 256) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then packHdr0 TAG_CIRCUIT (kind + KIND_REP) layer idx1 idx2 j 0
@@ -244,7 +226,6 @@ def wirePrf (isBgs : Bool) (layer word1 idx1 idx2 : Nat) (skSeed : BitVec 128) :
     else if w = 3 then skSeed.extractLsb' 64 64
     else 0
 
-/-- PRF call `call` of group `grp` (four neighbouring leaves share one polynomial of chain starts). -/
 def wirePrfHt (layer tree grp call : Nat) (skSeed : BitVec 128) : Query :=
   wirePrf false layer tree grp call skSeed
 
@@ -262,7 +243,6 @@ def wirePrfMsg (skPrf : BitVec 128) (msg : Message) : Query :=
     else if w = 6 then msg.extractLsb' 192 64
     else 0
 
-/-- Tag 3: `H_msg` with raw 97-bit `RVal` (`w1 = r[0..64)`, `w2 = r[64..97)`). -/
 def wireHMsg (r : RVal) (msg : Message) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 TAG_H_MSG
@@ -274,7 +254,6 @@ def wireHMsg (r : RVal) (msg : Message) : Query :=
     else if w = 6 then msg.extractLsb' 192 64
     else 0
 
-/-- Tag 4: merged `H_wots` with `left, right` children of the signed child root. -/
 def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 (
@@ -290,8 +269,6 @@ def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
     else if w = 4 then nodeLo0 right
     else if w = 5 then nodeLo1 right
     else 0
-
-/-! ### Exact block counts & tags -/
 
 @[simp] theorem blocks_wireF (l tr lf ch st : Nat) (nd : Node) :
     (wireF l tr lf ch st nd).blocks = 1 := mkQuery_blocks 1 (by decide) _
@@ -396,8 +373,6 @@ theorem queryTag_wireHWots (l tr lf c : Nat) (lt rt : Node) :
       nodeHiBit rt * 2 ^ 49 = 4 + (l % 16 + lf % 4096 * 16 + c % 2 ^ 24 * 2 ^ 16 + nodeHiBit lt * 2 ^ 40 +
         nodeHiBit rt * 2 ^ 41) * 256 := by ring
   rw [hre, Nat.add_mul_mod_self_right]
-
-/-! ### Injectivity lemmas -/
 
 theorem radix_inj {B a1 b1 a2 b2 : Nat} (ha1 : a1 < B) (ha2 : a2 < B)
     (h : a1 + b1 * B = a2 + b2 * B) : a1 = a2 ∧ b1 = b2 := by
@@ -634,7 +609,6 @@ theorem wireCircuit_inj {b1 b2 : Nat} {hb1 : 1 ≤ b1} {hb2 : 1 ≤ b2}
     exact node_eq_of_parts hlo0 hlo1 hhi
   exact ⟨rfl, hf.2.1, hf.2.2.1, h1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2.1, hns⟩
 
-/-- A repeat call determines its address, its call number and the previous answer. -/
 theorem wireRep_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {x1 x2 : BitVec 256}
     (hk1 : k1 < 8) (hk2 : k2 < 8) (hl1 : l1 < 16) (hl2 : l2 < 16)
     (ht1 : t1 < 2 ^ 64) (ht2 : t2 < 2 ^ 64)
@@ -657,7 +631,6 @@ theorem wireRep_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {x1 x2 : BitVec 
     (by simpa using hw 4 (by decide)) (by simpa using hw 5 (by decide))
   exact ⟨Nat.add_right_cancel hf.2.1, hf.2.2.1, h1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2.1, hx⟩
 
-/-- A first call (`kind < 8`) is never a repeat call (`kind + 8`). -/
 theorem wireCircuit_ne_wireRep {b : Nat} {hb : 1 ≤ b} {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat}
     {ns : List Node} {x : BitVec 256} (hk1 : k1 < 8) (hk2 : k2 < 8) :
     wireCircuit b hb k1 l1 t1 i1 j1 s1 ns ≠ wireRep k2 l2 t2 i2 j2 s2 x := by

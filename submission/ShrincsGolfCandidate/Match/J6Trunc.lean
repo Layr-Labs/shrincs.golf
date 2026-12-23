@@ -2,17 +2,6 @@
 import ShrincsGolfCandidate.Match.J6Floor
 import ShrincsGolfCandidate.Match.RedBillDet1
 
-/-!
-# Task J6, Deliverable 2: Truncation at the first signing query (`J6Trunc.lean`)
-
-When both keygen and signing cost at least `K` raw hash calls (`K = Q_KEYGEN = 380,688` for
-`idealProgram`), any run of the security experiment whose total hash-call count is strictly below
-`2 * K` can never invoke the signing oracle (`interact_log_nil_of_cost_lt`). Consequently, on the
-winning event `{r.1 = true ∧ r.2 ≤ Q}` for `Q < 2 * K`, the experiment with adversary `adv` has
-the exact same probability as the experiment with `noSignAdv adv`, which stops and returns `none`
-immediately at its first signing query (`experiment_eq_noSignAdv_of`, `experiment_eq_noSignAdv`).
--/
-
 namespace ShrincsGolfCandidate.J6
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -327,8 +316,6 @@ theorem experiment_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes) (
   · exact counted_event_le (game programs (noSignAdv adv)) (game programs adv) _ _ fun h =>
       (runFixed_game_eq_noSignAdv_of programs K hkg hsgn adv Q hQ h).ge
 
-/-- **Truncation theorem for `idealProgram`**: below `Q_MIN` hash calls, the winning event
-probability of any adversary `adv` equals that of `noSignAdv adv`. -/
 theorem experiment_eq_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_MIN) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] =
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram (noSignAdv adv)] :=

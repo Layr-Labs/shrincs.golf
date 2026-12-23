@@ -6,16 +6,7 @@ import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Logic.Equiv.Defs
 import Mathlib.Data.Fin.Basic
 
-/-!
-# Mixed-Radix Codec & 32-Bit Limb Kernel (`S2795/FracCodec.lean`)
-
-Scheme-independent `Nat` mixed-radix bijection and 32-bit limb arithmetic (`divModLimbs32`,
-`mulAddLimbs32`, `decodeLimbs32`, `encodeLimbs32`), reused cleanly from `Bgs4/Security/WaveD/FracCodec.lean`.
--/
-
 namespace ShrincsGolfCandidate.S2795.FracCodec
-
-/-! ## Mixed radix -/
 
 def encode : List ℕ → List ℕ → ℕ
   | r :: rs, x :: xs => x + r * encode rs xs
@@ -101,8 +92,6 @@ theorem valid_decode {rs : List ℕ} {v : ℕ} (h : v < rs.prod) : valid rs (dec
     have hq : v / r < rs.prod := (Nat.div_lt_iff_lt_mul hr).mpr (by rwa [Nat.mul_comm])
     exact valid_cons.mpr ⟨Nat.mod_lt v hr, ih hq⟩
 
-/-! ## Canonical decoder -/
-
 def decodeChecked (rs : List ℕ) (v : ℕ) : Option (List ℕ) :=
   if v < rs.prod then some (decode rs v) else none
 
@@ -134,8 +123,6 @@ theorem valid_iff_getD : ∀ (rs xs : List ℕ), valid rs xs = true ↔
       refine ⟨by simpa using hi 0 (by simp), by simpa using hl, fun i hi' => ?_⟩
       simpa using hi (i + 1) (by simpa using hi')
 
-/-! ## Radix chunking -/
-
 theorem encode_append {rs₁ xs₁ : List ℕ} (rs₂ xs₂ : List ℕ) (h : xs₁.length = rs₁.length) :
     encode (rs₁ ++ rs₂) (xs₁ ++ xs₂) = encode rs₁ xs₁ + rs₁.prod * encode rs₂ xs₂ := by
   induction rs₁ generalizing xs₁ with
@@ -148,8 +135,6 @@ theorem encode_append {rs₁ xs₁ : List ℕ} (rs₂ xs₂ : List ℕ) (h : xs�
       simp only [List.length_cons, Nat.add_right_cancel_iff] at h
       simp only [List.cons_append, encode_cons, ih h, List.prod_cons]
       ring
-
-/-! ## RV64IM 32-bit limb kernel -/
 
 def ofLimbs : List ℕ → ℕ
   | [] => 0

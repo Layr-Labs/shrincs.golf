@@ -1,3 +1,5 @@
+-- Modified 2026-12-23. Moved the keygen root constants by eight bytes and recoded the guest ADDI. Idea from jackylee0424 (ca36133c).
+-- Modified 2026-12-23. Port of jackylee0424 (a65cd7bf, gap identified by stutxo, a33b1f98) onto RKursatV (a4bae9fd). The signer now occupies 19,452 bytes.
 -- Modified 2026-12-22 (Yukon, HTV: verify -16 B; ours)
 -- Modified 2026-12-22 (Yukon, B44: verifier fail-exit, gate and stub peepholes on 14bfdedf (jackylee0424); addresses relinked; ours): verify 8,429 -> 8,385 B (1,877 words + 877 data bytes)
 -- Modified 2026-12-22 (z254, signer batch two found by sweep lane s252: eleven peepholes, the exact reduction pair shared, the grid and setup loops merged, the offer join shared, the selector and interior queue on one bucket loop, the book generator relocated; ours): signer 19,848 -> 19,564 B, proved signing bound 63,110,208,862 < 2^36, total 31,373 -> 31,089. Comment-only lines were trimmed from the changed proof files to stay under the 32 MiB tree cap; no statement changed.
@@ -152,7 +154,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 30933 :=
+    (submission.image .verify).byteSize = 30909 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

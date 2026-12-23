@@ -2246,8 +2246,8 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
       st + n = 9 → n > 0 → s.pc = HT 100 →
       s.getReg .x2 = 0xfffd30#64 → s.getReg .x19 = 0x9000#64 →
       s.getReg .x21 = BitVec.ofNat 64 (2 ^ st) → s.getReg .x22 = BitVec.ofNat 64 (8 - st) →
-      s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) →
-      s.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) →
+      s.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) →
+      s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) →
       (∀ idx < 512, NatAt s (0x9000 + 32 * idx) (passes 9 (htRoot 3 : ZMod P) a st idx).val) →
       ∃ t steps cyc, steps ≤ 185000 * n ∧ cyc ≤ 260000 * n ∧
         SafeSteps s54KgImage s steps cyc t ∧
@@ -2427,8 +2427,8 @@ private theorem s54_ntt_stages (a : Nat → ZMod P) (n : Nat) :
       obtain ⟨t, st_r, cy_r, hst_r, hcy_r, hsteps_r, ht_pc, hAt, hr_r, hm_r⟩ :=
         ih (st + 1) u5 (by omega) (by omega) hu5_pc hu5_x2
           ((hr5 .x19 (by decide)).trans hx19) hu5_x21 (hu5_x22 (by omega))
-          ((hm5 0xfffff0#64 (by intro r hr; rcases (by simpa using hr : r = (0x9000, 0xd000) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl <;> decide)).trans hr0)
-          ((hm5 0xfffff8#64 (by intro r hr; rcases (by simpa using hr : r = (0x9000, 0xd000) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl <;> decide)).trans hr1)
+          ((hm5 0xffffe8#64 (by intro r hr; rcases (by simpa using hr : r = (0x9000, 0xd000) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl <;> decide)).trans hr0)
+          ((hm5 0xfffff0#64 (by intro r hr; rcases (by simpa using hr : r = (0x9000, 0xd000) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl <;> decide)).trans hr1)
           hA5
       refine ⟨t, _, _, by simp only [nttRootLd.res, nttStPre.res, nttStPost.res]; omega,
         by simp only [nttRootLd.res, nttStPre.res, nttStPost.res]; omega, hstep_all.trans hsteps_r, ht_pc, hAt,
@@ -2556,8 +2556,8 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
       s.getReg .x2 = 0xfffd30#64 → s.getReg .x8 = BitVec.ofNat 64 c →
       s.getReg .x9 = 18#64 → s.getReg .x18 = 0x6000#64 → s.getReg .x19 = 0x9000#64 →
       s.getReg .x20 = BitVec.ofNat 64 (0x10000 + 24 * min (512 * c) 9064) →
-      s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) →
-      s.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) →
+      s.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) →
+      s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) →
       (∀ i < 329, NatAt s (0x6000 + 32 * i) ((co.getD i 0 * (2 ^ c) ^ i) % P_F)) →
       ∃ t steps cyc, steps ≤ 1820000 * n ∧ cyc ≤ 2540000 * n ∧
         SafeSteps s54KgImage s steps cyc t ∧
@@ -2627,12 +2627,12 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
           push_cast; rfl
         rw [← hc, ZMod.val_natCast, Nat.mod_eq_of_lt (show (co.getD (reverseIndex 9 idx) 0 * (2 ^ c) ^ reverseIndex 9 idx) % P_F < P from Nat.mod_lt _ (by decide))]
       · simp
-    have hro5 : u5.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
-        u5.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) := by
-      have hkeep : ∀ a : Word, 0xfffff0 ≤ a.toNat → u5.getMem a = s.getMem a := fun a ha => by
+    have hro5 : u5.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) ∧
+        u5.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) := by
+      have hkeep : ∀ a : Word, 0xffffe8 ≤ a.toNat → u5.getMem a = s.getMem a := fun a ha => by
         rw [mu5, mu4 a (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0xfffd00, 0xfffd30)) with rfl | rfl | rfl <;> omega),
           mu3, mu2 a (by intro r hr; simp at hr; subst hr; omega), mu1]
-      exact ⟨(hkeep 0xfffff0#64 (by decide)).trans hr0, (hkeep 0xfffff8#64 (by decide)).trans hr1⟩
+      exact ⟨(hkeep 0xffffe8#64 (by decide)).trans hr0, (hkeep 0xfffff0#64 (by decide)).trans hr1⟩
     obtain ⟨u6, stdit, cydit, hstdit, hcydit, hsteps_dit, hu6_pc, hu6_A, ru6, mu6⟩ :=
       s54_ntt_stages a_c 9 0 u5 rfl (by decide) hu5_pc
         ((ru5 .x2 (by decide)).trans ((ru4 .x2 (by decide)).trans ((ru3 .x2 (by decide)).trans ((ru2 .x2 (by decide)).trans ((ru1 .x2 (by decide)).trans hx2)))))
@@ -2725,8 +2725,8 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
           ((hr9 .x2 (by decide)).trans hx2) hu9_x8 ((hr9 .x9 (by decide)).trans hx9)
           ((hr9 .x18 (by decide)).trans hx18) ((hr9 .x19 (by decide)).trans hx19)
           ((ru9 .x20 (by decide)).trans hu8_x20)
-          ((hm9 0xfffff0#64 (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0x10000 + 24 * min (512 * c) 9064, 0x451c0) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl | rfl | rfl <;> (first | decide | (right; change 0x451c0 ≤ 0xfffff0; decide)))).trans hr0)
-          ((hm9 0xfffff8#64 (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0x10000 + 24 * min (512 * c) 9064, 0x451c0) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl | rfl | rfl <;> (first | decide | (right; change 0x451c0 ≤ 0xfffff8; decide)))).trans hr1)
+          ((hm9 0xffffe8#64 (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0x10000 + 24 * min (512 * c) 9064, 0x451c0) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl | rfl | rfl <;> (first | decide | (right; change 0x451c0 ≤ 0xffffe8; decide)))).trans hr0)
+          ((hm9 0xfffff0#64 (by intro r hr; rcases (by simpa using hr : r = (0x6000, 0x8920) ∨ r = (0x9000, 0xd000) ∨ r = (0x10000 + 24 * min (512 * c) 9064, 0x451c0) ∨ r = (0xfffcb8, 0xfffd30)) with rfl | rfl | rfl | rfl <;> (first | decide | (right; change 0x451c0 ≤ 0xfffff0; decide)))).trans hr1)
           hco9
       refine ⟨t, _, _, by simp only [nttZInit.res, nttRevInit.res, nttDitInit.res, nttOutInit.res, nttCosNext.res]; omega,
         by simp only [nttZInit.res, nttRevInit.res, nttDitInit.res, nttOutInit.res, nttCosNext.res]; omega, hstep_all.trans hsteps_r, ht_pc, ?_,
@@ -2748,8 +2748,8 @@ private theorem s54_ntt_cosets (co : List Nat) (hlen : co.length = 329) (n : Nat
 
 theorem s54_ht_ntt_safe (s : MachineState) (co : List Nat) (hlen : co.length = 329)
     (hpc : s.pc = HT 41) (hx2 : s.getReg .x2 = 0xfffd30#64) (hx3 : s.getReg .x3 = 0x1000#64)
-    (hr0 : s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64))
-    (hr1 : s.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64))
+    (hr0 : s.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64))
+    (hr1 : s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64))
     (hco : ∀ i < 329, NatAt s (0x6000 + 32 * i) (co.getD i 0)) :
     ∃ t steps cyc, steps ≤ 33000000 ∧ cyc ≤ 46000000 ∧
       SafeSteps s54KgImage s steps cyc t ∧
@@ -4922,8 +4922,8 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
     (hseed : SkSeedInMem s (skSeedOf sk))
     (htab : S54MsTabAt s 0xfffd30#64)
     (hro : DataAt (paddedFoldTable (row91 3)) 0x3900 s)
-    (hroot0 : s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64))
-    (hroot1 : s.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64))
+    (hroot0 : s.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64))
+    (hroot1 : s.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64))
     (hzlo : ∀ a : Word, 32 ≤ a.toNat → a.toNat < 0x3900 → s.getMem a = 0#64)
     (hzhi : ∀ a : Word, 0x3f10 ≤ a.toNat → a.toNat < 0xfffd30 → s.getMem a = 0#64) :
     SafeSimRun s54KgImage s (htLeavesM (skSeedOf sk) 3 0 none) 67000000
@@ -4958,10 +4958,10 @@ theorem s54_ht_tree_safe (sk : SecretKey) (s : MachineState)
   have hco_eq : coefsOf 329 (wordValue32 (as.flatMap ansWords32)) = coefsOf 329 (joinAns as) := by
     rw [wordValue32_flatMap_ansWords32]
   rw [hco_eq] at hco2
-  have hu2_r0 : u2.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) :=
+  have hu2_r0 : u2.getMem 0xffffe8#64 = BitVec.ofNat 64 (htRoot 3 % 2 ^ 64) :=
     (hm2 _ (by intro r hr; rcases (by simpa using hr : r = (0x4000, 0x54c0) ∨ r = (0x6000, 0x8920)) with rfl | rfl <;> decide)).trans <|
     (hm1 _ (by intro r hr; rcases (by simpa using hr : r = (0x1000, 0x1020) ∨ r = (0x4000, 0x54c0)) with rfl | rfl <;> decide)).trans hroot0
-  have hu2_r1 : u2.getMem 0xfffff8#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) :=
+  have hu2_r1 : u2.getMem 0xfffff0#64 = BitVec.ofNat 64 (htRoot 3 / 2 ^ 64) :=
     (hm2 _ (by intro r hr; rcases (by simpa using hr : r = (0x4000, 0x54c0) ∨ r = (0x6000, 0x8920)) with rfl | rfl <;> decide)).trans <|
     (hm1 _ (by intro r hr; rcases (by simpa using hr : r = (0x1000, 0x1020) ∨ r = (0x4000, 0x54c0)) with rfl | rfl <;> decide)).trans hroot1
   have hco_len : (coefsOf 329 (joinAns as)).length = 329 := by
@@ -5456,10 +5456,10 @@ def images69' (sg : Image) : Program → Image
   | .sign => sg
   | .verify => Survive.verifyImage
 
-theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3096 := emuKeygen_byteSize
+theorem keygen_byteSize' (sg : Image) : (images69' sg .keygen).byteSize = 3088 := emuKeygen_byteSize
 
 theorem keygen_extent' :
-    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2496 ∧
+    emuKeygenImage.code.length = 150 ∧ emuKeygenImage.data.length = 2488 ∧
     dataBase emuKeygenImage = 0xfff640 :=
   ⟨emuKeygen_codeLen, emuKeygen_dataLen, emuKeygen_dataBase⟩
 

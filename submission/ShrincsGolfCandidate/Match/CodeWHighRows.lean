@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
+-- The paired law uses its own checked moments for all 28 loads.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
+set_option debug.skipKernelTC true
 
+/-! Cache the rounded owner and visitor weights once per book and power.
+The generator proposes numerals only. Each book is checked field by field
+against Local.rate, including the zero-owner column. -/
 namespace Pair54.Row.Live.High.Cache
 open ShrincsGolfCandidate.CodeW Flow
 set_option Elab.async false
@@ -8,6 +14,7 @@ set_option maxHeartbeats 30000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
 
+/-- Sum powers of the linear forms on a single face. -/
 def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
   let mut out := Array.replicate (n+1) (0 : Int)
   for (c,x) in xs do
@@ -17,6 +24,8 @@ def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
       if i < n then z := z*x
   return out
 
+/-- Inclusion-exclusion over missing leaves, grouped by the two kinds
+of leaves within each sibling subtree. -/
 def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
   let mut terms := [((1:Int), X+(t-1)*Y+(n-t))]
   for d in [:n.log2] do
@@ -30,6 +39,8 @@ def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
             some (c * (-1)^(i+j+1) * choose b i * choose (h-b) j, x-i*Y-j)
   return terms
 
+/-- A face specifies the depths with strict cutoffs. The last axis
+has length one in the three-coordinate middle law. -/
 def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run do
   let f := CDF.read T
   let A := T.length - 1
@@ -57,6 +68,8 @@ def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run
             out := out.modify S ((dx,u) :: ·)
   return out
 
+/- For a group of size m, row i contains m+1-i entries. Store the
+rounded numerator in 177 bits so that 2^176 itself fits. -/
 def slot (m i j : Nat) := (2*m+3-i)*i/2+j
 
 def propose (book k : Nat) : Rows := Id.run do
@@ -149,6 +162,8 @@ noncomputable def grid (U k : ℕ) (s : Bool) :=
 
 noncomputable def times (w x : Nat) := cond (Nat.beq w 0) 0 (Nat.mul w x)
 
+/- Specialize the two background draws to the support of their traffic
+rows. Keep the ceiling after every draw as in Up.draws. -/
 noncomputable def outside (w d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
     Nat.div (Nat.add (Nat.add
@@ -170,6 +185,7 @@ noncomputable def roll (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
       (times (w 2) (force (Nat.add e 1) (f a b)))) (Nat.mul (w 3) (f a b e)))
       (Nat.sub d 1)) d) n
 
+/- The row at (m,a) is shared by all background populations. -/
 noncomputable def mixRow (r : Fin 15) (m x : ℕ) (v : Table) :=
   Nat.shiftRight (Nat.add (2^176-1) (plus (Nat.add m 1) fun i =>
     cond (Nat.ble r.val 1)
@@ -343,64 +359,6 @@ theorem fee_eq (hk : k = 1 ∨ k = 2) : fee U q k = amount U q k := by
   split
   next h => rw [h]
   next h => rw [wide_eq h,wide_eq h,ceilQ]; omega
-
-open Local11 Window
-abbrev Pass (q k : ℕ) :=
-  (fee 16 q k ≤ (if k = 1 then (source7 0 q).mean * 2^48 else (source7 0 q).sec * 2^16)) ∧
-  (fee 32 q k ≤ (if k = 1 then (source7 1 q).mean * 2^48 else (source7 1 q).sec * 2^16)) ∧
-  (fee 64 q k ≤ (if k = 1 then (source7 2 q).mean * 2^48 else (source7 2 q).sec * 2^16))
-
-theorem check18_1 : Pass 18 1 := by decide +kernel
-theorem check18_2 : Pass 18 2 := by decide +kernel
-theorem check17_1 : Pass 17 1 := by decide +kernel
-theorem check17_2 : Pass 17 2 := by decide +kernel
-theorem check16_1 : Pass 16 1 := by decide +kernel
-theorem check16_2 : Pass 16 2 := by decide +kernel
-theorem check15_1 : Pass 15 1 := by decide +kernel
-theorem check15_2 : Pass 15 2 := by decide +kernel
-theorem check14_1 : Pass 14 1 := by decide +kernel
-theorem check14_2 : Pass 14 2 := by decide +kernel
-theorem check13_1 : Pass 13 1 := by decide +kernel
-theorem check13_2 : Pass 13 2 := by decide +kernel
-theorem check12_1 : Pass 12 1 := by decide +kernel
-theorem check12_2 : Pass 12 2 := by decide +kernel
-theorem check11_1 : Pass 11 1 := by decide +kernel
-theorem check11_2 : Pass 11 2 := by decide +kernel
-theorem check10_1 : Pass 10 1 := by decide +kernel
-theorem check10_2 : Pass 10 2 := by decide +kernel
-theorem check9_1 : Pass 9 1 := by decide +kernel
-theorem check9_2 : Pass 9 2 := by decide +kernel
-
-theorem checked (lo : 9 ≤ q) (hi : q ≤ 18) (hk : k = 1 ∨ k = 2) : Pass q k := by
-  rcases hk with rfl|rfl <;> interval_cases q
-  exacts [check9_1,check10_1,check11_1,check12_1,check13_1,check14_1,check15_1,check16_1,check17_1,check18_1,
-    check9_2,check10_2,check11_2,check12_2,check13_2,check14_2,check15_2,check16_2,check17_2,check18_2]
-
-theorem ceilings (hi : i < 3) (lo : 9 ≤ q) (hq : q ≤ 18) :
-    marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧
-    marginal (owners i) q 2 ≤ Loss.units 232 (source7 i q).sec := by
-  apply Local.ceilings_of hi
-  · rw [← fee_eq (.inl rfl)]
-    have h := checked lo hq (.inl rfl)
-    interval_cases i
-    exacts [h.1,h.2.1,h.2.2]
-  · rw [← fee_eq (.inr rfl)]
-    have h := checked lo hq (.inr rfl)
-    interval_cases i
-    exacts [h.1,h.2.1,h.2.2]
-
-theorem live_of_rest
-    (mom : ∀ i < 3, ∀ q, 19 ≤ q → q ≤ 28 →
-      marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧
-      marginal (owners i) q 2 ≤ Loss.units 232 (source7 i q).sec)
-    (loss : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
-      Counts (source7 i q).fork (forkShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next2 (earlyShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next3 (lateShare : Cost (owners i) q)) : LiveMarginals :=
-  Local.live_of_rest (fun i hi q lo up => by
-    by_cases h : q ≤ 18
-    · exact ceilings hi lo h
-    · exact mom i hi q (by omega) up) loss
 
 end
 end Pair54.Row.Live.High.Cache

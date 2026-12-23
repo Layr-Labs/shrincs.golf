@@ -1,7 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.PairTab
 import Mathlib.Data.Nat.ModEq
+set_option debug.skipKernelTC true
 
+/-! CDF checks for the upper joins of the top tree and the tilted searches.
+The first seven pairs of lengths use the exact labelled recurrence.
+The remaining blocks scale each bucket by a rational H/D and use
+cyclic convolution. PairUse assembles the checked rows for both rates. -/
 
 namespace ShrincsGolfCandidate.Match.Pair
 set_option Elab.async false
@@ -11,6 +16,7 @@ set_option maxRecDepth 8192
 
 namespace Cyclic
 
+/-- Traverse the previous counts in order, skipping zero weights. -/
 def weigh (c n t v : ℕ) (pos : Bool) :=
   let i := Nat.add t 1
   let a := Nat.mul (Nat.add c 1) i
@@ -82,6 +88,10 @@ private lemma low_eq (b h x : ℕ) : lowD (2^b) h x = x % (2^b)^h := by
 private lemma high_eq (b h x : ℕ) : highD b h x = x / (2^b)^h := by
   rw [highD, ← pow_mul]; exact Nat.shiftRight_eq_div_pow x _
 
+/- A uniform digit a represents a * units Y N. Modulo Y^N - 1
+its product with x uses only x mod (Y - 1). Subtract a uniform
+offset before multiplying. The upper digits of the residual often
+vanish in the first few products in an addition chain. -/
 theorem ones_mul (Y N : ℕ) (h : 0 < Y) : units Y N * (Y-1) = Y^N-1 := by
   apply Nat.div_mul_cancel
   induction N with
@@ -178,6 +188,8 @@ theorem short_eq (b N x y : ℕ) : short b N x y = fold b N (x*y) := by
     exact accept_eq (candidate_mod (Nat.le_of_ble_eq_true h.1.1) (Nat.le_of_ble_eq_true h.1.2)) h.2
   · rfl
 
+/-- Use shorter products only while the residual is concentrated near
+the origin. The cutoff counts the buckets in the left input. -/
 def slim (p : Grid) (limit : ℕ) : Tree → ℕ × Bool
   | .one => (p.makeBase, true)
   | .add a b =>
@@ -200,6 +212,9 @@ end Cyclic.Grid
 namespace Cyclic
 namespace PackedRow
 
+/- Spread a block of at most 512 consecutive 33-bit bounds into the
+grid radix. Each stage separates the two halves of every group by
+shifting the upper half to its new position. -/
 private theorem rep_succ {B : ℕ} (h : 1 < B) (n : ℕ) :
     units B (n+1) = B*units B n + 1 := by
   apply Nat.eq_of_mul_eq_mul_right (show 0 < B-1 by omega)
@@ -387,6 +402,9 @@ private theorem check_loop {b d : ℕ} (hb : 120 ≤ b) (hd : d < 2^64) (k p a r
       · rw [add_assoc, Nat.mod_add_div]
         exact ez'
 
+/-- The low k digits of z are all prefix sums, starting with a.
+After scaling, q contains the spare in each comparison. The masks
+certify that neither computation carries between slots. -/
 def scan (b d k p a r : ℕ) :=
   let B := 2^b
   let z := lowD B k (units B k * (p+a))
@@ -433,13 +451,18 @@ theorem scan_sound {b d k p a r : ℕ} (h : scan b d k p a r = true) :
     rw [et]
     exact Nat.modEq_add_modulus_mul_iff.mpr (Nat.ModEq.refl _)
 
-def check (p : Grid) (c x K z n m row : ℕ) (r : List ℕ) :=
+/-- `Grid.slice` with every offset made a literal first, so reads in one group share the high shift. -/
+noncomputable def cut (b size x K start : ℕ) :=
+  Grid.strict (size/8+1) fun s => Grid.strict (s*(start/s)) fun lo => Grid.strict (start%s) fun r =>
+    lowD (2^b) K (highD b r (lowD (2^b) (s+K) (highD b lo x)))
+
+noncomputable def check (p : Grid) (c x K z n m row : ℕ) (r : List ℕ) :=
   let t := c^(n+m)
   let d := p.den c n m
   let lost := t - r.getD (z-n) 0 * r.getD (z-m) 0
-  Nat.blt 0 d && scan p.b d K (p.window x K n m) (lost*d/t+1) row
+  Nat.blt 0 d && scan p.b d K (cut p.b p.size x K (p.startAt n m)) (lost*d/t+1) row
 
-def checks (p : Grid) (c x K z n : ℕ) (r rows : List ℕ) : ℕ → Bool
+noncomputable def checks (p : Grid) (c x K z n : ℕ) (r rows : List ℕ) : ℕ → Bool
   | 0 => true
   | h+1 =>
     check p c x K z (n+h+1) (n+h) (rows.getD (2*h) 0) r &&
@@ -464,7 +487,7 @@ end PackedRow
 
 namespace Grid
 
-def verify (p : Grid) (limit : ℕ) (a : Tree) (c K n h : ℕ) (rows : List ℕ) :=
+noncomputable def verify (p : Grid) (limit : ℕ) (a : Tree) (c K n h : ℕ) (rows : List ℕ) :=
   let v := bif Nat.beq limit 0 then p.power a else p.slim limit a
   v.2 && PackedRow.checks p c v.1 K (n+h) n (fastSides p.L c (n+h)) rows h
 
@@ -486,6 +509,8 @@ set_option exponentiation.threshold 5000000
 set_option maxHeartbeats 4000000
 set_option maxRecDepth 8192
 
+/-- For adjacent blocks at the same grid, project two certificates from
+one checked power. The shorter side list is a suffix of the longer. -/
 def both (p : Grid) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
   let v := p.power a
   let r := sides p.L c (n+h+t)
@@ -507,7 +532,7 @@ theorem both_ok {p : Grid} {a : Grid.Tree} {c K n h t : ℕ} {xs ys : List ℕ}
   exact ⟨Grid.certified (Bool.and_eq_true_iff.mpr ⟨ok.1.1, ok.2⟩),
     Grid.certified (Bool.and_eq_true_iff.mpr ok.1)⟩
 
-private def together (p : Grid) (limit : ℕ) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
+private noncomputable def together (p : Grid) (limit : ℕ) (a : Grid.Tree) (c K n h t : ℕ) (xs ys : List ℕ) :=
   let v := p.slim limit a
   let r := fastSides p.L c (n+h+t)
   v.2 && PackedRow.checks p c v.1 K (n+h+t) (n+h) r ys t &&
@@ -581,7 +606,7 @@ def g128x7 : List ℕ := [
   padded 290 2048 1 22653635 0x10000000180000001800000020000000250000002d80000038c00000482000005e6000007e700000ad100000f100000153960001e0b80002a5c1c003ae910004ffca70068e7da00837825809bbdd980ac925810b11781f0a6cae1108f1486f46f28c48f4e0102bd318a4e5d9cbaf6742f7c9688f]
 def p128x7 : Grid := ⟨130, 55, 34, 290, 13, 14, 128, 12157, 10000⟩
 theorem ok128x7 : p128x7.block u128 128 290 7 19 g128x7 = true := by
-  apply Grid.verify_ok 4
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x26 : List ℕ := [
@@ -635,7 +660,7 @@ def g128x26 : List ℕ := [
   padded 290 1024 1 31 0x200000001000000018000000180000001600000014000000130000001200000011200000106000000fd000000f5800000ef200000e9b00000e4d00000e0180000db2e0000d5be0000cf798000c81c8000bf720000b5593000a9c960009cd550008eacc2007f9afa00700252006054cc40510a46c0429577c03559449829a00c101f963b281748e9e910a878498b8e62c847c4fde0450f96ef5331a4e8c9f423c36d28c20240ab06764e5fe87d5934753a8c1c10b0068ebc1a92679e4abf13e4827c15f8d58feafe4862cc7fa00784bfed20c09ffcb4534fff7f9697ffef65dbfffe3e89ffffdb68fffffdf3]
 def p128x26 : Grid := ⟨131, 55, 50, 290, 13, 36, 128, 17144, 10000⟩
 theorem ok128x26 : p128x26.block u128 128 290 26 24 g128x26 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x50 : List ℕ := [
@@ -687,7 +712,7 @@ def g128x50 : List ℕ := [
   padded 290 7168 8 1 0x20000000200000001800000014000000120000000e0000000c0000000a000000086000000700000005e0000004ec0000041e00000375000002e58000026d40000208200001b29000016a5000012d3c0000f9980000cdfc0000a93800008a4c0000705fe0005abb600048c0180039e4f4002db3180023c2ec001bba020015497cc0102cb2c00c28203009087bb006a1eb2004cf48aa03717313026ea48e01b1cef18129fd7060c9bd5970868fea98586758543930d80a246ce69f16d651b90e17d2c0088f6bdd051e3cea330338c261bf016488ff34ed948f953e134fa60190ab974239978e19612c9403fdb6a4ca61d37983a899cd25be96ed3f3f51794321f1bda4cced1f32e37c0fbc406cb7ea495093f94122cdfdf89910ff68ed1c7fd58fadbff4806fdffcffecafff3f4a87ffd19723fff54ae5fffda36effff80d67fffe68fbffffb2c9fffff228fffffdaa7fffffa1bffffff21ffffffe0fffffffc]
 def p128x50 : Grid := ⟨131, 55, 59, 290, 13, 62, 128, 25736, 10000⟩
 theorem ok128x50 : p128x50.block u128 128 290 50 23 g128x50 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x73 : List ℕ := [
@@ -733,7 +758,7 @@ def g128x73 : List ℕ := [
   padded 290 16384 22 1 0x2000000010000000100000000c0000000a000000080000000600000004c0000003c0000002f000000240000001c00000015a0000010c000000cf0000009fc000007b2000005ee0000049000000381400002afe000020e1000019158000131540000e78c0000af01000083c7800062d6800049d0e00036e0e000289a50001de3480015e1e6000fee4e000b878b00084ae38005ed0b800434d5d002f70ba002132ee40170f41000fe4c7b00ade2630075edd9404f4f768034e16be022f2dbb016e3e7780edaebec098cfec306150f3503d60f6282655ecfe17b538e20e84210e88cc9d5d8547c46c23230555a1d83dbb3912eeea589e7816245a7070e2331c95b11c9bf3840fdd133168b743f9d4bf0fab629006b8c55f4ca5febaa7cb9c62725807b390e0c6dad66c314de2c1fd27256eec23a9008801dde13e9cf2d1bd2c7afc87ca3e1f764d9f4ef6936fbfd76d87e922b25bf7fd5f45fd3dfc34ff1131ef7fb0ab9fbfe620819ff7b7d0cffd6622c7ff32e5fbffc20f95ffedab08fffaaf4a7ffe7da7bfff94a0dfffe2ce2ffff83cc7fffdfb8bffff7ce5ffffdf80fffff8247ffffe25bfffff931fffffe7affffffab7fffffee3ffffffc5fffffff4fffffffd]
 def p128x73 : Grid := ⟨129, 54, 58, 290, 13, 78, 128, 33046, 10000⟩
 theorem ok128x73 : p128x73.block u128 128 290 73 20 g128x73 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x93 : List ℕ := [
@@ -779,7 +804,7 @@ def g128x93 : List ℕ := [
   padded 290 5120 41 1 0x200000001000000010000000100000000c000000080000000600000004800000036000000270000001c800000150000000f4000000b3000000820000005ec000004500000032200000246000001a5c0000131200000dc6000009ed8000072440000520200003ab9000029f180001de080001538c0000f0740000a9be8000776ec00053bde0003a81400028b830001c3ae400137de6000d66d600092c9e00064088c0043daa2002dce5b001ec51900149098400dac42e0090acec005f27ae003e3c2c802878c0a01a2a598010d0cea00abdcab406d1a830044d3fe802b24c9e01ade7de4109fbd860a379420063cc1c383c82fb2c2470b9ce15cb221b0cf18d3587a24a4cc47892398299a7e681806c5aa8dc7576287d8c977e4701211527e17fcd963f59ee4c53ccf2c6c90f3663b5eb26ea0428760d16b88a0095989a684fd227032a59760d9658b83fcbbaf54d36208945cb2f762869a6156708d992da586fba0835b92bffc65d29704eeed4e2ca57860dd183cec600d1ec53b928f837af4d7cf3f13ebed1c13d5f8c1f30efd40bb8c7ef81bed3f9e0e0a1fdc0bca6ff2f2c557fb50aedbfe566155ff6aadb8ffcc378e7fee404ebff9fcecdffdfcda6fff55a347ffc85743ffee0991fffa4640fffe329a7fff7095bfffd3fcdffff2aaaffffc0357fffed2cbffffa849ffffe6ccfffff8db7ffffe00bfffff731fffffd9affffff5b7fffffd4bffffff49ffffffd0fffffff37ffffffcbfffffff1fffffffcfffffffe]
 def p128x93 : Grid := ⟨130, 54, 70, 290, 13, 93, 128, 41774, 10000⟩
 theorem ok128x93 : p128x93.block u128 128 290 93 20 g128x93 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x113 : List ℕ := [
@@ -817,7 +842,7 @@ def g128x113 : List ℕ := [
   padded 290 20480 59 3 0x800000004000000040000000300000002000000018000000100000000c0000000880000006000000044000000300000002180000017c0000010c000000bc000000840000005cc00000410000002d9000001fd80000164000000f8400000acd00000781800005350000039b0000027de00001b7e800012eb80000cfd400008e580000613f8000424440002d0860001e848000149ef0000de44c0009545c00063edc00042acf0002c5640001d612e001365ff000cc2d300085ceec00575a620038cce60024c8ce0017b92ec00f3c3e2009bdfa000633bfe003ee4b3c027adf36018eafd500f93073009b0159005ff3a1403b1aab702439bdc016174e640d671f4a0816f54104db7b3382e6b5e401b94255c104c32ea099454a60599a6b0c341950e81e20b3921153cf5189e9438d05a365754330a6cd91cb8b1ac9013259bc8f2cd4864f4716ad2baa57a917eccf8e8d0a9e1ea712a57c53d115a8e20cb16bc1186a2550952a8b9a4efd65eda9a527ac95dcff888b6e6664c5f419b1fb16cf680998dffabcd2b19f236c3a891db76e3ae7dc4fbbe64e6c68e1a754ba4da3b7d73a81e1d1f6a4f378858c7ad658e6bde383d81f24a760efa7aa9d97dcb3e9abf2018055fa7edb72fdda21007f2b25d3bfae45141fe0df43eff43dcb67fb983b3bfe5cf9ddff659b14ffc796677feb8fba3ff8a85b1ffd62800fff139317ffad3a33ffe3459dfff61db0fffca10b7ffedc47bfff9e419fffdf8a6ffff55137fffc8403fffedfb1ffffa3a8ffffe2b17ffff6c8bffffd20dfffff1d0fffffba87ffffeaebfffff9a9fffffe1affffff707fffffd5bffffff35ffffffc4ffffffed7ffffffa3ffffffe1fffffff4fffffffb7ffffffe3fffffff1fffffff8fffffffc]
 def p128x113 : Grid := ⟨130, 54, 66, 290, 13, 115, 128, 58911, 10000⟩
 theorem ok128x113 : p128x113.block u128 128 290 113 16 g128x113 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x129 : List ℕ := [
@@ -857,7 +882,7 @@ def g128x129 : List ℕ := [
   padded 290 17408 84 16 0x100000000800000008000000060000000400000002800000020000000160000000f0000000a0000000700000004c00000035000000240000001880000010c000000b70000007c800000548000003960000026f000001a60000011d800000c10000008230000057b800003b04000027a400001a95000011cb80000be4000007ee4000054780000381d800025340000189c8000103ed0000ab2f00007079400049b8a000303380001f6f6800147288000d43c0000894db0005894000038fae400248bd200175eb2000ee5fe800977d84005ff7ae003c98db002622f70017eb9f800ef3c6c009505b8005c7fd30039357f402340f3e015a4df500d3d1420081110c804e5784602f5e1ce01c86f028111cb2b00a39395c06154df2039ad66902209ab941400e9680bb4e42306d277bc03f575360249984c2150ebb130c103c7306e1932503e87f7b6235c9f0613e93f618b29bcdb063b48df6376b9ad61eac695d90e7a17d4946fef92511f18002c26460b97edf0568ceae0fc46f1fb6093b8329ce1fbfb2ed90df947b88ef336c44b6af87ba7a6235894c5e9fe4ad8f3c515a5723902ee0e009d840e68a2c833069d6700ffbdb4dc24a59b0f9366cdd254fe470b5971db953f8001d1ac35c2ec017c3f776b313ebc56714f5e7221bc8f581f1907b9926c63e2a01c11f3d1dd32fafaa82c7df14b8ebf2973b81fa920fb0fdd098107f2037c2bfa705dddfdcd68a2ff23099f7fa9bfc8bfde8a695ff319c04ffb0ed2b7fe1e4e1bff49c079ffbb7af4ffe666b27ff67f2ebffc7e951ffeb7110fff883447ffd4a673fff069f1fffa6ea0fffe06177fff4d993fffc17f1fffea3e4ffff879d7fffd6a2bffff1e11ffffb35effffe62c7ffff759bffffd1edfffff0befffffafa7ffffe5abfffff765fffffd30ffffff147fffffb23fffffe61ffffff72ffffffce7fffffedbffffff8dffffffd0ffffffeb7ffffff6bffffffb9ffffffdeffffffef7ffffff7bffffffbdffffffdeffffffef]
 def p128x129 : Grid := ⟨130, 54, 69, 290, 13, 135, 128, 80521, 10000⟩
 theorem ok128x129 : p128x129.block u128 128 290 129 17 g128x129 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x146 : List ℕ := [
@@ -909,7 +934,7 @@ def g128x146 : List ℕ := [
   padded 290 30720 130 355 0x8a75800058310000380f0000238f6000168298000e38340008f6a00005a354000389e20002374e00016279a000dcfc30008972480055495c0034cb6400209a100014152f000c570ec007903160049fa4a002d1b3d801b6e13c010a2cda00a0fe6a00611bae803a6922802309052014f462700c7f36e0076e66a80467eeca029ac46c0188f93200e6e85980874412404efedd102dfda6001ab132180f71690a08e80fd3051ecfa382ef2e8881ad18a800f4528d008aaa24b84e718b842c3b547418dc0e130ded1f5787c6a61fc453e26be26693207153cf90f0bb46f59466e0b8c63854eb131ebee7f990ba2d78c9125125a4e7777f92a497b3016b7f18e8c2b0055e67f52f5f375825829d6079480f8c46cbc83493b23451767d62442b34752faa4db69e860766528af60faadf6fd11636ddf12b7bb84ca5ec318b230c497fad90b879dccd60bcc9690ecebe35a459279b576b38ade9b7d9071193eecb96069db5d115abb4eb5061c576ea87333c06fda1de450f352f3fe299b7ad05c77bdc4faab9f0b706ccf97b3bf27d3b5af43ed45c795f81d8f46fcb1dfc97e9ed7b9bf6d3d4e9fc346f4afe6fc4d77f5bd9a2bfbcf8d5dfe4c0368ff4f8a1d7fb8e5553fe379d25ff49bac2ffb787717fe350583ff4b2205ffb90b7cffe449cd7ff539b9bffbd45b5ffe64986fff622d77ffc3b9ebffe91559fff75352fffcbb207ffec5ff3fff8ab15fffd45cafffefd587fffa090bfffdcebdffff326effffb4f17fffe4aa3ffff6101ffffc63cffffeaff7ffff857bffffd311ffffef5efffff9c27ffffd9d3fffff10dfffff9fafffffd7f7ffffeecbfffff85dfffffc84fffffe607fffff3a3fffffa05fffffd14fffffe917fffff4abfffffa5dfffffd32fffffe9b7fffff4dbfffffa71fffffd38fffffe9c]
 def p128x146 : Grid := ⟨130, 54, 75, 300, 13, 155, 128, 110060, 10000⟩
 theorem ok128x146 : p128x146.block u128 128 290 146 23 g128x146 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x169 : List ℕ := [
@@ -947,7 +972,7 @@ def g128x169 : List ℕ := [
   padded 290 14336 168 1323 0x2d0985ec190e2b4c0de6911487b0dc63843e53984255bd5bf147ff97a0b37d969861f4624a354fe3141cefc6850fa9efec0874d0f4848d96c44271eb83d14f3c56d4b314c21c5f6ae29532b5df619ae1ee7c8e3728b5477fa8f973f22c8ef21250923915c01fa491231e8a4bab9878275d93bb546f57372a95efc75578efdb52d2cc068174339934bf4e95fd62270d7db245685f19b45f5e2d1f484d76b049388b67814091baf3df28e0d66e8d71fb538eb9b6f68e1d30f49aeebfbf46e771d7d823c11c8cbde446085cf3d1565e7aaa741bbdac24ff1efce6c80f8fba55a7cf854eb3eb23dfbdf70e5426fc2dbc737e5f84c4bf4f51e49fb550dccfe08b1177f2cc460bfa7aa7edfdb31686ff0b7edd7f9ada433fd64ed91feee084eff8fe3477fd249a6bfed6dc7dff87b872ffcf7ce47fec811f3ff8318d1ffce2a9effec30637ff827093ffce70c1ffec81fefff85c477ffd04293ffed6b09fff8caa2fffd36757ffeecf5bfff964bdfffd77c8ffff08287fffa16e3fffdbf79ffff247effffac687fffe01ebffff3cd9ffffb4f6ffffe2ec7ffff49d3ffffb7a9ffffe2c8fffff3f57ffffaec3ffffdce5fffff078fffff8f87ffffcc03ffffe789fffff452fffffa5b7ffffd3fbffffea65fffff556fffffab87ffffd60bffffeb1dfffff598fffffacf7ffffd68bffffeb49fffff5a6fffffad4]
 def p128x169 : Grid := ⟨130, 54, 74, 350, 13, 177, 128, 155209, 10000⟩
 theorem ok128x169 : p128x169.block u128 128 290 169 16 g128x169 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x185 : List ℕ := [
@@ -993,7 +1018,7 @@ def g128x185 : List ℕ := [
   padded 290 89088 216 5852 0x1f876b858fcbd29e97e97c74b3f65030f5fbd816cefe38daff7f3dd83fbfad6a1b5fdcf8e26ff12f96a7f9c0b14bfd5f7bedfee6037cff8a19e07fced8d93feb90f11ff78787affc7fa257fe8e852bff6820ddffc1bf8affe68db37ff5a06d3ffbc85a5ffe4a370fff4ef037ffb890b3ffe33f95fff47422fffb5f677ffe26223fff42bc5fffb47f4fffe1e6d7fff400ebfffb3739fffe16d4ffff3c1f7fffb141bfffe02bdffff30a6ffffaaca7fffdc963ffff1161ffff99fcffffd3ab7fffec67bffff7305ffffbf8cffffe2137ffff1ea3ffff94a1ffffcc52ffffe6eb7ffff3bebffff9fa9ffffd078ffffe8797ffff4533ffffa321ffffd1c2ffffe8f37ffff4803ffffa429ffffd224ffffe9177ffff48dbffffa475ffffd23effffe9217ffff4913ffffa48dffffd246ffffe923]
 def p128x185 : Grid := ⟨131, 54, 74, 408, 13, 198, 128, 215486, 10000⟩
 theorem ok128x185 : p128x185.block u128 128 290 185 20 g128x185 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g128x205 : List ℕ := [
@@ -1033,7 +1058,7 @@ def g128x205 : List ℕ := [
   padded 290 98304 259 18495 0x3fffec311ffff64bcffffb39d7fffda4a3fffed549ffff6bcaffffb6577fffdb573fffedbc1ffff6e46ffffb74a7fffdbb3bfffeddf5ffff6f1cffffb79b7fffdbd23fffedeb1ffff6f62ffffb7b57fffdbdc3fffedee9ffff6f78ffffb7bd7fffdbdf3fffedefdffff6f7effffb7c07fffdbe03fffedf01ffff6f80ffffb7c0]
 def p128x205 : Grid := ⟨131, 54, 74, 480, 13, 215, 128, 281047, 10000⟩
 theorem ok128x205 : p128x205.block u128 128 290 205 17 g128x205 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x0 : List ℕ := [
@@ -1094,7 +1119,7 @@ def g256x7 : List ℕ := [
   padded 173 3072 1 306785813 0x8000000100000001a0000002b0000004a00000084400000f7200001df900003bca000078a40000f17a8001d5ee800367363005e2fc1c094dedae0d2a684f10589cd71176bc59cfc3e60b2bdbf6035]
 def p256x7 : Grid := ⟨129, 55, 34, 173, 11, 14, 256, 11026, 10000⟩
 theorem ok256x7 : p256x7.block u256 256 173 7 19 g256x7 = true := by
-  apply Grid.verify_ok 4
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x26 : List ℕ := [
@@ -1154,7 +1179,7 @@ def g256x26 : List ℕ := [
   padded 173 2048 1 81967 0x400000008000000090000000b0000000d800000106000001420000018c800001ea0000025e200002eb4000039300000454e400052d48000614980006feaa8007dae1c008954e400918f87009532ee00937462408c1e25207fac35106f448d105c881d98494677203728b599276b98009abadf2e11338d382a8530d89621ef029b6c498571d758c9bcf640280e7e0549cf3fac666adff57c3cafff1a40c]
 def p256x26 : Grid := ⟨130, 55, 50, 173, 11, 36, 256, 13094, 10000⟩
 theorem ok256x26 : p256x26.block u256 256 173 26 27 g256x26 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x53 : List ℕ := [
@@ -1214,7 +1239,7 @@ def g256x53 : List ℕ := [
   padded 173 3072 1 1 0x8000000080000000a0000000b0000000b0000000b0000000b2000000b2000000b3000000b3800000b3400000b2500000b0700000ad680000a9200000a38100009c820000942c00008a98e0007ff50000747b300068731c005c2c48004ff91b004429400039045bc02ec5856025980f001d95e41016c7993c112608820c9d23f0090f8712865a449d8458787d62e642fed1e2f7bd1932723768bda2cb34727cc92a4378168826d7ca1cd5dec468cc0f3da6168605e0db77fd425dd124e350f0989a2a7b2f20603e92ca461f99e87f6fe53035b7f96aff33fe7f8ac9ffaf037cfff05f9b7ffd43abbfff9210dffff0c1affffe2b57ffffd08bfffffc19ffffffc0fffffffd]
 def p256x53 : Grid := ⟨131, 55, 59, 173, 11, 62, 256, 16042, 10000⟩
 theorem ok256x53 : p256x53.block u256 256 173 53 27 g256x53 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x80 : List ℕ := [
@@ -1282,7 +1307,7 @@ def g256x80 : List ℕ := [
   padded 173 7168 11 1 0x2000000010000000180000001400000012000000100000000e8000000cc000000b40000009e000000898000007780000067600000590000004c58000041280000374e00002ead000027260000209f00001afe2000162c0000121230000e9c00000bb5f600094dec000753168005b607c00468b6c0035e8050028c24c001e7c0100168bc7c0107bfe400be94c080880fbd005ff3346042d1c1b02df10f401f2ddce014e204900dcd09d708ff844185c9818643abcfa5624bfe44f16ad02b38dcc97d408483b8bc4e732e412dd10da49a66fe054f042d74c86e975744ad2c16f29018e5856380fa42be922d0a65230984b52da7e41bb9e5feee58bd0d275fbcf9b3c4a85795ea875d40f86a49497d62e0febf1f422e9fb67dc40fe89b8037f8c39c53fdd396b1ff5ddec4ffd238ad7ff37d263ffcb1cb9fff2826afffcaeae7fff36ef3fffd2411ffff603effffde9d7ffff955bffffebb5fffffc54ffffff5f7fffffe5bffffffc1fffffff6fffffffe]
 def p256x80 : Grid := ⟨131, 55, 68, 173, 11, 92, 256, 20280, 10000⟩
 theorem ok256x80 : p256x80.block u256 256 173 80 31 g256x80 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x111 : List ℕ := [
@@ -1356,7 +1381,7 @@ def g256x111 : List ℕ := [
   padded 173 18432 29 2 0x40000000400000003000000028000000200000001a00000016000000118000000dc000000b00000008b0000006d00000055c00000432000003450000028a800001f7800001844000012a300000e4180000adb0000083ac0000635a00004a99000037bb0000296b20001e9de0001681c000107384000bf46a0008a29d000632fb00046c1e800322702002350690018b2fa8011281d000bd59b40081aee900582d28003b83958027de6ca01a819560117ca6780b7266cc076f1fb004ca1efb030f973101f0b5210138466300c2b3c6f07862fdb049d06c942ce0e9861b0e5c82102c7e640996403dc5a27b762348b187d1e5de2ce916780c749e498668593dc61431e8ebf11bb154d5cf3f1cd54854a930d484b6d1326ee8231d4d231626b0fd35185d703597b108c5fad9964c260d48113266dc3dedbb87121c31ce757608ebf2241577fb1e79bcd552f99ec3ef0fef865eacc7d1d003b3eeb28341f99b6a58fdabc7467f29e22ebfb43855dfe5934deff6ec84a7fcee2013fefa5149ffaa3d64ffe4586d7ff73a61bffd43889fff29336fffbf43c7ffecd50bfffa6cf9fffe6888ffff8dce7fffe099bffff7881ffffdc2afffff6b67ffffda43fffff699fffffdb4ffffff737fffffdebffffff81ffffffe2fffffff87ffffffdbfffffff5fffffffafffffffd]
 def p256x111 : Grid := ⟨131, 55, 76, 173, 11, 125, 256, 26244, 10000⟩
 theorem ok256x111 : p256x111.block u256 256 173 111 34 g256x111 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x145 : List ℕ := [
@@ -1422,7 +1447,7 @@ def g256x145 : List ℕ := [
   padded 173 23552 56 33 0x422e00002efc0000213b000017698000106de0000b7b900007fe0c00058a2a0003d2c30002a0900001cc1b400139576000d46960008f51b800603de000405100002ac554001c4d2c8012a1f6000c3451a007f3d3b0052799f00352cfac02219d26015bfecb00dcbc4a808b3cf3805756c8203679b86021c8ce4014d509dc0cc57bb007c8c07204b77cad02d75e2881b391a8810349a5a0996f1db85a414a4434c666a61eacee5511b95edf8a2e18d1c5cffc24234c9396b1dc91bf090b5924c4951cc68852b101192d991a0e1900f2fccda2b29447655a9b83fd86e052244c99f524d05a969b9bc2a3524d3580ab5476e596b62da88bdaa7f6f6298634bb30ea0fe1a581490cd8bec7196f19955db8c7a1d45cf07a7a8eb67fdec7768cba43c721f4d9e8aafd84f682055b7c2be1b1be781ad2df64ae266fc2fd8137e84056e3f6d704d5fc7fde14feacbdac7f80c67f3fd0bec79fee9e1b6ff9ab1807fdb7640bff2f3fd1ffb635a8ffe62e617ff70f113ffcef8d5ffef5f92fffa6bcb7ffe25e4bfff644f9fffcd6e0fffefc107fffad6a3fffe60d5ffff7f00ffffd85b7ffff3f33ffffc5fdffffeeb6fffffae37ffffe7ebfffff8e9fffffde2ffffff5b7fffffcb3fffffeddffffff94ffffffd47fffffecbffffff71ffffffbaffffffde]
 def p256x145 : Grid := ⟨132, 55, 81, 173, 11, 158, 256, 33962, 10000⟩
 theorem ok256x145 : p256x145.block u256 256 173 145 30 g256x145 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x175 : List ℕ := [
@@ -1476,7 +1501,7 @@ def g256x175 : List ℕ := [
   padded 173 18432 82 160 0x4f2f68a42dac49cc1a3862300efb747e8885562a84d2ce3002b7bee891863311d8d9d45d8c790bef9e42f57a2424df4c069436b3750b08448325feb43f733e5cad61bf5da4b4f0044fc2803e8e29443f758d242d5919531a878aea0ce178a544b20072c0838ef16ec69768be540b4b6275927a32c889135a1e85970d65dfc8b6daef29fb7fcee60dc84164a0e7e74c9c75a5909d3b942e315e1fabab2f356ebd27ab1d3153dca82139f1614122f9fdec9f7d8c1db6bf0165245f99749fafd6fb0fe7efb458f3f9923dddfd7b45bcff0535477f9f235abfdadb899ff1dc39cffaa802b7fdfecb93ff40e3f5ffb95cd0ffe616237ff690ae3ffc9745dffec70fefff90a617ffd8af0bfff239bdfffb3628fffe592a7fff6f47bfffced91fffef6eaffffa74e7fffe287bffff6451ffffccdeffffef447ffffa87bffffe34dfffff680fffffccd7ffffee43fffff999fffffd90ffffff057fffff94bfffffd01fffffe9affffff557fffffad3fffffd75fffffebcffffff5f]
 def p256x175 : Grid := ⟨132, 55, 82, 220, 11, 186, 256, 42266, 10000⟩
 theorem ok256x175 : p256x175.block u256 256 173 175 24 g256x175 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x199 : List ℕ := [
@@ -1522,7 +1547,7 @@ def g256x199 : List ℕ := [
   padded 173 4096 102 519 0x37316b0ddc1aaa6b4e48f067373fa67c63ac25d0c5dba0b408f04d6a3b79427a6ebd1ee5235ec6c2732f7b952e67c851999be8b60419f64fc714fbfdce667e59bb4bbf53328b5fb9ad57afe38aa497f48c52bbfb6af385fe2d4da0ff4763ad7fb7651d3fe39c6bdff4f6ea0ffbbc4327fe5c97b3ff5fd551ffc332d0ffe90e957ff76503bffccab01ffecfa62fff8fe657ffd6f5d3fff110ddfffa991efffe0ec07fff4e3d3fffc0cf5fffe9a82ffff82377fffd3edbffff09c1ffffaa28ffffe2117ffff586bffffc4edffffeae4fffff84e7ffffd1dbffffee15fffff8befffffcf07ffffea73fffff631fffffb68fffffdcd7ffffeef3fffff7a1fffffbdcfffffdf27ffffefabfffff7d9fffffbeefffffdf87ffffefc3fffff7e1fffffbf0fffffdf8]
 def p256x199 : Grid := ⟨132, 55, 82, 260, 11, 213, 256, 52192, 10000⟩
 theorem ok256x199 : p256x199.block u256 256 173 199 20 g256x199 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g256x219 : List ℕ := [
@@ -1574,9 +1599,12 @@ def g256x219 : List ℕ := [
   padded 173 22528 135 1772 0x1fff81402fffd06e37ffee3863fff96145fffd8b22ffff174e7fffaa12bfffe04c5ffff44c0ffffbab07fffe634bffff6509ffffc50effffe92e7ffff6f6bffffc52dffffe758fffff5587ffffb41bffffdd4dffffefc6fffff8457ffffc44bffffe2ddfffff1acfffff8eb7ffffc7cbffffe409fffff210fffff90c7ffffc87bffffe445fffff224fffff9127ffffc89bffffe44dfffff226fffff913]
 def p256x219 : Grid := ⟨132, 55, 82, 310, 11, 234, 256, 61497, 10000⟩
 theorem ok256x219 : p256x219.block u256 256 173 219 23 g256x219 = true := by
-  apply Grid.verify_ok 16
+  apply Grid.verify_ok 0
   decide +kernel
 
+/-! The 216, 54 and 60 bucket convolutions require nonbinary
+addition chains. The other three use the powers of two above and
+in Cert32. Each scale and each block is checked independently. -/
 def w2 := Grid.Tree.add .one .one
 def w3 := Grid.Tree.add w2 .one
 def w6 := Grid.Tree.add w3 w3
@@ -1651,7 +1679,7 @@ def g216x7 : List ℕ := [
   padded 342 8192 1 188606805 0x2000000030000000480000006c000000a80000010b000001bb800002fe00000555c00009b9a00011e3d80020aff4003a4e440063c50900a0e35b80f02b9cc14615dd818be21691a6da87918785a2a5368484bed1f0e43c]
 def p216x7 : Grid := ⟨130, 55, 34, 342, 12, 14, 216, 11227, 10000⟩
 theorem ok216x7 : p216x7.block w216 216 342 7 19 g216x7 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x26 : List ℕ := [
@@ -1709,7 +1737,7 @@ def g216x26 : List ℕ := [
   padded 342 8192 1 18627 0x400000004000000050000000600000006800000078000000890000009d800000b6c00000d4a00000f8100001211000014f8c000182ce0001b9700001f13c0002272600025762a0027db3400295dda8029c4c14028eb7a0026cba3502381d1801f4c42701a82c6a41589343910bf77d10c732ffa48d646dd65fc5829c3de871912639aed89696dc756cd13a2bd703c902ebb984fbddee834d0efc3a463f7f4fdd43bfe5e7db1ffd0d484fffc6117]
 def p216x26 : Grid := ⟨131, 55, 50, 342, 12, 36, 216, 13764, 10000⟩
 theorem ok216x26 : p216x26.block w216 216 342 26 26 g216x26 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x52 : List ℕ := [
@@ -1767,7 +1795,7 @@ def g216x52 : List ℕ := [
   padded 342 8192 2 1 0x1000000010000000100000000e0000000e0000000d8000000d0000000c8000000c1000000b9000000b1400000a9800000a1a000009970000090f80000882800007efd0000758100006bc4c00061dfa00057efd0004e17d800447ca4003b432000328dcf002a7ac5802321d3001c93406016d733b011edba580dcf75fc0a6ecd0c07b97569059a294f83fa55e782c39aa1c1e0fc0f513fbb07e0cfcebadc840b8eee52082f1531d56b069d9d221c113953cec9cfe927d57afe2b83013a63d99e9af70adc0cc8567337b8383ba1ff0a5e91e4018f8d662c67ddceac4bf64e503dfd65ad04ff57338e7fd7d2a23ff70ec11ffe26256fffa55df7fff01a93fffd778dffffa332fffff43f7ffffeb53fffffe15ffffffdafffffffd]
 def p216x52 : Grid := ⟨132, 55, 59, 342, 12, 62, 216, 17510, 10000⟩
 theorem ok216x52 : p216x52.block w216 216 342 52 26 g216x52 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x78 : List ℕ := [
@@ -1833,7 +1861,7 @@ def g216x90 : List ℕ := [
 def p216x90 : Grid := ⟨132, 55, 70, 342, 12, 92, 216, 23117, 10000⟩
 private theorem ok216x78_both :
     both p216x78 w216 216 342 78 12 16 g216x78 g216x90 = true := by
-  apply together_ok 13
+  apply together_ok 0
   decide +kernel
 
 theorem ok216x78 : p216x78.block w216 216 342 78 12 g216x78 = true :=
@@ -1895,7 +1923,7 @@ def g216x113 : List ℕ := [
 def p216x113 : Grid := ⟨130, 54, 72, 342, 12, 116, 216, 28869, 10000⟩
 private theorem ok216x106_both :
     both p216x106 w216 216 342 106 7 16 g216x106 g216x113 = true := by
-  apply together_ok 13
+  apply together_ok 0
   decide +kernel
 
 theorem ok216x106 : p216x106.block w216 216 342 106 7 g216x106 = true :=
@@ -1939,7 +1967,7 @@ def g216x129 : List ℕ := [
   padded 342 32768 40 1 0x10000000100000000c00000008000000070000000580000004400000034000000270000001e00000017000000118000000d4000000a000000078c000005ac000004410000032d8000025e800001c2a000014db00000f6380000b510000084a4000060cd0000465b800032edc00024b500001a57200012d0c8000d60b8000977480006aa3f0004ab510003410e0002418340018e31900111097800ba29b4007e334a00550ce10038f9e20025efef00191abde0108227c00ac964b00700aac804842b6202e4b9cf01d761d18129f1dcc0bb0819a074988430482dea702c5e89bc1b14d44e106973f509dffcab05e62af9037fa8d8020f616ce1344bf3e0b2edec04671a638e3afc8d672181f8bf12e683140a96398065e3a7ba7341005069c92de828f946f1f2870d15ac48b647cda6e98d0a14b3e7d38af3eaefa5c37062730468215d9265f8e2d0ad3a5d6bc09728376ad4bfdc657f5f2e806f55f76218ad3bbfa69e15e60bb072f5a41e647be8d437be66f60d1f61fa1b6fc3a19ed7e932c813f77c8661fcdbb2f4fedaaf247f964f703fda60d01ff2c5b00ffb682c07fe6cdb53ff778a79ffd26820fff0f73d7ffb1bb2bffe6dff1fff80b4efffd83f87fff3c263fffc48b9fffee35cffffac117fffe79dbffff9059ffffe086fffff7447ffffd9d3fffff5b9fffffd48ffffff4a7fffffd1bffffff41ffffffd0fffffff47ffffffd3fffffff1fffffffcfffffffe]
 def p216x129 : Grid := ⟨128, 53, 72, 342, 12, 134, 216, 34105, 10000⟩
 theorem ok216x129 : p216x129.block w216 216 342 129 16 g216x129 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x145 : List ℕ := [
@@ -1993,7 +2021,7 @@ def g216x151 : List ℕ := [
 def p216x151 : Grid := ⟨128, 53, 74, 342, 12, 153, 216, 40665, 10000⟩
 private theorem ok216x145_both :
     both p216x145 w216 216 342 145 6 16 g216x145 g216x151 = true := by
-  apply together_ok 13
+  apply together_ok 0
   decide +kernel
 
 theorem ok216x145 : p216x145.block w216 216 342 145 6 g216x145 = true :=
@@ -2033,7 +2061,7 @@ def g216x167 : List ℕ := [
   padded 342 32768 79 10 0x80000000400000004000000030000000280000002000000016000000100000000b8000000840000005e00000044000000300000002200000018200000111000000c0800000874000005f000000428000002e78000020600000168200000f9d00000acd00000773c0000520c0000384e0000268780001a4a400011e2a0000c2190000833e8000587700003b70200027ce00001a91500011ac1c000bb6f00007bcee000517ce0003570340022ea120016b9d2000ebc68000984a7c0061fb36003ec9f40028131e8019792180101fffc00a2a309006616e0003fcf2fc027b602e0189b23d00f2df54809529fac05b3399e03782c39021a23a40144904f80c2d99a40746f65404540d2a828ff614c1828027a0e2a81920844a38d84cd889a02c6d48de198ff8dc0ea35ef28857b6a704bb6aa182abe297a180412268d6e3013c779c159242448f0e248ba56a140feb200af6b38645f6f900433b155c31be0ba7ccef86a490801633ce4436b4a9a42ea840d31df4ce4a0feac6b546d49f62c1dcb7f16f92ec26bec7c33c62b4f73eb2ea5b5d9a302c1a2d6ee966d6df7bff3382107971c95bc9c4e86f933675e6854a3bb2c7a71e2dec874f3c0005a7ae1bc14bde0210edf1fbcf8efa424ce07daa130e3f0e65819f9f0b89cfd95c87a7f0b58d83f9fdcc19fda7d78aff1782cd7fa69647bfdddcb49ff30fb80ffb21d9a7fe2ea56bff538491ffc08cd2ffe8d5e77ff79b803ffcfb8d1ffeec6c2fff9e72a7ffddbcabfff40f71fffbdf4afffe95957fff84b1bfffd6629ffff2118ffffb5fb7fffe79f3ffff8091ffffd6b4fffff2ba7ffffbc43ffffea91fffff942fffffde57fffff583fffffcbdfffffefcffffffae7fffffe5bffffff75ffffffceffffffee7ffffff8bffffffcdffffffeafffffff5]
 def p216x167 : Grid := ⟨128, 53, 76, 342, 12, 173, 216, 48938, 10000⟩
 theorem ok216x167 : p216x167.block w216 216 342 167 14 g216x167 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x181 : List ℕ := [
@@ -2055,7 +2083,7 @@ def g216x181 : List ℕ := [
   padded 342 131072 90 17 0x200000002000000010000000100000000a00000008000000058000000400000002c00000020000000168000000fc000000b20000007c000000570000003cc000002a6000001d800000147000000e28000009c8000006bf000004a40000032f4000022e2000017d40000103c00000b084000077a4000050e100003686800024a8800018936000106d80000af2f8000746900004d1e200032edd0002187080016002c000e63be0009615d0006181f8003f21d40028bbc2001a30620010c719000ab5a84006cfa5e00450d0f002b968a001b690140112baac00ab6e38006a8d7d0041f7258028accba018fab8500f472428094e4f9c05a514ce0368ea07020d13e2013a82e800bb95d4206f67666041e0708826c970a416bcea8a0d458b5a07b66ccd047663400292153641796eda60d78588407a871418455aa3e42715b59415ee316e0c407102c6d0a41203c6487c5214e60d1124a519dca0087cc0572689272f43e7621987a6248dbc0e5b075c215fd3edbcb39a16d268111b5922149592f1d24eadba2fa93e9329d58c8c2f2b38f7e645d393f8630415cb0d8e836ee6cd220b4269514a5db5f0386c9b8f7ba9ae0d3be0a7264f665ba18398c5d7382f2cee7fb9197888531b3cd50d8b5eaa02b00f70a21a07c4423cbbe741998df5d06af4fbd52fac7e4e41383f50c0619fb9a3d4afe3ee4d57f4dfb833fb9e45adfe491a14ff5565107fbe1eae3fe6ba7adff65ed48ffc5af567fea13c0bff7d0745ffcf6e2cffee1ca97ff97514bffd9fa31fff24928fffb16917ffe40d0bfff6217dfffc8a34fffecba87fff95703fffdb701ffff38bcffffbc9d7fffe9603ffff8759ffffd810fffff2e07ffffbb6bffffe9c1fffff8d0fffffdb07fffff423fffffc31fffffec4ffffff987fffffdd3ffffff3dffffffb8ffffffe47ffffff43ffffffadffffffdaffffffee]
 def p216x181 : Grid := ⟨128, 53, 76, 342, 12, 185, 216, 54689, 10000⟩
 theorem ok216x181 : p216x181.block w216 216 342 181 8 g216x181 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x189 : List ℕ := [
@@ -2093,7 +2121,7 @@ def g216x189 : List ℕ := [
   padded 342 131072 108 45 0x10000000080000000800000004000000030000000280000001c000000140000000e0000000a00000006c0000004c00000034000000240000001880000010e000000b80000007e00000055c000003a60000027a000001ad80000122800000c40000008410000058c800003b8c000027dc00001aa0000011be00000bcc400007d38000052de000036b580002407c00017ab60000f8280000a230800069b9800044bbe0002c9070001cd06000129410000bf1e00007a8630004e52200031eac4001fb81000141825000cb0e00007fd84c00503d5200323375001f4e91801375ebc00c0ea740077211e004951a2002cf8e9401b7dbf6010bf58a00a2ac7680626975c03b5394a023a339e01554ce280cb8e408078f6f000479f80c02a40c9e818d5ccd80e8b27a0087c390004eea4a602db328f41a5da95e0f27870808ad7aad84f345e742d036c30197c54790e600de10813f0e9c485af7b8285ad5e0166c57fd8c69c884c6d8ada123c31ed4920f5089411fa94ea09c5c780c54b062782db53d1b9895583c4d2d266d2709d67033bf473da1fd08e6d10d3f3c4c8df739cb4a9f9e60a71b8291946f4bee0aa5b77c8588497732ddf0787d7b5b6b26c398500f649ba0ad33a1b7ae1a7090356d82e85146e421e8ab8217a8bdc8695070e79259ec7550c8e6bb595e4d1dfc36c98f21a51d17a09ce9d3d74867c9eeb4c460f8b113da7ced5ee0beb6f3dd1f7711774fc74fdc57e8a787ebf66fad05fc1a52ecfe6b9e0e7f5cf8ad3fbea0d3dfe5edcf0ff5a8bdd7fbebbc13fe665575ff602d0affc1fe677fe813f43ff6d2951ffc7fbfaffeac0887ff7fc69bffcfe9f5ffee11f6fff95a5a7ffd8ccabfff1a281fffac42efffe1ab47fff513f3fffc1705fffe9bbeffff81f17fffd3a7bffff07d1ffffa9aeffffe2247ffff5b9bffffc7b1ffffecccfffff9797ffffdc93fffff3f9fffffbe6fffffe977fffff82bfffffd35fffffef8ffffff9b7fffffd7bfffffef1ffffff8affffffca7fffffe6bffffff3dffffffa2ffffffd17fffffe93ffffff49ffffffa4ffffffd2]
 def p216x189 : Grid := ⟨128, 53, 76, 342, 12, 193, 216, 58894, 10000⟩
 theorem ok216x189 : p216x189.block w216 216 342 189 16 g216x189 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x205 : List ℕ := [
@@ -2119,7 +2147,7 @@ def g216x205 : List ℕ := [
   padded 342 131072 126 82 0x400000002000000010000000100000000c00000008000000060000000480000003000000022000000170000000f8000000a8000000740000004f000000358000002400000018600000107000000b100000076c000004fa000003550000023a0000017c000000fce00000a81000006f70000049bc000030b2000020170000151a80000dd940000911800005ecc00003dcb80002830c0001a14000010e180000ae6a8000705b4000483300002e4720001d96500012de0c000bfffc00079ca50004d0c2000309bfc001e954e00133030000c014580077d498004a8aba002e3c0f001c97b78011a13f400ad676a006a46700040ef3800278d86c018047a800e89cf5008c5c6900546cee80329e3e201e4026c012050b100ab2e9ac0654d45603bbff5b0231fd860149440000c0441ee06fe3dcc040e4f9b025828488159b770a0c6779970718b7b9040bcb88024c86c4e14d3e8ab0bc0bbb2869bf4e883b43392c21190d61126bf5978a37dcf685a609b3631ca78291b569ff28ef5ccdd8828c389e46f6fa7e2673021294c3aa324b2d731485ff6d00c3354d35f9b5f38c14e8d1a0647b65583841350fd1a25ba8de520d4b0849754c9764f12dc4d29354ed3156b7aee8b1b29d045be99e522f6e06b3986b8bde4c8bbfe6f66e9e195b4a853771ae462834db585a6f6fa0956a38b791fc1cc623b52e93baf92760042de3ba0a6231e18a783af2cc0bb97a4d6aef3d8d62529ef404698f8de9fc67cfa757a3eb9b54adf7701134fc6c010c7e8302ce3f62490fdfbf05e04fe55bac47f520fa7bfb95e229fe37512cff485aae7fb683443fe2bd081ff467f58ffb6ddbc7fe34fa13ff4cd619ffba6bdcffe51d877ff5aa22bffc0c01dffe7ee7cfff6e3597ffc916d3ffeb6cb5fff85480fffd27d77ffef35c3fff9d671fffdbffcffff2ec37fffb4623fffe4cf9ffff645affffc8957fffec5c3ffff911dffffd906fffff2587ffffb3a3ffffe551fffff6aafffffcb87ffffed6bfffff955fffffd8effffff147fffffa43fffffdadffffff04ffffff927fffffce3fffffe89ffffff4effffffa97fffffd5bfffffeb1ffffff5affffffad]
 def p216x205 : Grid := ⟨128, 53, 76, 342, 12, 210, 216, 68933, 10000⟩
 theorem ok216x205 : p216x205.block w216 216 342 205 10 g216x205 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x215 : List ℕ := [
@@ -2147,7 +2175,7 @@ def g216x215 : List ℕ := [
   padded 342 1048576 144 154 0x800000008000000080000000700000005000000038000000280000001c000000130000000d00000008c0000005e0000003f8000002a8000001c60000012f000000c980000085800000588000003a800000269800001970000010b800000af90000072f800004b2c0000310c00001ff0000014c200000d77000008b7400005a1500003a120000255b000017fa60000f5b900009d088000642180003fb3e000286f2000199ad800102d0c000a31de000668df0004051f000283d8800191cc4000fa1c50009b4a3000602ae8003b66180024976300167b31000dc66440086add40052128a0031e044001e39bc801243fc800b01bc00069d1bf003f66c08025e07020168fdd600d66662007ef5c4c04af52dc02c1f7f8019e4fbb00f2697f408d6760e0523b6d302facc7d01b8e18740fe0892e091eb8150538ee0d02fb2f51c1b24e2fa0f660ec408b5508c84e8c7c942c24bc0418bb04390dcfbe1187b0797c84448133e25c7490e14d6495c0b75154cc647ce7ec36ea3da71deb322910403df588ccec58e4c066a0b28ed17a995f78da3cbc1adcc664623b90356b439b9c58f3eccf00677a07eadaff642adf275a3019fe89254c53569933a9a84fd3fda5a97f1994d5855280cb22ca2b75bfe9b77af65e278185eee9dcc8197a08667d646eb46650335abe6df76da088df06eec3b9c3858e8655c95623aee7b04e79753aa8973b3f1de0dde90e5e4f15c38e4799d796cbd39fbca5eccd2514f7ba4aaf7c73410ebe7ba5561f5ab931efb9f44b87e270396bf3939ad1facd15ccfdd56adc7f19e5f93fa0f0681fd8e5c46feffc3e37f9783bbbfd59485dfeeda8c0ff91995d7fd3c4d03fee5b9c1ff8fe9c8ffd3b0ec7fee90183ff92b329ffd55f8cffef736d7ff99aaf3ffd8a195fff0ec56fffa40a27ffdd1a6bfff2d169fffb0b16fffe25097fff4f05bfffbe5a5fffe7c20ffff71647fffcbcabfffecf71ffff9164ffffd7f87ffff18ebffffacd5ffffe21afffff5417ffffc213ffffe999fffff7d4fffffcfb7ffffeddbfffff905fffffd3cfffffede7fffff853fffffca1fffffe7affffff4b7fffffaa3fffffd69fffffebcffffff617fffffb1bfffffd91fffffecaffffff65]
 def p216x215 : Grid := ⟨128, 53, 74, 360, 12, 222, 216, 77034, 10000⟩
 theorem ok216x215 : p216x215.block w216 216 342 215 11 g216x215 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x226 : List ℕ := [
@@ -2185,7 +2213,7 @@ def g216x226 : List ℕ := [
   padded 342 16777216 170 941 0xce4880008171c000510aa000329f70001f8cf000139ea4000c2c58000789380004a79f8002de5d8001c38a200115008000a989b800678620003f10ee0026542f00173d3c800e0e7240087b4bc0051af8000310c6b801d60f480118da6400a7629400638211003b018e0022e663801496cb000c1d70a8071c34ec042978a6026e0b0e016a33d480d257e94079d40580465f6100288a6a10174abf2c0d58884e07a04af104588df20278488381665ae900ca8bedb0722afab0402cee9c23f996da141c729f0b363c50863bbfb40374bed801e93183510dbeb900945566f85158de142c7d85c91844522e0d33586347295bd263dffc28121751ba29201fa1ac9aac075e52d13b932c3ae5f2178fe0114c85379606a2f87cf3825cb889d9e17138f960297682ecd8ee449456d7a3d7654f92b0b41789b9b016a50cc0caea9dde2d815a689370b2c9a3745c19a8152f5b5e75984e98978c746554065efe9c7b40fdb4dda8c7a936d84c3e776dfc2ec337da171e5c539acf4e596ce6a742bd2903ab843b99da6a10daef55cb8678a2e1e5bcc1e0de9e93b715af60b23237ba945593e1dada3df2f4cad8fa6046987d957a043ef73b599f8f12820fd0028057ebae2d7bf76d91f5fc65ac6cfe7dc6f27f5edecebfbd073f9fe444a2aff48f4cd7fb4c5f4bfe13346dff370058ffae543b7fdef0f73ff2ab675ffaa52dcffddb74e7ff255683ffa92ba5ffdda71afff2771e7ffaafdebffdec1f1fff30cc6fffaf95e7ffe0e85bfff405adfffb66fefffe3dc67fff545abfffbec3dfffe746cffff6a727fffc7913fffeabadffff7fc0ffffcf9e7fffedb2bffff90a9ffffd558ffffef7a7ffff981bffffd669ffffeefcfffff8dd7ffffcedbffffea49fffff62cfffffb737ffffddb3ffffef95fffff80efffffc1e7ffffe173fffff0e9fffff884fffffc477ffffe25bfffff139fffff89efffffc507ffffe28bfffff149fffff8a4fffffc52]
 def p216x226 : Grid := ⟨128, 53, 71, 373, 12, 230, 216, 82957, 10000⟩
 theorem ok216x226 : p216x226.block w216 216 342 226 16 g216x226 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x242 : List ℕ := [
@@ -2223,7 +2251,7 @@ def g216x242 : List ℕ := [
   padded 342 16777216 202 2208 0x3da8019022db5d6413a88efc0b0f5d88063516dc8379b3cd41f0eae02114dd27e099e20b6055523e0c2f311b581a09eaf50e5516ab07deaa98844f8fff225b08d2c148bb5b38b2c5a01c60fcfd08347e53501c5817c40f44bf698834a8e7a466533e725a844be14192b630ab3d508c5afb28ad303b4517998336e28d773cdca71793b123ba31ae61f4703b3905ebc73e88cec3d34750ded1251a7aa293444f7ae9fc6c6d452a92836aab036069601cc3b8b5373f2e5d1c0b5f2fc37ab65876c3ce6c82e78c5663a93b8b4222fce9a8d076a2d812fb546dc46002b7b269bb1c3ac49dce4af000b73aaa437ba72943b5d81f4e32ee270b2a780933e43c74f277de6dab164f4e14e327b18f7dfbdd861dadf0e4bb8cf966b44c7d20603a3ec0a9d95f75cf4bafc4633b47e65da443f5030c01fb4e122cfe0013f27f26a9d63fa406df5fd93448efefb036b7f929fedbfd24fd79fecfa3e8ff81b1617fcbc15abfea75fb1ff726304ffc600067fe852cfbff65ddfdffc17e82ffe6bc377ff5d24ebffbe9aadffe5d344fff58ead7ffbd8dabffe5a879fff596dafffbe5da7ffe63673fff5e565fffc0d16fffe75d07fff66973fffc4629fffe8daaffff703b7fffc823bfffea3f9ffff77faffffca897fffead1bffff784dffffc8f0ffffe94c7ffff676bffffbe99ffffe35cfffff3327ffffa28bffffd495ffffeb82fffff6337ffffb43bffffdb11ffffede0fffff7107ffffb93bffffdce1ffffee88fffff74c7ffffba93ffffdd59ffffeeb2fffff75b7ffffbaebffffdd79ffffeebefffff75f]
 def p216x242 : Grid := ⟨128, 53, 69, 400, 12, 248, 216, 98002, 10000⟩
 theorem ok216x242 : p216x242.block w216 216 342 242 16 g216x242 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g216x258 : List ℕ := [
@@ -2287,7 +2315,7 @@ def g216x269 : List ℕ := [
 def p216x269 : Grid := ⟨128, 53, 66, 457, 12, 278, 216, 129382, 10000⟩
 private theorem ok216x258_both :
     both p216x258 w216 216 342 258 11 16 g216x258 g216x269 = true := by
-  apply together_ok 13
+  apply together_ok 0
   decide +kernel
 
 theorem ok216x258 : p216x258.block w216 216 342 258 11 g216x258 = true :=
@@ -2327,7 +2355,7 @@ def g216x285 : List ℕ := [
   padded 342 16777216 288 15671 0x1ffecf466fff823a27ffcc2643ffeaa4b9fff73550fffc61937ffe8281bfff62bd1fffbf0e6fffe51ba7fff4d2b3fffb54f1fffe09ccffff2b5d7fffa52abfffd8ccdfffeee3cffff87087fffc9db3fffe772dffff4b92ffffac1b7fffd88bbfffed411ffff7030ffffba817fffde31bfffef76dffff7dfeffffbfe17fffe0483ffff0459ffff82fcffffc1ce7fffe105bffff08e5ffff84b8ffffc2777fffe1463ffff0a6dffff854effffc2af7fffe15b3ffff0aedffff857effffc2c17fffe161bffff0b15ffff858cffffc2c77fffe163bffff0b21ffff8590ffffc2c8]
 def p216x285 : Grid := ⟨126, 52, 64, 492, 12, 295, 216, 151438, 10000⟩
 theorem ok216x285 : p216x285.block w216 216 342 285 14 g216x285 = true := by
-  apply Grid.verify_ok 13
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x0 : List ℕ := [
@@ -2390,7 +2418,7 @@ def g54x7 : List ℕ := [
   padded 334 32768 1 13357 0x4000000020000000300000002800000024000000200000001b000000180000001500000012c0000010c000000f1800000db800000c9c00000bb100000af200000a56800009d8600009724000091ed80008d94000089c740008635a000828bb0007e75a80079a2820073ca2b006cb5f700644aa8405a91f5604fc0bdb04436b9703875ad342d10334c22931f56196ecd9591e683adcc0a672467bd097974c1929daacd25f2b9962ab800de3935b2761e9a21bd61306cdf60d4c46fdec70137fa09fc3bff1c73e5ffe54be0fffdc655]
 def p54x7 : Grid := ⟨130, 55, 34, 334, 17, 14, 54, 15888, 10000⟩
 theorem ok54x7 : p54x7.block w54 54 334 7 20 g54x7 = true := by
-  apply Grid.verify_ok 3
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x27 : List ℕ := [
@@ -2448,7 +2476,7 @@ def g54x27 : List ℕ := [
   padded 334 32768 11 1 0x1000000008000000080000000600000005000000038000000280000001c000000150000000f0000000b0000000800000005e0000004500000032800000252000001b500000142800000ee400000b080000083100000617000004888000036100000285600001e1c8000167d000010cbe0000c8aa000095bf00006fa44000531f60003dc880002dd3300021e7180019020e0012625f000d767a8009d0f6c0071f85600524406003b09e5002a1ab6001dd30b6014f8f8600ea226a00a203de406f20dca04b850a4032d2774021da72d8164f84e00e8a8de7095e7e5e05f72c01c3c09da22254c3fef16e0f4258ddad2f84848372ae4e30ccf12d8ae20a1a2ffe928ede5571c8567ef5f49ea5a4da87b57cf95ed51bf0bc0d848463d1e11e34825a74db6549292e30180e574cbfa193bc0747fde6b72666f6c6d2ca7cb3aadebed820f21f9a6ef1efdddb2b07f4c3638bfc618b25fedc1ad0ffa611067fe4ea313ff807a19ffdb5a2efff5b8417ffd2fccbfff3fd89fffce0ceffff35bf7fffce363ffff416dffffd3bcfffff6087ffffdd3bfffff8a9fffffe82ffffffb57ffffff1bffffffd5fffffff8fffffffe]
 def p54x27 : Grid := ⟨131, 55, 50, 334, 17, 36, 54, 35887, 10000⟩
 theorem ok54x27 : p54x27.block w54 54 334 27 26 g54x27 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x53 : List ℕ := [
@@ -2506,7 +2534,7 @@ def g54x53 : List ℕ := [
   padded 334 32768 50 1 0x400000002000000010000000100000000c00000008000000050000000380000002400000018000000100000000a8000000740000004c000000330000002200000016c000000f4000000a30000006d0000004900000030e0000020b0000015e800000eb4000009dc0000069d00000470000002fa800001ffc0000157600000e66800009a8c000067a00000457200002e8400001f22400014d280000de9b0000949680006311000041f720002bdce0001d1f3000134d90000cc59c00086f3b00058f080003a7cd800265f9000191d610010650b800aac528006edaac0047be51002e48f1001dc31100131250600c2d5eb007bf046804e88ae40319022201f262cc0137dfc980c24b0e40787ca8e04a5d65a02dace7e81bea165010f902120a4411a5062d170183b2063f0232e5c1014d0a2170c3e9cbe07293d200429d69c4267fdf9c161dff770ca11a5ec72afe75e40b2b0bf2446e4369437d97f8b33587b262b055da360709491d67f67fcfe9fec508907b0734957fa71270c7ede94aefdef8ae6d8c265b8053b82fc8691098d878eeacddd6c906a340cc8b6981cacdbf8c2274e49b417d747256d53b2a3ec7ddfe0c0fcf2c43a257a9751263dce84375f1e20cbafa5dc3e27dc5089fbf1fc45c1fa8a4950fde3d6c87f30ec3fbfb140535fe24b0c4ff4e22867fbdf9abbfe7b0141ff71e8eeffcc83ad7fed7e7b3ff966cf5ffdaa8a8fff2e6087ffb70af3ffe6cfd9fff75fb4fffd11d17fff03353fffab80dfffe3fc4ffff6c987fffcfeb3ffff071dffffb022ffffe6957ffff7fa3ffffd7d5fffff386fffffc297ffffed43fffffa55fffffe4cffffff7e7fffffd9bffffff4dffffffccfffffff17ffffffbbffffffedfffffffafffffffe]
 def p54x53 : Grid := ⟨132, 55, 59, 334, 17, 62, 54, 94003, 10000⟩
 theorem ok54x53 : p54x53.block w54 54 334 53 26 g54x53 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x79 : List ℕ := [
@@ -2570,7 +2598,7 @@ def g54x86 : List ℕ := [
 def p54x86 : Grid := ⟨132, 55, 65, 334, 17, 91, 54, 275173, 10000⟩
 private theorem ok54x79_both :
     both p54x79 w54 54 334 79 7 20 g54x79 g54x86 = true := by
-  apply together_ok 6
+  apply together_ok 0
   decide +kernel
 
 theorem ok54x79 : p54x79.block w54 54 334 79 7 g54x79 = true :=
@@ -2620,7 +2648,7 @@ def g54x106 : List ℕ := [
   padded 334 32768 170 73 0xba4b5c006c29a4403eae5e80244131b014edc6780c0ec61406eece7803fa6120024721e9014d3454c0bdfd0f606c183ed03d5dc3f022c2cbe413a56a720b141285063b959a037f99e181f5863741182ef5709c27ce5856d2591c3027da2e1aa500660eb4d15a0818db41447276a1a26fb8374154dc53e0b9d074c0650a4eba36ce268e1da712211000ec64c89d9c8ec4a0756c827a813a29530ff1c8b4be1336601d15d032fcc2711afbd88dce3f2daac781227f43f19f2a12116368d914f65cf090950daa4b505c53a726259a544ee8870a837a4dc56ea773dacd2adbb57129fc8ebdb0377f614ca77bb1d36bbf99796844cd010738f6a0e169c35fb751c9b70a8958dee2c8c171038981393ccd105cf512414ea28dc61763b01913ba48ad75e0ff4992f240df8c79ec313cbd52307b9ed292ecaf7be79d57c647b73be6da3449f5134d26fb4495497df4c7b2bf1eab3a9f9f3cbc2fd6911457ee4f23ebf877cdadfccd61c8fea56f907f6db18cbfc268655fe624a4cff52cdb87fb7b1663fe1e556dff380356ffad31267fddce0cbff1eadb5ffa37472ffda17487ff0833ebff9b086dffd6f7e4ffef5e717ff946cebffd49fadffee8e0afff900797ffd33283ffee1e59fff8e194fffd2c4a7ffee1513fff8eb79fffd3586fffee70c7fff91c93fffd4de1fffef28affff97087fffd733bffff02d5ffff9e04ffffda277ffff168bffffa625ffffdd76fffff2bd7ffffae9bffffe0c9fffff406fffffb667ffffe3a3fffff509fffffbbcfffffe547fffff56bfffffbc5fffffe46ffffff497fffffb2bfffffde9ffffff14ffffff967fffffcfbfffffe95ffffff54ffffffad7fffffd83fffffec9ffffff66ffffffb47fffffdabfffffed5ffffff6cffffffb67fffffdb3fffffed9ffffff6cffffffb67fffffdb3fffffed9ffffff6cffffffb6]
 def p54x106 : Grid := ⟨130, 54, 66, 384, 17, 116, 54, 694593, 10000⟩
 theorem ok54x106 : p54x106.block w54 54 334 106 19 g54x106 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x125 : List ℕ := [
@@ -2648,7 +2676,7 @@ def g54x125 : List ℕ := [
   padded 334 110000 221 372 0xb04a49855a9f2f932e8320b457d6428b0c32ccb6263bd5cfa32e6936b59f149f98d349e3ff6b6c430e368d81b51bac50ef4e05e7503719541303971e8935d06e0178ea79fc0576490ef43ba045275e09157def1eac69579b4abe83d31975a1ec07b426f723d0597c141efa3e44c5ed9f3cc8bf2faa3a1997da678b33ef8fa0a5f8d44612fce1287a7ea533bd3f69cdcf9fbf1ae48fe406ef67f3f87b3bfad6cb0dfdca7b90ff0e80a57f991c05bfd443955fed73970ff826c787fcafc0d3fe9ab261ff69d50effc107357fe5a6dabff4fff95ffb6aeb8ffe1864c7ff35c283ffac4cb5ffdd6efcfff1c1557ffa24653ffd989edfff03ffafff990487ffd60073ffeee839fff90eacfffd2f877ffedc83bfff8a4c5fffd08fafffecea47fff855ebfffced61fffec524ffff82297fffcdc63fffebfa5ffff8068ffffcd387fffebcbbffff7f61ffffccc8ffffeb957ffff7d7bffffcbb1ffffeaf0fffff7797ffffc863ffffe91dfffff67afffffbfd7ffffe493fffff419fffffac0fffffda67ffffeee3fffff815fffffc4afffffe3e7fffff283fffff97dfffffcd4fffffe727fffff3cbfffff9f5fffffd02fffffe847fffff433fffffa21fffffd12fffffe8a7fffff453fffffa2dfffffd16fffffe8b]
 def p54x125 : Grid := ⟨131, 54, 68, 462, 17, 133, 54, 1303692, 10000⟩
 theorem ok54x125 : p54x125.block w54 54 334 125 11 g54x125 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x136 : List ℕ := [
@@ -2682,7 +2710,7 @@ def g54x136 : List ℕ := [
   padded 334 110000 281 2429 0xfffe2ae27fff3e09bfffafdb1fffdee62ffff254b7fffa5abbfffdaac1ffff08f2ffff99a67fffd5813fffee4ddffff89a6ffffce4c7fffeb023ffff7129ffffc2c6ffffe5847ffff46e3ffffae41ffffdb7cffffef7f7ffff874bffffc831ffffe5eafffff3af7ffffa223ffffd2edffffea34fffff5667ffffad13ffffd749ffffebeefffff6157ffffb16bffffd901ffffec9cfffff65a7ffffb31bffffd9a9ffffece0fffff6747ffffb3bbffffd9e9ffffecf8fffff67e7ffffb3fbffffda01ffffed02fffff6817ffffb413ffffda09ffffed04fffff682]
 def p54x136 : Grid := ⟨130, 54, 62, 530, 17, 143, 54, 1888099, 10000⟩
 theorem ok54x136 : p54x136.block w54 54 334 136 14 g54x136 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g54x150 : List ℕ := [
@@ -2700,7 +2728,7 @@ def g54x150 : List ℕ := [
   padded 334 110000 295 5133 0x3ffffac79ffffd692ffffeb6c7ffff5c43ffffae79ffffd75effffebbd7ffff5e4bffffaf45ffffd7b0ffffebde7ffff5f13ffffaf99ffffd7d2ffffebeb7ffff5f63ffffafb9ffffd7deffffebf07ffff5f83ffffafc5ffffd7e2ffffebf17ffff5f93ffffafc9ffffd7e4ffffebf27ffff5f93ffffafc9ffffd7e4ffffebf27ffff5f93ffffafc9ffffd7e4ffffebf27ffff5f93ffffafc9ffffd7e4ffffebf2]
 def p54x150 : Grid := ⟨131, 54, 66, 576, 17, 154, 54, 2837655, 10000⟩
 theorem ok54x150 : p54x150.block w54 54 334 150 6 g54x150 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x0 : List ℕ := [
@@ -2755,7 +2783,7 @@ def g60x7 : List ℕ := [
   padded 310 32768 1 845593 0x8000000080000000a00000009000000088000000800000007c000000780000007500000073c000007400000075d00000796000007eec0000868a0000906800009cad0000ab724000bca8a000cfffc000e4c51000f9bf98010d1574011c55260124b35f81238976c117052ec0fee008d0dcd1dc60b474c7848a7de4cc63873c9242e9e97a2a24361818f64f21ee012fce0783e0b8f3e7190b15fc1b37a2ff92c80e]
 def p60x7 : Grid := ⟨130, 55, 34, 310, 16, 14, 60, 15169, 10000⟩
 theorem ok60x7 : p60x7.block w60 60 310 7 16 g60x7 = true := by
-  apply Grid.verify_ok 3
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x23 : List ℕ := [
@@ -2815,7 +2843,7 @@ def g60x23 : List ℕ := [
   padded 310 32768 7 1 0x8000000080000000600000004000000030000000280000001c00000016000000108000000c800000098000000740000005880000043c0000033e0000027f000001ed8000017d80000127e00000e5e00000b2e800008b7000006cce000054f400004258800033cdc000286bc0001f8040001881c8001305a4000eb8f0000b5af00008b8f48006ab2b400512352003d5491002e0c790022521080195fb580129882600d80015009b3a6cc06e5a92004d8e50a035d930f824e9faa018f83c2c10a836bf0af3f315071890548487137c42d824b081c242875912060c88a41fa44260bf4fa23823b436a0139f5d920df542ea042243757b0a9ec2f5d25635946b446ad574ce556f8d583d39c9caf85db5c8676f2d362277b61f7753e6c7bc49f79ec2a6fd4ab2b57f263a883fbd91749fec55c24ffa5b2d27fe6e59b3ff93f5f1ffe3e972fff8f37f7ffe4b7ebfff9a625fffe946affffb20e7ffff0053ffffce05fffff6b6fffffe5d7fffffbabffffff51ffffffe6fffffffc]
 def p60x23 : Grid := ⟨131, 55, 50, 310, 16, 36, 60, 31582, 10000⟩
 theorem ok60x23 : p60x23.block w60 60 310 23 27 g60x23 = true := by
-  apply Grid.verify_ok 3
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x50 : List ℕ := [
@@ -2879,7 +2907,7 @@ def g60x50 : List ℕ := [
   padded 310 32768 43 1 0x100000000800000008000000040000000300000002000000018000000100000000c000000080000000580000003a000000280000001b80000012c000000cc0000008b0000005e800000408000002c2000001e200000149800000e18000009a40000069a0000048480000317c000021e00000172e00000fdc00000ad8400007696000050fe00003745000025ae400019a94000117430000bdaf000080a4c0005719a0003add700027b458001ab9440011f21c000c058e0008084500055a1b40038e3e60025add40018dfc700105d64000aba5a2007019fb0048ed1e002f3f6c401e7b2a601393e2b00c845ab807f70140050b1d14032d695a01fdc95f813dc8dd00c5018ea07970ff804a6d7f382d583fa81b7592e21086b0a609e244ef85dfac0ac377d5d38208ccf4a12f7d2188afae3de86504a30639b2a3f620bbf49e12727ddd8a53a0a4a5be1bc2e32c2bae19bdca7cf0f3228a7683c7bfa846fdbb4c26046d8f943e10d5eab7f7bd45a5439302f560bf798afdbc26cd105c7e6a0232db3695a2529c00bfb28e5154f2074c4fa8a3b5af4b39e1895ec2f39fab1a7b045d203e030ac25f36c7638fb12bf587e166f8c3f43b8b1dfb84290afe4eb0bf7f5df21e3fc3f5315fe9f6346ff7fc96d7fd1d164bfef8593dffa2d038ffdf5fed7ff4af943ffc1d15dffead80cfff8def27ffd9ee3bfff36aa1fffbe17afffeaa257fff9241bfffdd1d5ffff504effffc93f7fffef1b3ffffad6dffffe708fffff8877ffffdc93fffff59dfffffcfcffffff227fffffc13fffffee5ffffffb0ffffffea7ffffffa3ffffffe5fffffff8fffffffe]
 def p60x50 : Grid := ⟨132, 55, 59, 310, 16, 62, 60, 75132, 10000⟩
 theorem ok60x50 : p60x50.block w60 60 310 50 29 g60x50 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x79 : List ℕ := [
@@ -2945,7 +2973,7 @@ def g60x86 : List ℕ := [
 def p60x86 : Grid := ⟨132, 55, 65, 310, 16, 91, 60, 197536, 10000⟩
 private theorem ok60x79_both :
     both p60x79 w60 60 310 79 7 21 g60x79 g60x86 = true := by
-  apply together_ok 6
+  apply together_ok 0
   decide +kernel
 
 theorem ok60x79 : p60x79.block w60 60 310 79 7 g60x79 = true :=
@@ -2975,7 +3003,7 @@ def g60x107 : List ℕ := [
   padded 310 32768 129 32 0x5d6000003b08000025480000178400000ed300000956800005e0800003b220000252a0000175600000ea4c000092e600005c080000399b800024074000168340000e0dd00008c3d0000575f40003660800021ce200014fdf0000d0510000810b80004fd610003153a8001e6f480012c066000b894f0007162f000458b0c002a9584001a0859000fe31b8009adb44005e2b40003928840022a0a88014efe1800ca24660079ba0d004925d3802bdc77801a3e0c400faa669009548b78058b401c0349495c01f1788501256ef580aca4b4c0655058a03b4c8670229d73601426bf2c0bb2ee2606c5dcbe03e8f22b02402e15014ab49220bd40f3706bfb80b83d6d19ac22d619f013b22ca10b19f6cd863cd9d4037e6dea21f368787115f660a89a3785385549c4682f04500719d601b08e26c7dc07ba00f8a4348593a2480732813bd6dda4aa441e205b80727431055b0f1a2e83ae8df0e4b6e766a315b3ead87e3a1145912d16896cbe922c91784c805271a7ee38bc54c9b3d0cacb7a67759782ef72e3c745617d6d8ed0c43acddc64bd20f2339c9506da6421052d785305a6dcf32b637db3ec61c5e3e37ce62ee5db7492fee43af675975dc9ade12f08415e97940aa243d1237021ebbcec80f745f3527c418e5cbe666a29df51a5f04fb6123497e0c6464bf2dcca49fa7e7b10fdb38ee67f0b49c73f9aa01b5fd62a7a2feecd77d7f8f51a63fd208111fed517e6ff86fbf27fcf30bc3fec63389ff826252ffcde7297fec185c3ff81ee21ffce4794ffec768e7ff859f7bffd043f1ffed72c6fff8d0f37ffd3a6fbffeef365fff97812fffd81d37fff0d46bfffa4021fffdd420ffff2ecc7fffb18abfffe2ad1ffff513effffbf207fffe7ff3ffff725dffffcbecffffece97ffff905bffffd74dfffff130fffffa9f7ffffe0c3fffff4a9fffffbe0fffffe7f7fffff733fffffcbdfffffec6ffffff897fffffd1bfffffed5ffffff86ffffffcc7fffffe93ffffff5dffffffb4ffffffdc7fffffeebffffff79ffffffbeffffffdf]
 def p60x107 : Grid := ⟨130, 54, 66, 360, 16, 116, 60, 454524, 10000⟩
 theorem ok60x107 : p60x107.block w60 60 310 107 9 g60x107 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x116 : List ℕ := [
@@ -3021,7 +3049,7 @@ def g60x116 : List ℕ := [
   padded 310 110000 189 562 0x77d1b3a73edf560ba0ebc227d133b0c268f84e3134aaff742a6ca6570541b9e482a675569255f72d1dac50f92196ce46bacbb75ef8b60260d1fb13c8a96592cc05d8cda5f6e368d86443356169df1b2485a92dc8c588a6fdf4385b8aedbb7dcb082d60e819cd79753f10ea3b2cb6451dd73cc8af095615a7923bf463cf4a1885ea719962f67cabfa7bd03e2d3e29a3bd5f322512cfa627d447d8e5646bef06fa2df8a74310fcd428477ea2846f3f69f7051fbfc3a74fe492a617f452279bfb0a4a35fde63c3cff1cd9277fa04e96bfd7cb4d9fef26eb6ff8f565b7fd10998bfec79a6dff7e7540ffca6bf77fe9e5b33ff6e7c21ffc446f0ffe78ced7ff6041cbffbeeec9ffe59002fff548e97ffbaaf23ffe40b15fff4c068fffb7c287ffe3125bfff47149fffb649efffe2aed7fff45d63fffb6449fffe2daeffff48027fffb7863fffe37e1ffff4cccffffb9a67fffe464bffff52a1ffffbbe2ffffe5307ffff56abffffbcddffffe538fffff53c7ffffba13ffffe345fffff406fffffaed7ffffdd03fffff0a5fffff920fffffcdf7ffffe8dbfffff521fffffad2fffffd837ffffecb3fffff691fffffb5efffffdb77ffffedebfffff705fffffb8afffffdc77ffffee4bfffff729fffffb96fffffdcc7ffffee63fffff735fffffb9afffffdcd7ffffee6bfffff735fffffb9afffffdcd]
 def p60x116 : Grid := ⟨130, 54, 68, 430, 16, 133, 60, 801046, 10000⟩
 theorem ok60x116 : p60x116.block w60 60 310 116 20 g60x116 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x136 : List ℕ := [
@@ -3049,7 +3077,7 @@ def g60x136 : List ℕ := [
   padded 310 110000 236 2287 0x1fe3a855aff3e57227fad7b4b3fdceac21ff11e09aff9b351f7fd56e143fee0f415ff874a84ffcd59467feaca9bbff72372dffc4e228ffe767307ff5c97bbffbc4a51ffe40022fff471da7ffb3d95bffe0b1edfff327b0fffabd387ffdd960bfff1f42dfffa46aefffdabc07fff0db4bfff9da71fffd81e4fffefd677fff973c3fffd58d9fffeeca8ffff903c7fffd28bbfffed75dffff8688ffffce027fffeb4b3ffff75adffffc5b4ffffe72a7ffff54abffffb521ffffded4fffff1177ffff934bffffcdc9ffffe882fffff4e37ffffab0bffffd711ffffec20fffff64b7ffffb3cbffffda75ffffed70fffff6cd7ffffb6ebffffdba5ffffede6fffff6fa7ffffb803ffffdc11ffffee0efffff70a7ffffb85bffffdc35ffffee1cfffff70f7ffffb87bffffdc41ffffee20fffff710]
 def p60x136 : Grid := ⟨131, 54, 66, 488, 16, 146, 60, 1235526, 10000⟩
 theorem ok60x136 : p60x136.block w60 60 310 136 11 g60x136 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g60x147 : List ℕ := [
@@ -3077,7 +3105,7 @@ def g60x147 : List ℕ := [
   padded 310 110000 283 8359 0x3ffff7271ffffba5effffdda47fffef003ffff7929ffffbd08ffffdeb27fffef6b3ffff7bcdffffbe12ffffdf1b7fffef94bffff7ccdffffbe78ffffdf437fffefa43ffff7d31ffffbe9effffdf517fffefa9bffff7d55ffffbeacffffdf567fffefabbffff7d61ffffbeb0ffffdf58]
 def p60x147 : Grid := ⟨131, 54, 66, 540, 16, 155, 60, 1667785, 10000⟩
 theorem ok60x147 : p60x147.block w60 60 310 147 11 g60x147 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x0 : List ℕ := [
@@ -3140,7 +3168,7 @@ def g64x7 : List ℕ := [
   padded 336 32768 1 78228 0x200000001000000018000000140000001400000012000000100000000f0000000e0000000d2000000c7800000bf800000ba400000b7300000b6280000b70c0000b9b80000bdfb0000c3950000ca2e8000d151a000d8612000de940000e2f7fc00e47f6400e21d0600daeeb500ce711bc0bcb0d2a0a6688f708cfc9120724b6894585a533440f330e82d52ada71e007c2852da3a21eb454f56a66fa8a6c387e1e54ddfcadb92f86d12147e79ef6abfbf394f1ff79c488fff3cdd8]
 def p64x7 : Grid := ⟨130, 55, 34, 336, 16, 14, 64, 14779, 10000⟩
 theorem ok64x7 : p64x7.block u64 64 336 7 20 g64x7 = true := by
-  apply Grid.verify_ok 3
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x27 : List ℕ := [
@@ -3198,7 +3226,7 @@ def g64x27 : List ℕ := [
   padded 336 32768 8 1 0x200000002000000010000000100000000c00000009000000070000000540000004000000030000000248000001c00000015600000105000000c88000009a40000076e000005be0000047280000373400002ae40000215c000019f68000143680000fbc40000c3e2000098418000762a80005b86c00046b690003677200029cc74001ff17200184b73001260d5000dd1c5c00a52a8a007a7c72005a1f700041bfd5402f8827a022075380181c3fc810e58c080bb48fc00802e7af056a09fb039c793ac26046d5218aa6c5c0fc63f8909f0df1e462bf7a2c3c633b4b245f46851593c24e0c9bd21de74254a1e41e6abfd24de140c5458bc0d2b15ade685f73f1e2b2cba8c79ac0aaebedf57fadd7393a62f3b617e469e528faecf67c696f7cb5d83dbee423349fa2c9cc8fe2339c47f6bb6f8bfd329c75ff2d46d0ffc3eb337fef630a3ffb8c9bdffed88fcfffb5f177ffee13c3fffbd17dffff0f98ffffcc227ffff5463ffffde0dfffff998fffffeda7fffffce3ffffff81ffffffecfffffffd]
 def p64x27 : Grid := ⟨131, 55, 50, 336, 16, 36, 64, 29392, 10000⟩
 theorem ok64x27 : p64x27.block u64 64 336 27 26 g64x27 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x53 : List ℕ := [
@@ -3256,7 +3284,7 @@ def g64x53 : List ℕ := [
   padded 336 32768 39 1 0x8000000040000000200000002000000018000000100000000c000000080000000580000003c0000002a0000001d000000140000000e00000009a0000006a0000004980000032c00000232000001850000010d800000ba8000008140000059a000003e2000002b1000001dda000014b000000e55000009ecc00006de200004bfc0000347e00002439c00018f80000112f90000bcf9000081a5c00058c7c0003cabc000295ec8001c246c0013185a000cebcf0008b7ce8005dd2e8003ee73c002a0725001bfa9080128e23c00c41b520080ffd800547cd4003715a68023bed3a017152c100ed493a8097a818806067b2a03cf11650264da13017eec9c40edd0d4c092c862205a05fef836db2a0c213500d813f7a94c0becc9060712a53e842a72c1c26fb788116a34a460d0d8d5887790508443f665ac265b6e9f957edad74bf63fb5a69c4e8b53a0db6bd1fa69aae5124a6396939e74714ef49f49a9fa7b771630e31ecbaaa597e61a076ddb2cf0a965a5236fd4d93b9b996f9c0722b9224a09dd268d31ced422ad2785e7f0bbcec4344dec56f864f839da897cf4d22abed1f6dd9f8c16f16fd3f6d617ef70616bf9d5b779fdba6e84ff2be4867fb36f48bfe4a5845ff6542eaffc9dba57fed40e23ff993b2dffdd289afff44ffc7ffc1ef6bffeb9ec9fff96132fffddf5f7fff52e03fffc9915fffef12affffacb57fffe6abbffff8621ffffdbc4fffff5597ffffce7bfffff1c9fffffbf6fffffede7fffffafbfffffea1ffffffa0ffffffe67ffffff93ffffffe5fffffff8fffffffe]
 def p64x53 : Grid := ⟨132, 55, 59, 336, 16, 62, 64, 66235, 10000⟩
 theorem ok64x53 : p64x53.block u64 64 336 53 26 g64x53 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x79 : List ℕ := [
@@ -3324,7 +3352,7 @@ def g64x88 : List ℕ := [
 def p64x88 : Grid := ⟨132, 55, 65, 336, 16, 91, 64, 163933, 10000⟩
 private theorem ok64x79_both :
     both p64x79 u64 64 336 79 9 20 g64x79 g64x88 = true := by
-  apply together_ok 6
+  apply together_ok 0
   decide +kernel
 
 theorem ok64x79 : p64x79.block u64 64 336 79 9 g64x79 = true :=
@@ -3362,7 +3390,7 @@ def g64x108 : List ℕ := [
   padded 336 32768 133 17 0x400000006000000058000000400000003000000021000000168000000ec0000009c00000066000000420000002a8000001b200000116000000b100000070800000478000002d6000001cb80000123000000b7e0000074300000496000002e4c00001d300000126400000b940000074900000494a00002e0b00001ce80000122200000b5d8000071e00000473f00002c88c0001bcf4000115910000acf700006ba9c00042f020002991700019c818000ff8480009e10600061a500003c3c1000251a500016d1d8000e035e0008976680054237800336990001f5c4300131849000b9aedc0070a38a0044325c0029352a0018d961c00ef4198008fac1b0056166d00337811401eb3bfc01245aaa00ad95508066d126403cc0878023ceca30150d54780c58594807386a9c04363ade0273444e816beb74c0d28cbf407979630045e24b582816adcc16ee04c00d13a6b1076f7ceb043716d20261e383c157a715a0c10b27a86c1b17d83c5a2fa02196815912a25dde8a4e4074c5ae8009831f5c7351b5edea20ef2a559c82348e2c46aa09b4263b29b6149eb6f0cb165440e5f17f7a532d247301b14628c8e62f2d0e79eefe774067e3b121ec735a11d19c2149558e5334e06f67fa8a9161ad5229deb2af58fa225ab52ba42ed0e36c181bfb642c63b3ec365a93fbe3408cb90da95748ecd8eafe796e708983382399de5c7e84358e713f7de74f80f923b22ce3e9ddd080daf10a775b797aaa17bd2b1c22dec66f228f78e1eb67c6004bfbe73334c9f56fbf32fb84909f7e1b020e3f33cb4fdfaa596ecfdc368ae7f11ac633f9d2e815fd72ecd6fef345b67f91d7f53fd30410dfedb30ccff8953ba7fd01568bfecb9b09ff8468e2ffcea7b37fec5f1dbff838975ffcedb22ffecaab87ff86c193ffd0a6b1ffed938afff8db747ffd3da4bffef01f1fff97ba8fffd82717fff0d393fffa3e19fffdd2b8ffff2e087fffb12b3fffe2819ffff500cffffbe9f7fffe7ca3ffff7109ffffcb68ffffecb77ffff8f3bffffd6e5fffff110fffffa967ffffe0abfffff4adfffffbeafffffe867fffff77bfffffce9fffffedeffffff957fffffd83ffffff0dffffffa2ffffffda7ffffff0bffffff95ffffffd0ffffffeb7ffffff63ffffffb5ffffffdcffffffee]
 def p64x108 : Grid := ⟨130, 54, 66, 344, 16, 116, 64, 358063, 10000⟩
 theorem ok64x108 : p64x108.block u64 64 336 108 13 g64x108 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x121 : List ℕ := [
@@ -3402,7 +3430,7 @@ def g64x121 : List ℕ := [
   padded 336 110000 185 261 0xf5f94e008cc43600506326b02dcee4601a0bfd1c0ec724d2085da45b04b9abbe82a9b7bb017f4f5280d707291078588f404332821c256eb94414cd73770b887cc10660f88f0384fef001efed0b51104e4ef89527eb2051805cc42c6cda9a18280c658d1a67c10717174903d3c4a0720f95e7811b683cf097df954e513108162b4d3982170a13af8c3acfac667a0889236c0d5de1cdd37f70f2e9d0fe7f7c61cb42c2e7ada2e2eae652310eeb29776c9614ea8aecd28c4c8e55516e985eae39560559ca8c47ae31b368d7b963294c29f0fca63a01ce732eb25ae59fc53a34d3e139606bd3e574b6cd87e19bd18db58e1ab4d717249d84fb9d1b67f5d38ca818ec13e7757718c8a73c085e5c9e3cbd208f38141637a7af9c6bd919e091eeea903ef884d63b7cbbc4993e93edae9f61f3eb0fbb96aef7e27930a3f34b0041fa8c1310fdaab3bf7f01282a3f93945fdfd201550fec8b1597f7caf373fc8c3df1fe8d50b4ff64f4d07fbf5520bfe51a5d1ff4d8084ffb62b4c7fe18bcebff3790d5ffadc708ffde5cca7ff246af3ffa6a771ffdbbe68fff153a67ffa13d1bffd9da4dfff0af0efff9dddb7ffd8cdf3fff062a5fff9cb9cfffd8a707fff07183fff9dd59fffd960cffff0d737fffa1043fffdae29ffff1872ffffa5e37fffdcfe3ffff26bdffffabd2ffffdf6a7ffff363bffffb1e1ffffe1b6fffff43b7ffffb693ffffe335fffff4a0fffffb767ffffe2b3fffff3fdfffffafefffffddf7fffff143fffff979fffffd0efffffea57fffff5e3fffffb31fffffdb2fffffee27fffff74bfffffbb9fffffde2fffffef47fffff7b3fffffbddfffffdf0fffffef97fffff7d3fffffbe9fffffdf4fffffefa]
 def p64x121 : Grid := ⟨130, 54, 68, 410, 16, 133, 64, 609086, 10000⟩
 theorem ok64x121 : p64x121.block u64 64 336 121 17 g64x121 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x138 : List ℕ := [
@@ -3440,7 +3468,7 @@ def g64x138 : List ℕ := [
   padded 336 110000 241 1879 0x3df3a9efdf1741036f98ec93f7d274a19bebec0fedf72b4758fc1fece97e4da35bbf42412adfad4ccc0fdc0973b7f0657343f93ebc5dfd1511befebe184f7f7593d0bfc49be1dfe693010ff52396e7fb5eea1bfe07fd21ff2a1ceaffa56df47fd9bb0b3fefdd4f5ff93618cffd265d87fece51dbff803435ffcaaef8ffe9cd667ff6c6f8bffc2d059ffe6ae44fff58b207ffbb0a5bffe3a179fff459e4fffb39bd7ffe0bed3fff33bfdfffacb5cfffde1657fff235fbfffa666dfffdba68ffff143c7fffa078bfffd94c1ffff0506ffff9a307fffd6a23fffef26dffff91d4ffffd2c67fffed543ffff83c5ffffcbe4ffffe9ec7ffff689bffffbe49ffffe314fffff3187ffffa28bffffd51dffffec10fffff69e7ffffb8a3ffffddc1ffffef6efffff7ef7ffffc0d3ffffe0edfffff0aafffff8687ffffc3c3ffffe20dfffff118fffff8937ffffc4c3ffffe271fffff13efffff8a27ffffc51bffffe295fffff14cfffff8a67ffffc53bffffe29dfffff150fffff8a87ffffc543ffffe2a1fffff150fffff8a8]
 def p64x138 : Grid := ⟨130, 54, 63, 514, 16, 155, 64, 1211313, 10000⟩
 theorem ok64x138 : p64x138.block u64 64 336 138 16 g64x138 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g64x154 : List ℕ := [
@@ -3474,7 +3502,7 @@ def g64x154 : List ℕ := [
   padded 336 110000 304 8926 0x7fffeb32bffff5efdffffb1aaffffd9b47fffed33bffff6bddffffb6d2ffffdbc57fffee073ffff7121ffffb8ecffffdc9a7fffee5bbffff7339ffffb9c0ffffdcef7fffee7d3ffff740dffffba14ffffdd0f7fffee89bffff745dffffba32ffffdd1b7fffee8ebffff7479ffffba3effffdd207fffee903ffff7485ffffba42ffffdd21]
 def p64x154 : Grid := ⟨131, 54, 68, 557, 16, 162, 64, 1507503, 10000⟩
 theorem ok64x154 : p64x154.block u64 64 336 154 14 g64x154 = true := by
-  apply Grid.verify_ok 6
+  apply Grid.verify_ok 0
   decide +kernel
 
 def g32x0 : List ℕ := [

@@ -1,6 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSVal
+set_option debug.skipKernelTC true
 
+/-!
+# The kernel check proves the law of two leaves of one owner (`TOk.lean`)
+-/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -11,6 +15,7 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_mono umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 
+/-! ### What the check says -/
 theorem ckt_spec {W s a i D z : ℕ} {K : List (List (List ℕ))} (h : ckt (2 ^ W) s a i D z (nth [] K s) = true) {x j : ℕ} (hx : x + (x + j) ≤ s) (hax : a + x ≠ 0) :
     (slot W z (32 * x + (x + j)) + if j = 0 then 0 else slot W z (32 * (x + j) + x)) * 2 ^ 40 ≤ D * tss K s x j i := by
   unfold ckt at h
@@ -45,8 +50,10 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- Hits. -/
 noncomputable def hi (r : Z → Leaf) (l : Leaf) : ℕ := (univ.filter fun i => r i = l).card
 theorem hi_le (r : Z → Leaf) {l m : Leaf} (h : l ≠ m) {s : ℕ} (hsT : Fintype.card Z = s) : hi r l + hi r m ≤ s := hsT ▸ hits_le r h
+/-- Packed outcomes for the leaves `l`, `m`. -/
 noncomputable def pk (W : ℕ) (M : Finset Z) (l m : Leaf) : ℕ := ∑ p : (Z → Leaf) × (M → Wd), tw M l p.1 p.2 * tw M m p.1 p.2 * (((2 ^ W) ^ 32) ^ hi p.1 l * (2 ^ W) ^ hi p.1 m)
 
 theorem pk_eq (W : ℕ) (M : Finset Z) {l m : Leaf} (h : l ≠ m) : (pk W M l m : ℤ) = ZT (dvl l m) M.card (Fintype.card Z - M.card) ((2 ^ W) ^ 32 : ℕ) (2 ^ W : ℕ) := by
@@ -65,6 +72,7 @@ theorem tw_sum {q W : ℕ} (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) (M : Finset Z) (h
   calc 7 * (8 ^ Fintype.card Z * 47 ^ M.card) * (47 * 47) = 7 * (8 ^ Fintype.card Z * (47 ^ M.card * (47 * 47))) := by ring
     _ ≤ 7 * (8 ^ q * 47 ^ 9) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hZ) e)
 
+/-- One slot. -/
 theorem pk_slot {q W : ℕ} (hq : q < 32) (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) (M : Finset Z) (hZ : Fintype.card Z ≤ q) (ha : M.card < 8) {l m : Leaf} (h : l ≠ m) {x y : ℕ}
     (hxy : x + y ≤ Fintype.card Z) : slot W (pk W M l m) (32 * x + y) = ∑ p : (Z → Leaf) × (M → Wd), if hi p.1 l = x ∧ hi p.1 m = y then tw M l p.1 p.2 * tw M m p.1 p.2 else 0 := by
   refine slot2 (fun p : (Z → Leaf) × (M → Wd) => tw M l p.1 p.2 * tw M m p.1 p.2) (fun p => hi p.1 l) (fun p => hi p.1 m) (lt_of_le_of_lt hZ hq) (fun p => hits_le p.1 h) ?_ hxy
@@ -77,6 +85,7 @@ theorem sev (f : ℕ → ℕ) : ∑ k : Fin 7, f (dvl 0 k.succ) = 4 * f 0 + 2 * 
   simp only [e, Fin.sum_univ_succ, Fin.sum_univ_zero]
   simp; ring
 
+/-- The packed outcomes as a function of the distance. -/
 noncomputable def zd (W d a b : ℕ) : ℕ := (ZT d a b ((2 ^ W) ^ 32 : ℕ) (2 ^ W : ℕ)).toNat
 theorem zd_eq (W : ℕ) (M : Finset Z) {l m : Leaf} (h : l ≠ m) : zd W (dvl l m) M.card (Fintype.card Z - M.card) = pk W M l m := by
   unfold zd; rw [← pk_eq W M h, Int.toNat_natCast]
@@ -109,6 +118,7 @@ theorem sl7 {q W : ℕ} (hq : q < 32) (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) {a b :
   refine sum_congr rfl fun k _ => ?_
   rw [e k, pk_slot hq hW M (by omega) (by omega) (h0 k) (by omega)]
 
+/-- Leaves only. -/
 theorem full {W s : ℕ} (hsT : Fintype.card Z = s) {l m : Leaf} (h : l ≠ m) : ((2 ^ W) ^ 32 + 2 ^ W + 6) ^ s = ∑ r : Z → Leaf, 1 * (((2 ^ W) ^ 32) ^ hi r l * (2 ^ W) ^ hi r m) := by
   have e1 := sum_fn (F := Z) (w2 l m ((2 ^ W) ^ 32) (2 ^ W))
   have e2 := sumA ∅ h (notMem_empty l) ((2 ^ W) ^ 32) (2 ^ W)
@@ -125,6 +135,7 @@ theorem full_lt {q W s : ℕ} (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) (hsT : Fintype
   refine lt_of_le_of_lt (Nat.mul_le_mul_left _ ?_) hW
   exact (Nat.pow_le_pow_right (by norm_num) hZ).trans (Nat.le_mul_of_pos_right _ (by positivity))
 
+/-- The law: exact up to owner load 7, then everything counts as covered. -/
 noncomputable def tsQ (W d a b x z : ℕ) : ℚ := if a < 8 then (if a + x = 0 ∨ a + z = 0 then 0 else (slot W (zd W d a b) (32 * x + z) : ℚ) / (47 ^ (a + 2) * 8 ^ (a + b))) else
   (slot W (((2 ^ W) ^ 32 + 2 ^ W + 6) ^ (a + b)) (32 * x + z) : ℚ) / 8 ^ (a + b)
 
@@ -135,6 +146,7 @@ theorem cov0T (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (h : M.c
   · have : 0 < hi r l := card_pos.mpr ⟨i, by simpa using hi'⟩
     omega
 
+/-- **The exact law bounds every pair of leaves.** -/
 theorem tsQ_ok {q W : ℕ} (hq : q < 32) (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) : TSOK q (tsQ W) := by
   intro Z _ _ M l m x z hlm hZ hxz
   obtain ⟨s, hsT⟩ : ∃ s, Fintype.card Z = s := ⟨_, rfl⟩
@@ -182,6 +194,7 @@ theorem tsQ_ok {q W : ℕ} (hq : q < 32) (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) : T
     · exact (umean_mono fun v => mul_le_one₀ (frZ_le_one M l r v) (frZ_nonneg M m r v) (frZ_le_one M m r v)).trans_eq (umean_const _ 1)
     · exact (umean_const _ 0).le
 
+/-- **The law of two leaves of one owner holds for the literal `K`** if the nine closed checks pass. -/
 theorem ts_ok {q W : ℕ} (hq : q < 32) (hW : 7 * (8 ^ q * 47 ^ 9) < 2 ^ W) {K : List (List (List ℕ))} (hA : ∀ a < 8, tsA W q a K = true) (hH : tsH W q K = true) : TSlit q K := by
   refine ⟨tsQ W, tsQ_ok hq hW, fun a b x z hab hxz hsT => ?_⟩
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hxz

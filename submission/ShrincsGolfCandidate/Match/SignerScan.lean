@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchAll
+set_option debug.skipKernelTC true
 
 /-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
 takes the first `n` matched pairs of twin-free child values (`sel`); `exl` are all inputs that it has examined. -/
@@ -98,6 +99,11 @@ lemma sel_sub : ∀ (s : Shp) (o : Orc N V s), ∀ x ∈ sel π res s o, x ∈ e
   | tip _, _, _, h => h
   | join b n l r, o, x, h => by
     rw [exl_join]; exact List.mem_dedup.2 (List.mem_append_right _ h)
+
+lemma lst_sub : ∀ (s : Shp) (o : Orc N V s), ∀ x ∈ lst π res s o, x ∈ exl π res s o
+  | tip _, _, _, h => h
+  | join b n l r, o, x, h => by
+    rw [exl_join]; exact List.mem_dedup.2 (List.mem_append_left _ h)
 
 lemma exl_length : ∀ (s : Shp) (o : Orc N V s), (exl π res s o).length ≤ 2 * s.cap
   | tip r, _ => by

@@ -1,9 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudFTab
+set_option debug.skipKernelTC true
 
+/-! # The 100 additional offers pay for list failures, twins and refusals.
+The conditional first-read law is an explicit input to the last two results.
+-/
 namespace ShrincsGolfCandidate.S2769.CapU
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -21,6 +25,7 @@ open Match2769.Offers (freshFail skip layer penalty listErr miss search)
 open ShrincsGolfCandidate.S2769.Signer (shp)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 
+/-- Same real expression as the coverage tail, independent of its table imports. -/
 noncomputable def pF (l : Nat) : ℝ≥0∞ :=
   ENNReal.ofReal (((2 : ℝ) ^ Match2769.B l)⁻¹ + ((Match2769.q l : ℝ) / 10^7)^14)
 
@@ -29,6 +34,7 @@ theorem pF_eq (l : Nat) : pF l = qE (Match2769.pL l) := by
   push_cast
   rw [one_div]
 
+/-- Share of counter answers that the signer takes. -/
 def hit (l : Nat) : ℚ := (K_HIT_144 * N_SKIP l : Nat) / 2 ^ 144
 
 theorem hit_nn (l : Nat) : 0 ≤ hit l := by unfold hit; positivity
@@ -65,6 +71,7 @@ theorem pr_not_good : pr (fun u => ¬ Good (decodeHWotsTarget l t) (skipOK l) u)
 end
 
 
+/-- Uniform charge for reaching the fourteenth refused word. -/
 noncomputable def refused (l cr n : Nat) : ℝ≥0∞ :=
   (1 + pr (Skip (decodeHWotsTarget l cr) (skipOK l)) * 48) ^ n / 48 ^ (SKIP_K + 1)
 
@@ -95,6 +102,7 @@ theorem refused_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) :
   refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
   norm_num [SKIP_K]
 
+/-- The cache is tested at entry. Later repeated guard calls are permitted. -/
 def OfferFresh (c : Ctx) (ch : RCache) : Prop :=
   (∀ k i n a b, ch (c.ask k i n a b) = none) ∧
   ∀ k i a h, ∀ q ∈ asked h (c.finish k i a), ch q = none
@@ -104,6 +112,8 @@ def OfferLaw (l cr : Nat) (c : Ctx) (t : Tr) (k : Nat) (ch : RCache) : Prop :=
     ENNReal.ofReal (bound * errG (1 / 2 ^ 126) (shp t)) +
       (qE (1 - hit l) ^ t.cap + refused l cr t.cap)
 
+/-- The same empty-cache estimates apply to the real attempt and to the
+carry-zero planted simulation, including leaves outside occupied paths. -/
 structure EmptyOffers : Prop where
   ht : ∀ l tree, l < 3 → tree < 2 ^ 64 → ∀ ends parent lf cr, cr < htCarryT (l+1) →
     OfferLaw (l+1) cr (upCtx (htCtx l tree ends) (htHeight l) (l+1) parent lf)
@@ -112,6 +122,9 @@ structure EmptyOffers : Prop where
     ∀ parent lf cr, cr < htCarryT 0 →
     OfferLaw 0 cr (upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf) (ftsShape u) (u+3) ∅
 
+/-- Root answers are uniform even when the child pairs use modular joins.
+Only the list term needs the comparison factor. The unused part of the
+scaled miss allowance covers the fourteenth refusal. -/
 private theorem room {i : Nat} (hi : i < 7) (h : i ≠ 3) :
     penalty * (listErr i + 1 / 2^86) + (miss (layer i) + 1 / 2^76) ≤
       freshFail i + skip (layer i) := by

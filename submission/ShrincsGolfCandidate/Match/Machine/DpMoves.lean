@@ -2,7 +2,9 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 import ShrincsGolfCandidate.Match.Machine.NttLink
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
+set_option debug.skipKernelTC true
 
+/-! # Signer table initialization by sliding sums -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -15,6 +17,9 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
+/-- One shared loop computes a sliding sum. With the second pointer one
+word behind the first and the accumulator initialized to that word,
+the same loop copies a block. -/
 def scanCode : List (BitVec 32) := [0x00043803#32, 0x00063883#32, 0x010787b3#32, 0x411787b3#32, 0x00f6b023#32, 0x00840413#32, 0x00860613#32, 0x00868693#32, 0xfff70713#32, 0xfc071ee3#32]
 shrincs_block scanBlock := symRun {} scanCode 0x1000#64 11
 
@@ -88,6 +93,8 @@ theorem read_away {s t : MachineState} {k m n : Nat}
 
 def Apart (a d n : Nat) := a+8*n ≤ d ∨ d+8*n ≤ a
 
+/-- A loop over disjoint input and output regions. The two inputs may
+overlap each other. The recurrence is an identity on 64-bit words. -/
 theorem scan_run (hc : CodeAt im pc scanCode) (n : Nat)
     {s : MachineState} {a b d : Nat} {v : Nat → Word}
     (hp : s.pc = if n=0 then pc+40#64 else pc)

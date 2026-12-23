@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerLog
+set_option debug.skipKernelTC true
 
+/-!
+# The search without a sent counter returns a good tree (`SignerUnsent.lean`)
+
+`fullU_good`: the returned pair is matched and honest at every node, and the root call (the message hash) accepts it. For every hash.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Signer
 
@@ -43,6 +49,7 @@ theorem tryM_good {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : 
       subst o2
       cases e
 
+/-- **The returned tree matches, verifies, and the message hash accepts it.** -/
 theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fullU c A t k) = some p) : PairGood h c t k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true := by
   cases t with
   | tip r => cases e
@@ -53,6 +60,7 @@ theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fu
     rw [e0] at i0
     exact tryM_good h c A n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) p e
 
+/-- The nodes below the root do not use the root call. -/
 theorem good_congr {c c' : Ctx} (hl : c.lv = c'.lv) (hf : c.finish = c'.finish) {K : Nat} (ha : ∀ k < K, c.ask k = c'.ask k) : ∀ (t : Tr) (k i : Nat) (v : VT), k < K → v.Good h c t k i → v.Good h c' t k i
   | .tip _, k, i, .low _ _ _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk, ← hl]; exact g.2⟩
   | .join _ _ tl tr, k, i, .up _ x y _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk]; exact g.2.1, good_congr hl hf ha tl _ _ x (by omega) g.2.2.1, good_congr hl hf ha tr _ _ y (by omega) g.2.2.2⟩

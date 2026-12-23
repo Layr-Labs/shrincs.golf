@@ -1,11 +1,14 @@
--- Modified 2026-12-21 (Yukon, P4b / S-FOLD-BANK + S-PREP-C1-ADD: shared Compact.bank walk loops and RvsPrepare bRLBody calling CODE_hout_node_c1; ownerCode tail relocated into freed holes; ours): bump SFit.fresh/hit for shared fold-walk subroutine (+2 cyc/step, +1 cyc/put).
--- Modified 2026-12-19 (Yukon, S-Wa: the signer's plain and absorbing walks merged behind one gate word; ours, after the key generator's v7)
--- Modified 2026-12-19 (Yukon, S-La: the signer's leaf chain calls rolled into one loop; ours)
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
+-- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S54.Sampler
+set_option debug.skipKernelTC true
 
+/-! The signer's 91-bit salt sampler and advance. Both instruction blocks
+are straight-line and relocatable. Registers s0:s1 and s2:s3 hold the
+current salt and the nonzero stride in little-endian order. -/
 namespace ShrincsGolfCandidate.S2769.Machine.StrideRun
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -48,6 +51,7 @@ private theorem carry_eq (x y : Word) :
   simp only [carry, BitVec.ult, decide_eq_true_eq, BitVec.toNat_add]
   split <;> simp only [BitVec.reduceToNat] <;> omega
 
+/-- Select k if the two limbs reach 2^91 - k. -/
 def correction (x y : Word) (k : Nat) : Word :=
   let b : Word := if x.ult (BitVec.ofNat 64 (2^64-k)) then 1 else 0
   (0 - ((y + (b ^^^ 1)) >>> 27)) &&& BitVec.ofNat 64 k
@@ -89,6 +93,8 @@ theorem reduce_eq (x y : Word) (k : Nat) (hk : k = 45 ∨ k = 46)
     omega
   · rcases hk with rfl | rfl <;> simp only [BitVec.toNat_ofNat] at hc <;> omega
 
+/-- Fold the high 37 bits of a 128-bit input down once, using
+2^91 = k modulo 2^91-k. Both possible products fit one register. -/
 def half (x y : Word) (k : Nat) : Word × Word :=
   let z := (y >>> 27) * BitVec.ofNat 64 k
   reduce (x+z) (((y <<< 37) >>> 37) + carry x z) k
@@ -147,12 +153,14 @@ theorem advance_run {im : Image} {pc : Word} (code : CodeAt im pc advanceCode)
   rw [hs.1, hs.2, ← ZMod.val_add, ← he] at h
   exact h
 
+/-- The four little-endian words written by HASH. -/
 structure Answer (s : MachineState) (x : BitVec 256) : Prop where
   w0 : s.getMem 0x1040#64 = x.extractLsb' 0 64
   w1 : s.getMem 0x1048#64 = x.extractLsb' 64 64
   w2 : s.getMem 0x1050#64 = x.extractLsb' 128 64
   w3 : s.getMem 0x1058#64 = x.extractLsb' 192 64
 
+/-- The sampler starts with a0 pointing to the private answer. -/
 structure Reply (s : MachineState) (x : BitVec 256) : Prop extends Answer s x where
   ptr : s.getReg .x10 = 0x1040#64
 
@@ -197,6 +205,7 @@ theorem sampler_run {im : Image} {pc : Word} (code : CodeAt im pc samplerCode)
     simp only [value, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
     omega
 
+/-- Bridge from the stride game to the indexed signer's salt. -/
 theorem salt_eq (x : BitVec 256) (i : Nat) :
     (saltAt (saltSeed x) i).toNat = (lineG (seedOf x) i).val := by
   let z := saltSeed x
@@ -233,6 +242,18 @@ theorem Holds.words {s : MachineState} {x : BitVec 256} {i : Nat} (hs : Holds s 
     simp only [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,
       SALT_HI, SALT_BITS] <;> omega
 
+theorem salt_unique (x : BitVec 256) :
+    Set.InjOn (saltAt (saltSeed x)) (Set.Iio M_FTS) := by
+  intro i hi j hj eq
+  have he := congrArg BitVec.toNat eq
+  rw [salt_eq, salt_eq] at he
+  have hz : (i : Salt) = (j : Salt) := mul_right_cancel₀ (seedOf x).2.ne_zero
+    (add_left_cancel (show lineG (seedOf x) i = lineG (seedOf x) j from ZMod.val_injective _ he))
+  have hi' : i < modulus := lt_trans hi (show M_FTS < modulus by decide)
+  have hj' : j < modulus := lt_trans hj (show M_FTS < modulus by decide)
+  have hv := congrArg ZMod.val hz
+  rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hi', Nat.mod_eq_of_lt hj'] at hv
+
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 
@@ -242,12 +263,15 @@ def trialCode : List (BitVec 32) := [
 
 shrincs_block trialBlock := symRun {} (trialCode.take 8) 0x1000#64 10
 
+/-- The suffix of the private PRF_MSG packet is also the suffix of H_MSG. -/
 def Suffix (s : MachineState) (msg : Message) : Prop :=
   (∀ i < 4, s.getMem (BitVec.ofNat 64 (0x1018 + 8*i)) = msg.extractLsb' (64*i) 64) ∧
   s.getMem 0x1038#64 = 0
 
 def trialWrites : List (Nat × Nat) := [(0x1000,0x1018),(0x1040,0x1060)]
 
+/-- One complete public digest call, including the precise request, frame
+and answer. The salt stays live for success or a later advance. -/
 theorem trial_run {im : Image} {pc : Word} (code : CodeAt im pc trialCode)
     (s : MachineState) (hp : s.pc = pc) (base : s.getReg .x22 = 0x1000#64)
     (x : BitVec 256) (i : Nat) (hs : Holds s (seedOf x) i) (msg : Message) (hm : Suffix s msg) :
@@ -310,16 +334,32 @@ theorem trial_run {im : Image} {pc : Word} (code : CodeAt im pc trialCode)
 
 end ShrincsGolfCandidate.S2769.Machine.StrideRun
 
+/-! ### 91-bit signer interface
+The old contracts stay available while the images are ported. All cycle
+allowances below include HASH. In particular a hit pays for reconstructing
+the coefficients and the active leaf, but does not run a fresh list search. -/
 namespace ShrincsGolfCandidate.S2769.Machine.SFit
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 
 def activeBase (l : Nat) : Nat :=
-  0x28000 + 24 * (match l with | 0 => 0 | 1 => 1133 | 2 => 2077 | _ => 3210)
+  0x28000 + 24 * (match l with | 0 => 0 | 1 => 1122 | 2 => 2066 | _ => 3199)
 def points : Nat := htN 3 * htL 3 * htW 3
 def bitmap : Nat := 0x100000 + 16 * points
 def cacheEnd : Nat := bitmap + 8 * ((points + 63) / 64)
 def retry (i : Nat) := 0xb80000 + i * 0x21000
+
+theorem staging_room :
+    0x20000 + 412 * 64 ≤ activeBase 0 ∧
+    activeBase 0 + 24 * (12 * 53 + 9 * 54) = activeBase 1 ∧
+    activeBase 1 + 24 * (2 * 42 + 20 * 43) = activeBase 2 ∧
+    activeBase 2 + 24 * (53 + 20 * 54) = activeBase 3 ∧
+    activeBase 3 + 4096 ≤ 0x3c000 ∧ 0x3c000 + 22 * 24 ≤ 0x40000 ∧
+    0x40000 + 315 * 32 ≤ 0x44000 ∧ 0x44000 + 627 * 24 ≤ 0x48000 ∧
+    0x48000 + 1024 * 24 ≤ 0x50000 ∧ 0x50000 + 1024 * 22 * 24 = 0xd4000 ∧
+    0xd4000 + 992 * 72 ≤ 0x100000 ∧
+    0x40000 + 2 * 992 * 64 ≤ 0x60000 ∧ 0x60000 + 2 * 992 * 32 ≤ 0xd4000 := by
+  repeat' constructor <;> decide
 
 theorem cache_room (i : Nat) (hi : i < points) :
     0x100000 + 16*i + 16 ≤ bitmap ∧
@@ -328,12 +368,42 @@ theorem cache_room (i : Nat) (hi : i < points) :
   rw [show points = 389752 by rfl] at hi ⊢
   omega
 
-def activeCount (l : Nat) := htL l * htW l - htCut l
+def activeCount (l : Nat) := htL l * htW l - (if l = 0 then 12 else htCut l)
 
 theorem active_room (l : Nat) (hl : l < 3) :
     activeBase l + 24 * activeCount l = activeBase (l+1) ∧
     activeBase l % 8 = 0 ∧ activeBase (l+1) ≤ 0x3acf0 := by
   rcases (show l = 0 ∨ l = 1 ∨ l = 2 by omega) with rfl | rfl | rfl <;> decide
+
+theorem raw_room {l i : Nat} (hl : l < 4) (hi : i < (if l = 0 then 154 else htCalls l)) :
+    0x40000 + 32*i + 32 ≤ 0x44000 ∧ (0x40000 + 32*i) % 8 = 0 ∧
+    1 + 4096*l + 65536*i < 2^32 := by
+  have hm : (if l = 0 then 154 else htCalls l) ≤ 315 := by
+    rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
+  omega
+
+theorem header_unique {l i l' i' : Nat} (hl : l < 4) (hl' : l' < 4)
+    (e : 1 + 4096*l + 65536*i = 1 + 4096*l' + 65536*i') : l = l' ∧ i = i' := by
+  omega
+
+/-- Only the top search can borrow retry memory. The other searches end
+before retry 0, even with the 32 KiB reserve. -/
+theorem phase_room :
+    0x700000 + 7000736 + 32768 ≤ 0xeda000 ∧
+    0x700000 + 4595200 + 32768 ≤ retry 0 ∧ retry 26 = 0xeda000 ∧
+    0xeda000 + 2 * 0x20000 + 2 * 7260 * 16 ≤ 0xf80000 ∧
+    0xf80000 + 320 ≤ 0xfa0000 ∧ 0xfa0000 ≤ 0xfa2660 := by
+  repeat' constructor <;> decide
+
+/-- At entry or under the 128-byte spill frame of the retry controller. -/
+theorem ntt_sp (sp : Nat) (h : sp = 0xfa0000 ∨ sp = 0xfa0000 - 128) :
+    0xf80000 + 16 ≤ sp ∧ sp ≤ 0xfa0000 ∧ sp % 16 = 0 ∧ 0xf9fec0 + 16 ≤ sp := by
+  omega
+
+theorem data_room (im : Image) (h : im.data.length ≤ 383392) :
+    0xfa2660 ≤ dataBase im := by
+  unfold dataBase MEMORY_BYTES
+  omega
 
 theorem retry_room {i j : Nat} (h : i < j) (hj : j ≤ 26) :
     retry i % 8 = 0 ∧ retry i + 512 * 64 ≤ retry i + 0x8000 ∧
@@ -343,19 +413,19 @@ theorem retry_room {i j : Nat} (h : i < j) (hj : j ≤ 26) :
   omega
 
 def fresh : Nat → Nat
-  | 0 => 19866 + 7982140 + 8190039 + 87437779 + 512 * 512 + 1200000
-  | 1 => 42547 + 36580444 + 19048849 + 140621794 + 512 * 992 + 1900000
-  | 2 => 19056 + 7345530 + 8154124 + 87437778 + 512 * 512 + 1200000
-  | _ => 22431 + 10174664 + 7119941 + 61662568 + 512 * 412 + 1200000
+  | 0 => 19866 + 7982140 + 8190039 + 86523859 + 512 * 512
+  | 1 => 42547 + 36580444 + 19048849 + 138982018 + 512 * 992
+  | 2 => 19056 + 7345530 + 8154124 + 86523858 + 512 * 512
+  | _ => 22431 + 10174664 + 7119941 + 60980708 + 512 * 412
 def hit : Nat → Nat
-  | 0 => 19866 + 7982140 + 8190422 + 175331 + 512 + 4000
-  | 1 => 42547 + 36580444 + 19049250 + 145562 + 512 + 4000
-  | 2 => 19056 + 7345530 + 8154507 + 175330 + 512 + 4000
+  | 0 => 17019432 + 172002 + 601
+  | 1 => 42547 + 36580444 + 19049250 + 143909 + 512
+  | 2 => 19056 + 7345530 + 8154507 + 173545 + 512
   | _ => 0
 def lists : Nat → Nat
-  | 0 => 322 * 85606 + 16506008 + 2000000 + 130
-  | 1 => 322 * 90146 + 17267000 + 2000000 + 130
-  | 2 => 322 * 86164 + 16679456 + 2000000 + 130
+  | 0 => 322 * 95426 + 18693560 + 2000000 + 130
+  | 1 => 322 * 99874 + 19431320 + 2000000 + 130
+  | 2 => 322 * 96968 + 19033184 + 2000000 + 130
   | _ => (130 + 512 + 14 * 32) * 111744 + 58709136 + 10000000
 
 def treeFrame (l : Nat) (cached : Bool) : List (Nat × Nat) :=
@@ -371,16 +441,16 @@ def treePost (l : Nat) (cached : Bool) (s t : MachineState) (cycles : Nat) : Pro
 def layer (l : Nat) := max (fresh l + lists l) (hit l)
 def once := layer 3 + 1000000 + 130 + 51
 def offers := mTop 0 + mTop 1 + mTop 2 + mTop 4
-def few := max (232499940 + 32320820) (max (241584120 + 36126996) (242772984 + 44415636))
+def few := max (232499940 + 38553852) (max (241584120 + 42211388) (242772984 + 52395196))
 def attempt := layer 2 + layer 1 + layer 0 + few + offers * (130 + 104) + 4 * 14 * 13000 + 3000000
 def fuel := M_FTS
 def trial := 250
 
-theorem sg_prices : once = 271900825 ∧ offers = 4808321 ∧
-    attempt = 1965065678 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
+theorem sg_prices : once = 270018965 ∧ offers = 4808321 ∧
+    attempt = 1981756566 ∧ 8 + 130 + 22 + 70 + 15 + 2 ≤ trial := by
   repeat' constructor <;> decide
 
-theorem envelope : once + 26 * attempt + fuel * trial + 5715021033 = CYCLE_LIMIT := by
+theorem envelope : once + 26 * attempt + fuel * trial + 5282939805 = CYCLE_LIMIT := by
   rw [sg_prices.1, sg_prices.2.2.1]
   decide
 

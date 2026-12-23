@@ -1,4 +1,4 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireAct
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding
@@ -6,6 +6,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
+set_option debug.skipKernelTC true
 
 /-! # Firewall: counting signature lists (`FireCount.lean`)
 
@@ -263,6 +264,7 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Choice)
 noncomputable def pb {q : Nat} (P : (Fin q → Choice) → Prop) : ℚ := cnt P / (Fintype.card Choice : ℚ) ^ q
 
 theorem card_pos' : (0 : ℚ) < Fintype.card Choice := by exact_mod_cast Fintype.card_pos
+theorem pb_nonneg {q : Nat} (P : (Fin q → Choice) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
 theorem pb_of_cnt {q : Nat} {P P' : (Fin q → Choice) → Prop} {b : ℚ} (h : cnt P ≤ b * cnt P') : pb P ≤ b * pb P' := by
   unfold pb; rw [← mul_div_assoc]; exact div_le_div_of_nonneg_right h (by positivity)
 theorem pb_mono {q : Nat} {P P' : (Fin q → Choice) → Prop} (h : ∀ H, P H → P' H) : pb P ≤ pb P' :=

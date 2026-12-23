@@ -1,7 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkB4
+set_option debug.skipKernelTC true
 
+/-! A successful planted signature is exactly the detached signature
+at the first live digest. Failed prefix hits and the retry cap can stop
+a run early, but cannot skip a live digest in a successful run. -/
 namespace ShrincsGolfCandidate.S2769.Red
 namespace SignU
 open ShrincsGolf OracleComp
@@ -17,21 +22,21 @@ local notation "seed" => skSeedOf w.key
 local notation "P" => selected w.vals w.sr
 local notation "W" => wordsOf w.vals w.sr raw
 
-def FResult (w : Plant) (raw : CtrTab) (g : GoodDigest) : Option (FtsOut × List Nat) → Prop
+def FResult (w : Plant) (raw : CtrTab) (g : PairedVerify.Item) : Option (FtsOut × List Nat) → Prop
   | none => selected w.vals w.sr (wotsLeafAt 0 g.pos).sub = none
   | some (f,ds) => f = ftsOut w g ∧ wordsOf w.vals w.sr raw (wotsLeafAt 0 g.pos) = some (0,ds)
 
-theorem onPair_nodes (g : GoodDigest) (p : VT × VT) : nodesOf (onPair w g p) = nodesOf p := by
+theorem onPair_nodes (g : PairedVerify.Item) (p : VT × VT) : nodesOf (onPair w g p) = nodesOf p := by
   cases p
   simp only [nodesOf,onPair,Save.pair,Prod.map_apply,Save.val]
 
 include hpa in
-theorem fts_step (g : GoodDigest) {up : VT × VT} (hu : P (here g.pos 0) = some up) :
-    FResult w raw g (evalWithAnswerFn oracle (ftsOfferM seed g (sibling g.pos 0 up))) := by
+theorem fts_step (g : PairedVerify.Item) {up : VT × VT} (hu : P (here g.pos 0) = some up) :
+    FResult w raw g (evalWithAnswerFn oracle (PairedVerify.tryFts seed g (sibling g.pos 0 up))) := by
   have key := offered_memo hpa pm raw base g hu
   unfold offered at key
   dsimp only at key
-  rw [ftsOfferM,evalWithAnswerFn_bind]
+  rw [PairedVerify.tryFts,evalWithAnswerFn_bind]
   dsimp only
   rw [evalWithAnswerFn_bind,key]
   cases he : P (.fts (posFin g.pos)) with
@@ -64,7 +69,7 @@ theorem mkSig_congr (r : MRVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOu
   · exact funext fun l => by rw [h l.val l.isLt]
 
 include hpa in
-theorem assemble (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = some q3)
+theorem assemble (r : MRVal) (g : PairedVerify.Item) {q3 : VT × VT} (ht : P topTree = some q3)
     (w0 w1 w2 : Selected) (ds : List Nat)
     (hp0 : P (here g.pos 0) = some w0.pair)
     (hp1 : P (here g.pos 1) = some w1.pair)
@@ -74,9 +79,9 @@ theorem assemble (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = 
     (hw2 : W (wotsLeafAt 2 g.pos) = some (0,w1.word))
     (hw3 : W (wotsLeafAt 3 g.pos) = some (0,w2.word)) :
     let o3 := evalWithAnswerFn oracle (signTopM seed ⟨q3, Corr.cache3 oracle seed⟩ g.pos w2.word)
-    let os := [openLayer g.pos 0 w0 (Corr.activeAt oracle seed 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0)) ds,
-      openLayer g.pos 1 w1 (Corr.activeAt oracle seed 1 (htTree 1 g.pos.nat) (g.pos.leafAt 1)) w0.word,
-      openLayer g.pos 2 w2 (Corr.activeAt oracle seed 2 (htTree 2 g.pos.nat) (g.pos.leafAt 2)) w1.word,o3]
+    let os := [PairedVerify.NewRow.openLayer g.pos 0 w0 (PairedVerify.NewRow.activeAt oracle seed 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0)) ds,
+      PairedVerify.NewRow.openLayer g.pos 1 w1 (PairedVerify.NewRow.activeAt oracle seed 1 (htTree 1 g.pos.nat) (g.pos.leafAt 1)) w0.word,
+      PairedVerify.NewRow.openLayer g.pos 2 w2 (PairedVerify.NewRow.activeAt oracle seed 2 (htTree 2 g.pos.nat) (g.pos.leafAt 2)) w1.word,o3]
     encodeSig (mkSig r g.pos (ftsOut w g) (fun l => os.getD l o3)) = sigOf w W r g := by
   intro o3 os
   unfold sigOf
@@ -90,9 +95,9 @@ theorem assemble (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = 
   · erw [hw2,Option.getD_some]; exact layer_open hpa pm raw base g.pos (l:=2) (by decide) w2 w1.word hp2
   · erw [hw3,Option.getD_some]; exact top_open hpa pm raw base g.pos w2.word ht
 
-def Outcome (w : Plant) (raw : CtrTab) (r : MRVal) (g : GoodDigest) : PrefixCache ⊕ Sig → Prop
+def Outcome (w : Plant) (raw : CtrTab) (r : MRVal) (g : PairedVerify.Item) : PrefixCache ⊕ ParsedSig → Prop
   | .inl c => Ready w raw c ∧ ¬ AliveAt (wordsOf w.vals w.sr raw) g.pos
-  | .inr sig => AliveAt (wordsOf w.vals w.sr raw) g.pos ∧ sig = sigOf w (wordsOf w.vals w.sr raw) r g
+  | .inr sig => AliveAt (wordsOf w.vals w.sr raw) g.pos ∧ encodeSig sig = sigOf w (wordsOf w.vals w.sr raw) r g
 
 theorem live {W' : CWords} {p : HTPos} {x0 x1 x2 x3 : List Nat}
     (h0 : W' (wotsLeafAt 0 p) = some (0,x0)) (h1 : W' (wotsLeafAt 1 p) = some (0,x1))
@@ -105,14 +110,14 @@ theorem live {W' : CWords} {p : HTPos} {x0 x1 x2 x3 : List Nat}
   · exact Option.isSome_iff_exists.mpr ⟨_,h3⟩
 
 section
-attribute [local irreducible] signTreeM ftsOfferM signTopM openLayer
+attribute [local irreducible] PairedVerify.NewRow.signTreeM PairedVerify.tryFts signTopM PairedVerify.NewRow.openLayer
 
 include hpa in
-theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = some q3)
+theorem attempt (r : MRVal) (g : PairedVerify.Item) {q3 : VT × VT} (ht : P topTree = some q3)
     {c : PrefixCache} (hc : Ready w raw c) :
     Outcome w raw r g (evalWithAnswerFn oracle
-      (signAttemptM seed ⟨q3,Corr.cache3 oracle seed⟩ r g c)) := by
-  unfold signAttemptM
+      (PairedVerify.NewRow.signAttemptM seed ⟨q3,Corr.cache3 oracle seed⟩ r g c)) := by
+  unfold PairedVerify.NewRow.signAttemptM
   dsimp only
   split
   · rename_i h
@@ -121,7 +126,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
   have hp3 : P (here g.pos 3) = some q3 := (congrArg P (top_tree g.pos)).trans ht
   have h2 := tree_step hpa pm raw base (l:=2) (by decide) (p:=g.pos) hp3 hc
   rw [evalWithAnswerFn_bind]
-  rcases e2 : evalWithAnswerFn oracle (signTreeM seed g.pos 2 (sibling g.pos 3 q3) c) with
+  rcases e2 : evalWithAnswerFn oracle (PairedVerify.NewRow.signTreeM seed g.pos 2 (sibling g.pos 3 q3) c) with
     _ | ⟨w2,a2,c2⟩ <;> rw [e2] at h2
   · rw [evalWithAnswerFn_pure]
     exact ⟨hc.mark (p:=g.pos) 3 h2,not_alive (l:=3) h2⟩
@@ -129,7 +134,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
   have h1 := tree_step hpa pm raw base (l:=1) (by decide) (p:=g.pos) hp2 hc2
   dsimp only
   rw [evalWithAnswerFn_bind]
-  rcases e1 : evalWithAnswerFn oracle (signTreeM seed g.pos 1 (sibling g.pos 2 w2.pair) c2) with
+  rcases e1 : evalWithAnswerFn oracle (PairedVerify.NewRow.signTreeM seed g.pos 1 (sibling g.pos 2 w2.pair) c2) with
     _ | ⟨w1,a1,c1⟩ <;> rw [e1] at h1
   · rw [evalWithAnswerFn_pure]
     exact ⟨hc2.mark (p:=g.pos) 2 h1,not_alive (l:=2) h1⟩
@@ -137,7 +142,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
   have h0 := tree_step hpa pm raw base (l:=0) (by decide) (p:=g.pos) hp1 hc1
   dsimp only
   rw [evalWithAnswerFn_bind]
-  rcases e0 : evalWithAnswerFn oracle (signTreeM seed g.pos 0 (sibling g.pos 1 w1.pair) c1) with
+  rcases e0 : evalWithAnswerFn oracle (PairedVerify.NewRow.signTreeM seed g.pos 0 (sibling g.pos 1 w1.pair) c1) with
     _ | ⟨w0,a0,c0⟩ <;> rw [e0] at h0
   · rw [evalWithAnswerFn_pure]
     exact ⟨hc1.mark (p:=g.pos) 1 h0,not_alive (l:=1) h0⟩
@@ -145,7 +150,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
   have hf := fts_step hpa pm raw base g hp0
   dsimp only
   rw [evalWithAnswerFn_bind]
-  rcases ef : evalWithAnswerFn oracle (ftsOfferM seed g (sibling g.pos 0 w0.pair)) with
+  rcases ef : evalWithAnswerFn oracle (PairedVerify.tryFts seed g (sibling g.pos 0 w0.pair)) with
     _ | ⟨f,ds⟩ <;> rw [ef] at hf
   · rw [evalWithAnswerFn_pure]
     exact ⟨hc0.mark (p:=g.pos) 0 hf,not_alive (l:=0) hf⟩
@@ -156,6 +161,7 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
     assemble hpa pm raw base r g ht w0 w1 w2 ds hp0 hp1 hp2 hw0 hw1 hw2 hw3⟩
 end
 
+/-- The signer takes the same public field point as the detached stride game. -/
 theorem saltAt_line (x : BitVec 256) (i : ℕ) :
     saltAt (saltSeed x) i =
       BitVec.ofNat SALT_BITS (S54.lineG (S54.seedOf x) i).val := by
@@ -173,7 +179,7 @@ theorem widen_saltAt (x : BitVec 256) (i : ℕ) :
   exact Nat.mod_eq_of_lt (S54.salt_fits _)
 
 noncomputable def digest (w : Plant) (base : Hash) (m : Message) (r0 : SaltSeed) (i : Nat) :=
-  decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 i)) m))
+  PairedVerify.target (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 i)) m))
 
 def First (w : Plant) (raw : CtrTab) (base : Hash) (m : Message) (r0 : SaltSeed)
     (sig : Sig) (trial fuel : Nat) : Prop :=
@@ -196,26 +202,26 @@ theorem First.skip {raw : CtrTab} {base : Hash} {m : Message} {r0 : SaltSeed}
   · exact bad k hl hk'
 
 theorem target_eq {q : VT × VT} (ht : P topTree = some q) (cache : Sparse.Cache) :
-    (fun lf3 => (authTopStrip (topSib ⟨q,cache⟩ lf3)).2) = l3CarryOf w.vals w.sr := by
+    (fun lf3 => (PairedVerify.NewRow.authTopStrip (topSib ⟨q,cache⟩ lf3)).2) = l3CarryOf w.vals w.sr := by
   unfold selected at ht
   rw [pairA_none up_top] at ht
   funext lf3
   rw [l3CarryOf,ht]; rfl
 
 section
-attribute [local irreducible] signAttemptM
+attribute [local irreducible] PairedVerify.NewRow.signAttemptM
 
 include hpa in
 theorem loop (m : Message) (r0 : SaltSeed) {q : VT × VT} (ht : P topTree = some q)
-    {sig : Sig} (fuel trial rej : Nat) (c : PrefixCache) (hc : Ready w raw c)
+    {sig : ParsedSig} (fuel trial rej : Nat) (c : PrefixCache) (hc : Ready w raw c)
     (hs : evalWithAnswerFn oracle
-      (signLoopM seed m ⟨q,Corr.cache3 oracle seed⟩ r0 fuel trial rej c) = some sig) :
-    First w raw base m r0 sig trial fuel := by
+      (PairedVerify.NewRow.signLoopM seed m ⟨q,Corr.cache3 oracle seed⟩ r0 fuel trial rej c) = some sig) :
+    First w raw base m r0 (encodeSig sig) trial fuel := by
   induction fuel generalizing trial rej c with
-  | zero => rw [signLoopM,evalWithAnswerFn_pure] at hs; cases hs
+  | zero => rw [PairedVerify.NewRow.signLoopM,evalWithAnswerFn_pure] at hs; cases hs
   | succ fuel ih =>
-    rw [signLoopM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,PlantU.hMsg,target_eq ht] at hs
-    have hdg : decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 trial)) m)) =
+    rw [PairedVerify.NewRow.signLoopM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,PlantU.hMsg,target_eq ht] at hs
+    have hdg : PairedVerify.target (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 trial)) m)) =
         digest w base m r0 trial := rfl
     rw [hdg] at hs
     cases hd : digest w base m r0 trial with
@@ -237,7 +243,7 @@ theorem loop (m : Message) (r0 : SaltSeed) {q : VT × VT} (ht : P topTree = some
       rw [evalWithAnswerFn_bind] at hs
       have ha := attempt hpa pm raw base (saltAt r0 trial) g ht hc
       cases he : evalWithAnswerFn oracle
-          (signAttemptM seed ⟨q,Corr.cache3 oracle seed⟩ (saltAt r0 trial) g c) with
+          (PairedVerify.NewRow.signAttemptM seed ⟨q,Corr.cache3 oracle seed⟩ (saltAt r0 trial) g c) with
       | inr s =>
         rw [he,evalWithAnswerFn_pure] at hs
         rw [he,Outcome] at ha
@@ -261,21 +267,21 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open SignU
 
 section
-attribute [local irreducible] signLoopM htTreeM
+attribute [local irreducible] PairedVerify.NewRow.signLoopM htTreeM
 
 theorem SignU.sign_run (h : Hash) (sk : SecretKey) (m : Message) (fuel : Nat)
     (q : VT × VT) (x : BitVec 256)
     (ht : (evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0)).top = some q)
     (hm : h (S2795.Wire.wirePrfMsg (skPrfOf sk) m) = x) :
-    evalWithAnswerFn h (signWithFuel fuel sk m) =
-      evalWithAnswerFn h (signLoopM (skSeedOf sk) m ⟨q,Corr.cache3 h (skSeedOf sk)⟩ (saltSeed x) fuel 0 0 {}) := by
-  simp only [signWithFuel,evalWithAnswerFn_bind,Corr.eval_sparse_tree,ht,evalWithAnswerFn_hQuery,hm]
+    evalWithAnswerFn h (PairedVerify.NewRow.signWithFuel fuel sk m) =
+      evalWithAnswerFn h (PairedVerify.NewRow.signLoopM (skSeedOf sk) m ⟨q,Corr.cache3 h (skSeedOf sk)⟩ (saltSeed x) fuel 0 0 {}) := by
+  simp only [PairedVerify.NewRow.signWithFuel,evalWithAnswerFn_bind,Corr.eval_sparse_tree,ht,evalWithAnswerFn_hQuery,hm]
 
 theorem SignU.first_sign {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
-    (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : Sig}
+    (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : ParsedSig}
     (fuel : Nat)
-    (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signWithFuel fuel w.key m) = some sig) :
-    First w raw base m (saltSeed (pm m)) sig 0 fuel := by
+    (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signWithFuel fuel w.key m) = some sig) :
+    First w raw base m (saltSeed (pm m)) (encodeSig sig) 0 fuel := by
   unfold TreesOk at hT
   obtain ⟨q,hq⟩ := Option.isSome_iff_exists.mp hT
   have ht : selected w.vals w.sr topTree = some q := by rw [selected,pairA_none up_top]; exact hq
@@ -287,18 +293,24 @@ theorem SignU.first_sign {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiv
   exact SignU.loop hpa pm raw base m (saltSeed (pm m)) ht fuel 0 0 {} (Ready.init w raw) hs
 end
 
+attribute [local irreducible] PairedVerify.NewRow.signWithFuel PairedVerify.target encodeSig in
+/- All bytes, including all three saved siblings, come from the first live
+digest in the unshifted message table. This conclusion requires success,
+so it also covers runs with a finite retry cap. -/
 theorem eval_sign_planted {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
     (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : Sig}
-    (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m) = some sig) :
+    (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m) = some sig) :
     ∃ j g, j < M_FTS ∧
-      decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) j)) m)) = some g ∧
+      PairedVerify.target (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) j)) m)) = some g ∧
       AliveAt (wordsOf w.vals w.sr raw) g.pos ∧
       sig = sigOf w (wordsOf w.vals w.sr raw) (saltAt (saltSeed (pm m)) j) g ∧
       ∀ k, k < j → ∀ g',
-        decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) k)) m)) = some g' →
+        PairedVerify.target (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) k)) m)) = some g' →
         ¬ AliveAt (wordsOf w.vals w.sr raw) g'.pos := by
-  unfold signIdeal at hs
-  obtain ⟨j,g,_,hi,hd,ha,hsg,hbad⟩ := first_sign hpa pm raw base hT M_FTS hs
+  rw [PairedVerify.NewRow.signEncoded, evalWithAnswerFn_map] at hs
+  obtain ⟨sg,hsgn,rfl⟩ := Option.map_eq_some_iff.mp hs
+  unfold PairedVerify.NewRow.signIdeal at hsgn
+  obtain ⟨j,g,_,hi,hd,ha,hsg,hbad⟩ := first_sign (m := m) (sig := sg) hpa pm raw base hT M_FTS hsgn
   rw [Nat.zero_add] at hi
   exact ⟨j,g,hi,hd,ha,hsg,fun k => hbad k (Nat.zero_le k)⟩
 

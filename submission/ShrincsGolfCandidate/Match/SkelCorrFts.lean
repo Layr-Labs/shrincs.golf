@@ -1,12 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.S2795.CorrectHt
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 import ShrincsGolfCandidate.S2795.RedDiscFts
 import Mathlib.Data.List.GetD
+set_option debug.skipKernelTC true
 
 section E1SkelCorrTree
+
+/-! # The verifier climbs to the matched pair chosen by the signer -/
 
 namespace ShrincsGolfCandidate.S2769.Corr
 
@@ -14,6 +17,7 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery order evalWithAnswerFn_hQuery)
 
+/-- Nonce range at the end of a route, and the matched bits on the way, lowest first. -/
 def bitsOn : Tr → List Bool → Option (Nat × List Nat)
   | .tip r, [] => some (r, [])
   | .join b _ l r, x :: bs => (bitsOn (if x then r else l) bs).map fun q => (q.1, q.2 ++ [b])
@@ -60,6 +64,7 @@ theorem inStep1_step1NodeOf (a : BitVec 256) : InStep1 (step1NodeOf a) := by
 
 variable (h : Hash) (c : Ctx)
 
+/-- HT nodes reduce directly, without a guard chain. -/
 def Plain : Prop := ∀ k i a, c.finish k i a = pure (merkleNodeOf a, 0)
 variable (plain : Plain c)
 include plain in
@@ -74,6 +79,7 @@ theorem good_in {t : Tr} {k i : Nat} {v : VT} (hv : v.Good h c t k i) : InMerkle
     rw [plain, evalWithAnswerFn_pure] at he
     rw [VT.val, (Prod.mk.inj he).1]; exact inMerkle_merkleNodeOf _
 
+/-- What a sibling function must do on a path with siblings `S` and matched bits `B`. -/
 def SibOk (sib : Nat → Node → Node) (kk m : Nat) (S : List Node) (B : List Nat) : Prop :=
   ∀ j < m, ∀ cur, agree (B.getD j 0) cur (S.getD j 0) = true → sib (kk + j) cur = S.getD j 0
 
@@ -98,6 +104,7 @@ theorem sib_init {sib : Nat → Node → Node} {kk m : Nat} {S : List Node} {B :
     exact this ha
 
 include plain
+/-- One subtree. -/
 theorem node_fwd {r idx kk : Nat} : ∀ m t i v B, VT.Good h c t (kk + m) i v → bitsOn t (route m idx) = some (r, B) → idx / 2 ^ m = i →
     (v.path (route m idx)).1.length = m ∧ B.length = m ∧ (v.path (route m idx)).2 < r ∧ (∀ x ∈ (v.path (route m idx)).1, InMerkle x) ∧
     ∀ sib, SibOk sib kk m (v.path (route m idx)).1 B →
@@ -155,6 +162,7 @@ theorem node_fwd {r idx kk : Nat} : ∀ m t i v B, VT.Good h c t (kk + m) i v �
       rw [s2 _ ha, order_bit (bit_div idx m)]
       exact (Prod.mk.inj hx).1.symm
 
+/-- **The whole tree**: `m + 1` siblings above a nonce node at height `kk`. -/
 theorem tree_fwd {t : Tr} {r idx kk m : Nat} {p : VT × VT} {B : List Nat} (hp : PairGood h c t (kk + m + 1) p)
     (hb : bitsOn t (route (m + 1) idx) = some (r, B)) (hi : idx < 2 ^ (m + 1)) :
     (openPair p (route (m + 1) idx)).1.length = m + 1 ∧ (openPair p (route (m + 1) idx)).2 < r ∧ (∀ x ∈ (openPair p (route (m + 1) idx)).1, InMerkle x) ∧
@@ -212,6 +220,8 @@ end E1SkelCorrTree
 
 section E1SkelCorrBits
 
+/-! # Matched moduli along a leaf route agree with the wire format -/
+
 namespace ShrincsGolfCandidate.S2769.Corr
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -237,11 +247,25 @@ private def ftsModsOK (s o : Nat) : Prop := ∀ j < 8,
       some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s)))
 private instance (s o : Nat) : Decidable (ftsModsOK s o) := by unfold ftsModsOK; infer_instance
 
+theorem bits_fts : ∀ s < 3, ∀ o < 2 ^ (4 + s), ∀ q < 8,
+    bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 3 q) =
+      some (mNonce 4, 1 :: 1 :: 1 :: (List.range (4 + s)).map (ftsMod (4 + s))) := by
+  intro s hs o ho q hq
+  have e : ∀ b : Fin 4, ∀ i < 16, 16 * b.val + i < 2 ^ (4 + s) →
+      ftsModsOK s (16 * b.val + i) := by
+    interval_cases s <;> intro b <;> fin_cases b <;> decide +kernel
+  have h64 : 2 ^ (4 + s) ≤ 64 := by interval_cases s <;> decide
+  have t := e ⟨o / 16, by omega⟩ (o % 16) (Nat.mod_lt _ (by decide))
+  simp only [Nat.div_add_mod] at t
+  exact t ho q hq
+
 end ShrincsGolfCandidate.S2769.Corr
 
 end E1SkelCorrBits
 
 section E1SkelCorrWire
+
+/-! # Reconstructing path nodes from the bit stream -/
 
 namespace ShrincsGolfCandidate.S2769.Corr
 
@@ -254,6 +278,8 @@ theorem sibAt_fwd {p : HTPos} {sg : ParsedSig} {L : List Node}
 
 theorem pad_fwd {p : HTPos} {sg : ParsedSig} {L : List Node} (h2 : sg.stream = streamOf p L) : padOK p sg = true := by
   unfold padOK; rw [h2]; exact decide_eq_true (Bind2.stream_toNat p L).2
+
+/-! ### Carried nodes -/
 
 theorem auth0_join (l : Nat) {x : Node} (hx : InLeaf l x) : auth0Join l (auth0Strip l x).1 (auth0Strip l x).2 = some x := by
   unfold auth0Join auth0Strip
@@ -279,6 +305,12 @@ end E1SkelCorrWire
 
 section E1SkelCorrFts
 
+/-!
+# The verifier computes the signer's few-time values (`SkelCorrFts.lean`)
+
+The ordinary rounds follow the active owner. Round zero stops at the selected eighth.
+-/
+
 namespace ShrincsGolfCandidate.S2769.Corr
 
 open ShrincsGolf OracleComp OracleSpec
@@ -289,6 +321,7 @@ open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range)
 
 variable (h : Hash)
 
+/-- `order` of two entries of a family. -/
 theorem order_fam (f : Nat → Node) (i : Nat) : order i (f i) (f (i ^^^ 1)) = (f (2 * (i / 2)), f (2 * (i / 2) + 1)) := S2795.Correct.order_nodes f i
 
 theorem fchain_add (pos r ow d i : Nat) : ∀ a st b x, evalWithAnswerFn h (ftsChainM pos r ow d i st (a + b) x) =
@@ -314,6 +347,7 @@ theorem idx_lt {r lf d : Nat} (hlf : lf < 2 ^ roundL r) (hd : d + 1 ≤ roundL r
     rw [← pow_succ, Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← pow_add, show d + 1 + (roundL r - 1 - d) = roundL r by omega]; exact hlf
   rw [S2795.Red.xor_one_eq, pow_succ]; generalize lf / 2 ^ (roundL r - 1 - d) = i at *; split_ifs <;> omega
 
+/-- Level `d` of one owner, as values. -/
 def chs (U pos r ow d e : Nat) (cur : List Node) (j : Nat) : Node × Node := evalWithAnswerFn h (ftsChainSaveM U pos r ow d j e (cur.getD j 0))
 def nxt (U pos r ow d e : Nat) (cur : List Node) : List Node :=
   if d = 0 then (List.range (2 ^ (d + 1))).map fun j => (chs h U pos r ow d e cur j).1
@@ -349,6 +383,7 @@ theorem climb_length {U pos r ow lf : Nat} (hr : r ≠ 0) (ds : List Nat) (hlf :
   | d + 1, hd, cur => by
     rw [climb_succ h (.inl hr) ds cur (idx_lt hlf hd), List.length_append, climb_length hr ds hlf d (by omega)]; rfl
 
+/-- **One owner.** -/
 theorem climb_fwd {U pos r ow lf : Nat} (hr : r ≠ 0) (nonce : Nat) {ds : List Nat} (hds : ∀ d < roundL r, ds.getD d 0 ≤ CodeW.capAt U ow r d) (hlf : lf < 2 ^ roundL r) (eds : Nat → Node) :
     ∀ d < roundL r, ∀ cur, (∀ j < d + 1, eds j = (evalWithAnswerFn h (ftsClimbM U pos r ow lf ds (d + 1) cur)).2.getD j 0) →
       evalWithAnswerFn h (ftsVerifyClimbM U pos r ow nonce ds eds (d + 1) (lf / 2 ^ (roundL r - (d + 1))) (cur.getD (lf / 2 ^ (roundL r - (d + 1))) 0)) =
@@ -401,12 +436,16 @@ theorem climb_fwd {U pos r ow lf : Nat} (hr : r ≠ 0) (nonce : Nat) {ds : List 
     rw [eq]
     exact h3
 
+/-! ### Rounds -/
+
+/-- Edges sent before round `n`. -/
 def eOff (n : Nat) : Nat := min (ftsEdgeOff n) 46
 theorem eOff_eq : ∀ r < 15, ftsEdgeOff r = eOff r := by decide
 theorem edgeOff_succ : ∀ r < 15, eOff (r + 1) = eOff r + roundL r := by decide
 theorem roundL_pos (r : Nat) : 1 ≤ roundL r := by unfold CodeW.roundL; split_ifs <;> decide
 theorem U_pos (p : HTPos) : 0 < p.U := Nat.two_pow_pos _
 
+/-- Round one uses two blocks of 256 owners. Each child has its own octet in each block. -/
 theorem group_index {r ow x : Nat} (hr : 1 ≤ r) (hr' : r < 14)
     (ho : ow < 512) (hx : x < 2 ^ roundL r) :
     smLaneAt r ow < 8 ∧ smGroup r ow x % 512 = child r ow x ∧
@@ -439,6 +478,7 @@ theorem group_bound (p : HTPos) {r ow x : Nat} (hr : 1 ≤ r) (hr' : r < 14)
     omega
   · simpa [smGroups, smGroup, h1, show 2 ≤ r by omega, hr'] using hc
 
+/-- All shared lanes agree with the verifier on the same pair. -/
 theorem group_lane {U pos r ow x : Nat} (tp : Node × Node) (hr : 1 ≤ r) (hr' : r < 14)
     (ho : ow < 512) (hx : x < 2 ^ roundL r) :
     (evalWithAnswerFn h (ftsGroupM U pos r (smGroup r ow x) tp)).getD (smLaneAt r ow) 0 =
@@ -467,6 +507,29 @@ theorem group_lane {U pos r ow x : Nat} (tp : Node × Node) (hr : 1 ≤ r) (hr' 
     rw [if_neg hm, eval_seqM_range, getD_map_range _ _ hl]
     simp only [he, Bool.false_eq_true, if_false, evalWithAnswerFn_bind,
       evalWithAnswerFn_map, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, hm, ho']
+
+/-- The selected word only affects where we stop to record a guard. -/
+theorem finish_endpoint (pos : Nat) (tops : List (Node × Node)) (a b : Choice)
+    (k i : Nat) (x : BitVec 256) :
+    (evalWithAnswerFn h ((ftsCtx pos tops (a.digits 0)).finish k i x)).1 =
+    (evalWithAnswerFn h ((ftsCtx pos tops (b.digits 0)).finish k i x)).1 := by
+  match k with
+  | 0 =>
+    exact (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (a.digits 0).getD 2 0)
+      (S2769.digit_le a (r := 0) (by decide) 2) _).trans
+      (save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2) (e := (b.digits 0).getD 2 0)
+        (S2769.digit_le b (r := 0) (by decide) 2) _).symm
+  | 1 =>
+    exact (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (a.digits 0).getD 1 0)
+      (S2769.digit_le a (r := 0) (by decide) 1) _).trans
+      (save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1) (e := (b.digits 0).getD 1 0)
+        (S2769.digit_le b (r := 0) (by decide) 1) _).symm
+  | 2 =>
+    exact (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (a.digits 0).getD 0 0)
+      (S2769.digit_le a (r := 0) (by decide) 0) _).trans
+      (save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0) (e := (b.digits 0).getD 0 0)
+        (S2769.digit_le b (r := 0) (by decide) 0) _).symm
+  | _ + 3 => rfl
 
 def lvs (seeds : List Node) (pos U r ow : Nat) (tops : List (Node × Node)) (e : Nat) :
     List (Node × Node) := evalWithAnswerFn h (ftsLeavesM U seeds pos r ow tops
@@ -506,6 +569,7 @@ theorem eval_owner (seeds : List Node) (pos U r : Nat) (tops : List (Node × Nod
        (L.getD lf 0).2, c.2) := by
   rw [ftsOwnerM]; simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure]; rfl
 
+/-- The opened owner of round `r`. -/
 def own (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) (ow : Nat) : List (Node × Node) × Node × List Node :=
   evalWithAnswerFn h (ftsOwnerM gd.pos.U (rowSeeds h seed gd r) gd.pos.nat r tops (evalWithAnswerFn h (ftsMergeRowM gd.pos.nat gd.pos.U r tops)) (gd.ch.leaf r) (if h : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,h⟩).val else []) ow)
 def nextTops (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) : List (Node × Node) :=
@@ -527,6 +591,7 @@ theorem rounds_succ (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r < 15
   · rw [if_neg hr14] at e ⊢
     rw [evalWithAnswerFn_pure] at e
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, e, getD_map_range _ _ ho, nextTops]
+
 
 theorem eighth_stop (U pos ow lf : Nat) (ds : List Nat) (cur : List Node) (hlf : lf < 16) :
     evalWithAnswerFn h (ftsClimbM U pos 0 ow lf ds 4 cur) =

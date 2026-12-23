@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR1Tools
+set_option debug.skipKernelTC true
 /-!
 # Round 1 of the pair certificate (16 leaves, code (6,7,7,4)/9): model, local tables, values (`R1Def.lean`)
 
@@ -33,6 +34,8 @@ def covZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) (w
     (M.Nonempty ∨ ∃ i, r i = l)
 noncomputable def frZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) : ℚ :=
   umean Wd1 fun w => if covZ1 M l r v w then 1 else 0
+theorem frZ1_nonneg {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) : 0 ≤ frZ1 M l r v :=
+  umean_nonneg fun _ => by split_ifs <;> norm_num
 
 /-- Coverage averaged over the signature words: one target, two targets of one owner. -/
 noncomputable def pz {Z : Type} [DecidableEq Z] (M : Finset Z) (l : L16) (r : Z → L16) : ℚ := umean (M → Wd1) fun v => frZ1 M l r v

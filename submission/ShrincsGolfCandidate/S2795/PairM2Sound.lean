@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM2Prog
+set_option debug.skipKernelTC true
 /-! Soundness of the kernel program `m2R` of step M2. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

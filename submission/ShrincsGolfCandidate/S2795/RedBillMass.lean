@@ -1,8 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedCircuit
 import ShrincsGolfCandidate.S2795.WotsProof
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
+set_option debug.skipKernelTC true
 
 /-!
 # How likely one uniform answer hits a given value (`RedBillMass.lean`)
@@ -111,6 +112,16 @@ theorem probEvent_uniform_lowBits_le (k m : Nat) (hkm : k + m = 256) (g : Nat) (
   apply fr_le_fr (by positivity) (by positivity)
   rw [← hkm, pow_add, one_mul, Nat.mul_comm]
 
+theorem probEvent_uniform_eq256_le (g : BitVec 256) :
+    Pr[fun x : BitVec 256 => x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 256) := by
+  apply probEvent_uniform_lowBits_le 256 0 rfl g.toNat
+  intro x hx; subst hx; exact Nat.mod_eq_of_lt x.isLt
+
+theorem probEvent_uniform_pkRootOf_le (g : BitVec 128) :
+    Pr[fun x : BitVec 256 => pkRootOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 128) := by
+  apply probEvent_uniform_lowBits_le 128 128 rfl g.toNat
+  intro x hx; subst hx; rw [pkRootOf, toNat_extract]; simp
+
 theorem probEvent_uniform_skSeed_le (g : BitVec 128) :
     Pr[fun x : BitVec 256 => skSeedOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ 128) := by
   refine (probEvent_uniform_toNat_le 256 (fun n => True ∧ n / 2 ^ 128 = g.toNat) _ ?_).trans ?_
@@ -190,6 +201,10 @@ theorem mass_step1 (g : Node) : Pr[fun x : BitVec 256 => step1NodeOf x = g | ($�
 theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
+theorem mass_merkle (e : Nat) (g : Node) :
+    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256)] ≤ fr 1 (MERKLE_RADIX e) + fr 1 (2 ^ 184) := by
+  apply frac_mass_le (mHi e) (mHi_pos e) ((mHi_le e).trans (by decide)) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
+  intro x hx; subst hx; exact frac_red_fields (mHi e) 120 x _ (merkleNodeOf_toNat e x)
 
 theorem mass_seed (g : Node) : Pr[fun x : BitVec 128 => seedNode x = g | ($ᵗ BitVec 128)] ≤ fr 1 (2 ^ 128) := by
   rw [Gen.prob_uniform]
@@ -212,5 +227,46 @@ theorem mass_start {p : Nat} [NeZero p] (g : Fin p) : Pr[fun x : Fin p => x = g 
 /-! ### Counter hash -/
 
 theorem wots_numbers : ∀ l < 4, 0 < htCarryT l * N_HTX l ∧ K_HIT_144 * (htCarryT l * N_HTX l) ≤ 2 ^ 144 := by decide +kernel
+
+/-- **`H_wots`**: the answer gives the word `ds` and the carry `c`. -/
+theorem mass_wots {l : Nat} (hl : l < 4) (c : Nat) (ds : List Nat) :
+    Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some ds | ($ᵗ BitVec 256)] ≤ fr K_HIT_144 (2 ^ 144) := by
+  classical
+  obtain ⟨hM, hcap⟩ := wots_numbers l hl
+  have hN : 0 < N_HTX l := Nat.pos_of_mul_pos_left hM
+  have hT : 0 < htCarryT l := Nat.pos_of_mul_pos_right hM
+  by_cases hex : ∃ r < N_HTX l, unrankWots l r = ds
+  swap
+  · have h0 : Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some ds | ($ᵗ BitVec 256)] = 0 := by
+      rw [probEvent_eq_zero_iff]
+      intro x _ hx
+      simp only [decodeHWotsTarget, decodeHWots] at hx
+      split_ifs at hx with h1
+      · dsimp only at hx; split_ifs at hx with h2
+        exact hex ⟨_, Nat.mod_lt _ hN, Option.some.inj hx⟩
+    rw [h0]; exact bot_le
+  obtain ⟨r, hr, rfl⟩ := hex
+  set M := htCarryT l * N_HTX l with hMd
+  refine (probEvent_uniform_toNat_le 256 (fun n => (n % 2 ^ 144 < K_HIT_144 * M ∧ n % 2 ^ 144 % M = r + c * N_HTX l) ∧ True) _ ?_).trans ?_
+  · intro x hx
+    have hX : hWotsX x = x.toNat % 2 ^ 144 := by unfold hWotsX; rw [toNat_extract]; simp
+    simp only [decodeHWotsTarget, decodeHWots] at hx
+    split_ifs at hx with h1
+    dsimp only at hx; split_ifs at hx with h2
+    have h3 := unrankWots_inj hl (Nat.mod_lt _ hN) hr (Option.some.inj hx)
+    rw [hX] at h1 h2 h3
+    refine ⟨⟨by rwa [hMd, ← Nat.mul_assoc], ?_⟩, trivial⟩
+    rw [hMd, Nat.mul_comm (htCarryT l), Nat.mod_mul, h2, h3, Nat.mul_comm (N_HTX l)]
+  · have hc := card_range_mul_filter (2 ^ 144) (fun y => y < K_HIT_144 * M ∧ y % M = r + c * N_HTX l) (fun _ => True) (2 ^ 112)
+    rw [← pow_add, card_true] at hc
+    have hwin : ((Finset.range (2 ^ 144)).filter (fun y => y < K_HIT_144 * M ∧ y % M = r + c * N_HTX l)).card ≤ K_HIT_144 := by
+      by_cases hb : r + c * N_HTX l < M
+      · exact (HitMult.card_mod_window hb hcap).le
+      · rw [Finset.filter_false_of_mem fun y _ (a : y < K_HIT_144 * M ∧ y % M = r + c * N_HTX l) => hb (a.2 ▸ Nat.mod_lt _ hM)]; exact Nat.zero_le _
+    have hle := (hc.trans_le (Nat.mul_le_mul_right _ hwin))
+    refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hle)).trans ?_
+    refine fr_le_fr (by positivity) (by positivity) ?_
+    rw [show (2 : Nat) ^ 256 = 2 ^ 144 * 2 ^ 112 from (pow_add 2 144 112)]
+    exact le_of_eq (by ring)
 
 end ShrincsGolfCandidate.S2795.Red

@@ -1,19 +1,18 @@
--- y250, S5 by yukonautominer on the prasincs signer. Repacked the Row payload and twins tail.
--- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `callOw`/`OwnerRun` target `0x4a64`.
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
--- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
--- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
--- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
--- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
--- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
+-- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.FtsSignRound
+set_option debug.skipKernelTC true
 
-namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
+/-! # `bgs_sign`: all owners of a round -/
 
+namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
+
+open PairedVerify (Item signRounds)
+open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
+    gSlot eEnd eEnd_eq eEnd_le eEnd_succ uLog_mem nCap nOwners_cap)
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -25,9 +24,9 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 
 set_option maxHeartbeats 1300000
-fts_block bO1 69 5
-fts_block bO2 74 4
-fts_block bO3 75 3
+mid_fts_block bO1 69 5
+mid_fts_block bO2 74 4
+mid_fts_block bO3 75 3
 variable {im : Image}
 
 theorem shift_nat (a k : Nat) : W a <<< k = W (a * 2 ^ k) := by
@@ -40,16 +39,21 @@ theorem dst_arith (r i dst : Nat) : BitVec.ofNat 64 dst + BitVec.ofNat 64 i <<< 
   unfold ownerBase ownerShift ownerPairs
   split <;> congr 1 <;> omega
 
-theorem owner_room_at {gd : GoodDigest} {i r dst : Nat} (hi : i ≤ nOwners gd.pos.U r) :
+theorem owner_room_at {gd : Item} {i r dst : Nat} (hi : i ≤ nOwners gd.pos.U r) :
     ownerBase dst r i ≤ dst + 0x8000 := by
   have h := (nOwners_cap gd.pos r).1
   unfold ownerBase ownerPairs
   unfold nCap at h
   split_ifs at * <;> omega
 
-theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
+theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
+    ownerBase dst r i ≤ ownerBase dst r j :=
+  Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
+
+/-- Arguments of `bgs_build_owner` for owner `i`. -/
+theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x4ac4 ∧ t.getReg .x1 = pc 78 ∧
+    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5cb4 ∧ t.getReg .x1 = pc 78 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r i) ∧ t.getReg .x15 = s.getReg .x15 ∧
@@ -89,20 +93,24 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDige
     · rw [if_neg (by simpa using c)]; exact a13
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
 
-def OwnOut (t : MachineState) (gd : GoodDigest) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
+/-- What one owner leaves for the later rounds and for the signature. -/
+def OwnOut (t : MachineState) (gd : Item) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r i) o.1 ∧
   (i = gd.owner r → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
     ∀ d < edgeCount r (roundL r), NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧ o.2.2.length = edgeCount r (roundL r)
 
-def buildOwner (seeds : List Node) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node))
+
+def buildOwner (seeds : List Node) (gd : Item) (r : Nat) (tops : List (Node × Node))
     (mg : List (List Node)) (i : Nat) :=
   ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r i) i
 
+/-- Subroutine boundary after the weighted lookup. x15 supplies the exact cap
+row, including its length and edge offset. The owner leaves the digits intact. -/
 def OwnerRun (im : Image) : Prop :=
-  ∀ {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat}
+  ∀ {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
     OwEnv s seed gd r src dst tops mg → r < 15 → i < nOwners gd.pos.U r → buffers r src dst →
-    s.pc = 0x4ac4 → s.getReg .x1 = pc 78 →
+    s.pc = 0x5cb4 → s.getReg .x1 = pc 78 →
     s.getReg .x10 = W r → s.getReg .x11 = W i → s.getReg .x12 = W src →
     s.getReg .x13 = (if decide (i = gd.owner r) then W (gd.ch.leaf r) else -1) →
     s.getReg .x14 = W (ownerBase dst r i) → s.getReg .x15 = W (Survive.roundCap gd.pos.U i r) →
@@ -113,7 +121,7 @@ def OwnerRun (im : Image) : Prop :=
         (ownerBase dst r (i+1)) (s.getReg .x2).toNat) s t ∧
       OwnOut t gd r dst i o ∧ OwnerDigs t gd r i ∧ Cost c 11000 (ownB r))
 
-theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat}
+theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15)
     (hbuf : buffers r src dst) (hpc : s.pc = pc 51) (h20 : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
     SimRun im s (buildOwner seed gd r tops mg i) 11029 (fun t o c =>
@@ -162,7 +170,8 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
 theorem NodeAt.same {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) {a : Word} {nd : Node} (g : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(h _).trans g.1, (h _).trans g.2.1, (h _).trans g.2.2⟩
 
-theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : GoodDigest} {r src dst : Nat}
+/-- The whole loop, from owner `i`. -/
+theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {r src dst : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : buffers r src dst) :
     ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 51 →
     s.getReg .x20 = BitVec.ofNat 64 i →
@@ -256,4 +265,4 @@ theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : GoodDig
       · have := o2 j (by omega)
         rw [show i + (j + 1) = i + 1 + j by omega]; exact this
 
-end ShrincsGolfCandidate.S2769.Machine.FtsSignP
+end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

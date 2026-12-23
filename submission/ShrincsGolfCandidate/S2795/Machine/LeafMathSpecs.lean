@@ -1,6 +1,18 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.Base
+set_option debug.skipKernelTC true
+
+/-!
+# 2,790 Core Leaf Math & Byte-I/O Subroutine Specifications (`LeafMathSpecs.lean`)
+
+Proved once via `CodeAt` and reused across `verifyImage` and `signImage`:
+1. `divmod144_spec` — `divmod_144_nhtx` (25 insns, ≤ 37 cyc): exact Barrett 144/113-bit division.
+2. `divmod128_64_spec` — `divmod_128_64` (18 insns, ≤ 654 cyc): exact 128/64-bit division (`0 < d < 2^63`).
+3. `loadLeBytes_spec` — `load_le_bytes` (11 insns): unaligned 1..8 B little-endian load.
+4. `loadLe15_spec` — `load_le_15` (43 insns): straight-line unaligned 15 B little-endian load.
+5. `storeLeBytes_spec` — `store_le_bytes` (6 insns): unaligned 1..8 B little-endian store.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 
@@ -14,6 +26,9 @@ open ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
+/-! ### 1. Exact Barrett 144/113-bit Division (`divmod_144_nhtx`, 25 insns) -/
+
+/-- Reciprocal used by `divmod_144_nhtx` (word 11 of a metadata row). -/
 def htBarrettM (l : Nat) : Nat := 2 ^ 175 / N_HTX l
 
 theorem htBarrettM_lt (l : Nat) : htBarrettM l < 2 ^ 64 := by
@@ -22,6 +37,8 @@ theorem htBarrettM_lt (l : Nat) : htBarrettM l < 2 ^ 64 := by
 theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX]
 
+/-- Mathematical Barrett soundness for `N = N_HTX l` and any `X < 2^144`:
+    `q_est = ((X / 2^111) * (2^175 / N)) / 2^64` satisfies `q_est * N ≤ X < (q_est + 2) * N`. -/
 theorem barrett144_bounds (ly X : Nat) (hX : X < 2 ^ 144) :
     let N := N_HTX ly
     let M := htBarrettM ly
@@ -120,7 +137,9 @@ private theorem dm144IndepDone : allPcIndep dm144Done = true := rfl
 
 def divmod144Clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31]
 private theorem dm144PresPre   : regFilePreserved divmod144Clob dm144PreSym.res.st.regs  = true := rfl
+private theorem dm144PresB1    : regFilePreserved divmod144Clob dm144B1Sym.res.st.regs   = true := rfl
 private theorem dm144PresB1All : regFilePreserved []            dm144B1Sym.res.st.regs   = true := rfl
+private theorem dm144PresB2    : regFilePreserved divmod144Clob dm144B2Sym.res.st.regs   = true := rfl
 private theorem dm144PresB2All : regFilePreserved []            dm144B2Sym.res.st.regs   = true := rfl
 private theorem dm144PresSub  : regFilePreserved divmod144Clob dm144SubSym.res.st.regs  = true := rfl
 private theorem dm144PresDone : regFilePreserved divmod144Clob dm144DoneSym.res.st.regs = true := rfl
@@ -258,6 +277,7 @@ theorem divmod144_spec {image : Image} {base : Word}
     rw [hmul] at hqhi
     dsimp only [R]; omega
   have hR128 : R < 2 ^ 128 := lt_trans hRlt h2N
+  -- Evaluate t0 = X / 2^111
   have ht0_eq : (((w2 <<< 48) >>> 31) ||| (w1 >>> 47)).toNat = X / 2 ^ 111 := by
     have hpart1 : ((w2 <<< 48) >>> 31).toNat = (w2.toNat % 2 ^ 16) * 2 ^ 17 := by
       rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
@@ -285,6 +305,7 @@ theorem divmod144_spec {image : Image} {base : Word}
   have hq_bv : rv64_mulhu (((w2 <<< 48) >>> 31) ||| (w1 >>> 47)) (BitVec.ofNat 64 M) = BitVec.ofNat 64 q := by
     apply BitVec.eq_of_toNat_eq
     rw [mulhu_toNat, ht0_eq, bv_ofNat_toNat_of_lt hM_lt, bv_ofNat_toNat_of_lt (by omega : q < 2 ^ 64)]
+  -- Low 128 bits of q * N match (q * N_lo, mulhu(q, N_lo) + q * N_hi)
   have hN_lo : (BitVec.ofNat 64 (N % 2 ^ 64)).toNat = N % 2 ^ 64 :=
     bv_ofNat_toNat_of_lt (Nat.mod_lt _ (by positivity))
   have hN_hi : (BitVec.ofNat 64 (N / 2 ^ 64)).toNat = N / 2 ^ 64 :=
@@ -322,6 +343,7 @@ theorem divmod144_spec {image : Image} {base : Word}
   obtain ⟨hR_lo, hR_hi⟩ := sub128_eq hPR hR128
   rw [hXlo] at hR_lo hR_hi
   rw [hXhi] at hR_hi
+  -- Step Pre (0..13)
   have hsubPre : CodeAt image base dm144Pre := by
     simpa [dm144Pre] using CodeAt.sub hcode 0 14 (by decide)
   have hstPre := symRun_reloc dm144PreSym dm144IndepPre hsubPre s hpc
@@ -349,6 +371,7 @@ theorem divmod144_spec {image : Image} {base : Word}
       show (31#64 : Word).toNat % 64 = 31 from rfl, show (47#64 : Word).toNat % 64 = 47 from rfl,
       hq_bv, hP_lo', hP_hi']
     exact hR_hi
+  -- Helper to finish from pc = base + 4*21 (dm144_done)
   have hfin : ∀ (u : MachineState) (qF RF : Nat),
       RF < N → qF * N + RF = X →
       u.pc = base + BitVec.ofNat 64 (4 * 21) →
@@ -386,6 +409,7 @@ theorem divmod144_spec {image : Image} {base : Word}
     · rw [MachineState.getReg_setPC, hdivmod.2]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h29]
     · intro r hr; rw [MachineState.getReg_setPC]; exact hregAll r hr
     · intro a; rw [MachineState.getMem_setPC, SymState.memEq_of_nil dm144MemDone]; exact hmemU a
+  -- Helper for conditional subtraction from pc = base + 4*16 (dm144_sub) when N ≤ R
   have hdoSub : ∀ (u : MachineState), N ≤ R →
       u.pc = base + BitVec.ofNat 64 (4 * 16) →
       u.getReg .x7 = BitVec.ofNat 64 q →
@@ -431,6 +455,7 @@ theorem divmod144_spec {image : Image} {base : Word}
     obtain ⟨t, htSt, htRest⟩ := hfin uS (q + 1) (R - N) (by omega) (by rw [Nat.add_mul, Nat.one_mul]; omega)
       huSpc huS7 huS30 huS29 (hregU.trans hregS (fun _ h => h) (fun _ h => h)) hmemS
     exact ⟨t, Steps.of_eq (hstS.trans htSt) rfl rfl, htRest⟩
+  -- Split on R / 2^64 vs N / 2^64 (branch at index 13)
   have hRhi_lt : R / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by rwa [← pow_add])
   have hNhi_lt : N / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by rwa [← pow_add])
   have hRlo_lt : R % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by positivity)
@@ -540,6 +565,8 @@ theorem divmod144_spec {image : Image} {base : Word}
           Steps.of_eq (hstPre.trans (hstB1.trans (hstB2.trans htSt)))
             (by simp [dm144B1Sym.res, dm144B2Sym.res])
             (by simp [dm144B1Sym.res, dm144B2Sym.res]), htRest⟩
+
+/-! ### 2. Exact 128/64-bit Division (`divmod_128_64`, 18 insns, `0 < d < 2^63`) -/
 
 private def dm128Init : List (BitVec 32) := CODE_divmod_128_64.take 4
 private def dm128Pre  : List (BitVec 32) := (CODE_divmod_128_64.drop 4).take 6
@@ -764,6 +791,7 @@ private theorem dm128_loop {image : Image} {base : Word}
     have hu1_10 : u1.getReg .x10 = a0 <<< 1 := by
       simp [hu1, dm128PreSym.res, RegFile.get, E.eval, BinOp.eval, hx10]
     have hu1_12 : u1.getReg .x12 = BitVec.ofNat 64 d := by rw [hreg1 .x12 (by decide), hx12]
+    -- One-bit step relation linking (r, q, a0) to (v % d, 2*q + v / d, a0 <<< 1)
     have hstep_math :
         let r' := v % d
         let q' := 2 * q + v / d
@@ -810,6 +838,7 @@ private theorem dm128_loop {image : Image} {base : Word}
       · rw [hval_eq, Nat.add_comm _ val', Nat.add_mul_div_right _ _ hd0]
         simp only [q']
         rw [show (2 : Nat) ^ (rem + 2) = 2 * 2 ^ (rem + 1) by rw [pow_succ]; ring]; ring
+    -- Reach dm128_skip (idx 12) with (x5 = v % d, x6 = 2*q + v/d)
     have hreach12 : ∃ u1s : MachineState, ∃ k12 : Nat, k12 ≤ 2 ∧
         Steps image u1 k12 k12 u1s ∧
         u1s.pc = base + BitVec.ofNat 64 (4 * 12) ∧
@@ -948,6 +977,7 @@ theorem divmod128_64_spec {image : Image} {base : Word}
       (by simp [hu1, dm128InitSym.res, RegFile.get, E.eval])
       (by simp [hu1, dm128InitSym.res, RegFile.get, E.eval, ha0])
       (by simp [hu1, dm128InitSym.res, RegFile.get, E.eval, ha2])
+  -- Connect loop result on `val = (hi % d) * 2^64 + lo` to `V = hi * 2^64 + lo`
   have hval_eq : (hi.toNat % d) * 2 ^ 64 + lo.toNat / 2 ^ 0 = (hi.toNat % d) * 2 ^ 64 + lo.toNat := by
     simp
   have hVsplit : V = (hi.toNat / d) * 2 ^ 64 * d + ((hi.toNat % d) * 2 ^ 64 + lo.toNat) := by

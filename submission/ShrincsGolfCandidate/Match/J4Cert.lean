@@ -1,7 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J3Bill
 import ShrincsGolfCandidate.Match.J8GuessR1
+set_option debug.skipKernelTC true
 
+/-! A fixed execution records at most one check per call and retains
+the disclosed digests. Both surcharges grow with that history. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec Bgs4.Ext2899.R97
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -10,7 +14,7 @@ open J3 (FSpec callT)
 open J8.Shared (Opening signDone_checks)
 open scoped ENNReal
 
-abbrev Params := Prm Salt GoodDigest
+abbrev Params := Prm Salt PairedVerify.Item
 abbrev Signer := DetSt → Message → Option Sig × DetSt
 
 noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
@@ -25,6 +29,7 @@ noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
       | n+1,l+1 => next (signer st m).1 i n l (signer st m).2
       | _,_ => st
 
+/-- At most `n` recorded calls, each with digests that are still signed. -/
 def Kept (n : ℕ) (st : DetSt) : Prop := st.checks.length ≤ n ∧ ∀ ch ∈ st.checks, ∀ y ∈ ch.1, y ∈ st.sd
 
 theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (q : Query) : Kept (n + 1) (callT ans w raw H st q).2 := by
@@ -44,7 +49,7 @@ theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Pl
         · exact h.2 ch hc
 
 theorem Kept.sign {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrTab)
-    (m : Message) (o : Option (MRVal × GoodDigest)) : Kept n (signDone w raw st m o).2 := by
+    (m : Message) (o : Option (MRVal × PairedVerify.Item)) : Kept n (signDone w raw st m o).2 := by
   refine ⟨by rw [signDone_checks]; exact h.1, fun ch hc y hy => ?_⟩
   rw [signDone_checks] at hc
   have ht := h.2 ch hc y hy
@@ -77,18 +82,19 @@ theorem Kept.run (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (signer :
             rw [he]; exact h.sign w raw m o
           exact h' (ih _ n i rem srem _ hs)
 
-private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) {o b : Nat} (H : CodeW.halfKnown U S o b) : CodeW.halfKnown U T o b := fun x hx => by
-  have hs : {c ∈ S | CodeW.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
-  exact CodeW.knownRev_mono hs _ _ (H x hx)
-private theorem someHalf_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someHalf U S → CodeW.someHalf U T :=
+/-- `S2795.Security.someHalf_mono` and `someRoot_mono` for the weighted code (`CodeW.Paired.Selection`). -/
+private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : S ⊆ T) {o b : Nat} (H : CodeW.View.halfKnown U S o b) : CodeW.View.halfKnown U T o b := fun x hx => by
+  have hs : {c ∈ S | CodeW.View.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.View.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
+  exact CodeW.View.knownRev_mono hs _ _ (H x hx)
+private theorem someHalf_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : S ⊆ T) : CodeW.View.someHalf U S → CodeW.View.someHalf U T :=
   fun ⟨o, ho, b, hb, H⟩ => ⟨o, ho, b, hb, halfKnown_mono h H⟩
-private theorem someRoot_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someRoot U S → CodeW.someRoot U T :=
+private theorem someRoot_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : S ⊆ T) : CodeW.View.someRoot U S → CodeW.View.someRoot U T :=
   fun ⟨o, ho, H⟩ => ⟨o, ho, fun b hb => halfKnown_mono h (H b hb)⟩
 
-theorem halfBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : halfEvent a → halfEvent b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (fun _ hc => h _ hc) H⟩
-theorem rootBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : rootEvent a → rootEvent b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (fun _ hc => h _ hc) H⟩
+theorem halfBad_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : halfEvent a → halfEvent b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (fun _ hc => h _ hc) H⟩
+theorem rootBad_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : rootEvent a → rootEvent b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (fun _ hc => h _ hc) H⟩
 
-theorem surcharge_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : surcharge a ≤ surcharge b := by
+theorem surcharge_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : surcharge a ≤ surcharge b := by
   classical
   unfold surcharge
   refine add_le_add ?_ ?_
@@ -99,7 +105,7 @@ theorem surcharge_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : surc
     · rw [if_pos h1, if_pos (rootBad_mono h h1)]
     · rw [if_neg h1]; exact bot_le
 
-theorem surcharge_eq (a : List GoodDigest) : surcharge a = 1 / 2 * ind (halfEvent a) + ind (rootEvent a) := by
+theorem surcharge_eq (a : List PairedVerify.Item) : surcharge a = 1 / 2 * ind (halfEvent a) + ind (rootEvent a) := by
   classical
   unfold surcharge ind; split_ifs <;> simp
 

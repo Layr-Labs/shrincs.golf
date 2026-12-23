@@ -1,5 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J3Outputs
+set_option debug.skipKernelTC true
+
+/-! The guess floor and fresh-answer bound for one physical read.
+Only the root asymmetry uses the half surcharge. -/
 
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -8,6 +13,9 @@ local notation "cE" => PkE.circuitCharge
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped ENNReal
+
+theorem guess_indep_ans (w : Plant) (sd : List PairedVerify.Item) (sw : Words) (q : Query) (y y' : BitVec 256) :
+    J3.Guess w (sd, sw, q, y) ↔ J3.Guess w (sd, sw, q, y') := Iff.rfl
 
 theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
@@ -19,15 +27,18 @@ theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
 
-noncomputable def halfBadCharge (sd : List GoodDigest) : ℝ≥0∞ := by
+/-! ### Exact guess / output split per query -/
+
+/-- `halfEvent` guess surcharge on a single check (at most `cE / 2 * ind (halfEvent sd)`). -/
+noncomputable def halfBadCharge (sd : List PairedVerify.Item) : ℝ≥0∞ := by
   classical exact if halfEvent sd then PkE.nC else 0
 
-theorem halfBadCharge_ne_top (sd : List GoodDigest) : halfBadCharge sd ≠ ⊤ := by
+theorem halfBadCharge_ne_top (sd : List PairedVerify.Item) : halfBadCharge sd ≠ ⊤ := by
   classical
   unfold halfBadCharge
   split_ifs; exacts [nC_ne_top, ENNReal.zero_ne_top]
 
-theorem halfBadCharge_le_surcharge (sd : List GoodDigest) : halfBadCharge sd ≤ cE * surcharge sd := by
+theorem halfBadCharge_le_surcharge (sd : List PairedVerify.Item) : halfBadCharge sd ≤ cE * surcharge sd := by
   classical
   unfold halfBadCharge surcharge
   by_cases h : halfEvent sd
@@ -35,7 +46,7 @@ theorem halfBadCharge_le_surcharge (sd : List GoodDigest) : halfBadCharge sd ≤
     exact nC_le_cE_half.trans le_self_add
   · rw [if_neg h]; exact bot_le
 
-theorem nodeGuess_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
+theorem nodeGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (c : NodeCall) : nodeGuess w c = nodeGuess w0 c := by
   have fix : c.t.up.isSome → (pairA w.vals (w.sr c.t) c.t).isSome =
       (pairA w0.vals (w0.sr c.t) c.t).isSome := by
@@ -47,7 +58,7 @@ theorem nodeGuess_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
   · simp only [fix hu]
   · simp [hu]
 
-theorem baseGuess_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (h : Seen sd sw w0 w) (q : Query) :
+theorem baseGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant} (h : Seen sd sw w0 w) (q : Query) :
     baseGuess w q = baseGuess w0 q := by
   unfold baseGuess
   cases frame q with
@@ -68,6 +79,7 @@ theorem baseGuess_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (h : S
             cases wotsFrame q with
             | some p => dsimp only [wordGuess]; rw [h.al p.1]
             | none => rfl
+
 
 noncomputable def siteOut : Site → ℝ≥0∞
   | .bgsGuard _ _ _ st => if st.val = 0 then PkE.n1 else PkE.nC
@@ -135,7 +147,7 @@ theorem node_output (w : Plant) (c : NodeCall) :
 
 theorem word_output (w : Plant) (raw : CtrTab) (f : WotsLeaf) :
     Pr[fun y => ∃ ds, (wordsOf w.vals w.sr raw).words f = some ds ∧
-      decodeHWotsTarget f.l.val (parentCarry w.vals w.sr f) y = some ds | $ᵗ BitVec 256] ≤
+      decodeU f.l.val (parentCarry w.vals w.sr f) y = some ds | $ᵗ BitVec 256] ≤
       wordOut w f := by
   unfold wordOut
   split

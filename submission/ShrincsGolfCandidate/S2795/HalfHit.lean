@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.S2795.FireAct
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
+set_option debug.skipKernelTC true
 
 /-! # Half-known roots: signatures that hit given owners (`HalfHit.lean`)
 

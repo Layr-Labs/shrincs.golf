@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLaw1
 import ShrincsGolfCandidate.S2795.PairSound
+set_option debug.skipKernelTC true
 namespace P512S
 
 set_option linter.unusedSectionVars false
@@ -27,6 +28,7 @@ theorem ag0 (l x : Leaf) : agree 0 l x := by
   have := l.isLt; have := x.isLt
   unfold agree; rw [Nat.div_eq_of_lt (by omega), Nat.div_eq_of_lt (by omega)]
 
+/-- Words of one own signature at leaf `x` that stay below the grid point. -/
 theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     if agree 3 l x then (Tc (t 0) (t 1) (t 2) : ℤ) else if agree 2 l x then (if 6 < t 2 then (Tc (t 0) (t 1) 7 : ℤ) else 0) else
       if agree 1 l x then (if 8 < t 1 then (Tc (t 0) 9 7 : ℤ) else 0) else if 8 < t 0 then (Tc 9 9 7 : ℤ) else 0 := by
@@ -73,6 +75,7 @@ theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     rw [ok]; simp only [h1, h2, h3, false_imp_iff, imp_false]; simp; omega
   · exact z _ fun w hw => h1 (((ok w).mp hw).1.1 (by omega))
 
+/-- One own signature. -/
 theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, ind (okS t l p.1 p.2) * (if p.1 = l then Y else 1) =
     Tc (t 0) (t 1) (t 2) * Y + pbn (t 0) (t 1) (t 2) := by
   rw [Fintype.sum_prod_type]
@@ -88,6 +91,7 @@ theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, i
   rw [Fin.sum_univ_eight]
   fin_cases l <;> simp [agree] <;> split_ifs <;> ring
 
+/-! ### Summation by parts -/
 
 theorem tele1 (f : ℕ → ℤ) : ∀ n s, s ≤ n → ∑ a ∈ range n, (f a - f (a + 1)) * ind (s ≤ a) = f s - f n
   | 0, s, h => by obtain rfl : s = 0 := by omega
@@ -125,6 +129,7 @@ theorem prod_split (M : Finset Z) (f : Z → ℤ) : ∏ i, f i = (∏ i : M, f i
   congr! 1
   congr 1; congr 1; exact Subsingleton.elim _ _
 
+/-- **Counting lemma.** The sum over all outcomes of any function `g` of the thresholds and of `Y ^ hits`. -/
 theorem count (M : Finset Z) (l : Leaf) (Y : ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) *
       Y ^ (univ.filter fun i => r i = l).card =

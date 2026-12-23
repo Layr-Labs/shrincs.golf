@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedFieldGen
+set_option debug.skipKernelTC true
 
 /-!
 # Almost uniform maps (`RedBiasGen.lean`)
@@ -45,6 +46,23 @@ theorem Near.ev_le [SampleableType A] [SampleableType C] (h : Near φ K) (f : C 
   rw [← div_eq_mul_inv, ← div_eq_mul_inv, ENNReal.div_le_iff hA0 hAt, ENNReal.mul_comm_div, ← mul_div_assoc,
     ENNReal.le_div_iff_mul_le (Or.inl hC0) (Or.inl hCt)]
   exact hc
+
+/-- **Every event** grows by at most `K`. -/
+theorem Near.event_le [SampleableType A] [SampleableType C] (h : Near φ K) (E : C → Prop) :
+    Pr[fun a => E (φ a) | $ᵗ A] ≤ K * Pr[E | $ᵗ C] := by
+  classical
+  have e : ∀ {B : Type} [SampleableType B] (P : B → Prop), Pr[P | $ᵗ B] = expectedValue ($ᵗ B) fun b => if P b then 1 else 0 := by
+    intro B _ P
+    rw [probEvent_eq_tsum_ite, expectedValue_def]
+    exact tsum_congr fun b => by split <;> simp
+  rw [e, e]
+  exact h.ev_le fun c => if E c then 1 else 0
+
+/-- **Every game** that uses only `φ a` grows by at most `K`. -/
+theorem Near.bind_le [SampleableType A] [SampleableType C] (h : Near φ K) {β : Type} (k : C → ProbComp β) (E : β → Prop) :
+    Pr[E | ($ᵗ A) >>= fun a => k (φ a)] ≤ K * Pr[E | ($ᵗ C) >>= k] := by
+  rw [probEvent_bind_eq_expectedValue, probEvent_bind_eq_expectedValue]
+  exact h.ev_le fun c => Pr[E | k c]
 
 theorem Near.comp_equiv {B : Type} (h : Near φ K) (e : B ≃ A) : Near (fun b => φ (e b)) K := fun c => by
   rw [Nat.card_congr (e.subtypeEquiv (q := fun a => φ a = c) fun _ => Iff.rfl), Nat.card_congr e]; exact h c

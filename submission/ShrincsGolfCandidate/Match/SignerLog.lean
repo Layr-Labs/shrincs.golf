@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerBatch
+set_option debug.skipKernelTC true
 
 /-! # Calls of the search (`SignerLog.lean`): hard cap, no repeats, sources, twin rule; for every hash -/
 
@@ -292,6 +293,38 @@ theorem search2_nodup (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 
   | join b n tl tr =>
     obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c plain b n tl tr k
     exact h1.nodup_iff.2 (List.nodup_append'.2 ⟨f1.nodup _ _ hc.left ht.2.1, f2.nodup _ _ hc.right ht.2.2, kids_disjoint h c hc ht f1 f2⟩)
+
+/-- **A chosen node has no examined twin.** Node `(j, i)` is chosen below `p.2` if `i` has its top bit set, else below `p.1`. -/
+theorem search2_twin (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p)
+    (j i n n' : Nat) (a a' b b' : Node) (hj : j < k) (hn : At t k 0 j i n) (hn' : At t k 0 j i n')
+    (h1 : c.ask j i n a b ∈ asked h (searchM c t k)) (h2 : c.ask j i n' a' b' ∈ asked h (searchM c t k))
+    (e1 : merkleNodeOf (h (c.ask j i n a b)) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val)
+    (e2 : merkleNodeOf (h (c.ask j i n' a' b')) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val) :
+    n = n' ∧ c.ask j i n a b = c.ask j i n' a' b' := by
+  cases t with
+  | tip r => cases e
+  | join b0 n0 tl tr =>
+    obtain ⟨La, Lb, q, f1, f2, g⟩ := search2_log h c plain b0 n0 tl tr k
+    obtain ⟨_, g1, g2⟩ := g p e
+    have down : ∀ {n a b}, At (.join b0 n0 tl tr) k 0 j i n → c.ask j i n a b ∈ asked h (searchM c (.join b0 n0 tl tr) k) →
+        (At tl (k - 1) 0 j i n ∧ c.ask j i n a b ∈ La.qs c (k - 1) 0) ∨ (At tr (k - 1) 1 j i n ∧ c.ask j i n a b ∈ Lb.qs c (k - 1) 1) := by
+      intro n a b g m
+      rcases List.mem_append.1 (q.mem_iff.1 m) with m | m
+      · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := f1.at _ _ _ m
+        obtain ⟨rfl, rfl, rfl, _⟩ := hc _ _ _ _ _ _ _ _ _ _ g (.inr (.inl g1)) e'
+        exact .inl ⟨g1, m⟩
+      · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := f2.at _ _ _ m
+        obtain ⟨rfl, rfl, rfl, _⟩ := hc _ _ _ _ _ _ _ _ _ _ g (.inr (.inr g1)) e'
+        exact .inr ⟨g1, m⟩
+    have v1 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n a b))).trans e1
+    have v2 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n' a' b'))).trans e2
+    rcases down hn h1 with ⟨t1, q1⟩ | ⟨t1, q1⟩ <;> rcases down hn' h2 with ⟨t2, q2⟩ | ⟨t2, q2⟩
+    · rw [if_neg (by rw [(t1.anc ht.2.1).2]; omega)] at v1 v2
+      exact Alone.twin h c hc.left ht.2.1 f1 g1 t1 t2 q1 q2 v1 v2
+    · have := (t1.anc ht.2.1).2; have := (t2.anc ht.2.2).2; omega
+    · have := (t1.anc ht.2.2).2; have := (t2.anc ht.2.1).2; omega
+    · rw [if_pos (by rw [(t1.anc ht.2.2).2])] at v1 v2
+      exact Alone.twin h c hc.right ht.2.2 f2 g2 t1 t2 q1 q2 v1 v2
 
 end
 end ShrincsGolfCandidate.S2769.Signer

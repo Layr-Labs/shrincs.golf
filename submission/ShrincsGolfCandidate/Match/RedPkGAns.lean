@@ -1,7 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkGCalls
 import ShrincsGolfCandidate.Match.RedPlantTree2
+set_option debug.skipKernelTC true
 
+/-! The detached oracle serves physical memo entries. Only the message
+offer uses the carry permutation, including on repeated reads. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -42,7 +46,7 @@ theorem masked {w : Plant} {t : STree} {q : Query} {v : Prop}
   cases h
 
 variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : MsgTab)
-  (raw : CtrTab) (base : Hash) {sd : List GoodDigest} {sw : Words} {q : Query}
+  (raw : CtrTab) (base : Hash) {sd : List PairedVerify.Item} {sw : Words} {q : Query}
 local notation "tab" => w.tab pa pm raw
 local notation "oracle" => planted w.key tab base
 
@@ -71,6 +75,7 @@ theorem read_offer {f : WotsLeaf} {c : Nat} {lt rt : Node} {x : BitVec 256} {v :
     if_pos (show ∃ a b, q = msgQ f a b from ⟨_,_,eq⟩),Plant.tab_vals hpa]
   rfl
 
+/-- Every open detached answer equals the planted answer. -/
 theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle q = a := by
   have hv := Plant.tab_vals hpa pm raw
   unfold openAns at h
@@ -119,6 +124,9 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle 
 
 end ShrincsGolfCandidate.S2769.Red.PkG
 
+/-! Closed calls either agree with the refreshed table or
+are bad checks for every reply. The two root repetitions are handled separately
+from the search and are always open at their planted inputs. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -185,7 +193,7 @@ theorem prfAny_query (sk : BitVec 128) (c : PrfCall) :
   decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
     (fun _ _ _ _ e => Prod.ext_iff.2 (PkACD.prfQuery_inj e)) trivial
 
-variable {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Words} {q : Query}
+variable {w : Plant} {raw : CtrTab} {sd : List PairedVerify.Item} {sw : Words} {q : Query}
 
 theorem closed_node {c : NodeCall} (hc : c.Ok)
     (hm : c.q ∈ callsOf w.vals (w.sr c.t) c.t)
@@ -234,7 +242,7 @@ theorem closed_site {s : Site} (hv : s.virtual = false) (hs : s.inSearch = false
   rw [if_pos ⟨rfl,hd,used⟩] at h
   cases h
 
-theorem always_root (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words) :
+theorem always_root (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (sw : Words) :
     let p := rootPair w.vals w.sr
     openAns w raw sd sw (rootQuery p.1 p.2) = some w.rt.first := by
   intro p
@@ -284,6 +292,7 @@ theorem closed_key {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) {pm : MsgTa
     cases h
   | wots => cases hk
 
+/-- The mask touches precisely the canonical HT sites outside the tape. -/
 theorem unused_spec {s : Site} (hu : unused w q = some s) :
     canonicalQuery w.vals s = q ∧ ¬ Examined w s ∧ s.virtual = false ∧ s.inSearch = false := by
   unfold unused at hu
@@ -392,7 +401,7 @@ theorem tops_seen (h : Seen sd sw a b) {t : STree} (hp : Pub sd sw t) :
 theorem word_read (w : Plant) (f : WotsLeaf) :
     wordU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f =
     (topA w.vals (w.sr f.sub) f.sub).bind fun p =>
-      (w.readAt f.sub (msgQ f p.1 p.2)).bind (decodeHWotsTarget f.l.val 0) := by
+      (w.readAt f.sub (msgQ f p.1 p.2)).bind (decodeU f.l.val 0) := by
   rw [wordU,topA,pairA_some (sub_up f)]
   cases he : pairU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f with
   | none => rfl

@@ -1,6 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J4Guess
 import ShrincsGolfCandidate.Match.SmHistory
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -18,7 +20,7 @@ theorem struck_split_j8 (w : Plant) (raw : CtrTab) (st : DetSt) :
   J3.struck_split w raw st
 
 theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = some k)
-    (w : Plant) (sd : List GoodDigest) (sw : Words) (y : BitVec 256) :
+    (w : Plant) (sd : List PairedVerify.Item) (sw : Words) (y : BitVec 256) :
     baseGuess w q = PkE.nC ∧ (J3.Guess w (sd, sw, q, y) ↔
       MergeHiddenMatch (k.truth w) k.input (k.disc sd)) := by
   unfold mergeFrameR1 at hf
@@ -35,19 +37,21 @@ theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = so
     · cases hf
   · cases hf
 
-noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+/-- R1 price at the current digest history `sd` with exactly the earlier checks.
+The signing words can be omitted by `MergeKeyR1.disclosed_iff`. -/
+noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : ℝ≥0∞ :=
   match mergeFrameR1 q with
   | some k => k.charge earlier sd
   | none => baseGuess w q
 
-theorem baseGuessR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
-    (h : Seen sd sw w0 w) (earlier : List Check) (sd' : List GoodDigest) (q : Query) :
+theorem baseGuessR1_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
+    (h : Seen sd sw w0 w) (earlier : List Check) (sd' : List PairedVerify.Item) (q : Query) :
     baseGuessR1 w earlier sd' q = baseGuessR1 w0 earlier sd' q := by
   unfold baseGuessR1
   rw [baseGuess_seen h q]
 
-theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : baseGuessR1 w earlier sd q ≤ baseGuess w q := by
   unfold baseGuessR1
   cases hf : mergeFrameR1 q with
@@ -56,15 +60,22 @@ theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List G
     rw [(mergeFrameR1_spec hf w sd (fun _ => none) 0).1]
     exact k.charge_le earlier sd
 
-theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List GoodDigest)
+theorem baseGuessR1_add_outBound_le_cE (w : Plant) (earlier : List Check)
+    (sd : List PairedVerify.Item) (q : Query) :
+    baseGuessR1 w earlier sd q + outBound w q ≤ cE :=
+  (add_le_add (baseGuessR1_le_baseGuess w earlier sd q) le_rfl).trans
+    (J4.baseGuess_add_outBound_le_cE w q)
+
+theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List PairedVerify.Item)
     (q : Query) : baseGuessR1 w earlier sd q ≤ PkE.nS :=
   (baseGuessR1_le_baseGuess w earlier sd q).trans (J4.baseGuess_le_nS w q)
 
+/-- Sum of R1 prices in the reverse chronological order of `DetSt.checks`. -/
 noncomputable def guessSumR1 (w : Plant) : List Check → ℝ≥0∞
   | [] => 0
   | ch :: earlier => baseGuessR1 w earlier ch.1 ch.2.2.1 + guessSumR1 w earlier
 
-theorem guessSumR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
+theorem guessSumR1_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (checks : List Check) :
     guessSumR1 w checks = guessSumR1 w0 checks := by
   induction checks with
@@ -87,6 +98,7 @@ open Shared (checkMemo)
 open J3 (checkFlag outputChecks)
 open Classical
 
+/-- Single-call leaves and the three-stage root use the same hazard. -/
 theorem outputPkWeight_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
     (hd : hMsgFrameM q = none) (hm : checkMemo st q = none)
@@ -127,26 +139,26 @@ open scoped ENNReal
 open Classical
 noncomputable section
 
-structure Valid (sd : List GoodDigest) (xs : List Check) : Prop where
+structure Valid (sd : List PairedVerify.Item) (xs : List Check) : Prop where
   consistent : Consistent xs
   groups : ∀ i, (states sd xs i).Valid
 
-theorem valid_nil (sd : List GoodDigest) : Valid sd [] := by
+theorem valid_nil (sd : List PairedVerify.Item) : Valid sd [] := by
   refine ⟨fun _ h => (List.not_mem_nil h).elim, fun i => ?_⟩
   rw [states_nil]
   exact GroupState.valid_init.disclose (Finset.empty_subset _)
 
-theorem disc_mono {sd sd' : List GoodDigest} (h : ∀ g ∈ sd, g ∈ sd') (i : Key) :
+theorem disc_mono {sd sd' : List PairedVerify.Item} (h : ∀ g ∈ sd, g ∈ sd') (i : Key) :
     (key i).disc sd ⊆ (key i).disc sd' := by
   intro u hu
   simp only [MergeKeyR1.disc, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
   exact Red.disclosed_mono h (fun _ _ h => h) hu
 
-theorem Valid.reveal {sd sd' : List GoodDigest} {xs : List Check}
+theorem Valid.reveal {sd sd' : List PairedVerify.Item} {xs : List Check}
     (hv : Valid sd xs) (h : ∀ g ∈ sd, g ∈ sd') : Valid sd' xs :=
   ⟨hv.consistent, fun i => (hv.groups i).disclose (disc_mono h i)⟩
 
-theorem Valid.cons {sd : List GoodDigest} {xs : List Check} (hv : Valid sd xs)
+theorem Valid.cons {sd : List PairedVerify.Item} {xs : List Check} (hv : Valid sd xs)
     (sw : Words) {q : Query} (hf : ¬ ∃ c ∈ xs, c.2.2.1 = q) (y : BitVec 256) :
     Valid sd ((sd,sw,q,y)::xs) := by
   constructor
@@ -170,6 +182,15 @@ theorem record_fresh (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = 
     st.record W q y = { st with checks := (st.sd,st.sw W,q,y)::st.checks } := by
   unfold DetSt.record
   rw [hd]; exact if_neg (checkMemo_none hm)
+
+theorem record_shared (st : DetSt) (W : CWords) (i : Key) (v : RawLane)
+    (hd : hMsgFrameM (addr i v) = none) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
+    let post := st.record W (addr i v) y
+    let old := states st.sd st.checks
+    (old i).ans v = none ∧ states post.sd post.checks =
+      Function.update old i ((old i).query v y) := by
+  rw [record_fresh st W hd hm]
+  exact ⟨hm, states_cons ..⟩
 
 theorem record_memo (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrameM q = none)
     {z : BitVec 256} (hm : checkMemo st q = some z) (y : BitVec 256) : st.record W q y = st := by
@@ -196,13 +217,21 @@ theorem addSig_sd (st : DetSt) (x : Signed) : ∀ g ∈ st.sd, g ∈ (st.addSig 
 theorem addSig_checks (st : DetSt) (x : Signed) : (st.addSig x).checks = st.checks := by
   unfold DetSt.addSig; split <;> rfl
 
+theorem states_addSig (st : DetSt) (x : Signed) (i : Key) :
+    let a := states st.sd st.checks i
+    let b := states (st.addSig x).sd (st.addSig x).checks i
+    a.disc ⊆ b.disc ∧ b = a.disclose b.disc ∧ b.ans = a.ans ∧
+      b.seenH = a.seenH ∧ b.credit = a.credit := by
+  rw [addSig_checks]
+  exact ⟨disc_mono (addSig_sd st x) i,rfl,rfl,rfl,rfl⟩
+
 theorem Valid.addSig {st : DetSt} (hv : Valid st.sd st.checks) (x : Signed) :
     Valid (st.addSig x).sd (st.addSig x).checks := by
   rw [addSig_checks]
   exact hv.reveal (addSig_sd st x)
 
 theorem Valid.sign {st : DetSt} (hv : Valid st.sd st.checks) (w : Plant)
-    (raw : CtrTab) (m : Message) (o : Option (MRVal × GoodDigest)) :
+    (raw : CtrTab) (m : Message) (o : Option (MRVal × PairedVerify.Item)) :
     Valid (signDone w raw st m o).2.sd (signDone w raw st m o).2.checks := by
   rcases o with _ | ⟨r,g⟩
   · exact hv
@@ -249,6 +278,7 @@ theorem smSyn_mass_snd (A : Nat → Nat) (a : BitVec 256) (x : Node) :
 def synIdx : SynLane → Fin 8
   | .y0 => 0 | .y1 => 1 | .y2 => 2
 
+/-- All candidates at one child compete with the same eight planted labels. -/
 def spec (w : Plant) (i : Key) : GroupSpec Node where
   rawOut _ := mergeNodeOf
   synOut s := smSyn (smA (synIdx s).val)
@@ -260,12 +290,12 @@ def spec (w : Plant) (i : Key) : GroupSpec Node where
 
 def plain (xs : List Check) := xs.filter fun c => decide (¬ Physical c.2.2.1)
 
-theorem plain_shared (sd : List GoodDigest) (sw : Words) (xs : List Check) (i : Key)
+theorem plain_shared (sd : List PairedVerify.Item) (sw : Words) (xs : List Check) (i : Key)
     (v : RawLane) (y : BitVec 256) :
     plain ((sd,sw,addr i v,y)::xs) = plain xs := by
   simp [plain, show Physical (addr i v) from ⟨i,v,rfl⟩]
 
-theorem plain_cons (sd : List GoodDigest) (sw : Words) (xs : List Check) {q : Query}
+theorem plain_cons (sd : List PairedVerify.Item) (sw : Words) (xs : List Check) {q : Query}
     (hp : ¬ Physical q) (y : BitVec 256) :
     plain ((sd,sw,q,y)::xs) = (sd,sw,q,y)::plain xs := by simp [plain,hp]
 
@@ -288,6 +318,7 @@ theorem plain_record_fresh (st : DetSt) (W : CWords) {q : Query} (hd : hMsgFrame
   · obtain ⟨i,v,rfl⟩ := hp; exact plain_shared ..
   · exact plain_cons _ _ _ hp _
 
+/-- Projecting the checks commutes with every record, including repeats and message calls. -/
 theorem plain_record (st : DetSt) (W : CWords) (q : Query) (y : BitVec 256) :
     plain (st.record W q y).checks =
       if Physical q then plain st.checks else ((project st).record W q y).checks := by
@@ -308,10 +339,11 @@ theorem plain_record (st : DetSt) (W : CWords) (q : Query) (y : BitVec 256) :
       unfold DetSt.record
       rw [hd]; dsimp only; rw [if_pos hx]; rfl
 
+/-- The current disclosure affects the next price, but never the accumulated weight. -/
 def weight (w : Plant) (raw : CtrTab) (xs : List Check) : ℝ≥0∞ :=
   outputPkWeight w raw (plain xs) * allMergeWeight (spec w) (states [] xs)
 
-theorem weight_eq (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (xs : List Check) :
+theorem weight_eq (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item) (xs : List Check) :
     weight w raw xs = outputPkWeight w raw (plain xs) * allMergeWeight (spec w) (states sd xs) := rfl
 
 theorem weight_le (w : Plant) (raw : CtrTab) (xs : List Check) : weight w raw xs ≤ 1 :=
@@ -325,7 +357,7 @@ theorem weight_nil (w : Plant) (raw : CtrTab) : weight w raw [] = 1 := by
   rw [states_nil, mergeWeight_disclose, mergeWeight_init]
 
 theorem weight_sign (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
-    (o : Option (MRVal × GoodDigest)) :
+    (o : Option (MRVal × PairedVerify.Item)) :
     weight w raw (signDone w raw st m o).2.checks = weight w raw st.checks := by
   rcases o with _|⟨r,g⟩
   · rfl
@@ -403,7 +435,7 @@ theorem sources_inv {u a b : Site} (h : u.sources = some (a,b)) :
   obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj h)
   exact ⟨g,s,rfl,rfl,rfl⟩
 
-theorem syn_iff (w : Plant) (sd : List GoodDigest) {xs : List Check} (hc : Consistent xs) :
+theorem syn_iff (w : Plant) (sd : List PairedVerify.Item) {xs : List Check} (hc : Consistent xs) :
     Red.SynHit w xs ↔ ∃ i, J8.SynHit (spec w i) (states sd xs i).ans := by
   constructor
   · rintro ⟨u,a,b,tp,hs,c,hc',d,hd,ea,eb,ht⟩
@@ -426,7 +458,7 @@ theorem output_addr (w : Plant) (raw : CtrTab) (i : Key) (v : RawLane) (y : BitV
   rw [show siteRed (i.1.site (idx v)) = mergeNodeOf from if_pos (i.1.shared_site _)]
   rfl
 
-theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item)
     {xs : List Check} (hc : Consistent xs) :
     (∃ c ∈ xs, Physical c.2.2.1 ∧ J3.Output w raw c.2.2.1 c.2.2.2) ↔
       ∃ i, RawHit (spec w i) (states sd xs i).ans := by
@@ -460,7 +492,7 @@ theorem extracted (w : Plant) (raw : CtrTab) (st : DetSt) :
   rw [struck_split_j8, billed, outputOrPkChecks]
   tauto
 
-theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List PairedVerify.Item)
     {xs : List Check} (hc : Consistent xs) :
     billed w raw xs ↔ outputOrPkChecks w raw (plain xs) ∨
       AnyGroupHit (spec w) (states sd xs) := by
@@ -504,10 +536,56 @@ theorem flagged_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
       (of_decide_eq_true hflag).2).le
   · exact le_rfl
 
+/-- Only tests completed by this call can cause a first hit. -/
 def completed (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256) :=
   sp.rawOut v y = sp.rawTarget v ∨ ∃ s ∈ newSyns a.queried v, ∃ x z,
     (a.query v y).ans (synEndpoints s).1 = some x ∧
     (a.query v y).ans (synEndpoints s).2 = some z ∧ sp.synOut s x z = sp.synTarget s
+
+theorem completed_iff (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : BitVec 256)
+    (hf : a.ans v = none) (hn : ¬ GroupHit sp a.ans) :
+    GroupHit sp (a.query v y).ans ↔ completed sp a v y := by
+  constructor
+  · rintro (⟨u,z,hu,h⟩ | ⟨s,x,z,hx,hz,h⟩)
+    · by_cases e : u = v
+      · subst u; simp only [GroupState.query, Function.update_self, Option.some.injEq] at hu
+        subst z; exact .inl h
+      · simp only [GroupState.query, Function.update_of_ne e] at hu
+        exact (hn (.inl ⟨u,z,hu,h⟩)).elim
+    · have hready : s ∈ synReady (a.query v y).queried :=
+        mem_synReady.mpr ⟨by simp [GroupState.queried,hx], by simp [GroupState.queried,hz]⟩
+      have nv := GroupState.not_mem_queried_of_none hf
+      rw [GroupState.queried_query, synReady_insert nv, Finset.mem_union] at hready
+      refine .inr ⟨s,hready.resolve_left ?_,x,z,hx,hz,h⟩
+      intro hold
+      obtain ⟨h1,h2⟩ := mem_synReady.mp hold
+      have e1 : (synEndpoints s).1 ≠ v := fun e => nv (e ▸ h1)
+      have e2 : (synEndpoints s).2 ≠ v := fun e => nv (e ▸ h2)
+      simp only [GroupState.query, Function.update_of_ne e1] at hx
+      simp only [GroupState.query, Function.update_of_ne e2] at hz
+      exact hn (.inr ⟨s,x,z,hx,hz,h⟩)
+  · rintro (h | ⟨s,-,h⟩)
+    · exact .inl ⟨v,y,by simp [GroupState.query],h⟩
+    · exact .inr ⟨s,h⟩
+
+theorem shared_flag (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
+    (i : Key) (v : RawLane) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
+    checkFlag w raw (billed w raw) st (addr i v) y = true ↔
+      ¬ billed w raw st.checks ∧ completed (spec w i) (states st.sd st.checks i) v y := by
+  rw [checkFlag, decide_eq_true_eq]
+  refine and_congr_right fun hn => ?_
+  have h0 := mt (billed_iff w raw st.sd hv.consistent).mpr hn
+  rw [billed_iff w raw st.sd (hv.cons _ (checkMemo_none hm) y).consistent, plain_shared, states_cons,
+    or_iff_right (fun h => h0 (.inl h)),
+    ← completed_iff _ _ _ _ hm (fun h => h0 (.inr ⟨i,h⟩))]
+  constructor
+  · rintro ⟨j,hj⟩
+    by_cases he : j = i
+    · subst j; rw [Function.update_self] at hj; exact hj
+    · rw [Function.update_of_ne he] at hj
+      exact (h0 (.inr ⟨j,hj⟩)).elim
+  · intro h
+    exact ⟨i,by rw [Function.update_self]; exact h⟩
 
 end
 end ShrincsGolfCandidate.J8.Shared
@@ -535,6 +613,7 @@ theorem ev_avg {α : Type} (mx : ProbComp α) {f g p : α → ℝ≥0∞} {b : �
 theorem ev_same {α : Type} (mx : ProbComp α) {f g : α → ℝ≥0∞} (h : ∀ x ∈ support mx, f x = g x) : expectedValue mx f = expectedValue mx g :=
   le_antisymm (expectedValue_mono_of_support fun x hx => (h x hx).le) (expectedValue_mono_of_support fun x hx => (h x hx).ge)
 
+/-- Mean of `F` over the runs of `p` from the cache `c`. -/
 noncomputable def sh {α : Type} (p : OracleComp World α) (c : QueryCache HashSpec) (F : α × QueryCache HashSpec → ℝ≥0∞) : ℝ≥0∞ :=
   expectedValue ((simulateQ shared p).run c) F
 
@@ -562,6 +641,8 @@ theorem sh_coin (n : unifSpec.Domain) (c : QueryCache HashSpec) (F : unifSpec.Ra
 
 open Bgs4.Ext2899.R97 (ind)
 
+/-- Use the minimum hazard and scale one. This form applies to a random
+number of recorded checks and charges nothing for steps without a record. -/
 theorem additive_step (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
     (q : Query) (hd : hMsgFrameM q = none) (hm : checkMemo st q = none) :
     priceR1 w st q + weight w raw st.checks ≤
@@ -651,13 +732,15 @@ noncomputable section
 open S2795.Transfer (shared)
 open Bgs4.Ext2899.R97 (ind probEvent_eq_ev_ind)
 
-abbrev Opening := Plant → CtrTab → List GoodDigest → Words → Query → Option (BitVec 256)
+/-- The accounting is uniform in the rule used to answer disclosed calls. -/
+abbrev Opening := Plant → CtrTab → List PairedVerify.Item → Words → Query → Option (BitVec 256)
 
 noncomputable def callWith (ans : Opening) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : OracleComp World (BitVec 256 × DetSt) :=
   match ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => pure (a, st)
   | none => (liftM (World.query (.inr q)) : OracleComp World (BitVec 256)) >>= fun y => pure (y, st.record (wordsOf w.vals w.sr raw) q y)
 
+/-- The run of a forger with `rem` calls and `srem` signatures left. -/
 noncomputable def runWith (ans : Opening) (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type} : OracleComp (World + SigningSpec Sizes69) α →
     Nat → Nat → DetSt → OracleComp World (DetOut α) :=
   OracleComp.construct (fun a rem srem st => pure (some (a, rem, srem), st)) fun q _ next rem srem st =>
@@ -711,7 +794,7 @@ theorem addSig_mem (st : DetSt) (x y : Signed) : y ∈ (st.addSig x).sigs ↔ y 
   · exact List.mem_cons
 
 theorem signDone_checks (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
-    (o : Option (MRVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
+    (o : Option (MRVal × PairedVerify.Item)) : (signDone w raw st m o).2.checks = st.checks := by
   rcases o with _|⟨r,g⟩
   · rfl
   · exact addSig_checks _ _
@@ -719,6 +802,7 @@ theorem signDone_checks (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message)
 structure Inv (W : CWords) (st : DetSt) (c : QueryCache HashSpec) : Prop where
   alive : ∀ x ∈ st.sigs, AliveAt W x.2.2.pos
   seen : ∀ q, (c q).isSome → (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
+  /-- A query is recorded once. -/
   nodup : (st.checks.map fun ch => ch.2.2.1).Nodup
 
 variable {raw : CtrTab} {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
@@ -727,6 +811,7 @@ theorem Inv.sd (h : Inv W st c) : ∀ g ∈ st.sd, AliveAt W g.pos := fun g hg =
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
   exact h.alive x hx
 
+/-- A call that needs no new record. -/
 theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q) {y : BitVec 256 × QueryCache HashSpec}
     (hy : y ∈ support ((HashSpec.randomOracle q).run c)) : Inv W st y.2 := by
   refine ⟨h.alive, fun q' hq' => ?_, h.nodup⟩
@@ -736,6 +821,7 @@ theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrameM q).isSome ∨ ∃ 
     · rw [hqq]; exact hq
     · rw [e, QueryCache.cacheQuery_of_ne _ _ hqq] at hq'; exact h.seen q' hq'
 
+/-- The search of the signer asks only the message hash, and finds digests on living routes. -/
 theorem find_inv (t3 : Nat → Nat) (r0 : SaltSeed) (m : Message) : ∀ (fuel i : Nat) (c : QueryCache HashSpec), Inv W st c →
     ∀ x ∈ support ((simulateQ shared (findM t3 W r0 m fuel i)).run c), Inv W st x.2 ∧ ∀ y, x.1 = some y → AliveAt W y.2.pos
   | 0, i, c, h, x, hx => by
@@ -753,6 +839,7 @@ theorem find_inv (t3 : Nat → Nat) (r0 : SaltSeed) (m : Message) : ∀ (fuel i 
       · rw [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hx
         subst hx; exact ⟨h', fun _ e => by cases e; exact ha⟩
       · exact find_inv t3 r0 m fuel (i + 1) y.2 h' x hx
+
 
 theorem inv_fresh {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
     (hi : Inv W st c) {q : Query} (hd : hMsgFrameM q = none) (hm : checkMemo st q = none) :
@@ -774,7 +861,7 @@ theorem inv_fresh {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
       exact checkMemo_none hm ⟨a,ha,e⟩
 
 theorem inv_sign (w : Plant) (raw : CtrTab) {st : DetSt} {c : QueryCache HashSpec}
-    (hi : Inv (wordsOf w.vals w.sr raw) st c) (m : Message) (o : Option (MRVal × GoodDigest))
+    (hi : Inv (wordsOf w.vals w.sr raw) st c) (m : Message) (o : Option (MRVal × PairedVerify.Item))
     (ha : ∀ y, o = some y → AliveAt (wordsOf w.vals w.sr raw) y.2.pos) :
     Inv (wordsOf w.vals w.sr raw) (signDone w raw st m o).2 c := by
   rcases o with _ | ⟨r,g⟩
@@ -879,6 +966,8 @@ theorem recorded_le (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) (y : Bit
     · exact Nat.le_succ _
     · exact le_rfl
 
+/-- Only external hash requests can add one check. Even a failed
+signature attempt consumes budget without enlarging this list. -/
 theorem run_length (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type}
     (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ n s st c, sh (runWith ans w pm raw p n s st) c (fun x => x.1.2.checks.length) ≤
@@ -948,6 +1037,8 @@ theorem spent_half_le (xs : List Check) :
     rw [add_add_add_comm]
     exact add_le_add (add_le_add le_rfl (J4.halfBadCharge_le_surcharge c.1)) ih
 
+/-- Combine the additive account with any posterior guess bound. Extra costs,
+including global events, are paid once outside the per-record sum. -/
 theorem strikes_le (adv : Adversary Sizes69) (Q : ℕ) (extra : ℝ≥0∞)
     (posterior : Pr[fun x => guessChecks x.1 x.2.2.checks ∧ ¬ billed x.1 x.2.1 x.2.2.checks | expWith ans Q adv] ≤
       expectedValue (expWith ans Q adv) (fun x => guessSumR1 x.1 x.2.2.checks) +

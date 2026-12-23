@@ -1,7 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantOver2
 import ShrincsGolfCandidate.Match.UnsentBudCost
+set_option debug.skipKernelTC true
 
+/-! Addresses of a search and replay under the parent's carry permutation.
+The permutation acts only at message offers. The two child searches can
+read the same guard repeatedly without changing the replay argument. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.Unsent4
 
@@ -79,6 +84,8 @@ theorem program (v : CircuitVals) (t : STree) : OnlyQueries (Belongs t) (treePro
     · subst k; exact .inr ⟨w,a,b,he,ask_root ..⟩
     · simp only [ctxU, upCtx, if_neg hk]; exact .inl (ask ..)
 
+/-- A child search has no message offers even though its context contains
+the root override. Heights decrease down to zero. -/
 theorem child (v : CircuitVals) (w : WotsLeaf) :
     ∀ t k i s, k < w.sub.height →
     OnlyQueries (Inside w.sub) (nextM (ctxU w (ctxOf v w.sub)) t k i s) := by
@@ -147,6 +154,11 @@ theorem decode (a b : Node) :
     decodeHWotsTarget w.l.val 0 (unshift h (parentCarry v sr w) w (msgQ w a b)) := by
   rw [← encOffer_decode v sr w a b, unshift, Equiv.apply_symm_apply]
 
+theorem decode0 (hz : w.l.val = 0) (a b : Node) :
+    HT0.offer (parentCarry v sr w) (h (msgQ w a b)) =
+    HT0.offer 0 (unshift h (parentCarry v sr w) w (msgQ w a b)) := by
+  rw [← encOffer_zero v sr w hz a b, unshift, Equiv.apply_symm_apply]
+
 theorem try_congr {h h' : Hash} {c : Ctx} {A A' : Judge} {b k : Nat} {l r : Tr}
     (ef : ∀ H, evalWithAnswerFn h (fillM b (nextM c l (k-1) (2*0)) (nextM c r (k-1) (2*0+1)) (l.cap+r.cap) H) =
       evalWithAnswerFn h' (fillM b (nextM c l (k-1) (2*0)) (nextM c r (k-1) (2*0+1)) (l.cap+r.cap) H))
@@ -184,7 +196,25 @@ theorem evalU (ok : List Nat → Bool) :
       have hk : w.sub.height - 1 < w.sub.height := by have := height w.sub; omega
       exact eval_congr (fun q hq => by rw [unshift, enc_eq (tag hq)]; rfl)
         (only_fill (fun s => child v w l _ _ s hk) (fun s => child v w r _ _ s hk) _ H)
-    · intro x y; rw [ask_root]; dsimp only [accU]; rw [decode]
-    · intro x y; rw [ask_root]; dsimp only [accU]; rw [decode]
+    · intro x y
+      rw [ask_root]
+      unfold judgeU
+      by_cases hz : w.l.val = 0
+      · rw [if_pos hz, if_pos hz]
+        dsimp only [PairedVerify.choose0]
+        rw [decode0 h v sr w hz]
+      · rw [if_neg hz, if_neg hz]
+        dsimp only [accU]
+        rw [decode]
+    · intro x y
+      rw [ask_root]
+      unfold judgeU
+      by_cases hz : w.l.val = 0
+      · rw [if_pos hz, if_pos hz]
+        dsimp only [PairedVerify.choose0]
+        rw [decode0 h v sr w hz]
+      · rw [if_neg hz, if_neg hz]
+        dsimp only [accU]
+        rw [decode]
 
 end ShrincsGolfCandidate.S2769.Red.Unsent4

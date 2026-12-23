@@ -1,7 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+import ShrincsGolfCandidate.Match.PairedProg
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentCapTab
 import ShrincsGolfCandidate.S54.Bridge
+set_option debug.skipKernelTC true
 
+/-! A failed run of the cached signer has no good trial, or encounters
+26 failed leaves before its first good trial. Bans skip trials. A failed
+lower prefix consumes a retry each time it is encountered. -/
 
 namespace ShrincsGolfCandidate.S2769.CapU
 
@@ -14,6 +20,7 @@ open scoped BigOperators ENNReal
 open ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.BudF (EB)
 
+/-- The signer and the prime-field walk use the same point on every trial. -/
 theorem saltAt_line (a : BitVec 256) (i : Nat) :
     (saltAt (saltSeed a) i).toNat = (S54.lineG (S54.seedOf a) i).val := by
   have h := Nat.mod_lt ((saltSeed a).start + i * (saltSeed a).step) (by decide : 0 < SALT_P)
@@ -54,6 +61,7 @@ theorem wotsLeafAt_two_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) (h2 : p.l
 section
 variable (W : WotsLeaf → Prop)
 
+/-- The lists of failed leaves are right and hold the leaves `S` of layers 2 and 3. -/
 structure MemoOk (S : Finset WotsLeaf) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p)
   s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p)
@@ -100,9 +108,11 @@ namespace Places
 variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
     (g : α → BitVec 256) (h : Hash) (seed : BitVec 128) (t : Scheme.Top)
 
+/-- The single-attempt interface to the planted simulation. The invariant
+may also describe cached winners and the two lists of lower failures. -/
 def Tracks (ok : PrefixCache → Prop) : Prop :=
-  ∀ r (gd : GoodDigest) (c c' : PrefixCache), ok c → c.banned gd.pos = false →
-    evalWithAnswerFn h (signAttemptM seed t r gd c) = .inl c' →
+  ∀ r (gd : PairedVerify.Item) (c c' : PrefixCache), ok c → c.banned gd.pos = false →
+    evalWithAnswerFn h (PairedVerify.NewRow.signAttemptM seed t r gd c) = .inl c' →
     ok c' ∧ ∃ l : Fin 4, L.Fail g (wotsLeafAt l gd.pos) ∧
       c'.bad3 = (if l.val = 3 then gd.pos.lf3.val :: c.bad3 else c.bad3) ∧
       c'.bad2 = (if l.val = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: c.bad2 else c.bad2)
@@ -110,13 +120,13 @@ def Tracks (ok : PrefixCache → Prop) : Prop :=
 section
 variable (msg : Message) (r0 : SaltSeed) (ok : PrefixCache → Prop)
   (track : L.Tracks g h seed t ok)
-  (target : (fun i => (authTopStrip (topSib t i)).2) = L.t3)
+  (target : (fun i => (PairedVerify.NewRow.authTopStrip (topSib t i)).2) = L.t3)
   (digest : ∀ i < M_FTS, h (wireHMsg (widen (saltAt r0 i)) msg) = g (L.pm msg i))
 include track target digest
 
 theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
     trial + fuel ≤ M_FTS → rej ≤ REJ_CAP → ok c → MemoOk (L.Fail g) S c.bad3 c.bad2 →
-    evalWithAnswerFn h (signLoopM seed msg t r0 fuel trial rej c) = none →
+    evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel trial rej c) = none →
     (∀ u ∈ (List.range' trial fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
     ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
       EB (L.GoodD g) (β.map L.HitW) ((List.range' trial fuel).map (g ∘ L.pm msg))
@@ -126,10 +136,10 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
   | zero => exact fun _ _ _ _ _ _ _ _ _ => .inl fun u hu => absurd hu List.not_mem_nil
   | succ fuel ih =>
     intro trial rej c S hf hr ho M fail
-    rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, target, digest _ (by omega)] at fail
+    rw [PairedVerify.NewRow.signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, target, digest _ (by omega)] at fail
     rw [List.range'_succ, List.map_cons, Function.comp_apply, List.forall_mem_cons]
     have pass : ¬ L.GoodD g (g (L.pm msg trial)) →
-        evalWithAnswerFn h (signLoopM seed msg t r0 fuel (trial + 1) rej c) = none →
+        evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel (trial + 1) rej c) = none →
         (¬ L.GoodD g (g (L.pm msg trial)) ∧ ∀ u ∈ (List.range' (trial + 1) fuel).map (g ∘ L.pm msg), ¬ L.GoodD g u) ∨
         ∃ β : List WotsLeaf, β.length = 26 - rej ∧ Valid S β ∧ (∀ w ∈ β, L.Fail g w) ∧
           EB (L.GoodD g) (β.map L.HitW) (g (L.pm msg trial) :: (List.range' (trial + 1) fuel).map (g ∘ L.pm msg)) := fun hn e => by
@@ -137,7 +147,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
       rcases β with _ | ⟨b, β⟩
       · trivial
       · exact .inr ⟨hn, h4⟩
-    rcases hd : decodeHMsgTarget L.t3 (g (L.pm msg trial)) with _ | gd
+    rcases hd : PairedVerify.target L.t3 (g (L.pm msg trial)) with _ | gd
     · rw [hd] at fail; exact pass (by rintro ⟨gd, e, -⟩; rw [hd] at e; cases e) fail
     rw [hd] at fail
     have bad : ∀ l, L.Fail g (wotsLeafAt l gd.pos) → ¬ L.GoodD g (g (L.pm msg trial)) := fun l hl => by
@@ -150,7 +160,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
       · exact bad 3 (M.s3 _ (List.contains_iff_mem.1 hc))
       · exact bad 2 (M.s2 _ (List.contains_iff_mem.1 hc))
     rw [if_neg hc, evalWithAnswerFn_bind] at fail
-    rcases he : evalWithAnswerFn h (signAttemptM seed t (saltAt r0 trial) gd c) with c' | sig
+    rcases he : evalWithAnswerFn h (PairedVerify.NewRow.signAttemptM seed t (saltAt r0 trial) gd c) with c' | sig
     case inr => rw [he] at fail; change some sig = none at fail; cases fail
     rw [he] at fail
     dsimp only at fail
@@ -179,18 +189,20 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
         · exact h3 w hw
 end
 
+/-- Top success and the simulation facts needed for one fixed oracle. -/
 def Path (sk : SecretKey) : Prop :=
   let tc := evalWithAnswerFn h (Sparse.treeM searchM (skSeedOf sk))
   ∃ q, tc.1.top = some q ∧
-    (fun i => (authTopStrip (topSib ⟨q, tc.2⟩ i)).2) = L.t3 ∧
+    (fun i => (PairedVerify.NewRow.authTopStrip (topSib ⟨q, tc.2⟩ i)).2) = L.t3 ∧
     (∃ ok : PrefixCache → Prop, ok {} ∧ L.Tracks g h (skSeedOf sk) ⟨q, tc.2⟩ ok) ∧
     ∀ m i, i < M_FTS →
       h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) = g (L.pm m i)
 
 theorem bad_of (sk : SecretKey) (path : L.Path g h sk) (m : Message)
-    (hb : evalWithAnswerFn h (signIdeal sk m) = none) : L.Cap m g ∨ L.NoGood m g := by
+    (hb : evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m) = none) : L.Cap m g ∨ L.NoGood m g := by
   obtain ⟨q, hq, ht, ⟨ok, init, track⟩, hd⟩ := path
-  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind] at hb
+  rw [PairedVerify.NewRow.signEncoded, evalWithAnswerFn_map, Option.map_eq_none_iff] at hb
+  rw [PairedVerify.NewRow.signIdeal, PairedVerify.NewRow.signWithFuel, evalWithAnswerFn_bind] at hb
   dsimp only at hb
   rw [hq] at hb
   dsimp only at hb

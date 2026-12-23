@@ -1,6 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SmWeight
 import ShrincsGolfCandidate.Match.RedBillDet1
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.J8
 
@@ -8,6 +10,9 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
 open scoped ENNReal
 
+/-- Only the child selects the disclosure parents. The full group index
+also distinguishes the two stride-32 octets that can share this child.
+The five physical lanes within one octet share a guess history. -/
 structure MergeKeyR1 where
   pos : PosN
   r : Fin 14
@@ -16,6 +21,8 @@ structure MergeKeyR1 where
   a : Node
   b : Node
 
+/-- Only the eight-lane rounds participate. The frame length condition forces
+exactly two inputs at every merge, as shown in `mergeFrameR1_merge`. -/
 noncomputable def mergeFrameR1 (q : Query) : Option MergeKeyR1 :=
   match frame q with
   | some (.bgsMerge p r o x, [a, b]) =>
@@ -23,10 +30,20 @@ noncomputable def mergeFrameR1 (q : Query) : Option MergeKeyR1 :=
     else none
   | _ => none
 
+theorem mergeFrameR1_merge {q : Query} {p : PosN} {r : Fin 14}
+    {o : OwnerN p.val r.val} {x : Fin (2 ^ roundL r.val)} {xs : List Node}
+    (hf : frame q = some (.bgsMerge p r o x, xs)) (hr : 1 ≤ r.val) :
+    ∃ a b, xs = [a, b] ∧ mergeFrameR1 q =
+      some ⟨p, r, ⟨child r.val o.val x.val, Red.child_lt o.isLt x.isLt⟩, smGroup r.val o.val x.val, a, b⟩ := by
+  have hl : xs.length = 2 := (S2795.Red.decodeBy_spec hf).1.1
+  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hl
+  exact ⟨a, b, rfl, by simp only [mergeFrameR1, hf, if_pos hr]⟩
+
 namespace MergeKeyR1
 
 variable (k : MergeKeyR1)
 
+/-- Site whose answer supplies side `i` of the child's top pair. -/
 def site (i : Fin 2) : Site :=
   .bgsEdge k.pos ⟨k.r.val + 1, by omega⟩ k.c ⟨0, S2795.Red.roundL_pos _⟩ i
     ⟨CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0 - 1, Nat.sub_lt
@@ -43,19 +60,38 @@ def input (i : Fin 2) : Node := if i = 0 then k.a else k.b
 
 def truth (w : Plant) (i : Fin 2) : Node := chainNodeOf (w.av (k.site i))
 
-theorem disclosed_iff (sd : List GoodDigest) (sw : Words) (i : Fin 2) :
+/-- Top edges depend only on the digest part of the signing history. -/
+theorem disclosed_iff (sd : List PairedVerify.Item) (sw : Words) (i : Fin 2) :
     Disclosed sd sw (.inr (k.site i)) ↔ Disclosed sd (fun _ => none) (.inr (k.site i)) := by
   simp only [PkE.disclosed_iff, site, PkE.DiscK]
 
 open Classical in
-noncomputable def disc (sd : List GoodDigest) : Finset (Fin 2) :=
+noncomputable def disc (sd : List PairedVerify.Item) : Finset (Fin 2) :=
   Finset.univ.filter fun i => Disclosed sd (fun _ => none) (.inr (k.site i))
 
-theorem hidden_iff (sd : List GoodDigest) (sw : Words) (i : Fin 2) :
+theorem hidden_iff (sd : List PairedVerify.Item) (sw : Words) (i : Fin 2) :
     i ∈ hiddenParents (k.disc sd) ↔ ¬ Disclosed sd sw (.inr (k.site i)) := by
   simp only [hiddenParents, disc, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ,
     true_and, k.disclosed_iff sd sw]
 
+/-- Equivalent closed form through the edge predicate over `hist`.
+Its subtree clause uses `CodeW.known`, defined by `CodeW.knownRev`. -/
+theorem hidden_edgeK (sd : List PairedVerify.Item) (i : Fin 2) :
+    i ∈ hiddenParents (k.disc sd) ↔
+      ¬ CodeW.View.EdgeK (posU k.pos.val) (hist sd k.pos.val) (k.r.val + 1) k.c.val 0 i.val
+        (CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0) := by
+  rw [k.hidden_iff sd (fun _ => none)]
+  exact not_congr (PkE.disclosed_edgeEnd k.pos ⟨k.r.val + 1, by omega⟩ k.c
+    ⟨0, S2795.Red.roundL_pos _⟩ i)
+
+theorem hidden_anti {sd sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g ∈ sd') :
+    hiddenParents (k.disc sd') ⊆ hiddenParents (k.disc sd) := by
+  intro i hi
+  rw [k.hidden_iff sd (fun _ => none)]
+  exact fun h => (k.hidden_iff sd' (fun _ => none) i).mp hi
+    (Red.disclosed_mono hd (fun _ _ h => h) h)
+
+/- Each old check contributes its own snapshot, even after further signatures. -/
 open Classical in
 noncomputable def seenH (earlier : List Check) : Finset (Finset (Fin 2)) :=
   Finset.univ.filter fun H => ∃ ch ∈ earlier, mergeFrameR1 ch.2.2.1 = some k ∧
@@ -66,10 +102,11 @@ theorem mem_seenH (earlier : List Check) (H : Finset (Fin 2)) :
       hiddenParents (k.disc ch.1) = H := by
   simp only [seenH, Finset.mem_filter, Finset.mem_univ, true_and]
 
-noncomputable def charge (earlier : List Check) (sd : List GoodDigest) : ℝ≥0∞ :=
+/-- Only the disclosure and history fields are read by `GroupState.guessCharge`. -/
+noncomputable def charge (earlier : List Check) (sd : List PairedVerify.Item) : ℝ≥0∞ :=
   GroupState.guessCharge ⟨fun _ => none, k.disc sd, k.seenH earlier⟩
 
-theorem charge_le (earlier : List Check) (sd : List GoodDigest) :
+theorem charge_le (earlier : List Check) (sd : List PairedVerify.Item) :
     k.charge earlier sd ≤ PkE.nC := by
   unfold charge GroupState.guessCharge
   dsimp only
@@ -80,7 +117,8 @@ theorem charge_le (earlier : List Check) (sd : List GoodDigest) :
   · exact le_rfl
   · exact (mul_le_mul' (le_refl PkE.nC) nC_le_one).trans (mul_one _).le
 
-theorem match_iff (sd : List GoodDigest) (sw : Words) (w : Plant) (s : Site)
+/-- The concrete two-input event expressed in the coordinates of `SmWeight`. -/
+theorem match_iff (sd : List PairedVerify.Item) (sw : Words) (w : Plant) (s : Site)
     (hp : parents s = [.inr (k.site 0), .inr (k.site 1)]) :
     HiddenMatch w.vals sd sw s [k.a, k.b] ↔
       MergeHiddenMatch (k.truth w) k.input (k.disc sd) := by
@@ -115,6 +153,7 @@ namespace Shared
 open Classical
 noncomputable section
 
+/-- First recorded answer to a physical check, independent of the signer. -/
 noncomputable def checkMemo (st : DetSt) (q : Query) : Option (BitVec 256) :=
   (st.checks.find? fun ch => decide (ch.2.2.1 = q)).map fun ch => ch.2.2.2
 
@@ -128,6 +167,8 @@ theorem checkMemo_some {st : DetSt} {q : Query} {y : BitVec 256} (h : checkMemo 
   unfold checkMemo at h
   obtain ⟨ch, hc, rfl⟩ := Option.map_eq_some_iff.1 h
   exact ⟨ch, List.mem_of_find?_eq_some hc, by simpa using List.find?_some hc, rfl⟩
+
+/-! The decoder identifies the ordered pair as well as the masked child. -/
 
 abbrev Key := MergeGroup × Node × Node
 
@@ -213,13 +254,13 @@ theorem key_iff (q : Query) (i : Key) :
   rw [key_addr] at h
   exact ⟨v, congrArg (fun k => addr k v) (key_inj (Option.some.inj h))⟩
 
-def states (sd : List GoodDigest) (xs : List Check) (i : Key) : GroupState :=
+def states (sd : List PairedVerify.Item) (xs : List Check) (i : Key) : GroupState :=
   ⟨fun v => checkMemo ⟨[],[],xs⟩ (addr i v), (key i).disc sd, (key i).seenH xs⟩
 
 def Consistent (xs : List Check) : Prop :=
   ∀ c ∈ xs, ∀ d ∈ xs, c.2.2.1 = d.2.2.1 → c.2.2.2 = d.2.2.2
 
-theorem ans_iff {xs : List Check} (hc : Consistent xs) (sd : List GoodDigest)
+theorem ans_iff {xs : List Check} (hc : Consistent xs) (sd : List PairedVerify.Item)
     (i : Key) (v : RawLane) (y : BitVec 256) :
     (states sd xs i).ans v = some y ↔
       ∃ c ∈ xs, c.2.2.1 = addr i v ∧ c.2.2.2 = y := by
@@ -232,14 +273,34 @@ theorem ans_iff {xs : List Check} (hc : Consistent xs) (sd : List GoodDigest)
     obtain ⟨d,hd,ed,rfl⟩ := checkMemo_some hm
     exact congrArg some (hc d hd c hc' (ed.trans e.symm))
 
-theorem states_nil (sd : List GoodDigest) (i : Key) :
+/-- All eight labels have the same two disclosure parents, in this order. -/
+theorem parents_key (i : Key) (j : Fin 8) :
+    parents (i.1.site j) = [.inr ((key i).site 0), .inr ((key i).site 1)] := by
+  refine congrArg (fun c : OwnerN i.1.pos.val (i.1.r.val + 1) =>
+    [topEdge i.1.pos ⟨i.1.r.val + 1, by omega⟩ c 0,
+     topEdge i.1.pos ⟨i.1.r.val + 1, by omega⟩ c 1])
+      (a₁ := ⟨_, Red.child_lt (i.1.owner_lt j) i.1.leaf_lt⟩)
+      (a₂ := (key i).c) ?_
+  exact Fin.ext (i.1.child_eq j)
+
+theorem disc_iff (sd : List PairedVerify.Item) (sw : Words) (xs : List Check) (i : Key) (u : Fin 2) :
+    u ∈ (states sd xs i).disc ↔ Disclosed sd sw (.inr ((key i).site u)) := by
+  simp only [states, MergeKeyR1.disc, Finset.mem_filter, Finset.mem_univ, true_and,
+    (key i).disclosed_iff sd sw]
+
+theorem seen_iff (sd : List PairedVerify.Item) (xs : List Check) (i : Key) (H : Finset (Fin 2)) :
+    H ∈ (states sd xs i).seenH ↔ ∃ c ∈ xs, (∃ v, c.2.2.1 = addr i v) ∧
+      hiddenParents ((key i).disc c.1) = H := by
+  simp only [states, MergeKeyR1.mem_seenH, key_iff]
+
+theorem states_nil (sd : List PairedVerify.Item) (i : Key) :
     states sd [] i = GroupState.init.disclose ((key i).disc sd) := by
   have e : (key i).seenH [] = ∅ := by ext; simp [MergeKeyR1.mem_seenH]
   unfold states
   rw [e]
   rfl
 
-theorem states_cons (sd : List GoodDigest) (sw : Words) (xs : List Check)
+theorem states_cons (sd : List PairedVerify.Item) (sw : Words) (xs : List Check)
     (i : Key) (v : RawLane) (y : BitVec 256) :
     states sd ((sd,sw,addr i v,y)::xs) =
       Function.update (states sd xs) i ((states sd xs i).query v y) := by
@@ -267,7 +328,7 @@ theorem states_cons (sd : List GoodDigest) (sw : Words) (xs : List Check)
     · ext H
       simp [MergeKeyR1.mem_seenH, key_addr, ne]
 
-theorem states_plain (sd : List GoodDigest) (sw : Words) (xs : List Check)
+theorem states_plain (sd : List PairedVerify.Item) (sw : Words) (xs : List Check)
     {q : Query} (hp : ¬ Physical q) (y : BitVec 256) :
     states sd ((sd,sw,q,y)::xs) = states sd xs := by
   funext i

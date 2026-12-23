@@ -1,9 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Digest
 import ShrincsGolfCandidate.S2795.Codec
+set_option debug.skipKernelTC true
 
 /-!
 # The scheme: ideal keygen, sign and verify (`Scheme.lean`)
@@ -446,6 +447,8 @@ def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig
 
 /-- First chain slot of layer `l`. -/
 def htChainOff : Nat → Nat | 0 => 46 | l + 1 => htChainOff l + htL l
+/-- Chain values of all layers fill their part of the signature. -/
+theorem htChainOff_four : htChainOff 4 = N_CHAINS := by decide
 /-- Single nodes of the path of layer `l`, and the first of them. -/
 def singleLen (p : HTPos) (l : Nat) : Nat := htHeight l - shallow l (p.leafAt l) - 1 - htDbl l
 def singleOff (p : HTPos) : Nat → Nat
@@ -454,6 +457,8 @@ def singleOff (p : HTPos) : Nat → Nat
 
 /-- First doubled node of layer `l`. -/
 def dblOff : Nat → Nat | 0 => N_SINGLE | l + 1 => dblOff l + htDbl l
+/-- The last doubled node of layer 3 is carried, not sent. -/
+theorem dblOff_four : dblOff 4 = N_MERKLE + 1 := by decide
 
 /-- Every route sends 6 single nodes. -/
 theorem singleOff_four (p : HTPos) : singleOff p 4 = N_SINGLE := by

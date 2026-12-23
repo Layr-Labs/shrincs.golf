@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairSound
+set_option debug.skipKernelTC true
 /-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false

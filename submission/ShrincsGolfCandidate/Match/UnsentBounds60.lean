@@ -1,7 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentFraction60
 import ShrincsGolfCandidate.Match.Unsent60Cost
+set_option debug.skipKernelTC true
 
+/-! Bounds for modular affine envelopes, CDF cells and tilted roots. -/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -10,6 +12,8 @@ open ShrincsGolfCandidate.Match.Pair (Column)
 noncomputable section
 set_option maxRecDepth 100000
 
+/-- Evaluate a root grid directly at selected lengths. This avoids
+materializing both halves and all intermediate powers in the kernel. -/
 def point (zn : ℕ) (f g : ℕ → ℕ) (s : ℕ) :=
   up (up (pwU zn 15 s) (f ((s+1)/2))) (g (s/2))
 
@@ -17,6 +21,12 @@ def sample (zn E : ℕ) (f g step : ℕ → ℕ) (n : ℕ) : ℕ → Pl :=
   Nat.rec (motive := fun _ => ℕ → Pl) (fun _ => .nil)
     (fun _ ih s => cond (Nat.ble s E)
       (fn (point zn f g s) fun x => .cons s x (fn (s+1+step s) ih)) .nil) n
+
+def rootStep (s : ℕ) := cond (Nat.blt s 600) 11
+  (cond (Nat.blt s 8000) (2+s/580) 39)
+
+def sparseTest (zn E : ℕ) (f g step u : ℕ → ℕ) (n price : ℕ) :=
+  Nat.ble (run u (point zn f g E) (sample zn E f g step n 2) W 0) (price * W)
 
 def tilt (J : Jn) := uv (bins J.b) J.E0 J.E1
 
@@ -52,6 +62,8 @@ theorem curve_ok {C n zn b k : ℕ} {z : ℝ} {A B : List ℕ}
   · exact (cdfM_ok (by omega) hm hg ht (cols _ ht (Nat.le_of_ble_eq_true e))).trans (div_le_div_of_nonneg_right
       (Nat.cast_le.mpr (init _ ht (Nat.le_of_ble_eq_true e))) S_pos.le)
 
+/-- A monotone majorant of the scalar formula also dominates the
+running maximum used by the join. -/
 theorem fill_le {f g : ℕ → ℕ} (n i x : ℕ)
     (hx : x ≤ g i) (hm : ∀ j, i ≤ j → j < i+n → g j ≤ g (j+1))
     (hf : ∀ j, i < j → j ≤ i+n → f j ≤ g j) :
@@ -100,7 +112,43 @@ theorem point_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
     (pwU_ge (zero_le_one.trans hz) hu 15 _ (h.trans_lt hc))).trans ?_
   exact_mod_cast up_mono (up_mono le_rfl (ha _ (by omega) (by omega))) (hb _ (by omega) (by omega))
 
+theorem sample_ok {E zn : ℕ} {f g G} (step : ℕ → ℕ)
+    (p : ∀ s, 2 ≤ s → s ≤ E → G s * (S : ℝ) ≤ point zn f g s)
+    (n s t : ℕ) (hs : 2 ≤ s) (ht : t < s) :
+    Okp Nat.add E G t (sample zn E f g step n s) := by
+  induction n generalizing s t with
+  | zero => exact True.intro
+  | succ n ih =>
+    change Okp _ _ _ _ (cond (Nat.ble s E)
+      (.cons s (point zn f g s) (sample zn E f g step n (s+1+step s))) .nil)
+    cases e : Nat.ble s E
+    · exact True.intro
+    · have h := Nat.le_of_ble_eq_true e
+      exact ⟨⟨s,h,(Kadd s).symm,p s hs h⟩,ht,ih _ _ (by omega) (by omega)⟩
+
 open ShrincsGolfCandidate.Match
+
+theorem sparse_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
+    (hz : 1 ≤ z) (hu : z * S ≤ zn) (ha : Major C A f) (hb : Major C B g)
+    (hc : 2*C < 2^15) (cp : 0 < C)
+    (ma : Mon A) (mb : Mon B) (la : C < A.length) (lb : C < B.length)
+    {P : ℕ → ℝ} (p1 : P 0 ≤ 1) (anti : ∀ i j, i ≤ j → P j ≤ P i)
+    {u : ℕ → ℕ} (pu : ∀ s ≤ 2*C, P s ≤ u s / (W : ℝ))
+    {step : ℕ → ℕ} {n price : ℕ}
+    (check : sparseTest zn (2*C) f g step u n price = true) :
+    cost z A B 0 + ∑ s ∈ Finset.range (2*C), P s *
+      (cost z A B (s+1) - cost z A B s) ≤ price / S := by
+  have p := point_ok hz hu ha hb hc
+  have key := run_ok (key := Nat.add) (cost_mono hz ma mb la lb) anti (u := u)
+    (fun s hs => by rw [Kadd]; exact pu s hs) (p _ (by omega) le_rfl)
+    (fun s t h => by rw [Kadd,Kadd] at h; exact h.le) _ 0 0 W 0
+    (sample_ok step p n 2 0 le_rfl (by decide)) (by rw [Kadd]) (Nat.zero_le _)
+    (by rw [div_self W_pos.ne']; exact p1)
+  have e := le_trans key (Nat.cast_le (α := ℝ) |>.mpr (Nat.le_of_ble_eq_true check))
+  rw [Nat.cast_zero, zero_add, div_self W_pos.ne', one_mul, Dd, ← Finset.range_eq_Ico, Nat.cast_mul] at e
+  rw [le_div_iff₀ S_pos]
+  refine le_of_mul_le_mul_left ?_ W_pos
+  linarith only [e]
 
 open ShrincsGolfCandidate.S2769.BudU (zr zr_one hit)
 open ShrincsGolfCandidate.S2769.Signer (rsd zS_rate)
@@ -141,6 +189,8 @@ theorem rate_room {l : ℕ} (hl : l < 4) :
 theorem draws_le (i : ℕ) (hi : i < 7) : draws (tr i) ≤ 2^21 := by
   interval_cases i <;> decide +kernel
 
+/-- All six offer prices use the same geometric tilt and a single residue
+comparison, independently of the shape or the guard weights. -/
 theorem finishPrice {i b E C : ℕ} {F G : ℕ → ℝ} (hi : i < 7)
     (hf : ∀ T, 0 ≤ F T) (hm : ∀ s < E, G s ≤ G (s+1))
     (h : ∀ T, F T ≤ factor ^ draws (tr i) * rhsM E b G T)

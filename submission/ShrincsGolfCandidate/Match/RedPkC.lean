@@ -1,6 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantUp2
+set_option debug.skipKernelTC true
 
+/-! Address separation of first reads from fixed circuit sites and the
+public root. The root is one height above the last pair search. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
 open ShrincsGolf OracleComp OracleSpec

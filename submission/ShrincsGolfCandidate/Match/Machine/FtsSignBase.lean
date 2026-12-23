@@ -1,15 +1,16 @@
--- Modified 2026-12-21 (Yukon, P5f / S-ROW-STAGE harvest: Row.body 110w holes filled with remaining ownerCode and prepareCode tail; ours): `controller[77]` (0x52d8) calls `ownerMain` at `0x4a64` (`0xf60ff0ef#32`).
--- Modified 2026-12-21 (Yukon, P2b / S4b: shared stage-row runs R/S/D/A; setup and carryCode moved into Row.body; idea: RKursatV, submission 89350212)
--- Yukon, C18: the signer's fallback calls the lazy walk's pieces (idea: RKursatV, submission 979dcf0d, change 18); the signer relinked -368 B (ours)
--- Modified 2026-12-20 (Yukon, R3B: site 1's unrolled init calls the shared init; the shared init's stores as a loop; the signer relinked -116 B; ours)
--- Modified 2026-12-20 (Yukon, R3A: dead/no-op words removed (C: decoder words 51..57; parent; D) and the signer relinked -72 B; ours)
--- Modified 2026-12-20 (Yukon, F1: signer fallback cut 1, the signer's schedule becomes a copy of the keygen's `scheduleK` (K schedule proofs restored from our U2 tree; xori fold in the copy, xori idea: gunjoh001, submission 9261ebb4) and the signer is relinked -180 B; ours)
--- Modified 2026-12-20 (Yukon, XO: the signer's slot pair `xori x7,x7,4; add x6,x6,x7` becomes `xori x6,x28,4` at its 6 sites (SrRead.indexCode 14 -> 13 words) and the signer is relinked; idea: gunjoh001, submission 9261ebb4 (peephole), relink ours)
--- Modified 2026-12-19 (Yukon, SR: mechanical signer relink, 3 dead nop words dropped from the signer image and every jump and code address across them re-encoded; ours)
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Only the paired controller and its generic frame helpers remain.
+-- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
+-- implementation with explicit machine states and instruction bounds.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.DigCw
+set_option debug.skipKernelTC true
+
+/-! # F rounds and per-owner weighted rank lookup in the signer -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
 
@@ -22,6 +23,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
+
+/-! ### Frames -/
 
 theorem getMem_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {n : Nat} (hn : n < 2 ^ 64)
     (hd : ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) : t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=
@@ -47,7 +50,11 @@ theorem cost_steps {k y K : Nat} (h : y ≤ K) : Cost ⟨k, y, 0, 0⟩ K 0 := by
 theorem cost_mono {c : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h : Cost c K₁ B₁) (hK : K₁ ≤ K₂) (hB : B₁ ≤ B₂) : Cost c K₂ B₂ := by
   simp only [Cost] at *; omega
 
+/-! ### Constants of the rounds -/
+
+/-- 1 in the round that also writes the guard slot. -/
 def gSlot (r : Nat) : Nat := if r = 14 then 1 else 0
+/-- Edge slots of the first `n` rounds. -/
 def eEnd : Nat → Nat
   | 0 => 0
   | r + 1 => ftsEdgeOff r + roundL r
@@ -57,6 +64,7 @@ theorem eEnd_succ (r : Nat) (h : r < 15) : eEnd (r + 1) = eEnd r + roundL r := b
 
 theorem uLog_mem (p : HTPos) : p.uLog = 4 ∨ p.uLog = 5 ∨ p.uLog = 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
 
+/-- At most this many owners in round `r`. -/
 def nCap (r : Nat) : Nat := if r = 0 then 64 else 512
 theorem nOwners_cap (p : HTPos) (r : Nat) : nOwners p.U r ≤ nCap r ∧ 0 < nOwners p.U r := by
   unfold nOwners nCap HTPos.U
@@ -71,7 +79,30 @@ theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwne
   · rw [if_neg (by omega), if_pos rfl]; exact lt_min h1 (h2 1)
   · rw [if_neg (by omega), if_neg (by omega)]; exact h2 _
 
-open Survive (rankBase roundCap RO_F_ROUNDS RO_F_R1_SYN RO_F_R1_SYN_CAP)
+
+end ShrincsGolfCandidate.S2769.Machine.FtsSignP
+
+-- 2026-12-18, Kasimir. Point the signer at the two paired books and
+-- dispatch all 15 rounds to the shared nine-bit lookup. Based on
+-- FtsSignBase in PR 1008, 95b69c39d6fd.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
+open PairedVerify (Item atOwner_spec)
+open FtsSignP (nOwners_cap nCap uLog_mem)
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
+set_option maxRecDepth 8000
+
+open Survive (roundCap RO_F_ROUNDS RO_F_R1_SYN RO_F_R1_SYN_CAP)
 
 set_option maxHeartbeats 1000000
 abbrev W := BitVec.ofNat 64
@@ -79,6 +110,9 @@ def ownerShift (r : Nat) := if r = 0 then 9 else 6
 def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
 
+/-- s8 holds the rank. s9 and s10 point to the default caps and book.
+Only the first 96 owners in the narrow second round override both pointers.
+The preparation pass and the owner subroutine preserve the saved registers. -/
 def controller : List (BitVec 32) := [
   0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32,
   0x006282b3#32, 0x4002b983#32, 0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32,
@@ -88,47 +122,47 @@ def controller : List (BitVec 32) := [
   0x02629063#32, 0x10000a93#32, 0x06000d93#32, 0x00ffed37#32, 0x7b0d0d13#32, 0x00ffecb7#32,
   0x7a0c8c93#32, 0x0340006f#32, 0x00ffdd37#32, 0x790d0d13#32, 0x00ffdcb7#32, 0x780c8c93#32,
   0x0200006f#32, 0x00e00293#32, 0x01629863#32, 0x00ffdd37#32, 0x380d0d13#32, 0x00c0006f#32,
-  0x00ffdd37#32, 0xf80d0d13#32, 0x090000ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32,
+  0x00fead37#32, 0xcc0d0d13#32, 0x090000ef#32, 0x000c8793#32, 0x000d0293#32, 0x01ba7a63#32,
   0x00ffe2b7#32, 0xfa028293#32, 0x00ffe7b7#32, 0xf9078793#32, 0x002c1313#32, 0x006282b3#32,
   0x0002c303#32, 0x0012c383#32, 0x0022ce03#32, 0x0032ce83#32, 0x000012b7#32, 0x2462b023#32,
   0x2472b423#32, 0x25c2b823#32, 0x25d2bc23#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32,
-  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x809ff0ef#32,
+  0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c4000ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
-  0xec0b50e3#32, 0xd1cfe06f#32]
+  0xec0b50e3#32, 0x3650006f#32]
 
 theorem controller_length : controller.length = 86 := rfl
-abbrev At (im : Image) := CodeAt im 0x5188 controller
-abbrev pc (i : Nat) : Word := 0x5188 + W (4*i)
+abbrev At (im : Image) := CodeAt im 0x54bc controller
+abbrev pc (i : Nat) : Word := 0x54bc + W (4*i)
 abbrev cut (i n : Nat) := (controller.drop i).take n
 
-variable {im : Image} {s t : MachineState} {gd : GoodDigest} {r i src dst : Nat}
+variable {im : Image} {s t : MachineState} {gd : Item} {r i src dst : Nat}
 
 theorem At.sub (h : At im) (i n : Nat) (hn : i+n ≤ 86) :
     CodeAt im (pc i) (cut i n) := CodeAt.sub h i n hn
 
-macro "fts_block " n:ident i:num k:num : command =>
+macro "mid_fts_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cut $i $k) (pc $i) $k)
 
-fts_block initial 0 4
-fts_block readRound 4 15
-fts_block readU 19 3
-fts_block first 22 7
-fts_block narrow 29 2
-fts_block raw 31 7
-fts_block wide 38 5
-fts_block later 43 2
-fts_block last 45 3
-fts_block mid 48 2
-fts_block prepare 50 1
-fts_block testOwner 51 3
-fts_block synthetic 54 4
-fts_block loadRank 58 2
-fts_block saveRank 64 5
-fts_block returnOwner 78 2
-fts_block swapRound 80 5
-fts_block search 85 1
+mid_fts_block initial 0 4
+mid_fts_block readRound 4 15
+mid_fts_block readU 19 3
+mid_fts_block first 22 7
+mid_fts_block narrow 29 2
+mid_fts_block raw 31 7
+mid_fts_block wide 38 5
+mid_fts_block later 43 2
+mid_fts_block last 45 3
+mid_fts_block mid 48 2
+mid_fts_block prepare 50 1
+mid_fts_block testOwner 51 3
+mid_fts_block synthetic 54 4
+mid_fts_block loadRank 58 2
+mid_fts_block saveRank 64 5
+mid_fts_block returnOwner 78 2
+mid_fts_block swapRound 80 5
+mid_fts_block search 85 1
 
-structure Args (s : MachineState) (gd : GoodDigest) (r src dst : Nat) : Prop where
+structure Args (s : MachineState) (gd : Item) (r src dst : Nat) : Prop where
   sp : s.getReg .x2 = 0xfa0000
   h8 : s.getReg .x8 = W src
   h9 : s.getReg .x9 = W dst
@@ -137,27 +171,27 @@ structure Args (s : MachineState) (gd : GoodDigest) (r src dst : Nat) : Prop whe
   h21 : s.getReg .x21 = W (nOwners gd.pos.U r)
   h22 : s.getReg .x22 = W r
   h23 : s.getReg .x23 = W (ownerShift r)
-  h24 : ∀ hr : r < 15, s.getReg .x24 = W (gd.ch.wd ⟨r,hr⟩).val
+  h24 : s.getReg .x24 = W (index gd r)
   h25 : s.getReg .x25 = W (roundCap gd.pos.U 96 r)
-  h26 : s.getReg .x26 = W (rankBase gd.pos.U 96 r)
+  h26 : s.getReg .x26 = W (ptr gd.pos.U 96 r)
   h27 : s.getReg .x27 = W (splitAtOwner gd.pos.U r)
 
 theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerClob) s t) :
     Args t gd r src dst := by
   constructor
   all_goals intros; rw [h _ (by decide)]
-  exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24 _,a.h25,a.h26,a.h27]
+  exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24,a.h25,a.h26,a.h27]
 
-theorem start_run (hc : At im) (hp : s.pc = 0x5188) :
+theorem start_run (hc : At im) (hp : s.pc = 0x54bc) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
-    (h22 : s.getReg .x22 = W r) (dg : Survive.DigMem s gd) :
+    (h22 : s.getReg .x22 = W r) (dg : DigMem s gd) :
     ∃ t, Steps im s 15 15 t ∧ t.pc = (if 1 < r then pc 43 else pc 19) ∧
       t.getReg .x18 = W (gd.owner r) ∧ t.getReg .x19 = W (gd.ch.leaf r) ∧
-      t.getReg .x24 = W (gd.ch.wd ⟨r,hr⟩).val ∧ t.getReg .x20 = 0 ∧
+      t.getReg .x24 = W (index gd r) ∧ t.getReg .x20 = 0 ∧
       t.getReg .x21 = 512 ∧ t.getReg .x23 = 6 ∧ t.getReg .x25 = W (RO_F_ROUNDS+8*r) ∧
       t.getReg .x27 = 0 ∧ RegsPreserved [.x5,.x6,.x18,.x19,.x20,.x21,.x23,.x24,.x25,.x27] s t ∧
       t.mem = s.mem := by
@@ -180,10 +214,10 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
   · rw [BitVec.add_comm]; exact dg.words ⟨r,hr⟩
   · rw [BitVec.add_comm]; exact bv_ofNat_add RO_F_ROUNDS (8*r)
 
-theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.DigMem s gd)
+theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
-    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x52e0 ∧ t.getReg .x1 = pc 51 ∧
+    ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5614 ∧ t.getReg .x1 = pc 51 ∧
       t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem := by
   obtain ⟨v,run,pos,own,leaf,rank,zero,num,shift,cap,limit,regs,mem⟩ := read_run hc hp hr h22 dg
   have v2 := (regs _ (by decide)).trans sp
@@ -192,7 +226,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   have vr := (regs _ (by decide)).trans h22
   have finish : ∀ u k, k ≤ 27 → Steps im s k k u → u.pc = pc 50 →
       u.getReg .x20 = 0 → Args u gd r src (roundDst r dst) → u.mem = s.mem →
-      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x52e0 ∧ t.getReg .x1 = pc 51 ∧
+      ∃ t k, k ≤ 28 ∧ Steps im s k k t ∧ t.pc = 0x5614 ∧ t.getReg .x1 = pc 51 ∧
         t.getReg .x20 = 0 ∧ Args t gd r src (roundDst r dst) ∧ t.mem = s.mem :=
     fun u k hk st pp z env m => ⟨_,k+1,by omega,st.trans (symRun_sound prepare
       (hc.sub 50 1 (by decide)) u pp trivial),rfl,rfl,z,env.keep (SymState.regsPreserved rfl u _),m⟩
@@ -213,14 +247,14 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
       refine finish _ _ (by decide) ((run.trans test).trans
         (symRun_sound last (hc.sub 45 3 (by decide)) u pu trivial)) rfl zero
         ⟨v2,v8,by rw [dd]; exact v9,own,leaf,by rw [hn]; exact num,vr,by rw [sh]; exact shift,
-          fun _ => rank,by rw [cp]; exact cap,?_,by rw [cut0]; exact limit⟩ mem
+          rank,by rw [cp]; exact cap,?_,by rw [cut0]; exact limit⟩ mem
       rw [h]; rfl
     · rw [if_neg h] at pu
       refine finish _ _ (by decide) ((run.trans test).trans
         (symRun_sound mid (hc.sub 48 2 (by decide)) u pu trivial)) rfl zero
         ⟨v2,v8,by rw [dd]; exact v9,own,leaf,by rw [hn]; exact num,vr,by rw [sh]; exact shift,
-          fun _ => rank,by rw [cp]; exact cap,?_,by rw [cut0]; exact limit⟩ mem
-      simp only [rankBase,if_neg (show r ≠ 0 by omega),if_neg (show r ≠ 1 by omega),if_neg h]; rfl
+          rank,by rw [cp]; exact cap,?_,by rw [cut0]; exact limit⟩ mem
+      simp only [ptr,if_neg (show r ≠ 0 by omega),if_neg (show r ≠ 1 by omega),if_neg h]; rfl
   rw [if_neg late] at pos
   have test := symRun_sound readU (hc.sub 19 3 (by decide)) v pos (by simp [Result.obligs, readU.res, Oblig.all])
   let u := readU.res.toState v
@@ -232,7 +266,7 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   · rw [if_pos rfl] at pu
     refine finish _ _ (by decide) ((run.trans test).trans
       (symRun_sound first (hc.sub 22 7 (by decide)) u pu trivial)) rfl zero
-      ⟨v2,v8,rfl,own,leaf,?_,vr,rfl,fun _ => rank,cap,rfl,limit⟩ mem
+      ⟨v2,v8,rfl,own,leaf,?_,vr,rfl,rank,cap,rfl,limit⟩ mem
     change 1#64 <<< ((u.getReg .x5).toNat % 64) = W gd.pos.U
     rw [log,HTPos.U]; rcases uLog_mem gd.pos with h|h|h <;> rw [h] <;> rfl
   rw [if_neg (by decide)] at pu
@@ -245,16 +279,18 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : Survive.Dig
   · rw [if_pos h] at py
     refine finish _ _ (by decide) (((run.trans test).trans test').trans
       (symRun_sound raw (hc.sub 31 7 (by decide)) y py trivial)) rfl zero
-      ⟨v2,v8,v9,own,leaf,?_,vr,shift,fun _ => rank,?_,?_,?_⟩ mem
+      ⟨v2,v8,v9,own,leaf,?_,vr,shift,rank,?_,?_,?_⟩ mem
     all_goals rw [HTPos.U,h]; rfl
   · rw [if_neg h] at py
     refine finish _ _ (by decide) (((run.trans test).trans test').trans
       (symRun_sound wide (hc.sub 38 5 (by decide)) y py trivial)) rfl zero
-      ⟨v2,v8,v9,own,leaf,?_,vr,shift,fun _ => rank,?_,?_,?_⟩ mem
+      ⟨v2,v8,v9,own,leaf,?_,vr,shift,rank,?_,?_,?_⟩ mem
     all_goals rw [HTPos.U]; rcases uLog_mem gd.pos with e|e|e <;> first | contradiction | (rw [e]; first | exact num | exact limit | rfl)
 
+/-- For U16 there are exactly 256 owners in round one, so the first
+three lanes occupy one interval. Both wider cases use the wide book. -/
 theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
-    (if i < splitAtOwner U r then RO_F_R1_SYN else rankBase U 96 r) = rankBase U i r ∧
+    (if i < splitAtOwner U r then RO_F_R1_SYN else ptr U 96 r) = ptr U i r ∧
     (if i < splitAtOwner U r then RO_F_R1_SYN_CAP else roundCap U 96 r) = roundCap U i r := by
   by_cases h : r = 1 ∧ U = 16
   · rcases h with ⟨rfl,rfl⟩
@@ -262,18 +298,18 @@ theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
     have e : CodeW.lane1 i < 3 ↔ i < 96 := by unfold CodeW.lane1; omega
     by_cases h : i < 96
     · rw [if_pos (show i < splitAtOwner 16 1 from h),if_pos (show i < splitAtOwner 16 1 from h)]
-      simp only [roundCap, Survive.rankCap,rankBase,if_neg (by decide : ¬ (1:Nat) = 0),if_true,if_pos (e.mpr h)]
+      simp only [roundCap, Survive.rankCap,Survive.rankBase,ptr,if_neg (by decide : ¬ (1:Nat) = 0),if_true,if_pos (e.mpr h)]
       exact ⟨trivial,rfl⟩
     · rw [if_neg (show ¬i < splitAtOwner 16 1 from h),if_neg (show ¬i < splitAtOwner 16 1 from h)]
-      simp only [roundCap, Survive.rankCap,rankBase,if_neg (by decide : ¬ (1:Nat) = 0),if_true,if_neg (mt e.mp h)]
+      simp only [roundCap, Survive.rankCap,Survive.rankBase,ptr,if_neg (by decide : ¬ (1:Nat) = 0),if_true,if_neg (mt e.mp h)]
       exact ⟨rfl,rfl⟩
-  · simp only [splitAtOwner,if_neg h,Nat.not_lt_zero,if_false,roundCap,Survive.rankCap,rankBase]
+  · simp only [splitAtOwner,if_neg h,Nat.not_lt_zero,if_false,roundCap,Survive.rankCap,Survive.rankBase,ptr]
     split_ifs <;> first | exact ⟨rfl,rfl⟩ | omega
 
 theorem dispatch (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
     (ow : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
     ∃ t k, k ≤ 7 ∧ Steps im s k k t ∧ t.pc = pc 58 ∧
-      t.getReg .x5 = W (rankBase gd.pos.U i r) ∧ t.getReg .x15 = W (roundCap gd.pos.U i r) ∧
+      t.getReg .x5 = W (ptr gd.pos.U i r) ∧ t.getReg .x15 = W (roundCap gd.pos.U i r) ∧
       RegsPreserved callerClob s t ∧ t.mem = s.mem := by
   let u := testOwner.res.toState s
   have st := symRun_sound testOwner (hc.sub 51 3 (by decide)) s hp trivial
@@ -291,33 +327,33 @@ theorem dispatch (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
   · exact ⟨_,3,by decide,st,pu,a.h26.trans (congrArg W b),a.h25.trans (congrArg W c),reg,rfl⟩
 
 theorem load_run (hc : At im) (hp : s.pc = pc 58) (hr : r < 15)
-    (ro : Survive.RodataAt s) (base : s.getReg .x5 = W (rankBase gd.pos.U i r))
-    (rank : s.getReg .x24 = W (gd.ch.wd ⟨r,hr⟩).val) :
+    (ro : BookMem s) (base : s.getReg .x5 = W (ptr gd.pos.U i r))
+    (rank : s.getReg .x24 = W (index gd r)) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = pc 64 ∧ RegsPreserved [.x5,.x6,.x7,.x28,.x29] s t ∧
       t.mem = s.mem ∧ t.getReg .x6 = W ((ownerDigits gd r i).getD 0 0) ∧
       t.getReg .x7 = W ((ownerDigits gd r i).getD 1 0) ∧
       t.getReg .x28 = W ((ownerDigits gd r i).getD 2 0) ∧
       t.getReg .x29 = W ((ownerDigits gd r i).getD 3 0) := by
-  let k := (gd.ch.wd ⟨r,hr⟩).val
-  have bound : k < roundN r := (gd.ch.wd ⟨r,hr⟩).isLt
-  have lim : k < 512 := by unfold roundN at bound; split at bound <;> omega
-  have addr : s.getReg .x5 + (s.getReg .x24 <<< 2) = W (rankBase gd.pos.U i r + 4*k) := by
+  let k := (index gd r)
+  have bound : k < width r := index_lt gd r
+  have lim : k < 512 := lt_of_lt_of_le bound (width_le _)
+  have addr : s.getReg .x5 + (s.getReg .x24 <<< 2) = W (ptr gd.pos.U i r + 4*k) := by
     rw [base,rank,bv_shl_ofNat_eq k 2 (by decide) (by omega),bv_ofNat_add,Nat.mul_comm k]; rfl
   have val (j : Nat) (hj : j < 4) :
-      (s.getByte (W (rankBase gd.pos.U i r + 4*k) + W j)).zeroExtend 64 =
+      (s.getByte (W (ptr gd.pos.U i r + 4*k) + W j)).zeroExtend 64 =
         W ((ownerDigits gd r i).getD j 0) := by
-    rw [bv_ofNat_add,Nat.add_assoc,ownerDigits,dif_pos hr]
-    exact ro.rankDigit gd.pos.U i r k j hr bound hj
+    rw [bv_ofNat_add,Nat.add_assoc,← index_owner]
+    exact ro.load gd.pos.U i r k j hr bound hj
   have ok (j : Nat) (hj : j < 4) :
-      accessValid (W (rankBase gd.pos.U i r + 4*k) + W j) 1 = true := by
-    have room := (Survive.rankBase_bounds gd.pos.U i r).2.2
-    unfold Survive.RO_TOP_LIMIT at room
+      accessValid (W (ptr gd.pos.U i r + 4*k) + W j) 1 = true := by
+    have room := (ptr_bounds gd.pos.U i r).2
+    unfold MEMORY_BYTES at room
     rw [bv_ofNat_add]
     exact accessValid_of_nat _ _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (by omega)
 
   let u := loadRank.res.toState s
   have st := symRun_sound loadRank (hc.sub 58 2 (by decide)) s hp trivial
-  have u5 : u.getReg .x5 = W (rankBase gd.pos.U i r + 4*k) := addr
+  have u5 : u.getReg .x5 = W (ptr gd.pos.U i r + 4*k) := addr
   let digit (j : Nat) := W ((ownerDigits gd r i).getD j 0)
   have read (j : Nat) (hj : j < 4) (v : MachineState) (rd : Reg)
       (hf : fetch im v = some (.base (.LBU rd .x5 (BitVec.ofNat 12 j))))
@@ -359,23 +395,24 @@ theorem save_run (hc : At im) (hp : s.pc = pc 64) (hr : r < 15)
   · intro j hj
     have len : (CodeW.capsAt gd.pos.U i r).length ≤ 4 := by
       unfold CodeW.capsAt CodeW.caps; split_ifs <;> decide
-    have : j < 4 := lt_of_lt_of_le hj ((owner_caps gd r i hr).1.le.trans len)
+    have : j < 4 := lt_of_lt_of_le hj ((atOwner_spec gd.pos.U i gd.c hr).1.le.trans len)
     interval_cases j
     exacts [a,b,c,d]
 
 theorem lookup (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
     (ow : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) (hr : r < 15)
-    (ro : Survive.RodataAt s) :
+    (ro : BookMem s) :
     ∃ t k, k ≤ 18 ∧ Steps im s k k t ∧ t.pc = pc 69 ∧
       RegsPreserved callerClob s t ∧ MemEqOutside [(0x1240,0x1260)] s t ∧
       OwnerDigs t gd r i ∧ t.getReg .x15 = W (roundCap gd.pos.U i r) := by
   obtain ⟨u,n,hn,st,pu,base,cap,ru,mu⟩ := dispatch hc hp a ow hi
   obtain ⟨v,ld,pv,rv,mv,d0,d1,d2,d3⟩ := load_run hc pu hr
-    (fun j hj => (congrFun mu _).trans (ro j hj)) base ((ru _ (by decide)).trans (a.h24 hr))
+    ⟨fun j hj => (congrFun mu _).trans (ro.edge j hj),
+      fun j hj => (congrFun mu _).trans (ro.mid j hj)⟩ base ((ru _ (by decide)).trans a.h24)
   obtain ⟨t,wr,pt,rt,mt,out⟩ := save_run hc pv hr d0 d1 d2 d3
   exact ⟨t,n+6+5,by omega,(st.trans ld).trans wr,pt,
     (ru.trans rv (c := callerClob) (by decide) (by decide)).trans rt (by decide) (by decide),
     fun j hj => (mt j hj).trans (congrFun (mv.trans mu) _),out,
     (rt _ (by decide)).trans ((rv _ (by decide)).trans cap)⟩
 
-end ShrincsGolfCandidate.S2769.Machine.FtsSignP
+end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

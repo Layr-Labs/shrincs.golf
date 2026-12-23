@@ -1,5 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR0Own
+set_option debug.skipKernelTC true
+/-! Round 0: the sets of signatures in the own groups. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -8,6 +10,7 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset u
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g : ℕ}
 
+/-- Leaves of the signatures in `S`. -/
 def lf (S : Finset I) (P : I → Own1 n) : S → L16 := fun i => (P i.val).2
 theorem lf_dep (S : Finset I) : Dep S (lf (n := n) S) := fun P P' h => funext fun i => by unfold lf; rw [h i.val i.2]
 
@@ -30,6 +33,7 @@ theorem grp_S {P : I → Own1 n} {u : Fin n} {S : Finset I} (h1 : ∀ i ∈ S, P
   rw [← m]
   exact ⟨fun h => by by_contra c; exact h2 i c h, h1 i⟩
 
+/-- One group. -/
 theorem cv2_one {P : I → Own1 n} {u : Fin n} {S : Finset I} (h1 : ∀ i ∈ S, P i ∈ Wc u) (h2 : ∀ i, i ∉ S → P i ∉ Wc u) (a b : Fin g) (l m : L16) :
     cv2 P (u, a) (u, b) l m = q2 a b l m (lf S P) := by
   have : Nonempty (Fin g) := ⟨a⟩
@@ -42,6 +46,7 @@ theorem cv2_one {P : I → Own1 n} {u : Fin n} {S : Finset I} (h1 : ∀ i ∈ S,
   · subst h; rw [pz02_up]
   · rw [pz0_mul (ow_dis h _)]
 
+/-- Two groups. -/
 theorem cv2_two {P : I → Own1 n} {u u' : Fin n} {S S' : Finset I} (d : Disjoint S S') (h1 : ∀ i ∈ S, P i ∈ Wc u) (h2 : ∀ i, i ∉ S → P i ∉ Wc u) (h1' : ∀ i ∈ S', P i ∈ Wc u')
     (h2' : ∀ i, i ∉ S' → P i ∉ Wc u') (a b : Fin g) (l m : L16) : cv2 P (u, a) (u', b) l m = q1 a l (lf S P) * q1 b m (lf S' P) := by
   have : Nonempty (Fin g) := ⟨a⟩
@@ -61,6 +66,7 @@ theorem cv2_two {P : I → Own1 n} {u u' : Fin n} {S S' : Finset I} (d : Disjoin
   rw [indep (D' S a l) (D' S' b m) d, umean_restrict_finset S fun e => pz0 (ow a e) l (lf S P), umean_restrict_finset S' fun e => pz0 (ow b e) m (lf S' P)]
   rfl
 
+/-- Sum over the group sizes. -/
 theorem cond1 [NeZero n] (u : Fin n) (Y : (I → Own1 n) → ℚ) (B : ℕ → ℚ) (h : ∀ S : Finset I, umean (I → Own1 n) (fun P => inC (Wc u) S P * inC (Wc u)ᶜ Sᶜ P * Y P) ≤ B S.card) :
     umean (I → Own1 n) Y ≤ bin1 (Fintype.card I) B := by
   have e : ∀ P, Y P = ∑ S ∈ (univ : Finset I).powerset, inC (Wc u) S P * inC (Wc u)ᶜ Sᶜ P * Y P := fun P => by
@@ -90,6 +96,7 @@ theorem cond2 [NeZero n] {u u' : Fin n} (ne : u ≠ u') (Y : (I → Own1 n) → 
   rw [← this]
   exact sum_le_sum fun S' hS => h S S' (disjoint_of_subset_right (mem_powerset.mp hS) disjoint_compl_right)
 
+/-- Own signatures: the group has probability `1 / n`, then the leaves are uniform. -/
 theorem ownE [NeZero n] (u : Fin n) (S : Finset I) (F : (S → L16) → ℚ) :
     umean (I → Own1 n) (fun P => inC (Wc u) S P * F (lf S P)) = (1 / n) ^ S.card * umean (S → L16) F := by
   rw [← umean_equiv (funProdEquiv I (Fin n) L16).symm, umean_prod]

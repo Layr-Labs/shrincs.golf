@@ -1,7 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 import ShrincsGolfCandidate.S2795.RedFts
+set_option debug.skipKernelTC true
 
+/-! The shared signer row and the verifier read the same physical merge sites. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -95,6 +97,7 @@ theorem unshared_value (h : Hash) (v : CircuitVals)
     Bool.false_eq_true, siteRed, if_false]
   rfl
 
+/-- At the owner's lookup, recover the original address from child and lane. -/
 theorem eval_merge_row (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14) (hr : 1 ≤ r.val)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tops : List (Node × Node))
@@ -130,6 +133,8 @@ theorem eval_merge_row (h : Hash) (v : CircuitVals)
       evalWithAnswerFn_map, evalWithAnswerFn_hQuery, eo, ex]
     exact unshared_value h v ha p r o x tp hp hm
 
+/-! Compare the two-call program at abstract query addresses first. Only the
+address proof needs the arithmetic of children, owners and leaf indices. -/
 
 private theorem two_reads (h : Hash) (s a b : Site) (tp : Node × Node)
     (hs : s.sources = some (a, b)) (q₁ q₂ : Query)

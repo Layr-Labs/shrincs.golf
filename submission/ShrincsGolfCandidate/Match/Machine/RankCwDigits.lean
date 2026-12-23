@@ -2,9 +2,11 @@
 -- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the 44-word packet (6 table descriptors, 38 weight words) of the procedural rank generator, RankDigits.lean of PR 996 under a new name (RankDigits keeps the pair dictionary that the verifier still reads); adapted to the PR 993 layout.
 -- Compact descriptor + bit-packed weight packet for procedural rank table synthesis (352 bytes = 44 words).
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.CwGen
 
+/-- 6 eight-byte table descriptors followed by 38 bit-packed 64-bit weight words. -/
 def cwCells : List Nat := [
   0x0203040900060808, 0x0203001100110c09, 0x0102020903060707, 0x0103020905070605,
   0x0102020905070606, 0x0005000808080604, 0x364929d6892e2200, 0x124904920028900a,

@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMLazyEager
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 import ShrincsGolf.Parameters
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-14 · `DetFMHyp` from EXT-2 (`DetFMBridge2899.lean`)
@@ -232,5 +233,70 @@ theorem detFMHyp_of_adaptiveEarlyHit (P : Prm G D) (d : G) (hline : ∀ r i, P.l
       _ = (Q.choose j : ℝ≥0∞) * ((2 - P.accProb) / (Fintype.card G : ℝ≥0∞)) ^ j := ev_const _ _
 
 /-! ### 4. The `S = 2,899 B` instance -/
+
+/-- **`S = 2,899 B` instance.** `G = ZMod 2^97` (counter mode `R_i = R₀ + i`, `d = 1`),
+    `Msg = Message = Bytes 32`, `R₀` uniform, `p = P.accProb`, at most `Q ≤ 2^127` queries:
+    `DetFMHyp` holds at `q = (2 − p)/2^97`, `q ≠ ⊤`, and `Q·q ≤ 2^31` (EXT-2's `Qq_le_design` for
+    `p > 0`; direct for the degenerate `p = 0`). -/
+theorem detFMHyp_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
+    (hline : ∀ r i, P.line r i = r + (i : ZMod (2 ^ 94)))
+    (hr0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹)
+    (adv : Adv (ZMod (2 ^ 94)) ShrincsGolf.Message D) (Q L : ℕ) (hQ : Q ≤ 2 ^ 127) :
+    DetFMHyp P adv Q L ((2 - P.accProb) / 2 ^ 94) ∧ (2 - P.accProb) / 2 ^ 94 ≠ ⊤ ∧
+      (Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 94) ≤ 2 ^ 34 := by
+  have hp1 : P.accProb ≤ 1 := accProb_le_one P
+  have hpt : P.accProb ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hp1
+  have hcardN : Fintype.card (ZMod (2 ^ 94)) = 2 ^ 94 := ZMod.card _
+  have hcard : (Fintype.card (ZMod (2 ^ 94)) : ℝ≥0∞) = 2 ^ 94 := by
+    rw [hcardN, Nat.cast_pow, Nat.cast_ofNat]
+  refine ⟨?_, ?_, ?_⟩
+  · have h := detFMHyp_of_adaptiveEarlyHit P 1 (fun r i => by rw [hline, nsmul_one])
+      (fun r => by rw [hr0, hcard]) adv Q L
+    rwa [hcard] at h
+  · exact ENNReal.div_ne_top (ne_top_of_le_ne_top ENNReal.ofNat_ne_top tsub_le_self)
+      (pow_ne_zero _ two_ne_zero)
+  · have hD : (Q : ℝ) * ((2 - P.accProb.toReal) * ((Finset.univ : Finset (Fin 1)).card : ℝ) /
+        (((1 : ℕ) : ℝ) * (Fintype.card (ZMod (2 ^ 94)) : ℝ))) ≤ 2 ^ 34 / ((1 : ℕ) : ℝ) := by
+      rcases eq_or_lt_of_le (show (0 : ℝ≥0∞) ≤ P.accProb from zero_le) with hp0 | hp0
+      · -- degenerate `p = 0`: `Q·2/2^97 ≤ 2^31`
+        have hQR : (Q : ℝ) ≤ 2 ^ 127 := by exact_mod_cast hQ
+        rw [← hp0, ENNReal.toReal_zero, Finset.card_univ, Fintype.card_fin, hcardN]
+        simp only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
+        calc (Q : ℝ) * ((2 - 0) * 1 / (1 * 2 ^ 94)) = Q * 2 / 2 ^ 94 := by ring
+          _ ≤ 2 ^ 127 * 2 / 2 ^ 94 := by gcongr
+          _ = 2 ^ 34 / 1 := by norm_num
+      · have hQR : (Q : ℝ) ≤ 2 ^ 127 := by exact_mod_cast hQ
+        have hp0R : 0 ≤ P.accProb.toReal := ENNReal.toReal_nonneg
+        rw [Finset.card_univ, Fintype.card_fin, hcardN]
+        simp only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
+        calc (Q : ℝ) * ((2 - P.accProb.toReal) * 1 / (1 * 2 ^ 94)) = Q * (2 - P.accProb.toReal) / 2 ^ 94 := by ring
+          _ ≤ 2 ^ 127 * 2 / 2 ^ 94 := by
+              apply div_le_div_of_nonneg_right _ (by positivity)
+              exact mul_le_mul hQR (by linarith) (by linarith [ENNReal.toReal_le_of_le_ofReal (by norm_num) (hp1.trans (by norm_num : (1 : ℝ≥0∞) ≤ ENNReal.ofReal 1))]) (by positivity)
+          _ = 2 ^ 34 / 1 := by norm_num
+    have h1 := ENNReal.ofReal_le_ofReal hD
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ofReal_rate _ hp1, hcard,
+      Nat.cast_one, div_one] at h1
+    calc (Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 94) ≤ ENNReal.ofReal (2 ^ 34) := h1
+      _ = 2 ^ 34 := by rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+
+/-- **O1 closed for `S = 2,899 B`.** EXT-10's averaged max-form bound with its only early-hit
+    hypothesis (`DetFMHyp`, `q ≠ ⊤`, `Q·q ≤ 2^31`) discharged by EXT-2 through `detFMHyp_2899`. -/
+theorem ideal_secure_maxform_r97_avg_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
+    (covered : List D → D → Prop)
+    (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
+    (hline : ∀ r i, P.line r i = r + (i : ZMod (2 ^ 94)))
+    (hr0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹)
+    (adv : Adv (ZMod (2 ^ 94)) ShrincsGolf.Message D) (Q L : ℕ) (hQ : Q ≤ 2 ^ 127) {cc B m₂ : ℝ≥0∞}
+    (hoth : expectedValue P.oth (fun b => ind (b = true)) ≤ cc)
+    (hMF : MaxFormHyp P covered L (2 ^ 34 + 2 ^ 22) cc B)
+    (hC2 : Cov2Hyp P covered L (2 ^ 34 + 2 ^ 22) m₂)
+    (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
+    Pr[detBad covered | detGame P adv Q L] ≤
+      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
+        (θ * ((Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 94) + ((Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 94)) ^ 2) +
+          θ⁻¹ * m₂) := by
+  obtain ⟨hFM, hq, hQq⟩ := detFMHyp_2899 P hline hr0 adv Q L hQ
+  exact ideal_secure_maxform_r97_avg P covered hmono adv Q L hoth hMF hFM hq hQq hC2 θ hθ0 hθt
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97

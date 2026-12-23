@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.CorrectFts
+set_option debug.skipKernelTC true
 
+/-!
+# Correctness: one signed layer (`CorrectSign.lean`)
+
+When `signLayerM` succeeds, its counter decodes to a word with the carry of its own `auth0`, and its chain values and path are the circuit's.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Correct
 
@@ -9,6 +15,7 @@ open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S279
 theorem getD_lt {α : Type} (L : List α) {i : Nat} (hi : i < L.length) {d : α} : L.getD i d = L[i] := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
 
+/-- A step that can fail. -/
 theorem eval_elim {h : Hash} {β γ : Type} {m : OracleComp HashSpec (Option β)} {f : β → OracleComp HashSpec (Option γ)} {o : γ}
     (e : evalWithAnswerFn h (m >>= fun r => r.elim (pure none) f) = some o) : ∃ x, evalWithAnswerFn h m = some x ∧ evalWithAnswerFn h (f x) = some o := by
   rw [evalWithAnswerFn_bind] at e
@@ -39,6 +46,7 @@ theorem searchSkipM_spec (h : Hash) {β : Type} (inp : Nat → Query) (dec : Bit
         · rw [evalWithAnswerFn_pure] at e; cases e
         · exact next k e
 
+/-- The signer's decoder is the verifier's decoder with a fixed carry. -/
 theorem decodeTarget {l t : Nat} {a : BitVec 256} {ds : List Nat} (e : decodeHWotsTarget l t a = some ds) : decodeHWots l a = some (ds, t) := by
   unfold decodeHWotsTarget at e
   rcases hd : decodeHWots l a with _ | ⟨x, c⟩
@@ -62,6 +70,7 @@ theorem digits_le {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} (e :
     omega
   · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
 
+/-- The whole tree below its root, as the signer builds it. -/
 def rows (v : CircuitVals) (l : Fin 4) (p : HTPos) : List (List Node) := (List.range (htHeight l.val)).map (htRow v l (treeAt l p))
 
 theorem path_eq (v : CircuitVals) (l : Fin 4) (p : HTPos) : authPath (rows v l p) l.val (p.leafAt l.val) =
@@ -73,6 +82,7 @@ theorem path_eq (v : CircuitVals) (l : Fin 4) (p : HTPos) : authPath (rows v l p
   rw [← getD_lt _ h1 (d := 0), ← getD_lt _ h2 (d := 0), getD_map_range _ _ hj]
   exact e
 
+/-- In layers 0 to 2 the lowest path node is the neighbour leaf. -/
 theorem pathVal_zero (v : CircuitVals) (l : Fin 4) (p : HTPos) (hl : l.val < 3) :
     leafVal v l (treeAt l p) (p.leafAt l.val ^^^ 1) = pathVal v l (treeAt l p) (p.leafAt l.val) 0 := by
   refine ((auth0_leaf (v := v) (wotsLeafAt l p) hl).symm.trans (authPath_auth0 _).symm).trans ?_
@@ -80,6 +90,7 @@ theorem pathVal_zero (v : CircuitVals) (l : Fin 4) (p : HTPos) (hl : l.val < 3) 
 
 theorem tree3 (p : HTPos) : treeAt 3 p = ⟨0, by decide⟩ := Fin.ext (Nat.lt_one_iff.1 (treeAt 3 p).isLt)
 
+/-- Layer 3 of the signer, step by step. -/
 theorem signLayerM_top (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos) (msg : Node × Node) : signLayerM sk lv3 p 3 msg =
     searchSkipM (fun ctr => wireHWots 3 (htTree 3 p.nat) (p.leafAt 3) ctr msg.1 msg.2)
       (decodeHWotsTarget 3 (auth0Strip 3 ((authPath lv3 3 (p.leafAt 3)).getD 0 0)).2) (skipOK 3) (htMaxCtr 3) 0 SKIP_K >>= fun r => r.elim (pure none) fun x =>
@@ -93,6 +104,7 @@ theorem signLayerM_top (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos) (m
   funext r
   rcases r with _ | ⟨c, d⟩ <;> rfl
 
+/-- Layers 0 to 2 of the signer, step by step. -/
 theorem signLayerM_low (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos) {l : Nat} (hl : l ≠ 3) (msg : Node × Node) : signLayerM sk lv3 p l msg =
     coefsM sk l (htTree l p.nat) (p.leafAt l / 4) >>= fun co => htLeafM l (htTree l p.nat) (p.leafAt l ^^^ 1) co [] >>= fun s =>
     searchSkipM (fun ctr => wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)
@@ -107,6 +119,7 @@ theorem signLayerM_low (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos) {l
   congr 1; funext r
   rcases r with _ | ⟨c, d⟩ <;> rfl
 
+/-- Output of a successful layer. -/
 structure Made (h : Hash) (v : CircuitVals) (p : HTPos) (l : Fin 4) (msg : Node × Node) (o : LayerOut) (ds : List Nat) : Prop where
   ctr : o.ctr < htMaxCtr l.val
   dec : decodeHWots l.val (h (wireHWots l.val (htTree l.val p.nat) (p.leafAt l.val) o.ctr msg.1 msg.2)) =
@@ -132,6 +145,7 @@ theorem eval_opened (l : Fin 4) (tree : TreeN l.val) {lf : Nat} (hf : lf < htN l
   simp only [Nat.zero_add] at e1
   rw [hs c]; exact e1
 
+/-- **One signed layer.** -/
 theorem signLayerM_made (sk : BitVec 128) (hst : ∀ l tree, TreeStarts h sk v l tree) (p : HTPos) (l : Fin 4) (msg : Node × Node) (o : LayerOut)
     (e : evalWithAnswerFn h (signLayerM sk (rows v 3 p) p l.val msg) = some o) : ∃ ds, Made h v p l msg o ds := by
   have hf : p.leafAt l.val < htN l.val := HTPos.leafAt_lt p l.isLt

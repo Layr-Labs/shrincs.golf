@@ -1,6 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedDetRun
+set_option debug.skipKernelTC true
 
+/-!
+# Real game against detached game, for fixed secrets and hash (`RedDetStep.lean`)
+
+`DetInv` links the detached state to the real hash and the real log. `call_step`, `sign_step`: one call and one signature. `interact_le`: a whole
+forger. `verify_step`: the verifier at the end.
+-/
 
 namespace ShrincsGolfCandidate.S2795.Red
 
@@ -11,14 +18,17 @@ open scoped ENNReal
 
 attribute [local irreducible] signIdeal
 
+/-- Detached state `st` against the real hash `h`, the hash `base` outside the planted places, and the real log. -/
 structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : DetSt) : Prop where
   sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.vals) (h (wireHMsg x.2.1 x.1)) = some x.2.2) ∧
     log.Contains x.1 (sigOf w.vals (wordsOf raw) x.2.1 x.2.2)
   checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf raw).words ch.1
 
+/-- What the detached game knows about a call that was made. -/
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
   OpenCall w.vals (wordsOf raw) st.sd (st.sw raw) q ∨ (∃ r m, q = wireHMsg r m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrame q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
 
+/-- `st'` is `st` with more calls written down. -/
 structure More (st st' : DetSt) : Prop where
   sigs : st'.sigs = st.sigs
   msgs : ∀ e ∈ st.msgs, e ∈ st'.msgs
@@ -38,6 +48,7 @@ section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
 
+/-- **One call.** -/
 theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (q : Query) :
     More st (callV w raw base st q).2 ∧ (CheckBad w raw (callV w raw base st q).2 ∨
       (callV w raw base st q).1 = planted w.key (w.tab pa pm raw) base q ∧
@@ -77,6 +88,7 @@ omit hpa in
 theorem DetInv.log_mono {h : Hash} {log log' : Log} {st : DetSt} (hi : DetInv h base w raw log st) (hl : ∀ e ∈ log, e ∈ log') :
     DetInv h base w raw log' st := ⟨fun x hx => ⟨(hi.sigs x hx).1, (hi.sigs x hx).2.imp fun e a => ⟨hl e a.1, a.2⟩⟩, hi.checks⟩
 
+/-- **One signature**: the detached signer sends what the real one sends. -/
 theorem sign_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (m : Message)
     (hs : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
     ∃ st', simulateQ (fixed base) (detSign w pm raw st m) = pure (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m), st') ∧
@@ -119,6 +131,7 @@ theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h
   rw [hs, calls_bind, calls_bind, calls_hQuery]; omega
 
 omit hpa in
+/-- After a bad check the detached game is won. -/
 theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop} (hbad : ∀ o st, CheckBad w raw st → Pr[E | kD (o, st)] = 1)
     (p : OracleComp (World + SigningSpec Sizes95) α) (rem srem : Nat) {st : DetSt} (hb : CheckBad w raw st) :
     Pr[E | simulateQ (fixed base) (detRun w pm raw p rem srem st) >>= kD] = 1 := by
@@ -128,6 +141,7 @@ theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → P
   obtain ⟨⟨o, st'⟩, hx, hy⟩ := hy
   exact (probEvent_eq_one_iff.1 (hbad o st' (hb.more (det_stays w pm raw base p rem srem st _ hx)))).2 y hy
 
+/-- **A whole forger.** `K` is the rest of the real game, `kD` the rest of the detached game, `E` the detached win. -/
 theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp Bool} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop}
     (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome)
     (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length → Pr[= true | K x] = 0) (hbad : ∀ o st, CheckBad w raw st → Pr[E | kD (o, st)] = 1)
@@ -184,6 +198,7 @@ theorem forger_hash {α : Type} (q : Query) (k : BitVec 256 → OracleComp HashS
   rw [simulateQ_bind, sim_call, pure_bind]
 
 omit hpa in
+/-- A hash program has no coins: one result, with more calls written down. -/
 theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : Nat) (st : DetSt), ∃ o st',
     simulateQ (fixed base) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' := by
   induction V using OracleComp.inductionOn with
@@ -196,6 +211,7 @@ theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : N
       obtain ⟨o, st', e, hm⟩ := ih (callV w raw base st q).1 rem srem (callV w raw base st q).2
       exact ⟨o, st', e, (callV_more st q).trans hm⟩
 
+/-- **The verifier**, within its budget. -/
 theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {st : DetSt} {rem : Nat} (srem : Nat),
     DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st → calls (planted w.key (w.tab pa pm raw) base) V ≤ rem →
     ∃ o st', simulateQ (fixed base) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' ∧

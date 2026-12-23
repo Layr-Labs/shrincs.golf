@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54F.Count
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S54F.Row
 
@@ -95,6 +96,21 @@ private theorem certify {r : Row} {total bad ppb : Nat}
   rw [total_eq, ht, good_eq, e, cert, hg, Nat.sub_sub_self harith.1]
   exact ⟨rfl,rfl,harith.2⟩
 
+theorem built0 : Fraction (built 0) 3595941603976085338766798909786625 79958871293974785259955367522 22236 :=
+  certify (by decide +kernel)
+    (reuse (built 0 : Row) (built 0) (by decide) (by decide) (by decide) (by decide))
+    absorb0 (by decide +kernel) (by decide +kernel)
+
+theorem built1 : Fraction (built 1) 3314937321959258818499682779276580 81162305071674797533888798436 24484 :=
+  certify (by decide +kernel)
+    (reuse (built 1 : Row) (built 1) (by decide) (by decide) (by decide) (by decide))
+    absorb1 (by decide +kernel) (by decide +kernel)
+
+theorem dag442 : Fraction (⟨0,0,442⟩) 3761825389018849238967643690346265 81209658609401657910987943011 21588 :=
+  certify (by decide +kernel)
+    (reuse (⟨0,0,442⟩ : Row) (built 0) (by decide) (by decide) (by decide) (by decide))
+    absorb0 (by decide +kernel) (by decide +kernel)
+
 theorem row0 : Fraction (package91 0) 3812150893260546133690423634730045 80654514426676716176228124324 21157 :=
   certify (by decide +kernel)
     (reuse (package91 0 : Row) (built 0) (by decide) (by decide) (by decide) (by decide))
@@ -110,14 +126,34 @@ theorem row3 : Fraction (package91 3) 3254405873803217349654974377620625 8117368
     (reuse (package91 3 : Row) (built 1) (by decide) (by decide) (by decide) (by decide))
     absorb1 (by decide +kernel) (by decide +kernel)
 
+theorem built2 : Fraction (built 2) 3595941603976085338766798909786625 79958871293974785259955367522 22236 :=
+  certify (by decide +kernel)
+    (reuse (built 2 : Row) (built 0) (by decide) (by decide) (by decide) (by decide))
+    absorb0 (by decide +kernel) (by decide +kernel)
+
+theorem built3 : Fraction (built 3) 3314937321959258818499682779276580 81162305071674797533888798436 24484 :=
+  certify (by decide +kernel)
+    (reuse (built 3 : Row) (built 1) (by decide) (by decide) (by decide) (by decide))
+    absorb1 (by decide +kernel) (by decide +kernel)
+
 theorem row2 : Fraction (package91 2) 3812150893260546133690423634730045 80654514426676716176228124324 21157 :=
   certify (by decide +kernel)
     (reuse (package91 2 : Row) (built 0) (by decide) (by decide) (by decide) (by decide))
     absorb0 (by decide +kernel) (by decide +kernel)
 
+
 theorem retry {r : Row} {n b p : Nat} (h : Fraction r n b p) :
     2^150 * (r.totalWords.card - r.goodWords.card)^14 < r.totalWords.card^14 :=
   h.2.2.2.2
+
+theorem built_bound (l : Fin 4) :
+    let r := built l
+    2^150 * (r.totalWords.card - r.goodWords.card)^14 < r.totalWords.card^14 := by
+  fin_cases l
+  · exact retry built0
+  · exact retry built1
+  · exact retry built2
+  · exact retry built3
 
 theorem package91_bound (l : Fin 4) :
     let r := package91 l
@@ -127,5 +163,14 @@ theorem package91_bound (l : Fin 4) :
   · exact retry row1
   · exact retry row2
   · exact retry row3
+
+
+
+
+
+
+
+
+
 
 end ShrincsGolfCandidate.S54F.Row

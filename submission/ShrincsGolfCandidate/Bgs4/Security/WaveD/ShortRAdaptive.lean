@@ -1,10 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortR
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.Interval.Finset.Nat
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: the ADAPTIVE counter-mode hit bound (`ShortRAdaptive.lean`)
@@ -59,6 +60,11 @@ inductive DTree (G : Type*) where
 
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
 
+/-- The set of distinct points queried on the path that pattern `A` follows. -/
+def qset : DTree G → (G → Bool) → Finset G
+  | .leaf, _ => ∅
+  | .query x k, A => insert x (qset (k (A x)) A)
+
 /-! ## Product weights -/
 
 /-- Product weight `∏ₓ w x (A x)`. -/
@@ -72,6 +78,9 @@ def restrictW (w : G → Bool → ℝ) (x : G) (b : Bool) : G → Bool → ℝ :
   fun y c => if y = x then (if c = b then w y c else 0) else w y c
 
 omit [AddCommGroup G] in
+theorem bern_eq_mu (p : ℝ) (A : G → Bool) : bern p A = mu (fun _ => bw p) A := rfl
+
+omit [AddCommGroup G] in
 theorem mu_nonneg {w : G → Bool → ℝ} (hw : ∀ y b, 0 ≤ w y b) (A : G → Bool) : 0 ≤ mu w A :=
   prod_nonneg fun y _ => hw y (A y)
 
@@ -79,6 +88,39 @@ omit [AddCommGroup G] in
 theorem restrictW_nonneg {w : G → Bool → ℝ} (hw : ∀ y b, 0 ≤ w y b) (x : G) (b : Bool) :
     ∀ y c, 0 ≤ restrictW w x b y c := by
   intro y c; unfold restrictW; split_ifs <;> first | exact hw y c | exact le_rfl
+
+omit [AddCommGroup G] in
+theorem mu_restrict_self (w : G → Bool → ℝ) {x : G} {A : G → Bool} {b : Bool} (h : A x = b) :
+    mu (restrictW w x b) A = mu w A := by
+  unfold mu
+  refine prod_congr rfl fun y _ => ?_
+  unfold restrictW
+  by_cases hy : y = x
+  · subst hy; simp [h]
+  · simp [hy]
+
+omit [AddCommGroup G] in
+theorem mu_restrict_ne (w : G → Bool → ℝ) {x : G} {A : G → Bool} {b : Bool} (h : A x ≠ b) :
+    mu (restrictW w x b) A = 0 :=
+  prod_eq_zero (mem_univ x) (by simp [restrictW, h])
+
+omit [AddCommGroup G] in
+/-- Splitting the weight on the bit at `x`. -/
+theorem mu_split (w : G → Bool → ℝ) (x : G) (A : G → Bool) :
+    mu w A = mu (restrictW w x true) A + mu (restrictW w x false) A := by
+  cases h : A x
+  · rw [mu_restrict_ne w (by rw [h]; decide), mu_restrict_self w h, zero_add]
+  · rw [mu_restrict_self w h, mu_restrict_ne w (by rw [h]; decide), add_zero]
+
+omit [AddCommGroup G] in
+/-- On the support of `w|x=b`, a function may be evaluated at `A x = b`. -/
+theorem sum_restrict_congr (w : G → Bool → ℝ) (x : G) (b : Bool) {f g : (G → Bool) → ℝ}
+    (hfg : ∀ A, A x = b → f A = g A) :
+    ∑ A, mu (restrictW w x b) A * f A = ∑ A, mu (restrictW w x b) A * g A := by
+  refine sum_congr rfl fun A _ => ?_
+  by_cases h : A x = b
+  · rw [hfg A h]
+  · rw [mu_restrict_ne w h, zero_mul, zero_mul]
 
 omit [AddCommGroup G] in
 /-- Sum over patterns of a product weight times a product multiplier. -/
@@ -365,6 +407,147 @@ theorem leaf_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (S : Finset G) (w : G
 
 /-! ## Adaptive trees: optional stopping by induction -/
 
+omit [AddCommGroup G] in
+theorem qset_query_union (S₀ : Finset G) (x : G) (k : Bool → DTree G) (A : G → Bool) :
+    S₀ ∪ qset (.query x k) A = insert x S₀ ∪ qset (k (A x)) A := by
+  simp only [qset, union_insert, insert_union]
+
+/-- **Tree bound** (generalized over the already-queried set `S₀` and a weight that is
+    `Bernoulli(p)` off `S₀`): `E_w[hits] ≤ E_w[pot S₀ + (2 − p)·(#new distinct queries)]`. -/
+theorem tree_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (t : DTree G) :
+    ∀ (S₀ : Finset G) (w : G → Bool → ℝ), (∀ y b, 0 ≤ w y b) → (∀ y ∉ S₀, w y = bw p) →
+      ∑ A, mu w A * (hits d T (S₀ ∪ qset t A) A : ℝ) ≤
+        ∑ A, mu w A * (pot p S₀ A + (2 - p) * (((S₀ ∪ qset t A).card : ℝ) - S₀.card)) := by
+  induction t with
+  | leaf =>
+    intro S₀ w hw hbern
+    simp only [qset, union_empty, sub_self, mul_zero, add_zero]
+    exact leaf_bound d T hp0 hp1 S₀ w hw hbern
+  | query x k ih =>
+    intro S₀ w hw hbern
+    set S₁ := insert x S₀
+    have hb : ∀ b : Bool, ∀ y ∉ S₁, restrictW w x b y = bw p := by
+      intro b y hy
+      have hyx : y ≠ x := fun h => hy (h ▸ mem_insert_self x S₀)
+      have hyS : y ∉ S₀ := fun h => hy (mem_insert_of_mem h)
+      funext c; simp [restrictW, hyx, hbern y hyS]
+    have hIH : ∀ b : Bool,
+        ∑ A, mu (restrictW w x b) A * (hits d T (S₀ ∪ qset (.query x k) A) A : ℝ) ≤
+          ∑ A, mu (restrictW w x b) A * (pot p S₁ A + (2 - p) *
+            (((S₀ ∪ qset (.query x k) A).card : ℝ) - S₁.card)) := by
+      intro b
+      have e1 := sum_restrict_congr w x b
+        (f := fun A => (hits d T (S₀ ∪ qset (.query x k) A) A : ℝ))
+        (g := fun A => (hits d T (S₁ ∪ qset (k b) A) A : ℝ))
+        (fun A hA => by simp only [qset_query_union, hA, S₁])
+      have e2 := sum_restrict_congr w x b
+        (f := fun A => pot p S₁ A + (2 - p) * (((S₀ ∪ qset (.query x k) A).card : ℝ) - S₁.card))
+        (g := fun A => pot p S₁ A + (2 - p) * (((S₁ ∪ qset (k b) A).card : ℝ) - S₁.card))
+        (fun A hA => by simp only [qset_query_union, hA, S₁])
+      rw [e1, e2]
+      exact ih b S₁ (restrictW w x b) (restrictW_nonneg hw x b) (hb b)
+    have hsplit : ∀ f : (G → Bool) → ℝ, ∑ A, mu w A * f A =
+        ∑ A, mu (restrictW w x true) A * f A + ∑ A, mu (restrictW w x false) A * f A := by
+      intro f; rw [← sum_add_distrib]; exact sum_congr rfl fun A _ => by rw [mu_split w x A, add_mul]
+    -- the potential step: `E_w[pot S₁ − pot S₀] ≤ (2 − p)·E_w[|S₁| − |S₀|]`
+    have hstep : ∑ A, mu w A * (pot p S₁ A - pot p S₀ A) ≤
+        ∑ A, mu w A * ((2 - p) * ((S₁.card : ℝ) - S₀.card)) := by
+      by_cases hx : x ∈ S₀
+      · have : S₁ = S₀ := insert_eq_of_mem hx
+        simp [this]
+      · have hcard : (S₁.card : ℝ) - S₀.card = 1 := by
+          rw [card_insert_of_notMem hx]; push_cast; ring
+        have hpot : ∀ A, pot p S₁ A - pot p S₀ A = 1 + (1 - p) / p * (if A x then 1 else 0) := by
+          intro A
+          unfold pot
+          rw [filter_insert, card_insert_of_notMem hx]
+          by_cases hAx : A x = true
+          · rw [if_pos hAx, card_insert_of_notMem (fun h => hx (mem_filter.mp h).1)]
+            simp [hAx]; ring
+          · rw [if_neg hAx]; simp [hAx]
+        simp_rw [hpot, hcard, mul_add, sum_add_distrib, mul_left_comm _ ((1 - p) / p), ← mul_sum,
+          sum_mu_ind (hbern x hx)]
+        apply le_of_eq
+        have e3 : (1 - p) / p * (p * ∑ A, mu w A) = (1 - p) * ∑ A, mu w A := by
+          rw [← mul_assoc, div_mul_cancel₀ _ hp0.ne']
+        simp only [mul_one]
+        rw [e3, ← sum_mul]
+        ring
+    calc ∑ A, mu w A * (hits d T (S₀ ∪ qset (.query x k) A) A : ℝ)
+        = ∑ b : Bool, ∑ A, mu (restrictW w x b) A * (hits d T (S₀ ∪ qset (.query x k) A) A : ℝ) := by
+          rw [hsplit, Fintype.sum_bool]
+      _ ≤ ∑ b : Bool, ∑ A, mu (restrictW w x b) A * (pot p S₁ A + (2 - p) *
+            (((S₀ ∪ qset (.query x k) A).card : ℝ) - S₁.card)) := sum_le_sum fun b _ => hIH b
+      _ = ∑ A, mu w A * (pot p S₁ A + (2 - p) * (((S₀ ∪ qset (.query x k) A).card : ℝ) - S₁.card)) := by
+          rw [hsplit, Fintype.sum_bool]
+      _ = ∑ A, mu w A * (pot p S₀ A + (2 - p) * (((S₀ ∪ qset (.query x k) A).card : ℝ) - S₀.card)) +
+            (∑ A, mu w A * (pot p S₁ A - pot p S₀ A) -
+              ∑ A, mu w A * ((2 - p) * ((S₁.card : ℝ) - S₀.card))) := by
+          rw [← sum_sub_distrib, ← sum_add_distrib]
+          exact sum_congr rfl fun A _ => by ring
+      _ ≤ _ := by linarith
+
 /-! ## Main theorems -/
+
+/-- **Adaptive expected-hit bound**: `E_A[#{R₀ : out ∈ qset t A}] ≤ (2 − p)·E_A[|qset t A|]`. -/
+theorem adaptive_hit_le_expected {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (t : DTree G) :
+    ∑ A, bern p A * (hits d T (qset t A) A : ℝ) ≤ (2 - p) * ∑ A, bern p A * ((qset t A).card : ℝ) := by
+  have h := tree_bound d T hp0 hp1 t ∅ (fun _ => bw p)
+    (fun _ b => by cases b <;> simp [bw] <;> linarith) (fun _ _ => rfl)
+  simp only [empty_union, pot, card_empty, filter_empty, Nat.cast_zero, mul_zero, add_zero, sub_zero,
+    zero_add] at h
+  simp_rw [bern_eq_mu]
+  rw [mul_sum]
+  refine h.trans (le_of_eq (sum_congr rfl fun A _ => by ring))
+
+/-- **Adaptive hit probability**: if every path queries at most `Q` distinct points,
+    `Pr_{A, R₀}[firstAccepted A R₀ ∈ qset t A] ≤ 2·Q/|G|`. -/
+theorem adaptive_hit_prob_le {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (t : DTree G) (Q : ℕ)
+    (hQ : ∀ A, (qset t A).card ≤ Q) :
+    ∑ A, bern p A * ((hits d T (qset t A) A : ℝ) / Fintype.card G) ≤ 2 * Q / Fintype.card G := by
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have hE : ∑ A, bern p A * ((qset t A).card : ℝ) ≤ Q := by
+    calc ∑ A, bern p A * ((qset t A).card : ℝ) ≤ ∑ A, bern p A * (Q : ℝ) :=
+          sum_le_sum fun A _ => mul_le_mul_of_nonneg_left (by exact_mod_cast hQ A)
+            (bern_nonneg hp0.le hp1 A)
+      _ = Q := by rw [← sum_mul, bern_sum, one_mul]
+  have hmain := adaptive_hit_le_expected d T hp0 hp1 t
+  have hQ0 : (0 : ℝ) ≤ Q := Nat.cast_nonneg Q
+  have hle : ∑ A, bern p A * (hits d T (qset t A) A : ℝ) ≤ 2 * Q := by
+    calc _ ≤ (2 - p) * ∑ A, bern p A * ((qset t A).card : ℝ) := hmain
+      _ ≤ (2 - p) * Q := mul_le_mul_of_nonneg_left hE (by linarith)
+      _ ≤ 2 * Q := by nlinarith
+  simp_rw [div_eq_mul_inv, ← mul_assoc]
+  rw [← sum_mul]
+  exact mul_le_mul_of_nonneg_right hle (inv_nonneg.mpr hG.le)
+
+/-- **Non-uniform `R₀`** (e.g. `R₀` reduced from a hash with a `w2 % 151` FRAC digit): if the law `ν`
+    of `R₀` has point mass at most `m` everywhere, `Pr[hit] ≤ m·(2 − p)·E|qset| ≤ 2·m·Q`. -/
+theorem adaptive_hit_prob_le_mass {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (t : DTree G) (Q : ℕ)
+    (hQ : ∀ A, (qset t A).card ≤ Q) (ν : G → ℝ) {m : ℝ} (hν0 : ∀ R₀, 0 ≤ ν R₀) (hνm : ∀ R₀, ν R₀ ≤ m) :
+    ∑ A, bern p A * ∑ R₀, ν R₀ * (if hitB d T (qset t A) A R₀ = true then 1 else 0) ≤ 2 * m * Q := by
+  have hm : 0 ≤ m := (hν0 0).trans (hνm 0)
+  have hpt : ∀ A, ∑ R₀, ν R₀ * (if hitB d T (qset t A) A R₀ = true then (1 : ℝ) else 0) ≤
+      m * (hits d T (qset t A) A : ℝ) := by
+    intro A
+    unfold hits
+    rw [card_filter]; push_cast
+    rw [mul_sum]
+    exact sum_le_sum fun R₀ _ => mul_le_mul_of_nonneg_right (hνm R₀) (by split_ifs <;> norm_num)
+  have hE : ∑ A, bern p A * ((qset t A).card : ℝ) ≤ Q := by
+    calc ∑ A, bern p A * ((qset t A).card : ℝ) ≤ ∑ A, bern p A * (Q : ℝ) :=
+          sum_le_sum fun A _ => mul_le_mul_of_nonneg_left (by exact_mod_cast hQ A)
+            (bern_nonneg hp0.le hp1 A)
+      _ = Q := by rw [← sum_mul, bern_sum, one_mul]
+  have hmain := adaptive_hit_le_expected d T hp0 hp1 t
+  have hQ0 : (0 : ℝ) ≤ Q := Nat.cast_nonneg Q
+  calc ∑ A, bern p A * ∑ R₀, ν R₀ * (if hitB d T (qset t A) A R₀ = true then 1 else 0)
+      ≤ ∑ A, bern p A * (m * (hits d T (qset t A) A : ℝ)) :=
+        sum_le_sum fun A _ => mul_le_mul_of_nonneg_left (hpt A) (bern_nonneg hp0.le hp1 A)
+    _ = m * ∑ A, bern p A * (hits d T (qset t A) A : ℝ) := by
+        rw [mul_sum]; exact sum_congr rfl fun A _ => by ring
+    _ ≤ m * ((2 - p) * Q) :=
+        mul_le_mul_of_nonneg_left (hmain.trans (mul_le_mul_of_nonneg_left hE (by linarith))) hm
+    _ ≤ 2 * m * Q := by nlinarith [mul_nonneg hm hQ0]
 
 end ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive

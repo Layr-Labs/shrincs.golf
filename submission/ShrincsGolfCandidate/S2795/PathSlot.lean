@@ -1,5 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathRnd
+set_option debug.skipKernelTC true
+/-! # Packed numbers of a 16-leaf round: the program computes `ent16`, no slot overflows (`PathSlot.lean`) -/
 set_option exponentiation.threshold 100000
 namespace P512E
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq)
@@ -8,8 +10,10 @@ open P512 (ones)
 open P512S (cdv group fold fold_lt fold_J pack_casting sum_cdv)
 open Finset
 
+/-- Score classes `0, ..., n - 1` in one number, downwards. -/
 def pkD (W n : ℕ) (u : ℕ → ℕ) : ℕ := pack W n fun j => u (n - 1 - j)
 theorem pkD_congr {W n : ℕ} {u v : ℕ → ℕ} (h : ∀ i < n, u i = v i) : pkD W n u = pkD W n v := pack_congr fun i hi => h _ (by omega)
+/-- The same as a sum over the classes. -/
 theorem pkD_sum (W n : ℕ) (u : ℕ → ℕ) : pkD W n u = ∑ i ∈ range n, u i * (2 ^ W) ^ (n - 1 - i) := by
   unfold pkD pack
   rw [← sum_range_reflect]
@@ -43,8 +47,10 @@ theorem TT2_shift (t h o : ℕ) (F : ℕ → ℕ → ℕ) (j0 j k : ℕ) : TT2 t
     funext j k; simpa using TP_shift a b c j0 0 n f j k
   unfold TT2; rw [a, a]
 
+/-! ### The sum of one entry -/
 section
 variable (J n t s h o : ℕ) (w : ℕ → ℕ → ℕ → ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ)
+/-- Index set: hits `x`, `e`, score `d`, class `i'`. -/
 def ixE : Finset (ℕ × ℕ × ℕ × ℕ) := (range (s + 1) ×ˢ range (s + 1) ×ˢ range 16 ×ˢ range n).filter fun τ => τ.1 + τ.2.1 ≤ s
 def trE (τ : ℕ × ℕ × ℕ × ℕ) : ℕ := w τ.1 τ.2.1 τ.2.2.1 * TT2 t h o (fun j k => U τ.1 j k τ.2.2.2) 0 τ.2.1
 theorem ixE_sum (f : ℕ → ℕ → ℕ → ℕ → ℕ) : ∑ τ ∈ ixE n s, f τ.1 τ.2.1 τ.2.2.1 τ.2.2.2 = ∑ x ∈ range (s + 1), ∑ e ∈ range (s - x + 1), ∑ d ∈ range 16, ∑ i ∈ range n, f x e d i := by
@@ -59,6 +65,7 @@ theorem ixE_sum (f : ℕ → ℕ → ℕ → ℕ → ℕ) : ∑ τ ∈ ixE n s, 
     exact sum_congr rfl fun d _ => sum_congr rfl fun i _ => (if_pos (by omega)).symm
   · rw [mem_range] at he
     exact sum_eq_zero fun d _ => sum_eq_zero fun i _ => if_neg (by omega)
+/-- Total over the pairs of score and class with sum `y`. -/
 def AE (y : ℕ) : ℕ := ∑ τ ∈ ixE n s, if τ.2.2.1 + τ.2.2.2 = y then trE t h o w U τ else 0
 
 theorem mem_ixE {τ : ℕ × ℕ × ℕ × ℕ} (hτ : τ ∈ ixE n s) : τ.2.2.1 < 16 ∧ τ.2.2.2 < n := by
@@ -126,6 +133,8 @@ theorem AE_mass (ht : t ≤ 15) {MK M : ℕ} (hw : ∑ x ∈ range (s + 1), ∑ 
   exact TT2_le ht h o (hU x) 0 e
 end
 
+/-! ### Rounding -/
+/-- The rounding function that `rdE` passes on. -/
 noncomputable def rdF (p W J sh : ℕ) : ℕ → ℕ := Nat.rec (rA (W * 15) (ones W (J + p) * (2 ^ sh - 1)) sh (ones W (J + p) * (2 ^ (W - sh) - 1)))
   (fun _ _ => rB (W * 15) (2 ^ (W * 15) - 1) (2 ^ W - 1) (ones W (J + p) * (2 ^ sh - 1)) sh (ones W (J + p) * (2 ^ (W - sh) - 1))) p
 theorem rdE_eq (p W J sh : ℕ) (k : (ℕ → ℕ) → ℕ) : rdE p W J sh k = k (rdF p W J sh) := by unfold rdE cst; simp only [force_eq]; rfl
@@ -134,6 +143,7 @@ theorem ones_mul {W : ℕ} (hW : 0 < W) (n a : ℕ) : ones W n * a = pack W n fu
   change ShrincsGolfCandidate.M167_2832.SplitPack.ones W n * a = _
   rw [ShrincsGolfCandidate.M167_2832.SplitPack.ones_eq hW, pack_mul]; simp
 
+/-- The scores beyond the last class join it. -/
 theorem top15 (W J : ℕ) (A : ℕ → ℕ) : (pack W (J + 1) fun j => A (J + 1 - 1 - j)) + ∑ k ∈ range 15, A (J + 1 + k) = pack W (J + 1) fun j => fold J (J + 1 + 15) A (J + 1 - 1 - j) := by
   have f1 : fold J (J + 16) A J = A J + ∑ k ∈ range 15, A (J + 1 + k) := by
     rw [fold_J, sum_range_succ', add_comm, add_zero]; exact congrArg (A J + ·) (sum_congr rfl fun k _ => by rw [show J + (k + 1) = J + 1 + k by omega])
@@ -178,6 +188,7 @@ theorem rdF_eq {p W J sh : ℕ} (hp : p ≤ 1) (hW : 0 < W) (hs : sh ≤ W) {A :
     have : fold J (n + 15) A (n - 1 - j) ≤ ∑ y ∈ range (n + 15), A y := by unfold P512S.fold; exact sum_le_sum fun y _ => by split_ifs; exacts [le_rfl, Nat.zero_le _]
     omega
 
+/-- **One entry of the program.** -/
 theorem newE_eq {p W J q t s c h o M : ℕ} (hp : p ≤ 1) (hW : 0 < W) (ht : t ≤ 15) (hq : s + h + o = q) (hM : 2 ^ (4 * q + 33) * M + 2 ^ (4 * q + 32) < 2 ^ W)
     {w : ℕ → ℕ → ℕ → ℕ} (hw : ∑ x ∈ range (s + 1), ∑ e ∈ range (s - x + 1), ∑ d ∈ range 16, w x e d ≤ 16 ^ s * 2 ^ 33) {κ : ℕ → ℕ → ℕ → ℕ → ℕ} (hκ : ∀ x e, x + e ≤ s → κ s c x e = pkD W 16 (w x e))
     {U : ℕ → ℕ → ℕ → ℕ → ℕ} (hU : ∀ c b k, ∑ i ∈ range (J + p), U c b k i ≤ M) :

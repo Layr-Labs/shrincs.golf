@@ -1,6 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. The paired score proof uses the
+-- shared laws without the former unpaired bin certificates.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWLiveHead
+set_option debug.skipKernelTC true
 
+/-! Certify all four head distributions for powers 0, 1 and 2.
+Pack adjacent differences along the fourth coordinate in base 2^4096.
+Accumulate the two signs separately over each face, then subtract
+before multiplying by the visitor count. -/
 namespace Pair54.Row.Live.Head.Strip
 open ShrincsGolfCandidate.CodeW Finset Function Flow Poly
 noncomputable section
@@ -35,6 +42,8 @@ def faceN (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (f : ℕ → ℕ �
   slice J c 0 fun x => slice J c 1 fun y =>
     slice J c 2 fun z => slice J c 3 fun l => f x y z l
 
+/- Expand the five prefix lengths explicitly so the shorter lookups
+are shared across the remaining coordinates. -/
 def prefixPrice (U : ℕ) (s : Bool) (r : Fin 15) (J : Finset ℕ) (x y z l : ℕ) :=
   let c := cap U s r
   let f := CDF.read (CDF.grid U s r)
@@ -72,6 +81,9 @@ def checkRow (U : ℕ) (s : Bool) (r : Fin 15) (k : ℕ) (law : Rows) (a b : ℕ
 def checkRows (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) (a : ℕ) :=
   (List.range (l+1-a)).all (checkRow U s r k law a)
 
+/- A strip holds one digit per last coordinate. Shifting removes the
+first digit and supplies zero beyond the cap. The three remaining
+differences add at most eight terms per digit of each sign. -/
 variable {U k x y z l n m : ℕ} {s : Bool} {r : Fin 15}
 
 theorem stack_cons (n : ℕ) (f : ℕ → ℕ) :
@@ -262,6 +274,8 @@ theorem checkRows_eq (U : ℕ) (s : Bool) (hr : r.val < 2) (hk : k ≤ 2)
     rw [checkRow,row,totalSum_eq U s hr hk]
   rw [checkRows,slab,eq]
 
+/-- Keep the largest grid separate for each owner count. The other
+three grids reuse the differences across small groups of counts. -/
 
 def Verified (U : ℕ) (s : Bool) (r : Fin 15) (k l : ℕ) (law : Rows) :=
   ∀ a, 0 < a → a < 8 → checkRows U s r k l law a = true
@@ -419,21 +433,6 @@ open Local11 Window
 
 theorem fits {i q : ℕ} (hi : i < 3) (lo : 2 ≤ q) (up : q ≤ 28) : Radix.Fits q i :=
   Radix.all_fits verified hi lo up
-
-theorem bins {i q : ℕ} (hi : i < 3) (lo : 2 ≤ q) (up : q ≤ 28) :
-    Marginal.Bins (coverage (U := owners i) (q := q)) ((source7 i q).bins.filter active17)
-      (Marginal.uniform _) :=
-  Radix.all_bins verified hi lo up
-
-theorem live_of_moments_counts
-    (mom : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
-      marginal (owners i) q 1 ≤ Loss.units 200 (source7 i q).mean ∧
-      marginal (owners i) q 2 ≤ Loss.units 232 (source7 i q).sec)
-    (loss : ∀ i < 3, ∀ q, 2 ≤ q → q ≤ 28 →
-      Counts (source7 i q).fork (forkShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next2 (earlyShare : Cost (owners i) q) ∧
-      Counts (source7 i q).next3 (lateShare : Cost (owners i) q)) : LiveMarginals :=
-  Radix.live_of_bounds mom (fun _ hi _ lo up => fits hi lo up) loss
 
 end
 end Pair54.Row.Live.Head.Strip

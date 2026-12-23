@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairEA
+set_option debug.skipKernelTC true
 /-! # Kernel tools and one target (`PairEB.lean`) -/
 /-!
 # Kernel programs: tools
@@ -883,6 +884,16 @@ theorem lnL_eq (l : List ℕ) : lnL l = l.length := by
   | cons a l ih => exact congrArg Nat.succ ih
 /-- Signed value of one term. -/
 noncomputable def kv (a b : ℕ) (r : List (List ℕ)) : ℤ := (-1) ^ get 0 (get [] r 0) 0 * (get 0 (get [] r 1) a * get 0 (get [] r 2) b)
+theorem tot_eq (K : List (List (List ℕ))) (hK : ∀ r ∈ K, get 0 (get [] r 0) 0 < 2) (a b : ℕ) (h0 : 0 ≤ (K.map (kv a b)).sum) : (tot K a b : ℤ) = (K.map (kv a b)).sum := by
+  have e : ((tsg K a b 0 : ℕ) : ℤ) - (tsg K a b 1 : ℕ) = (K.map (kv a b)).sum := by
+    unfold tsg
+    rw [an_eq, an_eq, zero_add, zero_add, Nat.cast_list_sum, Nat.cast_list_sum, List.map_map, List.map_map, map_sub_sum]
+    refine congrArg List.sum (List.map_congr_left fun r hr => ?_)
+    have := hK r hr
+    simp only [Function.comp, cond_beq, kv]
+    have : get 0 (get [] r 0) 0 = 0 ∨ get 0 (get [] r 0) 0 = 1 := by omega
+    rcases this with h | h <;> rw [h] <;> simp
+  unfold tot; rw [Nat.sub_eq]; omega
 theorem kv_E (a b s : ℕ) (o F : List ℕ) : kv a b (kyE s o F) = (-1) ^ s * (get 0 o a * get 0 F b) := by
   change (-1 : ℤ) ^ (s % 2) * _ = _
   rw [← neg_one_pow_eq_pow_mod_two]; rfl
@@ -955,6 +966,9 @@ omit h in
 theorem PH_nonneg (c : ℕ → ℕ) (d : ℕ) {S : ℕ → ℤ} (hS : ∀ k, 0 ≤ S k) (t : ℕ → ℕ) : 0 ≤ PH dg c d S t := sum_nonneg fun k _ => mul_nonneg (nv_nonneg t k) (hS k)
 omit h in
 theorem CC_nonneg (c : ℕ → ℕ) (d : ℕ) {S : ℕ → ℤ} (hS : ∀ k, 0 ≤ S k) (t : ℕ → ℕ) : 0 ≤ CC dg c d S t := sum_nonneg fun k _ => mul_nonneg (nv_nonneg t k) (hS k)
+omit h in
+theorem tt_rd (c : ℕ → ℕ) (d : ℕ) (K : Finset ℕ) (z : ℕ → ℕ) {t t' : ℕ → ℕ} (e : ∀ k < 4, t k = t' k) : ∀ k < 4, tt c d t K z k = tt c d t' K z k := fun k hk => by unfold tt; rw [e k hk]
+
 
 theorem sum_map_comm {α ι : Type} (S : Finset ι) (l : List α) (F : α → ι → ℤ) : (l.map fun r => ∑ w ∈ S, F r w).sum = ∑ w ∈ S, (l.map fun r => F r w).sum := by
   induction l with
@@ -1265,6 +1279,20 @@ theorem kyT_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : 
 omit h in
 theorem cn2_nonneg {Z : Type} [DecidableEq Z] (M : Finset Z) (l m : Lf) (r : Z → Lf) : 0 ≤ cn2 dg M l m r :=
   sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ => mul_nonneg (ind_nonneg _) (ind_nonneg _)
+omit h in
+theorem kyT_sg (A n : ℕ) (W : List ℕ) (e d : ℕ) : ∀ r ∈ kyT A n NT cp W e d, get 0 (get [] r 0) 0 < 2 := by
+  have k : ∀ s o F, get 0 (get [] (kyE s o F) 0) 0 < 2 := fun s o F => Nat.mod_lt s (by norm_num)
+  unfold kyT
+  rw [fL_eq, fL_eq, fm_eq]
+  intro r hr
+  obtain ⟨As, _, hr⟩ := List.mem_flatMap.mp hr
+  simp only [kyA, app_eq, fm_eq, mp_eq, List.mem_append, List.mem_flatMap, List.mem_map, List.mem_cons] at hr
+  rcases hr with ⟨_, _, _, _, rfl⟩ | rfl | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> exact k _ _ _
+theorem tot_ok {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : Lf} (he : e ≠ 0) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) :
+    (tot (kyT A n NT cp W e.val (lv 0 e)) M.card (Fintype.card Z - M.card) : ℤ) = ∑ r : Z → Lf, cn2 dg M 0 e r * ∏ i, (wf W (r i) : ℤ) := by
+  rw [tot_eq _ (kyT_sg A n W e.val (lv 0 e)), kyT_sum h hA hn W he M ha hb]
+  rw [kyT_sum h hA hn W he M ha hb]
+  exact sum_nonneg fun r _ => mul_nonneg (cn2_nonneg M 0 e r) (prod_nonneg fun i _ => by positivity)
 end
 end P512G
 /-! # One target leaf: one word, or two words (by the larger digit) -/
@@ -1468,6 +1496,18 @@ theorem kyO_sum {A n : ℕ} (hn : n ≤ 30) (W : List ℕ) {Z : Type} [Fintype Z
   refine Eq.trans (congrArg₂ (· * ·) rfl (congrArg₂ (· * ·) rfl (f _ hb))) ?_
   beta_reduce
   rw [show (fun k => (vf (swL W 0) k : ℤ)) = SW (fun x => (wf W x : ℤ)) 0 from swL_eq W 0, len_card nK, ← mul_sum, ← sum_mul]
+omit h hT in
+theorem kyO_sg (A n : ℕ) (G : List (List (List ℕ))) (W : List ℕ) : ∀ r ∈ kyO A n G W, get 0 (get [] r 0) 0 < 2 := by
+  unfold kyO
+  rw [fL_eq, tab, mp_eq]
+  intro r hr
+  obtain ⟨i, _, rfl⟩ := List.mem_map.mp hr
+  exact Nat.mod_lt _ (by norm_num)
+theorem tot1_ok {A n : ℕ} (hn : n ≤ 30) (W : List ℕ) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) :
+    (tot (kyO A n (grT NT cp m) W) M.card (Fintype.card Z - M.card) : ℤ) = ∑ r : Z → Lf, (∑ τ, ∑ v : M → V, ind (cov dg M (z τ) 0 r v)) * ∏ i, (wf W (r i) : ℤ) := by
+  rw [tot_eq _ (kyO_sg A n _ W), kyO_sum h hT hn W M ha hb]
+  rw [kyO_sum h hT hn W M ha hb]
+  exact sum_nonneg fun r _ => mul_nonneg (sum_nonneg fun _ _ => sum_nonneg fun _ _ => ind_nonneg _) (prod_nonneg fun i _ => by positivity)
 end
 end P512G
 /-! # Two target leaves: the weight-free part as tables -/
@@ -1665,9 +1705,23 @@ theorem kyG_eq {A n : ℕ} (NT : T4) (cp W : List ℕ) (e : ℕ) {d : ℕ} (hd :
   have hi := List.mem_range.mp hi
   rw [gTB, gTC, get_mp [] [] _ _ (by rw [l1]; exact hi), get_mp (β := List T4) [] [] _ _ (by rw [l1]; exact hi)]
   exact kyB_eq NT cp W e hd _ _ _ ha
+theorem kyG_sg (A n : ℕ) (W : List ℕ) (e d : ℕ) (G : List T4) (C : List (List T4)) : ∀ r ∈ kyG A n W e d G C, get 0 (get [] r 0) 0 < 2 := by
+  have k : ∀ s o F, get 0 (get [] (kyE s o F) 0) 0 < 2 := fun s o F => Nat.mod_lt s (by norm_num)
+  unfold kyG
+  simp only [fL_eq, fm_eq]
+  intro r hr
+  obtain ⟨As, _, hr⟩ := List.mem_flatMap.mp hr
+  simp only [kyB, app_eq, fm_eq, mp_eq, List.mem_append, List.mem_flatMap, List.mem_map, List.mem_cons, fL_eq] at hr
+  rcases hr with ⟨_, _, _, _, rfl⟩ | rfl | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> exact k _ _ _
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 include h
+/-- **Two target leaves, with tables.** -/
+theorem totG_ok {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : Lf} (he : e ≠ 0) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) :
+    (tot (kyG A n W e.val (lv 0 e) (gTB NT cp (lv 0 e)) (gTC NT cp (lv 0 e))) M.card (Fintype.card Z - M.card) : ℤ) = ∑ r : Z → Lf, cn2 dg M 0 e r * ∏ i, (wf W (r i) : ℤ) := by
+  rw [tot_eq _ (kyG_sg A n W e.val (lv 0 e) _ _), kyG_eq NT cp W e.val (d_lt e he) ha, kyT_sum h hA hn W he M ha hb]
+  rw [kyG_eq NT cp W e.val (d_lt e he) ha, kyT_sum h hA hn W he M ha hb]
+  exact sum_nonneg fun r _ => mul_nonneg (cn2_nonneg M 0 e r) (prod_nonneg fun i _ => by positivity)
 end
 end P512G

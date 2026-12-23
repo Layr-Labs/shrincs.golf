@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Sampler10
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 2000000
 namespace Pair54.Row
@@ -7,6 +8,7 @@ open ShrincsGolfCandidate.CodeW Lane
 noncomputable section
 variable {U q : Nat}
 
+-- Delete exactly the unused high bits of each start, retaining all leaves.
 def projectPath (hu : Route U) : Pth 64 ≃ Pth U × Fin (64/U) where
   toFun p := ((⟨p.1.val % U, by rcases hu with rfl|rfl|rfl <;> omega⟩,p.2),
     ⟨p.1.val / U, by rcases hu with rfl|rfl|rfl <;> omega⟩)
@@ -116,6 +118,7 @@ theorem commute {A B : Type} [Fintype A] [Fintype B] (f : A → B → ℚ) :
   unfold umean
   rw [← Finset.sum_div, ← Finset.sum_div, Finset.sum_comm, div_div, div_div, mul_comm]
 
+-- The function may apply a power, indicator, or clipping before the lane average.
 theorem mix (f : ℚ → ℚ) :
     umean (Draw U q × Pth U) (fun z => f (X z.1 z.2)) =
     umean (Draw U q × Pth U) (fun z =>

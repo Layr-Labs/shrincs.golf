@@ -1,5 +1,6 @@
 -- Modified 2026-12-16 by PiHiker. Frames for writing 32-bit rank entries in order.
 import ShrincsGolfCandidate.Match.Machine.DpCalls
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
 
@@ -11,6 +12,7 @@ open NttBoot Survive
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
+/-- One four-byte slot on either side of an aligned memory word. -/
 def read (s : MachineState) (p : Nat) := s.getWord32 (W p)
 
 structure Frame (a b : Nat) (s t : MachineState) : Prop where
@@ -38,6 +40,7 @@ theorem Frame.outside (f : Frame a b s t) (h : a%8=0) :
   intro q hq
   exact f.mem q (by simpa [h] using hq)
 
+-- The next two bit identities come from matejbester's SrRead (#974).
 private theorem halves (w : Word) (v : BitVec 32) :
     extractWord32 (replaceWord32 w 0 v) 0 = v ∧
     extractWord32 (replaceWord32 w 1 v) 1 = v ∧

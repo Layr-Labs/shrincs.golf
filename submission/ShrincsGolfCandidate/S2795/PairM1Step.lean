@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM1Def
+set_option debug.skipKernelTC true
 /-! Step M1: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false

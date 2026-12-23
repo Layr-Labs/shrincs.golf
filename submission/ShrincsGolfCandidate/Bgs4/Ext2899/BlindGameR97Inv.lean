@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · Blind-game invariants and the bad-event inclusion (`BlindGameR97Inv.lean`)

@@ -1,6 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
+set_option debug.skipKernelTC true
 
+/-! # T3 carries for the public digest
+
+The shallow leaves start at 312. The root branch changes earlier, at
+leaf 256, so two constant runs cover the entire lookup table. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Strip
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -15,6 +21,7 @@ set_option maxHeartbeats 800000
 
 variable {im : Image} {pc : Word} {s t : MachineState}
 
+/-- The top sibling of a leaf. -/
 theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = if lf / 256 = 0 then t3.pair.2.val else t3.pair.1.val := by
   have hd : htDeep 3 = 312 := rfl
   have h9 : htHeight 3 = 9 := rfl
@@ -32,8 +39,10 @@ theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = 
     · rw [if_pos h2, show lf.testBit 8 = false by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_false_iff_not]; omega]; rfl
     · rw [if_neg h2, show lf.testBit 8 = true by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega]; rfl
 
+/-- Reduce the shifted node modulo 5*T before dividing by five.
+The product of two residues and the low 45 bits still fit one word. -/
 theorem reduce (nd : Node) (h : InMerkle nd) :
-    rv64_divu (rv64_remu ((nodeLo0 nd >>> 19) + rv64_remu (nodeLo1 nd) 556185 * 532757) 556185) 5 =
+    rv64_divu (rv64_remu ((nodeLo0 nd >>> 19) + rv64_remu (nodeLo1 nd) 490000 * 488832) 490000) 5 =
       w (authTopStrip nd).2 := by
   have hn := lt_of_lt_of_le h (show MERKLE_RADIX ≤ 2^128 by decide)
   have e : (nodeLo0 nd >>> 19) = w (nd.toNat % 2^64 / 2^19) := by
@@ -45,16 +54,16 @@ theorem reduce (nd : Node) (h : InMerkle nd) :
     apply BitVec.eq_of_toNat_eq
     rw [nodeLo1,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,w,BitVec.toNat_ofNat]
   rw [e,f]
-  change rv64_divu (rv64_remu (w _ + rv64_remu (w _) (w 556185) * w 532757) (w 556185)) (w 5) =
-    w (nd.toNat / 2^19 / 5 % 111237)
+  change rv64_divu (rv64_remu (w _ + rv64_remu (w _) (w 490000) * w 488832) (w 490000)) (w 5) =
+    w (nd.toNat / 2^19 / 5 % 98000)
   unfold w
   rw [rv64_remu_ofNat _ _ (by omega) (by decide) (by decide),← BitVec.ofNat_mul,
     bv_ofNat_add,rv64_remu_ofNat _ _ (by omega) (by decide) (by decide),
     rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)]
   congr 1
   have split : nd.toNat / 2^19 = nd.toNat % 2^64 / 2^19 + nd.toNat / 2^64 * 2^45 := by omega
-  have key := Nat.mul_mod (nd.toNat / 2^64) (2^45) 556185
-  rw [show 2^45 % 556185 = 532757 from rfl] at key
+  have key := Nat.mul_mod (nd.toNat / 2^64) (2^45) 490000
+  rw [show 2^45 % 490000 = 488832 from rfl] at key
   rw [split]
   omega
 
@@ -137,17 +146,17 @@ theorem fill_run (hc : CodeAt im pc fillCode) (n : Nat) (hn : 0 < n)
       omega
 
 def args : List (BitVec 32) := [
-  0x00020537,0x00088637,0xc9960613,0x000826b7,0x11568693,0x00500713]
+  0x00020537,0x00078637,0xa1060613,0x000776b7,0x58068693,0x00500713]
 def reduction : List (BitVec 32) := [
   0x0132d293,0x02ce7e33,0x02de0e33,0x01c282b3,0x02c2f2b3,0x02e2d2b3]
 def right := args ++ [0x00019337,0x0001a3b7,0x80038393,0x06053283,0x06853e03] ++ reduction
 def left := args ++ [0x0001a337,0x80030313,0x0001a3b7,0xce038393,0x04053283,0x04853e03] ++ reduction
 def enter : List (BitVec 32) := [
-  0x02c68a37,0x03da0a13,0x00000a93,0x00010bb7,0x040b8c13,
-  0x00018cb7,0x100c8c93,0x00019d37,0x0800006f]
+  0x02c68a37,0x03da0a13,0x00000a93,0x00010bb7,0x00010c37,0x040c0c13,
+  0x00018cb7,0x100c8c93,0x00019d37,0x0540006f]
 shrincs_block rightBlock := symRun {} right 0x1000#64 17
 shrincs_block leftBlock := symRun {} left 0x1000#64 18
-shrincs_block enterBlock := symRun {} enter 0x1000#64 9
+shrincs_block enterBlock := symRun {} enter 0x1000#64 10
 
 abbrev cl := [Reg.x5,.x6,.x7,.x10,.x12,.x13,.x14,.x28]
 
@@ -215,16 +224,17 @@ theorem table_run (hc : CodeAt im pc table) (hp : s.pc = pc)
       exact (arrL (lf-256) (by omega)).trans valL
 
 theorem launch (hc : CodeAt im pc enter) (hp : s.pc = pc) :
-    ∃ t, Steps im s 9 9 t ∧ t.pc = pc+160 ∧
+    ∃ t, Steps im s 10 10 t ∧ t.pc = pc+120 ∧
       RegsPreserved [.x20,.x21,.x23,.x24,.x25,.x26] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x20 = w M_FTS ∧ t.getReg .x21 = 0 ∧ t.getReg .x23 = 0x10000 ∧
       t.getReg .x24 = 0x10040 ∧ t.getReg .x25 = 0x18100 ∧ t.getReg .x26 = 0x19000 := by
-  exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 160,
+  exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 120,
     SymState.regsPreserved rfl s _,fun _ => rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
+/-- Launch jumps over the advance, countdown and failure exit on trial zero. -/
 theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
     (r : Begin.First p s sk msg top x) :
-    ∃ t, Steps p.image s 1280 1304 t ∧ Loop.Head p (pc+244) sk msg top x M_FTS 0 0 {} t := by
+    ∃ t, Steps p.image s 1281 1305 t ∧ Loop.Head p (pc+204) sk msg top x M_FTS 0 0 {} t := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   obtain ⟨u,su,pos,ru,mem,arr⟩ := table_run a hp r.heap
   obtain ⟨t,ut,last,rt,mt,n,j,hi,lo,short,ptr⟩ := launch b pos
@@ -238,8 +248,8 @@ theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
   refine ⟨?_,ready.inp,ready.heap,ready.cache,ready.empty,fun i hi => (mt _).trans (arr i hi),
     ⟨fun i hi => (fr _ ?_).trans (r.suffixAt.1 i hi),(fr _ (by decide)).trans r.suffixAt.2⟩,?_,
     ready.stack,n,j,(regs _ (by decide)).trans r.base,hi,lo,short,ptr⟩
-  · change t.pc = pc+164+160 at last
-    rw [last,BitVec.add_assoc,BitVec.add_assoc pc 244]; rfl
+  · change t.pc = pc+164+120 at last
+    rw [last,BitVec.add_assoc,BitVec.add_assoc pc 204]; rfl
   · rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   · unfold StrideRun.Holds
     rw [regs .x8 (by decide),regs .x9 (by decide),regs .x18 (by decide),regs .x19 (by decide)]

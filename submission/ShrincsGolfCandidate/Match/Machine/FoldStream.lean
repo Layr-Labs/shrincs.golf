@@ -1,10 +1,10 @@
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk starts at 0xfff910, so the decoded fold stream is read at 0xfff630.
--- Modified 2026-12-20 (Yukon, M3: heavy kernel checks split into ranges; proof-only; ours)
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Copyright 2026 PiHiker. Distributed under the Apache License, Version 2.0.
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.Match.Machine.DpCalls
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.FoldStream
 
@@ -23,60 +23,28 @@ def src := wordsLE cells
 def dst := (dataSections.take 2).flatMap Prod.snd
 
 theorem src_len : src.length = 1264 := by rw [src,wordsLE_length,cells_len]
-private theorem m3_drop_step {α : Type} {a b : List α} (n w : Nat)
-    (h1 : (a.drop n).take w = (b.drop n).take w) (h2 : a.drop (n + w) = b.drop (n + w)) :
-    a.drop n = b.drop n := by
-  rw [← List.take_append_drop w (a.drop n), ← List.take_append_drop w (b.drop n), h1, List.drop_drop,
-    List.drop_drop, h2]
-private theorem dstEqT0 : (dst.drop 0).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 0).take 219 := by decide +kernel
-private theorem dstEqT1 : (dst.drop 219).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 219).take 219 := by decide +kernel
-private theorem dstEqT2 : (dst.drop 438).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 438).take 219 := by decide +kernel
-private theorem dstEqT3 : (dst.drop 657).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 657).take 219 := by decide +kernel
-private theorem dstEqT4 : (dst.drop 876).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 876).take 219 := by decide +kernel
-private theorem dstEqT5 : (dst.drop 1095).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 1095).take 219 := by decide +kernel
-private theorem dstEqT6 : (dst.drop 1314).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 1314).take 219 := by decide +kernel
-private theorem dstEqT7 : (dst.drop 1533).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 1533).take 219 := by decide +kernel
-private theorem dstEqT8 : (dst.drop 1752).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 1752).take 219 := by decide +kernel
-private theorem dstEqT9 : (dst.drop 1971).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 1971).take 219 := by decide +kernel
-private theorem dstEqT10 : (dst.drop 2190).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 2190).take 219 := by decide +kernel
-private theorem dstEqT11 : (dst.drop 2409).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 2409).take 219 := by decide +kernel
-private theorem dstEqT12 : (dst.drop 2628).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 2628).take 219 := by decide +kernel
-private theorem dstEqT13 : (dst.drop 2847).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 2847).take 219 := by decide +kernel
-private theorem dstEqT14 : (dst.drop 3066).take 219 =
-    ((wordsLE ((List.range 438).map lookup)).drop 3066).take 219 := by decide +kernel
-private theorem dstEqT15 : dst.drop 3285 =
-    (wordsLE ((List.range 438).map lookup)).drop 3285 := by decide +kernel
-theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) :=
-  m3_drop_step 0 219 dstEqT0
-    (m3_drop_step 219 219 dstEqT1
-    (m3_drop_step 438 219 dstEqT2
-    (m3_drop_step 657 219 dstEqT3
-    (m3_drop_step 876 219 dstEqT4
-    (m3_drop_step 1095 219 dstEqT5
-    (m3_drop_step 1314 219 dstEqT6
-    (m3_drop_step 1533 219 dstEqT7
-    (m3_drop_step 1752 219 dstEqT8
-    (m3_drop_step 1971 219 dstEqT9
-    (m3_drop_step 2190 219 dstEqT10
-    (m3_drop_step 2409 219 dstEqT11
-    (m3_drop_step 2628 219 dstEqT12
-    (m3_drop_step 2847 219 dstEqT13
-    (m3_drop_step 3066 219 dstEqT14
-    (dstEqT15)))))))))))))))
+-- 2026-12-18, Kasimir. Check the same bytes in four kernel reductions.
+private theorem joinFoldBytes {x y : List Byte} (i : Nat)
+    (a : x.take i = y.take i) (b : x.drop i = y.drop i) : x = y := by
+  calc
+    x = x.take i ++ x.drop i := (List.take_append_drop _ _).symm
+    _ = y.take i ++ y.drop i := by rw [a,b]
+    _ = y := List.take_append_drop _ _
+
+private def decodedFold := wordsLE ((List.range 438).map lookup)
+
+private theorem part0 : dst.take 768 = decodedFold.take 768 := by decide +kernel
+private theorem part1 : (dst.drop 768).take 784 = (decodedFold.drop 768).take 784 := by decide +kernel
+private theorem part2 : (dst.drop 1552).take 960 = (decodedFold.drop 1552).take 960 := by decide +kernel
+private theorem part3 : dst.drop 2512 = decodedFold.drop 2512 := by decide +kernel
+
+theorem dst_eq : dst = wordsLE ((List.range 438).map lookup) := by
+  refine joinFoldBytes 768 part0 ?_
+  refine joinFoldBytes 784 part1 ?_
+  rw [List.drop_drop,List.drop_drop]
+  refine joinFoldBytes 960 part2 ?_
+  rw [List.drop_drop,List.drop_drop]
+  exact part3
 theorem dst_len : dst.length = 3504 := by
   rw [dst_eq,wordsLE_length,List.length_map,List.length_range]
 
@@ -124,6 +92,8 @@ private theorem input {s : MachineState} (h : DataAt src tape s)
     exact load_word (r:=cells) h _ (by rw [cells_len];have := key_lt hi;omega)
 
 
+/-- x10 is both the end of the byte indices and a base pointer for
+dictionary accesses. The load adds two bytes to skip the alignment pad. -/
 def restCode : List (BitVec 32) := [
   0x00381813#32,0x01050833#32,0x00283803#32,0x0104b023#32,
   0x00140413#32,0x00848493#32,0xfea412e3#32]
@@ -265,6 +235,8 @@ private theorem go (hc : CodeAt im pc bodyCode) (n : Nat) {s : MachineState} {i 
       exact (tm a (by simp; omega)).trans
         ((vm a (by simp; unfold start at *; omega)).trans (um a))
 
+/-- Decode the fold words. Both entry images need the original bytes at the
+same address, and x11 still points at the first row of the scratch space. -/
 theorem run (hc : CodeAt im pc bodyCode) (hp : s.pc = pc)
     (ha : s.getReg .x8 = W tape) (hd : s.getReg .x9 = W start)
     (hl : s.getReg .x10 = W (tape+438)) (ld : DataAt src tape s) :

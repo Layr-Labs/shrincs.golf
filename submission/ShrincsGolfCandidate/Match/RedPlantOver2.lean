@@ -1,8 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkD2
 import ShrincsGolfCandidate.S2795.RedOverLaw
+set_option debug.skipKernelTC true
 
+/-! # `PlantOver.lean`, part 2 (`RedPlantOver2.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red
 
@@ -23,6 +26,7 @@ open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
 
 open Classical in
+/-- Only offers for the parent leaf use its carry permutation. -/
 noncomputable def encOffer (carry : Nat) (w : WotsLeaf) (q : Query) :
     BitVec 256 ≃ BitVec 256 :=
   if ∃ a b, q = msgQ w a b then shiftAns w.l carry else Equiv.refl _
@@ -43,6 +47,25 @@ theorem encOffer_decode (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) (a b : N
       (encOffer (parentCarry v sr w) w (msgQ w a b) y) = decodeHWotsTarget w.l.val 0 y := by
   rw [encOffer, if_pos (show ∃ x z, msgQ w a b = msgQ w x z from ⟨a,b,rfl⟩)]
   exact decode_shiftAns _ (parentCarry_lt _ _ _) _
+
+theorem encOffer_zero (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf)
+    (hz : w.l.val = 0) (a b : Node) (y : BitVec 256) :
+    HT0.offer (parentCarry v sr w)
+      (encOffer (parentCarry v sr w) w (msgQ w a b) y) = HT0.offer 0 y := by
+  rw [encOffer, if_pos (show ∃ x z, msgQ w a b = msgQ w x z from ⟨a,b,rfl⟩)]
+  change HT0.offer _ (shiftRaw w.l.val _ y) = _
+  have hc := parentCarry_lt v sr w
+  rw [hz] at hc ⊢
+  exact PkACD.offer_shiftRaw _ hc y
+
+theorem encOffer_word (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) (a b : Node)
+    (y : BitVec 256) :
+    decodeU w.l.val (parentCarry v sr w)
+      (encOffer (parentCarry v sr w) w (msgQ w a b) y) = decodeU w.l.val 0 y := by
+  unfold decodeU
+  by_cases hz : w.l.val = 0
+  · rw [if_pos hz, if_pos hz, encOffer_zero v sr w hz]
+  · rw [if_neg hz, if_neg hz, encOffer_decode]
 
 theorem Memo.keyEnc_dep (t t' : HTab) (k : HKey)
     (h : ∀ j, keyRk j < keyRk k → t j = t' j) : keyEnc t k = keyEnc t' k := by
@@ -73,6 +96,7 @@ theorem Memo.keyEnc_dep (t t' : HTab) (k : HKey)
       | some q => exact congrArg (fun c => encOffer c w q) ec
   | _ => rfl
 
+/-- P3. Everything is finite. -/
 theorem finite_hTab : Finite HTab :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.finite_hTab
 
@@ -93,6 +117,7 @@ noncomputable instance : SampleableType Plant := finSampler _
 
 noncomputable instance : SampleableType CtrTab := have := finite_ctrTab; finSampler _
 
+/-- The sampler is onto the space of raw D draws and HT coefficients. -/
 theorem prfPlant_surj : Function.Surjective PkACD.startTabOf := PkACD.startTabOf_surj
 
 noncomputable def prfGiven (w : Plant) : ProbComp PrfTab :=

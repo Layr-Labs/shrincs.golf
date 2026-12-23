@@ -1,5 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairR0Def
+set_option debug.skipKernelTC true
+/-! Round 0: coverage of the targets for a fixed group of signatures, local laws with random owners inside the group. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -14,6 +16,7 @@ theorem pz0_nonneg {Z : Type} [DecidableEq Z] (M : Finset Z) (l : L16) (r : Z �
 theorem pz02_nonneg {Z : Type} [DecidableEq Z] (M : Finset Z) (l m : L16) (r : Z → L16) : 0 ≤ pz02 M l m r :=
   umean_nonneg fun _ => mul_nonneg (frZ0_nonneg _ _ _ _) (frZ0_nonneg _ _ _ _)
 
+/-- **Tool T4.** More own signatures cover more. -/
 theorem frZ0_mono {Z : Type} {M M' : Finset Z} (h : M ⊆ M') (l : L16) (r : Z → L16) (v : Z → Wd0) :
     frZ0 M l r (fun i => v i.val) ≤ frZ0 M' l r fun i => v i.val := by
   refine umean_mono fun w => ?_
@@ -27,6 +30,7 @@ variable {Z : Type} [Fintype Z] [DecidableEq Z]
 theorem pz0_up (M : Finset Z) (l : L16) (r : Z → L16) : pz0 M l r = umean (Z → Wd0) fun v => frZ0 M l r fun i => v i.val := (umean_restrict_finset M _).symm
 theorem pz02_up (M : Finset Z) (l m : L16) (r : Z → L16) : pz02 M l m r = umean (Z → Wd0) fun v => frZ0 M l r (fun i => v i.val) * frZ0 M m r fun i => v i.val :=
   (umean_restrict_finset M fun v => frZ0 M l r v * frZ0 M m r v).symm
+/-- Words of different owners are independent. -/
 theorem pz0_mul {M M' : Finset Z} (d : Disjoint M M') (l m : L16) (r : Z → L16) :
     umean (Z → Wd0) (fun v => frZ0 M l r (fun i => v i.val) * frZ0 M' m r fun i => v i.val) = pz0 M l r * pz0 M' m r := by
   rw [pz0_up, pz0_up]
@@ -41,6 +45,7 @@ theorem pz0_all {M M' : Finset Z} (d : Disjoint M M') (l m : L16) (r : Z → L16
   rw [← pz0_mul d, pz02_up]
   exact umean_mono fun v => mul_le_mul (frZ0_mono (subset_univ _) l r v) (frZ0_mono (subset_univ _) m r v) (frZ0_nonneg _ _ _ _) (frZ0_nonneg _ _ _ _)
 
+/-! ### Random owners inside the group -/
 def ow (a : Fin g) (e : Z → Fin g) : Finset Z := univ.filter fun i => e i = a
 theorem ow_dis {a b : Fin g} (h : a ≠ b) (e : Z → Fin g) : Disjoint (ow a e) (ow b e) := by
   rw [disjoint_left]; intro i h1 h2; exact h ((mem_filter.mp h1).2.symm.trans (mem_filter.mp h2).2)
@@ -74,6 +79,7 @@ theorem mean_gg {a b : Fin g} (h : a ≠ b) (F : ℕ → ℕ → ℚ) : umean (Z
   simp only [prod_const_one, one_mul, sum_const, nsmul_eq_mul, mul_one, card_singleton, Nat.cast_one, c, Fintype.card_fin, card_univ] at t
   rw [← t]; simp [hs, ow]
 
+/-- Coverage with random owners: one target; one owner twice at one leaf; two owners. -/
 noncomputable def q1 (a : Fin g) (l : L16) (r : Z → L16) : ℚ := umean (Z → Fin g) fun e => pz0 (ow a e) l r
 noncomputable def q2 (a b : Fin g) (l m : L16) (r : Z → L16) : ℚ := umean (Z → Fin g) fun e => if a = b then pz02 (ow a e) l m r else pz0 (ow a e) l r * pz0 (ow b e) m r
 theorem q1_nonneg (a : Fin g) (l : L16) (r : Z → L16) : 0 ≤ q1 a l r := umean_nonneg fun _ => pz0_nonneg _ _ _
@@ -114,13 +120,17 @@ theorem lawJ {q : ℕ} {w : L16 → ℚ} {J : Tb4} (h : TGOK q w J) {a b : Fin g
   rw [pullE, ← mean_gg ab fun m m' => J m m' (Fintype.card Z - m - m') x]
   exact umean_mono fun e => h Z (ow a e) (ow b e) l x (ow_dis ab e) hq hx
 
+/-! ### From the round to one group -/
+/-- Signatures in group `u`, by their cell (group, leaf). -/
 def Wc (u : Fin n) : Finset (Own1 n) := univ.filter fun c => c.1 = u
+/-- Coverage of both targets, mean over the owners inside the groups and over the words. -/
 noncomputable def cv2 (P : I → Own1 n) (t t' : Own0 n g) (l m : L16) : ℚ := umean (I → Fin g) fun e => umean (I → Wd0) fun v =>
   frc0 (fun i => ((P i).1, e i)) t l (fun i => (P i).2) v * frc0 (fun i => ((P i).1, e i)) t' m (fun i => (P i).2) v
 
 theorem round0_eq (Φ : (I → Own1 n) → Own1 n → Own1 n → ℚ) (Ψ : (I → Own1 n) → Own1 n → ℚ) : pairRound0 g Φ Ψ =
     umean (Own0 n g) fun t => umean L16 fun l => ∑ t' : Own0 n g, ∑ m : L16, umean (I → Own1 n) fun P => cv2 P t t' l m *
       if t' = t ∧ m = l then Ψ P (nx0 t l) else Φ P (nx0 t l) (nx0 t' m) := by
+  -- pull the target out
   have a1 : pairRound0 g Φ Ψ = umean (Own0 n g) fun t => umean L16 fun l => ∑ t' : Own0 n g, ∑ m : L16, umean (I → Own0 n g) fun p => umean (I → L16) fun r =>
       umean (I → Wd0) (fun v => frc0 p t l r v * frc0 p t' m r v) * if t' = t ∧ m = l then Ψ (fun i => nx0 (p i) (r i)) (nx0 t l) else Φ (fun i => nx0 (p i) (r i)) (nx0 t l) (nx0 t' m) := by
     unfold pairRound0

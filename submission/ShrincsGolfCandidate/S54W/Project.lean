@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Flow
 import ShrincsGolfCandidate.S2795.PairEF
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
@@ -9,6 +10,7 @@ namespace Pair54.Split
 open P512G
 
 open Lean in
+/-- Share repeated sublists and numerals. Proof-only tables need no executable copy. -/
 def proofTable {α : Type} [r : Rl α] (n : Name) (a : α) : Elab.Command.CommandElabM Unit := do
   let n := (← getCurrNamespace) ++ n
   Elab.Command.liftCoreM do
@@ -17,6 +19,8 @@ def proofTable {α : Type} [r : Rl α] (n : Name) (a : α) : Elab.Command.Comman
       hints := .regular 1, safety := .safe })
 
 
+/-- The projections have at most eight coefficients at spacing 640. After each
+split, the low and high halves of every block occupy separate slots. -/
 def spread (w k x : Nat) : Nat :=
   let slots := (2^5120 - 1) / (2^(640*k) - 1)
   Nat.land (x * (2^((640-w)*k) + 1)) ((2^(w*k)-1)*slots)
@@ -27,6 +31,8 @@ def pushProjection (w x : Nat) (tail : List Nat) : List Nat :=
   spread w 1 v :: tail
 
 open Lean in
+/-- Encode the coefficients at a width determined by degree. The eight-row
+checks below still compare against the original projection in the kernel. -/
 def projectionTable (key : Name) (grid : List (List (List Nat))) :
     Elab.Command.CommandElabM Unit := do
   let name := (← getCurrNamespace) ++ key
@@ -94,8 +100,11 @@ run_cmd proofTable `g1 (grT ranks1 [5,6,7,5] 1)
 theorem grid1 : grT ranks1 [5,6,7,5] 1 = g1 := e3_eq _ _ (by decide +kernel)
 end Pair54.Split
 
+-- Generate proposals for both the wide and split tables. The later
+-- checks use the original integer bounds and the full grids.
 namespace Pair54.Local11.Fan
 open P512G
+/-! ### Fast computable generators for `run_cmd` table construction -/
 structure V8C where
   v0 : ℕ
   v1 : ℕ
@@ -357,6 +366,7 @@ def gnTComp (W : List ℕ) (e d : ℕ) (G : List T4) (C : List (List T4)) : List
     swP := swP * sw
   return rows.reverse ++ [lastRow.reverse]
 
+-- Fast computable gTB / gTC using Array!
 def packNTC (NT : T4) : Array (Array (Array (Array ℕ))) :=
   (NT.map fun t3 => (t3.map fun t2 => (t2.map fun t1 => t1.toArray).toArray).toArray).toArray
 

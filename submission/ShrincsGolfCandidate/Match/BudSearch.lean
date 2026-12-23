@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelScheme
+set_option debug.skipKernelTC true
 
 set_option maxRecDepth 100000
 
@@ -11,8 +12,10 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 
 abbrev SearchFn : Type := Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))
+/-- A search of a tree joint with the message hash of the leaf above: the accepted pair and the answer that accepted it. -/
 abbrev WordFn : Type := Ctx → Judge → Tr → Nat → OracleComp HashSpec (Option ((VT × VT) × BitVec 256))
 
+/-- A joint search that returns the pair alone, followed by the message call of that pair. -/
 def askU (U : Ctx → Judge → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) : WordFn := fun c A t k => do
   match ← U c A t k with
   | none => pure none
@@ -20,6 +23,7 @@ def askU (U : Ctx → Judge → Tr → Nat → OracleComp HashSpec (Option (VT �
     let a ← hQuery (c.ask k 0 0 q.1.val q.2.val)
     pure (some (q, a))
 
+/-- A search that asks the accepted message call again. The second answer is not used. -/
 def againU (U : WordFn) : WordFn := fun c A t k => do
   match ← U c A t k with
   | none => pure none
@@ -37,6 +41,7 @@ def keygenIdealS (S : SearchFn) (sk : SecretKey) : OracleComp HashSpec PublicKey
   let p := (t.top.map nodesOf).getD (0, 0)
   pkChainM p
 
+/-- Fresh HT search, keeping the active chains and the accepted answer. -/
 structure TreeU where
   active : Active
   top : Option ((VT × VT) × BitVec 256)

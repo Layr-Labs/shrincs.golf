@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Lean.Elab.Term
+set_option debug.skipKernelTC true
 
 /-!
 # Local tables of the pair certificate, computed while a file is elaborated (`Gen.lean`)

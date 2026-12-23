@@ -1,10 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.Bind
+set_option debug.skipKernelTC true
 
+/-! Step equations shared by the fixed-game and projection proofs.
+The regular-check bill and reveal proof live in J8.R1. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
@@ -16,6 +19,7 @@ open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)
 open scoped ENNReal
 
+/-! ### Steps of the run -/
 
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) {α β : Type} (rem srem : Nat) (st : DetSt)

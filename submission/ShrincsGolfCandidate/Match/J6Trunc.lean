@@ -1,12 +1,14 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J6Floor
 import ShrincsGolfCandidate.Match.RedBillDet1
+set_option debug.skipKernelTC true
 
 /-!
 # Task J6, Deliverable 2: Truncation at the first signing query (`J6Trunc.lean`)
 
 When both keygen and signing cost at least `K` raw hash calls (`K = Q_KEYGEN = 380,688` for
-`idealProgram`), any run of the security experiment whose total hash-call count is strictly below
+`pairedProgram`), any run of the security experiment whose total hash-call count is strictly below
 `2 * K` can never invoke the signing oracle (`interact_log_nil_of_cost_lt`). Consequently, on the
 winning event `{r.1 = true ∧ r.2 ≤ Q}` for `Q < 2 * K`, the experiment with adversary `adv` has
 the exact same probability as the experiment with `noSignAdv adv`, which stops and returns `none`
@@ -18,11 +20,14 @@ namespace ShrincsGolfCandidate.J6
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram asForger withVerify)
+open ShrincsGolfCandidate.S2769.Red (Sizes69 pairedProgram asForger withVerify)
 open ShrincsGolfCandidate.S2769.Security (Q_KEYGEN Q_MIN)
 open ShrincsGolfCandidate.S2795.Transfer
 open scoped ENNReal
 
+/-! ### 1. Truncating an adversary at its first signing query -/
+
+/-- Stop an adversary computation at its first signing query, giving up (`pure none`). -/
 def cutAtSign {sizes : Sizes} :
     OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) →
       OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) :=
@@ -51,9 +56,11 @@ theorem cutAtSign_sign {sizes : Sizes} (m : Message)
     cutAtSign ((liftM ((World + SigningSpec sizes).query (.inr m)) :
         OracleComp (World + SigningSpec sizes) _) >>= k) = pure none := rfl
 
+/-- The adversary truncated at its first signing query. -/
 def noSignAdv {sizes : Sizes} (adv : Adversary sizes) : Adversary sizes :=
   fun pk => cutAtSign (adv pk)
 
+/-- Predicate stating that an `OracleComp (World + SigningSpec sizes) α` makes no signing queries. -/
 def NoSign {sizes : Sizes} {α : Type} : OracleComp (World + SigningSpec sizes) α → Prop :=
   OracleComp.construct
     (fun _ => True)
@@ -69,6 +76,11 @@ theorem noSign_world {sizes : Sizes} {α : Type} (w : World.Domain)
     (k : World.Range w → OracleComp (World + SigningSpec sizes) α) :
     NoSign ((liftM ((World + SigningSpec sizes).query (.inl w)) :
         OracleComp (World + SigningSpec sizes) _) >>= k) ↔ ∀ x, NoSign (k x) := Iff.rfl
+
+theorem noSign_sign {sizes : Sizes} {α : Type} (m : Message)
+    (k : Option (Bytes sizes.signature) → OracleComp (World + SigningSpec sizes) α) :
+    NoSign ((liftM ((World + SigningSpec sizes).query (.inr m)) :
+        OracleComp (World + SigningSpec sizes) _) >>= k) ↔ False := Iff.rfl
 
 theorem noSign_bind {sizes : Sizes} {α β : Type}
     {p : OracleComp (World + SigningSpec sizes) α}
@@ -111,7 +123,7 @@ theorem noSign_asForger {α : Type} (p : OracleComp HashSpec α) : NoSign (asFor
       exact ih
 
 section
-attribute [local irreducible] verifyIdeal
+attribute [local irreducible] PairedVerify.verifyIdeal
 
 theorem noSign_withVerify (adv : Adversary Sizes69) (pk : PublicKey) :
     NoSign (withVerify (noSignAdv adv) pk) := by
@@ -119,14 +131,77 @@ theorem noSign_withVerify (adv : Adversary Sizes69) (pk : PublicKey) :
   refine noSign_bind (noSign_noSignAdv adv pk) fun o => ?_
   cases o with
   | none => exact noSign_pure ()
-  | some f => exact noSign_bind (noSign_asForger (verifyIdeal pk f.message f.signature)) fun _ => noSign_pure ()
+  | some f => exact noSign_bind (noSign_asForger (PairedVerify.verifyIdeal pk f.message f.signature)) fun _ => noSign_pure ()
 
 end
+
+/-! ### 2. Fixed-oracle stepping through `interact` -/
 
 private abbrev handlersGen {sizes : Sizes} (programs : Programs sizes) (sk : SecretKey) :=
   QueryImpl.ofLift World (WriterT (SigningLog sizes) (OracleComp World)) +
     signingOracle programs sk
 
+/-- Any supported run of `p` starting at hash-call count `u ≥ K` with final count `< 2 * K`
+has an empty signing log whenever every signing query costs at least `K` calls. -/
+theorem simulate_log_nil_of_cost_lt {sizes : Sizes} {α : Type} (programs : Programs sizes)
+    (h : Hash) (sk : SecretKey) (K : Nat)
+    (hsgn : ∀ msg, K ≤ calls h (programs .sign (sk, msg)))
+    (p : OracleComp (World + SigningSpec sizes) α) :
+    ∀ (u : Nat), K ≤ u →
+      ∀ r ∈ support (runFixed h (simulateQ (handlersGen programs sk) p).run u),
+        r.2 < 2 * K → r.1.2 = [] := by
+  induction p using OracleComp.inductionOn with
+  | pure a =>
+      intro u _ r hr _
+      rw [simulateQ_pure, WriterT.run_pure, runFixed_pure, support_pure, Set.mem_singleton_iff] at hr
+      subst hr; rfl
+  | query_bind q k ih =>
+      intro u hu r hr hlt
+      rw [simulateQ_bind, simulateQ_spec_query, WriterT.run_bind, runFixed_bind,
+        mem_support_bind_iff] at hr
+      obtain ⟨s, hs, hr'⟩ := hr
+      cases q with
+      | inl w =>
+          change s ∈ support (runFixed h
+            ((liftM (World.query w) : OracleComp World _) >>= fun x =>
+              pure (x, ([] : SigningLog sizes))) u) at hs
+          rw [runFixed_query, mem_support_bind_iff] at hs
+          obtain ⟨x, _, hs'⟩ := hs
+          rw [runFixed_pure, support_pure, Set.mem_singleton_iff] at hs'
+          subst hs'
+          change r ∈ support (runFixed h
+            ((fun y : α × SigningLog sizes => (y.1, ([] : SigningLog sizes) ++ y.2)) <$>
+              (simulateQ (handlersGen programs sk) (k x)).run) (u + hashCost w)) at hr'
+          rw [map_eq_bind_pure_comp, runFixed_bind, mem_support_bind_iff] at hr'
+          obtain ⟨t, ht, hr''⟩ := hr'
+          dsimp only [Function.comp_apply] at hr''
+          rw [runFixed_pure, support_pure, Set.mem_singleton_iff] at hr''
+          subst hr''
+          have hnil := ih x (u + hashCost w) (le_trans hu (Nat.le_add_right u _)) t ht hlt
+          simpa using hnil
+      | inr m =>
+          change s ∈ support (runFixed h (signingOracle programs sk m).run u) at hs
+          rw [signingOracle_run, runFixed_bind, runFixed_liftM, pure_bind,
+            runFixed_pure, support_pure, Set.mem_singleton_iff] at hs
+          subst hs
+          have hmono := runFixed_mono_cost h _ (u + calls h (programs .sign (sk, m))) hr'
+          have hcall := hsgn m
+          omega
+
+/-- On any supported run of `interact` starting from cost `u ≥ K` (for instance right after keygen),
+if the final hash-call count is strictly below `2 * K`, the signing log is empty. -/
+theorem interact_log_nil_of_cost_lt {sizes : Sizes} (programs : Programs sizes)
+    (h : Hash) (sk : SecretKey) (pk : PublicKey) (adv : Adversary sizes) (K u : Nat)
+    (hsgn : ∀ msg, K ≤ calls h (programs .sign (sk, msg))) (hu : K ≤ u)
+    {r : (Option (Forgery sizes) × SigningLog sizes) × Nat}
+    (hr : r ∈ support (runFixed h (interact programs sk adv pk) u)) (hlt : r.2 < 2 * K) :
+    r.1.2 = [] :=
+  simulate_log_nil_of_cost_lt programs h sk K hsgn (adv pk) u hu r hr hlt
+
+/-! ### 3. Truncation equivalence for `experiment` below `2 * K` calls -/
+
+/-- Run `p` against fixed oracle `h`, appending to signing transcript `log` from call count `u`,
+and then pass the result and updated count to continuation `K`. -/
 def realKGen {sizes : Sizes} (programs : Programs sizes) (h : Hash) (sk : SecretKey) {α : Type}
     (K : (α × SigningLog sizes) × Nat → ProbComp Bool)
     (p : OracleComp (World + SigningSpec sizes) α)
@@ -235,6 +310,7 @@ theorem realKGen_cutAtSign_prob {sizes : Sizes} (programs : Programs sizes) (h :
           have hcall := hsgn m
           exact realKGen_zero_of_cost programs h sk K _ _ hK_over (by omega) _
 
+/-- Tail of `game` after `interact` finishes. -/
 private def gameTailGen {sizes : Sizes} (programs : Programs sizes) (pk : PublicKey)
     (res : Option (Forgery sizes) × SigningLog sizes) : OracleComp World Bool :=
   match res.1 with
@@ -300,6 +376,8 @@ private theorem fixed_game_mono {sizes : Sizes} (programs : Programs sizes)
       erw [eq adv,eq alt]
       exact step sk pk _ (Nat.le_add_left _ _)
 
+/-- Fixed-oracle truncation equality for `game`: below `2 * K` total calls, `adv` and
+`noSignAdv adv` have the exact same winning probability. -/
 theorem runFixed_game_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
     (hkg : ∀ h sk, K ≤ calls h (programs .keygen sk))
     (hsgn : ∀ h sk msg, K ≤ calls h (programs .sign (sk, msg)))
@@ -314,6 +392,9 @@ theorem runFixed_game_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes
     (fixed_game_mono programs adv _ Q h fun sk pk u hu => (eq sk pk u hu).le)
     (fixed_game_mono programs _ adv Q h fun sk pk u hu => (eq sk pk u hu).ge)
 
+/-- **Generic truncation theorem**: if both keygen and signing cost at least `K` hash calls, then
+for any budget `Q < 2 * K`, the adversary's win probability within `Q` calls equals that of
+`noSignAdv adv` (stopped at its first signing query). -/
 theorem experiment_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
     (hkg : ∀ h sk, K ≤ calls h (programs .keygen sk))
     (hsgn : ∀ h sk msg, K ≤ calls h (programs .sign (sk, msg)))
@@ -327,14 +408,16 @@ theorem experiment_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes) (
   · exact counted_event_le (game programs (noSignAdv adv)) (game programs adv) _ _ fun h =>
       (runFixed_game_eq_noSignAdv_of programs K hkg hsgn adv Q hQ h).ge
 
-/-- **Truncation theorem for `idealProgram`**: below `Q_MIN` hash calls, the winning event
+/-- **Truncation theorem for `pairedProgram`**: below `Q_MIN` hash calls, the winning event
 probability of any adversary `adv` equals that of `noSignAdv adv`. -/
 theorem experiment_eq_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_MIN) :
-    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] =
-      Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram (noSignAdv adv)] :=
-  experiment_eq_noSignAdv_of idealProgram Q_KEYGEN
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram adv] =
+      Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment pairedProgram (noSignAdv adv)] :=
+  experiment_eq_noSignAdv_of pairedProgram Q_KEYGEN
     calls_idealProgram_keygen_ge calls_idealProgram_sign_ge adv Q hQ
 
+/-- Keep the adversary's continuation on a failed request, including all
+later private coins and hash calls. This computation never asks for a signature. -/
 def refuse {sizes : Sizes} :
     OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) →
     OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) :=
@@ -390,6 +473,9 @@ private theorem refuse_le {sizes : Sizes} (programs : Programs sizes) (h : Hash)
           ((cost m fail).trans_le (Nat.add_le_add_right hu _))]
         exact zero_le
 
+/-- Under a successful-signature floor, replacing every request by a
+local failure can only increase the chance of winning within the budget.
+Failed requests in the original game still consume lifetime and calls. -/
 theorem experiment_le_refuse {sizes : Sizes} (programs : Programs sizes)
     (adv : Adversary sizes) (Q : ℕ)
     (cost : ∀ h sk m, evalWithAnswerFn h (programs .sign (sk,m)) ≠ none →

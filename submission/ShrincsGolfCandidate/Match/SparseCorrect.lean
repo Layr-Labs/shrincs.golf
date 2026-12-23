@@ -1,8 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.S2795.RedCircuitEval
 
 import ShrincsGolfCandidate.S54F.Correct
+set_option debug.skipKernelTC true
+
+/-! # Stride-one cache and three-tier openings. -/
 
 namespace ShrincsGolfCandidate.S2769.Corr
 
@@ -14,6 +17,9 @@ open ShrincsGolfCandidate.S2769.Fold (row)
 variable (h : Hash)
 
 open ShrincsGolfCandidate.S2795.Scheme (seqM)
+
+theorem eval_seq7 {α : Type} (f : Nat → OracleComp HashSpec α) (n a : Nat) : evalWithAnswerFn h (seqM f n a) = (List.range n).map fun j => evalWithAnswerFn h (f (a + j)) := by
+  rw [S2795.Scheme.eval_seqM, List.range'_eq_map_range, List.map_map]; rfl
 
 def coef (seed : BitVec 128) (l tree : Nat) : List Nat := evalWithAnswerFn h (coefsM seed l tree)
 

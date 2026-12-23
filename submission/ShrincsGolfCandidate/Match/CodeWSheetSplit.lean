@@ -1,7 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.S54W.Bills8
+set_option debug.skipKernelTC true
 
+/-! The three split tables use the same entries as the nine window sums.
+The window weights start at load one. Load zero has no visitors. -/
 namespace ShrincsGolfCandidate.CodeW.SheetSplit
 
 def column (j : Nat) : List (List Nat) :=

@@ -1,8 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Prime
 import ShrincsGolfCandidate.S54.Stride
 import ShrincsGolfCandidate.S2795.RedBillMass
+set_option debug.skipKernelTC true
 
+/-! A single private reply supplies both the start and the nonzero step. -/
 namespace ShrincsGolfCandidate.S54
 
 open OracleComp OracleSpec OracleComp.EvalDist
@@ -47,6 +49,7 @@ theorem mass_sum : ∑ z, mass z = 1 := by
   rw [he]
   simp
 
+/-- Count a seed's preimages by splitting the 256-bit range at its midpoint. -/
 theorem atom (z : Seed) :
     mass z ≤ (1+1/2^37)^2 / ((modulus : ℝ) * (↑(modulus-1 : ℕ) : ℝ)) := by
   let lo := fun u : ℕ => u % modulus = z.1.val

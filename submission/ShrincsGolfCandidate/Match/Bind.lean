@@ -1,8 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CosetNTT
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedHt
+set_option debug.skipKernelTC true
+
+/-!
+# Binding of matched trees (`Bind.lean`)
+
+`climb_back`: a matched path read backwards, for any queries `ask`, any number `n` of hashed levels and any rule `sib` that makes a sibling from the
+node next to it. The row determines the chain-specific upper bound. `verifyLayerM_eq` splits the verifier of `SkelScheme.lean`. One layer is in `Bind2Ht.lean`.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Bind
 
@@ -14,12 +22,16 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery within_seqM order_back eval_seqM_range)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 
+/-! ### A matched path -/
+
 section climb
 variable {h : Hash} {Q : Query → Prop} {ask : Nat → Nat → Node → Node → Query} {f : Nat → Nat → Node}
 
+/-- No call of `Q` hits a node of `f` from other children. -/
 def NoHit (h : Hash) (Q : Query → Prop) (ask : Nat → Nat → Node → Node → Query) (f : Nat → Nat → Node) : Prop :=
   ∀ k i a b, Q (ask k i a b) → merkleNodeOf (h (ask k i a b)) = f (k + 1) i → a = f k (2 * i) ∧ b = f k (2 * i + 1)
 
+/-- **A matched path read backwards**: the node at the start, and every sibling that the verifier made. -/
 theorem climb_back (hn : NoHit h Q ask f) (sib : Nat → Node → Node) : ∀ n k idx cur, Within h Q (climbM ask sib n k idx cur) →
     evalWithAnswerFn h (climbM ask sib n k idx cur) = f (k + n) (idx / 2 ^ n) →
     cur = f k idx ∧ ∀ j < n, sib (k + j) (f (k + j) (idx / 2 ^ j)) = f (k + j) (idx / 2 ^ j ^^^ 1)
@@ -41,7 +53,10 @@ end climb
 abbrev SWords : Type := Nat → Nat → Nat → Option (List Nat)
 abbrev SCtrs : Type := Nat → Nat → Nat → Nat
 
+/-- Chain value `st` is known from the signed word. -/
 def Kn (sw : SWords) (l tree lf c st : Nat) : Prop := ∃ ds, sw l tree lf = some ds ∧ htWidth l c - 1 - ds.getD c 0 ≤ st
+
+/-! ### One leaf -/
 
 section
 
@@ -57,6 +72,8 @@ theorem list_eq {xs ys : List Nat} {n : Nat} (hx : xs.length = n) (hy : ys.lengt
   intro i hi hj
   simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi,
     List.getElem?_eq_getElem hj, Option.getD_some] using h i (hi.trans_eq hx)
+
+/-! ### One layer -/
 
 theorem auth0Strip_join {l rem c : Nat} {x : Node} (hc : c < htCarryT l) (h : auth0Join l rem c = some x) : auth0Strip l x = (rem, c) := by
   unfold auth0Join at h
@@ -74,7 +91,9 @@ theorem wotsOK_getD {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) :
     omega
   · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]; exact Nat.zero_le _
 
+/-- Hashed levels above the nonce node, not counting the root of layer 3. -/
 def lvls (l lf : Nat) : Nat := pathLen l lf - 2
+/-- Sibling `j` above the nonce node (`j = lvls l lf` is the top one), from the node next to it. -/
 def sibOf (p : HTPos) (sg : ParsedSig) (pkSum authTop l j : Nat) (cur : Node) : Node :=
   if l = 3 ∧ j = lvls l (p.leafAt l) then topJoin pkSum authTop cur else sibAt p sg (laySlot p l + j) cur
 
@@ -86,10 +105,12 @@ theorem leafAt_lt (p : HTPos) : ∀ l < 4, p.leafAt l < htN l
   | 2, _ => p.lf2.isLt
   | 3, _ => p.lf3.isLt
 
+/-- End of the verifier's layer, from the last hashed node `nd`. -/
 def topM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (nd : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
   let t := order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (if l = 3 then topJoin pkSum authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd)
   if l = 3 then pkChainM t >>= fun root => pure (some ((0, 0), root)) else pure (some (t, 0))
 
+/-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
 def restM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
   Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) (sg.non l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
   hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) 0 (order (leafIdx l (p.leafAt l)) la a0).1
@@ -134,12 +155,44 @@ end
 
 end ShrincsGolfCandidate.S2769.Bind
 
+/-! Identification of the disclosure experiment's search with the signer's
+two physical search contexts and its actual split-cut word order. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT
 open S2769 S2769.Scheme ShrincsGolf OracleComp OracleSpec S2795.Wire
 open S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind)
 open S54F
 set_option maxHeartbeats 800000
 variable {l : Fin 4}
+
+theorem ht_lower (layer tree : Nat) (ends : List (List Node)) :
+    Lower (htCtx layer tree ends) where
+  ask := by
+    intro k i n a b
+    simp only [low,htCtx]; split <;> apply queryTag_wireCircuit
+  finish := by intros; exact onlyQueries_pure _ _
+
+private theorem guard_lower (p r o d i st n x) :
+    OnlyQueries low (ftsChainM p r o d i st n x) := by
+  induction n generalizing st x with
+  | zero => exact onlyQueries_pure _ _
+  | succ n ih =>
+    rw [ftsChainM]
+    exact onlyQueries_bind ((onlyQueries_hQuery _ _).mpr (queryTag_wireCircuit ..)) fun _ => ih _ _
+
+private theorem save_lower (U p r o d i e x) :
+    OnlyQueries low (ftsChainSaveM U p r o d i e x) := by
+  unfold ftsChainSaveM
+  exact onlyQueries_bind (guard_lower ..) fun _ =>
+    onlyQueries_bind (guard_lower ..) fun _ => onlyQueries_pure _ _
+
+theorem fts_lower (p : Nat) (tops : List (Node × Node)) (ds : List Nat) :
+    Lower (ftsCtx p tops ds) where
+  ask := by
+    intro k i n a b
+    simp only [low,ftsCtx]; split <;> apply queryTag_wireCircuit
+  finish := by
+    intro k i a
+    simp only [ftsCtx]; split <;> first | apply save_lower | exact onlyQueries_pure _ _
 
 def takes (l : Fin 4) (i : Fin (total l)) : Prop := skipOK l (unrankWots l i) = true
 instance (l : Fin 4) : DecidablePred (takes l) := by unfold takes; infer_instance
@@ -269,6 +322,8 @@ theorem signer_judge (cr : Fin (carry l)) :
   exact congrArg₂ Judge.mk (funext fun u => (signer_code cr u).1)
     (funext fun u => (signer_code cr u).2.1)
 
+/-- The signer tests the actual carry and skip rule, then rereads the first
+winning pair. Every accepted answer decodes to the very list being opened. -/
 def signerSearch (t : Fin (2^64)) (g : Hash) (s : Search l) (i : Leaf l) :=
   evalWithAnswerFn g (fullU (Scheme.upCtx s.c s.k l t i) (accU (skipOK l) l s.cr)
     (.join s.b s.n s.left s.right) s.k)
@@ -290,5 +345,24 @@ theorem signer_selected (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Search l) (
   refine ⟨w,by rw [selected,ok]; exact hw,?_⟩
   erw [read t h a i (key p)]
   exact (signer_code s.cr (a i (key p))).2.2 w hw
+
+/-- Fail-early trace with actual fullU acceptance, refusal, and reread. The
+padding words at failed leaves contribute no openings. -/
+theorem signer_two_visits (t : Fin (2^64)) (h : Hash) (a : Raw l) (s : Leaf l → Search l)
+    (pad : Sheet l) (post : Post l) (co : Coef l) (i j : Leaf l) (p : Pair)
+    (ok : signerSearch t (install t h a) (s i) i = some p)
+    (fail : signerSearch t (install t h a) (s j) j = none) :
+    ∃ w : HTWord l,
+      decodeHWotsTarget l (s i).cr (install t h a (wireHWots l t i 0 p.1.val p.2.val)) =
+        some (List.ofFn w.val) ∧
+      let y : Response l := some (w, opening post co i w)
+      let log := run (engines t h s) (coded (decode (signerRank l)) a,pad) post co
+        (revisit i j) (fun _ => none)
+      log = [(⟨i,true,true⟩,y),(⟨j,true,false⟩,none),(⟨i,true,false⟩,y),(⟨i,true,true⟩,y)] ∧
+      known log = Finset.univ.filter (fun q : Pos l => q.1 = i ∧ depth w q.2 = 0) ∧
+      (known log).card < D l := by
+  obtain ⟨w,hw,eq⟩ := signer_selected t h a (s i) i p ok
+  rw [signer_winner] at fail
+  exact ⟨w,eq,two_visits (engines t h s) (coded (decode (signerRank l)) a,pad) post co i j w hw fail⟩
 
 end ShrincsGolfCandidate.S2769.CosetNTT

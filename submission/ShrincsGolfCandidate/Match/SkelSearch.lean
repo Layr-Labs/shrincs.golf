@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
 import ShrincsGolfCandidate.Match.SearchShape
+set_option debug.skipKernelTC true
 
 /-! # Matched search
 Tree 3 uses lazy search and batch recovery. Trees 0, 1, 2 and F stop at

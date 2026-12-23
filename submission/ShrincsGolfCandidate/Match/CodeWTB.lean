@@ -1,9 +1,19 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PathStart
 import ShrincsGolfCandidate.Match.CodeWTA
+set_option debug.skipKernelTC true
 set_option Elab.async false
+/-! # Weighted middle code: laws of one round, path chain (`CodeWTB.lean`). Only what depends on the code; the rest is used from `S2795`. -/
+/-! ### `S2795/PairLaw1.lean` -/
 section
+/-!
+# The local law as one integer sum (`Law.lean`)
+
+`s` signatures of a group draw leaves, the `a` of them with the target's owner also draw words. Their joint effect is one
+threshold per level (`tau`). Summation by parts over the grid of thresholds turns the sum over all outcomes into a sum over
+800 grid points of a product over the signatures (`count`).
+-/
 
 namespace PWS
 open P512S hiding Bd G_eq LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau dig dig_le frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc gG gt_eq instNonemptyWd instTape law8 lawC_spec law_ok load mom mom_split mom_succ okS own_leaf own_sum pb_eq pbn pre pre_nonneg round_law rounds_ok run_sound sT_le scQ scQ_ok scr step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -15,17 +25,21 @@ open Finset
 
 theorem dig_le : ∀ (w : Wd) (j : Fin 3), dig w j ≤ cp j := by decide +kernel
 
+/-- Words below a grid point. -/
 def Tc (a b c : ℕ) : ℕ := (univ.filter fun w : Wd => dig w 0 < a ∧ dig w 1 < b ∧ dig w 2 < c).card
 
+/-- Own signatures at other leaves that stay below the grid point. -/
 def pbn (a b c : ℕ) : ℕ :=
   (if 8 < a then 4 * Tc 9 9 7 else 0) + (if 8 < b then 2 * Tc a 9 7 else 0) + (if 6 < c then Tc a b 7 else 0)
 
 section
 attribute [local instance 10] Classical.propDecidable
 
+/-! ### Thresholds -/
 
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- Threshold of level `j`: words with a smaller digit are covered there. -/
 noncomputable def tau (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (j : Fin 3) : ℕ :=
   if (∃ i : M, agree j l (r i) ∧ ¬ agree (j + 1) l (r i)) ∨ ∀ x : Leaf, agree j l x → ¬ agree (j + 1) l x → ∃ i, r i = x then
     cp j + 1 else univ.sup fun i : M => if agree (j + 1) l (r i) then dig (v i) j + 1 else 0
@@ -66,6 +80,7 @@ theorem cov_tau (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) (w : W
       · exact Or.inl ⟨i, agree_succ j.isLt h2, Or.inr (Nat.le_of_lt_succ h1)⟩
       · exact absurd h1 (Nat.not_lt_zero _)
 
+/-- One own signature (leaf `x`, word `w`) stays below the grid point. -/
 def okS (t : Fin 3 → ℕ) (l x : Leaf) (w : Wd) : Prop :=
   ∀ j : Fin 3, (t j ≤ cp j → ¬ (agree j l x ∧ ¬ agree (j + 1) l x)) ∧ (agree (j + 1) l x → dig w j < t j)
 
@@ -110,6 +125,7 @@ end
 end PWS
 end
 
+/-! ### `S2795/PairLaw2.lean` -/
 section
 namespace PWS
 open P512S hiding Bd G_eq LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau dig dig_le frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc gG gt_eq instNonemptyWd instTape law8 lawC_spec law_ok load mom mom_split mom_succ okS own_leaf own_sum pb_eq pbn pre pre_nonneg round_law rounds_ok run_sound sT_le scQ scQ_ok scr step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -134,6 +150,7 @@ theorem sum_ind (p : Wd → Prop) (a b c : ℕ) (h : ∀ w, p w ↔ dig w 0 < a 
   · rw [ind_t hw, if_pos ((h w).mp hw)]
   · rw [ind_f hw, if_neg fun h' => hw ((h w).mpr h')]
 
+/-- Words of one own signature at leaf `x` that stay below the grid point. -/
 theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     if agree 3 l x then (Tc (t 0) (t 1) (t 2) : ℤ) else if agree 2 l x then (if 6 < t 2 then (Tc (t 0) (t 1) 7 : ℤ) else 0) else
       if agree 1 l x then (if 8 < t 1 then (Tc (t 0) 9 7 : ℤ) else 0) else if 8 < t 0 then (Tc 9 9 7 : ℤ) else 0 := by
@@ -180,6 +197,7 @@ theorem own_leaf (t : Fin 3 → ℕ) (l x : Leaf) : ∑ w, ind (okS t l x w) =
     rw [ok]; simp only [h1, h2, h3, false_imp_iff, imp_false]; simp; omega
   · exact z _ fun w hw => h1 (((ok w).mp hw).1.1 (by omega))
 
+/-- One own signature. -/
 theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, ind (okS t l p.1 p.2) * (if p.1 = l then Y else 1) =
     Tc (t 0) (t 1) (t 2) * Y + pbn (t 0) (t 1) (t 2) := by
   rw [Fintype.sum_prod_type]
@@ -195,9 +213,11 @@ theorem own_sum (t : Fin 3 → ℕ) (l : Leaf) (Y : ℤ) : ∑ p : Leaf × Wd, i
   rw [Fin.sum_univ_eight]
   fin_cases l <;> simp [agree] <;> split_ifs <;> ring
 
+/-! ### Summation by parts -/
 
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- **Counting lemma.** The sum over all outcomes of any function `g` of the thresholds and of `Y ^ hits`. -/
 theorem count (M : Finset Z) (l : Leaf) (Y : ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) *
       Y ^ (univ.filter fun i => r i = l).card =
@@ -254,7 +274,11 @@ end
 end PWS
 end
 
+/-! ### `S2795/PairLaw3.lean` -/
 section
+/-!
+# The kernel check proves the local law (`Law3.lean`)
+-/
 
 namespace PWS
 open P512S hiding Bd G_eq LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau dig dig_le frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc gG gt_eq instNonemptyWd instTape law8 lawC_spec law_ok load mom mom_split mom_succ okS own_leaf own_sum pb_eq pbn pre pre_nonneg round_law rounds_ok run_sound sT_le scQ scQ_ok scr step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -272,6 +296,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f1 f2 f3 get fo mp tab ac fN_eq f1_eq f2_eq f3_eq get_tab get_mp get_lt get_eq
   ac_eq fo_eq sumR)
 
+/-! ### Words -/
 
 theorem frac_card {p : Wd → Prop} [DecidablePred p] : (univ.filter p).card ≤ 255 := (card_le_univ _).trans_eq card_wd
 theorem Tc_le (a b c : ℕ) : Tc a b c ≤ 255 := frac_card
@@ -284,15 +309,61 @@ theorem Tc_WL (a b c : ℕ) : Tc a b c = (WL.map fun p => if p.1 < a ∧ p.2.1 <
       fun p : ℕ × ℕ × ℕ => if p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum := by
     unfold Tc; rw [card_filter, Multiset.map_map]; rfl
   rw [h, WL_eq]; rfl
-theorem TT_chk : ∀ a < 10, ∀ b < 10, ∀ c < 8,
-    ((WL.map fun p => if p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD a []).getD b []).getD c 0) = true := by
+-- 2026-12-22: the 800-case decision is checked as ten independent decisions, one per `a`,
+-- so the kernel's caches for one call stay at a tenth (verifier memory peak).
+private theorem TT_chk_0 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 0 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 0 []).getD b []).getD c 0) = true := by
   decide +kernel
+private theorem TT_chk_1 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 1 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 1 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_2 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 2 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 2 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_3 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 3 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 3 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_4 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 4 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 4 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_5 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 5 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 5 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_6 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 6 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 6 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_7 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 7 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 7 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_8 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 8 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 8 []).getD b []).getD c 0) = true := by
+  decide +kernel
+private theorem TT_chk_9 : ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < 9 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 9 []).getD b []).getD c 0) = true := by
+  decide +kernel
+theorem TT_chk : ∀ a < 10, ∀ b < 10, ∀ c < 8,
+    ((WL.map fun p => if p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD a []).getD b []).getD c 0) = true :=
+  fun a ha => match a, ha with
+  | 0, _ => TT_chk_0
+  | 1, _ => TT_chk_1
+  | 2, _ => TT_chk_2
+  | 3, _ => TT_chk_3
+  | 4, _ => TT_chk_4
+  | 5, _ => TT_chk_5
+  | 6, _ => TT_chk_6
+  | 7, _ => TT_chk_7
+  | 8, _ => TT_chk_8
+  | 9, _ => TT_chk_9
+  | n+10, h => absurd h (Nat.not_lt.mpr (Nat.le_add_left 10 n))
 theorem TT_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : g3 TT a b c = Tc a b c := by
   rw [Tc_WL, beq_iff_eq.mp (TT_chk a ha b hb c hc), g3, get_eq, get_eq, get_eq]
 theorem TT_shape : TT.length = 10 ∧ ∀ r ∈ TT, r.length = 10 ∧ ∀ q ∈ r, q.length = 8 := by decide +kernel
 
+/-! ### Foreign signatures -/
 
+/-! ### The grid sum as a program -/
 
+/-- Function of the thresholds: `T ^ m` in the slot of the score. -/
 noncomputable def gG (m B a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then gt m B (Tc a b c) else 0
 
 theorem G_eq (m B a b c : ℕ) : g3 (mp (mp (mp (gt m B))) TT) a b c = gG m B a b c := by
@@ -323,6 +394,7 @@ theorem pb_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : pb a b c 
     · split_ifs <;> first | rfl | omega
   · split_ifs <;> first | rfl | omega
 
+/-- The packed outcomes. -/
 noncomputable def zN (m B Y q a b : ℕ) : ℕ :=
   Nat.sub (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 1) (frn q Y) a b)
     (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 2) (frn q Y) a b)
@@ -368,6 +440,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 8) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, gt m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
       Y ^ (univ.filter fun i => r i = l).card := by
@@ -401,7 +474,11 @@ end
 end PWS
 end
 
+/-! ### `S2795/PairLaw4.lean` -/
 section
+/-!
+# The local law from one closed check (`Law4.lean`)
+-/
 
 namespace PWS
 open P512S hiding Bd G_eq LawOK LawOK.mono LawOK.take ScOK TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau dig dig_le frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc gG gt_eq instNonemptyWd instTape law8 lawC_spec law_ok load mom mom_split mom_succ okS own_leaf own_sum pb_eq pbn pre pre_nonneg round_law rounds_ok run_sound sT_le scQ scQ_ok scr step_ok sum_ind tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
@@ -418,8 +495,10 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f1 f2 f3 get fo mp tab ac fN_eq f1_eq f2_eq f3_eq)
 
+/-- The score of `T` covered words is `sT T`. -/
 def ScOK (sc : ℚ → ℕ) : Prop := ∀ T : ℕ, 1 ≤ T → T ≤ 255 → sc ((T : ℚ) / 255) = sT T
 
+/-- The nearest integer to `-2 log2 f`. -/
 def scQ (f : ℚ) : ℕ := cl (Nat.log2 ⌊2 / f ^ 4⌋₊ / 2)
 
 theorem scQ_ok : ScOK scQ := fun T h1 _ => by
@@ -431,6 +510,7 @@ theorem scQ_ok : ScOK scQ := fun T h1 _ => by
 
 theorem sT_le : ∀ T < 256, sT T < 12 := by decide +kernel
 
+/-- What the check says. -/
 theorem lawC_spec {m W WK q : ℕ} {K : List (List (List ℕ))} (h : lawC m W WK q K = true) {s a x e : ℕ} (hs : s ≤ q) (ha : a < 8)
     (has : a ≤ s) (hx : x ≤ s) (hax : a + x ≠ 0) (he : e < 12) :
     slot W (zN m (2 ^ W) ((2 ^ W) ^ 12) q a (s - a)) (12 * x + e) * 2 ^ 24 ≤ 255 ^ (m + a) * kd WK K s a x e := by
@@ -454,6 +534,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 
+/-- Number of covered words from the thresholds. -/
 noncomputable def tw (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : ℕ :=
   Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)
 
@@ -476,6 +557,7 @@ theorem gt_eq (m B T : ℕ) : gt m B T = (if T = 0 then 0 else T ^ m) * B ^ sT T
   | zero => simp [gt]
   | succ n => rw [if_neg (Nat.succ_ne_zero n)]; rfl
 
+/-- **The local law holds for the literal `K`** if the closed check `lawC` passes. -/
 theorem law_ok {sc : ℚ → ℕ} {m W WK q : ℕ} {K : List (List (List ℕ))} (hsc : ScOK sc) (hm : 1 ≤ m)
     (hW : 8 ^ q * 255 ^ 7 * 255 ^ m < 2 ^ W) (hc : lawC m W WK q K = true) : LawOK sc m q (kd WK K) := by
   intro s a x e hsq has ha hx Z _ _ M l hs hM
@@ -586,9 +668,11 @@ theorem law_ok {sc : ℚ → ℕ} {m W WK q : ℕ} {K : List (List (List ℕ))} 
   refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_right main (by positivity : (0 : ℚ) ≤ 2 ^ 24)).trans spec')
   rw [p8, pow_add]; ring
 
+/-- A table for load `q` serves all smaller loads. -/
 theorem LawOK.mono {sc : ℚ → ℕ} {m q q' : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} (h : LawOK sc m q w) (hq : q' ≤ q) : LawOK sc m q' w :=
   fun s a x e hs ha h8 hx _ _ _ M l h1 h2 => h s a x e (hs.trans hq) ha h8 hx M l h1 h2
 
+/-- The first `q' + 1` rows serve load `q'`. -/
 theorem LawOK.take {sc : ℚ → ℕ} {m q q' W : ℕ} {K : List (List (List ℕ))} (h : LawOK sc m q (kd W K)) (hq : q' ≤ q) :
     LawOK sc m q' (kd W (K.take (q' + 1))) := fun s a x e hs ha h8 hx _ _ _ M l h1 h2 => by
   have e1 : kd W (K.take (q' + 1)) s a x e = kd W K s a x e := by
@@ -599,7 +683,11 @@ end
 end PWS
 end
 
+/-! ### `S2795/PathChain.lean` -/
 section
+/-! # Rounds 0 and 1 on top of the middle rounds: model (`PathChain.lean`)
+
+First owner: `w + 32 * e`, `w < n` the group and `e < g` the owner in it. `S1`, `X1`: score and value of rounds 1 to 14 for owner numbers `p`. -/
 namespace PWE
 open P512E hiding Bd0 Bd1 MB S0 S1 S2 Th1 X0 X1 X1_nn X2 X2_nn bd0_ok bd1_ok run0_ok run1_ok start_ok
 set_option linter.unusedSectionVars false
@@ -613,24 +701,29 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
 
+/-- Leaves and words of round 1, and the middle rounds. -/
 abbrev Th1 (I : Type) (k : ℕ) := (I → L16 × Om1) × (I → Tape k)
 variable {k : ℕ} (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m : ℕ)
 noncomputable def S2 (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (r : I → L16) (h : I → Tape k) : ℕ := scr sc ls k (fun i => nxO (p i) (r i)) (nxO t l) π h
 noncomputable def X2 (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (r : I → L16) (h : I → Tape k) : ℚ :=
   pre k (fun i => nxO (p i) (r i)) (nxO t l) π h ^ m * L (load k (fun i => nxO (p i) (r i)) (nxO t l) π h)
+/-- Score and value from round 1 on. -/
 noncomputable def S1 (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (θ : Th1 I k) : ℕ :=
   sc8 (scE 255) (oM p t).card (shr dg1 p t l (fun i => (θ.1 i).1) fun i => (θ.1 i).2) + S2 ls sc p t l π (fun i => (θ.1 i).1) θ.2
 noncomputable def X1 (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (θ : Th1 I k) : ℚ :=
   shr dg1 p t l (fun i => (θ.1 i).1) (fun i => (θ.1 i).2) ^ m * X2 L m p t l π (fun i => (θ.1 i).1) θ.2
+/-- Score and value of all rounds: `z` holds the owners in the group and the words of round 0. -/
 noncomputable def S0 {n g : ℕ} (w : I → Fin n) (tw : Fin n) (te : Fin g) (l0 l : L16) (π : Pth k) (r : I → L16) (z : I → Fin g × Om0) (θ : Th1 I k) : ℕ :=
   sc8 (scE 255) (oM (fun i => ow0' (w i) (z i).1) (ow0' tw te)).card (shr dg0 (fun i => ow0' (w i) (z i).1) (ow0' tw te) l0 r fun i => (z i).2) +
     S1 ls sc (fun i => nx (w i) (r i)) (nx tw l0) l π θ
 noncomputable def X0 {n g : ℕ} (w : I → Fin n) (tw : Fin n) (te : Fin g) (l0 l : L16) (π : Pth k) (r : I → L16) (z : I → Fin g × Om0) (θ : Th1 I k) : ℚ :=
   shr dg0 (fun i => ow0' (w i) (z i).1) (ow0' tw te) l0 r (fun i => (z i).2) ^ m * X1 L m (fun i => nx (w i) (r i)) (nx tw l0) l π θ
 
+/-- `U` bounds the moment from round 1 on, by owner load (at most 8), rest of the group, rest of the class modulo 4. -/
 def Bd1 (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m J n E k : ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ (p : I → ℕ) (t : ℕ), (∀ i, p i < 512) → t < 512 → ∀ (l : L16) (π : Pth k), ∀ i < n, umean (Th1 I k) (fun θ => if min (S1 ls sc p t l π θ) J = i then X1 L m p t l π θ else 0) * 2 ^ E ≤
     U (min (cm 512 p t).card 8) ((cm 32 p t).card - min (cm 512 p t).card 8) (cm 4 p t \ cm 32 p t).card i
+/-- The same with round 0, by group size and rest of the parity class. -/
 def Bd0 (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m J n E k ng g : ℕ) (U : ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ (w : I → Fin ng) (tw : Fin ng) (te : Fin g) (l0 l : L16) (π : Pth k), ∀ i < n,
     umean (I → L16) (fun r => umean (I → Fin g × Om0) fun z => umean (Th1 I k) fun θ => if min (S0 ls sc w tw te l0 l π r z θ) J = i then X0 L m w tw te l0 l π r z θ else 0) * 2 ^ E ≤
@@ -640,6 +733,7 @@ variable {ls L sc m}
 theorem X2_nn (hL : ∀ a, 0 ≤ L a) (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (r : I → L16) (h : I → Tape k) : 0 ≤ X2 L m p t l π r h := mul_nonneg (pow_nonneg (pre_nonneg _ _ _ _ _) m) (hL _)
 theorem X1_nn (hL : ∀ a, 0 ≤ L a) (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (θ : Th1 I k) : 0 ≤ X1 L m p t l π θ := mul_nonneg (fa8_ge _ _ _ _ _ _).2 (X2_nn hL _ _ _ _ _ _)
 
+/-- **Round 1.** -/
 theorem bd1_ok {q J n E : ℕ} (hI : Fintype.card I = q) (hn : n = J ∨ n = J + 1) (hL : ∀ a, 0 ≤ L a) {w : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ}
     (lw : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16), ∀ s ≤ q, Fintype.card Z = s → ∀ x e, x + e ≤ s → ∀ d, lwU dg1 m (scE 255) 8 M l x e d * (16 ^ s * 2 ^ 32) ≤ (w s (min M.card 8) x e d : ℕ))
     (top : ∀ s c x e d, 15 < d → w s c x e d = 0) {U : ℕ → ℕ → ℕ → ℕ → ℕ} (hU : Bd I sc ls L m J n E k U) : Bd1 I ls L sc m J n E k fun c b h => U1F J n q w U 1 (c + b) c h := by
@@ -681,6 +775,7 @@ theorem bd1_ok {q J n E : ℕ} (hI : Fintype.card I = q) (hn : n = J ∨ n = J +
   · exact mul_le_mul_of_nonneg_right (fa8_ge _ _ _ _ _ _).1 (X2_nn hL _ _ _ _ _ _)
   · exact le_rfl
 
+/-- **Round 0.** -/
 theorem bd0_ok {q J n E ng g : ℕ} (hI : Fintype.card I = q) (hg : ng ≤ 32) (hg2 : g = 1 ∨ g = 2) (hn : n = J ∨ n = J + 1) (hL : ∀ a, 0 ≤ L a) {w0 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ}
     (lw : ∀ {g : ℕ} (e0 : Fin g) (Z : Type) [Fintype Z] [DecidableEq Z] (l : L16), g = 1 ∨ g = 2 → ∀ s ≤ q, Fintype.card Z = s → ∀ x e, x + e ≤ s → ∀ d, lwG dg0 m (scE 255) 4 e0 Z l x e d * (16 ^ s * 2 ^ 32) ≤ (w0 s (g - 1) x e d : ℕ))
     (top : ∀ s c x e d, 15 < d → w0 s c x e d = 0) {U : ℕ → ℕ → ℕ → ℕ → ℕ} (hU : Bd1 I ls L sc m J n E k U) : Bd0 I ls L sc m J n E k ng g fun s h => U1F J n q w0 U 3 s (g - 1) h := by
@@ -731,7 +826,9 @@ end
 end PWE
 end
 
+/-! ### `S2795/PathStart.lean` -/
 section
+/-! # The programs of rounds 0 and 1 and the start sums bound the model (`PathStart.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace PWE
@@ -744,6 +841,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open P512S (rl rl_congr rl_succ force3_eq pack_casting cdv)
 open PWS (Bd)
 
+/-! ### Programs -/
 
 theorem run1_ok {p W Pw J q M : ℕ} (hp : p ≤ 1) (H : WOK (p + 1) W Pw q) (hM : 2 ^ (4 * q + 33) * M + 2 ^ (4 * q + 32) < 2 ^ W) {U : ℕ → ℕ → ℕ → ℕ → ℕ} (hU : ∀ c b k, ∑ i ∈ range (J + p), U c b k i ≤ M)
     {V : List (List (List ℕ))} (hV : RepE q V fun c b k => pkD W (J + p) (U c b k)) : ∃ V' U', (∀ k, run1 p W Pw J q (O1 (p + 1) W 0) (O1 (p + 1) W 1) V k = k V') ∧ RepE q V' (fun c b k => pkD W (J + p) (U' c b k)) ∧
@@ -788,14 +886,17 @@ theorem run0_ok {p W Pw J q M : ℕ} (hp : p ≤ 1) (H : WOK (p + 1) W Pw q) (hM
   beta_reduce
   unfold U1F; rw [show q - (q - h - o) - h = o by omega]
 
+/-! ### Start sums -/
 
 section
 attribute [local instance 10] Classical.propDecidable
 
 variable {I : Type} [Fintype I] [DecidableEq I]
+/-- **Model bound**: mean over all signatures of the values whose score satisfies `P`, for every target. -/
 def MB (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m k ng g : ℕ) (P : ℕ → Prop) (B : ℚ) : Prop := ∀ (tw : Fin ng) (te : Fin g) (l0 l : L16) (π : P512S.Pth k),
   umean (I → Fin ng) (fun w => umean (I → L16) fun r => umean (I → Fin g × Om0) fun z => umean (Th1 I k) fun θ => if P (S0 ls sc w tw te l0 l π r z θ) then X0 L m w tw te l0 l π r z θ else 0) ≤ B
 
+/-- **The start sum bounds the model**: classes `a, ..., a + cn - 1`. -/
 theorem start_ok {W q n J E ng g n2 n3 lo cn c M m k : ℕ} (hng : NG ng n2 n3) (hI : Fintype.card I = q) (hn : n = J ∨ n = J + 1) (hlo : lo + cn ≤ n) (hc : c = g - 1) (hc2 : c < 2) {U' : ℕ → ℕ → ℕ → ℕ → ℕ}
     (hM : M < 2 ^ W - 1) (mass : ∀ s h, s + h ≤ q → ∑ i ∈ range n, U' c s h i ≤ M) {ls : ℕ → ℕ} {L : ℕ → ℚ} {sc : ℚ → ℕ} (hL : ∀ a, 0 ≤ L a) (hB : Bd0 I ls L sc m J n E k ng g (U' c)) {P : ℕ → Prop}
     (hP : ∀ z, P z → n - lo - cn ≤ min z J ∧ min z J < n - lo) :

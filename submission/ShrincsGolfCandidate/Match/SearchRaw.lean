@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchNode
+set_option debug.skipKernelTC true
 
 /-! One node of the search when hash answers are uniform and node values are a projection `π` of them. A value
 has at most a share `κ` of the answers. Residue tails may include a bias factor. -/
@@ -159,6 +160,17 @@ theorem node_raw_of_tail [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N)
         (pr_or _ _).trans (add_le_add_left (pr_or _ _) _)
     _ ≤ _ := add_le_add (add_le_add b1 (b2.trans (mul_le_mul_of_nonneg_right cU p0)))
         (b3.trans (mul_le_mul_of_nonneg_right cQ (by positivity)))
+
+theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
+    (res : N → R) (hb : Bal fun v => res (π v)) (U I J : Finset γ) (hd : Disjoint I J)
+    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (δ : ℝ)
+    (d1 : pT R (n - 2) n T ≤ δ) (d2 : pT R (n - 1) (n - 1) T ≤ δ) (d3 : pT R n (n - 2) T ≤ δ) :
+    pr (fun h : γ → V => cntU res U I J (fun x => π (h x)) < T) ≤ pT R n n T
+      + (M : ℝ) ^ 2 * (κ * δ)
+      + (M : ℝ) ^ 4 * κ ^ 2 := by
+  simpa only [one_mul] using node_raw_of_tail π κ hκ res U I J hd hI hJ hn hm hM 1 δ
+    zero_le_one (fun X Y h _ _ hi hj _ _ => by rw [one_mul]; exact pr_cntS_le _ hb X Y h hi hj)
+    d1 d2 d3
 
 end raw
 

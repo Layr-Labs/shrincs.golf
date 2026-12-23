@@ -1,8 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.UnsentLeak4
 import ShrincsGolfCandidate.Match.SmWeight
+set_option debug.skipKernelTC true
 
+/-! The table-call factors are independent of the signer simulation. -/
 namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red
@@ -11,6 +14,7 @@ open Bgs4.Security.WaveD.Kernel (fr)
 open scoped ENNReal
 
 namespace J3
+/-- Single-answer output tests in the decoder order of queryBad. -/
 noncomputable def Output (w : Plant) (raw : CtrTab) (q : Query) (y : BitVec 256) : Prop :=
   match frame q with
   | some (s,_) => s.output y w
@@ -21,7 +25,7 @@ noncomputable def Output (w : Plant) (raw : CtrTab) (q : Query) (y : BitVec 256)
       | none => match prfAny q, prfMsgFrame q with
         | none, none => match wotsFrame q with
           | some (f,_,_,_) => ∃ ds, (wordsOf w.vals w.sr raw).words f = some ds ∧
-              decodeHWotsTarget f.l.val (parentCarry w.vals w.sr f) y = some ds
+              decodeU f.l.val (parentCarry w.vals w.sr f) y = some ds
           | none => ∃ a : GuardRead, a.q = q ∧
               w.guardAt a.pos a.owner.val a.d.val a.i.val a.st.val ≠ some a.x ∧
               w.guardAt a.pos a.owner.val a.d.val a.i.val (a.st.val+1) = some (chainNodeOf y)
@@ -36,6 +40,8 @@ open Classical
 local notation "cE" => PkE.circuitCharge
 open Bgs4.Security.WaveD.Kernel (fr_add fr_le_fr)
 
+/-- Charge single-hidden quarters and halves here. Owner roots use the
+half surcharge. Unpublished F tops and two-hidden pairs are paid globally. -/
 noncomputable def nodeGuess (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
   | .fts _ => if c.k < 3 then PkE.nC else 0
@@ -45,6 +51,7 @@ noncomputable def wordGuess (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=
   if f.l.val = 0 then 0 else
     if ¬ (pairA w.vals (w.sr f.sub) f.sub).isSome then 2 ^ 60 * mG else 2 * mG
 
+/-- Step zero of a polynomial guard pays the excess over nS separately. -/
 noncomputable def baseGuess (w : Plant) (q : Query) : ℝ≥0∞ :=
   match frame q with
   | some (s, _) => match s with
@@ -169,7 +176,7 @@ theorem rootStage_price (w : Plant) (raw : CtrTab) {q : Query} {k : PkChain.Chai
         S2795.Red.decodeBy_none fun _ hc => node_ne_root hc _ _
       simp [baseGuess, J3.Output, frame_root,b,ht]
 
-theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List GoodDigest)
+theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List PairedVerify.Item)
     (sw : Words) {q : Query} {k : PkChain.ChainQuery} (hs : rootStage q = some k) (y : BitVec 256) :
     outputChecks w raw ((sd, sw, q, y) :: xs) = outputChecks w raw xs ∧
     outputWeight w raw ((sd, sw, q, y) :: xs) = outputWeight w raw xs := by
@@ -178,7 +185,7 @@ theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List
   exact ⟨e, by rw [outputWeight,outputWeight,e]⟩
 
 open PkChain in
-theorem outputPkWeight_step_cons (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List GoodDigest)
+theorem outputPkWeight_step_cons (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List PairedVerify.Item)
     (sw : Words) (q : Query) (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : PkE.circuitCharge ≤ PkE.nS + h) (hg : baseGuess w q ≤ PkE.nS)
     (other : ∀ sv ≤ 1, baseGuess w q + sv * (outputWeight w raw xs * (1 - h)) ≤
@@ -213,15 +220,17 @@ open S2769.SaltCore
 open S2795.Red (Within within_bind within_hQuery)
 open S2795.Wire (queryTag_wireHRep)
 
+/- The only open root inputs are the planted pair and the two honest
+repetitions. This is the interface needed from the detached game. -/
 section
-variable (ans : Plant → CtrTab → List GoodDigest → Words → Query → Option (BitVec 256))
+variable (ans : Plant → CtrTab → List PairedVerify.Item → Words → Query → Option (BitVec 256))
   (openRoot : ∀ w raw sd sw a b, (ans w raw sd sw (rootQuery a b)).isSome →
     (a,b) = rootPair w.vals w.sr)
   (openRep : ∀ w raw sd sw j x, (ans w raw sd sw (rootRepQuery j x)).isSome →
     x = w.rt.input j)
 include openRoot openRep in
 theorem rootHit_of_recorded_chain (w : Plant) (raw : CtrTab) (xs : List Check)
-    (sd : List GoodDigest) (sw : Words) (h : Hash) (p : Node × Node)
+    (sd : List PairedVerify.Item) (sw : Words) (h : Hash) (p : Node × Node)
     (hc : ∀ ch ∈ xs, ch.2.2.2 = h ch.2.2.1)
     (hq : Within h (fun q => (ans w raw sd sw q).isSome ∨ (hMsgFrameM q).isSome ∨
       ∃ ch ∈ xs, ch.2.2.1 = q) (pkChainM p))

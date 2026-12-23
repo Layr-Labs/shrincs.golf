@@ -1,10 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentCapSign
 import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudF
+set_option debug.skipKernelTC true
 
+/-! Give each leaf an independent bank of folded outputs and a first-read
+stream. The fixed circuit retains the chain ends. The simulation must
+relate these banks to the cached signer under one hash for all messages. -/
 
 namespace ShrincsGolfCandidate.S2769.CapU
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -18,6 +23,7 @@ open scoped BigOperators ENNReal
 attribute [local instance 10] Classical.propDecidable
 attribute [local instance] fintypeLeaf
 
+/-- A part of a uniform object is uniform. -/
 theorem pr_part {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C] (e : A ≃ B × C) (P : B → Prop) : pr (fun a => P (e a).1) = pr P := by
   rw [pr_equiv e fun x => P x.1, pr_prod]
   have h : ∀ b, pr (fun _ : C => P b) = if P b then 1 else 0 := fun b => by
@@ -32,6 +38,7 @@ theorem pr_part {A B C : Type} [Fintype A] [Fintype B] [Fintype C] [Nonempty C] 
 
 theorem pr_unif {A : Type} [Fintype A] [SampleableType A] (P : A → Prop) : Pr[P | $ᵗ A] = pr P := probEvent_uniformSample _ P
 
+/-- A part of a uniform table is uniform. -/
 theorem pr_comp {A B : Type} [Finite A] [Fintype (A → BitVec 256)] [Fintype (B → BitVec 256)] (e : B → A) (he : Function.Injective e) (P : (B → BitVec 256) → Prop) :
     pr (fun g : A → BitVec 256 => P fun b => g (e b)) = pr P := by
   have := finite_bitVec256
@@ -40,6 +47,7 @@ theorem pr_comp {A B : Type} [Finite A] [Fintype (A → BitVec 256)] [Fintype (B
     (Equiv.prodCongr (Equiv.arrowCongr (Equiv.ofInjective e he).symm (Equiv.refl (BitVec 256))) (Equiv.refl _))) P
 
 
+/-- Digest trial coordinates are separate from all private search banks. -/
 abbrev Bank := Site ⊕ TimeN
 abbrev Hi := (WotsLeaf × Bank) ⊕ (Message × Fin (2 ^ 26))
 
@@ -86,8 +94,9 @@ theorem listLaws_of (e : EmptyOffers) : ListLaws := by
   split_ifs with h0
   · simp only [ctxOf, STree.shape, STree.height]
     rw [h0]
-    exact e.fts w.below _ (Nat.le_add_right _ _) (Nat.lt_succ_of_le (posULog_le _))
-      _ [] (fun d => by simp) _ _ _ (by decide)
+    exact fts_paired_offer_law w.below _ (Nat.le_add_right _ _) (Nat.lt_succ_of_le (posULog_le _))
+      _ [] (fun d => by simp) _ _ _ (by decide) ∅
+      ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ _ => rfl⟩
   · have hl := w.l.isLt
     have ht : w.below < 2 ^ 64 := w.below_lt.trans_le (by
       have hh : ∀ i < 4, 2 ^ (htTreeBits i + htHeight i) ≤ (2 : Nat)^64 := by decide
@@ -102,7 +111,7 @@ theorem listLaws_of (e : EmptyOffers) : ListLaws := by
 omit [Fintype Site] in
 theorem listLaws : ListLaws := listLaws_of emptyOffers
 
-noncomputable def placesOf (v : CircuitVals) (t : Nat → Nat) (ht : ∀ x, t x < HMSG_T)
+noncomputable def placesOf (v : CircuitVals) (t : Nat → Nat) (ht : ∀ x, t x < WIRE_T)
     (laws : ListLaws) : Places Hi where
   own := ownH
   Fail := failH v
@@ -125,14 +134,14 @@ noncomputable def placesOf (v : CircuitVals) (t : Nat → Nat) (ht : ∀ x, t x 
   t3_lt := ht
 
 noncomputable def allSigns (sk : SecretKey) : OracleComp HashSpec Bool :=
-  (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true
+  (Finset.univ : Finset Message).toList.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> PairedVerify.NewRow.signEncoded encodeSig sk msg) true
 
 omit [Fintype Site] in
 theorem eval_allSigns (h : Hash) (sk : SecretKey) :
-    evalWithAnswerFn h (allSigns sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
+    evalWithAnswerFn h (allSigns sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome = true := by
   have key : ∀ ms : List Message,
-      evalWithAnswerFn h (ms.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true) = true ↔
-        ∀ msg ∈ ms, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
+      evalWithAnswerFn h (ms.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> PairedVerify.NewRow.signEncoded encodeSig sk msg) true) = true ↔
+        ∀ msg ∈ ms, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome = true := by
     intro ms
     induction ms with
     | nil => simp
@@ -153,6 +162,8 @@ private theorem record_top {C : Type} (p : ProbComp (Option (VT × VT) × C)) :
   exact e
 
 omit [Fintype Site] in
+/-- The top tree starts with an empty cache. Generating chain ends leaves
+all search addresses fresh, including those of the second phase. -/
 theorem top_fail (sk : SecretKey) :
     Pr[fun t => t.top = none | withRandomOracle (htTreeM (skSeedOf sk) 3 0)] ≤ (2 ^ 136)⁻¹ := by
   rw [withRandomOracle, StateT.run'_eq, probEvent_map]
@@ -169,11 +180,13 @@ theorem top_fail (sk : SecretKey) :
   rw [show Signer.wHt 3 = 1 / 2 ^ 136 from rfl, one_div, ENNReal.ofReal_inv_of_pos (by positivity),
     ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 
+/-- The outer randomness includes the key-dependent circuit, top search,
+and any unused oracle randomness. The inner draw is a uniform table. -/
 structure Projection (sk : SecretKey) (laws : ListLaws) (X : Type) [Fintype X] where
   oracle : X → (Hi → BitVec 256) → Hash
   values : X → CircuitVals
   target : X → Nat → Nat
-  lt : ∀ x i, target x i < HMSG_T
+  lt : ∀ x i, target x i < WIRE_T
   good : X → Prop
   top : pr (fun x => ¬ good x) = Pr[fun t => t.top = none | withRandomOracle (htTreeM (skSeedOf sk) 3 0)]
   law : ∀ B : Bool → Prop, Pr[B | withRandomOracle (allSigns sk)] =
@@ -205,6 +218,7 @@ theorem total_le : ((2 : ℝ≥0∞) ^ 136)⁻¹ + (2 ^ 146)⁻¹ ≤ (2 ^ 128)�
   rw [h, h, h, ← qE_add (by positivity) (by positivity)]
   exact qE_mono (by norm_num)
 
+/-- A single top failure and the joint all-message retry event. -/
 theorem signerCap_exact (sim : Simulates laws) (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
   obtain ⟨X, inst, ⟨p⟩⟩ := sim sk

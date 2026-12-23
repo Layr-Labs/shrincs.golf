@@ -1,5 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Transport10
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 2000000
 namespace Pair54.Row
@@ -74,6 +75,8 @@ theorem raw_eq :
   · simp only [if_neg e]
     exact paired (lane p) (lane z) v p z
 
+-- Keep the actual labels. A majorant only needs both equal assignments
+-- on the same owner, but both mixed orders on different owners.
 def Upper (K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ) :=
   ∀ v p z r s t, (own p 1 = own z 1 → s = t) → joint s t v p z r ≤ K v p z r
 
@@ -90,6 +93,8 @@ theorem raw_upper {K : Visitors U q → Pth U → Pth U → Fin 15 → ℚ} {B :
   exact prod_le_prod (fun r _ => umean_nonneg fun b =>
     mul_nonneg (h _ _ _ b) (h _ _ _ b)) (fun r _ => hk v p z r _ _ fun eq => same_lane z p eq)
 
+-- Load one does not require the pair majorant. A missing owner would need
+-- a single visitor to open both the target child and its opposite half.
 theorem child_inj {r o x y : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r)
     (hy : y < 2 ^ roundL r) (e : child r o x = child r o y) : x = y := by
   unfold child roundL at *

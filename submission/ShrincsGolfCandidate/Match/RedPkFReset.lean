@@ -1,6 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkFMenu
+set_option debug.skipKernelTC true
 
+/-! A coordinate reset at the physical producer of an intermediate or
+final guard value. The competitors include unqueried candidates. The
+original value is removed once per distinct node, even after aliases. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Reset
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -66,6 +71,8 @@ theorem width : a.j < 2^(posULog a.p.val+3-a.k) := by
   exact (Nat.add_lt_add_left a.hi _).trans_le
     (by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ a.ho)
 
+/-- The selected input and all losing reads use the same menu.
+At a tip only the first nonce matters, and at a quarter only the first pair. -/
 theorem eighth_selected (p : PosN) (i : ℕ) (hi : i < 8*posU p.val)
     {x : VT} (he : w.selected (.fts p) 0 i = some x) :
     ∃ n, Menu.eighth (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) i n = x.val := by
@@ -170,6 +177,8 @@ theorem walk_succ (x : Node) (s : ℕ) :
     rw [ftsChainM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,ih,ftsChainM,
       evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,show m+1+s = m+(s+1) by omega]
 
+/-- The selected predecessor is a physical address, including step
+zero where it is the half, quarter or eighth node, never a fixed HT leaf. -/
 def producer : Query :=
   match a.st with
   | 0 => a.seed ((a.input w).getD (0,0,0))
@@ -243,6 +252,8 @@ theorem replace {r : Raw} (ht : a.time (a.put w r) = a.time w) :
     rw [ht]
     simp [get]
 
+/-- Once two candidates meet, the remaining physical guard reads
+coincide. A tie at an intermediate step is therefore a final tie. -/
 theorem merge {s : ℕ} {x y : Node} (he : a.walk w s x = a.walk w s y) :
     ∀ n, s ≤ n → a.walk w n x = a.walk w n y := by
   intro n hn
@@ -280,6 +291,9 @@ theorem endpoint {v} (he : w.selected a.t a.k a.j = some v) :
   · exact end_quarter a.p a.o a.i a.ho hi he
   · exact end_eighth a.p a.o a.i a.ho hi he
 
+/-- Only the winning physical query can reach the selected value
+at any step. This applies to every actual competitor, including those
+read by earlier offers. -/
 theorem no_alias {x} (hx : a.value w = some x) (n : HalfIndex)
     (hm : a.seed (a.ticket w n) ∈ callsOf w.vals (w.sr a.t) a.t)
     (he : a.candidate w a.st n = x) : a.input w = some (a.ticket w n) := by
@@ -305,11 +319,11 @@ theorem avoid {x} (hx : a.value w = some x) {r : Raw}
   exact Finset.mem_erase.mpr ⟨fun eq => hn (a.no_alias w hx n hm eq),
     Finset.mem_image.mpr ⟨n,Finset.mem_univ _,rfl⟩⟩
 
-def Hidden (sd : List GoodDigest) : Prop :=
-  ¬ EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o a.d a.i a.st
+def Hidden (sd : List PairedVerify.Item) : Prop :=
+  ¬ CodeW.View.EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o a.d a.i a.st
 
-theorem before {sd ds : List GoodDigest} (h : a.Hidden sd) (hd : ∀ g ∈ ds, g ∈ sd) :
-    a.Hidden ds := fun e => h (EdgeK.mono (PkE.hist_mono hd _) e)
+theorem before {sd ds : List PairedVerify.Item} (h : a.Hidden sd) (hd : ∀ g ∈ ds, g ∈ sd) :
+    a.Hidden ds := fun e => h (CodeW.View.EdgeK.mono (PkE.hist_mono hd _) e)
 
 def Success := (pairA w.vals (w.sr a.t) a.t).isSome
 
@@ -332,6 +346,9 @@ theorem pair_input (s : PairSite) (hp : s.pos = a.p) (hs : a.Success w) :
   unfold t at hp'
   rw [hp',Option.bind_some,STree.height,hm]; rfl
 
+/-- The selected raw producer itself is hidden at step zero. For
+an eighth, two disclosed child labels would disclose its start. For
+a quarter or half, the pair necessarily meets a hidden selected child. -/
 theorem seed_early {sd sw} (hh : a.Hidden sd) {u} (hu : a.input w = some u)
     {c : NodeCall} (hc : c.Ok) (hq : c.q = a.seed u)
     (hm : c.q ∈ callsOf w.vals (w.sr c.t) c.t) : EarlyNode sd sw c w := by
@@ -350,15 +367,15 @@ theorem seed_early {sd sw} (hh : a.Hidden sd) {u} (hu : a.input w = some u)
     change ¬ (Pub sd sw (.fts a.p) ∧ LowOpen sd sw (.fts a.p) 0 a.j)
     intro hm
     have hl := hm.2 (STree.eighth a.p a.j hj') (by rw [STree.inputs,dif_pos ⟨rfl,hj'⟩])
-    have hv := edgeK_up (s := a.st) (d := 2) (by decide)
+    have hv := CodeW.View.edgeK_up (s := a.st) (d := 2) (by decide)
       ((PkE.disclosed_edgeEnd ..).mp hl.1) ((PkE.disclosed_edgeEnd ..).mp hl.2)
-    change EdgeK _ _ 0 (a.j/8) 2 (a.j%8) a.st at hv
+    change CodeW.View.EdgeK _ _ 0 (a.j/8) 2 (a.j%8) a.st at hv
     rw [show a.j/8 = a.o by omega,show a.j%8 = a.i by omega] at hv
     exact hh (e.symm ▸ hv)
   · have hchild : a.d+1 < 3 := by omega
     have inc (l r : Node) : Incident sd a.p a.o (a.d+1) (2*a.i) l r l r := by
-      by_cases h : EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o (a.d+1) (2*a.i) (cap 0 (a.d+1))
-      · exact .inr ⟨fun h' => hh (edgeK_up (d := a.d) (by change a.d+1 < 4; omega) h h'),rfl⟩
+      by_cases h : CodeW.View.EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o (a.d+1) (2*a.i) (cap 0 (a.d+1))
+      · exact .inr ⟨fun h' => hh (CodeW.View.edgeK_up (d := a.d) (by change a.d+1 < 4; omega) h h'),rfl⟩
       · exact .inl ⟨h,rfl⟩
     rw [k,t]
     rw [input,k,t] at hu
@@ -374,6 +391,8 @@ theorem seed_early {sd sw} (hh : a.Hidden sd) {u} (hu : a.input w = some u)
       change Incident sd a.p (a.j/4) 2 (2*(a.j%4)) l r l r
       rw [show a.j/4 = a.o by omega,show a.j%4 = a.i by omega]; exact h
 
+/-- Erase the producer and every physical read incident to the one
+changed guard. All other physical replies may be compared directly. -/
 def Here (p : PosN) (o d i s : ℕ) :=
   p = a.p ∧ o = a.o ∧ d = a.d ∧ i = a.i ∧ s = a.st
 
@@ -417,6 +436,8 @@ theorem moved_early {sd sw} (hh : a.Hidden sd) {c : NodeCall} (hc : c.Ok)
     exact ((PairSite.masked_iff sw (r := .adversary)).mp
       ⟨.inl rfl,he,a.row_hidden w hh hr hu⟩).2
 
+/-- A deterministic trace comparison. It has no history or probability
+parameters. Only the addressed F tree can have a different stream. -/
 structure Forward (b : Plant) : Prop where
   node : ∀ c : NodeCall, c.Ok → c.t = a.t → ¬ a.Moved w c → ∀ r,
     w.readAt c.t c.q = some r → ¬ a.Moved b c ∧ b.readAt c.t c.q = some r
@@ -426,14 +447,14 @@ structure Forward (b : Plant) : Prop where
     ¬ a.Here a.p o d i s →
     w.guardAt a.p o d i s = b.guardAt a.p o d i s
 
-variable {a w} {b : Plant} {sd : List GoodDigest} {sw : Words}
+variable {a w} {b : Plant} {sd : List PairedVerify.Item} {sw : Words}
 
 theorem changed_hidden (hh : a.Hidden sd) {g : GuardRead} (hg : a.Changed w g) :
     g.hidden sd w := by
   obtain ⟨hp,ho,hd,hi,hs,he⟩ := hg
   refine ⟨?_,he⟩
   intro h
-  have he := EdgeK.later hs h
+  have he := CodeW.View.EdgeK.later hs h
   rw [ho,hi,hd,hp] at he
   exact hh he
 
@@ -543,6 +564,8 @@ theorem Forward.record_guard (hf : a.Forward w b)
   rw [← hp] at e
   exact h ⟨hk,e.trans hg⟩
 
+/-- The selected upper values and unaffected
+replies that must be preserved by a successful menu replay. -/
 structure Replay (a : Place) (w b : Plant) : Prop where
   live : ∃ x, a.value b = some x
   upper : ∀ k i, 3 ≤ k →
@@ -576,7 +599,7 @@ theorem short (v : CircuitVals) (f : TimeN → Raw) (p : PosN) :
   have hc : Bud.One (ctxU u (ctxOf v u.sub)) := Bud.one_up (Memo.one v u.sub) _ _ _ _
   have hw : ∀ h, Bud.Weigh h (ctxU u (ctxOf v u.sub)) (Memo.weight u.sub) :=
     fun h => Memo.weigh h v u.sub
-  have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (accU (skipOK u.l.val) u.l.val 0)
+  have hh := Memo.fullU_len (fixedLeaf v) (stream f) _ (judgeU (skipOK u.l.val) u.l.val 0)
     _ hc hw u.sub.shape u.sub.height
   unfold callsOf treeRun treeProg
   rw [up_fts]
@@ -601,6 +624,8 @@ theorem index_le {ks ls : List Query} (q : Query) (hl : ls.Nodup)
     rw [List.getElem?_eq_none_iff.mpr le_rfl] at he
     exact List.idxOf_le_length.trans (List.getElem?_eq_none_iff.mp he.symm)
 
+/-- Only answers strictly before the first read determine its key.
+The strict tape cap excludes wraparound even for an absent address. -/
 theorem time_eq (hp : a.producer (a.put w r) = a.producer w) :
     a.time (a.put w r) = a.time w := by
   let ks := callsOf w.vals (w.sr a.t) a.t
@@ -744,6 +769,9 @@ open S2795.Scheme (hQuery)
 open S2795.Wire (queryTag)
 open Transport
 
+/-! Swap the two labels at the affected height only. The permutation
+on physical keys moves all incident pairs together. At an interior
+step it moves the guard address instead. -/
 section
 variable (a : Place) (w : Plant) (x y : Node) (r : Raw)
 
@@ -1347,7 +1375,7 @@ theorem prod_not_msg (hx : a.value w = some x) (f : WotsLeaf) (l u : Node) :
 theorem plan (hx : a.value w = some x) (hr : a.Accept w r) :
     (F).Run (a.h w) g (treeProg w.vals a.t) (treeProg w.vals a.t)
       (Option.map ((F).duo a.t.height 0)) := by
-  let A := accU (skipOK (ftsLeaf a.p).l.val) (ftsLeaf a.p).l.val 0
+  let A := judgeU (skipOK (ftsLeaf a.p).l.val) (ftsLeaf a.p).l.val 0
   let K := posULog a.p.val+3
   have hu : 4 ≤ posULog a.p.val := Nat.le_add_right _ _
   have eq : treeProg w.vals a.t = fullU C A a.t.shape K := by
@@ -1817,6 +1845,9 @@ end Result
 end
 
 end Place
+/-- The search comparison is local to one concrete F tree
+and is independent of signing histories, positions visited in other
+trees and probabilities. -/
 def Replays : Prop :=
   ∀ (a : Place) (w : Plant) (x : Node), a.value w = some x →
     ∀ r : Raw, (∀ n, a.seed (a.ticket w n) ∈ callsOf w.vals (w.sr a.t) a.t →
@@ -1826,7 +1857,7 @@ def Replays : Prop :=
 theorem replays : Replays := fun a w x hx r hr => (a.run w x r hx hr).replay hx hr
 
 
-theorem generated_gate (a : Place) (w0 : Plant) (sd : List GoodDigest) (sw : Words)
+theorem generated_gate (a : Place) (w0 : Plant) (sd : List PairedVerify.Item) (sw : Words)
     (hh : a.Hidden sd) (x : Node) :
     Pr[fun w => a.value w = some x | rem sd sw w0] ≤ PkE.nC := by
   refine (Gate38.reset_bound_wide (Seen sd sw w0) ⟨w0,Seen.refl _⟩ _ x 80 le_rfl

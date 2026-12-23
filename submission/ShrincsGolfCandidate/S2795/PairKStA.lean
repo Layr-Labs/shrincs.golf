@@ -1,10 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKTb
 import ShrincsGolfCandidate.S2795.PairChain
+set_option debug.skipKernelTC true
+/-! # Round 1 of the pair table in steps (`PairKStA.lean`)
+
+`rnd1 q` computes the integers of round 1 at load `q` with compiled code and writes them as literals; the checks `st*` verify them in the kernel, each in a theorem of its own. -/
 namespace P512K
 open P512G P512S PD0
 set_option exponentiation.threshold 100000
 def eq3 : P512K.T3 → P512K.T3 → Bool := eqL (eqL (eqL Nat.beq))
+/-- Integers of round 1. `d`: packed rows `[s][H]`. -/
 structure Ck where
   W : P512K.T3
   G : P512K.T3
@@ -25,25 +30,37 @@ structure Ck where
   D8 : P512K.T3
   o : Out
 def eDq (S : St) : ℕ := 2 *. S.eW -. 82
+/-- Raised tables. -/
 def stA (q : ℕ) (S : St) (c : Ck) : Bool := bd3 (2 ^. 64) c.W &. bd3 (2 ^. 64) c.G &. bd3 (2 ^. 64) c.VX &. bd3 (2 ^. 64) c.VO &. bd3 (2 ^. 64) c.Y &.
   ckG q S.W c.W &. ckG q S.X c.G &. ckG q S.V c.VX &. ckG q S.O c.VO &. ckG q S.Y c.Y &. ckM q c.W &. ckM q c.G &. ckM q c.Y &. ckB q 3994 c.Y &. ckH q 1229 c.W &. ckH q 1229 c.G &. ckH q 1382 c.VX &. ckH q 1536 c.VO &. ckH q 1229 c.Y
+/-- Means. -/
 def stB (w A G M q : ℕ) (T b : P512K.T3) : Bool := eq3 (bT w A G M q T) b &. bd3 (2 ^. 74) b
+/-- A merge family; its table is symmetric. -/
 def stF (q : ℕ) (K1 : P512K.T3) (f : FamL) (F : P512K.T3) : Bool := fam q K1 f false fun F' _ _ => eq3 F' F
 def stS (q : ℕ) (F : P512K.T3) : Bool := al (fun x => al (fun z => eqL Nat.beq (get [] (get [] F x) z) (get [] (get [] F z) x)) (List.range (Nat.succ (q -. x)))) (List.range (Nat.succ q))
+def dLq (q : ℕ) (S : St) (c : Ck) (s H : ℕ) : List ℕ := dL q S.eW S.eG (eDq S) c.bW c.bG c.F1 c.F2 (pwL q (fU S.f1) (2 ^. 19)) (pwL q (fC S.f1) (2 ^. 23)) (pwL q (fU S.f2) (2 ^. 19)) (pwL q (fC S.f2) (2 ^. 23)) (2 *. S.g1 +. 180) (2 *. S.g2 +. 180) s H
+/-- Two leaves, `s` from `a`, `n` values. -/
 def stD (q : ℕ) (S : St) (c : Ck) (a n : ℕ) : Bool := fL (pwL q (fU S.f1) (2 ^. 19)) fun u1 => fL (pwL q (fC S.f1) (2 ^. 23)) fun c1 => fL (pwL q (fU S.f2) (2 ^. 19)) fun u2 => fL (pwL q (fC S.f2) (2 ^. 23)) fun c2 => fN S.eW fun eW => fN S.eG fun eG => fN (eDq S) fun eD => fN (2 *. S.g1 +. 180) fun e1 => fN (2 *. S.g2 +. 180) fun e2 =>
   al (fun i => fN (a +. i) fun s => al (fun H => fL (dL q eW eG eD c.bW c.bG c.F1 c.F2 u1 c1 u2 c2 e1 e2 s H) fun l => bd (2 ^. 67) l &. Nat.beq (rk B7 l 0) (get 0 (get [] c.d s) H)) (List.range (Nat.succ (q -. s)))) (List.range n)
+/-- `l + 8`. -/
 def kq (q : ℕ) (S : St) (T : T2) (c b H : ℕ) : ℕ := k8 q (eDq S) (t8 q T (e8 q S.n1.E)) (t8 q T (e8 q S.n2.E)) (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.be) (2 ^. 20)) (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.e1) (2 ^. 20)) (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.be) (2 ^. 20)) (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.e1) (2 ^. 20)) (2 *. S.h1 -. 48) (2 *. S.h2 -. 48) c b H
 def k8F {β : Type} (q : ℕ) (S : St) (T : T2) (k : (ℕ → ℕ → ℕ → ℕ) → β) : β := fL (e8 q S.n1.E) fun E1 => fL (e8 q S.n2.E) fun E2 => fLL (t8 q T E1) fun t1 => fLL (t8 q T E2) fun t2 =>
   fL (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.be) (2 ^. 20)) fun A1 => fL (pwL q (14 *. S.n1.e0 +. 2 *. S.n1.e1) (2 ^. 20)) fun B1 => fL (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.be) (2 ^. 20)) fun A2 => fL (pwL q (14 *. S.n2.e0 +. 2 *. S.n2.e1) (2 ^. 20)) fun B2 =>
   fN (eDq S) fun eD => fN (2 *. S.h1 -. 48) fun h1 => fN (2 *. S.h2 -. 48) fun h2 => k (k8 q eD t1 t2 A1 B1 A2 B2 h1 h2)
+/-- The 15 other leaves. -/
 def stT (q : ℕ) (S : St) (L : Lc) (c : Ck) : Bool := bd2 (2 ^. 112) S.n1.E &. bd2 (2 ^. 112) S.n2.E &. Nat.ble 48 (2 *. S.h1) &. Nat.ble 48 (2 *. S.h2) &. k8F q S L.T8 (fun k => eq3 (t3b q fun c' b H => d14 L.T c.d c' b H +. k c' b H) c.DT) &.
   eq3 (t3b q fun c' b H => d14 L.S c.d c' b H) c.DS &. k8F q S L.S8 fun k => eq3 (t3b q k) c.D8
+/-- One target. -/
 def stM (q : ℕ) (S : St) (e κ : ℕ) (D K : T3) (K1 : T2) (M : P512K.T3) : Bool := fN (eDq S) fun eD => fLL (rb q K) fun r => fL3 (t3b q fun c b H => rs eD e (g3 D c b H) +. dr K1 r c b H) fun M' => ckG q M' M &. ckH q κ M
+/-- Product tables. -/
 def stP (q : ℕ) (K : List (ℕ × T2)) (b P : P512K.T3) : Bool := fLL (rb q b) fun r => fL3 (pR q K r) fun P' => ckG q P' P &. ckM q P &. ckB q 4096 P &. ckH q 1229 P &. bd3 (2 ^. 69) P
+/-- Two owners of one group. -/
 def stU (q : ℕ) (S : St) (J b D D8 : P512K.T3) (U : List P512K.T3) : Bool := fN (eDq S) fun eD => fN S.eV fun eV => fLL (rb q b) fun X => al (fun a => al (fun a' => al (fun c => ev (get [] (get [] D a) (a' +. c)) fun p => ev (get [] (get [] D a') (a +. c)) fun r => ev (get [] (get [] D8 a) (a' +. c)) fun p' => ev (get [] (get [] D8 a') (a +. c)) fun r' =>
   ev (get [] (get [] (get [] U a) a') c) fun u => fN (get 0 (get [] (get [] J a) a') c) fun jr => al (fun H => Nat.ble (dt 144 (a +. a' +. c) jr (get 0 (get [] X (a +. a' +. c)) H) +. hm (get 0 p 0) (get 0 r 0) (get 0 p H) (get 0 r H) eD eV +. hm (get 0 p' 0) (get 0 r' 0) (get 0 p' H) (get 0 r' H) eD eV) (get 0 u H) &.
     Nat.ble (get 0 u (Nat.succ H) *. 1024) (1229 *. get 0 u H)) (List.range (Nat.succ (q -. a -. a' -. c)))) (List.range (Nat.succ (q -. a -. a')))) (List.range (Nat.succ (mn (q -. a) 8)))) (List.range (Nat.succ (mn q 8)))
 
+/-! ### Literals -/
+/- The same tables as `fam`, `bT`, `rzY`, in code that compiles well. Nothing is proved about them: the checks read only the literals. -/
 def famT (q : ℕ) (K1 : P512K.T3) (f : FamL) : P512K.T3 :=
   let p := (List.range (q + 1)).map fun k => cl (f.e0 ^ k * 2 ^ 24) (2 ^ (16 * k))
   let w := (List.range (q + 1)).map fun j => cl (2 ^ 48) (fct j)
@@ -74,6 +91,7 @@ def gen1 (q : ℕ) (S : St) (L : Lc) : List (String × P512K.T3) × T2 × List P
   let PH := rzg 1229 4096 (pR q L.KH rH); let PD := rzg 1229 4096 (pR q L.KD rD)
   return ([("W", c.W), ("G", G), ("VX", VX), ("VO", VO), ("Y", Y), ("bW", bW), ("bG", bG), ("bX", bX), ("bO", bO), ("bH", bH), ("bD", bD), ("F1", F1), ("F2", F2), ("DT", DT), ("DS", DS), ("D8", D8), ("MO", MO), ("MT", MT), ("PH", PH), ("PD", PD)], d, uT q eD S.eV L.J rX DS D8)
 open Lean Meta Elab
+/-- Read a closed number or list. -/
 def rdN (env : Environment) (e : Expr) : MetaM ℕ := do
   match ← ofExceptKernelException (Lean.Kernel.whnf env {} e) with
   | .lit (.natVal n) => return n

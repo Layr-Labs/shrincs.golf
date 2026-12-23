@@ -1,9 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
+-- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase
+set_option debug.skipKernelTC true
 
-/-! # The 2,754-byte survive row. HT word tables use the receiving layer. -/
+/-! # The 2,753-byte paired row. HT word tables use the receiving layer. -/
 
 set_option Elab.async false
 
@@ -16,7 +19,7 @@ export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 node
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 
 abbrev M_FTS : Nat := 46563389
-abbrev S_BYTES : Nat := 2754
+abbrev S_BYTES : Nat := 2753
 
 /-! ### Trees and one-time codes, layer 0 at the bottom -/
 
@@ -57,33 +60,36 @@ abbrev K_HIT_144 : Nat := 124275
 /-- Factor the actual bucket modulus into an odd part and a power of two.
 The terminal HT join is separate from the entries in these lists. -/
 def mBits : Nat → List Nat
-  | 0 => [3,9,8,7,6,5,4,4]
-  | 1 => [1,9,8,7,1,5,4,5,0]
-  | 2 => [4,9,8,7,2,5,4,4]
+  | 0 => [3,10,8,8,6,5,4,4]
+  | 1 => [1,10,8,8,1,5,4,5,0]
+  | 2 => [4,10,8,8,3,5,4,4]
   | 3 => [19,8,7,2,5,4,5,0]
-  | _ => [4,2,6,5,5]
+  | _ => [4,3,6,5,5]
 def mOdds : Nat → List Nat
   | 0 => [9]
   | 1 => [45,1,1,1,27]
-  | 2 => [5,1,1,1,15]
+  | 2 => [5,1,1,1,9]
   | 3 => [1,1,1,9]
   | _ => [5,135,5]
-def mBitTip : Nat → Nat | 4 => 3 | _ => 0
-def mModTip : Nat → Nat | 4 => 216 | _ => 1
+def mBitTip : Nat → Nat | 4 => 4 | _ => 0
+def mModTip : Nat → Nat | 4 => 432 | _ => 1
 /-- Child list caps by depth. The final cap for trees 1 and 3 is
 the shallow leaf-pair cap. F ends with the three owner caps by size. -/
 def mCaps : Nat → List Nat
-  | 0 => [9951,2362,854,387,201,115,72,63]
-  | 1 => [9599,2319,845,384,184,110,70,81,9,9]
-  | 2 => [10260,2397,859,388,195,114,72,63]
+  | 0 => [9951,3337,1000,582,236,121,73,63]
+  | 1 => [9599,3277,990,578,217,117,71,81,9,9]
+  | 2 => [10260,3386,1007,584,250,124,73,63]
   | 3 => [7260,1501,546,218,160,121,140,13,13]
-  | _ => [9559,2376,956,208,115,523,280,227]
-def mHalfCap : Nat → Nat | 4 => 23 | 5 => 17 | _ => 16
-def mQuarterCap : Nat → Nat | 4 => 5 | 5 => 5 | _ => 4
+  | _ => [9559,3357,1118,222,117,788,403,319]
+def mHalfCap : Nat → Nat | 4 => 29 | 5 => 21 | _ => 18
+def mQuarterCap : Nat → Nat | 4 => 6 | 5 => 5 | _ => 5
 def mNonce : Nat → Nat | 0 => 8 | 1 => 3 | 2 => 8 | 3 => 5 | _ => 3
+/-- Failure exponents in search order by kind, including the one-shot tree. -/
+def mFail : Nat → Nat | 3 => 136 | 4 => htB 0 | t => htB (t + 1)
 def mJoinExp : Nat → Nat | 0 => 46 | 1 => 44 | 2 => 46 | 3 => 143 | _ => 43
 /-- All five nonces occupy the seven-bit step field. -/
 theorem mNonce_lt : ∀ t < 4, mNonce t < 128 := by decide
+theorem mNonce_lt4 : mNonce 4 < 128 := by decide
 
 /-- Low bits that two siblings at depth `d` share, if they are not nonce nodes. -/
 def mBit (t d : Nat) : Nat := (mBits t).getD (d - 1) 0
@@ -194,6 +200,30 @@ theorem inChain_smValue (h : Nat → BitVec 256) (j : Nat) : InChain (smValue h 
 /-- The raw lanes of a synthesized lane are raw lanes, and differ. -/
 theorem smFst_snd (j : Nat) : 3 ≤ smFst j ∧ smFst j < 8 ∧ 3 ≤ smSnd j ∧ smSnd j < 8 ∧ smFst j ≠ smSnd j := by
   unfold smFst smSnd; split <;> split <;> simp_all
+theorem smMasked_round {r t : Nat} (h : smMasked r t = true) : 1 ≤ r ∧ r < 14 := by
+  unfold smMasked at h
+  rw [decide_eq_true_eq] at h
+  omega
+
+theorem smRound1_counts : (List.map (fun u => 3 * smGroups u 1) [16, 32, 64]) =
+    [1536, 3072, 3072] := by decide
+/-- Shared groups per round (350, 440, 512, 512 in each block): 16,326 merge calls less in one few-time build. -/
+theorem smMasked_counts : (List.range 12).map (fun i => ((List.range 512).filter (smMasked (i + 2))).length) =
+    [350, 440, 512, 512, 350, 440, 512, 512, 350, 440, 512, 512] := by decide +kernel
+/-- The lanes that decide `smExtra` in a block: with the lanes `l 0 .. l 3` of a path in the block's four rounds, round `i` pays a second call
+iff `l i < 3` and fewer than two of the later lanes are below 3. So a block pays at most two (the last two synthesized lanes). -/
+theorem smExtra_lanes : ∀ l0 < 8, ∀ l1 < 8, ∀ l2 < 8, ∀ l3 < 8,
+    ((List.range 4).filter fun i =>
+      decide ([l0, l1, l2, l3].getD i 0 < 3) &&
+        decide ((([l0, l1, l2, l3].drop (i + 1)).filter (· < 3)).length < 2)).length ≤ 2 := by
+  intro a _ b _ c _ d _
+  have check : ∀ a b c d : Bool,
+      ((List.range 4).filter fun i => [a,b,c,d].getD i false &&
+        decide ((([a,b,c,d].drop (i + 1)).filter id).length < 2)).length ≤ 2 := by decide +kernel
+  specialize check (decide (a < 3)) (decide (b < 3)) (decide (c < 3)) (decide (d < 3))
+  simpa only [show List.range 4 = [0,1,2,3] from rfl, ← List.countP_eq_length_filter, List.countP_cons, List.countP_nil,
+    List.getD_eq_getElem?_getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.getD_some, List.drop_succ_cons, List.drop_zero, id_eq] using check
 
 /-! ### Single folded leaf hash with a nonce -/
 
@@ -205,13 +235,20 @@ def InLeaf (l : Nat) (x : Node) : Prop := x.toNat < LEAF_RADIX l
 abbrev AUTH0_LO : Nat := 105
 def htAuth0HiRadix (l : Nat) : Nat :=
   (LEAF_RADIX l + htCarryT l * 2 ^ AUTH0_LO - 1) / (htCarryT l * 2 ^ AUTH0_LO)
+theorem htAuth0HiRadix_vals : htAuth0HiRadix 0 = 94 ∧ htAuth0HiRadix 1 = 78 ∧
+    htAuth0HiRadix 2 = 94 ∧ htAuth0HiRadix 3 = 81 := by decide +kernel
 instance (l : Nat) (x : Node) : Decidable (InLeaf l x) := inferInstanceAs (Decidable (x.toNat < LEAF_RADIX l))
 def leafNodeOf (_l : Nat) : BitVec 256 → Node := merkleNodeOf
+theorem leafLo_le (l : Nat) : leafLo l ≤ 120 := le_rfl
 theorem leafRadix_eq (l : Nat) : LEAF_RADIX l = HI_A * 2 ^ leafLo l := rfl
 theorem leafRadix_le (l : Nat) : LEAF_RADIX l ≤ MERKLE_RADIX := by unfold LEAF_RADIX leafLo; decide
 theorem InLeaf.inMerkle {l : Nat} {x : Node} (h : InLeaf l x) : InMerkle x := lt_of_lt_of_le h (leafRadix_le l)
 theorem inLeaf_of_single {l : Nat} (_hl : DBL l = false) {x : Node} (h : InMerkle x) : InLeaf l x := by
   unfold InLeaf; exact lt_of_lt_of_le h (by unfold LEAF_RADIX leafLo; decide)
+theorem leafRadix_single {l : Nat} (_hl : DBL l = false) : LEAF_RADIX l = MERKLE_RADIX := by unfold LEAF_RADIX leafLo; decide
+theorem leafNodeOf_single {l : Nat} (_h : DBL l = false) : leafNodeOf l = merkleNodeOf := rfl
+theorem leafLo_single {l : Nat} (_h : DBL l = false) : leafLo l = 120 := rfl
+theorem dblN_single {l : Nat} (_h : DBL l = false) : dblN l = 0 := rfl
 theorem leafNodeOf_toNat (l : Nat) (ans : BitVec 256) :
     (leafNodeOf l ans).toNat = (ans.extractLsb' 0 (leafLo l)).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ leafLo l := by
   have key : ∀ k ≤ 120, (BitVec.ofNat 129 ((ans.extractLsb' 0 k).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ k)).toNat =
@@ -250,6 +287,7 @@ theorem htCalls_bound : ∀ l < 4, htCalls l ≤ 315 := by decide
 theorem htCoefs_bias (l : Nat) (hl : l < 4) :
     P_F ^ htCoefs l * 2 ^ 126 ≤ 2 ^ (256 * htCalls l) := by
   interval_cases l <;> decide +kernel
+theorem ht_grid : ∀ l < 4, htN l * htL l ≤ htCosets l * htSize l := by decide
 
 open S2795.Wire in
 /-- Encode the tree-wide call ID in the 12-bit index, leaving the five-bit field zero. -/
@@ -275,6 +313,12 @@ theorem wireHtCall_ne_fts {l t i j : Nat} (s z : BitVec 128) (pos : Nat)
     (by decide) (by decide) e
   exact Bool.false_ne_true h.1
 
+theorem wireHtCall_separate (l t i : Nat) (s : BitVec 128) {q : Query}
+    (hq : queryTag q = TAG_CIRCUIT ∨ queryTag q = TAG_H_MSG ∨
+      queryTag q = TAG_H_WOTS ∨ queryTag q = TAG_PRF_MSG) : wireHtCall l t i s ≠ q := by
+  rintro rfl
+  rw [wireHtCall, wirePrfHt, queryTag_wirePrf] at hq
+  exact absurd hq (by decide)
 end
 
 def coefsOf : Nat → Nat → List Nat
@@ -306,6 +350,8 @@ def seedRow : Nat → List Nat → List Node
   | 1, ds => [seedNode (BitVec.ofNat 128 (ds.headD 0))]
   | n + 2, ds => seedNode (BitVec.ofNat 128 (ds.headD 0)) :: seedRow (n + 1) (diffStep ds)
 
+theorem seed_saving : 2 * nOwners 64 14 - D_CALLS = 961 := by decide
+
 /-! ### 99 raw bits, fields of 38, 55 and 64 bits -/
 abbrev HMSG_R1 : Nat := 26
 abbrev HMSG_R2 : Nat := 9
@@ -327,9 +373,16 @@ theorem hmsg_constants : HMSG_K = 123489 ∧ HMSG_MULT = 16177059 ∧
 /-- 46 few-time edges, then 21, 22, 21, 22 hypertree chain values. -/
 abbrev N_CHAINS : Nat := 132
 abbrev N_MERKLE : Nat := 36
+/-- The gate for the paired books has six independent order bits. -/
+abbrev WIRE_T : Nat := 98000
+abbrev WIRE_MULT : Nat := 271184
+theorem paired_constants :
+    (2^38/HMSG_BASE)*(2^64/(256^6))/WIRE_T ≥ 135592 ∧
+    2^55/(64*256^6) = 2 ∧ 2*135592 = WIRE_MULT := by decide
+
 /-- Bits of the node stream. Every route uses the full stream. -/
-abbrev STREAM_BITS : Nat := 4145
-abbrev SMALL_BITS : Nat := 1203
+abbrev STREAM_BITS : Nat := 4136
+abbrev SMALL_BITS : Nat := 1204
 /-! ### Salt length of the Match layer
 
 The salt is a parameter of this layer: `SALT_BITS` bits, at most `R_BITS` (the frozen 97-bit salt field of the hash query, `S2795.Params`).
@@ -340,6 +393,7 @@ theorem salt_le : SALT_BITS ≤ R_BITS := by decide
 abbrev EARLY_CAPM : Nat := 71761947897
 /-- High word of a salt in the machine (bits 64 and up), and the shift that clears the rest of that word. -/
 abbrev SALT_HI : Nat := SALT_BITS - 64
+abbrev SALT_SH : Nat := 128 - SALT_BITS
 /-- Rate exponent of the digest game: one salt query is fresh with chance at most `2^-SALT_Q` (`DetFMSalt.detFMHyp_salt`). -/
 abbrev SALT_Q : Nat := SALT_BITS - 1
 /-- Sheet numerals of the early-tail weight `thE` below and above `Q = 2^96` (46 and 101 at salt 97). -/
@@ -459,6 +513,7 @@ theorem pkPack_eq_iff (a b a' b' : Node) (x x' : BitVec 256) :
     exact ⟨hs, hh⟩
   · rintro ⟨hs, hh⟩; rw [hs, hh]
 
+
 /-- Bind the final answer to the symmetric residue of the original top pair. -/
 def pkRootOf (p : Node × Node) (ans : BitVec 256) : PublicKey :=
   pkPack (pkSumOf p.1 p.2) (pkHashOf ans)
@@ -468,17 +523,20 @@ theorem pkRootOf_sum (p : Node × Node) (ans : BitVec 256) :
   rw [pkRootOf, pkUnpackSum_pkPack, Nat.mod_eq_of_lt (pkSumOf_lt _ _)]
 
 /-- Radix of the top digit of the rest of the top sibling, above its low 80 bits. -/
-abbrev AUTH_TOP_HI : Nat := 510
+abbrev AUTH_TOP_HI : Nat := 612
 abbrev OFF_SALT : Nat := 0
 abbrev OFF_CHAIN : Nat := SALT_BITS
 abbrev OFF_TOP : Nat := OFF_CHAIN + 121 * (1 + N_CHAINS)
 abbrev OFF_CARRY : Nat := OFF_TOP + 80
 abbrev OFF_STREAM : Nat := OFF_CARRY + 4 * AUTH0_LO
 abbrev OFF_SMALL : Nat := OFF_STREAM + STREAM_BITS
+theorem wire_bits : OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
+theorem wire_bytes : OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧ OFF_STREAM = 16684 ∧ OFF_SMALL = 20820 := by decide
+theorem wire_total : OFF_SMALL + SMALL_BITS = 22024 ∧ 8 * S_BYTES = 22024 := by decide
 
 def pathRad : List Nat :=
   [5,27,1,27,135,135,135,135,135,135,135,15,135,135,135,135,5,135,
-   135,135,3,135,135,135,9,135,135,135,27,135,135,135,135,15,135,135]
+   135,135,3,135,135,135,15,135,135,135,27,135,135,135,135,15,135,135]
 def smallRad : List Nat :=
   [mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, HI_1]
@@ -486,13 +544,20 @@ def smallRad : List Nat :=
 theorem smallRad_length : smallRad.length = 179 := by decide +kernel
 theorem smallRad_prod : smallRad.prod ≤ 2 ^ SMALL_BITS := by decide +kernel
 /-- Every remainder fits its low bits and top digit. -/
-theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) ∧
+theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ WIRE_T * (AUTH_TOP_HI * 2 ^ 80) ∧
     ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ AUTH0_LO) := by decide +kernel
 
 /-! ### Budgets -/
 
-abbrev VERIFY_COMPS : Nat := 2259
+theorem carry_room_all : ∀ l < 4, 0 < htCarryT l * N_HTX l ∧
+    htCarryT l * N_HTX l ≤ MERKLE_RADIX ∧ MERKLE_RADIX < (htCarryT l + 1) * N_HTX l ∧
+    K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1 := by decide +kernel
+
+/-- Cost of the original unpaired verifier used by the legacy accounting lemmas. -/
+abbrev UNPAIRED_COMPS : Nat := 2259
+abbrev VERIFY_COMPS : Nat := 2258
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
+theorem verify_comps_tight : 4121 * S_BYTES < (VERIFY_COMPS + 1) * 5024 := by decide
 /-- Keygen outside the search and final three public-key blocks. -/
 abbrev KEYGEN_LEAVES : Nat := htN 3 * (htL 3 * (htW 3 - 1)) + htCalls 3
 

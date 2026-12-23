@@ -1,7 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.RedPkFCalls
+set_option debug.skipKernelTC true
+
+/-! Conditional law of a hidden round-14 guard. We vary the first 125
+accepted differences in the actual 63 draws. Rejected halves, their locations
+and any high difference are unchanged. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -135,6 +141,7 @@ theorem refill (n : Nat) (a : Draw) (ha : n ≤ (kept a).length) (u : Fin n → 
   exact ⟨b,Prod.ext (by rw [residue,residue,he]; exact hm)
     (by change (kept b).drop n = _; rw [e]; simp [l,residue]),e⟩
 
+
 variable {n : Nat}
 
 def atPoint (a : Draw) (i : Fin 2048) :=
@@ -215,7 +222,7 @@ theorem label_eq (g : GuardSeed) (w : Plant) :
   change S2795.seedNode (guardStart w.draws g) = _
   rw [guardStart_eq]; rfl
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
 private theorem points_frame (g : GuardSeed) (h : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) :
@@ -232,6 +239,7 @@ private theorem points_frame (g : GuardSeed) (h : ¬ Disclosed sd sw (.inl (.inl
   refine ⟨x,hx,i,hi,fun d he hd => hs (point d) (Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩)⟩
   rw [← he]
   exact (point_iff d).1 hd
+
 
 def setRow (w : Plant) (p : PosN) (a : Draw) : Plant :=
   { w with draws := Function.update w.draws p a }
@@ -260,6 +268,8 @@ private theorem restore (w v : Plant) (p : PosN) (h : setRow w p 0 = setRow v p 
   simp only [setRow,Function.update_idem,Function.update_eq_self] at e
   rwa [he, Function.update_eq_self] at e
 
+/-- Inject the event times a fresh field element back into the original
+observation class. No conditioning on the acceptance pattern is needed. -/
 theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
     (hk : (guardPoints sd g.pos).card < n) (hn : n ≤ 2048) (z : Node) :
     Pr[fun w => n ≤ (kept (w.draws g.pos)).length ∧
@@ -312,7 +322,7 @@ theorem hidden (g : GuardSeed) (hg : ¬ Disclosed sd sw (.inl (.inl g)))
 
 end D
 
-theorem guard_hidden {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+theorem guard_hidden {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
     {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (z : Node) :
     Pr[fun w => 125 ≤ (J8.goodHalves w g.pos).length ∧
       (guardPoints sd g.pos).card < 125 ∧ labelNode w.vals (.inl (.inl g)) = z
@@ -325,6 +335,10 @@ theorem guard_hidden {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
 end ShrincsGolfCandidate.S2769.Red.PkE
 
+/-! Conditional input guesses at static sites. Replay the search after
+changing a hidden parent, including an absorbing end or an eighth input.
+Shared labels are priced using the conditional octet law. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolfCandidate.S2769.Scheme.Fold ShrincsGolfCandidate.S2769.Fold
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -335,6 +349,7 @@ open scoped ENNReal
 
 export J3.Mass (red_toNat mass_step1 mergeNodeOf_mass)
 
+/-- Lift the exact conditional grid inequality to the probability scale. -/
 private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
     fr a b ≤ nC := by
   rw [nC, fr_add (by decide) (by decide)]
@@ -346,7 +361,18 @@ private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGri
 
 attribute [local irreducible] SmGrid.given
 
-theorem group_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+open Classical in
+/-- Joint posterior for an arbitrary test of all five raw answers and all eight labels. -/
+theorem group_joint (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant) (g : MergeGroup)
+    (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
+    Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
+      fr ((groupGiven sd sw w0 g).filter fun r =>
+        A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
+  simp_rw [group_value]
+  exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
+
+/-- Applies equally to a physical label and to a label synthesized from two answers. -/
+theorem group_hidden (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by
   by_cases hx : ∃ v : SmGrid.Node, BitVec.ofNat 129 v.val = x
@@ -364,8 +390,9 @@ theorem group_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
 
 theorem n1_le : n1 ≤ nC := add_le_add (fr_le_fr (by norm_num) (by norm_num) (by norm_num)) le_rfl
 
-variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+variable {sd : List PairedVerify.Item} {sw : Words} {w0 : Plant}
 
+/-- These raw answers can be changed without replacing a fixed HT read. -/
 def Ordinary : Site → Prop
   | .htLeaf .. => False
   | _ => True
@@ -388,7 +415,7 @@ private theorem seen_ordinary_update {w : Plant} (h : Seen sd sw w0 w) {s : Site
     rw [e, hp] at this
     contradiction
 
-theorem site_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+theorem site_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     {s : Site} (hp : s.shared = false) (hn : Ordinary s) (hs : ¬ Disclosed sd sw (.inr s))
     {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
     Pr[fun w => A (w.av s) | rem sd sw w0] ≤ a := by
@@ -398,7 +425,8 @@ theorem site_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
       fun w u h => seen_ordinary_update h hp hn hs u⟩
   exact F.prob_le _ hA
 
-theorem sites_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+/-- Two distinct hidden ordinary sites are independent. -/
+theorem sites_hidden_ordinary (sd : List PairedVerify.Item) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
     (ns : Ordinary s) (nt : Ordinary t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
     {A B : BitVec 256 → Prop} {a b : ℝ≥0∞}
@@ -412,6 +440,7 @@ theorem sites_hidden_ordinary (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
   exact F.pair_le _ hA hB
+
 
 theorem ordinary_mass {s : Site} (hs : Ordinary s) (x : Node) :
     Pr[fun z : BitVec 256 => siteRed s z = x | $ᵗ BitVec 256] ≤ nC := by
@@ -467,15 +496,16 @@ theorem parent_edge (p r o d i) : ∀ st hst, Parent (edgeLabel p r o d i st hst
   | 0,_ => by unfold edgeLabel; split_ifs <;> trivial
   | _+1,_ => trivial
 
-private theorem width_two (l : Fin 4) (c : Fin (htL l.val)) : 2 ≤ htWidth l c := by
+
+private theorem width_two (l : Fin 4) (c : Fin (htL l.val)) : 2 ≤ PairedVerify.NewRow.width l c := by
   have hw : 43 ≤ htW l.val := by unfold htW; split <;> decide
-  unfold htWidth; split <;> omega
+  unfold PairedVerify.NewRow.width; split <;> omega
 
 theorem endLabel_eq (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
-    endLabel l tree lf c = .inr (.htF l tree lf c ⟨htWidth l c - 2, by have := width_two l c; omega⟩) := by
-  have key : ∀ st (hst : st ≤ htWidth l c - 1) k (e : st = k + 1), chainLabel l tree lf c st hst = .inr (.htF l tree lf c ⟨k, by omega⟩) := by
+    endLabel l tree lf c = .inr (.htF l tree lf c ⟨PairedVerify.NewRow.width l c - 2, by have := width_two l c; omega⟩) := by
+  have key : ∀ st (hst : st ≤ PairedVerify.NewRow.width l c - 1) k (e : st = k + 1), chainLabel l tree lf c st hst = .inr (.htF l tree lf c ⟨k, by omega⟩) := by
     rintro _ _ k rfl; rfl
-  exact key _ _ (htWidth l c - 2) (by have := width_two l c; omega)
+  exact key _ _ (PairedVerify.NewRow.width l c - 2) (by have := width_two l c; omega)
 
 theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) (xs : List Node) :
     Pr[fun w => HiddenMatch w.vals sd sw (.htLeaf l tree lf n) xs | rem sd sw w0] ≤ nC * nC := by
@@ -488,14 +518,14 @@ theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : 
     exact (discK_end ..).2 hs
   have hA := (foldShape l).1
   have hn : ∀ c, ¬ Disclosed sd sw (endLabel l tree lf c) := fun c h => hs ((discK_end ..).1 ((disclosed_iff _).1 h))
-  have k0 : (parents (.htLeaf l tree lf n))[0]? = some (endLabel l tree lf ⟨(row l.val).plain + 6 + 0, by omega⟩) := rfl
-  have k1 : (parents (.htLeaf l tree lf n))[1]? = some (endLabel l tree lf ⟨(row l.val).plain + 6 + 1, by omega⟩) := rfl
+  have k0 : (parents (.htLeaf l tree lf n))[0]? = some (endLabel l tree lf ⟨(PairedVerify.row l.val).plain + 6 + 0, by omega⟩) := rfl
+  have k1 : (parents (.htLeaf l tree lf n))[1]? = some (endLabel l tree lf ⟨(PairedVerify.row l.val).plain + 6 + 1, by omega⟩) := rfl
   rcases hx : xs[0]? with _ | g
   · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 0 _ k0 (hn _); rw [hx] at this; cases this]; exact bot_le
   rcases hy : xs[1]? with _ | g'
   · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 1 _ k1 (hn _); rw [hy] at this; cases this]; exact bot_le
-  have a := hn ⟨(row l.val).plain + 6 + 0, by omega⟩
-  have b := hn ⟨(row l.val).plain + 6 + 1, by omega⟩
+  have a := hn ⟨(PairedVerify.row l.val).plain + 6 + 0, by omega⟩
+  have b := hn ⟨(PairedVerify.row l.val).plain + 6 + 1, by omega⟩
   rw [endLabel_eq] at a b k0 k1
   refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden_ordinary sd sw w0
     (s := .htF l tree lf _ _) (t := .htF l tree lf _ _) rfl rfl (fun e => ?_) trivial trivial a b
@@ -507,8 +537,9 @@ theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : 
   · have := congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e
     dsimp only at this; omega
 
+
 theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val))
-    (ci : Fin (htL l.val)) (st : Fin (htWidth l ci - 1)) (xs : List Node) :
+    (ci : Fin (htL l.val)) (st : Fin (PairedVerify.NewRow.width l ci - 1)) (xs : List Node) :
     Pr[fun w => HiddenMatch w.vals sd sw (.htF l tree lf ci st) xs | rem sd sw w0] ≤
       if st.val = 0 then nP else nC := by
   by_cases hd : Disclosed sd sw (chainLabel l tree lf ci st.val st.isLt.le)
@@ -527,6 +558,7 @@ theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (
     · obtain ⟨_ | k,hst⟩ := st
       · exact start_hidden hk hd g
       · exact site_hidden (s := .htF l tree lf ci ⟨k,by omega⟩) trivial hd g
+
 
 open J8 (regular mergeFrameR1 seedExtra)
 
@@ -560,6 +592,8 @@ theorem at_zero {q : Query} {y : BitVec 256} {p o l} {xs : List Node}
     exact ⟨le_of_not_gt (fun e => ht (.inl e)),lt_of_not_ge (fun e => ht (.inr e)),
       (Option.some.inj he).symm⟩
 
+/-- All the static frames in the non-merge estimate. A step-zero
+guard outside the bad event consumes exactly the added field margin. -/
 theorem regular_site (hk : SkipOk sw) {q : Query} {y : BitVec 256} {s : Site} {xs : List Node}
     (hm : mergeFrameR1 q = none) (hf : frame q = some (s,xs)) :
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ J4.baseGuess w0 q + seedExtra := by

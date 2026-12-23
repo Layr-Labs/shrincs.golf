@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Inline keygen startup. The 7,328-byte keygen brings the packed total to 301,342 program bytes.
 -- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
 -- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
@@ -77,7 +78,7 @@ private theorem checking_tail : EndsZeros verifyImage.data := by
 
 theorem packed_total (out : Submission) (he : out.image = (pack submission69).image) :
     (out.image .keygen).byteSize + (out.image .sign).byteSize +
-      (out.image .verify).byteSize = 301354 := by
+      (out.image .verify).byteSize = 301342 := by
   rw [he]
   have extent := Draft.scheduled_extent signer
   have sum := Draft.scheduled_bytes submission69 rfl
@@ -103,7 +104,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 301354 :=
+    (submission.image .verify).byteSize = 301342 :=
   Machine.Survive.packed_total submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550600 :=

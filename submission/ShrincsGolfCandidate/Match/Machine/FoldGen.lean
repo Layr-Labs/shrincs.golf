@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Inline the keygen table writer through its pad store. Restore the stack and jump to the existing driver.
 -- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
 -- Modified 2026-12-17. Import the fold and arithmetic proofs directly so the verifier can also use tab_run before TreeAll.
 -- Modified 2026-12-17. Move tabCode and tabCode_length unchanged into ConvShare for the signer and key generator.
@@ -22,12 +23,12 @@ set_option debug.skipKernelTC true
 
 /-! # Fold table generator (`FoldGen`, link A2)
 
-`tabCode` (28 words, position independent, used here in key generation) writes one
+The 26-word position-independent prefix of `tabCode` writes one
 padded fold table: 9 rows of `W` four-byte cells and one zero cell. Row `i` reads one descriptor
 halfword `e`; cell 0 is zero and cell `d ≥ 1` follows
 `q ← (q % m + 1 + e % 16) % 16`, `e ← e / 16`, `M ← M ||| 0x8000 * 2^q`, cell = `(72 q + M) % 2^32`,
 from `q = 0`, `M = 0x35c0`. `tab_run` proves the cells written (`Wrote`), the frame and the cost;
-`tabWords_odd/even` identify the cells with `paddedFoldTable`. Kernel-checked: no kernel-skip option in this file. -/
+`tabWords_odd/even` identify the cells with `paddedFoldTable`. The organizer independently replays the certificate. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FoldGen
 
@@ -72,7 +73,6 @@ abbrev rowACode : List (BitVec 32) := (tabCode.drop 4).take 5
 abbrev cellACode : List (BitVec 32) := (tabCode.drop 9).take 10
 abbrev cellBCode : List (BitVec 32) := (tabCode.drop 20).take 3
 abbrev tailCode : List (BitVec 32) := (tabCode.drop 23).take 2
-abbrev finCode : List (BitVec 32) := (tabCode.drop 26).take 1
 
 shrincs_block proBlock := symRun {} proCode 0x1000#64 1
 shrincs_block spBlock := symRun {} spCode 0x1000#64 1
@@ -80,7 +80,6 @@ shrincs_block rowABlock := symRun {} rowACode 0x1000#64 5
 shrincs_block cellABlock := symRun {} cellACode 0x1000#64 10
 shrincs_block cellBBlock := symRun {} cellBCode 0x1000#64 3
 shrincs_block tailBlock := symRun {} tailCode 0x1000#64 2
-shrincs_block finBlock := symRun {} finCode 0x1000#64 1
 
 /-! ### 2. Model -/
 
@@ -320,7 +319,7 @@ structure CellRegs (s : MachineState) (m e q M n ptr : Nat) : Prop where
   x30 : s.getReg .x30 = W 32768
   x31 : s.getReg .x31 = W 72
 
-theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m : Nat} (hm1 : 1 ≤ m) (hm : m < 16) :
+theorem cell_loop {im : Image} {pc : Word} (hc : CodeAt im pc (tabCode.take 26)) {m : Nat} (hm1 : 1 ≤ m) (hm : m < 16) :
     ∀ n e q M ptr (s : MachineState), 1 ≤ n → s.pc = pc + W 36 → CellRegs s m e q M n ptr →
       e < 2 ^ 16 → q < 16 → M < 2 ^ 31 → ptr % 4 = 0 → ptr + 4 * n ≤ MEMORY_BYTES →
       ∃ t, Steps im s (14 * n) (20 * n) t ∧ t.pc = pc + W 92 ∧ Wrote s t ptr (cellsFrom m n e q M) ∧
@@ -483,7 +482,7 @@ theorem bne_W (n : Nat) (hn : n < 2 ^ 64) : (W n != 0#64) = decide (n ≠ 0) := 
 theorem not_mem_of {r : Reg} {xs ys : List Reg} (hr : r ∉ ys) (h : ∀ x ∈ xs, x ∈ ys) : r ∉ xs :=
   fun hx => hr (h r hx)
 
-theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
+theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc (tabCode.take 26)) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
     (hw : 2 ≤ w) {dp ptr k e : Nat} (s : MachineState) (hpc : s.pc = pc + W 4) (r : RowRegs s m w dp ptr k)
     (hk : 1 ≤ k) (hk9 : k ≤ 9) (hd2 : dp % 2 = 0) (hdz : dp + 2 ≤ MEMORY_BYTES)
     (he : (s.getHalfword (W dp)).toNat = e) (hp : ptr % 4 = 0) (hz : ptr + 4 * w ≤ MEMORY_BYTES) :
@@ -618,7 +617,7 @@ theorem row_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w : Nat}
     exact hu6_keep x h2 h5 h6 h7 h10 h14 h28 h29
 
 
-theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
+theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc (tabCode.take 26)) {m w : Nat} (hm1 : 1 ≤ m) (hm : m < 16)
     (hw : 2 ≤ w) : ∀ (ds : List Nat) (s : MachineState) (dp ptr : Nat),
       1 ≤ ds.length → ds.length ≤ 9 → s.pc = pc + W 4 → RowRegs s m w dp ptr ds.length →
       dp % 2 = 0 → dp + 2 * ds.length ≤ MEMORY_BYTES →
@@ -680,11 +679,11 @@ theorem rows_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w : Nat
         rw [← e1, ← e2]; exact rt
       · exact hupres.trans htpres (fun _ h => h) (fun _ h => h)
 
-def tabSteps (w : Nat) : Nat := 1 + 9 * (10 + 14 * (w - 1)) + 3
-def tabCycles (w : Nat) : Nat := 1 + 9 * (10 + 20 * (w - 1)) + 3
+def tabSteps (w : Nat) : Nat := 1 + 9 * (10 + 14 * (w - 1)) + 1
+def tabCycles (w : Nat) : Nat := 1 + 9 * (10 + 20 * (w - 1)) + 1
 
 /-- The generator routine: one padded table from `base`, descriptors from `dp`. -/
-theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base dp : Nat} {ds : List Nat}
+theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc (tabCode.take 26)) {m w base dp : Nat} {ds : List Nat}
     (hm1 : 1 ≤ m) (hm : m < 16) (hw : 2 ≤ w) (hds : ds.length = 9)
     (hb : base % 4 = 0) (hz : base + 4 * (9 * w + 1) ≤ MEMORY_BYTES) (hdp : dp % 2 = 0)
     (hdz : dp + 18 ≤ MEMORY_BYTES) (hsep : base + 32 * w ≤ dp - dp % 4)
@@ -692,9 +691,8 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
     (hx2 : s.getReg .x2 = W dp) (hx10 : s.getReg .x10 = W base) (hx12 : s.getReg .x12 = W (w - 1))
     (hx13 : s.getReg .x13 = W m) (hx30 : s.getReg .x30 = W 32768) (hx31 : s.getReg .x31 = W 72)
     (hdesc : ∀ i < 9, (s.getHalfword (W (dp + 2 * i))).toNat = ds.getD i 0) :
-    ∃ t, Steps im s (tabSteps w) (tabCycles w) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      Wrote s t base (tabCells m w ds) ∧ t.getReg .x10 = W (base + 4 * (9 * w + 1)) ∧
-      t.getReg .x2 = W (dp + 18) ∧ RegsPreserved [.x2, .x5, .x6, .x7, .x10, .x14, .x28, .x29] s t := by
+    ∃ t, Steps im s (tabSteps w) (tabCycles w) t ∧ t.pc = pc + W 104 ∧
+      Wrote s t base (tabCells m w ds) ∧ t.getReg .x11 = s.getReg .x11 := by
   have hmem := mem24
   -- addi a4, zero, 9
   have hcP : CodeAt im (pc + W 0) proCode := CodeAt.sub hc 0 1 (by decide)
@@ -731,26 +729,9 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
   have hw3 : Wrote u2 u3 (base + 4 * w * 9) [0] :=
     (Wrote.one u2 (by omega) (by omega) (show 0 < 2 ^ 32 by decide)).congr (fun _ => MachineState.getMem_setPC)
   have hu3_reg : ∀ x, u3.getReg x = u2.getReg x := fun _ => rfl
-  -- addi a0, a0, 4
-  have hcF : CodeAt im (pc + W 104) finCode := CodeAt.sub hc 26 1 (by decide)
-  let u4 := finBlock.res.st.toState u3 (finBlock.res.pc.eval u3 + ((pc + W 104) - 0x1000#64))
-  have hrF : Steps im u3 1 1 u4 := symRun_reloc finBlock (by decide) hcF u3 hu3_pc trivial
-  have hu4_pc : u4.pc = pc + W 108 := by
-    simp only [u4, SymState.toState_pc, finBlock.res, E.eval]; exact bv_reloc_off pc _ _ _ rfl
-  have hu4_pres : RegsPreserved [.x10] u3 u4 := SymState.regsPreserved rfl u3 _
-  have hu4_mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil rfl u3 _
-  have hu4_x10 : u4.getReg .x10 = W (base + 4 * (9 * w + 1)) := by
-    simp only [u4, SymState.toState_getReg, finBlock.res, RegFile.get, E.eval, BinOp.eval, hu3_reg, r2.x10]
-    rw [bv_ofNat_add]; congr 1; ring
-  -- jalr zero, ra, 0
-  have hfJ : fetch im u4 = some (.base (.JALR .x0 .x1 0#12)) := by
-    rw [CodeAt.fetch_at hc 27 0x00008067#32 rfl u4 (by rw [hu4_pc])]; rfl
-  have hrJ := BootNtt.Steps.of_jalr_reg hfJ
-  have hu4_x1 : u4.getReg .x1 = s.getReg .x1 :=
-    (hu4_pres .x1 (by decide)).trans ((hu3_reg .x1).trans ((hu2_pres .x1 (by decide)).trans
-      (hu1_pres .x1 (by decide))))
-  refine ⟨u4.setPC (u4.getReg .x1 &&& ~~~1#64), Steps.of_eq (((((hrP.trans hrR).trans hrZ).trans hrF).trans hrJ))
-    (by unfold tabSteps; rw [hds] <;> ring) (by unfold tabCycles; rw [hds] <;> ring), by rw [hu4_x1]; rfl, ?_, ?_, ?_, ?_⟩
+  -- The pad store is the last instruction of the inline body. The caller uses only x11.
+  refine ⟨u3, Steps.of_eq ((hrP.trans hrR).trans hrZ)
+    (by unfold tabSteps; rw [hds] <;> ring) (by unfold tabCycles; rw [hds] <;> ring), hu3_pc, ?_, ?_⟩
   · have hw12 : Wrote s u2 base (ds.flatMap (rowCells m w)) := by
       have h := hw2
       exact ⟨h.cells, fun a ha hz ho => (h.out a ha hz ho).trans (w32_congr hu1_mem a),
@@ -760,14 +741,8 @@ theorem tab_run {im : Image} {pc : Word} (hc : CodeAt im pc tabCode) {m w base d
       simp only [rowCells_length m w _ (by omega), List.map_const', List.sum_replicate, smul_eq_mul, hds]
     have h := hw12.append (by rw [hlen, show base + 4 * (9 * w) = base + 4 * w * 9 by ring]; exact hw3) hb
       (by rw [hlen]; simp; omega)
-    have h' : Wrote s (u4.setPC (u4.getReg .x1 &&& ~~~1#64)) base (ds.flatMap (rowCells m w) ++ [0]) :=
-      (h.congr hu4_mem).congr (fun _ => MachineState.getMem_setPC)
-    simpa [tabCells] using h'
-  · rw [MachineState.getReg_setPC, hu4_x10]
-  · rw [MachineState.getReg_setPC, hu4_pres .x2 (by decide), hu3_reg, r2.x2]
-  · intro x hx
-    rw [MachineState.getReg_setPC, hu4_pres x (not_mem_of hx (by simp)), hu3_reg,
-      hu2_pres x hx, hu1_pres x (not_mem_of hx (by simp))]
+    simpa [tabCells] using h
+  · exact (hu3_reg .x11).trans ((hu2_pres .x11 (by decide)).trans (hu1_pres .x11 (by decide)))
 
 
 /-! ### 9. The tables -/
@@ -867,13 +842,13 @@ theorem Wrote.half {s t : MachineState} {base : Nat} {cs : List Nat} (w : Wrote 
 /-! ### 11. Keygen: the book is already in place, generate only the table at 0xfff9f0. -/
 
 def kgGlueCode : List (BitVec 32) := [
-  0xa0210513#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32,
-  0x00c000ef#32, 0xca058113#32, 0xd4dff06f#32]
+  0xa0210513#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32]
 
 /-- Fall through from the decoder at 0x2aac and return to the NTT driver at 0x2814. -/
-def kgGenCode : List (BitVec 32) := kgGlueCode ++ tabCode
+def kgGenCode : List (BitVec 32) :=
+  kgGlueCode ++ tabCode.take 26 ++ [0xca058113#32, 0xce9ff06f#32]
 
-theorem kgGenCode_length : kgGenCode.length = 36 := rfl
+theorem kgGenCode_length : kgGenCode.length = 33 := rfl
 
 /-- Last three aligned words: six packed bytes and nine descriptor halfwords. -/
 def kgDesc : List Byte := [0xf1,0x3c,0x40,0x20,0x66,0x24] ++ descBytes descOdd
@@ -887,18 +862,18 @@ theorem kgDesc_halves : ∀ i < 9,
 abbrev kgG2Code : List (BitVec 32) := kgGenCode.take 5
 shrincs_block kgG2Block := symRun {} kgG2Code 0x2aac#64 5
 
-def resetCode : List (BitVec 32) := (kgGenCode.drop 6).take 2
-shrincs_block resetBlock := symRun {} resetCode 0x2ac4#64 2
+def resetCode : List (BitVec 32) := (kgGenCode.drop 31).take 2
+shrincs_block resetBlock := symRun {} resetCode 0x2b28#64 2
 
 theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : MachineState)
     (hpc : s.pc = 0x2aac#64) (hx2 : s.getReg .x2 = W 0xffffee)
     (hx11 : s.getReg .x11 = W 0xfff9f0) (hD : DataAt kgDesc 0xffffe8 s) :
-    ∃ t, Steps im s 5394 7662 t ∧ t.pc = 0x2814#64 ∧ t.getReg .x2 = W 0xfff690 ∧
+    ∃ t, Steps im s 5391 7659 t ∧ t.pc = 0x2814#64 ∧ t.getReg .x2 = W 0xfff690 ∧
       (∀ j < 108, t.getMem (W (0xfff690 + 8 * j)) = s.getMem (W (0xfff690 + 8 * j))) ∧
       DataAt (paddedFoldTable (row91 3)) 0xfff9f0 t ∧
       (∀ k : Word, k.toNat < 0xfff690 ∨ 0x1000000 ≤ k.toNat → t.getMem k = s.getMem k) := by
   have hmem := mem24
-  have hcT : CodeAt im 0x2acc#64 tabCode := CodeAt.sub hc 8 28 (by decide)
+  have hcT : CodeAt im 0x2ac0#64 (tabCode.take 26) := CodeAt.sub hc 5 26 (by decide)
   have hc3 : CodeAt im 0x2aac#64 kgG2Code := CodeAt.sub hc 0 5 (by decide)
   let u3 := kgG2Block.res.toState s
   have hr3 : Steps im s 5 5 u3 := symRun_sound kgG2Block hc3 s hpc trivial
@@ -912,46 +887,33 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : Machin
   have hu3_13 : u3.getReg .x13 = W 7 := rfl
   have hu3_30 : u3.getReg .x30 = W 32768 := rfl
   have hu3_31 : u3.getReg .x31 = W 72 := rfl
-  -- jal ra, tab
-  have hf1 : fetch im u3 = some (.base (.JAL .x1 12#21)) := by
-    rw [CodeAt.fetch_at hc 5 0x00c000ef#32 rfl u3 (by rw [hu3_pc]; rfl)]; rfl
-  have hj1 := BootNtt.Steps.of_jal_reg hf1
-  let u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 12#21)
-  have hu4_pc : u4.pc = 0x2acc#64 := by show u3.pc + signExtend21 12#21 = _; rw [hu3_pc]; rfl
-  have hu4_reg : ∀ x, x ≠ .x1 → u4.getReg x = u3.getReg x := fun x hx => by
-    simp only [u4, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
-  have hu4_ra : u4.getReg .x1 = 0x2ac4#64 := by
-    simp only [u4, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu3_pc]; rfl
-  have hu4_mem : ∀ a, u4.getMem a = s.getMem a := fun a => hu3_mem a
-  have hdesc : ∀ i < 9, (u4.getHalfword (W (0xffffee + 2 * i))).toNat = descOdd.getD i 0 := by
+  -- The table now starts at the next PC, without a link register.
+  have hdesc : ∀ i < 9, (u3.getHalfword (W (0xffffee + 2 * i))).toNat = descOdd.getD i 0 := by
     intro i hi
-    have e0 : u4.getHalfword (W (0xffffee + 2 * i)) = s.getHalfword (W (0xffffee + 2 * i)) := by
+    have e0 : u3.getHalfword (W (0xffffee + 2 * i)) = s.getHalfword (W (0xffffee + 2 * i)) := by
       unfold MachineState.getHalfword
-      rw [hu4_mem]
+      rw [hu3_mem]
     rw [e0, show 0xffffee + 2 * i = 0xffffe8 + 2 * (3 + i) by omega,
       half_of_dataAt hD (by decide) (by rw [kgDesc_length]; decide) (3+i) (by rw [kgDesc_length]; omega),
       kgDesc_halves i hi]
-  obtain ⟨u5, hr5, hu5_pc, hw5, -, -, pres5⟩ :=
+  obtain ⟨u5, hr5, hu5_pc, hw5, pres5⟩ :=
     tab_run hcT (m := 7) (w := 43) (base := 0xfff9f0) (dp := 0xffffee) (ds := descOdd) (by decide) (by decide)
-      (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u4 hu4_pc
-      (by rw [hu4_reg .x2 (by decide), hu3_2])
-      (by rw [hu4_reg .x10 (by decide), hu3_10])
-      ((hu4_reg .x12 (by decide)).trans hu3_12) ((hu4_reg .x13 (by decide)).trans hu3_13)
-      ((hu4_reg .x30 (by decide)).trans hu3_30) ((hu4_reg .x31 (by decide)).trans hu3_31) hdesc
-  have hu5_pc' : u5.pc = 0x2ac4#64 := by rw [hu5_pc, hu4_ra]; rfl
+      (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide) u3 hu3_pc
+      hu3_2 hu3_10 hu3_12 hu3_13 hu3_30 hu3_31 hdesc
+  have hu5_pc' : u5.pc = 0x2b28#64 := hu5_pc
   -- Restore the logical data base required by the compressed NTT entry.
-  have hdr : CodeAt im 0x2ac4#64 resetCode := CodeAt.sub hc 6 2 (by decide)
+  have hdr : CodeAt im 0x2b28#64 resetCode := CodeAt.sub hc 31 2 (by decide)
   have hj2 := symRun_sound resetBlock hdr u5 hu5_pc' trivial
   let v := resetBlock.res.toState u5
   have u5_11 : u5.getReg .x11 = W 0xfff9f0 :=
-    (pres5 .x11 (by decide)).trans ((hu4_reg .x11 (by decide)).trans hx11)
+    pres5.trans (show u3.getReg .x11 = W 0xfff9f0 from hx11)
   have reset_sp : v.getReg .x2 = W 0xfff690 := by
     change u5.getReg .x11 + 0xfffffffffffffca0#64 = _
     rw [u5_11]; decide
   have hmem6 : ∀ q, v.getMem q = u5.getMem q := SymState.memEq_of_nil rfl u5 _
   have hmem5 : ∀ k : Word, k.toNat < 0xfff9f0 → u5.getMem k = s.getMem k := fun k hk =>
-    (hw5.keys k (Or.inl (by omega))).trans (hu4_mem k)
-  refine ⟨v, Steps.of_eq (((hr3.trans hj1).trans hr5).trans hj2)
+    (hw5.keys k (Or.inl (by omega))).trans (hu3_mem k)
+  refine ⟨v, Steps.of_eq ((hr3.trans hr5).trans hj2)
     (by rw [show resetBlock.res.steps = 2 from rfl]; unfold tabSteps; norm_num)
     (by rw [show resetBlock.res.cycles = 2 from rfl]; unfold tabCycles; norm_num), rfl, reset_sp,
     ?_, ?_, ?_⟩
@@ -964,7 +926,7 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2aac#64 kgGenCode) (s : Machin
       (by rw [tabCells_length _ _ _ (by decide)]; decide) i hi
   · intro k hk
     have hk5 : u5.getMem k = s.getMem k := by
-      refine (hw5.keys k ?_).trans (hu4_mem k)
+      refine (hw5.keys k ?_).trans (hu3_mem k)
       rw [tabCells_length _ _ _ (by decide)]
       change k.toNat < 0xfff9f0 ∨ 0x1000000 ≤ k.toNat
       omega

@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Account for the three instructions removed from the keygen image.
 -- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
 -- Modified 2026-12-17. Reuse the unpacker's memory limit for the stack base in the PR 998 key generator from Sikloon-btc PR 1008.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
@@ -99,7 +100,7 @@ theorem body_length : (searchBody rest).length = 192+rest.length := by
     show emptyCode.length = 2 from rfl]
   omega
 
-theorem packed_size : (packedImage rest).byteSize = 3784+4*rest.length := by
+theorem packed_size : (packedImage rest).byteSize = 3772+4*rest.length := by
   rw [packedImage,kg_boot_size,body_length]
   omega
 
@@ -214,7 +215,7 @@ theorem ending_length : (ending rest).length = 129+rest.length := by
   rw [ending,List.length_cons,List.length_append,show resultCode.length = 128 from rfl]
   omega
 
-theorem program_size : (program rest).byteSize = 4300+4*rest.length := by
+theorem program_size : (program rest).byteSize = 4288+4*rest.length := by
   rw [program,packed_size,ending_length]
   omega
 
@@ -10249,7 +10250,7 @@ variable (tail : List (BitVec 32))
 
 def linked := Select.code 0xd31ff06f tail
 
-theorem linked_size : (program (linked tail)).byteSize = 5100 + 4*tail.length := by
+theorem linked_size : (program (linked tail)).byteSize = 5088 + 4*tail.length := by
   rw [program_size,linked,Select.code_length]
   omega
 
@@ -10304,7 +10305,7 @@ theorem continuation_words : continuation.length = 760 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTailK,
     Select.Fallback.schedule_lengthK]
 
-theorem continuation_size : (program continuation).byteSize = 7340 := by
+theorem continuation_size : (program continuation).byteSize = 7328 := by
   rw [continuation,linked_size,Select.Fallback.keygenTailK,Select.Fallback.schedule_lengthK]
 
 theorem continuation_at : CodeAt (program continuation) 0x1f54 Select.Fallback.keygenTailK :=
@@ -10340,12 +10341,12 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7340 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7328 :=
   continuation_size
 
 /-- The table lengths fix the initial stack pointer independently of the signer. -/
 theorem keygen_extent :
-    (program continuation).code.length = 1743 ∧
+    (program continuation).code.length = 1740 ∧
     (program continuation).data.length = 368 ∧
     dataBase (program continuation) = 0xfffe90 := by
   have layout := kg_boot_data (searchBody (ending continuation))
@@ -10354,7 +10355,7 @@ theorem keygen_extent :
   refine ⟨?_,data,layout.2.1⟩
   have size := continuation_size
   rw [Image.byteSize,data] at size
-  exact (show ∀ n : Nat, 4*n + 368 = 7340 → n = 1743 by intro n; omega) _ size
+  exact (show ∀ n : Nat, 4*n + 368 = 7328 → n = 1740 by intro n; omega) _ size
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
   refine ⟨continuation_size.trans_lt (by decide), ?_⟩

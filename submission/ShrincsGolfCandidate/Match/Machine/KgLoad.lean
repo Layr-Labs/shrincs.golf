@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Account for the three instructions removed from the keygen image.
 -- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
 -- Modified 2026-12-17. Keep the Keygen.table_size dependency here after making FoldGen available to the verifier.
 -- Modified 2026-12-17. Reuse the unpacker's memory limit for the stack base in the PR 998 key generator from Sikloon-btc PR 1008.
@@ -52,7 +53,7 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   exact f.trans (List.prefix_append _ _)
 
 theorem program_length (len : im.code.length = 1541) :
-    (program im pre).code.length = 1743 := by
+    (program im pre).code.length = 1740 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 

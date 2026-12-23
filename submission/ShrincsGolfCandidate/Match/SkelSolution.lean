@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Account for the three instructions removed from the keygen image.
 -- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.UnsentPrice0
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
@@ -1618,12 +1619,12 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 7340 + 193672 + 100372
+def SignerCode.bytes : Nat := 7328 + 193672 + 100372
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1743 ∧
+    ((Keygen.program Keygen.continuation).code.length = 1740 ∧
       (Keygen.program Keygen.continuation).data.length = 368) ∧
     (src.parts.image.code.length = 7026 ∧ src.parts.image.data.length = 165568) ∧
     (Survive.verifyImage.code.length = 2357 ∧ Survive.verifyImage.data.length = 90944) := by

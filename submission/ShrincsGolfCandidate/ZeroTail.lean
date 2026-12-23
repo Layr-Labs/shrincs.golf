@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Account for the three instructions removed from the keygen image.
 import ShrincsGolf
 
 /- A zero-filled final 16-byte block needs just one stored zero byte.
@@ -205,9 +206,9 @@ theorem reduced_size (i : Image) (h : 16 ≤ i.data.length) :
 theorem program_sum (s : Submission) (slen : (s.image .sign).data.length = 165568)
     (vlen : (s.image .verify).data.length = 90944)
     (sum : (s.image .keygen).byteSize + (s.image .sign).byteSize +
-      (s.image .verify).byteSize = 301384) :
+      (s.image .verify).byteSize = 301372) :
     ((pack s).image .keygen).byteSize + ((pack s).image .sign).byteSize +
-      ((pack s).image .verify).byteSize = 301354 := by
+      ((pack s).image .verify).byteSize = 301342 := by
   change (s.image .keygen).byteSize + (shorten (s.image .sign)).byteSize +
     (shorten (s.image .verify)).byteSize = _
   have hs := reduced_size (s.image .sign) (by rw [slen]; decide)

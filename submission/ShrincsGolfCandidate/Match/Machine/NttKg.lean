@@ -1,3 +1,4 @@
+-- Modified by Truemachinery 2026-12-23. Account for the three instructions removed from the keygen image.
 -- Modified 2026-12-17. Adapt the direct keygen startup from nakpolatpublic-creator PR 1013 (9052f3c2, submission fa431878) to the shared fold generator.
 -- Modified 2026-12-17. Reuse the unpacker's memory limit for the stack base in the PR 998 key generator from Sikloon-btc PR 1008.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
@@ -60,8 +61,8 @@ theorem kg_boot_data (he : extra.length = 864) :
   · rw [dataBase,len]; rfl
   · rw [dataBase,prev]; rfl
 
-theorem kg_boot_size : (bootTree tail extra).byteSize = 3016 + 4*tail.length := by
-  have h : (bootTree tail extra).code.length = 460+tail.length+136+30+36 := by
+theorem kg_boot_size : (bootTree tail extra).byteSize = 3004 + 4*tail.length := by
+  have h : (bootTree tail extra).code.length = 460+tail.length+136+30+33 := by
     simp only [bootTree,KgLoad.program,List.length_cons,List.length_append,List.length_drop,
       kg_code_words,NttBoot.driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
     omega

@@ -82,22 +82,22 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
 /-- The signer's install with the generator split around the old pair install: its 13 entry words at
 0x5268 and a jump at 0x529c to its loop, appended after the last runtime word at 0x7810; the jump at
 the loop exit (0x792c) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
-theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0x6440206f#32])
-    (hL : CodeAt im 0x78e0 (CwGen.sl 13 71)) (hjB : CodeAt im 0x79fc [0x8ddfd06f#32])
+theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0x5740206f#32])
+    (hL : CodeAt im 0x7810 (CwGen.sl 13 71)) (hjB : CodeAt im 0x792c [0x9adfd06f#32])
     (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
     (d : DataAt sgCompact 0xfffb20 s) :
     ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x535c ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have djA : decodeInstruction 0x6440206f#32 = some (.base (.JAL .x0 9796#21)) := rfl
-  have djB : decodeInstruction 0x8ddfd06f#32 = some (.base (.JAL .x0 2087132#21)) := rfl
+  have djA : decodeInstruction 0x5740206f#32 = some (.base (.JAL .x0 9588#21)) := rfl
+  have djB : decodeInstruction 0x9adfd06f#32 = some (.base (.JAL .x0 2087340#21)) := rfl
   rw [sgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
     (by rw [CwGen.packet_len])
-  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x78ac) (pcF := 0x52d8) hE
-    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0x6440206f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
+  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x77dc) (pcF := 0x52d8) hE
+    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0x5740206f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
     hL
-    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0x8ddfd06f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
+    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0x9adfd06f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
     hF hp m x
   change DataAt masks 0xffcf70 t at tm
   rw [cw_ranks] at td

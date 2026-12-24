@@ -573,7 +573,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13732+4*(children.length+tail.length) := by
+    p.image.byteSize = 20816+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -683,14 +683,14 @@ def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13741673 := by
-  refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
+  refine (p.sparseTree_spec h lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles = 13708858 := by decide
+  have bootCap : Starts.Parts.preCycles ≤ 13553391 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

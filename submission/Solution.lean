@@ -1,4 +1,4 @@
--- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 119048 and 100372 program bytes.
+-- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
 -- Modified 2026-12-17. Count 1743 code words and 368 data bytes for the key generator from nakpolatpublic-creator PR 1013.
 -- Modified 2026-12-17. The fold from yukonautominer PR 1012 saves 70 words. The verifier now has 2256 code words and 1296 data bytes.
 -- Modified 2026-12-17. Count the 2326 instruction words and 1296 data bytes of the verifier with generated fold tables.
@@ -65,7 +65,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 138776 :=
+    (submission.image .verify).byteSize = 63412 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550600 :=

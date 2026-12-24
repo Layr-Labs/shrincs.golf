@@ -1618,20 +1618,18 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 7340 + 31064 + 100372
+def SignerCode.bytes : Nat := 7340 + 38148 + 17924
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1743 ∧
       (Keygen.program Keygen.continuation).data.length = 368) ∧
-    (src.parts.image.code.length = 7026 ∧ src.parts.image.data.length = 2960) ∧
-    (Survive.verifyImage.code.length = 2357 ∧ Survive.verifyImage.data.length = 90944) := by
-  have lens := src.parts.lengths (Signer.parts_fit src.length src.limit)
-  have code : src.parts.image.code.length = 7026 := (src.parts.image_lengths (Signer.parts_fit src.length src.limit)).1
-  have data : src.parts.image.data.length = 2960 := (src.parts.image_lengths (Signer.parts_fit src.length src.limit)).2
+    (src.parts.image.code.length = 7369 ∧ src.parts.image.data.length = 8672) ∧
+    (Survive.verifyImage.code.length = 2673 ∧ Survive.verifyImage.data.length = 7232) := by
+  have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit)
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
-    ⟨code, data⟩,
+    lens,
     verifyCode_length, verifyDisk_length⟩
 
 theorem scheduled_bytes (sub : Submission) (h : sub.image = Survive.images69) :

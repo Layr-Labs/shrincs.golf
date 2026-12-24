@@ -45,7 +45,7 @@ scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
 /-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
 then `contCode`. -/
-def prepareCode : List (BitVec 32) := [0x1cc58513#32, 0x01000637#32, 0x1d80016f#32] ++ contCode
+def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32] ++ contCode
 shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -166,8 +166,8 @@ theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 2*(8+1)) + groupCost 54 10
   rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x6a40206f#32, 0x00000013#32, 0x00000013#32]
-shrincs_block handoffBlock := symRun {} [0x6a40206f#32] 0x535c#64 2
+  0x00ff3137#32, 0x97010113#32, 0xaa0fc06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x535c#64 4
 
 /-- The fold glue at 0x52a0 (the entry jump comes here first): `t5` = 0x8000, `t6` = 72, then
 RKursatV's table generator (`FoldGen.tabCode`, PR 998, now at 0x156c) for the odd table (43 cells a
@@ -178,7 +178,7 @@ def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32,
 /-- The 61 words of the old pair install: the 13 entry words of PR 996's generator, a jump to its
 loop (appended after the last runtime word at 0x7810), the fold glue, 3 unused words, its final
 word, and the tail unpacker that follows it. -/
-def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x6440206f#32 ::
+def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x5740206f#32 ::
   (glueCode ++ (List.replicate 3 0x00000013#32 ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code))))
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
@@ -202,7 +202,7 @@ structure Schedule (im : Image) : Prop where
   loopC : CodeAt im 0x523c loopCCode
   lastC : CodeAt im 0x5250 lastCCode
   rankEntry : CodeAt im 0x5268 (RankBoot.CwGen.sl 0 13)
-  rankJump : CodeAt im 0x529c [0x6440206f#32]
+  rankJump : CodeAt im 0x529c [0x5740206f#32]
   foldGlue : CodeAt im 0x52a0 glueCode
   rankFin : CodeAt im 0x52d8 (RankBoot.CwGen.sl 84 1)
   rankTail : CodeAt im 0x52dc RankBoot.Tail.code
@@ -228,34 +228,5 @@ theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
    CodeAt.sub hc 101 1 (by decide),
    CodeAt.sub hc 102 32 (by decide),
    CodeAt.sub hc 134 3 (by decide)⟩
-
-
-/-- Build `Mid.Pack.pool` (copy `dataBytes ++ metadata`, generate `WDp.Dual.block` via `DpBoot.Engine`,
-copy `literals ++ Clip.constants`, zero `0xfe9cb8`), set `sp = 0xfe9cc0`, and jump to `NttBoot` at `0x1604`. -/
-def dualCode : List (BitVec 32) := [
-  0x00fea4b7#32, 0xcc048493#32, 0xfe04bc23#32, 0x00fdf437#32, 0x10400513#32, 0xf7cfd0ef#32,
-  0x00fc15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32, 0x0074b023#32, 0x00848493#32,
-  0x01b00513#32, 0x10500293#32, 0xe5858613#32, 0xf34fd0ef#32, 0x01a50513#32, 0xfe551ae3#32,
-  0xe5858613#32, 0x1b700513#32, 0xf20fd0ef#32, 0xe5858613#32, 0x1bc00513#32, 0xf14fd0ef#32,
-  0x40058313#32, 0x3d858293#32, 0x00033383#32, 0x0074b023#32, 0xff830313#32, 0x00848493#32,
-  0xfe5318e3#32, 0x00fd15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32, 0x0074b023#32,
-  0x00848493#32, 0x01b00513#32, 0x01b00313#32, 0x0ef00293#32, 0xe5058613#32, 0xeccfd0ef#32,
-  0x00650533#32, 0x00134313#32, 0xfe5518e3#32, 0xe5858613#32, 0x18c00513#32, 0xeb4fd0ef#32,
-  0x0ef00513#32, 0xec8fd0ef#32, 0xe5858613#32, 0x1bc00513#32, 0xea0fd0ef#32, 0x2a058313#32,
-  0x27858293#32, 0x00033383#32, 0x0074b023#32, 0xff830313#32, 0x00848493#32, 0xfe5318e3#32,
-  0x00fe0437#32, 0x82040413#32, 0x00600513#32, 0xe94fd0ef#32, 0x00fea137#32, 0xcc010113#32,
-  0xafdf906f#32]
-
-/-- Entry pre-boot at `0x7b20`: copy 62 dwords of packed pool from `0xfff470` to `0xfdf850`,
-unpack 2,128 bytes to `0xfdf000` via `Lz.lzLoopCode`, set `sp = 0xfff660`, jump to `glueCode` (`0x52a0`). -/
-def preBootCode : List (BitVec 32) := [
-  0x00010413#32, 0x00fe04b7#32, 0x85048493#32, 0x03e00513#32, 0xe60fd0ef#32, 0x00fe0537#32,
-  0x85050513#32, 0x00fdf5b7#32, 0x00050613#32, 0x849fd16f#32, 0x00fff137#32, 0x66010113#32,
-  0xf50fd06f#32]
-
-def holeCode : List (BitVec 32) :=
-  RankBoot.CwGen.sl 13 71 ++ [0x8ddfd06f#32] ++ dualCode ++ List.replicate 5 19 ++ preBootCode ++ List.replicate 16 19
-
-theorem holeCode_length : holeCode.length = 173 := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

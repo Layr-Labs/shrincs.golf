@@ -16,7 +16,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.CodeWDigA
-import ShrincsGolfCandidate.Match.Machine.DpSchedule
 set_option debug.skipKernelTC true
 
 /-! # `decode_hmsg_fields` for the 91-bit survive row -/
@@ -1733,7 +1732,7 @@ def verifyCore : List (BitVec 32) :=
 def literals := Survive.wordsLE [274877462925,1342575,13288016000,98000]
 def pool := dataBytes ++ tables ++ literals ++ (Clip.constants ++ List.replicate 984 (0#8))
 def core : List (BitVec 32) :=
-  CODE_divmod_128_64 ++ Unpack.code ++ Clip.code ++ DpBoot.holeCode ++
+  CODE_divmod_128_64 ++ Unpack.code ++ Clip.code ++ List.replicate 173 19 ++
     halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
 
 theorem lit_len : literals.length = 32 := by rw [literals,Survive.wordsLE_length]; rfl
@@ -1801,12 +1800,6 @@ theorem sign_gate {im : Image} (h : CodeAt im 0x7810#64 core) :
     CodeAt im Clip.pc Clip.code := by
   have hh := CodeAt.sub h 40 12 (by rw [core_len.1]; decide)
   rw [show (core.drop 40).take 12 = Clip.code by decide +kernel] at hh
-  exact hh
-
-theorem sign_hole {im : Image} (h : CodeAt im 0x7810#64 core) :
-    CodeAt im 0x78e0#64 DpBoot.holeCode := by
-  have hh := CodeAt.sub h 52 173 (by rw [core_len.1]; decide)
-  rw [show (core.drop 52).take 173 = DpBoot.holeCode by decide +kernel] at hh
   exact hh
 
 theorem verify_slots {im : Image} (h : CodeAt im Survive.VF_PC_boot verifyCore)

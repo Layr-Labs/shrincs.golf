@@ -1173,12 +1173,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 31064 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 38148 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 63449279933 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 63449124466 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -1186,14 +1186,7 @@ theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact Keygen.keygen_valid
-  | sign =>
-    have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
-    have cap := (b.parts.valid fit).1
-    change b.parts.image.Valid Red.Sizes69 layout69
-    refine ⟨cap,?_,by decide⟩
-    intro buf mem
-    simp only [ShrincsGolf.Riscv.layoutBuffers,layout69,List.mem_cons,List.not_mem_nil,or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl <;> rw [b.parts.image_base fit] <;> decide
+  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Signer.PairedSignerOk (Keygen.images69 b.parts.image) :=
@@ -1326,10 +1319,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7340 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 31064 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 38148 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      138776 :=
+      63412 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -1340,7 +1333,7 @@ theorem sign_all : Signer.PairedSignerOk images69 := sign_ok.ok
 theorem programs_ok : ∀ p, Blocks.StagedOk images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63449279933 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 63449124466 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

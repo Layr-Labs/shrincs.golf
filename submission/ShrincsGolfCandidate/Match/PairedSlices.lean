@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedOpening5
 set_option debug.skipKernelTC true
-
 -- 2026-12-18, Kasimir. Recover the exact per-key price of
--- any selected subset before summing disjoint selections.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -10,14 +8,11 @@ set_option Elab.async false
 set_option maxHeartbeats 1800000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 2048
-
 abbrev Pick := ℕ → ℕ → ℕ → ℕ → Bool
 def chosenKey (f : Pick) (k : Key) := f (incoming k.1) k.1.2.2.2 k.2.1 k.2.2
-
 def choosePile (f : Pick) (U q e : ℕ) (v : Rows) :=
   walk q fun n i p d => if f n i p d then pile v q e n i p d
     (cachedEarly U q) (cachedMix U) else 0
-
 theorem choosePile_eq (f : Pick) (U q e : ℕ) (v : Rows) (g : GridLaw)
     (hu : U ≤ 32) (hq : q ≤ 28) (hv : v = grids q 2 g 6) :
     choosePile f U q e v = ∑ k ∈ (retained q).filter (fun k => chosenKey f k),
@@ -43,11 +38,9 @@ theorem choosePile_eq (f : Pick) (U q e : ℕ) (v : Rows) (g : GridLaw)
     symm
     refine sum_eq_zero fun z hz => ?_
     exact if_neg (fun e => h ((H z hz).symm.trans e))
-
 def coefficient (U q e : ℕ) (g : GridLaw) (r : Fin 125 → ℕ) (k : Key) :=
   let w := storeAt U q g
   2^e * debit 256 (2^24) r (w.frontRow e k) (w.center k) (w.suffix k)
-
 theorem charge_select (U q e : ℕ) (g : GridLaw) (r : Fin 125 → ℕ)
     (hq : q ≤ 28) (hr : ∀ i, r i ≤ 2^24)
     (S : Finset Key) (hs : S ⊆ retained q) :
@@ -65,12 +58,9 @@ theorem charge_select (U q e : ℕ) (g : GridLaw) (r : Fin 125 → ℕ)
     (combined S 256 _ _ hr (w.frontRow e) w.center w.suffix E)) ?_
   rw [mul_sum]
   rfl
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Disjoint families of opening
--- test cases may be checked one integer at a time.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
@@ -78,15 +68,12 @@ set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 2048
-
 abbrev ClassMap := ℕ → ℕ → ℕ → ℕ → ℕ
 def testPart (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :=
   decideBill e (choosePile (fun n i a b => Nat.beq (c n i a b) j) U q e v)
     (Input.tickets p d (End.field 384 u) (End.field 384 y))
-
 def classOfKey (c : ClassMap) (k : Key) :=
   c (incoming k.1) k.1.2.2.2 k.2.1 k.2.2
-
 theorem class_bound {α : Type} (S : Finset α) (l : ℕ) (c f : α → ℕ) :
     ∑ j ∈ range l, ∑ k ∈ S, (if c k = j then f k else 0) ≤ ∑ k ∈ S, f k := by
   rw [sum_comm]
@@ -95,13 +82,11 @@ theorem class_bound {α : Type} (S : Finset α) (l : ℕ) (c f : α → ℕ) :
   split
   · exact le_rfl
   · exact Nat.zero_le _
-
 theorem selected_price (U q e : ℕ) (g : GridLaw) (r : Fin 125 → ℕ)
     (hq : q ≤ 28) (hr : ∀ i, r i ≤ 2^24) :
     ∑ k ∈ retained q, coefficient U q e g r k = dueOnce U q g e r := by
   unfold dueOnce Stock.restored
   exact (charge_select U q e g r hq hr (retained q) (Subset.refl _)).symm
-
 theorem testPart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) (g : GridLaw)
     (hu : U ≤ 32) (hq : q ≤ 28) (hv : v = grids q 2 g 6) (hd : 0 < d) :
     testPart c j U q u y p d e v =
@@ -124,7 +109,6 @@ theorem testPart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) (g : GridL
   rw [sum_filter]
   refine sum_congr rfl fun k _ => if_congr ?_ rfl rfl
   simp only [chosenKey,classOfKey,Nat.beq_eq,f]
-
 theorem testParts_le (c : ClassMap) (l U q u y p d e : ℕ) (v : Rows) (g : GridLaw)
     (hu : U ≤ 32) (hq : q ≤ 28) (hv : v = grids q 2 g 6) (hd : 0 < d) :
     ∑ j ∈ range l, testPart c j U q u y p d e v ≤ pairedTest U q u y p d e v := by
@@ -136,23 +120,18 @@ theorem testParts_le (c : ClassMap) (l U q u y p d e : ℕ) (v : Rows) (g : Grid
   refine le_trans ?_ (class_bound (retained q) l (classOfKey c) (coefficient U q e g r))
   exact Finset.sum_le_sum fun j _ =>
     (testPart_eq c j U q u y p d e v g hu hq hv hd).le
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Skip occupancy masks whose completed
--- sibling blocks would require too many arrivals.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
-
 def roomMask (i j l : Bool) (x y z p d : ℕ) :=
   Nat.ble (p + d + (if i then 1 else 0) + (if j then 2 else 0) +
     (if l then 4 else 0)) (x+y+z)
-
 theorem fits_mask (i j l : Bool) (X Y Z : Shape) (h : size X + size Y + size Z ≤ 7)
     (m : multiplicity i j l (X+Y+Z) ≠ 0) :
     roomMask i j l (size X) (size Y) (size Z) ((X+Y+Z) 4) ((X+Y+Z) 0) = true := by
@@ -169,10 +148,8 @@ theorem fits_mask (i j l : Bool) (X Y Z : Shape) (h : size X + size Y + size Z �
   have hj' := K j _ _ hj
   have hl' := K l _ _ hl
   omega
-
 theorem census_empty (z : ℕ) : census z (fun _ => 0) = 0 := by
   simp [census_eq,enumerateN]
-
 def sparseLayer (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :=
   if roomMask i j l x y z p d then
     census x fun X => census y fun Y => census z fun Z =>
@@ -184,7 +161,6 @@ def sparseLayer (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :=
             (cachedWord (256*24) U t 1 (bits i j l) Y))
       else 0
   else 0
-
 theorem sparseLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) (h : x+y+z ≤ 7) :
     sparseLayer U s t i j l x y z p d = cachedLayer U s t i j l x y z p d := by
   unfold sparseLayer cachedLayer
@@ -210,23 +186,18 @@ theorem sparseLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) (h : x+y+z
         exact r K
       rw [m,zero_mul]
     · rfl
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. The first and last coordinates
--- must both fit the available count in the remaining groups.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2200000
 set_option maxRecDepth 8192
-
 def window (p d r : ℕ) (u : Shape) :=
   Nat.ble (u 4) p && Nat.ble p (u 4 + r) &&
   Nat.ble (u 0) d && Nat.ble d (u 0 + r)
-
 def scan4 (n p d r : ℕ) (g : Shape → ℕ) :=
   tally (Nat.add n 1) fun a =>
   if Nat.ble a p && Nat.ble p (a+r) && Nat.ble d (n-a+r) then
@@ -242,7 +213,6 @@ def scan4 (n p d r : ℕ) (g : Shape → ℕ) :=
       else 0
     else 0
   else 0
-
 theorem scan4_eq (n p d r : ℕ) (g : Shape → ℕ) :
     scan4 n p d r g = census n fun u => if window p d r u then g u else 0 := by
   simp only [scan4,census,tally_eq,Nat.add_eq,Nat.sub_eq,Nat.mul_eq,
@@ -263,7 +233,6 @@ theorem scan4_eq (n p d r : ℕ) (g : Shape → ℕ) :
       show u 0 = n-a-b-c-h by rfl,and_assoc]
   simp only [H]
   split_ifs <;> first | rfl | exact (mul_zero _).symm | omega
-
 theorem scan4_full (n p d r : ℕ) (g : Shape → ℕ)
     (h : ∀ u, size u = n → window p d r u ≠ true → g u = 0) :
     scan4 n p d r g = census n g := by
@@ -272,33 +241,26 @@ theorem scan4_full (n p d r : ℕ) (g : Shape → ℕ)
   split
   · rfl
   next e => exact (h u hu e).symm
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Thread the residual count through
--- three restricted occupancy enumerations.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
-
 theorem window_of_rest (p d r : ℕ) (u v : Shape) (h : size v = r)
     (hp : u 4 + v 4 = p) (hd : u 0 + v 0 = d) : window p d r u = true := by
   rw [size_eq] at h
   simp only [window,Nat.ble_eq,Bool.and_eq_true]
   omega
-
 theorem census_vanish (x : ℕ) (f : Shape → ℕ) (h : ∀ X, size X = x → f X = 0) :
     census x f = 0 := (census_congr x (g:=fun _ => 0) h).trans (census_empty _)
-
 def tower (x y z p d : ℕ) (f : Shape → Shape → Shape → ℕ) :=
   scan4 x p d (y+z) fun X =>
   scan4 y (p-X 4) (d-X 0) z fun Y =>
   scan4 z (p-X 4-Y 4) (d-X 0-Y 0) 0 (f X Y)
-
 theorem tower_eq (x y z p d : ℕ) (f : Shape → Shape → Shape → ℕ)
     (h : ∀ X Y Z, f X Y Z ≠ 0 → (X+Y+Z) 4 = p ∧ (X+Y+Z) 0 = d) :
     tower x y z p d f =
@@ -334,24 +296,19 @@ theorem tower_eq (x y z p d : ℕ) (f : Shape → Shape → Shape → ℕ)
     apply ex
     exact window_of_rest _ _ _ X (Y+Z) (by rw [plus_size,hY,hZ])
       (by simp only [Pi.add_apply]; omega) (by simp only [Pi.add_apply]; omega)
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Memoize the arithmetic inputs
--- shared across several keys and discard impossible masks.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-
 def sparseMix (U x y z p d : ℕ) :=
   if Nat.ble (x+y+z) 6 then blend U fun s t =>
     both fun i => both fun j => both fun l => sparseLayer U s t i j l x y z p d
   else mixedWord U x y z p d
-
 theorem sparseMix_eq (U x y z p d : ℕ) :
     sparseMix U x y z p d = cachedMix U x y z p d := by
   simp only [sparseMix,cachedMix,Nat.ble_eq]
@@ -361,14 +318,12 @@ theorem sparseMix_eq (U x y z p d : ℕ) :
     exact congrArg both (funext fun i => congrArg both (funext fun j =>
       congrArg both (funext fun l => sparseLayer_eq U s t i j l x y z p d (by omega))))
   · rfl
-
 def sparsePart (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :=
   let A (x y z i : ℕ) := force z fun w => cachedEarly U q x y w i
   let B (x y z a b : ℕ) := force z fun w => sparseMix U x y w a b
   let w := walk q fun n i a b =>
     if Nat.beq (c n i a b) j then pile v q e n i a b A B else 0
   decideBill e w (Input.tickets p d (End.field 384 u) (End.field 384 y))
-
 theorem sparsePart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
     sparsePart c j U q u y p d e v = testPart c j U q u y p d e v := by
   have E : sparseMix U = cachedMix U := by
@@ -376,19 +331,15 @@ theorem sparsePart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
     exact sparseMix_eq U x y z a b
   simp only [sparsePart,Radix.force_eq,E]
   rfl
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Evaluate only the supported
--- arrivals for each of the disjoint integer comparisons.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-
 def quickLayer (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :=
   if roomMask i j l x y z p d then
     tower x y z p d fun X Y Z =>
@@ -400,7 +351,6 @@ def quickLayer (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :=
             (cachedWord (256*24) U t 1 (bits i j l) Y))
       else 0
   else 0
-
 theorem quickLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :
     quickLayer U s t i j l x y z p d = sparseLayer U s t i j l x y z p d := by
   unfold quickLayer sparseLayer
@@ -409,40 +359,32 @@ theorem quickLayer_eq (U : ℕ) (s t i j l : Bool) (x y z p d : ℕ) :
     by_contra e
     simp only [Bool.and_eq_true,Nat.beq_eq,e,if_false,ne_eq,not_true_eq_false] at h
   · rfl
-
 def quickMix (U x y z p d : ℕ) :=
   if Nat.ble (x+y+z) 6 then blend U fun s t =>
     both fun i => both fun j => both fun l => quickLayer U s t i j l x y z p d
   else mixedWord U x y z p d
-
 theorem quickMix_eq (U : ℕ) : quickMix U = sparseMix U := by
   funext x y z p d
   simp only [quickMix,sparseMix,quickLayer_eq]
-
 def quickPart (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :=
   let A (x y z i : ℕ) := force z fun w => cachedEarly U q x y w i
   let B (x y z a b : ℕ) := force z fun w => quickMix U x y w a b
   let w := walk q fun n i a b =>
     if Nat.beq (c n i a b) j then pile v q e n i a b A B else 0
   decideBill e w (Input.tickets p d (End.field 384 u) (End.field 384 y))
-
 theorem quickPart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
     quickPart c j U q u y p d e v = testPart c j U q u y p d e v := by
   rw [← sparsePart_eq,quickPart,quickMix_eq]
   rfl
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Fix one outer hit count and
--- one inner residue before evaluating any first-column rank.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-
 def hitSum (n X D : ℕ) (g : Shape → ℕ) :=
   if Nat.ble X n then
     tally (n-X+1) fun b =>
@@ -453,7 +395,6 @@ def hitSum (n X D : ℕ) (g : Shape → ℕ) :=
             (g ![D-d,d,c,b,X])
       else 0
   else 0
-
 theorem hit_inner (n D : ℕ) (f : ℕ → ℕ → ℕ) :
     (if D ≤ n then ∑ d ∈ range (D+1), f (n-D) d else 0) =
       ∑ c ∈ range (n+1), ∑ d ∈ range (n-c+1),
@@ -479,7 +420,6 @@ theorem hit_inner (n D : ℕ) (f : ℕ → ℕ → ℕ) :
     refine sum_eq_zero fun c _ => sum_eq_zero fun d hd => ?_
     have := mem_range.mp hd
     exact if_neg (by omega)
-
 theorem hitSum_eq (n X D : ℕ) (g : Shape → ℕ) :
     hitSum n X D g = census n fun u =>
       if Nat.beq (u 4) X && Nat.beq (Terms.near u) D then g u else 0 := by
@@ -508,28 +448,22 @@ theorem hitSum_eq (n X D : ℕ) (g : Shape → ℕ) :
     refine sum_eq_zero fun a ha => ?_
     have hne : a ≠ X := by have := mem_range.mp ha; omega
     simp only [hne,false_and,if_false,sum_const_zero]
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Discard out-of-range direct
--- populations before reading either protected rank list.
 namespace Pair54.Row.Live.ScoredOpening.Collect.Band
 open Terms Finset Flow Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
-
 def focus (b x X D : ℕ) :=
   hitSum x X D fun v =>
     Nat.mul (Nat.mul (Terms.factor v) (Nat.pow 2 (Terms.outer v)))
       (cachedWord b 16 false 0 ∅ v)
-
 theorem focus_eq (b x X D : ℕ) : focus b x X D = cachedInitial b x X D := by
   unfold focus cachedInitial
   rw [hitSum_eq]
-
 def fineSlice (U q x y A B Z i : ℕ) :=
   if validShape x y A B Z && Nat.ble Z (q-x-y) && Nat.ble B y && Nat.ble A x then
     tally (y-B+1) fun H => tally (x-A+1) fun D =>
@@ -539,7 +473,6 @@ def fineSlice (U q x y A B Z i : ℕ) :=
             (Nat.mul (focus 832 x A D) (focus (832*24) y B H)))
       else 0
   else 0
-
 theorem fineSlice_eq (U q x y A B Z i : ℕ) :
     fineSlice U q x y A B Z i = cachedSlice U q x y A B Z i := by
   simp only [fineSlice,cachedSlice,cachedSnap,cachedAmount,cachedRankPair,focus_eq,
@@ -549,12 +482,10 @@ theorem fineSlice_eq (U q x y A B Z i : ℕ) :
     by_cases c : Nat.ble B y = true <;>
     by_cases d : Nat.ble A x = true <;>
     simp only [a,b,c,d,Bool.false_eq_true,if_true,if_false,and_true,true_and,false_and,and_false,sum_const_zero]
-
 def fineEarly (U q A B Z i : ℕ) :=
   tally (q+1) fun x => tally (q-x+1) fun y =>
     if validShape x y A B Z then Nat.mul (pairWeight q x y) (fineSlice U q x y A B Z i)
     else 0
-
 theorem fineEarly_eq (U q : ℕ) : fineEarly U q = cachedEarly U q := by
   funext A B Z i
   simp only [fineEarly,cachedEarly,← fineSlice_eq,tally_eq,Nat.mul_eq]
@@ -562,24 +493,19 @@ theorem fineEarly_eq (U q : ℕ) : fineEarly U q = cachedEarly U q := by
   split
   · rfl
   next h => simp [fineSlice,h]
-
 def livePart (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :=
   let A (x y z i : ℕ) := force z fun w => fineEarly U q x y w i
   let B (x y z a b : ℕ) := force z fun w => quickMix U x y w a b
   let w := walk q fun n i a b =>
     if Nat.beq (c n i a b) j then pile v q e n i a b A B else 0
   decideBill e w (Input.tickets p d (End.field 384 u) (End.field 384 y))
-
 theorem livePart_eq (c : ClassMap) (j U q u y p d e : ℕ) (v : Rows) :
     livePart c j U q u y p d e v = testPart c j U q u y p d e v := by
   rw [← quickPart_eq,livePart,fineEarly_eq]
   rfl
-
 end
 end Pair54.Row.Live.ScoredOpening.Collect.Band
-
 -- 2026-12-18, Kasimir. Both opening routes reuse the same
--- verified second-moment law as the diagonal tables.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54 Pair54.Row Pair54.Row.Live Pair54.Row.Live.Radix.PairedRows
 open Pair54.Row.Live.High.Cache.Paired.Face
@@ -591,20 +517,17 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 2400000
 set_option maxRecDepth 8192
-
 theorem recoverSecond (a b aa ab bb : Single) (valid : Valid (coefficients a b aa ab bb)) :
     Valid (secondLaw aa ab bb) := by
   intro e f hef
   have H := valid e f hef
   have z : f = 8 ∨ f = 9 := by simpa [orders] using hef.2
   rcases z with rfl|rfl <;> exact H
-
 theorem rules2 (valid : Valid allTables) :
     Valid (secondLaw (bookRow Book88.fore Book88.aft)
       (bookRow Book89.fore Book89.aft) (bookRow Book99.fore Book99.aft)) :=
   recoverSecond (bookRow Book80.fore Book80.aft) (bookRow Book90.fore Book90.aft)
     (bookRow Book88.fore Book88.aft) (bookRow Book89.fore Book89.aft)
     (bookRow Book99.fore Book99.aft) valid
-
 end
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch

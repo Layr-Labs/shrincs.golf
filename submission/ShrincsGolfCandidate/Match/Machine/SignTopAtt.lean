@@ -2,11 +2,7 @@
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-18 by Kasimir. Carry paired digest, rank and acceptance through the signer.
 -- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Tighten the window after the twins routine and relink the out-of-line blocks. Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig

@@ -1,30 +1,11 @@
--- Modified 2026-12-24. Signer image size constant follows the 162-word boot move (14,432).
 -- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
--- Modified 2026-12-17. Place the PR 1008 fold generator in the conversion gap at 0x156c and remove 28 appended words.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller (PR 996 rank generator, level-l data).
--- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
--- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 -- Modified 2026-12-16 (Yukon, packed data): signer image size with the packed data segment.
--- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolfCandidate.Match.Machine.SgCache
 set_option debug.skipKernelTC true
-
-/-! # Private message hash and salt initialization after T3 selection
-
-The private call uses the first two key words. Its message and zero
-padding stay in place for the first public digest. The sampler reads the
-four answer words before the digest overwrites them. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Begin
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Wire
@@ -37,10 +18,8 @@ open ShrincsGolfCandidate.S2769.Scheme
 open Starts (Parts)
 open StrideRun
 open ShrincsGolfCandidate.S54 (seedOf)
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 def packet : List (BitVec 32) := [
   0x00001b37#32,0x00200313#32,0x006b3023#32,0x00003303#32,0x006b3423#32,
   0x00803303#32,0x006b3823#32,0x03003303#32,0x006b3c23#32,0x03803303#32,
@@ -50,12 +29,9 @@ def ask : List (BitVec 32) := [0x00000073#32,0x00060513#32]
 def code := packet ++ (ask ++ samplerCode)
 shrincs_block packetBlock := symRun { noAlias := true } packet 0x1000#64 20
 shrincs_block pointer := symRun {} (ask.drop 1) 0x1000#64 1
-
 variable {im : Image} {p : Parts} {pc : Word} {s : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top}
-
 def privateFrame := [(0x1000,0x1060)]
-
 structure Prepared (s : MachineState) (sk : SecretKey) (msg : Message) : Prop where
   x5 : s.getReg .x5 = 0
   x10 : s.getReg .x10 = 0x1000
@@ -64,7 +40,6 @@ structure Prepared (s : MachineState) (sk : SecretKey) (msg : Message) : Prop wh
   x22 : s.getReg .x22 = 0x1000
   query : hashInput s = wirePrfMsg (skPrfOf sk) msg
   msgAt : Suffix s msg
-
 theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk msg) :
     ∃ t, Steps im s 20 20 t ∧ t.pc = pc+80 ∧ Prepared t sk msg ∧
       t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside privateFrame s t := by
@@ -89,7 +64,6 @@ theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk
       simp only [packetBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hkv
       rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         rintro rfl <;> simp [Addr.eval] at out
-
 theorem sample (hc : CodeAt im pc (ask ++ samplerCode)) (hp : s.pc = pc)
     (pre : Prepared s sk msg) :
     SimRun im s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 47 fun t x c =>
@@ -123,13 +97,11 @@ theorem sample (hc : CodeAt im pc (ask ++ samplerCode)) (hp : s.pc = pc)
     interval_cases i <;> decide
   · intro q hq
     exact (mem _).trans (out _ (by simp [privateFrame] at hq ⊢; omega))
-
 structure First (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) : Prop extends Release.Ready p s sk msg top where
   salt : Holds s (seedOf x) 0
   suffixAt : Suffix s msg
   base : s.getReg .x22 = 0x1000
-
 theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (hQuery (wirePrfMsg (skPrfOf sk) msg)) 67 fun t x c =>
@@ -141,9 +113,6 @@ theorem salt0_run (h : p.Fits) (hc : CodeAt p.image pc code)
   exact ⟨last.trans (BitVec.add_assoc pc 80 188),
     ⟨r.keep h (stack.trans sp) (fun q hq => (mem q (by simpa [privateFrame])).trans
       (fr q (by simpa [privateFrame]))),salt,msgAt,base⟩,rfl⟩
-
-/-- Install the release and private call right after the child code.
-A successful return reaches the caller tail, ready for trial zero. -/
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
@@ -151,7 +120,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 14432 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 13792 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩
@@ -160,9 +129,6 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     exact last
   · rw [Release.size h children (code ++ tail) rest,List.length_append,show code.length = 67 from rfl]
     omega
-
-/-- Two consecutive calls with the actual private response as the
-sampler input. The public packet uses the sampled salt and no key bytes. -/
 theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
     (hp : s.pc = pc) (r : Release.Ready p s sk msg top) :
     SimRun p.image s (do
@@ -183,5 +149,4 @@ theorem first_run (h : p.Fits) (hc : CodeAt p.image pc (code ++ trialCode))
   intro q hq
   apply fr
   simp [trialWrites]; omega
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Begin

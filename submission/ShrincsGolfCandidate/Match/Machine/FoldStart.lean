@@ -2,16 +2,7 @@
 -- Modified 2026-12-16 by PiHiker. Share the ordinary and recorded fold programs.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 set_option debug.skipKernelTC true
-
-/-! # Shared chain headers for ordinary and recorded leaves
-
-The caller's x8 points at one of five three-instruction dispatch blocks.
-The first jump selects the list of chain calls, even or odd. The next two
-select the plain and absorbing walk routines. Each call preserves the
-outer return in x1. Its own link in x4 points at the chain-end stores.
--/
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -20,30 +11,22 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
-
 namespace Trace.Compact
-
 open SFit (activeBase activeCount bitmap cacheEnd points)
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16384
 variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Nat}
     {s t u : MachineState} {x : S54F.Sends} {v : S54F.Table}
-
-
 def saved (l : Fin 4) : Word :=
   if l.val = 3 then 0x2a14 else if l.val = 1 then 0x2954 else 0x2948
 def ordinary (l : Fin 4) : Word :=
   if l.val = 1 then 0x293c else 0x2930
 def anchor (l : Fin 4) (trace : Bool) := if trace then saved l else ordinary l
 def core (l : Fin 4) : Word := if l.val % 2 = 0 then 0x2b38 else 0x2d94
-
 def target (l : Fin 4) (c : Nat) : Word :=
   if isTop l then (if plainAt l c then 0x288c else 0x2960)
   else (if plainAt l c then 0x27a4 else 0x2810)
@@ -51,16 +34,13 @@ def plainTarget (l : Fin 4) (c : Nat) : Word :=
   if plainAt l c then 0x26fc else 0x2748
 def walkPC (l : Fin 4) (c : Nat) (trace : Bool) :=
   if trace then target l c else plainTarget l c
-
 inductive Header where
   | p52 | p53 | short | p42 | a53 | a42
   deriving DecidableEq
-
 def which (l : Fin 4) (c : Nat) : Header :=
   if l.val%2 = 0 then
     if c < 12 then (if c = 0 then .p52 else .p53) else .a53
   else if c < 13 then (if c < 2 then .short else .p42) else .a42
-
 def Header.pc : Header → Word
   | .p52 => 0x2a20
   | .p53 => 0x2a48
@@ -68,20 +48,16 @@ def Header.pc : Header → Word
   | .p42 => 0x2ab0
   | .a53 => 0x2ae0
   | .a42 => 0x2b0c
-
 def Header.plain : Header → Bool
   | .a53 | .a42 => false
   | _ => true
-
 def layerBit (h : Word) : Word := (h >>> 13) &&& 1#64
-
 def Header.count : Header → Word → Word → Word
   | .p52, _, _ => 52
   | .p53, _, bit => bit + 52
   | .a53, _, _ => 53
   | .p42, _, _ | .a42, _, _ => 42
   | .short, a, _ => a >>> 8
-
 theorem layerBit_eq (l : Fin 4) (lf : Nat) :
     layerBit ((W l.val <<< 12) ||| (W lf <<< 16)) = layerBit (W l.val <<< 12) := by
   apply BitVec.eq_of_getLsbD_eq
@@ -94,48 +70,34 @@ theorem layerBit_eq (l : Fin 4) (lf : Nat) :
       have all : ∀ k : Fin 64, k.val ≠ 0 → (1#64).getLsbD k.val = false := by decide +kernel
       exact all ⟨i,hi⟩ z
     simp only [off,Bool.and_false]
-
-/-- The first two odd chains use the high part of the dispatch address.
-For layer one this is 41 for either variant, and for layer three it is 42. -/
 def Header.nWord : Header → BitVec 32
   | .p52 => 0x03400813
   | .p53 | .a53 => 0x03500813
   | .p42 | .a42 => 0x02a00813
   | .short => 0x00845813
-
-/-- At c=0 the source pointer already addresses the first cell.
-The two saved instructions let the shared even header read bit 13 of x24. -/
 def Header.arith (d : Header) : List (BitVec 32) :=
   match d with
   | .p52 => [0x00369313,0x006a8333,0x03400813,0x000d0513]
   | .p53 => [0x00369313,0x00469393,0x00730333,0x006a8333,0x00dc5813,0x00187813,0x03480813,0x000d0513]
   | _ => [0x00369313,0x00469393,0x00730333,0x006a8333,d.nWord] ++
     (if d.plain then [0x000d0513] else [])
-
 def Header.extra : Header → Nat
   | .p52 => 6
   | .p53 => 10
   | _ => 8
-
 def fetchStart : List (BitVec 32) :=
   [0x00033e03,0x00833e83,0x01033f03,0x01c69693,0x0186e6b3]
-
 def dispatch (p : Bool) : BitVec 32 := if p then 0x00440067 else 0x00840067
 def Header.words (d : Header) := d.arith ++ (fetchStart ++ [dispatch d.plain])
-
 def operands (l : Fin 4) (c : Nat) : List (BitVec 32) :=
   [insI 0x693 c] ++ if plainAt l c then [] else
     [insI 0xb8893 (tabOffset l (c-(row91 l).plain) ((row91 l).top c))]
-
 def countOps (l : Fin 4) (c : Nat) := if plainAt l c then 1 else 2
-
 def skip (l : Fin 4) : Nat → Nat
   | 0 => 0
   | c+1 => skip l c + (countOps l c + 1 + (endCode (row91 l) c).length)
-
 def site (l : Fin 4) (c : Nat) := core l + W (4 * skip l c) + W (4*countOps l c)
 def delta (l : Fin 4) (c : Nat) := ((which l c).pc - site l c).toNat % 2^21
-
 def jump (rd : Nat) (a : Nat) : BitVec 32 :=
   BitVec.ofNat 32 (0x6f + 128*rd + (a/2%1024)*2^21 + (a/2048%2)*2^20 +
     (a/4096%256)*2^12 + (a/1048576%2)*2^31)
@@ -145,24 +107,19 @@ def prefixCode (l : Fin 4) : Nat → List (BitVec 32)
   | 0 => []
   | c+1 => prefixCode l c ++ chainCode l c
 def leafCode (l : Fin 4) := prefixCode l (row91 l).size
-
 theorem ops_len (l : Fin 4) (c : Nat) : (operands l c).length = countOps l c := by
   unfold operands countOps; cases plainAt l c <;> rfl
-
 theorem length_eq (l : Fin 4) (c : Nat) : (prefixCode l c).length = skip l c := by
   induction c with
   | zero => rfl
   | succ c ih =>
     simp only [prefixCode,chainCode,List.length_append,ih,skip,ops_len,List.length_cons,List.length_nil]
     omega
-
 theorem site_eq (l : Fin 4) (c : Nat) :
     next (next (core l) (prefixCode l c)) (operands l c) = site l c := by
   rw [next,next,length_eq,ops_len]; rfl
-
 def GoodMode (l : Fin 4) (trace : Bool) := trace = true ∨ l.val < 3
 instance (l : Fin 4) (tr : Bool) : Decidable (GoodMode l tr) := by unfold GoodMode; infer_instance
-
 def isCall (w : BitVec 32) (a : BitVec 21) : Bool :=
   match decodeInstruction w with
   | some (.base (.JAL .x4 offset)) => offset == a
@@ -173,18 +130,15 @@ theorem isCall_eq (w : BitVec 32) (a : BitVec 21) (h : isCall w a = true) :
   split at h
   · rw [← beq_iff_eq.mp h]; assumption
   · contradiction
-
 def CallOK (l : Fin 4) (c : Nat) : Prop :=
   isCall (callWord l c) (BitVec.ofNat 21 (delta l c)) = true ∧
   site l c + signExtend21 (BitVec.ofNat 21 (delta l c)) = (which l c).pc ∧
   (site l c + 4#64) &&& ~~~1#64 = site l c + 4#64
 instance (l : Fin 4) (c : Nat) : Decidable (CallOK l c) := by unfold CallOK; infer_instance
-
 theorem checked (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CallOK l c := by
   have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
   have all : ∀ (a : Fin 4) (b : Fin 22), CallOK a b.val := by decide +kernel
   exact all l ⟨c,cl⟩
-
 theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
     (hf : fetch im a = some (.base (.JAL .x4 imm))) :
     Steps im a 1 1 ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
@@ -192,30 +146,22 @@ theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
       some ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
-
-
 def PlanOK (l : Fin 4) (c : Nat) :=
   (which l c).plain = plainAt l c ∧
   ∀ tr : Bool, GoodMode l tr →
     (which l c).count (anchor l tr) (layerBit (W l.val <<< 12)) = W ((row91 l).top c)
-
 instance (l : Fin 4) (c : Nat) : Decidable (PlanOK l c) := by unfold PlanOK; infer_instance
 theorem plan (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : PlanOK l c := by
   have cl : c < 22 := by have := (row91 l).shape.1; unfold S54F.Row.size at hc; omega
   have all : ∀ (a : Fin 4) (b : Fin 22), PlanOK a b.val := by decide +kernel
   exact all l ⟨c,cl⟩
-
 def goWord (a b : Word) := jump 0 ((b-a).toNat%2^21)
 def jumpAt (im : Image) (a b : Word) : Prop := CodeAt im a [goWord a b]
-
 def north (b : Word) (p : Bool) : Word := b + (if p then 4 else 8)
-
 def headerBlock (l : Fin 4) (tr : Bool) :=
   let a := anchor l tr
   [goWord a (core l), goWord (a+4) (walkPC l 0 tr), goWord (a+8) (walkPC l 13 tr)]
-
 def ret : List (BitVec 32) := [0x00020067#32]
-
 def bank :=
   (loopCode true ++ ret) ++ ((loopCode false ++ ret) ++
   ((loop 0 0 ++ ret) ++ ((loop 0 12 ++ ret) ++ ((loop 3 0 ++ ret) ++
@@ -224,15 +170,12 @@ def bank :=
   ((loop 3 13 ++ ret) ++ (headerBlock 3 true ++
   (Header.p52.words ++ (Header.p53.words ++ (Header.short.words ++
   (Header.p42.words ++ (Header.a53.words ++ Header.a42.words)))))))))))))))
-
 theorem bank_len : bank.length = 271 := by decide +kernel
-
 structure Sites (im : Image) : Prop where
   ordinaryBody : ∀ p : Bool, CodeAt im (if p then 0x26fc else 0x2748) (loopCode p ++ ret)
   traceBody : ∀ (l : Fin 4) (c : Nat), CodeAt im (target l c) (loop l c ++ ret)
   headers : ∀ d : Header, CodeAt im d.pc d.words
   entry : ∀ l tr, GoodMode l tr → CodeAt im (anchor l tr) (headerBlock l tr)
-
 theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨op,q⟩ := split_code code
   obtain ⟨oa,q⟩ := split_code q
@@ -250,7 +193,6 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
   obtain ⟨h2,q⟩ := split_code q
   obtain ⟨h3,q⟩ := split_code q
   obtain ⟨h4,h5⟩ := split_code q
-
   constructor
   · intro p; cases p; exact oa; exact op
   · intro l c
@@ -266,10 +208,7 @@ theorem sites (code : CodeAt image 0x26fc bank) : Sites image := by
       · exact o0
       · exact False.elim ((by decide : ¬ GoodMode 3 false) mode)
     · fin_cases l; exacts [s0,s1,s0,s3]
-
-
 variable {tr : Bool} {tab : Nat}
-
 def OpsOK (l : Fin 4) (c : Nat) :=
   let d := countOps l c
   let x := (RegFile.init.set .x13 (.c (W c)))
@@ -290,7 +229,6 @@ theorem ops_ok (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : OpsOK l c := by
     interval_cases c <;> exact ⟨rfl,rfl⟩
   · change c < 22 at hc
     interval_cases c <;> exact ⟨rfl,rfl⟩
-
 theorem ops_run (hc : c < (row91 l).size)
     (code : CodeAt image base (operands l c)) (pc : s.pc = base)
     (ht : s.getReg .x23 = W tab) :
@@ -311,20 +249,15 @@ theorem ops_run (hc : c < (row91 l).size)
       rw [ht]; exact bv_ofNat_add _ _
   · rw [h] at st
     exact ⟨_,st,bv_reloc_pc0 base _,rfl,by simp,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
 theorem index_sum (c : Nat) (hc : c < 22) : (W c <<< 3)+(W c <<< 4) = W (24*c) := by
   have all : ∀ i : Fin 22, (W i.val <<< 3)+(W i.val <<< 4) = W (24*i.val) := by decide +kernel
   exact all ⟨c,hc⟩
-
-
 shrincs_block arithp52 := symRun {} Header.p52.arith 0x1000#64 4
 shrincs_block arithp53 := symRun {} Header.p53.arith 0x1000#64 8
 shrincs_block arithshort := symRun {} Header.short.arith 0x1000#64 6
 shrincs_block arithp42 := symRun {} Header.p42.arith 0x1000#64 6
 shrincs_block aritha53 := symRun {} Header.a53.arith 0x1000#64 5
 shrincs_block aritha42 := symRun {} Header.a42.arith 0x1000#64 5
-
-
 theorem calc_run (d : Header) (hc : c < 22) (zero : d = .p52 → c = 0) (code : CodeAt image base d.arith)
     (pc : s.pc = base) (r : s.getReg .x13 = W c)
     (a : s.getReg .x21 = W src) (q : s.getReg .x26 = 0x1000#64) :
@@ -349,10 +282,7 @@ theorem calc_run (d : Header) (hc : c < 22) (zero : d = .p52 → c = 0) (code : 
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc aritha42 rfl code s pc trivial,bv_reloc_pc0 base 20,math,rfl,by simp [Header.plain],
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
-
-
 shrincs_block fetchStartBlock := symRun {} fetchStart 0x1000#64 5
-
 theorem load_run {z : Node} (code : CodeAt image base fetchStart) (pc : s.pc = base)
     (sp : Space src dst) (hc : c < 22) (pos : s.getReg .x6 = W (src+24*c))
     (inp : NodeAt s (W (src+24*c)) z)
@@ -376,15 +306,12 @@ theorem load_run {z : Node} (code : CodeAt image base fetchStart) (pc : s.pc = b
   · rw [← pos] at inp
     exact inp
   · rw [← r]; rfl
-
-
 def JumpOK (a b : Word) :=
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
   (match decodeInstruction (goWord a b) with
     | some (.base (.JAL .x0 v)) => v == imm
     | _ => false) = true ∧ a + signExtend21 imm = b
 instance (a b : Word) : Decidable (JumpOK a b) := by unfold JumpOK; infer_instance
-
 theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     (hp : s.pc = a) : Steps image s 1 1 (s.setPC b) := by
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
@@ -397,14 +324,12 @@ theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     have ho : a + signExtend21 imm = b := ok.2
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp,ho]
   exact Steps.step ((CodeAt.fetch_at code 0 _ rfl s (by simpa using hp)).trans dec) step (Steps.refl _)
-
 theorem enter_mode (mode : GoodMode l tr) (sites : Sites image)
     (hp : s.pc = anchor l tr) : Steps image s 1 1 (s.setPC (core l)) := by
   have all : ∀ (i : Fin 4) (b : Bool), JumpOK (anchor i b) (core i) := by decide +kernel
   have code := CodeAt.sub (sites.entry l tr mode) 0 1 (by simp [headerBlock])
   rw [show BitVec.ofNat 64 (4*0) = 0#64 from rfl,BitVec.add_zero] at code
   exact jump_run (all l tr) code hp
-
 private theorem dispatch_run (d : Bool) (a : Word) (even : ((north a d) &&& ~~~1#64) = north a d)
     (code : CodeAt image base [dispatch d]) (hp : s.pc = base) (h : s.getReg .x8 = a) :
     Steps image s 1 1 (s.setPC (north a d)) := by
@@ -415,7 +340,6 @@ private theorem dispatch_run (d : Bool) (a : Word) (even : ((north a d) &&& ~~~1
   cases d <;>
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,h,signExtend12,north] at even ⊢ <;>
     rw [even]
-
 private theorem table_jump (mode : GoodMode l tr) (sites : Sites image)
     (code : CodeAt image base [dispatch (plainAt l c)])
     (hp : s.pc = base) (h : s.getReg .x8 = anchor l tr) :
@@ -438,8 +362,6 @@ private theorem table_jump (mode : GoodMode l tr) (sites : Sites image)
   have st := t.trans (jump_run (all l tr p).2 link rfl)
   rw [eq] at st
   exact st
-
-
 theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
     (hc : c < (row91 l).size) (md : GoodMode l tr) (links : Sites image)
     (origin : next base (operands l c) = site l c)
@@ -511,7 +433,6 @@ theorem drive {pc0 : Word} (sp : Space src dst) (hi : lf < 1024)
       change u.getReg .x17 = _
       rw [ru _ (by decide),rf _ (by decide)]
       exact ap (decide_eq_false h)
-
 end Trace.Compact
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

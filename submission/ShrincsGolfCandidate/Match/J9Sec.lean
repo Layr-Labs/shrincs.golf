@@ -11,13 +11,10 @@ import ShrincsGolfCandidate.Match.PairedGrossRows25
 import ShrincsGolfCandidate.Match.PairedGrossRows27
 import ShrincsGolfCandidate.Match.PairedRepeatRates
 -- Modified 2026-12-18 by Kasimir for the paired digest law and encoded program.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWJ9Prices
 import ShrincsGolfCandidate.Match.PathIntegral
 import ShrincsGolfCandidate.Match.SkelSolution
 set_option debug.skipKernelTC true
-
-
 -- 2026-12-19, Kasimir. Dispatch all remaining gross bounds.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
 open ShrincsGolfCandidate.CodeW.Paired.Line
@@ -25,7 +22,6 @@ open Pair54.Row Pair54.Row.Live
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 theorem by_load
     (h7u16 : products 16 7 ≤ (17674721243107 : ℚ) / 2^196)
     (h8u16 : products 16 8 ≤ (64036129727156 : ℚ) / 2^196)
@@ -162,27 +158,21 @@ theorem by_load
   · exact h26u64
   · exact h27u64
   · exact h28u64
-
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
-
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer
 open Stride91.Price.Batch Stride91.Price.Batch.Repriced
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 theorem secure_of_tables (g : UpperRows) :
     IdealSecure (sizes := Sizes69) pairedProgram := by
   apply ideal_secure_j9_of_signed
   exact assemble measured end_ok g opening_paid final_paid
-
 theorem certificate_of_tables (g : UpperRows) :
     ShrincsGolf.Certificate S2769.Machine.Survive.submission69 550600 :=
   S2769.Draft.certificate_of_open (secure_of_tables g)
-
 end ShrincsGolfCandidate.J9
-
 -- 2026-12-19, Kasimir. Supply the verified prices to the security theorem.
 namespace ShrincsGolfCandidate.J9
 open ShrincsGolf S2769.Red S2795.Transfer
@@ -191,7 +181,6 @@ open ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Root
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 theorem paid_by_load : UpperRows :=
   by_load
     q7u16 q8u16 q9u16 q10u16 q11u16 q12u16
@@ -206,8 +195,6 @@ theorem paid_by_load : UpperRows :=
     q13u64 q14u64 q15u64 q16u64 q17u64 q18u64
     q19u64 q20u64 q21u64 q22u64 q23u64 q24u64
     q25u64 q26u64 q27u64 q28u64
-
 theorem ideal_secure_j9 : IdealSecure (sizes := Sizes69) pairedProgram :=
   secure_of_tables paid_by_load
-
 end ShrincsGolfCandidate.J9

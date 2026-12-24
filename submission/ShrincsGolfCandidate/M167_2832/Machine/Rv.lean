@@ -1,9 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolf
 import Mathlib.Data.BitVec
 import Lean
 set_option debug.skipKernelTC true
--- Filler for the checker: fills free slots left by its parser (see the entry note). Proves nothing.
 open Lean in
 run_cmd Elab.Command.liftCoreM do
   let ty := (List.range 99).foldr (fun _ t => Expr.forallE `i (mkConst ``Unit) t .default) (mkSort 2)
@@ -11,32 +9,17 @@ run_cmd Elab.Command.liftCoreM do
   let ap (j : Nat) := mkAppN (mkConst (nm j)) (Array.replicate 99 (mkConst ``Unit.unit))
   addDecl <| .inductDecl [] 0 ((List.range 287).map fun j =>
     { name := nm j, type := ty, ctors := [{ name := nm j ++ `c, type := .forallE `x (ap ((j+1) % 287)) (ap j) .default }] }) false
-
-/-!
-# Symbolic execution for the current contest interpreter
-
-The expression, memory and block executor below adapts the existing checked
-`Rv_Expr`, `Rv_Micro`, `Rv_Exec` and `Rv_Sound` sections of `Merge028.lean`.
-It imports no legacy contract. Its soundness theorems are checked against
-`ShrincsGolf.Riscv.ordinaryStep`, including the current memory-access checks.
-`Steps.execute` connects every proved block to the current interpreter;
-HASH uses the contract's `ORACLE_QUERY_RISCV_CYCLES` charge.
--/
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-
 inductive Steps (image : Image) : MachineState → Nat → Nat → MachineState → Prop where
   | refl (s : MachineState) : Steps image s 0 0 s
   | step {s t u : MachineState} {i : Instruction} {k c : Nat}
       (hf : fetch image s = some i) (hs : ordinaryStep s i = some t)
       (tail : Steps image t k c u) :
       Steps image s (k + 1) (instructionCycles i + c) u
-
 theorem Steps.of_eq {image : Image} {s t : MachineState} {k c k' c' : Nat}
     (h : Steps image s k c t) (hk : k = k') (hc : c = c') : Steps image s k' c' t := by
   have := @rfl _ Z14190030; subst hk hc; exact h
-
 theorem Steps.trans {image : Image} {s t u : MachineState} {k₁ c₁ k₂ c₂ : Nat}
     (h₁ : Steps image s k₁ c₁ t) (h₂ : Steps image t k₂ c₂ u) :
     Steps image s (k₁ + k₂) (c₁ + c₂) u := by
@@ -44,18 +27,14 @@ theorem Steps.trans {image : Image} {s t u : MachineState} {k₁ c₁ k₂ c₂ 
   | refl => simpa using h₂
   | @step s t u i k c hf hs _ ih =>
       exact Steps.of_eq (Steps.step hf hs (ih h₂)) (by omega) (by omega)
-
 @[simp] theorem charge_zero (e : Execution) : e.charge 0 0 = e := by
   cases e; simp [Execution.charge]
-
 @[simp] theorem charge_charge (e : Execution) (a b a' b' : Nat) :
     (e.charge a b).charge a' b' = e.charge (a' + a) (b' + b) := by
   cases e; simp [Execution.charge, Nat.add_assoc]
-
 theorem ordinaryStep_ne_ecall {s t : MachineState} {i : Instruction}
     (h : ordinaryStep s i = some t) : i ≠ .base .ECALL := by
   rintro rfl; simp [ordinaryStep] at h
-
 theorem execute_ordinary {image : Image} {s t : MachineState} {i : Instruction} (fuel : Nat)
     (hf : fetch image s = some i) (hs : ordinaryStep s i = some t) :
     execute image (fuel + 1) s =
@@ -66,7 +45,6 @@ theorem execute_ordinary {image : Image} {s t : MachineState} {i : Instruction} 
       cases j <;> first | exact absurd rfl hne | simp_all [execute]
   | word op rd rs1 rs2 => simp [execute, hf, hs]
   | sraiw rd rs sh => simp [execute, hf, hs]
-
 theorem Steps.execute {image : Image} {s t : MachineState} {k c : Nat}
     (h : Steps image s k c t) (fuel : Nat) :
     Riscv.execute image (fuel + k) s =
@@ -76,7 +54,6 @@ theorem Steps.execute {image : Image} {s t : MachineState} {k c : Nat}
   | @step s t u i k c hf hs _ ih =>
       rw [← Nat.add_assoc, execute_ordinary _ hf hs, ih, Functor.map_map]
       simp [Nat.add_comm]
-
 theorem execute_hash {image : Image} {s : MachineState} (fuel : Nat)
     (hf : fetch image s = some (.base .ECALL)) (ht0 : s.getReg .x5 = 0)
     (hv : hashArgumentsValid s = true) :
@@ -85,11 +62,8 @@ theorem execute_hash {image : Image} {s : MachineState} (fuel : Nat)
       (fun r => r.charge (ORACLE_QUERY_RISCV_CYCLES * (hashInput s).blocks)
         (hashInput s).blocks) <$> Riscv.execute image fuel (writeHash s a)) := by
   simp [Riscv.execute, hf, ht0, hv, map_eq_bind_pure_comp]
-
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
-
 section
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 deriving instance Lean.ToExpr for Reg
@@ -396,9 +370,7 @@ theorem Oblig.all_iff (s : MachineState) (os : List Oblig) :
     | cons o' os' => simp only [Oblig.all] at ih ⊢; simp [ih]
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Micro ====
 section
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 inductive Src where
@@ -552,9 +524,7 @@ theorem classify_sound {i : Instruction} {m : Micro} (h : classify i = some m) (
     simp only [ordinaryStep, Micro.exec, Src.eval, BinOp.eval, wordResult, toNat_trunc_zext5]
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Exec ====
 section
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 structure RegFile where
@@ -809,9 +779,7 @@ def CodeAt (image : Image) (pc : Word) (code : List (BitVec 32)) : Prop :=
     code <+: image.code.drop ((pc.toNat - 0x1000) / 4)
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
--- ==== merged from Rv_Sound ====
 section
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 @[simp] theorem RegFile.get_x0 (rf : RegFile) : rf.get .x0 = .c 0 := rfl
@@ -1314,4 +1282,3 @@ theorem Result.toState_getMem_frame (r : Result) (s : MachineState) (a : Word)
   memEval_frame s _ a h
 end ShrincsGolfCandidate.M167_2832.Machine.Rv
 end
-

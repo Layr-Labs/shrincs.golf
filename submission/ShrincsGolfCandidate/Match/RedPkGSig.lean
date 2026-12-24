@@ -1,23 +1,12 @@
 -- Modified 2026-12-18 by Kasimir to track the paired program and signer history.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkFCalls
 set_option debug.skipKernelTC true
-
-/-!
-# Signatures of the detached game show disclosed values only (`PkGSig.lean`)
-
-Second half of E3 (`sigOf_seen`) of `BillDet.lean`.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkG
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-
 section
 open S2795.Red (decodeBy_spec)
 variable {sd : List PairedVerify.Item} {sw : Words} {a b : Plant}
-
 theorem openAns_seen (_hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : CtrTab) (q : Query) :
     openAns b raw sd sw q = openAns a raw sd sw q := by
   unfold openAns
@@ -53,9 +42,7 @@ theorem openAns_seen (_hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : 
       | some g =>
         have eq : g.q = q := (decodeBy_spec hg).2
         rw [← eq]; exact guard_seen h g
-
 end
-
 section
 variable {T : Words} {sd : List PairedVerify.Item}
 theorem signedWords_at {g : PairedVerify.Item} (hg : g ∈ sd) (l : Fin 4) : signedWords T sd (wotsLeafAt l g.pos) = T (wotsLeafAt l g.pos) := if_pos ⟨g, hg, rfl⟩
@@ -68,26 +55,19 @@ theorem signedWords_mono {sd' : List PairedVerify.Item} (hd : ∀ g ∈ sd, g �
   obtain ⟨e, g, hg, hw⟩ := signedWords_some h
   exact (if_pos ⟨g, hd g hg, hw⟩).trans e
 end
-
 section
 variable {sd : List PairedVerify.Item} {sw : Words} {a b : Plant} (h : Seen sd sw a b)
 include h
-
 theorem l3CarryOf_seen : l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr := by
   have ht : pairA b.vals (b.sr topTree) topTree = pairA a.vals (a.sr topTree) topTree :=
     h.htPair 3 _ (.inl rfl)
   rw [pairA_none up_top,pairA_none up_top] at ht
   unfold l3CarryOf
   rw [ht]
-
 theorem ftsOut_seen {g : PairedVerify.Item} (hg : g ∈ sd) : ftsOut b g = ftsOut a g := h.ftsOut_eq hg
-
 theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (_hp : Pub sd sw (.ht f.l f.tree))
     (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := h.layerOut_eq hx
 end
-
-/-- At a signed digest all four parent words and all four underlying
-searches are public. This needs only that digest to be live. -/
 theorem words_at {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant}
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b)
     {g : PairedVerify.Item} (hg : g ∈ sd) (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (l : Fin 4) :
@@ -103,17 +83,11 @@ theorem words_at {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant}
   | succ k =>
     rw [SignU.sub_succ g.pos (by omega)]
     exact .inr ⟨(wotsLeafAt ⟨k,by omega⟩ g.pos).leaf,hs _⟩
-
-/-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : PairedVerify.Item} (hg : g ∈ sd)
     (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
   h.sigOf_eq hg hW (words_at raw h hg hW) r
-
-/-- **A skipped digest shows nothing that `Seen` does not fix.** -/
 theorem alive_seen {sd : List PairedVerify.Item} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (p : HTPos) : AliveAt (wordsOf b.vals b.sr raw) p ↔ AliveAt (wordsOf a.vals a.sr raw) p :=
   forall_congr' fun _ => by rw [(words_seen raw h _).1]
-
-/-- The words of the signed leaves are shown. -/
 theorem signed_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (hs : ∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos)
     (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) : signedWords (wordsOf b.vals b.sr raw).words sd = signedWords (wordsOf a.vals a.sr raw).words sd := by
   funext w
@@ -123,5 +97,4 @@ theorem signed_seen {sd : List PairedVerify.Item} (raw : CtrTab) {a b : Plant} (
     unfold CWords.words
     rw [e, words_at raw h hg (hs g hg)]
   · rfl
-
 end ShrincsGolfCandidate.S2769.Red.PkG

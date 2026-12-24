@@ -12,7 +12,6 @@ import ShrincsGolfCandidate.Match.PairedSweep19
 import ShrincsGolfCandidate.Match.PairedSweep20
 import ShrincsGolfCandidate.Match.PairedHighRefunds
 set_option debug.skipKernelTC true
-
 -- 2026-12-19, Kasimir. Discharge validity once for all final-step prices.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -20,7 +19,6 @@ open ShrincsGolfCandidate.CodeW
 set_option Elab.async false
 set_option maxHeartbeats 9600000
 set_option maxRecDepth 8192
-
 theorem final_paid (k : ℕ) (hk : k < 3) [NeZero (Sheet.own k)]
     (q : ℕ) (lo : 7 ≤ q) (hi : q ≤ 28) (hn : ¬(6 ≤ q ∧ q ≤ 10)) : Last k q := by
   interval_cases k
@@ -93,5 +91,4 @@ theorem final_paid (k : ℕ) (hk : k < 3) [NeZero (Sheet.own k)]
     · exact Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.refund26_2 all_laws
     · exact Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.refund27_2 all_laws
     · exact Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.refund28_2 all_laws
-
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch.Repriced

@@ -1,40 +1,29 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKDLaw
 import ShrincsGolfCandidate.S2795.PairKDProg
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairD0Sound
 set_option debug.skipKernelTC true
-
-/-!
-# The kernel check proves the two-leaf law (`DSound.lean`)
--/
 namespace P512S
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
-
 open Finset P512L P512D
 open PD0
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo mp tab ac get_tab get_eq ac_eq fo_eq sumR)
-
 theorem an_eq {α : Type} (f : α → ℕ) (l : List α) (s : ℕ) : an f l s = s + (l.map f).sum := by
   induction l generalizing s with
   | nil => rfl
   | cons a l ih =>
     refine (fn_eq _ _).trans ((ih _).trans ?_)
     rw [List.map_cons, List.sum_cons, Nat.add_eq, add_assoc]
-
-/-! ### Other signatures -/
-
 theorem cfD_chk : ∀ d < 3, ∀ S < 8, ∀ j < 7,
     (∑ Q ∈ (Sb S).powerset, (-1) ^ Q.card * (if (∃ e ∈ Q, e.val = d) then (((nQ Q - 1).choose j : ℤ) * (-1) ^ j) else (((nQ Q).choose j : ℤ) * (-1) ^ j)) : ℤ) =
       (((DP.getD d []).getD S []).getD j 0 : ℤ) - (((DN.getD d []).getD S []).getD j 0 : ℤ) ∧
     (∑ Q ∈ (Sb S).powerset, (-1) ^ Q.card * (if (∃ e ∈ Q, e.val = d) then - (((nQ Q - 1).choose j : ℤ) * (-1) ^ j) else 0) : ℤ) =
       (((DP.getD d []).getD S []).getD (7 + j) 0 : ℤ) - (((DN.getD d []).getD S []).getD (7 + j) 0 : ℤ) := by decide +kernel
-
 theorem dC_eq (V Y q b : ℕ) (hb : b ≤ q) (C : List ℕ) : (dC (get [] (pwr V Y q) b) C : ℤ) =
     ∑ j ∈ range 7, ((C.getD j 0 : ℤ) * ((Y : ℤ) + V + 6 - j) ^ b + (C.getD (7 + j) 0 : ℤ) * ((Y : ℤ) + 6 - j) ^ b) := by
   unfold dC pwr
@@ -57,7 +46,6 @@ theorem dC_eq (V Y q b : ℕ) (hb : b ≤ q) (C : List ℕ) : (dC (get [] (pwr V
     simp only [Nat.mul_eq, Nat.pow_eq, Nat.add_eq, Nat.sub_eq]
     push_cast [Nat.cast_sub (show 7 + j ≤ 13 by omega)]
     ring
-
 theorem F2_eq {d S : ℕ} (hd : d < 3) (hS : S < 8) (V Y q b : ℕ) (hb : b ≤ q) : F2 d (Sb S) b Y V =
     (dC (get [] (pwr V Y q) b) (get [] (get [] DP d) S) : ℤ) - dC (get [] (pwr V Y q) b) (get [] (get [] DN d) S) := by
   rw [dC_eq V Y q b hb, dC_eq V Y q b hb, ← sum_sub_distrib]
@@ -73,7 +61,6 @@ theorem F2_eq {d S : ℕ} (hd : d < 3) (hS : S < 8) (V Y q b : ℕ) (hb : b ≤ 
     refine sum_congr rfl fun Q _ => ?_
     split_ifs <;> ring
   · ring
-
 theorem fr_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ) (hb : b ≤ q) :
     ((get 0 (get [] (fr (pwr V Y q) q (dvl l m)) b) S : ℕ) : ℤ) = F2 (dvl l m) (Sb S) b Y V := by
   have h0 : 0 ≤ F2 (dvl l m) (Sb S) b Y V := by
@@ -86,9 +73,6 @@ theorem fr_eq {l m : Leaf} (h : l ≠ m) {S : ℕ} (hS : S < 8) (V Y q b : ℕ) 
   unfold fr
   rw [get_tab _ _ (Nat.lt_succ_of_le hb), get_tab _ _ hS, Nat.sub_eq]
   omega
-
-/-! ### Grid points -/
-
 theorem gps_sum (f : List ℕ → ℕ) (hf : ∀ e, get 0 e 1 = 0 → get 0 e 2 = 0 → f e = 0) :
     (gps.map f).sum = ∑ k ∈ range 800, f (gpt (k / 80) (k / 8 % 10) (k % 8)) := by
   have key : ∀ l : List ℕ, ((fo (fun i r => fn1 (gpt (Nat.div i 80) (Nat.mod (Nat.div i 8) 10) (Nat.mod i 8)) fun e =>
@@ -105,7 +89,6 @@ theorem gps_sum (f : List ℕ → ℕ) (hf : ∀ e, get 0 e 1 = 0 → get 0 e 2 
         rw [show f (gpt (i / 80) (i / 8 % 10) (i % 8)) = 0 from hf _ h'.1 h'.2, zero_add]; rfl
       · rw [List.map_cons, List.sum_cons]; rfl
   exact (key _).trans (sumR _ _)
-
 theorem wt_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {d a b c : ℕ} (hd : d < 3) (ha : a < 10) (hb : b < 10) (hc : c < 8) :
     (wtE V Y d (gpt a b c) : ℤ) = Tc a b c * Y + pbn a b c + wd d a b c * (V - 1) := by
   have e : get 0 (gpt a b c) (Nat.add 5 d) = wd d a b c := by
@@ -122,8 +105,6 @@ theorem wt_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {d a b c : ℕ} (hd : d < 3) (h
   rw [e, show get 0 (gpt a b c) 3 = g3 TT a b c from rfl, show get 0 (gpt a b c) 4 = pb a b c from rfl, TT_eq ha hb hc, pb_eq ha hb hc]
   simp only [Nat.add_eq, Nat.mul_eq, Nat.sub_eq]
   push_cast [Nat.cast_sub hV]; ring
-
-/-- The covered words as a function on all of `ℕ`. -/
 def gT (a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then Tc a b c else 0
 theorem gT_eq (a b c : ℕ) : g3 TT a b c = gT a b c := by
   unfold gT
@@ -137,7 +118,6 @@ theorem gT_eq (a b c : ℕ) : g3 TT a b c = gT a b c := by
         exact get_out _ _ (by rw [h2]; by_contra hc; exact h ⟨ha, hb, by omega⟩)
       · rw [get_out [] (get [] TT a) (by rw [h1.1]; omega)]; rfl
     · rw [get_out [] TT (by rw [TT_shape.1]; omega)]; rfl
-
 theorem zpD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {l m : Leaf} (h : l ≠ m) {q a b i : ℕ} (ha : a < 8) (hb : b ≤ q) (hi : i = 1 ∨ i = 2) :
     (zp (ow (tab 8 fun S => fil S gps) V Y (dvl l m) i) (fr (pwr V Y q) q (dvl l m)) a b : ℤ) =
       ∑ x ∈ range 10, ∑ y ∈ range 10, ∑ z ∈ range 8, ((get 0 (gpt x y z) i : ℕ) : ℤ) *
@@ -166,16 +146,11 @@ theorem zpD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {l m : Leaf} (h : l ≠ m) {q 
   obtain ⟨f1, f2⟩ := fc_eq (k / 80) (k / 8 % 10) (k % 8)
   rw [sum_ite_eq (range 8), if_pos (mem_range.mpr f1), f2, wt_eq hV Y (dvl_agree l m h).1 (by omega) (by omega) (by omega)]
   ring
-
-/-- The packed outcomes. -/
 noncomputable def zD (V Y q d a b : ℕ) : ℕ :=
   Nat.sub (zp (ow (tab 8 fun S => fil S gps) V Y d 1) (fr (pwr V Y q) q d) a b) (zp (ow (tab 8 fun S => fil S gps) V Y d 2) (fr (pwr V Y q) q d) a b)
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
-/-- The program computes the sum over all outcomes. -/
 theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m : Leaf} (h : l ≠ m) (hs : Fintype.card Z = s) (hM : M.card < 8)
     (hq : s ≤ q) : zD V Y q (dvl l m) M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, tw M l r v *
       (Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card) := by
@@ -203,8 +178,6 @@ theorem zD_eq {V : ℕ} (hV : 1 ≤ V) (Y : ℕ) {q s : ℕ} (M : Finset Z) {l m
   unfold zD
   rw [Nat.sub_eq]
   omega
-
-/-- Slot `32 x + y` of a packed sum over outcomes. -/
 theorem slot2 {Ω : Type} [Fintype Ω] (f H H' : Ω → ℕ) {W s x y : ℕ} (hs : s < 32) (hH : ∀ o, H o + H' o ≤ s) (hf : ∑ o, f o < 2 ^ W)
     (hxy : x + y ≤ s) : slot W (∑ o, f o * (((2 ^ W) ^ 32) ^ H o * (2 ^ W) ^ H' o)) (32 * x + y) = ∑ o, if H o = x ∧ H' o = y then f o else 0 := by
   have e : ∑ o, f o * (((2 ^ W) ^ 32) ^ H o * (2 ^ W) ^ H' o) = pack W (32 * (s + 1)) fun i => ∑ o, if 32 * H o + H' o = i then f o else 0 := by
@@ -219,7 +192,6 @@ theorem slot2 {Ω : Type} [Fintype Ω] (f H H' : Ω → ℕ) {W s x y : ℕ} (hs
   refine sum_congr rfl fun o _ => if_congr ?_ rfl rfl
   have := hH o
   omega
-
 theorem ckz_spec {W s a i D z : ℕ} {R : List (List ℕ)} (h : ckz (2 ^ W) ((2 ^ W) ^ 32) s a i D z R = true) {x y : ℕ} (hxy : x + y ≤ s)
     (hax : a + x ≠ 0) : slot W z (32 * x + y) * 2 ^ 40 ≤ D * (get 0 (get [] R x) y / (2 ^ 128) ^ i % 2 ^ 128) := by
   unfold ckz at h
@@ -231,7 +203,6 @@ theorem ckz_spec {W s a i D z : ℕ} {R : List (List ℕ)} (h : ckz (2 ^ W) ((2 
     unfold slot; rw [pow_add, pow_mul, Nat.div_div_eq_div_mul]
   rw [e1]
   exact h3
-
 theorem cks_spec {W d s : ℕ} {AP AN F R : List (List ℕ)} (h : cks (2 ^ W) ((2 ^ W) ^ 32) d AP AN F s R = true) {x y : ℕ} (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (Nat.sub (zp AP F a (s - a)) (zp AN F a (s - a))) (32 * x + y) * 2 ^ 40 ≤
       47 ^ (a + 1) * 8 ^ s * (get 0 (get [] R x) y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -250,8 +221,6 @@ theorem cks_spec {W d s : ℕ} {AP AN F R : List (List ℕ)} (h : cks (2 ^ W) ((
     have h4 := ckz_spec h1 hxy (by omega)
     simp only [Nat.add_eq, Nat.pow_eq] at h4
     exact h4
-
-/-- What the check says. -/
 theorem kdC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : kdC W q d K = true) {s x y : ℕ} (hs : s ≤ q) (hxy : x + y ≤ s) :
     (∀ a < 8, a ≤ s → a + x ≠ 0 → slot W (zD (2 ^ W) ((2 ^ W) ^ 32) q d a (s - a)) (32 * x + y) * 2 ^ 40 ≤
       47 ^ (a + 1) * 8 ^ s * (at3' K s x y / (2 ^ 128) ^ (3 * (min s 8 - a) + d) % 2 ^ 128)) ∧
@@ -261,18 +230,14 @@ theorem kdC_spec {W q d : ℕ} {K : List (List (List ℕ))} (h : kdC W q d K = t
   have h1 := al_iff h s (Nat.lt_succ_of_le hs)
   rw [fn2_eq] at h1
   exact cks_spec h1 hxy
-
 theorem frZ_le_tw (M : Finset Z) (l : Leaf) (r : Z → Leaf) (v : M → Wd) : frZ M l r v ≤ (tw M l r v : ℚ) / 47 := by
   by_cases h : M.Nonempty ∨ ∃ i, r i = l
   · exact (frZ_tw M l r v h).le
   · rw [frZ_zero M l r v h]; positivity
-
 theorem hits_le (r : Z → Leaf) {l m : Leaf} (h : l ≠ m) :
     (univ.filter fun i => r i = l).card + (univ.filter fun i => r i = m).card ≤ Fintype.card Z := by
   rw [← card_union_of_disjoint (disjoint_filter.mpr fun i _ h1 h2 => h (h1.symm.trans h2))]
   exact card_le_univ _
-
-/-- **The two-leaf law holds for the literal `K`** if the three closed checks pass. -/
 theorem kd_ok {W q : ℕ} {K : List (List (List ℕ))} (hq : q < 32) (hW : 8 ^ q * 47 ^ 8 < 2 ^ W) (hc : ∀ d < 3, kdC W q d K = true) :
     KDOK q (kdQ K) := by
   intro Z _ _ M l m x y hlm hZ hxy

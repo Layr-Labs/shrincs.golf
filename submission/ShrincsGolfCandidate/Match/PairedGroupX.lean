@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.PairedGroupC
 import ShrincsGolfCandidate.Match.PairedCarry52
 set_option debug.skipKernelTC true
-
 -- 2026-12-18, Kasimir. Apply the staged transition to the common paired layout.
 -- Uses the factored head comparisons from CodeWHighBatch by PiHiker via matejbester PR 974.
 namespace Pair54.Row.Live.High.Cache.Paired.Direct.Q38
@@ -12,7 +11,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 section
 open PathPass Relay
 run_cmd relayAt 38 6

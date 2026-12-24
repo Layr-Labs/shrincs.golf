@@ -1,9 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-18 by Kasimir. Link the clipped signer offer and preserve its static table frame.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.UFts

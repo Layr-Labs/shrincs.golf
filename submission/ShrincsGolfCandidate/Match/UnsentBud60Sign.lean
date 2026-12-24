@@ -1,5 +1,4 @@
 -- Modified 2026-12-18 by Kasimir. Apply the paired round, carry, leaf and stopped search charges.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Prime
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.BudDig
@@ -182,6 +181,7 @@ theorem shr_set (S : HTPos → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) 
 variable {S : SearchFn} {U : WordFn}
 open ShrincsGolfCandidate.S2795.Budgets.SignV (sum_filter_mono sum_filter_or)
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
+/-- The nonzero step from the PRF answer is invertible modulo SALT_P. -/
 theorem salt_inj {a : BitVec 256} {i j : Nat} (hi : i < M_FTS) (hj : j < M_FTS)
     (e : saltAt (saltSeed a) i = saltAt (saltSeed a) j) : i = j := by
   have p : Nat.Prime SALT_P := ShrincsGolfCandidate.S54.modulus_prime

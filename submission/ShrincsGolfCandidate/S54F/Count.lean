@@ -1,24 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54F.Correct
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S54F
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery compBlocks compBlocks_bind compBlocks_pure compBlocks_hQuery)
 open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery)
-
 namespace Row
-
 open Finset
-
-/-! Pack the generating function in base B. At most 54^22 words
-contribute to any slot, including under arbitrary coverage filters. -/
 def B : Nat := 2^144
 def slot (k x : Nat) := x / B^k % B
-
 theorem extract {α : Type} (s : Finset α) (hs : s.card < B) (k : Nat) (f : α → Nat) :
     slot k (∑ i ∈ s, B^(f i)) = (s.filter fun i => f i = k).card := by
   have decomp (s : Finset α) (f : α → Nat) :
@@ -45,34 +36,28 @@ theorem extract {α : Type} (s : Finset α) (hs : s.card < B) (k : Nat) (f : α 
     congr 1
     ext i
     by_cases hi : i ∈ s <;> simp [t,hi]; omega
-
 def geom (n : Nat) := (B^n-1)/(B-1)
 theorem geom_eq (n : Nat) : geom n = ∑ i ∈ range n, B^i := by
   rw [geom, ← geom_sum_mul_of_one_le (by decide : 1 ≤ B), Nat.mul_div_cancel _ (by decide : B-1 > 0)]
-
 def series (b : Digits) : Nat → Nat
   | 0 => 1
   | i+1 => series b i * geom (b i)
-
 theorem series_eq (b : Digits) (n : Nat) :
     series b n = ∏ i ∈ range n, geom (b i) := by
   induction n with
   | zero => simp [series]
   | succ n ih => rw [series, ih, prod_range_succ]
-
 variable (r : Row)
 abbrev Vec := Fin r.size → Nat
 def vec (w : r.Vec) : Digits := fun i => if h : i < r.size then w ⟨i,h⟩ else 0
 def weight (w : r.Vec) := ∑ i ∈ range r.size, r.vec w i
 def box (b : Digits) : Finset r.Vec :=
   Fintype.piFinset (fun i : Fin r.size => range (b i))
-
 theorem mem_box (b : Digits) (w : r.Vec) :
     w ∈ r.box b ↔ ∀ i < r.size, r.vec w i < b i := by
   simp only [box, Fintype.mem_piFinset, mem_range, vec]
   exact ⟨fun h i hi => by rw [dif_pos hi]; exact h ⟨i,hi⟩,
     fun h i => by simpa [i.isLt] using h i i.isLt⟩
-
 theorem box_small : (r.box r.width).card < B := by
   rw [box, Fintype.card_piFinset]
   have hw := r.shape
@@ -86,7 +71,6 @@ theorem box_small : (r.box r.width).card < B := by
     _ = 54^r.size := by simp
     _ ≤ 54^22 := Nat.pow_le_pow_right (by decide) (by unfold size; omega)
     _ < B := by decide
-
 theorem box_series (b : Digits) :
     (∑ w ∈ r.box b, B^(r.weight w)) = series b r.size := by
   rw [series_eq, ← Fin.prod_univ_eq_prod_range (fun i => geom (b i))]
@@ -95,22 +79,15 @@ theorem box_series (b : Digits) :
   exact sum_congr rfl fun w _ => by
     rw [weight, ← Fin.sum_univ_eq_sum_range (r.vec w), ← Finset.prod_pow_eq_pow_sum]
     exact prod_congr rfl fun i _ => by simp [vec, i.isLt]
-
 def Hit (w : r.Vec) (p : Nat) := ∃ i < r.size, r.cap i p ≤ r.vec w i
 instance (w : r.Vec) (p : Nat) : Decidable (r.Hit w p) := by unfold Hit; infer_instance
-
-/-- Count the last k constraints. Missing a pair intersects the current
-box with one more box, because every digit has its own first hit. -/
 def keep (k : Nat) (b : Digits) : Finset r.Vec :=
   (r.box b).filter (fun w => ∀ j < k, r.Hit w (r.m+3-1-j))
 def trim (b : Digits) (p : Nat) : Digits := fun i => min (b i) (r.cap i p)
-
 def count : Nat → Digits → Nat
   | 0, b => series (fun i => b (r.plain+i)) 9
   | k+1, b => count k b - count k (r.trim b (r.m+3-1-k))
-
 def low := series r.width r.plain
-
 theorem keep_eq (k : Nat) (b : Digits) (hb : ∀ i < r.plain, b i = r.width i) :
     (∑ w ∈ r.keep k b, B^(r.weight w)) = r.low * r.count k b := by
   induction k generalizing b with
@@ -137,17 +114,13 @@ theorem keep_eq (k : Nat) (b : Digits) (hb : ∀ i < r.plain, b i = r.width i) :
     rw [← ey, ← en, ih b hb, ih _ ht] at eq
     rw [count, Nat.mul_sub]
     exact Nat.eq_sub_of_add_eq eq
-
 def totalWords := (r.box r.width).filter (fun w => r.weight w = r.target)
 def goodWords := (r.box r.width).filter (fun w => r.Admissible (r.vec w))
-
 theorem mem_good (w : r.Vec) : w ∈ r.goodWords ↔ r.Admissible (r.vec w) := by
   rw [goodWords, mem_filter, mem_box]
   exact ⟨And.right, fun h => ⟨h.1.1,h⟩⟩
-
 theorem total_eq : r.totalWords.card = slot r.target (series r.width r.size) := by
   rw [← box_series, extract _ r.box_small]; rfl
-
 theorem good_eq : r.goodWords.card = slot r.target (r.low * r.count (r.m+3) r.width) := by
   have sm : (r.keep (r.m+3) r.width).card < B :=
     (card_filter_le _ _).trans_lt r.box_small
@@ -163,9 +136,6 @@ theorem good_eq : r.goodWords.card = slot r.target (r.low * r.count (r.m+3) r.wi
     refine ⟨⟨hw,hs⟩,fun p h => ?_⟩
     have hx := hp (r.m+3-1-p) (by omega)
     rwa [show r.m+3-1-(r.m+3-1-p) = p by omega] at hx
-
-/-- Plain-width cuts and the target sum have no effect on the packed
-nine-chain factor. The two leaf sizes therefore need just two checks. -/
 theorem reuse (s : Row) (hp : r.plain = s.plain)
     (hw : htW r.layer = htW s.layer) (hr : r.cuts ≤ r.plain) (hs : s.cuts ≤ s.plain) :
     r.count (r.m+3) r.width = s.count (s.m+3) s.width := by
@@ -193,12 +163,7 @@ theorem reuse (s : Row) (hp : r.plain = s.plain)
         unfold trim; rw [hb i hi, hh i _ hi])]
   rw [hm]
   exact same _ _ _ hw'
-
 theorem mem_total (w : r.Vec) : w ∈ r.totalWords ↔ r.Valid (r.vec w) := by
   rw [totalWords, mem_filter, mem_box]; rfl
-
-
-
-
 end Row
 end ShrincsGolfCandidate.S54F

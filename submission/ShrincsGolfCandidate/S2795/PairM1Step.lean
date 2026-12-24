@@ -1,7 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM1Def
 set_option debug.skipKernelTC true
-/-! Step M1: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg umean_congr umean_mul_left
@@ -9,30 +7,22 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
-
-/-- More signatures outside, larger mean. -/
 theorem mb_mono {O O' : Finset I} (h : O ⊆ O') {F : ℕ → ℕ → ℚ} (Fk : ∀ j, Monotone (F j)) (n : ℕ) : mb F n O.card ≤ mb F n O'.card := by
   unfold mb
   refine sum_le_sum fun j _ => mul_le_mul_of_nonneg_left ?_ (bw_nn _ _)
   rw [← mean_hc O 0 (F j), ← mean_hc O' 0 (F j)]
   exact umean_mono fun r => Fk j (hc_mono h 0 r)
-
-/-- `i` more hits in the middle coordinate cost at most `κ ^ i`. -/
 theorem clo_add {q : ℕ} {κ : ℚ} {Y : Tab} (T : YClo q κ Y) {a b h : ℕ} : ∀ i, a + b + h + i ≤ q → Y a (b + i) h ≤ κ ^ i * Y a b h
   | 0, _ => by simp
   | i + 1, hq => calc _ ≤ κ * Y a (b + i) h := T.clo a (b + i) h (by omega)
       _ ≤ κ * (κ ^ i * Y a b h) := mul_le_mul_of_nonneg_left (clo_add T i (by omega)) (zero_le_one.trans T.k1)
       _ = _ := by ring
-
-/-- Last-leaf class outside both groups. -/
 noncomputable def clH (p : I → Owner) (t t' : Owner) : Finset I := clL p t \ (clG p t ∪ clG p t')
-
 theorem clL_eq (p : I → Owner) {t t' : Owner} (h : t.2.2 = t'.2.2) : clL p t' = clL p t := by unfold clL; rw [h]
 theorem dG1 (p : I → Owner) {t t' : Owner} (h : t.2 ≠ t'.2) : Disjoint (clG p t) (clG p t') := by
   rw [disjoint_left]; intro i; simp only [clG, mem_filter, mem_univ, true_and]; intro h1 h2; exact h (h1.symm.trans h2)
 theorem clH_comm (p : I → Owner) {t t' : Owner} (h : t.2.2 = t'.2.2) : clH p t' t = clH p t t' := by
   unfold clH; rw [clL_eq p h, union_comm]
-/-- The last-leaf class of `t` outside its group: the other group and `clH`. -/
 theorem rest_eq (p : I → Owner) {t t' : Owner} (h : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) : clL p t \ clG p t = clG p t' ∪ clH p t t' := by
   have a1 := disjoint_left.mp (dG1 p hg)
   ext i
@@ -54,15 +44,12 @@ theorem dGO (p : I → Owner) {t t' : Owner} (h : t.2.2 = t'.2.2) : Disjoint (cl
   have a2 : i ∈ clG p t' → i ∈ clL p t := fun hi => clL_eq p h ▸ clG_sub p t' hi
   have a3 := @clG_sub _ _ _ p t i
   simp only [clH, mem_union, mem_sdiff, mem_compl]; tauto
-
 theorem gU_sum (p : I → Owner) (t : Owner) (l m : Leaf) (κ : ℚ) (F : ℕ → ℚ) (r : I → Leaf) :
     pr p t l r * κ ^ hc (clG p t) m r * F (hc (clG p t) l r) = ∑ x ∈ range ((clG p t).card + 1), gU p t l m κ x r * F x := by
   rw [sum_eq_single (hc (clG p t) l r)]
   · simp [gU]
   · intro x _ h; simp [gU, h.symm]
   · intro h; exact absurd (mem_range.mpr (Nat.lt_succ_of_le (hc_le _ l r))) h
-
-/-- **Different next leaves**, one pair. -/
 theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hD : KDOK q KD) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) {l m : Leaf} (h : l ≠ m) {κ : ℚ} {Y : Tab} (T : YClo q κ Y) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' m r *
@@ -70,7 +57,6 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
         Y (hc (clG p t') m r) (hc (clL p t' \ clG p t') m r) (hc (clL p t')ᶜ m r))) ≤
       alM KD κ Y q (dvl l m) (sA p t) (sB p t) (clH p t t').card * alM KD κ Y q (dvl l m) (sA p t') (sB p t') (clH p t t').card := by
   have k0 : 0 ≤ κ := zero_le_one.trans T.k1
-  -- one side
   let Z : Owner → Owner → ℕ → Leaf → (I → Leaf) → ℚ := fun t t' x l r =>
     ext2 Y x (clH p t t').card ((clL p t)ᶜ ∪ clG p t').card (hc (clH p t t') l r) (hc (clL p t)ᶜ l r)
   have dOG : ∀ t t' : Owner, t.2.2 = t'.2.2 → Disjoint (clL p t)ᶜ (clG p t') := fun t t' ht => by
@@ -163,8 +149,6 @@ theorem cross1 {q : ℕ} (hI : Fintype.card I = q) {KD : ℕ → ℕ → ℕ →
         have N' : umean (I → Leaf) (fun r => Z t t' x l r * Z t' t y m r) ≤ M t t' x * M t' t y := by
           simp only [Z, M, clH_comm p ht, eO] at N ⊢; exact N
         refine (mul_le_mul_of_nonneg_left N' g0).trans_eq (by ring)
-
-/-- **Same next leaf.** -/
 theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (p : I → Owner) {t t' : Owner}
     (ht : t.2.2 = t'.2.2) (hg : t.2 ≠ t'.2) (l : Leaf) {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) :
     umean (I → Leaf) (fun r => pr p t l r * pr p t' l r * (E0 (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -207,8 +191,6 @@ theorem same1 {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → 
   calc _ = umean (I → Leaf) (g t X) * umean (I → Leaf) (g t' Y) * (E0 X Y * ((7 + e2) / 8) ^ H.card * ((7 + e1) / 8) ^ O.card) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right kk (by positivity)
     _ = _ := by ring
-
-/-- **Step M1 before the fit.** Two targets with the same last leaf and different groups, one middle round. -/
 theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -267,8 +249,6 @@ theorem m1_val {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ →
     obtain ⟨w0, w⟩ := hN (sA p t) (sB p t) (clH p t t').card (by omega)
     obtain ⟨w0', w'⟩ := hN (sA p t') (sB p t') (clH p t t').card (by omega)
     exact cs3 w0 w0' w w'
-
-/-- **Step M1.** The value is at most the sum of the two families `f` (same next leaf) and `g` (different next leaves). -/
 theorem m1_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     (k0 : ∀ a b x, 0 ≤ K1 a b x) {κ : ℚ} {Y N : Tab} (hY : YClo q κ Y) (hN : NextM KD q κ Y N)
     {E0 : ℕ → ℕ → ℚ} {e2 e1 : ℚ} (E00 : ∀ x y, x + y ≤ q → 0 ≤ E0 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1)

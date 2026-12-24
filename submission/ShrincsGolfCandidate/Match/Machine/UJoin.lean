@@ -1,6 +1,4 @@
 -- Modified 2026-12-18 by Kasimir. Carry the clipped 2,753-byte signer offer and its table witnesses.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
@@ -391,6 +389,8 @@ theorem queue_run (hc : Linked im) {d : Plan} {U : Up} {F n j k : Nat} {h : Half
   rw [Nat.add_zero,Nat.add_zero,← Nat.add_assoc]
   exact ⟨hv.1,hv.2.1,hv.2.2⟩
 set_option maxRecDepth 8000
+/-- Only the root uses the WOTS query. The two recursive readers see
+the unmodified HT oracle at every height, including shallow leaves. -/
 theorem next_below (c : Ctx) (K y tr lf : Nat) (l : Tr) {k : Nat} (x : Nat) (lt : k < K) :
     nextP (upCtx c K y tr lf) l k x = nextP c l k x := by
   induction l generalizing k x with

@@ -1,29 +1,15 @@
 -- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.S2795.RedFrame
 set_option debug.skipKernelTC true
-
-/-!
-# Package A: carry shift, depth and addresses of the sites (`PkA.lean`)
-
-The five statements left open in `PlantSite.lean`, with the same names, in the namespace `PkACD`. Copies of `S2795/RedOverWots.lean`, `RedCircuit.lean` and
-`RedFrame.lean` at the new numbers. `decode_shiftAns` is stated for `shiftRaw`, which is what `shiftAns` applies.
--/
-
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
-
 open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795 (KIND_BGS_GUARD KIND_BGS_LEAF KIND_F_HT KIND_WOTS_LEAF)
 open ShrincsGolfCandidate.S2795.Wire (wireCircuit wireF wireWotsLeaf wireBgsGuard wireBgsMerge wireBgsNode bgsWord1 bgsWord1_lt bgsWord1_inj wireCircuit_inj)
 open ShrincsGolfCandidate.S2795.Red (toNat_extract putT putT_lt putT_putT putT_mod putT_digit Addr wireCircuit_addr)
-
-/-! ### Numbers -/
-
 private theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
 private theorem cap_le : ∀ {r : Nat}, r < 15 → ∀ {d : Nat}, d < roundL r → cap r d ≤ 12 := by decide
-
 theorem htN_le (l : Nat) : htN l ≤ 992 := by unfold htN; split <;> decide
 theorem htL_le (l : Nat) : htL l ≤ 22 := by unfold htL; split <;> decide
 theorem htW_le (l : Nat) : htW l ≤ 55 := by unfold htW; split <;> decide
@@ -35,11 +21,7 @@ theorem owner_lt {pos r : Nat} (o : OwnerN pos r) : o.val < 2 ^ 16 := lt_of_lt_o
 theorem w1_inj {p q : PosN} {a b : Nat} (ha : a < 2 ^ 16) (hb : b < 2 ^ 16) (h : bgsWord1 p.val 0 a = bgsWord1 q.val 0 b) : p = q ∧ a = b := by
   have e := bgsWord1_inj (p.isLt.trans (by decide)) (q.isLt.trans (by decide)) (by decide) (by decide) ha hb h
   exact ⟨Fin.ext e.1, e.2.2⟩
-
-/-! ### Swapping two carries -/
-
 theorem nums : ∀ l : Fin 4, 0 < N_HTX l.val ∧ 0 < htCarryT l.val ∧ K_HIT_144 * htCarryT l.val * N_HTX l.val ≤ 2 ^ 144 := by decide +kernel
-
 theorem hWotsX_eq (y : BitVec 256) : hWotsX y = y.toNat % 2 ^ 144 := by unfold hWotsX; rw [toNat_extract]; simp
 theorem swapC_lt (l c t : Nat) (ht : t < htCarryT l) : swapC l c t < htCarryT l := by
   unfold swapC; split_ifs with h
@@ -49,10 +31,8 @@ theorem swapC_swapC (l c t : Nat) : swapC l c (swapC l c t) = t := by
   unfold swapC; split_ifs
   · exact congrFun (congrArg DFunLike.coe (Equiv.swap_mul_self 0 c)) t
   · rfl
-
 section
 variable (l : Fin 4) (c : Nat)
-
 theorem shiftRaw_fields (y : BitVec 256) (h : hWotsX y < K_HIT_144 * htCarryT l.val * N_HTX l.val) :
     hWotsX (shiftRaw l.val c y) = putT (N_HTX l.val) (htCarryT l.val) (swapC l.val c) (hWotsX y) ∧
       (shiftRaw l.val c y).toNat / 2 ^ 144 = y.toNat / 2 ^ 144 := by
@@ -63,7 +43,6 @@ theorem shiftRaw_fields (y : BitVec 256) (h : hWotsX y < K_HIT_144 * htCarryT l.
   generalize putT (N_HTX l.val) (htCarryT l.val) (swapC l.val c) (hWotsX y) = z at *
   generalize y.toNat = n at *
   omega
-
 theorem shiftRaw_shiftRaw (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c y) = y := by
   obtain ⟨h1, h2, h3⟩ := nums l
   by_cases h : hWotsX y < K_HIT_144 * htCarryT l.val * N_HTX l.val
@@ -76,9 +55,7 @@ theorem shiftRaw_shiftRaw (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c 
     rw [← Nat.div_add_mod (BitVec.toNat (shiftRaw l.val c (shiftRaw l.val c y))) (2 ^ 144), e3, e4, e2, Nat.div_add_mod]
   · have e : shiftRaw l.val c y = y := if_neg h
     rw [e, e]
-
 variable {c}
-/-- `decode_shiftAns`: a shifted answer has the carry `c` if the answer has the carry 0, with the same word. -/
 theorem decode_shiftRaw (hc : c < htCarryT l.val) (y : BitVec 256) : decodeHWotsTarget l.val c (shiftRaw l.val c y) = decodeHWotsTarget l.val 0 y := by
   obtain ⟨h1, h2, h3⟩ := nums l
   unfold decodeHWotsTarget decodeHWots
@@ -95,7 +72,6 @@ theorem decode_shiftRaw (hc : c < htCarryT l.val) (y : BitVec 256) : decodeHWots
   · have e : shiftRaw l.val c y = y := if_neg h
     rw [e, if_neg h]
 end
-
 theorem offer_shiftRaw (c : Nat) (hc : c < htCarryT 0) (y : BitVec 256) :
     HT0.offer c (shiftRaw 0 c y) = HT0.offer 0 y := by
   have h1 : 0 < N_HTX 0 := by decide
@@ -126,13 +102,9 @@ theorem offer_shiftRaw (c : Nat) (hc : c < htCarryT 0) (y : BitVec 256) :
   · have e : shiftRaw 0 c y = y := if_neg h
     have hy : ¬HT0.inRange y := h
     simp only [e,hy,false_and,if_false]
-
-/-! ### Depth -/
-
 theorem labelDepth_edgeEnd (pos r owner d idx) : labelDepth (edgeEnd pos r owner d idx) < (14 - r.val) * 100 + 22 + (3 - d.val) * 18 + 16 := by
   have := (owner_cap (posU pos.val) owner.val r d).2
   simp only [edgeEnd, labelDepth]; omega
-
 theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : labelDepth u < labelDepth (.inr s) := by
   cases s with
   | bgsGuard pos ow lf st =>
@@ -170,7 +142,6 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
     have := foldShape l
     simp only [labelDepth]
     omega
-
 theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   cases s with
   | bgsGuard _ _ _ st => have := st.isLt; simp only [labelDepth]; omega
@@ -179,10 +150,6 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   | bgsNode => simp only [labelDepth]; omega
   | htF l _ _ ci st => have := st.isLt; have := width_le l ci; have := htL_le l; simp only [labelDepth]; omega
   | htLeaf => simp only [labelDepth]; omega
-
-/-! ### Addresses -/
-
-/-- Number of inputs. An absorbing step also takes one or two ends. -/
 def arity : Site → Nat
   | .bgsGuard .. | .bgsEdge .. => 1
   | .htF l _ _ ci st => if ci.val < (PairedVerify.row l.val).plain then 1 else if (PairedVerify.row l).pad ((PairedVerify.row l).ix ci st) then 2 else 3
@@ -193,7 +160,6 @@ theorem parents_length (s : Site) : (parents s).length = arity s := by
   | htF l _ _ ci st => simp only [parents, foldEnds, arity]; split_ifs <;> rfl
   | htLeaf => simp [parents, arity]
   | _ => rfl
-
 def siteAddr : Site → Addr
   | .bgsGuard pos owner leaf step => ⟨KIND_BGS_GUARD, 14, bgsWord1 pos.val 0 owner.val, leaf.val, 2, step.val⟩
   | .bgsMerge pos r owner leaf => ⟨KIND_BGS_LEAF, r.val, bgsWord1 pos.val 0 owner.val, leaf.val, 0, 0⟩
@@ -203,13 +169,11 @@ def siteAddr : Site → Addr
   | .htLeaf l tree leaf n => ⟨KIND_WOTS_LEAF, l.val, tree.val, leaf.val, 0, n.val⟩
 def siteBlocks : Site → Nat
   | _ => 1
-
 theorem siteBlocks_pos (s : Site) : 1 ≤ siteBlocks s := by cases s <;> exact Nat.le_of_ble_eq_true rfl
 theorem arity_le (s : Site) : arity s ≤ 22 := by
   cases s <;> simp only [arity] <;> (try split_ifs) <;> omega
 theorem arity_fits (s : Site) : 2 + 2 * arity s ≤ 8 * siteBlocks s := by
   cases s <;> simp only [arity, siteBlocks] <;> (try split_ifs) <;> omega
-
 theorem siteQuery_eq (s : Site) (xs : List Node) (hx : xs.length = arity s) : siteQuery s xs =
     wireCircuit (siteBlocks s) (siteBlocks_pos s) (siteAddr s).kind (siteAddr s).layer (siteAddr s).w1 (siteAddr s).i1 (siteAddr s).i2
       (siteAddr s).step xs := by
@@ -217,7 +181,6 @@ theorem siteQuery_eq (s : Site) (xs : List Node) (hx : xs.length = arity s) : si
   case htLeaf | htF => rfl
   case bgsGuard | bgsEdge => obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hx; rfl
   all_goals obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hx; rfl
-
 theorem siteAddr_ok (s : Site) : (siteAddr s).Ok := by
   cases s with
   | bgsGuard pos ow lf st => exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 14 < 16), bgsWord1_lt _ _ _, lf.isLt.trans (by decide), (by decide : 2 < 32), st.isLt.trans (by decide)⟩
@@ -235,8 +198,6 @@ theorem siteAddr_ok (s : Site) : (siteAddr s).Ok := by
   | htLeaf l tr lf n =>
     have h1 := htN_le l.val; have h2 := lf.isLt
     exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tr, (by omega : lf.val < 4096), (by decide : 0 < 32), n.isLt.trans (mNonce_lt _ l.isLt)⟩
-
-/-- Different sites have different addresses. -/
 theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
   cases s <;> cases t <;> simp only [siteAddr, Addr.mk.injEq] at h <;> first | exact absurd h.1 (by decide) | skip
   case bgsGuard.bgsGuard p o x s p' o' x' s' =>
@@ -274,7 +235,6 @@ theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
     obtain ⟨_, hl, ht, hx, _, hn⟩ := h
     obtain rfl := Fin.ext hl
     obtain rfl := Fin.ext ht; obtain rfl := Fin.ext hx; obtain rfl := Fin.ext hn; rfl
-
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parents s).length) (hy : ys.length = (parents t).length)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys := by
   rw [parents_length] at hx hy
@@ -284,5 +244,4 @@ theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parent
   have := arity_le s
   exact ⟨rfl, (wireCircuit_inj (hs.kind.trans (by decide)) (hs.kind.trans (by decide)) hs.layer hs.layer hs.w1 hs.w1 hs.i1 hs.i1 hs.i2 hs.i2
     hs.step hs.step (hx.trans hy.symm) (by omega) (by rw [hx]; exact arity_fits s) h).2.2.2.2.2.2.2⟩
-
 end ShrincsGolfCandidate.S2769.Red.PkACD

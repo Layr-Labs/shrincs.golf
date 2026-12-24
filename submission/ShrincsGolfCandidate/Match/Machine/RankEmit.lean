@@ -1,19 +1,14 @@
 -- Modified 2026-12-16 by PiHiker. Expand a run without changing the unread suffix.
 import ShrincsGolfCandidate.Match.Machine.RankRun
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
 variable {im : Image} {pc : Word} {s t : MachineState}
-
 theorem emit {a d e n : Nat} {v : Cell} (h : Loop im pc)
     (hp : s.pc = pc+52) (r : Run s a e d n v) (hd : d%4=0)
     (hb : d+4*(n+1) ≤ MEMORY_BYTES) (hn : n < 16) :
@@ -38,12 +33,10 @@ theorem emit {a d e n : Nat} {v : Cell} (h : Loop im pc)
     refine ⟨t,su.trans ut,tp,tr,?_,fr.link tm (by omega) (by omega)⟩
     rw [List.replicate_succ,Stream.cons]
     exact ⟨(tm.slot d hd (by omega) (by omega)).trans v0,td⟩
-
 private theorem eqEnd {a e : Nat} (ha : a ≤ e) (he : e ≤ MEMORY_BYTES) :
     W (a+256) = W (e+256) ↔ a = e := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   rw [← BitVec.toNat_inj,W,W,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]; omega
-
 theorem next_run {a e d : Nat} (h : Loop im pc)
     (hp : s.pc = pc+68) (r : Cursor s a e d) (ha : a ≤ e) (he : e ≤ MEMORY_BYTES) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = (if a=e then pc+72 else pc) ∧
@@ -57,11 +50,7 @@ theorem next_run {a e d : Nat} (h : Loop im pc)
   split_ifs
   · exact bv_reloc_off pc 68#64 4100#64 72#64 rfl
   · exact (bv_reloc_off pc 68#64 4028#64 0#64 rfl).trans (BitVec.add_zero pc)
-
 open Pairs
-
-/-- The halfword stream is consumed low to high. A margin beyond the last
-store keeps even an unaligned next halfword's whole backing word intact. -/
 theorem one {a d e : Nat} {x : Token} (h : Loop im pc) (hp : s.pc = pc)
     (r : Cursor s a e d) (ha : a%2=0) (hd : d%4=0) (he : e%2=0)
     (hs : a+2 ≤ e) (hb : d+4*(copies x).length+8 ≤ a+2) (hz : e+256 ≤ MEMORY_BYTES)
@@ -81,7 +70,6 @@ theorem one {a d e : Nat} {x : Token} (h : Loop im pc) (hp : s.pc = pc)
     exact vd i hi
   · exact ((Frame.unchanged um).link vm (by omega) (by omega)).link
       (Frame.unchanged tm) (by omega) (by omega)
-
 theorem expand_le (xs : List Token) : xs.length ≤ (plain xs).length := by
   induction xs with
   | nil => exact Nat.le_refl _
@@ -89,5 +77,4 @@ theorem expand_le (xs : List Token) : xs.length ≤ (plain xs).length := by
     simp only [plain,List.flatMap_cons,List.length_append,copies,List.length_replicate,
       List.length_cons] at *
     omega
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

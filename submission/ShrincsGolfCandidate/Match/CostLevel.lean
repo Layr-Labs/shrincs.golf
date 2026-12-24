@@ -1,11 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Import interval_cases explicitly for the two small ranks.
 import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.CostSound
 import Mathlib.Tactic.IntervalCases
 set_option debug.skipKernelTC true
 section
--- (merged from ShrincsGolfCandidate/Match/SearchQuart.lean)
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match
 section
@@ -233,7 +230,6 @@ end
 end ShrincsGolfCandidate.Match
 end
 section
--- (merged from ShrincsGolfCandidate/Match/CostLevel.lean)
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost
 open Shp Pair

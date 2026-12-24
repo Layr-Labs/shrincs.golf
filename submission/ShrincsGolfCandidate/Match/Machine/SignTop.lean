@@ -1,29 +1,11 @@
--- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
 -- Modified 2026-12-18 by Kasimir. Direct signer layout, paired tables and dispatch.
--- Modified 2026-12-17. Place the PR 1008 fold generator in the conversion gap at 0x156c and remove 28 appended words.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)): sizes, cycle bound (62,813,203,362) and margins follow.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter: sizes, cycle bound (62,813,212,367) and margins follow.
--- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
--- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. Close the unused search, retry and grid reservations. Share the exhaustion jump and link the refill exit directly to the route entry. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Use 42 reserved signer words for the new digit decoder.
 -- Modified 2026-12-16 (Yukon, packed data): signer size 35,888 bytes and cycle bound 62,813,213,245 (the unpacking stage adds 81,414 cycles).
--- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolfCandidate.Match.Machine.RvsPrepare
 import ShrincsGolfCandidate.Match.Machine.RvsOwner
 import ShrincsGolfCandidate.Match.Machine.RvsCarry
@@ -83,7 +65,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 14752 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 14112 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -179,20 +161,18 @@ theorem simulate (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) {imgs : Pr
   have hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode) := by
     have hsub := CodeAt.sub embeddedAt 146 27 (by rw [DpBoot.embedded_length])
     have hdrop : (DpBoot.embedded.drop 146).take 27 = Lz.lzLoopCode ++ LzSg.retCode := by
-      have hs1 : LzSg.s1Code.length = 6 := rfl
-      have hs2 : LzSg.s2Code.length = 3 := rfl
       have hl : (Lz.lzLoopCode ++ LzSg.retCode).length = 27 := rfl
-      have h0 : DpBoot.synthCode.drop 146 = [] :=
-        List.drop_eq_nil_of_le (by rw [DpBoot.synth_length]; omega)
-      have h1 : LzSg.s1Code.drop 9 = [] := List.drop_eq_nil_of_le (by rw [hs1]; omega)
-      have h2 : LzSg.s2Code.drop 3 = [] := List.drop_eq_nil_of_le (by rw [hs2])
-      rw [DpBoot.embedded, List.drop_append, h0, List.nil_append, DpBoot.synth_length,
-        show 146 - 137 = 9 from rfl, LzSg.stage, List.drop_append, h1, List.nil_append, hs1,
-        show 9 - 6 = 3 from rfl, List.drop_append, h2, List.nil_append, hs2,
-        show 3 - 3 = 0 from rfl, List.drop_zero, List.take_of_length_le (by rw [hl])]
+      have h0 : DpBoot.s2Slot.drop 146 = [] :=
+        List.drop_eq_nil_of_le (by rw [DpBoot.s2Slot_length])
+      rw [DpBoot.embedded, List.drop_append, h0, List.nil_append, DpBoot.s2Slot_length,
+        Nat.sub_self, List.drop_zero, List.take_of_length_le (by rw [hl])]
     have hpc : (0x5144 : Word) + BitVec.ofNat 64 (4 * 146) = 0x538c#64 := by decide
     rwa [hpc, hdrop] at hsub
-  have tree := Release.start_run h release hlz (sub := sub) rfl image pick sk msg
+  have hs2 : CodeAt p.image 0x5144#64 BootPack.s2SlotCode := by
+    have hsub := CodeAt.sub embeddedAt 0 146 (by rw [DpBoot.embedded_length]; decide)
+    have hslice : DpBoot.embedded.take 146 = BootPack.s2SlotCode := by decide +kernel
+    rwa [List.drop_zero, hslice, show (0x5144 : Word) + BitVec.ofNat 64 (4 * 0) = 0x5144#64 by decide] at hsub
+  have tree := Release.start_run h release hs2 hlz (sub := sub) rfl image pick sk msg
   have sim : ExecSim (signHalt p.image 0)
       (execute p.image CYCLE_LIMIT (initialState sub .sign (sk,msg)))
       (Bud.pairedIdeal searchP (Bud.againU fullUP) sk msg) := by
@@ -234,7 +214,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 23976 + 4*(children.length+rest.length) := by
+    p.image.byteSize = 23336 + 4*(children.length+rest.length) := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -347,7 +327,7 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882) :
   · rw [size,limit,extraLen]; decide
   · rw [size,limit]
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882) :
-    (parts gap tail fOpen).image.byteSize = 31496 := by
+    (parts gap tail fOpen).image.byteSize = 30856 := by
   rw [(parts gap tail fOpen).byteSize (parts_fit len limit), parts_length len, limit]
 theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 52) :
     CodeAt (parts gap tail fOpen).image 0x1c48 fOpen := by
@@ -944,6 +924,9 @@ theorem prepared_runs {body extra : List (BitVec 32)}
   obtain ⟨carry,extra⟩ := Fold91.split_code back
   exact cont walk blocks pick (Route.linked entry) rest carry extra
 end ShrincsGolfCandidate.S2769.Machine.Survive.Signer
+/-! Interfaces for the remaining F search and four openings.  The shared
+reader returns relative to x3.  A hit still needs a twin check before it
+can authorize a second read or any signature writes. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -1547,7 +1530,6 @@ theorem run_sites (fit : p.Fits) (sites : Sites p.image)
   refine (SimRun.steps_then st done).conseq enough ?_
   rintro u y b ⟨bill,⟨le,result⟩,_,rfl⟩ _
   exact ⟨(Nat.add_le_add hn le).trans (by decide),result⟩
--- Keep the oracle rounds folded while projecting their path invariant.
 attribute [local irreducible] ShrincsGolfCandidate.S2795.Scheme.seqM PairedVerify.signRounds ftsMergeRowM last
 theorem suffix_run (fit : p.Fits) (hc : Mid.Sign.At p.image)
     (hO : Mid.Sign.OwnerRun p.image) (hP : Mid.Sign.RowRun p.image)
@@ -1608,7 +1590,7 @@ theorem tail_length : b.tail.length = 459 + packCode.length := by
   omega
 theorem limit : b.tail.length = 882 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
-theorem size : b.parts.image.byteSize = 31496 :=
+theorem size : b.parts.image.byteSize = 30856 :=
   Signer.parts_size b.length b.limit
 structure Proofs : Prop where
   search : ∀ {im : Image}, CodeAt im 0x66f8 b.search → SearchSpec im

@@ -563,7 +563,6 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
   swap
   · cases hhead
   rename_i hr
-  -- lbu t0, 0(a0)
   have st1 := lbu_step hc 0 (w := 0x00054283#32) (rd := .x5) (rs := .x10) rfl rfl
     (hp.trans (BitVec.add_zero _).symm) hBn hb hr h10
   obtain ⟨h1pc, h1_5, h1r, h1mem⟩ := step_frame s (rd := .x5) (W (byteOf M r)) (by decide)

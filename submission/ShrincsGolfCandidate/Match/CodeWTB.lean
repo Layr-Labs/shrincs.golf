@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PathStart
 import ShrincsGolfCandidate.Match.CodeWTA
@@ -252,8 +251,6 @@ theorem Tc_WL (a b c : ℕ) : Tc a b c = (WL.map fun p => if p.1 < a ∧ p.2.1 <
       fun p : ℕ × ℕ × ℕ => if p.1 < a ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum := by
     unfold Tc; rw [card_filter, Multiset.map_map]; rfl
   rw [h, WL_eq]; rfl
--- 2026-12-22: the 800-case decision is checked as ten independent decisions, one per `a`,
--- so the kernel's caches for one call stay at a tenth (verifier memory peak).
 private theorem TT_chk_0 : ∀ b < 10, ∀ c < 8,
     ((WL.map fun p => if p.1 < 0 ∧ p.2.1 < b ∧ p.2.2 < c then 1 else 0).sum == ((TT.getD 0 []).getD b []).getD c 0) = true := by
   decide +kernel

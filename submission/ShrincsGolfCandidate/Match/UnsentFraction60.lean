@@ -1,20 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentInteger
 import ShrincsGolfCandidate.Match.CostMart
 import ShrincsGolfCandidate.Match.UnsentTab2
 set_option debug.skipKernelTC true
-
-
-/-! ### Fractional stopping thresholds
-At prefix length s the number of new matches is binomial with s/2 trials.
-Compute an upper bound on the mean positive part at an integer strike, in
-units of 1/S. Interpolating two adjacent strikes handles a fractional one.
--/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
 open ShrincsGolfCandidate.Match (bins Shp)
 noncomputable section
-
 private lemma bin_step (c : ℝ) (n : ℕ) (f : ℕ → ℝ) :
     binMean c (n+1) f =
       binMean c n f + (binMean c n (fun i => f (i+1)) - binMean c n f) / c := by
@@ -23,7 +14,6 @@ private lemma bin_step (c : ℝ) (n : ℕ) (f : ℕ → ℝ) :
   | succ n ih =>
     rw [binMean, ih]
     rfl
-
 private lemma bin_affine {c : ℝ} (hc : 1 ≤ c) (n : ℕ)
     (u v w : ℝ) (f g h : ℕ → ℝ)
     (le : ∀ i, u * f i ≤ v * g i + w * h i) :
@@ -38,7 +28,6 @@ private lemma bin_affine {c : ℝ} (hc : 1 ≤ c) (n : ℕ)
     have e := mul_le_mul_of_nonneg_left (le i) (sub_nonneg.mpr hc)
     field_simp
     linarith only [e, le (i+1)]
-
 private lemma bin_linear {c : ℝ} (k n : ℕ) :
     binMean c n (fun i => (i : ℝ) + k) = n / c + k := by
   induction n generalizing k with
@@ -50,16 +39,13 @@ private lemma bin_linear {c : ℝ} (k n : ℕ) :
     rw [e, ih]
     push_cast
     ring
-
 def call (c : ℝ) (n k : ℕ) : ℝ := binMean c n fun i => max ((i : ℝ) - k) 0
-
 private lemma up_div {x : ℝ} {a c : ℕ} (hc : 0 < c) (ha : x * c ≤ a) :
     x ≤ ((a / c + 1 : ℕ) : ℝ) := by
   have e : (a : ℝ) ≤ c * ((a / c + 1 : ℕ) : ℝ) := by
     exact_mod_cast (Nat.lt_mul_div_succ a hc).le
   rw [mul_comm] at e
   exact le_of_mul_le_mul_right (ha.trans e) (by positivity : (0 : ℝ) < c)
-
 theorem loss_ge {c : ℕ} (hc : 0 < c) (n k : ℕ) :
     call c n k * S ≤ loss c n k := by
   have hc' : (1 : ℝ) ≤ c := by exact_mod_cast hc
@@ -91,7 +77,6 @@ theorem loss_ge {c : ℕ} (hc : 0 < c) (n k : ℕ) :
       have h := add_le_add (mul_le_mul_of_nonneg_left (ih (k+1)) (sub_nonneg.mpr hc')) (ih k)
       field_simp
       linarith only [h]
-
 private lemma interpolate {u k r : ℕ} (hr : r ≤ u) {a : ℝ}
     (h : (u : ℝ) * k + r ≤ u * a) (i : ℕ) :
     (u : ℝ) * max ((i : ℝ) - a) 0 ≤
@@ -103,7 +88,6 @@ private lemma interpolate {u k r : ℕ} (hr : r ≤ u) {a : ℝ}
   have p := mul_le_mul_of_nonneg_left (le_max_left ((i : ℝ) - k) 0) (sub_nonneg.mpr hr')
   have q := mul_le_mul_of_nonneg_left (le_max_left ((i : ℝ) - (k + 1)) 0) (Nat.cast_nonneg (α := ℝ) r)
   linarith only [p,q,h]
-
 theorem bill_ge {c u d : ℕ} (hc : 0 < c) (hu : 0 < u) (n : ℕ) {a : ℝ}
     (hd : (d : ℝ) ≤ u * a) :
     (u : ℝ) * binMean c n (fun i => max ((i : ℝ) - a) 0) ≤ bill c n u d := by
@@ -126,12 +110,8 @@ theorem bill_ge {c u d : ℕ} (hc : 0 < c) (hu : 0 < u) (n : ℕ) {a : ℝ}
   rw [add_mul, mul_assoc, mul_assoc, Nat.cast_add, Nat.cast_mul, Nat.cast_mul]
   exact add_le_add (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
     (mul_le_mul_of_nonneg_left (loss_ge hc _ _) (by positivity))
-
-/-- The gap to a line at the compensated pair count determines the strike.
-This choice lets each slope spend its own overshoot allowance. -/
 def strike (G : ℕ → ℝ) (h m u s : ℕ) : ℝ :=
   (h + (m : ℝ) * prodAt s - G s * S) / u
-
 theorem scan_ok {c h m u N : ℕ} (hc : 0 < c) (hu : 0 < u)
     {G : ℕ → ℝ} {l : Pl} {t v : ℕ} (hg : Sq Nat.mul N G (t+1) l)
     (check : scan c h m u l t v = true) :
@@ -156,7 +136,6 @@ theorem scan_ok {c h m u N : ℕ} (hc : 0 < c) (hu : 0 < u)
     refine (add_le_add step (ih hg.2.2.2 check.2.2)).trans ?_
     rw [Nat.cast_sub hx]
     exact le_of_eq (by ring)
-
 private lemma start_ok {N : ℕ} {G : ℕ → ℝ} {l : Pl} (hn : 2 ≤ N)
     (hm : ∀ s < N, G s ≤ G (s+1)) (h : Sq Nat.mul N G 2 l) :
     Sq Nat.mul N G 1 (start l) := by
@@ -164,7 +143,6 @@ private lemma start_ok {N : ℕ} {G : ℕ → ℝ} {l : Pl} (hn : 2 ≤ N)
   | nil => change 2 = N+1 at h; omega
   | cons p g l =>
     exact ⟨by omega,rfl,(mul_le_mul_of_nonneg_right (hm 1 hn) S_pos.le).trans h.2.2.1,h⟩
-
 theorem lineM_ok {N b h m v : ℕ} {G : ℕ → ℝ} {l : Pl}
     (hn : 2 ≤ N) (hm : ∀ s < N, G s ≤ G (s+1))
     (hg : Sq Nat.mul N G 2 l) (check : lineM b h m v l = true)
@@ -189,7 +167,6 @@ theorem lineM_ok {N b h m v : ℕ} {G : ℕ → ℝ} {l : Pl}
   rw [Nat.cast_add, Nat.cast_mul, Nat.cast_pred ht, Nat.cast_add, div_mul_eq_mul_div, ← eu]
   rw [div_mul_eq_mul_div, ← add_div, div_le_div_iff_of_pos_right sp]
   linarith only [e]
-
 private lemma fill_spec (f : ℕ → ℕ) (n i x : ℕ) :
     (fill f n i x).length = n+1 ∧ (fill f n i x).getD 0 0 = x ∧
     Mon (fill f n i x) ∧ ∀ j, 0 < j → j ≤ n → f (i+j) ≤ (fill f n i x).getD j 0 := by
@@ -226,17 +203,14 @@ private lemma fill_spec (f : ℕ → ℕ) (n i x : ℕ) :
         · subst j; rw [head]; exact e.2
         rw [show i+(j+1) = i+1+j by omega]
         exact bound j (by omega) (by omega)
-
 theorem row_ok (f : ℕ → ℕ) (n : ℕ) :
     Tb (row f n) ∧ (row f n).length = n+1 ∧
       ∀ j, 0 < j → j ≤ n → f j ≤ (row f n).getD j 0 := by
   obtain ⟨len,head,mono,bound⟩ := fill_spec f n 0 S
   exact ⟨⟨mono,head⟩,len,fun j hj hu => by simpa [row] using bound j hj hu⟩
-
 def Bounds (b C n : ℕ) (z : ℝ) (A B D : List ℕ) : Prop :=
   Tb D ∧ n < D.length ∧ ∀ j < D.length,
     rhsM (2*C) b (cost z A B) j ≤ (D.getD j 0 : ℝ) / S
-
 theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
     {f : ℕ → ℕ} (hf : ∀ T, 0 < T → T ≤ n → rhsM (2*C) b (cost z A B) T ≤ (f T : ℝ) / S) :
     Bounds b C n z A B (row f n) := by
@@ -252,13 +226,8 @@ theorem of_bound {b C n : ℕ} {z : ℝ} {A B : List ℕ} (a : Tb A) (d : Tb B)
   | succ j =>
     exact (hf _ (by omega) (by omega)).trans (div_le_div_of_nonneg_right
       (Nat.cast_le.mpr (dom _ (by omega) (by omega))) S_pos.le)
-
-
 open ShrincsGolfCandidate.Match (pr pT cnt)
 open ShrincsGolfCandidate.Match.Pair (Column)
-
-/-- A column starts at two reads. The empty column still uses all available
-legacy and analytic bounds. -/
 theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
     (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
@@ -266,7 +235,6 @@ theorem cdf_row {b C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     Bounds b C n z A B (row (fun T => cdfM (bins b) (grid Nat.mul zn C A B) T (xs T)) n) :=
   of_bound a d fun T ht hT => cdfM_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
     (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd) ht (hx T ht hT)
-
 lemma allPairs_ok (T s : ℕ) :
     prM 1 T s ≤ (allPairs T (Ky Nat.mul s) : ℝ) / W := by
   unfold allPairs
@@ -276,7 +244,6 @@ lemma allPairs_ok (T s : ℕ) :
   · have hh : ¬ (s+1)/2 * (s/2) < T := not_lt.mpr (Nat.le_of_ble_eq_true h)
     have one : ∀ a b : Fin 1, (a = b) ↔ True := by decide
     simp [prM,bins,pT,pr,cnt,one,hh]
-
 theorem zero_ok {N T : ℕ} {G : ℕ → ℝ} {l : Pl}
     (hn : 2 ≤ N) (hm : ∀ s < N, G s ≤ G (s+1)) (hg : Sq Nat.mul N G 2 l) :
     rhsM N 1 G T ≤ (zeroCost l T : ℝ) / S := by
@@ -289,14 +256,12 @@ theorem zero_ok {N T : ℕ} {G : ℕ → ℝ} {l : Pl}
   have h := Nat.lt_mul_div_succ (n + W - 1) (by decide : 0 < W)
   rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm W] at h
   omega
-
 theorem zeroRow_ok {C n zn : ℕ} {z : ℝ} {A B : List ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
     (hc : 0 < C) (ha : C < A.length) (hd : C < B.length) :
     Bounds 1 C n z A B (zeroRow zn C n A B) :=
   of_bound a d fun _ _ _ => zero_ok (by omega) (cost_mono hz a.1 d.1 ha hd)
     (grid_ok Nat.mul (zero_le_one.trans hz) hu hc ha hd)
-
 theorem covers_ok {A B : List ℕ} (h : covers A B = true) :
     A.length ≤ B.length ∧ ∀ j < A.length, A.getD j 0 ≤ B.getD j 0 := by
   induction A generalizing B with
@@ -313,7 +278,6 @@ theorem covers_ok {A B : List ℕ} (h : covers A B = true) :
       · exact Nat.le_of_ble_eq_true le
       · rw [List.getD_cons_succ,List.getD_cons_succ]
         exact step j (Nat.lt_of_succ_lt_succ hj)
-
 theorem segment_ok {f g : ℕ → ℕ} {n i : ℕ} (h : segment f g n i = true) :
     ∀ j, i ≤ j → j < i+n → f j ≤ g j := by
   induction n generalizing i with
@@ -325,18 +289,14 @@ theorem segment_ok {f g : ℕ → ℕ} {n i : ℕ} (h : segment f g n i = true) 
     rcases eq_or_lt_of_le hj with rfl|hlt
     · exact Nat.le_of_ble_eq_true le
     · exact ih tail j hlt (by omega)
-
 open ShrincsGolfCandidate.Match (pr_disc_of_tail pr_cntS_of_pull disc eqr Mo Mo_tip)
 open ShrincsGolfCandidate.Match.Weighted (Bound join_bound tip_bound)
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Signer (rsd Ans shp)
 open ShrincsGolfCandidate.S2769.BiasedJoin (factor residue atom pull)
-
-/-- Count the padded draws, including the unit-modulus joins. -/
 def draws : Shp → ℕ
   | .tip _ => 0
   | .join _ _ l r => l.cap + l.cap + (draws l + draws r)
-
 theorem tail_scaled {b : ℕ} (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
     (n T s : ℕ) (hs : s < n+n) :
     pr (fun h : Fin n ⊕ Fin n → Ans =>
@@ -358,16 +318,13 @@ theorem tail_scaled {b : ℕ} (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
   apply pow_le_pow_right₀ BiasedJoin.one_le
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   omega
-
 def HTBound (z : ℝ) (s : Shp) (A : List ℕ) :=
   BdMul merkleNodeOf rsd z (factor ^ draws s) s A
 def FBound (z : ℝ) (s : Shp) (k : ℕ) (A : List ℕ) :=
   Bound merkleNodeOf rsd ftsWeight z (factor ^ draws s) s k A
-
 theorem ht_tip (z : ℝ) (n : ℕ) (hn : n ≤ 512) : HTBound z (.tip n) t0 := by
   intro j hj
   rw [Mo_tip, draws, pow_zero, t0_get j (le_trans hj hn), div_self S_pos.ne', one_mul]
-
 theorem ht_join {z : ℝ} {b n : ℕ} {l r : Shp} {A B : List ℕ}
     (hz : 1 ≤ z) (a : Tb A) (d : Tb B) (ha : l.cap < A.length) (hd : l.cap < B.length)
     (hb : 0 < b) (hm : b ∣ MERKLE_RADIX) (hc : l.cap = r.cap)
@@ -378,7 +335,6 @@ theorem ht_join {z : ℝ} {b n : ℕ} {l r : Shp} {A B : List ℕ}
   rw [draws, pow_add, pow_add factor (draws l)]
   exact join_rhs_scaled hz a.1 d.1 ha hd b n T l r (by positivity) (by positivity)
     (one_le_pow₀ BiasedJoin.one_le) (tail_scaled hb hm _ _) hc le_rfl bl br
-
 theorem Bounds.join {z : ℝ} {b n C : ℕ} {l r : Shp} {A B D : List ℕ}
     (h : Bounds b C n z A B D) (hz : 1 ≤ z) (a : Tb A) (d : Tb B)
     (ha : C < A.length) (hd : C < B.length) (hl : l.cap = C) (hr : r.cap = C)
@@ -389,7 +345,6 @@ theorem Bounds.join {z : ℝ} {b n C : ℕ} {l r : Shp} {A B D : List ℕ}
   intro T ht
   exact (ht_join hz a d ha hd hb hm hr.symm bl br T).trans
     (mul_le_mul_of_nonneg_left (h.2.2 T (lt_of_le_of_lt ht h.2.1)) (by positivity))
-
 theorem f_join {z : ℝ} {b n k : ℕ} {l r : Shp} {A B : List ℕ}
     (hz : 1 ≤ z) (a : Tb A) (d : Tb B) (ha : l.cap < A.length) (hd : l.cap < B.length)
     (hb : 0 < b) (hm : b ∣ MERKLE_RADIX) (hc : l.cap = r.cap)
@@ -400,7 +355,6 @@ theorem f_join {z : ℝ} {b n k : ℕ} {l r : Shp} {A B : List ℕ}
   rw [draws, pow_add, pow_add factor (draws l)]
   exact join_bound _ _ _ hz b n k T l r (by positivity) (by positivity)
     (one_le_pow₀ BiasedJoin.one_le) (tail_scaled hb hm _ _) hc a.1 d.1 ha hd bl br
-
 theorem Bounds.weighted {z : ℝ} {b n C k : ℕ} {l r : Shp} {A B D : List ℕ}
     (h : Bounds b C n (z ^ ftsWeight k) A B D) (hz : 1 ≤ z) (a : Tb A) (d : Tb B)
     (ha : C < A.length) (hd : C < B.length) (hl : l.cap = C) (hr : r.cap = C)
@@ -411,16 +365,12 @@ theorem Bounds.weighted {z : ℝ} {b n C k : ℕ} {l r : Shp} {A B D : List ℕ}
   intro T ht
   exact (f_join hz a d ha hd hb hm hr.symm bl br T).trans
     (mul_le_mul_of_nonneg_left (h.2.2 T (lt_of_le_of_lt ht h.2.1)) (by positivity))
-
 def double (b n : ℕ) (s : Shp) := Shp.join b n s s
-
-/-- An owner draws eighths, quarters and halves at costs nine, seven and five. -/
 def quarterRow (u : ℕ) := zeroRow (pwU rate 4 9) 3 (mQuarterCap u) t0 t0
 def halfRow (u : ℕ) := zeroRow (pwU rate 4 7) (mQuarterCap u) (mHalfCap u)
   (quarterRow u) (quarterRow u)
 def ownerRow (u : ℕ) := zeroRow (pwU rate 4 5) (mHalfCap u) (mCap 4 (u+2))
   (halfRow u) (halfRow u)
-
 theorem owner_bd {z : ℝ} (hz : 1 ≤ z) (hu : z * S ≤ rate) (u : ℕ) :
     Tb (ownerRow u) ∧ mCap 4 (u+2) < (ownerRow u).length ∧
       FBound z (shp (ownerShape u)) 3 (ownerRow u) := by
@@ -446,6 +396,5 @@ theorem owner_bd {z : ℝ} (hz : 1 ≤ z) (hu : z * S ≤ rate) (u : ℕ) :
     zeroRow_ok (one_le_pow₀ hz) (pwU_ge (zero_le_one.trans hz) hu 4 5 (by decide))
       h.1 h.1 hp h.2.1 h.2.1
   exact ⟨own.1, own.2.1, own.weighted hz h.1 h.1 h.2.1 h.2.1 rfl rfl (by decide) (one_dvd _) half half⟩
-
 end
 end Next60.Cost.Fraction

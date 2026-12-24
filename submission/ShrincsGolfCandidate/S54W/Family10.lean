@@ -1,25 +1,20 @@
 -- Modified 2026-12-18 by Kasimir. Retain the laws used by the paired route.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.CDF10
 set_option debug.skipKernelTC true
-
 section
 set_option Elab.async false
 set_option maxHeartbeats 3000000
 namespace Pair54.Row.CDF
 open ShrincsGolfCandidate.CodeW (umean umean_prod umean_const umean_congr)
-
 def box (i j k l : Nat) (w : List Nat) : Nat :=
   if w.getD 0 0 < i ∧ w.getD 1 0 < j ∧ w.getD 2 0 < k ∧ w.getD 3 0 < l then 1 else 0
 def tally (ws : Words) (i j k l : Nat) := (ws.map (box i j k l)).sum
-
 theorem atom (i j k l : Nat) (w : List Nat) :
     box (i+1) (j+1) k l w + box i j k l w =
     box (i+1) j k l w + box i (j+1) k l w +
     (if w.getD 0 0 = i ∧ w.getD 1 0 = j ∧ w.getD 2 0 < k ∧ w.getD 3 0 < l then 1 else 0) := by
   unfold box
   split_ifs <;> omega
-
 theorem step (ws : Words) (i j k l : Nat) :
     tally ws (i+1) (j+1) k l + tally ws i j k l =
     tally ws (i+1) j k l + tally ws i (j+1) k l + mass ws i j k l := by
@@ -32,7 +27,6 @@ theorem step (ws : Words) (i j k l : Nat) :
       decide_eq_true_eq, beq_iff_eq] at *
     have eq := atom i j k l w
     split <;> (try simp only [List.length_cons]) <;> split at eq <;> omega
-
 theorem edges (ws : Words) (i j k l : Nat) (h : i = 0 ∨ j = 0) :
     tally ws i j k l = 0 := by
   induction ws with
@@ -40,7 +34,6 @@ theorem edges (ws : Words) (i j k l : Nat) (h : i = 0 ∨ j = 0) :
   | cons w ws ih =>
     change box i j k l w + tally ws i j k l = 0
     rw [ih]; rcases h with rfl|rfl <;> simp [box]
-
 theorem lookup {ws T A B C D} (g : Grid ws T A B C D) {i j k l : Nat}
     (hi : i < A) (hj : j < B) (hk : k < C) (hl : l < D) :
     read T i j k l = tally ws i j k l := by
@@ -64,7 +57,6 @@ theorem lookup {ws T A B C D} (g : Grid ws T A B C D) {i j k l : Nat}
       rw [ui (by omega) (by omega), uj (by omega), ui (by omega) hj] at e
       have r := step ws i j k l
       omega
-
 theorem sum_tally {ws : Words} {n : Nat} (h : ws.length = n) (i j k l : Nat) :
     (∑ a : Fin n, box i j k l (ws.getD a.val [])) = tally ws i j k l := by
   subst n
@@ -75,11 +67,9 @@ theorem sum_tally {ws : Words} {n : Nat} (h : ws.length = n) (i j k l : Nat) :
   apply Finset.sum_congr rfl
   intro a _
   simp [List.getD_eq_getElem?_getD, a.isLt]
-
 def event (U : Nat) (s : Bool) (r : Fin 15) (i j k l : Nat) (a : Slot r) : ℚ :=
   if digit U s r a 0 < i ∧ digit U s r a 1 < j ∧ digit U s r a 2 < k ∧
      digit U s r a 3 < l then 1 else 0
-
 theorem prob {U : Nat} {s : Bool} {r : Fin 15} (hr : r.val < 2)
     {T A B C D} (g : Grid (book U s r.val) T A B C D) {i j k l : Nat}
     (hi : i < A) (hj : j < B) (hk : k < C) (hl : l < D) :
@@ -99,7 +89,6 @@ theorem prob {U : Nat} {s : Bool} {r : Fin 15} (hr : r.val < 2)
   have : Nonempty (Fin (if r.val < 14 then 1 else 4)) :=
     ⟨⟨0, by split <;> decide⟩⟩
   rw [umean_congr h, umean_const]
-
 theorem heads (U : Nat) (s : Bool) :
     Grid (book U s 0) Head0.ranks 6 8 10 10 ∧
     (if U = 16 then
@@ -113,7 +102,6 @@ theorem heads (U : Nat) (s : Bool) :
   · simpa only [book, h, if_true, if_false, Nat.one_ne_zero] using broad
 end Pair54.Row.CDF
 end
-
 namespace Pair54.Row
 def owners (i : Nat) := 16 * 2^i
 end Pair54.Row

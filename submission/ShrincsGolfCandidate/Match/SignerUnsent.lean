@@ -1,22 +1,11 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerLog
 set_option debug.skipKernelTC true
-
-/-!
-# The search without a sent counter returns a good tree (`SignerUnsent.lean`)
-
-`fullU_good`: the returned pair is matched and honest at every node, and the root call (the message hash) accepts it. For every hash.
--/
-
 namespace ShrincsGolfCandidate.S2769.Signer
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.Match (mem_disc)
-
 variable (h : Hash) (c : Ctx) (A : Judge)
-
 theorem tryM_good {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : Half), Flt h c b tl tr k 0 m s H →
     (∀ s' < s, (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length ≤ m) → ∀ p,
     evalWithAnswerFn h (tryM c A restU b tl tr k n j H) = some p → PairGood h c (.join b N tl tr) k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true
@@ -48,8 +37,6 @@ theorem tryM_good {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : 
     · dsimp only at o2 f1 f2 e
       subst o2
       cases e
-
-/-- **The returned tree matches, verifies, and the message hash accepts it.** -/
 theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fullU c A t k) = some p) : PairGood h c t k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true := by
   cases t with
   | tip r => cases e
@@ -59,8 +46,6 @@ theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fu
     obtain ⟨_, _, _, _, i0⟩ := i0
     rw [e0] at i0
     exact tryM_good h c A n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) p e
-
-/-- The nodes below the root do not use the root call. -/
 theorem good_congr {c c' : Ctx} (hl : c.lv = c'.lv) (hf : c.finish = c'.finish) {K : Nat} (ha : ∀ k < K, c.ask k = c'.ask k) : ∀ (t : Tr) (k i : Nat) (v : VT), k < K → v.Good h c t k i → v.Good h c' t k i
   | .tip _, k, i, .low _ _ _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk, ← hl]; exact g.2⟩
   | .join _ _ tl tr, k, i, .up _ x y _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk]; exact g.2.1, good_congr hl hf ha tl _ _ x (by omega) g.2.2.1, good_congr hl hf ha tr _ _ y (by omega) g.2.2.2⟩
@@ -70,5 +55,4 @@ theorem pair_congr {c c' : Ctx} (hl : c.lv = c'.lv) (hf : c.finish = c'.finish) 
   cases t with
   | tip r => exact g.elim
   | join b n tl tr => exact ⟨g.1, good_congr h hl hf ha tl _ _ _ (by omega) g.2.1, good_congr h hl hf ha tr _ _ _ (by omega) g.2.2⟩
-
 end ShrincsGolfCandidate.S2769.Signer

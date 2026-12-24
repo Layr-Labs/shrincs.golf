@@ -1,28 +1,18 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
 set_option debug.skipKernelTC true
-
-/-! Unclipped first and second moments. The signed differences defining
-rankStep are monotone on continuations at the same load, as seen by going
-back to the finite positive average. When the target owner is missing,
-all leaves have to be opened, so a small group contributes zero. -/
-
 namespace Pair54.Row.Live.High
 open ShrincsGolfCandidate.CodeW Finset Local11
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 800000
 variable {U q k : ℕ} {s : Bool} {r : Fin 15} {p : Pop}
-
 def step (U : ℕ) (s : Bool) (k : ℕ) (r : Fin 15) (p : Pop) (f : Pop → ℚ) :=
   rankStep U s r p fun x t => x^k * f t
-
 theorem step_eq (hr : r.val < 14) (κ : State q) (f : Pop → ℚ) :
     step U s k r (population κ) f = umean (Sample q r) fun d =>
       portion U s r κ d ^ k * f (population (nextState r κ d)) := by
   rw [step, ← local_rank U s hr, ← localStep_eq U s hr]
-
 theorem mono (hr : r.val < 14) (hp : load p = q) {f g : Pop → ℚ}
     (h : ∀ t, load t = q → f t ≤ g t) :
     step U s k r p f ≤ step U s k r p g := by
@@ -30,7 +20,6 @@ theorem mono (hr : r.val < 14) (hp : load p = q) {f g : Pop → ℚ}
   rw [step_eq hr,step_eq hr]
   exact umean_mono fun d => mul_le_mul_of_nonneg_left (h _ (population_load _))
     (pow_nonneg (portion_bounds _ _ _ _).1 _)
-
 theorem opened_all {κ : State q} {d : Sample q r} {a : Slot r}
     (hr : r.val < 14) (h0 : population κ 0 = 0) (h : accepts U s r κ d a) :
     2^roundL r.val ≤ population κ 0 + population κ 1 := by
@@ -63,7 +52,6 @@ theorem opened_all {κ : State q} {d : Sample q r} {a : Slot r}
   simp only [agr,Nat.sub_self,pow_zero,Nat.div_one] at e
   subst x
   exact miss ((h.1 hr).resolve_left fun ⟨i,hi⟩ => missing i hi)
-
 theorem empty (hr : r.val < 14) (hk : k ≠ 0) (h0 : p 0 = 0)
     (small : p 1 < 2 ^ roundL r.val) (f : Pop → ℚ) : step U s k r p f = 0 := by
   obtain ⟨κ,e⟩ := realize p (q := load p) rfl
@@ -76,20 +64,14 @@ theorem empty (hr : r.val < 14) (hk : k ≠ 0) (h0 : p 0 = 0)
       omega
     simp [portion,no,umean]
   simp [z,zero_pow hk,umean_const]
-
 def endpoint (k : ℕ) (p : Pop) :=
   if k = 1 then End15.r1 (p 0) else End15.r2 (p 0)
-
-/-- Only positive owner counts or groups big enough to open all leaves
-need an actual local bound. A constant upper bound also handles tails. -/
 structure Envelope (U q k : ℕ) (s : Bool) (v : ℕ → Pop → ℚ) : Prop where
   last : ∀ p, load p = q → endpoint k p ≤ v 14 p
   row : ∀ r : Fin 15, r.val < 14 → ∀ p, load p = q →
     1 ≤ v r.val p ∨
     (if p 0 = 0 ∧ p 1 < 2 ^ roundL r.val then 0 else step U s k r p (v (r.val+1))) ≤ v r.val p
-
 def zeroScore : Rule := fun _ _ _ => 0
-
 theorem suffix_le {v : ℕ → Pop → ℚ} (h : Envelope U q k s v) (hk : k = 1 ∨ k = 2)
     {n : ℕ} (rs : Fin (n+1) → Fin 15) (order : ∀ i, (rs i).val + n = 14 + i.val)
     (hp : load p = q) : suffix U q s k zeroScore rs (fun _ => 1) p ≤ v (rs 0).val p := by
@@ -130,10 +112,8 @@ theorem suffix_le {v : ℕ → Pop → ℚ} (h : Envelope U q k s v) (hk : k = 1
         rw [empty hr (by omega) b.1 b.2]
         exact next
       next => exact next
-
 def mix (U q : ℕ) (v : Bool → ℕ → Pop → ℚ) :=
   (3 * seed U (v true 0) q 0 + 5 * seed U (v false 0) q 0) / 8
-
 theorem marginal_le (hu : Lane.Route U) (hk : k = 1 ∨ k = 2)
     {v : Bool → ℕ → Pop → ℚ} (h : ∀ s, Envelope U q k s (v s)) :
     marginal U q k ≤ mix U q v := by
@@ -148,9 +128,6 @@ theorem marginal_le (hu : Lane.Route U) (hk : k = 1 ∨ k = 2)
   exact div_le_div_of_nonneg_right (add_le_add
     (mul_le_mul_of_nonneg_left (lane true) (by norm_num))
     (mul_le_mul_of_nonneg_left (lane false) (by norm_num))) (by norm_num)
-
-/-- Uniform local rounding residual. The error is paid once per round
-even though rankStep is written with alternating sums. -/
 theorem step_error (hr : r.val < 14) (hp : load p = q) {f g : Pop → ℚ}
     {E : ℚ} (hE : 0 ≤ E) (h : ∀ t, load t = q → f t ≤ g t + E) :
     step U s k r p f ≤ step U s k r p g + E := by
@@ -165,20 +142,16 @@ theorem step_error (hr : r.val < 14) (hp : load p = q) {f g : Pop → ℚ}
   refine le_trans (mul_le_mul_of_nonneg_left (h _ (population_load _)) (pow_nonneg b.1 _)) ?_
   rw [mul_add]
   exact add_le_add le_rfl (mul_le_of_le_one_left hE (pow_le_one₀ b.1 b.2))
-
 def Fits (U q k : ℕ) (b : ℚ) : Prop :=
   ∃ v, (∀ s, Envelope U q k s (v s)) ∧ mix U q v ≤ b
-
 theorem Fits.bound {b : ℚ} (h : Fits U q k b) (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) :
     marginal U q k ≤ b := by
   obtain ⟨_,e,b⟩ := h
   exact (marginal_le hu hk e).trans b
-
 theorem highMeans {upper : ℕ → ℕ → ℕ} (h : ∀ i < 3, ∀ q,
     (29 ≤ q ∧ q ≤ 44) ∨ q ∈ [48,52,56,64,128] →
     Fits (owners i) q 1 (Loss.units 200 (upper i q))) : HighMeans upper := by
   intro i hi q hq
   exact (h i hi q hq).bound (PWK.owner_route hi) (.inl rfl)
-
 end
 end Pair54.Row.Live.High

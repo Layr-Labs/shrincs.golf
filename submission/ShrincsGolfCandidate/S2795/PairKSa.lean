@@ -1,8 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKPrg2
 import ShrincsGolfCandidate.S2795.PairLinkA
 set_option debug.skipKernelTC true
-/-! # Programs for rounds 0 and 1 are right: tables and means (`PairKSa.lean`) -/
 namespace P512K
 open P512S Finset
 open P512G hiding cond_ble an_eq
@@ -11,7 +9,6 @@ set_option exponentiation.threshold 100000
 theorem pE (a b : ℕ) : Nat.pow a b = a ^ b := rfl
 theorem dE (a b : ℕ) : Nat.div a b = a / b := rfl
 theorem mE (a b : ℕ) : Nat.mod a b = a % b := rfl
-/-- Usual notation. -/
 macro "nrm" : tactic => `(tactic| simp only [Nat.add_eq, Nat.sub_eq, Nat.mul_eq, pE, dE, mE, Nat.succ_eq_add_one])
 theorem mn_eq (a b : ℕ) : mn a b = min a b := by unfold mn; rw [cond_ble, min_def]
 theorem mx_eq (a b : ℕ) : mx a b = max a b := by unfold mx; rw [cond_ble, max_def]
@@ -37,7 +34,6 @@ theorem bd3_ok {m : ℕ} {T : P512K.T3} (h : bd3 m T = true) (i j k : ℕ) : g3 
   rcases get_mem [] T i with h' | h'
   · exact bd2_ok (al_ok h _ h') j k
   · rw [h', show get ([] : List ℕ) [] j = [] from rfl, get_eq]; simp
-/-! ### Tables with three indices -/
 def rw3 (T : P512K.T3) (a b : ℕ) : List ℕ := get [] (get [] T (min a 8)) (a + b - min a 8)
 theorem rd3_eq (T : P512K.T3) (a b h : ℕ) : rd3 T a b h = get 0 (rw3 T a b) h := by unfold rd3 g3 rw3; rw [mn_eq]; rfl
 theorem tabQ_rd (T : P512K.T3) (e a b h : ℕ) : tabQ T e a b h = (rd3 T a b h : ℚ) / 2 ^ e := by rw [rd3_eq]; rfl
@@ -93,8 +89,6 @@ theorem t3b_rd {q : ℕ} (f : ℕ → ℕ → ℕ → ℕ) {a b h : ℕ} (hq : a
   rw [rd3_eq, rw3, t3b, get_tab _ _ e]
   nrm
   rw [get_tab _ _ (by omega), get_tab _ _ (by omega)]
-
-/-! ### Means -/
 theorem pv_nest (B k n : ℕ) (k0 : 0 < k) (f : ℕ → ℕ → ℕ) : pv (B ^ k) n (fun j => pv B k (f j)) = pv B (k * n) fun i => f (i / k) (i % k) := by
   induction n with
   | zero => simp [pv]
@@ -103,7 +97,6 @@ theorem pv_nest (B k n : ℕ) (k0 : 0 < k) (f : ℕ → ℕ → ℕ) : pv (B ^ k
     rw [a, ih, Nat.mul_succ, pv_split, ← pow_mul, mul_comm (pv B k (f n))]
     congr 2
     exact pv_congr fun i hi => by rw [Nat.mul_add_div k0, Nat.div_eq_of_lt hi, Nat.mul_add_mod, Nat.mod_eq_of_lt hi]; rfl
-/-- The table `F` of one hit number `x`, packed. -/
 theorem pk0_ok {w B q m x e : ℕ} {T : P512K.T3} (hw : B = 2 ^ w) (hm : bd3 m T = true) (hB : m < B) (hq : q ≤ 28) (hx : x ≤ q) : ∃ v, SP B (29 * (q - x + 1)) m (pk0 w (mp (fun R => mp (fun r => pkn B 29 r) R) T) q x) v ∧
     ∀ j k, j + k ≤ q - x → tabQ T e x j k * 2 ^ e ≤ v (29 * j + k) := by
   have row : ∀ j, get 0 (get [] (mp (fun R => mp (fun r => pkn B 29 r) R) T) (min x 8)) (x + j - min x 8) = pv B 29 fun i => get 0 (rw3 T x j) i := fun j => by
@@ -130,7 +123,6 @@ theorem tri0 (n : ℕ) (β γ : ℚ) (F : ℕ → ℕ → ℚ) : tri n 0 β γ F
   unfold tri
   rw [sum_eq_single_of_mem 0 (by simp) fun j _ hj => by rw [zero_pow hj]; ring]
   simp
-/-- **Means over the signatures outside the group.** -/
 theorem bT_ok {w B A G M q m e x H O : ℕ} {γ : ℚ} {T : P512K.T3} (hw : B = 2 ^ w) (hm : bd3 m T = true) (hq : q ≤ 28) (hM : M = A + A + G) (h16 : M = 16 * A) (A0 : 0 < A) (hγ : γ = G / M) (hB : m * 8 ^ 28 * M ^ 28 < B) (hx : x + O + H ≤ q) :
     b16 γ (tabQ T e) x H O ≤ (g3 (bT w A G M q T) x O H : ℚ) / 2 ^ e := by
   have M0 : 0 < M := by omega
@@ -160,7 +152,6 @@ theorem bT_ok {w B A G M q m e x H O : ℕ} {γ : ℚ} {T : P512K.T3} (hw : B = 
   unfold b16
   push_cast
   linarith
-/-- **Mean of a product table over `r` draws.** -/
 theorem av_ok {w B b h m q n e x r c : ℕ} {T : P512K.T3} (hw : B = 2 ^ w) (hm : bd3 n T = true) (hq : q ≤ 28) (hM : b + h ≤ m) (m0 : 0 < m) (hB : n * m ^ 28 < B) (hx : x + r + c ≤ q) :
     avP (tabQ T e x) m b h r c ≤ (g3 (vT w b h m q T) x r c : ℚ) / 2 ^ e ∧ (c = 0 → avP (tabQ T e x) m b h r c ≤ (g3 (vT0 w b h m q T) x r c : ℚ) / 2 ^ e) := by
   have p1 : ∀ {a : ℕ}, a ≤ 28 → n * m ^ a < B := fun ha => lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right m0 ha)) hB

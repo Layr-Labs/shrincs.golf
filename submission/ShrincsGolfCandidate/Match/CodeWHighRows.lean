@@ -1,20 +1,12 @@
 -- Modified 2026-12-18 by Kasimir. Removed unused legacy marginal checks.
--- The paired law uses its own checked moments for all 28 loads.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
 set_option debug.skipKernelTC true
-
-/-! Cache the rounded owner and visitor weights once per book and power.
-The generator proposes numerals only. Each book is checked field by field
-against Local.rate, including the zero-owner column. -/
 namespace Pair54.Row.Live.High.Cache
 open ShrincsGolfCandidate.CodeW Flow
 set_option Elab.async false
 set_option maxHeartbeats 30000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
-/-- Sum powers of the linear forms on a single face. -/
 def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
   let mut out := Array.replicate (n+1) (0 : Int)
   for (c,x) in xs do
@@ -23,7 +15,6 @@ def powers (n : Nat) (xs : List (Int × Nat)) : Array Int := Id.run do
       out := out.modify i (· + z)
       if i < n then z := z*x
   return out
-
 /-- Inclusion-exclusion over missing leaves, grouped by the two kinds
 of leaves within each sibling subtree. -/
 def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
@@ -38,9 +29,6 @@ def guests (n t X Y S : Nat) : List (Int × Nat) := Id.run do
             if i+j = 0 then none else
             some (c * (-1)^(i+j+1) * choose b i * choose (h-b) j, x-i*Y-j)
   return terms
-
-/-- A face specifies the depths with strict cutoffs. The last axis
-has length one in the three-coordinate middle law. -/
 def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run do
   let f := CDF.read T
   let A := T.length - 1
@@ -67,11 +55,9 @@ def forms (T : P512G.T4) (k n t X Y : Nat) : Array (List (Int × Nat)) := Id.run
                 u := u + w[d]!*(b*Y+(h-b))
             out := out.modify S ((dx,u) :: ·)
   return out
-
 /- For a group of size m, row i contains m+1-i entries. Store the
 rounded numerator in 177 bits so that 2^176 itself fits. -/
 def slot (m i j : Nat) := (2*m+3-i)*i/2+j
-
 def propose (book k : Nat) : Rows := Id.run do
   let mid := book == 4
   let T := match book with
@@ -105,68 +91,51 @@ def propose (book k : Nat) : Rows := Id.run do
       line := line.push v
     rows := rows.push line.toList
   return rows.toList
-
 elab "localRows " id:ident b:num k:num : command =>
   Split.proofTable id.getId (propose b.getNat k.getNat)
-
 noncomputable section
 open Local
 def scan (n : Nat) (f : Nat → Bool) :=
   Nat.rec (motive := fun _ => Bool) true (fun i v => v && f i) n
-
 def entry (T : Rows) (m a : Nat) := Up.fetch (Up.fetch T m []) a 0
 def cell (r : Fin 15) (m v i j : Nat) :=
   End.field 177 v (if r.val < 2 then slot m i j else i)
-
 def matchesRow (T : Rows) (U k : Nat) (s : Bool) (r : Fin 15) :=
   scan (cutoff r+1) fun m => scan (m+1) fun a => force (m-a) fun b =>
     force (entry T m a) fun v =>
       scan (m+1) fun i => scan (if r.val < 2 then m+1-i else 1) fun j =>
         Nat.beq (rate U s r a b k i j) (cell r m v i j)
-
 localRows start1 0 1
 theorem start1_ok : matchesRow start1 64 1 false 0 = true := by decide +kernel
 localRows start2 0 2
 theorem start2_ok : matchesRow start2 64 2 false 0 = true := by decide +kernel
-
 localRows raw1 1 1
 theorem raw1_ok : matchesRow raw1 16 1 false 1 = true := by decide +kernel
 localRows raw2 1 2
 theorem raw2_ok : matchesRow raw2 16 2 false 1 = true := by decide +kernel
-
 localRows syn1 2 1
 theorem syn1_ok : matchesRow syn1 16 1 true 1 = true := by decide +kernel
 localRows syn2 2 2
 theorem syn2_ok : matchesRow syn2 16 2 true 1 = true := by decide +kernel
-
 localRows broad1 3 1
 theorem broad1_ok : matchesRow broad1 64 1 false 1 = true := by decide +kernel
 localRows broad2 3 2
 theorem broad2_ok : matchesRow broad2 64 2 false 1 = true := by decide +kernel
-
 localRows mid1 4 1
 theorem mid1_ok : matchesRow mid1 32 1 false 2 = true := by decide +kernel
 localRows mid2 4 2
 theorem mid2_ok : matchesRow mid2 32 2 false 2 = true := by decide +kernel
-
 open Up (Table plus ceilQ)
 open Finset
 variable {T : Rows} {r : Fin 15} {k q U a b m i j : ℕ} {s : Bool}
-
 noncomputable def chooseRow (k : ℕ) (T₁ T₂ : Rows) := if k = 1 then T₁ else T₂
-
 noncomputable def grid (U k : ℕ) (s : Bool) :=
   if U = 16 then
     if s then chooseRow k syn1 syn2 else chooseRow k raw1 raw2
   else chooseRow k broad1 broad2
-
--- `Bool.rec` in place of `cond`: one kernel unfolding per test instead of four. The lemma is not a
--- `rfl` lemma, so `simp` rewrites with it by an explicit congruence proof.
 theorem brecT {α : Type} (c : Bool) (x y : α) : Bool.rec (motive := fun _ => α) y x c = cond c x y := by
   cases c <;> rfl
-
 noncomputable def times (w x : Nat) := Bool.rec (motive := fun _ => ℕ) (Nat.mul w x) 0 (Nat.beq w 0)
-
 /- Specialize the two background draws to the support of their traffic
 rows. Keep the ceiling after every draw as in Up.draws. -/
 noncomputable def outside (w d : ℕ) (v : Table) (n : ℕ) : Table :=
@@ -174,14 +143,12 @@ noncomputable def outside (w d : ℕ) (v : Table) (n : ℕ) : Table :=
     Nat.div (Nat.add (Nat.add
       (Nat.mul w (force (Nat.add e 1) (f a b))) (Nat.mul (Nat.sub d w) (f a b e)))
       (Nat.sub d 1)) d) n
-
 noncomputable def low (w d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
     Nat.div (Nat.add (Nat.add (Nat.add
       (force (Nat.add b 1) (fun u => f a u e))
       (times w (force (Nat.add e 1) (f a b)))) (Nat.mul (Nat.sub d (Nat.add w 1)) (f a b e)))
       (Nat.sub d 1)) d) n
-
 noncomputable def roll (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
     Nat.div (Nat.add (Nat.add (Nat.add (Nat.add
@@ -189,14 +156,12 @@ noncomputable def roll (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
       (times (w 1) (force (Nat.add b 1) (fun u => f a u e))))
       (times (w 2) (force (Nat.add e 1) (f a b)))) (Nat.mul (w 3) (f a b e)))
       (Nat.sub d 1)) d) n
-
 /- The row at (m,a) is shared by all background populations. -/
 noncomputable def mixRow (r : Fin 15) (m x : ℕ) (v : Table) :=
   Nat.shiftRight (Nat.add (2^176-1) (plus (Nat.add m 1) fun i =>
     cond (Nat.ble r.val 1)
       (plus (Nat.sub (Nat.add m 1) i) fun j => Nat.mul (cell r m x i j) (v i 0 j))
       (Nat.mul (cell r m x i 0) (v i 0 0)))) 176
-
 noncomputable def advance (q : ℕ) (r : Fin 15) (T : Rows) (v : Table) : Table := fun a b e =>
   let d := 2^roundL r.val
   cond (Nat.beq a 0 && Nat.ble (Nat.add b 1) d) 0 <|
@@ -205,21 +170,16 @@ noncomputable def advance (q : ℕ) (r : Fin 15) (T : Rows) (v : Table) : Table 
     cond (Nat.ble m (cutoff r))
       (mixRow r m (entry T m a) f)
       (roll (hits r) d f m 0 0 0)
-
 noncomputable def suffixTable (q k n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) (Local.last k)
     (fun _ f => advance q 2 (chooseRow k mid1 mid2) f) n
-
 noncomputable def top (U q k : ℕ) (s : Bool) :=
   advance q 0 (chooseRow k start1 start2) (advance q 1 (grid U k s) (suffixTable q k 12))
-
 noncomputable def price (U q k : ℕ) (s : Bool) :=
   roll (weights U) 64 (top U q k s) q 0 0 0
-
 noncomputable def fee (U q k : ℕ) :=
   if U = 16 then ceilQ (3*price 16 q k true+5*price 16 q k false) 8
   else price U q k false
-
 theorem scanned {f : Nat → Bool} (h : scan m f = true) (hi : i < m) : f i = true := by
   induction m with
   | zero => omega
@@ -229,7 +189,6 @@ theorem scanned {f : Nat → Bool} (h : scan m f = true) (hi : i < m) : f i = tr
     rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl|e
     · exact hb
     · exact ih ha e
-
 theorem rate_eq (h : matchesRow T U k s r = true) (hm : a+b ≤ cutoff r)
     (hi : i ≤ a+b) (hj : j < (if r.val < 2 then a+b+1-i else 1)) :
     rate U s r a b k i j = cell r (a+b) (entry T (a+b) a) i j := by
@@ -241,11 +200,9 @@ theorem rate_eq (h : matchesRow T U k s r = true) (hm : a+b ≤ cutoff r)
   have z := scanned u hj
   rw [Nat.beq_eq] at z
   exact z
-
 theorem times_eq (x y : ℕ) : times x y = x*y := by
   simp only [times,brecT,Bool.cond_eq_ite,Nat.beq_eq,Nat.mul_eq]
   split <;> simp_all
-
 theorem roll_eq (w : Pop) (d : ℕ) (v : Table) (n : ℕ) :
     roll w d v n = Up.draws w d v n := by
   induction n with
@@ -256,7 +213,6 @@ theorem roll_eq (w : Pop) (d : ℕ) (v : Table) (n : ℕ) :
       Nat.sub_eq,ceilQ] at ih ⊢
     rw [ih]
     try rfl
-
 theorem outside_eq (hr : r.val < 14) (v : Table) (n : ℕ) :
     outside (traffic r 3 2) (2^roundL r.val) v n =
     Up.draws (traffic r 3) (2^roundL r.val) v n := by
@@ -276,7 +232,6 @@ theorem outside_eq (hr : r.val < 14) (v : Table) (n : ℕ) :
       Nat.sub_eq,ceilQ,hw.1,hw.2.1,hw.2.2,zero_mul,zero_add] at ih ⊢
     rw [ih]
     try rfl
-
 theorem low_eq (hr : r.val < 14) (v : Table) (n : ℕ) :
     low (traffic r 2 2) (2^roundL r.val) v n =
     Up.draws (traffic r 2) (2^roundL r.val) v n := by
@@ -296,7 +251,6 @@ theorem low_eq (hr : r.val < 14) (v : Table) (n : ℕ) :
       Nat.sub_eq,ceilQ,hw.1,hw.2.1,hw.2.2,zero_mul,one_mul,zero_add] at ih ⊢
     rw [ih]
     try rfl
-
 theorem mixRow_eq (h : matchesRow T U k s r = true) (hm : a+b ≤ cutoff r) (v : Table) :
     mixRow r (a+b) (entry T (a+b) a) v =
     sumRow r (a+b) (rate U s r a b k) v := by
@@ -313,7 +267,6 @@ theorem mixRow_eq (h : matchesRow T U k s r = true) (hm : a+b ≤ cutoff r) (v :
     rw [rate_eq h hm hi (by rw [if_pos hr]; exact mem_range.mp hj : j < _)]
   · rw [if_neg (show ¬r.val ≤ 1 by omega),if_neg hr,
         rate_eq h hm hi (by rw [if_neg hr]; decide : 0 < _)]
-
 theorem advance_eq (hr : r.val < 14) (h : matchesRow T U k s r = true) (v : Table) :
     advance q r T v = row U q k s r v := by
   funext a b e
@@ -324,7 +277,6 @@ theorem advance_eq (hr : r.val < 14) (h : matchesRow T U k s r = true) (v : Tabl
   split
   next hm => exact mixRow_eq h hm _
   next => rfl
-
 theorem suffix_eq (hk : k = 1 ∨ k = 2) (n : ℕ) :
     suffixTable q k n = Local.middle q k n := by
   induction n with
@@ -334,7 +286,6 @@ theorem suffix_eq (hk : k = 1 ∨ k = 2) (n : ℕ) :
       row 32 q k false 2 (Local.middle q k n)
     rw [ih]
     exact advance_eq (by decide : (2 : Fin 15).val < 14) (by rcases hk with rfl|rfl; exact mid1_ok; exact mid2_ok) _
-
 theorem top_eq (hk : k = 1 ∨ k = 2) : top U q k s = Local.first U q k s := by
   have one : matchesRow (grid U k s) (if U = 16 then 16 else 64) k
       (if U = 16 then s else false) 1 = true := by
@@ -355,15 +306,12 @@ theorem top_eq (hk : k = 1 ∨ k = 2) : top U q k s = Local.first U q k s := by
   · simp only [h,if_true]
   · simp only [h,if_false]
     rw [row_eq (V := U) (t := s) (r := 1) (.inr ⟨by decide,h⟩)]
-
 theorem price_eq_start (hk : k = 1 ∨ k = 2) :
     price U q k s = start U q k s := by rw [price,roll_eq,top_eq hk,start]
-
 theorem fee_eq (hk : k = 1 ∨ k = 2) : fee U q k = amount U q k := by
   simp only [fee,price_eq_start hk,amount]
   split
   next h => rw [h]
   next h => rw [wide_eq h,wide_eq h,ceilQ]; omega
-
 end
 end Pair54.Row.Live.High.Cache

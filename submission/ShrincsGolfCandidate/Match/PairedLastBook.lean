@@ -1,22 +1,16 @@
 -- 2026-12-18, Kasimir. Verify every input for the last-leaf branch.
--- Candidate numerals use Pair54.Split.proofTable from S54W.Project
 -- (PiHiker from matejbester PR 974). All comparisons are kernel proofs.
 import ShrincsGolfCandidate.Match.PairedRear
 set_option debug.skipKernelTC true
-
 -- 2026-12-18, Kasimir. Check each group of eight guest values once.
--- Every label orientation and both powers use these same tables.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
-
 abbrev Guests := List (List (List ℕ))
-
 def proposeGuests (l : ℕ) : Guests :=
   (pathWeights l).toList.map fun row => row.toList.map Array.toList
-
 -- 2026-12-19, Kasimir. Split large proof numerals at 3840-bit intervals.
 open Lean in
 def guestNumeral (x : Nat) : Expr := Id.run do
@@ -32,25 +26,19 @@ def guestNumeral (x : Nat) : Expr := Id.run do
         | none => term
         | some z => mkApp2 (mkConst ``Nat.add) z term)
   return acc.getD (mkRawNatLit 0)
-
 elab "lateGuests " name:ident d:num : command =>
   letI : P512G.Rl Nat := ⟨Lean.mkConst ``Nat, guestNumeral⟩
   Split.proofTable name.getId (proposeGuests d.getNat)
-
 elab "lateCols " name:ident e:num f:num d:num : command =>
   letI : P512G.Rl Nat := ⟨Lean.mkConst ``Nat, guestNumeral⟩
   Split.proofTable name.getId (offerTable e.getNat f.getNat d.getNat)
-
 def guest (A : Guests) (d s t : ℕ) : ℕ := (((A.getD s []).getD t []).getD d 0)
-
 noncomputable def testGuests (A : Guests) (l d : ℕ) : Bool :=
   scan (edgeCount l) fun s => scan (edgeCount l) fun t =>
     Nat.beq (guest A d s t) (summary l d (depths s) (depths t))
-
 def ExactGuests (A : Guests) (l : ℕ) :=
   ∀ d < 6, ∀ s < edgeCount l, ∀ t < edgeCount l,
     guest A d s t = summary l d (depths s) (depths t)
-
 theorem exact_guests {A : Guests} {l : ℕ} (H : ∀ d < 6, testGuests A l d = true) :
     ExactGuests A l := by
   intro d hd s hs t ht
@@ -59,11 +47,8 @@ theorem exact_guests {A : Guests} {l : ℕ} (H : ∀ d < 6, testGuests A l d = t
   have F := scanned E hs
   have G := scanned F ht
   exact Nat.eq_of_beq_eq_true G
-
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
-
 -- 2026-12-18, Kasimir. Substitute the checked guest factors before
--- the alternating sum. Guest factors are shared by all table orientations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired Finset
 noncomputable section
@@ -71,17 +56,13 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 5000
-
 abbrev Prepared := ℕ → Guests
-
 def SubstGuests (J : Prepared) := ExactGuests (J 1) 1 ∧ ExactGuests (J 2) 2 ∧ ExactGuests (J 4) 4
-
 def checkedTotal (A : Guests) (v : ReadBank) (h : Job) (l a b d : ℕ) :=
   let Z := if l = 1 then code else encoded
   Int.toNat (∑ s ∈ Z h.1, (-1:ℤ)^(depths s).card *
     ∑ t ∈ Z h.2, (-1:ℤ)^(depths t).card *
       ↑(inspectPower (item v s t) a b * guest A d s t))
-
 theorem checkedTotal_eq {A : Guests} {l d : ℕ} (H : ExactGuests A l) (v : ReadBank)
     (h : Job) (a b : ℕ) (hd : d < 6) :
     checkedTotal A v h l a b d = recovered v h l a b d := by
@@ -100,34 +81,28 @@ theorem checkedTotal_eq {A : Guests} {l d : ℕ} (H : ExactGuests A l) (v : Read
     refine sum_congr rfl fun t ht => ?_
     rw [H d hd s (by rw [edgeCount,if_neg E]; exact reach_eight hs)
       t (by rw [edgeCount,if_neg E]; exact reach_eight ht)]
-
 def guestLevel (J : Prepared) (v : Batch) (k e f t l a b d : ℕ) :=
   if k = 1 then
     Flow.force (checkedTotal (J l) (v 0 e l) (0,e) l a b d) fun x =>
     Flow.force (checkedTotal (J l) (v e 0 l) (e,0) l a b d) fun y => massAt tagScore k t x y
   else Flow.force (checkedTotal (J l) (v e f l) (e,f) l a b d) fun x => massAt tagScore k t x x
-
 theorem guestLevel_eq {J : Prepared} {l d : ℕ} (H : ExactGuests (J l) l)
     (v : Batch) (k e f t a b : ℕ) (hd : d < 6) :
     guestLevel J v k e f t l a b d = tier v k e f t l a b d := by
   simp only [guestLevel,tier,checkedTotal_eq H _ _ a b hd]
-
 def settled (J : Prepared) (v : Batch) (k : ℕ) : Matrix := fun e f t a b d =>
   let w (l) := guestLevel J v k (opposite e) (opposite f) t l a b d
   if carries t then 2^190 * (w 1 + 2*w 2 + 4*w 4) / fullDen a b d else 0
-
 theorem settled_eq {J : Prepared} {d : ℕ} (P : SubstGuests J)
     (v : Batch) (k e f t a b : ℕ) (hd : d < 6) :
     settled J v k e f t a b d = compiled v k e f t a b d := by
   simp only [settled,compiled,guestLevel_eq P.1 _ _ _ _ _ _ _ hd,
     guestLevel_eq P.2.1 _ _ _ _ _ _ _ hd,guestLevel_eq P.2.2 _ _ _ _ _ _ _ hd]
-
 theorem settle_five {J : Prepared} {A : Fees} {v : Batch} {e f k a b d : ℕ}
     (P : SubstGuests J) (hd : d < 6)
     (h : sameFive A (settled J v k) e f a b d = true) :
     sameFive A (compiled v k) e f a b d = true := by
   simpa only [sameFive,settled_eq P _ _ _ _ _ _ _ hd] using h
-
 theorem settle_grid {J : Prepared} {A : Fees} {v : Batch} {e f k : ℕ}
     (P : SubstGuests J)
     (H : ∀ a < 7, checkPiece A (settled J v k) e f a = true) :
@@ -139,24 +114,18 @@ theorem settle_grid {J : Prepared} {A : Fees} {v : Batch} {e f k : ℕ}
   have G := scanned F (show d < 7-a-b by omega)
   rw [if_neg ha.ne'] at G
   exact on_five (settle_five P (by omega) G) t
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
-
 -- 2026-12-18, Kasimir. Move the six starting tables to their
--- ordinary arrangement by front order, retaining the pricing certificate.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
-
 def keyed1 (x y : Fees) : Matrix := fun e _ => amountAt (if e=8 then x else y)
-
 def keyed2 (a b c d : Fees) : Matrix :=
   fun e f => amountAt (if e=8 then (if f=8 then a else b) else (if f=8 then c else d))
-
 theorem cert_one {M : Matrix} {x y : Fees} (C : Certified tagScore 1 M)
     (X : Agrees x M 8 0) (Y : Agrees y M 9 0) :
     Certified tagScore 1 (keyed1 x y) := by
@@ -169,7 +138,6 @@ theorem cert_one {M : Matrix} {x y : Fees} (C : Certified tagScore 1 M)
     exact E
   · rw [keyed1,if_neg (by decide : (9:ℕ) ≠ 8),Y a b d h hm t]
     exact E
-
 theorem cert_two {M : Matrix} {x y u v : Fees} (C : Certified tagScore 2 M)
     (X : Agrees x M 8 8) (Y : Agrees y M 8 9) (U : Agrees u M 9 8) (V : Agrees v M 9 9) :
     Certified tagScore 2 (keyed2 x y u v) := by
@@ -179,12 +147,9 @@ theorem cert_two {M : Matrix} {x y u v : Fees} (C : Certified tagScore 2 M)
   rcases ho.1 with rfl|rfl <;> rcases F with rfl|rfl <;>
     simp only [keyed2,if_true,if_neg (by decide : (9:ℕ) ≠ 8),
       X a b d h hm t,Y a b d h hm t,U a b d h hm t,V a b d h hm t] <;> exact E
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
-
 -- 2026-12-18, Kasimir. Apply the same two-column inequality
--- directly to verified terminal matrices.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Radix Flow
 open ShrincsGolfCandidate.CodeW
@@ -195,10 +160,8 @@ set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
 variable {U q n d k : ℕ} [NeZero U] {g : Laws}
-
 def runMatrix (q k : ℕ) (g : Laws) (A : Matrix) :=
   advanceRows q k g (bank A)
-
 theorem read_matrix {A : Matrix} (C : Certified tagScore k A) (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (hk : k = 1 ∨ k = 2) (heads : Heads U k) (valid : Rules k g)
     {X : ℕ} (h : PairedRows.gather q U k (runMatrix q k g A 6) = X) :
@@ -211,7 +174,6 @@ theorem read_matrix {A : Matrix} (C : Certified tagScore k A) (hu : Lane.Route U
   rw [← h]
   exact congrArg (fun x => 64*x) (Replay.read_row (fun i => finalRule i tagScore)
     hu lq hq (finalInvariant q tagScore) hk heads W G j)
-
 theorem matrix_slot {A B : Matrix} (ca : Certified tagScore 1 A) (cb : Certified tagScore 2 B)
     (hu : Lane.Route U) (lq : 2 ≤ q) (hq : q ≤ 28)
     (one : Heads U 1) (two : Heads U 2) (valid : Rules 1 g ∧ Rules 2 g)
@@ -227,13 +189,9 @@ theorem matrix_slot {A B : Matrix} (ca : Certified tagScore 1 A) (cb : Certified
   rw [Replay.lateUnits,read_matrix ca hu lq hq (.inl rfl) one valid.1 h,
     read_matrix cb hu lq hq (.inr rfl) two valid.2 h']
   exact ok
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
-
 -- 2026-12-18, Kasimir. Propose sweeps from the six verified endpoint
--- tables. These pure functions only construct numeral lists. Rows are
--- compared in the kernel with begin_row and advance_row before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Fees)
@@ -241,7 +199,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 def candidateCell (w : Fees) (x n d : ℕ) :=
   if x ≤ n ∧ 0 < n ∧ n+d ≤ 6 then
     let row := ((w.getD x []).getD (n-x) []).getD d []
@@ -249,20 +206,15 @@ def candidateCell (w : Fees) (x n d : ℕ) :=
     ((row.getD 2 0) <<< (384*6)) + ((row.getD 3 0) <<< (384*9)) +
     ((row.getD 4 0) <<< (384*22))
   else 0
-
--- 2026-12-22. Same values as `mixed`; `force` evaluates its body once
--- per smaller index in compiled code, so select both fields directly.
 def mixedQ (m q h o : ℕ) (xs : List ℕ) (v : ℕ → Mat) :=
   down m (xs.foldr (fun x z => let i := x%16
     Nat.add (Nat.mul (x >>> 8) (((v i)[(q+1)*(i+(x >>> 4)%16)+h]!)[o]!)) z) 0) 176
-
 def firstOrder (q : ℕ) (w : Fees) (front : Data) : Rows :=
   let next := (Array.range 8).map fun x =>
     swept q (Flow.cells q 7 fun n d _ => candidateCell w x n d)
   let m := mask 79
   Flow.cells q 7 fun a b h =>
     mixedQ m q h (q-a-b-h) (front[scoreSlot false a b a]!) fun i => next[i]!
-
 def firstOffer (q k : ℕ) (books : Array (Data × Data)) (w : Array Fees) : Rows :=
   let orders := if k = 1 then #[0,1] else #[0,1,1,2]
   let rows := orders.mapIdx fun i j => firstOrder q w[i]! (books[j]!).1
@@ -270,12 +222,10 @@ def firstOffer (q k : ℕ) (books : Array (Data × Data)) (w : Array Fees) : Row
     let x := fun i : ℕ => atH rows[i]! a b h
     if k = 1 then down (mask 79) (x 0 + x 1) 1
     else down (mask 79) (x 0 + x 1 + x 2 + x 3) 2
-
 open Lean in
 def fromList {α : Type} (f : Expr → α) : Expr → List α
   | .app (.app _ e) t => f e :: fromList f t
   | _ => []
-
 open Lean in
 def loadNumbers (n : Name) : Elab.Command.CommandElabM Fees := do
   let .defnInfo c ← getConstInfo n | throwError "expected a constant endpoint table"
@@ -283,7 +233,6 @@ def loadNumbers (n : Name) : Elab.Command.CommandElabM Fees := do
     | Expr.lit (.natVal x) => x
     | _ => 0
   return fromList (fromList (fromList (fromList number))) c.value
-
 def lateRun (q k : ℕ) (w : Array Fees) : Lean.Elab.Command.CommandElabM Unit := do
   let books := if k = 1 then #[pairData 8 0,pairData 9 0] else
     #[pairData 8 8,pairData 8 9,pairData 9 9]
@@ -292,16 +241,12 @@ def lateRun (q k : ℕ) (w : Array Fees) : Lean.Elab.Command.CommandElabM Unit :
   for d in [2:7] do
     v := advance q k books v
     Split.proofTable (Lean.Name.mkSimple s!"v{d}") v
-
 elab "lateWaves " q:num k:num "[" names:ident,* "]" : command => do
   let nums ← names.getElems.mapM fun i => loadNumbers i.getId
   lateRun q.getNat k.getNat nums
-
 theorem ignored (w : Fees) (x n d : ℕ) (h : 6 < n+d) : candidateCell w x n d = 0 := by
   rw [candidateCell,if_neg (fun r => h.not_ge r.2.2)]
-
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
-
 -- 2026-12-18, Kasimir. Guest rows for all three separations.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
@@ -309,7 +254,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 lateGuests g1 1
 theorem gg10 : testGuests g1 1 0 = true := by decide +kernel
 theorem gg11 : testGuests g1 1 1 = true := by decide +kernel
@@ -361,13 +305,10 @@ theorem gg4 : ExactGuests g4 4 := by
   · exact gg43
   · exact gg44
   · exact gg45
-
 noncomputable def prepaidTable : Prepared := fun l =>
   if l = 1 then g1 else if l=2 then g2 else g4
-
 theorem prepaid_ok : SubstGuests prepaidTable := ⟨gg1,gg2,gg4⟩
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
-
 -- 2026-12-18, Kasimir. All masked moments for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
@@ -375,7 +316,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 namespace N08D1
 lateCols table 0 8 1
 theorem c0 : testLine table 0 8 1 0 = true := by decide +kernel
@@ -515,7 +455,6 @@ theorem ready1 : Authorize 1 tables1 := ready_one
   ⟨N09D1.ok,N09D2.ok,N09D4.ok⟩
   ⟨N90D1.ok,N90D2.ok,N90D4.ok⟩
 end ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
-
 -- 2026-12-18, Kasimir. All masked moments for one power.
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear
 open Pair54 Pair54.Row.Live High.Cache High.Cache.Paired
@@ -523,7 +462,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 namespace N88D1
 lateCols table 8 8 1
 theorem c0 : testLine table 8 8 1 0 = true := by decide +kernel

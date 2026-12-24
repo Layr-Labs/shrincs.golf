@@ -1,4 +1,3 @@
--- to preserve spare file slots under the 1,000-entry submission limit.
 -- idea/code: hashsmasher420, submission 3d223292 (VM keygen); RC re-encoding: yukonautominer f43c60f9 / hashsmasher420 05b0b374.
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 import ShrincsGolfCandidate.S2795.Machine.Base
@@ -1090,13 +1089,6 @@ set_option Elab.async false
 set_option maxRecDepth 16000
 set_option maxHeartbeats 1600000
 section
-/-!
-# Compressed-Code RV64IM VM Specification for `S = 2,754` Keygen (`S54KgVmSpec.lean`)
-
-Total `emuKeygenImage` size: `3096` B (`150` words = `600` B `vmKgCode` + `2496` B `vmKgData`
-= `2416` B compressed bytecode blob + `80` B `s54KgData`).
-- `MAX_HLEN = 8`, `jumpOrigin = 0x1740`, `VM_DATA_BASE = 0xfff640`, `N_UOPS = 1210`.
--/
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
@@ -1812,7 +1804,6 @@ def uopCmpOp : Nat → Option CmpOp
 def uopCommutative : BinOp → Bool
  | .add | .or | .and | .xor | .mul | .mulhu => true
  | _ => false
-/-- JAL targets use the handler base as a common origin. -/
 def guestPC (idx : Nat) : Word := BitVec.ofNat 64 (4096 + 4 * idx)
 abbrev jumpOrigin : Word := 0x1740#64
 def vmSlot : Reg → Nat
@@ -19360,7 +19351,6 @@ theorem ju_zl : ∀ (d k : Nat) (s : MachineState) {n : Nat},k + d + 1 = n → n
    · have a1 := hx _ List.mem_cons_self
      rw [o2 x (fun r hr => by rw [List.mem_singleton.mp hr];dsimp only at a1 ⊢;omega),mem,if_neg]
      rintro rfl;rw [tn (by omega)] at a1;dsimp only at a1;omega
-/-- The table of entries by left index (ms 149–159), from the last entry to the first. -/
 theorem ju_hl {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ VM_LO)
     (hnx : nx ≤ 6144) (hF : F.length ≤ 11264) (hli : ∀ e ∈ F,e.li < nx) :
     ∀ (m : Nat) (s : MachineState),m ≤ F.length → s.pc = ad MB 149 → s.getReg .x5 = BitVec.ofNat 64 m →

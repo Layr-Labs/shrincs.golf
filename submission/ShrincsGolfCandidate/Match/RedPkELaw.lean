@@ -1,6 +1,5 @@
 -- Modified 2026-12-18 by Kasimir for paired rank labels and clipped word accounting.
 import ShrincsGolfCandidate.Match.PairedGrid
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.RedPkERep
 import ShrincsGolfCandidate.Match.RedPkEDisc

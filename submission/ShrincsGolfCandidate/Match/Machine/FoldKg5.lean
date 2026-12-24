@@ -157,7 +157,6 @@ theorem begin_run5 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the call
   obtain ⟨tgt,_⟩ := kg_checked5 c cl
   have hf : fetch image s = some (.base (.JALR .x4 .x8 148#12)) :=
     (CodeAt.fetch_at call 0 callW5 rfl s (by rw [pc]; simp)).trans rfl
@@ -177,7 +176,6 @@ theorem begin_run5 {tree lf src dst c : Nat} {s : MachineState}
   have addr (a : Nat) : (location .x21 a).eval u2 = BitVec.ofNat 64 (src+24*c+a) := by
     change u2.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the header
   obtain ⟨sym3,ind3⟩ := hdr_checked (plainAt 3 c)
   have st3 := symRun_reloc sym3 ind3 head u2 p2 (by
     simp only [Result.obligs,hdrResult,Oblig.all,Oblig.holds,addr]

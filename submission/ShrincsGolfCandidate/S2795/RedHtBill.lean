@@ -1,31 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedHtMain
 import ShrincsGolfCandidate.S2795.RedBillRep
 set_option debug.skipKernelTC true
-
-/-!
-# The site bill pays for every strike (`RedHtBill.lean`)
-
-`strike_billed`: a strike contains a call that is not honest and is bad (`queryBad`, priced by `query_price`), also for any earlier state of the
-signer; or it is a pair of calls at a doubled node that completes `RepWin`, which the potential `repPot` pays (`repCost`, also in `query_price`).
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
-
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832
-
 variable {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {sc : Ctrs} {Q : Query → Prop}
-
-/-- Calls that anybody can repeat from the signatures: sites with disclosed inputs, the second calls of doubled nodes on the honest first
-answer, and the counter calls of the signed leaves. -/
 inductive HonestCall (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (sc : Ctrs) : Query → Prop
   | site (s : Site) (hd : ∀ u ∈ parents s, Disclosed sd sw u) : HonestCall v sd sw sc (canonicalQuery v s)
   | rep (s : Site) (i : Nat) (hi : i < siteExtra s) (hd : ∀ u ∈ parents s, Disclosed sd sw u) : HonestCall v sd sw sc (siteRepQuery s i (callAns v s i))
   | wots (w : WotsLeaf) (hs : (sw w).isSome) : HonestCall v sd sw sc (signedCall v sc w)
-
 theorem queryTag_wotsCall (w : WotsLeaf) (c : Nat) (a b : Node) : queryTag (wotsQuery w c a b) = TAG_H_WOTS := queryTag_wireHWots _ _ _ _ _ _
-
 theorem not_honest_site {s : Site} {xs : List Node} (hl : xs.length = (parents s).length)
     (hb : ¬ (xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u)) : ¬ HonestCall v sd sw sc (siteQuery s xs) := by
   intro a
@@ -39,7 +23,6 @@ theorem not_honest_site {s : Site} {xs : List Node} (hl : xs.length = (parents s
     have e := congrArg queryTag hq
     rw [queryTag_siteQuery, signedCall, queryTag_wotsCall] at e
     exact absurd e (by decide)
-
 theorem not_honest_rep {s : Site} {i : Nat} {x : BitVec 256} (hi : i < siteExtra s) (hx : x ≠ callAns v s i) :
     ¬ HonestCall v sd sw sc (siteRepQuery s i x) := by
   intro a
@@ -51,7 +34,6 @@ theorem not_honest_rep {s : Site} {i : Nat} {x : BitVec 256} (hi : i < siteExtra
     have e := congrArg queryTag hq
     rw [queryTag_siteRepQuery, signedCall, queryTag_wotsCall] at e
     exact absurd e (by decide)
-
 theorem not_honest_wots {w : WotsLeaf} {c : Nat} {m : Node × Node} (hc : c < 2 ^ 24) (hsc : ∀ w, (sw w).isSome → sc w < 2 ^ 24)
     (hne : wotsQuery w c m.1 m.2 ≠ signedCall v sc w) : ¬ HonestCall v sd sw sc (wotsQuery w c m.1 m.2) := by
   intro a
@@ -68,8 +50,6 @@ theorem not_honest_wots {w : WotsLeaf} {c : Nat} {m : Node × Node} (hc : c < 2 
   | wots w' hs =>
     obtain ⟨rfl, _⟩ := wotsQuery_inj hc (hsc w' hs) hq
     exact hne hq
-
-/-- The signer's search stops at the first counter with its word, so a strike on the honest pair uses a later counter. -/
 theorem IsWotsStrike.later {w : WotsLeaf} {ctr : Nat} (a : IsWotsStrike h v sw sc Q w ctr (msgPair v w))
     (hfirst : ∀ c < sc w, decodeHWotsTarget w.l.val (auth0CarryOf v w) (h (wotsQuery w c (msgPair v w).1 (msgPair v w).2)) ≠ sw w) : sc w < ctr := by
   obtain ⟨ds, e, hd⟩ := a.hit
@@ -77,8 +57,6 @@ theorem IsWotsStrike.later {w : WotsLeaf} {ctr : Nat} (a : IsWotsStrike h v sw s
   · exact absurd (hd.trans e.symm) (hfirst ctr hl)
   · exact absurd (by rw [hl]; rfl) a.other
   · exact hl
-
-/-- **A counter strike is a bad call.** `tgt` holds at least the signed words. -/
 theorem queryBad_of_wots {tgt : Words} {w : Plant} {f : WotsLeaf} {c : Nat} {m : Node × Node} (htgt : ∀ f ds, sw f = some ds → tgt f = some ds)
     (a : IsWotsStrike h w.vals sw sc Q f c m) (sd' : List GoodDigest) (sw' : Words) :
     queryBad tgt sd' sw' (wotsQuery f c m.1 m.2) (h (wotsQuery f c m.1 m.2)) w := by
@@ -100,8 +78,6 @@ theorem queryBad_of_wots {tgt : Words} {w : Plant} {f : WotsLeaf} {c : Nat} {m :
   unfold queryBad
   rw [h1, h2, h3, h4, wotsFrame_wotsQuery]
   exact .inr ⟨ds, htgt f ds e, hd⟩
-
-/-- A completed pair of calls at a doubled node, from wrong inputs. -/
 theorem repWin_of_isStrike {s : Site} {xs : List Node} (a : IsStrike h v sd sw Q s xs) (h1 : siteExtra s = 1) (hx : xs ≠ (parents s).map (labelNode v))
     {checks : List Check} (hans : ∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1) (hck : ∀ q, Q q → ¬ HonestCall v sd sw sc q → ∃ ch ∈ checks, ch.2.2.1 = q) :
     RepWin v (repFirstOf checks) (repMidOf checks) s := by
@@ -147,9 +123,6 @@ theorem repWin_of_isStrike {s : Site} {xs : List Node} (a : IsStrike h v sd sw Q
       unfold midOf
       rw [if_pos (by omega), h1, if_neg hc]; exact hlook
     rw [h1, RepeatCore.endOf, hmid]; rfl
-
-/-- **The bill pays for every strike.** `checks` holds the calls of `Q` that are not honest, with their answers. The bad call is bad at every
-earlier state `sd', sw'` of the signer, so it was bad when it was made. -/
 theorem strike_billed {tgt : Words} {w : Plant} (htgt : ∀ f ds, sw f = some ds → tgt f = some ds) (hsc : ∀ f, (sw f).isSome → sc f < 2 ^ 24)
     {checks : List Check} (hans : ∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1) (hck : ∀ q, Q q → ¬ HonestCall w.vals sd sw sc q → ∃ ch ∈ checks, ch.2.2.1 = q)
     (a : Strike h w.vals sd sw sc Q) :
@@ -176,5 +149,4 @@ theorem strike_billed {tgt : Words} {w : Plant} (htgt : ∀ f ds, sw f = some ds
     refine .inl ⟨_, a.call, ?_, fun sd' sw' _ _ => queryBad_of_wots htgt a sd' sw'⟩
     rw [← hm]
     exact not_honest_wots (Nat.mod_lt _ (by decide)) hsc (by rw [hm]; exact a.other)
-
 end ShrincsGolfCandidate.S2795.Red

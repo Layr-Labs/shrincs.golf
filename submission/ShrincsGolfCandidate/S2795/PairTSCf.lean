@@ -1,8 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairTSCnt
 import ShrincsGolfCandidate.S2795.PairTSProg
 set_option debug.skipKernelTC true
-/-! Coefficients of the other signatures. -/
 set_option maxRecDepth 100000
 set_option Elab.async false
 namespace P512S

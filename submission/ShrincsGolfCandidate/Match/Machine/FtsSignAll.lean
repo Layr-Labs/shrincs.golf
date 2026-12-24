@@ -1,15 +1,7 @@
 -- 2026-12-18, Kasimir. Paired rank dispatch and memory frames adapted from PR 1008, 95b69c39d6fd.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
 set_option debug.skipKernelTC true
-
-/-! # `bgs_sign`: the 15 rounds, with the two buffers swapped after each -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
-
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
     gSlot eEnd eEnd_eq eEnd_le eEnd_succ uLog_mem nCap nOwners_cap)
@@ -20,17 +12,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
 set_option maxHeartbeats 1500000
 variable {im : Image}
-
-
 def Bufs (src dst : Nat) : Prop := src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000
 theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold Bufs at *; omega
-
-/-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : Item) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
   pc : s.pc = Mid.Sign.pc 4
   ro : BookMem s
@@ -41,18 +27,14 @@ structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : Item) (r src dst : 
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
   h22 : s.getReg .x22 = BitVec.ofNat 64 r
-
-/-- Words changed when the edges go to slots `[1 + a, 1 + b)` and the guard to `g` slots from slot 0. -/
 def rdR (a b g sp : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x4500, 0x4540), (0x5c200, 0x5c600), (0xa0000, 0xf0000), (0x40000,0x60000), (sp - 144, sp), (slotA (1 + a), slotA (1 + b)),
     (slotA 0, slotA g)]
-
 theorem rdR_out {a b g sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h1' : n + w < 0x1240 ∨ 0x1260 ≤ n) (h2 : n + w < 0x4500 ∨ 0x4540 ≤ n)
     (h3 : n + w < 0x5c200 ∨ 0x5c600 ≤ n) (h4 : n + w < 0xa0000 ∨ 0xf0000 ≤ n) (hd : n + w < 0x40000 ∨ 0x60000 ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n)
     (h6 : n + w < slotA (1 + a) ∨ slotA (1 + b) ≤ n) (h7 : n + w < slotA 0 ∨ slotA g ≤ n) : ∀ x ∈ rdR a b g sp, n + w < x.1 ∨ x.2 ≤ n := by
   simp only [rdR, List.forall_mem_cons]
   exact ⟨h1, h1', h2, h3, h4, hd, h5, h6, h7, fun _ h => absurd h List.not_mem_nil⟩
-
 def rowK (r : Nat) : Nat :=
   if r = 14 then SG_D else if r = 1 then 1240000 else if 2 ≤ r ∧ r < 14 then 620000 else 32
 def rowB (r : Nat) : Nat :=
@@ -61,9 +43,6 @@ def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Nod
   let seeds ← if r = 14 then ftsSeedsM seed gd.pos.nat else pure []
   let mg ← ftsMergeRowM gd.pos.nat gd.pos.U r tops
   pure (seeds,mg)
-
-/-- The row pass uses the released transform area for the difference row.
-Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat} {tops : List (Node × Node)},
     r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
@@ -73,28 +52,21 @@ def RowRun (im : Image) : Prop :=
       u.pc = pc 51 ∧ u.getReg .x20 = 0 ∧ OwEnv u p.1 gd r src dst tops p.2 ∧
       MemEqOutside [(0x1000,0x1060),(0xb0000,0xf0000),(0x40000,0x60000),stk s 144] s u ∧
       Cost c (rowK r) (rowB r))
-
-/-- Cycles besides the hash calls, steps and compressions of a round. -/
 def rdK (r : Nat) : Nat := nCap r * 11029 + 33 + rowK r
-
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
     (if !(x + 18446744073709551615#64).slt 0#64 then Mid.Sign.pc 4 else pc 85) = (if r = 0 then pc 85 else Mid.Sign.pc 4) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
   subst hx; revert r; decide
-
 def buildRound (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Node)) := do
   let p ← prepareM seed gd r tops
   seqM (buildOwner p.1 gd r tops p.2) (nOwners gd.pos.U r) 0
-
 theorem passBind {s : MachineState} {α β : Type} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β}
     {m₁ m₂ m : Nat} {P : MachineState → α → ExecCost → Prop} {Q : MachineState → β → ExecCost → Prop}
     (h : SimRun im s p m₁ P)
     (hf : ∀ t a c, P t a c → SimRun im t (f a) m₂ (fun u b c' => Q u b (c.add c')))
     (hm : m₁ + m₂ ≤ m) : SimRun im s (p >>= f) m Q :=
   (h.bind fun t a c hp _ => hf t a c hp).conseq hm (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
-
 attribute [local irreducible] seqM ftsMergeRowM
-
 theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat}
     {tops : List (Node × Node)} (h : RdEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : Bufs src dst) :
     SimRun im s (buildRound seed gd r tops) (rdK r)
@@ -158,16 +130,12 @@ theorem oneRound (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {s : MachineSt
       simp [stk]; omega
   · exact cost_mono (cost_add (cost_add (cost_steps (K := 28) hk) cc)
       (cost_add hcost (cost_steps (K := 5) le_rfl))) (by unfold rdK; omega) (by omega)
-
-/-! ### All rounds -/
-
 def rK : Nat → Nat
   | 0 => 0
   | r + 1 => rdK r + rK r
 def rB : Nat → Nat
   | 0 => 0
   | r + 1 => nCap r * ownB r + rowB r + rB r
-
 theorem tops_append {s : MachineState} {dst : Nat} {xs ys : List (Node × Node)}
     (h : TopsAt s dst xs) (g : TopsAt s (dst + 64 * xs.length) ys) :
     TopsAt s dst (xs ++ ys) := by
@@ -180,9 +148,7 @@ theorem tops_append {s : MachineState} {dst : Nat} {xs ys : List (Node × Node)}
     have := g (i-xs.length) (by omega)
     rw [show dst + 64*xs.length + 64*(i-xs.length) = dst + 64*i by omega] at this
     exact this
-
 abbrev OwnerOut := List (Node × Node) × Node × List Node
-
 theorem tops_flat {s : MachineState} {dst r : Nat} (os : List OwnerOut)
     (h : ∀ i < os.length, (os.getD i ([],0,[])).1.length = ownerPairs r ∧
       TopsAt s (ownerBase dst r i) (os.getD i ([],0,[])).1) :
@@ -200,23 +166,18 @@ theorem tops_flat {s : MachineState} {dst r : Nat} (os : List OwnerOut)
       exact hh
     rw [List.flatMap_cons]
     exact ⟨by rw [List.length_append,len,hl,List.length_cons,Nat.mul_succ]; omega,tops_append ht tail⟩
-
 theorem rounds_bound :
     rB 15 ≤ BG_BASE ∧ rK 15 + 1000000 ≤ 90000000 + SG_D := by
   decide +kernel
-
 theorem getD_app_l {l r : List Node} {i : Nat} (h : i < l.length) : (l ++ r).getD i 0 = l.getD i 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
 theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).getD i 0 = r.getD (i - l.length) 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right h]
-
-/-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : Item) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   t.pc = pc 85 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = 8 * gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ t.getReg .x2 = s.getReg .x2 ∧
   MemEqOutside (rdR 0 (eEnd n) (gSlot (n - 1)) (s.getReg .x2).toNat) s t ∧ (n = 15 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
   OwnerDigs t gd 0 (gd.owner 0) ∧ o.2.2.length = eEnd n - 3 ∧ ∀ i < eEnd n - 3, NodeAt t (BitVec.ofNat 64 (slotA (4 + i))) (o.2.2.getD i 0)
-
 theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVec 128} {gd : Item} :
     ∀ (r : Nat), r < 15 → ∀ (s : MachineState) (src dst : Nat) (tops : List (Node × Node)), RdEnv s seed gd r src dst tops → Bufs src dst →
     SimRun im s (signRounds seed gd (r + 1) tops) (rK (r + 1)) (fun t o c => RdOut s t gd 0xc0000 (r + 1) o ∧ Cost c (rK (r + 1)) (rB (r + 1))) := by
@@ -304,10 +265,6 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
         have := g5 (i - (eEnd (r + 1) - 3)) (by omega)
         rw [← eEnd_eq (r + 1) hr, show 1 + eEnd (r + 1) + (i - (eEnd (r + 1) - 3)) = 4 + i by omega] at this
         exact node_frame m2 (by unfold slotA; omega) (slot (4 + i) (by omega) (Or.inr (by omega))) this
-
-
-/-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
-are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
   pos : t.pc = 0x6174
   stack : t.getReg .x2 = 0xfa0000
@@ -321,10 +278,8 @@ structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
   digits : OwnerDigs t gd 0 (gd.owner 0)
   size : o.2.2.length = 43
   edges : ∀ i < 43, NodeAt t (W (slotA (4+i))) (o.2.2.getD i 0)
-
 theorem charges : 4 + rK 15 + 1 = 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
-
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
     {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x54bc)
     (ro : BookMem s) (dig : DigMem s gd) (sd : SkSeedInMem s seed) :
@@ -348,5 +303,4 @@ theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
     have := charges.1
     change k.cycles ≤ 130 * k.blocks + rK 15 at cy
     omega
-
 end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.Match.SkelCodec
 set_option debug.skipKernelTC true
@@ -162,7 +161,6 @@ theorem htCoefM_eq (seed : BitVec 128) (l : Fin 4) (tree : Fin (2^64)) :
     htCoefM seed l tree = (do
       let as ← seqM (fun i => hQuery (htCoefQuery l tree i seed)) (htCalls l) 0
       pure (coefsOf (htCoefs l) (joinAns as))) := rfl
--- Retained for the legacy machine statements while FoldRun migrates.
 def htChainM (l tree lf ch : Nat) : Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd
   | st, steps + 1, nd => do

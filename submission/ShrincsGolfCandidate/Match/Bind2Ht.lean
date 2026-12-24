@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.PairedView
 -- Modified 2026-12-18 by Kasimir for the paired first-layer row and cover test.
 import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.RedPlantUp
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54F.Bind
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.Bind
@@ -337,21 +336,17 @@ theorem layer_back2 (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ l tree lf ds, sw l
   rw [PairedVerify.NewRow.restM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind] at ho
   simp only [evalWithAnswerFn_hQuery] at hw ho
   obtain ⟨w1, w3, w4, w5⟩ := hw
-  -- the path
   obtain ⟨t1, t2⟩ := top_back hn p sg authTop hl w5 ho hg
   have hp2 : ∀ j, leafIdx l (p.leafAt l) / 2 / 2 ^ j = leafIdx l (p.leafAt l) / 2 ^ (j + 1) := fun j => by rw [Nat.div_div_eq_div_mul, ← pow_succ']
   obtain ⟨c1, c2⟩ := climb_back2 (f := v.nd l (htTree l p.nat)) _ _ _ _ _ (fun j hj a b hq hit => by
     by_contra hb
     exact hn (.node l p j _ _ a b hl hj rfl (hp2 (j + 1)) hq hit hb)) w4 (by rw [hH, hp2]; exact t1)
   rw [t1] at t2
-  -- The leaf pair is joined at step zero.
   obtain ⟨n1, n2⟩ : _ ∧ _ := by
     by_contra hb
     exact hn (.low l p _ _ hl w3 c1 hb)
   obtain ⟨hleaf, e0⟩ := order_back (f := fun i x => x = v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) i) n1 n2
-  -- the chains
   obtain ⟨hnon, hsw, hch⟩ := leaf_back hn hv ⟨l,hl⟩ p hds hr (non_lt he (by omega)) w1 hleaf
-  -- the sibling leaf and the counter
   have hst := auth0Strip_join hc hj
   have e0 : a0 = v.auth0 p l := e0
   rw [e0] at hst

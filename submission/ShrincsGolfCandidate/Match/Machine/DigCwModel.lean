@@ -1,34 +1,22 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWPlain
 set_option debug.skipKernelTC true
-
-/-! # Four-byte weighted rank entries of the survive verifier -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Dig
-
-/-- Legacy data byte used by the signer's packer. -/
 def rob (a : Nat) : Nat := (roWords.getD (a / 8) 0).toNat / 2 ^ (8 * (a % 8)) % 256
-
 end ShrincsGolfCandidate.S2769.Machine.Dig
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
-/-- The narrow round-one case uses the synthetic book on lanes zero through two. -/
 def rankBase (U ow r : Nat) : Nat :=
   if r = 0 then RO_F_R0 else if r = 1 then
     if U = 16 then (if CodeW.lane1 ow < 3 then RO_F_R1_SYN else RO_F_R1_RAW) else RO_F_R1_WIDE
   else if r = 14 then RO_F_R14 else RO_F_MID
-
 theorem rankBase_bounds (U ow r : Nat) :
     rankBase U ow r % 8 = 0 ∧ RO_F_MID ≤ rankBase U ow r ∧ rankBase U ow r + 2048 ≤ RO_TOP_LIMIT := by
   unfold rankBase
   split_ifs <;> decide
-
 theorem DataAt.byte {s : MachineState} {bs : List Byte} {base : Nat}
     (h : DataAt bs base s) (ha : base % 8 = 0) {i : Nat} (hi : i < bs.length)
     (hu : base + i < 2^64) :
@@ -39,7 +27,6 @@ theorem DataAt.byte {s : MachineState} {bs : List Byte} {base : Nat}
   rw [he, Nat.div_add_mod, bv_ofNat_add, h _ (by omega), extractByte_bytesToWordLE _ _ (by omega),
     List.getElem?_take, if_pos (by omega), List.getElem?_drop, Nat.div_add_mod] at heq
   exact heq
-
 private theorem rankRows_byte (ws : List (List Nat)) {k j : Nat} (hk : k < ws.length) (hj : j < 4) :
     (ws.flatMap rankRow)[4*k+j]? = some (BitVec.ofNat 8 ((ws.getD k []).getD j 0)) := by
   induction ws generalizing k with
@@ -54,7 +41,6 @@ private theorem rankRows_byte (ws : List (List Nat)) {k j : Nat} (hk : k < ws.le
     | succ k =>
       rw [List.getElem?_append_right (by omega), len, show 4*(k+1)+j-4 = 4*k+j by omega]
       exact ih (by simp at hk; omega)
-
 theorem rankTable_byte (U ow r k j : Nat) (hr : r < 15) (hk : k < CodeW.roundN r) (hj : j < 4) :
     (rankTable U ow r)[4*k+j]? = some (BitVec.ofNat 8 ((CodeW.digitsAt U ow r k).getD j 0)) := by
   have hn := (CodeW.wordsAt_ok U ow r hr).1
@@ -62,7 +48,6 @@ theorem rankTable_byte (U ow r k j : Nat) (hr : r < 15) (hk : k < CodeW.roundN r
     simp [List.length_flatMap, rankRow, List.sum_replicate, hn, Nat.mul_comm]
   rw [rankTable, List.getElem?_append_left (by omega)]
   exact rankRows_byte _ (by omega) hj
-
 theorem rankTable_mem (U ow r : Nat) (hr : r < 15) :
     (rankBase U ow r, rankTable U ow r) ∈ dataSections := by
   have zero : (RO_F_R0, rankTable 16 0 0) ∈ dataSections := List.mem_of_getElem? (i := 15) rfl
@@ -88,7 +73,6 @@ theorem rankTable_mem (U ow r : Nat) (hr : r < 15) :
     rfl
   simp only [rankBase, if_neg h0, if_neg h1, if_neg he, rankTable, hw, if_neg (by omega : ¬r < 2)]
   exact mid
-
 theorem rankDigit_lt (U ow r k j : Nat) (hr : r < 15) (hk : k < CodeW.roundN r) :
     (CodeW.digitsAt U ow r k).getD j 0 < 256 := by
   obtain ⟨len, h⟩ := CodeW.wordsAt_ok U ow r hr
@@ -105,7 +89,6 @@ theorem rankDigit_lt (U ow r k j : Nat) (hr : r < 15) (hk : k < CodeW.roundN r) 
     exact hc _ (List.getElem_mem _)
   · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
     decide
-
 theorem RodataAt.rankDigit {s : MachineState} (h : RodataAt s) (U ow r k j : Nat)
     (hr : r < 15) (hk : k < CodeW.roundN r) (hj : j < 4) :
     (s.getByte (BitVec.ofNat 64 (rankBase U ow r + (4*k+j)))).zeroExtend 64 =
@@ -122,5 +105,4 @@ theorem RodataAt.rankDigit {s : MachineState} (h : RodataAt s) (U ow r k j : Nat
   have hl := rankDigit_lt U ow r k j hr hk
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
-
 end ShrincsGolfCandidate.S2769.Machine.Survive

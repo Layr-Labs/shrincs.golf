@@ -1,41 +1,19 @@
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the rank part is PR 996's (`RankBoot.sgCompact` at 0xfffb20); the install runs the entry words of the generator in place, its loop appended at 0x7810 and the tail unpacker (`sg_install_split`, 24,369 steps for 22,699): synthSteps 172,428 -> 174,098.
 -- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 (Yukon, two unpack passes): restore starts after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520.
 import ShrincsGolfCandidate.Match.Machine.DpJoin
 import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 set_option debug.skipKernelTC true
-
-/-! # Restore the signer suffix before installing the transform tables -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
-
 variable {im : Image} {s t : MachineState} {pre : List Byte}
-
 abbrev synthSteps := 174098
-
-/-- Both scratch and reconstructed data are below the unchanged tail.
-The original last eight bytes of the padded NTT table remain zero. -/
 theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
     (end0 : DataAt RankBoot.sgCompact 0xfffb20 s) (size : pre.length = 4896)
@@ -77,5 +55,4 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
   have a := joinData saved fin (by rw [List.length_append,len,table_bytes])
     (by rw [List.length_append,len,table_bytes])
   exact ⟨_,((su.trans uv).trans vw).trans wt,rfl,rfl,(wf _ (by simp [W])).trans padOk,a,frame⟩
-
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

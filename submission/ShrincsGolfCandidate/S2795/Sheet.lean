@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolf
 import ShrincsGolfCandidate.S2795.Targets
 import ShrincsGolfCandidate.S2795.Layers
@@ -128,5 +127,4 @@ def half : ℚ := c*((npos 2 * 128 : Nat) * ((LD*36 : Nat)/(Zm*1024 : ℚ))^8 + 
 def fire : ℚ := 1/10^4/2^127
 def sl : ℚ := 2/2^367 + 3/2^160 + 1/2^145
 def perQ : ℚ := 1/(2^127*(1+5/2^24))
--- The closing sums of 2,790 (`security_main`, `security`, `weak`) are gone: with the tables of the 47-word code the first two are false. The new ones are in `Match/NumSec.lean`.
 end ShrincsGolfCandidate.S2795.Sheet

@@ -1,27 +1,17 @@
 -- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
 -- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
--- implementation with explicit machine states and instruction bounds.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.Machine.DigCwModel
 import ShrincsGolfCandidate.S2795.Machine.FieldRunCoef
 set_option debug.skipKernelTC true
-
-/-! # Shared register and byte-load lemmas for the digest decoder -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Dig
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.FieldRun
-
 set_option maxRecDepth 8000
-
 theorem rob_lt (a : Nat) : rob a < 256 := Nat.mod_lt _ (by decide)
-
-/-- A byte of the data section. -/
 theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : (s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a) := by
   have hk : RODATA_LO = 0xfffa70 := rfl
   have e1 : (BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO := by rw [wof]; omega
@@ -32,8 +22,6 @@ theorem ro_byte {s : MachineState} (h : RodataAt s) {a : Nat} (ha : a < 1424) : 
   rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
     BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
   omega
-
-/-- `lbu` from the data section. -/
 theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt image p code) (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
     {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx))
     (hro : RodataAt s) {a : Nat} (ha : a < 1424) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
@@ -49,8 +37,6 @@ theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt
     exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
   · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
   · simp
-
-/-- A block without obligations, stores and branches: only the values matter. -/
 theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hobl : res.st.obl = []) (hmem : res.st.mem = [])
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) :
@@ -58,38 +44,26 @@ theorem plain_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {re
       (∀ clob, regFilePreserved clob res.st.regs = true → RegsPreserved clob s t) ∧ ∀ m, t.getMem m = s.getMem m :=
   ⟨_, symRun_reloc hrun hind (hs ▸ CodeAt.sub hc idx len hlen) s hpc (by rw [Result.obligs, hobl]; trivial), fun r => SymState.toState_getReg .., rfl,
     fun _ h => SymState.regsPreserved h s _,    SymState.memEq_of_nil hmem s _⟩
-
 theorem bv_ult_nat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : (BitVec.ofNat 64 a).ult (BitVec.ofNat 64 b) = decide (a < b) := by
   rw [bv_ult_eq, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
-
 end ShrincsGolfCandidate.S2769.Machine.Dig
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8192
-
-/-- The round-one cap row immediately precedes the selected rank table. -/
 def rankCap (U ow : Nat) : Nat := rankBase U ow 1 - 16
-
-/-- The caller starts with the default row. Round one replaces it with the row
-selected by the width and owner lane, even when the caps happen to agree. -/
 def roundCap (U ow r : Nat) : Nat :=
   if r = 1 then rankCap U ow else RO_F_ROUNDS + 8*r
-
 def roundField (U ow r j : Nat) : Nat :=
   if j < 4 then CodeW.capAt U ow r j
   else if j = 4 then (CodeW.capsAt U ow r).length
   else if j = 5 ∧ r = 1 then 9
   else if j = 7 then 1 + S2795.Scheme.ftsEdgeOff r else 0
-
 private def capBytes (U ow r : Nat) :=
   (List.range 8).map (fun j => BitVec.ofNat 8 (roundField U ow r j))
-
 private theorem cap_section (U ow r : Nat) (hr : r < 15) :
     ∃ b bs i, (b,bs) ∈ dataSections ∧ b % 8 = 0 ∧ roundCap U ow r = b + i ∧
       b + i + 8 ≤ 2^64 ∧ (bs.drop i).take 8 = capBytes U ow r := by
@@ -116,9 +90,6 @@ private theorem cap_section (U ow r : Nat) (hr : r < 15) :
     omega
   · simp only [capBytes, roundField, CodeW.capAt, CodeW.capsAt, if_neg h]
     interval_cases r <;> first | contradiction | decide +kernel
-
-/-- All four digit caps, the digit count (including the last guard), and the
-first chain index are available to the verifier as unsigned byte loads. -/
 theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Nat)
     (hr : r < 15) (hj : j < 8) :
     (s.getByte (BitVec.ofNat 64 (roundCap U ow r + j))).zeroExtend 64 =
@@ -147,27 +118,21 @@ theorem RodataAt.roundCapByte {s : MachineState} (h : RodataAt s) (U ow r j : Na
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
-
 end ShrincsGolfCandidate.S2769.Machine.Survive
-
 -- 2026-12-18, Kasimir. Use one 9-bit middle index in the rank slot.
 -- The four-byte row proof follows DigCwModel in PR 1008, 95b69c39d6fd
 -- (PiHiker from matejbester PR 974). All four loads per owner are unchanged.
-
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base
 open PairedVerify
 open Survive (DataAt rankRow)
-
 def bookBase : Nat := 0xfe9cc0
 def rows : List (List Nat) := books.table 8 ++ books.table 9
 def dataBytes : List Byte := rows.flatMap rankRow
 def extension := dataBytes ++ WDp.Dual.tables ++ List.replicate 1032 (0#8)
-
 theorem rows_len : rows.length = 512 := by
   rw [rows,List.length_append,books.eight.1,books.nine.1]
-
 private theorem bytes_len' (xs : List (List Nat)) :
     (xs.flatMap rankRow).length = xs.length * 4 := by
   induction xs with
@@ -176,19 +141,15 @@ private theorem bytes_len' (xs : List (List Nat)) :
     have h : (rankRow d).length = 4 := by simp [rankRow]
     rw [List.flatMap_cons, List.length_append,h,ih,List.length_cons]
     omega
-
 theorem bytes_len : dataBytes.length = 2048 := by
   rw [dataBytes,bytes_len',rows_len]
-
 private theorem ext_len (a b : List Byte) (ha : a.length = 2048) (hb : b.length = 32936) :
     (a ++ b ++ List.replicate 1032 (0#8)).length = 36016 := by
   rw [List.length_append,List.length_append,List.length_replicate,ha,hb]
-
 theorem size : extension.length = 36016 ∧ extension.length ≤ 60640 ∧
     bookBase + 2048 = WDp.Dual.metaBase ∧ bookBase + extension.length = 0xff2970 := by
   have he : extension.length = 36016 := ext_len _ _ bytes_len WDp.Dual.lengths.2.1
   rw [he]; decide
-
 private theorem split_data (a b : List Byte) (ha : a.length = 2048) (hb : b.length = 32936)
     {s : MachineState} (h : DataAt (a ++ b ++ List.replicate 1032 (0#8)) bookBase s) :
     DataAt a bookBase s ∧ DataAt b WDp.Dual.metaBase s := by
@@ -197,25 +158,20 @@ private theorem split_data (a b : List Byte) (ha : a.length = 2048) (hb : b.leng
   have d := WDp.Dual.split_loaded (a := a) (b := b) e.1 (by rw [ha])
   rw [ha, size.2.2.1] at d
   exact d
-
 theorem loaded {s : MachineState} (h : DataAt extension bookBase s) :
     DataAt dataBytes bookBase s ∧ DataAt WDp.Dual.tables WDp.Dual.metaBase s :=
   split_data _ _ bytes_len WDp.Dual.lengths.2.1 h
-
 def slot (g : Item) (r : Nat) :=
   (weight g.c r - 8) * 256 + (midRank g.c r).val
-
 theorem eight_nine (g : Item) (r : Nat) (hr : 2 ≤ r ∧ r < 14) :
     weight g.c r = 8 ∨ weight g.c r = 9 := by
   rw [weight,if_pos hr, CodeW.Paired.energy]
   split <;> omega
-
 theorem slot_lt (g : Item) (r : Nat) (hr : 2 ≤ r ∧ r < 14) :
     slot g r < 512 := by
   have := eight_nine g r hr
   unfold slot
   omega
-
 private theorem row_at (f : Nat → List (List Nat)) (h : (f 8).length = 256)
     (k : Fin 256) (e : Nat) (he : e = 8 ∨ e = 9) :
     (f 8 ++ f 9).getD ((e-8)*256+k.val) [] = (f e).getD k.val [] := by
@@ -223,12 +179,10 @@ private theorem row_at (f : Nat → List (List Nat)) (h : (f 8).length = 256)
   · rw [List.getD_append _ _ _ _ (by omega), show (8-8)*256+k.val = k.val by omega]
   · rw [List.getD_append_right _ _ _ _ (by omega),h,
       show (9-8)*256+k.val-256 = k.val by omega]
-
 theorem slot_row (g : Item) (r : Nat) (hr : 2 ≤ r ∧ r < 14) :
     rows.getD (slot g r) [] = digits books g r := by
   rw [digits,if_pos hr]
   exact row_at books.table books.eight.1 _ _ (eight_nine g r hr)
-
 private theorem rankRows_byte (ws : List (List Nat)) {k j : Nat} (hk : k < ws.length) (hj : j < 4) :
     (ws.flatMap rankRow)[4*k+j]? = some (BitVec.ofNat 8 ((ws.getD k []).getD j 0)) := by
   induction ws generalizing k with
@@ -243,9 +197,7 @@ private theorem rankRows_byte (ws : List (List Nat)) {k j : Nat} (hk : k < ws.le
     | succ k =>
       rw [List.getElem?_append_right (by omega), len, show 4*(k+1)+j-4 = 4*k+j by omega]
       exact ih (by simp at hk; omega)
-
 theorem value_lt : ∀ a ∈ rows, ∀ j < 4, a.getD j 0 < 256 := by decide +kernel
-
 theorem byte {s : MachineState} (h : DataAt dataBytes bookBase s) (k j : Nat)
     (hk : k < 512) (hj : j < 4) :
     (s.getByte (BitVec.ofNat 64 (bookBase + (4*k+j)))).zeroExtend 64 =
@@ -260,15 +212,12 @@ theorem byte {s : MachineState} (h : DataAt dataBytes bookBase s) (k j : Nat)
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
-
 theorem lookup {s : MachineState} (h : DataAt dataBytes bookBase s)
     (g : Item) (r : Nat) (hr : 2 ≤ r ∧ r < 14) (j : Nat) (hj : j < 4) :
     (s.getByte (BitVec.ofNat 64 (bookBase + (4*slot g r+j)))).zeroExtend 64 =
       BitVec.ofNat 64 ((digits books g r).getD j 0) := by
   rw [byte h _ j (slot_lt g r hr) hj,slot_row g r hr]
-
 end ShrincsGolfCandidate.S2769.Machine.Mid
-
 -- 2026-12-18, Kasimir. Rank slots and address selection shared by both programs.
 -- Modified from Dig, DigCwModel and FtsOwnerSpec from PR 1008, 95b69c39d6fd
 -- (PiHiker from matejbester PR 974). Only paired middle ranks use the added data.
@@ -279,11 +228,9 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open PairedVerify
 open Survive (DataAt RO_F_R0 RO_F_R1_SYN RO_F_R1_RAW RO_F_R1_WIDE RO_F_R14)
-
 structure BookMem (s : MachineState) : Prop where
   edge : Survive.RodataAt s
   mid : DataAt dataBytes bookBase s
-
 def index (gd : Item) (r : Nat) :=
   if 2 ≤ r ∧ r < 14 then slot gd r else edgeRank gd.c r
 def width (r : Nat) := if 2 ≤ r ∧ r < 14 then 512 else CodeW.roundN r
@@ -293,23 +240,19 @@ def ptr (U ow r : Nat) :=
   if r = 0 then RO_F_R0 else if r = 1 then
     if U = 16 then (if CodeW.lane1 ow < 3 then RO_F_R1_SYN else RO_F_R1_RAW) else RO_F_R1_WIDE
   else if r = 14 then RO_F_R14 else bookBase
-
 theorem ptr_bounds (U ow r : Nat) :
     0x1260 ≤ ptr U ow r ∧ ptr U ow r + 2048 ≤ MEMORY_BYTES := by
   unfold ptr
   split_ifs <;> decide
-
 theorem index_lt (gd : Item) (r : Nat) : index gd r < width r := by
   by_cases h : 2 ≤ r ∧ r < 14
   · rw [index,width,if_pos h,if_pos h]; exact slot_lt gd r h
   rw [index,width,if_neg h,if_neg h]
   unfold edgeRank CodeW.roundN
   split_ifs <;> omega
-
 theorem width_le (r : Nat) : width r ≤ 512 := by
   unfold width CodeW.roundN
   split_ifs <;> decide
-
 theorem BookMem.load {s : MachineState} (mem : BookMem s)
     (U ow r k j : Nat) (hr : r < 15) (hk : k < width r) (hj : j < 4) :
     (s.getByte (BitVec.ofNat 64 (ptr U ow r + (4*k+j)))).zeroExtend 64 =
@@ -324,20 +267,16 @@ theorem BookMem.load {s : MachineState} (mem : BookMem s)
     rcases (show r = 0 ∨ r = 1 ∨ r = 14 by omega) with rfl|rfl|rfl <;> rfl
   rw [row,if_neg h,hp]
   exact mem.edge.rankDigit U ow r k j hr hk hj
-
 def ownerDigits (gd : Item) (r ow : Nat) := atOwner gd.pos.U ow gd.c r
-
 theorem index_owner (gd : Item) (r ow : Nat) :
     row gd.pos.U ow r (index gd r) = ownerDigits gd r ow := by
   by_cases h : 2 ≤ r ∧ r < 14
   · rw [row,index,if_pos h,if_pos h,slot_row gd r h,digits,if_pos h,
       ownerDigits,atOwner,if_pos h]
   rw [row,index,if_neg h,if_neg h,ownerDigits,atOwner,if_neg h]; rfl
-
 theorem index_digits (gd : Item) (r : Nat) :
     row gd.pos.U (gd.owner r) r (index gd r) = digits books gd r :=
   index_owner gd r _
-
 structure DigMem (s : MachineState) (gd : Item) : Prop where
   pos : s.getMem ADDR_POS = BitVec.ofNat 64 gd.pos.nat
   leaf : ∀ l < 4, s.getMem (ADDR_POS + BitVec.ofNat 64 (8 + 8 * l)) = BitVec.ofNat 64 (gd.pos.leafAt l)
@@ -346,14 +285,11 @@ structure DigMem (s : MachineState) (gd : Item) : Prop where
   leaves : ∀ r < 15, s.getMem (ADDR_LEAVES + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.ch.leaf r)
   owners : ∀ r < 15, s.getMem (ADDR_OWNERS + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.owner r)
   words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (index gd r.val)
-
 def OwnerDigs (s : MachineState) (gd : Item) (r ow : Nat) : Prop :=
   ∀ d < (ownerDigits gd r ow).length,
     s.getMem (ADDR_BGS_DIGS + BitVec.ofNat 64 (8*d)) =
       BitVec.ofNat 64 ((ownerDigits gd r ow).getD d 0)
-
 end ShrincsGolfCandidate.S2769.Machine.Mid
-
 -- 2026-12-18, Kasimir. Point the verifier at the paired books and
 -- dispatch all 15 rounds using the shared rank slot. Based on DigCw in
 -- PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
@@ -365,10 +301,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8192
-
-/-- Dispatch to a weighted codebook, save the round-one cap pointer and emit four digits. -/
 def rankCode : List (BitVec 32) := [
   0x02048c63#32, 0x00100293#32, 0x02549263#32, 0x000012b7#32, 0x1182b303#32, 0x00400293#32, 0x04531e63#32,
   0x005b5313#32, 0x00333313#32, 0x02031c63#32, 0x01c0006f#32, 0x00e00293#32, 0x04548e63#32, 0x0640006f#32,
@@ -378,17 +311,12 @@ def rankCode : List (BitVec 32) := [
   0x00ffd337#32, 0x38030313#32, 0x0100006f#32, 0x00fea337#32, 0xcc030313#32, 0x0040006f#32, 0x00259593#32,
   0x00b30333#32, 0x00034283#32, 0x00563023#32, 0x00134283#32, 0x00563423#32, 0x00234283#32, 0x00563823#32,
   0x00334283#32, 0x00563c23#32, 0x00008067#32]
-
-
 abbrev At (im : Image) := CodeAt im VF_PC_rank_lookup rankCode
 variable {im : Image}
-
 private def rankPC (i : Nat) := VF_PC_rank_lookup + BitVec.ofNat 64 (4*i)
 private def rankCut (i n : Nat) := (rankCode.drop i).take n
-
 private theorem rank_code (site : At im) (i n : Nat) (h : i+n ≤ 52) :
     CodeAt im (rankPC i) (rankCut i n) := CodeAt.sub site i n h
-
 shrincs_block rankB0 := symRun {} (rankCut 0 1) (rankPC 0) 1
 shrincs_block rankB1 := symRun {} (rankCut 1 2) (rankPC 1) 2
 shrincs_block rankB3 := symRun {} (rankCut 3 4) (rankPC 3) 4
@@ -403,12 +331,9 @@ shrincs_block rankB29 := symRun {} (rankCut 29 6) (rankPC 29) 6
 shrincs_block rankB35 := symRun {} (rankCut 35 3) (rankPC 35) 3
 shrincs_block rankB38 := symRun {} (rankCut 38 3) (rankPC 38) 3
 shrincs_block rankB41 := symRun {} (rankCut 41 2) (rankPC 41) 2
-
 def rankClob : List Reg := [.x5,.x6,.x11]
-
 private theorem rankPC_next (i : Nat) : rankPC (i+1) = rankPC i + 4#64 := by
   rw [rankPC, rankPC, Nat.mul_add, BitVec.ofNat_add, BitVec.add_assoc]
-
 private theorem emit_load (site : At im) {s : MachineState} {j : Nat} (hj : j < 4)
     (hp : s.pc = rankPC (43+2*j)) (ha : (s.getReg .x6).toNat + j < MEMORY_BYTES) :
     Steps im s 1 1
@@ -427,7 +352,6 @@ private theorem emit_load (site : At im) {s : MachineState} {j : Nat} (hj : j < 
   have st := Steps.of_lbu hf hv
   rw [he, hp, ← rankPC_next, show 43+2*j+1 = 44+2*j by omega] at st
   exact st
-
 private theorem emit_store (site : At im) {s : MachineState} {j : Nat} (hj : j < 4)
     (hp : s.pc = rankPC (44+2*j)) (ha : s.getReg .x12 = ADDR_BGS_DIGS) :
     Steps im s 1 1
@@ -444,7 +368,6 @@ private theorem emit_store (site : At im) {s : MachineState} {j : Nat} (hj : j <
   rw [show 43+2*(j+1) = 44+2*j+1 by omega, rankPC_next, ← hp, ← he]
   simp only [ordinaryStep, if_pos hv]
   rfl
-
 private theorem emit_loop (site : At im) {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk : k < width r)
     (hp : s.pc = rankPC 43) (h6 : s.getReg .x6 = BitVec.ofNat 64 (ptr U ow r + 4*k))
     (h12 : s.getReg .x12 = ADDR_BGS_DIGS) (hro : BookMem s) :
@@ -502,7 +425,6 @@ private theorem emit_loop (site : At im) {s : MachineState} (U ow r k : Nat) (hr
         have := congrArg BitVec.toNat eq
         rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this
         omega
-
 private theorem emit_word (site : At im) {s : MachineState} (U ow r k : Nat) (hr : r < 15) (hk : k < width r)
     (hp : s.pc = rankPC 41) (h6 : s.getReg .x6 = BitVec.ofNat 64 (ptr U ow r))
     (h11 : s.getReg .x11 = BitVec.ofNat 64 k) (h12 : s.getReg .x12 = ADDR_BGS_DIGS)
@@ -528,18 +450,14 @@ private theorem emit_word (site : At im) {s : MachineState} (U ow r k : Nat) (hr
     have hj4 : j < 4 := by unfold ShrincsGolfCandidate.S2795.caps at hj; split_ifs at hj <;> simp at hj <;> omega
     rw [show ADDR_BGS_DIGS = BitVec.ofNat 64 0x1240 from rfl, bv_ofNat_add]
     exact digits j hj4
-
 private def rankChoice (U ow r : Nat) :=
   if r = 0 then 14 else if r = 1 then
     if U = 16 then (if CodeW.lane1 ow < 3 then 23 else 17) else 29
   else if r = 14 then 35 else 38
-
 private def selectClob : List Reg := [.x5,.x6]
-
 private theorem rank_eq {x y : Nat} (hx : x < 2^64) (hy : y < 2^64) :
     BitVec.ofNat 64 x = BitVec.ofNat 64 y ↔ x = y := by
   rw [← BitVec.toNat_inj, bv_ofNat_toNat_of_lt hx, bv_ofNat_toNat_of_lt hy]
-
 private theorem rank_select (site : At im) (s : MachineState) (u ow r : Nat) (hr : r < 15) (hu : 4 ≤ u ∧ u ≤ 6)
     (ho : ow < CodeW.nOwners (2^u) r) (hp : s.pc = VF_PC_rank_lookup)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h22 : s.getReg .x22 = BitVec.ofNat 64 ow)
@@ -623,7 +541,6 @@ private theorem rank_select (site : At im) (s : MachineState) (u ow r : Nat) (hr
     simp [Result.obligs, rankB13.res, Oblig.all])
   exact ⟨_, 6, by decide, ((ha.trans hb).trans hc).trans hd, rfl,
     rc.trans (SymState.regsPreserved (clob := selectClob) rfl c _) (fun _ h => h) (fun _ h => h), rfl⟩
-
 private theorem rank_load (site : At im) (s : MachineState) (U ow r : Nat)
     (hp : s.pc = rankPC (rankChoice U ow r))
     (hv : accessValid (s.getReg .x2 + 104#64) 8 = true) :
@@ -665,9 +582,6 @@ private theorem rank_load (site : At im) (s : MachineState) (U ow r : Nat)
     have h := symRun_sound rankB38 (rank_code site 38 3 (by decide)) s hp (by
       simp [Result.obligs, rankB38.res, Oblig.all])
     exact ⟨_, 3, by decide, h, rfl, SymState.regsPreserved rfl s _, rfl, fun _ => rfl⟩
-
-/-- The selected four-byte entry expands to four words. Only round one overwrites
-the cap pointer that the caller saved at sp+104. -/
 theorem rankLookup_spec (site : At im) (s : MachineState) (u ow r k : Nat) (hr : r < 15) (hu : 4 ≤ u ∧ u ≤ 6)
     (ho : ow < CodeW.nOwners (2^u) r) (hk : k < width r)
     (hp : s.pc = VF_PC_rank_lookup) (hro : BookMem s)
@@ -736,10 +650,6 @@ theorem rankLookup_spec (site : At im) (s : MachineState) (u ow r k : Nat) (hr :
       change 0x1260 ≤ a
       unfold a; omega), read]
     simp
-
-/-- Calling convention at the few-time verifier's lookup, after loading the
-owner and weighted rank from the digest. The saved row is valid for every
-round after the call, including the last round's guard digit. -/
 theorem rankLookup_digest (site : At im) (s : MachineState) (gd : Item) (r : Fin 15)
     (hp : s.pc = VF_PC_rank_lookup) (hro : BookMem s)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 r.val)
@@ -772,5 +682,4 @@ theorem rankLookup_digest (site : At im) (s : MachineState) (gd : Item) (r : Fin
     split_ifs with h
     · rfl
     · exact hsaved h
-
 end ShrincsGolfCandidate.S2769.Machine.Mid.Verify

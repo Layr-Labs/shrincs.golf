@@ -1,12 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentBounds60
 set_option debug.skipKernelTC true
-
-/-! Second-moment survival bound for the six tilted roots. -/
 namespace ShrincsGolfCandidate.Match.Cost
 open Finset BigOperators
 noncomputable section
-
 private theorem taylor {x a : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 1) (ha : 0 ≤ a)
     (ha' : a ≤ 1) (n : ℕ) :
     x ^ n ≤ a ^ n + n * a ^ (n-1) * (x-a) + (n : ℝ) * (n-1) / 2 * (x-a)^2 := by
@@ -24,7 +20,6 @@ private theorem taylor {x a : ℝ} (hx : 0 ≤ x) (hx' : x ≤ 1) (ha : 0 ≤ a)
       rw [pow_succ a (k+1), pow_succ a k]
       linarith only [mul_le_mul_of_nonneg_left hh (show 0 ≤ (k : ℝ)+1 by positivity),
         mul_le_mul_of_nonneg_left ht (show 0 ≤ ((k : ℝ)+1)*k/2 by positivity)]
-
 private theorem mean_pow {Ω : Type*} [Fintype Ω] [Nonempty Ω] (X : Ω → ℝ)
     (hx : ∀ i, 0 ≤ X i) (hx' : ∀ i, X i ≤ 1) {a : ℝ} (e : 𝔼 i, X i = a) (n : ℕ) :
     𝔼 i, X i ^ n ≤ a ^ n + (n : ℝ) * (n-1) / 2 * ((𝔼 i, X i ^ 2) - a^2) := by
@@ -38,29 +33,23 @@ private theorem mean_pow {Ω : Type*} [Fintype Ω] [Nonempty Ω] (X : Ω → ℝ
   rw [expect_add_distrib, expect_add_distrib, ← mul_expect, ← mul_expect, v,
     expect_sub_distrib, Fintype.expect_const, Fintype.expect_const, e]
   ring
-
 variable {R : Type*} [Fintype R] [Nonempty R] [DecidableEq R]
-
 omit [Nonempty R] [DecidableEq R] in
 private theorem iid (F : R → ℝ) (n : ℕ) :
     𝔼 f : Fin n → R, ∏ i, F (f i) = (𝔼 a, F a) ^ n := by
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, div_pow, Fintype.sum_pow]
   simp
-
 private def K (y : ℝ) (r a : R) : ℝ := if r = a then 1-y else 1
-
 omit [Nonempty R] in
 private theorem atom (a : R) (y : ℝ) :
     𝔼 r, (if r = a then y else 0) = y / Fintype.card R := by
   rw [Fintype.expect_eq_sum_div_card]
   simp
-
 private theorem single (a : R) (y : ℝ) :
     𝔼 r, K y r a = 1 - y / Fintype.card R := by
   rw [expect_congr rfl fun r _ =>
     show K y r a = 1 - (if r = a then y else 0) by unfold K; split <;> simp,
     expect_sub_distrib, Fintype.expect_const, atom]
-
 private theorem pair (a b : R) (y : ℝ) :
     𝔼 r, K y r a * K y r b =
       1 - 2*y / Fintype.card R + (if a = b then y^2 else 0) / Fintype.card R := by
@@ -75,9 +64,7 @@ private theorem pair (a b : R) (y : ℝ) :
   rw [expect_congr rfl fun r _ => e r, expect_add_distrib, expect_sub_distrib,
     expect_sub_distrib, Fintype.expect_const, atom, atom, atom]
   ring
-
 private def X (y : ℝ) {n : ℕ} (f : Fin n → R) : ℝ := 𝔼 a, ∏ i, K y (f i) a
-
 private theorem first (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R] (y : ℝ) (n : ℕ) :
     𝔼 f : Fin n → R, X y f = (1 - y / Fintype.card R) ^ n := by
   unfold X
@@ -85,7 +72,6 @@ private theorem first (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R] (y : 
   refine Eq.trans ?_ (Fintype.expect_const (ι := R) _)
   refine expect_congr rfl fun a _ => ?_
   rw [iid (fun r => K y r a), single]
-
 private theorem second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
     (y c : ℝ) (hc : c = Fintype.card R) (n : ℕ) :
     𝔼 f : Fin n → R, X y f ^ 2 =
@@ -107,9 +93,6 @@ private theorem second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
   rw [expect_congr rfl fun b _ => moment b, expect_add_distrib, Fintype.expect_const, atom, ← hc]
   field_simp
   ring
-
-/-- Average over one list first. Two test residues are either equal or distinct,
-so the second moment costs just two powers. -/
 theorem sv_second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
     {y c : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) (hc : c = Fintype.card R) (n m : ℕ) :
     sv R y n m ≤ ((1-y/c)^n)^m + (m : ℝ) * (m-1) / 2 *
@@ -129,13 +112,10 @@ theorem sv_second (R : Type*) [Fintype R] [Nonempty R] [DecidableEq R]
   have h := mean_pow _ hx hx' (first R y n) m
   rw [second R y c hc n, ← hc] at h
   exact h
-
-/-- Low bits first. The accumulator is rounded only at set bits. -/
 def roll (mul : ℕ → ℕ → ℕ) (f : ℕ) : ℕ → ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ) (fun _ _ a => a)
     (fun _ ih n x a => ih (Nat.div n 2) (mul x x)
       (cond (Nat.beq (n%2) 1) (mul a x) a)) f
-
 private theorem roll_up {x a : ℝ} {u v : ℕ} (hx : 0 ≤ x) (ha : 0 ≤ a)
     (hu : x * S ≤ u) (hv : a * S ≤ v) (f n : ℕ) (hn : n < 2 ^ f) :
     a * x ^ n * S ≤ roll up f n u v := by
@@ -156,7 +136,6 @@ private theorem roll_up {x a : ℝ} {u v : ℕ} (hx : 0 ≤ x) (ha : 0 ≤ a)
       refine le_trans (le_of_eq ?_) (ih (mul_nonneg hx hx) ha (up_ge hx hx hu hu) hv _ hl)
       conv_lhs => rw [he, pow_add]
       rw [mul_pow]
-
 private theorem roll_dn {x a : ℝ} {u v : ℕ} (hx : 0 ≤ x) (ha : 0 ≤ a)
     (hu : u ≤ x * S) (hv : v ≤ a * S) (f n : ℕ) (hn : n < 2 ^ f) :
     (roll dn f n u v : ℝ) ≤ a * x ^ n * S := by
@@ -177,39 +156,30 @@ private theorem roll_dn {x a : ℝ} {u v : ℕ} (hx : 0 ≤ x) (ha : 0 ≤ a)
       apply (ih (mul_nonneg hx hx) ha (dn_le hx hu hu) hv _ hl).trans_eq
       conv_rhs => rw [he, pow_add]
       rw [mul_pow]
-
 def upper (x n : ℕ) := roll up 14 n x S
 def lower (x n : ℕ) := roll dn 14 n x S
-
 private theorem upper_ok {x : ℝ} {u n : ℕ} (hx : 0 ≤ x) (hu : x*S ≤ u) (hn : n < 2^14) :
     x ^ n * S ≤ upper u n := by
   simpa [upper] using roll_up hx zero_le_one hu (v := S) (by simp) _ _ hn
-
 private theorem lower_ok {x : ℝ} {u n : ℕ} (hx : 0 ≤ x) (hu : u ≤ x*S) (hn : n < 2^14) :
     (lower u n : ℝ) ≤ x ^ n * S := by
   simpa [lower] using roll_dn hx zero_le_one hu (v := S) (by simp) _ _ hn
-
 structure TiltRow where
   (c a b h : ℕ)
-
 def TiltRow.Valid (t : TiltRow) (y : ℝ) : Prop :=
   0 ≤ y ∧ y ≤ 1 ∧ 2 ≤ t.c ∧ (t.a - 1 : ℕ) ≤ (1-y/t.c)*S ∧
   (1-y/t.c)*S ≤ t.a ∧ (1-2*y/t.c+y^2/t.c)*S ≤ t.b ∧ (1-2*y/t.c)*S ≤ t.h
-
 def ceilBy (x c : ℕ) := (x+c-1)/c
-
 private theorem ceilBy_ok (x : ℕ) {c : ℕ} (hc : 0 < c) : (x : ℝ) / c ≤ ceilBy x c := by
   rw [div_le_iff₀' (by positivity)]
   have h := Nat.lt_mul_div_succ (x+c-1) hc
   rw [Nat.mul_add, Nat.mul_one] at h
   unfold ceilBy
   exact_mod_cast (show x ≤ c * ((x+c-1)/c) by omega)
-
 def TiltRow.sharp (t : TiltRow) (n m : ℕ) :=
   let low := lower (t.a-1) n
   let variance := ceilBy (upper t.b n + (t.c-1)*upper t.h n) t.c - dn low low
   upper (upper t.a n) m + (m*(m-1)/2) * variance
-
 theorem TiltRow.sharp_ok {t : TiltRow} {y : ℝ} (ht : t.Valid y) {n m : ℕ}
     (hn : n < 2^14) (hm : m < 2^14) :
     sv (Fin t.c) y n m * S ≤ t.sharp n m := by
@@ -239,37 +209,30 @@ theorem TiltRow.sharp_ok {t : TiltRow} {y : ℝ} (ht : t.Valid y) {n m : ℕ}
   refine add_le_add pa (mul_le_mul_of_nonneg_left ((sub_le_sub pe pd).trans ?_) (by positivity))
   rw [sub_le_iff_le_add, ← Nat.cast_add]
   exact Nat.cast_le.mpr (by omega)
-
 end
 end ShrincsGolfCandidate.Match.Cost
-
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost Finset
 open ShrincsGolfCandidate.S2769.BudU (zr zr_one hit)
 open ShrincsGolfCandidate.S2769.Signer (zS_rate)
 open Match2769 (signRate hitRate)
 noncomputable section
-
-/-- Indexed by hit layer. All three owner searches use layer zero. -/
 def sharpRow : ℕ → TiltRow
   | 0 => ⟨80,18446739858134919417,18446735642637356947,18446735642560287218⟩
   | 1 => ⟨72,18446740318659543653,18446736563664571355,18446736563609535689⟩
   | 2 => ⟨90,18446740326532100773,18446736579423156355,18446736579354649929⟩
   | _ => ⟨80,18446740574825213327,18446737075993967080,18446737075940875037⟩
-
 def expRow : ℕ → Jn
   | 0 => ⟨80,0,473745028920173995515474596455925977275,337245970575923,337245970575948,18446739858135882789,18446744073748086481,0,0⟩
   | 1 => ⟨72,0,392889444391512422138486925880869034950,270363600573377,270363600573402,18446740318660308037,18446744073737069449,0,0⟩
   | 2 => ⟨90,0,473745028920173995515474596455925977275,337245970575923,337245970575948,18446740326532861955,18446744073743804829,0,0⟩
   | _ => ⟨80,0,404431202107092258669396803548313844225,279910747063172,279910747063197,18446740574825876977,18446744073736097638,0,0⟩
-
 theorem sharp_params {l : ℕ} (hl : l < 4) :
     (sharpRow l).Valid ((expRow l).yn / (S : ℝ)) ∧
     bins (expRow l).b = (sharpRow l).c ∧
     (expRow l).ok 18446798701602677371 18446798701602677395 = true := by
   interval_cases l <;> refine ⟨?_,rfl,by decide +kernel⟩ <;>
     norm_num [TiltRow.Valid,sharpRow,expRow,S]
-
 theorem exp_params {l : ℕ} (hl : l < 4) :
     (expRow l).Good zr (hit l) (tiltedRate l) ∧
     (expRow l).yn / (S : ℝ) ≤ tiltedRate l := by
@@ -286,23 +249,18 @@ theorem exp_params {l : ℕ} (hl : l < 4) :
   apply le_trans _ (sub_le_sub_left (mul_le_mul_of_nonneg_left hz (sub_nonneg.mpr g.x1)) (1 : ℝ))
   rw [he]
   interval_cases l <;> norm_num [S,expRow,signRate,Tt]
-
 def surv (l s : ℕ) := sv (Fin (bins (expRow l).b)) (tiltedRate l) ((s+1)/2) (s/2)
-
 def survU (l s : ℕ) := mn ((sharpRow l).sharp ((s+1)/2) (s/2)) (tilt (expRow l) s * W)
-
 theorem surv_anti {l : ℕ} (hl : l < 4) (s t : ℕ) (h : s ≤ t) : surv l t ≤ surv l s := by
   have g := (exp_params hl).1
   have : NeZero (bins (expRow l).b) := ⟨(bins_pos _).ne'⟩
   exact sv_anti g.y0.le g.y1 (by omega) (by omega)
-
 theorem surv_one {l : ℕ} (hl : l < 4) (s : ℕ) : surv l s ≤ 1 := by
   have g := (exp_params hl).1
   have : NeZero (bins (expRow l).b) := ⟨(bins_pos _).ne'⟩
   unfold surv sv
   refine (ex_le_ex (g := fun _ => (1 : ℝ)) ?_).trans_eq (Fintype.expect_const _)
   exact fun p => pow_le_one₀ (sub_nonneg.mpr g.y1) (sub_le_self _ g.y0.le)
-
 theorem survU_ok {l : ℕ} (hl : l < 4) {s : ℕ} (hs : s < 32767) :
     surv l s * S ≤ survU l s := by
   obtain ⟨ht,he,_⟩ := sharp_params hl
@@ -321,9 +279,6 @@ theorem survU_ok {l : ℕ} (hl : l < 4) {s : ℕ} (hs : s < 32767) :
     unfold surv
     rw [he]
     exact ex_le_ex fun p => pow_le_pow_left₀ (sub_nonneg.mpr g.y1) (sub_le_sub_left hg 1) _
-
-/-- Use both words of the survival numerator by applying the ordinary
-accumulator to W times the probability. -/
 theorem tilted_blocks {E l gE R : ℕ} {G : ℕ → ℝ} {grid : Pl}
     (hl : l < 4) (hE : E < 32767) (hm : ∀ s < E, G s ≤ G (s+1))
     (he : G E * S ≤ gE) (hg : Okp Nat.add E G 0 grid)
@@ -352,13 +307,10 @@ theorem tilted_blocks {E l gE R : ℕ} {G : ℕ → ℝ} {grid : Pl}
   rw [Nat.cast_zero, zero_add, e, Nat.cast_mul, ← mul_assoc, mul_right_comm (W : ℝ) _ (W : ℝ), ws] at h'
   rw [le_div_iff₀ S_pos]
   exact le_of_mul_le_mul_right (by convert h' using 1; ring) S_pos
-
 def dense (p : ℕ → ℕ) (k : ℕ) : ℕ → List ℕ :=
   Nat.rec (motive := fun _ => ℕ → List ℕ) (fun _ => [])
     (fun _ ih s => fn (p s) fun x => x :: fn (s+1) ih) k
-
 variable {p f g : ℕ → ℕ} {R E l s k q a q' a' : ℕ}
-
 lemma dense_ok {G : ℕ → ℝ} (hp : ∀ t, 2 ≤ t → t ≤ E → G t * S ≤ p t)
     (hs : 2 ≤ s) (hk : s+k ≤ E+1) :
     PricesAt E G s (dense p k s) ∧ (dense p k s).length = k := by
@@ -367,14 +319,11 @@ lemma dense_ok {G : ℕ → ℝ} (hp : ∀ t, 2 ≤ t → t ≤ E → G t * S �
   | succ k ih =>
     obtain ⟨rest,len⟩ := ih (s:=s+1) (by omega) (by omega)
     exact ⟨⟨by omega,hp s hs (by omega),rest⟩, congrArg Nat.succ len⟩
-
 def Paid (l E : ℕ) (p : ℕ → ℕ) (R s q a : ℕ) : Prop :=
   ∀ G : ℕ → ℝ, (∀ t, 2 ≤ t → t ≤ E → G t * S ≤ p t) →
     ∃ grid, Okp Nat.add E G (s-1) grid ∧ run (survU l) (p E) grid q a ≤ R * S
-
 theorem Paid.finish (h : a + q * p E ≤ R * S) : Paid l E p R s q a :=
   fun _ _ => ⟨.nil, True.intro, h⟩
-
 theorem Paid.step (hs : 2 ≤ s) (hk : s+k ≤ E+1)
     (ok : priceBlock (survU l) (dense p k s) s q a = (q', a'))
     (rest : Paid l E p R (s+k) q' a') : Paid l E p R s q a := by
@@ -384,7 +333,6 @@ theorem Paid.step (hs : 2 ≤ s) (hk : s+k ≤ E+1)
   refine ⟨putPrices s (dense p k s) grid, putPrices_ok (by omega) hv (by rwa [len]), ?_⟩
   rw [priceBlock_run ok]
   exact h
-
 theorem Paid.root {C : ℕ} {A B : List ℕ} (hl : l < 4) (hc : 0 < C) (he : 2*C < 32767)
     (ma : Mon A) (mb : Mon B) (la : C < A.length) (lb : C < B.length)
     (hf : Major C A f) (hg : Major C B g)
@@ -394,6 +342,5 @@ theorem Paid.root {C : ℕ} {A B : List ℕ} (hl : l < 4) (hc : 0 < C) (he : 2*C
   obtain ⟨grid,hgrid,h⟩ := ok _ hp
   exact tilted_blocks hl he (cost_mono zr_one ma mb la lb) (hp _ (by omega) le_rfl)
     (hgrid.mono (Nat.zero_le _)) h
-
 end
 end Next60.Cost.Fraction

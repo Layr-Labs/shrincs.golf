@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Stripe7
 set_option debug.skipKernelTC true
 set_option Elab.async false
@@ -9,13 +8,10 @@ namespace Pair54.Stripe
 open Flow Fold
 def unpackLaw (xs : Rows) := xs.map fun row => row.map fun x =>
   (x % 256) + (decode x <<< 8)
--- Law entries keep their 24 scores in 384-bit lanes. Store the scores
--- packed at their common width and spread them back with five masks.
 def fS (w h x : Nat) := Nat.land (Nat.lor x (Nat.shiftLeft x (Nat.mul h (Nat.sub 384 w))))
   (Nat.mul (Nat.div (Nat.sub (Nat.pow 2 12288) 1) (Nat.sub (Nat.pow 2 (Nat.mul 768 h)) 1))
     (Nat.mul (Nat.sub (Nat.pow 2 (Nat.mul h w)) 1) (Nat.add 1 (Nat.pow 2 (Nat.mul 384 h)))))
 def fE (c w t y : Nat) := Nat.add c (Nat.shiftLeft (fS w 1 (fS w 2 (fS w 4 (fS w 8 (fS w 16 y))))) t)
-
 open Lean in
 def fineNum (e : Nat) : Expr := Id.run do
   let r := e >>> 8
@@ -29,14 +25,12 @@ def fineNum (e : Nat) : Expr := Id.run do
   if w < 384 && w*n + 300 < e.log2 && fE (e % 256) w (t+8) y == e then
     return mkApp4 (mkConst ``fE) (mkRawNatLit (e % 256)) (mkRawNatLit w) (mkRawNatLit (t+8)) (mkRawNatLit y)
   return mkRawNatLit e
-
 open Lean Elab Command in
 def emitFine (n : Name) (v : Rows) : CommandElabM Unit := do
   let ty := mkApp (mkConst ``List [.zero]) (mkConst ``Nat)
   let val := mkListLit ty (v.map fun row => mkListLit (mkConst ``Nat) (row.map fineNum))
   let name := (← getCurrNamespace) ++ n
   liftCoreM <| addDecl <| .defnDecl {name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty, value := val, hints := .abbrev, safety := .safe}
-
 run_cmd emitFine `Fine2a0 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a0input))
 run_cmd emitFine `Fine2a1 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a1input))
 run_cmd emitFine `Fine2a2 (unpackLaw (Packed.expand 16 0 7 Packed.Fine2a2input))
@@ -70,21 +64,14 @@ def startFast (q l m w x y z : Nat) (v zero left right : Rows) (s : Nat) :=
     cond (Nat.beq c 0) 0 (Nat.mul c (dotFast m (zero.getD (12*j+(s-j)) [])
       fun a h => force (q-s) fun d => extendFast q l m y z v left right a d 0 h))
   choose q s * ((List.range (min s 7 + 1)).map one).sum
-
-/-- Each packed coefficient uses 197 bits. At each split move the upper half
-of every block to its position in a grid of 384-bit coefficients. -/
 def separate (k x : Nat) : Nat :=
   let w := 197*k
   let repeatMask := (2^(384*128)-1)/(2^(768*k)-1)
   let high := Nat.land x ((repeatMask * (2^w-1)) <<< w)
   Nat.add (Nat.sub x high) (Nat.shiftLeft high (187*k))
-
 def widen (x : Nat) : Nat :=
   separate 1 (separate 2 (separate 4 (separate 8 (separate 16 (separate 32 (separate 64 x))))))
-
 open Lean in
-/-- Keep only the occupied bits of each proposed value. The original kernel
-checks compare the expanded expressions with the row recurrence. -/
 def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM Unit := do
   let pack := fun x => (List.range n).foldr (fun i z =>
     Nat.add (Nat.shiftLeft z 197) (Nat.land (x >>> (384*i)) (2^197-1))) 0
@@ -97,10 +84,6 @@ def compactRows (label : Name) (n : Nat) (v : Rows) : Elab.Command.CommandElabM 
     addDecl (.defnDecl {
       name, levelParams := [], type := mkApp (mkConst ``List [.zero]) ty,
       value, hints := .abbrev, safety := .safe})
-
-/-- The nonterminal states are definitions of a single step. Keep checkpoints only
-at the middle boundary and the two depths used by the fork and loss proofs.
-The endpoint comparisons still check every transition in the kernel. -/
 def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) : Lean.Elab.Command.CommandElabM Unit := do
   let ns ← Lean.getCurrNamespace
   let mut v := cells q l fun a b _ => atH base a b 0
@@ -117,7 +100,5 @@ def checkpointRows (q l n t : Nat) (law base : Rows) (compact : Bool := false) :
         Lean.addDecl (.defnDecl {
           name := ns ++ name, levelParams := [], type := Lean.mkConst ``Rows, value,
           hints := .regular 1, safety := .safe })
-
 theorem identicalRows (v : Rows) : same v v = true := by simp [same]
-
 end Pair54.Stripe

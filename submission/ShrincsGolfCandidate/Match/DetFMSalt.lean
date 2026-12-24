@@ -1,24 +1,17 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Cost
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S54.Bridge
 set_option debug.skipKernelTC true
-
-/-! Early-hit tail for the 91-bit secret-step game at full budget. -/
-
 namespace ShrincsGolfCandidate.S2769.DetFMSalt
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open ShrincsGolfCandidate.S2795.Cost (exp_w_le_r97)
 open scoped BigOperators ENNReal
-
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000
 set_option exponentiation.threshold 1000
-
 theorem cap_ratio_le_salt (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2^36 + 2^17) :
     (1 + ENNReal.ofReal (1 / 2048) * q) ^ Q / (1 + ENNReal.ofReal (1 / 2048)) ^ (EARLY_CAPM + 1) ≤
       ENNReal.ofReal (Real.exp (-255)) := by
@@ -59,14 +52,11 @@ theorem cap_ratio_le_salt (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q 
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr
         rw [hn]; unfold EARLY_CAPM; push_cast; norm_num
-
 theorem tail_cap_le_salt {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2^36 + 2^17) :
     Pr[fun x => EARLY_CAPM < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
   (tail_le_of_FM h (ENNReal.ofReal (1 / 2048)) ENNReal.ofReal_ne_top EARLY_CAPM).trans
     (cap_ratio_le_salt Q q hq hQq)
-
-/-- At the full budget the actual stride law supplies the sharper mean. -/
 theorem stride_tail {D Msg : Type} [DecidableEq Msg] [Fintype Msg] (P : S54.Params D)
     (hline : P.line = S54.lineG) (hr : P.r0Dist = S54.r0Dist)
     (hT : P.T ≤ 2^26) (ha : P.accProb.toReal ≤ 1/2^16)
@@ -75,5 +65,4 @@ theorem stride_tail {D Msg : Type} [DecidableEq Msg] [Fintype Msg] (P : S54.Para
       ENNReal.ofReal (Real.exp (-255)) := by
   obtain ⟨hFM,hq,_,hQq⟩ := S54.detFMHyp_stride P hline hr hT ha adv Q L hQ
   exact tail_cap_le_salt hFM hq hQq
-
 end ShrincsGolfCandidate.S2769.DetFMSalt

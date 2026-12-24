@@ -1,10 +1,6 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Link the signer to its shorter NTT section. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.HtS

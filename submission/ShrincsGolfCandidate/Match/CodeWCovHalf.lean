@@ -1,29 +1,19 @@
 -- Modified 2026-12-18 by Kasimir for paired selection counts and routed coverage.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWCovGame
 import ShrincsGolfCandidate.Match.J8Bill
 set_option debug.skipKernelTC true
-/-! # Half-known and known roots at the numbers of `NumSec.lean`, weighted middle code. Copy of `CovHalf.lean` (`CodeWCovHalf.lean`) -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-
 namespace ShrincsGolfCandidate.KeyW.Half
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open ShrincsGolfCandidate.CodeW.Fire
 open scoped BigOperators ENNReal
-
 export ShrincsGolfCandidate.CodeW.Half (K card_of_inj ev xor_cancel' card_ev card_of_shift un share_le pow_step hits_le okS f4B mem_sf oq_mono pr_nonneg prod_const' pr oq_nat twoB_nonneg K_bl pr_eq K_tw oq_nm oq_mul oq_add f4B_nonneg sf twoB oq_pow indB oq oneB oneB_nonneg card_sf HS Ex ev_owner ev_twin tw bl mem_tw mem_bl tw_card bl_card tw_ex two_ex two_card one one_ex one_disj child_cases Two One hs_union half_cases root_cases nd f4_events)
-
-/-- Draws of a key with usable positions `S` (the field `dist` of `IsKey`). -/
 def Draw (S : Finset HTPos) (D : ProbComp S2769.PairedVerify.Item) : Prop := ∀ g : S2769.PairedVerify.Item, Pr[= g | D] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Paired.Selection : Nat) : ℝ≥0∞) else 0
-
 theorem slot_le (p : HTPos) : p.slot ≤ 36 := by unfold HTPos.slot lw; split_ifs <;> decide
-
 def gdE : S2769.PairedVerify.Item ≃ HTPos × Paired.Selection := ⟨fun g => (g.pos, g.c), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩
-
 open Classical in
 theorem draw_le {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (p : HTPos)
     (E : Paired.Selection → Prop) (k : Nat) (hk : 0 < k) (h : (Finset.univ.filter E).card * k ≤ Fintype.card Paired.Selection) :
@@ -45,11 +35,7 @@ theorem draw_le {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} (hD : 
   refine h1.trans ?_
   rw [Finset.sum_const]
   exact share_le hM0 hk Fintype.card_pos h
-
-/-- The signed digests `t` hit every event of `T` at position `p`. -/
 def Hit (t : List S2769.PairedVerify.Item) (p : HTPos) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c, (⟨p, c⟩ : S2769.PairedVerify.Item) ∈ t ∧ ev p.U s c
-
-/-- **Hits at one position**: each event costs the load `n * 36 / M` over 512 or 1,024. -/
 theorem hit_le {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos)
     (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, okS p.U s) (hd : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev p.U s c → ev p.U s' c → s = s') :
     Pr[fun t => Hit t p T | sampleList D n] ≤ ∏ s ∈ T, ((n * 36 : Nat) : ℝ≥0∞) / M / (K s : Nat) := by
@@ -63,21 +49,15 @@ theorem hit_le {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} (hD : D
   · rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun s _ => ?_
     simp only [div_eq_mul_inv]; push_cast; ring
-
-/-- Choices signed at position `p` (`histAt`). -/
 def hist (t : List S2769.PairedVerify.Item) (p : HTPos) : Set Paired.Selection := {c | ⟨p, c⟩ ∈ t}
-
 section
 variable {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} {M : Nat}
-
 theorem hs_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) {T : Finset (Nat × Nat)} (hT : Ex p.U T) :
     Pr[fun t => HS p.U (hist t p) T | sampleList D n] ≤ ∏ s ∈ T, oq (pr n M (K s)) :=
   (hit_le hD hM0 hM n p T hT.1 hT.2).trans (le_of_eq (Finset.prod_congr rfl fun s _ => pr_eq hM0 (by unfold K; split_ifs <;> decide)))
-
 theorem direct_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) (hp : p.U = 64) (a k : Nat) (hk : k ≤ 1024) :
     Pr[fun t => HS p.U (hist t p) (tw a k ∅) | sampleList D n] ≤ oq (pr n M 1024 ^ k) :=
   (hs_le hD hM0 hM n p (hp ▸ tw_ex a k ∅)).trans (le_of_eq (prod_const' (tw_card hk (Finset.empty_subset _)) K_tw))
-
 theorem two_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) :
     Pr[fun t => Two p.U (hist t p) | sampleList D n] ≤ oq (twoB n M) := by
   have c13 : (Finset.powersetCard 13 (Finset.range 16)).card ≤ 560 := by rw [Finset.card_powersetCard, Finset.card_range]; decide
@@ -91,7 +71,6 @@ theorem two_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : H
   obtain ⟨h1, h2⟩ := Finset.mem_powersetCard.mp hQ; obtain ⟨h1', h2'⟩ := Finset.mem_powersetCard.mp hQ'
   exact (hs_le hD hM0 hM n p (two_ex p.U m m' Q Q')).trans (le_of_eq (prod_const' (by rw [two_card hm h1 h1', h2, h2'])
     fun s hs => (Finset.mem_union.mp hs).elim (K_bl s) (K_bl s)))
-
 theorem one_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) (hp : p.U = 64) :
     Pr[fun t => One p.U (hist t p) | sampleList D n] ≤ oq (oneB n M) := by
   have c13 : (Finset.powersetCard 13 (Finset.range 16)).card ≤ 560 := by rw [Finset.card_powersetCard, Finset.card_range]; decide
@@ -103,7 +82,6 @@ theorem one_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : H
   unfold one
   rw [Finset.prod_union (one_disj h x Q), prod_const' (tw_card (by decide) (Finset.singleton_subset_iff.mpr hx)) K_tw, prod_const' (by rw [bl_card, h2]) K_bl,
     Finset.card_singleton, ← oq_mul (pow_nonneg (pr_nonneg _ _ _) _)]
-
 open Classical in
 theorem f4_prob (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos) :
     Pr[fun t => F4 p.U (hist t p) | sampleList D n] ≤ oq (f4B n M) := by
@@ -124,19 +102,14 @@ theorem f4_prob (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : 
       refine (probEvent_mono fun t _ h => hS _ h.2).trans ((hs_le hD hM0 hM n p hE).trans (le_of_eq (prod_const' hT fun s hs => if_neg (h0 s hs))))
     · refine (le_of_eq ?_).trans zero_le
       rw [probEvent_eq_zero_iff]; exact fun t _ h => hx h.1
-
 end
-
 theorem U_le (p : HTPos) : p.uLog ≤ 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
 theorem U_64 {p : HTPos} (h : p.U = 64) : p.sh = 2 := by
   have h1 : 2 ^ p.uLog = 2 ^ 6 := h
   have := Nat.pow_right_injective le_rfl h1
   unfold HTPos.uLog at this; omega
-
 section
 variable {S : Finset HTPos} {D : ProbComp S2769.PairedVerify.Item} {M N N2 : Nat} {A A2 : Finset HTPos}
-
-/-- Common part: `W` covers the event up to the indirect ways, and only positions with 64 owners have `W`. -/
 theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) (B : HTPos → List S2769.PairedVerify.Item → Prop) (k a m : Nat) (hm : m ≤ 1024)
     (hB : ∀ p t, B p t → (F4 p.U (hist t p) ∨ Two p.U (hist t p) ∨ p.U = 64 ∧ One p.U (hist t p)) ∨
@@ -165,8 +138,6 @@ theorem all_le (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : 
   · exact un _ _ _ _ _ hN fun p _ => f4_prob hD hM0 hM n p
   · exact un _ _ _ _ _ hN fun p _ => two_le hD hM0 hM n p
   · exact un _ _ _ _ _ hN2 fun p hp => one_le hD hM0 hM n p (h64 p hp)
-
-/-- **Half-known roots**, for `n` signed digests and weight `M`. -/
 theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, View.someHalf p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((128 : Nat) * pr n M 1024 ^ 8) + indB N N2 n M) := by
@@ -174,8 +145,6 @@ theorem half_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA 
   refine (half_cases (U_le p) ho hb h).imp id fun h => ⟨h.1, 2 * o + b, Finset.mem_range.mpr ?_, h.2⟩
   have h1 : p.U = 64 := h.1
   omega
-
-/-- **Known roots**, for `n` signed digests and weight `M`. -/
 theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA : ∀ p, p ∈ A) (hN : A.card ≤ N)
     (hA2 : ∀ p, p ∈ A2 ↔ p.sh = 2) (hN2 : A2.card ≤ N2) :
     Pr[fun t => ∃ p : HTPos, View.someRoot p.U (hist t p) | sampleList D n] ≤ oq (N2 * ((64 : Nat) * pr n M 1024 ^ 16) + indB N N2 n M) := by
@@ -184,13 +153,10 @@ theorem root_gen (hD : Draw S D) (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (hA 
   have h1 : p.U = 64 := h.1
   omega
 end
-
 theorem card_pos_all : (Finset.univ : Finset HTPos).card = 512 * (n1 * (512 * n3)) := by
   rw [Finset.card_univ, Fintype.card_congr htPosEquiv]
   simp only [Fintype.card_prod, Fintype.card_fin]
   rfl
-
-/-- Positions with 64 owners: both leaves shallow. -/
 def P64 : Finset HTPos := ((sf 0 512) ×ˢ (sf d1 s1) ×ˢ (sf 0 512) ×ˢ (sf d3 s3)).map
   (⟨fun x => ⟨⟨x.1.val, x.1.2⟩, ⟨x.2.1.val, x.2.1.2⟩, ⟨x.2.2.1.val, x.2.2.1.2⟩, ⟨x.2.2.2.val, x.2.2.2.2⟩⟩, fun x y h => by
     simp only [HTPos.mk.injEq] at h
@@ -209,17 +175,13 @@ theorem mem_P64 (p : HTPos) : p ∈ P64 ↔ p.sh = 2 := by
   constructor
   · rintro ⟨x, h, rfl⟩; exact ⟨h.2.1, h.2.2.2⟩
   · exact fun h => ⟨(⟨p.lf0.val, p.lf0.2⟩, ⟨p.lf1.val, p.lf1.2⟩, ⟨p.lf2.val, p.lf2.2⟩, ⟨p.lf3.val, p.lf3.2⟩), ⟨Nat.zero_le _, h.1, Nat.zero_le _, h.2⟩, rfl⟩
-
 theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAPM = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
-/-- Bound the sum in the root probability directly at the full 91-bit stride cap. -/
 theorem sheet_root_sum :
     (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) +
       indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 62 + 1 / 2 ^ 60 := by
   decide +kernel
-
-/-- **`halfBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp S2769.PairedVerify.Item) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, View.someHalf p.U {c | (⟨p, c⟩ : S2769.PairedVerify.Item) ∈ t} | sampleList D (LIFETIME + EARLY_CAPM)] ≤
       ENNReal.ofReal (((Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19 : ℚ) : ℝ) := by
@@ -227,37 +189,23 @@ theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp S2769.PairedVerify.Ite
   refine (half_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
   refine add_le_add (le_of_eq ?_) (sheet_ind.trans (by norm_num))
   unfold pr; rw [Nat.cast_mul (Sheet.npos 2) 128, mul_assoc, Nat.cast_ofNat (n := 1024)]
-
-/-- **`rootBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem rootBad_le_proof (S : Finset HTPos) (D : ProbComp S2769.PairedVerify.Item) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
     Pr[fun t => ∃ p : HTPos, View.someRoot p.U {c | (⟨p, c⟩ : S2769.PairedVerify.Item) ∈ t} | sampleList D (LIFETIME + EARLY_CAPM)] ≤
       ENNReal.ofReal ((1 / 2 ^ 40 : ℚ) : ℝ) := by
   rw [sheet_n]
   refine (root_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
   exact sheet_root_sum.trans (by norm_num)
-
 end ShrincsGolfCandidate.KeyW.Half
-
 namespace ShrincsGolfCandidate.KeyW.Security
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.CodeW
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
-
 export Match2769 (hb)
-/-- Proved in `HalfBound.lean`. -/
 theorem halfBad_le (S : Finset HTPos) (P : Prm Salt S2769.PairedVerify.Item) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[HalfBad | tape P] ≤ ofQ hb := Half.halfBad_le_proof S P.dist hP.dist hM
-/-- Proved in `HalfBound.lean`. -/
 theorem rootBad_le (S : Finset HTPos) (P : Prm Salt S2769.PairedVerify.Item) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
-
 end ShrincsGolfCandidate.KeyW.Security
-
 namespace ShrincsGolfCandidate.J4
-
-/-- Both surcharges use the full tape. Only the conditional digest law is needed,
-so the estimate applies before the choice of a budget window. -/
 theorem halfFacts : HalfFacts where
   half := fun {S P} h hM => KeyW.Half.halfBad_le_proof S P.dist h.dist hM
   root := fun {S P} h hM => KeyW.Half.rootBad_le_proof S P.dist h.dist hM
-
 end ShrincsGolfCandidate.J4

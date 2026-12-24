@@ -1,22 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.FieldRunPoly
 set_option debug.skipKernelTC true
-
-/-! # Lane F, part 2: the long division loops of `coefs` -/
-
 namespace ShrincsGolfCandidate.S2795.Machine.FieldRun
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
-/-! ### Arithmetic -/
-
-/-- One limb as two half limbs. -/
 theorem half_math (r w : Nat) : (r * 2 ^ 64 + w) % P_F = ((r * 2 ^ 32 + w / 2 ^ 32) % P_F * 2 ^ 32 + w % 2 ^ 32) % P_F ∧
     (r * 2 ^ 64 + w) / P_F = (r * 2 ^ 32 + w / 2 ^ 32) / P_F * 2 ^ 32 + ((r * 2 ^ 32 + w / 2 ^ 32) % P_F * 2 ^ 32 + w % 2 ^ 32) / P_F := by
   have hP : 0 < P_F := by norm_num [P_F]
@@ -31,11 +21,8 @@ theorem half_math (r w : Nat) : (r * 2 ^ 64 + w) % P_F = ((r * 2 ^ 32 + w / 2 ^ 
   constructor
   · conv_lhs => rw [e, Nat.add_mul_mod_self_left]
   · conv_lhs => rw [e, Nat.add_mul_div_left _ _ hP, Nat.add_comm]
-
 theorem half_lt {r c : Nat} (hr : r < P_F) (hc : c < 2 ^ 32) : (r * 2 ^ 32 + c) / P_F < 2 ^ 32 :=
   Nat.div_lt_of_lt_mul (by simp only [P_F] at *; omega)
-
-/-- One limb of a long division of `Y` by `P_F`. -/
 theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % P_F * 2 ^ 64 + Y % 2 ^ 64) % P_F = Y % P_F ∧
     BitVec.ofNat 64 ((Y / 2 ^ 64 % P_F * 2 ^ 64 + Y % 2 ^ 64) / P_F) = BitVec.ofNat 64 (Y / P_F) := by
   have hP : 0 < P_F := by norm_num [P_F]
@@ -51,9 +38,6 @@ theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % P_F * 2 ^ 64 + Y % 2 ^ 64) % P_F = Y
   · conv_rhs => rw [e, Nat.add_mul_div_left _ _ hP]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.add_mul_mod_self_right]
-
-/-! ### One limb -/
-
 private def cfL1 : List (BitVec 32) := (CODE_coefs.drop 54).take 2
 private def cfL2 : List (BitVec 32) := (CODE_coefs.drop 57).take 3
 private def cfL3 : List (BitVec 32) := (CODE_coefs.drop 61).take 4
@@ -63,24 +47,18 @@ shrincs_block cfSymL3 := symRun {} cfL3 0x1000#64 30
 private theorem cfInd1 : allPcIndep cfL1 = true := rfl
 private theorem cfInd2 : allPcIndep cfL2 = true := rfl
 private theorem cfInd3 : allPcIndep cfL3 = true := rfl
-
-/-- Registers changed by one limb. -/
 def limbClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x14, .x17, .x21, .x22, .x23, .x28, .x29, .x30, .x31]
-
 theorem or32 (A B : Nat) (a1 : A < 2 ^ 32) (a2 : B < 2 ^ 32) : BitVec.ofNat 64 A <<< 32 ||| BitVec.ofNat 64 B = BitVec.ofNat 64 (A * 2 ^ 32 + B) := by
   have h1 := nat_lor_eq_add_of_shift (b := A) a2
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_or, bv_shl_ofNat_toNat A 32 (by decide) (by omega), wof, wof, Nat.mod_eq_of_lt (by omega : B < _), Nat.mod_eq_of_lt (by omega), Nat.add_comm, ← h1,
     Nat.shiftLeft_eq, Nat.or_comm]
-
 theorem small_regs {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < 2 ^ 32) (ha : s.getReg a = BitVec.ofNat 64 x) (hb : s.getReg b = 0#64)
     (hc : s.getReg c = 0#64) : NatRegs s a b c x := by
   refine ⟨ha, ?_, ?_⟩
   · rw [hb, Nat.div_eq_of_lt (by omega)]
   · rw [hc, Nat.div_eq_of_lt (by omega)]
-
 theorem small_lt {c : Nat} (h : c < 2 ^ 32) : c < P_F := lt_trans h (by norm_num [P_F])
-
 theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (r w j : Nat) (hr : r < P_F) (hw : w < 2 ^ 64) (hj : j < 20) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 54))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j)) (h18 : s.getReg .x18 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
@@ -94,7 +72,6 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
   have hhi : w / 2 ^ 32 < 2 ^ 32 := by omega
   have hlo : w % 2 ^ 32 < 2 ^ 32 := by omega
   have hP : 0 < P_F := by norm_num [P_F]
-  -- high half
   have s1 := symRun_reloc cfSymL1 cfInd1 (CodeAt.sub hc 54 2 (by decide)) s hpc (by
     simp only [Result.obligs, cfSymL1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h21, BitVec.add_zero]; exact hAd)
   generalize hq1 : cfSymL1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 54) - 0x1000#64) = q1 at *
@@ -111,7 +88,6 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
     ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩ ((r1 _ (by decide)).trans h13)
     (small_regs hhi v1.2 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
   rw [p1, BitVec.add_assoc] at p2
-  -- low half
   have s3 := symRun_reloc cfSymL2 cfInd2 (CodeAt.sub hc 57 3 (by decide)) t2 p2 (by simp [Result.obligs, cfSymL2.res, Oblig.all])
   generalize hq3 : cfSymL2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 57) - 0x1000#64) = q3 at *
   have r3 : RegsPreserved [.x14, .x23] t2 (cfSymL2.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
@@ -138,7 +114,6 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
   have hq : BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / P_F) <<< 32 ||| BitVec.ofNat 64 (((r * 2 ^ 32 + w / 2 ^ 32) % P_F * 2 ^ 32 + w % 2 ^ 32) / P_F) =
       BitVec.ofNat 64 ((r * 2 ^ 64 + w) / P_F) := by
     rw [(half_math r w).2]; exact or32 _ _ (half_lt hr hhi) (half_lt (Nat.mod_lt _ hP) hlo)
-  -- store and branch
   have s5 := symRun_reloc cfSymL3 cfInd3 (CodeAt.sub hc 61 4 (by decide)) t4 p4 (by
     simp only [Result.obligs, cfSymL3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e21, BitVec.add_zero]; exact hAd)
   have eg : (BitVec.ofNat 64 (0x4000 + 8 * j) + 18446744073709551608#64).toNat = 0x4000 + 8 * j - 8 := by
@@ -165,16 +140,9 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
     apply BitVec.eq_of_toNat_eq
     rw [eg, wof]; omega
   · exact v4
-
-/-! ### One digit -/
-
-/-- The low `n` limbs of `X` at `0x4000`. -/
 def Lims (s : MachineState) (n X : Nat) : Prop := ∀ j < n, s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / 2 ^ (64 * j))
-
 theorem adr_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun e => h (by
   have := congrArg BitVec.toNat e; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this)
-
-/-- The limbs `j, ..., 0` of one digit. -/
 theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n X : Nat) (hn : n ≤ 20) : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
@@ -182,7 +150,6 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) 
       ∃ t, Steps image s (111 * (j + 1)) (159 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 65) ∧ RegsPreserved limbClob s t ∧
         Lims t (j + 1) (X / P_F) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % P_F) := by
   have hP : 0 < P_F := by norm_num [P_F]
-  -- one turn, with its meaning for `X`
   have key : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
       s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
@@ -229,18 +196,13 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) 
       · rintro rfl
         rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
-
 private def cfD1 : List (BitVec 32) := (CODE_coefs.drop 46).take 8
 private def cfD2 : List (BitVec 32) := (CODE_coefs.drop 65).take 5
 shrincs_block cfSymD1 := symRun {} cfD1 0x1000#64 30
 shrincs_block cfSymD2 := symRun {} cfD2 0x1000#64 30
 private theorem cfIndD1 : allPcIndep cfD1 = true := rfl
 private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
-
-/-- Registers changed by the digit loop. -/
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClob
-
-/-- One digit. -/
 theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 20) (hA8 : A % 8 = 0) (hA1 : 0x40a0 ≤ A) (hA2 : A + 296 ≤ 0x200000) (hN : N ≤ 9) (hk : k < N)
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 46)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
@@ -304,19 +266,13 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (h
     · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
     · rintro i hi rfl
       rw [bv_ofNat_toNat_of_lt (by omega)] at h2; omega
-
-/-! ### All digits -/
-
 theorem coefsOf_length : ∀ n X, (coefsOf n X).length = n
   | 0, _ => rfl
   | n + 1, X => by rw [coefsOf, List.length_cons, coefsOf_length n]
-
 theorem coefsOf_getD : ∀ n X i, i < n → (coefsOf n X).getD i 0 = X / P_F ^ i % P_F
   | n + 1, X, 0, _ => by simp [coefsOf]
   | n + 1, X, i + 1, h => by
     rw [coefsOf, List.getD_cons_succ, coefsOf_getD n _ i (by omega), Nat.div_div_eq_div_mul, ← pow_succ']
-
-/-- The digits `k, ..., N - 1`. -/
 theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 20) (hA8 : A % 8 = 0) (hA1 : 0x40a0 ≤ A) (hA2 : A + 296 ≤ 0x200000) (hN : N ≤ 9) :
     ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 46) → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
@@ -364,5 +320,4 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b CODE_mulmod) (
       rw [mu, mt] <;> · intro r hr
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
-
 end ShrincsGolfCandidate.S2795.Machine.FieldRun

@@ -1,11 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathOwner
 set_option debug.skipKernelTC true
-/-!
-# One round with 16 leaves in integers (`PathStep.lean`)
-
-`nxV` is the recursion that the kernel program evaluates: local law `w`, later table `U` by hits at the target leaf, scale `2 ^ E`.
--/
 namespace P512E
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
@@ -13,21 +7,14 @@ set_option linter.unusedVariables false
 open Finset
 open P512S (cdv le_cdv)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
-
-/-- Counts after `h` signatures of the low-bit class and `o` others; `t` leaves in `Ex`. -/
 def TT2 (t h o : ℕ) (F : ℕ → ℕ → ℕ) : ℕ → ℕ → ℕ := (TP 1 t (15 - t))^[h] ((TP 0 (1 + t) (15 - t))^[o] F)
-/-- One entry before rounding, at score class `i`. -/
 def ent16 (J n t s h o : ℕ) (w : ℕ → ℕ → ℕ → ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) (i : ℕ) : ℕ :=
   ∑ x ∈ range (s + 1), ∑ e ∈ range (s - x + 1), ∑ d ∈ range 16, w x e d * TT2 t h o (fun j k => cls J n d i (U x j k)) 0 e
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
-
 theorem cls_div (J n d i : ℕ) (u : ℕ → ℕ) (c : ℚ) : cls J n d i (fun i' => (u i' : ℚ) / c) = ((cls J n d i u : ℕ) : ℚ) / c := by
   unfold cls; push_cast; rw [sum_div]; exact sum_congr rfl fun i' _ => by split_ifs <;> simp
-
-/-- **One round with 16 leaves, integers.** -/
 theorem step16 {Λ Θ : Type} [Fintype Λ] [Fintype Θ] (mo : ℕ) (l : L16) {t : ℕ} (ht : (Ex mo l).card = t) (ht' : t ≤ 15) {G L : Finset I} (hGL : G ⊆ L) {s h o q : ℕ}
     (hG : G.card = s) (hL : (L \ G).card = h) (ho : (Lᶜ).card = o) (hq : s + h + o = q) {J n E : ℕ} (hn : n = J ∨ n = J + 1)
     (f : (G → L16) → Λ → ℚ) (hf : ∀ r z, 0 ≤ f r z) (Y : (G → L16) → Λ → ℕ) (S : (I → L16) → Θ → ℕ) (X : (I → L16) → Θ → ℚ) (hX : ∀ r θ, 0 ≤ X r θ)

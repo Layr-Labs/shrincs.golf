@@ -1,19 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.Base
 set_option debug.skipKernelTC true
-
-/-!
-# 2,790 Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)
-
-Proved once via `CodeAt` and reused across `keygenImage`, `verifyImage`, and `signImage`:
-1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (140) and `step1NodeOf` (155).
-2. `houtNodeM_spec` — `hout_nodem` (13 insns, 16 cyc): `merkleNodeOf`.
-3. `hashMergeM_spec` — `hash_merge_m` (20 insns, 19 + 128 cyc): `wireCircuit 1 ... [left, right]`.
-4. `runChain_spec` — `run_chain` (45 insns): unified lockstep spec for `htChainM` and `bgsGuardChainM`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.S2795.Wire
@@ -21,21 +8,14 @@ open ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
-/-! ### `packHdr0` & `hiMaskOf` bit-packing lemmas -/
-
 theorem hiMaskOf_singleton (nd : Node) : hiMaskOf [nd] = nodeHiBit nd := by
   simp [hiMaskOf]
-
 theorem hiMaskOf_pair (l r : Node) : hiMaskOf [l, r] = nodeHiBit l + 2 * nodeHiBit r := by
   simp [hiMaskOf]; ring
-
 theorem nodeHiBit_lt2 (nd : Node) : nodeHiBit nd < 2 := by
   unfold nodeHiBit; split <;> decide
-
 theorem packHdr0_base_lt (kind layer idx1 idx2 : Nat) :
     (0 % 256) + (kind % 16) * 2 ^ 8 + (layer % 16) * 2 ^ 12 +
     (idx1 % 4096) * 2 ^ 16 + (idx2 % 32) * 2 ^ 28 < 2 ^ 33 := by
@@ -44,16 +24,13 @@ theorem packHdr0_base_lt (kind layer idx1 idx2 : Nat) :
   have h3 : idx1 % 4096 < 4096 := Nat.mod_lt _ (by decide)
   have h4 : idx2 % 32 < 32 := Nat.mod_lt _ (by decide)
   omega
-
 theorem packHdr0_step_lt (kind layer idx1 idx2 step : Nat) :
     (0 % 256) + (kind % 16) * 2 ^ 8 + (layer % 16) * 2 ^ 12 +
     (idx1 % 4096) * 2 ^ 16 + (idx2 % 32) * 2 ^ 28 + (step % 128) * 2 ^ 33 < 2 ^ 40 := by
   have hb := packHdr0_base_lt kind layer idx1 idx2
   have hs : step % 128 < 128 := Nat.mod_lt _ (by decide)
   omega
-
 private theorem add_zero_mod_mul (a m b : Nat) : a + (0 % m) * b = a := by simp
-
 theorem packHdr0_or_step (kind layer idx1 idx2 step : Nat) (hstep : step < 128) :
     packHdr0 0 kind layer idx1 idx2 0 0 ||| (BitVec.ofNat 64 step <<< 33) =
       packHdr0 0 kind layer idx1 idx2 step 0 := by
@@ -74,7 +51,6 @@ theorem packHdr0_or_step (kind layer idx1 idx2 step : Nat) (hstep : step < 128) 
       rw [← pow_add]; exact Nat.pow_le_pow_right (by decide) (by decide)
     exact lt_of_lt_of_le h1 h2
   exact bv_or_shift_eq_add (packHdr0_base_lt kind layer idx1 idx2) (by decide) hlt
-
 theorem packHdr0_add_step (kind layer idx1 idx2 step : Nat) (hstep : step + 1 < 128) :
     packHdr0 0 kind layer idx1 idx2 step 0 + (1#64 <<< 33) =
       packHdr0 0 kind layer idx1 idx2 (step + 1) 0 := by
@@ -93,7 +69,6 @@ theorem packHdr0_add_step (kind layer idx1 idx2 step : Nat) (hstep : step + 1 < 
   rw [hlhs, hrhs, hsh, bv_ofNat_add]
   apply congrArg (BitVec.ofNat 64)
   rw [Nat.add_mul, Nat.one_mul, ← Nat.add_assoc]
-
 theorem packHdr0_or_hiMask (kind layer idx1 idx2 step hiMask : Nat) (hhi : hiMask < 2 ^ 24) :
     packHdr0 0 kind layer idx1 idx2 step 0 ||| (BitVec.ofNat 64 hiMask <<< 40) =
       packHdr0 0 kind layer idx1 idx2 step hiMask := by
@@ -113,7 +88,6 @@ theorem packHdr0_or_hiMask (kind layer idx1 idx2 step hiMask : Nat) (hhi : hiMas
     have : hiMask * 2 ^ 40 < 2 ^ 24 * 2 ^ 40 := Nat.mul_lt_mul_of_pos_right hhi (Nat.pow_pos (by decide))
     linarith
   exact bv_or_shift_eq_add (packHdr0_step_lt kind layer idx1 idx2 step) (by decide) hlt64
-
 theorem packHdr0_or_pair_hi (kind layer idx1 idx2 : Nat) (l r : Node) :
     packHdr0 0 kind layer idx1 idx2 0 0 |||
       (((BitVec.ofNat 64 (nodeHiBit r) <<< 1) ||| BitVec.ofNat 64 (nodeHiBit l)) <<< 40) =
@@ -126,16 +100,12 @@ theorem packHdr0_or_pair_hi (kind layer idx1 idx2 : Nat) (l r : Node) :
     congr 1; ring
   rw [hor]
   exact packHdr0_or_hiMask kind layer idx1 idx2 0 (hiMaskOf [l, r]) (by rw [hiMaskOf_pair]; omega)
-
-/-! ### 1. `hout_node_c1` (12 insns: 11 body + 1 `ret`) -/
-
 private def hnc1Blk : List (BitVec 32) := CODE_hout_node_c1.take 11
 shrincs_block hnc1Sym := symRun {} hnc1Blk 0x1000#64 20
 private theorem hnc1Indep : allPcIndep hnc1Blk = true := rfl
 def houtNodeC1Clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12]
 private theorem hnc1Pres : regFilePreserved houtNodeC1Clob hnc1Sym.res.st.regs = true := rfl
 private theorem hnc1MemNil : hnc1Sym.res.st.mem = [] := rfl
-
 theorem houtNodeC1_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
     (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256)
@@ -180,7 +150,6 @@ theorem houtNodeC1_spec {image : Image} {base : Word}
     rw [hm16, ha3, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnc1MemNil s _ a
-
 theorem houtNodeChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
     (ans : BitVec 256) (ha3 : s.getReg .x13 = 140#64)
@@ -196,15 +165,11 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
-
-/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
-
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
 shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
 private theorem hnmPres : regFilePreserved houtNodeC1Clob hnmSym.res.st.regs = true := rfl
 private theorem hnmMemNil : hnmSym.res.st.mem = [] := rfl
-
 theorem houtNodeM_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base)
     (ans : BitVec 256)
@@ -240,14 +205,11 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmMemNil s _ a
-
 private def hmdBlk : List (BitVec 32) := (CODE_hout_nodem.drop 1).take 11
 shrincs_block hmdSym := symRun {} hmdBlk 0x1000#64 20
 private theorem hmdIndep : allPcIndep hmdBlk = true := rfl
 private theorem hmdPres : regFilePreserved houtNodeC1Clob hmdSym.res.st.regs = true := rfl
 private theorem hmdMemNil : hmdSym.res.st.mem = [] := rfl
-
-/-- `hout_nodem` from its second word, with the radix in `t2` (`rep_nodem` enters here). -/
 theorem houtMod_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base + 4#64)
     (e : Nat) (h7 : s.getReg .x7 = BitVec.ofNat 64 (mHi e)) (ans : BitVec 256)
@@ -283,17 +245,12 @@ theorem houtMod_spec {image : Image} {base : Word}
   · simp [hu, hmdSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hmdMemNil s _ a
-
-/-! ### 3. `hash_merge_m` (20 insns: 18 setup + 1 `ecall` + 1 `ret`) -/
-
 private def hmmBlk : List (BitVec 32) := CODE_hash_merge_m.take 18
 shrincs_block hmmSym := symRun {} hmmBlk 0x1000#64 24
 private theorem hmmIndep : allPcIndep hmmBlk = true := rfl
 def hashMergeMClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12]
 private theorem hmmPres : regFilePreserved hashMergeMClob hmmSym.res.st.regs = true := rfl
 def hashBufRange : List (Nat × Nat) := [(0x1000, 0x1060)]
-
-/-- `hash_merge_m`, also giving the registers and the header words that the second call (`repNodeM_spec`) starts from. -/
 theorem hashMergeM_spec_buf {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 : Nat) (l r : Node)
@@ -399,7 +356,6 @@ theorem hashMergeM_spec_buf {image : Image} {base : Word}
       (by rw [hu12]; decide) (by rw [hu12]; decide)]
     exact hu8
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
-
 theorem hashMergeM_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
     (kind layer word1 idx1 idx2 : Nat) (l r : Node)
@@ -488,10 +444,6 @@ theorem hashMergeM_spec {image : Image} {base : Word}
     · exact hmem1 a ha
     all_goals (rw [hu12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
   · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
-
-/-! ### 4. `run_chain` (45 insns): unified `htChainM` & `bgsGuardChainM` runner -/
-
-/-- Generic chain runner matching both `Scheme.htChainM` and `Scheme.ftsChainM`. -/
 def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd
@@ -499,7 +451,6 @@ def chainIdeal (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
       let ans ← hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 start [nd])
       let nd' := if useStep1 = true ∧ start = 0 then step1NodeOf ans else chainNodeOf ans
       chainIdeal kind layer idx1 idx2 word1 useStep1 (start + 1) steps nd'
-
 theorem chainIdeal_eq_htChainM (layer tree leaf ch : Nat) :
     ∀ steps start nd, chainIdeal KIND_F_HT layer leaf ch tree false start steps nd = htChainM layer tree leaf ch start steps nd := by
   intro steps
@@ -510,7 +461,6 @@ theorem chainIdeal_eq_htChainM (layer tree leaf ch : Nat) :
     simp only [chainIdeal, htChainM, wireF]
     congr 1; funext ans
     simp [ih]
-
 theorem chainIdeal_eq_ftsChainM (pos r ow d idx : Nat) :
     ∀ steps start nd, chainIdeal KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) (decide (r = 14 ∧ d = 2)) start steps nd =
       ftsChainM pos r ow d idx start steps nd := by
@@ -523,7 +473,6 @@ theorem chainIdeal_eq_ftsChainM (pos r ow d idx : Nat) :
     congr 1; funext ans
     rw [ih]; congr 1
     simp [and_assoc]
-
 private def rcBlk0     : List (BitVec 32) := CODE_run_chain.take 1
 private def rcBlkSetup : List (BitVec 32) := (CODE_run_chain.drop 1).take 15
 private def rcBlkChk7  : List (BitVec 32) := (CODE_run_chain.drop 16).take 1
@@ -532,7 +481,6 @@ private def rcBlkInitW0 : List (BitVec 32) := (CODE_run_chain.drop 18).take 4
 private def rcBlkPre   : List (BitVec 32) := (CODE_run_chain.drop 22).take 5
 private def rcBlkPost  : List (BitVec 32) := (CODE_run_chain.drop 28).take 13
 private def rcBlkFin   : List (BitVec 32) := (CODE_run_chain.drop 41).take 3
-
 shrincs_block rcSym0      := symRun {} rcBlk0      0x1000#64 4
 shrincs_block rcSymSetup  := symRun {} rcBlkSetup  0x1000#64 20
 shrincs_block rcSymChk7   := symRun {} rcBlkChk7   0x1000#64 4
@@ -541,7 +489,6 @@ shrincs_block rcSymInitW0 := symRun {} rcBlkInitW0 0x1000#64 8
 shrincs_block rcSymPre    := symRun {} rcBlkPre    0x1000#64 8
 shrincs_block rcSymPost   := symRun {} rcBlkPost   0x1000#64 20
 shrincs_block rcSymFin    := symRun {} rcBlkFin    0x1000#64 8
-
 private theorem rcIndep0      : allPcIndep rcBlk0      = true := rfl
 private theorem rcIndepSetup  : allPcIndep rcBlkSetup  = true := rfl
 private theorem rcIndepChk7   : allPcIndep rcBlkChk7   = true := rfl
@@ -550,7 +497,6 @@ private theorem rcIndepInitW0 : allPcIndep rcBlkInitW0 = true := rfl
 private theorem rcIndepPre    : allPcIndep rcBlkPre    = true := rfl
 private theorem rcIndepPost   : allPcIndep rcBlkPost   = true := rfl
 private theorem rcIndepFin    : allPcIndep rcBlkFin    = true := rfl
-
 def runChainClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x16, .x17, .x28, .x29, .x30, .x31]
 private theorem rcPres0      : regFilePreserved runChainClob rcSym0.res.st.regs      = true := rfl
 private theorem rcPres0All   : regFilePreserved []           rcSym0.res.st.regs      = true := rfl
@@ -569,7 +515,6 @@ private theorem rcMemNilSet241 : rcSymSet241.res.st.mem = [] := rfl
 private theorem rcMemNilInitW0 : rcSymInitW0.res.st.mem = [] := rfl
 private theorem rcMemNilPost   : rcSymPost.res.st.mem   = [] := rfl
 private theorem rcMemNilFin    : rcSymFin.res.st.mem    = [] := rfl
-
 private theorem runChain_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_run_chain)
     (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
@@ -846,7 +791,6 @@ private theorem runChain_loop {image : Image} {base : Word}
         (fun _ h => h) (fun _ h => h)
     · simp only [ExecCost.add, wireCircuit, mkQuery_blocks, rcSymPre.res, rcSymPost.res]
       congr 1 <;> ring
-
 theorem runChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_run_chain) (s : MachineState) (hpc : s.pc = base)
     (kind layer idx1 idx2 word1 start steps : Nat) (useStep1 : Bool) (nd : Node)
@@ -919,7 +863,6 @@ theorem runChain_spec {image : Image} {base : Word}
         (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
     have hu0_regs : ∀ r, u0.getReg r = s.getReg r := fun r =>
       SymState.regsPreserved rcPres0All s _ r (by simp)
-    -- Advance from u1 to pc = base + 4*18 (rc_init_w0), resolving the 2-way first-step radix check!
     have hreach18 : ∃ u2 : MachineState, ∃ k18 cyc18 : Nat,
         k18 ≤ 2 ∧ cyc18 ≤ 2 ∧
         Steps image u1 k18 cyc18 u2 ∧
@@ -1043,5 +986,4 @@ theorem runChain_spec {image : Image} {base : Word}
     · simp [ExecCost.add, rcSym0.res, rcSymSetup.res, rcSymInitW0.res, rcSymFin.res]; omega
     · simp [ExecCost.add]
     · simp [ExecCost.add]
-
 end ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs

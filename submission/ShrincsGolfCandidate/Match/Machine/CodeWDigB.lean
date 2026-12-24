@@ -1,21 +1,14 @@
--- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
--- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
 -- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
 -- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
 -- Modified 2026-12-18 by Kasimir. Link layer-zero dispatch with both 366-word extensions.
 -- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
--- implementation with explicit machine states and instruction bounds.
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.CodeWDigA
 set_option debug.skipKernelTC true
@@ -622,7 +615,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   have hX : leafRaw a < 2 ^ 81 := Nat.mod_lt _ (by decide)
   have hu : (dgPos a).uLog ≤ 6 := by simp only [Pos.uLog, Pos.sh, shallow]; split_ifs <;> omega
   have hU : (dgPos a).U ≤ 512 ∧ 0 < (dgPos a).U := ⟨le_trans (Nat.pow_le_pow_right (by decide) hu) (by decide), by unfold Pos.U; positivity⟩
-  -- owners
   have hO := owner_lt (dgPos a).U hU.1 hU.2 (dgChoice a)
   have hO0 : owner (dgPos a).U (dgChoice a) 0 = dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog := by
     have e : dgRaw a / 2 ^ 29 = dw a 0 / 2 ^ 29 + 64 * (dgRaw a / 2 ^ 64 * 2 ^ 29) := by omega
@@ -660,7 +652,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) h7 ((r4 _ (by decide)).trans I3.x16)
   have r04 : RegsPreserved leafClob s t4 := ((r1.trans r2 (c := leafClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have r05 : RegsPreserved leafClob s t5 := r04.trans r5 (fun _ h => h) (by decide)
-  -- words below the loops are kept to the end
   have low : ∀ n < 0x1400, t5.getMem (BitVec.ofNat 64 n) = x.getMem (BitVec.ofNat 64 n) := fun n hn => by
     rw [m5, m4, m3, mf] <;> intro r hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rw [bv_ofNat_toNat_of_lt (by omega)]
     · rw [hr]; simp only; omega
@@ -706,7 +697,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     · exact (hi 0x1570#64 (by decide)).trans (k14.trans (congrArg (BitVec.ofNat 64) q14.symm))
 end ShrincsGolfCandidate.CodeW.Dig.M
 -- 2026-12-18, Kasimir. Paired input in the four-word machine view.
--- Reuse the unchanged bit fields and positions of CodeWDigA/B and
 -- SkelCodec in PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open CodeW.Paired (answerE allowed readAll out)
@@ -823,7 +813,6 @@ theorem same_owner (a : BitVec 256) (h : allowed a) (r : Nat) :
     · simp only [dif_neg hr]
 end ShrincsGolfCandidate.S2769.Machine.Mid
 -- 2026-12-18, Kasimir. Paired nine-bit indices from four digest words.
--- Edge ranks retain the exact 9/9/255 boundaries from CodeWDigA.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open CodeW.Paired (answerE allowed readAll out)
 open CodeW.Dig.M (dgRaw dgF1 dgF2 dgF3 dg_fields dw dw_lt)
@@ -898,7 +887,6 @@ end ShrincsGolfCandidate.S2769.Machine.Mid
 -- 2026-12-18, Kasimir. Paired input acceptance at the unchanged entry PC.
 -- Reuse the leaf-position and return proofs from CodeWDigA in PR 1008,
 -- 95b69c39d6fd (PiHiker from matejbester PR 974). All second and third
--- fields are valid. Only the first field and joint carry require checks.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Gate
 open CodeW.Dig (pick)
 open CodeW.Dig.M (dgRaw dgF1 dgF3 dgV3 dgV3_lt dg_fields dw dw_lt hout_dw
@@ -989,7 +977,6 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
     split_ifs <;> exact bv_reloc_off p _ _ _ (by decide)
   have hm1 : ∀ m, t1.getMem m = s.getMem m := fun m => (m1 m).trans (hm m)
   have r01 : RegsPreserved leafClob s t1 := hr.trans r1 (fun _ h => h) (fun _ h => h)
-  -- deep or shallow leaf
   obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e12, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved [.x7, .x12, .x28] t1 t2 ∧
       (∀ m, t2.getMem m = t1.getMem m) ∧ ∃ A B, t2.getReg .x7 = BitVec.ofNat 64 B ∧ t2.getReg .x12 = BitVec.ofNat 64 A ∧
         t2.getReg .x28 = BitVec.ofNat 64 (dgV3 a - if dgV3 a < 1560 then 0 else 1560) ∧ 0 < B ∧ B < 7 ∧ pick 312 (dgV3 a) = A + (dgV3 a - if dgV3 a < 1560 then 0 else 1560) / B := by
@@ -1043,7 +1030,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     obtain ⟨u, su, ru, vu⟩ := ck_fail hc s t pt rt mt
     refine ⟨u, _, _, by omega, by omega, st.trans su, ru, ?_⟩
     rw [CodeW.Paired.decode, dif_neg fun h => hno ((allowed_iff a).1 h)]; exact vu
-  -- first field
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 8 rfl (by decide) ckSymA ckIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by
     simp [Result.obligs, ckSymA.res, Oblig.all])
   replace r1 : RegsPreserved leafClob s t1 := r1 _ rfl
@@ -1107,7 +1093,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     exact ⟨e10,e11,e12,e13⟩
 end ShrincsGolfCandidate.S2769.Machine.Mid.Gate
 -- 2026-12-18, Kasimir. One selector bit per pair of rank bytes.
--- The loop reuses CodeWDigB's symbolic step and memory-frame reasoning
 -- from PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -1254,7 +1239,6 @@ theorem scan {image : Image} {p : Word} (hc : CodeAt image p code) :
 end ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 -- 2026-12-18, Kasimir. Reach the paired scan through a single jump.
 -- CodeWDigB.df_words (PR 1008, 95b69c39d6fd) is the source of the
--- machine calling convention and the load proofs.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1316,7 +1300,6 @@ theorem call {image : Image} {pc : Word} (hl : Link image pc)
   rw [regs _ (by decide)] <;> rfl
 end ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 -- 2026-12-18, Kasimir. Select the clipped HT0 catalogue and arrange
--- refusal of the suffix of valid ranks not offered by the signer.
 -- Uses wotsMetaAddress from PR 1008, 95b69c39d6fd, and the register
 -- convention of PiHiker's UOne adapted from matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Clip
@@ -1443,7 +1426,6 @@ end
 end ShrincsGolfCandidate.S2769.Machine.Mid.Clip
 -- 2026-12-18, Kasimir. Dispatch all four verifier decoders.
 -- Keep PiHiker's WotsDp convention from PR 1008, 95b69c39d6fd.
--- The verifier handles the full catalogue, including the valid tail.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.ClipVerify
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1576,49 +1558,43 @@ def pathPads : List (BitVec 32) := [
   0x3d8e0e13#32, 0x3f0e0e13#32, 0x025e0e13#32, 0x7ffe0e13#32, 0x7cae0e13#32, 0x024e0e13#32,
   0x036e0e13#32, 0x7ffe0e13#32, 0x001e0e13#32]
 def pathEngine := pathPads ++ pathCore
--- Former 118-word NOP run: the rank generator (117 words) and a jump back to the verifier boot exit.
-def rankHole : List (BitVec 32) := [
-  0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32, 0x01040413#32, 0x03040513#32,
-  0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32, 0x00544983#32, 0x00644a03#32,
-  0x00744b03#32, 0x00100293#32, 0x01429ab3#32, 0xfffa8a93#32, 0x001b7293#32, 0x02028263#32, 0x00046283#32, 0x0054a023#32, 0x050012b7#32, 0x90428293#32,
-  0x0054a223#32, 0x0004a423#32, 0x0004a623#32, 0x01048493#32, 0x00070d13#32, 0x01274463#32, 0x00090d13#32, 0x00000b93#32, 0x41790e33#32, 0x00078d93#32,
-  0x01c7c463#32, 0x000e0d93#32, 0x00000c13#32, 0x418e0eb3#32, 0x411e8cb3#32, 0x000cd463#32, 0x00000c93#32, 0x00080393#32, 0x01d84463#32, 0x000e8393#32,
-  0x0793c063#32, 0x008c1293#32, 0x005bef33#32, 0x010c9293#32, 0x005f6f33#32, 0x419e82b3#32, 0x01829293#32, 0x005f6f33#32, 0x0146d863#32, 0x0005b603#32,
-  0x00858593#32, 0x04000693#32, 0x015672b3#32, 0x013282b3#32, 0x01465633#32, 0x414686b3#32, 0x00028a63#32, 0x01e4a023#32, 0x00448493#32, 0xfff28293#32,
-  0xfe029ae3#32, 0x01ff0f33#32, 0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32, 0x002b7293#32, 0x00028663#32,
-  0x0004a023#32, 0x00448493#32, 0x00840413#32, 0xeea414e3#32, 0x00058413#32, 0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32,
-  0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x00c40413#32, 0x24048513#32, 0x00043283#32, 0x0054b023#32,
-  0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x08848513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x07848513#32, 0x00043283#32, 0x0054b023#32,
-  0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x2800006f#32]
-
 def verifyCore : List (BitVec 32) :=
   CODE_divmod_128_64 ++ Unpack.code ++ pathEngine ++ Survive.ClipVerify.code ++
-    rankHole ++ halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
+    [
+      0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32, 0x01040413#32, 0x03040513#32,
+      0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32, 0x00544983#32, 0x00644a03#32,
+      0x00744b03#32, 0x00100293#32, 0x01429ab3#32, 0xfffa8a93#32, 0x001b7293#32, 0x02028263#32, 0x00046283#32, 0x0054a023#32, 0x050012b7#32, 0x90428293#32,
+      0x0054a223#32, 0x0004a423#32, 0x0004a623#32, 0x01048493#32, 0x00070d13#32, 0x01274463#32, 0x00090d13#32, 0x00000b93#32, 0x41790e33#32, 0x00078d93#32,
+      0x01c7c463#32, 0x000e0d93#32, 0x00000c13#32, 0x418e0eb3#32, 0x411e8cb3#32, 0x000cd463#32, 0x00000c93#32, 0x00080393#32, 0x01d84463#32, 0x000e8393#32,
+      0x0793c063#32, 0x008c1293#32, 0x005bef33#32, 0x010c9293#32, 0x005f6f33#32, 0x419e82b3#32, 0x01829293#32, 0x005f6f33#32, 0x0146d863#32, 0x0005b603#32,
+      0x00858593#32, 0x04000693#32, 0x015672b3#32, 0x013282b3#32, 0x01465633#32, 0x414686b3#32, 0x00028a63#32, 0x01e4a023#32, 0x00448493#32, 0xfff28293#32,
+      0xfe029ae3#32, 0x01ff0f33#32, 0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32, 0x002b7293#32, 0x00028663#32,
+      0x0004a023#32, 0x00448493#32, 0x00840413#32, 0xeea414e3#32, 0x00058413#32, 0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32,
+      0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x00c40413#32, 0x24048513#32, 0x00043283#32, 0x0054b023#32,
+      0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x08848513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x07848513#32, 0x00043283#32, 0x0054b023#32,
+      0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x8d5ff06f#32] ++ halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
 def literals := Survive.wordsLE [274877462925,1342575,13288016000,98000]
 def pool := dataBytes ++ tables ++ literals ++ (Clip.constants ++ List.replicate 984 (0#8))
--- Former 173-word NOP run: the linear part of the signer boot stage (162 words) and 11 NOPs.
-def bootHole : List (BitVec 32) := [
-  0x01000537#32, 0x9cb50513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0xa95fd16f#32, 0x00fff537#32, 0x5a050513#32, 0x010005b7#32,
-  0x9f058593#32, 0x01000637#32, 0xa7dfd16f#32, 0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32,
-  0xc9050513#32, 0xc39f90ef#32, 0x03500613#32, 0x00600693#32, 0xc2df90ef#32, 0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32,
-  0x4b4000ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0x4a4000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32,
-  0x448000ef#32, 0x650000ef#32, 0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32,
-  0x01040413#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32,
-  0x00544983#32, 0x00644a03#32, 0x00744b03#32, 0x00100293#32, 0x01429ab3#32, 0xfffa8a93#32, 0x001b7293#32, 0x02028263#32, 0x00046283#32, 0x0054a023#32,
-  0x050012b7#32, 0x90428293#32, 0x0054a223#32, 0x0004a423#32, 0x0004a623#32, 0x01048493#32, 0x00070d13#32, 0x01274463#32, 0x00090d13#32, 0x00000b93#32,
-  0x41790e33#32, 0x00078d93#32, 0x01c7c463#32, 0x000e0d93#32, 0x00000c13#32, 0x418e0eb3#32, 0x411e8cb3#32, 0x000cd463#32, 0x00000c93#32, 0x00080393#32,
-  0x01d84463#32, 0x000e8393#32, 0x0793c063#32, 0x008c1293#32, 0x005bef33#32, 0x010c9293#32, 0x005f6f33#32, 0x419e82b3#32, 0x01829293#32, 0x005f6f33#32,
-  0x0146d863#32, 0x0005b603#32, 0x00858593#32, 0x04000693#32, 0x015672b3#32, 0x013282b3#32, 0x01465633#32, 0x414686b3#32, 0x00028a63#32, 0x01e4a023#32,
-  0x00448493#32, 0xfff28293#32, 0xfe029ae3#32, 0x01ff0f33#32, 0x001c8c93#32, 0xfd93d2e3#32, 0x001c0c13#32, 0xf98dd0e3#32, 0x001b8b93#32, 0xf77d52e3#32,
-  0x002b7293#32, 0x00028663#32, 0x0004a023#32, 0x00448493#32, 0x00840413#32, 0xeea414e3#32, 0x00058413#32, 0x00043283#32, 0x0054b023#32, 0x0004b423#32,
-  0x01048493#32, 0x2b048513#32, 0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x00c40413#32, 0x24048513#32,
-  0x00043283#32, 0x0054b023#32, 0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x08848513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x07848513#32,
-  0x00043283#32, 0x0054b023#32, 0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x00fea137#32,
-  0xcc010113#32, 0xaa1f906f#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32]
-
 def core : List (BitVec 32) :=
-  CODE_divmod_128_64 ++ Unpack.code ++ Clip.code ++ bootHole ++
+  CODE_divmod_128_64 ++ Unpack.code ++ Clip.code ++ [
+      0x00361293#32, 0x005582b3#32, 0x00053303#32, 0x0065b023#32, 0x00850513#32, 0x00858593#32, 0xfe5598e3#32, 0x00008067#32, 0x00058813#32, 0x00050293#32,
+      0x00050313#32, 0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32, 0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32,
+      0x00068e13#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32, 0x01c80e33#32, 0xff8e0f93#32, 0x03f5fe63#32, 0x0002be83#32, 0x00033f03#32, 0x01d38eb3#32,
+      0x41ee88b3#32, 0x0082be83#32, 0x00833f03#32, 0x01d883b3#32, 0x41e383b3#32, 0x0115b023#32, 0x0075b423#32, 0x01028293#32, 0x01030313#32, 0x01058593#32,
+      0xfdf5e6e3#32, 0x03c58263#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0x00828293#32, 0x00830313#32, 0x00858593#32,
+      0x00379893#32, 0x011808b3#32, 0x07158e63#32, 0x40d702b3#32, 0x00329293#32, 0x005502b3#32, 0x00d60e33#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32,
+      0x01c80e33#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32,
+      0x03158a63#32, 0x40d70333#32, 0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32,
+      0xff830313#32, 0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32, 0x00008993#32, 0xfff60293#32,
+      0x0012d293#32, 0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32, 0xfe029ae3#32, 0x00058513#32, 0x00100313#32, 0x0065b023#32,
+      0x00858593#32, 0x00130313#32, 0xfe667ae3#32, 0x00060693#32, 0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32, 0x0017d793#32, 0x00178793#32,
+      0xe69ff0ef#32, 0xfff90913#32, 0xfe0914e3#32, 0x00098067#32, 0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32, 0x00800913#32, 0xf85ff0ef#32,
+      0x18f00793#32, 0xe3dff0ef#32, 0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32, 0xe21ff0ef#32, 0x18f00793#32,
+      0xe19ff0ef#32, 0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32, 0x00fea5b7#32, 0x4e058593#32,
+      0x03500613#32, 0x00700913#32, 0xf29ff0ef#32, 0x1b700793#32, 0xde1ff0ef#32, 0x1c100793#32, 0xdd9ff0ef#32, 0x00ff9537#32, 0xe3050513#32, 0x3c100613#32,
+      0xda9ff0ef#32, 0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32, 0x0ef00613#32, 0xd85ff0ef#32,
+      0x000a8513#32, 0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32, 0x03500613#32, 0x00600693#32, 0x9e9f90ef#32,
+      0xdbcfd06f#32, 0x00000013#32, 0x00000013#32] ++
     halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
 theorem lit_len : literals.length = 32 := by rw [literals,Survive.wordsLE_length]; rfl
 theorem core_len : core.length = 366 ∧ Gate.CODE_check_hmsg.length = 42 ∧
@@ -1827,7 +1803,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   have hX : leafRaw a < 2 ^ 81 := Nat.mod_lt _ (by decide)
   have hu : (dgPos a).uLog ≤ 6 := by simp only [Pos.uLog, Pos.sh, shallow]; split_ifs <;> omega
   have hU : (dgPos a).U ≤ 512 ∧ 0 < (dgPos a).U := ⟨le_trans (Nat.pow_le_pow_right (by decide) hu) (by decide), by unfold Pos.U; positivity⟩
-  -- owners
   have hO := owner_lt (dgPos a).U hU.1 hU.2 (dgChoice a)
   have hO0 : owner (dgPos a).U (dgChoice a) 0 = dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog := by
     have e : dgRaw a / 2 ^ 29 = dw a 0 / 2 ^ 29 + 64 * (dgRaw a / 2 ^ 64 * 2 ^ 29) := by omega
@@ -1865,7 +1840,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) ((r4 _ (by decide)).trans I3.x16)
   have r04 : RegsPreserved leafClob s t4 := ((r1.trans r2 (c := leafClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have r05 : RegsPreserved leafClob s t5 := r04.trans r5 (fun _ h => h) (by decide)
-  -- words below the loops are kept to the end
   have low : ∀ n < 0x1400, t5.getMem (BitVec.ofNat 64 n) = x.getMem (BitVec.ofNat 64 n) := fun n hn => by
     rw [m5, m4, m3, mf] <;> intro r hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rw [bv_ofNat_toNat_of_lt (by omega)]
     · rw [hr]; simp only; omega

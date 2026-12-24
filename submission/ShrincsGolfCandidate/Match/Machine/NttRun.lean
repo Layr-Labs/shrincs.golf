@@ -1,6 +1,4 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Share the radix-shifted twist records and interleave live twiddle records. Prove every load from a center pointer and preserve all matrix and cycle contracts. Prove record selection independently of the size of field constants. Prove record selection independently of the size of field constants.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
 set_option debug.skipKernelTC true
@@ -64,39 +62,27 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open TreeField
 open CosetNTT (dit dit_eq_transform)
 def code : List (BitVec 32) := [
-  -- transform (word 0)
   0x00043183#32, 0x00843203#32, 0x01043283#32, 0x01843303#32, 0x00050b93#32, 0x00058c13#32,
   0x00060c93#32, 0x00068d13#32, 0x00044db7#32, 0x00048e37#32, 0x00000e93#32, 0x59840593#32,
   0x000d8513#32,
-  -- prep (word 13)
   0x003e9f13#32, 0x001f1493#32, 0x01e484b3#32, 0x01c484b3#32, 0x0a0c0063#32, 0x020c8263#32,
   0x02043603#32, 0x00c4b023#32, 0x02843603#32, 0x00c4b423#32, 0x03043603#32, 0x00c4b823#32,
   0x20400fef#32, 0x0540006f#32,
-  -- first (word 27)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0x003677b3#32, 0x02b65613#32, 0x01569813#32,
   0x00c86833#32, 0x00387833#32, 0x0166d693#32, 0x02a71713#32, 0x00e6e8b3#32, 0x02043603#32,
   0x00f60633#32, 0x00c4b023#32, 0x02843603#32, 0x01060633#32, 0x00c4b423#32, 0x03043603#32,
   0x01160633#32, 0x00c4b823#32,
-  -- copyback (word 47)
   0x0004b603#32, 0x00c53023#32, 0x0084b603#32, 0x00c53423#32, 0x0104b603#32, 0x00c53823#32,
   0x02058593#32, 0x01850513#32, 0xfffc0c13#32, 0x01c0006f#32,
-  -- pad (word 57)
   0x02043603#32, 0x00c4b023#32, 0x02843603#32, 0x00c4b423#32, 0x03043603#32, 0x00c4b823#32,
-  -- advance (word 63)
   0x000b8f13#32,
-  -- reverse (word 64)
   0x001f5f13#32, 0x01eeceb3#32, 0x01eef633#32, 0xffe66ae3#32, 0xf20e92e3#32, 0x01800c13#32,
   0x003b9c93#32, 0x001c9d93#32, 0x01bc8cb3#32, 0x01cc8cb3#32, 0x06000d93#32, 0x009d9d93#32,
-  -- stage (word 76)
   0x000e0493#32,
-  -- group (word 77)
   0x01848533#32, 0x00050e93#32, 0x000d0593#32, 0x0e800fef#32, 0x0080006f#32,
-  -- inner (word 82)
   0x12000fef#32,
-  -- next (word 83)
   0x01848493#32, 0x01850513#32, 0x01b585b3#32, 0xffd4e8e3#32, 0x00050493#32, 0xfd94eae3#32,
   0x001ddd93#32, 0x001c1c13#32, 0x018e0633#32, 0xfd9660e3#32, 0x00120213#32,
-  -- norm (word 94)
   0x000e3603#32, 0x008e3683#32, 0x010e3703#32, 0x02b65793#32, 0x00f686b3#32, 0x02b6d793#32,
   0x00f70733#32, 0x00367633#32, 0x0036f6b3#32, 0x02375793#32, 0x0247b7b3#32, 0x02578833#32,
   0x41070733#32, 0x02678833#32, 0x01060633#32, 0x00660833#32, 0x02b85813#32, 0x00d80833#32,
@@ -105,11 +91,9 @@ def code : List (BitVec 32) := [
   0x00367633#32, 0x0036f6b3#32, 0x02b69813#32, 0x01066633#32, 0x0156d693#32, 0x01671813#32,
   0x0106e6b3#32, 0x02a75713#32, 0x00ce3023#32, 0x00de3423#32, 0x00ee3823#32, 0x018e0e13#32,
   0xf59e6ce3#32, 0x00008067#32,
-  -- unity (word 138)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0x02b65793#32, 0x00f686b3#32, 0x02b6d793#32,
   0x00f70833#32, 0x00367ab3#32, 0x0036fb33#32, 0x02385913#32, 0x02493933#32, 0x025909b3#32,
   0x41380833#32, 0x026909b3#32, 0x013a8ab3#32, 0x1340006f#32,
-  -- bf (word 154)
   0x00053603#32, 0x00853683#32, 0x01053703#32, 0xaa05b783#32, 0x02c78833#32, 0x02c7b8b3#32,
   0x0005b783#32, 0x02d78933#32, 0x02d7b9b3#32, 0x01280833#32, 0x01283933#32, 0x013888b3#32,
   0x012888b3#32, 0x5605b783#32, 0x02e78933#32, 0x02e7b9b3#32, 0x01280833#32, 0x01283933#32,
@@ -123,11 +107,9 @@ def code : List (BitVec 32) := [
   0x02d7b8b3#32, 0x01190933#32, 0x5785b783#32, 0x02e7b8b3#32, 0x01190933#32, 0x025909b3#32,
   0x41380833#32, 0x01591993#32, 0x0039f9b3#32, 0x00397a33#32, 0x013a8ab3#32, 0x414a8ab3#32,
   0x01695993#32, 0x02b95913#32, 0x013b0b33#32, 0x412b0b33#32,
-  -- combine (word 230)
   0x0004b603#32, 0x015606b3#32, 0x00d4b023#32, 0x41560633#32, 0x00c53023#32, 0x0084b603#32,
   0x016606b3#32, 0x00d4b423#32, 0x41660633#32, 0x00c53423#32, 0x0104b603#32, 0x010606b3#32,
   0x00d4b823#32, 0x41060633#32, 0x00c53823#32,
-  -- bfend (word 245)
   0x000f8067#32
 ]
 abbrev normalizeWord : Nat := 94
@@ -2975,6 +2957,8 @@ theorem stage_matrix_read (l : Fin 4) {level j : Nat}
   refine ⟨twiddle_matrix_read s a pos (twiddle_index_lt (by omega) hj) loaded, ?_⟩
   simp only [ZMod.natCast_mod, Nat.cast_pow]
   exact twiddle_weight l hl
+/-- The two cursors in one DIT group write the corresponding positions of
+the scalar stage. All butterfly operands come from the previous pass. -/
 theorem stage_pair {F : Type} [CommRing F] (logN level group j : Nat)
     (hj : j < 2 ^ level) (root : F) (a : Nat → F) :
     let half := 2 ^ level

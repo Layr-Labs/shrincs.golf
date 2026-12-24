@@ -1,22 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SparseCorrect
 set_option debug.skipKernelTC true
-
-/-! # Active traces and stride-one saves open the same chains. -/
-
 namespace ShrincsGolfCandidate.S2769.Corr
-
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Fold (row)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range)
-
 variable (h : Hash)
-
 def nodesL (seed : BitVec 128) (l tree : Nat) : List (List Node) :=
   (List.range (htN l)).map (leafEnds h seed l tree)
-
-/-- Exactly one leaf contributes a trace on an active run. -/
 theorem eval_leaves (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) (a : Option Nat)
     (ha : ∀ i, a = some i → i < htN l) :
     evalWithAnswerFn h (htLeavesM seed l tree a) =
@@ -44,24 +35,20 @@ theorem eval_leaves (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) (a :
     rw [split, List.flatMap_append, List.flatMap_append, empty _ (by simp),
       empty (List.range' (i+1) (htN l - (i+1))) (by simp [List.mem_range']; omega)]
     simp [out]
-
 theorem eval_tree (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) :
     evalWithAnswerFn h (htTreeM seed l tree) =
       ⟨evalWithAnswerFn h (searchM (htCtx l tree (nodesL h seed l tree)) (htShape l) (htHeight l))⟩ := by
   rw [htTreeM, evalWithAnswerFn_bind, eval_leaves h seed hl tree none (by simp),
     evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-
 theorem eval_openLayer (seed : BitVec 128) (p : HTPos) (l : Nat) (w : Selected) (ds : List Nat) :
     (openLayer p l w (activeAt h seed l (htTree l p.nat) (p.leafAt l)) ds).chains =
       opened h seed l (htTree l p.nat) ds (p.leafAt l) := active_open h seed l _ _ ds
-
 theorem eval_signTopM (seed : BitVec 128) (pair : VT × VT)
     (p : HTPos) (hlf : p.leafAt 3 < htN 3) (ds : List Nat) :
     evalWithAnswerFn h (signTopM seed ⟨pair, cache3 h seed⟩ p ds) =
     let path := authPath 3 (p.leafAt 3) pair
     (⟨0, path.2, opened h seed 3 0 ds (p.leafAt 3), path.1, (0, 0)⟩ : LayerOut) := by
   rw [signTopM, evalWithAnswerFn_bind, eval_openM h seed _ hlf, evalWithAnswerFn_pure]
-
 private theorem run_congr (r : S54F.Row) (a : S54F.Address) (d : S54F.Digits)
     {x y : S54F.Sends} (n : Nat) (hx : ∀ i < n, x i = y i) :
     r.runM a d x n = r.runM a d y n := by
@@ -69,9 +56,6 @@ private theorem run_congr (r : S54F.Row) (a : S54F.Address) (d : S54F.Digits)
   | zero => rfl
   | succ n ih =>
     rw [S54F.Row.runM, S54F.Row.runM, ih (fun i hi => hx i (by omega)), hx n (by omega)]
-
-/-- Applying the fold to a cached opening yields the generated leaf, even
-when some digits are zero and the cache directly supplies the endpoints. -/
 theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
     (hn : n < mNonce l) {ds : List Nat} (hv : WotsOK l ds) (hs : skipOK l ds = true)
     {x : Nat → Node} (hx : ∀ i < htL l, x i = (opened h seed l tree ds lf).getD i 0) :
@@ -98,5 +82,4 @@ theorem fold_opened (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree lf n : Nat)
   rw [eq]
   simp only [S54F.Row.keygenM, S54F.Row.generateM, evalWithAnswerFn_bind, evalWithAnswerFn_pure] at e
   exact e
-
 end ShrincsGolfCandidate.S2769.Corr

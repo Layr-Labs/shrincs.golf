@@ -1,13 +1,10 @@
--- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
 -- Modified 2026-12-18 by Kasimir. Prove direct initialization of the shorter verifier input.
 -- Modified 2026-12-17. Use the new verifier startup cost of 93554 instructions and 98684 cycles in both early rejection proofs.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter: the two query-free rejections take 124,108 and 110,808 cycles.
 -- Modified by ty-perbole. Derive both shallow-leaf offsets and their sum for a single shared path route.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
 -- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
--- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
 -- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
 -- Modified 2026-12-17 (Yukon, pad chain): the path dispatcher also loads the chain base into x28 and branches on its two classification bits; the path budget follows the chain.
 -- Modified 2026-12-17 (Yukon, path links): the path dispatcher also starts the digit pointer and the bit offset of the shared path core.
@@ -15,16 +12,10 @@
 -- Modified 2026-12-16 (Yukon, scan loop): prove the long-division scan as a loop over limb pairs; later code addresses move down and the unpacker takes 1,091 more cycles.
 -- Modified 2026-12-16 (Yukon, limb loop): prove the nineteen-pass loop that copies the suffix limbs; later code addresses move down and the unpacker saves 88 cycles.
 -- Modified 2026-12-16 (Yukon, group loop): prove the loop over the 32 suffix groups that divide by 135^4 and move the later code addresses.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Place the shared scan after the unpack return to remove one jump, as in PR 981.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
 -- Modified 2026-12-16 by PiHiker. Prove the shared scan and its return link.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Use the compact read-only data layout. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.VdpStart
@@ -494,7 +485,6 @@ private theorem suffix_scan_aux (n : Nat) : ∀ (s : MachineState) (N d : Nat), 
       rw [hpc, show (24#64 : Word) = BitVec.ofNat 64 (4 * 6) from rfl, suffixPC_add]
       congr 1
       omega
-    -- after an even limb the loop tail runs; after an odd limb the low half follows directly
     obtain ⟨v, hsv, hpv, hv6, hrv, hmv⟩ : ∃ v,
         Steps verifyImage u (2 * ((n + 1) % 2)) (2 * ((n + 1) % 2)) v ∧
         v.pc = suffixPC (scanPos n) ∧
@@ -1284,6 +1274,7 @@ private theorem suffixGroupShape (i : Fin 43) :
       suffixDigitStart i.val + rs.length ≤ 179 ∧ rs.all (digitRadices.contains ·) = true ∧
       suffixDigitStart (i.val + 1) = suffixDigitStart i.val + rs.length := by
   fin_cases i <;> decide +kernel
+/-- After the grouped division, this is the code that stores the digits of its remainder. -/
 theorem codeAt_suffixDigits (i : Fin 43) (hu : suffixInLoop i.val = false) :
     CodeAt verifyImage (suffixPC (suffixGroupOffset i.val + 3))
       (suffixDigitCode (suffixGroups.getD i.val [])) := by
@@ -1563,7 +1554,6 @@ private theorem suffix_loop_group (s : MachineState) (i : Fin 43) (hin : suffixI
     lt_of_le_of_lt (Nat.div_le_self _ _) (by decide)
   generalize suffixLoopMask / 2 ^ (i.val - 2) = m at h12 hadv hm2 hm
   generalize suffixLimbCounts.getD i.val 0 = n at h31 hN hnext hn hn0 hsteps hcycles
-  -- enter the scan
   let u := suffixLoopCall.res.toState s
   have hu : Steps verifyImage s 1 1 u :=
     symRun_sound suffixLoopCall (codeAt_suffixLoopCut 9 1 (by decide)) s hpc trivial
@@ -1583,7 +1573,6 @@ private theorem suffix_loop_group (s : MachineState) (i : Fin 43) (hin : suffixI
   have hsy' : RegsPreserved [.x6, .x7, .x11, .x12, .x28, .x30] s y :=
     RegsPreserved.trans (t := w.setPC (suffixPC 80)) hsw hry (by decide) (by decide)
   have hy31 : y.getReg .x31 = BitVec.ofNat 64 (n - 1) := (hsy' .x31 (by decide)).trans h31
-  -- step the scan entry unless the mask bit keeps it
   obtain ⟨z, hsz, hpz, hrz, hmz, hz31⟩ : ∃ z,
       Steps verifyImage y (suffixLoopAdv i.val) (suffixLoopAdv i.val) z ∧
       z.pc = suffixPC 95 ∧ RegsPreserved [.x31] y z ∧ (∀ a, z.getMem a = y.getMem a) ∧
@@ -1604,7 +1593,6 @@ private theorem suffix_loop_group (s : MachineState) (i : Fin 43) (hin : suffixI
       change y.getReg .x31 + 18446744073709551615#64 = _
       rw [hy31, show n - 1 = (suffixLimbCounts.getD (i.val + 1) 0 - 1) + 1 by omega]
       exact bv_ofNat_pred _
-  -- the closing branch
   let t := suffixLoopBack.res.toState z
   have ht : Steps verifyImage z 1 1 t :=
     symRun_sound suffixLoopBack (codeAt_suffixLoopCut 25 1 (by decide)) z hpz trivial
@@ -2074,14 +2062,14 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
     (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
     (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 116544, compressions := 0 } := by
+      pure { output := none, cycles := 116543, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
   obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 105468) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 105468 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 105468 + 6) + (98095 + 7367)) s = _ at he
-  rw [show (CYCLE_LIMIT - 105468 + 6) + (98095 + 7367) = CYCLE_LIMIT by decide] at he
+  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 105467) (BitVec.isLt _) hbad hpt hb hq
+  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 105467 + 6)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 105467 + 6) + (98094 + 7367)) s = _ at he
+  rw [show (CYCLE_LIMIT - 105467 + 6) + (98094 + 7367) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2092,14 +2080,14 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
 theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 103244, compressions := 0 } := by
+      pure { output := none, cycles := 103243, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
   obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 98114)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 98114 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 98114 + 3) + (98095 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 98114 + 3) + (98095 + 16) = CYCLE_LIMIT by decide] at he
+  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 98113)
+  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 98113 + 3)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 98113 + 3) + (98094 + 16)) s = _ at he
+  rw [show (CYCLE_LIMIT - 98113 + 3) + (98094 + 16) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2110,7 +2098,7 @@ theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
 theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : decodeSig raw = none) :
     vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 116544 else 103244), 0⟩ := by
+      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 116543 else 103243), 0⟩ := by
   by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
   · rw [if_pos hs]
     apply verify_bad_wire_suffix msg pk raw hs

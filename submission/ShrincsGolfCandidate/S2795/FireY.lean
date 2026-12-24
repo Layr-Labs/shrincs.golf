@@ -1,18 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireSt
 set_option debug.skipKernelTC true
-
-/-! # Firewall: rounds 2 to 12 (`FireY.lean`)
-
-Sibling `B` of round `m` is known but not opened. Signatures below its children have leaf `B` in round `m`, so they have no part in the
-rest of the coverage, and their last two owner symbols can be shifted. -/
-
 namespace ShrincsGolfCandidate.S2795.Fire
-
 open ShrincsGolfCandidate.S2795
-
 variable {ι : Type*} {j : Nat} {t : Choice}
-
 theorem mk_gen {U R e : Nat} (he : e < 512) (h : 3 ≤ R) (h' : R ≤ 14) : (∀ r, r + 3 ≤ R → owner U (mk R e) r = 0) ∧
     owner U (mk R e) (R - 2) = (if R = 3 then e / 128 else e / 64) ∧ owner U (mk R e) (R - 1) = e / 8 ∧ owner U (mk R e) R = e := by
   rcases Nat.eq_or_lt_of_le h with rfl | h3
@@ -20,18 +10,13 @@ theorem mk_gen {U R e : Nat} (he : e < 512) (h : 3 ≤ R) (h' : R ≤ 14) : (∀
     exact ⟨fun r hr => by obtain rfl : r = 0 := by omega
                           exact this.1, by simpa using this.2.1, this.2.2.1, this.2.2.2⟩
   · rw [if_neg (by omega)]; exact mk_hi he h3 h'
-
 theorem mk_leaf0 (R e r : Nat) (hr : r < 15) (h : R ≤ r ∨ r + 3 < R) : (mk R e).leaf r = 0 := by
   rw [mk_leaf _ _ _ hr, if_neg (by omega), if_neg (by omega), if_neg (by omega), Nat.zero_mod]
-
 theorem owner_same {s c : Choice} {r : Nat} (hr : r ≤ 15) (h : owner (2 ^ j) s r = 0) : owner (2 ^ j) (act s c) r = owner (2 ^ j) c r := by
   rw [owner_act s c r hr, h, Nat.zero_xor]
 theorem leaf_same {s c : Choice} {r : Nat} (h : s.leaf r = 0) : (act s c).leaf r = c.leaf r := by rw [leaf_act, h, Nat.zero_xor]
-
-/-- Relevant owners for sibling `B` of round `m`. -/
 def RelY (m B r o : Nat) : Prop :=
   (r = m → 0 < o ∧ o < 8) ∧ (r = m + 1 → o < 8 ∧ o ≠ B) ∧ (r = m + 2 → o < 64 ∧ o / 8 ≠ B) ∧ (r = m + 3 → o / 64 ≠ B)
-
 theorem meets_top (c : Choice) (h : t.leaf 1 = 0) (d : Nat) (h1 : 8 ≤ c.leaf 1) : meets 1 d t c ↔ d = 0 := by
   have := leaf_lt c 1
   rw [roundL_lo (by omega)] at this
@@ -48,7 +33,6 @@ theorem meets_top (c : Choice) (h : t.leaf 1 = 0) (d : Nat) (h1 : 8 ≤ c.leaf 1
     rcases Nat.div_eq_zero_iff.mp h2.symm with h3 | h3
     · exact absurd h3 (by positivity)
     · exact absurd (lt_of_lt_of_le h3 this) (by omega)
-
 theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < B ∧ B < 8) (he : e < 64) {c : Choice}
     (h1 : owner (2 ^ j) c (m + 1) % 8 = B) (h2 : owner (2 ^ j) c (m + 1) ≠ B) (h3 : 8 ≤ e → owner (2 ^ j) c (m + 1) % 64 = B) :
     Kp (2 ^ j) t no2 (RelY m B) c (act (mk (m + 1) e) c) := by
@@ -87,7 +71,6 @@ theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < 
   have s2 : m + 2 < 14 → owner (2 ^ j) c (m + 3) / 8 = owner (2 ^ j) c (m + 2) % 64 ∧ _ := fun h => dig3 (2 ^ j) c (r := m + 2) (by omega) h
   have l1 := lt (m + 1) (by omega)
   have l0 := lt m (by omega)
-  -- round `m - 1`
   have key : owner (2 ^ j) c (m - 1) = 0 → 8 ≤ e → m = 2 ∧ c.leaf 1 = 8 := fun h h' => by
     have h3 := h3 h'
     rcases Nat.eq_or_lt_of_le hm with rfl | h4
@@ -144,5 +127,4 @@ theorem kpY {m B e : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < 
       rcases this with h | h
       · rw [h] at h0; omega
       · have := s2 (by omega); rw [h] at h0; omega
-
 end ShrincsGolfCandidate.S2795.Fire

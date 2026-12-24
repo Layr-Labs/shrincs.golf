@@ -1,45 +1,27 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireSt
 import ShrincsGolfCandidate.S2795.FireCount
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Pi
 set_option debug.skipKernelTC true
-
-/-! # Firewall: four full groups in one round (`FireF4.lean`)
-
-A group is 8 consecutive owners; it is full if all 8 are known. Four full groups in one round need at least 32 signatures with
-given owners: take the last such round. At most three groups are full after it, each with at least 5 opened owners of its own. -/
-
 namespace ShrincsGolfCandidate.S2795.Fire
-
 open ShrincsGolfCandidate.S2795
 open Finset
 open scoped Classical
-
 variable {ι : Type*} {U : Nat}
-
 def full (U : Nat) (S : Set Choice) (r g : Nat) : Prop := ∀ x < 8, known U S r (8 * g + x)
-/-- Full groups of round `r`. -/
 noncomputable def fset (U : Nat) (S : Set Choice) (r : Nat) : Finset Nat := (range 64).filter fun g => full U S r g
-/-- Some round has four full groups. -/
 def F4 (U : Nat) (S : Set Choice) : Prop := ∃ r, 3 ≤ r ∧ r ≤ 14 ∧ 4 ≤ (fset U S r).card
-
 theorem mem_fset {S : Set Choice} {r g : Nat} : g ∈ fset U S r ↔ g < 64 ∧ full U S r g := by unfold fset; rw [mem_filter, mem_range]
-
-/-- An unopened known owner has a full group of children. -/
 theorem full_of {S : Set Choice} {r o : Nat} (h : 2 ≤ r) (h' : r < 14) (hk : known U S r o) (ho : ¬ opened U S r o) : full U S (r + 1) (o % 64) := by
   have := ((known_iff _ h' _).mp hk).resolve_left ho
   rw [roundL_mid h h'] at this
   intro x hx
   have h1 := this x hx
   rwa [show child r o x = 8 * (o % 64) + x by unfold child; rw [roundL_mid h h']; omega] at h1
-
 theorem full_lt {S : Set Choice} {r g g' : Nat} (hF : (fset U S r).card ≤ 3) (T : Finset Nat) (f : Nat → Nat) (hf : Set.InjOn f T)
     (h : ∀ y ∈ T, f y < 64 ∧ full U S r (f y)) : T.card ≤ 3 := by
   refine (card_le_card_of_injOn f (fun y hy => ?_) hf).trans hF
   exact mem_coe.mpr (mem_fset.mpr (h y hy))
-
-/-- A full group has at least 5 opened owners if at most three groups of the next round are full. -/
 theorem five_open {S : Set Choice} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) (hg : full U S r g) (hF : r < 14 → (fset U S (r + 1)).card ≤ 3) :
     5 ≤ ((range 8).filter fun x => opened U S r (8 * g + x)).card := by
   have hs := card_filter_add_card_filter_not (s := range 8) (fun x => opened U S r (8 * g + x))
@@ -57,11 +39,8 @@ theorem five_open {S : Set Choice} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) (hg
         simp only [mem_filter, mem_range] at hx
         exact ⟨Nat.mod_lt _ (by decide), full_of h h3 (hg x hx.1) hx.2⟩
   omega
-
 theorem xor_cancel {a b o : Nat} (h : a ^^^ o = b ^^^ o) : a = b := by
   have := congrArg (· ^^^ o) h; simpa [Nat.xor_assoc] using this
-
-/-- A shift of the owner of round `R` can be read off if that owner was fixed. -/
 theorem read_off {j R o e e' : Nat} {c c' : Choice} (hR : 3 ≤ R) (hR' : R ≤ 14) (he : e < 512) (he' : e' < 512)
     (h : owner (2 ^ j) c R = o) (h' : owner (2 ^ j) c' R = o) (heq : act (mk R e) c = act (mk R e') c') : e = e' := by
   have h1 : ∀ e < 512, owner (2 ^ j) (mk R e) R = e := fun e he => by
@@ -71,8 +50,6 @@ theorem read_off {j R o e e' : Nat} {c c' : Choice} (hR : 3 ≤ R) (hR' : R ≤ 
   have := congrArg (fun c => owner (2 ^ j) c R) heq
   simp only [owner_act _ _ R (by omega), h1 e he, h1 e' he', h, h'] at this
   exact xor_cancel this
-
-/-- Given owners in given rounds, for different signatures. -/
 theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤ s.1 ∧ s.1 ≤ 14) (P : (Fin q → Choice) → Prop)
     (hP : ∀ H, P H → ∀ s ∈ T, ∃ i, owner (2 ^ j) (H i) s.1 = s.2)
     (hdis : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, owner (2 ^ j) c s.1 = s.2 → owner (2 ^ j) c s'.1 = s'.2 → s = s') :
@@ -86,18 +63,13 @@ theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤
   have : pb P ≤ (q.descFactorial T.card / 512 ^ T.card : ℚ) * pb (fun _ : Fin q → Choice => True) := pb_of_cnt (by
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; exact_mod_cast h)
   exact this.trans (mul_le_of_le_one_right (by positivity) h1)
-
-/-- Groups of the next round below the groups in `A`. -/
 def cand (A : Finset Nat) : Finset Nat := (A.image (· % 8) ×ˢ range 8).image fun p => 8 * p.1 + p.2
 theorem cand_card (A : Finset Nat) (h : A.card = 4) : (cand A).card ≤ 32 :=
   card_image_le.trans (by rw [card_product, card_range]; have := card_image_le (s := A) (f := (· % 8)); omega)
 theorem mem_cand {A : Finset Nat} {o : Nat} (h : o / 8 ∈ A) : o % 64 ∈ cand A :=
   mem_image.mpr ⟨(o / 8 % 8, o % 8), mem_product.mpr ⟨mem_image_of_mem _ h, mem_range.mpr (by omega)⟩, by simp only; omega⟩
-
-/-- Owners needed in round `r`, and in the next round for the full groups `G`. -/
 def need1 (r : Nat) (A G : Finset Nat) : Finset (Nat × Nat) := ((A ×ˢ range 8).filter fun p => (8 * p.1 + p.2) % 64 ∉ G).image fun p => (r, 8 * p.1 + p.2)
 def need2 (r : Nat) (G : Finset Nat) (f : Nat → Finset Nat) : Finset (Nat × Nat) := (G.sigma f).image fun p => (r + 1, 8 * p.1 + p.2)
-
 theorem need_card (r : Nat) (A G : Finset Nat) (f : Nat → Finset Nat) (hA : A.card = 4) (hf : ∀ g ∈ G, (f g).card = 5 ∧ f g ⊆ range 8) :
     32 + G.card ≤ (need1 r A G ∪ need2 r G f).card := by
   have h1 : 32 ≤ (need1 r A G).card + 4 * G.card := by
@@ -130,10 +102,8 @@ theorem need_card (r : Nat) (A G : Finset Nat) (f : Nat → Finset Nat) (hA : A.
     obtain ⟨_, _, rfl⟩ := mem_image.mp h; obtain ⟨_, _, h4⟩ := mem_image.mp h'
     have := congrArg Prod.fst h4; simp only at this; omega
   rw [card_union_of_disjoint h3]; omega
-
 def f4b (q : Nat) : ℚ := 12 * 635376 * (q.descFactorial 32 / 512 ^ 32 + 32 * 56 * q.descFactorial 33 / 512 ^ 33 +
   496 * 56 ^ 2 * q.descFactorial 34 / 512 ^ 34 + 4960 * 56 ^ 3 * q.descFactorial 35 / 512 ^ 35)
-
 theorem f4_witness {S : Set Choice} (h : F4 U S) : ∃ r ∈ Icc 3 14, ∃ A ∈ powersetCard 4 (range 64), ∃ n ∈ range 4, ∃ G ∈ powersetCard n (cand A),
     ∃ f ∈ G.pi fun _ => powersetCard 5 (range 8), (r = 14 → G = ∅) ∧
       ∀ s ∈ need1 r A G ∪ need2 r G (fun g => if hg : g ∈ G then f g hg else ∅), opened U S s.1 s.2 := by
@@ -187,7 +157,6 @@ theorem f4_witness {S : Set Choice} (h : F4 U S) : ∃ r ∈ Icc 3 14, ∃ A ∈
     obtain ⟨hp1, hp2⟩ := mem_sigma.mp hp
     rw [dif_pos hp1] at hp2
     exact hfo _ hp1 _ hp2
-
 theorem f4_le (j q : Nat) : pb (fun H : Fin q → Choice => F4 (2 ^ j) (Set.range H)) ≤ f4b q := by
   let w (n : Nat) : ℚ := q.descFactorial (32 + n) / 512 ^ (32 + n)
   have one : ∀ r ∈ Icc 3 14, ∀ A ∈ powersetCard 4 (range 64), ∀ n, ∀ G ∈ powersetCard n (cand A), ∀ f ∈ G.pi fun _ => powersetCard 5 (range 8),
@@ -253,5 +222,4 @@ theorem f4_le (j q : Nat) : pb (fun H : Fin q → Choice => F4 (2 ^ j) (Set.rang
     show Nat.choose 32 2 = 496 by decide +kernel, show Nat.choose 32 3 = 4960 by decide +kernel]
   push_cast
   ring
-
 end ShrincsGolfCandidate.S2795.Fire

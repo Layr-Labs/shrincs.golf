@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.RedHtLayer
 import ShrincsGolfCandidate.S2795.RedFtsStrike
 import ShrincsGolfCandidate.S2795.CodecProof
@@ -208,7 +207,6 @@ theorem verify_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome
   · rw [h3] at hver; cases hver
   rw [h3] at hver
   have hpk : pkRootOf raw = pkRootOf (v.av topRootSite) := beq_iff_eq.1 hver
-  -- from the root down
   have o3 := layer_back hn hc.valid g.pos sg authTop 3 m3 (h24 3) (hsc _) hw3 h3 hpk
   have o2 := layer_back hn hc.valid g.pos sg authTop 2 m2 (h24 2) (hsc _) hw2 h2 (o3.pair.trans (msgPair_succ g.pos 2 (by decide)))
   have o1 := layer_back hn hc.valid g.pos sg authTop 1 m1 (h24 1) (hsc _) hw1 h1 (o2.pair.trans (msgPair_succ g.pos 1 (by decide)))

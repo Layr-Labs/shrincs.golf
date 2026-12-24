@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkFPrice
 import ShrincsGolfCandidate.Match.SearchProb
 set_option debug.skipKernelTC true
@@ -382,6 +381,7 @@ theorem over_le {g : ℕ} (h : ∀ k, Law (fun t => c.path t k) g) (M : ℕ)
   unfold Over
   rw [pr_fst (fun t => ∃ k, Heavy (c.path t k) M)]
   exact union_all _ _ fun k => (h k).tail_bound M hs
+/- No restriction on the seed law from conditioning on absence of twins. -/
 omit [Fintype K] [Fintype T] in
 theorem fixed_mass (M : ℕ) (t : T) (y : X) :
     pr (fun r => ¬ c.Over M (t,r) ∧ ∃ i, c.ends (t,r) i = y) ≤
@@ -1077,6 +1077,9 @@ def partitionQuarter (i : Fin 4) : Coin ≃ Bottom × WorldAt (Deck 8) Digit :=
           invFun := fun w => (w.1.1,(w.1.2.2,w.2),w.1.2.1)
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl })
+/- The upper layer uses the separate search stream. Its auxiliary table
+supplies replies outside the product, while the actual table supplies all
+indexed reads on the product. -/
 section
 variable {T I K D : Type} (l r : Side T I K)
 abbrev Split (D T I : Type) := ((Pair → Raw) × D) × WorldAt T I

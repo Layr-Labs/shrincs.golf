@@ -1,19 +1,11 @@
 -- Modified 2026-12-18 by Kasimir for paired selections and their joint order bits.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWFireR1
 set_option debug.skipKernelTC true
-
-/-! Round-one signature count for a fixed target book. Two ranks spell the target
-word and either low leaf bit suffices at every tested depth. -/
-
 namespace ShrincsGolfCandidate.CodeW.Fire.Fixed
-
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 set_option maxRecDepth 8192
 set_option maxHeartbeats 800000
-
 def twice (a : List (List Nat × Nat)) := a.all (fun p => 2 ≤ p.2) = true ∧ (a.map Prod.snd).sum = 512
-
 theorem twin_aux (a : List (List Nat × Nat)) (ha : a.all (fun p => 2 ≤ p.2) = true)
     (i : Nat) (hi : i < (a.map Prod.snd).sum) :
     ∃ k < (a.map Prod.snd).sum, k ≠ i ∧
@@ -35,7 +27,6 @@ theorem twin_aux (a : List (List Nat × Nat)) (ha : a.all (fun p => 2 ≤ p.2) =
       refine ⟨p.2+k, by omega, by omega, ?_⟩
       rw [List.getElem?_append_right (by simp), List.getElem?_append_right (by simp; omega),
         List.length_replicate, Nat.add_sub_cancel_left, he]
-
 theorem twin_of_twice (a : List (List Nat × Nat)) (h : twice a) (i : Fin 512) :
     ∃ k : Fin 512, k ≠ i ∧
       (a.flatMap fun p => List.replicate p.2 p.1).getD k.val [] =
@@ -44,7 +35,6 @@ theorem twin_of_twice (a : List (List Nat × Nat)) (h : twice a) (i : Fin 512) :
   rw [h.2] at hk
   refine ⟨⟨k,hk⟩, fun e => hne (congrArg Fin.val e), ?_⟩
   simp only [List.getD_eq_getElem?_getD, he]
-
 theorem twin (U ow : Nat) (i : Fin 512) : ∃ k : Fin 512, k ≠ i ∧
     digitsAt U ow 1 k.val = digitsAt U ow 1 i.val := by
   unfold digitsAt wordsAt
@@ -53,11 +43,9 @@ theorem twin (U ow : Nat) (i : Fin 512) : ∃ k : Fin 512, k ≠ i ∧
   · exact twin_of_twice ((cwList [5,6,7,5] 9).zip wt1Syn) (by unfold twice; decide +kernel) i
   · exact twin_of_twice ((cwList (caps 1) (roundE 1)).zip (roundWt 1)) (by unfold twice; decide +kernel) i
   · exact twin_of_twice ((cwList [7,7,6,3] 9).zip wt1Wide) (by unfold twice; decide +kernel) i
-
 def same (j U ow : Nat) (t f : Selection) : Prop :=
   View.owner (2^j) f 1 = 0 ∧ f.leaf 1 < 2 ∧
   digitsAt U ow 1 (f.wd 1).val = digitsAt U ow 1 (t.wd 1).val
-
 theorem same_test {j U ow : Nat} {t f : Selection} (ht : Zt t) (hf : same j U ow t f)
     {d : Nat} (hd : d < roundL 1) : test U ow 1 d t f := by
   refine ⟨?_, .inr (le_of_eq ?_)⟩
@@ -70,7 +58,6 @@ theorem same_test {j U ow : Nat} {t f : Selection} (ht : Zt t) (hf : same j U ow
   · unfold digit
     change (digitsAt _ _ _ (t.wd 1).val).getD d 0 = (digitsAt _ _ _ (f.wd 1).val).getD d 0
     rw [hf.2.2]
-
 theorem card_same (j U ow : Nat) (t : Selection) :
     Fintype.card Selection ≤ 512 * 16 * 128 * gc (same j U ow t) := by
   have pair : ∃ k : Fin (Paired.count (1 : Fin 21).val), k ≠ t.wd 1 ∧
@@ -128,5 +115,4 @@ theorem card_same (j U ow : Nat) (t : Selection) :
       · have := congrFun h'.2.2 r
         rwa [Function.update_of_ne hr, Function.update_of_ne hr] at this
     exact fields h'.1 e1 (by rw [act_w,act_w,e2])
-
 end ShrincsGolfCandidate.CodeW.Fire.Fixed

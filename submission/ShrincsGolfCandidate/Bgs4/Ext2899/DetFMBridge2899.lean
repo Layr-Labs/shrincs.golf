@@ -3,41 +3,15 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMLazyEager
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 import ShrincsGolf.Parameters
 set_option debug.skipKernelTC true
-
-/-!
-# EXT-14 · `DetFMHyp` from EXT-2 (`DetFMBridge2899.lean`)
-
-EXT-10 §3.4, step 4. `main_rep` (`DetFMLazyEager.lean`) writes every functional of the early-hit
-count of the detached game as an average over the digest stream `ρ ← sampleList dist Q` of EXT-2's
-eager sum `∑_ξ P0(ξ) · F(earlyHitsL d T univ (toG … ρ) ξ)`. For each fixed `ρ`, `toG … ρ` is a `GTree`
-with `qb ≤ Q` (`qb_toG`), so `AdaptivePoissonDom.adaptiveEarlyHitBound_game` (`n = 1`, `L = univ`)
-bounds its factorial moments by `C(Q, j)·((2 − p)/|G|)^j`. Averaging over `ρ` in `ℝ≥0∞` gives
-`R97.DetFMHyp` (no `Fintype D` is needed: the digest stream is only ever averaged).
-
-Exports:
-* `R97.detFMHyp_of_adaptiveEarlyHit`: for any finite group `G`, counter-mode line `line r i = r + i•d`,
-  uniform `r0Dist`, `p = P.accProb` (any value) and finite `Msg`:
-  `DetFMHyp P adv Q L ((2 − p)/|G|)`.
-* `R97.detFMHyp_2899`: `G = ZMod 2^97`, `d = 1`, `Msg = Message = Bytes 32`, `Q ≤ 2^127`: the
-  hypothesis at `q = (2 − p)/2^97`, `q ≠ ⊤`, and `Q·q ≤ 2^31` (via EXT-2's `Qq_le_design`).
-* `R97.ideal_secure_maxform_r97_avg_2899`: EXT-10's `ideal_secure_maxform_r97_avg` with `DetFMHyp`,
-  `q ≠ ⊤` and `Q·q ≤ 2^31` discharged (O1 closed: no early-hit hypothesis remains).
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
-
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
   (GTree Kc qb hitL accA fA Smp Ans earlyHitsL P0 νA adaptiveEarlyHitBound_game Qq_le_design mu)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive (bw)
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97.DetFM
 open scoped ENNReal
-
 set_option maxHeartbeats 1000000
 set_option linter.unusedSectionVars false
-
-/-! ### 1. Real/extended-real conversions -/
-
 theorem ofReal_νA (p : ℝ≥0∞) (hp : p ≤ 1) (ω : Ans 1) :
     ENNReal.ofReal (νA p.toReal 1 ω) = wNu p ω := by
   have hpt : p ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hp
@@ -47,7 +21,6 @@ theorem ofReal_νA (p : ℝ≥0∞) (hp : p ≤ 1) (ω : Ans 1) :
   · rw [if_pos h, if_pos h, ENNReal.ofReal_toReal hpt]
   · rw [if_neg h, if_neg h, ENNReal.ofReal_sub _ ENNReal.toReal_nonneg, ENNReal.ofReal_one,
       ENNReal.ofReal_toReal hpt]
-
 theorem νA_nonneg (p : ℝ≥0∞) (hp : p ≤ 1) (ω : Ans 1) : 0 ≤ νA p.toReal 1 ω := by
   unfold νA bw
   rw [Nat.cast_one, div_one]
@@ -57,13 +30,9 @@ theorem νA_nonneg (p : ℝ≥0∞) (hp : p ≤ 1) (ω : Ans 1) : 0 ≤ νA p.to
       have := ENNReal.toReal_mono ENNReal.one_ne_top hp
       simpa using this
     linarith
-
 variable {G Msg D : Type} [AddCommGroup G] [Fintype G] [DecidableEq G] [Fintype Msg] [DecidableEq Msg]
-
 theorem P0_nonneg' (p : ℝ≥0∞) (hp : p ≤ 1) (ξ : Msg → Smp G (Ans 1)) : 0 ≤ P0 (νA p.toReal 1) ξ :=
   Finset.prod_nonneg fun _ _ => div_nonneg (Finset.prod_nonneg fun _ _ => νA_nonneg p hp _) (Nat.cast_nonneg _)
-
-/-- The initial conditional weight is EXT-2's product law `P0`. -/
 theorem wAll_empty_eq (p : ℝ≥0∞) (hp : p ≤ 1) (g : Msg → G) (ξ : Msg → Smp G (Ans 1)) :
     wAll p (emptyCore : Core G Msg D) g ξ = ENNReal.ofReal (P0 (νA p.toReal 1) ξ) := by
   have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
@@ -80,7 +49,6 @@ theorem wAll_empty_eq (p : ℝ≥0∞) (hp : p ≤ 1) (g : Msg → G) (ξ : Msg 
     · intro y _; exact νA_nonneg p hp _
   · intro m _
     exact div_nonneg (Finset.prod_nonneg fun y _ => νA_nonneg p hp _) (Nat.cast_nonneg _)
-
 theorem ofReal_rate (p : ℝ≥0∞) (hp : p ≤ 1) :
     ENNReal.ofReal ((2 - p.toReal) * ((Finset.univ : Finset (Fin 1)).card : ℝ) /
       (((1 : ℕ) : ℝ) * (Fintype.card G : ℝ))) = (2 - p) / (Fintype.card G : ℝ≥0∞) := by
@@ -89,11 +57,6 @@ theorem ofReal_rate (p : ℝ≥0∞) (hp : p ≤ 1) :
   rw [Finset.card_univ, Fintype.card_fin, Nat.cast_one, mul_one, one_mul,
     ENNReal.ofReal_div_of_pos hG, ENNReal.ofReal_natCast, ENNReal.ofReal_sub _ ENNReal.toReal_nonneg,
     ENNReal.ofReal_toReal hpt, ENNReal.ofReal_ofNat]
-
-/-! ### 2. Steps 1–3 assembled: the detached game as a stream average of EXT-2 sums -/
-
-/-- **Lazy = eager for the detached game.** For every functional `F` of the early-hit count,
-    `E_detGame[F(K)] = E_ρ[∑_ξ wAll(empty) ξ · F(earlyHitsL d T univ (toG … ρ) ξ)]`. -/
 theorem detGame_ev_eq (P : Prm G D) (d : G) (hline : ∀ r i, P.line r i = r + i • d)
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = (Fintype.card G : ℝ≥0∞)⁻¹) (adv : Adv G Msg D) (Q L : ℕ)
     (F : ℕ → ℝ≥0∞) :
@@ -119,10 +82,6 @@ theorem detGame_ev_eq (P : Prm G D) (d : G) (hline : ∀ r i, P.line r i = r + i
   rw [hmem, hdone]
   simp only [show (emptyCore : Core G Msg D).early.length = 0 from rfl, Nat.zero_add]
   rfl
-
-/-! ### 3. Step 4: EXT-2 per stream, averaged over the stream -/
-
-/-- EXT-2's factorial-moment bound for one projected tree, in `ℝ≥0∞`. -/
 theorem perStream_le (p : ℝ≥0∞) (hp0 : 0 < p) (hp1 : p ≤ 1) (d : G) (T : ℕ)
     (t : GTree Msg G (Ans 1)) (Q : ℕ) (hq : qb t ≤ Q) (j : ℕ) :
     ∑ ξ, ENNReal.ofReal (P0 (νA p.toReal 1) ξ) *
@@ -151,15 +110,11 @@ theorem perStream_le (p : ℝ≥0∞) (hp0 : 0 < p) (hp1 : p ≤ 1) (d : G) (T :
     _ = (Q.choose j : ℝ≥0∞) * ((2 - p) / (Fintype.card G : ℝ≥0∞)) ^ j := by
         rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ENNReal.ofReal_pow hq0,
           ofReal_rate p hp1]
-
-/-! ### 3b. The degenerate rate `p = 0` (no point is ever accepted) -/
-
 theorem honOf_none_of_rej (d : G) (T : ℕ) (ξ : Msg → Smp G (Ans 1)) (m : Msg)
     (h : ∀ y, ((ξ m).1 y).1 = false) : honOf d T ξ m = none := by
   unfold honOf fA ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortR.firstAccepted
   rw [List.find?_eq_none.mpr (fun i _ => by simp [accA, h])]
   rfl
-
 theorem KC_zero_of_noHon (d : G) (T : ℕ) (ξ : Msg → Smp G (Ans 1)) (h : ∀ m, honOf d T ξ m = none) :
     ∀ (t : GTree Msg G (Ans 1)) (S : Msg → Finset G) (Dn : Finset Msg), KC d T t S Dn ξ = 0 := by
   classical
@@ -172,7 +127,6 @@ theorem KC_zero_of_noHon (d : G) (T : ℕ) (ξ : Msg → Smp G (Ans 1)) (h : ∀
     rw [KC_sign, ih, hitN_eq, if_neg]
     rintro ⟨_, r, hr, _⟩
     rw [h m] at hr; cases hr
-
 theorem rej_of_wAll_zero (g : Msg → G) (ξ : Msg → Smp G (Ans 1))
     (hW : wAll 0 (emptyCore : Core G Msg D) g ξ ≠ 0) : ∀ m y, ((ξ m).1 y).1 = false := by
   intro m y
@@ -186,17 +140,10 @@ theorem rej_of_wAll_zero (g : Msg → G) (ξ : Msg → Smp G (Ans 1))
   by_contra hc
   have : ((ξ m).1 y).1 = true := by simpa using hc
   simp [this] at h2
-
 theorem choose_zero_le (Q j : ℕ) (q : ℝ≥0∞) : ((Nat.choose 0 j : ℕ) : ℝ≥0∞) ≤ (Q.choose j : ℝ≥0∞) * q ^ j := by
   cases j with
   | zero => simp
   | succ j => simp
-
-/-- **`DetFMHyp` from EXT-2** (EXT-10 §3.4 closed). For any finite group `G` with counter-mode line
-    `line r i = r + i • d`, uniform `r0Dist`, acceptance probability `p = P.accProb` and finitely many
-    messages, the detached game's early-hit count has factorial moments dominated by
-    `Bin(Q, (2 − p)/|G|)`, for every adaptive adversary `adv`. (`p > 0` is EXT-2's theorem per digest
-    stream; `p = 0` is the degenerate case where nothing is ever accepted.) -/
 theorem detFMHyp_of_adaptiveEarlyHit (P : Prm G D) (d : G) (hline : ∀ r i, P.line r i = r + i • d)
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = (Fintype.card G : ℝ≥0∞)⁻¹)
     (adv : Adv G Msg D) (Q L : ℕ) :
@@ -231,13 +178,6 @@ theorem detFMHyp_of_adaptiveEarlyHit (P : Prm G D) (d : G) (hline : ∀ r i, P.l
           simp_rw [wAll_empty_eq (G := G) (Msg := Msg) (D := D) P.accProb hp1 (fun _ => (0 : G))]
           exact perStream_le P.accProb hp0 hp1 d P.T _ Q (qb_toG _ adv Q L _ ρ) j
       _ = (Q.choose j : ℝ≥0∞) * ((2 - P.accProb) / (Fintype.card G : ℝ≥0∞)) ^ j := ev_const _ _
-
-/-! ### 4. The `S = 2,899 B` instance -/
-
-/-- **`S = 2,899 B` instance.** `G = ZMod 2^97` (counter mode `R_i = R₀ + i`, `d = 1`),
-    `Msg = Message = Bytes 32`, `R₀` uniform, `p = P.accProb`, at most `Q ≤ 2^127` queries:
-    `DetFMHyp` holds at `q = (2 − p)/2^97`, `q ≠ ⊤`, and `Q·q ≤ 2^31` (EXT-2's `Qq_le_design` for
-    `p > 0`; direct for the degenerate `p = 0`). -/
 theorem detFMHyp_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
     (hline : ∀ r i, P.line r i = r + (i : ZMod (2 ^ 94)))
     (hr0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 94)⁻¹)
@@ -279,9 +219,6 @@ theorem detFMHyp_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
       Nat.cast_one, div_one] at h1
     calc (Q : ℝ≥0∞) * ((2 - P.accProb) / 2 ^ 94) ≤ ENNReal.ofReal (2 ^ 34) := h1
       _ = 2 ^ 34 := by rw [ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-
-/-- **O1 closed for `S = 2,899 B`.** EXT-10's averaged max-form bound with its only early-hit
-    hypothesis (`DetFMHyp`, `q ≠ ⊤`, `Q·q ≤ 2^31`) discharged by EXT-2 through `detFMHyp_2899`. -/
 theorem ideal_secure_maxform_r97_avg_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
     (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -298,5 +235,4 @@ theorem ideal_secure_maxform_r97_avg_2899 {D : Type} (P : Prm (ZMod (2 ^ 94)) D)
           θ⁻¹ * m₂) := by
   obtain ⟨hFM, hq, hQq⟩ := detFMHyp_2899 P hline hr0 adv Q L hQ
   exact ideal_secure_maxform_r97_avg P covered hmono adv Q L hoth hMF hFM hq hQq hC2 θ hθ0 hθt
-
 end ShrincsGolfCandidate.Bgs4.Ext2899.R97

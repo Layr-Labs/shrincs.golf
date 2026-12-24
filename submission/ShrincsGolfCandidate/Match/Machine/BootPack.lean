@@ -1,27 +1,12 @@
+-- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
+-- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 import ShrincsGolfCandidate.Match.Machine.DpJoin
 import ShrincsGolfCandidate.Match.Machine.LzSg
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 set_option debug.skipKernelTC true
-
-/-! # Compact shared boot unpacking and in-place DP generation (`BootPack`)
-
-Shared, position-independent startup routines for both the verifier and signer:
-1. `copyWords` (8 words): copies aligned 64-bit words.
-2. `poolRle` (17 words): expands 89 halfwords (178 B) into the 2,048-byte `PairedDisk.dataBytes`.
-3. `dpRow` (80 words), `dpChain` (26 words), `buildAllDp` (53 words): zero-copy in-place
-   generation of all four reflected DP tables (`DP43`, `DP43_TAIL`, `DP54_CUT1`, and
-   `PairedDisk.block` — 67,000 bytes) with 2x-unrolled Phase 2 and zero scratch outside the
-   final table regions.
-4. `verifyBoot_run`: full verifier startup from the 1,552-byte `verifyDisk` at `0xfff9f0`
-   (including `FoldGen.tab_run` and `RankBoot.sg_install`), restoring `RodataAt`,
-   `DataAt PairedDisk.pool 0xfe9cc0`, `ra = 0x1004`, `sp = 0xfa0000`, and `pc = VF_PC_unpack_sig`
-   in `103,223` cycles (`98,093` steps) without modifying memory below `0xfe9cc0`.
--/
-
 namespace ShrincsGolfCandidate.S2769.Machine.BootPack
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
@@ -29,32 +14,23 @@ open ShrincsGolfCandidate.S2795.Machine.MemPreds
 open NttBoot Survive WDp
 open DpBoot (read_away split_data keep_data data_words)
 open FoldGen (Wrote w32 step_lhu step_sw half_of_dataAt dataAt_of_cells pairWords align_toNat)
-
 set_option maxRecDepth 16384
 set_option maxHeartbeats 4000000
-
-/-! ### 0. Machine code arrays and compact payload -/
-
 def vfFoldGlueCode : List (BitVec 32) := [
   0x05010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x014000ef#32,
   0x03500613#32, 0x00600693#32, 0x008000ef#32, 0x3d10006f#32]
-
 def poolRleCode : List (BitVec 32) := [
   0x00055283#32, 0x00250513#32, 0x00f2f313#32, 0x0f02f393#32, 0x00439393#32, 0x00736333#32, 0x0082d393#32, 0x00f3fe13#32,
   0x010e1e13#32, 0x01c36333#32, 0x00c2d393#32, 0x0065a023#32, 0x00458593#32, 0xfff38393#32, 0xfe039ae3#32, 0xfcc512e3#32,
   0x00008067#32]
-
 def vfMainCode : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x214000ef#32, 0x00ff25b7#32, 0x56858593#32,
-  0x00600613#32, 0x204000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0xc68ff0ef#32,
-  0x3b0000ef#32]
-
+  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x044000ef#32, 0x00ff25b7#32, 0x56858593#32,
+  0x00600613#32, 0x034000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0xc68ff0ef#32,
+  0x1e0000ef#32]
 def vfExitCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xb19fe06f#32]
-
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xce9fe06f#32]
 def copyWordsCode : List (BitVec 32) := [
   0x00361293#32, 0x005582b3#32, 0x00053303#32, 0x0065b023#32, 0x00850513#32, 0x00858593#32, 0xfe5598e3#32, 0x00008067#32]
-
 def dpRowCode : List (BitVec 32) := [
   0x00058813#32, 0x00050293#32, 0x00050313#32, 0x00000393#32, 0x00361e13#32, 0x01c58e33#32, 0x0002be83#32, 0x01d383b3#32,
   0x0075b023#32, 0x00828293#32, 0x00858593#32, 0xffc596e3#32, 0x00068e13#32, 0x00fe4463#32, 0x00078e13#32, 0x003e1e13#32,
@@ -66,13 +42,11 @@ def dpRowCode : List (BitVec 32) := [
   0x41e383b3#32, 0x0075b023#32, 0xff828293#32, 0x00830313#32, 0x00858593#32, 0xffc590e3#32, 0x03158a63#32, 0x40d70333#32,
   0x00331313#32, 0x00650333#32, 0x0002be83#32, 0x00033f03#32, 0x01d383b3#32, 0x41e383b3#32, 0x0075b023#32, 0xff828293#32,
   0xff830313#32, 0x00858593#32, 0xff1590e3#32, 0x00080513#32, 0x00078693#32, 0x00c70733#32, 0xfff70713#32, 0x00008067#32]
-
 def dpChainCode : List (BitVec 32) := [
   0x00008993#32, 0xfff60293#32, 0x0012d293#32, 0x00228293#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0xfff28293#32,
   0xfe029ae3#32, 0x00058513#32, 0x00100313#32, 0x0065b023#32, 0x00858593#32, 0x00130313#32, 0xfe667ae3#32, 0x00060693#32,
   0xfff60713#32, 0x00171713#32, 0x00c707b3#32, 0xfff78793#32, 0x0017d793#32, 0x00178793#32, 0xe69ff0ef#32, 0xfff90913#32,
   0xfe0914e3#32, 0x00098067#32]
-
 def buildAllDpCode : List (BitVec 32) := [
   0x00008a13#32, 0x00ff55b7#32, 0xa4058593#32, 0x02b00613#32, 0x00800913#32, 0xf85ff0ef#32, 0x18f00793#32, 0xe3dff0ef#32,
   0x00ff6537#32, 0x22850513#32, 0x02a00613#32, 0x0be00693#32, 0x17a00713#32, 0x0d200793#32, 0xe21ff0ef#32, 0x18f00793#32,
@@ -81,16 +55,16 @@ def buildAllDpCode : List (BitVec 32) := [
   0xdd9ff0ef#32, 0x00ff9537#32, 0xe3050513#32, 0x3c100613#32, 0xda9ff0ef#32, 0x95858513#32, 0x03500613#32, 0x0d500693#32,
   0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32, 0x0ef00613#32, 0xd85ff0ef#32, 0x000a8513#32, 0x03500613#32,
   0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32]
-
 def bootDpSub : List (BitVec 32) := copyWordsCode ++ dpRowCode ++ dpChainCode ++ buildAllDpCode
 def vfHandoffCode : List (BitVec 32) := vfFoldGlueCode ++ FoldGen.tabCode ++ poolRleCode
-def vfBootExtCode : List (BitVec 32) := vfMainCode ++ RankBoot.sgCode ++ vfExitCode ++ bootDpSub
-
+def vfToRank : BitVec 32 := 0xbb1ff06f#32
+def vfFromRank : BitVec 32 := 0x2800006f#32
+def vfHoleCode : List (BitVec 32) := RankBoot.sgCode ++ [vfFromRank]
+def vfBootExtCode : List (BitVec 32) := vfMainCode ++ [vfToRank] ++ vfExitCode ++ bootDpSub
 theorem bootDpSub_len : bootDpSub.length = 167 := rfl
 theorem vfHandoffCode_len : vfHandoffCode.length = 57 := rfl
-theorem vfBootExtCode_len : vfBootExtCode.length = 305 := by
-  simp only [vfBootExtCode, List.length_append, RankBoot.sgCode_len, bootDpSub_len]; rfl
-
+theorem vfBootExtCode_len : vfBootExtCode.length = 189 := by
+  simp only [vfBootExtCode, List.length_append, bootDpSub_len]; rfl
 def poolRleHws : List Nat := [
   0x7620, 0x5530, 0x4440, 0x4350, 0x5260, 0x5170, 0x8080, 0x9611, 0x6521, 0x6431, 0x6341, 0x6251,
   0x6161, 0x6071, 0x8602, 0x7512, 0x6422, 0x6332, 0x6242, 0x6152, 0x6062, 0x6503, 0x6413, 0x6323,
@@ -100,30 +74,20 @@ def poolRleHws : List Nat := [
   0x5162, 0x7072, 0x7603, 0x5513, 0x4423, 0x4333, 0x4243, 0x4153, 0x6063, 0x6504, 0x4414, 0x4324,
   0x4234, 0x4144, 0x5054, 0x6405, 0x4315, 0x4225, 0x4135, 0x5045, 0x6306, 0x4216, 0x4126, 0x6036,
   0x7207, 0x5117, 0x6027, 0x7108, 0x7018]
-
 def poolRleBytes : List Byte := FoldGen.descBytes poolRleHws
 def foldDescBytes : List Byte := FoldGen.descBytes (FoldGen.descOdd ++ FoldGen.descEven)
-
-/-- Compact 1,552-byte verifier data payload loaded at `0xfff9f0 .. 0x1000000`. -/
 def vfDiskPacked : List Byte :=
   PairedDisk.metadata ++ PairedDisk.literals ++ PairedDisk.constants ++
   foldDescBytes ++ poolRleBytes ++ List.replicate 10 (0#8) ++ RankBoot.sgCompact
-
 abbrev vfDiskBase : Nat := 0xfff9f0
-
 theorem poolRleBytes_len : poolRleBytes.length = 178 := by decide +kernel
 theorem foldDescBytes_len : foldDescBytes.length = 36 := by decide +kernel
 theorem vfDiskPacked_len : vfDiskPacked.length = 1552 := by
   simp only [vfDiskPacked, List.length_append, List.length_replicate,
     PairedDisk.metadata, PairedDisk.literals, PairedDisk.constants, wordsLE_length,
     foldDescBytes_len, poolRleBytes_len, RankBoot.sgCompact_len]; rfl
-
-/-! ### 1. Word & memory helpers -/
-
 private theorem mem24 : MEMORY_BYTES = 2 ^ 24 := rfl
-
 private theorem W_add (a b : Nat) : W a + W b = W (a + b) := (BitVec.ofNat_add a b).symm
-
 private theorem W_sub {a b : Nat} (h : b ≤ a) : W a - W b = W (a - b) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_sub, W, W, W]
@@ -131,36 +95,29 @@ private theorem W_sub {a b : Nat} (h : b ≤ a) : W a - W b = W (a - b) := by
   conv_lhs => rw [e]
   simp only [BitVec.toNat_ofNat]
   omega
-
 private theorem W_add_neg {a k : Nat} (hk : k ≤ a) (ha : a < 2 ^ 64) (hk1 : 1 ≤ k) :
     W a + W (2 ^ 64 - k) = W (a - k) :=
   Lz.W_add_neg hk ha hk1
-
 private theorem W_sub1 {a : Nat} (ha1 : 1 ≤ a) (ha : a < 2 ^ 64) :
     W a + 18446744073709551615#64 = W (a - 1) := by
   rw [show (18446744073709551615#64 : Word) = W (2 ^ 64 - 1) from by decide]
   exact W_add_neg ha1 ha (by decide)
-
 private theorem W_sub8 {a : Nat} (ha8 : 8 ≤ a) (ha : a < 2 ^ 64) :
     W a + 18446744073709551608#64 = W (a - 8) := by
   rw [show (18446744073709551608#64 : Word) = W (2 ^ 64 - 8) from by decide]
   exact W_add_neg ha8 ha (by decide)
-
 private theorem W_eq_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : W a = W b ↔ a = b := by
   constructor
   · exact Lz.W_inj ha hb
   · intro h; rw [h]
-
 private theorem W_beq_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (W a == W b) = decide (a = b) := by
   rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_eq]
   exact W_eq_iff ha hb
-
 private theorem W_bne_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (W a != W b) = decide (a ≠ b) := by
   rw [Bool.eq_iff_iff, bne_iff_ne, decide_eq_true_eq]
   exact not_congr (W_eq_iff ha hb)
-
 private theorem W_shl3 {n : Nat} (hn : 8 * n < 2 ^ 64) :
     W n <<< ((3#64 : Word).toNat % 64) = W (8 * n) := by
   apply BitVec.eq_of_toNat_eq
@@ -168,7 +125,6 @@ private theorem W_shl3 {n : Nat} (hn : 8 * n < 2 ^ 64) :
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
     Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   ring
-
 private theorem W_shl1 {n : Nat} (hn : 2 * n < 2 ^ 64) :
     W n <<< ((1#64 : Word).toNat % 64) = W (2 * n) := by
   apply BitVec.eq_of_toNat_eq
@@ -176,35 +132,29 @@ private theorem W_shl1 {n : Nat} (hn : 2 * n < 2 ^ 64) :
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq,
     Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   ring
-
 private theorem W_shr1 {n : Nat} (hn : n < 2 ^ 64) :
     W n >>> ((1#64 : Word).toNat % 64) = W (n / 2) := by
   apply BitVec.eq_of_toNat_eq
   change (BitVec.ofNat 64 n >>> 1).toNat = (BitVec.ofNat 64 (n / 2)).toNat
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega)]
-
 private theorem W_slt_iff {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
     (W a).slt (W b) = decide (a < b) := by
   rw [BitVec.slt_eq_decide, BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond,
     W, W, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
     if_pos (by omega), if_pos (by omega)]
   simp only [Int.ofNat_lt]
-
 private theorem W_ult_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (W a).ult (W b) = decide (a < b) :=
   WDp.ofNat_ult ha hb
-
 private theorem W_ule_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     (W a).ule (W b) = decide (a ≤ b) := by
   rw [BitVec.ule, W, W, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
-
 private theorem rel_pc (base : Word) (off1 off2 : Nat) :
     W (0x1000 + 4 * off2) + ((base + W (4 * off1)) - 0x1000#64) =
       base + W (4 * (off1 + off2)) := by
   have h1 : W (0x1000 + 4 * off2) = 0x1000#64 + W (4 * off2) := by rw [W_add]
   rw [h1]; simp only [W, BitVec.ofNat_add, Nat.mul_add]; bv_omega
-
 private theorem rel_pc_back (base : Word) (off1 k : Nat) (hk : k ≤ off1) (hk4 : 4 * k ≤ 0x1000) :
     W (0x1000 - 4 * k) + ((base + W (4 * off1)) - 0x1000#64) =
       base + W (4 * (off1 - k)) := by
@@ -213,78 +163,63 @@ private theorem rel_pc_back (base : Word) (off1 k : Nat) (hk : k ≤ off1) (hk4 
   have h3 : W (4 * (off1 - k)) + W (4 * k) = W (4 * off1) := by rw [W_add, h1]
   have h4 : W (0x1000 - 4 * k) + W (4 * k) = 0x1000#64 := by rw [W_add, h2]
   bv_omega
-
 private theorem jal_rel (base : Word) (off1 off2 : Nat) (imm : BitVec 21) (tgt : Word)
     (h : W off1 + W off2 + signExtend21 imm = tgt) :
     (base + W off1) + W off2 + signExtend21 imm = base + tgt := by
   rw [BitVec.add_assoc base, BitVec.add_assoc base, h]
-
 private theorem jal_rel0 (base : Word) (off1 off2 : Nat) (imm : BitVec 21)
     (h : W off1 + W off2 + signExtend21 imm = 0#64) :
     (base + W off1) + W off2 + signExtend21 imm = base := by
   rw [jal_rel base off1 off2 imm 0#64 h, BitVec.add_zero]
-
 private theorem step_jal {im : Image} {s : MachineState} {rd : Reg} {off : BitVec 21}
     (hf : fetch im s = some (.base (.JAL rd off))) :
     Steps im s 1 1 ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) :=
   FoldGen.BootNtt.Steps.of_jal_reg hf
-
 private theorem step_jalr0 {im : Image} {s : MachineState} {rs : Reg}
     (hf : fetch im s = some (.base (.JALR .x0 rs 0#12))) :
     Steps im s 1 1 (s.setPC (s.getReg rs &&& ~~~1#64)) :=
   FoldGen.BootNtt.Steps.of_jalr_reg hf
-
 private theorem mem_trans_single {s u t : MachineState} {a b c : Nat}
     (h1 : MemEqOutside [(a, b)] s u) (h2 : MemEqOutside [(b, c)] u t)
     (hab : a ≤ b) (hbc : b ≤ c) : MemEqOutside [(a, c)] s t :=
   RankBoot.Tail.merge h1 h2 hab hbc
-
 private theorem mem_mono_single {s t : MachineState} {a b a' b' : Nat}
     (h : MemEqOutside [(a, b)] s t) (ha : a' ≤ a) (hb : b ≤ b') :
     MemEqOutside [(a', b')] s t := by
   intro q hq
   simp only [List.forall_mem_singleton] at hq
   exact h q (by simp; omega)
-
 private theorem code_sub_w {im : Image} {pc : Word} {ws : List (BitVec 32)}
     (hc : CodeAt im pc ws) (i n : Nat) (h : i + n ≤ ws.length) :
     CodeAt im (pc + W (4 * i)) ((ws.drop i).take n) :=
   CodeAt.sub hc i n h
-
 private theorem code_slice {im : Image} {pc pc' : Word} {ws sub : List (BitVec 32)}
     (hc : CodeAt im pc ws) (i n : Nat) (h : i + n ≤ ws.length)
     (hpc : pc + W (4 * i) = pc') (heq : (ws.drop i).take n = sub) :
     CodeAt im pc' sub :=
   hpc ▸ heq ▸ CodeAt.sub hc i n h
-
 private theorem jal_getReg_ne {s : MachineState} {rd r : Reg} {a b : Word} (h : r ≠ rd) :
     ((s.setReg rd a).setPC b).getReg r = s.getReg r := by
   rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ h.symm]
-
 private theorem jal_getReg_eq {s : MachineState} {rd : Reg} {a b : Word} (h : rd ≠ .x0) :
     ((s.setReg rd a).setPC b).getReg rd = a := by
   rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq h]
-
 private theorem jal_getMem {s : MachineState} {rd : Reg} {a b q : Word} :
     ((s.setReg rd a).setPC b).getMem q = s.getMem q := by
   rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
-
 private theorem jal_pc_eq {s : MachineState} {rd : Reg} {a off tgt : Word}
     (pc0 : Word) (hp : s.pc = pc0) (h : pc0 + off = tgt) :
     ((s.setReg rd a).setPC (s.pc + off)).pc = tgt := by
   change s.pc + off = tgt; rw [hp, h]
-
 private theorem jal_ret_eq {s t : MachineState} {rd : Reg} {off tgt : Word}
     (hret : t.pc = ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + off)).getReg rd &&& ~~~1#64)
     (hrd : rd ≠ .x0) (pc0 : Word) (hp : s.pc = pc0) (h : (pc0 + 4#64) &&& ~~~1#64 = tgt) :
     t.pc = tgt := by
   rw [hret, jal_getReg_eq hrd, hp, h]
-
 private theorem RegsPreserved.mono {xs ys : List Reg} {s t : MachineState}
     (h : RegsPreserved xs s t) (hsub : xs.all (fun r => decide (r ∈ ys)) = true) :
     RegsPreserved ys s t := fun r hr =>
   h r (fun hx => hr (of_decide_eq_true (List.all_eq_true.mp hsub r hx)))
-
 private theorem bv_and_not1_of_mod4 {a : Word} (h4 : a.toNat % 4 = 0) : a &&& ~~~1#64 = a := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_and]
@@ -303,22 +238,15 @@ private theorem bv_and_not1_of_mod4 {a : Word} (h4 : a.toNat % 4 = 0) : a &&& ~~
     · have ha : a.toNat < 2 ^ (k + 1) :=
         lt_of_lt_of_le a.isLt (Nat.pow_le_pow_right (by decide) (by omega))
       rw [Nat.testBit_lt_two_pow ha, Bool.false_and]
-
 private theorem pc_add_mod4 {pc : Word} (hpc : pc.toNat % 4 = 0) (k : Nat) (hk : k % 4 = 0) :
     (pc + W k).toNat % 4 = 0 := by
   rw [BitVec.toNat_add, W, BitVec.toNat_ofNat]
   omega
-
-/-! ### 2. `copyWords` (8 words, position-independent) -/
-
 private abbrev copyHeadCode : List (BitVec 32) := copyWordsCode.take 2
 private abbrev copyLoopCode : List (BitVec 32) := (copyWordsCode.drop 2).take 5
-
 shrincs_block copyHeadBlock := symRun {} copyHeadCode 0x1000#64 2
 shrincs_block copyLoopBlock := symRun {} copyLoopCode 0x1000#64 5
-
 private def copyClob : List Reg := [.x5, .x6, .x10, .x11]
-
 private theorem copy_loop_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W 8) copyLoopCode) :
     ∀ (n src dst : Nat) (s : MachineState), 1 ≤ n →
       s.pc = pc + W 8 →
@@ -397,7 +325,6 @@ private theorem copy_loop_run {im : Image} {pc : Word} (hc : CodeAt im (pc + W 8
         rw [show dst + 8 + 8 * j = dst + 8 * (j + 1) by omega,
             show src + 8 + 8 * j = src + 8 * (j + 1) by omega] at h1
         exact h1.trans (read_away humem (by omega) (by rcases hsep with h | h <;> [left; right] <;> omega))
-
 theorem copyWords_run {im : Image} {pc : Word} (hc : CodeAt im pc copyWordsCode)
     {s : MachineState} {src dst n : Nat}
     (hp : s.pc = pc) (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst)
@@ -437,32 +364,21 @@ theorem copyWords_run {im : Image} {pc : Word} (hc : CodeAt im pc copyWordsCode)
     ?_, hv10, hv11, fun i hi => (hvw i hi).trans (hu_mem _), fun q hq => (hvmem q hq).trans (hu_mem q)⟩
   intro r hr
   exact (hv_pres r hr).trans (hu_pres r (fun h => hr (by simp [copyClob] at h ⊢; exact Or.inl h)))
-
-/-! ### 3. `poolRle` (17 words, position-independent) -/
-
 def rleWord (h : Nat) : Nat :=
   (h % 16) + 256 * ((h / 16) % 16) + 65536 * ((h / 256) % 16)
-
 def rleCnt (h : Nat) : Nat := (h / 4096) % 16
-
 def rleExpand (hs : List Nat) : List Nat :=
   hs.flatMap fun h => List.replicate (rleCnt h) (rleWord h)
-
 theorem rleExpand_bytes : wordsLE (pairWords (rleExpand poolRleHws)) = PairedDisk.dataBytes := by
   decide +kernel
-
 theorem rleExpand_len : (rleExpand poolRleHws).length = 512 := by decide +kernel
-
 theorem rleHws_pos : ∀ h ∈ poolRleHws, 1 ≤ rleCnt h ∧ h < 2 ^ 16 := by decide +kernel
-
 private abbrev rleDecCode : List (BitVec 32) := (poolRleCode.drop 1).take 10
 private abbrev rleStepCode : List (BitVec 32) := (poolRleCode.drop 12).take 3
 private abbrev rleOuterBr : List (BitVec 32) := (poolRleCode.drop 15).take 1
-
 shrincs_block rleDecBlock := symRun {} rleDecCode 0x1000#64 10
 shrincs_block rleStepBlock := symRun {} rleStepCode 0x1000#64 3
 shrincs_block rleOuterBlock := symRun {} rleOuterBr 0x1000#64 1
-
 private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
     (((W h &&& 15#64) ||| ((W h &&& 240#64) <<< ((4#64 : Word).toNat % 64))) |||
       (((W h >>> ((8#64 : Word).toNat % 64)) &&& 15#64) <<< ((16#64 : Word).toNat % 64))) =
@@ -499,7 +415,6 @@ private theorem rle_word_arith (h : Nat) (hh : h < 2 ^ 16) :
     rw [nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
   rw [e1, show 65536 * ((h / 256) % 16) = ((h / 256) % 16) <<< 16 by rw [Nat.shiftLeft_eq]; ring,
     nat_lor_eq_add_of_shift (by omega), Nat.shiftLeft_eq, Nat.mul_comm]
-
 private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
     ∀ (cnt dst v : Nat) (s : MachineState), 1 ≤ cnt → cnt < 16 → v < 2 ^ 32 →
       s.pc = pc + W 44 →
@@ -561,7 +476,6 @@ private theorem rle_inner_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       have ha := (huw.congr hv1_mem).append (by simpa only [List.length_singleton, Nat.mul_one] using htw)
         hd4 (by simp only [List.length_singleton, List.length_replicate]; omega)
       simpa [List.replicate_succ] using ha
-
 private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode) :
     ∀ (hs : List Nat) (src dst : Nat) (s : MachineState), 1 ≤ hs.length →
       (∀ h ∈ hs, 1 ≤ rleCnt h ∧ h < 2 ^ 16) →
@@ -697,9 +611,7 @@ private theorem rle_outer_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRl
       rw [hexp_cons]
       exact hu4_w.append (by simpa only [List.length_replicate] using htw) hd4
         (by rw [List.length_replicate]; omega)
-
 abbrev poolRleSteps : Nat := 12 * 89 + 4 * 512 + 1
-
 theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
     {src dst : Nat} {s : MachineState} (hp : s.pc = pc)
     (h10 : s.getReg .x10 = W src) (h11 : s.getReg .x11 = W dst)
@@ -728,32 +640,24 @@ theorem poolRle_run {im : Image} {pc : Word} (hc : CodeAt im pc poolRleCode)
   · intro q hq
     simp only [List.forall_mem_singleton] at hq
     exact huw.keys q (by rw [rleExpand_len]; omega)
-
-/-! ### 4. DP arithmetic bridges & `dpRow` (80 words, position-independent) -/
-
-/-- The first `L` words of DP row `(w, p, k)` are stored at `src`. -/
 def HalfRow (s : MachineState) (w p k src L : Nat) : Prop :=
   ∀ i < L, s.getMem (W (src + 8 * i)) = W (WDp.count w p k i)
-
 theorem HalfRow.keep {s t : MachineState} {w p k src L a b : Nat}
     (h : HalfRow s w p k src L) (fr : MemEqOutside [(a, b)] s t)
     (hz : src + 8 * L ≤ MEMORY_BYTES) (hsep : src + 8 * L ≤ a ∨ b ≤ src) :
     HalfRow t w p k src L := fun i hi =>
   (read_away fr (by omega) (by omega)).trans (h i hi)
-
 theorem HalfRow.read_reflect {s : MachineState} {w p k src L : Nat}
     (h : HalfRow s w p k src L) (hw : 1 < w) (hl : dpDegree w p k < 2 * L)
     {i : Nat} (hlo : L ≤ i) (hhi : i ≤ dpDegree w p k) :
     s.getMem (W (src + 8 * (dpDegree w p k - i))) = W (WDp.count w p k i) := by
   rw [h (dpDegree w p k - i) (by omega), ← WDp.count_reflect hw p k i hhi]
-
 private theorem dp_step_add {w p k x : Nat} (hx : x + 1 < widthAt w p k) :
     W (WDp.count w p (k + 1) x) + W (WDp.count w p k (x + 1)) =
       W (WDp.count w p (k + 1) (x + 1)) := by
   have h := WDp.count_step w p k x
   rw [dc, if_neg (by omega), Nat.add_zero] at h
   rw [W_add, ← h]
-
 private theorem dp_step_sub {w p k x : Nat} (hx : widthAt w p k ≤ x + 1) :
     W (WDp.count w p (k + 1) x) + W (WDp.count w p k (x + 1)) -
       W (WDp.count w p k (x + 1 - widthAt w p k)) =
@@ -761,10 +665,8 @@ private theorem dp_step_sub {w p k x : Nat} (hx : widthAt w p k ≤ x + 1) :
   have h := WDp.count_step w p k x
   rw [dc, if_pos hx] at h
   rw [W_add, ← h, W, W, BitVec.ofNat_add, BitVec.add_sub_cancel]
-
 private theorem count_r0 (w p : Nat) : WDp.count w p 0 0 = 1 := by
   simp [WDp.count, cntCut, S2795.cntW]
-
 private theorem count_r1 {w p x : Nat} (hw : 1 < w) (hx : x < widthAt w p 0) :
     WDp.count w p 1 x = 1 := by
   induction x with
@@ -774,7 +676,6 @@ private theorem count_r1 {w p x : Nat} (hw : 1 < w) (hx : x < widthAt w p 0) :
     rw [dc, if_neg (by omega), Nat.add_zero,
       WDp.count_outside hw p 0 (x + 1) (by simp [dpDegree]), Nat.add_zero] at h
     rw [h, ih (by omega)]
-
 private theorem count_r2 {w p x : Nat} (hw : 1 < w) (h01 : widthAt w p 0 = widthAt w p 1)
     (hx : x < widthAt w p 1) :
     WDp.count w p 2 x = x + 1 := by
@@ -784,7 +685,6 @@ private theorem count_r2 {w p x : Nat} (hw : 1 < w) (h01 : widthAt w p 0 = width
     have h := WDp.count_step w p 1 x
     rw [dc, if_neg (by omega), Nat.add_zero, count_r1 hw (by omega)] at h
     rw [h, ih (by omega)]
-
 -- Symbolic blocks of `dpRowCode` (80 words):
 --  0.. 5: dpInitCode (6w)
 --  6..11: dpP1Code   (6w)
@@ -804,7 +704,6 @@ private theorem count_r2 {w p x : Nat} (hw : 1 < w) (h01 : widthAt w p 0 = width
 -- 66..74: dpP4Code   (9w)
 -- 75..78: dpRetCode  (4w)
 -- 79:     jalr zero, ra, 0
-
 private abbrev dpInitCode : List (BitVec 32) := dpRowCode.take 6
 private abbrev dpP1Code   : List (BitVec 32) := (dpRowCode.drop 6).take 6
 private abbrev dpM2ACode  : List (BitVec 32) := (dpRowCode.drop 12).take 2
@@ -822,7 +721,6 @@ private abbrev dpP3Done   : List (BitVec 32) := (dpRowCode.drop 62).take 1
 private abbrev dpP4Init   : List (BitVec 32) := (dpRowCode.drop 63).take 3
 private abbrev dpP4Code   : List (BitVec 32) := (dpRowCode.drop 66).take 9
 private abbrev dpRetCode  : List (BitVec 32) := (dpRowCode.drop 75).take 4
-
 shrincs_block dpInitBlk  := symRun {} dpInitCode 0x1000#64 6
 shrincs_block dpP1Blk    := symRun {} dpP1Code   0x1000#64 6
 shrincs_block dpM2ABlk   := symRun {} dpM2ACode  0x1000#64 2
@@ -840,11 +738,7 @@ shrincs_block dpP3DoneB  := symRun {} dpP3Done   0x1000#64 1
 shrincs_block dpP4InitB  := symRun {} dpP4Init   0x1000#64 3
 shrincs_block dpP4Blk    := symRun {} dpP4Code   0x1000#64 9
 shrincs_block dpRetBlk   := symRun {} dpRetCode  0x1000#64 4
-
-/-- Exact registers clobbered by `dpRow`. Preserves `ra`, `sp`, `s0..s11`, `a2`, `a5`. -/
 def dpRowClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x13, .x14, .x16, .x17, .x28, .x29, .x30, .x31]
-
-/-- Exact cycle/step count of `dpRow` for valid parameters `W <= L`, `W < S`. -/
 def dpRowCost (W L S : Nat) : Nat :=
   let m2 := min S L
   let n2 := m2 - W
@@ -857,7 +751,6 @@ def dpRowCost (W L S : Nat) : Nat :=
       (if W + L < S then 5 else 6) + 2 + 9 * n3 + 1 +
         if S ≤ W + L then 0 else 3 + 9 * (S - (W + L))
   6 + 6 * W + c2 + c34 + 5
-
 private theorem dp_p1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 24) dpP1Code)
     {w p k src dst L : Nat} (hw : 1 < w) (hW : widthAt w p k ≤ L) :
     ∀ (rem x : Nat) (s : MachineState), 1 ≤ rem → x + rem = widthAt w p k →
@@ -951,7 +844,6 @@ private theorem dp_p1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 24) 
         exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j =>
         simpa only [show x + (j + 1) = x + 1 + j by omega] using htw j (by omega)
-
 private theorem dp_p2x_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 76) dpP2xCode)
     {w p k src dst L m2 : Nat} (hw : 1 < w) (hm2L : m2 ≤ L) :
     ∀ (pairs x : Nat) (s : MachineState), 1 ≤ pairs →
@@ -1073,7 +965,6 @@ private theorem dp_p2x_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 76)
         exact (read_away htmem (by omega) (.inl (by omega))).trans huw0
       · exact (read_away htmem (by omega) (.inl (by omega))).trans huw1
       · simpa only [show x + 2 + (i - 2) = x + i by omega] using htw (i - 2) (by omega)
-
 private theorem dp_p3_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 212) dpP3Code)
     {w p k src dst L m3 : Nat} (hw : 1 < w) (hl : dpDegree w p k < 2 * L)
     (hm3D : m3 ≤ dpDegree w p k) (hm3W : m3 ≤ widthAt w p k + L) :
@@ -1171,7 +1062,6 @@ private theorem dp_p3_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 212)
         exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j =>
         simpa only [show x + (j + 1) = x + 1 + j by omega] using htw j (by omega)
-
 private theorem dp_p4_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 264) dpP4Code)
     {w p k src dst L S : Nat} (hw : 1 < w) (hl : dpDegree w p k < 2 * L)
     (hSD : S ≤ dpDegree w p k) :
@@ -1267,10 +1157,7 @@ private theorem dp_p4_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 264)
         exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j =>
         simpa only [show x + (j + 1) = x + 1 + j by omega] using htw j (by omega)
-
-/-- Exact registers clobbered by `dpRow` before `dpRet`. Preserves `a0, a2, a3, a4, a5, ra, sp, s0..s11`. -/
 private def dpBodyClob : List Reg := [.x5, .x6, .x7, .x11, .x16, .x17, .x28, .x29, .x30, .x31]
-
 private theorem dpRow_finish {im : Image} {pc : Word} (hc : CodeAt im pc dpRowCode)
     {w p k dst S : Nat} {s v : MachineState} {st_c : Nat}
     (hw : 1 < w) (hD_lt : dpDegree w p k + widthAt w p k < 2 ^ 64)
@@ -1317,9 +1204,6 @@ private theorem dpRow_finish {im : Image} {pc : Word} (hc : CodeAt im pc dpRowCo
     hw1_10, (hw1_pres .x11 (by decide)).trans hv11, (hw1_pres .x12 (by decide)).trans hv12,
     hw1_13, hw1_14, (hw1_pres .x15 (by decide)).trans hv15,
     fun i hi => (hw1_mem _).trans (hvhr i hi), fun q hq => (hw1_mem q).trans (hvmem q hq)⟩
-
-/-- Full zero-copy `dpRow` execution: computes `S` entries of row `(w, p, k + 1)` directly
-at `dst` from `HalfRow` `(w, p, k)` at `src`, with zero scratch memory. -/
 theorem dpRow_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowCode)
     {w p k src dst L S : Nat} {s : MachineState}
     (hw : 1 < w) (hl : dpDegree w p k < 2 * L)
@@ -1806,34 +1690,26 @@ theorem dpRow_run {im : Image} {pc : Word} (hc : CodeAt im pc dpRowCode)
         · simpa only [show Ww + L + (i - (Ww + L)) = i by omega] using hu13_w4 (i - (Ww + L)) (by omega)
       · exact mem_trans_single (by rw [hm3W] at hu10_mem_s; exact fun q hq => (hu12_mem q).trans (hu10_mem_s q hq))
           hu13_m4 (by omega) (by omega)
-
-/-! ### 5. `dpChain` (26 words, immediately after `dpRow` at `pc`) -/
-
 def chainSpan (W : Nat) : Nat → Nat
   | 0 => 1
   | 1 => (W - 1) / 2 + 1
   | k + 2 => ((k + 2) * (W - 1)) / 2 + 1
-
 def chainStart (W : Nat) : Nat → Nat
   | 0 => 0
   | k + 1 => chainStart W k + chainSpan W k
-
 private theorem chainSpan_ge2 (W n : Nat) (hn : 2 ≤ n) :
     chainSpan W n = (n * (W - 1)) / 2 + 1 := by
   match n with
   | 0 | 1 => omega
   | k + 2 => rfl
-
 private theorem chainStart_add_succ (W a b : Nat) :
     chainStart W ((a + 1) + b) = chainStart W (a + b) + chainSpan W (a + b) := by
   rw [show (a + 1) + b = (a + b) + 1 by omega]; rfl
-
 def dpChainCost (W : Nat) : Nat → Nat
   | 0 => 5 + 4 * ((W - 1) / 2 + 2) + 2 + 4 * W + 3 + 1
   | cnt + 1 =>
     let k := cnt + 2
     dpChainCost W cnt + 4 + 1 + dpRowCost W (chainSpan W k) (chainSpan W (k + 1)) + 2
-
 private abbrev chHeadCode  : List (BitVec 32) := dpChainCode.take 5
 private abbrev chFill1Code : List (BitVec 32) := (dpChainCode.drop 5).take 4
 private abbrev chMidCode   : List (BitVec 32) := (dpChainCode.drop 9).take 2
@@ -1841,7 +1717,6 @@ private abbrev chRampCode  : List (BitVec 32) := (dpChainCode.drop 11).take 4
 private abbrev chSetupCode : List (BitVec 32) := (dpChainCode.drop 15).take 3
 private abbrev chIterPre   : List (BitVec 32) := (dpChainCode.drop 18).take 4
 private abbrev chIterPost  : List (BitVec 32) := (dpChainCode.drop 23).take 2
-
 shrincs_block chHeadBlk  := symRun {} chHeadCode  0x1000#64 5
 shrincs_block chFill1Blk := symRun {} chFill1Code 0x1000#64 4
 shrincs_block chMidBlk   := symRun {} chMidCode   0x1000#64 2
@@ -1849,10 +1724,8 @@ shrincs_block chRampBlk  := symRun {} chRampCode  0x1000#64 4
 shrincs_block chSetupBlk := symRun {} chSetupCode 0x1000#64 3
 shrincs_block chPreBlk   := symRun {} chIterPre   0x1000#64 4
 shrincs_block chPostBlk  := symRun {} chIterPost  0x1000#64 2
-
 private def chLoopClob : List Reg := .x1 :: .x15 :: .x18 :: dpRowClob
 private def chClob : List Reg := .x1 :: .x15 :: .x18 :: .x19 :: dpRowClob
-
 private theorem ch_fill1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 20) chFill1Code) :
     ∀ (rem dst : Nat) (s : MachineState), 1 ≤ rem →
       s.pc = pc + W 20 → s.getReg .x11 = W dst → s.getReg .x5 = W rem → s.getReg .x6 = 1#64 →
@@ -1913,7 +1786,6 @@ private theorem ch_fill1_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 2
       cases i with
       | zero => rw [Nat.mul_zero, Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show dst + 8 + 8 * j = dst + 8 * (j + 1) by omega] using htw j (by omega)
-
 private theorem ch_ramp_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 44) chRampCode)
     {W0 : Nat} (hW0 : W0 < 2 ^ 20) :
     ∀ (rem v dst : Nat) (s : MachineState), 1 ≤ rem → v + rem = W0 + 1 →
@@ -1976,9 +1848,6 @@ private theorem ch_ramp_loop {im : Image} {pc : Word} (hc : CodeAt im (pc + W 44
       cases i with
       | zero => rw [Nat.mul_zero, Nat.add_zero, Nat.add_zero]; exact (read_away htmem (by omega) (.inl (by omega))).trans huw
       | succ j => simpa only [show dst + 8 + 8 * j = dst + 8 * (j + 1) by omega, show v + 1 + j = v + (j + 1) by omega] using htw j (by omega)
-
-/-- `dpChain` placed immediately after `dpRow` (`pc_chain = pc_row + 320`): builds rows
-`0 .. 2 + cnt` of a constant-width DP prefix (`widthAt w p j = W0` for all `j < 2 + cnt`). -/
 theorem dpChain_run {im : Image} {pcR : Word}
     (hcR : CodeAt im pcR dpRowCode) (hcC : CodeAt im (pcR + W 320) dpChainCode)
     {w p W0 cnt dst : Nat} {s : MachineState}
@@ -2318,9 +2187,6 @@ theorem dpChain_run {im : Image} {pcR : Word}
     hu5_pres_s.trans (hu6_pres.mono (by decide)) (fun _ h => h) (fun _ h => h),
     hu6_10, hu6_11, hu6_12, hu6_13, hu6_14, hu6_rows,
     mem_trans_single hu5_m hu6_m (by omega) (by have := hmono 3 (3 + cnt) (by omega); omega)⟩
-
-/-! ### 6. `buildAllDp` (53 words, position-independent inside `bootDpSub`) -/
-
 private theorem mem_trans_two {s u t : MachineState} {a1 b1 a2 b2 : Nat}
     (h1 : MemEqOutside [(a1, b1)] s u) (h2 : MemEqOutside [(a2, b2)] u t) :
     MemEqOutside [(a1, b1), (a2, b2)] s t := by
@@ -2328,11 +2194,9 @@ private theorem mem_trans_two {s u t : MachineState} {a1 b1 a2 b2 : Nat}
   have hq1 : q.toNat < a1 ∨ b1 ≤ q.toNat := hq (a1, b1) (by simp)
   have hq2 : q.toNat < a2 ∨ b2 ≤ q.toNat := hq (a2, b2) (by simp)
   exact (h2 q (by simp [hq2])).trans (h1 q (by simp [hq1]))
-
 private theorem dpRows_last_cons (a : Nat) (ws : List Nat) :
     (dpRows (a :: ws)).getLastD [] = dpRow a ((dpRows ws).getLastD []) := by
   rw [dpRows, List.getLastD_concat]
-
 private theorem dataAt_dpPack {t : MachineState} {w p N base : Nat} (hw : 1 < w)
     (h : ∀ r ≤ N, HalfRow t w p r (base + 8 * dpStart w p r) (dpSpan w p r)) :
     DataAt (dpPack w p (WDp.widths w p N)) base t := by
@@ -2356,7 +2220,6 @@ private theorem dataAt_dpPack {t : MachineState} {w p N base : Nat} (hw : 1 < w)
     refine joinData hprev hseg ?_ ?_
     · rw [dpPack_length, WDp.widths_length]
     · rw [dpPack_length]; omega
-
 private theorem dataAt_pd_chunk {t : MachineState} {p k n addr : Nat}
     (hhr : HalfRow t 54 p k addr n)
     (h444 : ∀ x < n, 444 ≤ x → dpDegree 54 p k - x < 444)
@@ -2378,15 +2241,12 @@ private theorem dataAt_pd_chunk {t : MachineState} {p k n addr : Nat}
     rw [if_neg hlt, List.getD_eq_getElem _ _ (by rw [hlast.1]; exact href_lt),
       hlast.2 _ (by rw [hlast.1]; exact href_lt), ← WDp.count_reflect hw54 p k i (hdeg i hi)]
     exact hhr i hi
-
 private theorem halfRow_keep_mem {s t : MachineState} {w p k addr n : Nat}
     (h : HalfRow s w p k addr n) (hm : ∀ i < n, t.getMem (W (addr + 8 * i)) = s.getMem (W (addr + 8 * i))) :
     HalfRow t w p k addr n := fun i hi => (hm i hi).trans (h i hi)
-
 private theorem count_54_eq {r : Nat} (hr : r ≤ 8) (x : Nat) :
     WDp.count 54 10 r x = WDp.count 54 8 r x := by
   unfold WDp.count; rw [show r - 10 = 0 by omega, show r - 8 = 0 by omega]
-
 private abbrev ba0Code  : List (BitVec 32) := buildAllDpCode.take 5
 private abbrev ba1Code  : List (BitVec 32) := (buildAllDpCode.drop 6).take 1
 private abbrev ba2Code  : List (BitVec 32) := (buildAllDpCode.drop 8).take 6
@@ -2401,7 +2261,6 @@ private abbrev ba10Code : List (BitVec 32) := (buildAllDpCode.drop 33).take 3
 private abbrev ba11Code : List (BitVec 32) := (buildAllDpCode.drop 37).take 5
 private abbrev ba12Code : List (BitVec 32) := (buildAllDpCode.drop 43).take 2
 private abbrev ba13Code : List (BitVec 32) := (buildAllDpCode.drop 46).take 5
-
 shrincs_block ba0Blk  := symRun {} ba0Code  0x1000#64 5
 shrincs_block ba1Blk  := symRun {} ba1Code  0x1000#64 1
 shrincs_block ba2Blk  := symRun {} ba2Code  0x1000#64 6
@@ -2416,7 +2275,6 @@ shrincs_block ba10Blk := symRun {} ba10Code 0x1000#64 3
 shrincs_block ba11Blk := symRun {} ba11Code 0x1000#64 5
 shrincs_block ba12Blk := symRun {} ba12Code 0x1000#64 2
 shrincs_block ba13Blk := symRun {} ba13Code 0x1000#64 5
-
 private theorem pd_spec_split :
     PairedDisk.block =
       (PairedDisk.spec.take 12).flatMap PairedDisk.chunk ++
@@ -2427,7 +2285,6 @@ private theorem pd_spec_split :
   unfold PairedDisk.block PairedDisk.spec
   simp only [List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_zero,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
-
 private theorem dataAt_pd_spec0 {t : MachineState}
     (hch : ∀ r ≤ 9, HalfRow t 54 0 r (0xfea4e0 + 8 * chainStart 53 r) (chainSpan 53 r))
     (h10 : HalfRow t 54 0 10 (0xfea4e0 + 8 * 1180) 439)
@@ -2464,7 +2321,6 @@ private theorem dataAt_pd_spec0 {t : MachineState}
       (by rw [hlen]; try decide) (by rw [hlen]; try decide))
       (by rw [hlen]; try decide) (by rw [hlen]; try decide))
       (by rw [hlen]; try decide) (by rw [hlen]; try decide)
-
 private theorem dataAt_pd_spec1a {t : MachineState}
     (hch : ∀ r ≤ 8, HalfRow t 54 8 r (0xfee580 + 8 * chainStart 54 r) (chainSpan 54 r)) :
     DataAt (((PairedDisk.spec.drop 12).take 9).flatMap PairedDisk.chunk) 0xfee580 t := by
@@ -2492,7 +2348,6 @@ private theorem dataAt_pd_spec1a {t : MachineState}
       (by rw [hlen]; try decide) (by rw [hlen]; try decide))
       (by rw [hlen]; try decide) (by rw [hlen]; try decide))
       (by rw [hlen]; try decide) (by rw [hlen]; try decide)
-
 private theorem dpPack_43_data {t : MachineState}
     (hch : ∀ r ≤ 10, HalfRow t 43 11 r (0xff4a40 + 8 * chainStart 43 r) (chainSpan 43 r))
     (h11 : HalfRow t 43 11 11 (0xff4a40 + 8 * 1166) 399) :
@@ -2507,7 +2362,6 @@ private theorem dpPack_43_data {t : MachineState}
     rw [hs, hp]; exact hch r h10
   · obtain rfl : r = 11 := by omega
     exact h11
-
 private theorem middle_data {t : MachineState}
     (h10 : HalfRow t 43 9 10 0xff7b28 210) (h11 : HalfRow t 43 9 11 0xff81b8 399) :
     DataAt DpBoot.middle 0xff7b28 t := by
@@ -2518,7 +2372,6 @@ private theorem middle_data {t : MachineState}
   refine joinData (DpBoot.emit_segment (by decide) h10) (DpBoot.emit_segment (by decide) h11) ?_ ?_
   · rw [DpBoot.segment_length (by decide)]; decide
   · rw [DpBoot.segment_length (by decide)]; decide
-
 private theorem dpPack_54_data {t : MachineState}
     (hch : ∀ r ≤ 9, HalfRow t 54 10 r (0xff8e30 + 8 * chainStart 54 r) (chainSpan 54 r))
     (h10 : HalfRow t 54 10 10 (0xff8e30 + 8 * 1200) 444)
@@ -2535,10 +2388,6 @@ private theorem dpPack_54_data {t : MachineState}
   · rcases (show r = 10 ∨ r = 11 by omega) with rfl | rfl
     · exact h10
     · exact h11
-
-/-- Position-independent execution of `buildAllDp` inside `bootDpSub`: writes
-`DpBoot.tables` (`34,096 B` at `0xff4a40`) and `PairedDisk.block` (`32,904 B` at `0xfea4e0`)
-in `58,361` steps/cycles with zero scratch writes outside those two regions. -/
 theorem buildAllDp_run {im : Image} {pcSub : Word} (hc : CodeAt im pcSub bootDpSub)
     {s : MachineState} (hpc : s.pc = pcSub + W 456) :
     ∃ t, Steps im s 58361 58361 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -3043,9 +2892,6 @@ theorem buildAllDp_run {im : Image} {pcSub : Word} (hc : CodeAt im pcSub bootDpS
       |>.trans hrRet
     exact Steps.of_eq hchain (by decide) (by decide)
   exact ⟨t, hsteps, by change s14.getReg .x20 &&& ~~~1#64 = _; rw [hs14_20], ht_tables, ht_block, mem_trans_two hs7_m_s hm_pd⟩
-
-/-! ### 7. Shared `foldGlue` + `vfMain` + `verifyBoot_core` -/
-
 private theorem fold_bytes_eq :
     DpBoot.folds = paddedFoldTable (Survive.Fold91.row91 1) ++ paddedFoldTable (Survive.Fold91.row91 0) := by
   have h0 : dataSections.getD 0 (0, []) = (RO_FOLD_ODD, paddedFoldTable (Survive.Fold91.row91 1)) :=
@@ -3056,24 +2902,18 @@ private theorem fold_bytes_eq :
   have ht : dataSections.take 2 = [dataSections.getD 0 (0, []), dataSections.getD 1 (0, [])] := rfl
   rw [ht, h0, h1]
   simp
-
 def descAndRleBytes : List Byte := foldDescBytes ++ (poolRleBytes ++ List.replicate 10 (0#8))
-
 theorem descAndRleBytes_len : descAndRleBytes.length = 224 := by
   rw [descAndRleBytes, List.length_append, List.length_append, foldDescBytes_len, poolRleBytes_len, List.length_replicate]
-
 private theorem descOdd_halves : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((descAndRleBytes.drop (8 * (i / 4))).take 8)) (i % 4)).toNat =
       FoldGen.descOdd.getD i 0 := by decide +kernel
-
 private theorem descEven_halves : ∀ i < 9,
     (extractHalfword (bytesToWordLE ((descAndRleBytes.drop (8 * ((9 + i) / 4))).take 8)) ((9 + i) % 4)).toNat =
       FoldGen.descEven.getD i 0 := by decide +kernel
-
 private theorem poolRle_halves : ∀ i < 89,
     (extractHalfword (bytesToWordLE ((descAndRleBytes.drop (8 * ((18 + i) / 4))).take 8)) ((18 + i) % 4)).toNat =
       poolRleHws.getD i 0 := by decide +kernel
-
 private theorem vfDisk_slices {s : MachineState} (h : DataAt vfDiskPacked 0xfff9f0 s) :
     DataAt PairedDisk.metadata 0xfff9f0 s ∧
     DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xfffa10 s ∧
@@ -3090,7 +2930,6 @@ private theorem vfDisk_slices {s : MachineState} (h : DataAt vfDiskPacked 0xfff9
   obtain ⟨hlc, r2⟩ := split_data (b := 0xfffa40) r1 (by rw [List.length_append, llit, lcon]) (by rw [List.length_append, llit, lcon])
   obtain ⟨hdr, hsg⟩ := split_data (b := 0xfffb20) r2 (by rw [descAndRleBytes_len]) (by rw [descAndRleBytes_len])
   exact ⟨hmeta, hlc, hdr, hsg⟩
-
 private theorem dataAt_zeros {s : MachineState} {base n : Nat}
     (h8 : n % 8 = 0) (hz : ∀ i, 8 * i < n → s.getMem (W (base + 8 * i)) = 0#64) :
     DataAt (List.replicate n (0#8)) base s := by
@@ -3100,28 +2939,23 @@ private theorem dataAt_zeros {s : MachineState} {base n : Nat}
     rw [List.drop_replicate, List.take_replicate, Nat.min_eq_left (by omega)]
   rw [htake, show bytesToWordLE (List.replicate 8 (0#8)) = 0#64 from rfl]
   exact hz i hi
-
 private theorem dataAt_copy_eq {s t : MachineState} {xs : List Byte} {src dst : Nat}
     (hsrc : DataAt xs src s) (h8 : xs.length % 8 = 0)
     (hcp : ∀ i < xs.length / 8, t.getMem (W (dst + 8 * i)) = s.getMem (W (src + 8 * i))) :
     DataAt xs dst t := by
   intro i hi
   exact (hcp i (by omega)).trans (hsrc i hi)
-
 private theorem wrote_mem_outside {s t : MachineState} {base : Nat} {cs : List Nat}
     (hw : Wrote s t base cs) (hb8 : base % 8 = 0) :
     MemEqOutside [(base, base + 8 * ((4 * cs.length + 7) / 8))] s t := by
   intro q hq
   simp only [List.forall_mem_singleton] at hq
   exact hw.keys q (by rcases hq with h | h <;> [exact Or.inl (by omega); exact Or.inr (by omega)])
-
 private theorem fold_odd_len : (paddedFoldTable (Survive.Fold91.row91 1)).length = 1552 := by
   rw [← FoldGen.tabWords_odd1, FoldGen.wordsLE_length', FoldGen.pairWords_length,
     FoldGen.tabCells_length _ _ _ (by decide)]; rfl
-
 private theorem pd_meta_len : PairedDisk.metadata.length = 32 := rfl
 private theorem pd_lc_len : (PairedDisk.literals ++ PairedDisk.constants).length = 48 := rfl
-
 private theorem fold_even_data {s t : MachineState}
     (hw : Wrote s t 0xff42a0 (FoldGen.tabCells 6 54 FoldGen.descEven))
     (hz : s.getMem (W 0xff4a38) = 0#64) :
@@ -3150,33 +2984,28 @@ private theorem fold_even_data {s t : MachineState}
     have ha : alignToDword (W 0xff4a3c) = W 0xff4a38 := by decide
     change (extractWord32 (s.getMem (alignToDword (W 0xff4a3c))) _).toNat = 0
     rw [ha, hz]; rfl
-
 private abbrev vfEntryCode : List (BitVec 32) := [0x0d9010ef#32]
 private abbrev fg0Code : List (BitVec 32) := vfFoldGlueCode.take 7
 private abbrev fg1Code : List (BitVec 32) := (vfFoldGlueCode.drop 8).take 2
 private abbrev vm0Code : List (BitVec 32) := vfMainCode.take 5
 private abbrev vm1Code : List (BitVec 32) := (vfMainCode.drop 6).take 3
 private abbrev vm2Code : List (BitVec 32) := (vfMainCode.drop 10).take 5
-
 shrincs_block vfEntryBlk := symRun {} vfEntryCode 0x1000#64 1
 shrincs_block fg0Blk     := symRun {} fg0Code     0x28d8#64 7
 shrincs_block fg1Blk     := symRun {} fg1Code     0x28f8#64 2
 shrincs_block vm0Blk     := symRun {} vm0Code     0x34d4#64 5
 shrincs_block vm1Blk     := symRun {} vm1Code     0x34ec#64 3
 shrincs_block vm2Blk     := symRun {} vm2Code     0x34fc#64 5
-shrincs_block vfExitBlk  := symRun {} vfExitCode  0x36ec#64 4
-
-/-- Complete verifier boot from `vfDiskPacked` (`1,552 B` at `0xfff9f0`) to `VF_PC_unpack_sig`:
-`98,093` steps and `103,223` cycles, restoring `RodataAt` and `DataAt PairedDisk.pool 0xfe9cc0`
-while leaving all memory below `0xfe9cc0` untouched. -/
+shrincs_block vfExitBlk  := symRun {} vfExitCode  0x351c#64 4
 theorem verifyBoot_core {im : Image}
     (hcE : CodeAt im 0x1000#64 vfEntryCode)
     (hcH : CodeAt im 0x28d8#64 vfHandoffCode)
     (hcX : CodeAt im 0x34d4#64 vfBootExtCode)
+    (hcK : CodeAt im 0x30c8#64 vfHoleCode)
     {s : MachineState} (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = W 0xfff9f0)
     (hdisk : DataAt vfDiskPacked 0xfff9f0 s)
     (hzero : ∀ a : Word, 0xfe9cc0 ≤ a.toNat → a.toNat < 0xfff9f0 → s.getMem a = 0#64) :
-    ∃ t, Steps im s 98093 103223 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
+    ∃ t, Steps im s 98095 103225 t ∧ t.pc = Survive.VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = W STACK_TOP ∧
       DataAt verifyData 0xff3c90 t ∧ DataAt PairedDisk.pool 0xfe9cc0 t ∧
       MemEqOutside [(0xfe9cc0, 0x1000000)] s t := by
@@ -3187,10 +3016,10 @@ theorem verifyBoot_core {im : Image}
   have hcFT : CodeAt im 0x2908#64 FoldGen.tabCode := code_slice hcH 12 28 (by decide) (by decide) (by decide)
   have hcPR : CodeAt im 0x2978#64 poolRleCode := code_slice hcH 40 17 (by decide) (by decide) (by decide)
   have hcVM : CodeAt im 0x34d4#64 vfMainCode := code_slice hcX 0 17 (by decide) (by decide) (by decide)
-  have hcRK : CodeAt im 0x3518#64 RankBoot.sgCode := code_slice hcX 17 117 (by decide) (by decide) (by decide)
-  have hcEX : CodeAt im 0x36ec#64 vfExitCode := code_slice hcX 134 4 (by decide) (by decide) (by decide)
-  have hcSub : CodeAt im 0x36fc#64 bootDpSub := code_slice hcX 138 167 (by decide) (by decide) (by decide)
-  have hcCopy : CodeAt im 0x36fc#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
+  have hcRK : CodeAt im 0x30c8#64 RankBoot.sgCode := code_slice hcK 0 117 (by decide) (by decide) (by decide)
+  have hcEX : CodeAt im 0x351c#64 vfExitCode := code_slice hcX 18 4 (by decide) (by decide) (by decide)
+  have hcSub : CodeAt im 0x352c#64 bootDpSub := code_slice hcX 22 167 (by decide) (by decide) (by decide)
+  have hcCopy : CodeAt im 0x352c#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
   -- 1. Entry jump 0x1000 -> 0x28d8 (1 step)
   have hrE := symRun_sound vfEntryBlk hcE s hpc trivial
   let u0 := vfEntryBlk.res.toState s
@@ -3277,10 +3106,10 @@ theorem verifyBoot_core {im : Image}
   have hrM0 := symRun_sound vm0Blk (code_slice hcVM 0 5 (by decide) (by decide) (by decide)) sF hsF_pc trivial
   let m0 := vm0Blk.res.toState sF
   have hm0_m : ∀ q, m0.getMem q = sF.getMem q := SymState.memEq_of_nil rfl sF _
-  have hfM0 : fetch im m0 = some (.base (.JAL .x1 532#21)) := by
-    rw [CodeAt.fetch_at hcVM 5 0x214000ef#32 rfl m0 rfl]; rfl
+  have hfM0 : fetch im m0 = some (.base (.JAL .x1 68#21)) := by
+    rw [CodeAt.fetch_at hcVM 5 0x044000ef#32 rfl m0 rfl]; rfl
   have hjM0 := step_jal hfM0
-  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 532#21)
+  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 68#21)
   obtain ⟨sM1, hrM1, hsM1_pc, _, hsM1_10, _, hsM1_cp, hsM1_m⟩ :=
     copyWords_run hcCopy (src := 0xfff9f0) (dst := 0xfea4c0) (n := 4) (s := vM0)
       (jal_pc_eq 0x34e8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
@@ -3293,10 +3122,10 @@ theorem verifyBoot_core {im : Image}
   have hrM1a := symRun_sound vm1Blk (code_slice hcVM 6 3 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
   let m1 := vm1Blk.res.toState sM1
   have hm1_m : ∀ q, m1.getMem q = sM1.getMem q := SymState.memEq_of_nil rfl sM1 _
-  have hfM1 : fetch im m1 = some (.base (.JAL .x1 516#21)) := by
-    rw [CodeAt.fetch_at hcVM 9 0x204000ef#32 rfl m1 rfl]; rfl
+  have hfM1 : fetch im m1 = some (.base (.JAL .x1 52#21)) := by
+    rw [CodeAt.fetch_at hcVM 9 0x034000ef#32 rfl m1 rfl]; rfl
   have hjM1 := step_jal hfM1
-  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 516#21)
+  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 52#21)
   obtain ⟨sM2, hrM2, hsM2_pc, _, _, _, hsM2_cp, hsM2_m⟩ :=
     copyWords_run hcCopy (src := 0xfffa10) (dst := 0xff2568) (n := 6) (s := vM1)
       (jal_pc_eq 0x34f8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hsM1_10)
@@ -3333,10 +3162,10 @@ theorem verifyBoot_core {im : Image}
       (by decide) (by decide) (by decide) hrle_hws
   have hsM3_pc' : sM3.pc = 0x3514#64 := jal_ret_eq hsM3_pc (by decide) 0x3510#64 rfl (by decide)
   -- buildAllDp (word 16 of vfMainCode)
-  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 944#21)) := by
-    rw [CodeAt.fetch_at hcVM 16 0x3b0000ef#32 rfl sM3 hsM3_pc']; rfl
+  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 480#21)) := by
+    rw [CodeAt.fetch_at hcVM 16 0x1e0000ef#32 rfl sM3 hsM3_pc']; rfl
   have hjM3 := step_jal hfM3
-  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 944#21)
+  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 480#21)
   obtain ⟨sM4, hrM4, hsM4_pc, hsM4_tabs, hsM4_blk, hsM4_m⟩ :=
     buildAllDp_run hcSub (s := vM3) (jal_pc_eq 0x3514#64 hsM3_pc' (by decide))
   have hsM4_pc' : sM4.pc = 0x3518#64 := jal_ret_eq hsM4_pc (by decide) 0x3514#64 hsM3_pc' (by decide)
@@ -3392,13 +3221,24 @@ theorem verifyBoot_core {im : Image}
   -- 5. RankBoot.sg_install (24,367 steps/cycles)
   have hsM4_sg : DataAt RankBoot.sgCompact 0xfffb20 sM4 :=
     keep_data hsg (fun a lo _ => hsM4_m_s a (by simp; omega)) (by rw [RankBoot.sgCompact_len]; decide)
-  obtain ⟨sR, hrR, hsR_pc, hsR_tail, hsR_m⟩ := RankBoot.sg_install hcRK hsM4_pc' hsM4_sg
-  have hsR_pc' : sR.pc = 0x36ec#64 := by rw [hsR_pc]; decide
+  have hfJ1 : fetch im sM4 = some (.base (.JAL .x0 2096048#21)) := by
+    rw [CodeAt.fetch_at hcX 17 0xbb1ff06f#32 rfl sM4 hsM4_pc']; rfl
+  have hjJ1 := step_jal hfJ1
+  let sJ1 := (sM4.setReg .x0 (sM4.pc + 4#64)).setPC (sM4.pc + signExtend21 2096048#21)
+  have hsJ1_pc : sJ1.pc = 0x30c8#64 := jal_pc_eq 0x3518#64 hsM4_pc' (by decide)
+  have hsJ1_sg : DataAt RankBoot.sgCompact 0xfffb20 sJ1 := fun i hi => (jal_getMem).trans (hsM4_sg i hi)
+  obtain ⟨sR, hrR, hsR_pc, hsR_tail, hsR_m⟩ := RankBoot.sg_install hcRK hsJ1_pc hsJ1_sg
+  have hsR_pc' : sR.pc = 0x329c#64 := by rw [hsR_pc]; decide
+  have hfJ2 : fetch im sR = some (.base (.JAL .x0 640#21)) := by
+    rw [CodeAt.fetch_at hcK 117 0x2800006f#32 rfl sR hsR_pc']; rfl
+  have hjJ2 := step_jal hfJ2
+  let sJ2 := (sR.setReg .x0 (sR.pc + 4#64)).setPC (sR.pc + signExtend21 640#21)
+  have hsJ2_pc : sJ2.pc = 0x351c#64 := jal_pc_eq 0x329c#64 hsR_pc' (by decide)
   -- 6. vfExit (4w: ra = 0x1004, sp = 0xfa0000, j 0x2210)
-  have hrEX := symRun_sound vfExitBlk hcEX sR hsR_pc' trivial
-  let t := vfExitBlk.res.toState sR
-  have ht_m : ∀ q, t.getMem q = sR.getMem q := SymState.memEq_of_nil rfl sR _
-  have ht_m_sM4 : MemEqOutside [(0xffcf70, 0x1000000)] sM4 t := fun q hq => (ht_m q).trans (hsR_m q hq)
+  have hrEX := symRun_sound vfExitBlk hcEX sJ2 hsJ2_pc trivial
+  let t := vfExitBlk.res.toState sJ2
+  have ht_m : ∀ q, t.getMem q = sR.getMem q := fun q => (SymState.memEq_of_nil rfl sJ2 _ q).trans jal_getMem
+  have ht_m_sM4 : MemEqOutside [(0xffcf70, 0x1000000)] sM4 t := fun q hq => (ht_m q).trans ((hsR_m q hq).trans jal_getMem)
   have ht_m_s : MemEqOutside [(0xfe9cc0, 0x1000000)] s t := fun q hq => by
     simp only [List.forall_mem_singleton] at hq
     exact (ht_m_sM4 q (by simp; omega)).trans (hsM4_m_s q (by simp; omega))
@@ -3417,74 +3257,54 @@ theorem verifyBoot_core {im : Image}
     exact joinData (joinData hf htb (by rw [DpBoot.folds_len]) (by rw [DpBoot.folds_len]))
       hft (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
       (by rw [List.length_append, DpBoot.folds_len, DpBoot.table_bytes])
-  have hsteps : Steps im s 98093 103223 t := by
+  have hsteps : Steps im s 98095 103225 t := by
     have hchain := hrE |>.trans hrFG0 |>.trans hjF1 |>.trans hrF1 |>.trans hrFG1 |>.trans hjF2 |>.trans hrF2
       |>.trans hjFJ |>.trans hrM0 |>.trans hjM0 |>.trans hrM1 |>.trans hrM1a |>.trans hjM1 |>.trans hrM2
-      |>.trans hrM2a |>.trans hjM2 |>.trans hrM3 |>.trans hjM3 |>.trans hrM4 |>.trans hrR |>.trans hrEX
+      |>.trans hrM2a |>.trans hjM2 |>.trans hrM3 |>.trans hjM3 |>.trans hrM4 |>.trans hjJ1 |>.trans hrR |>.trans hjJ2 |>.trans hrEX
     exact Steps.of_eq hchain
       (by unfold FoldGen.tabSteps; decide)
       (by unfold FoldGen.tabCycles; decide)
   exact ⟨t, hsteps, rfl, rfl, rfl, ht_ro, ht_pool, ht_m_s⟩
-
-
-
-/-! ### 8. Signer packed data (`signDisk`, 2,656 B) and `signBoot_core` -/
-
-def signBootEntry : BitVec 32 := 0x5c90606f#32
-
+def signBootEntry : BitVec 32 := 0x0e10606f#32
 def signLzGlueCode : List (BitVec 32) := [
-  0x01000537#32, 0x9cb50513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0xdacfd16f#32, 0x00fff537#32,
-  0x5a050513#32, 0x010005b7#32, 0x9f058593#32, 0x01000637#32, 0xd94fd16f#32]
-
+  0x01000537#32, 0x9cb50513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0xa95fd16f#32, 0x00fff537#32,
+  0x5a050513#32, 0x010005b7#32, 0x9f058593#32, 0x01000637#32, 0xa7dfd16f#32]
 def signFoldGlueCode : List (BitVec 32) := [
   0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32,
-  0xf50f90ef#32, 0x03500613#32, 0x00600693#32, 0xf44f90ef#32]
-
+  0xc39f90ef#32, 0x03500613#32, 0x00600693#32, 0xc2df90ef#32]
 def signMainCode : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x254000ef#32, 0x00ff25b7#32, 0x56858593#32,
-  0x00600613#32, 0x244000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x1e8000ef#32,
-  0x3f0000ef#32]
-
+  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x4b4000ef#32, 0x00ff25b7#32, 0x56858593#32,
+  0x00600613#32, 0x4a4000ef#32, 0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x448000ef#32,
+  0x650000ef#32]
 def signExitCode : List (BitVec 32) := [
-  0x00fea137#32, 0xcc010113#32, 0xdb8f906f#32]
+  0x00fea137#32, 0xcc010113#32, 0xaa1f906f#32]
+def signBootLin : List (BitVec 32) :=
+  signLzGlueCode ++ signFoldGlueCode ++ signMainCode ++ RankBoot.sgCode ++ signExitCode
 
-def signBootExtCode : List (BitVec 32) :=
-  signLzGlueCode ++ signFoldGlueCode ++ signMainCode ++ RankBoot.sgCode ++ signExitCode ++ poolRleCode ++ bootDpSub
-
-theorem signBootExtCode_len : signBootExtCode.length = 346 := by
-  simp only [signBootExtCode, List.length_append, RankBoot.sgCode_len, bootDpSub_len]; rfl
-
+def signBootExtCode : List (BitVec 32) := poolRleCode ++ bootDpSub
+theorem signBootExtCode_len : signBootExtCode.length = 184 := by
+  simp only [signBootExtCode, List.length_append, bootDpSub_len]; rfl
 def signDiskNat : Nat := 0x6d89b0cc09610589612e09702000280aca28801071a956c0004c0a571260280a5a27801f1249ba4010280a60240a502d001402408b1959a3c01402d5f200440ac31d801f823a26c01f0248dc60102809e3f00702d04c09d0d78959f0c0102409d02809775001178a50240ad40260240ff0440ff0440b5074fa68025aa00402592000240a602009eb026c800aa24a200f124942e01402e05000200ac0348016a24037f95935c0102409e15000200ac3ef8012a2403e1958b7d0102409d0193010f389d02409d22004025ec0002009d02409600de010a40a171280200a70d70960200ff0200e50c209ab82b0b90949fbb018025d1d001982d0800964000803408a8959fb70140259500402e06000c20a0402a0488014024b500e924910401402d001d010d38a4f8267b2001ff239fb401ff248952d002d02c0314010c209d0a44951b00f925aeb001c024dc00f82483dd5002d025096095045e016f26792c064995020c8802802401d9957bab30029025af250d1d010c209c0100c825438001e224d598014024d925ea27040050252557010c209d1000a92cff259e00ff25ea2809e094113d1f0000046624403cf126402659c001402d640009609d0730999a2297c00002cf2238310000dad2a000982ae00a05339d9c0040421923dabf200096aea006402de721802a02700140334e00c022b8e0009634c00580250248964e00402c1a40010920a48022af20008e35400540258c00e5251900592b403627004022ac00008bfe10050a6c9540262700802c16b00108e0a4c021da100000888905802608e0a51e000108e0a4c022d0000084c940056425a00008e0a428e00108e0a48022900000823b0402609603a096f22409a09766600109a0a2500040236c00007f084005083b92e821220008e0a30119700208e0a44021d92c00007aa28006076c9405dd019f2e0809930551400208e0a4320000d8034025f8231c5c00029f2e0826a308e0992c227000662767260d0001572adad28802ef2398ec00020640bc210000b038c000a8af40090640c4c021b028c0009ed740060640c48022a8c000992340050640ac1360010640a4402268c000944b400597257c000640a42710010640a4c021af28c0008f694006064095fa000640a164215b40013329a6298022e0c00089b5400504d4940248010640a49d58010640a4402260c00084ca8005064095ef000640a41110010640a44021ae20c0007c8640060640953a000640a44320010640a4220000ada0c00506409828140103a0a1ef2a0640a12c21064094dc20102606409613e2da0203a89438b8010640949bc000026625403b03a09740262d00402d046097082601809c0e4e011324c0110000b4098000ab24500a01d396056195e0004042fe20c022eb8000a8815005402d8c21802a0168014033f0008022ea8000a86ad005d72504a096f000402c0ca8010320a4402380009c8d50049725510003e0a0f422403578120000b3db00009c34900a572540267800802c0b180102e0a4c022eb00009701048026470002a0a5480002e0a48022ab0000926f50059725f32102a0a221e80102e0a440226b00008e320402a096d90003b8a0036000005a5005ff25340002e09cc021b2350000888d5000000036000002420e02a0a49ab00102e0a44022b5000083b7d00502a095de0002a0a402509a02e09a4021b17500007bb7b006ec240ccd0102a0a305db01e0338000120000b0f5000702a098257f00029f2f05a00102a0ab2c2202a0945a00102700000e02ff230f753402f723b4097802ef23b0ef600202019d4800fb25c000c72b0d4001a428afc7a000a7be500601489c020199f42309d80002ff324023c0219de6500257253f00e5258000402c0b6801c032e620c021af37a00098320540264900a527ff27e82212e801c0324f208022c0219378500297257900e5253422f52924e001c03230004023c0218edc01402220000000ec044b2975295af001c032a620c021ae77a000892d50069724024601e7250800cd2c9c400180320b208022f7a000844b50058d2403e8018b268d2b02096802403260004023b7a0007c25b0054d240d090167265c284000000612d805023000007000020000ad37a000700b18235f2126df01402501001c280480010f291000022a00000204032c2200700122234800102700000a02102314c954020823afc7980000000000ad33200a0000000000002d006022110c092a0358252700502524004825210040251e0038251b0030251800282557212023120018250f0010250c0008250900282104689205000821044093d5cf91043092ffffc8d0b11788150705509a32c30e6503f92406150000fa0eec0efa01090540977ff5a2cba9ee830605389601009c2de001c9889be421cc38426bc456c06c0000a0746084304fbb4d0189825df491179b22986f507903d5589cd763010100ad1c00e0259c00f02601009c2b40010100c501000100b5130001009e2aff6e028021c7709500288002ce8898131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e40071d9b22a46f4c3503af2cddb70180258e00a0252b0098259f209029d38091d2d8960a35ffb3b0041821c1779525e001602bffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d1a1b225cadf9a0033825c23795b7e001d3a995c5e795d03492c4309bd3499ed3389309e01600050fe05c070c8f0429202210226ae85e3f0314220233229962fd14e5069967cb03f5a4ad13cc376100042bdf17cf3894d2d09320c6318c6301046318083188430c202282210c64020c2418c411080101082108c42088640214842908428c42010422181f42118c210088840884219906020c642a4e5314850294842148421085031464211f4e92906201955451463199580045150051515500004155564410140501a555551f4140501a41b956a5641941a41b55795ea95a51b403c81a8728187621104924104804924912494410080080091049489251249001100120028924a6891f149224a241448052100a68926244b49a22522494c904c4400b440689551c062145656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d0921f649244909249224a249249120b052222d249249249a492249b690a052324924db6d249249b370a4924936e3692124904920028900a364929d6892e221ecb61920808080604010206082306010302090507060501020209030607070203001100110c09020304090006081fd0a891042517ffff3fd77f05d1329a18710860275117720760364126421663065045413542254315640550544144421f34432444146504606341534243433344235513760370725162425243424432451f226612a081717152615351544155316621a180827073606450654066308008601f17610760266116620660356125621563056044613462246314640460536143621f33632364136503606261526242633264227512860260716161625163416431651f219611808051705260435044405530762026381448e63803470f66000500031e122247492559e74902580f77000500040dd03a94bbf3fba89cca254052ae35c56ae50dd062947ed0000000031807088009d098947c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e11f17cea1b51f2d1b49602e09
 def vfDiskNat : Nat := 0x2d00000300110c092a000003000608082700000300060808240000030006080821000003000608081e000003000608081b000003000608081800000300060808150000030006080812000003000608080f000003000608080c00000300060808090000030006080805000004050706060100000408080604ffffc8d0b11788150000000000017ed00000000332c30e6500000000000106150000fa0eec0efa010000000000147c6f007ff5a2cba9ee830000003ffff9398d2aff6eb000ff7b200000000000002de000000000000001380000000000ff6eb0cc38426bc456c06c0000a0746084304fbb4d0189825df49100000001986f50790000000000000000000000000000d763000000000000018e000000000000002b0000000000000016000000000000001c000000000000019c000000000000000935ffb3b000ffc1880000000000002b4000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a00000000000000001000000000000b7e000000000000001bb000000000000003600000000000000150000000000000013000000000000020000000000000000092aff6eb000ff7b20000000000000288000000000000003c00000131000ff81b8d23818d8b39fdef400009be01d11e644b94bacf7fd0e400700000001a46f4c350000000000000002000000000000ddb7000000000000018e000000000000002b0000000000000016000000000000000900000000000003e0000000000000000a35ffb3b000ffc18800000000000025e000000000000002000000000000ffc190ae5748521abe9a960000bbf41bdf082605a7cf980d669c3d000000015cadf9a0000000000000000c000000000000b7e000000000000001bb000000000000003600000000000000150000000000000000000000000000020000000000000000090000000009e01600050fe05c13cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376113cc376162fd14e56ae85e3f13cc37610233229962fd14e5069967cb03f5a4ad13cc376100042bdf000003600000000000000420c6318c6301046318083188430104221882210c64020c2418c411080101082108c42088640214842908428c420104221842118c210088840884219906020c642a4e5314850294842148421085031464214e92906201955451463199580045150051515500004155564410140501a555554140501a41b956a5641941a41b55795ea95a51b403c81a8728249249104924104804924912494410080080091049489251249001100120028924a689149224a241448052100a68926244b49a22522494c904c4400b4406895565565645656965565656a5556565696e9996579696e6ebea9a9695e5d7bfeae5d0d092649244909249224a24924912d249249222d249249249a492249b6924924db6d224924db6d249249b370a4924936e3692124904920028900a364929d6892e220000050008080806040102020905070606010302090507060501020209030607070203001100110c0902030409000608080000ffff3f17ffff3f17ffff3fd77f00000000000000000000007018710860275117720760364126421663065045413542254315640550544144423443244414650460634153424343334423551376037072516242524342443245226612a081717152615351544155316621a1808270736064506540663080086017610760266116620660356125621563056044613462246314640460536143623363236413650360626152624263326422751286026071616162516341643165219611808051705260435044405530762026381448e63803470f66000500030002000047492559e74902580f7700050004000200000000bbf3fba89cca254052ae35c56ae50000000000017ed000000003180708800000000000147c6f0000003ffff9398d00ff038800ff0fe001ff176000ff25600000bb0913e117cea1b51f2d1b49602e
-
 def signDisk : List Byte := Lz.natBytes 2656 signDiskNat
 abbrev signDiskBase : Nat := 0xfff5a0
-
 theorem signDisk_len : signDisk.length = 2656 := Lz.natBytes_length _ _
 theorem signDiskNat_lt : signDiskNat < 2 ^ (8 * 2656) := by decide +kernel
-
 def signPreNat : Nat := 0x113d1f000000000013e2da00000000000f7534000000000014c95400000000000002000000000000000000000000000000000000000000000000480000000000a2880000000000009c6cd00000000000000000000000000000000300000000000001000000000000000000000000000000001000000000000000c80000000000a2780000000000009ba4d00000000000000001000000000000000500000000000000800000000000000000000000000000001000000000000002d00000000000a2700000000000009a3cd00000000000000001000000000000001200000000000000400000000000000000000000000000001000000000000031d80000000000a26c0000000000008dc6d00000000000000001000000000000013f000000000000002000000000000000a00000000000001b00000000000000124800000000009f0c0000000000008b7dd000000000000001b0000000000000007500000000000000100000000000000000000000000000020000000000000022b000000000009eec0000000000008952d0000000000000002000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f00000000000001000000000000000000000000000000000000000000000000480000000000a0aa0000000000009492d00000000000000000000000000000000300000000000000800000000000000000000000000000001000000000000000c80000000000a0a2000000000000942ed00000000000000001000000000000000500000000000000400000000000000000000000000000001000000000000003480000000000a09e000000000000935cd0000000000000000100000000000000150000000000000020000000000000000000000000000000100000000000003ef80000000000a09c0000000000008b7dd000000000000000010000000000000193000000000000001000000000000000a00000000000001b0000000000000022b000000000009eec0000000000008952d000000000000001b000000000000000de000000000000000800000000000000000000000000000200000000000000aeb000000000009edc00000000000083dd500000000000000020000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000008000000000000000000000000000000000000000000000004800000000009fbb00000000000091d1d00000000000000000000000000000000300000000000000400000000000000000000000000000001000000000000000f000000000009fb70000000000009195d000000000000000010000000000000006000000000000002000000000000000000000000000000010000000000000048800000000009fb50000000000009104d00000000000000001000000000000001d0000000000000010000000000000000000000000000000100000000000007b2000000000009fb40000000000008952d000000000000000010000000000000314000000000000000800000000000000a00000000000001b00000000000000aeb000000000009edc00000000000083dd5000000000000001b0000000000000045e0000000000000004000000000000010000000000000014000000000000020c8800000000009e8c0000000000007bab3000000000000001400000000000000d1d000000000000000200000000000001780000000000004380000000000005d59800000000009e0500000000000070000000000000000004380000000000002557000000000000000100000000000000100000000000000500000000000000000000000000009e0000000000000070000000000000000000500000000000113d1f000000000000013800000000000000480000000000000078000000000000000000000000000d4000000000000000310000dad2a0009859c00000000000000005000000000000006400000000000000480000000000000078000000000000000000000000000d97c0000000000138310000dad2a000982ae00000000000000005000000000000009c0000000000000000000000200000027000000000000000000000000000000000000000000000320000dabf200096aea0000000010000000d0000000000000032000000000000000000000020000002700000000000000000000000000000000000000000104e320000dab8e0009634c0000000010000000d000000000000004e00000000000000000000002000001a4000000000000000000000000000000000000000001000320000daaf20008e3540000000010000008c0000000000000019000000000000000000000020000016b000000000000000000000000000000000000000002027320000daac00008bfe1000000001000000790000000000000027000000000000000000000400000016b000000000000000000000000000000000000000002000320000da1000008889400000002000000079000000000000002000000000000000000000020000001e0000000000000000000000000000000000000000003000320000d9d0000084c94000000010000000a00000000000000010000000000000000000000400000028e000000000000000000000000000000000000000004000320000d9900000823b4000000020000000da00000000000000080000000000000000000004800000666000000000000000100000000000000000000000005000320000d96c00007f0840000000240000022200000000000000040000000000000000000010000001197000000000000000000000000000000000000000006000320000d92c00007aa28000000080000005dd00000000000000020000000000000000000020000005514000000000000000000000000000000000000000007000320000d8ec00007000000000010000001c5c0000000000000001000000000000000000400000000000000000000000000000000000000000000000000000000002040098ec00007000000008000000000001000000000000000d00000000000000010000000000dad288000000000098ec000000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000210000b038c000a8af4000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000220000b028c0009ed740000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000220000afa8c000992340000000100000004900000000000000400000000000000000000001000000136000000000000000000000000000000000000000002000220000af68c000944b40000000100000007c00000000000000200000000000000000000002000000271000000000000000000000000000000000000000003000220000af28c0008f694000000020000000fa000000000000001000000000000000000000048000005b4000000000000000100000000000000000000000004000220000aee0c00089b5400000004800000248000000000000000800000000000000000000100000009d5800000000000000000000000000000000000000005000220000ae60c00084ca8000000100000003ef00000000000000040000000000000000000010000002111000000000000000000000000000000000000000006000220000ae20c0007c86400000010000000d3a00000000000000020000000000000000000040000006432000000000000000000000000000000000000000007000220000ada0c000700000000004000000281400000000000000010000000000000000000005000000000000000000000000100000000000000000000000000000020400ad9bc000700000000000500013e2da000000000000000a000000000013e2da0000000000b038b80000000000ad9bc000000000000003c000000000000000480000000000000048000000000000000000000000000d4000000000000000110000b4098000ab2d500000000000000003000000000000002000000000000000480000000000000048000000000000000000000000000e4e000000000003c0110000b4098000ab2450000000000000000300000000000001e00000000000000000000000100000016800000000000000000000000000000000000000000000120000b3eb8000a881500000000100000009000000000000001000000000000000000000001000000168000000000000000000000000000000000000000010f0120000b3ea8000a86ad0000000010000000900000000000000f000000000000000000000001000000ca800000000000000000000000000000000000000001000120000b3db80009c8d500000000100000051000000000000000800000000000000000000001000000b1800000000000000000000000000000000000000002078120000b3db00009c34900000000100000047000000000000007800000000000000000000020000000b1800000000000000000000000000000000000000002000120000b2eb0000970150000000200000004700000000000000400000000000000000000001000000124800000000000000000000000000000000000000003000120000b2ab0000926f5000000010000000750000000000000020000000000000000000000200000021e800000000000000000000000000000000000000004000120000b26b00008e325000000020000000d9000000000000001000000000000000000000036000005a5000000000000000340000000000000000000000005000120000b2350000888d500000003600000242000000000000000800000000000000000000100000009ab000000000000000000000000000000000000000006000120000b1b5000083b7d000000100000003de00000000000000040000000000000000000010000002000800000000000000000000000000000000000000007000120000b17500007bb7b00000010000000ccd00000000000000020000000000000000000040000005dbd800000000000000000000000000000000000000008000120000b0f50000700000000004000000257f00000000000000010000000000000000000005a00000000000000000000000100000000000000000000000000000020400b0ef60007000000000005a000f7534000000000000000e00000000000f75340000000000b409780000000000b0ef600000000000000200000000000000004800000000000000c0000000000000000000000000000d4000000000000000010000afc7a000a7be5000000000000000080000000000000100000000000000000000000010000009d800000000000000000000000000000000000000000000020000afb7a0009de650000000010000003f000000000000008000000000000000000000010000000b6800000000000000000000000000000000000000001000020000af37a00098325000000010000000490000000000000040000000000000000000000100000012e800000000000000000000000000000000000000002000020000aef7a00093785000000010000000790000000000000020000000000000000000000200000024e000000000000000000000000000000000000000003000020000aeb7a0008edc5000000020000000ec000000000000001000000000000000000000040000005af000000000000000000000000000000000000000004000020000ae77a000892d500000004000000246000000000000000800000000000000000000100000009c4000000000000000000000000000000000000000005000020000adf7a000844b5000000100000003e800000000000000040000000000000000000010000002096800000000000000000000000000000000000000006000020000adb7a0007c25b00000010000000d090000000000000002000000000000000000004000000612d800000000000000000000000000000000000000007000020000ad37a00070000000000400000026df00000000000000010000000000000000000004800000000000000000000000100000000000000000000000000000020400ad332000700000000000480014c954000000000000000a000000000014c9540000000000afc7980000000000ad3320
 def signMidNat : Nat := signPreNat + (signDiskNat <<< (8 * 52272))
 def signEndNat : Nat := signMidNat % 2 ^ (8 * 53376) + (vfDiskNat <<< (8 * 53376))
-
 theorem signLz1_run :
     Lz.lzRunE 54928 4896 4896 (signDiskNat <<< (8 * 52272)) 53339 0 = some signMidNat := by
   decide +kernel
-
 theorem signLz2_run :
     Lz.lzRun 54928 54928 signMidNat 52272 53376 = some signEndNat := by
   decide +kernel
-
 theorem signEnd_vfdisk : signEndNat >>> (8 * 53376) = vfDiskNat := by decide +kernel
-
 theorem vfDisk_match : Lz.bytesMatch vfDiskPacked vfDiskNat 0 = true := by decide +kernel
-
 theorem signEnd_zero_4a38 :
     Lz.bytesMatch (List.replicate 8 (0#8)) (signEndNat >>> (8 * 8392)) 0 = true := by
   decide +kernel
-
 theorem signEnd_pre_eq : signEndNat % 2 ^ (8 * 4896) = signPreNat := by decide +kernel
-
 private theorem byteOf_mod_lt {M k i : Nat} (hi : i < k) :
     Lz.byteOf (M % 2 ^ (8 * k)) i = Lz.byteOf M i := by
   apply Nat.eq_of_testBit_eq; intro b
@@ -3493,7 +3313,6 @@ private theorem byteOf_mod_lt {M k i : Nat} (hi : i < k) :
   · simp only [decide_eq_true hb, Bool.true_and, Nat.testBit_mod_two_pow,
       decide_eq_true (by omega : 8 * i + b < 8 * k)]
   · simp only [decide_eq_false hb, Bool.false_and]
-
 private theorem bytesMatch_mod_eq {bs : List Byte} {M k : Nat} :
     ∀ off, off + bs.length ≤ k → Lz.bytesMatch bs (M % 2 ^ (8 * k)) off = Lz.bytesMatch bs M off := by
   induction bs with
@@ -3502,7 +3321,6 @@ private theorem bytesMatch_mod_eq {bs : List Byte} {M k : Nat} :
     intro off h
     simp only [Lz.bytesMatch, List.length_cons] at h ⊢
     rw [byteOf_mod_lt (by omega), ih (off + 1) (by omega)]
-
 private theorem signLz_ret {im : Image} (hc : CodeAt im 0x53f4#64 LzSg.retCode) (s : MachineState)
     (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
@@ -3512,7 +3330,6 @@ private theorem signLz_ret {im : Image} (hc : CodeAt im 0x53f4#64 LzSg.retCode) 
   refine ⟨_, Lz.Steps.of_jr hf, ?_, fun _ => MachineState.getMem_setPC⟩
   change s.getReg .x2 &&& ~~~1#64 = a
   rw [h2, ha]
-
 private abbrev sgEntryCode : List (BitVec 32) := [signBootEntry]
 private abbrev slz1Code    : List (BitVec 32) := signLzGlueCode.take 6
 private abbrev slz2Code    : List (BitVec 32) := (signLzGlueCode.drop 7).take 5
@@ -3521,25 +3338,21 @@ private abbrev sfg1Code    : List (BitVec 32) := (signFoldGlueCode.drop 9).take 
 private abbrev sm0Code     : List (BitVec 32) := signMainCode.take 5
 private abbrev sm1Code     : List (BitVec 32) := (signMainCode.drop 6).take 3
 private abbrev sm2Code     : List (BitVec 32) := (signMainCode.drop 10).take 5
-
 shrincs_block sgEntryBlk := symRun {} sgEntryCode 0x1000#64 1
-shrincs_block slz1Blk    := symRun {} slz1Code    0x7dc8#64 6
-shrincs_block slz2Blk    := symRun {} slz2Code    0x7de4#64 5
-shrincs_block sfg0Blk    := symRun {} sfg0Code    0x7dfc#64 8
-shrincs_block sfg1Blk    := symRun {} sfg1Code    0x7e20#64 2
-shrincs_block sm0Blk     := symRun {} sm0Code     0x7e2c#64 5
-shrincs_block sm1Blk     := symRun {} sm1Code     0x7e44#64 3
-shrincs_block sm2Blk     := symRun {} sm2Code     0x7e54#64 5
-shrincs_block sgExitBlk  := symRun {} signExitCode 0x8044#64 3
-
-/-- Signer boot from `signDisk` (`2,656 B` at `0xfff5a0`) to the NTT driver at `0x1604`:
-reconstructs `PairedDisk.pool ++ pre ++ verifyData` (`90,944 B` at `0xfe9cc0..0x1000000`)
-in `≤ 170,755` steps and `≤ 175,885` cycles while leaving all memory below `0xfe9cc0` untouched. -/
+shrincs_block slz1Blk    := symRun {} slz1Code    0x78e0#64 6
+shrincs_block slz2Blk    := symRun {} slz2Code    0x78fc#64 5
+shrincs_block sfg0Blk    := symRun {} sfg0Code    0x7914#64 8
+shrincs_block sfg1Blk    := symRun {} sfg1Code    0x7938#64 2
+shrincs_block sm0Blk     := symRun {} sm0Code     0x7944#64 5
+shrincs_block sm1Blk     := symRun {} sm1Code     0x795c#64 3
+shrincs_block sm2Blk     := symRun {} sm2Code     0x796c#64 5
+shrincs_block sgExitBlk  := symRun {} signExitCode 0x7b5c#64 3
 theorem signBoot_core {im : Image}
     (hcE : CodeAt im 0x1000#64 sgEntryCode)
     (hcFold : CodeAt im 0x156c#64 FoldGen.tabCode)
     (hcLz : CodeAt im 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode))
     (hcX : CodeAt im 0x7dc8#64 signBootExtCode)
+    (hcB : CodeAt im 0x78e0#64 signBootLin)
     {pre : List Byte} (hpre_len : pre.length = 4896)
     (hpre_match : Lz.bytesMatch pre signPreNat 0 = true)
     {s : MachineState} (hpc : s.pc = 0x1000#64)
@@ -3553,14 +3366,14 @@ theorem signBoot_core {im : Image}
   -- Code slices
   have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := code_slice hcLz 0 26 (by decide) (by decide) (by decide)
   have hcRet : CodeAt im 0x53f4#64 LzSg.retCode := code_slice hcLz 26 1 (by decide) (by decide) (by decide)
-  have hcLZ : CodeAt im 0x7dc8#64 signLzGlueCode := code_slice hcX 0 13 (by decide) (by decide) (by decide)
-  have hcFG : CodeAt im 0x7dfc#64 signFoldGlueCode := code_slice hcX 13 12 (by decide) (by decide) (by decide)
-  have hcSM : CodeAt im 0x7e2c#64 signMainCode := code_slice hcX 25 17 (by decide) (by decide) (by decide)
-  have hcRK : CodeAt im 0x7e70#64 RankBoot.sgCode := code_slice hcX 42 117 (by decide) (by decide) (by decide)
-  have hcEX : CodeAt im 0x8044#64 signExitCode := code_slice hcX 159 3 (by decide) (by decide) (by decide)
-  have hcPR : CodeAt im 0x8050#64 poolRleCode := code_slice hcX 162 17 (by decide) (by decide) (by decide)
-  have hcSub : CodeAt im 0x8094#64 bootDpSub := code_slice hcX 179 167 (by decide) (by decide) (by decide)
-  have hcCopy : CodeAt im 0x8094#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
+  have hcLZ : CodeAt im 0x78e0#64 signLzGlueCode := code_slice hcB 0 13 (by decide) (by decide) (by decide)
+  have hcFG : CodeAt im 0x7914#64 signFoldGlueCode := code_slice hcB 13 12 (by decide) (by decide) (by decide)
+  have hcSM : CodeAt im 0x7944#64 signMainCode := code_slice hcB 25 17 (by decide) (by decide) (by decide)
+  have hcRK : CodeAt im 0x7988#64 RankBoot.sgCode := code_slice hcB 42 117 (by decide) (by decide) (by decide)
+  have hcEX : CodeAt im 0x7b5c#64 signExitCode := code_slice hcB 159 3 (by decide) (by decide) (by decide)
+  have hcPR : CodeAt im 0x7dc8#64 poolRleCode := code_slice hcX 0 17 (by decide) (by decide) (by decide)
+  have hcSub : CodeAt im 0x7e0c#64 bootDpSub := code_slice hcX 17 167 (by decide) (by decide) (by decide)
+  have hcCopy : CodeAt im 0x7e0c#64 copyWordsCode := code_slice hcSub 0 8 (by decide) (by decide) (by decide)
   -- 1. Entry jump 0x1000 -> 0x7dc8
   let u0 := sgEntryBlk.res.toState s
   have hrE : Steps im s 1 1 u0 := symRun_sound sgEntryBlk hcE s hpc trivial
@@ -3569,10 +3382,10 @@ theorem signBoot_core {im : Image}
   let u1 := slz1Blk.res.toState u0
   have hrL1p : Steps im u0 6 6 u1 := symRun_sound slz1Blk (code_slice hcLZ 0 6 (by decide) (by decide) (by decide)) u0 rfl trivial
   have hu1_m : ∀ q, u1.getMem q = s.getMem q := fun q => (SymState.memEq_of_nil rfl u0 _ q).trans (hu0_m q)
-  have hfL1 : fetch im u1 = some (.base (.JAL .x2 2086316#21)) := by
-    rw [CodeAt.fetch_at hcLZ 6 0xdacfd16f#32 rfl u1 rfl]; rfl
+  have hfL1 : fetch im u1 = some (.base (.JAL .x2 2087572#21)) := by
+    rw [CodeAt.fetch_at hcLZ 6 0xa95fd16f#32 rfl u1 rfl]; rfl
   have hjL1 := step_jal hfL1
-  let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2086316#21)
+  let v1 := (u1.setReg .x2 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2087572#21)
   have hb0 : Lz.BytesAt v1 0xff2970 54928 (signDiskNat <<< (8 * 52272)) :=
     Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 52272) (c := 2656) (N := signDiskNat)
       (by decide) (by decide) (by decide) signDiskNat_lt
@@ -3581,26 +3394,26 @@ theorem signBoot_core {im : Image}
   obtain ⟨t1, j1, hj1, hrL1, ht1_pc, ht1_2, _, ht1_b, ht1_m⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 4896) (by decide) (by decide) (by decide)
       4896 _ 53339 0 _ v1 (by decide) (by decide) signLz1_run
-      (jal_pc_eq 0x7de0#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x78f8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl) hb0
-  obtain ⟨r1, hrR1, hr1_pc, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x7de4#64)
-    (ht1_2.trans (by rw [jal_getReg_eq (by decide), show u1.pc = 0x7de0#64 from rfl]; decide)) (by decide)
+  obtain ⟨r1, hrR1, hr1_pc, hr1_m⟩ := signLz_ret hcRet t1 ht1_pc (a := 0x78fc#64)
+    (ht1_2.trans (by rw [jal_getReg_eq (by decide), show u1.pc = 0x78f8#64 from rfl]; decide)) (by decide)
   -- 3. LZ Pass 2: 0xfff5a0 -> 0xfff9f0..0x1000000
   let u2 := slz2Blk.res.toState r1
   have hrL2p : Steps im r1 5 5 u2 := symRun_sound slz2Blk (code_slice hcLZ 7 5 (by decide) (by decide) (by decide)) r1 hr1_pc trivial
   have hu2_m : ∀ q, u2.getMem q = t1.getMem q := fun q => (SymState.memEq_of_nil rfl r1 _ q).trans (hr1_m q)
-  have hfL2 : fetch im u2 = some (.base (.JAL .x2 2086292#21)) := by
-    rw [CodeAt.fetch_at hcLZ 12 0xd94fd16f#32 rfl u2 rfl]; rfl
+  have hfL2 : fetch im u2 = some (.base (.JAL .x2 2087548#21)) := by
+    rw [CodeAt.fetch_at hcLZ 12 0xa7dfd16f#32 rfl u2 rfl]; rfl
   have hjL2 := step_jal hfL2
-  let v2 := (u2.setReg .x2 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 2086292#21)
+  let v2 := (u2.setReg .x2 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 2087548#21)
   obtain ⟨t2, j2, hj2, hrL2, ht2_pc, ht2_2, ht2_b, ht2_m⟩ :=
     Lz.loop_run hcLoop (B := 0xff2970) (n := 54928) (by decide) (by decide)
       54928 _ 52272 53376 _ v2 (by decide) (by decide) signLz2_run
-      (jal_pc_eq 0x7df8#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x7910#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (ht1_b.congr (fun q => (jal_getMem).trans (hu2_m q)))
-  obtain ⟨r2, hrR2, hr2_pc, hr2_m⟩ := signLz_ret hcRet t2 ht2_pc (a := 0x7dfc#64)
-    (ht2_2.trans (by rw [jal_getReg_eq (by decide), show u2.pc = 0x7df8#64 from rfl]; decide)) (by decide)
+  obtain ⟨r2, hrR2, hr2_pc, hr2_m⟩ := signLz_ret hcRet t2 ht2_pc (a := 0x7914#64)
+    (ht2_2.trans (by rw [jal_getReg_eq (by decide), show u2.pc = 0x7910#64 from rfl]; decide)) (by decide)
   have hr2_m_s : MemEqOutside [(0xff2970, 0x1000000)] s r2 := fun q hq =>
     (hr2_m q).trans ((ht2_m q hq).trans ((jal_getMem).trans ((hu2_m q).trans ((ht1_m q hq).trans ((jal_getMem).trans (hu1_m q))))))
   have hr2_b : Lz.BytesAt r2 0xff2970 54928 signEndNat := ht2_b.congr hr2_m
@@ -3623,10 +3436,10 @@ theorem signBoot_core {im : Image}
   let f0 := sfg0Blk.res.toState r2
   have hrFG0 : Steps im r2 8 8 f0 := symRun_sound sfg0Blk (code_slice hcFG 0 8 (by decide) (by decide) (by decide)) r2 hr2_pc trivial
   have hf0_m : ∀ q, f0.getMem q = r2.getMem q := SymState.memEq_of_nil rfl r2 _
-  have hfF1 : fetch im f0 = some (.base (.JAL .x1 2070352#21)) := by
-    rw [CodeAt.fetch_at hcFG 8 0xf50f90ef#32 rfl f0 rfl]; rfl
+  have hfF1 : fetch im f0 = some (.base (.JAL .x1 2071608#21)) := by
+    rw [CodeAt.fetch_at hcFG 8 0xc39f90ef#32 rfl f0 rfl]; rfl
   have hjF1 := step_jal hfF1
-  let vF1 := (f0.setReg .x1 (f0.pc + 4#64)).setPC (f0.pc + signExtend21 2070352#21)
+  let vF1 := (f0.setReg .x1 (f0.pc + 4#64)).setPC (f0.pc + signExtend21 2071608#21)
   have hdesc1 : ∀ i < 9, (vF1.getHalfword (W (0xfffa40 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := fun i hi => by
     have h1 : vF1.getHalfword (W (0xfffa40 + 2 * i)) = r2.getHalfword (W (0xfffa40 + 2 * i)) := by
       unfold MachineState.getHalfword; rw [jal_getMem, hf0_m]
@@ -3635,11 +3448,11 @@ theorem signBoot_core {im : Image}
   obtain ⟨sF1, hrF1, hsF1_pc, hsF1_w, hsF1_10, hsF1_2, hsF1_pres⟩ :=
     FoldGen.tab_run hcFold (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfffa40) (ds := FoldGen.descOdd)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
-      vF1 (jal_pc_eq 0x7e1c#64 rfl (by decide))
+      vF1 (jal_pc_eq 0x7934#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl) hdesc1
-  have hsF1_pc' : sF1.pc = 0x7e20#64 := jal_ret_eq hsF1_pc (by decide) 0x7e1c#64 rfl (by decide)
+  have hsF1_pc' : sF1.pc = 0x7938#64 := jal_ret_eq hsF1_pc (by decide) 0x7934#64 rfl (by decide)
   have hsF1_m : MemEqOutside [(0xff3c90, 0xff42a0)] r2 sF1 := by
     have h := wrote_mem_outside hsF1_w (by decide)
     rw [FoldGen.tabCells_length _ _ _ (by decide)] at h
@@ -3650,10 +3463,10 @@ theorem signBoot_core {im : Image}
   let f1 := sfg1Blk.res.toState sF1
   have hrFG1 : Steps im sF1 2 2 f1 := symRun_sound sfg1Blk (code_slice hcFG 9 2 (by decide) (by decide) (by decide)) sF1 hsF1_pc' trivial
   have hf1_m : ∀ q, f1.getMem q = sF1.getMem q := SymState.memEq_of_nil rfl sF1 _
-  have hfF2 : fetch im f1 = some (.base (.JAL .x1 2070340#21)) := by
-    rw [CodeAt.fetch_at hcFG 11 0xf44f90ef#32 rfl f1 rfl]; rfl
+  have hfF2 : fetch im f1 = some (.base (.JAL .x1 2071596#21)) := by
+    rw [CodeAt.fetch_at hcFG 11 0xc2df90ef#32 rfl f1 rfl]; rfl
   have hjF2 := step_jal hfF2
-  let vF2 := (f1.setReg .x1 (f1.pc + 4#64)).setPC (f1.pc + signExtend21 2070340#21)
+  let vF2 := (f1.setReg .x1 (f1.pc + 4#64)).setPC (f1.pc + signExtend21 2071596#21)
   have hdesc2 : ∀ i < 9, (vF2.getHalfword (W (0xfffa52 + 2 * i))).toNat = FoldGen.descEven.getD i 0 := fun i hi => by
     have h2 : vF2.getHalfword (W (0xfffa52 + 2 * i)) = r2.getHalfword (W (0xfffa52 + 2 * i)) := by
       unfold MachineState.getHalfword
@@ -3664,14 +3477,14 @@ theorem signBoot_core {im : Image}
   obtain ⟨sF, hrF2, hsF_pc, hsF2_w, _, _, _⟩ :=
     FoldGen.tab_run hcFold (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfffa52) (ds := FoldGen.descEven)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
-      vF2 (jal_pc_eq 0x7e28#64 rfl (by decide))
+      vF2 (jal_pc_eq 0x7940#64 rfl (by decide))
       (by rw [jal_getReg_ne (by decide)]; exact hsF1_2)
       (by rw [jal_getReg_ne (by decide)]; exact hsF1_10)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; exact (hsF1_pres .x30 (by decide)).trans (by rw [jal_getReg_ne (by decide)]; rfl))
       (by rw [jal_getReg_ne (by decide)]; exact (hsF1_pres .x31 (by decide)).trans (by rw [jal_getReg_ne (by decide)]; rfl))
       hdesc2
-  have hsF_pc' : sF.pc = 0x7e2c#64 := jal_ret_eq hsF_pc (by decide) 0x7e28#64 rfl (by decide)
+  have hsF_pc' : sF.pc = 0x7944#64 := jal_ret_eq hsF_pc (by decide) 0x7940#64 rfl (by decide)
   have hsF_m2 : MemEqOutside [(0xff42a0, 0xff4a40)] sF1 sF := by
     have h := wrote_mem_outside hsF2_w (by decide)
     rw [FoldGen.tabCells_length _ _ _ (by decide)] at h
@@ -3689,31 +3502,31 @@ theorem signBoot_core {im : Image}
   let m0 := sm0Blk.res.toState sF
   have hrM0 : Steps im sF 5 5 m0 := symRun_sound sm0Blk (code_slice hcSM 0 5 (by decide) (by decide) (by decide)) sF hsF_pc' trivial
   have hm0_m : ∀ q, m0.getMem q = sF.getMem q := SymState.memEq_of_nil rfl sF _
-  have hfM0 : fetch im m0 = some (.base (.JAL .x1 596#21)) := by
-    rw [CodeAt.fetch_at hcSM 5 0x254000ef#32 rfl m0 rfl]; rfl
+  have hfM0 : fetch im m0 = some (.base (.JAL .x1 1204#21)) := by
+    rw [CodeAt.fetch_at hcSM 5 0x4b4000ef#32 rfl m0 rfl]; rfl
   have hjM0 := step_jal hfM0
-  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 596#21)
+  let vM0 := (m0.setReg .x1 (m0.pc + 4#64)).setPC (m0.pc + signExtend21 1204#21)
   obtain ⟨sM1, hrM1, hsM1_pc, _, hsM1_10, _, hsM1_cp, hsM1_m⟩ :=
     copyWords_run hcCopy (src := 0xfff9f0) (dst := 0xfea4c0) (n := 4) (s := vM0)
-      (jal_pc_eq 0x7e40#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x7958#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM1_pc' : sM1.pc = 0x7e44#64 := jal_ret_eq hsM1_pc (by decide) 0x7e40#64 rfl (by decide)
+  have hsM1_pc' : sM1.pc = 0x795c#64 := jal_ret_eq hsM1_pc (by decide) 0x7958#64 rfl (by decide)
   have hsM1_meta : DataAt PairedDisk.metadata 0xfea4c0 sM1 :=
     dataAt_copy_eq (s := r2) hmeta rfl (fun i hi => (hsM1_cp i hi).trans ((jal_getMem).trans ((hm0_m _).trans (hsF_m _ (by rw [pd_meta_len] at hi; simp; omega)))))
   let m1 := sm1Blk.res.toState sM1
   have hrM1a : Steps im sM1 3 3 m1 := symRun_sound sm1Blk (code_slice hcSM 6 3 (by decide) (by decide) (by decide)) sM1 hsM1_pc' trivial
   have hm1_m : ∀ q, m1.getMem q = sM1.getMem q := SymState.memEq_of_nil rfl sM1 _
-  have hfM1 : fetch im m1 = some (.base (.JAL .x1 580#21)) := by
-    rw [CodeAt.fetch_at hcSM 9 0x244000ef#32 rfl m1 rfl]; rfl
+  have hfM1 : fetch im m1 = some (.base (.JAL .x1 1188#21)) := by
+    rw [CodeAt.fetch_at hcSM 9 0x4a4000ef#32 rfl m1 rfl]; rfl
   have hjM1 := step_jal hfM1
-  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 580#21)
+  let vM1 := (m1.setReg .x1 (m1.pc + 4#64)).setPC (m1.pc + signExtend21 1188#21)
   obtain ⟨sM2, hrM2, hsM2_pc, _, _, _, hsM2_cp, hsM2_m⟩ :=
     copyWords_run hcCopy (src := 0xfffa10) (dst := 0xff2568) (n := 6) (s := vM1)
-      (jal_pc_eq 0x7e50#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hsM1_10)
+      (jal_pc_eq 0x7968#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; exact hsM1_10)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) (by decide) (by decide) (.inr (by decide))
-  have hsM2_pc' : sM2.pc = 0x7e54#64 := jal_ret_eq hsM2_pc (by decide) 0x7e50#64 rfl (by decide)
+  have hsM2_pc' : sM2.pc = 0x796c#64 := jal_ret_eq hsM2_pc (by decide) 0x7968#64 rfl (by decide)
   have hsM2_lc : DataAt (PairedDisk.literals ++ PairedDisk.constants) 0xff2568 sM2 :=
     dataAt_copy_eq (s := r2) hlc rfl (fun i hi =>
       (hsM2_cp i hi).trans ((jal_getMem).trans ((hm1_m _).trans ((hsM1_m _ (by rw [pd_lc_len] at hi; simp; omega)).trans
@@ -3721,10 +3534,10 @@ theorem signBoot_core {im : Image}
   let m2 := sm2Blk.res.toState sM2
   have hrM2a : Steps im sM2 5 5 m2 := symRun_sound sm2Blk (code_slice hcSM 10 5 (by decide) (by decide) (by decide)) sM2 hsM2_pc' trivial
   have hm2_m : ∀ q, m2.getMem q = sM2.getMem q := SymState.memEq_of_nil rfl sM2 _
-  have hfM2 : fetch im m2 = some (.base (.JAL .x1 488#21)) := by
-    rw [CodeAt.fetch_at hcSM 15 0x1e8000ef#32 rfl m2 rfl]; rfl
+  have hfM2 : fetch im m2 = some (.base (.JAL .x1 1096#21)) := by
+    rw [CodeAt.fetch_at hcSM 15 0x448000ef#32 rfl m2 rfl]; rfl
   have hjM2 := step_jal hfM2
-  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 488#21)
+  let vM2 := (m2.setReg .x1 (m2.pc + 4#64)).setPC (m2.pc + signExtend21 1096#21)
   have hrle_hws : ∀ i < poolRleHws.length, (vM2.getHalfword (W (0xfffa64 + 2 * i))).toNat = poolRleHws.getD i 0 := fun i hi => by
     have hm_eq : vM2.getHalfword (W (0xfffa64 + 2 * i)) = r2.getHalfword (W (0xfffa64 + 2 * i)) := by
       unfold MachineState.getHalfword
@@ -3738,17 +3551,17 @@ theorem signBoot_core {im : Image}
       poolRle_halves i hi]
   obtain ⟨sM3, hrM3, hsM3_pc, _, hsM3_data, hsM3_m⟩ :=
     poolRle_run hcPR (src := 0xfffa64) (dst := 0xfe9cc0) (s := vM2)
-      (jal_pc_eq 0x7e68#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
+      (jal_pc_eq 0x7980#64 rfl (by decide)) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by rw [jal_getReg_ne (by decide)]; rfl) (by rw [jal_getReg_ne (by decide)]; rfl)
       (by decide) (by decide) (by decide) hrle_hws
-  have hsM3_pc' : sM3.pc = 0x7e6c#64 := jal_ret_eq hsM3_pc (by decide) 0x7e68#64 rfl (by decide)
-  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 1008#21)) := by
-    rw [CodeAt.fetch_at hcSM 16 0x3f0000ef#32 rfl sM3 hsM3_pc']; rfl
+  have hsM3_pc' : sM3.pc = 0x7984#64 := jal_ret_eq hsM3_pc (by decide) 0x7980#64 rfl (by decide)
+  have hfM3 : fetch im sM3 = some (.base (.JAL .x1 1616#21)) := by
+    rw [CodeAt.fetch_at hcSM 16 0x650000ef#32 rfl sM3 hsM3_pc']; rfl
   have hjM3 := step_jal hfM3
-  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 1008#21)
+  let vM3 := (sM3.setReg .x1 (sM3.pc + 4#64)).setPC (sM3.pc + signExtend21 1616#21)
   obtain ⟨sM4, hrM4, hsM4_pc, hsM4_tabs, hsM4_blk, hsM4_m⟩ :=
-    buildAllDp_run hcSub (s := vM3) (jal_pc_eq 0x7e6c#64 hsM3_pc' (by decide))
-  have hsM4_pc' : sM4.pc = 0x7e70#64 := jal_ret_eq hsM4_pc (by decide) 0x7e6c#64 hsM3_pc' (by decide)
+    buildAllDp_run hcSub (s := vM3) (jal_pc_eq 0x7984#64 hsM3_pc' (by decide))
+  have hsM4_pc' : sM4.pc = 0x7988#64 := jal_ret_eq hsM4_pc (by decide) 0x7984#64 hsM3_pc' (by decide)
   have hsM4_m_r2 : MemEqOutside [(0xfe9cc0, 0xff2598), (0xff3c90, 0xffcf70)] r2 sM4 := by
     intro q hq
     have hq1 : q.toNat < 0xfe9cc0 ∨ 0xff2598 ≤ q.toNat := hq (0xfe9cc0, 0xff2598) (by simp)
@@ -3801,7 +3614,7 @@ theorem signBoot_core {im : Image}
     keep_data hsg (fun a lo _ => hsM4_m_r2 a (by simp; omega)) (by rw [RankBoot.sgCompact_len]; decide)
   -- 6. RankBoot.sg_install + signExit (-> 0x1604, sp = 0xfe9cc0)
   obtain ⟨sR, hrR, hsR_pc, hsR_tail, hsR_m⟩ := RankBoot.sg_install hcRK hsM4_pc' hsM4_sg
-  have hsR_pc' : sR.pc = 0x8044#64 := by rw [hsR_pc]; decide
+  have hsR_pc' : sR.pc = 0x7b5c#64 := by rw [hsR_pc]; decide
   let t := sgExitBlk.res.toState sR
   have hrEX : Steps im sR 3 3 t := symRun_sound sgExitBlk hcEX sR hsR_pc' trivial
   have ht_m : ∀ q, t.getMem q = sR.getMem q := SymState.memEq_of_nil rfl sR _
@@ -3846,5 +3659,4 @@ theorem signBoot_core {im : Image}
     ht_suf, ht_m_s⟩
   · rw [hfs1, hfs2, hpr]; omega
   · rw [hfc1, hfc2, hpr]; omega
-
 end ShrincsGolfCandidate.S2769.Machine.BootPack

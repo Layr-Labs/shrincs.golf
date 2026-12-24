@@ -10,95 +10,62 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Pi
 set_option debug.skipKernelTC true
-
-/-! # Firewall: coverage states for a target with zero path (`CodeWFireSt.lean`, copy of `S2795/FireSt.lean`)
-
-A state says, for every round, level and sibling, whether a known child is enough (`pr` false) or a signature must open it. The steps of
-the proof go from true to direct coverage, sibling by sibling. Some levels (`ao`) must be met by a signature of the target's own owner.
-`Cv.keep`: changing signatures that have no part in the coverage keeps it, up to holes `HL` (levels) and `HS` (siblings). -/
-
 namespace ShrincsGolfCandidate.CodeW.Fire
-
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
-
 variable {ι : Type*} {U : Nat}
-
-/-- Target with owner 0 and leaf 0 in every round. -/
 def Zt (t : Selection) : Prop := t.u = 0 ∧ ∀ r, t.lf r = 0
-
 theorem Zt.leaf {t : Selection} (h : Zt t) (r : Nat) : t.leaf r = 0 := by
   rw [leaf_def]; split_ifs
   · rw [h.2]; rfl
   · rfl
-
 theorem Zt.owner {t : Selection} (h : Zt t) (U : Nat) : ∀ r ≤ 15, View.owner U t r = 0
   | 0, _ => by rw [owner_zero, h.1]; exact Nat.zero_mod _
   | r + 1, hr => by rw [owner_succ _ _ hr, h.owner U r (by omega), h.leaf]; simp [child]
-
 theorem child0 (r x : Nat) (hx : x < 2 ^ roundL r) : child r 0 x = x := by
   have : 2 ^ roundL r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
   unfold child; rw [Nat.zero_mul, Nat.zero_add]; exact Nat.mod_eq_of_lt (by omega)
-
 theorem known_last (S : Set Selection) (o : Nat) : View.known U S 14 o ↔ View.opened U S 14 o := Iff.rfl
 theorem known_iff (S : Set Selection) {r : Nat} (hr : r < 14) (o : Nat) :
     View.known U S r o ↔ View.opened U S r o ∨ ∀ x < 2 ^ roundL r, View.known U S (r + 1) (child r o x) := by
   unfold View.known
   rw [show 14 - r = (13 - r) + 1 by omega, show 14 - (r + 1) = 13 - r by omega, View.knownRev, show 13 - (13 - r) = r by omega]
-
 theorem op_iff {H : ι → Selection} {r o : Nat} : View.opened U (Set.range H) r o ↔ ∃ i, View.owner U (H i) r = o := by
   unfold View.opened; constructor
   · rintro ⟨_, ⟨i, rfl⟩, h⟩; exact ⟨i, h⟩
   · rintro ⟨i, h⟩; exact ⟨_, ⟨i, rfl⟩, h⟩
-
 structure Aim where
   val : Selection
   sz : Nat
   book : Nat
-
 instance : Coe Aim Selection := ⟨Aim.val⟩
-
 variable {t : Aim}
-
 theorem fixed_wd {c c' : Selection} (h : c'.wd = c.wd) (u w r d : Nat) :
     Fixed.digit u w c' r d = Fixed.digit u w c r d := by
   unfold Fixed.digit; rw [Paired.fixed_w h]
-
 theorem fixed_congr {c c' : Selection} {r : Nat} (hl : c'.leaf r = c.leaf r) (h : c'.wd = c.wd)
     (d : Nat) : Fixed.test t.sz t.book r d t c' ↔ Fixed.test t.sz t.book r d t c := by
   unfold Fixed.test; rw [hl, fixed_wd h]
-
 theorem fixed_act (s c : Selection) (u w r d : Nat) :
     Fixed.digit u w (act s c) r d = Fixed.digit u w c r d := rfl
-
-/-- Level `d` of round `r` is met by a signature of the target's owner. -/
 def Amet (U : Nat) (t : Aim) (H : ι → Selection) (r d : Nat) : Prop := ∃ i, View.owner U (H i) r = 0 ∧ Fixed.test t.sz t.book r d t (H i)
-
-/-- Leaves below the sibling node of leaf 0 at level `d`. -/
 def blk (L d x : Nat) : Prop := agr L d 0 x ∧ ¬ agr L (d + 1) 0 x
-
 open Classical in
 def Cv (U : Nat) (t : Aim) (pr ao HL HS : Nat → Nat → Prop) (H : ι → Selection) : Prop :=
   (∀ r < 14, ∀ d < roundL r, HL r d ∨ Amet U t H r d ∨ (¬ ao r d ∧ ∀ x < 2 ^ roundL r, blk (roundL r) d x →
     HS r x ∨ if pr r x then View.opened U (Set.range H) (r + 1) x else View.known U (Set.range H) (r + 1) x)) ∧
   ∀ d < 3, ∃ i, View.owner U (H i) 14 = 0 ∧ (View.meets 14 d t (H i) ∨ d = 2 ∧ View.leafSent t (H i))
-
-/-- Changing `c` to `c'` keeps every relevant part: owners in `Rel`, and what `c` does for the target's own owners outside `HL`. -/
 structure Kp (U : Nat) (t : Aim) (HL Rel : Nat → Nat → Prop) (c c' : Selection) : Prop where
   rel : ∀ r o, 1 ≤ r → r ≤ 14 → Rel r o → View.owner U c r = o → View.owner U c' r = o
   a : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → View.owner U c r = 0 → Fixed.test t.sz t.book r d t c → View.owner U c' r = 0 ∧ Fixed.test t.sz t.book r d t c'
   a14 : View.owner U c 14 = 0 → View.owner U c' 14 = 0
   l14 : c'.leaf 14 = c.leaf 14
   wd : c'.wd = c.wd
-
 theorem Kp.refl (HL Rel : Nat → Nat → Prop) (c : Selection) : Kp U t HL Rel c c :=
   ⟨fun _ _ _ _ _ h => h, fun _ _ _ _ _ h h' => ⟨h, h'⟩, id, rfl, rfl⟩
-
 theorem digit_wd {c c' : Selection} (h : c'.wd = c.wd) (r d : Nat) : c'.digit r d = c.digit r d := by
   rw [digit_fix, digit_fix, Paired.fixed_w h]
-
 theorem meets_congr {t : Selection} {c c' : Selection} {r : Nat} (hl : c'.leaf r = c.leaf r) (h : c'.wd = c.wd) (d : Nat) : View.meets r d t c' ↔ View.meets r d t c := by
   unfold View.meets; rw [hl, digit_wd h]
-
 theorem known_keep {H H' : ι → Selection} {ρ : Nat} {Rel : Nat → Nat → Prop}
     (hk : ∀ i r o, 1 ≤ r → r ≤ 14 → Rel r o → View.owner U (H i) r = o → View.owner U (H' i) r = o)
     (hcl : ∀ r, ρ ≤ r → r < 14 → ∀ o, Rel r o → ¬ View.opened U (Set.range H) r o → View.known U (Set.range H) r o → ∀ x < 2 ^ roundL r, Rel (r + 1) (child r o x)) :
@@ -118,7 +85,6 @@ theorem known_keep {H H' : ι → Selection} {ρ : Nat} {Rel : Nat → Nat → P
       rcases (known_iff _ (by omega) _).mp h with h | h
       · exact absurd h ho
       · exact (known_iff _ (by omega) _).mpr (.inr fun x hx => ih _ _ (by omega) (by omega) (by omega) (hc x hx) (h x hx))
-
 theorem Cv.keep (ρ : Nat) {pr ao HL HS Rel : Nat → Nat → Prop} {H H' : ι → Selection} (h : Cv U t pr ao (fun _ _ => False) (fun _ _ => False) H)
     (hk : ∀ i, Kp U t HL Rel (H i) (H' i))
     (hcl : ∀ r, ρ ≤ r → r < 14 → ∀ o, Rel r o → ¬ View.opened U (Set.range H) r o → View.known U (Set.range H) r o → ∀ x < 2 ^ roundL r, Rel (r + 1) (child r o x))
@@ -147,8 +113,6 @@ theorem Cv.keep (ρ : Nat) {pr ao HL HS Rel : Nat → Nat → Prop} {H H' : ι �
     rw [meets_congr (hk i).l14 (hk i).wd]
     unfold View.leafSent at h2 ⊢
     rwa [(hk i).l14, digit_wd (hk i).wd]
-
-/-- Filling the holes with one more signature `f`. -/
 theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin n → Selection} {f : Selection} (h : Cv U t pr ao HL HS H)
     (hpr : ∀ r < 14, ∀ d < roundL r, ¬ HL r d → ∀ x < 2 ^ roundL r, pr' r x → pr r x ∨ HS r x)
     (hao : ∀ r d, ao' r d → ao r d ∨ HL r d)
@@ -181,35 +145,19 @@ theorem Cv.fill {n : Nat} {pr ao HL HS pr' ao' : Nat → Nat → Prop} {H : Fin 
           · exact View.knownRev_mono hsub _ _ h3
   · obtain ⟨i, h1⟩ := h.2 d hd
     exact ⟨i.succ, by simpa using h1⟩
-
 theorem blk_zero {L d : Nat} (h : blk L d 0) : False := h.2 rfl
 theorem not_blk_zero {L d x : Nat} (h : blk L d x) : x ≠ 0 := fun e => blk_zero (e ▸ h)
-
-/-- Siblings before number `16 m + B` must be opened. Leaf 8 of round 1 waits: the level above it ends with `ao`. -/
 def pr (c r x : Nat) : Prop := 16 * r + x < c ∧ ¬ (r = 1 ∧ x = 8)
-/-- The first `e0` levels of round 0 and `e1` levels of round 1 must be met by the target's owner. -/
 def ao (e0 e1 r d : Nat) : Prop := r = 0 ∧ d < e0 ∨ r = 1 ∧ d < e1
 def no2 : Nat → Nat → Prop := fun _ _ => False
-
-/-- The state: siblings up to `c`, levels `e0`, `e1`. -/
 def St (U : Nat) (t : Aim) (c e0 e1 : Nat) (H : ι → Selection) : Prop := Cv U t (pr c) (ao e0 e1) no2 no2 H
-
 end ShrincsGolfCandidate.CodeW.Fire
-
-/-! # Firewall: counting signature lists (`CodeWFireCount.lean`, copy of `S2795/FireCount.lean`)
-
-`cnt P` is the number of lists of `q` signatures with property `P`. A property that needs signatures with special owners is rare:
-shift those owners (`shift_le`), and sum over the choices of the signatures (`classes_le`, `slots_le`). -/
-
 namespace ShrincsGolfCandidate.CodeW.Fire
-
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
 set_option linter.constructorNameAsVariable false
-
 noncomputable def cnt {q : Nat} (P : (Fin q → Selection) → Prop) : ℚ := ((univ.filter P).card : ℚ)
-
 theorem cnt_nonneg {q : Nat} (P : (Fin q → Selection) → Prop) : 0 ≤ cnt P := Nat.cast_nonneg _
 theorem cnt_mono {q : Nat} {P P' : (Fin q → Selection) → Prop} (h : ∀ H, P H → P' H) : cnt P ≤ cnt P' := by
   unfold cnt; exact_mod_cast card_le_card fun H hH => by simpa using h H (by simpa using hH)
@@ -218,7 +166,6 @@ theorem cnt_or {q : Nat} {P P1 P2 : (Fin q → Selection) → Prop} (h : ∀ H, 
   have : univ.filter P ⊆ univ.filter P1 ∪ univ.filter P2 := fun H hH => by
     simpa only [mem_union, mem_filter, mem_univ, true_and] using h H (by simpa using hH)
   exact_mod_cast (card_le_card this).trans (card_union_le _ _)
-
 theorem mem_cnt {q : Nat} {P : (Fin q → Selection) → Prop} {H} : H ∈ univ.filter P ↔ P H := by rw [mem_filter]; exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
 theorem cnt_zero {q : Nat} {P : (Fin q → Selection) → Prop} (h : ∀ H, ¬ P H) : cnt P = 0 := by
   unfold cnt; rw [Nat.cast_eq_zero, card_eq_zero]; exact eq_empty_of_forall_notMem fun H hH => h H (mem_cnt.mp hH)
@@ -234,8 +181,6 @@ theorem cnt_and {q : Nat} (P Q : (Fin q → Selection) → Prop) : cnt (fun H =>
   rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
   congr 2
   ext H; rw [mem_cnt, mem_filter, mem_cnt]
-
-/-- Shifting: `n i` shifts of signature `i` keep `P` as `P'`, and the shift can be read off the result. -/
 theorem shift_le {q : Nat} (n : Fin q → Nat) (M : Fin q → Nat → Selection) (P P' : (Fin q → Selection) → Prop)
     (h1 : ∀ H, P H → ∀ e : Fin q → Nat, (∀ i, e i < n i) → P' fun i => act (M i (e i)) (H i))
     (h2 : ∀ H H', P H → P H' → ∀ i a b, a < n i → b < n i → act (M i a) (H i) = act (M i b) (H' i) → a = b) :
@@ -254,7 +199,6 @@ theorem shift_le {q : Nat} (n : Fin q → Nat) (M : Fin q → Nat → Selection)
   rw [Fintype.card_piFinset] at this
   simp only [card_range] at this
   unfold cnt; exact_mod_cast this
-
 theorem mk_zero (R : Nat) (c : Selection) : act (mk R 0) c = c := by
   have h0 : (mk R 0).u = 0 := by simp [mk]
   have h1 : ∀ r, (mk R 0).lf r = 0 := fun r => by simp [mk]
@@ -264,11 +208,7 @@ theorem mk_zero (R : Nat) (c : Selection) : act (mk R 0) c = c := by
   · rw [act_l]
     funext r
     rw [h1]; exact Fin.ext (Nat.zero_xor _)
-
-/-- Price of class `y` with `n` signatures: one signature of the direct kind, or five of the indirect kind. -/
 def price (fd fi : Bool) (nd ni n : Nat) : ℚ := (if fd then (n : ℚ) / nd else 0) + if fi then (n.choose 5 : ℚ) / ni ^ 5 else 0
-
-/-- Every class `lab y` has a signature with `A y`, or five with `I y`. -/
 theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (lab : Fin k → Nat) (hlab : Function.Injective lab) (cl : Selection → Nat)
     (fd fi : Fin k → Bool) (A I : Fin k → Selection → Prop) (P P' : (Fin q → Selection) → Prop) (b : ℚ)
     (hP : ∀ H, P H → ∀ y, (fd y = true ∧ ∃ i, cl (H i) = lab y ∧ A y (H i)) ∨
@@ -394,8 +334,6 @@ theorem classes_le {q k : Nat} (R nd ni : Nat) (hnd : 0 < nd) (hni : 0 < ni) (la
           simp only [C, mem_filter, mem_univ, true_and] at h h'; rw [← h, ← h']))]
         exact (card_le_univ _).trans (by simp)
     _ = b * cnt P' := by rw [sum_const, nsmul_eq_mul, mul_comm]; rfl
-
-/-- For each `y` some signature has `E y`; different `y` need different signatures. -/
 theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Selection) (E : Fin k → Selection → Prop) (P P' : (Fin q → Selection) → Prop)
     (hP : ∀ H, P H → ∀ y, ∃ i, E y (H i)) (hdis : ∀ y y' c, E y c → E y' c → y = y')
     (hu : ∀ y c c' e e', E y c → E y c' → e < N y → e' < N y → act (μ y e) c = act (μ y e') c' → e = e')
@@ -447,10 +385,7 @@ theorem slots_le {q k : Nat} (N : Fin k → Nat) (μ : Fin k → Nat → Selecti
         mul_le_mul_of_nonneg_right cover hN
     _ ≤ ∑ _s ∈ Ω, cnt P' := by rw [sum_mul]; exact sum_le_sum fun s _ => one s
     _ = dq * cnt P' := by rw [sum_const, nsmul_eq_mul, hc]
-
-/-- Share of the lists with property `P`. -/
 noncomputable def pb {q : Nat} (P : (Fin q → Selection) → Prop) : ℚ := cnt P / (Fintype.card Selection : ℚ) ^ q
-
 theorem card_pos' : (0 : ℚ) < Fintype.card Selection := by exact_mod_cast Fintype.card_pos
 theorem pb_nonneg {q : Nat} (P : (Fin q → Selection) → Prop) : 0 ≤ pb P := div_nonneg (cnt_nonneg _) (by positivity)
 theorem pb_of_cnt {q : Nat} {P P' : (Fin q → Selection) → Prop} {b : ℚ} (h : cnt P ≤ b * cnt P') : pb P ≤ b * pb P' := by
@@ -466,11 +401,7 @@ theorem pb_le_one {q : Nat} (P : (Fin q → Selection) → Prop) : pb P ≤ 1 :=
   unfold pb; rw [div_le_one (pow_pos card_pos' _)]
   have := card_le_univ (univ.filter P); rw [Fintype.card_fun, Fintype.card_fin] at this
   unfold cnt; exact_mod_cast this
-
-/-- Number of signatures with property `G`. -/
 noncomputable def gc (G : Selection → Prop) : Nat := (univ.filter G).card
-
-/-- One more signature with property `G`, which at least every `K`-th signature has. -/
 theorem fresh_le {q K : Nat} (G : Selection → Prop) (hG : Fintype.card Selection ≤ K * gc G) (P : (Fin q → Selection) → Prop)
     (P' : (Fin (q + 1) → Selection) → Prop) (h : ∀ H f, P H → G f → P' (Fin.cons f H)) : pb P ≤ K * pb P' := by
   have h1 : (univ.filter G).card * (univ.filter P).card ≤ (univ.filter P').card := by
@@ -493,62 +424,39 @@ theorem fresh_le {q K : Nat} (G : Selection → Prop) (hG : Fintype.card Selecti
   rw [← mul_div_assoc, div_le_div_iff₀ (by positivity) (by positivity), pow_succ]
   calc _ = (cnt P * Fintype.card Selection) * (Fintype.card Selection : ℚ) ^ q := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h2 (by positivity)
-
-/-- `G` has at least every `card D`-th signature if each signature is determined by a normal form in `G` and a key in `D`. -/
 theorem card_fresh {D : Type*} [Fintype D] (N : Nat) (hN : Fintype.card D = N) (G : Selection → Prop) (g : Selection → Selection) (key : Selection → D) (hg : ∀ f, G (g f))
     (hi : ∀ f f', key f = key f' → g f = g f' → f = f') : Fintype.card Selection ≤ N * gc G := by
   unfold gc
   rw [← hN, ← card_univ, ← card_univ, ← card_product]
   refine card_le_card_of_injOn (fun f => (key f, g f)) (fun f _ => by simpa using hg f) fun f _ f' _ h => ?_
   exact hi f f' (Prod.mk.inj h).1 (Prod.mk.inj h).2
-
-/-- Product bound: prices below `a y * ρ ^ n`. -/
 theorem tan_le {q k : Nat} (f : Fin k → Nat → ℚ) (a : Fin k → ℚ) (ρ : ℚ) (hρ : 1 ≤ ρ) (ha : ∀ y, 0 ≤ a y) (hf0 : ∀ y n, 0 ≤ f y n)
     (hf : ∀ y, ∀ n ≤ q, f y n ≤ a y * ρ ^ n) (n : Fin k → Nat) (hn : ∑ y, n y ≤ q) : ∏ y, f y (n y) ≤ (∏ y, a y) * ρ ^ q := by
   calc ∏ y, f y (n y) ≤ ∏ y, (a y * ρ ^ n y) := prod_le_prod (fun y _ => hf0 _ _) fun y _ =>
         hf y _ ((single_le_sum (f := n) (fun _ _ => Nat.zero_le _) (mem_univ y)).trans hn)
     _ = (∏ y, a y) * ρ ^ (∑ y, n y) := by rw [prod_mul_distrib, prod_pow_eq_pow_sum]
     _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hρ hn) (prod_nonneg fun y _ => ha y)
-
 theorem price_nonneg (fd fi : Bool) (nd ni n : Nat) : 0 ≤ price fd fi nd ni n := by unfold price; split_ifs <;> positivity
-
 end ShrincsGolfCandidate.CodeW.Fire
-
-/-! # Firewall: four full groups in one round (`CodeWFireF4.lean`, copy of `S2795/FireF4.lean`)
-
-A group is 8 consecutive owners; it is full if all 8 are known. Four full groups in one round need at least 32 signatures with
-given owners: take the last such round. At most three groups are full after it, each with at least 5 opened owners of its own. -/
-
 namespace ShrincsGolfCandidate.CodeW.Fire
-
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
-
 variable {ι : Type*} {U : Nat}
-
 def full (U : Nat) (S : Set Selection) (r g : Nat) : Prop := ∀ x < 8, View.known U S r (8 * g + x)
-/-- Full groups of round `r`. -/
 noncomputable def fset (U : Nat) (S : Set Selection) (r : Nat) : Finset Nat := (range 64).filter fun g => full U S r g
-/-- Some round has four full groups. -/
 def F4 (U : Nat) (S : Set Selection) : Prop := ∃ r, 3 ≤ r ∧ r ≤ 14 ∧ 4 ≤ (fset U S r).card
-
 theorem mem_fset {S : Set Selection} {r g : Nat} : g ∈ fset U S r ↔ g < 64 ∧ full U S r g := by unfold fset; rw [mem_filter, mem_range]
-
-/-- An unopened known owner has a full group of children. -/
 theorem full_of {S : Set Selection} {r o : Nat} (h : 2 ≤ r) (h' : r < 14) (hk : View.known U S r o) (ho : ¬ View.opened U S r o) : full U S (r + 1) (o % 64) := by
   have := ((known_iff _ h' _).mp hk).resolve_left ho
   rw [roundL_mid h h'] at this
   intro x hx
   have h1 := this x hx
   rwa [show child r o x = 8 * (o % 64) + x by unfold child; rw [roundL_mid h h']; omega] at h1
-
 theorem full_lt {S : Set Selection} {r g g' : Nat} (hF : (fset U S r).card ≤ 3) (T : Finset Nat) (f : Nat → Nat) (hf : Set.InjOn f T)
     (h : ∀ y ∈ T, f y < 64 ∧ full U S r (f y)) : T.card ≤ 3 := by
   refine (card_le_card_of_injOn f (fun y hy => ?_) hf).trans hF
   exact mem_coe.mpr (mem_fset.mpr (h y hy))
-
-/-- A full group has at least 5 opened owners if at most three groups of the next round are full. -/
 theorem five_open {S : Set Selection} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) (hg : full U S r g) (hF : r < 14 → (fset U S (r + 1)).card ≤ 3) :
     5 ≤ ((range 8).filter fun x => View.opened U S r (8 * g + x)).card := by
   have hs := card_filter_add_card_filter_not (s := range 8) (fun x => View.opened U S r (8 * g + x))
@@ -566,11 +474,8 @@ theorem five_open {S : Set Selection} {r g : Nat} (h : 2 ≤ r) (h' : r ≤ 14) 
         simp only [mem_filter, mem_range] at hx
         exact ⟨Nat.mod_lt _ (by decide), full_of h h3 (hg x hx.1) hx.2⟩
   omega
-
 theorem xor_cancel {a b o : Nat} (h : a ^^^ o = b ^^^ o) : a = b := by
   have := congrArg (· ^^^ o) h; simpa [Nat.xor_assoc] using this
-
-/-- A shift of the owner of round `R` can be read off if that owner was fixed. -/
 theorem read_off {j R o e e' : Nat} {c c' : Selection} (hR : 3 ≤ R) (hR' : R ≤ 14) (he : e < 512) (he' : e' < 512)
     (h : View.owner (2 ^ j) c R = o) (h' : View.owner (2 ^ j) c' R = o) (heq : act (mk R e) c = act (mk R e') c') : e = e' := by
   have h1 : ∀ e < 512, View.owner (2 ^ j) (mk R e) R = e := fun e he => by
@@ -580,8 +485,6 @@ theorem read_off {j R o e e' : Nat} {c c' : Selection} (hR : 3 ≤ R) (hR' : R �
   have := congrArg (fun c => View.owner (2 ^ j) c R) heq
   simp only [owner_act _ _ R (by omega), h1 e he, h1 e' he', h, h'] at this
   exact xor_cancel this
-
-/-- Given owners in given rounds, for different signatures. -/
 theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤ s.1 ∧ s.1 ≤ 14) (P : (Fin q → Selection) → Prop)
     (hP : ∀ H, P H → ∀ s ∈ T, ∃ i, View.owner (2 ^ j) (H i) s.1 = s.2)
     (hdis : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, View.owner (2 ^ j) c s.1 = s.2 → View.owner (2 ^ j) c s'.1 = s'.2 → s = s') :
@@ -595,18 +498,13 @@ theorem owners_le {q j : Nat} (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, 3 ≤
   have : pb P ≤ (q.descFactorial T.card / 512 ^ T.card : ℚ) * pb (fun _ : Fin q → Selection => True) := pb_of_cnt (by
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; exact_mod_cast h)
   exact this.trans (mul_le_of_le_one_right (by positivity) h1)
-
-/-- Groups of the next round below the groups in `A`. -/
 def cand (A : Finset Nat) : Finset Nat := (A.image (· % 8) ×ˢ range 8).image fun p => 8 * p.1 + p.2
 theorem cand_card (A : Finset Nat) (h : A.card = 4) : (cand A).card ≤ 32 :=
   card_image_le.trans (by rw [card_product, card_range]; have := card_image_le (s := A) (f := (· % 8)); omega)
 theorem mem_cand {A : Finset Nat} {o : Nat} (h : o / 8 ∈ A) : o % 64 ∈ cand A :=
   mem_image.mpr ⟨(o / 8 % 8, o % 8), mem_product.mpr ⟨mem_image_of_mem _ h, mem_range.mpr (by omega)⟩, by simp only; omega⟩
-
-/-- Owners needed in round `r`, and in the next round for the full groups `G`. -/
 def need1 (r : Nat) (A G : Finset Nat) : Finset (Nat × Nat) := ((A ×ˢ range 8).filter fun p => (8 * p.1 + p.2) % 64 ∉ G).image fun p => (r, 8 * p.1 + p.2)
 def need2 (r : Nat) (G : Finset Nat) (f : Nat → Finset Nat) : Finset (Nat × Nat) := (G.sigma f).image fun p => (r + 1, 8 * p.1 + p.2)
-
 theorem need_card (r : Nat) (A G : Finset Nat) (f : Nat → Finset Nat) (hA : A.card = 4) (hf : ∀ g ∈ G, (f g).card = 5 ∧ f g ⊆ range 8) :
     32 + G.card ≤ (need1 r A G ∪ need2 r G f).card := by
   have h1 : 32 ≤ (need1 r A G).card + 4 * G.card := by
@@ -639,10 +537,8 @@ theorem need_card (r : Nat) (A G : Finset Nat) (f : Nat → Finset Nat) (hA : A.
     obtain ⟨_, _, rfl⟩ := mem_image.mp h; obtain ⟨_, _, h4⟩ := mem_image.mp h'
     have := congrArg Prod.fst h4; simp only at this; omega
   rw [card_union_of_disjoint h3]; omega
-
 def f4b (q : Nat) : ℚ := 12 * 635376 * (q.descFactorial 32 / 512 ^ 32 + 32 * 56 * q.descFactorial 33 / 512 ^ 33 +
   496 * 56 ^ 2 * q.descFactorial 34 / 512 ^ 34 + 4960 * 56 ^ 3 * q.descFactorial 35 / 512 ^ 35)
-
 theorem f4_witness {S : Set Selection} (h : F4 U S) : ∃ r ∈ Icc 3 14, ∃ A ∈ powersetCard 4 (range 64), ∃ n ∈ range 4, ∃ G ∈ powersetCard n (cand A),
     ∃ f ∈ G.pi fun _ => powersetCard 5 (range 8), (r = 14 → G = ∅) ∧
       ∀ s ∈ need1 r A G ∪ need2 r G (fun g => if hg : g ∈ G then f g hg else ∅), View.opened U S s.1 s.2 := by
@@ -696,7 +592,6 @@ theorem f4_witness {S : Set Selection} (h : F4 U S) : ∃ r ∈ Icc 3 14, ∃ A 
     obtain ⟨hp1, hp2⟩ := mem_sigma.mp hp
     rw [dif_pos hp1] at hp2
     exact hfo _ hp1 _ hp2
-
 theorem f4_le (j q : Nat) : pb (fun H : Fin q → Selection => F4 (2 ^ j) (Set.range H)) ≤ f4b q := by
   let w (n : Nat) : ℚ := q.descFactorial (32 + n) / 512 ^ (32 + n)
   have one : ∀ r ∈ Icc 3 14, ∀ A ∈ powersetCard 4 (range 64), ∀ n, ∀ G ∈ powersetCard n (cand A), ∀ f ∈ G.pi fun _ => powersetCard 5 (range 8),
@@ -762,5 +657,4 @@ theorem f4_le (j q : Nat) : pb (fun H : Fin q → Selection => F4 (2 ^ j) (Set.r
     show Nat.choose 32 2 = 496 by decide +kernel, show Nat.choose 32 3 = 4960 by decide +kernel]
   push_cast
   ring
-
 end ShrincsGolfCandidate.CodeW.Fire

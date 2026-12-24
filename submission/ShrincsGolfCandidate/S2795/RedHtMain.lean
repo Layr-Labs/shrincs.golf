@@ -4,51 +4,26 @@ import ShrincsGolfCandidate.S2795.RedFtsStrike
 import ShrincsGolfCandidate.S2795.CodecProof
 import ShrincsGolfCandidate.S2795.DigestProof
 set_option debug.skipKernelTC true
-
-/-!
-# Extraction from a whole signature (`RedHtMain.lean`)
-
-`verify_extract`: if a signature verifies under the honest public root, then the verifier's run contains a strike, or the message hash gives an
-accepted digest `g` that the signed digests cover, and the signature is `honestSig r g`: all its bytes are fixed by the salt `r` and by `g`.
-`forge_extract` is the strong form: a signature that the signer did not send gives a strike, or a covered digest from a new pair of salt and message.
-
-`honestSig` is written with `mkSig`, as in `signAttemptM`. The hash `h` need not agree with the circuit values `v`.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
-
 open ShrincsGolf OracleComp OracleSpec ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.S2795.Security (covL)
-
-/-! ### The honest signature -/
-
-/-- Layer `l` as the signer sends it on the route of `p`. -/
 def honestLayer (v : CircuitVals) (sw : Words) (sc : Ctrs) (p : HTPos) (l : Fin 4) : LayerOut where
   ctr := sc (wotsLeafAt l p)
   a0Rem := (auth0Strip l.val (labelNode v (.inr (auth0Site (wotsLeafAt l p))))).1
   chains := openedAt v l (treeAt l p) (wotsLeafAt l p).leaf ((sw (wotsLeafAt l p)).getD [])
   path := authPath ((List.range (htHeight l.val)).map (htRow v l (treeAt l p))) l.val (p.leafAt l.val)
   top := if l.val = 3 then (0, 0) else (htVal v l (treeAt l p) (htHeight l.val - 1) 0, htVal v l (treeAt l p) (htHeight l.val - 1) 1)
-
-/-- Few-time part as the signer sends it: guard value, edges, path (`eval_ftsSignM`). -/
 def honestFts (v : CircuitVals) (g : GoodDigest) : Node × List Node × List Node :=
   (guardVal v (posFin g.pos) (g.owner 14) (g.ch.leaf 14) (19 - (g.ch.digits 14).getD 2 0),
     (List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut v (posFin g.pos) r (g.owner r) (g.ch.leaf r) (g.ch.digits r)),
     (List.range g.pos.uLog).map fun j => ownerVal v (posFin g.pos) j (g.owner 0 / 2 ^ j ^^^ 1))
-
-/-- The top sibling on the route of `p`. -/
 def honestTopSib (v : CircuitVals) (p : HTPos) : Node := labelNode v (.inr (topChild (if topHalf p.lf3.val = 0 then 1 else 0)))
-
-/-- **The signature of digest `g` with salt `r`.** -/
 def honestSig (v : CircuitVals) (sw : Words) (sc : Ctrs) (r : RVal) (g : GoodDigest) : ParsedSig :=
   mkSig r (honestTopSib v g.pos) (honestFts v g).1
     (fun l => [honestLayer v sw sc g.pos 0, honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2, honestLayer v sw sc g.pos 3].getD l
       (honestLayer v sw sc g.pos 3)) (honestFts v g).2.1 (honestFts v g).2.2
-
 section
 variable {h : Hash} {v : CircuitVals} {sd : List GoodDigest} {sw : Words} {sc : Ctrs} {Q : Query → Prop}
-
-/-- `ftsVerify_extract` with the few-time part in one piece. No agreement of `h` and `v` is needed. -/
 theorem fts_part (g : GoodDigest) (p : ParsedSig) (hn : ¬ FtsStrike h v sd sw Q (posFin g.pos)) (hw : Within h Q (ftsVerifyM g p))
     (ho : evalWithAnswerFn h (ftsVerifyM g p) = msgPair v (wotsLeafAt 0 g.pos)) : covL sd g ∧ ftsPart g p = honestFts v g := by
   obtain ⟨hg, he, hp⟩ := fts_back g p hn hw ho
@@ -72,25 +47,17 @@ theorem fts_part (g : GoodDigest) (p : ParsedSig) (hn : ¬ FtsStrike h v sd sw Q
   · refine List.map_congr_left fun j hj => ?_
     obtain ⟨h1, h2, e⟩ := hp j (List.mem_range.1 hj)
     exact (ownEq_iff h1 h2).1 ⟨h1, h2, e⟩
-
-/-! ### The parts fix the signature -/
-
 theorem range_map_add {α : Type} (f : Nat → α) (a b : Nat) : (List.range a).map f ++ (List.range b).map (fun j => f (a + j)) = (List.range (a + b)).map f := by
   rw [List.range_add, List.map_append, List.map_map]; rfl
-
 theorem range_map_five {α : Type} (f : Nat → α) (a b c d e : Nat) : (List.range a).map f ++ (List.range b).map (fun j => f (a + j)) ++
     (List.range c).map (fun j => f (a + b + j)) ++ (List.range d).map (fun j => f (a + b + c + j)) ++ (List.range e).map (fun j => f (a + b + c + d + j)) =
       (List.range (a + b + c + d + e)).map f := by simp only [range_map_add]
-
-/-- The single nodes of layer `l` in the verifier's path. -/
 theorem singles_layerPath (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (a0 : Node) :
     singles l.val (layerPath p sg authTop l.val a0) = (List.range (singleLen p l.val)).map fun j => sg.node (singleOff p l.val + j) := by
   have e : (layerPath p sg authTop l.val a0).length - 1 - htDbl l.val = singleLen p l.val := by
     rw [layerPath_length, ← singleLen_eq]; omega
   unfold singles; rw [e]
   exact List.take_left' (by rw [List.length_map, List.length_range])
-
-/-- The doubled ones. -/
 theorem doubles_layerPath (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (a0 : Node) :
     doubles l.val (layerPath p sg authTop l.val a0) =
       (List.range (htDbl l.val)).map fun j => if l.val = 3 ∧ j + 1 = htDbl l.val then authTop else sg.node (dblOff l.val + j) := by
@@ -98,11 +65,9 @@ theorem doubles_layerPath (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin
     rw [layerPath_length, ← singleLen_eq]; omega
   unfold doubles; rw [e]
   exact List.drop_left' (by rw [List.length_cons, List.length_map, List.length_range, Nat.add_comm])
-
 theorem doubles_low (p : HTPos) (sg : ParsedSig) (authTop : Node) (l : Fin 4) (a0 : Node) (hl : l.val ≠ 3) :
     doubles l.val (layerPath p sg authTop l.val a0) = (List.range (htDbl l.val)).map fun j => sg.node (dblOff l.val + j) := by
   rw [doubles_layerPath]; exact List.map_congr_left fun j _ => if_neg fun a => hl a.1
-
 theorem doubles_top (p : HTPos) (sg : ParsedSig) (authTop a0 : Node) :
     (doubles 3 (layerPath p sg authTop 3 a0)).take (htDbl 3 - 1) = (List.range 6).map fun j => sg.node (dblOff 3 + j) := by
   rw [show doubles 3 (layerPath p sg authTop 3 a0) = _ from doubles_layerPath p sg authTop 3 a0, ← List.map_take, List.take_range]
@@ -110,24 +75,18 @@ theorem doubles_top (p : HTPos) (sg : ParsedSig) (authTop a0 : Node) :
   have hj : j < 6 := List.mem_range.1 hj
   have : j + 1 = 7 := a.2
   omega
-
-/-- The verifier's top sibling is the last node of its layer 3 path. -/
 theorem top_layerPath (p : HTPos) (sg : ParsedSig) (authTop a0 : Node) : (layerPath p sg authTop 3 a0).getLastD 0 = authTop := by
   unfold layerPath
   rw [show List.range (htDbl 3) = List.range 6 ++ [6] from rfl, List.map_append, ← List.append_assoc]
   simp only [List.map_cons, List.map_nil, List.getLastD_concat]
   exact if_pos ⟨trivial, rfl⟩
-
 theorem treeAt_three (p : HTPos) : treeAt 3 p = ⟨0, by decide⟩ :=
   Fin.ext (by have := (treeAt 3 p).isLt; change _ < 1 at this; change _ = 0; omega)
-
 theorem LayerOk.authTop {p : HTPos} {sg : ParsedSig} {authTop : Node} {msg : Node × Node} (o : LayerOk v sw sc p sg authTop 3 msg) :
     authTop = honestTopSib v p := by
   have e : (layerPath p sg authTop 3 _).getLastD 0 = (authPath _ 3 _).getLastD 0 := congrArg (fun L => L.getLastD 0) o.path
   rw [treeAt_three] at e
   exact (top_layerPath ..).symm.trans (e.trans (topSib_rows p.lf3.isLt))
-
-/-- **All parts honest: the signature is `honestSig`.** -/
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop : Node} (m : Fin 4 → Node × Node) (hf : ftsPart g sg = honestFts v g)
     (ht : sg.authTopRem = (authTopStrip (honestTopSib v g.pos)).1) (ho : ∀ l, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g := by
@@ -187,12 +146,7 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop : Node} (m : Fin 4 →
     dsimp only at *
     subst h1 h2 h3 h4 h5 h6 h7; rfl
   exact key _ _ rfl hctr ht hrem hguard hchains hmerkle
-
-/-! ### The whole verifier -/
-
 theorem htMaxCtr_lt (l : Nat) : htMaxCtr l < 2 ^ 24 := by unfold htMaxCtr; split <;> decide
-
-/-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves. -/
 theorem verify_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome → sc w < 2 ^ 24) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig)) ∨
@@ -276,9 +230,6 @@ theorem verify_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome
     exact if_pos (congrArg Prod.snd hst).symm
   · obtain ⟨ds, e, _⟩ := (ho l).word
     rw [e]; rfl
-
-/-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
-digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/
 theorem forge_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome → sc w < 2 ^ 24) {log : List (Message × RVal × GoodDigest)}
     (hlog : ∀ x ∈ log, decodeHMsgTarget (l3CarryOf v) (h (wireHMsg x.2.1 x.1)) = some x.2.2) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) = true)
@@ -291,7 +242,5 @@ theorem forge_extract (hc : SignedConsistent sd sw) (hsc : ∀ w, (sw w).isSome 
   have e3 := hlog x hx
   rw [e1, e2, hd] at e3
   rw [e, e1, e2, Option.some.inj e3]
-
 end
-
 end ShrincsGolfCandidate.S2795.Red

@@ -1,3 +1,6 @@
+-- Modified 2026-12-24. Use the VM-hosted key generator (3,096 bytes; hashsmasher420 3d223292, re-encoded in yukonautominer f43c60f9 / hashsmasher420 05b0b374, wired to the 2,753 line in prasincs 1f14594c S54KgMerged) on the images of sean-regents 1cf8b23e; total 47,440 bytes.
+-- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
+-- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
 -- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.UnsentPrice0
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
@@ -1618,17 +1621,17 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 7340 + 32144 + 12200
+def SignerCode.bytes : Nat := 3096 + 31496 + 11736
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1743 ∧
-      (Keygen.program Keygen.continuation).data.length = 368) ∧
-    (src.parts.image.code.length = 7372 ∧ src.parts.image.data.length = 2656) ∧
-    (Survive.verifyImage.code.length = 2662 ∧ Survive.verifyImage.data.length = 1552) := by
+    (S54Kg.emuKeygenImage.code.length = 150 ∧
+      S54Kg.emuKeygenImage.data.length = 2496) ∧
+    (src.parts.image.code.length = 7210 ∧ src.parts.image.data.length = 2656) ∧
+    (Survive.verifyImage.code.length = 2546 ∧ Survive.verifyImage.data.length = 1552) := by
   have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit)
-  exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
+  exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,
     by dsimp only [Survive.verifyImage]; exact verifyCode_length,
     by dsimp only [Survive.verifyImage]; exact verifyDisk_length⟩

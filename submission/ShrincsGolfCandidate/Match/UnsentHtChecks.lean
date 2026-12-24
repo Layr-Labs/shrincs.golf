@@ -2,23 +2,15 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentTab60
 set_option debug.skipKernelTC true
-
-/-! Stopped signing prices for the 91-bit survival row. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match.Cost
 noncomputable section
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1500000
 set_option Elab.async false
-
-/-- A table consists of a 32-bit fractional prefix and a balanced tree of
-affine bounds. Each 176-bit record stores a cut, excess intercept, slope
-and bill. The representation is used for evaluation only. -/
 structure Envelope where
   (b k initial rays data : ℕ)
-
 def field (x i w : ℕ) := Nat.mod (Nat.shiftRight x i) (2^w)
-
 def unpack (x depth : ℕ) : ℕ → ℕ → Hull :=
   Nat.rec (motive := fun _ => ℕ → ℕ → Hull)
     (fun i _ => fn (Nat.shiftRight x (176*i)) fun r =>
@@ -26,42 +18,29 @@ def unpack (x depth : ℕ) : ℕ → ℕ → Hull :=
     (fun _ ih i n => cond (Nat.ble n 1) (ih i n)
       (fn (n/2) fun j => .fork (field x (176*(i+j-1)) 14)
         (ih i j) (ih (i+j) (n-j)))) depth
-
 def Envelope.head (e : Envelope) (i : ℕ) := S + W * field e.initial (32*(i-1)) 32
 def Envelope.tree (e : Envelope) := unpack e.data 8 0 e.rays
 def Envelope.eval (e : Envelope) := curveM e.b e.k e.head e.tree
-
 def Rising (e : Envelope) (i j : ℕ) := ∀ t, i ≤ t → t < j → e.eval t ≤ e.eval (t+1)
-
 theorem part {e : Envelope} {i j : ℕ}
     (h : segment e.eval (later e.eval) (j-i) i = true) : Rising e i j :=
   fun t a b => segment_ok h t a (by omega)
-
 theorem splice {e : Envelope} {i j k : ℕ} (a : Rising e i j) (b : Rising e j k) : Rising e i k :=
   fun t h g => if u : t < j then a t h u else b t (le_of_not_gt u) g
-
 theorem Envelope.major {e : Envelope} {n : ℕ} (a : S ≤ e.eval 1) (h : Rising e 1 n) :
     Major n (row e.eval n) e.eval := major_row a h
-
 variable {l E R s k q a q' a' : ℕ} {p : ℕ → ℕ}
-
 theorem extend (rest : Paid l E p R (s+k) q' a') (hs : 2 ≤ s) (hk : s+k ≤ E+1)
     (ok : priceBlock (survU l) (dense p k s) s q a = (q', a')) : Paid l E p R s q a :=
   Paid.step hs hk ok rest
-
 open ShrincsGolfCandidate.Match (Shp)
 open ShrincsGolfCandidate.S2769.BudU (zr)
 open ShrincsGolfCandidate.S2769 (MERKLE_RADIX)
-
-/-- A half at the last join below a signing root. Demand zero is handled
-by row, while all positive demands use the certified envelope. -/
 def HalfHT (x : Shp) (e : Envelope) := HTBound zr x (row e.eval x.cap)
 def HalfF (x : Shp) (k : ℕ) (e : Envelope) := FBound zr x k (row e.eval x.cap)
-
 private theorem row_len (e : Envelope) (n : ℕ) : n < (row e.eval n).length := by
   rw [(row_ok _ _).2.1]
   exact Nat.lt_succ_self _
-
 theorem ht_root {i b n C : ℕ} {x y : Shp} {e d : Envelope}
     (hi : i < 3) (eq : tr i = .join b n x y) (hb : b = (expRow (i+1)).b)
     (hp : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : 0 < C) (he : 2*C < 32767)
@@ -76,7 +55,6 @@ theorem ht_root {i b n C : ℕ} {x y : Shp} {e d : Envelope}
     (row_len _ _) (row_len _ _) left right
     (Paid.root (by omega) hc he (row_ok _ _).1.1 (row_ok _ _).1.1
       (row_len _ _) (row_len _ _) ha hz paid)
-
 theorem f_root {s b n C : ℕ} {x : Shp} {e : Envelope}
     (hs : s < 3) (eq : tr (4+s) = .join b n x x) (hb : b = (expRow 0).b)
     (hp : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : 0 < C) (he : 2*C < 32767)
@@ -89,17 +67,12 @@ theorem f_root {s b n C : ℕ} {x : Shp} {e : Envelope}
     (row_len _ _) (row_len _ _) left left
     (Paid.root (by decide) hc he (row_ok _ _).1.1 (row_ok _ _).1.1
       (row_len _ _) (row_len _ _) ha ha paid)
-
-/-- A ray is increasing. At a fork only the transition between its
-two children remains to be checked, even when cuts are nested. -/
 def boundaries (b : ℕ) : Hull → Bool
   | .ray .. => true
   | .fork cut l r => boundaries b l && boundaries b r &&
       Nat.ble (l.atM b cut) (r.atM b (cut+1))
-
 private theorem bleFalse {x y : ℕ} (h : x < y) : Nat.ble y x = false := by
   exact Bool.eq_false_iff.mpr fun e => (not_le_of_gt h) (Nat.le_of_ble_eq_true e)
-
 private theorem boundaries_ok {b : ℕ} (h : Hull) (ok : boundaries b h = true)
     (t : ℕ) : h.atM b t ≤ h.atM b (t+1) := by
   induction h with
@@ -116,7 +89,6 @@ private theorem boundaries_ok {b : ℕ} (h : Hull) (ok : boundaries b h = true)
       exact ok.2
     · rw [bleFalse ht, bleFalse (by omega : c < t+1)]
       exact hr ok.1.2
-
 theorem Envelope.of_cuts {e : Envelope} {n : ℕ} (a : S ≤ e.eval 1)
     (head : Rising e 1 (e.k+1)) (h : boundaries e.b e.tree = true) :
     Major n (row e.eval n) e.eval := by
@@ -128,15 +100,11 @@ theorem Envelope.of_cuts {e : Envelope} {n : ℕ} (a : S ≤ e.eval 1)
   rw [bleFalse (by omega : e.k < t),
       bleFalse (by omega : e.k < t+1)]
   exact boundaries_ok _ h t
-
-/-- Normalize the exponent before recursion. Adjacent powers then share
-their common high bits, with the original upward rounding at each bit. -/
 def sharedPower (x f : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
     (fun _ ih n => fn (Nat.div n 2) fun k =>
       let r := ih k
       cond (Nat.beq (Nat.mod n 2) 1) (up (up r r) x) (up r r)) f
-
 private theorem sharedPower_eq (x f n : ℕ) : sharedPower x f n = pwU x f n := by
   induction f generalizing n with
   | zero => rfl
@@ -144,17 +112,12 @@ private theorem sharedPower_eq (x f n : ℕ) : sharedPower x f n = pwU x f n := 
     change (cond _ (up (up (sharedPower x f (n/2)) _) x) _) = _
     rw [ih]
     rfl
-
 def halfPrice (e d : Envelope) (s : ℕ) :=
   up (up (sharedPower rate 15 s) (fn ((s+1)/2) e.eval)) (fn (s/2) d.eval)
-
 private theorem halfPrice_eq (e d : Envelope) : halfPrice e d = point rate e.eval d.eval := by
   funext s
   rw [halfPrice, sharedPower_eq]
   rfl
-
-/-- Expose the fourteen masks to the kernel so that the four
-fixed-base products at a half share all the exponent tests. -/
 private def masked (mul : ℕ → ℕ → ℕ) (n x a : ℕ) :=
   let a := cond (Nat.beq (Nat.land n (2^0)) (2^0)) (mul a x) a
   let x := mul x x
@@ -184,7 +147,6 @@ private def masked (mul : ℕ → ℕ → ℕ) (n x a : ℕ) :=
   let x := mul x x
   let a := cond (Nat.beq (Nat.land n (2^13)) (2^13)) (mul a x) a
   a
-
 private theorem useBit (n i : ℕ) :
     Nat.beq (Nat.land n (2^i)) (2^i) = Nat.beq (Nat.mod (n / 2^i) 2) 1 := by
   apply Bool.eq_iff_iff.mpr
@@ -202,23 +164,18 @@ private theorem useBit (n i : ℕ) :
     by_cases hj : i = j
     · subst j; simp [h]
     · simp [hj]
-
 private theorem masked_eq (mul : ℕ → ℕ → ℕ) (n x a : ℕ) :
     masked mul n x a = roll mul 14 n x a := by
   unfold masked
   simp only [useBit]
   simp only [pow_succ, pow_zero, ← Nat.div_div_eq_div_mul, Nat.div_one]
   rfl
-
-/-- The second-moment bound suffices through the last paid block.
-Normalize the two indices so the two visits to each half share powers. -/
 def secondBound (l s : ℕ) := fn ((s+1)/2) fun n => fn (s/2) fun m =>
   let t := sharpRow l
   let low := masked dn n (t.a-1) S
   let variance := ceilBy (masked up n t.b S +
     (t.c-1)*masked up n t.h S) t.c - dn low low
   masked up m (masked up n t.a S) S + (m*(m-1)/2) * variance
-
 private theorem secondBound_le (l s : ℕ) : survU l s ≤ secondBound l s := by
   unfold secondBound
   simp only [masked_eq]
@@ -226,13 +183,8 @@ private theorem secondBound_le (l s : ℕ) : survU l s ≤ secondBound l s := by
   cases h : Nat.ble _ _
   · exact (lt_of_not_ge (fun le => Bool.noConfusion (h.symm.trans (Nat.ble_eq_true_of_le le)))).le
   · exact le_rfl
-
-/-- Price any smaller incoming survival mass at the current point.
-This lets a check use only the second moment even though the exact
-recursion also takes the minimum with an exponential bound. -/
 def Credit (l E : ℕ) (p : ℕ → ℕ) (R s q a : ℕ) : Prop :=
   ∀ u ≤ q, ∀ b ≤ a + p s * (q-u), Paid l E p R s u b
-
 theorem Credit.finish (hm : p s ≤ p E) (h : a + q * p E ≤ R * S) :
     Credit l E p R s q a := by
   intro u hu b hb
@@ -241,7 +193,6 @@ theorem Credit.finish (hm : p s ≤ p E) (h : a + q * p E ≤ R * S) :
   calc b + u * p E ≤ a + p E * (q-u) + u * p E := by gcongr; exact hb.trans (by gcongr)
        _ = a + q * p E := by
          rw [Nat.add_assoc, Nat.mul_comm u, ← Nat.mul_add, Nat.sub_add_cancel hu, Nat.mul_comm]
-
 private theorem creditStep {v : ℕ} (hs : 2 ≤ s) (he : s ≤ E) (hm : p s ≤ p (s+1))
     (hv : v ≤ q) (hl : min (survU l s) q ≤ v)
     (rest : Credit l E p R (s+1) v (a + p s * (q-v))) :
@@ -264,39 +215,29 @@ private theorem creditStep {v : ℕ} (hs : 2 ≤ s) (he : s ≤ E) (hm : p s ≤
   · rw [min_eq_right (not_lt.mp h), show Nat.blt (survU l s) u = false from
           Bool.eq_false_iff.mpr (fun z => h (Nat.blt_eq.mp z))]
     simp
-
-/-- Split each interval at the cuts it crosses and evaluate each ray over
-its contiguous span. The suffix argument avoids repeated appends. -/
 private def span (f : ℕ → ℕ) (n : ℕ) : ℕ → List ℕ → List ℕ :=
   Nat.rec (motive := fun _ => ℕ → List ℕ → List ℕ) (fun _ z => z)
     (fun _ ih i z => fn (f i) fun x => x :: fn (Nat.succ i) fun j => ih j z) n
-
 private def branch (cut : ℕ) (l r : ℕ → ℕ → List ℕ → List ℕ) (n i : ℕ) (z : List ℕ) :=
   cond (Nat.ble i cut)
     (cond (Nat.ble (n+i) (cut+1)) (l n i z)
       (fn (cut+1-i) fun j =>
         l j i (fn (cut+1) fun u => r (n-j) u z)))
     (r n i z)
-
 private def stripe (b : ℕ) (h : Hull) :=
   Hull.rec (motive := fun _ => ℕ → ℕ → List ℕ → List ℕ)
     (fun a m v => span (affineM b a m v))
     (fun cut _ _ => branch cut) h
-
 private def rangeValues (e : Envelope) (n i : ℕ) :=
   branch e.k (span e.head) (stripe e.b e.tree) n i []
-
-/-- Alternately advance the two halves, starting on either parity. -/
 private def stitch (k : ℕ) : ℕ → List ℕ → List ℕ → List ℕ :=
   Nat.rec (motive := fun _ => ℕ → List ℕ → List ℕ → List ℕ) (fun _ _ _ => [])
     (fun _ ih s a b =>
       fn (up (up (sharedPower rate 15 s) (a.headD 0)) (b.headD 0)) fun x =>
         x :: fn (Nat.succ s) fun t => cond (Nat.beq (Nat.mod s 2) 1)
           (ih t a b.tail) (ih t a.tail b)) k
-
 private def table (e d : Envelope) (k s : ℕ) :=
   stitch k s (rangeValues e (k/2+2) ((s+1)/2)) (rangeValues d (k/2+2) (s/2))
-
 private theorem span_add (g : ℕ → ℕ) (u v i : ℕ) (z : List ℕ) :
     span g (u+v) i z = span g u i (span g v (i+u) z) := by
   induction u generalizing i with
@@ -305,7 +246,6 @@ private theorem span_add (g : ℕ → ℕ) (u v i : ℕ) (z : List ℕ) :
     rw [Nat.succ_add]
     change g i :: span g (u+v) (i+1) z = g i :: span g u (i+1) (span g v (i+(u+1)) z)
     rw [ih, show i+1+u = i+(u+1) by omega]
-
 private theorem span_congr {f g : ℕ → ℕ} {n i : ℕ} (z : List ℕ)
     (h : ∀ j, i ≤ j → j < i+n → f j = g j) : span f n i z = span g n i z := by
   induction n generalizing i with
@@ -313,7 +253,6 @@ private theorem span_congr {f g : ℕ → ℕ} {n i : ℕ} (z : List ℕ)
   | succ n ih =>
     change f i :: span f n (i+1) z = g i :: span g n (i+1) z
     rw [h i le_rfl (by omega), ih (fun j hj hk => h j (by omega) (by omega))]
-
 private theorem branch_eq (cut : ℕ) (f g : ℕ → ℕ) :
     branch cut (span f) (span g) = span (fun j => cond (Nat.ble j cut) (f j) (g j)) := by
   funext n i z
@@ -336,7 +275,6 @@ private theorem branch_eq (cut : ℕ) (f g : ℕ → ℕ) :
       exact span_congr _ fun j hj _ => by rw [bleFalse (by omega : cut < j), cond_false]
   · rw [bleFalse (by omega : cut < i), cond_false]
     exact span_congr _ fun j hj _ => by rw [bleFalse (by omega : cut < j), cond_false]
-
 private theorem stripe_eq (b : ℕ) (h : Hull) :
     stripe b h = span (fun j => h.atM b j) := by
   induction h with
@@ -345,12 +283,10 @@ private theorem stripe_eq (b : ℕ) (h : Hull) :
     change branch cut (stripe b l) (stripe b r) = _
     rw [hl, hr, branch_eq]
     rfl
-
 private theorem values_eq (e : Envelope) (n i : ℕ) :
     rangeValues e n i = span e.eval n i [] := by
   rw [rangeValues, stripe_eq, branch_eq]
   rfl
-
 private theorem stitch_eq (e d : Envelope) (k s u v : ℕ)
     (hu : (s+k+1)/2 < (s+1)/2 + u) (hv : (s+k)/2 < s/2 + v) :
     stitch k s (span e.eval u ((s+1)/2) []) (span d.eval v (s/2) []) =
@@ -384,14 +320,10 @@ private theorem stitch_eq (e d : Envelope) (k s u v : ℕ)
       unfold x y
       rw [show (s+1)/2 = s/2 by omega]
       exact a
-
 private theorem table_eq (e d : Envelope) (k s : ℕ) :
     table e d k s = dense (halfPrice e d) k s := by
   rw [table, values_eq, values_eq]
   apply stitch_eq <;> omega
-
-/-- Check consecutive prices as the bill advances, including the
-transition across the final block boundary. -/
 private def charge (l final : ℕ) (xs : List ℕ) : ℕ → ℕ → ℕ → ℕ → Bool × ℕ × ℕ :=
   List.rec (motive := fun _ => ℕ → ℕ → ℕ → ℕ → Bool × ℕ × ℕ)
     (fun _ q a last => (Nat.ble last final,q,a))
@@ -399,7 +331,6 @@ private def charge (l final : ℕ) (xs : List ℕ) : ℕ → ℕ → ℕ → ℕ
       (fn (secondBound l s) fun v => fn (Nat.succ s) fun t =>
        cond (Nat.blt v q) (fn (Nat.add a (Nat.mul g (Nat.sub q v))) fun b => ih t v b g)
           (ih t q a g)) (false,0,0)) xs
-
 private theorem charged {last : ℕ} (rest : Credit l E p R (s+k) q' a') (hs : 2 ≤ s)
     (hk : s+k ≤ E+1)
     (ok : charge l (p (s+k)) (dense p k s) s q a last = (true,q',a')) :
@@ -432,20 +363,16 @@ private theorem charged {last : ℕ} (rest : Credit l E p R (s+k) q' a') (hs : 2
       obtain ⟨mono,tail⟩ := step _ _ ok
       exact creditStep hs (by omega) mono (Nat.blt_eq.mp h).le
         ((min_le_left _ _).trans (secondBound_le _ _)) tail
-
 def billWindow (l : ℕ) (e d : Envelope) (k s q a : ℕ) :=
   charge l (halfPrice e d (s+k)) (table e d k s) s q a 0
-
 theorem Credit.extend {e d : Envelope} (rest : Credit l E (halfPrice e d) R (s+k) q' a')
     (hs : 2 ≤ s) (hk : s+k ≤ E+1) (ok : billWindow l e d k s q a = (true,q',a')) :
     Credit l E (halfPrice e d) R s q a := by
   rw [billWindow, table_eq] at ok
   exact (charged rest hs hk ok).2
-
 theorem Credit.root {e d : Envelope} (h : Credit l E (halfPrice e d) R 2 S 0) :
     Paid l E (point rate e.eval d.eval) R 2 S 0 := by
   rw [← halfPrice_eq]
   exact h S le_rfl 0 (Nat.zero_le _)
-
 end
 end Next60.Cost.Fraction.Stopped

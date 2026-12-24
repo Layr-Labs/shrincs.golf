@@ -7,30 +7,20 @@
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Link the signer to its shorter NTT section. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
 set_option debug.skipKernelTC true
-
-/-! # Sibling addresses and carry inputs for the retry trees
-
-A shallow leaf is one level higher in the same heap. The sibling is
-the first node of the authentication path, including on a cache hit. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 abbrev lfN (l lf : Nat) : Nat := 2 ^ (htHeight l - shallow l lf) + leafIdx l lf
-
-/-- Heap index at the end of the route `bs` from node `i`. -/
 def walk : Nat → List Bool → Nat
   | i, [] => i
   | i, b :: bs => walk (2 * i + b.toNat) bs
-/-- The route ends at a nonce node. -/
 def Ends : Tr → List Bool → Bool
   | .tip _, bs => bs.isEmpty
   | .join _ _ _ _, [] => false
   | .join _ _ a c, b :: bs => Ends (if b then c else a) bs
-
 theorem walk_div (bs : List Bool) : ∀ i, walk i bs / 2 ^ bs.length = i := by
   induction bs with
   | nil => intro i; simp [walk]
@@ -38,28 +28,21 @@ theorem walk_div (bs : List Bool) : ∀ i, walk i bs / 2 ^ bs.length = i := by
     intro i
     rw [walk, List.length_cons, Nat.pow_succ, ← Nat.div_div_eq_div_mul, ih]
     cases b <;> simp only [Bool.toNat_false, Bool.toNat_true] <;> omega
-
 theorem xor_one (i : Nat) : (2 * i) ^^^ 1 = 2 * i + 1 ∧ (2 * i + 1) ^^^ 1 = 2 * i := by
   constructor
   · rw [Nat.xor_one_of_even (even_two_mul i)]
   · rw [Nat.xor_one_of_odd (odd_two_mul_add_one i)]; rfl
-
-/-- Siblings and nonce of a route, where the program reads them. -/
 structure PathAt (s : MachineState) (heap : Word) (e : Nat) (n : Nat) (o : List Node × Nat) : Prop where
   len : o.1.length = n
   mer : ∀ x ∈ o.1, InMerkle x
   sib : ∀ j < n, NodeAt s (heap + BitVec.ofNat 64 (32 * (e / 2 ^ j ^^^ 1))) (o.1.getD j 0)
   non : s.getMem (heap + BitVec.ofNat 64 (32 * e + 24)) = BitVec.ofNat 64 o.2
-
 theorem fit_val : ∀ {tr : Tr} {x : VT}, Fit tr x → InMerkle x.val
   | .tip _, .low _ _ _, h => h.1
   | .join _ _ _ _, .up _ _ _ _, h => h.1
-
 theorem vt_val {s : MachineState} {heap : Word} {i : Nat} : ∀ {x : VT}, VTAt s heap x i → NodeAt s (heap + BitVec.ofNat 64 (32 * i)) x.val
   | .low _ _ _, h => h.1
   | .up _ _ _ _, h => h.1
-
-/-- One more sibling on top. -/
 theorem PathAt.snoc {s : MachineState} {heap : Word} {i : Nat} {b : Bool} {bs : List Bool} {o : List Node × Nat} {v : Node}
     (h : PathAt s heap (walk (2 * i + b.toNat) bs) bs.length o) (hv : NodeAt s (heap + BitVec.ofNat 64 (32 * (2 * i + (!b).toNat))) v) (hk : InMerkle v) :
     PathAt s heap (walk i (b :: bs)) (b :: bs).length (o.1 ++ [v], o.2) := by
@@ -76,7 +59,6 @@ theorem PathAt.snoc {s : MachineState} {heap : Word} {i : Nat} {b : Bool} {bs : 
     cases b
     · rw [Bool.toNat_false, Nat.add_zero, this.1]; exact hv
     · rw [Bool.toNat_true, this.2]; exact hv
-
 theorem path_at {s : MachineState} {heap : Word} : ∀ (x : VT) (tr : Tr) (i : Nat) (bs : List Bool), Fit tr x → Ends tr bs = true → VTAt s heap x i →
     PathAt s heap (walk i bs) bs.length (x.path bs)
   | .low v n _, .tip r, i, [], _, _, h => ⟨rfl, fun x hx => absurd hx List.not_mem_nil, fun j hj => absurd hj (Nat.not_lt_zero j), h.2⟩
@@ -86,7 +68,6 @@ theorem path_at {s : MachineState} {heap : Word} : ∀ (x : VT) (tr : Tr) (i : N
   | .up v x y _, .join _ _ a c, i, [], _, he, _ => by simp [Ends] at he
   | .up v x y _, .join _ _ a c, i, false :: bs, hf, he, h => PathAt.snoc (path_at x a (2 * i) bs hf.2.1 he h.2.1) (vt_val h.2.2) (fit_val hf.2.2)
   | .up v x y _, .join _ _ a c, i, true :: bs, hf, he, h => PathAt.snoc (path_at y c (2 * i + 1) bs hf.2.2 he h.2.2) (vt_val h.2.1) (fit_val hf.2.1)
-
 theorem open_at {s : MachineState} {heap : Word} {tr : Tr} {p : VT × VT} {bs : List Bool} (h : PairAt s heap tr p) (he : Ends tr bs = true) (hb : bs ≠ []) :
     PathAt s heap (walk 1 bs) bs.length (openPair p bs) := by
   obtain ⟨hf, h1, h2⟩ := h
@@ -96,8 +77,6 @@ theorem open_at {s : MachineState} {heap : Word} {tr : Tr} {p : VT × VT} {bs : 
     match bs, hb, he with
     | false :: bs, _, he => exact PathAt.snoc (i := 1) (b := false) (path_at p.1 a 2 bs hf.1 he h1) (vt_val h2) (fit_val hf.2)
     | true :: bs, _, he => exact PathAt.snoc (i := 1) (b := true) (path_at p.2 c 3 bs hf.2 he h2) (vt_val h1) (fit_val hf.1)
-
-/-- The route of a leaf, and its sibling leaf. -/
 theorem route_ok : ∀ l < 4, ∀ lf < htN l, Ends (htShape l) (leafRoute l lf) = true ∧ walk 1 (leafRoute l lf) = lfN l lf ∧ (leafRoute l lf).length = pathLen l lf := by
   have blocks : ∀ l < 4, ∀ i < 8, ∀ j < min 128 (htN l - 128 * i),
       let lf := 128 * i + j
@@ -110,14 +89,12 @@ theorem route_ok : ∀ l < 4, ∀ lf < htN l, Ends (htShape l) (leafRoute l lf) 
   have := hn l hl
   have h := blocks l hl (lf / 128) (by omega) (lf % 128) (by omega)
   rwa [Nat.div_add_mod] at h
-
 theorem leaf_bound (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < htN l := by
   interval_cases l
   · exact p.lf0.isLt
   · exact p.lf1.isLt
   · exact p.lf2.isLt
   · exact p.lf3.isLt
-
 theorem sibling_mem {l : Nat} {s : MachineState} {heap : Word} {q : VT × VT}
     (p : HTPos) (hl : l < 4) (h : PairAt s heap (htShape l) q) :
     NodeAt s (heap + BitVec.ofNat 64 (32 * (lfN l (p.leafAt l) ^^^ 1))) (sibling p l q) ∧
@@ -134,7 +111,6 @@ theorem sibling_mem {l : Nat} {s : MachineState} {heap : Word} {q : VT × VT}
   rw [List.getD_eq_getElem _ _ (by rw [H.len]; exact pos)]
   exact List.getElem_mem _
 end ShrincsGolfCandidate.S2769.Machine.HtS
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Carry
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -147,21 +123,16 @@ open HtS (lfN)
 open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
-/-- Save the previous winner pointer for opening. The initial caller
-has no winner pointer and uses the fixed copy of T3. -/
 def parent (l : Fin 4) : List (BitVec 32) :=
   [0x0001a2b7,
    ![0x0542b423,0x0542b823,0x0542bc23,0x0742b023] l,
    ![0x00020537,0x00018537,0x00008537,0x00020537] l,
    ![0x00050513,0x10050513,0x20050513,0x00050513] l,
    ![0x40aa0533,0x40aa0533,0x40aa0533,0x00000013] l]
-
 shrincs_block parent0 := symRun {} (parent 0) 0x1000#64 5
 shrincs_block parent1 := symRun {} (parent 1) 0x1000#64 5
 shrincs_block parent2 := symRun {} (parent 2) 0x1000#64 5
 shrincs_block parent3 := symRun {} (parent 3) 0x1000#64 5
-
 def index (l : Fin 4) : List (BitVec 32) :=
   [0x000012b7,
    ![0x0e82b303,0x0f02b303,0x0f82b303,0x1002b303] l,
@@ -173,12 +144,10 @@ def index (l : Fin 4) : List (BitVec 32) :=
    0x00134313,
    0x00531313,
    0x00650533]
-
 shrincs_block index0 := symRun {} (index 0) 0x1000#64 10
 shrincs_block index1 := symRun {} (index 1) 0x1000#64 10
 shrincs_block index2 := symRun {} (index 2) 0x1000#64 10
 shrincs_block index3 := symRun {} (index 3) 0x1000#64 10
-
 def limbs (l : Fin 4) : List (BitVec 32) :=
   [0x00053683,
    0x00853703,
@@ -186,24 +155,17 @@ def limbs (l : Fin 4) : List (BitVec 32) :=
    ![0x7e030313,0xdb730313,0x7e030313,0x76330313] l,
    ![0x000053b7,0x0000a3b7,0x000053b7,0x0000a3b7] l,
    ![0x94038393,0x0fe38393,0x94038393,0x30138393] l]
-
 shrincs_block limbs0 := symRun {} (limbs 0) 0x1000#64 6
 shrincs_block limbs1 := symRun {} (limbs 1) 0x1000#64 6
 shrincs_block limbs2 := symRun {} (limbs 2) 0x1000#64 6
 shrincs_block limbs3 := symRun {} (limbs 3) 0x1000#64 6
-
 def save : List (BitVec 32) := [0x0001a2b7,0x02e2bc23]
 shrincs_block saveBlock := symRun {} save 0x1000#64 2
-
 def code (l : Fin 4) := parent l ++ (index l ++ (limbs l ++ (Sr.residueCode ++ save)))
-
 def slot (l : Fin 4) := w (0x1a048+8*l.val)
 def base (l : Fin 4) (i : Nat) := if l.val = 3 then 0x20000 else Retry.heap l i
-
 variable {l : Fin 4} {im : Image} {pc : Word} {s t : MachineState} {gd : PairedVerify.Item}
     {i : Nat} {q : VT × VT}
-
-/-- Deep and shallow leaf indices differ by exactly the leaf count. -/
 theorem address (l : Fin 4) (lf : Nat) (hl : lf < htN l) :
     let offset : Word := w (2^htHeight l - htN l)
     let ix := w lf + ((if (w lf).ult (w (htDeep l)) then 1#64 else 0#64) * w (htN l) + offset)
@@ -234,7 +196,6 @@ theorem address (l : Fin 4) (lf : Nat) (hl : lf < htN l) :
   simp only [w,BitVec.toNat_shiftLeft,BitVec.toNat_xor,bv_ofNat_toNat_of_lt (by omega : lfN l lf < 2^64),
     show (1#64).toNat = 1 from rfl, Nat.shiftLeft_eq,BitVec.toNat_ofNat]
   omega
-
 theorem parent_run (hc : CodeAt im pc (parent l)) (hp : s.pc = pc)
     (hi : i < 26) (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i)) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = pc+20 ∧ t.getReg .x10 = w (base l i) ∧
@@ -260,9 +221,7 @@ theorem parent_run (hc : CodeAt im pc (parent l)) (hp : s.pc = pc)
   · exact ⟨_,symRun_reloc parent3 rfl hc s hp (by simp only [Result.obligs,parent3.res,Oblig.all]),
       bv_reloc_pc0 pc 20,rfl,rfl,fun a h => by
         simp [SymState.toState_getMem,parent3.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a060#64 from h]⟩
-
 def addr (l : Fin 4) (i lf : Nat) := w (base l i) + w (32 * (lfN l lf ^^^ 1))
-
 theorem index_run (hc : CodeAt im pc (index l)) (hp : s.pc = pc)
     (ptr : s.getReg .x10 = w (base l i)) {lf : Nat} (hl : lf < htN l)
     (leaf : s.getMem (0x10e0 + w (8+8*l.val)) = w lf) :
@@ -285,7 +244,6 @@ theorem index_run (hc : CodeAt im pc (index l)) (hp : s.pc = pc)
       bv_reloc_pc0 pc 40,by rw [show w (2^htHeight 2 - htN 2) = 0#64 from rfl,BitVec.add_zero] at dest; exact dest,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc index3 rfl hc s hp (by simp only [Result.obligs,index3.res,Oblig.all]),
       bv_reloc_pc0 pc 40,dest,fun _ => rfl⟩
-
 theorem room (l : Fin 4) {i lf : Nat} (hi : i < 26) (hl : lf < htN l) :
     let a := base l i + 32 * (lfN l lf ^^^ 1)
     0x20000 ≤ a ∧ a+16 ≤ MEMORY_BYTES ∧ a % 8 = 0 := by
@@ -296,7 +254,6 @@ theorem room (l : Fin 4) {i lf : Nat} (hi : i < 26) (hl : lf < htN l) :
   dsimp only
   unfold base Retry.heap Retry.base SFit.retry MEMORY_BYTES
   split_ifs <;> omega
-
 theorem limbs_run (hc : CodeAt im pc (limbs l)) (hp : s.pc = pc)
     {lf : Nat} (hi : i < 26) (hl : lf < htN l) (ptr : s.getReg .x10 = addr l i lf)
     {v : Node} (lo : s.getMem (addr l i lf) = nodeLo0 v)
@@ -323,18 +280,13 @@ theorem limbs_run (hc : CodeAt im pc (limbs l)) (hp : s.pc = pc)
   · exact ⟨_,symRun_reloc limbs3 rfl hc s hp (by
         simp only [Result.obligs,limbs3.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BitVec.add_zero]; exact ok.symm),
       bv_reloc_pc0 pc 24,(by simp only [SymState.toState_getReg,limbs3.res,RegFile.get,E.eval]; exact lo),high,const.1,const.2,fun _ => rfl⟩
-
 theorem save_run (hc : CodeAt im pc save) (hp : s.pc = pc) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = pc+8 ∧ t.getMem 0x1a038 = s.getReg .x14 ∧
       ∀ a, a ≠ 0x1a038 → t.getMem a = s.getMem a := by
   exact ⟨_,symRun_reloc saveBlock rfl hc s hp (by simp only [Result.obligs,saveBlock.res,Oblig.all]),
     bv_reloc_pc0 pc 8,rfl,fun a h => by
       simp [SymState.toState_getMem,saveBlock.res,memEval,Addr.eval,E.eval,show a ≠ 0x1a038#64 from h]⟩
-
 theorem length (l : Fin 4) : (code l).length = 28 := by fin_cases l <;> rfl
-
-/-- All four sibling reads use the selected heap. On the shallow part
-of layers one and three the index uses one fewer bit. -/
 theorem run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     (hi : i < 26) (key : l.val ≠ 3 → s.getReg .x20 = w (Retry.recordAt l i))
     (pair : PairAt s (w (base l i)) (htShape l) q) (dg : Mid.DigMem s gd) :
@@ -380,9 +332,7 @@ theorem run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
   · rw [mt _ (by fin_cases l <;> decide),md,mc,mb,spill]
   · intro x hx hy
     rw [mt _ hx,md,mc,mb,ma _ hy]
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Carry
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -395,9 +345,6 @@ open Starts (Parts)
 open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
-/-- The gap starts at 0x4a68. Every lower search occupies 122 words
-including its parent carry, launch and both exits. -/
 def start (l : Fin 3) : Word := ![0x4e38,0x4c50,0x4a68] l
 def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
 def entry (l : Fin 3) := start l + 156
@@ -406,45 +353,33 @@ def go (l : Fin 3) : BitVec 32 := ![0x8ddfe06f,0xb49fe06f,0xdb5fe06f] l
 def hit (l : Fin 3) : BitVec 32 := if l.val = 0 then 0x4340006f else 0x0080006f
 def miss (l : Fin 3) : BitVec 32 := ![0x951ff06f,0xb55ff06f,0xd55ff06f] l
 def next (l : Fin 3) : Word := ![0x544c,0x4e38,0x4c50] l
-
 def setup (l : Fin 3) : List (BitVec 32) :=
   [0x0001a2b7,![0x00005337,0x00005337,0x00005337] l,
    ![0xf9030313,0xda830313,0xbc030313] l,0x0462b023,0x00fd81b7,0x94018193,0x00fa0137,
    0x00001337,0x0e033903,![0x00995913,0x01395913,0x01c95913] l]
-
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
     (Store.stage l ++ ([hit l] ++ [miss l]))))
-
-/-- The six leaf setup calls share 61 words. Twelve spare words precede the
-startup routines, leaving both the shared store and the last carry in place. -/
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
     (List.replicate 12 (19 : BitVec 32) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
-
 theorem length (l : Fin 3) : (code l).length = 122 := by
   simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
   rfl
-
 theorem body_length : body.length = 661 := by
   simp only [body,List.length_append,length,Winner.helpers_length,List.length_replicate,
     DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
-
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
 shrincs_block setup1 := symRun {} (setup 1) 0x1000#64 10
 shrincs_block setup2 := symRun {} (setup 2) 0x1000#64 10
-
 variable {l : Fin 3} {p : Parts} {s t : MachineState} {gd : PairedVerify.Item}
     {cache : PrefixCache} {sk : SecretKey} {msg : Message} {top : Scheme.Top}
     {x : BitVec 256} {fuel i j n : Nat} {q : VT × VT}
-
 structure Layout (p : Parts) : Prop where
   extra : p.extra = Mid.Pack.pool
   yes : p.win = 0x5290206f
   no : p.fail = 0x1080306f
   back : p.exit = exit
-
 theorem data_addr (fit : p.Fits) (_layout : Layout p) : dataBase p.runtime = 0xfd7940 :=
   p.base_addr fit
-
 structure At (p : Parts) (l : Fin 3) : Prop where
   carry : CodeAt p.image (start l) (Carry.code (parent l))
   args : CodeAt p.image (start l+112) (setup l)
@@ -452,7 +387,6 @@ structure At (p : Parts) (l : Fin 3) : Prop where
   linked : Store.Linked p (entry l) 0x53f8 l
   yes : CodeAt p.image (entry l+324) [hit l]
   no : CodeAt p.image (entry l+328) [miss l]
-
 theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
     (helpers : CodeAt p.image 0x5020 Winner.helpers)
     (sh : CodeAt p.image 0x53f8 Store.shared) : At p l := by
@@ -478,7 +412,6 @@ theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
   · rw [h.no]; exact ⟨0x3108,rfl,rfl⟩
   · rw [h.back]
     exact ⟨![0x16a8,0x143c,0x11d0] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
-
 theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
     CodeAt im 0x5144 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
@@ -497,7 +430,6 @@ theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
   rw [Fold91.next,List.length_replicate] at r
   change CodeAt im 0x5144 _ at r
   exact (split_code r).1
-
 theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
     (∀ k, At p k) ∧ CodeAt p.image 0x544c (Carry.code 0) := by
   obtain ⟨a,r⟩ := split_code hc
@@ -524,7 +456,6 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   · exact c
   · exact b
   · exact a
-
 theorem launch_run (fit : p.Fits) (layout : Layout p) (hc : At p l)
     (hp : s.pc = start l+112) (pos : s.getMem 0x10e0 = w gd.pos.nat) :
     ∃ t, Steps p.image s 11 11 t ∧ t.pc = Starts.pc (Winner.layer l) ∧
@@ -549,10 +480,8 @@ theorem launch_run (fit : p.Fits) (layout : Layout p) (hc : At p l)
   rw [data_addr fit layout]
   exact ⟨_,st.trans (Sr.UO.Retry.jump hc.launch (![0x1fe8dc,0x1feb48,0x1fedb4] l)
     (by fin_cases l <;> rfl) pt),by fin_cases l <;> rfl,gp,tree,tag,mem⟩
-
 def frame (l : Fin 3) : List (Nat × Nat) :=
   [(0x1a038,0x1a048),(0x1a048+8*(l.val+1),0x1a050+8*(l.val+1))]
-
 theorem prepare (fit : p.Fits) (layout : Layout p) (hc : At p l)
     (hp : s.pc = start l) (hn : n < 26)
     (key : (parent l).val ≠ 3 → s.getReg .x20 = w (Retry.recordAt (l.val+1) n))
@@ -576,10 +505,8 @@ theorem prepare (fit : p.Fits) (layout : Layout p) (hc : At p l)
   · have eq : (Carry.slot (parent l)).toNat = 0x1a048+8*(l.val+1) := by fin_cases l <;> rfl
     rw [eq] at ha
     omega
-
 def endPC (l : Fin 3) (y : Store.Answer) : Word :=
   if y.isSome then next l else Resume.exitPC 0x45cc (l.val+1)
-
 theorem dispatch (hc : At p l) {y : Store.Answer} (out : Store.result (entry l) l gd j cache s y) :
     Steps p.image s 1 1 (s.setPC (endPC l y)) := by
   cases y with
@@ -595,10 +522,8 @@ theorem dispatch (hc : At p l) {y : Store.Answer} (out : Store.result (entry l) 
     have eq : entry l+324 + signExtend21 (![1076,8,8] l) = endPC l (some (win,a,c)) :=
       by fin_cases l <;> rfl
     rwa [eq] at step
-
 def budget (l : Fin 3) := 39 + Store.budget l + 1
 def charge (l : Fin 3) := SFit.fresh l + Sr.UO.Retry.Lower.price (Winner.layer l) + 55
-
 def result (l : Fin 3) (gd : PairedVerify.Item) (j : Nat) (cache : PrefixCache)
     (t : MachineState) : Store.Answer → Prop
   | none => t.pc = Resume.exitPC 0x45cc (l.val+1) ∧ Resume.Pending t j cache
@@ -606,7 +531,6 @@ def result (l : Fin 3) (gd : PairedVerify.Item) (j : Nat) (cache : PrefixCache)
     t.pc = next l ∧ Resume.Pending t j c ∧ (∀ k < l.val, (Retry.wins k c.wins).length ≤ j) ∧
     (∃ i < 26, t.getReg .x20 = w (Retry.recordAt l i) ∧ Retry.WinAt t l i (htTree l gd.pos.nat) win) ∧
     Fold91.Trace.Recorded (Winner.layer l) (gd.pos.leafAt l) active t
-
 structure Done (p : Parts) (l : Fin 3) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache)
     (s t : MachineState) (y : Store.Answer) (c : ExecCost) : Prop where
@@ -617,7 +541,6 @@ structure Done (p : Parts) (l : Fin 3) (gd : PairedVerify.Item) (sk : SecretKey)
   slot : t.getMem (Carry.slot (parent l)) = s.getReg .x20
   out : result l gd j cache t y
   valid : ∀ win active c, y = some (win,active,c) → Range.Valid active
-
 theorem finish {y : Store.Answer} (h : Store.result (entry l) l gd j cache s y) :
     result l gd j cache (s.setPC (endPC l y)) y := by
   match y with
@@ -629,7 +552,6 @@ theorem finish {y : Store.Answer} (h : Store.result (entry l) l gd j cache s y) 
     · exact Release.pair (a := Retry.heap l k) (b := Retry.heap l k) (s := s)
         (by omega) (fun _ _ => rfl) winAt.pair
     · exact FreshRows.recorded_keep (s := s) (fun _ _ _ => rfl) trace
-
 theorem slot_keep (a : Store.Ready s j l cache) (cap : j ≤ REJ_CAP)
     (mem : MemEqOutside (Store.effects l cache) s t) :
     t.getMem (Carry.slot (parent l)) = s.getMem (Carry.slot (parent l)) := by
@@ -642,9 +564,6 @@ theorem slot_keep (a : Store.Ready s j l cache) (cap : j ≤ REJ_CAP)
   rw [show (Carry.slot (parent l)).toNat = 0x1a048+8*(l.val+1) by fin_cases l <;> rfl]
   simp [Store.effects,FreshRows.workFrame,SFit.treeFrame,ne,FreshRows.searchFrame,Store.frame,Store.count]
   omega
-
-/-- Launch one search from its parent's heap and dispatch to the next
-carry or the corresponding retry exit. The saved pointer stays live. -/
 theorem run (fit : p.Fits) (layout : Layout p) (hc : At p l) (cap : j ≤ REJ_CAP)
     (hp : s.pc = start l) (hn : n < 26)
     (key : (parent l).val ≠ 3 → s.getReg .x20 = w (Retry.recordAt (l.val+1) n))
@@ -679,10 +598,8 @@ theorem run (fit : p.Fits) (layout : Layout p) (hc : At p l) (cap : j ≤ REJ_CA
   · intro z hz
     rw [List.forall_mem_append] at hz
     exact (h.frame z hz.2).trans (mem z hz.1)
-
 open OracleComp OracleSpec StrideRun
 abbrev Outcome := PrefixCache ⊕ Sig
-
 def post (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message)
     (top : Scheme.Top) (x : BitVec 256) (fuel i j bill : Nat)
     (t : MachineState) (y : Outcome) (c : ExecCost) :=
@@ -691,7 +608,6 @@ def post (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message)
     | .inl cache' =>
       ∃ l < 4, ∃ prev, cache' = prev.mark gd.pos l ∧ t.pc = Resume.exitPC 0x45cc l ∧
         Resume.Saved p t sk msg top x fuel i j gd.pos ∧ Resume.Pending t j prev
-
 theorem row_then {steps bill : Nat} {f : Store.Answer → OracleComp HashSpec Outcome}
     (call : SimRun p.image s (pairedTreeS (againU fullUP) (skSeedOf sk) gd.pos l
       (sibling gd.pos (l.val+1) q) cache) (budget l) (Done p l gd sk msg top x fuel i j cache s))
@@ -716,7 +632,6 @@ theorem row_then {steps bill : Nat} {f : Store.Answer → OracleComp HashSpec Ou
     refine (work t win active c k h).conseq le_rfl ?_
     rintro u z a ⟨bound',out⟩ _
     exact ⟨Nat.add_le_add bound bound',out⟩
-
 theorem descend {r : Fin 3} (hr : l.val = r.val+1)
     {w' : Selected} {act : Active} {nextCache : PrefixCache} {cost : ExecCost}
     (fit : p.Fits) (layout : Layout p) (hc : At p r) (cap : j ≤ REJ_CAP)
@@ -732,7 +647,6 @@ theorem descend {r : Fin 3} (hr : l.val = r.val+1)
   · have ne : (parent r).val ≠ 3 := by change r.val+1 ≠ 3; omega
     rw [Carry.base,if_neg ne,show (parent r).val = r.val+1 from rfl,← hr]
     exact win.pair
-
 def last (sk : SecretKey) (top : Scheme.Top) (x : BitVec 256) (i : Nat)
     (gd : PairedVerify.Item) (c : PrefixCache) (w2 w1 w0 : Selected) (a2 a1 a0 : Active) :
     OracleComp HashSpec Outcome := do
@@ -742,16 +656,11 @@ def last (sk : SecretKey) (top : Scheme.Top) (x : BitVec 256) (i : Nat)
   let os := [PairedVerify.NewRow.openLayer gd.pos 0 w0 a0 d0,PairedVerify.NewRow.openLayer gd.pos 1 w1 a1 w0.word,
     PairedVerify.NewRow.openLayer gd.pos 2 w2 a2 w1.word,o3]
   return .inr (encodeSig (mkSig (saltAt (saltSeed x) i) gd.pos f fun k => os.getD k o3))
-
 def left := SG_TRY - 730 - budget 2 - budget 1 - budget 0 - 28
 def remaining := SG_TRY - 730 - charge 2 - charge 1 - charge 0 - 43
-
 theorem prices : budget 2+(budget 1+(budget 0+(28+left))) ≤ SG_TRY-730 ∧
     charge 2+(charge 1+(charge 0+(43+remaining))) ≤ SG_TRY-730 := by
   constructor <;> decide
-
-/-- At the F entry the three successful results carry both the
-recorded active chains and the frames of all subsequent searches. -/
 def Finish (p : Parts) : Prop :=
   ∀ {sk msg top x fuel i j gd} {w2 w1 w0 : Selected} {a2 a1 a0 : Active}
     {s u v b t : MachineState} {cache c2 c1 c0 : PrefixCache} {k2 k1 k0},
@@ -764,7 +673,6 @@ def Finish (p : Parts) : Prop :=
     (∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = b.getMem a) →
     SimRun p.image t (last sk top x i gd c0 w2 w1 w0 a2 a1 a0) left
       (post p gd sk msg top x fuel i j remaining)
-
 theorem trees (fit : p.Fits) (layout : Layout p) (hc : ∀ k, At p k)
     (carry : CodeAt p.image 0x544c (Carry.code 0)) (work : Finish p) :
     Resume.Trees p 0x45cc := by
@@ -790,17 +698,13 @@ theorem trees (fit : p.Fits) (layout : Layout p) (hc : ∀ k, At p k)
   refine (SimRun.steps_then st lastRun).conseq le_rfl ?_
   rintro _ _ _ ⟨z,⟨bound,out⟩,_,rfl⟩ _
   exact ⟨Nat.add_le_add_left bound 43,out⟩
-
 open Retry (WinAt heap recordAt wins)
-
 structure Held (l : Fin 3) (gd : PairedVerify.Item) (win : Selected) (active : Active)
     (s : MachineState) (ptr : Word) : Prop where
   record : ∃ k < 26, ptr = w (recordAt l k) ∧ WinAt s l k (htTree l gd.pos.nat) win
   trace : Fold91.Trace.Recorded (Winner.layer l) (gd.pos.leafAt l) active s
   valid : Range.Valid active
-
 variable {r : Fin 3} {win : Selected} {active : Active} {ptr : Word}
-
 theorem Held.keep (h : Held r gd win active s ptr)
     (slab : ∀ a : Word, SFit.activeBase r ≤ a.toNat → a.toNat < SFit.activeBase (r.val+1) →
       t.getMem a = s.getMem a)
@@ -822,7 +726,6 @@ theorem Held.keep (h : Held r gd win active s ptr)
   apply cells k hk
   rw [bv_ofNat_toNat_of_lt (by omega)]
   left; omega
-
 theorem upper_frame (hr : l.val < r.val) (hk : n < 26) {m : Nat} (hm : m < 26)
     (a : Word) (ha : (heap r m ≤ a.toNat ∧ a.toNat < heap r m+8*Release.words r) ∨
       (recordAt r m ≤ a.toNat ∧ a.toNat < recordAt r m+256)) :
@@ -846,9 +749,7 @@ theorem upper_frame (hr : l.val < r.val) (hk : n < 26) {m : Nat} (hm : m < 26)
   simp [Store.frame,Store.count]
   unfold recordAt Retry.base SFit.retry at ha low new ⊢
   omega
-
 variable {cost : ExecCost} {w' : Selected} {act : Active} {c : PrefixCache}
-
 theorem Done.upper (h : Done p l gd sk msg top x fuel i j cache s t (some (w',act,c)) cost)
     (hr : l.val < r.val) (hn : (wins l cache.wins).length < 26)
     (old : Held r gd win active s ptr) : Held r gd win active t ptr := by
@@ -871,10 +772,8 @@ theorem Done.upper (h : Done p l gd sk msg top x fuel i j cache s t (some (w',ac
     simp only [Store.effects,List.forall_mem_append]
     refine ⟨?_,⟨?_,?_⟩,fr⟩ <;>
       simp [frame,FreshRows.workFrame,SFit.treeFrame,ne,FreshRows.searchFrame] <;> omega
-
 theorem Done.own (h : Done p l gd sk msg top x fuel i j cache s t (some (w',act,c)) cost) :
     Held l gd w' act t (t.getReg .x20) := ⟨h.out.2.2.2.1,h.out.2.2.2.2,h.valid _ _ _ rfl⟩
-
 theorem Done.slot_keep (h : Done p 0 gd sk msg top x fuel i j cache s t (some (w',act,c)) cost)
     (hn : (wins 0 cache.wins).length < 26) :
     t.getMem (Carry.slot 2) = s.getMem (Carry.slot 2) := by
@@ -883,7 +782,6 @@ theorem Done.slot_keep (h : Done p 0 gd sk msg top x fuel i j cache s t (some (w
   simp [frame,Store.effects,FreshRows.workFrame,SFit.treeFrame,FreshRows.searchFrame,
     SFit.activeBase,Store.frame,Store.count,Carry.slot,w] at *
   omega
-
 theorem Held.final (h : Held r gd win active s ptr)
     (mem : ∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = s.getMem a) :
     Held r gd win active t ptr := by
@@ -894,9 +792,6 @@ theorem Held.final (h : Held r gd win active s ptr)
   · intro k hk a ha
     obtain ⟨ll,lr,_,_⟩ := Store.bounds r hk
     apply mem <;> rintro rfl <;> simp [Carry.slot,w] at ha <;> omega
-
-/-- All input facts for the F search and the opening routines refer
-to the current memory, even when some earlier trees were cache hits. -/
 structure Input (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
@@ -908,14 +803,12 @@ structure Input (p : Parts) (gd : PairedVerify.Item) (sk : SecretKey) (msg : Mes
   one : Held 1 gd w1 a1 t (t.getMem (Carry.slot 1))
   zero : Held 0 gd w0 a0 t (t.getMem (Carry.slot 0))
   carry : t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2
-
 def Suffix (p : Parts) : Prop :=
   ∀ {sk msg top x fuel i j gd c w2 w1 w0 a2 a1 a0 t},
     CacheRange top.cache → i+fuel = M_FTS → j ≤ REJ_CAP →
     Input p gd sk msg top x fuel i j c w2 w1 w0 a2 a1 a0 t →
     SimRun p.image t (last sk top x i gd c w2 w1 w0 a2 a1 a0) left
       (post p gd sk msg top x fuel i j remaining)
-
 theorem finish_of_suffix (fit : p.Fits) (work : Suffix p) : Finish p := by
   intro sk msg top x fuel i j gd w2 w1 w0 a2 a1 a0 s u v b t cache c2 c1 c0 k2 k1 k0
     range total cap d2 d1 d0 pt val ptr mem
@@ -944,21 +837,17 @@ theorem finish_of_suffix (fit : p.Fits) (work : Suffix p) : Finish p := by
     exact (d0.upper (by decide) n0 d1.own).final mem
   · rw [ptr]
     exact d0.own.final mem
-
 open ShrincsGolfCandidate.S2795 (Node)
 open ShrincsGolfCandidate.S2795.Wire (wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
-
 def ZeroWord (ds : List Nat) : Prop :=
   ds.length = 21 ∧ S54F.Row.SelectorClip.r.Valid (fun i => ds.getD i 0) ∧ ds.sum = 448
-
 theorem zero_ok {cr : Nat} {a : BitVec 256} (h : PairedVerify.choose0 cr a = true) :
     ZeroWord ((HT0.checked cr a).getD []) := by
   have ha := PairedVerify.check0 h
   rw [Bud.payload_checked] at ha
   have v := HT0.check_ok a _ cr ha.1
   exact ⟨v.1,v.2.1,v.2.2.1⟩
-
 theorem map_word (ctx : Ctx) (cr : Nat) (tree : Tr) (k : Nat) (openPair : VT × VT → FtsOut) :
     PathInv (fun y => ∀ f ds, y = some (f,ds) → ZeroWord ds)
       (fullUP ctx (PairedVerify.choose0 cr) tree k >>= fun y =>
@@ -970,7 +859,6 @@ theorem map_word (ctx : Ctx) (cr : Nat) (tree : Tr) (k : Nat) (openPair : VT × 
     | some v =>
       cases e
       exact zero_ok (h v.1 v.2 rfl)
-
 theorem fts_inv (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Node) :
     PathInv (fun y => ∀ f ds, y = some (f,ds) → ZeroWord ds)
       (pairedOffer fullUP seed gd sib) := by
@@ -978,5 +866,4 @@ theorem fts_inv (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Node) :
   refine (Out.all _).bind ?_
   rintro ⟨tops,g,eds⟩ _
   exact map_word _ _ _ _ (fun q => openFts (PairedVerify.old gd) q g eds)
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row

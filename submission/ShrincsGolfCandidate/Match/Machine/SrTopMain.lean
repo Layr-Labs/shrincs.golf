@@ -3,29 +3,17 @@ import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrRead
 set_option debug.skipKernelTC true
-
-/-! T3 staging, twin detection, and the packed lazy and batch searches. -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-
 set_option maxRecDepth 8000
-
-/-- The word at the number `a`. -/
 abbrev gm (s : MachineState) (a : Nat) : Word := s.getMem (BitVec.ofNat 64 a)
-
 theorem out_sub {r₁ r₂ : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside r₁ s t) (hs : ∀ x ∈ r₁, ∃ y ∈ r₂, y.1 ≤ x.1 ∧ x.2 ≤ y.2) : MemEqOutside r₂ s t := fun a ha => h a fun x hx => by
   obtain ⟨y, hy, h1, h2⟩ := hs x hx
   have := ha y hy
   omega
-
-/-- Tree 3 can use all the bucket space. Lower searches stop before the cache. -/
 def clearHi (T : Tab) := if T.tip0 = 412 then srTabHi else 0x610000
-
-/-- What the caller gives. -/
 structure Pre (T : Tab) (s : MachineState) : Prop where
   sp : s.getReg .x2 = BitVec.ofNat 64 (T.F + 144)
   a0 : s.getReg .x10 = BitVec.ofNat 64 T.tb
@@ -36,9 +24,6 @@ structure Pre (T : Tab) (s : MachineState) : Prop where
   w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 127#64 else 0#64
   hi : T.F + 144 ≤ T.tb
   cleared : ∀ i, T.Nd i → T.lb i + 8 * 2 ^ T.bt i ≤ clearHi T
-
-/-! ### Twin marks -/
-
 theorem or_tbit (w : Word) : (w ||| tbit).toNat = if w.toNat / 2 ^ 48 % 2 = 1 then w.toNat else w.toNat + 2 ^ 48 := by
   have ht : tbit.toNat = 2 ^ 48 := rfl
   rw [BitVec.toNat_or, ht]
@@ -69,17 +54,11 @@ theorem or_tbit (w : Word) : (w ||| tbit).toNat = if w.toNat / 2 ^ 48 % 2 = 1 th
       · obtain ⟨m, hm⟩ : ∃ m, 48 = k + 1 + m := ⟨47 - k, by omega⟩
         rw [hm, pow_add, pow_succ, show w.toNat + 2 ^ k * 2 * 2 ^ m = w.toNat + 2 ^ k * (2 * 2 ^ m) by ring, Nat.add_mul_div_left _ _ (by positivity)]
         congr 1; simp only [eq_iff_iff]; omega
-
-/-- The last word of an entry after a mark. -/
 def LwM (es : List PEnt) (x : Nat) (w w' : Word) : Prop := w' = w ∨ w' = w ||| tbit ∧ Twin es x
-
 theorem LwM.f32 {es : List PEnt} {x : Nat} {w w' : Word} (h : LwM es x w w') : w'.toNat / 2 ^ 32 % 2 ^ 16 = w.toNat / 2 ^ 32 % 2 ^ 16 ∧ w'.toNat % 2 ^ 32 = w.toNat % 2 ^ 32 := by
   rcases h with rfl | ⟨rfl, -⟩
   · exact ⟨rfl, rfl⟩
   · rw [or_tbit]; split_ifs <;> omega
-
-/-! ### Twins -/
-
 theorem key_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb es) {x y : Nat} (hx : x < es.length) (hy : y < es.length) :
     keyAt s eb x = keyAt s eb y ↔ (es.getD x default).v = (es.getD y default).v := by
   obtain ⟨⟨a1, a2, a3⟩, -⟩ := h x hx
@@ -92,7 +71,6 @@ theorem key_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb 
     have q2 := (nodeLo1 (es.getD y default).v).isLt
     exact S2795.node_eq_of_parts (BitVec.eq_of_toNat_eq (by omega)) (BitVec.eq_of_toNat_eq (by omega)) (a3.trans b3.symm)
   · intro e; rw [e]
-
 theorem dup_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb es) {x : Nat} (hx : x < es.length) : Dup (keyAt s eb) es.length x ↔ Twin es x := by
   have gv : ∀ y (hy : y < es.length), (es.map PEnt.v)[y]'(by simpa using hy) = (es.getD y default).v := fun y hy => by rw [List.getElem_map, List.getD_eq_getElem _ _ hy]
   unfold Twin
@@ -112,7 +90,6 @@ theorem dup_iff {s : MachineState} {eb : Nat} {es : List PEnt} (h : EntsAt s eb 
     by_cases c : n = x
     · exact ⟨m, hm', by omega, (key_iff h hm' hx).2 e2.symm⟩
     · exact ⟨n, hn', c, (key_iff h hn' hx).2 e1.symm⟩
-
 theorem nodup_iff (es : List PEnt) : (es.map PEnt.v).Nodup ↔ ∀ x < es.length, ¬ Twin es x := by
   rw [List.nodup_iff_forall_not_duplicate]
   unfold Twin
@@ -124,9 +101,6 @@ theorem nodup_iff (es : List PEnt) : (es.map PEnt.v).Nodup ↔ ∀ x < es.length
     refine h x hx' ?_
     have : (es.getD x default).v = v := by rw [← e, List.getElem_map, List.getD_eq_getElem _ _ hx']
     rw [this]; exact List.duplicate_iff_two_le_count.1 c
-
-/-! ### At most `cap` usable entries -/
-
 theorem use_len (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) : ∀ (ps : List (Nat × Nat)) (es : List PEnt) (out : List Nat), PathInv (fun y : List PEnt × List Nat => y.2.length ≤ out.length + ps.length) (useP c k i l r F ps es out)
   | [], _, _ => le_rfl
   | p :: ps, es, out => by
@@ -134,7 +108,6 @@ theorem use_len (c : Ctx) (k i : Nat) (l r : PSt) (F : List PEnt) : ∀ (ps : Li
     split
     · exact PathInv.mono (use_len c k i l r F ps _ _) fun _ h => by simp only [List.length_append, List.length_cons, List.length_nil] at h ⊢; omega
     · exact PathInv.bind (path_triv _) fun e _ => PathInv.mono (use_len c k i l r F ps _ _) fun _ h => by simp only [List.length_append, List.length_cons, List.length_nil] at h ⊢; omega
-
 theorem batch_len (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) (st : PSt), Wf t st → PathInv (fun y : PSt × Nat × List Nat => y.2.2.length ≤ t.cap) (batchP c t k i st)
   | .tip r, k, i, .tip es, w => by
     rw [batchP]
@@ -151,13 +124,10 @@ theorem batch_len (c : Ctx) (plain : Signer.Plain c) : ∀ (t : Tr) (k i : Nat) 
     rw [List.length_nil, Nat.zero_add, List.length_take, Tr.cap]; omega
   | .tip _, _, _, .join .., w => w.elim
   | .join .., _, _, .tip _, w => w.elim
-
 variable {image : Image}
-
 theorem Amt.inv {s : MachineState} {α : Type} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q) (hP : PathInv P i) :
     Amt image s i K fun t a k m => Q t a k m ∧ P a :=
   (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, p⟩ _ => ⟨k, h0, h1, h2, h3, p⟩
-
 theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
   | .tip _, .tip _, h => h
   | .join .., .join .., h => by
@@ -167,42 +137,28 @@ theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
     simp only [tot, Tr.hardAt]; omega
   | .tip _, .join .., e => e.elim
   | .join .., .tip _, e => e.elim
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
-/-! ### Packed T3 search
-
-The physical child fields are one-based. Only the two value words participate
-in matching. Keep the logical states for pick, even when both headers have
-been rewritten by the sorter. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2769.Scheme
 open Packed
-
 variable {im : Image} {pc : Word} {m : Nat} {s : MachineState}
-
 private def asStored (tip : Bool) (a : PSt) := PSt.tip (a.es.mapIdx (record tip))
-
 private theorem stored_len (tip : Bool) (a : PSt) : (asStored tip a).es.length = a.es.length := by
   simp [asStored,PSt.es]
-
 private theorem stored_value (tip : Bool) (a : PSt) (j : Nat) :
     (asStored tip a).at' j = a.at' j := by
   change ((a.es.mapIdx (record tip)).getD j default).v = (a.es.getD j default).v
   by_cases hj : j < a.es.length
   · simp [List.getD_eq_getElem?_getD,hj,record]
   · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (Nat.le_of_not_gt hj)]
-
 theorem stored_pairs (m : Nat) (l r : PSt) (tl tr : Bool) (L R : List Nat) :
     pairsP m (.tip (l.es.mapIdx (record tl))) (.tip (r.es.mapIdx (record tr))) L R =
       pairsP m l r L R := by
   change pairsP m (asStored tl l) (asStored tr r) L R = _
   simp only [pairsP,stored_value]
-
 private theorem wf_value {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < a.es.length) :
     InMerkle (a.at' j) := by
   cases t <;> cases a
@@ -210,7 +166,6 @@ private theorem wf_value {t : Tr} {a : PSt} {j : Nat} (wf : Wf t a) (hj : j < a.
   · exact wf.elim
   · exact wf.elim
   · exact (wf.1 _ (getD_mem hj)).1
-
 private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s n cost t) :
     n ≤ cost := by
   induction run with
@@ -218,9 +173,6 @@ private theorem steps_bound {n cost : Nat} {t : MachineState} (run : Steps im s 
   | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
-
-/-- Root arguments after both usable lists have been built. The right
-array is reversed, the left links are in scan order. -/
 structure RootInputAt (pc : Word) (d : Plan) (m start : Nat) (l r : PSt)
     (L R : List Nat) (s : MachineState) : Prop where
   enter : s.pc = pc
@@ -253,7 +205,6 @@ structure RootInputAt (pc : Word) (d : Plan) (m start : Nat) (l r : PSt)
   links : Chain 32 s (d.entry 2) L
   upper : ∀ j ∈ L, fld 48 s (d.entry 2) j = 0
   clear : ∀ k < m, s.getMem (BitVec.ofNat 64 (d.bucket 1+8*k)) = 0
-
 def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
     (s t : MachineState) : Prop :=
   RegsPreserved [.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x28,.x29,.x30] s t ∧
@@ -263,7 +214,6 @@ def RootExit (pc : Word) (d : Plan) (m : Nat) (l r : PSt) (L R : List Nat)
   | none => t.pc = pc+268
   | some p => t.pc = pc+272 ∧ t.getReg .x12 = BitVec.ofNat 64 (p.1+1) ∧
       (t.getReg .x7).toNat = p.2+1
-
 theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
     {d : Plan} {start : Nat} {l r : PSt} {L R : List Nat} {tl tr : Tr}
     (a : RootInputAt pc d m start l r L R s)
@@ -284,19 +234,13 @@ theorem packed_root_run (hc : CodeAt im pc batchMatchCode)
   unfold asStored at res
   rw [stored_pairs] at res
   exact ⟨t,n,c,run,steps_bound run,price,regs,mem,data,res⟩
-
 abbrev Child := PSt × Nat × List Nat
-
 def fallback (c : Ctx) (m : Nat) (l r : Tr) (h : HalfP) :
     OracleComp HashSpec (Option (VT × VT)) := do
   let (a, _, L) ← batchP c l 8 0 h.l
   let (b, _, R) ← batchP c r 8 1 h.r
   pure ((pairsP m a b L R).head?.map fun p => (a.pick p.1, b.pick p.2))
-
 def rootCost (l r : Tr) := 53*r.cap+38*l.cap+5
-
-/-- Left and right subtree prices include their entry and return moves.
-The retained parent frame is carried into the final pick via keep. -/
 theorem batchRun (hc : CodeAt im pc batchMatchCode)
     {d : Plan} {start wl wr pick : Nat} {l r : Tr} {h : HalfP}
     (c : Ctx) (plain : Signer.Plain c)
@@ -334,9 +278,6 @@ theorem batchRun (hc : CodeAt im pc batchMatchCode)
   refine (Amt.steps (k1 := f+f') (K := 0) combined (steps_bound combined) le_rfl
     (Amt.pure ?_)).mono (by unfold rootCost; omega) (fun _ _ _ _ _ h => h)
   exact ⟨result,by omega⟩
-
-/-- The walk consumes the first queued pair before branching to its
-success handler. The saved tree contains only the remaining queue. -/
 structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
     (m n : Nat) (l r : Tr) (s u : MachineState) (h : HalfP) : Prop where
   rows : Descriptors d u ends
@@ -359,11 +300,7 @@ structure LazyReady (fill : Word) (d : Plan) (ends : List (List Node))
     | [] => u.pc = fill+576
     | p::_ => u.pc = fill+584 ∧ u.getReg .x24 = BitVec.ofNat 64 (p.1+1) ∧
         u.getReg .x25 = BitVec.ofNat 64 (p.2+1)
-
 set_option maxHeartbeats 450000 in
-/-- The caller of MsSpec3 supplies the second word of the hash packet.
-Instantiate the recursive walk at that tree and consume the first queue
-entry only after the root fill succeeds. -/
 theorem walk_for_tree (hc : CodeAt im pc walkCode) (treeNo : Nat) :
     ∀ (d : Plan) (ends : List (List Node)) (m n : Nat) (l r : Tr) (s : MachineState),
     htShape 3 = .join m n l r → d.Valid → Descriptors d s ends →
@@ -443,10 +380,6 @@ theorem walk_for_tree (hc : CodeAt im pc walkCode) (treeNo : Nat) :
       exact ⟨back (fixed.descriptors desc),fixed.regs _ (by decide),(fixed.regs _ (by decide)).trans x18,
         (fixed.regs _ (by decide)).trans x22,(fixed.regs _ (by decide)).trans x23,fixed.mem,
         next,ll,lr,el,er,by simpa using num,by omega,by simpa using pt,lx,rx⟩
-
-/-- Full-modulus T3 composition from the walk entry. Both fallback cases
-credit the entries already made by the walk against the subtree budget.
-The accepted path must complete the twin test and pick without a HASH. -/
 theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
     (walk : CodeAt im pc walkCode)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
@@ -500,8 +433,6 @@ theorem top_spec_tree (treeNo : Nat) {d : Plan} {ends : List (List Node)} {n K :
       refine (Amt.steps (k1 := k) (K := 0) run (steps_bound run) le_rfl
         (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ result => result)
       exact ⟨res,by omega⟩
-
-/-- The tree-zero instance used by keygen and the signer's initial search. -/
 theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
     (walk : CodeAt im pc walkCode)
     (shape : htShape 3 = .join m n l r) (valid : d.Valid)
@@ -525,26 +456,20 @@ theorem top_spec {d : Plan} {ends : List (List Node)} {n K : Nat} {l r : Tr}
       done t z ∧ calls ≤ l.hardAt+r.hardAt :=
   top_spec_tree 0 walk shape valid descs enter root row base hash radix tree z6 z7 init
     room done accept batch
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2769.Scheme
 open Packed
-
 variable {im : Image} {pc : Word} {s : MachineState}
-
 theorem stored_values (tip : Bool) (es : List PEnt) :
     (es.mapIdx (record tip)).map PEnt.v = es.map PEnt.v := by
   apply List.ext_getElem
   · simp
   · intros; simp [record]
-
 theorem stored_lone (tip : Bool) (es : List PEnt) (L : List Nat) :
     loneP (es.mapIdx (record tip)) L = loneP es L := by
   have eq (j : Nat) : ((es.mapIdx (record tip)).getD j default).v = (es.getD j default).v := by
@@ -552,9 +477,6 @@ theorem stored_lone (tip : Bool) (es : List PEnt) (L : List Nat) :
     · simp [List.getD_eq_getElem?_getD,hj,record]
     · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (Nat.le_of_not_gt hj)]
   simp only [loneP,stored_values,eq]
-
-/-- Sort and recover the usable indices of a logical batch result directly
-from the one-based records. Twin marks from earlier passes are permitted. -/
 theorem stored_sort_run (tip : Bool) {scan : Word} (sortCode : CodeAt im pc CODE_sort)
     (scanCode : CodeAt im scan batchUsableCode) {s : MachineState}
     {a c src out eb : Nat} {es : List PEnt} (L : List Nat)
@@ -608,9 +530,6 @@ theorem stored_sort_run (tip : Bool) {scan : Word} (sortCode : CodeAt im pc CODE
   have keep : loneP F L = loneP es L := stored_lone tip es L
   simp only [keep,len] at price head last' zero chain mem ix
   exact ⟨t,k,run,price,exit,flag',head,last',data,zero,chain,regs,mem,ix⟩
-
-/-- Building the right hash table changes only links. The two sets of
-child references remain readable by the final selection loop. -/
 theorem RootExit.data {d : Plan} {m start : Nat} {l r : PSt} {L R : List Nat} {t : MachineState}
     (input : RootInputAt pc d m start l r L R s) (out : RootExit pc d m l r L R s t) :
     EntsAt t (d.entry 2) (l.es.mapIdx (record false)) ∧
@@ -632,17 +551,12 @@ theorem RootExit.data {d : Plan} {m start : Nat} {l r : PSt} {L R : List Nat} {t
     obtain ⟨v0,v1,fields,_⟩ := out.2.2.1 j hj
     simp only [EntAt,Val,v0,v1,fields]
     exact h
-
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
-
-/-- Only the concrete return and the two selected heaps need to be checked
-by the exit code. The shape proof follows from the search path. -/
 def Selected (s : MachineState) (heap : Word) (ranges : List (Nat × Nat))
     (t : MachineState) (r : Option (VT × VT)) : Prop :=
   Ret s t callerClob ranges ∧ match r with
     | none => t.getReg .x10 = 0#64
     | some p => t.getReg .x10 = 1#64 ∧ VTAt t heap p.1 2 ∧ VTAt t heap p.2 3
-
 theorem search_run {ctx : Ctx} {tr : Tr} {height : Nat} {heap : Word} {ranges : List (Nat × Nat)}
     {m n K cyc : Nat} {l r : Tr}
     (plain : Signer.Plain ctx) (shape : tr = .join m n l r) (room : K ≤ cyc)
@@ -663,5 +577,4 @@ theorem search_run {ctx : Ctx} {tr : Tr} {height : Nat} {heap : Word} {ranges : 
   cases z with
   | none => exact ok
   | some p => exact ⟨ok.1,fit p rfl,ok.2.1,ok.2.2⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

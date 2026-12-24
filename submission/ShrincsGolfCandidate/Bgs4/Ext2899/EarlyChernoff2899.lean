@@ -4,46 +4,19 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 set_option debug.skipKernelTC true
-
-/-!
-# EXT-10 · From factorial moments to the second moment and the Chernoff tail (`EarlyChernoff2899.lean`)
-
-`FMHyp mx K Q q` is EXT-2's `AdaptiveEarlyHitBound` read on a `ProbComp` in `ℝ≥0∞`:
-`E[C(K, j)] ≤ C(Q, j)·q^j` for every `j`.
-
-* `ev_sq_le_of_FM`: `E[K²] ≤ Q·q + (Q·q)²`.
-* `ev_pow_le_of_FM`: `E[(1 + w)^K] ≤ (1 + w·q)^Q` for every `w` (the binomial MGF).
-* `tail_le_of_FM`: `Pr[N < K] ≤ (1 + w·q)^Q / (1 + w)^(N+1)` (Markov on the MGF).
-* `tail_cap_le`: with `w = 2⁻¹¹`, `Q·q ≤ 2^31` and the cap `N = 2^31 + 2^20`, `Pr[N < K] ≤ e^-255`.
-  Derivation (no Poisson heuristics): `(1 + wq)^Q ≤ e^{wQq} ≤ e^{2^20}` and
-  `(1 + w)^{N+1} ≥ e^{(N+1)(w − w²/2)}`, from `e^{w − w²/2} ≤ 1 + w` (Taylor bound `Real.exp_bound`, n = 3).
-  The exponent is `2^20 − (2^31 + 2^20 + 1)(2⁻¹¹ − 2⁻²³) = −255.875 + 2⁻¹¹ − 2⁻²³ ≤ −255`.
-  (`e^-256` does **not** follow from `Q·q ≤ 2^31` alone: the exact Poisson exponent is
-  `μ((1+δ)ln(1+δ) − δ) ≈ 256 − 1/24`. Carrying `p ≥ 2^-16.4` in `q = (2 − p)/2^97` would raise it to about 262;
-  that is not needed, since the closure only needs `τ ≪ 2^-127`.)
-* `exp_neg255_le`: `e^-255 ≤ 2^-367`.
--/
-
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
-
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (ev_const_mul ev_const)
 open scoped ENNReal
-
 set_option maxHeartbeats 1000000
-
-/-- EXT-2's interface `AdaptiveEarlyHitBound`, read on a `ProbComp` in `ℝ≥0∞`. -/
 def FMHyp {α : Type} (mx : ProbComp α) (K : α → ℕ) (Q : ℕ) (q : ℝ≥0∞) : Prop :=
   ∀ j, expectedValue mx (fun x => ((K x).choose j : ℝ≥0∞)) ≤ (Q.choose j : ℝ≥0∞) * q ^ j
-
 theorem sq_eq_add_two_choose : ∀ n : ℕ, n ^ 2 = n + 2 * n.choose 2
   | 0 => rfl
   | n + 1 => by
       have ih := sq_eq_add_two_choose n
       rw [Nat.choose_succ_succ, Nat.choose_one_right]
       nlinarith [ih]
-
-/-- **Second moment** from the first two factorial moments: `E[K²] ≤ Q·q + (Q·q)²`. -/
 theorem ev_sq_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) :
     expectedValue mx (fun x => (K x : ℝ≥0∞) ^ 2) ≤ (Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2 := by
@@ -63,7 +36,6 @@ theorem ev_sq_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ}
   calc 2 * ((Q.choose 2 : ℝ≥0∞) * q ^ 2) = (2 * (Q.choose 2 : ℝ≥0∞)) * q ^ 2 := by ring
     _ ≤ (Q : ℝ≥0∞) ^ 2 * q ^ 2 := mul_le_mul' hQ le_rfl
     _ = ((Q : ℝ≥0∞) * q) ^ 2 := by ring
-
 theorem one_add_pow_eq_tsum (w : ℝ≥0∞) (n : ℕ) :
     (1 + w) ^ n = ∑' j, (n.choose j : ℝ≥0∞) * w ^ j := by
   rw [tsum_eq_sum (s := Finset.range (n + 1))]
@@ -73,8 +45,6 @@ theorem one_add_pow_eq_tsum (w : ℝ≥0∞) (n : ℕ) :
   · intro j hj
     rw [Finset.mem_range, not_lt] at hj
     rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul]
-
-/-- **Binomial MGF**: `E[(1 + w)^K] ≤ (1 + w·q)^Q`. -/
 theorem ev_pow_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (w : ℝ≥0∞) :
     expectedValue mx (fun x => (1 + w) ^ K x) ≤ (1 + w * q) ^ Q := by
@@ -89,8 +59,6 @@ theorem ev_pow_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ
     _ = expectedValue mx (fun x => ((K x).choose j : ℝ≥0∞)) * w ^ j := by rw [expectedValue_def]
     _ ≤ ((Q.choose j : ℝ≥0∞) * q ^ j) * w ^ j := mul_le_mul' (h j) le_rfl
     _ = (Q.choose j : ℝ≥0∞) * (w * q) ^ j := by ring
-
-/-- **Markov on the MGF**: `Pr[N < K] ≤ (1 + w·q)^Q / (1 + w)^(N+1)`. -/
 theorem tail_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (w : ℝ≥0∞) (hw : w ≠ ⊤) (N : ℕ) :
     Pr[fun x => N < K x | mx] ≤ (1 + w * q) ^ Q / (1 + w) ^ (N + 1) := by
@@ -105,9 +73,6 @@ theorem tail_le_of_FM {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} 
   · rw [one_mul]
     exact pow_le_pow_right₀ le_self_add (by omega)
   · rw [zero_mul]; exact bot_le
-
-/-! ### The numbers at the cap `N = 2^31 + 2^20` -/
-
 theorem exp_w_le : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096 := by
   set x : ℝ := 1 / 4096 - (1 / 4096) ^ 2 / 2 with hx
   have hx0 : 0 ≤ x := by rw [hx]; norm_num
@@ -119,7 +84,6 @@ theorem exp_w_le : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096 := 
   rw [hx]
   norm_num
   linarith
-
 theorem exp_neg255_le : Real.exp (-255) ≤ 1 / 2 ^ 367 := by
   rw [le_div_iff₀ (by positivity), ← Real.rpow_natCast, Real.rpow_natCast]
   have h2 : (2 : ℝ) ^ 367 = Real.exp (367 * Real.log 2) := by
@@ -129,9 +93,6 @@ theorem exp_neg255_le : Real.exp (-255) ≤ 1 / 2 ^ 367 := by
   apply Real.exp_le_one_iff.mpr
   have := Real.log_two_lt_d9
   linarith
-
-/-- The cap arithmetic: `(1 + wq)^Q/(1 + w)^(N+1) ≤ e^-255` for `w = 1/2048`, `Q·q ≤ 2^31`,
-    `N = 2^31 + 2^20`. -/
 theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
     (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q / (1 + ENNReal.ofReal (1 / 4096)) ^ (2 ^ 34 + 2 ^ 22 + 1) ≤
       ENNReal.ofReal (Real.exp (-255)) := by
@@ -173,19 +134,14 @@ theorem cap_ratio_le (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr
         rw [hn]; push_cast; norm_num
-
-/-- **Chernoff tail at the cap.** With EXT-2's factorial moments at rate `q` and `Q·q ≤ 2^31`
-    (the design: `Q ≤ 2^127`, `q = (2 − p)/2^97`), `Pr[2^31 + 2^20 < K] ≤ e^-255 ≤ 2^-367`. -/
 theorem tail_cap_le {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 34) :
     Pr[fun x => 2 ^ 34 + 2 ^ 22 < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
   (tail_le_of_FM h (ENNReal.ofReal (1 / 4096)) ENNReal.ofReal_ne_top (2 ^ 34 + 2 ^ 22)).trans (cap_ratio_le Q q hq hQq)
-
 theorem ofReal_exp_neg255_le : ENNReal.ofReal (Real.exp (-255)) ≤ (2 ^ 367 : ℝ≥0∞)⁻¹ := by
   calc ENNReal.ofReal (Real.exp (-255)) ≤ ENNReal.ofReal (1 / 2 ^ 367) :=
         ENNReal.ofReal_le_ofReal exp_neg255_le
     _ = (2 ^ 367 : ℝ≥0∞)⁻¹ := by
         rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
           ENNReal.ofReal_ofNat]
-
 end ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail

@@ -3,24 +3,8 @@ import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.RedOverWots
 import Mathlib.Data.List.GetD
 set_option debug.skipKernelTC true
-
-/-!
-# The honest signer outputs circuit values (`RedSign.lean`)
-
-`leafWord h v w` is the counter and word that leaf `w` finds for the pair of
-the circuit. It depends on the leaf only, so a leaf opens one word, whatever the order of the messages.
-
-`eval_signLayerM`, `eval_signAttemptM`, `eval_signLoopM`, `signIdeal_circuit`: for every hash, key and message, a signature is the encoding
-of `sigVals`, which holds circuit values only, for the first digest whose four leaves all find a word.
--/
-
 namespace ShrincsGolfCandidate.S2795.Red
-
 open ShrincsGolf OracleComp ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
-
-/-! ### Counter search -/
-
-/-- Every word before the one that the search returns is skipped. -/
 theorem searchV_first {β : Type} {dec : BitVec 256 → Option β} {ok : β → Bool} {f : Nat → BitVec 256} {c : Nat} {v : β} : ∀ {fuel ctr k},
     searchV dec ok f fuel ctr k = some (c, v) → ∀ j, ctr ≤ j → j < c → ∀ u, dec (f j) = some u → ok u = false
   | 0, _, _, h => by cases h
@@ -41,77 +25,55 @@ theorem searchV_first {β : Type} {dec : BitVec 256 → Option β} {ok : β → 
         · rcases k with _ | k
           · cases h
           · exact searchV_first h j h1 h2 u hu
-
 theorem decodeHWots_ok {l : Nat} (hl : l < 4) {a : BitVec 256} {x : List Nat × Nat} (h : decodeHWots l a = some x) : WotsOK l x.1 := by
   simp only [decodeHWots] at h
   split_ifs at h
   obtain rfl := Option.some.inj h
   exact unrankWots_ok hl (Nat.mod_lt _ (by interval_cases l <;> decide))
-
 theorem decodeHWotsTarget_iff {l t : Nat} {a : BitVec 256} {ds : List Nat} : decodeHWotsTarget l t a = some ds ↔ decodeHWots l a = some (ds, t) := by
   unfold decodeHWotsTarget
   rcases decodeHWots l a with _ | ⟨v, c⟩
   · simp
   · by_cases hc : c = t <;> simp [hc]
-
 theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} (h : decodeHWotsTarget l t a = some ds) : WotsOK l ds :=
   decodeHWots_ok hl (decodeHWotsTarget_iff.1 h)
-
 theorem wotsOK_getD_le {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) : ds.getD c 0 ≤ htW l - 1 := by
   by_cases hc : c < ds.length
   · rw [List.getD_eq_getElem _ _ hc]; have := h.2.1 _ (List.getElem_mem hc); omega
   · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
-
-/-! ### One layer -/
-
-/-- Rows of the tree of leaf `w` below the root, and of the top tree. -/
 def rowsOf (v : CircuitVals) (w : WotsLeaf) : List (List Node) := (List.range (htHeight w.l.val)).map (htRow v w.l w.tree)
 def topRows (v : CircuitVals) : List (List Node) := (List.range 9).map (htRow v 3 ⟨0, by decide⟩)
-
-/-- **Counter and word of leaf `w`.** -/
 def leafWord (h : Hash) (v : CircuitVals) (w : WotsLeaf) : Option (Nat × List Nat) :=
   searchV (decodeHWotsTarget w.l.val (auth0CarryOf v w)) (skipOK w.l.val) (fun c => h (wotsQuery w c (msgPair v w).1 (msgPair v w).2))
     (htMaxCtr w.l.val) 0 SKIP_K
-
 theorem leafWord_spec {h : Hash} {v : CircuitVals} {w : WotsLeaf} {x : Nat × List Nat} (hx : leafWord h v w = some x) : x.1 < htMaxCtr w.l.val ∧
     decodeHWots w.l.val (h (wotsQuery w x.1 (msgPair v w).1 (msgPair v w).2)) = some (x.2, auth0CarryOf v w) ∧
     WotsOK w.l.val x.2 ∧ startsOf w.l.val x.2 ≤ START_MAX := by
   obtain ⟨n, hn, e, -, h2, h3, -⟩ := searchV_some hx
   exact ⟨by omega, decodeHWotsTarget_iff.1 h2, decodeHWotsTarget_ok w.l.isLt h2, of_decide_eq_true h3⟩
-
-/-- What the layer of leaf `w` adds to a signature, for counter and word `x`: circuit values only. -/
 def layerOut (v : CircuitVals) (w : WotsLeaf) (x : Nat × List Nat) : LayerOut :=
   ⟨x.1, (auth0Strip w.l.val (labelNode v (.inr (auth0Site w)))).1, openedAt v w.l w.tree w.leaf x.2, authPath (rowsOf v w) w.l.val w.leaf.val,
     if w.l.val = 3 then (0, 0) else topPair (rowsOf v w) w.l.val⟩
-
 theorem wotsLeafAt_three (p : HTPos) : wotsLeafAt 3 p = ⟨3, ⟨0, by decide⟩, p.lf3⟩ := by
   have e : (⟨htTree 3 p.nat, htTree_lt (by decide) p.nat_lt⟩ : TreeN 3) = ⟨0, by decide⟩ := by
     have := htTree_lt (l := 3) (by decide) p.nat_lt
     apply Fin.ext; change htTree 3 p.nat < 1 at this; dsimp only; omega
   unfold wotsLeafAt
   exact congrArg (fun t : TreeN 3 => (⟨3, t, p.lf3⟩ : WotsLeaf)) e
-
 theorem rowsOf_three (v : CircuitVals) (p : HTPos) : rowsOf v (wotsLeafAt 3 p) = topRows v := by rw [wotsLeafAt_three]; rfl
-
-/-- The next leaf signs the top pair of this tree. -/
 theorem layerOut_top (v : CircuitVals) (p : HTPos) {l : Nat} (hl : l < 3) (x : Nat × List Nat) :
     (layerOut v (wotsLeafAt ⟨l, by omega⟩ p) x).top = msgPair v (wotsLeafAt ⟨l + 1, by omega⟩ p) := by
   rw [msgPair_succ p l hl]
   unfold layerOut
   rw [if_neg (by change ¬ l = 3; omega)]
   exact topPair_rows _ _
-
-/-- All chain starts and guard starts are the ones that the scheme derives from `sk`. -/
 structure Starts (h : Hash) (sk : BitVec 128) (v : CircuitVals) : Prop where
   tree : ∀ l tree, TreeStarts h sk v l tree
   guard : ∀ pos, GuardStarts h sk v pos
-
 theorem starts_honestVals (h : Hash) (sk : BitVec 128) : Starts h sk (honestVals h sk) := ⟨fun _ _ _ _ => rfl, fun _ _ _ => rfl⟩
-
 section
 variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
 include ha
-
 theorem eval_signLayer_three (sk : BitVec 128) (p : HTPos) (hst : Starts h sk v) :
     evalWithAnswerFn h (signLayerM sk (topRows v) p 3 (msgPair v (wotsLeafAt 3 p))) =
       (leafWord h v (wotsLeafAt 3 p)).map (layerOut v (wotsLeafAt 3 p)) := by
@@ -147,7 +109,6 @@ theorem eval_signLayer_three (sk : BitVec 128) (p : HTPos) (hst : Starts h sk v)
   rw [← h0, if_pos (show (wotsLeafAt 3 p).l.val = 3 from rfl)]
   change _ = some (⟨x.1, (auth0Strip 3 ((authPath (rowsOf v (wotsLeafAt 3 p)) 3 (p.leafAt 3)).getD 0 0)).1, _, authPath (rowsOf v (wotsLeafAt 3 p)) 3 (p.leafAt 3), (0, 0)⟩ : LayerOut)
   rw [rowsOf_three]
-
 theorem eval_signLayer_low (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos) (l : Fin 4) (hl : l.val < 3) (hst : Starts h sk v) :
     evalWithAnswerFn h (signLayerM sk lv3 p l.val (msgPair v (wotsLeafAt l p))) = (leafWord h v (wotsLeafAt l p)).map (layerOut v (wotsLeafAt l p)) := by
   have hf := HTPos.leafAt_lt p l.isLt
@@ -196,22 +157,15 @@ theorem eval_signLayer_low (sk : BitVec 128) (lv3 : List (List Node)) (p : HTPos
   unfold openedVal
   rw [dif_pos hf]
   rfl
-
-/-- **One layer**: the circuit's values at the word of the leaf, or failure if the leaf finds no word. -/
 theorem eval_signLayerM (sk : BitVec 128) (p : HTPos) (l : Fin 4) (hst : Starts h sk v) :
     evalWithAnswerFn h (signLayerM sk (topRows v) p l.val (msgPair v (wotsLeafAt l p))) = (leafWord h v (wotsLeafAt l p)).map (layerOut v (wotsLeafAt l p)) := by
   by_cases hl : l.val < 3
   · exact eval_signLayer_low ha sk _ p l hl hst
   · obtain rfl : l = 3 := Fin.ext (by have := l.isLt; change l.val = 3; omega)
     exact eval_signLayer_three ha sk p hst
-
-/-! ### One attempt -/
-
 omit ha in
-/-- Counters and words of the four leaves on the route of `p`, if all four find one. -/
 def routeWords (h : Hash) (v : CircuitVals) (p : HTPos) : Option (Fin 4 → Nat × List Nat) :=
   if hw : ∀ l, (leafWord h v (wotsLeafAt l p)).isSome then some fun l => (leafWord h v (wotsLeafAt l p)).get (hw l) else none
-
 omit ha in
 theorem routeWords_iff {p : HTPos} {x : Fin 4 → Nat × List Nat} : routeWords h v p = some x ↔ ∀ l, leafWord h v (wotsLeafAt l p) = some (x l) := by
   unfold routeWords
@@ -222,7 +176,6 @@ theorem routeWords_iff {p : HTPos} {x : Fin 4 → Nat × List Nat} : routeWords 
   · intro e
     rw [dif_pos fun l => by rw [e l]; rfl]
     congr 1; funext l; exact Option.some.inj ((Option.some_get _).trans (e l))
-
 omit ha in
 theorem routeWords_none {p : HTPos} : routeWords h v p = none ↔ ∃ l, leafWord h v (wotsLeafAt l p) = none := by
   unfold routeWords
@@ -231,24 +184,18 @@ theorem routeWords_none {p : HTPos} : routeWords h v p = none ↔ ∃ l, leafWor
   · refine ⟨fun _ => ?_, fun _ => rfl⟩
     obtain ⟨l, hl⟩ := not_forall.1 hw
     exact ⟨l, Option.not_isSome_iff_eq_none.1 hl⟩
-
 omit ha in
-/-- Few-time part of a signature: edges and path. -/
 def ftsEdges (v : CircuitVals) (gd : GoodDigest) : List Node :=
   (List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut v (posFin gd.pos) r (gd.owner r) (gd.ch.leaf r) (gd.ch.digits r))
 omit ha in
 def ftsPath (v : CircuitVals) (gd : GoodDigest) : List Node := (List.range gd.pos.uLog).map fun j => ownerVal v (posFin gd.pos) j (gd.owner 0 / 2 ^ j ^^^ 1)
-
 omit ha in
-/-- **Signature of the digest `gd` with salt `r` and the counters and words `x`: circuit values only.** -/
 def sigVals (v : CircuitVals) (r : RVal) (gd : GoodDigest) (x : Fin 4 → Nat × List Nat) : ParsedSig :=
   mkSig r (topSib (topRows v) gd.pos.lf3.val) (guardVal v (posFin gd.pos) (gd.owner 14) (gd.ch.leaf 14) (19 - (gd.ch.digits 14).getD 2 0))
     (fun l => [layerOut v (wotsLeafAt 0 gd.pos) (x 0), layerOut v (wotsLeafAt 1 gd.pos) (x 1), layerOut v (wotsLeafAt 2 gd.pos) (x 2),
       layerOut v (wotsLeafAt 3 gd.pos) (x 3)].getD l (layerOut v (wotsLeafAt 3 gd.pos) (x 3)))
     (ftsEdges v gd) (ftsPath v gd)
-
 omit ha in
-/-- Result of one attempt, from the words `W` of the leaves: all four counters and words, or the first layer that fails. -/
 def attemptV (W : WotsLeaf → Option (Nat × List Nat)) (p : HTPos) : Nat ⊕ (Fin 4 → Nat × List Nat) :=
   match W (wotsLeafAt 0 p) with
   | none => .inl 0
@@ -259,7 +206,6 @@ def attemptV (W : WotsLeaf → Option (Nat × List Nat)) (p : HTPos) : Nat ⊕ (
       | some x2 => match W (wotsLeafAt 3 p) with
         | none => .inl 3
         | some x3 => .inr ![x0, x1, x2, x3]
-
 omit ha in
 theorem attemptV_spec (W : WotsLeaf → Option (Nat × List Nat)) (p : HTPos) :
     (∃ x, attemptV W p = .inr x ∧ ∀ l, W (wotsLeafAt l p) = some (x l)) ∨ ∃ l : Fin 4, attemptV W p = .inl l.val ∧ W (wotsLeafAt l p) = none := by
@@ -275,8 +221,6 @@ theorem attemptV_spec (W : WotsLeaf → Option (Nat × List Nat)) (p : HTPos) :
   refine .inl ⟨_, rfl, fun l => ?_⟩
   fin_cases l
   exacts [e0, e1, e2, e3]
-
-/-- **One attempt, exactly.** -/
 theorem eval_signAttempt_eq (sk : BitVec 128) (r : RVal) (gd : GoodDigest) (hst : Starts h sk v) :
     evalWithAnswerFn h (signAttemptM sk (topRows v) r gd) = (attemptV (leafWord h v) gd.pos).map id fun x => encodeSig (sigVals v r gd x) := by
   have hL := fun l => eval_signLayerM ha sk gd.pos l hst
@@ -302,8 +246,6 @@ theorem eval_signAttempt_eq (sk : BitVec 128) (r : RVal) (gd : GoodDigest) (hst 
   rw [evalWithAnswerFn_bind, show (layerOut v (wotsLeafAt 2 gd.pos) x2).top = msgPair v (wotsLeafAt 3 gd.pos) from layerOut_top v gd.pos (l := 2) (by decide) x2]
   rw [show evalWithAnswerFn h (signLayerM sk (topRows v) gd.pos 3 _) = _ from h3]
   rcases leafWord h v (wotsLeafAt 3 gd.pos) with _ | x3 <;> rfl
-
-/-- **One attempt**: the signature if all four leaves find a word, else a layer whose leaf finds none. -/
 theorem eval_signAttemptM (sk : BitVec 128) (r : RVal) (gd : GoodDigest) (hst : Starts h sk v) :
     (∃ x, routeWords h v gd.pos = some x ∧ evalWithAnswerFn h (signAttemptM sk (topRows v) r gd) = .inr (encodeSig (sigVals v r gd x))) ∨
     ∃ l : Fin 4, leafWord h v (wotsLeafAt l gd.pos) = none ∧ evalWithAnswerFn h (signAttemptM sk (topRows v) r gd) = .inl l.val := by
@@ -311,23 +253,15 @@ theorem eval_signAttemptM (sk : BitVec 128) (r : RVal) (gd : GoodDigest) (hst : 
   rcases attemptV_spec (leafWord h v) gd.pos with ⟨x, e, hx⟩ | ⟨l, e, hl⟩
   · exact .inl ⟨x, routeWords_iff.2 hx, by rw [e]; rfl⟩
   · exact .inr ⟨l, hl, by rw [e]; rfl⟩
-
-/-! ### All attempts -/
-
 omit ha in
-/-- Digest of trial `i`. -/
 def trialDigest (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Option GoodDigest :=
   decodeHMsgTarget (l3CarryOf v) (h (wireHMsg (rAt r0 i) msg))
-
 omit ha in
-/-- Trial `i` gives the signature `sig`. -/
 def TrialOk (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) (sig : Sig) : Prop :=
   ∃ gd x, trialDigest h v r0 msg i = some gd ∧ routeWords h v gd.pos = some x ∧ sig = encodeSig (sigVals v (rAt r0 i) gd x)
 omit ha in
-/-- Trial `i` gives no digest, or a digest with a leaf that finds no word. -/
 def TrialBad (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Prop :=
   ∀ gd, trialDigest h v r0 msg i = some gd → routeWords h v gd.pos = none
-
 omit ha in
 theorem trialOk_or_bad (r0 : RVal) (msg : Message) (i : Nat) : (∃ sig, TrialOk h v r0 msg i sig) ∨ TrialBad h v r0 msg i := by
   rcases hd : trialDigest h v r0 msg i with _ | gd
@@ -335,18 +269,14 @@ theorem trialOk_or_bad (r0 : RVal) (msg : Message) (i : Nat) : (∃ sig, TrialOk
   · rcases hx : routeWords h v gd.pos with _ | x
     · exact .inr fun gd' e => by rw [hd] at e; rw [← Option.some.inj e]; exact hx
     · exact .inl ⟨_, gd, x, hd, hx, rfl⟩
-
 omit ha in
 theorem trialOk_not_bad {r0 : RVal} {msg : Message} {i : Nat} {sig : Sig} (a : TrialOk h v r0 msg i sig) : ¬ TrialBad h v r0 msg i := by
   obtain ⟨gd, x, hd, hx, -⟩ := a
   intro b; rw [b gd hd] at hx; cases hx
-
 omit ha in
-/-- The lists of failed leaves are right. -/
 structure BadOk (h : Hash) (v : CircuitVals) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   three : ∀ p : HTPos, p.lf3.val ∈ bad3 → leafWord h v (wotsLeafAt 3 p) = none
   two : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → leafWord h v (wotsLeafAt 2 p) = none
-
 omit ha in
 theorem wotsLeafAt_three_congr {p q : HTPos} (e : p.lf3.val = q.lf3.val) : wotsLeafAt 3 p = wotsLeafAt 3 q := by
   rw [wotsLeafAt_three, wotsLeafAt_three, Fin.ext e]
@@ -357,24 +287,18 @@ theorem wotsLeafAt_two_congr {p q : HTPos} (e3 : p.lf3.val = q.lf3.val) (e2 : p.
   have : htTree 2 p.nat = htTree 2 q.nat := by rw [ht, ht, e3]
   unfold wotsLeafAt
   exact congrArg₂ (fun (t : TreeN 2) (f : Fin (htN 2)) => (⟨2, t, f⟩ : WotsLeaf)) (Fin.ext this) (Fin.ext e2)
-
 omit ha in
 theorem decodeHMsgTarget_congr {f g : Nat → Nat} (e : ∀ lf < htN 3, f lf = g lf) (a : BitVec 256) : decodeHMsgTarget f a = decodeHMsgTarget g a := by
   unfold decodeHMsgTarget
   rcases decodeHMsg a with _ | ⟨gd, c⟩
   · rfl
   · dsimp only; rw [e _ gd.pos.lf3.isLt]
-
 omit ha in
-/-- Result of the trials `[a, a + n)` after `rej` failed attempts: the first good trial; or nothing, and then every trial is bad or more than
-`REJ_CAP` attempts failed. -/
 structure LoopRes (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (a n rej : Nat) (o : Option Sig) : Prop where
   ofSome : ∀ sig, o = some sig → ∃ i, a ≤ i ∧ i < a + n ∧ TrialOk h v r0 msg i sig ∧ ∀ j, a ≤ j → j < i → TrialBad h v r0 msg j
   ofNone : o = none → (∀ j, a ≤ j → j < a + n → TrialBad h v r0 msg j) ∨
     ∃ S : Finset Nat, REJ_CAP < rej + S.card ∧ ∀ j ∈ S, a ≤ j ∧ j < a + n ∧ TrialBad h v r0 msg j ∧ (trialDigest h v r0 msg j).isSome
-
 omit ha in
-/-- A bad trial, then the rest. -/
 theorem LoopRes.step {r0 : RVal} {msg : Message} {a n rej rej' : Nat} (ht : TrialBad h v r0 msg a)
     (hr : rej' ≤ rej + if (trialDigest h v r0 msg a).isSome then 1 else 0) {o : Option Sig} (H : LoopRes h v r0 msg (a + 1) n rej' o) :
     LoopRes h v r0 msg a (n + 1) rej o := by
@@ -400,8 +324,6 @@ theorem LoopRes.step {r0 : RVal} {msg : Message} {a n rej rej' : Nat} (ht : Tria
     rcases Nat.eq_or_lt_of_le a with rfl | a
     · exact ht
     · exact h4 j a b
-
-/-- **All attempts.** -/
 theorem eval_signLoopM (sk : BitVec 128) (msg : Message) (r0 : RVal) (hst : Starts h sk v) : ∀ fuel trial rej bad3 bad2, BadOk h v bad3 bad2 →
     LoopRes h v r0 msg trial fuel rej (evalWithAnswerFn h (signLoopM sk msg (topRows v) r0 fuel trial rej bad3 bad2))
   | 0, trial, _, _, _, _ => ⟨fun _ e => (nomatch (show none = some _ from e)), fun _ => .inl fun j _ _ => by omega⟩
@@ -450,10 +372,7 @@ theorem eval_signLoopM (sk : BitVec 128) (msg : Message) (r0 : RVal) (hst : Star
               rw [wotsLeafAt_two_congr (congrArg Prod.fst hp) (congrArg Prod.snd hp)]; exact hl
             · exact hb.two p hp
           · exact hb.two p hp
-
-/-- Salt that the signer starts from. -/
 def saltOf (h : Hash) (sk : SecretKey) (msg : Message) : RVal := rOfAns (h (wirePrfMsg (skPrfOf sk) msg))
-
 theorem eval_signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     evalWithAnswerFn h (signWithFuel fuel sk msg) =
       evalWithAnswerFn h (signLoopM (skSeedOf sk) msg (topRows v) (saltOf h sk msg) fuel 0 0 [] []) := by
@@ -462,25 +381,18 @@ theorem eval_signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : S
     hQuery (wirePrfMsg (skPrfOf sk) msg) >>= fun a => signLoopM (skSeedOf sk) msg t.1 (rOfAns a) fuel 0 0 [] [] := rfl
   rw [hs, evalWithAnswerFn_bind, ht, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
   rfl
-
-/-- **The signer on any hash that agrees with the circuit `v`.** -/
 theorem eval_signWithFuel_res (fuel : Nat) (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     LoopRes h v (saltOf h sk msg) msg 0 fuel 0 (evalWithAnswerFn h (signWithFuel fuel sk msg)) := by
   rw [eval_signWithFuel ha fuel sk msg hst]
   exact eval_signLoopM ha (skSeedOf sk) msg (saltOf h sk msg) hst fuel 0 0 [] [] ⟨fun _ hp => (nomatch hp), fun _ hp => (nomatch hp)⟩
-
 theorem eval_signIdeal (sk : SecretKey) (msg : Message) (hst : Starts h (skSeedOf sk) v) :
     LoopRes h v (saltOf h sk msg) msg 0 M_FTS 0 (evalWithAnswerFn h (signIdeal sk msg)) := by
   unfold signIdeal; exact eval_signWithFuel_res ha M_FTS sk msg hst
-
 end
-
-/-- **For every hash, key and message, a signature holds the values of the honest circuit** for the first good trial. -/
 theorem signIdeal_circuit (h : Hash) (sk : SecretKey) (msg : Message) {sig : Sig} (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) :
     ∃ i < M_FTS, TrialOk h (honestVals h (skSeedOf sk)) (saltOf h sk msg) msg i sig ∧
       ∀ j < i, TrialBad h (honestVals h (skSeedOf sk)) (saltOf h sk msg) msg j := by
   have e := eval_signIdeal (circuitOf_agrees h _ _) sk msg (starts_honestVals h (skSeedOf sk))
   obtain ⟨i, -, h2, h3, h4⟩ := e.ofSome sig hs
   exact ⟨i, by omega, h3, fun j hj => h4 j (Nat.zero_le _) hj⟩
-
 end ShrincsGolfCandidate.S2795.Red

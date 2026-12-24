@@ -102,7 +102,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 15400 + 4*(children.length+tail.length) := by
+    p.image.byteSize = 16120 + 4*(children.length+tail.length) := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -205,29 +205,13 @@ theorem after_release : AfterRelease p base := by
     exact out _ rfl
   · cases o <;> simp [status]
 
-theorem simulate (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) {imgs : Program → Image} (image : imgs .sign = p.image)
+theorem simulate (_embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) {imgs : Program → Image} (image : imgs .sign = p.image)
     (release : At p.image base) (runs : Sr.TopE.Select.Runs p.image 0x3488 0x39cc 0xfa0000) :
     Simulation imgs := by
   intro sk msg
   let sub := Top.sub69 layout69 imgs
   have pick : Sr.TopE.Select.Children p.image 0x3488 0xfa0000 := Sr.TopE.Select.signer_children (p.link h).children runs
-  have hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode) := by
-    have hsub := CodeAt.sub embeddedAt 146 27 (by rw [DpBoot.embedded_length])
-    have hdrop : (DpBoot.embedded.drop 146).take 27 = Lz.lzLoopCode ++ LzSg.retCode := by
-      have hs1 : LzSg.s1Code.length = 6 := rfl
-      have hs2 : LzSg.s2Code.length = 3 := rfl
-      have hl : (Lz.lzLoopCode ++ LzSg.retCode).length = 27 := rfl
-      have h0 : DpBoot.synthCode.drop 146 = [] :=
-        List.drop_eq_nil_of_le (by rw [DpBoot.synth_length]; omega)
-      have h1 : LzSg.s1Code.drop 9 = [] := List.drop_eq_nil_of_le (by rw [hs1]; omega)
-      have h2 : LzSg.s2Code.drop 3 = [] := List.drop_eq_nil_of_le (by rw [hs2])
-      rw [DpBoot.embedded, List.drop_append, h0, List.nil_append, DpBoot.synth_length,
-        show 146 - 137 = 9 from rfl, LzSg.stage, List.drop_append, h1, List.nil_append, hs1,
-        show 9 - 6 = 3 from rfl, List.drop_append, h2, List.nil_append, hs2,
-        show 3 - 3 = 0 from rfl, List.drop_zero, List.take_of_length_le (by rw [hl])]
-    have hpc : (0x5144 : Word) + BitVec.ofNat 64 (4 * 146) = 0x538c#64 := by decide
-    rwa [hpc, hdrop] at hsub
-  have tree := Release.start_run h release hlz (sub := sub) rfl image pick sk msg
+  have tree := Release.start_run h release (sub := sub) rfl image pick sk msg
   have sim : ExecSim (signHalt p.image 0)
       (execute p.image CYCLE_LIMIT (initialState sub .sign (sk,msg)))
       (Bud.pairedIdeal searchP (Bud.againU fullUP) sk msg) := by
@@ -275,7 +259,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 24624 + 4*(children.length+rest.length) := by
+    p.image.byteSize = 25344 + 4*(children.length+rest.length) := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -413,8 +397,9 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882) :
   · rw [size,limit]
 
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882) :
-    (parts gap tail fOpen).image.byteSize = 32144 := by
-  rw [(parts gap tail fOpen).byteSize (parts_fit len limit), parts_length len, limit]
+    (parts gap tail fOpen).image.byteSize = 32864 := by
+  have hf := parts_fit (fOpen := fOpen) len limit
+  rw [(parts gap tail fOpen).byteSize hf, hf.words]
 
 /-- The 52-word batch hole of the lower image starts at 0x1c48; its prefix is `fOpen`. -/
 theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length ≤ 52) :
@@ -1837,7 +1822,7 @@ theorem tail_length : b.tail.length = 459 + packCode.length := by
 theorem limit : b.tail.length = 882 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 32144 :=
+theorem size : b.parts.image.byteSize = 32864 :=
   Signer.parts_size b.length b.limit
 
 structure Proofs : Prop where

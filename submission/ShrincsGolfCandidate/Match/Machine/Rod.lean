@@ -158,22 +158,22 @@ private theorem fold_image (image : Image) (msg : Message) (pk : PublicKey) (sig
       loadedVerify (dataBase image) image.data msg pk sig := rfl
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
-    initialState vfSub .verify (msg, pk, sig) = loadedVerify vfDiskBase verifyDisk msg pk sig :=
+    initialState vfSub .verify (msg, pk, sig) = loadedVerify packedBase verifyDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 2960)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
-    let s := loadedVerify vfDiskBase data msg pk sig
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 vfDiskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt data vfDiskBase s ∧
-      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < vfDiskBase → s.getMem a = 0 := by
+    let s := loadedVerify packedBase data msg pk sig
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 packedBase ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt data packedBase s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < packedBase → s.getMem a = 0 := by
   unfold loadedVerify
-  set d := RodInit.dataSt vfDiskBase data with hd
+  set d := RodInit.dataSt packedBase data with hd
   set s1 := d.writeBytesAsWords 48#64 (bytes msg) with h1
   set s2 := s1.writeBytesAsWords 32#64 (bytes pk) with h2
   let s3 := s2.writeBytesAsWords 80#64 (bytes sig)
-  let s := s3.setReg .x2 (BitVec.ofNat 64 vfDiskBase)
+  let s := s3.setReg .x2 (BitVec.ofNat 64 packedBase)
   have mem : ∀ a, s.getMem a = s3.getMem a := fun _ => rfl
   have memSig (a : Word) (h : a.toNat < 80 ∨ 2833 ≤ a.toNat) : s3.getMem a = s2.getMem a :=
     RodInit.load_ne s2 80 2753 _ _ (RodInit.len_bytes sig) (by decide) h
@@ -182,7 +182,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
   have memMsg (a : Word) (h : 80 ≤ a.toNat) : s1.getMem a = d.getMem a :=
     RodInit.load_ne d 48 32 _ _ (RodInit.len_bytes msg) (by decide) (.inr h)
   change s.pc = _ ∧ s.getReg .x2 = _ ∧ PkInMem s pk ∧ MsgInMem s msg ∧
-    readBuffer s 80 2753 = sig ∧ DataAt data vfDiskBase s ∧ _
+    readBuffer s 80 2753 = sig ∧ DataAt data packedBase s ∧ _
   refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩
   · simp only [s, s3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]
     rfl
@@ -194,24 +194,24 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 1552)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 1552 := hlen ▸ hi
-    have addr : (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat = vfDiskBase + 8 * i :=
-      bv_ofNat_toNat_of_lt (by unfold vfDiskBase; omega)
-    have hb : 2833 ≤ (BitVec.ofNat 64 (vfDiskBase + 8 * i)).toNat := by rw [addr]; unfold vfDiskBase; omega
+    have hindex : 8 * i < 2960 := hlen ▸ hi
+    have addr : (BitVec.ofNat 64 (packedBase + 8 * i)).toNat = packedBase + 8 * i :=
+      bv_ofNat_toNat_of_lt (by unfold packedBase; omega)
+    have hb : 2833 ≤ (BitVec.ofNat 64 (packedBase + 8 * i)).toNat := by rw [addr]; unfold packedBase; omega
     rw [mem, memSig _ (.inr hb), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.load_word data i vfDiskBase initialMachine (by rw [hlen]; decide) hi
+    exact RodInit.load_word data i packedBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero vfDiskBase 1552 _ _ hlen (by decide) hb
+    exact RodInit.data_zero packedBase 2960 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
-/-- The packed verifier payload and inputs at startup. -/
+/-- The packed verifier tables and inputs at startup. -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 vfDiskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt verifyDisk vfDiskBase s ∧
-      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < vfDiskBase → s.getMem a = 0 :=
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 packedBase ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt verifyDisk packedBase s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < packedBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
 private def entryCode : List (BitVec 32) := [0x0d9010ef#32]

@@ -1,6 +1,5 @@
 -- Modified 2026-12-18 by Kasimir. Only the paired controller and its generic frame helpers remain.
 -- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
--- implementation with explicit machine states and instruction bounds.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
@@ -9,11 +8,7 @@ import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.DigCw
 set_option debug.skipKernelTC true
-
-/-! # F rounds and per-owner weighted rank lookup in the signer -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -21,15 +16,10 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
-/-! ### Frames -/
-
 theorem getMem_frame {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {n : Nat} (hn : n < 2 ^ 64)
     (hd : ∀ r ∈ rs, n < r.1 ∨ r.2 ≤ n) : t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) :=
   h _ (by rw [bv_ofNat_toNat_of_lt hn]; exact hd)
-
 theorem node_frame {rs : List (Nat × Nat)} {s t : MachineState} {nd : Node} (h : MemEqOutside rs s t) {n : Nat} (hn : n + 16 < 2 ^ 64)
     (hd : ∀ r ∈ rs, n + 16 < r.1 ∨ r.2 ≤ n) (hs : NodeAt s (BitVec.ofNat 64 n) nd) : NodeAt t (BitVec.ofNat 64 n) nd := by
   have e : ∀ k, BitVec.ofNat 64 n + BitVec.ofNat 64 k = BitVec.ofNat 64 (n + k) := fun k => bv_ofNat_add n k
@@ -38,38 +28,26 @@ theorem node_frame {rs : List (Nat × Nat)} {s t : MachineState} {nd : Node} (h 
   refine ⟨(q 0 (by omega)).trans hs.1, ?_, ?_⟩
   · have := hs.2.1; rw [e 8] at this ⊢; exact (q 8 (by omega)).trans this
   · have := hs.2.2; rw [e 16] at this ⊢; exact (q 16 (by omega)).trans this
-
 theorem frame_of_eq {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) : MemEqOutside [] s t := fun a _ => h a
-
 theorem frame_sub {r₁ r₂ : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside r₁ s t)
     (hs : ∀ n : Nat, (∀ r ∈ r₂, n < r.1 ∨ r.2 ≤ n) → ∀ r ∈ r₁, n < r.1 ∨ r.2 ≤ n) : MemEqOutside r₂ s t := fun a ha => h a (hs _ ha)
-
 theorem cost_add {a b : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h₁ : Cost a K₁ B₁) (h₂ : Cost b K₂ B₂) : Cost (a.add b) (K₁ + K₂) (B₁ + B₂) := by
   simp only [Cost, ExecCost.add, Nat.mul_add] at *; omega
 theorem cost_steps {k y K : Nat} (h : y ≤ K) : Cost ⟨k, y, 0, 0⟩ K 0 := by simp only [Cost]; omega
 theorem cost_mono {c : ExecCost} {K₁ K₂ B₁ B₂ : Nat} (h : Cost c K₁ B₁) (hK : K₁ ≤ K₂) (hB : B₁ ≤ B₂) : Cost c K₂ B₂ := by
   simp only [Cost] at *; omega
-
-/-! ### Constants of the rounds -/
-
-/-- 1 in the round that also writes the guard slot. -/
 def gSlot (r : Nat) : Nat := if r = 14 then 1 else 0
-/-- Edge slots of the first `n` rounds. -/
 def eEnd : Nat → Nat
   | 0 => 0
   | r + 1 => ftsEdgeOff r + roundL r
 theorem eEnd_eq : ∀ r < 15, eEnd r = ftsEdgeOff r := by decide
 theorem eEnd_le : ∀ r < 16, eEnd r ≤ 46 := by decide
 theorem eEnd_succ (r : Nat) (h : r < 15) : eEnd (r + 1) = eEnd r + roundL r := by rw [eEnd_eq r h]; rfl
-
 theorem uLog_mem (p : HTPos) : p.uLog = 4 ∨ p.uLog = 5 ∨ p.uLog = 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
-
-/-- At most this many owners in round `r`. -/
 def nCap (r : Nat) : Nat := if r = 0 then 64 else 512
 theorem nOwners_cap (p : HTPos) (r : Nat) : nOwners p.U r ≤ nCap r ∧ 0 < nOwners p.U r := by
   unfold nOwners nCap HTPos.U
   rcases uLog_mem p with h | h | h <;> rw [h] <;> split_ifs <;> decide
-
 theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwners gd.pos.U r := by
   have hU : gd.pos.U = 16 ∨ gd.pos.U = 32 ∨ gd.pos.U = 64 := by unfold HTPos.U; rcases uLog_mem gd.pos with h | h | h <;> rw [h] <;> decide
   obtain ⟨h0, h1, h2⟩ := CodeW.Mean.owner_lt hU gd.ch
@@ -78,10 +56,7 @@ theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwne
   · simpa using h0
   · rw [if_neg (by omega), if_pos rfl]; exact lt_min h1 (h2 1)
   · rw [if_neg (by omega), if_neg (by omega)]; exact h2 _
-
-
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP
-
 -- 2026-12-18, Kasimir. Point the signer at the two paired books and
 -- dispatch all 15 rounds to the shared nine-bit lookup. Based on
 -- FtsSignBase in PR 1008, 95b69c39d6fd.
@@ -99,20 +74,13 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
 open Survive (roundCap RO_F_ROUNDS RO_F_R1_SYN RO_F_R1_SYN_CAP)
-
 set_option maxHeartbeats 1000000
 abbrev W := BitVec.ofNat 64
 def ownerShift (r : Nat) := if r = 0 then 9 else 6
 def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def splitAtOwner (U r : Nat) := if r = 1 ∧ U = 16 then 96 else 0
-
-/-- s8 holds the rank. s9 and s10 point to the default caps and book.
-Only the first 96 owners in the narrow second round override both pointers.
-The preparation pass and the owner subroutine preserve the saved registers. -/
 def controller : List (BitVec 32) := [
   0x00fa0137#32, 0x000a0437#32, 0x000a84b7#32, 0x00e00b13#32, 0x003b1313#32, 0x000012b7#32,
   0x006282b3#32, 0x4002b983#32, 0x4802b903#32, 0x5002bc03#32, 0x00000a13#32, 0x20000a93#32,
@@ -129,20 +97,15 @@ def controller : List (BitVec 32) := [
   0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x017a1733#32, 0x00e48733#32, 0x6c4000ef#32,
   0x001a0a13#32, 0xf95a68e3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32, 0xfffb0b13#32,
   0xec0b50e3#32, 0x3650006f#32]
-
 theorem controller_length : controller.length = 86 := rfl
 abbrev At (im : Image) := CodeAt im 0x54bc controller
 abbrev pc (i : Nat) : Word := 0x54bc + W (4*i)
 abbrev cut (i n : Nat) := (controller.drop i).take n
-
 variable {im : Image} {s t : MachineState} {gd : Item} {r i src dst : Nat}
-
 theorem At.sub (h : At im) (i n : Nat) (hn : i+n ≤ 86) :
     CodeAt im (pc i) (cut i n) := CodeAt.sub h i n hn
-
 macro "mid_fts_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun {} (cut $i $k) (pc $i) $k)
-
 mid_fts_block initial 0 4
 mid_fts_block readRound 4 15
 mid_fts_block readU 19 3
@@ -161,7 +124,6 @@ mid_fts_block saveRank 64 5
 mid_fts_block returnOwner 78 2
 mid_fts_block swapRound 80 5
 mid_fts_block search 85 1
-
 structure Args (s : MachineState) (gd : Item) (r src dst : Nat) : Prop where
   sp : s.getReg .x2 = 0xfa0000
   h8 : s.getReg .x8 = W src
@@ -175,18 +137,15 @@ structure Args (s : MachineState) (gd : Item) (r src dst : Nat) : Prop where
   h25 : s.getReg .x25 = W (roundCap gd.pos.U 96 r)
   h26 : s.getReg .x26 = W (ptr gd.pos.U 96 r)
   h27 : s.getReg .x27 = W (splitAtOwner gd.pos.U r)
-
 theorem Args.keep (a : Args s gd r src dst) (h : RegsPreserved (.x20 :: callerClob) s t) :
     Args t gd r src dst := by
   constructor
   all_goals intros; rw [h _ (by decide)]
   exacts [a.sp,a.h8,a.h9,a.h18,a.h19,a.h21,a.h22,a.h23,a.h24,a.h25,a.h26,a.h27]
-
 theorem start_run (hc : At im) (hp : s.pc = 0x54bc) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc 4 ∧ t.getReg .x2 = 0xfa0000 ∧
       t.getReg .x8 = 0xa0000 ∧ t.getReg .x9 = 0xa8000 ∧ t.getReg .x22 = 14 ∧ t.mem = s.mem :=
   ⟨_,symRun_sound initial (hc.sub 0 4 (by decide)) s hp trivial,rfl,rfl,rfl,rfl,rfl,rfl⟩
-
 theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
     (h22 : s.getReg .x22 = W r) (dg : DigMem s gd) :
     ∃ t, Steps im s 15 15 t ∧ t.pc = (if 1 < r then pc 43 else pc 19) ∧
@@ -213,7 +172,6 @@ theorem read_run (hc : At im) (hp : s.pc = pc 4) (hr : r < 15)
   · rw [BitVec.add_comm]; exact dg.leaves r hr
   · rw [BitVec.add_comm]; exact dg.words ⟨r,hr⟩
   · rw [BitVec.add_comm]; exact bv_ofNat_add RO_F_ROUNDS (8*r)
-
 theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd)
     (sp : s.getReg .x2 = 0xfa0000) (a : s.getReg .x8 = W src) (b : s.getReg .x9 = W dst)
     (h22 : s.getReg .x22 = W r) :
@@ -286,9 +244,6 @@ theorem roundPre (hc : At im) (hp : s.pc = pc 4) (hr : r < 15) (dg : DigMem s gd
       (symRun_sound wide (hc.sub 38 5 (by decide)) y py trivial)) rfl zero
       ⟨v2,v8,v9,own,leaf,?_,vr,shift,rank,?_,?_,?_⟩ mem
     all_goals rw [HTPos.U]; rcases uLog_mem gd.pos with e|e|e <;> first | contradiction | (rw [e]; first | exact num | exact limit | rfl)
-
-/-- For U16 there are exactly 256 owners in round one, so the first
-three lanes occupy one interval. Both wider cases use the wide book. -/
 theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
     (if i < splitAtOwner U r then RO_F_R1_SYN else ptr U 96 r) = ptr U i r ∧
     (if i < splitAtOwner U r then RO_F_R1_SYN_CAP else roundCap U 96 r) = roundCap U i r := by
@@ -305,7 +260,6 @@ theorem rank_choice {U : Nat} (hi : i < nOwners U r) :
       exact ⟨rfl,rfl⟩
   · simp only [splitAtOwner,if_neg h,Nat.not_lt_zero,if_false,roundCap,Survive.rankCap,Survive.rankBase,ptr]
     split_ifs <;> first | exact ⟨rfl,rfl⟩ | omega
-
 theorem dispatch (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
     (ow : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
     ∃ t k, k ≤ 7 ∧ Steps im s k k t ∧ t.pc = pc 58 ∧
@@ -325,7 +279,6 @@ theorem dispatch (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
   · exact ⟨_,7,le_rfl,st.trans (symRun_sound synthetic (hc.sub 54 4 (by decide)) u pu trivial),
       rfl,congrArg W b,congrArg W c,reg.trans (SymState.regsPreserved (clob := callerClob) rfl u _) (by decide) (by decide),rfl⟩
   · exact ⟨_,3,by decide,st,pu,a.h26.trans (congrArg W b),a.h25.trans (congrArg W c),reg,rfl⟩
-
 theorem load_run (hc : At im) (hp : s.pc = pc 58) (hr : r < 15)
     (ro : BookMem s) (base : s.getReg .x5 = W (ptr gd.pos.U i r))
     (rank : s.getReg .x24 = W (index gd r)) :
@@ -350,7 +303,6 @@ theorem load_run (hc : At im) (hp : s.pc = pc 58) (hr : r < 15)
     unfold MEMORY_BYTES at room
     rw [bv_ofNat_add]
     exact accessValid_of_nat _ _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (by omega)
-
   let u := loadRank.res.toState s
   have st := symRun_sound loadRank (hc.sub 58 2 (by decide)) s hp trivial
   have u5 : u.getReg .x5 = W (ptr gd.pos.U i r + 4*k) := addr
@@ -375,7 +327,6 @@ theorem load_run (hc : At im) (hp : s.pc = pc 58) (hr : r < 15)
   refine ⟨_,(((st.trans r0).trans r1).trans r2).trans r3,rfl,?_,rfl,rfl,rfl,rfl,rfl⟩
   intro reg hr'
   cases reg <;> first | rfl | exact absurd (by decide) hr'
-
 theorem save_run (hc : At im) (hp : s.pc = pc 64) (hr : r < 15)
     (a : s.getReg .x6 = W ((ownerDigits gd r i).getD 0 0))
     (b : s.getReg .x7 = W ((ownerDigits gd r i).getD 1 0))
@@ -398,7 +349,6 @@ theorem save_run (hc : At im) (hp : s.pc = pc 64) (hr : r < 15)
     have : j < 4 := lt_of_lt_of_le hj ((atOwner_spec gd.pos.U i gd.c hr).1.le.trans len)
     interval_cases j
     exacts [a,b,c,d]
-
 theorem lookup (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
     (ow : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) (hr : r < 15)
     (ro : BookMem s) :
@@ -414,5 +364,4 @@ theorem lookup (hc : At im) (hp : s.pc = pc 51) (a : Args s gd r src dst)
     (ru.trans rv (c := callerClob) (by decide) (by decide)).trans rt (by decide) (by decide),
     fun j hj => (mt j hj).trans (congrFun (mv.trans mu) _),out,
     (rt _ (by decide)).trans ((rv _ (by decide)).trans cap)⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

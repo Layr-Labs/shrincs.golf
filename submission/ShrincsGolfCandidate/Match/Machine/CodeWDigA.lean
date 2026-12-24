@@ -14,21 +14,13 @@ import ShrincsGolfCandidate.Match.CodeWDigBud
 import ShrincsGolfCandidate.Match.Machine.DigCw
 import ShrincsGolfCandidate.Match.Machine.Rod
 set_option debug.skipKernelTC true
-
-/-! # `check_hmsg` for the 99 raw bits and 38/55/64-bit fields of the survive row -/
-
 namespace ShrincsGolfCandidate.CodeW.Dig.M
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.FieldRun
 open ShrincsGolfCandidate.S2769.Machine.Dig (plain_block bv_ult_nat)
-
 set_option maxRecDepth 8000
-
-/-! ### Installed message gate and field decoder -/
-
 def CODE_check_hmsg : List (BitVec 32) := [
   0x000012b7#32, 0x04028293#32, 0x01000337#32, 0xc7030313#32, 0x0082b703#32, 0x01a75713#32, 0x00033383#32, 0x0a777463#32, 0x0102b783#32, 0x0097d793#32,
   0x00833383#32, 0x0877fc63#32, 0x0182b803#32, 0x00085813#32, 0x03833383#32, 0x08787463#32, 0x01033383#32, 0x02775e33#32, 0x02033383#32, 0x027e0e33#32,
@@ -46,17 +38,12 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32, 0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32,
   0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32,
   0x09c83023#32, 0x6c00106f#32]
-
-/-- The two out-of-line blocks are reached with PC-relative jumps. -/
 def finishCode : List (BitVec 32) := [
   0x0117de93#32, 0x1ffefe93#32, 0x4dd2b023#32, 0x0102be83#32, 0x1ffefe93#32, 0x4dd2b423#32, 0x8e9fe06f#32]
 def ranksCode : List (BitVec 32) := [
   0x0ff00393#32, 0x01a7d313#32, 0x00001e37#32, 0x491e0e13#32, 0x03c35333#32, 0x02737333#32, 0x10683023#32,
   0x0a080813#32, 0x0102b303#32, 0x00935313#32, 0x03080f13#32, 0x06080f93#32, 0x02737e33#32, 0x02735333#32,
   0x01c83023#32, 0x00880813#32, 0xffe868e3#32, 0x0182b303#32, 0x030f0f13#32, 0xfff862e3#32, 0x00008067#32]
-
-/-! ### The decoder with literals -/
-
 abbrev HMSG_BASE : Nat := 39 * 135 * 255
 abbrev HMSG_MID : Nat := 255 ^ 6
 abbrev HMSG_Q1 : Nat := 2 ^ 38 / HMSG_BASE
@@ -80,22 +67,13 @@ theorem v1_eq (a : BitVec 256) : v1 p60 a = dgV1 a := rfl
 theorem v3_eq (a : BitVec 256) : v3 p60 a = dgV3 a := rfl
 theorem dgV1_lt (a : BitVec 256) : dgV1 a < 4992 := by unfold dgV1; omega
 theorem dgV3_lt (a : BitVec 256) : dgV3 a < 2160 := by unfold dgV3; omega
-
-/-- What `check_hmsg` reads from the data section. -/
 def ConstAt (s : MachineState) : Prop := s.getMem 0xfffc70#64 = BitVec.ofNat 64 (HMSG_Q1 * HMSG_BASE) ∧ s.getMem 0xfffc78#64 = BitVec.ofNat 64 (HMSG_Q2 * HMSG_MID) ∧
     s.getMem 0xfffc80#64 = BitVec.ofNat 64 HMSG_BASE ∧ s.getMem 0xfffc88#64 = BitVec.ofNat 64 HMSG_MID ∧ s.getMem 0xfffc90#64 = BitVec.ofNat 64 HMSG_Q3 ∧
     s.getMem 0xfffc98#64 = BitVec.ofNat 64 (HMSG_K * HMSG_T) ∧ s.getMem 0xfffca0#64 = BitVec.ofNat 64 HMSG_T ∧ s.getMem 0xfffca8#64 = BitVec.ofNat 64 (HMSG_Q3 * HMSG_MID)
-
-/-! ### The digest as four words -/
-
-/-- Word `i` of a hash answer. -/
 def dw (a : BitVec 256) (i : Nat) : Nat := (a.extractLsb' (64 * i) 64).toNat
-
 theorem dw_lt (a : BitVec 256) (i : Nat) : dw a i < 2 ^ 64 := (a.extractLsb' (64 * i) 64).isLt
-
 theorem hout_dw {s : MachineState} {a : BitVec 256} (h : HoutAt s a) (i : Nat) (hi : i < 4) : s.getMem (BitVec.ofNat 64 (0x1040 + 8 * i)) = BitVec.ofNat 64 (dw a i) := by
   rw [dw, BitVec.ofNat_toNat, BitVec.setWidth_eq, ← h i hi, ← bv_ofNat_add]
-
 theorem dg_fields (a : BitVec 256) : dgF1 a = dw a 1 / 2 ^ 26 ∧ dgF2 a = dw a 2 / 2 ^ 9 ∧ dgF3 a = dw a 3 / 2 ^ 0 ∧
     dgRaw a = dw a 0 + dw a 1 % 2 ^ 26 * 2 ^ 64 + dw a 2 % 2 ^ 9 * 2 ^ 90 := by
   have := a.isLt
@@ -105,9 +83,6 @@ theorem dg_fields (a : BitVec 256) : dgF1 a = dw a 1 / 2 ^ 26 ∧ dgF2 a = dw a 
   have k9 : ∀ y, y % 18446744073709551616 % 512 = y % 512 := fun y => by omega
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Nat.mul_zero, Nat.mul_one, Nat.reduceMul, Nat.reducePow,
     Nat.div_one, k26, k9, Nat.mod_one] <;> omega
-
-/-- The two nine-bit ranks lie on either side of the boundary between the second and third
-digest words. The remaining fields supply six base-255 ranks each and rank 14. -/
 theorem digestRanks (a : BitVec 256) :
     let k := fun (r : Fin 15) => ((choice p60 a).wd r).val
     k 0 = dw a 1 / 2^17 % 512 ∧ k 1 = dw a 2 % 512 ∧
@@ -132,22 +107,15 @@ theorem digestRanks (a : BitVec 256) :
     change word p60 a (8+i) % roundN (8+i) = _
     rw [roundN, if_neg (by omega), word, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega),
       show 8+i-8 = i by omega, show f3 p60 a = _ from h, pow_zero, Nat.div_one]
-
-/-- The leaf loop consumes exactly the 46 bits immediately below the head ranks. -/
 theorem digestLeafBits (a : BitVec 256) :
     dgRaw a / 2^35 % 2^46 = dw a 0 / 2^35 + dw a 1 % 2^17 * 2^29 := by
   have := (dg_fields a).2.2.2
   have := dw_lt a 0
   omega
-
-/-! ### Arithmetic on register values -/
-
 theorem shr_nat {n : Nat} (k : Nat) (h : n < 2 ^ 64) : BitVec.ofNat 64 n >>> k = BitVec.ofNat 64 (n / 2 ^ k) := bv_shr_ofNat_eq n k h
 theorem shl_nat {n : Nat} (k : Nat) (hk : k < 64) (h : n * 2 ^ k < 2 ^ 64) : BitVec.ofNat 64 n <<< k = BitVec.ofNat 64 (n * 2 ^ k) := bv_shl_ofNat_eq n k hk h
 theorem and_nat {n : Nat} (k : Nat) (hk : k < 64) (h : n < 2 ^ 64) : BitVec.ofNat 64 n &&& BitVec.ofNat 64 (2 ^ k - 1) = BitVec.ofNat 64 (n % 2 ^ k) := by
   rw [bv_and_mask_eq _ k hk, bv_ofNat_toNat_of_lt h]
-
-/-- A block that only reads memory. -/
 theorem read_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res : Result} {fuel : Nat} (hc : CodeAt image p code) (idx len : Nat) (hs : (code.drop idx).take len = sub)
     (hlen : idx + len ≤ code.length) (hrun : symRun {} sub 0x1000#64 fuel = some res) (hind : allPcIndep sub = true) (hmem : res.st.mem = [])
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) (hobl : res.obligs s) :
@@ -155,7 +123,6 @@ theorem read_block {image : Image} {p : Word} {code sub : List (BitVec 32)} {res
       (∀ clob, regFilePreserved clob res.st.regs = true → RegsPreserved clob s t) ∧ ∀ m, t.getMem m = s.getMem m :=
   ⟨_, symRun_reloc hrun hind (hs ▸ CodeAt.sub hc idx len hlen) s hpc hobl, fun _ => SymState.toState_getReg .., rfl,
     fun _ h => SymState.regsPreserved h s _, SymState.memEq_of_nil hmem s _⟩
-
 private def ckA : List (BitVec 32) := CODE_check_hmsg.take 8
 private def ckB : List (BitVec 32) := (CODE_check_hmsg.drop 8).take 4
 private def ckC : List (BitVec 32) := (CODE_check_hmsg.drop 12).take 4
@@ -180,8 +147,6 @@ private theorem ckIndE : allPcIndep ckE = true := rfl
 private theorem ckIndF : allPcIndep ckF = true := rfl
 private theorem ckIndG : allPcIndep ckG = true := rfl
 private theorem ckIndH : allPcIndep ckH = true := rfl
-
-/-- Rejection. -/
 theorem ck_fail {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 49)) (hr : RegsPreserved leafClob s t)
     (hm : ∀ m, t.getMem m = s.getMem m) : ∃ u, Steps image t 2 2 u ∧ Ret s u leafClob [] ∧ u.getReg .x10 = 0#64 := by
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 49 1 rfl (by decide) ckSymH ckIndH rfl rfl t hpc
@@ -192,8 +157,6 @@ theorem ck_fail {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
   · change t1.getReg .x1 &&& ~~~1#64 = _
     rw [r2 _ (by decide)]
   · exact MachineState.getReg_setPC.trans (v1 _)
-
-/-- Acceptance: entered at the last check, which holds. -/
 theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 25)) (hr : RegsPreserved leafClob s t)
     (hm : ∀ m, t.getMem m = s.getMem m) (a : BitVec 256) (G : Nat) (hG : G < 2 ^ 64) (hro : ConstAt s) (hout : HoutAt s a) (h5 : t.getReg .x5 = 0x1040#64) (h6 : t.getReg .x6 = 0xfffc70#64)
     (h14 : t.getReg .x14 = BitVec.ofNat 64 (dgF1 a)) (h28 : t.getReg .x28 = BitVec.ofNat 64 G) :
@@ -229,7 +192,6 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
     split_ifs <;> exact bv_reloc_off p _ _ _ (by decide)
   have hm1 : ∀ m, t1.getMem m = s.getMem m := fun m => (m1 m).trans (hm m)
   have r01 : RegsPreserved leafClob s t1 := hr.trans r1 (fun _ h => h) (fun _ h => h)
-  -- deep or shallow leaf
   obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e12, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 45) ∧ RegsPreserved [.x7, .x12, .x28] t1 t2 ∧
       (∀ m, t2.getMem m = t1.getMem m) ∧ ∃ A B, t2.getReg .x7 = BitVec.ofNat 64 B ∧ t2.getReg .x12 = BitVec.ofNat 64 A ∧
         t2.getReg .x28 = BitVec.ofNat 64 (dgV3 a - if dgV3 a < 1560 then 0 else 1560) ∧ 0 < B ∧ B < 7 ∧ pick 312 (dgV3 a) = A + (dgV3 a - if dgV3 a < 1560 then 0 else 1560) / B := by
@@ -261,7 +223,6 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
   · rw [MachineState.getReg_setPC, v3, hval]; simp only [ckSymG.res, RegFile.get, E.eval, BinOp.eval]
     rw [e7, e12, e28', rv64_divu_ofNat _ _ (by omega) hB0 (by omega), bv_ofNat_add]
   · rw [MachineState.getReg_setPC, r3 _ (by decide), r2 _ (by decide), e13]
-
 theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s : MachineState) (hpc : s.pc = p)
     (a : BitVec 256) (hro : ConstAt s) (hout : HoutAt s a) :
     ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps image s k cyc t ∧ Ret s t leafClob [] ∧
@@ -284,7 +245,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     obtain ⟨u, su, ru, vu⟩ := ck_fail hc s t pt rt mt
     refine ⟨u, _, _, by omega, by omega, st.trans su, ru, ?_⟩
     rw [dec, if_neg fun h => hno ((ok_iff a).1 h)]; exact vu
-  -- first field
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 8 rfl (by decide) ckSymA ckIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by
     simp [Result.obligs, ckSymA.res, Oblig.all])
   replace r1 : RegsPreserved leafClob s t1 := r1 _ rfl
@@ -305,7 +265,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h1] at p1'
     exact hbad t1 _ _ (by decide) (by decide) s1 p1' r1 m1 fun h => h1 h.1
   rw [if_pos h1] at p1'
-  -- second field
   obtain ⟨t2, s2, v2, p2, r2, m2⟩ := read_block hc 8 4 rfl (by decide) ckSymB ckIndB rfl t1 p1' (by
     simp only [Result.obligs, ckSymB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5, g6]; decide)
   replace r2 : RegsPreserved [.x7, .x15] t1 t2 := r2 _ rfl
@@ -327,7 +286,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h2] at p2'
     exact hbad t2 _ _ (by decide) (by decide) (s1.trans s2) p2' r02 m02 fun h => h2 h.2.1
   rw [if_pos h2] at p2'
-  -- third field
   replace g5 := (r2 .x5 (by decide)).trans g5
   replace g6 := (r2 .x6 (by decide)).trans g6
   replace e14 := (r2 .x14 (by decide)).trans e14
@@ -352,7 +310,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h3] at p3'
     exact hbad t3 _ _ (by decide) (by decide) ((s1.trans s2).trans s3) p3' r03 m03 fun h => h3 h.2.2.1
   rw [if_pos h3] at p3'
-  -- the gate
   replace g5 := (r3 .x5 (by decide)).trans g5
   replace g6 := (r3 .x6 (by decide)).trans g6
   replace e14 := (r3 .x14 (by decide)).trans e14
@@ -391,5 +348,4 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · simp only [ckSymA.res, ckSymB.res, ckSymC.res, ckSymD.res]; omega
   · simp only [ckSymA.res, ckSymB.res, ckSymC.res, ckSymD.res]; omega
   · rw [dec, if_pos ((ok_iff a).2 ⟨h1, h2, h3, h4⟩), gate_eq]; exact ⟨e10, e11, e12, e13⟩
-
 end ShrincsGolfCandidate.CodeW.Dig.M

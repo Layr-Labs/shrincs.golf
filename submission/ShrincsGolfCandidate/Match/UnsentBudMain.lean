@@ -2,9 +2,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentHtChecks
 set_option debug.skipKernelTC true
-
-/-! Each child uses a column up to its last early demand and checked
-affine lines thereafter. A modulus-one join needs neither certificate. -/
 namespace Next60.Cost.Fraction.Stopped
 open ShrincsGolfCandidate.Match (Shp bins)
 open ShrincsGolfCandidate.Match.Pair (Column)
@@ -16,40 +13,28 @@ noncomputable section
 set_option maxRecDepth 100000
 set_option Elab.async false
 set_option maxHeartbeats 3000000
-
 structure Input where
   shape : Shp
   table : List ℕ
-
 def Input.gridAt (l r : Input) := grid Nat.mul rate l.shape.cap l.table r.table
-
 def Input.join (l r : Input) (n : ℕ) (e : Envelope) : Input :=
   ⟨.join e.b n l.shape r.shape, row e.eval n⟩
-
 def Input.all (l : Input) (n : ℕ) : Input :=
   ⟨double 1 n l.shape, zeroRow rate l.shape.cap n l.table l.table⟩
-
-/-- Each column is independent, including the empty column at 320. -/
 def Prefix (g : Pl) (e : Envelope) : Prop :=
   ∀ i, 1 ≤ i → i ≤ e.k → ∃ xs, Column (bins e.b) i 2 xs ∧
     cdfM (bins e.b) g i xs ≤ e.head i
-
 structure Check (l r : Input) (n : ℕ) (e : Envelope) : Prop where
   early : Prefix (l.gridAt r) e
   late : e.k < n → e.tree.validM e.b (l.gridAt r) = true
-
 structure Good (l : Input) : Prop where
   tb : Tb l.table
   len : l.shape.cap < l.table.length
-
 structure H (l : Input) : Prop extends Good l where
   bd : HTBound zr l.shape l.table
-
 structure F (l : Input) (k : ℕ) : Prop extends Good l where
   bd : FBound zr l.shape k l.table
-
 variable {l r : Input} {e : Envelope} {n k : ℕ}
-
 theorem Check.bounds (ok : Check l r n e) (a : Good l) (d : Good r)
     (hc : 0 < l.shape.cap) (he : l.shape.cap = r.shape.cap) :
     Bounds e.b l.shape.cap n zr l.table r.table (row e.eval n) := by
@@ -65,93 +50,65 @@ theorem Check.bounds (ok : Check l r n e) (a : Good l) (d : Good r)
   · obtain ⟨xs,hx,hu⟩ := ok.early T ht (Nat.le_of_ble_eq_true h)
     exact (cdfM_ok (b:=e.b) (by omega) hm hg ht hx).trans
       (div_le_div_of_nonneg_right (Nat.cast_le.mpr hu) S_pos.le)
-
 theorem Check.of_prefix (h : Prefix (l.gridAt r) e) (hk : n ≤ e.k) : Check l r n e :=
   ⟨h,fun hn => False.elim ((not_lt.mpr hk) hn)⟩
-
 theorem H.tip (m : ℕ) (hm : m ≤ 512) : H ⟨.tip m,t0⟩ := by
   refine ⟨⟨t0_tb, ?_⟩, ht_tip _ m hm⟩
   change m < t0.length
   rw [t0, List.length_replicate]
   exact Nat.lt_succ_of_le hm
-
 theorem H.all (a : H l) (n : ℕ) (hc : 0 < l.shape.cap) : H (l.all n) := by
   have h := zeroRow_ok (n:=n) zr_one zS_rate.1 a.tb a.tb hc a.len a.len
   exact ⟨⟨h.1,h.2.1⟩, h.join zr_one a.tb a.tb a.len a.len rfl rfl
     (by decide) (one_dvd _) a.bd a.bd⟩
-
 theorem H.join (a : H l) (d : H r) (ok : Check l r n e)
     (hc : 0 < l.shape.cap) (he : l.shape.cap = r.shape.cap)
     (hb : 0 < e.b) (hm : e.b ∣ MERKLE_RADIX) : H (l.join r n e) := by
   have h := ok.bounds a.toGood d.toGood hc he
   exact ⟨⟨h.1,h.2.1⟩, h.join zr_one a.tb d.tb a.len (he.trans_lt d.len)
     rfl he.symm hb hm a.bd d.bd⟩
-
 def owner (u : ℕ) : Input :=
   ⟨ShrincsGolfCandidate.S2769.Signer.shp (ShrincsGolfCandidate.S2769.ownerShape u),ownerRow u⟩
-
 theorem F.owner_ok (u : ℕ) : F (owner u) 3 := by
   obtain ⟨t,h,b⟩ := owner_bd zr_one zS_rate.1 u
   exact ⟨⟨t,h⟩,b⟩
-
 theorem F.join (a : F l (k+3)) (ok : Check l l n e) (hc : 0 < l.shape.cap)
     (hb : 0 < e.b) (hm : e.b ∣ MERKLE_RADIX) : F (l.join l n e) (k+4) := by
   have h := ok.bounds a.toGood a.toGood hc rfl
   have hw : zr ^ ShrincsGolfCandidate.S2769.Scheme.ftsWeight (k+3) = zr := pow_one _
   rw [← hw] at h
   exact ⟨⟨h.1,h.2.1⟩, h.weighted (k:=k+3) zr_one a.tb a.tb a.len a.len rfl rfl hb hm a.bd a.bd⟩
-
-/-! Node numbers follow a postorder walk, sharing identical subtrees.
-The prefix fields use units of 2⁻³² above one. The remaining records
-encode the 48/49 slope sweep with the clip in UnsentInteger. -/
 def v0 : Input := ⟨.tip 8,t0⟩
 def v1 : Input := v0.all 63
 def v9 : Input := ⟨.tip 3,t0⟩
 def v10 : Input := v9.all 9
 def v11 : Input := v10.all 81
-
 open ShrincsGolfCandidate.Match.Pair
-
 def columnCost (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (i : ℕ) :=
   cdfM (bins e.b) g i (xs i)
-
 def Batch (g : Pl) (e : Envelope) (xs : ℕ → List ℕ) (a b : ℕ) :=
   ∀ i, a ≤ i → i < b → columnCost g e xs i ≤ e.head i
-
 variable {g : Pl} {xs : ℕ → List ℕ} {a b c : ℕ}
-
 theorem Batch.chunk (ok : segment (columnCost g e xs) e.head (b-a) a = true) :
     Batch g e xs a b := fun i h u => segment_ok ok i h (by omega)
-
 theorem Batch.combine (l : Batch g e xs a b) (r : Batch g e xs b c) :
     Batch g e xs a c :=
   fun i h u => if q : i < b then l i h q else r i (le_of_not_gt q) u
-
 theorem Batch.prefix (ok : Batch g e xs 1 (e.k+1))
     (col : ∀ i, 0 < i → Column (bins e.b) i 2 (xs i)) : Prefix g e :=
   fun i h u => ⟨xs i, col i h, ok i h (Nat.lt_succ_of_le u)⟩
-
 def col128 (i : ℕ) := Triangle.extra 290 i gf128
 def col256 (i : ℕ) := Triangle.extra 173 i gf256
-
 theorem col128_ok (i : ℕ) (h : 0 < i) : Column 128 i 2 (col128 i) :=
   gf128_ok.extra_ok gf128_len h
-
 theorem col256_ok (i : ℕ) (h : 0 < i) : Column 256 i 2 (col256 i) :=
   gf256_ok.extra_ok gf256_len h
-
-/-- No extra column is needed when the legacy and analytic prices suffice. -/
 theorem legacy_prefix {g : Pl} {f : Envelope}
     (h : segment (fun T => cdfM (bins f.b) g T []) f.head f.k 1 = true) :
     Prefix g f := by
   intro i hi hu
   exact ⟨[], Column.nil, segment_ok h i hi (by omega)⟩
-
 namespace Bundle
-
-/-- A block records the smallest pair count, largest price and the sum of
-loss bounds at the clip. When even this corner clears the clip the bill
-needs only one multiplication. Otherwise evaluate its individual points. -/
 structure Span where
   low : ℕ
   high : ℕ
@@ -159,54 +116,41 @@ structure Span where
   base : ℕ
   exactCost : ℕ → ℕ → ℕ → ℕ
   rest : ℕ → ℕ → ℕ → ℕ
-
 def highLoss (c n : ℕ) :=
   fn (loss c n (clip c)) fun a => fn (loss c n (Nat.succ (clip c))) fun b =>
     cond (Nat.ble a b) b a
-
 def term (c n p g h m u : ℕ) :=
   fn (Nat.add h (Nat.mul m p)) fun a =>
     cond (Nat.ble g a) (Nat.mul S (bill c n u (Nat.sub a g))) (Nat.mul S S)
-
 def Span.cost (b : Span) (c h m u : ℕ) :=
   Nat.add (cond (Nat.ble (Nat.add b.high (Nat.mul (clip c) u)) (Nat.add h (Nat.mul m b.low)))
     (Nat.add b.base (Nat.mul b.mass u)) (b.exactCost h m u)) (b.rest h m u)
-
 def empty : Span := ⟨0, 0, 0, 0, fun _ _ _ => 0, fun _ _ _ => 0⟩
-
 def push (c n p g : ℕ) (b : Span) : Span :=
   fn (mn p b.low) fun lo =>
   fn (cond (Nat.ble g b.high) b.high g) fun hi =>
   fn (Nat.add (highLoss c n) b.mass) fun w =>
   fn (Nat.add S b.base) fun z =>
     ⟨lo, hi, w, z, fun h m u => Nat.add (term c n p g h m u) (b.exactCost h m u), b.rest⟩
-
 def splitAt (c n p g : ℕ) (b : Span) : Span :=
   fn (highLoss c n) fun w => ⟨p, g, w, S, term c n p g, b.cost c⟩
-
 def blocks (c : ℕ) (l : Pl) : ℕ → Span :=
   Pl.rec (motive := fun _ => ℕ → Span) (fun _ => empty)
     (fun p g _ ih t => fn (Nat.succ t) fun s => fn (Nat.div s 2) fun n =>
       cond (Nat.beq (Nat.mod s 12) 0) (splitAt c n p g (ih s)) (push c n p g (ih s))) l
-
 def test (c : ℕ) (b : Span) : Hull → Bool
   | .ray h m v => Nat.blt 0 m && Nat.blt v S &&
     fn h fun h => fn m fun m => fn (Nat.mul m c) fun u =>
     Nat.ble (b.cost c h m u) (Nat.mul S v)
   | .fork _ l r => test c b l && test c b r
-
 def valid (m : ℕ) (l : Pl) (r : Hull) := fn (bins m) fun c => test c (blocks c (start l) 0) r
-
-
 private theorem add_eq (x y : ℕ) : Nat.add x y = x + y := rfl
 private theorem mul_eq (x y : ℕ) : Nat.mul x y = x * y := rfl
 private theorem sub_eq (x y : ℕ) : Nat.sub x y = x - y := rfl
 private theorem div_eq (x y : ℕ) : Nat.div x y = x / y := rfl
 private theorem mod_eq (x y : ℕ) : Nat.mod x y = x % y := rfl
 private theorem ble_false (x y : ℕ) : Nat.ble x y = false ↔ ¬x ≤ y := by rw [Bool.eq_false_iff, ne_eq, Nat.ble_eq]
-
 variable {c n p g h m u t v D : ℕ} {b : Span}
-
 private theorem far (hu : 0 < u) (hp : g + clip c * u ≤ h + m*p) :
     term c n p g h m u ≤ S + highLoss c n * u := by
   have hg : g ≤ h + m*p := by omega
@@ -230,17 +174,14 @@ private theorem far (hu : 0 < u) (hp : g + clip c * u ≤ h + m*p) :
   have bound := Nat.add_le_add (Nat.mul_le_mul_left (u-r) ha.1) (Nat.mul_le_mul_left r ha.2)
   rw [← Nat.add_mul, Nat.sub_add_cancel hr, Nat.mul_comm u] at bound
   exact bound
-
 private def Covers (c h m u D : ℕ) (b : Span) :=
   D ≤ b.exactCost h m u + b.rest h m u ∧
   (b.high + clip c * u ≤ h + m*b.low → D ≤ b.base + b.mass*u + b.rest h m u)
-
 private theorem Covers.le (a : Covers c h m u D b) : D ≤ b.cost c h m u := by
   unfold Span.cost
   cases e : Nat.ble (b.high + clip c * u) (h + m*b.low)
   · exact a.1
   · exact a.2 (Nat.le_of_ble_eq_true e)
-
 private theorem Covers.push (a : Covers c h m u D b) (hu : 0 < u) :
     Covers c h m u (term c n p g h m u + D) (push c n p g b) := by
   have lo : mn p b.low ≤ p ∧ mn p b.low ≤ b.low := by
@@ -263,11 +204,9 @@ private theorem Covers.push (a : Covers c h m u D b) (hu : 0 < u) :
     have s := a.2 (by omega)
     rw [Nat.add_mul]
     omega
-
 private def total (c h m u : ℕ) : Pl → ℕ → ℕ
   | .nil, _ => 0
   | .cons p g l, t => term c ((t+1)/2) p g h m u + total c h m u l (t+1)
-
 private theorem cover (l : Pl) (hu : 0 < u) :
     Covers c h m u (total c h m u l t) (blocks c l t) := by
   induction l generalizing t with
@@ -279,7 +218,6 @@ private theorem cover (l : Pl) (hu : 0 < u) :
     cases Nat.beq ((t+1)%12) 0
     · exact (ih (t:=t+1)).push hu
     · exact ⟨Nat.add_le_add_left (ih (t:=t+1)).le _, fun hp => Nat.add_le_add (far hu hp) (ih (t:=t+1)).le⟩
-
 private theorem total_ok (l : Pl) (hv : v < S) (ok : total c h m u l t ≤ S*v) :
     scan c h m u l t v = true := by
   induction l generalizing t v with
@@ -300,7 +238,6 @@ private theorem total_ok (l : Pl) (hv : v < S) (ok : total c h m u l t ≤ S*v) 
     change (Nat.ble g (h + m*p) && (Nat.ble x v && scan c h m u l (t+1) (v-x))) = true
     rw [Nat.ble_eq_true_of_le hg, Nat.ble_eq_true_of_le hx, r]
     rfl
-
 theorem sound {l : Pl} {r : Hull} (ok : valid m l r = true) : r.validM m l = true := by
   unfold valid at ok
   rw [fn_eq] at ok
@@ -314,15 +251,8 @@ theorem sound {l : Pl} {r : Hull} (ok : valid m l r = true) : r.validM m l = tru
     have hu := Nat.mul_pos ok.1.1 (bins_pos m)
     have bound := (cover (c:=bins m) (t:=0) (h:=a) (m:=d) (start l) hu).le.trans ok.2
     exact Bool.and_eq_true_iff.mpr ⟨Nat.blt_eq.mpr ok.1.1, total_ok _ ok.1.2 bound⟩
-
 end Bundle
-
-/-! Each packed row contains 33-bit probabilities. Split the demands into
-four residue classes so that each product and running bill has 132 bits.
-The mask selects one class. The next bit of each field records whether
-the new probability is below the current minimum. -/
 namespace Quick
-
 def B : ℕ := 2^132
 def R : ℕ := 2^33
 def digit (x i : ℕ) := x / B^i % B
@@ -333,12 +263,10 @@ def guard (n : ℕ) := rep n * 8589934592
 def delta (n q x : ℕ) :=
   fn (Nat.sub (Nat.add (guard n) q) x) fun z =>
     Nat.land z (Nat.mul 8589934591 (Nat.land (rep n) (Nat.shiftRight z 33)))
-
 private theorem pos : 0 < B := by decide
 private theorem d0 (x : ℕ) : digit x 0 = x % B := by simp [digit]
 private theorem ds (x i : ℕ) : digit x (i+1) = digit (x/B) i := by
   rw [digit, digit, Nat.pow_succ', Nat.div_div_eq_div_mul]
-
 private theorem dmul {x y : ℕ} (h : ∀ i, digit x i * y < B) (i : ℕ) :
     digit (x*y) i = digit x i * y := by
   induction i generalizing x with
@@ -353,7 +281,6 @@ private theorem dmul {x y : ℕ} (h : ∀ i, digit x i * y < B) (i : ℕ) :
       conv => lhs; rw [← Nat.mod_add_div x B, Nat.add_mul, Nat.mul_assoc B]
       rw [Nat.add_mul_div_left _ _ pos, Nat.div_eq_of_lt e, zero_add]
     rw [ds, ds, d, ih (fun j => by simpa only [ds] using h (j+1))]
-
 private theorem dadd {x y : ℕ} (h : ∀ i, digit x i + digit y i < B) (i : ℕ) :
     digit (x+y) i = digit x i + digit y i := by
   induction i generalizing x y with
@@ -369,7 +296,6 @@ private theorem dadd {x y : ℕ} (h : ∀ i, digit x i + digit y i < B) (i : ℕ
         rw [Nat.mul_add]; have := Nat.mod_add_div x B; have := Nat.mod_add_div y B; omega
       rw [f, Nat.add_mul_div_left _ _ pos, Nat.div_eq_of_lt e, zero_add]
     rw [ds, ds, ds, d, ih (fun j => by simpa only [ds] using h (j+1))]
-
 private theorem digits_le {x y : ℕ} (h : ∀ i, digit x i ≤ digit y i) : x ≤ y := by
   induction x using Nat.strong_induction_on generalizing y with
   | h x ih =>
@@ -380,7 +306,6 @@ private theorem digits_le {x y : ℕ} (h : ∀ i, digit x i ≤ digit y i) : x �
     have l := h 0
     rw [d0,d0] at l
     exact (Nat.mod_add_div x B) ▸ (Nat.mod_add_div y B) ▸ Nat.add_le_add l (Nat.mul_le_mul_left B t)
-
 private theorem dsub {x y : ℕ} (h : ∀ i, digit y i ≤ digit x i) (i : ℕ) :
     digit (x-y) i = digit x i - digit y i := by
   induction i generalizing x y with
@@ -400,7 +325,6 @@ private theorem dsub {x y : ℕ} (h : ∀ i, digit y i ≤ digit x i) (i : ℕ) 
     | rw [d0, d0, d0, f, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt bound]
     | rename_i j ih
       rw [ds, ds, ds, f, Nat.add_mul_div_left _ _ pos, Nat.div_eq_of_lt bound, zero_add, ih a]
-
 private theorem copies_digit {b x : ℕ} (hx : x < b) (n i : ℕ) :
     copies b n * x / b^i % b = if i < n then x else 0 := by
   induction n generalizing i with
@@ -416,14 +340,11 @@ private theorem copies_digit {b x : ℕ} (hx : x < b) (n i : ℕ) :
       rw [Nat.pow_succ', ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by omega),
         Nat.div_eq_of_lt hx, zero_add, ih]
       simp only [Nat.succ_lt_succ_iff]
-
 private theorem drep {x : ℕ} (hx : x < B) (n i : ℕ) :
     digit (rep n*x) i = if i < n then x else 0 := copies_digit hx n i
-
 private theorem dand (x y i : ℕ) : digit (x &&& y) i = digit x i &&& digit y i := by
   unfold digit B
   simp only [← pow_mul, ← Nat.shiftRight_eq_div_pow, Nat.shiftRight_and_distrib, Nat.and_mod_two_pow]
-
 private theorem selected (r d n i : ℕ) :
     digit (mask n &&& (r >>> d)) i = if i < n then (r >>> d) / B^i % R else 0 := by
   rw [dand, mask, drep (by decide), Nat.and_comm]
@@ -431,7 +352,6 @@ private theorem selected (r d n i : ℕ) :
   · rw [← show 2^33-1 = (8589934591 : ℕ) by decide, Nat.and_two_pow_sub_one_eq_mod]
     exact Nat.mod_mod_of_dvd _ (by decide : R ∣ B)
   · exact Nat.and_zero _
-
 private theorem flag (x n i : ℕ) :
     digit (rep n &&& (x >>> 33)) i = if i < n then digit x i / R % 2 else 0 := by
   rw [dand, ← Nat.mul_one (rep n), drep (by decide), Nat.and_comm]
@@ -445,7 +365,6 @@ private theorem flag (x n i : ℕ) :
     rw [Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 2^99)]
     rfl
   · exact Nat.and_zero _
-
 private theorem cut (x n i : ℕ) :
     digit (x &&& ((R-1) * (rep n &&& (x >>> 33)))) i =
       (if i < n then digit x i &&& ((digit x i / R % 2) * (R-1)) else 0) := by
@@ -456,7 +375,6 @@ private theorem cut (x n i : ℕ) :
     have := Nat.mod_lt (digit x j / R) (by decide : 0 < 2)
     apply lt_of_le_of_lt (Nat.mul_le_mul_right _ (show (if j < n then digit x j / R % 2 else 0) ≤ 1 from by split <;> omega))
     decide
-
 private theorem drop_digit {n q : ℕ} (hq : ∀ i, digit q i ≤ W)
     (r d i : ℕ) :
     digit (delta n q (mask n &&& (r >>> d))) i =
@@ -501,24 +419,19 @@ private theorem drop_digit {n q : ℕ} (hq : ∀ i, digit q i ≤ W)
         exact Nat.add_lt_add_left (Nat.lt_of_not_ge hle) _
       rw [Nat.div_eq_of_lt hlt, Nat.zero_mod, zero_mul, Nat.and_zero, Nat.sub_eq_zero_of_le (Nat.lt_of_not_ge hle).le]
   · rfl
-
 def calcBill (n d last : ℕ) (rows : List ℕ) : Pl → ℕ → ℕ :=
   List.rec (motive := fun _ => Pl → ℕ → ℕ) (fun _ q => Nat.mul q last)
     (fun r _ ih l => Pl.rec (motive := fun _ => ℕ → ℕ) (fun q => Nat.mul q last)
       (fun _ g t _ q => fn (delta n q (Nat.land (mask n) (Nat.shiftRight r d))) fun v =>
        Nat.add (Nat.mul v g) (fn (Nat.sub q v) (ih t))) l) rows
-
 def pay (last : ℕ) : List ℕ → Pl → ℕ → ℕ
   | [], _, q => q * last
   | _::_, .nil, q => q * last
   | x::xs, .cons _ g l, q => (q-x)*g + pay last xs l (q-(q-x))
-
 def rising (last : ℕ) (l : Pl) : ℕ → Bool :=
   Pl.rec (motive := fun _ => ℕ → Bool) (fun g => Nat.ble g last)
     (fun _ g _ ih a => Nat.ble a g && ih g) l
-
 variable {l : Pl} {n i a q d E : ℕ}
-
 private theorem up (hl : rising E l a = true) : a ≤ E := by
   induction l generalizing a with
   | nil => exact Nat.le_of_ble_eq_true hl
@@ -526,7 +439,6 @@ private theorem up (hl : rising E l a = true) : a ≤ E := by
     change (Nat.ble a g && rising E l g) = true at hl
     rw [Bool.and_eq_true, Nat.ble_eq] at hl
     exact hl.1.trans (ih hl.2)
-
 private theorem paid (rows : List ℕ) (hl : rising E l a = true)
     (he : W * E < B) (hq : ∀ j, digit q j ≤ W)
     (ho : ∀ j, n ≤ j → digit q j = 0) (d i : ℕ) :
@@ -572,7 +484,6 @@ private theorem paid (rows : List ℕ) (hl : rising E l a = true)
       refine ⟨ha i, fun hi => ?_⟩
       rw [dmul hm, (hp i).2 hi, dsub hv, drop_digit hq, if_pos hi]
       rfl
-
 private theorem stepOne (v g q a : ℕ) (k : ℕ → ℕ → ℕ) :
     one v g q a k = k (min v q) (a + (q - min v q)*g) := by
   unfold one
@@ -583,7 +494,6 @@ private theorem stepOne (v g q a : ℕ) (k : ℕ → ℕ → ℕ) :
   · have le := (Nat.blt_eq.mp h).le
     rw [cond_true, min_eq_left le, Nat.mul_comm (q-v)]
     rfl
-
 private theorem leftover (u : ℕ → ℕ) (hl : rising E l a = true) (xs : List ℕ)
     (acc q : ℕ) : runWide u E xs l q acc ≤ acc + q*E := by
   induction l generalizing a xs acc q with
@@ -602,7 +512,6 @@ private theorem leftover (u : ℕ → ℕ) (hl : rising E l a = true) (xs : List
     cases xs with
     | nil => exact aux (u p) []
     | cons x xs => exact aux (mn (u p) x) xs
-
 private theorem compared (u : ℕ → ℕ) (xs ys : List ℕ) (hl : rising E l a = true)
     (acc y : ℕ) (hy : q ≤ y) :
     runWide u E (tighter xs ys) l q acc + (y-q)*a ≤ acc + pay E xs l y := by
@@ -648,13 +557,9 @@ private theorem compared (u : ℕ → ℕ) (xs ys : List ℕ) (hl : rising E l a
         · change z ≤ x
           exact (lt_of_not_ge (fun h => by rw [Nat.ble_eq.mpr h] at e; contradiction)).le
         · exact le_rfl
-
-
 def read (r t : ℕ) := r / R^(t-1) % R
-
 def Columns (c k : ℕ) (rows : List ℕ) :=
   ∀ t, 1 ≤ t → t ≤ k → Column c t 2 (rows.map fun r => read r t)
-
 def check (e : Envelope) (rs : List ℕ) (g : Pl) :=
   let n := (e.k+3)/4
   let last := lastG g 0
@@ -662,13 +567,11 @@ def check (e : Envelope) (rs : List ℕ) (g : Pl) :=
     segment (fun i => fn (33*((i-1)%4)) fun off =>
       digit (calcBill n off last rs g (rep n * W)) ((i-1)/4))
       (fun i => W*e.head i) e.k 1
-
 private theorem read_eq (r t : ℕ) :
     (r >>> (33*((t-1)%4))) / B^((t-1)/4) % R = read r t := by
   rw [Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, B, ← pow_mul, ← pow_add,
     show 33*((t-1)%4) + 132*((t-1)/4) = 33*(t-1) by omega, pow_mul]
   rfl
-
 theorem certify {e : Envelope} {rows : List ℕ} (cols : Columns (bins e.b) e.k rows)
     (ok : check e rows l = true) : Prefix l e := by
   intro t ht hk
@@ -696,23 +599,16 @@ theorem certify {e : Envelope} {rows : List ℕ} (cols : Columns (bins e.b) e.k 
   rw [Nat.succ_mul, Nat.mul_comm (e.head t)]
   have hw : 0 < W := by decide
   omega
-
 variable {c k n m x : ℕ} {rs : List ℕ}
-
 theorem source {K : ℕ} (h : k ≤ K) (col : ∀ i, 0 < i → Column c i 2 (Triangle.extra K i rs)) :
     Columns c k rs.tail := by
   intro t ht hk
   have a := col t ht
   rw [Triangle.extra, Nat.ble_eq_true_of_le (hk.trans h), cond_true] at a
   exact a
-
-/-- Fill the gap to a certified tail point with the trivial probability.
-The current minimum continues to apply at every skipped length. -/
 def extend (k n x : ℕ) (rs : List ℕ) :=
   rs ++ List.replicate (2*n - 2 - rs.length) (copies R k * W) ++ [copies R k * x]
-
 def Tail (c k n x : ℕ) := ShrincsGolfCandidate.Match.pT (Fin c) n n k ≤ (x : ℝ) / 2^32
-
 theorem witness {T mn zn f e : ℕ} (hk : k = T+1)
     (ok : ShrincsGolfCandidate.Match.Num.scaledCheck c n T mn zn f e = true)
     (hx : 1023 * 2^32 ≤ x * 2^(e+10)) : Tail c k n x := by
@@ -720,7 +616,6 @@ theorem witness {T mn zn f e : ℕ} (hk : k = T+1)
   refine (ShrincsGolfCandidate.Match.Num.scaledCheck_sound _ _ _ _ _ _ _ ok).trans ?_
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast hx
-
 theorem Columns.extend (a : Columns c k rs) (h : Tail c k n x) (hc : 0 < c) (hx : x < R)
     (hlen : rs.length + 2 ≤ 2*n) : Columns c k (Quick.extend k n x rs) := by
   intro t ht hk
@@ -745,40 +640,30 @@ theorem Columns.extend (a : Columns c k rs) (h : Tail c k n x) (hc : 0 < c) (hx 
     rw [show (2*n+1)/2=n by omega, show 2*n/2=n by omega]
     refine le_trans ?_ h
     exact ShrincsGolfCandidate.Match.pr_mono fun _ H => Nat.lt_of_lt_of_le H hk
-
 end Quick
-/-- Each side of a fork must pass the affine bound independently.
-Large grids can therefore be checked one half at a time. -/
 def first : Hull → Hull
   | .fork _ h _ => h
   | h => h
-
 def second : Hull → Hull
   | .fork _ _ h => h
   | h => h
-
 theorem fork_ok {h : Hull} {m : ℕ} {u : Pl}
     (l : (first h).validM m u = true) (r : (second h).validM m u = true) :
     h.validM m u = true := by
   cases h with
   | ray => exact l
   | fork => exact Bool.and_eq_true_iff.mpr ⟨l,r⟩
-
 def col16 (i : ℕ) := Triangle.extra 228 i gf16
 theorem col16_ok (i : ℕ) (h : 0 < i) : Column 16 i 2 (col16 i) :=
   gf16_ok.extra_ok gf16_len h
-
 def col32 (i : ℕ) := Triangle.extra 360 i gf32
 theorem col32_ok (i : ℕ) (h : 0 < i) : Column 32 i 2 (col32 i) :=
   gf32_ok.extra_ok gf32_len h
-
 def col54 (i : ℕ) := Triangle.extra 334 i gf54
 theorem col54_ok (i : ℕ) (h : 0 < i) : Column 54 i 2 (col54 i) :=
   gf54_ok.extra_ok gf54_len h
-
 def col64 (i : ℕ) := Triangle.extra 336 i gf64
 theorem col64_ok (i : ℕ) (h : 0 < i) : Column 64 i 2 (col64 i) :=
   gf64_ok.extra_ok gf64_len h
-
 end
 end Next60.Cost.Fraction.Stopped

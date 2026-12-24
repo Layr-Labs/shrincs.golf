@@ -11,7 +11,6 @@
 -- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
--- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
 -- Modified 2026-12-16 by PiHiker. Start from the book and descriptors of @prasincs PR 982, then regenerate the NTT table.
 -- Modified 2026-12-16 (Yukon, packed data): the key generator starts from the packed data segment (373 bytes at 0xfffe80); the book is compared with the unpacked region by a kernel evaluation.
@@ -20,10 +19,7 @@
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.KgLoad
 set_option debug.skipKernelTC true
-
-/-! # Key generation from a compact book and fold table -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795 (Node)
@@ -36,12 +32,9 @@ open Ntt.Pass (w)
 open Fold91
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
-
 def bootTree (tail : List (BitVec 32)) (extra : List Byte) : Image :=
   KgLoad.program (treeImage tail extra) extra
-
 variable (tail : List (BitVec 32)) (extra : List Byte)
-
 theorem kg_code_words : (treeImage tail extra).code.length = 460+tail.length := by
   simp only [treeImage,image,List.length_append,List.length_cons,Ntt.code_length,
     leaf_length6,
@@ -49,7 +42,6 @@ theorem kg_code_words : (treeImage tail extra).code.length = 460+tail.length := 
     show foldHeader.length = 2 by rfl,show foldNext.length = 2 by rfl,
     show kgMid.length = 35 by rfl]
   omega
-
 theorem kg_boot_data (he : extra.length = 864) :
     (bootTree tail extra).data.length = 368 ∧ dataBase (bootTree tail extra) = 0xfffe90 ∧
       dataBase (treeImage tail extra) = 0xfed310 := by
@@ -59,7 +51,6 @@ theorem kg_boot_data (he : extra.length = 864) :
   refine ⟨len,?_,?_⟩
   · rw [dataBase,len]; rfl
   · rw [dataBase,prev]; rfl
-
 theorem kg_boot_size : (bootTree tail extra).byteSize = 3016 + 4*tail.length := by
   have h : (bootTree tail extra).code.length = 460+tail.length+136+30+36 := by
     simp only [bootTree,KgLoad.program,List.length_cons,List.length_append,List.length_drop,
@@ -68,7 +59,6 @@ theorem kg_boot_size : (bootTree tail extra).byteSize = 3016 + 4*tail.length := 
   have n : (bootTree tail extra).data.length = 368 := LzKg.data_length
   rw [Image.byteSize,h,n]
   omega
-
 theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = bootTree tail extra) :
     (initialState sub .keygen sk).getMem (w (0xfed310+74616)) = 0#64 := by
@@ -87,11 +77,7 @@ theorem kg_pad (he : extra.length = 864) (sub : Submission) (sk : SecretKey)
   refine (load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr (by decide +revert))).trans ?_
   exact load_ne initialMachine (dataBase im) _ _ q rfl
     (by rw [p,l]; decide) (.inl (by rw [p]; decide +revert))
-
 abbrev bootFrame : List (Nat × Nat) := (0xfed310,0x1000000)::allFrame
-
-/-- The initial state of the key generator with the packed data segment: the data words, zero
-words from address 32 up to the data segment and above its last byte, and the seed words. -/
 theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = im)
     (hb : dataBase im = 0xfffe90) (hl : im.data.length = 368) :
@@ -123,7 +109,6 @@ theorem kg_read_packed {im : Image} (sub : Submission) (sk : SecretKey)
   · intro q lo hi
     exact (keep q lo).trans ((load_ne initialMachine 0xfffe90 368 im.data q hl (by decide)
       (hi.elim .inl (fun h => .inr (by omega)))).trans rfl)
-
 theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = bootTree tail extra)
     (he : extra.length = 864) (ht : tail.length = 1081)
@@ -194,5 +179,4 @@ theorem kg_boot_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secr
   · have byCost : Cost {steps:=m,cycles:=y,blocks:=0,calls:=0} KgLoad.cycles 0 :=
       ⟨by simpa using hy,le_rfl⟩
     simpa only [Nat.zero_add] using cost_add byCost k
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen

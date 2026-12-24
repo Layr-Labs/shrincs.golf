@@ -3,20 +3,7 @@
 -- Added 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 import ShrincsGolfCandidate.Match.Machine.FoldKg6
 set_option debug.skipKernelTC true
-/-! Keygen-only generation body with one chain loop.
-The leaf of `FoldKg6` is unchanged (same words, same call base in `x8`); only the header region
-at `0x16a8` is shorter:
-- the absorbing entry (`0x16a8`) steps `x17` and falls into the plain entry (`0x16ac`): `x10 = x26`,
-  the three start loads, the source step, the count and the field header;
-- the loop at `0x16cc` is the plain loop of `FoldRun` with `andi x7,x8,4 ; bne x7,x0,+20` after the
-  two `hi` words: with bit 2 of `x8` set (plain chains, `x8 = 0x1614`) the branch skips the four
-  absorbing words; with it clear (`x8 = 0x1610`) they run as in the absorbing loop of `FoldRun`;
-- the loop exits to the shared return at `0x172c`.
-The gated loop lemmas below follow `walk_prepare`, `walk_post`, `body_step` and `run_chain_base`
-of `FoldRun`; `x7` is clobbered by the gate, which `walkRegs` already allows. -/
-
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -25,31 +12,18 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 variable {image : Image} {base : Word} {tab : Nat}
-
-/-! ### The gated loop
-
-One loop body serves both chain kinds. After the two `hi` words, `andi x7,x8,4; bne x7,x0,+20`
-skips the four absorbing words (`lhu`, pointer step, load, `or`) when bit 2 of `x8` is set.
-The store, the hash and the back words are the ones of the plain loop; the back branch returns
-92 bytes to the loop head, and the loop exits 96 bytes past it. -/
-
 def gateCode : List (BitVec 32) := [0x00447393#32,0x00039a63#32]
 def gBranchCode : List (BitVec 32) := (backCode true).take 11 ++ [0xfa0812e3#32]
 def gLoopCode : List (BitVec 32) :=
   hiCode ++ gateCode ++ (0x0008d503#32 :: ptrCode) ++ storeCode ++ [0x00000073#32] ++ gBranchCode
-
 def gStepsPer (p : Bool) := if p then 20 else 24
 def gCyclesPer (p : Bool) := if p then 152 else 156
 def gLoopPC (base : Word) (n : Nat) : Word := if n = 0 then base + 96#64 else base
-
 structure GBodyAt (image : Image) (base : Word) : Prop where
   hi : CodeAt image base hiCode
   gate : CodeAt image (base+8#64) gateCode
@@ -58,16 +32,12 @@ structure GBodyAt (image : Image) (base : Word) : Prop where
   store : CodeAt image (base+32#64) storeCode
   hash : CodeAt image (base+44#64) [0x00000073#32]
   back : CodeAt image (base+48#64) gBranchCode
-
 theorem gBodyAt (hc : CodeAt image base gLoopCode) : GBodyAt image base := by
   refine ⟨?_,CodeAt.sub hc 2 2 (by decide),CodeAt.sub hc 4 1 (by decide),CodeAt.sub hc 5 3 (by decide),
     CodeAt.sub hc 8 3 (by decide),CodeAt.sub hc 11 1 (by decide),CodeAt.sub hc 12 12 (by decide)⟩
   have h := CodeAt.sub hc 0 2 (by decide)
   rw [show BitVec.ofNat 64 (4*0) = 0#64 by rfl,BitVec.add_zero] at h
   exact h
-
-/-- `WalkAtBase` for the gated loop: the exit is 96 bytes past the head for both kinds, and bit 2
-of `x8` tells the kind. -/
 structure WalkAtG (tab : Nat) (base : Word) (l : Fin 4) (lf c st n : Nat) (x : Node) (s : MachineState) : Prop where
   pc : s.pc = gLoopPC base n
   regs : NodeRegs s .x28 .x29 .x30 x
@@ -80,11 +50,8 @@ structure WalkAtG (tab : Nat) (base : Word) (l : Fin 4) (lf c st n : Nat) (x : N
   x25 : s.getReg .x25 = 1#64 <<< 33
   x27 : s.getReg .x27 = 135#64
   src : if c < (row91 l).plain then s.getReg .x10 = 0x1000#64 else s.getReg .x17 = pointerBase tab l c n
-
 shrincs_block gateStep := symRun {} gateCode 0x1000#64 2
 shrincs_block gBackStep := symRun {} gBranchCode 0x1000#64 12
-
-/-- `FoldRun.upper_step` (private there). -/
 private theorem upper_stepG (x y z : Node) :
     (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| upperPair y z =
       BitVec.ofNat 64 (hiMaskOf [x,y,z]) <<< 40 := by
@@ -98,7 +65,6 @@ private theorem upper_stepG (x y z : Node) :
   generalize nodeHiBit y = b at *
   generalize nodeHiBit z = d at *
   interval_cases a <;> interval_cases b <;> interval_cases d <;> decide
-
 theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : MachineState}
     {v : S54F.Table} {x : Node} (code : GBodyAt image base) (hc : c < (row91 l).size)
     (height : st + (n+1) = (row91 l).top c)
@@ -115,7 +81,6 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
   have u6 : u.getReg .x6 = (BitVec.ofNat 64 (nodeHiBit x) <<< 40) ||| packHdr0 0 KIND_F_HT l lf c st 0 := by
     rw [← h.regs.2.2,← h.x13]; rfl
-  -- the gate
   have rung := symRun_reloc gateStep rfl code.gate u pu trivial
   let g := gateStep.res.st.toState u (gateStep.res.pc.eval u + ((base+8#64) - 0x1000#64))
   have rg : RegsPreserved [.x7] u g := SymState.regsPreserved rfl u _
@@ -131,7 +96,6 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have g6 : g.getReg .x6 = u.getReg .x6 := rg .x6 (by decide)
   have src := h.src
   by_cases plain : c < (row91 l).plain
-
   · rw [if_pos plain] at src
     have eq : plainAt l c = true := decide_eq_true plain
     refine ⟨g,4,by rw [eq]; rfl,run.trans rung,by rw [pg,eq]; rfl,ru.trans rgp (fun _ h => h) (fun _ h => h),
@@ -139,7 +103,6 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
     · rw [sourceAt,if_pos plain,rg .x10 (by decide)]; exact src
     · rw [g6,u6,BitVec.or_comm,siblings,if_pos plain,show hiMaskOf [x] = nodeHiBit x by simp [hiMaskOf]]
       exact packHdr0_or_hiMask _ _ _ _ _ _ (by have := nodeHiBit_lt2 x; omega)
-
   rw [if_neg plain] at src
   have flag : plainAt l c = false := decide_eq_false plain
   have pg' : g.pc = base + 16#64 := by rw [pg,flag]; rfl
@@ -156,7 +119,6 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
         BitVec.add_zero,acc,↓reduceIte,execInstrBr]
       exact congrArg (fun w => some ((g.setReg .x10 w).setPC (g.pc+4))) load
     exact Steps.step hf eq (Steps.refl _)
-
   have pz : z.pc = base + 20#64 := by
     change g.pc + 4#64 = _
     rw [pg',BitVec.add_assoc]; rfl
@@ -169,11 +131,9 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
   have addr : z.getReg .x10 + 18446744073709551608#64 = BitVec.ofNat 64 (pairA i) := by
     change BitVec.ofNat 64 (sourceAt (row91 l) c st) + _ = _
     rw [sourceAt,if_neg plain,BitVec.ofNat_add,BitVec.add_assoc]; exact BitVec.add_zero _
-
   have sz := symRun_reloc ptrStep rfl code.ptr z pz (by
     simp only [Result.obligs,ptrStep.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,addr,and_true]
     exact ofNat_valid (by unfold pairA; omega) (by unfold pairA; omega))
-
   let t := ptrStep.res.st.toState z (ptrStep.res.pc.eval z + ((base+20#64)-0x1000#64))
   have pt : t.pc = base + 32#64 :=
     bv_reloc_off base _ _ _ (by simp only [ptrStep.res,E.eval]; decide)
@@ -195,7 +155,6 @@ theorem walk_prepareG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s
     exact packHdr0_or_hiMask _ _ _ _ _ _ ((hiMaskOf_lt_pow _).trans_le (by exact show 2^3 ≤ 2^24 by decide))
   · have z17 : z.getReg .x17 = pointerBase tab l c (n+1) := gs
     rw [← dec,← z17]; rfl
-
 theorem walk_postG (l : Fin 4) {c st n lf : Nat} (code : GBodyAt image base)
     (hst : st+n+1 ≤ (row91 l).top c) {s : MachineState} {ans : BitVec 256}
     (pc : s.pc = base + 48#64)
@@ -211,11 +170,9 @@ theorem walk_postG (l : Fin 4) {c st n lf : Nat} (code : GBodyAt image base)
       RegsPreserved [.x6,.x13,.x16,.x28,.x29,.x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have b := (row91 l).shape.2.2.1
   unfold S54F.Row.top S54F.Row.width at hst
-
   have run := symRun_reloc gBackStep rfl code.back s pc (by
     simp only [Result.obligs,gBackStep.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,x12,ADDR_HOUT]
     decide)
-
   let t := gBackStep.res.st.toState s (gBackStep.res.pc.eval s + ((base+48#64)-0x1000#64))
   have t16 : t.getReg .x16 = BitVec.ofNat 64 n := by
     simp only [t,SymState.toState_getReg,gBackStep.res,RegFile.get,E.eval,BinOp.eval,x16]
@@ -237,7 +194,6 @@ theorem walk_postG (l : Fin 4) {c st n lf : Nat} (code : GBodyAt image base)
     exacts [e0.symm,e1.symm,e2.symm]
   · simp only [SymState.toState_getReg,gBackStep.res,RegFile.get,E.eval,BinOp.eval,x13,x25]
     exact packHdr0_add_step _ _ _ _ _ (by omega)
-
 theorem body_stepG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : MachineState}
     {v : S54F.Table} {x : Node} (code : GBodyAt image base) (hlo : lf < 1024) (hc : c < (row91 l).size)
     (height : st + (n+1) = (row91 l).top c)
@@ -272,7 +228,6 @@ theorem body_stepG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
     (by rw [hj]; cases plainAt l c <;> decide) (fun _ _ _ e _ => e)
   rintro _ ans _ ⟨_,⟨rfl,rfl⟩,_,rfl⟩ _
   let z := writeHash w ans
-
   have pz : z.pc = base + 48#64 := by
     rw [show z = writeHash w ans by rfl,writeHash_pc,pw,BitVec.add_assoc,BitVec.add_assoc]; rfl
   have out : HoutAt z ans := by
@@ -309,11 +264,8 @@ theorem body_stepG (l : Fin 4) (valid : Site tab l) {c st n tree lf : Nat} {s : 
       omega
   · have one : ((row91 l).query (address tree lf) v c st x).blocks = 1 := by
       unfold S54F.Row.query; split <;> rfl
-
     rw [hj,one]
     cases plainAt l c <;> rfl
-
-/-- `RunChainX17` of `FoldKg3` for the gated loop: the exit is 96 bytes past the head. -/
 def RunChainG (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat) : Prop :=
   ∀ {tree lf : Nat} {v : S54F.Table}, lf < 1024 → c < (row91 l).size →
     ∀ (n st : Nat), st + n = (row91 l).top c →
@@ -323,7 +275,6 @@ def RunChainG (tab : Nat) (image : Image) (base : Word) (l : Fin 4) (c : Nat) : 
         NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧
         k = ⟨gStepsPer (plainAt l c)*n,gCyclesPer (plainAt l c)*n,n,n⟩ ∧
         ((row91 l).plain ≤ c → t.getReg .x17 = pointerBase tab l c 0)
-
 theorem run_chainG (l : Fin 4) (c : Nat)
     (valid : Site tab l) (link : CodeAt image base gLoopCode) : RunChainG tab image base l c := by
   intro tree lf v hlo hc n st height s x b h
@@ -347,31 +298,19 @@ theorem run_chainG (l : Fin 4) (c : Nat)
     refine ⟨pu,nu,f1.trans f2,?_,p17⟩
     simp only [ExecCost.add,Nat.mul_succ,Nat.add_comm 1]
     rw [Nat.add_comm (gStepsPer _), Nat.add_comm (gCyclesPer _)]
-
-/-! ### Header region -/
-
-/-- The plain entry at `0x16ac`: `x10 = x26`, the three start loads, the source step, the count
-and the field header (the seven shared words of `FoldKg6`). -/
 def headCode7 : List (BitVec 32) :=
   [0x000d0513#32,0x000abe03#32,0x008abe83#32,0x010abf03#32,0x018a8a93#32,0x02a00813#32,
    0x000c0693#32,0x01fc0c33#32]
-
-/-- The words from `0x16a8`: the absorbing entry, the plain entry, the loop and the return. -/
 def kgHdrs7Code : List (BitVec 32) := [preHead6] ++ (headCode7 ++ (gLoopCode ++ kgRet))
-
 structure KgHdrs7 (im : Image) : Prop where
   pre : CodeAt im 0x16a8#64 [preHead6]
   head : CodeAt im 0x16ac#64 headCode7
   body : CodeAt im 0x16cc#64 (gLoopCode ++ kgRet)
-
 theorem kgHdrs7_of {im : Image} (h : CodeAt im 0x16a8#64 kgHdrs7Code) : KgHdrs7 im := by
   unfold kgHdrs7Code at h
   obtain ⟨pre,r1⟩ := split_code h
   obtain ⟨head,body⟩ := split_code r1
   exact ⟨pre,head,body⟩
-
-/-! ### Small steps -/
-
 private theorem call_step7 {a : MachineState}
     (hf : fetch image a = some (.base (.JALR .x4 .x8 152#12))) :
     Steps image a 1 1
@@ -380,7 +319,6 @@ private theorem call_step7 {a : MachineState}
       some ((a.setReg .x4 (a.pc + 4#64)).setPC ((a.getReg .x8 + signExtend12 152#12) &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
-
 private theorem return_step7 {s : MachineState} (link : CodeAt image base kgRet)
     (h : s.pc = base) : Steps image s 1 1 (s.setPC (s.getReg .x4 &&& ~~~1#64)) := by
   have hf : fetch image s = some (.base (.JALR .x0 .x4 0#12)) :=
@@ -389,26 +327,15 @@ private theorem return_step7 {s : MachineState} (link : CodeAt image base kgRet)
       some (s.setPC (s.getReg .x4 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
-
 private theorem call_regs7 (s : MachineState) (a p : Word) :
     RegsPreserved [.x4] s ((s.setReg .x4 a).setPC p) := by
   intro r h
   rw [MachineState.getReg_setPC]
   exact x4_regs s a r h
-
 private theorem not_mem_of_sub7 {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q ∈ m)
     (hr : r ∉ m) : r ∉ l := fun hm => hr (hl r hm)
-
-/-! ### The call and the header -/
-
-/-! ### Header steps -/
-
 shrincs_block headBlk7 := symRun {} headCode7 0x16ac#64 8
-
-/-- Steps from the call to the loop: the call, the absorbing `x17` step, the entry words. -/
 def hdSteps7 (p : Bool) : Nat := if p then 9 else 10
-
-/-- The absorbing entry steps `x17`; the plain entry starts at the shared head. -/
 theorem entry_run7 (bodies : KgHdrs7 image) (p : Bool) {u : MachineState}
     (hu : u.pc = kgTarget6 p) :
     ∃ t, Steps image u (if p then 0 else 1) (if p then 0 else 1) t ∧ t.pc = 0x16ac#64 ∧
@@ -421,7 +348,6 @@ theorem entry_run7 (bodies : KgHdrs7 image) (p : Bool) {u : MachineState}
     · simp only [Result.toState,SymState.toState_getReg,preBlk6.res,RegFile.get,RegFile.set,
         E.eval,BinOp.eval,Bool.false_eq_true,if_false]
   · exact ⟨u,Steps.refl _,hu.trans rfl,RegsPreserved.refl _ _,fun _ => rfl,by simp⟩
-
 theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
     {x : S54F.Sends} {v : S54F.Table} (space : Space src dst)
     (hc : c < (row91 3).size) (h : At6 tab tree lf src dst x c v s) (pc : s.pc = kgSite5 c)
@@ -436,7 +362,6 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
   have top : (row91 3).top c = 42 := by
     change 43 - (if c < 0 then 1 else 0) - 1 = 42
     rw [if_neg (by omega)]
-  -- the call
   obtain ⟨tgt,_⟩ := kg_checked6 c cl
   have hf : fetch image s = some (.base (.JALR .x4 .x8 152#12)) :=
     (CodeAt.fetch_at call 0 callW6 rfl s (by rw [pc]; simp)).trans rfl
@@ -452,7 +377,6 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
   have fx (r : Reg) (a8 : r ≠ .x8) (a9 : r ≠ .x9) (a14 : r ≠ .x14) (a15 : r ≠ .x15)
       (a21 : r ≠ .x21) (a24 : r ≠ .x24) : s.getReg r = (fix5 src lf dst s).getReg r :=
     (fix5_reg a8 a9 a14 a15 a21 a24).symm
-  -- the absorbing entry
   obtain ⟨u2',st2',p2',r2',m2',e17⟩ := entry_run7 bodies (plainAt 3 c) p2
   have keep2' (r : Reg) (a4 : r ≠ .x4) (a17 : r ≠ .x17) : u2'.getReg r = s.getReg r :=
     (r2' r (by simpa using a17)).trans (keep2 r a4)
@@ -462,7 +386,6 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
       BitVec.ofNat 64 (src+24*c+a) := by
     change u2'.getReg .x21 + _ = _
     rw [x21]; exact bv_ofNat_add _ _
-  -- the shared head
   have st3 := symRun_sound headBlk7 bodies.head u2' p2' (by
     simp only [Result.obligs,headBlk7.res,Oblig.all,Oblig.holds,addr]
     have := space.src8
@@ -559,16 +482,13 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
     exact hdr3_succ lf c (by omega)
   · intro a
     rw [m3,m2',m2]
-
 def charge7 (c : Nat) : ExecCost :=
   let n := (row91 3).top c
   let p := plainAt 3 c
   ⟨hdSteps7 p + 1 + gStepsPer p*n + ext5 c,hdSteps7 p + 1 + gCyclesPer p*n + ext5 c,n,n⟩
-
 def total7 : Nat → ExecCost
   | 0 => ⟨0,0,0,0⟩
   | c+1 => (total7 c).add (charge7 c)
-
 theorem piece_run7 {lf src dst c tree : Nat} {s : MachineState} {x : S54F.Sends}
     {v : S54F.Table} (valid : Site tab 3) (space : Space src dst) (hlo : lf < 1024)
     (hc : c < (row91 3).size) (bodies : KgHdrs7 image)
@@ -660,7 +580,6 @@ theorem piece_run7 {lf src dst c tree : Nat} {s : MachineState} {x : S54F.Sends}
     exact (m1.mono (fun _ ha r hr => ha r (List.mem_cons_of_mem _ hr))).trans
       (Saved.frame space out hc).1
   · simp only [charge7,ExecCost.add,ExecCost.mk.injEq]; omega
-
 theorem prefix_run7 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
     (valid : Site tab 3) (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgHdrs7 image) (code : CodeAt image kgLeaf5 leafCode6)
@@ -685,8 +604,6 @@ theorem prefix_run7 {lf src dst tree : Nat} {s : MachineState} {x : S54F.Sends}
         (fun w => Function.update v c w))).conseq le_rfl ?_
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
-
-/-- The chain invariant at the first chain, after `addi x14,x22,0 ; addi x15,x22,432 ; auipc x8,0`. -/
 theorem setup_run7 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (hlo : lf < 1024)
     (code : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
     (g : GenAtBase tab 3 tree lf src dst x 0 (fun _ _ => 0) s)
@@ -736,10 +653,6 @@ theorem setup_run7 {tree lf src dst : Nat} {x : S54F.Sends} {s : MachineState} (
   · rw [rg _ (by decide),g.x24,hdr3_zero lf hlo]
   · rw [rg _ (by decide)]; exact x31
   · intro hp; exact absurd hp (by decide)
-
-/-- Entire keygen generation body. Only the two scratch regions and the 72-byte output may
-change. `x4` holds the last return address, `x21` the next leaf's starts and `x9` the next leaf's
-output; `x8`, `x14`, `x15` and `x24` are spent. -/
 theorem leaf_run7 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3)
     {co : List Nat} (space : Space src dst) (hlo : lf < 1024) (bodies : KgHdrs7 image)
     (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
@@ -770,9 +683,7 @@ theorem leaf_run7 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
   · rw [g.x9,size3]
   · intro a ha; exact (m a ha).trans (m1 a)
   · rw [e]
-
 set_option maxHeartbeats 600000 in
-/-- The keygen image only carries the odd table. -/
 theorem leaf_run_keygen7 {image : Image} {s : MachineState}
     {tree lf src dst : Nat} {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
     (bodies : KgHdrs7 image) (link : CodeAt image kgLeaf5 leafCode6) (pc : s.pc = kgLeaf5)
@@ -787,11 +698,8 @@ theorem leaf_run_keygen7 {image : Image} {s : MachineState}
       t.getReg .x31 = 0x10000000#64 ∧ MemEqOutside (genRange dst) s t ∧
       k = (⟨3,3,0,0⟩ : ExecCost).add (total7 (row91 3).size) :=
   leaf_run7 (tab := 0xfff9f0) (co := co) (by unfold Site; decide) space hlo bodies link pc h x31
-
 theorem leaf_charge7 : (⟨3,3,0,0⟩ : ExecCost).add (total7 (row91 3).size) = ⟨20361,142329,924,924⟩ := by
   decide +kernel
-
 theorem leaf_steps7 : 3 + (total7 (row91 3).size).steps = 20361 := by decide +kernel
-
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

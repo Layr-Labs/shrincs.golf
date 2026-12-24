@@ -21,72 +21,55 @@ import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.Machine.SignAll
 set_option debug.skipKernelTC true
-
 section
 -- Modified 2026-12-18 by Kasimir. Check the stopped-list prices on the paired searches.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
 namespace Next60.Cost.Fraction.Stopped
 set_option maxRecDepth 150000
 set_option Elab.async false
 set_option maxHeartbeats 3000000
-
 theorem shape0 : tr 0 = .join 72 1362260 Price0.x7.shape Price0.x7.shape := rfl
 theorem price0 : HTList 0 :=
   ht_paid (l:=0) (by decide) shape0 (by decide) (by decide) rfl
     Price0.bound7.tb Price0.bound7.tb Price0.bound7.len Price0.bound7.len
     Price0.bound7.bd Price0.bound7.bd Price0.tilted_price
-
 theorem shape1 : tr 1 = .join 90 1013044 Price1.x13.shape Price1.x12.shape := rfl
 theorem price1 : HTList 1 :=
   ht_paid (l:=1) (by decide) shape1 (by decide) (by decide) rfl
     Price1.bound13.tb Price1.bound12.tb Price1.bound13.len Price1.bound12.len
     Price1.bound13.bd Price1.bound12.bd Price1.tilted_price
-
 theorem shape2 : tr 2 = .join 80 1303258 Price2.x7.shape Price2.x7.shape := rfl
 theorem price2 : HTList 2 :=
   ht_paid (l:=2) (by decide) shape2 (by decide) (by decide) rfl
     Price2.bound7.tb Price2.bound7.tb Price2.bound7.len Price2.bound7.len
     Price2.bound7.bd Price2.bound7.bd Price2.tilted_price
-
 theorem shape4 : tr 4 = .join 80 1129759 Price4.x3.shape Price4.x3.shape := rfl
 theorem price4 : FPrice 0 :=
   f_paid (s:=0) (by decide) shape4 (by decide) (by decide) rfl
     Price4.bound3.tb Price4.bound3.tb Price4.bound3.len Price4.bound3.len
     Price4.bound3.bd Price4.bound3.bd Price4.tilted_price
-
 theorem shape5 : tr 5 = .join 80 1129759 Price5.x4.shape Price5.x4.shape := rfl
 theorem price5 : FPrice 1 :=
   f_paid (s:=1) (by decide) shape5 (by decide) (by decide) rfl
     Price5.bound4.tb Price5.bound4.tb Price5.bound4.len Price5.bound4.len
     Price5.bound4.bd Price5.bound4.bd Price5.tilted_price
-
 theorem shape6 : tr 6 = .join 80 1129759 Price6.x5.shape Price6.x5.shape := rfl
 theorem price6 : FPrice 2 :=
   f_paid (s:=2) (by decide) shape6 (by decide) (by decide) rfl
     Price6.bound5.tb Price6.bound5.tb Price6.bound5.len Price6.bound5.len
     Price6.bound5.bd Price6.bound5.bd Price6.tilted_price
-
 theorem prices : (∀ i, i < 3 → HTList i) ∧ (∀ i, i < 3 → FPrice i) := by
   constructor <;> intro i hi <;> interval_cases i
   exacts [price0, price1, price2, price4, price5, price6]
-
 end Next60.Cost.Fraction.Stopped
-
 namespace Next60.Cost
-
 theorem ht : ∀ i, i < 3 → HTList i := Fraction.Stopped.prices.1
 theorem fp : ∀ i, i < 3 → FPrice i := Fraction.Stopped.prices.2
-
 end Next60.Cost
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
-/-! Transfer the stopped moments to both signer implementations.
-Permute the owner replies after fixing all three levels of guarded entries. -/
 namespace Next60.Cost
 open ShrincsGolf OracleComp Finset
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -98,9 +81,6 @@ open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 open scoped BigOperators
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open Match2769.Offers (valid)
-
-/-- Both child searches must stop at the model's lengths. At the offer
-itself the ordered endpoint lists and the replies have to agree too. -/
 def Follows (h h' : Hash) (c : Ctx) : Tr → ℕ → Prop
   | .tip _, _ => False
   | .join b n l r, k =>
@@ -110,7 +90,6 @@ def Follows (h h' : Hash) (c : Ctx) : Tr → ℕ → Prop
     E h c l (k-1) 0 = vls merkleNodeOf rsd (shp l) o.1.1 ∧
     E h c r (k-1) 1 = vls merkleNodeOf rsd (shp r) o.1.2 ∧
     ∀ a d, h (c.ask k 0 0 a d) = h' (c.ask k 0 0 a d)
-
 theorem follows_cost {h h' : Hash} {c : Ctx} {t : Tr} {k : ℕ} {w : ℕ → ℕ}
     (hc : Bud.One c) (hw : Bud.Weigh h c w) (A : Judge)
     (wf : WFt t) (same : Follows h h' c t k) :
@@ -131,9 +110,6 @@ theorem follows_cost {h h' : Hash} {c : Ctx} {t : Tr} {k : ℕ} {w : ℕ → ℕ
     · rw [e,D]
       simp only [Nat.mul_zero, Nat.zero_add, el,er,agree_eq]
       rfl
-
-/-- Reading a uniform table along the model's raw addresses gives the
-product law, with no restriction on the sign of the test function. -/
 theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     (hc : AskInjAt c t k 0) (hf : Fits t k) (ho : Bud.One c)
     {Q : Finset Query} (all : singles ⊆ Q)
@@ -151,8 +127,6 @@ theorem raw_uniform {t : Tr} {c : Ctx} {k : ℕ}
     obtain ⟨_,_,_,_,e⟩ := iq_at c t k 0 x
     rw [e]; exact mem _ (ho ..)
   exact mean_orcU c hc hf (fun _ => rfl) (fun _ => rfl) Q hQ hQ2 F
-
-/-- The guard comparison uses a permutation of the input table. It may depend on the position and saved endpoints. -/
 def GuardMap (s : ℕ) : Prop :=
   ∀ (p : HTPos), p.sh = s → ∀ tops (ds : List ℕ), (∀ d, ds.getD d 0 ≤ cap 0 d) →
     ∀ Q : Finset Query, singles ⊆ Q →
@@ -163,7 +137,6 @@ def GuardMap (s : ℕ) : Prop :=
       ShrincsGolfCandidate.Match.pr bad ≤ bound * (1 / 2^86) ∧
       ∀ g, ¬bad g → Goodn merkleNodeOf rsd (shp t) (orcT (extend Q ∅ (e g)) c t k 0).1 →
         Follows (extend Q ∅ g) (extend Q ∅ (e g)) c t k
-
 theorem coupling_of_map {s : ℕ} (hm : GuardMap s) : GuardCoupling s := by
   intro p hps tops ds hd cr _ Q hQ
   obtain ⟨e,bad,hbad,hs⟩ := hm p hps tops ds hd Q hQ
@@ -196,47 +169,32 @@ theorem coupling_of_map {s : ℕ} (hm : GuardMap s) : GuardCoupling s := by
     dsimp only [id]
     rw [if_pos pay.1]
     exact pay.2
-
-/-! ### Coupling the guarded and plain searches
-All joins consuming guarded values use modulus one. Collect the owner
-keys in tree order. The lists of keys are determined strictly below
-height three, so we can permute the owner replies after fixing both lists. -/
 namespace Guard
 open Red.Offer
 open ShrincsGolfCandidate.Match (disc errG pT pr cnt)
 noncomputable section
 variable {Q : Finset Query} {c : Ctx} {R : ℕ → Query → Prop}
     {h h' : Hash} {t : Tr} {k i : ℕ}
-
 def flat (c : Ctx) : Ctx := { ask := c.ask, lv := c.lv }
-
 theorem flat_plain : Plain (flat c) := fun _ _ _ => rfl
-
 theorem flat_orc (h : Hash) (c : Ctx) : ∀ t k i,
     orcT h (flat c) t k i = orcT h c t k i
   | .tip _, _, _ => rfl
   | .join _ _ l r, k, i => by
     rw [orcT, orcT, flat_orc h c l, flat_orc h c r]
     rfl
-
-/-- Unit-modulus joins with enough pairs for the requested list. -/
 def low : Tr → Bool
   | .tip _ => true
   | .join b n l r => decide (b = 1 ∧ n ≤ l.cap * l.cap) && low l && low r
-
 def cut : Tr → ℕ → Bool
   | .tip _, k => decide (k = 3)
   | .join b n l r, k => if k = 3 then low (.join b n l r)
     else cut l (k-1) && cut r (k-1)
-
 theorem cut_fts : ∀ u < 7, 4 ≤ u → cut (ftsShape u) (u+3) = true := by decide +kernel
-
-/-- Only the guarded portion of the real tree must be good in advance. -/
 def Safe (h : Hash) (c : Ctx) : Tr → ℕ → ℕ → Prop
   | .tip _, _, _ => True
   | .join b n l r, k, i => if k = 3 then Gd h c (.join b n l r) k i
     else Safe h c l (k-1) (2*i) ∧ Safe h c r (k-1) (2*i+1)
-
 theorem safe_of_good : ∀ {t k i}, Gd h c t k i → Safe h c t k i
   | .tip _, _, _, _ => trivial
   | .join _ _ l r, k, i, hg => by
@@ -244,7 +202,6 @@ theorem safe_of_good : ∀ {t k i}, Gd h c t k i → Safe h c t k i
     split
     · exact hg
     · exact ⟨safe_of_good hg.1.1, safe_of_good hg.1.2⟩
-
 theorem low_err : ∀ t, low t = true → errG (1/2^126) (shp t) = Signer.sqs (shp t) * (1/2^126)
   | .tip _, _ => by simp [shp, errG, Signer.sqs]
   | .join b n l r, he => by
@@ -256,7 +213,6 @@ theorem low_err : ∀ t, low t = true → errG (1/2^126) (shp t) = Signer.sqs (s
     rw [shp, errG, Signer.sqs, low_err l hl, low_err r hr, cap_shp, z]
     push_cast
     ring
-
 theorem unsafe_bound (s : Stages Q c R) :
     ∀ {t k i}, Hosts c R t k i → AskInjAt c t k i → Fits t k → WFt t → valid t = true → Widths c t k →
       cut t k = true →
@@ -279,12 +235,10 @@ theorem unsafe_bound (s : Stages Q c R) :
       · rw [shp, Signer.sqs, Nat.cast_add, Nat.cast_add, add_mul, add_mul, mul_add, mul_add]
         have h0 : 0 ≤ bound := by norm_num [bound]
         exact le_add_of_nonneg_right (by positivity)
-
 def owners (h : Hash) (c : Ctx) : Tr → ℕ → ℕ → List Query
   | .tip n, k, i => keys h c (.tip n) k i
   | .join b n l r, k, i => if k = 3 then keys h c (.join b n l r) k i
     else owners h c l (k-1) (2*i) ++ owners h c r (k-1) (2*i+1)
-
 theorem owners_at {q : Query} : ∀ {t k i}, cut t k = true → q ∈ owners h c t k i →
     ∃ x n a b, At t k i 3 x n ∧ q = c.ask 3 x n a b
   | .tip n, k, i, he, hq => by
@@ -303,12 +257,10 @@ theorem owners_at {q : Query} : ∀ {t k i}, cut t k = true → q ∈ owners h c
         exact ⟨x,u,a,d,.inr (.inl hx),e⟩
       · obtain ⟨x,u,a,d,hx,e⟩ := owners_at he.2 hq
         exact ⟨x,u,a,d,.inr (.inr hx),e⟩
-
 theorem owner_mem (hs : Hosts c R t k i) (he : cut t k = true) {q : Query}
     (hq : q ∈ owners h c t k i) : R 3 q := by
   obtain ⟨_,_,a,b,hx,rfl⟩ := owners_at he hq
   exact hs hx a b
-
 theorem distinct : ∀ {t k i}, cut t k = true → Fits t k → AskInjAt c t k i →
     Safe h c t k i → (owners h c t k i).Nodup
   | .tip n, _, _, _, _, hc, _ => keys_nodup hc trivial
@@ -328,7 +280,6 @@ theorem distinct : ∀ {t k i}, cut t k = true → Fits t k → AskInjAt c t k i
     have := (ax.anc hf.2.1).2
     rw [xy, (ay.anc hf.2.2).2] at this
     omega
-
 theorem same_length {d : Ctx} : ∀ {t k i}, Safe h c t k i → Safe h' d t k i →
     (owners h c t k i).length = (owners h' d t k i).length
   | .tip n, k, i, _, _ => by simp [owners, keys]
@@ -341,7 +292,6 @@ theorem same_length {d : Ctx} : ∀ {t k i}, Safe h c t k i → Safe h' d t k i 
     rw [if_neg hk] at a u
     rw [if_neg hk, if_neg hk, List.length_append, List.length_append,
         same_length a.1 u.1, same_length a.2 u.2]
-
 theorem fixed_owners (s : Stages Q c R)
     (eq : ∀ j < 3, ∀ q, R j q → h q = h' q) :
     ∀ {t k i}, Hosts c R t k i → Fits t k →
@@ -353,7 +303,6 @@ theorem fixed_owners (s : Stages Q c R)
     · subst k
       exact (below s hs hf eq).1
     · rw [fixed_owners s eq hs.left hf.2.1, fixed_owners s eq hs.right hf.2.2]
-
 theorem flat_stages (s : Stages Q c R) : Stages Q (flat c) R := by
   refine ⟨s.sep,s.mem,?_,?_⟩
   · intro j i q a b _ hq eq
@@ -361,9 +310,6 @@ theorem flat_stages (s : Stages Q c R) : Stages Q (flat c) R := by
   · intro j i q r _ _ hq hr ne
     simp only [value, finish_plain _ _ flat_plain]
     exact merkle_twin (s.mem hq) (s.mem hr) ne
-
-/-- Move a list of distinct keys onto another of equal length inside
-a single bank. The extension fixes every other query. -/
 theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
     (X Y : List Query) (hx : ∀ q ∈ X, B q) (hy : ∀ q ∈ Y, B q) :
     ∃ e : Equiv.Perm Q, (∀ q : Q, ¬B q.val → e q = q) ∧
@@ -388,9 +334,6 @@ theorem move {B : Query → Prop} (mem : ∀ {q}, B q → q ∈ Q)
   have step : e (f j) = u j :=
     (p.extendDomain_apply_image (Equiv.refl (Subtype D)) (a j)).trans (congrArg Subtype.val (hp j))
   rw [read_key,read_key,Function.comp_apply,step]
-
-/-- The selected permutation is a function only of entries it fixes.
-Consequently reindexing all replies is injective, hence bijective. -/
 theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
     (he : cut t k = true) :
     ∃ e : Equiv.Perm (Table Q), ∀ g,
@@ -430,8 +373,6 @@ theorem shuffle (s : Stages Q c R) (hs : Hosts c R t k i) (hf : Fits t k)
   dsimp only [Equiv.ofBijective, Equiv.coe_fn_mk]
   rw [fixed_owners (flat_stages s) lowEq' hs hf, fixed_owners s lowEq hs hf]
   exact fun nx ny hlen => hm (lock g) nx ny hlen g
-
-/-- At modulus one the stopping time depends only on the lengths. -/
 theorem zero_tau {x y u v : List Node} {m : ℕ} (a : x.length = m) (b : y.length = m)
     (d : u.length = m) (e : v.length = m) (j : ℕ) :
     tauH (agree 1) x y j = tauH (agree 1) u v j := by
@@ -443,7 +384,6 @@ theorem zero_tau {x y u v : List Node} {m : ℕ} (a : x.length = m) (b : y.lengt
   obtain ⟨p,rfl⟩ := rep u d
   obtain ⟨q,rfl⟩ := rep v e
   simp only [tauH, List.length_ofFn, unit_length]
-
 theorem low_align : ∀ {t k i}, low t = true → WFt t →
     Gd h c t k i → Gd h' (flat c) t k i → Aligned h c t k i (orcT h' c t k i).1
   | .tip _, _, _, _, _, _, _ => trivial
@@ -457,10 +397,8 @@ theorem low_align : ∀ {t k i}, low t = true → WFt t →
     simp only [← flat_orc h' c, ← E_eq h' (flat c) flat_plain]
     exact zero_tau (Gd.len h c hg.1.1) ((Gd.len h c hg.1.2).trans hw.2.2.1.symm)
       (Gd.len h' _ hg'.1.1) ((Gd.len h' _ hg'.1.2).trans hw.2.2.1.symm) m
-
 def replies (h : Hash) (c : Ctx) (t : Tr) (k i : ℕ) :=
   (owners h c t k i).map (fun q => merkleNodeOf (h q))
-
 theorem split_replies {b n : ℕ} {l r : Tr} (hk : k ≠ 3)
     (hs : Safe h c (.join b n l r) k i) (hg : Gd h' (flat c) (.join b n l r) k i)
     (eq : replies h c (.join b n l r) k i = replies h' (flat c) (.join b n l r) k i) :
@@ -470,25 +408,20 @@ theorem split_replies {b n : ℕ} {l r : Tr} (hk : k ≠ 3)
   simp only [replies, owners, if_neg hk, List.map_append] at eq
   exact List.append_inj eq (by unfold replies; rw [List.length_map,List.length_map,
     same_length hs.1 (safe_of_good hg.1.1)])
-
 def High (c : Ctx) := ∀ j, 3 ≤ j → ∀ h i q, value h c j i q = merkleNodeOf (h q)
-
 structure Track (h h' : Hash) (c : Ctx) (t : Tr) (k i : ℕ) : Prop where
   good : Gd h c t k i
   aligned : Aligned h c t k i (orcT h' c t k i).1
   ends : E h c t k i = E h' (flat c) t k i
-
 theorem Track.model (a : Track h h' c t k i) :
     E h c t k i = vls merkleNodeOf rsd (shp t) (orcT h' c t k i) := by
   rw [a.ends, E_eq _ _ flat_plain, flat_orc]
-
 theorem join_good {b n : ℕ} {l r : Tr}
     (a : Track h h' c l (k-1) (2*i)) (d : Track h h' c r (k-1) (2*i+1))
     (hg : Gd h' (flat c) (.join b n l r) k i) : Gd h c (.join b n l r) k i := by
   refine ⟨⟨a.good,d.good⟩,?_⟩
   rw [D,a.ends,d.ends]
   exact hg.2
-
 theorem owner_track (hi : High c) (hl : low t = true) (hw : WFt t)
     (hg : Gd h c t 3 i) (hg' : Gd h' (flat c) t 3 i)
     (eq : replies h c t 3 i = replies h' (flat c) t 3 i) : Track h h' c t 3 i := by
@@ -499,7 +432,6 @@ theorem owner_track (hi : High c) (hl : low t = true) (hw : WFt t)
     funext q; rw [value,finish_plain _ _ flat_plain]
   rw [a,d]
   cases t <;> simpa only [replies, owners, if_true] using eq
-
 theorem track (hi : High c) (fixed : ∀ j, j ≠ 3 → ∀ q, R j q → h' q = h q) :
     ∀ {t k i}, 3 ≤ k → cut t k = true → WFt t → Hosts c R t k i →
       Safe h c t k i → Gd h' (flat c) t k i →
@@ -528,7 +460,6 @@ theorem track (hi : High c) (fixed : ∀ j, j ≠ 3 → ∀ q, R j q → h' q = 
       change value h c k i (c.ask k i 0 p.1 p.2) = value h' (flat c) k i (c.ask k i 0 p.1 p.2)
       rw [hi k hk, value, finish_plain _ _ flat_plain,
         fixed k h2 _ (hs (.inl ⟨rfl,rfl,rfl⟩) p.1 p.2)]
-
 theorem follows (hi : High c) (fixed : ∀ j, j ≠ 3 → ∀ q, R j q → h' q = h q)
     (hk : 4 ≤ k) (he : cut t k = true) (hw : WFt t) (hs : Hosts c R t k i)
     (safe : Safe h c t k i) (hg : Gd h' (flat c) t k i)
@@ -548,7 +479,6 @@ theorem follows (hi : High c) (fixed : ∀ j, j ≠ 3 → ∀ q, R j q → h' q 
     have d := track hi fixed (by omega) he.2 hw.2.2.2.2 hs.right safe.2 hg.1.2 er
     exact ⟨join_good a d hg,a.aligned,d.aligned,a.model,d.model,
       fun x y => (fixed k h2 _ (hs (.inl ⟨rfl,rfl,rfl⟩) x y)).symm⟩
-
 theorem couple (s : Stages Q c R) (hs : Hosts c R t k 0) (hc : AskInjAt c t k 0)
     (hf : Fits t k) (hw : WFt t) (hb : valid t = true) (hd : Widths c t k) (hi : High c)
     (hk : 4 ≤ k) (he : cut t k = true) (room : Signer.sqs (shp t) ≤ 2^40) :
@@ -568,12 +498,8 @@ theorem couple (s : Stages Q c R) (hs : Hosts c R t k 0) (hc : AskInjAt c t k 0)
     have hc' : AskInjAt (flat c) t k 0 := hc
     exact follows hi (ok g).1 hk he hw hs sa good
       ((ok g).2 (distinct he hf hc' sb) (distinct he hf hc sa) (same_length sb sa)).symm rfl
-
 end
 end Guard
-
-/-- Only the owner bank is reindexed. Guard addresses and the raw offer
-answers remain fixed even when suffixes of guard chains are shared. -/
 theorem guard_map (s : ℕ) (hs : s < 3) : GuardMap s := by
   intro p hps tops ds hd Q hQ
   subst s
@@ -601,15 +527,11 @@ theorem guard_map (s : ℕ) (hs : s < 3) : GuardMap s := by
     exact Guard.couple (fts_stages hd hi mem) bank_hosts hi hfit wf bits
       (fts_widths (narrow_fts _ high low)) (fun _ a => fts_high a)
       (by omega) (Guard.cut_fts _ high low) room
-
 theorem prices_of (top : TopPrice 3744996 3) (ht : ∀ l, l < 3 → HTList l)
     (fp : ∀ s, s < 3 → FPrice s) : Prices :=
   ⟨top,ht,fun s hs => f_of_coupling hs (fp s hs) (coupling_of_map (guard_map s hs))⟩
-
 end Next60.Cost
-
 namespace ShrincsGolfCandidate.S2769.BudU60
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.BudU
@@ -619,10 +541,8 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
   roRun_preserves_fresh zSign one_le_zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
 open scoped BigOperators ENNReal
-
 open ShrincsGolfCandidate.S2769.Signer (Like like_searchM Gd WFt okb_sound ok_ht ok_fts)
 open Next60.Cost (Prices hc60 row60 joint60 fts60 HTList FPrice prices_of)
-
 theorem V_second {U : WordFn} {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (ch : RCache) :
     V zSign (againU U c A t k) ch ≤ V zSign (U c A t k) ch * zSign := by
   refine V_bind_le zSign _ _ ch zSign fun x _ => ?_
@@ -632,7 +552,6 @@ theorem V_second {U : WordFn} {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k
   · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
-
 theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (ch : RCache) :
     V zSign (askU fullU c A t k) ch ≤ V zSign (fullU c A t k) ch * zSign := by
   refine V_bind_le zSign _ _ ch zSign fun x _ => ?_
@@ -642,7 +561,6 @@ theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (c
   · refine (V_of_compBlocks_le zSign one_le_zSign _ 1 (fun h => ?_) _).trans (pow_one _).le
     rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
     exact (h1 ..).le
-
 /-- Before any reread, the implementation pays at most the ideal search
 on good hashes and the guard-aware hard bound otherwise. -/
 structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β) (U : WordFn) : Prop where
@@ -653,16 +571,13 @@ structure Reader {β : Type} (P : Ctx → Judge → Tr → Nat → OracleComp Ha
   only : ∀ {R : Query → Prop} {c : Ctx}, (∀ k i n a b, R (c.ask k i n a b)) →
     (∀ k i a, OnlyQueries R (c.finish k i a)) → ∀ A t k, OnlyQueries R (P c A t k)
   read : ∀ c, Bud.One c → ∀ A t k ch, V zSign (U c A t k) ch ≤ V zSign (P c A t k) ch * zSign
-
 theorem ideal_reader : Reader fullU (askU fullU) where
   good _ _ _ _ _ _ _ := le_rfl
   cap h c A t k w ho hw _ := full_bound h c w ho hw A k t
   only := only_full
   read _ h := V_secondAsk h
-
 theorem again_reader {U : WordFn} (hu : ProgU U) : Reader U (againU U) :=
   ⟨hu.good,hu.cap,hu.only,fun _ h => V_second h⟩
-
 theorem tables60_of {S : SearchFn} {U : WordFn} {β : Type}
     {P : Ctx → Judge → Tr → Nat → OracleComp HashSpec β}
     (prices : Prices) (hS : Like S) (r : Reader P U) : Tables60 S U where
@@ -690,32 +605,22 @@ theorem tables60_of {S : SearchFn} {U : WordFn} {β : Type}
         rw [(fts_caps _ sh).2, show 4+p.sh+3 = 7+p.sh by omega, Next60.hard_values.2.2 _ sh, row60.2 _ sh])
     refine (r.read _ hc _ _ _ _).trans ((mul_le_mul' base le_rfl).trans (le_of_eq ?_))
     rw [pow_one, mul_comm]
-
 section
 variable (top_sign : TopPrice 3744996 3) (ht : ∀ l, l < 3 → HTList l)
   (fp : ∀ s, s < 3 → FPrice s)
 include top_sign ht fp
-
 theorem V_sign_again60 {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (pairedIdeal S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again_of_tables hL hU (tables60_of (prices_of top_sign ht fp) hS (again_reader hU))
     fresh_laws sk msg
-
 end
-
-/-- All six stopped lists and the signing-rate top list, including
-the owner coupling for the guarded F searches. -/
 theorem sign_prices : Prices :=
   prices_of Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp
-
-/-- The extra read on the winning indexed path is covered by again_reader. -/
 theorem V_sign_again60_closed {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (pairedIdeal S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_again60 Next60.Cost.top_sign Next60.Cost.ht Next60.Cost.fp hL hS hU sk msg
-
 theorem V_sign60 (sk : SecretKey) (msg : Message) : V zSign (PairedVerify.NewRow.signEncoded encodeSig sk msg) ∅ ≤ 2 ^ 16 :=
   V_sign_of_tables (tables60_of sign_prices like_searchM ideal_reader) fresh_laws sk msg
-
 theorem V_signS60 {S : SearchFn} {U : WordFn}
     (hL : LinkS S) (hS : Like S) (hU : ProgU U) (sk : SecretKey) (msg : Message) :
     V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16 := by
@@ -728,52 +633,32 @@ theorem V_signS60 {S : SearchFn} {U : WordFn}
     rw [hU.same h c A t k ht]
     exact same_ask h c A t k ht
   exact V_signIdealS60_le ⟨tables60_of sign_prices hS r, fresh_laws, hL, hU.only, capU, failure⟩ sk msg
-
 theorem V_keygenS60 {S : SearchFn} (hS : Like S) (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
   TopCost.keygen hS sk
-
 theorem V_keygen60 (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 := by
   rw [← keygenIdealS_searchM]
   exact V_keygenS60 like_searchM sk
-
 end ShrincsGolfCandidate.S2769.BudU60
-
-/-! # Budget exports. ProgU is defined in UnsentProgCost. -/
-
 namespace ShrincsGolfCandidate.S2769.BudU
-
 open ShrincsGolf ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
-
-/-- **Signing budget with the program's searches.** -/
 theorem V_signS {S : SearchFn} {U : WordFn} (hL : LinkS S) (hS : Like S) (hU : ProgU U)
     (sk : SecretKey) (msg : Message) : V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_signS60 hL hS hU sk msg
-
-/-- **Signing budget of the scheme.** -/
 theorem V_sign (sk : SecretKey) (msg : Message) : V zSign (PairedVerify.NewRow.signEncoded encodeSig sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_sign60 sk msg
-
-/-- **Keygen budget with the program's search.** -/
 theorem V_keygenS {S : SearchFn} (hS : Like S) (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := BudU60.V_keygenS60 hS sk
-
-/-- **Keygen budget of the scheme.** -/
 theorem V_keygen (sk : SecretKey) : V Match2769.zKey (keygenIdeal sk) ∅ ≤ 2 ^ 16 :=
   BudU60.V_keygen60 sk
-
 end ShrincsGolfCandidate.S2769.BudU
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
-/-! Transfer the all-message bound through verification and machine output refinement. -/
 namespace ShrincsGolfCandidate.S2769.Top
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram Site)
@@ -783,7 +668,6 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
   expectedValue_withRandomOracle_congr)
 open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
-
 /-- The machine code returns what `idealProgram` returns, spends the same blocks, and makes at least as many calls. -/
 def OutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (idealProgram p input)
@@ -791,79 +675,56 @@ def CompRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := �
   (evalWithAnswerFn h ((sub69 layout image).run p input)).compressions = compBlocks h (idealProgram p input)
 def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   calls h (idealProgram p input) ≤ calls h ((sub69 layout image).run p input)
-
 end ShrincsGolfCandidate.S2769.Top
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Apply the same list and refusal bounds to the paired HT0 predicate.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
-/-!
-# Winning reads and call domination for the cached signer
-
-The extra read is made only on fresh successes. The length proof counts
-every guard visit, even visits to the same address with the same input.
--/
-
 namespace ShrincsGolfCandidate.S2769.BudU
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
 open ShrincsGolfCandidate.S2795.Red (asked)
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
 open ShrincsGolfCandidate.S2795.Transfer (calls calls_bind)
-
 theorem eval_again (h : Hash) (U : WordFn) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) :
     evalWithAnswerFn h (againU U c A t k) = evalWithAnswerFn h (U c A t k) := by
   unfold againU
   rw [evalWithAnswerFn_bind]
   rcases evalWithAnswerFn h (U c A t k) with _ | ⟨q, a⟩ <;> rfl
-
 theorem link_again {U : WordFn} (hU : ProgU U) (h : Hash) (c : Ctx) (A : Judge)
     (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     evalWithAnswerFn h (againU U c A t k) = evalWithAnswerFn h (askU fullU c A t k) :=
   (eval_again h U c A t k).trans (hU.same h c A t k ht)
-
 theorem again_len (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     (asked h (askU fullU c A t k)).length ≤ (asked h (againU fullUP c A t k)).length :=
   (againU_refines h c A t k ht).2.1
-
 /-- The signer budget uses the same prices and empty-cache laws as the
 ideal program, with the indexed joint search substituted. -/
 theorem V_sign_again
     {S : SearchFn} (hL : LinkS S) (hS : Signer.Like S) (sk : SecretKey) (msg : Message) :
     V zSign (pairedIdeal S (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_sign_again60_closed hL hS Prog.prog_fullUP sk msg
-
 namespace Again
-
 def Dom (h : Hash) {α : Type} (p q : OracleComp HashSpec α) : Prop :=
   evalWithAnswerFn h p = evalWithAnswerFn h q ∧ calls h q ≤ calls h p
-
 theorem Dom.refl {h : Hash} {α : Type} {p : OracleComp HashSpec α} : Dom h p p := ⟨rfl, le_rfl⟩
-
 theorem Dom.bind {h : Hash} {α β : Type} {p q : OracleComp HashSpec α}
     {f g : α → OracleComp HashSpec β} (hp : Dom h p q) (hk : ∀ x, Dom h (f x) (g x)) :
     Dom h (p >>= f) (q >>= g) := by
   unfold Dom
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, calls_bind, calls_bind, hp.1]
   exact ⟨(hk _).1, Nat.add_le_add hp.2 (hk _).2⟩
-
 variable (h : Hash)
-
 theorem calls_length {α : Type} (p : OracleComp HashSpec α) : calls h p = (asked h p).length := by
   induction p using OracleComp.inductionOn with
   | pure a => rfl
   | query_bind q k ih =>
     change 1 + calls h (k (h q)) = (asked h (k (h q))).length + 1
     rw [ih, Nat.add_comm]
-
 theorem joint (c : Ctx) (A : Judge) (t : Tr) (k : Nat) (ht : 0 < t.cap) :
     Dom h (againU fullUP c A t k) (askU fullU c A t k) :=
   ⟨link_again Prog.prog_fullUP h c A t k ht, by
     rw [calls_length, calls_length]; exact again_len h c A t k ht⟩
-
 theorem top (nds : List (List Node)) :
     Dom h (searchP (htCtx 3 0 nds) (htShape 3) (htHeight 3))
       (searchM (htCtx 3 0 nds) (htShape 3) (htHeight 3)) := by
@@ -872,13 +733,11 @@ theorem top (nds : List (List Node)) :
   refine ⟨searchP_eq h _ hp _ _, ?_⟩
   rw [calls_length, calls_length]
   exact searchP_ge h _ hp ha.1 ha.2
-
 theorem keygen (sk : SecretKey) : Dom h (keygenIdealS searchP sk) (keygenIdeal sk) := by
   rw [← keygenIdealS_searchM]
   unfold keygenIdealS htTreeS
   refine Dom.bind ?_ fun _ => Dom.refl
   exact Dom.bind Dom.refl fun _ => Dom.bind (top h _) fun _ => Dom.refl
-
 theorem tree (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (up : Node) (c : PrefixCache) :
     Dom h (signTreeS (againU fullUP) seed p l up c) (signTreeS (askU fullU) seed p l up c) := by
   have hp : ∀ i < 3, 0 < (htShape i).cap := by decide +kernel
@@ -890,7 +749,6 @@ theorem tree (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (up : Node) 
     refine Dom.bind ?_ fun _ => Dom.refl
     unfold htTreeU
     exact Dom.bind Dom.refl fun _ => Dom.bind (joint h _ _ _ _ (hp l hl)) fun _ => Dom.refl
-
 theorem fts (seed : BitVec 128) (gd : GoodDigest) (sib : Node) :
     Dom h (ftsOfferU (againU fullUP) seed gd sib) (ftsOfferU (askU fullU) seed gd sib) := by
   have hp : ∀ u < 7, 4 ≤ u → 0 < (ftsShape u).cap := by decide +kernel
@@ -899,7 +757,6 @@ theorem fts (seed : BitVec 128) (gd : GoodDigest) (sib : Node) :
     split_ifs <;> decide
   unfold ftsOfferU
   exact Dom.bind Dom.refl fun _ => Dom.bind (joint h _ _ _ _ (hp _ hu.1 hu.2)) fun _ => Dom.refl
-
 theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDigest) (c : PrefixCache) :
     Dom h (signAttemptS searchP (againU fullUP) seed t3 r gd c)
       (signAttemptS searchM (askU fullU) seed t3 r gd c) := by
@@ -917,7 +774,6 @@ theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDige
   rintro (_ | ⟨w0, a0, c0⟩)
   · exact Dom.refl
   exact Dom.bind (fts h _ _ _) fun _ => Dom.refl
-
 theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed) : ∀ fuel trial rej c,
     Dom h (signLoopS searchP (againU fullUP) seed msg t3 r fuel trial rej c)
       (signLoopS searchM (askU fullU) seed msg t3 r fuel trial rej c)
@@ -937,12 +793,10 @@ theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed
       · exact Dom.refl
       exact ih _ _ _
     exact Dom.refl
-
 theorem sparse (seed : BitVec 128) :
     Dom h (Sparse.treeM searchP seed) (Sparse.treeM searchM seed) := by
   unfold Sparse.treeM
   exact Dom.bind Dom.refl fun _ => Dom.bind (top h _) fun _ => Dom.refl
-
 theorem sign (sk : SecretKey) (msg : Message) :
     Dom h (signIdealS searchP (againU fullUP) sk msg) (signIdeal sk msg) := by
   rw [← signIdealS_self]
@@ -952,17 +806,13 @@ theorem sign (sk : SecretKey) (msg : Message) :
   split
   · exact Dom.refl
   exact Dom.bind Dom.refl fun _ => loop h _ _ _ _ _ _ _ _
-
 end Again
 end ShrincsGolfCandidate.S2769.BudU
-
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec Scheme Bud ShrincsGolfCandidate.S2769.Top
 open Red (Sizes69 idealProgram)
 open ShrincsGolfCandidate.S2795.Transfer (calls_map)
-
 namespace BudU.Again
-
 /-- All three programs return the ideal answer and cover its query count. -/
 theorem program (h : Hash) (p : Program) (i : Input Sizes69 p) :
     Dom h (idealProgramS searchP (againU fullUP) p i) (idealProgram p i) := by
@@ -974,31 +824,21 @@ theorem program (h : Hash) (p : Program) (i : Input Sizes69 p) :
       by rw [calls_map, calls_map]; exact d.2⟩
   | sign => exact sign h i.1 i.2
   | verify => exact Dom.refl
-
 end BudU.Again
-
 namespace Top
-
 variable {layout : Layout} {image : Program → Riscv.Image}
-
-/-- Refinement of the indexed searches suffices for the completeness theorem. -/
 theorem outputRefinesP (ok : ∀ p, ProgOkP layout image p) : OutputRefines layout image :=
   fun h p i => (ok p h i).1.trans (BudU.Again.program h p i).1
-
 theorem callsDomP (ok : ∀ p, ProgOkP layout image p) : CallsDom layout image := by
   intro h p i
   rw [(ok p h i).2.2.1]
   exact (BudU.Again.program h p i).2
-
 end Top
 end ShrincsGolfCandidate.S2769
 end
-
 section
 -- Adapted 2026-12-18 by Kasimir from UnsentAgain in Sikloon-btc PR 1008,
 -- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR
--- 974, 92c84d219cf3.
-
 namespace ShrincsGolfCandidate.S2769.BudU.PairedAgain
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
@@ -1006,7 +846,6 @@ open ShrincsGolfCandidate.S2769.BudU.Again (Dom joint sparse)
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1300000
 variable (h : Hash)
-
 theorem tree (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (up : Node) (c : PrefixCache) :
     Dom h (pairedTreeS (againU fullUP) seed p l up c) (pairedTreeS (askU fullU) seed p l up c) := by
   have hp : ∀ i < 3, 0 < (htShape i).cap := by decide +kernel
@@ -1018,7 +857,6 @@ theorem tree (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (up : Node) 
     refine Dom.bind ?_ fun _ => Dom.refl
     unfold pairedTreeU
     exact Dom.bind Dom.refl fun _ => Dom.bind (joint h _ _ _ _ (hp l hl)) fun _ => Dom.refl
-
 theorem fts (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Node) :
     Dom h (pairedOffer (againU fullUP) seed gd sib) (pairedOffer (askU fullU) seed gd sib) := by
   have hp : ∀ u < 7, 4 ≤ u → 0 < (ftsShape u).cap := by decide +kernel
@@ -1027,7 +865,6 @@ theorem fts (seed : BitVec 128) (gd : PairedVerify.Item) (sib : Node) :
     split_ifs <;> decide
   unfold pairedOffer
   exact Dom.bind Dom.refl fun _ => Dom.bind (joint h _ _ _ _ (hp _ hu.1 hu.2)) fun _ => Dom.refl
-
 theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : PairedVerify.Item) (c : PrefixCache) :
     Dom h (pairedAttempt searchP (againU fullUP) seed t3 r gd c)
       (pairedAttempt searchM (askU fullU) seed t3 r gd c) := by
@@ -1045,7 +882,6 @@ theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : PairedVe
   rintro (_ | ⟨w0, a0, c0⟩)
   · exact Dom.refl
   exact Dom.bind (fts h _ _ _) fun _ => Dom.refl
-
 theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed) : ∀ fuel trial rej c,
     Dom h (pairedLoop searchP (againU fullUP) seed msg t3 r fuel trial rej c)
       (pairedLoop searchM (askU fullU) seed msg t3 r fuel trial rej c)
@@ -1065,7 +901,6 @@ theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed
       · exact Dom.refl
       exact ih _ _ _
     exact Dom.refl
-
 theorem sign (sk : SecretKey) (msg : Message) :
     Dom h (pairedIdeal searchP (againU fullUP) sk msg) (PairedVerify.NewRow.signEncoded encodeSig sk msg) := by
   rw [← PairedVerify.NewRow.pairedIdeal_self]
@@ -1075,7 +910,6 @@ theorem sign (sk : SecretKey) (msg : Message) :
   split
   · exact Dom.refl
   exact Dom.bind Dom.refl fun _ => loop h _ _ _ _ _ _ _ _
-
 theorem accepted (roundtrip : ∀ sg, PairedVerify.NewRow.Encodable sg → decodeSig (encodeSig sg) = some sg)
     (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : evalWithAnswerFn h (pairedIdeal searchP (againU fullUP) sk msg) = some sig) :
@@ -1083,26 +917,20 @@ theorem accepted (roundtrip : ∀ sg, PairedVerify.NewRow.Encodable sg → decod
   rw [(sign h sk msg).1] at hs
   rw [PairedVerify.verifyIdeal_eq]
   exact PairedVerify.NewRow.verify_encoded encodeSig decodeSig roundtrip h sk msg sig hs
-
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
-
 namespace ShrincsGolfCandidate.S2769.BudU.PairedAgain
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.SearchP
-
 theorem program_correct (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : evalWithAnswerFn h (pairedIdeal searchP (againU fullUP) sk msg) = some sig) :
     evalWithAnswerFn h (PairedVerify.verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true :=
   accepted h PairedVerify.NewRow.wire_roundtrip sk msg sig hs
-
 end ShrincsGolfCandidate.S2769.BudU.PairedAgain
 end
-
 section
 -- Modified 2026-12-18 by Kasimir for the paired reference program and signing floor.
 -- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
 /-! The two program interfaces use the same signature bytes and verification operation.
 Only the indexed search implementation adds rereads. Adapted from ProgramDefs,
 ProgramSearchDefs, SkelTop and UnsentAgain in Sikloon-btc PR 1008. -/
@@ -1116,31 +944,22 @@ def pairedProgramS (S : SearchFn) (U : WordFn) : (p : Program) → Input Sizes69
   | .keygen, sk => some <$> keygenIdealS S sk
   | .sign, (sk, msg) => pairedIdeal S U sk msg
   | .verify, (msg, pk, sig) => (fun ok => if ok then some () else none) <$> PairedVerify.verifyIdeal pk msg sig
-
-/-- Output, compressions, calls and termination of one program. -/
 def PairedProgOkS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) (p : Program) : Prop := ∀ (h : Hash) (input : Input Sizes69 p),
   let r := evalWithAnswerFn h ((sub69 layout image).run p input)
   r.output = evalWithAnswerFn h (pairedProgramS S U p input) ∧ r.compressions = compBlocks h (pairedProgramS S U p input) ∧
     calls h ((sub69 layout image).run p input) = calls h (pairedProgramS S U p input) ∧ r.cycles < CYCLE_LIMIT
-
-/-- **What the program proofs must show**, for each of the three programs. -/
 abbrev PairedProgOkP := PairedProgOkS searchP (againU fullUP)
-
 def PairedOutputRefines (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).output = evalWithAnswerFn h (pairedProgram p input)
 def PairedCallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   calls h (pairedProgram p input) ≤ calls h ((sub69 layout image).run p input)
-
 end Top
 end ShrincsGolfCandidate.S2769
-
 namespace ShrincsGolfCandidate.S2769
 open ShrincsGolf OracleComp OracleSpec Scheme Bud ShrincsGolfCandidate.S2769.Top
 open Red (Sizes69 pairedProgram)
 open ShrincsGolfCandidate.S2795.Transfer (calls_map)
-
 namespace BudU.Again
-
 /-- All three programs return the ideal answer and cover its query count. -/
 theorem pairedProgram_dom (h : Hash) (p : Program) (i : Input Sizes69 p) :
     Dom h (pairedProgramS searchP (againU fullUP) p i) (pairedProgram p i) := by
@@ -1152,28 +971,18 @@ theorem pairedProgram_dom (h : Hash) (p : Program) (i : Input Sizes69 p) :
       by rw [calls_map, calls_map]; exact d.2⟩
   | sign => exact BudU.PairedAgain.sign h i.1 i.2
   | verify => exact Dom.refl
-
 end BudU.Again
-
 namespace Top
-
 variable {layout : Layout} {image : Program → Riscv.Image}
-
-/-- Refinement of the indexed searches suffices for the completeness theorem. -/
 theorem pairedOutputRefinesP (ok : ∀ p, PairedProgOkP layout image p) : PairedOutputRefines layout image :=
   fun h p i => (ok p h i).1.trans (BudU.Again.pairedProgram_dom h p i).1
-
 theorem pairedCallsDomP (ok : ∀ p, PairedProgOkP layout image p) : PairedCallsDom layout image := by
   intro h p i
   rw [(ok p h i).2.2.1]
   exact (BudU.Again.pairedProgram_dom h p i).2
-
 end Top
 end ShrincsGolfCandidate.S2769
-/-! Transfer the indexed programs' compression moments to the honest experiment.
-Output refinement and call domination count repeated guard visits in the signer. -/
 namespace ShrincsGolfCandidate.S2769.Top
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red (Sizes69 pairedProgram)
@@ -1183,21 +992,14 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
   evalWithAnswerFn_countBlocks expectedValue_withRandomOracle_congr)
 open ShrincsGolfCandidate.S2795.Transfer (IdealSecure security_of_ideal)
 open scoped ENNReal
-
 variable {S : SearchFn} {U : WordFn}
-
 def CompRefinesS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).compressions = compBlocks h (pairedProgramS S U p input)
-
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal pairedIdeal keygenIdealS
-
-/-! ### Compression budgets -/
-
 private theorem expectedValue_countBlocks_eq_V {α : Type} (z : ENNReal) (oa : OracleComp HashSpec α) :
     expectedValue (withRandomOracle (Prod.snd <$> countBlocks oa)) (fun n => z ^ n) = V z oa ∅ := by
   rw [withRandomOracle, StateT.run'_eq, simulateQ_map, StateT.run_map, Functor.map_map, ev_map]
   rfl
-
 private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
     (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)
     (hk : (evalWithAnswerFn h (sub.run .keygen sk)).compressions = n) :
@@ -1218,7 +1020,6 @@ private theorem evalWithAnswerFn_honest_keygen_comp_aux (sub : Submission)
       dsimp only; rw [evalWithAnswerFn_bind]
       generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
       simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hk]
-
 private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
     (h : Hash) (sk : SecretKey) (msg : Message) (n : Nat)
     (hkg : (evalWithAnswerFn h (sub.run .keygen sk)).output.isSome)
@@ -1240,19 +1041,16 @@ private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
       dsimp only; rw [evalWithAnswerFn_bind]
       generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
       simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hsg]
-
 theorem compBlocks_pairedProgram_verify_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
     compBlocks h (pairedProgramS S U .verify (msg, pk, sig)) ≤ VERIFY_COMPS :=
   (compBlocks_map h (fun ok : Bool => if ok then some () else none) (PairedVerify.verifyIdeal pk msg sig)).trans_le
     (PairedVerify.compBlocks_verifyIdeal_le h pk msg sig)
-
 private theorem evalWithAnswerFn_honest_keygen_comp {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefinesS S U layout image) (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h ((sub69 layout image).honest sk msg)).compressions .keygen = compBlocks h (keygenIdealS S sk) := by
   apply evalWithAnswerFn_honest_keygen_comp_aux (sub69 layout image) h sk msg
   rw [hcomp h .keygen sk]
   exact compBlocks_map h some (keygenIdealS S sk)
-
 private theorem evalWithAnswerFn_honest_sign_comp {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) (hcomp : CompRefinesS S U layout image)
     (h : Hash) (sk : SecretKey) (msg : Message) :
@@ -1264,12 +1062,9 @@ private theorem evalWithAnswerFn_honest_sign_comp {layout : Layout} {image : Pro
     rw [evalWithAnswerFn_map]
     rfl
   exact evalWithAnswerFn_honest_sign_comp_aux (sub69 layout image) h sk msg _ hkg (hcomp h .sign (sk, msg))
-
 private theorem withRandomOracle_map' {α β : Type} (f : α → β) (oa : OracleComp HashSpec α) :
     withRandomOracle (f <$> oa) = f <$> withRandomOracle oa := by
   simp only [withRandomOracle, simulateQ_map, StateT.run'_eq, StateT.run_map, Functor.map_map]
-
-/-- **Compression budgets**: both are moments now. -/
 theorem budgetsS {layout : Layout} {image : Program → Riscv.Image} (H : ∀ sk msg, V zSign (pairedIdeal S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (href : PairedOutputRefines layout image) (hcomp : CompRefinesS S U layout image) : (sub69 layout image).CompressionBudgets := by
   intro sk program budget hbudget
@@ -1312,7 +1107,6 @@ theorem budgetsS {layout : Layout} {image : Program → Riscv.Image} (H : ∀ sk
       exact evalWithAnswerFn_honest_sign_comp href hcomp h sk msg
     rw [expectedValue_withRandomOracle_congr _ _ heq, expectedValue_countBlocks_eq_V zSign (pairedIdeal S U sk msg)]
     exact H sk msg
-
 theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefinesS S U layout image) : (sub69 layout image).VerificationCompressionLimit := by
   intro h input
@@ -1320,7 +1114,6 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   rcases input with ⟨msg, pk, sig⟩
   refine le_trans (Nat.mul_le_mul_left _ (compBlocks_pairedProgram_verify_le h msg pk sig)) ?_
   exact Bud.verify_compression_allowance
-
 /-- Transfer the ideal security guarantee and the indexed search budgets. -/
 theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) pairedProgram)
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
@@ -1341,18 +1134,12 @@ theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) pairedPro
     verificationCompressionLimit := verifyLimitS hcomp
     security := security_of_ideal (sub := sub69 layout image) hsec href (pairedCallsDomP hok)
     termination := fun h p i => (hok p h i).2.2.2 }
-
 end ShrincsGolfCandidate.S2769.Top
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
-
-/-! Indexed top-tree search, including batch recovery, and both honest budgets. -/
-
 namespace ShrincsGolfCandidate.S2769.SearchP
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Red (asked)
@@ -1361,16 +1148,13 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign OnlyQueries onlyQueries_pure on
 open ShrincsGolfCandidate.S2769.Bud (pairedIdeal keygenIdealS againU)
 open ShrincsGolfCandidate.S2769.BudU (LinkS asked_only)
 open ShrincsGolfCandidate.S2769.BudU.Prog (prog_fullUP only_fillP only_nextP only_askP only_tipP)
-
 section
 variable {P : Query → Prop} {c : Ctx} (hc : ∀ k i n a b, P (c.ask k i n a b))
 variable (hf : ∀ k i a, OnlyQueries P (c.finish k i a))
 include hc hf
-
 private theorem only_tipsP (k i : Nat) : ∀ m es, OnlyQueries P (tipsP c k i m es)
   | 0, _ => onlyQueries_pure _ _
   | m + 1, _ => onlyQueries_bind (only_tipP hc hf _ _ _) fun _ => only_tipsP k i m _
-
 private theorem only_moreP (b n k i : Nat) (l r : PSt) (X Y : List PEnt) :
     ∀ fuel es s q, OnlyQueries P (moreP c b n k i l r X Y fuel es s q)
   | 0, _, _, _ => onlyQueries_pure _ _
@@ -1388,7 +1172,6 @@ private theorem only_moreP (b n k i : Nat) (l r : PSt) (X Y : List PEnt) :
       split
       · exact only_moreP b n k i l r X Y fuel _ _ _
       · exact onlyQueries_pure _ _
-
 private theorem only_useP (k i : Nat) (l r : PSt) (F : List PEnt) :
     ∀ ps es out, OnlyQueries P (useP c k i l r F ps es out)
   | [], _, _ => onlyQueries_pure _ _
@@ -1397,7 +1180,6 @@ private theorem only_useP (k i : Nat) (l r : PSt) (F : List PEnt) :
     split
     · exact only_useP k i l r F ps _ _
     · exact onlyQueries_bind (only_askP hc hf _ _ _ _ _) fun _ => only_useP k i l r F ps _ _
-
 private theorem only_batchP : ∀ t k i s, OnlyQueries P (batchP c t k i s)
   | .tip _, _, _, .tip _ =>
     onlyQueries_bind (only_tipsP hc hf _ _ _ _) fun _ => onlyQueries_pure _ _
@@ -1408,7 +1190,6 @@ private theorem only_batchP : ∀ t k i s, OnlyQueries P (batchP c t k i s)
     onlyQueries_bind (only_useP hc hf _ _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
   | .tip _, _, _, .join .. => onlyQueries_pure _ _
   | .join .., _, _, .tip _ => onlyQueries_pure _ _
-
 theorem only_searchP : ∀ t k, OnlyQueries P (searchP c t k)
   | .tip _, _ => onlyQueries_pure _ _
   | .join b n tl tr, k => by
@@ -1419,11 +1200,8 @@ theorem only_searchP : ∀ t k, OnlyQueries P (searchP c t k)
     · exact onlyQueries_pure _ _
     · exact onlyQueries_bind (only_batchP hc hf _ _ _ _) fun _ =>
         onlyQueries_bind (only_batchP hc hf _ _ _ _) fun _ => onlyQueries_pure _ _
-
 end
-
 theorem searchP_ok : LinkS searchP := ⟨only_searchP⟩
-
 theorem blocks_searchP {c : Ctx} (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : Nat) :
     compBlocks h (searchP c t k) = (asked h (searchP c t k)).length := by
   have e : ∀ q ∈ asked h (searchP c t k), q.blocks = 1 :=
@@ -1431,22 +1209,18 @@ theorem blocks_searchP {c : Ctx} (plain : Plain c) (h1 : One c) (h : Hash) (t : 
       (fun i j a => by rw [plain i j a]; exact onlyQueries_pure _ _) t k)
   rw [compBlocks_asked, List.map_congr_left e]
   simp
-
 theorem searchP_like : Like searchP where
   good h c t k plain h1 _ _ w g := by
     rw [blocks_searchP plain h1, blocks_search2 c plain h1, (searchP_good h c plain t k w g).length_eq]
   hard h c t k plain h1 _ _ _ := by
     rw [blocks_searchP plain h1]
     exact searchP_calls h c plain t k
-
 theorem searchP_sign (sk : SecretKey) (msg : Message) :
     V zSign (pairedIdeal searchP (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
   BudU60.V_sign_again60_closed searchP_ok searchP_like prog_fullUP sk msg
-
 theorem searchP_key (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS searchP sk) ∅ ≤ 2 ^ 16 :=
   BudU60.V_keygenS60 searchP_like sk
-
 theorem certificateP (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
     (sizes := Red.Sizes69) Red.pairedProgram) {layout : Layout} {image : Program → Riscv.Image}
     {C : Nat} (hadm : (Top.sub69 layout image).Admission) (hok : ∀ p, Top.PairedProgOkP layout image p)
@@ -1455,16 +1229,12 @@ theorem certificateP (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
     (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) :
     ShrincsGolf.Certificate (Top.sub69 layout image) C :=
   Top.certificate_of_programs hsec searchP_sign searchP_key hadm hok complete hcyc hclim
-
 end ShrincsGolfCandidate.S2769.SearchP
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Paired HT0 and two-book signer completeness.
 -- Based on SkelTop at PR 1008, 95b69c39d6fd, by PiHiker and matejbester.
-
 namespace ShrincsGolfCandidate.S2769.Top.Paired
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red (Sizes69 pairedProgram Site)
@@ -1474,11 +1244,7 @@ open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_b
   expectedValue_withRandomOracle_congr)
 open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
-
 attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
-
-/-! ### Completeness and costs -/
-
 theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) (h : Hash) (sk : SecretKey) (msg : Message)
     (hsign : (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome) :
@@ -1506,7 +1272,6 @@ theorem evalWithAnswerFn_honest_success_of_sign {layout : Layout} {image : Progr
     change (evalWithAnswerFn h ((sub69 layout image).run .verify
       (msg, evalWithAnswerFn h (keygenIdeal sk), sig))).output.isSome = true
     exact congrArg Option.isSome hvr
-
 theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) (h : Hash) (sk : SecretKey)
     (hgood : ∀ msg : Message, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome) :
@@ -1526,15 +1291,11 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, hhon, Bool.and_true]
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
-
-/-- All messages use one oracle, one set of leaves and one selected top tree. -/
 theorem signer_total (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
   let _ : Finite Site := Red.PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
   exact CapU.signerCap_exact (simulates CapU.listLaws) sk
-
-/-- Only the output correspondence depends on the choice of machine images. -/
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : PairedOutputRefines layout image) : (sub69 layout image).Completeness := by
   intro sk
@@ -1556,10 +1317,8 @@ theorem submission_completeness {layout : Layout} {image : Program → Riscv.Ima
     rw [evalWithAnswerFn_everyMessageSucceeds_of_good href h sk hgood] at hf
     cases hf
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
-
 end ShrincsGolfCandidate.S2769.Top.Paired
 end
-
 section
 -- Modified 2026-12-18 by Kasimir. Apply the paired completeness proof.
 -- Modified 2026-12-18 by Kasimir. Use the paired program, compression, correctness and call interfaces.
@@ -1607,39 +1366,29 @@ section
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 -- The 136-word generator from @prasincs PR 978 runs in both images.
--- The signer also rebuilds 34,096 bytes of reflected DP data using 118 words.
 -- Modified 2026-12-16 (Yukon, packed data): sizes for the packed key-generator and signer data segments.
 -- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
-
 namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf Machine
-
-/-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
-
-/-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 7340 + 31064 + 100372
-
+def SignerCode.bytes : Nat := 3096 + 31064 + 100372
 open Survive Sr.UO.Retry in
-/-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1743 ∧
-      (Keygen.program Keygen.continuation).data.length = 368) ∧
+    (S54Kg.emuKeygenImage.code.length = 150 ∧
+      S54Kg.emuKeygenImage.data.length = 2496) ∧
     (src.parts.image.code.length = 7026 ∧ src.parts.image.data.length = 2960) ∧
     (Survive.verifyImage.code.length = 2357 ∧ Survive.verifyImage.data.length = 90944) := by
   have lens := src.parts.lengths (Signer.parts_fit src.length src.limit)
   have code : src.parts.image.code.length = 7026 := (src.parts.image_lengths (Signer.parts_fit src.length src.limit)).1
   have data : src.parts.image.data.length = 2960 := (src.parts.image_lengths (Signer.parts_fit src.length src.limit)).2
-  exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
+  exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩
-
 theorem scheduled_bytes (sub : Submission) (h : sub.image = Survive.images69) :
     (sub.image .keygen).byteSize + (sub.image .sign).byteSize +
       (sub.image .verify).byteSize = SignerCode.bytes := by
   rw [h]
   exact Survive.algorithm_bytes
-
 set_option maxRecDepth 8000 in
 theorem paired_programs : ∀ p, Top.PairedProgOkP layout69 Survive.images69 p := by
   intro p
@@ -1647,7 +1396,6 @@ theorem paired_programs : ∀ p, Top.PairedProgOkP layout69 Survive.images69 p :
   | keygen => exact Survive.programs_ok .keygen
   | sign => exact Survive.programs_ok .sign
   | verify => exact Survive.programs_ok .verify
-
 theorem certificate_of_open
     (ideal_secure_j9 : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
       (sizes := Red.Sizes69) Red.pairedProgram) :
@@ -1655,6 +1403,5 @@ theorem certificate_of_open
   SearchP.certificateP ideal_secure_j9 Survive.admission69 paired_programs
     (fun h => Top.Paired.submission_completeness h)
     (verify_cycles_shared rfl) (by decide)
-
 end ShrincsGolfCandidate.S2769.Draft
 end

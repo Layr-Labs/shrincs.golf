@@ -3,22 +3,14 @@ import ShrincsGolfCandidate.Match.Paired2753
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldDiv
 set_option debug.skipKernelTC true
-
-/-! # Lane F, part 3: the PRF calls of `coefs` -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
-/-! ### The answers as limbs -/
-
 theorem joinAns_lt : ∀ as : List (BitVec 256), joinAns as < 2 ^ (64 * (4 * as.length))
   | [] => by simp [joinAns]
   | a :: as => by
@@ -27,7 +19,6 @@ theorem joinAns_lt : ∀ as : List (BitVec 256), joinAns as < 2 ^ (64 * (4 * as.
     rw [joinAns, List.length_cons, show 64 * (4 * (as.length + 1)) = 256 + 64 * (4 * as.length) by ring, pow_add]
     generalize 2 ^ (64 * (4 * as.length)) = B at *
     omega
-
 theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length → i < 4 →
     BitVec.ofNat 64 (joinAns as / 2 ^ (64 * (4 * j + i))) = (as.getD j 0).extractLsb' (64 * i) 64
   | a :: as, 0, i, _, hi => by
@@ -38,38 +29,27 @@ theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length �
     have ha := a.isLt
     rw [List.getD_cons_succ, ← joinAns_limb as j i (by simpa using hj) hi, joinAns, show 64 * (4 * (j + 1) + i) = 256 + 64 * (4 * j + i) by ring, pow_add,
       ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt ha, Nat.zero_add]
-
-/-! ### One call -/
-
 private def cfP1 : List (BitVec 32) := (CODE_coefs.drop 39).take 1
 private def cfP2 : List (BitVec 32) := (CODE_coefs.drop 41).take 5
 shrincs_block cfSymP1 := symRun {} cfP1 0x1000#64 30
 shrincs_block cfSymP2 := symRun {} cfP2 0x1000#64 30
 private theorem cfIndP1 : allPcIndep cfP1 = true := rfl
 private theorem cfIndP2 : allPcIndep cfP2 = true := rfl
-
-/-- The hash input block without its header word. -/
 def PrfBuf (s : MachineState) (seed : BitVec 128) (tree : Nat) : Prop :=
   s.getMem 0x1008#64 = BitVec.ofNat 64 tree ∧ s.getMem 0x1010#64 = seed.extractLsb' 0 64 ∧ s.getMem 0x1018#64 = seed.extractLsb' 64 64 ∧
     s.getMem 0x1020#64 = 0#64 ∧ s.getMem 0x1028#64 = 0#64 ∧ s.getMem 0x1030#64 = 0#64 ∧ s.getMem 0x1038#64 = 0#64
-
-/-- Registers that stay fixed in the loop. -/
 def PrfRegs (s : MachineState) : Prop := s.getReg .x5 = 0#64 ∧ s.getReg .x7 = 0x10000000#64 ∧ s.getReg .x10 = 0x1000#64 ∧ s.getReg .x11 = 64#64 ∧ s.getReg .x16 = 0x1000#64
-
 def prfClob : List Reg := [.x6, .x9, .x12, .x13]
-
 theorem hdr_succ (l g c : Nat) (hc : c < 31) : packHdr0 TAG_PRF 0 l g c 0 0 + 0x10000000#64 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 := by
   unfold packHdr0
   rw [show (0x10000000#64 : Word) = BitVec.ofNat 64 (2 ^ 28) from rfl, bv_ofNat_add]
   refine congrArg (BitVec.ofNat 64) ?_; omega
-
 theorem ge_dec (r : Nat) (hr : r < 13) : CmpOp.eval .ge (BitVec.ofNat 64 r + 18446744073709551615#64) 0#64 = decide (r ≠ 0) ∧
     ∀ r', r = r' + 1 → BitVec.ofNat 64 r + 18446744073709551615#64 = BitVec.ofNat 64 r' := by
   constructor
   · interval_cases r <;> rfl
   · rintro r' rfl
     apply BitVec.eq_of_toNat_eq; simp only [wadd, wof]; omega
-
 theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 13)
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 39)) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c)) (h13 : s.getReg .x13 = BitVec.ofNat 64 r) (hB : PrfBuf s seed tree) :
@@ -160,9 +140,6 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (see
     rintro rfl
     exact absurd h1 (by decide)
   · simp [ExecCost.add, cfSymP1.res, cfSymP2.res]; omega
-
-/-! ### All calls -/
-
 theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g : Nat) :
     ∀ r c, c + r < 13 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 39) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
       s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →
@@ -230,11 +207,8 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
     · simp only [ExecCost.add, ExecCost.mk.injEq]; refine ⟨by omega, by ring, by omega, by omega⟩
-
 end ShrincsGolfCandidate.S2769.Machine.FieldRun
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeField
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
@@ -244,31 +218,22 @@ open ShrincsGolfCandidate.S2769 (wireHtCall htCalls coefsOf htCoefs)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open FieldRun (read_reg wof)
-
 set_option maxRecDepth 8000
-
-
-/-- SFIT's coefficient PRF loop, entered with the query block and cursors set up. -/
 def prfLoopCode : List (BitVec 32) :=
   [0x00853023#32, 0x00000073#32, 0x02060613#32, 0x00940433#32, 0xfff98993#32, 0xfe0996e3#32]
-
 def prfHeader (l : Fin 4) (i : Nat) : Word :=
   BitVec.ofNat 64 (1 + 4096 * l.val + 65536 * i)
-
 theorem prfHeader_eq (l : Fin 4) {i : Nat} (hi : i < 315) :
     prfHeader l i = packHdr0 TAG_PRF 0 l i 0 0 0 := by
   simp only [prfHeader, packHdr0, TAG_PRF]
   rw [Nat.mod_eq_of_lt (by omega : l.val < 16), Nat.mod_eq_of_lt (by omega : i < 4096)]
   exact congrArg (BitVec.ofNat 64) (by omega)
-
 theorem prfHeader_succ (l : Fin 4) (i : Nat) :
     prfHeader l i + 0x10000#64 = prfHeader l (i + 1) := by
   unfold prfHeader
   rw [show (0x10000#64 : Word) = BitVec.ofNat 64 65536 from rfl, bv_ofNat_add]
   exact congrArg (BitVec.ofNat 64) (by omega)
-
 def prfLoopClob : List Reg := [.x8, .x12, .x19]
-
 structure PrfLoopRegs (s : MachineState) (l : Fin 4) (i count : Nat) : Prop where
   service : s.getReg .x5 = 0#64
   source : s.getReg .x10 = 0x1000#64
@@ -277,15 +242,12 @@ structure PrfLoopRegs (s : MachineState) (l : Fin 4) (i count : Nat) : Prop wher
   header : s.getReg .x8 = prfHeader l i
   stride : s.getReg .x9 = 0x10000#64
   left : s.getReg .x19 = BitVec.ofNat 64 count
-
 def prfLoopFrame (start count : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1008), (rawBase + 32 * start, rawBase + 32 * (start + count))]
-
 def PrfAnswers (s : MachineState) (start : Nat) (as : List (BitVec 256)) : Prop :=
   ∀ j < as.length, ∀ k < 4,
     s.getMem (BitVec.ofNat 64 (rawBase + 32 * (start + j) + 8 * k)) =
       (as.getD j 0).extractLsb' (64 * k) 64
-
 theorem PrfAnswers.joinAns_word {s : MachineState} {as : List (BitVec 256)}
     (h : PrfAnswers s 0 as) {k : Nat} (hk : k < 4 * as.length) :
     s.getMem (BitVec.ofNat 64 (rawBase + 8 * k)) =
@@ -297,8 +259,6 @@ theorem PrfAnswers.joinAns_word {s : MachineState} {as : List (BitVec 256)}
   rw [← FieldRun.joinAns_limb as _ _ hl hm, pos] at eq
   convert eq using 2
   exact congrArg (BitVec.ofNat 64) (by omega)
-
-/-- Conversion reads the same concatenation through both halves of each answer word. -/
 theorem PrfAnswers.joinAns_half {s : MachineState} {as : List (BitVec 256)}
     (h : PrfAnswers s 0 as) (hlen : as.length ≤ 315) {i : Nat} (hi : i < 8 * as.length) :
     s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i)) =
@@ -328,7 +288,6 @@ theorem PrfAnswers.joinAns_half {s : MachineState} {as : List (BitVec 256)}
     half _ _ (Nat.mod_lt _ (by decide)), BitVec.toNat_ofNat, Nat.div_div_eq_div_mul, ← pow_add]
   have eq : 64 * (i / 2) + i % 2 * 32 = 32 * i := by omega
   rw [eq]
-
 private theorem wordValue_ofFn (n X : Nat) :
     wordValue (List.ofFn fun i : Fin n => X / 2 ^ (32 * i.val) % 2 ^ 32) = X % 2 ^ (32 * n) := by
   induction n generalizing X with
@@ -341,8 +300,6 @@ private theorem wordValue_ofFn (n X : Nat) :
     simp only [eq]
     rw [ih, show 32 * (n + 1) = 32 + 32 * n by omega, pow_add]
     exact Nat.mod_mul.symm
-
-/-- The first conversion pass reads all raw HASH output from scratch. -/
 theorem PrfAnswers.conversion_input {s : MachineState} {as : List (BitVec 256)}
     (h : PrfAnswers s 0 as) (hlen : as.length ≤ 315) :
     wordValue (List.ofFn fun i : Fin (8 * as.length) =>
@@ -352,7 +309,6 @@ theorem PrfAnswers.conversion_input {s : MachineState} {as : List (BitVec 256)}
   rw [wordValue_ofFn, Nat.mod_eq_of_lt]
   simpa only [show ∀ n : Nat, 32 * (8 * n) = 64 * (4 * n) by intro n; ring]
     using FieldRun.joinAns_lt as
-
 /-- The shortened division passes on the collected scratch words yield the
 coefficients named by the ideal tree. -/
 theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
@@ -368,19 +324,12 @@ theorem PrfAnswers.conversion_result {s : MachineState} {as : List (BitVec 256)}
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hw'
     exact (s.getWord32 (BitVec.ofNat 64 (rawBase + 4 * i.val))).isLt
   · rwa [List.length_ofFn, hlen]
-
-/-- Common part of SFIT's PRF setup. The caller supplies the header, tree
-and count in x8, x18 and x19. -/
 def prfSetupCode : List (BitVec 32) :=
   [0x00001537#32, 0x00050513#32, 0x00040637#32, 0x00060613#32, 0x000104b7#32, 0x00048493#32,
     0x04000593#32, 0x01253423#32, 0x01003303#32, 0x01803383#32, 0x00653823#32, 0x00753c23#32,
     0x02053023#32, 0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32]
-
 def prfSetupClob : List Reg := [.x5, .x6, .x7, .x9, .x10, .x11, .x12]
-
 shrincs_block prfSetupBlock := symRun {} prfSetupCode 0x1000#64 17
-
-/-- Set up the fixed query words from the seed in the initial secret-key buffer. -/
 theorem prf_setup {image : Image} {entry : Word} (hc : CodeAt image entry prfSetupCode)
     {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} (s : MachineState) (hpc : s.pc = entry)
     (hh : s.getReg .x8 = prfHeader l 0) (ht : s.getReg .x18 = BitVec.ofNat 64 tree)
@@ -409,7 +358,6 @@ theorem prf_setup {image : Image} {entry : Word} (hc : CodeAt image entry prfSet
     simp only [prfSetupBlock.res, List.mem_cons, List.not_mem_nil, or_false] at hk
     rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       rintro rfl <;> simp only [Addr.eval] at bound <;> exact absurd bound (by decide)
-
 private theorem prfFrame_sub {a : Word} {i n j m : Nat}
     (hi : i ≤ j) (hn : j + m ≤ i + n)
     (ha : ∀ r ∈ prfLoopFrame i n, a.toNat < r.1 ∨ r.2 ≤ a.toNat) :
@@ -421,7 +369,6 @@ private theorem prfFrame_sub {a : Word} {i n j m : Nat}
   · exact hh
   · simp only at hd ⊢
     omega
-
 private theorem prfFrame_buf {s t : MachineState} {i n : Nat}
     (h : MemEqOutside (prfLoopFrame i n) s t) {tree : Nat} {seed : BitVec 128}
     (hb : FieldRun.PrfBuf s seed tree) : FieldRun.PrfBuf t seed tree := by
@@ -436,13 +383,10 @@ private theorem prfFrame_buf {s t : MachineState} {i n : Nat}
     (hm _ (by decide) (by decide)).trans b₃, (hm _ (by decide) (by decide)).trans b₄,
     (hm _ (by decide) (by decide)).trans b₅, (hm _ (by decide) (by decide)).trans b₆,
     (hm _ (by decide) (by decide)).trans b₇⟩
-
 private def prfStoreCode := prfLoopCode.take 1
 private def prfNextCode := prfLoopCode.drop 2
 shrincs_block prfStoreBlock := symRun {} prfStoreCode 0x1000#64 1
 shrincs_block prfNextBlock := symRun {} prfNextCode 0x1000#64 4
-
-/-- One iteration of the relocated SFIT loop, including the actual oracle call. -/
 theorem prf_turn {image : Image} {entry : Word} (hc : CodeAt image entry prfLoopCode)
     {l : Fin 4} {tree : Fin (2 ^ 64)} {seed : BitVec 128} {i remaining : Nat}
     (hi : i + (remaining + 1) ≤ 315) (s : MachineState) (hpc : s.pc = entry)
@@ -567,10 +511,8 @@ theorem prf_turn {image : Image} {entry : Word} (hc : CodeAt image entry prfLoop
     rintro rfl
     exact absurd hh (by decide)
   · rfl
-
 def prfCost (n : Nat) : ExecCost :=
   ⟨6 * n, (5 + ORACLE_QUERY_RISCV_CYCLES) * n, n, n⟩
-
 structure PrfLoopPost (entry : Word) (l : Fin 4) (start count : Nat)
     (s t : MachineState) (as : List (BitVec 256)) (cost : ExecCost) : Prop where
   pc : t.pc = entry + 24#64
@@ -580,8 +522,6 @@ structure PrfLoopPost (entry : Word) (l : Fin 4) (start count : Nat)
   answers : PrfAnswers t start as
   frame : MemEqOutside (prfLoopFrame start count) s t
   cost_eq : cost = prfCost count
-
-/-- Every call at the loop entry, with exact cost and ascending answer storage. -/
 theorem prf_loop {image : Image} {entry : Word} (hc : CodeAt image entry prfLoopCode)
     (l : Fin 4) (tree : Fin (2 ^ 64)) (seed : BitVec 128) :
     ∀ remaining i, i + (remaining + 1) ≤ 315 → ∀ s : MachineState, s.pc = entry →
@@ -639,11 +579,9 @@ theorem prf_loop {image : Image} {entry : Word} (hc : CodeAt image entry prfLoop
       rw [seqM]; simp only [map_eq_bind_pure_comp]; rfl
     rw [eq]
     exact hloop.conseq (by omega) (fun _ _ _ h _ => h)
-
 /-- The ideal coefficient query count is the machine count on every layer. -/
 theorem prfCalls_eq (l : Fin 4) : prfCalls l = PairedVerify.NewRow.calls l := by
   fin_cases l <;> decide
-
 /-- Oracle phase of coefficient generation, with the conversion result named by the ideal program.
 The output in memory at this point is the raw answer array. -/
 theorem prf_ideal {image : Image} {entry : Word} (hc : CodeAt image entry prfLoopCode)
@@ -662,10 +600,7 @@ theorem prf_ideal {image : Image} {entry : Word} (hc : CodeAt image entry prfLoo
   rw [PairedVerify.NewRow.htCoefM_eq, ← prfCalls_eq, hn]
   simpa only [map_eq_bind_pure_comp, Function.comp_def] using
     hl.map (fun as => coefsOf (PairedVerify.NewRow.count l) (ShrincsGolfCandidate.S2795.joinAns as))
-
-/-- Relocatable coefficient PRF phase, with the three tree parameters provided by the caller. -/
 def prfCode : List (BitVec 32) := prfSetupCode ++ prfLoopCode
-
 theorem prf_run {image : Image} {entry : Word} (hc : CodeAt image entry prfCode)
     (l : Fin 4) (tree : Fin (2 ^ 64)) (seed : BitVec 128)
     (s : MachineState) (hpc : s.pc = entry)
@@ -704,17 +639,13 @@ theorem prf_run {image : Image} {entry : Word} (hc : CodeAt image entry prfCode)
         omega
       · exact hd
   · rw [post.cost_eq]
-
 def conversionSteps (l : Fin 4) : Nat :=
   10 + 14 * coefficients l + 37 * conversionVisits (coefficients l) (8 * prfCalls l)
-
 def conversionCycles (l : Fin 4) : Nat :=
   10 + 14 * coefficients l + 46 * conversionVisits (coefficients l) (8 * prfCalls l)
-
 theorem conversion_cycles (l : Fin 4) :
     conversionCycles l = (![8759566, 36580444, 7345530, 10174664] : Fin 4 → Nat) l := by
   fin_cases l <;> decide
-
 /-- Convert the scratch output of the PRF into the exact list that the ideal
 coefficient computation returns. -/
 theorem PrfAnswers.convert_run {image : Image} {entry : Word} {s : MachineState}
@@ -737,6 +668,4 @@ theorem PrfAnswers.convert_run {image : Image} {entry : Word} {s : MachineState}
   rw [hnum, hcoef] at tc
   exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
     tp, tr, tc, tf⟩
-
 end ShrincsGolfCandidate.S2769.Machine.TreeField
-

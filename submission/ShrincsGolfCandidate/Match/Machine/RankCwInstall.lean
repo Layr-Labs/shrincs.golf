@@ -5,45 +5,31 @@
 import ShrincsGolfCandidate.Match.Machine.RankInstall
 import ShrincsGolfCandidate.Match.Machine.RankCwGen
 set_option debug.skipKernelTC true
-
 /-! # The signer's rank install (`RankCwInstall`)
-
 The signer no longer stores PiHiker's pair dictionary: its second unpack pass leaves
 `sgCompact` (the masks, the 352-byte generator packet of PR 996 and the packed tail, 1,248 bytes)
 at `0xfffb20`, and `sgCode` (the 85-word generator of PR 996 followed by the 32-word tail
 unpacker) restores the original fixed tail from it.  The verifier keeps `compact`, `code` and
 `install` of `RankInstall`.
 -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1800000
-
 variable {im : Image} {pc : Word} {s t : MachineState}
-
-/-- The signer's stored rank part: masks, generator packet and packed tail. -/
 def sgCompact := masks ++ (CwGen.packet ++ Tail.packed)
-
-/-- The signer's rank install: the generator, then the tail unpacker. -/
 def sgCode := CwGen.code ++ Tail.code
-
 theorem sgCompact_len : sgCompact.length = 1248 := by
   rw [sgCompact,List.length_append,List.length_append,masks_len,CwGen.packet_len,Tail.len]
-
 theorem sgCode_len : sgCode.length = 117 := by
   rw [sgCode,List.length_append,CwGen.code_len,Tail.code_len]
-
 /-- The generated cells are PiHiker's rank stream (both are the nine rank sections). -/
 theorem cw_ranks : serial CwGen.expectedCells = ranks := by
   rw [CwGen.expected_serial_eq,ranks_parts]
   rfl
-
 /-- Restore the original fixed tail from the signer's compact part, without touching bytes
 below the masks. -/
 theorem sg_install (hc : CodeAt im pc sgCode) (hp : s.pc = pc)
@@ -70,7 +56,6 @@ theorem sg_install (hc : CodeAt im pc sgCode) (hp : s.pc = pc)
   have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
   exact ⟨v,st.trans tv,vp.trans (BitVec.add_assoc _ _ _),
     joinData vm vxy (by rw [masks_len]) (by rw [masks_len]),Tail.merge ft vf (by decide) (by decide)⟩
-
 private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
     (hp : s.pc + signExtend21 d = p) :
@@ -78,10 +63,6 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
   have hs : ordinaryStep s (.base (.JAL .x0 d)) = some (s.setPC p) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
-
-/-- The signer's install with the generator split around the old pair install: its 13 entry words at
-0x5268 and a jump at 0x529c to its loop, appended after the last runtime word at 0x7810; the jump at
-the loop exit (0x792c) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
 theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0x6440206f#32])
     (hL : CodeAt im 0x78e0 (CwGen.sl 13 71)) (hjB : CodeAt im 0x79fc [0x8ddfd06f#32])
     (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
@@ -110,5 +91,4 @@ theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt i
   have vxy := joinData vd vr (by rw [ranks_len]) (by rw [ranks_len])
   exact ⟨v,st.trans tv,by rw [vp]; rfl,
     joinData vm vxy (by rw [masks_len]) (by rw [masks_len]),Tail.merge ft vf (by decide) (by decide)⟩
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

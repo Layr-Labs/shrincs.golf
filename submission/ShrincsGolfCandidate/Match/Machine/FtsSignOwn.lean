@@ -5,11 +5,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.FtsSignRound
 set_option debug.skipKernelTC true
-
-/-! # `bgs_sign`: all owners of a round -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Sign
-
 open PairedVerify (Item signRounds)
 open FtsSignP (getMem_frame node_frame frame_of_eq frame_sub cost_add cost_steps cost_mono
     gSlot eEnd eEnd_eq eEnd_le eEnd_succ uLog_mem nCap nOwners_cap)
@@ -20,37 +16,29 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
 set_option maxRecDepth 8000
-
 set_option maxHeartbeats 1300000
 mid_fts_block bO1 69 5
 mid_fts_block bO2 74 4
 mid_fts_block bO3 75 3
 variable {im : Image}
-
 theorem shift_nat (a k : Nat) : W a <<< k = W (a * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod]
-
 theorem dst_arith (r i dst : Nat) : BitVec.ofNat 64 dst + BitVec.ofNat 64 i <<< ((BitVec.ofNat 64 (ownerShift r)).toNat % 64) = BitVec.ofNat 64 (ownerBase dst r i) := by
   have hb : (ownerShift r) < 64 := by unfold ownerShift; split <;> decide
   rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hb,shift_nat,bv_ofNat_add]
   unfold ownerBase ownerShift ownerPairs
   split <;> congr 1 <;> omega
-
 theorem owner_room_at {gd : Item} {i r dst : Nat} (hi : i ≤ nOwners gd.pos.U r) :
     ownerBase dst r i ≤ dst + 0x8000 := by
   have h := (nOwners_cap gd.pos r).1
   unfold ownerBase ownerPairs
   unfold nCap at h
   split_ifs at * <;> omega
-
 theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
     ownerBase dst r i ≤ ownerBase dst r j :=
   Nat.add_le_add_left (Nat.mul_le_mul_left _ h) _
-
-/-- Arguments of `bgs_build_owner` for owner `i`. -/
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
     (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5cb4 ∧ t.getReg .x1 = pc 78 ∧
@@ -92,20 +80,13 @@ theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : Item} {r
       r1.trans (SymState.regsPreserved (clob := callerClob) rfl t _) (by decide) (by decide), m1⟩
     · rw [if_neg (by simpa using c)]; exact a13
     · rw [← hd, ← q9, ← q20, ← q23]; rfl
-
-/-- What one owner leaves for the later rounds and for the signature. -/
 def OwnOut (t : MachineState) (gd : Item) (r dst i : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
   o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r i) o.1 ∧
   (i = gd.owner r → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
     ∀ d < edgeCount r (roundL r), NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧ o.2.2.length = edgeCount r (roundL r)
-
-
 def buildOwner (seeds : List Node) (gd : Item) (r : Nat) (tops : List (Node × Node))
     (mg : List (List Node)) (i : Nat) :=
   ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) (ownerDigits gd r i) i
-
-/-- Subroutine boundary after the weighted lookup. x15 supplies the exact cap
-row, including its length and edge offset. The owner leaves the digits intact. -/
 def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
@@ -120,7 +101,6 @@ def OwnerRun (im : Image) : Prop :=
       MemEqOutside (owR (decide (i = gd.owner r)) r (ownerBase dst r i)
         (ownerBase dst r (i+1)) (s.getReg .x2).toNat) s t ∧
       OwnOut t gd r dst i o ∧ OwnerDigs t gd r i ∧ Cost c 11000 (ownB r))
-
 theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List Node} {gd : Item} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15)
     (hbuf : buffers r src dst) (hpc : s.pc = pc 51) (h20 : s.getReg .x20 = W i) (hi : i < nOwners gd.pos.U r) :
@@ -166,11 +146,8 @@ theorem ownStep (hc : At im) (hO : OwnerRun im) {s : MachineState} {seed : List 
     exact digs
   · exact cost_mono (cost_add (cost_add (cost_steps (K := 27) (by omega)) bill)
       (cost_steps (K := 2) le_rfl)) (by decide) (by omega)
-
 theorem NodeAt.same {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) {a : Word} {nd : Node} (g : NodeAt s a nd) : NodeAt t a nd :=
   ⟨(h _).trans g.1, (h _).trans g.2.1, (h _).trans g.2.2⟩
-
-/-- The whole loop, from owner `i`. -/
 theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {r src dst : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : buffers r src dst) :
     ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = pc 51 →
@@ -264,5 +241,4 @@ theorem ownLoop (hc : At im) (hO : OwnerRun im) {seed : List Node} {gd : Item} {
           fun d hd => node_frame m2 (by unfold slotA; omega) (slot _ (by omega)) ((q3 c).2 d hd)⟩
       · have := o2 j (by omega)
         rw [show i + (j + 1) = i + 1 + j by omega]; exact this
-
 end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

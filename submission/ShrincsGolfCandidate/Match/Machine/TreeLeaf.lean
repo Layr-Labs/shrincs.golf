@@ -8,9 +8,7 @@
 -- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
 -- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Load the twiddle center at offset 24152. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.SparseProof
@@ -20,13 +18,8 @@ import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
 import ShrincsGolfCandidate.Match.Machine.FoldKg7
 set_option debug.skipKernelTC true
-
 section E1TreeLeafChain
-
-/-! # Lane T1: one chain of `ht_leaf` -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
@@ -36,37 +29,24 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 open ShrincsGolfCandidate.S2795.Machine.TreeT
-
 set_option maxRecDepth 8000
-
-/-- The Horner call in the legacy image evaluates a group of twelve leaves. -/
 def legacyStart (cs : List Nat) (lf c : Nat) : Node :=
   BitVec.ofNat 129 (legacyPolyAt (L_MAX * (lf % 12) + c + 1) cs)
-
-/-! ### One call of `run_fold` -/
-
-/-- `n` steps of chain `c`, ordinary or absorbing. `es`: ends of the ordinary chains. -/
 def runM (l tree lf c : Nat) (es : List Node) (st n : Nat) (x : Node) : OracleComp HashSpec Node :=
   if c < foldA l then htChainM l tree lf c st n x else foldChainM l tree lf c es st n x
-
 theorem runM_add (l tree lf c : Nat) (es : List Node) (a b st : Nat) (x : Node) :
     runM l tree lf c es st (a + b) x = runM l tree lf c es st a x >>= fun mid => runM l tree lf c es (st + a) b mid := by
   unfold runM; split_ifs
   · exact htChainM_add ..
   · exact foldChainM_add ..
-
-/-- What `run_fold` needs before chain `c`. -/
 def FoldPre (s : MachineState) (l tree c : Nat) (es : List Node) : Prop := foldA l ≤ c → es.length = foldA l ∧ if c = foldA l then EndsIn s l es else PairBlk s l tree es
-
 theorem endsKeep {s t : MachineState} {l : Nat} {es : List Node} {rs : List (Nat × Nat)} (hl : l < 4) (h : EndsIn s l es) (hr : t.getReg .x24 = s.getReg .x24) (hm : MemEqOutside rs s t)
     (ho : ∀ r ∈ rs, r.2 ≤ 0x1610 ∨ 0x1750 ≤ r.1) : EndsIn t l es := by
   have hM : 2 * foldM l ≤ 20 := by rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
   refine ⟨fun i hi => ?_, hr.trans h.hi⟩
   rw [hm _ fun r hx => by have := ho r hx; natw; omega, hm _ fun r hx => by have := ho r hx; natw; omega]
   exact h.mem i hi
-
 theorem pairKeep {s t : MachineState} {l tree : Nat} {es : List Node} {rs : List (Nat × Nat)} (hl : l < 4) (h : PairBlk s l tree es) (hm : MemEqOutside rs s t)
     (ho : ∀ r ∈ rs, r.2 ≤ 0x3600 ∨ 0x38d0 ≤ r.1) : PairBlk t l tree es := fun p hp => by
   have hM : foldM l ≤ 10 := by rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
@@ -79,7 +59,6 @@ theorem pairKeep {s t : MachineState} {l tree : Nat} {es : List Node} {rs : List
   rw [Nat.add_zero] at k0
   rw [k0, k 16 (by omega), k 40 (by omega), k 48 (by omega), k 56 (by omega), k 64 (by omega)]
   exact h p hp
-
 theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs : List (Nat × Nat)} (hl : l < 4) (h : FoldPre s l tree c es) (hr : t.getReg .x24 = s.getReg .x24)
     (hm : MemEqOutside rs s t) (ho : ∀ r ∈ rs, (r.2 ≤ 0x1610 ∨ 0x1750 ≤ r.1) ∧ (r.2 ≤ 0x3600 ∨ 0x38d0 ≤ r.1)) : FoldPre t l tree c es := fun hc => by
   obtain ⟨h1, h2⟩ := h hc
@@ -87,24 +66,17 @@ theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs 
   split_ifs at h2 ⊢
   · exact endsKeep hl h2 hr hm fun r hx => (ho r hx).1
   · exact pairKeep hl h2 hm fun r hx => (ho r hx).2
-
-/-- Costs of a call: `r + a n` steps, `r + b n` cycles. -/
 def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 221 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
-
-/-- The signer can execute three dispatch instructions before entering the fold. -/
 def FoldEntry (image : Image) (pc target : Word) (s : MachineState) (extra : Nat) : Prop :=
   ∃ t n, n ≤ 1 + extra ∧ Steps image s n n t ∧ t.pc = target ∧
     t.getReg .x1 &&& ~~~1#64 = pc + 4#64 ∧ RegsPreserved [.x1, .x5] s t ∧ ∀ a, t.getMem a = s.getMem a
-
 theorem directEntry {image : Image} {pc target : Word} (h : CallAt image pc target)
     (s : MachineState) (hp : s.pc = pc) (extra : Nat) : FoldEntry image pc target s extra := by
   obtain ⟨t, st, p, a, r, m⟩ := call_step h s hp
   exact ⟨t, 1, by omega, st, p, a, r.mono (by decide), m⟩
-
 def FullRoute (image : Image) (T : TreeEnt) (l : Nat) : Prop :=
   ∀ s : MachineState, s.pc = T.ht_leaf + 0x114#64 → s.getReg .x8 = BitVec.ofNat 64 l →
     FoldEntry image (T.ht_leaf + 0x114#64) T.run_fold s 3
-
 theorem chainCall {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {off : Word} {extra : Nat}
     (s : MachineState) (entry : FoldEntry image (T.ht_leaf + off) T.run_fold s extra) (l tree lf c start steps : Nat) (nd : Node) (es : List Node) {r a b : Nat} (hR : Rt l c r a b) (hl : l < 4) (hc : c < htL l)
     (hb : start + steps ≤ htW l - 1) (hP : FoldPre s l tree c es)
@@ -142,22 +114,18 @@ theorem chainCall {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
     rintro t res k' ⟨k1, ⟨h2, h3, ⟨h1, h5, h6⟩, h8⟩, _, rfl⟩ _
     exact ⟨h1.trans ura, h2, ur.trans h5 (by decide) (by decide), fun a ha => (h6 a ha).trans (um a), fun _ => h3,
       cost_mono (cost_add (cost_steps _ _) h8) (by omega) (by omega)⟩
-
 /-- One chain as the ideal leaf runs it: end and opened value. -/
 def oneChainM (l tree lf : Nat) (cs ds : List Nat) (es : List Node) (c : Nat) : OracleComp HashSpec (Node × Node) := do
   let mid ← runM l tree lf c es 0 (htW l - 1 - ds.getD c 0) (TreeT.legacyStart cs lf c)
   let fin ← runM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid
   pure (fin, mid)
-
 theorem oneChainM_fst (l tree lf : Nat) (cs ds : List Nat) (es : List Node) (c : Nat) (hd : ds.getD c 0 ≤ htW l - 1) :
     Prod.fst <$> oneChainM l tree lf cs ds es c = runM l tree lf c es 0 (htW l - 1) (TreeT.legacyStart cs lf c) := by
   conv_rhs => rw [← Nat.sub_add_cancel hd, runM_add, Nat.zero_add]
   simp [oneChainM]
-
 theorem out1 {a : Word} {r : Nat × Nat} (h : a.toNat < r.1 ∨ r.2 ≤ a.toNat) : ∀ x ∈ [r], a.toNat < x.1 ∨ x.2 ≤ a.toNat := List.forall_mem_singleton.2 h
 theorem out2 {a : Word} {r r' : Nat × Nat} (h : a.toNat < r.1 ∨ r.2 ≤ a.toNat) (h' : a.toNat < r'.1 ∨ r'.2 ≤ a.toNat) : ∀ x ∈ [r, r'], a.toNat < x.1 ∨ x.2 ≤ a.toNat :=
   List.forall_mem_cons.2 ⟨h, out1 h'⟩
-
 theorem chainStart {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} {c : Nat} (cs : List Nat) (es : List Node)
     (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x68#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < htL l)
     (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv : sv < 2^64)
@@ -171,7 +139,6 @@ theorem chainStart {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout i
   have hc' : c < 22 := by omega
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  -- start value
   obtain ⟨s1, a1, p1, r1, m1, v1, w1⟩ := lfA_spec hT s hpc h hlf hc'
   obtain ⟨s2, a2, p2, ra2, r2, m2⟩ := call_step hT.ht_leaf_c0 s1 p1
   have R2 : RegsPreserved callerClob s s2 := r1.trans r2 (fun _ h => h) (by decide)
@@ -191,7 +158,6 @@ theorem chainStart {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout i
   have A4 := ((a1.trans a2).trans a3).trans a4
   have P4 : FoldPre s4 l tree c es := hP.keep hl (R4 _ (by decide)) M4 (by simp only [List.forall_mem_singleton]; omega)
   exact ⟨s4,7+1+n3+6,13+1+y3+6,by omega,by omega,A4,p4,R4,M4,V4,v4,P4⟩
-
 theorem oneChain_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} {c : Nat} (route : FullRoute image T l) (cs ds : List Nat) (es : List Node) {r a b : Nat} (hR : Rt l c r a b)
     (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x68#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < htL l)
     (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (h0 : sv = 0)
@@ -212,17 +178,10 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
   refine ⟨by rw [q1, BitVec.add_assoc]; rfl, q2, (R4.trans r5 (fun _ h => h) (by decide)).trans q3 (fun _ h => h) (fun _ h => h), fun a ha => ?_,
     qP, cost_mono (cost_add (cost_steps _ _) q5) (by omega) (by omega)⟩
   rw [q4 a (out2 (ha _ (by simp)) (ha _ (by simp))), m5, M4 a (out1 (ha _ (by simp)))]
-
 end ShrincsGolfCandidate.S2769.Machine.TreeT
-
 end E1TreeLeafChain
-
 section E1TreeLeafRun
-
-/-! # Lane T1: the chain loop of `ht_leaf` and the leaf hash -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
@@ -231,22 +190,15 @@ open ShrincsGolfCandidate.S2769.Scheme.Fold (wireFoldLeaf)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine
-
 open ShrincsGolfCandidate.S2795.Machine.TreeT
-
 set_option maxRecDepth 8000
-
 theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : j < xs.length + 1) :
     (xs ++ [a]).getD j d = if j < xs.length then xs.getD j d else a := by
   split_ifs with h
   · rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
   · obtain rfl : j = xs.length := by omega
     rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl, Nat.sub_self]; rfl
-
-/-- The nonzero argument selects the layer's retained traces. -/
 def saveR (sv l : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (activeBase l, activeBase (l+1))
-
-/-- Before chain `i`: `s` is the state at the entry of `ht_leaf`, `xs` the chains that are done. -/
 structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : List (Node × Node)) (t : MachineState) : Prop where
   pc : t.pc = T.ht_leaf + if i < htL l then 0x68#64 else 0x140#64
   regs : LeafRegs t F l tree lf sv cb i
@@ -259,8 +211,6 @@ structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineS
   zero : ∀ n, 0x1610 + 16 * i ≤ n → n < 0x1780 → n % 8 = 0 → t.getMem (BitVec.ofNat 64 n) = 0#64
   activeEnds : sv ≠ 0 → ∀ x ∈ xs.map Prod.fst, InChain x
   pair : foldA l < i → PairBlk t l tree ((xs.map Prod.fst).take (foldA l))
-
-/-- What chain `i` needs. -/
 theorem LeafInv.pre {T : TreeEnt} {F l tree lf sv : Nat} {cb : Word} {s : MachineState} {i : Nat} {xs : List (Node × Node)} {t : MachineState} (hl : l < 4)
     (I : LeafInv T F l tree lf sv cb s i xs t) : FoldPre t l tree i ((xs.map Prod.fst).take (foldA l)) := fun hi => by
   obtain ⟨hL1, hL2, -, -, hA, hM⟩ := htL_bd hl
@@ -278,9 +228,6 @@ theorem LeafInv.pre {T : TreeEnt} {F l tree lf sv : Nat} {cb : Word} {s : Machin
       have : htL l % 21 ≤ 1 := by omega
       exact ⟨I.zero _ (by omega) (by omega) (by omega), I.zero _ (by omega) (by omega) (by omega)⟩
   · exact I.pair (by omega)
-
-/-- The shared ten instructions after either chain path update the packed
-end buffer and the high-bit mask. Only an active leaf may write a trace. -/
 theorem advance {T : TreeEnt} {F l tree lf sv i : Nat} {cb : Word} {s t u v : MachineState}
     {xs : List (Node × Node)} {y : Node × Node} {es : List Node}
     (hl : l < 4) (hi : i < htL l) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
@@ -301,7 +248,6 @@ theorem advance {T : TreeEnt} {F l tree lf sv i : Nat} {cb : Word} {s t u v : Ma
   unfold MEMORY_BYTES at hFhi
   have R := I.regs.keep r1
   have k : ∀ r, r ∉ [Reg.x5, .x6, .x24, .x27] → v.getReg r = u.getReg r := r2
-  -- memory seen from `t`
   have M : ∀ a : Word, (a.toNat < 0x1000 ∨ 0x1060 ≤ a.toNat) → (a.toNat < 0x3600 ∨ 0x38d0 ≤ a.toNat) → (a.toNat < 0x1610 + 16 * i ∨ 0x1620 + 16 * i ≤ a.toNat) → (a.toNat < F - 32 ∨ F ≤ a.toNat) →
       (a.toNat < F + 104 ∨ F + 128 ≤ a.toNat) →
       (a.toNat < (saveR sv l).1 ∨ (saveR sv l).2 ≤ a.toNat) → v.getMem a = t.getMem a := by
@@ -342,7 +288,6 @@ theorem advance {T : TreeEnt} {F l tree lf sv i : Nat} {cb : Word} {s t u v : Ma
       rw [hes (by omega), List.map_append, List.take_append_of_le_length (by rw [List.length_map]; omega)]
     rw [e]
     exact pairKeep hl (oP (by omega)) m2 (by simp only [List.forall_mem_singleton]; omega)
-
 theorem leafLoop_step {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} (route : FullRoute image T l) (cs ds : List Nat) (s : MachineState)
     (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (h0 : sv = 0)
     (hcb : CBuf cb) (hcs : CoefAt s cb cs) (hds : ∀ c, ds.getD c 0 < htW l) (i : Nat) (xs : List (Node × Node)) (t : MachineState) (hi : i < htL l) (I : LeafInv T F l tree lf sv cb s i xs t) (es : List Node)
@@ -362,11 +307,8 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
   refine ⟨10, 10, v, le_rfl, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
   exact advance hl hi hFlo hFhi (fun h => absurd h0 h) I hes n1 r1
     (m1.mono (by intro a ha; simp at ha ⊢; omega)) (fun h => absurd h0 h) oP p2 r2 m2 x27 x24 g0 g1
-
-/-- The nonce search reads three 32-byte slots per physical leaf. -/
 def staged (s : MachineState) (lf : Nat) (ys : List Node) : Prop :=
   ys.length = 3 ∧ ∀ j < 3, NodeAt s (BitVec.ofNat 64 (0x70000 + 96 * lf + 32*j)) (ys.getD j 0)
-
 theorem copy_ends {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad)
     (s : MachineState) (a b : Nat) (ys : List Node) (hlen : ys.length = 3)
     (ha : a % 8 = 0) (ha' : a + 64 ≤ 0x1800) (hb : b % 8 = 0)
@@ -411,8 +353,6 @@ theorem copy_ends {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
           (by simp only [List.forall_mem_singleton]; natw; omega)
           (by simp only [List.forall_mem_singleton]; natw; omega)
           (by simp only [List.forall_mem_singleton]; natw; omega)
-
-/-- Stage the absorbing ends and return without making a leaf query. -/
 theorem leafTail_core {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} (s : MachineState)
     (hl : l < 4) (hlf : lf < 992) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
@@ -484,7 +424,6 @@ theorem leafTail_core {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     unfold NodeAt at e ⊢
     simp only [m5]
     exact e
-
 theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout image T pad) {F l tree lf sv : Nat} {cb : Word} (s : MachineState)
     (hl : l < 4) (hlf : lf < 992) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
@@ -495,17 +434,10 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
       staged u lf ((xs.drop (foldA l)).map Prod.fst) := by
   obtain ⟨u,run,pc,r,m,st,-⟩ := leafTail_core hT s hl hlf hF8 hFlo hFhi hsp xs t I
   exact ⟨u,run,pc,r,m,st⟩
-
 end ShrincsGolfCandidate.S2769.Machine.TreeT
-
 end E1TreeLeafRun
-
 section E1TreeLeaf
-
-/-! # Lane T1: `leaf_pos` and `ht_leaf` (keygen and sign) -/
-
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
@@ -514,12 +446,8 @@ open ShrincsGolfCandidate.S2769.Scheme.Fold (wireFoldLeaf foldChainM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine
-
 open ShrincsGolfCandidate.S2795.Machine.TreeT
-
 set_option maxRecDepth 8000
-
-/-- Full trace written by the old signer for one chain. -/
 def legacyTraceM (run : Nat → Nat → Node → OracleComp HashSpec Node) :
     Nat → Nat → Node → OracleComp HashSpec (Node × List Node)
   | 0, _, x => pure (x, [x])
@@ -527,9 +455,6 @@ def legacyTraceM (run : Nat → Nat → Node → OracleComp HashSpec Node) :
     let y ← run st 1 x
     let (z, xs) ← legacyTraceM run n (st + 1) y
     pure (z, x :: xs)
-
-/-- Semantics of the legacy three-absorber image. The inactive path computes
-only the ends. The current nine-chain scheme has a separate schedule. -/
 def legacyLeafM (l tree lf : Nat) (cs : List Nat) (save : Bool) :
     OracleComp HashSpec (List Node × Active) :=
   if save then do
@@ -546,7 +471,6 @@ def legacyLeafM (l tree lf : Nat) (cs : List Nat) (save : Bool) :
       let y ← foldChainM l tree lf c (ws.map Prod.fst) 0 (htW l - 1) (TreeT.legacyStart cs lf c)
       pure (y,y)) 3 (foldA l)
     pure (ys.map Prod.fst, [])
-
 private theorem folded_in (l tree lf c : Nat) (es : List Node) (st n : Nat) (x : Node) :
     PathInv InChain (foldChainM l tree lf c es st (n+1) x) := by
   induction n generalizing st x with
@@ -561,7 +485,6 @@ private theorem folded_in (l tree lf c : Nat) (es : List Node) (st n : Nat) (x :
   | succ n ih =>
     rw [foldChainM]
     exact fun a => ih _ _
-
 private theorem seq_in (f : Nat → OracleComp HashSpec (Node × Node))
     (hf : ∀ c, PathInv (fun p => InChain p.1) (f c)) (n i : Nat) :
     PathInv (fun ys => ∀ x ∈ ys.map Prod.fst, InChain x) (seqM f n i) := by
@@ -573,8 +496,6 @@ private theorem seq_in (f : Nat → OracleComp HashSpec (Node × Node))
     change ∀ y ∈ (x :: xs).map Prod.fst, InChain y
     rw [List.map_cons, List.forall_mem_cons]
     exact ⟨hx, hxs⟩
-
-/-- A non-active leaf stages its three unsealed ends for nonce search. -/
 theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayout image E pad) (s : MachineState) (hpc : s.pc = E.ht_leaf)
     (l tree lf : Nat) (cs : List Nat) (cb : Word) (hl : l < 4) (route : TreeT.FullRoute image E l) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs)
@@ -601,9 +522,7 @@ theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayou
       fun _ _ h => absurd h (by omega), fun h => absurd h (by omega)⟩
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢
     omega
-  -- one round, for any chain
   have step := TreeT.leafLoop_step (F := F) (l := l) (tree := tree) (lf := lf) (sv := sv) (cb := cb) hT route cs ds s hl (by omega) (by omega) (by omega) sphi rfl hcb hcs hds
-  -- the ordinary chains
   let f1 : Nat → OracleComp HashSpec (Node × Node) := fun c => do
     let y ← htChainM l tree lf c 0 (htW l - 1) (TreeT.legacyStart cs lf c)
     pure (y,y)
@@ -617,7 +536,6 @@ theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayou
   have loop1 := TreeT.seqM_run (image := image) (f := f1) (I := TreeT.LeafInv E F l tree lf sv cb s) (n := foldA l) (m := 1480 + 2 * 33 + 19 * (htW l - 1))
     (K := 2080 + 2 * 33 + 21 * (htW l - 1)) (B := htW l - 1)
     (fun i xs t hi I => by rw [e1 i hi]; exact step i xs t (by omega) I [] (fun h => absurd h (by omega)) (Or.inl ⟨hi, rfl, rfl, rfl⟩)) (foldA l) 0 [] t (by omega) I0
-  -- the absorbing chains
   have e : legacyLeafM l tree lf cs false = seqM f1 (foldA l) 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 3 (foldA l) >>= fun ys =>
       pure (ys.map Prod.fst, ([] : Active)) := rfl
   have num : foldA l * (1480 + 2 * 33 + 19 * (htW l - 1)) + (1480 + 2 * 221 + 23 * (htW l - 1) + 2 * (1480 + 2 * 45 + 23 * (htW l - 1))) ≤ 57700 ∧
@@ -658,7 +576,6 @@ theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayou
   · simp only [stk, hF, TreeT.saveR, sv, if_true, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢
     exact ⟨ha.1, ha.2.1, ha.2.2.1, by omega, ha.2.2.2.1, by have := ha.2.2.2.2; omega⟩
   · exact TreeT.cost_mono (TreeT.cost_add (TreeT.cost_steps _ _) (TreeT.cost_add hc1 (TreeT.cost_add hc (TreeT.cost_steps _ _)))) (by omega) (by omega)
-
 theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : MachineState) (hpc : s.pc = E.ht_leaf)
     (l tree lf : Nat) (cs : List Nat) (cb : Word) (hl : l < 4) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs)
@@ -671,19 +588,9 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
       Cost c 74000 (htL l * (htW l - 1))) :=
   htLeaf_layout hT s hpc l tree lf cs cb hl (fun u hp _ => TreeT.directEntry hT.ht_leaf_c3 u hp 3)
     hlf hcb hcs hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
-
 end ShrincsGolfCandidate.S2769.Machine
-
 end E1TreeLeaf
-
-/-! ### Active chains
-
-A zero-step call to run_fold prepares the absorbing pairs without making
-a query. Ordinary chains use the same hash body with a zero pair. The
-cursor in x1 advances once per state, including both endpoints. -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT.Trace
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -692,17 +599,13 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
-
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxHeartbeats 1300000
-
 abbrev W := BitVec.ofNat 64
 abbrev pc (j : Nat) := SG_PC_trace + W (4*j)
 abbrev block (j n : Nat) := (CODE_SG_trace.drop j).take n
-
 shrincs_block init := symRun {} (block 0 9) (pc 0) 30
 shrincs_block high := symRun {} (block 9 5) (pc 9) 30
 shrincs_block low := symRun {} (block 14 8) (pc 14) 30
@@ -712,30 +615,23 @@ shrincs_block index := symRun {} (block 31 6) (pc 31) 30
 shrincs_block pre := symRun {} (block 37 7) (pc 37) 30
 shrincs_block afterHash := symRun {} (block 45 12) (pc 45) 30
 shrincs_block leave := symRun {} (block 57 4) (pc 57) 30
-
 theorem atBlock (j n : Nat) (h : j+n ≤ CODE_SG_trace.length) : CodeAt signImage (pc j) (block j n) :=
   CodeAt.sub codeAt_SG_trace j n h
-
 macro "tr_ev" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [Result.toState_getReg, Result.toState_getMem, Result.toState_pc, RegFile.get,
     E.eval, BinOp.eval, CmpOp.eval, memEval, Addr.eval, Result.obligs, Oblig.all, Oblig.holds, $ts,*])
-
 def PB (s : MachineState) (tree : Nat) (es : List Node) (p : Nat) : Prop :=
   s.getMem (BitVec.ofNat 64 (pairA p)) = BitVec.ofNat 64 ((nodeHiBit (pairOf es p).1 + 2 * nodeHiBit (pairOf es p).2) * 2 ^ 41) ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 16)) = BitVec.ofNat 64 tree ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 40)) = nodeLo0 (pairOf es p).1 ∧ s.getMem (BitVec.ofNat 64 (pairA p + 48)) = nodeLo1 (pairOf es p).1 ∧
   s.getMem (BitVec.ofNat 64 (pairA p + 56)) = nodeLo0 (pairOf es p).2 ∧ s.getMem (BitVec.ofNat 64 (pairA p + 64)) = nodeLo1 (pairOf es p).2
-
 theorem PB.frame {s t : MachineState} {tree : Nat} {es : List Node} {p : Nat} (h : PB s tree es p)
     (hm : ∀ d, d = 0 ∨ d = 16 ∨ d = 40 ∨ d = 48 ∨ d = 56 ∨ d = 64 → t.getMem (BitVec.ofNat 64 (pairA p + d)) = s.getMem (BitVec.ofNat 64 (pairA p + d))) : PB t tree es p := by
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := h
   exact ⟨(hm 0 (by omega)).trans h0, (hm 16 (by omega)).trans h1, (hm 40 (by omega)).trans h2, (hm 48 (by omega)).trans h3, (hm 56 (by omega)).trans h4, (hm 64 (by omega)).trans h5⟩
-
 private theorem fold_bits (a b c : Nat) (ha : a < 2) (hb : b < 2) (hc : c < 2) :
     (BitVec.ofNat 64 ((b + 2 * c) * 2 ^ 41) ||| (BitVec.ofNat 64 a <<< 40) : Word) = BitVec.ofNat 64 (a + 2 * b + 4 * c) <<< 40 := by
   interval_cases a <;> interval_cases b <;> interval_cases c <;> decide
-
-/-- Header of a step: the stored top bits of the pair, the top bit of the node, and the fixed part. -/
 private theorem fold_hdr (K l lf c st : Nat) (x y z : Node) :
     ((BitVec.ofNat 64 ((nodeHiBit y + 2 * nodeHiBit z) * 2 ^ 41) ||| (BitVec.ofNat 64 (nodeHiBit x) <<< 40)) ||| packHdr0 0 K l lf c st 0 : Word) = packHdr0 0 K l lf c st (hiMaskOf [x, y, z]) := by
   have hm : hiMaskOf [x, y, z] = nodeHiBit x + 2 * nodeHiBit y + 4 * nodeHiBit z := by simp [hiMaskOf]; ring
@@ -744,13 +640,10 @@ private theorem fold_hdr (K l lf c st : Nat) (x y z : Node) :
   have hz := nodeHiBit_lt2 z
   rw [hm, fold_bits _ _ _ hx hy hz, BitVec.or_comm]
   exact packHdr0_or_hiMask K l lf c st _ (by omega)
-
-
 def count (l c : Nat) := if c < foldA l then 1 else foldM l
 def inputs (l c : Nat) (es : List Node) := if c < foldA l then [] else es
 def idx (l c st : Nat) := if c < foldA l then 0 else foldIx l c st
 def rate (l c : Nat) := if c < foldA l then 32 else 44
-
 theorem limits {l : Nat} (hl : l < 3) (c st : Nat) :
     idx l c st < count l c ∧ count l c ≤ 10 ∧ 9 ≤ foldM l ∧ foldM l ≤ 10 := by
   have hm : 9 ≤ foldM l ∧ foldM l ≤ 10 := by interval_cases l <;> decide
@@ -758,10 +651,8 @@ theorem limits {l : Nat} (hl : l < 3) (c st : Nat) :
   split_ifs
   · omega
   · exact ⟨Nat.mod_lt _ (by omega),hm.2,hm⟩
-
 abbrev Bank (s : MachineState) (l tree c : Nat) (es : List Node) :=
   ∀ p < count l c, PB s tree (inputs l c es) p
-
 structure Core (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node) : Prop where
   h5 : s.getReg .x5 = 0#64
   h7 : s.getReg .x7 = 1#64 <<< 33
@@ -774,11 +665,9 @@ structure Core (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List
   h17 : s.getReg .x17 = if c < foldA l then 0#64 else W (foldM l)
   node : NodeRegs s .x28 .x29 .x30 x
   blk : Bank s l tree c es
-
 abbrev tmp : List Reg := [.x1,.x6,.x10,.x31]
 abbrev scratch : List (Nat × Nat) := [(0x1000,0x1060),(0x3600,0x38d0)]
 variable {s t : MachineState} {l tree lf c st n d : Nat} {x : Node} {es : List Node}
-
 theorem Core.frame (h : Core s l tree lf c st n x es) (r : RegsPreserved tmp s t)
     (m : ∀ a : Word, 0x3600 ≤ a.toNat → a.toNat < 0x38d0 → t.getMem a = s.getMem a)
     (hl : l < 3) : Core t l tree lf c st n x es := by
@@ -788,7 +677,6 @@ theorem Core.frame (h : Core s l tree lf c st n x es) (r : RegsPreserved tmp s t
     ⟨(r _ (by decide)).trans h.node.1,(r _ (by decide)).trans h.node.2.1,(r _ (by decide)).trans h.node.2.2⟩,
     fun p hp => (h.blk p hp).frame fun z hz => m _ ?_ ?_⟩ <;>
       (have := (limits hl c st).2.1; have hz1 : z ≤ 64 := (by omega); simp only [pairA, BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)]; omega)
-
 theorem finishHash (a : BitVec 256) (hn : st+n+1 < 128) (hp : s.pc = pc 45)
     (h : Core s l tree lf c st (n+1) x es)
     (hw0 : s.getMem ADDR_HOUT = a.extractLsb' 0 64)
@@ -810,10 +698,8 @@ theorem finishHash (a : BitVec 256) (hn : st+n+1 < 128) (hp : s.pc = pc 45)
   · exact (chainNodeOf_parts a).1.symm
   · exact (chainNodeOf_parts a).2.1.symm
   · exact (chainNodeOf_parts a).2.2.symm
-
 def query (l tree lf c st : Nat) (x : Node) (es : List Node) :=
   wireFold l tree lf c st x (pairOf (inputs l c es) (idx l c st))
-
 theorem hashStep (hl : l < 3) (hn : st+n+1 < 128) (hp0 : s.pc = pc 37)
     (h : Core s l tree lf c st (n+1) x es)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 (pairA (idx l c st) + 8)) :
@@ -833,7 +719,6 @@ theorem hashStep (hl : l < 3) (hn : st+n+1 < 128) (hp0 : s.pc = pc 37)
   set u := pre.res.toState s with hu
   have hupc : u.pc = pc 44 := rfl
   have hur : RegsPreserved [.x6, .x31] s u := SymState.regsPreserved rfl s _
-  -- what the block writes
   have hne : ∀ a : Nat, a < 2 ^ 64 → a ≠ pairA (idx l c st) + 8 → a ≠ pairA (idx l c st) + 24 → a ≠ pairA (idx l c st) + 32 → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := by
     intro a ha e1 e2 e3
     rw [hu, Result.toState_getMem]
@@ -893,7 +778,6 @@ theorem hashStep (hl : l < 3) (hn : st+n+1 < 128) (hp0 : s.pc = pc 37)
   rw [u12] at hw
   have hwo : ∀ a : Word, a.toNat < 0x1040 ∨ 0x1060 ≤ a.toNat → (writeHash u ans).getMem a = u.getMem a := fun a ha => by
     apply writeHash_getMem_ne u ans a <;> (rw [u12]; rintro rfl; revert ha; decide)
-
   have H : Core (writeHash u ans) l tree lf c st (n+1) x es := by
     refine ⟨by rw [writeHash_getReg,hur _ (by decide),h.h5],by rw [writeHash_getReg,hur _ (by decide),h.h7],
       by rw [writeHash_getReg,u11],by rw [writeHash_getReg,u12],by rw [writeHash_getReg,hur _ (by decide),h.h13],
@@ -905,14 +789,12 @@ theorem hashStep (hl : l < 3) (hn : st+n+1 < 128) (hp0 : s.pc = pc 37)
       have e : (BitVec.ofNat 64 (pairA q + d)).toNat = pairA q + d := bv_ofNat_toNat_of_lt (by simp only [pairA]; omega)
       rw [hwo _ (by rw [e]; simp only [pairA]; omega)]
       exact hne _ (by simp only [pairA]; omega) (by simp only [pairA]; omega) (by simp only [pairA]; omega) (by simp only [pairA]; omega))
-
   obtain ⟨t,hst2,hpt,hL,hrt,hmt⟩ := finishHash ans hn (by rw [writeHash_pc,hupc]; rfl) H hw.1 hw.2.1 hw.2.2.1
   refine ⟨12,15,t,by decide,hst2,hL,hpt,?_,fun a ha => ?_,?_⟩
   · exact hur.trans ((writeHash_regsPreserved leafClob u ans).trans hrt (fun _ h => h) (fun _ h => h)) (by decide) (fun _ h => h)
   · have h1 := ha (0x1000, 0x1060) (by simp)
     rw [hmt, hwo a (by omega), hmo a ha]
   · simp only [Cost, ExecCost.add, wireFold, wireCircuit, mkQuery_blocks, pre.res]; omega
-
 theorem select (hl : l < 3) (hc : c < htL l) (hn : st+(n+1) = htW l - 1)
     (hp : s.pc = pc 27) (h : Core s l tree lf c st (n+1) x es) :
     ∃ t k cy, k ≤ cy ∧ cy+27 ≤ rate l c ∧ Steps signImage s k cy t ∧ t.pc = pc 37 ∧
@@ -947,7 +829,6 @@ theorem select (hl : l < 3) (hc : c < htL l) (hn : st+(n+1) = htW l - 1)
   have hz : z < 10 := by rw [← he]; exact (Nat.mod_lt _ (by omega)).trans_le hu
   clear * - hz
   interval_cases z <;> decide
-
 theorem store (hl : l < 3) (hn : n < 128) (hp : s.pc = pc 22) (h : Core s l tree lf c st n x es)
     (ptr : s.getReg .x1 = W d) (lo : 0x620000 ≤ d) (hi : d + 32 ≤ 0x640000) (al : d % 8 = 0) :
     ∃ t, Steps signImage s 5 5 t ∧ t.pc = (if n = 0 then pc 57 else pc 27) ∧
@@ -974,13 +855,11 @@ theorem store (hl : l < 3) (hn : n < 128) (hp : s.pc = pc 22) (h : Core s l tree
       rw [if_neg h0,if_neg ne]; rfl
   · simp only [t]; tr_ev [save.res,ptr,W,BitVec.ofNat_add]
   all_goals simp only [t]; tr_ev [save.res,ptr,h.node.1,h.node.2.1,h.node.2.2,W]; memw
-
 theorem exitLoop (hp : s.pc = pc 57) (h : NodeRegs s .x28 .x29 .x30 x) :
     ∃ t, Steps signImage s 4 4 t ∧ t.pc = entSG.ht_leaf + 0x118#64 ∧ NodeRegs t .x10 .x11 .x12 x ∧
       RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_,symRun_sound leave (atBlock 57 4 (by decide)) s hp (by simp [leave.res,Result.obligs,Oblig.all]),
     rfl,h,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
-
 theorem queryLow (l tree lf c st : Nat) (x : Node) (es : List Node) (hc : c < foldA l) :
     query l tree lf c st x es = wireF l tree lf c st x := by
   rw [query,inputs,idx,if_pos hc,if_pos hc]
@@ -997,20 +876,16 @@ theorem queryLow (l tree lf c st : Nat) (x : Node) (es : List Node) (hc : c < fo
   · interval_cases j <;> rfl
   simp [nodesPayloadWord,List.getElem?_eq_none (show [x].length ≤ (j - 2) / 2 by simp; omega),
     List.getElem?_eq_none (show [x,(pairOf [] 0).1,(pairOf [] 0).2].length ≤ (j - 2) / 2 by simp; omega)]
-
 theorem single (l tree lf c st : Nat) (x : Node) (es : List Node) :
     runM l tree lf c es st 1 x = hQuery (query l tree lf c st x es) >>= fun a => pure (chainNodeOf a) := by
   rw [runM]
   split_ifs with h
   · rw [queryLow _ _ _ _ _ _ _ h, htChainM]; rfl
   · rw [query,inputs,idx,if_neg h,if_neg h,foldChainM]; rfl
-
 abbrev area (d n : Nat) := [(0x1000,0x1060),(0x3600,0x38d0),(d,d+32*(n+1))]
-
 structure SavedRow (s : MachineState) (d n : Nat) (xs : List Node) : Prop where
   len : xs.length = n+1
   mem : ∀ j ≤ n, NodeAt s (W (d+32*j)) (xs.getD j 0)
-
 theorem one (hl : l < 3) (hc : c < htL l) (hn : st+(n+1) = htW l - 1)
     (hp : s.pc = pc 22) (h : Core s l tree lf c st (n+1) x es) (ptr : s.getReg .x1 = W d)
     (lo : 0x620000 ≤ d) (hi : d + 32 ≤ 0x640000) (al : d % 8 = 0) :
@@ -1033,13 +908,11 @@ theorem one (hl : l < 3) (hc : c < htL l) (hn : st+(n+1) = htW l - 1)
   · have m : MemEqOutside scratch u t := fun z hz => (mt z hz).trans (mv z)
     exact nd.of_memEqOutside m (by simp [scratch,W]; omega)
       (by simp [scratch,W]; omega) (by simp [scratch,W]; omega)
-
 theorem node_in (a : BitVec 256) : InChain (chainNodeOf a) := by
   have := (a.extractLsb' 0 121).isLt
   unfold InChain CHAIN_RADIX chainNodeOf HI_A
   rw [BitVec.toNat_ofNat]
   omega
-
 theorem loop (hl : l < 3) (hc : c < htL l) :
     ∀ n st d x s, st+n = htW l - 1 → s.pc = pc 22 → Core s l tree lf c st n x es →
     s.getReg .x1 = W d → 0x620000 ≤ d → d + 32*(n+1) ≤ 0x640000 → d % 8 = 0 →
@@ -1085,7 +958,6 @@ theorem loop (hl : l < 3) (hc : c < htL l) :
       | succ j =>
         rw [show d+32*(j+1) = d+32+32*j by omega]
         exact row.mem j (by omega)
-
 abbrev row (l c : Nat) := activeBase l + 32*(c * htW l)
 abbrev sv (l : Nat) := slotA (1 + htChainOff l)
 abbrev rowRange (l c : Nat) := (row l c, row l c + 32*htW l)
@@ -1094,14 +966,12 @@ theorem bounds (hl : l < 3) (hc : c < htL l) :
     activeBase l ≤ row l c ∧ row l c + 32*htW l ≤ activeBase (l+1) ∧
     row l c % 8 = 0 ∧ sv l ≠ 0 ∧ sv l < 2^64 := by
   interval_cases l <;> norm_num [row,activeBase,activeOff,htL,htW,sv,slotA,htChainOff] at * <;> omega
-
 abbrev part (j n : Nat) := (CODE_SG_ht_leaf.drop j).take n
 abbrev atLeaf (j : Nat) := SG_PC_ht_leaf + W (4*j)
 shrincs_block args := symRun {} (part 40 5) (atLeaf 40) 30
 shrincs_block resume := symRun {} (part 46 19) (atLeaf 46) 30
 theorem zeroCall : CallAt signImage (entSG.ht_leaf + 0xb4#64) entSG.run_fold :=
   ⟨0x021010ef#32, _, codeAt_SG_ht_leaf.piece 45 1 (by decide +kernel),rfl,by decide⟩
-
 variable {F : Nat} {cb : Word}
 theorem pass (hp : s.pc = entSG.ht_leaf + 0xa0#64)
     (h : LeafRegs s F l tree lf (sv l) cb c) (h8 : F%8 = 0) (hi : F+128 ≤ 2^24) :
@@ -1120,7 +990,6 @@ theorem pass (hp : s.pc = entSG.ht_leaf + 0xa0#64)
     simp only [Addr.eval,E.eval,h.r2]
     rintro rfl; natw at e; omega
   · tr_ev [args.res,h.r2,W,BitVec.ofNat_add]; memw
-
 structure Entry (s : MachineState) (l tree lf c : Nat) (x : Node) (es : List Node) : Prop where
   ptr : s.getReg .x1 = W (row l c)
   treeReg : s.getReg .x9 = W tree
@@ -1131,12 +1000,10 @@ structure Entry (s : MachineState) (l tree lf c : Nat) (x : Node) (es : List Nod
   ptr0 : s.getReg .x31 = 13832#64
   node : NodeRegs s .x28 .x29 .x30 x
   pairs : foldA l ≤ c → PairBlk s l tree es
-
 theorem address (hl : l < 3) (hc : c < htL l) :
     (((W l * 1040#64 + (W l &&& 1#64) * 94#64 + W c * (W (htW l - 1) + 1#64)) <<< 5) + 0x620000#64) =
       W (row l c) := by
   interval_cases l <;> norm_num [htL] at hc <;> interval_cases c <;> decide
-
 theorem resumeRun (hl : l < 3) (hc : c < htL l) (hp : s.pc = entSG.ht_leaf + 0xb4#64 + 4#64)
     (h : LeafRegs s F l tree lf (sv l) cb c) (h8 : F%8 = 0) (hi : F+128 ≤ 2^24)
     (hdr : s.getMem (W (F+104)) = packHdr0 0 KIND_F_HT l lf c 0 0)
@@ -1151,7 +1018,6 @@ theorem resumeRun (hl : l < 3) (hc : c < htL l) (hp : s.pc = entSG.ht_leaf + 0xb
     exact address hl hc
   · tr_ev [resume.res,h.r2,← BitVec.ofNat_add]
     exact hdr
-
 theorem initRun (hl : l < 3) (hc : c < htL l) (hp : s.pc = pc 0) (h : Entry s l tree lf c x es) :
     ∃ t k, k ≤ 17 ∧ Steps signImage s k k t ∧ t.pc = pc 22 ∧ RegsPreserved leafClob s t ∧
       MemEqOutside scratch s t ∧ Core t l tree lf c 0 (htW l - 1) x es := by
@@ -1216,11 +1082,9 @@ theorem initRun (hl : l < 3) (hc : c < htL l) (hp : s.pc = pc 0) (h : Entry s l 
       rw [count,if_neg h0] at hj
       rw [inputs,if_neg h0]
       exact (show PB s tree es j from h.pairs (by omega) j hj).frame fun z _ => (mm _).trans (m _)
-
 abbrev charge (l c : Nat) := 2400 + rate l c * (htW l - 1)
 abbrev perChain (l tree lf : Nat) (cs : List Nat) (es : List Node) (c : Nat) :=
   legacyTraceM (runM l tree lf c es) (htW l - 1) 0 (TreeT.legacyStart cs lf c)
-
 theorem chain (cs : List Nat) (es : List Node) (hl : l < 3) (hc : c < htL l) (hlf : lf < 4096)
     (hp : s.pc = entSG.ht_leaf + 0x68#64) (h : LeafRegs s F l tree lf (sv l) cb c)
     (h8 : F%8 = 0) (lo : 0xdd3020 ≤ F) (hi : F+128 ≤ 2^24) (hcb : CBuf cb)
@@ -1274,20 +1138,15 @@ theorem chain (cs : List Nat) (es : List Node) (hl : l < 3) (hc : c < htL l) (hl
   · unfold Bank count inputs at bank
     simp only [if_neg (Nat.not_lt.mpr hc')] at bank
     exact bank
-
 abbrev Hist := List (Node × List Node)
 def ends (xs : Hist) := xs.map fun y => (y.1,y.1)
-
 theorem proj (xs : Hist) : (ends xs).map Prod.fst = xs.map Prod.fst := by
   rw [ends,List.map_map]; rfl
-
 structure Inv (F l tree lf : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : Hist) (t : MachineState) : Prop where
   base : LeafInv entSG F l tree lf (sv l) cb s i (ends xs) t
   rows : ∀ j < i, SavedRow t (row l j) (htW l - 1) (xs.getD j (0,[])).2
-
 theorem Inv.len {i : Nat} {xs : Hist} (I : Inv F l tree lf cb s i xs t) : xs.length = i := by
   simpa [ends] using I.base.len
-
 theorem SavedRow.keep {xs : List Node} (h : SavedRow s d n xs) (hi : d + 32*(n+1) ≤ 0x640000)
     (m : ∀ a : Word, d ≤ a.toNat → a.toNat < d + 32*(n+1) → t.getMem a = s.getMem a) :
     SavedRow t d n xs := by
@@ -1295,7 +1154,6 @@ theorem SavedRow.keep {xs : List Node} (h : SavedRow s d n xs) (hi : d + 32*(n+1
   obtain ⟨h0,h1,h2⟩ := h.mem j hj
   refine ⟨(m _ ?_ ?_).trans h0,(m _ ?_ ?_).trans h1,(m _ ?_ ?_).trans h2⟩ <;>
     simp only [W,BitVec.toNat_ofNat,BitVec.toNat_add] <;> omega
-
 theorem step (cs : List Nat) (hl : l < 3) (hlf : lf < 4096)
     (h8 : F%8 = 0) (lo : 0xdd3020 ≤ F) (hi : F+128 ≤ 2^24) (hcb : CBuf cb) (co : CoefAt s cb cs)
     (i : Nat) (xs : Hist) (t : MachineState) (hc : i < htL l) (I : Inv F l tree lf cb s i xs t)
@@ -1328,7 +1186,6 @@ theorem step (cs : List Nat) (hl : l < 3) (hlf : lf < 4096)
       rw [m2 z (by simp; omega),m1 z (by simp [rowRange]; omega)]
     · obtain rfl : j = i := by omega
       exact o1.keep (by omega) fun z h1 h2 => m2 z (by simp; omega)
-
 theorem activeRows {xs : Hist} {u : MachineState} (hl : l < 3)
     (I : Inv F l tree lf cb s (htL l) xs t)
     (m : MemEqOutside [(0x70000+96*lf,0x70000+96*lf+96)] t u) (hf : lf < 992) :
@@ -1345,19 +1202,16 @@ theorem activeRows {xs : Hist} {u : MachineState} (hl : l < 3)
   refine ⟨by rw [List.length_map,I.len],fun i hi => (all i hi).len.trans (by omega),fun i hi j hj => ?_⟩
   rw [Nat.mul_add 32,← Nat.add_assoc]
   exact (all i hi).mem j (by omega)
-
 abbrev regular (l : Nat) := 2400 + 32 * (htW l - 1)
 abbrev absorbing (l : Nat) := 2400 + 44 * (htW l - 1)
 abbrev loRun (l tree lf : Nat) (cs : List Nat) (c : Nat) :=
   legacyTraceM (htChainM l tree lf c) (htW l - 1) 0 (TreeT.legacyStart cs lf c)
 abbrev hiRun (l tree lf : Nat) (cs : List Nat) (es : List Node) (c : Nat) :=
   legacyTraceM (foldChainM l tree lf c es) (htW l - 1) 0 (TreeT.legacyStart cs lf c)
-
 section
 variable (cs : List Nat) (hl : l < 3) (hlf : lf < 4096) (h8 : F%8 = 0)
     (lo : 0xdd3020 ≤ F) (hi : F+128 ≤ 2^24) (hcb : CBuf cb) (co : CoefAt s cb cs)
 include hl hlf h8 lo hi hcb co
-
 theorem regularLoop (I0 : Inv F l tree lf cb s 0 [] t) :
     SimRun signImage t (seqM (loRun l tree lf cs) (foldA l) 0) (foldA l * regular l) fun u xs k =>
       Inv F l tree lf cb s (foldA l) xs u ∧ Cost k (foldA l * regular l) (foldA l * (htW l - 1)) := by
@@ -1371,7 +1225,6 @@ theorem regularLoop (I0 : Inv F l tree lf cb s 0 [] t) :
       rw [e,if_pos h] at R
       exact R) (foldA l) 0 [] t (by omega) I0
   simpa only [List.nil_append] using r
-
 theorem absorbingLoop (ws : Hist) (I0 : Inv F l tree lf cb s (foldA l) ws t) :
     SimRun signImage t (seqM (hiRun l tree lf cs (ws.map Prod.fst)) 3 (foldA l)) (3 * absorbing l) fun u xs k =>
       Inv F l tree lf cb s (htL l) (ws ++ xs) u ∧ Cost k (3 * absorbing l) (3 * (htW l - 1)) := by
@@ -1391,10 +1244,8 @@ theorem absorbingLoop (ws : Hist) (I0 : Inv F l tree lf cb s (foldA l) ws t) :
       exact ⟨⟨I',by omega,by rw [List.map_append,List.take_append_of_le_length (by rw [List.length_map,I.len]; exact ha),he]⟩,ck⟩)
     3 (foldA l) ws t A h0
   exact run.conseq le_rfl fun _ _ _ h _ => ⟨h.1.1,h.2⟩
-
 end
 end ShrincsGolfCandidate.S2769.Machine.TreeT.Trace
-
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2769.Scheme
@@ -1403,12 +1254,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.TreeT
 open TreeT.Trace
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
-/-- The nonzero output argument selects all states of the active leaf.
-The three unsealed ends still go to the common staging area. -/
 theorem htLeaf_active (s : MachineState) (hpc : s.pc = SG_PC_ht_leaf)
     (l tree lf : Nat) (cs : List Nat) (cb : Word) (hl : l < 3) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs)
@@ -1457,9 +1304,7 @@ theorem htLeaf_active (s : MachineState) (hpc : s.pc = SG_PC_ht_leaf)
     cost_mono (cost_add (cost_steps _ _) (cost_add ck1 (cost_add ck2 (cost_steps _ _)))) (by omega) (by omega)⟩
   simp [stk,hF,TreeT.saveR,ne] at ha ⊢
   omega
-
 end ShrincsGolfCandidate.S2769.Machine
-
 namespace ShrincsGolfCandidate.S2769.Machine.Ntt
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -1469,9 +1314,6 @@ open Pass (w)
 open CosetNTT.Clip (D)
 open CosetNTT (size)
 open S2795.Red.Gen (digits)
-
-/-- A normalized transform cell is already a three-word node. No radix
-conversion or padding word is needed at the point of use. -/
 theorem startNodeAt {l : Fin 4} {s : MachineState} {addr : Word}
     (X : Nat) (x : CosetNTT.Pos l)
     (h : cellLimbs s addr =
@@ -1484,9 +1326,6 @@ theorem startNodeAt {l : Fin 4} {s : MachineState} {addr : Word}
   · rw [BitVec.toNat_ofNat]; exact h.1
   · rw [BitVec.toNat_ofNat]; exact h.2.1
   · rw [BitVec.toNat_ofNat, ← h.2.2, Nat.mod_eq_of_lt (BitVec.isLt _)]
-
-/-- A whole coset of the leaf inputs, indexed by the scheme's leaf and chain
-coordinates. The next invocation may reuse the prepared coefficients. -/
 theorem transform_start_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     {l : Fin 4} (X : Nat) (j : Fin (CosetNTT.cosets l))
     {s : MachineState} {ro : Nat} (pc : s.pc = entry)
@@ -1504,9 +1343,7 @@ theorem transform_start_run {image : Image} {entry : Word} (hc : CodeAt image en
   obtain ⟨t,run,ret,regs,mem,next,cells⟩ :=
     transform_run hc (digits CosetNTT.P (D l) X) j pc base load len count coset table src
   exact ⟨t,run,ret,regs,mem,next,fun x hx => startNodeAt X x (cells x hx)⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Ntt
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1514,19 +1351,12 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
 open CosetNTT (Pos place ix chains size leaves cosets)
 open Survive.Fold91
-
-/-- Prefix of cosets copied from the work slab to the leaf-major array. -/
 def StartsAt (l : Fin 4) (X count : Nat) (s : MachineState) : Prop :=
   ∀ x : Pos l, (place x).1.val < count →
     NodeAt s (BitVec.ofNat 64 (0x50000+24*ix x))
       (startOf l (coefsOf (CosetNTT.Clip.D l) X) x.1 x.2)
-
 variable {l : Fin 4} {X : Nat} {s t : MachineState}
-
 theorem StartsAt.empty : StartsAt l X 0 s := fun _ h => absurd h (Nat.not_lt_zero _)
-
-/-- The transfer counts every cell including the unused tail of the final
-coset. Only positions that correspond to a leaf and chain are projected. -/
 theorem StartsAt.append (j : Fin (cosets l)) (prev : StartsAt l X j s)
     (keep : ∀ a, 0x50000 ≤ a → a < 0x50000+24*(size l*j.val) →
       t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a))
@@ -1555,15 +1385,12 @@ theorem StartsAt.append (j : Fin (cosets l)) (prev : StartsAt l X j s)
     rw [NodeAt,← BitVec.ofNat_add,← BitVec.ofNat_add] at old ⊢
     rw [keep _ (by omega) (by omega),keep _ (by omega) (by omega),keep _ (by omega) (by omega)]
     exact old
-
 def leafSrc (l : Fin 4) (lf : Nat) := 0x50000+24*(lf*chains l)
 def leafDst (lf : Nat) := 0xd4000+72*lf
-
 theorem leafSpace (lf : Fin (leaves l)) : Space (leafSrc l lf) (leafDst lf) := by
   have hi := lf.isLt
   unfold leafSrc leafDst
   fin_cases l <;> norm_num [leaves,chains,htL,htN] at hi ⊢ <;> constructor <;> omega
-
 theorem StartsAt.row (full : StartsAt l X (cosets l) s) (lf : Fin (leaves l)) :
     ∀ i < (row91 l).size, NodeAt s (BitVec.ofNat 64 (leafSrc l lf+24*i))
       (startOf l (coefsOf (CosetNTT.Clip.D l) X) lf i) := by
@@ -1574,9 +1401,6 @@ theorem StartsAt.row (full : StartsAt l X (cosets l) s) (lf : Fin (leaves l)) :
     simp only [ix,x,leafSrc,Nat.mul_add,Nat.add_assoc]
   have atCell := full x (place x).1.isLt
   rwa [addr] at atCell
-
-/-- Consume one row without an intermediate 32-byte repack. The destination
-is the same 72-byte row used by the search descriptor. -/
 theorem folded_leaf_run {image : Image} {base : Word} {tree : Nat} (lf : Fin (leaves l))
     (full : StartsAt l X (cosets l) s)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
@@ -1598,28 +1422,20 @@ theorem folded_leaf_run {image : Image} {base : Word} {tree : Nat} (lf : Fin (le
   have hi : lf.val < 1024 := lf.isLt.trans_le (by fin_cases l <;> decide)
   exact leaf_run (leafSpace lf) hi link pc
     ⟨full.row lf,buf,buf.zeros (by fin_cases l <;> decide),fun i h => by omega,z,out,len,dest,src,pairs,tab,hdr,mode,hash,radix⟩
-
 end ShrincsGolfCandidate.S2769.Machine.TreeT
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open Fold91
-
-/-- Place the transform at the same entry as the signer. The code before
-and after the leaf body belongs to the caller. The table at the end of
-the image uses the keygen relocation of x23. -/
 def image (pre post : List (BitVec 32)) (extra : List Byte) : Image :=
   ⟨(0x3dc0006f#32 :: Ntt.code) ++ (pre ++ leafCode6) ++ post,
     (Ntt.data ++ List.replicate 8 0 ++ extra) ++ paddedFoldTable (row91 3)⟩
-
 private theorem fixed_length (f : Nat → List Byte) {n : Nat}
     (h : ∀ i, (f i).length = n) (xs : List Nat) :
     (xs.flatMap f).length = xs.length*n := by
   induction xs with
   | nil => simp
   | cons i xs ih => rw [List.flatMap_cons,List.length_append,h,ih,List.length_cons,Nat.succ_mul,Nat.add_comm]
-
 theorem table_size : (paddedFoldTable (row91 3)).length = 1552 := by
   have row (i : Nat) : (foldTableRow (row91 3) i).length = 172 := by
     unfold foldTableRow
@@ -1629,23 +1445,19 @@ theorem table_size : (paddedFoldTable (row91 3)).length = 1552 := by
   have size : (foldTable (row91 3)).length = 1548 := by
     rw [foldTable,fixed_length _ row,List.length_range]
   simp only [paddedFoldTable,List.length_append,List.length_replicate,size]
-
 variable {pre post : List (BitVec 32)} {extra : List Byte}
-
 theorem size (pre post : List (BitVec 32)) (extra : List Byte) :
     (image pre post extra).byteSize = 4*(283+pre.length+post.length)+76176+extra.length := by
   simp only [image,Image.byteSize,List.length_append,List.length_cons,List.length_replicate,
     Ntt.code_length,Ntt.data_length,table_size,leaf_length6]
   norm_num
   omega
-
 theorem keygen_ntt_code (pre post : List (BitVec 32)) (extra : List Byte) :
     CodeAt (image pre post extra) 0x1004 Ntt.code := by
   apply CodeAt.of_append (pre := [0x3dc0006f#32]) (post := (pre ++ leafCode6) ++ post)
   · simp only [image,List.append_assoc,List.cons_append,List.nil_append]
   · rfl
   · rw [Ntt.code_length]; decide
-
 theorem keygen_fold_code (pre post : List (BitVec 32)) (extra : List Byte)
     (room : pre.length ≤ MAX_PROGRAM_BYTES) :
     CodeAt (image pre post extra) (BitVec.ofNat 64 (0x13dc+4*pre.length)) leafCode6 := by
@@ -1657,7 +1469,6 @@ theorem keygen_fold_code (pre post : List (BitVec 32)) (extra : List Byte)
   · simp only [image,List.append_assoc]
   · rw [BitVec.toNat_ofNat,len]; omega
   · rw [len,count]; omega
-
 private theorem layout (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
     let ro := dataBase (image pre post extra)
     ro % 8 = 0 ∧ 0x4e000 ≤ ro ∧ ro+74624+extra.length = 0xfff9f0 := by
@@ -1665,7 +1476,6 @@ private theorem layout (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX
     Ntt.data_length,table_size]
   unfold MAX_PROGRAM_BYTES at room
   omega
-
 theorem keygen_fold_table {s : MachineState}
     (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
     (h : DataAt (image pre post extra).data (dataBase (image pre post extra)) s) :
@@ -1682,7 +1492,6 @@ theorem keygen_fold_table {s : MachineState}
   have read := h j (by rw [List.length_append]; omega)
   rw [hj,← Nat.add_assoc,addr,List.drop_length_add_append] at read
   exact read
-
 private theorem initial_data {s : MachineState} {base : Nat} {xs ys zs ws : List Byte}
     (h : DataAt (xs ++ ys ++ zs ++ ws) base s) (align : xs.length % 8 = 0) :
     DataAt xs base s := by
@@ -1690,7 +1499,6 @@ private theorem initial_data {s : MachineState} {base : Nat} {xs ys zs ws : List
   have read := h i (by simp only [List.length_append]; omega)
   rw [List.append_assoc,List.append_assoc,Machine.drop_take_left (by omega)] at read
   exact read
-
 theorem keygen_ntt_table {s : MachineState}
     (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
     (h : DataAt (image pre post extra).data (dataBase (image pre post extra)) s) :
@@ -1701,9 +1509,7 @@ theorem keygen_ntt_table {s : MachineState}
       h (by rw [Ntt.data_length])
   exact Ntt.Prep.loaded_of_data align lo (by unfold MEMORY_BYTES; omega)
     (fun i hi => hdata i (by rwa [Ntt.data_length]))
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
-
 namespace ShrincsGolfCandidate.S2769.Machine.TreeT.Scatter
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -1711,23 +1517,17 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 open Ntt (cell cell_preserved)
 open Ntt.Pass (w ptr)
 set_option maxRecDepth 8000
-
-/-- Load the three limbs before the first store, then advance both cursors. -/
 def code : List (BitVec 32) :=
   [0x00033e83#32,0x00833f03#32,0x01033f83#32,0x01de3023#32,0x01ee3423#32,
    0x01fe3823#32,0x01830313#32,0x018e0e13#32,0xfe5310e3#32]
-
 abbrev regs : List Reg := [.x6,.x28,.x29,.x30,.x31]
 shrincs_block copyBlock := symRun {} code 0x1000#64 9
-
 variable {image : Image} {entry : Word} {s : MachineState}
-
 private theorem readWord (st : SymState) (pc : Word) (off : Word) {v : E}
     (h : readMem {} ⟨some (.reg .x28), off⟩ st.mem = some (v, [])) :
     (st.toState s pc).getMem (s.getReg .x28 + off) = v.eval s := by
   rw [SymState.toState_getMem]
   exact readMem_sound h s ((Oblig.all_iff s []).mp trivial)
-
 theorem turn (hc : CodeAt image entry code) (pc : s.pc = entry)
     {src dst stop : Nat} (a : s.getReg .x6 = w src) (b : s.getReg .x28 = w dst)
     (e : s.getReg .x5 = w stop) (sa : src%8 = 0) (da : dst%8 = 0)
@@ -1774,9 +1574,6 @@ theorem turn (hc : CodeAt image entry code) (pc : s.pc = entry)
     rw [← a,← b]
     simp only [t,cell,E.eval,BinOp.eval,BitVec.add_zero] at r0 r8 r16 ⊢
     rw [r0,r8,r16]; rfl
-
-
-/-- Copy a nonempty interval. The output cells refer to the entry state. -/
 theorem loop (hc : CodeAt image entry code) (n : Nat) (pc : s.pc = entry)
     {src dst : Nat} (a : s.getReg .x6 = w src) (b : s.getReg .x28 = w dst)
     (e : s.getReg .x5 = w (src+24*(n+1))) (sa : src%8 = 0) (da : dst%8 = 0)
@@ -1807,9 +1604,7 @@ theorem loop (hc : CodeAt image entry code) (n : Nat) (pc : s.pc = entry)
             show src+24*(i+1) = src+24+24*i by omega,copy i (by omega)]
         apply cell_preserved (by omega) um
         simp only [List.forall_mem_singleton]; omega
-
 end ShrincsGolfCandidate.S2769.Machine.TreeT.Scatter
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -1820,9 +1615,6 @@ open TreeT (StartsAt)
 open Ntt.Pass (w ptr)
 open TreeField
 set_option maxRecDepth 8000
-
-/-- x7 counts cosets across the call. x8 holds the base of the embedded
-transform table. No stack slots are needed. -/
 def args : List (BitVec 32) :=
   [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,
    0x00d406b3#32,0xaa9ff0ef#32]
@@ -1830,16 +1622,12 @@ def cursors : List (BitVec 32) :=
   [0x00048337#32,0x0004b2b7#32,0x00003e37#32,0x03c38e33#32,0x00050eb7#32,0x01de0e33#32]
 def advance : List (BitVec 32) := [0x00138393#32,0x01200293#32,0xfa5390e3#32]
 def driver := args ++ cursors ++ TreeT.Scatter.code ++ advance
-
 shrincs_block argsBlock := symRun {} args 0x1544#64 7
 shrincs_block cursorsBlock := symRun {} cursors 0x1560#64 6
 shrincs_block nextBlock := symRun {} advance 0x159c#64 3
-
 variable {im : Image} {s t : MachineState} {j X ro : Nat}
-
 abbrev offset (j : Nat) := 0x50000+24*(512*j)
 abbrev resume (j : Nat) : Word := if j = 18 then 0x15a8 else 0x1544
-
 theorem call_ntt (hc : CodeAt im 0x1544 args) (pc : s.pc = 0x1544)
     (base : s.getReg .x8 = w ro) (idx : s.getReg .x7 = w j) :
     ∃ t, Steps im s 7 7 t ∧ t.pc = 0x1004 ∧ t.getReg .x1 = 0x1560 ∧
@@ -1850,7 +1638,6 @@ theorem call_ntt (hc : CodeAt im 0x1544 args) (pc : s.pc = 0x1544)
     SymState.regsPreserved rfl s _,SymState.memEq_of_nil rfl s _⟩
   change s.getReg .x8 + w Ntt.twiddleOffset = _
   rw [base,w,w,bv_ofNat_add]
-
 theorem copy_base (hc : CodeAt im 0x1560 cursors) (pc : s.pc = 0x1560)
     (idx : s.getReg .x7 = w j) :
     ∃ t, Steps im s 6 9 t ∧ t.pc = 0x1578 ∧ t.getReg .x6 = w 0x48000 ∧
@@ -1863,7 +1650,6 @@ theorem copy_base (hc : CodeAt im 0x1560 cursors) (pc : s.pc = 0x1560)
   congr 1
   unfold offset
   omega
-
 theorem next_coset (hc : CodeAt im 0x159c advance) (pc : s.pc = 0x159c)
     (idx : s.getReg .x7 = w j) (hj : j < 18) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = resume (j+1) ∧ t.getReg .x7 = w (j+1) ∧
@@ -1879,12 +1665,9 @@ theorem next_coset (hc : CodeAt im 0x159c advance) (pc : s.pc = 0x159c)
     rfl
   · change s.getReg .x7 + w 1 = _
     rw [idx,w,w,bv_ofNat_add]
-
-
 abbrev scratch : List (Nat × Nat) := [(0x44000,0x4e000),(0x50000,offset 18)]
 abbrev inputs (X j : Nat) (s : MachineState) := ∀ i, Ntt.Prep.Input (l := 3)
   (digits CosetNTT.P (CosetNTT.Clip.D 3) X) j i s
-
 structure State (ro X j : Nat) (s : MachineState) : Prop where
   pc : s.pc = resume j
   sp : s.getReg .x2 = w ro
@@ -1893,12 +1676,10 @@ structure State (ro X j : Nat) (s : MachineState) : Prop where
   data : DataAt Ntt.data ro s
   input : inputs X j s
   starts : StartsAt 3 X j s
-
 structure Table (ro : Nat) : Prop where
   aligned : ro % 8 = 0
   above : 0x100000 ≤ ro
   bound : ro+74616 ≤ MEMORY_BYTES
-
 theorem Table.keep (h : Table ro) (d : DataAt Ntt.data ro s)
     (f : ∀ a : Word, ro ≤ a.toNat → t.getMem a = s.getMem a) :
     DataAt Ntt.data ro t := by
@@ -1909,7 +1690,6 @@ theorem Table.keep (h : Table ro) (d : DataAt Ntt.data ro s)
   unfold MEMORY_BYTES at b
   rw [bv_ofNat_toNat_of_lt (by omega)]
   omega
-
 private theorem next_starts {u v : MachineState} (hj : j < 18)
     (old : StartsAt 3 X j s)
     (m : ∀ p : Word, 0x50000 ≤ p.toNat → u.getMem p = s.getMem p)
@@ -1936,9 +1716,6 @@ private theorem next_starts {u v : MachineState} (hj : j < 18)
     apply f
     simp only [List.forall_mem_singleton,offset] at hb ⊢
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
-
-
-/-- One complete coset, from argument setup to the loop branch. -/
 theorem coset_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 driver)
     (addr : Table ro) (hj : j < 18) (h : State ro X j s) :
     ∃ t n, Steps im s n (Ntt.transformCycles 3 j + 4627) t ∧
@@ -2006,18 +1783,12 @@ theorem coset_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 driv
     · intro p hp
       apply sub
       simp only [List.forall_mem_singleton]; omega
-
-
-/-- The first coset loads canonical coefficients. Each later one twists
-the saved limbs once more before the DIT pass. -/
 def elapsed : Nat → Nat
   | 0 => 0
   | n+1 => elapsed n + ((if n = 0 then 348358 else 393431)+4627)
-
 private theorem cost_succ (n : Nat) : elapsed n + (Ntt.transformCycles 3 n + 4627) = elapsed (n+1) := by
   have h : Ntt.transformCycles 3 n = (if n = 0 then 348358 else 393431) := Ntt.transform_cycles 3 n
   exact congrArg (fun c => elapsed n + (c+4627)) h
-
 theorem cosets_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 driver)
     (addr : Table ro) (init : State ro X 0 s) (n : Nat) (hn : n ≤ 18) :
     ∃ t k, Steps im s k (elapsed n) t ∧ MemEqOutside scratch s t ∧ State ro X n t := by
@@ -2028,33 +1799,27 @@ theorem cosets_run (core : CodeAt im 0x1004 Ntt.code) (hc : CodeAt im 0x1544 dri
     obtain ⟨t,m,ut,tm,next⟩ := coset_run core hc addr hn st
     refine ⟨t,k+m,(su.trans ut).of_eq rfl ?_,fun p hp => (tm p hp).trans (um p hp),next⟩
     exact cost_succ n
-
 private theorem first_digit {n i : Nat} (h : CoefficientsAt s 0 (coefsOf n X))
     (hi : i < n) : CoefficientAt s i (digits CosetNTT.P n X ⟨i,hi⟩).val := by
   rw [CosetNTT.coefsOf_eq] at h
   have hc := h i (by rw [List.length_ofFn]; exact hi)
   rw [Nat.zero_add,List.getD_eq_getElem _ _ (by rw [List.length_ofFn]; exact hi),List.getElem_ofFn] at hc
   exact hc
-
 theorem first_input (h : CoefficientsAt s 0 (coefsOf (htCoefs 3) X)) :
     inputs X 0 s := by
   intro i hi
   rw [if_pos rfl]
   exact first_digit h hi
-
 def beginCode : List (BitVec 32) := [0x00003437#32,0x00140413#32,0x00000913#32,0x0a600993#32]
 def resetCode : List (BitVec 32) := [0x00010413#32,0x00000393#32]
 def startCode := beginCode ++ prfCode ++ conversionCode 3 ++ resetCode ++ driver
-
 shrincs_block beginBlock := symRun {} beginCode 0x13dc#64 4
 shrincs_block resetBlock := symRun {} resetCode 0x153c#64 2
-
 theorem begin_run (hc : CodeAt im 0x13dc beginCode) (pc : s.pc = 0x13dc) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = 0x13ec ∧ t.getReg .x8 = prfHeader 3 0 ∧
       t.getReg .x18 = 0 ∧ t.getReg .x19 = w (prfCalls 3) ∧
       t.getReg .x2 = s.getReg .x2 ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_,symRun_sound beginBlock hc s pc trivial,rfl,rfl,rfl,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
-
 theorem reset_run (hc : CodeAt im 0x153c resetCode) (pc : s.pc = 0x153c)
     (sp : s.getReg .x2 = w ro) (d : DataAt Ntt.data ro s)
     (coeff : CoefficientsAt s 0 (coefsOf (htCoefs 3) X)) :
@@ -2064,19 +1829,14 @@ theorem reset_run (hc : CodeAt im 0x153c resetCode) (pc : s.pc = 0x153c)
   refine ⟨_,run,mem,rfl,sp,rfl,?_,fun i hi => (mem _).trans (d i hi),
     fun i => (first_input coeff i).same mem,StartsAt.empty⟩
   exact sp
-
-
 abbrev startFrame : List (Nat × Nat) :=
   [(0x1000,0x1040),(0x40000,0x4e000),(0x50000,offset 18)]
-
 private theorem ordinary_bound {k c : Nat} (run : Steps im s k c t) : k ≤ c := by
   induction run with
   | refl => exact le_rfl
   | @step _ _ _ i _ _ _ _ _ ih =>
     have h : 1 ≤ instructionCycles i := by unfold instructionCycles; split <;> decide
     omega
-
-/-- After the PRF the remainder of the start matrix uses no oracle calls. -/
 theorem convert_cosets (core : CodeAt im 0x1004 Ntt.code)
     (conv : CodeAt im 0x1448 (conversionCode 3))
     (reset : CodeAt im 0x153c resetCode) (body : CodeAt im 0x1544 driver)
@@ -2103,18 +1863,13 @@ theorem convert_cosets (core : CodeAt im 0x1004 Ntt.code)
     rw [tm p,bm,raw p] <;>
       simp only [startFrame,scratch,List.forall_mem_cons,List.not_mem_nil,false_implies,
         implies_true,and_true] at hp ⊢ <;> omega
-
 abbrev charged (n : Nat) : ExecCost :=
   ((ExecCost.mk 4 4 0 0).add ((ExecCost.mk 17 17 0 0).add (prfCost (prfCalls 3)))).add
     ⟨n,17294637,0,0⟩
-
 private theorem charged_eq (n : Nat) :
     (charged n).cycles = 17317068 ∧ (charged n).blocks = 166 ∧ (charged n).calls = 166 := by
   simp only [charged,ExecCost.add,prfCost]
   exact ⟨rfl,rfl,rfl⟩
-
-/-- The keygen launch through the last scatter, including every coefficient
-query. The stack pointer remains at the first word of the data section. -/
 theorem starts_run (core : CodeAt im 0x1004 Ntt.code)
     (hc : CodeAt im 0x13dc startCode) (addr : Table ro)
     (d : DataAt Ntt.data ro s) (pc : s.pc = 0x13dc) (sp : s.getReg .x2 = w ro)
@@ -2149,5 +1904,4 @@ theorem starts_run (core : CodeAt im 0x1004 Ntt.code)
   rw [totalEq,costEq]
   exact ⟨n,17294637,t,ordinary_bound bt,bt,st.pc,st.sp,fun p hp => (tm p hp).trans (f p hp),
     ⟨S2795.joinAns as,csEq,st.starts⟩,charged_eq n⟩
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen

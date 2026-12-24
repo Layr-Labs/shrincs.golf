@@ -2,31 +2,24 @@
 import ShrincsGolfCandidate.Match.SkelCorrOut
 import ShrincsGolfCandidate.Match.Bind2Dec
 set_option debug.skipKernelTC true
-
 /-!
 # Correctness (`SkelCorrect.lean`)
 
 `verify_sign`: whenever the signer returns a signature, the verifier accepts it, for every hash, key and message.
 -/
-
 namespace ShrincsGolfCandidate.S2769.Corr
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wirePrfMsg wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2769.Bind (leafAt_lt)
-
 attribute [local irreducible] decodeHMsg decodeHMsgTarget authTopJoin decodeSig encodeSig wireHMsg wireHN merkleNodeOf
-
 /-- A signature made of signed layers. -/
 def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r : MRVal) (sig : Sig) : Prop :=
   ∃ (f : FtsOut) (q : VT × VT) (o : Nat → LayerOut) (msg : Nat → Node × Node) (ds : Nat → List Nat) (w : Nat → VT × VT), FMade h seed gd f q ∧
     (∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l)) ∧ w 3 = q3 ∧ msg 0 = f.top ∧ msg 1 = (o 0).top ∧ msg 2 = (o 1).top ∧ msg 3 = (o 2).top ∧
     sig = encodeSig (mkSig r gd.pos f o)
-
 attribute [local irreducible] decodeHWotsTarget wireHWots evalWithAnswerFn fullU
-
 /-- An accepted offer gives both a good pair below the root and a word at the parent. -/
 theorem offer_good (h : Hash) (c : Ctx) (t : Tr) (k : Nat) (hk : 0 < k) (p : HTPos)
     {l : Nat} (hl : l < 4) (up q : VT × VT)
@@ -43,7 +36,6 @@ theorem offer_good (h : Hash) (c : Ctx) (t : Tr) (k : Nat) (hk : 0 < k) (p : HTP
   obtain ⟨ds, hd, ho⟩ := accU_some a
   rw [hd]
   exact ⟨by interval_cases l <;> decide, skipOK_rule ho, decodeTarget hd⟩
-
 theorem ftsOfferM_made (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : VT × VT)
     {f : FtsOut} {d0 : List Nat}
     (e : evalWithAnswerFn h (ftsOfferM seed gd (sibling gd.pos 0 up)) = some (f, d0)) :
@@ -63,7 +55,6 @@ theorem ftsOfferM_made (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : VT
   refine ⟨⟨q,hm⟩, ?_⟩
   rw [hm.top]
   exact hw
-
 /-- At a fixed tree key the next leaf and all its ancestors are fixed. -/
 theorem same_parent {l : Nat} (hl : l < 3) {p r : HTPos} (e : htTree l p.nat = htTree l r.nat) :
     htTree (l+1) p.nat = htTree (l+1) r.nat ∧ p.leafAt (l+1) = r.leafAt (l+1) := by
@@ -74,19 +65,15 @@ theorem same_parent {l : Nat} (hl : l < 3) {p r : HTPos} (e : htTree l p.nat = h
   have hr1 : r.lf1.val < 992 := r.lf1.isLt
   have hr2 : r.lf2.val < 512 := r.lf2.isLt
   interval_cases l <;> norm_num [htTree, htBitOffset, htHeight, HTPos.nat, HTPos.leafAt] at e ⊢ <;> omega
-
 abbrev Wins := List ((Nat × Nat) × Selected)
 def parent (q3 : VT × VT) (ws : Wins) (p : HTPos) (l : Nat) : Option (VT × VT) :=
   if l = 3 then some q3 else (ws.lookup (l,htTree l p.nat)).map Selected.pair
-
 def GoodWin (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (w : Selected) : Prop :=
   PairGood h (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htShape l) (htHeight l) w.pair
-
 /-- Every stored pair has a valid word tied to the parent actually in the cache. -/
 def CacheOK (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (ws : Wins) : Prop :=
   ∀ (p : HTPos) (l : Nat), l < 3 → ∀ w, ws.lookup (l,htTree l p.nat) = some w →
     GoodWin h seed p l w ∧ ∃ up, parent q3 ws p (l+1) = some up ∧ WordAt h p (l+1) up (nodesOf w.pair) 0 w.word
-
 theorem parent_keep {ws : Wins} {key : Nat × Nat} (miss : ws.lookup key = none) (w : Selected)
     {q3 up : VT × VT} {p : HTPos} {l : Nat} (e : parent q3 ws p l = some up) :
     parent q3 ((key,w)::ws) p l = some up := by
@@ -97,7 +84,6 @@ theorem parent_keep {ws : Wins} {key : Nat × Nat} (miss : ws.lookup key = none)
   cases he : (l, htTree l p.nat) == key with
   | false => exact e
   | true => rw [eq_of_beq he, miss] at e; cases e
-
 theorem cache_add {h : Hash} {seed : BitVec 128} {q3 up : VT × VT} {ws : Wins} {l : Nat}
     {p : HTPos} {w : Selected} (hc : CacheOK h seed q3 ws) (hl : l < 3)
     (miss : ws.lookup (l,htTree l p.nat) = none) (hp : parent q3 ws p (l+1) = some up)
@@ -119,7 +105,6 @@ theorem cache_add {h : Hash} {seed : BitVec 128} {q3 up : VT × VT} {ws : Wins} 
     · unfold GoodWin; rw [et]; exact g
     · unfold parent; rw [et']; exact hp
     · unfold sibling; rw [et',ef]; exact hw.dec
-
 theorem signTreeM_made {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
     (p : HTPos) {l : Nat} (hl : l < 3) {c c' : PrefixCache} (hc : CacheOK h seed q3 c.wins)
     {up : VT × VT} (hp : parent q3 c.wins p (l+1) = some up) {w : Selected} {a : Active}
@@ -157,23 +142,19 @@ theorem signTreeM_made {h : Hash} {seed : BitVec 128} {q3 : VT × VT}
     · dsimp only [upCtx]; rw [if_pos rfl]; exact hw
     · simp [parent, hl.ne]
     · dsimp only [upCtx]; rw [if_pos rfl]; exact hw
-
 theorem open_made {h : Hash} {seed : BitVec 128} {p : HTPos} {l : Nat} {w : Selected} {a : Active}
     {ds : List Nat} {msg : Node × Node} (g : GoodWin h seed p l w)
     (ha : a = activeAt h seed l (htTree l p.nat) (p.leafAt l)) (hw : WordAt h p l w.pair msg 0 ds) :
     Made h seed p l msg (openLayer p l w a ds) ds w.pair := by
   subst a
   exact ⟨hw.lim,hw.rule,hw.dec,eval_openLayer h seed p l w ds,g,rfl,rfl,fun _ => rfl⟩
-
 def AttemptOK (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r : MRVal) :
     PrefixCache ⊕ Sig → Prop
   | .inl c => CacheOK h seed q3 c.wins
   | .inr sig => Signed h seed q3 gd r sig
-
 section
 variable {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (h3 : PairGood h (htCtx 3 0 (nodesL h seed 3 0)) (htShape 3) (htHeight 3) q3)
 include h3
-
 attribute [local irreducible] signTreeM ftsOfferM signTopM openLayer in
 set_option maxHeartbeats 600000 in
 theorem attempt_signed (r : MRVal) (gd : GoodDigest) (c : PrefixCache) (hc : CacheOK h seed q3 c.wins) :
@@ -214,7 +195,6 @@ theorem attempt_signed (r : MRVal) (gd : GoodDigest) (c : PrefixCache) (hc : Cac
     · exact open_made g2 ha2 hw2
     · exact signTopM_made h seed gd.pos q3 h3 hw3
   all_goals unfold os openLayer; rfl
-
 omit h3 in
 attribute [local semireducible] decodeHMsgTarget in
 theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : decodeHMsgTarget t a = some gd) : decodeHMsg a = some (gd, t gd.pos.lf3.val) := by
@@ -226,7 +206,6 @@ theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : d
     split_ifs at e with hc
     rw [Option.some.injEq] at e
     subst e; rw [hc]
-
 theorem loop_signed (msg : Message) (r0 : SaltSeed) (sig : Sig) : ∀ fuel trial rej c, CacheOK h seed q3 c.wins →
     evalWithAnswerFn h (signLoopM seed msg ⟨q3, cache3 h seed⟩ r0 fuel trial rej c) = some sig →
     ∃ r : MRVal, ∃ gd, r.toNat < SALT_P ∧ decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
@@ -254,11 +233,8 @@ theorem loop_signed (msg : Message) (r0 : SaltSeed) (sig : Sig) : ∀ fuel trial
       rw [evalWithAnswerFn_pure, Option.some.injEq] at e
       subst s
       exact ⟨_,gd,saltAt_lt r0 trial,digestTarget hd,hs⟩
-
 end
-
 /-! ### The verifier -/
-
 attribute [local irreducible] verifyLayerM ftsVerifyM padOK in
 theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
     {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, c))
@@ -279,9 +255,7 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {
     rw [evalWithAnswerFn_bind, l2]; dsimp only
     rw [evalWithAnswerFn_bind, l3]; dsimp only
     rw [evalWithAnswerFn_pure]
-
 theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
-
 theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (msg : Message) (r : MRVal)
     (gd : GoodDigest) (sig : Sig) (hr : r.toNat < SALT_P) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2))
     (hs : Signed h seed q3 gd r sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (pkChainM (nodesOf q3))) msg sig) = true := by
@@ -302,15 +276,12 @@ theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encod
   rw [ht] at hd
   rw [verify_run (hde _ (out_encodable r hf hm hr)) rfl hd (by rw [out_top]; exact authTop_join (top_in hm)) (pad_fwd (out_stream r gd.pos f o)) (out_fts (o := o) r hf) l0 l1 l2 l3]
   exact beq_self_eq_true _
-
 section
 attribute [local irreducible] htShape searchM signLoopM htTreeM nodesL pkRootOf
-
 theorem keygen_eq {h : Hash} {sk : SecretKey} {t : TreeOut} {q3 : VT × VT} (ht : evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0) = t) (hq : t.top = some q3) :
     evalWithAnswerFn h (keygenIdeal sk) = evalWithAnswerFn h (pkChainM (nodesOf q3)) := by
   unfold keygenIdeal
   simp only [evalWithAnswerFn_bind, ht, hq, Option.map_some, Option.getD_some]
-
 theorem sign_inv {h : Hash} {sk : SecretKey} {t : TreeOut} {msg : Message} {sig : Sig} {fuel : Nat} (ht : evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0) = t)
     (hs : evalWithAnswerFn h (signWithFuel fuel sk msg) = some sig) :
     ∃ q3 r0, t.top = some q3 ∧ evalWithAnswerFn h (signLoopM (skSeedOf sk) msg ⟨q3, cache3 h (skSeedOf sk)⟩ r0 fuel 0 0 {}) = some sig := by
@@ -319,7 +290,6 @@ theorem sign_inv {h : Hash} {sk : SecretKey} {t : TreeOut} {msg : Message} {sig 
   obtain ⟨_ | q3⟩ := t
   · dsimp only at hs; rw [evalWithAnswerFn_pure] at hs; cases hs
   · dsimp only at hs; rw [evalWithAnswerFn_bind] at hs; exact ⟨q3, _, rfl, hs⟩
-
 theorem verify_fuel (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) (fuel : Nat) (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : evalWithAnswerFn h (signWithFuel fuel sk msg) = some sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   have ht := eval_tree h (skSeedOf sk) (l := 3) (by decide) 0
@@ -328,13 +298,10 @@ theorem verify_fuel (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeS
   have hempty : CacheOK h (skSeedOf sk) q3 [] := by intro p l hl w e; cases e
   obtain ⟨r, gd, hr, hd, hsig⟩ := loop_signed (Signer.search2M_good h _ _ _ _ hq) msg r0 sig fuel 0 0 {} hempty hs
   exact verify_signed hde msg r gd sig hr hd hsig
-
 end
-
 /-- **Whenever the signer returns a signature, the verifier accepts it**, for every hash, key and message. -/
 theorem verify_sign (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : evalWithAnswerFn h (signIdeal sk msg) = some sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (keygenIdeal sk)) msg sig) = true := by
   unfold signIdeal at hs
   exact verify_fuel (fun _ => Bind2.decode_encode) _ h sk msg sig hs
-
 end ShrincsGolfCandidate.S2769.Corr

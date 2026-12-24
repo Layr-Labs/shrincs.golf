@@ -60,7 +60,6 @@ theorem pv_mul {B n : ℕ} {f g : ℕ → ℕ} (h : ∀ k < n, cv f g k < B) : p
       rw [this, pow_add]; ring
   obtain ⟨r, hr⟩ := e
   rw [hr, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (pv_lt h)]
-
 /-- `N % 2 ^ w` and `N / 2 ^ w`. -/
 def md (w N : ℕ) : ℕ := Nat.land N (Nat.sub (Nat.pow 2 w) 1)
 def sr (N w : ℕ) : ℕ := Nat.shiftRight N w
@@ -69,7 +68,6 @@ theorem sr_eq (N w : ℕ) : sr N w = N / 2 ^ w := Nat.shiftRight_eq_div_pow N w
 /-- Go on with an evaluated list. -/
 def ev {α β : Type} (l : List α) (k : List α → β) : β := List.rec (motive := fun _ => β) (k []) (fun a t _ => k (a :: t)) l
 theorem ev_eq {α β : Type} (l : List α) (k : List α → β) : ev l k = k l := by cases l <;> rfl
-
 /-! ### Lists -/
 /-- First entry lowest; first entry highest. -/
 def pk (B : ℕ) (l : List ℕ) : ℕ := List.rec (motive := fun _ => ℕ) 0 (fun a _ ih => Nat.add a (Nat.mul B ih)) l
@@ -135,7 +133,6 @@ theorem dt_eq {α : Type} {w B m m' : ℕ} (hw : B = 2 ^ w) {L : List α} {f g :
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_reverse (by rw [List.length_map, hn]; omega), List.length_map, hn]
   congr 2; omega
-
 /-! ### Packed series -/
 /-- The slots of `N` bound the coefficients `0, ..., q` of `p`, at scale `s`; each slot is at most `m`. -/
 def PP (B q m : ℕ) (s : ℚ) (N : ℕ) (p : PS) : Prop := ∃ f : ℕ → ℕ, N = pv B (q + 1) f ∧ ∀ i ≤ q, f i ≤ m ∧ 0 ≤ PowerSeries.coeff i p ∧ PowerSeries.coeff i p * s ≤ f i
@@ -203,7 +200,6 @@ def bd (m : ℕ) (l : List ℕ) : Bool := al (fun a => Nat.ble a m) l
 theorem bd_ok {m : ℕ} {l : List ℕ} (h : bd m l = true) : ∀ a ∈ l, a ≤ m := fun a ha => Nat.le_of_ble_eq_true (al_ok h a ha)
 theorem mem_tab {α : Type} {n : ℕ} {f : ℕ → α} {a : α} : a ∈ tab n f ↔ ∃ i < n, f i = a := by rw [tab, mp_eq]; simp
 theorem bd_tab {m n : ℕ} {f : ℕ → ℕ} (h : bd m (tab n f) = true) : ∀ i < n, f i ≤ m := fun i hi => bd_ok h _ (mem_tab.mpr ⟨i, hi, rfl⟩)
-
 /-! ### Draws one at a time -/
 /-- Slot `29 j + k` holds `v j k`. One more draw: `A` cells add to `j`, `C` to `k`, `G` to neither. -/
 def stp (w W A C G N : ℕ) : ℕ := Nat.add (Nat.mul A (sr N W)) (Nat.add (Nat.mul C (sr N w)) (Nat.mul G N))

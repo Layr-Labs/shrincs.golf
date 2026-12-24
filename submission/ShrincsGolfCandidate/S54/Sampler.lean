@@ -3,44 +3,32 @@ import ShrincsGolfCandidate.S54.Prime
 import ShrincsGolfCandidate.S54.Stride
 import ShrincsGolfCandidate.S2795.RedBillMass
 set_option debug.skipKernelTC true
-
 /-! A single private reply supplies both the start and the nonzero step. -/
 namespace ShrincsGolfCandidate.S54
-
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795.Red (card_range_mul_filter probEvent_uniform_toNat_le)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel (fr card_fiber_mod_le)
 open scoped ENNReal
-
 noncomputable section
-
 abbrev Salt := ZMod modulus
 abbrev Seed := Stride.Seed modulus
-
 def lineG (z : Seed) (i : ℕ) : Salt := z.1 + (i : Salt) * z.2.val
-
 private theorem step_lt (v : ℕ) : v % (modulus - 1) + 1 < modulus := by
   have := Nat.mod_lt v (show 0 < modulus - 1 by decide)
   omega
-
 def step (v : ℕ) : Saltˣ :=
   Units.mk0 ((v % (modulus - 1) + 1 : ℕ) : Salt) (by
     intro h
     have e := congrArg ZMod.val h
     rw [ZMod.val_natCast, Nat.mod_eq_of_lt (step_lt v), ZMod.val_zero] at e
     omega)
-
 theorem step_val (v : ℕ) : (step v).val.val = v % (modulus - 1) + 1 := by
   change ZMod.val (n := modulus) (↑(v % (modulus - 1) + 1)) = _
   rw [ZMod.val_natCast, Nat.mod_eq_of_lt (step_lt v)]
-
 def seedOf (x : BitVec 256) : Seed :=
   (↑(x.toNat % 2^128 : ℕ), step (x.toNat / 2^128))
-
 def r0Dist : ProbComp Seed := seedOf <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-
 def mass (z : Seed) := Pr[= z | r0Dist].toReal
-
 theorem mass_sum : ∑ z, mass z = 1 := by
   unfold mass
   rw [← ENNReal.toReal_sum (fun _ _ => probOutput_ne_top)]
@@ -48,7 +36,6 @@ theorem mass_sum : ∑ z, mass z = 1 := by
   rw [tsum_fintype] at he
   rw [he]
   simp
-
 /-- Count a seed's preimages by splitting the 256-bit range at its midpoint. -/
 theorem atom (z : Seed) :
     mass z ≤ (1+1/2^37)^2 / ((modulus : ℝ) * (↑(modulus-1 : ℕ) : ℝ)) := by
@@ -73,6 +60,5 @@ theorem atom (z : Seed) :
   refine hr.trans ?_
   rw [fr, ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast]
   norm_num [bound, modulus]
-
 end
 end ShrincsGolfCandidate.S54

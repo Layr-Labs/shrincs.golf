@@ -7,11 +7,9 @@ open Flow Finset Function ShrincsGolfCandidate.CodeW
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
-
 /-! At middle rounds, an outside visitor moves to the low class with
 probability 1/8. All outside draws use one common denominator. -/
 def outsideSum (o : ℕ) (f : ℕ → ℚ) := ∑ e ∈ range (o+1), (weight o e : ℚ) * f e
-
 theorem outside_step (o : ℕ) (f : ℕ → ℚ) :
     outsideSum (o+1) f = outsideSum o (fun e => f (e+1)) + 7 * outsideSum o f := by
   have middle (i : ℕ) (hi : i < o) :
@@ -39,9 +37,7 @@ theorem outside_step (o : ℕ) (f : ℕ → ℚ) :
   simp only [weight,Nat.choose_self,Nat.sub_self,pow_zero,mul_one]
   push_cast
   ring
-
 def state4 (a b e t : ℕ) : Pop := ![a,b,e,t]
-
 theorem add1 (a b e t : ℕ) :
     addClass (state4 a b e t) 1 = state4 a (b+1) e t := by
   funext i; fin_cases i <;> simp [addClass,state4,add_comm]
@@ -51,9 +47,7 @@ theorem add2 (a b e t : ℕ) :
 theorem add3 (a b e t : ℕ) :
     addClass (state4 a b e t) 3 = state4 a b e (t+1) := by
   funext i; fin_cases i <;> simp [addClass,state4,add_comm]
-
 variable {r : Fin 15}
-
 theorem middle_out (lo : 2 ≤ r.val) (hi : r.val < 14) (o a b e t : ℕ) (f : Pop → ℚ) :
     (transfer r 3)^[o] f (state4 a b e t) =
       outsideSum o (fun i => f (state4 a b (e+i) (t+o-i))) / 2^(3*o) := by
@@ -73,7 +67,6 @@ theorem middle_out (lo : 2 ≤ r.val) (hi : r.val < 14) (o a b e t : ℕ) (f : P
       (fun i _ => by rw [show e+1+i=e+(i+1) by omega, show t+o-i=t+(o+1)-(i+1) by omega]),
       show t+1+o=t+(o+1) by omega,Nat.mul_succ,pow_add]
     ring
-
 theorem outside_error (o E : ℕ) (f : ℕ → ℚ) (v : ℕ → ℕ)
     (h : ∀ i ≤ o, bracket (f i) (v i) E) :
     bracket (outsideSum o f / 2^(3*o))
@@ -106,13 +99,11 @@ theorem outside_error (o E : ℕ) (f : ℕ → ℚ) (v : ℕ → ℕ)
   push_cast at this ⊢
   change _ ≤ (↑(x / 2^(3*o)) : ℚ) + _
   linarith only [this]
-
 /-- Outside and low traffic preserve the target owner count. The low
 traffic multiplies the number of group-only visitors by the polynomial
 7+X. Drop the continuation as soon as the group exceeds its limit. -/
 def lookup (l j : ℕ) (v : Rows) (p : Pop) :=
   if p 1 < l+1-p 0 then get (atH v (p 0) (p 1) (p 2)) j else 0
-
 theorem low_eq (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows) (h a b e t : ℕ) :
     (roundedBackground r 2)^[h] (lookup l j v) (state4 a b e t) =
       advance l a (fun u => get (atH v a u e) j) h b := by
@@ -135,7 +126,6 @@ theorem low_eq (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows) (h a 
           advance l a (fun u => get (atH v a u e) j) h c = 0 := by
         cases h <;> rw [advance,if_neg (by omega)]
       rw [advance,if_neg active,off _ (by omega),off _ (by omega)]
-
 theorem low_error (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows)
     (E h a b e t : ℕ) (f : Pop → ℚ)
     (est : ∀ p, load p = a+b+e+t+h → bracket (f p) (lookup l j v p) E) :
@@ -147,7 +137,6 @@ theorem low_error (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows)
   rw [← low_eq lo hi _ _ _ _ _ _ _ t,eq]
   apply iterate_error _ (by positivity) (traffic_load hi 2)
   simpa [load,state4,Fin.sum_univ_four] using est
-
 theorem sweep_error (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows)
     (E a t : ℕ) (p : Pop) (f : Pop → ℚ)
     (est : ∀ u, load u = a+t+p 3+p 2 → bracket (f u) (lookup l j v u) E) :
@@ -159,18 +148,14 @@ theorem sweep_error (lo : 2 ≤ r.val) (hi : r.val < 14) (l j : ℕ) (v : Rows)
   apply low_error lo hi
   intro u hu
   exact est u (by omega)
-
 def NoOwn (v : Rows) := ∀ b < 8, ∀ e, atH v 0 b e = 0
-
 theorem no_cells (q : ℕ) (f : ℕ → ℕ → ℕ → ℕ) : NoOwn (Flow.cells q 7 f) := by
   intro b hb e
   rw [at_cells _ _ _ _ _ _ hb, if_neg (by omega)]
-
 theorem no_mid (q k t : ℕ) : NoOwn (mid q k t) := by
   cases t with
   | zero => rw [mid,iterate]; exact no_cells _ _
   | succ t => rw [mid,iterate,Stripe.step]; exact no_cells _ _
-
 theorem no_sweep {v : Rows} (nv : NoOwn v) (h o j : ℕ) : sweepAt 7 0 h o j v = 0 := by
   have z (e h b : ℕ) : advance 7 0 (fun u => get (atH v 0 u e) j) h b = 0 := by
     induction h generalizing b with
@@ -181,7 +166,6 @@ theorem no_sweep {v : Rows} (nv : NoOwn v) (h o j : ℕ) : sweepAt 7 0 h o j v =
       next => rfl
     | succ h ih => simp [advance,ih]
   simp [sweepAt,z]
-
 /-- Local coefficient interface. The arguments to f are the child
 owner count, extra low count and score. On the right no child has a
 low-only hit, since the low mask has just one matching leaf. -/
@@ -191,9 +175,7 @@ def MiddleLaw (U k : ℕ) (s : Bool) : Prop :=
       (∀ d, f (⟨0,0⟩,d) = 0) →
       roundedDot (Live.cells (a+b)) (Live.coeff U s r a b k) f =
         dots ((book k).law.getD (ix a b) []) (fun i d => f (⟨i+1,0⟩,j-d)) j / 2^176
-
 variable {U k j q E : ℕ} {s : Bool} {v : Rows}
-
 theorem middle_active (lo : 2 ≤ r.val) (hi : r.val < 14) (law : MiddleLaw U k s) (nv : NoOwn v)
     (hj : j < 79) (κ : State q) (ha : 0 < population κ 0)
     (hm : population κ 0 + population κ 1 ≤ 7)
@@ -257,7 +239,6 @@ theorem middle_active (lo : 2 ≤ r.val) (hi : r.val < 14) (law : MiddleLaw U k 
   unfold update
   rw [← eq]
   exact row
-
 theorem middle_error (lo : 2 ≤ r.val) (hi : r.val < 14) (law : MiddleLaw U k s) (nv : NoOwn v)
     (hj : j < 79) (hq : q ≤ 28) (κ : State q) (hv : GridOk 79 v)
     (F : ℕ → Pop → ℚ) (ok : ∀ d p, 0 ≤ F d p ∧ F d p ≤ 2^196)
@@ -302,14 +283,11 @@ theorem middle_error (lo : 2 ≤ r.val) (hi : r.val < 14) (law : MiddleLaw U k s
     rw [empty (by omega)]
     simp [bracket]
     positivity
-
 def terminal (U k : ℕ) (s : Bool) :=
   ∀ q, 2 ≤ q → q ≤ 28 → ∀ p, load p = q → ∀ j < 79,
     bracket (suffix U q s k fine (fun _ : Fin 1 => 14) (test j) p)
       (lookup 7 j (mid q k 0) p) 1
-
 def error (q n : ℕ) := 1+n*(q+1+78*24*2^20+1)
-
 /-- The twelve middle steps require just one common law and the terminal
 estimate, with no free hypotheses on the intermediate arrays. -/
 theorem middle_chain (law : MiddleLaw U k s) (last : terminal U k s)
@@ -356,18 +334,14 @@ theorem middle_chain (law : MiddleLaw U k s) (last : terminal U k s)
     rw [suffix_step U s k fine rs hi,show error q (t+1) = error q t + q + 1 + 78*24*2^20 + 1 by
       unfold error; ring]
     exact middle_error lo hi law (no_mid q k t) hj hq κ (iterate_ok (checked k).base t) F ok drop est
-
 set_option maxHeartbeats 240000
-
 def shape (law : Rows) := (List.range 8).all fun a => (List.range (8-a)).all fun b =>
     decide ((law.getD (ix a b) []).length ≤ a+b) && (law.getD (ix a b) []).all (rowCheck 24)
-
 theorem shape_ok (k : ℕ) : shape (book k).law = true := by
   match k with
   | 0 => decide +kernel
   | 1 => decide +kernel
   | _+2 => change shape Packed.Fine2law = true; decide +kernel
-
 theorem lengths {a b : ℕ} (hm : a+b ≤ 7) (k : ℕ) :
     let xs := (book k).law.getD (ix a b) []
     xs.length ≤ a+b ∧ ∀ i, RowOk 24 (xs.getD i 0) := by
@@ -382,7 +356,6 @@ theorem lengths {a b : ℕ} (hm : a+b ≤ 7) (k : ℕ) :
     exact row_sound (ok _ (List.getElem_mem h))
   · rw [List.getElem?_eq_none (by omega)]
     exact row_zero _
-
 /-- The nonzero child rows have a single index. All entries off that axis
 have zero truncated weight. Only 24 digits per row need comparison. -/
 def Digits (U k : ℕ) (s : Bool) : Prop :=
@@ -390,7 +363,6 @@ def Digits (U k : ℕ) (s : Bool) : Prop :=
     ∀ i t, i+t ≤ a+b → ∀ d < 24, 0 < i+t →
       truncateCoeff (Live.coeff U s r a b k (⟨i,t⟩,d)) =
       if t = 0 then get (((book k).law.getD (ix a b) []).getD (i-1) 0) d else 0
-
 theorem reduce_dots (m j : ℕ) (xs : List ℕ) (c : Cell → ℚ) (f : Cell → ℕ)
     (le : xs.length ≤ m) (ok : ∀ i, RowOk 24 (xs.getD i 0))
     (hd : ∀ i t, i+t ≤ m → ∀ d < 24, 0 < i+t →
@@ -432,12 +404,10 @@ theorem reduce_dots (m j : ℕ) (xs : List ℕ) (c : Cell → ℚ) (f : Cell →
   · intro i _ hn
     simp only [mem_range] at hn
     simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (le_of_not_gt hn)]
-
 theorem of_digits {U k : ℕ} {s : Bool} (hd : Digits U k s) : MiddleLaw U k s := by
   intro r lo hi a b ha hm j _ f skip none
   let xs := (book k).law.getD (ix a b) []
   obtain ⟨le,ok⟩ := lengths hm k
   exact reduce_dots (a+b) j xs _ f le ok (hd r lo hi a b ha hm) skip none
-
 end
 end Pair54.Row.Live.Radix

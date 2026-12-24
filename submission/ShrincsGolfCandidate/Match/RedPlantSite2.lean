@@ -4,53 +4,37 @@ import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedDiscFts
 set_option debug.skipKernelTC true
-
 /-! # `PlantSite.lean`, part 2 (`RedPlantSite2.lean`) -/
-
 namespace ShrincsGolfCandidate.S2769.Red
-
 open ShrincsGolf OracleComp OracleSpec
-
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-
 open ShrincsGolfCandidate.S2795.Wire (wireF wireWotsLeaf wireBgsGuard wireBgsMerge wireBgsNode)
-
 open ShrincsGolfCandidate.S2795.Red (putT putT_lt putT_putT cap_pos cap_le roundL_pos roundL_le nOwners_le)
-
 theorem shiftRaw_shiftRaw (l : Fin 4) (c : Nat) (y : BitVec 256) : shiftRaw l.val c (shiftRaw l.val c y) = y :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.shiftRaw_shiftRaw l c y
-
 /-- The carries 0 and `c` swapped. -/
 def shiftAns (l : Fin 4) (c : Nat) : BitVec 256 ≃ BitVec 256 := ⟨shiftRaw l.val c, shiftRaw l.val c, shiftRaw_shiftRaw l c, shiftRaw_shiftRaw l c⟩
-
 theorem decode_shiftAns (l : Fin 4) {c : Nat} (hc : c < htCarryT l.val) (y : BitVec 256) :
     decodeHWotsTarget l.val c (shiftAns l c y) = decodeHWotsTarget l.val 0 y :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.decode_shiftRaw l c hc y
-
 theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : labelDepth u < labelDepth (.inr s) :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.labelDepth_parent_lt s u hu
-
 theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.labelDepth_le s
-
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parents s).length) (hy : ys.length = (parents t).length)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.siteQuery_inj s t xs ys hx hy h
-
 /-! ### The eight addresses above a masked child -/
-
 theorem MergeGroup.num_lt (g : MergeGroup) (h : g.r.val ≠ 1) : g.t.val < 512 := by
   have hs := g.size
   have hr := g.round
   simp only [smGroups, if_neg h, if_pos (show 2 ≤ g.r.val ∧ g.r.val < 14 by omega)] at hs
   exact hs
-
 theorem MergeGroup.child_eq (g : MergeGroup) (j : Fin 8) :
     child g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf = g.t.val % 512 := by
   unfold child smOwnerAt smOwner leaf
   rw [g.width]
   by_cases e : g.r.val = 1 <;> simp only [e, ↓reduceIte] <;> norm_num <;> omega
-
 theorem MergeGroup.lane_site (g : MergeGroup) (j : Fin 8) : (g.site j).lane = j.val := by
   change smLaneAt g.r.val (smOwnerAt g.r.val g.t.val j.val) = _
   unfold smLaneAt smOwnerAt smLane smOwner CodeW.lane1
@@ -58,12 +42,10 @@ theorem MergeGroup.lane_site (g : MergeGroup) (j : Fin 8) : (g.site j).lane = j.
   · omega
   · have := g.num_lt h
     omega
-
 theorem MergeGroup.shared_site (g : MergeGroup) (j : Fin 8) : (g.site j).shared = true := by
   change smMaskedAt (posU g.pos.val) g.r.val (child g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf) = true
   rw [g.child_eq]
   exact g.masked
-
 theorem MergeGroup.group_eq (g : MergeGroup) (j : Fin 8) :
     smGroup g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf = g.t.val := by
   rw [smGroup, g.child_eq]
@@ -71,7 +53,6 @@ theorem MergeGroup.group_eq (g : MergeGroup) (j : Fin 8) :
   · simp only [smOwnerAt, if_pos h]
     omega
   · rw [if_neg h, Nat.add_zero, Nat.mod_eq_of_lt (g.num_lt h)]
-
 theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).shared = true) :
     (g.site j).group h = g := by
   have e := g.group_eq j
@@ -79,7 +60,6 @@ theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).share
   | mk p r t hs hm =>
     apply MergeGroup.mk.injEq _ _ _ _ _ _ _ _ _ _ |>.mpr
     exact ⟨rfl, rfl, Fin.ext e⟩
-
 /-- Distinct lanes, including the two stride-32 octets above one
 child, cannot occupy the same physical address. -/
 theorem MergeGroup.query_inj {g g' : MergeGroup} {i j : Fin 8} {x y : List Node}
@@ -94,7 +74,6 @@ theorem MergeGroup.query_inj {g g' : MergeGroup} {i j : Fin 8} {x y : List Node}
   exact congrArg (fun s : {s : Site // s.shared = true} => s.val.group s.property)
     (show (⟨g.site i, g.shared_site i⟩ : {s : Site // s.shared = true}) =
       ⟨g'.site j, g'.shared_site j⟩ from Subtype.ext hs)
-
 theorem MergeGroup.parents_eq (g : MergeGroup) (i j : Fin 8) :
     parents (g.site i) = parents (g.site j) := by
   refine congrArg (fun c : OwnerN g.pos.val (g.r.val + 1) =>
@@ -103,11 +82,9 @@ theorem MergeGroup.parents_eq (g : MergeGroup) (i j : Fin 8) :
       (a₁ := ⟨_, child_lt (g.owner_lt i) g.leaf_lt⟩)
       (a₂ := ⟨_, child_lt (g.owner_lt j) g.leaf_lt⟩) ?_
   exact Fin.ext ((g.child_eq i).trans (g.child_eq j).symm)
-
 theorem MergeGroup.virtual_site (g : MergeGroup) (j : Fin 8) :
     (g.site j).virtual = decide (j.val < 3) := by
   simp only [Site.virtual, g.shared_site, g.lane_site, Bool.true_and]
-
 theorem MergeGroup.sources_site (g : MergeGroup) (j : Fin 8) :
     (g.site j).sources = if j.val < 3 then
       some (g.site (firstLane j.val), g.site (secondLane j.val)) else none := by
@@ -117,7 +94,6 @@ theorem MergeGroup.sources_site (g : MergeGroup) (j : Fin 8) :
   · simp [g.virtual_site, hj] at h
   · simp only [g.virtual_site, decide_eq_true_eq] at h; contradiction
   · rfl
-
 theorem MergeGroup.value_site (g : MergeGroup) (v : CircuitVals) (j : Fin 8) :
     labelNode v (.inr (g.site j)) =
       smValue (fun k => v.av (g.site ⟨k % 8, Nat.mod_lt _ (by decide)⟩)) j.val := by
@@ -133,13 +109,11 @@ theorem MergeGroup.value_site (g : MergeGroup) (v : CircuitVals) (j : Fin 8) :
     rw [hf, hs]
   · rw [show (⟨j.val % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8) = j from
         Fin.ext (Nat.mod_eq_of_lt j.isLt)]
-
 theorem lane_lt {p : PosN} {r : Fin 14} (o : OwnerN p.val r.val) :
     smLaneAt r.val o.val < 8 := by
   have := o.isLt.trans_le (nOwners_posU_le _ _)
   unfold smLaneAt smLane CodeW.lane1
   split <;> omega
-
 theorem owner_group {p : PosN} {r : Fin 14} (hr : 1 ≤ r.val)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) :
     smOwnerAt r.val (smGroup r.val o.val x.val) (smLaneAt r.val o.val) = o.val ∧
@@ -152,7 +126,6 @@ theorem owner_group {p : PosN} {r : Fin 14} (hr : 1 ≤ r.val)
   generalize x.val = u at hx ⊢
   rw [hw] at hx ⊢
   by_cases e : r.val = 1 <;> simp only [e, ↓reduceIte] at hx ⊢ <;> norm_num at hx ⊢ <;> omega
-
 theorem Site.shared_index (s : Site) (h : s.shared = true) :
     ∃ j : Fin 8, (s.group h).site j = s := by
   cases s with
@@ -162,7 +135,6 @@ theorem Site.shared_index (s : Site) (h : s.shared = true) :
     exact ⟨⟨_, lane_lt (p := p) (r := r) o⟩,
       congrArg₂ (Site.bgsMerge p r) (Fin.ext e.1) (Fin.ext e.2)⟩
   | _ => cases h
-
 theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
     a.virtual = false ∧ b.virtual = false ∧ a ≠ b ∧
     parents a = parents s ∧ parents b = parents s ∧
@@ -195,12 +167,9 @@ theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
   · change (14 - g.r.val) * 100 + (if (g.site (secondLane j.val)).virtual then 1 else 0) <
       (14 - g.r.val) * 100 + (if (g.site j).virtual then 1 else 0)
     simp [hb, hv]
-
 /-! ### Evaluation and programming in increasing order of depth -/
-
 theorem labelDepth_wf : WellFounded (fun a b : Label => labelDepth a < labelDepth b) := by
   exact (measure labelDepth).wf
-
 theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :
     a.virtual = false ∧ labelDepth (.inr a) ≤ labelDepth (.inr s) := by
   unfold Site.readSites at h
@@ -217,7 +186,6 @@ theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :
     · exact ⟨hb, db.le⟩
     · obtain rfl := List.mem_singleton.mp hh
       exact ⟨hc, dc.le⟩
-
 theorem siteValue_congr {f f' : Site → BitVec 256} (s : Site)
     (h : ∀ a ∈ s.readSites, f a = f' a) : siteValue f s = siteValue f' s := by
   unfold Site.readSites at h
@@ -227,5 +195,4 @@ theorem siteValue_congr {f f' : Site → BitVec 256} (s : Site)
     exact congrArg (siteRed s) (h s (by simp))
   · rw [he] at h
     exact congrArg₂ (smSyn (smA s.lane)) (h a (by simp)) (h b (by simp))
-
 end ShrincsGolfCandidate.S2769.Red

@@ -21,7 +21,6 @@ def tabE (n1 : Nat) (n2 : Nat → Nat) (n3 : Nat → Nat → Nat) (m w N : Nat) 
     V := V.push (lsE (ltE nat) R.toList)
   return lsE (ltE (ltE nat)) V.toList
 end P512E
-
 open Lean Elab Term in
 /-- `ck3% q w e`: the table over the states of load `q` that the closed term `e : ℕ` packs (`pk3 q w`), as numerals. -/
 elab "ck3%" q:num w:num e:term : term => do

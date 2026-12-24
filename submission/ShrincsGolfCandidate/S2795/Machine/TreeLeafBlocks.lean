@@ -1,18 +1,13 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 set_option debug.skipKernelTC true
-
 /-! # Lane T1: straight-line blocks of `ht_leaf` -/
-
 namespace ShrincsGolfCandidate.S2795.Machine.TreeT
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-
 set_option maxRecDepth 8000
-
 def lfA : List (BitVec 32) := (CODE_ht_leaf_s0.drop 27).take 6
 def lfB : List (BitVec 32) := (CODE_ht_leaf_s1.drop 0).take 6
 def lfC : List (BitVec 32) := (CODE_ht_leaf_s1.drop 6).take 12
@@ -26,11 +21,9 @@ shrincs_block lfDSym := symRun { noAlias := true } CODE_ht_leaf_s2 0x1000#64 30
 shrincs_block lfESym := symRun {} lfE 0x1000#64 30
 shrincs_block lfGSym := symRun {} lfG 0x1000#64 30
 shrincs_block lfHSym := symRun {} lfH 0x1000#64 30
-
 /-- Addresses as numbers. -/
 macro "natw" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.reduceMod, Nat.reducePow, MEMORY_BYTES] $(loc)?)
-
 /-- Obligations of a block once the registers are rewritten: valid accesses and different addresses. -/
 macro "oblw" : tactic => `(tactic| (
   repeat' with_reducible apply And.intro
@@ -38,23 +31,19 @@ macro "oblw" : tactic => `(tactic| (
     | exact True.intro
     | (apply accessValid_of_nat <;> natw <;> omega)
     | (intro h; have h' := congrArg BitVec.toNat h; natw at h'; omega)))
-
 /-- Read back from a list of stores. -/
 macro "memw" : tactic => `(tactic| (
   repeat first
     | (refine Eq.trans (if_pos ?_) ?_; focus (apply BitVec.eq_of_toNat_eq; natw; (try omega); done))
     | (refine Eq.trans (if_neg ?_) ?_; focus (intro h; have h' := congrArg BitVec.toNat h; natw at h'; omega))
   try rfl))
-
 theorem shl_ofNat (n k : Nat) : (BitVec.ofNat 64 n <<< k : Word) = BitVec.ofNat 64 (n * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod]
-
 /-- Addresses below the old stack pointer, without arithmetic on numbers near `2 ^ 64`. -/
 theorem below_sp (F n m k : Nat) (h : n + m = 2 ^ 64 + k) : (BitVec.ofNat 64 (F + n) + BitVec.ofNat 64 m : Word) = BitVec.ofNat 64 (F + k) := by
   apply BitVec.eq_of_toNat_eq
   rw [← BitVec.ofNat_add, Nat.add_assoc, h, Nat.add_left_comm, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.add_mod_left]
-
 /-- Registers that `ht_leaf` keeps during its loop. `F` is its stack frame. -/
 structure LeafRegs (t : MachineState) (F l tree lf sv : Nat) (cb : Word) (c : Nat) : Prop where
   r2 : t.getReg .x2 = BitVec.ofNat 64 F
@@ -66,17 +55,14 @@ structure LeafRegs (t : MachineState) (F l tree lf sv : Nat) (cb : Word) (c : Na
   r21 : t.getReg .x21 = BitVec.ofNat 64 (htW l - 1)
   r22 : t.getReg .x22 = cb
   r27 : t.getReg .x27 = BitVec.ofNat 64 c
-
 theorem LeafRegs.keep {s t : MachineState} {F l tree lf sv : Nat} {cb : Word} {c : Nat} (h : LeafRegs s F l tree lf sv cb c)
     (hr : RegsPreserved callerClob s t) : LeafRegs t F l tree lf sv cb c :=
   ⟨(hr _ (by decide)).trans h.r2, (hr _ (by decide)).trans h.r8, (hr _ (by decide)).trans h.r9, (hr _ (by decide)).trans h.r18,
     (hr _ (by decide)).trans h.r19, (hr _ (by decide)).trans h.r20, (hr _ (by decide)).trans h.r21, (hr _ (by decide)).trans h.r22,
     (hr _ (by decide)).trans h.r27⟩
-
 section
 variable {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree lf sv : Nat} {cb : Word} {c : Nat}
 include hT
-
 /-- Argument of `poly_at`. -/
 theorem lfA_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x6c#64) (h : LeafRegs s F l tree lf sv cb c) (hlf : lf < 4096) (hc : c < 22) :
     ∃ t, Steps image s 6 9 t ∧ t.pc = T.ht_leaf + 0x84#64 ∧ RegsPreserved callerClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
@@ -94,7 +80,6 @@ theorem lfA_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x6c#64) (h : Leaf
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, L_MAX]
   omega
-
 /-- Chain address, and the branch on `sv`. -/
 theorem lfB_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x88#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < 22)
     (hsv : sv < 2 ^ 64) :
@@ -111,7 +96,6 @@ theorem lfB_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x88#64) (h : Leaf
       exact bv_reloc_off _ _ _ _ rfl
   · simp only [SymState.toState_getReg, lfBSym.res, RegFile.get, E.eval, BinOp.eval, h.r8, h.r18, h.r27]
     exact packHdr0_fHt l lf c (by omega) hlf (by omega)
-
 /-- Arguments of the first part of an opened chain. -/
 theorem lfC_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0xa0#64) (h : LeafRegs s F l tree lf sv cb c) (hc : c < 22)
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (d : Nat) (hd : d ≤ htW l - 1) (hw : htW l ≤ 55)
@@ -139,7 +123,6 @@ theorem lfC_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0xa0#64) (h : Leaf
   all_goals
     simp only [SymState.toState_getMem, lfCSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h.r2, h.r21, h.r27, hs, e1, hdig, e2]
     memw
-
 /-- Save the opened value, then the arguments of the rest of the chain. -/
 theorem lfD_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0xd4#64) (h : LeafRegs s F l tree lf sv cb c) (hc : c < 22)
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv8 : sv % 8 = 0) (hsv : sv + 704 ≤ 0x4000) :
@@ -164,19 +147,16 @@ theorem lfD_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0xd4#64) (h : Leaf
   all_goals simp only [SymState.toState_getReg, SymState.toState_getMem, lfDSym.res, RegFile.get, memEval, Addr.eval, E.eval, BinOp.eval, h.r2,
     h.r19, h.r27, hs, e1, BitVec.ofNat_add, BitVec.add_zero]
   all_goals memw
-
 theorem lfE_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x100#64) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = T.ht_leaf + 0x118#64 ∧ RegsPreserved [] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, symRun_reloc lfESym rfl (piece (off' := 0x100#64) hT.ht_leaf_s3 0 1 (by decide) rfl) s hpc (by simp [Result.obligs, lfESym.res, Oblig.all]),
     bv_reloc_off _ _ _ _ (by simp [lfESym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-
 /-- Arguments of a whole chain. -/
 theorem lfG_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x104#64) (h : LeafRegs s F l tree lf sv cb c) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = T.ht_leaf + 0x114#64 ∧ RegsPreserved [.x14, .x15, .x16, .x17] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x14 = BitVec.ofNat 64 tree ∧ t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 (htW l - 1) ∧ t.getReg .x17 = 0#64 :=
   ⟨_, symRun_reloc lfGSym rfl (piece (off' := 0x104#64) hT.ht_leaf_s3 1 4 (by decide) rfl) s hpc (by simp [Result.obligs, lfGSym.res, Oblig.all]),
     bv_reloc_off _ _ _ _ (by simp [lfGSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, h.r9, rfl, h.r21, rfl⟩
-
 /-- Store the end of a chain, next round. -/
 theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x118#64) (h : LeafRegs s F l tree lf sv cb c) (hc : c < htL l) (hL : htL l ≤ 22) :
     ∃ t, Steps image s 10 10 t ∧ t.pc = T.ht_leaf + (if c + 1 < htL l then 0x6c#64 else 0x140#64) ∧ RegsPreserved [.x5, .x6, .x24, .x27] s t ∧
@@ -209,7 +189,5 @@ theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x118#64) (h : Lea
   all_goals
     simp only [SymState.toState_getMem, lfHSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2]
     memw
-
 end
-
 end ShrincsGolfCandidate.S2795.Machine.TreeT

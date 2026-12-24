@@ -1,47 +1,36 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.CenValue
 set_option debug.skipKernelTC true
-
 /-!
 # `strong_value` (`CenStrong.lean`)
 -/
-
 namespace ShrincsGolfCandidate.S2795.Cen
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open ShrincsGolfCandidate.S2795.Security
 open scoped BigOperators ENNReal
-
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
-
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest} {y : Nat}
-
 /-- Direct coverage at loads `a < load ≤ 128`. -/
 noncomputable def covR (a k : Nat) (l : List Choice) : ℚ := if a < l.length ∧ l.length ≤ 128 then covDir (Sheet.own k) (lst l) else 0
-
 theorem covR_nonneg (a k : Nat) (l : List Choice) : 0 ≤ covR a k l := by
   unfold covR; split_ifs; exacts [covDir_nonneg _ _, le_rfl]
 theorem covR_le (a k : Nat) (l : List Choice) : covR a k l ≤ covDir (Sheet.own k) (lst l) := by
   unfold covR; split_ifs; exacts [le_rfl, covDir_nonneg _ _]
 theorem covR_nil (a k : Nat) : covR a k [] = 0 := by unfold covR; rw [if_neg (by simp)]
 theorem covR_far (a k : Nat) (l : List Choice) (h : 128 < l.length) : covR a k l = 0 := by unfold covR; rw [if_neg (by omega)]
-
 /-- Loads above 128, over all positions. -/
 noncomputable def top (S : Finset HTPos) (t : List GoodDigest) : ℝ≥0∞ := ∑ p, rr S p * if 129 ≤ (chs p t).length then 1 else 0
-
 theorem s3_nonneg (y : Nat) {X : Nat → ℚ} (h : ∀ k, 0 ≤ X k) : 0 ≤ Sheet.s3 fun k => Sheet.sh y k * X k :=
   add_nonneg (add_nonneg (mul_nonneg (sh_nonneg y 0) (h 0)) (mul_nonneg (sh_nonneg y 1) (h 1))) (mul_nonneg (sh_nonneg y 2) (h 2))
 theorem last_nonneg (y : Nat) : 0 ≤ Sheet.last y := by unfold Sheet.last; positivity
-
 theorem ev_top (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) : expectedValue (tape P) (top S) ≤ ofQ (Sheet.last y) := by
   unfold top
   rw [ev_sum]; simp only [ev_mul]
   refine (Finset.sum_le_sum fun p _ => mul_le_mul' le_rfl (ev_last hP hy hS p)).trans (le_of_eq ?_)
   rw [← Finset.sum_mul, rr_sum ((Y_facts y hy).1.trans_le hS), one_mul]
-
 /-- Loads 29 to 128, over all positions. -/
 theorem ev_hi (hT : TableFacts) (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) :
     expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (covR 28 p.sh (chs p t))) ≤ ofQ (Sheet.s3 fun k => Sheet.sh y k *
@@ -54,7 +43,6 @@ theorem ev_hi (hT : TableFacts) (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y �
   · refine le_of_eq ((umean_congr fun H => ?_).trans (umean_const _ 0))
     unfold covR; rw [List.length_ofFn, if_neg (by omega)]
   · exact (umean_mono fun H => covR_le _ _ _).trans (mean_le hT (sh_lt p) hi)
-
 theorem fire_div (hF : FireFact) (hP : IsKey S P) (hS : Sheet.Zw ≤ wgt S) : expectedValue (tape P) (nd P) ≤ ofQ (Sheet.fire / Sheet.acc) := by
   have ha := value_nums.1
   have h := hF S P hP hS
@@ -62,9 +50,7 @@ theorem fire_div (hF : FireFact) (hP : IsKey S P) (hS : Sheet.Zw ≤ wgt S) : ex
   rw [e] at h
   have h0 : ofQ Sheet.acc ≠ 0 := by unfold ofQ; exact (ENNReal.ofReal_pos.mpr (by exact_mod_cast ha)).ne'
   exact (ENNReal.mul_le_mul_iff_right h0 (qtop _)).mp h
-
 theorem Zw_le : Sheet.Zw ≤ Sheet.Zm := by decide +kernel
-
 /-- **`strong_value`.** -/
 theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) :
     MaxFormHyp P covL LIFETIME EARLY_CAP cE (ofQ (Sheet.Bs + Sheet.fire)) := by
@@ -83,7 +69,6 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
     rcases Nat.lt_or_ge 28 l.length with h | h
     · rw [(hz k hk l h).1]; exact covDir_nonneg _ _
     · rw [hsp k hk l h]; linarith [(h0 k hk l).2]
-  -- mean of the light part
   have m1 : expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (LT p.sh (chs p t))) ≤ ofQ Sheet.muLo := by
     rw [← muLo_eq]
     refine ev_all hy hS _ (fun k => lo 1 Sheet.Mt k / 2 ^ 120 * (1 / 2 ^ 200)) (fun k _ => by positivity) fun p => ?_
@@ -92,7 +77,6 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
       (fun i => Sheet.at2 Sheet.Mt p.sh i * (1 / 2 ^ 200)) fun i hi => ?_
     refine (umean_mono fun H => hle _ (sh_lt p) _).trans ((mean_le hT (sh_lt p) (by omega)).trans (le_of_eq ?_))
     unfold mB; rw [if_pos (by omega)]; ring
-  -- diagonal of its second moment
   have m2 : ∑ p, rr S p ^ 2 * expectedValue (tape P) (fun t => ofQ (LT p.sh (chs p t)) ^ 2) ≤ ofQ varD := by
     refine ev_diag hy hS _ (fun k => (lo 1 Sheet.Lc k / 2 ^ 285 + lo 1 Sheet.Pu k / 2 ^ 440) / (Sheet.own k * 2 ^ 44 : Nat)) (fun k _ => by positivity) fun p => ?_
     simp only [qpow (h0 _ (sh_lt p) _).1]
@@ -107,7 +91,6 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
         lo 1 Sheet.Pu p.sh / 2 ^ 120 * (1 / 2 ^ 320 / (Sheet.own p.sh * 2 ^ 44 : Nat)) := by ring
     rw [e3, ← e1, ← e2, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
-  -- heavy paths
   have m3 : expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (HV p.sh (chs p t))) ≤ ofQ heavy := by
     refine ev_all hy hS _ (fun k => lo 1 Sheet.Hc k / 2 ^ 260) (fun k _ => by positivity) fun p => ?_
     have e : (lo 1 Sheet.Hc p.sh / 2 ^ 260 : ℚ) = lo 1 Sheet.Hc p.sh / 2 ^ 120 * (1 / 2 ^ 140) := by ring
@@ -126,7 +109,6 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
       exact s3_nonneg 1 fun k => by positivity
     rw [e]
     exact ⟨by rw [qadd h1 (last_nonneg 1)]; exact add_le_add (ev_hi hT hP hy hS) (ev_top hP hy hS), add_nonneg h1 (last_nonneg 1)⟩
-  -- second moment of the light part
   have m4 : expectedValue (tape P) (fun t => (∑ p, rr S p * ofQ (LT p.sh (chs p t))) ^ 2) ≤
       expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (LT p.sh (chs p t))) ^ 2 + ofQ (varD + Sheet.muLo ^ 2 / 10 ^ 6) := by
     refine (L.second gam_one (gam_oth hy hS) Sheet.LD 28 (fun p l => ofQ (LT p.sh l)) fun p l hl => by rw [(hz _ (sh_lt p) l hl).1, qzero]).trans ?_
@@ -171,5 +153,4 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
       exact add_le_add (add_le_add m3 hH.1) (fire_div hF hP (Zw_le.trans hM)))
   refine main.trans (ENNReal.ofReal_le_ofReal ?_)
   exact_mod_cast value_le
-
 end ShrincsGolfCandidate.S2795.Cen

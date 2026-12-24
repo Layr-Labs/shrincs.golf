@@ -2,7 +2,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentTab2
 set_option debug.skipKernelTC true
-
 /-! Transfer stopped prices to search costs on actual random oracles.
 The guard permutation preserves the order of offers at all three depths. -/
 namespace Next60.Cost
@@ -17,14 +16,11 @@ open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.Match (Shp errF errG BalAt Mo MoU MoU_eq geo)
 open ShrincsGolfCandidate.Match.Cost (S S_pos pwL pwL_le)
 open scoped BigOperators ENNReal
-
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open Match2769.Offers (listErr search valid)
-
 theorem roots : ∀ i < 3, ∃ b l r, htShape i = .join b (mT i) l r := by
   intro i hi
   interval_cases i <;> exact ⟨_,_,_,rfl⟩
-
 theorem rare {l : Nat} (hl : l < 3) :
     bound * errG (1/2^126) (shp (htShape l)) * zr ^ hc60 l ≤ (reserveN l : ℝ) / S := by
   have he := row_errG l (by omega)
@@ -33,7 +29,6 @@ theorem rare {l : Nat} (hl : l < 3) :
   have hz := zero_le_one.trans zr_one
   exact (mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left he hb).trans
     (le_add_of_nonneg_right (by positivity))) (pow_nonneg hz _)).trans (rare_guard (by omega) (by omega))
-
 theorem up_inj {l : Nat} (hl : l < 3) (p : HTPos) (ends : List (List Node)) :
     AskInjAt (upOf p l ends) (htShape l) (htHeight l) 0 := by
   obtain ⟨inj, fits⟩ := ask_ht l _ (by omega) (tree_lt l p) ends
@@ -56,12 +51,10 @@ theorem up_inj {l : Nat} (hl : l < 3) (p : HTPos) (ends : List (List Node)) :
   · have := tags j' i' n' a' b'; rw [← e,queryTag_wireHWots] at this; contradiction
   · have := tags j i n a b; rw [e,queryTag_wireHWots] at this; contradiction
   · exact inj _ _ _ _ _ _ _ _ _ _ t t' e
-
 /-- The numerical checks depend on the shape and the acceptance
 mass alone. In particular the carry and the absorber values are absent. -/
 def HTList (l : Nat) : Prop :=
   geo (BudU.hit (l+1)) (tr l).cap (fun m => zr ^ m * Mo merkleNodeOf rsd zr (tr l) m) ≤ limit l
-
 theorem joint60 {l : Nat} (hl : l < 3) (num : HTList l) (p : HTPos) (ends : List (List Node))
     {cr : Nat} (hcr : cr < htCarryT (l+1)) (ch : RCache) (fr : BudU60.OfferFresh (upOf p l ends) ch)
     {α : Type} (P : OracleComp HashSpec α)
@@ -85,12 +78,10 @@ theorem joint60 {l : Nat} (hl : l < 3) (num : HTList l) (p : HTPos) (ends : List
   exact (V_unsent_of_tail _ plain _ P hi' hf hw bound (by norm_num [bound]) (valid_tail _ hb).2.2 (fun h g =>
     (hg h g).trans (searchU_lazy h _ plain h1 _ _ hw g)) hh (fresh_at fr.1 _ _) (fun _ => fr.1 ..) zr zr_one).trans
       (ENNReal.ofReal_le_ofReal (add_le_add hm hr))
-
 /-- A finite domain for all one-block messages. This is a type-level
 sampling argument. No query table is computed or stored. -/
 noncomputable def singles : Finset Query :=
   Finset.univ.image (fun a : Bytes 64 => (⟨0,a⟩ : Query))
-
 theorem V_clear {α : Type} (P : OracleComp HashSpec α) (ch : RCache)
     (fresh : OnlyQueries (fun q => ch q = none) P) : ShrincsGolfCandidate.S2795.Budgets.V zSign P ch = ShrincsGolfCandidate.S2795.Budgets.V zSign P ∅ := by
   have clear : OnlyQueries (fun q => ch q = none) (countBlocks P) := by
@@ -104,7 +95,6 @@ theorem V_clear {α : Type} (P : OracleComp HashSpec α) (ch : RCache)
   refine congrArg (expectedValue _) (funext fun g => ?_)
   rw [evalWithAnswerFn_congr_of_onlyQueries clear
     (h1 := extend Q ch g) (h2 := extend Q ∅ g) (fun q hq => by simp [extend,hq])]
-
 open Classical in
 noncomputable def guardCharge (p : HTPos) (tops : List (Node × Node)) (ds : List Nat)
     (cr : Nat) (h : Hash) : Nat :=
@@ -112,7 +102,6 @@ noncomputable def guardCharge (p : HTPos) (tops : List (Node × Node)) (ds : Lis
   let t := ftsShape p.uLog
   let k := p.uLog + 3
   if Gd h c t k 0 then compBlocks h (fullU c (PairedVerify.choose0 cr) t k) else hc60 (4+p.sh)
-
 /-- Required F comparison on a uniform oracle. Unlike HTList, the model
 here does not assume that equal guards get independent answers. -/
 def FList (s : Nat) : Prop :=
@@ -120,27 +109,22 @@ def FList (s : Nat) : Prop :=
     ∀ cr, cr < htCarryT 0 → ∀ Q : Finset Query, singles ⊆ Q →
     expectedValue (tableDraw Q) (fun g => zSign ^ guardCharge p tops ds cr (extend Q ∅ g)) ≤
       ENNReal.ofReal (limit (4+s) + (reserveN (4+s) : ℝ) / S)
-
 section
 open ShrincsGolfCandidate.Match (tries lst Goodn pr ex_prod ex_le_ex)
 open ShrincsGolfCandidate.Match.Weighted (work offered offered_eq)
 open ShrincsGolfCandidate.Match.Shp (Orc Inp)
 open ShrincsGolfCandidate.Match.Cost (Mon rtU Tt)
-
 /-- The numerical F check is independent of carry, position and guard
 inputs. The charge at the offer itself is one. -/
 def FPrice (s : ℕ) : Prop :=
   geo (BudU.hit 0) (tr (4+s)).cap (fun j => zr ^ j *
     ShrincsGolfCandidate.Match.Weighted.moment merkleNodeOf rsd ftsWeight zr (tr (4+s)) (4+s+3) j) ≤ limit (4+s)
-
 abbrev DrawF (s : ℕ) :=
   Orc Node Ans (tr (4+s)) × (Inp Node (tr (4+s)) → Ans)
-
 def weightF (s cr : ℕ) (o : DrawF s) : ℕ :=
   let t := tr (4+s)
   let j := tries (PairedVerify.choose0 cr) o.2 (lst merkleNodeOf rsd t o.1)
   j + work merkleNodeOf rsd ftsWeight t (4+s+3) j o.1
-
 /-- A coupling may use extra randomness. A collision of the intermediate
 guard values is the only exceptional event needed here in addition to
 short lists and twins, which are handled by good_fail. -/
@@ -153,7 +137,6 @@ def GuardCoupling (s : ℕ) : Prop :=
       pr bad ≤ bound * (1 / 2^86) ∧
       ∀ i, ¬bad i → Goodn merkleNodeOf rsd (tr (4+s)) (model i).1 →
         guardCharge p tops ds cr (extend Q ∅ (real i)) ≤ weightF s cr (model i)
-
 theorem guard_cap (p : HTPos) (tops : List (Node × Node)) (ds : List ℕ)
     (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) (cr : ℕ) (h : Hash) :
     guardCharge p tops ds cr h ≤ hc60 (4+p.sh) := by
@@ -167,7 +150,6 @@ theorem guard_cap (p : HTPos) (tops : List (Node × Node)) (ds : List ℕ)
     rw [(fts_caps _ sh).2, show 4+p.sh+3 = 7+p.sh by omega, Next60.hard_values.2.2 _ sh,
         row60.2 _ sh]
   · exact le_rfl
-
 open Classical in
 theorem f_of_coupling {s : ℕ} (hs : s < 3) (price : FPrice s) (matchF : GuardCoupling s) :
     FList s := by
@@ -225,7 +207,6 @@ theorem f_of_coupling {s : ℕ} (hs : s < 3) (price : FPrice s) (matchF : GuardC
   rw [ev_table Q (fun g => zr ^ actual g) (fun _ => pow_nonneg z0 _)]
   exact ENNReal.ofReal_le_ofReal total
 end
-
 theorem fts60 (p : HTPos) (num : FList p.sh) (tops : List (Node × Node)) (ds : List Nat)
     (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) {cr : Nat} (hcr : cr < htCarryT 0)
     (ch : RCache) (fr : ∀ q, site 0 p q → ch q = none)
@@ -250,10 +231,8 @@ theorem fts60 (p : HTPos) (num : FList p.sh) (tops : List (Node × Node)) (ds : 
   split
   · exact hg _ (by assumption)
   · exact hh _
-
 structure Prices : Prop where
   top : TopPrice 3744996 3
   ht : ∀ l, l < 3 → HTList l
   fts : ∀ s, s < 3 → FList s
-
 end Next60.Cost

@@ -1,21 +1,16 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J3Bill
 set_option debug.skipKernelTC true
-
 /-! Early exceptions for an arbitrary distribution satisfying the key and failure laws. -/
 namespace ShrincsGolfCandidate.J4
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
 open S2795.Budgets (extend tableDraw)
 open J3 (EarlyException)
 open scoped BigOperators ENNReal
-
 section GenericEarly
-
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
 /-- For any R97 adversary `adv`, the tape-averaged probability of `EarlyException` in `run`
 is bounded by the detached-game overflow tail plus the AM-GM early-hit / coverage-second-moment
 terms, for every `0 < θ < ∞`. -/
@@ -141,7 +136,6 @@ theorem earlyException_run_le_avg (P : Prm G D) (covered : List D → D → Prop
             funext b; rw [expectedValue_add, ev_const_mul, ev_const_mul]]
         rw [expectedValue_add, ev_const_mul, ev_const_mul,
           ev_cat P L N (fun t => cov P covered t ^ 2)]
-
 /-- Same bound expressed directly on `runO` (forgetting the `other`-step counter via `runO_fst`). -/
 theorem earlyException_le_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -158,6 +152,5 @@ theorem earlyException_le_avg (P : Prm G D) (covered : List D → D → Prop)
     simp only [expectedValue_pure]
   simp_rw [eq]
   exact earlyException_run_le_avg P covered hmono adv Q L N θ hθ0 hθt
-
 end GenericEarly
 end ShrincsGolfCandidate.J4

@@ -1,13 +1,9 @@
 -- Modified 2026-12-16 by PiHiker. Run-length encoding of the weighted rows.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-
 set_option maxRecDepth 8192
-
 /-- Each cell gives a four-byte row in bits 0 through 27, followed by
 a four-bit repeat count minus one. Runs longer than 16 are split. -/
 def mid : List (BitVec 32) := [
@@ -21,7 +17,6 @@ def mid : List (BitVec 32) := [
   0x40020205#32, 0x30010305#32, 0x40000405#32, 0x40030006#32, 0x40020106#32,
   0x40010206#32, 0x40000306#32, 0x50020007#32, 0x50010107#32, 0x50000207#32,
   0x60010008#32, 0x60000108#32, 0x00000000#32]
-
 def last : List (BitVec 32) := [
   0x30110000#32, 0x20100100#32, 0x200f0200#32, 0x200e0300#32, 0x100d0400#32,
   0x100c0500#32, 0x100b0600#32, 0x100a0700#32, 0x10090800#32, 0x10080900#32,
@@ -47,10 +42,8 @@ def last : List (BitVec 32) := [
   0x10050408#32, 0x10040508#32, 0x10030608#32, 0x10020708#32, 0x10010808#32,
   0x10000908#32, 0x00070109#32, 0x00060209#32, 0x00050309#32, 0x10040409#32,
   0x10030509#32, 0x10020609#32, 0x10010709#32, 0x10000809#32, 0x00000000#32]
-
 def wideCap : List (BitVec 32) := [
   0x03060707#32, 0x05000904#32, 0x10000000#32]
-
 def wide : List (BitVec 32) := [
   0x33060000#32, 0x23050100#32, 0x32060100#32, 0x13040200#32, 0x22050200#32,
   0x31060200#32, 0x13030300#32, 0x12040300#32, 0x21050300#32, 0x40060300#32,
@@ -82,10 +75,8 @@ def wide : List (BitVec 32) := [
   0x21010106#32, 0x20020106#32, 0x21000206#32, 0x20010206#32, 0x20000306#32,
   0x32000007#32, 0x21010007#32, 0x20020007#32, 0x21000107#32, 0x20010107#32,
   0x20000207#32]
-
 def synCap : List (BitVec 32) := [
   0x05070605#32, 0x05000904#32, 0x00000000#32, 0x00000000#32]
-
 def syn : List (BitVec 32) := [
   0x25040000#32, 0x24050000#32, 0x33060000#32, 0x42070000#32, 0x15030100#32,
   0x14040100#32, 0x23050100#32, 0x32060100#32, 0x41070100#32, 0x25020200#32,
@@ -121,10 +112,8 @@ def syn : List (BitVec 32) := [
   0x10040005#32, 0x23000105#32, 0x22010105#32, 0x21020105#32, 0x20030105#32,
   0x22000205#32, 0x21010205#32, 0x20020205#32, 0x21000305#32, 0x20010305#32,
   0x10000405#32]
-
 def rawCap : List (BitVec 32) := [
   0x05070606#32, 0x05000904#32, 0x00000000#32, 0x00000000#32]
-
 def raw : List (BitVec 32) := [
   0x25040000#32, 0x24050000#32, 0x33060000#32, 0x42070000#32, 0x15030100#32,
   0x14040100#32, 0x23050100#32, 0x22060100#32, 0x41070100#32, 0x15020200#32,
@@ -162,7 +151,6 @@ def raw : List (BitVec 32) := [
   0x10000405#32, 0x23000006#32, 0x22010006#32, 0x21020006#32, 0x10030006#32,
   0x22000106#32, 0x21010106#32, 0x10020106#32, 0x21000206#32, 0x10010206#32,
   0x10000306#32]
-
 def zero : List (BitVec 32) := [
   0xf8000000#32, 0x78000000#32, 0x97010000#32, 0x56020000#32, 0x25030000#32,
   0x24040000#32, 0x23050000#32, 0x42060000#32, 0x91070000#32, 0xf0080000#32,
@@ -193,17 +181,12 @@ def zero : List (BitVec 32) := [
   0x00040004#32, 0x13000104#32, 0x22010104#32, 0x21020104#32, 0x20030104#32,
   0x22000204#32, 0x21010204#32, 0x20020204#32, 0x21000304#32, 0x30010304#32,
   0x30000404#32]
-
 def entries := mid ++ last ++ wideCap ++ wide ++ synCap ++ syn ++ rawCap ++ raw ++ zero
-
 def encoded : List Byte := entries.flatMap fun c =>
   (List.range 4).map fun j => extractByte (c.zeroExtend 64) j
-
 theorem entries_len : entries.length = 808 := by decide +kernel
-
 theorem encoded_len : encoded.length = 3232 := by
   simp only [encoded,List.length_flatMap,List.length_map,List.length_range,
     List.map_const',List.sum_replicate,entries_len]
   decide
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tape

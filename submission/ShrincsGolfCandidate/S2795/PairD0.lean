@@ -8,7 +8,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
-
 theorem state (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
     sA (fun i => shift (p i) (r i)) (shift t l) = hc (clG p t) l r ∧
     sB (fun i => shift (p i) (r i)) (shift t l) = hc (clL p t \ clG p t) l r ∧
@@ -25,7 +24,6 @@ theorem state (p : I → Owner) (t : Owner) (l : Leaf) (r : I → Leaf) :
   have hl := hc_L p t l r
   unfold sA sB sH
   refine ⟨h1, ?_, ?_, ?_⟩ <;> omega
-
 theorem leaves (l : Leaf) (g : ℕ → ℚ) : ∑ m ∈ univ.erase l, g (dvl l m) = 4 * g 0 + 2 * g 1 + g 2 := by
   have e : ∀ m, g (dvl l m) = ∑ d ∈ range 3, if dvl l m = d then g d else 0 := fun m => by
     rw [sum_ite_eq, if_pos]; unfold dvl; split_ifs <;> simp
@@ -35,13 +33,11 @@ theorem leaves (l : Leaf) (g : ℕ → ℚ) : ∑ m ∈ univ.erase l, g (dvl l m
   rw [sum_congr rfl fun m _ => e m, sum_comm]
   simp only [← sum_filter, sum_const, sum_range_succ, range_zero, sum_empty, c0, c1, c2, nsmul_eq_mul]
   push_cast; ring
-
 theorem cs3 {x y z x' y' z' n n' : ℚ} (h0 : 0 ≤ n) (h0' : 0 ≤ n') (h : 4 * x ^ 2 + 2 * y ^ 2 + z ^ 2 ≤ n ^ 2)
     (h' : 4 * x' ^ 2 + 2 * y' ^ 2 + z' ^ 2 ≤ n' ^ 2) : 4 * (x * x') + 2 * (y * y') + z * z' ≤ n * n' := by
   refine le_of_sq_le_sq ?_ (mul_nonneg h0 h0')
   have := mul_le_mul h h' (by positivity) (by positivity)
   nlinarith [sq_nonneg (x * y' - y * x'), sq_nonneg (x * z' - z * x'), sq_nonneg (y * z' - z * y')]
-
 /-- **Step D0.** Two targets with different last leaves, one middle round. -/
 theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {KD : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (h1 : K1OK q K1) (hD : KDOK q KD)
     {κ κ' : ℚ} {W X NW NX : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (tW : TabOk q κ W) (tX : TabOk q κ' X)
@@ -69,7 +65,6 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   rw [e]
   refine (umean_mono fun l => ?_).trans_eq (umean_const Leaf _)
   have pp : ∀ l m r, 0 ≤ pr p t l r * pr p t' m r := fun l m r => mul_nonneg (pr_nonneg _ _ _ _) (pr_nonneg _ _ _ _)
-  -- same leaf
   have S : V l l ≤ (fs.map fun f => mrg K1 f (sA p t) (sB p t) (sA p t') (sB p t') * f.v ^ (sH p t + sH p t') *
       f.u ^ (clC p t t').card).sum := by
     have step : V l l ≤ umean (I → Leaf) fun r => (fs.map fun f => pr p t l r * pr p t' l r * (f.E (hc (clG p t) l r) (hc (clG p t') l r) *
@@ -98,7 +93,6 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
       simp only [List.map_cons, List.sum_cons]
       rw [umean_add]
       exact add_le_add (same hI h1 p ht l (hf f (by simp))) (ih fun f hm => hf f (by simp [hm]))
-  -- different leaves
   have Dm : ∀ m ∈ univ.erase l, V l m ≤
       alK KD κ W q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ W q (dvl l m) (sA p t') (sB p t') (sH p t') +
       alK KD κ' X q (dvl l m) (sA p t) (sB p t) (sH p t) * alK KD κ' X q (dvl l m) (sA p t') (sB p t') (sH p t') := fun m hm => by
@@ -125,7 +119,6 @@ theorem d0_step {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ �
   have c2 := cs3 x0 x0' x x'
   simp only [d0B, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
   linarith
-
 theorem cs_aux {α : Type*} (fs : List α) (s s' : α → ℚ) (x y : ℚ) :
     (x * y + (fs.map fun f => s f * s' f).sum) ^ 2 ≤ (x ^ 2 + (fs.map fun f => s f ^ 2).sum) * (y ^ 2 + (fs.map fun f => s' f ^ 2).sum) := by
   induction fs generalizing x y with
@@ -144,7 +137,6 @@ theorem cs_aux {α : Type*} (fs : List α) (s s' : α → ℚ) (x y : ℚ) :
       refine le_of_sq_le_sq ?_ (by positivity)
       nlinarith [mul_le_mul_of_nonneg_left i (sq_nonneg (x * y)), sq_nonneg (x ^ 2 * B - y ^ 2 * A)]
     nlinarith
-
 theorem cs_list {α : Type*} (fs : List α) (s s' : α → ℚ) {x y g g' : ℚ} (h0 : 0 ≤ g) (h0' : 0 ≤ g')
     (h : x ^ 2 + (fs.map fun f => s f ^ 2).sum ≤ g ^ 2) (h' : y ^ 2 + (fs.map fun f => s' f ^ 2).sum ≤ g' ^ 2) :
     x * y + (fs.map fun f => s f * s' f).sum ≤ g * g' := by
@@ -152,7 +144,6 @@ theorem cs_list {α : Type*} (fs : List α) (s s' : α → ℚ) {x y g g' : ℚ}
   rw [mul_pow]
   refine mul_le_mul h h' (add_nonneg (sq_nonneg _) (List.sum_nonneg ?_)) (sq_nonneg _)
   simp only [List.mem_map]; rintro _ ⟨a, _, rfl⟩; positivity
-
 /-- **Absorbing the merge terms** into the second table. -/
 theorem absorb {q : ℕ} {K1 : ℕ → ℕ → ℕ → ℚ} {W X G : Tab} {fs : List Fam} (hf : ∀ f ∈ fs, f.Ok q) (k0 : ∀ a b x, 0 ≤ K1 a b x)
     (X0 : ∀ a b h, a + b + h ≤ q → 0 ≤ X a b h) (G0 : ∀ a b h, a + b + h ≤ q → 0 ≤ G a b h)

@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.SkelScheme
 set_option debug.skipKernelTC true
-
 /-!
 # The trees of the entry (`SignerCaps.lean`)
 
@@ -12,9 +11,7 @@ The seven shapes use the eighth-nonce caps. Each join is checked separately.
 Only the top HT search uses batch recovery. The other six error bounds are
 for the list model, before charging lazy twins and refused words.
 -/
-
 namespace ShrincsGolfCandidate.S2769.Signer
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Wire
@@ -22,9 +19,7 @@ open ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.Match (Shp errF pT pE pr_nonneg pr_le_one Num.check_sound)
 open ShrincsGolfCandidate.Match.Caps
 open scoped ENNReal
-
 /-! ### Certificates -/
-
 /-- `jt_le` for lists up to 16,000. -/
 theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10))
     (h2 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
@@ -41,7 +36,6 @@ theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin
   have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
   unfold jt
   linarith
-
 /-- `jt_big` for a search that may fail more often: no second certificate. -/
 theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fin (ShrincsGolfCandidate.Match.bins b)) m m n ≤ 1023 / 2 ^ (e + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
@@ -56,10 +50,8 @@ theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fi
   have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
   unfold jt
   linarith
-
 section certs
 set_option maxRecDepth 100000
-
 private theorem nonce (m n : ℕ) (hm : m ≤ 64) (hn : n ≤ m*m) :
     jt (1 / 2 ^ 126) 1 m n ≤ 1 / 2 ^ 106 := by
   refine (jt_zero_tw _ (by positivity) le_rfl m n hm hn).trans ?_
@@ -67,7 +59,6 @@ private theorem nonce (m n : ℕ) (hm : m ≤ 64) (hn : n ≤ m*m) :
   calc
     _ ≤ ((256 : ℝ)^2 * 2^74 + 1) / 2^200 := by gcongr
     _ ≤ _ := by norm_num
-
 private theorem j0_0 : jt (1 / 2 ^ 126) 72 9951 1362260 ≤ 1 / 2 ^ 46 :=
   jt_small 72 9951 1362260 46 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 72 9951 1362259 4575868997 16693775 607 46 (by decide +kernel))
@@ -92,7 +83,6 @@ private theorem j0_6 : jt (1 / 2 ^ 126) 16 73 121 ≤ 1 / 2 ^ 46 :=
 private theorem j0_7 : jt (1 / 2 ^ 126) 16 63 73 ≤ 1 / 2 ^ 46 :=
   jt_small 16 63 73 46 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 16 63 72 144993067 11649654 80 46 (by decide +kernel))
-
 private theorem j1_0 : jt (1 / 2 ^ 126) 90 9599 1013044 ≤ 1 / 2 ^ 44 :=
   jt_small 90 9599 1013044 44 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 90 9599 1013043 3402800570 16675868 467 44 (by decide +kernel))
@@ -117,7 +107,6 @@ private theorem j1_6 : jt (1 / 2 ^ 126) 16 71 117 ≤ 1 / 2 ^ 44 :=
 private theorem j1_7 : jt (1 / 2 ^ 126) 32 81 71 ≤ 1 / 2 ^ 44 :=
   jt_small 32 81 71 44 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 81 70 87296846 10351088 73 44 (by decide +kernel))
-
 private theorem j2_0 : jt (1 / 2 ^ 126) 80 10260 1303258 ≤ 1 / 2 ^ 46 :=
   jt_small 80 10260 1303258 46 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 80 10260 1303257 4191858674 16689770 561 46 (by decide +kernel))
@@ -170,7 +159,6 @@ private theorem j3_6 : jt (1 / 2 ^ 126) 32 140 121 ≤ 1 / 2 ^ 143 :=
   jt_big 32 140 121 143 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 140 120 162411620 11381089 81 143 (by decide +kernel))
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 32 138 120 160089565 11368862 81 100 (by decide +kernel))
-
 private theorem j4_0 : jt (1 / 2 ^ 126) 80 9559 1129759 ≤ 1 / 2 ^ 43 :=
   jt_small 80 9559 1129759 43 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 80 9559 1129758 3944339395 16685611 532 43 (by decide +kernel))
@@ -195,7 +183,6 @@ private theorem j4_6 : jt (1 / 2 ^ 126) 432 403 222 ≤ 1 / 2 ^ 43 :=
 private theorem j4_7 : jt (1 / 2 ^ 126) 432 319 117 ≤ 1 / 2 ^ 43 :=
   jt_small 432 319 117 43 (by decide) (by decide)
     (ShrincsGolfCandidate.Match.Num.scaledCheck_sound 432 319 116 17122032 8947645 65 43 (by decide +kernel))
-
 -- Each join certificate, including the ones shared by all three owner
 -- trees, is converted to the common table scale by this single identity.
 private theorem units {x : ℝ} (e k : ℕ) (h : k + e = 200) (a : x ≤ 1 / 2 ^ e) :
@@ -203,22 +190,15 @@ private theorem units {x : ℝ} (e k : ℕ) (h : k + e = 200) (a : x ≤ 1 / 2 ^
   refine a.trans (le_of_eq ?_)
   rw [div_eq_div_iff (by positivity) (by positivity), one_mul, Nat.cast_pow,
     Nat.cast_ofNat, ← pow_add, h]
-
 private theorem sharedNonce (m n : ℕ) (hm : m ≤ 64) (hn : n ≤ m*m) :
     jt (1 / 2 ^ 126) 1 m n ≤ (↑(2^94 : ℕ) : ℝ) / 2^200 :=
   units 106 94 rfl (nonce m n hm hn)
-
 end certs
-
 open Match2769.Offers (search listErr valid)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
-
--- Materialize each distinct subtree once. The same equalities transport
--- the error, shape and address checks to the actual indexed searches.
 private def twice (b n : ℕ) (t : Tr) : Tr := .join b n t t
 private def tree0 : Tr := twice 72 1362260 (twice 1024 9951 (twice 256 3337 (twice 256 1000 (twice 64 582 (twice 32 236 (twice 16 121 (twice 16 73 (twice 1 63 (.tip 8)))))))))
 private theorem tree0_eq : htShape 0 = tree0 := by decide +kernel
-
 private def branch1_0 : Tr := twice 1 9 (.tip 3)
 private def branch1_1 : Tr := twice 1 81 (branch1_0)
 private def branch1_2 : Tr := twice 32 71 (branch1_1)
@@ -230,10 +210,8 @@ private def branch1_7 : Tr := twice 256 3277 (branch1_6)
 private def branch1_8 : Tr := twice 1024 9599 (branch1_7)
 private def tree1 : Tr := .join 90 1013044 (branch1_8) (.join 1024 9599 (branch1_7) (.join 256 3277 (branch1_6) (.join 256 990 (branch1_5) (twice 54 578 (twice 32 217 (twice 16 117 (twice 1 71 (branch1_0))))))))
 private theorem tree1_eq : htShape 1 = tree1 := by decide +kernel
-
 private def tree2 : Tr := twice 80 1303258 (twice 1024 10260 (twice 256 3386 (twice 256 1007 (twice 72 584 (twice 32 250 (twice 16 124 (twice 16 73 (twice 1 63 (.tip 8)))))))))
 private theorem tree2_eq : htShape 2 = tree2 := by decide +kernel
-
 private def branch3_0 : Tr := twice 1 13 (.tip 5)
 private def branch3_1 : Tr := twice 1 140 (branch3_0)
 private def branch3_2 : Tr := twice 32 121 (branch3_1)
@@ -246,16 +224,12 @@ private def branch3_8 : Tr := .join 36 546 (branch3_4) (.join 32 218 (branch3_3)
 private def branch3_9 : Tr := .join 128 1501 (branch3_8) (twice 36 546 (twice 32 218 (twice 16 160 (twice 1 121 (branch3_0)))))
 private def tree3 : Tr := .join 524288 1 (branch3_7) (.join 256 7260 (branch3_9) (twice 128 1501 (twice 36 546 (twice 32 218 (twice 16 160 (twice 1 121 (branch3_0)))))))
 private theorem tree3_eq : htShape 3 = tree3 := by decide +kernel
-
 private def tree4 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 432 1118 (ownerShape 4))))
 private theorem tree4_eq : ftsShape 4 = tree4 := by decide +kernel
-
 private def tree5 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 32 1118 (twice 432 222 (ownerShape 5)))))
 private theorem tree5_eq : ftsShape 5 = tree5 := by decide +kernel
-
 private def tree6 : Tr := twice 80 1129759 (twice 1080 9559 (twice 320 3357 (twice 32 1118 (twice 32 222 (twice 432 117 (ownerShape 6))))))
 private theorem tree6_eq : ftsShape 6 = tree6 := by decide +kernel
-
 /-- One checked table per shape. Each unmatched join is charged even if
 its two children have enough room to absorb a twin. -/
 theorem err_ht0_list : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ (listErr 0 : ℝ) := by
@@ -274,7 +248,6 @@ theorem err_ht0_list : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ (listErr 0 : ℝ
         sharedNonce 8 63 (by decide) (by decide)⟩)
     _ 5823170586240316319788409156266857762428419047424 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_ht1_list : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ (listErr 1 : ℝ) := by
   rw [tree1_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -293,7 +266,6 @@ theorem err_ht1_list : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ (listErr 1 : ℝ
         sharedNonce 3 9 (by decide) (by decide)⟩)
     _ 22561931526295813814505822832710785908337633394688 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_ht2_list : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ (listErr 2 : ℝ) := by
   rw [tree2_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -310,7 +282,6 @@ theorem err_ht2_list : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ (listErr 2 : ℝ
         sharedNonce 8 63 (by decide) (by decide)⟩)
     _ 5823170586240316319788409156266857762428419047424 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_ht3_list : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ (listErr 3 : ℝ) := by
   rw [tree3_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -328,7 +299,6 @@ theorem err_ht3_list : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ (listErr 3 : ℝ
         (jt_zero _ (by positivity) le_rfl 5 13 (by decide) (by decide) (by decide) (by decide)).trans (by norm_num)⟩)
     _ 14699749183737299253 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_fts4_list : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ (listErr 4 : ℝ) := by
   rw [tree4_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -343,7 +313,6 @@ theorem err_fts4_list : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ (listErr 4 : �
         sharedNonce 3 6 (by decide) (by decide)⟩)
     _ 2740315569995442973850297611742432114474104127488 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_fts5_list : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ (listErr 5 : ℝ) := by
   rw [tree5_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -359,7 +328,6 @@ theorem err_fts5_list : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ (listErr 5 : �
         sharedNonce 3 5 (by decide) (by decide)⟩)
     _ 5663318844657248812476055827574399606405199822848 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem err_fts6_list : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ (listErr 6 : ℝ) := by
   rw [tree6_eq]
   refine (errF_le (1 / 2 ^ 126)
@@ -376,51 +344,38 @@ theorem err_fts6_list : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ (listErr 6 : �
         sharedNonce 3 5 (by decide) (by decide)⟩)
     _ 11509325393980860489727572259238334590267391213568 (by decide +kernel)).trans ?_
   norm_num [listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
-
 theorem list_error (i : Nat) (hi : i < 7) :
     errF (1 / 2 ^ 126) (shp (search i)) ≤ (listErr i : ℝ) := by
   interval_cases i
   exacts [err_ht0_list, err_ht1_list, err_ht2_list, err_ht3_list, err_fts4_list, err_fts5_list, err_fts6_list]
-
 private theorem biased_list {x : ℝ} {i e : Nat} (h : x ≤ (listErr i : ℝ))
     (he : Match2769.Offers.penalty * listErr i ≤ 1 / 2^e) : bound * x ≤ 1 / 2^e := by
   refine (mul_le_mul_of_nonneg_left h (by norm_num [bound])).trans ?_
   unfold Match2769.Offers.penalty at he
   unfold bound
   simpa only [Rat.cast_div, Rat.cast_mul, Rat.cast_sub, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_one] using (Rat.cast_le (K := ℝ)).2 he
-
 theorem err_ht0 : bound * errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ 1 / 2 ^ 37 :=
   biased_list err_ht0_list (by decide +kernel)
-
 theorem err_ht1 : bound * errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ 1 / 2 ^ 36 :=
   biased_list err_ht1_list (by decide +kernel)
-
 theorem err_ht2 : bound * errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ 1 / 2 ^ 37 :=
   biased_list err_ht2_list (by decide +kernel)
-
 theorem err_ht3 : bound * errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 136 :=
   biased_list err_ht3_list (by decide +kernel)
-
 theorem err_fts4 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ 1 / 2 ^ 39 :=
   biased_list err_fts4_list (by decide +kernel)
-
 theorem err_fts5 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 38 :=
   biased_list err_fts5_list (by decide +kernel)
-
 theorem err_fts6 : bound * errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 37 :=
   biased_list err_fts6_list (by decide +kernel)
-
 /-! ### Shapes -/
-
 /-- All nonces fit the step field. -/
 def nCapLo (_lo : Nat) : Nat := 128
-
 /-- Everything that a shape must satisfy; nonce nodes have heights from `lo` to `hi`. -/
 def okb (lo hi : Nat) : Tr → Nat → Bool
   | .tip r, k => decide (0 < r ∧ r ≤ nCapLo lo) && decide (lo ≤ k) && decide (k ≤ hi)
   | .join b n l r, k => decide (0 < k) && decide (lo ≤ k) && decide (0 < b ∧ b ∣ MERKLE_RADIX ∧ l.cap ≤ Match2769.LMAX ∧ n ≤ l.cap*r.cap) && decide (0 < n) && decide (0 < l.cap) && decide (l.cap = r.cap) &&
       okb lo hi l (k - 1) && okb lo hi r (k - 1)
-
 theorem okb_sound {lo hi : Nat} : ∀ {t : Tr} {k : Nat}, okb lo hi t k = true → Fits t k ∧ WFt t ∧ valid t = true ∧
     ∀ i j i' n, At t k i j i' n → lo ≤ j ∧ n < nCapLo lo ∧ (hi < j → n = 0)
   | .tip r, k, e => by
@@ -438,7 +393,6 @@ theorem okb_sound {lo hi : Nat} : ∀ {t : Tr} {k : Nat}, okb lo hi t k = true �
       exact ⟨⟨⟨e3.1, e3.2.1, e4, e6, e3.2.2⟩, l3⟩, r3⟩, fun i j i' n g => ?_⟩
     rcases g with ⟨rfl, rfl, rfl⟩ | g | g
     exacts [⟨e2, by unfold nCapLo; norm_num, fun _ => rfl⟩, l4 _ _ _ _ g, r4 _ _ _ _ g]
-
 theorem ok_ht : ∀ l < 4, okb 0 1 (htShape l) (htHeight l) = true ∧ 0 < (htShape l).hard := by
   intro l hl
   interval_cases l
@@ -452,18 +406,15 @@ theorem ok_fts : ∀ u < 7, 4 ≤ u → okb 0 0 (ftsShape u) (u + 3) = true ∧ 
   · rw [tree4_eq]; decide +kernel
   · rw [tree5_eq]; decide +kernel
   · rw [tree6_eq]; decide +kernel
-
 theorem idx_lt {t : Tr} {k j i n : Nat} (hf : Fits t k) (hk : k ≤ 10) (g : At t k 0 j i n) : j ≤ 10 ∧ i < 4096 := by
   obtain ⟨g1, g2⟩ := g.anc hf
   refine ⟨by omega, ((Nat.div_eq_zero_iff_lt (by positivity)).1 g2).trans_le ?_⟩
   exact (Nat.pow_le_pow_right (by norm_num) (by omega : k - j ≤ 10)).trans (by norm_num)
-
 def htSites (l : Nat) : Tr → Nat → Nat → Bool
   | .tip _, k, i => decide (k = 0 ∧ i < htDeep l ∨ k = 1 ∧ htDeep l ≤ 2*i)
   | .join _ _ tl tr, k, i =>
     decide (0 < k ∧ (k = 1 → 2*i < htDeep l)) &&
       htSites l tl (k-1) (2*i) && htSites l tr (k-1) (2*i+1)
-
 theorem htSites_ok : ∀ l < 4, htSites l (htShape l) (htHeight l) 0 = true := by
   intro l hl
   interval_cases l
@@ -471,7 +422,6 @@ theorem htSites_ok : ∀ l < 4, htSites l (htShape l) (htHeight l) 0 = true := b
   · rw [tree1_eq]; decide +kernel
   · rw [tree2_eq]; decide +kernel
   · rw [tree3_eq]; decide +kernel
-
 theorem htSites_at (l : Nat) : ∀ {t k i j x n}, htSites l t k i = true → At t k i j x n →
     (j = 0 → x < htDeep l) ∧ (¬ (j = 0 ∨ j = 1 ∧ htDeep l ≤ 2*x) → n = 0)
   | .tip _, _, _, _, _, _, e, g => by
@@ -484,7 +434,6 @@ theorem htSites_at (l : Nat) : ∀ {t k i j x n}, htSites l t k i = true → At 
     · exact ⟨by omega, fun _ => rfl⟩
     · exact htSites_at l e.1.2 g
     · exact htSites_at l e.2 g
-
 theorem htSites_join (l : Nat) : ∀ {t k i j x}, htSites l t k i = true → JoinAt t k i j x →
     ¬ (j = 0 ∨ j = 1 ∧ htDeep l ≤ 2*x)
   | .tip _, _, _, _, _, _, g => g.elim
@@ -494,7 +443,6 @@ theorem htSites_join (l : Nat) : ∀ {t k i j x}, htSites l t k i = true → Joi
     · omega
     · exact htSites_join l e.1.2 g
     · exact htSites_join l e.2 g
-
 /-- Only the header matters for folded leaves. No length assumption on the supplied ends. -/
 private theorem address {k k' l tr x x' y y' n n' : Nat} {xs ys : List Node}
     (hk : k < 16) (hk' : k' < 16) (hl : l < 4) (hx : x < 4096) (hx' : x' < 4096)
@@ -509,7 +457,6 @@ private theorem address {k k' l tr x x' y y' n n' : Nat} {xs ys : List Node}
   obtain ⟨_, a, _, b, c, d, _⟩ := packHdr0_fields (by decide) hk (by omega) hx hy hn
     (Nat.mod_lt _ (by decide)) (by decide) hk' (by omega) hx' hy' hn' (Nat.mod_lt _ (by decide)) hh
   exact ⟨a,b,c,d⟩
-
 theorem ask_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (List Node)) :
     AskInjAt (htCtx l tree nds) (htShape l) (htHeight l) 0 ∧ Fits (htShape l) (htHeight l) := by
   obtain ⟨f1, _, _, f4⟩ := okb_sound (ok_ht l hl).1
@@ -547,11 +494,9 @@ theorem ask_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (Lis
       (by omega) ht ht w2 x2 (by omega) (by omega) (by decide) (by decide) (by rfl) (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at he
     exact ⟨by omega, hi, (an h1).trans (bn h2).symm, fun _ => he⟩
-
 private def fOwner (k i : Nat) := if k = 0 then i / 8 else if k = 1 then i / 4 else if k = 2 then i / 2 else if k = 3 then i else 0
 private def fIdx (k i : Nat) := if k = 0 then i % 8 else if k = 1 then i % 4 else if k = 2 then i % 2 else if k = 3 then 0 else i
 private def fDepth (k : Nat) := if k < 4 then 3 - k else k - 4
-
 private theorem fAddr (pos : Nat) (tops : List (Node × Node)) (ds : List Nat)
     (k i n : Nat) (a b : Node) (hn : 0 < k → n = 0) :
     (ftsCtx pos tops ds).ask k i n a b =
@@ -560,7 +505,6 @@ private theorem fAddr (pos : Nat) (tops : List (Node × Node)) (ds : List Nat)
   match k with
   | 0 => rfl
   | 1 | 2 | 3 | _ + 4 => rw [hn (by omega)]; rfl
-
 theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × Node)) (ds : List Nat) :
     AskInjAt (ftsCtx pos tops ds) (ftsShape u) (u+3) 0 ∧ Fits (ftsShape u) (u+3) := by
   obtain ⟨f1, _, _, f4⟩ := okb_sound (ok_fts u h7 h4).1
@@ -587,10 +531,8 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
   unfold fIdx at hi
   unfold fOwner at ht
   split_ifs at hi ht <;> omega
-
 noncomputable def wHt : Nat → ℝ
   | 0 => 1 / 2 ^ 37 | 1 => 1 / 2 ^ 36 | 2 => 1 / 2 ^ 37 | _ => 1 / 2 ^ 136
-
 /-- Two-phase HT failure. Only tree 3 invokes this search in the signer. -/
 theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (List Node))
     {c0 : RCache} (h0 : Fresh (htCtx l tree nds) (htShape l) (htHeight l) c0) :
@@ -601,8 +543,6 @@ theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List (Li
   refine (search2_fail_modular _ (fun _ _ _ => rfl) (ok_ht l hl).2 a1 a2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
   interval_cases l
   exacts [err_ht0, err_ht1, err_ht2, err_ht3]
-
 theorem fail_sum : wHt 3 + 1 / 2 ^ 146 ≤ (1 / 2 ^ 128 : ℝ) := by
   norm_num [wHt]
-
 end ShrincsGolfCandidate.S2769.Signer

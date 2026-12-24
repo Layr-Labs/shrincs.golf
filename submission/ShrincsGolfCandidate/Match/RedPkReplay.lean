@@ -2,7 +2,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkPoints
 set_option debug.skipKernelTC true
-
 /-!
 # Replay of the physical root, half and quarter exchanges
 
@@ -13,7 +12,6 @@ first reads and failed searches. At every disclosed coordinate the renaming
 is the identity. The openings below exclude the two hidden products and
 the shared wires, which are handled separately by `Deal.concord`.
 -/
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Rename
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -30,25 +28,19 @@ open Classical
 noncomputable section
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
-
 /-! ## Recover the physical search from the lower table and the order of first reads. -/
-
 section
 /-- The extension of a lower table uses the residual stream for the
 remaining addresses. Its key order must agree with the resulting run. -/
 def desk (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : List Query) : Hash :=
   fun q => ((pick (wires v p) q).map (extract p z)).getD
     (Memo.oracle (fixedLeaf v) (stream f) ks q)
-
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
-
 def logOf (w : Plant) (p : PosN) := callsOf w.vals (w.sr (.fts p)) (.fts p)
-
 structure Given (w : Plant) (p : PosN) (v : CircuitVals) (f : Stream) (z : Bank) : Prop where
   vals : w.vals = v
   entry : ∀ i q, (logOf w p)[i]? = some q →
     stream (w.sr (.fts p)) i = ((pick (wires v p) q).map (extract p z)).getD (stream f i)
-
 theorem given (hb : wide b) (x : Pool (Base b)) (p : PosN) :
     Given (play hb x).w p (play hb x).w.vals (x.1.1.sr (.fts p)) (fun k => x.2 (p,k)) := by
   refine ⟨rfl,?_⟩
@@ -62,19 +54,15 @@ theorem given (hb : wide b) (x : Pool (Base b)) (p : PosN) :
   have r := at_key (wires w.vals p) w.vals (.fts p) (part p t) (n:=i) (q:=q) h
   rw [← he] at r
   exact r
-
 section
 variable {w : Plant} {v : CircuitVals} {p : PosN} {f : Stream} {z : Bank}
-
 theorem desk_low (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : List Query)
     (i : Wire p) : desk v p f z ks (wires v p i) = extract p z i := by
   rw [desk,(pick_eq _).mpr rfl]; rfl
-
 theorem desk_stock (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : List Query)
     (o : O p) : Stock (desk v p f z ks) v p o.val (z (owner o)) := by
   have e := stock (desk_low v p f z ks) o z
   rwa [replace_extract] at e
-
 theorem desk_fixed (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : List Query)
     (q : Query) {a} (he : fixedLeaf v q = some a) : desk v p f z ks q = a := by
   unfold desk
@@ -83,13 +71,11 @@ theorem desk_fixed (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (ks : Li
   | some i =>
     rw [← (pick_eq _).mp e,fixed] at he
     cases he
-
 theorem Given.read (h : Given w p v f z) {q : Query} (hm : q ∈ logOf w p) :
     desk v p f z (logOf w p) q = stream (w.sr (.fts p)) ((logOf w p).idxOf q) := by
   have hf : fixedLeaf v q = none := h.vals ▸ Memo.callsOf_fresh hm
   rw [desk,Memo.oracle,Memo.answer,hf,Option.getD_none]
   exact (h.entry _ _ (List.getElem?_idxOf hm)).symm
-
 theorem Given.real (h : Given w p v f z) :
     PkF.Menu.Reproduces w p (desk v p f z (logOf w p)) := by
   obtain rfl := h.vals
@@ -100,7 +86,6 @@ theorem Given.real (h : Given w p v f z) :
     have hh := h.read hm
     rw [show (logOf w p).idxOf q = i from hi] at hh
     exact hh
-
 /-- Two proposed runs on one physical table need only agree on
 coincident first reads. This determines all repeated reads as well. -/
 theorem reconcile {α : Type} (C : Memo.Fixed) (s : ℕ → Raw) (g : Hash)
@@ -127,7 +112,6 @@ theorem reconcile {α : Type} (C : Memo.Fixed) (s : ℕ → Raw) (g : Hash)
     dsimp only at he ⊢
     rw [hq] at he ⊢
     exact ih (g q) _ hf he
-
 theorem Given.identify (h : Given w p v f z) (ks : List Query) (hd : ks.Nodup)
     (he : (asked (desk v p f z ks) (treeProg v (.fts p))).foldl (Memo.insert (fixedLeaf v)) [] = ks) :
     pairA w.vals (w.sr (.fts p)) (.fts p) = evalWithAnswerFn (desk v p f z ks) (treeProg v (.fts p)) ∧
@@ -141,39 +125,30 @@ theorem Given.identify (h : Given w p v f z) (ks : List Query) (hd : ks.Nodup)
   have hn := Memo.callsOf_fresh hm
   rw [desk,Memo.oracle,Memo.answer,hn,Option.getD_none,(index ks hd hq).2,h.entry _ _ hi]
 end
-
 end
-
 variable {v : CircuitVals} {p : PosN} {q : Query} {h g : Hash} {f : Stream} {z z' : Bank}
   {sd : List PairedVerify.Item} {u u' : Query → Prop}
 local notation "T" => STree.fts p
 local notation "C" => ctx v p
 local notation "K0" => (posULog p.val + 3)
-
 /-! ## Match paths step by step and extend the finite correspondence to a permutation. -/
-
 section
 def ans (h : Hash) (q : Query) : Raw := h q
-
 /-- Compare the two paths at every step, preserving merged prefixes.
 If their final entries are injective then so are all earlier entries. -/
 def path (h : Hash) (p : PosN) (k i : ℕ) (q : Query) (s : ℕ) : Node :=
   let d := 2-k
   let m := 2^(d+1)
   evalWithAnswerFn h (ftsChainM p.val 0 (i/m) d (i%m) 0 s (chainNodeOf (h q)))
-
 def ticket (h : Hash) (v : CircuitVals) (p : PosN) (k i : ℕ) (n : V) : Query :=
   if k = 0 then (ctx v p).ask 0 i n.1.1.val ((ctx v p).lv 0 i).1 ((ctx v p).lv 0 i).2
   else if k = 1 then (ctx v p).ask 1 i 0 (PkF.Menu.eighth h (ctx v p) (2*i) n.1.1)
     (PkF.Menu.eighth h (ctx v p) (2*i+1) n.1.2)
   else (ctx v p).ask 2 i 0 (PkF.Menu.quarter h (ctx v p) (2*i) n.1)
     (PkF.Menu.quarter h (ctx v p) (2*i+1) n.2)
-
 def trk (h : Hash) (v : CircuitVals) (p : PosN) (k i s : ℕ) (n : V) :=
   path h p k i (ticket h v p k i n) s
-
 def lengthAt (k : ℕ) := cap 0 (2-k)
-
 theorem final_e (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
     trk h v p 0 i (lengthAt 0) n = PkF.Menu.eighth h (ctx v p) i n.1.1 := by
   unfold PkF.Menu.eighth tv tipOut finishAt
@@ -183,7 +158,6 @@ theorem final_e (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
   unfold trk path lengthAt
   rw [ticket,if_pos rfl]
   norm_num only
-
 theorem final_q (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
     trk h v p 1 i (lengthAt 1) n = PkF.Menu.quarter h (ctx v p) i n.1 := by
   unfold PkF.Menu.quarter jv joinOut finishAt
@@ -193,7 +167,6 @@ theorem final_q (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
   unfold trk path lengthAt
   rw [ticket,if_neg (by decide : (1:ℕ) ≠ 0),if_pos rfl]
   norm_num only
-
 theorem final_h (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
     trk h v p 2 i (lengthAt 2) n = PkF.Menu.half h (ctx v p) i n := by
   unfold PkF.Menu.half jv joinOut finishAt
@@ -203,7 +176,6 @@ theorem final_h (h : Hash) (v : CircuitVals) (p : PosN) (i : ℕ) (n : V) :
   unfold trk path lengthAt
   rw [ticket,if_neg (by decide : (2:ℕ) ≠ 0),if_neg (by decide : (2:ℕ) ≠ 1)]
   norm_num only
-
 theorem path_succ (h : Hash) (p : PosN) (k i : ℕ) (q : Query) (s : ℕ) :
     path h p k i q (s+1) = chainNodeOf (h
       (wireBgsGuard p.val 0 (i/2^(2-k+1)) (2-k) (i%2^(2-k+1)) s (path h p k i q s))) := by
@@ -221,22 +193,18 @@ theorem path_succ (h : Hash) (p : PosN) (k i : ℕ) (q : Query) (s : ℕ) :
     unfold b at *
     rw [ftsChainM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,ih,ftsChainM,
       evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,show t+1+s = t+(s+1) by omega]
-
 theorem path_in (h : Hash) (p : PosN) (k i : ℕ) (q : Query) (s : ℕ) :
     ∃ x : X, path h p k i q s = node x := by
   cases s with
   | zero => exact ⟨red (h q),(node_red _).symm⟩
   | succ s => rw [path_succ]; exact ⟨_,(node_red _).symm⟩
-
 theorem merge {k i s t : ℕ} (ht : s ≤ t) {q r : Query}
     (he : path h p k i q s = path h p k i r s) : path h p k i q t = path h p k i r t := by
   induction t, ht using Nat.le_induction with
   | base => exact he
   | succ _ _ ih => rw [path_succ,path_succ,ih]
-
 def deck (h : Hash) (p : PosN) (k i : ℕ) :=
   deckAt h p.val (i/2^(2-k+1)) (2-k) (i%2^(2-k+1)) 0 (lengthAt k)
-
 theorem along {k i s : ℕ} (hs : s ≤ lengthAt k) (hd : deck h p k i = deck g p k i)
     {q r : Query} (hr : h q = g r) : path h p k i q s = path g p k i r s := by
   induction s with
@@ -249,29 +217,23 @@ theorem along {k i s : ℕ} (hs : s ≤ lengthAt k) (hd : deck h p k i = deck g 
     change (h (wireBgsGuard _ _ _ _ _ (0+s) (node x)) : Raw) = g (wireBgsGuard _ _ _ _ _ (0+s) (node x)) at eq
     rw [Nat.zero_add] at eq
     rw [eq]
-
 /-- Dirty sides reveal their starts. A changed side has distinct endpoints
 in each run. Each level uses only its own index digits. -/
 def Distinct (h : Hash) (v : CircuitVals) (p : PosN) (k i : ℕ) :=
   ∀ n m, trk h v p k i (lengthAt k) n = trk h v p k i (lengthAt k) m →
     ∀ g, ticket g v p k i n = ticket g v p k i m
-
 def EqualStart (h g : Hash) (v : CircuitVals) (p : PosN) (k i : ℕ) :=
   ∀ n, ans h (ticket h v p k i n) = ans g (ticket g v p k i n)
-
 def Hidden (sd : List PairedVerify.Item) (p : PosN) (k i : ℕ) :=
   ¬ CodeW.View.EdgeK (posU p.val) (hist sd p.val) 0 (i/2^(2-k+1)) (2-k) (i%2^(2-k+1)) (lengthAt k)
-
 def Outside (h : Hash) (v : CircuitVals) (p : PosN) (u : Query → Prop) (i : ℕ) :=
   ∀ a b, Box h (ctx v p) ⟨.fts p,3,i,0,a,b⟩ → u ((STree.fts p).ask 3 i 0 a b)
-
 structure Related (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
     (u u' : Query → Prop) (k i : ℕ) : Prop where
   guards : deck h p k i = deck g p k i
   seeds : EqualStart h g v p k i ∨
     Distinct h v p k i ∧ Distinct g v p k i ∧ Hidden sd p k i ∧
     (k = 2 → Outside h v p u (i/2) ∧ Outside g v p u' (i/2))
-
 theorem perm_spec {k i s : ℕ} (hs : s ≤ lengthAt k)
     (hr : Related h g v p sd u u' k i) :
     ∃ e : Equiv.Perm Node, (∀ n, e (trk h v p k i s n) = trk g v p k i s n) ∧
@@ -294,26 +256,19 @@ theorem perm_spec {k i s : ℕ} (hs : s ≤ lengthAt k)
   refine ⟨e,fun n => ?_,fun h => (h0 h).elim⟩
   let a : Set.range F := ⟨F n,n,rfl⟩
   exact (he' a).trans ((he _ _).mp (er a))
-
 end
-
 /-! ## Relate the raw inputs at each quarter and half to their loaded cells. -/
-
 section
 def Small (p : PosN) (k i : ℕ) := k < 3 ∧ i < 2^(posULog p.val+3-k)
-
 def Ready (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
     (u u' : Query → Prop) :=
   ∀ k i, Small p k i → Related h g v p sd u u' k i
-
 def QClose (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
     (u u' : Query → Prop) (i : ℕ) :=
   Related h g v p sd u u' 1 i ∧ ∀ l : Fin 2, Related h g v p sd u u' 0 (2*i+l.val)
-
 def Close (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
     (u u' : Query → Prop) (i : ℕ) :=
   Related h g v p sd u u' 2 i ∧ ∀ l : Fin 2, QClose h g v p sd u u' (2*i+l.val)
-
 theorem coordinates {P : ℕ → ℕ → Prop} (hp : ∀ (o : O p) (b : Fin 2),
     P 2 (2*o.val+b.val) ∧ ∀ l : Fin 2, P 1 (2*(2*o.val+b.val)+l.val) ∧
       ∀ m : Fin 2, P 0 (2*(2*(2*o.val+b.val)+l.val)+m.val)) :
@@ -335,39 +290,32 @@ theorem coordinates {P : ℕ → ℕ → Prop} (hp : ∀ (o : O p) (b : Fin 2),
     change i < 2*posU p.val at hi
     have e := (hp ⟨i/2,by change i/2 < posU p.val; omega⟩ ⟨i%2,by omega⟩).1
     exact (show 2*(i/2)+i%2 = i by omega) ▸ (show P 2 (2*(i/2)+i%2) from e)
-
 theorem loadAt {o : ℕ} {a : Coin} (hx : Stock h v p o a) (b : Fin 2) :
     Loaded h v p (2*o+b.val) (select b a.2) := by
   fin_cases b
   · exact hx.1
   · exact hx.2
-
 theorem q_at {i : ℕ} {a : HalfCoins} (hx : Loaded h v p i a) (l : Fin 2) :
     QuarterLoaded h v p (2*i+l.val) (select l a.2.2) := by
   fin_cases l
   · exact hx.2.2.1
   · exact hx.2.2.2
-
 theorem e_at {i : ℕ} {a : QuarterCoins} (hx : QuarterLoaded h v p i a) (l : Fin 2) :
     select l a.2.2 = eighthAt h v p (2*i+l.val) := by
   rw [hx.2.2]
   fin_cases l <;> rfl
-
 def qRaw (a : QuarterCoins) (n : QuarterIndex) := a.2.1.1 (keys eighth eighth a.2.2 n)
 def halfRaw (a : HalfCoins) (n : V) :=
   a.2.1.1 (packPair (quarterEnd a.2.2.1 n.1,quarterEnd a.2.2.2 n.2))
-
 theorem q_raw {i : ℕ} {a : QuarterCoins} (hx : QuarterLoaded h v p i a) (n : V) :
     qRaw a n.1 = ans h (ticket h v p 1 i n) := by
   rw [qRaw,keys_eq h v p i hx,hx.2.1,ticket,if_neg (by decide : (1:ℕ) ≠ 0),if_pos rfl]
   rfl
-
 theorem raw_at {i : ℕ} {a : HalfCoins} (hx : Loaded h v p i a) (n : V) :
     halfRaw a n = ans h (ticket h v p 2 i n) := by
   rw [halfRaw,packPair,quarter_eq h v p _ hx.2.2.1,quarter_eq h v p _ hx.2.2.2,
     hx.2.1,ticket,if_neg (by decide : (2:ℕ) ≠ 0),if_neg (by decide : (2:ℕ) ≠ 1)]
   rfl
-
 theorem q_identical {i : ℕ} {a : QuarterCoins} (hx : QuarterLoaded h v p i a) (hy : QuarterLoaded g v p i a) :
     (deck h p 1 i = deck g p 1 i ∧ EqualStart h g v p 1 i) ∧ ∀ l : Fin 2,
       deck h p 0 (2*i+l.val) = deck g p 0 (2*i+l.val) ∧ EqualStart h g v p 0 (2*i+l.val) := by
@@ -377,7 +325,6 @@ theorem q_identical {i : ℕ} {a : QuarterCoins} (hx : QuarterLoaded h v p i a) 
   intro n
   rw [ticket,ticket,if_pos rfl,if_pos rfl]
   exact congrFun (congrArg Prod.snd he) n.1.1
-
 theorem identical {i : ℕ} {a : HalfCoins} (hx : Loaded h v p i a) (hy : Loaded g v p i a) :
     (deck h p 2 i = deck g p 2 i ∧ EqualStart h g v p 2 i) ∧ ∀ l : Fin 2,
       (deck h p 1 (2*i+l.val) = deck g p 1 (2*i+l.val) ∧ EqualStart h g v p 1 (2*i+l.val)) ∧
@@ -385,37 +332,30 @@ theorem identical {i : ℕ} {a : HalfCoins} (hx : Loaded h v p i a) (hy : Loaded
           EqualStart h g v p 0 (2*(2*i+l.val)+m.val) := by
   exact ⟨⟨hx.1.symm.trans hy.1,fun n => (raw_at hx n).symm.trans (raw_at hy n)⟩,
     fun l => q_identical (q_at hx l) (q_at hy l)⟩
-
 theorem q_unchanged {i : ℕ} {a : QuarterCoins} (hx : QuarterLoaded h v p i a) (hy : QuarterLoaded g v p i a) :
     QClose h g v p sd u u' i := by
   obtain ⟨⟨hd,hs⟩,hq⟩ := q_identical hx hy
   exact ⟨⟨hd,.inl hs⟩,fun l => ⟨(hq l).1,.inl (hq l).2⟩⟩
-
 theorem unchanged {i : ℕ} {a : HalfCoins} (hx : Loaded h v p i a) (hy : Loaded g v p i a) :
     Close h g v p sd u u' i := by
   obtain ⟨⟨hd,hs⟩,hq⟩ := identical hx hy
   exact ⟨⟨hd,.inl hs⟩,fun l => q_unchanged (q_at hx l) (q_at hy l)⟩
-
 theorem same_bank (v : CircuitVals) (p : PosN) (f : Stream) (z : Bank) (a b : List Query) :
     ∀ k i, Small p k i → deck (desk v p f z a) p k i = deck (desk v p f z b) p k i ∧
         EqualStart (desk v p f z a) (desk v p f z b) v p k i :=
   coordinates fun o j => identical (loadAt (desk_stock v p f z a o) j)
     (loadAt (desk_stock v p f z b o) j)
-
 variable {i : ℕ} {a c : HalfCoins}
-
 theorem peek {A I K : Type} {s : Side A I K} {x y : Sample A}
     (he : s.peek x = s.peek y) : x = y ∨ ¬ s.Dirty x ∧ ¬ s.Dirty y := by
   unfold Side.peek at he
   split_ifs at he <;> simp only [Prod.mk.injEq,Option.some.injEq,reduceCtorEq,and_false] at he
   all_goals first | contradiction | exact .inl (Prod.ext he.1 he.2) | exact .inr ⟨by assumption,by assumption⟩
-
 theorem e_distinct (hx : ¬ eighth.Dirty (eighthAt h v p i)) : Distinct h v p 0 i := by
   intro n m e g
   rw [final_e,final_e,← eighth_eq,← eighth_eq] at e
   have he := (not_not.mp (not_or.mp hx).2) (node_inj e)
   simp only [ticket,↓reduceIte,he]
-
 theorem e_compare (hd : eighth.peek (eighthAt h v p i) = eighth.peek (eighthAt g v p i))
     (hh : eighthAt h v p i ≠ eighthAt g v p i → Hidden sd p 0 i) :
     Related h g v p sd u u' 0 i := by
@@ -426,7 +366,6 @@ theorem e_compare (hd : eighth.peek (eighthAt h v p i) = eighth.peek (eighthAt g
     exact congrFun (congrArg Prod.snd e) n.1.1
   obtain ⟨ha,hb⟩ := (peek hd).resolve_left e
   exact .inr ⟨e_distinct ha,e_distinct hb,hh e,fun h => by cases h⟩
-
 theorem q_distinct {a : QuarterCoins} (hx : QuarterLoaded h v p i a) {b : Bool}
     (hd : ¬ (quarter b).Dirty (asQuarter b a).2) : Distinct h v p 1 i := by
   intro n m e g
@@ -435,7 +374,6 @@ theorem q_distinct {a : QuarterCoins} (hx : QuarterLoaded h v p i a) {b : Bool}
   have he := (not_not.mp (not_or.mp hd).2) (node_inj e)
   have heq : n.1 = m.1 := by cases b <;> simpa [quarterIndex] using he
   simp only [ticket,if_neg (by decide : (1:ℕ) ≠ 0),↓reduceIte,heq]
-
 theorem h_distinct (hx : Loaded h v p i a) {b : Direction} (hd : ¬ (half b).Dirty (asSide b a).2) :
     Distinct h v p 2 i := by
   intro n m e g
@@ -445,9 +383,7 @@ theorem h_distinct (hx : Loaded h v p i a) {b : Direction} (hd : ¬ (half b).Dir
     rcases b with ⟨l,r⟩
     cases l <;> cases r <;> simpa [sideIndex,quarterIndex,Prod.ext_iff,and_assoc,and_left_comm,and_comm] using he
   rw [heq]
-
 variable {aa cc : QuarterCoins}
-
 theorem bottom_close (hx : QuarterLoaded h v p i aa) (hy : QuarterLoaded g v p i cc)
     (hd : aa.1 = cc.1) (hm : ∀ n, qRaw aa n = qRaw cc n)
     (hp : ∀ l, eighth.peek (select l aa.2.2) = eighth.peek (select l cc.2.2))
@@ -458,7 +394,6 @@ theorem bottom_close (hx : QuarterLoaded h v p i aa) (hy : QuarterLoaded g v p i
   have he := hp l
   rw [e_at hx,e_at hy] at he
   exact e_compare he (fun _ => hh l)
-
 theorem q_close (hx : QuarterLoaded h v p i aa) (hy : QuarterLoaded g v p i cc)
     (b : Bool) (ht : (asQuarter b aa).1 = (asQuarter b cc).1)
     (hp : (quarter b).peek (asQuarter b aa).2 = (quarter b).peek (asQuarter b cc).2)
@@ -482,12 +417,10 @@ theorem q_close (hx : QuarterLoaded h v p i aa) (hy : QuarterLoaded g v p i cc)
   rcases hv with he | ⟨hd,h1,h2,hl⟩
   · exact e_compare (congrArg _ he) fun hn => (hn he).elim
   · exact ⟨hd,.inr ⟨e_distinct h1,e_distinct h2,hl.symm ▸ hh,fun h => by cases h⟩⟩
-
 theorem q_same (hx : QuarterLoaded h v p i aa) (hy : QuarterLoaded g v p i cc)
     (he : aa = cc) : QClose h g v p sd u u' i := by
   subst cc
   exact q_unchanged hx hy
-
 theorem upper_close (hx : Loaded h v p i a) (hy : Loaded g v p i c)
     (b : Direction) (ht : (asSide b a).1 = (asSide b c).1)
     (hp : (half b).peek (asSide b a).2 = (half b).peek (asSide b c).2)
@@ -518,35 +451,26 @@ theorem upper_close (hx : Loaded h v p i a) (hy : Loaded g v p i c)
   · exact q_same hx.2.2.2 hy.2.2.2 (hs (Prod.ext h2 h3))
   · exact q_same hx.2.2.1 hy.2.2.1 (hs (Prod.ext h2 h3))
   · exact q_close hx.2.2.2 hy.2.2.2 t h1 hp' he0 hh
-
 theorem lower_close (hx : Loaded h v p i a) (hy : Loaded g v p i c)
     (hd : a.1 = c.1) (hm : ∀ n, halfRaw a n = halfRaw c n)
     (hq : ∀ l : Fin 2, QClose h g v p sd u u' (2*i+l.val)) :
     Close h g v p sd u u' i :=
   ⟨⟨hx.1.symm.trans (hd.trans hy.1),.inl fun n =>
     (raw_at hx n).symm.trans ((hm n).trans (raw_at hy n))⟩,hq⟩
-
 end
-
 /-! ## Pass from the three physical views to the coordinate relations. -/
-
 section
 variable {A : Type} {x y : Pool A} {j : OwnerSlot} {r : Direction × Direction} {k : Fin 2 × Direction} {a : Check}
-
 def Links (x y : Pool A) (sd : List PairedVerify.Item) (u u' : Query → Prop) :=
   ∀ (v : CircuitVals) (p : PosN) (f : Stream) (ks ls : List Query),
     Ready (desk v p f (fun i => x.2 (p,i)) ks) (desk v p f (fun i => y.2 (p,i)) ls)
       v p sd u u'
-
 def rootHit (j : OwnerSlot) (r : Direction × Direction) (x : Pool A) :=
   Realization.hit (atSlot j (asRoot r)) (half r.1) (half r.2) (Realization.address j 0 0) x
-
 def halfHit (j : OwnerSlot) (k : Fin 2 × Direction) (x : Pool A) :=
   Realization.hit (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) (Realization.address j 1 k.1.val) x
-
 def quarterHit (j : OwnerSlot) (k : Fin 4) (x : Pool A) :=
   Realization.hit (atSlot j (asQuarterSite k)) eighth eighth (Realization.address j 2 k.val) x
-
 theorem private_e (o : O p) (b : Fin 2) {l m : ℕ} (hl : l < 2) (hm : m < 2)
     (hh : ¬ CodeW.View.EdgeK (posU p.val) (hist sd p.val) 0 o.val 2 (2*(2*b.val+l)+m) 8) :
     Hidden sd p 0 (2*(2*(2*o.val+b.val)+l)+m) := by
@@ -555,7 +479,6 @@ theorem private_e (o : O p) (b : Fin 2) {l m : ℕ} (hl : l < 2) (hm : m < 2)
   rw [show i/8 = o.val by unfold i;omega,
       show i%8 = 2*(2*b.val+l)+m by unfold i;omega]
   exact hh
-
 theorem private_q (o : O p) (b : Fin 2) {l : ℕ} (hl : l < 2)
     (hh : ¬ CodeW.View.EdgeK (posU p.val) (hist sd p.val) 0 o.val 1 (2*b.val+l) 6) :
     Hidden sd p 1 (2*(2*o.val+b.val)+l) := by
@@ -563,7 +486,6 @@ theorem private_q (o : O p) (b : Fin 2) {l : ℕ} (hl : l < 2)
   rw [show (2*(2*o.val+b.val)+l)/4 = o.val by omega,
       show (2*(2*o.val+b.val)+l)%4 = 2*b.val+l by omega]
   exact hh
-
 /-- A signature through an owner discloses both quarter ends on its
 active half. With a private quarter on each side no signature took
 that route. A fully disclosed half would also disclose that quarter. -/
@@ -590,7 +512,6 @@ theorem private_h (hh : Realization.HiddenRoot j r a) (b : Fin 2) :
     change t/4 = 2*b.val+l at e
     change t/8 = b.val
     omega
-
 theorem hidden_q (o : O p) (b : Fin 2) (d : Direction) (l : Fin 2)
     (hh : Realization.HiddenHalf (slot p o) (b,d) a) :
     Hidden a.1 p 1 (2*(2*o.val+b.val)+l.val) := by
@@ -615,7 +536,6 @@ theorem hidden_q (o : O p) (b : Fin 2) (d : Direction) (l : Fin 2)
     change t/2 = 2*(2*b.val+l.val)+m at e
     change t/4 = 2*b.val+l.val
     omega
-
 theorem excludes (r : Direction × Direction) (o : O p) (hx : Stock h v p o.val (x.2 (slot p o))) :
     Outside h v p (rootHit (slot p o) r x) o.val := by
   intro l t hbox
@@ -624,7 +544,6 @@ theorem excludes (r : Direction × Direction) (o : O p) (hx : Stock h v p o.val 
   apply hit_root h v p o hx r (l,t)
   change PkF.Menu.Side _ _ 3 (2*(1*o.val+0)) l ∧ PkF.Menu.Side _ _ 3 (2*(1*o.val+0)+1) t
   rw [one_mul]; exact hbox
-
 theorem root_link (hv : view (atSlot j (asRoot r)) (half r.1) (half r.2) x =
     view (atSlot j (asRoot r)) (half r.1) (half r.2) y) (hh : Realization.HiddenRoot j r a) :
     Links x y a.1 (rootHit j r x) (rootHit j r y) := by
@@ -656,7 +575,6 @@ theorem root_link (hv : view (atSlot j (asRoot r)) (half r.1) (half r.2) x =
         (private_q o 1 (l:=r.2.1.toNat) (by cases r.2.1 <;> decide) hh.2.1) ht ho
   · rw [(away hv).2 _ hj] at hx
     exact unchanged (loadAt hx b) (loadAt hy b)
-
 theorem half_link (hv : view (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) x =
     view (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) y) (hh : Realization.HiddenHalf j k a) :
     Links x y a.1 (halfHit j k x) (halfHit j k y) := by
@@ -700,8 +618,6 @@ theorem half_link (hv : view (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.
       exact unchanged ha (loadAt hy b)
   · rw [(away hv).2 _ hj] at hx
     exact unchanged (loadAt hx b) (loadAt hy b)
-
-
 theorem quarter_link {k : Fin 4} (hv : view (atSlot j (asQuarterSite k)) eighth eighth x =
     view (atSlot j (asQuarterSite k)) eighth eighth y) (hh : Realization.HiddenQuarter j k a) :
     Links x y a.1 (quarterHit j k x) (quarterHit j k y) := by
@@ -766,40 +682,29 @@ theorem quarter_link {k : Fin 4} (hv : view (atSlot j (asQuarterSite k)) eighth 
       exact unchanged ha (loadAt hy b)
   · rw [(away hv).2 _ hj] at hx
     exact unchanged (loadAt hx b) (loadAt hy b)
-
 end
-
 /-! ## Rename queries injectively so that higher reads keep their stream indices. -/
-
 section
 abbrev Turns := ℕ → ℕ → ℕ → Equiv.Perm Node
 variable (e : Turns)
-
 def last (k i : ℕ) := e k i (lengthAt k)
-
 def nodeMove (c : NodeCall) : NodeCall :=
   if c.k = 0 then c else
   { c with a := last e (c.k-1) (2*c.i) c.a, b := last e (c.k-1) (2*c.i+1) c.b }
-
 def edgeMove (a : GuardRead) : GuardRead :=
   { a with x := e (2-a.d.val) (2^(a.d.val+1)*a.owner.val+a.i.val) a.st.val a.x }
-
 def move (q : Query) : Query :=
   match nodeFrame q with
   | some c => (nodeMove e c).q
   | none => match guardFrame q with
     | some a => (edgeMove e a).q
     | none => q
-
 theorem ok {c : NodeCall} (hc : c.Ok) : (nodeMove e c).Ok := by
   rw [nodeMove]; split <;> exact hc
-
 theorem move_node {c : NodeCall} (hc : c.Ok) : move e c.q = (nodeMove e c).q := by
   rw [move,PkG.nodeFrame_q hc]
-
 theorem move_edge (a : GuardRead) : move e a.q = (edgeMove e a).q := by
   rw [move,(PkG.guard_apart a).1,guardFrame_q]
-
 theorem move_msg (l : WotsLeaf) (a b : Node) : move e (msgQ l a b) = msgQ l a b := by
   have hn := (PkG.no_circuit (q := msgQ l a b) (by rw [Unsent4.msg_tag]; decide)).2.1
   have hg : guardFrame (msgQ l a b) = none := by
@@ -807,7 +712,6 @@ theorem move_msg (l : WotsLeaf) (a b : Node) : move e (msgQ l a b) = msgQ l a b 
     exact absurd (((PkG.tag_guard g).symm.trans (congrArg queryTag e)).trans
       (Unsent4.msg_tag ..)) (by decide)
   rw [move,hn,hg]
-
 theorem injective : Function.Injective (move e) := by
   let r : Turns := fun k i s => (e k i s).symm
   suffices hh : Function.LeftInverse (move r) (move e) from hh.injective
@@ -825,7 +729,6 @@ theorem injective : Function.Injective (move e) := by
       obtain ⟨_,rfl⟩ := decodeBy_spec hg
       rw [move_edge,move_edge,show edgeMove r (edgeMove e a) = a by simp [edgeMove,r]]
     | none => simp [move,hn,hg]
-
 theorem leaf (v : CircuitVals) (q : Query) : fixedLeaf v (move e q) = fixedLeaf v q := by
   cases hn : nodeFrame q with
   | some c =>
@@ -837,7 +740,6 @@ theorem leaf (v : CircuitVals) (q : Query) : fixedLeaf v (move e q) = fixedLeaf 
       obtain ⟨_,rfl⟩ := decodeBy_spec hg
       simp [move_edge,fixedLeaf,GuardRead.frame_none]
     | none => simp [move,hn,hg]
-
 theorem idx (ks : List Query) (q : Query) :
     (ks.map (move e)).idxOf (move e q) = ks.idxOf q := by
   induction ks with
@@ -846,19 +748,16 @@ theorem idx (ks : List Query) (q : Query) :
     have he : (move e a == move e q) = (a == q) :=
       Bool.eq_iff_iff.mpr (by simp [(injective e).eq_iff])
     simp only [List.map_cons,List.idxOf_cons,he,ih]
-
 theorem off (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks : List Query)
     (q : Query) (hx : pick (wires v p) q = none) (hy : pick (wires v p) (move e q) = none) :
     desk v p f z' (ks.map (move e)) (move e q) = desk v p f z ks q := by
   simp only [desk,hx,hy,Option.map_none,Option.getD_none,Memo.oracle,Memo.answer,leaf,idx]
-
 theorem high_node (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks : List Query)
     (d : NodeCall) (hd : d.Ok) (hk : 3 ≤ d.k) :
     desk v p f z' (ks.map (move e)) (move e d.q) = desk v p f z ks d.q := by
   refine off e v p f z z' ks _ (Upper.separate d hd hk) ?_
   rw [move_node e hd]
   exact Upper.separate _ (ok e hd) (by rw [nodeMove]; split <;> exact hk)
-
 theorem high_msg (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks : List Query)
     (l : WotsLeaf) (a b : Node) :
     desk v p f z' (ks.map (move e)) (msgQ l a b) = desk v p f z ks (msgQ l a b) := by
@@ -870,13 +769,11 @@ theorem high_msg (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks : L
     exact absurd hh (by decide)
   have he := off e v p f z z' ks _ hn (by rw [move_msg]; exact hn)
   rwa [move_msg] at he
-
 def transport (h : Hash) (v : CircuitVals) (p : PosN) : Map where
   node := last e
   key := move e
   domain := fun q => ∀ d : NodeCall, d.Ok → 0 < d.k → q = d.q → Box h (ctx v p) d
   safe := fun _ => True
-
 structure Laws (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify.Item)
     (u u' : Query → Prop) : Prop where
   high : ∀ k i, 3 ≤ k → last e k i = Equiv.refl _
@@ -886,7 +783,6 @@ structure Laws (h g : Hash) (v : CircuitVals) (p : PosN) (sd : List PairedVerify
   ready : Ready h g v p sd u u'
   nodes : ∀ d : NodeCall, d.Ok → 3 ≤ d.k → ans g (move e d.q) = ans h d.q
   messages : ∀ l a b, ans g (msgQ l a b) = ans h (msgQ l a b)
-
 theorem choose_turns (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks : List Query)
     (hr : ∀ ls, Ready (desk v p f z ks) (desk v p f z' ls) v p sd u u') :
     ∃ e, Laws e (desk v p f z ks) (desk v p f z' (ks.map (move e))) v p sd u u' := by
@@ -910,11 +806,8 @@ theorem choose_turns (v : CircuitVals) (p : PosN) (f : Stream) (z z' : Bank) (ks
     dsimp only [e]
     rw [dif_pos ⟨hi,le_rfl⟩]
     exact (perm_spec le_rfl (hr [] k i hi)).choose_spec.2 fun n => (he n).trans (hc n).symm
-
 end
-
 /-! ## Transport guard chains, quarter calls and internal pairs. -/
-
 section
 theorem small_spec {k i : ℕ} (hk : Small p k i) :
     i / 2^(2-k+1) < posU p.val ∧ 2-(2-k) = k := by
@@ -922,13 +815,11 @@ theorem small_spec {k i : ℕ} (hk : Small p k i) :
   have he : K0-k = (2-k+1)+posULog p.val := by omega
   rw [he,pow_add] at hi
   exact ⟨Nat.div_lt_of_lt_mul hi,by omega⟩
-
 theorem finish {k : ℕ} (hk : k < 3) (i : ℕ) (r : Raw) :
     (ctx v p).finish k i r =
       ftsChainSaveM 16 p.val 0 (i/2^(2-k+1)) (2-k) (i%2^(2-k+1)) 0 (chainNodeOf r) := by
   rw [(below_ctx ..).finish]
   interval_cases k <;> rfl
-
 theorem chain_asked (e : Turns) {k i : ℕ} (hi : Small p k i) {q r : Query}
     (ht : ∀ s ≤ lengthAt k, e k i s (path h p k i q s) = path g p k i r s) :
     ∀ n s, s+n ≤ lengthAt k →
@@ -946,26 +837,21 @@ theorem chain_asked (e : Turns) {k i : ℕ} (hi : Small p k i) {q r : Query}
     simp only [ftsChainM,asked_bind,asked_hQuery,evalWithAnswerFn_hQuery,List.singleton_append,
       List.map_cons]
     exact congrArg₂ List.cons hm.symm ih
-
 variable {e : Turns} (L : Laws e h g v p sd u u')
 local notation "F" => transport e h v p
 include L
-
 theorem Laws.tip (i : ℕ) (hi : Small p 0 i) (n : Digit) :
     last e 0 i (PkF.Menu.eighth h C i n) = PkF.Menu.eighth g C i n := by
   have he := L.paths 0 i _ hi le_rfl ((n,0),(0,0))
   rw [final_e,final_e] at he; exact he
-
 theorem Laws.quarter (i : ℕ) (hi : Small p 1 i) (n : QuarterIndex) :
     last e 1 i (PkF.Menu.quarter h C i n) = PkF.Menu.quarter g C i n := by
   have he := L.paths 1 i _ hi le_rfl (n,(0,0))
   rw [final_q,final_q] at he; exact he
-
 omit L in
 theorem child_width {k i : ℕ} (hk : 0 < k) (hle : k ≤ K0)
     (hi : i < 2^(K0-k)) : 2*i+1 < 2^(K0-(k-1)) := by
   rw [show K0-(k-1) = K0-k+1 by omega,pow_succ]; omega
-
 theorem Laws.low {k i : ℕ} (hi : Small p k i) (n : V) :
     (F).Entry h g C k i (ticket h v p k i n) (ticket g v p k i n) := by
   intro _
@@ -999,7 +885,6 @@ theorem Laws.low {k i : ℕ} (hi : Small p k i) (n : V) :
   simp only [Map.nodeAt,asked_bind,asked_hQuery,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,
     finish hi.1,PkF.Reset.Place.finish_save,SignU.Save.save_tape _ _ _ _ _ _ (Nat.zero_le _),List.singleton_append,List.map_cons]
   refine ⟨Prod.ext he.symm he.symm,congrArg₂ List.cons eq.symm ha,fun _ _ => trivial⟩
-
 theorem Laws.join {k i : ℕ} (hk : 0 < k) (hlt : k < K0) (hi : i < 2^(K0-k))
     (a b : Node) : (F).Entry h g C k i ((C).ask k i 0 a b)
       ((C).ask k i 0 (last e (k-1) (2*i) a) (last e (k-1) (2*i+1) b)) := by
@@ -1058,23 +943,18 @@ theorem Laws.join {k i : ℕ} (hk : 0 < k) (hlt : k < K0) (hi : i < 2^(K0-k))
     change (merkleNodeOf (g (move e c.q)),(0:Node)) = Prod.map (last e (k+3) i) (last e (k+3) i)
       (merkleNodeOf (h c.q),0)
     rw [L.high _ _ (by omega),he]; rfl
-
 end
-
 /-! ## Transport the entire search and identify its output and first reads. -/
-
 section
 variable {e : Turns} (L : Laws e h g v p sd u u')
 local notation "F" => transport e h v p
 include L
-
 open PkF.Reset.Place (Width width_ok)
 theorem Laws.respects (k i b : ℕ) (hb : b = 1 ∨ 4 ≤ k) : (F).respects k i b := by
   intro l r
   rcases hb with rfl|hk
   · simp [S2769.agree,Nat.mod_one]
   · simp only [transport,L.high (k-1) _ (by omega),Equiv.refl_apply]
-
 theorem Laws.cover : ∀ t k i, k < K0 → i < 2^(K0-k) → All Width t k i →
     (F).Covers h g C t k i
   | .tip n,k,i,hk,hi,ht => by
@@ -1088,7 +968,6 @@ theorem Laws.cover : ∀ t k i, k < K0 → i < 2^(K0-k) → All Width t k i →
     have hj := child_width (p:=p) hk0 hk.le hi
     exact ⟨L.respects k i b ht.1.2,L.join hk0 hk hi,
       Laws.cover l _ _ (by omega) (by omega) ht.2.1,Laws.cover r _ _ (by omega) hj ht.2.2⟩
-
 theorem Laws.plan :
     evalWithAnswerFn g (treeProg v T) = (evalWithAnswerFn h (treeProg v T)).map ((F).duo K0 0) ∧
     asked g (treeProg v T) = (asked h (treeProg v T)).map (move e) := by
@@ -1120,16 +999,13 @@ theorem Laws.plan :
     unfold ans at hg
     simp only [transport,L.high (K0-1) _ (by omega),Equiv.refl_apply,hq,asked_hQuery,
       List.map_singleton,move_msg,evalWithAnswerFn_hQuery,hg,id,implies_true,and_self]
-
 omit L
 variable {w w' : Plant}
-
 /-- Associate an actual key with its answer from the physical table. -/
 structure Actual (w : Plant) (h : Hash) (v : CircuitVals) (p : PosN) : Prop where
   vals : w.vals = v
   read : ∀ q ∈ logOf w p, ans h q = stream (w.sr (.fts p)) ((logOf w p).idxOf q)
   menu : ∀ d : NodeCall, d.Ok → 0 < d.k → d.q ∈ logOf w p → Box h (ctx v p) d
-
 theorem Given.actual (hx : Given w p v f z) : Actual w (desk v p f z (logOf w p)) v p := by
   refine ⟨hx.vals,fun _ hm => hx.read hm,?_⟩
   intro d hd hk hm
@@ -1137,7 +1013,6 @@ theorem Given.actual (hx : Given w p v f z) : Actual w (desk v p f z (logOf w p)
   have ht := (PkF.HT.Trace.mem_tape (fixedLeaf w.vals) (stream (w.sr T))
     (treeProg w.vals T) [] hm).resolve_left List.not_mem_nil
   exact Upper.AuditLog.boxed hd (hx.real.2.symm ▸ ht)
-
 structure Sync (w w' : Plant) (p : PosN) (sd : List PairedVerify.Item) (u u' : Query → Prop)
     (v : CircuitVals) (h g : Hash) (e : Turns) : Prop where
   left : Actual w h v p
@@ -1146,10 +1021,8 @@ structure Sync (w w' : Plant) (p : PosN) (sd : List PairedVerify.Item) (u u' : Q
   chosen : pairA w'.vals (w'.sr (.fts p)) (.fts p) =
     (pairA w.vals (w.sr (.fts p)) (.fts p)).map ((transport e h v p).duo (posULog p.val+3) 0)
   reads : logOf w' p = (logOf w p).map (move e)
-
 def Aligned (w w' : Plant) (sd : List PairedVerify.Item) (u u' : Query → Prop) :=
   ∀ p, ∃ v h g e, Sync w w' p sd u u' v h g e
-
 theorem align {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} (hb : wide b)
     {x y : Pool (Base b)} (he : x.1 = y.1) (hl : Links x y sd u u') :
     Aligned (play hb x).w (play hb y).w sd u u' := by
@@ -1175,41 +1048,32 @@ theorem align {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} (hb : wide 
   have hh := hy.actual
   rw [hk] at hh
   exact ⟨_,_,_,_,hx.actual,hh,hlaw,hp.trans (ho.trans (congrArg _ hx.real.1)),hk⟩
-
 end
-
 /-! ## Recover the selected inputs and the actual guard predecessors. -/
-
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
-
 def childMap (e : Turns) (k i : ℕ) (a : ℕ × Pair) : ℕ × Pair :=
   if k = 0 then a else (a.1,last e (k-1) (2*i) a.2.1,last e (k-1) (2*i+1) a.2.2)
-
 include S
-
 theorem Sync.selected {k i : ℕ} (hk : k < K0) (hi : i < 2^(K0-k)) :
     w'.selected T k i = (w.selected T k i).map ((F).tree k i) := by
   rw [Plant.selected,chosenA,S.chosen,Plant.selected,chosenA]
   cases pairA w.vals (w.sr T) T with
   | none => rfl
   | some a => exact (F).sub a (K0-k-1) _ _ (by change _ = K0;omega) hi
-
 theorem Sync.any_selected (k i : ℕ) :
     ∃ j, w'.selected T k i = (w.selected T k i).map ((F).tree k j) := by
   rw [Plant.selected,chosenA,S.chosen,Plant.selected,chosenA]
   cases pairA w.vals (w.sr T) T with
   | none => exact ⟨0,rfl⟩
   | some a => exact (F).sub_map a K0 k i
-
 theorem Sync.upper (k i : ℕ) (hk : 3 ≤ k) :
     (w'.selected T k i).map VT.val = (w.selected T k i).map VT.val := by
   obtain ⟨j,hj⟩ := S.any_selected k i
   rw [hj,Option.map_map]
   exact congrArg (fun f => Option.map f _) (funext fun z =>
     ((F).val k j z).trans (by rw [transport]; exact congrArg (· z.val) (S.law.high _ _ hk)))
-
 theorem Sync.nonce (i : ℕ) :
     (w'.input T 0 i).map Prod.fst = (w.input T 0 i).map Prod.fst := by
   obtain ⟨j,hj⟩ := S.any_selected 0 i
@@ -1217,7 +1081,6 @@ theorem Sync.nonce (i : ℕ) :
   cases w.selected T 0 i with
   | none => rfl
   | some z => cases z <;> rfl
-
 theorem Sync.input {k i : ℕ} (hk : k < K0) (hi : i < 2^(K0-k)) :
     w'.input T k i = (w.input T k i).map (childMap e k i) := by
   rw [Plant.input,Plant.input,S.selected hk hi,S.left.vals,S.right.vals]
@@ -1235,17 +1098,13 @@ theorem Sync.input {k i : ℕ} (hk : k < K0) (hi : i < 2^(K0-k)) :
       | up =>
         simp only [Option.map_some,Option.bind_some,Map.tree,madeOf,childMap,if_neg hz,Map.val]
         rfl
-
 omit S
-
 theorem Actual.hash (A : Actual w h v p) {q : Query} (hm : q ∈ logOf w p) :
     ans (w.searchHash T) q = ans h q := by
   rw [A.read _ hm]
   simp only [ans,Plant.searchHash,Memo.oracle,Memo.answer,Memo.callsOf_fresh hm,Option.getD_none]
   rfl
-
 variable {k i n : ℕ} {l r : Node}
-
 theorem selected_node (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
     NodeCall.Ok ⟨T,k,i,n,l,r⟩ ∧ (k = 0 → n < 3 ∧ (l,r) = (ctxOf w.vals T).lv 0 i) ∧
       (k ≠ 0 → n = 0) := by
@@ -1273,7 +1132,6 @@ theorem selected_node (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
       have hn : n = 0 := (Prod.mk.inj (Option.some.inj hh)).1.symm
       subst n
       exact ⟨⟨⟨by change 2 < K0;omega,hi⟩,STree.nCap_pos _,fun _ => rfl⟩,by simp,fun _ => rfl⟩
-
 theorem input_read (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
     (T).ask k i n l r ∈ logOf w p := by
   have hc := (selected_node hi ha).1
@@ -1281,7 +1139,6 @@ theorem input_read (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
   exact PkF.Menu.recorded_mem (PkF.Menu.logged (by omega) hi.2 ha _ (List.mem_append_left _ List.mem_cons_self))
     (by rw [fixedLeaf,show Red.frame ((T).ask k i n l r) = none from PkG.frame_node hc])
     (PkG.tag_node ⟨T,k,i,n,l,r⟩)
-
 theorem Actual.line (A : Actual w h v p) (hi : Small p k i)
     (ha : w.input T k i = some (n,l,r)) (s : ℕ) (hs : s ≤ lengthAt k) :
     path (w.searchHash T) p k i ((T).ask k i n l r) s =
@@ -1305,9 +1162,7 @@ theorem Actual.line (A : Actual w h v p) (hi : Small p k i)
     rw [(below_ctx ..).finish] at he
     rw [he,SignU.Save.save_tape _ _ _ _ _ _ (Nat.zero_le _)]
     exact PkF.Reset.Place.chain_mem _ _ _ _ _ _ s _ hs
-
 include S
-
 theorem Sync.ticket (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
     ∃ j, (T).ask k i n l r = ticket h v p k i j ∧
       (let b := childMap e k i (n,l,r)
@@ -1349,19 +1204,14 @@ theorem Sync.ticket (hi : Small p k i) (ha : w.input T k i = some (n,l,r)) :
     simp only [Rename.ticket,childMap,if_neg (by decide : (2:ℕ) ≠ 0),if_neg (by decide : (2:ℕ) ≠ 1),
       hb.ask _ (show 2 < K0 by omega),show 2-1=1 from rfl,h1,h2]
     exact ⟨rfl,rfl⟩
-
 end
-
 /-! ## A disclosed path has the same values. This fixes signatures and message words. -/
-
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
-
 def steps (w : Plant) (p : PosN) (k i s : ℕ) :=
   (w.input (.fts p) k i).map fun a =>
     path (w.searchHash (.fts p)) p k i ((STree.fts p).ask k i a.1 a.2.1 a.2.2) s
-
 theorem steps_eq (w : Plant) (p : PosN) (o d i s : ℕ) (hd : d < 3) (hi : i < 2^(d+1)) :
     steps w p (2-d) (2^(d+1)*o+i) s = w.guardAt p o d i s := by
   let m := 2^(d+1)
@@ -1370,7 +1220,6 @@ theorem steps_eq (w : Plant) (p : PosN) (o d i s : ℕ) (hd : d < 3) (hi : i < 2
   unfold m at he hm
   unfold steps path Plant.guardAt Plant.start
   simp only [show 2-(2-d) = d by omega,he,hm,Option.map_map,Function.comp_def]
-
 theorem map_match {α β : Type} {x y : Option α} {t : α → α} {l r : α → β}
     (hy : y = x.map t) (he : ∀ a, x = some a → r (t a) = l a) :
     y.map r = x.map l := by
@@ -1379,7 +1228,6 @@ theorem map_match {α β : Type} {x y : Option α} {t : α → α} {l r : α →
   | none => rfl
   | some a => exact congrArg some (he a rfl)
 include S
-
 theorem Sync.steps {k i s : ℕ} (hi : Small p k i) (hs : s ≤ lengthAt k)
     (hv : ¬ Hidden sd p k i) : Rename.steps w' p k i s = Rename.steps w p k i s := by
   have hk := hi.1
@@ -1396,7 +1244,6 @@ theorem Sync.steps {k i s : ℕ} (hi : Small p k i) (hs : s ≤ lengthAt k)
     ((along (q:=Rename.ticket h v p k i j) (r:=Rename.ticket g v p k i j) hs
       (S.law.ready k i hi).guards (hc j)).symm.trans
       ((congrArg (fun z => path h p k i z s) hj.symm).trans (S.left.line hi ha _ hs).symm)))
-
 theorem Sync.view : FView sd p w w' := by
   refine ⟨S.upper,S.nonce,?_⟩
   intro o d i s ho hd hi hs he
@@ -1413,10 +1260,8 @@ theorem Sync.view : FView sd p w w' := by
   apply S.steps hj (by rw [lengthAt,eq];exact hs)
   rw [Hidden,lengthAt,eq,show 2^(d+1) = m from rfl,hm,hh]
   exact fun hn => hn (CodeW.View.EdgeK.later hs he)
-
 theorem Sync.mem (q : Query) : move e q ∈ logOf w' p ↔ q ∈ logOf w p := by
   rw [S.reads]; exact List.mem_map_of_injective (injective e)
-
 theorem Sync.read (q : Query) (hf : move e q = q) (he : ans g q = ans h q) :
     w'.readAt T q = w.readAt T q := by
   have hh := S.mem q
@@ -1426,24 +1271,19 @@ theorem Sync.read (q : Query) (hf : move e q = q) (he : ans g q = ans h q) :
   by_cases hm : q ∈ logOf w p
   · rw [if_pos (hh.mpr hm),if_pos hm,← S.left.read _ hm,← S.right.read _ (hh.mpr hm),he]
   · rw [if_neg (mt hh.mp hm),if_neg hm]
-
 theorem Sync.offer (f : WotsLeaf) (l r : Node) :
     w'.readAt T (msgQ f l r) = w.readAt T (msgQ f l r) :=
   S.read _ (move_msg ..) (S.law.messages ..)
-
 theorem Sync.top : topA w'.vals (w'.sr T) T = topA w.vals (w.sr T) T := by
   rw [PkG.top_values,PkG.top_values]
   dsimp only
   have hi : 3 ≤ posULog p.val+2 := by unfold posULog; omega
   rw [S.upper _ _ hi,S.upper _ _ hi]
-
 omit S
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {x y : Pool (Base b)}
-
 variable (A : Aligned (play hb x).w (play hb y).w sd u u') (H : Same hb x y)
 include A
-
 theorem Aligned.fts {d : PairedVerify.Item} (hd : d ∈ sd) : ftsOut (play hb y).w d = ftsOut (play hb x).w d := by
   obtain ⟨_,_,_,_,S⟩ := A (posFin d.pos)
   have hv := S.view
@@ -1478,7 +1318,6 @@ theorem Aligned.fts {d : PairedVerify.Item} (hd : d ∈ sd) : ftsOut (play hb y)
       ((play hb x).w.selected (.fts (posFin d.pos)) (j+3) i).map VT.val :=
     fun _ _ => hv.1 _ _ (by omega)
   simp only [ftsOut,ev,hv.2.1,he,funext fun r => funext (ee r)]
-
 include H
 theorem Aligned.msg (t : STree) (l : WotsLeaf) (a c : Node) :
     (play hb y).w.readAt t (msgQ l a c) = (play hb x).w.readAt t (msgQ l a c) := by
@@ -1487,7 +1326,6 @@ theorem Aligned.msg (t : STree) (l : WotsLeaf) (a c : Node) :
   | fts p =>
     obtain ⟨_,_,_,_,S⟩ := A p
     exact S.offer l a c
-
 theorem Aligned.words : (play hb x).words = (play hb y).words := by
   funext l
   have ht : topA (play hb y).w.vals ((play hb y).w.sr l.sub) l.sub = topA (play hb x).w.vals ((play hb x).w.sr l.sub) l.sub := by
@@ -1498,11 +1336,8 @@ theorem Aligned.words : (play hb x).words = (play hb y).words := by
       exact S.top
   rw [Realization.Inputs.words,Realization.Inputs.words,wordsOf,wordsOf,PkG.word_read,PkG.word_read,ht]
   simp only [A.msg H]
-
 end
-
 /-! ## An opened eighth read is canonical and its endpoint is disclosed. -/
-
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
@@ -1520,7 +1355,6 @@ theorem tip_call {d : NodeCall} (hd : d.Ok) (hk : d.k = 0)
         | tip t => exact ⟨t,PkACD.nodeCall_inj hd (t.ok _) he⟩
       · exact ih hm
   exact hh (PkF.replay (v:=w.vals) (u:=w.vals) (fun _ _ _ _ => rfl) _ _).2.1 hm
-
 variable {ds : List PairedVerify.Item} {sw : Words}
 theorem see_tip {i : ℕ} (hi : i < 2^(K0-0)) (hd : ds ⊆ sd)
     (ho : LowOpen ds sw T 0 i) : ¬ Hidden sd p 0 i := by
@@ -1529,7 +1363,6 @@ theorem see_tip {i : ℕ} (hi : i < 2^(K0-0)) (hd : ds ⊆ sd)
   have hv := CodeW.View.edgeK_up (s := 8) (d := 2) (by decide)
     ((PkE.disclosed_edgeEnd ..).mp hl.1) ((PkE.disclosed_edgeEnd ..).mp hl.2)
   exact fun hn => hn (CodeW.View.EdgeK.mono (PkE.hist_mono (fun _ h => hd h) p.val) hv)
-
 include S
 theorem Sync.tip_raw {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : d.k = 0)
     (hm : d.q ∈ logOf w p) (hd : ds ⊆ sd) (ho : LowOpen ds sw T 0 d.i) :
@@ -1543,22 +1376,16 @@ theorem Sync.tip_raw {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : d.k = 0)
   rw [S.left.vals]
   simp only [Rename.ticket,↓reduceIte,(below_ctx ..).lv,(below_ctx ..).ask _ (show 0 < posULog a.val+3 by omega)] at he'
   exact he'
-
 end
-
 /-! ## On a root read outside both products, neither child can have changed. -/
-
 section
 variable {e : Turns} {w w' : Plant} (S : Sync w w' p sd u u' v h g e)
 local notation "F" => transport e h v p
 variable {ds : List PairedVerify.Item} {sw : Words} {k i n : ℕ} {a b : Node}
-
 def visit (w : Plant) (ds : List PairedVerify.Item) (sw : Words) (d : NodeCall) :=
   openRead w d.t d.q (¬ EarlyNode ds sw d w)
-
 theorem unseen {d : NodeCall} (hn : d.q ∉ callsOf w.vals (w.sr d.t) d.t) :
     visit w ds sw d = none := by simp [visit,openRead,Plant.readAt,hn]
-
 include S
 theorem Sync.tip {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : d.k = 0)
     (hd : ds ⊆ sd) (sw : Words) : visit w' ds sw d = visit w ds sw d := by
@@ -1574,7 +1401,6 @@ theorem Sync.tip {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : d.k = 0)
     · simp [visit,openRead,EarlyNode,ht,hk,hr,hh,ho]
   · exact (unseen (d:=d) (by rw [ht];exact mt hm.mp hr)).trans
       (unseen (by rw [ht];exact hr)).symm
-
 theorem Sync.frozen_child (hi : Small p 2 k) (hk : k/2 = i)
     (hm : Box h C ⟨T,3,i,0,a,b⟩ ∨ Box g C ⟨T,3,i,0,a,b⟩)
     (hu : ¬ u ((T).ask 3 i 0 a b)) (hu' : ¬ u' ((T).ask 3 i 0 a b)) :
@@ -1585,7 +1411,6 @@ theorem Sync.frozen_child (hi : Small p 2 k) (hk : k/2 = i)
   have he := hn.2.2.2 rfl
   rw [hk] at he
   exact hm.elim (fun h => hu (he.1 _ _ h)) (fun h => hu' (he.2 _ _ h))
-
 omit S in
 theorem early_at {d : NodeCall} (ht : d.t = T) (hk : 3 ≤ d.k)
     (hm : d.q ∈ logOf w' p ↔ d.q ∈ logOf w p)
@@ -1599,7 +1424,6 @@ theorem early_at {d : NodeCall} (ht : d.t = T) (hk : 3 ≤ d.k)
   | 0 | 1 | 2 => omega
   | 3 => simp only [EarlyNode,hm,hh]
   | _+4 => simp only [EarlyNode,hm]
-
 omit S in
 theorem visit_eq {d : NodeCall} (ht : d.t = T)
     (hh : EarlyNode ds sw d w' = EarlyNode ds sw d w)
@@ -1610,7 +1434,6 @@ theorem visit_eq {d : NodeCall} (ht : d.t = T)
   split
   · exact he
   · rfl
-
 theorem Sync.children {k i : ℕ} (hi : (T).HasNode k i) (hz : k ≠ 0)
     (hl : last e (k-1) (2*i) = Equiv.refl _) (hr : last e (k-1) (2*i+1) = Equiv.refl _) :
     w'.input T k i = w.input T k i := by
@@ -1618,7 +1441,6 @@ theorem Sync.children {k i : ℕ} (hi : (T).HasNode k i) (hz : k ≠ 0)
     funext a
     simp [childMap,hz,hl,hr]
   exact (S.input hi.1 hi.2).trans (by rw [hid,Option.map_id,id_eq])
-
 theorem Sync.branch {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : 3 ≤ d.k)
     (hl : last e (d.k-1) (2*d.i) = Equiv.refl _)
     (hr : last e (d.k-1) (2*d.i+1) = Equiv.refl _) (ds : List PairedVerify.Item) (sw : Words) :
@@ -1632,7 +1454,6 @@ theorem Sync.branch {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hk : 3 ≤ d.k)
   have hi := hc.1
   rw [ht] at hi
   exact visit_eq ht (early_at ht hk hm (S.children hi hz hl hr)) (S.read _ hf he)
-
 theorem Sync.node {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hd : ds ⊆ sd)
     (hn : ¬ Upper.AuditLog.SharedAt w.vals d.q) (hu : ¬ u d.q) (hu' : ¬ u' d.q) (sw : Words) :
     visit w' ds sw d = visit w ds sw d := by
@@ -1657,17 +1478,13 @@ theorem Sync.node {d : NodeCall} (hc : d.Ok) (ht : d.t = T) (hd : ds ⊆ sd)
   | k+4 =>
     exact S.branch hc rfl (by change 3 ≤ k+4;omega)
       (S.law.high _ _ (by change 3 ≤ k+4-1;omega)) (S.law.high _ _ (by change 3 ≤ k+4-1;omega)) ds sw
-
 end
-
 /-! ## Compare every opening by its decoded frame. -/
-
 section
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q} {hb : wide b}
   {x y : Pool (Base b)}
 variable (A : Aligned (play hb x).w (play hb y).w sd u u') (H : Same hb x y)
 include A H
-
 theorem Aligned.node {d : NodeCall} (hc : d.Ok) {ds : List PairedVerify.Item} (hd : ds ⊆ sd)
     (hn : ¬ Upper.AuditLog.SharedAt (play hb x).w.vals d.q) (hu : ¬ u d.q) (hu' : ¬ u' d.q) (sw : Words) :
     visit (play hb y).w ds sw d = visit (play hb x).w ds sw d := by
@@ -1676,7 +1493,6 @@ theorem Aligned.node {d : NodeCall} (hc : d.Ok) {ds : List PairedVerify.Item} (h
     obtain ⟨_,_,_,_,S⟩ := A p
     exact S.node hc ht hd hn hu hu' sw
   | ht => simp only [visit,openRead,Plant.readAt,EarlyNode,ht,H.vals,H.ht]
-
 theorem Aligned.opens {ds : List PairedVerify.Item} (hd : ds ⊆ sd) (hu : ¬ u q) (hu' : ¬ u' q)
     (hn : ¬ Upper.AuditLog.SharedAt (play hb x).w.vals q) (sw : Words) :
     openAns (play hb y).w (play hb y).raw ds sw q =
@@ -1703,18 +1519,14 @@ theorem Aligned.opens {ds : List PairedVerify.Item} (hd : ds ⊆ sd) (hu : ¬ u 
     have hn' : ¬ Upper.AuditLog.SharedAt (play hb y).w.vals g.q := H.vals ▸ hn
     simp only [openRead,Upper.MatchBit.no_guard hn,Upper.MatchBit.no_guard hn',ite_self]
   · rfl
-
 end
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal.Rename
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
 open ShrincsGolf ShrincsGolfCandidate.S2769
 open Realization (Bounds Base)
 open Rename
 variable {adv : Adversary Sizes69} {Q : ℕ} {b : Bounds adv Q}
-
 /-- The first history suffices because every requested disclosure belongs
 to both histories. The equality of openings holds for any common word table. -/
 theorem search_of_links (hb : wide b) {x y : Pool (Base b)} {a c : Check}
@@ -1725,22 +1537,17 @@ theorem search_of_links (hb : wide b) {x y : Pool (Base b)} {a c : Check}
   refine ⟨A.words H,fun _ hd _ => (A.fts hd).symm,?_⟩
   intro ds hd _ q hu hu' hn sw _
   exact (A.opens H hd hu hu' (fun ⟨i,hi,hs⟩ => hn i hi hs) sw).symm
-
 /-- Replay after changing the two private sides of a root. -/
 theorem root_replay (hb : wide b) : ∀ j r, replay hb (atSlot j (asRoot r)) (half r.1) (half r.2)
     (Realization.address j 0 0) (Realization.HiddenRoot j r) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (root_link hv ha)
-
 /-- Replay after changing the private quarters of one half. -/
 theorem half_replay (hb : wide b) : ∀ j k, replay hb (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2)
     (Realization.address j 1 k.1.val) (Realization.HiddenHalf j k) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (half_link hv ha)
-
 /-- Replay after changing the private eighths of one quarter. -/
 theorem quarter_replay (hb : wide b) : ∀ j k, replay hb (atSlot j (asQuarterSite k)) eighth eighth
     (Realization.address j 2 k.val) (Realization.HiddenQuarter j k) :=
   fun _ _ _ _ hv _ _ ha _ => search_of_links hb (away hv).1 (quarter_link hv ha)
-
 theorem replay_law (hb : wide b) : Replay hb := ⟨root_replay hb,half_replay hb,quarter_replay hb⟩
-
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal

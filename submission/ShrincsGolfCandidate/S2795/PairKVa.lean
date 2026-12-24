@@ -3,14 +3,12 @@ import ShrincsGolfCandidate.S2795.PairEF
 import ShrincsGolfCandidate.S2795.PairKTb
 import ShrincsGolfCandidate.S2795.PairKSb
 set_option debug.skipKernelTC true
-
 set_option Elab.async false
 namespace P512G
 set_option maxRecDepth 1000000
 clit PR := PRg
 theorem PR_eq : PRg = PR := e3_eq _ _ (by decide +kernel)
 def DL1 := DLg 8 PR R11
-
 set_option exponentiation.threshold 1000000
 def WuS4 := wX 4 1229 1024
 def uS4 := gnS 8 29 28 255 B560 P64 Q40 WuS4 4 1 DL1
@@ -19,7 +17,6 @@ def uS2 := gnS 8 29 28 255 B560 P64 Q40 WuS2 2 2 DL1
 def WuS1 := wX 1 1229 1024
 def uS1 := gnS 8 29 28 255 B560 P64 Q40 WuS1 1 3 DL1
 end P512G
-
 namespace P512G
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
@@ -32,7 +29,6 @@ def uS9 := gnS 8 29 28 255 B560 P64 Q40 WuS9 9 0 DL1
 def WuS8 := wY 1024 1058
 def uS8 := gnS 8 29 28 255 B560 P64 Q40 WuS8 8 0 DL1
 end P512G
-
 namespace P512G
 set_option linter.unusedVariables false
 set_option maxRecDepth 100000
@@ -72,7 +68,6 @@ theorem ixF_ok (f : Fm0) : (f.t = 1233 / 1024 → f.v = 1058 / 1024 → ixF f = 
   unfold ixF
   refine ⟨fun a b => ?_, fun a b => ?_, fun a b => ?_, fun a b => ?_, fun a b => ?_⟩ <;> rw [a, b] <;> norm_num
 end P512G
-
 namespace P512V
 open Finset P512S P512P P512K
 /-! ### Rows and classes of leaves -/
@@ -83,7 +78,6 @@ def Rw2 (m : ℕ) (R : T2) (K : Tb4) : Prop := ∀ a b, a + b ≤ 28 → ∃ f :
 /-- `A` lists one literal for each class of the leaves `Cl`, with the size of the class. `R`: what a literal has to do with its table. -/
 def Gd {α : Type} (R : α → Tb3 → Prop) (Cl : Finset L16) (F : L16 → Tb3) (A : List (ℕ × α)) : Prop :=
   ∃ Ks : List (ℕ × Tb3), (∀ G : Tb3 → ℚ, ∑ e ∈ Cl, G (F e) = (Ks.map fun t => (t.1 : ℚ) * G t.2).sum) ∧ List.Forall₂ (fun t k => t.1 = k.1 ∧ R t.2 k.2) A Ks
-
 /-! ### The tables `V0` to `V4` that round 1 hands on -/
 def KR (A : Ls0) (i : ℕ) : Tb3 := fun a b y => (rd3 (P512G.get [] A.K i) a b y : ℚ) / 2 ^ 40
 /-- Its form, with the factor 2 of relation D. -/

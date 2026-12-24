@@ -8,7 +8,6 @@ namespace P512E
 open Finset
 open P512S (scQ)
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 nth mp)
-
 /-- The start sums of 16, 32 and 64 first owners against `h`, `h'`, `h''` (scale `2 ^ E`); a path is heavy if its score is below `t`, `t'`, `t''`. -/
 noncomputable def cmp (μ : Mo2) (q t t' t'' h h' h'' : ℕ) (R : List (List (List ℕ))) : ℕ :=
   force (Nat.pow 16 q) fun d => force (Nat.pow 32 q) fun e => cond (Nat.ble μ.p 0)
@@ -18,7 +17,6 @@ noncomputable def cmp (μ : Mo2) (q t t' t'' h h' h'' : ℕ) (R : List (List (Li
 noncomputable def pf (n w : ℕ) (l : List ℕ) : List ℕ := tb n fun i => Nat.add (nth 0 l (Nat.mul 2 i)) (Nat.shiftLeft (nth 0 l (Nat.succ (Nat.mul 2 i))) w)
 noncomputable def pb (w : ℕ) (l : List ℕ) : ℕ := force1 (pf 16 w l) fun l => force1 (pf 8 (Nat.mul w 2) l) fun l => force1 (pf 4 (Nat.mul w 4) l) fun l => force1 (pf 2 (Nat.mul w 8) l) fun l => nth 0 (pf 1 (Nat.mul w 16) l) 0
 noncomputable def pk3b (q w : ℕ) (l : List (List (List ℕ))) : ℕ := pb (Nat.mul (Nat.mul w (Nat.succ q)) (Nat.succ q)) (mp (fun r => pb (Nat.mul w (Nat.succ q)) (mp (pb w) r)) l)
-
 /-- Scores counted by moment `p + 1`: heavy for `p = 0`, light for `p = 1`. -/
 def Pm (p t z : ℕ) : Prop := if p = 0 then z < t else t ≤ z
 /-- **One load, one moment**: the three model bounds. -/
@@ -32,7 +30,6 @@ theorem dv {f h ng q E : ℕ} (hn : 0 < ng) (hf : f ≤ h * ng ^ q) : (f : ℚ) 
   rw [← div_div]
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   rw [div_le_iff₀ (by positivity)]; exact_mod_cast hf
-
 /-- From the table after round 1. -/
 theorem ld1 {μ : Mo2} (H : MOK μ) {q t t' t'' h h' h'' : ℕ} (hq : q ≤ 28) (ht : t ≤ 50 ∧ t' ≤ 50 ∧ t'' ≤ 50) {V P N : List (List (List ℕ))} (hV : At1 μ q V) (hO : O0 (μ.p + 1) μ.W 0 = P ∧ O0 (μ.p + 1) μ.W 1 = N)
     (c : run0 μ.p μ.W μ.Pw 50 q P N V (cmp μ q t t' t'' h h' h'') = 1) : Ld μ q t t' t'' h h' h'' := by

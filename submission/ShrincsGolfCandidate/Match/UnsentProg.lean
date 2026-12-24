@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.SearchUP
 set_option debug.skipKernelTC true
-
 /-!
 # The search of trees 0 to 2 and F: program and scheme (`UnsentProg.lean`)
 
@@ -16,22 +15,16 @@ set_option debug.skipKernelTC true
 
 `Rel`, `next_sm`, `fill_sm`: one step of both first phases. The scheme stops at the first twin; the program goes on, and the twin stays in its lists (`twins_next`).
 -/
-
 namespace ShrincsGolfCandidate.S2769.SearchP
-
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.Match (disc lt_tauH)
-
 attribute [local irreducible] merkleNodeOf
-
 section
 variable (h : Hash) (c : Ctx)
-
 /-! ### A twin stays -/
-
 theorem twins_fill {b : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} (hl : ∀ s, s.twins = true → (evalWithAnswerFn h (nl s)).2.twins = true)
     (hr : ∀ s, s.twins = true → (evalWithAnswerFn h (nr s)).2.twins = true) : ∀ (fuel : Nat) (H : HalfP), (H.l.twins || H.r.twins) = true →
       ((evalWithAnswerFn h (fillP b nl nr fuel H)).2.l.twins || (evalWithAnswerFn h (fillP b nl nr fuel H)).2.r.twins) = true
@@ -56,10 +49,8 @@ theorem twins_fill {b : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)}
       cases ok
       · exact e'
       · exact twins_fill hl hr fuel _ e'
-
 theorem dup_app {es : List PEnt} {e : PEnt} (hn : ¬ (es.map PEnt.v).Nodup) : ¬ ((es ++ [e]).map PEnt.v).Nodup := fun g =>
   hn (g.sublist (by rw [List.map_append]; exact List.sublist_append_left _ _))
-
 theorem twins_next : ∀ t k i s, s.twins = true → (evalWithAnswerFn h (nextP c t k i s)).2.twins = true
   | .tip r, k, i, .tip es, e => by
     rw [nextP]
@@ -92,9 +83,7 @@ theorem twins_next : ∀ t k i s, s.twins = true → (evalWithAnswerFn h (nextP 
       exact key _ dup_app _ _
   | .tip _, _, _, .join .., e => e
   | .join .., _, _, .tip _, e => e
-
 /-! ### One step of both first phases -/
-
 theorem inv_clean : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → s.clean = true
   | .tip _, _, _, _, .tip _, e => by simpa [St.clean] using e.2.2
   | .join .., _, _, _, .join .., e => by
@@ -106,14 +95,12 @@ theorem inv_clean : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → s
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
 theorem inv_lone {t : Tr} {k i m : Nat} {s : St} (e : Inv h c t k i m s) : (stP h c t k i m).twins = false := (twins_iff h c t k i m).2 (inv_ok h c e).2
-
 /-- The scheme's step `y` with calls `LM`, the program's step `z` with calls `LP`: both go on, or the scheme has met a twin, or both lists end. -/
 def Rel (t : Tr) (k i : Nat) (LM : List Query) (y : Option VT × St) (LP : List Query) (z : Bool × PSt) : Prop :=
   (y.1.isSome = true ∧ LM = LP) ∨ (y.1 = none ∧ y.2.clean = false ∧ z.2.twins = true ∧ LM <+: LP ∧ ¬ Nt h c t k i) ∨
     (y.1 = none ∧ y.2.clean = true ∧ z.2.twins = false ∧ z.1 = false ∧ LM = LP)
 def Sm (t : Tr) (k i : Nat) (nx : St → OracleComp HashSpec (Option VT × St)) (np : PSt → OracleComp HashSpec (Bool × PSt)) : Prop := ∀ m s, Inv h c t k i m s →
   Rel h c t k i (asked h (nx s)) (evalWithAnswerFn h (nx s)) (asked h (np (stP h c t k i m))) (evalWithAnswerFn h (np (stP h c t k i m)))
-
 /-- The same for a fill. -/
 def RelH (tl tr : Tr) (k i : Nat) (LM : List Query) (y : Bool × Half) (LP : List Query) (z : Bool × HalfP) : Prop :=
   (y.1 = true ∧ LM = LP) ∨
@@ -121,7 +108,6 @@ def RelH (tl tr : Tr) (k i : Nat) (LM : List Query) (y : Bool × Half) (LP : Lis
   (y.1 = false ∧ (y.2.l.clean && y.2.r.clean) = true ∧ (z.2.l.twins || z.2.r.twins) = false ∧ z.1 = false ∧ LM = LP ∧
     y.2.xs.map VT.val = (XL h c tl k i).take ((z.2.s + 1) / 2) ∧ y.2.ys.map VT.val = (XR h c tr k i).take (z.2.s / 2) ∧
     (z.2.s + 1) / 2 ≤ (XL h c tl k i).length ∧ z.2.s / 2 ≤ (XR h c tr k i).length)
-
 theorem hf_left {b : Nat} {tl tr : Tr} {k i m s : Nat} (hp : s % 2 = 0) (hd : (dt h c b tl tr k i s).length = m) :
     (⟨stP h c tl (k - 1) (2 * i) ((s + 1) / 2 + 1), (hf h c b tl tr k i m s).r, (hf h c b tl tr k i m s).s + 1,
       newP b (stP h c tl (k - 1) (2 * i) ((s + 1) / 2 + 1)).es (hf h c b tl tr k i m s).r.es (hf h c b tl tr k i m s).s⟩ : HalfP) = hf h c b tl tr k i m (s + 1) := by
@@ -140,7 +126,6 @@ theorem hf_right {b : Nat} {tl tr : Tr} {k i m s : Nat} (hp : ¬ s % 2 = 0) (hd 
   simp only [hf, HalfP.mk.injEq]
   refine ⟨by rw [e2], by rw [e3], trivial, ?_⟩
   rw [dt, dn, ← hd, List.drop_left]
-
 theorem fill_sm {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} {pl pr : PSt → OracleComp HashSpec (Bool × PSt)}
     (hl : Nx h c tl (k - 1) (2 * i) nl) (hr : Nx h c tr (k - 1) (2 * i + 1) nr) (hl' : NxP h c tl (k - 1) (2 * i) pl) (hr' : NxP h c tr (k - 1) (2 * i + 1) pr)
     (sl : Sm h c tl (k - 1) (2 * i) nl pl) (sr : Sm h c tr (k - 1) (2 * i + 1) nr pr) (tl' : ∀ s, s.twins = true → (evalWithAnswerFn h (pl s)).2.twins = true)
@@ -263,7 +248,6 @@ theorem fill_sm {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp Ha
           refine .inr (.inr ⟨rfl, ?_, ?_, rfl, rfl, e.xs, e.ys, e.lx, e.ly⟩)
           · change (H.l.clean && r'.clean) = true; rw [show r'.clean = true from a2, cl]; rfl
           · change ((hf h c b tl tr k i m s).l.twins || r2.twins) = false; rw [show r2.twins = false from a3, wl]; rfl
-
 /-- Both fills find the same half-step, and the waiting pairs are the same. -/
 theorem fill_both {b : Nat} {tl tr : Tr} {k i m s fuel : Nat} {H : Half} (e : Flt h c b tl tr k i m s H) (hs : ∀ s' < s, (dt h c b tl tr k i s').length ≤ m)
     (hfu : tl.cap + tr.cap ≤ fuel + s)
@@ -290,7 +274,6 @@ theorem fill_both {b : Nat} {tl tr : Tr} {k i m s fuel : Nat} {H : Half} (e : Fl
   · rw [z1, show S' = S from z5.symm.trans t3]
   · rw [t3] at z7
     exact absurd ⟨t2.trans (prefix_dI _ _ _ t1).length_le, kl, kr⟩ z7
-
 /-- The waiting pairs, by index. -/
 theorem wait_eq {b : Nat} {tl tr : Tr} {k i m S : Nat} {H : Half} (f : Flt h c b tl tr k i m S H) :
     H.q = (hf h c b tl tr k i m S).q.map fun p => ((hf h c b tl tr k i m S).l.pick p.1, (hf h c b tl tr k i m S).r.pick p.2) := by
@@ -321,7 +304,6 @@ theorem wait_eq {b : Nat} {tl tr : Tr} {k i m S : Nat} {H : Half} (f : Flt h c b
     rw [pick_val]; exact hv.1.trans (at_stP h c _ _ _ b1).symm
   · refine alone_uniq h c (Inv.alone h c f.r (f.gy _ pm.2)) (Inv.alone h c f.r (pick_mk h c kr b3)) ?_
     rw [pick_val]; exact hv.2.trans (at_stP h c _ _ _ b3).symm
-
 theorem next_sm : ∀ t k i, Sm h c t k i (nextM c t k i) (nextP c t k i)
   | .tip r, k, i, m, .tip seen, e => by
     have e0 := e
@@ -479,25 +461,19 @@ theorem next_sm : ∀ t k i, Sm h c t k i (nextM c t k i) (nextP c t k i)
       · have a3 : (l2.twins || r2.twins) = false := a3
         change (!decide (((EI h c (.join b n tl tr) k i).take m).map PEnt.v).Nodup || l2.twins || r2.twins) = false
         rw [Bool.or_assoc, a3, decide_eq_true (not_not.1 wes)]; rfl
-
 /-! ### Offers -/
-
 end
-
 /-- `offP` for chosen nodes. -/
 def offM (c : Ctx) (A : Judge) (k : Nat) : List (VT × VT) → Nat → Nat → OracleComp HashSpec (Option ((VT × VT) × BitVec 256) ⊕ (Nat × Nat))
   | [], n, j => pure (.inr (n, j))
   | p :: ps, n, j => do
     let a ← hQuery (c.ask k 0 0 p.1.val p.2.val)
     if A a then pure (.inl (some (p, a))) else if A.stop j a || n == 1 then pure (.inl none) else offM c A k ps (n - 1) (A.left j a)
-
 section
 variable {c : Ctx} {A : Judge} {rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))} {b : Nat} {tl tr : Tr} {k : Nat}
-
 theorem fillM_wait {nl nr : St → OracleComp HashSpec (Option VT × St)} {H : Half} (h : H.q ≠ []) (fuel : Nat) : fillM b nl nr fuel H = pure (true, H) := by
   have e : H.q.isEmpty = false := by simpa using h
   cases fuel <;> simp [fillM, e]
-
 theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
     tryM c A rest b tl tr k n j { H with q := q } = (offM c A k q n j >>= fun
       | .inl o => pure (o.map Prod.fst)
@@ -514,7 +490,6 @@ theorem tryM_off (H : Half) : ∀ (q : List (VT × VT)) (n j : Nat), 1 ≤ n →
       · cases n with
         | zero => simp [h1, h2, tryM]
         | succ n => simp only [h1, h2]; simpa using tryM_off H q (n + 1) (A.left j a) (by omega)
-
 theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     offM c A k (ps.map fun p => (l.pick p.1, r.pick p.2)) n j = (offP c A k l r ps n j >>= fun
       | .inl o => pure (.inl (o.map fun x => ((l.pick x.1.1, r.pick x.1.2), x.2)))
@@ -528,7 +503,6 @@ theorem offM_offP (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat),
     · by_cases h2 : (A.stop j a || n == 1) = true
       · simp only [h1, h2]; simp
       · simp only [h1, h2]; simpa using offM_offP l r ps (n - 1) (A.left j a)
-
 /-- The offers of a round. -/
 theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (hn : 1 ≤ n) (hq : H.q = ps.map fun p => (l.pick p.1, r.pick p.2)) :
     tryM c A rest b tl tr k n j H = (offP c A k l r ps n j >>= fun
@@ -538,7 +512,6 @@ theorem tryM_offP (H : Half) (l r : PSt) (ps : List (Nat × Nat)) (n j : Nat) (h
   rw [e, tryM_off H _ n j hn, offM_offP, bind_assoc]
   refine bind_congr fun y => ?_
   rcases y with (_ | x) | y <;> simp
-
 /-- A round of `tryM`: first the fill, then the offers. -/
 theorem tryM_fill (H : Half) (n j : Nat) (hn : 1 ≤ n) : tryM c A rest b tl tr k n j H =
     (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H >>= fun x => if x.2.q = [] then rest j x.2 else tryM c A rest b tl tr k n j x.2) := by
@@ -550,12 +523,9 @@ theorem tryM_fill (H : Half) (n j : Nat) (hn : 1 ≤ n) : tryM c A rest b tl tr 
   · simp
   · simp only [reduceCtorEq, if_false]
     rw [tryM, fillM_wait (by simp), pure_bind]
-
 end
-
 section
 variable (h : Hash) (c : Ctx) (A : Judge)
-
 /-- What one list of offers gives. -/
 theorem off_facts (k : Nat) (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Nat), 1 ≤ n → (asked h (offP c A k l r ps n j)).length ≤ n ∧
     (∀ p a, evalWithAnswerFn h (offP c A k l r ps n j) = .inl (some (p, a)) → a = h (c.ask k 0 0 (l.at' p.1) (r.at' p.2))) ∧
@@ -585,9 +555,7 @@ theorem off_facts (k : Nat) (l r : PSt) : ∀ (ps : List (Nat × Nat)) (n j : Na
       obtain ⟨u1, u2, u3⟩ := i3 n' j' e
       rw [List.length_cons]
       exact ⟨u1, by omega, by omega⟩
-
 /-! ### After a twin -/
-
 /-- A round of `tryP` after the fill. -/
 def bodyP (b : Nat) (tl tr : Tr) (k f n j : Nat) (z : Bool × HalfP) : OracleComp HashSpec (Option ((VT × VT) × BitVec 256)) :=
   if z.1 then offP c A k z.2.l z.2.r z.2.q n j >>= fun
@@ -598,7 +566,6 @@ def bodyP (b : Nat) (tl tr : Tr) (k f n j : Nat) (z : Bool × HalfP) : OracleCom
 theorem tryP_body (b : Nat) (tl tr : Tr) (k f n j : Nat) (H : HalfP) : tryP c A b tl tr k (f + 1) n j H =
     (fillP b (nextP c tl (k - 1) (2 * 0)) (nextP c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H >>= bodyP c A b tl tr k f n j) := by
   rw [tryP]; rfl
-
 theorem body_twin {b : Nat} {tl tr : Tr} {k f : Nat} (ih : ∀ n j H, (H.l.twins || H.r.twins) = true → evalWithAnswerFn h (tryP c A b tl tr k f n j H) = none)
     (n j : Nat) (z : Bool × HalfP) (e : (z.2.l.twins || z.2.r.twins) = true) : evalWithAnswerFn h (bodyP c A b tl tr k f n j z) = none := by
   rw [bodyP]
@@ -615,9 +582,7 @@ theorem tryP_twin {b : Nat} {tl tr : Tr} {k : Nat} : ∀ f n j H, (H.l.twins || 
   | f + 1, n, j, H, e => by
     rw [tryP_body, evalWithAnswerFn_bind]
     exact body_twin h c A (tryP_twin f) n j _ (twins_fill h (twins_next h c tl _ _) (twins_next h c tr _ _) _ H e)
-
 /-! ### The whole search -/
-
 theorem hf_nil {b : Nat} {tl tr : Tr} {k i m S m' : Nat} (hm : (dt h c b tl tr k i S).length = m') : ({ hf h c b tl tr k i m S with q := [] } : HalfP) = hf h c b tl tr k i m' S := by
   rw [hf, hf, List.drop_eq_nil_of_le hm.le]
 /-- Program `P` and scheme `M` from the same state. -/
@@ -626,7 +591,6 @@ structure Same (b N : Nat) (tl tr : Tr) (k : Nat) (P : OracleComp HashSpec (Opti
   pref : asked h M <+: asked h P
   len : Nt h c tl (k - 1) (2 * 0) ∧ Nt h c tr (k - 1) (2 * 0 + 1) → (asked h P).length = (asked h M).length
   good : WFt (.join b N tl tr) → Gd h c (.join b N tl tr) k 0 → asked h P = asked h M
-
 theorem try_same {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat) (H : Half), H.q = [] → Flt h c b tl tr k 0 m s H → (∀ s' < s, (dt h c b tl tr k 0 s').length ≤ m) →
     m + n = N → 1 ≤ n → tl.cap + tr.cap + 1 ≤ f + s →
     Same h c b N tl tr k (tryP c A b tl tr k f n j (hf h c b tl tr k 0 m s)) (tryM c A restU b tl tr k n j H)
@@ -651,7 +615,6 @@ theorem try_same {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat) (H :
     rw [tryP_body, tryM_fill H n j hn]
     generalize fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H = FM at *
     generalize fillP b (nextP c tl (k - 1) (2 * 0)) (nextP c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) (hf h c b tl tr k 0 m s) = FP at *
-    -- a failed fill means a bad hash
     have bad : (evalWithAnswerFn h FM).1 = false → WFt (.join b N tl tr) → ¬ Gd h c (.join b N tl tr) k 0 := fun g w g' => by
       rcases p2 with ⟨a, _⟩ | ⟨-, -, -, -, a⟩
       · rw [g] at a; cases a
@@ -728,50 +691,39 @@ theorem try_same {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat) (H :
       refine ⟨?_, eq ▸ List.prefix_refl _, fun _ => congrArg List.length eq, fun _ _ => eq⟩
       rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, if_pos y2, bodyP, if_neg (by rw [a4]; decide)]
       rfl
-
 /-! ### The statements -/
-
 theorem init_hf (b : Nat) (tl tr : Tr) (k : Nat) : (⟨PSt.init tl, PSt.init tr, 0, []⟩ : HalfP) = hf h c b tl tr k 0 0 0 := by
   have : dt h c b tl tr k 0 0 = [] := rfl
   rw [hf, this, ← stP_init h c tl (k - 1) (2 * 0), ← stP_init h c tr (k - 1) (2 * 0 + 1)]; rfl
-
 theorem full_same (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 1 ≤ n) : Same h c b n tl tr k (fullUP c A (.join b n tl tr) k) (fullU c A (.join b n tl tr) k) := by
   have key := try_same h c A (b := b) (N := n) (k := k) (tl.cap + tr.cap + 1) n SKIP_K 0 0 ⟨St.init tl, St.init tr, [], [], []⟩ rfl
     ⟨inv_init h c tl _ _, inv_init h c tr _ _, rfl, rfl, rfl, by simp, by simp, by simp, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
     (fun _ h => absurd h (Nat.not_lt_zero _)) (Nat.zero_add n) hn le_rfl
   rw [← init_hf] at key
   exact key
-
 /-- **Same result**, for every hash: the pair of `fullU` and the answer of its message call. -/
 theorem fullUP_eq : ∀ t k, 0 < t.cap → evalWithAnswerFn h (fullUP c A t k) = (evalWithAnswerFn h (fullU c A t k)).map fun p => (p, h (c.ask k 0 0 p.1.val p.2.val))
   | .tip _, _, _ => rfl
   | .join b n tl tr, k, hn => (full_same h c A b n tl tr k hn).val
-
 /-- All ideal calls occur first, in order, even when a guard address repeats. -/
 theorem fullUP_prefix : ∀ t k, 0 < t.cap → asked h (fullU c A t k) <+: asked h (fullUP c A t k)
   | .tip _, _, _ => List.prefix_refl _
   | .join b n tl tr, k, hn => (full_same h c A b n tl tr k hn).pref
-
 /-- **The program asks every input of `fullU`.** The converse is false after a twin. -/
 theorem fullUP_mem (t : Tr) (k : Nat) (ht : 0 < t.cap) : ∀ q ∈ asked h (fullU c A t k), q ∈ asked h (fullUP c A t k) :=
   fun _ hq => (fullUP_prefix h c A t k ht).subset hq
-
 /-- **Without twins, the same number of calls.** -/
 theorem fullUP_len : ∀ t k, 0 < t.cap → NoTwin h c t k → (asked h (fullUP c A t k)).length = (asked h (fullU c A t k)).length
   | .tip _, _, _, _ => rfl
   | .join b n tl tr, k, hn, w => (full_same h c A b n tl tr k hn).len w
-
 /-- Even repeated guard reads agree in order when no list has twins. -/
 theorem fullUP_clean {t : Tr} {k : Nat} (ht : 0 < t.cap) (w : NoTwin h c t k) :
     asked h (fullUP c A t k) = asked h (fullU c A t k) :=
   ((fullUP_prefix h c A t k ht).eq_of_length (fullUP_len h c A t k ht w).symm).symm
-
 /-- **On a good hash, the same calls in the same order.** -/
 theorem fullUP_good : ∀ t k, WFt t → Gd h c t k 0 → asked h (fullUP c A t k) = asked h (fullU c A t k)
   | .tip _, _, _, _ => rfl
   | .join b n tl tr, k, w, g => (full_same h c A b n tl tr k w.1).good w g
-
-
 /-- The extra read on a fresh win preserves the accepted answer. A repeated
 guard address does not require an injectivity or freshness assumption. -/
 theorem againU_refines (t : Tr) (k : Nat) (ht : 0 < t.cap) :
@@ -791,14 +743,10 @@ theorem againU_refines (t : Tr) (k : Nat) (ht : 0 < t.cap) :
       evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.append_nil, List.length_append]
     exact ⟨trivial, Nat.add_le_add_right hl _, fun q hq =>
       List.mem_append.mpr ((List.mem_append.mp hq).imp_left fun a => hp.subset a)⟩
-
 /-! ### Hard cap including all guard calls, even after a twin -/
-
 open ShrincsGolfCandidate.S2769.Bud (charge charge_append entry_cost Weigh)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
-
 variable (w : Nat → Nat) (hc : Bud.One c) (hw : Weigh h c w)
-
 include hc hw in
 theorem preP_bound : ∀ {t k i s}, PreP h c t k i s →
     charge ((ltP h c t k i s).log h c k i) ≤ t.lazyAt w k
@@ -817,7 +765,6 @@ theorem preP_bound : ∀ {t k i s}, PreP h c t k i s →
     omega
   | .tip _, _, _, .join .., e => e.elim
   | .join .., _, _, .tip _, e => e.elim
-
 include hc in
 theorem off_charge (k : Nat) (l r : PSt) : ∀ ps n j,
     charge (asked h (offP c A k l r ps n j)) = (asked h (offP c A k l r ps n j)).length
@@ -832,7 +779,6 @@ theorem off_charge (k : Nat) (l r : PSt) : ∀ ps n j,
     · rfl
     · rfl
     · rw [off_charge]
-
 include hc hw in
 theorem tryP_calls {b : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat),
     Ok h c tl (k - 1) (2 * 0) ((s + 1) / 2) → Ok h c tr (k - 1) (2 * 0 + 1) (s / 2) →
@@ -883,7 +829,6 @@ theorem tryP_calls {b : Nat} {tl tr : Tr} {k : Nat} : ∀ (f n j m s : Nat),
       have := preP_bound h c w hc hw k1
       have := preP_bound h c w hc hw k2
       omega
-
 include hc hw in
 /-- Each offer costs one block. Each lazy entry pays for its full finishing chain. -/
 theorem fullUP_calls (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 1 ≤ n) :
@@ -893,6 +838,5 @@ theorem fullUP_calls (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 1 ≤ n) :
   rw [← init_hf] at key
   rw [compBlocks_asked]
   exact (Nat.le_add_right _ _).trans key
-
 end
 end ShrincsGolfCandidate.S2769.SearchP

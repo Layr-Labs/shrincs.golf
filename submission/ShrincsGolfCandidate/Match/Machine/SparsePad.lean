@@ -7,11 +7,9 @@
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
 set_option debug.skipKernelTC true
-
 /-! # Append a fresh winner to the retry heaps
 Each layer has its own count. Earlier successes in the same attempt may
 already occupy other layers of the destination page. -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Store
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
@@ -25,7 +23,6 @@ open Winner (layer)
 open Fold91 (split_code)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 theorem off_acc (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) : ∀ ps n j, PathInv (fun y => ∀ p a, y = .inl (some (p, a)) → A a = true) (offP c A k l r ps n j)
   | [], n, j => by rw [offP]; exact fun p a h => by cases h
   | q :: ps, n, j => by
@@ -38,11 +35,9 @@ theorem off_acc (c : Ctx) (A : Judge) (k : Nat) (l r : PSt) : ∀ ps n j, PathIn
       split_ifs
       · exact fun p b e => by cases e
       · exact off_acc c A k l r ps _ _
-
 theorem rest_acc (h : HalfP) (A : Judge) :
     PathInv (fun y => ∀ p a, y = some (p, a) → A a = true) (restUP h) :=
   fun _ _ e => by cases e
-
 theorem try_acc (c : Ctx) (A : Judge) (b : Nat) (tl tr : Tr) (k : Nat) : ∀ f n j h, PathInv (fun y => ∀ p a, y = some (p, a) → A a = true) (tryP c A b tl tr k f n j h)
   | 0, _, _, _ => fun p a e => by cases e
   | f + 1, n, j, h => by
@@ -59,23 +54,18 @@ theorem try_acc (c : Ctx) (A : Judge) (b : Nat) (tl tr : Tr) (k : Nat) : ∀ f n
         split_ifs at e
         cases e; exact hz _ _ rfl
       · exact try_acc c A b tl tr k f n' j' _
-
 theorem full_acc (c : Ctx) (A : Judge) : ∀ t k, PathInv (fun y => ∀ p a, y = some (p, a) → A a = true) (fullUP c A t k)
   | .tip _, _ => fun p a e => by cases e
   | .join b n tl tr, k => try_acc c A b tl tr k _ _ _ _
-
 theorem treeU_inv (seed : BitVec 128) (l tree opn tr lf cr : Nat) :
     PathInv (fun r => ∀ q a, r.top = some (q, a) →
       accU (skipOK (l + 1)) (l + 1) cr a = true) (pairedTreeU fullUP seed l tree opn tr lf cr) :=
   (Out.all _).bind fun _ _ => (full_acc _ _ _ _).bind fun _ h => h
-
 theorem acc_word {l cr : Nat} {a : BitVec 256} (hl : l < 4) (h : accU (skipOK l) l cr a = true) : WotsOK l ((decodeHWotsTarget l cr a).getD []) := by
   change (decodeHWotsTarget l cr a).any (skipOK l) = true at h
   cases e : decodeHWotsTarget l cr a with
   | none => rw [e] at h; cases h
   | some ds => exact target_ok hl e
-
-
 theorem valid (seed : BitVec 128) (l tree opn tr lf cr : Nat) (hl : l < 3) :
     PathInv (fun r => ∀ q a, r.top = some (q,a) →
       WotsOK (l+1) ((decodeHWotsTarget (l+1) cr a).getD []))
@@ -87,12 +77,9 @@ theorem valid (seed : BitVec 128) (l tree opn tr lf cr : Nat) (hl : l < 3) :
   split
   · exact fun q a e => acc_word (by omega) (h q a e)
   · exact (Out.all _).bind fun _ _ q a e => acc_word (by omega) (h q a e)
-
 variable {im : Image} {pc : Word} {s t : MachineState} {gd : PairedVerify.Item}
     {cache : PrefixCache} {l : Fin 3} {j i n tree : Nat} {win : Selected}
-
 def count (l : Nat) := 0x18040 + 8*l
-
 /-- Reload the key and count from the same addresses as the lookup.
 x20 remains the record pointer through both dword copies. -/
 def pointers (l : Fin 3) : List (BitVec 32) :=
@@ -104,7 +91,6 @@ def digits (l : Fin 3) : List (BitVec 32) :=
   [0x00001537,0x26050513,0x008a0593,![0x0b050613,0x0a850613,0x0b050613] l]
 def code (l : Fin 3) := (Winner.head l ++ (pointers l ++ publish)) ++
     (Release.moveCode ++ (digits l ++ Release.moveCode))
-
 theorem length (l : Fin 3) : (code l).length = 34 := rfl
 shrincs_block ptr0 := symRun {} (pointers 0) 0x1000#64 9
 shrincs_block ptr1 := symRun {} (pointers 1) 0x1000#64 9
@@ -112,7 +98,6 @@ shrincs_block ptr2 := symRun {} (pointers 2) 0x1000#64 9
 shrincs_block pub := symRun {} publish 0x1000#64 2
 shrincs_block dig0 := symRun {} (digits 0) 0x1000#64 4
 shrincs_block dig1 := symRun {} (digits 1) 0x1000#64 4
-
 structure Args (l : Fin 3) (n tree : Nat) (s : MachineState) : Prop where
   src : s.getReg .x10 = 0x60000
   dst : s.getReg .x11 = w (heap l n)
@@ -121,7 +106,6 @@ structure Args (l : Fin 3) (n tree : Nat) (s : MachineState) : Prop where
   key : s.getReg .x18 = w tree
   num : s.getReg .x4 = w (count l)
   size : s.getReg .x30 = w (n+1)
-
 theorem pointers_run (hc : CodeAt im pc (pointers l)) (hp : s.pc = pc)
     (key : s.getReg .x18 = w tree) (len : s.getReg .x30 = w n)
     (ptr : s.getReg .x31 = w (recordAt l 0)) (stride : s.getReg .x7 = w 0x21000) :
@@ -142,7 +126,6 @@ theorem pointers_run (hc : CodeAt im pc (pointers l)) (hp : s.pc = pc)
       ⟨rfl,dest,rfl,addr,key,rfl,num⟩,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc ptr2 rfl hc s hp trivial,bv_reloc_pc0 pc 36,
       ⟨rfl,dest,rfl,addr,key,rfl,num⟩,fun _ => rfl⟩
-
 theorem digits_run (hc : CodeAt im pc (digits l)) (hp : s.pc = pc)
     (addr : s.getReg .x20 = w (recordAt l n)) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = pc+16 ∧ t.getReg .x10 = 0x1260 ∧
@@ -153,7 +136,6 @@ theorem digits_run (hc : CodeAt im pc (digits l)) (hp : s.pc = pc)
   · exact ⟨_,symRun_reloc dig0 rfl hc s hp trivial,bv_reloc_pc0 pc 16,rfl,dst,rfl,addr,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc dig1 rfl hc s hp trivial,bv_reloc_pc0 pc 16,rfl,dst,rfl,addr,fun _ => rfl⟩
   · exact ⟨_,symRun_reloc dig0 rfl hc s hp trivial,bv_reloc_pc0 pc 16,rfl,dst,rfl,addr,fun _ => rfl⟩
-
 theorem publish_run (hc : CodeAt im pc publish) (hp : s.pc = pc)
     (hi : n < 26) (a : Args l n tree s) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = pc+8 ∧ Args l n tree t ∧
@@ -172,10 +154,8 @@ theorem publish_run (hc : CodeAt im pc publish) (hp : s.pc = pc)
       w,show BitVec.ofNat 64 (recordAt l n) ≠ BitVec.ofNat 64 (count l) from ne]
   · intro q h g
     simp [SymState.toState_getMem,pub.res,memEval,Addr.eval,E.eval,a.num,a.addr,h,g]
-
 def frame (l n : Nat) : List (Nat × Nat) :=
   [(count l,count l+8),(heap l n,heap l n+8*Release.words l),(recordAt l n,recordAt l n+256)]
-
 theorem bounds (l : Fin 3) (hn : n < 26) :
     0xb80000 ≤ heap l n ∧ heap l n+8*Release.words l ≤ recordAt l n ∧
     recordAt l n+256 ≤ 0xeda000 ∧ recordAt l n % 8 = 0 ∧
@@ -187,7 +167,6 @@ theorem bounds (l : Fin 3) (hn : n < 26) :
   · unfold recordAt base SFit.retry; omega
   · unfold recordAt base SFit.retry; omega
   · fin_cases l <;> decide
-
 theorem setup_run (hc : CodeAt im pc (Winner.head l ++ (pointers l ++ publish)))
     (hp : s.pc = pc) (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n) :
     ∃ t, Steps im s 20 23 t ∧ t.pc = pc+80 ∧ Args l n (htTree l gd.pos.nat) t ∧
@@ -202,11 +181,8 @@ theorem setup_run (hc : CodeAt im pc (Winner.head l ++ (pointers l ++ publish)))
   change t.pc = pc+36+36+8 at pt
   rw [BitVec.add_assoc,BitVec.add_assoc] at pt
   exact ⟨_,(st.trans uv).trans vt,pt,a,c,k,fun q h g => (mt q h g).trans ((mv q).trans (mem q))⟩
-
-
 def insert (cache : PrefixCache) (l tree : Nat) (win : Selected) : PrefixCache :=
   {cache with wins := ((l,tree),win) :: cache.wins}
-
 /-- Old records below the new index, and every record of either other
 layer, remain readable even if their attempt numbers coincide. -/
 theorem disjoint {k m : Nat} (hk : k < 3) (hm : m < 26) (_hn : n < 26)
@@ -230,7 +206,6 @@ theorem disjoint {k m : Nat} (hk : k < 3) (hm : m < 26) (_hn : n < 26)
     simp only [frame,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,
       count,recordAt] <;> unfold base SFit.retry at kl kh ll lh ⊢ <;>
     rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
-
 theorem keep_list {k : Nat} {xs : List (Nat × Selected)} (hk : k < 3)
     (len : xs.length ≤ 26) (hn : n < 26) (diff : k ≠ l.val ∨ xs.length ≤ n)
     (mem : MemEqOutside (frame l n) s t) (h : WinList s k xs) : WinList t k xs := by
@@ -245,11 +220,8 @@ theorem keep_list {k : Nat} {xs : List (Nat × Selected)} (hk : k < 3)
     exact ⟨⟨a.bound,(get 0 (by decide)).trans a.key,Release.pair (by omega) cp a.pair,
       a.size,fun c hc => ⟨(a.digit c hc).1,(get (1+c) (by omega)).trans (a.digit c hc).2⟩⟩,
       ih (by omega) (by omega) b⟩
-
-
 def Ready (s : MachineState) (j k : Nat) (cache : PrefixCache) :=
   Resume.Pending s j cache ∧ ∀ l ≤ k, (wins l cache.wins).length ≤ j
-
 theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
     (len : n = (wins l cache.wins).length)
     (mem : MemEqOutside (frame l n) s t)
@@ -297,10 +269,7 @@ theorem commit (a : Ready s j l cache) (cap : j ≤ REJ_CAP)
   · intro k hk
     simp only [insert,wins,if_neg (Nat.ne_of_lt hk)]
     exact remaining k (by omega)
-
-
 def cost (l : Nat) := 20 + 5*Release.words l + 4 + 5*htL (l+1)
-
 /-- The only writes are the count, the selected heap and the selected
 record. The loop lengths include all padding in the binary heap. -/
 theorem write_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
@@ -365,8 +334,6 @@ theorem write_run (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
     unfold S2795.Machine.Img.ADDR_WOTS_DIGS at dig
     rw [bv_ofNat_add] at dig
     exact dig
-
-
 /-- The caller spills the address of this layer's insertion block at
 0x1a040. The two returns share the pointer. On failure skip the entire
 insertion block and the success jump. -/
@@ -374,16 +341,12 @@ def load : List (BitVec 32) := [0x0001a337,0x04033303]
 def route (fail : Bool) := load ++ [if fail then 0x08c30067#32 else 0x00030067]
 def shared := FreshRows.reread ++ (route false ++ route true)
 def stage (l : Fin 3) := FreshRows.driver l 0x0f80006f ++ code l
-
 theorem lengths (l : Fin 3) : (stage l).length = 81 ∧ shared.length = 21 := by
   rw [stage,List.length_append,FreshRows.driver_length,length]
   exact ⟨rfl,rfl⟩
-
 shrincs_block loadBlock := symRun {} load 0x1000#64 2
-
 def Aligned (pc : Word) :=
   ((pc+188) &&& ~~~1#64) = pc+188 ∧ ((pc+328) &&& ~~~1#64) = pc+328
-
 theorem route_run {entry : Word} (fail : Bool) (hc : CodeAt im entry (route fail))
     (hp : s.pc = entry) (tag : s.getMem 0x1a040 = pc+188) (al : Aligned pc) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = (if fail then pc+328 else pc+188) ∧
@@ -410,10 +373,8 @@ theorem route_run {entry : Word} (fail : Bool) (hc : CodeAt im entry (route fail
       change v.setPC ((pc+188+140) &&& ~~~1#64) = _
       rw [eq,al.2]; rfl
   exact ⟨_,st.trans (Steps.step fetch step (Steps.refl _)),rfl,mem⟩
-
 variable {p : Parts} {sk : SecretKey} {msg : Message} {top : Scheme.Top}
     {x : BitVec 256} {fuel : Nat} {sharedPC : Word}
-
 structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   driver : CodeAt p.image pc (FreshRows.driver l 0x0f80006f)
   store : CodeAt p.image (pc+188) (code l)
@@ -428,7 +389,6 @@ structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   failJump : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = sharedPC+72
   startJump : ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
     Starts.pc (layer l) 128 + signExtend21 d = pc
-
 theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
     (hitPC : pc+68 = Winner.callPC l false) (freshPC : pc+88 = Winner.callPC l true)
     (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image sharedPC shared)
@@ -449,7 +409,6 @@ theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
     · change (pc.toNat+188)%2^64%2 = 0; omega
     · change (pc.toNat+328)%2^64%2 = 0; omega
   exact ⟨driver,store,read,yes,no,sharedInit,hitPC,freshPC,al,win,fail,start⟩
-
 theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
   have bound : 1815+p.tail.length < 2^32 := by
     have := fit.limit
@@ -458,19 +417,14 @@ theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
   refine p.lift_at ?_ (by decide)
   exact (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
     fit.space bound).2.2.2.2.2.1
-
-
 open ShrincsGolfCandidate.S2795 (Node skSeedOf)
-
 abbrev Answer := Option (Selected × Active × PrefixCache)
-
 def choose (pos : HTPos) (l cr : Nat) (cache : PrefixCache) (r : TreeU) : Answer :=
   match r.top with
   | none => none
   | some (q,a) =>
     let win : Selected := ⟨q,(decodeHWotsTarget (l+1) cr a).getD []⟩
     some (win,r.active,insert cache l (htTree l pos.nat) win)
-
 theorem miss_eq {pos : HTPos} (seed : BitVec 128) (up : Node)
     (miss : cache.wins.lookup (l.val,htTree l pos.nat) = none) :
     pairedTreeS (againU fullUP) seed pos l up cache =
@@ -481,10 +435,8 @@ theorem miss_eq {pos : HTPos} (seed : BitVec 128) (up : Node)
   refine bind_congr fun t => ?_
   simp only [Function.comp,choose]
   rcases t.top with _ | ⟨q,a⟩ <;> rfl
-
 def effects (l : Fin 3) (cache : PrefixCache) :=
   FreshRows.workFrame l ++ [(0x3c000,0x3c210)] ++ frame l (wins l cache.wins).length
-
 def result (pc : Word) (l : Fin 3) (gd : PairedVerify.Item) (j : Nat) (cache : PrefixCache)
     (t : MachineState) : Answer → Prop
   | none => t.pc = pc+328 ∧ Resume.Pending t j cache
@@ -492,9 +444,7 @@ def result (pc : Word) (l : Fin 3) (gd : PairedVerify.Item) (j : Nat) (cache : P
     t.pc = pc+324 ∧ Resume.Pending t j next ∧ (∀ k < l.val, (wins k next.wins).length ≤ j) ∧
     (∃ i < 26, t.getReg .x20 = w (recordAt l i) ∧ WinAt t l i (htTree l gd.pos.nat) win) ∧
     Fold91.Trace.Recorded (layer l) (gd.pos.leafAt l) active t
-
 def budget (l : Fin 3) := FreshRows.treeBudget l + 16 + 41100
-
 structure Finished (p : Parts) (pc : Word) (l : Fin 3) (gd : PairedVerify.Item) (sk : SecretKey)
     (msg : Message) (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache)
     (s t : MachineState) (y : Answer) (c : ExecCost) : Prop where
@@ -503,13 +453,11 @@ structure Finished (p : Parts) (pc : Word) (l : Fin 3) (gd : PairedVerify.Item) 
   checkpoint : Resume.Saved p t sk msg top x fuel i j gd.pos
   digest : Mid.DigMem t gd
   out : result pc l gd j cache t y
-
 theorem work_keep (fit : p.Fits) (mem : MemEqOutside (FreshRows.workFrame l) s t)
     (sv : Resume.Saved p s sk msg top x fuel i j gd.pos) (a : Ready s j l cache) :
     Resume.Saved p t sk msg top x fuel i j gd.pos ∧ Ready t j l cache := by
   obtain ⟨keep,pref⟩ := FreshRows.tree_keep (gd := gd) fit mem sv a.1.prefixAt
   exact ⟨keep,⟨pref,a.1.one,a.1.zero⟩,a.2⟩
-
 theorem failure (fit : p.Fits) (hc : Linked p pc sharedPC l) (hp : s.pc = 0x2338)
     (tag : s.getMem 0x1a040 = pc+188) :
     ∃ t, Steps p.image s 4 4 t ∧ t.pc = pc+328 ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -518,7 +466,6 @@ theorem failure (fit : p.Fits) (hc : Linked p pc sharedPC l) (hp : s.pc = 0x2338
   rw [dst] at jump
   obtain ⟨v,st,pos,mem⟩ := route_run (s := s.setPC (sharedPC+72)) true hc.no rfl tag hc.align
   exact ⟨_,jump.trans st,pos,mem⟩
-
 theorem yes_run (hc : Linked p pc sharedPC l)
     (hp : s.pc = sharedPC+60) (tag : s.getMem 0x1a040 = pc+188)
     (dg : Mid.DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
@@ -535,10 +482,8 @@ theorem yes_run (hc : Linked p pc sharedPC l)
     (fun k hk => (m _).trans (digitsAt k hk))
   exact ⟨_,st.trans last,endAt.trans (BitVec.add_assoc pc 188 136),addr,
     fun q hq => (mem q hq).trans (m q),num,h⟩
-
 theorem stage_cost (l : Fin 3) : cost l + 6 ≤ 41100 ∧ SFit.hit l + 1 ≤ SFit.fresh l := by
   fin_cases l <;> decide
-
 theorem tag_keep (mem : MemEqOutside (FreshRows.workFrame l) s t) :
     t.getMem 0x1a040 = s.getMem 0x1a040 := by
   have ne : l.val ≠ 3 := by omega
@@ -546,7 +491,6 @@ theorem tag_keep (mem : MemEqOutside (FreshRows.workFrame l) s t) :
   apply mem
   simp [FreshRows.workFrame,SFit.treeFrame,ne,FreshRows.searchFrame]
   omega
-
 theorem after_write {active : Active} (fit : p.Fits) (hn : n < 26)
     (mem : MemEqOutside (frame l n) s t)
     (sv : Resume.Saved p s sk msg top x fuel i j gd.pos) (dg : Mid.DigMem s gd)
@@ -558,8 +502,6 @@ theorem after_write {active : Active} (fit : p.Fits) (hn : n < 26)
   refine ⟨sv.keep fit ?_,Winner.digest_keep dg ?_,FreshRows.recorded_keep ?_ saved⟩
   all_goals try unfold Resume.Preserve
   all_goals intros; apply mem; simp [frame,count]; omega
-
-
 theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
     (tag : s.getMem 0x1a040 = pc+188) (sv : Resume.Saved p s sk msg top x fuel i j gd.pos)
@@ -606,7 +548,6 @@ theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     · intro d hd
       simp only [effects,List.forall_mem_append] at hd
       exact (mem d hd.2).trans (q.frame d hd.1.1)
-
 theorem cached_finish {y : Answer} {c : ExecCost}
     (fit : p.Fits) (hc : Linked p pc sharedPC l)
     (sv : Resume.Saved p s sk msg top x fuel i j gd.pos)
@@ -649,7 +590,6 @@ theorem cached_finish {y : Answer} {c : ExecCost}
       Release.pair (a := heap l k) (b := heap l k) (s := t) (by omega) (fun _ _ => rfl) winner.pair,
       winner.size,winner.digit⟩
   · exact FreshRows.recorded_keep (s := t) (fun _ _ _ => rfl) active
-
 /-- Both branches return x20 pointing at the selected record. On failure
 the caller jumps to the ban code with all earlier wins still present. -/
 theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
@@ -682,5 +622,4 @@ theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ R
     refine SimRun.then_steps_var ((call.inv (valid _ _ _ _ _ _ _ l.isLt)).map _) ?_
     rintro t _ c ⟨y,⟨q,ok⟩,rfl⟩ _
     exact fresh_finish fit hc cap tag sv a q ok
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Store

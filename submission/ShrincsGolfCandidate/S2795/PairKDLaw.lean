@@ -3,28 +3,21 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import ShrincsGolfCandidate.S2795.PairLaw3
 import ShrincsGolfCandidate.S2795.PairDef
 set_option debug.skipKernelTC true
-
 /-!
 # Two-leaf counting lemma (`DLaw.lean`)
 
 As `Law2.count`, with any weight `w` per leaf in place of `Y` per hit at `l`. With weight `Y` at `l`, `V` at a second leaf `m` that parts from
 `l` at level `d`, and 1 elsewhere, the two one-signature sums are explicit: `own2` and `foreign2`.
 -/
-
 namespace P512S
-
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
-
 open Finset
-
 section
 attribute [local instance 10] Classical.propDecidable
-
 /-- Other signatures, any weight per leaf. -/
 noncomputable def FW (l : Leaf) (S : Finset (Fin 3)) (w : Leaf → ℤ) (b : ℕ) : ℤ :=
   ∑ Q ∈ S.powerset, (-1) ^ Q.card * ∑ A ∈ (DQ l Q).powerset, (-1) ^ A.card * (∑ x, if x ∈ A then 0 else w x) ^ b
-
 theorem foreignW {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (S : Finset (Fin 3)) (w : Leaf → ℤ) :
     ∑ r : F → Leaf, ind (∀ d ∈ S, ¬ ∀ x ∈ Dl l d, ∃ i, r i = x) * ∏ i, w (r i) = FW l S w (Fintype.card F) := by
   have h1 : ∀ r : F → Leaf, ind (∀ d ∈ S, ¬ ∀ x ∈ Dl l d, ∃ i, r i = x) =
@@ -63,9 +56,7 @@ theorem foreignW {F : Type} [Fintype F] [DecidableEq F] (l : Leaf) (S : Finset (
   refine sum_congr rfl fun A _ => ?_
   simp_rw [mul_assoc]
   rw [← mul_sum, h2 A]
-
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
-
 /-- **Counting lemma, any weight per leaf**: the sum over all outcomes of any function `g` of the thresholds and of `∏ w (leaf)`. -/
 theorem countW (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) * ∏ i, w (r i) =
@@ -116,26 +107,20 @@ theorem countW (M : Finset Z) (l : Leaf) (w : Leaf → ℤ) (g : ℕ → ℕ →
   have e4 := sum_fn (F := M) fun p : Leaf × Wd => ind (okS t l p.1 p.2) * w p.1
   rw [Fintype.card_coe] at e4
   exact e4
-
 /-! ### Two marked leaves -/
-
 /-- Weight `Y` at `l`, `V` at `m`. -/
 noncomputable def w2 (l m : Leaf) (Y V : ℤ) (x : Leaf) : ℤ := (if x = l then Y else 1) * if x = m then V else 1
-
 theorem w2_prod {F : Type} [Fintype F] (r : F → Leaf) (l m : Leaf) (Y V : ℤ) :
     ∏ i, w2 l m Y V (r i) = Y ^ (univ.filter fun i => r i = l).card * V ^ (univ.filter fun i => r i = m).card := by
   rw [pow_hits, pow_hits, ← prod_mul_distrib]; rfl
-
 /-- Words of one own signature at a leaf that parts at level `d`. -/
 def wd (d a b c : ℕ) : ℕ := if d = 0 then (if 8 < a then Tc 9 9 7 else 0) else if d = 1 then (if 8 < b then Tc a 9 7 else 0) else
   if 6 < c then Tc a b 7 else 0
-
 theorem dvl_agree : ∀ l m : Leaf, l ≠ m → dvl l m < 3 ∧ ¬ agree 3 l m ∧ (agree 2 l m ↔ dvl l m = 2) ∧ (agree 1 l m ↔ dvl l m ≠ 0) := by
   decide +kernel
 theorem mem_Dl2 : ∀ l m : Leaf, l ≠ m → ∀ d : Fin 3, m ∈ Dl l d ↔ d.val = dvl l m := by decide +kernel
 theorem mem_DQ2 (l m : Leaf) (h : l ≠ m) (Q : Finset (Fin 3)) : m ∈ DQ l Q ↔ ∃ d ∈ Q, d.val = dvl l m := by
   simp only [DQ, mem_filter, mem_univ, true_and, mem_Dl2 l m h]
-
 theorem own2 (a b c : ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : ∑ p : Leaf × Wd, ind (okS ![a, b, c] l p.1 p.2) * w2 l m Y V p.1 =
     Tc a b c * Y + pbn a b c + wd (dvl l m) a b c * (V - 1) := by
   have e : ∀ p : Leaf × Wd, ind (okS ![a, b, c] l p.1 p.2) * w2 l m Y V p.1 =
@@ -154,12 +139,10 @@ theorem own2 (a b c : ℕ) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) : ∑ p : Leaf
   generalize dvl l m = d at h4
   have : d = 0 ∨ d = 1 ∨ d = 2 := by omega
   rcases this with rfl | rfl | rfl <;> simp <;> congr
-
 /-- Other signatures; the second leaf parts at level `d`. -/
 noncomputable def F2 (d : ℕ) (S : Finset (Fin 3)) (b : ℕ) (Y V : ℤ) : ℤ :=
   ∑ Q ∈ S.powerset, (-1) ^ Q.card * ∑ j ∈ range 7, if (∃ e ∈ Q, e.val = d) then
     (nQ Q - 1).choose j * ((-1) ^ j * ((Y + V + 6 - j) ^ b - (Y + 6 - j) ^ b)) else (nQ Q).choose j * ((-1) ^ j * (Y + V + 6 - j) ^ b)
-
 theorem sumA (A : Finset Leaf) {l m : Leaf} (h : l ≠ m) (hl : l ∉ A) (Y V : ℤ) : (∑ x, if x ∈ A then 0 else w2 l m Y V x) =
     if m ∈ A then Y + 7 - A.card else Y + V + 6 - A.card := by
   have e : ∀ x : Leaf, (if x ∈ A then 0 else w2 l m Y V x) = (if x = l then Y - 1 else 0) + (if x = m then (if m ∈ A then 0 else V - 1) else 0) +
@@ -175,13 +158,11 @@ theorem sumA (A : Finset Leaf) {l m : Leaf} (h : l ≠ m) (hl : l ∉ A) (Y V : 
     ← sum_filter, filter_mem_eq_inter, univ_inter]
   simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   split_ifs <;> push_cast <;> ring
-
 theorem nQ7 : ∀ Q, nQ Q ≤ 7 ∧ (nQ Q ≤ 6 ∨ Q = univ) := by decide +kernel
 theorem nQ6 (l m : Leaf) (h : l ≠ m) (Q : Finset (Fin 3)) : (m ∈ DQ l Q → nQ Q - 1 ≤ 6) ∧ (m ∉ DQ l Q → nQ Q ≤ 6) := by
   refine ⟨fun _ => by have := (nQ7 Q).1; omega, fun hm => (nQ7 Q).2.resolve_right fun hQ => hm ?_⟩
   rw [mem_DQ2 l m h, hQ]
   exact ⟨⟨dvl l m, (dvl_agree l m h).1⟩, mem_univ _, rfl⟩
-
 theorem foreign2 {l m : Leaf} (h : l ≠ m) (S : Finset (Fin 3)) (b : ℕ) (Y V : ℤ) : FW l S (w2 l m Y V) b = F2 (dvl l m) S b Y V := by
   unfold FW F2
   refine sum_congr rfl fun Q _ => ?_
@@ -221,7 +202,6 @@ theorem foreign2 {l m : Leaf} (h : l ≠ m) (S : Finset (Fin 3)) (b : ℕ) (Y V 
       have hA := mem_powerset.mp hA
       rw [sumA A h (fun h' => hl (hA h')), if_neg fun h' => hm (hA h')]
     rw [sum_congr rfl e1, pw _ (fun j : ℕ => (Y + V + 6 - j) ^ b) ((card_DQ l Q).symm ▸ n2 hm), card_DQ]
-
 /-- **Counting lemma for two leaves.** -/
 theorem count2 (M : Finset Z) {l m : Leaf} (h : l ≠ m) (Y V : ℤ) (g : ℕ → ℕ → ℕ → ℤ) (h0 : ∀ b c, g 10 b c = 0) (h1 : ∀ a c, g a 10 c = 0)
     (h2 : ∀ a b, g a b 8 = 0) : ∑ r : Z → Leaf, ∑ v : M → Wd, g (tau M l r v 0) (tau M l r v 1) (tau M l r v 2) *

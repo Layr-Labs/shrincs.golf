@@ -8,19 +8,16 @@ set_option exponentiation.threshold 512
 namespace Pair54.Loss
 open ShrincsGolfCandidate.CodeW
 noncomputable section
-
 def units (k n : Nat) : ℚ := (n : ℚ) / 2^k
 def credit (a b r : Nat) : ℚ :=
   max 0 (units 256 (r % 2^264) - ((a : ℚ)/b)^2 * units 256 (r >>> 264))
 def total (a b : Nat) (xs : List Nat) : ℚ := (xs.map (credit a b)).sum
 def numer (a b : Nat) (xs : List Nat) : Nat :=
   xs.foldr (fun r u => ((r % 2^264)*(b*b) - (r >>> 264)*(a*a)) + u) 0
-
 theorem cast_diff (x y : Nat) : ((x-y : Nat) : ℚ) = max 0 ((x : ℚ) - y) := by
   rcases le_total x y with h | h
   · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, max_eq_left (sub_nonpos.mpr (by exact_mod_cast h))]
   · rw [Nat.cast_sub h, max_eq_right (sub_nonneg.mpr (by exact_mod_cast h))]
-
 theorem credit_eq (a b r : Nat) (hb : 0 < b) :
     credit a b r * (b*b : ℚ) * 2^256 =
     ↑((r % 2^264)*(b*b) - (r >>> 264)*(a*a) : Nat) := by
@@ -31,7 +28,6 @@ theorem credit_eq (a b r : Nat) (hb : 0 < b) :
   push_cast
   congr 1
   field_simp
-
 theorem total_eq (a b : Nat) (xs : List Nat) (hb : 0 < b) :
     total a b xs * (b*b : ℚ) * 2^256 = ↑(numer a b xs) := by
   induction xs with
@@ -40,7 +36,6 @@ theorem total_eq (a b : Nat) (xs : List Nat) (hb : 0 < b) :
     change (credit a b r + total a b rs) * _ * _ =
       ↑(((r % 2^264)*(b*b) - (r >>> 264)*(a*a)) + numer a b rs : Nat)
     rw [add_mul, add_mul, ih, credit_eq a b r hb, Nat.cast_add]
-
 theorem floor_loss (a b : Nat) (xs : List Nat) (hb : 0 < b) :
     units 320 (Clip.loss a b xs) ≤ total a b xs := by
   have d : Clip.loss a b xs * (b*b) ≤ numer a b xs * 2^64 :=
@@ -53,7 +48,6 @@ theorem floor_loss (a b : Nat) (xs : List Nat) (hb : 0 < b) :
   apply (div_le_iff₀ (by positivity)).2
   apply le_of_mul_le_mul_right _ (show (0 : ℚ) < b*b by positivity)
   exact h.trans_eq (by ring)
-
 variable {U q : Nat} [NeZero U]
 theorem split_cell {a b raw f x y bound : Nat} {u v w : List Nat} {h l : ℚ}
     (check : Clip.pair a b raw f x y bound u v w = true)

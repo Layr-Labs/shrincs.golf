@@ -12,25 +12,17 @@
 -- Modified 2026-12-16 (Yukon, two unpack passes): the 1050 table words arrive unpacked, so the prefix step only sets the cursor and the constant scratch row.
 import ShrincsGolfCandidate.Match.Machine.DpSchedule
 set_option debug.skipKernelTC true
-
 /-! # Initialize scratch, copy 4896 bytes and expand the fold dictionary -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
-
 variable {im : Image} {s t : MachineState}
-
 def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 → s.getMem (W q) = 0#64
-
 /-- The 1050 table words are already unpacked. Initialize the
 constant row in memory below them and the cursor after them. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
@@ -54,10 +46,8 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
     rintro rfl
     exact (by decide : ¬((W (scratch 0)).toNat < scratch 0 ∨
       scratch 0+8 ≤ (W (scratch 0)).toNat)) out
-
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
-
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
     (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
@@ -88,5 +78,4 @@ theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
   · intro x hx
     simp only [List.forall_mem_cons] at hx
     exact um x (by simpa using hx.1)
-
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

@@ -2,33 +2,26 @@
 import ShrincsGolfCandidate.Match.RedPkFPrice
 import ShrincsGolfCandidate.Match.SearchProb
 set_option debug.skipKernelTC true
-
 /-! Count single-coordinate resets and price the first Cartesian
 hit of two hidden guards. The union keeps every private eighth choice at
 the quarter, half and owner sites for every owner slot. -/
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.S2795.Red (Gen.unif Gen.prob_unif)
 open scoped ENNReal
 noncomputable section
-
 open ShrincsGolfCandidate.S2795.Red
   (card_range_mul_filter card_low_eq_le card_true frac_red_fields)
-
 abbrev Raw := BitVec 256
 def total : ℕ := 2^256
 def atoms : ℕ := 2^7 * ((2^64 / HI_A + 1) * 2^64)
 def p : ℝ≥0∞ := fr atoms total
 def bound : ℝ≥0∞ := fr atoms (total - 24 * atoms)
-
 theorem p_eq : p = fr 136642548694144827 (2^185) :=
   le_antisymm (fr_le_fr (by decide) (by decide) (by decide))
     (fr_le_fr (by decide) (by decide) (by decide))
-
 theorem bound_eq : bound = p / (1 - 24 * p) := by
   have ht : (total : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show total ≠ 0 by decide)
   have he : 1 - 24 * p = ((total - 24 * atoms : ℕ) : ℝ≥0∞) / total := by
@@ -38,11 +31,9 @@ theorem bound_eq : bound = p / (1 - 24 * p) := by
   rw [he, p, bound, fr, fr, div_eq_mul_inv _ (total : ℝ≥0∞),
     div_eq_mul_inv _ (total : ℝ≥0∞), ENNReal.mul_div_mul_right _ _
       (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)) (ENNReal.inv_ne_top.mpr ht)]
-
 theorem bound_le : bound ≤ PkE.nC := by
   rw [PkE.nC, fr_add (by decide) (by decide)]
   exact fr_le_fr (by decide) (by decide) (by decide)
-
 /-- Count the actual two fields. The rounded upper bound in mass_chain
     would consume the headroom needed to absorb the exclusions. -/
 theorem atom_count (x : Node) :
@@ -71,10 +62,8 @@ theorem atom_count (x : Node) :
     rw [Nat.mod_mod_of_dvd _ (pow_dvd_pow 2 (by decide : 121 ≤ 128))]
     exact f.1
   · exact fun _ _ _ _ h => BitVec.eq_of_toNat_eq h
-
 def allowed (D : Finset Node) : Finset Raw :=
   Finset.univ.filter fun r => chainNodeOf r ∉ D
-
 theorem allowed_card {D : Finset Node} {k : ℕ} (hD : D.card ≤ k) :
     total - k * atoms ≤ (allowed D).card := by
   have h : (Finset.univ.filter fun r : Raw => chainNodeOf r ∈ D).card ≤ k * atoms := by
@@ -90,7 +79,6 @@ theorem allowed_card {D : Finset Node} {k : ℕ} (hD : D.card ≤ k) :
   rw [Finset.card_univ, Fintype.card_bitVec] at e
   change _ + (allowed D).card = total at e
   omega
-
 /-- Inject (hit, allowed replacement) into (seen world, original raw answer).
     The inverse finds the old winner from the replay. D can vary with the
     world and the winner need not be fixed on the whole class. -/
@@ -139,7 +127,6 @@ theorem reset_bound_wide {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S
   have ht : 80 * atoms < total := by decide
   exact fr_le_fr Nat.card_pos.ne' (by omega)
     ((hi.trans (Nat.mul_le_mul_left _ (atom_count x))).trans_eq (Nat.mul_comm _ _))
-
 theorem reset_bound {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
     (hit : Ω → Prop) (x : Node) (k : ℕ) (hk : k ≤ 24) (D : Ω → Finset Node)
     (get : Ω → Raw) (put : Ω → Raw → Ω)
@@ -148,24 +135,20 @@ theorem reset_bound {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
         put (put w r) (get w) = w) :
     Pr[hit | Gen.unif S h] ≤ fr atoms (total - k * atoms) :=
   reset_bound_wide S h hit x k (hk.trans (by decide)) D get put spec
-
 /-- Two eighth draws describe a quarter and two quarters describe a half.
 Allow the full product even if the search ends before filling its lists. -/
 abbrev QuarterIndex := Fin 3 × Fin 3
 abbrev HalfIndex := QuarterIndex × QuarterIndex
-
 theorem rivals_le (f : HalfIndex → Node) {x : Node} (hx : x ∈ Finset.univ.image f) :
     ((Finset.univ.image f).erase x).card ≤ 80 := by
   rw [Finset.card_erase_of_mem hx]
   have h := Finset.card_image_le (s := Finset.univ) (f := f)
   rw [Finset.card_univ, show Fintype.card HalfIndex = 81 by decide] at h
   exact Nat.sub_le_sub_right h 1
-
 /-- The extra alternatives at depth three still fit in the chain price. -/
 theorem wide_le : fr atoms (total - 80 * atoms) ≤ PkE.nC := by
   rw [PkE.nC, fr_add (by decide) (by decide)]
   exact fr_le_fr (by decide) (by decide) (by decide)
-
 theorem reset_guard {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
     (hit : Ω → Prop) (x : Node) (menu : Ω → HalfIndex → Node)
     (get : Ω → Raw) (put : Ω → Raw → Ω)
@@ -178,34 +161,25 @@ theorem reset_guard {Ω : Type} [Finite Ω] (S : Ω → Prop) (h : ∃ w, S w)
   intro w hs hw
   obtain ⟨hg,hx,hr⟩ := spec w hs hw
   exact ⟨hg, rivals_le _ hx, hr⟩
-
 abbrev V := HalfIndex
 abbrev Pair := Node × Node
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! The finite product law. Each physical address has a table of 256-bit
     replies. Only chain inputs in range are relevant to preimages. -/
-
 abbrev X := Fin CHAIN_RADIX
 abbrev Digit := Fin 3
 abbrev Starts := Digit → Raw
 abbrev Deck (n : ℕ) := Fin n → X → Raw
-
 def red (r : Raw) : X := ⟨(chainNodeOf r).toNat, Corr.inChain_chainNodeOf r⟩
 def node (x : X) : Node := BitVec.ofNat 129 x.val
-
 theorem node_red (r : Raw) : node (red r) = chainNodeOf r := by
   simp [node, red]
-
 theorem node_inj : Function.Injective node := by
   intro x y he
   have h := congrArg BitVec.toNat he
@@ -213,11 +187,8 @@ theorem node_inj : Function.Injective node := by
   exact Fin.ext
     (by simpa only [node, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (x.isLt.trans_le u),
       Nat.mod_eq_of_lt (y.isLt.trans_le u)] using h)
-
 def rate : ℝ := 136642548694144827 / 2^185
-
 theorem rate_pos : 0 < rate := by unfold rate; positivity
-
 theorem single (x : X) : pr (fun r : Raw => red r = x) ≤ rate := by
   refine (pr_mono (Q := fun r => chainNodeOf r = node x)
     (fun r h => by rw [← node_red, h])).trans ?_
@@ -225,25 +196,20 @@ theorem single (x : X) : pr (fun r : Raw => red r = x) ≤ rate := by
   refine (div_le_div_of_nonneg_right (Nat.cast_le.mpr (atom_count (node x)))
     (by positivity)).trans ?_
   norm_num [atoms, HI_A, rate]
-
 theorem in_set (S : Finset X) : pr (fun r => red r ∈ S) ≤ S.card * rate :=
   (pr_mono fun _ h => ⟨_, h, rfl⟩).trans
     (pr_exists S (fun x r => red r = x) rate (fun x _ => single x))
-
 variable {A B D I : Type} [Fintype A] [Fintype B] [Fintype D] [Fintype I]
-
 theorem restrict_table [DecidableEq D] [DecidableEq I] (e : I → D)
     (he : Function.Injective e) (F : (I → Raw) → ℝ) :
     𝔼 t : D → Raw, F (fun i => t (e i)) = 𝔼 t, F t :=
   ex_pull (V := Raw) id (fun a => by simp [filter_eq']) e he F
-
 theorem coord [DecidableEq D] (d : D) (P : Raw → Prop) :
     pr (fun t : D → Raw => P (t d)) = pr P := by
   classical
   unfold pr
   rw [← ex_equiv (Equiv.funSplitAt d Raw).symm, ex_prod]
   simp [Equiv.funSplitAt, Equiv.piSplitAt]
-
 theorem collide [DecidableEq D] {x y : D} (ne : x ≠ y) :
     pr (fun t : D → Raw => red (t x) = red (t y)) ≤ rate := by
   classical
@@ -257,13 +223,10 @@ theorem collide [DecidableEq D] {x y : D} (ne : x ≠ y) :
   apply ex_le_const
   intro a
   simpa [pr, finTwoArrowEquiv, eq_comm] using single (red a)
-
 def pre (f : X → X) (S : Finset X) := univ.filter (fun x => f x ∈ S)
 def H (s : ℝ) := Real.exp (CHAIN_RADIX * rate * (s - 1))
-
 theorem H_one {s : ℝ} (hs : 1 ≤ s) : 1 ≤ H s :=
   Real.one_le_exp (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) rate_pos.le) (sub_nonneg.mpr hs))
-
 /-- The probability generating function at a fresh inverse step. -/
 theorem one_step (S : Finset X) {s : ℝ} (hs : 1 ≤ s) :
     𝔼 t : X → Raw, s ^ (pre (red ∘ t) S).card ≤ H s ^ S.card := by
@@ -294,13 +257,11 @@ theorem one_step (S : Finset X) {s : ℝ} (hs : 1 ≤ s) :
       exact (add_le_add_left (mul_le_mul_of_nonneg_right (in_set S)
         (sub_nonneg.mpr hs)) _).trans (Real.add_one_le_exp _)
     _ = _ := by rw [H, ← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; ring
-
 /-- Two marginal properties suffice. Different paths can share tables. -/
 structure Law (f : A → X → X) (g : ℕ) : Prop where
   gf : ∀ (S : Finset X) (s : ℝ), 1 ≤ s →
     𝔼 a, s ^ (pre (f a) S).card ≤ H^[g] s ^ S.card
   merge : ∀ x y, x ≠ y → pr (fun a => f a x = f a y) ≤ g * rate
-
 theorem fresh [DecidableEq D] (e : X → D) (he : Function.Injective e) :
     Law (fun (t : D → Raw) x => red (t (e x))) 1 := by
   constructor
@@ -308,12 +269,10 @@ theorem fresh [DecidableEq D] (e : X → D) (he : Function.Injective e) :
     exact (restrict_table e he (fun t => s ^ (pre (red ∘ t) S).card)).le.trans (one_step S hs)
   · intro x y h
     simpa using collide (he.ne h)
-
 theorem iter_one {s : ℝ} (m : ℕ) (hs : 1 ≤ s) : 1 ≤ H^[m] s := by
   induction m with
   | zero => exact hs
   | succ m ih => rw [Function.iterate_succ_apply']; exact H_one ih
-
 theorem Law.comp [Nonempty A] [Nonempty B] {f : A → X → X} {g : B → X → X} {m n : ℕ}
     (hf : Law f m) (hg : Law g n) :
     Law (fun t : A × B => g t.2 ∘ f t.1) (m + n) := by
@@ -334,7 +293,6 @@ theorem Law.comp [Nonempty A] [Nonempty B] {f : A → X → X} {g : B → X → 
     by_cases h : f a x = f a y
     · simp [pr, h]; exact mul_nonneg (Nat.cast_nonneg _) rate_pos.le
     · exact (pr_mono fun _ u => u.2).trans (hg.merge _ _ h)
-
 theorem Law.transport (e : A ≃ B) {f : B → X → X} {g : ℕ}
     (h : Law (fun a => f (e a)) g) : Law f g := by
   constructor
@@ -344,11 +302,9 @@ theorem Law.transport (e : A ≃ B) {f : B → X → X} {g : ℕ}
   · intro x y ne
     rw [← pr_equiv e]
     exact h.merge x y ne
-
 def walk : (n : ℕ) → Deck n → X → X
   | 0, _ => id
   | n+1, t => walk n (Fin.tail t) ∘ red ∘ t 0
-
 theorem walk_law (n : ℕ) : Law (walk n) n := by
   induction n with
   | zero =>
@@ -363,33 +319,25 @@ theorem walk_law (n : ℕ) : Law (walk n) n := by
     have h := (fresh id Function.injective_id).comp ih
     simpa only [Fin.consEquiv, Equiv.coe_fn_mk, show 1+n = n+1 by omega, walk,
       Fin.tail_cons, Fin.cons_zero, id_eq, Function.comp_def] using h
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 600000
 set_option maxRecDepth 10000
 set_option synthInstance.maxSize 4096
-
 /-! A side has three private raw starts. For a half endpoint only one
     eighth needs to be private. Its sibling and all downstream tables
     are included in T and can be inspected even before the first attempt. -/
-
 variable {A B I K T : Type} [Fintype A] [Fintype B] [Fintype I] [Fintype K] [Fintype T]
-
 theorem union_all (P : I → A → Prop) (b : ℝ) (h : ∀ i, pr (P i) ≤ b) :
     pr (fun a => ∃ i, P i a) ≤ Fintype.card I * b := by
   simpa only [mem_univ, true_and, card_univ] using
     pr_exists univ P b (fun i _ => h i)
-
 def tail (g M : ℕ) (s : ℝ) := (CHAIN_RADIX : ℝ) * (H^[g] s / s^M)
 def Heavy (f : X → X) (M : ℕ) := ∃ y, M ≤ (pre f {y}).card
-
 theorem Law.tail_bound {f : A → X → X} {g : ℕ} (h : Law f g) (M : ℕ) {s : ℝ}
     (hs : 1 ≤ s) : pr (fun a => Heavy (f a) M) ≤ tail g M s := by
   classical
@@ -404,7 +352,6 @@ theorem Law.tail_bound {f : A → X → X} {g : ℕ} (h : Law f g) (M : ℕ) {s 
   split_ifs with ha
   · rw [one_mul]; exact pow_le_pow_right₀ hs ha
   · rw [zero_mul]; positivity
-
 /-- Count a collision twice among ordered pairs, allowing other twins. -/
 theorem twins (f : A → I → X) (b : ℝ) (h : ∀ i j, i ≠ j →
     pr (fun a => f a i = f a j) ≤ b) :
@@ -438,27 +385,22 @@ theorem twins (f : A → I → X) (b : ℝ) (h : ∀ i j, i ≠ j →
       refine le_trans (le_of_eq ?_) (h p.1 p.2 (mem_offDiag.mp hp).2.2)
       exact expect_congr rfl fun a _ => by unfold z; congr
     _ = _ := by rw [show L.card = _ from offDiag_card univ, card_univ]
-
 structure Side (T I K : Type) where
   path : T → K → X → X
   digit : I → Digit
   col : I → K
   extra : T → Starts → Prop
-
 namespace Side
 variable (c : Side T I K)
-
 def ends (w : T × Starts) (i : I) := c.path w.1 (c.col i) (red (w.2 (c.digit i)))
 def Dirty (w : T × Starts) := c.extra w.1 w.2 ∨ ¬ Function.Injective (c.ends w)
 def Over (M : ℕ) (w : T × Starts) := ∃ k, Heavy (c.path w.1 k) M
-
 omit [Fintype I] in
 theorem over_le {g : ℕ} (h : ∀ k, Law (fun t => c.path t k) g) (M : ℕ)
     {s : ℝ} (hs : 1 ≤ s) : pr (c.Over M) ≤ Fintype.card K * tail g M s := by
   unfold Over
   rw [pr_fst (fun t => ∃ k, Heavy (c.path t k) M)]
   exact union_all _ _ fun k => (h k).tail_bound M hs
-
 /- No restriction on the seed law from conditioning on absence of twins. -/
 omit [Fintype K] [Fintype T] in
 theorem fixed_mass (M : ℕ) (t : T) (y : X) :
@@ -476,22 +418,15 @@ theorem fixed_mass (M : ℕ) (t : T) (y : X) :
     rw [coord (c.digit i) (fun u => red u ∈ S)]
     exact (in_set S).trans (mul_le_mul_of_nonneg_right
       (Nat.cast_le.mpr (le_of_not_ge ho)) rate_pos.le)
-
 end Side
-
 abbrev Join (n : ℕ) := (X × X → Raw) × Deck n
 abbrev Fork (T : Type) (n : ℕ) := (T × Starts) × T × Join n
-
 def eighth : Side (Deck 8) Digit Unit :=
   ⟨fun t _ => walk 8 t, id, fun _ => (), fun _ _ => False⟩
-
 def order (b : Bool) (x y : X) : X × X := if b then (y,x) else (x,y)
-
 theorem order_inj (b : Bool) : Function.Injective (fun p : X × X => order b p.1 p.2) := by
   cases b <;> simp [Function.Injective, order]
-
 def combine {n : ℕ} (j : Join n) (p : X × X) := walk n j.2 (red (j.1 p))
-
 /-- Follow one private branch, exposing the entire sibling and retaining its
 index as a column. This construction is used twice along a half path. -/
 def fork (n : ℕ) (b : Bool) (l r : Side T I K) : Side (Fork T n) (I × I) (K × I) where
@@ -499,18 +434,14 @@ def fork (n : ℕ) (b : Bool) (l r : Side T I K) : Side (Fork T n) (I × I) (K �
   digit i := l.digit i.1
   col i := (l.col i.1,i.2)
   extra t a := r.Dirty t.1 ∨ l.Dirty (t.2.1,a)
-
 abbrev Eighth := Deck 8 × Starts
 abbrev QuarterTables := Fork (Deck 8) 6
 abbrev Quarter := QuarterTables × Starts
 abbrev HalfTables := Fork QuarterTables 4
 abbrev Direction := Bool × Bool
-
 def quarter (b : Bool) := fork 6 b eighth eighth
 def half (b : Direction) := fork 4 b.1 (quarter b.2) (quarter false)
-
 theorem eighth_path (k : Unit) : Law (fun t => eighth.path t k) 8 := walk_law 8
-
 theorem Law.ignore [Nonempty A] {f : A × B → X → X} {g : ℕ}
     (h : ∀ a, Law (fun b => f (a,b)) g) : Law f g := by
   constructor
@@ -518,7 +449,6 @@ theorem Law.ignore [Nonempty A] {f : A × B → X → X} {g : ℕ}
     rw [ex_prod]; exact ex_le_const fun q => (h q).gf S s hs
   · intro x y he
     exact pr_prod_le _ _ fun q => (h q).merge x y he
-
 theorem join_law (n : ℕ) (b : Bool) (x : X) :
     Law (fun t : Join n => fun y => combine t (order b y x)) (1+n) := by
   let e := fun y => order b y x
@@ -527,22 +457,18 @@ theorem join_law (n : ℕ) (b : Bool) (x : X) :
     have hh : (i,x) = (j,x) := @order_inj b (i,x) (j,x) h
     exact congrArg Prod.fst hh
   exact (fresh e he).comp (walk_law n)
-
 omit [Fintype I] [Fintype K] in
 theorem fork_path [Nonempty T] (n : ℕ) (b : Bool) (l r : Side T I K) {g : ℕ}
     (h : ∀ k, Law (fun t => l.path t k) g) (k : K × I) :
     Law (fun t => (fork n b l r).path t k) (g+(1+n)) := by
   refine Law.ignore (A := T × Starts) (B := T × Join n) fun q => ?_
   exact (h k.1).comp (join_law n b (r.ends q k.2))
-
 theorem quarter_path (b : Bool) (k : Unit × Digit) :
     Law (fun t => (quarter b).path t k) 15 :=
   fork_path 6 b eighth eighth eighth_path k
-
 theorem half_path (b : Direction) (k : (Unit × Digit) × QuarterIndex) :
     Law (fun t => (half b).path t k) 20 :=
   fork_path 4 b.1 (quarter b.2) (quarter false) (quarter_path b.2) k
-
 theorem eighth_dirty : pr eighth.Dirty ≤ 27 * rate := by
   have h (i j : Digit) (ne : i ≠ j) :
       pr (fun q => eighth.ends q i = eighth.ends q j) ≤ 9 * rate := by
@@ -559,7 +485,6 @@ theorem eighth_dirty : pr eighth.Dirty ≤ 27 * rate := by
   refine (pr_mono (fun q h => h.resolve_left (by simp [eighth]))).trans
     ((twins eighth.ends _ h).trans ?_)
   norm_num [Digit]; linarith
-
 omit [Fintype K] [Fintype T] in
 theorem join_clean (n : ℕ) (b : Bool) (l r : Side T I K) (q u : T × Starts)
     (hq : ¬ r.Dirty q) (hu : ¬ l.Dirty u) :
@@ -583,14 +508,12 @@ theorem join_clean (n : ℕ) (b : Bool) (l r : Side T I K) (q u : T × Starts)
   by_cases h : red (a (e i)) = red (a (e k))
   · simp [pr,h]; exact mul_nonneg (Nat.cast_nonneg _) rate_pos.le
   · exact (pr_mono fun _ u => u.2).trans ((walk_law n).merge _ _ h)
-
 def splitFork (T : Type) (n : ℕ) :
     ((T × Starts) × (T × Starts)) × Join n ≃ Fork T n × Starts where
   toFun w := ((w.1.1,w.1.2.1,w.2),w.1.2.2)
   invFun w := ((w.1.1,(w.1.2.1,w.2)),w.1.2.2)
   left_inv _ := rfl
   right_inv _ := rfl
-
 theorem graft [Nonempty A] [Nonempty B] (P : A → Prop) (Q : A → B → Prop) {b : ℝ} (hb : 0 ≤ b)
     (h : ∀ a, ¬ P a → pr (Q a) ≤ b) :
     pr (fun w : A × B => P w.1 ∨ Q w.1 w.2) ≤ pr P + b := by
@@ -602,7 +525,6 @@ theorem graft [Nonempty A] [Nonempty B] (P : A → Prop) (Q : A → B → Prop) 
   by_cases hn : P a
   · simpa [pr, hn] using hb
   · exact (pr_mono fun _ u => u.2).trans (h a hn)
-
 omit [Fintype K] in
 theorem fork_dirty [Nonempty T] (n : ℕ) (b : Bool) (l r : Side T I K)
     {d : ℝ} (hl : pr l.Dirty ≤ d * rate) (hr : pr r.Dirty ≤ d * rate) :
@@ -622,31 +544,23 @@ theorem fork_dirty [Nonempty T] (n : ℕ) (b : Bool) (l r : Side T I K)
     (not_or.mp hn).1 (not_or.mp hn).2)).trans (add_le_add hp le_rfl)
   have := rate_pos
   positivity
-
 theorem quarter_dirty (b : Bool) : pr (quarter b).Dirty ≤ 306 * rate := by
   refine (fork_dirty 6 b eighth eighth eighth_dirty eighth_dirty).trans ?_
   norm_num [Digit]; linarith only
-
 theorem half_dirty (b : Direction) : pr (half b).Dirty ≤ 16812 * rate := by
   refine (fork_dirty 4 b.1 (quarter b.2) (quarter false)
     (quarter_dirty b.2) (quarter_dirty false)).trans ?_
   norm_num [Digit]; linarith only
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! A query can depend on both projected views. Optimizing a guess on
     each fibre *without normalizing* avoids any cleanliness denominator. -/
-
 variable {A B U W' : Type} [Fintype A] [Fintype B] [Fintype U] [Fintype W']
-
 theorem partition_pr (v : A → U) (P : A → Prop) :
     pr P = ∑ u, pr (fun a => v a = u ∧ P a) := by
   classical
@@ -659,7 +573,6 @@ theorem partition_pr (v : A → U) (P : A → Prop) :
   · intro b _ hb
     exact if_neg fun e => hb e.1.symm
   · simp
-
 theorem best (v : A → U) (P : A → Node → Prop) :
     ∃ f : U → Node, ∀ (g : U → Node) (R : U → Prop),
       pr (fun a => P a (g (v a)) ∧ R (v a)) ≤ pr (fun a => P a (f (v a)) ∧ R (v a)) := by
@@ -676,7 +589,6 @@ theorem best (v : A → U) (P : A → Node → Prop) :
         ((hf u (g u) (mem_univ _)).trans (pr_mono fun a h => ?_))
     exact ⟨h.1, by rw [h.1]; exact ⟨h.2, hu⟩⟩
   · exact pr_mono fun a h => (hu (h.1 ▸ h.2.2)).elim
-
 omit [Fintype W'] in
 theorem product_guess (v : A → U) (u : B → W') (P : A → Node → Prop)
     (R : B → Node → Prop) {p q : ℝ}
@@ -703,26 +615,18 @@ theorem product_guess (v : A → U) (u : B → W') (P : A → Node → Prop)
     refine le_trans ?_ (mul_le_mul_of_nonneg_right (hp f) hqn)
     rw [pr, ex_prod, pr, expect_mul]
     exact ex_le_ex hh
-
 abbrev Peek (T : Type) := T × Option Starts
 abbrev Sample (T : Type) := T × Starts
 abbrev Both (T : Type) := Sample T × Sample T
-
 variable {T I K : Type} (l r : Side T I K)
-
 open Classical in
 def Side.peek (c : Side T I K) (w : Sample T) : Peek T :=
   (w.1, if c.Dirty w then some w.2 else none)
-
 def Side.Hit (c : Side T I K) (w : Sample T) (x : Node) := ∃ i, node (c.ends w i) = x
-
 def Side.Small (c : Side T I K) (M : ℕ) (w : Sample T) (x : Node) :=
   ¬ c.Over M w ∧ c.Hit w x
-
 def ProductAt (w : Both T) (a : Pair) : Prop := l.Hit w.1 a.1 ∧ r.Hit w.2 a.2
-
 variable [Fintype T] [Nonempty T] [Fintype I]
-
 theorem Side.small_price (c : Side T I K) (M : ℕ) {d : ℝ} (hd : pr c.Dirty ≤ d * rate)
     (f : Peek T → Node) :
     pr (fun w => c.Small M w (f (c.peek w))) ≤ (Fintype.card I * M + d) * rate := by
@@ -744,7 +648,6 @@ theorem Side.small_price (c : Side T I K) (M : ℕ) {d : ℝ} (hd : pr c.Dirty �
       hy (by obtain ⟨i,hi⟩ := h.2; exact ⟨_,hi⟩)
     simp only [pr, hn, if_false, Fintype.expect_const]
     exact mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) rate_pos.le)
-
 /-- A clean side may depend on all its maps. A dirty side may reveal
     everything. The two guesses can use both views in either case. -/
 theorem joint_small (M : ℕ) {d : ℝ} (hl : pr l.Dirty ≤ d * rate)
@@ -756,9 +659,7 @@ theorem joint_small (M : ℕ) {d : ℝ} (hl : pr l.Dirty ≤ d * rate)
   exact (pr_mono fun _ h => ⟨⟨h.1,h.2.2.1⟩, h.2.1,h.2.2.2⟩).trans
     (product_guess l.peek r.peek (l.Small M) (r.Small M)
       (l.small_price M hl) (r.small_price M hr) ask)
-
 variable [Fintype K]
-
 theorem joint_price (M g : ℕ) {s d : ℝ} (hs : 1 ≤ s)
     (hl : pr l.Dirty ≤ d * rate) (hr : pr r.Dirty ≤ d * rate)
     (fl : ∀ k, Law (fun t => l.path t k) g) (fr : ∀ k, Law (fun t => r.path t k) g)
@@ -780,44 +681,31 @@ theorem joint_price (M g : ℕ) {s d : ℝ} (hs : 1 ≤ s)
   unfold L R
   rw [pr_fst (l.Over M), pr_snd (r.Over M), mul_assoc, two_mul]
   exact add_le_add (l.over_le fl M hs) (r.over_le fr M hs)
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! The auxiliary matrix is an analysis device. Exchange with the
     physical table once per fibre. Even on twin paths this is a permutation.
     Never use a predicate on the unevaluated paths for the actual mask. -/
-
 variable {J T I K : Type}
-
 abbrev Vault (J : Type) := (Pair → Raw) × (J → Raw)
-
 variable [Nonempty J]
-
 def rep (k : J → Pair) (x : Pair) : J := Classical.epsilon (fun j => k j = x)
-
 theorem rep_spec (k : J → Pair) {x : Pair} (h : ∃ j, k j = x) : k (rep k x) = x :=
   Classical.epsilon_spec h
-
 open Classical in
 def exchange (k : J → Pair) (t : Vault J) : Vault J :=
   (fun x => if ∃ j, k j = x then t.2 (rep k x) else t.1 x,
    fun j => @ite Raw (rep k (k j) = j) (Classical.propDecidable _) (t.1 (k j)) (t.2 j))
-
 theorem exchange_read (k : J → Pair) (t : Vault J) (j : J) :
     (exchange k t).1 (k j) = t.2 (rep k (k j)) :=
   if_pos ⟨j,rfl⟩
-
 theorem exchange_off (k : J → Pair) (t : Vault J) (x : Pair) (h : ¬ ∃ j, k j = x) :
     (exchange k t).1 x = t.1 x := if_neg h
-
 theorem double_exchange (k : J → Pair) : Function.Involutive (exchange k) := by
   intro t
   apply Prod.ext
@@ -833,16 +721,13 @@ theorem double_exchange (k : J → Pair) : Function.Involutive (exchange k) := b
     · have he : (exchange k (exchange k t)).2 j = (exchange k t).1 (k j) := if_pos h
       rw [he, exchange_read, h]
     · simp only [exchange, h, if_false]
-
 variable (l r : Side T I K)
-
 /-- Each clean endpoint is identified only by its index. Dirty endpoints
     may be revealed verbatim, but aliases must still get the same reply. -/
 def token (c : Side T I K) (p : Peek T) (i : I) : I ⊕ X :=
   match p.2 with
   | none => .inl i
   | some a => .inr (c.ends (p.1,a) i)
-
 theorem token_eq (c : Side T I K) (w : Sample T) (i j : I) :
     token c (c.peek w) i = token c (c.peek w) j ↔
       node (c.ends w i) = node (c.ends w j) := by
@@ -852,10 +737,8 @@ theorem token_eq (c : Side T I K) (w : Sample T) (i j : I) :
   · simp [token, Side.peek, h]
   · have hi : Function.Injective (c.ends w) := not_not.mp (not_or.mp h).2
     simp [token, Side.peek, h, hi.eq_iff]
-
 def keys (w : Both T) (i : I × I) : Pair :=
   (node (l.ends w.1 i.1),node (r.ends w.2 i.2))
-
 theorem keys_iff (w : Both T) (x : Pair) :
     (∃ i, keys l r w i = x) ↔ ProductAt l r w x := by
   constructor
@@ -863,56 +746,42 @@ theorem keys_iff (w : Both T) (x : Pair) :
     exact ⟨⟨i.1,rfl⟩,⟨i.2,rfl⟩⟩
   · rintro ⟨⟨i,hi⟩,⟨j,hj⟩⟩
     exact ⟨(i,j),Prod.ext hi hj⟩
-
 variable [Nonempty I]
 abbrev Cell (I : Type) := Vault (I × I)
 abbrev WorldAt (T I : Type) := Cell I × Both T
-
 def coinSwap (w : WorldAt T I) : WorldAt T I :=
   (exchange (keys l r w.2) w.1,w.2)
-
 theorem coinSwap_twice : Function.Involutive (coinSwap l r) := fun w =>
   Prod.ext (double_exchange (keys l r w.2) w.1) rfl
-
 def moved : Equiv.Perm (WorldAt T I) :=
   ⟨coinSwap l r, coinSwap l r, coinSwap_twice l r, coinSwap_twice l r⟩
-
 def matrix (p q : Peek T) (v : I × I → Raw) (i : I × I) : Raw :=
   v (Classical.epsilon fun j =>
     token l p j.1 = token l p i.1 ∧ token r q j.2 = token r q i.2)
-
 theorem honest_matrix (w : WorldAt T I) :
     (fun i => (moved l r w).1.1 (keys l r w.2 i)) =
       matrix l r (l.peek w.2.1) (r.peek w.2.2) w.1.2 := by
   funext i
   rw [show (moved l r w).1 = exchange (keys l r w.2) w.1 from rfl, exchange_read]
   simp only [matrix, token_eq, rep, keys, Prod.mk.injEq]
-
 theorem real_off (w : WorldAt T I) {x : Pair} (h : ¬ ProductAt l r w.2 x) :
     (moved l r w).1.1 x = w.1.1 x :=
   exchange_off _ _ _ (mt (keys_iff l r w.2 x).mp h)
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! Rational, outward bounds for the iterated generating function.
     One base covers all path lengths through 20. -/
-
 set_option maxRecDepth 10000
 set_option exponentiation.threshold 5000
-
 def lam : ℚ := 135 * 2^121 * (136642548694144827 / 2^185)
 def stepOK (x y : ℚ) : Bool :=
   let a := 1 - lam * (x-1) / 64
   decide (0 < a ∧ 1 ≤ y * a^64)
-
 theorem exp64 {x y : ℝ} (ha : 0 < 1 - x / 64) (hb : 1 ≤ y * (1 - x / 64)^64) :
     Real.exp x ≤ y := by
   have he : (1 - x / 64)^64 ≤ Real.exp (-x) := by
@@ -926,18 +795,15 @@ theorem exp64 {x y : ℝ} (ha : 0 < 1 - x / 64) (hb : 1 ≤ y * (1 - x / 64)^64)
   have he' := hb.trans (mul_le_mul_of_nonneg_left he hy)
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), one_mul] at he'
   exact he'
-
 theorem stepOK_sound {x y : ℚ} (h : stepOK x y) : H (x : ℝ) ≤ (y : ℝ) := by
   simp only [stepOK, decide_eq_true_eq] at h
   have he : (CHAIN_RADIX : ℝ) * rate = (lam : ℝ) := by
     norm_num [CHAIN_RADIX, HI_A, rate, lam]
   rw [H, he]
   exact exp64 (by exact_mod_cast h.1) (by exact_mod_cast h.2)
-
 def ladder (x bound : ℚ) : List ℚ → Bool
   | [] => decide (x ≤ bound)
   | y :: ys => stepOK x y && ladder y bound ys
-
 theorem ladder_sound {b : ℚ} (L : List ℚ) {x : ℚ} (h : ladder x b L) :
     H^[L.length] (x : ℝ) ≤ (b : ℝ) := by
   induction L generalizing x with
@@ -950,7 +816,6 @@ theorem ladder_sound {b : ℚ} (L : List ℚ) {x : ℚ} (h : ladder x b L) :
       (mul_le_mul_of_nonneg_left (sub_le_sub_right hab _) (mul_nonneg (Nat.cast_nonneg _) rate_pos.le))
     rw [List.length_cons, Function.iterate_succ_apply]
     exact ((hm.iterate _) (stepOK_sound h.1)).trans (ih h.2)
-
 theorem pathGF : H^[20] (109/100) ≤ 2 := by
   have h := ladder_sound (b := 2)
     [1094244/1000000,1098905/1000000,1104046/1000000,1109746/1000000,11161/10000,
@@ -960,9 +825,7 @@ theorem pathGF : H^[20] (109/100) ≤ 2 := by
     (x := 109/100) (by decide +kernel)
   norm_num only [Rat.cast_div, Rat.cast_ofNat] at h
   exact h
-
 def pathTail : ℝ := CHAIN_RADIX * (1 / 10^114 : ℝ)
-
 theorem path_markov (g : ℕ) (hg : g ≤ 20) : tail g 3072 (109/100) ≤ pathTail := by
   have le : Monotone (fun k : ℕ => H^[k] (109/100)) := by
     apply monotone_nat_of_le_succ
@@ -978,52 +841,36 @@ theorem path_markov (g : ℕ) (hg : g ≤ 20) : tail g 3072 (109/100) ≤ pathTa
   have e := (Rat.cast_le (K := ℝ)).mpr h
   push_cast at e
   exact e
-
 def rootCost : ℝ := ((81 * 3072 + 16812) * rate)^2 + 54 * pathTail
 def halfCost : ℝ := ((9 * 3072 + 306) * rate)^2 + 6 * pathTail
 def quarterCost : ℝ := ((3 * 3072 + 27) * rate)^2 + 2 * pathTail
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
-
 /-! The stopped driver needs only the target of an external probe.
 Other calls and retries advance its state. We enlarge the event to
 the first query anywhere in the Cartesian product. This makes replies
 on the product irrelevant, including the private mask at a winner. -/
-
 variable {I K T S : Type}
-
 structure Driver (T I S : Type) where
   init : S
   code : Peek T → Peek T → (I × I → Raw) → S → Pair × (Raw → S)
-
 variable (l r : Side T I K) (d : Driver T I S)
-
 def run (prog : S → Pair × (Raw → S)) (tab : Pair → Raw) (s : S) (n : ℕ) :=
   (fun t => (prog t).2 (tab (prog t).1))^[n] s
-
 def action (w : WorldAt T I) := d.code (l.peek w.2.1) (r.peek w.2.2)
   (fun i => w.1.1 (keys l r w.2 i))
-
 def target (w : WorldAt T I) (n : ℕ) :=
   (action l r d w (run (action l r d w) w.1.1 d.init n)).1
-
 def BadAt (w : WorldAt T I) (n : ℕ) := ProductAt l r w.2 (target l r d w n)
-
 def Occurs (Q : ℕ) (w : WorldAt T I) := ∃ n < Q, BadAt l r d w n
-
 variable [Nonempty I]
-
 def aux (v : Cell I) (p q : Peek T) (n : ℕ) : Pair :=
   let prog := d.code p q (matrix l r p q v.2)
   (prog (run prog v.1 d.init n)).1
-
 theorem action_moved (w : WorldAt T I) :
     action l r d (moved l r w) =
     d.code (l.peek w.2.1) (r.peek w.2.2) (matrix l r (l.peek w.2.1) (r.peek w.2.2) w.1.2) := by
@@ -1031,7 +878,6 @@ theorem action_moved (w : WorldAt T I) :
   change d.code _ _ (fun i => (moved l r w).1.1 (keys l r w.2 i)) = _
   rw [honest_matrix]
   rfl
-
 theorem replay_prefix (w : WorldAt T I) (n : ℕ)
     (hn : ∀ j < n, ¬ BadAt l r d (moved l r w) j) :
     run (action l r d (moved l r w)) (moved l r w).1.1 d.init n =
@@ -1049,7 +895,6 @@ theorem replay_prefix (w : WorldAt T I) (n : ℕ)
     rw [real_off l r w off]
     unfold target
     rw [e]
-
 theorem transfer (Q : ℕ) (w : WorldAt T I) (h : Occurs l r d Q (moved l r w)) :
     ∃ n : Fin Q, ProductAt l r w.2 (aux l r d w.1 (l.peek w.2.1) (r.peek w.2.2) n) := by
   classical
@@ -1059,27 +904,20 @@ theorem transfer (Q : ℕ) (w : WorldAt T I) (h : Occurs l r d Q (moved l r w)) 
   refine ⟨⟨Nat.find he,lt_of_le_of_lt (Nat.find_min' he hb) hq⟩,?_⟩
   rw [BadAt,target,replay_prefix l r d w _ (fun _ hj => Nat.find_min he hj),action_moved] at hfirst
   exact hfirst
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! First Cartesian strike, followed by deterministic unions. Each local
     factorization is from the original probability space, never from the
     law at first touch. No independence across times, positions, alternative
     hidden-quarter choices, or half and root events is needed. -/
-
 variable {T I K S : Type} [Fintype T] [Nonempty T] [Fintype I] [Nonempty I]
   [DecidableEq I] [Fintype K]
-
 variable (l r : Side T I K) (d : Driver T I S)
-
 omit [Fintype K] [Nonempty T] in
 theorem local_bill (Q : ℕ) {b : ℝ} (hb : ∀ ask : Peek T → Peek T → Pair,
     pr (fun w : Both T => ProductAt l r w (ask (l.peek w.1) (r.peek w.2))) ≤ b) :
@@ -1092,54 +930,43 @@ theorem local_bill (Q : ℕ) {b : ℝ} (hb : ∀ ask : Peek T → Peek T → Pai
   have h := union_all P b fun n => hb (fun p q => aux l r d v p q n)
   rw [Fintype.card_fin] at h
   exact (pr_mono fun w h => transfer l r d Q (v,w) h).trans h
-
 set_option maxRecDepth 10000
 set_option maxHeartbeats 250000
-
 def Costs (b : ℝ) : Prop := ∀ ask : Peek T → Peek T → Pair,
     pr (fun w : Both T => ProductAt l r w (ask (l.peek w.1) (r.peek w.2))) ≤ b
-
 omit [DecidableEq I] [Nonempty I] in
 theorem costs_of (M g : ℕ) {s u b : ℝ} (hs : 1 ≤ s)
     (hl : pr l.Dirty ≤ u * rate) (hr : pr r.Dirty ≤ u * rate)
     (fl : ∀ k, Law (fun t => l.path t k) g) (fr : ∀ k, Law (fun t => r.path t k) g)
     (num : ((Fintype.card I * M + u) * rate)^2 + 2 * Fintype.card K * tail g M s ≤ b) :
     Costs l r b := fun ask => (joint_price l r M g hs hl hr fl fr ask).trans num
-
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 150000
-
 theorem root_price (a b : Direction) : Costs (half a) (half b) rootCost := by
   refine costs_of (half a) (half b) 3072 20 (u := 16812) (s := 109/100) (by norm_num)
     (half_dirty a) (half_dirty b) (half_path a) (half_path b) ?_
   norm_num [rootCost,Digit,QuarterIndex,HalfIndex]
   exact path_markov 20 (by decide)
-
 theorem half_price (a b : Bool) : Costs (quarter a) (quarter b) halfCost := by
   refine costs_of (quarter a) (quarter b) 3072 15 (u := 306) (s := 109/100) (by norm_num)
     (quarter_dirty a) (quarter_dirty b) (quarter_path a) (quarter_path b) ?_
   norm_num [halfCost,Digit,QuarterIndex]
   exact path_markov 15 (by decide)
-
 theorem quarter_price : Costs eighth eighth quarterCost := by
   refine costs_of eighth eighth 3072 8 (u := 27) (s := 109/100) (by norm_num)
     eighth_dirty eighth_dirty eighth_path eighth_path ?_
   norm_num [quarterCost,Digit]
   exact path_markov 8 (by decide)
-
 /-- The extra coordinates can include old Plant randomness, external
     coins, the independent mask and unrelated tables, fixed in the driver.
     Give a different splitting of the same world for each union term. -/
 structure Slice (Ω A T I S : Type) where
   split : Ω ≃ A × WorldAt T I
   prog : A → Driver T I S
-
 variable {Ω A B : Type} [Fintype Ω] [Fintype A] [Nonempty A] [Fintype B] [Nonempty B]
-
 def Slice.event (c : Slice Ω A T I S) (l r : Side T I K)
     (Q : ℕ) (w : Ω) : Prop :=
   Occurs l r (c.prog (c.split w).1) Q (c.split w).2
-
 omit [Fintype K] [Nonempty T] in
 theorem slice_bill (c : Slice Ω A T I S) (Q : ℕ) {b : ℝ}
     (hb : Costs l r b) :
@@ -1147,21 +974,16 @@ theorem slice_bill (c : Slice Ω A T I S) (Q : ℕ) {b : ℝ}
   let P (p : A × WorldAt T I) := Occurs l r (c.prog p.1) Q p.2
   exact (pr_equiv c.split P).le.trans
     (pr_prod_le P _ fun a => local_bill l r (c.prog a) Q hb)
-
 abbrev OwnerSlot := PosN × Fin 64
-
 abbrev Roots (Ω A S : Type) := OwnerSlot → Direction × Direction → Slice Ω A HalfTables V S
 abbrev Halves (Ω B S : Type) := OwnerSlot → Fin 2 × Direction → Slice Ω B QuarterTables QuarterIndex S
 abbrev Quarters (Ω C S : Type) := OwnerSlot → Fin 4 → Slice Ω C (Deck 8) Digit S
-
 variable {C : Type} [Fintype C] [Nonempty C]
 variable (roots : Roots Ω A S) (halves : Halves Ω B S) (quarters : Quarters Ω C S) (Q : ℕ)
-
 def OwnerBad (j : OwnerSlot) (w : Ω) :=
   (∃ u, (roots j u).event (half u.1) (half u.2) Q w) ∨
   (∃ i, (halves j i).event (quarter i.2.1) (quarter i.2.2) Q w) ∨
   (∃ i, (quarters j i).event eighth eighth Q w)
-
 theorem owner_bill (j : OwnerSlot) :
     pr (OwnerBad roots halves quarters Q j) ≤ Q * (16 * rootCost + 8 * halfCost + 4 * quarterCost) := by
   let P (u : Direction × Direction) := (roots j u).event (half u.1) (half u.2) Q
@@ -1178,27 +1000,21 @@ theorem owner_bill (j : OwnerSlot) :
   rw [show Fintype.card (Direction × Direction) = 16 by decide,
     show Fintype.card (Fin 2 × Direction) = 8 by decide,Fintype.card_fin]
   push_cast; exact le_of_eq (by ring)
-
 def Global (w : Ω) := ∃ j, OwnerBad roots halves quarters Q j w
-
 theorem slot_count : Fintype.card OwnerSlot = 2^43 := by
   have h (m n : ℕ) : Fintype.card (Fin m × Fin n) = m * n := by
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
   exact (h (2^37) 64).trans (by decide)
-
 theorem rate_eq : (2 : ℝ)^43 * (16 * rootCost + 8 * halfCost + 4 * quarterCost) = (J8.Extra.pairs : ℝ) := by
   norm_num [J8.Extra.pairs,J8.Extra.root,J8.Extra.half,J8.Extra.quarter,J8.Extra.p,J8.Extra.pathTail,rootCost,halfCost,quarterCost,rate,
     pathTail,CHAIN_RADIX,HI_A]
-
 theorem global_bill : pr (Global roots halves quarters Q) ≤ Q * (J8.Extra.pairs : ℝ) := by
   refine (union_all (OwnerBad roots halves quarters Q) (Q * (16 * rootCost + 8 * halfCost + 4 * quarterCost))
     (owner_bill roots halves quarters Q)).trans ?_
   rw [slot_count, Nat.cast_pow, Nat.cast_ofNat, mul_left_comm,rate_eq]
-
 open ShrincsGolfCandidate.S2795.Red (Gen.unif Gen.prob_unif)
 open OracleComp OracleSpec OracleComp.EvalDist
 open scoped ENNReal
-
 theorem unif_pr (P : Ω → Prop) (h : ∃ _ : Ω, True) :
     Pr[P | Gen.unif (fun _ => True) h] = ENNReal.ofReal (pr P) := by
   classical
@@ -1207,43 +1023,33 @@ theorem unif_pr (P : Ω → Prop) (h : ∃ _ : Ω, True) :
   · simp
   · have : Nonempty Ω := ⟨h.choose⟩
     exact_mod_cast Fintype.card_pos
-
 theorem global_unif (h : ∃ _ : Ω, True) :
     Pr[Global roots halves quarters Q | Gen.unif (fun _ => True) h] ≤
       (Q : ℝ≥0∞) * S2795.Security.ofQ J8.Extra.pairs := by
   rw [unif_pr, S2795.Security.ofQ, ← ENNReal.ofReal_natCast Q,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (global_bill roots halves quarters Q)
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
 open ShrincsGolf ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Match Finset BigOperators
 noncomputable section
 set_option maxHeartbeats 800000
-
 /-! One common sample space. All root, half and quarter choices
     reuse the same physical pair tables, chains, starts and spare entries.
     Retain the out-of-range part of each internal table in the complement. -/
-
 def packPair (p : X × X) : Pair := (node p.1,node p.2)
 theorem pack_inj : Function.Injective packPair := by
   intro p q e
   exact Prod.ext (node_inj (congrArg Prod.fst e)) (node_inj (congrArg Prod.snd e))
-
 abbrev Outside := {p : Pair // p ∉ Set.range packPair} → Raw
-
 open Classical in
 def splitTable : (Pair → Raw) ≃ Outside × (X × X → Raw) :=
   (Equiv.piEquivPiSubtypeProd (fun p => p ∈ Set.range packPair) (fun _ => Raw)).trans
     ((Equiv.prodComm _ _).trans (Equiv.prodCongr (Equiv.refl _)
       (Equiv.arrowCongr (Equiv.ofInjective packPair pack_inj).symm (Equiv.refl Raw))))
-
 theorem split_read (t : Pair → Raw) (p : X × X) : (splitTable t).2 p = t (packPair p) := rfl
-
 abbrev QuarterCoins := Deck 6 × WorldAt (Deck 8) Digit
 abbrev HalfCoins := Deck 4 × Cell QuarterIndex × QuarterCoins × QuarterCoins
 abbrev Coin := Cell V × HalfCoins × HalfCoins
@@ -1253,10 +1059,8 @@ abbrev Up := Residue × Residue
 abbrev Spare := (V × V → Raw) × HalfCoins × Deck 4
 abbrev Down := (Pair → Raw) × Spare × Scrap Digit × Scrap Digit
 abbrev Bottom := (Pair → Raw) × Spare × Cell QuarterIndex × QuarterCoins × Deck 6
-
 def flipSides {A : Type} (b : Bool) : Equiv.Perm (A × A) :=
   if b then Equiv.prodComm A A else Equiv.refl _
-
 def asFork (T I : Type) (n : ℕ) (b : Bool) :
     Deck n × WorldAt T I ≃ Scrap I × Sample (Fork T n) :=
   let reindex : Deck n × WorldAt T I ≃ ((Outside × (X × X → Raw)) × (I × I → Raw)) ×
@@ -1270,9 +1074,7 @@ def asFork (T I : Type) (n : ℕ) (b : Bool) :
       invFun := fun w => (((w.1.1,w.2.1.2.2.1),w.1.2), w.2.1.2.2.2,(w.2.1.2.1,w.2.2),w.2.1.1)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-
 def asQuarter (b : Bool) := asFork (Deck 8) Digit 6 b
-
 def twin {T I D U : Type} (a b : U ≃ D × Sample T) :
     Cell I × U × U ≃ (D × D) × WorldAt T I :=
   (Equiv.prodCongr (Equiv.refl (Cell I)) (Equiv.prodCongr a b)).trans
@@ -1280,7 +1082,6 @@ def twin {T I D U : Type} (a b : U ≃ D × Sample T) :
       invFun := fun w => (w.2.1,(w.1.1,w.2.2.1),w.1.2,w.2.2.2)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-
 def asSide (b : Direction) : HalfCoins ≃ Residue × Sample HalfTables :=
   let orient := (Equiv.prodCongr (Equiv.refl (Cell QuarterIndex))
       (flipSides (A := QuarterCoins) b.1)).trans
@@ -1297,19 +1098,15 @@ def asSide (b : Direction) : HalfCoins ≃ Residue × Sample HalfTables :=
         invFun := fun w => (w.1.2,w.1.1,w.2)
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
-
 def asRoot (u : Direction × Direction) : Coin ≃ Up × WorldAt HalfTables V :=
   twin (asSide u.1) (asSide u.2)
-
 abbrev Mid := Cell QuarterIndex × QuarterCoins × QuarterCoins
-
 def pluck (i : Fin 2) : Coin ≃ ((Pair → Raw) × Spare) × Mid :=
   (Equiv.prodCongr (Equiv.refl (Cell V)) (flipSides (decide (i = 1)))).trans
     { toFun := fun w => ((w.1.1,w.1.2,w.2.2,w.2.1.1),w.2.1.2)
       invFun := fun w => ((w.1.1,w.1.2.1),(w.1.2.2.2,w.2),w.1.2.2.1)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-
 def partition {D W : Type} (i : Fin 2) (e : Mid ≃ D × W) :
     Coin ≃ ((Pair → Raw) × Spare × D) × W :=
   ((pluck i).trans (Equiv.prodCongr (Equiv.refl _) e)).trans
@@ -1317,10 +1114,8 @@ def partition {D W : Type} (i : Fin 2) (e : Mid ≃ D × W) :
       invFun := fun w => ((w.1.1,w.1.2.1),w.1.2.2,w.2)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-
 def partitionHalf (i : Fin 2 × Direction) : Coin ≃ Down × WorldAt QuarterTables QuarterIndex :=
   partition i.1 (twin (asQuarter i.2.1) (asQuarter i.2.2))
-
 def partitionQuarter (i : Fin 4) : Coin ≃ Bottom × WorldAt (Deck 8) Digit :=
   partition ⟨i.val / 2, by omega⟩
     ((Equiv.prodCongr (Equiv.refl (Cell QuarterIndex))
@@ -1329,74 +1124,56 @@ def partitionQuarter (i : Fin 4) : Coin ≃ Bottom × WorldAt (Deck 8) Digit :=
           invFun := fun w => (w.1.1,(w.1.2.2,w.2),w.1.2.1)
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl })
-
 /- The upper layer uses the separate search stream. Its auxiliary table
 supplies replies outside the product, while the actual table supplies all
 indexed reads on the product. -/
 section
 variable {T I K D : Type} (l r : Side T I K)
 abbrev Split (D T I : Type) := ((Pair → Raw) × D) × WorldAt T I
-
 open Classical in
 def exchangeOff (w : Split D T I) : Split D T I :=
   let on := ProductAt l r w.2.2
   ((fun a => if on a then w.1.1 a else w.2.1.1 a,w.1.2),
     (fun a => if on a then w.2.1.1 a else w.1.1 a,w.2.1.2),w.2.2)
-
 theorem exchangeOff_twice : Function.Involutive (exchangeOff (D := D) l r) := by
   intro w
   refine Prod.ext (Prod.ext ?_ rfl) (Prod.ext (Prod.ext ?_ rfl) rfl)
   all_goals funext a; by_cases h : ProductAt l r w.2.2 a <;> simp [exchangeOff,h]
 end
-
 def asHalf (i : Fin 2 × Direction) : Coin ≃ Down × WorldAt QuarterTables QuarterIndex :=
   (partitionHalf i).trans (exchangeOff_twice (quarter i.2.1) (quarter i.2.2)).toPerm
-
 def asQuarterSite (i : Fin 4) : Coin ≃ Bottom × WorldAt (Deck 8) Digit :=
   (partitionQuarter i).trans (exchangeOff_twice eighth eighth).toPerm
-
 theorem half_off (i : Fin 2 × Direction) (z : Coin) (a : Pair)
     (h : ¬ ProductAt (quarter i.2.1) (quarter i.2.2) (asHalf i z).2.2 a) :
     (asHalf i z).1.1 a = (partitionHalf i z).2.1.1 a := if_neg h
-
 theorem half_on (i : Fin 2 × Direction) (z : Coin) (a : V) :
     (asHalf i z).2.1.1 (keys (quarter i.2.1) (quarter i.2.2) (asHalf i z).2.2 a) =
       (partitionHalf i z).2.1.1 (keys (quarter i.2.1) (quarter i.2.2) (partitionHalf i z).2.2 a) :=
   if_pos ((keys_iff ..).mp ⟨a,rfl⟩)
-
 theorem quarter_off (i : Fin 4) (z : Coin) (a : Pair)
     (h : ¬ ProductAt eighth eighth (asQuarterSite i z).2.2 a) :
     (asQuarterSite i z).1.1 a = (partitionQuarter i z).2.1.1 a := if_neg h
-
 theorem quarter_on (i : Fin 4) (z : Coin) (a : QuarterIndex) :
     (asQuarterSite i z).2.1.1 (keys eighth eighth (asQuarterSite i z).2.2 a) =
       (partitionQuarter i z).2.1.1 (keys eighth eighth (partitionQuarter i z).2.2 a) :=
   if_pos ((keys_iff ..).mp ⟨a,rfl⟩)
-
 def quarterIndex (u : Bool) (i : QuarterIndex) := if u then i.swap else i
-
 def quarterEnd (z : QuarterCoins) (i : QuarterIndex) :=
   walk 6 z.1 (red (z.2.1.1 (keys eighth eighth z.2.2 i)))
-
 theorem quarter_input (u : Bool) (z : QuarterCoins) (i : QuarterIndex) :
     (quarter u).ends (asQuarter u z).2 (quarterIndex u i) = quarterEnd z i := by
   cases u <;> rfl
-
 def sideIndex (u : Direction) (i : V) : V :=
   if u.1 then (quarterIndex u.2 i.2,i.1) else (quarterIndex u.2 i.1,i.2)
-
 def sideEnd (z : HalfCoins) (i : V) :=
   walk 4 z.1 (red (z.2.1.1 (packPair (quarterEnd z.2.2.1 i.1,quarterEnd z.2.2.2 i.2))))
-
 theorem side_input (u : Direction) (z : HalfCoins) (i : V) :
     (half u).ends (asSide u z).2 (sideIndex u i) = sideEnd z i := by
   rcases u with ⟨a,b⟩; cases a <;> cases b <;> rfl
-
 abbrev Pool (A : Type) := A × (OwnerSlot → Coin)
 abbrev Others (A : Type) := A × ({j : OwnerSlot // j ≠ default} → Coin)
-
 variable {A R U S : Type}
-
 /-- Move the desired slot to a fixed coordinate. Even the residual type
     can thus be shared across all owners. -/
 def takeSlot (j : OwnerSlot) : Pool A ≃ Others A × Coin :=
@@ -1407,24 +1184,18 @@ def takeSlot (j : OwnerSlot) : Pool A ≃ Others A × Coin :=
       invFun := fun w => (w.1.1,w.2,w.1.2)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-
 theorem takeSlot_read (j : OwnerSlot) (w : Pool A) : (takeSlot j w).2 = w.2 j := by
   simp [takeSlot, Equiv.funSplitAt, Equiv.piSplitAt]
-
 def atSlot (j : OwnerSlot) (e : Coin ≃ R × U) : Pool A ≃ (Others A × R) × U :=
   (takeSlot j).trans ((Equiv.prodCongr (Equiv.refl _) e).trans (Equiv.prodAssoc _ _ _).symm)
-
 def sharedRoots (run : OwnerSlot → Direction × Direction → Others A × Up → Driver HalfTables V S) :
     Roots (Pool A) (Others A × Up) S :=
   fun j u => ⟨atSlot j (asRoot u),run j u⟩
-
 def sharedHalves (run : OwnerSlot → Fin 2 × Direction → Others A × Down → Driver QuarterTables QuarterIndex S) :
     Halves (Pool A) (Others A × Down) S :=
   fun j i => ⟨atSlot j (asHalf i),run j i⟩
-
 def sharedQuarters (run : OwnerSlot → Fin 4 → Others A × Bottom → Driver (Deck 8) Digit S) :
     Quarters (Pool A) (Others A × Bottom) S :=
   fun j i => ⟨atSlot j (asQuarterSite i),run j i⟩
-
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint

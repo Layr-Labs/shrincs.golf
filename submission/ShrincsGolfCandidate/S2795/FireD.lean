@@ -1,22 +1,16 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireR0
 set_option debug.skipKernelTC true
-
 /-! # Firewall: the target's own owners (`FireD.lean`)
 
 After the siblings, direct coverage also asks that in every round the target's owner or the next one is opened. If both are unopened,
 7 siblings in each of the two rounds are opened: shift these 14 signatures and add one that agrees with the target in both rounds. -/
-
 namespace ShrincsGolfCandidate.S2795.Fire
-
 open ShrincsGolfCandidate.S2795
 open Finset
 open scoped Classical
-
 variable {ι : Type*} {j : Nat} {t : Choice}
-
 def RelD (M r o : Nat) : Prop := o < 8 ∧ (r = 1 → o < 4) ∧ r ≠ M + 1
-
 theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < x ∧ x < 8) (he : e < 512) {c : Choice}
     (h1 : owner (2 ^ j) c (M + 1) = x) (h2 : owner (2 ^ j) c M ≠ 0) : Kp (2 ^ j) t (fun r _ => r = M) (RelD M) c (act (mk (M + 1) e) c) := by
   obtain ⟨a0, a1, a2, a3⟩ := mk_gen (U := 2 ^ j) (R := M + 1) (e := e) he (by omega) (by omega)
@@ -31,7 +25,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := b3 (r - (M + 4)) (by omega)
       rwa [show M + 1 + 3 + (r - (M + 4)) = r by omega] at this
   have lf : ∀ r ≤ 14, r + 3 ≤ M ∨ M + 1 ≤ r → (act (mk (M + 1) e) c).leaf r = c.leaf r := fun r hr h => leaf_same (mk_leaf0 _ _ _ (by omega) (by omega))
-  -- the owner one round earlier
   have prev : owner (2 ^ j) c (M - 1) < 16 → (M = 2 ∧ owner (2 ^ j) c 1 % 4 = 0 ∧ owner (2 ^ j) c 1 ≠ 0) ∨ (3 ≤ M ∧ owner (2 ^ j) c (M - 1) = 8) := fun h => by
     rcases Nat.eq_or_lt_of_le hM with rfl | h3
     · have := dig4 (2 ^ j) c (r := 1) (by omega)
@@ -40,7 +33,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := dig3 (2 ^ j) c (r := M - 1) (by omega) (by omega)
       rw [show M - 1 + 1 = M by omega] at this
       exact .inr ⟨h3, by omega⟩
-  -- no relevant owner in the rounds that move
   have mid : ∀ r, 1 ≤ r → r ≤ 14 → M < r + 2 → r < M + 4 → RelD M r (owner (2 ^ j) c r) → False := fun r hr hr' h3 h4 hR => by
     obtain ⟨r1, r2, r3⟩ := hR
     have : r = M - 1 ∨ r = M ∨ r = M + 2 ∨ r = M + 3 := by omega
@@ -66,7 +58,6 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     by_cases h' : r + 3 ≤ M ∨ M + 1 ≤ r
     · exact (meets_congr (lf r (by omega) h') rfl d).mpr hme
     obtain rfl : M = r + 2 := by omega
-    -- round `M - 2`: the leaf stays in its block
     have hlt := leaf_lt c r
     have h16 := L16 r
     have hnext : owner (2 ^ j) c (r + 1) = c.leaf r := by rw [owner_succ _ _ (by omega), h0, child0 _ _ hlt]
@@ -98,22 +89,17 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
   · by_cases h : 14 + 2 ≤ M ∨ M + 4 ≤ 14
     · rw [ow 14 le_rfl h, h0]
     · exact (zero 14 (by omega) le_rfl (by omega) (by omega) h0).elim
-
 /-- All siblings processed, and the clause on own owners for rounds 2 to `k - 1`. -/
 def SD (U : Nat) (t : Choice) (k : Nat) (H : ι → Choice) : Prop := St U t 208 2 1 H ∧
   ∀ r, 2 ≤ r → r < k → opened U (Set.range H) r 0 ∨ opened U (Set.range H) (r + 1) 0
-
 /-- Agreement with the target in rounds `m` and `m + 1`. -/
 def same2 (j m : Nat) (t f : Choice) : Prop := owner (2 ^ j) f m = 0 ∧ f.leaf m = 0 ∧ f.leaf (m + 1) = 0 ∧
   ∀ r : Fin 15, r.val = m ∨ r.val = m + 1 → f.wd r = t.wd r
-
 theorem owner_congr {U : Nat} {c c' : Choice} (hu : c.u = c'.u) : ∀ m ≤ 15, (∀ r < m, c.leaf r = c'.leaf r) → owner U c m = owner U c' m
   | 0, _, _ => by rw [owner_zero, owner_zero, hu]
   | m + 1, hm, h => by rw [owner_succ _ _ hm, owner_succ _ _ hm, owner_congr hu m (by omega) fun r hr => h r (by omega), h m (by omega)]
-
 theorem roundN_mid {r : Nat} (h : 2 ≤ r) (h' : r < 14) : roundN r = 47 := by
   unfold roundN; rw [if_neg (by omega), if_neg (by omega), if_pos h']
-
 theorem card_same2 (hj : 1 ≤ j) (m : Nat) (t : Choice) (hm : 2 ≤ m) (hm' : m ≤ 12) :
     Fintype.card Choice ≤ 512 * (8 * 8 * (47 * 47)) * gc (same2 j m t) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -172,7 +158,6 @@ theorem card_same2 (hj : 1 ≤ j) (m : Nat) (t : Choice) (hm : 2 ≤ m) (hm' : m
       cases x; cases y; simp only at e1 e2 e3; subst e1 e2 e3; rfl
     simp only [c, k1] at key
     exact act_inj _ key
-
 theorem blk_ex {L x : Nat} (hx : x < 2 ^ L) (h0 : x ≠ 0) : ∃ d < L, blk L d x := by
   by_contra h
   push Not at h
@@ -182,14 +167,12 @@ theorem blk_ex {L x : Nat} (hx : x < 2 ^ L) (h0 : x ≠ 0) : ∃ d < L, blk L d 
     | succ d ih => intro hd; by_contra h1; exact h d (by omega) ⟨ih (by omega), h1⟩
   have h1 : 0 / 2 ^ (L - L) = x / 2 ^ (L - L) := this L le_rfl
   rw [Nat.sub_self] at h1; simp at h1; exact h0 h1.symm
-
 theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) :
     pb (fun H : Fin q → Choice => SD (2 ^ j) t m H) ≤ pb (fun H : Fin q → Choice => SD (2 ^ j) t (m + 1) H) +
       q.descFactorial 14 / 512 ^ 14 * (512 * (8 * 8 * (47 * 47))) * pb (fun H : Fin (q + 1) → Choice => SD (2 ^ j) t (m + 1) H) := by
   let P (H : Fin q → Choice) : Prop := SD (2 ^ j) t m H ∧ ¬ opened (2 ^ j) (Set.range H) m 0 ∧ ¬ opened (2 ^ j) (Set.range H) (m + 1) 0
   let P' (H : Fin q → Choice) : Prop := Cv (2 ^ j) t (pr 208) (ao 2 1) (fun r _ => r = m ∨ r = m + 1) no2 H ∧
     ∀ r, 2 ≤ r → r < m → opened (2 ^ j) (Set.range H) r 0 ∨ opened (2 ^ j) (Set.range H) (r + 1) 0
-  -- round of slot `y`: 7 slots for the siblings of round `m`, 7 for round `m + 1`
   let M (y : Fin 14) : Nat := if y.val < 7 then m else m + 1
   let v (y : Fin 14) : Nat := if y.val < 7 then y.val + 1 else y.val - 6
   have hv : ∀ y, 0 < v y ∧ v y < 8 := fun y => by have := y.2; simp only [v]; split_ifs <;> omega
@@ -299,9 +282,7 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
   have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ q.descFactorial 14 / 512 ^ 14)
   push_cast at h4
   linarith
-
 /-! ### Both ends of the chain -/
-
 theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Choice} (h : covered U (Set.range H) t) : St U t 0 0 0 H := by
   refine ⟨fun r hr d hd => .inr ?_, fun d hd => ?_⟩
   · rcases h.1 r hr d hd with ⟨_, ⟨i, rfl⟩, h1, h2⟩ | h1
@@ -313,7 +294,6 @@ theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Choice} (h : covered U (
       rwa [child0 _ _ hx] at this
   · obtain ⟨_, ⟨i, rfl⟩, h1, h2⟩ := h.2 d hd
     exact ⟨i, by rw [h1, ht.owner _ _ (by omega)], h2⟩
-
 theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Choice} (h : SD U t 13 H) : coveredD U (Set.range H) t := by
   have o1 : opened U (Set.range H) 1 0 := by
     rcases h.1.1 1 (by omega) 0 (by rw [roundL_lo (by omega)]; omega) with h1 | ⟨i, h1, -⟩ | ⟨h1, -⟩
@@ -354,5 +334,4 @@ theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Choice} (h : SD U t 13 H) : 
     · exact h.2 r (by omega) (by omega)
   · obtain ⟨i, h1, h2⟩ := h.1.2 d hd
     exact ⟨_, ⟨i, rfl⟩, by rw [h1, ht.owner _ _ (by omega)], h2⟩
-
 end ShrincsGolfCandidate.S2795.Fire

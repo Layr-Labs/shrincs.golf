@@ -19,9 +19,7 @@
 -- Modified 2026-12-16 by PiHiker. Install a verifier-only generated table prefix.
 import ShrincsGolfCandidate.Match.Paired2753
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
@@ -29,16 +27,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs
-
 set_option maxRecDepth 8000
-
 namespace Survive
-
-
 open WDp.Dual (split_loaded)
 private def vfSetup : List (BitVec 32) := [0x00fa0137#32,0x935ff06f#32]
 shrincs_block directSetup := symRun {} vfSetup 0x28d8#64 2
-
 private theorem split_disk {s : MachineState} (x y z : List Byte)
     (hx : x.length = 36016) (hy : y.length = 4896)
     (h : DataAt (x ++ (y ++ z)) diskBase s) :
@@ -47,16 +40,12 @@ private theorem split_disk {s : MachineState} (x y z : List Byte)
   have third := (split_loaded last (by rw [hy])).2
   rw [hx,hy] at third
   exact ⟨first,third⟩
-
-
 private theorem splitVerify {s : MachineState} (h : DataAt verifyDisk diskBase s) :
     DataAt PairedDisk.pool diskBase s ∧ RodataAt s :=
   split_disk PairedDisk.pool (List.replicate 4896 (0#8)) verifyData
     PairedDisk.pool_len List.length_replicate h
-
 private theorem setupSite : CodeAt verifyImage 0x28d8#64 vfSetup :=
   CodeAt.sub codeAt_startup 0 2 (by decide)
-
 private theorem afterLoad (im : Image) (blob extra : List Byte)
     (entry : CodeAt im VF_PC_vf_start [0x0d9010ef#32]) (hb : CodeAt im 0x28d8#64 vfSetup)
     (hs : ∀ {s}, DataAt blob diskBase s → DataAt extra diskBase s ∧ RodataAt s)
@@ -79,7 +68,6 @@ private theorem afterLoad (im : Image) (blob extra : List Byte)
   obtain ⟨hx,hro'⟩ := hs hro
   refine ⟨t,e.trans f,rfl,rfl,rfl,hpk,hmsg,hsig,hro',hx,?_⟩
   exact fun a lo hi => hzero a lo (by unfold diskBase; omega)
-
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
     ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = VF_PC_unpack_sig ∧
@@ -88,6 +76,5 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
       ∀ a : Word, 2833 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
   exact afterLoad verifyImage verifyDisk PairedDisk.pool codeAt_entry setupSite
     splitVerify msg pk sig (initialState vfSub .verify (msg,pk,sig)) (verify_init msg pk sig)
-
 end Survive
 end ShrincsGolfCandidate.S2769.Machine

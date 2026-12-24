@@ -4,31 +4,24 @@ import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.S2795.BudVSkip
 set_option debug.skipKernelTC true
-
 /-! The first cut digits have one fewer choice. Count the accepted ranks by
 transport to the three-tier fold, avoiding a second polynomial evaluation. -/
-
 namespace ShrincsGolfCandidate.S2769.Bud
-
 open ShrincsGolfCandidate.S2795 (cntW unrankHalf)
 open ShrincsGolfCandidate.S2795.WotsCode (find find_succ find_bij HalfOK unrankHalf_bij)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (card_low_carry)
 open ShrincsGolfCandidate.S54F
 open Finset
-
 def CutOK (w cut k s : Nat) (v : List Nat) : Prop :=
   v.length = k ∧ (∀ i < k, v.getD i 0 < w - if i < cut then 1 else 0) ∧ v.sum = s
-
 theorem findCut_eq (w cut k s : Nat) : ∀ fuel d r, findCut w cut k s fuel d r =
     find (fun d => if d ≤ s then cntCut w cut k (s-d) else 0) fuel d r
   | 0, _, _ => rfl
   | f+1, d, r => by simp only [findCut, find, findCut_eq w cut k s f]
-
 theorem splitCut_eq (l : Nat) : ∀ fuel s r, splitCut l fuel s r =
     find (fun d => cntCut (htW l) (htCut l) (htLeft l) d * cntW (htW l) (htRight l) (htV l-d)) fuel s r
   | 0, _, _ => rfl
   | f+1, s, r => by simp only [splitCut, find, splitCut_eq l f]
-
 theorem unrankCut_bij (w : Nat) : ∀ cut k s, cut ≤ k →
     Set.BijOn (unrankCut w cut k s) (Set.Iio (cntCut w cut k s)) {v | CutOK w cut k s v}
   | 0, k, s, _ => by
@@ -80,10 +73,8 @@ theorem unrankCut_bij (w : Nat) : ∀ cut k s, cut ≤ k →
       obtain ⟨i,hi,ei⟩ := F.2.2 (show (d,j) ∈ _ from
         ⟨by simpa using b 0 (by omega), (hc (d,j)).mpr ⟨by simp only; omega,hj⟩⟩)
       exact ⟨i,hi,by rw [hu,ei,ej]⟩
-
 def splitTotal (l : Nat) := ∑ d ∈ range (htV l+1),
   cntCut (htW l) (htCut l) (htLeft l) d * cntW (htW l) (htRight l) (htV l-d)
-
 theorem wots_cut {l : Nat} (hl : l < 4) (v : List Nat) :
     WotsOK l v ↔ CutOK (htW l) (htCut l) (htL l) (htV l) v := by
   have P : (Fold.row l).size = htL l ∧ (Fold.row l).target = htV l ∧
@@ -92,7 +83,6 @@ theorem wots_cut {l : Nat} (hl : l < 4) (v : List Nat) :
   rw [WotsOK, Row.Valid, P.1, P.2.1, P.2.2, CutOK]
   refine and_congr_right fun hv => ?_
   rw [ShrincsGolfCandidate.S2795.Scheme.Counts.sum_getD _ _ hv]
-
 theorem splitCut_bij {l : Nat} (hl : l < 4) :
     Set.BijOn (unrankWots l) (Set.Iio (splitTotal l)) {v | WotsOK l v} := by
   let w := htW l
@@ -168,24 +158,19 @@ theorem splitCut_bij {l : Nat} (hl : l < 4) :
     refine ⟨r, hr, ?_⟩
     simp only [e]
     rw [Nat.mul_add_div hR, Nat.div_eq_of_lt hj, Nat.add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hj, ei, ej, List.take_append_drop]
-
-
 private def pack (r : Row) (v : List Nat) : r.Vec := fun i => v.getD i 0
-
 private theorem unpack (r : Row) (v : List Nat) (hv : v.length = r.size) :
     List.ofFn (pack r v) = v := by
   apply List.ext_getElem (by simp [hv])
   intro i hi hj
   rw [List.getElem_ofFn]
   exact List.getD_eq_getElem _ _ hj
-
 private theorem vector (r : Row) (v : List Nat) (hv : v.length = r.size) :
     r.vec (pack r v) = fun i => v.getD i 0 := by
   funext i
   by_cases hi : i < r.size
   · simp [Row.vec, pack, hi]
   · simp [Row.vec, List.getD_eq_getElem?_getD, hi, List.getElem?_eq_none (show v.length ≤ i by omega)]
-
 private theorem word_count (l : Fin 4) (P : List Nat → Prop) [DecidablePred P]
     (T : Finset (package91 l).Vec)
     (ht : ∀ w, w ∈ T ↔ WotsOK l (List.ofFn w) ∧ P (List.ofFn w)) :
@@ -209,13 +194,11 @@ private theorem word_count (l : Fin 4) (P : List Nat → Prop) [DecidablePred P]
     obtain ⟨i,hi,ei⟩ := h.2.2 a
     refine ⟨i, mem_filter.mpr ⟨mem_range.mpr hi,ei.symm ▸ b⟩, ?_⟩
     exact List.ofFn_injective ((unpack r _ (len hi)).trans ei)
-
 private theorem list_vec (r : Row) (w : r.Vec) :
     (fun i => (List.ofFn w).getD i 0) = r.vec w := by
   have h := vector r (List.ofFn w) (List.length_ofFn)
   rwa [show pack r (List.ofFn w) = w from List.ofFn_injective
     (unpack r _ List.length_ofFn), eq_comm] at h
-
 theorem N_HTX_eq {l : Nat} (hl : l < 4) : N_HTX l = splitTotal l := by
   let i : Fin 4 := ⟨l,hl⟩
   have h := word_count i (fun _ => True) (package91 i).totalWords (by
@@ -225,17 +208,13 @@ theorem N_HTX_eq {l : Nat} (hl : l < 4) : N_HTX l = splitTotal l := by
     rfl)
   simp only [filter_true,card_range] at h
   exact (Match2769.Offers.parameters l hl).2.1.symm.trans ((Match2769.Offers.rule_counts i).1.symm.trans h.symm)
-
 theorem unrankWots_bij {l : Nat} (hl : l < 4) :
     Set.BijOn (unrankWots l) (Set.Iio (N_HTX l)) {v | WotsOK l v} := by
   rw [N_HTX_eq hl]
   exact splitCut_bij hl
-
 theorem unrankWots_ok {l r : Nat} (hl : l < 4) (hr : r < N_HTX l) : WotsOK l (unrankWots l r) := (unrankWots_bij hl).1 hr
-
 theorem unrankWots_inj {l r r' : Nat} (hl : l < 4) (hr : r < N_HTX l) (hr' : r' < N_HTX l) (h : unrankWots l r = unrankWots l r') : r = r' :=
   (unrankWots_bij hl).2.1 hr hr' h
-
 theorem ranks_skip {l : Nat} (hl : l < 4) :
     ((range (N_HTX l)).filter fun r => skipOK l (unrankWots l r) = true).card = N_SKIP l := by
   let i : Fin 4 := ⟨l,hl⟩
@@ -245,11 +224,8 @@ theorem ranks_skip {l : Nat} (hl : l < 4) :
   intro w
   rw [Row.mem_good, wotsOK_iff, skipOK_iff, list_vec, List.length_ofFn, eq_self, true_and]
   rfl
-
 theorem hWotsX_eq (u : BitVec 256) : hWotsX u = u.toNat % 2 ^ 144 := by rw [hWotsX, BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
-
 theorem carry_room : ∀ l < 4, K_HIT_144 * htCarryT l * N_HTX l ≤ 2 ^ 144 := by decide +kernel
-
 theorem target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeHWotsTarget l t u = some v ↔
     hWotsX u < K_HIT_144 * htCarryT l * N_HTX l ∧ hWotsX u / N_HTX l % htCarryT l = t ∧ unrankWots l (hWotsX u % N_HTX l) = v := by
   unfold decodeHWotsTarget decodeHWots
@@ -257,11 +233,9 @@ theorem target_iff (l t : Nat) (u : BitVec 256) (v : List Nat) : decodeHWotsTarg
   split_ifs with h
   · dsimp only; split_ifs with h' <;> simp [h, h']
   · simp [h]
-
 theorem target_ok {l t : Nat} (hl : l < 4) {u : BitVec 256} {v : List Nat} (h : decodeHWotsTarget l t u = some v) : WotsOK l v := by
   obtain ⟨h1, -, rfl⟩ := (target_iff l t u v).mp h
   exact unrankWots_ok hl (Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by simp [h0] at h1))
-
 /-- Answers that decode, for the signer's carry, to a word with property `p`. -/
 theorem card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat → Prop) [DecidablePred p]
     [DecidablePred fun u : BitVec 256 => ∃ v, decodeHWotsTarget l t u = some v ∧ p v] :
@@ -273,5 +247,4 @@ theorem card_target {l t : Nat} (hl : l < 4) (ht : t < htCarryT l) (p : List Nat
   constructor
   · rintro ⟨v, ⟨h1, h2, rfl⟩, h3⟩; exact ⟨h1, h2, h3⟩
   · rintro ⟨h1, h2, h3⟩; exact ⟨_, ⟨h1, h2, rfl⟩, h3⟩
-
 end ShrincsGolfCandidate.S2769.Bud

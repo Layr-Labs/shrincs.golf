@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.S2795.CenCount
 import ShrincsGolfCandidate.S2795.FireF4
 set_option debug.skipKernelTC true
-
 /-!
 # Pointwise bound on true coverage (`CrossCount.lean`)
 
@@ -10,16 +9,11 @@ As `CenCount`, for true coverage. Without four full groups in one round at most 
 covered target has 7 known siblings below it, so with `j` signatures at most `j + 8 ((j + 24) / 7)` owners of a round are usable.
 In every case the owner of round 14 is opened: at most `j / 512`.
 -/
-
 namespace ShrincsGolfCandidate.S2795.Cross
-
 open ShrincsGolfCandidate.S2795.Cen
 open scoped BigOperators
-
 set_option maxRecDepth 100000
-
 attribute [local instance 10] Classical.propDecidable
-
 /-- Targets whose five independent owners lie in given sets. -/
 theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Choice → Prop) {A n : Nat} (hA : ∀ r ∈ [2, 5, 8, 11], (V r).card ≤ A)
     (hn : (V 14).card ≤ n) (hP : ∀ t, P t → ∀ r ∈ [2, 5, 8, 11, 14], owner U t r ∈ V r) :
@@ -62,16 +56,12 @@ theorem five_le {U m : Nat} (hU : 2 * m = U) (V : Nat → Finset Nat) (P : Choic
     (mul_nonneg (z _) (z _)) q0) (mul_nonneg (z _) (mul_nonneg (z _) (z _))) q0) (mul_nonneg (z _) (mul_nonneg (z _) (mul_nonneg (z _) (z _)))) q0).trans (le_of_eq ?_)
   rw [Nat.cast_mul, Nat.cast_pow]
   ring
-
 /-! ### Usable owners -/
-
 variable {U : Nat} {l : List Choice}
-
 noncomputable def knw (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 512).filter fun o => known U {c | c ∈ l} r o
 /-- At least 7 owners of group `g` are known. -/
 def Sev (U : Nat) (l : List Choice) (r g : Nat) : Prop := ∃ a < 8, ∀ x < 8, x ≠ a → known U {c | c ∈ l} r (8 * g + x)
 noncomputable def sev (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := (Finset.range 64).filter (Sev U l r)
-
 theorem low_card (G : Finset Nat) : ((Finset.range 512).filter fun o => o % 64 ∈ G).card ≤ 8 * G.card := by
   rw [mul_comm, ← Finset.card_range 8, ← Finset.card_product]
   refine Finset.card_le_card_of_injOn (fun o => (o % 64, o / 64)) (fun o ho => ?_) fun a _ b _ h => ?_
@@ -79,7 +69,6 @@ theorem low_card (G : Finset Nat) : ((Finset.range 512).filter fun o => o % 64 �
     have := Finset.mem_range.mp h1
     exact Finset.mem_product.mpr ⟨h2, Finset.mem_range.mpr (by change o / 64 < 8; omega)⟩
   · simp only [Prod.mk.injEq] at h; omega
-
 theorem knw_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : (knw U l r).card ≤ l.length + 24 := by
   have h3 : (Fire.fset U {c | c ∈ l} (r + 1)).card ≤ 3 := by
     by_contra h; exact hF ⟨r + 1, by omega, by omega, by omega⟩
@@ -92,7 +81,6 @@ theorem knw_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   have h6 := low_card (Fire.fset U {c | c ∈ l} (r + 1))
   have h7 := opn_card U l r
   omega
-
 theorem sev_card (U : Nat) (l : List Choice) (r : Nat) : 7 * (sev U l r).card ≤ (knw U l r).card := by
   have h : ∀ g ∈ sev U l r, 7 ≤ ((knw U l r).filter fun o => o / 8 = g).card := fun g hg => by
     obtain ⟨h1, a, ha, h2⟩ := Finset.mem_filter.mp hg
@@ -108,9 +96,7 @@ theorem sev_card (U : Nat) (l : List Choice) (r : Nat) : 7 * (sev U l r).card �
   refine h2.trans ?_
   rw [← Finset.card_biUnion fun a _ b _ hab => Finset.disjoint_left.mpr fun o h3 h4 => hab ((Finset.mem_filter.mp h3).2.symm.trans (Finset.mem_filter.mp h4).2)]
   exact Finset.card_le_card (Finset.biUnion_subset.mpr fun g _ => Finset.filter_subset _ _)
-
 noncomputable def usT (U : Nat) (l : List Choice) (r : Nat) : Finset Nat := opn U l r ∪ (Finset.range 512).filter fun o => o % 64 ∈ sev U l (r + 1)
-
 theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 13) : (usT U l r).card ≤ l.length + 8 * ((l.length + 24) / 7) := by
   have a := Finset.card_union_le (opn U l r) ((Finset.range 512).filter fun o => o % 64 ∈ sev U l (r + 1))
   have b := opn_card U l r
@@ -119,7 +105,6 @@ theorem usT_card (hF : ¬ Fire.F4 U {c | c ∈ l}) {r : Nat} (h1 : 2 ≤ r) (h2 
   have e := knw_card hF (r := r + 1) (by omega) (by omega)
   unfold usT
   omega
-
 theorem covered_usT {t : Choice} (c : covered U {c | c ∈ l} t) {r : Nat} (h1 : 2 ≤ r) (h2 : r < 14) : owner U t r ∈ usT U l r := by
   by_cases ho : opened U {c | c ∈ l} r (owner U t r)
   · exact Finset.mem_union_left _ (mem_opn.mpr ho)
@@ -138,15 +123,11 @@ theorem covered_usT {t : Choice} (c : covered U {c | c ∈ l} t) {r : Nat} (h1 :
   · exact absurd ⟨h, hh, e⟩ ho
   · have := a x hx e1 e2
     rwa [show child r (owner U t r) x = 8 * (owner U t r % 64) + x by unfold child; rw [hL]; omega] at this
-
 theorem covered_last {t : Choice} (c : covered U {c | c ∈ l} t) : owner U t 14 ∈ opn U l 14 := by
   obtain ⟨h, hh, e, -⟩ := c.2 0 (by decide)
   exact mem_opn.mpr ⟨h, hh, e⟩
-
 /-! ### The two bounds -/
-
 def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
-
 /-- **True coverage without four full groups.** -/
 theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) : covTrue U {c | c ∈ l} ≤ cT l.length := by
   refine five_le hU (fun r => if r = 14 then opn U l 14 else usT U l r) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_
@@ -156,7 +137,6 @@ theorem covTrue_le {m : Nat} (hU : 2 * m = U) (hF : ¬ Fire.F4 U {c | c ∈ l}) 
     · rw [h]; exact covered_last c
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       exact covered_usT c (by omega) (by omega)
-
 /-- **True coverage in every case.** -/
 theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Choice) : covTrue U {c | c ∈ l} ≤ (l.length : ℚ) / 512 := by
   refine (five_le (A := 512) hU (fun r => if r = 14 then opn U l 14 else Finset.range 512) _ (fun r hr => ?_) (opn_card U l 14) fun t c r hr => ?_).trans (le_of_eq ?_)
@@ -168,5 +148,4 @@ theorem covTrue_last {m : Nat} (hU : 2 * m = U) (l : List Choice) : covTrue U {c
       obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
       exact Finset.mem_range.mpr (owner_lt U t (by omega))
   · push_cast; ring
-
 end ShrincsGolfCandidate.S2795.Cross

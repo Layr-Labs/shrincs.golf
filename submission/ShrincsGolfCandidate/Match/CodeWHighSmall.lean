@@ -1,9 +1,7 @@
 -- Modified 2026-12-18 by Kasimir. Removed obsolete unpaired
--- numerical caps. Paired.Small.within8 covers the current books.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
 set_option debug.skipKernelTC true
-
 /-! Free transitions for groups above the cutoff. The local coverage
 factor is bounded by one, keeping the complete child distribution. -/
 namespace Pair54.Row.Live.High
@@ -12,13 +10,10 @@ noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 1500000
 variable {r : Fin 15} {q : ℕ}
-
 def hits (r : Fin 15) : Pop :=
   if r.val = 0 then ![1,0,3,12] else if r.val = 1 then ![1,0,1,14] else ![1,0,0,7]
-
 def free (r : Fin 15) (f : Pop → ℚ) (p : Pop) :=
   (∑ j, (hits r j : ℚ) * f (addClass p j)) / (2 ^ roundL r.val : ℚ)
-
 theorem hit_count (hr : r.val < 14) (j : Fin 4) :
     population (fun x : Branch r => Mean.nt r.val 0 0 x.val) j = hits r j := by
   by_cases z : r.val = 0
@@ -42,7 +37,6 @@ theorem hit_count (hr : r.val < 14) (j : Fin 4) :
     simp only [Mean.nt,eq]
     rfl
   · simp [hits,z,o]
-
 theorem draw_free (hr : r.val < 14) : draw (dest (origin r)) = free r := by
   funext f p
   let g := fun x : Branch r => Mean.nt r.val 0 0 x.val
@@ -61,7 +55,6 @@ theorem draw_free (hr : r.val < 14) : draw (dest (origin r)) = free r := by
   simp only [fixed,sum_const,card_univ,nsmul_eq_mul,Fintype.card_subtype]
   rw [← hit_count hr]
   rfl
-
 theorem transfer_nn (r : Fin 15) (c : Fin 4) (n : ℕ) {f : Pop → ℚ}
     (hf : ∀ p, 0 ≤ f p) : ∀ p, 0 ≤ (transfer r c)^[n] f p := by
   induction n with
@@ -70,7 +63,6 @@ theorem transfer_nn (r : Fin 15) (c : Fin 4) (n : ℕ) {f : Pop → ℚ}
     intro p
     rw [iterate_succ_apply',transfer]
     exact div_nonneg (sum_nonneg fun j _ => mul_nonneg (by positivity) (ih _)) (by positivity)
-
 theorem free_step (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop)
     {f : Pop → ℚ} (hf : ∀ t, 0 ≤ f t) :
     step U s k r p f ≤ (free r)^[p 0 + p 1] (propagate r p f) 0 := by
@@ -98,14 +90,11 @@ theorem free_step (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop)
     (children κ l v) ≤ F (popAt (group κ) (dest l ∘ v))
   rw [propagate_mul,b]
   exact mul_le_of_le_one_left (hF _) (pow_le_one₀ a.1 a.2)
-
 end
 end Pair54.Row.Live.High
-
 /-! Directed upper bounds at loads through seven. The next group is
 strictly too small to open every leaf without its own owner. Thus the
 retained digits suffice when we restore one unit per score. -/
-
 namespace Pair54.Row.Live.High.Up
 open ShrincsGolfCandidate.CodeW Finset Function Flow
 noncomputable section
@@ -114,31 +103,24 @@ set_option maxHeartbeats 400000
 set_option exponentiation.threshold 512
 set_option maxRecDepth 16000
 variable {r : Fin 15} {k q U a b e o i j : ℕ} {s : Bool}
-
 abbrev Table := ℕ → ℕ → ℕ → ℕ
 def ceilQ (x d : ℕ) := (x+(d-1))/d
 def units (x : ℕ) := (x : ℚ)/2^248
 def read (v : Table) (p : Pop) := units (v (p 0) (p 1) (p 2))
-
 /-- The fourth count is implicit. Each argument of the recursive call
 is reduced to a numeral, so paths reaching the same state share it. -/
 def term (w x : ℕ) := if w = 0 then 0 else w*x
-
 def draws (w : Pop) (d : ℕ) (v : Table) (n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) v (fun _ f a b e =>
     ceilQ (term (w 0) (force (a+1) (fun u => f u b e)) +
       term (w 1) (force (b+1) (fun u => f a u e)) +
       term (w 2) (force (e+1) (f a b)) + w 3 * f a b e) d) n
-
 def back (r : Fin 15) (v : Table) (h o : ℕ) : Table :=
   draws (traffic r 3) (2^roundL r.val)
     (draws (traffic r 2) (2^roundL r.val) v h) o
-
 def plus (n : ℕ) (f : ℕ → ℕ) := Nat.rec (motive := fun _ => ℕ) 0 (fun i x => Nat.add x (f i)) n
-
 def upperDigits (n x : ℕ) := force x fun z =>
   n + (z % (Radix.B-1))
-
 def tail {α : Type} (l : List α) := List.rec (motive := fun _ => List α) [] (fun _ z _ => z) l
 def fetch {α : Type} (xs : List α) (n : ℕ) (d : α) : α :=
   List.rec (motive := fun _ => α) d (fun x _ _ => x) (Nat.rec xs (fun _ t => tail t) n)
@@ -152,48 +134,35 @@ def block (U k : ℕ) (s : Bool) (r : Fin 15) (a b i j : ℕ) :=
     pick i j (fetch (if r.val = 0 then (Radix.book k).first else
       Radix.second U k s) (12*a+b) [])
   else if j = 0 then fetch (fetch (Radix.book k).law (ix a b) []) (i-1) 0 else 0
-
 def dot (m : ℕ) (c : ℕ → ℕ → ℕ) (f : Table) :=
   ceilQ (plus (m+1) fun i => if i = 0 then 0 else
     plus (m+1-i) fun j => c i j * f i 0 j) (2^176)
-
 def small (U q k : ℕ) (s : Bool) (r : Fin 15) (v : Table) : Table := fun a b e =>
   if a = 0 then 0 else force (q-(a+b+e)) fun o =>
     dot (a+b) (fun i j => upperDigits 24 (block U k s r a b i j)) (back r v e o)
-
-
 def middle (q k n : ℕ) : Table :=
   Nat.rec (motive := fun _ => Table) (terminal k) (fun _ f => small 32 q k false 2 f) n
-
 def first (U q k : ℕ) (s : Bool) :=
   small U q k s 0 (small U q k s 1 (middle q k 12))
-
 def start (U q k : ℕ) (s : Bool) :=
   draws (weights U) 64 (first U q k s) q 0 0 0
-
 def price (U q k : ℕ) :=
   ceilQ (3*start U q k true+5*start U q k false) 8
-
 theorem units_nn (x : ℕ) : 0 ≤ units x := by unfold units; positivity
-
 theorem ceilQ_ok (x : ℕ) {d : ℕ} (hd : 0 < d) :
     (x:ℚ)/d ≤ (ceilQ x d:ℚ) := by
   rw [div_le_iff₀ (by positivity)]
   have lt := Nat.lt_mul_div_succ (x+(d-1)) hd
   rw [Nat.mul_add,Nat.mul_one,Nat.mul_comm d] at lt
   exact_mod_cast (show x ≤ ceilQ x d*d by unfold ceilQ; omega)
-
 theorem ceil_units (x : ℕ) {d : ℕ} (hd : 0 < d) :
     units x / d ≤ units (ceilQ x d) := by
   rw [units,div_right_comm]
   exact div_le_div_of_nonneg_right (ceilQ_ok x hd) (by positivity)
-
 theorem unit_sum {α : Type} (S : Finset α) (w v : α → ℕ) :
     (∑ i ∈ S, (w i:ℚ) * units (v i)) = units (∑ i ∈ S, w i * v i) := by
   simp only [units,Nat.cast_sum,Nat.cast_mul,← mul_div_assoc,← sum_div]
-
 theorem term_eq (w x : ℕ) : term w x = w*x := by unfold term; split <;> simp_all
-
 theorem draws_step (w : Pop) (d : ℕ) (v : Table) (n : ℕ) (p : Pop) :
     draws w d v (n+1) (p 0) (p 1) (p 2) =
       ceilQ (∑ j, w j * draws w d v n (addClass p j 0) (addClass p j 1) (addClass p j 2)) d := by
@@ -201,7 +170,6 @@ theorem draws_step (w : Pop) (d : ℕ) (v : Table) (n : ℕ) (p : Pop) :
   conv_rhs => rw [Fin.sum_univ_four,h,Radix.add0,Radix.add1,Radix.add2,Radix.add3]
   simp only [draws,term_eq,Radix.force_eq]
   rfl
-
 theorem draws_ok (w : Pop) {d : ℕ} (hd : 0 < d) (v : Table) (n : ℕ)
     {f : Pop → ℚ} (h : ∀ p, f p ≤ read v p) (p : Pop) :
     (average w d)^[n] f p ≤ read (draws w d v n) p := by
@@ -213,17 +181,14 @@ theorem draws_ok (w : Pop) {d : ℕ} (hd : 0 < d) (v : Table) (n : ℕ)
     apply div_le_div_of_nonneg_right _ (by positivity)
     rw [← unit_sum]
     exact sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (ih _) (by positivity)
-
 theorem avg_eq (r : Fin 15) (c : Fin 4) :
     transfer r c = average (traffic r c) (2^roundL r.val) := by
   funext f p
   simp only [average,transfer,Nat.cast_pow,Nat.cast_ofNat]
-
 theorem back_ok (r : Fin 15) (p : Pop) (v : Table) (t : Pop) :
     propagate r p (read v) t ≤ read (back r v (p 2) (p 3)) t := by
   simp only [propagate,avg_eq,back]
   exact draws_ok _ (by positivity) _ _ (draws_ok _ (by positivity) _ _ (fun _ => le_rfl)) _
-
 theorem free_ok (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop) (v : Table) :
     step U s k r p (read v) ≤
       units (draws (hits r) (2^roundL r.val) (back r v (p 2) (p 3)) (p 0+p 1) 0 0 0) := by
@@ -233,9 +198,7 @@ theorem free_ok (U : ℕ) (s : Bool) (k : ℕ) (hr : r.val < 14) (p : Pop) (v : 
   refine (free_step U s k hr p (f := read v) (fun _ => units_nn _)).trans ?_
   rw [fe]
   exact draws_ok _ (by positivity) _ _ (back_ok r p v) 0
-
 def Missing (v : Table) := ∀ b e, v 0 b e = 0
-
 theorem draws_missing {w : Pop} (hw : w 0 = 0) {v : Table} (hv : Missing v)
     {d : ℕ} (hd : 0 < d) (n : ℕ) : Missing (draws w d v n) := by
   induction n with
@@ -246,12 +209,10 @@ theorem draws_missing {w : Pop} (hw : w 0 = 0) {v : Table} (hv : Missing v)
       (Radix.state4 0 b e 0 2) = 0
     rw [draws_step,Fin.sum_univ_four,Radix.add0,Radix.add1,Radix.add2,Radix.add3,hw]
     simp [Radix.state4,ih _ _,ceilQ,Nat.div_eq_of_lt (show d-1 < d by omega)]
-
 theorem back_missing (r : Fin 15) {v : Table} (hv : Missing v) (h o : ℕ) :
     Missing (back r v h o) := by
   have z (c : Fin 4) : traffic r c 0 = 0 := by unfold traffic; split_ifs <;> rfl
   exact draws_missing (z 3) (draws_missing (z 2) hv (by positivity) h) (by positivity) o
-
 theorem start_ok (U : ℕ) (v : Table) (n : ℕ) (p : Pop) :
     seed U (read v) n p ≤ read (draws (weights U) 64 v n) p := by
   have eq : seed U (read v) n = (average (weights U) 64)^[n] (read v) := by
@@ -262,14 +223,11 @@ theorem start_ok (U : ℕ) (v : Table) (n : ℕ) (p : Pop) :
       rw [seed,iterate_succ_apply',average,ih,Nat.cast_ofNat]
   rw [eq]
   exact draws_ok _ (by decide) _ _ (fun _ => le_rfl) _
-
 theorem plus_eq (n : ℕ) (f : ℕ → ℕ) : plus n f = ∑ i ∈ range n, f i := by
   induction n with
   | zero => rw [sum_range_zero]; rfl
   | succ n ih => rw [sum_range_succ,← ih]; rfl
-
 open Radix (B get RowOk)
-
 /-- Congruence modulo B-1 adds every digit. The sum fits strictly below
 the modulus, including all 79 digits of a terminal row. -/
 theorem sum_mod (n x : ℕ) (hx : x < B^n) :
@@ -286,7 +244,6 @@ theorem sum_mod (n x : ℕ) (hx : x < B^n) :
     simp only [← Radix.get_tail]
     conv_lhs => lhs; rw [Radix.split_num x]
     rw [Nat.add_mod,Nat.mul_mod,eq,← Nat.mul_mod,one_mul,ih _ le,← Nat.add_mod]
-
 theorem upper_eq {n x : ℕ} (hn : n ≤ 79) (h : RowOk n x) :
     upperDigits n x = ∑ i ∈ range n, (get x i + 1) := by
   have sm : ∑ i ∈ range n, get x i < B-1 := by
@@ -295,7 +252,6 @@ theorem upper_eq {n x : ℕ} (hn : n ≤ 79) (h : RowOk n x) :
     exact (Nat.mul_le_mul_right _ hn).trans_lt (by decide)
   rw [upperDigits,Radix.force_eq,sum_mod n x h.2,Nat.mod_eq_of_lt sm,
     sum_add_distrib,sum_const,card_range,smul_eq_mul,mul_one,add_comm]
-
 theorem fetch_eq {α : Type} (xs : List α) (n : ℕ) (d : α) : fetch xs n d = xs.getD n d := by
   have shift (m : ℕ) (r : List α) :
       Nat.rec (motive := fun _ => List α) r (fun _ t => tail t) (m+1) =
@@ -311,7 +267,6 @@ theorem fetch_eq {α : Type} (xs : List α) (n : ℕ) (d : α) : fetch xs n d = 
     change fetch (tail xs) n d = _
     rw [ih]
     cases xs <;> rfl
-
 theorem pick_eq (i j : ℕ) (xs : List ℕ) : pick i j xs = Radix.pick (i,j) xs := by
   induction xs with
   | nil => rfl
@@ -326,7 +281,6 @@ theorem pick_eq (i j : ℕ) (xs : List ℕ) : pick i j xs = Radix.pick (i,j) xs 
       · rw [z,Nat.beq_refl,cond_true,if_pos (by simp)]
       · rw [Bool.eq_false_iff.mpr (fun e => z (Nat.eq_of_beq_eq_true e)),cond_false,if_neg (by simp [z])]
     · rw [Bool.eq_false_iff.mpr (fun e => h (Nat.eq_of_beq_eq_true e)),cond_false,if_neg (by simp [h])]
-
 theorem picked {xs : List ℕ} (i j : ℕ) :
     Radix.pick (i,j) xs = 0 ∨ ∃ x ∈ xs, Radix.pick (i,j) xs = x >>> 8 := by
   induction xs with
@@ -336,7 +290,6 @@ theorem picked {xs : List ℕ} (i j : ℕ) :
     split
     · exact .inr ⟨x,List.mem_cons_self,rfl⟩
     · exact ih.imp_right fun ⟨y,h,e⟩ => ⟨y,List.mem_cons_of_mem _ h,e⟩
-
 theorem head_ok {law : Rows} (val : Radix.validRows law = true) (good : Radix.GoodHead law)
     (hm : a+b ≤ 7) (i j : ℕ) : RowOk 24 (Radix.pick (i,j) (law.getD (12*a+b) [])) := by
   rcases picked (xs := law.getD (12*a+b) []) i j with z | ⟨x,hx,e⟩
@@ -355,7 +308,6 @@ theorem head_ok {law : Rows} (val : Radix.validRows law = true) (good : Radix.Go
   refine lt_of_le_of_lt ?_ (by decide : 2^176 < 2^197)
   refine le_trans ?_ ((single_le_sum (fun _ _ => Nat.zero_le _) (mem_range.mpr ht)).trans bd)
   exact single_le_sum (fun _ _ => Nat.zero_le _) (mem_range.mpr (Nat.lt_succ_self _))
-
 theorem block_row (U k : ℕ) (s : Bool) (r : Fin 15) (hm : a+b ≤ 7) (i j : ℕ) :
     RowOk 24 (block U k s r a b i j) := by
   simp only [block,fetch_eq,pick_eq]
@@ -369,7 +321,6 @@ theorem block_row (U k : ℕ) (s : Bool) (r : Fin 15) (hm : a+b ≤ 7) (i j : �
   · split
     · exact (Radix.lengths hm k).2 _
     · exact Radix.row_zero _
-
 open Local11.End15
 theorem tag_lt (x : ℕ) : End.tag x < 79 := by
   let y := 2*1020^5/x^5
@@ -379,7 +330,6 @@ theorem tag_lt (x : ℕ) : End.tag x < 79 := by
     · exact (Nat.log2_lt z).mpr ((Nat.div_le_self _ _).trans_lt (by decide))
   change y.log2 / 2 < 79
   omega
-
 theorem terminal_ok (hk : k = 1 ∨ k = 2) (p : Pop) (hp : p 0 ≤ 7) :
     endpoint k p ≤ read (terminal k) p := by
   generalize hx : load p = m
@@ -421,7 +371,6 @@ theorem terminal_ok (hk : k = 1 ∨ k = 2) (p : Pop) (hp : p 0 ≤ 7) :
     ((↑(End.total (population κ 0) j k * 2^196 : ℕ) : ℚ) / ↑(1020^(population κ 0+k) : ℕ))
   rw [Nat.floor_div_eq_div] at t
   exact t.le
-
 theorem block_ok (hu : Lane.Route U) (hk : k ≤ 2) (s : Bool) (hr : r.val < 14)
     (ha : 0 < a) (hm : a+b ≤ 7) (hi : 0 < i) (hj : i+j ≤ a+b) (d : ℕ) (hd : d < 24) :
     truncateCoeff (Live.coeff U s r a b k (⟨i,j⟩,d)) =
@@ -434,7 +383,6 @@ theorem block_ok (hu : Lane.Route U) (hk : k ≤ 2) (s : Bool) (hr : r.val < 14)
     · exact hh.later s a b ha (by omega) hm i j hi (by omega) hj d hd
   rw [Axis.digits U s hk r (by omega) hr a b ha hm i j hj d hd (by omega),if_neg z]
   split <;> first | rfl | exact (Radix.get_zero _).symm
-
 theorem mass_ok (hu : Lane.Route U) (hk : k ≤ 2) (s : Bool) (hr : r.val < 14)
     (ha : 0 < a) (hm : a+b ≤ 7) (hi : 0 < i) (hj : i+j ≤ a+b) :
     (∑ d ∈ range 24, Live.coeff U s r a b k (⟨i,j⟩,d)) ≤
@@ -444,7 +392,6 @@ theorem mass_ok (hu : Lane.Route U) (hk : k ≤ 2) (s : Bool) (hr : r.val < 14)
   rw [← block_ok hu hk s hr ha hm hi hj d (mem_range.mp hd),Nat.cast_add,Nat.cast_one,
     le_div_iff₀ (by positivity)]
   exact (Nat.lt_floor_add_one _).le
-
 theorem step_dot (s : Bool) (hk : k ≠ 0) (hr : r.val < 14) (p : Pop) (f : Pop → ℚ) :
     step U s k r p f = ∑ i ∈ Live.cells (p 0+p 1),
       Live.coeff U s r (p 0) (p 1) k i * propagate r p f (rebuild (p 0+p 1) i) := by
@@ -459,7 +406,6 @@ theorem step_dot (s : Bool) (hk : k ≠ 0) (hr : r.val < 14) (p : Pop) (f : Pop 
   split
   next h => rw [h,zero_pow hk,zero_mul]
   next => rfl
-
 theorem dot_ok (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (s : Bool) (hr : r.val < 14)
     (p : Pop) (ha : 0 < p 0) (hm : p 0+p 1 ≤ 7) {v : Table} (hv : Missing v) :
     step U s k r p (read v) ≤ units (dot (p 0+p 1)
@@ -498,7 +444,6 @@ theorem dot_ok (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (s : Bool) (hr : r.val
     change _ * units (back r v (p 2) (p 3) i 0 j) ≤ _
     rw [units]
     exact le_of_eq (by rw [div_mul_div_comm,div_div,mul_comm (2^176 : ℚ)])
-
 theorem small_ok (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (s : Bool)
     (hr : r.val < 14) (hq : q ≤ 7) (p : Pop) (hp : load p = q) {v : Table} (hv : Missing v) :
     step U s k r p (read v) ≤ read (small U q k s r v) p := by
@@ -512,7 +457,6 @@ theorem small_ok (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (s : Bool)
   next nz =>
     rw [Radix.force_eq,show q - (p 0 + p 1 + p 2) = p 3 by omega]
     exact dot_ok hu hk s hr p (by omega) (by omega) hv
-
 theorem middle_small (U : ℕ) (s : Bool) (lo : 2 ≤ r.val) (hr : r.val < 14) (v : Table) :
     small U q k s r v = small 32 q k false 2 v := by
   have tr (c : Fin 4) : traffic r c = traffic 2 c := by
@@ -524,22 +468,18 @@ theorem middle_small (U : ℕ) (s : Bool) (lo : 2 ≤ r.val) (hr : r.val < 14) (
   funext a b e
   simp only [small,back,tr,wd,w]
   rfl
-
 theorem small_missing (U q k : ℕ) (s : Bool) (r : Fin 15) (v : Table) :
     Missing (small U q k s r v) := by
   intro b e
   rfl
-
 theorem middle_missing (q k n : ℕ) : Missing (middle q k n) := by
   cases n
   · intro _ _; rfl
   · exact small_missing _ _ _ _ _ _
-
 def vector (U q k : ℕ) (s : Bool) (n : ℕ) :=
   if n = 0 then first U q k s
   else if n = 1 then small U q k s 1 (middle q k 12)
   else middle q k (14-n)
-
 theorem envelope (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (hq : q ≤ 7) (s : Bool) :
     Envelope U q k s (fun n => read (vector U q k s n)) := by
   constructor
@@ -567,7 +507,6 @@ theorem envelope (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (hq : q ≤ 7) (s : 
   change step U s k r p (read v) ≤ read (small 32 q k false 2 v) p
   rw [← middle_small U s l hr v]
   exact small_ok hu hk s hr hq p hp (middle_missing _ _ _)
-
 theorem marginal_price (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (hq : q ≤ 7) :
     marginal U q k ≤ units (price U q k) := by
   refine (marginal_le hu hk (v := fun s n => read (vector U q k s n))
@@ -580,12 +519,10 @@ theorem marginal_price (hu : Lane.Route U) (hk : k = 1 ∨ k = 2) (hq : q ≤ 7)
     (mul_le_mul_of_nonneg_left (est false) (by norm_num))) (by norm_num)) ?_
   refine le_trans ?_ (ceil_units _ (by decide))
   simp only [units,Nat.cast_ofNat,Nat.cast_add,Nat.cast_mul,mul_div_assoc,add_div,le_refl]
-
 def Good (i q k : ℕ) :=
   price (owners i) q k ≤
     if k = 1 then (Window.source7 i q).mean * 2^48 else (Window.source7 i q).sec * 2^16
 instance (i q k : ℕ) : Decidable (Good i q k) := by unfold Good; infer_instance
-
 theorem ceilings_of (hi : i < 3) (hq : q ≤ 7) (h1 : Good i q 1) (h2 : Good i q 2) :
     marginal (owners i) q 1 ≤ Loss.units 200 (Window.source7 i q).mean ∧
     marginal (owners i) q 2 ≤ Loss.units 232 (Window.source7 i q).sec := by
@@ -596,6 +533,5 @@ theorem ceilings_of (hi : i < 3) (hq : q ≤ 7) (h1 : Good i q 1) (h2 : Good i q
     rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_div_mul_right _ _ (by positivity)]
   exact ⟨(marginal_price (PWK.owner_route hi) (.inl rfl) hq).trans (shift (d := 48) rfl h1),
     (marginal_price (PWK.owner_route hi) (.inr rfl) hq).trans (shift (d := 16) rfl h2)⟩
-
 end
 end Pair54.Row.Live.High.Up

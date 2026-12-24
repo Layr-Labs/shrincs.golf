@@ -8,7 +8,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
   umean_mul_right umean_sum umean_prod umean_equiv umean_add)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n g : ℕ}
-
 theorem nc_lf {cl : Own1 n → Fin 8} {u : Fin n} {j : Fin 8} {Q : Finset L16} (h : ∀ x, cl (u, x) = j ↔ x ∈ Q) {S : Finset I} {P : I → Own1 n} (hP : ∀ i ∈ S, P i ∈ Wc u) :
     nc cl S P j = hs univ Q (lf S P) := by
   have := card_in S fun i => (P i).2 ∈ Q
@@ -25,7 +24,6 @@ theorem pr_lf {cl : Own1 n → Fin 8} {u : Fin n} {w8 : Fin 8 → ℚ} {w : L16 
   rw [← h]
   have e : P i.val = (u, lf S P i) := Prod.ext (mem_filter.mp (hP i.val i.2)).2 rfl
   rw [← e]
-
 /-- One group. -/
 theorem own1J [NeZero n] {cl : Own1 n → Fin 8} {u : Fin n} {l : L16} {Q : Finset L16} (h0 : ∀ x, cl (u, x) = 0 ↔ x ∈ ({l} : Finset L16)) (h1 : ∀ x, cl (u, x) = 1 ↔ x ∈ Q)
     {w8 : Fin 8 → ℚ} {w : L16 → ℚ} (hw : ∀ x, w8 (cl (u, x)) = w (dx l x)) (S : Finset I) (c : (S → L16) → ℚ) (k : ℕ × ℕ) :
@@ -37,7 +35,6 @@ theorem own1J [NeZero n] {cl : Own1 n → Fin 8} {u : Fin n} {l : L16} {Q : Fins
   by_cases hP : ∀ i ∈ S, P i ∈ Wc u
   · rw [if_pos hP, nc_lf h0 hP, nc_lf h1 hP, pr_lf hw hP, one_mul, one_mul]
   · simp [if_neg hP]
-
 /-- Two groups. -/
 theorem own2J [NeZero n] {q : ℕ} {cl : Own1 n → Fin 8} {u u' : Fin n} {l m : L16} (h0 : ∀ x, cl (u, x) = 0 ↔ x ∈ ({l} : Finset L16)) (h1 : ∀ x, cl (u, x) ≠ 1)
     (h0' : ∀ x, cl (u', x) ≠ 0) (h1' : ∀ x, cl (u', x) = 1 ↔ x ∈ ({m} : Finset L16)) {w8 : Fin 8 → ℚ} {w : L16 → ℚ} (w0 : ∀ j, 0 ≤ w8 j) (hw : ∀ x, w8 (cl (u, x)) = w (dx l x))
@@ -88,7 +85,6 @@ theorem own2J [NeZero n] {q : ℕ} {cl : Own1 n → Fin 8} {u u' : Fin n} {l m :
     · exact le_rfl
   rw [g1, g2, pow_add, mul_mul_mul_comm]
   exact mul_le_mul_of_nonneg_left (mul_le_mul l1 l2 n2 (n1.trans l1)) (by positivity)
-
 /-! ### Leaves relative to `l` -/
 theorem dx0 : ∀ l x : L16, dx l x = 0 ↔ x = l := by decide
 theorem dxe : ∀ l m x : L16, dx l x = dx l m ↔ x = m := by decide +kernel
@@ -100,24 +96,20 @@ theorem wt0_dx (l x : L16) (τ : ℚ) : wt 0 1 τ 1 (dx l x) = if x = l then 1 e
   have := wt_dx l l x 1 τ 1
   rw [(dx0 l l).mpr rfl] at this
   rw [this]; split_ifs <;> simp_all
-
 /-! ### Cells of the relations -/
 theorem cnt_tt : ∀ l m : L16, l ≠ m → ∀ j, (univ.filter fun x => ca true true l m x = j).card = if l.val % 4 = m.val % 4 then ![0, 0, 1, 1, 2, 0, 0, 12] j else ![0, 0, 1, 1, 0, 3, 3, 8] j := by decide +kernel
 theorem cnt_ff : ∀ l m : L16, ∀ j, (univ.filter fun x => ca false false l m x = j).card = if l.val % 4 = m.val % 4 then ![0, 0, 0, 0, 4, 0, 0, 12] j else ![0, 0, 0, 0, 0, 4, 4, 8] j := by decide +kernel
 theorem cnt_tf : ∀ l m : L16, ∀ j, (univ.filter fun x => ca true false l m x = j).card = if l.val % 4 = m.val % 4 then ![0, 0, 1, 0, 3, 0, 0, 12] j else ![0, 0, 1, 0, 0, 3, 4, 8] j := by decide +kernel
 theorem cnt_ft : ∀ l m : L16, ∀ j, (univ.filter fun x => ca false true l m x = j).card = if l.val % 4 = m.val % 4 then ![0, 0, 0, 1, 3, 0, 0, 12] j else ![0, 0, 0, 1, 0, 4, 3, 8] j := by decide +kernel
 theorem cnt_m : ∀ l : L16, ∀ j, (univ.filter fun x => cm true l x = j).card = ![0, 0, 1, 0, 0, 3, 0, 12] j ∧ (univ.filter fun x => cm false l x = j).card = ![0, 0, 0, 0, 0, 4, 0, 12] j := by decide +kernel
-
 /-- Cells outside the groups `u`, `u'`. -/
 def Ec (u u' : Fin n) : Finset (Own1 n) := (Wc u ∪ Wc u')ᶜ
 theorem mem_Ec (u u' : Fin n) (c : Own1 n) : c ∈ Ec u u' ↔ c.1 ∈ univ \ {u, u'} := by simp [Ec, Wc]
-
 /-- The cell counts of the relation are those of `C`. -/
 def CelOK (go : ℕ) (C : Cel) (t t' : Own1 (go * 2)) : Prop :=
   ((fib (clF t t') 2 ∩ Ec t.1 t'.1).card : ℚ) = C.b ∧ ((fib (clF t t') 3 ∩ Ec t.1 t'.1).card : ℚ) = C.b ∧ ((fib (clF t t') 4 ∩ Ec t.1 t'.1).card : ℚ) = C.c (dx t.2 t'.2) ∧
   ((fib (clF t t') 5 ∩ Ec t.1 t'.1).card : ℚ) = C.d (dx t.2 t'.2) ∧ ((fib (clF t t') 6 ∩ Ec t.1 t'.1).card : ℚ) = C.d (dx t.2 t'.2) ∧
   ((fib (clF t t') 7 ∩ Ec t.1 t'.1).card : ℚ) = C.o go (dx t.2 t'.2) ∧ 0 < C.o go (dx t.2 t'.2)
-
 theorem celF {go : ℕ} (t t' : Own1 (go * 2)) (j : Fin 8) : (fib (clF t t') j ∩ Ec t.1 t'.1).card =
     (go - if t.1 = t'.1 then 1 else if t'.1.val % 2 = t.1.val % 2 then 2 else 1) * (univ.filter fun x => ca true (decide (t'.1.val % 2 = t.1.val % 2)) t.2 t'.2 x = j).card +
     (go - if t'.1.val % 2 = t.1.val % 2 then 0 else 1) * (univ.filter fun x => ca false (decide (¬ t'.1.val % 2 = t.1.val % 2)) t.2 t'.2 x = j).card := by
@@ -129,7 +121,6 @@ theorem celF {go : ℕ} (t t' : Own1 (go * 2)) (j : Fin 8) : (fib (clF t t') j �
     congr 1
     simp only [decide_eq_true_eq, decide_eq_decide]
     omega
-
 theorem celS_ok {go : ℕ} (h2 : 2 ≤ go) (u : Fin (go * 2)) {l m : L16} (h : l ≠ m) : CelOK go (celS go) (u, l) (u, m) := by
   have c : (2 : ℚ) ≤ go := by exact_mod_cast h2
   have v : ∀ j, ((fib (clF (u, l) (u, m)) j ∩ Ec u u).card : ℚ) = _ := fun j => congrArg Nat.cast (celF (u, l) (u, m) j)

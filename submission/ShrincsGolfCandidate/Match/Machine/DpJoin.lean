@@ -13,23 +13,16 @@
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpTables
 set_option debug.skipKernelTC true
-
 /-! # Join the physical table pieces and recover the logical data -/
-
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
-
-
 def tables : List Byte := (dpBytes 43 0 11 ++ middle) ++ dpBytes 54 1 11
 def folds : List Byte := (dataSections.take 2).flatMap Prod.snd
-
 theorem original : verifyData = folds ++ tables ++ fixedTail := by
   have x : verifyData = folds ++ (dpBytes 43 0 11 ++
       (middle ++ (dpBytes 54 1 11 ++ fixedTail))) := by
@@ -44,34 +37,26 @@ theorem original : verifyData = folds ++ tables ++ fixedTail := by
     simp only [List.nil_append,folds,fixedTail]
   rw [x,tables]
   simp only [List.append_assoc]
-
 private theorem size_split (s : List (Nat × List Byte)) :
     (s.flatMap Prod.snd).length =
     ((s.map fun (a,d) => (a,d.length)).map Prod.snd).sum := by
   rw [List.length_flatMap,List.map_map]
   rfl
-
 theorem folds_len : folds.length = 3504 := by
   rw [folds,size_split,List.map_take,dataSections_layout]
   rfl
-
 theorem tail_len : fixedTail.length = 12432 := by
   rw [fixedTail,size_split,List.map_drop,dataSections_layout]
   rfl
-
 theorem plain_bytes : (dpBytes 43 0 11).length = 12520 := by
   rw [dpBytes,dpPack_length,List.length_append,List.length_replicate,List.length_replicate]
   rfl
-
 theorem middle_bytes : middle.length = 4872 := by rw [tail_start,tailB_length]
-
 theorem broad_bytes : (dpBytes 54 1 11).length = 16704 := by
   rw [dpBytes,dpPack_length,List.length_append,List.length_replicate,List.length_replicate]
   rfl
-
 theorem table_bytes : tables.length = 34096 := by
   rw [tables,List.length_append,List.length_append,plain_bytes,middle_bytes,broad_bytes]
-
 theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x51d0)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
@@ -88,5 +73,4 @@ theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc 
   refine ⟨t,(su.trans uv).trans vt,tp,?_,x.link tm (by decide) (by decide)⟩
   exact joinData both td (by rw [List.length_append,plain_bytes,middle_bytes])
     (by rw [List.length_append,plain_bytes,middle_bytes])
-
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

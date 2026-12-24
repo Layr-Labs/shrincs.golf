@@ -56,7 +56,6 @@ theorem stB_ok {w A G M N q e x H O : ℕ} {γ : ℚ} {T b : P512K.T3} (h : stB 
   obtain ⟨a, b'⟩ := cnd h
   have a := eq3_eq a
   exact ⟨a ▸ bT_gen rfl hm hq hM h16 A0 hγ hB hx, bd3_ok b' _ _ _⟩
-
 /-! ### Two leaves in different pairs -/
 /-- One entry of `dL`. -/
 def dv (q : ℕ) (S : St) (c : Ck) (s H : ℕ) (t : ℕ × ℕ) : ℕ :=

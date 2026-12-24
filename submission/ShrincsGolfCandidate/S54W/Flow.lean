@@ -35,8 +35,6 @@ def middle (q l m : Nat) (law v : Rows) : Rows :=
     force h fun h => force (q-a-b-h) fun o =>
     applyLaw m (law.getD (ix a b) []) (fun i => force i (outside m l v h o))
 def same (v w : Rows) : Bool := v == w
-
--- Produce candidate numerals in the elaborator. Each transition is checked separately.
 def propose (q l m : Nat) (law v : Rows) : Rows := Id.run do
   let mut tab := #[]
   for i in [0:l+1] do

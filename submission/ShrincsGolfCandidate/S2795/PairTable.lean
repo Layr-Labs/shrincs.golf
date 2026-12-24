@@ -3,50 +3,37 @@ import ShrincsGolfCandidate.S2795.PairSlots
 import ShrincsGolfCandidate.S2795.PairProg
 import ShrincsGolfCandidate.S2795.PairOld
 set_option debug.skipKernelTC true
-
 /-!
 # The kernel program computes the packed recursion (`Table.lean`)
 
 `runK` is `run` from `Prog.lean` with a free continuation in place of the checksum `sum3`.
 -/
-
 namespace P512S
-
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr pack_append pack_succ)
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq force2 force2_eq forceL_eq mp mp_eq nth nth_eq
   nth_map cond_ble sum_range_map)
 open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 open P512
-
 /-! ### Lists -/
-
 theorem force3_eq (l : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : force3 l k = k l := forceL_eq force2_eq l k
-
 /-- `f 0, ..., f (n - 1)`. -/
 abbrev rl {α : Type} (n : ℕ) (f : ℕ → α) : List α := (List.range n).map f
-
 theorem rl_succ {α : Type} (n : ℕ) (f : ℕ → α) : rl (n + 1) f = f 0 :: rl n fun i => f (i + 1) := by
   simp [rl, List.range_succ_eq_map, Function.comp_def]
-
 theorem rl_congr {α : Type} {n m : ℕ} {f g : ℕ → α} (h : n = m) (hf : ∀ i < n, f i = g i) : rl n f = rl m g := by
   subst h; exact List.map_congr_left fun i hi => hf i (List.mem_range.mp hi)
-
 theorem dt_rl : ∀ (n m : ℕ) (f g : ℕ → ℕ), n ≤ m → dt (rl n f) (rl m g) = ∑ i ∈ Finset.range n, f i * g i
   | 0, _, _, _, _ => rfl
   | n + 1, 0, _, _, h => absurd h (by omega)
   | n + 1, m + 1, f, g, h => by
     rw [rl_succ, rl_succ, Finset.sum_range_succ', add_comm, ← dt_rl n m _ _ (by omega)]; rfl
-
 theorem tl_eq {α : Type} (l : List α) : tl l = l.tail := by cases l <;> rfl
-
 theorem tk_rl {α : Type} : ∀ (n m : ℕ) (f : ℕ → α), n ≤ m → tk n (rl m f) = rl n f
   | 0, _, _, _ => rfl
   | n + 1, 0, _, h => absurd h (by omega)
   | n + 1, m + 1, f, h => by
     rw [rl_succ, rl_succ, ← tk_rl n m _ (by omega)]; rfl
-
 theorem tl_rl {α : Type} (n : ℕ) (f : ℕ → α) : tl (rl (n + 1) f) = rl n fun i => f (i + 1) := by rw [rl_succ]; rfl
-
 theorem dp_rl {α : Type} (f : ℕ → α) : ∀ (c n : ℕ), c ≤ n → dp c (rl n f) = rl (n - c) fun i => f (c + i)
   | 0, n, _ => rl_congr rfl fun i _ => by rw [Nat.zero_add]
   | c + 1, n, h => by
@@ -54,7 +41,6 @@ theorem dp_rl {α : Type} (f : ℕ → α) : ∀ (c n : ℕ), c ≤ n → dp c (
     change tl (dp c (rl n f)) = _
     rw [ih, show n - c = n - (c + 1) + 1 by omega, tl_rl]
     exact rl_congr rfl fun i _ => by congr 1; omega
-
 theorem tails_rl {α : Type} : ∀ (n m : ℕ) (f : ℕ → α), n ≤ m → tails n (rl m f) = rl n fun d => rl (m - d) fun i => f (d + i)
   | 0, _, _, _ => rfl
   | n + 1, 0, _, h => absurd h (by omega)
@@ -65,18 +51,15 @@ theorem tails_rl {α : Type} : ∀ (n m : ℕ) (f : ℕ → α), n ≤ m → tai
     refine congrArg₂ List.cons ?_ ?_
     · exact rl_congr rfl fun i _ => by rw [Nat.zero_add]
     · exact rl_congr rfl fun d _ => rl_congr (by omega) fun i _ => by congr 1; omega
-
 theorem app_eq {α : Type} (l m : List α) : app l m = l ++ m := by
   induction l with
   | nil => rfl
   | cons a l ih => exact congrArg (a :: ·) ih
-
 theorem app_rl {α : Type} (a b : ℕ) (f g : ℕ → α) : app (rl a f) (rl b g) = rl (a + b) fun i => if i < a then f i else g (i - a) := by
   rw [app_eq, rl, rl, rl, List.range_add, List.map_append, List.map_map]
   congr 1
   · exact List.map_congr_left fun i hi => (if_pos (List.mem_range.mp hi)).symm
   · exact List.map_congr_left fun i _ => by simp
-
 theorem mapF_eq {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ) (l : List α) (h : ∀ a ∈ l, ∀ k, F a k = k (G a)) :
     ∀ k, mapF F l k = k (l.map G) := by
   induction l with
@@ -85,32 +68,24 @@ theorem mapF_eq {α γ : Type} (F : α → (γ → ℕ) → ℕ) (G : α → γ)
     intro k
     refine (h a (by simp) _).trans ?_
     exact ih (fun b hb => h b (by simp [hb])) _
-
 theorem cond8 (c : ℕ) (h : c ≤ 8) : cond (Nat.ble c 7) c 8 = c := by
   rw [cond_ble]; split_ifs <;> omega
-
 /-! ### One round of the program -/
-
 /-- The table `V` holds `X c b h` for all states with `c ≤ 8` and `c + b + h ≤ q`. -/
 def Rep (q : ℕ) (V : List (List (List ℕ))) (X : ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ c ≤ 8, c ≤ q → nth [] V c = rl (q - c + 1) fun b => rl (q - c - b + 1) (X c b)
-
 /-- `K` has the shape of a local table. -/
 def Shape (q : ℕ) (K : List (List (List ℕ))) (k : ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ s ≤ q, nth [] K s = rl (min s 8 + 1) fun c => rl (s + 1) (k s c)
-
 /-- Inner binomial sum. -/
 def LL (X : ℕ → ℕ → ℕ → ℕ) (o x j : ℕ) : ℕ := ∑ k ∈ Finset.range (o + 1), bw o k * X x j k
-
 /-- One entry of the next table. -/
 def nx (q : ℕ) (rd : ℕ → ℕ) (k X : ℕ → ℕ → ℕ → ℕ) (c b h : ℕ) : ℕ :=
   rd (∑ x ∈ Finset.range (c + b + 1), k (c + b) c x * ∑ j ∈ Finset.range (h + 1), bw h j *
     LL X (q - (c + b) - h) (min x 8) (x + j - min x 8))
-
 theorem binL_nth {q o : ℕ} (ho : o ≤ q) : nth [] (binL q) o = rl (o + 1) (bw o) := by
   unfold binL
   rw [mp_eq, nth_map [] _ (Nat.lt_succ_of_le ho), mp_eq]; rfl
-
 theorem lay_nth {q o : ℕ} (ho : o ≤ q) {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) :
     lay q (binL q) V o = rl (min (q - o) 8 + 1) fun x => rl (q - o - x + 1) (LL X o x) := by
   unfold lay
@@ -123,7 +98,6 @@ theorem lay_nth {q o : ℕ} (ho : o ≤ q) {V : List (List (List ℕ))} {X : ℕ
     refine rl_congr (by simp only [Nat.sub_eq, Nat.succ_eq_add_one]; omega) fun j hj => ?_
     simp only [Nat.sub_eq, Nat.succ_eq_add_one] at hj
     exact dt_rl _ _ _ _ (by omega)
-
 theorem ext_eq {q o : ℕ} (X : ℕ → ℕ → ℕ → ℕ) :
     ext q o (rl (min (q - o) 8 + 1) fun x => rl (q - o - x + 1) (LL X o x)) =
       rl (q - o + 1) fun x => rl (q - o - x + 1) fun j => LL X o (min x 8) (x + j - min x 8) := by
@@ -144,7 +118,6 @@ theorem ext_eq {q o : ℕ} (X : ℕ → ℕ → ℕ → ℕ) :
     · refine rl_congr (by omega) fun j _ => ?_
       have : min x 8 = 8 := by omega
       rw [this]; congr 1; omega
-
 theorem cell_eq {q s h : ℕ} (hs : s + h ≤ q) (rd : ℕ → ℕ) {K : List (List (List ℕ))} {k : ℕ → ℕ → ℕ → ℕ} (hK : Shape q K k)
     (X : ℕ → ℕ → ℕ → ℕ) (k1 : List ℕ → ℕ) :
     cell (binL q) rd (nth [] K s) s h (rl (s + h + 1) fun x => rl (s + h - x + 1) fun j =>
@@ -164,7 +137,6 @@ theorem cell_eq {q s h : ℕ} (hs : s + h ≤ q) (rd : ℕ → ℕ) {K : List (L
   refine (dt_rl (s + 1) (s + 1) _ _ le_rfl).trans (Finset.sum_congr rfl fun x hx => ?_)
   rw [Finset.mem_range] at hx
   rw [dt_rl _ _ _ _ (by omega)]
-
 /-- **One round of the program.** -/
 theorem rnd_eq {q : ℕ} (rd : ℕ → ℕ) {K V : List (List (List ℕ))} {k X : ℕ → ℕ → ℕ → ℕ} (hK : Shape q K k)
     (hV : Rep q V X) : ∃ V', Rep q V' (nx q rd k X) ∧ ∀ k1, rnd q (binL q) rd K V k1 = k1 V' := by
@@ -194,14 +166,11 @@ theorem rnd_eq {q : ℕ} (rd : ℕ → ℕ) {K V : List (List (List ℕ))} {k X 
       rw [e]
       exact cell_eq (by omega) rd hK X _
     rw [h1, force3_eq]
-
 /-! ### All rounds -/
-
 /-- `iter` with a free continuation. -/
 noncomputable def iterK (k : List (List (List ℕ)) → ℕ) (q : ℕ) (bins : List (List ℕ)) (rd : ℕ → ℕ) (K : List (List (List ℕ)))
     (n : ℕ) : List (List (List ℕ)) → ℕ :=
   Nat.rec (motive := fun _ => List (List (List ℕ)) → ℕ) k (fun _ ih V => rnd q bins rd K V ih) n
-
 /-- `run` with a free continuation. -/
 noncomputable def runK (k : List (List (List ℕ)) → ℕ) (p W J q n : ℕ) (T : List ℕ) (K : List (List (List ℕ))) : ℕ :=
   force (Nat.pow 2 (Nat.mul W J)) fun X => force (Nat.pow 2 (Nat.add (Nat.mul 3 q) 24)) fun sh =>
@@ -209,27 +178,22 @@ noncomputable def runK (k : List (List (List ℕ)) → ℕ) (p W J q n : ℕ) (T
   force (Nat.mul (ones W (Nat.add J p)) (Nat.sub (Nat.pow 2 (Nat.sub W (Nat.add (Nat.mul 3 q) 24))) 1)) fun ms =>
   force (Nat.sub (Nat.pow 2 W) 1) fun B => force2 (binL q) fun bins => force3 (init q T) fun V =>
   iterK k q bins (Nat.rec (rdA X rn sh ms) (fun _ _ => rdB X B rn sh ms) p) K n V
-
 theorem run_eq (p W J q n : ℕ) (T : List ℕ) (K : List (List (List ℕ))) : run p W J q n T K = runK sum3 p W J q n T K := rfl
-
 /-- The rounding function of `run`. -/
 noncomputable def rdP (p W J q : ℕ) : ℕ → ℕ :=
   Nat.rec (rdA (2 ^ (W * J)) (ones W (J + p) * (2 ^ (3 * q + 24) - 1)) (2 ^ (3 * q + 24)) (ones W (J + p) * (2 ^ (W - (3 * q + 24)) - 1)))
     (fun _ _ => rdB (2 ^ (W * J)) (2 ^ W - 1) (ones W (J + p) * (2 ^ (3 * q + 24) - 1)) (2 ^ (3 * q + 24))
       (ones W (J + p) * (2 ^ (W - (3 * q + 24)) - 1))) p
-
 theorem runK_eq (k : List (List (List ℕ)) → ℕ) (p W J q n : ℕ) (T : List ℕ) (K : List (List (List ℕ))) :
     runK k p W J q n T K = iterK k q (binL q) (rdP p W J q) K n (init q T) := by
   unfold runK
   simp only [force_eq, force2_eq, force3_eq]
   rfl
-
 theorem init_rep (q : ℕ) (T : List ℕ) : Rep q (init q T) fun c _ _ => nth 0 T c := by
   intro c hc hcq
   unfold init
   rw [mp_eq, nth_map [] _ (by omega), mp_eq, cond8 c hc]
   exact rl_congr rfl fun b _ => by simp [rl]
-
 /-- The rounding of one entry is the slotwise `cdv` of the recursion. -/
 theorem rdP_eq {p W J D q M : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w U : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : MassK q D w)
     (hU : Mass q (J + p) U M) (hM : (2 ^ 14 + 1) * 2 ^ (3 * q + 10) * M + 2 ^ (3 * q + 24) < 2 ^ W) {c b h : ℕ} (hc : c ≤ 8)
@@ -255,7 +219,6 @@ theorem rdP_eq {p W J D q M : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w U :
     refine Eq.trans ?_ r.2
     change Nat.land (Nat.div (Nat.add (Nat.add (Nat.mod _ _) (Nat.mul _ (Nat.mod (Nat.div _ _) _))) _) _) _ = _
     rw [on, on, pow_mul]; rfl
-
 /-- **All rounds**: the program's table after `n` rounds packs the recursion `itU`. -/
 theorem iterK_eq {p W J D q E : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w : ℕ → ℕ → ℕ → ℕ → ℕ} {K : List (List (List ℕ))}
     (hK : Shape q K fun s c x => pack W (D + 1) (w s c x)) (hw : MassK q D w) {T : ℕ → ℕ → ℕ}
@@ -276,5 +239,4 @@ theorem iterK_eq {p W J D q E : ℕ} (hp : p ≤ 1) (hs : 3 * q + 24 ≤ W) {w :
     obtain ⟨V', h4, h5⟩ := iterK_eq hp hs hK hw hT hM n (j + 1) (by omega) V1 h3
     refine ⟨V', ?_, fun k => (h2 _).trans (h5 k)⟩
     rw [show j + (n + 1) = j + 1 + n by omega]; exact h4
-
 end P512S

@@ -2,10 +2,8 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J3Outputs
 set_option debug.skipKernelTC true
-
 /-! The guess floor and fresh-answer bound for one physical read.
 Only the root asymmetry uses the half surcharge. -/
-
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
@@ -13,10 +11,8 @@ local notation "cE" => PkE.circuitCharge
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped ENNReal
-
 theorem guess_indep_ans (w : Plant) (sd : List PairedVerify.Item) (sw : Words) (q : Query) (y y' : BitVec 256) :
     J3.Guess w (sd, sw, q, y) ↔ J3.Guess w (sd, sw, q, y') := Iff.rfl
-
 theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
     rw [PkE.cE_eq]; unfold fr
@@ -26,18 +22,14 @@ theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
   rw [e]; unfold PkE.nC
   rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
 /-! ### Exact guess / output split per query -/
-
 /-- `halfEvent` guess surcharge on a single check (at most `cE / 2 * ind (halfEvent sd)`). -/
 noncomputable def halfBadCharge (sd : List PairedVerify.Item) : ℝ≥0∞ := by
   classical exact if halfEvent sd then PkE.nC else 0
-
 theorem halfBadCharge_ne_top (sd : List PairedVerify.Item) : halfBadCharge sd ≠ ⊤ := by
   classical
   unfold halfBadCharge
   split_ifs; exacts [nC_ne_top, ENNReal.zero_ne_top]
-
 theorem halfBadCharge_le_surcharge (sd : List PairedVerify.Item) : halfBadCharge sd ≤ cE * surcharge sd := by
   classical
   unfold halfBadCharge surcharge
@@ -45,7 +37,6 @@ theorem halfBadCharge_le_surcharge (sd : List PairedVerify.Item) : halfBadCharge
   · rw [if_pos h, if_pos h, mul_add, mul_one_div]
     exact nC_le_cE_half.trans le_self_add
   · rw [if_neg h]; exact bot_le
-
 theorem nodeGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (c : NodeCall) : nodeGuess w c = nodeGuess w0 c := by
   have fix : c.t.up.isSome → (pairA w.vals (w.sr c.t) c.t).isSome =
@@ -57,7 +48,6 @@ theorem nodeGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
   by_cases hu : c.t.up.isSome
   · simp only [fix hu]
   · simp [hu]
-
 theorem baseGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant} (h : Seen sd sw w0 w) (q : Query) :
     baseGuess w q = baseGuess w0 q := by
   unfold baseGuess
@@ -79,21 +69,16 @@ theorem baseGuess_seen {sd : List PairedVerify.Item} {sw : Words} {w0 w : Plant}
             cases wotsFrame q with
             | some p => dsimp only [wordGuess]; rw [h.al p.1]
             | none => rfl
-
-
 noncomputable def siteOut : Site → ℝ≥0∞
   | .bgsGuard _ _ _ st => if st.val = 0 then PkE.n1 else PkE.nC
   | .htLeaf .. => mM
   | _ => PkE.nC
-
 noncomputable def nodeOut (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
   | .fts _ => if c.k < 3 then PkE.nC else mM
   | .ht .. => if c.t.up.isSome ∧ ¬ (pairA w.vals (w.sr c.t) c.t).isSome then 0 else mM
-
 noncomputable def wordOut (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=
   if (pairA w.vals (w.sr f.sub) f.sub).isSome then mW else 0
-
 noncomputable def outBound (w : Plant) (q : Query) : ℝ≥0∞ :=
   match frame q with
   | some (s,_) => siteOut s
@@ -108,7 +93,6 @@ noncomputable def outBound (w : Plant) (q : Query) : ℝ≥0∞ :=
           | none => match wotsFrame q with
             | some (f,_,_,_) => wordOut w f
             | none => PkE.nC
-
 theorem site_output (w : Plant) (s : Site) :
     Pr[fun y => s.output y w | $ᵗ BitVec 256] ≤ siteOut s := by
   cases s with
@@ -124,7 +108,6 @@ theorem site_output (w : Plant) (s : Site) :
     · exact J3.Mass.mass_chain _
   | htLeaf => exact J3.Mass.selected _
   | _ => exact J3.Mass.mass_chain _
-
 theorem node_output (w : Plant) (c : NodeCall) :
     Pr[fun y => HitNode c y w | $ᵗ BitVec 256] ≤ nodeOut w c := by
   unfold HitNode nodeOut
@@ -144,7 +127,6 @@ theorem node_output (w : Plant) (c : NodeCall) :
       rw [Option.not_isSome_iff_eq_none.mp h.2] at hx
       cases hx
     · exact J3.Mass.selected _
-
 theorem word_output (w : Plant) (raw : CtrTab) (f : WotsLeaf) :
     Pr[fun y => ∃ ds, (wordsOf w.vals w.sr raw).words f = some ds ∧
       decodeU f.l.val (parentCarry w.vals w.sr f) y = some ds | $ᵗ BitVec 256] ≤
@@ -160,7 +142,6 @@ theorem word_output (w : Plant) (raw : CtrTab) (f : WotsLeaf) :
     rw [pairA_some (sub_up f)] at hn
     have he := Option.not_isSome_iff_eq_none.mp hn
     simp [CWords.words,wordsOf,wordU,he]
-
 theorem output_le_outBound (w : Plant) (raw : CtrTab) (q : Query) :
     Pr[J3.Output w raw q | $ᵗ BitVec 256] ≤ outBound w q := by
   unfold J3.Output outBound
@@ -177,26 +158,21 @@ theorem output_le_outBound (w : Plant) (raw : CtrTab) (q : Query) :
           | none => cases wotsFrame q with
             | some p => exact word_output w raw p.1
             | none => exact J3.Mass.guard w q
-
 theorem chain_room : PkE.nC + PkE.nC ≤ cE := by
   rw [← two_mul]
   exact le_self_add.trans J8.two_nC_add_mul_le_cE
-
 theorem leaf_room : PkE.nC * PkE.nC + mM ≤ cE := by
   refine (add_le_add nC_sq_le_fr256 le_rfl).trans ?_
   rw [PkE.cE_eq, Leak.mM_eq, fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
 theorem seed_room : PkE.nS + PkE.n1 ≤ cE := by
   rw [PkE.cE_eq]; unfold PkE.nS PkE.n1
   repeat rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
 theorem start_room : PkE.nP + PkE.nC ≤ cE := by
   rw [PkE.cE_eq]; unfold PkE.nP PkE.nC
   repeat rw [fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
 theorem node_room (w : Plant) (c : NodeCall) : nodeGuess w c + nodeOut w c ≤ cE := by
   unfold nodeGuess nodeOut
   cases c.t with
@@ -210,7 +186,6 @@ theorem node_room (w : Plant) (c : NodeCall) : nodeGuess w c + nodeOut w c ≤ c
     split
     · rw [add_zero]; exact Leak.dead_sq
     · rw [add_comm]; exact Leak.merkle_sq
-
 theorem word_room (w : Plant) (f : WotsLeaf) : wordGuess w f + wordOut w f ≤ cE := by
   unfold wordGuess wordOut
   by_cases hf : (pairA w.vals (w.sr f.sub) f.sub).isSome
@@ -221,7 +196,6 @@ theorem word_room (w : Plant) (f : WotsLeaf) : wordGuess w f + wordOut w f ≤ c
     split
     · exact bot_le
     · exact Leak.dead_sq
-
 theorem baseGuess_add_outBound_le_cE (w : Plant) (q : Query) :
     baseGuess w q + outBound w q ≤ cE := by
   unfold baseGuess outBound
@@ -248,5 +222,4 @@ theorem baseGuess_add_outBound_le_cE (w : Plant) (q : Query) :
               split
               · exact chain_room
               · rw [zero_add]; exact nC_le_nS.trans nS_le_cE
-
 end ShrincsGolfCandidate.J4

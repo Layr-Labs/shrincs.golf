@@ -4,7 +4,6 @@ import ShrincsGolfCandidate.S2795.PairM2Sound
 import ShrincsGolfCandidate.S2795.PairM1Sound
 import ShrincsGolfCandidate.S2795.PairMFin
 set_option debug.skipKernelTC true
-
 /-!
 # Chaining the four steps of one middle round (`Chain.lean`)
 
@@ -17,7 +16,6 @@ namespace P512S
 open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
-
 abbrev T3 := List (List (List ℕ))
 /-- Integer tables that bound the value of the later rounds. Table `W` has scale `2 ^ eW`, and so on; `X` and `G` share `eG`. -/
 structure St where
@@ -49,7 +47,6 @@ structure St where
   n2 : FamL
   h1 : ℕ
   h2 : ℕ
-
 /-- **The invariant**: the integers `S` bound the pair value `Φ` in all four relations, and the part `Ψ` of the first. -/
 structure InvP (q : ℕ) (KT : T3) (S : St) {I : Type} [Fintype I] [DecidableEq I] (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I → Owner) → Owner → ℚ) : Prop where
   dM : D0OK q Φ (d0B (k1Q KT) [tabQ S.W S.eW, tabQ S.X S.eG] [famQ S.f1 S.g1, famQ S.f2 S.g2])
@@ -59,7 +56,6 @@ structure InvP (q : ℕ) (KT : T3) (S : St) {I : Type} [Fintype I] [DecidableEq 
   mO : OwnOK Ψ (tabQ S.O S.eO)
   m2 : M2OK Φ (m2E S.E S.eE S.e2 S.e1)
   m1 : M1OK q Φ (m1B [famQ S.n1 S.h1, famQ S.n2 S.h2])
-
 /-- The local literals, their static checks and their laws at load `q`. -/
 structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
   kt : KTchk Q KT = true
@@ -70,7 +66,6 @@ structure Loc (Q q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) : Prop where
   lS : ∃ KS, KSOK q KS ∧ SQOK q KS SQ
   l2 : K2OKm q (k2Q K2)
   lT : TSlit q TS
-
 /-- Hints and shifts of one round. -/
 structure Par where
   /-- D0 -/
@@ -107,18 +102,15 @@ structure Par where
   t1 : ℕ
   u : ℕ
   eN : ℕ
-
 /-- `(W * 2 ^ i) ^ 2 + (G * 2 ^ j) ^ 2 ≤ (Y * 2 ^ k) ^ 2`, entry by entry. -/
 noncomputable def sqC (q i j k : ℕ) (W G Y : T3) : Bool := fn (Nat.pow 2 i) fun A => fn (Nat.pow 2 j) fun B => fn (Nat.pow 2 k) fun C =>
   allL (fun c => allL (fun b => fn1 (nth [] (nth [] W c) b) fun w => fn1 (nth [] (nth [] G c) b) fun g => fn1 (nth [] (nth [] Y c) b) fun y =>
     allL (fun h => fn (Nat.mul (nth 0 w h) A) fun w => fn (Nat.mul (nth 0 g h) B) fun g => fn (Nat.mul (nth 0 y h) C) fun y =>
       Nat.ble (Nat.add (Nat.mul w w) (Nat.mul g g)) (Nat.mul y y)) (List.range (Nat.succ (Nat.sub (Nat.sub q c) b)))) (List.range (Nat.succ (Nat.sub q c)))) (List.range 9)
-
 /-- **Closure step**: the tables computed by step D0 are at most the stored ones. -/
 noncomputable def dEnd (q i j k : ℕ) (W X G Y W' X' G' : T3) : ℕ :=
   cond (domC q W' W) (cond (domC q X' X) (cond (domC q G' G) (cond (sqC q i j k W' G' Y) 1 0) 0) 0) 0
 noncomputable def mEnd (q : ℕ) (V O V' O' : T3) : ℕ := cond (domC q V' V) (cond (domC q O' O) 1 0) 0
-
 /-- Linear relations between the scales. -/
 abbrev scl (S' S : St) (P : Par) : Prop :=
   (S.eW + P.tW = S'.eW + 57 ∧ S.eG + P.tX = S'.eG + 57 ∧ S.eG + S'.n1.t = S'.h1 + 104 ∧ S.eG + S'.n2.t = S'.h2 + 104 ∧ 0 < S'.n1.e0 ∧ 0 < S'.n2.e0 ∧
@@ -127,7 +119,6 @@ abbrev scl (S' S : St) (P : Par) : Prop :=
     P.T = S'.eV + P.cV ∧ P.T = S'.eO + P.cO ∧ 40 + P.T = S.eV + P.tV ∧ 40 + P.T = S.eO + P.tO ∧ 0 < S'.f1.e0 ∧ 0 < S'.f2.e0) ∧
   (P.t ≤ 60 ∧ 2 * S'.eY = P.t + S'.eV ∧ 40 + 2 * S'.eY = S.eE + 20 + P.g + 30) ∧
   2 * S.h1 + 40 + P.t1 + P.tE = 148 + S'.eE + P.u ∧ P.eN + P.tN + P.v = S'.eY + 33 + P.p ∧ P.eN + P.w = S.h2 + 80
-
 /-- Step D0 and the closure of its tables. -/
 noncomputable def bD0 (q : ℕ) (KT : T3) (S' S : St) (P : Par) : Bool :=
   fn P.kW fun kW => fn P.tW fun tW => fn P.kX fun kX => fn P.tX fun tX => fn P.kW' fun kW' => fn P.kG' fun kG' =>
@@ -148,7 +139,6 @@ noncomputable def bM1S (q : ℕ) (KT : T3) (S' S : St) (P : Par) : Bool :=
 noncomputable def bM1D (q : ℕ) (KT : T3) (S' S : St) (P : Par) : Bool :=
   fn P.K fun K => cond (shpC q S'.Yc) (cond (monC q S'.Yc) (cond (cloC q K S'.Yc) (cond (domC q S'.Y S'.Yc) (cond (prdC q S.n2) (cond (cstC K S'.e2 S'.e1 P.ga S.n1 S.n2)
     (fn P.p fun p => fn P.v fun v => fn P.tN fun tN => fn P.w fun w => fn P.ga fun ga => Nat.beq (m1D q p v K tN w ga KT S'.Yc S.n2) 1) false) false) false) false) false) false
-
 /-- **The kernel checks of one round** from `S'` (after it) to `S` (before it). -/
 structure Chk (q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) (S' S : St) (P : Par) : Prop where
   /-- The merge terms of step D0 are the families of step M1 one round later. -/
@@ -159,13 +149,11 @@ structure Chk (q : ℕ) (KT TS SQ : T3) (TJ K2 : List (List ℕ)) (S' S : St) (P
   m2 : bM2 q SQ TJ S' S P = true
   m1S : bM1S q KT S' S P = true
   m1D : bM1D q KT S' S P = true
-
 theorem dom_le {q : ℕ} {U V : T3} (h : domC q U V = true) (e : ℕ) {a b c : ℕ} (hq : a + b + c ≤ q) : tabQ U e a b c ≤ tabQ V e a b c := by
   have := Nat.le_of_ble_eq_true (allL_ok (allL_ok (allL_ok h (min a 8) (List.mem_range.mpr (by omega))) (a + b - min a 8)
     (List.mem_range.mpr (show a + b - min a 8 < q - min a 8 + 1 by omega))) c (List.mem_range.mpr (show c < q - min a 8 - (a + b - min a 8) + 1 by omega)))
   unfold tabQ at3'
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr this) (by positivity)
-
 theorem sq_le {q i j k : ℕ} {W G Y : T3} (h : sqC q i j k W G Y = true) {eW eG eY : ℕ} (hW : eW + i = eY + k) (hG : eG + j = eY + k) {a b c : ℕ} (hq : a + b + c ≤ q) :
     tabQ W eW a b c ^ 2 + tabQ G eG a b c ^ 2 ≤ tabQ Y eY a b c ^ 2 := by
   unfold sqC at h
@@ -182,10 +170,8 @@ theorem sq_le {q i j k : ℕ} {W G Y : T3} (h : sqC q i j k W G Y = true) {eW eG
   have e : ∀ (x : ℚ) {e i : ℕ}, e + i = eY + k → x / 2 ^ e = x * 2 ^ i / 2 ^ (eY + k) := fun x e i h => by rw [← h, pow_add]; field_simp
   rw [e x hW, e y hG, e z rfl, div_pow, div_pow, div_pow, ← add_div]
   exact div_le_div_of_nonneg_right t (by positivity)
-
 variable {I : Type} [Fintype I] [DecidableEq I]
 theorem lqI {q : ℕ} (hI : Fintype.card I = q) (p : I → Owner) (t : Owner) : sA p t + sB p t + sH p t ≤ q := by rw [← card_L, ← hI]; exact card_le_univ _
-
 /-- **One round of the whole certificate**: bounds after the round and the checks give the bounds before it, over the same integers. -/
 theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) {S' S : St} {P : Par}
     (c : Chk q KT TS SQ TJ K2 S' S P) (hI : Fintype.card I = q) {Φ : (I → Owner) → Owner → Owner → ℚ} {Ψ : (I → Owner) → Owner → ℚ} (h : InvP q KT S' Φ Ψ) :
@@ -243,10 +229,8 @@ theorem inv_step {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ
   · exact fun p t => (M2 Ψ h.mO p t).trans (dom_le dO _ (lqI hI p t))
   · exact m2R_sound hQ hq L.sq L.lJ lS lR t2 fit d1 d2 d3 r2 hI h.dY h.mV
   · exact m1R_sound hQ hq L.kt L.lD sY mY cY oY cP cK cs (ne rD) u1 u2 u3 hI h.dY h.m2
-
 /-- The invariant at round `r`, for a sequence of tables and the values `Φ r`, `Ψ r` before round `r`. -/
 def Inv (q : ℕ) (KT : T3) (S : ℕ → St) (Φ : ℕ → (I → Owner) → Owner → Owner → ℚ) (Ψ : ℕ → (I → Owner) → Owner → ℚ) (r : ℕ) : Prop := InvP q KT (S r) (Φ r) (Ψ r)
-
 theorem inv_r {Q q : ℕ} (hQ : q ≤ Q) (h28 : Q ≤ 28) {KT TS SQ : T3} {TJ K2 : List (List ℕ)} (L : Loc Q q KT TS SQ TJ K2) (hI : Fintype.card I = q)
     {S : ℕ → St} {P : ℕ → Par} {Φ : ℕ → (I → Owner) → Owner → Owner → ℚ} {Ψ : ℕ → (I → Owner) → Owner → ℚ} {r : ℕ}
     (eΦ : Φ r = pairRound (Φ (r + 1))) (eΨ : Ψ r = ownRound (Φ (r + 1)) (Ψ (r + 1))) (h : Inv q KT S Φ Ψ (r + 1)) (c : Chk q KT TS SQ TJ K2 (S (r + 1)) (S r) (P r)) :

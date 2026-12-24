@@ -2,31 +2,23 @@
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMBridge2899
 set_option debug.skipKernelTC true
-
 /-!
 # Cost of the detached digest game, and the early-hit tail for 97-bit salts (`Cost.lean`)
 
 Port of sections 1 and 2 of `MaxFormClosure.lean` of the 2,803 entry. Complete.
 -/
-
 namespace ShrincsGolfCandidate.S2795.Cost
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
-
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1200000
 set_option exponentiation.threshold 1000
 set_option linter.unusedSectionVars false
-
 /-! ### 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`) -/
-
 section RefinedCost
-
 variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
-
 /-- `R97.run`, also returning the number of executed `other` steps. -/
 def runO (P : Prm G D) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp (St G Msg D × Nat)
   | .done, _, _, s => pure (s, 0)
@@ -42,7 +34,6 @@ def runO (P : Prm G D) : Adv G Msg D → Nat → Nat → St G Msg D → ProbComp
       match rem with
       | 0 => pure (s, 0)
       | rem' + 1 => otherStep P s >>= fun s' => runO P k rem' srem s' >>= fun p => pure (p.1, p.2 + 1)
-
 theorem runO_fst (P : Prm G D) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D),
       (runO P adv rem srem s >>= fun p => pure p.1) = run P adv rem srem s := by
@@ -73,7 +64,6 @@ theorem runO_fst (P : Prm G D) :
     | succ rem =>
       simp only [runO, run, bind_assoc, pure_bind]
       congr 1; funext s'; exact ih rem srem s'
-
 theorem runO_snd_le (P : Prm G D) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D) (p : St G Msg D × Nat),
       p ∈ support (runO P adv rem srem s) → p.2 ≤ rem := by
@@ -109,20 +99,17 @@ theorem runO_snd_le (P : Prm G D) :
       simp only [runO, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
       obtain ⟨s', -, q, hq, rfl⟩ := hp
       exact Nat.succ_le_succ (ih rem srem s' q hq)
-
 private theorem swap3' {α β γ δ : Type} (A : ProbComp α) (B : ProbComp β) (X : ProbComp γ)
     (f : α → β → γ → ProbComp δ) :
     𝒮[A >>= fun a => B >>= fun b => X >>= fun x => f a b x] =
       𝒮[X >>= fun x => A >>= fun a => B >>= fun b => f a b x] := by
   rw [evalSPMF_bind_congr' A (fun a => evalSPMF_bind_bind_swap B X (f a))]
   exact evalSPMF_bind_bind_swap A X _
-
 private theorem const2' {α β δ : Type} (A : ProbComp α) (B : ProbComp β) (Y : ProbComp δ) :
     𝒮[A >>= fun _ => B >>= fun _ => Y] = 𝒮[Y] := by
   rw [evalSPMF_bind_congr' A (fun _ =>
     ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase.evalSPMF_bind_const_of_probFailure_zero B (by simp) Y)]
   exact ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase.evalSPMF_bind_const_of_probFailure_zero A (by simp) Y
-
 theorem runO_stream_law (P : Prm G D) {β : Type} :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (c : Core G Msg D) (nb ne : Nat)
       (F : Core G Msg D × Nat → β),
@@ -190,26 +177,21 @@ theorem runO_stream_law (P : Prm G D) {β : Type} :
       rw [swap3']
       apply evalSPMF_bind_congr'; intro b
       exact ih rem srem _ nb ne (fun z => F (z.1, z.2 + 1))
-
 def detGameO (P : Prm G D) (adv : Adv G Msg D) (Q L : Nat) : ProbComp (Core G Msg D × Nat) :=
   runO P adv Q L (initSt [] []) >>= fun p => pure (p.1.core, p.2)
-
 theorem detGame_eq_detGameO (P : Prm G D) (adv : Adv G Msg D) (Q L : Nat) :
     detGame P adv Q L = detGameO P adv Q L >>= fun p => pure p.1 := by
   unfold detGame detGameO
   rw [← runO_fst P adv Q L (initSt [] [])]
   simp only [bind_assoc, pure_bind]
-
 theorem detGameO_eq_blind (P : Prm G D) (adv : Adv G Msg D) (Q L N : Nat) :
     𝒮[detGameO P adv Q L] =
       𝒮[ShrincsGolfCandidate.Bgs4.Ext2899.R97.sampleList P.dist L >>= fun b =>
           ShrincsGolfCandidate.Bgs4.Ext2899.R97.sampleList P.dist N >>= fun e =>
           runO P adv Q L (initSt b e) >>= fun p => pure (p.1.core, p.2)] :=
   (runO_stream_law P adv Q L emptyCore L N (fun z => z)).symm
-
 noncomputable def phiH (covered : List D → D → Prop) (C : List D) (c : Core G Msg D) : ℝ≥0∞ :=
   (c.tag3.map fun e => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (covered C e.2.2)).sum
-
 private theorem hqStep_otherBad (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D) :
     ∀ p ∈ support (hqStep P r m s), p.2.core.otherBad = s.core.otherBad := by
   intro p hp
@@ -221,11 +203,9 @@ private theorem hqStep_otherBad (P : Prm G D) (r : G) (m : Msg) (s : St G Msg D)
   · simp only [support_pure, Set.mem_singleton_iff] at hp; subst hp; exact h2.trans h1
   · simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
     obtain ⟨q, -, rfl⟩ := hp; exact h1
-
 private theorem signLookup_otherBad (m : Msg) (c : Core G Msg D) :
     (signLookup m c).core.otherBad = c.otherBad := by
   unfold signLookup; cases c.mst m <;> rfl
-
 private theorem signStep_otherBad (P : Prm G D) (m : Msg) (s : St G Msg D) :
     ∀ p ∈ support (signStep P m s), p.2.core.otherBad = s.core.otherBad := by
   intro p hp
@@ -241,10 +221,8 @@ private theorem signStep_otherBad (P : Prm G D) (m : Msg) (s : St G Msg D) :
   | fresh x c2 =>
     rw [hpre] at hp h2; simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
     obtain ⟨q, -, rfl⟩ := hp; exact h2.trans h1
-
 private theorem ind_ne_top' (p : Prop) : ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind p ≠ ⊤ :=
   ne_top_of_le_ne_top ENNReal.one_ne_top (ind_le_one p)
-
 private theorem hqStep_phiH_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (r : G) (m : Msg)
     (s : St G Msg D) :
     expectedValue (hqStep P r m s) (fun p => phiH covered C p.2.core) ≤
@@ -259,7 +237,6 @@ private theorem hqStep_phiH_le (covered : List D → D → Prop) (C : List D) (P
       (ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind (s.core.otherBad = true) + phiH covered C s.core) + _ at h
   rw [add_assoc] at h
   exact (ENNReal.add_le_add_iff_left (ind_ne_top' _)).mp h
-
 private theorem signStep_phiH_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (m : Msg)
     (s : St G Msg D) :
     expectedValue (signStep P m s) (fun p => phiH covered C p.2.core) ≤ phiH covered C s.core := by
@@ -270,11 +247,9 @@ private theorem signStep_phiH_le (covered : List D → D → Prop) (C : List D) 
     intro p hp; unfold phi phiH; rw [signStep_otherBad P m s p hp]
   rw [expectedValue_congr_of_support hsupp, expectedValue_add, ev_const] at h
   exact (ENNReal.add_le_add_iff_left (ind_ne_top' _)).mp h
-
 private theorem natsucc_mul' (rem : Nat) (M : ℝ≥0∞) :
     ((rem + 1 : Nat) : ℝ≥0∞) * M = (rem : ℝ≥0∞) * M + M := by
   push_cast; ring
-
 theorem runO_phiH_le (covered : List D → D → Prop) (C : List D) (P : Prm G D) (cc : ℝ≥0∞) :
     ∀ (adv : Adv G Msg D) (rem srem : Nat) (s : St G Msg D),
       expectedValue (runO P adv rem srem s) (fun p => phiH covered C p.1.core + cc * (p.2 : ℝ≥0∞)) ≤
@@ -355,17 +330,14 @@ theorem runO_phiH_le (covered : List D → D → Prop) (C : List D) (P : Prm G D
         _ ≤ phiH covered C s.core + ((rem + 1 : Nat) : ℝ≥0∞) * max cc (Ycov P covered C) := by
             rw [natsucc_mul', add_assoc]
             exact add_le_add le_rfl (add_le_add le_rfl (le_max_left _ _))
-
 /-- The `H_msg`-only bad event of the detached game. -/
 def detBadH (covered : List D → D → Prop) (c : Core G Msg D) : Prop :=
   ∃ e ∈ advSeen c, ¬ isHonestSig c e.1 e.2.1 e.2.2 ∧ covered c.sd e.2.2
-
 /-- Total cost seam: `Pr[detBadH] + cc · E[#other]`. -/
 noncomputable def r97Cost (P : Prm G D) (covered : List D → D → Prop) (cc : ℝ≥0∞)
     (adv : Adv G Msg D) (Q L : Nat) : ℝ≥0∞ :=
   Pr[detBadH covered | detGame P adv Q L] +
     cc * expectedValue (detGameO P adv Q L) (fun p => (p.2 : ℝ≥0∞))
-
 theorem detBadH_imp (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     {base0 early0 : List D} {srem : Nat} {s : St G Msg D} (hI : Inv base0 early0 srem s)
@@ -379,7 +351,6 @@ theorem detBadH_imp (covered : List D → D → Prop)
   · exact absurd h (by simp [s'])
   · exact Or.inl h
   · exact Or.inr h
-
 theorem detGame_badH_le_avg (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
     (adv : Adv G Msg D) (Q L N : Nat) (cc : ℝ≥0∞) (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
@@ -592,7 +563,6 @@ theorem detGame_badH_le_avg (P : Prm G D) (covered : List D → D → Prop)
               funext b; rw [expectedValue_add, ev_const_mul, ev_const_mul]]
           rw [expectedValue_add, ev_const_mul, ev_const_mul, ev_cat P L N (fun t => cov P covered t ^ 2)]
   exact add_le_add le_rfl hC
-
 theorem r97Cost_le_two_of_mul_le_one (P : Prm G D) (covered : List D → D → Prop)
     (adv : Adv G Msg D) {cc : ℝ≥0∞} {Q L : Nat} (hccQ : cc * (Q : ℝ≥0∞) ≤ 1) :
     r97Cost P covered cc adv Q L ≤ 2 := by
@@ -613,11 +583,8 @@ theorem r97Cost_le_two_of_mul_le_one (P : Prm G D) (covered : List D → D → P
       ≤ 1 + cc * (Q : ℝ≥0∞) := add_le_add h1 (mul_le_mul' le_rfl h2)
     _ ≤ 1 + 1 := add_le_add le_rfl hccQ
     _ = 2 := by norm_num
-
 end RefinedCost
-
 /-! ### 2. `R = 97` Early-Hit Chernoff Tail (`N = 2^31 + 2^20`, `w = 1/2048`, `Q·q ≤ 2^31`) -/
-
 theorem exp_w_le_r97 : Real.exp (1 / 2048 - (1 / 2048) ^ 2 / 2) ≤ 1 + 1 / 2048 := by
   set x : ℝ := 1 / 2048 - (1 / 2048) ^ 2 / 2 with hx
   have hx0 : 0 ≤ x := by rw [hx]; norm_num
@@ -627,7 +594,6 @@ theorem exp_w_le_r97 : Real.exp (1 / 2048 - (1 / 2048) ^ 2 / 2) ≤ 1 + 1 / 2048
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, abs_of_nonneg hx0] at hb'
   norm_num at hb'
   rw [hx]; norm_num; linarith
-
 theorem cap_ratio_le_r97 (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) :
     (1 + ENNReal.ofReal (1 / 2048) * q) ^ Q / (1 + ENNReal.ofReal (1 / 2048)) ^ (EARLY_CAP + 1) ≤
       ENNReal.ofReal (Real.exp (-255)) := by
@@ -665,13 +631,11 @@ theorem cap_ratio_le_r97 (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q :
     _ ≤ Real.exp (-255) := by
         apply Real.exp_le_exp.mpr
         rw [hn]; unfold EARLY_CAP; push_cast; norm_num
-
 theorem tail_cap_le_r97 {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) :
     Pr[fun x => EARLY_CAP < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
   (tail_le_of_FM h (ENNReal.ofReal (1 / 2048)) ENNReal.ofReal_ne_top EARLY_CAP).trans
     (cap_ratio_le_r97 Q q hq hQq)
-
 theorem r97Cost_le_r97 {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
     (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -686,7 +650,6 @@ theorem r97Cost_le_r97 {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
   refine (detGame_badH_le_avg P covered hmono adv Q L EARLY_CAP cc θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le_r97 hFM hq hQq))
     (add_le_add (mul_le_mul' le_rfl (ev_sq_le_of_FM hFM)) (mul_le_mul' le_rfl hC2))
-
 /-- `DetFMHyp` at `G = ZMod (2^97)` (`R = 97`), `Msg = Message`, `Q ≤ 2^127`:
     rate `q = (2 - p) / 2^97 ≤ 2^-96`, `Q · q ≤ 2^31`. -/
 theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
@@ -720,5 +683,4 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
     (fun r i => by simpa using hline r i)
     (fun r => by rw [hr0 r, hcard]) adv Q L
   rwa [hcard] at hFM
-
 end ShrincsGolfCandidate.S2795.Cost

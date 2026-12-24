@@ -2,71 +2,52 @@
 import ShrincsGolfCandidate.S2795.BudVCost
 import ShrincsGolfCandidate.S2795.BudVSearch
 set_option debug.skipKernelTC true
-
 /-! # Signing moment: one layer and one attempt (`BudVLayer.lean`) -/
-
 namespace ShrincsGolfCandidate.S2795.Budgets.SignV
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Scheme ShrincsGolfCandidate.S2795.Budgets
 open scoped BigOperators ENNReal
-
 /-! ### Counter calls of a position -/
-
 /-- Counter calls of layer `l` for position `p`. -/
 def cov (l : Nat) (p : HTPos) (q : Query) : Prop := ∃ c a b, c < 2 ^ 24 ∧ q = wireHWots l (htTree l p.nat) (p.leafAt l) c a b
-
 theorem tag_cov {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) : queryTag q = 4 := by
   obtain ⟨c, a, b, -, rfl⟩ := h; exact queryTag_wireHWots _ _ _ _ _ _
-
 theorem tree_lt (l : Nat) (p : HTPos) : htTree l p.nat < 2 ^ 64 :=
   (Nat.div_le_self _ _).trans_lt (p.nat_lt.trans (by norm_num))
-
 theorem leafAt_lt (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < htN l := by
   interval_cases l
   exacts [p.lf0.isLt, p.lf1.isLt, p.lf2.isLt, p.lf3.isLt]
-
 theorem leafAt_lt' (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < 4096 :=
   (leafAt_lt p hl).trans_le (by interval_cases l <;> decide)
-
 theorem cov_inj {l l' : Nat} {p p' : HTPos} {q : Query} (hl : l < 4) (hl' : l' < 4) (h : cov l p q) (h' : cov l' p' q) :
     l = l' ∧ htTree l p.nat = htTree l' p'.nat ∧ p.leafAt l = p'.leafAt l' := by
   obtain ⟨c, a, b, hc, e⟩ := h
   obtain ⟨c', a', b', hc', e'⟩ := h'
   obtain ⟨h1, h2, h3, -⟩ := wireHWots_inj (by omega) (by omega) (tree_lt l p) (tree_lt l' p') (leafAt_lt' p hl) (leafAt_lt' p' hl') hc hc' (e.symm.trans e')
   exact ⟨h1, h2, h3⟩
-
 /-- Same leaf of layer 3, 2 or 1: same leaves above it too. -/
 theorem same_up {l : Nat} (hl : l < 4) {p p' : HTPos} (h1 : htTree l p.nat = htTree l p'.nat) (h2 : p.leafAt l = p'.leafAt l) :
     p.lf3.val = p'.lf3.val ∧ (l < 3 → p.lf2.val = p'.lf2.val) ∧ (l < 2 → p.lf1.val = p'.lf1.val) := by
   have a := p.lt
   have b := p'.lt
   interval_cases l <;> simp only [htTree, htBitOffset, htHeight, HTPos.nat, HTPos.leafAt] at h1 h2 <;> omega
-
 /-- During an attempt at `p`, up to layer `L`, only low calls and counter calls of `p` become known. -/
 def Sub (c0 : RCache) (p : HTPos) (L : Nat) (c : RCache) : Prop := ∀ q, c0 q = none → ¬ (Low q ∨ ∃ l, l < L ∧ cov l p q) → c q = none
-
 theorem Sub_mono {c0 : RCache} {p : HTPos} {L L' : Nat} {c : RCache} (hL : L ≤ L') (hs : Sub c0 p L c) : Sub c0 p L' c :=
   fun q h0 hn => hs q h0 fun hh => hn (hh.imp id fun ⟨l, hl, h⟩ => ⟨l, by omega, h⟩)
-
 theorem Sub_run {α : Type} {oa : OracleComp HashSpec α} (hoa : OnlyQueries Low oa) {c0 : RCache} {p : HTPos} {L : Nat} {c : RCache}
     (hs : Sub c0 p L c) : ∀ x ∈ support (roRun oa c), Sub c0 p L x.2 :=
   fun x hx q h0 hn => roRun_preserves_fresh hoa (fun hq => hn (Or.inl hq)) c (hs q h0 hn) x hx
-
 theorem Sub_cache {c0 : RCache} {p : HTPos} {L l : Nat} {c : RCache} (hs : Sub c0 p L c) {q0 : Query} (hl : l < L) (hq : cov l p q0) (u : BitVec 256) :
     Sub c0 p L (c.cacheQuery q0 u) := by
   intro q h0 hn
   rw [QueryCache.cacheQuery_of_ne]
   · exact hs q h0 hn
   · rintro rfl; exact hn (Or.inr ⟨l, hl, hq⟩)
-
 /-! ### One layer -/
-
 theorem strip_lt {l : Nat} (hl : l < 4) (x : Node) : (auth0Strip l x).2 < htCarryT l :=
   Nat.mod_lt _ (by interval_cases l <;> decide)
-
 theorem ctr_lt {l : Nat} (hl : l < 4) : htMaxCtr l < 2 ^ 24 := by interval_cases l <;> decide
-
 /-- Work `pre`, counter search, work `rest`. -/
 theorem V_shape {A γ : Type} {l : Nat} (hl : l < 4) (p : HTPos) (msg : Node × Node) (c0 : RCache) (L0 : Nat) (hfr : L0 ≤ l → ∀ q, cov l p q → c0 q = none)
     (pre : OracleComp HashSpec A) (nd : A → Node) (rest : A → Nat → List Nat → OracleComp HashSpec LayerOut)
@@ -128,11 +109,9 @@ theorem V_shape {A γ : Type} {l : Nat} (hl : l < 4) (p : HTPos) (msg : Node × 
       rw [hbRec, if_neg hL, qE_mul s3, qE_add (by positivity) (by positivity), qE_mul s2, qE_mul s1]
       calc _ = zSign ^ htMaxCtr l * (zSign ^ (sibC l + restC l) * qE Xs + zSign ^ sibC l * qE Xf) := by rw [pow_add]; ring
         _ ≤ _ := mul_le_mul' (ctr_le hl) (add_le_add (mul_le_mul' (tree_le hl) le_rfl) (mul_le_mul' (sib_le hl) le_rfl))
-
 theorem xor_lt {n k : Nat} (hn : n % 2 = 0) (hk : k < n) : k ^^^ 1 < n := by
   have e : (k ^^^ 1) / 2 = k / 2 := by rw [Nat.xor_div_two]; simp
   omega
-
 theorem V_layer (seed : BitVec 128) (lv3 : List (List Node)) (p : HTPos) {l : Nat} (hl : l < 4) (msg : Node × Node) (c0 : RCache) (L0 : Nat)
     (hfr : L0 ≤ l → ∀ q, cov l p q → c0 q = none) {γ : Type} (k : Option LayerOut → OracleComp HashSpec γ) (Xs Xf : ℚ) (hXs : 0 ≤ Xs) (hXf : 0 ≤ Xf)
     (hks : ∀ o c, Sub c0 p (l + 1) c → V zSign (k (some o)) c ≤ qE Xs) (hkf : ∀ c, Sub c0 p (l + 1) c → V zSign (k none) c ≤ qE Xf)
@@ -182,11 +161,8 @@ theorem V_layer (seed : BitVec 128) (lv3 : List (List Node)) (p : HTPos) {l : Na
     cases r with
     | none => simp only [pure_bind]
     | some x => simp only [bind_assoc, pure_bind]
-
 /-! ### One attempt -/
-
 attribute [local irreducible] signLayerM ftsSignM
-
 theorem V_attempt (seed : BitVec 128) (lv3 : List (List Node)) (r : RVal) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
     (hfr : ∀ l, L0 ≤ l → l < 4 → ∀ q, cov l gd.pos q → c0 q = none) {γ : Type} (k : Nat ⊕ Sig → OracleComp HashSpec γ) (X : ℚ) (hX : 0 ≤ X)
     (hkf : ∀ l c, l < 4 → Sub c0 gd.pos (l + 1) c → V zSign (k (.inl l)) c ≤ qE X) (hks : ∀ s c, V zSign (k (.inr s)) c ≤ 1) :
@@ -217,5 +193,4 @@ theorem V_attempt (seed : BitVec 128) (lv3 : List (List Node)) (r : RVal) (gd : 
     (fun c hc => by dsimp only; rw [pure_bind]; exact hkf 3 c (by decide) hc) c4 s3
   dsimp only
   rw [pure_bind, qE_one]; exact hks _ _
-
 end ShrincsGolfCandidate.S2795.Budgets.SignV

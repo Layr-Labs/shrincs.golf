@@ -1,7 +1,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Lean.Elab.Term
 set_option debug.skipKernelTC true
-
 /-!
 # Local tables of the pair certificate, computed while a file is elaborated (`Gen.lean`)
 
@@ -14,7 +13,6 @@ inverse of "the `b` other signatures hit every leaf below the siblings of `t`". 
 -/
 namespace PairLit
 open Lean
-
 def gt {α : Type} [Inhabited α] (a : Array α) (i : Nat) : α := a.getD i default
 def wds : Array (Array Nat) := Id.run do
   let mut r := #[]
@@ -53,7 +51,6 @@ def mom : Array (Array (Array Int)) :=
     ws.foldl (fun s c => s + (gt (gt c 0) (gt k 0)) * (gt (gt c 1) (gt k 1)) * (gt (gt c 2) (gt k 2)) * (gt (gt c 3) (gt k 3))) 0
   (Array.range 8).map fun t => exps.mapIdx fun a l => l.mapIdx fun n _ =>
     (List.range 8).foldl (fun (s : Int) U => if U &&& t == 0 then s + sgn (pc U) * ((gt (gt (gt mm U) a) n) : Nat) else s) 0
-
 /-- Slot width, and one step of `X`: 32 slots. -/
 def sz : Nat := 224
 def Xv : Int := (2 ^ (32 * sz) : Nat)
@@ -61,7 +58,6 @@ def Zv : Int := (2 ^ sz : Nat)
 def rows (N : Int) (n : Nat) : Array Nat := (Array.range n).map fun x => (N.toNat >>> (32 * sz * x)) % 2 ^ (32 * sz)
 def slot (r z : Nat) : Nat := (r >>> (sz * z)) % 2 ^ sz
 def cdiv (n d : Nat) : Nat := (n * 2 ^ 40 + (d - 1)) / d
-
 /-- Numerators for a second leaf at distance `d`; `p = 1`: mean of the covered fraction, `p = 2`: of its square. `[a][b][x]` packs `z`. -/
 def same (p d : Nat) : Array (Array (Array Nat)) :=
   let B : Array (Array Int) := (Array.range 8).map fun t => (Array.range 29).map fun b => Id.run do
@@ -90,9 +86,7 @@ def cell (p : Nat) (T : Array (Array (Array Nat))) (a b x z : Nat) : Nat :=
   if a = 0 ∧ x = 0 then 0 else cdiv (slot (gt (gt (gt T a) b) x) z) (den p a b)
 /-- Hits only: `x` at the first leaf, `y` at the second. -/
 def mul2 (s x y : Nat) : Nat := cdiv (ch s x * ch (s - x) y * 6 ^ (s - x - y)) (8 ^ s)
-
 def pack (w : Nat) (l : List Nat) : Nat := l.foldr (fun v N => v + 2 ^ w * N) 0
-
 /-- `KT[s][x][y]`: 128-bit slots, owner loads `min s 8` down to 0, three levels each. -/
 def tabKT (q : Nat) : List (List (List Nat)) :=
   let T := (Array.range 3).map (same 1)
@@ -100,7 +94,6 @@ def tabKT (q : Nat) : List (List (List Nat)) :=
     pack 128 <| (List.range (min s 8 + 1)).flatMap fun i =>
       let a := min s 8 - i
       (List.range 3).map fun d => if a = 8 then mul2 s x y else cell 1 (gt T d) a (s - a) x y
-
 /-- Numerators for two owners of one group with the same leaf: `[a][a'][c]` packs the hits (`a ≤ a'`). -/
 def joint : Array (Array (Array Nat)) := Id.run do
   let mut cf : Array (Nat × Array Nat × Int) := #[]
@@ -129,7 +122,6 @@ def joint : Array (Array (Array Nat)) := Id.run do
         let f := (gt F a) * (gt F a')
         R := R.modify a fun u => u.modify a' fun v => v.mapIdx fun e s => s + f * (gt G e)
   return R.map fun u => u.map fun v => v.map Int.toNat
-
 /-- Pairs of owner loads `a ≤ a' ≤ 8` with `a + a' ≤ s`, highest first. -/
 def prs (s : Nat) : List (Nat × Nat) :=
   ((List.range 9).flatMap fun a => (List.range (9 - a)).filterMap fun i => if a + (a + i) ≤ s then some (a, a + i) else none).reverse
@@ -158,14 +150,12 @@ def tabTJ (q : Nat) : List (List Nat) :=
     if b < 8 then if a = 0 ∧ x = 0 then 0 else cdiv (slot (gt (gt (gt J a) b) (s - a - b)) x) ((8 * 47) ^ (a + b) * 47 ^ 2 * 8 ^ (s - a - b))
     else if a < 8 then if a = 0 ∧ x = 0 then 0 else cdiv ((List.range (s - x + 1)).foldl (fun n z => n + slot (gt (gt (gt T a) (s - a)) x) z) 0) (den 1 a (s - a))
     else cdiv (ch s x * 7 ^ (s - x)) (8 ^ s)
-
 def lst (ty : Expr) (l : List Expr) : Expr := l.foldr (mkApp3 (mkConst ``List.cons [0]) ty) (mkApp (mkConst ``List.nil [0]) ty)
 def L (e : Expr) : Expr := mkApp (mkConst ``List [0]) e
 def nat : Expr := mkConst ``Nat
 def lit2 (l : List (List Nat)) : Expr := lst (L nat) (l.map fun y => lst nat (y.map mkRawNatLit))
 def lit3 (l : List (List (List Nat))) : Expr := lst (L (L nat)) (l.map lit2)
 end PairLit
-
 open Lean Elab Term in
 /-- `pairKT% q`, `pairSQ% q`, `pairTJ% q`: the local tables up to group load `q` as numerals. -/
 elab "pairKT%" q:num : term => return PairLit.lit3 (PairLit.tabKT q.getNat)

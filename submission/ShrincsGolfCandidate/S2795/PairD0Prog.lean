@@ -13,7 +13,6 @@ set_option exponentiation.threshold 10000000
 set_option Elab.async false
 namespace PD0
 open ShrincsGolfCandidate.M167_2832.SplitFast ShrincsGolfCandidate.M167_2832.SplitRun P512
-
 /-- Continue with the literal value of `n`: the kernel computes the literal `n + 1` and then matches it with `Nat.succ` of a literal. `force` from
 `SplitFast` leaves the unevaluated term in place, and loops built on it cost quadratic time. -/
 noncomputable def fn {β : Type} (n : ℕ) (k : ℕ → β) : β := Nat.rec (motive := fun _ => β) (k 0) (fun m _ => k m) (Nat.add n 1)
@@ -21,7 +20,6 @@ theorem fn_eq {β : Type} (n : ℕ) (k : ℕ → β) : fn n k = k n := rfl
 noncomputable def fn1 {β : Type} : List ℕ → (List ℕ → β) → β := forceL fn
 noncomputable def fn2 {β : Type} : List (List ℕ) → (List (List ℕ) → β) → β := forceL fn1
 noncomputable def fn3 {β : Type} : List (List (List ℕ)) → (List (List (List ℕ)) → β) → β := forceL fn2
-
 /-- `2 ^ g * (K / 2 ^ 16) ^ i` for `i < n`, rounded up, starting at `p`. -/
 noncomputable def pws (K n : ℕ) : ℕ → List ℕ :=
   Nat.rec (motive := fun _ => ℕ → List ℕ) (fun _ => []) (fun _ ih p => fn p fun p => p :: ih (Nat.succ (Nat.div (Nat.mul p K) 65536))) n
@@ -67,7 +65,6 @@ noncomputable def nextD (q K t : ℕ) (bins : List (List ℕ)) (KT V : List (Lis
         (ext q (Nat.sub (Nat.sub q s) h) (nth [] L (Nat.sub (Nat.sub q s) h))) fun r => k2 r)
       (List.range (Nat.succ (Nat.sub q s))) k1) (List.range (Nat.succ q)) fun W =>
   fn3 (mp (fun c => mp (mp fun r => nth 0 r c) (dp c W)) (List.range 9)) k) 0
-
 /-! ### Monotone, closed rows -/
 noncomputable def mx2 (a b : ℕ) : ℕ := cond (Nat.ble a b) b a
 /-- Least row above `l` (and above `m`) that increases and grows by at most `K / 2 ^ 16` per step. -/
@@ -77,7 +74,6 @@ noncomputable def clo (K : ℕ) (l : List ℕ) : ℕ → (List ℕ → ℕ) → 
       fn (List.rec (motive := fun _ => ℕ) m (fun c _ _ => mx2 m (Nat.div (Nat.add (Nat.mul c 65536) (Nat.sub K 1)) K)) r) fun a => k (a :: r)) l
 noncomputable def clo3 (K : ℕ) (V : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : ℕ :=
   cond (Nat.ble 65536 K) (mapF (fun R k => mapF (fun r k => clo K r 0 k) R k) V k) 0
-
 /-! ### Merge terms -/
 /-- One family: `E[x][y]` for `x + y ≤ q` and `be`, `e1`, `e0` over `2 ^ 16`; hints `g` (`g x * g y ≥ E x y`) and `w n ≥ 2 ^ 30 * u ^ (q / 2 - n)`;
 `t`: shift to the scale of the table. `E` has scale `2 ^ (2 * ge)`. -/
@@ -122,13 +118,11 @@ noncomputable def xg3 (q : ℕ) (f1 f2 : FamL) (P1 : List (List ℕ)) (V : List 
     fn (Nat.pow 2 f1.t) fun T1 => fn (Nat.pow 2 f2.t) fun T2 =>
     mapF (fun c k => mapF (fun b k => xgR T1 T2 (nth 0 (nth [] z1 (Nat.add c b)) c) (nth 0 (nth [] z2 (Nat.add c b)) c) (nth [] (nth [] V c) b)
         (nth [] c1 (Nat.add c b)) (nth [] c2 (Nat.add c b)) k) (List.range (Nat.succ (Nat.sub q c))) k) (List.range 9) k) 0) 0
-
 /-- **One round of step D0**: from the closed tables `W`, `G` (D0 bound `W W' + G G'`) and the M1 families to the next `W` (closed), `X`
 (raw: the bound is `W W' + X X' + merge terms`) and `G` (closed, with the merge terms absorbed). -/
 noncomputable def d0R (q : ℕ) (bins P1 : List (List ℕ)) (KT : List (List (List ℕ))) (kW tW kX tX kW' kG' : ℕ) (f1 f2 : FamL)
     (W G : List (List (List ℕ))) (k : List (List (List ℕ)) → List (List (List ℕ)) → List (List (List ℕ)) → ℕ) : ℕ :=
   nextD q kW tW bins KT W fun W => clo3 kW' W fun W => nextD q kX tX bins KT G fun X => xg3 q f1 f2 P1 X fun G => clo3 kG' G fun G => k W X G
-
 /-- Static check of the local table: `KT[s][x][y]` for `x + y ≤ s`, `3 * (min s 8 + 1)` slots, every slot below `2 ^ 41`. -/
 noncomputable def slotC (n : ℕ) : ℕ → Bool := Nat.rec (motive := fun _ => ℕ → Bool) (fun N => Nat.beq N 0)
   (fun _ ih N => cond (Nat.ble (Nat.succ (Nat.mod N (Nat.pow 2 128))) (Nat.pow 2 41)) (fn (Nat.div N (Nat.pow 2 128)) ih) false) n

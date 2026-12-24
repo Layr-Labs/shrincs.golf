@@ -2,16 +2,13 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SparsePlant
 set_option debug.skipKernelTC true
-
 /-! Winning words and the signed prefix cache. The pair below a leaf
 determines its word, including when a later digest uses the cached win. -/
-
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire (wireHWots)
-
 variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
   (pm : MsgTab) (raw : CtrTab) (base : Hash)
 local notation "tab" => w.tab pa pm raw
@@ -19,17 +16,14 @@ local notation "oracle" => planted w.key tab base
 local notation "seed" => skSeedOf w.key
 local notation "P" => selected w.vals w.sr
 local notation "W" => wordsOf w.vals w.sr raw
-
 theorem word_some (w : Plant) (raw : CtrTab) (f : WotsLeaf) :
     (wordsOf w.vals w.sr raw f).isSome = (selected w.vals w.sr f.sub).isSome := by
   rw [wordsOf, Option.isSome_map, wordU_isSome, selected, pairA_some (sub_up f)]
-
 include hpa in
 theorem replay : Replay oracle seed w.vals w.sr := by
   have E := (inputs w.key tab base).replay
   rw [Plant.tab_vals hpa] at E
   exact E
-
 include hpa in
 theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
     (hu : P (here p l) = some up) (hq : P (wotsLeafAt l p).sub = some q) :
@@ -49,7 +43,6 @@ theorem word_eq {p : HTPos} {l : Fin 4} {up q : VT × VT}
   cases e : wordU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f
   · rw [e] at hs; cases hs
   · rfl
-
 /-- A hit preserves the parent word as well as the child pair. Each
 failed prefix refers to a leaf with no word on this same table. -/
 structure Ready (w : Plant) (raw : CtrTab) (c : PrefixCache) : Prop where
@@ -61,12 +54,9 @@ structure Ready (w : Plant) (raw : CtrTab) (c : PrefixCache) : Prop where
   ban2 : ∀ p : HTPos, (p.lf3.val,p.lf2.val) ∈ c.bad2 → ¬ AliveAt (wordsOf w.vals w.sr raw) p
   low : ∀ p : HTPos, htTree 0 p.nat ∈ c.bad1 → ¬ AliveAt (wordsOf w.vals w.sr raw) p
   last : ∀ p : HTPos, p.nat ∈ c.bad0 → ¬ AliveAt (wordsOf w.vals w.sr raw) p
-
 variable {c : PrefixCache}
 variable {raw}
-
 theorem Ready.init (w : Plant) (raw : CtrTab) : Ready w raw {} := by constructor <;> simp
-
 theorem Ready.add (hc : Ready w raw c) (p : HTPos) {l : Nat} (hl : l < 3)
     (v : Selected) (hv : P (here p ⟨l, by omega⟩) = some v.pair)
     (hw : W (wotsLeafAt ⟨l+1,by omega⟩ p) = some (0,v.word)) :
@@ -85,22 +75,18 @@ theorem Ready.add (hc : Ready w raw c) (p : HTPos) {l : Nat} (hl : l < 3)
     have ep : wotsLeafAt ⟨j+1,by omega⟩ r = wotsLeafAt ⟨j+1,by omega⟩ p :=
       sub_injA (by rw [sub_succ r hj, sub_succ p hj]; exact e)
     rw [ep,e]; exact ⟨hv,hw⟩
-
 theorem Ready.banned (hc : Ready w raw c) {p : HTPos} (e : c.banned p = true) : ¬ AliveAt W p := by
   rcases Bool.or_eq_true_iff.1 e with h|h
   · exact hc.ban3 p (List.contains_iff_mem.1 h)
   · exact hc.ban2 p (List.contains_iff_mem.1 h)
-
 theorem Ready.failed (hc : Ready w raw c) {p : HTPos} (e : c.failed p = true) : ¬ AliveAt W p := by
   rcases Bool.or_eq_true_iff.1 e with h|h
   · exact hc.low p (List.contains_iff_mem.1 h)
   · exact hc.last p (List.contains_iff_mem.1 h)
-
 theorem not_alive {p : HTPos} {l : Fin 4} (e : P (wotsLeafAt l p).sub = none) : ¬ AliveAt W p := by
   intro a
   have h := a l
   rw [word_some,e] at h; cases h
-
 theorem Ready.mark (hc : Ready w raw c) {p : HTPos} (l : Fin 4)
     (e : P (wotsLeafAt l p).sub = none) : Ready w raw (c.mark p l.val) := by
   fin_cases l
@@ -121,7 +107,6 @@ theorem Ready.mark (hc : Ready w raw c) {p : HTPos} (l : Fin 4)
     rcases List.mem_cons.1 h with h|h
     · exact not_alive (l := 3) (by rw [CapU.wotsLeafAt_three_congr h]; exact e)
     · exact hc.ban3 r h
-
 variable (raw)
 def StepResult (w : Plant) (raw : CtrTab) (h : Hash) (p : HTPos) (l : Nat) (hl : l < 3) :
     Option (Selected × Active × PrefixCache) → Prop
@@ -130,7 +115,6 @@ def StepResult (w : Plant) (raw : CtrTab) (h : Hash) (p : HTPos) (l : Nat) (hl :
       selected w.vals w.sr (here p ⟨l,by omega⟩) = some v.pair ∧
       wordsOf w.vals w.sr raw (wotsLeafAt ⟨l+1,by omega⟩ p) = some (0,v.word) ∧
       a = PairedVerify.NewRow.activeAt h (skSeedOf w.key) l (htTree l p.nat) (p.leafAt l) ∧ Ready w raw c'
-
 include hpa in
 theorem tree_step {p : HTPos} {l : Nat} (hl : l < 3) {up : VT × VT}
     (hu : P (here p ⟨l+1, by omega⟩) = some up) (hc : Ready w raw c) :
@@ -160,5 +144,4 @@ theorem tree_step {p : HTPos} {l : Nat} (hl : l < 3) {up : VT × VT}
       rw [if_pos rfl, PairedVerify.NewRow.eval_leaves _ _ (by omega) _ _ (by
         rintro i ⟨⟩; exact Red.leafAt_lt p (by omega))]
       exact ⟨he,hw,rfl,hc.add p hl _ he hw⟩
-
 end ShrincsGolfCandidate.S2769.Red.SignU

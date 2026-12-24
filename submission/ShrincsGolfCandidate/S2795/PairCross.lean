@@ -5,18 +5,14 @@ import Mathlib.Algebra.BigOperators.Fin
 set_option debug.skipKernelTC true
 namespace P512X
 open Finset
-
 /-- Number of signatures at leaf `l`. -/
 def hits {α : Type*} [DecidableEq α] {n : ℕ} (r : Fin n → α) (l : α) : ℕ := ∑ i, if r i = l then 1 else 0
-
 theorem hits_cons {α : Type*} [DecidableEq α] {n : ℕ} (a : α) (r : Fin n → α) (l : α) :
     hits (Fin.cons a r : Fin (n + 1) → α) l = hits r l + if a = l then 1 else 0 := by
   unfold hits; rw [Fin.sum_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]; exact add_comm _ _
-
 theorem sumCons {α : Type*} [Fintype α] {n : ℕ} (φ : (Fin (n + 1) → α) → ℚ) :
     ∑ r, φ r = ∑ a, ∑ r : Fin n → α, φ (Fin.cons a r) := by
   rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => α)).sum_comp, Fintype.sum_prod_type]; rfl
-
 theorem sum_two {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l ≠ m) (f : α → ℚ) (c : ℚ)
     (hc : ∀ a, a ≠ l → a ≠ m → f a = c) : ∑ a, f a = f l + f m + ((Fintype.card α : ℚ) - 2) * c := by
   have hm : m ∈ univ.erase l := by simp [h.symm]
@@ -26,7 +22,6 @@ theorem sum_two {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l ≠
   have : 2 ≤ Fintype.card α := by
     have := Finset.card_le_univ ({l, m} : Finset α); rwa [card_pair h] at this
   rw [Nat.sub_sub, Nat.cast_sub this]; push_cast; ring
-
 /-- Hit counts at two different leaves are negatively associated. -/
 theorem hits_neg {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l ≠ m) (n : ℕ) :
     ∀ F G : ℕ → ℚ, Monotone F → Monotone G →
@@ -70,7 +65,6 @@ theorem hits_neg {α : Type*} [Fintype α] [DecidableEq α] {l m : α} (h : l �
     rw [e0, e1, e2, pow_succ]
     nlinarith [mul_le_mul_of_nonneg_left i0 (mul_nonneg k0 k2), mul_le_mul_of_nonneg_left i1 k0,
       mul_le_mul_of_nonneg_left i2 k0, mul_nonneg (sub_nonneg.2 f1) (sub_nonneg.2 g1)]
-
 /-- One round, two targets in disjoint groups at different leaves `l`, `m`. `I`, `J` index the signatures in the classes of the first
 and second target, `n` signatures are in neither. A signature of one target's classes that hits the other target's leaf costs `κ`. -/
 theorem cross_step {α I J : Type*} [Fintype α] [DecidableEq α] [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]

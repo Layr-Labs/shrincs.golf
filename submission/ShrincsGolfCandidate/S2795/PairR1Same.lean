@@ -9,7 +9,6 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
-
 /-- The group `G`, two more classes `H`, `O`, and `q` signatures in all. -/
 structure Part (q : ℕ) (G H O : Finset I) : Prop where
   GH : Disjoint G H
@@ -17,11 +16,9 @@ structure Part (q : ℕ) (G H O : Finset I) : Prop where
   HO : Disjoint H O
   un : G ∪ H ∪ O = univ
   card : G.card + H.card + O.card = q
-
 theorem Part.all {q : ℕ} {G H O : Finset I} (h : Part q G H O) (P : Finset L16) (r : I → L16) : hs univ P r = hs G P r + hs H P r + hs O P r := by
   rw [← h.un, hs_union (disjoint_union_left.mpr ⟨h.GO, h.HO⟩), hs_union h.GH]
 theorem Part.dis {q : ℕ} {G H O : Finset I} (h : Part q G H O) : Disjoint G (H ∪ O) := disjoint_union_right.mpr ⟨h.GH, h.GO⟩
-
 theorem part1 {q : ℕ} (hI : Fintype.card I = q) (p : I → Own1 n) (t : Own1 n) : Part q (c1G p t) (c1L p t \ c1G p t) (c1L p t)ᶜ where
   GH := disjoint_sdiff
   GO := disjoint_of_subset_left (c1G_sub p t) disjoint_compl_right
@@ -31,7 +28,6 @@ theorem part1 {q : ℕ} (hI : Fintype.card I = q) (p : I → Own1 n) (t : Own1 n
     have := card_le_univ (c1L p t)
     have := card_le_card (c1G_sub p t)
     rw [card_sdiff_of_subset (c1G_sub p t), card_compl, ← hI]; omega
-
 /-- A table value, with the cost of the own hits at `l + 8`. -/
 theorem side1 {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Tab} (T : HClo q κ U) (l : L16) (r : I → L16) :
     0 ≤ U (hs G {l} r) (hs H {l} r) (hs O {l} r + hs univ {l + 8} r) ∧
@@ -49,7 +45,6 @@ theorem side1 {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Ta
     hs H {l + 8} r + (hs O {l} r + hs O {l + 8} r) + hs G {l + 8} r by omega]
   refine this.trans_eq ?_
   unfold Zt; rw [hs_pair]
-
 /-- **Same next leaf.** -/
 theorem diagZ {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Tab} (T : HClo q κ U) (l : L16) {f : (I → L16) → ℚ} (f0 : ∀ r, 0 ≤ f r) (fD : Dep G f) :
     umean (I → L16) (fun r => f r * U (hs G {l} r) (hs H {l} r) (hs O {l} r + hs univ {l + 8} r)) ≤
@@ -58,7 +53,6 @@ theorem diagZ {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Ta
   simp only [mean_Z0 U h.HO] at s
   rw [← s]
   exact umean_mono fun r => by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (side1 h T l r).2 (f0 r)
-
 /-- **Next leaf in another pair, one product of tables.** -/
 theorem wPart {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Tab} (T : HClo q κ U) (hU : YOk q U) {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8)
     {f : (I → L16) → ℚ} (f0 : ∀ r, 0 ≤ f r) (fD : Dep G f) :
@@ -82,10 +76,8 @@ theorem wPart {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {U : Ta
     · rw [← mean_Z0 U h.HO l x, ← mean_Z0 U h.HO m z]
       exact Zt_neg hU h1 h2 (by omega) (by omega)
     · have := f0 r; split_ifs <;> positivity
-
 theorem dq {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8) : Disjoint ({l, m} : Finset L16) {l + 8, m + 8} ∧ Disjoint ({l, l + 8} : Finset L16) {m, m + 8} ∧
     Disjoint ({l + 8} : Finset L16) {m + 8} := by revert h1 h2; revert l m; decide
-
 /-- **Next leaf in another pair, one merge term.** -/
 theorem tPart {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {T : Tb4} (T0 : ∀ a b c d, a + b + c + d ≤ q → 0 ≤ T a b c d) {v u u' : ℚ}
     (v0 : 0 ≤ v) (u0 : 0 ≤ u) (uu : u ≤ u') (vu : v ≤ κ * u') {l m : L16} (h1 : m ≠ l) (h2 : m ≠ l + 8) {f : (I → L16) → ℚ} (f0 : ∀ r, 0 ≤ f r) (fD : Dep G f) :
@@ -154,7 +146,6 @@ theorem tPart {q : ℕ} {G H O : Finset I} (h : Part q G H O) {κ : ℚ} {T : Tb
     _ ≤ T x j z k * v ^ e * v ^ o * u' ^ (G.card - x - z - g) * u' ^ (H.card - (j + k) - e) * u' ^ (O.card - o) * (κ * u') ^ g := mul_le_mul_of_nonneg_left V1 (by positivity)
     _ = _ := by
       rw [mul_pow, show G.card - x - z = G.card - x - z - g + g by omega, pow_add u' (G.card - x - z - g) g, Nat.add_sub_cancel]; ring
-
 /-- **Next leaf `l + 8`.** -/
 theorem ePart {q : ℕ} {G H O : Finset I} (h : Part q G H O) (g : Fam) (l : L16) {f : (I → L16) → ℚ} (fD : Dep G f) :
     umean (I → L16) (fun r => f r * (g.E (hs G {l} r) (hs G {l + 8} r) * g.be ^ (hs H {l} r + hs H {l + 8} r) * g.e1 ^ (hs O {l} r + hs O {l + 8} r) *

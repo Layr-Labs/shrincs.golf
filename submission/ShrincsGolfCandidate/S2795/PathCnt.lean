@@ -15,14 +15,12 @@ open Finset
 open P512S (group)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt)
-
 /-- Equal polynomials have equal coefficients. -/
 theorem coef_eq {n : ℕ} {f g : ℕ → ℤ} (h : ∀ Y : ℤ, ∑ x ∈ range n, f x * Y ^ x = ∑ x ∈ range n, g x * Y ^ x) {x : ℕ} (hx : x < n) : f x = g x := by
   have e : (∑ x ∈ range n, Polynomial.C (f x) * Polynomial.X ^ x) = ∑ x ∈ range n, Polynomial.C (g x) * Polynomial.X ^ x :=
     Polynomial.funext fun Y => by simpa [Polynomial.eval_finset_sum] using h Y
   have := congrArg (fun p => Polynomial.coeff p x) e
   simpa [Polynomial.finset_sum_coeff, Polynomial.coeff_X_pow, hx] using this
-
 theorem shift_sum (a b v : ℕ) (hv : v ≤ a) (f : ℕ → ℤ) (Y : ℤ) :
     ∑ x ∈ range (a + b + 1), (if v ≤ x then ((b.choose (x - v) : ℕ) : ℤ) * f (x - v) else 0) * Y ^ x = ∑ k ∈ range (b + 1), ((b.choose k : ℕ) : ℤ) * f k * Y ^ (v + k) := by
   rw [show a + b + 1 = v + (a - v + b + 1) by omega, sum_range_add, sum_eq_zero fun x hx => ?_, zero_add]
@@ -30,7 +28,6 @@ theorem shift_sum (a b v : ℕ) (hv : v ≤ a) (f : ℕ → ℤ) (Y : ℤ) :
     · exact sum_congr rfl fun k _ => by rw [if_pos (by omega), Nat.add_sub_cancel_left]
     · rw [if_pos (by omega), Nat.choose_eq_zero_of_lt (by omega)]; simp
   · rw [mem_range] at hx; rw [if_neg (by omega), zero_mul]
-
 /-- Other signatures at other leaves. -/
 theorem FS_pow (mo : ℕ) (S : Finset (Fin 4)) (b : ℕ) (Y V : ℤ) : FS mo S b Y V = ∑ k ∈ range (b + 1), ((b.choose k : ℕ) : ℤ) * FS mo S (b - k) 0 V * Y ^ k := by
   unfold FS
@@ -44,7 +41,6 @@ theorem FS_pow (mo : ℕ) (S : Finset (Fin 4)) (b : ℕ) (Y V : ℤ) : FS mo S b
   refine sum_congr rfl fun j _ => ?_
   rw [add_assoc Y, add_pow, mul_sum, mul_sum]
   exact sum_congr rfl fun k _ => by rw [zero_add]; ring
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (cp : Fin 4 → ℕ)
@@ -68,12 +64,10 @@ noncomputable def OZ (mo : ℕ) (G : ℤ → ℤ) (V : ℤ) (v w S : ℕ) : ℤ 
 /-- Coefficient of `Y ^ x` in the closed sum. -/
 noncomputable def rowZ (mo : ℕ) (G : ℤ → ℤ) (V : ℤ) (a b x : ℕ) : ℤ := ∑ v ∈ range (a + 1), if v ≤ x then ((b.choose (x - v) : ℕ) : ℤ) *
   ∑ S ∈ range 16, OZ dg cp mo G V v (a - v) S * FS mo (Sb4 S) (b - (x - v)) 0 V else 0
-
 theorem Sb4_one : ∀ F : Finset (Fin 4), ∃ S < 16, Sb4 S = F ∧ ∀ S' < 16, F = Sb4 S' → S' = S := by decide +kernel
 theorem by_lev (F : Finset (Fin 4)) (f : Finset (Fin 4) → ℤ) : f F = ∑ S ∈ range 16, if F = Sb4 S then f (Sb4 S) else 0 := by
   obtain ⟨S, hS, e, u⟩ := Sb4_one F
   rw [sum_eq_single_of_mem S (mem_range.mpr hS) fun S' hS' hne => if_neg fun h => hne (u S' (mem_range.mp hS') h), if_pos e.symm, e]
-
 /-- **The closed sum by powers of `Y`.** -/
 theorem LS_pow (mo : ℕ) (G : ℤ → ℤ) (a b : ℕ) (Y V : ℤ) : LS dg cp mo G a b Y V = ∑ x ∈ range (a + b + 1), rowZ dg cp mo G V a b x * Y ^ x := by
   have h1 : ∀ p q r u, nu (gr dg cp G) p q r u * (own dg cp mo ![p, q, r, u] Y V ^ a * FS mo (flv cp p q r u) b Y V) =
@@ -104,7 +98,6 @@ theorem LS_pow (mo : ℕ) (G : ℤ → ℤ) (a b : ℕ) (Y V : ℤ) : LS dg cp m
   · simp only [mul_sum, sum_mul]
     exact sum_congr rfl fun S _ => by unfold OZ; ring
   · simp
-
 /-! ### Exact counts -/
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
 /-- Covered words, as a natural number. -/
@@ -118,7 +111,6 @@ noncomputable def cnt (m : ℕ) (g : ℕ → ℕ) (mo : ℕ) (M : Finset Z) (l :
   ∑ τ ∈ ixC M l x, if psC dg cp g mo M l τ = j then (if tn dg cp M l τ.1 τ.2 = 0 then 0 else tn dg cp M l τ.1 τ.2 ^ m) else 0
 /-- The number that a grid value `T` contributes. -/
 def gZ (m : ℕ) (g : ℕ → ℕ) (B : ℕ) (T : ℕ) : ℕ := if T = 0 then 0 else T ^ m * B ^ (15 - g T)
-
 variable {dg cp}
 theorem hs_two (mo : ℕ) (l : L16) (r : Z → L16) : hs univ {l} r + hs univ (Ex mo l) r ≤ Fintype.card Z := by rw [← hs_leaf (not_Ex mo l)]; exact hs_le _ _ _
 theorem tw_nn (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) : 0 ≤ tw dg cp M l r v := sum_nonneg fun _ _ => ind_nn _
@@ -127,7 +119,6 @@ theorem tn_le (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) : tn dg cp
   rw [Int.toNat_le]
   refine (sum_le_sum fun w _ => show ind _ ≤ 1 by unfold ind; split_ifs <;> norm_num).trans ?_
   simp
-
 /-- **The program's number for `x` hits packs the counts.** -/
 theorem law_row (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (m : ℕ) (g : ℕ → ℕ) (W : ℕ) (M : Finset Z) (l : L16) {x : ℕ} (hx : x ≤ Fintype.card Z) :
     rowZ dg cp mo (fun T => (gZ m g (2 ^ W) T.toNat : ℤ)) (((2 ^ W) ^ 16 : ℕ) : ℤ) M.card (Fintype.card Z - M.card) x =
@@ -156,7 +147,6 @@ theorem law_row (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (m : ℕ
   · have h1 := hs_two mo l τ.1
     rw [(mem_filter.mp hτ).2] at h1
     unfold psC; omega
-
 /-- Total of all counts. -/
 theorem cnt_mass (m : ℕ) (g : ℕ → ℕ) (mo : ℕ) (M : Finset Z) (l : L16) : ∑ x ∈ range (Fintype.card Z + 1), ∑ j ∈ range (16 * (Fintype.card Z - x + 1)), cnt dg cp m g mo M l x j ≤
     16 ^ Fintype.card Z * Fintype.card Om ^ (m + M.card) := by
@@ -172,7 +162,6 @@ theorem cnt_mass (m : ℕ) (g : ℕ → ℕ) (mo : ℕ) (M : Finset Z) (l : L16)
   rw [sum_comm]
   refine (sum_le_sum fun τ _ => show _ ≤ Fintype.card Om ^ m by rw [sum_ite_eq (range _)]; split_ifs; exacts [le_rfl, Nat.zero_le _]).trans (le_of_eq ?_)
   rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, smul_eq_mul, pow_add]; ring
-
 /-- **The counts give the law**, for `a + x ≥ 1`. -/
 theorem law_cnt (hc : ∀ w j, dg w j ≤ cp j) [Nonempty Om] {m : ℕ} (hm : 1 ≤ m) {sc : ℚ → ℕ} {g : ℕ → ℕ} (hg : ∀ T, 1 ≤ T → T ≤ Fintype.card Om → sc ((T : ℚ) / Fintype.card Om) = g T) (mo : ℕ) (M : Finset Z) (l : L16) (x e d : ℕ) (hd : d ≤ 15) :
     umean (Z → L16) (fun r => umean (M → Om) fun v => if hs univ {l} r = x ∧ hs univ (Ex mo l) r = e ∧ sc (fr4 dg M l r v) = d then fr4 dg M l r v ^ m else 0) *

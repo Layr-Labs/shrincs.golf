@@ -11,11 +11,9 @@ open Finset
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_congr umean_mul_right umean_mul_left umean_nonneg umean_prod)
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finset)
 open P512S (Owner Leaf Tape Pth pre load scr mom Bd clA clG clL shift cdv sc8 instTape pre_nonneg)
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {I : Type} [Fintype I] [DecidableEq I]
-
 /-- Owner number from its three digits (highest first) and back. -/
 def vl (o : Owner) : ℕ := o.1.val * 64 + o.2.1.val * 8 + o.2.2.val
 def nxO (o : ℕ) (x : L16) : Owner := (Fin.ofNat 8 (nx o x / 64), Fin.ofNat 8 (nx o x / 8), Fin.ofNat 8 (nx o x))
@@ -31,7 +29,6 @@ theorem cls_vl (p : I → Owner) (t : Owner) : (clA p t).card = (cm 512 (fun i =
     simp only [vl, Prod.mk.injEq, Fin.ext_iff]; omega
   refine ⟨?_, ?_, ?_⟩ <;> congr 1 <;> ext i <;> simp only [clA, clG, clL, cm, mem_filter, mem_univ, true_and]
   exacts [(k _ _).1, (k _ _).2.1, (k _ _).2.2]
-
 /-- Signatures with the target's owner, inside its group modulo 32. -/
 noncomputable def oM (p : I → ℕ) (t : ℕ) : Finset (cm 32 p t) := univ.filter fun i => p i = t
 theorem card_oM {p : I → ℕ} {t : ℕ} (hp : ∀ i, p i < 512) (ht : t < 512) : (oM p t).card = (cm 512 p t).card := by
@@ -53,7 +50,6 @@ theorem fa8_ge {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) {Z : Type} (
   refine ⟨?_, pow_nonneg a m⟩
   unfold fa8; split_ifs
   exacts [pow_le_one₀ a b, le_rfl]
-
 /-- Leaves and words of round 1, and the middle rounds. -/
 abbrev Th1 (I : Type) (k : ℕ) := (I → L16 × Om1) × (I → Tape k)
 variable {k : ℕ} (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m : ℕ)
@@ -73,7 +69,6 @@ noncomputable def S0 {n g : ℕ} (w : I → Fin n) (tw : Fin n) (te : Fin g) (l0
     S1 ls sc (fun i => nx (w i) (r i)) (nx tw l0) l π θ
 noncomputable def X0 {n g : ℕ} (w : I → Fin n) (tw : Fin n) (te : Fin g) (l0 l : L16) (π : Pth k) (r : I → L16) (z : I → Fin g × Om0) (θ : Th1 I k) : ℚ :=
   shr dg0 (fun i => ow0' (w i) (z i).1) (ow0' tw te) l0 r (fun i => (z i).2) ^ m * X1 L m (fun i => nx (w i) (r i)) (nx tw l0) l π θ
-
 /-- `U` bounds the moment from round 1 on, by owner load (at most 8), rest of the group, rest of the class modulo 4. -/
 def Bd1 (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → ℚ) (sc : ℚ → ℕ) (m J n E k : ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) : Prop :=
   ∀ (p : I → ℕ) (t : ℕ), (∀ i, p i < 512) → t < 512 → ∀ (l : L16) (π : Pth k), ∀ i < n, umean (Th1 I k) (fun θ => if min (S1 ls sc p t l π θ) J = i then X1 L m p t l π θ else 0) * 2 ^ E ≤
@@ -83,11 +78,9 @@ def Bd0 (I : Type) [Fintype I] [DecidableEq I] (ls : ℕ → ℕ) (L : ℕ → �
   ∀ (w : I → Fin ng) (tw : Fin ng) (te : Fin g) (l0 l : L16) (π : Pth k), ∀ i < n,
     umean (I → L16) (fun r => umean (I → Fin g × Om0) fun z => umean (Th1 I k) fun θ => if min (S0 ls sc w tw te l0 l π r z θ) J = i then X0 L m w tw te l0 l π r z θ else 0) * 2 ^ E ≤
     U (cm 32 (fun i => (w i).val) tw.val).card (cm 2 (fun i => (w i).val) tw.val \ cm 32 (fun i => (w i).val) tw.val).card i
-
 variable {ls L sc m}
 theorem X2_nn (hL : ∀ a, 0 ≤ L a) (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (r : I → L16) (h : I → Tape k) : 0 ≤ X2 L m p t l π r h := mul_nonneg (pow_nonneg (pre_nonneg _ _ _ _ _) m) (hL _)
 theorem X1_nn (hL : ∀ a, 0 ≤ L a) (p : I → ℕ) (t : ℕ) (l : L16) (π : Pth k) (θ : Th1 I k) : 0 ≤ X1 L m p t l π θ := mul_nonneg (fa8_ge _ _ _ _ _ _).2 (X2_nn hL _ _ _ _ _ _)
-
 theorem sub32 {c : ℕ} (hc : c ∣ 32) (p : I → ℕ) (t : ℕ) : cm 32 p t ⊆ cm c p t := fun i hi => by
   simp only [cm, mem_filter, mem_univ, true_and] at hi ⊢
   rw [← Nat.mod_mod_of_dvd (p i) hc, hi, Nat.mod_mod_of_dvd t hc]
@@ -95,7 +88,6 @@ theorem card3 {G C : Finset I} (h : G ⊆ C) : G.card + (C \ G).card + (Cᶜ).ca
   rw [add_comm G.card, card_sdiff_add_card_eq_card h, card_add_card_compl]
 /-- Integer step of one round. -/
 def U1F (J n q : ℕ) (w : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) (U : ℕ → ℕ → ℕ → ℕ → ℕ) (t s c h i : ℕ) : ℕ := cdv (ent16 J n t s h (q - s - h) (w s c) (fun x j k => U (min x 8) (x - min x 8 + j) k) i) (4 * q + 32)
-
 /-- **Round 1.** -/
 theorem bd1_ok {q J n E : ℕ} (hI : Fintype.card I = q) (hn : n = J ∨ n = J + 1) (hL : ∀ a, 0 ≤ L a) {w : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ}
     (lw : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16), ∀ s ≤ q, Fintype.card Z = s → ∀ x e, x + e ≤ s → ∀ d, lwU dg1 m (scE 255) 8 M l x e d * (16 ^ s * 2 ^ 32) ≤ (w s (min M.card 8) x e d : ℕ))
@@ -137,7 +129,6 @@ theorem bd1_ok {q J n E : ℕ} (hI : Fintype.card I = q) (hn : n = J ∨ n = J +
   split_ifs
   · exact mul_le_mul_of_nonneg_right (fa8_ge _ _ _ _ _ _).1 (X2_nn hL _ _ _ _ _ _)
   · exact le_rfl
-
 /-- In a fixed arrangement of groups, the owner class depends on the owners inside the groups only. -/
 theorem oM_eq {ng g : ℕ} (hg : ng ≤ 32) (w : I → Fin ng) (tw : Fin ng) (te : Fin g) (e : I → Fin g) {G : Finset I} (hG : G = cm 32 (fun i => (w i).val) tw.val) {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (l : L16) (r : I → L16) (v : I → Om) :
     (oM (fun i => ow0' (w i) (e i)) (ow0' tw te)).card = (univ.filter fun i : G => e i.val = te).card ∧
@@ -154,7 +145,6 @@ theorem oM_eq {ng g : ℕ} (hg : ng ≤ 32) (w : I → Fin ng) (tw : Fin ng) (te
   unfold shr
   rw [← hM]
   exact ⟨rfl, rfl⟩
-
 /-- **Round 0.** -/
 theorem bd0_ok {q J n E ng g : ℕ} (hI : Fintype.card I = q) (hg : ng ≤ 32) (hg2 : g = 1 ∨ g = 2) (hn : n = J ∨ n = J + 1) (hL : ∀ a, 0 ≤ L a) {w0 : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ}
     (lw : ∀ {g : ℕ} (e0 : Fin g) (Z : Type) [Fintype Z] [DecidableEq Z] (l : L16), g = 1 ∨ g = 2 → ∀ s ≤ q, Fintype.card Z = s → ∀ x e, x + e ≤ s → ∀ d, lwG dg0 m (scE 255) 4 e0 Z l x e d * (16 ^ s * 2 ^ 32) ≤ (w0 s (g - 1) x e d : ℕ))

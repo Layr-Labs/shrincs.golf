@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.S2795.RedBillSite
 import ShrincsGolfCandidate.M167_2832.RepeatCore
 set_option debug.skipKernelTC true
-
 /-!
 # Price of a doubled node (`RedBillRep.lean`)
 
@@ -11,39 +10,30 @@ A doubled node has half the radix and is hashed twice. Output hits there are not
 its mean by at most `repCost`, which is `mRep` at such a site (`repPot_step_le`). `query_price` already contains `repCost`.
 Port of the same part of `M167_2832/SecProjO2Main.lean`.
 -/
-
 namespace ShrincsGolfCandidate.S2795.Red
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open ShrincsGolfCandidate.M167_2832
 open scoped ENNReal
-
 /-! ### Calls at doubled nodes -/
-
 /-- One fresh call outside the digest hash: what was signed before it, the query, the answer. -/
 abbrev Check : Type := List GoodDigest × Words × Query × BitVec 256
-
 /-- First call at a doubled node. -/
 noncomputable def repFirstStep (ch : Check) : Option (Site × BitVec 256) :=
   match frame ch.2.2.1 with
   | some (s, _) => if siteExtra s = 0 then none else some (s, ch.2.2.2)
   | none => none
-
 /-- Second call at a doubled node. -/
 noncomputable def repMidStep (ch : Check) : Option (Site × Nat × BitVec 256 × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
   | none => (repFrame ch.2.2.1).map fun p => (p.1, p.2.1, p.2.2, ch.2.2.2)
-
 noncomputable def repFirstOf (checks : List Check) : List (Site × BitVec 256) := checks.filterMap repFirstStep
 noncomputable def repMidOf (checks : List Check) : List (Site × Nat × BitVec 256 × BitVec 256) := checks.filterMap repMidStep
-
 /-- Cached answer of repeat call `i` of site `s` on `x`. -/
 def repLookup (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) (i : Nat) (x : BitVec 256) :
     Option (BitVec 256) :=
   (repMid.find? fun e => decide (e.1 = s ∧ e.2.1 = i ∧ e.2.2.1 = x)).map fun e => e.2.2.2
-
 /-- The middle calls of site `s` in the form of `RepeatCore`: `r` calls are left after call `siteExtra s - 1 - r`.
 The honest chain is always present. -/
 def midOf (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) :
@@ -52,19 +42,16 @@ def midOf (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 
     if x = callAns v s (siteExtra s - 1 - r) then some (callAns v s (siteExtra s - 1 - r + 1))
     else repLookup repMid s (siteExtra s - 1 - r) x
   else none
-
 /-- A Case-2 first call at `s` starts a fully cached chain that ends in the node value of `s`. -/
 def RepWin (v : CircuitVals) (repFirst : List (Site × BitVec 256))
     (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) : Prop :=
   ∃ y, (s, y) ∈ repFirst ∧
     ∃ z, RepeatCore.endOf (midOf v repMid s) (siteExtra s) y = (0, z) ∧ siteRed s z = siteRed s (v.av s)
-
 theorem repLookup_cons_ne {s t : Site} (h : t ≠ s) (i : Nat) (x y : BitVec 256)
     (rm : List (Site × Nat × BitVec 256 × BitVec 256)) (j : Nat) (z : BitVec 256) :
     repLookup ((s, i, x, y) :: rm) t j z = repLookup rm t j z := by
   unfold repLookup
   rw [List.find?_cons_of_neg (by simp [Ne.symm h])]
-
 theorem mem_repMidOf {checks : List Check} {s : Site} {i : Nat} {x y : BitVec 256}
     (h : (s, i, x, y) ∈ repMidOf checks) : ∃ ch ∈ checks, ch.2.2.1 = siteRepQuery s i x := by
   obtain ⟨ch, hmem, hst⟩ := List.mem_filterMap.mp h
@@ -77,7 +64,6 @@ theorem mem_repMidOf {checks : List Check} {s : Site} {i : Nat} {x y : BitVec 25
     obtain ⟨p, hp, he⟩ := Option.map_eq_some_iff.mp hst
     obtain ⟨rfl, rfl, rfl, rfl⟩ : p.1 = s ∧ p.2.1 = i ∧ p.2.2 = x ∧ ch.2.2.2 = y := by simpa using he
     exact (siteRepQuery_of_repFrame hp).1
-
 theorem repLookup_repMidOf_eq_none {checks : List Check} {s : Site} {i : Nat} {x : BitVec 256}
     (h : ∀ ch ∈ checks, ch.2.2.1 ≠ siteRepQuery s i x) : repLookup (repMidOf checks) s i x = none := by
   unfold repLookup
@@ -86,7 +72,6 @@ theorem repLookup_repMidOf_eq_none {checks : List Check} {s : Site} {i : Nat} {x
   obtain ⟨rfl, rfl, rfl⟩ : s' = s ∧ i' = i ∧ x' = x := by simpa using hd
   obtain ⟨ch, hmem, hq⟩ := mem_repMidOf he
   exact h ch hmem hq
-
 theorem repLookup_cons_self (s : Site) (i : Nat) (x y : BitVec 256)
     (rm : List (Site × Nat × BitVec 256 × BitVec 256)) (j : Nat) (z : BitVec 256) :
     repLookup ((s, i, x, y) :: rm) s j z = if i = j ∧ x = z then some y else repLookup rm s j z := by
@@ -94,28 +79,22 @@ theorem repLookup_cons_self (s : Site) (i : Nat) (x y : BitVec 256)
   by_cases h : i = j ∧ x = z
   · rw [if_pos h, List.find?_cons_of_pos (by simp [h])]; rfl
   · rw [if_neg h, List.find?_cons_of_neg (by simpa using h)]
-
 /-! ### The potential -/
-
 /-- `RepeatCore` parameters of site `s`: `siteExtra s` middle calls, target all answers with the node value of `s`,
 honest chain `callAns v s`, charge `mM 1 / (siteExtra s + 1)` per call. -/
 noncomputable def repParams (v : CircuitVals) (s : Site) : RepeatCore.Params (BitVec 256) :=
   RepeatCore.params256 (siteExtra s) (Finset.univ.filter fun z => siteRed s z = siteRed s (v.av s))
     (fun r => callAns v s (siteExtra s - 1 - r)) (mM 1 / ((siteExtra s + 1 : Nat) : ℝ≥0∞))
-
 /-- Answers of the Case-2 first calls at `s`. -/
 noncomputable def firstSet (s : Site) (checks : List Check) : Finset (BitVec 256) :=
   ((repFirstOf checks).filterMap fun p => if p.1 = s then some p.2 else none).toFinset
-
 /-- Potential of the repeated sites: one `RepeatCore.Params.Phi` per site. -/
 noncomputable def repPot (v : CircuitVals) (checks : List Check) : ℝ≥0∞ :=
   ∑' s : Site, (repParams v s).Phi (firstSet s checks) (midOf v (repMidOf checks) s)
-
 theorem expectedValue_const_eq {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0) (c : ℝ≥0∞) :
     expectedValue m (fun _ => c) = c := by
   unfold expectedValue
   rw [ENNReal.tsum_mul_right, tsum_probOutput_eq_sub, hm, tsub_zero, one_mul]
-
 theorem mem_firstSet {s : Site} {checks : List Check} {y : BitVec 256} :
     y ∈ firstSet s checks ↔ (s, y) ∈ repFirstOf checks := by
   unfold firstSet
@@ -126,7 +105,6 @@ theorem mem_firstSet {s : Site} {checks : List Check} {y : BitVec 256} :
     split_ifs at h with ht
     · cases h; subst ht; exact hm
   · exact fun h => ⟨(s, y), h, if_pos rfl⟩
-
 theorem repPot_nil (v : CircuitVals) : repPot v [] = 0 := by
   classical
   unfold repPot
@@ -141,7 +119,6 @@ theorem repPot_nil (v : CircuitVals) : repPot v [] = 0 := by
     rw [if_neg hne']
     split_ifs <;> rfl
   simp [RepeatCore.Params.Phi, RepeatCore.Params.mainPot, RepeatCore.Params.ledger, h1, h2]
-
 theorem one_le_repPot_of_repWin {v : CircuitVals} {checks : List Check} {s : Site}
     (h : RepWin v (repFirstOf checks) (repMidOf checks) s) : 1 ≤ repPot v checks := by
   classical
@@ -149,18 +126,14 @@ theorem one_le_repPot_of_repWin {v : CircuitVals} {checks : List Check} {s : Sit
   refine le_trans (RepeatCore.Params.one_le_Phi_of_won ?_)
     (ENNReal.le_tsum (f := fun s => (repParams v s).Phi (firstSet s checks) (midOf v (repMidOf checks) s)) s)
   exact ⟨y, mem_firstSet.mpr hy, z, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩, he⟩
-
 private theorem fr_two_pow_eq (j : Nat) : fr 1 (2 ^ j) = ((1 / 2 ^ j : NNReal) : ℝ≥0∞) := by
   unfold fr
   rw [Nat.cast_one, one_div, one_div, RepeatCore.cast_two_pow_inv]
-
 private theorem mM_le_inv2_121 : mM 1 ≤ ((1 / 2 ^ 121 : NNReal) : ℝ≥0∞) := by
   have h : mM 1 ≤ fr 1 (2 ^ 121) := by rw [mM_eq]; exact fr_le_fr (by norm_num [mHi]) (by positivity) (by norm_num [mHi])
   exact h.trans (fr_two_pow_eq 121).le
-
 private theorem card256_cast : (Fintype.card (BitVec 256) : ℝ≥0∞) = 2 ^ 256 := by
   rw [RepeatCore.cast_card256, ENNReal.coe_pow]; rfl
-
 theorem repParams_ok (v : CircuitVals) (s : Site) : (repParams v s).Ok := by
   classical
   unfold repParams
@@ -174,14 +147,12 @@ theorem repParams_ok (v : CircuitVals) (s : Site) : (repParams v s).Ok := by
     rw [probEvent_uniformSample, card256_cast, ENNReal.div_le_iff (by positivity) (by finiteness)] at h
     convert h
   · rw [hmul]; exact mM_le_inv2_121
-
 theorem repParams_charge_le (v : CircuitVals) {s : Site} (h0 : siteExtra s ≠ 0) :
     (repParams v s).charge ≤ mRep := by
   refine (RepeatCore.params256_charge_le _ _ _ _).trans ?_
   unfold mRep
   refine add_le_add (ENNReal.div_le_div_left ?_ _) (fr_two_pow_eq 184).ge
   exact_mod_cast Nat.succ_le_succ (Nat.one_le_iff_ne_zero.mpr h0)
-
 /-- If one fresh answer changes only the term of site `s`, by at most `c` on average, so does the sum. -/
 private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site → ℝ≥0∞) (s : Site) (c : ℝ≥0∞)
     (hne : ∀ y t, t ≠ s → f y t = g t)
@@ -200,7 +171,6 @@ private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site �
   · rw [if_neg ht, add_zero]
     simp_rw [hne _ t ht]
     exact (expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)) _).le
-
 /-- **Drift of the repeat potential**, for every fixed choice of the secrets. -/
 theorem repPot_step_le (v : CircuitVals) (checks : List Check) (sd : List GoodDigest)
     (sw : Words) (q : Query) (hfresh : ∀ ch ∈ checks, ch.2.2.1 ≠ q) :
@@ -306,5 +276,4 @@ theorem repPot_step_le (v : CircuitVals) (checks : List Check) (sd : List GoodDi
           rw [RepeatCore.expectedValue_uniform]
           exact (RepeatCore.Params.Phi_mid (repParams_ok v s) _ _ hr hnone).trans
             (add_le_add le_rfl (repParams_charge_le v (by omega)))
-
 end ShrincsGolfCandidate.S2795.Red

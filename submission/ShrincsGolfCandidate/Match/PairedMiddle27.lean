@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.PairedFlight
 set_option debug.skipKernelTC true
-
 -- 2026-12-19, Kasimir. Paired update 2 at load 27.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -10,22 +8,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g27_2 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step281 R27_2 half272 27 1 9 7
 noncomputable def m27_2 := front 27 step281
 noncomputable def n27_2 := back 27 half272
-
 theorem rdom27_2 : m27_2.dominates 0 0 = true := by decide +kernel
 theorem raud27_2 : m27_2.shortAudit R27_2 0 g27_2 = true := by decide +kernel
-
 theorem r27_2 : Certified m27_2 true rearHeaders g27_2 half272 (m27_2.listed R27_2) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -45,15 +37,11 @@ theorem r27_2 : Certified m27_2 true rearHeaders g27_2 half272 (m27_2.listed R27
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half272 F27_2 table27_2 step272 27 9 7
 noncomputable def z27_2 := front 27 step272
 noncomputable def summary27_2 := front 27 table27_2
@@ -75,7 +63,6 @@ theorem cf_27_2_8 : part 27 false (Ribbon.bill n27_2 z27_2 summary27_2 frontHead
 theorem cf_27_2_9 : part 27 false (Ribbon.bill n27_2 z27_2 summary27_2 frontHeaders) 22 28 = true := by decide +kernel
 theorem firstMix27_2 : n27_2.mixedFirst z27_2 0 0 = true := by decide +kernel
 theorem lastMix27_2 : n27_2.mixedLast z27_2 0 0 = true := by decide +kernel
-
 theorem t27_2 : Certified n27_2 false frontHeaders g27_2 step272 (n27_2.listed F27_2) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -89,17 +76,12 @@ theorem t27_2 : Certified n27_2 false frontHeaders g27_2 step272 (n27_2.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix27_2 lastMix27_2
-
 theorem paid272 : Earned 27 2 step272 :=
   certified_next (first_at 27 (by decide)) r27_2 t27_2
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
-
 -- 2026-12-19, Kasimir. Paired update 3 at load 27.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -107,22 +89,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g27_3 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step272 R27_3 half273 27 1 9 7
 noncomputable def m27_3 := front 27 step272
 noncomputable def n27_3 := back 27 half273
-
 theorem rdom27_3 : m27_3.dominates 0 0 = true := by decide +kernel
 theorem raud27_3 : m27_3.shortAudit R27_3 0 g27_3 = true := by decide +kernel
-
 theorem r27_3 : Certified m27_3 true rearHeaders g27_3 half273 (m27_3.listed R27_3) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -142,15 +118,11 @@ theorem r27_3 : Certified m27_3 true rearHeaders g27_3 half273 (m27_3.listed R27
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half273 F27_3 table27_3 step273 27 9 7
 noncomputable def z27_3 := front 27 step273
 noncomputable def summary27_3 := front 27 table27_3
@@ -172,7 +144,6 @@ theorem cf_27_3_8 : part 27 false (Ribbon.bill n27_3 z27_3 summary27_3 frontHead
 theorem cf_27_3_9 : part 27 false (Ribbon.bill n27_3 z27_3 summary27_3 frontHeaders) 22 28 = true := by decide +kernel
 theorem firstMix27_3 : n27_3.mixedFirst z27_3 0 0 = true := by decide +kernel
 theorem lastMix27_3 : n27_3.mixedLast z27_3 0 0 = true := by decide +kernel
-
 theorem t27_3 : Certified n27_3 false frontHeaders g27_3 step273 (n27_3.listed F27_3) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -186,17 +157,12 @@ theorem t27_3 : Certified n27_3 false frontHeaders g27_3 step273 (n27_3.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix27_3 lastMix27_3
-
 theorem paid273 : Earned 27 3 step273 :=
   certified_next paid272 r27_3 t27_3
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
-
 -- 2026-12-19, Kasimir. Paired update 4 at load 27.
-
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 noncomputable section
@@ -204,22 +170,16 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 38000000
 attribute [local instance 10] Classical.propDecidable
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 def g27_4 : Gradient := ⟨9,7,by decide,by decide⟩
-
 lightCard step273 R27_4 half274 27 1 9 7
 noncomputable def m27_4 := front 27 step273
 noncomputable def n27_4 := back 27 half274
-
 theorem rdom27_4 : m27_4.dominates 0 0 = true := by decide +kernel
 theorem raud27_4 : m27_4.shortAudit R27_4 0 g27_4 = true := by decide +kernel
-
 theorem r27_4 : Certified m27_4 true rearHeaders g27_4 half274 (m27_4.listed R27_4) := by
   refine certifyRear ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -239,15 +199,11 @@ theorem r27_4 : Certified m27_4 true rearHeaders g27_4 half274 (m27_4.listed R27
   intro i j
   apply mixed_ok
   fin_cases i <;> fin_cases j <;> decide +kernel
-
 end Invoice.Fast
-
 namespace Invoice.Fast
 open Card
 open Ranked.Strip (frontHeaders rearHeaders)
 set_option maxRecDepth 30000
-
-
 ribbonCard half274 F27_4 table27_4 step274 27 9 7
 noncomputable def z27_4 := front 27 step274
 noncomputable def summary27_4 := front 27 table27_4
@@ -269,7 +225,6 @@ theorem cf_27_4_8 : part 27 false (Ribbon.bill n27_4 z27_4 summary27_4 frontHead
 theorem cf_27_4_9 : part 27 false (Ribbon.bill n27_4 z27_4 summary27_4 frontHeaders) 22 28 = true := by decide +kernel
 theorem firstMix27_4 : n27_4.mixedFirst z27_4 0 0 = true := by decide +kernel
 theorem lastMix27_4 : n27_4.mixedLast z27_4 0 0 = true := by decide +kernel
-
 theorem t27_4 : Certified n27_4 false frontHeaders g27_4 step274 (n27_4.listed F27_4) := by
   refine certifyFront ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro s
@@ -283,11 +238,8 @@ theorem t27_4 : Certified n27_4 false frontHeaders g27_4 step274 (n27_4.listed F
   · decide +kernel
   · decide +kernel
   exact mixed_halves _ _ _ _ firstMix27_4 lastMix27_4
-
 theorem paid274 : Earned 27 4 step274 :=
   certified_next paid273 r27_4 t27_4
-
 end Invoice.Fast
-
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

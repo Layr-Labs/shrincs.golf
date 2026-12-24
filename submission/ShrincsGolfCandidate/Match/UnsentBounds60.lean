@@ -2,7 +2,6 @@
 import ShrincsGolfCandidate.Match.UnsentFraction60
 import ShrincsGolfCandidate.Match.Unsent60Cost
 set_option debug.skipKernelTC true
-
 /-! Bounds for modular affine envelopes, CDF cells and tilted roots. -/
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match.Cost Mart Finset
@@ -11,25 +10,19 @@ open ShrincsGolfCandidate.Match (Shp bins)
 open ShrincsGolfCandidate.Match.Pair (Column)
 noncomputable section
 set_option maxRecDepth 100000
-
 /-- Evaluate a root grid directly at selected lengths. This avoids
 materializing both halves and all intermediate powers in the kernel. -/
 def point (zn : ℕ) (f g : ℕ → ℕ) (s : ℕ) :=
   up (up (pwU zn 15 s) (f ((s+1)/2))) (g (s/2))
-
 def sample (zn E : ℕ) (f g step : ℕ → ℕ) (n : ℕ) : ℕ → Pl :=
   Nat.rec (motive := fun _ => ℕ → Pl) (fun _ => .nil)
     (fun _ ih s => cond (Nat.ble s E)
       (fn (point zn f g s) fun x => .cons s x (fn (s+1+step s) ih)) .nil) n
-
 def rootStep (s : ℕ) := cond (Nat.blt s 600) 11
   (cond (Nat.blt s 8000) (2+s/580) 39)
-
 def sparseTest (zn E : ℕ) (f g step u : ℕ → ℕ) (n price : ℕ) :=
   Nat.ble (run u (point zn f g E) (sample zn E f g step n 2) W 0) (price * W)
-
 def tilt (J : Jn) := uv (bins J.b) J.E0 J.E1
-
 theorem Hull.sound {b N T : ℕ} {l : Pl} {G : ℕ → ℝ} (h : Hull)
     (hn : 2 ≤ N) (hm : ∀ s < N, G s ≤ G (s+1))
     (hg : Sq Nat.mul N G 2 l) (ht : 0 < T) (ok : h.validM b l = true) :
@@ -42,7 +35,6 @@ theorem Hull.sound {b N T : ℕ} {l : Pl} {G : ℕ → ℝ} (h : Hull)
     cases Nat.ble T i
     · exact hd ri
     · exact ha le
-
 theorem curve_ok {C n zn b k : ℕ} {z : ℝ} {A B : List ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (a : Tb A) (d : Tb B)
     (hc : 0 < C) (ha : C < A.length) (hd : C < B.length)
@@ -61,7 +53,6 @@ theorem curve_ok {C n zn b k : ℕ} {z : ℝ} {A B : List ℕ}
   · exact h.sound (by omega) hm hg ht ok
   · exact (cdfM_ok (by omega) hm hg ht (cols _ ht (Nat.le_of_ble_eq_true e))).trans (div_le_div_of_nonneg_right
       (Nat.cast_le.mpr (init _ ht (Nat.le_of_ble_eq_true e))) S_pos.le)
-
 /-- A monotone majorant of the scalar formula also dominates the
 running maximum used by the join. -/
 theorem fill_le {f g : ℕ → ℕ} (n i x : ℕ)
@@ -86,10 +77,8 @@ theorem fill_le {f g : ℕ → ℕ} (n i x : ℕ)
       rw [List.getD_cons_succ, show i+(j+1) = i+1+j by omega]
       exact ih _ _ hy (fun k a b => hm k (by omega) (by omega))
         (fun k a b => hf k (by omega) (by omega)) j (by omega)
-
 def Major (n : ℕ) (A : List ℕ) (f : ℕ → ℕ) : Prop :=
   ∀ i, 0 < i → i ≤ n → A.getD i 0 ≤ f i
-
 theorem major_row {n : ℕ} {f : ℕ → ℕ} (h : S ≤ f 1)
     (hm : ∀ j, 1 ≤ j → j < n → f j ≤ f (j+1)) : Major n (row f n) f := by
   let g := fun j => if j = 0 then S else f j
@@ -101,7 +90,6 @@ theorem major_row {n : ℕ} {f : ℕ → ℕ} (h : S ≤ f 1)
     intro j hj _
     simp [g,hj.ne']) i hu
   simpa only [row, g, Nat.zero_add, if_neg hi.ne'] using e
-
 theorem point_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (ha : Major C A f) (hb : Major C B g)
     (hc : 2*C < 2^15) (s : ℕ) (hs : 2 ≤ s) (h : s ≤ 2*C) :
@@ -111,7 +99,6 @@ theorem point_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
   refine (cost_ge (z := z) (zero_le_one.trans hz)
     (pwU_ge (zero_le_one.trans hz) hu 15 _ (h.trans_lt hc))).trans ?_
   exact_mod_cast up_mono (up_mono le_rfl (ha _ (by omega) (by omega))) (hb _ (by omega) (by omega))
-
 theorem sample_ok {E zn : ℕ} {f g G} (step : ℕ → ℕ)
     (p : ∀ s, 2 ≤ s → s ≤ E → G s * (S : ℝ) ≤ point zn f g s)
     (n s t : ℕ) (hs : 2 ≤ s) (ht : t < s) :
@@ -125,9 +112,7 @@ theorem sample_ok {E zn : ℕ} {f g G} (step : ℕ → ℕ)
     · exact True.intro
     · have h := Nat.le_of_ble_eq_true e
       exact ⟨⟨s,h,(Kadd s).symm,p s hs h⟩,ht,ih _ _ (by omega) (by omega)⟩
-
 open ShrincsGolfCandidate.Match
-
 theorem sparse_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
     (hz : 1 ≤ z) (hu : z * S ≤ zn) (ha : Major C A f) (hb : Major C B g)
     (hc : 2*C < 2^15) (cp : 0 < C)
@@ -149,20 +134,16 @@ theorem sparse_ok {zn C : ℕ} {z : ℝ} {A B : List ℕ} {f g : ℕ → ℕ}
   rw [le_div_iff₀ S_pos]
   refine le_of_mul_le_mul_left ?_ W_pos
   linarith only [e]
-
 open ShrincsGolfCandidate.S2769.BudU (zr zr_one hit)
 open ShrincsGolfCandidate.S2769.Signer (rsd zS_rate)
 open ShrincsGolfCandidate.S2769.BiasedJoin (bound factor)
 open Match2769 (signRate geom hitRate)
 open Match2769.Offers (layer)
-
 def tiltedRate (l : ℕ) : ℝ := 1 - (1 - (hit l : ℝ)) * zr
-
 theorem hit_eq {l : ℕ} (hl : l < 4) : hit l = hitRate l := by
   obtain ⟨e,_,e',_⟩ := Match2769.Offers.parameters _ hl
   unfold hit hitRate
   rw [e,e']
-
 theorem rate_room {l : ℕ} (hl : l < 4) :
     0 ≤ (hit l : ℝ) ∧ (hit l : ℝ) ≤ 1 ∧ 0 < tiltedRate l ∧
     (hit l : ℝ) * zr / tiltedRate l ≤ geom l := by
@@ -185,10 +166,8 @@ theorem rate_room {l : ℕ} (hl : l < 4) :
   rw [mul_comm _ zr]
   exact div_le_div₀ (mul_nonneg ((zero_le_one.trans zr_one).trans hz) hx)
     (mul_le_mul_of_nonneg_right hz hx) hy he
-
 theorem draws_le (i : ℕ) (hi : i < 7) : draws (tr i) ≤ 2^21 := by
   interval_cases i <;> decide +kernel
-
 /-- All six offer prices use the same geometric tilt and a single residue
 comparison, independently of the shape or the guard weights. -/
 theorem finishPrice {i b E C : ℕ} {F G : ℕ → ℝ} (hi : i < 7)
@@ -206,7 +185,6 @@ theorem finishPrice {i b E C : ℕ} {F G : ℕ → ℝ} (hi : i < 7)
     (div_nonneg (mul_nonneg hx hz) hy.le)).trans
     (mul_le_mul hg (mul_le_mul_of_nonneg_right (BiasedJoin.factor_le _ (draws_le _ hi))
       (by positivity)) (by positivity) ((div_nonneg (mul_nonneg hx hz) hy.le).trans hg))
-
 theorem ht_paid {l b n : ℕ} (hl : l < 3) {x y : Shp} {A B : List ℕ}
     (eq : tr l = .join b n x y) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : x.cap = y.cap)
     (a : Tb A) (d : Tb B) (ha : x.cap < A.length) (hB : x.cap < B.length)
@@ -223,7 +201,6 @@ theorem ht_paid {l b n : ℕ} (hl : l < 3) {x y : Shp} {A B : List ℕ}
     split_ifs <;> positivity
   · rw [eq]
     exact ht_join zr_one a d ha hB hb hd hc bl br
-
 theorem f_paid {s b n : ℕ} (hs : s < 3) {x y : Shp} {A B : List ℕ}
     (eq : tr (4+s) = .join b n x y) (hb : 0 < b) (hd : b ∣ MERKLE_RADIX) (hc : x.cap = y.cap)
     (a : Tb A) (d : Tb B) (ha : x.cap < A.length) (hB : x.cap < B.length)
@@ -242,6 +219,5 @@ theorem f_paid {s b n : ℕ} (hs : s < 3) {x y : Shp} {A B : List ℕ}
     rw [eq]
     have h := f_join (n := n) zr_one a d ha hB hb hd hc bl br T
     rwa [show ftsWeight (4+s+2) = 1 by interval_cases s <;> rfl, pow_one] at h
-
 end
 end Next60.Cost.Fraction

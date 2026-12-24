@@ -4,9 +4,7 @@ import ShrincsGolfCandidate.Match.RedPlantUp2
 import ShrincsGolfCandidate.Match.Unsent0Law
 import ShrincsGolfCandidate.S2795.RedProjGen
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.CapU
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Budgets (RCache roRun)
@@ -17,7 +15,6 @@ open ShrincsGolfCandidate.Match (errG)
 open scoped ENNReal
 open Match2769.Offers (freshFail skip layer penalty listErr miss search)
 variable {c : Ctx} {ch : RCache} {cr : Nat}
-
 theorem paired_fts_row_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
     (hLaw : pairedOfferLaw cr c (ftsShape u) (u+3) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (PairedVerify.choose0 cr) (ftsShape u) (u+3)) ch] ≤
@@ -25,7 +22,6 @@ theorem paired_fts_row_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCar
   have h := law_le h7 (by omega) (if_neg (by omega : ¬u < 3)) hc
   rw [search, if_neg (by omega : ¬u < 4)] at h
   exact hLaw.trans h
-
 theorem paired_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
     (hLaw : pairedOfferLaw cr c (ftsShape u) (u+3) ch) :
     Pr[fun x => x.1 = none | roRun (fullU c (PairedVerify.choose0 cr) (ftsShape u) (u+3)) ch] ≤ pF 0 := by
@@ -33,17 +29,13 @@ theorem paired_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 
   have h := (Match2769.Offers.retry_room u h7 (by omega)).2
   rw [layer, if_neg (by omega : ¬u < 3)] at h
   exact (paired_fts_row_le h4 h7 hc hLaw).trans (qE_mono (add_le_add h le_rfl))
-
 def listAt (l : Nat) (c : Ctx) (t : Tr) (k : Nat) : Prop :=
   if l = 0 then pairedOfferLaw 0 c t k ∅ else OfferLaw l 0 c t k ∅
-
 end ShrincsGolfCandidate.S2769.CapU
-
 /-! Draw all folded leaf answers jointly before the memo. The three
 absorbing ends are unchanged. Conditioning on the actual leaf outputs
 would in general change the failure probability. -/
 namespace ShrincsGolfCandidate.S2769.Red.Leak
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Red (decodeBy_spec)
@@ -52,16 +44,13 @@ open ShrincsGolfCandidate.S2795.Budgets (RCache roRun footprint footprint_head_m
 open ShrincsGolfCandidate.S2795.Security.Proj (HashAbsorbs absorbs_unique absorbs_tableDraw swap2)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open scoped ENNReal
-
 variable [Fintype Site]
-
 /-- Every guessed physical address either has one reserved answer, with
 no alias to any other address, or a fresh entry in the remaining table. -/
 noncomputable def mixed (v : CircuitVals) (D : Finset Query) : ProbComp Hash := do
   let g ← $ᵗ LeafDraw
   let z ← tableDraw D
   pure (extend D (fixedLeaf (refresh v g)) z)
-
 omit [Fintype Site] in
 theorem at_slot (v : CircuitVals) (D : Finset Query) (g : LeafDraw) (z : D → BitVec 256)
     {q : Query} {s : Site} (hs : slot v q = some s) (a : BitVec 256) :
@@ -80,7 +69,6 @@ theorem at_slot (v : CircuitVals) (D : Finset Query) (g : LeafDraw) (z : D → B
       rintro rfl
       exact e ((slot_key hr).symm.trans (slot_key hs))
     rw [Option.map_some, Option.map_some, Function.update_of_ne hn]
-
 omit [Fintype Site] in
 theorem off_slot (v : CircuitVals) (D : Finset Query) (g : LeafDraw) (z : D → BitVec 256)
     {q : Query} (hq : q ∈ D) (hs : slot v q = none) (a : BitVec 256) :
@@ -94,7 +82,6 @@ theorem off_slot (v : CircuitVals) (D : Finset Query) (g : LeafDraw) (z : D → 
   · rw [Function.update_of_ne e]
     unfold extend
     rw [PkI.cache_ne _ _ e]
-
 attribute [local irreducible] footprint
 theorem mixed_absorbs (v : CircuitVals) (D : Finset Query) : HashAbsorbs D (mixed v D) := by
   intro q hq γ k
@@ -110,7 +97,6 @@ theorem mixed_absorbs (v : CircuitVals) (D : Finset Query) : HashAbsorbs D (mixe
     refine evalSPMF_bind_congr' _ fun g => ?_
     let _ : SampleableType (D → BitVec 256) := S2795.Budgets.tableSampler D
     exact absorb (⟨q,hq⟩ : D) fun z => k (extend D (fixedLeaf (refresh v g)) z)
-
 omit [Fintype Site] in
 theorem eval_eq {α : Type} (p : OracleComp HashSpec α) (h h' : Hash)
     (e : ∀ q ∈ footprint p, h q = h' q) : evalWithAnswerFn h p = evalWithAnswerFn h' p := by
@@ -120,7 +106,6 @@ theorem eval_eq {α : Type} (p : OracleComp HashSpec α) (h h' : Hash)
     change evalWithAnswerFn h (k (h q)) = evalWithAnswerFn h' (k (h' q))
     rw [e q (footprint_head_mem q k)]
     exact ih _ fun r hr => e _ (footprint_tail_sub q k _ hr)
-
 theorem joint_law {α : Type} (v : CircuitVals) (p : OracleComp HashSpec α) :
     𝒮[(simulateQ HashSpec.randomOracle p).run' ∅] =
     𝒮[do let g ← $ᵗ LeafDraw
@@ -132,7 +117,6 @@ theorem joint_law {α : Type} (v : CircuitVals) (p : OracleComp HashSpec α) :
   simp only [mixed, F, bind_assoc, pure_bind] at he
   rw [hashEager p D (Finset.Subset.refl _) ∅, he]
   exact evalSPMF_bind_congr' _ fun g => (hashEager p D (Finset.Subset.refl _) _).symm
-
 omit [Fintype Site] in
 theorem run'_law {α : Type} (p : OracleComp HashSpec α) (c : RCache) (h : Memo.Room p c 0) :
     𝒮[(simulateQ HashSpec.randomOracle p).run' c] =
@@ -142,7 +126,6 @@ theorem run'_law {α : Type} (p : OracleComp HashSpec α) (c : RCache) (h : Memo
   change (𝒮[roRun p c] >>= _) = _
   rw [Memo.law p c h, ← evalSPMF_bind]
   simp only [bind_assoc, Function.comp_apply, pure_bind]
-
 /-- Joint law of the leaf bank and the remaining physical reads. -/
 theorem pairU_law (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool) :
     𝒮[(simulateQ HashSpec.randomOracle (realU ok v w 0)).run' ∅] =
@@ -158,7 +141,6 @@ theorem pairU_law (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool) :
       (Bud.one_up (Memo.one v w.sub) _ _ _ _) (Memo.weigh H v w.sub) _ _).trans (Memo.room w.sub)
   rw [run'_law _ _ h]
   simp only [pairU, runU, realU, refresh_ctx]
-
 theorem pairU_event (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool)
     (E : Option (VT × VT) → Prop) :
     Pr[E | do let g ← $ᵗ LeafDraw
@@ -169,11 +151,9 @@ theorem pairU_event (v : CircuitVals) (w : WotsLeaf) (ok : List Nat → Bool)
       Pr[fun x => E x.1 | roRun (realU ok v w 0) ∅] := by
     rw [StateT.run'_eq, probEvent_map]; rfl
   exact (probEvent_congr' (fun _ _ => Iff.rfl) (pairU_law v w ok).symm).trans he
-
 /-- The outstanding list estimate is needed only with an empty cache. -/
 def ListLaw (v : CircuitVals) (w : WotsLeaf) : Prop :=
   CapU.listAt w.l.val (ctxU w (ctxOf v w.sub)) w.sub.shape w.sub.height
-
 omit [Fintype Site] in
 theorem law_bound (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
     Pr[fun x => x.1 = none | roRun (realU (skipOK w.l.val) v w 0) ∅] ≤ CapU.pF w.l.val := by
@@ -194,7 +174,6 @@ theorem law_bound (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
     generalize w.l.val - 1 = i at e h ⊢
     rw [e] at hc h ⊢
     exact CapU.unsent_le (by omega) hc h
-
 /-- Average over the preplanted leaf outputs as well as the stream.
 The guard inputs and the three absorbing chain ends may remain fixed. -/
 theorem unsent_le_all (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
@@ -204,5 +183,4 @@ theorem unsent_le_all (v : CircuitVals) (w : WotsLeaf) (h : ListLaw v w) :
       pure (pairU (skipOK w.l.val) (refresh v g) (stream f) w)] ≤ CapU.pF w.l.val := by
   rw [pairU_event]
   exact law_bound v w h
-
 end ShrincsGolfCandidate.S2769.Red.Leak

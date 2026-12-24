@@ -1,7 +1,6 @@
 -- 2026-12-18, Kasimir. Replay the paired last-leaf prices before use.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
-
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (charged1 charged2)
 open ShrincsGolfCandidate.J9.Stride91.Price.Batch (lateRefund LastCharge)
@@ -10,7 +9,6 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 namespace R27K2
 lastStrip 27 2 1 Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last.First2.row
 theorem phase1 (p : Rules 2 allTables) : runMatrix 27 2 allTables charged2 1 = v1 :=
@@ -36,6 +34,5 @@ theorem c6_1 : Flow.same (part 27 allTables v5 8 9) p6_1 = true := fastPart (by 
 theorem phase6 (p : Rules 2 allTables) : runMatrix 27 2 allTables charged2 6 = v6 :=
   second_piece (n:=4) all_exchange (phase5 p) c6_0 c6_1 (fast_value 27 9 9 allTables v5) (by decide +kernel)
 end R27K2
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last

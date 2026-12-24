@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Lean.Elab.Term
 import ShrincsGolfCandidate.S2795.PathMidGen
 import ShrincsGolfCandidate.Match.CodeWTA
@@ -7,7 +6,6 @@ set_option debug.skipKernelTC true
 /-! ### `S2795/PathMidGen.lean` -/
 section
 /-! # Local tables of the middle rounds as numerals, computed while a file is elaborated (`PathMidGen.lean`)
-
 Nothing here is trusted: `lawC` and `Kchk` check the tables in the kernel. -/
 open Lean
 namespace PWE

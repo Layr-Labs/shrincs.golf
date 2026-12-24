@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54F.Fold
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Starts
@@ -132,7 +130,6 @@ def startsOf (l : Nat) (v : List Nat) : Nat :=
   ((List.range (htL l)).filter fun c => v.getD c 0 == htWidth l c - 1).length
 namespace Fold
 def row (l : Nat) := S54F.package91 (Fin.ofNat 4 l)
--- Legacy machine parameters. The ideal scheme uses row directly.
 def foldA (l : Nat) : Nat := htL l - 3
 def foldM (l : Nat) : Nat := (foldA l + 1) / 2
 def FoldOK (l : Nat) (ds : List Nat) : Prop := (row l).Covers (fun c => ds.getD c 0)

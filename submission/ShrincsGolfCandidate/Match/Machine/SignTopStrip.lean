@@ -1,10 +1,6 @@
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 set_option debug.skipKernelTC true
-
 /-! # T3 carries for the public digest
-
 The shallow leaves start at 312. The root branch changes earlier, at
 leaf 256, so two constant runs cover the entire lookup table. -/
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Strip
@@ -18,9 +14,7 @@ open Ntt.Pass (w)
 open Starts (Parts)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 variable {im : Image} {pc : Word} {s t : MachineState}
-
 /-- The top sibling of a leaf. -/
 theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = if lf / 256 = 0 then t3.pair.2.val else t3.pair.1.val := by
   have hd : htDeep 3 = 312 := rfl
@@ -38,7 +32,6 @@ theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = 
     by_cases h2 : lf / 256 = 0
     · rw [if_pos h2, show lf.testBit 8 = false by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_false_iff_not]; omega]; rfl
     · rw [if_neg h2, show lf.testBit 8 = true by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega]; rfl
-
 /-- Reduce the shifted node modulo 5*T before dividing by five.
 The product of two residues and the low 45 bits still fit one word. -/
 theorem reduce (nd : Node) (h : InMerkle nd) :
@@ -66,10 +59,8 @@ theorem reduce (nd : Node) (h : InMerkle nd) :
   rw [show 2^45 % 490000 = 488832 from rfl] at key
   rw [split]
   omega
-
 def fillCode : List (BitVec 32) := [0x00533023#32, 0x00830313#32, 0xfe731ce3#32]
 shrincs_block fillBlock := symRun {} fillCode 0x1000#64 3
-
 theorem fill_turn (hc : CodeAt im pc fillCode) (s : MachineState) (hp : s.pc = pc)
     (a z : Nat) (ha : a % 8 = 0) (hz : z ≤ MEMORY_BYTES) (hl : a+8 ≤ z)
     (start : s.getReg .x6 = BitVec.ofNat 64 a) (stop : s.getReg .x7 = BitVec.ofNat 64 z) :
@@ -98,7 +89,6 @@ theorem fill_turn (hc : CodeAt im pc fillCode) (s : MachineState) (hp : s.pc = p
     simp only [fillBlock.res, List.mem_singleton] at he
     subst kv
     simpa only [Addr.eval, E.eval, start, BitVec.add_zero] using h
-
 theorem fill_run (hc : CodeAt im pc fillCode) (n : Nat) (hn : 0 < n)
     (a z : Nat) (ha : a % 8 = 0) (hz : z ≤ MEMORY_BYTES) (len : a+8*n = z)
     (s : MachineState) (hp : s.pc = pc)
@@ -144,7 +134,6 @@ theorem fill_run (hc : CodeAt im pc fillCode) (n : Nat) (hn : 0 < n)
       rw [out, away _ he]
       simp only [List.mem_singleton, forall_eq]
       omega
-
 def args : List (BitVec 32) := [
   0x00020537,0x00078637,0xa1060613,0x000776b7,0x58068693,0x00500713]
 def reduction : List (BitVec 32) := [
@@ -157,13 +146,10 @@ def enter : List (BitVec 32) := [
 shrincs_block rightBlock := symRun {} right 0x1000#64 17
 shrincs_block leftBlock := symRun {} left 0x1000#64 18
 shrincs_block enterBlock := symRun {} enter 0x1000#64 10
-
 abbrev cl := [Reg.x5,.x6,.x7,.x10,.x12,.x13,.x14,.x28]
-
 theorem root {v : VT} {tr : Tr} {i : Nat} (h : Fit tr v) (atV : VTAt s 0x20000 v i) :
     InMerkle v.val ∧ NodeAt s (0x20000+w (32*i)) v.val := by
   cases v <;> cases tr <;> simp only [Fit] at h <;> first | contradiction | exact ⟨h.1,atV.1⟩
-
 theorem right_run (hc : CodeAt im pc right) (hp : s.pc = pc)
     {nd : Node} (h : InMerkle nd) (input : NodeAt s 0x20060 nd) :
     ∃ t, Steps im s 17 29 t ∧ t.pc = pc+68 ∧ t.getReg .x6 = 0x19000 ∧
@@ -173,7 +159,6 @@ theorem right_run (hc : CodeAt im pc right) (hp : s.pc = pc)
     SymState.regsPreserved rfl s _,fun _ => rfl⟩
   rw [← reduce nd h,← input.1,← input.2.1]
   rfl
-
 theorem left_run (hc : CodeAt im pc left) (hp : s.pc = pc)
     {nd : Node} (h : InMerkle nd) (input : NodeAt s 0x20040 nd) :
     ∃ t, Steps im s 18 30 t ∧ t.pc = pc+72 ∧ t.getReg .x6 = 0x19800 ∧
@@ -183,11 +168,9 @@ theorem left_run (hc : CodeAt im pc left) (hp : s.pc = pc)
     SymState.regsPreserved rfl s _,fun _ => rfl⟩
   rw [← reduce nd h,← input.1,← input.2.1]
   rfl
-
 variable {top : Scheme.Top} {p : Parts} {sk : SecretKey} {msg : Message} {x : BitVec 256}
 def table := right ++ (fillCode ++ (left ++ fillCode))
 def code := table ++ enter
-
 theorem table_run (hc : CodeAt im pc table) (hp : s.pc = pc)
     (heap : PairAt s 0x20000 (htShape 3) top.pair) :
     ∃ t, Steps im s 1271 1295 t ∧ t.pc = pc+164 ∧ RegsPreserved cl s t ∧
@@ -222,7 +205,6 @@ theorem table_run (hc : CodeAt im pc table) (hp : s.pc = pc)
       exact (arrR lf (by omega)).trans valR
     · rw [show 0x19000+8*lf = 0x19800+8*(lf-256) by omega]
       exact (arrL (lf-256) (by omega)).trans valL
-
 theorem launch (hc : CodeAt im pc enter) (hp : s.pc = pc) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pc+120 ∧
       RegsPreserved [.x20,.x21,.x23,.x24,.x25,.x26] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
@@ -230,7 +212,6 @@ theorem launch (hc : CodeAt im pc enter) (hp : s.pc = pc) :
       t.getReg .x24 = 0x10040 ∧ t.getReg .x25 = 0x18100 ∧ t.getReg .x26 = 0x19000 := by
   exact ⟨_,symRun_reloc enterBlock rfl hc s hp trivial,bv_reloc_pc0 pc 120,
     SymState.regsPreserved rfl s _,fun _ => rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
-
 /-- Launch jumps over the advance, countdown and failure exit on trial zero. -/
 theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
     (r : Begin.First p s sk msg top x) :
@@ -254,5 +235,4 @@ theorem run (h : p.Fits) (hc : CodeAt p.image pc code) (hp : s.pc = pc)
   · unfold StrideRun.Holds
     rw [regs .x8 (by decide),regs .x9 (by decide),regs .x18 (by decide),regs .x19 (by decide)]
     exact r.salt
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.Strip

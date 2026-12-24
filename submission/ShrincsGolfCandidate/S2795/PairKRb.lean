@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKRa
 set_option debug.skipKernelTC true
 /-! # The steps of round 1 are right: all numerical facts of one load (`PairKRb.lean`) -/
@@ -30,7 +29,6 @@ theorem dm_eq (D : Dt1) (S : St) (T T8 : ℕ → ℕ → ℚ) (s H O : ℕ) : D.
   refine sum_congr rfl fun x _ => ?_
   rw [← sum_add_distrib, ← sum_add_distrib]
   exact sum_congr rfl fun z _ => by rw [List.map_cons, List.map_cons, List.map_nil, List.sum_cons, List.sum_cons, List.sum_nil]; ring
-
 /-! ### The checks of one load -/
 structure StOk (q : ℕ) (S : St) (L : Lc) (c : Ck) : Prop where
   A : stA q S c = true
@@ -74,8 +72,6 @@ noncomputable def mkD (S : St) (c : Ck) (V : ℕ → Tb4) : Dt1 where
   Y := tabQ c.Y S.eY
   u1 := (fU S.f1 : ℚ) / 2 ^ 19
   u2 := (fU S.f2 : ℚ) / 2 ^ 19
-  -- Preserve the reference weights without storing the old literal grids.
-  -- The two route proofs pass their own checked rates directly to Dt1.m.
   w := wR c.DS fun a b x z => ∑ e ∈ E14, P512G.t4 8 (P512G.uS (P512G.rA e)) a b x z
   w8 := wR c.D8 (P512G.t4 8 P512G.uS8)
   MO := tabQ c.o.MO (S.eO + 40)

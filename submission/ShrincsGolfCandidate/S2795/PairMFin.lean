@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairMSound
 set_option debug.skipKernelTC true
 /-! Soundness of the kernel program of step M: values, same leaf, one whole round. -/
@@ -9,20 +8,17 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add pack_succ pack_congr)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
-
 /-! ### Laws of the literals -/
 /-- Same-leaf law stored in `K2`; owner loads above 8 use slot 8. -/
 noncomputable def k2Q (K2 : List (List ℕ)) (a b x : ℕ) : ℚ := (k2s K2 (a + b) x (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
 /-- `TS[s][x][z - x]` bounds the two-leaf law, summed over the seven other leaves, for `(x, z)` and `(z, x)` together (once if `x = z`). -/
 def TSlit (q : ℕ) (L : List (List (List ℕ))) : Prop := ∃ TS, TSOK q TS ∧ ∀ a b x z, a + b ≤ q → x ≤ z → x + z ≤ a + b →
   ks7 TS a b x z + (if x < z then ks7 TS a b z x else 0) ≤ (tss L (a + b) x (z - x) (min (a + b) 8 - min a 8) : ℕ) / 2 ^ 40
-
 /-! ### Different leaves -/
 noncomputable def vN (q : ℕ) (z : MSc) (KT : List (List (List ℕ))) (f1 f2 : FamL) (W X : ℕ → ℕ → ℕ → ℕ) (s h x j : ℕ) : ℕ :=
   vv q W s h (x + j) * vv q W s h x * 2 ^ z.A + vv q X s h (x + j) * vv q X s h x * 2 ^ z.B +
     (pw (kU f1) (2 ^ 24) (s - x - x - j) * ctE q z.d1 KT f1 h x j * (pw (kO f1) (2 ^ 24) (q - s - h) * 2 ^ z.c1) +
      pw (kU f2) (2 ^ 24) (s - x - x - j) * ctE q z.d2 KT f2 h x j * (pw (kO f2) (2 ^ 24) (q - s - h) * 2 ^ z.c2))
-
 theorem ddV_eq (q : ℕ) (z : MSc) (KT TS : List (List (List ℕ))) (f1 f2 : FamL) (W X : ℕ → ℕ → ℕ → ℕ) (s h i : ℕ) :
     ddV q z KT TS f1 f2 W X s h i = ∑ x ∈ range (s + 1), ∑ j ∈ range (s + 1 - x - x), tss TS s x j i * vN q z KT f1 f2 W X s h x j := by
   have m : ∀ d f, mgV q d KT TS f s h i = ∑ x ∈ range (s + 1), ∑ j ∈ range (s + 1 - x - x), tss TS s x j i * pw (kU f) (2 ^ 24) (s - x - x - j) * ctE q d KT f h x j := fun d f => by
@@ -37,14 +33,12 @@ theorem ddV_eq (q : ℕ) (z : MSc) (KT TS : List (List (List ℕ))) (f1 f2 : Fam
   unfold vN
   generalize 2 ^ z.A = A, 2 ^ z.B = B, 2 ^ z.c1 = C, 2 ^ z.c2 = D
   ring
-
 theorem cMg_nn (KT : List (List (List ℕ))) (f : FamL) (g x u h : ℕ) : 0 ≤ cMg (k1N KT) (symF (famN f g)) x u h := by
   have u0 : 0 ≤ (symF (famN f g)).u := by unfold Fam.u symF famN; positivity
   refine sum_nonneg fun a _ => sum_nonneg fun b _ => mul_nonneg (by positivity) (sum_nonneg fun α _ => sum_nonneg fun β _ => ?_)
   refine mul_nonneg (mul_nonneg (mul_nonneg (k1N_nn _ _ _ _) (k1N_nn _ _ _ _)) ?_) ?_
   · simp only [symF, famN]; positivity
   · simp only [symF, famN]; positivity
-
 /-- One family. -/
 theorem fam_val {Q q d : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (hl : lowR q 65536 (cntr q 65536 KT) = true)
     (f : FamL) {g c T : ℕ} (hT : T + d = 48 + 2 * g + c) {h x j : ℕ} (hs : x + (x + j) + h ≤ q) (n o : ℕ) :
@@ -83,7 +77,6 @@ theorem fam_val {Q q d : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (L
   · have : (2 : ℚ) ^ T * 2 ^ d = 2 ^ 24 * 2 ^ 24 * 2 ^ (2 * g) * 2 ^ c := by rw [← pow_add, hT, pow_add, pow_add]; norm_num
     rw [mul_assoc _ ((2 : ℚ) ^ T), this]; ring
   · ring
-
 theorem diff_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT L : List (List (List ℕ))} (hK : KTchk Q KT = true) (hl : lowR q 65536 (cntr q 65536 KT) = true)
     {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ}
     (hL : ∀ a b x z, a + b ≤ q → x ≤ z → x + z ≤ a + b → ks7 TS a b x z + (if x < z then ks7 TS a b z x else 0) ≤
@@ -146,12 +139,10 @@ theorem diff_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT L : List (List (
   have m := mul_le_mul l (le x j (by omega)) (mul_nonneg (v0 x j (by omega)) (by positivity)) (Nat.cast_nonneg _)
   refine le_trans (le_of_eq ?_) m
   rw [pow_add]; ring
-
 /-! ### Same leaf, next table -/
 /-- Entry of the next table. -/
 noncomputable def nV (q c t : ℕ) (K2 : List (List ℕ)) (D : ℕ → ℕ → ℕ → ℕ) (X : ℕ → ℕ → ℕ → ℕ) (o b h : ℕ) : ℕ :=
   (D (o + b) h (min (o + b) 8 - o) + (∑ x ∈ range (o + b + 1), k2s K2 (o + b) x (min (o + b) 8 - o) * vv q X (o + b) h x) * 2 ^ c) / 2 ^ t + 1
-
 theorem mVV_ok {Q q c t : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {K2 : List (List ℕ)} {TS : List (List (List ℕ))} (hC : mtC Q K2 TS = true) {D : ℕ → ℕ → ℕ → ℕ}
     (hD : ∀ s h i, s + h ≤ q → D s h i < 2 ^ 253) {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (bV : ∀ c b h, c ≤ 8 → c + b + h ≤ q → X c b h < 2 ^ 64)
     {k : List (List (List ℕ)) → ℕ}
@@ -199,7 +190,6 @@ theorem mVV_ok {Q q c t : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {K2 : List (List �
     refine rl_congr (by omega) fun h _ => ?_
     refine (nth_map 0 _ (by omega)).trans ?_
     rw [Nat.add_sub_cancel_left]
-
 /-- The whole value of step M is below the next table. -/
 theorem m_val {q c t : ℕ} {K2 : List (List ℕ)} {D : ℕ → ℕ → ℕ → ℕ} {V V' : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) (hV' : Rep q V' (nV q c t K2 D X))
     {TS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} {K1 : ℕ → ℕ → ℕ → ℚ} {Ws : List Tab} {fs : List Fam} {T eV e' : ℕ} (hT : T = eV + c) (he : 40 + T = e' + t) {a b h : ℕ} (hs : a + b + h ≤ q)
@@ -230,7 +220,6 @@ theorem m_val {q c t : ℕ} {K2 : List (List ℕ)} {D : ℕ → ℕ → ℕ → 
   rw [← hi, hT, pow_add, pow_add]
   have : (2 : ℚ) ^ 40 ≠ 0 := by positivity
   field_simp
-
 /-! ### One whole round -/
 /-- Checks of the input tables: shape, 64 bits, and `W`, `X` increasing in both directions. -/
 noncomputable def mIn (q : ℕ) (W X V O : List (List (List ℕ))) : Bool :=
@@ -242,7 +231,6 @@ noncomputable def mR (q : ℕ) (z : MSc) (cV tV cO tO : ℕ) (KT TS : List (List
   fn3 KT fun KT => fn2 (cntr q 65536 KT) fun P1 => cond (lowR q 65536 P1) (
   fn3 TS fun TS => fn2 K2 fun K2 => fn2 (binL q) fun bins =>
   mDD q z bins P1 TS f1 f2 W X fun D => mVV q cV tV bins K2 D V fun V => mVV q cO tO bins K2 D O fun O => k V O) 0) 0
-
 theorem d0_sym {q : ℕ} {I : Type} [Fintype I] [DecidableEq I] {K1 : ℕ → ℕ → ℕ → ℚ} (k0 : ∀ a b x, 0 ≤ K1 a b x) {Ws : List Tab} {f1 f2 : Fam} (h1 : f1.Ok q) (h2 : f2.Ok q)
     {Φ : (I → Owner) → Owner → Owner → ℚ} (d : D0OK q Φ (d0B K1 Ws [f1, f2])) : D0OK q Φ (d0B K1 Ws [symF f1, symF f2]) := fun p t t' ht => by
   refine (d p t t' ht).trans ?_
@@ -251,9 +239,7 @@ theorem d0_sym {q : ℕ} {I : Type} [Fintype I] [DecidableEq I] {K1 : ℕ → �
   have F : ∀ f : Fam, f.Ok q → ∀ a b a' b' n C, mrg K1 f a b a' b' * f.v ^ n * f.u ^ C ≤ mrg K1 (symF f) a b a' b' * (symF f).v ^ n * (symF f).u ^ C :=
     fun f ok a b a' b' n C => mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mrg_symF k0 ok.e00.le _ _ _ _) (pow_nonneg ok.v0 _)) (pow_nonneg ok.u0 _)
   exact add_le_add le_rfl (add_le_add (F f1 h1 _ _ _ _ _ _) (add_le_add (F f2 h2 _ _ _ _ _ _) le_rfl))
-
 theorem symF_ok {q : ℕ} {f : Fam} (ok : f.Ok q) : (symF f).Ok q := ⟨fun x y h => le_max_of_le_left (ok.E0 x y h), ok.be0, ok.e10, ok.e00⟩
-
 /-- **The kernel program of step M is sound** for every load `q ≤ 28`. Open: the laws of the local literals and the bounds after the round. -/
 theorem mR_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT TS : List (List (List ℕ))} {K2 : List (List ℕ)} (hK : KTchk Q KT = true) (hC : mtC Q K2 TS = true)
     (l2 : K2OKm q (k2Q K2)) (lS : TSlit q TS) {z : MSc} {cV tV cO tO : ℕ} {f1 f2 : FamL} (p1 : 0 < f1.e0) (p2 : 0 < f2.e0) {W X V O : List (List (List ℕ))}

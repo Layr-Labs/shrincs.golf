@@ -1,10 +1,3 @@
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Link the clipped signer offer and preserve its static table frame.
--- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Select the relocated upper and lower book pointer words together. Relink three book pointers together.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.FreshRows

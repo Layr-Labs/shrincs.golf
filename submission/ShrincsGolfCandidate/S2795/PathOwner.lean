@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathLawC
 set_option debug.skipKernelTC true
 /-! # Rounds 0 and 1 in terms of owners, and the start (`PathOwner.lean`) -/
@@ -7,18 +6,15 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_congr)
-
 section
 variable {I : Type} [Fintype I] [DecidableEq I]
 /-- Signatures whose owner agrees with `t` modulo `k`. -/
 def cm (k : ℕ) (p : I → ℕ) (t : ℕ) : Finset I := univ.filter fun i => p i % k = t % k
 /-- Owner of the next round. -/
 def nx (o : ℕ) (x : L16) : ℕ := (o * 16 + x.val) % 512
-
 theorem hs_split {G L : Finset I} (h : G ⊆ L) (P : Finset L16) (r : I → L16) : hs L P r = hs G P r + hs (L \ G) P r := by
   unfold hs
   rw [← card_union_of_disjoint (disjoint_filter_filter disjoint_sdiff), ← filter_union, union_sdiff_of_subset h]
-
 /-- **Next state**: sizes of the next owner, group and low-bit class; `g`, `c`: group and class now; `g'`, `c'`: next. -/
 theorem state_next {mo g c g' c' : ℕ} (hgc : c ∣ g) (n : ∀ (o t : ℕ) (x l : L16), (nx o x % 512 = nx t l % 512 ↔ o % g = t % g ∧ x = l) ∧
     (nx o x % g' = nx t l % g' ↔ o % c = t % c ∧ x = l) ∧ (nx o x % c' = nx t l % c' ↔ x ∈ ({l} ∪ Ex mo l : Finset L16)))
@@ -36,7 +32,6 @@ theorem state_next {mo g c g' c' : ℕ} (hgc : c ∣ g) (n : ∀ (o t : ℕ) (x 
   · have e : (cm c' (fun i => nx (p i) (r i)) (nx t l)).card = hs univ ({l} ∪ Ex mo l) r := by
       unfold hs; congr 1; ext i; simp only [cm, mem_filter, mem_univ, true_and]; exact (n (p i) t (r i) l).2.2
     rw [e, hs_split (subset_univ (cm c p t)), ← compl_eq_univ_sdiff, hs_split sub, hs_leaf (not_Ex mo l), hs_leaf (not_Ex mo l)]; ring
-
 /-- Round 1 (group `% 32`, class `% 4`) to round 2 (`% 64`, `% 8`). -/
 theorem state1 (p : I → ℕ) (t : ℕ) (r : I → L16) (l : L16) :
     (cm 512 (fun i => nx (p i) (r i)) (nx t l)).card = hs (cm 32 p t) {l} r ∧
@@ -51,7 +46,6 @@ theorem state0 (p : I → ℕ) (t : ℕ) (r : I → L16) (l : L16) :
     (cm 4 (fun i => nx (p i) (r i)) (nx t l)).card = hs (cm 32 p t) {l} r + hs (cm 2 p t \ cm 32 p t) {l} r +
       (hs (cm 32 p t) (Ex 4 l) r + hs (cm 2 p t \ cm 32 p t) (Ex 4 l) r + hs (cm 2 p t)ᶜ ({l} ∪ Ex 4 l) r) := state_next (mo := 4) (g := 32) (c := 2) (g' := 32) (c' := 4) (by norm_num)
   (fun o t x l => ⟨by rw [nx, nx, Nat.mod_mod, Nat.mod_mod]; exact (next0 o t x l).1, (next0 o t x l).2⟩) p t r l
-
 theorem start_gen {U : ℕ} [NeZero U] (a b : ℕ) (t : Fin U) (F : ℕ → ℕ → ℚ)
     (ha : (univ.filter fun o : Fin U => o.val % 32 = t.val % 32).card = a) (hb : (univ.filter fun o : Fin U => o.val % 2 = t.val % 2 ∧ o.val % 32 ≠ t.val % 32).card = b) :
     umean (I → Fin U) (fun p => F (cm 32 (fun i => (p i).val) t.val).card (cm 2 (fun i => (p i).val) t.val \ cm 32 (fun i => (p i).val) t.val).card) =

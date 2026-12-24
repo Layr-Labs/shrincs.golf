@@ -1,9 +1,6 @@
--- Modified 2026-12-18 by Kasimir for paired history and actual rank decisions.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.J4Cert
 import ShrincsGolfCandidate.Match.J4Early
 set_option debug.skipKernelTC true
-
 /-! The survival term includes the guess floor on each digest tape. -/
 namespace ShrincsGolfCandidate.J4
 open OracleComp.EvalDist Bgs4.Ext2899.R97
@@ -11,13 +8,11 @@ open S2769 S2769.Red
 local notation "cE" => PkE.circuitCharge
 local notation "covL" => J3.rowCovered
 open scoped ENNReal
-
 theorem cE_lt_one : cE < 1 := by
   have h : Match2769.c < 1 := by decide +kernel
   change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) < 1
   rw [← ENNReal.ofReal_one]
   exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (by exact_mod_cast h)
-
 /-- Bernoulli's inequality in `ℝ≥0∞`: `1 - (1 - x)^Q ≤ Q * x`. -/
 theorem one_sub_pow_le_mul (x : ℝ≥0∞) (Q : ℕ) : 1 - (1 - x) ^ Q ≤ (Q : ℝ≥0∞) * x := by
   have h1 : ∀ n : ℕ, 1 ≤ (1 - x) ^ n + (n : ℝ≥0∞) * x := by
@@ -39,12 +34,8 @@ theorem one_sub_pow_le_mul (x : ℝ≥0∞) (Q : ℕ) : 1 - (1 - x) ^ Q ≤ (Q :
             _ ≤ ((n + 1 : ℕ) : ℝ≥0∞) * x := mul_le_mul' (by exact_mod_cast Nat.succ_pos n) hx
         exact hnx.trans le_add_self
   exact tsub_le_iff_left.2 (h1 Q)
-
-
 noncomputable def survival (P : Params) (Q : ℕ) (t : List PairedVerify.Item) : ℝ≥0∞ :=
   PkE.nS * (Q : ℝ≥0∞) + (1 - (1 - (max cE (Ycov P covL t) - PkE.nS)) ^ Q)
-
 noncomputable def tapeMean (Q cap : ℕ) (P : Params) :=
   expectedValue (sampleList P.dist (ShrincsGolf.LIFETIME + cap)) (survival P Q)
-
 end ShrincsGolfCandidate.J4

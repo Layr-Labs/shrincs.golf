@@ -1,17 +1,9 @@
 import ShrincsGolfCandidate.Match.PairedProg
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Paired digest and HT0 carried word.
--- Adapted from BudSearch, BudGen and HtSignStep at public PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974). Lower-layer and prefix caching logic retained.
 import ShrincsGolfCandidate.Match.Paired2753
 import ShrincsGolfCandidate.Match.BudGen
-
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 set_option debug.skipKernelTC true
-
 /-! # Signer retry controller
-
 The first trial enters directly at the public hash. A miss returns to the
 stride advance and fuel test. The back edge depends only on remaining
 fuel. Only a completed attempt can increase the rejection count. -/
@@ -25,23 +17,18 @@ open ShrincsGolfCandidate.S54 (seedOf)
 open Ntt.Pass (w)
 open Starts (Parts)
 open StrideRun
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
-
 def count : List (BitVec 32) := [0xfffa0a13#32,0x000a1863#32]
 def code := advanceCode ++ (count ++ (Release.fail ++ trialCode))
 shrincs_block counter := symRun {} count 0x1000#64 2
-
 def Done (im : Image) (t : MachineState) (o : Option Sig) : Prop :=
   fetch im t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
   t.getReg .x10 = (if o.isSome then 0#64 else 1#64) ∧
   ∀ sig, o = some sig → readBuffer t 80 S_BYTES = sig
-
 variable {im : Image} {p : Parts} {pc : Word} {s t : MachineState}
     {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x : BitVec 256}
     {fuel i j : Nat} {cache : PrefixCache}
-
 theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
     (n : Nat) (hn : n < M_FTS) (x20 : s.getReg .x20 = w (n+1)) :
     ∃ t, Steps im s 2 2 t ∧ t.pc = (if n = 0 then pc+8 else pc+20) ∧
@@ -57,9 +44,7 @@ theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
   split
   · exact bv_reloc_pc0 pc 8
   · exact bv_reloc_pc0 pc 20
-
 def target (top : Scheme.Top) (lf : Nat) := (authTopStrip (topSib top lf)).2
-
 /-- Stable across the register-only countdown. The two words of the salt
 and the two words of the step live in x8, x9, x18 and x19. -/
 structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
@@ -79,7 +64,6 @@ structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
   lower : s.getReg .x24 = 0x10040
   short : s.getReg .x25 = 0x18100
   table : s.getReg .x26 = 0x19000
-
 theorem same_bans (mem : ∀ a, t.getMem a = s.getMem a) (h : Retry.PrefixAt s j cache) :
     Retry.PrefixAt t j cache := by
   have eq (a : Nat) : Retry.cell t a = Retry.cell s a := mem _
@@ -109,16 +93,13 @@ theorem same_bans (mem : ∀ a, t.getMem a = s.getMem a) (h : Retry.PrefixAt s j
         ⟨(a.digit c hc).1,(eq _).trans (a.digit c hc).2⟩⟩,ih b⟩
       exact Release.pair (a := Retry.heap l xs.length) (b := Retry.heap l xs.length)
         (s := s) (by omega) (fun _ _ => mem _) a.pair
-
 def Head (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) (s : MachineState) : Prop :=
   if fuel = 0 then Done p.image s none
   else s.pc = pc+80 ∧ Live p s sk msg top x fuel i j cache
-
 /-- The extra instructions load the failure status and halt service only
 after the very last trial. -/
 def back (fuel : Nat) := if fuel = 0 then 19 else 17
-
 theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_FTS)
     (a : Live p s sk msg top x (fuel+1) i j cache) :
     ∃ k t, k ≤ back fuel ∧ Steps p.image s k k t ∧ Head p pc sk msg top x fuel (i+1) j cache t := by
@@ -150,7 +131,6 @@ theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_F
     unfold Holds
     rw [rv .x8 (by decide),rv .x9 (by decide),rv .x18 (by decide),rv .x19 (by decide)]
     exact salt
-
 /-- The state after HASH, including the complete before-state for
 transporting cached data across the three packet stores. -/
 structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
@@ -165,7 +145,6 @@ structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top :
   suffixAt : Suffix t msg
   regs : RegsPreserved [.x5,.x6,.x10,.x11,.x12] s t
   mem : MemEqOutside trialWrites s t
-
 def Miss (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache s t ans},
     ReadAt p pc sk msg top x fuel i j cache s t ans →
@@ -174,16 +153,13 @@ def Miss (p : Parts) (pc : Word) : Prop :=
       | some gd => cache.banned gd.pos = true) →
     ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc ∧
       Live p u sk msg top x (fuel+1) i j cache
-
 /-- Every saved point can later be opened. Reading 129 bits from the
 cache alone would not ensure the high digit fits radix 135. -/
 def CacheRange (cache : Sparse.Cache) : Prop :=
   ∀ lf c k, InChain (Sparse.read (cache.getD lf []) c k)
-
 namespace Range
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S2795.Scheme (seqM)
-
 theorem walk (r : Row) (a : Address) (v : Table) (c n st : Nat) (x : Node) (hx : InChain x) :
     PathInv (fun f => ∀ j, InChain (f j)) (r.walkM a v c n st x) := by
   induction n generalizing st x with
@@ -203,7 +179,6 @@ theorem walk (r : Row) (a : Address) (v : Table) (c n st : Nat) (x : Node) (hx :
     split
     · exact hx
     · exact ok j
-
 theorem table (r : Row) (a : Address) (l lf : Nat) (co : List Nat) (n : Nat) :
     PathInv (fun v => ∀ c k, InChain (v c k)) (r.runM a r.top (startOf l co lf) n) := by
   induction n with
@@ -222,15 +197,12 @@ theorem table (r : Row) (a : Address) (l lf : Nat) (co : List Nat) (n : Nat) :
     by_cases e : c = n
     · subst c; rw [Function.update_self]; exact ht k
     · rw [Function.update_of_ne e]; exact hv c k
-
 theorem getD {α : Type} {P : α → Prop} {d : α} (hd : P d)
     {xs : List α} (h : ∀ a ∈ xs, P a) (n : Nat) : P (xs.getD n d) := by
   by_cases hn : n < xs.length
   · rw [List.getD_eq_getElem _ _ hn]; exact h _ (List.getElem_mem _)
   · rw [List.getD_eq_default _ _ (by omega)]; exact hd
-
 def Valid (slots : Active) : Prop := ∀ c k, InChain (Sparse.read slots c k)
-
 theorem active (l tree lf : Nat) (co : List Nat) (save : Bool) :
     PathInv (fun y => Valid y.2) (PairedVerify.NewRow.htLeafM l tree lf co save) := by
   unfold PairedVerify.NewRow.htLeafM
@@ -243,7 +215,6 @@ theorem active (l tree lf : Nat) (co : List Nat) (save : Bool) :
   · simp
   · simp only [if_true,PairedVerify.NewRow.saved,List.forall_mem_map]
     exact fun i _ j _ => hv i j
-
 theorem each {α : Type} (f : Nat → OracleComp HashSpec α) (P : α → Prop)
     (ok : ∀ i, PathInv P (f i)) (n i : Nat) :
     PathInv (fun ys => ∀ y ∈ ys, P y) (seqM f n i) := by
@@ -255,18 +226,14 @@ theorem each {α : Type} (f : Nat → OracleComp HashSpec α) (P : α → Prop)
     rcases List.mem_cons.mp hz with rfl | m
     · exact hy
     · exact rest z m
-
 abbrev Leaf := List Node × Sparse.Slots
-
 /-- Keep the oracle computation abstract during specialization to the
 concrete numbers of chains and leaves. -/
 structure Safe {α : Type} (P : α → Prop) (oa : OracleComp HashSpec α) : Prop where
   inv : PathInv P oa
-
 theorem activeSafe (l tree lf : Nat) (co : List Nat) (save : Bool) :
     Safe (fun y => Valid y.2) (PairedVerify.NewRow.htLeafM l tree lf co save) :=
   ⟨active l tree lf co save⟩
-
 theorem leaves (coeff : OracleComp HashSpec (List Nat)) (n : Nat)
     (f : List Nat → Nat → OracleComp HashSpec Leaf)
     (ok : ∀ co i, Safe (fun y => Valid y.2) (f co i)) :
@@ -274,7 +241,6 @@ theorem leaves (coeff : OracleComp HashSpec (List Nat)) (n : Nat)
   constructor
   refine PathInv.bind (Out.all coeff) fun co _ => ?_
   exact each (f co) (fun y => Valid y.2) (fun i => (ok co i).inv) n 0
-
 theorem collect (lv : OracleComp HashSpec (List Leaf))
     (search : List Leaf → OracleComp HashSpec (Option (VT × VT)))
     (gen : Safe (fun ys => ∀ y ∈ ys, Valid y.2) lv)
@@ -287,14 +253,12 @@ theorem collect (lv : OracleComp HashSpec (List Leaf))
   · intro c k
     simpa [Sparse.read] using (show InChain 0 from by decide)
   · exact List.forall_mem_map.mpr hs
-
 theorem cache_range {seed : BitVec 128} {z : TreeOut × Sparse.Cache}
     (out : Out (Sparse.treeM searchP seed) z) : CacheRange z.2 :=
   collect (Sparse.leavesM seed) (fun ys =>
       searchP (htCtx 3 0 (ys.map Prod.fst)) (htShape 3) (htHeight 3))
     (leaves (coefsM seed 3 0) (htN 3) (fun co lf => Sparse.leafM lf co)
       (fun co lf => activeSafe 3 0 lf co true)) out
-
 /-- A fresh lower tree flattens the saved traces. A hit recreates one
 trace. Both paths give the same bound, independently of the search. -/
 theorem flatten {ys : List Leaf} (h : ∀ y ∈ ys, Valid y.2) : Valid (ys.flatMap Prod.snd) := by
@@ -308,7 +272,6 @@ theorem flatten {ys : List Leaf} (h : ∀ y ∈ ys, Valid y.2) : Valid (ys.flatM
   obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp hx
   have good := h y hy i j
   rwa [Sparse.read,List.getD_eq_getElem _ _ hi,List.getD_eq_getElem _ _ hj] at good
-
 theorem lowerLeaves (seed : BitVec 128) (l tree lf : Nat) :
     PathInv (fun y => Valid y.2) (PairedVerify.NewRow.htLeavesM seed l tree (some lf)) := by
   unfold PairedVerify.NewRow.htLeavesM
@@ -316,13 +279,11 @@ theorem lowerLeaves (seed : BitVec 128) (l tree lf : Nat) :
   refine PathInv.bind (each _ (fun y : Leaf => Valid y.2)
     (fun i => active l tree i co (some lf == some i)) _ _) fun ys ok => ?_
   exact flatten ok
-
 theorem lowerTree (U : WordFn) (seed : BitVec 128) (l tree lf tr parent cr : Nat) :
     PathInv (fun y => Valid y.active) (pairedTreeU U seed l tree lf tr parent cr) := by
   unfold pairedTreeU
   refine PathInv.bind (lowerLeaves seed l tree lf) fun lv ok => ?_
   exact PathInv.bind (Out.all _) fun _ _ => ok
-
 theorem selected (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node)
     (cache : PrefixCache) :
     PathInv (fun y => ∀ w a c, y = some (w,a,c) → Valid a) (pairedTreeS U seed p l up cache) := by
@@ -339,21 +300,17 @@ theorem selected (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : No
     · intro w a c eq
       cases eq
       exact ok
-
 def Opened (l : Nat) (o : LayerOut) : Prop :=
   o.chains.length = htL l ∧ ∀ x ∈ o.chains, InChain x
-
 theorem opened (p : HTPos) (l : Nat) (w : Selected) (a : Active) (ds : List Nat)
     (h : Valid a) : Opened l (PairedVerify.NewRow.openLayer p l w a ds) := by
   simp only [Opened,PairedVerify.NewRow.openLayer,List.length_map,List.length_range,List.forall_mem_map,true_and]
   exact fun i _ => h i _
-
 theorem lower {U : WordFn} {seed : BitVec 128} {p : HTPos} {l : Nat} {up : Node}
     {cache c : PrefixCache} {w : Selected} {a : Active}
     (out : Out (pairedTreeS U seed p l up cache) (some (w,a,c))) (ds : List Nat) :
     Opened l (PairedVerify.NewRow.openLayer p l w a ds) :=
   opened _ _ _ _ _ (out _ (selected U seed p l up cache) w a c rfl)
-
 theorem top_open {seed : BitVec 128} {t : Scheme.Top} {p : HTPos} {ds : List Nat} {o : LayerOut}
     (range : CacheRange t.cache) (out : Out (signTopM seed t p ds) o) : Opened 3 o := by
   apply out (Opened 3)
@@ -361,9 +318,7 @@ theorem top_open {seed : BitVec 128} {t : Scheme.Top} {p : HTPos} {ds : List Nat
   change Opened 3 _
   simp only [Opened,List.length_map,List.length_range,List.forall_mem_map,true_and]
   exact fun i _ => range _ i _
-
 end Range
-
 def Attempt (p : Parts) (pc : Word) : Prop :=
   ∀ {sk msg top x fuel i j cache s t ans} {gd : PairedVerify.Item},
     CacheRange top.cache → ReadAt p pc sk msg top x fuel i j cache s t ans →
@@ -375,12 +330,10 @@ def Attempt (p : Parts) (pc : Word) : Prop :=
           | .inl cache' =>
             if j+1 > REJ_CAP then Done p.image u none
             else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
-
 /-- 138 for HASH, 73 for the shared decoder, 22 for the call and
 tests, and 17 for advance and countdown. Reserve the exit pair once. -/
 def budget (fuel j : Nat) :=
   fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
-
 theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
     138 + 95 + back fuel + budget fuel j = budget (fuel+1) j ∧
     SG_TRY + budget fuel (j+1) = budget fuel j := by
@@ -389,17 +342,13 @@ theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
   unfold SFit.trial back
   rw [if_neg (show fuel+1 ≠ 0 by omega)]
   split <;> omega
-
 def Post (im : Image) (k : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) :=
   Done im t o ∧ c.cycles ≤ k
-
 abbrev loop (sk : SecretKey) (msg : Message) (top : Scheme.Top) (x : BitVec 256) :=
   pairedLoop searchP (againU fullUP) (skSeedOf sk) msg top (saltSeed x)
-
 section
 variable (hc : CodeAt p.image pc code)
 include hc
-
 theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
     (live : Live p s sk msg top x (fuel+1) i j cache)
     (ih : ∀ t, Head p pc sk msg top x fuel (i+1) j cache t →
@@ -411,10 +360,8 @@ theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
   refine (SimRun.steps_then step (ih t head)).conseq (Nat.add_le_add_right hk _) ?_
   rintro u o c ⟨c',⟨done,cap⟩,_,rfl⟩ _
   exact ⟨done,Nat.add_le_add hk cap⟩
-
 variable (miss : Miss p pc) (attempt : Attempt p pc)
 include miss attempt
-
 /-- Only admission spends an attempt. In particular a banned or malformed
 last digest still performs its HASH and takes the fuel-exhaustion exit. -/
 theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j ≤ REJ_CAP)
@@ -484,6 +431,5 @@ theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j �
           refine tail.conseq le_rfl ?_
           rintro _ _ _ ⟨done,limit⟩ _
           exact ⟨done,by simp only [ExecCost.add]; omega⟩
-
 end
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop

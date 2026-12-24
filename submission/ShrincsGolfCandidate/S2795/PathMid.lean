@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathStart
 import ShrincsGolfCandidate.S2795.PathMidK
 import ShrincsGolfCandidate.S2795.PairSound
@@ -6,7 +5,6 @@ import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairLastNum
 set_option debug.skipKernelTC true
 /-! # From the last round to the start sums, with checkpoints (`PathMid.lean`)
-
 `At2 j V`: the literal `V` is the program's table after `j` middle rounds. `At1 V`: the same after round 1, with its meaning. `fin_ok`: the start sums bound the model. -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
@@ -18,7 +16,6 @@ open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_congr)
 open P512 (binL init)
 open P512S (rl rl_congr force3_eq at3 slot slot_pack itU Rep Shape MassK Row8 LawOK kd iterK iterK_eq rdP Bd rounds_ok mN mass_itU kchk_ok tchk_ok Tchk Mchk init_rep scQ scQ_ok law_ok)
-
 /-! ### The last round -/
 /-- Score of the last round by owner load. -/
 noncomputable def ls (a : ℕ) : ℕ := nth 0 [0, 18, 6, 4, 3, 2, 2, 2] a
@@ -53,7 +50,6 @@ structure MOK (μ : Mo2) : Prop where
   m1 : 2 ^ (4 * 28 + 33) * (2 * mN (50 + μ.p) μ.E 12 + (50 + μ.p)) + 2 ^ (4 * 28 + 32) < 2 ^ μ.W
   m0 : 2 * (2 * mN (50 + μ.p) μ.E 12 + (50 + μ.p)) + (50 + μ.p) < 2 ^ μ.W - 1
   w0 : 108 ≤ μ.W0
-
 section
 open P512S (Owner clA sA)
 open P512L
@@ -94,8 +90,6 @@ theorem last_of {E W : ℕ} {T : List ℕ} {L : ℕ → ℚ} {lu : List ℕ} {d 
   · rw [min_eq_right c, ls8 c, Nat.zero_min, h8]
     push_cast
     exact mul_le_of_le_one_left (by positivity) (h1 a)
-
-
 /-! ### Middle rounds -/
 variable {μ : Mo2} {q : ℕ}
 /-- The recursion after `j` middle rounds. -/
@@ -103,7 +97,6 @@ noncomputable def itM (μ : Mo2) (q j : ℕ) : ℕ → ℕ → ℕ → ℕ → �
 def At2 (μ : Mo2) (q j : ℕ) (V : List (List (List ℕ))) : Prop := Rep q V fun c b h => pack μ.W0 (50 + μ.p) (itM μ q j c b h)
 theorem sh_mono {q' : ℕ} {K : List (List (List ℕ))} {k : ℕ → ℕ → ℕ → ℕ} (h : Shape q' K k) (hq : q ≤ q') : Shape q K k := fun s hs => h s (hs.trans hq)
 theorem ms_mono {q' D : ℕ} {w : ℕ → ℕ → ℕ → ℕ → ℕ} (h : MassK q' D w) (hq : q ≤ q') : MassK q D w := fun s c hs => h s c (hs.trans hq)
-
 theorem at2_0 (H : MOK μ) : At2 μ q 0 (init q μ.T) := fun c hc hcq => by
   rw [init_rep q μ.T c hc hcq]
   exact rl_congr rfl fun b _ => rl_congr rfl fun h _ => (tchk_ok H.tc c).1
@@ -127,7 +120,6 @@ theorem mid_lit (H : MOK μ) (hq : q ≤ 28) {j n i : ℕ} (hi : j + n = i) (hj 
   obtain ⟨V', a, b⟩ := mid_ok H hq hj hV
   rw [b] at h
   rwa [eq3_ok (bN_ok h)] at a
-
 /-! ### To wider slots, scores downwards -/
 noncomputable def cv (W W0 q n : ℕ) (V : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : ℕ := force (Nat.sub (Nat.pow 2 W0) 1) fun M =>
   force3 (tb (c9 q) fun c => tb (Nat.succ (Nat.sub q c)) fun b => tb (Nat.succ (Nat.sub (Nat.sub q c) b)) fun h => conv W W0 M n (nth 0 (nth [] (nth [] V c) b) h)) k
@@ -170,7 +162,6 @@ theorem cv_ok (H : MOK μ) (hq : q ≤ 28) {V : List (List (List ℕ))} (hV : At
   have e : ∀ i, U2G μ q c b h i = itM μ q 12 c b h i := fun i => if_pos (by omega)
   simp only [e] at m
   refine (conv_eq fun i hi => lt_of_le_of_lt ((single_le_sum (fun _ _ => Nat.zero_le _) (mem_range.mpr hi)).trans m) big).trans (pkD_congr fun i _ => (e i).symm)
-
 /-! ### Rounds 1 and 0 -/
 /-- `V` is the table after round 1. -/
 def At1 (μ : Mo2) (q : ℕ) (V : List (List (List ℕ))) : Prop := ∃ U : ℕ → ℕ → ℕ → ℕ → ℕ, RepE q V (fun c b h => pkD μ.W (50 + μ.p) (U c b h)) ∧ (∀ c b h, ∑ i ∈ range (50 + μ.p), U c b h i ≤ 2 * mN (50 + μ.p) μ.E 12 + (50 + μ.p)) ∧
@@ -204,7 +195,6 @@ theorem r1_lit (H : MOK μ) (hq : q ≤ 28) {V C P N : List (List (List ℕ))} (
   obtain ⟨V', a, b⟩ := r1_ok H hq hV
   rw [← hO.1, ← hO.2, b] at h
   rwa [eq3_ok (bN_ok h)] at a
-
 /-- Result of round 0: the start sums bound the model. -/
 def Goal0 (μ : Mo2) (q : ℕ) (R : List (List (List ℕ))) : Prop := ∀ {ng g n2 n3 lo cn : ℕ}, NG ng n2 n3 → g = 1 ∨ g = 2 → lo + cn ≤ 50 + μ.p → ∀ {P : ℕ → Prop}, (∀ z, P z → 50 + μ.p - lo - cn ≤ min z 50 ∧ min z 50 < 50 + μ.p - lo) →
   ∀ {I : Type} [Fintype I] [DecidableEq I], Fintype.card I = q → MB I ls μ.L scQ (μ.p + 1) 12 ng g P ((fin μ.W q (g - 1) n2 n3 lo cn R : ℕ) / ((ng : ℚ) ^ q * 2 ^ μ.E))

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Flow
 set_option debug.skipKernelTC true
 set_option Elab.async false
@@ -13,8 +12,6 @@ def six (c : UInt8) : Nat :=
   if 97 ≤ v && v ≤ 122 then v-71 else
   if 48 ≤ v && v ≤ 57 then v+4 else
   if v == 43 then 62 else 63
-
--- Commas never occur in the alphabet. Empty strings denote empty rows.
 def integers (s : String) : Expr := Id.run do
   let mut terms := #[]
   let mut n := 0
@@ -29,17 +26,14 @@ def integers (s : String) : Expr := Id.run do
       bits := bits+6
   if bits != 0 then terms := terms.push (mkRawNatLit (n >>> (bits % 8)))
   return mkListLit (mkConst `Nat) terms.toList
-
 elab "digits6 " s:str : term => return integers s.getString
 elab "rows6 " s:str : term => do
   let ty := mkApp (mkConst ``List [.zero]) (mkConst `Nat)
   return mkListLit ty ((s.getString.splitOn ";").map integers)
-
 /-- Store the length separately so high zeroes survive unpacking. -/
 def row64 (n : Nat) : Nat → List Nat :=
   Nat.rec (motive := fun _ => Nat → List Nat) (fun _ => [])
     (fun _ tail x => Nat.land x 18446744073709551615 :: tail (Nat.shiftRight x 64)) n
-
 /-- Propose the same nested list with one literal per short row. Keep the
 original expression for any row that does not fit the slot width. -/
 def rows64 (grid : List Rows) : Expr :=
@@ -52,7 +46,6 @@ def rows64 (grid : List Rows) : Expr :=
       mkApp2 (mkConst ``row64) (mkRawNatLit r.length) (mkRawNatLit x)
   ShareCommon.shareCommon' (mkListLit (L (L word)) (grid.map fun m =>
     mkListLit (L word) (m.map encode)))
-
 /-- The round-one generators also need the executable version of these rows. -/
 def emit64 (key : Name) (grid : List Rows) : Elab.Command.CommandElabM Unit := do
   let name := (← getCurrNamespace) ++ key

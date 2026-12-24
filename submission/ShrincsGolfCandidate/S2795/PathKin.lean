@@ -1,9 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathLawK
 import ShrincsGolfCandidate.S2795.PathOC
 set_option debug.skipKernelTC true
 /-! # The local tables of rounds 0 and 1 (`PathKin.lean`)
-
 `kin1_ok`, `kin0_ok`: shape, total and law of the program's tables. Round 0 has row 0 for one first owner per group and row 1 for two. -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
@@ -15,24 +13,20 @@ open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_congr pack_mul)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_congr umean_mul_right umean_nonneg umean_sum)
 open P512 (dt tk ones)
 open P512S (rl rl_congr at3 cdv le_cdv slot slot_pack pack_slot sc8 sum_cdv)
-
 /-- Shape, total and range of a local table `w s c x e d` (row `c`, hits `x`, hits `e` in `Ex`, score `d`). -/
 structure KOK (W q : ℕ) (m : ℕ → ℕ) (K : List (List (List (List ℕ)))) (w : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ) : Prop where
   sh : KSh q m K fun s c x e => pkD W 16 (w s c x e)
   mass : ∀ s ≤ q, ∀ c < m s, ∑ x ∈ range (s + 1), ∑ e ∈ range (s - x + 1), ∑ d ∈ range 16, w s c x e d ≤ 16 ^ s * 2 ^ 33
   top : ∀ s c x e d, 15 < d → w s c x e d = 0
-
 theorem pack_addF (W n : ℕ) (f g : ℕ → ℕ) : pack W n f + pack W n g = pack W n fun j => f j + g j := by
   unfold pack; rw [← sum_add_distrib]; exact sum_congr rfl fun _ _ => by ring
 theorem pack_sumF (W n k : ℕ) (f : ℕ → ℕ → ℕ) : ∑ a ∈ range k, pack W n (f a) = pack W n fun j => ∑ a ∈ range k, f a j := by
   unfold pack; rw [sum_comm]; exact sum_congr rfl fun _ _ => by rw [sum_mul]
 theorem pack_mulF (W n c : ℕ) (f : ℕ → ℕ) : pack W n f * c = pack W n fun j => f j * c := by
   unfold pack; rw [sum_mul]; exact sum_congr rfl fun _ _ => by ring
-
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Om : Type} [Fintype Om] [Nonempty Om] {dg : Om → Fin 4 → ℕ} {cp : Fin 4 → ℕ} {N m mo W q Pw : ℕ} {nm : ℕ → ℕ → ℕ → ℕ}
-
 theorem lwU_top {sc : ℚ → ℕ} (hD : ∀ x, sc x ≤ 15) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x e : ℕ) {d : ℕ} (hd : ¬ d ≤ 15) : lwU dg m sc mo M l x e d = 0 := by
   refine (umean_congr fun r => (umean_congr fun v => if_neg fun hh => hd ?_).trans (umean_const (A := M → Om) 0)).trans (umean_const (A := Z → L16) 0)
   rw [← hh.2.2]
@@ -71,7 +65,6 @@ theorem kin1_ok (H : NmOK dg cp N m mo W q nm) (hm : 1 ≤ m) {sc : ℚ → ℕ}
     refine le_trans (le_of_eq ?_) L
     have : (2 : ℚ) ^ Pw = 2 ^ 32 * 2 ^ (Pw - 32) := by rw [← pow_add]; congr 1; omega
     rw [this]; ring
-
 /-! ### Round 0 -/
 /-- Weight of own load `a` (8: at least 8) among `s` with two first owners. -/
 def cw (s a : ℕ) : ℕ := if a ≤ 7 then s.choose a else ∑ j ∈ range (s - 7), s.choose (8 + j)
@@ -109,7 +102,6 @@ theorem mixK_eq {q s i : ℕ} (hs : s ≤ q) (hi : i < 2) (v : ℕ → ℕ → �
     split_ifs
     · rfl
     · exact sum_congr rfl fun j _ => chT_nth hs _
-
 theorem mxF_sum (q s i : ℕ) {ι : Type} (S : Finset ι) (f : ℕ → ι → ℕ) : ∑ j ∈ S, mxF q s i (fun a => f a j) = mxF q s i fun a => ∑ j ∈ S, f a j := by
   unfold mxF
   split_ifs
@@ -134,11 +126,9 @@ theorem mxF_pack {q s i W n : ℕ} {g : ℕ → ℕ} {f : ℕ → ℕ → ℕ} (
     refine sum_congr rfl fun a ha => ?_
     rw [mem_range] at ha
     rw [h a (by omega) (by omega), pack_mulF]
-
 /-- Exact law with the owners of the group among `g` first owners, the target's being `e0`. -/
 noncomputable def lwG (dg : Om → Fin 4 → ℕ) (m : ℕ) (sc : ℚ → ℕ) (mo : ℕ) {g : ℕ} (e0 : Fin g) (Z : Type) [Fintype Z] [DecidableEq Z] (l : L16) (x e d : ℕ) : ℚ :=
   umean (Z → Fin g) fun c => lwU dg m sc mo (univ.filter fun i => c i = e0) l x e d
-
 theorem mix2 {Z : Type} [Fintype Z] [DecidableEq Z] (e0 : Fin 2) (F : ℕ → ℚ) : umean (Z → Fin 2) (fun c => F (univ.filter fun i => c i = e0).card) * 2 ^ Fintype.card Z = ∑ a ∈ range (Fintype.card Z + 1), F a * (Fintype.card Z).choose a := by
   let E : (Z → Fin 2) ≃ Finset Z := ⟨fun c => univ.filter fun i => c i = e0, fun S i => if i ∈ S then e0 else 1 - e0, fun c => by
       funext i
@@ -152,7 +142,6 @@ theorem mix2 {Z : Type} [Fintype Z] [DecidableEq Z] (e0 : Fin 2) (F : ℕ → �
   push_cast
   rw [div_mul_cancel₀ _ (by positivity), Fintype.sum_equiv E (fun c => F (univ.filter fun i => c i = e0).card) (fun S => F S.card) fun c => rfl, ← Finset.powerset_univ, Finset.sum_powerset_apply_card, card_univ]
   exact sum_congr rfl fun a _ => by rw [nsmul_eq_mul, mul_comm]
-
 /-- Round 0: row `g - 1` for `g` first owners per group. -/
 theorem kin0_ok (H : NmOK dg cp N m mo W q nm) (hm : 1 ≤ m) {sc : ℚ → ℕ} (hsc : ∀ T, 1 ≤ T → T ≤ N → sc ((T : ℚ) / N) = sN N T) (hD : ∀ x, sc x ≤ 15) (hP : N ^ (m + 7) ≤ 2 ^ (Pw - 2)) (hP2 : 34 ≤ Pw) (hq : q ≤ 28) (hW : 16 ^ q * N ^ (m + 7) < 2 ^ W) (h : 4 * q + 33 + (Pw - 32 + q) < W) :
     KOK W q (fun _ => 2) (kin0 q (W * 16) (2 ^ (W * 16) - 1) (ones W (16 * (q + 1)) * (2 ^ (Pw - 32 + q) - 1)) (Pw - 32 + q) (ones W (16 * (q + 1)) * (2 ^ (W - (Pw - 32 + q)) - 1)) (chT q)

@@ -1,23 +1,18 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.UnsentCap
 set_option debug.skipKernelTC true
-
 /-! The top search can fail before a digest is drawn. Refresh all folded
 leaf answers jointly with its first-read stream, leaving their inputs fixed. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkI
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.BudF (pr pr_equiv pr_prod sum_div_card_le)
 open ShrincsGolfCandidate.S2795.Budgets (roRun)
 open ShrincsGolfCandidate.S2795.Security (ofQ)
 open scoped ENNReal BigOperators
-
 attribute [local instance 10] Classical.propDecidable
 abbrev Draw := Leak.LeafDraw × (TimeN → BitVec 256)
-
 /-- This is an exchange of independent coordinates, without conditioning
 on a chosen nonce or an output value. -/
 noncomputable def exchange (x : Plant × Draw) : Plant × Draw :=
@@ -28,33 +23,26 @@ noncomputable def exchange (x : Plant × Draw) : Plant × Draw :=
     | _ => g s
   ({ w with av := (Leak.refresh w.vals g).av, sr := Function.update w.sr topTree x.2.2 },
     (old,w.sr topTree))
-
 theorem exchange_twice (x : Plant × Draw) : exchange (exchange x) = x := by
   obtain ⟨⟨k,d,b,a,s,r⟩,g,f⟩ := x
   simp only [exchange, Function.update_idem, Function.update_self,Function.update_eq_self]
   congr 2
   all_goals funext i; cases i <;> rfl
-
 noncomputable def swap : Plant × Draw ≃ Plant × Draw :=
   ⟨exchange,exchange,exchange_twice,exchange_twice⟩
-
 theorem swap_top (w : Plant) (x : Draw) :
     ¬ TreesOk (swap (w,x)).1.vals (swap (w,x)).1.sr ↔
       pairOf (Leak.refresh w.vals x.1) x.2 topTree = none := by
   simp only [TreesOk,swap,Equiv.coe_fn_mk,exchange,Function.update_self]
   exact Option.not_isSome_iff_eq_none
-
 theorem top_room : topTree.shape.hard ≤ TIMES := by decide +kernel
-
 theorem room_search {t : STree} (v : CircuitVals) (c : Memo.Fixed)
     (hp : Signer.Plain (ctxOf v t)) (hr : t.shape.hard ≤ TIMES) : Memo.Room (srchM (ctxOf v t) t) c 0 := by
   intro H _
   rw [zero_add]
   exact (Signer.search2_calls H (ctxOf v t) hp t.shape t.height).trans hr
-
 section
 variable [Fintype Site]
-
 theorem pair_law (v : CircuitVals) (t : STree)
     (hp : Signer.Plain (ctxOf v t)) (hr : t.shape.hard ≤ TIMES) :
     𝒮[(simulateQ HashSpec.randomOracle (srchM (ctxOf v t) t)).run' ∅] =
@@ -66,7 +54,6 @@ theorem pair_law (v : CircuitVals) (t : STree)
   have h := room_search (t:=t) v (fixedLeaf (Leak.refresh v g)) hp hr
   rw [Leak.run'_law _ _ h]
   simp only [pairOf,srchRun,Leak.refresh_ctx]
-
 omit [Fintype Site] in
 theorem top_bound (v : CircuitVals) :
     Pr[fun x => x.1 = none | roRun (srchM (ctxOf v topTree) topTree) ∅] ≤ ofQ (1/2^136) := by
@@ -78,7 +65,6 @@ theorem top_bound (v : CircuitVals) :
   unfold ofQ
   push_cast
   exact ENNReal.ofReal_le_ofReal Signer.err_ht3
-
 theorem fresh_fail (v : CircuitVals) :
     pr (fun x : Draw => pairOf (Leak.refresh v x.1) x.2 topTree = none) ≤ ofQ (1/2^136) := by
   have he : Pr[fun x => x = none | do let g ← $ᵗ Leak.LeafDraw
@@ -96,7 +82,6 @@ theorem fresh_fail (v : CircuitVals) :
   have hm := probEvent_map ($ᵗ (TimeN → BitVec 256)) f (fun x => x = none)
   rw [map_eq_bind_pure_comp] at hm
   exact hm.symm
-
 theorem trees_share [Fintype Plant] :
     pr (fun w : Plant => ¬ TreesOk w.vals w.sr) ≤ ofQ (1/2^136) := by
   let E := fun w : Plant => ¬ TreesOk w.vals w.sr
@@ -106,18 +91,15 @@ theorem trees_share [Fintype Plant] :
   refine sum_div_card_le _ _ fun w => ?_
   exact le_trans (S2795.BudF.pr_congr (fun x => swap_top w x)).le (fresh_fail w.vals)
 end
-
 theorem trees_fail_tight :
     Pr[fun w : Plant => ¬ TreesOk w.vals w.sr | $ᵗ Plant] ≤ ofQ (1/2^136) := by
   let _ : Finite Site := PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
   let _ : Fintype Plant := Fintype.ofFinite _
   exact (CapU.pr_unif _).trans_le trees_share
-
 theorem trees_fail :
     Pr[fun w : Plant => ¬ TreesOk w.vals w.sr | $ᵗ Plant] ≤ ofQ (33/10/2^130) := by
   refine trees_fail_tight.trans ?_
   unfold ofQ
   exact ENNReal.ofReal_le_ofReal (by norm_num)
-
 end ShrincsGolfCandidate.S2769.Red.PkI

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CodeWSheet
 set_option debug.skipKernelTC true
 /-! # Pair targets for the weighted middle code (`CodeWSheetP.lean`): `Pu`, over `2^320`. Only the last pair checks (`CodeWQ*.lean`) import this file. -/

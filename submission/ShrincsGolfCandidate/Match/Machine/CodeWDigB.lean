@@ -1,21 +1,3 @@
--- Modified 2026-12-24. Move the linear part of the signer boot stage (162 words) from the appended extension into the 173-word NOP run of Mid.Pack.core at 0x78e0; signer 31,496 bytes, instruction count unchanged; total 46,328 bytes.
--- Modified 2026-12-24. Move the verifier rank generator (117 words) from the appended boot extension into the 118-word NOP run at 0x30c8; verifier 11,736 bytes, +2 startup cycles; total 46,976 bytes.
--- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
--- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
--- Modified 2026-12-18 by Kasimir. Link layer-zero dispatch with both 366-word extensions.
--- Modified 2026-12-18 by Kasimir. Added the paired middle-rank
--- implementation with explicit machine states and instruction bounds.
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
--- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.CodeWDigA
 set_option debug.skipKernelTC true
@@ -622,7 +604,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   have hX : leafRaw a < 2 ^ 81 := Nat.mod_lt _ (by decide)
   have hu : (dgPos a).uLog ≤ 6 := by simp only [Pos.uLog, Pos.sh, shallow]; split_ifs <;> omega
   have hU : (dgPos a).U ≤ 512 ∧ 0 < (dgPos a).U := ⟨le_trans (Nat.pow_le_pow_right (by decide) hu) (by decide), by unfold Pos.U; positivity⟩
-  -- owners
   have hO := owner_lt (dgPos a).U hU.1 hU.2 (dgChoice a)
   have hO0 : owner (dgPos a).U (dgChoice a) 0 = dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog := by
     have e : dgRaw a / 2 ^ 29 = dw a 0 / 2 ^ 29 + 64 * (dgRaw a / 2 ^ 64 * 2 ^ 29) := by omega
@@ -660,7 +641,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) h7 ((r4 _ (by decide)).trans I3.x16)
   have r04 : RegsPreserved leafClob s t4 := ((r1.trans r2 (c := leafClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have r05 : RegsPreserved leafClob s t5 := r04.trans r5 (fun _ h => h) (by decide)
-  -- words below the loops are kept to the end
   have low : ∀ n < 0x1400, t5.getMem (BitVec.ofNat 64 n) = x.getMem (BitVec.ofNat 64 n) := fun n hn => by
     rw [m5, m4, m3, mf] <;> intro r hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rw [bv_ofNat_toNat_of_lt (by omega)]
     · rw [hr]; simp only; omega
@@ -705,9 +685,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
       rw [show 0x1500 + 8*(8+j) = 0x1540 + 8*j by omega, w6 j (by omega), ← q3 j (by omega)]
     · exact (hi 0x1570#64 (by decide)).trans (k14.trans (congrArg (BitVec.ofNat 64) q14.symm))
 end ShrincsGolfCandidate.CodeW.Dig.M
--- 2026-12-18, Kasimir. Paired input in the four-word machine view.
--- Reuse the unchanged bit fields and positions of CodeWDigA/B and
--- SkelCodec in PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open CodeW.Paired (answerE allowed readAll out)
 open CodeW.Dig.M (dgRaw dgF1 dgF2 dgF3 dgV1 dgV3 dg_fields dw dw_lt)
@@ -766,8 +743,6 @@ theorem saved_position (a : BitVec 256) (h : allowed a) :
   · exact congrArg (fun y => y / 512 % 512) hn
   · exact congrArg (pickLeaf 3) v3
 end ShrincsGolfCandidate.S2769.Machine.Mid
--- 2026-12-18, Kasimir. The paired ranks change no owner or leaf bit.
--- The old leaf extractor remains justified by CodeWDigB from PR 1008.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open CodeW.Paired (allowed answerE leaves_at start)
 open CodeW.Dig.M (dgRaw)
@@ -822,8 +797,6 @@ theorem same_owner (a : BitVec 256) (h : allowed a) (r : Nat) :
       simp only [dif_pos hr,ih,e]
     · simp only [dif_neg hr]
 end ShrincsGolfCandidate.S2769.Machine.Mid
--- 2026-12-18, Kasimir. Paired nine-bit indices from four digest words.
--- Edge ranks retain the exact 9/9/255 boundaries from CodeWDigA.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid
 open CodeW.Paired (answerE allowed readAll out)
 open CodeW.Dig.M (dgRaw dgF1 dgF2 dgF3 dg_fields dw dw_lt)
@@ -895,10 +868,6 @@ theorem edge_ranks (a : BitVec 256) (h : allowed a) :
     change (answerE a).2.val.x % 1342575 / 39 / 135 = dgF1 a / 5265 % 255
     rw [hx]; omega
 end ShrincsGolfCandidate.S2769.Machine.Mid
--- 2026-12-18, Kasimir. Paired input acceptance at the unchanged entry PC.
--- Reuse the leaf-position and return proofs from CodeWDigA in PR 1008,
--- 95b69c39d6fd (PiHiker from matejbester PR 974). All second and third
--- fields are valid. Only the first field and joint carry require checks.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Gate
 open CodeW.Dig (pick)
 open CodeW.Dig.M (dgRaw dgF1 dgF3 dgV3 dgV3_lt dg_fields dw dw_lt hout_dw
@@ -989,7 +958,6 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
     split_ifs <;> exact bv_reloc_off p _ _ _ (by decide)
   have hm1 : ∀ m, t1.getMem m = s.getMem m := fun m => (m1 m).trans (hm m)
   have r01 : RegsPreserved leafClob s t1 := hr.trans r1 (fun _ h => h) (fun _ h => h)
-  -- deep or shallow leaf
   obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e12, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved [.x7, .x12, .x28] t1 t2 ∧
       (∀ m, t2.getMem m = t1.getMem m) ∧ ∃ A B, t2.getReg .x7 = BitVec.ofNat 64 B ∧ t2.getReg .x12 = BitVec.ofNat 64 A ∧
         t2.getReg .x28 = BitVec.ofNat 64 (dgV3 a - if dgV3 a < 1560 then 0 else 1560) ∧ 0 < B ∧ B < 7 ∧ pick 312 (dgV3 a) = A + (dgV3 a - if dgV3 a < 1560 then 0 else 1560) / B := by
@@ -1043,7 +1011,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     obtain ⟨u, su, ru, vu⟩ := ck_fail hc s t pt rt mt
     refine ⟨u, _, _, by omega, by omega, st.trans su, ru, ?_⟩
     rw [CodeW.Paired.decode, dif_neg fun h => hno ((allowed_iff a).1 h)]; exact vu
-  -- first field
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 8 rfl (by decide) ckSymA ckIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by
     simp [Result.obligs, ckSymA.res, Oblig.all])
   replace r1 : RegsPreserved leafClob s t1 := r1 _ rfl
@@ -1106,9 +1073,6 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     rw [carry,saved_position]
     exact ⟨e10,e11,e12,e13⟩
 end ShrincsGolfCandidate.S2769.Machine.Mid.Gate
--- 2026-12-18, Kasimir. One selector bit per pair of rank bytes.
--- The loop reuses CodeWDigB's symbolic step and memory-frame reasoning
--- from PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1182,9 +1146,6 @@ theorem single {image : Image} {p : Word} (hc : CodeAt image p code)
     · exact h2
     · exact h1
 end ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
--- 2026-12-18, Kasimir. Six pairs and their precise write footprint.
--- Adapted from CodeWDigB.rk_loop in PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1252,9 +1213,6 @@ theorem scan {image : Image} {p : Word} (hc : CodeAt image p code) :
         rw [bv_ofNat_toNat_of_lt (by omega)] at h; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
 end ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
--- 2026-12-18, Kasimir. Reach the paired scan through a single jump.
--- CodeWDigB.df_words (PR 1008, 95b69c39d6fd) is the source of the
--- machine calling convention and the load proofs.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1315,10 +1273,6 @@ theorem call {image : Image} {pc : Word} (hl : Link image pc)
   change t.getReg .x1 &&& ~~~1#64 = _
   rw [regs _ (by decide)] <;> rfl
 end ShrincsGolfCandidate.S2769.Machine.Mid.Unpack
--- 2026-12-18, Kasimir. Select the clipped HT0 catalogue and arrange
--- refusal of the suffix of valid ranks not offered by the signer.
--- Uses wotsMetaAddress from PR 1008, 95b69c39d6fd, and the register
--- convention of PiHiker's UOne adapted from matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Clip
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -1441,9 +1395,6 @@ theorem clipped (s : MachineState) (hp : s.pc = pc) (h1 : s.getReg .x1 = resume)
     rw [b1]; rfl
 end
 end ShrincsGolfCandidate.S2769.Machine.Mid.Clip
--- 2026-12-18, Kasimir. Dispatch all four verifier decoders.
--- Keep PiHiker's WotsDp convention from PR 1008, 95b69c39d6fd.
--- The verifier handles the full catalogue, including the valid tail.
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.ClipVerify
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1550,7 +1501,6 @@ theorem run {image : Image} (hc : Installed image) (s : MachineState)
   exact ⟨t,_,_,by omega,by omega,e.trans f,⟨q,r.trans y (by decide) (by decide),
     fun a h => (g a h).trans (m a)⟩,d⟩
 end ShrincsGolfCandidate.S2769.Machine.Survive.ClipVerify
--- 2026-12-18, Kasimir. Embed the paired decoder in the shared HT0 layout.
 namespace ShrincsGolfCandidate.S2769.Machine.Mid.Pack
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -1560,8 +1510,6 @@ open Survive (DataAt halfCode)
 open WDp.Dual (tables metaBase split_loaded entryPC)
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1300000
--- Eleven-bit route words adapted from Img and PathSlots in PR 1008,
--- 95b69c39d6fd (ty-perbole, Sikloon-btc, PiHiker and matejbester).
 def pathCore : List (BitVec 32) := [
   0x00be5713#32, 0x7ffe7e13#32, 0x03f9f513#32, 0x0069d593#32, 0x00359593#32, 0x00b405b3#32,
   0x03f54693#32, 0x00548633#32, 0xa2863603#32, 0x00828293#32, 0x0005b303#32, 0x0085b383#32,
@@ -1576,7 +1524,6 @@ def pathPads : List (BitVec 32) := [
   0x3d8e0e13#32, 0x3f0e0e13#32, 0x025e0e13#32, 0x7ffe0e13#32, 0x7cae0e13#32, 0x024e0e13#32,
   0x036e0e13#32, 0x7ffe0e13#32, 0x001e0e13#32]
 def pathEngine := pathPads ++ pathCore
--- Former 118-word NOP run: the rank generator (117 words) and a jump back to the verifier boot exit.
 def rankHole : List (BitVec 32) := [
   0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32, 0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32, 0x01040413#32, 0x03040513#32,
   0x03040593#32, 0x00000693#32, 0xff010fb7#32, 0x00044703#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32, 0x00544983#32, 0x00644a03#32,
@@ -1590,13 +1537,11 @@ def rankHole : List (BitVec 32) := [
   0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x00c40413#32, 0x24048513#32, 0x00043283#32, 0x0054b023#32,
   0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x08848513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x07848513#32, 0x00043283#32, 0x0054b023#32,
   0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x2800006f#32]
-
 def verifyCore : List (BitVec 32) :=
   CODE_divmod_128_64 ++ Unpack.code ++ pathEngine ++ Survive.ClipVerify.code ++
     rankHole ++ halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
 def literals := Survive.wordsLE [274877462925,1342575,13288016000,98000]
 def pool := dataBytes ++ tables ++ literals ++ (Clip.constants ++ List.replicate 984 (0#8))
--- Former 173-word NOP run: the linear part of the signer boot stage (162 words) and 11 NOPs.
 def bootHole : List (BitVec 32) := [
   0x01000537#32, 0x9cb50513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0xa95fd16f#32, 0x00fff537#32, 0x5a050513#32, 0x010005b7#32,
   0x9f058593#32, 0x01000637#32, 0xa7dfd16f#32, 0x01000137#32, 0xa4010113#32, 0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32,
@@ -1616,7 +1561,6 @@ def bootHole : List (BitVec 32) := [
   0x00043283#32, 0x0054b023#32, 0x00840413#32, 0x00848493#32, 0xfea498e3#32, 0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x00fea137#32,
   0xcc010113#32, 0xaa1f906f#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
   0x00000013#32, 0x00000013#32, 0x00000013#32]
-
 def core : List (BitVec 32) :=
   CODE_divmod_128_64 ++ Unpack.code ++ Clip.code ++ bootHole ++
     halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
@@ -1711,9 +1655,6 @@ theorem rank_link {image : Image} {b pc : Word} {w : BitVec 32} {off : BitVec 21
     (he : pc + signExtend21 off = b + 72) : Unpack.Link image pc :=
   ⟨w,off,hop,hd,by rw [he]; exact (code_slices h).2.2⟩
 end ShrincsGolfCandidate.S2769.Machine.Mid.Pack
--- 2026-12-18, Kasimir. Dispatch from the head and leaf decoder to
--- the paired unpacker. Adapted from CodeWDigB, Dig and SignerDecoder in
--- PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.CodeW.Dig.M.PairedPick
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -1827,7 +1768,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   have hX : leafRaw a < 2 ^ 81 := Nat.mod_lt _ (by decide)
   have hu : (dgPos a).uLog ≤ 6 := by simp only [Pos.uLog, Pos.sh, shallow]; split_ifs <;> omega
   have hU : (dgPos a).U ≤ 512 ∧ 0 < (dgPos a).U := ⟨le_trans (Nat.pow_le_pow_right (by decide) hu) (by decide), by unfold Pos.U; positivity⟩
-  -- owners
   have hO := owner_lt (dgPos a).U hU.1 hU.2 (dgChoice a)
   have hO0 : owner (dgPos a).U (dgChoice a) 0 = dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog := by
     have e : dgRaw a / 2 ^ 29 = dw a 0 / 2 ^ 29 + 64 * (dgRaw a / 2 ^ 64 * 2 ^ 29) := by omega
@@ -1865,7 +1805,6 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) ((r4 _ (by decide)).trans I3.x16)
   have r04 : RegsPreserved leafClob s t4 := ((r1.trans r2 (c := leafClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have r05 : RegsPreserved leafClob s t5 := r04.trans r5 (fun _ h => h) (by decide)
-  -- words below the loops are kept to the end
   have low : ∀ n < 0x1400, t5.getMem (BitVec.ofNat 64 n) = x.getMem (BitVec.ofNat 64 n) := fun n hn => by
     rw [m5, m4, m3, mf] <;> intro r hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr <;> rw [bv_ofNat_toNat_of_lt (by omega)]
     · rw [hr]; simp only; omega

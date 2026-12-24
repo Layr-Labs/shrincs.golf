@@ -1,9 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Account for the new path moduli, storage and list bounds.
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Modified 2026-12-17. Adapt PiHiker's conversion layout from PR 1002 for the PR 1008 fold generator at 0x156c. Keep the NTT driver at 0x1604.
--- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.ConvShare
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.StrideRun

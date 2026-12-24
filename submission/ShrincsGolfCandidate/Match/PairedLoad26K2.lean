@@ -1,9 +1,5 @@
--- 2026-12-18, Kasimir. Paired score certificate, PairedLoad26.
 import ShrincsGolfCandidate.Match.PairedSweep
 set_option debug.skipKernelTC true
-
--- 2026-12-18, Kasimir. Six pairs and three terminal route reads at
--- load 26 for power 2. Every stored numeral is checked before use.
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q26K2
 open Flow
 open Radix.PairedRows (grids gather)
@@ -12,14 +8,11 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
-
 noncomputable def test : Laws := secondLaw (bookRow Book88.fore Book88.aft) (bookRow Book89.fore Book89.aft) (bookRow Book99.fore Book99.aft)
 theorem ex : exchange test := by intro r; rfl
 run_cmd FastProposal.rounds 26 2 0 6 (origin 26 2) true
-
 theorem seed : grids 26 2 test 0 = v0 :=
   first 26 2 (by decide +kernel)
-
 theorem c1_0 : Flow.same (part 26 test v0 8 8) p1_0 = true := fastPart (by decide +kernel)
 theorem c1_1 : Flow.same (part 26 test v0 8 9) p1_1 = true := fastPart (by decide +kernel)
 theorem row1 : grids 26 2 test 1 = v1 := second_step ex seed c1_0 c1_1 (fast_value 26 9 9 test v0) (by decide +kernel)
@@ -38,15 +31,11 @@ theorem row5 : grids 26 2 test 5 = v5 := second_step ex row4 c5_0 c5_1 (fast_val
 theorem c6_0 : Flow.same (part 26 test v5 8 8) p6_0 = true := fastPart (by decide +kernel)
 theorem c6_1 : Flow.same (part 26 test v5 8 9) p6_1 = true := fastPart (by decide +kernel)
 theorem row6 : grids 26 2 test 6 = v6 := second_step ex row5 c6_0 c6_1 (fast_value 26 9 9 test v5) (by decide +kernel)
-
 theorem finish16 : Radix.PairedRows.terminal 26 16 2 test v6 money16 :=
   ⟨row6,by decide +kernel⟩
-
 theorem finish32 : Radix.PairedRows.terminal 26 32 2 test v6 money32 :=
   ⟨row6,by decide +kernel⟩
-
 theorem finish64 : Radix.PairedRows.terminal 26 64 2 test v6 money64 :=
   ⟨row6,by decide +kernel⟩
-
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Q26K2

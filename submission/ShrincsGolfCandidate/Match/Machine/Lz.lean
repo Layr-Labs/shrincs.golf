@@ -1,9 +1,7 @@
--- Source: Sikloon-btc, public shrincs.golf PR 983, blob 7bea4d94b2ef2157892c88de7907c6189ccc59ad.
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.MemPreds
 import ShrincsGolfCandidate.Match.Machine.Defs
 set_option debug.skipKernelTC true
--- Added 2026-12-16 (Yukon, packed data): data segments are stored packed and unpacked in place at startup; base hashsmasher420 PR 979, itself from matejbester PR 974.
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -563,7 +561,6 @@ theorem head_run {im : Image} {base : Word} (hc : CodeAt im base lzLoopCode)
   swap
   · cases hhead
   rename_i hr
-  -- lbu t0, 0(a0)
   have st1 := lbu_step hc 0 (w := 0x00054283#32) (rd := .x5) (rs := .x10) rfl rfl
     (hp.trans (BitVec.add_zero _).symm) hBn hb hr h10
   obtain ⟨h1pc, h1_5, h1r, h1mem⟩ := step_frame s (rd := .x5) (W (byteOf M r)) (by decide)

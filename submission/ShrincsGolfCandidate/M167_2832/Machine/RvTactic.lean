@@ -1,17 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.M167_2832.Machine.RvPath
 set_option debug.skipKernelTC true
-
 /-!
 # Kernel-checked symbolic execution witnesses
-
 Adapted from the existing `Rv_Tactic` section of `Merge045.lean`. Native
 computation only constructs a candidate result; each generated equality is
 proved by reflexivity and checked by Lean's kernel. It adds no proof axioms.
 -/
-
 section
-
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rv
 open Lean Meta Elab Tactic Command
 unsafe def evalOptResultUnsafe (e : Expr) : MetaM (Option Result) :=

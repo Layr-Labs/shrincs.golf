@@ -1,17 +1,12 @@
--- Modified 2026-12-16 by PiHiker. Restore the divisors, metadata and zero padding in memory.
 import ShrincsGolfCandidate.Match.Machine.RankBooks
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 9000
 set_option maxHeartbeats 2000000
-
 def headCode : List (BitVec 32) := [0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32]
 def divsCode : List (BitVec 32) := [0x00846283#32, 0x0054b023#32, 0x0004b423#32, 0x00440413#32, 0x01048493#32, 0xfea496e3#32]
 def toMetaCode : List (BitVec 32) := [0x00c40413#32, 0x24048513#32]
@@ -20,10 +15,8 @@ def toGapCode : List (BitVec 32) := [0x08848513#32]
 def clearCode : List (BitVec 32) := [0x0004b023#32, 0x00848493#32, 0xfea49ce3#32]
 def toRoundCode : List (BitVec 32) := [0x07848513#32]
 def toZerosCode : List (BitVec 32) := [0x25048513#32]
-
 inductive Op where | spread | copy | clear
   deriving DecidableEq
-
 def Op.inc : Op → Nat | .spread => 4 | .copy => 8 | .clear => 0
 def Op.cost : Op → Nat | .spread => 6 | .copy => 5 | .clear => 3
 def Op.pitch : Op → Nat | .spread => 16 | _ => 8
@@ -33,16 +26,13 @@ def Op.value (k : Op) (s : MachineState) (a : Nat) : Word :=
   | .spread => (read s (a + 8)).zeroExtend 64
   | .copy => s.getMem (W a)
   | .clear => 0
-
 structure Args (s : MachineState) (a d e : Nat) : Prop where
   src : s.getReg .x8 = W a
   dst : s.getReg .x9 = W d
   stop : s.getReg .x10 = W e
-
 def Enough (k : Op) (a n : Nat) : Prop :=
   a % (if k = .spread then 4 else 8) = 0 ∧
   a + k.inc*n + (if k = .spread then 8 else 0) ≤ MEMORY_BYTES
-
 def One (im : Image) (pc : Word) (k : Op) : Prop :=
   ∀ {s : MachineState} {a d e : Nat}, CodeAt im pc k.code → s.pc = pc →
     Args s a d e → Enough k a 1 → d%8 = 0 → d+k.pitch ≤ e → e ≤ MEMORY_BYTES →
@@ -51,18 +41,14 @@ def One (im : Image) (pc : Word) (k : Op) : Prop :=
       Args t (a+k.inc) (d+k.pitch) e ∧
       (∀ j, 8*j<k.pitch → t.getMem (W (d+8*j)) = if j=0 then k.value s a else 0) ∧
       MemEqOutside [(d,d+k.pitch)] s t
-
 variable {im : Image} {pc : Word}
-
 private theorem stop_iff {d e : Nat} (h : d ≤ e) (h' : e ≤ MEMORY_BYTES) :
     W d = W e ↔ d = e := by
   have hm : MEMORY_BYTES = 2^24 := rfl
   rw [← BitVec.toNat_inj,W,W,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
-
 shrincs_block copyBlock := symRun {} copyCode 0x1000#64 6
 shrincs_block clearBlock := symRun {} clearCode 0x1000#64 4
 shrincs_block divsBlock := symRun {} (divsCode.drop 1) 0x1000#64 6
-
 theorem one_copy : One im pc .copy := by
   intro s a d e hc hp r ha hd hb he
   change d+8 ≤ e at hb
@@ -94,7 +80,6 @@ theorem one_copy : One im pc .copy := by
     intro kv hk
     simp only [copyBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
-
 theorem one_clear : One im pc .clear := by
   intro s a d e hc hp r ha hd hb he
   change d+8 ≤ e at hb
@@ -124,8 +109,6 @@ theorem one_clear : One im pc .clear := by
     intro kv hk
     simp only [clearBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     exact ⟨0,by decide,hk ▸ rfl⟩
-
-
 theorem one_spread : One im pc .spread := by
   intro s a d e hc hp r ha hd hb he
   change d+16 ≤ e at hb
@@ -185,5 +168,4 @@ theorem one_spread : One im pc .spread := by
     rcases hk with rfl | rfl
     · exact ⟨8,by decide,rfl⟩
     · exact ⟨0,by decide,rfl⟩
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Nat.Choose.Bounds
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
@@ -11,16 +10,12 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add pack_succ pack_congr)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq)
 open Finset
-
 theorem pack_mulL (W n c : ℕ) (f : ℕ → ℕ) : c * pack W n f = pack W n fun i => c * f i := by
   rw [mul_comm, pack_mul]; exact pack_congr fun i _ => mul_comm _ _
-
 theorem below_ok {L : ℕ} {l : List ℕ} (h : below L l = true) {a : ℕ} (ha : a ∈ l) : a < L := Nat.le_of_ble_eq_true (allL_ok h a ha)
 theorem min8 (s : ℕ) : cond (Nat.ble s 7) s 8 = min s 8 := by rw [cond_ble]; split_ifs <;> omega
-
 theorem sum29 {n B : ℕ} {f : ℕ → ℕ} (hn : n ≤ 29) (h : ∀ i < n, f i ≤ B) : ∑ i ∈ range n, f i ≤ 29 * B :=
   (sum_le_card_nsmul _ _ B fun i hi => h i (mem_range.mp hi)).trans (by rw [card_range, smul_eq_mul]; exact Nat.mul_le_mul_right _ hn)
-
 /-- Upper bound `a / b` by the rounded quotient. -/
 theorem cdiv_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ (cdiv a b : ℕ) := by
   have e : a ≤ cdiv a b * b := by
@@ -29,12 +24,10 @@ theorem cdiv_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ (cdiv a b : 
     change a ≤ (a + (b - 1)) / b * b
     rw [mul_comm]; omega
   rw [div_le_iff₀ (by exact_mod_cast h)]; exact_mod_cast e
-
 /-! ### The one-target law with its weight -/
 /-- Entry of `ktS`. -/
 noncomputable def kS (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (s c x : ℕ) : ℕ :=
   cdiv (nth 0 (nth [] (cntr q 65536 KT) s) x / (2 ^ 384) ^ (min s 8 - c) % 2 ^ 128 * pw f.e0 (2 ^ 24) (s - x)) (2 ^ 38)
-
 theorem ktS_eq (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) : ktS q (cntr q 65536 KT) f = rl (q + 1) fun s => rl (min s 8 + 1) fun c => rl (s + 1) (kS q KT f s c) := by
   unfold ktS
   beta_reduce
@@ -46,7 +39,6 @@ theorem ktS_eq (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) : ktS q (cntr 
   refine rl_congr rfl fun x hx => ?_
   rw [min8, show Nat.sub s x = s - x from rfl, nth_map 0 _ (by omega)]
   rfl
-
 theorem kS_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List ℕ))} (hK : KTchk Q KT = true) (hl : lowR q 65536 (cntr q 65536 KT) = true)
     (f : FamL) (g : ℕ) {a b x : ℕ} (hs : a + b ≤ q) (hx : x ≤ a + b) :
     2 ^ 50 * (k1N KT a b x * (famN f g).e0 ^ (a + b - x)) ≤ kS q KT f (a + b) (min a 8) x := by
@@ -71,10 +63,8 @@ theorem kS_ge {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {KT : List (List (List 
   have := mul_le_mul m1 m2 (by positivity) (Nat.cast_nonneg _)
   refine le_trans (le_of_eq ?_) this
   simp only [famN]; ring
-
 /-- Entry of `rowK`, 0 outside the table. -/
 noncomputable def kv (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (z k x : ℕ) : ℕ := if z + k ≤ q ∧ x ≤ z + k then kS q KT f (z + k) (min z 8) x else 0
-
 theorem rowK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (z k : ℕ) : rowK (ktS q (cntr q 65536 KT) f) z k =
     if z + k ≤ q then rl (z + k + 1) (kS q KT f (z + k) (min z 8)) else [] := by
   unfold rowK
@@ -84,7 +74,6 @@ theorem rowK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (z k : ℕ) :
   · have : nth [] (rl (q + 1) fun s => rl (min s 8 + 1) fun c => rl (s + 1) (kS q KT f s c)) (z + k) = [] := by
       rw [nth_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]; rfl
     rw [this]; rfl
-
 theorem rowK_nth {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (z k x : ℕ) : nth 0 (rowK (ktS q (cntr q 65536 KT) f) z k) x = kv q KT f z k x := by
   rw [rowK_eq]; unfold kv
   by_cases h : z + k ≤ q
@@ -92,7 +81,6 @@ theorem rowK_nth {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (z k x : ℕ
     · rw [if_pos h, if_pos ⟨h, h2⟩, nth_map 0 _ (by omega)]
     · rw [if_pos h, if_neg (by tauto), nth_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]; rfl
   · rw [if_neg h, if_neg (by tauto)]; rfl
-
 theorem axp_eq (p : ℕ) (k : List ℕ → ℕ) : ∀ (r : List ℕ) (m : ℕ) (f : ℕ → ℕ), r.length ≤ m → axp p r (rl m f) k = k (rl m fun i => f i + nth 0 r i * p) := by
   intro r
   induction r generalizing k with
@@ -105,10 +93,8 @@ theorem axp_eq (p : ℕ) (k : List ℕ → ℕ) : ∀ (r : List ℕ) (m : ℕ) (
     refine congrArg k (congrArg₂ List.cons ?_ (rl_congr rfl fun i _ => ?_))
     · rw [nth_eq]; rfl
     · rw [nth_eq, nth_eq]; rfl
-
 /-- Slots of `PK[b][x]`. -/
 noncomputable def pv (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (b x i : ℕ) : ℕ := if i = 0 then ∑ z ∈ range (q + 1), kv q KT f z b x else kv q KT f (i - 1) b x
-
 theorem pack_salt (W : ℕ) (f : ℕ → ℕ) (n : ℕ) : ∑ z ∈ range n, f z * ((2 ^ W) ^ (z + 1) + 1) =
     pack W (n + 1) fun i => if i = 0 then ∑ z ∈ range n, f z else f (i - 1) := by
   rw [pack_succ]
@@ -119,11 +105,9 @@ theorem pack_salt (W : ℕ) (f : ℕ → ℕ) (n : ℕ) : ∑ z ∈ range n, f z
   unfold pack; rw [hB, mul_sum]
   exact sum_congr rfl fun z _ => by rw [pow_succ]; ring
 theorem sltW_eq (z : ℕ) : sltW z = (2 ^ 448) ^ (z + 1) + 1 := by unfold sltW; rw [Nat.add_eq, Nat.pow_eq, Nat.pow_eq]
-
 theorem pkK_zero (w : ℕ → ℕ) (KS : List (List (List ℕ))) (m b : ℕ) (k : List ℕ → ℕ) : pkK w KS m b 0 k = k (mp (fun _ => 0) (List.range m)) := rfl
 theorem pkK_succ (w : ℕ → ℕ) (KS : List (List (List ℕ))) (m b n : ℕ) (k : List ℕ → ℕ) :
     pkK w KS m b (n + 1) k = pkK w KS m b n fun acc => fn (w n) fun p => axp p (rowK KS n b) acc k := rfl
-
 theorem pkK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (b : ℕ) (k : List ℕ → ℕ) :
     pkK sltW (ktS q (cntr q 65536 KT) f) (q + 1) b (q + 1) k = k (rl (q + 1) fun x => pack 448 (q + 2) (pv q KT f b x)) := by
   have key : ∀ n k, pkK sltW (ktS q (cntr q 65536 KT) f) (q + 1) b n k = k (rl (q + 1) fun x => ∑ z ∈ range n, kv q KT f z b x * sltW z) := by
@@ -146,7 +130,6 @@ theorem pkK_eq {q : ℕ} (KT : List (List (List ℕ))) (f : FamL) (b : ℕ) (k :
   simp only [sltW_eq]
   rw [pack_salt 448 (fun z => kv q KT f z b x) (q + 1)]
   rfl
-
 /-! ### Slots of the contraction -/
 noncomputable def eN (f : FamL) (x y : ℕ) : ℕ := max (nth 0 (nth [] f.E x) y) (nth 0 (nth [] f.E y) x)
 theorem syE_eq (q : ℕ) (f : FamL) : syE q f.E = rl (q + 1) fun x => rl (q - x + 1) (eN f x) := by
@@ -159,14 +142,11 @@ theorem wTs_eq (q : ℕ) (f : FamL) : wTs q f = rl (q + 1) fun h => rl (h + 1) (
   rw [show Nat.sub h j = h - j from rfl, nth_map 0 _ (by omega)]; rfl
 theorem chT_eq (q : ℕ) : chT q = rl (q + 1) fun h => rl (h + 1) fun j => h.choose j := by
   unfold chT; rw [mp_eq]; exact rl_congr rfl fun h hh => mp_eq _ _
-
 /-- Slot `i` of the contraction at `h`, `x`. -/
 noncomputable def ctS (q : ℕ) (KT : List (List (List ℕ))) (f : FamL) (h x i : ℕ) : ℕ := ∑ j ∈ range (h + 1), h.choose j * ∑ α ∈ range (x + j + 1), kS q KT f (x + j) (min x 8) α *
   ∑ k ∈ range (h - j + 1), wN2 f (h - j) k * ∑ β ∈ range (q - α + 1), eN f α β * pv q KT f k β i
 noncomputable def ctE (q d : ℕ) (KT : List (List (List ℕ))) (f : FamL) (h x i : ℕ) : ℕ := ctS q KT f h x (x + i + 1) / 2 ^ (130 + d + 3 * h) + 1
-
 theorem mem_rl {α : Type} {n : ℕ} {f : ℕ → α} {i : ℕ} (h : i < n) : f i ∈ rl n f := List.mem_map.mpr ⟨i, List.mem_range.mpr h, rfl⟩
-
 theorem ctr_eq {q d : ℕ} (hq : q ≤ 28) (KT : List (List (List ℕ))) (f : FamL) {k : List (List (List ℕ)) → ℕ} (hk : ctr q d (chT q) (cntr q 65536 KT) f k ≠ 0) :
     ctr q d (chT q) (cntr q 65536 KT) f k = k (rl (q + 1) fun h => rl ((q - h) / 2 + 1) fun x => rl (q - h - x - x + 1) (ctE q d KT f h x)) ∧
     (∀ h x i, h ≤ q → x ≤ (q - h) / 2 → i ≤ q - h - x - x → ctE q d KT f h x i < 2 ^ 66) ∧ ∀ h x i, h ≤ q → x ≤ (q - h) / 2 → i < q + 2 → ctS q KT f h x i < 2 ^ 448 := by

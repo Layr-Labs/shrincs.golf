@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.Match.SignerBatch
 import ShrincsGolfCandidate.Match.SignerLog
@@ -572,7 +571,6 @@ theorem next_go : ∀ {t : Tr} {k i u : Nat}, Ok h c t k i u → Nf h c t k i u 
         omega)
     obtain ⟨-, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * i)) (next_spec h c tr (k - 1) (2 * i + 1)) m (tl.cap + tr.cap) ⟨l, r, xs, ys, q⟩ _ e5
       (fun s' hs' => (((lt_tauH _ _ _ _ _).1 hs').2).le) (Nat.le_add_right _ _)
-    -- the new value is entry `m`, by `next_spec`
     obtain ⟨-, p3⟩ := next_spec h c (.join b n tl tr) k i m _ e0
     rw [nextM, hlen, if_pos (by omega)] at p3 ⊢
     simp only [evalWithAnswerFn_bind] at p3 ⊢
@@ -865,7 +863,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     obtain ⟨m1, m2⟩ := more_spec h c plain (b := b) (n := n) (EI_v h c tl (k - 1) (2 * i)) (EI_v h c tr (k - 1) (2 * i + 1)) c3 d3 (n + nl + nr) m s e1 e3 e4 (by omega)
     rw [m1]
     generalize asked h (moreP c b n k i l' r' _ _ _ _ _ _) = Am at m2 ⊢
-    -- the complete list, by index
     set I := (dA h c b tl tr k i).take n with hI
     have iI : ∀ p ∈ I, p.1 < (XL h c tl k i).length ∧ p.2 < (XR h c tr k i).length := fun p hp => by
       obtain ⟨-, -, x, -, y⟩ := mem_dI _ _ _ (List.mem_of_mem_take hp); exact ⟨x, y⟩
@@ -879,7 +876,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     have hD : (D h c b tl tr k i).take n = I.map V := by
       rw [D_eq, ← List.map_take]; exact List.map_congr_left fun p hp => (vI p hp).symm
     have nI : I.Nodup := (nodup_dI _ _ _ _).sublist (List.take_sublist _ _)
-    -- the pairs of usable entries
     set C := (pairsP b l' r' ul ur).take n with hC
     have mC : ∀ p ∈ C, p.1 ∈ ul ∧ p.2 ∈ ur ∧ agree b (l'.at' p.1) (r'.at' p.2) = true := fun p hp =>
       (mem_prs (fun x y => agree b (l'.at' x) (r'.at' y)) ul ur p).1 (List.mem_of_mem_take hp)
@@ -898,7 +894,6 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     have hES : EI h c (.join b n tl tr) k i ++ N.map (mk2 h c k i l' r') = (I ++ N).map (mk2 h c k i l' r') := by rw [List.map_append, hF]
     rw [hES] at o3 ⊢
     rw [List.nil_append]
-    -- a pair of usable entries has no second index pair
     have key : ∀ p ∈ C, ∀ p' ∈ I ++ N, V p' = V p → p' = p := fun p hp p' hp' e => by
       obtain ⟨x1, x2, -⟩ := mC p hp
       have lt' : p'.1 < l'.es.length ∧ p'.2 < r'.es.length := by
@@ -1123,7 +1118,6 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         (Nt h c tl (k - 1) (2 * i) → Nt h c tr (k - 1) (2 * i + 1) →
           (asked h (sP c b tl tr k i)).length = (Lx h c tl (k - 1) (2 * i)).sz + (Lx h c tr (k - 1) (2 * i + 1)).sz) ∧
         (WFt (.join b n tl tr) → ¬ Gd h c (.join b n tl tr) k i))) := by
-  -- lazy phase of `searchM`
   have i0 : Flt h c b tl tr k i 0 0 ⟨St.init tl, St.init tr, [], [], []⟩ :=
     ⟨inv_init h c tl _ _, inv_init h c tr _ _, rfl, rfl, rfl, by simp, by simp, by simp, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
   obtain ⟨p1, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * i)) (next_spec h c tr (k - 1) (2 * i + 1)) 0 (tl.cap + tr.cap)
@@ -1139,7 +1133,6 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         have a4 := E_len h c tr (k - 1) (2 * i + 1)
         omega)
   simp only [Lt.log_plain h c plain, lt_init] at p1
-  -- lazy phase of the program
   have hh : (⟨PSt.init tl, PSt.init tr, 0, []⟩ : HalfP) = hf h c b tl tr k i 0 0 := by
     have : dt h c b tl tr k i 0 = [] := rfl
     rw [hf, this, ← stP_init h c tl (k - 1) (2 * i), ← stP_init h c tr (k - 1) (2 * i + 1)]; rfl

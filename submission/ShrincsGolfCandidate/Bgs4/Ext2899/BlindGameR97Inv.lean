@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97
 set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.R97
@@ -342,7 +341,6 @@ theorem inv_signStep (P : Prm G D) (m : Msg) {base0 early0 : List D} {srem : Nat
     rw [hsl] at hfin hIs
     simp only [support_pure, Set.mem_singleton_iff] at hfin
     subst hfin
-    -- `fin` results only change `mst`/`sd`
     have hpart : c2.basePops = c1.basePops ∧ c2.early = c1.early := by
       unfold signLookup at hsl
       cases hm : c1.mst m <;> rw [hm] at hsl <;> cases hsl <;> exact ⟨rfl, rfl⟩

@@ -1,8 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKPk
 set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 of the pair table, part 1: tools and local tables (`PairKGen.lean`)
-
 Tables with three indices are read at `[min a 8][a + b - min a 8]`, as in `tabQ`. -/
 namespace P512K
 open P512G
@@ -33,7 +31,6 @@ def ix (s : ℕ) : List (ℕ × ℕ) := fm (fun x => mp (fun z => (x, z)) (List.
 def fL4 {β : Type} (l : List T3) : (List T3 → β) → β :=
   List.rec (motive := fun _ => (List T3 → β) → β) (fun k => k []) (fun a _ ih k => fL3 a fun a => ih fun l => k (a :: l)) l
 def g3 (T : T3) (c b h : ℕ) : ℕ := get 0 (get [] (get [] T c) b) h
-
 /-! ### Round 1 -/
 /-- One leaf: `x` in slot `x` of row `[c][b]`. -/
 def r3 (T : T2) : T2 := tab 9 fun c => tab (29 -. c) fun b => pk B7 (tab (Nat.succ (c +. b)) fun x => rd 8 P64 T c b x)
@@ -49,7 +46,6 @@ def rK (KT : T3) : T3 := tab 9 fun c => tab (29 -. c) fun b => tab (Nat.succ (c 
 def rHz (k : ℕ) (T : T2) : ℕ → T2 := Nat.rec (motive := fun _ => T2) [tab 29 fun y => rd 8 P64 T 0 28 y]
   fun n ih => fL (get [] ih 0) fun r => (tab 29 fun y => mx (cond (Nat.ble y (27 -. n)) (rd 8 P64 T 0 (27 -. n) y) 0) (cl (get 0 r y *. 1024) k)) :: ih
 def rH (k : ℕ) (T : T2) : T3 := tab 9 fun c => Nat.rec (motive := fun _ => T2) (rHz k T 28) (fun c' _ => tab (28 -. c') fun b => tab 29 fun y => cond (Nat.ble y (c' +. 1 +. b)) (rd 8 P64 T (c' +. 1) b y) 0) c
-
 /-! ### Round 0: series in the number `N` of signatures of one group, scale `2 ^ 56` -/
 /-- `x` hits; the signatures fall to `g` owners. -/
 def lI (T : T2) (g N x : ℕ) : ℕ := an (fun m => get 0 (get [] (pas 28) (28 -. N)) m *. ((g -. 1) ^. (N -. m)) *. rd 10 P64 T m (N -. m) x) (List.range (Nat.succ N)) 0

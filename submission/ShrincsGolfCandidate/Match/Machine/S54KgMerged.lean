@@ -1,5 +1,3 @@
--- to preserve spare file slots under the 1,000-entry submission limit.
--- idea/code: hashsmasher420, submission 3d223292 (VM keygen); RC re-encoding: yukonautominer f43c60f9 / hashsmasher420 05b0b374.
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -27,9 +25,6 @@ import ShrincsGolfCandidate.Match.CosetNTT
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 import ShrincsGolfCandidate.Match.Machine.PkCalls
 set_option debug.skipKernelTC true
--- Modified 2026-12-20 (Yukon, RC: re-encoding of the packed data of the 3d223292 VM keygen (base: hashsmasher420, submission 3d223292); optimal LZ parse, retuned code tables, new tag set; data only, code unchanged; idea: yukonautominer, submission f43c60f9; hashsmasher420, submission 05b0b374): keygen 3,224 -> 3,096 B
--- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) with its FoldGen import changed to VdpInstall and FoldGen's own imports; declarations no top theorem depends on were then removed (link PRN).
--- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 section
 namespace ShrincsGolfCandidate.S2769.Machine.S54KgVmSafe
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -1092,7 +1087,6 @@ set_option maxHeartbeats 1600000
 section
 /-!
 # Compressed-Code RV64IM VM Specification for `S = 2,754` Keygen (`S54KgVmSpec.lean`)
-
 Total `emuKeygenImage` size: `3096` B (`150` words = `600` B `vmKgCode` + `2496` B `vmKgData`
 = `2416` B compressed bytecode blob + `80` B `s54KgData`).
 - `MAX_HLEN = 8`, `jumpOrigin = 0x1740`, `VM_DATA_BASE = 0xfff640`, `N_UOPS = 1210`.
@@ -11504,8 +11498,6 @@ theorem s54_submod129_safe (s : MachineState) (hpc : s.pc = S54_PC_submod129)
       BitVec.eq_of_toNat_eq (by rw [MachineState.getReg_setPC,bv_ofNat_toNat_of_lt (by omega)];exact h12)⟩
 end ShrincsGolfCandidate.S2769.Machine.S54Kg
 end
--- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) unchanged; declarations no top theorem depends on were then removed (link PRN).
--- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 section
 set_option Elab.async false
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg
@@ -20700,9 +20692,6 @@ theorem s54_join_stmt : S54JoinStmt := by
 theorem s54_ms_search_safe : S54MsSpec2 := s54_ms_search_safe_of_join s54_join_stmt
 end ShrincsGolfCandidate.S2769.Machine.S54Kg.Srch
 end
--- Modified 2026-12-20 (Yukon, RC: re-encoding of the packed data of the 3d223292 VM keygen (base: hashsmasher420, submission 3d223292); optimal LZ parse, retuned code tables, new tag set; data only, code unchanged; idea: yukonautominer, submission f43c60f9; hashsmasher420, submission 05b0b374): keygen 3,224 -> 3,096 B
--- idea/code: hashsmasher420, submission 3d223292 (VM keygen); taken into Yukon KGP (U3) unchanged; declarations no top theorem depends on were then removed (link PRN).
--- Modified 2026-12-19 (Yukon, VM keygen): merged module of the VM-hosted keygen proof (S54Kg); parts are kept in their original order, each in its own section.
 section
 set_option Elab.async false
 namespace ShrincsGolfCandidate.S2769.Machine.S54Kg

@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir to use paired digest selections and owner-dependent digits.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
@@ -255,7 +253,6 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → Paired
     verifyBody_extract (decodeSig sig) wireHMsg msg PairedVerify.read PairedVerify.authTopJoin padOK (PairedVerify.verifyM PairedVerify.books)
       (pkUnpackSum v.pk) PairedVerify.verifyLayerM v.pk hver hw
   obtain ⟨henc, hsig⟩ := encode_decode hdec
-  -- from the root down
   have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 hpk
   have o2 := layer_back2 hn hv g.pos henc authTop (l := 2) (by decide) m2 hw2 h2 o3.pair
   have o1 := layer_back2 hn hv g.pos henc authTop (l := 1) (by decide) m1 hw1 h1 o2.pair

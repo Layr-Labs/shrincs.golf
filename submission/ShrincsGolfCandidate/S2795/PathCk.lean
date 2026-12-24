@@ -1,9 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PathProg
 import Lean.Elab.Term
 set_option debug.skipKernelTC true
 /-! # Tables as numerals, computed while a file is elaborated (`PathCk.lean`)
-
 Nothing here is trusted: a theorem checks every table again in the kernel. -/
 open Lean
 namespace P512E
@@ -21,7 +19,6 @@ def tabE (n1 : Nat) (n2 : Nat → Nat) (n3 : Nat → Nat → Nat) (m w N : Nat) 
     V := V.push (lsE (ltE nat) R.toList)
   return lsE (ltE (ltE nat)) V.toList
 end P512E
-
 open Lean Elab Term in
 /-- `ck3% q w e`: the table over the states of load `q` that the closed term `e : ℕ` packs (`pk3 q w`), as numerals. -/
 elab "ck3%" q:num w:num e:term : term => do

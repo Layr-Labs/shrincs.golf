@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Apply the paired round, carry, leaf and stopped search charges.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54.Prime
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.BudDig

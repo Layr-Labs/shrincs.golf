@@ -1,9 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import Mathlib.Data.Nat.Notation
 set_option debug.skipKernelTC true
 /-!
 # Table targets (`Targets.lean`)
-
 Literals computed outside Lean. `k = 0, 1, 2` is the route with 16, 32, 64 round-0 owners, `j` the number of signatures at the position.
 Heavy tables import `Shape`, `Cover` and this file, so a change of load, positions or `T_MSG` does not touch them.
 -/

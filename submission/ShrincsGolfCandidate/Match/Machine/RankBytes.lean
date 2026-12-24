@@ -1,28 +1,19 @@
--- Modified 2026-12-16 by PiHiker. Connect a stream of 32-bit cells to the 64-bit data layout.
 import ShrincsGolfCandidate.Match.Machine.RankLoop
 set_option debug.skipKernelTC true
-
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
-
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
-
 def octets (c : Cell) : List Byte := (List.range 4).map fun j => extractByte (c.zeroExtend 64) j
-
 def serial (xs : List Cell) := xs.flatMap octets
-
 theorem size (xs : List Cell) : (serial xs).length = 4*xs.length := by
   simp [serial,List.length_flatMap,octets,List.sum_replicate,Nat.mul_comm]
-
 theorem two (x y : Cell) (xs : List Cell) :
     serial (x::y::xs) = octets x ++ octets y ++ serial xs := by
   simp only [serial,List.flatMap_cons,List.append_assoc]
-
 private theorem byte_bit (x : Cell) (i : Nat) (h : i < 32) :
     ((octets x)[i/8]?.getD 0).getLsbD (i%8) = x.getLsbD i := by
   rw [octets,List.getElem?_eq_getElem (by simp;omega),Option.getD_some,
@@ -30,7 +21,6 @@ private theorem byte_bit (x : Cell) (i : Nat) (h : i < 32) :
       show i/8*8+i%8=i by omega,BitVec.zeroExtend,BitVec.getLsbD_setWidth,
       decide_eq_true (by omega),decide_eq_true (by omega)]
   rfl
-
 private theorem unpack (x y : Cell) :
     extractWord32 (bytesToWordLE (octets x ++ octets y)) 0 = x ∧
     extractWord32 (bytesToWordLE (octets x ++ octets y)) 1 = y := by
@@ -51,7 +41,6 @@ private theorem unpack (x y : Cell) :
     simp only [extractWord32,Nat.one_mul,BitVec.truncate_eq_setWidth,
       BitVec.getLsbD_setWidth,decide_eq_true hi,Bool.true_and,BitVec.getLsbD_ushiftRight]
     simpa only [Nat.add_comm] using h
-
 private theorem unique (w v : Word)
     (lo : extractWord32 w 0 = extractWord32 v 0)
     (hi : extractWord32 w 1 = extractWord32 v 1) : w = v := by
@@ -60,7 +49,6 @@ private theorem unique (w v : Word)
   simp [extractWord32,BitVec.toNat_ushiftRight] at a b
   apply BitVec.eq_of_toNat_eq
   omega
-
 private theorem pair (x y : Cell) {s : MachineState} {a : Nat}
     (ha : a%8=0) (hb : a+8 ≤ MEMORY_BYTES) :
     DataAt (octets x ++ octets y) a s ↔ read s a = x ∧ read s (a+4) = y := by
@@ -86,7 +74,6 @@ private theorem pair (x y : Cell) {s : MachineState} {a : Nat}
   · rintro ⟨u,v⟩ i hi
     rw [show i=0 by omega,Nat.mul_zero,Nat.add_zero,List.drop_zero,List.take_of_length_le (by omega)]
     exact unique _ _ (u.trans l.symm) (v.trans r.symm)
-
 theorem serial_iff {s : MachineState} (xs : List Cell) {a : Nat}
     (ha : a%8=0) (hb : a+4*xs.length ≤ MEMORY_BYTES) (ev : xs.length % 2 = 0) :
     DataAt (serial xs) a s ↔ Stream s a xs := by
@@ -109,5 +96,4 @@ theorem serial_iff {s : MachineState} (xs : List Cell) {a : Nat}
     · rintro ⟨u,v,d⟩
       exact joinData ((pair x y ha (by omega)).mpr ⟨u,v⟩) (ih.mpr d) (by omega) (by omega)
 termination_by xs.length
-
 end ShrincsGolfCandidate.S2769.Machine.RankBoot

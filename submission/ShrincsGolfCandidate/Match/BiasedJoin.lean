@@ -1,21 +1,15 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SearchRaw
 import ShrincsGolfCandidate.Match.SkelParams
 set_option debug.skipKernelTC true
-
 /-! Compare the actual Merkle reduction with independent uniform bucket draws.
 All expectations below may be taken after fixing the earlier lists. -/
-
 namespace ShrincsGolfCandidate.S2769.BiasedJoin
 open Finset BigOperators
 open ShrincsGolfCandidate.Match (ex_pull ex_le_ex pr cntS pT cntU pr_cntS_of_pull node_raw_of_tail)
 noncomputable section
-
 def factor : ℝ := 1 + 135 / 2^64
 def bound : ℝ := 1 / (1 - 135 * 2^21 / 2^64)
-
 theorem one_le : 1 ≤ factor := by norm_num [factor]
-
 /-- A form of Bernoulli that does not expand any long power. -/
 theorem factor_le (n : ℕ) (hn : n ≤ 2^21) : factor ^ n ≤ bound := by
   let d : ℝ := 135 / 2^64
@@ -33,17 +27,13 @@ theorem factor_le (n : ℕ) (hn : n ≤ 2^21) : factor ^ n ≤ bound := by
   have he : (n : ℝ) ≤ 2^21 := by exact_mod_cast hn
   unfold d
   linarith
-
 def residue {c : ℕ} (hc : 0 < c) (x : ShrincsGolfCandidate.S2795.Node) : Fin c :=
   ⟨x.toNat % c, Nat.mod_lt _ hc⟩
-
 abbrev Answer := BitVec 256
-
 private theorem value (v : Answer) :
     (merkleNodeOf v).toNat = v.toNat % 2^120 + v.toNat / 2^128 % 2^64 % HI_A * 2^120 := by
   simpa only [leafNodeOf, leafLo, BitVec.extractLsb'_toNat, pow_zero, Nat.div_one,
     Nat.shiftRight_eq_div_pow] using leafNodeOf_toNat 0 v
-
 /-- Fixing the residue leaves the quotient of the node, eight unused low bits,
 the quotient of the high limb and the final limb. -/
 theorem atom {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX) (r : Fin c) :
@@ -82,10 +72,8 @@ theorem atom {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX) (r : Fin c) :
   refine le_trans (b := ((MERKLE_RADIX * (2^8 * ((2^64 / HI_A + 1) * 2^64)) : ℕ) : ℝ)) ?_ ?_
   · exact_mod_cast hn
   · norm_num [MERKLE_RADIX, HI_A, factor]
-
 section Transfer
 variable {V R : Type} [Fintype V] [Nonempty V] [Fintype R] [Nonempty R] [DecidableEq R]
-
 /-- No independence is required of the cost and the observations. -/
 theorem compare (p : V → R) (a : ℝ)
     (hp : ∀ r, (#{v | p v = r} : ℝ) * Fintype.card R ≤ a * Fintype.card V)
@@ -98,7 +86,6 @@ theorem compare (p : V → R) (a : ℝ)
   rw [sum_congr rfl (g := fun _ => f r) (fun v hv => by rw [(mem_filter.mp hv).2]),
     sum_const, nsmul_eq_mul, mul_right_comm, mul_right_comm a]
   exact mul_le_mul_of_nonneg_right (hp r) (hf r)
-
 /-- For any cost of a padded stream, including a cost read at a stopping time. -/
 theorem stream {ι : Type} [Fintype ι] [DecidableEq ι] (p : V → R)
     (hp : ∀ r, (#{v | p v = r} : ℝ) * Fintype.card R ≤ factor * Fintype.card V)
@@ -114,7 +101,6 @@ theorem stream {ι : Type} [Fintype ι] [DecidableEq ι] (p : V → R)
     Nat.cast_pow, Nat.cast_pow]
   simpa only [prod_mul_distrib, prod_const, card_univ] using
     (prod_le_prod (s := (univ : Finset ι)) (fun i _ => by positivity) (fun i _ => hp (r i)))
-
 /-- Once earlier lists are fixed the selected inputs must be distinct.
 Unselected cells of the random function incur no bias charge. -/
 theorem pull {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [DecidableEq γ] [DecidableEq V]
@@ -124,9 +110,7 @@ theorem pull {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [Decidabl
   classical
   exact (ex_pull (id : V → V) (fun v => by simp [filter_eq']) e he
     (fun g => F (fun i => p (g i)))).trans_le (stream p hp F hF)
-
 end Transfer
-
 /-- Average over a fresh random table after fixing any prior history. The
 stopping rule, costs and distinct inputs may all depend on this history. -/
 theorem conditional {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [DecidableEq γ]
@@ -137,11 +121,9 @@ theorem conditional {ι γ : Type} [Fintype ι] [DecidableEq ι] [Fintype γ] [D
   let : Nonempty (Fin c) := ⟨⟨0,hc⟩⟩
   exact (pull (fun v => residue hc (merkleNodeOf v)) (atom hc hd) e he F hF).trans
     (mul_le_mul_of_nonneg_right (factor_le _ hn) (expect_nonneg fun r _ => hF r))
-
 section Lists
 variable {γ : Type} [Fintype γ] [DecidableEq γ] {c : ℕ} (hc : 0 < c) (hd : c ∣ MERKLE_RADIX)
 include hd
-
 /-- Only the inspected prefixes need to fit the comparison budget. -/
 theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
     (hn : n ≤ #I) (hm : m ≤ #J) (hs : n+m ≤ 2^21) :
@@ -149,7 +131,6 @@ theorem short (I J : Finset γ) (h : Disjoint I J) {n m T : ℕ}
       bound * pT (Fin c) n m T := by
   refine pr_cntS_of_pull _ _ _ h hn hm bound fun e he F hF => ?_
   exact conditional hc hd e he F hF (by simpa using hs)
-
 /-- Removing one twin pair requires a residue tail on the remaining inputs.
 The two-twin term only uses the maximum point mass of a whole node. -/
 theorem twin_free (κ : ℝ)
@@ -162,9 +143,7 @@ theorem twin_free (κ : ℝ)
       bound * pT (Fin c) n n T + (M : ℝ)^2 * (κ * (bound * δ)) + (M : ℝ)^4 * κ^2 :=
   node_raw_of_tail merkleNodeOf κ hκ (residue hc) U I J h hI hJ hn hm hM bound δ
     (by norm_num [bound]) (fun X Y h _ _ hi hj _ _ => short hc hd X Y h hi hj (by omega)) d1 d2 d3
-
 end Lists
-
 /-- Conditional cost pairs for adaptive residue draws. A leaf stops immediately,
 so exhaustion and early return may have different nonnegative costs. A branch
 can choose its modulus using all earlier outcomes. Common randomness is free. -/
@@ -175,7 +154,6 @@ inductive Stopped : ℕ → ℝ → ℝ → Prop where
       Stopped (n+1) (𝔼 v : Answer, a (residue hc (merkleNodeOf v))) (𝔼 r, b r)
   | mix {n : ℕ} {Ω : Type} [Fintype Ω] (a b : Ω → ℝ)
       (next : ∀ r, Stopped n (a r) (b r)) : Stopped n (𝔼 r, a r) (𝔼 r, b r)
-
 theorem Stopped.compare_pow {n : ℕ} {x y : ℝ} (h : Stopped n x y) :
     0 ≤ y ∧ x ≤ factor^n * y := by
   induction h with
@@ -193,10 +171,8 @@ theorem Stopped.compare_pow {n : ℕ} {x y : ℝ} (h : Stopped n x y) :
     refine ⟨expect_nonneg fun r _ => (ih r).1, ?_⟩
     rw [mul_expect]
     exact ex_le_ex fun r => (ih r).2
-
 theorem Stopped.le {n : ℕ} {x y : ℝ} (h : Stopped n x y) (hn : n ≤ 2^21) :
     x ≤ bound * y :=
   h.compare_pow.2.trans (mul_le_mul_of_nonneg_right (factor_le n hn) h.compare_pow.1)
-
 end
 end ShrincsGolfCandidate.S2769.BiasedJoin

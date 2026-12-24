@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Scalar7
 import ShrincsGolfCandidate.S54W.Link7
 set_option debug.skipKernelTC true
@@ -8,15 +7,11 @@ set_option exponentiation.threshold 512
 namespace Pair54.Marginal
 open Clip Window Loss ShrincsGolfCandidate.CodeW
 noncomputable section
-
 variable {ι : Type} [Fintype ι]
 def avg (w x : ι → ℚ) : ℚ := ∑ i, w i * x i
 def sq (x : ι → ℚ) : ι → ℚ := fun i => x i ^ 2
 def hi (t : ℚ) (x : ι → ℚ) : ι → ℚ := fun i => x i - min (x i) t
 def lo (t : ℚ) (x : ι → ℚ) : ι → ℚ := fun i => min (x i) t ^ 2
-
--- Add any missing probability at x = 0. The padded absolute deviation
--- has mean 2 b H - b M + a p. Its centered square is nonnegative.
 theorem root_bound {x w : ι → ℚ} {p a b : ℚ} (hw : ∀ i, 0 ≤ w i)
     (hp : (∑ i, w i) ≤ p) (pos : 0 < p) (hb : 0 < b) :
     (2*b*avg w (hi (a/b) x) - b*avg w x + a*p)^2 ≤
@@ -43,7 +38,6 @@ theorem root_bound {x w : ι → ℚ} {p a b : ℚ} (hw : ∀ i, 0 ≤ w i)
   apply (mul_le_mul_iff_right₀ pos).mp
   unfold k at cen pad
   linarith only [cen,pad]
-
 theorem basic {x w : ι → ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i)
     {a b : ℚ} (ha : 0 < a) (hb : 0 < b) :
     avg w (hi (a/b) x) ≤ avg w x ∧
@@ -81,18 +75,15 @@ theorem basic {x w : ι → ℚ} (hw : ∀ i, 0 ≤ w i) (hx : ∀ i, 0 ≤ x i)
   · rw [Finset.mul_sum, Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ => by
       linarith only [mul_le_mul_of_nonneg_left (all i).2.2.2.2 (hw i)]
-
 def fits (x w : ι → ℚ) (p m v : Nat) : Prop :=
   (∀ i, 0 ≤ w i) ∧ (∑ i, w i) ≤ (p : ℚ) ∧
   (m : ℚ) ≤ avg w x ∧ avg w x ≤ ↑(m + err) ∧
   (v : ℚ) ≤ avg w (sq x) ∧ avg w (sq x) ≤ ↑(v + err)
-
 theorem ceil_le {n d : Nat} {t : ℚ} (hd : 0 < d) (h : (d : ℚ)*t ≤ n) :
     t ≤ (up n d : ℚ) := by
   refine le_trans ?_ (up_bounds n d hd).1
   apply (le_div_iff₀ (show (0 : ℚ) < d by exact_mod_cast hd)).mpr
   rwa [mul_comm]
-
 theorem one {x w : ι → ℚ} {a b p m v r : Nat} (ha : 0 < a) (hb : 0 < b)
     (hx : ∀ i, 0 ≤ x i) (h : fits x w p m v) (hp : 0 < p)
     (hr : r*r ≥ p*(b*b*(v+err)+a*a*p-2*a*b*m)) :
@@ -139,19 +130,14 @@ theorem one {x w : ι → ℚ} {a b p m v r : Nat} (ha : 0 < a) (hb : 0 < b)
   · apply ceil_le hb
     rw [Nat.cast_mul, mul_comm _ (a : ℚ)]
     exact l3.trans (mul_le_mul_of_nonneg_left hs A.le)
-
--- A retained bin uses one submeasure for all three powers, in units of 2⁻¹⁹⁶.
 def Bins (x : ι → ℚ) : List Nat → (ι → ℚ) → Prop
   | [], w => ∀ i, 0 ≤ w i
   | r :: rs, w => ∃ u, fits x u (r % 2^200 + err) ((r >>> 200) % 2^200)
       ((r >>> 400) % 2^200) ∧ Bins x rs (fun i => w i - u i)
-
 def tot (a b : Nat) (rs : List Nat) := rs.foldr (step a b) ⟨true,0,0,0⟩
-
 theorem avg_sub (u w x : ι → ℚ) :
     avg (fun i => w i - u i) x = avg w x - avg u x := by
   simp only [avg, sub_mul, Finset.sum_sub_distrib]
-
 private theorem telescope {a b h l v i j u h₀ l₀ v₀ H L V : ℚ}
     (A : 0 < a) (B : 0 < b) (hi₀ : i ≤ h₀) (lj : j ≤ l₀) (vu : v₀ ≤ u)
     (e : 4*a*(H-i-h) ≤ b*(V-u-v)) (f : L-j-l ≤ V-u-v) :
@@ -159,7 +145,6 @@ private theorem telescope {a b h l v i j u h₀ l₀ v₀ H L V : ℚ}
   constructor
   · linarith only [e,mul_le_mul_of_nonneg_left hi₀ A.le,mul_le_mul_of_nonneg_left vu B.le]
   · linarith only [f,lj,vu]
-
 theorem fold {x w : ι → ℚ} {a b : Nat} {rs : List Nat} (ha : 0 < a) (hb : 0 < b)
     (hx : ∀ i, 0 ≤ x i) (bins : Bins x rs w) (ok : (tot a b rs).ok = true) :
     4*(a : ℚ)*(avg w (hi (a/b) x) - (tot a b rs).h) ≤
@@ -188,17 +173,14 @@ theorem fold {x w : ι → ℚ} {a b : Nat} {rs : List Nat} (ha : 0 < a) (hb : 0
         avg w (sq x) - (step a b r (tot a b rs)).v
     simp only [step, Nat.cast_add] at hh hl ⊢
     exact telescope A B hh hl hv eh el
-
 def uniform (α : Type) [Fintype α] (_ : α) : ℚ := 2^196 / (Fintype.card α : ℚ)
 theorem uniform_eq (x : ι → ℚ) : avg (uniform ι) x = 2^196 * umean ι x := by
   unfold avg uniform umean
   rw [← Finset.mul_sum]
   ring
-
 def Inputs (x : ι → ℚ) (s : Source) : Prop :=
   umean ι x ≤ units 200 s.mean ∧ umean ι (sq x) ≤ units 232 s.sec ∧
   Bins x s.bins (uniform ι)
-
 theorem marginals {x : ι → ℚ} {s : Source} {a b h l : Nat}
     (hc : clip a b s.sec s.mean h l s.bins = true) (hx : ∀ i, 0 ≤ x i)
     (f : Inputs x s) :

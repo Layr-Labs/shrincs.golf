@@ -1,23 +1,10 @@
--- Modified 2026-12-18 by Kasimir. Verify the 448-step clipped row and use paired middle ranks.
--- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
--- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
--- Modified 2026-12-16. Read the nine coverage masks in a loop with biased cursors.
--- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
--- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 set_option debug.skipKernelTC true
-
 /-! The built-image sibling predicate remains available for PkJoin. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
-
 export ShrincsGolfCandidate.S2769.Machine.Survive.HtVer (ofNat_valid)
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Scheme
@@ -26,23 +13,18 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.RepSpecs
-
 set_option maxRecDepth 8000
 /-- The code reads the node `sib` next to `cur` from address `A`. -/
 def Sib (s : MachineState) (A : Nat) (cur sib : Node) : Prop :=
   if A = mnodeA 36 then
     ∃ u, TopSlot s u ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX ∧ sib = topJoin (pkSumIn s) u cur
   else s.getMem (BitVec.ofNat 64 A) ||| (s.getMem (BitVec.ofNat 64 (A + 24)) &&& nodeLo0 cur) = nodeLo0 sib ∧ s.getMem (BitVec.ofNat 64 (A + 8)) = nodeLo1 sib ∧ nodeHiBit sib = 0
-
 theorem slot_hi {n : Nat} (hn : n < 2) (h : 0#64 = BitVec.ofNat 64 n) : n = 0 := by
   interval_cases n
   · rfl
   · exact absurd h (by decide)
-
 end ShrincsGolfCandidate.S2769.Machine.HtVer
-
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Scheme
@@ -51,21 +33,16 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.RepSpecs
-
 set_option maxRecDepth 8000
-
 variable {s0 : MachineState} {gd : PairedVerify.Item} {p : ParsedSig} {authTop : Nat}
-
 theorem leafAt_lt (q : HTPos) (l : Nat) (hl : l < 4) : q.leafAt l < htN l := by
   interval_cases l
   exacts [q.lf0.isLt, q.lf1.isLt, q.lf2.isLt, q.lf3.isLt]
-
 theorem shallow_le (l lf : Nat) (hl : l < 4) (hlf : lf < htN l) : shallow l lf ≤ l % 2 := by
   unfold shallow
   split_ifs with h
   · interval_cases l <;> simp only [htN, htDeep] at h hlf <;> omega
   · omega
-
 /-- Slots of layer `l`: one after another, up to slot 36 for the top sibling of layer 3. -/
 theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
     if l = 3 then laySlot q l + (pathLen l (q.leafAt l) - 2) = 36 else laySlot q l + (pathLen l (q.leafAt l) - 2) < 36 ∧ laySlot q (l + 1) = laySlot q l + (pathLen l (q.leafAt l) - 2) + 1 := by
@@ -76,30 +53,21 @@ theorem lay_slots (q : HTPos) (l : Nat) (hl : l < 4) :
   have e1 : shallow 1 q.lf1.val = shallow 1 (q.leafAt 1) := rfl
   have e3 : shallow 3 q.lf3.val = shallow 3 (q.leafAt 3) := rfl
   interval_cases l <;> simp only [laySlot, layLen, pathLen, HTPos.uLog, HTPos.sh, htHeight, e1, e3] <;> simp <;> omega
-
-
 /-! ### Halfword entries of the nine absorbing chains -/
-
 def tabBase (l : Fin 4) := if l.val % 2 = 0 then RO_FOLD_EVEN else RO_FOLD_ODD
-
 theorem tabBounds (l : Fin 4) :
     (tabBase l) % 8 = 0 ∧ RO_FOLD_ODD ≤ tabBase l ∧ tabBase l + 9 * (4 * htW l) ≤ MEMORY_BYTES := by
   fin_cases l <;> decide
-
 private def field (x : Nat) : List Byte := [BitVec.ofNat 8 x, BitVec.ofNat 8 (x/256)]
-
 def payload (r : S54F.Row) (i d : Nat) :=
   if d = 0 then 0 else pairA (r.schedule (r.plain+i) (d-1)) + 8
-
 private def cell (r : S54F.Row) (i d : Nat) :=
   field (payload r i d) ++ field (foldPrefixMask r (r.plain+i) d)
-
 private theorem flat_length (f : Nat → List Byte) {w : Nat} (h : ∀ i, (f i).length = w) (xs : List Nat) :
     (xs.flatMap f).length = xs.length * w := by
   induction xs with
   | nil => simp
   | cons x xs ih => rw [List.flatMap_cons, List.length_append, h, ih, List.length_cons, Nat.succ_mul, Nat.add_comm]
-
 private theorem flat_at (f : Nat → List Byte) {w : Nat} (h : ∀ i, (f i).length = w)
     (xs : List Nat) {i j : Nat} (hi : i < xs.length) (hj : j < w) :
     (xs.flatMap f)[i*w+j]? = (f xs[i])[j]? := by
@@ -113,11 +81,9 @@ private theorem flat_at (f : Nat → List Byte) {w : Nat} (h : ∀ i, (f i).leng
       rw [Nat.succ_mul, List.getElem?_append_right (by rw [h]; omega), h,
         show i*w+w+j-w = i*w+j by omega, ih (by simp at hi; omega)]
       rfl
-
 private theorem rowLength (r : S54F.Row) (i : Nat) : (foldTableRow r i).length = htW r.layer * 4 := by
   change ((List.range (htW r.layer)).flatMap (cell r i)).length = _
   rw [flat_length _ (w := 4) (fun _ => rfl), List.length_range]
-
 private theorem table_at (r : S54F.Row) {i d k : Nat} (hi : i < 9) (hd : d < htW r.layer) (hk : k < 4) :
     (paddedFoldTable r)[i*(htW r.layer*4)+d*4+k]? = (cell r i d)[k]? := by
   have ha : d*4+k < htW r.layer*4 := by omega
@@ -130,7 +96,6 @@ private theorem table_at (r : S54F.Row) {i d k : Nat} (hi : i < 9) (hd : d < htW
     flat_at _ (rowLength r) _ (by simpa) ha, List.getElem_range]
   change ((List.range (htW r.layer)).flatMap (cell r i))[d*4+k]? = _
   rw [flat_at _ (w := 4) (fun _ => rfl) _ (by simpa) hk, List.getElem_range]
-
 private theorem half_bytes (s : MachineState) (a : Nat) (he : a % 2 = 0) (ha : a+1 < 2^64) :
     (s.getHalfword (BitVec.ofNat 64 a)).toNat =
       (s.getByte (BitVec.ofNat 64 a)).toNat + 256*(s.getByte (BitVec.ofNat 64 (a+1))).toNat := by
@@ -143,7 +108,6 @@ private theorem half_bytes (s : MachineState) (a : Nat) (he : a % 2 = 0) (ha : a
     BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
   rw [show (a+1)%8 = a%8+1 by omega]
   rcases (show a%8 = 0 ∨ a%8 = 2 ∨ a%8 = 4 ∨ a%8 = 6 by omega) with e|e|e|e <;> rw [e] <;> omega
-
 private theorem prefix_lt (r : S54F.Row) (i d : Nat) :
     foldPrefixMask r (r.plain+i) d < 2^16 := by
   induction d with
@@ -155,27 +119,20 @@ private theorem prefix_lt (r : S54F.Row) (i d : Nat) :
     have := (r.earlier (c := r.plain+i) (by omega) d).1
     have := r.shape.1
     omega
-
 private theorem payload_lt (r : S54F.Row) (i d : Nat) : payload r i d < 2^16 := by
   have := (r.earlier (c := r.plain+i) (by omega) (d-1)).1
   have := r.shape.1
   unfold payload pairA
   split <;> omega
-
 def tabOffset (l : Fin 4) (i d : Nat) := i*(htW l*4)+d*4
-
-
 abbrev row91 (l : Fin 4) : S54F.Row :=
   ⟨l,[12,2,1,0].getD l 0,[448,398,443,398].getD l 0⟩
-
 theorem row_fin (l : Fin 4) : PairedVerify.row l = row91 l := by
   fin_cases l <;> rfl
-
 theorem paired_word (l : Fin 4) (ds : List Nat) :
     PairedVerify.WotsOK l ds ↔ ds.length = (row91 l).size ∧
       (row91 l).Valid (fun i => ds.getD i 0) := by
   rw [PairedVerify.WotsOK,row_fin]
-
 private theorem table_shared (l : Fin 4) :
     paddedFoldTable (S54F.package91 l) = paddedFoldTable (row91 l) := by
   have pm (c d : Nat) :
@@ -193,7 +150,6 @@ private theorem table_shared (l : Fin 4) :
   have all : foldTable (S54F.package91 l) = foldTable (row91 l) := by
     rw [foldTable,foldTable,funext rt]
   rw [paddedFoldTable,paddedFoldTable,all]
-
 /-- Each address gives the payload of the next pair and the coverage through this digit. -/
 theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
     (hi : i < 9) (hd : d < htW l) :
@@ -249,25 +205,18 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
     change ((BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d)).toNat +
       256*(BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d / 256)).toNat)%2^64 = _
     simp only [BitVec.toNat_ofNat]; omega
-
 /-! ### Nine mask loads in the looped verifier body -/
-
-
 def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
 def initSteps (l : Fin 4) : Nat := if l.val % 2 = 0 then 16 else 19
 def coveredPC (_ : Fin 4) := foldPC 29
-
 private def slice (i n : Nat) := (foldWords.drop i).take n
-
 private theorem run_piece {i n : Nat} {r : Result}
     (sym : symRun {} (slice i n) (foldPC i) n = some r)
     (bound : i+n ≤ 144) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
-
 private theorem succPC (j : Nat) : foldPC j + 4#64 = foldPC (j+1) := by
   rw [foldPC, foldPC, Nat.mul_add, Nat.mul_one, BitVec.ofNat_add, BitVec.add_assoc]
-
 shrincs_block b96 := symRun { noAlias := true } (sl 96 1) (pcv 96) 60
 shrincs_block s1Head := symRun {} (slice 0 10) (foldPC 0) 10
 shrincs_block s1Odd := symRun {} (slice 10 3) (foldPC 10) 3
@@ -276,14 +225,10 @@ shrincs_block maskLoad := symRun {} (slice 18 3) (foldPC 18) 3
 shrincs_block maskStep := symRun {} (slice 22 5) (foldPC 22) 5
 shrincs_block maskTest := symRun {} (slice 27 1) (foldPC 27) 1
 shrincs_block maskRej := symRun {} (slice 28 1) (foldPC 28) 1
-
 private theorem lhu_mask_word : foldWords[21]? = some 0x00035383#32 := rfl
-
 abbrev maskRegs : List Reg := [.x6,.x7,.x10,.x11,.x12,.x22]
 abbrev coverRegs : List Reg := [.x1,.x5,.x6,.x7,.x10,.x11,.x12,.x14,.x17,.x20,.x21,.x22,.x23]
-
 private def required (l : Fin 4) := 2^((row91 l).m+3)-1
-
 private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
     (s : MachineState) (pc : s.pc = foldPC 18)
     (ro : RodataAt s)
@@ -358,13 +303,11 @@ private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
   · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v11, v14]
     rw [bv_ofNat_add]; congr 1; rw [Nat.add_mul, Nat.one_mul]; omega
   · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v22]; rfl
-
 /-- Register x22 after reading the first n prefix masks. -/
 def scanMask (r : S54F.Row) (ds : List Nat) : Nat → Word
   | 0 => 0
   | n+1 => scanMask r ds n |||
       BitVec.ofNat 64 (foldPrefixMask r (r.plain+n) (ds.getD (r.plain+n) 0))
-
 private theorem scan_bit (r : S54F.Row) (ds : List Nat) (p : Nat) (hp : p < 64) (n : Nat) :
     (scanMask r ds n).getLsbD p = true ↔
       ∃ c < r.plain+n, r.plain ≤ c ∧ ∃ j < ds.getD c 0, r.schedule c j = p := by
@@ -393,7 +336,6 @@ private theorem scan_bit (r : S54F.Row) (ds : List Nat) (p : Nat) (hp : p < 64) 
       Bool.or_eq_true]
     refine Iff.trans (or_congr ih (pref _ _)) ?_
     rw [Nat.add_succ,← extra,and_iff_right (Nat.le_add_right r.plain n)]
-
 theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds)
     (s : MachineState) (pc : s.pc = foldPC 18) (ro : RodataAt s)
     (h10 : s.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*(row91 l).plain))
@@ -424,7 +366,6 @@ theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds)
     refine ⟨t, st.trans su, pt, ru.trans rt (by decide) (by decide), fun a => (mt a).trans (mu a),
       t10, t11, t12, ?_⟩
     rw [t22, u22, scanMask]
-
 theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96) :
     ∃ t, Steps verifyImage s (initSteps l) (initSteps l) t ∧ t.pc = foldPC 18 ∧
@@ -501,7 +442,6 @@ theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree
     · change 172#64 = _; fin_cases l <;> simp at hev <;> rfl
     · change 1023#64 = _; fin_cases l <;> simp at hev <;> rfl
     · change (0xff42a0#64 + 18446744073709550064#64) = _; fin_cases l <;> simp at hev <;> rfl
-
 theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds) :
     scanMask (row91 l) ds 9 = BitVec.ofNat 64 (required l) ↔ PairedVerify.FoldOK l ds := by
   rw [PairedVerify.FoldOK, row_fin, S54F.Row.covers_iff ((paired_word l _).mp ok).2]
@@ -525,7 +465,6 @@ theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : PairedVerify.WotsOK l ds) 
       intro bit
       obtain ⟨c,_,lo,j,_,rfl⟩ := (scan_bit _ _ _ hp _).mp bit
       exact h ((row91 l).earlier lo j).1
-
 /-- After the rank decoder, the shared mask loop tests all nine scheduled prefixes.
 Failure goes directly to the common layer rejection code. -/
 theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
@@ -566,6 +505,4 @@ theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {t
       (by change initSteps l + 9*9 + 1 + 1 = _; omega)
       (by change initSteps l + 9*9 + 1 + 1 = _; omega), rfl,
       rw.trans rr (by decide) (by decide), mw, w1, w20, w21, w23⟩
-
-
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer

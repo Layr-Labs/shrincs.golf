@@ -1,11 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairM2Prog
 import ShrincsGolfCandidate.S2795.PairKSSound
 set_option debug.skipKernelTC true
-
 /-!
 # The roots in `SQ` (`KRoot.lean`)
-
 `SQ` holds an integer `S` for each pair of products `A`, `B` of second moments. `√A + √B ≤ S` is checked without roots:
 `A + B ≤ S ^ 2` and `4 A B ≤ (S ^ 2 - A - B) ^ 2`. Then `(S ^ 2 + A - B) / (2 S)` and `(S ^ 2 + B - A) / (2 S)` are rational bounds of the two roots.
 -/
@@ -15,7 +12,6 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (al)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get tab)
-
 noncomputable def p7 (N i : ℕ) : ℕ := fn (Nat.pow 2 128) fun C => fn (Nat.div N (Nat.pow C (Nat.mul 3 i))) fun n =>
   Nat.add (Nat.add (Nat.mul 4 (Nat.mod n C)) (Nat.mul 2 (Nat.mod (Nat.div n C) C))) (Nat.mod (Nat.div (Nat.div n C) C) C)
 /-- Second moments, summed over the seven other leaves, per owner load. -/
@@ -33,14 +29,12 @@ noncomputable def sqC (q : ℕ) (K SQ : List (List (List ℕ))) : Bool := al (Na
     fn1 (pl s (get 0 (get [] R x) (Nat.add x j))) fun pa => fn1 (pl s (get 0 (get [] R (Nat.add x j)) x)) fun pb =>
       crt s j (get 0 (get [] Q x) j) PS pa pb
 end P512D
-
 namespace P512S
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
 open Finset P512L P512D
 open PD0
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get tab get_tab)
-
 /-- Numerator of `ks7` at scale `2 ^ 40`. -/
 noncomputable def PN (K : List (List (List ℕ))) (s a x y : ℕ) : ℕ := p7 (at3' K s x y) (min s 8 - min a 8)
 theorem p7_eq (N i : ℕ) : p7 N i = 4 * (N / (2 ^ 128) ^ (3 * i) % 2 ^ 128) + 2 * (N / (2 ^ 128) ^ (3 * i) / 2 ^ 128 % 2 ^ 128) +
@@ -62,7 +56,6 @@ theorem ks7_PN (K : List (List (List ℕ))) (a b x y : ℕ) : ks7 (kdQ K) a b x 
   rw [e2, pow_zero, pow_one, Nat.div_one]
   generalize 2 ^ 128 = C
   push_cast; ring
-
 /-- `S` is at least the sum of the roots of `A` and `B`. -/
 def Her (A B S : ℕ) : Prop := A + B ≤ S * S ∧ 4 * (A * B) ≤ (S * S - (A + B)) * (S * S - (A + B))
 theorem Her.symm {A B S : ℕ} (h : Her A B S) : Her B A S := by unfold Her at *; rwa [Nat.add_comm B, Nat.mul_comm B]
@@ -94,14 +87,12 @@ theorem rt_add (A B S : ℚ) (hS : 0 ≤ S) : rt A B S + rt B A S ≤ S := by
   rcases hS.eq_or_lt with h0 | h0
   · rw [← h0]; simp
   · rw [← add_div, div_le_iff₀ (by positivity)]; exact le_of_eq (by ring)
-
 /-- Literal root for two owner loads, symmetric in the hit numbers. -/
 noncomputable def Sv (SQ : List (List (List ℕ))) (s a a' x u : ℕ) : ℕ := slot 192 (at3 SQ s (min x u) (max x u - min x u)) (pos2 s a a')
 theorem Sv_comm (SQ : List (List (List ℕ))) (s a a' x u : ℕ) : Sv SQ s a a' x u = Sv SQ s a a' u x := by unfold Sv; rw [min_comm, max_comm]
 theorem pos2_comm (s a a' : ℕ) : pos2 s a a' = pos2 s a' a := by unfold pos2; rw [min_comm, max_comm]
 theorem pos2_min (s a a' : ℕ) : pos2 s (min a 8) (min a' 8) = pos2 s a a' := by unfold pos2; simp only [min_assoc, min_self]
 theorem PN_min (K : List (List (List ℕ))) (s a x y : ℕ) : PN K s (min a 8) x y = PN K s a x y := by unfold PN; simp only [min_assoc, min_self]
-
 /-- What the check says. -/
 theorem sqC_spec {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = true) {s x u a b : ℕ} (hs : s ≤ q) (hxu : x ≤ u) (hu : x + u ≤ s)
     (hab : a + b ≤ s) : (x = u → PN K s a x u * PN K s b u x ≤ Sv SQ s a b x u * Sv SQ s a b x u) ∧
@@ -138,7 +129,6 @@ theorem sqC_spec {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = tru
     · have := h1 e; subst e; rw [Nat.mul_comm (PN K s a x x)]; exact this
     · have := (h2 e).symm
       rw [Nat.mul_comm (PN K s a x u), Nat.mul_comm (PN K s a u x)]; exact this
-
 /-- **The literal `SQ` bounds the roots of the second moments in `K`.** -/
 theorem sq_ok {q : ℕ} {K SQ : List (List (List ℕ))} (h : sqC q K SQ = true) : SQOK q (kdQ K) SQ := by
   have sp : ∀ a a' c x u, a + a' + c ≤ q → x + u ≤ a + a' + c → x ≠ u →

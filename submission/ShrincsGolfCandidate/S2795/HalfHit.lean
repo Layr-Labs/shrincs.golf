@@ -1,23 +1,16 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.S2795.FireAct
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 set_option debug.skipKernelTC true
-
 /-! # Half-known roots: signatures that hit given owners (`HalfHit.lean`)
-
 `n` independent draws hit `k` given events that exclude each other with probability at most `n ^ k` times the product of their
 probabilities. An event here is a position together with an owner, or with a round-0 owner and leaf. -/
-
 namespace ShrincsGolfCandidate.S2795.Half
-
 open OracleComp OracleSpec
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.S2795.Fire
 open scoped BigOperators ENNReal
-
 /-! ### General part -/
-
 theorem pow_step (n k : Nat) : n ^ (k + 1) + (k + 1) * n ^ k ≤ (n + 1) ^ (k + 1) := by
   induction k with
   | zero => simp
@@ -26,7 +19,6 @@ theorem pow_step (n k : Nat) : n ^ (k + 1) + (k + 1) * n ^ k ≤ (n + 1) ^ (k + 
     calc n ^ (k + 1 + 1) + (k + 1 + 1) * n ^ (k + 1) = n * (n ^ (k + 1) + (k + 1) * n ^ k) + n ^ (k + 1) := by ring
       _ ≤ n * (n + 1) ^ (k + 1) + (n + 1) ^ (k + 1) := Nat.add_le_add (Nat.mul_le_mul_left _ ih) h1
       _ = _ := by ring
-
 /-- **Hits**: a product bound without independence between the events. -/
 theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → Prop) [∀ i x, Decidable (E i x)] (w : I → ℝ≥0∞) : ∀ (n : Nat) (T : Finset I),
     (∀ i ∈ T, Pr[E i | D] ≤ w i) → (∀ i ∈ T, ∀ j ∈ T, ∀ x, E i x → E j x → i = j) →
@@ -92,24 +84,19 @@ theorem hits_le {X I : Type} [DecidableEq I] (D : ProbComp X) (E : I → X → P
       rcases hk : T.card with _ | k
       · simp
       · rw [Nat.add_sub_cancel]; exact_mod_cast pow_step n k
-
 /-- Union bound with a count. -/
 theorem un {A I : Type} (σ : ProbComp A) (s : Finset I) (E : I → A → Prop) (k : Nat) (b : ℝ≥0∞) (hk : s.card ≤ k)
     (h : ∀ i ∈ s, Pr[E i | σ] ≤ b) : Pr[fun t => ∃ i ∈ s, E i t | σ] ≤ k * b := by
   refine (probEvent_exists_finset_le_sum _ σ _).trans ((Finset.sum_le_card_nsmul _ _ b h).trans ?_)
   rw [nsmul_eq_mul]; exact mul_le_mul_left (by exact_mod_cast hk) _
-
 /-! ### Owners -/
-
 /-- Events of a signature: `(0, 16 a + x)` is round-0 owner `a` with leaf `x`, and `(r, o)` is owner `o` in round `r`. -/
 def ev (U : Nat) (s : Nat × Nat) (c : Choice) : Prop := if s.1 = 0 then owner U c 0 * 16 + c.leaf 0 = s.2 else owner U c s.1 = s.2
 /-- Events `s` that occur once in `K s` signatures. -/
 def K (s : Nat × Nat) : Nat := if s.1 = 0 then 1024 else 512
 def okS (U : Nat) (s : Nat × Nat) : Prop := s.1 = 0 ∧ U = 64 ∨ 2 ≤ s.1 ∧ s.1 ≤ 14
-
 theorem xor_cancel' {a b o : Nat} (h : a ^^^ o = b ^^^ o) : a = b := by
   have := congrArg (· ^^^ o) h; simpa [Nat.xor_assoc] using this
-
 theorem card_of_inj {C : Type} [Fintype C] (N : Nat) (f : Nat → C → C) (hf : ∀ a, Function.Injective (f a)) (E : C → Prop) [DecidablePred E]
     (h : ∀ a < N, ∀ b < N, ∀ c c', E c → E c' → f a c = f b c' → a = b) : (Finset.univ.filter E).card * N ≤ Fintype.card C := by
   have := Finset.card_le_card_of_injOn (s := Finset.univ.filter E ×ˢ Finset.range N) (t := Finset.univ) (fun x => f x.2 x.1)
@@ -119,13 +106,11 @@ theorem card_of_inj {C : Type} [Fintype C] (N : Nat) (f : Nat → C → C) (hf :
       simp only [h1] at e
       exact Prod.ext (hf _ e) h1)
   rwa [Finset.card_product, Finset.card_range, Finset.card_univ] at this
-
 open Classical in
 theorem card_of_shift (N : Nat) (M : Nat → Choice) (E : Choice → Prop)
     (h : ∀ a < N, ∀ b < N, ∀ c c', E c → E c' → act (M a) c = act (M b) c' → a = b) :
     (Finset.univ.filter E).card * N ≤ Fintype.card Choice :=
   card_of_inj N (fun a => act (M a)) (fun a => act_inj (M a)) E h
-
 open Classical in
 theorem card_ev (j : Nat) (hj : 1 ≤ j) (s : Nat × Nat) (hs : okS (2 ^ j) s) : (Finset.univ.filter (ev (2 ^ j) s)).card * K s ≤ Fintype.card Choice := by
   obtain ⟨r, o⟩ := s
@@ -156,17 +141,12 @@ theorem card_ev (j : Nat) (hj : 1 ≤ j) (s : Nat × Nat) (hs : okS (2 ^ j) s) :
     have := congrArg (fun c => owner (2 ^ j) c r) e
     simp only [owner_act _ _ r (by omega), h1 a ha, h1 b hb, hE _ h, hE _ h'] at this
     exact xor_cancel' this
-
 /-! ### The law of a signed digest -/
-
 /-- Draws of a key with usable positions `S` (the field `dist` of `IsKey`). -/
 def Draw (S : Finset HTPos) (D : ProbComp GoodDigest) : Prop := ∀ g : GoodDigest, Pr[= g | D] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Choice : Nat) : ℝ≥0∞) else 0
-
 theorem slot_le (p : HTPos) : p.slot ≤ 36 := by unfold HTPos.slot lw; split_ifs <;> decide
-
 def gdE : GoodDigest ≃ HTPos × Choice := ⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩
-
 theorem share_le {a k M C : Nat} (hM0 : 0 < M) (hk : 0 < k) (hC : 0 < C) (h : a * k ≤ C) :
     a • ((36 : ℝ≥0∞) / ((M * C : Nat) : ℝ≥0∞)) ≤ 36 / M / k := by
   have hM' : (M : ℝ≥0∞) ≠ 0 := by exact_mod_cast hM0.ne'
@@ -177,7 +157,6 @@ theorem share_le {a k M C : Nat} (hM0 : 0 < M) (hk : 0 < k) (hC : 0 < C) (h : a 
   calc (a : ℝ≥0∞) * (36 * ((M : ℝ≥0∞)⁻¹ * (C : ℝ≥0∞)⁻¹)) * k = 36 * (M : ℝ≥0∞)⁻¹ * (((a * k : Nat) : ℝ≥0∞) * (C : ℝ≥0∞)⁻¹) := by push_cast; ring
     _ ≤ 36 * (M : ℝ≥0∞)⁻¹ * ((C : ℝ≥0∞) * (C : ℝ≥0∞)⁻¹) := by gcongr
     _ = _ := by rw [ENNReal.mul_inv_cancel hC' (ENNReal.natCast_ne_top _), mul_one]
-
 open Classical in
 theorem draw_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (p : HTPos)
     (E : Choice → Prop) (k : Nat) (hk : 0 < k) (h : (Finset.univ.filter E).card * k ≤ Fintype.card Choice) :
@@ -199,10 +178,8 @@ theorem draw_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M 
   refine h1.trans ?_
   rw [Finset.sum_const]
   exact share_le hM0 hk Fintype.card_pos h
-
 /-- The signed digests `t` hit every event of `T` at position `p`. -/
 def Hit (t : List GoodDigest) (p : HTPos) (T : Finset (Nat × Nat)) : Prop := ∀ s ∈ T, ∃ c, (⟨p, c⟩ : GoodDigest) ∈ t ∧ ev p.U s c
-
 /-- **Hits at one position**: each event costs the load `n * 36 / M` over 512 or 1,024. -/
 theorem hit_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M : Nat} (hM0 : 0 < M) (hM : M ≤ wgt S) (n : Nat) (p : HTPos)
     (T : Finset (Nat × Nat)) (hT : ∀ s ∈ T, okS p.U s) (hd : ∀ s ∈ T, ∀ s' ∈ T, ∀ c, ev p.U s c → ev p.U s' c → s = s') :
@@ -217,5 +194,4 @@ theorem hit_le {S : Finset HTPos} {D : ProbComp GoodDigest} (hD : Draw S D) {M :
   · rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun s _ => ?_
     simp only [div_eq_mul_inv]; push_cast; ring
-
 end ShrincsGolfCandidate.S2795.Half

@@ -1,14 +1,3 @@
--- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
--- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
--- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
--- Updated 2026-12-18 by Kasimir. The 366-word HT0 extension has a
--- two-way rank selector, shortened digit tables, and two-stage unranking.
--- The 207-word interval between division and the half decoder preserves
--- the relative call addresses of the original shared routines.
--- Added 2026-12-18 by Kasimir. Paired-middle digest, signer, verification
--- and clipped layer-zero rank codec. Adaptations below are from the
--- unchanged mathematical modules in Sikloon-btc PR 1008, 95b69c39d6fd,
--- modified 2026-12-16 by PiHiker from matejbester PR 974, 92c84d219cf3.
 import ShrincsGolfCandidate.Match.UnsentFail
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.Machine.WotsDpWord
@@ -25,9 +14,6 @@ import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.SkelCorrect
 set_option debug.skipKernelTC true
--- 2026-12-18. Standalone numerical proof for 2753, based on the three-field
--- gate in CodeWDig at 95b69c39d6fd. The 99 raw bits are unchanged.
--- No claim of a matched-search price, full digest decoder or security proof.
 namespace ShrincsGolfCandidate.S2769.SelectorGate
 structure Fields where
   x : Nat
@@ -85,8 +71,6 @@ theorem acceptance : 0 < acc ∧ 98000 * acc ≤ 1 ∧ acc ≤ 1 / 2^16 ∧
 theorem top_room : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤
     98000 * (612 * 2 ^ 80) := by decide +kernel
 end ShrincsGolfCandidate.S2769.SelectorGate
--- 2026-12-18, Kasimir. 2,753-byte layout, independent of book weights.
--- Adapted from CodeWBase (PiHiker from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate (Parts Fields parse pack accept bounded)
 open Mean
@@ -175,8 +159,6 @@ theorem leaves_at (c : Selection) (j : Fin 6) :
     dif_pos (show start j < 14 by omega), dif_pos b, if_pos u,
     if_neg (show (start j + 1) % 2 ≠ 0 by omega), e, f, and_self]
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Paired transition for the 2,753-byte layout.
--- Adapted from CodeWBase (PiHiker from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Mean
 variable {I : Type}
@@ -247,8 +229,6 @@ theorem good_step {C : Test I}
   hF.stp (paired_mono hc r) (both_mono r)
 end
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte shared-order middle products.
--- Uses CodeWBase.umean and Mean.Stp at 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open Mean
 attribute [local instance 10] Classical.propDecidable
@@ -319,7 +299,6 @@ theorem six_pairs (F : Ends I → State I → ℚ)
   simp only [Equiv.apply_symm_apply]
   exact mean_run _ _ _ _ _
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte middle choices and their gate.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def chunks {b n : Nat} [NeZero b] (x : Fin (b^n)) (j : Fin n) : Fin b :=
@@ -394,8 +373,6 @@ theorem middleE_onto (w : Fin 6 → Mid) (o : Other) :
   ⟨middleE.symm (w,o), middleE.apply_symm_apply _, fun y hy =>
     middleE.injective (hy.trans (middleE.apply_symm_apply _).symm)⟩
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte accepted digest factorization.
--- Field order follows SkelCodec and CodeWDig at 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def takeLow (a b : Nat) [NeZero a] : Fin (a*b) ≃ Fin a × Fin b where
@@ -469,8 +446,6 @@ theorem multiplicity : Fintype.card (Fin 2 × Fin 135592) = 271184 ∧
   simp only [Slots, Remain, Fintype.card_prod, Fintype.card_fin]
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte accepted digest from a 256-bit answer.
--- Bit widths and field order follow SkelCodec and CodeWDig at 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.SelectorGate
 def bitE : BitVec 256 ≃ Fin (2^256) where
@@ -561,8 +536,6 @@ theorem count_target (target : Slots → Fin 98000) :
   simp only [Pick, Fintype.card_prod, card_selection, multiplicity.2.1, Free, Fintype.card_fin]
   decide +kernel
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte accepted digest multiplicity.
--- Reuses CodeWDig.card_pick and SkelCodec.pickLeaf at 95b69c39d6fd.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769 (HTPos lw htN htDeep pickLeaf pickLeaf_lt)
 open Finset
@@ -660,9 +633,6 @@ theorem count_exact (p : HTPos) (c : Selection) (t : Fin 98000) :
     · rw [dec, dif_neg h] at e
       cases e
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. 2,753-byte verifier, modified dispatch and costs.
--- Adapted from SkelScheme and BudCount at 95b69c39d6fd
--- (PiHiker from matejbester #974). The books remain explicit parameters.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -820,7 +790,6 @@ theorem whole_cost (h : Hash) (B : Books) (gd : Item) (p : ParsedSig) :
   have ht := layers_total
   omega
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. 2,753-byte executable, direct forward decoder.
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2769.SelectorGate
@@ -878,9 +847,6 @@ theorem target_count (target : Nat → Nat) (p : HTPos) (c : Selection)
   apply congrArg Finset.card
   exact Finset.filter_congr (fun a _ => target_eq target p c a ⟨_,ht⟩ rfl)
 end ShrincsGolfCandidate.CodeW.Paired
--- 2026-12-18, Kasimir. Original 8/9 ordered middle distributions.
--- Lexicographic enumeration and rank repetition follow PiHiker's
--- CodeWBase (from matejbester #974, at 95b69c39d6fd).
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolfCandidate.CodeW (cwList BookOK)
 open ShrincsGolfCandidate.CodeW.Paired (Selection)
@@ -928,9 +894,6 @@ theorem packed_dispatch (g : Item) (r : Nat) (h : 2 ≤ r ∧ r < 14) :
   simp only [weight,if_pos h, CodeW.Paired.energy, List.mem_cons, List.not_mem_nil, or_false]
   split <;> omega
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
--- Adapted from SkelScheme, SkelCorrFts and SkelCorrHt at 95b69c39d6fd
--- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1079,9 +1042,6 @@ theorem nextTops_getD (seed : BitVec 128) (gd : Item) {r : Nat} (hr : r ≠ 0)
     | cons i xs ih => rw [List.map_cons, List.flatMap_cons, ih, he i]; rfl
   rw [nextTops, singleton, getD_map_range _ _ ho]
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
--- Adapted from SkelScheme, SkelCorrFts and SkelCorrHt at 95b69c39d6fd
--- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1261,9 +1221,6 @@ theorem fpath_spec {seed : BitVec 128} {gd : Item} {f : FtsOut} {q : VT × VT}
     show ROUNDS = 15 from rfl, er, evalWithAnswerFn_bind, evalWithAnswerFn_pure, hm.top]
   exact hup'
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. 2,753-byte paired signer and common round checks.
--- Adapted from UnsentBudCost at 95b69c39d6fd
--- (PiHiker from matejbester #974). Reuses the unchanged owner functions.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1322,9 +1279,6 @@ theorem plain_sign (seed : BitVec 128) (gd : Item) : ∀ n ≤ 15, ∀ tops, Onl
     · exact onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
     · exact onlyQueries_pure _ _
 end ShrincsGolfCandidate.S2769.PairedVerify
--- Modified 2026-12-18. HT0 capacity for the 2753 signer.
--- The private count witnesses are copied from S54F.Checks at 95b69c39d6fd.
--- The new digit widths, weight and clipping proof use the original Row API.
 namespace ShrincsGolfCandidate.S54F.Row.SelectorClip
 open ShrincsGolfCandidate.S2769
 open Finset
@@ -1334,7 +1288,6 @@ set_option Elab.async false
 private theorem join {r : Row} {b : Digits} {k x y : Nat}
     (hx : r.count k b = x) (hy : r.count k (r.trim b (r.m+3-1-k)) = y) :
     r.count (k+1) b = x-y := by rw [count,hx,hy]
--- L0 and L2
 private theorem part0_000 : (built 0).count 6 (built 0).width =
     0x100000000000000000000000000000000000900000000000000000000000000000000002d0000000000000000000000000000000000a50000000000000000000000000000000001ef000000000000000000000000000000000507000000000000000000000000000000000bbb000000000000000000000000000000001923000000000000000000000000000000003246000000000000000000000000000000005ef600000000000000000000000000000000aaee00000000000000000000000000000001273e00000000000000000000000000000001ec12000000000000000000000000000000031ae200000000000000000000000000000004e11a000000000000000000000000000000077b4a0000000000000000000000000000000b38ef0000000000000000000000000000001080e700000000000000000000000000000017d6a300000000000000000000000000000021e02b0000000000000000000000000000002f6d09000000000000000000000000000000417e31000000000000000000000000000000594efd000000000000000000000000000000785f55000000000000000000000000000000a07f1c000000000000000000000000000000d3dafc000000000000000000000000000001150aac0000000000000000000000000000016720cc000000000000000000000000000001cdbc740000000000000000000000000000024d1c94000000000000000000000000000002ea3544000000000000000000000000000003aac7240000000000000000000000000000049578ed000000000000000000000000000005b1f35500000000000000000000000000000708ff69000000000000000000000000000008a4a78100000000000000000000000000000a905af300000000000000000000000000000cd914ab00000000000000000000000000000f8d84cf000000000000000000000000000012be3d970000000000000000000000000000167de38200000000000000000000000000001ae16112000000000000000000000000000020001e3a000000000000000000000000000025f43baa00000000000000000000000000002cdad226000000000000000000000000000034d4361600000000000000000000000000003e043f7e00000000000000000000000000004892968e000000000000000000000000000054ab04fb0000000000000000000000000000627dcc5300000000000000000000000000007240017f0000000000000000000000000000842beda70000000000000000000000000000988174ad0000000000000000000000000000af8681750000000000000000000000000000c98778280000000000000000000000000000e6d7ae98000000000000000000000000000107d1eae300000000000000000000000000012cd8e86b00000000000000000000000000015657e331000000000000000000000000000184c329990000000000000000000000000001b898b4950000000000000000000000000001f260c62d000000000000000000000000000232ae8e5200000000000000000000000000027a20d5e20000000000000000000000000002c962afbb0000000000000000000000000003212c2fb30000000000000000000000000003824327430000000000000000000000000003ed7be7ab000000000000000000000000000463ba094d0000000000000000000000000004e5f137f50000000000000000000000000005752603bc0000000000000000000000000006126eb62c0000000000000000000000000006bef42b4300000000000000000000000000077bf2adeb00000000000000000000000000084abad77500000000000000000000000000092cb2719d000000000000000000000000000a23555a95000000000000000000000000000b30366a8d000000000000000000000000000c55005a26000000000000000000000000000d9376a936000000000000000000000000000eed76853b000000000000000000000000001064f7aed30000000000000000000000000011fc0d5d870000000000000000000000000013b4e7212f000000000000000000000000001591d1c02d0000000000000000000000000017953811b50000000000000000000000000019c1a3d350000000000000000000000000001c19be78c0000000000000000000000000001ea051f563000000000000000000000000002158497e2b000000000000000000000000002444b24339000000000000000000000000002768bc2021000000000000000000000000002ac7ba41d5000000000000000000000000002e6523c12d0000000000000000000000000032449430fa000000000000000000000000003669cc1e8a000000000000000000000000003ad8b1837b000000000000000000000000003f955027b30000000000000000000000000044a3d9f24b000000000000000000000000004a08a72833000000000000000000000000004fc836974d0000000000000000000000000055e72dacb5000000000000000000000000005c6a5874e4000000000000000000000000006356a98454000000000000000000000000006ab139c74300000000000000000000000000727f48372b000000000000000000000000007ac639747d00000000000000000000000000838b974325000000000000000000000000008cd50fe8790000000000000000000000000096a875695100000000000000000000000000a10bbca72200000000000000000000000000ac04fc5b1200000000000000000000000000b79a6bee1700000000000000000000000000c3d2622d4f00000000000000000000000000d0b353d9db00000000000000000000000000de43d213a300000000000000000000000000ec8a889e8500000000000000000000000000fb8e3c018d000000000000000000000000010b55c77ff0000000000000000000000000011be81aeba0000000000000000000000000012d4c38516b000000000000000000000000013f89317eb30000000000000000000000000152a62560e90000000000000000000000000166aa3d3f11000000000000000000000000017b9ca9cdb1000000000000000000000000019184a01da900000000000000000000000001a86956668e00000000000000000000000001c05200ad3e00000000000000000000000001d945cd477f00000000000000000000000001f34be13d97000000000000000000000000020e6b548ae7000000000000000000000000022aab2e3eaf000000000000000000000000024812607e3d0000000000000000000000000266a7c469e500000000000000000000000002867215e63c00000000000000000000000002a777ef4b2c00000000000000000000000002c9bfc4fa9300000000000000000000000002ed4fe0e03b00000000000000000000000003122e5ddd15000000000000000000000000033861231fbd000000000000000000000000035feddf6c690000000000000000000000000388da04568100000000000000000000000003b32ac16e3a00000000000000000000000003dee4ff64aa000000000000000000000000040c0d5b28e7000000000000000000000000043aa82100df000000000000000000000000046ab947a0b3000000000000000000000000049c446b437b00000000000000000000000004cf4cc8c8750000000000000000000000000503d538d7bd0000000000000000000000000539e02b11c800000000000000000000000005716fa14cf800000000000000000000000005aa852ae4bb00000000000000000000000005e521e01dc30000000000000000000000000621465da301000000000000000000000000065ef2c01f29000000000000000000000000069e269ff6a100000000000000000000000006dee10d25d90000000000000000000000000721208b48260000000000000000000000000764e30dcb5500000000000000000000000007aa25f4544900000000000000000000000007f0e607591200000000000000000000000008391f74f4b30000000000000000000000000882cdcdf89500000000000000000000000008cdec033f6d000000000000000000000000091a7463452300000000000000000000000009686098071000000000000000000000000009b7a9a52fb10000000000000000000000000a0847e690b50000000000000000000000000a5a330eee140000000000000000000000000aad62271ca50000000000000000000000000b01cb8d76710000000000000000000000000b5764f5a6c90000000000000000000000000bae2368cfed0000000000000000000000000c05fb460bda0000000000000000000000000c5ee043499d0000000000000000000000000cb8c56e88510000000000000000000000000d139d2f70b60000000000000000000000000d6f59494e170000000000000000000000000dcbeadd66fd0000000000000000000000000e29426db5f50000000000000000000000000e874fe002770000000000000000000000000ee6028159c40000000000000000000000000f454909e7590000000000000000000000000fa511a12c5d000000000000000000000000100549e295380000000000000000000000001065dee26c4900000000000000000000000010c6bd3328790000000000000000000000001127d0eb1631000000000000000000000000118905aa590100000000000000000000000011ea46a1440e000000000000000000000000124b7e97072500000000000000000000000012ac97f0ae19000000000000000000000000130d7cb86fda000000000000000000000000136e16a54a7b00000000000000000000000013ce4f22e925000000000000000000000000142e0f59d0bd000000000000000000000000148d4037cfcb00000000000000000000000014ebca78adf8000000000000000000000000154996af174100000000000000000000000015a68d4dbec5000000000000000000000000160296b0b4dc000000000000000000000000165d9b26ebed00000000000000000000000016b782fbe741000000000000000000000000171036818ed900000000000000000000000017679e1a231500000000000000000000000017bda2424ac200000000000000000000000018122b9b35ed000000000000000000000000186522f4cfa100000000000000000000000018b67157f87e00000000000000000000000019060010c3df0000000000000000000000001953b8b8b10d000000000000000000000000199f8540d9c500000000000000000000000019e94ffc0f250000000000000000000000001a3103a8ddd00000000000000000000000001a768b7b71e70000000000000000000000001ab9d32753bb0000000000000000000000001afac6e8f6620000000000000000000000001b39538f119f0000000000000000000000001b756683c0d30000000000000000000000001baeedd560f30000000000000000000000001be5d83f27c50000000000000000000000001c1a15316eec0000000000000000000000001c4b94d9ad910000000000000000000000001c7a482a1bbd0000000000000000000000001ca620e0fabe0000000000000000000000001ccf118f7e370000000000000000000000001cf50da051c10000000000000000000000001d18095db7490000000000000000000000001d37f9f73a9d0000000000000000000000001d54d586f6e00000000000000000000000001d6e93166ae30000000000000000000000001d852aa2d9a70000000000000000000000001d98952134920000000000000000000000001da8cc818d270000000000000000000000001db5cbb20c570000000000000000000000001dbf8ea16dc70000000000000000000000001dc61240fdad0000000000000000000000001dc95486182c0000000000000000000000001dc9546b295d0000000000000000000000001dc611f02d790000000000000000000000001dbf8e1ab0de0000000000000000000000001db5caf54fef0000000000000000000000001da8cb8eb7150000000000000000000000001d9893f8236d0000000000000000000000001d85294364f50000000000000000000000001d6e918063500000000000000000000000001d54d3ba267f0000000000000000000000001d37f7f365330000000000000000000000001d1807229aa20000000000000000000000001cf50b2da60f0000000000000000000000001ccf0ee4f67b0000000000000000000000001ca61dfe453b0000000000000000000000001c7a450ee2750000000000000000000000001c4b918596cc0000000000000000000000001c1a11a41dc90000000000000000000000001be5d4783cd50000000000000000000000001baee9d47ade0000000000000000000000001b7562487d070000000000000000000000001b394f190d080000000000000000000000001afac237ce280000000000000000000000001ab9ce3aa6030000000000000000000000001a768652de9a0000000000000000000000001a30fe44077000000000000000000000000019e94a5a9bb5000000000000000000000000199f7f6273be0000000000000000000000001953b29d085d0000000000000000000000001905f9b78ee300000000000000000000000018b66ac0f4f700000000000000000000000018651c1fc3a400000000000000000000000018122487f0c800000000000000000000000017bd9af0a5d60000000000000000000000001767968a02a500000000000000000000000017102eb2e2ce00000000000000000000000016b77aeeabe3000000000000000000000000165d92db2a9100000000000000000000000016028e26848700000000000000000000000015a6848544c400000000000000000000000015498da887b600000000000000000000000014ebc1344c5c000000000000000000000000148d36b5ef65000000000000000000000000142e059ad50e00000000000000000000000013ce45274649000000000000000000000000136e0c6d857f000000000000000000000000130d72451f0700000000000000000000000012ac8d427934000000000000000000000000124b73aea7a400000000000000000000000011ea3b7f85420000000000000000000000001188fa5018350000000000000000000000001127c55942be00000000000000000000000010c6b16ac3cf0000000000000000000000001065d2e489ed00000000000000000000000010053db05ab70000000000000000000000000fa5053bd1340000000000000000000000000f453c72b4d20000000000000000000000000ee5f5b9aac80000000000000000000000000e8742e943550000000000000000000000000e293549641e0000000000000000000000000dcbdd8d10b50000000000000000000000000d6f4bce921b0000000000000000000000000d138f8bfdd70000000000000000000000000cb8b7a41d040000000000000000000000000c5ed253b3800000000000000000000000000c05ed33272e0000000000000000000000000bae153487050000000000000000000000000b5756a1f16e0000000000000000000000000b01bd1c593b0000000000000000000000000aad539aa8490000000000000000000000000a5a24693ea70000000000000000000000000a083929cce400000000000000000000000009b79ad387ee000000000000000000000000096851b3b4b4000000000000000000000000091a656e898500000000000000000000000008cddd0062f20000000000000000000000000882bebf49c50000000000000000000000000839105cc75f00000000000000000000000007f0d6e8057f00000000000000000000000007aa16d036400000000000000000000000000764d3e7410400000000000000000000000007211164b0ea00000000000000000000000006ded1e8e0fd000000000000000000000000069e17806226000000000000000000000000065ee3a796970000000000000000000000000621374e7e4100000000000000000000000005e512dcb00300000000000000000000000005aa76357b5c000000000000000000000000057160bc2e860000000000000000000000000539d1587cfc0000000000000000000000000503c67b028900000000000000000000000004cf3e21df1a000000000000000000000000049c35dd67a9000000000000000000000000046aaad4e8b3000000000000000000000000043a99cb76c7000000000000000000000000040bff24c9d800000000000000000000000003ded6ea201800000000000000000000000003b31ccf253e0000000000000000000000000388cc36db35000000000000000000000000035fe038814e000000000000000000000000033853a4772b0000000000000000000000000312210918b500000000000000000000000002ed42b7908b00000000000000000000000002c9b2c89e7400000000000000000000000002a76b214f7a00000000000000000000000002866577a57000000000000000000000000002669b572bc1000000000000000000000000024806257782000000000000000000000000022a9f2690dd000000000000000000000000020e5f81440700000000000000000000000001f34043580f00000000000000000000000001d93a65a9f000000000000000000000000001c046d02a6c00000000000000000000000001a85e5dbd52000000000000000000000000019179dff8ed000000000000000000000000017b9222c47600000000000000000000000001669fefd47f00000000000000000000000001529c120469000000000000000000000000013f7f588c13000000000000000000000000012d429a110c000000000000000000000000011bdeb792ae000000000000000000000000010b4c9f30a400000000000000000000000000fb854ecb7900000000000000000000000000ec81d67eea00000000000000000000000000de3b5af5d100000000000000000000000000d0ab17979b00000000000000000000000000c3ca608f5700000000000000000000000000b792a4ac8800000000000000000000000000abfd6f1e0000000000000000000000000000a1046907200000000000000000000000000096a15aefef000000000000000000000000008cce2e10a2000000000000000000000000008384ed796f000000000000000000000000007abfc7179b0000000000000000000000000072790c989f000000000000000000000000006aab342c2c000000000000000000000000006350d92646000000000000000000000000005c64bc82bb0000000000000000000000000055e1c54b63000000000000000000000000004fc300e2a3000000000000000000000000004a03a333a500000000000000000000000000449f06c9af000000000000000000000000003f90accffb000000000000000000000000003ad43cfb6a000000000000000000000000003665855f640000000000000000000000000032407a2f2f000000000000000000000000002e61356cff000000000000000000000000002ac3f687f900000000000000000000000000276521ea5b0000000000000000000000000024414078f3000000000000000000000000002154ff0507000000000000000000000000001e9d2db1c8000000000000000000000000001c16bf4e620000000000000000000000000019bec8a5b30000000000000000000000000017927fc4ab00000000000000000000000000158f3b384f0000000000000000000000000013b27144510000000000000000000000000011f9b71327000000000000000000000000001062bfe083000000000000000000000000000eeb5c1f06000000000000000000000000000d91789a00000000000000000000000000000c531d9407000000000000000000000000000b2e6de327000000000000000000000000000a21a60b6500000000000000000000000000092b1b58470000000000000000000000000008493af60b00000000000000000000000000077a890b2f0000000000000000000000000006bd9fd2e40000000000000000000000000006112eb8fe000000000000000000000000000573f977eb0000000000000000000000000004e4d73933000000000000000000000000000462b1b8fb0000000000000000000000000003ec846cfd0000000000000000000000000003815baf5f00000000000000000000000000032053edcb0000000000000000000000000002c898dd2200000000000000000000000000027964b21c000000000000000000000000000231ff5f1f0000000000000000000000000001f1bdd78f0000000000000000000000000001b80158d100000000000000000000000000018436b933000000000000000000000000000155d5bce300000000000000000000000000012c607117000000000000000000000000000107628d840000000000000000000000000000e670dc3e0000000000000000000000000000c928a80b0000000000000000000000000000af2f31130000000000000000000000000000983127d3000000000000000000000000000083e22e51000000000000000000000000000071fc5fa70000000000000000000000000000623fddbb0000000000000000000000000000547264f80000000000000000000000000000485ee5d400000000000000000000000000003dd523ed000000000000000000000000000034a95a8800000000000000000000000000002cb3e63e000000000000000000000000000025d0f3a400000000000000000000000000001fe032bc00000000000000000000000000001ac48efe00000000000000000000000000001663ebc9000000000000000000000000000012a6e50d00000000000000000000000000000f78940000000000000000000000000000000cc657af00000000000000000000000000000a7fa13d00000000000000000000000000000895c3a4000000000000000000000000000006fbc6cd000000000000000000000000000005a63dd70000000000000000000000000000048b206a000000000000000000000000000003a1a6f6000000000000000000000000000002e229c00000000000000000000000000000024602a2000000000000000000000000000001c7716200000000000000000000000000000161827d0000000000000000000000000000010ff83c000000000000000000000000000000cf35df0000000000000000000000000000009c2c9d000000000000000000000000000000744a370000000000000000000000000000005568e60000000000000000000000000000003dc07d0000000000000000000000000000002bd8b30000000000000000000000000000001e7cac00000000000000000000000000000014afde0000000000000000000000000000000da47500000000000000000000000000000008b34b000000000000000000000000000000055560000000000000000000000000000000031e9a00000000000000000000000000000001b98e00000000000000000000000000000000e416000000000000000000000000000000006c62000000000000000000000000000000002e6000000000000000000000000000000000114d000000000000000000000000000000000553000000000000000000000000000000000135000000000000000000000000000000000026000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 := by decide +kernel
 private theorem part0_001 : (built 0).count 6 ((built 0).trim (built 0).width 2) =
@@ -1435,8 +1388,6 @@ theorem calls : 21 * (54 - 1) - 12 = 1101 ∧
     htN 0 * 1101 + 154 + 5625 = htN 0 * (21 * (54 - 1) - 1) + 147 ∧
     P_F ^ 306 * 2 ^ 126 ≤ 2 ^ (256 * 154) := by decide +kernel
 end ShrincsGolfCandidate.S54F.Row.SelectorClip
--- 2026-12-18, Kasimir. 2,753-byte HT0 ranking, two shortened halves.
--- Adapted from BudCode.splitCut_bij at 95b69c39d6fd (PiHiker from matejbester #974).
 namespace ShrincsGolfCandidate.S2769.Duplex
 open ShrincsGolfCandidate.S2795.WotsCode (find find_bij find_succ)
 open Bud (unrankCut_bij CutOK)
@@ -1506,7 +1457,6 @@ theorem bij (w t h u g V : Nat) (ht : t ≤ h) (hu : u ≤ g) :
     simp only [e',m,Nat.mul_add_div hr',Nat.div_eq_of_lt hj,Nat.add_zero,
       Nat.mul_add_mod,Nat.mod_eq_of_lt hj,ei,ej]
 end ShrincsGolfCandidate.S2769.Duplex
--- 2026-12-18, Kasimir. 2,753-byte HT0 right-half placement and counts.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1627,7 +1577,6 @@ theorem weight_put (t : Bool) (p : Pair) (lh : p.1.length = 11) (rh : p.2.length
       0 + p.1.getD 0 0 + p.1.getD 1 0 + p.1.getD 2 0 + p.1.getD 3 0 + p.1.getD 4 0 + p.1.getD 5 0 + p.1.getD 6 0 + p.1.getD 7 0 + p.1.getD 8 0 + p.1.getD 9 0 + p.1.getD 10 0 + (0 + p.2.getD 0 0 + p.2.getD 1 0 + p.2.getD 2 0 + p.2.getD 3 0 + p.2.getD 4 0 + p.2.getD 5 0 + p.2.getD 6 0 + p.2.getD 7 0 + p.2.getD 8 0) + 53
     omega
 end ShrincsGolfCandidate.S2769.HT0
--- 2026-12-18, Kasimir. 2,753-byte HT0 split and rank count.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1703,7 +1652,6 @@ theorem num_prefix : num false = regular := (num_eq false).trans prefix_count
 theorem num_tail : num true = raw - regular :=
   (num_eq true).trans (block_card.trans (by decide))
 end ShrincsGolfCandidate.S2769.HT0
--- 2026-12-18, Kasimir. 2,753-byte HT0 concrete catalogue and two cuts.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1817,8 +1765,6 @@ theorem count_skip :
   rw [pass_count]
   exact thresholds.2.2.2.1
 end ShrincsGolfCandidate.S2769.HT0
--- 2026-12-18, Kasimir. 2,753-byte HT0 executable rank and carry gate.
--- Mirrors BudCode.target_iff and card_target at 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S54F
 open ShrincsGolfCandidate.S54F.Row.SelectorClip
@@ -1900,10 +1846,6 @@ theorem count_offered (t : Nat) (ht : t < htCarryT 0) :
   · simp [h.1,h.2]
   · simp [h]
 end ShrincsGolfCandidate.S2769.HT0
--- 2026-12-18, Kasimir. 2,753-byte few-time offer and HT0 acceptance.
--- Adapted from SkelScheme.ftsOfferM and SkelCorrect.offer_good at
--- 95b69c39d6fd (PiHiker from matejbester #974). The clipped rank guard
--- consumes the original skip allowance on deliberately omitted words.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1985,9 +1927,6 @@ theorem tryFts_made (h : Hash) (seed : BitVec 128) (gd : Item) (sib : Node)
   rw [hm.top]
   exact hw
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. Static count data for the two clipped HT0 blocks.
--- Uses WotsDpTab and WotsDpRows from Sikloon-btc PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester PR 974). Cell splitting adapted from cell_parts.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base
@@ -2096,10 +2035,6 @@ theorem table_of_bytes {s : MachineState} (h : DataAt block base s) (a : Side) :
   rw [addr, start, Nat.add_assoc, ← Nat.mul_add, ← hp]
   exact m
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- Adapted 2026-12-18 by Kasimir from WotsDpHalf in PR 1008, 95b69c39d6fd.
--- Retain all 42 machine words. Select the new row widths and page offsets.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Decode one row at a time, consume the row displacement and prove the resulting digit sequence. Simplify the predecessor and the one-time row adjustment. Prove the reflected scan, the skipped zeros and the displacement to each predecessor.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -2441,7 +2376,6 @@ theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfC
       t.getReg .x13 = BitVec.ofNat 64 (p + 8 * (k + 1)) ∧ t.getReg .x30 = 0#64 ∧ RegsPreserved halfClob s t ∧ MemEqOutside [(p, p + 8 * (k + 1))] s t ∧
       ∀ i < k + 1, t.getMem (BitVec.ofNat 64 (p + 8 * i)) = BitVec.ofNat 64 ((digits 54 (plain lane) (k + 1) sm r).getD i 0) := by
   intro k
-  -- one digit
   have key : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 0) →
       k ≤ 10 → k < len lane → sm ≤ total lane → Table s lane → r < count 54 (plain lane) (k + 1) sm → p % 8 = 0 → p + 8 * (k + 1) ≤ 0x10000 → s.getReg .x31 = BitVec.ofNat 64 (mult lane) → s.getReg .x30 = BitVec.ofNat 64 (slide lane k) →
       s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (cursor lane (k+1) sm) → s.getReg .x13 = BitVec.ofNat 64 p →
@@ -2552,10 +2486,6 @@ theorem half_run {image : Image} {b : Word} (hc : CodeAt image b Survive.halfCod
   change t2.getReg .x1 &&& ~~~1#64 = _
   rw [r2 .x1 (by decide)]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- Adapted 2026-12-18 by Kasimir from WotsDpWord and WotsDpUnrank
--- at Sikloon-btc PR 1008, 95b69c39d6fd (PiHiker from matejbester PR 974).
--- Both halves now use shortened positions. Keep the 128-bit compare and
--- subtraction blocks at exactly their original instruction offsets.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode
@@ -2600,14 +2530,6 @@ theorem split_math {u : Bool} {rk : Nat} (hrk : rk < HT0.num u) :
   have hx : find (sc u) (HT0.target u) 0 rk = x := find_succ _ _ _ _ hs
   simp only [Duplex.unrank, he, hx, digits, R, count, hc, Nat.sub_zero]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- Adapted 2026-12-18 by Kasimir from PR 1008, 95b69c39d6fd.
--- The decoder accepts a packed table selector and a rank in one block.
--- The first call uses width 53 throughout. The right half needs its own
--- width and a displacement of 3,168 on the 10-digit path only.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. The earlier verifier retained 53 instructions through the unrank return.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Extract the high-word adjustment, prepare the stride and relink the unrank blocks. Unpack both row starts and the common digit width. The split continues to use full rows. Keep the independent split blocks separate from the decoder proof.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -2888,12 +2810,6 @@ theorem core_run {image : Image} {b : Word} (hc : CodeAt image b core) (u : Bool
         (r1.trans r2 (c := [.x5, .x7, .x8, .x9, .x11, .x12, .x15, .x28, .x29]) (by decide) (by decide)).trans r3 (by decide) (by decide),
         fun a => by rw [m3, m2, m1]⟩
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- Adapted 2026-12-18 by Kasimir from WotsDpUnrank in PR 1008, 95b69c39d6fd.
--- The two sums are 448 and 395. The unranker places the right half in
--- scan order. Restore the final coordinate separately after the call.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
--- Prove both half calls, register preservation and unchanged public step and cycle bounds. Import the two machine proofs independently. Compose the mirror decoder with the original split and division proofs. Both bounds follow from the sum of emitted digits.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3049,9 +2965,6 @@ theorem unrank_run {image : Image} {b : Word} (hW : At image b) (s : MachineStat
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Dispatch arithmetic and final coordinate permutation.
--- Rank subtraction reuses u128_sub_eq of S2795.Machine.VfCommonHelpers
--- from PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3147,8 +3060,6 @@ theorem digit (i c : Nat) (hi : i < N_HTX 0) (hc : c < 21) :
     · rfl
     · rw [h2 (by omega), List.getD_append_right _ _ _ _ (by omega), hl, Nat.add_sub_cancel_left]
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Select a clipped block, call the dual decoder
--- and place digit 20 at its canonical address.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3168,27 +3079,16 @@ theorem meta_ok {s : MachineState} (h : Survive.DataAt metadata metaBase s) : Pa
   exact ⟨h 0 (by rw [metadata_len]; decide), h 1 (by rw [metadata_len]; decide),
     h 2 (by rw [metadata_len]; decide), h 3 (by rw [metadata_len]; decide)⟩
 def entry : List (BitVec 32) := [
-  -- 0 push
   0xff010113#32, 0x00113023#32,
-  -- 2 cmp
   0x00fea2b7#32, 0x4c028293#32, 0x0002b303#32, 0x0082b383#32, 0x0065be33#32, 0x01c383b3#32, 0x02766263#32,
-  -- 9 adjust
   0x406585b3#32, 0x40760633#32, 0x0182b503#32,
-  -- 12 tailCall
   0xee9ff0ef#32,
-  -- 13 store
   0x000012b7#32, 0x03500313#32, 0x3062b023#32,
-  -- 16 jump
   0x0580006f#32,
-  -- 17 direct
   0x0102b503#32,
-  -- 18 regCall
   0xed1ff0ef#32,
-  -- 19 rotate
   0x000012b7#32, 0x2c02b303#32, 0x2c82b383#32, 0x2c72b023#32, 0x2d02b383#32, 0x2c72b423#32, 0x2d82b383#32, 0x2c72b823#32, 0x2e02b383#32, 0x2c72bc23#32, 0x2e82b383#32, 0x2e72b023#32, 0x2f02b383#32, 0x2e72b423#32, 0x2f82b383#32, 0x2e72b823#32, 0x3002b383#32, 0x2e72bc23#32, 0x3062b023#32,
-  -- 38 pop
   0x00013083#32, 0x01010113#32,
-  -- 40 ret
   0x00008067#32]
 private def dxPush := (entry.drop 0).take 2
 shrincs_block dxPushs := symRun {} dxPush 0x1000#64 40
@@ -3320,7 +3220,6 @@ theorem pop_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*38))
     exact ofNat_add S 16
 end
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Reassemble the final HT0 digit at slot 20.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3401,7 +3300,6 @@ theorem store_run (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4*13)) :
     interval_cases c <;> rfl
 end
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Both entry paths agree on the rank ABI.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3462,7 +3360,6 @@ theorem finish_run {image : Image} {p : Word} (hc : CodeAt image p entry)
     obtain ⟨t,h,p,r⟩ := store_run hc s hpc
     exact ⟨t,4,by decide,h,p,r⟩
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Execute the complete clipped HT0 decoder.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3542,7 +3439,6 @@ theorem decoded {image : Image} {b : Word}
       rw [List.mem_singleton.1 hq]; simp only; omega)]
   · rw [m5]; exact hd4 j hj
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Concrete layer-zero decoder image and memory slices.
 namespace ShrincsGolfCandidate.S2769.Machine.WDp.Dual
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -3601,9 +3497,6 @@ theorem decode {image : Image} {b : Word} (h : CodeAt image b routines)
   rw [metadata_len] at hb
   exact decoded hw hc s hpc i hi hsp hlo ha hb h11 h12
 end ShrincsGolfCandidate.S2769.Machine.WDp.Dual
--- 2026-12-18, Kasimir. Paired digest in the signer's target convention
--- and the verifier's carry convention. Based on the SkelCodec interface
--- of PiHiker and matejbester from PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolfCandidate.CodeW.Paired (Selection card_selection)
 open Finset
@@ -3675,8 +3568,6 @@ theorem carry_unique {a : BitVec 256} {x y : Item} {c d : Nat}
     (h : read a = some (x,c)) (e : read a = some (y,d)) : x = y ∧ c = d :=
   Prod.mk.inj (Option.some.inj (h.symm.trans e))
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. Compare the direct HT0 judge with the word-based
--- specification of SkelScheme.accU at PR 1008, 95b69c39d6fd.
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S2769.PairedVerify (choose0)
 open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit thresholds)
@@ -3759,10 +3650,6 @@ theorem bad_count (t : Nat) (ht : t < htCarryT 0) :
     (fun i => ¬pass i)]
   exact congrArg Finset.card (filter_congr fun a _ => PairedVerify.skip0 t a)
 end ShrincsGolfCandidate.S2769.HT0
--- 2026-12-18, Kasimir. Paired FTS paths and complete assembly.
--- Adapted from SkelCorrOut in PR 1008, 95b69c39d6fd
--- (PiHiker from matejbester #974). Abstract the HT chain openings
--- so the two-block catalogue can replace the original first layer.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -3929,9 +3816,6 @@ theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) :
     exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 end
 end ShrincsGolfCandidate.S2769.PairedVerify
--- 2026-12-18, Kasimir. Apply the uniform offer and refusal bounds
--- to the clipped decoder (UnsentFail and UnsentBudJoint at
--- PR 1008, 95b69c39d6fd, PiHiker from matejbester PR 974).
 namespace ShrincsGolfCandidate.S2769.HT0
 open ShrincsGolfCandidate.S2769.PairedVerify (choose0)
 open ShrincsGolfCandidate.S2795.BudF (Good Skip pr pr_bits pr_add_not)
@@ -3993,9 +3877,6 @@ theorem mean_acc {t : Nat} (ht : t < htCarryT 0) :
     Fintype.card_bitVec,CapU.hit]
   exact hit_arith _
 end ShrincsGolfCandidate.S2769.HT0
--- Adapted 2026-12-18 by Kasimir from SkelScheme, SkelCodec, Machine/Defs
--- and BudCount in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16
--- by PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Scheme (wireHN htChainOff climbM pkChainM)
@@ -4082,7 +3963,6 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
         pure (match o with | none => false | some k => k == pk)
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  -- Keep the concrete decoders out of the motives of the case splits.
   unfold verifyIdeal verifyParsedM
   generalize decodeSig sig = decoded, read = digest, authTopJoin = join, pkUnpackSum pk = ps
   as_aux_lemma =>
@@ -4111,9 +3991,6 @@ theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
         refine bind_congr fun x3 => ?_
         rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 end ShrincsGolfCandidate.S2769.PairedVerify
--- Adapted 2026-12-18 by Kasimir from BudCount in Sikloon-btc PR 1008,
--- 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester PR 974,
--- 92c84d219cf3. Compose the four layers with the paired books.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.Bud (blocks_HN climb_cost cost_pkChainM)
@@ -4251,9 +4128,6 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (s
     have ha := allowance_four gd.pos
     omega
 end ShrincsGolfCandidate.S2769.PairedVerify
--- Adapted 2026-12-18 by Kasimir from SkelCodec and Bind in Sikloon-btc
--- PR 1008, 95b69c39d6fd, modified 2026-12-16 by PiHiker from matejbester
--- PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify
 set_option maxRecDepth 8192
 def WotsOK (l : Nat) (v : List Nat) : Prop :=
@@ -4281,9 +4155,6 @@ theorem digit_lt {l : Nat} (hl : l < 4) {ds : List Nat} (hd : WotsOK l ds)
     {b : Nat} (hb : b < htL l) : ds.getD b 0 < htW l :=
   (hd.2.1 b ((row_size hl).symm ▸ hb)).trans_le (row_width hl b)
 end ShrincsGolfCandidate.S2769.PairedVerify
--- Adapted 2026-12-18 by Kasimir from SkelScheme, SparseCorrect and SparseEquiv
--- in Sikloon-btc PR 1008, 95b69c39d6fd, modified 2026-12-16 by
--- PiHiker from matejbester PR 974, 92c84d219cf3.
 namespace ShrincsGolfCandidate.S2769.PairedVerify.NewRow
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Red (getD_map_range)

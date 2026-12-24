@@ -1,8 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKSc
 set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table, kernel program: what is to be proved (`PairKZa.lean`)
-
 `LcOK`, `LgOK`: the literals of `Ls0` and `Lg0` bound the local tables. `OuOK`: what round 1 hands over. Main theorem: `run2_ok` in `PairKZf.lean`. -/
 namespace P512Z
 open P512S Finset PowerSeries P512P P512K
@@ -44,7 +42,6 @@ theorem mg2_le {q : ℕ} {K K' : Tb3} {E : ℕ → ℕ → ℚ} {a b a' b' : ℕ
   exact mul_le_mul (mul_le_mul_of_nonneg_left r (e0 _ _)) r' p' (mul_nonneg (e0 _ _) (k1 _ _ _))
 /-- Form `f` is at most `m` times the form of the literals `K` (scale `2 ^ 40`) and `E` (scale `2 ^ s`). -/
 def VOk (q : ℕ) (f : Fm0) (K : P512K.T3) (E : P512K.T2) (m s : ℕ) : Prop := ∀ a b a' b', a + b + a' + b' ≤ q → f.V a b a' b' ≤ m * mq q (kQ K) (eQ E s) a b a' b'
-
 /-- Local literals that do not depend on `g`. -/
 structure LcOK (L : R0T) (D : Dt1) (L0 : Ls0) : Prop where
   K : ∀ i < 5, bd3 (2 ^ 60) (get [] L0.K i) = true

@@ -1,5 +1,3 @@
--- Modified 2026-12-18 by Kasimir. Wrote the long natural number literals in hexadecimal.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S54W.Basis8
 import ShrincsGolfCandidate.S54W.Scalar7
 set_option debug.skipKernelTC true

@@ -1,10 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.PairKDProg
 set_option debug.skipKernelTC true
-
 /-!
 # The second-moment law as a kernel program (`KProg.lean`)
-
 As `DProg`, with the square of the number of covered words per choice of leaves.
 -/
 namespace P512D
@@ -13,7 +10,6 @@ set_option exponentiation.threshold 10000000
 open PD0 (fn fn1 fn2 fn3)
 open P512L (zp al fil)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (get fo tab)
-
 /-- Sum over the grid points in `L` (`t = 1`: positive, `t = 2`: negative part) with `i, j, k, l` own signatures per distance class. -/
 noncomputable def mo (L : List (List ℕ)) (t i j k l : ℕ) : ℕ := an (fun e => Nat.mul (get 0 e t)
   (Nat.mul (Nat.pow (get 0 e 5) i) (Nat.mul (Nat.pow (get 0 e 6) j) (Nat.mul (Nat.pow (get 0 e 7) k) (Nat.pow (get 0 e 3) l))))) L 0

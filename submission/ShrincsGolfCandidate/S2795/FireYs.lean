@@ -1,18 +1,12 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.FireY
 import ShrincsGolfCandidate.S2795.FireF4
 set_option debug.skipKernelTC true
-
 /-! # Firewall: one sibling of rounds 2 to 12 (`FireYs.lean`) -/
-
 namespace ShrincsGolfCandidate.S2795.Fire
-
 open ShrincsGolfCandidate.S2795
 open Finset
 open scoped Classical
-
 variable {ι : Type*} {U : Nat} {t : Choice}
-
 theorem blk_lt {L d x : Nat} (h : blk L d x) : x < 2 ^ (L - d) := by
   have h1 : 0 / 2 ^ (L - d) = x / 2 ^ (L - d) := h.1
   rw [Nat.zero_div] at h1
@@ -20,9 +14,7 @@ theorem blk_lt {L d x : Nat} (h : blk L d x) : x < 2 ^ (L - d) := by
 theorem blk_ge {L d x : Nat} (h : blk L d x) : 2 ^ (L - (d + 1)) ≤ x := by
   by_contra h1
   exact h.2 (show 0 / _ = x / _ by rw [Nat.zero_div, Nat.div_eq_of_lt (by omega)])
-
 theorem L16 (r : Nat) : 2 ^ roundL r ≤ 16 := Nat.pow_le_pow_right (by decide) (roundL_le r).2
-
 /-- A sibling that is opened as soon as it is known can be counted as processed. -/
 theorem St.next {c e0 e1 m B : Nat} {H : ι → Choice} (h : St U t c e0 e1 H) (hc : c = 16 * m + B) (hB : B < 16) (hm : m < 14)
     (ho : known U (Set.range H) (m + 1) B → opened U (Set.range H) (m + 1) B) : St U t (c + 1) e0 e1 H := by
@@ -43,7 +35,6 @@ theorem St.next {c e0 e1 m B : Nat} {H : ι → Choice} (h : St U t c e0 e1 H) (
         obtain rfl : x = B := by omega
         exact ho h3
       · exact h3
-
 theorem St.prev {c c' e0 e1 e0' e1' : Nat} {H : ι → Choice} (hc : c ≤ c') (h0 : e0 ≤ e0') (h1 : e1 ≤ e1') (h : St U t c' e0' e1' H) : St U t c e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
   rcases h.1 r hr d hd with h2 | h2 | ⟨h2, h3⟩
@@ -59,7 +50,6 @@ theorem St.prev {c c' e0 e1 e0' e1' : Nat} {H : ι → Choice} (hc : c ≤ c') (
     · rw [if_neg a] at h4
       rw [if_neg fun b => a ⟨by have := b.1; omega, b.2⟩]
       exact h4
-
 /-- Owner `x` in round `R`: every 512th signature. -/
 theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) :
     Fintype.card Choice ≤ 512 * gc fun f => owner (2 ^ j) f R = x := by
@@ -68,7 +58,6 @@ theorem card_owner (j R x : Nat) (hR : 3 ≤ R) (hR' : R ≤ 14) (hx : x < 512) 
     (fun f => ⟨owner (2 ^ j) f R, owner_lt _ f (by omega)⟩) (fun f => ?_) (fun f f' h h' => ?_)
   · rw [owner_act _ _ R (by omega), (mk_gen (lt f) hR hR').2.2.2, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
-
 /-- Five signatures with different leaves, from five opened owners of a group. -/
 theorem five_sig {q j r g : Nat} {H : Fin q → Choice} (hr : 2 ≤ r) (hr' : r < 14)
     (h : 5 ≤ ((range 8).filter fun x => opened (2 ^ j) (Set.range H) (r + 1) (8 * g + x)).card) :
@@ -88,7 +77,6 @@ theorem five_sig {q j r g : Nat} {H : Fin q → Choice} (hr : 2 ≤ r) (hr' : r 
     omega
   · have h1 := hf x hx; have h2 := hf y hy
     rw [hxy] at h1; omega
-
 theorem xor_mod64 {a b o o' B : Nat} (ha : a < 64) (hb : b < 64) (h : o % 64 = B) (h' : o' % 64 = B) (he : a ^^^ o = b ^^^ o') : a = b := by
   have := congrArg (· % 2 ^ 6) he
   simp only [Nat.xor_mod_two_pow] at this
@@ -99,10 +87,8 @@ theorem xor_mod8 {a b o o' B : Nat} (ha : a < 8) (hb : b < 8) (h : o % 8 = B) (h
   simp only [Nat.xor_mod_two_pow] at this
   rw [show 2 ^ 3 = 8 from rfl, h, h', Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
   exact xor_cancel this
-
 theorem not_f4 {S : Set Choice} (h : ¬ F4 U S) {r : Nat} (h1 : 3 ≤ r) (h2 : r ≤ 14) : (fset U S r).card ≤ 3 := by
   by_contra h3; exact h ⟨r, h1, h2, by omega⟩
-
 theorem stepY {q j m B : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 0 < B ∧ B < 8) {b : ℚ}
     (hb : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true true 64 8 (n y) ≤ b) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t (16 * m + B) 2 1 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t (16 * m + B + 1) 2 1 H) +
@@ -211,5 +197,4 @@ theorem stepY {q j m B : Nat} (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) (hB : 
         have d := mul_le_mul_of_nonneg_left h2 h0
         push_cast at d
         linarith
-
 end ShrincsGolfCandidate.S2795.Fire

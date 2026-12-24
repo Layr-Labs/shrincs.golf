@@ -11,6 +11,8 @@ clit wide := 2 ^ 640 + 1
 theorem wide_eq : wide = 2 ^ 640 + 1 := by decide +kernel
 clit local1 := grT ranks [4,6,8,8] 1
 theorem grid1 : grT ranks [4,6,8,8] 1 = local1 := e3_eq _ _ (by decide +kernel)
+-- This grid is only needed in proofs. Share its repeated rows and keep
+-- the generator executable for the proposals below.
 open Lean in
 run_cmd do
   let name := (← getCurrNamespace) ++ `local2

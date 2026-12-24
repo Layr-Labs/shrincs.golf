@@ -1,18 +1,25 @@
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 set_option debug.skipKernelTC true
+
 /-! # Lane F, part 2: the long division loops of `coefs` -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.FieldRun
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
 set_option maxRecDepth 8000
+
 /-! ### Arithmetic -/
+
 /-- One limb as two half limbs. -/
 theorem half_math (r w : Nat) : (r * 2 ^ 64 + w) % legacyFieldModulus = ((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) % legacyFieldModulus ∧
     (r * 2 ^ 64 + w) / legacyFieldModulus = (r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus * 2 ^ 32 + ((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) / legacyFieldModulus := by
@@ -28,8 +35,10 @@ theorem half_math (r w : Nat) : (r * 2 ^ 64 + w) % legacyFieldModulus = ((r * 2 
   constructor
   · conv_lhs => rw [e, Nat.add_mul_mod_self_left]
   · conv_lhs => rw [e, Nat.add_mul_div_left _ _ hP, Nat.add_comm]
+
 theorem half_lt {r c : Nat} (hr : r < legacyFieldModulus) (hc : c < 2 ^ 32) : (r * 2 ^ 32 + c) / legacyFieldModulus < 2 ^ 32 :=
   Nat.div_lt_of_lt_mul (by simp only [legacyFieldModulus] at *; omega)
+
 /-- One limb of a long division of `Y` by `legacyFieldModulus`. -/
 theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 ^ 64) % legacyFieldModulus = Y % legacyFieldModulus ∧
     BitVec.ofNat 64 ((Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 ^ 64) / legacyFieldModulus) = BitVec.ofNat 64 (Y / legacyFieldModulus) := by
@@ -46,7 +55,9 @@ theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % legacyFieldModulus * 2 ^ 64 + Y % 2 
   · conv_rhs => rw [e, Nat.add_mul_div_left _ _ hP]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.add_mul_mod_self_right]
+
 /-! ### One limb -/
+
 private def cfL1 : List (BitVec 32) := (CODE_coefs.drop 54).take 2
 private def cfL2 : List (BitVec 32) := (CODE_coefs.drop 57).take 3
 private def cfL3 : List (BitVec 32) := (CODE_coefs.drop 61).take 4
@@ -56,19 +67,24 @@ shrincs_block cfSymL3 := symRun {} cfL3 0x1000#64 30
 private theorem cfInd1 : allPcIndep cfL1 = true := rfl
 private theorem cfInd2 : allPcIndep cfL2 = true := rfl
 private theorem cfInd3 : allPcIndep cfL3 = true := rfl
+
 /-- Registers changed by one limb. -/
 def limbClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x14, .x17, .x21, .x22, .x23, .x28, .x29, .x30, .x31]
+
 theorem or32 (A B : Nat) (a1 : A < 2 ^ 32) (a2 : B < 2 ^ 32) : BitVec.ofNat 64 A <<< 32 ||| BitVec.ofNat 64 B = BitVec.ofNat 64 (A * 2 ^ 32 + B) := by
   have h1 := nat_lor_eq_add_of_shift (b := A) a2
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_or, bv_shl_ofNat_toNat A 32 (by decide) (by omega), wof, wof, Nat.mod_eq_of_lt (by omega : B < _), Nat.mod_eq_of_lt (by omega), Nat.add_comm, ← h1,
     Nat.shiftLeft_eq, Nat.or_comm]
+
 theorem small_regs {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < 2 ^ 32) (ha : s.getReg a = BitVec.ofNat 64 x) (hb : s.getReg b = 0#64)
     (hc : s.getReg c = 0#64) : NatRegs s a b c x := by
   refine ⟨ha, ?_, ?_⟩
   · rw [hb, Nat.div_eq_of_lt (by omega)]
   · rw [hc, Nat.div_eq_of_lt (by omega)]
+
 theorem small_lt {c : Nat} (h : c < 2 ^ 32) : c < legacyFieldModulus := lt_trans h (by norm_num [legacyFieldModulus])
+
 theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (r w j : Nat) (hr : r < legacyFieldModulus) (hw : w < 2 ^ 64) (hj : j < 52) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 54))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j)) (h18 : s.getReg .x18 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
@@ -82,6 +98,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
   have hhi : w / 2 ^ 32 < 2 ^ 32 := by omega
   have hlo : w % 2 ^ 32 < 2 ^ 32 := by omega
   have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
+  -- high half
   have s1 := symRun_reloc cfSymL1 cfInd1 (CodeAt.sub hc 54 2 (by decide)) s hpc (by
     simp only [Result.obligs, cfSymL1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h21, BitVec.add_zero]; exact hAd)
   generalize hq1 : cfSymL1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 54) - 0x1000#64) = q1 at *
@@ -98,6 +115,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩ ((r1 _ (by decide)).trans h13)
     (small_regs hhi v1.2 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
   rw [p1, BitVec.add_assoc] at p2
+  -- low half
   have s3 := symRun_reloc cfSymL2 cfInd2 (CodeAt.sub hc 57 3 (by decide)) t2 p2 (by simp [Result.obligs, cfSymL2.res, Oblig.all])
   generalize hq3 : cfSymL2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 57) - 0x1000#64) = q3 at *
   have r3 : RegsPreserved [.x14, .x23] t2 (cfSymL2.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
@@ -124,6 +142,7 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
   have hq : BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / legacyFieldModulus) <<< 32 ||| BitVec.ofNat 64 (((r * 2 ^ 32 + w / 2 ^ 32) % legacyFieldModulus * 2 ^ 32 + w % 2 ^ 32) / legacyFieldModulus) =
       BitVec.ofNat 64 ((r * 2 ^ 64 + w) / legacyFieldModulus) := by
     rw [(half_math r w).2]; exact or32 _ _ (half_lt hr hhi) (half_lt (Nat.mod_lt _ hP) hlo)
+  -- store and branch
   have s5 := symRun_reloc cfSymL3 cfInd3 (CodeAt.sub hc 61 4 (by decide)) t4 p4 (by
     simp only [Result.obligs, cfSymL3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e21, BitVec.add_zero]; exact hAd)
   have eg : (BitVec.ofNat 64 (0x4000 + 8 * j) + 18446744073709551608#64).toNat = 0x4000 + 8 * j - 8 := by
@@ -150,11 +169,15 @@ theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     apply BitVec.eq_of_toNat_eq
     rw [eg, wof]; omega
   · exact v4
+
 /-! ### One digit -/
+
 /-- The low `n` limbs of `X` at `0x4000`. -/
 def Lims (s : MachineState) (n X : Nat) : Prop := ∀ j < n, s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / 2 ^ (64 * j))
+
 theorem adr_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun e => h (by
   have := congrArg BitVec.toNat e; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this)
+
 /-- The limbs `j, ..., 0` of one digit. -/
 theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n X : Nat) (hn : n ≤ 52) : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
@@ -163,6 +186,7 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc 
       ∃ t, Steps image s (111 * (j + 1)) (159 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 65) ∧ RegsPreserved limbClob s t ∧
         Lims t (j + 1) (X / legacyFieldModulus) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % legacyFieldModulus) := by
   have hP : 0 < legacyFieldModulus := by norm_num [legacyFieldModulus]
+  -- one turn, with its meaning for `X`
   have key : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 54) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
       s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % legacyFieldModulus) → Lims s (j + 1) X →
@@ -209,14 +233,17 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc 
       · rintro rfl
         rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
+
 private def cfD1 : List (BitVec 32) := (CODE_coefs.drop 46).take 8
 private def cfD2 : List (BitVec 32) := (CODE_coefs.drop 65).take 5
 shrincs_block cfSymD1 := symRun {} cfD1 0x1000#64 30
 shrincs_block cfSymD2 := symRun {} cfD2 0x1000#64 30
 private theorem cfIndD1 : allPcIndep cfD1 = true := rfl
 private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
+
 /-- Registers changed by the digit loop. -/
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClob
+
 /-- One digit. -/
 theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) (hk : k < N)
@@ -281,14 +308,18 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : 
     · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
     · rintro i hi rfl
       rw [bv_ofNat_toNat_of_lt (by omega)] at h2; omega
+
 /-! ### All digits -/
+
 theorem coefsOf_length : ∀ n X, (legacyCoefsOf n X).length = n
   | 0, _ => rfl
   | n + 1, X => by rw [legacyCoefsOf, List.length_cons, coefsOf_length n]
+
 theorem coefsOf_getD : ∀ n X i, i < n → (legacyCoefsOf n X).getD i 0 = X / legacyFieldModulus ^ i % legacyFieldModulus
   | n + 1, X, 0, _ => by simp [legacyCoefsOf]
   | n + 1, X, i + 1, h => by
     rw [legacyCoefsOf, List.getD_cons_succ, coefsOf_getD n _ i (by omega), Nat.div_div_eq_div_mul, ← pow_succ']
+
 /-- The digits `k, ..., N - 1`. -/
 theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
     (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) :
@@ -337,16 +368,21 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
       rw [mu, mt] <;> · intro r hr
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
+
 end ShrincsGolfCandidate.S2769.Machine.FieldRun
+
 namespace ShrincsGolfCandidate.S2769.Machine.TreeField
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers (accessValid_of_align8 bv_and_mask_toNat)
+
 /-- Value of the little-endian 32-bit words in the coefficient conversion scratch. -/
 def wordValue : List Nat → Nat
   | [] => 0
   | w :: ws => w + 2 ^ 32 * wordValue ws
+
 /-- A high-to-low schoolbook pass. The returned list is the quotient, in the same
 little-endian layout and with the same width as the input. -/
 def divWords : List Nat → List Nat × Nat
@@ -355,6 +391,7 @@ def divWords : List Nat → List Nat × Nat
     let tail := divWords ws
     let next := divStep (tail.2 * 2 ^ 32 + w)
     (next.1 :: tail.1, next.2)
+
 /-- The arithmetic invariant of the conversion limb loop. -/
 theorem divWords_spec (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) :
     (divWords ws).1.length = ws.length ∧
@@ -398,6 +435,7 @@ theorem divWords_spec (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) :
       rcases List.mem_cons.mp h with rfl | h
       · exact b
       · exact hqs q h, uq.1.symm, uq.2.symm⟩
+
 theorem wordValue_lt (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) :
     wordValue ws < (2 ^ 32) ^ ws.length := by
   induction ws with
@@ -408,6 +446,7 @@ theorem wordValue_lt (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) :
     rw [wordValue, List.length_cons, pow_succ' (2 ^ 32) ws.length]
     exact (show w + 2 ^ 32 * wordValue ws < 2 ^ 32 * (wordValue ws + 1) by omega).trans_le
       (Nat.mul_le_mul_left _ ht)
+
 /-- The next pass may drop four high quotient words. This also covers a
 four-word input, whose quotient is zero. -/
 theorem divWords_shrink (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) (hlen : 4 ≤ ws.length) :
@@ -418,6 +457,7 @@ theorem divWords_shrink (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) (hlen : 
   have h := wordValue_lt ws hw
   rw [← Nat.sub_add_cancel hlen, pow_add] at h
   exact h.trans_le ((Nat.mul_le_mul_left ((2 ^ 32) ^ (ws.length - 4)) hb).trans_eq (Nat.mul_comm ..))
+
 theorem divWords_shrink_value (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32)
     (hlen : 4 ≤ ws.length) :
     wordValue ((divWords ws).1.take (ws.length - 4)) = wordValue ws / modulus := by
@@ -442,16 +482,19 @@ theorem divWords_shrink_value (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32)
     omega
   rw [hz, Nat.mul_zero, Nat.add_zero] at eq
   exact eq.symm.trans hq
+
 /-- The ideal conversion uses repeated division by the same modulus. -/
 theorem coefsOf_divWords (n : Nat) (ws : List Nat) (hw : ∀ w ∈ ws, w < 2 ^ 32) :
     ShrincsGolfCandidate.S2769.coefsOf (n + 1) (wordValue ws) =
       (divWords ws).2 :: ShrincsGolfCandidate.S2769.coefsOf n (wordValue (divWords ws).1) := by
   rw [ShrincsGolfCandidate.S2769.coefsOf, (divWords_spec ws hw).2.2.1, (divWords_spec ws hw).2.2.2]
   rfl
+
 theorem conversion_width (l : Fin 4) {i : Nat} (hi : i < coefficients l) :
     4 ≤ 8 * prfCalls l - 4 * i := by
   have h : 4 * coefficients l ≤ 8 * prfCalls l := by fin_cases l <;> decide
   omega
+
 /-- Each conversion pass emits the remainder and shortens the raw quotient by
 four 32-bit words. -/
 def conversionCoefficients : Nat → List Nat → List Nat
@@ -459,6 +502,7 @@ def conversionCoefficients : Nat → List Nat → List Nat
   | n + 1, ws =>
     let qr := divWords ws
     qr.2 :: conversionCoefficients n (qr.1.take (ws.length - 4))
+
 theorem conversionCoefficients_eq (n : Nat) (ws : List Nat)
     (hw : ∀ w ∈ ws, w < 2 ^ 32) (hlen : 4 * n ≤ ws.length) :
     conversionCoefficients n ws = ShrincsGolfCandidate.S2769.coefsOf n (wordValue ws) := by
@@ -473,9 +517,11 @@ theorem conversionCoefficients_eq (n : Nat) (ws : List Nat)
     congr 1
     rw [ih _ (fun w h => hspec.2.1 w (List.mem_of_mem_take h)) (by rw [htake]; omega),
       divWords_shrink_value ws hw hfour, hspec.2.2.1]
+
 /-- The remainder held in the three registers of the conversion loop. -/
 def splitValue (lo mid hi : Word) : Nat :=
   lo.toNat + 2 ^ 64 * mid.toNat + 2 ^ 121 * hi.toNat
+
 theorem packedWords_split (lo mid hi : Word) (hm : mid.toNat < 2 ^ 57) :
     packedWords (splitValue lo mid hi) =
       (lo.toNat, (mid ||| hi <<< 57).toNat, (hi >>> 7).toNat) := by
@@ -494,10 +540,13 @@ theorem packedWords_split (lo mid hi : Word) (hm : mid.toNat < 2 ^ 57) :
     rw [← show 2 ^ 64 * 2 ^ 64 = 2 ^ 128 by decide, ← Nat.div_div_eq_div_mul, q]
     omega
   rw [loMid, hiWord]
+
 /-- First six instructions of SFIT's coefficient emit block. -/
 def conversionEmitCode : List (BitVec 32) :=
   [0x008b3023#32, 0x03991313#32, 0x0064e4b3#32, 0x009b3423#32, 0x00795913#32, 0x012b3823#32]
+
 shrincs_block conversionEmitBlock := symRun {} conversionEmitCode 0x1000#64 6
+
 theorem conversion_emit {image : Image} {entry : Word} (hc : CodeAt image entry conversionEmitCode)
     (s : MachineState) (hpc : s.pc = entry) {addr : Nat} (ha : addr % 8 = 0)
     (hb : addr + 24 ≤ 0x1000000) (hd : s.getReg .x22 = BitVec.ofNat 64 addr)
@@ -540,6 +589,7 @@ theorem conversion_emit {image : Image} {entry : Word} (hc : CodeAt image entry 
       omega
     simp only [conversionEmitBlock.res, List.mem_cons, List.not_mem_nil, or_false] at hk
     rcases hk with rfl | rfl | rfl <;> exact outside _ (by decide)
+
 private theorem shift_or32 (x y : Word) (hy : y.toNat < 2 ^ 32) :
     (x <<< 32 ||| y).toNat = x.toNat % 2 ^ 32 * 2 ^ 32 + y.toNat := by
   have h := nat_lor_eq_add_of_shift (b := x.toNat % 2 ^ 32) hy
@@ -547,8 +597,10 @@ private theorem shift_or32 (x y : Word) (hy : y.toNat < 2 ^ 32) :
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.or_comm, Nat.add_comm _ y.toNat, ← h]
   congr 1
   omega
+
 private def sltuWord (x y : Word) : Word := if x.ult y then 1 else 0
 private def addCarry (x y : Word) : Word := sltuWord (x + y) y
+
 private theorem addCarry_spec (x y : Word) :
     (x + y).toNat + 2 ^ 64 * (addCarry x y).toNat = x.toNat + y.toNat ∧
       (addCarry x y).toNat ≤ 1 := by
@@ -556,15 +608,19 @@ private theorem addCarry_spec (x y : Word) :
   have hy := y.isLt
   simp only [addCarry, sltuWord, BitVec.ult, BitVec.toNat_add, decide_eq_true_eq]
   split <;> simp only [BitVec.reduceToNat] <;> omega
+
 private theorem addSmall {x y : Word} (h : x.toNat + y.toNat < 2 ^ 64) :
     (x + y).toNat = x.toNat + y.toNat := by
   rw [BitVec.toNat_add, Nat.mod_eq_of_lt h]
+
 private theorem shrNat (x : Word) (n : Nat) :
     (x >>> n).toNat = x.toNat / 2 ^ n := by
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+
 private def shiftedHigh (mid hi : Word) : Word := hi <<< 32 ||| mid >>> 25
 private def shiftedMid (lo mid : Word) : Word := mid <<< 39 >>> 7 ||| lo >>> 32
 private def shiftedLow (lo w : Word) : Word := lo <<< 32 ||| w
+
 private theorem conversion_shift (lo mid hi w : Word) (hm : mid.toNat < 2 ^ 57)
     (hh : hi.toNat < 135) (hw : w.toNat < 2 ^ 32) :
     let v := splitValue lo mid hi * 2 ^ 32 + w.toNat
@@ -584,8 +640,10 @@ private theorem conversion_shift (lo mid hi w : Word) (hm : mid.toNat < 2 ^ 57)
   simp only [shiftedHigh, shiftedMid, shiftedLow, splitValue, hor, shift_or32 lo w hw]
   rw [shift_or32 hi (mid >>> 25) (by rw [shrNat]; omega), shrNat]
   omega
+
 private def correctionMask (lo mid hi : Word) : Word :=
   sltuWord (((addCarry lo 2097151#64 + mid) >>> 57) + hi) 135#64 + 0xffffffffffffffff#64
+
 private theorem conversion_correct (q lo mid hi : Word)
     (hq : q.toNat < 2 ^ 32) (hm : mid.toNat ≤ 2 ^ 57) (hh : hi.toNat < 135) :
     let r := splitValue lo mid hi
@@ -644,9 +702,11 @@ private theorem conversion_correct (q lo mid hi : Word)
       simp only [correction, BitVec.reduceToNat] at hk h ⊢
       have hl := (lo + 2097151#64).isLt
       omega
+
 private def quotientEstimate (h : Word) : Word := rv64_divu h 135#64
 private def highRemainder (h : Word) : Word := rv64_remu h 135#64
 private def estimateProduct (q : Word) : Word := q * 2097151#64
+
 private theorem conversion_estimate (lo mid h : Word) (hm : mid.toNat < 2 ^ 57)
     (hh : h.toNat < 135 * 2 ^ 32) :
     let q := quotientEstimate h
@@ -674,6 +734,7 @@ private theorem conversion_estimate (lo mid h : Word) (hm : mid.toNat < 2 ^ 57)
   unfold splitValue
   rw [em, ← ep]
   omega
+
 private theorem conversion_calc (lo mid hi w : Word) (hm : mid.toNat < 2 ^ 57)
     (hr : splitValue lo mid hi < modulus) (hw : w.toNat < 2 ^ 32) :
     let v := splitValue lo mid hi * 2 ^ 32 + w.toNat
@@ -718,6 +779,7 @@ private theorem conversion_calc (lo mid hi w : Word) (hm : mid.toNat < 2 ^ 57)
   · rw [bv_shl_shr_toNat m' 7 (by decide)]
     exact Nat.mod_lt _ (by decide)
   · split_ifs at ed ⊢ <;> exact (Prod.mk.inj ed).2
+
 /-- The SFIT loop body, from the cursor decrement through the back edge. -/
 def conversionLimbCode : List (BitVec 32) :=
   [0xffc98993#32, 0x0009e503#32, 0x02091313#32, 0x0194d393#32, 0x00736333#32,
@@ -728,10 +790,12 @@ def conversionLimbCode : List (BitVec 32) :=
    0x00b9a023#32, 0x018373b3#32, 0x00740433#32, 0x007433b3#32, 0x007484b3#32,
    0x0394d393#32, 0x00790933#32, 0x08737313#32, 0x40690933#32, 0x00749493#32,
    0x0074d493#32, 0xf74998e3#32]
+
 private def calcCode := (conversionLimbCode.drop 2).take 23
 private def reduceCode := (conversionLimbCode.drop 26).take 10
 shrincs_block calcBlock := symRun {} calcCode 0x1000#64 23
 shrincs_block reduceBlock := symRun {} reduceCode 0x1000#64 10
+
 private theorem calc_values (s : MachineState) (pc : Word)
     (hc : s.getReg .x24 = 2097151#64) (hd : s.getReg .x25 = 135#64) :
     let lo := s.getReg .x8
@@ -752,6 +816,7 @@ private theorem calc_values (s : MachineState) (pc : Word)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [t, SymState.toState_getReg, calcBlock.res, RegFile.get, E.eval, BinOp.eval, hc, hd]
   all_goals rfl
+
 private theorem reduce_values (s : MachineState) (pc : Word) (hc : s.getReg .x24 = 2097151#64) :
     let lo := s.getReg .x8
     let mid := s.getReg .x9
@@ -764,7 +829,9 @@ private theorem reduce_values (s : MachineState) (pc : Word) (hc : s.getReg .x24
       t.getReg .x18 = hi + (m >>> 57) - (mask &&& 135#64) := by
   simp only [SymState.toState_getReg, reduceBlock.res, RegFile.get, E.eval, BinOp.eval, hc]
   repeat first | constructor | rfl
+
 def conversionLimbClob : List Reg := [.x6, .x7, .x8, .x9, .x10, .x11, .x18, .x19]
+
 /-- A checked limb consumes the word immediately before the cursor, updates
 that halfword in place, and either branches back or falls through to emit. -/
 theorem conversion_limb {image : Image} {entry : Word} (hc : CodeAt image entry conversionLimbCode)
@@ -930,6 +997,7 @@ theorem conversion_limb {image : Image} {entry : Word} (hc : CodeAt image entry 
     · subst x
       simp only [MachineState.getMem_setMem_eq]
     · simp only [MachineState.getMem_setMem_ne h, md]
+
 private theorem extract_replace32 (w : Word) (v : BitVec 32) {i j : Nat}
     (hi : i < 2) (hj : j < 2) :
     extractWord32 (replaceWord32 w i v) j = if j = i then v else extractWord32 w j := by
@@ -950,6 +1018,8 @@ private theorem extract_replace32 (w : Word) (v : BitVec 32) {i j : Nat}
       hk, h₁, h₂, h₃, h₄, hm, show k < 64 by omega, decide_true, decide_false,
       Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
       Bool.not_true, Bool.not_false, Bool.false_or, Bool.or_false]
+
+
 private theorem getWord32_setWord32 (s : MachineState) (a b : Word) (v : BitVec 32)
     (ha : a.toNat % 4 = 0) (hb : b.toNat % 4 = 0) :
     (s.setWord32 a v).getWord32 b = if b = a then v else s.getWord32 b := by
@@ -971,15 +1041,21 @@ private theorem getWord32_setWord32 (s : MachineState) (a b : Word) (v : BitVec 
     simp only [hi]
   · have hn : b ≠ a := fun e => he (congrArg alignToDword e)
     rw [MachineState.getMem_setMem_ne he, if_neg hn]
+
 private def rawWordAddress (i : Nat) : Word := BitVec.ofNat 64 (rawBase + 4 * i)
+
 def conversionWord (s : MachineState) (i : Nat) : Nat := (s.getWord32 (rawWordAddress i)).toNat
+
 /-- The portion of the little-endian division input beginning at word index i. -/
 def ConversionWords (s : MachineState) (i : Nat) (ws : List Nat) : Prop :=
   ∀ j, j < ws.length → conversionWord s (i + j) = ws.getD j 0
+
 private abbrev rawWordCapacity : Nat := (coefBase - rawBase) / 4
+
 private theorem rawWordAddress_toNat {i : Nat} (hi : i < rawWordCapacity) :
     (rawWordAddress i).toNat = rawBase + 4 * i :=
   bv_ofNat_toNat_of_lt (by simp only [rawWordCapacity, rawBase, coefBase] at hi ⊢; omega)
+
 private theorem conversionWord_set (s t : MachineState) {i : Nat} (hi : i < rawWordCapacity)
     (q : Nat) (hq : q < 2 ^ 32)
     (hmem : ∀ a : Word, t.getMem a = (s.setWord32 (rawWordAddress i) (BitVec.ofNat 32 q)).getMem a)
@@ -996,6 +1072,7 @@ private theorem conversionWord_set (s t : MachineState) {i : Nat} (hi : i < rawW
     rw [← BitVec.toNat_inj, ea, eb]
     omega
   by_cases h : j = i <;> simp only [he, h, if_true, if_false, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hq]
+
 private theorem conversionWord_frame (s t : MachineState) {i : Nat} (hi : i < rawWordCapacity)
     (v : BitVec 32) (hmem : ∀ a : Word, t.getMem a = (s.setWord32 (rawWordAddress i) v).getMem a) :
     MemEqOutside [(rawBase, coefBase)] s t := by
@@ -1011,6 +1088,7 @@ private theorem conversionWord_frame (s t : MachineState) {i : Nat} (hi : i < ra
     have hh := hout _ (List.mem_cons_self ..)
     omega
   rw [hmem, MachineState.setWord32, MachineState.getMem_setMem_ne hne]
+
 private def ConversionPassPost (image : Image) (entry : Word)
     (s : MachineState) (ws : List Nat) (i : Nat) : Prop :=
     ∃ t, Steps image s (37 * ws.length) (46 * ws.length) t ∧
@@ -1020,6 +1098,7 @@ private def ConversionPassPost (image : Image) (entry : Word)
       splitValue (t.getReg .x8) (t.getReg .x9) (t.getReg .x18) = (divWords ws).2 ∧
       ConversionWords t i (divWords ws).1 ∧ MemEqOutside [(rawBase, coefBase)] s t ∧
       (∀ j, j < rawWordCapacity → (j < i ∨ i + ws.length ≤ j) → conversionWord t j = conversionWord s j)
+
 private theorem conversion_pass_pc (entry : Word) (i w : Nat) (ws : List Nat) :
     (if rawBase + 4 * i = rawBase then entry + 148#64 else entry) =
     (if i = 0 ∧ w :: ws ≠ [] then entry + 148#64 else entry) := by
@@ -1028,6 +1107,7 @@ private theorem conversion_pass_pc (entry : Word) (i w : Nat) (ws : List Nat) :
     rw [if_pos e, if_pos ⟨h, List.cons_ne_nil _ _⟩]
   · have e : rawBase + 4 * i ≠ rawBase := by omega
     rw [if_neg e, if_neg (fun hp => h hp.1)]
+
 private theorem conversion_pass_step {image : Image} {entry : Word}
     (hc : CodeAt image entry conversionLimbCode) (s : MachineState) (w : Nat) (ws : List Nat)
     (i : Nat) (hi' : i + 1 + ws.length ≤ rawWordCapacity)
@@ -1103,6 +1183,9 @@ private theorem conversion_pass_step {image : Image} {entry : Word}
       apply ukeep j hj
       simp only [List.length_cons] at hout
       omega
+
+
+
 private theorem conversion_pass_go {image : Image} {entry : Word} (hc : CodeAt image entry conversionLimbCode)
     (ws : List Nat) (i : Nat) (s : MachineState) (hs : s.pc = entry)
     (hi : i + ws.length ≤ rawWordCapacity)
@@ -1129,6 +1212,7 @@ private theorem conversion_pass_go {image : Image} {entry : Word} (hc : CodeAt i
       simpa only [Nat.add_assoc, Nat.add_comm 1 j, List.getD_cons_succ] using hw (j + 1) (by
         simpa only [List.length_cons] using Nat.succ_lt_succ hj)
     exact conversion_pass_step hc s w ws i hi' hbase hC hD hw wt (ih (i + 1) hi' cur wt)
+
 /-- A full long-division pass turns raw words into their quotient, leaving the
 remainder in x8/x9/x18 and falling through to the coefficient emit block. -/
 theorem conversion_pass {image : Image} {entry : Word} (hc : CodeAt image entry conversionLimbCode)
@@ -1153,17 +1237,23 @@ theorem conversion_pass {image : Image} {entry : Word} (hc : CodeAt image entry 
     exact (s.getWord32 _).isLt
   rw [(divWords_spec ws hwords).2.2.2] at tv
   exact ⟨t, st, by simpa [hne] using tp, tc, tr, tm, tv, tw, tf⟩
+
 private def conversionResetCode : List (BitVec 32) :=
   [0x000a8993#32, 0x00000413#32, 0x00000493#32, 0x00000913#32]
+
 private def conversionNextCode : List (BitVec 32) :=
   [0x018b0b13#32, 0xff0a8a93#32, 0xfffb8b93#32, 0xf20b9ce3#32]
+
 /-- One repeatable SFIT coefficient block. Its last instruction returns to the
 reset block while coefficients remain, and falls through after the last one. -/
 def conversionDigitCode : List (BitVec 32) :=
   conversionResetCode ++ conversionLimbCode ++ conversionEmitCode ++ conversionNextCode
+
 shrincs_block conversionResetBlock := symRun {} conversionResetCode 0x1000#64 4
 shrincs_block conversionNextBlock := symRun {} conversionNextCode 0x1000#64 4
+
 def conversionDigitClob : List Reg := [.x21, .x22, .x23] ++ conversionLimbClob
+
 structure ConversionRegs (s : MachineState) (width digit count : Nat) : Prop where
   base : s.getReg .x20 = BitVec.ofNat 64 rawBase
   stop : s.getReg .x21 = BitVec.ofNat 64 (rawBase + 4 * width)
@@ -1171,11 +1261,13 @@ structure ConversionRegs (s : MachineState) (width digit count : Nat) : Prop whe
   count_eq : s.getReg .x23 = BitVec.ofNat 64 count
   correction_eq : s.getReg .x24 = 2097151#64
   divisor : s.getReg .x25 = 135#64
+
 def CoefficientAt (s : MachineState) (i c : Nat) : Prop :=
   let p := packedWords c
   s.getMem (BitVec.ofNat 64 (coefBase + 24 * i)) = BitVec.ofNat 64 p.1 ∧
   s.getMem (BitVec.ofNat 64 (coefBase + 24 * i + 8)) = BitVec.ofNat 64 p.2.1 ∧
   s.getMem (BitVec.ofNat 64 (coefBase + 24 * i + 16)) = BitVec.ofNat 64 p.2.2
+
 /-- The SFIT unpacking sequence takes the canonical packed coefficient to
 the radix-2^43 limbs used by the transform. -/
 theorem packedWords_radix (c : Nat) (hc : c < modulus) :
@@ -1205,6 +1297,7 @@ theorem packedWords_radix (c : Nat) (hc : c < modulus) :
     Ntt.word_join_nat hi (mid >>> 22) 42 (by decide) es₂, shr, shr, el, em, eh, radixWords]
   simp only [radix, show (2 ^ 43 : Nat) ^ 2 = 2 ^ 86 by decide, Nat.mod_eq_of_lt es₃]
   congr 1 <;> first | omega | (congr 1 <;> omega)
+
 /-- The first coset loads the coefficient emitted by conversion directly
 as a radix-2^43 triple. The bias is added by the following store block. -/
 theorem CoefficientAt.first_load {image : Image} {entry : Word} (hcode : CodeAt image entry Ntt.code)
@@ -1230,6 +1323,8 @@ theorem CoefficientAt.first_load {image : Image} {entry : Word} (hcode : CodeAt 
   rw [rlo, rmid, rhi, hmask, hcur]
   simp only [bv_ofNat_add, hl, hm, hh]
   exact packedWords_radix c hc
+
+
 private theorem first_band (c : Nat) (hc : c < modulus) :
     let a := radixWords c
     let d := Ntt.biasWords
@@ -1239,6 +1334,7 @@ private theorem first_band (c : Nat) (hc : c < modulus) :
   norm_num [Ntt.LimbBand, abs_le, BitVec.toNat_add, BitVec.toNat_ofNat, Ntt.biasWords,
     radixWords, radix, correction, high, modulus] at hc ⊢
   omega
+
 /-- Execute the first-coset coefficient path from the packed conversion
 output through copyback. The work cell and saved coefficient agree. -/
 theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
@@ -1328,12 +1424,14 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
       exact haout _ (List.mem_cons_self ..)
     have hw' := vm addr fun p hp => haout p (List.mem_cons_of_mem _ hp)
     exact hc'.trans (hw'.trans (um addr))
+
   · change Ntt.LimbBand 0 (Ntt.cellLimbs t (BitVec.ofNat 64 b))
     simp only [Ntt.cellLimbs, tv, vcell]
     exact first_band c hc
   · rw [xt, v10, hcur]
   · rw [yt, vr .x11 (by decide), ur .x11 (by decide)]
   · rw [zt, vr .x24 (by decide), ur .x24 (by decide)]
+
 theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
     (hcode : CodeAt image entry Ntt.code)
     {s : MachineState} {i j c table : Nat} (h : CoefficientAt s i c)
@@ -1360,6 +1458,7 @@ theorem CoefficientAt.first_prepare {image : Image} {entry : Word}
   obtain ⟨t,run,pc,r,copy,value,lo,mid,hi,f,_⟩ :=
     h.first_prepare_band hcode hpc hcoef hj hc hcur hwork hmask htable hta htb htwork hbias
   exact ⟨t,run,pc,r,copy,value,lo,mid,hi,f⟩
+
 private theorem conversion_next {image : Image} {entry : Word} (hc : CodeAt image entry conversionDigitCode)
     (s : MachineState) (hp : s.pc = entry + 188#64) {width digit left : Nat}
     (hr : ConversionRegs s width digit (left + 1)) (hw : 4 ≤ width) (hl : left < 2 ^ 64) :
@@ -1397,6 +1496,7 @@ private theorem conversion_next {image : Image} {entry : Word} (hc : CodeAt imag
       E.eval, BinOp.eval, hr.dest, bv_ofNat_add, Nat.mul_succ, Nat.add_assoc]
   · simpa only [t, SymState.toState_getReg, conversionNextBlock.res, RegFile.get,
       E.eval, BinOp.eval, hr.count_eq] using sub1
+
 theorem conversion_digit {image : Image} {entry : Word} (hc : CodeAt image entry conversionDigitCode)
     (s : MachineState) (hs : s.pc = entry) (ws : List Nat) (i left : Nat)
     (hlen : 4 ≤ ws.length) (hraw : ws.length ≤ (coefBase - rawBase) / 4)
@@ -1481,17 +1581,21 @@ theorem conversion_digit {image : Image} {entry : Word} (hc : CodeAt image entry
       obtain rfl := List.mem_singleton.mp hp
       have h := ha (coefBase + 24 * i, coefBase + 24 * (i + 1)) (List.mem_cons_of_mem _ (List.mem_cons_self ..))
       simpa only [Nat.mul_succ, Nat.add_assoc] using h
+
 private theorem conversionWords_lt {s : MachineState} {i : Nat} {ws : List Nat}
     (h : ConversionWords s i ws) : ∀ w ∈ ws, w < 2 ^ 32 := by
   intro w hm
   obtain ⟨j, hj, eq⟩ := List.mem_iff_getElem.mp hm
   rw [← eq, ← List.getD_eq_getElem _ _ hj, ← h j hj]
   exact (s.getWord32 _).isLt
+
 def conversionVisits : Nat → Nat → Nat
   | 0, _ => 0
   | n + 1, width => width + conversionVisits n (width - 4)
+
 def CoefficientsAt (s : MachineState) (start : Nat) (cs : List Nat) : Prop :=
   ∀ i, i < cs.length → CoefficientAt s (start + i) (cs.getD i 0)
+
 private theorem CoefficientAt.frame {s t : MachineState} {first count i c : Nat}
     (h : CoefficientAt s i c)
     (hf : MemEqOutside [(rawBase, coefBase), (coefBase + 24 * first, coefBase + 24 * (first + count))] s t)
@@ -1509,6 +1613,7 @@ private theorem CoefficientAt.frame {s t : MachineState} {first count i c : Nat}
   have e0 : t.getMem (BitVec.ofNat 64 (coefBase + 24 * i)) =
       s.getMem (BitVec.ofNat 64 (coefBase + 24 * i)) := eq 0 (by decide)
   simpa only [CoefficientAt, e0, eq 8 (by decide), eq 16 (by decide)] using h
+
 /-- All repeated division passes starting at the digit reset. The coefficient
 stores are in ascending order, with exactly four quotient words dropped per pass. -/
 theorem conversion_digits {image : Image} {entry : Word} (hc : CodeAt image entry conversionDigitCode)
@@ -1581,6 +1686,7 @@ theorem conversion_digits {image : Image} {entry : Word} (hc : CodeAt image entr
           rcases ht with h | h
           · exact Or.inl (by omega)
           · exact Or.inr (by rw [e₁]; exact h)
+
 private def conversionSetupCode (l : Fin 4) : List (BitVec 32) :=
   [0x00040a37#32, 0x000a0a13#32,
    ![0x00041ab7#32, 0x00042ab7#32, 0x00041ab7#32, 0x00041ab7#32] l,
@@ -1588,14 +1694,18 @@ private def conversionSetupCode (l : Fin 4) : List (BitVec 32) :=
    0x00044b37#32, 0x000b0b13#32,
    ![0x13200b93#32, 0x27300b93#32, 0x11800b93#32, 0x14900b93#32] l,
    0x00200c37#32, 0xfffc0c13#32, 0x08700c93#32]
+
 /-- SFIT's coefficient conversion phase, specialized to a tree layer. -/
 def conversionCode (l : Fin 4) : List (BitVec 32) :=
   conversionSetupCode l ++ conversionDigitCode
+
 theorem conversion_code_length (l : Fin 4) : (conversionCode l).length = 61 := rfl
+
 shrincs_block conversionSetup0 := symRun {} (conversionSetupCode 0) 0x1000#64 10
 shrincs_block conversionSetup1 := symRun {} (conversionSetupCode 1) 0x1000#64 10
 shrincs_block conversionSetup2 := symRun {} (conversionSetupCode 2) 0x1000#64 10
 shrincs_block conversionSetup3 := symRun {} (conversionSetupCode 3) 0x1000#64 10
+
 private theorem conversion_setup {image : Image} {entry : Word} (l : Fin 4)
     (hc : CodeAt image entry (conversionSetupCode l)) (s : MachineState) (hs : s.pc = entry) :
     ∃ t, Steps image s 10 10 t ∧ t.pc = entry + 40#64 ∧
@@ -1615,7 +1725,9 @@ private theorem conversion_setup {image : Image} {entry : Word} (l : Fin 4)
     | exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
     | exact SymState.regsPreserved rfl _ _
     | exact SymState.memEq_of_nil rfl _ _
+
 def conversionClob : List Reg := [.x20, .x24, .x25] ++ conversionDigitClob
+
 /-- The standalone conversion block produces every packed coefficient. It
 preserves the caller's stack and writes only the scratch and coefficient frame. -/
 theorem conversion_run {image : Image} {entry : Word} (l : Fin 4)
@@ -1652,6 +1764,7 @@ theorem conversion_run {image : Image} {entry : Word} (l : Fin 4)
   · intro a ha
     rw [tf, um]
     simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
+
 /-- Signer callers share one coefficient loop. The jump replaces the
 identity add to x20, keeping the same setup cost and preserving x1. -/
 def conversionStub (l : Fin 4) : List (BitVec 32) :=
@@ -1662,12 +1775,15 @@ def conversionStub (l : Fin 4) : List (BitVec 32) :=
    ![0x13200b93#32, 0x27300b93#32, 0x11800b93#32, 0x14900b93#32] l,
    0x00200c37#32, 0xfffc0c13#32, 0x08700c93#32,
    ![0x07c0006f#32, 0x0540006f#32, 0x02c0006f#32, 0x0040006f#32] l]
+
 theorem conversion_stub_length (l : Fin 4) : (conversionStub l).length = 10 := rfl
 theorem conversion_digit_length : conversionDigitCode.length = 51 := rfl
+
 shrincs_block stubSetup0 := symRun {} (conversionStub 0) 0x1000#64 10
 shrincs_block stubSetup1 := symRun {} (conversionStub 1) 0x1000#64 10
 shrincs_block stubSetup2 := symRun {} (conversionStub 2) 0x1000#64 10
 shrincs_block stubSetup3 := symRun {} (conversionStub 3) 0x1000#64 10
+
 private theorem conversion_stub_setup {image : Image} (l : Fin 4)
     (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
     (s : MachineState) (hs : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val))) :
@@ -1684,6 +1800,7 @@ private theorem conversion_stub_setup {image : Image} (l : Fin 4)
       ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
   · exact ⟨_,symRun_reloc stubSetup3 rfl hc s hs trivial,rfl,
       ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
+
 /-- The signer returns through the one shared return instruction at 0x15b0. -/
 theorem conversion_shared_run {image : Image} (l : Fin 4)
     (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
@@ -1716,9 +1833,13 @@ theorem conversion_shared_run {image : Image} (l : Fin 4)
   · intro a ha
     rw [tf, um]
     simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
+
 end ShrincsGolfCandidate.S2769.Machine.TreeField
+
 /-! ### From converted coefficients to packed tree starts -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.Ntt.Prep
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
@@ -1727,8 +1848,10 @@ open TreeField
 open Pass (w ptr)
 open CosetNTT.Clip (D)
 open CosetNTT (size reverseIndex)
+
 variable {image : Image} {entry : Word} {s t : MachineState}
   {l : Fin 4} {ro i j : Nat} {a : CosetNTT.Clip.Coef l}
+
 abbrev coef (i : Nat) := coefBase + 24*i
 abbrev rev (l : Fin 4) (i : Nat) := reverseIndex (logLength l) i
 abbrev dst (l : Fin 4) (i : Nat) := ptr (rev l i)
@@ -1739,18 +1862,24 @@ abbrev changes (l : Fin 4) (i : Nat) :=
 abbrev innerRegs : List Reg := [.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,
     .x20,.x21,.x22,.x24,.x30,.x31]
 abbrev clob : List Reg := .x29 :: innerRegs
+
 theorem dBound (l : Fin 4) : D l ≤ 627 ∧ D l ≤ size l := by fin_cases l <;> decide
 theorem rev_lt (l : Fin 4) (i : Nat) : rev l i < size l := by
   rw [size_eq]; exact reverseIndex_lt _ _
+
 def value (a : CosetNTT.Clip.Coef l) (j i : Nat) : ZMod CosetNTT.P :=
   if h : i < size l then CosetNTT.Clip.twist a j ⟨i,h⟩ else 0
+
 def Digit (s : MachineState) (p : Nat) (v : ZMod modulus) :=
   LimbBand 0 (cellLimbs s (w p)) ∧ (radixValue (cellLimbs s (w p)) : ZMod modulus) = v
+
 def Input (a : CosetNTT.Clip.Coef l) (j i : Nat) (s : MachineState) :=
   ∀ h : i < D l, if j = 0 then CoefficientAt s i (a ⟨i,h⟩).val
     else Digit s (coef i) (value a (j-1) i)
+
 def Output (a : CosetNTT.Clip.Coef l) (j i : Nat) (s : MachineState) :=
   Digit s (dst l i) (value a j i) ∧ (i < D l → Digit s (coef i) (value a j i))
+
 /-- The seven header words, the twist rows and the common twiddle table. -/
 structure Loaded (ro : Nat) (s : MachineState) : Prop where
   align : ro % 8 = 0
@@ -1764,6 +1893,7 @@ structure Loaded (ro : Nat) (s : MachineState) : Prop where
   twist : ∀ i < 627, ∀ k < 12, s.getMem (w (row ro i) + cellDelta k) =
     bytesToWordLE ((data.drop (56 + 32*i + 8*cellIndex k)).take 8)
   tables : Pass.Tables (ro + twiddleOffset) s
+
 theorem Loaded.keep (h : Loaded ro s) (f : MemEqOutside (frame l) s t) : Loaded ro t := by
   have above := h.above
   have sz := Pass.size_bound l
@@ -1795,6 +1925,7 @@ theorem Loaded.keep (h : Loaded ro s) (f : MemEqOutside (frame l) s t) : Loaded 
     rw [centerAddr (a:=ro+twiddleOffset+96*i) (by unfold twiddleOffset; omega),
       show ro+twiddleOffset+96*i-1376 = ro+(22776+96*i) by unfold twiddleOffset; omega]
     simpa only [w,bv_ofNat_add,Nat.add_assoc] using keep (22776+96*i+8*cellIndex k) (by omega)
+
 structure Fixed (l : Fin 4) (j ro : Nat) (s : MachineState) : Prop where
   mask : s.getReg .x3 = w (radix - 1)
   recip : s.getReg .x4 = w (2^64 / 135)
@@ -1806,16 +1937,19 @@ structure Fixed (l : Fin 4) (j ro : Nat) (s : MachineState) : Prop where
   table : s.getReg .x26 = w (ro + twiddleOffset)
   work : s.getReg .x28 = w 0x48000
   loaded : Loaded ro s
+
 theorem Fixed.keep (h : Fixed l j ro s) (r : RegsPreserved clob s t)
     (f : MemEqOutside (frame l) s t) : Fixed l j ro t :=
   ⟨(r _ (by decide)).trans h.mask, (r _ (by decide)).trans h.recip, (r _ (by decide)).trans h.hi,
    (r _ (by decide)).trans h.corr, (r _ (by decide)).trans h.base, (r _ (by decide)).trans h.len,
    (r _ (by decide)).trans h.coset, (r _ (by decide)).trans h.table, (r _ (by decide)).trans h.work,
    h.loaded.keep f⟩
+
 structure Cursor (l : Fin 4) (ro i : Nat) (s : MachineState) : Prop where
   coeff : s.getReg .x10 = w (coef (min i (D l)))
   matrix : s.getReg .x11 = w (row ro (min i (D l)))
   remain : s.getReg .x24 = w (D l - i)
+
 theorem Cursor.advance (c : Cursor l ro i s) (hi : i < D l)
     (x : t.getReg .x10 = s.getReg .x10 + 24#64) (y : t.getReg .x11 = s.getReg .x11 + 32#64)
     (z : t.getReg .x24 = s.getReg .x24 - 1#64) : Cursor l ro (i+1) t := by
@@ -1830,12 +1964,14 @@ theorem Cursor.advance (c : Cursor l ro i s) (hi : i < D l)
   · rw [z,c.remain]
     change w (D l-i) - w 1 = _
     rw [bv_ofNat_sub (by omega) (by omega), Nat.sub_sub]
+
 theorem subframe (f : MemEqOutside (changes l i) s t) : MemEqOutside (frame l) s t := by
   have := rev_lt l i
   apply f.mono
   intro p h
   simp [frame, Pass.slab, coef, ptr] at h
   by_cases e : i < D l <;> simp [changes,e,dst,ptr,coef] <;> omega
+
 theorem other {k : Nat} (hi : i < size l) (hk : k < size l) (ne : k ≠ i)
     (f : MemEqOutside (changes l i) s t) :
     cell t (w (dst l k)) = cell s (w (dst l k)) ∧
@@ -1855,6 +1991,7 @@ theorem other {k : Nat} (hi : i < size l) (hk : k < size l) (ne : k ≠ i)
   · intro h
     apply cell_preserved (by unfold coef coefBase MEMORY_BYTES; omega) f
     by_cases e : i < D l <;> simp [changes,e,dst,ptr,coef,coefBase] <;> omega
+
 theorem Input.keep {k : Nat} (h : Input a j k s)
     (same : k < D l → cell t (w (coef k)) = cell s (w (coef k))) : Input a j k t := by
   intro hk
@@ -1873,6 +2010,7 @@ theorem Input.keep {k : Nat} (h : Input a j k s)
   next e =>
     rw [if_neg e]
     simpa only [Digit, cellLimbs, same] using h
+
 theorem Output.keep {k : Nat} (h : Output a j k s)
     (same : cell t (w (dst l k)) = cell s (w (dst l k)) ∧
       (k < D l → cell t (w (coef k)) = cell s (w (coef k)))) : Output a j k t := by
@@ -1880,6 +2018,7 @@ theorem Output.keep {k : Nat} (h : Output a j k s)
   · simpa only [Digit, cellLimbs, same.1] using h.1
   · intro hk
     simpa only [Digit, cellLimbs, same.2 hk] using h.2 hk
+
 theorem emit (hc : CodeAt image entry code) (hi : i < D l)
     (fix : Fixed l j ro s) (cur : Cursor l ro i s) (src : Input a j i s)
     (pc : s.pc = if j = 0 then entry + 108#64 else entry + 76#64)
@@ -1948,15 +2087,20 @@ theorem emit (hc : CodeAt image entry code) (hi : i < D l)
     · unfold Digit
       rw [← same]
       exact digit
+
 theorem Input.same (h : Input a j i s) (m : ∀ p, t.getMem p = s.getMem p) :
     Input a j i t := h.keep (fun _ => by simp only [cell, m])
+
 theorem Output.same (h : Output a j i s) (m : ∀ p, t.getMem p = s.getMem p) :
     Output a j i t := h.keep (by simp [cell, m])
+
 theorem word_zero {n : Nat} (hn : n < 2^64) : w n = 0#64 ↔ n = 0 := by
   rw [← BitVec.toNat_inj, bv_ofNat_toNat_of_lt hn]
   rfl
+
 def price (l : Fin 4) (j i later : Nat) :=
   if i < D l then 6 + (if j = 0 then 30 else later) else 11
+
 theorem prepare (hc : CodeAt image entry code) (hi : i < size l) (hj : j < 2^64)
     (fix : Fixed l j ro s) (cur : Cursor l ro i s) (src : Input a j i s)
     (pc : s.pc = entry + 52#64) (idx : s.getReg .x29 = w (rev l i)) :
@@ -2010,14 +2154,17 @@ theorem prepare (hc : CodeAt image entry code) (hi : i < size l) (hj : j < 2^64)
     · rw [r _ (by decide),cur.coeff,eq1]
     · rw [r _ (by decide),cur.matrix,eq1]
     · rw [r _ (by decide),cur.remain,eq2]
+
 def budget (l : Fin 4) (j later : Nat) : Nat → Nat
   | 0 => 0
   | n+1 => budget l j later n + price l j n later +
       (4 * (reverseAdvance (logLength l) (rev l n)).2 + 2)
+
 theorem rev_zero (m : Nat) : reverseIndex m 0 = 0 := by
   induction m with
   | zero => rfl
   | succ m ih => simp [reverseIndex, ih]
+
 theorem loop (hc : CodeAt image entry code) (hj : j < 2^64)
     (fix : Fixed l j ro s) (cur : Cursor l ro 0 s) (src : ∀ i, Input a j i s)
     (pc : s.pc = entry + 52#64) (idx : s.getReg .x29 = 0#64)
@@ -2076,7 +2223,9 @@ theorem loop (hc : CodeAt image entry code) (hj : j < 2^64)
       exact (done k (by omega)).keep (other hi (by omega) e vm)
     · intro k hk hk'
       exact ((rest k (by omega) hk').keep (other hi hk' (by omega) vm).2).same tm
+
 abbrev setupRegs : List Reg := [.x3,.x4,.x5,.x6,.x10,.x11,.x23,.x24,.x25,.x26,.x27,.x28,.x29]
+
 theorem setup (hc : CodeAt image entry code) (pc : s.pc = entry)
     (base : s.getReg .x8 = w ro) (load : Loaded ro s)
     (len : s.getReg .x10 = w (size l)) (count : s.getReg .x11 = w (D l))
@@ -2106,6 +2255,7 @@ theorem setup (hc : CodeAt image entry code) (pc : s.pc = entry)
   · simpa only [min_eq_left (Nat.zero_le _),coef,mul_zero,Nat.add_zero] using x
   · simpa only [min_eq_left (Nat.zero_le _),row,mul_zero,Nat.add_zero,w,bv_ofNat_add] using mat
   · exact d.trans ((ur _ (by decide)).trans count)
+
 private theorem section_word {bs : List Byte} {s : MachineState} {ro : Nat}
     (read : ∀ i, 8*i < 74616 →
       s.getMem (w (ro + 8*i)) = bytesToWordLE ((bs.drop (8*i)).take 8))
@@ -2116,6 +2266,7 @@ private theorem section_word {bs : List Byte} {s : MachineState} {ro : Nat}
   rw [show 8*(offset/8+k) = offset+8*k by omega] at h
   rw [eq,bv_ofNat_add,Nat.add_assoc]
   exact h
+
 set_option maxRecDepth 4096 in
 /-- A single word view of the linked NTT section suffices for all three
 parts of the read-only invariant. -/
@@ -2142,6 +2293,7 @@ theorem loaded_of_data {s : MachineState} {ro : Nat} (align : ro % 8 = 0)
     rw [centerAddr (a:=ro+twiddleOffset+96*i) (by unfold twiddleOffset; omega)]
     exact section_word read _ (22776+96*i) (cellIndex k) (by unfold twiddleOffset; omega)
       (by omega) (by omega)
+
 theorem initial {l : Fin 4} {s : MachineState} (a : CosetNTT.Clip.Coef l)
     (h : CoefficientsAt s 0 (List.ofFn fun i => (a i).val)) :
     ∀ i, Input a 0 i s := by
@@ -2149,16 +2301,19 @@ theorem initial {l : Fin 4} {s : MachineState} (a : CosetNTT.Clip.Coef l)
   rw [if_pos rfl]
   have bound : i < (List.ofFn fun i => (a i).val).length := by simpa
   simpa only [zero_add,List.getD_eq_getElem _ _ bound,List.getElem_ofFn] using h i bound
+
 /-- The conversion result in the form returned by PrfAnswers.convert_run. -/
 theorem converted {l : Fin 4} {s : MachineState} (X : Nat)
     (h : CoefficientsAt s 0 (coefsOf (D l) X)) :
     ∀ i, Input (l := l) (S2795.Red.Gen.digits CosetNTT.P (D l) X) 0 i s := by
   rw [CosetNTT.coefsOf_eq] at h
   exact initial _ h
+
 /-- Count the carry iterations, including the wrap at the end of the slab. -/
 def carries (m : Nat) : Nat → Nat
   | 0 => 0
   | n+1 => carries m n + (reverseAdvance m (reverseIndex m n)).2
+
 theorem carries_pairs (m n : Nat) : carries (m+1) (2*n) = 2*n + carries m n := by
   induction n with
   | zero => rfl
@@ -2173,10 +2328,12 @@ theorem carries_pairs (m n : Nat) : carries (m+1) (2*n) = 2*n + carries m n := b
     conv_rhs => rw [carries]
     dsimp only
     omega
+
 theorem carries_full (m : Nat) : carries m (2^m) + 1 = 2*2^m := by
   induction m with
   | zero => rfl
   | succ m ih => rw [pow_succ', carries_pairs]; omega
+
 theorem budget_eq (l : Fin 4) (j later n : Nat) :
     budget l j later n = min n (D l) * (6 + if j = 0 then 30 else later) +
       (n - D l) * 11 + 4*carries (logLength l) n + 2*n := by
@@ -2190,6 +2347,7 @@ theorem budget_eq (l : Fin 4) (j later n : Nat) :
       omega
     · rw [if_neg h,min_eq_right (by omega : D l ≤ i),min_eq_right (by omega : D l ≤ i+1)]
       omega
+
 theorem budget_full (l : Fin 4) (j later : Nat) :
     budget l j later (size l) = D l * (6 + if j = 0 then 30 else later) +
       (size l - D l) * 11 + (10*size l - 4) := by
@@ -2197,21 +2355,27 @@ theorem budget_full (l : Fin 4) (j later : Nat) :
   rw [← size_eq] at eq
   rw [budget_eq, min_eq_right (dBound l).2]
   omega
+
 end ShrincsGolfCandidate.S2769.Machine.Ntt.Prep
+
 namespace ShrincsGolfCandidate.S2769.Machine.Ntt
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
+
 open TreeField
 open Pass (w)
 open CosetNTT.Clip (D)
 open CosetNTT (size)
+
 def transformSteps (l : Fin 4) (j : Nat) :=
   13 + Prep.budget l j 110 (size l) + ditSteps l
 def transformCycles (l : Fin 4) (j : Nat) :=
   13 + Prep.budget l j 167 (size l) + ditCycles l
+
 abbrev transformRegs : List Reg := [.x3,.x4,.x5,.x6,.x9,.x10,.x11,.x12,.x13,.x14,.x15,
     .x16,.x17,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28,.x29,.x30,.x31]
+
 /-- One complete invocation of the shared transform. Coset zero consumes
 packed coefficients. Later calls use the saved limbs from the previous call.
 The output includes that same invariant for the next coset. -/
@@ -2253,10 +2417,12 @@ theorem transform_run {image : Image} {entry : Word} (hc : CodeAt image entry co
     have keep := cell_preserved (a := Prep.coef i) (by unfold Prep.coef coefBase MEMORY_BYTES; omega) tm
       (by simp [Pass.slab,Prep.coef,coefBase]; omega)
     simpa only [Prep.Digit,cellLimbs,w,keep] using (done i (hi.trans_le ds)).2 hi
+
 /-- Core cycles from entry through return, excluding the caller and scatter. -/
 theorem transform_cycles (l : Fin 4) (j : Nat) :
     transformCycles l j = if j = 0 then (![347783,774629,347133,348358] : Fin 4 → Nat) l
       else (![389705,860528,385493,393431] : Fin 4 → Nat) l := by
   rw [transformCycles, Prep.budget_full]
   by_cases h : j = 0 <;> simp only [h, ↓reduceIte] <;> fin_cases l <;> decide
+
 end ShrincsGolfCandidate.S2769.Machine.Ntt

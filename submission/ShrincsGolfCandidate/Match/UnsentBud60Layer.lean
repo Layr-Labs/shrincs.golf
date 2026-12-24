@@ -3,11 +3,13 @@
 import ShrincsGolfCandidate.Match.UnsentBud60Gen
 import ShrincsGolfCandidate.Match.PairedProg
 set_option debug.skipKernelTC true
+
 /-! # The 2 → 1 → 0 → F attempt
 Every successful prefix keeps its selected tree. On a miss only the
 failure continuation is multiplied by the deterministic hard cap.
 -/
 namespace ShrincsGolfCandidate.S2769.BudU60
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2769.BudU
@@ -17,8 +19,10 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
   roRun_preserves_fresh zSign one_le_zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
 open scoped BigOperators ENNReal
+
 variable {S : SearchFn} {U : WordFn} {D : Query → Prop} {n : Nat}
   {c : PrefixCache} {ch : RCache} {γ : Type}
+
 theorem z_nn (i : Nat) (hi : i < 14) : 0 ≤ Next60.z i :=
   zero_le_one.trans (Next60.signs.2.2.2.1 i hi)
 theorem direct_nn (i : Nat) : 0 ≤ Next60.direct i := by unfold Next60.direct; positivity
@@ -27,12 +31,14 @@ theorem failRate_nn (i : Nat) : 0 ≤ Next60.failRate i := by
     Match2769.Offers.listErr Match2769.Offers.miss
   have hp : 0 ≤ Match2769.Offers.penalty := by norm_num [Match2769.Offers.penalty]
   positivity
+
 theorem distribute {pre x cap : Nat} {s f : ℚ} (hs : zSign ^ (pre + x) ≤ qE s)
     (hf : zSign ^ (pre + cap) ≤ qE f) (sr pr Bs Bf : ℝ≥0∞) :
     zSign ^ pre * (zSign ^ x * sr * Bs + zSign ^ cap * pr * Bf) ≤
       qE s * sr * Bs + qE f * pr * Bf := by
   rw [mul_add, ← mul_assoc, ← mul_assoc, ← pow_add, ← mul_assoc, ← mul_assoc, ← pow_add]
   exact add_le_add (mul_le_mul' (mul_le_mul' hs le_rfl) le_rfl) (mul_le_mul' (mul_le_mul' hf le_rfl) le_rfl)
+
 /-- A cache hit reuses the selected parent and cannot introduce another search. -/
 theorem paired_hit_cost (U : WordFn) (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (hl : l < 3)
     (up : Node) (c : PrefixCache) (win : Selected)
@@ -43,12 +49,14 @@ theorem paired_hit_cost (U : WordFn) (h : Hash) (seed : BitVec 128) (p : HTPos) 
   have e : ∀ i < 3, PairedVerify.NewRow.calls i + PairedVerify.NewRow.leafBlocks i ≤ Next60.sibC i :=
     by decide +kernel
   exact e l hl
+
 theorem paired_hit_moment (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (hl : l < 3)
     (up : Node) (c : PrefixCache) (win : Selected)
     (hit : c.wins.lookup (l, htTree l p.nat) = some win) (ch : RCache) :
     V zSign (pairedTreeS U seed p l up c) ch ≤ qE (Next60.zT l) :=
   (V_of_compBlocks_le _ one_le_zSign _ _ (fun h => paired_hit_cost U h seed p l hl up c win hit) ch).trans
     (Next60.Bud.sib_le l hl)
+
 attribute [local irreducible] PairedVerify.NewRow.htLeafM PairedVerify.NewRow.coefsM in
 theorem paired_hit_plain (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat)
     (up : Node) (c : PrefixCache) (win : Selected)
@@ -64,6 +72,7 @@ theorem paired_hit_plain (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat)
         (f := fun lv : List Node × Active => pure (some (win,lv.2,c)))
         (PairedVerify.NewRow.pl_leaf l (htTree l p.nat) (p.leafAt l) co true)
         (fun lv => onlyQueries_pure Plain (some (win,lv.2,c)))
+
 theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     (h : Inv D n c ch) (seed : BitVec 128) (p : HTPos) (live : Live c p) {l : Nat} (hl : l < 3)
     (up : Node) (K : Option (Selected × Active × PrefixCache) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞)
@@ -108,9 +117,11 @@ theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
       exact hs _ _ _ _ (h'.win hd hl (ha.touch C.own hy) _) live
     · intro y hy _
       exact hf _ (h'.mark hd (by omega) (ha.touch C.own hy))
+
 noncomputable def fCost (s : Nat) (B : ℝ≥0∞) : ℝ≥0∞ :=
   qE (Next60.z (1+s)) * qE (Next60.direct (4+s)) * qE (Next60.zT 3) +
     qE (Next60.z (8+s)) * qE (Next60.failRate (4+s)) * B
+
 theorem V_fts60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     (h : Inv D n c ch) (seed : BitVec 128) (gd : PairedVerify.Item) (live : Live c gd.pos)
     (sib : Node) (K : Option (FtsOut × List Nat) → OracleComp HashSpec γ) (B : ℝ≥0∞)
@@ -147,10 +158,14 @@ theorem V_fts60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     exact hs _ _
   · intro y hy _
     exact hf _ (h'.mark hd (by decide) (ha.touch C.own hy))
+
+
 noncomputable def step (l : Nat) (B Y : ℝ≥0∞) : ℝ≥0∞ :=
   qE (Next60.stage l) * Y + qE (Next60.failC l) * B
+
 noncomputable def attempt (s : Nat) (B : ℝ≥0∞) : ℝ≥0∞ :=
   step 2 B (step 1 B (step 0 B (fCost s B)))
+
 /-- Exact affine form before the deduction for already excluded positions. -/
 theorem attempt_eq {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
     attempt s (qE X) =
@@ -173,11 +188,13 @@ theorem attempt_eq {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
   unfold attempt step fCost Next60.success Next60.failure Next60.fStage Next60.fFail
   repeat first | rw [qE_add (by positivity) (by positivity)] | rw [qE_mul (by positivity)]
   ring
+
 theorem floor_le_attempt {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
     qE (Next60.floorAt X) ≤ attempt s (qE X) := by
   rw [attempt_eq hs hx]
   obtain ⟨a,b⟩ := Next60.floors s hs
   exact qE_mono (add_le_add a (mul_le_mul_of_nonneg_right b hx))
+
 /-- If a position is skipped, only the part above its ordinary attempt
 needs to be added back. This works even for a terminal stale position. -/
 theorem skip_excess {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X)
@@ -188,6 +205,7 @@ theorem skip_excess {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X)
   refine le_trans ?_ (add_le_add le_rfl (floor_le_attempt hs hx))
   rw [← qE_add (le_max_left _ _) h]
   exact qE_mono ((sub_le_iff_le_add).mp (le_max_right _ _))
+
 attribute [local irreducible] encodeSig signTopM openLayer mkSig
 set_option maxHeartbeats 400000 in
 theorem V_attempt60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
@@ -225,4 +243,5 @@ theorem V_attempt60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
         · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'
       · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'
     · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'
+
 end ShrincsGolfCandidate.S2769.BudU60

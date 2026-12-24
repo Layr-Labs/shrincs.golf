@@ -7,6 +7,7 @@ set_option Elab.async false
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 10000
 set_option exponentiation.threshold 10000
+
 /-! Check each common law once. The middle transitions use these same
 rows for every load. The two heads have different floor positions. -/
 theorem baseFine0 : gridCheck 79 Packed.Fine0base = true := by decide +kernel
@@ -15,9 +16,11 @@ theorem baseFine1 : gridCheck 79 Packed.Fine1base = true := by decide +kernel
 theorem lawFine1 : Packed.Fine1law.all budgetCheck = true := by decide +kernel
 theorem baseFine2 : gridCheck 79 Packed.Fine2base = true := by decide +kernel
 theorem lawFine2 : Packed.Fine2law.all budgetCheck = true := by decide +kernel
+
 theorem initial_ok {n : ℕ} {v : Rows} (h : gridCheck n v = true) (q l : ℕ) :
     GridOk n (cells q l fun a b _ => atH v a b 0) :=
   grid_cells _ fun _ _ _ => grid_sound h _ _ _
+
 theorem avg3 {n j s a b c x y z : ℕ} (hj : j < n)
     (hs : s ≤ 187) (w : a+b+c ≤ 2^s) (hx : Small x) (hy : Small y) (hz : Small z) :
     get (down (mask n) (a*x+(b*y+c*z)) s) j =
@@ -28,20 +31,25 @@ theorem avg3 {n j s a b c x y z : ℕ} (hj : j < n)
         exacts [hx,hy,hz])
   rw [Fin.sum_univ_three,Fin.sum_univ_three,add_assoc,add_assoc] at h
   exact h
+
 theorem avg2 {n j s a b x y : ℕ} (hj : j < n)
     (hs : s ≤ 187) (w : a+b ≤ 2^s) (hx : Small x) (hy : Small y) :
     get (down (mask n) (a*x+b*y) s) j = (a*get x j+b*get y j)/2^s := by
   simpa only [zero_mul,add_zero] using
     (avg3 (a := a) (b := b) (c := 0) hj hs (by omega) hx hy small_zero)
+
 def lowAt (l : ℕ) (v : Rows) (i j : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0,b,e => get (atH v i b e) j
   | h+1,b,e => if i+b ≤ l then
       (14*lowAt l v i j h b e + (lowAt l v i j h (b+1) e + lowAt l v i j h b (e+1)))/16
     else 0
+
 def restAt (l : ℕ) (v : Rows) (i j h : ℕ) : ℕ → ℕ → ℕ
   | 0,e => lowAt l v i j h 0 e
   | o+1,e => (14*restAt l v i j h o e + 2*restAt l v i j h o (e+1))/16
+
 variable {n l q j : ℕ} {v : Rows}
+
 theorem adv_ok (hv : GridOk n v) (i h b e : ℕ) :
     Small (adv (mask n) l v i h b e) := by
   cases h with
@@ -51,6 +59,7 @@ theorem adv_ok (hv : GridOk n v) (i h b e : ℕ) :
     cases Nat.ble (Nat.add i b) l
     · exact small_zero
     · exact small_down _ _ _
+
 theorem adv_read (hv : GridOk n v) (hj : j < n) (i h b e : ℕ) :
     get (adv (mask n) l v i h b e) j = lowAt l v i j h b e := by
   induction h generalizing b e with
@@ -67,11 +76,13 @@ theorem adv_read (hv : GridOk n v) (hj : j < n) (i h b e : ℕ) :
       simp only [one_mul,ih] at eq
       exact eq
     · rw [if_neg hle,Bool.eq_false_iff.mpr (mt Nat.ble_eq.mp hle),cond_false,get_zero]
+
 theorem rest_ok (hv : GridOk n v) (i h o e : ℕ) :
     Small (rest (mask n) l v i h o e) := by
   cases o with
   | zero => exact adv_ok hv i h 0 e
   | succ o => exact small_down _ _ _
+
 theorem rest_read (hv : GridOk n v) (hj : j < n) (i h o e : ℕ) :
     get (rest (mask n) l v i h o e) j = restAt l v i j h o e := by
   induction o generalizing e with
@@ -84,13 +95,17 @@ theorem rest_read (hv : GridOk n v) (hj : j < n) (i h o e : ℕ) :
       (rest_ok (l := l) hv i h o e) (rest_ok (l := l) hv i h o (e+1))
     simp only [ih] at eq
     exact eq
+
 def GoodHead (law : Rows) := ∀ i, Budget ((law.getD i []).map (· >>> 8))
+
 def localAt (xs : List ℕ) (f : ℕ → ℕ → ℕ → ℕ) (j : ℕ) :=
   dots (xs.map (· >>> 8)) (fun k => f (xs.getD k 0 % 16) ((xs.getD k 0 >>> 4)%16)) j / 2^176
+
 def mixAt (q l : ℕ) (v left right : Rows) (a b h j : ℕ) :=
   let one := fun law : Rows => localAt (law.getD (12*a+b) [])
     (fun i e r => restAt l v i r h (q-a-b-h) e) j
   (5*one left+3*one right)/8
+
 theorem local_read {xs : List ℕ} (hj : j < n) (money : Budget (xs.map (· >>> 8)))
     (f : ℕ → ℕ → ℕ) (ok : ∀ i e, Small (f i e))
     (g : ℕ → ℕ → ℕ → ℕ) (eq : ∀ i e r, r < n → get (f i e) r = g i e r) :
@@ -100,7 +115,9 @@ theorem local_read {xs : List ℕ} (hj : j < n) (money : Budget (xs.map (· >>> 
   unfold dots
   exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
     congrArg (_ * ·) (eq _ _ _ (by omega))
+
 variable {left right : Rows} {y z : ℕ}
+
 theorem mix_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodHead right)
     (a b h : ℕ) :
     get (mixFast q l (mask n) v left right a b h) j = mixAt q l v left right a b h j := by
@@ -114,6 +131,7 @@ theorem mix_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodH
   change get (down (mask n) (5*value left+3*value right) 3) j = _
   rw [avg2 hj (by decide) (by decide) (ok left) (ok right),law _ hl,law _ hr]
   rfl
+
 def expandAt (q l y z : ℕ) (v left right : Rows) (a j : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0,b,h => if a+b ≤ l then mixAt q l v left right a b h j else 0
   | t+1,b,h => if a+b ≤ l then
@@ -121,6 +139,7 @@ def expandAt (q l y z : ℕ) (v left right : Rows) (a j : ℕ) : ℕ → ℕ →
       ((3*y+4*z) * expandAt q l y z v left right a j t b (h+1) +
       (12*(y+z)) * expandAt q l y z v left right a j t b h))/1024
     else 0
+
 theorem expand_ok (n q l y z : ℕ) (v left right : Rows) (a t b h : ℕ) :
     Small (extendFast q l (mask n) y z v left right a t b h) := by
   cases t with
@@ -134,6 +153,7 @@ theorem expand_ok (n q l y z : ℕ) (v left right : Rows) (a t b h : ℕ) :
     cases Nat.ble (Nat.add a b) l
     · exact small_zero
     · exact small_down _ _ _
+
 theorem expand_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodHead right)
     (w : y+z ≤ 64) (a t b h : ℕ) :
     get (extendFast q l (mask n) y z v left right a t b h) j =
@@ -158,11 +178,14 @@ theorem expand_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : Go
       simp only [ih] at eq
       exact eq
     · rw [Bool.eq_false_iff.mpr (mt Nat.ble_eq.mp g),cond_false,get_zero,if_neg g]
+
 def ownWeight (s w x i : ℕ) := s.choose i * w^i * x^(s-i)
+
 def startAt (q l w x y z : ℕ) (v zero left right : Rows) (s j : ℕ) :=
   ∑ i ∈ range (min s 7 + 1), q.choose s * ownWeight s w x i *
     localAt (zero.getD (12*i+(s-i)) [])
       (fun a h r => expandAt q l y z v left right a r (q-s) 0 h) j
+
 theorem start_sum (q l n w x y z : ℕ) (v zero left right : Rows) (s : ℕ) :
     startFast q l (mask n) w x y z v zero left right s =
     ∑ i ∈ range (min s 7 + 1), q.choose s * ownWeight s w x i *
@@ -176,6 +199,7 @@ theorem start_sum (q l n w x y z : ℕ) (v zero left right : Rows) (s : ℕ) :
   · simp [e]
   · rw [Bool.eq_false_iff.mpr (mt Nat.eq_of_beq_eq_true e),cond_false,mul_assoc (q.choose s)]
     rfl
+
 theorem start_limit (q s w x : ℕ) (hq : q ≤ 28) (hs : s ≤ 11) (hw : w+x ≤ 4) :
     (∑ i ∈ range (min s 7 + 1), q.choose s * ownWeight s w x i) ≤ 2^50 := by
   have cap : q.choose s ≤ 2^28 := by
@@ -195,7 +219,9 @@ theorem start_limit (q s w x : ℕ) (hq : q ≤ 28) (hs : s ≤ 11) (hw : w+x �
   rw [bin]
   exact (Nat.mul_le_mul_left _ ((Nat.pow_le_pow_left hw _).trans
     (Nat.pow_le_pow_right (by decide) hs))).trans (by decide)
+
 variable {zero : Rows} {w x : ℕ}
+
 theorem start_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodHead right)
     (hz : GoodHead zero) (hw : w+x ≤ 4) (hy : y+z ≤ 64) (hq : q ≤ 28) (s : ℕ) (hs : s ≤ 11) :
     get (startFast q l (mask n) w x y z v zero left right s) j =
@@ -212,11 +238,13 @@ theorem start_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : Goo
   refine sum_congr rfl fun i _ => congrArg (a i * ·) ?_
   exact local_read hj (hz _) f (fun a h => expand_ok _ _ _ _ _ _ _ _ a _ _ h) _
     (fun _ _ _ t => expand_read hv t hl hr hy _ _ _ _)
+
 theorem collapse_sum (q n : ℕ) (f : ℕ → ℕ) :
     collapse q n f = ∑ i ∈ range (min q 11), 1 * down (mask n) (f (i+1)) (6*(i+1)) := by
   simp only [collapse,one_mul]
   rw [← List.toFinset_range, List.sum_toFinset _ List.nodup_range,List.sum_eq_foldr,List.foldr_map]
   rfl
+
 theorem collapse_read (f : ℕ → ℕ) (hj : j < n) :
     get (collapse q n f) j = ∑ i ∈ range (min q 11), get (f (i+1)) j / 2^(6*(i+1)) % 2^197 := by
   let X := fun i => down (mask n) (f (i+1)) (6*(i+1))
@@ -229,8 +257,10 @@ theorem collapse_read (f : ℕ → ℕ) (hj : j < n) :
   refine sum_congr rfl fun i hi => ?_
   have := mem_range.mp hi
   rw [one_mul,down_get _ _ _ _ (by omega),if_pos hj]
+
 def finalAt (q l w x y z : ℕ) (v zero left right : Rows) (j : ℕ) :=
   ∑ i ∈ range (min q 11), startAt q l w x y z v zero left right (i+1) j / 2^(6*(i+1)) % 2^197
+
 /-- Scalar expansion of the archived packed answer, retaining the final
 197-bit mask until the probability estimate excludes truncation. -/
 theorem final_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : GoodHead right)
@@ -241,6 +271,7 @@ theorem final_read (hv : GridOk n v) (hj : j < n) (hl : GoodHead left) (hr : Goo
   refine sum_congr rfl fun i hi => ?_
   have := mem_range.mp hi
   rw [start_read hv hj hl hr hz hw hy hq _ (by omega)]
+
 /-- Reduction modulo B-1 adds the digits. Use the width check first,
 so that the true digit sum is known to be less than the modulus. -/
 theorem mass_mod {x k : ℕ} (h : RowOk k x) (hk : k ≤ 24) : mass x k = x % (B-1) := by
@@ -270,8 +301,10 @@ theorem mass_mod {x k : ℕ} (h : RowOk k x) (hk : k ≤ 24) : mass x k = x % (B
     conv_rhs => rw [z,Nat.add_mul_mod_self_left,Nat.add_mod,← ih H (by omega)]
     rw [Nat.mod_eq_of_lt (show get x 0 < B-1 from (h.1 0).trans (by decide)),
       ← e,Nat.mod_eq_of_lt b]
+
 def light (xs : List ℕ) :=
   xs.all (rowCheck 24) && decide ((xs.map (fun x => x%(B-1))).sum ≤ 2^176)
+
 theorem light_sound {xs : List ℕ} (h : light xs = true) : Budget xs := by
   apply budget_sound
   obtain ⟨he,hb⟩ := Bool.and_eq_true_iff.mp h
@@ -282,7 +315,9 @@ theorem light_sound {xs : List ℕ} (h : light xs = true) : Budget xs := by
   · rw [List.map_congr_left (show ∀ x ∈ xs, mass x 24 = x%(B-1) from
         fun x hx => mass_mod (ok x hx) le_rfl)]
     exact hb
+
 def checkHead (law : Rows) := law.all fun r => light (r.map (· >>> 8))
+
 theorem head_sound {law : Rows} (h : checkHead law = true) : GoodHead law := by
   intro i
   apply light_sound
@@ -292,6 +327,7 @@ theorem head_sound {law : Rows} (h : checkHead law = true) : GoodHead law := by
     exact List.all_eq_true.mp h _ (List.getElem_mem e)
   · rw [List.getElem?_eq_none (by omega)]
     rfl
+
 theorem validFine0a0 : GoodHead Fine0a0 := head_sound (by decide +kernel)
 theorem validFine0a1 : GoodHead Fine0a1 := head_sound (by decide +kernel)
 theorem validFine0a2 : GoodHead Fine0a2 := head_sound (by decide +kernel)
@@ -304,16 +340,19 @@ theorem validFine2a0 : GoodHead Fine2a0 := head_sound (by decide +kernel)
 theorem validFine2a1 : GoodHead Fine2a1 := head_sound (by decide +kernel)
 theorem validFine2a2 : GoodHead Fine2a2 := head_sound (by decide +kernel)
 theorem validFine2a3 : GoodHead Fine2a3 := head_sound (by decide +kernel)
+
 /-- The measured checkpoints are compared with the iteration without
 reducing the intermediate arrays again. -/
 def iterate (q l n : ℕ) (law base : Rows) : ℕ → Rows
   | 0 => cells q l fun a b _ => atH base a b 0
   | t+1 => Stripe.step q l n law (iterate q l n law base t)
+
 theorem iterate_ok {law base : Rows} (h : gridCheck n base = true) (t : ℕ) :
     GridOk n (iterate q l n law base t) := by
   cases t with
   | zero => exact initial_ok h q l
   | succ t => exact step_ok _ _ _ _ _
+
 theorem iterate_read {a b h : ℕ} {law base : Rows} (t : ℕ)
     (hq : q ≤ 28) (hb : b < 8) (hj : j < n)
     (init : gridCheck n base = true) (check : law.all budgetCheck = true) :
@@ -321,11 +360,13 @@ theorem iterate_read {a b h : ℕ} {law base : Rows} (t : ℕ)
       if 0 < a ∧ a+b ≤ l ∧ a+b+h ≤ q then
         update l a b h (q-a-b-h) j law (iterate q l n law base t) else 0 :=
   step_read hq hb hj (iterate_ok init t) (law_sound check _)
+
 theorem checkpoint {law base v u : Rows} {t : ℕ}
     (h : iterate q l n law base t = v) (next : same (Stripe.step q l n law v) u = true) :
     iterate q l n law base (t+1) = u := by
   rw [iterate,h]
   exact beq_iff_eq.mp next
+
 theorem finish {law base : Rows} {t : ℕ}
     (init : gridCheck n base = true) (h : iterate q l n law base t = v)
     (hl : GoodHead left) (hr : GoodHead right) (hz : GoodHead zero)
@@ -334,4 +375,5 @@ theorem finish {law base : Rows} {t : ℕ}
       finalAt q l w x y z (iterate q l n law base t) zero left right j := by
   subst v
   exact final_read (iterate_ok init t) hj hl hr hz hw hy hq
+
 end Pair54.Row.Live.Radix

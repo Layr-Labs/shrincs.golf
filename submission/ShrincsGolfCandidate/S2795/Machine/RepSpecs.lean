@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.S2795.Machine.MemPreds
 set_option debug.skipKernelTC true
+
 /-!
 # Second Call of a Doubled Node (`RepSpecs.lean`)
 
@@ -10,7 +11,9 @@ reduces the answer with `merkleNodeOf 1`. Single nodes use `hout_nodem` (`merkle
 - `repNodeM_spec`: from a finished first call (buffer `a0`, answer `x` at `ADDR_HOUT`) to the second answer.
 - `*_eq`, `*_single` write the `Scheme` helpers as two `hQuery`s or one.
 -/
+
 namespace ShrincsGolfCandidate.S2795.Machine.RepSpecs
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.S2795.Wire
@@ -20,33 +23,45 @@ open ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.MemPreds
+
 set_option maxRecDepth 8000
+
 /-! ### `Scheme` side -/
+
 theorem repHashM_zero (q : Query) (rep : Nat → BitVec 256 → Query) : repHashM 0 q rep = hQuery q := by
   simp [repHashM, repStepsM]
+
 theorem repHashM_one (q : Query) (rep : Nat → BitVec 256 → Query) :
     repHashM 1 q rep = (hQuery q >>= fun x => hQuery (rep 0 x)) := by
   simp [repHashM, repStepsM]
+
 theorem htNodeExtra_cases (ly k : Nat) : htNodeExtra ly k = 0 ∨ htNodeExtra ly k = 1 := by
   unfold htNodeExtra; split_ifs <;> simp
+
 theorem htNodeHashM_double {ly k : Nat} (h : htNodeExtra ly k = 1) (tree idx : Nat) (l r : Node) :
     htNodeHashM ly tree idx k l r =
       (hQuery (wireH ly tree idx k l r) >>= fun x => hQuery (wireHRep ly tree idx k 0 x)) := by
   rw [htNodeHashM, h]; exact repHashM_one _ _
+
 theorem htNodeHashM_single {ly k : Nat} (h : htNodeExtra ly k = 0) (tree idx : Nat) (l r : Node) :
     htNodeHashM ly tree idx k l r = hQuery (wireH ly tree idx k l r) := by
   rw [htNodeHashM, h]; exact repHashM_zero _ _
+
 /-- The public root is hashed once. -/
 theorem htNodeHashM_root (tree idx : Nat) (l r : Node) :
     htNodeHashM 3 tree idx 8 l r = hQuery (wireH 3 tree idx 8 l r) := htNodeHashM_single rfl tree idx l r
+
 /-! ### Header of the second call -/
+
 private theorem shl_shr_24 (x : Word) : ((x <<< 24) >>> 24).toNat = x.toNat % 2 ^ 40 := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
     show (2 : Nat) ^ 64 = 2 ^ 40 * 2 ^ 24 by rw [← pow_add], Nat.mul_mod_mul_right,
     Nat.mul_div_cancel _ (by positivity)]
+
 private theorem rep_hdr_arith (B k M : Nat) (hB : B < 2 ^ 33) (hB2 : k < 8) (hM : M < 2 ^ 24) :
     (((k * 256 + B + M * 2 ^ 40) % 2 ^ 64 + 1024) % 2 ^ 64 + 1024) % 2 ^ 64 % 2 ^ 40 = (k + 8) * 256 + B := by
   omega
+
 /-- `kind + 8`, and the high-bit mask cleared. -/
 theorem packHdr0_rep (kind layer idx1 idx2 m : Nat) (hk : kind < 8) :
     ((packHdr0 0 kind layer idx1 idx2 0 m + 1024#64 + 1024#64) <<< 24) >>> 24 =
@@ -72,7 +87,9 @@ theorem packHdr0_rep (kind layer idx1 idx2 m : Nat) (hk : kind < 8) :
   generalize m % 2 ^ 24 = M at *
   rw [show 1024 % 2 ^ 64 = 1024 from rfl, rep_hdr_arith B kind M hB hk hM]
   exact (Nat.mod_eq_of_lt (by omega)).symm
+
 /-! ### The second call -/
+
 private def rhBlk : List (BitVec 32) := CODE_rep_nodem.take 18
 private def rrBlk : List (BitVec 32) := (CODE_rep_nodem.drop 19).take 1
 shrincs_block rhSym := symRun { noAlias := true } rhBlk 0x1000#64 30
@@ -82,8 +99,10 @@ private theorem rrIndep : allPcIndep rrBlk = true := rfl
 private theorem rhPres : regFilePreserved houtNodeC1Clob rhSym.res.st.regs = true := rfl
 private theorem rrPres : regFilePreserved houtNodeC1Clob rrSym.res.st.regs = true := rfl
 private theorem rrMemNil : rrSym.res.st.mem = [] := rfl
+
 /-- Memory touched by `repNodeM_spec`: the first block of the buffer and the answer. -/
 def repRange (buf : Word) : List (Nat × Nat) := [(buf.toNat, buf.toNat + 64), (0x1040, 0x1060)]
+
 /-- `rep_nodem` after a first call at address `(kind, layer, word1, idx1, idx2)` with answer `x`:
     hash `x` again (`wireRep`, call number 0) and reduce the new answer. `buf` is `ADDR_HBUF` or `ADDR_WBUF`. -/
 theorem repNodeM_spec {image : Image} {base : Word} (hc : RepAt image base)
@@ -153,6 +172,7 @@ theorem repNodeM_spec {image : Image} {base : Word} (hc : RepAt image base)
     · simpa using h6
     · simpa using h7
   have hhash := SimRun.of_hash hf_ec hw5 hva hq
+  -- radix, jump, reduction
   obtain ⟨hb, hred, hjmp⟩ := hc.red
   have hcomb := (SimRun.steps_then hst1 hhash).then_steps_var (M := 14)
     (Q := fun t ans c =>
@@ -214,6 +234,7 @@ theorem repNodeM_spec {image : Image} {base : Word} (hc : RepAt image base)
           simp only [Addr.eval, E.eval, ha0] <;> exact hne _ (by decide)
       · simp [ExecCost.add, rhSym.res]; decide)
   exact hcomb.conseq (by decide) (fun _ _ _ h _ => h)
+
 /-- `jal ra, rep_nodem` after a finished first call with answer `x`. -/
 theorem repJal_spec {image : Image} {base : Word} (hc : RepAt image base) {off : BitVec 21}
     (s : MachineState) (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = base)
@@ -251,6 +272,7 @@ theorem repJal_spec {image : Image} {base : Word} (hc : RepAt image base) {off :
   refine ⟨by rw [h1, hu1], h2, h3, h4, fun r hr' => ?_, fun a ha => (hm a ha).trans (hum a), ?_⟩
   · rw [hr r (fun h => hr' (List.mem_cons_of_mem _ h)), hur r (fun h => hr' (h ▸ List.mem_cons_self))]
   · rfl
+
 theorem repRange_hbuf {a : Word} (ha : ∀ r ∈ hashBufRange, a.toNat < r.1 ∨ r.2 ≤ a.toNat) :
     ∀ r ∈ repRange ADDR_HBUF, a.toNat < r.1 ∨ r.2 ≤ a.toNat := by
   have h0 := ha (0x1000, 0x1060) (by simp [hashBufRange])
@@ -259,6 +281,7 @@ theorem repRange_hbuf {a : Word} (ha : ∀ r ∈ hashBufRange, a.toNat < r.1 ∨
   rcases hrg with rfl | rfl
   · change a.toNat < 0x1000 ∨ 0x1000 + 64 ≤ a.toNat; omega
   · change a.toNat < 0x1040 ∨ 0x1060 ≤ a.toNat; omega
+
 /-- `hash_merge_m` (first call), return to a `jal ra, rep_nodem`, second call. -/
 theorem mergeRep_spec {image : Image} {base baseM ret : Word} (hc : RepAt image base)
     (hcode : CodeAt image baseM CODE_hash_merge_m) {off : BitVec 21}
@@ -306,10 +329,13 @@ theorem mergeRep_spec {image : Image} {base baseM ret : Word} (hc : RepAt image 
   · rw [hr r hr', hr1 r (fun h => hr' (List.mem_cons_of_mem _ h))]
   · rw [hm a (repRange_hbuf ha), hm1 a ha]
   · rfl
+
 /-! ### Nodes hashed once or twice -/
+
 /-- What follows the first call: nothing (`e = 0`) or the second call. -/
 def secondM (e : Nat) (q : BitVec 256 → Query) (x : BitVec 256) : OracleComp HashSpec (BitVec 256) :=
   if e = 1 then hQuery (q x) else pure x
+
 theorem htNodeHashM_second (ly tree idx k : Nat) (l r : Node) :
     htNodeHashM ly tree idx k l r =
       (hQuery (wireH ly tree idx k l r) >>= secondM (htNodeExtra ly k) (wireHRep ly tree idx k 0)) := by
@@ -318,6 +344,7 @@ theorem htNodeHashM_second (ly tree idx k : Nat) (l r : Node) :
     have : secondM 0 (wireHRep ly tree idx k 0) = pure := by funext x; rfl
     rw [this, bind_pure]
   · rw [htNodeHashM_double h, h]; rfl
+
 /-- After a first call with the packet at `buf`: `k` steps that lead to `rep_nodem` (`e = 1`) or `hout_nodem` (`e = 0`), then
     that routine. -/
 theorem bufTail_spec {image : Image} {rb hb : Word} (hrep : RepAt image rb)
@@ -367,5 +394,7 @@ theorem bufTail_spec {image : Image} {rb hb : Word} (hrep : RepAt image rb)
     change ExecCost.mk (k + 33) (k + (35 + ORACLE_QUERY_RISCV_CYCLES)) 1 1 = _
     rw [show k + 13 + 20 * 1 = k + 33 by omega,
       show k + 16 + (19 + ORACLE_QUERY_RISCV_CYCLES) * 1 = k + (35 + ORACLE_QUERY_RISCV_CYCLES) by omega]
+
 /-! ### Leaf nodes in sign (`rep_leaf`) -/
+
 end ShrincsGolfCandidate.S2795.Machine.RepSpecs

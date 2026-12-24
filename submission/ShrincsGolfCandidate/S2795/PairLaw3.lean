@@ -3,19 +3,24 @@ import ShrincsGolfCandidate.S2795.PairLaw2
 import ShrincsGolfCandidate.S2795.PairLawProg
 import ShrincsGolfCandidate.S2795.PairOld
 set_option debug.skipKernelTC true
+
 /-!
 # The kernel check proves the local law (`Law3.lean`)
 -/
+
 namespace P512S
+
 set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000
+
 open Finset P512L
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_sum pack_lt pack_congr)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (fN f1 f2 f3 get fo mp tab ac fN_eq f1_eq f2_eq f3_eq get_tab get_mp get_lt get_eq
   ac_eq fo_eq sumR)
+
 theorem get_out {α : Type} (d : α) (l : List α) {i : ℕ} (h : l.length ≤ i) : get d l i = d := by
   induction l generalizing i with
   | nil => rfl
@@ -30,9 +35,12 @@ theorem get_mem {α : Type} (d : α) (l : List α) {i : ℕ} (h : i < l.length) 
     cases i with
     | zero => exact List.mem_cons_self
     | succ i => exact List.mem_cons_of_mem _ (ih (by simpa using h))
+
 /-! ### Words -/
+
 theorem frac_card {p : Wd → Prop} [DecidablePred p] : (univ.filter p).card ≤ 47 := card_wd ▸ card_le_univ _
 theorem Tc_le (a b c : ℕ) : Tc a b c ≤ 47 := frac_card
+
 /-- The 47 words. -/
 def WL : List (ℕ × ℕ × ℕ) := (List.range 9).flatMap fun a => (List.range 9).flatMap fun b =>
   if a + b ≤ 9 ∧ 9 ≤ a + b + 6 then [(a, b, 9 - a - b)] else []
@@ -49,12 +57,15 @@ theorem TT_chk : ∀ a < 10, ∀ b < 10, ∀ c < 8,
 theorem TT_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : g3 TT a b c = Tc a b c := by
   rw [Tc_WL, beq_iff_eq.mp (TT_chk a ha b hb c hc), g3, get_eq, get_eq, get_eq]
 theorem TT_shape : TT.length = 10 ∧ ∀ r ∈ TT, r.length = 10 ∧ ∀ q ∈ r, q.length = 8 := by decide +kernel
+
 /-! ### Foreign signatures -/
+
 /-- Levels from bits. -/
 def Sb (S : ℕ) : Finset (Fin 3) := univ.filter fun j => S.testBit j
 theorem cf_chk : ∀ S < 8, ∀ j < 8, (∑ Q ∈ (Sb S).powerset, (-1) ^ Q.card * ((nQ Q).choose j * (-1) ^ j) : ℤ) =
     ((CP.getD S []).getD j 0 : ℤ) - ((CN.getD S []).getD j 0 : ℤ) := by decide +kernel
 theorem nQ_le : ∀ Q, nQ Q ≤ 7 := by decide +kernel
+
 theorem FS_eq {S : ℕ} (hS : S < 8) (b Y : ℕ) : FS (Sb S) b Y = (fS Y b (get [] CP S) : ℤ) - fS Y b (get [] CN S) := by
   have h1 : ∀ Q, ∑ j ∈ range (nQ Q + 1), ((nQ Q).choose j : ℤ) * ((-1) ^ j * ((Y : ℤ) + 7 - j) ^ b) =
       ∑ j ∈ range 8, ((nQ Q).choose j : ℤ) * ((-1) ^ j * ((Y : ℤ) + 7 - j) ^ b) := fun Q =>
@@ -76,6 +87,7 @@ theorem FS_eq {S : ℕ} (hS : S < 8) (b Y : ℕ) : FS (Sb S) b Y = (fS Y b (get 
   refine sum_congr rfl fun j hj => ?_
   rw [← sub_mul, get_eq, get_eq, ← cf_chk S hS j (mem_range.mp hj), sum_mul]
   exact sum_congr rfl fun Q _ => by ring
+
 theorem FS_nat {S : ℕ} (hS : S < 8) (b Y : ℕ) : FS (Sb S) b Y = (Nat.sub (fS Y b (get [] CP S)) (fS Y b (get [] CN S)) : ℕ) := by
   have h0 : 0 ≤ FS (Sb S) b Y := by
     have h := foreign (F := Fin b) 0 (Sb S) Y
@@ -85,9 +97,12 @@ theorem FS_nat {S : ℕ} (hS : S < 8) (b Y : ℕ) : FS (Sb S) b Y = (Nat.sub (fS
     unfold ind; split_ifs <;> norm_num
   rw [FS_eq hS] at h0 ⊢
   rw [Nat.sub_eq]; omega
+
 /-! ### The grid sum as a program -/
+
 /-- Function of the thresholds: `T ^ m` in the slot of the score. -/
 noncomputable def gG (m B a b c : ℕ) : ℕ := if a < 10 ∧ b < 10 ∧ c < 8 then gt m B (Tc a b c) else 0
+
 theorem cond_ble {α : Type} (a b : ℕ) (x y : α) : cond (Nat.ble a b) x y = if a ≤ b then x else y := by
   by_cases h : a ≤ b
   · rw [if_pos h, Nat.ble_eq_true_of_le h]; rfl
@@ -96,6 +111,7 @@ theorem cond_beq {α : Type} (a b : ℕ) (x y : α) : cond (Nat.beq a b) x y = i
   by_cases h : a = b
   · rw [if_pos h, h, Nat.beq_refl]; rfl
   · rw [if_neg h, Bool.eq_false_iff.mpr fun h' => h (Nat.eq_of_beq_eq_true h')]; rfl
+
 theorem G_eq (m B a b c : ℕ) : g3 (mp (mp (mp (gt m B))) TT) a b c = gG m B a b c := by
   unfold g3
   rw [get_mp (mp (mp (gt m B))) (d := []) (d' := []) rfl, get_mp (mp (gt m B)) (d := []) (d' := []) rfl,
@@ -112,8 +128,10 @@ theorem G_eq (m B a b c : ℕ) : g3 (mp (mp (mp (gt m B))) TT) a b c = gG m B a 
         · rw [get_out [] (get [] TT a) (by rw [h1.1]; omega)]; rfl
       · rw [get_out [] TT (by rw [TT_shape.1]; omega)]; rfl
     rw [hz]; rfl
+
 theorem bits : ∀ s0 s1 s2 : Bool, Nat.add (Nat.add (cond s0 1 0) (cond s1 2 0)) (cond s2 4 0) < 8 ∧
     ∀ j : Fin 3, (Nat.add (Nat.add (cond s0 1 0) (cond s1 2 0)) (cond s2 4 0)).testBit j = ![s0, s1, s2] j := by decide
+
 theorem fc_eq (a b c : ℕ) : fc a b c < 8 ∧ Sb (fc a b c) = fl a b c := by
   obtain ⟨h1, h2⟩ := bits (Nat.ble a 8) (Nat.ble b 8) (Nat.ble c 6)
   refine ⟨h1, ?_⟩
@@ -121,6 +139,7 @@ theorem fc_eq (a b c : ℕ) : fc a b c < 8 ∧ Sb (fc a b c) = fl a b c := by
   simp only [Sb, fl, mem_filter, mem_univ, true_and]
   rw [show (fc a b c).testBit j = _ from h2 j]
   fin_cases j <;> simp [cp]
+
 theorem pb_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : pb a b c = pbn a b c := by
   unfold pb pbn
   rw [cond_ble, cond_ble, cond_ble, TT_eq (by norm_num) (by norm_num) (by norm_num), TT_eq ha (by norm_num) (by norm_num),
@@ -131,6 +150,7 @@ theorem pb_eq {a b c : ℕ} (ha : a < 10) (hb : b < 10) (hc : c < 8) : pb a b c 
     · split_ifs <;> first | rfl | omega
     · split_ifs <;> first | rfl | omega
   · split_ifs <;> first | rfl | omega
+
 theorem sum800 (f : ℕ → ℕ → ℕ → ℤ) : ∑ i ∈ range 800, f (i / 80) (i / 8 % 10) (i % 8) =
     ∑ a ∈ range 10, ∑ b ∈ range 10, ∑ c ∈ range 8, f a b c := by
   simp_rw [← sum_product']
@@ -142,6 +162,7 @@ theorem sum800 (f : ℕ → ℕ → ℕ → ℤ) : ∑ i ∈ range 800, f (i / 8
     simp only [mem_product, mem_range] at hp
     simp only [Prod.mk.injEq]; omega
   · intro i _; rfl
+
 theorem fil_sum (S : ℕ) (f : List ℕ → ℕ) (l : List (List ℕ)) :
     ((fil S l).map f).sum = (l.map fun e => if get 0 e 0 = S then f e else 0).sum := by
   induction l with
@@ -152,10 +173,12 @@ theorem fil_sum (S : ℕ) (f : List ℕ → ℕ) (l : List (List ℕ)) :
     split_ifs
     · rw [List.map_cons, List.sum_cons, ih]
     · rw [ih, zero_add]
+
 /-- The packed outcomes. -/
 noncomputable def zN (m B Y q a b : ℕ) : ℕ :=
   Nat.sub (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 1) (frn q Y) a b)
     (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) 2) (frn q Y) a b)
+
 theorem zp_eq (m B Y : ℕ) {q a b i : ℕ} (ha : a < 8) (hb : b ≤ q) :
     (zp (own (tab 8 fun S => fil S (pts (mp (mp (mp (gt m B))) TT) Y)) i) (frn q Y) a b : ℤ) =
       ∑ x ∈ range 10, ∑ y ∈ range 10, ∑ z ∈ range 8, ((get 0 (pt (mp (mp (mp (gt m B))) TT) Y x y z) i : ℕ) : ℤ) *
@@ -192,9 +215,11 @@ theorem zp_eq (m B Y : ℕ) {q a b i : ℕ} (ha : a < 8) (hb : b ≤ q) :
   have e3 : get 0 (pt G Y (k / 80) (k / 8 % 10) (k % 8)) 3 = Tc (k / 80) (k / 8 % 10) (k % 8) * Y + pbn (k / 80) (k / 8 % 10) (k % 8) := by
     rw [← TT_eq k1 k2 k3, ← pb_eq k1 k2 k3]; rfl
   rw [e3]; push_cast; ring
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+
 /-- The program computes the sum over all outcomes. -/
 theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.card Z = s) (hM : M.card < 8) (hq : s ≤ q) :
     zN m B Y q M.card (s - M.card) = ∑ r : Z → Leaf, ∑ v : M → Wd, gt m B (Tc (tau M l r v 0) (tau M l r v 1) (tau M l r v 2)) *
@@ -224,5 +249,6 @@ theorem zN_eq (m B Y : ℕ) {q s : ℕ} (M : Finset Z) (l : Leaf) (hs : Fintype.
   unfold zN
   rw [Nat.sub_eq]
   omega
+
 end
 end P512S

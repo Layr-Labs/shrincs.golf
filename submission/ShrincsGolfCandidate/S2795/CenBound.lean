@@ -2,15 +2,20 @@
 import VCVio.OracleComp.ProbComp
 import VCVio.EvalDist.Expectation
 set_option debug.skipKernelTC true
+
 /-!
 # Centred quadratic bound on `E[max(c, Y)]` (`CenBound.lean`), from `CentredBound.lean` of the 2,803 entry
 
 `max c y ≤ c + (y - m)² / (4 (c - m))`, centred at `m = E[Y] - s`: upper bounds on the mean and on the variance are enough.
 -/
+
 namespace ShrincsGolfCandidate.S2795.Cen
+
 open OracleComp OracleComp.EvalDist
 open scoped BigOperators ENNReal
+
 /-! ### 1. Pointwise -/
+
 theorem max_le_centred_real {c m : ℝ} (y : ℝ) (h : m < c) :
     max c y ≤ c + (y - m) ^ 2 / (4 * (c - m)) := by
   have hd : 0 < 4 * (c - m) := by linarith
@@ -20,6 +25,7 @@ theorem max_le_centred_real {c m : ℝ} (y : ℝ) (h : m < c) :
   · have : y - c ≤ (y - m) ^ 2 / (4 * (c - m)) := by
       rw [le_div_iff₀ hd]; nlinarith [sq_nonneg (y + m - 2 * c)]
     linarith
+
 /-- Subtraction-free `ℝ≥0∞` form, centred at `m - s`, with `k = 1 / (4 (c - m + s))`. -/
 private theorem pointwise_shift {c m s k : ℝ} (hm : 0 ≤ m) (hmc : m < c) (hs : 0 ≤ s)
     (hk : k = 1 / (4 * (c - m + s))) (y : ℝ≥0∞) :
@@ -48,12 +54,15 @@ private theorem pointwise_shift {c m s k : ℝ} (hm : 0 ≤ m) (hmc : m < c) (hs
       rw [hk, show c - (m - s) = c - m + s by ring]; ring
     rw [he] at h
     nlinarith
+
 private theorem ev_const_mul {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) (g : α → ℝ≥0∞) :
     expectedValue mx (fun x => c * g x) = c * expectedValue mx g := by
   simp only [mul_comm c]; exact expectedValue_mul_const mx g c
+
 private theorem ev_constB {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) :
     expectedValue mx (fun _ => c) = c :=
   expectedValue_const (by simp) c
+
 private theorem ev_shift {α : Type} (mx : ProbComp α) {c m s k : ℝ} (hm : 0 ≤ m) (hmc : m < c)
     (hs : 0 ≤ s) (hk : k = 1 / (4 * (c - m + s))) (Y : α → ℝ≥0∞) :
     expectedValue mx (fun x => max (ENNReal.ofReal c) (Y x)) +
@@ -63,7 +72,9 @@ private theorem ev_shift {α : Type} (mx : ProbComp α) {c m s k : ℝ} (hm : 0 
         ENNReal.ofReal (2 * k * s) * expectedValue mx Y := by
   have h := expectedValue_mono mx fun x => pointwise_shift hm hmc hs hk (Y x)
   simpa only [expectedValue_add, ev_constB, ev_const_mul] using h
+
 /-! ### 2. Averaged forms -/
+
 /-- **Upper bounds only.** `E[Y] ≤ μ < c` and `Var(Y) ≤ v` (written `E[Y²] ≤ E[Y]² + v`) give
     `E[max(c, Y)] ≤ c + (v + s²) / (4 (c - μ + s))` for every `s ≥ 0`. -/
 theorem ev_max_le_shift {α : Type} (mx : ProbComp α) {cR muR vR s : ℝ}
@@ -99,6 +110,7 @@ theorem ev_max_le_shift {α : Type} (mx : ProbComp α) {cR muR vR s : ℝ}
   have : k * (vR + s ^ 2) = (vR + s ^ 2) / (4 * (cR - m + s)) := by rw [hk]; ring
   rw [this]
   gcongr
+
 /-- **Centred bound with a split**: mean and variance of `fLo`, mean of `fHi`. -/
 theorem ev_max_le_centred_ofReal {α : Type} (mx : ProbComp α)
     {cR aR muLoR vLoR muHiR s : ℝ} (ha : 0 ≤ aR) (hlo : 0 ≤ muLoR) (hloc : aR * muLoR < cR)
@@ -131,4 +143,5 @@ theorem ev_max_le_centred_ofReal {α : Type} (mx : ProbComp α)
   rw [expectedValue_add, ev_const_mul, ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_mul ha]
   gcongr
+
 end ShrincsGolfCandidate.S2795.Cen

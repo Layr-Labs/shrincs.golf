@@ -29,6 +29,7 @@ def tZ : List (List (Fin 16)) := [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 def rZ (e : Lf) : Lf := [0, 1, 2, 2, 4, 5, 6, 6, 8, 9, 10, 10, 8, 9, 10, 10].getD e.val 0
 theorem tZ_ok : (∀ e x y, lv (lk tZ e x) (lk tZ e y) = lv x y) ∧ ∀ e, lk tZ e 0 = 0 ∧ lk tZ e (rZ e) = e ∧
     ∀ x, (((lk tZ e x).val % 4 = 0 ∨ (lk tZ e x).val % 4 = e.val % 4) ↔ (x.val % 4 = 0 ∨ x.val % 4 = (rZ e).val % 4)) ∧ (lk tZ e x = e ↔ x = rZ e) ∧ (lk tZ e x = 0 ↔ x = 0) := by decide +kernel
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] [Nonempty V] {dg : V → ℕ → ℕ}
@@ -62,6 +63,7 @@ theorem to_mean (σ : Equiv.Perm Lf) (W : List ℕ) (ω : Lf → ℚ) (ω0 : ∀
     _ = (∑ r : Z → Lf, if P (fun i => σ (r i)) then (g r : ℚ) * ∏ i, (wf W (r i) : ℚ) else 0) * Q / (c * 1024 ^ Fintype.card Z) := by ring
     _ ≤ E * (c * 16384 ^ Fintype.card Z) / (c * 1024 ^ Fintype.card Z) := div_le_div_of_nonneg_right law' (by positivity)
     _ = _ := by rw [show (16384 : ℚ) = 1024 * 16 by norm_num, mul_pow]; field_simp
+
 /-- Coverage of the two codes. -/
 theorem ag_lv : ∀ j < 5, ∀ l x : Lf, agree1 j l x ↔ j ≤ lv l x := by unfold agree1; decide +kernel
 theorem cov_of {D : V → Fin 4 → ℕ} (hD : ∀ v (j : Fin 4), D v j = dg v j.val) (M : Finset Z) (l : Lf) (r : Z → Lf) (v : M → V) (w : V)
@@ -137,23 +139,29 @@ private def delta4 (NT : T4) (a b c d : ℕ) : ℤ :=
   + g4 NT a (b+1) c (d+1) - g4 NT a (b+1) c d
   + g4 NT a b (c+1) (d+1) - g4 NT a b (c+1) d
   - g4 NT a b c (d+1) + g4 NT a b c d
+
 private def checkD (NT : T4) (a b c : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
   | 0 => true
   | d + 1 => checkD NT a b c L d && (delta4 NT a b c d == (L.countP (fun t => t.2.2.2 == d) : ℤ))
+
 private def checkC (NT : T4) (a b D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
   | 0 => true
   | c + 1 => checkC NT a b D L c && checkD NT a b c (L.filter (fun t => t.2.2.1 == c)) D
+
 private def checkB (NT : T4) (a C D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
   | 0 => true
   | b + 1 => checkB NT a C D L b && checkC NT a b D (L.filter (fun t => t.2.1 == b)) C
+
 private def checkA (NT : T4) (B C D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
   | 0 => true
   | a + 1 => checkA NT B C D L a && checkB NT a C D (L.filter (fun t => t.1 == a)) B
+
 private def zeroFaces (NT : T4) (A B C D : ℕ) : Bool :=
   (List.range (B + 1)).all (fun b => (List.range (C + 1)).all (fun c => (List.range (D + 1)).all (fun d => g4 NT 0 b c d == 0))) &&
   (List.range (A + 1)).all (fun a => (List.range (C + 1)).all (fun c => (List.range (D + 1)).all (fun d => g4 NT a 0 c d == 0))) &&
   (List.range (A + 1)).all (fun a => (List.range (B + 1)).all (fun b => (List.range (D + 1)).all (fun d => g4 NT a b 0 d == 0))) &&
   (List.range (A + 1)).all (fun a => (List.range (B + 1)).all (fun b => (List.range (C + 1)).all (fun c => g4 NT a b c 0 == 0)))
+
 private theorem checkD_ok {NT : T4} {a b c : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
     ∀ {D}, checkD NT a b c L D = true → ∀ d < D, delta4 NT a b c d = (L.countP (fun t => t.2.2.2 == d) : ℤ)
   | 0, _, _, hd => absurd hd (Nat.not_lt_zero _)
@@ -162,6 +170,7 @@ private theorem checkD_ok {NT : T4} {a b c : ℕ} {L : List (ℕ × ℕ × ℕ �
     rcases Nat.lt_succ_iff_lt_or_eq.mp hd with hlt | rfl
     · exact checkD_ok h.1 d hlt
     · exact h.2
+
 private theorem checkC_ok {NT : T4} {a b D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
     ∀ {C}, checkC NT a b D L C = true → ∀ c < C, ∀ d < D,
       delta4 NT a b c d = (L.countP (fun t => (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
@@ -172,6 +181,7 @@ private theorem checkC_ok {NT : T4} {a b D : ℕ} {L : List (ℕ × ℕ × ℕ �
     · exact checkC_ok h.1 c hlt d hd
     · rw [checkD_ok h.2 d hd, List.countP_filter]
       congr 2; ext t; exact Bool.and_comm _ _
+
 private theorem checkB_ok {NT : T4} {a C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
     ∀ {B}, checkB NT a C D L B = true → ∀ b < B, ∀ c < C, ∀ d < D,
       delta4 NT a b c d = (L.countP (fun t => (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
@@ -182,6 +192,7 @@ private theorem checkB_ok {NT : T4} {a C D : ℕ} {L : List (ℕ × ℕ × ℕ �
     · exact checkB_ok h.1 b hlt c hc d hd
     · rw [checkC_ok h.2 c hc d hd, List.countP_filter]
       congr 2; ext t; cases (t.2.1 == b) <;> cases (t.2.2.1 == c) <;> cases (t.2.2.2 == d) <;> rfl
+
 private theorem checkA_ok {NT : T4} {B C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
     ∀ {A}, checkA NT B C D L A = true → ∀ a < A, ∀ b < B, ∀ c < C, ∀ d < D,
       delta4 NT a b c d = (L.countP (fun t => (t.1 == a) && (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
@@ -192,8 +203,10 @@ private theorem checkA_ok {NT : T4} {B C D : ℕ} {L : List (ℕ × ℕ × ℕ �
     · exact checkA_ok h.1 a hlt b hb c hc d hd
     · rw [checkB_ok h.2 b hb c hc d hd, List.countP_filter]
       congr 2; ext t; cases (t.1 == a) <;> cases (t.2.1 == b) <;> cases (t.2.2.1 == c) <;> cases (t.2.2.2 == d) <;> rfl
+
 private def cntBox (L : List (ℕ × ℕ × ℕ × ℕ)) (a b c d : ℕ) : ℕ :=
   L.countP (fun t => decide (t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d))
+
 private theorem delta4_cntBox (L : List (ℕ × ℕ × ℕ × ℕ)) (a b c d : ℕ) :
     (cntBox L (a+1) (b+1) (c+1) (d+1) : ℤ) - cntBox L (a+1) (b+1) (c+1) d
     - cntBox L (a+1) (b+1) c (d+1) + cntBox L (a+1) (b+1) c d
@@ -225,6 +238,7 @@ private theorem delta4_cntBox (L : List (ℕ × ℕ × ℕ × ℕ)) (a b c d : �
       by_cases h1 : t.1 = a <;> by_cases h2 : t.2.1 = b <;> by_cases h3 : t.2.2.1 = c <;> by_cases h4 : t.2.2.2 = d <;> simp [h1, h2, h3, h4]
     simp only [h1]
     linarith [hfac]
+
 private theorem g4_eq_cntBox {NT : T4} {A B C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)}
     (hz : zeroFaces NT A B C D = true) (hA : checkA NT B C D L A = true) :
     ∀ a ≤ A, ∀ b ≤ B, ∀ c ≤ C, ∀ d ≤ D, g4 NT a b c d = cntBox L a b c d := by
@@ -277,6 +291,7 @@ private theorem g4_eq_cntBox {NT : T4} {A B C D : ℕ} {L : List (ℕ × ℕ × 
           have hbox := delta4_cntBox L a b c d
           unfold delta4 at hdel
           omega
+
 private theorem card_filter_eq_cntBox {L : List (ℕ × ℕ × ℕ × ℕ)} (hL : L.length = 255) (a b c d : ℕ) :
     (Finset.univ.filter fun w : Fin 255 =>
       let t := L.getD w.val (0, 0, 0, 0); t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d).card =
@@ -298,16 +313,19 @@ private theorem card_filter_eq_cntBox {L : List (ℕ × ℕ × ℕ × ℕ)} (hL 
   generalize hn : L.length = n at h2
   rw [hL] at hn; subst hn
   exact h2
+
 private theorem cd0_zero : zeroFaces N0 6 7 9 9 = true := by decide +kernel
 private theorem cd0_chk : checkA N0 7 9 9 P512S.WL0 6 = true := by decide +kernel
 private theorem cd1_zero : zeroFaces N1 7 8 8 5 = true := by decide +kernel
 private theorem cd1_chk : checkA N1 8 8 5 P512S.WL1 7 = true := by decide +kernel
 private theorem wl0_len : P512S.WL0.length = 255 := by decide
 private theorem wl1_len : P512S.WL1.length = 255 := by decide
+
 private theorem cd0_N : ∀ a : Fin 7, ∀ b : Fin 8, ∀ c : Fin 10, ∀ d : Fin 10,
     g4 N0 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd0 => D0 w 0 < a.val ∧ D0 w 1 < b.val ∧ D0 w 2 < c.val ∧ D0 w 3 < d.val).card := fun a b c d => by
   rw [g4_eq_cntBox cd0_zero cd0_chk a.val (by omega) b.val (by omega) c.val (by omega) d.val (by omega)]
   exact (card_filter_eq_cntBox wl0_len a.val b.val c.val d.val).symm
+
 private theorem cd1_N : ∀ a : Fin 8, ∀ b : Fin 9, ∀ c : Fin 9, ∀ d : Fin 6,
     g4 N1 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd1 => D1 w 0 < a.val ∧ D1 w 1 < b.val ∧ D1 w 2 < c.val ∧ D1 w 3 < d.val).card := fun a b c d => by
   rw [g4_eq_cntBox cd1_zero cd1_chk a.val (by omega) b.val (by omega) c.val (by omega) d.val (by omega)]
@@ -354,9 +372,11 @@ theorem pz02_le (M : Finset Z) (l m : Lf) (r : Z → Lf) : pz02 M l m r ≤ (cn2
   p2_le (F := fun M r v => frZ0 M l r v) (G := fun M r v => frZ0 M m r v) M l m r (fun v => fr0_nonneg M m r v) (fr0_le M l r) (fr0_le M m r)
 theorem pz_le (M : Finset Z) (l : Lf) (r : Z → Lf) : pz M l r ≤ ((∑ w, ∑ v : M → Wd1, ind (cov D1 M (D1 w) l r v) : ℤ) : ℚ) / (Fintype.card Wd1 : ℚ) ^ (M.card + 1) := p1_le (F := fun M r v => frZ1 M l r v) M l r (fr1_le M l r)
 theorem pz0_le (M : Finset Z) (l : Lf) (r : Z → Lf) : pz0 M l r ≤ ((∑ w, ∑ v : M → Wd0, ind (cov D0 M (D0 w) l r v) : ℤ) : ℚ) / (Fintype.card Wd0 : ℚ) ^ (M.card + 1) := p1_le (F := fun M r v => frZ0 M l r v) M l r (fr0_le M l r)
+
 variable {V : Type} [Fintype V] [Nonempty V] {dg : V → ℕ → ℕ}
 theorem cn2_aut {σ : Equiv.Perm Lf} (h : Aut σ) (M : Finset Z) (l m : Lf) (r : Z → Lf) : cn2 dg M (σ l) (σ m) (fun i => σ (r i)) = cn2 dg M l m r :=
   sum_congr rfl fun v _ => sum_congr rfl fun w _ => sum_congr rfl fun y _ => by rw [ind_iff (cov_aut h M (dg w) l r v), ind_iff (cov_aut h M (dg y) m r v)]
+
 /-- Two leaves, any permutation of the leaves. -/
 theorem fin2 {cp : List ℕ} {NT : T4} (hc : CdOk dg cp NT) {A n q B P Q d : ℕ} {W : List ℕ} {T : List (List ℕ)} {G : List T4} {C : List (List T4)} {e : Lf} (he : e ≠ 0) (hd : lv 0 e = d) (hG : gTB NT cp d = G) (hC : gTC NT cp d = C)
     (hA : A ≤ 30) (hn : n ≤ 30) (hq : q < 29) (hQ : 0 < Q) (ck : chT A n q (Fintype.card V) B P Q W e.val d G C T = true) (M : Finset Z) (hZ : Fintype.card Z ≤ q) (hb : M.card < A → Fintype.card Z - M.card < n) {x z : ℕ} (hx : x + z ≤ Fintype.card Z)
@@ -398,6 +418,7 @@ theorem cn2_mx (M : Finset Z) (l : Lf) (r : Z → Lf) : cn2 dg M l l r = ∑ p :
       · exact ⟨i, hi.1, hi.2.imp id fun h => max_le h (c.trans h)⟩
     · exact Or.inr h
   · exact Or.inr h
+
 /-! ### Permutations that start with a given leaf -/
 noncomputable def sg (f : Lf → Lf) (h : ∀ x y, lv (f x) (f y) = lv x y) (l : Lf) : Equiv.Perm Lf := prm (fun x => dx l (f x)) fun x y => by rw [xr_lv, h]
 theorem sg_aut (f : Lf → Lf) (h) (l : Lf) : Aut (sg f h l) := fun x y => by change lv (dx l (f x)) (dx l (f y)) = _; rw [xr_lv, h]
@@ -548,6 +569,7 @@ def DLa (PR be : List (List (List ℕ))) : List (List (List ℕ)) := tab 32 fun 
 /-- Own signatures: `D[a][u]` lists coefficient and exponents. -/
 def DLg (A : ℕ) (PR G : List (List (List ℕ))) : T4 := tab A fun a => fL3 (BEg G a) (DLa PR)
 def oS (A : ℕ) (S : List ℕ) (D : T4) (u : ℕ) : List ℕ := tab A fun a => an (fun g => Nat.mul (get 0 g 0) (pwL S (List.tail g))) (get [] (get [] D a) u) 0
+
 theorem uix_ok : ∀ i < 16, ∀ j < 16, uix i j < 32 ∧ (sI i).toFinset ∪ (sI j).toFinset = (sI (uix i j % 16)).toFinset ∧ uix i j / 16 = ((sI i).toFinset.card + (sI j).toFinset.card) % 2 := by decide +kernel
 theorem sI_ok : ∀ i < 16, (sI i).Nodup ∧ ∀ k ∈ sI i, k < 4 := by decide +kernel
 theorem sI_sum (f : Finset ℕ → ℤ) : ∑ K ∈ (range 4).powerset, f K = ∑ i ∈ range 16, f (sI i).toFinset := by
@@ -662,6 +684,7 @@ def rL (n : ℕ) (U : List ℕ) (d : ℕ) (As : List ℕ) : List ℕ := prL n (m
 def kyS (A n : ℕ) (W U : List ℕ) (d : ℕ) (D : T4) : List (List (List ℕ)) := fL (swL W 0) fun S => fL (aL n U 0 d) fun a' => fL (uE n U d) fun u' => fL (sbL n a' u') fun v' =>
   fm (fun i => fL (sI i) fun As => fL (rL n U d As) fun R => fm (fun s => fL (oS A S D (Nat.add (Nat.mul 16 s) i)) fun o =>
     cond (memb As d) [kyC s 0 o (bcP n R v'), kyC s 1 o (bcP n R u')] [kyC s 0 o (bcP n R a')]) (List.range 2)) (List.range 16)
+
 section
 attribute [local instance 10] Classical.propDecidable
 theorem rix (f : ℕ → ℤ) : ∑ i ∈ range 16, ∑ s ∈ range 2, f (16 * s + i) = ∑ u ∈ range 32, f u := by
@@ -1269,6 +1292,7 @@ def KJ (A : ℕ) (G : List (List (List ℕ))) (W : List ℕ) : List (List (List 
 def lJ (PR K : List (List (List ℕ))) (a a' s : ℕ) : List (List ℕ) := mp (fun t => fL (get [] t 0) fun h =>
   [Nat.mul (get 0 h 1) (an (fun ij => Nat.mul (get 0 (get [] t (Nat.succ (get 0 ij 0))) a) (get 0 (get [] t (Nat.succ (get 0 ij 1))) a')) (get [] PR (Nat.add (Nat.mul 16 (Nat.mod (Nat.add s (get 0 h 0)) 2)) (get 0 h 3))) 0), get 0 h 2]) K
 def vJ (l : List (List ℕ)) (b : ℕ) : ℕ := an (fun t => Nat.mul (get 0 t 0) (Nat.pow (get 0 t 1) b)) l 0
+
 section
 attribute [local instance 10] Classical.propDecidable
 theorem CBJ_ok (W As : List ℕ) (Ψ : List ℕ → ℤ) : ((CBJ W As).map fun r => (-1 : ℤ) ^ vf r 0 * ((vf r 1 : ℤ) * Ψ r.tail.tail)).sum =

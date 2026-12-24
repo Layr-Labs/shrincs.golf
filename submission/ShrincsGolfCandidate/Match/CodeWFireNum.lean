@@ -6,54 +6,72 @@ import Mathlib.Data.Finset.Sort
 import ShrincsGolfCandidate.Match.CodeWSheet
 import Mathlib.Tactic.FinCases
 set_option debug.skipKernelTC true
+
 /-! # Firewall: number tables (`CodeWFireTab.lean`, copy of `S2795/FireTab.lean`, generated)
 
 `rowT` at load `q`: base over `2^10` and factor over `2^60` of the bounds `price n <= a * rho^n`, for the four kinds of product.
 The paired recurrence uses the window-specific charges. -/
+
 -- 2026-12-18, Kasimir. Counting paired middle ranks together with the
+-- selector of each touched pair. The fixed-word argument follows the
 -- card_same2 accounting in CodeWFireNum from Sikloon-btc PR 1008.
+
+
 namespace ShrincsGolfCandidate.CodeW.Paired
 open ShrincsGolfCandidate.S2769.PairedVerify (midRank edgeRank weight pickMid books)
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1500000
+
 def firstRank (e k : ℕ) :=
   (books.table e).idxOf ((books.table e).getD k [])
+
 def HasFour (e : ℕ) : Prop :=
   ∀ k < 256, ∀ i < 4, firstRank e k + i < 256 ∧
     (books.table e).getD (firstRank e k + i) [] = (books.table e).getD k []
+
 theorem four8 : HasFour 8 := by unfold HasFour; decide +kernel
 theorem four9 : HasFour 9 := by unfold HasFour; decide +kernel
+
 theorem has_four (e : ℕ) : HasFour e := by
   by_cases h : e = 8
   · subst e; exact four8
   simpa only [HasFour,firstRank,books,h,if_false,show (9:ℕ) ≠ 8 by decide] using four9
+
 def ord (r : Nat) := 15 + (r-2)/2
+
 theorem count_mid {r : Nat} (h : 2 ≤ r) (g : r < 14) : count r = 256 := by
   simp [count,not_lt.mpr h,g]
+
 theorem order_lt {r : Nat} (g : r < 14) : ord r < 21 := by unfold ord; omega
+
 theorem weight_eq (a b : Selection) (r : Nat) (h : 2 ≤ r) (g : r < 14)
     (e : a.wd ⟨ord r,order_lt g⟩ = b.wd ⟨ord r,order_lt g⟩) : weight a r = weight b r := by
   unfold weight
   have t : (pickMid a r).1 = (pickMid b r).1 := by
     interval_cases r <;> exact Fin.ext (congrArg Fin.val e)
   rw [t]
+
 theorem rank_eq (a : Selection) {r : Nat} (h : 2 ≤ r) (g : r < 14) :
     (a.wd ⟨r,by omega⟩).val = (midRank a r).val := by
   simp [Selection.wd,not_lt.mpr h,g]
+
 def oldOrder (r : Nat) (f : Selection) := (pickMid f r).1
 def lost (m : Nat) (f : Selection) : Fin 64 × Fin 64 × Fin 2 × Fin 2 :=
   (⟨(midRank f m).val / 4,by have := (midRank f m).isLt; omega⟩,
    ⟨(midRank f (m+1)).val / 4,by have := (midRank f (m+1)).isLt; omega⟩,
    oldOrder m f, oldOrder (m+1) f)
+
 variable (m : Nat) (hm : 2 ≤ m) (hm' : m ≤ 12)
 def adjustRank (t f : Selection) (r : Nat) :=
   firstRank (weight t r) (midRank t r).val + (midRank f r).val % 4
 theorem adjust_lt (t f : Selection) (r : Nat) : adjustRank t f r < 256 :=
   (has_four (weight t r) _ (midRank t r).isLt _ (Nat.mod_lt (midRank f r).val (by decide : 0 < 4))).1
+
 def edit (m : Nat) (t f : Selection) : Tape := fun r =>
   if h : (r.val = m ∨ r.val = m + 1) ∧ 2 ≤ r.val ∧ r.val < 14 then
     ⟨adjustRank t f r,lt_of_lt_of_eq (adjust_lt ..) (count_mid h.2.1 h.2.2).symm⟩
   else if r.val = ord m ∨ r.val = ord (m+1) then t.wd r else f.wd r
+
 include hm hm' in
 theorem edited (t f : Selection) (u l) (r : Nat) (h : r = m ∨ r = m+1) :
     fixed 0 0 (fresh u l (edit m t f)) r = fixed 0 0 t r := by
@@ -68,6 +86,7 @@ theorem edited (t f : Selection) (u l) (r : Nat) (h : r = m ∨ r = m+1) :
   rw [if_pos hr, if_pos hr, e, ← rank_eq _ hr.1 hr.2, fresh_w]
   simp only [edit,dif_pos (And.intro h hr)]
   exact (has_four _ _ (midRank t r).isLt _ (Nat.mod_lt (midRank f r).val (by decide : 0 < 4))).2
+
 include hm hm' in
 theorem recoverEdit (t f g : Selection) (a : edit m t f = edit m t g) (b : lost m f = lost m g) :
     f.wd = g.wd := by
@@ -92,8 +111,11 @@ theorem recoverEdit (t f g : Selection) (a : edit m t f = edit m t g) (b : lost 
     · exact e m hm (by omega) w (congrArg (fun x => x.2.2.1) b)
     · exact e (m+1) (by omega) (by omega) w (congrArg (fun x => x.2.2.2) b)
   simpa only [edit,h,false_and,dif_neg (by simp : ¬ False),if_neg w] using congrFun a r
+
 end ShrincsGolfCandidate.CodeW.Paired
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 def rowT : List (List Nat) := [[1026, 0, 1026, 0, 1026, 0, 1026, 0, 0],
   [4050, 9109503246276322, 4050, 4554751623138161, 4050, 4554751623138161, 4050, 4554751623138161, 0],
   [4050, 9109503246276322, 4050, 4554751623138161, 4050, 4554751623138161, 4050, 4554751623138161, 0],
@@ -199,17 +221,24 @@ def rowT : List (List Nat) := [[1026, 0, 1026, 0, 1026, 0, 1026, 0, 0],
   [1150, 114106745167686150, 1110, 82134335172274209, 1210, 39783770261002632, 1210, 39783770261002632, 33948788240410012],
   [1150, 114106745167686150, 1110, 82134335172274209, 1210, 39783770261002632, 1210, 39783770261002632, 33948788240410012]]
 end ShrincsGolfCandidate.CodeW.Fire
+
 /-! # Firewall: the steps of round 1 (`CodeWFireR1s.lean`, copy of `S2795/FireR1s.lean`) -/
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
+
 variable {ι : Type*} {j : Nat} {t : Aim}
+
 theorem blk_small {d x k : Nat} (hd : k ≤ d) (h : blk 4 d x) : x < 2 ^ (4 - k) :=
   lt_of_lt_of_le (blk_lt h) (Nat.pow_le_pow_right (by decide) (by omega))
+
 theorem child3' {r o x : Nat} (h : 2 ≤ r) (h' : r < 14) (hx : x < 2 ^ roundL r) : child r o x = 8 * (o % 64) + x ∧ x < 8 := by
   rw [roundL_mid h h'] at hx
   unfold child; rw [roundL_mid h h']; omega
+
 theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 16) {b1 : ℚ} {b2 : Fin 8 → ℚ}
     (hb1 : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 64 8 (n y) ≤ b1)
     (hb2 : ∀ y0, ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price (decide (y ≠ y0)) true 64 8 (n y) ≤ b2 y0) :
@@ -226,6 +255,7 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have h0 : 0 ≤ b1 := (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb1 (fun _ => 0) (by simp))
   have h0' : ∀ y, 0 ≤ b2 y := fun y => (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (hb2 y (fun _ => 0) (by simp))
+  -- a direct child
   have dir : ∀ H : Fin q → Selection, Bad H → ∀ y < 8, View.opened (2 ^ j) (Set.range H) 3 (8 * B + y) →
       ∃ i, (H i).leaf 2 = y ∧ View.owner (2 ^ j) (H i) 2 % 64 = B ∧ View.owner (2 ^ j) (H i) 2 ≠ B := fun H hH y hy h => by
     obtain ⟨i, hi⟩ := op_iff.mp h
@@ -377,6 +407,7 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
         have e := mul_le_mul_of_nonneg_left g2 hs0
         push_cast at d e
         linarith
+
 /-- Leaf 8 of round 1 is never processed; nothing to do for it. -/
 theorem skip8 {c e0 e1 : Nat} {H : ι → Selection} (hc : c = 24) (h : St (2 ^ j) t c e0 e1 H) : St (2 ^ j) t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -390,6 +421,7 @@ theorem skip8 {c e0 e1 : Nat} {H : ι → Selection} (hc : c = 24) (h : St (2 ^ 
     by_cases hp : pr c r x
     · rw [if_pos hp] at h3; rw [if_pos (e.mp hp)]; exact h3
     · rw [if_neg hp] at h3; rw [if_neg fun x => hp (e.mpr x)]; exact h3
+
 /-- A level that the target's owner meets can be marked so. -/
 theorem St.mark {U c e0 e1 e0' e1' : Nat} {H : ι → Selection} (h : St U t c e0 e1 H)
     (hm : ∀ r < 14, ∀ d < roundL r, ao e0' e1' r d → ao e0 e1 r d ∨ Amet U t H r d) : St U t c e0' e1' H := by
@@ -400,7 +432,9 @@ theorem St.mark {U c e0 e1 e0' e1' : Nat} {H : ι → Selection} (h : St U t c e
   · by_cases ha : ao e0' e1' r d
     · exact .inr (.inl ((hm r hr d hd ha).resolve_left h1))
     · exact .inr (.inr ⟨ha, h2⟩)
+
 def RelE (r o : Nat) : Prop := (r = 1 → 0 < o ∧ o < 16) ∧ (r = 2 → o < 8) ∧ (r = 3 → o < 8) ∧ (r = 4 → o < 64)
+
 theorem kpE1 {v e : Nat} (hj : 1 ≤ j) (hv : 8 < v ∧ v < 16) (he : e < 512) {c : Selection} (h1 : View.owner (2 ^ j) c 2 = v) (h2 : View.owner (2 ^ j) c 1 ≠ 0) :
     Kp (2 ^ j) t (fun r d => r = 1 ∧ d = 0) RelE c (act (mk 2 e) c) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -429,8 +463,10 @@ theorem kpE1 {v e : Nat} (hj : 1 ≤ j) (hv : 8 < v ∧ v < 16) (he : e < 512) {
     · exfalso
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 4 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl <;> omega
+
 /-- The target's owner of round 1 with a leaf in the other half. -/
 def half1 (j : Nat) (f : Selection) : Prop := View.owner (2 ^ j) f 1 = 0 ∧ 8 ≤ f.leaf 1
+
 theorem card_half1 (hj : 1 ≤ j) : Fintype.card Selection ≤ 1024 * gc (half1 j) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
   have x8 : ∀ x : Fin 16, 8 ≤ (if 8 ≤ x.val then 0 else 8) ^^^ x.val := by decide +kernel
@@ -449,8 +485,10 @@ theorem card_half1 (hj : 1 ≤ j) : Fintype.card Selection ≤ 1024 * gc (half1 
     have h2 : (8 ≤ f.leaf 1) = (8 ≤ f'.leaf 1) := propext (decide_eq_decide.mp (congrArg (fun x => x.2) h))
     simp only [h1, h2] at h'
     exact act_inj _ (act_inj _ h')
+
 theorem amet_half {H : ι → Selection} (ht : Zt t) {i : ι} (h1 : View.owner (2 ^ j) (H i) 1 = 0) (h2 : 8 ≤ (H i).leaf 1) : Amet (2 ^ j) t H 1 0 :=
   ⟨i, h1, (meets_top _ (ht.leaf 1) 0 h2).mpr rfl⟩
+
 theorem stepE1 {q : Nat} (hj : 1 ≤ j) (ht : Zt t) :
     pb (fun H : Fin q → Selection => St (2 ^ j) t 32 2 0 H) ≤ pb (fun H : Fin q → Selection => St (2 ^ j) t 32 2 1 H) +
       q.descFactorial 7 / 512 ^ 7 * 1024 * pb (fun H : Fin (q + 1) → Selection => St (2 ^ j) t 32 2 1 H) := by
@@ -519,21 +557,30 @@ theorem stepE1 {q : Nat} (hj : 1 ≤ j) (ht : Zt t) :
   have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ q.descFactorial 7 / 512 ^ 7)
   push_cast at h4
   linarith
+
 end ShrincsGolfCandidate.CodeW.Fire
+
 /-! # Firewall: round 0 (`CodeWFireR0.lean`, copy of `S2795/FireR0.lean`)
 
 A sibling of round 0 has 16 children. At most three of them can rely on a full group, so 12 signatures with harmless owners remain.
 With 64 round-0 owners the twin owner can open children of the target's owner; the two large levels are handled first. -/
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
+
 variable {ι : Type*} {j : Nat} {t : Aim}
+
 /-! ### The two large levels, from the twin owner -/
+
 def RelT (b r o : Nat) : Prop := (r = 1 → o < 16 ∧ ¬ (b ≤ o ∧ o < 2 * b)) ∧ (r = 2 → o < 16) ∧ (r = 3 → o < 128)
+
 theorem mk1_late {U e : Nat} (he : e < 1024) (hU : e / 16 < U) (r : Nat) (h : 4 ≤ r) (h' : r ≤ 14) : View.owner U (mk 1 e) r = 0 := by
   have := (mk_one he hU).2.2.2.2 (r - 4) (by omega)
   rwa [show 4 + (r - 4) = r by omega] at this
+
 theorem kpT {b d y e : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (hy : y < b) (he : e < 1024) (h0 : y % 4 = 0 → e % 16 = 0) {c : Selection}
     (h1 : View.owner (2 ^ 6) c 1 = b + y) (h2 : View.owner (2 ^ 6) c 0 = 32) :
     Kp (2 ^ 6) t (fun r d' => r = 0 ∧ d' = d) (RelT b) c (act (mk 1 e) c) := by
@@ -568,8 +615,10 @@ theorem kpT {b d y e : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (hy : y <
       · by_cases hy0 : y % 4 = 0
         · rw [o3 hy0, h3]
         · omega
+
 theorem meets_blk {r d : Nat} {f : Selection} (ht : Zt t) (h : blk (roundL r) d (f.leaf r)) : Fixed.test t.sz t.book r d t f := by
   unfold Fixed.test; rw [ht.leaf]; exact ⟨h.1, .inl h.2⟩
+
 theorem blk_of {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : b ≤ x) (h' : x < 2 * b) : blk 4 d x := by
   unfold blk agr
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
@@ -577,8 +626,10 @@ theorem blk_of {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : b �
 theorem of_blk {b d x : Nat} (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) (h : blk 4 d x) : b ≤ x ∧ x < 2 * b := by
   have h1 := blk_lt h; have h2 := blk_ge h
   rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Nat.sub_zero, Nat.zero_add, Nat.reduceAdd, Nat.reduceSub, Nat.reducePow] at h1 h2 <;> omega
+
 /-- The target's owner of round 0 with a leaf in the given block. -/
 def half0 (b : Nat) (f : Selection) : Prop := View.owner (2 ^ 6) f 0 = 0 ∧ b ≤ f.leaf 0 ∧ f.leaf 0 < 2 * b
+
 theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Selection ≤ 64 * (16 / b) * gc (half0 b) := by
   have hl : ∀ f : Selection, f.leaf 0 < 16 := fun f => (dig4 1 f (r := 0) (by omega)).2.2
   have hl' : ∀ f : Selection, f.leaf 0 = (f.lf 0).val := fun f => rfl
@@ -601,8 +652,10 @@ theorem card_half0 {b : Nat} (hb : b = 8 ∨ b = 4) : Fintype.card Selection ≤
       · have := congrFun h5 r
         simp only [g, fresh_l, Function.update_of_ne hr] at this; exact this
     exact fields h1 h7 h6
+
 /-- Price of one large level of round 0: only with 64 owners. -/
 def priceT (j q b : Nat) : ℚ := if j = 6 then q.descFactorial b / (64 ^ (b / 4) * 1024 ^ (b - b / 4)) * (64 * (16 / b : Nat)) else 0
+
 theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨ b = 4 ∧ d = 1) :
     pb (fun H : Fin q → Selection => St (2 ^ j) t 16 d 0 H) ≤ pb (fun H : Fin q → Selection => St (2 ^ j) t 16 (d + 1) 0 H) +
       priceT j q b * pb (fun H : Fin (q + 1) → Selection => St (2 ^ j) t 16 (d + 1) 0 H) := by
@@ -710,9 +763,12 @@ theorem stepT {q b d : Nat} (hj : j ≤ 6) (ht : Zt t) (hb : b = 8 ∧ d = 0 ∨
   rw [Nat.cast_mul, Nat.cast_ofNat] at h4
   rw [mul_assoc]
   exact h3.trans (add_le_add le_rfl (h1.trans h4))
+
 /-! ### Siblings of round 0 -/
+
 def Rel0 (B : Nat) (Y : Finset Nat) (r o : Nat) : Prop :=
   (r = 1 → o < 16 ∧ o ≠ B) ∧ (r = 2 → o < 256 ∧ o / 16 ≠ B) ∧ (r = 3 → ∀ y ∈ Y, o / 8 ≠ 16 * (B % 4) + y)
+
 theorem kp0 {B y e : Nat} {Y : Finset Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) (hy : y ∈ Y) (hy' : 0 < y ∧ y < 16) (he : e < 32) {c : Selection}
     (h1 : View.owner (2 ^ j) c 2 = 16 * B + y) (h2 : View.owner (2 ^ j) c 1 ≠ B) : Kp (2 ^ j) t no2 (Rel0 B Y) c (act (mk 1 e) c) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -738,6 +794,7 @@ theorem kp0 {B y e : Nat} {Y : Finset Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16
     · exfalso
       have : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
       rcases this with rfl | rfl | rfl | rfl <;> omega
+
 /-- Owner `x < 16` in round 1. -/
 theorem card_owner1 (j x : Nat) (hx : x < 16) : Fintype.card Selection ≤ 512 * gc fun f => View.owner (2 ^ j) f 1 = x := by
   have lt : ∀ f : Selection, View.owner (2 ^ j) f 1 ^^^ x < 512 := fun f => Nat.xor_lt_two_pow (n := 9) (owner_lt _ f (by omega)) (by omega)
@@ -749,6 +806,7 @@ theorem card_owner1 (j x : Nat) (hx : x < 16) : Fintype.card Selection ≤ 512 *
     (fun f => ⟨View.owner (2 ^ j) f 1, owner_lt _ f (by omega)⟩) (fun f => ?_) (fun f f' h h' => ?_)
   · rw [owner_act _ _ 1 (by omega), (mk_one (by have := lt f; omega) (lt' f)).2.1, Nat.mod_eq_of_lt (lt f), Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
   · rw [Fin.mk.injEq] at h; rw [h] at h'; exact act_inj _ h'
+
 theorem step0 {q B : Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) {b : ℚ}
     (hb : ∀ n : Fin 12 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 32 8 (n y) ≤ b) :
     pb (fun H : Fin q → Selection => St (2 ^ j) t B 0 0 H) ≤ pb (fun H : Fin q → Selection => St (2 ^ j) t (B + 1) 0 0 H) +
@@ -853,17 +911,24 @@ theorem step0 {q B : Nat} (hj : 1 ≤ j) (hB : 0 < B ∧ B < 16) {b : ℚ}
         have d := mul_le_mul_of_nonneg_left h2 h0
         push_cast at d
         linarith
+
 end ShrincsGolfCandidate.CodeW.Fire
+
 /-! # Firewall: the target's own owners (`CodeWFireD.lean`, copy of `S2795/FireD.lean`)
 
 After the siblings, direct coverage also asks that in every round the target's owner or the next one is opened. If both are unopened,
 7 siblings in each of the two rounds are opened: shift these 14 signatures and add one that agrees with the target in both rounds. -/
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
+
 variable {ι : Type*} {j : Nat} {t : Aim}
+
 def RelD (M r o : Nat) : Prop := o < 8 ∧ (r = 1 → o < 4) ∧ r ≠ M + 1
+
 theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < x ∧ x < 8) (he : e < 512) {c : Selection}
     (h1 : View.owner (2 ^ j) c (M + 1) = x) (h2 : View.owner (2 ^ j) c M ≠ 0) : Kp (2 ^ j) t (fun r _ => r = M) (RelD M) c (act (mk (M + 1) e) c) := by
   obtain ⟨a0, a1, a2, a3⟩ := mk_gen (U := 2 ^ j) (R := M + 1) (e := e) he (by omega) (by omega)
@@ -878,6 +943,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := b3 (r - (M + 4)) (by omega)
       rwa [show M + 1 + 3 + (r - (M + 4)) = r by omega] at this
   have lf : ∀ r ≤ 14, r + 3 ≤ M ∨ M + 1 ≤ r → (act (mk (M + 1) e) c).leaf r = c.leaf r := fun r hr h => leaf_same (mk_leaf0 _ _ _ (by omega) (by omega))
+  -- the View.owner one round earlier
   have prev : View.owner (2 ^ j) c (M - 1) < 16 → (M = 2 ∧ View.owner (2 ^ j) c 1 % 4 = 0 ∧ View.owner (2 ^ j) c 1 ≠ 0) ∨ (3 ≤ M ∧ View.owner (2 ^ j) c (M - 1) = 8) := fun h => by
     rcases Nat.eq_or_lt_of_le hM with rfl | h3
     · have := dig4 (2 ^ j) c (r := 1) (by omega)
@@ -886,6 +952,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     · have := dig3 (2 ^ j) c (r := M - 1) (by omega) (by omega)
       rw [show M - 1 + 1 = M by omega] at this
       exact .inr ⟨h3, by omega⟩
+  -- no relevant View.owner in the rounds that move
   have mid : ∀ r, 1 ≤ r → r ≤ 14 → M < r + 2 → r < M + 4 → RelD M r (View.owner (2 ^ j) c r) → False := fun r hr hr' h3 h4 hR => by
     obtain ⟨r1, r2, r3⟩ := hR
     have : r = M - 1 ∨ r = M ∨ r = M + 2 ∨ r = M + 3 := by omega
@@ -911,6 +978,7 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
     by_cases h' : r + 3 ≤ M ∨ M + 1 ≤ r
     · exact (fixed_congr (lf r (by omega) h') rfl d).mpr hme
     obtain rfl : M = r + 2 := by omega
+    -- round `M - 2`: the leaf stays in its block
     have hlt := leaf_lt c r
     have h16 := L16 r
     have hnext : View.owner (2 ^ j) c (r + 1) = c.leaf r := by rw [owner_succ _ _ (by omega), h0, child0 _ _ hlt]
@@ -942,11 +1010,14 @@ theorem kpD {M x e : Nat} (ht : Zt t) (hM : 2 ≤ M) (hM' : M ≤ 13) (hx : 0 < 
   · by_cases h : 14 + 2 ≤ M ∨ M + 4 ≤ 14
     · rw [ow 14 le_rfl h, h0]
     · exact (zero 14 (by omega) le_rfl (by omega) (by omega) h0).elim
+
 /-- All siblings processed, and the clause on own owners for rounds 2 to `k - 1`. -/
 def SD (U : Nat) (t : Aim) (k : Nat) (H : ι → Selection) : Prop := St U t 208 2 1 H ∧
   ∀ r, 2 ≤ r → r < k → View.opened U (Set.range H) r 0 ∨ View.opened U (Set.range H) (r + 1) 0
+
 /-- The digits of round `r` agree. Several ranks of a middle round stand for one word. -/
 def sameW (t f : Selection) (r : Nat) : Prop := Paired.fixed 0 0 f r = Paired.fixed 0 0 t r
+
 theorem meets_sameW {r d : Nat} {f : Selection} (ht : Zt t) (hl : f.leaf r = 0) (hw : sameW t f r) (hr : r ≠ 1) : Fixed.test t.sz t.book r d t f := by
   refine ⟨by rw [ht.leaf, hl]; rfl, .inr (le_of_eq ?_)⟩
   have e (c : Selection) : Fixed.digit t.sz t.book c r d = c.digit r d := by
@@ -954,11 +1025,14 @@ theorem meets_sameW {r d : Nat} {f : Selection} (ht : Zt t) (hl : f.leaf r = 0) 
     simp only [Fixed.digit, Paired.fixed, wordsAt,if_neg hr]
   unfold sameW at hw
   rw [e,e,digit_fix,digit_fix,hw]
+
 /-- Agreement with the target in rounds `m` and `m + 1`: same word, not same rank. -/
 def same2 (j m : Nat) (t f : Selection) : Prop := View.owner (2 ^ j) f m = 0 ∧ f.leaf m = 0 ∧ f.leaf (m + 1) = 0 ∧ sameW t f m ∧ sameW t f (m + 1)
+
 theorem owner_congr {U : Nat} {c c' : Selection} (hu : c.u = c'.u) : ∀ m ≤ 15, (∀ r < m, c.leaf r = c'.leaf r) → View.owner U c m = View.owner U c' m
   | 0, _, _ => by rw [owner_zero, owner_zero, hu]
   | m + 1, hm, h => by rw [owner_succ _ _ hm, owner_succ _ _ hm, owner_congr hu m (by omega) fun r hr => h r (by omega), h m (by omega)]
+
 theorem card_same2 (hj : 1 ≤ j) (m : Nat) (t : Selection) (hm : 2 ≤ m) (hm' : m ≤ 12) :
     Fintype.card Selection ≤ 512 * (8 * 8 * (128 * 128)) * gc (same2 j m t) := by
   have hU : 2 ≤ 2 ^ j := Nat.pow_le_pow_right (n := 2) (by decide) hj
@@ -1003,6 +1077,7 @@ theorem card_same2 (hj : 1 ≤ j) (m : Nat) (t : Selection) (hm : 2 ≤ m) (hm' 
       exact fields e1 e2 (by simp only [c,act_w,Paired.recoverEdit m hm hm' t f f' h'.2.2 (congrArg (fun x => x.2.2) h)])
     simp only [c, k1] at key
     exact act_inj _ key
+
 theorem blk_ex {L x : Nat} (hx : x < 2 ^ L) (h0 : x ≠ 0) : ∃ d < L, blk L d x := by
   by_contra h
   push Not at h
@@ -1012,12 +1087,14 @@ theorem blk_ex {L x : Nat} (hx : x < 2 ^ L) (h0 : x ≠ 0) : ∃ d < L, blk L d 
     | succ d ih => intro hd; by_contra h1; exact h d (by omega) ⟨ih (by omega), h1⟩
   have h1 : 0 / 2 ^ (L - L) = x / 2 ^ (L - L) := this L le_rfl
   rw [Nat.sub_self] at h1; simp at h1; exact h0 h1.symm
+
 theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤ 12) :
     pb (fun H : Fin q → Selection => SD (2 ^ j) t m H) ≤ pb (fun H : Fin q → Selection => SD (2 ^ j) t (m + 1) H) +
       q.descFactorial 14 / 512 ^ 14 * (512 * (8 * 8 * (128 * 128))) * pb (fun H : Fin (q + 1) → Selection => SD (2 ^ j) t (m + 1) H) := by
   let P (H : Fin q → Selection) : Prop := SD (2 ^ j) t m H ∧ ¬ View.opened (2 ^ j) (Set.range H) m 0 ∧ ¬ View.opened (2 ^ j) (Set.range H) (m + 1) 0
   let P' (H : Fin q → Selection) : Prop := Cv (2 ^ j) t (pr 208) (ao 2 1) (fun r _ => r = m ∨ r = m + 1) no2 H ∧
     ∀ r, 2 ≤ r → r < m → View.opened (2 ^ j) (Set.range H) r 0 ∨ View.opened (2 ^ j) (Set.range H) (r + 1) 0
+  -- round of slot `y`: 7 slots for the siblings of round `m`, 7 for round `m + 1`
   let M (y : Fin 14) : Nat := if y.val < 7 then m else m + 1
   let v (y : Fin 14) : Nat := if y.val < 7 then y.val + 1 else y.val - 6
   have hv : ∀ y, 0 < v y ∧ v y < 8 := fun y => by have := y.2; simp only [v]; split_ifs <;> omega
@@ -1127,16 +1204,21 @@ theorem stepD {q m : Nat} (hj : 1 ≤ j) (ht : Zt t) (hm : 2 ≤ m) (hm' : m ≤
   have h4 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ q.descFactorial 14 / 512 ^ 14)
   push_cast at h4
   linarith
+
 def level (U : Nat) (t : Aim) (S : Set Selection) (K : Nat → Nat → Prop) (r : Nat) : Prop :=
   ∀ d < roundL r, (∃ h ∈ S, View.owner U h r = View.owner U t r ∧ Fixed.test t.sz t.book r d t h) ∨
     ∀ x < 2 ^ roundL r, agr (roundL r) d (t.val.leaf r) x → ¬agr (roundL r) (d+1) (t.val.leaf r) x →
       K (r+1) (child r (View.owner U t r) x)
+
 def fullAt (U : Nat) (t : Aim) (S : Set Selection) :=
   (∀ r < 14, level U t S (View.known U S) r) ∧ View.coveredLast U S t
+
 def directAt (U : Nat) (t : Aim) (S : Set Selection) :=
   (∀ r < 14, level U t S (View.opened U S) r ∧
     (View.opened U S r (View.owner U t r) ∨ View.opened U S (r+1) (View.owner U t (r+1)))) ∧ View.coveredLast U S t
+
 /-! ### Both ends of the chain -/
+
 theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Selection} (h : fullAt U t (Set.range H)) : St U t 0 0 0 H := by
   refine ⟨fun r hr d hd => .inr ?_, fun d hd => ?_⟩
   · rcases h.1 r hr d hd with ⟨_, ⟨i, rfl⟩, h1, h2⟩ | h1
@@ -1148,6 +1230,7 @@ theorem St.of_covered {U : Nat} (ht : Zt t) {H : ι → Selection} (h : fullAt U
       rwa [child0 _ _ hx] at this
   · obtain ⟨_, ⟨i, rfl⟩, h1, h2⟩ := h.2 d hd
     exact ⟨i, by rw [h1, ht.owner _ _ (by omega)], h2⟩
+
 theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Selection} (h : SD U t 13 H) : directAt U t (Set.range H) := by
   have o1 : View.opened U (Set.range H) 1 0 := by
     rcases h.1.1 1 (by omega) 0 (by rw [roundL_lo (by omega)]; omega) with h1 | ⟨i, h1, -⟩ | ⟨h1, -⟩
@@ -1188,16 +1271,23 @@ theorem SD.direct {U : Nat} (ht : Zt t) {H : ι → Selection} (h : SD U t 13 H)
     · exact h.2 r (by omega) (by omega)
   · obtain ⟨i, h1, h2⟩ := h.1.2 d hd
     exact ⟨_, ⟨i, rfl⟩, by rw [h1, ht.owner _ _ (by omega)], h2⟩
+
 end ShrincsGolfCandidate.CodeW.Fire
+
 /-! # Firewall: the whole chain (`CodeWFireChain.lean`, copy of `S2795/FireChain.lean`)
 
 The shifts in this section isolate the two step inequalities used in the paired recurrence. -/
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
 open scoped Classical
+
 variable {ι : Type*} {j : Nat} {t : Selection}
+
 /-! ### Translation -/
+
 theorem at_act (s : Selection) {S : Set Selection} {K K' : Nat → Nat → Prop} {r : Nat} (hr : r < 14) (hK : ∀ o, K (r + 1) o → K' (r + 1) (View.owner (2 ^ j) s (r + 1) ^^^ o))
     (h : View.coveredAt (2 ^ j) S K t r) : View.coveredAt (2 ^ j) (act s '' S) K' (act s t) r := by
   intro d hd
@@ -1207,22 +1297,30 @@ theorem at_act (s : Selection) {S : Set Selection} {K K' : Nat → Nat → Prop}
     rw [owner_act _ _ _ (by omega), child_act s (by omega) _ x hx]
     rw [leaf_act, ← xor_self_cancel (s.leaf r) x, agr_xor] at a b
     exact hK _ (h _ (Nat.xor_lt_two_pow (leaf_lt s r) hx) a b)
+
 theorem covered_act (s : Selection) {S : Set Selection} (h : View.covered (2 ^ j) S t) : View.covered (2 ^ j) (act s '' S) (act s t) :=
   ⟨fun r hr => at_act s hr (fun _ => known_act s (by omega)) (h.1 r hr), last_act s h.2⟩
+
 theorem coveredD_act (s : Selection) {S : Set Selection} (h : View.coveredD (2 ^ j) S t) : View.coveredD (2 ^ j) (act s '' S) (act s t) :=
   ⟨fun r hr => ⟨at_act s hr (fun _ => opened_act s (by omega)) (h.1 r hr).1, by
     rw [owner_act _ _ _ (by omega), owner_act _ _ _ (by omega)]; exact (h.1 r hr).2.imp (opened_act s (by omega)) (opened_act s (by omega))⟩, last_act s h.2⟩
+
 theorem zt_self (t : Selection) : Zt (act t t) := ⟨Fin.ext (Nat.xor_self _), fun r => by rw [act_l]; exact Fin.ext (Nat.xor_self _)⟩
+
 theorem pb_shift {q : Nat} (s : Selection) (P : (Fin q → Selection) → Prop) : pb (fun H => P fun i => act s (H i)) ≤ pb P := by
   refine div_le_div_of_nonneg_right ?_ (by positivity)
   unfold cnt
   refine Nat.cast_le.mpr (card_le_card_of_injOn (fun H i => act s (H i)) (fun H hH => ?_) fun H _ H' _ h => ?_)
   · exact mem_coe.mpr (mem_filter.mpr ⟨mem_univ _, (mem_filter.mp (mem_coe.mp hH)).2⟩)
   · exact funext fun i => act_inj s (congrFun h i)
+
 theorem range_act {q : Nat} (s : Selection) (H : Fin q → Selection) : (Set.range fun i => act s (H i)) = act s '' Set.range H := by
   rw [← Set.range_comp]; rfl
+
 variable {t : Aim}
+
 /-! ### Adding up the steps -/
+
 /-- A sibling number that no level asks for. -/
 theorem St.skip {U c e0 e1 : Nat} {H : ι → Selection} (hc : c % 16 = 0 ∨ (32 ≤ c ∧ 8 ≤ c % 16)) (h : St U t c e0 e1 H) : St U t (c + 1) e0 e1 H := by
   refine ⟨fun r hr d hd => ?_, h.2⟩
@@ -1238,25 +1336,31 @@ theorem St.skip {U c e0 e1 : Nat} {H : ι → Selection} (hc : c % 16 = 0 ∨ (3
     by_cases hp : pr c r x
     · rw [if_pos hp] at h3; rw [if_pos (e.mp hp)]; exact h3
     · rw [if_neg hp] at h3; rw [if_neg fun x => hp (e.mpr x)]; exact h3
+
 theorem add_up {A : Nat → ℚ} {c : ℚ} : ∀ n, (∀ i < n, A i ≤ A (i + 1) + c) → A 0 ≤ A n + n * c
   | 0, _ => by simp
   | n + 1, h => by
       have h1 := add_up n fun i hi => h i (by omega)
       have h2 := h n (by omega)
       push_cast; linarith
+
 /-- Bounds on the products of prices at load `q`. -/
 structure Pr (q : Nat) (b0 b1 b2 b : ℚ) : Prop where
   h0 : ∀ n : Fin 12 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 32 8 (n y) ≤ b0
   h1 : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true false 64 8 (n y) ≤ b1
   h2 : ∀ y0, ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price (decide (y ≠ y0)) true 64 8 (n y) ≤ b2
   h : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true true 64 8 (n y) ≤ b
+
 def c0 (j q : Nat) (b0 b1 : ℚ) : ℚ := 15 * (455 * b0 * 512) + priceT j q 8 + priceT j q 4 + 14 * (b1 * 512) + q.descFactorial 7 / 512 ^ 7 * 1024
 def cB (b2 : ℚ) : ℚ := 14 * (8 * b2 * (512 * 16 * 128))
 def c2 (q : Nat) (b : ℚ) : ℚ := 77 * (b * 512) + 11 * (q.descFactorial 14 / 512 ^ 14 * (512 * (8 * 8 * (128 * 128))))
+
 theorem priceT_nonneg (j q b : Nat) : 0 ≤ priceT j q b := by unfold priceT; split_ifs <;> positivity
+
 theorem Pr.pos {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ b0 ∧ 0 ≤ b1 ∧ 0 ≤ b2 ∧ 0 ≤ b :=
   ⟨(prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (P.h0 (fun _ => 0) (by simp)), (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (P.h1 (fun _ => 0) (by simp)),
     (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (P.h2 0 (fun _ => 0) (by simp)), (prod_nonneg fun _ _ => price_nonneg _ _ _ _ _).trans (P.h (fun _ => 0) (by simp))⟩
+
 theorem c0_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) (j : Nat) : 0 ≤ c0 j q b0 b1 := by
   have := P.pos.1; have := P.pos.2.1; have := priceT_nonneg j q 8; have := priceT_nonneg j q 4
   unfold c0; positivity
@@ -1264,6 +1368,7 @@ theorem cB_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ cB 
   have := P.pos.2.2.1; unfold cB; positivity
 theorem c2_nonneg {q : Nat} {b0 b1 b2 b : ℚ} (P : Pr q b0 b1 b2 b) : 0 ≤ c2 q b := by
   have := P.pos.2.2.2; unfold c2; positivity
+
 /-- **Rounds 0 and 1.** -/
 theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Selection => St (2 ^ j) t 0 0 0 H) ≤ pb (fun H : Fin q → Selection => St (2 ^ j) t 32 2 1 H) +
@@ -1296,6 +1401,7 @@ theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht
   simp only [Nat.reduceAdd, Nat.add_zero, Nat.cast_ofNat] at s1 s2 s3 s5 s7
   unfold c0 cB
   linarith
+
 /-- **Rounds 2 to 13.** -/
 theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr q b0 b1 b2 b) :
     pb (fun H : Fin q → Selection => St (2 ^ j) t 32 2 1 H) ≤ pb (fun H : Fin q → Selection => SD (2 ^ j) t 13 H) +
@@ -1325,50 +1431,66 @@ theorem late_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (ht : Zt t) (P : Pr 
   simp only [Nat.reduceAdd, Nat.reduceMul, Nat.add_zero, Nat.cast_ofNat] at s1 s3
   unfold c2
   linarith
+
 /-! ### Means over targets -/
+
 /-- Share of targets covered, but not directly. -/
 noncomputable def gap (U : Nat) (S : Set Selection) : ℚ := umean Selection fun t => if View.covered U S t ∧ ¬ View.coveredD U S t then 1 else 0
+
 theorem pb_eq {q : Nat} (P : (Fin q → Selection) → Prop) : pb P = umean (Fin q → Selection) fun H => if P H then 1 else 0 := by
   unfold pb cnt umean
   rw [sum_boole, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
+
 theorem umean_comm {A B : Type*} [Fintype A] [Fintype B] (f : A → B → ℚ) : (umean A fun a => umean B (f a)) = umean B fun b => umean A fun a => f a b := by
   unfold umean
   rw [← sum_div, ← sum_div, sum_comm, div_div, div_div, mul_comm]
+
 end ShrincsGolfCandidate.CodeW.Fire
+
 /-! # Firewall: numbers (`CodeWFireNum.lean`, copy of `S2795/FireNum.lean`)
 
 Only the four product bounds are needed by the joint recurrence. -/
+
 namespace ShrincsGolfCandidate.CodeW.Fire
+
 open ShrincsGolfCandidate.CodeW.Paired (Selection fields leaf_def digit_fix fresh fresh_eq fresh_l fresh_w fresh_u)
 open Finset
+
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
+
 def rt (q i : Nat) : Nat := Sheet.at2 rowT q i
 def rho (r : Nat) : ℚ := (r : ℚ) / 1024
 def alp (a : Nat) : ℚ := (a : ℚ) / 2 ^ 60
+
 def b0 (q : Nat) : ℚ := alp (rt q 1) ^ 12 * rho (rt q 0) ^ q
 def b1 (q : Nat) : ℚ := alp (rt q 3) ^ 8 * rho (rt q 2) ^ q
 def b (q : Nat) : ℚ := alp (rt q 5) ^ 8 * rho (rt q 4) ^ q
 def b2 (q : Nat) : ℚ := alp (rt q 8) * alp (rt q 7) ^ 7 * rho (rt q 6) ^ q
+
 /-- `x / y ≤ a * rho^n` in natural numbers. -/
 def tanN (x y a r n : Nat) : Bool := Nat.ble (x * (2 ^ 60 * 1024 ^ n)) (a * r ^ n * y)
 def c5 (n : Nat) : Nat := n.descFactorial 5 / 120
 def okP (q : Nat) : Bool := (Nat.ble 1024 (rt q 0) && Nat.ble 1024 (rt q 2) && Nat.ble 1024 (rt q 4) && Nat.ble 1024 (rt q 6)) && (List.range (q + 1)).all fun n =>
   tanN n 32 (rt q 1) (rt q 0) n && tanN n 64 (rt q 3) (rt q 2) n && tanN (n * 32768 + 64 * c5 n) 2097152 (rt q 5) (rt q 4) n &&
     tanN (n * 32768 + 64 * c5 n) 2097152 (rt q 7) (rt q 6) n && tanN (c5 n) 32768 (rt q 8) (rt q 6) n
+
 theorem okP_all : (List.range 104).all okP = true := by decide +kernel
+
 theorem tanN_le {x y a r n : Nat} (hy : 0 < y) (h : tanN x y a r n = true) : (x : ℚ) / y ≤ alp a * rho r ^ n := by
   have h1 : ((x * (2 ^ 60 * 1024 ^ n) : Nat) : ℚ) ≤ (a * r ^ n * y : Nat) := by exact_mod_cast Nat.le_of_ble_eq_true h
   have hy' : (0 : ℚ) < y := by exact_mod_cast hy
   unfold alp rho
   rw [div_pow, div_mul_div_comm, div_le_div_iff₀ hy' (by positivity)]
   push_cast at h1; exact h1
+
 theorem c5_eq (n : Nat) : n.choose 5 = c5 n := Nat.choose_eq_descFactorial_div_factorial n 5
 theorem price_tt (n : Nat) : price true true 64 8 n = ((n * 32768 + 64 * c5 n : Nat) : ℚ) / (2097152 : Nat) := by
   unfold price; rw [c5_eq]; push_cast; simp only [if_true]; ring
 theorem price_ft (n : Nat) : price false true 64 8 n = (c5 n : ℚ) / (32768 : Nat) := by
   unfold price; rw [c5_eq]; simp; norm_num
 theorem price_tf (d n : Nat) : price true false d 8 n = (n : ℚ) / d := by unfold price; simp
+
 theorem prOk {q : Nat} (hq : q < 104) : Pr q (b0 q) (b1 q) (b2 q) (b q) := by
   have h := List.all_eq_true.mp okP_all q (List.mem_range.mpr hq)
   unfold okP at h
@@ -1396,4 +1518,5 @@ theorem prOk {q : Nat} (hq : q < 104) : Pr q (b0 q) (b1 q) (b2 q) (b q) := by
   · refine (tan_le (fun _ => price true true 64 8) (fun _ => alp (rt q 5)) (rho (rt q 4)) (rr _ r2) (fun _ => al _) (fun _ => pn _ _ _ _) (fun _ m hm => ?_) n hn).trans (le_of_eq ?_)
     · rw [price_tt]; exact tanN_le (by decide) (h m (by omega)).1.1.2
     · rw [prod_const, card_univ, Fintype.card_fin]; rfl
+
 end ShrincsGolfCandidate.CodeW.Fire

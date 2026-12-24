@@ -93,6 +93,7 @@ theorem t3b_rd {q : ℕ} (f : ℕ → ℕ → ℕ → ℕ) {a b h : ℕ} (hq : a
   rw [rd3_eq, rw3, t3b, get_tab _ _ e]
   nrm
   rw [get_tab _ _ (by omega), get_tab _ _ (by omega)]
+
 /-! ### Means -/
 theorem pv_nest (B k n : ℕ) (k0 : 0 < k) (f : ℕ → ℕ → ℕ) : pv (B ^ k) n (fun j => pv B k (f j)) = pv B (k * n) fun i => f (i / k) (i % k) := by
   induction n with

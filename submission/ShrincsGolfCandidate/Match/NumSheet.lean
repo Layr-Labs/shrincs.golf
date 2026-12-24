@@ -15,6 +15,7 @@ open ShrincsGolf
 open ShrincsGolfCandidate.S2795.Sheet (slot)
 /-- Tape length of the digest game: lifetime and early cap of the salt of `SkelParams`. -/
 def LD : Nat := ShrincsGolfCandidate.S2795.LIFETIME + ShrincsGolfCandidate.S2769.EARLY_CAPM
+
 /-! ### Trees and codes -/
 /-- `Pos.tree_full`; matched siblings also need whole pairs of leaves below every nonce node. -/
 theorem tree_full : ∀ l < 4, deep l % 2 = 0 ∧ deep l / 2 + (N l - deep l) = 2 ^ (ht l - 1) ∧ N l % 4 = 0 := by decide +kernel
@@ -30,6 +31,7 @@ def KH : Nat := 2^24 / A
 theorem carries : ∀ l < 4, 0 < CT l * NX l ∧ CT l * NX l ≤ A * 2^120 ∧ A * 2^120 < (CT l + 1) * NX l ∧ KH * CT l * NX l < 2^144 - 1 := by decide +kernel
 /-- `Sheet.skips`, `BudFLeaf:79` -/
 theorem skips : ∀ l < 4, (NX l - NS l) * 10^7 ≤ q l * NX l ∧ NS l ≤ NX l := by decide +kernel
+
 /-! ### Digest -/
 def Z1 : Nat := 5 * deep 1 + 6 * (N 1 - deep 1)
 def Z3 : Nat := 5 * deep 3 + 6 * (N 3 - deep 3)
@@ -50,8 +52,10 @@ theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+70 ∧ RAW + W
   npos 0 * slot 0 + npos 1 * slot 1 + npos 2 * slot 2 = Z := by decide +kernel
 /-- `BudVDigest.acc_nat`, `Security.sheet_acc` -/
 theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^70 * 255^13) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
+
 theorem packing : Q1 = 204739 ∧ Q2 = 131 ∧ Q3 = 67093 ∧ Q2 * K_MSG = 16177059 ∧
     acc ≤ 1 / 2^16 ∧ 46563389 ≤ 2^26 := by decide +kernel
+
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
 theorem carried : (A / 5) * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, ShrincsGolfCandidate.S2769.LEAF_RADIX l ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
@@ -68,6 +72,7 @@ theorem divisors : ∀ i < 7, (moduli.getD i []).length = (mb.getD i []).length 
       oddAt i d ∣ A ∧ (moduli.getD i []).getD d 1 ∣ A * 2^120 := by
   intro i hi
   interval_cases i <;> decide +kernel
+
 def oddProd (i : Nat) := ((List.range 10).map (oddAt i)).prod
 def pathHigh : Nat := A^36 / (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd 4)
 def small : Nat := H1 * A^132 * pathHigh * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
@@ -80,6 +85,7 @@ theorem route_size : ∀ s < 3, out (4+s) = out 4 + 5*s ∧
 theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
   (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = 0) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length = ht i) ∧
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
+
 /-! ### Calls of verify and keygen -/
 def verifyCalls : Nat := 1 + 528 + 4 + (9+10+9+9) + (V 0+V 1+V 2+V 3) + 4 + 3
 /-- **Verify calls** -/
@@ -89,6 +95,7 @@ def tree (l : Nat) : Nat := N l * (L l * (w l - 1) - cut l) + nCalls l
 def keygen : Nat := tree 3 + 3
 theorem tree_blocks : tree 0 = 569344 + 147 ∧ tree 1 = 914624 + 315 ∧
     tree 2 = 569344 + 141 ∧ keygen = 380688 + 166 + 3 := by decide +kernel
+
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
 def PF : Nat := A * 2^121 - PSUB
@@ -101,6 +108,7 @@ theorem charges : (2:ℚ)*(1/(A*2^121) + 1/2^185) ≤ c ∧ (1:ℚ)/PF + 1/(A*2^
 /-- **Matched siblings**: the charge `(1 + LMAX^2/M)/M` of `matched_law` in `Match/Law.lean`, with `M = A * 2^120`. -/
 theorem matched_charge : (∀ i < 7, ∀ d < 10, (ls.getD i []).getD d 0 ≤ LMAX) ∧
   (1:ℚ)/(A*2^120) * (1 + LMAX^2/(A*2^120)) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c := by decide +kernel
+
 /-! ### Chain starts (`RedBias`) -/
 def groups : Nat := 2^28 + 2^18 + 2^9 + 1
 theorem bias : PF < A * 2^121 ∧ 264 < PF ∧
@@ -108,6 +116,7 @@ theorem bias : PF < A * 2^121 ∧ 264 < PF ∧
   refine ⟨by decide +kernel, by decide +kernel, ?_, by decide +kernel⟩
   intro l hl
   interval_cases l <;> decide +kernel
+
 /-! ### Failed leaves (`TailNum`, `Tail`) -/
 def nLeaf : Nat → Nat | 0 => N 3 * N 2 * N 1 * N 0 | 1 => N 3 * N 2 * N 1 | 2 => N 3 * N 2 | _ => N 3
 def pL (l : Nat) : ℚ := 1/2^B l + (q l / 10^7)^14
@@ -124,6 +133,7 @@ def Zw : Nat := Z - (bw 0*(fw 0-1) + bw 1*(fw 1-1) + bw 2*(fw 2-1) + bw 3*(fw 3-
 /-- `Sheet.tails`, `Tail.loss_strong`, `Tail.loss_weak`, `CenStrong.Zw_le` -/
 theorem tails : 2/2^164 + 2/2^28 + 2/2^33 + 27/32/2^25 ≤ (1/2^24 : ℚ) ∧ 3*(2/2^164) + 1/2^161 ≤ (1/2^160 : ℚ) ∧ 36 < Zw ∧ Zw ≤ Zm ∧ Zm ≤ Z ∧
   Zm + (bw 0*(fs 0-1) + bw 1*(fs 1-1) + bw 2*(fs 2-1) + bw 3*(fs 3-1)) ≤ Z ∧ Zw + (bw 0*(fw 0-1) + bw 1*(fw 1-1) + bw 2*(fw 2-1) + bw 3*(fw 3-1)) ≤ Z := by decide +kernel
+
 /-! ### Completeness -/
 /-- `Sheet.fresh`, `BudFPat.Z_pF` -/
 theorem fresh : ∀ l < 4, (NS l^14 + (NX l - NS l)^14 * 2^B l) * Z ≤ wt l * (2^B l * NS l^14) ∧ (Z : ℚ) * pL l ≤ wt l := by decide +kernel

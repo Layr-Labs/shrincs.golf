@@ -5,26 +5,34 @@ import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
 import ShrincsGolfCandidate.Match.J4Cert
 set_option debug.skipKernelTC true
+
 /-! Sample the coin tape before the detached stride run. The physical replay
 uses the same fixed signer and verifier as the adaptive interaction. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Scheme S2769.Red
 open Bgs4.Ext2899
 open S2795.Security.Proj (Tape coinOf coinLaw TS TS_absorb coinOf_update fixed_hash)
 open S2795.Transfer
+
 abbrev FSpec : OracleSpec ((ℕ ⊕ Query) ⊕ Message) := World + SigningSpec Sizes69
+
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab)
+
 /-- `detCall` on the hash `H`. -/
 noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
   match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
   | none => (H q, st.record (wordsOf w.vals w.sr raw) q (H q))
+
 noncomputable abbrev runV (H : Hash) (tp : Tape) {α : Type} (p : OracleComp FSpec α) :=
   J4.runFixed openAns w raw H (signV w pm raw H) tp p
 end
+
 /-! ### Coins -/
+
 /-- Number of coins, and of sides of a coin, that a program can use. -/
 noncomputable def cb {α : Type} : OracleComp FSpec α → ℕ :=
   OracleComp.construct (fun _ => 0) fun q _ next =>
@@ -32,6 +40,7 @@ noncomputable def cb {α : Type} : OracleComp FSpec α → ℕ :=
     | .inl (.inl n), next => max (n + 1) (1 + Finset.univ.sup fun x : Fin (n + 1) => next x)
     | .inl (.inr _), next => Finset.univ.sup fun x : BitVec 256 => next x
     | .inr _, next => Finset.univ.sup fun x : Option (Bytes Sizes69.signature) => next x
+
 theorem cb_coin {α : Type} (n : ℕ) (k : FSpec.Range (.inl (.inl n)) → OracleComp FSpec α) :
     cb ((liftM (OracleSpec.query (spec := FSpec) (.inl (.inl n))) : OracleComp FSpec _) >>= k) =
       max (n + 1) (1 + Finset.univ.sup fun x : Fin (n + 1) => cb (k x)) := by simp [cb]
@@ -40,8 +49,10 @@ theorem cb_hash {α : Type} (q : Query) (k : FSpec.Range (.inl (.inr q)) → Ora
 theorem cb_sign {α : Type} (m : Message) (k : FSpec.Range (.inr m) → OracleComp FSpec α) :
     cb ((liftM (OracleSpec.query (spec := FSpec) (.inr m)) : OracleComp FSpec _) >>= k) =
       Finset.univ.sup fun x : Option (Bytes Sizes69.signature) => cb (k x) := by simp [cb]
+
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash)
+
 /-- Used coins do not matter. -/
 theorem runV_congr {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt) (tp tp' : Tape), (∀ j n, i ≤ j → tp (j, n) = tp' (j, n)) →
     runV w pm raw H tp p i rem srem st = runV w pm raw H tp' p i rem srem st := by
@@ -61,11 +72,13 @@ theorem runV_congr {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ
       | succ rem => cases srem with
         | zero => rfl
         | succ srem => exact ih _ i rem srem _ tp tp' h
+
 theorem fixed_detCall (st : DetSt) (q : Query) : simulateQ (fixed H) (detCall w raw st q) = pure (callT w raw H st q) := by
   unfold detCall callT
   cases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => rfl
   | none => dsimp only; rw [fixed_hash, simulateQ_pure]
+
 /-- **The detached run draws its coins first.** -/
 theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt), i + cb p ≤ K →
     𝒮[simulateQ (fixed H) (detRun w pm raw p rem srem st) >>= fun o => pure o.2] = 𝒮[TS K >>= fun tp => pure (runV w pm raw H tp p i rem srem st)] := by
@@ -111,9 +124,12 @@ theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem
           rw [detRun_sign, simulateQ_bind, fixed_detSign, pure_bind]
           exact ih _ i rem srem _ (hk _)
 end
+
 /-! ### The detached game -/
+
 /-- The forger with the verifier after it, for the key `w`. -/
 noncomputable abbrev prog (adv : Adversary Sizes69) (w : Plant) : OracleComp FSpec Unit := withVerify adv w.pk
+
 /-- The same coin tape length can be used for every planted key. -/
 theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ)
     (adv : Adversary Sizes69) (H : Hash) {K : ℕ} (hk : cb (prog adv w) ≤ K) :
@@ -123,4 +139,5 @@ theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ)
   unfold detGame
   rw [simulateQ_map, map_eq_bind_pure_comp]
   rfl
+
 end ShrincsGolfCandidate.S2769.Red.PkJ

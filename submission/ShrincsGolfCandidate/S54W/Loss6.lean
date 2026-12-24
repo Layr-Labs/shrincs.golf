@@ -6,7 +6,9 @@ set_option maxHeartbeats 1500000
 namespace Pair54.Loss
 open ShrincsGolfCandidate.CodeW
 noncomputable section
+
 def weight (t x : ℚ) : ℚ := if x ≤ t then 1 else t/x
+
 theorem clip_id {t x : ℚ} (ht : 0 ≤ t) :
     (0 ≤ weight t x ∧ weight t x ≤ 1) ∧ weight t x * x = min x t := by
   unfold weight
@@ -17,7 +19,10 @@ theorem clip_id {t x : ℚ} (ht : 0 ≤ t) :
     have hx := lt_of_le_of_lt ht htx
     exact ⟨⟨div_nonneg ht hx.le, (div_le_one hx).2 htx.le⟩,
       (div_mul_cancel₀ _ hx.ne').trans (min_eq_right htx.le).symm⟩
+
 def gap (t x y : ℚ) := x*y - min x t * min y t
+
+-- A restricted product z may omit openings on either arm.
 theorem restricted {t x y z : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     (hz : z ≤ x*y) :
     max 0 (z - if 0 < z then t^2 else 0) ≤ gap t x y := by
@@ -30,6 +35,8 @@ theorem restricted {t x y z : ℚ} (ht : 0 ≤ t) (hx : 0 ≤ x) (hy : 0 ≤ y)
     rw [sq]
     exact mul_le_mul (min_le_right x t) (min_le_right y t) (le_min hy ht) ht
   next h => rw [sub_zero]; exact le_trans (le_of_not_gt h) hn
+
+-- One partition cell, with lower product m and upper positive mass p.
 theorem pooled {ι : Type} (s : Finset ι) (w x y z : ι → ℚ) {t m p : ℚ}
     (ht : 0 ≤ t) (hw : ∀ i ∈ s, 0 ≤ w i)
     (hx : ∀ i ∈ s, 0 ≤ x i) (hy : ∀ i ∈ s, 0 ≤ y i)
@@ -48,12 +55,14 @@ theorem pooled {ι : Type} (s : Finset ι) (w x y z : ι → ℚ) {t m p : ℚ}
   by_cases h : 0 < z i
   · simpa only [if_pos h, mul_comm (t^2) (w i)] using step
   · simpa only [if_neg h, mul_zero] using step
+
 variable {U q : Nat} [NeZero U]
 abbrev Draw (q : Nat) := Fin q → Choice
 abbrev Cost (U q : Nat) := Draw q → Pth U → Pth U → ℚ
 def off (f : Cost U q) : ℚ :=
   umean (Draw q) fun H => umean (Pth U) fun p =>
     ∑ r : Pth U, if r = p then 0 else f H p r
+
 omit [NeZero U] in
 theorem off_add (f g : Cost U q) :
     off (fun H p r => f H p r + g H p r) = off f + off g := by
@@ -66,20 +75,24 @@ theorem off_add (f g : Cost U q) :
   intro p
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun r _ => by by_cases h : r = p <;> simp [h]
+
 def X (H : Draw q) (p : Pth U) := pathCov U (Set.range H) p
 def owner2 (p : Pth U) := child 1 (child 0 p.1.val (p.2 0).val) (p.2 1).val
+-- These are supersets of the selected families. No loss on the diagonal enters off.
 def fork (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 then 0 else gap t (X H p) (X H r)
 def early (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 ∧ owner2 p = owner2 r then gap t (X H p) (X H r) else 0
 def late (t : ℚ) : Cost U q := fun H p r =>
   if p.2 13 = r.2 13 ∧ owner2 p ≠ owner2 r then gap t (X H p) (X H r) else 0
+
 def clipped (t : ℚ) : Cost U q := fun H p r => min (X H p) t * min (X H r) t
 theorem decompose (t : ℚ) (H : Draw q) (p r : Pth U) :
     clipped t H p r + fork t H p r + early t H p r + late t H p r =
     X H p * X H r := by
   by_cases h : p.2 13 = r.2 13 <;> by_cases k : owner2 p = owner2 r <;>
     simp [clipped, fork, early, late, gap, h, k]
+
 theorem split_of_losses {t h l raw f a b : ℚ} (ht : 0 ≤ t)
     (mh : umean (Draw q) (fun H => umean (Pth U) fun p => X H p - min (X H p) t) ≤ h)
     (ml : umean (Draw q) (fun H => umean (Pth U) fun p => min (X H p) t ^ 2) ≤ l)

@@ -9,6 +9,7 @@ open PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitPack (pack pack_lt pack_mul pack_sum pack_add)
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth nth_eq nth_map mp mp_eq cond_ble forceL_eq sum_range_map)
 open Finset
+
 /-- All entries below `2 ^ 64`. -/
 noncomputable def bigC (V : List (List (List ℕ))) : Bool := allL (allL (allL fun a => Nat.ble (Nat.succ a) (Nat.pow 2 64))) V
 /-- `V[c][b][h]` increases in `h` and in `b`. -/
@@ -23,8 +24,10 @@ noncomputable def rhsC (q : ℕ) (R pe np : List ℕ) : Bool := allL (fun s => c
 /-- All checks of one round. -/
 noncomputable def m2C (q : ℕ) (R pe np : List ℕ) (Y V : List (List (List ℕ))) : Bool :=
   cond (shpC q Y) (cond (shpC q V) (cond (bigC Y) (cond (bigC V) (cond (monC q Y) (rhsC q R pe np) false) false) false) false) false
+
 theorem nth_dflt {α : Type} (d : α) {l : List α} {i : ℕ} (h : l.length ≤ i) : nth d l i = d := by
   rw [nth_eq, List.getD_eq_getElem?_getD, List.getElem?_eq_none h]; rfl
+
 theorem bigC_ok {V : List (List (List ℕ))} (h : bigC V = true) (a b c : ℕ) : at3 V a b c < 2 ^ 64 := by
   unfold at3
   by_cases h1 : a < V.length
@@ -34,6 +37,7 @@ theorem bigC_ok {V : List (List (List ℕ))} (h : bigC V = true) (a b c : ℕ) :
       · rw [nth_dflt 0 (not_lt.mp h3)]; norm_num
     · rw [nth_dflt [] (not_lt.mp h2)]; norm_num [nth]
   · rw [nth_dflt [] (not_lt.mp h1)]; norm_num [nth]
+
 theorem monC_ok {q : ℕ} {V : List (List (List ℕ))} (h : monC q V = true) (e : ℕ) : YOk q (tabN V e) := by
   have key : ∀ a b h, a + b + h + 1 ≤ q → at3 V (min a 8) (a + b - min a 8) h ≤ at3 V (min a 8) (a + b - min a 8) (h + 1) ∧
       at3 V (min a 8) (a + b - min a 8) h ≤ at3 V (min a 8) (a + b - min a 8 + 1) h := fun a b x hq => by
@@ -46,6 +50,7 @@ theorem monC_ok {q : ℕ} {V : List (List (List ℕ))} (h : monC q V = true) (e 
     rw [show a + (b + 1) - min a 8 = a + b - min a 8 + 1 by omega]
     exact div_le_div_of_nonneg_right (by exact_mod_cast (key a b x hq).2) (by positivity)
   · exact div_le_div_of_nonneg_right (by exact_mod_cast (key a b x hq).1) (by positivity)
+
 theorem mxL_ge : ∀ (l : List ℕ) (i : ℕ), nth 0 l i ≤ mxL l
   | [], i => by rw [nth_dflt 0 (by simp)]; exact Nat.zero_le _
   | a :: l, i => by
@@ -54,11 +59,13 @@ theorem mxL_ge : ∀ (l : List ℕ) (i : ℕ), nth 0 l i ≤ mxL l
     cases i with
     | zero => exact le_max_left _ _
     | succ i => exact (show nth 0 (a :: l) (i + 1) = nth 0 l i by rw [nth_eq, nth_eq]; simp) ▸ (mxL_ge l i).trans (le_max_right _ _)
+
 theorem nth_tk : ∀ (n i : ℕ) (l : List ℕ), i < n → nth 0 (tk n l) i = nth 0 l i
   | 0, _, _, h => absurd h (by omega)
   | n + 1, i, [], _ => rfl
   | n + 1, 0, a :: l, _ => rfl
   | n + 1, i + 1, a :: l, h => nth_tk n i l (by omega)
+
 /-- Slots of the right side. -/
 theorem rhs_ok {q : ℕ} {R pe np : List ℕ} (h : rhsC q R pe np = true) {s : ℕ} {x : ℕ} (hs : s + x ≤ q) : nth 0 np s = topP s 9 ∧
     ∀ i < topP s 9, slot 192 (nth 0 R s * nth 0 pe x) i = slot 192 (nth 0 R s) i * nth 0 pe x := by
@@ -78,6 +85,7 @@ theorem rhs_ok {q : ℕ} {R pe np : List ℕ} (h : rhsC q R pe np = true) {s : �
       _ ≤ _ := d
   conv_lhs => rw [a, pack_mul]
   exact slot_pack (fun j _ => lt j) hi
+
 theorem ubar_eq {q s h : ℕ} (hs : s + h ≤ q) {V : List (List (List ℕ))} {X : ℕ → ℕ → ℕ → ℕ} (hV : Rep q V X) :
     ubar (2 ^ (40 + 3 * (q - s))) (nth [] (wHs q 65536) h) s (ext q (q - s - h) (nth [] (mp (lay q (binL q) V) (List.range (q + 1))) (q - s - h))) =
       rl (s + 1) (vv q X s h) := by
@@ -87,6 +95,7 @@ theorem ubar_eq {q s h : ℕ} (hs : s + h ≤ q) {V : List (List (List ℕ))} {X
   refine rl_congr rfl fun x hx => ?_
   change dt (rl (h + 1) (whN 65536 h)) (rl (q - (q - s - h) - x + 1) fun j => LL X (q - s - h) (min x 8) (x + j - min x 8)) / _ + 1 = _
   rw [dt_rl _ _ _ _ (by omega)]; rfl
+
 /-- **No slot overflows**: slot `i` of the left side is the integer sum. -/
 theorem lhs_slot {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true) {s t : ℕ} (hs : s ≤ q)
     (ht : t ≤ 60) {U W : ℕ → ℕ} (hU : ∀ x ≤ s, U x ≤ 2 ^ 70) (hW : ∀ x ≤ s, W x ≤ 2 ^ 70) {i : ℕ} (hi : i < topP s 9) :
@@ -127,6 +136,7 @@ theorem lhs_slot {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ
   have b3 : (2 : ℕ) ^ t ≤ 2 ^ 60 := Nat.pow_le_pow_right (by norm_num) ht
   calc _ ≤ 29 * (2 ^ 42 * 2 ^ 70) * 2 ^ 60 + 29 * (29 * (2 ^ 42 * 2 ^ 70) * 2 ^ 70) := add_le_add (Nat.mul_le_mul b1 b3) b2
     _ < _ := by norm_num
+
 /-- The value of step M2 is at most the right side of the program. -/
 theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {R pe np : List ℕ} (hc : m2C q R pe np Y V = true) {t eY eV : ℕ} (ht : t ≤ 60) (te : 2 * eY = t + eV)
@@ -158,6 +168,7 @@ theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)
   have gW : ∀ x ≤ s, 2 ^ eV * barK 1 (tabQ V eV) x H (q - s - H) ≤ W x := fun x hx => vv_ge rV eV hs hx
   have g0 : ∀ x ≤ s, 0 ≤ barK 1 (tabQ Y eY) x H (q - s - H) := fun x _ => by
     rw [barK_one]; exact mb_nonneg fun _ _ _ _ => tabN_nn _ _ _ _ _
+  -- the check at `s`, `H`
   have key : 2 ^ t * ∑ x ∈ range (s + 1), slot 192 (nth 0 (nth [] TJ s) x) i * W x +
       ∑ x ∈ range (s + 1), (∑ j ∈ range (s + 1 - x - x), slot 192 (at3 SQ s x j) i * U (x + j)) * U x ≤ slot 192 (nth 0 R s) i * nth 0 pe H := by
     unfold m2R at run
@@ -199,6 +210,7 @@ theorem m2R_val {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)
           rw [show 40 + 2 * eY = 40 + eY + eY by ring, pow_add, pow_add]; ring
       _ ≤ (slot 192 (at3 SQ s x j) i : ℚ) * ((U x : ℚ) * (U (x + j) : ℚ)) := mul_le_mul l uu (by positivity) (by positivity)
       _ = _ := by ring
+
 /-- The right side fits under `E a a' * e2 ^ c * e1 ^ H` (with `E` raised by `2 ^ -20`). -/
 noncomputable def fitC (q g : ℕ) (R pe : List ℕ) (E : List (List ℕ)) (e2 e1 : ℕ) : Bool :=
   cond (allL (fun h => Nat.ble (Nat.mul (nth 0 pe h) (Nat.pow 2 (Nat.mul 16 h))) (Nat.mul (Nat.pow 2 30) (Nat.pow e1 h))) (List.range (Nat.succ q)))
@@ -206,9 +218,11 @@ noncomputable def fitC (q g : ℕ) (R pe : List ℕ) (E : List (List ℕ)) (e2 e
       (Nat.mul (Nat.mod (Nat.div (nth 0 R s) (Nat.pow (Nat.pow 2 192) (pos2 s a a'))) (Nat.pow 2 192)) (Nat.pow 2 (Nat.mul 16 (Nat.sub (Nat.sub s a) a'))))
       (Nat.mul (Nat.mul (nth 0 (nth [] E a) a') 1048577) (Nat.mul (Nat.pow 2 g) (Nat.pow e2 (Nat.sub (Nat.sub s a) a')))))
     (List.range (Nat.succ (Nat.sub s a)))) (List.range (Nat.succ s))) (List.range (Nat.succ q))) false
+
 /-- Bound M2 in the form of the next steps. -/
 noncomputable def m2E (E : List (List ℕ)) (eE e2 e1 : ℕ) (a a' c H : ℕ) : ℚ :=
   ((nth 0 (nth [] E a) a' : ℕ) : ℚ) * 1048577 / 2 ^ (eE + 20) * ((e2 : ℚ) / 2 ^ 16) ^ c * ((e1 : ℚ) / 2 ^ 16) ^ H
+
 theorem fitC_ok {q g : ℕ} {R pe : List ℕ} {E : List (List ℕ)} {e2 e1 : ℕ} (h : fitC q g R pe E e2 e1 = true) {eE eY : ℕ} (ee : 40 + 2 * eY = eE + 20 + g + 30)
     {a a' c H : ℕ} (hs : a + a' + c + H ≤ q) :
     ((slot 192 (nth 0 R (a + a' + c)) (pos2 (a + a' + c) a a') * nth 0 pe H : ℕ) : ℚ) / 2 ^ (40 + 2 * eY) ≤ m2E E eE e2 e1 a a' c H := by
@@ -230,6 +244,7 @@ theorem fitC_ok {q g : ℕ} {R pe : List ℕ} {E : List (List ℕ)} {e2 e1 : ℕ
   refine le_trans (le_of_eq ?_) (this.trans (le_of_eq ?_))
   · ring
   · rw [pow_add _ (eE + 20 + g) 30, pow_add _ (eE + 20) g]; ring
+
 /-- **The kernel program of step M2 is sound.** Open: the laws of the local literals (`TJOK`, `KSOK`, `SQOK`) and the bounds after the round. -/
 theorem m2R_sound {Q q : ℕ} (hQ : q ≤ Q) (hq : q ≤ 28) {TJ : List (List ℕ)} {SQ Y V : List (List (List ℕ))} (hC : SQchk Q TJ SQ = true)
     {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (lJ : TJOK q (tjQ TJ)) (lS : KSOK q KS) (lR : SQOK q KS SQ)

@@ -24,8 +24,11 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.Rod
 set_option debug.skipKernelTC true
+
 /-! # The data section and the initial state of the verifier -/
+
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
@@ -33,48 +36,61 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs
+
 set_option maxRecDepth 8000
+
 /-- Fields of a metadata row in the built image. Field 7 stores the offers of the tree below. -/
 def metaRow (l : Nat) : List Nat :=
   ((roWords.drop (16 * l)).take 16).map BitVec.toNat
 theorem roWords_meta : ∀ l < 4, ∀ i < 16, roWords.getD (16 * l + i) 0 = BitVec.ofNat 64 ((metaRow l).getD i 0) := by decide +kernel
+
 theorem MetaAt.get {s : MachineState} {m : Word} {l i : Nat} (h : MetaAt s m l) (hl : l < 4) (hi : i < 16) :
     s.getMem (m + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 ((metaRow l).getD i 0) := (h i hi).trans (roWords_meta l hl i hi)
+
 theorem RodataAt.meta {s : MachineState} (h : RodataAt s) {l : Nat} (hl : l < 4) : MetaAt s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l := fun i hi => by
   rw [← h (16 * l + i) (by omega), ← BitVec.ofNat_add]
   congr 2; omega
+
 /-- The built-image digest constants and small radices through the guard digit. -/
 theorem roWords_hmsg : (roWords.drop 64).take 8 =
     [0x3fff066ed17a0, 0x3fffb3b071422385, 0x14538a9e6f, 0xfa0eec0efa01,
       0x830a, 0x19c913c4, 0x1a642, 0x7fff6760e284470a].map (BitVec.ofNat 64) := by decide +kernel
 theorem roWords_head : (roWords.drop 72).take 17 =
     [1, 1, 1, 1, 8, 3, 8, 5, 5, 524, 89, 82, 89, 82, 32, 1, 143].map (BitVec.ofNat 64) := by decide +kernel
+
 /-- Row of `RO_SB` for a route: 1 if the leaf of layer 1 is shallow, plus 2 if that of layer 3 is. -/
 def routeRow (p : HTPos) : Nat := shallow 1 p.lf1.val + 2 * shallow 3 p.lf3.val
+
 private def builtSlotRows : List (List Nat) := [
   [8, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
   [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8],
   [8, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8],
   [8, 4, 4, 8, 9, 6, 4, 4, 5, 5, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8, 9, 6, 4, 3, 5, 6, 7, 8, 9, 6, 0, 4, 5, 5, 7, 8]]
+
 theorem roBytes_slots : ∀ a < 2, ∀ b < 2,
     (roBytes.drop (RO_SB - RODATA_LO + 36 * (a + 2 * b))).take 36 =
       (builtSlotRows.getD (a + 2 * b) []).map (BitVec.ofNat 8) := by decide +kernel
+
 theorem r0_len : r0Bytes.length = 256 := by decide +kernel
 theorem r1_len : r1Bytes.length = 256 := by decide +kernel
 theorem r14_len : r14Bytes.length = 256 := by decide +kernel
 theorem mt_len : mtBytes.length = 256 := by decide +kernel
 theorem ro_len : roBytes.length = 1424 := by decide +kernel
 theorem ro_words : ∀ i < 178, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
+
 theorem drop_take_left {a b : List Byte} {k : Nat} (h : k + 8 ≤ a.length) :
     ((a ++ b).drop k).take 8 = (a.drop k).take 8 := by
   rw [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by rw [List.length_drop]; omega)]
+
 theorem drop_take_right {a b : List Byte} {k : Nat} (h : a.length ≤ k) :
     ((a ++ b).drop k).take 8 = (b.drop (k - a.length)).take 8 := by
   have hk : k = a.length + (k - a.length) := by omega
   conv_lhs => rw [hk]
   rw [List.drop_length_add_append]
+
 theorem vfRaw_len : vfRawData.length = 6928 := by
   unfold vfRawData; simp only [List.length_append, List.length_replicate, r0_len, r1_len, r14_len, mt_len, ro_len]
+
 /-- All four weighted FTS lookup tables and `roWords` in memory at their runtime addresses. -/
 def VfTabsAt (s : MachineState) : Prop :=
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
@@ -82,6 +98,7 @@ def VfTabsAt (s : MachineState) : Prop :=
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
   RodataAt s
+
 theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
@@ -90,6 +107,7 @@ theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
+
 theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
   have h0 : RO_R0 = 0xffe4f0 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
@@ -125,32 +143,38 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       drop_take_right (by rw [mt_len]; omega), mt_len,
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
+
 namespace Survive
+
 private def loadedVerify (base : Nat) (data : List Byte) (msg : Message) (pk : PublicKey)
     (sig : Bytes 2753) : MachineState :=
   let d := RodInit.dataSt base data
   let m := d.writeBytesAsWords 48#64 (bytes msg)
   let p := m.writeBytesAsWords 32#64 (bytes pk)
   (p.writeBytesAsWords 80#64 (bytes sig)).setReg .x2 (BitVec.ofNat 64 base)
+
 private theorem fold_image (image : Image) (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     initialState ⟨⟨2753⟩, layout69, fun _ => image⟩ .verify (msg, pk, sig) =
       loadedVerify (dataBase image) image.data msg pk sig := rfl
+
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
-    initialState vfSub .verify (msg, pk, sig) = loadedVerify diskBase verifyDisk msg pk sig :=
+    initialState vfSub .verify (msg, pk, sig) = loadedVerify compactDiskBase verifyCompactDisk msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
-    (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 90944)
+    (congrArg (fun base => loadedVerify base verifyCompactDisk msg pk sig) dataBase_verify)
+
+private theorem loaded_spec (base : Nat) (dlen : Nat) (data : List Byte) (hlen : data.length = dlen)
+    (halign : base % 8 = 0) (hlo : 2833 ≤ base) (hend : base + dlen = MEMORY_BYTES)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
-    let s := loadedVerify diskBase data msg pk sig
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt data diskBase s ∧
-      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 := by
+    let s := loadedVerify base data msg pk sig
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 base ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt data base s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < base → s.getMem a = 0 := by
   unfold loadedVerify
-  set d := RodInit.dataSt diskBase data with hd
+  set d := RodInit.dataSt base data with hd
   set s1 := d.writeBytesAsWords 48#64 (bytes msg) with h1
   set s2 := s1.writeBytesAsWords 32#64 (bytes pk) with h2
   let s3 := s2.writeBytesAsWords 80#64 (bytes sig)
-  let s := s3.setReg .x2 (BitVec.ofNat 64 diskBase)
+  let s := s3.setReg .x2 (BitVec.ofNat 64 base)
   have mem : ∀ a, s.getMem a = s3.getMem a := fun _ => rfl
   have memSig (a : Word) (h : a.toNat < 80 ∨ 2833 ≤ a.toNat) : s3.getMem a = s2.getMem a :=
     RodInit.load_ne s2 80 2753 _ _ (RodInit.len_bytes sig) (by decide) h
@@ -159,7 +183,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 90944)
   have memMsg (a : Word) (h : 80 ≤ a.toNat) : s1.getMem a = d.getMem a :=
     RodInit.load_ne d 48 32 _ _ (RodInit.len_bytes msg) (by decide) (.inr h)
   change s.pc = _ ∧ s.getReg .x2 = _ ∧ PkInMem s pk ∧ MsgInMem s msg ∧
-    readBuffer s 80 2753 = sig ∧ DataAt data diskBase s ∧ _
+    readBuffer s 80 2753 = sig ∧ DataAt data base s ∧ _
   refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩
   · simp only [s, s3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]
     rfl
@@ -171,25 +195,32 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 90944)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 90944 := hlen ▸ hi
-    have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
-      bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
-    have hb : 2833 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
+    have hindex : 8 * i < dlen := hlen ▸ hi
+    have addr : (BitVec.ofNat 64 (base + 8 * i)).toNat = base + 8 * i :=
+      bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hend; omega)
+    have hb : 2833 ≤ (BitVec.ofNat 64 (base + 8 * i)).toNat := by rw [addr]; omega
     rw [mem, memSig _ (.inr hb), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
+    exact RodInit.load_word data i base initialMachine (by rw [hlen]; unfold MEMORY_BYTES at hend; omega) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 90944 _ _ hlen (by decide) hb
-attribute [local irreducible] verifyDisk
-/-- The direct verifier tables and inputs at startup. -/
+    exact RodInit.data_zero base dlen _ _ hlen (by unfold MEMORY_BYTES at hend; omega) hb
+
+attribute [local irreducible] verifyDisk verifyCompactDisk
+
+/-- The compact verifier tables and inputs at startup (`dataBase = 0xfee450`, `72,624 B`). -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2753) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧ DataAt verifyDisk diskBase s ∧
-      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
-  (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 compactDiskBase ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2753 = sig ∧
+      DataAt verifyCompactDisk compactDiskBase s ∧
+      ∀ a : Word, 2833 ≤ a.toNat → a.toNat < compactDiskBase → s.getMem a = 0 :=
+  (verify_fold msg pk sig).symm ▸
+    loaded_spec compactDiskBase 72624 verifyCompactDisk verifyCompactDisk_length
+      (by decide) (by decide) (by decide) msg pk sig
+
 private def entryCode : List (BitVec 32) := [0x0d9010ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
+
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/
 theorem sig_word_low {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
     (i width : Nat) (hw : width ≤ 64) (hi : 64 * i + width ≤ 8 * 2753) :
@@ -210,11 +241,13 @@ theorem sig_word_low {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 
     show (64 * i + k) % 8 = k % 8 by omega, decide_eq_true hb, Bool.true_and]
   congr 1
   omega
+
 /-- Every whole signature word agrees with the corresponding little-endian wire field. -/
 theorem sig_word {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
     (i : Nat) (hi : 8 * i + 8 ≤ 2753) :
     s.getMem (BitVec.ofNat 64 (80 + 8 * i)) = sig.extractLsb' (64 * i) 64 := by
   simpa only [BitVec.extractLsb'_eq_self] using sig_word_low h i 64 (by decide) (by omega)
+
 /-- A field spanning at most three aligned words is the corresponding wire slice. -/
 theorem sig_window {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 2753 = sig)
     (off width : Nat) (hw : off % 64 + width ≤ 192) (hi : off + width ≤ 8 * 2753) :
@@ -242,10 +275,12 @@ theorem sig_window {s : MachineState} {sig : Bytes 2753} (h : readBuffer s 80 27
   rw [if_neg h1, bit 2 _ (by omega) (by omega)]
   congr 1
   omega
+
 private def sectionLayoutValid (layout : List (Nat × Nat)) (i : Nat) : Prop :=
   let offset := ((layout.take i).map Prod.snd).sum
   (layout[i]?.getD (0, 0)).1 = RO_FOLD_ODD + offset ∧
     offset % 8 = 0 ∧ (layout[i]?.getD (0, 0)).2 % 8 = 0
+
 private theorem sectionLayoutValid_data (i : Nat) (hi : i < dataSections.length) :
     sectionLayoutValid (dataSections.map (fun (addr, bytes) => (addr, bytes.length))) i := by
   have n : dataSections.length = 19 := rfl
@@ -256,6 +291,7 @@ private theorem sectionLayoutValid_data (i : Nat) (hi : i < dataSections.length)
     unfold sectionLayoutValid
     decide +kernel
   exact h i hi
+
 /-- Each named section occurs at its declared, word-aligned address. -/
 theorem verifyData_split {addr : Nat} {bs : List Byte} (h : (addr, bs) ∈ dataSections) :
     ∃ before after : List Byte, verifyData = before ++ bs ++ after ∧
@@ -276,6 +312,7 @@ theorem verifyData_split {addr : Nat} {bs : List Byte} (h : (addr, bs) ∈ dataS
     simp [before, List.length_flatMap, List.map_take, List.map_map, Function.comp_def]
   rw [← hlen] at layout
   exact ⟨before, after, hs, layout⟩
+
 /-- A loaded section may be read directly, without reducing the other embedded tables. -/
 theorem RodataAt.section {s : MachineState} {addr : Nat} {bs : List Byte}
     (hro : RodataAt s) (h : (addr, bs) ∈ dataSections) : DataAt bs addr s := by
@@ -290,11 +327,14 @@ theorem RodataAt.section {s : MachineState} {addr : Nat} {bs : List Byte}
   rw [hj, ← Nat.add_assoc, ← ha, hs, List.append_assoc, List.drop_length_add_append,
     Machine.drop_take_left (by omega)] at he
   exact he
+
 private theorem divisorBytes_length : divisorBytes.length = 688 := by decide +kernel
+
 private theorem divisorBytes_word : ∀ i < 43,
     bytesToWordLE ((divisorBytes.drop (16 * (42 - i))).take 8) =
       BitVec.ofNat 64 (suffixDivisors.getD i 0) := by
   decide +kernel
+
 /-- Suffix divisions use the installed table in descending address order. -/
 theorem RodataAt.suffixDivisor {s : MachineState} (h : RodataAt s) (i : Nat) (hi : i < 43) :
     s.getMem (BitVec.ofNat 64 (RODATA_LO - 16 * (i + 1))) =
@@ -306,6 +346,7 @@ theorem RodataAt.suffixDivisor {s : MachineState} (h : RodataAt s) (i : Nat) (hi
   congr 2
   unfold RO_SUFFIX_DIVS RODATA_LO
   omega
+
 /-- The first eleven rows of the cut-one table are the entire short
 table. The head width contributes the last row, after the ten equal widths. -/
 private theorem short54_prefix :
@@ -314,10 +355,12 @@ private theorem short54_prefix :
   change ∃ tail, dpPack 54 10 (53 :: ws) = dpPack 54 10 ws ++ tail
   rw [dpPack]
   exact ⟨_, rfl⟩
+
 private theorem short54_length : (dpBytes 54 0 10).length = 13152 := by
   rw [dpBytes, dpPack_length, List.length_append, List.length_replicate,
     List.length_replicate]
   decide
+
 private theorem short54_loaded {s : MachineState}
     (h : DataAt (dpBytes 54 1 11) RO_DP_54_CUT1 s) :
     DataAt (dpBytes 54 0 10) RO_DP_54 s := by
@@ -328,21 +371,26 @@ private theorem short54_loaded {s : MachineState}
   have v := h i (by rw [List.length_append]; omega)
   rw [Machine.drop_take_left (by omega)] at v
   exact v
+
 /-- A logical table may use the common rows of the plain width-43
 table. The address of each row is determined by its byte offset. -/
 def dpPage (base off : Nat) : Nat :=
   if off < 7640 ∧ base = RO_DP_43_CUT2 then RO_DP_43 else base
+
 def dpSlide (base : Nat) : Nat := if base = RO_DP_43_CUT2 then 4880 else 0
+
 def DpStored (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
   ∀ i, 8 * i < data.length →
     s.getMem (BitVec.ofNat 64 (dpPage base (8 * i) + 8 * i)) =
       bytesToWordLE ((data.drop (8 * i)).take 8)
+
 private theorem plainStored {data : List Byte} {base : Nat} {s : MachineState}
     (ne : base ≠ RO_DP_43_CUT2) (h : DataAt data base s) :
     DpStored data base s := by
   intro i hi
   rw [dpPage, if_neg (fun t => ne t.2)]
   exact h i hi
+
 private theorem shared43_parts :
     ∃ prefixBytes a b : List Byte, prefixBytes.length = 7640 ∧
       dpBytes 43 0 11 = prefixBytes ++ a ∧ dpBytes 43 2 11 = prefixBytes ++ b := by
@@ -364,11 +412,12 @@ private theorem shared43_parts :
     rw [dpPack, dpPack, List.append_assoc]
     exact ⟨_, rfl⟩
   obtain ⟨a, ha⟩ := ha'
-  obtain ⟨b, hb⟩ := hb'
+  obtain ⟨b, hb⟩ := hb' 
   refine ⟨pre, a, b, ?_, ha, hb⟩
   rw [show pre = dpPack 43 9 ws from rfl, dpPack_length,
     show ws = List.replicate 9 (43 : Nat) from rfl, List.length_replicate]
   decide
+
 private theorem shared43_loaded {s : MachineState}
     (h : DataAt (dpBytes 43 0 11) RO_DP_43 s)
     (ht : DataAt ((dpBytes 43 2 11).drop 7640) RO_DP_43_TAIL s) :
@@ -392,6 +441,7 @@ private theorem shared43_loaded {s : MachineState}
       show RO_DP_43_CUT2 + 8 * i = RO_DP_43_TAIL + 8 * (i - 955) by
         unfold RO_DP_43_CUT2 RO_DP_43_TAIL; omega]
     exact v
+
 /-- The four precomputed DP tables are already in memory at verifier entry. -/
 theorem RodataAt.dpTables {s : MachineState} (h : RodataAt s) :
     DpStored (dpBytes 43 0 11) RO_DP_43 s ∧
@@ -406,39 +456,51 @@ theorem RodataAt.dpTables {s : MachineState} (h : RodataAt s) :
     exact ⟨plainStored (by decide) h43,
       shared43_loaded h43 (h.section (List.mem_of_getElem? (l := dataSections) (i := 3) rfl)),
       plainStored (by decide) (short54_loaded h54), plainStored (by decide) h54⟩
+
 /-- The verifier and signer use these bases for the eleven-digit left half and the right half. -/
 def wotsLeftBase (l : Fin 4) : Nat :=
   match l.val with
   | 0 | 2 => RO_DP_54_CUT1
   | 1 => RO_DP_43_CUT2
   | _ => RO_DP_43
+
 def wotsRightBase (l : Fin 4) : Nat :=
   if l.val % 2 = 0 then RO_DP_54 else RO_DP_43
+
 def wotsMetaAddress (l : Fin 4) : Word := BitVec.ofNat 64 (RO_META + 128 * l.val)
+
 /-- The low word addresses the last row. The high word supplies the
 extra subtraction needed after the first left digit. -/
 def packedLeft (l : Fin 4) :=
   wotsLeftBase l + 8 * dpStart (htW l.val) (11-htCut l.val) 11 + 2^32 * dpSlide (wotsLeftBase l)
+
 def packedRight (l : Fin 4) :=
   let start := wotsRightBase l + 8 * dpStart (htW l.val) (htRight l.val) (htRight l.val)
   start + 8 * htV l.val + 2^32 * start + 2^56 * (htW l.val-1)
+
 structure WotsMetaAt (s : MachineState) (m : Word) (l : Fin 4) : Prop where
   length : s.getMem (m + 24#64) = BitVec.ofNat 64 (htL l.val)
   sum : s.getMem (m + 40#64) = BitVec.ofNat 64 (htV l.val)
   leftBase : s.getMem (m + 96#64) = BitVec.ofNat 64 (packedLeft l)
   rightLast : s.getMem (m + 120#64) = BitVec.ofNat 64 (packedRight l)
+
 private def wotsMetaBytes : List Byte := (dataSections.getD 18 (0, [])).2
+
 private theorem wotsMetaBytes_link : (RO_META, wotsMetaBytes) ∈ dataSections := by
   exact List.mem_of_getElem? (l := dataSections) (i := 18) rfl
+
 private theorem wotsMetaBytes_length : wotsMetaBytes.length = 1424 := by decide +kernel
+
 private def wotsMetaWord (l : Fin 4) (j : Nat) : Word :=
   bytesToWordLE ((wotsMetaBytes.drop (8 * (16 * l.val + j))).take 8)
+
 private theorem wotsMetaWords (l : Fin 4) :
     wotsMetaWord l 3 = BitVec.ofNat 64 (htL l.val) ∧
       wotsMetaWord l 5 = BitVec.ofNat 64 (htV l.val) ∧
       wotsMetaWord l 12 = BitVec.ofNat 64 (packedLeft l) ∧
       wotsMetaWord l 15 = BitVec.ofNat 64 (packedRight l) := by
   fin_cases l <;> decide +kernel
+
 theorem RodataAt.wotsMeta {s : MachineState} (h : RodataAt s) (l : Fin 4) :
     WotsMetaAt s (wotsMetaAddress l) l := by
   have hw (j : Nat) (hj : j < 16) :
@@ -451,6 +513,7 @@ theorem RodataAt.wotsMeta {s : MachineState} (h : RodataAt s) (l : Fin 4) :
   obtain ⟨hl, hs, hleft, hright⟩ := wotsMetaWords l
   exact ⟨(hw 3 (by decide)).trans hl, (hw 5 (by decide)).trans hs,
     (hw 12 (by decide)).trans hleft, (hw 15 (by decide)).trans hright⟩
+
 theorem RodataAt.wotsTables {s : MachineState} (h : RodataAt s) (l : Fin 4) :
     DpStored (dpBytes (htW l.val) (htCut l.val) 11) (wotsLeftBase l) s ∧
       DpStored (dpBytes (htW l.val) 0 (htRight l.val)) (wotsRightBase l) s := by
@@ -460,6 +523,9 @@ theorem RodataAt.wotsTables {s : MachineState} (h : RodataAt s) (l : Fin 4) :
   · exact ⟨hcut43, h43⟩
   · exact ⟨hcut54, h54⟩
   · exact ⟨h43, h43⟩
+
 end Survive
+
 export Survive (verify_fold verify_init)
+
 end ShrincsGolfCandidate.S2769.Machine

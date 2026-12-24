@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.UnsentLeak4
 import ShrincsGolfCandidate.Match.SmWeight
 set_option debug.skipKernelTC true
+
 /-! The table-call factors are independent of the signer simulation. -/
 namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -11,6 +12,7 @@ open S2769 S2769.Scheme S2769.Red
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr)
 open scoped ENNReal
+
 namespace J3
 /-- Single-answer output tests in the decoder order of queryBad. -/
 noncomputable def Output (w : Plant) (raw : CtrTab) (q : Query) (y : BitVec 256) : Prop :=
@@ -28,21 +30,27 @@ noncomputable def Output (w : Plant) (raw : CtrTab) (q : Query) (y : BitVec 256)
               w.guardAt a.pos a.owner.val a.d.val a.i.val a.st.val ≠ some a.x ∧
               w.guardAt a.pos a.owner.val a.d.val a.i.val (a.st.val+1) = some (chainNodeOf y)
         | _, _ => False
+
 def outputChecks (w : Plant) (raw : CtrTab) (xs : List Check) := ∃ ch ∈ xs, Output w raw ch.2.2.1 ch.2.2.2
+
 end J3
+
 namespace J4
 open Classical
 local notation "cE" => PkE.circuitCharge
 open Bgs4.Security.WaveD.Kernel (fr_add fr_le_fr)
+
 /-- Charge single-hidden quarters and halves here. Owner roots use the
 half surcharge. Unpublished F tops and two-hidden pairs are paid globally. -/
 noncomputable def nodeGuess (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
   | .fts _ => if c.k < 3 then PkE.nC else 0
   | .ht .. => if c.t.up.isSome ∧ ¬ (pairA w.vals (w.sr c.t) c.t).isSome then 2 ^ 60 * mG else 2 * mG
+
 noncomputable def wordGuess (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=
   if f.l.val = 0 then 0 else
     if ¬ (pairA w.vals (w.sr f.sub) f.sub).isSome then 2 ^ 60 * mG else 2 * mG
+
 /-- Step zero of a polynomial guard pays the excess over nS separately. -/
 noncomputable def baseGuess (w : Plant) (q : Query) : ℝ≥0∞ :=
   match frame q with
@@ -62,22 +70,28 @@ noncomputable def baseGuess (w : Plant) (q : Query) : ℝ≥0∞ :=
           | none => match wotsFrame q with
             | some (f, _, _, _) => wordGuess w f
             | none => if ∃ a : GuardRead, a.q = q then PkE.nC else 0
+
 theorem nS_le_cE : PkE.nS ≤ cE := by
   rw [PkE.cE_eq]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
 theorem dead_mG_le_nS : (2 : ℝ≥0∞) ^ 60 * mG ≤ PkE.nS := by
   refine (mul_le_mul_right Leak.mG_le _).trans ?_
   have e : (2 : ℝ≥0∞) ^ 60 * fr 1 (2 ^ 212) = fr (2 ^ 60) (2 ^ 212) := by
     unfold fr; rw [← mul_div_assoc]; norm_num
   rw [e]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
 theorem two_mG_le_dead : (2 : ℝ≥0∞) * mG ≤ (2 : ℝ≥0∞) ^ 60 * mG :=
   mul_le_mul' (by norm_num) le_rfl
+
 theorem two_mG_le_nS : (2 : ℝ≥0∞) * mG ≤ PkE.nS :=
   two_mG_le_dead.trans dead_mG_le_nS
+
 theorem nP_le_nS : PkE.nP ≤ PkE.nS := by
   unfold PkE.nP PkE.nS
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
 theorem baseGuess_le_nS (w : Plant) (q : Query) : baseGuess w q ≤ PkE.nS := by
   unfold baseGuess
   cases frame q with
@@ -112,29 +126,40 @@ theorem baseGuess_le_nS (w : Plant) (q : Query) : baseGuess w q ≤ PkE.nS := by
               change wordGuess w f ≤ _
               unfold wordGuess; split_ifs; exacts [bot_le, two_mG_le_nS, dead_mG_le_nS]
             | none => dsimp only; split_ifs; exacts [nC_le_nS, bot_le]
+
 theorem baseGuess_ne_top (w : Plant) (q : Query) : baseGuess w q ≠ ⊤ :=
   ne_top_of_le_ne_top nS_ne_top (baseGuess_le_nS w q)
+
 end J4
+
 namespace J8
 open Classical
 open J4 (baseGuess)
 open J3 (outputChecks)
+
 /-- Each folded leaf is a single call. Its output needs no pending credit. -/
 noncomputable def outputWeight (w : Plant) (raw : CtrTab) (xs : List Check) : ℝ≥0∞ :=
   if outputChecks w raw xs then 0 else 1
+
 theorem outputWeight_le_one (w : Plant) (raw : CtrTab) (xs : List Check) : outputWeight w raw xs ≤ 1 := by
   unfold outputWeight; split <;> simp
+
 theorem outputWeight_nil (w : Plant) (raw : CtrTab) : outputWeight w raw [] = 1 := by
   simp [outputWeight,outputChecks]
+
 def outputOrPkChecks (w : Plant) (raw : CtrTab) (xs : List Check) :=
   outputChecks w raw xs ∨ RootHit w xs
+
 noncomputable def outputPkWeight (w : Plant) (raw : CtrTab) (xs : List Check) : ℝ≥0∞ :=
   outputWeight w raw xs * rootWeight w xs
+
 theorem outputPkWeight_le_one (w : Plant) (raw : CtrTab) (xs : List Check) :
     outputPkWeight w raw xs ≤ 1 :=
   (mul_le_mul' (outputWeight_le_one w raw xs) (rootWeight_le_one w xs)).trans (by simp)
+
 theorem outputPkWeight_nil (w : Plant) (raw : CtrTab) : outputPkWeight w raw [] = 1 := by
   rw [outputPkWeight, outputWeight_nil, rootWeight_nil, mul_one]
+
 theorem rootStage_price (w : Plant) (raw : CtrTab) {q : Query} {k : PkChain.ChainQuery}
     (hs : rootStage q = some k) :
     baseGuess w q = 0 ∧ frame q = none ∧ ∀ y, ¬ J3.Output w raw q y := by
@@ -150,6 +175,7 @@ theorem rootStage_price (w : Plant) (raw : CtrTab) {q : Query} {k : PkChain.Chai
       have b : nodeFrame (rootQuery p.1 p.2) = none :=
         S2795.Red.decodeBy_none fun _ hc => node_ne_root hc _ _
       simp [baseGuess, J3.Output, frame_root,b,ht]
+
 theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List PairedVerify.Item)
     (sw : Words) {q : Query} {k : PkChain.ChainQuery} (hs : rootStage q = some k) (y : BitVec 256) :
     outputChecks w raw ((sd, sw, q, y) :: xs) = outputChecks w raw xs ∧
@@ -157,6 +183,7 @@ theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List
   have e : outputChecks w raw ((sd,sw,q,y)::xs) = outputChecks w raw xs := by
     simp [outputChecks, (rootStage_price w raw hs).2.2 y]
   exact ⟨e, by rw [outputWeight,outputWeight,e]⟩
+
 open PkChain in
 theorem outputPkWeight_step_cons (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List PairedVerify.Item)
     (sw : Words) (q : Query) (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞}
@@ -185,11 +212,14 @@ theorem outputPkWeight_step_cons (w : Plant) (raw : CtrTab) (xs : List Check) (s
     rw [(rootStage_price w raw hs).1]
     simpa only [outputPkWeight, rootWeight, outputOrPkChecks, RootHit, chainStateOf, hs,
       decide_eq_true_eq, fun y => (he y).1, fun y => (he y).2] using H
+
 theorem outputOrPkChecks_nil (w : Plant) (raw : CtrTab) : ¬ outputOrPkChecks w raw [] := by
   simp [outputOrPkChecks, J3.outputChecks, RootHit, PkChain.ChainHit, chainStateOf, PkChain.ChainState.init]
+
 open S2769.SaltCore
 open S2795.Red (Within within_bind within_hQuery)
 open S2795.Wire (queryTag_wireHRep)
+
 /- The only open root inputs are the planted pair and the two honest
 repetitions. This is the interface needed from the detached game. -/
 section
@@ -226,6 +256,7 @@ theorem rootHit_of_recorded_chain (w : Plant) (raw : CtrTab) (xs : List Check)
     have tt := PkACD.queryTag_root p.1 p.2
     exact absurd (tt.symm.trans t) (by decide)
   · exact .inr (.inr hm)
+
 end
 end J8
 end ShrincsGolfCandidate

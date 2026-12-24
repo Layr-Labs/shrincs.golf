@@ -17,6 +17,8 @@
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
 -- Modified 2026-12-16. Decode the fold indices and dictionary in place before verifier startup.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- The images use 7340 keygen bytes, 29328 signer bytes and 10320 verifier bytes for a total of 46988.
+-- Earlier image bytes: keygen 7,988, signer 32,732, verifier 16,576, total 57,296. Earlier size comments below document predecessor images.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
@@ -41,6 +43,7 @@
 -- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 -- Both programs use the 136-word NTT generator by @prasincs, PR 978, commit 839555e232ea.
+-- The signer computes its reflected WOTS tables before generating the transform tables.
 -- Modified 2026-12-16 (Yukon, packed data): the key generator's and the signer's data segments are stored packed and unpacked in place by a 32-word stage at startup; base PiHiker PR 984.
 -- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 -- Based on entry 451bbe68 (PR 1071); changed only to fit the checker's time and memory limits.
@@ -48,17 +51,27 @@ import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
 set_option debug.skipKernelTC true
+
 namespace ShrincsGolf.Challenge
+
 open ShrincsGolfCandidate.S2769
+
 def submission : ShrincsGolf.Submission := Machine.Survive.submission69
+
 theorem signature_bytes : submission.sizes.signature = 2753 := rfl
+
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
--- Modified 2026-12-23. Run the existing 136-word NTT table generator (prasincs PR 978, 05e0a812; PiHiker PR 976, cb7fce3f) at signer startup and remove the stored 74,624-byte NTT table (idea from 8a7af343 on matejbester PR 1092 ea9edac5 / kasimir47 PR 1071 451bbe68).
+
+-- Modified 2026-12-23. Wire DP/Fold/Rank boot wave (`DpWaveBoot.lean`) into S=2,753 signer and verifier:
+-- keygen 7,340 B, sign 72,408 B (-46,640 B), verify 82,648 B (-17,724 B), total 162,396 B (-64,364 B).
+-- Credits: ea9edac5, 451bbe68, 8a7af343, 05e0a812, cb7fce3f, 61aa268a.
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 222516 :=
+    (submission.image .verify).byteSize = 162396 :=
   Draft.scheduled_bytes submission rfl
+
 theorem certificate : ShrincsGolf.Certificate submission 550600 :=
   Draft.certificate_of_open ShrincsGolfCandidate.J9.ideal_secure_j9
+
 end ShrincsGolf.Challenge

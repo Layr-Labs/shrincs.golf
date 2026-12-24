@@ -6,14 +6,19 @@ import ShrincsGolfCandidate.Match.Machine.WotsDpWord
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import Mathlib.Data.List.GetD
 set_option debug.skipKernelTC true
+
 /-! # Lane W: `unrank_wots` -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
+
 set_option maxRecDepth 8000
+
 /-- The split that the program finds, and its block. -/
 theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     let x := find (sc (htW l) (11 - htCut l) (htRight l) (htV l)) (htV l + 1) 0 rk
@@ -43,9 +48,12 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
     rw [← e]; exact find_succ _ _ _ _ hs
   simp only [unrankWots, hx]
   rw [hL, digits, hcut]
+
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
+
 def midClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19]
+
 /-- Layer-sensitive bounds. Each digit scan contributes at most its sum, and the split visits at most htV + 1 weights. -/
 theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
@@ -219,4 +227,5 @@ theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s :
     · obtain ⟨j, rfl⟩ : ∃ j, c = 11 + j := ⟨c - 11, by omega⟩
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
+
 end ShrincsGolfCandidate.S2769.Machine.WDp

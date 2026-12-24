@@ -24,18 +24,26 @@ import ShrincsGolfCandidate.Match.Machine.DpInstall
 import ShrincsGolfCandidate.Match.Machine.LzSg
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 set_option debug.skipKernelTC true
+
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive WDp
+
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
+
+
 def entry := 0x2a00406f#32
 def rear := 0xcf1ff06f#32
+
 def embedded := synthCode ++ LzSg.stage
 theorem embedded_length : embedded.length = 173 := by
   rw [embedded,List.length_append,synth_length,LzSg.stage_length]
+
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299
+
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

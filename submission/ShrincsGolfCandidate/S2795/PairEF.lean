@@ -54,6 +54,7 @@ theorem wt_sZ {e l : Lf} {k t v : ℕ} {ke τ ν : ℚ} (hk : ke ≤ k / 1024) (
     · split_ifs <;> first | exact ht | exact absurd h2 ‹_›
   · rw [if_neg fun h => h2 (c1.mp h), if_neg fun h => h2 (Or.inl h), if_neg fun h => h2 (Or.inr h)]; exact hv
 theorem wt_nonneg (e : Lf) {ke τ ν : ℚ} (hk : 0 ≤ ke) (ht : 0 ≤ τ) (hv : 0 ≤ ν) (d : Lf) : 0 ≤ P512S.wt e ke τ ν d := by unfold P512S.wt; split_ifs <;> first | exact zero_le_one | assumption
+
 /-! ### Round 0 -/
 /-- Entries as rationals. -/
 def t3 (A : ℕ) (T : List (List ℕ)) : Tb3 := fun a b x => rd A P64 T a b x / Q40
@@ -83,6 +84,7 @@ theorem tl_of {G : List T4} {C : List (List T4)} (e : Lf) (he : rZ e ≠ 0) (hd 
     (wt_sZ (by norm_num) ht hv) (fun r => pz02 univ l (dx l e) r) fun r => by rw [sZ_0, sZ_e]; exact pz02_le univ l (dx l e) r
   rw [sZ_0, sZ_e, card_univ, Nat.sub_self] at this; exact this
 end
+
 /-! ### Round 1 -/
 /-- Weights of the hits of some leaves as a product. -/
 theorem hs_prod {Z : Type} [Fintype Z] (l : Lf) (r : Z → Lf) (κ : ℚ) : κ ^ hs univ {l} r = ∏ i, if r i = l then κ else 1 := by
@@ -156,6 +158,7 @@ theorem t8_of {G : List T4} {C : List (List T4)} (hG : gTB N1 [6, 7, 7, 4] 0 = G
   split_ifs with c
   · rw [o8_prod, c.1, c.2, one_pow, one_mul]
   · rfl
+
 /-- Weight `κ` at `l + 8` and `m + 8`, `k` at `m`. -/
 def oX (l m : Lf) (κ k : ℚ) (x : Lf) : ℚ := (if x = l + 8 then κ else 1) * (if x = m + 8 then κ else 1) * if x = m then k else 1
 theorem oX_nonneg (l m : Lf) {κ k : ℚ} (h : 0 ≤ κ) (h' : 0 ≤ k) (x : Lf) : 0 ≤ oX l m κ k x := by

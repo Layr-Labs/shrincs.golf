@@ -12,6 +12,7 @@ import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedDetRun
 import ShrincsGolfCandidate.Match.UnsentBind
 set_option debug.skipKernelTC true
+
 /-! Average the fixed-table game comparison after testing the signer
 on all messages. Pay for a failed signer outside the planting bias. -/
 namespace ShrincsGolfCandidate.S2769.Red
@@ -22,9 +23,13 @@ open ShrincsGolfCandidate.S2795.Red (BIAS gameSk count_lift simulateQ_fixed_lift
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
+
 attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
+
 namespace Average
+
 def wins (w : Plant) (raw : CtrTab) (st : DetSt) := J6.strike (w,raw,st)
+
 theorem eval_signsAll (h : Hash) (sk : SecretKey) :
     evalWithAnswerFn h (signsAll sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk msg)).isSome = true := by
   have key : ∀ ms : List Message,
@@ -35,15 +40,18 @@ theorem eval_signsAll (h : Hash) (sk : SecretKey) :
     | nil => simp
     | cons m ms ih => rw [List.foldrM_cons, evalWithAnswerFn_bind, evalWithAnswerFn_map, Bool.and_eq_true, ih, List.forall_mem_cons]
   unfold signsAll; rw [key]; simp
+
 /-- Add the signer test after the real game. -/
 noncomputable def gameAll (adv : Adversary Sizes69) (sk : SecretKey) : OracleComp World ((Bool × Nat) × Bool) :=
   count (gameSk (sizes := Sizes69) Red.pairedProgram adv sk) 0 >>= fun r => liftM (signsAll sk) >>= fun b => pure (r, b)
+
 theorem sim_gameAll (h : Hash) (adv : Adversary Sizes69) (sk : SecretKey) : simulateQ (fixed h) (gameAll adv sk) =
     (fun r => (r, evalWithAnswerFn h (signsAll sk))) <$> simulateQ (fixed h) (count (gameSk (sizes := Sizes69) Red.pairedProgram adv sk) 0) := by
   unfold gameAll
   rw [simulateQ_bind, map_eq_bind_pure_comp]
   refine bind_congr fun r => ?_
   rw [simulateQ_bind, sim_liftM, pure_bind, simulateQ_pure]; rfl
+
 /-- Lemma 9 inside the game. -/
 theorem cap_in_game (adv : Adversary Sizes69) :
     Pr[fun x => x.2 = false | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= gameAll adv)).run' ∅] ≤ ofQ (1 / 2 ^ 128) := by
@@ -64,6 +72,7 @@ theorem cap_in_game (adv : Adversary Sizes69) :
     refine Eq.trans (congrArg _ (probEvent_eq_one_iff.2 ⟨by simp, fun _ _ => hb⟩)) (mul_one _)
   · rw [if_neg hb]
     exact Eq.trans (congrArg _ (probEvent_eq_zero_iff.2 fun _ _ => hb)) (mul_zero _)
+
 def RealLePlanted : Prop := ∀ {α : Type} (p : SecretKey → OracleComp World α) (D : Finset Query) (_ : ∀ sk, footprint (p sk) ⊆ D) (E : α → Prop),
     Pr[E | (simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= p)).run' ∅] ≤
       BIAS * Pr[E | do
@@ -73,12 +82,15 @@ def RealLePlanted : Prop := ∀ {α : Type} (p : SecretKey → OracleComp World 
         let raw ← $ᵗ CtrTab
         let g ← tableDraw D
         simulateQ (fixed (planted w.key (w.tab pa pm raw) (extend D ∅ g))) (p w.key)]
+
 theorem real_le_planted : RealLePlanted := fun p D hD E => by
   have := PkACD.finite_prfTab
   rw [PkACD.shared_planted plan p D hD E]
   simp only [probEvent_bind_eq_expectedValue]
   exact PkACD.tab_le_plant prfPlant_surj fun sk t => expectedValue (tableDraw D) fun g => Pr[E | simulateQ (fixed (planted sk t (extend D ∅ g))) (p sk)]
+
 end Average
+
 /-! Average a comparison in which the detached hash is refreshed at
 unused HT leaf nonces. The win event is averaged over the *joint*
 plant and table draws before paying for tree and signer failure. -/
@@ -90,6 +102,7 @@ def RefreshedGame (refresh : Plant → Hash → Hash) : Prop :=
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base))
       (count (gameSk (sizes := Sizes69) Red.pairedProgram adv w.key) 0)] ≤
       Pr[wins w raw | simulateQ (fixed (refresh w base)) (detGame w pm raw Q adv)]
+
 def RefreshLaw (refresh : Plant → Hash → Hash) : Prop :=
   ∀ (D : Finset Query) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes69),
     (∀ w, footprint (detGame w pm raw Q adv) ⊆ D) →
@@ -97,10 +110,13 @@ def RefreshLaw (refresh : Plant → Hash → Hash) : Prop :=
       Pr[wins w raw | simulateQ (fixed (refresh w (extend D ∅ g))) (detGame w pm raw Q adv)]) =
     (expectedValue ($ᵗ Plant) fun w => expectedValue (tableDraw D) fun g =>
       Pr[wins w raw | simulateQ (fixed (extend D ∅ g)) (detGame w pm raw Q adv)])
+
+
 section
 variable (refresh : Plant → Hash → Hash)
     (law : RefreshLaw refresh) (compare : RefreshedGame refresh)
 open S2795.Red.Gen (ev_swap)
+
 include law in
 theorem det_refresh_average (D : Finset Query) (Q : Nat) (adv : Adversary Sizes69)
     (hd : ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D) :
@@ -117,6 +133,7 @@ theorem det_refresh_average (D : Finset Query) (Q : Nat) (adv : Adversary Sizes6
     rw [probEvent_eq_tsum_ite, expectedValue_def]
     refine tsum_congr fun st => ?_
     by_cases hs : J6.strike (w,raw,st) <;> simp [wins,hs]
+
   rw [hx,ev_swap ($ᵗ Plant) ($ᵗ MsgTab),ev_swap ($ᵗ Plant) ($ᵗ MsgTab)]
   congr 1
   funext pm
@@ -128,6 +145,7 @@ theorem det_refresh_average (D : Finset Query) (Q : Nat) (adv : Adversary Sizes6
   funext w
   rw [← probEvent_evalSPMF,shared_eager _ D (hd w pm raw),probEvent_evalSPMF,
     probEvent_bind_eq_expectedValue]
+
 include law compare in
 theorem reduction_of_refresh : J6.RealBound openAns := by
   intro adv Q
@@ -176,14 +194,18 @@ theorem reduction_of_refresh : J6.RealBound openAns := by
   by_cases hb : evalWithAnswerFn (planted w.key (w.tab pa pm raw) (extend (D1 ∪ D2) ∅ g)) (signsAll w.key) = true
   · refine le_trans (probEvent_mono fun r _ hr => hr.1) (compare w pa pm raw _ hpa hT Q adv ((eval_signsAll _ _).1 hb))
   · refine le_trans (le_of_eq (probEvent_eq_zero_iff.2 fun r _ hr => hb hr.2)) bot_le
+
 end
 end ShrincsGolfCandidate.S2769.Red
+
 /-!
 # Real game against detached game, for fixed secrets and hash (`PkJStep.lean`)
 
 `S2795/RedDetRun.lean` and `RedDetStep.lean` at 2,769.
 -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
@@ -193,8 +215,10 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
 open S2795.Security.Proj (fixed_hash)
 open scoped ENNReal
+
 /-- The decoder of the key `w`, `raw`. -/
 noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option S2769.PairedVerify.Item := decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)
+
 theorem first_at (D : Nat → Option S2769.PairedVerify.Item) {n i j : Nat} {g : S2769.PairedVerify.Item}
     (h : firstV D n i = some (j,g)) : D j = some g := by
   induction n generalizing i with
@@ -204,21 +228,27 @@ theorem first_at (D : Nat → Option S2769.PairedVerify.Item) {n i j : Nat} {g :
     cases he : D i with
     | none => rw [he] at h; exact ih h
     | some d => rw [he] at h; cases h; exact he
+
+
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash)
+
 /-- Answer and state after one call. -/
 noncomputable def callV (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
   match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
   | none => (base q, st.record (wordsOf w.vals w.sr raw) q (base q))
+
 theorem sim_call (st : DetSt) (q : Query) : simulateQ (fixed base) (detCall w raw st q) = pure (callV w raw base st q) := by
   unfold detCall callV
   rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   · exact (sim_hash base q _).trans (simulateQ_pure _ _)
   · exact simulateQ_pure _ _
+
 /-- `detSign` on the hash `H`. -/
 noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
   signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (saltAt (saltSeed (pm m)) i)) m))) M_FTS 0).map fun y => (saltAt (saltSeed (pm m)) y.1, y.2))
+
 section
 variable (H : Hash)
 theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : SaltSeed) (m : Message) : ∀ n i, simulateQ (fixed H) (findM t3 W r0 m n i) =
@@ -241,13 +271,18 @@ theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : SaltSeed) (m : Message
           obtain ⟨h1, h2⟩ := decKey_iff.1 h'
           rw [hd] at h1; exact ha (Option.some.inj h1 ▸ h2)
         rw [e]; dsimp only; rw [if_neg ha]; exact ih
+
 theorem fixed_detSign (st : DetSt) (m : Message) : simulateQ (fixed H) (detSign w pm raw st m) = pure (signV w pm raw H st m) := by
   unfold detSign signV
   rw [simulateQ_bind, fixed_findM, pure_bind, simulateQ_pure]
+
 end
+
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) :=
   ⟨_,fixed_detSign w pm raw base st m⟩
+
 /-! ### A bad check stays -/
+
 theorem record_checks (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : ∀ ch ∈ st.checks, ch ∈ (st.record W q y).checks := by
   intro ch hc
   unfold DetSt.record
@@ -255,14 +290,17 @@ theorem record_checks (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : �
   · dsimp only; split_ifs
     exacts [hc, List.mem_cons_of_mem _ hc]
   · exact hc
+
 theorem callV_checks (st : DetSt) (q : Query) : ∀ ch ∈ st.checks, ch ∈ (callV w raw base st q).2.checks := by
   intro ch hc
   unfold callV
   rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   exacts [record_checks _ st q _ ch hc, hc]
+
 theorem signDone_checks (st : DetSt) (m : Message) (o : Option (MRVal × S2769.PairedVerify.Item)) : (signDone w raw st m o).2.checks = st.checks := by
   rcases o with _ | ⟨r, g⟩
   exacts [rfl, addSig_checks st _]
+
 theorem det_stays {α : Type} (p : OracleComp (World + SigningSpec Sizes69) α) : ∀ rem srem st, ∀ x ∈ support (simulateQ (fixed base) (detRun w pm raw p rem srem st)),
     ∀ ch ∈ st.checks, ch ∈ x.2.checks := by
   induction p using OracleComp.inductionOn with
@@ -289,6 +327,7 @@ theorem det_stays {α : Type} (p : OracleComp (World + SigningSpec Sizes69) α) 
         obtain ⟨o, e⟩ := sim_sign w pm raw base st m
         rw [detRun_sign, simulateQ_bind, e, pure_bind] at hx
         exact ih _ _ _ _ x hx ch (by rw [signDone_checks]; exact hc)
+
 theorem detRun_bind {α β : Type} (p : OracleComp (World + SigningSpec Sizes69) α) (f : α → OracleComp (World + SigningSpec Sizes69) β) : ∀ rem srem st,
     detRun w pm raw (p >>= f) rem srem st = detRun w pm raw p rem srem st >>= fun o => match o with
       | (none, st) => pure (none, st)
@@ -309,19 +348,25 @@ theorem detRun_bind {α β : Type} (p : OracleComp (World + SigningSpec Sizes69)
         obtain ⟨srem, rfl⟩ : ∃ n, srem = n + 1 := ⟨srem - 1, by omega⟩
         rw [detRun_sign, detRun_sign, bind_assoc]; exact bind_congr fun x => ih x.1 _ _ _
 end
+
 /-! ### Real steps under a fixed hash -/
+
 abbrev Log : Type := SigningLog Sizes69
 noncomputable abbrev handlers (sk : SecretKey) := QueryImpl.ofLift World (WriterT Log (OracleComp World)) + signingOracle (sizes := Sizes69) pairedProgram sk
+
 /-- The real run of `p` after the requests `log` and `u` calls, and then `K`. -/
 noncomputable def realK (h : Hash) (sk : SecretKey) {α : Type} (K : (α × Log) × Nat → ProbComp Bool) (p : OracleComp (World + SigningSpec Sizes69) α)
     (log : Log) (u : Nat) : ProbComp Bool := runFixed h (simulateQ (handlers sk) p).run u >>= fun r => K ((r.1.1, log ++ r.1.2), r.2)
+
 section
 variable (h : Hash) (sk : SecretKey) {α : Type} (K : (α × Log) × Nat → ProbComp Bool) (log : Log) (u : Nat)
+
 theorem realK_pure (a : α) : realK h sk K (pure a) log u = K ((a, log), u) := by
   unfold realK
   rw [simulateQ_pure, WriterT.run_pure, runFixed_pure, pure_bind]
   change K ((a, log ++ []), u) = _
   rw [List.append_nil]
+
 theorem realK_step (q : (World + SigningSpec Sizes69).Domain) (k : (World + SigningSpec Sizes69).Range q → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query q) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
       runFixed h (handlers sk q).run u >>= fun r => realK h sk K (k r.1.1) (log ++ r.1.2) r.2 := by
@@ -335,6 +380,7 @@ theorem realK_step (q : (World + SigningSpec Sizes69).Domain) (k : (World + Sign
   refine (pure_bind _ _).trans ?_
   change K ((s.1.1, log ++ (l ++ s.1.2)), s.2) = K ((s.1.1, log ++ l ++ s.1.2), s.2)
   rw [List.append_assoc]
+
 theorem realK_world (q : World.Domain) (k : World.Range q → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query (.inl q)) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
       fixed h q >>= fun x => realK h sk K (k x) log (u + hashCost q) := by
@@ -344,14 +390,17 @@ theorem realK_world (q : World.Domain) (k : World.Range q → OracleComp (World 
   refine bind_congr fun x => (pure_bind _ _).trans ?_
   change realK h sk K (k x) (log ++ []) _ = _
   rw [List.append_nil]
+
 theorem realK_coin (c : unifSpec.Domain) (k : unifSpec.Range c → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query (.inl (.inl c))) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
       (query (spec := unifSpec) c : ProbComp _) >>= fun x => realK h sk K (k x) log u := by
   exact realK_world h sk K log u (.inl c) k
+
 theorem realK_hash (q : Query) (k : BitVec 256 → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query (.inl (.inr q))) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
       realK h sk K (k (h q)) log (u + 1) := by
   exact (realK_world h sk K log u (.inr q) k).trans (pure_bind _ _)
+
 theorem realK_sign (m : Message) (k : Option Sig → OracleComp (World + SigningSpec Sizes69) α) :
     realK h sk K ((liftM ((World + SigningSpec Sizes69).query (.inr m)) : OracleComp (World + SigningSpec Sizes69) _) >>= k) log u =
       realK h sk K (k (evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m))) (log ++ [⟨m, evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m)⟩]) (u + calls h (PairedVerify.NewRow.signEncoded encodeSig sk m)) := by
@@ -363,6 +412,7 @@ theorem realK_sign (m : Message) (k : Option Sig → OracleComp (World + Signing
   generalize evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m) = a
   generalize u + calls h (PairedVerify.NewRow.signEncoded encodeSig sk m) = n
   exact (pure_bind _ _).trans (pure_bind _ _)
+
 theorem realK_zero {Q : Nat} (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length → Pr[= true | K x] = 0) (hu : Q < u ∨ LIFETIME < log.length)
     (p : OracleComp (World + SigningSpec Sizes69) α) : Pr[= true | realK h sk K p log u] = 0 := by
   unfold realK
@@ -374,24 +424,30 @@ theorem realK_zero {Q : Nat} (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length �
       rw [List.length_append]; omega), mul_zero]
   · rw [probOutput_eq_zero_of_not_mem_support hr, zero_mul]
 end
+
 attribute [local irreducible] PairedVerify.NewRow.signEncoded
+
 /-- Detached state `st` against the real hash `h`, the hash `base` outside the planted places, and the real log. -/
 structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : DetSt) : Prop where
   sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.vals w.sr raw) x.2.2.pos ∧ PairedVerify.target (l3CarryOf w.vals w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
     log.Contains x.1 (sigOf w (wordsOf w.vals w.sr raw) x.2.1 x.2.2)
   checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf w.vals w.sr raw).words ch.1
+
 /-- What the detached game knows about a call that was made. -/
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
   (openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
+
 theorem DetInv.consistent {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt} (hi : DetInv h base w raw log st) :
     SignedConsistent st.sd (st.sw (wordsOf w.vals w.sr raw)) := consistent_signed fun g hg => by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
   exact (hi.sigs x hx).1.1
+
 /-- `st'` is `st` with more calls written down. -/
 structure More (st st' : DetSt) : Prop where
   sigs : st'.sigs = st.sigs
   msgs : ∀ e ∈ st.msgs, e ∈ st'.msgs
   checks : ∀ ch ∈ st.checks, ch ∈ st'.checks
+
 theorem More.refl (st : DetSt) : More st st := ⟨rfl, fun _ h => h, fun _ h => h⟩
 theorem More.trans {a b c : DetSt} (h : More a b) (h' : More b c) : More a c :=
   ⟨h'.sigs.trans h.sigs, fun e he => h'.msgs e (h.msgs e he), fun e he => h'.checks e (h.checks e he)⟩
@@ -401,9 +457,11 @@ theorem Known.more {h : Hash} {w : Plant} {raw : CtrTab} {st st' : DetSt} {q : Q
   unfold Known DetSt.sw DetSt.sd at *
   rw [hm.sigs]
   exact a.imp id fun a => a.imp (fun ⟨r, m, e, a⟩ => ⟨r, m, e, hm.msgs _ a⟩) fun ⟨n, ch, a, b⟩ => ⟨n, ch, hm.checks ch a, b⟩
+
 section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
+
 /-- **One call.** -/
 theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (q : Query) :
     More st (callV w raw (refresh w base) st q).2 ∧ (Struck w raw (callV w raw (refresh w base) st q).2 ∨
@@ -436,9 +494,11 @@ theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa
     rcases List.mem_cons.1 hch with rfl | hch
     exacts [⟨rfl, h1.symm, fun _ h => h, rfl⟩, hi.checks ch hch]
   · exact .inl ⟨_, List.mem_cons_self, h1 _⟩
+
 omit hpa in
 theorem DetInv.log_mono {h : Hash} {log log' : Log} {st : DetSt} (hi : DetInv h base w raw log st) (hl : ∀ e ∈ log, e ∈ log') :
     DetInv h base w raw log' st := ⟨fun x hx => ⟨(hi.sigs x hx).1, (hi.sigs x hx).2.imp fun e a => ⟨hl e a.1, a.2⟩⟩, hi.checks⟩
+
 /-- **One signature**: the detached signer sends what the real one sends. -/
 theorem sign_step (hT : TreesOk w.vals w.sr) {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (m : Message)
     (hs : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome) :
@@ -468,10 +528,12 @@ theorem sign_step (hT : TreesOk w.vals w.sr) {log : Log} {st : DetSt} (hi : DetI
     · exact hi'.sigs x hx
   · obtain ⟨c1, c2, c3, c4⟩ := hi.checks ch hch
     exact ⟨c1, c2, fun g hg => List.mem_cons_of_mem _ (c3 g hg), c4⟩
+
 omit hpa in
 /-- Signing starts with the PRF calls of the top tree. -/
 theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h (PairedVerify.NewRow.signEncoded encodeSig sk m) := by
   exact le_trans (by decide : 1 ≤ Security.Q_KEYGEN) (J6.calls_idealProgram_sign_ge h sk m)
+
 omit hpa in
 /-- After a bad check the detached game is won. -/
 theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop} (hbad : ∀ o st, Struck w raw st → Pr[E | kD (o, st)] = 1)
@@ -482,6 +544,7 @@ theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → P
   rw [mem_support_bind_iff] at hy
   obtain ⟨⟨o, st'⟩, hx, hy⟩ := hy
   exact (probEvent_eq_one_iff.1 (hbad o st' (hb.more (det_stays w pm raw base p rem srem st _ hx)))).2 y hy
+
 /-- **A whole forger.** `K` is the rest of the real game, `kD` the rest of the detached game, `E` the detached win. -/
 theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp Bool} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop}
     (hT : TreesOk w.vals w.sr) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome)
@@ -519,6 +582,7 @@ theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp B
       rw [detRun_sign, simulateQ_bind, e, pure_bind]
       refine ih _ _ _ rem srem st' hi' (by omega) ?_
       rw [List.length_append, List.length_singleton]; omega
+
 omit hpa in
 theorem callV_more (st : DetSt) (q : Query) : More st (callV w raw base st q).2 := by
   unfold callV
@@ -529,12 +593,14 @@ theorem callV_more (st : DetSt) (q : Query) : More st (callV w raw base st q).2 
   · split_ifs <;> rfl
   · split_ifs <;> exact he
   · exact List.mem_cons_of_mem _ he
+
 omit hpa in
 theorem forger_hash {α : Type} (q : Query) (k : BitVec 256 → OracleComp HashSpec α) (rem srem : Nat) (st : DetSt) :
     simulateQ (fixed base) (detRun w pm raw (asForger ((liftM (HashSpec.query q) : OracleComp HashSpec _) >>= k) >>= fun _ => pure ()) (rem + 1) srem st) =
       simulateQ (fixed base) (detRun w pm raw (asForger (k (callV w raw base st q).1) >>= fun _ => pure ()) rem srem (callV w raw base st q).2) := by
   change simulateQ (fixed base) (detCall w raw st q >>= fun p => detRun w pm raw (asForger (k p.1) >>= fun _ => pure ()) rem srem p.2) = _
   rw [simulateQ_bind, sim_call, pure_bind]
+
 omit hpa in
 /-- A hash program has no coins: one result, with more calls written down. -/
 theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : Nat) (st : DetSt), ∃ o st',
@@ -548,6 +614,7 @@ theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : N
     · rw [forger_hash]
       obtain ⟨o, st', e, hm⟩ := ih (callV w raw base st q).1 rem srem (callV w raw base st q).2
       exact ⟨o, st', e, (callV_more st q).trans hm⟩
+
 /-- **The verifier**, within its budget. -/
 theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {st : DetSt} {rem : Nat} (srem : Nat),
     DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → calls (planted w.key (w.tab pa pm raw) base) V ≤ rem →
@@ -572,10 +639,14 @@ theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {
       rcases List.mem_cons.1 (show q' ∈ q :: asked _ (k (planted w.key (w.tab pa pm raw) base q)) from hq') with rfl | hq'
       exacts [h3.more hm', hr.2 q' hq']
 end
+
 end ShrincsGolfCandidate.S2769.Red.PkJ
+
 /-! Fixed-game comparison with refreshed folded leaves. The extraction
 law is used only after the real verifier accepts a fresh forgery. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
@@ -584,21 +655,27 @@ open ShrincsGolfCandidate.S2795.Red (asked BIAS gameSk count_lift simulateQ_fixe
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
+
 attribute [local irreducible] PairedVerify.NewRow.signEncoded keygenIdeal PairedVerify.verifyIdeal
+
 noncomputable def verifyAfter (pk : PublicKey) : Option (Forgery Sizes69) → OracleComp (World + SigningSpec Sizes69) Unit
   | none => pure ()
   | some f => asForger (PairedVerify.verifyIdeal pk f.message f.signature) >>= fun _ => pure ()
+
 /-! ### Fixed secrets, fixed hash -/
+
 /-- The real game after the forger. -/
 def gameEnd (pk : PublicKey) (x : Option (Forgery Sizes69) × Log) : OracleComp World Bool :=
   match x.1 with
   | none => pure false
   | some f => liftM (checkForgery (sizes := Sizes69) Red.pairedProgram pk x.2 f) >>= fun b => pure (decide x.2.WithinLifetime && b)
+
 /-- State the final boolean test for an arbitrary verifier to avoid
 reducing the concrete decoder during kernel checking. -/
 private def checked (p : OracleComp HashSpec Bool) (b : Bool) : OracleComp HashSpec Bool :=
   ((fun ok => if ok then some () else none) <$> p : OracleComp HashSpec (Option Unit)) >>=
     fun o => pure (o.isSome && b)
+
 private theorem checked_end (h : Hash) (Q u : Nat) (p : OracleComp HashSpec Bool)
     (a b : Bool) :
     runFixed h ((liftM (checked p b) : OracleComp World Bool) >>= fun r => pure (a && r)) u >>= within Q =
@@ -617,6 +694,7 @@ private theorem checked_end (h : Hash) (Q u : Nat) (p : OracleComp HashSpec Bool
   unfold within
   congr 1
   simp only [Bool.and_eq_true]
+
 /-- What the real game does after the forger, in closed form. -/
 theorem end_eq (h : Hash) (pk : PublicKey) (Q : Nat) (f : Forgery Sizes69) (log : Log) (u : Nat) :
     runFixed h (gameEnd pk (some f, log)) u >>= within Q = pure (decide ((log.length ≤ LIFETIME ∧ evalWithAnswerFn h (PairedVerify.verifyIdeal pk f.message f.signature) = true ∧
@@ -625,6 +703,7 @@ theorem end_eq (h : Hash) (pk : PublicKey) (Q : Nat) (f : Forgery Sizes69) (log 
     (decide log.WithinLifetime) (decide (¬ log.Contains f.message f.signature))
   simp only [decide_eq_true_eq] at hh
   exact hh
+
 /-- Calls of the message hash are never open. -/
 theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List S2769.PairedVerify.Item} {sw : Words} {q : Query} {a : MRVal × Message} (h : hMsgFrameM q = some a) :
     openAns w raw sd sw q = none := by
@@ -640,13 +719,16 @@ theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List S2769.PairedVerify.It
     rw [rootRepQuery, S2795.Wire.queryTag_wireHRep] at ht
     exact absurd ht (by decide)
   simp only [openAns, n1, n2, n3, n4, n5, n6]
+
 section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
 include hpa
+
 /-- The detached game after the forger. -/
 noncomputable def detEnd (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash) (pk : PublicKey) : DetOut (Option (Forgery Sizes69)) → ProbComp DetSt
   | (none, st) => pure st
   | (some (f, rem, srem), st) => Prod.snd <$> simulateQ (fixed base) (detRun w pm raw (verifyAfter pk f) rem srem st)
+
 omit hpa in
 theorem detGame_eq (Q : Nat) (adv : Adversary Sizes69) : simulateQ (fixed base) (detGame w pm raw Q adv) =
     simulateQ (fixed base) (detRun w pm raw (adv w.pk) Q LIFETIME ⟨[], [], []⟩) >>= detEnd w pm raw base w.pk := by
@@ -657,6 +739,7 @@ theorem detGame_eq (Q : Nat) (adv : Adversary Sizes69) : simulateQ (fixed base) 
   · change Prod.snd <$> simulateQ (fixed base) (pure _) = _
     rw [simulateQ_pure, map_pure]; rfl
   · rfl
+
 omit hpa in
 theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes69) × Nat × Nat)) (st : DetSt) (hb : Struck w raw st) :
     Pr[Average.wins w raw | detEnd w pm raw base pk (o, st)] = 1 := by
@@ -669,6 +752,7 @@ theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes69) × Nat
     rw [support_map] at hy
     obtain ⟨x, hx, rfl⟩ := hy
     exact hb.more (det_stays w pm raw base _ _ _ _ x hx)
+
 /-- **The verifier accepts something new**: then the detached game is won. -/
 theorem end_le (hT : TreesOk w.vals w.sr) (Q : Nat) (a : Option (Forgery Sizes69)) (log : Log) (u rem srem : Nat) (st : DetSt)
     (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (hu : Q ≤ u + rem) :
@@ -701,6 +785,7 @@ theorem end_le (hT : TreesOk w.vals w.sr) (Q : Nat) (a : Option (Forgery Sizes69
       · obtain ⟨e1, rfl⟩ := wireHMsg_inj e; obtain rfl := widen_inj e1; exact a
       · rw [hMsgFrameM_wireHMsg] at a; cases a
   rw [e2]; simp [hwin]
+
 /-- **Fixed secrets, fixed hash.** -/
 theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (PairedVerify.NewRow.signEncoded encodeSig w.key m)).isSome) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base)) (count (gameSk (sizes := Sizes69) Red.pairedProgram adv w.key) 0)] ≤
@@ -735,11 +820,14 @@ theorem compare (hT : TreesOk w.vals w.sr) (Q : Nat) (adv : Adversary Sizes69) (
     · simp
     · dsimp only at hx; omega
 end
+
 /-- The signer and verifier use the planted oracle. The detached game
 receives the unused canonical leaf answers from the same plant. -/
 theorem game_le : RefreshedGame refresh :=
   fun _ _ _ _ _ hpa => compare hpa
+
 end ShrincsGolfCandidate.S2769.Red.PkJ
+
 namespace ShrincsGolfCandidate.S2769.Red.PkJ.Exchange
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769 S2769.Red S2769.Scheme S2769.SaltCore
@@ -752,19 +840,23 @@ open S2795.Transfer
 open scoped ENNReal
 noncomputable section
 open Classical
+
 section
 /-- For a fixed finite set of addresses, exchange the answers outside
 the search tape with the corresponding cells in the detached table. -/
 def replace (w : Plant) (g : Leak.LeafDraw) : Plant :=
   { w with av := fun s => if Examined w s then w.av s else g s }
+
 variable (w : Plant) (g : Leak.LeafDraw)
 local notation "b" => replace w g
+
 theorem vals : (b).vals = Leak.refresh w.vals (b).av := by
   have he : (Leak.refresh w.vals (b).av).av = (b).av := by
     funext s
     cases s <;> first | exact (if_pos trivial).symm | rfl
   change _ = CircuitVals.mk _ _ (Leak.refresh w.vals (b).av).av
   rw [he]; rfl
+
 theorem on_tape {α : Type} {P : Query → Prop} {a c : Memo.Fixed} (f : Nat → Memo.Raw)
     (p : OracleComp HashSpec α) (ks : List Query) (hp : OnlyQueries P p)
     (eq : ∀ q ∈ (Memo.run a f p ks).tape, P q → c q = a q) :
@@ -780,6 +872,7 @@ theorem on_tape {α : Type} {P : Query → Prop} {a c : Memo.Fixed} (f : Nat →
     have h1 : Memo.answer c f ks q = Memo.answer a f ks q := by rw [Memo.answer,Memo.answer,e]
     have h2 : Memo.insert c ks q = Memo.insert a ks q := by rw [Memo.insert,Memo.insert,e]
     rw [h1,h2,ih _ _ (hp.2 _) (fun r hr => eq _ (List.mem_cons_of_mem _ hr))]
+
 theorem run (t : STree) : treeRun (b).vals ((b).sr t) t = treeRun w.vals (w.sr t) t := by
   rw [vals,treeRun,treeRun,refresh_prog]
   refine on_tape _ _ _ (Unsent4.program w.vals t) ?_
@@ -794,33 +887,44 @@ theorem run (t : STree) : treeRun (b).vals ((b).sr t) t = treeRun w.vals (w.sr t
       rw [Examined,Leak.slot_key hs]
       exact hq
     exact congrArg some (if_pos hm)
+
 theorem examined (s : Site) : Examined (b) s = Examined w s := by
   cases s <;> simp only [Examined]
   rw [run,canonicalQuery,canonicalQuery,vals,Leak.refresh_parents]
+
 theorem pair (t : STree) : pairA (b).vals ((b).sr t) t = pairA w.vals (w.sr t) t :=
   congrArg Memo.Run.out (run w g t)
+
 theorem calls (t : STree) : callsOf (b).vals ((b).sr t) t = callsOf w.vals (w.sr t) t :=
   congrArg Memo.Run.keys (run w g t)
+
 theorem readAt (t q) : (b).readAt t q = w.readAt t q := by
   rw [Plant.readAt,Plant.readAt,calls]
   rfl
+
 theorem words (raw) : wordsOf (b).vals (b).sr raw = wordsOf w.vals w.sr raw := by
   funext f
   simp only [wordsOf,PkG.word_read,topA,pair,readAt]
+
 theorem top : pairOf (b).vals ((b).sr topTree) topTree = pairOf w.vals (w.sr topTree) topTree := by
   rw [← pairA_none up_top,← pairA_none up_top,pair]
+
 theorem root : rootPair (b).vals (b).sr = rootPair w.vals w.sr := by
   simp only [rootPair,topPair,top]
+
 theorem carry : l3CarryOf (b).vals (b).sr = l3CarryOf w.vals w.sr := by
   unfold l3CarryOf; rw [top]
+
 theorem selected (t k i) : (b).selected t k i = w.selected t k i := by
   simp only [Plant.selected,chosenA,pair]
+
 theorem input (t k i) : (b).input t k i = w.input t k i := by
   rw [Plant.input,Plant.input,selected,vals]
   refine congrArg _ (PkE.SameSearch.made_congr _ _ _ _ _ ?_)
   intro u e
   obtain ⟨p,rfl,hi,_,rfl⟩ := PkE.inputs_cases e
   rfl
+
 theorem off_leaf (p : PosN) (q : Query) (hq : tkl q % 4096 ≠ 256) :
     (b).searchHash (.fts p) q = w.searchHash (.fts p) q := by
   have hn : ∀ v, fixedLeaf v q = none := by
@@ -836,6 +940,7 @@ theorem off_leaf (p : PosN) (q : Query) (hq : tkl q % 4096 ≠ 256) :
     · rfl
   rw [Plant.searchHash,Plant.searchHash,calls,Memo.oracle,Memo.oracle,Memo.answer,Memo.answer,hn,hn]
   rfl
+
 theorem start (p : PosN) (k i) : (b).start (.fts p) k i = w.start (.fts p) k i := by
   rw [Plant.start,Plant.start,input]
   refine congrArg (fun f => Option.map f _) ?_
@@ -848,6 +953,7 @@ theorem start (p : PosN) (k i) : (b).start (.fts p) k i = w.start (.fts p) k i :
   change ((tkl ((STree.fts p).ask k i n a y) = _ ∧ _ ∨ _ ∧ _) ∨ _) at hh
   simp only [NodeCall.q] at hh
   omega
+
 theorem chain (p : PosN) (o d i : Nat) : ∀ n k x,
     evalWithAnswerFn ((b).searchHash (.fts p)) (ftsChainM p.val 0 o d i k n x) =
     evalWithAnswerFn (w.searchHash (.fts p)) (ftsChainM p.val 0 o d i k n x)
@@ -857,20 +963,25 @@ theorem chain (p : PosN) (o d i : Nat) : ∀ n k x,
       (adr_circ 1 (by decide) _ _ _ _ _ _ _).1.trans (by rfl)
     rw [ftsChainM,evalWithAnswerFn_bind,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,
       evalWithAnswerFn_hQuery,off_leaf w g _ _ (by rw [hh];decide),chain p o d i n]
+
 theorem guard (p o d i st) : (b).guardAt p o d i st = w.guardAt p o d i st := by
   simp only [Plant.guardAt,start,chain]
+
 theorem early (ds ws c) : EarlyNode ds ws c (b) = EarlyNode ds ws c w := by
   have e : (b).input = w.input := funext fun _ => funext fun _ => funext fun _ => input w g _ _ _
   unfold EarlyNode
   rw [calls,e]
+
 theorem hit (c : NodeCall) (y) : HitNode c y (b) = HitNode c y w := by
   obtain ⟨t,k,i,n,a,z⟩ := c
   cases t <;> simp only [HitNode,start,selected]
+
 theorem merge (p r o i) :
     labelNode (Leak.refresh w.vals (b).av) (.inr (.bgsMerge p r o i)) =
     labelNode w.vals (.inr (.bgsMerge p r o i)) := by
   simp only [labelNode,siteValue,Site.sources]
   split_ifs <;> rfl
+
 theorem edge (p r o d i st hs) :
     labelNode (b).vals (edgeLabel p r o d i st hs) =
     labelNode w.vals (edgeLabel p r o d i st hs) := by
@@ -878,6 +989,7 @@ theorem edge (p r o d i st hs) :
   cases st with
   | zero => erw [edgeLabel.eq_def]; split_ifs <;> first | rfl | exact merge w g _ _ _ _
   | succ => rfl
+
 theorem parent (s : Site) (u : Label) (hu : u ∈ parents s) :
     labelNode (b).vals u = labelNode w.vals u := by
   rw [vals]
@@ -907,17 +1019,20 @@ theorem parent (s : Site) (u : Label) (hu : u ∈ parents s) :
   | htLeaf =>
     obtain ⟨j,_,rfl⟩ := List.mem_map.mp hu
     exact Leak.refresh_chain ..
+
 theorem hidden (ds ws s xs) : HiddenMatch (b).vals ds ws s xs = HiddenMatch w.vals ds ws s xs := by
   unfold HiddenMatch
   apply propext
   refine and_congr Iff.rfl ?_
   exact ⟨fun h i u he hn => by rw [← parent w g s u (List.mem_of_getElem? he)]; exact h i u he hn,
     fun h i u he hn => by rw [parent w g s u (List.mem_of_getElem? he)]; exact h i u he hn⟩
+
 theorem output (s : Site) (y) : s.output y (b) = s.output y w := by
   cases s with
   | htLeaf => simp only [Site.output,selected]
   | bgsMerge => simp only [Site.output]; rw [vals,merge]
   | _ => simp only [Site.output]; rw [vals]; rfl
+
 theorem bad (T ds ws q y) : queryBad T ds ws q y (b) = queryBad T ds ws q y w := by
   have he (f) : parentCarry (b).vals (b).sr f = parentCarry w.vals w.sr f := by
     simp only [parentCarry,pair]
@@ -936,6 +1051,7 @@ theorem bad (T ds ws q y) : queryBad T ds ws q y (b) = queryBad T ds ws q y w :=
     rcases S2795.Red.prfMsgFrame q with _ | ⟨_,_⟩
     swap; · rfl
     rcases wotsFrame q with _ | ⟨f,c,x,z⟩ <;> simp only [EarlyMsg,calls,he,hg]
+
 theorem synthetic (cs) : SynHit (b) cs = SynHit w cs := by
   have he (s a z : Site) (hs : s.sources = some (a,z)) :
       labelNode (b).vals (.inr s) = labelNode w.vals (.inr s) := by
@@ -946,26 +1062,33 @@ theorem synthetic (cs) : SynHit (b) cs = SynHit w cs := by
   constructor <;> rintro ⟨s,a,z,tp,hs,h⟩ <;> refine ⟨s,a,z,tp,hs,?_⟩
   · rwa [he s a z hs] at h
   · rwa [he s a z hs]
+
 theorem wins (raw) : Average.wins (b) raw = Average.wins w raw := by
   funext st
   simp only [Average.wins,J6.strike,Struck,Check.bad,HWin,words,bad,carry,synthetic]
   rfl
+
 theorem edgeOut_eq (x r d) : edgeOut (b) x r d = edgeOut w x r d := by
   unfold edgeOut staticEdge
   split_ifs <;> simp only [guard,edge]
+
 theorem guardVal_eq (p o i st) : guardVal (b).vals p o i st = guardVal w.vals p o i st := by
   rw [vals]
   unfold guardVal
   split <;> cases st <;> rfl
+
 theorem fts (x) : ftsOut (b) x = ftsOut w x := by
   have he : edgeOut (b) x = edgeOut w x := funext fun _ => funext fun _ => edgeOut_eq w g x _ _
   simp only [ftsOut,selected,guardVal_eq,input,he]
+
 theorem layer (f x) : layerOut (b) f x = layerOut w f x := by
   simp only [layerOut,pair]
   rw [vals]
   simp only [Leak.refresh_chain]
+
 theorem sig (W r x) : sigOf (b) W r x = sigOf w W r x := by
   simp only [sigOf,fts,layer]
+
 theorem sign (pm raw st m) : detSign (b) pm raw st m = detSign w pm raw st m := by
   have he : signDone (b) raw st m = signDone w raw st m := by
     funext x
@@ -973,16 +1096,20 @@ theorem sign (pm raw st m) : detSign (b) pm raw st m = detSign w pm raw st m := 
     · rfl
     · rw [signDone,signDone,words,sig]
   rw [detSign,detSign,words,carry,he]
+
 theorem labels (s) :
     (parents s).map (labelNode (b).vals) = (parents s).map (labelNode w.vals) :=
   List.map_congr_left (parent w g s)
+
 theorem canon (s) : canonicalQuery (b).vals s = canonicalQuery w.vals s := by
   rw [canonicalQuery,canonicalQuery,labels]
+
 theorem unused_eq (q) : unused (b) q = unused w q := by
   rcases he : frame q with _ | ⟨s,xs⟩
   · simp only [unused,he]
   · simp only [unused,he]
     rw [labels,examined]
+
 theorem answers (raw sd sw q) : openAns (b) raw sd sw q = openAns w raw sd sw q := by
   rcases he : frame q with _ | ⟨s,xs⟩
   swap
@@ -998,8 +1125,10 @@ theorem answers (raw sd sw q) : openAns (b) raw sd sw q = openAns w raw sd sw q 
   have hor (t v) : openRead (b) t q v = openRead w t q v := by rw [openRead,openRead,readAt]
   simp only [openAns,he,root,hh,hor,early,hg]
   rfl
+
 theorem call (raw st q) : detCall (b) raw st q = detCall w raw st q := by
   rw [detCall,detCall,words,answers]
+
 theorem detached (pm raw) {α : Type} (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ rem srem st, detRun (b) pm raw p rem srem st =
       detRun w pm raw p rem srem st := by
@@ -1023,21 +1152,29 @@ theorem detached (pm raw) {α : Type} (p : OracleComp (World + SigningSpec Sizes
         | succ srem =>
           rw [detRun_sign,detRun_sign,sign]
           exact bind_congr fun x => ih _ _ _ _
+
 theorem game (pm raw Q adv) :
     detGame (b) pm raw Q adv = detGame w pm raw Q adv := by
   have he : (b).pk = w.pk := by rw [Plant.pk,Plant.pk,root]; rfl
   rw [detGame,detGame,he,detached]
+
 end
+
 section
 abbrev Cell (D : Finset Query) := D → BitVec 256
+
 variable {D : Finset Query}
+
 def pull (w : Plant) (z : Cell D) (s : Site) : BitVec 256 :=
   if h : canonicalQuery w.vals s ∈ D then z ⟨_,h⟩ else w.av s
+
 def put (w : Plant) (z : Cell D) : Cell D := fun q =>
   refresh w (extend D ∅ z) q.val
+
 theorem put_at (w : Plant) (z : Cell D) (q : D) :
     put w z q = ((unused w q.val).map w.av).getD (z q) := by
   simp [put,refresh,extend,q.property]
+
 theorem back_plant (w : Plant) (z : Cell D) :
     let a := replace w (pull w z)
     replace a (pull a (put w z)) = w := by
@@ -1063,6 +1200,7 @@ theorem back_plant (w : Plant) (z : Cell D) :
       rw [if_neg h,pull,dif_neg hD]
   change Plant.mk w.key w.draws w.co (replace a (pull a (put w z))).av w.sr w.rt = w
   rw [he]
+
 theorem back_cells (w : Plant) (z : Cell D) :
     put (replace w (pull w z)) (put w z) = z := by
   funext q
@@ -1074,10 +1212,12 @@ theorem back_cells (w : Plant) (z : Cell D) :
     change (if Examined w s then w.av s else pull w z s) = z q
     rw [if_neg hm,pull,dif_pos (he.symm ▸ q.property)]
     exact congrArg z (Subtype.ext he)
+
 def swap (D : Finset Query) : (Plant × Cell D) ≃ (Plant × Cell D) :=
   Function.Involutive.toPerm
     (fun p => (replace p.1 (pull p.1 p.2),put p.1 p.2))
     (fun p => Prod.ext (back_plant p.1 p.2) (back_cells p.1 p.2))
+
 theorem swap_average (D : Finset Query) (F : Plant → Cell D → ℝ≥0∞) :
     (expectedValue ($ᵗ Plant) fun w => expectedValue (tableDraw D) fun z =>
       F (replace w (pull w z)) (put w z)) =
@@ -1087,6 +1227,7 @@ theorem swap_average (D : Finset Query) (F : Plant → Cell D → ℝ≥0∞) :
   have he := S2795.Red.Gen.ev_equiv (swap D) (fun x => F x.1 x.2)
   rw [S2795.Red.Gen.ev_prod,S2795.Red.Gen.ev_prod] at he
   exact he
+
 /-- Only cells in D are exchanged. Agreement on the footprint suffices
 even when the unused canonical addresses extend far beyond D. -/
 theorem law (D : Finset Query) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes69)
@@ -1109,11 +1250,17 @@ theorem law (D : Finset Query) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adv
   have he : extend D ∅ (put w z) q = put w z ⟨_,hm⟩ := by simp [extend,hm]
   rw [he]
   rfl
+
 end
+
 end
 end ShrincsGolfCandidate.S2769.Red.PkJ.Exchange
+
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
+
 theorem refresh_law : RefreshLaw refresh := Exchange.law
+
 theorem reduction : J6.RealBound openAns :=
   reduction_of_refresh refresh refresh_law game_le
+
 end ShrincsGolfCandidate.S2769.Red.PkJ

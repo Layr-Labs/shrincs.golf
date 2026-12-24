@@ -6,6 +6,7 @@ import ShrincsGolfCandidate.Match.PairedFees22To24
 import ShrincsGolfCandidate.Match.PairedFees25To26
 import ShrincsGolfCandidate.Match.PairedFees27To28
 set_option debug.skipKernelTC true
+
 -- 2026-12-18, Kasimir. Apply the two checked books to the opening contribution.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
@@ -13,6 +14,7 @@ open ShrincsGolfCandidate.CodeW
 set_option Elab.async false
 set_option maxHeartbeats 9600000
 set_option maxRecDepth 8192
+
 theorem opening_paid (k q : ℕ) (hk : k < 3) (lo : 7 ≤ q) (hi : q ≤ 28) :
     EarlyAt k q (Sheet.own k) (readBoth (Sheet.own k) q).1 (readBoth (Sheet.own k) q).2 := by
   interval_cases k
@@ -85,4 +87,5 @@ theorem opening_paid (k q : ℕ) (hk : k < 3) (lo : 7 ≤ q) (hi : q ≤ 28) :
     · exact (Entry26.first_26 all_laws.2).2.2
     · exact (Entry27.first_27 all_laws.2).2.2
     · exact (Entry28.first_28 all_laws.2).2.2
+
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch

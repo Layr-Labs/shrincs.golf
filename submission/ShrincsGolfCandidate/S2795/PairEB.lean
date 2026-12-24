@@ -104,6 +104,7 @@ theorem sbs_sub (l : List ℕ) : ∀ s ∈ sbs l, (∀ k ∈ s, k ∈ l) ∧ (l.
         · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ ((ih s' h).1 k hk)
       · exact List.nodup_cons.mpr ⟨fun h' => (List.nodup_cons.mp hn).1 ((ih s' h).1 a h'), (ih s' h).2 (List.nodup_cons.mp hn).2⟩
+
 /-- **Slots of a packed sum.** -/
 theorem dig {R : Type*} [Fintype R] (f k : R → ℕ) {B : ℕ} (hB : ∑ r, f r < B) (n : ℕ) : (∑ r, f r * B ^ k r) / B ^ n % B = ∑ r, if k r = n then f r else 0 := by
   have B0 : 0 < B := by omega
@@ -128,6 +129,7 @@ theorem dig {R : Type*} [Fintype R] (f k : R → ℕ) {B : ℕ} (hB : ∑ r, f r
         _ = B ^ n := by rw [← pow_succ', Nat.sub_add_cancel hn]
   have u : ∑ r, (if k r = n then f r else 0) < B := lt_of_le_of_lt (sum_le_sum fun r _ => by split_ifs; exacts [le_rfl, Nat.zero_le _]) hB
   rw [e, Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt l, zero_add, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt u]
+
 /-! ### Binomial convolution -/
 open Nat (factorial)
 open scoped Nat
@@ -248,6 +250,7 @@ theorem dk_fold {M : Type*} [CommMonoid M] (W : List ℕ) (l : Lf) {k : ℕ} (hk
 theorem dk_sum (W : List ℕ) (l : Lf) {k : ℕ} (hk : k < 5) (f : ℕ → ℕ) : ((dkL l.val k).map fun x => f (get 0 W x)).sum = ∑ x ∈ Dk l k, f (wf W x) := by
   have := dk_fold (M := Multiplicative ℕ) W l hk fun x => Multiplicative.ofAdd (f x)
   exact this
+
 def sumW (W : List ℕ) (l k : ℕ) : ℕ := an (fun x => get 0 W x) (dkL l k) 0
 theorem sumW_eq (W : List ℕ) (l : Lf) {k : ℕ} (hk : k < 5) : sumW W l.val k = ∑ x ∈ Dk l k, wf W x := by
   unfold sumW; rw [an_eq, zero_add]; exact dk_sum W l hk fun x => x
@@ -266,6 +269,7 @@ def shL (n : ℕ) (W : List ℕ) (d : ℕ) (A : List ℕ) : List ℕ := prL n (t
 def lvs (d : ℕ) : List ℕ := tab (Nat.sub 3 d) fun i => Nat.add (Nat.succ d) i
 def sdL (n : ℕ) (W : List ℕ) (d l : ℕ) (A : List ℕ) : List ℕ := prL n (aL n W l 4 :: mp (fun k => cL n W A l k) (lvs d))
 def sxL (n : ℕ) (W : List ℕ) (d l : ℕ) : List ℕ := prL n (mp (fun k => uL n W l k) (lvs d))
+
 def HP (n : ℕ) (l : List ℕ) (P : ℤ[X]) : Prop := Hd n l fun b => ev b P
 theorem HP_on (n : ℕ) : HP n (onL n) 1 := Hd_tab fun m _ => by rw [cond_beq, ev_one]; split_ifs with h <;> simp [h]
 theorem HP_pr {n : ℕ} (hn : n ≤ 30) {α : Type} (L : List α) (f : α → List ℕ) (P : α → ℤ[X]) (h : ∀ x ∈ L, HP n (f x) (P x)) : HP n (prL n (L.map f)) (L.map P).prod := by
@@ -283,6 +287,7 @@ theorem lvs_eq (d : ℕ) : (lvs d).Nodup ∧ (lvs d).toFinset = Ioo d 4 ∧ ∀ 
   · ext k; simp only [List.mem_toFinset, List.mem_map, List.mem_range, mem_Ioo]
     exact ⟨fun ⟨i, hi, h⟩ => by omega, fun h => ⟨k - d - 1, by omega, by omega⟩⟩
   · simp only [List.mem_map, List.mem_range] at hk; obtain ⟨i, hi, h⟩ := hk; omega
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {n : ℕ} (hn : n ≤ 30) (W : List ℕ)
@@ -390,6 +395,7 @@ def cls (cp : List ℕ) (As : List ℕ) : ℕ → List (List (List ℕ)) := List
   (fun s => cond (Nat.beq s 0) [[topL cp, topL cp]] [])
   (fun k _ ih s => app (fm (fun r => tab (Nat.succ (get 0 cp k)) fun z => [st (get [] r 0) k z, st (get [] r 1) k (Nat.succ z)]) (ih s))
     (fm (fun r => tab (Nat.succ (get 0 cp k)) fun z => [st (get [] r 0) k z, st (get [] r 1) k z]) (ih (Nat.sub 1 s)))) As
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V]
@@ -437,6 +443,7 @@ theorem ccP_eq {d : ℕ} (hd : d < 5) {t : List ℕ} (ht : Bd cp t) (S : List �
   rw [an_eq, zero_add, sumR]
   push_cast
   exact sum_congr rfl fun k hk => by rw [Nat.mul_eq, Nat.cast_mul, nvP_eq h ht (by have := mem_range.mp hk; omega)]
+
 /-- One level of the difference. -/
 theorem dif_eq {lo hi : ℕ} (hl : lo ≤ hi) (f : ℕ → ℕ) (P : V → Prop) (g : V → ℕ) (hf : ∀ i ≤ hi, (f i : ℤ) = ∑ v, ind (P v ∧ g v < i)) :
     (dif lo hi f : ℤ) = ∑ v, ind (P v ∧ lo ≤ g v ∧ g v < hi) := by
@@ -487,10 +494,12 @@ theorem cntP_eq {lo hi : List ℕ} (hb : Bd cp hi) (hl : ∀ k < 4, vf lo k ≤ 
     rcases this with rfl | rfl | rfl | rfl
     exacts [H.1.1, H.1.2.1, H.1.2.2, H.2]
 omit h
+
 /-- Thresholds `t`, replaced by the digits `z` at the levels `K`. -/
 def ovr (t : ℕ → ℕ) (K : List ℕ) (z : ℕ → ℕ) (k : ℕ) : ℕ := if k ∈ K then z k else t k
 /-- `f` only reads the first four thresholds. -/
 def Rd {β : Type} (f : (ℕ → ℕ) → β) : Prop := ∀ t t', (∀ k < 4, t k = t' k) → f t = f t'
+
 theorem zr4 : ∀ k < 4, vf [0, 0, 0, 0] k = 0 := fun k hk => by
   have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
   rcases this with rfl | rfl | rfl | rfl <;> rfl
@@ -525,6 +534,7 @@ theorem bxs_inv {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u) (K : List ℕ) (h
       change vf (st _ _ _) j = 0 ∧ vf (st _ _ _) j = _
       rw [st_eq _ _ _ hj, st_eq _ _ _ hj, if_neg hn.1, if_neg hn.1]
       exact i4 j hj hn.2
+
 include h
 /-- **Sum over all digits at the levels `K`.** -/
 theorem bxs_sum {t u : List ℕ} (ht : Bd cp t) (hu : Bd cp u) (K : List ℕ) (hK : ∀ k ∈ K, k < 4) (hd : K.Nodup) (hf : ∀ k ∈ K, vf u k = vf cp k + 1) (f : (ℕ → ℕ) → V → ℤ) (rf : ∀ v, Rd fun t => f t v) :
@@ -594,6 +604,7 @@ def cS (A : ℕ) (NT : T4) (f : List ℕ → List ℕ → List ℕ) (l : List (L
 def cD (A : ℕ) (NT : T4) (cp As : List ℕ) (f : List ℕ → List ℕ → List ℕ) : List ℕ := sbL A (cS A NT f (cls cp As 0) z12) (cS A NT f (cls cp As 1) z12)
 /-- Both sides open. -/
 def oA (A : ℕ) (NT : T4) (cp As K L : List ℕ) (Φ Ψ : List ℕ → ℕ) : List ℕ := cD A NT cp As fun t u => fL (xL A NT cp Φ K t u) fun x => fL (xL A NT cp Ψ L t u) fun y => bcP A x y
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
@@ -607,6 +618,7 @@ theorem z12_eq (a : ℕ) : vf z12 a = 0 := by
   rcases Nat.lt_or_ge a 12 with h | h
   · interval_cases a <;> rfl
   · exact List.getD_eq_default _ _ (by simpa using h)
+
 theorem xG_eq {α : Type} {A : ℕ} (N Φ : α → ℕ) (l : List α) (acc : List ℕ) (a : ℕ) (ha : a < A) : vf (xG A N Φ l acc) a = vf acc a + (l.map fun r => N r * Φ r ^ a).sum := by
   induction l generalizing acc with
   | nil => simp [xG]
@@ -632,6 +644,7 @@ theorem xL_eq {A : ℕ} {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF 
   push_cast
   rw [cntP_eq h (iv r hr).2.1 (iv r hr).2.2.1, hF.2 _ (iv r hr).1, sum_mul]
 omit h
+
 theorem cls_cons (k : ℕ) (As : List ℕ) (s : ℕ) : cls cp (k :: As) s =
     ((cls cp As s).flatMap fun r => (List.range (get 0 cp k + 1)).map fun z => [st (get [] r 0) k z, st (get [] r 1) k (Nat.succ z)]) ++
     (cls cp As (1 - s)).flatMap fun r => (List.range (get 0 cp k + 1)).map fun z => [st (get [] r 0) k z, st (get [] r 1) k z] :=
@@ -663,6 +676,7 @@ theorem cls_inv (As : List ℕ) (s : ℕ) : ∀ r ∈ cls cp As s, Bd cp (get []
     rcases hr with hr | hr
     · exact key s 1 le_rfl hr
     · exact key (1 - s) 0 (by norm_num) hr
+
 /-- **Cells of the shared levels.** -/
 theorem cls_sum (As : List ℕ) (hA : ∀ k ∈ As, k < 4) (nA : As.Nodup) (z : ℕ → ℕ) (hz : ∀ k < 4, z k ≤ vf cp k) (G : (ℕ → ℕ) → ℤ) (rG : Rd G) :
     ((cls cp As 0).map fun r => ind (∀ k < 4, z k < vf (get [] r 1) k) * G (vf (get [] r 0))).sum -
@@ -720,6 +734,7 @@ theorem cls_sum (As : List ℕ) (hA : ∀ k ∈ As, k < 4) (nA : As.Nodup) (z : 
       by_cases e : k = j
       · subst e; simp
       · simp [e]
+
 /-! ### Both words together -/
 theorem grd_cons (k : ℕ) (As : List ℕ) : grd cp (k :: As) = (grd cp As).flatMap fun t => (List.range (get 0 cp k + 1)).map fun z => st t k z :=
   (fm_eq _ _).trans (congrArg (fun f => (grd cp As).flatMap f) (funext fun r => mp_eq _ _))
@@ -862,6 +877,7 @@ def kyA (A n : ℕ) (NT : T4) (cp W : List ℕ) (e d : ℕ) (S R As : List ℕ) 
 def kyT (A n : ℕ) (NT : T4) (cp W : List ℕ) (e d : ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S => fL (swL W e) fun R => fm (kyA A n NT cp W e d S R) (sbs (List.range d))
 def tsg (K : List (List (List ℕ))) (a b s : ℕ) : ℕ := an (fun r => cond (Nat.beq (get 0 (get [] r 0) 0) s) (Nat.mul (get 0 (get [] r 1) a) (get 0 (get [] r 2) b)) 0) K 0
 def tot (K : List (List (List ℕ))) (a b : ℕ) : ℕ := Nat.sub (tsg K a b 0) (tsg K a b 1)
+
 theorem lnL_eq (l : List ℕ) : lnL l = l.length := by
   induction l with
   | nil => rfl
@@ -881,6 +897,7 @@ theorem tot_eq (K : List (List (List ℕ))) (hK : ∀ r ∈ K, get 0 (get [] r 0
 theorem kv_E (a b s : ℕ) (o F : List ℕ) : kv a b (kyE s o F) = (-1) ^ s * (get 0 o a * get 0 F b) := by
   change (-1 : ℤ) ^ (s % 2) * _ = _
   rw [← neg_one_pow_eq_pow_mod_two]; rfl
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
@@ -905,6 +922,7 @@ theorem cS_eq {A : ℕ} (f : List ℕ → List ℕ → List ℕ) (g : (ℕ → �
     split_ifs with h0
     · rw [ih, i2 (by rw [← nlk_eq h i1, h0]; rfl), zero_add]
     · rw [ih, get_tab 0 _ ha, ← i3 a ha, Nat.add_eq]; push_cast; ring
+
 theorem cD_eq {A : ℕ} {As : List ℕ} (hA : ∀ k ∈ As, k < 4) (nA : As.Nodup) (f : List ℕ → List ℕ → List ℕ) (G : V → V → ℕ → (ℕ → ℕ) → ℤ) (rG : ∀ w y a, Rd (G w y a))
     (G0 : ∀ w y a t, 0 ≤ G w y a t) (hf : ∀ t u, Bd cp t → Bd cp u → (∀ k < 4, k ∉ As → vf t k = vf cp k + 1 ∧ vf u k = vf cp k + 1) →
       Hd A (f t u) fun a => ∑ w, ∑ y, bl dg (vf u) w * bl dg (vf u) y * G w y a (vf t)) :
@@ -943,18 +961,22 @@ theorem cD_eq {A : ℕ} {As : List ℕ} (hA : ∀ k ∈ As, k < 4) (nA : As.Nodu
   rw [fL_eq, fL_eq, get_tab 0 _ ha, Nat.sub_eq]
   beta_reduce
   omega
+
 omit h in
 theorem PH_nonneg (c : ℕ → ℕ) (d : ℕ) {S : ℕ → ℤ} (hS : ∀ k, 0 ≤ S k) (t : ℕ → ℕ) : 0 ≤ PH dg c d S t := sum_nonneg fun k _ => mul_nonneg (nv_nonneg t k) (hS k)
 omit h in
 theorem CC_nonneg (c : ℕ → ℕ) (d : ℕ) {S : ℕ → ℤ} (hS : ∀ k, 0 ≤ S k) (t : ℕ → ℕ) : 0 ≤ CC dg c d S t := sum_nonneg fun k _ => mul_nonneg (nv_nonneg t k) (hS k)
 omit h in
 theorem tt_rd (c : ℕ → ℕ) (d : ℕ) (K : Finset ℕ) (z : ℕ → ℕ) {t t' : ℕ → ℕ} (e : ∀ k < 4, t k = t' k) : ∀ k < 4, tt c d t K z k = tt c d t' K z k := fun k hk => by unfold tt; rw [e k hk]
+
+
 theorem sum_map_comm {α ι : Type} (S : Finset ι) (l : List α) (F : α → ι → ℤ) : (l.map fun r => ∑ w ∈ S, F r w).sum = ∑ w ∈ S, (l.map fun r => F r w).sum := by
   induction l with
   | nil => simp
   | cons a l ih => simp only [List.map_cons, List.sum_cons]; rw [ih, sum_add_distrib]
 omit h in
 theorem ovr_rd {t t' : ℕ → ℕ} (K : List ℕ) (z : ℕ → ℕ) (e : ∀ k < 4, t k = t' k) : ∀ k < 4, ovr t K z k = ovr t' K z k := fun k hk => by unfold ovr; rw [e k hk]
+
 variable {A d : ℕ} {As K L : List ℕ}
 /-- **Both words together.** -/
 theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ F) (As1 : ∀ k ∈ As, k < d) (hd : d ≤ 4) (As2 : As.Nodup) (hK : ∀ k ∈ K, d ≤ k ∧ k < 4) (nK : K.Nodup) :
@@ -977,6 +999,7 @@ theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ
       split_ifs with e
       · rw [e]; omega
       · exact ih (List.nodup_cons.mp As2).2 (fun k hk => As4 k (List.mem_cons_of_mem _ hk)) t' ht' k ((List.mem_cons.mp hk).resolve_left e)
+  -- one box: the pairs with maximum `t`
   have box : ∀ t ∈ grd cp As, ∀ r ∈ bxs cp [t, [0, 0, 0, 0], topL cp] K, ((Nat.sub (prs NT cp d As [get [] r 0, get [] r 1, get [] r 2, t] 0) (prs NT cp d As [get [] r 0, get [] r 1, get [] r 2, t] 1) : ℕ) : ℤ) =
       ∑ y, ∑ w, ind (∀ k < 4, vf (get [] r 1) k ≤ dg w k ∧ dg w k < vf (get [] r 2) k) * ind (∀ k ∈ As, mxd dg w y k = vf t k) := fun t ht r hr => by
     obtain ⟨t1, t2⟩ := grd_inv As t ht
@@ -1051,6 +1074,7 @@ theorem oB_eq {Φ : List ℕ → ℕ} {F : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ
     rw [sum_mul]
     exact sum_congr rfl fun w _ => by ring
   · rw [ind_t fun k hk => by rw [top_eq hk]; have := h.le w k hk; omega, one_mul]
+
 /-- Both sides open. -/
 theorem oA_eq (hA : A ≤ 30) {Φ Ψ : List ℕ → ℕ} {F G : (ℕ → ℕ) → ℤ} (hF : Cm cp Φ F) (hG : Cm cp Ψ G) (F0 : ∀ t, 0 ≤ F t) (G0 : ∀ t, 0 ≤ G t) (As1 : ∀ k ∈ As, k < d) (hd : d ≤ 4) (As2 : As.Nodup)
     (hK : ∀ k ∈ K, d ≤ k ∧ k < 4) (nK : K.Nodup) (hL : ∀ k ∈ L, d ≤ k ∧ k < 4) (nL : L.Nodup) :
@@ -1080,6 +1104,7 @@ section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ} {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 local notation "vf" => get (0 : ℕ)
+
 theorem sbs_use (l : List ℕ) (hl : l.Nodup) (g : List ℕ → ℤ) (f : Finset ℕ → ℤ) (hg : ∀ s, (∀ k ∈ s, k ∈ l) → s.Nodup → g s = f s.toFinset) :
     ((sbs l).map g).sum = ∑ A ∈ l.toFinset.powerset, f A := by
   rw [← sbs_sum l hl f]
@@ -1096,6 +1121,7 @@ theorem swL_eq (W : List ℕ) (l : Lf) : (fun k => (vf (swL W l.val) k : ℤ)) =
   · rw [get_tab 0 _ hk, sumW_eq W l hk]; push_cast; rfl
   · rw [get_eq, List.getD_eq_default _ _ (by simp [tab, mp_eq]; exact hk)]
     rw [sum_eq_zero fun x hx => absurd (mem_Dk.mp hx) (by have := lv_le l x; omega)]; rfl
+
 theorem ovr_tt {c : ℕ → ℕ} {d : ℕ} {As K : List ℕ} (As1 : ∀ k ∈ As, k < d) (hK : ∀ k ∈ K, d ≤ k ∧ k < 4) (z w : ℕ → ℕ) (k : ℕ) : ovr (thr c As.toFinset z) K w k = tt c d (thr c As.toFinset z) K.toFinset w k := by
   unfold ovr tt thr
   simp only [List.mem_toFinset]
@@ -1240,6 +1266,7 @@ theorem kyA_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : 
   refine Eq.trans (congrArg₂ (· + ·) t0 (congrArg₂ (· + ·) t3 (congrArg₂ (· + ·) t1 t2))) ?_
   simp_rw [← mul_sum]
   ring
+
 /-- **The program computes the sum over all outcomes.** -/
 theorem kyT_sum {A n : ℕ} (hA : A ≤ 30) (hn : n ≤ 30) (W : List ℕ) {e : Lf} (he : e ≠ 0) {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (ha : M.card < A) (hb : Fintype.card Z - M.card < n) :
     ((kyT A n NT cp W e.val (lv 0 e)).map (kv M.card (Fintype.card Z - M.card))).sum = ∑ r : Z → Lf, cn2 dg M 0 e r * ∏ i, (wf W (r i) : ℤ) := by
@@ -1288,6 +1315,7 @@ def owG (A : ℕ) (S : List ℕ) (g : List (List ℕ)) : List ℕ := xG A (fun g
 /-- All terms. -/
 def kyO (A n : ℕ) (G : List (List (List ℕ))) (W : List ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S =>
   tab 16 fun i => kyE (lnL (get [] (sbs (List.range 4)) i)) (owG A S (get [] G i)) (bcP n (shL n W 4 (get [] (sbs (List.range 4)) i)) (aL n W 0 4))
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {V : Type} [Fintype V] {dg : V → ℕ → ℕ}
@@ -1314,6 +1342,7 @@ theorem one_fix {c : ℕ → ℕ} (hdg : ∀ v, ∀ k < 4, dg v k ≤ c k) {Z : 
     refine congrArg (ev _) ?_
     rw [prod_range_succ, if_neg fun h => by have := mem_range.mp (hK h); omega]
     unfold shP; rfl
+
 variable {cp : List ℕ} {NT : T4} (h : CdOk dg cp NT)
 local notation "vf" => get (0 : ℕ)
 /-- Targets `τ` with digits `z τ`, counted by `N ^ m`. -/
@@ -1544,6 +1573,7 @@ theorem gB_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (As K : List ℕ) {�
   xT_eq _ (fun r => fL (get [] r 0) Φ) _ _ _ (fun r _ n => by rw [fL_eq, enc0]) (fun r _ => by simp only [fL_eq]; exact h _ _) a ha
 theorem gX_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (K t u : List ℕ) {Φ Ψ : List ℕ → ℕ} (h : Rw NT cp d Φ Ψ) (a : ℕ) (ha : a < A) : get 0 (xT A Ψ (gX NT cp d K t u)) a = get 0 (xL A NT cp Φ K t u) a :=
   xT_eq _ (fun r => fL (get [] r 0) Φ) _ _ _ (fun r _ n => by rw [fL_eq, enc0]) (fun r _ => by simp only [fL_eq]; exact h _ _) a ha
+
 /-! ### Cells with both sides open -/
 /-- Tables of all cells of sign `s`: one for each set of open levels. -/
 def gCl (NT : T4) (cp : List ℕ) (d : ℕ) (l : List (List (List ℕ))) : T4 := List.rec (motive := fun _ => T4) []
@@ -1592,6 +1622,7 @@ theorem oT_eq {A : ℕ} (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) {Φ 
     (i1 : i < (sbs (lvs d)).length) (j1 : j < (sbs (lvs d)).length) : oT A i j Φ' Ψ' [gC NT cp d As 0, gC NT cp d As 1] = oA A NT cp As (get [] (sbs (lvs d)) i) (get [] (sbs (lvs d)) j) Φ Ψ := by
   unfold oT oA cD
   rw [← cT_eq NT cp d As h h' hi hj i1 j1, ← cT_eq NT cp d As h h' hi hj i1 j1]; rfl
+
 /-! ### The whole program with tables -/
 /-- Tables for one set of shared levels: `K`, `d :: K`, cells. -/
 def gAs (NT : T4) (cp : List ℕ) (d : ℕ) (As : List ℕ) : T4 := [mp (gB NT cp d As) (sbs (lvs d)), mp (fun K => gB NT cp d As (d :: K)) (sbs (lvs d))]
@@ -1608,6 +1639,7 @@ def kyG (A n : ℕ) (W : List ℕ) (e d : ℕ) (G : List T4) (C : List (List T4)
   fm (fun i => fL (get [] (sbs (List.range d)) i) fun As => kyB A n W e d S R As (get [] G i) (get [] C i)) (List.range (Nat.pow 2 d))
 def gTB (NT : T4) (cp : List ℕ) (d : ℕ) : List T4 := mp (gAs NT cp d) (sbs (List.range d))
 def gTC (NT : T4) (cp : List ℕ) (d : ℕ) : List (List T4) := mp (gCs NT cp d) (sbs (List.range d))
+
 theorem kv_congr {a b s : ℕ} {o o' F : List ℕ} (h : get 0 o a = get 0 o' a) : kv a b (kyE s o F) = kv a b (kyE s o' F) := by rw [kv_E, kv_E, h]
 theorem sbs_ne : ∀ d < 4, ∀ i < 2 ^ (3 - d), (emp (get [] (sbs (lvs d)) i) = true ↔ i = 0) := by decide +kernel
 theorem sbs_l1 : ∀ d < 4, (sbs (lvs d)).length = 2 ^ (3 - d) ∧ (sbs (List.range d)).length = 2 ^ d := by decide +kernel

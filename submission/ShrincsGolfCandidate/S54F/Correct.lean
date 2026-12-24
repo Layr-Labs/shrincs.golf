@@ -2,14 +2,19 @@
 import ShrincsGolfCandidate.S54F.Fold
 import ShrincsGolfCandidate.S2795.RedFts
 set_option debug.skipKernelTC true
+
 namespace ShrincsGolfCandidate.S54F
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery compBlocks compBlocks_bind compBlocks_pure compBlocks_hQuery)
 open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery)
+
 namespace Row
+
 variable {r : Row} {h : Hash} {Q : Query → Prop} {a : Address}
+
 theorem first_spec (r : Row) (c p n j d : Nat) (hd : d ≤ j+n) :
     r.first c p n j ≤ d ↔ ∃ k, j ≤ k ∧ k < d ∧ r.schedule c k = p := by
   induction n generalizing j with
@@ -23,6 +28,7 @@ theorem first_spec (r : Row) (c p n j d : Nat) (hd : d ≤ j+n) :
       rw [ih _ (by omega)]
       exact ⟨fun ⟨k, h1, h2, eq⟩ => ⟨k, by omega, h2, eq⟩, fun ⟨k, h1, h2, eq⟩ =>
         ⟨k, by have : k ≠ j := fun he => e (he ▸ eq); omega, h2, eq⟩⟩
+
 theorem covers_iff {d : Digits} (hd : r.Valid d) :
     r.Covers d ↔ ∀ p < r.m+3, ∃ c < r.size, r.plain ≤ c ∧ ∃ j < d c, r.schedule c j = p := by
   have one (p c : Nat) (hc : c < r.size) :
@@ -36,6 +42,7 @@ theorem covers_iff {d : Digits} (hd : r.Valid d) :
       simp [Nat.le_of_not_lt hn]
   exact ⟨fun H p hp => let ⟨c,hc,h⟩ := H p hp; ⟨c,hc,(one p c hc).mp h⟩,
     fun H p hp => let ⟨c,hc,h⟩ := H p hp; ⟨c,hc,(one p c hc).mpr h⟩⟩
+
 theorem pair_congr {v w : Table} {c : Nat} (hc : r.plain ≤ c) (st : Nat)
     (e : ∀ i < c, r.endAt v i = r.endAt w i) :
     r.pair v (r.ix c st) = r.pair w (r.ix c st) := by
@@ -44,6 +51,7 @@ theorem pair_congr {v w : Table} {c : Nat} (hc : r.plain ≤ c) (st : Nat)
   unfold pair
   rw [e _ hh.1]
   split <;> [rfl; rw [e _ (hh.2 ‹_›)]]
+
 theorem query_congr {v w : Table} {c : Nat} (st : Nat) (x : Node)
     (e : ∀ i < c, r.endAt v i = r.endAt w i) :
     r.query a v c st x = r.query a w c st x := by
@@ -51,10 +59,12 @@ theorem query_congr {v w : Table} {c : Nat} (st : Nat) (x : Node)
   split
   · rfl
   · rw [pair_congr (by omega) st e]
+
 def Steps (r : Row) (a : Address) (h : Hash) (Q : Query → Prop) (v : Table)
     (c lo hi : Nat) (t : Nat → Node) : Prop :=
   ∀ i, lo ≤ i → i < hi →
     Q (r.query a v c i (t i)) ∧ t (i+1) = chainNodeOf (h (r.query a v c i (t i)))
+
 theorem walk_spec {v : Table} {c : Nat} (n st : Nat) (x : Node)
     (hw : Within h Q (r.walkM a v c n st x)) :
     let t := evalWithAnswerFn h (r.walkM a v c n st x)
@@ -75,9 +85,11 @@ theorem walk_spec {v : Table} {c : Nat} (n st : Nat) (x : Node)
       exact ⟨hw.1, ht.1⟩
     · rw [if_neg he]
       exact ht.2 i (by omega) (by omega)
+
 def Runs (r : Row) (a : Address) (h : Hash) (Q : Query → Prop) (d : Digits)
     (x : Sends) (n : Nat) (v : Table) : Prop :=
   ∀ c < n, v c (r.start d c) = x c ∧ r.Steps a h Q v c (r.start d c) (r.top c) (v c)
+
 theorem run_spec {d : Digits} {x : Sends} {n : Nat} (hd : ∀ c < n, d c ≤ r.top c)
     (hw : Within h Q (r.runM a d x n)) :
     r.Runs a h Q d x n (evalWithAnswerFn h (r.runM a d x n)) := by
@@ -105,6 +117,7 @@ theorem run_spec {d : Digits} {x : Sends} {n : Nat} (hd : ∀ c < n, d c ≤ r.t
       refine ⟨h0.1, fun i h1 h2 => ?_⟩
       rw [eq c hc]
       exact h0.2 i h1 h2
+
 theorem suffix {d : Digits} {v w : Table} {seed : Sends} {n : Nat}
     (hv : r.Runs a h (fun _ => True) r.top seed n v)
     (hw : r.Runs a h Q d (r.reveal v d) n w) :
@@ -120,6 +133,7 @@ theorem suffix {d : Digits} {v w : Table} {seed : Sends} {n : Nat}
         rw [((hw c hc).2 i hlo hi').2, ((hv c hc).2 i (by simp [start]) hi').2,
           rec (by omega), query_congr (w := v) _ _ (fun j hj => ih j hj (by omega))]
     exact aux _ (Nat.sub_le _ _) le_rfl
+
 theorem honest {d : Digits} (hd : r.Admissible d) (a : Address) (nonce : Nat)
     (h : Hash) (seed : Sends) (hn : nonce < mNonce r.layer) :
     let g := evalWithAnswerFn h (r.generateM a nonce seed)
@@ -140,5 +154,9 @@ theorem honest {d : Digits} (hd : r.Admissible d) (a : Address) (nonce : Nat)
     evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
   unfold w v at he
   rw [he]; exact ⟨trivial,rfl⟩
+
+
+
+
 end Row
 end ShrincsGolfCandidate.S54F

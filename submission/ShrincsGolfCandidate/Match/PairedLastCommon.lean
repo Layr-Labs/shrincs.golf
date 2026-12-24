@@ -9,6 +9,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 theorem radix_ext {n x y : ℕ} (hx : x < B^n) (hy : y < B^n)
     (h : ∀ j < n, get x j = get y j) : x = y := by
   induction n generalizing x y with
@@ -20,7 +21,9 @@ theorem radix_ext {n x y : ℕ} (hx : x < B^n) (hy : y < B^n)
         rw [get_tail,get_tail,h _ (by omega)]
     have M : x % B = y % B := by simpa [Radix.get] using h 0 (by omega)
     exact (Nat.mod_add_div x B).symm.trans (by rw [M,H,Nat.mod_add_div])
+
 def flat (q : ℕ) (f : ℕ → ℕ → ℕ) := Flow.cells q 7 (fun a b _ => f a b)
+
 theorem low_flat {q c h e b : ℕ} (hc : c+h+b+e ≤ q) (f : ℕ → ℕ → ℕ) (j : ℕ) :
     Radix.advance 7 c (fun t => get (atH (flat q f) c t e) j) h b =
     Radix.advance 7 c (fun t => if 0 < c then get (f c t) j else 0) h b := by
@@ -35,6 +38,7 @@ theorem low_flat {q c h e b : ℕ} (hc : c+h+b+e ≤ q) (f : ℕ → ℕ → ℕ
     · rfl
   | succ h ih =>
     rw [Radix.advance,Radix.advance,ih (b:=b) (by omega),ih (b:=b+1) (by omega)]
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -45,7 +49,9 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 open Finset
+
 theorem sweep_flat {q c h o : ℕ} (f : ℕ → ℕ → ℕ) (hc : c+h+o ≤ q) (hq : q ≤ 28)
     (ok : ∀ a b, RowOk 79 (f a b)) (j : ℕ) (hj : j < 79) :
     get (Stripe.sweep 79 7 (flat q f) h o c) j =
@@ -56,6 +62,7 @@ theorem sweep_flat {q c h o : ℕ} (f : ℕ → ℕ → ℕ) (hc : c+h+o ≤ q) 
     low_flat (q:=q) (c:=c) (h:=h) (b:=0) (e:=e) (by have := mem_range.mp he; omega) f j
   rw [sum_congr rfl fun e he => congrArg (weight o e * ·) (low e he),
     ← sum_mul,weight_sum,Nat.mul_div_cancel_left _ (by positivity)]
+
 theorem flat_horizon {q c h o : ℕ} (f : ℕ → ℕ → ℕ) (hc : c+h+o ≤ q) (hq : q ≤ 28)
     (ok : ∀ a b, RowOk 79 (f a b)) :
     Stripe.sweep 79 7 (flat q f) h o c =
@@ -63,6 +70,7 @@ theorem flat_horizon {q c h o : ℕ} (f : ℕ → ℕ → ℕ) (hc : c+h+o ≤ q
   refine radix_ext (sweep_ok _ _ _ _ _ _).2 (sweep_ok _ _ _ _ _ _).2 ?_
   intro j hj
   rw [sweep_flat f hc hq ok j hj,sweep_flat (q:=28) (h:=h) (o:=0) (c:=c) f (by omega) (by omega) ok j hj]
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -73,6 +81,7 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 theorem mix_flat {q m h o : ℕ} (f : ℕ → ℕ → ℕ → ℕ) {xs : List ℕ}
     (ho : m+h+o ≤ q) (hq : q ≤ 28) (ok : ∀ i a b, RowOk 79 (f i a b))
     (allowed : eligible m xs = true) :
@@ -92,6 +101,7 @@ theorem mix_flat {q m h o : ℕ} (f : ℕ → ℕ → ℕ → ℕ) {xs : List �
       simp only [List.foldr_cons,force_eq] at ht ⊢
       rw [ht,flat_horizon (c:=x % 16+(x >>> 4)%16) (h:=h) (o:=o) (f (x % 16)) (by omega) hq (ok _)]
   exact H xs (fun x hx => (allowed.2 x hx).1)
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -102,15 +112,19 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 noncomputable section
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Matrix)
 variable {q k : ℕ} {u : Store} {A : Matrix} {g : Laws}
+
 def strip (q : ℕ) (v : Rows) := Flow.cells q 7 (atH v)
+
 def lowStep (k : ℕ) (g : Laws) (u : Store) :=
   Flow.cells 28 7 fun a b h =>
     let v := fun e f => mixBin (g false e f a b a) h 0 (startAt 28 u e f)
     if k=1 then mean2 (v 8 0) (v 9 0) else
       mean4 (v 8 8) (v 8 9) (v 9 8) (v 9 9)
+
 theorem low_channel (valid : Rules k g) (V : Verified k A u)
     {a b h e f : ℕ} (H : orders k e f) (ha : 0 < a) (hm : a+b ≤ 7)
     (hc : a+b+h ≤ q) (hq : q ≤ 28) :
@@ -126,6 +140,7 @@ theorem low_channel (valid : Rules k g) (V : Verified k A u)
   · exact (V _ _ H x (n-x) d (by omega) (by omega)).1
   · exact row_zero _
 end
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -136,9 +151,11 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 noncomputable section
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Matrix)
 variable {q k : ℕ} {u : Store} {A : Matrix} {g : Laws}
+
 theorem common_low (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28) :
     advanceRows q k g u 1 = strip q (lowStep k g u) := by
   rw [advanceRows,packed,strip,lowStep]
@@ -152,6 +169,7 @@ theorem common_low (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28) :
   · rw [if_neg hk,if_neg hk,C 8 8 (by simp [orders,hk]),C 8 9 (by simp [orders,hk]),
       C 9 8 (by simp [orders,hk]),C 9 9 (by simp [orders,hk])]
 end
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 -- 2026-12-18, Kasimir. Accumulate disjoint index groups before the
 -- original rounding. The dot product is adapted from S54W.Decoded7.
@@ -162,15 +180,18 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 noncomputable section
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (Matrix)
 variable {q k : ℕ} {u : Store} {A : Matrix} {g : Laws}
+
 theorem strip_row {f : ℕ → ℕ → ℕ → ℕ} (hq : q ≤ 28) :
     strip q (Flow.cells 28 7 f) = Flow.cells q 7 f := by
   unfold strip
   apply agree
   intro a b h hb H
   rw [at_cells _ _ _ _ _ _ hb,if_pos (show 0<a ∧ a+b≤7 ∧ a+b+h≤28 by omega)]
+
 theorem prefix28 (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28)
     {v w : Rows} (h : advanceRows 28 k g u 1 = v) (hw : Flow.same (strip q v) w = true) :
     advanceRows q k g u 1 = w := by
@@ -179,7 +200,9 @@ theorem prefix28 (valid : Rules k g) (V : Verified k A u) (hq : q ≤ 28)
   unfold lowStep
   rw [strip_row (by decide : 28 ≤ 28)]
 end
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
+
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last
 open Flow
 open ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear (fees_ready1 fees_ready2 charged1 charged2)
@@ -187,11 +210,13 @@ set_option Elab.async false
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 elab "firstTable " label:ident k:num "[" names:ident,* "]" : command => do
   let w ← names.getElems.mapM fun i => loadNumbers i.getId
   let books := if k.getNat = 1 then #[pairData 8 0,pairData 9 0] else
     #[pairData 8 8,pairData 8 9,pairData 9 9]
   Split.proofTable label.getId (firstOffer 28 k.getNat books w)
+
 namespace First1
 firstTable row 1 [ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees80,ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees90]
 theorem result : Flow.same (lowStep 1 allTables (bank charged1)) row = true := by decide +kernel
@@ -201,7 +226,10 @@ theorem applies {q : ℕ} {v : Rows} (proof : Rules 1 allTables) (hq : q ≤ 28)
   rw [runMatrix,common_low proof (bank_good fees_ready1) hq,
       show lowStep 1 allTables (bank charged1) = row from beq_iff_eq.mp result]
   exact beq_iff_eq.mp test
+
 end First1
+
+
 namespace First2
 firstTable row 2 [ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees88,ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees89,ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees98,ShrincsGolfCandidate.CodeW.Paired.Line.Late.Rear.fees99]
 theorem result : Flow.same (lowStep 2 allTables (bank charged2)) row = true := by decide +kernel
@@ -211,5 +239,7 @@ theorem applies {q : ℕ} {v : Rows} (proof : Rules 2 allTables) (hq : q ≤ 28)
   rw [runMatrix,common_low proof (bank_good fees_ready2) hq,
       show lowStep 2 allTables (bank charged2) = row from beq_iff_eq.mp result]
   exact beq_iff_eq.mp test
+
 end First2
+
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan.Last

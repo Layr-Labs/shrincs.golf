@@ -19,14 +19,17 @@ import ShrincsGolfCandidate.Match.PairedLoad26
 import ShrincsGolfCandidate.Match.PairedLoad27
 import ShrincsGolfCandidate.Match.PairedLoad28
 set_option debug.skipKernelTC true
+
 namespace Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
 open Radix.PairedRows
 noncomputable section
 set_option Elab.async false
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 8192
+
 theorem all_laws : Rules 1 allTables ∧ Rules 2 allTables :=
   combined Book80.law Book90.law Book88.law Book89.law Book99.law
+
 theorem covers16 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   Radix.PairedRows.Checked allTables 16 q (readBoth 16 q).1 (readBoth 16 q).2 := by
   interval_cases q
@@ -52,6 +55,7 @@ theorem covers16 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   · exact stamp26_16
   · exact stamp27_16
   · exact stamp28_16
+
 theorem covers32 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   Radix.PairedRows.Checked allTables 32 q (readBoth 32 q).1 (readBoth 32 q).2 := by
   interval_cases q
@@ -77,6 +81,7 @@ theorem covers32 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   · exact stamp26_32
   · exact stamp27_32
   · exact stamp28_32
+
 theorem covers64 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   Radix.PairedRows.Checked allTables 64 q (readBoth 64 q).1 (readBoth 64 q).2 := by
   interval_cases q
@@ -102,17 +107,22 @@ theorem covers64 (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
   · exact stamp26_64
   · exact stamp27_64
   · exact stamp28_64
+
 theorem covers {U : ℕ} (hu : Lane.Route U) (q : ℕ) (l : 7 ≤ q) (h : q ≤ 28) :
     Radix.PairedRows.Checked allTables U q (readBoth U q).1 (readBoth U q).2 := by
   rcases hu with rfl|rfl|rfl
   · exact covers16 q l h
   · exact covers32 q l h
   · exact covers64 q l h
+
 end
 end Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
+
 -- 2026-12-18, Kasimir. Both laws and all route observations.
 namespace ShrincsGolfCandidate.J9.Stride91.Price.Batch
 open Pair54.Row.Live.High.Cache.Paired.Face.ScorePlan
+
 theorem measured : Measured readBoth :=
   ⟨allTables,all_laws,fun _ hu => covers hu⟩
+
 end ShrincsGolfCandidate.J9.Stride91.Price.Batch

@@ -4,17 +4,22 @@ import ShrincsGolfCandidate.Match.PairedProg
 import ShrincsGolfCandidate.Match.UnsentCapTab
 import ShrincsGolfCandidate.S54.Bridge
 set_option debug.skipKernelTC true
+
 /-! A failed run of the cached signer has no good trial, or encounters
 26 failed leaves before its first good trial. Bans skip trials. A failed
 lower prefix consumes a retry each time it is encountered. -/
+
 namespace ShrincsGolfCandidate.S2769.CapU
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 open scoped BigOperators ENNReal
+
 open ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.BudF (EB)
+
 /-- The signer and the prime-field walk use the same point on every trial. -/
 theorem saltAt_line (a : BitVec 256) (i : Nat) :
     (saltAt (saltSeed a) i).toNat = (S54.lineG (S54.seedOf a) i).val := by
@@ -25,11 +30,13 @@ theorem saltAt_line (a : BitVec 256) (i : Nat) :
   change _ % S54.modulus = _
   rw [Nat.mod_mul_mod, Nat.add_mod_mod]
   rfl
+
 theorem saltAt_inj (a : BitVec 256) : Set.InjOn (saltAt (saltSeed a)) (Set.Iio (2^26 : Nat)) := by
   intro i hi j hj e
   apply S54.line_injective (S54.seedOf a) hi hj
   apply ZMod.val_injective
   rw [← saltAt_line, ← saltAt_line, e]
+
 theorem leaf_two {p q : HTPos} (e : wotsLeafAt 2 p = wotsLeafAt 2 q) : (p.lf3.val, p.lf2.val) = (q.lf3.val, q.lf2.val) := by
   have h := congrArg WotsLeaf.below e
   rw [below_wotsLeafAt, below_wotsLeafAt] at h
@@ -50,15 +57,19 @@ theorem wotsLeafAt_three_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) : wotsL
 theorem wotsLeafAt_two_congr {p q : HTPos} (h : p.lf3.val = q.lf3.val) (h2 : p.lf2.val = q.lf2.val) : wotsLeafAt 2 p = wotsLeafAt 2 q := leaf_congr (by
   have := HTPos.lt p; have := HTPos.lt q
   simp only [HTPos.nat, show ((2 : Fin 4).val) = 2 from rfl, htBitOffset]; omega)
+
 section
 variable (W : WotsLeaf → Prop)
+
 /-- The lists of failed leaves are right and hold the leaves `S` of layers 2 and 3. -/
 structure MemoOk (S : Finset WotsLeaf) (bad3 : List Nat) (bad2 : List (Nat × Nat)) : Prop where
   s3 : ∀ p : HTPos, p.lf3.val ∈ bad3 → W (wotsLeafAt 3 p)
   s2 : ∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ bad2 → W (wotsLeafAt 2 p)
   m3 : ∀ p : HTPos, wotsLeafAt 3 p ∈ S → p.lf3.val ∈ bad3
   m2 : ∀ p : HTPos, wotsLeafAt 2 p ∈ S → (p.lf3.val, p.lf2.val) ∈ bad2
+
 variable {W}
+
 theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat × Nat)} (M : MemoOk W S bad3 bad2) {q : HTPos} {l : Fin 4}
     (hl : W (wotsLeafAt l q)) : MemoOk W (insert (wotsLeafAt l q) S) (if l.val = 3 then q.lf3.val :: bad3 else bad3)
       (if l.val = 2 then (q.lf3.val, q.lf2.val) :: bad2 else bad2) where
@@ -90,10 +101,13 @@ theorem MemoOk.insert {S : Finset WotsLeaf} {bad3 : List Nat} {bad2 : List (Nat 
     · split_ifs
       · exact List.mem_cons_of_mem _ (M.m2 p hp)
       · exact M.m2 p hp
+
 end
+
 namespace Places
 variable {α : Type} [Fintype α] [DecidableEq α] (L : Places α)
     (g : α → BitVec 256) (h : Hash) (seed : BitVec 128) (t : Scheme.Top)
+
 /-- The single-attempt interface to the planted simulation. The invariant
 may also describe cached winners and the two lists of lower failures. -/
 def Tracks (ok : PrefixCache → Prop) : Prop :=
@@ -102,12 +116,14 @@ def Tracks (ok : PrefixCache → Prop) : Prop :=
     ok c' ∧ ∃ l : Fin 4, L.Fail g (wotsLeafAt l gd.pos) ∧
       c'.bad3 = (if l.val = 3 then gd.pos.lf3.val :: c.bad3 else c.bad3) ∧
       c'.bad2 = (if l.val = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: c.bad2 else c.bad2)
+
 section
 variable (msg : Message) (r0 : SaltSeed) (ok : PrefixCache → Prop)
   (track : L.Tracks g h seed t ok)
   (target : (fun i => (PairedVerify.NewRow.authTopStrip (topSib t i)).2) = L.t3)
   (digest : ∀ i < M_FTS, h (wireHMsg (widen (saltAt r0 i)) msg) = g (L.pm msg i))
 include track target digest
+
 theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
     trial + fuel ≤ M_FTS → rej ≤ REJ_CAP → ok c → MemoOk (L.Fail g) S c.bad3 c.bad2 →
     evalWithAnswerFn h (PairedVerify.NewRow.signLoopM seed msg t r0 fuel trial rej c) = none →
@@ -172,6 +188,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
         · exact hl
         · exact h3 w hw
 end
+
 /-- Top success and the simulation facts needed for one fixed oracle. -/
 def Path (sk : SecretKey) : Prop :=
   let tc := evalWithAnswerFn h (Sparse.treeM searchM (skSeedOf sk))
@@ -180,6 +197,7 @@ def Path (sk : SecretKey) : Prop :=
     (∃ ok : PrefixCache → Prop, ok {} ∧ L.Tracks g h (skSeedOf sk) ⟨q, tc.2⟩ ok) ∧
     ∀ m i, i < M_FTS →
       h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) = g (L.pm m i)
+
 theorem bad_of (sk : SecretKey) (path : L.Path g h sk) (m : Message)
     (hb : evalWithAnswerFn h (PairedVerify.NewRow.signEncoded encodeSig sk m) = none) : L.Cap m g ∨ L.NoGood m g := by
   obtain ⟨q, hq, ht, ⟨ok, init, track⟩, hd⟩ := path
@@ -195,5 +213,6 @@ theorem bad_of (sk : SecretKey) (path : L.Path g h sk) (m : Message)
   unfold Cap NoGood mq
   rw [List.map_map]
   exact link.symm
+
 end Places
 end ShrincsGolfCandidate.S2769.CapU

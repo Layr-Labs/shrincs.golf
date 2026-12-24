@@ -14,6 +14,7 @@ namespace P512L
 open P512S PD0 P512
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+
 noncomputable def upC : List ℕ → Bool := fun l => allL (fun a => Nat.ble (nth 0 l a) (nth 0 l (Nat.succ a))) (List.range 28)
 theorem up_le {l : List ℕ} (h : upC l = true) {a b : ℕ} (hab : a ≤ b) (hb : b ≤ 28) : nth 0 l a ≤ nth 0 l b := by
   induction b, hab using Nat.le_induction with
@@ -21,6 +22,7 @@ theorem up_le {l : List ℕ} (h : upC l = true) {a b : ℕ} (hab : a ≤ b) (hb 
   | succ b _ ih => exact (ih (by omega)).trans (Nat.le_of_ble_eq_true (allL_ok h b (List.mem_range.mpr (by omega))))
 theorem upu : upC lu = true := by decide +kernel
 theorem upv : upC lv = true := by decide +kernel
+
 /-- Largest owner load that the table reads at `(c, b)`. -/
 noncomputable def top (c b : ℕ) : ℕ := cond (Nat.ble 8 c) (Nat.add c b) c
 /-- `l a / 2 ^ 96` is at most the entry of `V`, at scale `2 ^ e`. -/
@@ -44,6 +46,7 @@ theorem tab_ok {Q e : ℕ} {l : List ℕ} {V : T3} (u : upC l = true) (h : tabC 
   unfold tabQ
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast h
+
 /-- Products: `l a * l a' / 2 ^ 192 ≤ E a a' * w / 2 ^ e`. -/
 noncomputable def prC (Q e w : ℕ) (l : List ℕ) (E : List (List ℕ)) : Bool := fn (Nat.pow 2 e) fun x => fn (Nat.pow 2 192) fun y => allL (fun a =>
   fn1 (nth [] E a) fun r => fn (Nat.mul (nth 0 l a) x) fun z => allL (fun b => Nat.ble (Nat.mul z (nth 0 l b)) (Nat.mul (Nat.mul (nth 0 r b) w) y)) (List.range (Nat.succ (Nat.sub Q a)))) (List.range (Nat.succ Q))
@@ -58,12 +61,15 @@ theorem pr_ok {Q e w : ℕ} {l : List ℕ} {E : List (List ℕ)} (h : prC Q e w 
   rw [div_mul_div_comm, ← pow_add, show 96 + 96 = 192 from rfl, div_le_div_iff₀ (by positivity) (by positivity)]
   generalize (2 : ℚ) ^ 192 = z at *
   linarith
+
 /-- **The check of the start integers.** -/
 noncomputable def startC (Q : ℕ) (S : St) : Bool :=
   cond (tabC Q S.eW lu S.W) (cond (tabC Q S.eY lu S.Y) (cond (tabC Q S.eV lv S.V) (cond (prC Q (Nat.add S.eE 20) 1048577 lu S.E) (cond (prC Q (Nat.mul 2 S.h1) 1 lu S.n1.E)
     (cond (Nat.ble 65536 S.e2) (cond (Nat.ble 65536 S.e1) (cond (Nat.ble 65536 S.n1.be) (cond (Nat.ble 65536 S.n1.e1) (Nat.ble 65536 S.n1.e0) false) false) false) false) false) false) false) false) false
+
 theorem one_pw {e : ℕ} (h : Nat.ble 65536 e = true) (n : ℕ) : 1 ≤ ((e : ℚ) / 2 ^ 16) ^ n := one_le_pow₀ (by
   rw [le_div_iff₀ (by positivity), one_mul]; have := Nat.le_of_ble_eq_true h; exact_mod_cast this)
+
 variable {I : Type} [Fintype I] [DecidableEq I]
 /-- **The start integers bound the real last round** at every load `q ≤ Q ≤ 28`, for any local table `KT`. -/
 theorem start_ok {Q q : ℕ} (hq : q ≤ Q) (hQ : Q ≤ 28) {S : St} (c : startC Q S = true) (KT : T3) (hI : Fintype.card I = q) : InvP q KT S (I := I) lastP lastO := by

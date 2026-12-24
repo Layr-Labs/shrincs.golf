@@ -1,6 +1,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SpikeJGame
 set_option debug.skipKernelTC true
+
 /-!
 # Task J8: Weighted Lemma S on `SpikeJ.SAdv` (`J8LemmaS.lean`)
 
@@ -17,10 +18,13 @@ linearly on every query.
 Also provides the four elementary one-step arithmetic lemmas (`step_zero`, `step_tiny_weight`,
 `step_scaled`, `step_consume`) used by `J8RepWeight`.
 -/
+
 namespace ShrincsGolfCandidate.J8
+
 open OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.SpikeJ (SAdv play J ev_play_node ev_play_stop ev_le_const key_step)
 open scoped ENNReal
+
 /-- Weighted step-condition invariant on `SpikeJ.SAdv`: carries a weight `M ≤ 1` along
 each path such that every step pays `g ≤ gs` and preserves the weighted survival bound. -/
 def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
@@ -32,6 +36,7 @@ def GoodW (gs h : ℝ≥0∞) : ℝ≥0∞ → SAdv → Prop
         (∀ s : ℝ≥0∞, s ≤ 1 →
           g + s * (M * (1 - h)) ≤ gs + s * expectedValue μ (fun b => if hit b then 0 else M' b)) ∧
         ∀ b, GoodW gs h (M' b) (k b)
+
 /-- Won state: future prices in a `GoodW` player are at most `gs * n`. -/
 theorem price_leW (gs h : ℝ≥0∞) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
@@ -51,6 +56,7 @@ theorem price_leW (gs h : ℝ≥0∞) :
       calc g + expectedValue (play (k b) n) (fun r => r.2)
           ≤ gs + gs * n := add_le_add hg (ih b (M' b) (hk b) n)
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) := by push_cast; ring
+
 /-- **Weighted Lemma S**: `E[1[win] + Σ g] + M * (1 - h)^n ≤ gs * n + 1`. -/
 theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
     ∀ (A : SAdv) (M : ℝ≥0∞), GoodW gs h M A → ∀ n : ℕ,
@@ -112,6 +118,7 @@ theorem lemmaSW (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) :
               s * expectedValue μ (fun b => if hit b then 0 else M' b)) + gs := by ring
         _ ≤ g + (gs * n + 1) + gs := add_le_add hA1 le_rfl
         _ = gs * ((n + 1 : ℕ) : ℝ≥0∞) + 1 + g := by push_cast; ring
+
 /-- Survival form of `lemmaSW` at root weight `M = 1`. -/
 theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : GoodW gs h 1 A) (n : ℕ) :
     expectedValue (play A n) J ≤ gs * n + (1 - (1 - h) ^ n) := by
@@ -124,12 +131,15 @@ theorem lemmaSW_one (gs h : ℝ≥0∞) (hgs : gs ≠ ⊤) (A : SAdv) (hG : Good
       ≤ gs * n + 1 := hbound
     _ = gs * n + ((1 - (1 - h) ^ n) + (1 - h) ^ n) := by rw [tsub_add_cancel_of_le h1]
     _ = gs * n + (1 - (1 - h) ^ n) + (1 - h) ^ n := by rw [add_assoc]
+
 /-! ### One-step arithmetic helpers for `GoodW` -/
+
 /-- Step helper when `M = 0` (already struck): any `g ≤ gs` suffices. -/
 theorem step_zero {g gs h E s : ℝ≥0∞} (hg : g ≤ gs) :
     g + s * (0 * (1 - h)) ≤ gs + s * E := by
   simp only [zero_mul, mul_zero, add_zero]
   exact hg.trans le_self_add
+
 /-- Step helper when `M` is tiny enough that `g + M ≤ gs` (used when `hitMid` is large). -/
 theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M ≤ gs) :
     g + s * (M * (1 - h)) ≤ gs + s * E := by
@@ -138,6 +148,7 @@ theorem step_tiny_weight {g gs h M E s : ℝ≥0∞} (hs : s ≤ 1) (hM : g + M 
           mul_le_mul' hs (mul_le_mul' le_rfl tsub_le_self)
       _ = M := by simp
   exact (add_le_add le_rfl h1).trans (hM.trans le_self_add)
+
 /-- Scaled `SpikeJ.key_step`: whenever `M ≤ E + o * M`, `g ≤ gs`, `g + o ≤ gs + h`, and `M, s ≤ 1`,
 we have `g + s * (M * (1 - h)) ≤ gs + s * E`. Covers ordinary queries, `hq` queries,
 non-pending doubled-leaf second calls, and low-`hitMid` doubled-leaf first calls. -/
@@ -161,6 +172,7 @@ theorem step_scaled {g gs h o M E s : ℝ≥0∞} (hM : M ≤ 1) (hs : s ≤ 1) 
     _ ≤ gs + q * (s * M) := hk
     _ = gs + s * (q * M) := by ring
     _ = gs + s * E := by rw [hqM]
+
 /-- Consumption step helper (pending doubled-leaf second call): when `M = (1 - α) * M'`,
 `M' ≤ 1`, `Pr[¬ hit] = q` satisfies `1 ≤ q + 2 * α` and `q * M' ≤ E`, and
 `g + α ≤ gs + (1 - α) * h`, then `g + s * (((1 - α) * M') * (1 - h)) ≤ gs + s * E`. -/
@@ -210,6 +222,7 @@ theorem step_consume {g gs h α M' q E s : ℝ≥0∞} (hα : α ≤ 1) (hM' : M
       _ ≤ g + (s' * q + d) := add_le_add le_rfl (add_le_add le_rfl (mul_le_of_le_one_left' hs'))
       _ = (g + d) + s' * q := by ring
       _ ≤ gs + s' * q := add_le_add hgd le_rfl
+
 /-- Derives the consumption budget `g + α ≤ gs + (1 - α) * h` from `g + α + α * c ≤ c`
 and `c ≤ gs + h`, valid for arbitrary `h : ℝ≥0∞` (even `h > c`). -/
 theorem consume_room_of_cE {g gs h α c : ℝ≥0∞} (hα : α ≤ 1) (hc_fin : c ≠ ⊤)
@@ -227,4 +240,5 @@ theorem consume_room_of_cE {g gs h α c : ℝ≥0∞} (hα : α ≤ 1) (hc_fin :
   calc g + α + α * c ≤ c := hroom
     _ = (1 - α) * c + α * c := h2.symm
     _ ≤ gs + (1 - α) * h + α * c := add_le_add h1 le_rfl
+
 end ShrincsGolfCandidate.J8

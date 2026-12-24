@@ -14,10 +14,12 @@ set_option exponentiation.threshold 10000000
 set_option Elab.async false
 namespace PD0
 open ShrincsGolfCandidate.M167_2832.SplitFast ShrincsGolfCandidate.M167_2832.SplitRun P512
+
 /-- Division rounded up. -/
 noncomputable def cdiv (a b : ℕ) : ℕ := Nat.div (Nat.add a (Nat.sub b 1)) b
 /-- All entries are below `L`. -/
 noncomputable def below (L : ℕ) (l : List ℕ) : Bool := allL (fun a => Nat.ble (Nat.succ a) L) l
+
 /-! ### Merge terms -/
 /-- `KS[s][c][x]`: one-target law times `e0 ^ (s - x)`, scale `2 ^ 50`. -/
 noncomputable def ktS (q : ℕ) (P1 : List (List ℕ)) (f : FamL) : List (List (List ℕ)) :=
@@ -57,6 +59,7 @@ noncomputable def ctr (q d : ℕ) (ch P1 : List (List ℕ)) (f : FamL) (k : List
         (List.range (Nat.succ (Nat.sub (Nat.sub (Nat.sub q h) x) x)))) k)
     (List.range (Nat.succ (Nat.div (Nat.sub q h) 2))) k) (List.range (Nat.succ q)) fun ET =>
   cond (allL (allL (below (Nat.pow 2 66))) ET) (k ET) 0) 0) 0) 0
+
 /-! ### Different leaves -/
 /-- Sum over both hit numbers. -/
 noncomputable def ddt (A : List (List ℕ)) : List (List ℕ) → ℕ := List.rec (motive := fun _ => List (List ℕ) → ℕ) (fun _ => 0)
@@ -93,6 +96,7 @@ noncomputable def mDD (q : ℕ) (z : MSc) (bins P1 : List (List ℕ)) (TS : List
         (Nat.add (Nat.mul (ddt (nth [] T1 s) (nth [] ET1 h)) (Nat.mul (nth 0 o1 (Nat.sub (Nat.sub q s) h)) (Nat.pow 2 z.c1)))
           (Nat.mul (ddt (nth [] T2 s) (nth [] ET2 h)) (Nat.mul (nth 0 o2 (Nat.sub (Nat.sub q s) h)) (Nat.pow 2 z.c2))))) k)
     (List.range (Nat.succ (Nat.sub q s))) k) (List.range (Nat.succ q)) k) 0) 0
+
 /-! ### Same leaf, next table -/
 /-- `n` owner loads, in front of `acc`. -/
 noncomputable def urow (T n : ℕ) : ℕ → List ℕ → (List ℕ → ℕ) → ℕ :=

@@ -1,3 +1,5 @@
+-- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
+-- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
 -- Modified 2026-12-17. Count 1743 code words and 368 data bytes for the key generator from nakpolatpublic-creator PR 1013.
 -- Modified 2026-12-17. The fold from yukonautominer PR 1012 saves 70 words. The verifier now has 2256 code words and 1296 data bytes.
@@ -46,17 +48,17 @@
 -- The signer computes its reflected WOTS tables before generating the transform tables.
 -- Modified 2026-12-16 (Yukon, packed data): the key generator's and the signer's data segments are stored packed and unpacked in place by a 32-word stage at startup; base PiHiker PR 984.
 -- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
--- Based on entry 451bbe68 (PR 1071); changed only to fit the checker's time and memory limits.
+-- Modified 2026-12-23. Compact boot-time DP/fold/rank/NTT regeneration in both signer and verifier:
+-- keygen 7,340 B (1,743w + 368 B), sign 32,144 B (7,372w + 2,656 B), verify 12,200 B (2,662w + 1,552 B); total 51,684 B.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
-set_option debug.skipKernelTC true
 
 namespace ShrincsGolf.Challenge
-
 open ShrincsGolfCandidate.S2769
 
-def submission : ShrincsGolf.Submission := Machine.Survive.submission69
+def submission : ShrincsGolf.Submission :=
+  Machine.Survive.submission69
 
 theorem signature_bytes : submission.sizes.signature = 2753 := rfl
 
@@ -65,8 +67,9 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 63412 :=
-  Draft.scheduled_bytes submission rfl
+    (submission.image .verify).byteSize = 51684 := by
+  dsimp only [submission, Machine.Survive.submission69, Top.sub69]
+  exact Machine.Survive.algorithm_bytes
 
 theorem certificate : ShrincsGolf.Certificate submission 550600 :=
   Draft.certificate_of_open ShrincsGolfCandidate.J9.ideal_secure_j9

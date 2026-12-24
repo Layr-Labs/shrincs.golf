@@ -9,6 +9,7 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_restrict_finset)
 open Finset Function
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
+
 /-! ### More signatures outside, larger mean -/
 theorem bin_mono {β γ : ℚ} (b : 0 ≤ β) (c : 0 ≤ γ) {F G : ℕ → ℚ} {N : ℕ} (h : ∀ i ≤ N, F i ≤ G i) : bin N β γ F ≤ bin N β γ G :=
   sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (h i (Nat.lt_succ_iff.mp (mem_range.mp hi))) (by positivity)) (by positivity)
@@ -27,6 +28,7 @@ theorem b16_mono {q : ℕ} {γ : ℚ} (g : 0 ≤ γ) {Y : Tab} (hY : YOk q Y) {x
   refine sum_le_sum fun j hj => mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (bin_mono (by norm_num) g fun i hi => ?_) (by positivity)) (by positivity)
   have := mem_range.mp hj
   exact bin_le (by norm_num) (by norm_num) (by norm_num) h fun k hk => hY.mh _ _ _ (by omega)
+
 /-! ### Local laws -/
 theorem pr1_KW {q : ℕ} {y z : ℚ} {K : Tb3} (hK : KWOK q y z K) (p : I → Own1 n) (t : Own1 n) (l : L16) (cq : (c1G p t).card ≤ q) {x : ℕ} (hx : x ≤ (c1G p t).card) :
     umean (I → L16) (fun r => if hs (c1G p t) {l} r = x then pr1 p t l r * (y ^ hs (c1G p t) {l + 8} r * z ^ ((c1G p t).card - hs (c1G p t) {l} r - hs (c1G p t) {l + 8} r)) else 0) ≤
@@ -44,6 +46,7 @@ theorem pr1_KP {q : ℕ} {kh kb : ℚ} {K : L16 → Tb3} (hK : KPOK q kh kb K) (
   have := hK (c1G p t) (own1 p t) l m x (mem14 hm).1 (mem14 hm).2 (by rw [cG]; exact cq) (by rw [cG]; exact hx)
   rw [← toG, card_own1, cG, cGB] at this
   simpa only [pr1_eq, hs_in] using this
+
 /-- **Two groups, exponential bound.** `R` is the weight of all other signatures. -/
 theorem expG {q : ℕ} {G G' T : Finset I} (dG : Disjoint G G') (d : Disjoint (G ∪ G') T) (l m : L16) {c c' R : (I → L16) → ℚ} (hc : Dep G c) (hc' : Dep G' c')
     (c0' : ∀ r, 0 ≤ c' r) (c0 : ∀ r, 0 ≤ c r) (hR : Dep T R) (R0 : ∀ r, 0 ≤ R r) {E : ℕ → ℕ → ℚ} (E0 : ∀ x z, x + z ≤ q → 0 ≤ E x z) (hq : G.card + G'.card ≤ q) {K K' : ℕ → ℚ}
@@ -62,6 +65,7 @@ theorem expG {q : ℕ} {G G' T : Finset I} (dG : Disjoint G G') (d : Disjoint (G
   rw [umean_mul_left, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul (k x (by omega)) (k' z (by omega)) n2 (n1.trans (k x (by omega)))) (E0 x z (by omega)))
     (umean_nonneg R0)
+
 /-- **Two groups, product bound.** `A x`, `A' z` bound the two factors of the mean of `R x z`. -/
 theorem prodG {G G' T : Finset I} (dG : Disjoint G G') (d : Disjoint (G ∪ G') T) (l m : L16) {c c' : (I → L16) → ℚ} (hc : Dep G c) (hc' : Dep G' c')
     (c0 : ∀ r, 0 ≤ c r) (c0' : ∀ r, 0 ≤ c' r) {R : ℕ → ℕ → (I → L16) → ℚ} (hR : ∀ x z, Dep T (R x z)) {A A' : ℕ → ℚ} (a0 : ∀ x ≤ G.card, 0 ≤ A x) (a0' : ∀ x ≤ G'.card, 0 ≤ A' x)
@@ -80,6 +84,7 @@ theorem prodG {G G' T : Finset I} (dG : Disjoint G G') (d : Disjoint (G ∪ G') 
   have a2 := a0' z hz'
   refine (mul_le_mul_of_nonneg_left (hA x hx' z hz') (mul_nonneg n1 n2)).trans ?_
   refine (mul_le_mul_of_nonneg_right (mul_le_mul (k x hx') (k' z hz') n2 (n1.trans (k x hx'))) (mul_nonneg a1 a2)).trans_eq (by ring)
+
 /-- Cauchy-Schwarz over the 14 leaves. -/
 theorem cs14 (l : L16) {V : L16 → ℚ} {al al' : L16 → ℚ} (h : ∀ m ∈ M14 l, V m ≤ al (dx l m) * al' (dx l m)) {P P' : ℚ} (p0 : 0 ≤ P) (p0' : 0 ≤ P')
     (h1 : ∑ e ∈ E14, al e ^ 2 ≤ P ^ 2) (h2 : ∑ e ∈ E14, al' e ^ 2 ≤ P' ^ 2) : ∑ m ∈ M14 l, V m ≤ P * P' := by
@@ -88,6 +93,7 @@ theorem cs14 (l : L16) {V : L16 → ℚ} {al al' : L16 → ℚ} (h : ∀ m ∈ M
   refine le_of_sq_le_sq ((sum_mul_sq_le_sq_mul_sq _ _ _).trans ?_) (mul_nonneg p0 p0')
   rw [mul_pow]
   exact mul_le_mul h1 h2 (sum_nonneg fun _ _ => sq_nonneg _) (sq_nonneg _)
+
 /-- Both coordinates closed: `j'` more hits in the middle one, `k'` in the last one. -/
 theorem bh_add {q : ℕ} {kb kh : ℚ} {Y : Tab} (hb : YClo q kb Y) (hh : HClo q kh Y) {x j k : ℕ} (j' k' : ℕ) (hq : x + (j + j') + (k + k') ≤ q) :
     Y x (j + j') (k + k') ≤ kb ^ j' * kh ^ k' * Y x j k := by
@@ -96,9 +102,11 @@ theorem bh_add {q : ℕ} {kb kh : ℚ} {Y : Tab} (hb : YClo q kb Y) (hh : HClo q
   calc _ ≤ kh ^ k' * Y x (j + j') k := h_add hh k' (by omega)
     _ ≤ kh ^ k' * (kb ^ j' * Y x j k) := mul_le_mul_of_nonneg_left (clo_add hb j' (by omega)) (by positivity)
     _ = _ := by ring
+
 /-! ### Relation H -/
 /-- Common class outside both groups. -/
 noncomputable def c1Hc (p : I → Own1 n) (t t' : Own1 n) : Finset I := c1L p t \ (c1G p t ∪ c1G p t')
+
 structure Part4 (q : ℕ) (G G' H O : Finset I) : Prop where
   gg : Disjoint G G'
   go : Disjoint (G ∪ G') (H ∪ O)
@@ -108,6 +116,7 @@ structure Part4 (q : ℕ) (G G' H O : Finset I) : Prop where
 theorem Part4.all {q : ℕ} {G G' H O : Finset I} (h : Part4 q G G' H O) (P : Finset L16) (r : I → L16) :
     hs univ P r = hs G P r + hs G' P r + (hs H P r + hs O P r) := by
   rw [← h.un, hs_union h.go, hs_union h.gg, hs_union h.ho]
+
 theorem partH {q : ℕ} (hI : Fintype.card I = q) (p : I → Own1 n) {t t' : Own1 n} (ht : t.2.val % 4 = t'.2.val % 4) (hg : ¬ (t.1.val % 2 = t'.1.val % 2 ∧ t.2 = t'.2)) :
     Part4 q (c1G p t) (c1G p t') (c1Hc p t t') (c1L p t)ᶜ ∧ c1L p t' = c1L p t ∧ c1L p t \ c1G p t = c1G p t' ∪ c1Hc p t t' ∧
       Disjoint (c1G p t') (c1Hc p t t') ∧ c1Hc p t' t = c1Hc p t t' := by
@@ -126,6 +135,7 @@ theorem partH {q : ℕ} (hI : Fintype.card I = q) (p : I → Own1 n) {t t' : Own
   · have gl := disjoint_left.mp gg; ext i; have := @s2 i; have := @gl i; simp only [c1Hc, mem_union, mem_sdiff]; tauto
   · rw [disjoint_left]; intro i; simp only [c1Hc, mem_union, mem_sdiff]; tauto
   · unfold c1Hc; rw [eL, union_comm]
+
 /-- **Relation H.** Two targets with the same `x mod 4` and different groups. -/
 theorem r1_H {q : ℕ} (hI : Fintype.card I = q) {E2 : ℕ → ℕ → ℚ} {e2 e1 kb kh : ℚ} {gs : List Fam} {Y P : Tab} {Φ : (I → Owner) → Owner → Owner → ℚ}
     (E20 : ∀ x y, x + y ≤ q → 0 ≤ E2 x y) (e20 : 0 ≤ e2) (e10 : 0 ≤ e1) (hgs : ∀ g ∈ gs, g.Ok q) (hb : YClo q kb Y) (hh : HClo q kh Y)
@@ -154,6 +164,7 @@ theorem r1_H {q : ℕ} (hI : Fintype.card I = q) {E2 : ℕ → ℕ → ℚ} {e2 
   have q2 := pr1_nonneg p t'
   have kb0 : 0 ≤ kb := zero_le_one.trans hb.k1
   have kh0 : 0 ≤ kh := zero_le_one.trans hh.k1
+  -- next state of `t` and `t'`
   have S1 : ∀ l r, sB (fun i => nx1 (p i) (r i)) (nx1 t l) = hs G' {l} r + hs H {l} r := fun l r => by rw [(state1 p t l r).2.1, eR, hs_union dR]
   have S2 : ∀ l r, sB (fun i => nx1 (p i) (r i)) (nx1 t' l) = hs G {l} r + hs H {l} r := fun l r => by rw [(state1 p t' l r).2.1, eR', hs_union dR']
   have W : ∀ (P Q : Finset L16), Disjoint P Q → ∀ (S : Finset I) (x y z B : ℚ), ((P.card * x + Q.card * y + (16 - P.card - Q.card) * z) / 16) = B →
@@ -260,6 +271,7 @@ theorem r1_H {q : ℕ} (hI : Fintype.card I = q) {E2 : ℕ → ℕ → ℚ} {e2 
     obtain ⟨b1, _, b3, _⟩ := state1 p t' m r
     rw [eL] at b3
     simp only [a1, b1, a3, b3, S1, S2] at this
+    -- one side
     have side : ∀ (G G' : Finset I), G.card + G'.card + H.card + O.card = q → (∀ P : Finset L16, hs univ P r = hs G P r + hs G' P r + (hs H P r + hs O P r)) → ∀ l : L16,
         0 ≤ Y (hs G {l} r) (hs G' {l} r + hs H {l} r) (hs O {l} r + hs univ {l + 8} r) ∧
         Y (hs G {l} r) (hs G' {l} r + hs H {l} r) (hs O {l} r + hs univ {l + 8} r) ≤

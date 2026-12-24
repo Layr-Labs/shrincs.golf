@@ -2,10 +2,15 @@
 import ShrincsGolfCandidate.Match.UnsentTab1
 import ShrincsGolfCandidate.Match.UnsentBudJoint
 set_option debug.skipKernelTC true
+
 /-! The integer checker bounds the geometric moment of two bounded half lists. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
 open Shp Cost
+
 /-- More entries, less chance that no pair is accepted. -/
 theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 1) {n n' m m' : ℕ} (hn : n ≤ n') (hm : m ≤ m') : sv R y n' m' ≤ sv R y n m := by
   classical
@@ -19,24 +24,31 @@ theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h
   refine card_le_card_of_injOn (fun p => (Fin.castLE hn p.1, Fin.castLE hm p.2)) (fun p hp => ?_) fun p _ q _ h => ?_
   · simpa using hp
   · exact Prod.ext (Fin.castLE_injective hn (congrArg Prod.fst h)) (Fin.castLE_injective hm (congrArg Prod.snd h))
+
+
 /-! ### Weighted lazy lists
 The weight of a list entry is paid by its parent. In particular an eighth
 costs nine, a quarter seven, a half five, and an owner one. The independent-list model here
 is separate from the comparison with the actual shared guard oracle. -/
+
 namespace Weighted
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V]
   (π : V → N) (res : ∀ b, N → Fin (bins b)) (w : ℕ → ℕ)
+
 def work : ∀ s : Shp, ℕ → ℕ → Orc N V s → ℕ
   | tip _, _, _, _ => 0
   | join b _ l r, k, T, o =>
     let τ := tauH (eqr (res b)) (vls π res l o.1) (vls π res r o.2) T
     w (k-1) * τ + work l (k-1) ((τ+1)/2) o.1.1 + work r (k-1) (τ/2) o.2.1
+
 open Classical in
 noncomputable def moment (z : ℝ) (s : Shp) (k T : ℕ) : ℝ :=
   𝔼 o : Orc N V s, if Goodn π res s o then z ^ work π res w s k T o else 0
+
 def Bound (z d : ℝ) (s : Shp) (k : ℕ) (A : List ℕ) : Prop :=
   ∀ j ≤ s.cap, moment π res w z s k j ≤ d * ((A.getD j 0 : ℝ) / S)
+
 omit [DecidableEq V] in
 theorem tip_bound (z : ℝ) (k r : ℕ) (hr : r ≤ 512) :
     Bound π res w z 1 (.tip r) k t0 := by
@@ -44,11 +56,13 @@ theorem tip_bound (z : ℝ) (k r : ℕ) (hr : r ≤ 512) :
   have : Nonempty (Orc N V (tip r)) := ⟨()⟩
   rw [moment, t0_get j (le_trans hj hr), div_self S_pos.ne']
   simp [Goodn, work]
+
 open Classical in
 noncomputable def offered (A : V → Bool) (z : ℝ) (s : Shp) (k : ℕ) : ℝ :=
   𝔼 p : Orc N V s × (Inp N s → V),
     let j := tries A p.2 (lst π res s p.1)
     if Goodn π res s p.1 then z ^ (j + work π res w s k j p.1) else 0
+
 theorem offered_eq [Nonempty V] (A : V → Bool) {x : ℝ}
     (hx : (𝔼 v, if A v then (1 : ℝ) else 0) = x) (z : ℝ) (s : Shp) (k : ℕ) :
     offered π res w A z s k = geo x s.cap fun m => z ^ m * moment π res w z s k m := by
@@ -65,6 +79,7 @@ theorem offered_eq [Nonempty V] (A : V → Bool) {x : ℝ}
     · simp only [h, if_false, mul_zero, geo_zero, Fintype.expect_const]
   rw [offered, ex_prod, expect_congr rfl fun o _ => e o, geo_ex]
   simp only [← mul_expect, moment]
+
 /-- At height k+1 the common rate for the two new lists is z raised to
 w k. Subtrees still use z for their own weighted work. -/
 theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : Shp)
@@ -155,9 +170,11 @@ theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : 
         ring
 end
 end Weighted
+
 /-- The uniform survival sum before the likelihood and offer factors. -/
 noncomputable def tilted (b E : ℕ) (y : ℝ) (G : ℕ → ℝ) :=
   G 0 + ∑ s ∈ range E, sv (Fin (bins b)) y ((s+1)/2) (s/2) * (G (s+1) - G s)
+
 /-- Tilt first, then charge the bias of all draws together. -/
 theorem geo_scaled {x z y d : ℝ} {C E b : ℕ} {F G : ℕ → ℝ}
     (hx : 0 ≤ x) (hx1 : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z)
@@ -174,21 +191,27 @@ theorem geo_scaled {x z y d : ℝ} {C E b : ℕ} {F G : ℕ → ℝ}
   rw [geo_lin y _ _ _ _ fun s T => pT (Fin (bins b)) ((s+1)/2) (s/2) T]
   exact add_le_add le_rfl (sum_le_sum fun s hs =>
     mul_le_mul_of_nonneg_right (geo_pT y1 _ _ _) (sub_nonneg.mpr (hm s (mem_range.mp hs))))
+
 theorem errG_nn {κ : ℝ} (h : 0 ≤ κ) : ∀ s : Shp, 0 ≤ errG κ s
   | .tip _ => le_rfl
   | .join b n l r => add_nonneg (add_nonneg (errG_nn h l) (errG_nn h r)) (add_nonneg (pr_nonneg _) (by positivity))
 end ShrincsGolfCandidate.Match
+
 namespace ShrincsGolfCandidate.S2769.BudU
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolfCandidate.S2795.Budgets (zSign V)
 open ShrincsGolfCandidate.Match (errG)
 open ShrincsGolfCandidate.Match.Cost (S S_pos pwL pwL_le Jn rtU Bd Mon Tt)
+
 /-- `TIMES` calls weigh at most `2 ^ 9`. -/
 theorem zr_times : zr ^ 2097152 ≤ 2 ^ 9 := by
   rw [zr, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast 2 9]
   exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+
 end ShrincsGolfCandidate.S2769.BudU
+
 namespace ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769.Bud (Weigh charge charge_append entry_cost)
@@ -196,8 +219,10 @@ open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.Match (Shp tauH eqr vls tries lst)
 open ShrincsGolfCandidate.Match.Weighted (work)
 open ShrincsGolfCandidate.Match.Shp (Orc Inp)
+
 section
 variable (h : Hash) (c : Ctx) (w : ℕ → ℕ)
+
 /-- For work comparisons the two searches need only stop at the same
 prefix lengths. In particular the guarded endpoints at unit-modulus joins
 need not be the model's Merkle endpoints. -/
@@ -207,6 +232,7 @@ def Aligned : ∀ t : Tr, ℕ → ℕ → Orc Node Ans (shp t) → Prop
       (∀ m, ta h c b l r k i m = tauH (eqr (rsd b))
         (vls merkleNodeOf rsd (shp l) o.1) (vls merkleNodeOf rsd (shp r) o.2) m) ∧
       Aligned l (k-1) (2*i) o.1.1 ∧ Aligned r (k-1) (2*i+1) o.2.1
+
 theorem charge_Lz (hc : Bud.One c) (hw : Weigh h c w) :
     ∀ (t : Tr) (k i m : ℕ) (o : Orc Node Ans (shp t)), Aligned h c t k i o →
       charge ((Lz h c t k i m).log h c k i) ≤
@@ -234,6 +260,7 @@ theorem charge_Lz (hc : Bud.One c) (hw : Weigh h c w) :
       rfl
     rw [we]
     exact le_of_eq (by unfold s at *; omega)
+
 /-- On a good tree, alignment and agreement on the offered pairs suffice.
 The charge includes every repeated finishing step and all refused offers. -/
 theorem searchU_weighted (hc : Bud.One c) (hw : Weigh h c w) (A : Judge)

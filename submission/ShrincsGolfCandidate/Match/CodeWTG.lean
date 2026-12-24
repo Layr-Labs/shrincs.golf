@@ -12,6 +12,7 @@ open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS
 noncomputable def KT : List (List (List ℕ)) := pairKTW% 28
 end PDW
 end
+
 /-! ### `S2795/PairKS.lean` -/
 section
 namespace PDW
@@ -19,6 +20,7 @@ open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS
 noncomputable def KS : List (List (List ℕ)) := pairKSW% 28
 end PDW
 end
+
 /-! ### `S2795/PairSQ.lean` -/
 section
 namespace PDW.M2
@@ -27,6 +29,7 @@ noncomputable def SQ : List (List (List ℕ)) := pairSQW% 28
 noncomputable def TJ : List (List ℕ) := pairTJW% 28
 end PDW.M2
 end
+
 /-! ### `S2795/PairTS.lean` -/
 section
 namespace PDW.MM
@@ -35,6 +38,7 @@ open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS
 noncomputable def TS : List (List (List ℕ)) := pairTSW% 28
 end PDW.MM
 end
+
 /-! ### `S2795/PairK2Tab.lean` -/
 section
 namespace PDW.MM
@@ -43,6 +47,7 @@ open PD0 hiding KS KT M2.SQ M2.TJ MM.K2g MM.TS
 noncomputable def K2g : List (List ℕ) := pairK2W% 28
 end PDW.MM
 end
+
 /-! ### `S2795/PairLoc.lean` -/
 section
 /-! The local tables of the middle rounds, all generated, for loads up to 28. -/

@@ -2,6 +2,7 @@
 import ShrincsGolfCandidate.Match.PairedBands52
 set_option debug.skipKernelTC true
 set_option Elab.async false
+
 -- 2026-12-18, Kasimir. Check later pairs of the high-load route.
 -- the split column lemma comes from CodeWHighBatch by PiHiker
 -- adapting matejbester PR 974.
@@ -10,6 +11,7 @@ open Flow Pack Relay
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 def finishAt (q lo d : Nat) : Lean.Elab.Command.CommandElabM Unit := do
   let _ : P512G.Rl Nat := relayRl
   let books := #[Maker.coeff 8 0, Maker.coeff 9 0]
@@ -27,6 +29,7 @@ def finishAt (q lo d : Nat) : Lean.Elab.Command.CommandElabM Unit := do
       Split.proofTable (Lean.Name.mkSimple s!"{n}{i+1}") (smallRows w)
     v := Maker.proposal q 1 books v
     Split.proofTable (Lean.Name.mkSimple s!"tab{i+1}") (rows q v)
+
 noncomputable section
 run_cmd finishAt 52 1 3
 theorem ca2 : Relay.low 52 rearA (middleAt tab1) a2 = true := by decide +kernel
@@ -55,6 +58,7 @@ theorem step3 : Ready 52 3 (middleAt tab3) :=
   pass step2 (by decide) ca3 cb3 (upper3a13.join upper3a34) (((((scan3a0.join scan3a7).join scan3a11).join scan3a13).join scan3a28).join scan3a44)
 end
 end Pair54.Row.Live.High.Cache.Paired.PathPass
+
 -- 2026-12-18, Kasimir. Check later pairs of the high-load route.
 -- the split column lemma comes from CodeWHighBatch by PiHiker
 -- adapting matejbester PR 974.
@@ -63,6 +67,7 @@ open Flow Pack Relay
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 noncomputable section
 run_cmd finishAt 52 3 6
 theorem ca4 : Relay.low 52 rearA (middleAt tab3) a4 = true := by decide +kernel
@@ -103,6 +108,7 @@ theorem step6 : Ready 52 6 (middleAt tab6) :=
   pass step5 (by decide) ca6 cb6 (upper6a13.join upper6a34) (((((scan6a0.join scan6a7).join scan6a11).join scan6a13).join scan6a28).join scan6a44)
 end
 end Pair54.Row.Live.High.Cache.Paired.PathPass
+
 -- 2026-12-18, Kasimir. Check later pairs of the high-load route.
 -- the split column lemma comes from CodeWHighBatch by PiHiker
 -- adapting matejbester PR 974.
@@ -111,6 +117,7 @@ open Flow Pack Relay
 set_option maxHeartbeats 96000000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 100000
+
 noncomputable section
 theorem full52 : PathBands.full52 := step6
 theorem price0 :

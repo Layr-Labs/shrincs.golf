@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Use the individual mathematics and tactic imports.
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Fintype.Pi
@@ -17,45 +18,58 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
 set_option debug.skipKernelTC true
+
 /-! Finite uniform probability, and lists of independent uniform values read from a random function. -/
+
 open Finset BigOperators
+
 namespace ShrincsGolfCandidate.Match
+
 open Classical in
 /-- Probability of `P` for a uniform point of a finite type. -/
 noncomputable def pr {Ω : Type*} [Fintype Ω] (P : Ω → Prop) : ℝ := 𝔼 ω, if P ω then (1 : ℝ) else 0
+
 lemma ind_le {P Q : Prop} {_ : Decidable P} {_ : Decidable Q} (h : P → Q) :
     (if P then (1 : ℝ) else 0) ≤ if Q then 1 else 0 := by
   by_cases hp : P
   · rw [if_pos hp, if_pos (h hp)]
   · rw [if_neg hp]; split_ifs <;> norm_num
+
 section basic
 variable {Ω Ω' : Type*} [Fintype Ω] [Fintype Ω']
+
 lemma ex_le_ex {f g : Ω → ℝ} (h : ∀ ω, f ω ≤ g ω) : 𝔼 ω, f ω ≤ 𝔼 ω, g ω :=
   expect_le_expect fun ω _ => h ω
+
 lemma pr_nonneg (P : Ω → Prop) : 0 ≤ pr P := by
   classical
   exact expect_nonneg fun _ _ => by split_ifs <;> norm_num
+
 lemma pr_mono {P Q : Ω → Prop} (h : ∀ ω, P ω → Q ω) : pr P ≤ pr Q := by
   classical
   refine ex_le_ex fun ω => ?_
   by_cases hp : P ω
   · simp [hp, h ω hp]
   · simp only [hp, if_false]; split_ifs <;> norm_num
+
 lemma pr_le_one [Nonempty Ω] (P : Ω → Prop) : pr P ≤ 1 := by
   classical
   calc pr P ≤ 𝔼 _ω : Ω, (1 : ℝ) := ex_le_ex fun ω => by split_ifs <;> norm_num
     _ = 1 := by simp
+
 lemma pr_card (P : Ω → Prop) [DecidablePred P] : pr P = #{ω | P ω} / Fintype.card Ω := by
   classical
   rw [pr, Fintype.expect_eq_sum_div_card, ← sum_boole]
   congr 1
   exact sum_congr rfl fun _ _ => by congr
+
 lemma pr_or (P Q : Ω → Prop) : pr (fun ω => P ω ∨ Q ω) ≤ pr P + pr Q := by
   classical
   unfold pr
   rw [← expect_add_distrib]
   refine ex_le_ex fun ω => ?_
   by_cases hp : P ω <;> by_cases hq : Q ω <;> simp [hp, hq]
+
 lemma pr_exists {ι : Type*} (s : Finset ι) (P : ι → Ω → Prop) (ε : ℝ) (h : ∀ i ∈ s, pr (P i) ≤ ε) :
     pr (fun ω => ∃ i ∈ s, P i ω) ≤ #s * ε := by
   classical
@@ -69,17 +83,23 @@ lemma pr_exists {ι : Type*} (s : Finset ι) (P : ι → Ω → Prop) (ε : ℝ)
         · exact sum_nonneg fun i _ => by split_ifs <;> norm_num
     _ = ∑ i ∈ s, pr (P i) := by rw [expect_sum_comm]; rfl
     _ ≤ _ := by rw [← nsmul_eq_mul]; exact sum_le_card_nsmul _ _ _ h
+
 lemma pr_congr {P Q : Ω → Prop} (h : ∀ ω, P ω ↔ Q ω) : pr P = pr Q :=
   le_antisymm (pr_mono fun ω => (h ω).1) (pr_mono fun ω => (h ω).2)
+
 lemma ex_prod (f : Ω × Ω' → ℝ) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← univ_product_univ, expect_product]
+
 lemma ex_equiv (e : Ω ≃ Ω') (f : Ω' → ℝ) : 𝔼 a, f (e a) = 𝔼 b, f b :=
   Fintype.expect_equiv e _ _ fun _ => rfl
+
 lemma pr_equiv (e : Ω ≃ Ω') (P : Ω' → Prop) : pr (fun a => P (e a)) = pr P := by
   classical
   exact ex_equiv e fun b => if P b then (1 : ℝ) else 0
+
 lemma ex_le_const [Nonempty Ω] {f : Ω → ℝ} {c : ℝ} (h : ∀ a, f a ≤ c) : 𝔼 a, f a ≤ c :=
   expect_le univ_nonempty fun a _ => h a
+
 /-- A bound that holds for every value of the first part holds overall. -/
 lemma pr_prod_le [Nonempty Ω] (P : Ω × Ω' → Prop) (ε : ℝ) (h : ∀ a, pr (fun b => P (a, b)) ≤ ε) :
     pr P ≤ ε := by
@@ -87,16 +107,21 @@ lemma pr_prod_le [Nonempty Ω] (P : Ω × Ω' → Prop) (ε : ℝ) (h : ∀ a, p
   unfold pr
   rw [ex_prod]
   exact ex_le_const h
+
 lemma ex_fst [Nonempty Ω'] (f : Ω → ℝ) : 𝔼 p : Ω × Ω', f p.1 = 𝔼 a, f a := by
   rw [ex_prod]; simp
+
 lemma ex_snd [Nonempty Ω] (f : Ω' → ℝ) : 𝔼 p : Ω × Ω', f p.2 = 𝔼 a, f a := by
   rw [ex_prod]; simp
+
 lemma pr_fst [Nonempty Ω'] (P : Ω → Prop) : pr (fun p : Ω × Ω' => P p.1) = pr P := by
   classical
   exact ex_fst fun a => if P a then (1 : ℝ) else 0
+
 lemma pr_snd [Nonempty Ω] (P : Ω' → Prop) : pr (fun p : Ω × Ω' => P p.2) = pr P := by
   classical
   exact ex_snd fun a => if P a then (1 : ℝ) else 0
+
 /-- A map whose fibres all have the same size keeps means. -/
 lemma ex_fibre (π : Ω → Ω') [DecidableEq Ω'] (q : ℕ) (hq : ∀ b, #{a | π a = b} = q) [Nonempty Ω]
     (f : Ω' → ℝ) : 𝔼 a, f (π a) = 𝔼 b, f b := by
@@ -112,13 +137,17 @@ lemma ex_fibre (π : Ω → Ω') [DecidableEq Ω'] (q : ℕ) (hq : ∀ b, #{a | 
       nsmul_eq_mul]
   rw [Fintype.expect_eq_sum_div_card, Fintype.expect_eq_sum_div_card, hs, hc, Nat.cast_mul,
     mul_comm (Fintype.card Ω' : ℝ), mul_div_mul_left _ _ (right_ne_zero_of_mul h0)]
+
 end basic
+
 /-- All residues are equally likely. -/
 def Bal {V R : Type*} [Fintype V] [Fintype R] [DecidableEq R] (res : V → R) : Prop :=
   ∀ r, #{v | res v = r} * Fintype.card R = Fintype.card V
+
 section lists
 variable {V R γ : Type*} [Fintype V] [Fintype R] [Fintype γ] [DecidableEq R] [DecidableEq V]
   [DecidableEq γ]
+
 /-- Residues of a random function at distinct points are independent and uniform. -/
 lemma ex_pull [Nonempty V] (res : V → R) (hb : Bal res) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (e : ι → γ) (he : Function.Injective e) (F : (ι → R) → ℝ) :
@@ -150,12 +179,14 @@ lemma ex_pull [Nonempty V] (res : V → R) (hb : Bal res) {ι : Type*} [Fintype 
     congr 1; ext v
     simp only [mem_filter, mem_univ, true_and, iff_true]
     exact fun i hi => absurd (mem_image.2 ⟨i, mem_univ _, hi⟩) hx
+
 /-- One coordinate hits a value fixed by the others with probability `1 / |V|`. -/
 lemma pr_coord [Nonempty V] (a : γ) (φ : (γ → V) → V) (G : (γ → V) → Prop)
     (hφ : ∀ h v, φ (Function.update h a v) = φ h) (hG : ∀ h v, G (Function.update h a v) ↔ G h) :
     pr (fun h => h a = φ h ∧ G h) = pr G / Fintype.card V := by
   classical
   have hV : (Fintype.card V : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  -- average over a fresh value at `a`
   have key : ∀ F : (γ → V) → ℝ, 𝔼 h, F h = 𝔼 h, 𝔼 v, F (Function.update h a v) := by
     intro F
     rw [expect_comm]
@@ -189,5 +220,7 @@ lemma pr_coord [Nonempty V] (a : γ) (φ : (γ → V) → V) (G : (γ → V) →
   · simp only [hg, and_true, if_true]
     rw [Fintype.expect_eq_sum_div_card]; simp
   · simp [hg]
+
 end lists
+
 end ShrincsGolfCandidate.Match

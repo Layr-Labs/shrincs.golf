@@ -3,6 +3,7 @@
 import ShrincsGolfCandidate.Match.J3Bill
 import ShrincsGolfCandidate.Match.J8GuessR1
 set_option debug.skipKernelTC true
+
 /-! A fixed execution records at most one check per call and retains
 the disclosed digests. Both surcharges grow with that history. -/
 namespace ShrincsGolfCandidate.J4
@@ -12,8 +13,10 @@ open S2795.Security.Proj (Tape coinOf)
 open J3 (FSpec callT)
 open J8.Shared (Opening signDone_checks)
 open scoped ENNReal
+
 abbrev Params := Prm Salt PairedVerify.Item
 abbrev Signer := DetSt → Message → Option Sig × DetSt
+
 noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
     (signer : Signer) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → ℕ → ℕ → DetSt → DetSt :=
   OracleComp.construct (fun _ _ _ _ st => st) fun q _ next i n l st =>
@@ -25,8 +28,10 @@ noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
     | .inr m, next => match n,l with
       | n+1,l+1 => next (signer st m).1 i n l (signer st m).2
       | _,_ => st
+
 /-- At most `n` recorded calls, each with digests that are still signed. -/
 def Kept (n : ℕ) (st : DetSt) : Prop := st.checks.length ≤ n ∧ ∀ ch ∈ st.checks, ∀ y ∈ ch.1, y ∈ st.sd
+
 theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (q : Query) : Kept (n + 1) (callT ans w raw H st q).2 := by
   unfold callT
   cases ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
@@ -42,6 +47,7 @@ theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Pl
         rcases List.mem_cons.1 hc with rfl | hc
         · exact fun y hy => hy
         · exact h.2 ch hc
+
 theorem Kept.sign {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrTab)
     (m : Message) (o : Option (MRVal × PairedVerify.Item)) : Kept n (signDone w raw st m o).2 := by
   refine ⟨by rw [signDone_checks]; exact h.1, fun ch hc y hy => ?_⟩
@@ -50,6 +56,7 @@ theorem Kept.sign {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrT
   rcases o with _|⟨r,g⟩
   · exact ht
   · exact J8.Shared.addSig_sd _ _ _ ht
+
 theorem Kept.run (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (signer : Signer)
     (done : ∀ st m, ∃ o, signer st m = signDone w raw st m o) (tp : Tape) {α : Type}
     (p : OracleComp FSpec α) :
@@ -74,6 +81,7 @@ theorem Kept.run (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (signer :
             obtain ⟨o,he⟩ := done st m
             rw [he]; exact h.sign w raw m o
           exact h' (ih _ n i rem srem _ hs)
+
 /-- `S2795.Security.someHalf_mono` and `someRoot_mono` for the weighted code (`CodeW.Paired.Selection`). -/
 private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : S ⊆ T) {o b : Nat} (H : CodeW.View.halfKnown U S o b) : CodeW.View.halfKnown U T o b := fun x hx => by
   have hs : {c ∈ S | CodeW.View.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.View.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
@@ -82,8 +90,10 @@ private theorem someHalf_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : 
   fun ⟨o, ho, b, hb, H⟩ => ⟨o, ho, b, hb, halfKnown_mono h H⟩
 private theorem someRoot_mono {U : Nat} {S T : Set CodeW.Paired.Selection} (h : S ⊆ T) : CodeW.View.someRoot U S → CodeW.View.someRoot U T :=
   fun ⟨o, ho, H⟩ => ⟨o, ho, fun b hb => halfKnown_mono h (H b hb)⟩
+
 theorem halfBad_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : halfEvent a → halfEvent b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (fun _ hc => h _ hc) H⟩
 theorem rootBad_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : rootEvent a → rootEvent b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (fun _ hc => h _ hc) H⟩
+
 theorem surcharge_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b) : surcharge a ≤ surcharge b := by
   classical
   unfold surcharge
@@ -94,7 +104,9 @@ theorem surcharge_mono {a b : List PairedVerify.Item} (h : ∀ y ∈ a, y ∈ b)
   · by_cases h1 : rootEvent a
     · rw [if_pos h1, if_pos (rootBad_mono h h1)]
     · rw [if_neg h1]; exact bot_le
+
 theorem surcharge_eq (a : List PairedVerify.Item) : surcharge a = 1 / 2 * ind (halfEvent a) + ind (rootEvent a) := by
   classical
   unfold surcharge ind; split_ifs <;> simp
+
 end ShrincsGolfCandidate.J4

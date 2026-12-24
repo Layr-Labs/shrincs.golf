@@ -2,7 +2,9 @@ import ShrincsGolfCandidate.Match.PairedCard
 import ShrincsGolfCandidate.Match.PairedGrossInvoice
 import ShrincsGolfCandidate.Match.PairedOpening5
 set_option debug.skipKernelTC true
+
 -- 2026-12-19, Kasimir. Average the common second target before separating the two rank prices.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -12,20 +14,26 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 def table (q : ℕ) (Z : Sheet) : Live.High.Up.Table := fun x j l =>
   (Invoice.Fast.Card.main q Z).full ⟨x,0⟩ j l
+
 def payAt (q : ℕ) (Z : Sheet) (p : Pop) :=
   Fixed.val Fixed.two (table q Z (p 0) (p 1) (p 2))
+
 theorem same_hop (H : relation 1 a b) (x : Fin 16) (w : Fin q → Fin 16) :
     hop (L:=4) 1 a x w = hop (L:=4) 1 b x w := by
   apply equal
   have E := later H 1 x.val x.val (fun i => (w i).val)
   rw [show nt 1 1 x.val x.val = 0 by simp [nt]] at E
   exact E
+
 theorem same_next (H : relation 1 a b) (d : Live.Sample q 1) :
     nextState 1 a d = nextState 1 b d := same_hop H d.1 d.2.1
+
 theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
     atTwo 1 (leaf U s) (leaf U t) F a b False 0 0 =
       umean (Live.Sample q 1) fun d =>
@@ -48,6 +56,7 @@ theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
   refine umean_congr fun z => ?_
   rw [show e (w,z) = fun i => (w i,z i) from rfl, leaf_eq, leaf_eq, false_and]
   rfl
+
 theorem paid (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (s t : Bool) :
     atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
@@ -59,10 +68,14 @@ theorem paid (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main 
   rw [← same_next h]
   exact mul_le_mul_of_nonneg_left ((H s t).full (fun _ => 0) (nextState 1 a d))
     (mul_nonneg (Live.portion_bounds _ _ _ _).1 (Live.portion_bounds _ _ _ _).1)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Bound the common second target by its two separate second moments.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -72,8 +85,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 theorem average_cs {I : Type} [Fintype I] (x y f : I → ℚ) (hf : ∀ i, 0 ≤ f i) :
     (umean I fun i => x i * y i * f i) ^ 2 ≤
       (umean I fun i => x i ^ 2 * f i) * (umean I fun i => y i ^ 2 * f i) := by
@@ -91,6 +106,7 @@ theorem average_cs {I : Type} [Fintype I] (x y f : I → ℚ) (hf : ∀ i, 0 ≤
   change umean I C ^ 2 ≤ umean I A * umean I B
   rw [sq]
   linarith only [K]
+
 theorem paired_square (Z : Sheet) (h : relation 1 a b) (U : ℕ) (s t : Bool) :
     (umean (Live.Sample q 1) fun d =>
         portion U s 1 a d * portion U t 1 b d * payAt q Z (population (nextState 1 a d))) ^ 2 ≤
@@ -101,6 +117,7 @@ theorem paired_square (Z : Sheet) (h : relation 1 a b) (U : ℕ) (s t : Bool) :
     _ ≤ _ := average_cs (portion U s 1 a) (portion U t 1 b)
         (fun d => payAt q Z (population (nextState 1 a d))) (fun _ => Fixed.nn _ _)
     _ = _ := congrArg (_ * ·) (umean_congr fun d => by rw [same_next h d])
+
 theorem scaled_step (U q : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
     Live.High.step U s 2 1 (population a) (payAt q Z) =
       Live.High.step U s 2 1 (population a) (Live.High.Up.read (table q Z)) / 2^72 := by
@@ -111,10 +128,14 @@ theorem scaled_step (U q : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
   simp only [payAt,Fixed.val,Fixed.two,Live.High.Up.read,Live.High.Up.units,
     ← div_eq_mul_inv,div_div,Nat.cast_pow,Nat.cast_ofNat]
   norm_num
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Apply the certified power-two opening rows to the common-target price.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -124,11 +145,14 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 noncomputable def upper (U : ℕ) (s : Bool) (Z : Sheet) (x b h d : ℕ) :=
   Cache.advance (x+b+h+d) 1 (Cache.grid U 2 s) (table (x+b+h+d) Z) x b h
+
 theorem upper_eq (U : ℕ) (s : Bool) (Z : Sheet) (x b h d : ℕ) :
     upper U s Z x b h d =
       Local.row U (x+b+h+d) 2 s 1 (table (x+b+h+d) Z) x b h := by
@@ -145,6 +169,7 @@ theorem upper_eq (U : ℕ) (s : Bool) (Z : Sheet) (x b h d : ℕ) :
   · simp only [h,if_true]
   · simp only [h,if_false]
     rw [Local.row_eq (V := U) (t := s) (r := 1) (.inr ⟨by decide,h⟩)]
+
 theorem row_upper (U : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
     Live.High.step U s 2 1 (population a) (payAt q Z) ≤ Fixed.val Fixed.two
       (upper U s Z (population a 0) (population a 1) (population a 2) (population a 3)) := by
@@ -156,12 +181,15 @@ theorem row_upper (U : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
   refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
   simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
   norm_num
+
 theorem price_nn (U : ℕ) (s : Bool) (a : Marks q) (Z : Sheet) :
     0 ≤ Live.High.step U s 2 1 (population a) (payAt q Z) := by
   rw [Live.High.step_eq (by decide : (1:Fin 15).val < 14)]
   exact umean_nonneg fun _ => mul_nonneg (sq_nonneg _) (Fixed.nn _ _)
+
 noncomputable def large (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
   Fixed.root (upper U s Z x (y+z) h d * upper U t Z y (x+z) h d)
+
 theorem joined (h : relation 1 a b) :
     population a 1 = population b 0 + (population a 1 - population b 0) ∧
     population b 1 = population a 0 + (population a 1 - population b 0) ∧
@@ -186,6 +214,7 @@ theorem joined (h : relation 1 a b) :
   have v := Live.population_load b
   rw [Live.load, Fin.sum_univ_four] at u v
   omega
+
 theorem large_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (s t : Bool) :
     atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
@@ -198,10 +227,14 @@ theorem large_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.m
   rw [Fixed.mul,c,d,r] at K
   rw [← l]
   exact K
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Use full child probabilities for a large active population.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -211,11 +244,14 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 def uncapped (Z : Sheet) (n h d : ℕ) :=
   Up.draws (Live.High.hits 1) 16 (Up.back 1 (table (n+h+d) Z) h d) n 0 0 0
+
 theorem uncapped_ok (Z : Sheet) (U : ℕ) (s : Bool) (a : Marks q) :
     Live.High.step U s 2 1 (population a) (payAt q Z) ≤ Fixed.val Fixed.two
       (uncapped Z (population a 0 + population a 1) (population a 2) (population a 3)) := by
@@ -227,6 +263,7 @@ theorem uncapped_ok (Z : Sheet) (U : ℕ) (s : Bool) (a : Marks q) :
   simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
   norm_num
   rfl
+
 theorem tail_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (s t : Bool) :
     atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
@@ -239,10 +276,14 @@ theorem tail_ok (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.ma
   have D : population b 0 + population b 1 = population a 0 + population a 1 := by omega
   rw [D,c,d,← sq] at K
   exact le_of_sq_le_sq K (Fixed.nn _ _)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Take the common first leaf at zero and use one table for both continuations.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -252,27 +293,36 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 abbrev Table := Up.Table
 def suffix (W : Table) (p : Pop) := Fixed.val Fixed.two (W (p 0) (p 1) (p 2))
+
 def Supports (q : ℕ) (s t : Bool) (W : Table) :=
   ∀ m : Marks q, leaves 64 s t m m False ≤ suffix W (population m)
+
 def start (W : Table) (x y h d : ℕ) :=
   Cache.advance (x+y+h+d) 0 Cache.start2 W x y h
+
 def generous (W : Table) (n h d : ℕ) :=
   Up.draws (Live.High.hits 0) 16 (Up.back 0 W h d) n 0 0 0
+
 def cs (W : Table) (x y h d : ℕ) :=
   Fixed.root (start W x y h d * start W y x h d)
+
 theorem same_hop (H : relation 1 a b) (x : Fin 16) (w : Fin q → Fin 16) :
     hop (L:=4) 0 a x w = hop (L:=4) 0 b x w := by
   apply equal
   have E := later H 0 x.val x.val (fun i => (w i).val)
   rw [show nt 0 1 x.val x.val = 0 by simp [nt]] at E
   exact E
+
 theorem same_next (H : relation 1 a b) (d : Live.Sample q 0) :
     nextState 0 a d = nextState 0 b d := same_hop H d.1 d.2.1
+
 theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
     atTwo 0 (face U s) (face U t) F a b False 0 0 =
       umean (Live.Sample q 0) fun d =>
@@ -295,6 +345,8 @@ theorem common_form (U : ℕ) (s t : Bool) (a b : Marks q) (F : Charge q) :
   refine umean_congr fun z => ?_
   rw [show e (w,z) = fun i => (w i,z i) from rfl, face_eq, face_eq, false_and]
   rfl
+
+
 theorem paid (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) :
     atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
@@ -306,10 +358,14 @@ theorem paid (W : Table) (H : Supports q s t W)
   rw [← same_next h]
   exact mul_le_mul_of_nonneg_left (H (nextState 0 a d))
     (mul_nonneg (Live.portion_bounds _ _ _ _).1 (Live.portion_bounds _ _ _ _).1)
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Price an equal first leaf by the two individual second moments.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -319,14 +375,18 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 def square (W : Table) (s : Bool) (a : Marks q) :=
   Live.High.step 64 s 2 0 (population a) (suffix W)
+
 theorem square_nn (W : Table) (s : Bool) (a : Marks q) : 0 ≤ square W s a := by
   rw [square,Live.High.step_eq (by decide : (0:Fin 15).val < 14)]
   exact umean_nonneg fun _ => mul_nonneg (sq_nonneg _) (Fixed.nn _ _)
+
 theorem square_eq (W : Table) (s : Bool) (a : Marks q) :
     square W s a = Live.High.step 64 s 2 0 (population a) (Up.read W) / 2^72 := by
   rw [square,Live.High.step_eq (by decide : (0:Fin 15).val < 14),
@@ -336,6 +396,7 @@ theorem square_eq (W : Table) (s : Bool) (a : Marks q) :
   simp only [suffix,Fixed.val,Fixed.two,Up.read,Up.units,
     ← div_eq_mul_inv,div_div,Nat.cast_pow,Nat.cast_ofNat]
   norm_num
+
 theorem square_bound (W : Table) (s : Bool) (a : Marks q) :
     square W s a ≤ Fixed.val Fixed.two
       (start W (population a 0) (population a 1) (population a 2) (population a 3)) := by
@@ -347,6 +408,7 @@ theorem square_bound (W : Table) (s : Bool) (a : Marks q) :
   refine (div_le_div_of_nonneg_right l (by positivity : 0 ≤ (2:ℚ)^72)).trans_eq ?_
   simp only [Up.read,Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
   norm_num
+
 theorem square_loose (W : Table) (s : Bool) (a : Marks q) :
     square W s a ≤ Fixed.val Fixed.two
       (generous W (population a 0 + population a 1) (population a 2) (population a 3)) := by
@@ -356,6 +418,7 @@ theorem square_loose (W : Table) (s : Bool) (a : Marks q) :
   simp only [Up.units,Fixed.val,Fixed.two,Nat.cast_pow,Nat.cast_ofNat,div_div]
   norm_num
   rfl
+
 theorem common_cs (W : Table) (h : relation 1 a b) (s t : Bool) :
     (umean (Live.Sample q 0) fun d =>
         portion 64 s 0 a d * portion 64 t 0 b d * suffix W (population (nextState 0 a d)))^2 ≤
@@ -365,10 +428,14 @@ theorem common_cs (W : Table) (h : relation 1 a b) (s t : Bool) :
     _ ≤ _ := Matched.average_cs (portion 64 s 0 a) (portion 64 t 0 b)
       (fun d => suffix W (population (nextState 0 a d))) (fun _ => Fixed.nn _ _)
     _ = _ := congrArg (_ * ·) (umean_congr fun d => by rw [same_next h d])
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. The large and empty cases after the two direct classes have been identified.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -378,8 +445,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 theorem cs_ok (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
     atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
@@ -390,6 +459,7 @@ theorem cs_ok (W : Table) (H : Supports q s t W)
   obtain ⟨_,_,c,d⟩ := Matched.joined h
   rw [Fixed.mul,c,d,A,B] at K
   exact K
+
 theorem generous_ok (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
     atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
@@ -401,6 +471,7 @@ theorem generous_ok (W : Table) (H : Supports q s t W)
   obtain ⟨_,_,c,d⟩ := Matched.joined h
   rw [c,d,A,B,add_comm (population b 0),← sq] at K
   exact le_of_sq_le_sq K (Fixed.nn _ _)
+
 theorem none_ok (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0)
     (k : population a 0 + population b 0 < 16) (absent : population a 0 = 0 ∨ population b 0 = 0) :
@@ -417,10 +488,14 @@ theorem none_ok (W : Table) (H : Supports q s t W)
     simpa using K
   · rw [E b t bb (by omega),mul_zero] at K
     simpa using K
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Collect the two rank profiles and the common suffix population.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -430,27 +505,34 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape full shape price)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt asLeaf point nextVisit arm
     applyPrice apply_point)
+
 def seen (a : Marks q) (w : Fin q → Leaf) : Live.ScoredOpening.Collect.Seen := fun x =>
   ((Live.group a).filter fun i => w i = x).card
+
 def frame (a b : Marks q) (w : Fin q → Leaf) : Frame :=
   (0,(shape (r:=1) a w,shape (r:=1) b w),seen a w,population (hop (L:=4) 1 a 0 w))
+
 theorem same_group (h : relation 1 a b) : Live.group a = Live.group b := by
   apply filter_congr
   intro i _
   specialize h i
   unfold aligned at h
   omega
+
 theorem seen_size (a : Marks q) (w : Fin q → Leaf) : ∑ i, seen a w i =
     population a 0 + population a 1 := by
   rw [← Live.group_size]
   simp only [seen,card_filter]
   rw [sum_comm]
   simp
+
 theorem seen_eq (a : Marks q) (w : Fin q → Leaf) :
     mask (seen a w) = full (r:=1) a (Live.origin 1) w := by
   unfold mask full
@@ -464,6 +546,7 @@ theorem seen_eq (a : Marks q) (w : Fin q → Leaf) :
   have E : ∀ i, w i = Fin.ofNat 16 x ↔ (w i).val = x := fun i => by
     rw [Fin.ext_iff,Fin.val_ofNat,Nat.mod_eq_of_lt hx']
   simp only [seen,card_pos,Finset.Nonempty,mem_filter,Live.group,mem_univ,true_and,E]
+
 theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
     (∏ i, nextVisit (a i) (b i) (w i)) = point (frame a b w) := by
   unfold nextVisit point
@@ -478,6 +561,7 @@ theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
   · funext c
     simp only [Finset.sum_apply,unitAt,population,card_filter]
     rfl
+
 theorem draw_frame (a b : Marks q) (f : Frame → ℚ) :
     applyPrice f (∏ i, Live.ScoredOpening.Collect.step (a i) (b i)) / (16:ℚ)^q =
       umean (Fin q → Leaf) (fun w => f (frame a b w)) := by
@@ -485,10 +569,14 @@ theorem draw_frame (a b : Marks q) (f : Frame → ℚ) :
   rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
   simp only [frame_sum,map_sum,apply_point,umean]
   simp [Leaf]
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Compute the two first-leaf prices conditional on their common visitor histogram.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -498,16 +586,22 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape full shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt asLeaf point arm applyPrice apply_point)
 open Matched (seen same_group seen_size seen_eq)
 def frame (a b : Marks q) (w : Fin q → Leaf) : Frame :=
   (0,(shape (r:=0) a w,shape (r:=0) b w),seen a w,population (hop (L:=4) 0 a 0 w))
+
+
 def paint (e f : Fin 4) (y : Leaf) : Series :=
   point (0,(arm e y,arm f y),if e ≤ 1 then unitAt y else 0,unitAt (Mean.nt 0 e 0 y.val))
+
 def step (e f : Fin 4) := ∑ y : Leaf, paint e f y
+
 theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
     (∏ i, paint (a i) (b i) (w i)) = point (frame a b w) := by
   unfold paint point
@@ -522,10 +616,13 @@ theorem frame_sum (a b : Marks q) (w : Fin q → Leaf) :
   · funext c
     simp only [Finset.sum_apply,unitAt,population,card_filter]
     rfl
+
 def rankFee (U : ℕ) (s : Bool) (m : Finset ℕ) (n : Shape) :=
   Live.ScoredOpening.price U s id (r:=0) (by decide) m n
+
 def pairedFee (s t : Bool) (W : Table) (m : Finset ℕ) (p : Frame) :=
   rankFee 64 s m p.2.1.1 * rankFee 64 t m p.2.1.2 * suffix W p.2.2.2
+
 theorem face_mean (U : ℕ) (s : Bool) (ha : 0 < population a 0) (w : Fin q → Leaf) :
     umean (Fin q → Fin 512) (face U s a 0 w) =
       rankFee U s (mask (seen a w)) (shape (r:=0) a w) := by
@@ -539,6 +636,7 @@ theorem face_mean (U : ℕ) (s : Bool) (ha : 0 < population a 0) (w : Fin q → 
     exact umean_congr fun z => (face_eq U s a 0 w z).symm
   exact L.trans ((Live.ScoredOpening.rank_sum U s (r:=0) (by decide) a E (Live.origin 0)
     w id).trans (Live.ScoredOpening.shape_price U s id (r:=0) (by decide) a w))
+
 theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
     (ha : 0 < population a 0) (hb : 0 < population b 0) (w : Fin q → Leaf) :
     joint (face U s a 0 w) (face U t b 0 w) =
@@ -549,10 +647,14 @@ theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
     (face_mean U t hb w)).trans (by rw [E]))
   exact joint_separate (L:=4) (B:=Fin 512) (digit U s 0) (digit U t 0)
     (fun _ z => digit U s 0 (0,z)) (fun _ z => digit U t 0 (0,z)) 0 0 w h (by decide)
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Use each direct class once in the common second-target rank sum.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -562,15 +664,20 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape full shape price)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt asLeaf point nextVisit arm
     applyPrice apply_point)
+
 def rankFee (U : ℕ) (s : Bool) (m : Finset ℕ) (n : Shape) :=
   Live.ScoredOpening.price U s id (r:=1) (by decide) m n
+
 def pairedFee (q U : ℕ) (s t : Bool) (Z : Sheet) (m : Finset ℕ) (p : Frame) :=
   rankFee U s m p.2.1.1 * rankFee U t m p.2.1.2 * payAt q Z p.2.2.2
+
 theorem leaf_mean (U : ℕ) (s : Bool) (ha : 0 < population a 0) (w : Fin q → Leaf) :
     umean (Fin q → Fin 512) (leaf U s a 0 w) =
       rankFee U s (mask (seen a w)) (shape (r:=1) a w) := by
@@ -584,6 +691,7 @@ theorem leaf_mean (U : ℕ) (s : Bool) (ha : 0 < population a 0) (w : Fin q → 
     exact umean_congr fun z => (leaf_eq U s a 0 w z).symm
   exact L.trans ((Live.ScoredOpening.rank_sum U s (r:=1) (by decide) a E (Live.origin 1)
     w id).trans (Live.ScoredOpening.shape_price U s id (r:=1) (by decide) a w))
+
 theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
     (ha : 0 < population a 0) (hb : 0 < population b 0) (w : Fin q → Leaf) :
     joint (leaf U s a 0 w) (leaf U t b 0 w) =
@@ -594,6 +702,7 @@ theorem joint_mean (U : ℕ) (s t : Bool) (h : relation 1 a b)
     (leaf_mean U t hb w)).trans (by rw [E]))
   exact joint_separate (L:=4) (B:=Fin 512) (digit U s 1) (digit U t 1)
     (fun _ z => digit U s 1 (0,z)) (fun _ z => digit U t 1 (0,z)) 0 0 w h (by decide)
+
 theorem fee_bound (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (ha : 0 < population a 0) (hb : 0 < population b 0) (s t : Bool) :
     atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
@@ -608,10 +717,14 @@ theorem fee_bound (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.
   refine (mul_le_mul_of_nonneg_left ((H s t).full (fun _ => 0) (hop (L:=4) 1 a 0 w)) nn).trans_eq ?_
   rw [joint_mean U s t h ha hb w]
   rfl
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Factor the second-round draw into five population classes.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -621,18 +734,22 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape full shape price)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt asLeaf point nextVisit arm
     applyPrice apply_point)
 open Live.ScoredOpening.Collect (inverted inverted_point mask_bits second_left second_right
   second_other second_low second_far openStep endAt low far)
+
 def factors (x y z h d : ℕ) :=
   Live.ScoredOpening.Collect.low ^ h * Live.ScoredOpening.Collect.far ^ d *
     openStep Live.ScoredOpening.Collect.U Live.ScoredOpening.Collect.leaf endAt ^ x *
     openStep Live.ScoredOpening.Collect.V Live.ScoredOpening.Collect.leaf endAt ^ y *
     openStep (fun _ => 1) Live.ScoredOpening.Collect.leaf endAt ^ z
+
 theorem product (h : relation 1 a b) :
     (∏ i, Live.ScoredOpening.Collect.step (a i) (b i)) =
     factors (population a 0) (population b 0) (population a 1 - population b 0)
@@ -663,10 +780,14 @@ theorem product (h : relation 1 a b) :
   unfold c factors
   rw [second_left,second_right,second_other,second_low,second_far]
   rfl
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Rewrite the common-target price using only the two active histograms.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -676,25 +797,31 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 def ledger (f : Finset ℕ → Frame → ℚ) : Series →+ ℚ where
   toFun := inverted f
   map_zero' := by simp [inverted,sieve]
   map_add' u v := by simp only [inverted,sieve,map_add,mul_add,sum_add_distrib]
+
 theorem merge_mask (q U : ℕ) (s t : Bool) (Z : Sheet) (p : Frame)
     (e : ∑ i, p.2.2.1 i ≤ 7) :
     ledger (pairedFee q U s t Z) (point p) = pairedFee q U s t Z (mask p.2.2.1) p := by
   change inverted _ _ = _
   rw [inverted_point,mask_bits _ e]
   rfl
+
 theorem unrolled (q : ℕ) (a b : Marks q) :
     (∏ i, Live.ScoredOpening.Collect.step (a i) (b i)) =
       ∑ w : Fin q → Leaf, point (frame a b w) := by
   unfold Live.ScoredOpening.Collect.step
   rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
   exact sum_congr rfl fun w _ => frame_sum a b w
+
 theorem transfer (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (ha : 0 < population a 0) (hb : 0 < population b 0)
     (small : population a 0 + population a 1 ≤ 7) (s t : Bool) :
@@ -711,10 +838,14 @@ theorem transfer (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.m
   apply sum_congr rfl
   intro w _
   exact (merge_mask q U s t Z (frame a b w) (by change ∑ i, seen a w i ≤ 7; rwa [seen_size])).symm
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Recover the three sibling flags before the histogram is summed.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -724,22 +855,27 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt point arm applyPrice apply_point
   inverted inverted_point mask_bits endAt)
 open Matched (seen seen_size ledger)
+
 theorem merged (W : Table) (s t : Bool) (p : Frame) (e : ∑ i, p.2.2.1 i ≤ 7) :
     ledger (pairedFee s t W) (point p) = pairedFee s t W (mask p.2.2.1) p := by
   change inverted _ _ = _
   rw [inverted_point,mask_bits _ e]
   rfl
+
 theorem unrolled (q : ℕ) (a b : Marks q) :
     (∏ i, step (a i) (b i)) = ∑ w : Fin q → Leaf, point (frame a b w) := by
   unfold step
   rw [Fintype.prod_sum (κ := fun _ : Fin q => Leaf)]
   exact sum_congr rfl fun w _ => frame_sum a b w
+
 theorem transfer (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (ha : 0 < population a 0) (hb : 0 < population b 0)
     (small : population a 0 + population a 1 ≤ 7) :
@@ -760,10 +896,14 @@ theorem transfer (W : Table) (H : Supports q s t W)
   refine (mul_le_mul_of_nonneg_left (H (hop (L:=4) 0 a 0 w)) nn).trans_eq ?_
   rw [joint_mean 64 s t h ha hb w]
   rfl
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. No common residual class is needed when the two direct populations exhaust the group.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -773,14 +913,18 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape)
 open Live.ScoredOpening.Collect (Seen mask Frame Series Leaf unitAt point arm applyPrice apply_point
   inverted inverted_point mask_bits endAt)
 open Matched (seen seen_size ledger)
+
 def factors (x y h d : ℕ) :=
   step 2 2 ^ h * step 3 3 ^ d * step 0 1 ^ x * step 1 0 ^ y
+
 theorem product (h : relation 1 a b) (A : population a 1 = population b 0) :
     (∏ i, step (a i) (b i)) =
     factors (population a 0) (population b 0)
@@ -808,12 +952,17 @@ theorem product (h : relation 1 a b) (A : population a 1 = population b 0) :
   change (∏ i, c (a i) (b i)) = _
   simp_rw [fun i => E (a i) (b i) (h i)]
   simp only [prod_mul_distrib,← prod_filter,prod_const,D]
+
   rw [A,Nat.sub_self,pow_zero,mul_one]
   rfl
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Separate the three sets of active labels before the final two population averages.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -823,12 +972,17 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
+
 def quiet (h d : ℕ) := Live.ScoredOpening.Collect.low ^ h * Live.ScoredOpening.Collect.far ^ d
+
 theorem projected (x y z h d : ℕ) {r s t : Finset Leaf}
     (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) :
     restrictTo (r ∪ s ∪ t) (factors x y z h d) =
@@ -847,10 +1001,12 @@ theorem projected (x y z h d : ℕ) {r s t : Finset Leaf}
   change restrictTo S _ = _
   simp only [factors,quiet,Live.ScoredOpening.Collect.low,Live.ScoredOpening.Collect.far,map_pow,
     map_mul,map_add,map_ofNat,final,a,b,c]
+
 def window (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :=
   enumerate x fun X => enumerate y fun Y => enumerate z fun Z =>
     sharedWeight i j l (X+Y+Z) * act f (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y+Z)))
       (quiet h d * Terms.finish (X+Y+Z))
+
 theorem window_eq (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :
     sieve i j l f (factors x y z h d) = window i j l f x y z h d := by
   have A : Terms.base 0 0 (quiet h d) = quiet h d := by simp [Terms.base,monomial]
@@ -862,10 +1018,14 @@ theorem window_eq (i j l : Bool) (f : Frame → ℚ) (x y z h d : ℕ) :
   · refine enum_congr _ fun X _ => enum_congr _ fun Y _ => enum_congr _ fun Z _ => ?_
     rw [Terms.join]
     rfl
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Recover a rank numerator by summing the certified score bins.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -875,19 +1035,26 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
+
 open Live.ScoredOpening (price)
+
 def income (U : ℕ) (s : Bool) (r : Fin 15) (m : Finset ℕ) (v : Shape) :=
   ∑ b : Fin 24, (unpacked (fastPrice U s r m v) b).toNat
+
 theorem scored_all (x : ℚ) : ∑ b : Fin 24, scored b x = x := by
   let c : Fin 24 := ⟨min 23 (Live.logScore x),by omega⟩
   have E (b : Fin 24) : scored b x = if c = b then x else 0 := by
     simp only [scored,Fin.ext_iff,c]
   simp only [E,sum_ite_eq,mem_univ,if_true]
+
 theorem income_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
     (m : Finset ℕ) (v : Shape) (hv : size v ≤ 7) :
     Live.ScoredOpening.price U s id hr m v = (income U s r m v : ℚ) / 512^(1 + size v) := by
@@ -903,10 +1070,14 @@ theorem income_eq (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
   unfold Terms.fees at H
   have h : (0 : ℤ) ≤ unpacked (fastPrice U s r m v) b := by exact_mod_cast H
   rw [← Int.cast_natCast,Int.toNat_of_nonneg h]
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Use the certified integer population recurrence for any passive distribution.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -916,22 +1087,30 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
+
 def tailAt (p : Pop) : Series := point (0,0,0,p)
+
 def toss (w : Pop) : Series := ∑ j, (w j:Series) * endAt j
+
 theorem right_step (p : Pop) (j : Fin 4) :
     tailAt p * endAt j = tailAt (addClass p j) := by
   have E : addClass p j = unitAt j + p := rfl
   rw [tailAt,tailAt,endAt,← point_add,E]
   simp [add_comm]
+
 def covers (A : Series →+ ℚ) (P : Series) (V : Up.Table) (c : ℚ) :=
   ∀ p : Pop, A (tailAt p * P) ≤ c * (V (p 0) (p 1) (p 2) : ℚ)
+
 theorem advance {A : Series →+ ℚ} {P : Series} {V : Up.Table} {c : ℚ} (w : Pop)
     {d : ℕ} (hd : 0 < d) (hc : 0 ≤ c) (h : covers A P V c) (n : ℕ) :
     covers A (toss w ^ n * P) (Up.draws w d V n) (c * (d:ℚ)^n) := by
@@ -957,10 +1136,14 @@ theorem advance {A : Series →+ ℚ} {P : Series} {V : Up.Table} {c : ℚ} (w :
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         rw [mul_comm]
         exact (div_le_iff₀ (by positivity)).mp (Up.ceilQ_ok _ hd)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. The first leaf tracks 4, 8 and 12 in class two. The second tracks only 8.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -970,19 +1153,24 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
 open Matched (toss tailAt)
 open Live (traffic)
+
 section
 variable {A : Type} [CommRing A]
+
 def front (B : Fin 5 → A) (Y : Leaf → A) (F : Fin 4 → A) :=
   B 4 * (Y 0 * F 0) + B 3 * (Y 1 * F 3) + B 2 * ((Y 2 + Y 3) * F 3) +
   B 1 * (Y 4 * F 2 + (Y 5 + Y 6 + Y 7) * F 3) +
   B 0 * ((Y 8 + Y 12) * F 2 + (Y 9 + Y 10 + Y 11 + Y 13 + Y 14 + Y 15) * F 3)
+
 theorem opened (B : Fin 5 → A) (Y : Leaf → A) (F : Fin 4 → A) :
     (∑ y : Leaf, B (depth y.val) * (Y y * F (Mean.nt 0 0 0 y.val))) = front B Y F := by
   rw [sixteen]
@@ -995,24 +1183,32 @@ theorem opened (B : Fin 5 → A) (Y : Leaf → A) (F : Fin 4 → A) :
   unfold front
   ring
 end
+
 theorem painted (e f : Fin 4) (y : Leaf) :
     paint e f y = nextArm (arm e y) (arm f y) *
       ((if e ≤ 1 then Live.ScoredOpening.Collect.leaf y else 1) * endAt (Mean.nt 0 e 0 y.val)) := by
   unfold paint nextArm endAt Live.ScoredOpening.Collect.leaf
   split <;> simp only [← blank,← point_add,Prod.mk_add_mk,zero_add,add_zero]
+
 theorem same (y : Leaf) : Mean.nt 0 1 0 y.val = Mean.nt 0 0 0 y.val := by
   unfold Mean.nt
   split <;> rfl
+
 theorem first_left : step 0 1 = front Live.ScoredOpening.Collect.U Live.ScoredOpening.Collect.leaf endAt := by
   rw [← opened]
   simp [step,painted,arm,Live.ScoredOpening.Collect.U]
+
 theorem first_right : step 1 0 = front V Live.ScoredOpening.Collect.leaf endAt := by
   rw [← opened]
   simp [step,painted,arm,V,same]
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Track the two inactive populations separately from the active labels.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1022,14 +1218,18 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
 open Matched (toss tailAt)
 open Live (traffic)
+
 def quiet (h d : ℕ) := toss (traffic 0 2) ^ h * toss (traffic 0 3) ^ d
+
 theorem first_low : step 2 2 = toss (traffic 0 2) := by
   have K := other (1:Series) 0 (fun i _ => endAt i)
   simp only [one_mul,zero_mul,mul_zero,add_zero,mul_one] at K
@@ -1038,6 +1238,7 @@ theorem first_low : step 2 2 = toss (traffic 0 2) := by
   rw [toss,Fin.sum_univ_four]
   change _ = ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((3:ℕ):Series) * _ + ((12:ℕ):Series) * _
   simp
+
 theorem first_far : step 3 3 = toss (traffic 0 3) := by
   have K := other (0:Series) 1 (fun i _ => endAt i)
   simp only [one_mul,zero_mul,mul_zero,zero_add,mul_one] at K
@@ -1046,12 +1247,14 @@ theorem first_far : step 3 3 = toss (traffic 0 3) := by
   rw [toss,Fin.sum_univ_four]
   change _ = ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((4:ℕ):Series) * _ + ((12:ℕ):Series) * _
   simp
+
 theorem quiet_keep (h d : ℕ) (S : Finset Leaf) :
     restrictTo S (quiet h d) = quiet h d := by
   have E (w : Pop) : restrictTo S (toss w) = toss w := by
     have H (i : Fin 4) : restrictTo S (endAt i) = endAt i := unchanged S _ rfl
     simp only [toss,map_sum,map_mul,map_natCast,H]
   simp only [quiet,map_mul,map_pow,E]
+
 theorem rear {A : Series →+ ℚ} {W : Table} {c : ℚ} (hc : 0 ≤ c)
     (base : Matched.covers A 1 W c) (h d : ℕ) :
     Matched.covers A (quiet h d) (Live.High.Up.back 0 W h d) (c * 16^(h+d)) := by
@@ -1059,10 +1262,14 @@ theorem rear {A : Series →+ ℚ} {W : Table} {c : ℚ} (hc : 0 ≤ c)
   have L := Matched.advance (traffic 0 3) (by decide : 0 < 16) (by positivity) K d
   rw [mul_one,mul_comm _ (toss (traffic 0 2) ^ h),mul_assoc c,← pow_add,Nat.cast_ofNat] at L
   exact L
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Split the four-label block at 4 before restricting its occupancy.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1072,8 +1279,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1081,14 +1290,17 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
 def spike (t : Finset Leaf) := if (4:Leaf) ∈ t then (0:ℕ) else 1
 def other3 (t : Finset Leaf) := 3 - (t.erase 4).card
+
 def partialStep (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) :=
   B 4 * (hitMark 0 * endAt 0) +
   B 3 * (((1-r : ℕ):Series) * hitMark 0 * endAt 3) +
   B 2 * (((2-s : ℕ):Series) * hitMark 0 * endAt 3) +
   B 1 * (((spike t:Series) * hitMark 0) * endAt 2 + ((other3 t:Series) * hitMark 0) * endAt 3) +
   B 0 * ((2 * hitMark 0) * endAt 2 + (6 * hitMark 0) * endAt 3)
+
 theorem project {r s t : Finset Leaf} (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four)
     (B : Fin 5 → Series) (h : ∀ i, restrictTo (r ∪ s ∪ t) (B i) = B i) :
     restrictTo (r ∪ s ∪ t) (front B hitMark endAt) = partialStep B r.card s.card t := by
@@ -1142,10 +1354,14 @@ theorem project {r s t : Finset Leaf} (hr : r ⊆ one) (hs : s ⊆ two) (ht : t 
   change ∀ i, restrictTo S (B i) = B i at h
   simp only [map_add] at hw hf large rest
   simp only [map_add,map_mul,h,he,outside 0 (by decide),ho,hw,hx,hf,large,rest]
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Resolve the five depth counts of one first-leaf arm.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1155,8 +1371,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1164,17 +1382,22 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
 def gap (t : Finset Leaf) := (spike t:Series) * endAt 2 + (other3 t:Series) * endAt 3
 def line8 : Series := 2 * endAt 2 + 6 * endAt 3
+
 def columns (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) : Fin 5 → Series :=
   ![B 0 * (hitMark 0 * line8), B 1 * (hitMark 0 * gap t),
     B 2 * (((2-s:ℕ):Series) * hitMark 0 * endAt 3),
     B 3 * (((1-r:ℕ):Series) * hitMark 0 * endAt 3), B 4 * (hitMark 0 * endAt 0)]
+
 def picks (r s : ℕ) (v : Shape) := (1-r)^v 3 * (2-s)^v 2
 def ends (t : Finset Leaf) (v : Shape) :=
   endAt 0 ^ v 4 * endAt 3 ^ (v 2+v 3) * gap t ^ v 1 * line8 ^ v 0
+
 def armCost (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) (v : Shape) :=
   (picks r s v:Series) * (monomial B v * hitMark 0 ^ size v * ends t v)
+
 theorem power (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) (n : ℕ) :
     partialStep B r s t ^ n = enumerate n (armCost B r s t) := by
   let c := columns B r s t
@@ -1194,10 +1417,12 @@ theorem power (B : Fin 5 → Series) (r s : ℕ) (t : Finset Leaf) (n : ℕ) :
     (B 1 * (hitMark 0 * gap t))^v 1 * (B 0 * (hitMark 0 * line8))^v 0 = _
   simp only [armCost,picks,ends,size_eq,monomial,mul_pow,pow_add,Nat.cast_mul,Nat.cast_pow]
   ring
+
 theorem ends_add (t : Finset Leaf) (X Y : Shape) :
     ends t (X+Y) = ends t X * ends t Y := by
   simp only [ends,Pi.add_apply,pow_add]
   ring
+
 theorem push (P : Series) (r s : ℕ) (t : Finset Leaf) (X Y : Shape) :
     P * armCost XMark r s t X * armCost V r s t Y =
       (picks r s (X+Y) : Series) *
@@ -1210,10 +1435,14 @@ theorem push (P : Series) (r s : ℕ) (t : Finset Leaf) (X Y : Shape) :
   rw [E,ends_add,plus_size]
   simp only [armCost,marksU,marksV,picks,Pi.add_apply,pow_add,Nat.cast_mul,Nat.cast_pow]
   ring
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Price the two first-leaf arms with a common exclusion set.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1223,8 +1452,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1232,6 +1463,8 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 theorem projected (x y h d : ℕ) {r s t : Finset Leaf}
     (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) :
     restrictTo (r ∪ s ∪ t) (factors x y h d) =
@@ -1245,11 +1478,14 @@ theorem projected (x y h d : ℕ) {r s t : Finset Leaf}
   rw [factors,first_low,first_far,first_left,first_right]
   change restrictTo S (quiet h d * _ * _) = _
   rw [map_mul,map_mul,quiet_keep,map_pow,map_pow,E,F]
+
 theorem price_enum (A : Series →+ ℚ) (n : ℕ) (g : Shape → Series) :
     A (enumerate n g) = enumerate n (fun v => A (g v)) := by
   simp only [enumerate,map_sum,scale_sum]
+
 def offer (f : Frame → ℚ) (X Y : Shape) :=
   act f (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size (X+Y)))
+
 theorem quoted (x y h d : ℕ) {r s t : Finset Leaf}
     (hr : r ⊆ one) (hs : s ⊆ two) (ht : t ⊆ four) (f : Frame → ℚ) :
     applyPrice f (restrictTo (r ∪ s ∪ t) (factors x y h d)) =
@@ -1263,10 +1499,14 @@ theorem quoted (x y h d : ℕ) {r s t : Finset Leaf}
   funext Y
   rw [push,scale_sum]
   rfl
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Reorder finite sums of signed prices.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1276,8 +1516,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1285,12 +1527,15 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 theorem mul_enum (n : ℕ) (g : Shape → ℚ) (v : ℚ) :
     v * enumerate n g = enumerate n (fun X => v * g X) := by
   simp only [enumerate,mul_sum]
   refine sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
     sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => ?_
   ring
+
 theorem sum_enum {α : Type} [DecidableEq α] (s : Finset α) (n : ℕ) (g : α → Shape → ℚ) :
     (∑ i ∈ s, enumerate n (g i)) = enumerate n (fun v => ∑ i ∈ s, g i v) := by
   induction s using Finset.induction_on with
@@ -1298,10 +1543,12 @@ theorem sum_enum {α : Type} [DecidableEq α] (s : Finset α) (n : ℕ) (g : α 
   | @insert a s ha ih =>
     simp only [sum_insert ha,ih]
     simp only [enumerate,mul_add,sum_add_distrib]
+
 def signed (i j l : Bool) (A : Series →+ ℚ) (P : Series) (v : Shape) :=
   ∑ r ∈ Live.ScoredOpening.Collect.one.powerset, ∑ s ∈ two.powerset, ∑ t ∈ four.powerset,
     sign i r.card * sign j s.card * sign l t.card *
       ((picks r.card s.card v : ℚ) * A (P * ends t v))
+
 theorem sift (i j l : Bool) (f : Frame → ℚ) (x y h d : ℕ) :
     sieve i j l f (factors x y h d) =
       enumerate x (fun X => enumerate y fun Y =>
@@ -1316,10 +1563,14 @@ theorem sift (i j l : Bool) (f : Frame → ℚ) (x y h d : ℕ) :
       rw [quoted _ _ _ _ (mem_powerset.mp hr) (mem_powerset.mp hs) (mem_powerset.mp ht)]
     _ = _ := by
       simp only [mul_enum,sum_enum,L,signed]
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Count the two sources of arrivals in class two.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1329,8 +1580,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1338,10 +1591,15 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 def finalPop (v : Shape) (k u : ℕ) :=
   coordinate (v 4) 0 (k+u) (v 2 + v 3 + (v 1-k) + (v 0-u))
+
 def wide (v : Shape) (u : ℕ) := (v 0).choose u * 2^u * 6^(v 0-u)
+
 def side (t : Finset Leaf) (n k : ℕ) := (spike t)^k * (other3 t)^(n-k)
+
 theorem final_eq (v : Shape) (k u : ℕ) :
     endAt 2^u * endAt 3^(v 0-u) * (endAt 2^k * endAt 3^(v 1-k) *
       (endAt 0^v 4 * endAt 3^(v 2+v 3))) = tailAt (finalPop v k u) := by
@@ -1351,6 +1609,7 @@ theorem final_eq (v : Shape) (k u : ℕ) :
   rw [E,basisTerm]
   simp only [pow_add,pow_zero]
   ring
+
 theorem split_terms (A : Series →+ ℚ) (P : Series) (t : Finset Leaf) (v : Shape) :
     A (P * ends t v) =
       ∑ k ∈ range (v 1+1), ∑ u ∈ range (v 0+1),
@@ -1369,10 +1628,14 @@ theorem split_terms (A : Series →+ ℚ) (P : Series) (t : Finset Leaf) (v : Sh
   unfold side wide R
   simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_assoc]
   ring
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Keep the distinguished leaf and the other three in the same occupancy test.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1382,8 +1645,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1391,6 +1656,8 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 theorem picked_eq {r n : ℕ} (T : Finset Leaf) (h : T.card = r)
     (hr : r = 1 ∨ r = 2) (hn : n ≤ 6) (i : Bool) :
     (∑ R ∈ T.powerset, sign i R.card * (((r-R.card:ℕ)^n:ℕ):ℚ)) =
@@ -1399,22 +1666,29 @@ theorem picked_eq {r n : ℕ} (T : Finset Leaf) (h : T.card = r)
     (fun s => sign i s * (((r-s:ℕ)^n:ℕ):ℚ)),h,
     ← (hits_eq r n (by tauto) (by omega) i).1]
   simp only [openings,Nat.cast_pow,nsmul_eq_mul,mul_assoc]
+
 def fourHits (n k : ℕ) (b : Bool) :=
   let full := if k = 0 then 0 else [0,0,0,6,36,150,540].getD (n-k) 0
   if b then full else 3^(n-k) - full
+
 set_option maxHeartbeats 3200000 in
 theorem four_checked : ∀ n k : Fin 7, ∀ b : Bool, k.val ≤ n.val →
     (∑ T ∈ four.powerset, sign b T.card * (side T n.val k.val : ℚ)) =
      (fourHits n.val k.val b : ℚ) := by
   decide +kernel
+
 theorem four_eq {n k : ℕ} (h : n ≤ 6) (hk : k ≤ n) (b : Bool) :
     (∑ T ∈ four.powerset, sign b T.card * (side T n k : ℚ)) =
      (fourHits n k b : ℚ) :=
   four_checked ⟨n,by omega⟩ ⟨k,by omega⟩ b hk
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Evaluate the three occupancy filters before applying the table bound.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1424,8 +1698,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1433,8 +1709,11 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 def count (i j l : Bool) (v : Shape) (k u : ℕ) :=
   hits 1 (v 3) i * hits 2 (v 2) j * fourHits (v 1) k l * (v 1).choose k * wide v u
+
 theorem separate (i j l : Bool) (A : Series →+ ℚ) (P : Series)
     (v : Shape) (e : size v ≤ 6) :
     signed i j l A P v =
@@ -1448,6 +1727,7 @@ theorem separate (i j l : Bool) (A : Series →+ ℚ) (P : Series)
   simp only [sum_mul,Nat.cast_mul]
   simp only [mul_sum]
   exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
+
 theorem signed_eq (i j l : Bool) (A : Series →+ ℚ) (P : Series)
     (v : Shape) (e : size v ≤ 6) :
     signed i j l A P v =
@@ -1463,10 +1743,14 @@ theorem signed_eq (i j l : Bool) (A : Series →+ ℚ) (P : Series)
   have K : k ≤ v 1 := Nat.le_of_lt_succ (mem_range.mp hk)
   simp only [count,Nat.cast_mul,← four_eq (by omega : v 1 ≤ 6) K l,mul_sum,sum_mul]
   exact sum_congr rfl fun _ _ => by ring
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Average the inactive populations, then the active eight-label block.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1476,25 +1760,32 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
+
 theorem toss_low : toss (traffic 1 2) = Live.ScoredOpening.Collect.low := by
   rw [toss,Fin.sum_univ_four]
   change ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((14:ℕ):Series) * _ = _
   simp [Live.ScoredOpening.Collect.low]
+
 theorem toss_far : toss (traffic 1 3) = Live.ScoredOpening.Collect.far := by
   rw [toss,Fin.sum_univ_four]
   change ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((2:ℕ):Series) * _ + ((14:ℕ):Series) * _ = _
   simp [Live.ScoredOpening.Collect.far,two_mul]
+
 theorem toss_wide : toss (traffic 2 3) = broad := by
   rw [toss,Fin.sum_univ_four]
   change ((0:ℕ):Series) * _ + ((0:ℕ):Series) * _ + ((1:ℕ):Series) * _ + ((7:ℕ):Series) * _ = _
   simp [broad]
+
 theorem rear {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c)
     (base : covers A 1 V c) (h d : ℕ) :
     covers A (quiet h d) (Up.back 1 V h d) (c * 16^(h+d)) := by
@@ -1503,12 +1794,16 @@ theorem rear {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c)
   rw [toss_low,toss_far,mul_one,mul_comm _ (Live.ScoredOpening.Collect.low ^ h),
     mul_assoc c,← pow_add,Nat.cast_ofNat] at L
   exact L
+
 def folded (V : Up.Table) (h d a m : ℕ) :=
   Up.draws (traffic 2 3) 8 (Up.back 1 V h d) m a 0 0
+
 def ending (a o : ℕ) : Pop := a • unitAt 0 + o • unitAt 3
+
 theorem ended (a o : ℕ) : endAt 0 ^ a * endAt 3 ^ o = tailAt (ending a o) := by
   rw [end_pow,end_pow,← point_add]
   simp [tailAt,ending]
+
 theorem rest {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c) (base : covers A 1 V c)
     (h d : ℕ) (v : Shape) :
     A (quiet h d * Terms.finish v) ≤
@@ -1521,10 +1816,14 @@ theorem rest {A : Series →+ ℚ} {V : Up.Table} {c : ℚ} (hc : 0 ≤ c) (base
     congr 1
     ring
   · simp [ending,unitAt,folded]
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Represent a finite nonnegative sum by its two marked coordinates.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1534,21 +1833,27 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 open Ranked (Point Poly)
+
 abbrev Probe := Point → ℕ
 abbrev Calculation := Probe → ℕ
 def Represents (g : Calculation) :=
   ∃ P : Poly, Ranked.Fits 6 P ∧ ∀ f, g f = Ranked.coeff P f
+
 variable {g j : Calculation}
+
 theorem atom (p : Point) (u : p.1 ≤ 6) (v : p.2 ≤ 6) :
     Represents (fun f => f p) := by
   refine ⟨[(p,1)],?_,fun f => by simp [Ranked.coeff]⟩
   intro a ha
   obtain rfl : a = (p,1) := List.mem_singleton.mp ha
   exact ⟨u,v⟩
+
 theorem joinSum (a : Represents g) (b : Represents j) :
     Represents (fun f => g f + j f) := by
   obtain ⟨P,hP,eP⟩ := a
@@ -1556,6 +1861,7 @@ theorem joinSum (a : Represents g) (b : Represents j) :
   refine ⟨P ++ Q,?_,fun f => by simp only [Ranked.coeff_append,eP,eQ]⟩
   intro w hw
   exact (List.mem_append.mp hw).elim (hP w) (hQ w)
+
 theorem scaleCalc (c : ℕ) (a : Represents g) :
     Represents (fun f => c * g f) := by
   obtain ⟨P,hP,eP⟩ := a
@@ -1564,6 +1870,7 @@ theorem scaleCalc (c : ℕ) (a : Represents g) :
     obtain ⟨z,hz,rfl⟩ := List.mem_map.mp hw
     simpa [Ranked.offset] using hP z hz
   · simp [Ranked.coeff_shift,eP,Ranked.offset]
+
 theorem loopCalc (n : ℕ) {u : ℕ → Calculation}
     (h : ∀ i, i < n → Represents (u i)) :
     Represents (fun f => Up.plus n (fun i => u i f)) := by
@@ -1571,13 +1878,18 @@ theorem loopCalc (n : ℕ) {u : ℕ → Calculation}
   | zero => exact ⟨[],by simp [Ranked.Fits],fun _ => rfl⟩
   | succ n ih =>
     exact joinSum (ih (fun i l => h i (by omega))) (h n (by omega))
+
 theorem boolCalc {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
     Represents (fun f => u false f + u true f) :=
   joinSum (h false) (h true)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Read all 49 coefficients after the high digit certifies the mass bound.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1587,14 +1899,18 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 open Ranked (Point Poly)
+
 def width : ℕ := 2^104
 def flagged (p : Point) := width^49 + width^(Ranked.index p)
 def detect (w : ℕ) (f : Probe) := Up.plus 49 fun i =>
   Up.term (Ranked.digit width (w % width^49) i) (f (i%7,i/7))
+
 theorem flagged_eq (P : Poly) :
     Ranked.coeff P flagged = Ranked.packed width P + width^49 * Ranked.total P := by
   induction P with
@@ -1603,6 +1919,7 @@ theorem flagged_eq (P : Poly) :
     simp only [Ranked.total,Ranked.packed,Ranked.coeff,List.map_cons,List.sum_cons] at ih ⊢
     rw [ih,flagged]
     ring
+
 theorem packed_limit {P : Poly} (h : Ranked.Fits 6 P) :
     Ranked.packed width P ≤ width^48 * Ranked.total P := by
   induction P with
@@ -1615,6 +1932,7 @@ theorem packed_limit {P : Poly} (h : Ranked.Fits 6 P) :
     rw [mul_add,mul_comm (width^48) a.2]
     exact Nat.add_le_add (Nat.mul_le_mul_left _
       (Nat.pow_le_pow_right (by decide : 0 < width) J)) ih
+
 theorem exact_probe (P : Poly) (f : Probe) :
     Ranked.pay P (fun p => (f p:ℚ)) = (Ranked.coeff P f:ℚ) := by
   induction P with
@@ -1622,6 +1940,7 @@ theorem exact_probe (P : Poly) (f : Probe) :
   | cons a P ih =>
     simp only [Ranked.pay,Ranked.coeff,List.map_cons,List.sum_cons,Nat.cast_add,Nat.cast_mul] at ih ⊢
     rw [ih]
+
 theorem detect_eq {g : Calculation} (rep : Represents g) {w : ℕ}
     (eq : g flagged = w) (cap : w < width^50) (f : Probe) : detect w f = g f := by
   obtain ⟨P,hP,eP⟩ := rep
@@ -1641,10 +1960,14 @@ theorem detect_eq {g : Calculation} (rep : Represents g) {w : ℕ}
   rw [exact_probe] at L
   simp only [Ranked.bonus] at L
   exact_mod_cast L
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Bound each pair of active histograms with a common denominator.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1654,21 +1977,29 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
+
 def scaleFee (x y h d : ℕ) := (16:ℚ)^(h+d) / (512^(2+x+y) * (Fixed.two:ℚ))
+
 def weight (U : ℕ) (s t i j l : Bool) (X Y R : Shape) :=
   Terms.multiplicity i j l R * income U s 1 (bits i j l) X * income U t 1 (bits i j l) Y *
     8^(R 0)
+
 def charge (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool) (X Y R : Shape) :=
   act (pairedFee q U s t Z (bits i j l)) (Live.ScoredOpening.Collect.Terms.stamp 0 0 X Y (size R))
+
 def coeff (U : ℕ) (s t i j l : Bool) (X Y : Shape) :=
   rankFee U s (bits i j l) X * rankFee U t (bits i j l) Y / Fixed.two
+
 theorem starting (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool) (X Y R : Shape) :
     covers (charge q U s t Z i j l X Y R) 1 (table q Z) (coeff U s t i j l X Y) := by
   intro p
@@ -1677,6 +2008,7 @@ theorem starting (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool) (X Y R : Sh
   rw [tailAt,← point_add,apply_point]
   simp only [Live.ScoredOpening.Collect.Terms.stamp,pairedFee,Prod.mk_add_mk,zero_add,add_zero,payAt,coeff,Fixed.val]
   exact le_of_eq (by ring)
+
 theorem tariff (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool)
     (X Y R : Shape) (h d : ℕ) (hX : size X ≤ 7) (hY : size Y ≤ 7) (hR : size R ≤ 7) :
     sharedWeight i j l R * charge q U s t Z i j l X Y R (quiet h d * Terms.finish R) ≤
@@ -1701,10 +2033,14 @@ theorem tariff (q U : ℕ) (s t : Bool) (Z : Sheet) (i j l : Bool)
     simp only [scaleFee,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_add]
     ring
   exact D _ _ _ _ _ _ _
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Enumerate a rank profile using natural-number loops.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1714,18 +2050,24 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
+
 def scan5 (n : ℕ) (g : Shape → ℕ) :=
   Up.plus (n+1) fun a => Up.plus (n-a+1) fun b =>
     Up.plus (n-a-b+1) fun c => Up.plus (n-a-b-c+1) fun d =>
       ways n a b c d * g ![n-a-b-c-d,d,c,b,a]
+
 def each (f : Bool → ℕ) := f false + f true
+
 theorem scanRep (n : ℕ) {g : Shape → Calculation}
     (h : ∀ X, size X = n → Represents (g X)) :
     Represents (fun f => scan5 n (fun X => g X f)) := by
@@ -1735,21 +2077,28 @@ theorem scanRep (n : ℕ) {g : Shape → Calculation}
   rw [size_eq]
   change a + b + c + d + (n-a-b-c-d) = n
   omega
+
 theorem scanBound (n : ℕ) {u : Shape → ℚ} {g : Shape → ℕ} {r : ℚ}
     (h : ∀ X, size X = n → u X ≤ (g X:ℚ) * r) :
     enumerate n u ≤ (scan5 n g:ℚ) * r := by
   refine (enum_le n h).trans_eq ?_
   simp only [enumerate,scan5,Up.plus_eq,Nat.cast_sum,Nat.cast_mul,sum_mul,mul_assoc]
+
 theorem eachBound {u : Bool → ℚ} {g : Bool → ℕ} {r : ℚ}
     (h : ∀ b, u b ≤ (g b : ℚ) * r) : (∑ b, u b) ≤ (each g:ℚ) * r := by
   simpa only [Fintype.sum_bool,each,Nat.cast_add,add_mul,add_comm] using add_le_add (h true) (h false)
+
 theorem eachRep {u : Bool → Calculation} (h : ∀ i, Represents (u i)) :
     Represents (fun f => each (fun i => u i f)) :=
   joinSum (h false) (h true)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Use one first-round price and carry the two passive populations separately.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1759,8 +2108,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1768,10 +2119,14 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 open Live.High
 open Matched (income income_eq covers scaleFee)
+
 def coeff (s t : Bool) (m : Finset ℕ) (X Y : Shape) :=
   rankFee 64 s m X * rankFee 64 t m Y / Fixed.two
+
 theorem starting (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape) :
     covers (offer (pairedFee s t W m) X Y) 1 W (coeff s t m X Y) := by
   intro p
@@ -1780,7 +2135,9 @@ theorem starting (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape) :
   rw [tailAt,← point_add,apply_point]
   simp only [Live.ScoredOpening.Collect.Terms.stamp,pairedFee,Prod.mk_add_mk,zero_add,add_zero,suffix,coeff,Fixed.val]
   exact le_of_eq (by ring)
+
 def cost (m : Finset ℕ) (v : Shape) := income 16 false 0 m v
+
 theorem first_cost (s : Bool) (m : Finset ℕ) (v : Shape) (e : size v ≤ 7) :
     rankFee 64 s m v = (cost m v : ℚ) / 512^(1 + size v) := by
   have HC : Live.Head.cap 64 s 0 = Live.Head.cap 16 false 0 := by
@@ -1790,8 +2147,10 @@ theorem first_cost (s : Bool) (m : Finset ℕ) (v : Shape) (e : size v ≤ 7) :
     simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,Fin.val_zero,if_true]
   rw [rankFee,income_eq _ _ _ _ _ e]
   simp only [cost,income,fast_eq,E]
+
 def endingPrice (W : Table) (h d : ℕ) : Matched.Probe :=
   fun p => Up.back 0 W h d p.1 0 p.2
+
 theorem tariff (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape)
     (h d k u w : ℕ) (hX : size X ≤ 7) (hY : size Y ≤ 7) :
     (w:ℚ) * offer (pairedFee s t W m) X Y
@@ -1815,10 +2174,14 @@ theorem tariff (s t : Bool) (W : Table) (m : Finset ℕ) (X Y : Shape)
   rw [(F _).1,(F _).2.1,(F _).2.2]
   simp only [scaleFee,endingPrice,Nat.cast_mul,pow_add]
   ring
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Sum the nonnegative contributions and bound both table coordinates.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1828,8 +2191,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -1837,15 +2202,19 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 open Live.High
 open Matched (scan5 each scaleFee Calculation Represents eachRep scanRep loopCalc scaleCalc
   eachBound scanBound)
+
 def tariffs (x y : ℕ) : Calculation := fun f =>
   each fun i => each fun j => each fun l =>
     scan5 x fun X => scan5 y fun Y =>
       let v := X + Y
       Up.plus (v 1+1) fun k => Up.plus (v 0+1) fun u =>
         count i j l v k u * cost (bits i j l) X * cost (bits i j l) Y * f (v 4,k+u)
+
 theorem tariffs_rep (x y : ℕ) (e : x+y ≤ 6) :
     Represents (tariffs x y) := by
   unfold tariffs
@@ -1855,11 +2224,13 @@ theorem tariffs_rep (x y : ℕ) (e : x+y ≤ 6) :
   have S : size (X+Y) ≤ 6 := by rw [plus_size,hx,hy]; exact e
   simp only [size_eq,Pi.add_apply] at S hk hu
   exact scaleCalc _ (Matched.atom ((X+Y) 4,k+u) (by simp only [Pi.add_apply]; omega) (by dsimp; omega))
+
 theorem loopBound (n : ℕ) {u : ℕ → ℚ} {g : ℕ → ℕ} {r : ℚ}
     (h : ∀ i, i < n → u i ≤ (g i:ℚ) * r) :
     (∑ i ∈ range n, u i) ≤ (Up.plus n g:ℚ) * r := by
   rw [Up.plus_eq,Nat.cast_sum,sum_mul]
   exact sum_le_sum fun i hi => h i (mem_range.mp hi)
+
 theorem all_bound (W : Table) (s t : Bool) (x y h d : ℕ) (e : x+y ≤ 6) :
     inverted (pairedFee s t W) (factors x y h d) ≤
       (tariffs x y (endingPrice W h d) : ℚ) * scaleFee x y h d := by
@@ -1873,10 +2244,14 @@ theorem all_bound (W : Table) (s t : Bool) (x y h d : ℕ) (e : x+y ≤ 6) :
     (by omega) (by omega)
   rw [hx,hy] at E
   exact E
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Aggregate the exact second-target rank weights before applying the suffix table.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1886,20 +2261,26 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
+
 def tariffs (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>
   each fun i => each fun j => each fun l =>
     scan5 x fun X => scan5 y fun Y => scan5 z fun Z =>
       let R := X + Y + Z
       weight U s t i j l X Y R * f (R 4,R 0)
+
 def endingPrice (W : Up.Table) (h d : ℕ) : Probe :=
   fun p => folded W h d p.1 p.2
+
 theorem tariffs_rep (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
     Represents (tariffs U s t x y z) := by
   unfold tariffs
@@ -1908,6 +2289,7 @@ theorem tariffs_rep (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
   have S : size (X+Y+Z) ≤ 6 := by rw [plus_size,plus_size,hx,hy,hz]; exact e
   simp only [size_eq,Pi.add_apply] at S
   exact scaleCalc _ (atom ((X+Y+Z) 4,(X+Y+Z) 0) (by dsimp; omega) (by dsimp; omega))
+
 theorem all_bound (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) (e : x+y+z ≤ 6) :
     inverted (pairedFee q U s t Z) (factors x y z h d) ≤
       (tariffs U s t x y z (endingPrice (table q Z) h d) : ℚ) * scaleFee x y h d := by
@@ -1918,10 +2300,14 @@ theorem all_bound (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) (e : x+y+
   have E := tariff q U s t Z i j l X Y (X+Y+V) h d (by omega) (by omega) S
   rw [hx,hy] at E
   exact E
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Reuse the opening score cache at zero bit separation to add every score bin.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1931,19 +2317,24 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 160000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
 open Live (addClass traffic)
 open Band (census cachedWord census_congr)
+
 theorem cached_income (U : ℕ) (s : Bool) {r : Fin 15} (hr : r.val < 2)
     (m : Finset ℕ) (v : Shape) (e : size v ≤ 7) :
     cachedWord 0 U s r m v = income U s r m v := by
   rw [Band.cachedWord_eq _ _ _ _ _ _ e,Band.scoredWord_eq _ _ _ hr _ _ e]
   simp only [Band.poly,pow_zero,one_pow,one_mul,feeN,income]
+
 theorem wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
     (m : Finset ℕ) (v : Shape) :
     income U s r m v = income 32 false r m v := by
@@ -1954,8 +2345,10 @@ theorem wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
     simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,if_neg hu,
       if_neg (by decide : (32:ℕ) ≠ 16)]
   simp only [income,fast_eq,E]
+
 theorem census_scan (n : ℕ) (g : Shape → ℕ) : census n g = scan5 n g := by
   simp only [Band.census_eq,enumerateN,scan5,Up.plus_eq]
+
 def rates (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>
   each fun i => each fun j => each fun l =>
     census x fun X => census y fun Y => census z fun Z =>
@@ -1964,6 +2357,7 @@ def rates (U : ℕ) (s t : Bool) (x y z : ℕ) : Calculation := fun f =>
         (Nat.mul (cachedWord 0 U s 1 (bits i j l) X)
           (Nat.mul (cachedWord 0 U t 1 (bits i j l) Y)
             (Nat.mul (Nat.pow 8 (R 0)) (f (R 4,R 0)))))
+
 theorem rates_eq (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
     rates U s t x y z = tariffs U s t x y z := by
   funext f
@@ -1979,10 +2373,14 @@ theorem rates_eq (U : ℕ) (s t : Bool) (x y z : ℕ) (e : x+y+z ≤ 6) :
   simp only [Up.term_eq,Nat.mul_eq,Nat.pow_eq,weight,
     cached_income U s (r:=1) (by decide) _ X (by omega),
     cached_income U t (r:=1) (by decide) _ Y (by omega),mul_assoc]
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Exchange the two active classes and merge owner counts with a common rank book.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -1992,9 +2390,12 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 260000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening.Collect
+
 open Live.ScoredOpening.Collect.Terms
 open Live.ScoredOpening (Shape)
 open Live.High
@@ -2009,6 +2410,7 @@ theorem any_wide_income (U : ℕ) (s : Bool) (hu : U ≠ 16) (r : Fin 15)
     simp only [packedPrice,Live.Head.pay,HC,Live.Head.readAt,CDF.grid,if_neg hu,
       if_neg (by decide : (32:ℕ) ≠ 16)]
   simp only [income,fast_eq,E]
+
 theorem scan_sum (n : ℕ) (s : Finset ℕ) (f : Shape → ℕ → ℕ) :
     scan5 n (fun v => ∑ i ∈ s, f v i) = ∑ i ∈ s, scan5 n (fun v => f v i) := by
   induction s using Finset.induction_on with
@@ -2016,11 +2418,13 @@ theorem scan_sum (n : ℕ) (s : Finset ℕ) (f : Shape → ℕ → ℕ) :
   | @insert a s ha ih =>
     simp only [sum_insert ha,← ih]
     simp only [scan5,Up.plus_eq,mul_add,sum_add_distrib]
+
 theorem scan_mul (n d : ℕ) (f : Shape → ℕ) :
     scan5 n (fun v => d * f v) = d * scan5 n f := by
   simp only [scan5,Up.plus_eq,mul_sum]
   exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
     sum_congr rfl fun _ _ => mul_left_comm _ _ _
+
 theorem swap_scan (x y : ℕ) (f : Shape → Shape → ℕ) :
     scan5 x (fun u => scan5 y (f u)) = scan5 y (fun v => scan5 x (fun u => f u v)) := by
   have E (g : Shape → ℕ) :
@@ -2030,6 +2434,7 @@ theorem swap_scan (x y : ℕ) (f : Shape → Shape → ℕ) :
   conv_lhs => arg 2; ext; rw [E]
   conv_rhs => rw [E]
   simp only [scan_sum,scan_mul]
+
 theorem swap (U : ℕ) (s t : Bool) (x y z : ℕ) :
     tariffs U s t x y z = tariffs U t s y x z := by
   funext f
@@ -2041,14 +2446,19 @@ theorem swap (U : ℕ) (s t : Bool) (x y z : ℕ) :
     congrArg (scan5 _) (funext fun Z => ?_)))
   dsimp only [weight]
   rw [add_comm X Y,mul_right_comm (Terms.multiplicity _ _ _ _) (income U s _ _ _) (income U t _ _ _)]
+
 theorem wide (U : ℕ) (s t : Bool) (x y z : ℕ) (h : U ≠ 16) :
     tariffs U s t x y z = tariffs 32 false false x y z := by
   funext f
   simp only [tariffs,weight,any_wide_income U s h,any_wide_income U t h]
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Reuse the certified first-round census and exchange the two populations.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2058,8 +2468,10 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.ScoredOpening (Shape depth)
 open Live.ScoredOpening.Collect
 open Live.ScoredOpening.Collect.Terms
@@ -2067,9 +2479,12 @@ open Matched (toss tailAt)
 open Live (traffic)
 local notation "hitMark" => Live.ScoredOpening.Collect.leaf
 local notation "XMark" => Live.ScoredOpening.Collect.U
+
+
 open Live.High
 open Matched (scan5 each Calculation census_scan cached_income swap_scan)
 open Band (census cachedWord census_congr)
+
 def firstRates (x y _z : ℕ) : Calculation := fun f =>
   each fun i => each fun j => each fun l =>
     census x fun X => census y fun Y =>
@@ -2078,6 +2493,7 @@ def firstRates (x y _z : ℕ) : Calculation := fun f =>
         Up.term (count i j l v k u)
           (Nat.mul (cachedWord 0 16 false 0 (bits i j l) X)
             (Nat.mul (cachedWord 0 16 false 0 (bits i j l) Y) (f (v 4,k+u))))
+
 theorem rates_eq (x y : ℕ) (e : x+y ≤ 6) :
     firstRates x y 0 = tariffs x y := by
   funext f
@@ -2088,6 +2504,7 @@ theorem rates_eq (x y : ℕ) (e : x+y ≤ 6) :
   simp only [Up.term_eq,Nat.mul_eq,cost,
     cached_income 16 false (r:=0) (by decide) _ X (by omega),
     cached_income 16 false (r:=0) (by decide) _ Y (by omega),mul_assoc]
+
 theorem swap (x y : ℕ) : tariffs x y = tariffs y x := by
   funext f
   unfold tariffs
@@ -2097,10 +2514,14 @@ theorem swap (x y : ℕ) : tariffs x y = tariffs y x := by
   refine congrArg (scan5 _) (funext fun Y => congrArg (scan5 _) (funext fun X => ?_))
   rw [add_comm X Y]
   exact congrArg (Up.plus _) (funext fun k => congrArg (Up.plus _) (funext fun u => by ring))
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Check all nine small first-round products against the exact calculation.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2110,11 +2531,15 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Matched (flagged width)
+
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
+
 def codeFF (x y z : ℕ) : ℕ :=
   match x, y, z with
   | 1, 1, 0 => 0x5b6d89d2300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008fd004000000000000000000f4b42c32000000000000000004c194a0ed
@@ -2127,24 +2552,34 @@ def codeFF (x y z : ℕ) : ℕ :=
   | 2, 4, 0 => 0xcd947395f8857c3587a9d9700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009d964ac9ea8600901c8000000d663f18a0bd3406a85500000038ac398c03142ff4ea8680000000000000000000000000000000000000000000000000000000000000000000000000000000000000c2c6f69ccfd0ee9e724000001b76afd8ae7a0ae6954a000001158759106fee596d405d0000039352cd64b3948d113216800000000000000000000000000000000000000000000000000000000000526a285bd8c287ac9280000010aa5dc8a6a86e0dea58400001254f78b5b85af2244e35c00007e13a177e41a596cfc9098000152a5535a0c8776802b626a0000000000000000000000000000000000e77378d1a32dcbefe80000003dee24125b62a1189a4a000006312b84f082388f5489a8000048f1aed751e2ac9f28b1ec000183e3e97952190fc3f01b4a00036c33412e5faa20372ce39a000000000e4bf79f407ed4a4e000000004d77a59e3a2d6894c86000000a4f0e0921bd6a7c3dde100000b041a90ca6db3db490be40000627909f47ae995b5b17d130001af5200a0fe02b44b269c200003477b6f5747f1d3a8f60d09
   | 3, 3, 0 => 0x1017cb2fb0c2af88e38b30ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fc53ac08548f600d8890000011a26afe89dee0b254fc2000004942e4c43acb5413df749000000000000000000000000000000000000000000000000000000000000000000000000000000000000136373f896392ff045960000027595ae6a27f60355d296000016ac59fa3abf1ceab3e032000048dd4c56bae2f9e72966e20000000000000000000000000000000000000000000000000000000000083bdd0482704548cb910000018858dec5e95b3afd0c56000019158a6cb8b3d8ba8c7eea0000a272e8a330c80ecc49fe660001a9d537105fdd14f1fc5fcb000000000000000000000000000000000165f55b4c407ab391e00000005b0383a4d51d485f75a8000008a6eac830ed046661ec5a000060a907fa10145267c3110e0001ebedf67ff6e50a71759ed800044135be50fc33fc9131c34a0000000014ff85f75dd6f1f10000000006e96a485ca0acd2f206000000e54046f9e20809f2e58a00000ecf63c7af74f63343058600007f2e4ca34d5e74f9a3add800021aa9019c74463f41ae1e28000408a93565fc2f2212befc01
   | _, _, _ => 0
+
 theorem checkFF110 : firstRates 1 1 0 flagged = codeFF 1 1 0 ∧ codeFF 1 1 0 < width^50 := by
   decide +kernel
+
 theorem checkFF120 : firstRates 1 2 0 flagged = codeFF 1 2 0 ∧ codeFF 1 2 0 < width^50 := by
   decide +kernel
+
 theorem checkFF130 : firstRates 1 3 0 flagged = codeFF 1 3 0 ∧ codeFF 1 3 0 < width^50 := by
   decide +kernel
+
 theorem checkFF140 : firstRates 1 4 0 flagged = codeFF 1 4 0 ∧ codeFF 1 4 0 < width^50 := by
   decide +kernel
+
 theorem checkFF150 : firstRates 1 5 0 flagged = codeFF 1 5 0 ∧ codeFF 1 5 0 < width^50 := by
   decide +kernel
+
 theorem checkFF220 : firstRates 2 2 0 flagged = codeFF 2 2 0 ∧ codeFF 2 2 0 < width^50 := by
   decide +kernel
+
 theorem checkFF230 : firstRates 2 3 0 flagged = codeFF 2 3 0 ∧ codeFF 2 3 0 < width^50 := by
   decide +kernel
+
 theorem checkFF240 : firstRates 2 4 0 flagged = codeFF 2 4 0 ∧ codeFF 2 4 0 < width^50 := by
   decide +kernel
+
 theorem checkFF330 : firstRates 3 3 0 flagged = codeFF 3 3 0 ∧ codeFF 3 3 0 < width^50 := by
   decide +kernel
+
 theorem proofFF (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (hz : z = 0) (e : x+y+z ≤ 6) :
     firstRates x y z flagged = codeFF x y z ∧ codeFF x y z < width^50 := by
   obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
@@ -2169,10 +2604,14 @@ theorem proofFF (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (hz : z = 
   · obtain rfl : y = 3 := by omega
     obtain rfl : z = 0 := by omega
     exact checkFF330
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Combine the packed histogram with the remaining population prices.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2182,16 +2621,22 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Live.High
 abbrev Words := ℕ → Bool → Bool → ℕ → ℕ → ℕ → ℕ
+
 def Verified (g : Words) := ∀ U s t x y z, 0 < x → 0 < y → x+y+z ≤ 6 →
   tariffs U s t x y z flagged = g U s t x y z ∧ g U s t x y z < width^50
+
 def denom (x y z : ℕ) := 16^(x+y+z) * 512^(2+x+y)
+
 def small (g : Words) (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
   Fixed.crop (denom x y z)
     (detect (g U s t x y z) (endingPrice (table (x+y+z+h+d) Z) h d))
+
 theorem reduce_scale (x y z h d n : ℕ) :
     (n:ℚ) * scaleFee x y h d / (16:ℚ)^(x+y+z+h+d) ≤
       Fixed.val Fixed.two (Fixed.crop (denom x y z) n) := by
@@ -2199,6 +2644,7 @@ theorem reduce_scale (x y z h d n : ℕ) :
   simp only [scaleFee,Fixed.val,denom,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_add]
   have F : (0:ℚ) < Fixed.two := by exact_mod_cast Fixed.two_pos
   field_simp
+
 theorem small_ok {g : Words} (ok : Verified g) (U : ℕ) (s t : Bool) (Z : Sheet)
     (x y z h d : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) (n : x+y+z+h+d = q) :
     Live.ScoredOpening.Collect.inverted (pairedFee q U s t Z) (factors x y z h d) / (16:ℚ)^q ≤
@@ -2208,10 +2654,14 @@ theorem small_ok {g : Words} (ok : Verified g) (U : ℕ) (s t : Bool) (Z : Sheet
   rw [small,detect_eq (tariffs_rep U s t x y z e) eq cap]
   exact (div_le_div_of_nonneg_right (all_bound U s t Z x y z h d e) (by positivity)).trans
     (reduce_scale _ _ _ _ _ _)
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Select the first-round bound by the two active populations.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2221,14 +2671,19 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 open Matched (flagged width denom detect detect_eq reduce_scale)
+
 abbrev Words := ℕ → ℕ → ℕ
 def Verified (g : Words) := ∀ x y, 0 < x → 0 < y → x+y ≤ 6 →
   tariffs x y flagged = g x y ∧ g x y < width^50
+
 def small (g : Words) (W : Table) (x y h d : ℕ) :=
   Fixed.crop (denom x y 0) (detect (g x y) (endingPrice W h d))
+
 theorem small_ok {g : Words} (ok : Verified g) (W : Table) (s t : Bool)
     (x y h d : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y ≤ 6) (n : x+y+h+d = q) :
     Live.ScoredOpening.Collect.inverted (pairedFee s t W) (factors x y h d) / (16:ℚ)^q ≤
@@ -2238,10 +2693,12 @@ theorem small_ok {g : Words} (ok : Verified g) (W : Table) (s t : Bool)
   rw [small,detect_eq (tariffs_rep x y e) eq cap]
   exact (div_le_div_of_nonneg_right (all_bound W s t x y h d e) (by positivity)).trans
     (reduce_scale x y 0 h d _)
+
 def billed (g : Words) (W : Table) (x y h d : ℕ) :=
   if x+y < 16 ∧ (x = 0 ∨ y = 0) then 0
   else if x+y ≤ 6 then small g W x y h d
   else if x+y ≤ 12 then cs W x y h d else generous W (x+y) h d
+
 theorem billed_ok {g : Words} (ok : Verified g) (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
     atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
@@ -2262,10 +2719,14 @@ theorem billed_ok {g : Words} (ok : Verified g) (W : Table) (H : Supports q s t 
   split
   · exact cs_ok W H h A B
   · exact generous_ok W H h A B
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Dispatch the three population ranges of the common second-target calculation.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2275,11 +2736,14 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 def billed (g : Words) (U : ℕ) (s t : Bool) (Z : Sheet) (x y z h d : ℕ) :=
   if 0 < x ∧ 0 < y ∧ x+y+z ≤ 6 then small g U s t Z x y z h d
   else if x+y+z ≤ 12 then large U s t Z x y z h d else uncapped Z (x+y+z) h d
+
 theorem billed_ok {g : Words} (ok : Verified g)
     (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (s t : Bool) :
@@ -2299,10 +2763,14 @@ theorem billed_ok {g : Words} (ok : Verified g)
   · exact large_ok Z H h s t
   · rw [add_assoc (population a 0),← hl]
     exact tail_ok Z H h s t
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Check every small cell of the RR rank product.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2312,10 +2780,13 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
+
 def codeRR (x y z : ℕ) : ℕ :=
   match x, y, z with
   | 1, 1, 0 => 0x1b6cbcd57000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000027290400000000000000000031c5514200000000000000000184df5311
@@ -2341,50 +2812,73 @@ def codeRR (x y z : ℕ) : ℕ :=
   | 2, 4, 0 => 0xbdf0d377db7af19dd5425bb0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010a80b788000000000000000012512c6110000000000000000058c133aec8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bf8cf29164c000000000000014e4c9b2f03100000000000000a08a4dac516200000000000001f176a8cd29250000000000000000000000000000000000000000000000000000000000000000000025a9b367fa4274000000000005a2afeeffee3b28000000000047b00542fe47b7d4000000000164a20a3d80b6bd1800000000032a8bace85ab12bae0000000000000000000000000000000000000002c0ffd178f95989400000000085770772f354fa1aa0000000092e354372a39582f1c000000049361ff3ba6ed5463740000001117f76cc06728d42a8a0000001dbc771d4094cd7c23b200000000000104783c50a800ca9a400000003b52d0e2cd2227e18660000005307fc81f1c5f9253c97000003984ad847548921865d740000151030d3b3baad0fe328bf00003eb6c1e4574a365635f7c6000056bb72ac327f0e62540921
   | 3, 3, 0 => 0xf738024414b54aac44d80c30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012bd0ce790000000000000000149b51ed32000000000000000063d95a24a1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f70e08d0b2e00000000000001a311d8b139320000000000000c67653c444b6a000000000000260beb0845914600000000000000000000000000000000000000000000000000000000000000000003d91614b998d15000000000008c572707eae714400000000006917233f18d009e20000000001f06dcf201505af1400000000044607adfebf685257000000000000000000000000000000000000000465c172c5904dc04000000000cbc82f194c148e3e200000000d6d9f267313bdb85e40000000660cb88c5f701ed59e400000016b05ee682f5ee7c48b200000025ce239d1565f12d953a0000000000018513cbb325d581ba4000000055a29a13036f769dbe6000000748ff022eb3e8dcb0a1f000004da3489b3fc66baaf197400001ad81275c59b08787bd15f00004c7c871e2fc51750ec23760000661754ef3736f6afcfd0d1
   | _, _, _ => 0
+
 theorem checkRR110 : rates 16 false false 1 1 0 flagged = codeRR 1 1 0 ∧ codeRR 1 1 0 < width^50 := by
   decide +kernel
+
 theorem checkRR111 : rates 16 false false 1 1 1 flagged = codeRR 1 1 1 ∧ codeRR 1 1 1 < width^50 := by
   decide +kernel
+
 theorem checkRR112 : rates 16 false false 1 1 2 flagged = codeRR 1 1 2 ∧ codeRR 1 1 2 < width^50 := by
   decide +kernel
+
 theorem checkRR113 : rates 16 false false 1 1 3 flagged = codeRR 1 1 3 ∧ codeRR 1 1 3 < width^50 := by
   decide +kernel
+
 theorem checkRR114 : rates 16 false false 1 1 4 flagged = codeRR 1 1 4 ∧ codeRR 1 1 4 < width^50 := by
   decide +kernel
+
 theorem checkRR120 : rates 16 false false 1 2 0 flagged = codeRR 1 2 0 ∧ codeRR 1 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRR121 : rates 16 false false 1 2 1 flagged = codeRR 1 2 1 ∧ codeRR 1 2 1 < width^50 := by
   decide +kernel
+
 theorem checkRR122 : rates 16 false false 1 2 2 flagged = codeRR 1 2 2 ∧ codeRR 1 2 2 < width^50 := by
   decide +kernel
+
 theorem checkRR123 : rates 16 false false 1 2 3 flagged = codeRR 1 2 3 ∧ codeRR 1 2 3 < width^50 := by
   decide +kernel
+
 theorem checkRR130 : rates 16 false false 1 3 0 flagged = codeRR 1 3 0 ∧ codeRR 1 3 0 < width^50 := by
   decide +kernel
+
 theorem checkRR131 : rates 16 false false 1 3 1 flagged = codeRR 1 3 1 ∧ codeRR 1 3 1 < width^50 := by
   decide +kernel
+
 theorem checkRR132 : rates 16 false false 1 3 2 flagged = codeRR 1 3 2 ∧ codeRR 1 3 2 < width^50 := by
   decide +kernel
+
 theorem checkRR140 : rates 16 false false 1 4 0 flagged = codeRR 1 4 0 ∧ codeRR 1 4 0 < width^50 := by
   decide +kernel
+
 theorem checkRR141 : rates 16 false false 1 4 1 flagged = codeRR 1 4 1 ∧ codeRR 1 4 1 < width^50 := by
   decide +kernel
+
 theorem checkRR150 : rates 16 false false 1 5 0 flagged = codeRR 1 5 0 ∧ codeRR 1 5 0 < width^50 := by
   decide +kernel
+
 theorem checkRR220 : rates 16 false false 2 2 0 flagged = codeRR 2 2 0 ∧ codeRR 2 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRR221 : rates 16 false false 2 2 1 flagged = codeRR 2 2 1 ∧ codeRR 2 2 1 < width^50 := by
   decide +kernel
+
 theorem checkRR222 : rates 16 false false 2 2 2 flagged = codeRR 2 2 2 ∧ codeRR 2 2 2 < width^50 := by
   decide +kernel
+
 theorem checkRR230 : rates 16 false false 2 3 0 flagged = codeRR 2 3 0 ∧ codeRR 2 3 0 < width^50 := by
   decide +kernel
+
 theorem checkRR231 : rates 16 false false 2 3 1 flagged = codeRR 2 3 1 ∧ codeRR 2 3 1 < width^50 := by
   decide +kernel
+
 theorem checkRR240 : rates 16 false false 2 4 0 flagged = codeRR 2 4 0 ∧ codeRR 2 4 0 < width^50 := by
   decide +kernel
+
 theorem checkRR330 : rates 16 false false 3 3 0 flagged = codeRR 3 3 0 ∧ codeRR 3 3 0 < width^50 := by
   decide +kernel
+
 theorem proofRR (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
     rates 16 false false x y z flagged = codeRR x y z ∧ codeRR x y z < width^50 := by
   obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
@@ -2422,10 +2916,14 @@ theorem proofRR (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
   · obtain rfl : y = 3 := by omega
     obtain rfl : z = 0 := by omega
     exact checkRR330
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Check every small cell of the SS rank product.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2435,10 +2933,13 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
+
 def codeSS (x y z : ℕ) : ℕ :=
   match x, y, z with
   | 1, 1, 0 => 0x1db73103b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002b7a400000000000000000003664efc2000000000000000001a4e2a639
@@ -2464,50 +2965,73 @@ def codeSS (x y z : ℕ) : ℕ :=
   | 2, 4, 0 => 0xbd9c0ce57eacaa9e38a1827000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cb7dde20000000000000000010f8261100000000000000000054e4b72780000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a544d853ad00000000000000132f2974e717000000000000009bec086de3ef00000000000001ea455535c040000000000000000000000000000000000000000000000000000000000000000000002349833ce79be00000000000056b6b5eb67c65b000000000004657230e1e2d87880000000001638cf3ed3547db7000000000032b76403f0948692c0000000000000000000000000000000000000002c64a222f7ac136800000000086bde41e3bc2de2580000000094980165aba302ed5000000004a187d6634a517bd4400000001152f904e5089659e4b80000001e18d879453b78afb000000000000001176e87a0e625c5d8400000003edae831e1ad27650560000005722130692a80613e0eb000003be7caf8ca1d92c227844000015cbb2201dd2c69f8b6fab000040998f9a5497e6c34b407600005902220436730e40e9e0fd
   | 3, 3, 0 => 0xf66100aac2f0ce9208c7d2b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e4ed99e4000000000000000013172ad32000000000000000005f814e0c70000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d3232438ee0000000000000017e653a431db00000000000000bfe28026632f0000000000000255ddc1409107000000000000000000000000000000000000000000000000000000000000000000003a5148f09b9ed0000000000008769269488ffcf80000000000671d332d2ded26400000000001edec393462d4d5b8000000000444ac0167fd279ee400000000000000000000000000000000000000047178020efa199c0000000000cdf30cda27a6f0f5c00000000d92a337d3edc0c1620000000067338127dae2efa0ef000000016fb2161e1e05bce8f940000002640476c220dd006de040000000000019f4493b1d9492999000000005a70182710a4ae31df600000079eb0349225f297d20ab00000508b7d1c787c5d2e2972400001baeee73b27b3f2b0ebae700004e97f4dbeea8cf1fe3c5ee000068943da84d944892084d01
   | _, _, _ => 0
+
 theorem checkSS110 : rates 16 true true 1 1 0 flagged = codeSS 1 1 0 ∧ codeSS 1 1 0 < width^50 := by
   decide +kernel
+
 theorem checkSS111 : rates 16 true true 1 1 1 flagged = codeSS 1 1 1 ∧ codeSS 1 1 1 < width^50 := by
   decide +kernel
+
 theorem checkSS112 : rates 16 true true 1 1 2 flagged = codeSS 1 1 2 ∧ codeSS 1 1 2 < width^50 := by
   decide +kernel
+
 theorem checkSS113 : rates 16 true true 1 1 3 flagged = codeSS 1 1 3 ∧ codeSS 1 1 3 < width^50 := by
   decide +kernel
+
 theorem checkSS114 : rates 16 true true 1 1 4 flagged = codeSS 1 1 4 ∧ codeSS 1 1 4 < width^50 := by
   decide +kernel
+
 theorem checkSS120 : rates 16 true true 1 2 0 flagged = codeSS 1 2 0 ∧ codeSS 1 2 0 < width^50 := by
   decide +kernel
+
 theorem checkSS121 : rates 16 true true 1 2 1 flagged = codeSS 1 2 1 ∧ codeSS 1 2 1 < width^50 := by
   decide +kernel
+
 theorem checkSS122 : rates 16 true true 1 2 2 flagged = codeSS 1 2 2 ∧ codeSS 1 2 2 < width^50 := by
   decide +kernel
+
 theorem checkSS123 : rates 16 true true 1 2 3 flagged = codeSS 1 2 3 ∧ codeSS 1 2 3 < width^50 := by
   decide +kernel
+
 theorem checkSS130 : rates 16 true true 1 3 0 flagged = codeSS 1 3 0 ∧ codeSS 1 3 0 < width^50 := by
   decide +kernel
+
 theorem checkSS131 : rates 16 true true 1 3 1 flagged = codeSS 1 3 1 ∧ codeSS 1 3 1 < width^50 := by
   decide +kernel
+
 theorem checkSS132 : rates 16 true true 1 3 2 flagged = codeSS 1 3 2 ∧ codeSS 1 3 2 < width^50 := by
   decide +kernel
+
 theorem checkSS140 : rates 16 true true 1 4 0 flagged = codeSS 1 4 0 ∧ codeSS 1 4 0 < width^50 := by
   decide +kernel
+
 theorem checkSS141 : rates 16 true true 1 4 1 flagged = codeSS 1 4 1 ∧ codeSS 1 4 1 < width^50 := by
   decide +kernel
+
 theorem checkSS150 : rates 16 true true 1 5 0 flagged = codeSS 1 5 0 ∧ codeSS 1 5 0 < width^50 := by
   decide +kernel
+
 theorem checkSS220 : rates 16 true true 2 2 0 flagged = codeSS 2 2 0 ∧ codeSS 2 2 0 < width^50 := by
   decide +kernel
+
 theorem checkSS221 : rates 16 true true 2 2 1 flagged = codeSS 2 2 1 ∧ codeSS 2 2 1 < width^50 := by
   decide +kernel
+
 theorem checkSS222 : rates 16 true true 2 2 2 flagged = codeSS 2 2 2 ∧ codeSS 2 2 2 < width^50 := by
   decide +kernel
+
 theorem checkSS230 : rates 16 true true 2 3 0 flagged = codeSS 2 3 0 ∧ codeSS 2 3 0 < width^50 := by
   decide +kernel
+
 theorem checkSS231 : rates 16 true true 2 3 1 flagged = codeSS 2 3 1 ∧ codeSS 2 3 1 < width^50 := by
   decide +kernel
+
 theorem checkSS240 : rates 16 true true 2 4 0 flagged = codeSS 2 4 0 ∧ codeSS 2 4 0 < width^50 := by
   decide +kernel
+
 theorem checkSS330 : rates 16 true true 3 3 0 flagged = codeSS 3 3 0 ∧ codeSS 3 3 0 < width^50 := by
   decide +kernel
+
 theorem proofSS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
     rates 16 true true x y z flagged = codeSS x y z ∧ codeSS x y z < width^50 := by
   obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
@@ -2545,10 +3069,14 @@ theorem proofSS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
   · obtain rfl : y = 3 := by omega
     obtain rfl : z = 0 := by omega
     exact checkSS330
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Check every small cell of the RS rank product.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2558,10 +3086,13 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
+
 def codeRS (x y z : ℕ) : ℕ :=
   match x, y, z with
   | 1, 1, 0 => 0x1c8c26dd700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002943300000000000000000003407fc8200000000000000000194912e25
@@ -2600,76 +3131,112 @@ def codeRS (x y z : ℕ) : ℕ :=
   | 4, 2, 0 => 0xbdd48a2289b2124fe3553f5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8e02f10000000000000000011a15d8440000000000000000056d04c4280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000abf89fefcb00000000000000139ceca8b3e7c00000000000009d2dcf863ce2c0000000000001ec5cdc820cc74000000000000000000000000000000000000000000000000000000000000000000023bf5c4a1bb1040000000000057660a2c3d49d70000000000046a69b0f7d0ebc8c000000000163f358aead60985800000000032bfcc4546ea1bc9a0000000000000000000000000000000000000002c4f3cf44d0a1f100000000008671221ba4821625c0000000094464e164eca9fe188000000049f7cc41b0960a1d8080000001146fca2a3a6a1511a1c0000001e054396ef139c83b0e400000000000110236600f461393cc00000003d7b4ca1750f2e06d2200000055880fc7db59d82d1041000003af9bee745c3686a26b9c000015824c97522cd2d7582e2900003fd14225f12989f671504200005803a88b8aadd3864898bf
   | 5, 1, 0 => 0x389789668840a7c081264530000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000be496380000000000000000037cca7c7a000000000000000015f10e1b4d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009cccecd290000000000000002d8056e27562000000000000026220dfbc78f200000000000009003d0df209ce000000000000000000000000000000000000000000000000000000000000000000001e16f2eea9f90000000000000a62a07f132628800000000000d5434f00c63a5dc00000000005afe97e6fd1c36280000000000f39e813ee2d7f5ca000000000000000000000000000000000000000025718bff88a1e280000000000f4c3ba67b0f937070000000019f7f34e1f83b2274e0000000114bf0a4f1cd049bcb60000000536a4dc94a7960809870000000ae8e11cc594423f0fe70000000000000e1f0d197c82a26b0000000006d7f20d156b2994d160000000e9767e3dd40239d633b000000d2aede02f448db90b55c00000619fe33b3460535788de70000177e747e10a6231218396a000026f06620358c8bfb6600a5
   | _, _, _ => 0
+
 theorem checkRS110 : rates 16 false true 1 1 0 flagged = codeRS 1 1 0 ∧ codeRS 1 1 0 < width^50 := by
   decide +kernel
+
 theorem checkRS111 : rates 16 false true 1 1 1 flagged = codeRS 1 1 1 ∧ codeRS 1 1 1 < width^50 := by
   decide +kernel
+
 theorem checkRS112 : rates 16 false true 1 1 2 flagged = codeRS 1 1 2 ∧ codeRS 1 1 2 < width^50 := by
   decide +kernel
+
 theorem checkRS113 : rates 16 false true 1 1 3 flagged = codeRS 1 1 3 ∧ codeRS 1 1 3 < width^50 := by
   decide +kernel
+
 theorem checkRS114 : rates 16 false true 1 1 4 flagged = codeRS 1 1 4 ∧ codeRS 1 1 4 < width^50 := by
   decide +kernel
+
 theorem checkRS120 : rates 16 false true 1 2 0 flagged = codeRS 1 2 0 ∧ codeRS 1 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRS121 : rates 16 false true 1 2 1 flagged = codeRS 1 2 1 ∧ codeRS 1 2 1 < width^50 := by
   decide +kernel
+
 theorem checkRS122 : rates 16 false true 1 2 2 flagged = codeRS 1 2 2 ∧ codeRS 1 2 2 < width^50 := by
   decide +kernel
+
 theorem checkRS123 : rates 16 false true 1 2 3 flagged = codeRS 1 2 3 ∧ codeRS 1 2 3 < width^50 := by
   decide +kernel
+
 theorem checkRS130 : rates 16 false true 1 3 0 flagged = codeRS 1 3 0 ∧ codeRS 1 3 0 < width^50 := by
   decide +kernel
+
 theorem checkRS131 : rates 16 false true 1 3 1 flagged = codeRS 1 3 1 ∧ codeRS 1 3 1 < width^50 := by
   decide +kernel
+
 theorem checkRS132 : rates 16 false true 1 3 2 flagged = codeRS 1 3 2 ∧ codeRS 1 3 2 < width^50 := by
   decide +kernel
+
 theorem checkRS140 : rates 16 false true 1 4 0 flagged = codeRS 1 4 0 ∧ codeRS 1 4 0 < width^50 := by
   decide +kernel
+
 theorem checkRS141 : rates 16 false true 1 4 1 flagged = codeRS 1 4 1 ∧ codeRS 1 4 1 < width^50 := by
   decide +kernel
+
 theorem checkRS150 : rates 16 false true 1 5 0 flagged = codeRS 1 5 0 ∧ codeRS 1 5 0 < width^50 := by
   decide +kernel
+
 theorem checkRS210 : rates 16 false true 2 1 0 flagged = codeRS 2 1 0 ∧ codeRS 2 1 0 < width^50 := by
   decide +kernel
+
 theorem checkRS211 : rates 16 false true 2 1 1 flagged = codeRS 2 1 1 ∧ codeRS 2 1 1 < width^50 := by
   decide +kernel
+
 theorem checkRS212 : rates 16 false true 2 1 2 flagged = codeRS 2 1 2 ∧ codeRS 2 1 2 < width^50 := by
   decide +kernel
+
 theorem checkRS213 : rates 16 false true 2 1 3 flagged = codeRS 2 1 3 ∧ codeRS 2 1 3 < width^50 := by
   decide +kernel
+
 theorem checkRS220 : rates 16 false true 2 2 0 flagged = codeRS 2 2 0 ∧ codeRS 2 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRS221 : rates 16 false true 2 2 1 flagged = codeRS 2 2 1 ∧ codeRS 2 2 1 < width^50 := by
   decide +kernel
+
 theorem checkRS222 : rates 16 false true 2 2 2 flagged = codeRS 2 2 2 ∧ codeRS 2 2 2 < width^50 := by
   decide +kernel
+
 theorem checkRS230 : rates 16 false true 2 3 0 flagged = codeRS 2 3 0 ∧ codeRS 2 3 0 < width^50 := by
   decide +kernel
+
 theorem checkRS231 : rates 16 false true 2 3 1 flagged = codeRS 2 3 1 ∧ codeRS 2 3 1 < width^50 := by
   decide +kernel
+
 theorem checkRS240 : rates 16 false true 2 4 0 flagged = codeRS 2 4 0 ∧ codeRS 2 4 0 < width^50 := by
   decide +kernel
+
 theorem checkRS310 : rates 16 false true 3 1 0 flagged = codeRS 3 1 0 ∧ codeRS 3 1 0 < width^50 := by
   decide +kernel
+
 theorem checkRS311 : rates 16 false true 3 1 1 flagged = codeRS 3 1 1 ∧ codeRS 3 1 1 < width^50 := by
   decide +kernel
+
 theorem checkRS312 : rates 16 false true 3 1 2 flagged = codeRS 3 1 2 ∧ codeRS 3 1 2 < width^50 := by
   decide +kernel
+
 theorem checkRS320 : rates 16 false true 3 2 0 flagged = codeRS 3 2 0 ∧ codeRS 3 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRS321 : rates 16 false true 3 2 1 flagged = codeRS 3 2 1 ∧ codeRS 3 2 1 < width^50 := by
   decide +kernel
+
 theorem checkRS330 : rates 16 false true 3 3 0 flagged = codeRS 3 3 0 ∧ codeRS 3 3 0 < width^50 := by
   decide +kernel
+
 theorem checkRS410 : rates 16 false true 4 1 0 flagged = codeRS 4 1 0 ∧ codeRS 4 1 0 < width^50 := by
   decide +kernel
+
 theorem checkRS411 : rates 16 false true 4 1 1 flagged = codeRS 4 1 1 ∧ codeRS 4 1 1 < width^50 := by
   decide +kernel
+
 theorem checkRS420 : rates 16 false true 4 2 0 flagged = codeRS 4 2 0 ∧ codeRS 4 2 0 < width^50 := by
   decide +kernel
+
 theorem checkRS510 : rates 16 false true 5 1 0 flagged = codeRS 5 1 0 ∧ codeRS 5 1 0 < width^50 := by
   decide +kernel
+
 theorem proofRS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) :
     rates 16 false true x y z flagged = codeRS x y z ∧ codeRS x y z < width^50 := by
   obtain rfl | rfl | rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 := by omega
@@ -2728,10 +3295,14 @@ theorem proofRS (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (e : x+y+z ≤ 6) :
   · obtain rfl : y = 1 := by omega
     obtain rfl : z = 0 := by omega
     exact checkRS510
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Check every small cell of the WW rank product.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2741,10 +3312,13 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 set_option maxHeartbeats 3200000
 set_option maxRecDepth 32000
+
 def codeWW (x y z : ℕ) : ℕ :=
   match x, y, z with
   | 1, 1, 0 => 0xde02416b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035b390000000000000000000135d1fa2000000000000000000ca6f6e39
@@ -2770,50 +3344,73 @@ def codeWW (x y z : ℕ) : ℕ :=
   | 2, 4, 0 => 0xbabe53bd433e9641a4d980f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001d28e48000000000000000000112b88dc400000000000000000542fb74de00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011e2225965800000000000000197da4a738aa800000000000009aeb29e4855f80000000000001e3d24710ce89800000000000000000000000000000000000000000000000000000000000000000003365502476d950000000000006d258ed0487511000000000004e212ea16a1f899800000000015b69b324c56802e000000000031aa914103d7ac6cc00000000000000000000000000000000000000037db20fe1d72c8600000000009cb4fcddfb02790ac00000000a1c6ae0b6db84ad66000000004c1334626890dda4cf800000010b092871d99fe4c79940000001d2f8476030d53ef8fa800000000000139fef55f708ecb410000000043dcfb1bb360a9b8f2e0000005ac9f0267f08dcb3d71f000003c604a8d7ab0e614fbacc0000155032200073bc157e564b00003d0d3cdc25dca95645aa9e000054d0b0c37db35d00a3c1fd
   | 3, 3, 0 => 0xf633935b95c48b6476084470000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020ce0110000000000000000001350f9f7c800000000000000005eb5ae379c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000171504d23cc00000000000000200beeb7bd7000000000000000c0b2c696238a00000000000002527968dc548b40000000000000000000000000000000000000000000000000000000000000000000505e772cea1c6400000000000aa00f4fe5c9f650000000000074bc75152e77eee80000000001ed1a45d2dbba5a6c00000000043f46ade8d2127d4400000000000000000000000000000000000000056b677538e9b7300000000000ef67fa033ea195e7800000000f0d84a0ecbcffca58400000006c26719a0193363de0c000000168610a2528628c5b7bc000000258880ddcbacb2d8d55c000000000001cef7e5e9a59711000000000061c89b485cd1f9d0ad600000080c5bc4656b9f7598d370000053099888c89a6f6fd52f400001b99c0b54ddf1bf95d6af700004b5c30f9bed95021461916000064aefc5e538bed3b360539
   | _, _, _ => 0
+
 theorem checkWW110 : rates 32 false false 1 1 0 flagged = codeWW 1 1 0 ∧ codeWW 1 1 0 < width^50 := by
   decide +kernel
+
 theorem checkWW111 : rates 32 false false 1 1 1 flagged = codeWW 1 1 1 ∧ codeWW 1 1 1 < width^50 := by
   decide +kernel
+
 theorem checkWW112 : rates 32 false false 1 1 2 flagged = codeWW 1 1 2 ∧ codeWW 1 1 2 < width^50 := by
   decide +kernel
+
 theorem checkWW113 : rates 32 false false 1 1 3 flagged = codeWW 1 1 3 ∧ codeWW 1 1 3 < width^50 := by
   decide +kernel
+
 theorem checkWW114 : rates 32 false false 1 1 4 flagged = codeWW 1 1 4 ∧ codeWW 1 1 4 < width^50 := by
   decide +kernel
+
 theorem checkWW120 : rates 32 false false 1 2 0 flagged = codeWW 1 2 0 ∧ codeWW 1 2 0 < width^50 := by
   decide +kernel
+
 theorem checkWW121 : rates 32 false false 1 2 1 flagged = codeWW 1 2 1 ∧ codeWW 1 2 1 < width^50 := by
   decide +kernel
+
 theorem checkWW122 : rates 32 false false 1 2 2 flagged = codeWW 1 2 2 ∧ codeWW 1 2 2 < width^50 := by
   decide +kernel
+
 theorem checkWW123 : rates 32 false false 1 2 3 flagged = codeWW 1 2 3 ∧ codeWW 1 2 3 < width^50 := by
   decide +kernel
+
 theorem checkWW130 : rates 32 false false 1 3 0 flagged = codeWW 1 3 0 ∧ codeWW 1 3 0 < width^50 := by
   decide +kernel
+
 theorem checkWW131 : rates 32 false false 1 3 1 flagged = codeWW 1 3 1 ∧ codeWW 1 3 1 < width^50 := by
   decide +kernel
+
 theorem checkWW132 : rates 32 false false 1 3 2 flagged = codeWW 1 3 2 ∧ codeWW 1 3 2 < width^50 := by
   decide +kernel
+
 theorem checkWW140 : rates 32 false false 1 4 0 flagged = codeWW 1 4 0 ∧ codeWW 1 4 0 < width^50 := by
   decide +kernel
+
 theorem checkWW141 : rates 32 false false 1 4 1 flagged = codeWW 1 4 1 ∧ codeWW 1 4 1 < width^50 := by
   decide +kernel
+
 theorem checkWW150 : rates 32 false false 1 5 0 flagged = codeWW 1 5 0 ∧ codeWW 1 5 0 < width^50 := by
   decide +kernel
+
 theorem checkWW220 : rates 32 false false 2 2 0 flagged = codeWW 2 2 0 ∧ codeWW 2 2 0 < width^50 := by
   decide +kernel
+
 theorem checkWW221 : rates 32 false false 2 2 1 flagged = codeWW 2 2 1 ∧ codeWW 2 2 1 < width^50 := by
   decide +kernel
+
 theorem checkWW222 : rates 32 false false 2 2 2 flagged = codeWW 2 2 2 ∧ codeWW 2 2 2 < width^50 := by
   decide +kernel
+
 theorem checkWW230 : rates 32 false false 2 3 0 flagged = codeWW 2 3 0 ∧ codeWW 2 3 0 < width^50 := by
   decide +kernel
+
 theorem checkWW231 : rates 32 false false 2 3 1 flagged = codeWW 2 3 1 ∧ codeWW 2 3 1 < width^50 := by
   decide +kernel
+
 theorem checkWW240 : rates 32 false false 2 4 0 flagged = codeWW 2 4 0 ∧ codeWW 2 4 0 < width^50 := by
   decide +kernel
+
 theorem checkWW330 : rates 32 false false 3 3 0 flagged = codeWW 3 3 0 ∧ codeWW 3 3 0 < width^50 := by
   decide +kernel
+
 theorem proofWW (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z ≤ 6) :
     rates 32 false false x y z flagged = codeWW x y z ∧ codeWW x y z < width^50 := by
   obtain rfl | rfl | rfl : x = 1 ∨ x = 2 ∨ x = 3 := by omega
@@ -2851,10 +3448,14 @@ theorem proofWW (x y z : ℕ) (hx : 0 < x) (hy : 0 < y) (o : x ≤ y) (e : x+y+z
   · obtain rfl : y = 3 := by omega
     obtain rfl : z = 0 := by omega
     exact checkWW330
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Use symmetry of the two direct classes to avoid duplicate cells.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2864,14 +3465,18 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Matched
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 def ordered (f : ℕ → ℕ → ℕ → ℕ) (x y z : ℕ) := if x ≤ y then f x y z else f y x z
+
 def checkedWords : Words := fun U s t x y z =>
   if U = 16 then
     if s then (if t then ordered codeSS x y z else codeRS y x z)
     else (if t then codeRS x y z else ordered codeRR x y z)
   else ordered codeWW x y z
+
 theorem ordered_ok (U : ℕ) (s : Bool) (f : ℕ → ℕ → ℕ → ℕ)
     (ok : ∀ x y z, 0 < x → 0 < y → x ≤ y → x+y+z ≤ 6 →
       rates U s s x y z flagged = f x y z ∧ f x y z < width^50)
@@ -2883,6 +3488,7 @@ theorem ordered_ok (U : ℕ) (s : Bool) (f : ℕ → ℕ → ℕ → ℕ)
   · have l : y+x+z ≤ 6 := by omega
     rw [ordered,if_neg o,swap,← rates_eq _ _ _ _ _ _ l]
     exact ok _ _ _ hy hx (by omega) l
+
 theorem verified_words : Verified checkedWords := by
   intro U s t x y z hx hy e
   unfold checkedWords
@@ -2898,17 +3504,23 @@ theorem verified_words : Verified checkedWords := by
     · exact ordered_ok _ _ _ proofSS x y z hx hy e
   · rw [if_neg u,wide _ _ _ _ _ _ u]
     exact ordered_ok _ _ _ proofWW x y z hx hy e
+
 def matched := billed checkedWords
+
 theorem cover (Z : Sheet) (H : standing q U Paired.start (Invoice.Fast.Card.main q Z).offer)
     (h : relation 1 a b) (s t : Bool) :
     atTwo 1 (leaf U s) (leaf U t) (walk U s t 6 Paired.start) a b False 0 0 ≤
       Fixed.val Fixed.two (matched U s t Z (population a 0) (population b 0)
         (population a 1 - population b 0) (population a 2) (population a 3)) :=
   billed_ok verified_words Z H h s t
+
 end Matched
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross
+
 -- 2026-12-19, Kasimir. Apply the nine certified cells to any pair of aligned populations.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross
 open Mean Pair54.Row Finset
 open Live (population Pop portion nextState)
@@ -2918,9 +3530,12 @@ set_option Elab.async false
 set_option exponentiation.threshold 4096
 set_option maxHeartbeats 960000
 attribute [local instance 10] Classical.propDecidable
+
 namespace Twin
 variable {q U : ℕ} {a b : Marks q} {s t : Bool}
+
 def checkedWords (x y : ℕ) := if x ≤ y then codeFF x y 0 else codeFF y x 0
+
 theorem verified_words : Verified checkedWords := by
   intro x y hx hy e
   unfold checkedWords
@@ -2931,12 +3546,16 @@ theorem verified_words : Verified checkedWords := by
   next o =>
     rw [swap,← rates_eq y x (by omega)]
     exact proofFF y x 0 hy hx (by omega) rfl (by omega)
+
 def matched := billed checkedWords
+
 theorem cover (W : Table) (H : Supports q s t W)
     (h : relation 1 a b) (A : population a 1 = population b 0) (B : population b 1 = population a 0) :
     atTwo 0 (face 64 s) (face 64 t) (leaves 64 s t) a b False 0 0 ≤
       Fixed.val Fixed.two (matched W (population a 0) (population b 0)
         (population a 2) (population a 3)) := billed_ok verified_words W H h A B
+
 end Twin
+
 end
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross

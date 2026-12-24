@@ -37,6 +37,7 @@ theorem dt_ix {s m m' : ℕ} {f g : ℕ × ℕ → ℕ} (hs : s ≤ 28) (hf : �
     dt 144 (ln s) (pk B7 (mp f (ix s))) (rk B7 (mp g (ix s)) 0) = ∑ x ∈ range (s + 1), ∑ z ∈ range (s - x + 1), f (x, z) * g (x, z) := by
   obtain ⟨a, b, c⟩ := ix_len hs
   rw [← a, mp_eq, mp_eq, dt_eq B7e hf hg (lt_of_le_of_lt (Nat.mul_le_mul_right _ b) hB) c, ix_sum]
+
 /-! ### Bilinear forms in series -/
 theorem C_cm (c : ℚ) (p : PS) (n : ℕ) : coeff n (C c * p) = c * coeff n p := coeff_C_mul _ _ _
 /-- `∑ E y y' P y P' y'` over `y + y' ≤ q`. -/
@@ -77,6 +78,7 @@ theorem eL_pp {B q n d m : ℕ} {γ : ℚ} (d0 : 0 < d) (hγ : γ = n / d) (h : 
   rw [ex, coeff_mk, hγ, div_pow]
   refine le_trans (le_of_eq ?_) (cl_le (by nrm; rw [fct_eq]; positivity))
   nrm; rw [fct_eq]; push_cast; have := f0 i; field_simp; norm_num
+
 theorem gm2 (f : List ℕ → ℕ) (h : f [] = 0) (T : P512K.T3) (x y : ℕ) : get 0 (get [] (mp (fun R => mp f R) T) x) y = f (get [] (get [] T x) y) := by
   have g : ∀ {α β : Type} (f : α → β) (d : α) (l : List α) (i : ℕ), get (f d) (mp f l) i = f (get d l i) := fun f d l i => by rw [get_eq, get_eq, mp_eq, List.getD_map]
   have a := g (fun R => mp f R) [] T x

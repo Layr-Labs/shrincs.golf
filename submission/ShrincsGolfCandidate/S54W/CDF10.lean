@@ -9,6 +9,8 @@ set_option maxHeartbeats 6000000
 set_option maxRecDepth 20000
 namespace Pair54.Row.CDF
 open ShrincsGolfCandidate.CodeW (umean umean_prod umean_const)
+
+-- Strict coordinate cutoffs give the zero border in the four head grids.
 abbrev Words := List (List Nat)
 def read (T : P512G.T4) (i j k l : Nat) :=
   ((((T.getD i []).getD j []).getD k []).getD l 0)
@@ -25,6 +27,7 @@ def block (ws : Words) (T : P512G.T4) (i B C D : Nat) :=
   (List.range B).all fun j => line ws T i j C D
 def Grid (ws : Words) (T : P512G.T4) (A B C D : Nat) :=
   ∀ i < A, block ws T i B C D = true
+
 theorem initial : Grid first Head0.ranks 6 8 10 10 := by
   intro i hi
   interval_cases i <;> decide +kernel

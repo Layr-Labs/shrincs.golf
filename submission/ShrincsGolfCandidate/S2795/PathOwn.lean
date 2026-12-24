@@ -11,6 +11,7 @@ open Finset
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq nth mp mp_eq nth_map cond_ble)
 open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 open P512S (rl force3_eq at3)
+
 /-! ### Lists and sums -/
 theorem sumv_eq (n : ℕ) (f : ℕ → ℕ) : sumv n f = ∑ i ∈ range n, f i := by
   induction n with
@@ -37,6 +38,7 @@ theorem g4_tb (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) (a b
 theorem map_tb4 (g : ℕ → ℕ) (n0 n1 n2 n3 : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ) : mp (mp (mp (mp g))) (tb4 n0 n1 n2 n3 f) = tb4 n0 n1 n2 n3 fun a b c d => g (f a b c d) := by
   simp only [tb4, tb_rl, mp_rl]
 theorem gw_eq (N m B T : ℕ) : gw N m B T = gZ m (sN N) B T := by cases T <;> rfl
+
 theorem acS_cons (f : List ℕ → ℕ) (e : List ℕ) (l : List (List ℕ)) : acS f (e :: l) = f e + acS f l := rfl
 /-- A loop that adds entries to a list adds a sum to the total. -/
 theorem fo_sum (f : List ℕ → ℕ) (st : ℕ → List (List ℕ) → List (List ℕ)) (H : ℕ → ℕ) (h : ∀ a r, acS f (st a r) = H a + acS f r) (z : List (List ℕ)) : ∀ l : List ℕ, acS f (fo st z l) = (l.map H).sum + acS f z
@@ -59,18 +61,21 @@ theorem rgS_sum (S k c : ℕ) (H : ℕ → ℤ) : ((rgS S k c).map H).sum = ∑ 
     exact (sum_lrZ H (c + 1)).trans (sum_congr rfl fun a ha => (if_pos (by rw [mem_range] at ha; omega)).symm)
   · rw [beq_f (show Nat.mod (Nat.div S k) 2 ≠ 1 from h), sum_range_succ, if_pos (by omega), sum_eq_zero fun a ha => if_neg (by rw [mem_range] at ha; omega), zero_add]
     simp
+
 /-! ### Grid points -/
 section
 variable {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (c0 c1 c2 c3 : ℕ)
 theorem nu_PN (G : List (List (List (List ℕ)))) (f : ℕ → ℕ → ℕ → ℕ → ℤ) (h : ∀ a b c d, f a b c d = g4 G a b c d) (a b c d : ℕ) : nu f a b c d = (dP4 G a b c d : ℤ) - dN4 G a b c d := by
   have e : ∀ x y : ℕ, Nat.add x y = x + y := fun _ _ => rfl
   simp only [nu, dd, dP4, dN4, cor, cod, h, e, Nat.succ_eq_add_one]; push_cast; ring
+
 theorem flv_iff (a b c d S : ℕ) : flv ![c0, c1, c2, c3] a b c d = Sb4 S ↔ (a ≤ c0 ↔ S / 1 % 2 = 1) ∧ (b ≤ c1 ↔ S / 2 % 2 = 1) ∧ (c ≤ c2 ↔ S / 4 % 2 = 1) ∧ (d ≤ c3 ↔ S / 8 % 2 = 1) := by
   have tb : ∀ j, (S.testBit j = true) ↔ S / 2 ^ j % 2 = 1 := fun j => by rw [Nat.testBit_eq_decide_div_mod_eq]; simp
   unfold flv Sb4
   rw [Finset.ext_iff, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ]
   simp only [mem_filter, mem_univ, true_and, tb]
   simp
+
 /-- Words that leave the path at one level: a count with the later levels full. -/
 theorem ow_T {cp : Fin 4 → ℕ} (hc : ∀ w j, dg w j ≤ cp j) (a b c d : ℕ) :
     ow dg cp ![a, b, c, d] 0 = (if cp 0 < a then Tc dg ![cp 0 + 1, cp 1 + 1, cp 2 + 1, cp 3 + 1] else 0) ∧
@@ -87,14 +92,17 @@ theorem ow_T {cp : Fin 4 → ℕ} (hc : ∀ w j, dg w j ≤ cp j) (a b c d : ℕ
       simp [h, k]
     · exact sum_eq_zero fun w _ => ind_f fun h' => h (by simpa using h'.1)
 end
+
 /-- What the grid program needs from a code. -/
 structure CodeOK {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N c0 c1 c2 c3 : ℕ) : Prop where
   cap : ∀ w j, dg w j ≤ (![c0, c1, c2, c3] : Fin 4 → ℕ) j
   card : Fintype.card Om = N
   wb : ∀ a ≤ c0 + 1, ∀ b ≤ c1 + 1, ∀ c ≤ c2 + 1, ∀ d ≤ c3 + 1, Tc dg ![a, b, c, d] = wbF a b c d
+
 /-- `[v][w][S]` for one sign. -/
 noncomputable def OWT (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : List (List (List ℕ)) :=
   ownT (tb 16 (ptS (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbF) (mp (mp (mp (mp (gw N m (2 ^ W))))) (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbF)) neg c0 c1 c2 c3 z0 z1 z2 z3))
+
 theorem ptS_sum (T X : List (List (List (List ℕ)))) (neg c0 c1 c2 c3 z0 z1 z2 z3 S v w : ℕ) :
     (acS (fun e => Nat.mul (nth 0 e 0) (Nat.mul (Nat.pow (nth 0 e 1) v) (Nat.pow (nth 0 e 2) w))) (ptS T X neg c0 c1 c2 c3 z0 z1 z2 z3 S) : ℤ) =
     ∑ a ∈ range (c0 + 2), ∑ b ∈ range (c1 + 2), ∑ c ∈ range (c2 + 2), ∑ d ∈ range (c3 + 2), if flv ![c0, c1, c2, c3] a b c d = Sb4 S then
@@ -135,6 +143,7 @@ theorem ptS_sum (T X : List (List (List (List ℕ)))) (neg c0 c1 c2 c3 z0 z1 z2 
   by_cases hd : d ≤ c3 ↔ S / 8 % 2 = 1
   · rw [if_pos hd, if_pos ((flv_iff c0 c1 c2 c3 a b c d S).mpr ⟨ha, hb, hc, hd⟩)]; simp only [hF]; push_cast; rfl
   · rw [if_neg hd, if_neg fun h => hd ((flv_iff c0 c1 c2 c3 a b c d S).mp h).2.2.2]
+
 /-- **The two tables of own signatures**: their difference is the grid sum. -/
 theorem own_ok {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wbF : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 : ℕ} (C : CodeOK dg wbF N c0 c1 c2 c3) {mo z0 z1 z2 z3 V : ℕ} (hz : ∀ d : Fin 4, ((![z0, z1, z2, z3] d : ℕ) : ℤ) = eL mo d * (V : ℤ) + rL mo d)
     (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) :

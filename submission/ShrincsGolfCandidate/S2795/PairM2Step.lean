@@ -9,11 +9,15 @@ open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono um
 open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_comm umean_split_finset umean_restrict_finset)
 open Finset
 variable {I : Type} [Fintype I] [DecidableEq I]
+
 /-- Mean over the hits of `h` and of `o` signatures. -/
 def mb (F : ℕ → ℕ → ℚ) (h o : ℕ) : ℚ := ∑ j ∈ range (h + 1), (bw h j : ℚ) / 8 ^ h * ∑ k ∈ range (o + 1), (bw o k : ℚ) / 8 ^ o * F j k
+
 theorem barK_one (F : Tab) (x h o : ℕ) : barK 1 F x h o = mb (F x) h o := by
   unfold barK mb bw; refine sum_congr rfl fun j _ => ?_; norm_num
+
 theorem bw_nn (n k : ℕ) : (0 : ℚ) ≤ (bw n k : ℚ) / 8 ^ n := by positivity
+
 theorem mean_hc2 {S T : Finset I} (d : Disjoint S T) (l : Leaf) (F : ℕ → ℕ → ℚ) :
     umean (I → Leaf) (fun r => F (hc S l r) (hc T l r)) = mb F S.card T.card := by
   have e : ∀ r : I → Leaf, F (hc S l r) (hc T l r) = ∑ j ∈ range (S.card + 1), (if hc S l r = j then 1 else 0) * F j (hc T l r) := fun r => by
@@ -35,6 +39,7 @@ theorem mean_hc2 {S T : Finset I} (d : Disjoint S T) (l : Leaf) (F : ℕ → ℕ
   refine sum_congr rfl fun j _ => ?_
   rw [indep (S := S) (T := T) (f := fun r => if hc S l r = j then (1 : ℚ) else 0) (g := fun r => F j (hc T l r))
     ((hc_dep S l).comp fun n => if n = j then (1 : ℚ) else 0) ((hc_dep T l).comp (F j)) d, mean_hc, umean_mul_right]
+
 /-- Hits of two disjoint sets at two different leaves: negative association for increasing functions. -/
 theorem neg2 {S T : Finset I} (d : Disjoint S T) {l m : Leaf} (h : l ≠ m) {F G : ℕ → ℕ → ℚ}
     (Fj : ∀ k, Monotone fun j => F j k) (Fk : ∀ j, Monotone (F j)) (Gj : ∀ k, Monotone fun j => G j k) (Gk : ∀ j, Monotone (G j)) :
@@ -69,8 +74,10 @@ theorem neg2 {S T : Finset I} (d : Disjoint S T) {l m : Leaf} (h : l ≠ m) {F G
     _ ≤ _ := by
         have := mean_neg S h (avm F Fj) (avm G Gj)
         rw [mean_hc, mean_hc] at this; exact this
+
 /-- Table row extended to a function that increases everywhere. -/
 def ext2 (Y : Tab) (x H O : ℕ) (j k : ℕ) : ℚ := Y x (min j H) (min k O)
+
 theorem ext2_mono {q : ℕ} {Y : Tab} (hY : YOk q Y) {x H O : ℕ} (hq : x + H + O ≤ q) :
     (∀ j k, 0 ≤ ext2 Y x H O j k) ∧ (∀ k, Monotone fun j => ext2 Y x H O j k) ∧ ∀ j, Monotone (ext2 Y x H O j) := by
   refine ⟨fun j k => hY.nn _ _ _ (by omega), fun k => monotone_nat_of_le_succ fun j => ?_, fun j => monotone_nat_of_le_succ fun k => ?_⟩
@@ -82,18 +89,22 @@ theorem ext2_mono {q : ℕ} {Y : Tab} (hY : YOk q Y) {x H O : ℕ} (hq : x + H +
     rcases Nat.lt_or_ge k O with h | h
     · rw [min_eq_left h.le, min_eq_left (Nat.succ_le_of_lt h)]; exact hY.mh _ _ _ (by omega)
     · rw [min_eq_right h, min_eq_right (h.trans (Nat.le_succ k))]
+
 theorem mb_ext2 (Y : Tab) (x H O : ℕ) : mb (ext2 Y x H O) H O = barK 1 Y x H O := by
   rw [barK_one]
   refine sum_congr rfl fun j hj => ?_
   congr 1
   refine sum_congr rfl fun k hk => ?_
   rw [ext2, min_eq_left (Nat.lt_succ_iff.mp (mem_range.mp hj)), min_eq_left (Nat.lt_succ_iff.mp (mem_range.mp hk))]
+
 theorem mb_nonneg {F : ℕ → ℕ → ℚ} {h o : ℕ} (F0 : ∀ j ≤ h, ∀ k ≤ o, 0 ≤ F j k) : 0 ≤ mb F h o :=
   sum_nonneg fun j hj => mul_nonneg (bw_nn _ _) (sum_nonneg fun k hk => mul_nonneg (bw_nn _ _)
     (F0 j (Nat.lt_succ_iff.mp (mem_range.mp hj)) k (Nat.lt_succ_iff.mp (mem_range.mp hk))))
+
 /-- Leaf pair `l ≠ m`, with `x` and `u` hits of the group. -/
 noncomputable def gJ (p : I → Owner) (t t' : Owner) (l m : Leaf) (x u : ℕ) (r : I → Leaf) : ℚ :=
   if hc (clG p t) l r = x ∧ hc (clG p t) m r = u then pr p t l r * pr p t' m r else 0
+
 theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (p : I → Owner) (t : Owner) {l m : Leaf}
     (h : l ≠ m) {x y : ℕ} (hx : x + y ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x ∧ hc (clG p t) m r = y then pr p t l r ^ 2 else 0) ≤
@@ -106,6 +117,7 @@ theorem pr_KS {q : ℕ} (hI : Fintype.card I = q) {KS : ℕ → ℕ → ℕ → 
   refine umean_congr fun r => ?_
   rw [pr_eq, card_in (clG p t) fun i => r i = l, card_in (clG p t) fun i => r i = m]
   rfl
+
 /-- Sum over the other leaves, then Cauchy-Schwarz over leaf and signatures together. -/
 theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hS : KSOK q KS) (hw : RootOK q KS w) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) {c : ℕ} (hG : (clG p t).card = sA p t + sA p t' + c) (l : Leaf) {x u : ℕ} (hx : x + u ≤ (clG p t).card) :
@@ -147,6 +159,7 @@ theorem roots_le {q : ℕ} (hI : Fintype.card I = q) {KS w : ℕ → ℕ → ℕ
   refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun z _ => div_nonneg (mul_nonneg (i0 _ _) (sq_nonneg _)) N0)
     (fun z _ => div_nonneg (mul_nonneg (i0 _ _) (sq_nonneg _)) N0) fun z _ => le_of_eq ?_
   simp only [gJ, i]; split_ifs <;> ring
+
 theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (p : I → Owner)
     {t t' : Owner} (ht : t.2 = t'.2) (hne : t ≠ t') (l : Leaf) {x : ℕ} (hx : x ≤ (clG p t).card) :
     umean (I → Leaf) (fun r => if hc (clG p t) l r = x then pr p t l r * pr p t' l r else 0) ≤
@@ -180,6 +193,7 @@ theorem pr_TJ {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → 
     exact gen _ eG
   rw [e]
   rfl
+
 /-- **Step M2.** Two targets with the same group and different owners, one middle round. -/
 theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ → ℕ → ℚ} {KS w : ℕ → ℕ → ℕ → ℕ → ℕ → ℚ} (hJ : TJOK q TJ) (hS : KSOK q KS)
     (hw : RootOK q KS w) {VX Y : Tab} (v0 : ∀ a b h, a + b + h ≤ q → 0 ≤ VX a b h) (hY : YOk q Y) {Φ : (I → Owner) → Owner → Owner → ℚ}
@@ -308,6 +322,7 @@ theorem m2_step {q : ℕ} (hI : Fintype.card I = q) {TJ : ℕ → ℕ → ℕ �
     have hu' := mem_range.mp hu
     rw [← sum_mul]
     exact mul_le_mul_of_nonneg_right (roots_le hI hS hw p ht hc' l (by rw [← hGd]; omega)) (mul_nonneg (B0 x (by omega)) (B0 u (by omega)))
+
 /-- The bound `Y Y'` from the two tables of step D0. -/
 theorem d0_yy {q : ℕ} (hI : Fintype.card I = q) {K1 : ℕ → ℕ → ℕ → ℚ} {W G Y : Tab} (y0 : ∀ a b h, a + b + h ≤ q → 0 ≤ Y a b h)
     (hY : ∀ a b h, a + b + h ≤ q → W a b h ^ 2 + G a b h ^ 2 ≤ Y a b h ^ 2) {Φ : (I → Owner) → Owner → Owner → ℚ}

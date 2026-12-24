@@ -2,12 +2,14 @@
 -- Modified 2026-12-16 by PiHiker. Use the same list of chain calls with or without recording.
 import ShrincsGolfCandidate.Match.Machine.FoldStart
 set_option debug.skipKernelTC true
+
 /-! # Two streams of calls serve all four layers
 
 The head block takes fifteen steps through the indirection at x8. The walk
 returns through x4. All chain-end stores and their proofs are unchanged.
 -/
 namespace ShrincsGolfCandidate.S2769.Machine
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
@@ -16,16 +18,22 @@ open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
+
 namespace Survive.Fold91
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
+
 namespace Trace.Compact
+
 open SFit (activeBase activeCount bitmap cacheEnd points)
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16384
 variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Nat}
     {s t u : MachineState} {x : S54F.Sends} {v : S54F.Table}
+
 theorem return_step (link : CodeAt image base ret) (h : s.pc = base) :
     Steps image s 1 1 (s.setPC (s.getReg .x4 &&& ~~~1#64)) := by
   have hf : fetch image s = some (.base (.JALR .x0 .x4 0#12)) :=
@@ -34,28 +42,37 @@ theorem return_step (link : CodeAt image base ret) (h : s.pc = base) :
       some (s.setPC (s.getReg .x4 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
+
 abbrev clob : List Reg := .x4 :: Trace.clob
+
 structure Move (l : Fin 4) (dst i j : Nat) (s t : MachineState) : Prop where
   regs : RegsPreserved clob s t
   mem : MemEqOutside (frame l dst) s t
   cursor : Cursor l j t
   keep : ∀ a < i, ∀ y, Point l i a s y → Point l j a t y
   le : i ≤ j
+
 theorem Move.trans (a : Move l dst i j s t) (b : Move l dst j n t u) : Move l dst i n s u :=
   ⟨a.regs.trans b.regs (fun _ z => z) (fun _ z => z),a.mem.trans b.mem,b.cursor,
     fun k hk y h => b.keep k (hk.trans_le a.le) y (a.keep k hk y h),a.le.trans b.le⟩
+
+
 private theorem weaken (h : Trace.Move l dst i j s t) : Move l dst i j s t :=
   ⟨h.regs.mono (by decide),h.mem,h.cursor,h.keep,h.le⟩
+
+
 theorem linkedGen {tab : Nat} (a : Word) (g : GenAtBase tab l tree lf src dst x c v s) :
     GenAtBase tab l tree lf src dst x c v (s.setReg .x4 a) :=
   ⟨g.inputs,⟨g.bufs.ro,g.bufs.treeWord,g.bufs.zeros,fun j hj =>
     let p := g.bufs.pairs j hj
     ⟨p.treeWord,p.fst,p.snd,p.bits⟩⟩,g.zeros,g.outs,
     g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,g.x23,g.x24,g.x25,g.x26,g.x27⟩
+
 theorem linkedMode (s : MachineState) (a : Word) : RegsPreserved [.x4] s (s.setReg .x4 a) := by
   intro r h
   have hn : r ≠ .x4 := by intro e; subst r; exact h (by decide)
   simp [MachineState.getReg,MachineState.setReg,hn]
+
 theorem linkedMove (a : Word) (cur : Cursor l i s) : Move l dst i i s (s.setReg .x4 a) := by
   refine ⟨(linkedMode s a).mono (by decide),fun _ _ => rfl,?_,?_,le_rfl⟩
   · simpa [Cursor,MachineState.getReg,MachineState.getMem,MachineState.setReg] using cur
@@ -67,23 +84,30 @@ theorem leave_gen {tab : Nat} (a : Word) (g : GenAtBase tab l tree lf src dst x 
     let p := g.bufs.pairs j hj
     ⟨p.treeWord,p.fst,p.snd,p.bits⟩⟩,g.zeros,g.outs,
     g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,g.x23,g.x24,g.x25,g.x26,g.x27⟩
+
 def extras (l : Fin 4) : Nat → Nat
   | 0 => 0
   | c+1 => extras l c + (which l c).extra
+
 def bodyPrice (l : Fin 4) (i c : Nat) : ExecCost :=
   let d := putCost l (i+offset l c) - putCost l i
   (total l c).add ⟨d+extras l c,d+extras l c,0,0⟩
+
 def price (l : Fin 4) (i c : Nat) : ExecCost :=
   (ExecCost.mk 1 1 0 0).add (bodyPrice l i c)
+
 def fee (l : Fin 4) (i c : Nat) : ExecCost :=
   let m := (endCode (row91 l) c).length
   ((ExecCost.mk (7+(which l c).extra) (7+(which l c).extra) 0 0).add (cost l c i ((row91 l).top c))).add ⟨1+m,1+m,0,0⟩
+
 theorem price_succ (l : Fin 4) (i c : Nat) :
     bodyPrice l i (c+1) = (bodyPrice l i c).add (fee l (i+offset l c) c) := by
   have h := put_mono l (show i ≤ i+offset l c by omega)
   have k := put_mono l (show i+offset l c ≤ i+offset l c+(row91 l).top c+1 by omega)
   simp only [bodyPrice,extras,fee,total,charge,cost,ExecCost.add,offset,← Nat.add_assoc,ExecCost.mk.injEq]
   omega
+
+
 theorem piece_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).size)
     (bankAt : Sites image) (atBase : base = next (core l) (prefixCode l c))
     (mode : s.getReg .x8 = saved l)
@@ -97,6 +121,7 @@ theorem piece_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
       (∀ j < PairedVerify.NewRow.width l c, Point l (i+(row91 l).top c+1) (i+j) t (w j)) ∧ k = fee l i c := by
   obtain ⟨start,tail⟩ := split_code link
   obtain ⟨call,finish⟩ := split_code tail
+
   obtain ⟨body,back⟩ := split_code (bankAt.traceBody l c)
   have pos : next base (operands l c) = site l c := by rw [atBase,site_eq]
   obtain ⟨u,run,wu,ru,mu⟩ := drive sp hlo hc (tr := true) (Or.inl rfl) bankAt pos
@@ -116,6 +141,7 @@ theorem piece_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
     cases n
     · contradiction
     · exact entry_pos
+
   have walk := walk_run sp hlo hc body (st := 0) (Nat.zero_add _) hi gu m.cursor (by rw [eq]; exact wu)
   rw [S54F.Row.start,Nat.sub_self]
   refine (SimRun.steps_then run walk).then_steps_var (M := 1+(endCode (row91 l) c).length) ?_
@@ -142,6 +168,7 @@ theorem piece_run (sp : Space src dst) (hlo : lf < 1024) (hc : c < (row91 l).siz
   · intro j hj
     rw [← width] at hj
     exact (mr.trans mt).keep _ (by omega) _ (by simpa using pts j (by omega))
+
 theorem prefix_run (sp : Space src dst) (hlo : lf < 1024)
     (sites : Sites image) (origin : base = core l) (mode : s.getReg .x8 = saved l) (pc : s.pc = base) (g : GenAt l tree lf src dst x 0 (fun _ _ => 0) s)
     (cur : Cursor l i s) (hc : c ≤ (row91 l).size) (hi : i+offset l c ≤ limit l)
@@ -180,6 +207,7 @@ theorem prefix_run (sp : Space src dst) (hlo : lf < 1024)
     rw [offset] at earlier
     rw [← width] at hj
     exact m'.keep _ (by omega) _ (prev a (by omega) j (by rwa [width] at hj))
+
 theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
     (sites : Sites image) (origin : base = core l) (mode : s.getReg .x8 = saved l)
     (link : CodeAt image base (leafCode l)) (pc : s.pc = base)
@@ -220,13 +248,19 @@ theorem leaf_run {co : List Nat} (sp : Space src dst) (hlo : lf < htN l)
     simp only [List.getD_eq_getElem?_getD,List.getElem?_map,List.getElem?_range,hj,if_true,
       Option.map_some,Option.getD_some]
     exact p c (by omega) j hj
+
+
 /-! Ordinary walks use the same chain calls and roots as the recorded walks. -/
+
 variable {tab : Nat}
+
 def plainFee (l : Fin 4) (c : Nat) := (charge l c).add ⟨(which l c).extra,(which l c).extra,0,0⟩
 def plainPrice (l : Fin 4) (c : Nat) := (total l c).add ⟨extras l c,extras l c,0,0⟩
+
 theorem plainPrice_succ (l : Fin 4) (c : Nat) :
     plainPrice l (c+1) = (plainPrice l c).add (plainFee l c) := by
   simp only [plainPrice,extras,plainFee,total,ExecCost.add,ExecCost.mk.injEq]; omega
+
 theorem ordinary_piece (valid : Site tab l) (space : Space src dst)
     (hlo : lf < 1024) (hc : c < (row91 l).size)
     (bankAt : Sites image) (atBase : base = next (core l) (prefixCode l c))
@@ -277,6 +311,7 @@ theorem ordinary_piece (valid : Site tab l) (space : Space src dst)
   · exact (f'.mem.mono (fun _ ha r hr => ha r (List.mem_cons_of_mem _ hr))).trans
       (Saved.frame space out hc).1
   · simp only [plainFee,charge,ExecCost.add,ExecCost.mk.injEq]; omega
+
 theorem ordinary_prefix (valid : Site tab l) (space : Space src dst) (hlo : lf < 1024)
     (sites : Sites image) (origin : base = core l) (low : l.val < 3) (mode : s.getReg .x8 = ordinary l)
     (pc : s.pc = base) (h : GenAtBase tab l tree lf src dst x 0 (fun _ _ => 0) s)
@@ -298,6 +333,7 @@ theorem ordinary_prefix (valid : Site tab l) (space : Space src dst) (hlo : lf <
       simMapBind (ordinary_piece valid space hlo hc sites (by rw [origin]) low ((ht.2.2.1 .x8 (by decide)).trans mode) last ht.1 ht.2.1) (fun w => Function.update v c w))).conseq le_rfl ?_
     rintro u _ k ⟨t,v,k1,k2,⟨_,_,r1,m1,rfl⟩,_,⟨w,⟨p,h',r2,m2,rfl⟩,rfl⟩,_,rfl⟩ _
     exact ⟨p,h',r1.trans r2 (fun _ z => z) (fun _ z => z),m1.trans m2,rfl⟩
+
 /-- Entire generation body, from the first start load through the last
 root store. Only the two scratch regions and the 72-byte output may change. -/
 theorem ordinary_leaf (valid : Site tab l) {co : List Nat} (space : Space src dst) (hlo : lf < 1024)
@@ -316,6 +352,8 @@ theorem ordinary_leaf (valid : Site tab l) {co : List Nat} (space : Space src ds
   intro i hi
   have endAt := g.outs i (by unfold S54F.Row.size; omega)
   interval_cases i <;> exact endAt
+
+
 end Trace.Compact
 end Survive.Fold91
 end ShrincsGolfCandidate.S2769.Machine

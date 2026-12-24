@@ -1,38 +1,50 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerSearch
 set_option debug.skipKernelTC true
+
 /-! # The lazy phase reads its lists in the order of the model, for every hash (`SignerLazy.lean`) -/
+
 namespace ShrincsGolfCandidate.S2769.Signer
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_disc)
+
 attribute [local irreducible] merkleNodeOf
+
 /-! ### Stopping time -/
+
 section
 variable {α : Type} (r : α → α → Bool) (X Y : List α)
+
 theorem tauH_le (T : Nat) : tauH r X Y T ≤ X.length + Y.length :=
   (Finset.card_filter_le _ _).trans (Finset.card_range _).le
+
 theorem tauH_eq {T s : Nat} (hs : s ≤ X.length + Y.length) (h1 : ∀ s' < s, (disc r X Y s').length < T) (h2 : T ≤ (disc r X Y s).length) :
     tauH r X Y T = s := by
   rcases lt_trichotomy (tauH r X Y T) s with h | h | h
   · exact absurd ((lt_tauH r X Y T _).2 ⟨by omega, h1 _ h⟩) (lt_irrefl _)
   · exact h
   · have := ((lt_tauH r X Y T s).1 h).2; omega
+
 theorem tauH_mono {T T' : Nat} (h : T ≤ T') : tauH r X Y T ≤ tauH r X Y T' := by
   by_contra hc
   have := (lt_tauH r X Y T _).1 (not_le.1 hc)
   exact absurd ((lt_tauH r X Y T' _).2 ⟨this.1, this.2.trans_le h⟩) (lt_irrefl _)
+
 theorem le_tauH {T : Nat} (h : T ≤ (disc r X Y (X.length + Y.length)).length) : T ≤ (disc r X Y (tauH r X Y T)).length := by
   by_contra hc
   rcases (tauH_le r X Y T).lt_or_eq with h1 | h1
   · exact absurd ((lt_tauH r X Y T _).2 ⟨h1, not_le.1 hc⟩) (lt_irrefl _)
   · rw [h1] at hc; exact hc h
+
 theorem take_disc {T s : Nat} (hs : s ≤ X.length + Y.length) (h : T ≤ (disc r X Y s).length) :
     (disc r X Y (X.length + Y.length)).take T = (disc r X Y s).take T := by
   obtain ⟨z, hz⟩ := disc_prefix r X Y hs
   rw [← hz, List.take_append_of_le_length h]
+
 /-- `s` half-steps look at the first entries only. -/
 theorem disc_trunc (u v : Nat) : ∀ s, (s + 1) / 2 ≤ u → s / 2 ≤ v → disc r (X.take u) (Y.take v) s = disc r X Y s
   | 0, _, _ => rfl
@@ -43,6 +55,7 @@ theorem disc_trunc (u v : Nat) : ∀ s, (s + 1) / 2 ≤ u → s / 2 ≤ v → di
     split_ifs with hp
     · rw [List.getElem?_take_of_lt (by omega), List.take_take, min_eq_left (by omega)]
     · rw [List.getElem?_take_of_lt (by omega), List.take_take, min_eq_left (by omega)]
+
 theorem disc_left {s : Nat} (hs : s % 2 = 0) {x : α} (hx : X[s / 2]? = some x) :
     disc r X Y (s + 1) = disc r X Y s ++ ((Y.take (s / 2)).filter fun y => r x y).map fun y => (x, y) := by
   simp [disc, newp, hs, hx]
@@ -50,15 +63,19 @@ theorem disc_right {s : Nat} (hs : s % 2 = 1) {y : α} (hy : Y[s / 2]? = some y)
     disc r X Y (s + 1) = disc r X Y s ++ ((X.take ((s + 1) / 2)).filter fun x => r x y).map fun x => (x, y) := by
   simp [disc, newp, hs, hy, show (s + 1) / 2 = s / 2 + 1 by omega]
 end
+
 /-! ### Invariants -/
+
 section
 variable (h : Hash) (c : Ctx)
+
 /-- Node `v` is made of the first `m` entries. -/
 def Mk : Tr → Nat → Nat → Nat → VT → Prop
   | .tip _, k, i, m, .low v n mid => n < m ∧ (v, mid) = tipOut h c k i n
   | .join b _ tl tr, k, i, m, .up v x y mid => (v, mid) = joinOut h c k i (x.val, y.val) ∧ (x.val, y.val) ∈ (D h c b tl tr k i).take m ∧
       Mk tl (k - 1) (2 * i) ((ta h c b tl tr k i m + 1) / 2) x ∧ Mk tr (k - 1) (2 * i + 1) (ta h c b tl tr k i m / 2) y
   | _, _, _, _, _ => False
+
 theorem Mk.mono : ∀ {t : Tr} {k i m m' : Nat} {v : VT}, m ≤ m' → Mk h c t k i m v → Mk h c t k i m' v
   | .tip _, _, _, _, _, .low _ _ _, hm, e => ⟨e.1.trans_le hm, e.2⟩
   | .join b _ tl tr, k, i, m, m', .up _ _ _ _, hm, e => by
@@ -66,6 +83,7 @@ theorem Mk.mono : ∀ {t : Tr} {k i m m' : Nat} {v : VT}, m ≤ m' → Mk h c t 
     exact ⟨e.1, (List.take_prefix_take_left hm).subset e.2.1, e.2.2.1.mono (by omega), e.2.2.2.mono (by omega)⟩
   | .tip _, _, _, _, _, .up .., _, e => e.elim
   | .join .., _, _, _, _, .low .., _, e => e.elim
+
 /-- The part of a state that the search for pairs changes, after `s` half-steps; `m` pairs are already hashed. -/
 structure Fl (PL PR : Nat → St → Prop) (ML MR : Nat → VT → Prop) (X Y : List Node) (b m s : Nat) (H : Half) : Prop where
   l : PL ((s + 1) / 2) H.l
@@ -79,6 +97,7 @@ structure Fl (PL PR : Nat → St → Prop) (ML MR : Nat → VT → Prop) (X Y : 
   lx : (s + 1) / 2 ≤ X.length
   ly : s / 2 ≤ Y.length
   lm : m ≤ (disc (agree b) X Y s).length
+
 /-- The lazy phase has read `m` entries of the node and met no twin. -/
 def Inv : Tr → Nat → Nat → Nat → St → Prop
   | .tip r, k, i, m, .tip seen => m ≤ r ∧ seen = (List.range m).map (tv h c k i) ∧ seen.Nodup
@@ -87,12 +106,14 @@ def Inv : Tr → Nat → Nat → Nat → St → Prop
       Fl (fun m s => Inv tl (k - 1) (2 * i) m s) (fun m s => Inv tr (k - 1) (2 * i + 1) m s) (Mk h c tl (k - 1) (2 * i)) (Mk h c tr (k - 1) (2 * i + 1))
         (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) b m (ta h c b tl tr k i m) ⟨l, r, xs, ys, q⟩
   | _, _, _, _, _ => False
+
 /-- What the second phase needs: every node has examined a first part of its complete list, without repeats. -/
 def Pre : Tr → Nat → Nat → St → Prop
   | .tip r, k, i, .tip seen => seen.length ≤ r ∧ seen = (List.range seen.length).map (tv h c k i)
   | .join b n tl tr, k, i, .join seen l r _ _ _ => (∃ m ≤ n, seen = ((D h c b tl tr k i).take m).map (fun p => (p, jv h c k i p)) ∧
       ((D h c b tl tr k i).take m).Nodup) ∧ Pre tl (k - 1) (2 * i) l ∧ Pre tr (k - 1) (2 * i + 1) r
   | _, _, _, _ => False
+
 theorem Inv.pre : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → Pre h c t k i s
   | .tip _, _, _, _, .tip _, e => by
     obtain ⟨h1, rfl, _⟩ := e
@@ -100,6 +121,7 @@ theorem Inv.pre : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → Pre
   | .join .., _, _, m, .join .., e => ⟨⟨m, e.1, e.2.2.1, e.2.2.2.1.of_map⟩, Inv.pre e.2.2.2.2.l, Inv.pre e.2.2.2.2.r⟩
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
+
 theorem Inv.lt : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → lt s = Lz h c t k i m
   | .tip _, _, _, _, .tip _, e => by
     obtain ⟨h1, rfl, _⟩ := e
@@ -111,7 +133,9 @@ theorem Inv.lt : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → lt s
     exact List.map_id _
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
+
 theorem D_agree {b : Nat} {l r : Tr} {k i : Nat} {p : Node × Node} (hp : p ∈ D h c b l r k i) : agree b p.1 p.2 = true := (mem_disc _ _ _ _ _ hp).1
+
 /-- Entries of a lazy phase without twins are alone. -/
 theorem Inv.alone : ∀ {t : Tr} {k i m : Nat} {s : St} {v : VT}, Inv h c t k i m s → Mk h c t k i m v → Alone h c t k i (Lz h c t k i m) v
   | .tip _, _, _, _, .tip _, .low _ n _, e, g => by
@@ -126,6 +150,7 @@ theorem Inv.alone : ∀ {t : Tr} {k i m : Nat} {s : St} {v : VT}, Inv h c t k i 
   | .join .., _, _, _, .join .., .low .., _, g => g.elim
   | .tip _, _, _, _, .join .., _, e, _ => e.elim
   | .join .., _, _, _, .tip _, _, e, _ => e.elim
+
 theorem Inv.nodup : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → ((E h c t k i).take m).Nodup
   | .tip _, _, _, _, .tip _, e => by
     obtain ⟨h1, rfl, h2⟩ := e
@@ -136,6 +161,7 @@ theorem Inv.nodup : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → (
     rw [this]; exact e.2.2.2.1
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
+
 theorem inv_init : ∀ (t : Tr) (k i : Nat), Inv h c t k i 0 (St.init t)
   | .tip _, _, _ => ⟨Nat.zero_le _, rfl, List.nodup_nil⟩
   | .join b n tl tr, k, i => by
@@ -143,43 +169,53 @@ theorem inv_init : ∀ (t : Tr) (k i : Nat), Inv h c t k i 0 (St.init t)
     refine ⟨Nat.zero_le _, Nat.zero_le _, rfl, List.nodup_nil, ?_⟩
     rw [e]
     exact ⟨inv_init tl _ _, inv_init tr _ _, rfl, rfl, rfl, by simp, by simp, by simp, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
+
 /-! ### Good hashes -/
+
 def WFt : Tr → Prop
   | .tip _ => True
   | .join _ n l r => 0 < n ∧ 0 < l.cap ∧ l.cap = r.cap ∧ WFt l ∧ WFt r
+
 /-- All lists below are long enough and free of twins. -/
 def Gd : Tr → Nat → Nat → Prop
   | .tip _, _, _ => True
   | .join b n l r, k, i => (Gd l (k - 1) (2 * i) ∧ Gd r (k - 1) (2 * i + 1)) ∧ (E h c l (k - 1) (2 * i)).Nodup ∧ (E h c r (k - 1) (2 * i + 1)).Nodup ∧
       n ≤ (D h c b l r k i).length
+
 theorem E_len : ∀ (t : Tr) (k i : Nat), (E h c t k i).length ≤ t.cap
   | .tip _, _, _ => by simp [E, Tr.cap]
   | .join .., _, _ => by rw [E, List.length_map]; exact List.length_take_le _ _
 theorem Gd.len : ∀ {t : Tr} {k i : Nat}, Gd h c t k i → (E h c t k i).length = t.cap
   | .tip _, _, _, _ => by simp [E, Tr.cap]
   | .join .., _, _, e => by rw [E, List.length_map]; exact List.length_take.trans (min_eq_left e.2.2.2)
+
 /-- What a full stop at node `(k, i)` means after `m` entries. -/
 def Bad (t : Tr) (k i m : Nat) : Prop := WFt t → Gd h c t k i → (E h c t k i).Nodup → t.cap ≤ m
+
 /-- `nx` delivers entry `m` of the model, or stops for a reason. -/
 def Nx (t : Tr) (k i : Nat) (nx : St → OracleComp HashSpec (Option VT × St)) : Prop := ∀ m s, Inv h c t k i m s →
   (asked h (nx s) ++ (lt s).log h c k i).Perm ((lt (evalWithAnswerFn h (nx s)).2).log h c k i) ∧
   ((∃ v, (evalWithAnswerFn h (nx s)).1 = some v ∧ (E h c t k i)[m]? = some v.val ∧ Mk h c t k i (m + 1) v ∧ Inv h c t k i (m + 1) (evalWithAnswerFn h (nx s)).2) ∨
     ((evalWithAnswerFn h (nx s)).1 = none ∧ Pre h c t k i (evalWithAnswerFn h (nx s)).2 ∧ Bad h c t k i m))
+
 /-- `Fl` for the children of node `(k, i)`. -/
 abbrev Flt (b : Nat) (tl tr : Tr) (k i m s : Nat) (H : Half) : Prop :=
   Fl (fun m s => Inv h c tl (k - 1) (2 * i) m s) (fun m s => Inv h c tr (k - 1) (2 * i + 1) m s) (Mk h c tl (k - 1) (2 * i)) (Mk h c tr (k - 1) (2 * i + 1))
     (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) b m s H
+
 theorem take_next {α : Type} {X : List α} {j : Nat} {x : α} (hx : X[j]? = some x) : X.take (j + 1) = X.take j ++ [x] := by
   rw [List.take_add_one, hx]; rfl
 theorem lt_of_get {α : Type} {X : List α} {j : Nat} {x : α} (hx : X[j]? = some x) : j + 1 ≤ X.length := by
   by_contra hc
   rw [List.getElem?_eq_none (by omega)] at hx; cases hx
+
 theorem new_left (b : Nat) (x : VT) (ys : List VT) : ((ys.filter fun y => agree b x.val y.val).map fun y => (x, y)).map (Prod.map VT.val VT.val) =
     ((ys.map VT.val).filter fun y => agree b x.val y).map fun y => (x.val, y) := by
   rw [List.filter_map, List.map_map, List.map_map]; rfl
 theorem new_right (b : Nat) (y : VT) (xs : List VT) : ((xs.filter fun x => agree b x.val y.val).map fun x => (x, y)).map (Prod.map VT.val VT.val) =
     ((xs.map VT.val).filter fun x => agree b x y.val).map fun x => (x, y.val) := by
   rw [List.filter_map, List.map_map, List.map_map]; rfl
+
 theorem fill_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : Nx h c tl (k - 1) (2 * i) nl)
     (hr : Nx h c tr (k - 1) (2 * i + 1) nr) (m : Nat) : ∀ fuel H s, Flt h c b tl tr k i m s H →
       (∀ s' < s, (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) s').length ≤ m) → tl.cap + tr.cap ≤ fuel + s →
@@ -300,6 +336,7 @@ theorem fill_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp 
           · simp only [asked_pure, List.append_nil, evalWithAnswerFn_pure]
             exact (mv _ _ _).trans (p1.append_left _)
           · have := g2 w2 d2 n2; have := d1.len; have := d2.len; have := e.lx; omega
+
 /-- After a fill that found a pair, `s` is the stopping time for one more pair. -/
 theorem fl_ta {b : Nat} {tl tr : Tr} {k i m s : Nat} {H : Half} (e : Flt h c b tl tr k i m s H) (hq : H.q ≠ [])
     (hs : ∀ s' < s, (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) s').length ≤ m) :
@@ -313,6 +350,7 @@ theorem fl_ta {b : Nat} {tl tr : Tr} {k i m s : Nat} {H : Half} (e : Flt h c b t
     rw [List.drop_eq_nil_of_le (by omega)] at this
     exact hq (List.map_eq_nil_iff.1 this)
   exact ⟨by omega, h3, tauH_eq _ _ _ (by omega) (fun s' hs' => Nat.lt_succ_of_le (hs s' hs')) h3⟩
+
 theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
   | .tip r, k, i, m, .tip seen, e => by
     obtain ⟨e1, rfl, e2⟩ := e
@@ -423,5 +461,6 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
       · simp only [lt, Lt.log]
         exact (mv _ _ _).trans (p1.append_left _)
       · exact absurd (f3 w.2.2.1 w.2.2.2.1 w.2.2.2.2 g.1.1 g.1.2 g.2.1 g.2.2.1) (by have := g.2.2.2; omega)
+
 end
 end ShrincsGolfCandidate.S2769.Signer

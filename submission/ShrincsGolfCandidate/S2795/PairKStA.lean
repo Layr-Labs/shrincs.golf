@@ -58,6 +58,7 @@ def stP (q : ℕ) (K : List (ℕ × T2)) (b P : P512K.T3) : Bool := fLL (rb q b)
 def stU (q : ℕ) (S : St) (J b D D8 : P512K.T3) (U : List P512K.T3) : Bool := fN (eDq S) fun eD => fN S.eV fun eV => fLL (rb q b) fun X => al (fun a => al (fun a' => al (fun c => ev (get [] (get [] D a) (a' +. c)) fun p => ev (get [] (get [] D a') (a +. c)) fun r => ev (get [] (get [] D8 a) (a' +. c)) fun p' => ev (get [] (get [] D8 a') (a +. c)) fun r' =>
   ev (get [] (get [] (get [] U a) a') c) fun u => fN (get 0 (get [] (get [] J a) a') c) fun jr => al (fun H => Nat.ble (dt 144 (a +. a' +. c) jr (get 0 (get [] X (a +. a' +. c)) H) +. hm (get 0 p 0) (get 0 r 0) (get 0 p H) (get 0 r H) eD eV +. hm (get 0 p' 0) (get 0 r' 0) (get 0 p' H) (get 0 r' H) eD eV) (get 0 u H) &.
     Nat.ble (get 0 u (Nat.succ H) *. 1024) (1229 *. get 0 u H)) (List.range (Nat.succ (q -. a -. a' -. c)))) (List.range (Nat.succ (q -. a -. a')))) (List.range (Nat.succ (mn (q -. a) 8)))) (List.range (Nat.succ (mn q 8)))
+
 /-! ### Literals -/
 /- The same tables as `fam`, `bT`, `rzY`, in code that compiles well. Nothing is proved about them: the checks read only the literals. -/
 def famT (q : ℕ) (K1 : P512K.T3) (f : FamL) : P512K.T3 :=

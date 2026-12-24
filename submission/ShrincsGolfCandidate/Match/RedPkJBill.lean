@@ -6,7 +6,9 @@ import ShrincsGolfCandidate.Match.J7Sec
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.HalfHit
 set_option debug.skipKernelTC true
+
 /-! Uniform coins and stopped execution for both budget ranges. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Realization
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -17,22 +19,27 @@ open Bgs4.Ext2899.R97 (ev_congr_S)
 open S2795.Transfer
 open scoped ENNReal
 noncomputable section
+
 /-- Uniform probability on an arbitrary finite nonempty type. -/
 def draw (Ω : Type) [Finite Ω] [Nonempty Ω] : ProbComp Ω :=
   @uniformSample _ (S2795.Red.finSampler Ω)
+
 theorem sample (Ω : Type) [SampleableType Ω] (F : Ω → ℝ≥0∞) :
     expectedValue (draw Ω) F = expectedValue ($ᵗ Ω) F :=
   @ev_equiv Ω Ω (S2795.Red.finSampler Ω) _ (Equiv.refl _) F
+
 theorem reindex {Ω Γ : Type} [Finite Ω] [Nonempty Ω] [Finite Γ] [Nonempty Γ]
     (e : Ω ≃ Γ) (F : Γ → ℝ≥0∞) :
     expectedValue (draw Ω) (fun x => F (e x)) = expectedValue (draw Γ) F :=
   @ev_equiv Ω Γ (S2795.Red.finSampler Ω) (S2795.Red.finSampler Γ) e F
+
 theorem product {Ω Γ : Type} [Finite Ω] [Nonempty Ω] [Finite Γ] [Nonempty Γ]
     (F : Ω × Γ → ℝ≥0∞) :
     expectedValue (draw (Ω × Γ)) F =
       expectedValue (draw Ω) fun x => expectedValue (draw Γ) fun y => F (x,y) :=
   @ev_prod Ω Γ (S2795.Red.finSampler Ω) (S2795.Red.finSampler Γ)
     (S2795.Red.finSampler _) F
+
 theorem coordinate {I : Type} [Finite I] [Nonempty I] {Ω : I → Type}
     [∀ i, Finite (Ω i)] [∀ i, Nonempty (Ω i)] (i : I) (F : Ω i → ℝ≥0∞) :
     expectedValue (draw (∀ j, Ω j)) (fun x => F (x i)) = expectedValue (draw (Ω i)) F := by
@@ -40,6 +47,7 @@ theorem coordinate {I : Type} [Finite I] [Nonempty I] {Ω : I → Type}
   refine (reindex (Equiv.piSplitAt i Ω) (fun x => F x.1)).trans ?_
   rw [product]
   congr 1; funext x; dsimp only; rw [expectedValue_const (by simp)]
+
 theorem die (n : ℕ) (F : Fin (n+1) → ℝ≥0∞) :
     expectedValue (liftM (OracleSpec.query (spec := unifSpec) n) : ProbComp (Fin (n+1))) F =
       expectedValue (draw (Fin (n+1))) F := by
@@ -48,6 +56,7 @@ theorem die (n : ℕ) (F : Fin (n+1) → ℝ≥0∞) :
   have h := probOutput_query (spec := unifSpec) n i
   rw [probOutput_uniformSample]
   exact congrArg (· * F i) h
+
 structure Source {α : Type} (p : ProbComp α) where
   Ω : Type
   [fin : Finite Ω]
@@ -55,6 +64,7 @@ structure Source {α : Type} (p : ProbComp α) where
   read : Ω → α
   law : ∀ F, expectedValue p F = expectedValue (draw Ω) fun x => F (read x)
 attribute [instance] Source.fin Source.ne
+
 /-- Separate random draws for all continuations, retaining only the
 continuation indexed by the first die. No bound on denominators is needed. -/
 theorem source {α : Type} (p : ProbComp α) : Nonempty (Source p) := by
@@ -69,23 +79,29 @@ theorem source {α : Type} (p : ProbComp α) : Nonempty (Source p) := by
     congr 1
     funext i
     exact ((s i).law F).trans (coordinate (Ω := fun j => (s j).Ω) i (fun x => F ((s i).read x))).symm
+
 structure Inputs where
   w : Plant
   pm : MsgTab
   raw : CtrTab
   H : Hash
   tp : Tape
+
 def Inputs.run (x : Inputs) {α : Type} (p : OracleComp PkJ.FSpec α) :=
   PkJ.runV x.w x.pm x.raw x.H x.tp p
+
 def out (adv : Adversary Sizes69) (Q : ℕ) (x : Inputs) : Result :=
   (x.w,x.raw,x.run (PkJ.prog adv x.w) 0 Q LIFETIME ⟨[],[],[]⟩)
+
 structure Bounds (adv : Adversary Sizes69) (Q : ℕ) where
   D : Finset Query
   K : ℕ
   hd : ∀ w pm raw, footprint (detGame w pm raw Q adv) ⊆ D
   hk : ∀ w, PkJ.cb (PkJ.prog adv w) ≤ K
   tape : Source (TS K)
+
 variable {adv : Adversary Sizes69} {Q : ℕ}
+
 theorem bounds (adv : Adversary Sizes69) (Q : ℕ) : Nonempty (Bounds adv Q) := by
   classical
   let : Fintype Plant := Fintype.ofFinite _
@@ -94,14 +110,19 @@ theorem bounds (adv : Adversary Sizes69) (Q : ℕ) : Nonempty (Bounds adv Q) := 
   let c (w : Plant) := PkJ.cb (PkJ.prog adv w)
   exact ⟨⟨D,Finset.univ.sup c,fun w pm raw => h (w,pm,raw),
     fun w => Finset.le_sup (f := c) (Finset.mem_univ w),Classical.choice (source _)⟩⟩
+
 variable (b : Bounds adv Q)
+
 abbrev Base := Plant × MsgTab × CtrTab × (b.D → Raw) × b.tape.Ω
+
 def input (x : Base b) : Inputs :=
   ⟨x.1,x.2.1,x.2.2.1,extend b.D ∅ x.2.2.2.1,b.tape.read x.2.2.2.2⟩
+
 theorem fixed_game (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash) :
     𝒮[simulateQ (fixed H) (detGame w pm raw Q adv)] =
       𝒮[TS b.K >>= fun tp => pure ((out adv Q ⟨w,pm,raw,H,tp⟩).2.2)] := by
   exact PkJ.det_law w pm raw Q adv H (b.hk w)
+
 theorem game (w : Plant) (pm : MsgTab) (raw : CtrTab) (F : Result → ℝ≥0∞) :
     (expectedValue ((simulateQ shared (detGame w pm raw Q adv)).run' ∅) fun st => F (w,raw,st)) =
       expectedValue (draw ((b.D → Raw) × b.tape.Ω)) fun x =>
@@ -114,6 +135,7 @@ theorem game (w : Plant) (pm : MsgTab) (raw : CtrTab) (F : Result → ℝ≥0∞
   rw [ev_congr_S (fixed_game b w pm raw _),expectedValue_bind,b.tape.law]
   simp only [expectedValue_pure]
   rfl
+
 theorem base_law (F : Result → ℝ≥0∞) :
     expectedValue (detExp Q adv) F =
       expectedValue (draw (Base b)) fun x => F (out adv Q (input b x)) := by
@@ -126,9 +148,11 @@ theorem base_law (F : Result → ℝ≥0∞) :
   rw [product,sample]
   congr 1; funext raw
   exact game b w pm raw F
+
 /-! Count external calls, including open calls and repeats. The number of
 recorded checks need not agree in two worlds with the same responses. -/
 abbrev Tick := Option Query × DetSt
+
 def log (x : Inputs) {α : Type} : OracleComp PkJ.FSpec α → ℕ → ℕ → ℕ → DetSt → List Tick :=
   OracleComp.construct (fun _ _ _ _ _ => []) fun q _ next i n l st =>
     match q, next with
@@ -143,16 +167,21 @@ def log (x : Inputs) {α : Type} : OracleComp PkJ.FSpec α → ℕ → ℕ → �
         let y := PkJ.signV x.w x.pm x.raw x.H st m
         (none,y.2) :: next y.1 i n l y.2
       | _,_ => []
+
 def Earlier (st : DetSt) (ch : Check) (r : List Check) :=
   st.sd ⊆ ch.1 ∧ st.checks ⊆ r
+
 def Located (st : DetSt) (xs : List Tick) (n : ℕ) (ch : Check) (r : List Check) :=
   Earlier st ch r ∧ ∃ i < n, (xs[i]?.bind Prod.fst) = some ch.2.2.1 ∧
     ∀ j < i, ∀ t, xs[j]? = some t → Earlier t.2 ch r
+
 def Find (st : DetSt) (xs : List Tick) (n : ℕ) (fin : DetSt) :=
   ∀ l ch r, fin.checks = l ++ ch :: r →
     (∃ h, st.checks = h ++ ch :: r) ∨ Located st xs n ch r
+
 theorem done (st : DetSt) (n : ℕ) : Find st [] n st :=
   fun l _ _ h => .inl ⟨l,h⟩
+
 theorem step {st st' fin : DetSt} {xs : List Tick} {n : ℕ} (q : Option Query)
     (hs : st.sd ⊆ st'.sd)
     (hc : st'.checks = st.checks ∨
@@ -179,6 +208,7 @@ theorem step {st st' fin : DetSt} {xs : List Tick} {n : ℕ} (q : Option Query)
       subst t
       exact ⟨hs',hr⟩
     · exact hj j (Nat.lt_of_succ_lt_succ hj') t ht
+
 theorem step_call (x : Inputs) (q : Query) (st : DetSt)
     {fin : DetSt} {xs : List Tick} {n : ℕ}
     (h : Find (J3.callT openAns x.w x.raw x.H st q).2 xs n fin) :
@@ -194,6 +224,7 @@ theorem step_call (x : Inputs) (q : Query) (st : DetSt)
       · first | exact List.Subset.refl _ | exact .inl rfl
       · split
         all_goals first | exact List.Subset.refl _ | exact .inl rfl | exact .inr ⟨_,rfl,rfl,rfl⟩
+
 theorem step_sign (x : Inputs) (m : Message) (st : DetSt)
     {fin : DetSt} {xs : List Tick} {n : ℕ}
     (h : Find (PkJ.signV x.w x.pm x.raw x.H st m).2 xs n fin) :
@@ -204,6 +235,7 @@ theorem step_sign (x : Inputs) (m : Message) (st : DetSt)
   rcases o with _|⟨r,g⟩
   · exact List.Subset.refl _
   · exact fun _ h => J8.Shared.addSig_sd _ _ _ h
+
 theorem find (x : Inputs) {α : Type} (p : OracleComp PkJ.FSpec α) :
     ∀ i n l st, Find st (log x p i n l st) n (x.run p i n l st) := by
   induction p using OracleComp.inductionOn with
@@ -221,18 +253,24 @@ theorem find (x : Inputs) {α : Type} (p : OracleComp PkJ.FSpec α) :
         cases l with
         | zero => exact done _ _
         | succ l => exact step_sign x m st (ih _ i n l _)
+
 def history (adv : Adversary Sizes69) (Q : ℕ) (x : Inputs) :=
   log x (PkJ.prog adv x.w) 0 Q LIFETIME ⟨[],[],[]⟩
+
 def Safe (w : Plant) (ch : Check) (st : DetSt) :=
   st.sd ⊆ ch.1 ∧ ¬ J8.guessChecks w st.checks
+
 def Before (w : Plant) (ch : Check) (xs : List Tick) (n : ℕ) :=
   ∀ j < n, ∀ t, xs[j]? = some t → Safe w ch t.2
+
 variable {Ω : Type}
+
 def trace (adv : Adversary Sizes69) (Q : ℕ) (φ : Ω → Inputs) : Trace Ω where
   out x := out adv Q (φ x)
   query x i := (history adv Q (φ x))[i]?.bind Prod.fst
   marked x i ch := J8.Extra.first (fun _ z => ch = z) (out adv Q (φ x)) →
     Before (φ x).w ch (history adv Q (φ x)) i
+
 theorem paid (adv : Adversary Sizes69) (Q : ℕ) (φ : Ω → Inputs) :
     (trace adv Q φ).Paid Q := by
   intro x ch h
@@ -253,6 +291,7 @@ theorem paid (adv : Adversary Sizes69) (Q : ℕ) (φ : Ω → Inputs) :
   intro hf j hj t ht
   obtain ⟨hs,hm⟩ := hb j hj t ht
   exact ⟨hs,fun ⟨c,hc,hg⟩ => hn hf ⟨c,hm hc,hg⟩⟩
+
 theorem before {φ : Ω → Inputs} {x : Ω} {i : ℕ} {ch : Check}
     (h : (trace adv Q φ).Until Q x i ch) :
     Before (φ x).w ch (history adv Q (φ x)) i := by
@@ -260,7 +299,9 @@ theorem before {φ : Ω → Inputs} {x : Ω} {i : ℕ} {ch : Check}
   exact fun j hj => hm hf j (hj.trans_le hi)
 set_option synthInstance.maxSize 4096
 set_option synthInstance.maxHeartbeats 100000
+
 def pool (e : Equiv.Perm (Pool (Base b))) (w : Pool (Base b)) := input b (e w).1
+
 theorem law (e : Equiv.Perm (Pool (Base b))) [Fintype (Base b)]
     (h : ∃ _ : Pool (Base b), True) (F : Result → ℝ≥0∞) :
     expectedValue (detExp Q adv) F =
@@ -272,18 +313,25 @@ theorem law (e : Equiv.Perm (Pool (Base b))) [Fintype (Base b)]
   congr 1; funext w
   dsimp only
   rw [expectedValue_const (by simp)]
+
 def Stopped (x : Inputs) (ch : Check) (bad : Query → Prop) (xs : List Tick) (n : ℕ) :=
   ∀ j < n, ∀ t, xs[j]? = some t → Safe x.w ch t.2 ∧ ∀ q, t.1 = some q → ¬ bad q
+
 variable {x y : Inputs} {a c : Check} {u v : Query → Prop}
+
 theorem Stopped.tail {t : Tick} {xs : List Tick} {n : ℕ}
     (h : Stopped x a u (t::xs) (n+1)) : Stopped x a u xs n :=
   fun i hi s hs => h (i+1) (Nat.succ_lt_succ hi) s hs
+
 theorem Stopped.head {t : Tick} {xs : List Tick} {n : ℕ}
     (h : Stopped x a u (t::xs) (n+1)) :
     Safe x.w a t.2 ∧ ∀ q, t.1 = some q → ¬ u q := h 0 (Nat.zero_lt_succ _) t rfl
+
 def Inputs.ask (x : Inputs) := J3.callT openAns x.w x.raw x.H
 def Inputs.sign (x : Inputs) := PkJ.signV x.w x.pm x.raw x.H
+
 def Kept (s : DetSt) := ∃ n, J4.Kept n s
+
 /-- Only responses and the sequence of signatures synchronize.
 In particular, an evaluated loser can be answered from the search in one
 world and from the detached hash in the other. -/
@@ -296,6 +344,7 @@ structure Concord (x y : Inputs) (a c : Check) (u v : Query → Prop) : Prop whe
   signer : ∀ (s t : DetSt) m, s.sigs = t.sigs → Safe x.w a s → Safe y.w c t →
     Safe x.w a (x.sign s m).2 → Safe y.w c (y.sign t m).2 →
     (x.sign s m).1 = (y.sign t m).1 ∧ (x.sign s m).2.sigs = (y.sign t m).2.sigs
+
 theorem sigs_ask (x : Inputs) (s : DetSt) (q : Query) : (x.ask s q).2.sigs = s.sigs := by
   unfold Inputs.ask J3.callT
   split
@@ -304,17 +353,22 @@ theorem sigs_ask (x : Inputs) (s : DetSt) (q : Query) : (x.ask s q).2.sigs = s.s
     split
     · rfl
     · split <;> rfl
+
 def probe (xs : List Tick) (i : ℕ) := xs[i]?.bind Prod.fst
+
 theorem Kept.ask {s : DetSt} (hs : Kept s) (x : Inputs) (q : Query) :
     Kept (x.ask s q).2 := by
   obtain ⟨n,h⟩ := hs
   exact ⟨n+1,h.call openAns x.w x.raw x.H q⟩
+
 set_option maxRecDepth 4096 in
 theorem Kept.sign {s : DetSt} (hs : Kept s) (x : Inputs) (m : Message) :
     Kept (x.sign s m).2 := by
   obtain ⟨n,h⟩ := hs
   exact ⟨n,h.sign x.w x.raw m _⟩
+
 theorem Kept.nil : Kept ⟨[],[],[]⟩ := ⟨0,le_rfl,by simp⟩
+
 set_option maxRecDepth 4096 in
 theorem sync (h : Concord x y a c u v) {α : Type} (p : OracleComp PkJ.FSpec α) :
     ∀ i n l (s t : DetSt) j, s.sigs = t.sigs → Kept s → Kept t → Safe x.w a s → Safe y.w c t →
@@ -358,6 +412,7 @@ theorem sync (h : Concord x y a c u v) {α : Type} (p : OracleComp PkJ.FSpec α)
             change probe (log x (k (x.sign s m).1) i n l (x.sign s m).2) j = _
             rw [hr] at hxt ⊢
             exact ih _ i n l _ _ j hd (ks.sign x m) (kt.sign y m) hx.head.1 hy.head.1 hxt hy.tail
+
 theorem equal (h : Concord x y a c u v) {j : ℕ}
     (hx : Stopped x a u (history adv Q x) j)
     (hy : Stopped y c v (history adv Q y) j) :
@@ -367,13 +422,17 @@ theorem equal (h : Concord x y a c u v) {j : ℕ}
   rw [he] at hx ⊢
   exact sync h _ 0 Q LIFETIME ⟨[],[],[]⟩ ⟨[],[],[]⟩ j rfl Kept.nil Kept.nil
     ⟨List.nil_subset _,by simp [J8.guessChecks]⟩ ⟨List.nil_subset _,by simp [J8.guessChecks]⟩ hx hy
+
 section
 variable {B T I K : Type} (e : Ω ≃ B × WorldAt T I) (l r : Side T I K)
   (wire : Pair → Query) (privateAt : Check → Prop) (φ : Ω → Inputs)
+
 def hit (w : Ω) (q : Query) := ∃ ab, q = wire ab ∧ ProductAt l r (e w).2.2 ab
+
 def test (adv : Adversary Sizes69) (Q : ℕ) (w : Ω) (i : ℕ) (ab : Pair) :=
   (trace adv Q φ).query w i = some (wire ab) ∧
     ∃ ch, (trace adv Q φ).Until Q w i ch ∧ privateAt ch
+
 theorem stop {w : Ω} {n : ℕ} {ab : Pair}
     (h : FirstCross e l r (test wire privateAt φ adv Q) w n ab) :
     ∃ ch, privateAt ch ∧ Stopped (φ w) ch (hit e l r wire w) (history adv Q (φ w)) n := by
@@ -385,9 +444,11 @@ theorem stop {w : Ω} {n : ℕ} {ab : Pair}
     rw [ht]; exact hq
   · obtain ⟨k,hk,hkn,hmark,hf⟩ := hu
     exact ⟨k,hk,le_trans hj.le hkn,hmark,hf⟩
+
 def Consistent := ∀ w z, view e l r w = view e l r z →
   ∀ a c, privateAt a → privateAt c →
     Concord (φ w) (φ z) a c (hit e l r wire w) (hit e l r wire z)
+
 theorem determines (adv : Adversary Sizes69) (Q : ℕ) (hw : Function.Injective wire)
     (hs : Consistent e l r wire privateAt φ) :
     Determines e l r (test wire privateAt φ adv Q) := by
@@ -397,9 +458,11 @@ theorem determines (adv : Adversary Sizes69) (Q : ℕ) (hw : Function.Injective 
   have heq := equal (hs w z he a c pa pc) sa sc
   exact hw (Option.some.inj (ha.1.1.1.symm.trans (heq.trans hc.1.1.1)))
 end
+
 open S2795.Wire (wireBgsNode wireCircuit_inj bgsWord1_lt)
 def address (j : OwnerSlot) (d i : ℕ) (ab : Pair) :=
   wireBgsNode j.1.val 0 j.2.val d i ab.1 ab.2
+
 theorem inj (j : OwnerSlot) (d i : ℕ) (hd : d < 3) (hi : i < 4) :
     Function.Injective (address j d i) := by
   intro a c h
@@ -409,22 +472,28 @@ theorem inj (j : OwnerSlot) (d i : ℕ) (hd : d < 3) (hi : i < 4) :
     (hi.trans (by decide)) (hi.trans (by decide)) (hd.trans (by decide))
     (hd.trans (by decide)) (by decide) (by decide) (by simp) (by simp) (by simp) h
   exact Prod.ext_iff.mpr (by simpa using hx)
+
 open S2769.SaltCore
 open S2795.Wire (wireHMsg)
+
 def Inputs.words (x : Inputs) := wordsOf x.w.vals x.w.sr x.raw
+
 structure Signing (x y : Inputs) (a c : Check) : Prop where
   messages : x.pm = y.pm
   key : PkJ.dK x.w x.raw = PkJ.dK y.w y.raw
   digest : ∀ r m, x.H (wireHMsg r m) = y.H (wireHMsg r m)
   shown : ∀ g ∈ a.1, g ∈ c.1 → ∀ r,
     sigOf x.w x.words r g = sigOf y.w y.words r g
+
 theorem appended (s : DetSt) (m : Message) (r : MRVal) (g : S2769.PairedVerify.Item) :
     g ∈ (s.addSig (m,r,g)).sd := by
   exact List.mem_map.mpr ⟨(m,r,g),(J8.Shared.addSig_mem _ _ _).mpr (.inl rfl),rfl⟩
+
 theorem add_same {s t : DetSt} (h : s.sigs = t.sigs) (o : Signed) :
     (s.addSig o).sigs = (t.addSig o).sigs := by
   unfold DetSt.addSig
   rw [h]; split <;> simp [h]
+
 theorem Signing.last (h : Signing x y a c) {s t : DetSt} (he : s.sigs = t.sigs)
     (m : Message) (o : Option (MRVal × S2769.PairedVerify.Item))
     (hs : Safe x.w a (signDone x.w x.raw s m o).2)
@@ -435,6 +504,7 @@ theorem Signing.last (h : Signing x y a c) {s t : DetSt} (he : s.sigs = t.sigs)
   · exact ⟨rfl,he⟩
   · exact ⟨congrArg some (h.shown g (hs.1 (appended s m r g)) (ht.1 (appended t m r g)) r),
       add_same he (m,r,g)⟩
+
 set_option maxRecDepth 4096 in
 theorem Signing.step (h : Signing x y a c) {s t : DetSt} (he : s.sigs = t.sigs)
     (m : Message) (hs : Safe x.w a (x.sign s m).2) (ht : Safe y.w c (y.sign t m).2) :
@@ -445,13 +515,18 @@ theorem Signing.step (h : Signing x y a c) {s t : DetSt} (he : s.sigs = t.sigs)
   generalize ho : Option.map _ _ = o at hs ⊢
   rw [ho] at ht
   exact h.last he m o hs ht
+
 def HiddenRoot (j : OwnerSlot) (u : Direction × Direction) (ch : Check) :=
   Branch j ch.1 0 u.1 ∧ Branch j ch.1 1 u.2
+
 def HiddenHalf (j : OwnerSlot) (k : Fin 2 × Direction) (ch : Check) :=
   Private j ch.1 (2*k.1.val) k.2.1 ∧ Private j ch.1 (2*k.1.val+1) k.2.2
+
 def HiddenQuarter (j : OwnerSlot) (k : Fin 4) (ch : Check) :=
   Private j ch.1 k.val false ∧ Private j ch.1 k.val true
+
 variable {A : Type}
+
 /-- Obligations on the change of variables, independent of the coins and
 control flow of the adversary. -/
 structure Physical (φ : Pool A → Inputs) : Prop where
@@ -463,6 +538,7 @@ structure Physical (φ : Pool A → Inputs) : Prop where
     (address j 1 k.1.val) (HiddenHalf j k) φ
   bottom : ∀ j k, Consistent (atSlot j (asQuarterSite k)) eighth eighth
     (address j 2 k.val) (HiddenQuarter j k) φ
+
 theorem matches_trace (adv : Adversary Sizes69) (Q : ℕ)
     {φ : Pool A → Inputs} (hp : Physical φ) : Matches (trace adv Q φ) Q where
   paid := paid adv Q φ
@@ -471,8 +547,10 @@ theorem matches_trace (adv : Adversary Sizes69) (Q : ℕ)
   lower j k := determines _ _ _ _ _ _ adv Q (inj j 1 k.1.val (by decide)
     (k.1.isLt.trans (by decide))) (hp.lower j k)
   bottom j k := determines _ _ _ _ _ _ adv Q (inj j 2 k.val (by decide) k.isLt) (hp.bottom j k)
+
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Realization
+
 /-! Change coordinates from a real first-read stream to a table of
 lower answers and a stream of upper answers. The positions of the
 swaps depend on the adaptive run, including failed attempts. -/
@@ -481,11 +559,14 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open PkF.Transport (fold_first fold_run)
 noncomputable section
+
 abbrev Stream := TimeN → Raw
 variable {L : Type} (f : L ↪ Query) (ks : List Query)
+
 open Classical in
 def pick (q : Query) : Option L :=
   if h : ∃ a, f a = q then some h.choose else none
+
 theorem pick_eq {q : Query} {a : L} : pick f q = some a ↔ f a = q := by
   unfold pick
   split
@@ -494,23 +575,29 @@ theorem pick_eq {q : Query} {a : L} : pick f q = some a ↔ f a = q := by
       fun e => congrArg some (f.injective (h.choose_spec.trans e.symm))⟩
   · rename_i h
     exact ⟨by simp,fun e => (h ⟨a,e⟩).elim⟩
+
 abbrev Draw (L : Type) := Stream × (L → Raw)
+
 def swap (x : Draw L) : Draw L :=
   (fun i => ((ks[i.val]?.bind (pick f)).map x.2).getD (x.1 i),
    fun a => if f a ∈ ks then stream x.1 (ks.idxOf (f a)) else x.2 a)
+
 theorem index {n : ℕ} {q : Query} (hd : ks.Nodup) (h : ks[n]? = some q) :
     q ∈ ks ∧ ks.idxOf q = n := by
   obtain ⟨hi,rfl⟩ := List.getElem?_eq_some_iff.mp h
   exact ⟨List.getElem_mem _,hd.idxOf_getElem _ hi⟩
+
 theorem at_pos (x : Draw L) {i : ℕ} (hi : i < TIMES) :
     stream (swap f ks x).1 i =
       ((ks[i]?.bind (pick f)).map x.2).getD (stream x.1 i) := by
   simp only [stream,swap,Nat.mod_eq_of_lt hi]
+
 theorem stored (x : Draw L) (a : L) (hl : ks.length ≤ TIMES) (hm : f a ∈ ks) :
     stream (swap f ks x).1 (ks.idxOf (f a)) = x.2 a := by
   rw [at_pos _ _ _ ((List.idxOf_lt_length_iff.mpr hm).trans_le hl),
     List.getElem?_idxOf hm,Option.bind_some,(pick_eq f).mpr rfl]
   rfl
+
 theorem swap_twice (hd : ks.Nodup) (hl : ks.length ≤ TIMES) :
     Function.Involutive (swap f ks) := by
   intro x
@@ -528,8 +615,10 @@ theorem swap_twice (hd : ks.Nodup) (hl : ks.length ≤ TIMES) :
     by_cases h : f a ∈ ks
     · exact (if_pos h).trans (stored f ks x a hl h)
     · simp [swap,h]
+
 def placed (v : CircuitVals) (t : STree) (x : Draw L) :=
   swap f (callsOf v x.1 t) x
+
 theorem at_key (v : CircuitVals) (t : STree) (x : Draw L)
     {q : Query} {n : ℕ} (h : (callsOf v x.1 t)[n]? = some q) :
     stream x.1 n = ((pick f q).map (placed f v t x).2).getD (stream (placed f v t x).1 n) := by
@@ -544,6 +633,7 @@ theorem at_key (v : CircuitVals) (t : STree) (x : Draw L)
     subst q
     obtain ⟨hm,he'⟩ := index (callsOf v x.1 t) (Memo.distinct _ _ _ [] (by simp)) h
     simp [swap,hm,he']
+
 theorem memo_eq (C : Memo.Fixed) (s z : ℕ → Raw) {α : Type}
     (p : OracleComp HashSpec α) :
     ∀ ks, (∀ n q, (Memo.run C s p ks).keys[n]? = some q →
@@ -565,19 +655,24 @@ theorem memo_eq (C : Memo.Fixed) (s z : ℕ → Raw) {α : Type}
     rw [Memo.query,Memo.query] at h ⊢
     rw [e] at h ⊢
     rw [ih _ _ h]
+
 theorem same_keys (v : CircuitVals) (t : STree) {x y : Draw L}
     (h : placed f v t x = placed f v t y) : callsOf v x.1 t = callsOf v y.1 t := by
   refine congrArg Memo.Run.keys (memo_eq _ _ _ _ _ fun n q hx hy => ?_)
   rw [at_key f v t x hx,at_key f v t y hy,h]
+
 theorem inj (v : CircuitVals) (t : STree) : Function.Injective (placed f v t) := by
   intro x y he
   have h := same_keys f v t he
   unfold placed at he
   rw [← h] at he
   exact (swap_twice f _ (Memo.distinct _ _ _ [] (by simp)) (Memo.callsOf_len v x.1 t)).injective he
+
 def deal [Finite L] (v : CircuitVals) (t : STree) : Equiv.Perm (Draw L) :=
   Equiv.ofBijective _ ⟨inj f v t,Finite.injective_iff_surjective.mp (inj f v t)⟩
+
 open S2795.Red (asked)
+
 theorem agree (g h : Hash) {α : Type} (p : OracleComp HashSpec α) :
     (∀ q ∈ asked h p, g q = h q) →
     evalWithAnswerFn g p = evalWithAnswerFn h p ∧ asked g p = asked h p := by
@@ -590,23 +685,27 @@ theorem agree (g h : Hash) {α : Type} (p : OracleComp HashSpec α) :
     change evalWithAnswerFn g (k (g q)) = _ ∧ q :: asked g (k (g q)) = _
     rw [he q List.mem_cons_self,ho,ht]
     exact ⟨rfl,rfl⟩
+
 /-- On every lower address, even one that was never read, this
 oracle agrees with the physical table. Other answers use the same
 time index into the residual stream. -/
 def oracle (v : CircuitVals) (t : STree) (x : Draw L) (q : Query) : Raw :=
   let y := placed f v t x
   ((pick f q).map y.2).getD (Memo.oracle (fixedLeaf v) (stream y.1) (callsOf v x.1 t) q)
+
 theorem low (v : CircuitVals) (t : STree) (x : Draw L) (a : L) :
     oracle f v t x (f a) = (placed f v t x).2 a := by
   unfold oracle
   rw [(pick_eq f).mpr rfl]
   rfl
+
 theorem read (v : CircuitVals) (t : STree) (x : Draw L)
     {q : Query} (hm : q ∈ callsOf v x.1 t) :
     oracle f v t x q = stream x.1 ((callsOf v x.1 t).idxOf q) := by
   have hn := Memo.fresh (fixedLeaf v) (stream x.1) (treeProg v t) [] (by simp) q hm
   simp only [oracle,Memo.oracle,Memo.answer,hn,Option.getD_none]
   exact (at_key f v t x (List.getElem?_idxOf hm)).symm
+
 theorem reproduces (w : Plant) (p : PosN) (z : L → Raw)
     (hf : ∀ a, fixedLeaf w.vals (f a) = none) :
     PkF.Menu.Reproduces w p (oracle f w.vals (.fts p) (w.sr (.fts p),z)) := by
@@ -634,8 +733,10 @@ theorem reproduces (w : Plant) (p : PosN) (z : L → Raw)
       rfl
   obtain ⟨ho,ht⟩ := agree _ _ _ hh
   exact ⟨ho.trans he.1,ht.trans he.2⟩
+
 end
 end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Deal
+
 /-! Each disclosed Newton point requires a signature at its position.
 Count distinct points before passing to the signed digest tape. The
 125th factorial moment bounds the load of that tape at any position. -/
@@ -650,9 +751,12 @@ open CodeW.Paired (Selection)
 open PkJ (DigestLaw digestEquiv)
 open J8.Extra (first disclosure)
 open scoped ENNReal
+
 set_option maxRecDepth 4096
 namespace Disclosure
+
 def crowded (sd : List S2769.PairedVerify.Item) := ∃ p, 125 ≤ (PkE.guardPoints sd p).card
+
 theorem mono (a b : List S2769.PairedVerify.Item) (h : ∀ g ∈ a, g ∈ b) : crowded a → crowded b := by
   rintro ⟨p,hp⟩
   refine ⟨p,hp.trans (Finset.card_le_card ?_)⟩
@@ -660,8 +764,12 @@ theorem mono (a b : List S2769.PairedVerify.Item) (h : ∀ g ∈ a, g ∈ b) : c
   simp only [PkE.guardPoints,PkE.reveals,List.mem_toFinset,List.mem_map,List.mem_filter] at hi ⊢
   obtain ⟨g,⟨hg,hr⟩,e⟩ := hi
   exact ⟨g,⟨h g hg,hr⟩,e⟩
+
 abbrev chs (p : HTPos) (t : List S2769.PairedVerify.Item) := at1 S2769.PairedVerify.Item.pos S2769.PairedVerify.Item.c p t
+
 noncomputable def tape (P : J4.Params) := sampleList P.dist Match2769.LD
+
+
 theorem load (sd : List S2769.PairedVerify.Item) (p : PosN) (q : HTPos) (hp : q.nat = p.val) :
     (PkE.reveals sd p).length ≤ (chs q sd).length := by
   induction sd with
@@ -678,21 +786,26 @@ theorem load (sd : List S2769.PairedVerify.Item) (p : PosN) (q : HTPos) (hp : q.
     · split
       · exact ih.trans (Nat.le_succ _)
       · exact ih
+
 theorem position_of_crowded (sd : List S2769.PairedVerify.Item) (h : crowded sd) :
     ∃ q : HTPos, 125 ≤ (chs q sd).length := by
   obtain ⟨p,hp⟩ := h
   obtain ⟨g,_,hg,_⟩ := PkE.point_signed (Finset.card_pos.mp (by omega : 0 < (PkE.guardPoints sd p).card))
   exact ⟨g.pos,(le_trans hp (le_trans (PkE.points_le sd p) (load sd p g.pos hg)))⟩
+
 def rate : ℚ := 36 / (Match2769.Zw : ℚ)
 def perPosition : ℚ := ((Match2769.LD : ℚ)^125 / (Nat.factorial 125 : ℚ)) * rate^125
+
 /-- Probability of position `p`. -/
 noncomputable def rr (S : Finset HTPos) (p : HTPos) : ℝ≥0∞ := if p ∈ S then ENNReal.ofReal ((p.slot : ℝ) / (wgt S : Nat)) else 0
+
 theorem rr_sum {S : Finset HTPos} (h : 0 < wgt S) : ∑ p, rr S p = 1 := by
   have hW : (0 : ℝ) < (wgt S : Nat) := by exact_mod_cast h
   unfold rr
   rw [Finset.sum_ite_mem, Finset.univ_inter, ← ENNReal.ofReal_sum_of_nonneg fun p _ => by positivity, ← Finset.sum_div, ← Nat.cast_sum]
   change ENNReal.ofReal ((wgt S : ℝ) / (wgt S : ℝ)) = 1
   rw [div_self hW.ne', ENNReal.ofReal_one]
+
 /-- **A key in the form of `CenThin`.** -/
 theorem law {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P) (h : 0 < wgt S) :
     Law S2769.PairedVerify.Item.pos S2769.PairedVerify.Item.c (rr S) P.dist (sampleList P.dist) where
@@ -714,6 +827,7 @@ theorem law {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P) (h : 0 < wgt
         ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top _)) (Or.inl (ENNReal.natCast_ne_top _))]
       ring
     · rw [zero_mul, zero_mul]
+
 theorem single {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
     (hS : Match2769.Zw ≤ wgt S) (p : HTPos) :
     Pr[fun t => 125 ≤ (chs p t).length | tape P] ≤ ofQ perPosition := by
@@ -737,6 +851,7 @@ theorem single {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
   · apply expectedValue_mono
     intro t; unfold ind chs; split_ifs <;> exact le_rfl
   exact mul_le_mul' ((ofQ_nat _).symm.le.trans (ofQ_mono hc)) (pow_le_pow_left' hr _)
+
 theorem union_all {A I : Type} [Fintype I] (σ : ProbComp A) (E : I → A → Prop)
     (k : Nat) (b : ℝ≥0∞) (hk : Fintype.card I ≤ k) (h : ∀ i, Pr[E i | σ] ≤ b) :
     Pr[fun t => ∃ i, E i t | σ] ≤ k * b := by
@@ -744,6 +859,7 @@ theorem union_all {A I : Type} [Fintype I] (σ : ProbComp A) (E : I → A → Pr
     (by rw [Finset.card_univ]; exact hk) fun i _ => h i)
   rintro t _ ⟨i,hi⟩
   exact ⟨i,Finset.mem_univ i,hi⟩
+
 /-- Count distinct starts globally on the actual 91-bit digest distribution. -/
 theorem on_tape {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
     (hS : Match2769.Zw ≤ wgt S) : Pr[crowded | tape P] ≤ ofQ disclosure := by
@@ -755,9 +871,11 @@ theorem on_tape {S : Finset HTPos} {P : J4.Params} (hP : DigestLaw S P)
   rw [e,ofQ_mul (by positivity),ofQ_nat]
   exact (probEvent_mono fun t _ => position_of_crowded t).trans
     (union_all _ _ _ _ hc fun p => single hP hS p)
+
 theorem planted_on_tape (w : Plant) (raw : CtrTab)
     (hs : Match2769.Zw ≤ wgt (PkJ.rowAlive (PkJ.failsOf (wordsOf w.vals w.sr raw)))) :
     Pr[crowded | tape (PkJ.decPrm (PkJ.dK w raw))] ≤ ofQ disclosure :=
   on_tape (PkJ.planted_key w raw) hs
+
 end Disclosure
 end ShrincsGolfCandidate.S2769.Red

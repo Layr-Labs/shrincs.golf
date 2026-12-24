@@ -11,20 +11,24 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedDecidableInType false
 open Finset
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_nonneg)
+
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (cp : Fin 4 → ℕ)
 variable {Z : Type} [Fintype Z] [DecidableEq Z]
+
 /-- Covered share of the words. -/
 noncomputable def fr4 (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) : ℚ := umean Om fun w => if cov4 dg M l r v w then 1 else 0
 /-- Covered words from the thresholds. -/
 noncomputable def tw (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) : ℤ := Tc dg fun j => tau dg cp M l r v j
+
 /-- A function `G` of the number of covered words on the grid, 0 outside. -/
 noncomputable def gr (G : ℤ → ℤ) (a b c d : ℕ) : ℤ := if a < cp 0 + 2 ∧ b < cp 1 + 2 ∧ c < cp 2 + 2 ∧ d < cp 3 + 2 then G (Tc dg ![a, b, c, d]) else 0
 /-- **The closed sum.** -/
 noncomputable def LS (mo : ℕ) (G : ℤ → ℤ) (a b : ℕ) (Y V : ℤ) : ℤ :=
   ∑ x ∈ range (cp 0 + 2), ∑ y ∈ range (cp 1 + 2), ∑ z ∈ range (cp 2 + 2), ∑ u ∈ range (cp 3 + 2), nu (gr dg cp G) x y z u *
     (own dg cp mo ![x, y, z, u] Y V ^ a * FS mo (univ.filter fun j => ![x, y, z, u] j ≤ cp j) b Y V)
+
 variable {dg cp}
 theorem fr4_tw (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (h : M.Nonempty ∨ ∃ i, r i = l) :
     fr4 dg M l r v = (tw dg cp M l r v : ℚ) / Fintype.card Om := by
@@ -38,6 +42,7 @@ theorem fr4_tw (hc : ∀ w j, dg w j ≤ cp j) (M : Finset Z) (l : L16) (r : Z �
 theorem fr4_zero (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Om) (h : ¬ (M.Nonempty ∨ ∃ i, r i = l)) : fr4 dg M l r v = 0 := by
   unfold fr4 umean
   rw [sum_eq_zero fun w _ => if_neg fun h' => h h'.2, zero_div]
+
 theorem sum_tw (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (G : ℤ → ℤ) (M : Finset Z) (l : L16) (Y V : ℤ) :
     ∑ r : Z → L16, ∑ v : M → Om, G (tw dg cp M l r v) * (Y ^ hs univ {l} r * V ^ hs univ (Ex mo l) r) = LS dg cp mo G M.card (Fintype.card Z - M.card) Y V := by
   unfold LS
@@ -47,6 +52,7 @@ theorem sum_tw (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) (G : ℤ 
   rw [gr, if_pos ⟨Nat.lt_succ_of_le (c 0), Nat.lt_succ_of_le (c 1), Nat.lt_succ_of_le (c 2), Nat.lt_succ_of_le (c 3)⟩]
   congr 2
   unfold tw; congr 1; funext j; fin_cases j <;> rfl
+
 /-- **Local law, own owner used.** `H` is any function of the covered share (moment and score), `G` its integer form. -/
 theorem law_gen (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : ℚ → ℚ} {G : ℤ → ℤ} {D : ℚ} (hG : ∀ T : ℤ, H ((T : ℚ) / Fintype.card Om) * D = G T)
     (M : Finset Z) (hM : M.Nonempty) (l : L16) (Y V : ℤ) :
@@ -56,6 +62,7 @@ theorem law_gen (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : ℚ
   push_cast
   simp_rw [sum_mul]
   exact sum_congr rfl fun r _ => sum_congr rfl fun v _ => by rw [fr4_tw hc M l r v (Or.inl hM), ← hG]; ring
+
 /-- **Local law, own owner unused**: outcomes without a hit at the target leaf (`Y = 0`) give nothing. -/
 theorem law_gen0 (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : ℚ → ℚ} {G : ℤ → ℤ} {D : ℚ} (hG : ∀ T : ℤ, H ((T : ℚ) / Fintype.card Om) * D = G T) (h0 : H 0 = 0)
     (l : L16) (Y V : ℤ) :
@@ -79,6 +86,7 @@ theorem law_gen0 (hc : ∀ w j, dg w j ≤ cp j) {mo : ℕ} (hm : Mo mo) {H : �
       unfold hs; rw [card_eq_zero, filter_eq_empty_iff]; intro i _ hi; exact h ⟨i, by simpa using hi⟩
     rw [fr4_zero ∅ l r v (by rintro (h' | h'); exacts [not_nonempty_empty h', h h']), h0, this]; simp
 end
+
 /-! ### The next state; owner of the next round: `(o * 16 + x) % 512` -/
 /-- Round 1 to 2: next owner; next group (`% 64`); next low-bit class (`% 8`). -/
 theorem next1 (o t : ℕ) (x l : L16) :
@@ -97,6 +105,7 @@ theorem next0 (o t : ℕ) (x l : L16) :
   simp only [mem_union, mem_singleton, Ex, mem_filter, mem_univ, true_and, Fin.ext_iff, ne_eq]
   refine ⟨?_, ?_, ?_⟩ <;> omega
 theorem card_Ex : ∀ l : L16, (Ex 8 l).card = 1 ∧ (Ex 4 l).card = 3 := by decide +kernel
+
 section
 attribute [local instance 10] Classical.propDecidable
 /-- **Rounds 0 and 1 for the real rule**: `round16` with moment `m` and score `sc` of the covered share. `M ⊆ G` are the signatures of the target's owner.

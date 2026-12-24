@@ -1,11 +1,15 @@
 import ShrincsGolfCandidate.Match.PairedGrossAudit
 set_option debug.skipKernelTC true
+
 -- 2026-12-19, Kasimir. Propose the two signed natural arrays from address multisets.
+
 namespace ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Proposal
 open Pair54.Row.Live.High.Cache.Paired (runs counts)
 set_option Elab.async false
 set_option maxHeartbeats 15000000
+
 abbrev Patterns := Array (Array (List ℕ × ℕ))
+
 /-- Multiplicity in the expansion over lists of equal visitor type. -/
 def choices (n : ℕ) (kind : ℕ) : Array (List ℕ × ℕ) := Id.run do
   let mut terms := #[(n,[],1)]
@@ -17,8 +21,11 @@ def choices (n : ℕ) (kind : ℕ) : Array (List ℕ × ℕ) := Id.run do
         next := next.push (m-b,List.replicate b (kind+i) ++ w,k * m.choose b)
     terms := next
   return terms.map fun p => p.2
+
 def patterns (kind : ℕ) : Patterns := (Array.range 7).map fun n => choices n kind
+
 def bits (d u : ℕ) := ((1 <<< d) - 1) <<< u
+
 /-- 8 denotes a level with no possible rank witness. -/
 def pending (v w x : ℕ) : ℕ := Id.run do
   let mut m := 0
@@ -30,9 +37,12 @@ def pending (v w x : ℕ) : ℕ := Id.run do
     if w &&& whole == 0 then return 8
     m := m ||| (1 <<< j)
   return m
+
 def maskAt (x z : ℕ) :=
   if x / 2 == z / 2 then 7 else if x / 4 == z / 4 then 3 else 1
+
 abbrev Profile := ℕ × ℕ × List ℕ
+
 def describe (rear : Bool) (y : ℕ) (l : List ℕ) : Option Profile := Id.run do
   let mut v := 0
   let mut w := 0
@@ -60,6 +70,7 @@ def describe (rear : Bool) (y : ℕ) (l : List ℕ) : Option Profile := Id.run d
     let z := if (if rear then b else i == y) then 128 else 0
     letters := (p+8*q+x+z)::letters
   return some (k+7*r,m+8*n,letters.mergeSort)
+
 def profiles (rear : Bool) (y : ℕ) (first next last : Array (List ℕ × ℕ)) :
     Std.HashMap Profile ℕ := Id.run do
   let mut out : Std.HashMap Profile ℕ := {}
@@ -69,26 +80,33 @@ def profiles (rear : Bool) (y : ℕ) (first next last : Array (List ℕ × ℕ))
         let some key := describe rear y (p++q++r) | continue
         out := out.insert key (out.getD key 0 + a*b*c)
   return out
+
 abbrev Rank := ℕ × ℕ × ℕ × ℕ
 abbrev Cdf := Array (Array ℕ)
+
 def book (e : ℕ) : Array Rank := Id.run do
   let mut out := #[]
   for (w,k) in runs e do
     if k != 0 then out := out.push (w.getD 0 0,w.getD 1 0,w.getD 2 0,k)
   return out
+
 structure Context where
   a : Array Rank
   b : Array Rank
   first : Cdf
   next : Cdf
+
 def context (rear : Bool) (s t : ℕ) : Context :=
   let energy (i : ℕ) := if rear then 9-i else 8+i
   ⟨book (energy s),book (energy t),(counts (energy 0)).toArray.map List.toArray,
     (counts (energy 1)).toArray.map List.toArray⟩
+
 def lower (c j x y top : ℕ) :=
   let a := if c &&& (1 <<< j) != 0 then x else top
   if c &&& (8 <<< j) != 0 then min a y else a
+
 def shift (c : ℕ) := 96 * ((c / 64) % 2 + 7*(c / 128))
+
 def product (C : Context) (l : List ℕ) (u v : Rank) : ℕ := Id.run do
   let mut out := 1
   for c in l do
@@ -99,6 +117,7 @@ def product (C : Context) (l : List ℕ) (u v : Rank) : ℕ := Id.run do
     out := out * (((C.first[i]!)[z]! <<< shift c) + (C.next[i]!)[z]!)
     if out == 0 then break
   return out
+
 def raw (C : Context) (l : List ℕ) : ℕ := Id.run do
   let mut out := 0
   if l.all (fun c => c &&& 7 == 0 || c &&& 56 == 0) then
@@ -113,8 +132,11 @@ def raw (C : Context) (l : List ℕ) : ℕ := Id.run do
     for v in C.b do
       out := out + u.2.2.2*v.2.2.2 * product C l u v
   return out
+
 def parity (m : ℕ) : Bool := ((m ^^^ (m >>> 1) ^^^ (m >>> 2)) &&& 1) == 1
+
 abbrev Saved := Std.HashMap (List ℕ) ℕ
+
 def parts (C : Context) (q : ℕ) (letters : List ℕ) (old : Saved) :
     ℕ × ℕ × Saved := Id.run do
   let mut cache := old
@@ -136,6 +158,7 @@ def parts (C : Context) (q : ℕ) (letters : List ℕ) (old : Saved) :
       cache := cache.insert l val
     if parity (m%8) == parity (m/8) then pos := pos + val*w else neg := neg + val*w
   return (pos,neg,cache)
+
 def build (d y phase s t : ℕ) : Batch × Batch := Id.run do
   let rear := phase == 1
   let C := context rear s t
@@ -160,6 +183,7 @@ def build (d y phase s t : ℕ) : Batch × Batch := Id.run do
         positive := positive.set! index p
         negative := negative.set! index n
   return (positive.toList,negative.toList)
+
 def sparse (p n : ℕ) : List ℕ := Id.run do
   let mut w := p-n
   let mut out := []
@@ -169,6 +193,7 @@ def sparse (p n : ℕ) : List ℕ := Id.run do
     if x != 0 then out := ((x <<< 12) + i) :: out
     w := w >>> 96
   return out
+
 -- 2026-12-19, Kasimir. Split large proof numerals at 4704-bit intervals.
 open Lean in
 def gridNumeral (x : Nat) : Expr := Id.run do
@@ -184,6 +209,7 @@ def gridNumeral (x : Nat) : Expr := Id.run do
         | none => term
         | some z => mkApp2 (mkConst ``Nat.add) z term)
   return acc.getD (mkRawNatLit 0)
+
 elab "activeGrids " pos:ident neg:ident net:ident d:num y:num r:num s:num t:num : command =>
   letI : P512G.Rl Nat := ⟨Lean.mkConst ``Nat, gridNumeral⟩
   do
@@ -191,5 +217,7 @@ elab "activeGrids " pos:ident neg:ident net:ident d:num y:num r:num s:num t:num 
     Pair54.Split.proofTable pos.getId pair.1
     Pair54.Split.proofTable neg.getId pair.2
     Pair54.Split.proofTable net.getId (List.zipWith sparse pair.1 pair.2)
+
 theorem slot_initial : slot false 1 1 0 = 8 := by decide
+
 end ShrincsGolfCandidate.CodeW.Paired.Line.Gross.Ranked.Proposal

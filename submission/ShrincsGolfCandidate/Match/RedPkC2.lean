@@ -1,19 +1,26 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.RedPkC
 set_option debug.skipKernelTC true
+
 /-! No two used table keys alias. Repeated guard reads refer to the
 same first-read index. Unused virtual sites have no location. -/
+
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.Wire (wirePrfMsg wirePrfMsg_inj queryTag queryTag_wirePrf queryTag_wirePrfMsg)
 open ShrincsGolfCandidate.S2795.Red (readsFrom_congr ctrN CtrN)
+
 theorem stream_val (f : TimeN → BitVec 256) {i : Nat} (h : i < TIMES) : stream f i = f ⟨i, h⟩ := congrArg f (Fin.ext (Nat.mod_eq_of_lt h))
+
 /-- A PRF query names its key and its call. -/
 theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' ∧ a = b := by
   exact Prod.mk.inj (show (sk,a) = (sk',b) from prfQuery_injective h)
+
 theorem queryTag_prfQuery (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by
   cases a <;> exact queryTag_wirePrf _ _ _ _ _ _
+
 def keyTag : HKey → Nat
   | .prf _ => TAG_PRF
   | .msg _ => TAG_PRF_MSG
@@ -21,9 +28,11 @@ def keyTag : HKey → Nat
   | _ => TAG_CIRCUIT
 /-- `TAG_H_WOTS` is also the tag of the message calls in a search. -/
 def keyTags (k : HKey) (n : Nat) : Prop := n = keyTag k ∨ (∃ x i, k = .srch x i) ∧ n = TAG_H_WOTS
+
 /-- No layer sends a counter: the counter keys are never asked. -/
 theorem wots_loc {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) : False := by
   cases h
+
 theorem site_loc {sk : SecretKey} {t : HTab} {s : Site} {q : Query}
     (h : keyLoc sk t (.site s) = some q) :
     s.virtual = false ∧ s.inSearch = false ∧ t.siteQ s = q := by
@@ -33,8 +42,10 @@ theorem site_loc {sk : SecretKey} {t : HTab} {s : Site} {q : Query}
   · rename_i hn
     simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hn
     exact ⟨hn.1, hn.2, Option.some.inj h⟩
+
 theorem siteQ_of_loc {sk : SecretKey} {t : HTab} {s : Site} {q : Query}
     (h : keyLoc sk t (.site s) = some q) : t.siteQ s = q := (site_loc h).2.2
+
 theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : keyTags k (queryTag q) := by
   cases k with
   | prf c => cases h; exact .inl (queryTag_prfQuery _ _)
@@ -47,8 +58,10 @@ theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : 
   | root => cases h; exact .inl (queryTag_root _ _)
   | rootRep j => cases h; exact .inl (S2795.Wire.queryTag_wireHRep _ _ _ _ _ _)
   | wots w c => exact (wots_loc h).elim
+
 theorem srch_ne_wots {sk : SecretKey} {t : HTab} {x : STree} {i : TimeN} {w : WotsLeaf} {c : CtrN} {q : Query} (_ : keyLoc sk t (.srch x i) = some q)
     (h' : keyLoc sk t (.wots w c) = some q) : False := wots_loc h'
+
 theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : keyLoc sk t k = some q) (h' : keyLoc sk t k' = some q) :
     k = k' := by
   have ht := queryTag_keyLoc h
@@ -103,4 +116,6 @@ theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : ke
     obtain ⟨hi', e'⟩ := List.getElem?_eq_some_iff.1 h'
     rw [Fin.ext ((Memo.callsOf_once _ _ _).getElem_inj_iff.1 (e.trans e'.symm))]
   case wots.wots => exact (wots_loc h).elim
+
+
 end ShrincsGolfCandidate.S2769.Red.PkACD

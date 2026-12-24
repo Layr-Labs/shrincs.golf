@@ -16,4 +16,5 @@ theorem Route.mean_mono {U q r : ℕ} {m : ℚ} (e : q ≤ r) (hr : Route.MeanLe
     rintro _ ⟨i,rfl⟩
     exact ⟨i.succ, by simp [Fin.consEquiv]⟩
   exact (monotone_nat_of_le_succ step e).trans hr
+
 end ShrincsGolfCandidate.CodeW.View

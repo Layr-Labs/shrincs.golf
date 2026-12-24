@@ -11,11 +11,13 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 namespace PD0
 open ShrincsGolfCandidate.M167_2832.SplitFast ShrincsGolfCandidate.M167_2832.SplitRun P512
+
 /-- Quotient, rounded up (zero stays zero). -/
 noncomputable def cup (a b : ℕ) : ℕ := Nat.div (Nat.add a (Nat.sub b 1)) b
 noncomputable def c8 (a : ℕ) : ℕ := cond (Nat.ble a 7) a 8
 /-- `2 ^ 40 * (K / 2 ^ 16) ^ n` for `n ≤ q`, rounded down. -/
 noncomputable def plo (q K : ℕ) : List ℕ := mp (fun n => Nat.div (Nat.mul (Nat.pow K n) (Nat.pow 2 40)) (Nat.pow 2 (Nat.mul 16 n))) (List.range (Nat.succ q))
+
 /-! ### Same next leaf -/
 /-- The bound M2 in at most 57 bits. -/
 noncomputable def eS (q T : ℕ) (E : List (List ℕ)) : List (List ℕ) := mp (fun x => mp (fun y => cup (Nat.mul (nth 0 (nth [] E x) y) 1048577) T)
@@ -33,6 +35,7 @@ noncomputable def m1S (q tE t1 u : ℕ) (KT : List (List (List ℕ))) (E : List 
           (Nat.mul (nth 0 (nth [] f.E a) a') (nth 0 pb (Nat.add (Nat.sub s a) (Nat.sub s' a'))))) (List.range (Nat.succ s)))
         (List.range (Nat.succ (Nat.sub q s')))) false)
       (List.range (Nat.succ s'))) (List.range (Nat.succ q))) false) false
+
 /-! ### Different next leaves -/
 /-- All entries are belM `B`. -/
 noncomputable def belM (B : ℕ) : List ℕ → Bool := allL fun a => Nat.ble (Nat.succ a) B
@@ -67,6 +70,7 @@ noncomputable def fitG (q w be ga : ℕ) (g : List ℕ) (V : List (List (List �
     (List.range (Nat.succ (Nat.sub q a)))) (List.range (Nat.succ q))
 noncomputable def m1D (q p v K t w ga : ℕ) (KT Yc : List (List (List ℕ))) (g : FamL) : ℕ :=
   fn3 KT fun KT => fn3 Yc fun Yc => fn2 (binL q) fun bins => nextM q p v K t bins KT Yc fun V => cond (fitG q w g.be ga g.g V) 1 0
+
 /-! ### Tables and constants -/
 /-- `V[c][b+1][h] ≤ K / 2 ^ 16 * V[c][b][h]`. -/
 noncomputable def cloC (q K : ℕ) (V : List (List (List ℕ))) : Bool := allL (fun c => allL (fun b => allL (fun h =>

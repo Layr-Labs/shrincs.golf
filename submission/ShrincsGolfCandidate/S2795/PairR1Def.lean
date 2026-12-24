@@ -11,6 +11,7 @@ namespace P512S
 set_option linter.unusedSectionVars false
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg)
 open Finset
+
 abbrev L16 := Fin 16
 abbrev Own1 (n : ℕ) := Fin n × L16
 /-- Move to round 2. -/
@@ -22,8 +23,10 @@ def dig1 (w : Wd1) : Fin 4 → ℕ := let t := WL1.getD w.val (0, 0, 0, 0); ![t.
 /-- `l` and `r` have the same ancestor above level `j`. -/
 def agree1 (j : ℕ) (l r : L16) : Prop := l.val / 2 ^ (4 - j) = r.val / 2 ^ (4 - j)
 instance : Nonempty Wd1 := ⟨0⟩
+
 section
 attribute [local instance 10] Classical.propDecidable
+
 /-- Coverage rule, as `covZ` with four levels. -/
 def covZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) (w : Wd1) : Prop :=
   (∀ j : Fin 4, (∃ i : M, agree1 j l (r i) ∧ (¬ agree1 (j + 1) l (r i) ∨ dig1 w j ≤ dig1 (v i) j)) ∨
@@ -33,9 +36,11 @@ noncomputable def frZ1 {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : 
   umean Wd1 fun w => if covZ1 M l r v w then 1 else 0
 theorem frZ1_nonneg {Z : Type} (M : Finset Z) (l : L16) (r : Z → L16) (v : M → Wd1) : 0 ≤ frZ1 M l r v :=
   umean_nonneg fun _ => by split_ifs <;> norm_num
+
 /-- Coverage averaged over the signature words: one target, two targets of one owner. -/
 noncomputable def pz {Z : Type} [DecidableEq Z] (M : Finset Z) (l : L16) (r : Z → L16) : ℚ := umean (M → Wd1) fun v => frZ1 M l r v
 noncomputable def pz2 {Z : Type} [DecidableEq Z] (M : Finset Z) (l m : L16) (r : Z → L16) : ℚ := umean (M → Wd1) fun v => frZ1 M l r v * frZ1 M m r v
+
 variable {I : Type} [Fintype I] [DecidableEq I] {n : ℕ}
 noncomputable def c1A (p : I → Own1 n) (t : Own1 n) : Finset I := univ.filter fun i => p i = t
 /-- Same group. -/
@@ -45,21 +50,25 @@ noncomputable def c1L (p : I → Own1 n) (t : Own1 n) : Finset I := univ.filter 
 noncomputable def own1 (p : I → Own1 n) (t : Own1 n) : Finset (c1G p t) := univ.filter fun i => p i.val = t
 noncomputable def frc1 (p : I → Own1 n) (t : Own1 n) (l : L16) (r : I → L16) (v : I → Wd1) : ℚ :=
   frZ1 (own1 p t) l (fun i => r i.val) fun i => v i.val.val
+
 /-- Round 1 for two targets: mean over the signatures and the leaf of `t`, sum over the leaf of `t'`. -/
 noncomputable def pairRound1 (Φ : (I → Owner) → Owner → Owner → ℚ) (p : I → Own1 n) (t t' : Own1 n) : ℚ :=
   umean (I → L16) fun r => umean (I → Wd1) fun v => umean L16 fun l => ∑ m : L16,
     frc1 p t l r v * frc1 p t' m r v * Φ (fun i => nx1 (p i) (r i)) (nx1 t l) (nx1 t' m)
 end
+
 /-- State of a target: owner, rest of the group, rest of the class `x mod 4`. -/
 noncomputable def s1A {I : Type} [Fintype I] {n : ℕ} (p : I → Own1 n) (t : Own1 n) : ℕ := (c1A p t).card
 noncomputable def s1B {I : Type} [Fintype I] {n : ℕ} (p : I → Own1 n) (t : Own1 n) : ℕ := (c1G p t).card - (c1A p t).card
 noncomputable def s1H {I : Type} [Fintype I] {n : ℕ} (p : I → Own1 n) (t : Own1 n) : ℕ := (c1L p t).card - (c1G p t).card
+
 /-! ### Local tables. `hs univ {l} r` is the number of group signatures at leaf `l`; tables for two leaves are indexed by their xor. -/
 def dx (l m : L16) : L16 := l ^^^ m
 /-- The 14 xor values other than 0 and 8. -/
 def E14 : Finset L16 := univ.filter fun e => e ≠ 0 ∧ e ≠ 8
 abbrev Tb3 := ℕ → ℕ → ℕ → ℚ
 abbrev Tb4 := ℕ → ℕ → ℕ → ℕ → ℚ
+
 /-- One owner, two words, one leaf; weight `κ` at `l + 8`. -/
 def K2OK (q : ℕ) (κ : ℚ) (K : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) (x : ℕ),
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then pz2 M l l r * κ ^ hs univ {l + 8} r else 0) ≤
@@ -92,12 +101,14 @@ def KWOK (q : ℕ) (y z : ℚ) (K : Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [D
 def KPOK (q : ℕ) (kh kb : ℚ) (K : L16 → Tb3) : Prop := ∀ (Z : Type) [Fintype Z] [DecidableEq Z] (M : Finset Z) (l m : L16) (x : ℕ), m ≠ l → m ≠ l + 8 →
   Fintype.card Z ≤ q → x ≤ Fintype.card Z → (umean (Z → L16) fun r => if hs univ {l} r = x then
     pz M l r * (kh ^ (hs univ {l + 8} r + hs univ {m + 8} r) * kb ^ hs univ {m} r) else 0) ≤ K (dx l m) M.card (Fintype.card Z - M.card) x
+
 /-! ### Values -/
 /-- At most a factor `κ` per step in the last coordinate. -/
 structure HClo (q : ℕ) (κ : ℚ) (U : Tab) : Prop where
   k1 : 1 ≤ κ
   nn : ∀ a b h, a + b + h ≤ q → 0 ≤ U a b h
   clo : ∀ a b h, a + b + h + 1 ≤ q → U a b (h + 1) ≤ κ * U a b h
+
 /-- Mean of `U x j k`: each of `H` signatures adds to `j` or to `k` (1/16 each), otherwise weight `γ`; each of `O` adds to `k` (1/8). -/
 def b16 (γ : ℚ) (U : Tab) (x H O : ℕ) : ℚ := tri H (1 / 16) (1 / 16) γ fun j i => bin O (1 / 8) (7 / 8) fun k => U x j (i + k)
 /-- Bound D0 at round 2 for two targets whose next states come from one group (`s` signatures; `x`, `z` hits). `u f ≥ f.u`, `f.v ≤ κ * u f`. -/
@@ -126,6 +137,7 @@ structure In2 {I : Type} [Fintype I] [DecidableEq I] (q : ℕ) (κ : ℚ) (K1 : 
   cX : HClo q κ X
   d : D0OK q Φ (d0B K1 [W, X] fs)
   m : M1OK q Φ (m1B gs)
+
 /-- Two groups: hits `x`, `z` at the two leaves. -/
 def mg2 (K : Tb3) (E : ℕ → ℕ → ℚ) (a b a' b' : ℕ) : ℚ := ∑ x ∈ range (a + b + 1), ∑ z ∈ range (a' + b' + 1), K a b x * K a' b' z * E x z
 /-- `P` absorbs the 14 other leaves (Cauchy-Schwarz). -/

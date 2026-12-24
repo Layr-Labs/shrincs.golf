@@ -1,11 +1,16 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
+-- Connect count proofs to the shared row addresses. Locate each retained cell using the variable prefix sum and the shared cut tail.
 import ShrincsGolfCandidate.Match.Machine.WotsDpTab
 set_option debug.skipKernelTC true
+
 /-! A loaded DP section supplies every count read by the two unranking loops. -/
+
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
+
 open ShrincsGolf RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base
 open Survive
+
 theorem read_word (n : Nat) : bytesToWordLE (bytesLE n 8) = BitVec.ofNat 64 n := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
@@ -20,6 +25,7 @@ theorem read_word (n : Nat) : bytesToWordLE (bytesLE n 8) = BitVec.ofNat 64 n :=
     Bool.true_and, Nat.testBit_shiftRight]
   congr 1
   omega
+
 private theorem row_parts {w plain n k : Nat} (hw : 1 < w) (hk : k ≤ n) :
     ∃ (pre : List Byte) (row : List Nat) (post : List Byte), dpPack w plain (widths w plain n) =
       pre ++ (wordsLE (row.take (dpSpan w plain k)) ++ post) ∧
@@ -39,6 +45,7 @@ private theorem row_parts {w plain n k : Nat} (hw : 1 < w) (hk : k ≤ n) :
       rw [dpPack_length, widths_length]
     · obtain ⟨pre, row, post, he, hl, hr⟩ := ih (by omega)
       exact ⟨pre, row, post ++ _, by rw [he, List.append_assoc, List.append_assoc], hl, hr⟩
+
 private theorem cell_parts {w plain n k x : Nat} (hw : 1 < w) (hk : k ≤ n)
     (hx : x < dpSpan w plain k) :
     ∃ pre post, dpPack w plain (widths w plain n) =
@@ -63,6 +70,7 @@ private theorem cell_parts {w plain n k x : Nat} (hw : 1 < w) (hk : k ≤ n)
   refine ⟨a ++ wordsLE (r.take x), wordsLE (r.drop (x+1)) ++ b, ?_, ?_⟩
   · simp only [he, hrow, List.append_assoc]
   · rw [List.length_append, hl, wordsLE_length, List.length_take, min_eq_left hx'.le, Nat.mul_comm x]
+
 theorem table_of_bytes {s : MachineState} {tbl w cut n V : Nat}
     (h : DpStored (dpBytes w cut n) tbl s) (hw : 1 < w) (hc : cut ≤ n) (hV : V < 444)
     (shape : (n = 11 ∨ n = 10 ∧ w = 54) ∧ (w = 43 → V ≤ 398) ∧
@@ -98,4 +106,5 @@ theorem table_of_bytes {s : MachineState} {tbl w cut n V : Nat}
     · simp [dpPage, hc2]
   rw [heq] at hmem
   rwa [ent, Nat.add_assoc, ← hl]
+
 end ShrincsGolfCandidate.S2769.Machine.WDp

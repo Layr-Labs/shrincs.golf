@@ -1,22 +1,29 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.SignerLazy
 set_option debug.skipKernelTC true
+
 /-! # Second phase, and the whole search for every hash (`SignerBatch.lean`) -/
+
 namespace ShrincsGolfCandidate.S2769.Signer
+
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
 open ShrincsGolfCandidate.Match (disc newp tauH prs lon lt_tauH disc_prefix mem_disc mem_prs prs_map prs_nodup count_map_eq_one disc_nodup)
+
 attribute [local irreducible] merkleNodeOf
+
 section
 variable (h : Hash) (c : Ctx)
+
 theorem eval_forL {α β : Type} (f : α → OracleComp HashSpec β) : ∀ as, evalWithAnswerFn h (forL f as) = as.map fun a => evalWithAnswerFn h (f a)
   | [] => rfl
   | a :: as => by rw [forL]; simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, eval_forL f as, List.map_cons]
 theorem asked_forL {α β : Type} (f : α → OracleComp HashSpec β) : ∀ as, asked h (forL f as) = as.flatMap fun a => asked h (f a)
   | [] => rfl
   | a :: as => by rw [forL]; simp only [asked_bind, asked_pure, asked_forL f as, List.append_nil, List.flatMap_cons]
+
 theorem lookup_map {α β : Type} [DecidableEq α] [BEq α] [LawfulBEq α] (g : α → β) (p : α) : ∀ J : List α, (J.map fun x => (x, g x)).lookup p = if p ∈ J then some (g p) else none
   | [] => rfl
   | x :: J => by
@@ -25,6 +32,7 @@ theorem lookup_map {α β : Type} [DecidableEq α] [BEq α] [LawfulBEq α] (g : 
     · subst e; simp
     · have : (p == x) = false := by simpa using e
       rw [this]; simp [e]
+
 theorem add_spec (plain : Plain c) (k i : Nat) : ∀ (ps J : List (Node × Node)), J.Nodup → ∃ J' : List (Node × Node), evalWithAnswerFn h (addM c k i ps (J.map fun p => (p, jv h c k i p))) = J'.map (fun p => (p, jv h c k i p)) ∧
     J'.Nodup ∧ (∀ x, x ∈ J' ↔ x ∈ J ∨ x ∈ ps) ∧
     (asked h (addM c k i ps (J.map fun p => (p, jv h c k i p))) ++ J.map fun p => c.ask k i 0 p.1 p.2).Perm (J'.map fun p => c.ask k i 0 p.1 p.2)
@@ -49,13 +57,16 @@ theorem add_spec (plain : Plain c) (k i : Nat) : ∀ (ps J : List (Node × Node)
         refine (List.perm_append_comm_assoc _ _ _).trans (List.Perm.append_left _ ?_)
         rw [List.map_append]
         exact List.perm_append_comm
+
 theorem map_lone (ex : List Node) (l : List VT) : (lone ex l).map VT.val = lon ex (l.map VT.val) := by
   unfold lone lon
   rw [List.filter_map]; rfl
+
 theorem map_pairs (b : Nat) (L R : List VT) : (pairs b L R).map (Prod.map VT.val VT.val) = prs (agree b) (L.map VT.val) (R.map VT.val) :=
   (prs_map VT.val (agree b) L R).symm
 theorem mem_pairs {b : Nat} {L R : List VT} {p : VT × VT} (hp : p ∈ pairs b L R) : p.1 ∈ L ∧ p.2 ∈ R ∧ agree b p.1.val p.2.val = true :=
   (mem_prs (fun x y : VT => agree b x.val y.val) L R p).1 hp
+
 theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
     (evalWithAnswerFn h (batchM c t k i s)).1 = E h c t k i ∧ (evalWithAnswerFn h (batchM c t k i s)).2.map VT.val = UV h c t k i ∧
     (∀ u ∈ (evalWithAnswerFn h (batchM c t k i s)).2, Alone h c t k i (Lx h c t k i) u) ∧
@@ -159,7 +170,9 @@ theorem batch_spec (plain : Plain c) : ∀ t k i s, Pre h c t k i s →
       rw [List.perm_iff_count]
       intro a
       simp only [List.count_append]; omega
+
 /-! ### The whole search -/
+
 /-- **The search, for every hash.** Its calls are the examined inputs of two logs: those of the lazy phase, which then has found a pair, or those of
 the second phase. The chosen nodes are alone in the log. -/
 theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
@@ -226,5 +239,6 @@ theorem search2_spec (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ 
       have := w.1
       change (D h c b tl tr k 0).length ≤ 0 at *
       omega
+
 end
 end ShrincsGolfCandidate.S2769.Signer

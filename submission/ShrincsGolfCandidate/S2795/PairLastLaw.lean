@@ -11,6 +11,7 @@ namespace P512L
 open P512S
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_congr umean_mul_left umean_mul_right umean_sum)
 open Finset
+
 /-! ### Signed sums -/
 theorem tel1 (f : ℕ → ℚ) {n x : ℕ} (hx : x ≤ n) (h0 : f (n + 1) = 0) : f x = ∑ k ∈ range (n + 1), (f k - f (k + 1)) * if x ≤ k then 1 else 0 := by
   have h : ∀ m, x ≤ m → ∑ k ∈ range m, (f k - f (k + 1)) * (if x ≤ k then 1 else 0) = f x - f m := fun m hm => by
@@ -18,8 +19,10 @@ theorem tel1 (f : ℕ → ℚ) {n x : ℕ} (hx : x ≤ n) (h0 : f (n + 1) = 0) :
     | base => rw [sub_self]; exact sum_eq_zero fun k hk => by rw [if_neg (by have := mem_range.mp hk; omega), mul_zero]
     | succ m hm ih => rw [sum_range_succ, ih, if_pos hm]; ring
   rw [h (n + 1) (by omega), h0, sub_zero]
+
 def D2 (f : ℕ → ℕ → ℚ) (j k : ℕ) : ℚ := f j k - f j (k + 1) - (f (j + 1) k - f (j + 1) (k + 1))
 def D3 (f : ℕ → ℕ → ℕ → ℚ) (i j k : ℕ) : ℚ := D2 (f i) j k - D2 (f (i + 1)) j k
+
 theorem tel2 (f : ℕ → ℕ → ℚ) {n2 n3 y z : ℕ} (hy : y ≤ n2) (hz : z ≤ n3) (h2 : ∀ z, f (n2 + 1) z = 0) (h3 : ∀ y, f y (n3 + 1) = 0) :
     f y z = ∑ j ∈ range (n2 + 1), ∑ k ∈ range (n3 + 1), D2 f j k * if y ≤ j ∧ z ≤ k then 1 else 0 := by
   rw [tel1 (fun y => f y z) hy (h2 z)]
@@ -39,6 +42,7 @@ theorem tel3 (f : ℕ → ℕ → ℕ → ℚ) {n1 n2 n3 x y z : ℕ} (hx : x �
   refine sum_congr rfl fun k _ => ?_
   unfold D3
   by_cases a : x ≤ i <;> by_cases b : y ≤ j ∧ z ≤ k <;> simp [a, b]
+
 /-! ### Means -/
 variable {I : Type} [Fintype I] [DecidableEq I]
 theorem mean_prod (φ : I → SigL → ℚ) : umean (I → SigL) (fun h => ∏ i, φ i (h i)) = ∏ i, umean SigL (φ i) := by
@@ -77,6 +81,7 @@ theorem mean_two {M M' : Finset I} (d : Disjoint M M') (Q Q' : SigL → Prop) [D
       · simp only [a, b, if_false, one_mul]; exact umean_const _ _
   simp only [this]
   rw [prod_mul_distrib, prod_ite_mem, univ_inter, prod_const, prod_ite_mem, univ_inter, prod_const]
+
 /-! ### Counts of signatures -/
 theorem u0_le (l y) : u0 l y ≤ 10 := by unfold u0; have := dg_spec y.2; split_ifs <;> omega
 theorem u1_le (l y) : u1 l y ≤ 15 := by unfold u1; have := dg_spec y.2; split_ifs <;> omega
@@ -84,10 +89,12 @@ theorem u2_le (l y) : u2 l y ≤ 20 := by unfold u2; have := dg_spec y.2; split_
 theorem nQ_c0 (a b : ℕ) : nQ a b 0 = 0 := by unfold nQ; simp
 theorem nQ_full : nQ 10 15 20 = 143 := by
   unfold nQ; rw [sum_congr rfl fun k _ => if_pos (by have := dg_spec k; omega)]; simp
+
 /-- Sum over the words of a condition that says: digits below `a`, `b`, `c`, if `G`. -/
 theorem sum_if {G : Prop} [Decidable G] {a b c : ℕ} {Q : Fin 143 → Prop} [DecidablePred Q] (h : ∀ k, Q k ↔ G ∧ dg k 0 < a ∧ dg k 1 < b ∧ dg k 2 < c) :
     (∑ k, if Q k then 1 else 0) = if G then nQ a b c else 0 := by
   simp only [h]; by_cases g : G <;> simp [g, nQ]
+
 /-- Signatures with all three coordinates at most `(a, b, c)`. -/
 def cA (a b c : ℕ) : ℕ := nQ a b c + (if 15 ≤ b then nQ a (if c = 0 then 14 else 15) 20 else 0) + if 10 ≤ a then 286 else 0
 theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y ≤ b ∧ u2 l y ≤ c) = cA a b c := by
@@ -110,6 +117,7 @@ theorem cnt_A (l : Fin 4) (a b c : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u1 l y 
   · rw [own, sib 1 0 (by decide) (by decide), far 1 2 (by decide), far 1 3 (by decide)]; split_ifs <;> omega
   · rw [own, sib 2 3 (by decide) (by decide), far 2 0 (by decide), far 2 1 (by decide)]; split_ifs <;> omega
   · rw [own, sib 3 2 (by decide) (by decide), far 3 0 (by decide), far 3 1 (by decide)]; split_ifs <;> omega
+
 /-- Two sibling leaves. -/
 def cS (a c d : ℕ) : ℕ := nQ a (if d = 0 then 14 else 15) c + nQ a (if c = 0 then 14 else 15) d + if 10 ≤ a then 286 else 0
 /-- The other leaf of the same half. -/
@@ -141,6 +149,7 @@ theorem cnt_S (l : Fin 4) (a c d : ℕ) : cnt (fun y => u0 l y ≤ a ∧ u2 l y 
   · rw [show sb 1 = 0 from rfl, own 1 0 (by decide) (by decide), sib 1 0 (by decide) (by decide), far 1 0 2 (by decide) (by decide), far 1 0 3 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 2 = 3 from rfl, own 2 3 (by decide) (by decide), sib 2 3 (by decide) (by decide), far 2 3 0 (by decide) (by decide), far 2 3 1 (by decide) (by decide)]; split_ifs <;> omega
   · rw [show sb 3 = 2 from rfl, own 3 2 (by decide) (by decide), sib 3 2 (by decide) (by decide), far 3 2 0 (by decide) (by decide), far 3 2 1 (by decide) (by decide)]; split_ifs <;> omega
+
 /-- Two leaves in different halves: each half counts for one of them. -/
 def cH (b c : ℕ) : ℕ := nQ 10 b c + if 15 ≤ b then nQ 10 (if c = 0 then 14 else 15) 20 else 0
 theorem cnt_H (l m : Fin 4) (h : l.val / 2 ≠ m.val / 2) (b c b' c' : ℕ) : cnt (fun y => (u1 l y ≤ b ∧ u2 l y ≤ c) ∧ u1 m y ≤ b' ∧ u2 m y ≤ c') = cH b c + cH b' c' := by

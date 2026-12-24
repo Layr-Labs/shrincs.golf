@@ -1,37 +1,50 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3.
 import ShrincsGolfCandidate.Match.CostLevel
 set_option debug.skipKernelTC true
+
 /-! A stopped pair-count bound for the existing cost cells. -/
+
 open Finset BigOperators
 namespace ShrincsGolfCandidate.Match.Cost.Mart
 open Pair
+
 noncomputable section
+
 /-- Product of the two prefix lengths. -/
 def prodAt (s : ℕ) : ℝ := ((s + 1) / 2 : ℕ) * ((s / 2 : ℕ) : ℝ)
+
 /-- Expectation against n independent trials of success probability 1/c. -/
 def binMean (c : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, f => f 0
   | n+1, f => binMean c n (fun k => f k + (f (k+1) - f k) / c)
+
 variable {R : Type} [DecidableEq R]
+
 def hits {j : ℕ} (x : R) (g : Fin j → R) : ℕ :=
   ∑ r, if x = g r then 1 else 0
+
 def cut {i n : ℕ} (h : i ≤ n) (f : Fin n → R) (r : Fin i) : R := f (Fin.castLE h r)
+
 private lemma rect {i j t n m : ℕ} (hi : i ≤ n) (hj : j ≤ m)
     (a : (t+1)/2 = i) (b : t/2 = j) (f : Fin n → R) (g : Fin m → R) :
     cntP t f g = cnt (cut hi f) (cut hj g) := by
   subst i
   subst j
   exact cntP_eq hi hj f g
+
 private lemma cnt_sum {n m : ℕ} (f : Fin n → R) (g : Fin m → R) :
     cnt f g = ∑ i, ∑ j, if f i = g j then 1 else 0 := by
   rw [← Fintype.sum_prod_type' (f := fun i j => if f i = g j then (1 : ℕ) else 0),
     sum_boole]
   rfl
+
 private lemma flip_cnt {n m : ℕ} (f : Fin n → R) (g : Fin m → R) :
     cnt f g = cnt g f := by
   rw [cnt_sum, cnt_sum, sum_comm]
   simp only [eq_comm]
+
 variable [Fintype R] [Nonempty R]
+
 private lemma extend {i j n m : ℕ} (hi : i+1 ≤ n) (hj : j ≤ m) (F : ℕ → ℕ → ℝ) :
     (𝔼 f : Fin n → R, 𝔼 g : Fin m → R,
       F (cnt (cut (show i ≤ n by omega) f) (cut hj g)) (cnt (cut hi f) (cut hj g))) =
@@ -52,8 +65,11 @@ private lemma extend {i j n m : ℕ} (hi : i+1 ≤ n) (hj : j ≤ m) (F : ℕ �
   simp only [Fin.snoc_castSucc]
   rw [cnt_sum (Fin.snoc (α := fun _ => R) f x), Fin.sum_univ_castSucc, cnt_sum f]
   simp only [Fin.snoc_castSucc, Fin.snoc_last, hits]
+
 abbrev Draw (R : Type) (N : ℕ) := (Fin ((N+1)/2) → R) × (Fin (N/2) → R)
+
 def D {N : ℕ} (p : Draw R N) (t : ℕ) := cntP t p.1 p.2
+
 /-- Reorient the two lists so that the newest entry is appended on the left. -/
 private lemma step {N t : ℕ} (ht : t < N) (F : ℕ → ℕ → ℝ) :
     (𝔼 p : Draw R N, F (D p t) (D p (t+1))) =
@@ -74,6 +90,7 @@ private lemma step {N t : ℕ} (ht : t < N) (F : ℕ → ℕ → ℝ) :
     rw [flip_cnt (cut _ g), flip_cnt (cut _ g)]
     exact congrArg₂ F (rect _ _ (by omega) (by omega) f g)
       (rect _ _ (by omega) (by omega) f g)
+
 omit [Nonempty R] in
 private lemma hit_mean {j : ℕ} (g : Fin j → R) :
     (𝔼 x : R, (hits x g : ℝ)) = j / (Fintype.card R : ℝ) := by
@@ -81,6 +98,7 @@ private lemma hit_mean {j : ℕ} (g : Fin j → R) :
   rw [expect_sum_comm]
   simp only [ex_hit, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
+
 private lemma hit_law (x : R) (j : ℕ) (F : ℕ → ℝ) :
     (𝔼 g : Fin j → R, F (hits x g)) = binMean (Fintype.card R) j F := by
   induction j generalizing F with
@@ -100,12 +118,14 @@ private lemma hit_law (x : R) (j : ℕ) (F : ℕ → ℝ) :
     simp only [aux]
     rw [expect_add_distrib, Fintype.expect_const, ← expect_mul, ex_hit]
     ring
+
 private lemma prod_step (t : ℕ) :
     prodAt (t+1) - prodAt t = (((t+1)/2 : ℕ) : ℝ) := by
   unfold prodAt
   rw [show (t+1+1)/2 = t/2+1 by omega]
   push_cast
   ring
+
 private lemma drift {N t : ℕ} (ht : t < N) (T : ℕ) :
     (𝔼 p : Draw R N, (if t < used N T p then (1 : ℝ) else 0) *
       ((prodAt (t+1) - Fintype.card R * (D p (t+1) : ℝ)) -
@@ -131,9 +151,11 @@ private lemma drift {N t : ℕ} (ht : t < N) (T : ℕ) :
   refine Eq.trans ?_ h
   refine expect_congr rfl fun p _ => ?_
   simp only [lt_used, ht, true_and, F, D, c]
+
 omit [Fintype R] [Nonempty R] in
 private lemma cap {N T : ℕ} (p : Draw R N) : used N T p ≤ N :=
   (card_filter_le _ _).trans (card_range _).le
+
 /-- Stop the compensated pair count at the target, including exhaustion. -/
 theorem stopped (N T : ℕ) :
     (𝔼 p : Draw R N, prodAt (used N T p)) =
@@ -146,11 +168,14 @@ theorem stopped (N T : ℕ) :
     expect_sum_comm]
   simp only [init, Finset.expect_const_zero, zero_add]
   exact sum_eq_zero fun t ht => drift (mem_range.mp ht) T
+
 /-- Unconditional charge for the step from t to t+1. -/
 def charge (c : ℝ) (a : ℕ → ℝ) (t : ℕ) : ℝ :=
   binMean c ((t+1)/2) (fun k => max ((k : ℝ) - a (t+1)) 0)
+
 def excess {N : ℕ} (a : ℕ → ℝ) (p : Draw R N) (t : ℕ) : ℝ :=
   max ((D p (t+1) : ℝ) - D p t - a (t+1)) 0
+
 theorem over_mean {N t : ℕ} (ht : t < N) (a : ℕ → ℝ) :
     (𝔼 p : Draw R N, excess a p t) = charge (Fintype.card R) a t := by
   refine (step (R := R) ht (fun i j => max ((j : ℝ) - i - a (t+1)) 0)).trans ?_
@@ -160,6 +185,7 @@ theorem over_mean {N t : ℕ} (ht : t < N) (a : ℕ → ℝ) :
     hit_law x _ (fun k => max ((k : ℝ) - a (t+1)) 0)
   rw [Fintype.expect_const, expect_comm]
   simp only [e, Fintype.expect_const]
+
 omit [Fintype R] [Nonempty R] in
 private lemma path {N T : ℕ} (hN : 0 < N) (hT : 0 < T) (p : Draw R N)
     (a G : ℕ → ℝ) (H β c : ℝ) (hβ : 0 ≤ β) (hc : 0 ≤ c)
@@ -179,6 +205,7 @@ private lemma path {N T : ℕ} (hN : 0 < N) (hT : 0 < T) (p : Draw R N)
         (fun _ _ => le_max_right _ _) (mem_range.2 (by omega)))
     have h3 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (mul_nonneg hβ hc)
     linarith only [h3, hG (t+1) hp hu]
+
 /-- A single affine majorant bounds the whole cell. -/
 theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
@@ -199,6 +226,7 @@ theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     rw [over_mean (mem_range.mp ht), Fintype.card_fin]
   rw [sum_congr rfl e] at h
   simpa only [rhsM, prM, mul_comm] using h
+
 theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
     (hG : ∀ s, 0 < s → s ≤ N →
@@ -209,12 +237,15 @@ theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
   have hg : ∀ s, 0 < s → s ≤ N →
       G s - β * prodAt s + β * (bins (2^b) : ℝ) * a s ≤ H := by simpa [he] using hG
   simpa only [rhsM, prM_pow, rhs, he, Nat.cast_pow, Nat.cast_ofNat] using rhsM_mart hN hT a G H β hβ hg
+
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
+
 /-! Exponential certificates for the binomial overshoot of a single step.
 Each step may use a different base and a different integer threshold. -/
 open Finset
 namespace ShrincsGolfCandidate.Match.Cost.Mart
+
 private lemma bin_le {c q : ℝ} (hc : 1 ≤ c) (n : ℕ)
     (f : ℕ → ℝ) (v : ℝ) (hf : ∀ k, f k ≤ v * q^k) :
     binMean c n f ≤ v * ((c + q - 1) / c)^n := by
@@ -230,6 +261,7 @@ private lemma bin_le {c q : ℝ} (hc : 1 ≤ c) (n : ℕ)
     rw [pow_succ] at h2
     field_simp
     linarith only [h1,h2]
+
 private lemma excess_pow {a q : ℕ} (hq : 2 ≤ q) (k : ℕ) :
     max ((k : ℝ) - a) 0 ≤ (1 / (q : ℝ)^(a+1)) * (q : ℝ)^k := by
   have q2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
@@ -250,8 +282,10 @@ private lemma excess_pow {a q : ℕ} (hq : 2 ≤ q) (k : ℕ) :
     Nat.cast_one, show (a : ℝ) + 1 + j - a = j + 1 by ring, max_eq_left (by positivity),
     mul_comm]
   exact mul_le_mul_of_nonneg_left step (by positivity)
+
 def tailOK (N c n a q : ℕ) : Bool :=
   Nat.ble 2 q && Nat.ble (N * (c + q - 1)^n) (q^(a+1) * c^n)
+
 lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
     (h : tailOK N c n a q = true) :
     binMean c n (fun k => max ((k : ℝ) - a) 0) ≤ 1 / (N : ℝ) := by
@@ -268,10 +302,12 @@ lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
   rw [div_pow, div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity),
       one_mul, one_mul, mul_comm]
   exact h'
+
 /-- Two bytes per prefix, low byte for the threshold, high byte for the base. -/
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
 def cutAt (w s : ℕ) := entry w s % 256
 def baseAt (w s : ℕ) := entry w s / 256 % 256
+
 theorem chargesM {N b w : ℕ} (hN : 0 < N)
     (h : ∀ s, 0 < s → s ≤ N → tailOK N (bins b) (s/2) (cutAt w s) (baseAt w s) = true) :
     ∑ t ∈ range N, charge (bins b) (fun s => cutAt w s) t ≤ 1 := by
@@ -282,6 +318,7 @@ theorem chargesM {N b w : ℕ} (hN : 0 < N)
       (h (t+1) (by omega) (mem_range.mp ht))
     exact hh
   · simp [hn]
+
 theorem charges {N b w : ℕ} (hN : 0 < N)
     (h : ∀ s, 0 < s → s ≤ N → tailOK N (2^b) (s/2) (cutAt w s) (baseAt w s) = true) :
     ∑ t ∈ range N, charge (2^b) (fun s => cutAt w s) t ≤ 1 := by
@@ -293,4 +330,5 @@ theorem charges {N b w : ℕ} (hN : 0 < N)
     push_cast at hh
     exact hh
   · simp [hn]
+
 end ShrincsGolfCandidate.Match.Cost.Mart

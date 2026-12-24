@@ -73,6 +73,7 @@ theorem zA_len (o n : ℕ) (F acc : List ℕ) : (zA o n F acc).length = n := by
     | nil => intro _ _; rfl
     | cons a R ih => intro F acc; exact congrArg Nat.succ (ih _ _)
   exact (gen (List.range n) F acc).trans (by simp)
+
 /-! ### Terms with a class: which marked leaves are free -/
 /-- One term: sign and class, own signatures, other signatures outside the marked leaves. -/
 def kyC (s c : ℕ) (o F : List ℕ) : List (List ℕ) := [[Nat.mod s 2, c], o, F]
@@ -85,6 +86,7 @@ def rwS (n a s : ℕ) (ms : List ℕ) (K : List (List (List ℕ))) : List ℕ :=
 def rowT (n a : ℕ) (ms : List ℕ) (K : List (List (List ℕ))) : List ℕ := sbL n (rwS n a 0 ms K) (rwS n a 1 ms K)
 /-- Value of one term. -/
 noncomputable def kw (ms : List ℕ) (a b : ℕ) (r : List (List ℕ)) : ℕ := get 0 (get [] r 1) a * ∑ k ∈ range (b + 1), b.choose k * (get 0 (get [] r 2) k * get 0 ms (get 0 (get [] r 0) 1) ^ (b - k))
+
 theorem hA_get (n a s c : ℕ) (K : List (List (List ℕ))) (i : ℕ) (hi : i < n) : get 0 (hA n a s c K) i = (K.map fun r => if get 0 (get [] r 0) 0 = s ∧ get 0 (get [] r 0) 1 = c then get 0 (get [] r 1) a * get 0 (get [] r 2) i else 0).sum ∧ (hA n a s c K).length = n := by
   have gen : ∀ (K : List (List (List ℕ))) (acc : List ℕ), acc.length = n → get 0 ((List.rec (motive := fun _ => List ℕ → List ℕ) (fun acc => acc)
       (fun r _ ih acc => cond (Nat.beq (get 0 (get [] r 0) 0) s) (cond (Nat.beq (get 0 (get [] r 0) 1) c) (fN (get 0 (get [] r 1) a) fun o => fL (zA o n (get [] r 2) acc) ih) (ih acc)) (ih acc)) K : List ℕ → List ℕ) acc) i =
@@ -226,6 +228,7 @@ theorem ck2_ok {B P D Q s N E : ℕ} (hs : s < 29) (h : ck2 B P D (B ^ 29) (P ^ 
           rwa [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, ← pow_add, ← pow_add, show 29 + (29 * x + z) = 29 * (x + 1) + z by ring, mul_assoc Q, ← pow_succ', show x + z + 1 = x + 1 + z by ring] at this
   refine fun x z hx => gen (s + 1) 0 Q N E ?_ x (by omega) z (by omega)
   rw [← List.range_eq_range']; exact h
+
 /-! ### Marked weights -/
 /-- Leaf 0 gets weight `Y` and leaf `e` gets `V`. -/
 def mk (W : List ℕ) (e Y V : ℕ) : List ℕ := tab 16 fun i => cond (Nat.beq i 0) Y (cond (Nat.beq i e) V (get 0 W i))
@@ -265,6 +268,7 @@ theorem mk_prod1 (W : List ℕ) (Y : ℕ) {Z : Type} [Fintype Z] (r : Z → Lf) 
 theorem ht_le {Z : Type} [Fintype Z] (l : Lf) (r : Z → Lf) : ht l r ≤ Fintype.card Z := card_filter_le _ _
 theorem all_sum (W : List ℕ) {Z : Type} [Fintype Z] [DecidableEq Z] : ∑ r : Z → Lf, ∏ i, wf W (r i) = sm W ^ Fintype.card Z := by
   rw [sm_eq, ← Fintype.prod_sum fun (_ : Z) x => wf W x, prod_const]; rfl
+
 /-- Weight 1024 at the marked leaves. -/
 theorem mk_one (W : List ℕ) {e : Lf} (he : e ≠ 0) (h0 : get 0 W 0 = 1024) (h1 : get 0 W e.val = 1024) {Z : Type} [Fintype Z] (r : Z → Lf) : ∏ i, wf W (r i) = (∏ i, wf (mk W e.val 1 1) (r i)) * 1024 ^ (ht 0 r + ht e r) := by
   have : W.length ≤ W.length := le_rfl
@@ -333,6 +337,7 @@ def msW (W : List ℕ) (e : ℕ) : List ℕ := [Nat.add (get 0 W 0) (get 0 W e),
 /-- One target leaf. -/
 def kyOU (A n : ℕ) (G : List (List (List ℕ))) (W U : List ℕ) : List (List (List ℕ)) := fL (swL W 0) fun S =>
   tab 16 fun i => kyC (lnL (get [] (sbs (List.range 4)) i)) 0 (owG A S (get [] G i)) (shL n U 4 (get [] (sbs (List.range 4)) i))
+
 section
 attribute [local instance 10] Classical.propDecidable
 theorem kw_C (ms : List ℕ) (a b s c : ℕ) (o F : List ℕ) : (-1 : ℤ) ^ get 0 (get [] (kyC s c o F) 0) 0 * kw ms a b (kyC s c o F) = (-1) ^ s * (get 0 o a * ∑ k ∈ range (b + 1), (b.choose k : ℤ) * ((get 0 F k : ℕ) * ((get 0 ms c : ℕ) : ℤ) ^ (b - k))) := by
@@ -506,6 +511,7 @@ def chO (A n q c m B P Q : ℕ) (W : List ℕ) (G : List (List (List ℕ))) (T :
     (al (fun s => fN (Nat.pow 16384 s) fun D => fN (Nat.pow (sm W') s) fun N => ck1 B P D (Nat.succ s) Q N (get 0 (get [] T A) s)) (List.range (Nat.succ q))) false) false
 /-- Table entry. -/
 def rd (A P : ℕ) (T : List (List ℕ)) (a b k : ℕ) : ℕ := (if a < A then get 0 (get [] T a) b else get 0 (get [] T A) (a + b)) / P ^ k % P
+
 /-! Generators (compiled only). -/
 def cdv (n d : ℕ) : ℕ := (n + (d - 1)) / d
 def pk1 (B P D : ℕ) : ℕ → ℕ → ℕ → ℕ
@@ -520,6 +526,7 @@ def gnT (A n q c B P Q : ℕ) (W : List ℕ) (e d : ℕ) (G : List T4) (C : List
 def gnO (A n q c m B P Q : ℕ) (W : List ℕ) (G : List (List (List ℕ))) : List (List ℕ) :=
   let W' := mk W 16 B 1; let K := kyOU A n G W' (mk W 16 0 0); let ms := [get 0 W' 0]
   ((List.range A).map fun a => let l := rowT (cc n q a) a ms K; (cols n q a).map fun b => pk1 B P (c ^ (a + m) * 16384 ^ (a + b)) (a + b + 1) Q (get 0 l b)) ++ [(List.range (q + 1)).map fun s => pk1 B P (16384 ^ s) (s + 1) Q (sm W' ^ s)]
+
 theorem cnd {a b : Bool} (h : cond a b false = true) : a = true ∧ b = true := by cases a <;> simp_all
 section
 attribute [local instance 10] Classical.propDecidable
@@ -670,6 +677,7 @@ def s2 (s k l : ℕ) : ℕ := an (fun z => cond (Nat.ble z s) (cond (Nat.ble (Na
 def S2T : List (List (List ℕ)) := tab 10 fun s => tab 11 fun k => tab 11 fun l => s2 s k l
 def nt4 (T : List (List (List ℕ))) (i j k l : ℕ) : ℕ := an (fun x => an (fun y => cond (Nat.ble (Nat.add x y) 9) (get 0 (get [] (get [] T (Nat.sub 9 (Nat.add x y))) k) l) 0) (List.range j) 0) (List.range i) 0
 def ntT (T : List (List (List ℕ))) (a b c d : ℕ) : T4 := tab (Nat.succ a) fun i => tab (Nat.succ b) fun j => tab (Nat.succ c) fun k => tab (Nat.succ d) fun l => nt4 T i j k l
+
 theorem s2_eq (s k l : ℕ) : s2 s k l = ∑ z ∈ range k, ∑ u ∈ range l, if z + u = s then 1 else 0 := by
   unfold s2; rw [an_eq, zero_add, sumR]
   refine sum_congr rfl fun z _ => ?_
@@ -734,6 +742,7 @@ theorem cd_ok {a b c d : ℕ} (hc : c ≤ 9) (hd : d ≤ 9) : CdOk (dgN (a := a 
     unfold g4 ntT
     rw [get_tab [] _ (by omega), get_tab [] _ (by omega), get_tab [] _ (by omega), get_tab 0 _ (by omega)]
 end
+
 /-! ### Literals by kernel evaluation -/
 open Lean Meta Elab Term in
 /-- `nlit% t`: the closed list `t : List ℕ`, `List (List ℕ)`, ... or number, evaluated by the kernel. -/
@@ -772,6 +781,7 @@ def addLit {α : Type} [r : Rl α] (n : Name) (a : α) : Elab.Command.CommandEla
     addDecl (.defnDecl { name := n, levelParams := [], type := r.ty, value := r.ex a, hints := .regular 1, safety := .safe })
     compileDecls #[n]
 macro "clit " n:ident " := " t:term : command => `(run_cmd addLit $(quote n.getId.eraseMacroScopes) ($t))
+
 /-- Equality of lists, element by element. -/
 def eqL {α : Type} (f : α → α → Bool) (l : List α) : List α → Bool := List.rec (motive := fun _ => List α → Bool)
   (fun m => List.rec (motive := fun _ => Bool) true (fun _ _ _ => false) m)

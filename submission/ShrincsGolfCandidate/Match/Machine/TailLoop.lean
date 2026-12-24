@@ -1,20 +1,26 @@
 -- Modified 2026-12-16 by PiHiker. The compressed tail is unpacked from low to high.
 import ShrincsGolfCandidate.Match.Machine.RankRest
 set_option debug.skipKernelTC true
+
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail
+
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open NttBoot Survive
 open DpBoot (read_away)
+
 set_option maxRecDepth 9000
 set_option maxHeartbeats 2200000
+
 variable {im : Image} {pc : Word} {s t : MachineState}
+
 theorem one (k : Op) : One im pc k := by
   cases k
   · exact one_spread
   · exact one_copy
   · exact one_clear
+
 theorem preserved {k : Op} {a d e : Nat} (h : MemEqOutside [(d,e)] s t)
     (lo : e ≤ a) (hi : Enough k a 1) : k.value t a = k.value s a := by
   cases k with
@@ -30,9 +36,11 @@ theorem preserved {k : Op} {a d e : Nat} (h : MemEqOutside [(d,e)] s t)
       simp only [List.forall_mem_singleton,alignToDword_toNat,W,bv_ofNat_toNat_of_lt (by omega : a+8 < 2^64)]
       omega
     simp only [Op.value,read,MachineState.getWord32,eq]
+
 def Written (k : Op) (a d n : Nat) (s t : MachineState) :=
   ∀ i < n, ∀ j, 8*j < k.pitch →
     t.getMem (W (d + k.pitch*i + 8*j)) = if j=0 then k.value s (a+k.inc*i) else 0
+
 theorem repeat_run (k : Op) (hc : CodeAt im pc k.code) (n : Nat)
     {s : MachineState} {a d e : Nat}
     (hp : s.pc = if n=0 then pc+W (4*k.cost) else pc)
@@ -83,4 +91,5 @@ theorem repeat_run (k : Op) (hc : CodeAt im pc k.code) (n : Nat)
     · intro q hq
       simp only [List.forall_mem_singleton] at hq
       exact (vf q (by simp;omega)).trans (uf q (by simp;omega))
+
 end ShrincsGolfCandidate.S2769.Machine.RankBoot.Tail

@@ -1,3 +1,8 @@
+-- Modified 2026-12-24 by Truemachinery. Combine jackylee0424's generated table
+-- (Yukon 8a7af343) with the zero-tail proof by MikeG4936 (Yukon 15256bd9).
+-- Both stored data arrays now have 90,929 bytes. All three instruction streams stay fixed.
+-- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
+-- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 119048 and 100372 program bytes.
 -- Modified 2026-12-17. Count 1743 code words and 368 data bytes for the key generator from nakpolatpublic-creator PR 1013.
 -- Modified 2026-12-17. The fold from yukonautominer PR 1012 saves 70 words. The verifier now has 2256 code words and 1296 data bytes.
@@ -50,13 +55,49 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
-set_option debug.skipKernelTC true
+import ShrincsGolfCandidate.ZeroTail
+
+namespace ShrincsGolfCandidate.S2769.Machine.Survive
+
+open ShrincsGolf ShrincsGolfCandidate.ZeroTail
+set_option maxRecDepth 16000
+set_option maxHeartbeats 3000000
+
+/-- Section 18 is the last metadata section in both data images. -/
+private theorem metadata_tail : EndsZeros verifyData := by
+  apply lastSection dataSections
+  exact ⟨((dataSections.drop 18).flatMap Prod.snd).take 1408, by decide +kernel⟩
+
+private theorem signing_tail (p : Starts.Parts) : EndsZeros p.image.data := by
+  change EndsZeros p.suffix
+  unfold Starts.Parts.suffix
+  exact prepend _ (prepend _ metadata_tail)
+
+private theorem checking_tail : EndsZeros verifyImage.data := by
+  change EndsZeros verifyDisk
+  unfold verifyDisk
+  exact prepend _ (prepend _ metadata_tail)
+
+theorem packed_total (out : Submission) (he : out.image = (pack submission69).image) :
+    (out.image .keygen).byteSize + (out.image .sign).byteSize +
+      (out.image .verify).byteSize = 226730 := by
+  rw [he]
+  have extent := Draft.scheduled_extent signer
+  have sum := Draft.scheduled_bytes submission69 rfl
+  exact program_sum submission69 extent.2.1.2 extent.2.2.2 sum
+
+theorem packed_certificate : Certificate (pack submission69) 550600 := by
+  have extent := Draft.scheduled_extent signer
+  exact certified submission69 extent.2.1.2 extent.2.2.2 (signing_tail signer.parts) checking_tail
+    (Draft.certificate_of_open ShrincsGolfCandidate.J9.ideal_secure_j9)
+
+end ShrincsGolfCandidate.S2769.Machine.Survive
 
 namespace ShrincsGolf.Challenge
-
 open ShrincsGolfCandidate.S2769
 
-def submission : ShrincsGolf.Submission := Machine.Survive.submission69
+def submission : ShrincsGolf.Submission :=
+  ShrincsGolfCandidate.ZeroTail.pack Machine.Survive.submission69
 
 theorem signature_bytes : submission.sizes.signature = 2753 := rfl
 
@@ -65,10 +106,10 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 226760 :=
-  Draft.scheduled_bytes submission rfl
+    (submission.image .verify).byteSize = 226730 :=
+  Machine.Survive.packed_total submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550600 :=
-  Draft.certificate_of_open ShrincsGolfCandidate.J9.ideal_secure_j9
+  Machine.Survive.packed_certificate
 
 end ShrincsGolf.Challenge

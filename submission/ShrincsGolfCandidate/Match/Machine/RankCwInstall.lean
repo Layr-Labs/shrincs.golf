@@ -62,29 +62,29 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
 /-- The signer's install with the generator split around the old pair install: its 13 entry words at
-0x5268 and a jump at 0x529c to its loop, appended after the last runtime word at 0x7810; the jump at
-the loop exit (0x792c) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
-theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0x3110106f#32])
-    (hL : CodeAt im 0x6dac (CwGen.sl 13 71)) (hjB : CodeAt im 0x6ec8 [0xc10fe06f#32])
-    (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
+0x5214 and a jump at 0x5248 to its loop, appended after the last runtime word at 0x777c; the jump at
+the loop exit (0x792c) reaches its final word at 0x5284, which falls into the tail unpacker at 0x5288. -/
+theorem sg_install_split (hE : CodeAt im 0x5214 (CwGen.sl 0 13)) (hjA : CodeAt im 0x5248 [0x2d10106f#32])
+    (hL : CodeAt im 0x6d18 (CwGen.sl 13 71)) (hjB : CodeAt im 0x6e34 [0xc50fe06f#32])
+    (hF : CodeAt im 0x5284 (CwGen.sl 84 1)) (ht : CodeAt im 0x5288 Tail.code) (hp : s.pc = 0x5214)
     (d : DataAt sgCompact 0xfffb20 s) :
-    ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x535c ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x5308 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have djA : decodeInstruction 0x3110106f#32 = some (.base (.JAL .x0 6928#21)) := rfl
-  have djB : decodeInstruction 0xc10fe06f#32 = some (.base (.JAL .x0 2090000#21)) := rfl
+  have djA : decodeInstruction 0x2d10106f#32 = some (.base (.JAL .x0 6864#21)) := rfl
+  have djB : decodeInstruction 0xc50fe06f#32 = some (.base (.JAL .x0 2090064#21)) := rfl
   rw [sgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
     (by rw [CwGen.packet_len])
-  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x6d78) (pcF := 0x52d8) hE
-    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0x3110106f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
+  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x6ce4) (pcF := 0x5284) hE
+    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0x2d10106f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
     hL
-    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0xc10fe06f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
+    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0xc50fe06f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
     hF hp m x
   change DataAt masks 0xffcf70 t at tm
   rw [cw_ranks] at td
   have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
-  have tp' : t.pc = 0x52dc := by rw [tp]; rfl
+  have tp' : t.pc = 0x5288 := by rw [tp]; rfl
   obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install ht tp' tx8 tx9 ty
   have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
   have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])

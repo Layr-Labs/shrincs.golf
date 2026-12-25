@@ -192,7 +192,7 @@ def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = heap → s.getReg .x13 = (-1) →
     s.getReg .x14 = (-1) → s.getReg .x15 = m → s.getReg .x16 = tab →
     SimRun image s (htTreeS searchP seed l tree) (trCyc l + msCyc l + trBl l) (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5bac, 0x5ed4),
         (0x70000, 0x87400), (heap.toNat + 64, heap.toNat + 64 * tip0 l), (MS_STATE, MS_TAB_END), stk s 272] ∧
       Cost c (trCyc l + msCyc l) (trBl l) ∧
       match r.top with
@@ -207,7 +207,7 @@ def HtTreeUSpec : Prop :=
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = ADDR_HT_HEAP → s.getReg .x13 = (-1) →
     s.getReg .x14 = BitVec.ofNat 64 opn → s.getReg .x15 = m → s.getReg .x16 = tab →
     SimRun signImage s (htTreeU fullUP seed l tree opn tr lf cr) (trCyc l + msCyc l + PC * mTop l + (trBl l + mTop l)) (fun t r c =>
-      Ret s t callerClob (uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
+      Ret s t callerClob (uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5bac, 0x5ed4),
         (0x70000, 0x87400), (activeBase l, activeBase (l + 1)),
         (ADDR_HT_HEAP.toNat + 64, ADDR_HT_HEAP.toNat + 64 * tip0 l), (MS_STATE, RETRY_END), stk s 304]) ∧
       Cost c (trCyc l + msCyc l + PC * mTop l) (trBl l + mTop l) ∧ ActiveAt t l r.active ∧

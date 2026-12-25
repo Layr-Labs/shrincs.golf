@@ -1353,14 +1353,14 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 /-- The 423-word packer at 0x7174 ends where the rank generator loop starts. -/
-def SignerCode.bytes : Nat := 3056 + 29832 + 11664
+def SignerCode.bytes : Nat := 3048 + 29624 + 11160
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     (S54Kg.emuKeygenImage.code.length = 150 ∧
-      S54Kg.emuKeygenImage.data.length = 2456) ∧
-    (src.parts.image.code.length = 6718 ∧ src.parts.image.data.length = 2960) ∧
-    (Survive.verifyImage.code.length = 2528 ∧ Survive.verifyImage.data.length = 1552) := by
+      S54Kg.emuKeygenImage.data.length = 2448) ∧
+    (src.parts.image.code.length = 6666 ∧ src.parts.image.data.length = 2960) ∧
+    (Survive.verifyImage.code.length = 2386 ∧ Survive.verifyImage.data.length = 1616) := by
   have lens := src.parts.image_lengths (Signer.parts_fit src.length src.limit src.slot)
   exact ⟨⟨S54Kg.keygen_extent'.1, S54Kg.keygen_extent'.2.1⟩,
     lens,

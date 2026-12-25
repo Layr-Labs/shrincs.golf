@@ -41,7 +41,7 @@ theorem block0 (w p : Nat) :
   rfl
 theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
     (h : Engine im) (hc : CodeAt im a code) (calls : ∀ i < 11, Call code a i w p (0+i))
-    (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (hp : s.pc = 0x5138) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
@@ -73,7 +73,7 @@ theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
 /-- `table_rows` with the eleven rows after the seed given as any row program `body`
 (link P2: a counted loop followed by straight-line rows). -/
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x5138) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)

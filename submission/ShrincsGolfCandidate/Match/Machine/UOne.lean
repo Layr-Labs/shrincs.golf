@@ -404,7 +404,7 @@ open ShrincsGolfCandidate.S54F.Row.SelectorClip (r goodLimit)
 set_option maxHeartbeats 1300000
 set_option linter.unusedSimpArgs false
 def wordCode : List (BitVec 32) := [
-  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x770050ef#32, 0x068db283#32,
+  0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x6dc050ef, 0x068db283#32,
   0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
   0x2a058593#32, 0x0d800613#32, 0x1ff00693#32, 0x00900713#32, 0x00000793#32, 0x0240006f#32,
   0x00001537#32, 0x2c850513#32, 0x00ff45b7#32, 0xc9058593#32, 0x0ac00613#32, 0x3ff00693#32,
@@ -424,7 +424,7 @@ shrincs_block wOdd := symRun {} (uwC 18 8) (uwP 18) 60
 shrincs_block wAddr := symRun {} (uwC 26 3) (uwP 26) 60
 shrincs_block wNext := symRun {} (uwC 30 5) (uwP 30) 60
 shrincs_block wH := symRun {} (uwC 35 1) (uwP 35) 60
-theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x7064#64 ∧
+theorem wB_run (hc : OfferAt im) (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps im s 4 4 t ∧ t.pc = 0x6fd0#64 ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps hc 1 4 wB (by decide) s hpc ?_, rfl, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -1331,32 +1331,38 @@ open WDp.Dual (metaBase)
 open ShrincsGolfCandidate.CodeW.Dig.M (ranksCode)
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-def paddedRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump] ++ List.replicate 13 (19#32)
-def sRanks := paddedRanks 0x5fc0006f#32
+def gateRanks (jump : BitVec 32) := ranksCode.take 7 ++ [jump]
+def paddedRanks (jump : BitVec 32) := gateRanks jump ++ List.replicate 13 (19#32)
+def sRanks := gateRanks 0x5c80006f#32
 def vRanks := paddedRanks 0x4180006f#32
-theorem rank_lengths : sRanks.length = 21 ∧ vRanks.length = 21 := by decide +kernel
+theorem rank_lengths : sRanks.length = 8 ∧ vRanks.length = 21 := by decide +kernel
 theorem call_gate {im : Image} {p q : Word} {w : BitVec 32} {d : BitVec 21}
-    (h : CodeAt im p (paddedRanks w)) (hcode : CodeAt im q Unpack.code)
+    (h : CodeAt im p (gateRanks w)) (hcode : CodeAt im q Unpack.code)
     (dec : decodeInstruction w = some (.base (.JAL .x0 d)))
     (e : p + 28 + signExtend21 d = q) :
     CodeAt im p (ranksCode.take 7) ∧ Unpack.Link im (p+28) := by
-  have n : (paddedRanks w).length = 21 := rfl
-  have a := CodeAt.sub h 0 7 (by rw [n];decide)
-  have b := CodeAt.sub h 7 1 (by rw [n];decide)
+  have n : (gateRanks w).length = 8 := by
+    simp only [gateRanks, List.length_append, List.length_cons, List.length_nil]
+    decide +kernel
+  have a := CodeAt.sub h 0 7 (by rw [n]; decide)
+  have b := CodeAt.sub h 7 1 (by rw [n])
   rw [show p + BitVec.ofNat 64 (4*0) = p from BitVec.add_zero p] at a
   exact ⟨a,w,d,b,dec,by rw [e];exact hcode⟩
-theorem sign_link {im : Image} (h : CodeAt im 0x7810#64 SignPack.core)
+theorem sign_link {im : Image} (h : CodeAt im 0x7740#64 SignPack.core)
     (hslot : CodeAt im SignPack.holePC SignPack.signSlot)
-    (r : CodeAt im 0x69f4#64 sRanks) :
-    Sr.UO.Clipped.Installed im ∧ CodeAt im (0x4770#64 + 0x2284#64) (ranksCode.take 7) ∧
-    Unpack.Link im (0x4770#64 + 0x2284#64 + BitVec.ofNat 64 (4*7)) := by
+    (r : CodeAt im 0x6994#64 sRanks) :
+    Sr.UO.Clipped.Installed im ∧ CodeAt im (0x474c#64 + 0x2248#64) (ranksCode.take 7) ∧
+    Unpack.Link im (0x474c#64 + 0x2248#64 + BitVec.ofNat 64 (4*7)) := by
   obtain ⟨_, hu, hg, he⟩ := SignPack.signSlot_slices hslot
-  exact ⟨⟨hg, h, he⟩, call_gate (d := 0x5fc) (w := 0x5fc0006f) r hu rfl rfl⟩
+  exact ⟨⟨hg, h, he⟩, call_gate (d := 0x5c8) (w := 0x5c80006f) r hu rfl rfl⟩
 theorem verify_link {im : Image} (h : CodeAt im Survive.VF_PC_boot verifyCore)
     (r : CodeAt im 0x2b30#64 vRanks) :
     CodeAt im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64) (ranksCode.take 7) ∧
-    Unpack.Link im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64 + BitVec.ofNat 64 (4*7)) :=
-  call_gate (d := 0x418) (w := 0x4180006f) r (vcode_slices h).2.2 rfl rfl
+    Unpack.Link im (Survive.VF_PC_decode_hmsg_fields + 0x1804#64 + BitVec.ofNat 64 (4*7)) := by
+  have e := CodeAt.sub r 0 8 (by rw [vRanks, paddedRanks]; decide +kernel)
+  have he : (vRanks.drop 0).take 8 = gateRanks 0x4180006f#32 := by decide +kernel
+  rw [he] at e
+  exact call_gate (d := 0x418) (w := 0x4180006f) e (vcode_slices h).2.2 rfl rfl
 def verifyLayout (front tail : List (BitVec 32))
     (hf : front.length = 1589) (ht : tail.length = 399) : Survive.Direct.Layout :=
   ⟨pool,Survive.Direct.disk pool,rfl,front,tail,verifyCore,hf,ht,verify_len,pool_len⟩

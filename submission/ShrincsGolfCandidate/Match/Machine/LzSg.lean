@@ -122,9 +122,9 @@ set_option maxRecDepth 8000
 `a2` = `0xff3c90`, then the call of the loop. -/
 def s1Code : List (BitVec 32) :=
   [0x00010513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0x0100016f#32]
-/-- Second pass, first half: `a0` = `2^24`, `a1` = the rank part at `0xfffb20`, jump to `0x51ac`. -/
+/-- Second pass, first half: `a0` = `2^24`, `a1` = the rank part at `0xfffb20`, jump to `0x5158`. -/
 def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xe25ff06f#32]
-/-- Second pass, second half (at `0x51ac`): `a0` = the packed rank part at `0xfffcec` (`a1` + 460),
+/-- Second pass, second half (at `0x5158`): `a0` = the packed rank part at `0xfffcec` (`a1` + 460),
 `a2` = `2^24`, call of the loop. -/
 def slotCode : List (BitVec 32) := [0x1cc58513#32, 0x01000637#32, 0x1d80016f#32]
 /-- The return through `sp`. -/
@@ -132,9 +132,9 @@ def retCode : List (BitVec 32) := [0x00010067#32]
 /-- The words appended to the code: both pass headers, the loop and the return. -/
 def stage : List (BitVec 32) := s1Code ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
 theorem stage_length : stage.length = 36 := rfl
-shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
-shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
-shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
+shrincs_block s1Block := symRun {} s1Code 0x5314#64 6
+shrincs_block s2Block := symRun {} s2Code 0x532c#64 3
+shrincs_block slotBlock := symRun {} slotCode 0x5158#64 3
 /-- The stored (packed) data segment (2,960 bytes at `0xfff470`). -/
 def data : List Byte := Lz.natBytes 2960 Lz.sgNat
 theorem data_length : data.length = 2960 := Lz.natBytes_length _ _
@@ -145,8 +145,8 @@ theorem poolPacked_length : poolPacked.length = 496 := Lz.natBytes_length _ _
 abbrev stageSteps : Nat := 62606
 /-- Steps of Pass 0 (unpacking the 2,128-byte non-DP pool slice at `0xfdf000`). -/
 abbrev poolUnpackSteps : Nat := 16737
-private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
-    (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
+private theorem ret_run {im : Image} (hc : CodeAt im 0x53a0#64 retCode) (s : MachineState)
+    (hp : s.pc = 0x5338#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = a ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.JALR .x0 .x2 0#12)) := by
@@ -155,9 +155,9 @@ private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : Mac
   change s.getReg .x2 &&& ~~~1#64 = a
   rw [h2, ha]
 /-- Pass 0: unpack the 2,128-byte non-DP pool slice at `0xfdf000` from `0xfdf850`, returning to `retPC`. -/
-theorem pool_unpack_run {im : Image} (hc : CodeAt im 0x5368#64 stage)
+theorem pool_unpack_run {im : Image} (hc : CodeAt im 0x5314#64 stage)
     {pool : List Byte} (hlen : pool.length = 2128) (hm : Lz.bytesMatch pool Lz.sgPoolMid 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x538c#64)
+    (s : MachineState) (hpc : s.pc = 0x5338#64)
     {retPC : Word} (h2 : s.getReg .x2 = retPC) (hret : retPC &&& ~~~1#64 = retPC)
     (h10 : s.getReg .x10 = W 0xfdf850) (h11 : s.getReg .x11 = W 0xfdf000)
     (h12 : s.getReg .x12 = W 0xfdf850)
@@ -165,8 +165,8 @@ theorem pool_unpack_run {im : Image} (hc : CodeAt im 0x5368#64 stage)
     (hzero : ∀ a : Word, 0xfdf000 ≤ a.toNat → a.toNat < 0xfdf850 → s.getMem a = 0#64) :
     ∃ t k, k ≤ poolUnpackSteps ∧ Steps im s k k t ∧ t.pc = retPC ∧
       DataAt pool 0xfdf000 t ∧ MemEqOutside [(0xfdf000, 0xfdfa40)] s t := by
-  have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
-  have hcRet : CodeAt im 0x53f4#64 retCode := CodeAt.sub hc 35 1 (by decide)
+  have hcLoop : CodeAt im 0x5338#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
+  have hcRet : CodeAt im 0x53a0#64 retCode := CodeAt.sub hc 35 1 (by decide)
   have hb : Lz.BytesAt s 0xfdf000 2624 (Lz.sgPoolPacked <<< (8 * 2128)) :=
     Lz.BytesAt.init (B := 0xfdf000) (n := 2624) (k := 2128) (c := 496)
       (by decide) (by decide) (by decide) Lz.sgPoolPacked_lt hdata
@@ -183,27 +183,27 @@ theorem pool_unpack_run {im : Image} (hc : CodeAt im 0x5368#64 stage)
     rw [v1mem]
     exact t1out a ha
 /-- Both unpacking passes from `data` at `0xfff470` (with stream at `sp = 0xfff684`) and
-the fold tables at `0xff3c90` to `dst` at `0xff2970` and `comp` at `0xfffb20`, ending at `0x51b8`. -/
-theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
+the fold tables at `0xff3c90` to `dst` at `0xff2970` and `comp` at `0xfffb20`, ending at `0x5164`. -/
+theorem run {im : Image} (hc : CodeAt im 0x5314#64 stage) (hslot : CodeAt im 0x5158#64 slotCode)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd 0 = true)
     (hlenB : comp.length = 1248) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x5368#64) (hsp : s.getReg .x2 = W 0xfff684)
+    (s : MachineState) (hpc : s.pc = 0x5314#64) (hsp : s.getReg .x2 = W 0xfff684)
     (hdata : DataAt data 0xfff470 s) (hfold : DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 s)
     (hzero : ∀ a : Word, 0xff2970 ≤ a.toNat →
       (a.toNat < 0xff3c90 ∨ (0xff4a40 ≤ a.toNat ∧ a.toNat < 0xfff470) ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x51b8#64 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x5164#64 ∧
       DataAt dst 0xff2970 t ∧ DataAt comp 0xfffb20 t ∧
       MemEqOutside [(0xff2970, 0x1000000)] s t := by
-  have hcS1 : CodeAt im 0x5368#64 s1Code := CodeAt.sub hc 0 6 (by decide)
-  have hcS2 : CodeAt im 0x5380#64 s2Code := CodeAt.sub hc 6 3 (by decide)
-  have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
-  have hcRet : CodeAt im 0x53f4#64 retCode := CodeAt.sub hc 35 1 (by decide)
+  have hcS1 : CodeAt im 0x5314#64 s1Code := CodeAt.sub hc 0 6 (by decide)
+  have hcS2 : CodeAt im 0x532c#64 s2Code := CodeAt.sub hc 6 3 (by decide)
+  have hcLoop : CodeAt im 0x5338#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
+  have hcRet : CodeAt im 0x53a0#64 retCode := CodeAt.sub hc 35 1 (by decide)
   have st1 := symRun_sound s1Block hcS1 s hpc (by simp only [s1Block.res, Result.obligs, Oblig.all])
   let u1 := s1Block.res.toState s
-  have u1pc : u1.pc = 0x538c#64 := rfl
-  have u1_2 : u1.getReg .x2 = 0x5380#64 := rfl
+  have u1pc : u1.pc = 0x5338#64 := rfl
+  have u1_2 : u1.getReg .x2 = 0x532c#64 := rfl
   have u1_10 : u1.getReg .x10 = W (0xff2970 + 52500) := hsp
   have u1_11 : u1.getReg .x11 = W (0xff2970 + 0) := rfl
   have u1_12 : u1.getReg .x12 = W (0xff2970 + 4896) := rfl
@@ -220,12 +220,12 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   obtain ⟨v1, sR1, v1pc, v1mem⟩ := ret_run hcRet t1 t1pc (t1_2.trans u1_2) (by decide)
   have st2 := symRun_sound s2Block hcS2 v1 v1pc (by simp only [s2Block.res, Result.obligs, Oblig.all])
   let u2 := s2Block.res.toState v1
-  have u2pc : u2.pc = 0x51ac#64 := rfl
+  have u2pc : u2.pc = 0x5158#64 := rfl
   have u2mem : ∀ a, u2.getMem a = v1.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl v1 _
   have st3 := symRun_sound slotBlock hslot u2 u2pc (by simp only [slotBlock.res, Result.obligs, Oblig.all])
   let u3 := slotBlock.res.toState u2
-  have u3pc : u3.pc = 0x538c#64 := rfl
-  have u3_2 : u3.getReg .x2 = 0x51b8#64 := rfl
+  have u3pc : u3.pc = 0x5338#64 := rfl
+  have u3_2 : u3.getReg .x2 = 0x5164#64 := rfl
   have u3_10 : u3.getReg .x10 = W (0xff2970 + 54140) := rfl
   have u3_11 : u3.getReg .x11 = W (0xff2970 + 53680) := rfl
   have u3_12 : u3.getReg .x12 = W (0xff2970 + 54928) := rfl

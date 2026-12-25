@@ -596,7 +596,7 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
 def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x50f0 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget

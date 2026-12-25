@@ -13,7 +13,7 @@ open ShrincsGolfCandidate.S2769.Machine.Survive.Fold91 (row91)
 open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 2000000
-def entry := 0x7d90506f#32
+def entry := 0x7450506f
 def rear := 0xcf1ff06f#32
 def embedded := synthCode ++ LzSg.stage
 theorem embedded_length : embedded.length = 173 := by
@@ -33,17 +33,17 @@ private theorem out2 {a b c d : Nat} {s t : MachineState} (h : MemEqOutside [(a,
     rcases List.mem_cons.mp hr with rfl | hr
     · exact h1
     · rw [List.mem_singleton.mp hr]; exact h2)
-/-! ### 1. Hole code slices (`0x6dac .. 0x700c`) -/
-theorem hole_slices {im : Image} (h : CodeAt im 0x6dac#64 holeCode) :
-    CodeAt im 0x6dac#64 (RankBoot.CwGen.sl 13 71) ∧
-    CodeAt im 0x6ec8#64 [0xc10fe06f#32] ∧
-    CodeAt im 0x6ecc#64 dualCode ∧
-    CodeAt im 0x6fd8#64 preBootCode := by
+/-! ### 1. Hole code slices (`0x6d18 .. 0x6f78`) -/
+theorem hole_slices {im : Image} (h : CodeAt im 0x6d18#64 holeCode) :
+    CodeAt im 0x6d18#64 (RankBoot.CwGen.sl 13 71) ∧
+    CodeAt im 0x6e34#64 [0xc50fe06f#32] ∧
+    CodeAt im 0x6e38#64 dualCode ∧
+    CodeAt im 0x6f44#64 preBootCode := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · have e := CodeAt.sub h 0 71 (by rw [holeCode_length]; decide)
     rwa [show (holeCode.drop 0).take 71 = RankBoot.CwGen.sl 13 71 by decide +kernel] at e
   · have e := CodeAt.sub h 71 1 (by rw [holeCode_length]; decide)
-    rwa [show (holeCode.drop 71).take 1 = [0xc10fe06f#32] by decide +kernel] at e
+    rwa [show (holeCode.drop 71).take 1 = [0xc50fe06f#32] by decide +kernel] at e
   · have e := CodeAt.sub h 72 67 (by rw [holeCode_length]; decide)
     rwa [show (holeCode.drop 72).take 67 = dualCode by decide +kernel] at e
   · have e := CodeAt.sub h 139 13 (by rw [holeCode_length])
@@ -99,29 +99,29 @@ private theorem data_drop {bs : List Byte} {base n : Nat} {s : MachineState}
   rw [show base + 8 * (n / 8 + i) = base + n + 8 * i by omega,
       show 8 * (n / 8 + i) = n + 8 * i by omega, ← List.drop_drop] at eq
   exact eq
-/-! ### 3. Fold table generation (`glueCode` @ `0x52a0` + `FoldGen.tabCode` @ `0x156c`) -/
+/-! ### 3. Fold table generation (`glueCode` @ `0x524c` + `FoldGen.tabCode` @ `0x156c`) -/
 def glueInitCode : List (BitVec 32) := glueCode.take 7
 def glueMidCode : List (BitVec 32) := (glueCode.drop 7).take 3
 def glueEndCode : List (BitVec 32) := glueCode.drop 10
-shrincs_block glueInitBlock := symRun {} glueInitCode 0x52a0#64 8
-shrincs_block glueMidBlock := symRun {} glueMidCode 0x52bc#64 4
-shrincs_block glueEndBlock := symRun {} glueEndCode 0x52c8#64 2
-theorem sg_fold_run {im : Image} (hG : CodeAt im 0x52a0#64 glueCode)
+shrincs_block glueInitBlock := symRun {} glueInitCode 0x524c#64 8
+shrincs_block glueMidBlock := symRun {} glueMidCode 0x5268#64 4
+shrincs_block glueEndBlock := symRun {} glueEndCode 0x5274#64 2
+theorem sg_fold_run {im : Image} (hG : CodeAt im 0x524c#64 glueCode)
     (hT : CodeAt im 0x156c#64 FoldGen.tabCode) {s : MachineState}
-    (hp : s.pc = 0x52a0#64) (hsp : s.getReg .x2 = W 0xfff660)
+    (hp : s.pc = 0x524c#64) (hsp : s.getReg .x2 = W 0xfff660)
     (hdesc : DataAt descAll 0xfff660 s) (hpad : s.getMem (W 0xff4a38) = 0#64) :
-    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x5368#64 ∧ t.getReg .x2 = W 0xfff684 ∧
+    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x5314#64 ∧ t.getReg .x2 = W 0xfff684 ∧
       DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 t ∧
       MemEqOutside [(0xff3c90, 0xff4a40)] s t := by
-  have hc0 : CodeAt im 0x52a0#64 glueInitCode := CodeAt.sub hG 0 7 (by decide)
-  have hc1 : CodeAt im 0x52bc#64 glueMidCode := CodeAt.sub hG 7 3 (by decide)
-  have hc2 : CodeAt im 0x52c8#64 glueEndCode := CodeAt.sub hG 10 1 (by decide)
+  have hc0 : CodeAt im 0x524c#64 glueInitCode := CodeAt.sub hG 0 7 (by decide)
+  have hc1 : CodeAt im 0x5268#64 glueMidCode := CodeAt.sub hG 7 3 (by decide)
+  have hc2 : CodeAt im 0x5274#64 glueEndCode := CodeAt.sub hG 10 1 (by decide)
   have hoddLen : FoldGen.descOdd.length = 9 := rfl
   have hevenLen : FoldGen.descEven.length = 9 := rfl
   have r0 := symRun_sound glueInitBlock hc0 s hp trivial
   let u1 := glueInitBlock.res.toState s
   have u1m : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have u1_1 : u1.getReg .x1 = 0x52bc#64 := rfl
+  have u1_1 : u1.getReg .x1 = 0x5268#64 := rfl
   have hd1 : ∀ i < 9, (u1.getHalfword (W (0xfff660 + 2 * i))).toNat = FoldGen.descOdd.getD i 0 := by
     intro i hi
     have e0 : u1.getHalfword (W (0xfff660 + 2 * i)) = s.getHalfword (W (0xfff660 + 2 * i)) := by
@@ -133,11 +133,11 @@ theorem sg_fold_run {im : Image} (hG : CodeAt im 0x52a0#64 glueCode)
     FoldGen.tab_run hT (m := 7) (w := 43) (base := 0xff3c90) (dp := 0xfff660) (ds := FoldGen.descOdd)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
       u1 rfl hsp rfl rfl rfl rfl rfl hd1
-  have u2pc' : u2.pc = 0x52bc#64 := by rw [u2pc, u1_1]; rfl
+  have u2pc' : u2.pc = 0x5268#64 := by rw [u2pc, u1_1]; rfl
   have r2 := symRun_sound glueMidBlock hc1 u2 u2pc' trivial
   let u3 := glueMidBlock.res.toState u2
   have u3m : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil rfl u2 _
-  have u3_1 : u3.getReg .x1 = 0x52c8#64 := rfl
+  have u3_1 : u3.getReg .x1 = 0x5274#64 := rfl
   have hd2 : ∀ i < 9, (u3.getHalfword (W (0xfff672 + 2 * i))).toNat = FoldGen.descEven.getD i 0 := by
     intro i hi
     have e0 : u3.getHalfword (W (0xfff672 + 2 * i)) = u2.getHalfword (W (0xfff672 + 2 * i)) := by
@@ -155,7 +155,7 @@ theorem sg_fold_run {im : Image} (hG : CodeAt im 0x52a0#64 glueCode)
     FoldGen.tab_run hT (m := 6) (w := 54) (base := 0xff42a0) (dp := 0xfff672) (ds := FoldGen.descEven)
       (by decide) (by decide) (by decide) rfl (by decide) (by decide) (by decide) (by decide) (by decide)
       u3 rfl u2_2 (by exact u2_10) rfl rfl (pres1 .x30 (by decide)) (pres1 .x31 (by decide)) hd2
-  have u4pc' : u4.pc = 0x52c8#64 := by rw [u4pc, u3_1]; rfl
+  have u4pc' : u4.pc = 0x5274#64 := by rw [u4pc, u3_1]; rfl
   have r4 := symRun_sound glueEndBlock hc2 u4 u4pc' trivial
   let t := glueEndBlock.res.toState u4
   have tm : ∀ a, t.getMem a = u4.getMem a := SymState.memEq_of_nil rfl u4 _
@@ -279,7 +279,7 @@ private theorem build_row_at {im : Image} {pc : Word} {B : Nat} {s : MachineStat
       (window_at hB h pad hw lim hk)
   exact ⟨t, st, pt, rt, wt, mt⟩
 private theorem transfer_pres {im : Image} (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x513c) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
     (aa : a % 8 = 0) (ad : d % 8 = 0)
     (na : a + 8 * n ≤ MEMORY_BYTES) (nd : d + 8 * n ≤ MEMORY_BYTES)
@@ -301,15 +301,15 @@ private theorem transfer_pres {im : Image} (hc : Engine im) {s : MachineState} {
     simp only [setCopyBlock.res, Result.obligs, Oblig.all, Oblig.holds, Addr.eval, E.eval, ha, e, valid])
   let u := setCopyBlock.res.toState s
   have u1 : u.getReg .x1 = s.getReg .x1 := rfl
-  have u3 : u.getReg .x3 = 0x51a4#64 := rfl
+  have u3 : u.getReg .x3 = 0x5150#64 := rfl
   have ur : ScanRegs u a (a - 8) d n (u.getMem (W (a - 8))) := by
     refine ⟨ha, ?_, hd, hn, ?_⟩
     · change s.getReg .x8 + 0xfffffffffffffff8#64 = _; rw [ha, e]
     · change s.getMem (s.getReg .x8 + 0xfffffffffffffff8#64) = s.getMem (W (a - 8)); rw [ha, e]
   obtain ⟨v, uv, vp, vr, vd, va, vw, vm⟩ := copy_run hc.scan rfl ur pos lo aa ad na nd sep
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
-  have x3 : v.getReg .x3 = 0x51a4#64 := (vr .x3 (by decide)).trans u3
-  have p : (exitScanBlock.res.toState v).pc = 0x51a4 := by
+  have x3 : v.getReg .x3 = 0x5150#64 := (vr .x3 (by decide)).trans u3
+  have p : (exitScanBlock.res.toState v).pc = 0x5150 := by
     change v.getReg .x3 &&& ~~~1#64 = _; rw [x3]; rfl
   have done := symRun_sound copyExitBlock hc.done _ p trivial
   refine ⟨_, ((su.trans uv).trans ret).trans done, ?_, vr .x5 (by decide), vr .x6 (by decide),
@@ -341,7 +341,7 @@ private theorem dual_chunk449_data {s : MachineState} {p k d : Nat}
     rw [show 444 + (i - 444) = i by omega] at h1
     rw [h1, WDp.count_reflect (w := 54) (by decide) p k i (by omega)]
 private theorem eval_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s : MachineState}
-    (hp : s.pc = 0x5170)
+    (hp : s.pc = 0x511c)
     (hB8 : B % 8 = 0) (hB : 432 ≤ B) (hBhi : B + 4096 * 12 ≤ d)
     (hd8 : d % 8 = 0) (hdhi : d + 8 * n ≤ MEMORY_BYTES)
     (hn1 : 1 ≤ n) (hn2 : n ≤ 444) (hk : k < 11)
@@ -360,7 +360,7 @@ private theorem eval_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s 
   have st := symRun_sound setRowBlock hc.row s hp trivial
   let u := setRowBlock.res.toState s
   have u1 : u.getReg .x1 = s.getReg .x1 := rfl
-  have u3 : u.getReg .x3 = 0x518c#64 := rfl
+  have u3 : u.getReg .x3 = 0x5138#64 := rfl
   have enext : s.getReg .x11 + 4096#64 = W (scratchAt B (k + 1)) := by
     rw [h11]; unfold W; rw [bv_ofNat_add, show scratchAt B k + 4096 = scratchAt B (k + 1) by unfold scratchAt; omega]
   have ur : ScanRegs u (scratchAt B k) (scratchAt B k - 8 * widthAt 54 p k) (scratchAt B (k + 1)) 444 0 :=
@@ -369,7 +369,7 @@ private theorem eval_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s 
     build_row_at hc.scan rfl hB8 hB (by omega) ur hrow hpad (by decide) (by decide) hk
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   let w0 := exitScanBlock.res.toState v
-  have w0pc : w0.pc = 0x518c := by
+  have w0pc : w0.pc = 0x5138 := by
     change v.getReg .x3 &&& ~~~1#64 = _
     rw [vr .x3 (by decide), u3]; rfl
   have take := symRun_sound takeRowBlock hc.take w0 w0pc trivial
@@ -404,7 +404,7 @@ private theorem eval_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s 
     t10.trans w1_10, t11.trans w1_11, t9, trow, tpad,
     fun i hi => (tw i hi).trans (vrow i (by omega)), tfr⟩
 private theorem take_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s : MachineState}
-    (hp : s.pc = 0x518c)
+    (hp : s.pc = 0x5138)
     (hB8 : B % 8 = 0) (hB : 432 ≤ B) (hBhi : B + 4096 * 12 ≤ d)
     (hd8 : d % 8 = 0) (hdhi : d + 8 * n ≤ MEMORY_BYTES)
     (hn1 : 1 ≤ n) (hn2 : n ≤ 444) (hk : k ≤ 11)
@@ -426,7 +426,7 @@ private theorem take_emit_at {im : Image} (hc : Engine im) {B p k d n : Nat} {s 
   change Steps im s (1 + (5 + 10 * n + 1 + 2)) (1 + (5 + 10 * n + 1 + 2)) t at run
   refine ⟨t, Steps.of_eq run (by omega) (by omega), tpc, t11.trans h11, t9,
     dual_chunk_data hn2 hk (fun i hi => (tw i hi).trans (hrow i (by omega))), tm⟩
-/-! ### 5. 5-word reflection loop (`0x6f34` and `0x6fa8`) -/
+/-! ### 5. 5-word reflection loop (`0x6ea0` and `0x6f14`) -/
 def reflectCode : List (BitVec 32) :=
   [0x00033383#32, 0x0074b023#32, 0xff830313#32, 0x00848493#32, 0xfe5318e3#32]
 shrincs_block reflectBlock := symRun {} reflectCode 0x1000#64 6
@@ -518,7 +518,7 @@ private theorem reflect_go {im : Image} {pc : Word} (hc : CodeAt im pc reflectCo
       · intro q hq
         have hq1 := hq _ (List.mem_cons_self ..)
         exact (out1 tm q (by omega)).trans (out1 um q (by omega))
-/-! ### 6. Pre-boot (`preBootCode` @ `0x6fd8 -> 0x52a0`) -/
+/-! ### 6. Pre-boot (`preBootCode` @ `0x6f44 -> 0x524c`) -/
 def poolSmall : List Byte :=
   Mid.dataBytes ++ WDp.Dual.metadata ++ Mid.Pack.literals ++ Mid.Clip.constants
 theorem poolSmall_length : poolSmall.length = 2128 := by
@@ -530,31 +530,31 @@ theorem poolSmall_match : Lz.bytesMatch poolSmall Lz.sgPoolMid 0 = true := by de
 def preACode : List (BitVec 32) := preBootCode.take 5
 def preBCode : List (BitVec 32) := (preBootCode.drop 5).take 5
 def preCCode : List (BitVec 32) := preBootCode.drop 10
-shrincs_block preABlock := symRun {} preACode 0x6fd8#64 6
-shrincs_block preBBlock := symRun {} preBCode 0x6fec#64 6
-shrincs_block preCBlock := symRun {} preCCode 0x7000#64 4
+shrincs_block preABlock := symRun {} preACode 0x6f44#64 6
+shrincs_block preBBlock := symRun {} preBCode 0x6f58#64 6
+shrincs_block preCBlock := symRun {} preCCode 0x6f6c#64 4
 abbrev preBootSteps : Nat := 5 + 628 + 5 + LzSg.poolUnpackSteps + 3
-theorem preBoot_run {im : Image} (hP : CodeAt im 0x6fd8#64 preBootCode)
-    (hE : Engine im) (hSt : CodeAt im 0x5368#64 LzSg.stage) {s : MachineState}
-    (hp : s.pc = 0x6fd8#64) (hsp : s.getReg .x2 = W 0xfff470)
+theorem preBoot_run {im : Image} (hP : CodeAt im 0x6f44#64 preBootCode)
+    (hE : Engine im) (hSt : CodeAt im 0x5314#64 LzSg.stage) {s : MachineState}
+    (hp : s.pc = 0x6f44#64) (hsp : s.getReg .x2 = W 0xfff470)
     (hdata : DataAt LzSg.poolPacked 0xfff470 s)
     (hzero : ∀ a : Word, 0xfdf000 ≤ a.toNat → a.toNat < 0xfdf850 → s.getMem a = 0#64) :
-    ∃ t k, k ≤ preBootSteps ∧ Steps im s k k t ∧ t.pc = 0x52a0#64 ∧
+    ∃ t k, k ≤ preBootSteps ∧ Steps im s k k t ∧ t.pc = 0x524c#64 ∧
       t.getReg .x2 = W 0xfff660 ∧ DataAt poolSmall 0xfdf000 t ∧
       MemEqOutside [(0xfdf000, 0xfdfa40)] s t := by
-  have hcA : CodeAt im 0x6fd8#64 preACode := CodeAt.sub hP 0 5 (by decide)
-  have hcB : CodeAt im 0x6fec#64 preBCode := CodeAt.sub hP 5 5 (by decide)
-  have hcC : CodeAt im 0x7000#64 preCCode := CodeAt.sub hP 10 3 (by decide)
+  have hcA : CodeAt im 0x6f44#64 preACode := CodeAt.sub hP 0 5 (by decide)
+  have hcB : CodeAt im 0x6f58#64 preBCode := CodeAt.sub hP 5 5 (by decide)
+  have hcC : CodeAt im 0x6f6c#64 preCCode := CodeAt.sub hP 10 3 (by decide)
   have rA := symRun_sound preABlock hcA s hp trivial
   let u1 := preABlock.res.toState s
   have u1_8 : u1.getReg .x8 = W 0xfff470 := hsp
-  have u1_1 : u1.getReg .x1 = 0x6fec#64 := rfl
+  have u1_1 : u1.getReg .x1 = 0x6f58#64 := rfl
   have u1m : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   obtain ⟨u2, rT, u2pc, _, _, _, _, _, _, u2w, u2m⟩ :=
     transfer_pres hE (s := u1) (a := 0xfff470) (d := 0xfdf850) (n := 62)
       rfl u1_8 rfl rfl (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (.inr (by decide))
-  have u2pc' : u2.pc = 0x6fec#64 := by rw [u2pc, u1_1]; rfl
+  have u2pc' : u2.pc = 0x6f58#64 := by rw [u2pc, u1_1]; rfl
   have u2data : DataAt LzSg.poolPacked 0xfdf850 u2 := by
     intro i hi
     have hlen : LzSg.poolPacked.length = 496 := by
@@ -565,7 +565,7 @@ theorem preBoot_run {im : Image} (hP : CodeAt im 0x6fd8#64 preBootCode)
   let u3 := preBBlock.res.toState u2
   have u3m : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil rfl u2 _
   obtain ⟨u4, j, hj, rU, u4pc, u4pool, u4m⟩ :=
-    LzSg.pool_unpack_run hSt poolSmall_length poolSmall_match u3 (retPC := 0x7000#64) rfl rfl (by decide)
+    LzSg.pool_unpack_run hSt poolSmall_length poolSmall_match u3 (retPC := 0x6f6c#64) rfl rfl (by decide)
       rfl rfl rfl (fun i hi => (u3m _).trans (u2data i hi))
       (fun a lo hi => by
         rw [u3m, out1 u2m a (by omega), u1m]
@@ -579,7 +579,7 @@ theorem preBoot_run {im : Image} (hP : CodeAt im 0x6fd8#64 preBootCode)
   intro q hq
   have hq1 := hq _ (List.mem_cons_self ..)
   rw [tm, out1 u4m q hq1, u3m, out1 u2m q (by omega), u1m]
-/-! ### 7. Dual block & `Mid.Pack.pool` synthesis (`dualCode` @ `0x6ecc -> 0x1604`) -/
+/-! ### 7. Dual block & `Mid.Pack.pool` synthesis (`dualCode` @ `0x6e38 -> 0x1604`) -/
 def dualInitCode : List (BitVec 32) := dualCode.take 6
 def dualP0SeedCode : List (BitVec 32) := (dualCode.drop 6).take 8
 def dualP0CallCode : List (BitVec 32) := (dualCode.drop 14).take 2
@@ -596,37 +596,37 @@ def dualP8TailBCode : List (BitVec 32) := (dualCode.drop 50).take 3
 def dualP8ReflInitCode : List (BitVec 32) := (dualCode.drop 53).take 2
 def dualTailCopyCode : List (BitVec 32) := (dualCode.drop 60).take 4
 def dualFinishCode : List (BitVec 32) := dualCode.drop 64
-shrincs_block dualInitBlock := symRun {} dualInitCode 0x6ecc#64 7
-shrincs_block dualP0SeedBlock := symRun {} dualP0SeedCode 0x6ee4#64 9
-shrincs_block dualP0CallBlock := symRun {} dualP0CallCode 0x6f04#64 3
-shrincs_block dualP0NextBlock := symRun {} dualP0NextCode 0x6f0c#64 3
-shrincs_block dualP0TailABlock := symRun {} dualP0TailACode 0x6f14#64 4
-shrincs_block dualP0TailBBlock := symRun {} dualP0TailBCode 0x6f20#64 4
-shrincs_block dualP0ReflInitBlock := symRun {} dualP0ReflInitCode 0x6f2c#64 3
-shrincs_block dualP8SeedBlock := symRun {} dualP8SeedCode 0x6f48#64 10
-shrincs_block dualP8CallBlock := symRun {} dualP8CallCode 0x6f6c#64 3
-shrincs_block dualP8NextBlock := symRun {} dualP8NextCode 0x6f74#64 4
-shrincs_block dualP8TailABlock := symRun {} dualP8TailACode 0x6f80#64 4
-shrincs_block dualP8DupBlock := symRun {} dualP8DupCode 0x6f8c#64 3
-shrincs_block dualP8TailBBlock := symRun {} dualP8TailBCode 0x6f94#64 4
-shrincs_block dualP8ReflInitBlock := symRun {} dualP8ReflInitCode 0x6fa0#64 3
-shrincs_block dualTailCopyBlock := symRun {} dualTailCopyCode 0x6fbc#64 5
-shrincs_block dualFinishBlock := symRun {} dualFinishCode 0x6fcc#64 4
+shrincs_block dualInitBlock := symRun {} dualInitCode 0x6e38#64 7
+shrincs_block dualP0SeedBlock := symRun {} dualP0SeedCode 0x6e50#64 9
+shrincs_block dualP0CallBlock := symRun {} dualP0CallCode 0x6e70#64 3
+shrincs_block dualP0NextBlock := symRun {} dualP0NextCode 0x6e78#64 3
+shrincs_block dualP0TailABlock := symRun {} dualP0TailACode 0x6e80#64 4
+shrincs_block dualP0TailBBlock := symRun {} dualP0TailBCode 0x6e8c#64 4
+shrincs_block dualP0ReflInitBlock := symRun {} dualP0ReflInitCode 0x6e98#64 3
+shrincs_block dualP8SeedBlock := symRun {} dualP8SeedCode 0x6eb4#64 10
+shrincs_block dualP8CallBlock := symRun {} dualP8CallCode 0x6ed8#64 3
+shrincs_block dualP8NextBlock := symRun {} dualP8NextCode 0x6ee0#64 4
+shrincs_block dualP8TailABlock := symRun {} dualP8TailACode 0x6eec#64 4
+shrincs_block dualP8DupBlock := symRun {} dualP8DupCode 0x6ef8#64 3
+shrincs_block dualP8TailBBlock := symRun {} dualP8TailBCode 0x6f00#64 4
+shrincs_block dualP8ReflInitBlock := symRun {} dualP8ReflInitCode 0x6f0c#64 3
+shrincs_block dualTailCopyBlock := symRun {} dualTailCopyCode 0x6f28#64 5
+shrincs_block dualFinishBlock := symRun {} dualFinishCode 0x6f38#64 4
 private def p0Specs : Nat → Nat → List WDp.Dual.Spec
   | _, 0 => []
   | k, m + 1 => (0, k + 1, 27 + 26 * k) :: p0Specs (k + 1) m
 private def p0Steps : Nat → Nat → Nat
   | _, 0 => 0
   | k, m + 1 => (4461 + 10 * (27 + 26 * k)) + p0Steps (k + 1) m
-private theorem p0_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f04#64 dualP0CallCode)
-    (hN : CodeAt im 0x6f0c#64 dualP0NextCode) (m : Nat) :
+private theorem p0_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6e70#64 dualP0CallCode)
+    (hN : CodeAt im 0x6e78#64 dualP0NextCode) (m : Nat) :
     ∀ {k d : Nat} {s : MachineState},
     0 < m → k + m = 9 → d % 8 = 0 → 0xfea4e8 ≤ d → d + 8 * WDp.Dual.size (p0Specs k m) ≤ 0xfecbc0 →
-    s.pc = 0x6f04#64 → s.getReg .x11 = W (scratchAt 0xfc0800 k) →
+    s.pc = 0x6e70#64 → s.getReg .x11 = W (scratchAt 0xfc0800 k) →
     s.getReg .x9 = W d → s.getReg .x10 = W (27 + 26 * k) → s.getReg .x5 = W 261 →
     CellRowAt 0xfc0800 s 54 0 k → PadAt 0xfc0800 s →
     ∃ t, Steps im s (p0Steps k m) (p0Steps k m) t ∧
-      t.pc = 0x6f14#64 ∧ t.getReg .x11 = W (scratchAt 0xfc0800 9) ∧
+      t.pc = 0x6e80#64 ∧ t.getReg .x11 = W (scratchAt 0xfc0800 9) ∧
       t.getReg .x9 = W (d + 8 * WDp.Dual.size (p0Specs k m)) ∧
       CellRowAt 0xfc0800 t 54 0 9 ∧ PadAt 0xfc0800 t ∧
       DataAt ((p0Specs k m).flatMap WDp.Dual.chunk) d t ∧
@@ -638,7 +638,7 @@ private theorem p0_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f04#64 
     intro k d s _ hkm hd8 hdLo hdHi hp h11 h9 h10 h5 hrow hpad
     have hrc := symRun_sound dualP0CallBlock hC s hp trivial
     let u1 := dualP0CallBlock.res.toState s
-    have u1_1 : u1.getReg .x1 = 0x6f0c#64 := rfl
+    have u1_1 : u1.getReg .x1 = 0x6e78#64 := rfl
     have u1_5 : u1.getReg .x5 = s.getReg .x5 := rfl
     have hw : widthAt 54 0 k = 53 := by unfold widthAt; simp
     have u1_12 : u1.getReg .x12 = W (scratchAt 0xfc0800 k - 8 * widthAt 54 0 k) := by
@@ -654,7 +654,7 @@ private theorem p0_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f04#64 
       eval_emit_at hE (B := 0xfc0800) (p := 0) (k := k) (d := d) (n := 27 + 26 * k) (s := u1) rfl
         (by decide) (by decide) (by omega) hd8 (by unfold MEMORY_BYTES; omega) (by omega) hn2 (by omega)
         h11 u1_12 h9 h10 hrow hpad
-    have u2pc' : u2.pc = 0x6f0c#64 := by rw [u2pc, u1_1]; rfl
+    have u2pc' : u2.pc = 0x6e78#64 := by rw [u2pc, u1_1]; rfl
     have hrn := symRun_sound dualP0NextBlock hN u2 u2pc' trivial
     let u3 := dualP0NextBlock.res.toState u2
     have u3_10 : u3.getReg .x10 = W (27 + 26 * (k + 1)) := by
@@ -665,8 +665,8 @@ private theorem p0_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f04#64 
       rw [show u2.getReg .x10 + 26#64 = W (27 + 26 * (k + 1)) from u3_10, u2_5, u1_5, h5,
         ← BitVec.toNat_inj, W_toNat (by omega), W_toNat (by decide)]
       omega
-    have u3pc : u3.pc = (if k + 1 = 9 then 0x6f14#64 else 0x6f04#64) := by
-      change (if (u2.getReg .x10 + 26#64 != u2.getReg .x5) then 0x6f04#64 else 0x6f14#64) = _
+    have u3pc : u3.pc = (if k + 1 = 9 then 0x6e80#64 else 0x6e70#64) := by
+      change (if (u2.getReg .x10 + 26#64 != u2.getReg .x5) then 0x6e70#64 else 0x6e80#64) = _
       simp only [bne_iff_ne, ne_eq, hcmp, ite_not]
     have hchunk : DataAt (WDp.Dual.chunk (0, k + 1, 27 + 26 * k)) d u3 :=
       dual_chunk_data hn2 (by omega) u2w
@@ -718,16 +718,16 @@ private def p8Specs : Nat → Nat → List WDp.Dual.Spec
 private def p8Steps : Nat → Nat → Nat
   | _, 0 => 0
   | k, m + 1 => (4462 + 10 * p8Len k) + p8Steps (k + 1) m
-private theorem p8_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f6c#64 dualP8CallCode)
-    (hN : CodeAt im 0x6f74#64 dualP8NextCode) (m : Nat) :
+private theorem p8_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6ed8#64 dualP8CallCode)
+    (hN : CodeAt im 0x6ee0#64 dualP8NextCode) (m : Nat) :
     ∀ {k d : Nat} {s : MachineState},
     0 < m → k + m = 8 → d % 8 = 0 → 0xfee588 ≤ d → d + 8 * WDp.Dual.size (p8Specs k m) ≤ 0xff0388 →
-    s.pc = 0x6f6c#64 → s.getReg .x11 = W (scratchAt 0xfd0800 k) →
+    s.pc = 0x6ed8#64 → s.getReg .x11 = W (scratchAt 0xfd0800 k) →
     s.getReg .x9 = W d → s.getReg .x10 = W (p8Len k) →
     s.getReg .x6 = W (p8Step k) → s.getReg .x5 = W 239 →
     CellRowAt 0xfd0800 s 54 8 k → PadAt 0xfd0800 s →
     ∃ t, Steps im s (p8Steps k m) (p8Steps k m) t ∧
-      t.pc = 0x6f80#64 ∧ t.getReg .x11 = W (scratchAt 0xfd0800 8) ∧
+      t.pc = 0x6eec#64 ∧ t.getReg .x11 = W (scratchAt 0xfd0800 8) ∧
       t.getReg .x9 = W (d + 8 * WDp.Dual.size (p8Specs k m)) ∧
       CellRowAt 0xfd0800 t 54 8 8 ∧ PadAt 0xfd0800 t ∧
       DataAt ((p8Specs k m).flatMap WDp.Dual.chunk) d t ∧
@@ -739,7 +739,7 @@ private theorem p8_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f6c#64 
     intro k d s _ hkm hd8 hdLo hdHi hp h11 h9 h10 h6 h5 hrow hpad
     have hrc := symRun_sound dualP8CallBlock hC s hp trivial
     let u1 := dualP8CallBlock.res.toState s
-    have u1_1 : u1.getReg .x1 = 0x6f74#64 := rfl
+    have u1_1 : u1.getReg .x1 = 0x6ee0#64 := rfl
     have u1_5 : u1.getReg .x5 = s.getReg .x5 := rfl
     have u1_6 : u1.getReg .x6 = s.getReg .x6 := rfl
     have hw : widthAt 54 8 k = 54 := by unfold widthAt; rw [if_pos (by omega)]
@@ -757,7 +757,7 @@ private theorem p8_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f6c#64 
       eval_emit_at hE (B := 0xfd0800) (p := 8) (k := k) (d := d) (n := p8Len k) (s := u1) rfl
         (by decide) (by decide) (by omega) hd8 (by unfold MEMORY_BYTES; omega) hn1 hn2 (by omega)
         h11 u1_12 h9 h10 hrow hpad
-    have u2pc' : u2.pc = 0x6f74#64 := by rw [u2pc, u1_1]; rfl
+    have u2pc' : u2.pc = 0x6ee0#64 := by rw [u2pc, u1_1]; rfl
     have hrn := symRun_sound dualP8NextBlock hN u2 u2pc' trivial
     let u3 := dualP8NextBlock.res.toState u2
     have u3_10 : u3.getReg .x10 = W (p8Len (k + 1)) := by
@@ -776,8 +776,8 @@ private theorem p8_loop {im : Image} (hE : Engine im) (hC : CodeAt im 0x6f6c#64 
       rw [show u2.getReg .x10 + u2.getReg .x6 = W (p8Len (k + 1)) from u3_10, u2_5, u1_5, h5,
         ← BitVec.toNat_inj, W_toNat (by unfold p8Len; omega), W_toNat (by decide)]
       unfold p8Len; omega
-    have u3pc : u3.pc = (if k + 1 = 8 then 0x6f80#64 else 0x6f6c#64) := by
-      change (if (u2.getReg .x10 + u2.getReg .x6 != u2.getReg .x5) then 0x6f6c#64 else 0x6f80#64) = _
+    have u3pc : u3.pc = (if k + 1 = 8 then 0x6eec#64 else 0x6ed8#64) := by
+      change (if (u2.getReg .x10 + u2.getReg .x6 != u2.getReg .x5) then 0x6ed8#64 else 0x6eec#64) = _
       simp only [bne_iff_ne, ne_eq, hcmp, ite_not]
     have hchunk : DataAt (WDp.Dual.chunk (8, k + 1, p8Len k)) d u3 :=
       dual_chunk_data hn2 (by omega) u2w
@@ -832,36 +832,36 @@ private theorem pool_eq_parts :
       (Mid.Pack.literals ++ Mid.Clip.constants) ++ List.replicate 984 (0#8) := by
   simp only [Mid.Pack.pool, WDp.Dual.tables, List.append_assoc]
 abbrev dualSteps : Nat := 137466
-theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engine im)
-    {s : MachineState} (hp : s.pc = 0x6ecc#64)
+theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6e38#64 dualCode) (hE : Engine im)
+    {s : MachineState} (hp : s.pc = 0x6e38#64)
     (hpool : DataAt poolSmall 0xfdf000 s)
     (hzeroSc : ∀ a : Word, 0xfc0000 ≤ a.toNat → a.toNat < 0xfdf000 → s.getMem a = 0#64)
     (hzeroPad : ∀ a : Word, 0xff2598 ≤ a.toNat → a.toNat < 0xff2970 → s.getMem a = 0#64) :
     ∃ t, Steps im s dualSteps dualSteps t ∧ t.pc = 0x1604#64 ∧
       t.getReg .x2 = W 0xfe9cc0 ∧ t.getMem (W 0xfe9cb8) = 0#64 ∧
       DataAt Mid.Pack.pool 0xfe9cc0 t ∧ MemEqOutside [(0xfc0000, 0xff2598)] s t := by
-  have hcInit : CodeAt im 0x6ecc#64 dualInitCode := CodeAt.sub hD 0 6 (by decide)
-  have hcP0S : CodeAt im 0x6ee4#64 dualP0SeedCode := CodeAt.sub hD 6 8 (by decide)
-  have hcP0C : CodeAt im 0x6f04#64 dualP0CallCode := CodeAt.sub hD 14 2 (by decide)
-  have hcP0N : CodeAt im 0x6f0c#64 dualP0NextCode := CodeAt.sub hD 16 2 (by decide)
-  have hcP0TA : CodeAt im 0x6f14#64 dualP0TailACode := CodeAt.sub hD 18 3 (by decide)
-  have hcP0TB : CodeAt im 0x6f20#64 dualP0TailBCode := CodeAt.sub hD 21 3 (by decide)
-  have hcP0RI : CodeAt im 0x6f2c#64 dualP0ReflInitCode := CodeAt.sub hD 24 2 (by decide)
-  have hcP0RF : CodeAt im 0x6f34#64 reflectCode := by
+  have hcInit : CodeAt im 0x6e38#64 dualInitCode := CodeAt.sub hD 0 6 (by decide)
+  have hcP0S : CodeAt im 0x6e50#64 dualP0SeedCode := CodeAt.sub hD 6 8 (by decide)
+  have hcP0C : CodeAt im 0x6e70#64 dualP0CallCode := CodeAt.sub hD 14 2 (by decide)
+  have hcP0N : CodeAt im 0x6e78#64 dualP0NextCode := CodeAt.sub hD 16 2 (by decide)
+  have hcP0TA : CodeAt im 0x6e80#64 dualP0TailACode := CodeAt.sub hD 18 3 (by decide)
+  have hcP0TB : CodeAt im 0x6e8c#64 dualP0TailBCode := CodeAt.sub hD 21 3 (by decide)
+  have hcP0RI : CodeAt im 0x6e98#64 dualP0ReflInitCode := CodeAt.sub hD 24 2 (by decide)
+  have hcP0RF : CodeAt im 0x6ea0#64 reflectCode := by
     have e := CodeAt.sub hD 26 5 (by decide)
     rwa [show (dualCode.drop 26).take 5 = reflectCode by decide] at e
-  have hcP8S : CodeAt im 0x6f48#64 dualP8SeedCode := CodeAt.sub hD 31 9 (by decide)
-  have hcP8C : CodeAt im 0x6f6c#64 dualP8CallCode := CodeAt.sub hD 40 2 (by decide)
-  have hcP8N : CodeAt im 0x6f74#64 dualP8NextCode := CodeAt.sub hD 42 3 (by decide)
-  have hcP8TA : CodeAt im 0x6f80#64 dualP8TailACode := CodeAt.sub hD 45 3 (by decide)
-  have hcP8Dup : CodeAt im 0x6f8c#64 dualP8DupCode := CodeAt.sub hD 48 2 (by decide)
-  have hcP8TB : CodeAt im 0x6f94#64 dualP8TailBCode := CodeAt.sub hD 50 3 (by decide)
-  have hcP8RI : CodeAt im 0x6fa0#64 dualP8ReflInitCode := CodeAt.sub hD 53 2 (by decide)
-  have hcP8RF : CodeAt im 0x6fa8#64 reflectCode := by
+  have hcP8S : CodeAt im 0x6eb4#64 dualP8SeedCode := CodeAt.sub hD 31 9 (by decide)
+  have hcP8C : CodeAt im 0x6ed8#64 dualP8CallCode := CodeAt.sub hD 40 2 (by decide)
+  have hcP8N : CodeAt im 0x6ee0#64 dualP8NextCode := CodeAt.sub hD 42 3 (by decide)
+  have hcP8TA : CodeAt im 0x6eec#64 dualP8TailACode := CodeAt.sub hD 45 3 (by decide)
+  have hcP8Dup : CodeAt im 0x6ef8#64 dualP8DupCode := CodeAt.sub hD 48 2 (by decide)
+  have hcP8TB : CodeAt im 0x6f00#64 dualP8TailBCode := CodeAt.sub hD 50 3 (by decide)
+  have hcP8RI : CodeAt im 0x6f0c#64 dualP8ReflInitCode := CodeAt.sub hD 53 2 (by decide)
+  have hcP8RF : CodeAt im 0x6f14#64 reflectCode := by
     have e := CodeAt.sub hD 55 5 (by decide)
     rwa [show (dualCode.drop 55).take 5 = reflectCode by decide] at e
-  have hcTC : CodeAt im 0x6fbc#64 dualTailCopyCode := CodeAt.sub hD 60 4 (by decide)
-  have hcFin : CodeAt im 0x6fcc#64 dualFinishCode := CodeAt.sub hD 64 3 (by decide)
+  have hcTC : CodeAt im 0x6f28#64 dualTailCopyCode := CodeAt.sub hD 60 4 (by decide)
+  have hcFin : CodeAt im 0x6f38#64 dualFinishCode := CodeAt.sub hD 64 3 (by decide)
   have hHeadLen : (Mid.dataBytes ++ WDp.Dual.metadata).length = 2080 := by
     rw [List.length_append, Mid.bytes_len, WDp.Dual.metadata, Survive.wordsLE_length]; rfl
   have hTailLen : (Mid.Pack.literals ++ Mid.Clip.constants).length = 48 := by
@@ -873,7 +873,7 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
   have r0 := symRun_sound dualInitBlock hcInit s hp (by
     simp only [dualInitBlock.res, Result.obligs, Oblig.all])
   let s1 := dualInitBlock.res.toState s
-  have s1_1 : s1.getReg .x1 = 0x6ee4#64 := rfl
+  have s1_1 : s1.getReg .x1 = 0x6e50#64 := rfl
   have s1pad : s1.getMem (W 0xfe9cb8) = 0#64 := by
     change (dualInitBlock.res.st.toState s (dualInitBlock.res.pc.eval s)).getMem _ = _
     rw [SymState.toState_getMem]; rfl
@@ -890,7 +890,7 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
     transfer_pres hE (s := s1) (a := 0xfdf000) (d := 0xfe9cc0) (n := 260)
       rfl rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (.inl (by decide))
-  have s2pc' : s2.pc = 0x6ee4#64 := by rw [s2pc, s1_1]; rfl
+  have s2pc' : s2.pc = 0x6e50#64 := by rw [s2pc, s1_1]; rfl
   have s2Head : DataAt (Mid.dataBytes ++ WDp.Dual.metadata) 0xfe9cc0 s2 := by
     intro i hi; rw [hHeadLen] at hi
     rw [s2w i (by omega), out1 s1fr _ (by rw [W_toNat (by omega)]; omega)]
@@ -950,25 +950,25 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
   rw [hp0sz] at s4_9 s4fr
   have r4a := symRun_sound dualP0TailABlock hcP0TA s4 s4pc trivial
   let s4a := dualP0TailABlock.res.toState s4
-  have s4a_1 : s4a.getReg .x1 = 0x6f20#64 := rfl
+  have s4a_1 : s4a.getReg .x1 = 0x6e8c#64 := rfl
   have s4a_12 : s4a.getReg .x12 = W (scratchAt 0xfc0800 9 - 8 * widthAt 54 0 9) := by
     change s4.getReg .x11 + 0xfffffffffffffe58#64 = _; rw [s4_11]; rfl
   obtain ⟨s5, r4b, s5pc, _, _, _, s5_11, s5_9, s5row, s5pad, s5w, s5fr⟩ :=
     eval_emit_at hE (B := 0xfc0800) (p := 0) (k := 9) (d := 0xfec9c0) (n := 439) (s := s4a) rfl
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       s4_11 s4a_12 s4_9 rfl s4row s4pad
-  have s5pc' : s5.pc = 0x6f20#64 := by rw [s5pc, s4a_1]; rfl
+  have s5pc' : s5.pc = 0x6e8c#64 := by rw [s5pc, s4a_1]; rfl
   have s5c10 : DataAt (WDp.Dual.chunk (0, 10, 439)) 0xfec9c0 s5 := dual_chunk_data (by decide) (by decide) s5w
   have r5a := symRun_sound dualP0TailBBlock hcP0TB s5 s5pc' trivial
   let s5a := dualP0TailBBlock.res.toState s5
-  have s5a_1 : s5a.getReg .x1 = 0x6f2c#64 := rfl
+  have s5a_1 : s5a.getReg .x1 = 0x6e98#64 := rfl
   have s5a_12 : s5a.getReg .x12 = W (scratchAt 0xfc0800 10 - 8 * widthAt 54 0 10) := by
     change s5.getReg .x11 + 0xfffffffffffffe58#64 = _; rw [s5_11]; rfl
   obtain ⟨s6, r5b, s6pc, _, _, _, s6_11, s6_9, s6row, _, s6w, s6fr⟩ :=
     eval_emit_at hE (B := 0xfc0800) (p := 0) (k := 10) (d := 0xfed778) (n := 444) (s := s5a) rfl
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       s5_11 s5a_12 s5_9 rfl s5row s5pad
-  have s6pc' : s6.pc = 0x6f2c#64 := by rw [s6pc, s5a_1]; rfl
+  have s6pc' : s6.pc = 0x6e98#64 := by rw [s6pc, s5a_1]; rfl
   have r6a := symRun_sound dualP0ReflInitBlock hcP0RI s6 s6pc' trivial
   let s6a := dualP0ReflInitBlock.res.toState s6
   have s6a_6 : s6a.getReg .x6 = W (scratchAt 0xfc0800 11 + 1024) := by
@@ -1076,23 +1076,23 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
   rw [hp8sz] at s9_9 s9fr
   have r9a := symRun_sound dualP8TailABlock hcP8TA s9 s9pc trivial
   let s9a := dualP8TailABlock.res.toState s9
-  have s9a_1 : s9a.getReg .x1 = 0x6f8c#64 := rfl
+  have s9a_1 : s9a.getReg .x1 = 0x6ef8#64 := rfl
   have s9a_12 : s9a.getReg .x12 = W (scratchAt 0xfd0800 8 - 8 * widthAt 54 8 8) := by
     change s9.getReg .x11 + 0xfffffffffffffe58#64 = _; rw [s9_11]; rfl
   obtain ⟨s10, r9b, s10pc, _, _, _, s10_11, s10_9, s10row, s10pad, s10w, s10fr⟩ :=
     eval_emit_at hE (B := 0xfd0800) (p := 8) (k := 8) (d := 0xff0388) (n := 396) (s := s9a) rfl
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       s9_11 s9a_12 s9_9 rfl s9row s9pad
-  have s10pc' : s10.pc = 0x6f8c#64 := by rw [s10pc, s9a_1]; rfl
+  have s10pc' : s10.pc = 0x6ef8#64 := by rw [s10pc, s9a_1]; rfl
   have s10c9 : DataAt (WDp.Dual.chunk (8, 9, 396)) 0xff0388 s10 := dual_chunk_data (by decide) (by decide) s10w
   have r10a := symRun_sound dualP8DupBlock hcP8Dup s10 s10pc' trivial
   let s10a := dualP8DupBlock.res.toState s10
-  have s10a_1 : s10a.getReg .x1 = 0x6f94#64 := rfl
+  have s10a_1 : s10a.getReg .x1 = 0x6f00#64 := rfl
   obtain ⟨s11, r10b, s11pc, s11_11, s11_9, s11c9d, s11fr⟩ :=
     take_emit_at hE (B := 0xfd0800) (p := 8) (k := 9) (d := 0xff0fe8) (n := 239) (s := s10a) rfl
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       s10_11 s10_9 rfl s10row
-  have s11pc' : s11.pc = 0x6f94#64 := by rw [s11pc, s10a_1]; rfl
+  have s11pc' : s11.pc = 0x6f00#64 := by rw [s11pc, s10a_1]; rfl
   have s11row : CellRowAt 0xfd0800 s11 54 8 9 := fun i hi => by
     rw [read_away s11fr (by unfold scratchAt MEMORY_BYTES; omega) (by unfold scratchAt; omega)]
     exact s10row i hi
@@ -1101,14 +1101,14 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
     exact s10pad k hk j lo hi
   have r11a := symRun_sound dualP8TailBBlock hcP8TB s11 s11pc' trivial
   let s11a := dualP8TailBBlock.res.toState s11
-  have s11a_1 : s11a.getReg .x1 = 0x6fa0#64 := rfl
+  have s11a_1 : s11a.getReg .x1 = 0x6f0c#64 := rfl
   have s11a_12 : s11a.getReg .x12 = W (scratchAt 0xfd0800 9 - 8 * widthAt 54 8 9) := by
     change s11.getReg .x11 + 0xfffffffffffffe58#64 = _; rw [s11_11]; rfl
   obtain ⟨s12, r11b, s12pc, _, _, _, s12_11, s12_9, s12row, _, s12w, s12fr⟩ :=
     eval_emit_at hE (B := 0xfd0800) (p := 8) (k := 9) (d := 0xff1760) (n := 444) (s := s11a) rfl
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       s11_11 s11a_12 s11_9 rfl s11row s11pad
-  have s12pc' : s12.pc = 0x6fa0#64 := by rw [s12pc, s11a_1]; rfl
+  have s12pc' : s12.pc = 0x6f0c#64 := by rw [s12pc, s11a_1]; rfl
   have r12a := symRun_sound dualP8ReflInitBlock hcP8RI s12 s12pc' trivial
   let s12a := dualP8ReflInitBlock.res.toState s12
   have s12a_6 : s12a.getReg .x6 = W (scratchAt 0xfd0800 10 + 672) := by
@@ -1180,13 +1180,13 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
     simpa only [List.append_assoc] using j4
   have r13a := symRun_sound dualTailCopyBlock hcTC s13 s13pc trivial
   let s13a := dualTailCopyBlock.res.toState s13
-  have s13a_1 : s13a.getReg .x1 = 0x6fcc#64 := rfl
+  have s13a_1 : s13a.getReg .x1 = 0x6f38#64 := rfl
   have s13am : ∀ a, s13a.getMem a = s13.getMem a := SymState.memEq_of_nil rfl s13 _
   obtain ⟨s14, r13b, s14pc, _, _, _, _, _, _, s14w, s14fr⟩ :=
     transfer_pres hE (s := s13a) (a := 0xfdf820) (d := 0xff2568) (n := 6)
       rfl rfl s13_9 rfl (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (.inl (by decide))
-  have s14pc' : s14.pc = 0x6fcc#64 := by rw [s14pc, s13a_1]; rfl
+  have s14pc' : s14.pc = 0x6f38#64 := by rw [s14pc, s13a_1]; rfl
   have r14 := symRun_sound dualFinishBlock hcFin s14 s14pc' trivial
   let t := dualFinishBlock.res.toState s14
   have tm : ∀ a, t.getMem a = s14.getMem a := SymState.memEq_of_nil rfl s14 _
@@ -1257,17 +1257,17 @@ theorem dualBoot_run {im : Image} (hD : CodeAt im 0x6ecc#64 dualCode) (hE : Engi
   have fullRun' := ((fullRun.trans r13a).trans r13b).trans r14
   refine ⟨t, Steps.of_eq fullRun' (by rw [hp0st, hp8st]; decide) (by rw [hp0st, hp8st]; decide),
     rfl, rfl, tPad, tPool, hfrAll⟩
-/-! ### 8. Full startup chain (`0x6fd8 -> 0x1604`) -/
+/-! ### 8. Full startup chain (`0x6f44 -> 0x1604`) -/
 abbrev fullBootSteps : Nat := preBootSteps + 12169 + LzSg.stageSteps + synthSteps + dualSteps
 abbrev fullBootCycles : Nat := preBootSteps + 17299 + LzSg.stageSteps + synthSteps + dualSteps
 abbrev setupSteps := NttBoot.bootSteps + fullBootSteps
 abbrev setupCycles := NttBoot.bootCycles + fullBootCycles
-theorem full_boot_run {im : Image} (hEmb : CodeAt im 0x5144#64 embedded)
-    (hHole : CodeAt im 0x6dac#64 holeCode) (hFold : CodeAt im 0x156c#64 FoldGen.tabCode)
+theorem full_boot_run {im : Image} (hEmb : CodeAt im 0x50f0#64 embedded)
+    (hHole : CodeAt im 0x6d18#64 holeCode) (hFold : CodeAt im 0x156c#64 FoldGen.tabCode)
     {pre : List Byte} (hpreLen : pre.length = 4896)
     (hmA : Lz.bytesMatch (pre ++ FoldStream.dst) Lz.sgEnd 0 = true)
     (hmB : Lz.bytesMatch RankBoot.sgCompact Lz.sgCompNat 0 = true)
-    {s : MachineState} (hp : s.pc = 0x6fd8#64) (hsp : s.getReg .x2 = W 0xfff470)
+    {s : MachineState} (hp : s.pc = 0x6f44#64) (hsp : s.getReg .x2 = W 0xfff470)
     (hdata : DataAt LzSg.data 0xfff470 s)
     (hzero : ∀ a : Word, 0xfc0000 ≤ a.toNat → a.toNat < 0xfff470 → s.getMem a = 0#64)
     (hzeroHi : ∀ a : Word, 0x1000000 ≤ a.toNat → s.getMem a = 0#64) :
@@ -1275,10 +1275,10 @@ theorem full_boot_run {im : Image} (hEmb : CodeAt im 0x5144#64 embedded)
       t.pc = 0x1604#64 ∧ t.getReg .x2 = W 0xfe9cc0 ∧ t.getMem (W 0xfe9cb8) = 0#64 ∧
       DataAt (Mid.Pack.pool ++ pre ++ verifyData) 0xfe9cc0 t ∧
       MemEqOutside [(0xfc0000, 0x1000000)] s t := by
-  have hSynth : CodeAt im 0x5144#64 synthCode := by
+  have hSynth : CodeAt im 0x50f0#64 synthCode := by
     have e := CodeAt.sub hEmb 0 137 (by rw [embedded_length]; decide)
     rwa [show (embedded.drop 0).take 137 = synthCode by rw [embedded, List.drop_zero, List.take_left' synth_length]] at e
-  have hStage : CodeAt im 0x5368#64 LzSg.stage := by
+  have hStage : CodeAt im 0x5314#64 LzSg.stage := by
     have e := CodeAt.sub hEmb 137 36 (by rw [embedded_length])
     rwa [show (embedded.drop 137).take 36 = LzSg.stage by
       rw [embedded, ← synth_length, List.drop_left, List.take_of_length_le (by rw [LzSg.stage_length])]] at e
@@ -1300,7 +1300,7 @@ theorem full_boot_run {im : Image} (hEmb : CodeAt im 0x5144#64 embedded)
     (out1 u1fr _ (by decide)).trans (hzero _ (by decide) (by decide))
   obtain ⟨u2, r2, u2pc, u2sp, u2fold, u2fr⟩ :=
     sg_fold_run hSched.foldGlue hFold u1pc u1sp u1desc u1pad
-  have hslot : CodeAt im 0x51ac#64 LzSg.slotCode := by
+  have hslot : CodeAt im 0x5158#64 LzSg.slotCode := by
     have e := CodeAt.sub hSched.prepare 0 3 (by decide)
     rwa [show (prepareCode.drop 0).take 3 = LzSg.slotCode by decide] at e
   have u2data : DataAt LzSg.data 0xfff470 u2 := by

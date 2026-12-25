@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 set_option debug.skipKernelTC true
-/-! # The row pass of `bgs_sign` at `0x5614`
+/-! # The row pass of `bgs_sign` at `0x55c0`
 Round 14 makes the 63 seed calls, compacts and pads the 126 differences at
 `0x40000` and writes the 2,048 seeds to `0x50000`. Rounds 1 to 13 write each
 octet to `0xb0000 + 256 * g`: a raw octet makes eight merge calls, a masked
@@ -78,8 +78,8 @@ theorem prepare_length : prepareCode.length = 424 := rfl
 theorem prepare_fits : prepareCode.length ≤ 424 := prepare_length.le
 namespace RvsPrep
 variable {im : Image}
-abbrev Pa (im : Image) := CodeAt im 0x5614 prepareCode
-abbrev pcP (i : Nat) : Word := 0x5614 + BitVec.ofNat 64 (4 * i)
+abbrev Pa (im : Image) := CodeAt im 0x55c0 prepareCode
+abbrev pcP (i : Nat) : Word := 0x55c0 + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 424 := by decide) : CodeAt im (pcP i) (cutP i n) :=
   CodeAt.sub h i n (by rw [prepare_length]; exact hn)
@@ -2429,6 +2429,6 @@ theorem prepare_main (hc : Pa im) : RowRun im := by
       (by unfold rowK; split_ifs <;> omega) (by omega) fun _ _ h => h
 end Entry
 end RvsPrep
-theorem prepare_run {im : Image} (h : CodeAt im 0x5614 prepareCode) : RowRun im :=
+theorem prepare_run {im : Image} (h : CodeAt im 0x55c0 prepareCode) : RowRun im :=
   RvsPrep.prepare_main h
 end ShrincsGolfCandidate.S2769.Machine.Mid.Sign

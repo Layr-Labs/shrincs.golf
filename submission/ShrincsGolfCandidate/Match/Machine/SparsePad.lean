@@ -375,7 +375,7 @@ structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   read : CodeAt p.image sharedPC FreshRows.reread
   yes : CodeAt p.image (sharedPC+60) (route false)
   no : CodeAt p.image (sharedPC+72) (route true)
-  sharedInit : CodeAt p.image 0x5020 Winner.helpers
+  sharedInit : CodeAt p.image 0x4ffc Winner.helpers
   hitPC : pc+68 = Winner.callPC l false
   freshPC : pc+88 = Winner.callPC l true
   align : Aligned pc
@@ -383,7 +383,7 @@ structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
   failJump : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = sharedPC+72
   startJump : ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
     Starts.pc (layer l) 128 + signExtend21 d = pc
-theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
+theorem linked (sharedInit : CodeAt p.image 0x4ffc Winner.helpers)
     (hitPC : pc+68 = Winner.callPC l false) (freshPC : pc+88 = Winner.callPC l true)
     (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image sharedPC shared)
     (win : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = sharedPC)

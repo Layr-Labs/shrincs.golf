@@ -13,11 +13,11 @@ variable {im : Image} {s t : MachineState} {pre : List Byte}
 abbrev synthSteps := 174096
 /-- Both scratch and reconstructed data are below the unchanged tail.
 Handoff jumps to `0x7a00` (`dualCode`). -/
-theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem restore (h : Schedule im) (hp : s.pc = 0x5164)
     (empty : Blank s) (pre0 : DataAt (pre ++ FoldStream.dst) 0xff2970 s)
     (end0 : DataAt RankBoot.sgCompact 0xfffb20 s) (size : pre.length = 4896)
-    (hloop : CodeAt im 0x6dac (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x6ec8 [0xc10fe06f#32]) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x6ecc ∧
+    (hloop : CodeAt im 0x6d18 (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x6e34 [0xc50fe06f#32]) :
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x6e38 ∧
       DataAt (pre ++ FoldStream.dst ++ tables ++ fixedTail) 0xff2970 t ∧
       MemEqOutside [(0xfe05f0,0xfec5e0),(0xff2970,0x1000000)] s t := by
   have len : (pre ++ FoldStream.dst).length = 8400 := by
@@ -35,7 +35,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
     intro x hx _
     exact together x (by simp;omega)
   obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.sg_install_split h.rankEntry h.rankJump hloop hback h.rankFin h.rankTail vp packed
-  have hho : CodeAt im 0x535c [0x3710106f#32] := CodeAt.sub h.handoff 0 1 (by decide)
+  have hho : CodeAt im 0x5308 [0x3310106f#32] := CodeAt.sub h.handoff 0 1 (by decide)
   have wt := symRun_sound handoffBlock hho w wp trivial
   have saved : DataAt (pre ++ FoldStream.dst ++ tables) 0xff2970 w := by
     apply keep_data r _ (by rw [List.length_append,len,table_bytes];decide)

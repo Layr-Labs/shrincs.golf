@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Machine.VerifyOk
 import ShrincsGolfCandidate.Match.Machine.S54KgMerged
 set_option debug.skipKernelTC true
 section
-/-! # Accepted F-layer WOTS reread at `0x6694`
+/-! # Accepted F-layer WOTS reread at `0x6634`
 Reissues the layer-0 `wireHWots` query once on an accepted F pair, building the
 64-byte packet in `0x1000..0x1040` from `Mid.DigMem` (`0x10e0`, `0x10e8`) and
 `PairFAt` (`0x60040`, `0x60060`), writing the discarded hash output to
@@ -23,7 +23,7 @@ open ShrincsGolfCandidate.S2795 (Node)
 open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
-/-- 25 RV64I words linked at `0x6694`: assemble the layer-0 `wireHWots` packet
+/-- 25 RV64I words linked at `0x6634`: assemble the layer-0 `wireHWots` packet
     at `0x1000..0x1040`, invoke `HASH` (`0x1040..0x1060`), and jump absolutely
     to `0x1c48`. -/
 def rereadCode : List (BitVec 32) := [
@@ -57,8 +57,8 @@ theorem reread_fits : rereadCode.length ≤ 25 := by decide
 namespace RvsRead
 private def preCode : List (BitVec 32) := rereadCode.take 22
 private def postCode : List (BitVec 32) := (rereadCode.drop 23).take 2
-shrincs_block preBlock := symRun {} preCode 0x6694#64 22
-shrincs_block postBlock := symRun {} postCode 0x66f0#64 2
+shrincs_block preBlock := symRun {} preCode 0x6634#64 22
+shrincs_block postBlock := symRun {} postCode 0x6690#64 2
 private theorem postMemNil : postBlock.res.st.mem = [] := rfl
 private theorem sh12 : (12#64 : Word).toNat % 64 = 12 := rfl
 private theorem sh9 : (9#64 : Word).toNat % 64 = 9 := rfl
@@ -97,7 +97,7 @@ private theorem pairF_roots {s : MachineState} {gd : PairedVerify.Item} {q : VT 
   exact ⟨hmk.1, hmk.2, h1, h2⟩
 private theorem pre_eval (s : MachineState) :
     let u := preBlock.res.toState s
-    u.pc = 0x66ec#64 ∧
+    u.pc = 0x668c#64 ∧
     u.getReg .x5 = 0#64 ∧
     u.getReg .x10 = 0x1000#64 ∧
     u.getReg .x11 = 64#64 ∧
@@ -126,9 +126,9 @@ private theorem add_8_eq :
     (0x60040#64 : Word) + 8#64 = 0x60048#64 ∧
     (0x60060#64 : Word) + 8#64 = 0x60068#64 ∧
     (0x10e0#64 : Word) + 8#64 = 0x10e8#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 22) = 0x66ec#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 23) = 0x66f0#64 ∧
-    (0x66ec#64 : Word) + 4#64 = 0x66f0#64 := by
+    (0x6634 : Word) + BitVec.ofNat 64 (4 * 22) = 0x668c#64 ∧
+    (0x6634 : Word) + BitVec.ofNat 64 (4 * 23) = 0x6690#64 ∧
+    (0x668c#64 : Word) + 4#64 = 0x6690#64 := by
   decide
 private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0x1000#64 ∧
@@ -141,7 +141,7 @@ private theorem hbuf_addrs :
     (0x1000#64 : Word) + BitVec.ofNat 64 (8 * 7) = 0x1038#64 := by
   decide
 end RvsRead
-theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im := by
+theorem reread_run {im : Image} (hc : CodeAt im 0x6634 rereadCode) : ReadSpec im := by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -169,7 +169,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, bv_ofNat_add, Nat.add_comm]
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
-  have hsub_pre : CodeAt im 0x6694#64 preCode := by
+  have hsub_pre : CodeAt im 0x6634#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
     symRun_sound preBlock hsub_pre s hpc (by simp only [Result.obligs, preBlock.res, Oblig.all])
@@ -211,7 +211,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
-  have hsub_post : CodeAt im 0x66f0#64 postCode := by
+  have hsub_post : CodeAt im 0x6690#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     exact h
@@ -223,7 +223,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       MemEqOutside [(0x1040, 0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl, _⟩ := hv
-      have hvpc : (writeHash u ans).pc = 0x66f0#64 := by
+      have hvpc : (writeHash u ans).pc = 0x6690#64 := by
         rw [writeHash_pc, hupc, add_8_eq.2.2.2.2.2]
       have hpost : Steps im (writeHash u ans) 2 2 (postBlock.res.toState (writeHash u ans)) :=
         symRun_sound postBlock hsub_post (writeHash u ans) hvpc
@@ -1000,7 +1000,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29832 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29624 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
@@ -1102,16 +1102,16 @@ suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 263})
 def assemble (hslot : Mid.SignPack.signSlot <+: header.val.drop 36) : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
     header.property, hslot⟩
 theorem assemble_proofs (hslot : Mid.SignPack.signSlot <+: header.val.drop 36)
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
+    (sort : ∀ {im : Image}, CodeAt im 0x67b8 twins.val → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0x69b4 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x6b18 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x6c88 header.val → HeaderSpec im) :
     (assemble twins paths chains header hslot).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -1119,12 +1119,12 @@ end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolf Riscv OracleComp OracleSpec Loop.Row.Final
 set_option maxRecDepth 8000
-/-- Compact signer header slot (263 w ≤ 278 w): `RvsHeaderP.code` (36 w) + `Mid.SignPack.signSlot` (227 w). -/
+/-- Compact signer header slot (263 w ≤ 263 w): `RvsHeaderP.code` (36 w) + `Mid.SignPack.signSlot` (227 w). -/
 def signHeader : List (BitVec 32) := RvsHeaderP.code ++ Mid.SignPack.signSlot
-theorem signHeader_fits : signHeader.length ≤ 278 := by
-  rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide
-theorem signHeader_run {im : Image} (hc : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c signHeader) : HeaderSpec im := by
-  have h0 : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6d1c RvsHeaderP.code := by
+theorem signHeader_fits : signHeader.length ≤ 263 := by
+  rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]
+theorem signHeader_run {im : Image} (hc : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6c88 signHeader) : HeaderSpec im := by
+  have h0 : ShrincsGolfCandidate.M167_2832.Machine.Rv.CodeAt im 0x6c88 RvsHeaderP.code := by
     have e := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub hc 0 36 (by rw [signHeader, List.length_append, RvsHeaderP.length, Mid.SignPack.signSlot_len]; decide)
     rw [show (signHeader.drop 0).take 36 = RvsHeaderP.code by decide +kernel] at e
     simpa using e
@@ -1146,11 +1146,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 3056 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 29832 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 3048 := S54Kg.keygen_byteSize' signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 29624 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      44552 :=
+      43832 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl

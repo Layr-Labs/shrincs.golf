@@ -13,12 +13,12 @@ def Blank (s : MachineState) :=
   ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 → s.getMem (W q) = 0#64
 /-- The 1050 table words are already unpacked. Initialize the
 constant row in memory below them and the cursor after them. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x5164) :
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x517c ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have hc : CodeAt im 0x51b8 contCode := CodeAt.sub h.prepare 3 6 (by decide)
+  have hc : CodeAt im 0x5164 contCode := CodeAt.sub h.prepare 3 6 (by decide)
   have st := symRun_sound prepareBlock hc s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
   refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
@@ -36,9 +36,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
       scratch 0+8 ≤ (W (scratch 0)).toNat)) out
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x5164)
     (empty : Blank s) {dst : List Byte} (hdst : dst.length = 8400) (ld : DataAt dst 0xff2970 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x517c ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by

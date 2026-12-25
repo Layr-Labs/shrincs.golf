@@ -49,7 +49,7 @@ def prepareM (seed : BitVec 128) (gd : Item) (r : Nat) (tops : List (Node × Nod
 Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : Item} {r src dst : Nat} {tops : List (Node × Node)},
-    r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
+    r < 15 → buffers r src dst → s.pc = 0x55c0 → s.getReg .x1 = pc 51 →
     s.getReg .x20 = 0 → Args s gd r src dst → BookMem s → DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
@@ -275,7 +275,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
 /-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
 are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x6174
+  pos : t.pc = 0x6120
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)
@@ -290,7 +290,7 @@ structure Ready (s t : MachineState) (gd : Item) (o : OwnerOut) : Prop where
 theorem charges : 4 + rK 15 + 1 = 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
-    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x54bc)
+    {s : MachineState} {seed : BitVec 128} {gd : Item} (hp : s.pc = 0x5468)
     (ro : BookMem s) (dig : DigMem s gd) (sd : SkSeedInMem s seed) :
     SimRun im s (signRounds seed gd ROUNDS []) 96771332 fun t o c =>
       Ready s t gd o ∧ c.blocks ≤ 858175 ∧ c.cycles ≤ 208334082 := by

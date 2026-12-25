@@ -520,8 +520,8 @@ def tail := Lower.route p.stop (Sr.TopE.Select.code 0xf2dff06f p.batchTail)
 /-- Layout used in memory after coefficient initialization. -/
 def runtime := Lower.image p.scan p.batch bootJump p.fail p.win p.tail p.extra
 def suffix := (((p.extra ++ Lower.books) ++ fTables) ++ (offerBytes ++ verifyData))
-/-- Compact signer image: entry jumps to `preBootCode` at `0x6fd8` and data is 2,960 B (`LzSg.data`). -/
-def image : Image := ⟨0x7d90506f#32 :: p.runtime.code.drop 1, LzSg.data⟩
+/-- Compact signer image: entry jumps to `preBootCode` at `0x6f44` and data is 2,960 B (`LzSg.data`). -/
+def image : Image := ⟨0x7450506f :: p.runtime.code.drop 1, LzSg.data⟩
 def body := wotsBody Sr.UO.offerPre (fallbackMid p.scan p.batch)
     (Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x2980006f
       (Sr.UO.Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
@@ -532,22 +532,22 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4043
+  words : p.rest.length = 3991
   stored : p.extra.length = 36016
   concrete : p.extra = Mid.Pack.pool
-  tailword : ∃ xs : List (BitVec 32), xs.length = 3985 ∧ p.rest = xs ++ Mid.SignPack.core
+  tailword : ∃ xs : List (BitVec 32), xs.length = 3933 ∧ p.rest = xs ++ Mid.SignPack.core
   slot : CodeAt p.runtime Mid.SignPack.holePC Mid.SignPack.signSlot
 theorem length : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
   simp only [tail,Lower.route,Sr.TopE.Select.code_length,batchTail,drivers,List.length_append,List.length_cons,List.length_nil,n,show boot.length = 4 from rfl]
   omega
 theorem bound (h : p.Fits) :
-    Lower.At p.runtime ∧ p.runtime.byteSize = 192440 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
+    Lower.At p.runtime ∧ p.runtime.byteSize = 192232 ∧ p.runtime.Valid ⟨2753⟩ layout69 := by
   obtain ⟨xs,n,eq⟩ := h.tailword
   let q : Parts := { p with rest := xs }
-  have len : q.tail.length = 4324 := by
+  have len : q.tail.length = 4272 := by
     rw [q.length]
-    change 339+xs.length = 4324
+    change 339+xs.length = 4272
     rw [n]
   have te : p.tail = q.tail ++ Mid.SignPack.core := by
     simp only [tail,Lower.route,Sr.TopE.Select.code,batchTail,drivers,eq,q,
@@ -617,7 +617,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     · exact e1
     · exact e2
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6718 ∧ p.runtime.data.length = 165568 ∧
+    p.runtime.code.length = 6666 ∧ p.runtime.data.length = 165568 ∧
     p.suffix.length = 90944 := by
   have ss : p.suffix.length = 90944 := by
     simp only [suffix,List.length_append,h.stored,Lower.books_length,fTables_length,
@@ -632,11 +632,11 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.stored] at sz
-  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*4043+36016 → k = 6718 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+165568 = 140252+4*3991+36016 → k = 6666 by intro k; omega) _ sz
 theorem base_addr (h : p.Fits) : dataBase p.runtime = 0xfd7940 := by
   rw [dataBase,(p.lengths h).2.1]; rfl
 theorem image_lengths (h : p.Fits) :
-    p.image.code.length = 6718 ∧ p.image.data.length = 2960 := by
+    p.image.code.length = 6666 ∧ p.image.data.length = 2960 := by
   have n := p.lengths h
   constructor
   · simp only [image, List.length_cons, List.length_drop]
@@ -658,7 +658,7 @@ theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
   refine ⟨l,al,end',?_⟩
   let j := (a.toNat-0x1000)/4
   have e : (a.toNat-0x1000)/4 = (j-1)+1 := by unfold j; omega
-  change block <+: (0x7d90506f#32 :: p.runtime.code.drop 1).drop _
+  change block <+: (0x7450506f :: p.runtime.code.drop 1).drop _
   rw [e,List.drop_succ_cons,List.drop_drop,
     show 1+(j-1) = (a.toNat-0x1000)/4 by unfold j; omega]
   exact pr
@@ -752,8 +752,8 @@ theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.ima
   exact ⟨⟨p.lift_at u.loop (by decide),p.lift_at u.reduce (by decide)⟩,
     p.lift_at u.merge (by decide),p.lift_at u.setup (by decide)⟩
 theorem core_at (h : p.Fits) {base core : List (BitVec 32)}
-    (len : base.length = 3985) (eq : p.rest = base ++ core) :
-    CodeAt p.image 0x7810 core := by
+    (len : base.length = 3933) (eq : p.rest = base ++ core) :
+    CodeAt p.image 0x7740 core := by
   have full := (p.link h).rest
   rw [eq] at full
   have code := (Fold91.split_code full).2
@@ -931,7 +931,7 @@ theorem boot_zero (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Messag
   exact load_ne initialMachine (dataBase p.image) _ _ _ rfl
     (by rw [p.image_base h,(p.image_lengths h).2]; decide)
     (by rw [p.image_base h,(p.image_lengths h).2]; omega)
-theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded)
+theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x50f0 DpBoot.embedded)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
@@ -943,21 +943,21 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
   obtain ⟨hp,sp,d,lo,hi,key,message⟩ :=
     read_initial (im:=p.image) (by rw [p.image_base h]; decide) boundary sub sk msg lay code
   let s := initialState sub .sign (sk,msg)
-  have entry : CodeAt p.image 0x1000#64 [0x7d90506f#32] := by
+  have entry : CodeAt p.image 0x1000#64 [0x7450506f] := by
     refine ⟨by decide,by decide,by decide,?_⟩
-    change [0x7d90506f#32] <+: (0x7d90506f#32 :: p.runtime.code.drop 1)
+    change [0x7450506f] <+: (0x7450506f :: p.runtime.code.drop 1)
     exact ⟨p.runtime.code.drop 1, rfl⟩
-  have first := Sr.UO.Retry.jump entry 0x5fd8 rfl hp
-  have hHole : CodeAt p.image 0x6dac#64 DpBoot.holeCode :=
+  have first := Sr.UO.Retry.jump entry 0x5f44 rfl hp
+  have hHole : CodeAt p.image 0x6d18#64 DpBoot.holeCode :=
     (Mid.SignPack.signSlot_slices (p.lift_at h.slot (by decide))).1
-  have sp0 : (s.setPC 0x6fd8#64).getReg .x2 = NttBoot.W 0xfff470 := by
+  have sp0 : (s.setPC 0x6f44#64).getReg .x2 = NttBoot.W 0xfff470 := by
     simpa [s, p.image_base h] using sp
-  have d0 : DataAt LzSg.data 0xfff470 (s.setPC 0x6fd8#64) := by
+  have d0 : DataAt LzSg.data 0xfff470 (s.setPC 0x6f44#64) := by
     rw [p.image_base h] at d
     exact fun i hi => d i hi
   obtain ⟨u, m1, y1, hm1, hy1, rBoot, upc, usp, upad, udata, ufr⟩ :=
     DpBoot.full_boot_run embeddedAt hHole p.convert_fold_at preData_len sg_matchA sg_matchB
-      (s := s.setPC 0x6fd8#64) rfl sp0 d0
+      (s := s.setPC 0x6f44#64) rfl sp0 d0
       (fun q lo hi => p.boot_zero h sub sk msg lay code q (.inl ⟨lo, hi⟩))
       (fun q lo => p.boot_zero h sub sk msg lay code q (.inr lo))
   have uSuffix : DataAt p.suffix 0xfe9cc0 u := by
@@ -1009,7 +1009,7 @@ private theorem keep_frame {frames : List (Nat × Nat)} {a : MachineState}
 def cacheSteps := preSteps + (steps 3+1+(10803233+3))
 /-- The signer has executed all coefficient queries and all 412 saved leaves.
 No search continuation is needed to reach this point. -/
-theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded)
+theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x50f0 DpBoot.embedded)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
@@ -1029,7 +1029,7 @@ The shared child runs after the packed walk are supplied by RVK. -/
 theorem driver_of_children (h : p.Fits)
     (children : Sr.TopE.Select.Children p.image 0x3488 sp) : Lower.Driver p.image sp :=
   Sr.TopE.Select.signer (p.link h).picker children
-theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded)
+theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x50f0 DpBoot.embedded)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)

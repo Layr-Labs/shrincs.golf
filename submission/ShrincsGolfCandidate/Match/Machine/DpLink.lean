@@ -1,3 +1,5 @@
+-- Modified 2026-12-25. The embedded start-up calls the relocated S1 slot at 0x7544 and the start-up extension at 0x6d78.
+-- Modified 2026-12-25. The embedded start-up loads the address of the re-encoded first LZ stream.
 -- Modified 2026-12-18 by Kasimir. Only the embedded words and conservative setup allowance
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the entry jump reaches the fold glue at 0x52a0 first; `FoldGen.sg_fold_run` (new): the glue and two runs of RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), appended at 0x7930 (`genCode`, 100 words), write the two fold tables (3,504 bytes at 0xff3c90, `sg_fold_bytes`) from the descriptors at the start of the data, then the unpacking stage runs as before; the signer image is 6,760 words and the stored segment 2,400 bytes at 0xfff6a0; set-up +12,169 steps and +17,299 cycles for the tables.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 71 loop words of PR 996's rank generator and a jump back (`genCode`, 72 words) are appended after the last runtime word at 0x7810 (`gen_at`); the signer image is 6,732 words; the stored segment is 3,024 bytes at 0xfff430.
@@ -20,8 +22,8 @@ set_option maxHeartbeats 1400000
 def entry := 0x2a00406f#32
 def rear := 0xcf1ff06f#32
 def s2Slot : List (BitVec 32) := [
-  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x788020ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0x778020ef#32,
-  0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x449020ef#32, 0x125020ef#32, 0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32,
+  0x01000537#32, 0x9f050513#32, 0x00fea5b7#32, 0x4c058593#32, 0x00400613#32, 0x3ec020ef#32, 0x00ff25b7#32, 0x56858593#32, 0x00600613#32, 0x3dc020ef#32,
+  0x01000537#32, 0xa6450513#32, 0x00fea5b7#32, 0xcc058593#32, 0x0b250613#32, 0x3f9010ef#32, 0x588020ef#32, 0x01000437#32, 0xb2040413#32, 0x00ffd4b7#32,
   0xf8048493#32, 0x00043283#32, 0x00843303#32, 0xfe54b823#32, 0xfe64bc23#32, 0x01040413#32, 0x03040513#32, 0x03040593#32, 0x00000693#32, 0xff010fb7#32,
   0x00044703#32, 0x00144783#32, 0x00244803#32, 0x00344883#32, 0x00444903#32, 0x00544983#32, 0x00644a03#32, 0x00744b03#32, 0x00100293#32, 0x01429ab3#32,
   0xfffa8a93#32, 0x001b7293#32, 0x02028263#32, 0x00046283#32, 0x0054a023#32, 0x050012b7#32, 0x90428293#32, 0x0054a223#32, 0x0004a423#32, 0x0004a623#32,
@@ -33,8 +35,8 @@ def s2Slot : List (BitVec 32) := [
   0xeea414e3#32, 0x00058413#32, 0x00043283#32, 0x0054b023#32, 0x0004b423#32, 0x01048493#32, 0x2b048513#32, 0x00846283#32, 0x0054b023#32, 0x0004b423#32,
   0x00440413#32, 0x01048493#32, 0xfea496e3#32, 0x00c40413#32, 0x24048513#32, 0x00043283#32, 0x0054b023#32, 0x00840413#32, 0x00848493#32, 0xfea498e3#32,
   0x08848513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x07848513#32, 0x00043283#32, 0x0054b023#32, 0x00840413#32, 0x00848493#32, 0xfea498e3#32,
-  0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x00fea137#32, 0xcc010113#32, 0xaa0fc06f#32, 0x01000537#32, 0x9cb50513#32, 0x00ff35b7#32,
-  0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0x00c0016f#32, 0x2890206f#32, 0x00000013#32]
+  0x25048513#32, 0x0004b023#32, 0x00848493#32, 0xfea49ce3#32, 0x00fea137#32, 0xcc010113#32, 0xaa0fc06f#32, 0x01000537#32, 0x9c550513#32, 0x00ff35b7#32,
+  0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0x00c0016f#32, 0x2390106f#32, 0x00000013#32]
 theorem s2Slot_length : s2Slot.length = 146 := by rfl
 def embedded := s2Slot ++ (Lz.lzLoopCode ++ LzSg.retCode)
 theorem embedded_length : embedded.length = 173 := by

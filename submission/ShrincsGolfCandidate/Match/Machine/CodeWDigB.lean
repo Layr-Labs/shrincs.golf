@@ -1,3 +1,4 @@
+-- Modified 2026-12-25. The clipped gate and the signer core start 924 bytes lower (0x7514, 0x7474); their jumps to fixed code are re-encoded.
 -- 2026-12-19, Kasimir. Use complete selector groups under the revised signing limit.
 -- Modified 2026-12-18 by Kasimir. Link the paired verifier entry, tables and rank calls.
 -- Modified 2026-12-18 by Kasimir. Link layer-zero dispatch with both 366-word extensions.
@@ -1313,11 +1314,11 @@ open WDp.Dual (low high entryPC)
 open Survive (wotsMetaAddress)
 set_option maxHeartbeats 1300000
 set_option maxRecDepth 8192
-abbrev pc : Word := 0x78b0#64
+abbrev pc : Word := 0x7514#64
 abbrev resume : Word := 0x18f8#64
 abbrev refuse : Word := 0x1974#64
 def code : List (BitVec 32) := [
-  0x010002b7#32, 0xa7028293#32, 0x00550463#32, 0xd04fa06f#32,
+  0x010002b7#32, 0xa7028293#32, 0x00550463#32, 0x8a1fa06f#32,
   0x00ff22b7#32, 0x5882b303#32, 0x5902b383#32, 0x0065be33#32,
   0x01c383b3#32, 0x00766463#32, 0x07c08093#32, 0x4480006f#32]
 def constants := Survive.wordsLE [goodLimit, goodLimit / 2^64]
@@ -1394,7 +1395,7 @@ theorem clipped (s : MachineState) (hp : s.pc = pc) (h1 : s.getReg .x1 = resume)
     (hx : s.getReg .x10 = wotsMetaAddress 0)
     (i : Nat) (hi : i < N_HTX 0) (hm : Loaded s)
     (h11 : s.getReg .x11 = low i) (h12 : s.getReg .x12 = high i) :
-    ∃ t k, k ≤ 11 ∧ Steps image s k k t ∧ t.pc = entryPC 0x7810#64 ∧
+    ∃ t k, k ≤ 11 ∧ Steps image s k k t ∧ t.pc = entryPC 0x7474#64 ∧
       t.getReg .x1 = (if i < goodLimit then resume else refuse) ∧
       RegsPreserved clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨a,sa,pa,ra,ma⟩ := layer hc s hp 0 hx
@@ -1593,8 +1594,8 @@ def core : List (BitVec 32) :=
       0xe19ff0ef#32, 0x03600613#32, 0x00700913#32, 0xf4dff0ef#32, 0x1bc00793#32, 0xe05ff0ef#32, 0x03500613#32, 0xdfdff0ef#32, 0x00fea5b7#32, 0x4e058593#32,
       0x03500613#32, 0x00700913#32, 0xf29ff0ef#32, 0x1b700793#32, 0xde1ff0ef#32, 0x1c100793#32, 0xdd9ff0ef#32, 0x00ff9537#32, 0xe3050513#32, 0x3c100613#32,
       0xda9ff0ef#32, 0x95858513#32, 0x03500613#32, 0x0d500693#32, 0x1a800713#32, 0x18c00793#32, 0xdb1ff0ef#32, 0x00050a93#32, 0x0ef00613#32, 0xd85ff0ef#32,
-      0x000a8513#32, 0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32, 0x03500613#32, 0x00600693#32, 0x9e9f90ef#32,
-      0xdbcfd06f#32, 0x00000013#32, 0x00000013#32] ++
+      0x000a8513#32, 0x03500613#32, 0x18c00693#32, 0x1dc00713#32, 0x1c100793#32, 0xd8dff0ef#32, 0x000a0067#32, 0x03500613#32, 0x00600693#32, 0xd85f90ef#32,
+      0x959fd06f#32, 0x00000013#32, 0x00000013#32] ++
     halfCode ++ WDp.Dual.core ++ WDp.Dual.entry
 theorem lit_len : literals.length = 32 := by rw [literals,Survive.wordsLE_length]; rfl
 theorem core_len : core.length = 366 ∧ Gate.CODE_check_hmsg.length = 42 ∧
@@ -1648,7 +1649,7 @@ theorem vcode_slices {im : Image} {b : Word} (h : CodeAt im b verifyCore) :
   · have e := slice 18 22 (by decide)
     rw [show (verifyCore.drop 18).take 22 = Unpack.code by decide +kernel] at e
     exact e
-theorem sign_gate {im : Image} (h : CodeAt im 0x7810#64 core) :
+theorem sign_gate {im : Image} (h : CodeAt im 0x7474#64 core) :
     CodeAt im Clip.pc Clip.code := by
   have hh := CodeAt.sub h 40 12 (by rw [core_len.1]; decide)
   rw [show (core.drop 40).take 12 = Clip.code by decide +kernel] at hh

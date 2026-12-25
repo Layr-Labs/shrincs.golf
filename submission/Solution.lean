@@ -1,3 +1,5 @@
+-- Modified 2026-12-25. Drop the unused 218-word tail of the header slot and the 13 padding words of the sign rank stub, and place the start-up extension behind the header: signer 6,795 words; total 44,602 bytes.
+-- Modified 2026-12-25. Re-encode the signer's first LZ stream: signer data 2,642 bytes.
 -- Modified 2026-12-23. Derived from matejbester PR 1092, based on kasimir47 PR 1071.
 -- Shorten the stored zero suffix of both images and prove equality of all three runs.
 -- Modified 2026-12-18 by Kasimir. Count the paired 2753-byte format with 7340, 193672 and 100372 program bytes.
@@ -67,7 +69,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 45636 := by
+    (submission.image .verify).byteSize = 44602 := by
   dsimp only [submission, Machine.Survive.submission69, Top.sub69]
   exact Machine.Survive.algorithm_bytes
 

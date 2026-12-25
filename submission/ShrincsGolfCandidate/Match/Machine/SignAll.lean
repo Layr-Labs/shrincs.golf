@@ -1,3 +1,5 @@
+-- Modified 2026-12-25. The header slot holds 36 words; the signer image is 29,822 bytes.
+-- Modified 2026-12-25. The signer image is 14 bytes smaller (2,642 data bytes).
 -- Grouped 2026-12-19 by Kasimir. Keep the original proof sections together for the opening table archive.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Bind2Wire
@@ -989,7 +991,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
     Loop.Done (imgs .sign) e.state out ∧ e.exit = (if out.isSome then .success else .failure) := by
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := S54Kg.images69' b.parts.image) rfl sk msg).eval h).2
-theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 30856 :=
+theorem sign_byteSize : (S54Kg.images69' b.parts.image .sign).byteSize = 29822 :=
   b.size
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
@@ -1086,16 +1088,16 @@ suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 36})
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
     search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
     header.property⟩
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
+    (path : ∀ {im : Image}, CodeAt im 0x6a14 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x6b78 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x6ce8 header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -1117,10 +1119,10 @@ theorem images69_keygen : images69 .keygen = S54Kg.emuKeygenImage := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 3096 := S54Kg.keygen_byteSize' signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 30856 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 29822 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      45636 :=
+      44602 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 theorem admission69 : submission69.Admission := signer.admission
 theorem sign_ok : Signer.Simulation images69 := signer.simulation signer_proofs rfl

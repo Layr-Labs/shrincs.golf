@@ -1,3 +1,4 @@
+-- Modified 2026-12-25. The paths code starts at 0x6a14.
 -- Modified 2026-12-18 by Kasimir. Paired digest, rank loop and accepted HT0 words.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
@@ -60,7 +61,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32, -- 42 (0x6bb8): srli x18, x18, 1
   0x020b0b13#32, -- 43 (0x6bbc): addi x22, x22, 32
   0xfd791ae3#32, -- 44 (0x6bc0): bne  x18, x23, -44      (loop to 0x6b94)
-  0x54d0406f#32  -- 45 (0x1cfc): jal  x0, +0x4d4c    (jump to 0x6a48)
+  0x5190406f#32  -- 45 (0x1cfc): jal  x0, +0x4d18    (jump to 0x6a14)
 ]
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
 namespace RvsFOpenP
@@ -575,7 +576,7 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
       · exact n2 i (by omega) h2
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x6a48#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x6a14#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 end RvsFOpenP

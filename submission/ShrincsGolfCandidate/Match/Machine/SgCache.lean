@@ -1,3 +1,5 @@
+-- Modified 2026-12-25. Pass the placement of the start-up extension; the signer image is 1,034 bytes smaller.
+-- Modified 2026-12-25. The signer image is 14 bytes smaller (2,642 data bytes).
 -- Modified 2026-12-18 by Kasimir. Adapt caller to the direct signer image and clipped offer.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter (PR 996 rank generator, level-l data).
@@ -483,7 +485,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
   rwa [target] at go
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13524+4*(children.length+tail.length) := by
+    p.image.byteSize = 13414+4*(children.length+tail.length) := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
@@ -583,12 +585,13 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
 def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
 theorem start_run (h : p.Fits) (hc : At p.image pc)
     (hs2 : CodeAt p.image 0x5144#64 BootPack.s2SlotCode)
-    (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode)) {sub : Submission}
+    (hlz : CodeAt p.image 0x538c#64 (Lz.lzLoopCode ++ LzSg.retCode))
+    (hext : CodeAt p.image 0x6d78#64 BootPack.signBootExtCode) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
       fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
-  refine (p.sparseTree_spec h hs2 hlz lay image children sk msg).then_steps_var ?_
+  refine (p.sparseTree_spec h hs2 hlz hext lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
   have bootCap : Starts.Parts.preCycles ≤ 13553391 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp

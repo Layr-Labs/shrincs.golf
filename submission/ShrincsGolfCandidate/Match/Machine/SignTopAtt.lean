@@ -1,3 +1,4 @@
+-- Modified 2026-12-25. The signer core starts at 0x7474; the sign rank stub is 8 words, so the code after it starts at +9288.
 -- Modified 2026-12-18 by Kasimir for the paired HT0 signer.
 -- Modified 2026-12-18 by Kasimir. Use the paired 2,753-byte wire and matching carry.
 -- Modified 2026-12-18 by Kasimir. Carry paired digest, rank and acceptance through the signer.
@@ -376,7 +377,7 @@ structure At (im : Image) (pc : Word) : Prop where
   ranks : CodeAt im (pc+420+0x2284#64) Mid.Pack.sRanks
 theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ (finish ++ rest)))) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9288) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -393,7 +394,7 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
     change CodeAt im (pc+9228+28) _ at e
     rw [BitVec.add_assoc] at e
     exact e
-  · change CodeAt im (pc+9228+112) _ at r
+  · change CodeAt im (pc+9228+60) _ at r
     rw [BitVec.add_assoc] at r
     exact r
 theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
@@ -405,7 +406,7 @@ theorem item_read {a : BitVec 256} {g : PairedVerify.Item} {c : Nat}
     exact ⟨ha,congrArg (fun q : PairedVerify.Item × Nat => q.1) (Option.some.inj h)⟩
   next => contradiction
 theorem run (h : p.Fits) (base : pc = 0x45cc#64)
-    (core : CodeAt p.image 0x7810 Mid.Pack.core) (hc : At p.image pc)
+    (core : CodeAt p.image 0x7474 Mid.Pack.core) (hc : At p.image pc)
     (hp : s.pc = pc+412) (live : Live p s sk msg top x fuel i j cache)
     {gd : PairedVerify.Item} {c : Nat} (out : HoutAt s ans) (dec : PairedVerify.read ans = some (gd,c))
     (x12 : s.getReg .x12 = w gd.pos.lf3.val) (x13 : s.getReg .x13 = w gd.pos.lf2.val) :
@@ -737,7 +738,7 @@ structure At (im : Image) (pc : Word) : Prop where
   checks : Short.At im pc
 theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2092)
     (hc : CodeAt im (pc+116) (tail mid rest)) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9288) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -1919,10 +1920,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
     apply fr
     simp [SFit.treeFrame,ne,bv_ofNat_toNat_of_lt (by omega : k < 2^64)]; omega
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9884) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9832) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+9884) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+9832) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid
